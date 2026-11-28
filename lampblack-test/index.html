@@ -680,6 +680,64 @@ body.cine-on #cast .pp.speak .pup{filter:drop-shadow(0 0 10px color-mix(in srgb,
 body.night #cineFg{color:#05070d}
 .cine-lens{position:absolute;bottom:-30%;width:260vw;color:#030407;filter:blur(16px);z-index:6;pointer-events:none;display:none}
 body.anim-off #cineGrain{animation:none}body.anim-off #cineSky{display:none}
+
+/* 2026-11-28 手帳：地図・足取り・人物ごとの証言 */
+.mapnights{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 10px}
+.mapnights button{font:700 13px var(--ui);padding:6px 10px;border:1.5px solid var(--line);background:#fbf6ea;color:var(--ink);border-radius:2px;cursor:pointer}
+.mapnights button.on{background:var(--ink);color:#f6eedb;border-color:var(--ink)}
+.map{position:relative;width:100%;aspect-ratio:1/0.95;margin:22px 0 10px}
+.map svg.edges{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.map svg.edges line{stroke:var(--line);stroke-width:2.5;stroke-dasharray:5 5}
+.mloc{position:absolute;transform:translate(-50%,-50%);width:31%;min-height:58px;background:#fbf6ea;border:1.5px solid var(--line);border-radius:4px;padding:5px 6px 6px;box-shadow:0 1px 0 rgba(0,0,0,.08)}
+.mloc.crime{border:2px solid var(--wolf);box-shadow:0 0 0 3px rgba(198,40,40,.12)}
+.mloc.mine{background:#fff8e6}
+.mloc b{display:block;font:800 13.5px/1.2 var(--ui);letter-spacing:.04em}
+.mloc .cr{display:block;font:700 11.5px/1.3 var(--ui);color:var(--wolf);margin-top:1px}
+.mloc .ps{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}
+.mp{font:700 12px/1 var(--ui);padding:4px 5px;border-radius:2px;white-space:nowrap;background:#eadfc6;color:var(--ink)}
+.mp.said{background:transparent;border:1.3px dashed #9c8d72;padding:3px 4px}
+.mp.ok{background:#2f6d4a;color:#fff}
+.mp.seen{background:#4b5a6b;color:#fff}
+.mp.you{background:var(--acc);color:#fff}
+.mp.bad{background:var(--wolf);color:#fff;border:0;padding:4px 5px}
+.mp.said.bad{background:transparent;color:var(--wolf);border:1.3px dashed var(--wolf);padding:3px 4px}
+.maplegend{display:flex;flex-wrap:wrap;gap:6px 10px;font:600 12px/1.4 var(--ui);color:var(--mute);margin:6px 0 4px}
+.maplegend span{display:inline-flex;align-items:center;gap:4px}
+.li.bad b{color:var(--wolf)}
+.steps{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.step{font:600 12.5px/1.25 var(--ui);padding:4px 6px;border-radius:2px;background:#f1e7d1;color:var(--ink)}
+.step i{font-style:normal;color:var(--mute);margin-right:3px}
+.step.bad{background:#f6d9d4;color:var(--wolf);box-shadow:inset 0 0 0 1.3px var(--wolf)}
+.pcard{border:1px solid var(--line);border-radius:3px;background:#fbf6ea;padding:8px 10px;margin-bottom:8px}
+.pcard .ph{display:flex;align-items:center;gap:8px;font:800 14.5px var(--ui)}
+.pcard .ph .bust{width:30px;height:34px}
+.pcard .ph small{font:600 12px var(--ui);color:var(--mute)}
+.pcard .pl{font:500 14px/1.55 var(--prose);padding:3px 0 0}
+.pcard .pl .src{margin-right:4px}
+.cbody{padding-left:2px}.cbody.gone{opacity:.55}.card .who-row+.cbody .chips{margin-top:4px}
+/* 戦績 */
+.stats h3{margin-bottom:4px}
+.stile{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 14px}
+.stile div{background:#fbf6ea;border:1px solid var(--line);border-radius:3px;padding:8px 6px;text-align:center}
+.stile b{display:block;font:800 24px/1.1 var(--ui);color:var(--ink)}
+.stile span{font:600 12px var(--ui);color:var(--mute)}
+.sh{font:800 14px var(--ui);letter-spacing:.12em;color:var(--mute);margin:16px 0 8px}
+.recent{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
+.rg{border-radius:3px;padding:6px 2px 5px;text-align:center;border:1.5px solid var(--line);background:#fbf6ea;min-width:0}
+.rg.w{border-color:#2f6d4a;background:#e5efe7}.rg.l{border-color:var(--wolf);background:#f6e1dd}
+.rg b{display:block;font:800 19px/1 var(--ui)}
+.rg.w b{color:#2f6d4a}.rg.l b{color:var(--wolf)}
+.rg span{display:block;font:600 10.5px/1.25 var(--ui);color:var(--mute);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spark{width:100%;height:64px;display:block;margin-top:8px}
+.bars{display:grid;gap:7px}
+.bar{display:grid;grid-template-columns:7.5em 1fr 7.2em;align-items:center;gap:8px;font:700 13.5px var(--ui)}
+.bar .tr{height:14px;background:#e9dfca;border-radius:2px;position:relative;overflow:hidden}
+.bar .tr i{position:absolute;left:0;top:0;bottom:0;background:var(--acc);border-radius:2px}
+.bar .tr i.l{background:#c9b99a;left:auto;right:0}
+.bar em{font-style:normal;font:600 12.5px var(--ui);color:var(--mute);text-align:right;white-space:nowrap}.bar .bk{display:inline-block;margin-left:6px;min-width:1.3em;text-align:center;font:800 12px/1.5 var(--ui);color:#fff;background:var(--ink);border-radius:2px}
+.rg.e{border-style:dashed;opacity:.5}.rg.e b{color:var(--mute)}
+.stats .none{font:500 15px/1.7 var(--prose);color:var(--mute);padding:10px 0}
+@media (max-width:560px){.recent{grid-template-columns:repeat(5,1fr)}.stile{grid-template-columns:repeat(4,1fr);gap:5px}.stile b{font-size:19px}.stile span{font-size:10.5px}.bar{grid-template-columns:5.6em 1fr 6.6em;gap:6px;font-size:12.5px}.mloc{width:33%}.mp{font-size:11.5px}}
 </style>
 </head>
 <body class="scr-title">
@@ -698,6 +756,7 @@ body.anim-off #cineGrain{animation:none}body.anim-off #cineSky{display:none}
   <div class="sp"></div>
   <div class="ap" id="hbAp" aria-live="polite"></div>
   <button class="ib hide" id="btnNb" aria-label="推理手帳"><svg viewBox="0 0 24 24"><path d="M5 3.5h11.5a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h11.5M9 7.5h6M9 11h4"/></svg></button>
+  <button class="ib" id="btnStats" aria-label="戦績"><svg viewBox="0 0 24 24"><path d="M4 20h16M7 17v-5M12 17V7M17 17v-8"/></svg></button>
   <button class="ib" id="btnHelp" aria-label="遊び方"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.6M12 17v.2"/></svg></button>
   <button class="ib" id="btnOpt" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg></button>
   <a class="ib" href="../" id="btnHome" aria-label="CALMDUST COLLECTION のトップへ"><svg viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5M6.5 9.5V19h11V9.5"/></svg></a>
@@ -713,6 +772,7 @@ body.anim-off #cineGrain{animation:none}body.anim-off #cineSky{display:none}
     <button class="btn pri" id="tNew">物語をえらぶ</button>
     <button class="btn" id="tCont">つづきから</button>
     <button class="btn" id="tTut" style="flex-direction:column;gap:2px;line-height:1.2">はじめての人へ<small style="display:block;font:600 12.5px var(--ui);color:var(--mute);letter-spacing:.04em">人狼の遊び方がわかる稽古の幕</small></button>
+    <button class="btn" id="tStats">戦績</button>
     <button class="btn" id="tHelp">遊び方</button>
   </div>
 </section>
@@ -744,7 +804,7 @@ body.anim-off #cineGrain{animation:none}body.anim-off #cineSky{display:none}
 <aside id="nb" aria-label="推理手帳">
   <header><b>推理手帳</b><button class="ib" id="nbClose" aria-label="手帳を閉じる"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
   <div class="tabs" role="tablist" id="nbTabs">
-    <button role="tab" data-t="ppl" class="on">人物</button><button role="tab" data-t="ev">痕跡</button><button role="tab" data-t="say">証言</button><button role="tab" data-t="vote">投票</button>
+    <button role="tab" data-t="ppl" class="on">人物</button><button role="tab" data-t="map">地図</button><button role="tab" data-t="ev">痕跡</button><button role="tab" data-t="say">証言</button><button role="tab" data-t="vote">投票</button>
   </div>
   <div id="nbBody"></div>
 </aside>
@@ -789,6 +849,6 @@ body.anim-off #cineGrain{animation:none}body.anim-off #cineSky{display:none}
 <script src="theater.js?v=5"></script>
 <script src="theater-kit.js?v=4"></script>
 <script src="stories/kirigane.shots.js?v=3"></script>
-<script src="game.js?v=84"></script>
+<script src="game.js?v=85"></script>
 </body>
 </html>
