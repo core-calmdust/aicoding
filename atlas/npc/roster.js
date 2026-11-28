@@ -15,7 +15,7 @@
   'use strict';
   const A = window.AtlasNPC = window.AtlasNPC || {};
   A.LEVELS = { chess: 33, shogi: 30, go: 37, reversi: 36, gomoku: 20, checkers: 20, xiangqi: 20, janggi: 23, tafl: 30, ur: 20, senet: 20, morris: 11,
-    riichi: 10, connect4: 9, dots: 12, mancala: 11, backgammon: 10, hex: 20, fanorona: 20, ugolki: 28, agon: 28, konane: 26, latrunculi: 26, foxgeese: 20, patolli: 20, ludo: 20, carrom: 20, crokinole: 20, hockey: 20, botao: 20, alquerque: 20, amazons: 28, hitblow: 20, sugoroku: 20, goose: 20, liubo: 20 };
+    riichi: 10, gbmj: 20, connect4: 9, dots: 12, mancala: 11, backgammon: 10, hex: 20, fanorona: 20, ugolki: 28, agon: 28, konane: 26, latrunculi: 26, foxgeese: 20, patolli: 20, ludo: 20, carrom: 20, crokinole: 20, hockey: 20, botao: 20, alquerque: 20, amazons: 28, hitblow: 20, sugoroku: 20, goose: 20, liubo: 20 };
   const N = s => { const p = s.split('|'), k = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'ru', 'hi', 'ar'], o = {}; k.forEach((l, i) => { o[l] = p[i] || p[1]; }); ['es', 'fr', 'pt', 'de', 'id', 'tr'].forEach(l => { o[l] = o.en; }); return o; };
   const b = (v, m, n) => ({ v, m, n: N(n) });
   // colours: [body, belly / face, accent]
@@ -388,6 +388,18 @@
       b('merchant', { a: 'cat', mj: 'neko', c: [0xfffefa, 0xffffff, 0xd8283c] }, 'バブコニャン|Babcocat|巴布猫猫|巴布貓貓|바브코냥|Бабкокот|बैबकोकैट|بابكوكات'),
       b('scholar', { a: 'owl', c: [0x8a7460, 0xf4eadc, 0x2a477a], hat: 'mortar', hc: [0x1e6a48, 0xd8283c], held: 'mjbook', ex: ['pineyes', 'pinbelly', 'scarf'], sc: 0x1e6a48 }, 'キクチホー|Kikuowl|菊池咕|菊池咕|기쿠치호|Кикуоул|किकुआउल|كيكوأول'),
       b('king', { a: 'dragon', c: [0x2f8a5a, 0xf0f8e8, 0xd8283c], held: 'mjface', f: 'chun', ex: ['sangenspine', 'tenbouhorns', 'cape'], cape: 0xd8283c }, 'サンゲンドラ|Sangendra|三元龙宝|三元龍寶|산겐도라|Сангендра|सांगेंड्रा|سانغيندرا'),
+    ],
+    // 国標麻将 (gbmj/, 2026-11-29): the story of the official rules — the pandas of Chengdu (the WMO world championship, 2007), the
+    // sparrow who keeps the eight flowers, the old coin of the ancient tile-money (萬 = 10,000 coins), the owl who wrote the 81 fan
+    // down, the crane referee of the 1998 rules, the tiger of the 8-point minimum, and the dragon of the Big Four Winds (88 pts, UR)
+    gbmj: [
+      b('sleepy', { a: 'panda', c: [0xfbfaf4, 0xffffff, 0x2a2a30], held: 'mjface', f: 'hatsu', ex: ['scarf'], sc: 0x1e8a50 }, 'ハツパンダ|Hatsupanda|发财团团|發財團團|하쓰판다|Хацупанда|हात्सुपांडा|هاتسوباندا'),
+      b('lady', { a: 'bird', c: [0xb8865a, 0xfff2e0, 0xd8283c], beak: 0x3a2a20, hat: 'flowers', hc: [0xd8283c, 0xffd65a], held: 'fan', ex: ['souwings', 'soutail', 'necklace'] }, 'ハナスズメ|Flowersparrow|花雀啾啾|花雀啾啾|하나스즈메|Цветовробей|फ़्लावरस्पैरो|فلاورسبارو'),
+      b('merchant', { a: 'monkey', c: [0xa8743a, 0xffe8cc, 0xc8962a], hat: 'fez', hc: [0x7a1726, 0xffd65a], held: 'mjface', f: 'p1', ex: ['necklace'] }, 'コセンザル|Coinmonkey|古钱猴猴|古錢猴猴|고센자루|Монетка-мартышка|कॉइनमंकी|كوينمانكي'),
+      b('scholar', { a: 'owl', c: [0x8a7460, 0xf4eadc, 0x7a1726], hat: 'mortar', hc: [0x7a1726, 0xffd65a], held: 'mjbook', ex: ['pineyes', 'pinbelly', 'scarf'], sc: 0x7a1726 }, 'バンシュホー|Fanowl|番种咕|番種咕|반슈호|Фанофилин|फ़ैनआउल|فانأول'),
+      b('scholar', { a: 'crane', c: [0xfbfaf4, 0xffffff, 0xd8283c], beak: 0x5a5a6a, hat: 'mortar', hc: [0x2a2a38, 0xd8283c], held: 'scroll' }, 'キテイヅル|Rulecrane|规则鹤鹤|規則鶴鶴|기테이즈루|Правижуравль|रूलक्रेन|رولكرين'),
+      b('cool', { a: 'tiger', c: [0xffa040, 0xfff4e6, 0x2a2a38], hat: 'crown', hc: [0xffd65a, 0xd8283c], held: 'mjface', f: 'chun', ex: ['cape'], cape: 0x7a1726 }, 'ハチテントラ|Eightiger|八番虎虎|八番虎虎|하치텐토라|Восьмитигр|एटाइगर|إيتايغر'),
+      b('king', { a: 'dragon', c: [0xc8962a, 0xfff4dc, 0x7a1726], held: 'mjface', f: 'hatsu', ex: ['sangenspine', 'tenbouhorns', 'cape'], cape: 0x1e8a50 }, 'スーシードラ|Sixidra|四喜龙宝|四喜龍寶|스시도라|Сысидра|सिक्सीड्रा|سيكسيدرا'),
     ],
     // peg solitaire (2026-11-14): no AI — the two Atlamo come with the goals of a game without hints (atlas/games/peg.js):
     // N 3 or fewer left · R one left · SR one left on ◎. The flat boards give the princess's, the pyramid Kepler's (UR in the gacha).
