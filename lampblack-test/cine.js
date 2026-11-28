@@ -68,10 +68,11 @@
     anim.onfinish = () => { cam.style.transform = T(o); };
     cur = o;
     // the far and middle backdrop lag behind (parallax), also from where they are now
+    // read where each layer is now BEFORE stopping its glide (cancelling first snaps it back to its old end: the backdrop jolted)
+    const at = [['svg.scn.cine-far', .45], ['svg.scn.cine-mid', .22]].map(([sel, f]) => { const g = document.querySelector('#scene ' + sel); return g && [g, f, new DOMMatrix(getComputedStyle(g).transform)]; }).filter(Boolean);
     par.forEach(p => p.cancel()); par = [];
-    for (const [sel, f] of [['svg.scn.cine-far', .45], ['svg.scn.cine-mid', .22]]) {
-      const g = document.querySelector('#scene ' + sel); if (!g) continue;
-      const m = new DOMMatrix(getComputedStyle(g).transform), tx = -(o.x + (o.s - 1) * 0) / o.s * f, ty = -o.y / o.s * f;
+    for (const [g, f, m] of at) {
+      const tx = -(o.x + (o.s - 1) * 0) / o.s * f, ty = -o.y / o.s * f;
       g.style.transform = `translate(${m.e.toFixed(1)}px,${m.f.toFixed(1)}px)`;
       const a2 = g.animate([{ transform: `translate(${m.e.toFixed(1)}px,${m.f.toFixed(1)}px)` }, { transform: `translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px)` }], { duration: dur, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });
       a2.onfinish = () => { g.style.transform = `translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px)`; };
