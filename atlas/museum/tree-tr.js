@@ -52,6 +52,7 @@
     blackjack: [null, "ABD", "Vingt-et-un Amerika'ya geçti; maça asıyla siyah bir vale için verilen bonus ona blackjack adını verdi."],
     mahjong: ["Mahjong", "Çin (Ningbo)", "Çin kart oyunları soyundan gelen bir taş oyunu. Bugünkü biçimini 19. yüzyılın sonunda Ningbo'da aldığı düşünülür; 1920'lerde Batı'da bir çılgınlığa dönüştü."],
     shanghai: [null, "ABD", "Bir yığından eş mahjong taşlarını çiftler hâlinde alan bir solitaire. 1981'de PLATO'da \"Mah-Jongg\" olarak doğdu, 1986'da \"Shanghai\" ile yayıldı."],
+    gbmj: [null, 'Çin', 'Çin Genel Spor İdaresi\'nin 1998\'de belirlediği yarışma mahjongu. Çiçeklerle 144 taşla oynanır; kazanmak için 81 fandan 8 puan gerekir. Uluslararası turnuvaların standardı.'],
     peg: [null, "Fransa", "Çivileri birbirinin üzerinden atlatarak tek çivi kalana dek ilerle. XIV. Louis'nin sarayına ait 1697 tarihli bir gravürde görülür."],
     latin: ["Latin kare", "İsviçre (Euler)", "Her simgenin her satır ve sütunda bir kez geçtiği bir kare. Euler onu 1782'de inceledi — sudoku'nun matematiksel kökü."],
     fifteen: ["15 bulmacası", "ABD", "1'den 15'e kadar karoları kaydırıp yeniden sıraya diz. 1880'de Amerika ve Avrupa'da bir çılgınlıktı."],

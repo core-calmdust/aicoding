@@ -130,10 +130,11 @@ function settingsDialog() {
   const sw = (k, on) => `<label class="row"><span>${esc(t(k))}</span><button class="sw${on ? ' on' : ''}" data-k="${k}" role="switch" aria-checked="${on}"><i></i></button></label>`;
   const vrow = k => { const off = DB.set[k + 'On'] === false || DB.set.snd === false, v = SND.volP(k);
     return `<div class="row st-vol${off ? ' off' : ''}"><span>${esc(t(k === 'se' ? 'sSound' : 'sMusic'))}</span><div class="st-v"><button class="st-m" data-m="${k}" aria-label="${esc(t('sMute'))}" title="${esc(t('sMute'))}">${off ? IC.mute : IC.snd}</button><input type="range" min="0" max="100" step="5" value="${v}" data-k="${k}" style="--p:${v}%"><b>${off ? esc(t('sMute')) : v}</b></div></div>`; };
-  const draw = () => `<h3>${esc(t('settings'))}</h3>${vrow('se')}${vrow('bg')}${sw('sCoach', DB.set.coach)}<label class="row"><span>${esc(t('lang'))}</span><button class="btn sm" data-lang>${esc(I18N.LANGS.find(x => x[0] === L())[1])}</button></label><div class="btns"><button class="btn" data-x>${esc(t('close'))}</button></div>`;
+  const draw = () => `<h3>${esc(t('settings'))}</h3>${vrow('se')}${vrow('bg')}${sw('sCoach', DB.set.coach)}<div class="row st-tap"><span>${esc(t('tapMode'))}</span><div class="seg">${[[0, 'tapSingle'], [1, 'tapDouble']].map(([v, k]) => `<button data-tap="${v}" class="${!!DB.set.tap2 === !!v ? 'on' : ''}">${esc(t(k))}</button>`).join('')}</div></div><label class="row"><span>${esc(t('lang'))}</span><button class="btn sm" data-lang>${esc(I18N.LANGS.find(x => x[0] === L())[1])}</button></label><div class="btns"><button class="btn" data-x>${esc(t('close'))}</button></div>`;
   modal(draw(), 'small', box => {
     const bind = () => {
       box.querySelectorAll('.sw').forEach(b => b.onclick = () => { const on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-checked', on); DB.set.coach = on; renderCoach(); save(); });
+      box.querySelectorAll('[data-tap]').forEach(b => b.onclick = () => { DB.set.tap2 = b.dataset.tap === '1'; UI && (UI.picked = null); save(); box.querySelectorAll('[data-tap]').forEach(x => x.classList.toggle('on', x === b)); });
       box.querySelector('[data-lang]').onclick = langDialog;
       box.querySelector('[data-x]').onclick = closeModal;
       box.querySelectorAll('.st-m').forEach(m => m.onclick = () => { const k = m.dataset.m, off = DB.set[k + 'On'] === false || DB.set.snd === false; DB.set[k + 'On'] = off; DB.set.snd = true; save(); SND.unlock(); SND.levels(); SND.resume(); box.innerHTML = draw(); bind(); if (off && k === 'se') SND.tile(); });
@@ -466,7 +467,11 @@ function renderHand() {
   el.innerHTML = `<div class="hrow">${ids.map((id, i) => hTile(id, cls(id)).replace('</span>', `<kbd class="tk">${HAND_LABELS[i] || ''}</kbd></span>`)).join('')}<span class="gap"></span>${drawn != null ? hTile(drawn, cls(drawn) + ' drawn').replace('</span>', '<kbd class="tk">Space</kbd></span>') : '<span class="tl ph"></span>'}</div>${melds ? `<div class="melds">${melds}</div>` : ''}`;
   el.classList.toggle('active', !!myTurn);
   el.querySelectorAll('.tl[data-id]').forEach(b => {
-    b.onclick = () => { if (!UI.wait || UI.wait.kind !== 'turn' || !b.closest('.hrow')) return; UI.wait.done({ type: 'discard', id: +b.dataset.id }); };
+    // (2026-11-29 ユーザー「中麻の方にも捨て牌のタップが設定に欲しい」) ダブル：1回目で選んで持ち上げ、同じ牌をもう1回で捨てる（riichi/ と同じ）
+    if (UI.picked != null && +b.dataset.id === UI.picked && myTurn) b.classList.add('up');
+    b.onclick = () => { if (!UI.wait || UI.wait.kind !== 'turn' || !b.closest('.hrow')) return; const id = +b.dataset.id;
+      if (DB.set.tap2 && UI.picked !== id) { UI.picked = id; el.querySelectorAll('.tl.up').forEach(x => x.classList.remove('up')); b.classList.add('up'); SND.pick && SND.pick(); if (TB) TB.highlightType(T(id)); return; }
+      UI.picked = null; UI.wait.done({ type: 'discard', id }); };
     b.onmouseenter = () => { if (TB) TB.highlightType(T(+b.dataset.id)); };
     b.onmouseleave = () => { if (TB) TB.highlightType(null); };
   });

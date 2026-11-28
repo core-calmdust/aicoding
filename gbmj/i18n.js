@@ -17,7 +17,7 @@ const S = {
     lenNote: '16局で正式な1試合（東南西北の4圏）。毎局、親が交代します。',
     tjName: '天津2006の追加裁定', tjDesc: '2006年10月の天津の審判講習で足された2つの扱い：七対子と緑一色・清么九を合わせたときは四帰一を数えない／組合龍は辺張・嵌張と合わせて数えない。オフなら2006年版ルールブックの本文どおりです。',
     tjRated: 'レート戦では選べません（既定ルール）。', tjShort: '天津裁定', ruleBase: '基本ルール（2006年版）', ruleBaseDesc: '144枚（花牌8枚）・8点縛り・ロンは放銃者が「点＋8」、ほかの2人が8点ずつ、ツモは3人が「点＋8」ずつ払います。8点未満の和了宣言は誤和了（ほかの3人に10点ずつ、その局は和了できません）。',
-    you: 'あなた', cpu: 'CPU {n}', lowTitle: '8点に足りません', lowBody: 'この和了は {n}点（花牌を除く）で、8点に届きません。宣言すると誤和了になり、ほかの3人に10点ずつ払い、この局は和了できなくなります。', lowYes: 'それでも宣言する', cancel: 'やめる',
+    you: 'あなた', cpu: 'CPU {n}', lowTitle: '8点に足りません', lowBody: 'この和了は {n}点（花牌を除く）で、8点に届きません。宣言すると誤和了になり、ほかの3人に10点ずつ払い、この局は和了できなくなります。', lowYes: 'それでも宣言する', cancel: 'キャンセル',
     flowerToast: '{who}：花牌を補充', call_chi: 'チー', call_pon: 'ポン', call_kan: 'カン', falseHu: '誤和了', falseHuToast: '{who}が8点未満（{n}点）で和了を宣言：誤和了', tsumo: 'ツモ', ron: 'ロン', exhaust: '流局',
     roundName: '{w}{n}局', wind0: '東', wind1: '南', wind2: '西', wind3: '北', handNo: '{n} / {of}局', windS0: '東', windS1: '南', windS2: '西', windS3: '北',
     flowersN: '花 {n}', dead: '和了不可', ptsN: '{n}点', lowShort: '8点未満（{n}点）', ankan: '暗槓', kakan: '加槓', pass: 'パス',
@@ -47,7 +47,7 @@ const S = {
     tu_pay: '支払い：ロンなら放銃した人が「点＋8」、ほかの2人も8点ずつ払います。ツモなら3人が「点＋8」ずつ。立直・ドラ・符はありません。',
     tu_end: 'これで遊べます！ほかにもポン・カン（暗槓は伏せる）、七対子・十三么・全不靠など81の番種があります。番種図鑑で例の手を見ながら、8点の作り方を覚えていきましょう。',
     tu_m_d1: '花龍まで', tu_m_chi: '花龍まで', tu_m_d2: '聴牌まで', tu_m_ron: 'この和了の点（8点で合格）',
-    resumeTitle: '途中の対局があります', resumeBody: '{r}から続けますか？', resumeYes: '続きから', resumeNo: '最初から', exitTitle: '対局をやめますか？', exitBody: 'この対局は記録されません。', exitYes: 'やめる', yes: 'はい', no: 'いいえ', leftShort: '余', minRule: '8点縛り', stats: '戦績',
+    resumeTitle: '途中の対局があります', resumeBody: '{r}から続けますか？', resumeYes: '続きから', resumeNo: '最初から', tapMode: '捨て牌のタップ', tapSingle: 'シングル', tapDouble: 'ダブル', exitTitle: '対局をやめますか？', exitBody: 'この対局は記録されません。', exitYes: 'やめる', yes: 'はい', no: 'いいえ', leftShort: '余', minRule: '8点縛り', stats: '戦績',
   },
   en: {
     title: 'Chinese Official Mahjong', sub: 'Mahjong by the Chinese official rules (MCR). Build 8 points or more out of 81 scoring patterns to win.',
@@ -93,7 +93,7 @@ const S = {
     tu_pay: 'Payment: on a discard win the discarder pays points + 8 and the other two pay 8 each. On a self-drawn win all three pay points + 8. There is no riichi, dora or fu.',
     tu_end: 'You are ready to play! There is more: pungs, kongs (a concealed kong lies face down), Seven Pairs, Thirteen Orphans, Knitted hands and 81 fan in all. Use the Fan Guide and its example hands to learn how to reach 8 points.',
     tu_m_d1: 'Toward Mixed Straight', tu_m_chi: 'Toward Mixed Straight', tu_m_d2: 'Toward ready', tu_m_ron: 'Points of this win (8 to pass)',
-    resumeTitle: 'Game in progress', resumeBody: 'Pick up from {r}?', resumeYes: 'Continue', resumeNo: 'New game', exitTitle: 'Quit this game?', exitBody: 'This game will not be recorded.', exitYes: 'Quit', yes: 'Yes', no: 'No', leftShort: 'left', minRule: '8-point minimum', stats: 'Record',
+    resumeTitle: 'Game in progress', resumeBody: 'Pick up from {r}?', resumeYes: 'Continue', resumeNo: 'New game', tapMode: 'Tap to discard', tapSingle: 'Single', tapDouble: 'Double', exitTitle: 'Quit this game?', exitBody: 'This game will not be recorded.', exitYes: 'Quit', yes: 'Yes', no: 'No', leftShort: 'left', minRule: '8-point minimum', stats: 'Record',
   },
 };
 // 言語メニュー（14言語）
@@ -143,7 +143,7 @@ const DESC = {};
   };
 let lang = 'ja';
 const CODES = ALL.map(x => x[0]);
-const V = 4;   // 言語ファイル（i18n/<lang>.js）の版。文言を変えたら上げる
+const V = 5;   // 言語ファイル（i18n/<lang>.js）の版。文言を変えたら上げる
 function detect() {
   const ls = (navigator.languages || [navigator.language || 'en']).map(x => String(x));
   for (const x of ls) {

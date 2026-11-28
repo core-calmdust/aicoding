@@ -52,6 +52,7 @@
     blackjack: [null, 'USA', 'Vingt-et-un crossed to America; a bonus for the ace of spades with a black jack gave it the name blackjack.'],
     mahjong: ['Mahjong', 'China (Ningbo)', 'A tile game in the line of Chinese card games. It is thought to have taken its present form in Ningbo in the late 19th century, and it was a craze in the West in the 1920s.'],
     shanghai: [null, 'USA', 'A solitaire that takes matching pairs of mahjong tiles off a stack. Born as "Mah-Jongg" on PLATO in 1981, it spread with "Shanghai" in 1986.'],
+    gbmj: [null, 'China', 'Mahjong for competition, set by China\'s General Administration of Sport in 1998. Played with 144 tiles including flowers; a win needs 8 points from 81 fan. The standard of international play.'],
     peg: [null, 'France', 'Jump pegs over each other until one is left. It appears in a 1697 engraving of the court of Louis XIV.'],
     latin: ['Latin square', 'Switzerland (Euler)', 'A square where each symbol appears once in every row and column. Euler studied it in 1782 — the mathematical root of sudoku.'],
     fifteen: ['15 puzzle', 'USA', 'Slide the tiles 1 to 15 back into order. It was a craze in America and Europe in 1880.'],

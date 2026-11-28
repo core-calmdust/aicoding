@@ -52,6 +52,7 @@
     blackjack: [null, 'AS', 'Vingt-et-un menyeberang ke Amerika; bonus untuk as sekop bersama jack hitam memberinya nama blackjack.'],
     mahjong: ['Mahjong', 'Tiongkok (Ningbo)', 'Permainan ubin dalam garis permainan kartu Tiongkok. Ia diduga mendapat bentuknya kini di Ningbo pada akhir abad ke-19, dan menjadi demam di Barat pada 1920-an.'],
     shanghai: [null, 'AS', 'Solitaire yang mengambil pasangan ubin mahjong dari tumpukan. Lahir sebagai "Mah-Jongg" di PLATO pada 1981, ia menyebar lewat "Shanghai" pada 1986.'],
+    gbmj: [null, 'Tiongkok', 'Mahjong pertandingan yang ditetapkan Administrasi Umum Olahraga Tiongkok pada 1998. Dimainkan dengan 144 ubin termasuk bunga; menang butuh 8 poin dari 81 fan. Standar turnamen internasional.'],
     peg: [null, 'Prancis', 'Lompatkan pasak satu sama lain hingga tersisa satu. Ia muncul dalam gravir tahun 1697 dari istana Louis XIV.'],
     latin: ['Persegi Latin', 'Swiss (Euler)', 'Persegi yang setiap simbolnya muncul sekali di setiap baris dan kolom. Euler menelitinya pada 1782 — akar matematis sudoku.'],
     fifteen: ['Teka-teki 15', 'AS', 'Geser ubin 1 sampai 15 kembali berurutan. Ia menjadi demam di Amerika dan Eropa pada 1880.'],
