@@ -44,7 +44,7 @@ S: {
   tu_pay: '지불: 론이면 방총한 사람이 「점수+8」, 나머지 두 사람도 8점씩 냅니다. 쯔모면 세 사람이 「점수+8」씩. 리치·도라·부는 없습니다.',
   tu_end: '이제 칠 수 있습니다! 이 밖에도 펑·깡(안깡은 엎어 둡니다), 칠대·십삼요·전불고 등 81가지 역이 있습니다. 역 도감의 예시 패를 보면서 8점 만드는 법을 익혀 갑시다.',
   tu_m_d1: '화룡까지', tu_m_chi: '화룡까지', tu_m_d2: '텐파이까지', tu_m_ron: '이 화료의 점수(8점이면 합격)',
-  resumeTitle: '진행 중인 대국이 있습니다', resumeBody: '{r}부터 이어서 할까요?', resumeYes: '이어하기', resumeNo: '처음부터', tapMode: '버림패 탭', tapSingle: '한 번', tapDouble: '두 번', exitTitle: '대국을 그만둘까요?', exitBody: '이 대국은 기록되지 않습니다.', exitYes: '그만두기', yes: '예', no: '아니요', leftShort: '남음', minRule: '8점 이상 화료', stats: '전적',
+  resumeTitle: '진행 중인 대국이 있습니다', resumeBody: '{r}부터 이어서 할까요?', resumeYes: '이어하기', resumeNo: '처음부터', tapMode: '버림패 탭', tapSingle: '한 번', tapDouble: '두 번', bossGift: '{name}({r})이(가) 동료가 됐어요!', exitTitle: '대국을 그만둘까요?', exitBody: '이 대국은 기록되지 않습니다.', exitYes: '그만두기', yes: '예', no: '아니요', leftShort: '남음', minRule: '8점 이상 화료', stats: '전적',
 },
 DESC: {
   1: '동남서북 4가지를 모두 커쯔(깡)로.', 2: '백·발·중 3가지를 모두 커쯔(깡)로.', 3: '삭수 2·3·4·6·8과 발만으로.',

@@ -44,7 +44,7 @@ S: {
   tu_pay: 'Pagamento: ao vencer com um descarte, quem descartou paga pontos + 8 e os outros dois pagam 8 cada. Ao vencer comprando, os três pagam pontos + 8. Não há riichi, dora nem fu.',
   tu_end: 'Agora você já pode jogar! Há muito mais: pungs, kongs (o kong oculto fica virado para baixo), Sete Pares, Treze Órfãos, mãos Knitted e 81 fan ao todo. Use o Guia de fan e suas mãos de exemplo para aprender a chegar a 8 pontos.',
   tu_m_d1: 'Rumo ao Mixed Straight', tu_m_chi: 'Rumo ao Mixed Straight', tu_m_d2: 'Rumo a ficar pronto', tu_m_ron: 'Pontos desta vitória (8 para passar)',
-  resumeTitle: 'Partida em andamento', resumeBody: 'Continuar a partir de {r}?', resumeYes: 'Continuar', resumeNo: 'Nova partida', tapMode: 'Toque para descartar', tapSingle: 'Simples', tapDouble: 'Duplo', exitTitle: 'Sair da partida?', exitBody: 'Esta partida não será registrada.', exitYes: 'Sair', yes: 'Sim', no: 'Não', leftShort: 'restam', minRule: 'Mínimo de 8 pontos', stats: 'Histórico',
+  resumeTitle: 'Partida em andamento', resumeBody: 'Continuar a partir de {r}?', resumeYes: 'Continuar', resumeNo: 'Nova partida', tapMode: 'Toque para descartar', tapSingle: 'Simples', tapDouble: 'Duplo', bossGift: '{name} ({r}) se juntou a você!', exitTitle: 'Sair da partida?', exitBody: 'Esta partida não será registrada.', exitYes: 'Sair', yes: 'Sim', no: 'Não', leftShort: 'restam', minRule: 'Mínimo de 8 pontos', stats: 'Histórico',
 },
 DESC: {
   1: 'Pungs (ou kongs) dos quatro ventos.', 2: 'Pungs (ou kongs) dos três dragões.', 3: 'Só 2, 3, 4, 6, 8 de Bambus e Dragão Verde.',

@@ -226,7 +226,7 @@ async function startMatch(o) {
   GBFan.OPTS.tianjin = RS ? !!RS.tianjin : rated ? false : !!DB.set.tianjin;
   M = new GBMatch({ hands: len, dealer0: Math.floor(Math.random() * 4) });
   if (RS) Object.assign(M, { scores: RS.scores.slice(), no: RS.no, history: RS.history || [], dealer0: RS.dealer0 });
-  UI = { rated, lv, plPick, bots: [null, 1, 2, 3].map((x, i) => i ? GBAI.create({ level: lv }) : null), coachBot: GBAI.create({ level: 16 }), autoBot: GBAI.create({ level: 10 }), stop: false, wait: null, sel: null, chars: RS ? RS.chars : seatChars() };
+  UI = { rated, lv, plPick, bots: [null, 1, 2, 3].map((x, i) => i ? GBAI.create({ level: lv }) : null), coachBot: GBAI.create({ level: 16 }), autoBot: GBAI.create({ level: 10 }), stop: false, wait: null, sel: null, chars: RS ? RS.chars : seatChars(lv) };
   let rsd = RS ? RS.seedR : null;
   G = M;
   SND.newGame();
@@ -364,9 +364,19 @@ function tbMeld(m) {
 const AV_DIR = '../images/atlas/av/';
 const SEAT_C = ['#a3283a', '#1f7a60', '#2f6fb0', '#8a5a2b'];
 function myAv() { try { const d = window.Atlas && Atlas.load ? Atlas.load() : JSON.parse(localStorage.getItem('atlas-v1') || 'null') || { av: { icon: 'av-dice-0' } }, m = /^av-([a-z0-9-]+)-(\d)$/.exec((d && d.av && d.av.icon) || 'av-dice-0'); return m ? AV_DIR + m[1] + '-' + m[2] + '.webp' : AV_DIR + 'dice-0.webp'; } catch (e) { return AV_DIR + 'dice-0.webp'; } }
-function seatChars() {
-  const L0 = window.RIICHI_ATLAMO || [], used = new Set(), out = [{ img: myAv(), name: null }];
+// (2026-11-29 ユーザー「ボスのアトラモ」) 向かいの席（2）はその強さのボス（atlas/npc/roster.js の gbmj：3レベルごとに1体、7体）。
+// 1位で勝つとそのボスのアトラモ（Lv で N / R / SR）が大百科の持ち物に入る。lv を渡さない（チュートリアル）ときは出さない
+const BOSS_IMG = '../images/atlas/av/';
+function gbBoss(lv) {
+  const N = window.AtlasNPC, L = N && N.BOSSES && N.BOSSES.gbmj; if (!L || !lv) return null;
+  const i = N.band('gbmj', lv), b = L[i]; if (!b) return null;
+  return { i, tier: N.tier('gbmj', lv), name: b.n, img: `${BOSS_IMG}boss-gbmj-${i + 1}-${N.top('gbmj', i) ? 3 : 2}.webp` };
+}
+function atlasGift(id) { try { const A = window.Atlas; if (!A || !A.load) return false; const W = A.load(); if (!W || W.owned.includes(id)) return false; W.owned.push(id); A.save(W); return true; } catch (e) { return false; } }
+function seatChars(lv) {
+  const L0 = window.RIICHI_ATLAMO || [], used = new Set(), out = [{ img: myAv(), name: null }], B = gbBoss(lv);
   for (let i = 1; i < 4; i++) {
+    if (i === 2 && B) { out.push({ img: B.img, name: B.name, boss: B }); continue; }
     if (!L0.length) { out.push({ img: AV_DIR + 'dice-' + (i % 3) + '.webp', name: null }); continue; }
     let k = Math.floor(Math.random() * L0.length); for (let n = 0; used.has(k) && n < L0.length; n++) k = (k + 1) % L0.length; used.add(k);
     const [sp, ja, en] = L0[k]; out.push({ img: AV_DIR + sp + '-' + Math.floor(Math.random() * 3) + '.webp', name: { ja, en } });
@@ -374,7 +384,7 @@ function seatChars() {
   return out;
 }
 // 名前：自分は「あなた」、CPU はアトラモの名前（日本語以外は英語名）
-const name = p => p === ME ? t('you') : UI && UI.chars && UI.chars[p] && UI.chars[p].name ? (L() === 'ja' ? UI.chars[p].name.ja : UI.chars[p].name.en) : t('cpu', { n: p });
+const name = p => p === ME ? t('you') : UI && UI.chars && UI.chars[p] && UI.chars[p].name ? (UI.chars[p].boss ? UI.chars[p].name[L()] || UI.chars[p].name.en : L() === 'ja' ? UI.chars[p].name.ja : UI.chars[p].name.en) : t('cpu', { n: p });
 
 // ---------------------------------------------------------------- 描画
 // 牌（手牌の行・副露・鳴きの候補）：riichi/ と同じ span.tl（大きさは CSS の --tw / --th）
@@ -637,7 +647,9 @@ function showFinal() {
       save();
     }
     try { GameRecord.add({ mode: UI.rated ? 'rated' : 'ai', res: resCode, side: 0, opp: 'AI Lv.' + UI.lv, key: 'ai:' + UI.lv, n: M.hands, why: t('rankN', { n: myRank }) }); } catch (e) {}
-    const h = `<div class="res"><h3>${esc(t('finalTitle'))}</h3><div class="final">${order.map(s => `<div class="fr${s === ME ? ' me' : ''}"><b class="rk">${ranks[s]}</b><span>${esc(name(s))}</span><em>${M.scores[s]}</em><small>${esc(t('tableP', { n: tp[s] }))}</small></div>`).join('')}</div>${rateHtml ? `<p class="rate">${rateHtml}</p>` : ''}
+    let gift = '';   // (the boss's Atlamo for a 1st place — riichi/ と同じ)
+    { const c = UI.chars && UI.chars[2], B = c && c.boss; if (B && !AUTO && myRank === 1 && B.tier >= 0 && atlasGift(`av-boss-gbmj-${B.i + 1}-${B.tier}`)) gift = `<p class="gb-gift"><img src="${BOSS_IMG}boss-gbmj-${B.i + 1}-${B.tier}.webp" alt=""><b>${esc(t('bossGift', { name: B.name[L()] || B.name.en, r: ['N', 'R', 'SR'][B.tier] }))}</b></p>`; }
+    const h = `<div class="res"><h3>${esc(t('finalTitle'))}</h3><div class="final">${order.map(s => `<div class="fr${s === ME ? ' me' : ''}"><b class="rk">${ranks[s]}</b><span>${esc(name(s))}</span><em>${M.scores[s]}</em><small>${esc(t('tableP', { n: tp[s] }))}</small></div>`).join('')}</div>${rateHtml ? `<p class="rate">${rateHtml}</p>` : ''}${gift}
       <div class="btns"><button class="btn" data-home>${esc(t('toHome'))}</button><button class="btn pri gold" data-again>${esc(t('again'))}</button></div></div>`;
     modal(h, 'resm', box => {
       box.querySelector('[data-home]').onclick = () => { closeModal(); exitGame(); res(); };

@@ -284,3 +284,6 @@ html.lp #game #mePanel .gb-fl.r2{top:auto;bottom:0}   /* （自分の席は下�
 
 /* 上下の帯（2026-11-29 ユーザー「中国っぽいモノグラムの繰り返し、抑えめのトーンで」）：回紋と古銭、小さな花の印を交互に、金の線を不透明度0.07〜0.10で */
 html,body{background:#2a0b10 url(band-cn.svg?v=1) 0 0/120px 120px repeat}
+
+/* ボスに勝ったときのアトラモ（2026-11-29） */
+.final~.gb-gift,.gb-gift{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0 0;font-weight:900;color:#7a1726}.gb-gift img{width:64px;height:64px}

@@ -44,7 +44,7 @@ S: {
   tu_pay: '付分：點和時放炮者付「番數＋8」，另外兩家也各付8；自摸時三家各付「番數＋8」。沒有立直、寶牌和符。',
   tu_end: '現在你可以開始玩了！此外還有碰、槓（暗槓扣著放）、七對、十三么、全不靠等，一共81個番種。看著番種圖鑑裡的例牌，慢慢學會怎樣湊夠8番吧。',
   tu_m_d1: '離花龍', tu_m_chi: '離花龍', tu_m_d2: '離聽牌', tu_m_ron: '這副和牌的番數（8番合格）',
-  resumeTitle: '有未完成的對局', resumeBody: '從{r}繼續嗎？', resumeYes: '繼續', resumeNo: '重新開始', tapMode: '點擊出牌', tapSingle: '單擊', tapDouble: '雙擊', exitTitle: '要退出對局嗎？', exitBody: '這場對局不會記錄。', exitYes: '退出', yes: '是', no: '否', leftShort: '餘', minRule: '8番起和', stats: '戰績',
+  resumeTitle: '有未完成的對局', resumeBody: '從{r}繼續嗎？', resumeYes: '繼續', resumeNo: '重新開始', tapMode: '點擊出牌', tapSingle: '單擊', tapDouble: '雙擊', bossGift: '{name}（{r}）成為夥伴了！', exitTitle: '要退出對局嗎？', exitBody: '這場對局不會記錄。', exitYes: '退出', yes: '是', no: '否', leftShort: '餘', minRule: '8番起和', stats: '戰績',
 },
 DESC: {
   1: '東南西北四種風牌都做成刻子（槓）。', 2: '中發白三種箭牌都做成刻子（槓）。', 3: '只用23468條和發。',
