@@ -830,6 +830,23 @@
       [[.55, .95, .2], [.78, .78, .02]].forEach(([x, y, z]) => { const d = ball(.07, dotM); d.position.set(x, y0 + y, z); g.add(d); });
       return g;
     },
+    gbmj() {   // 国標麻将 (gbmj/, 2026-11-29): a corner of the crimson-felt table — three tiles of the hand standing along the far rail
+      // (jade backs, as at the game's table), and the big 發 hopping in: the green dragon, China's own mahjong
+      const felt = M({ map: X.canvasTex('icgbf', 256, 256, (c, W) => { c.fillStyle = '#5e1a20'; c.fillRect(0, 0, W, W); for (let i = 0; i < 2600; i++) { c.fillStyle = `rgba(${Math.random() < .5 ? '255,220,220' : '40,0,6'},${(Math.random() * .05).toFixed(3)})`; c.fillRect(Math.random() * W, Math.random() * W, 2, 2); }
+        c.strokeStyle = 'rgba(40,6,10,.45)'; c.lineWidth = 3; c.strokeRect(W * .12, W * .12, W * .76, W * .76); }), roughness: .95 });
+      const g = boardChunk(3, 3.6, felt, M({ map: softWood('icgbs', '#8a5430', '#4a2a14'), roughness: .4 }));
+      const S = X.shanghai, y0 = .5;
+      if (!S) return g;
+      const tile = (f, s, rx, ry) => { const im = S.tiles(1, 'jade'); im.userData.setFace(0, f); im.setMatrixAt(0, new T.Matrix4()); im.setColorAt(0, new T.Color(.82, .82, .82)); im.castShadow = true;
+        const inner = new T.Group(); inner.add(im); inner.rotation.x = rx || 0;
+        const outer = new T.Group(); outer.add(inner); outer.rotation.y = ry == null ? -Math.PI / 4 : ry; outer.scale.setScalar(s); return outer; };
+      const sh = S.TH * .72 / 2;
+      [18, 19, 20].forEach((f, i) => g.add(at(tile(f, .72, 1.3), -1.3 + i * .58, y0 + sh + .22, -1.22)));   // (一二三索)
+      const big = tile(32, 1.35, .58); big.position.set(.15, y0 + .75, .25); g.add(big);   // 發
+      const dotM = gloss(0xf1c879);
+      [[.55, .95, .2], [.78, .78, .02]].forEach(([x, y, z]) => { const d = ball(.07, dotM); d.position.set(x, y0 + y, z); g.add(d); });
+      return g;
+    },
     shanghai() {   // a corner of a green-felt mahjong table: a little stack of ivory tiles, and a big 中 tile lifting off toward its twin
       const felt = M({ map: X.canvasTex('icshf', 256, 256, (c, W) => { c.fillStyle = '#2f6b55'; c.fillRect(0, 0, W, W); for (let i = 0; i < 2600; i++) { c.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '0,0,0'},.05)`; c.fillRect(Math.random() * W, Math.random() * W, 1.5, 1.5); } }), roughness: .95 });
       const g = boardChunk(3, 3.6, felt, M({ map: softWood('icshs', '#8a5430', '#4a2a14'), roughness: .4 }));
