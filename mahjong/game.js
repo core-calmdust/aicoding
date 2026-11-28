@@ -139,6 +139,8 @@ class MJGame {
     const wall = [];
     for (let i = 0; i < 136; i++) wall.push(i);
     for (let i = wall.length - 1; i > 0; i--) { const j = (this.rand() * (i + 1)) | 0; [wall[i], wall[j]] = [wall[j], wall[i]]; }
+    // (2026-11-29 大百科の麻雀のレジューム) nextWall: the wall of a hand being played again after the page was reloaded — the same deal; wall0: kept for that
+    if (this.nextWall && this.nextWall.length === 136) wall.splice(0, 136, ...this.nextWall); this.nextWall = null; this.wall0 = wall.slice();
     this.wall = this.testWall ? this.testWall.slice() : wall;   // (testWall: tools/test-rules.js only)
     this.dead = wall.slice(122);          // 14: [0..3] rinshan, [4]+2k dora indicators, [5]+2k ura
     this.livePos = 0; this.liveEnd = 122;
