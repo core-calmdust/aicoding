@@ -1417,7 +1417,7 @@ class Human {
 }
 class SlowBot {
   constructor(lv) { this.b = new MJBot.Bot(lv); }
-  async turn(g, s, o) { await sleep(320 + Math.random() * 380); return this.b.turn(g, s, o); }
+  async turn(g, s, o) { await sleep(TB && TB.noHands ? 140 + Math.random() * 200 : 320 + Math.random() * 380); return this.b.turn(g, s, o); }   // (2026-11-29 ユーザー「AIがもっとサクサク牌を捨てて」: 大百科の麻雀・手なしの卓は短く)
   async react(g, s, o) { if (o.canRon) await sleep(250); return this.b.react(g, s, o); }
   async dealSkill(g, s, o) { await sleep(150); return this.b.dealSkill(g, s, o); }
 }
@@ -1645,7 +1645,7 @@ async function onEvent(ev, d) {
         const el = ins != null && document.querySelector(`#hand .hrow .tl.dora[data-id="${ins}"]`);
         if (el) { el.classList.add('dset'); setTimeout(() => { el.classList.remove('dset'); el.classList.add('dshow'); }, FAST < 1 || TB.noHands ? 80 : 650); } }
       UIS.drawnBy[d.seat] = null;
-      await sleep(TB.noHands ? (d.seat === ME ? 320 : 380) : d.seat === ME ? 600 : 700);   // (no hands: the tile is down in about 0.2 s)   // (ユーザー 2026-11-14: the next player's draw showed while the hand was still putting the tile out — wait until it is about down)
+      await sleep(TB.noHands ? (d.seat === ME ? 300 : 260) : d.seat === ME ? 600 : 700);   // (no hands: the tile is down in about 0.2 s)   // (ユーザー 2026-11-14: the next player's draw showed while the hand was still putting the tile out — wait until it is about down)
       break;
     }
     case 'riichi-stick': SND.stick(); TB.setStick(d.seat, true); refreshTable(); renderBadges(); break;
