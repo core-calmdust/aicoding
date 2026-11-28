@@ -84,7 +84,7 @@ def decls(body):
 # (2026-11-29 ユーザー「スマホだと挙動がもっさり。軽量化をしっかり見直して」) rules only for screens the classic game never has — the home
 # screen, the characters, the gacha, partners, skills' cut-ins — are left out (a rule goes only when every one of its selectors is
 # one of these), and the copy is written without comments and spare spaces: less for a phone to read and match
-DEAD = re.compile(r'(#home\b|#chara\b|#gacha\b|\.gshrine|\.gstage|\.gs-|\.gc\b|\.gcards|\.gci\b|\.gcn\b|\.gcoins|\.ptn\b|\.ptn-|\.pskill|\.cutin|\.ci-|\.ch-|\.pk-|\.pimg|\.ga-|\.gp-|gacha)')
+DEAD = re.compile(r'(#home\b|#chara\b|#gacha\b|\.gshrine|\.gstage|\.gs-|\.gc\b|\.gcards|\.gci\b|\.gcn\b|\.gcoins|\.ptn\b|\.ptn-|\.pskill|\.pk-|\.pimg|\.ga-|\.gp-|gacha)')
 def dead(sel):
     parts = [x.strip() for x in split_top(re.sub(r'/\*.*?\*/', '', sel, flags=re.S), ',') if x.strip()]
     return bool(parts) and all(DEAD.search(x) for x in parts)
