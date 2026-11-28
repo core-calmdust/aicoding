@@ -552,7 +552,7 @@ const PI = Math.PI;
 
 function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
-// 牌の種類と赤：既定はリーチ麻雀（136枚、赤五 16/52/88）。国標麻将（gbmj/）は new Table3D(host, { tiles: 144, red: false, ankanDown: 4 })：
+// 牌の種類と赤：既定はリーチ麻雀（136枚、赤五 16/52/88）。国標麻将（gbmj/）は new Table3D(host, { tiles: 144, red: false, ankanDown: 4, meldX0: 5.6 })：
 // id 136〜143 は花牌（種類 34〜41）、赤なし、暗槓は4枚とも伏せる。雀華・リーチ麻雀は引数なしで今までどおり。
 const tType = id => id < 136 ? id >> 2 : 34 + (id - 136);
 class Table3D {
@@ -1266,7 +1266,7 @@ class Table3D {
     void n;
   }
   layoutMelds(seat, melds) {
-    let x = 9.7;                  // right edge (from the owner's view)
+    let x = this.opt.meldX0 != null ? this.opt.meldX0 : 9.7;   // right edge (from the owner's view)（国標：名札の横の花牌に当たらないよう少し内側から、opt.meldX0）
     const lz0 = 8.75;
     for (const m of melds) {
       // the called tile is turned sideways: from left player -> leftmost, across -> middle, right -> rightmost

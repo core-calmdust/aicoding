@@ -88,7 +88,7 @@ function modal(html, cls, bind) {
   if (bind) bind(m.firstChild);
   return m.firstChild;
 }
-function closeModal() { const m = $('#modal'); m.hidden = true; m.className = 'modal'; m.innerHTML = ''; if (TB) TB.quiet = false; }
+function closeModal() { const m = $('#modal'); m.hidden = true; m.className = 'modal'; m.innerHTML = ''; if (TB) TB.quiet = false; if (window.GBApp && GBApp.backSoon) GBApp.backSoon(); }
 function toast(s, ms) { const el = $('#toast'); el.textContent = s; el.classList.add('show'); clearTimeout(toast.tm); toast.tm = setTimeout(() => el.classList.remove('show'), ms || 1600); }
 function confirmBox(title, body, yes, no) {
   return new Promise(res => modal(`<h3>${esc(title)}</h3><p class="mb-p">${body}</p><div class="btns"><button class="btn" data-a="0">${esc(no || t('no'))}</button><button class="btn pri gold" data-a="1">${esc(yes || t('yes'))}</button></div>`, 'small', box => {
@@ -199,7 +199,7 @@ function newGameDialog(rated) {
 let TB = null, G = null, M = null, R0 = null, UI = null;
 function ensureTable() {
   if (TB) { TB.resume && TB.resume(); return; }
-  TB = new Table3D($('#stage'), { tiles: 144, red: false, ankanDown: 4 });
+  TB = new Table3D($('#stage'), { tiles: 144, red: false, ankanDown: 4, meldX0: 5.6 });   // 副露は少し内側から（自分の名札の右の花牌に左の席の副露が来ないように）
   TB.doraFn = () => false;
   TB.conLabel = I => [t('roundName', { w: t('wind' + I.round), n: I.kyoku + 1 }), t('leftShort')];
   TB.onTileLand = () => SND.tile();
@@ -305,7 +305,7 @@ function flyFlower(r, p, id, quick) {
   UI.flyIds = UI.flyIds || new Set(); UI.flyIds.add(id); (UI.flying = UI.flying || new Set()).add(id);   // 飛んでいる1枚は場所だけ取って見せない（fly）、まだの花は場所も取らない（pend）
   renderSeats(); if (p === ME) renderHand();
   const dst = document.querySelector(`${p === ME ? '#mePanel' : '#opp' + p} .gb-fl img[data-id="${id}"]`);
-  const land = () => { UI.flyIds.delete(id); UI.flying.delete(id); const el = document.querySelector(`.gb-fl img[data-id="${id}"]`); if (el) { el.classList.remove('fly', 'pend'); el.classList.add('nw'); } UI.flNew = { id, t: performance.now() }; };
+  const land = () => { UI.flyIds.delete(id); UI.flying.delete(id); const el = document.querySelector(`.gb-fl img[data-id="${id}"]`); if (el) { el.classList.remove('fly', 'pend'); el.classList.add('nw'); } /* 着いて列が伸びたら右に当たらないか見直す */ placeFlowers(); UI.flNew = { id, t: performance.now() }; };
   if (FAST || !dst || document.hidden) { land(); return Promise.resolve(); }
   const g = $('#game');
   const ph = p === ME ? document.querySelector('#hand .hrow .tl.ph, #hand .hrow .tl.drawn') : null;
@@ -396,6 +396,30 @@ function renderSeats() {
   const r = R0; if (!r) return;
   for (let s = 1; s < 4; s++) { const el = $('#opp' + s); el.innerHTML = badge(s); el.classList.toggle('gb-turn', r.cur === s && r.phase !== 'end'); }
   const me = $('#mePanel'); me.innerHTML = `<div class="mb${r.cur === ME && r.phase !== 'end' ? ' gb-turn' : ''}">${badge(ME)}</div>`;
+  placeFlowers();
+}
+// 花牌の列：全席同じ規則。名札のプレートの右隣に、プレートと上端・高さを揃えて横1列（5枚以上は4枚ずつ2段）。
+// 右が画面の端・右上のアイコン列・コーチ欄・左上の箱・ほかの席に当たる席だけ左側へ反転（左がその席の顔なら顔の左へ）
+function placeFlowers() {
+  const ui = q => { const r = uiRect(q); return r; };
+  const hit = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 0 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 0;
+  const root = $('#root'), RW = document.documentElement.classList.contains('rot') ? innerHeight : innerWidth;
+  const others = [...document.querySelectorAll('#game .tbtns, #rbox')].concat($('#coach').hidden ? [] : [$('#coach')]);
+  for (let s = 0; s < 4; s++) {
+    const host = s === ME ? $('#mePanel') : $('#opp' + s), np = host.querySelector('.gb-np'), fl = host.querySelector('.gb-fl');
+    if (!np) continue;
+    np.style.setProperty('--plh', np.offsetHeight + 'px');
+    if (!fl) continue;
+    fl.classList.remove('lf'); fl.style.removeProperty('--lx');
+    const blockers = others.concat([...document.querySelectorAll('#game .opp, #mePanel .mb')].filter(x => !host.contains(x) && x !== host));
+    const bad = () => { const f0 = ui(fl), f = { l: f0.l - 6, t: f0.t, r: f0.r + 6, b: f0.b };   // （隣と 6px は空ける）
+      return f.l < 4 || f.r > RW - 4 || blockers.some(b => b.offsetWidth && hit(f, ui(b))); };
+    if (!bad()) continue;
+    // 左へ：プレートの左に同じ席の顔があれば、その左まで
+    const p = ui(np), face = host.querySelector('.bf'); let lx = 0;
+    if (face) { const f = ui(face); if (f.r <= p.l + 4 && f.b > p.t && f.t < p.b) lx = p.l - f.l; }
+    fl.classList.add('lf'); fl.style.setProperty('--lx', lx + 'px');
+  }
 }
 // 自分の手牌（riichi/ と同じ行：キー 1〜0 - ^ ¥、ツモ牌は Space。副露は行の右に小さく）
 const HAND_LABELS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '^', '¥'];
@@ -493,7 +517,7 @@ function renderCoach() {
   const melds = r.meldsOf(ME);
   const types = P.hand.map(T);
   let sum = '', sumW = '';
-  let h = `<h4>${esc(t('coach'))}<small data-sum></small></h4>`;
+  let h = `<h4><span class="ckt">${esc(t('coach'))}</span><small data-sum></small></h4>`;
   const calcW = (w, fl) => GBFan.calc({ melds, hand: types, win: w, tsumo: false, flowers: fl, seat: r.seatWind(ME), round: r.wind });
   if (P.hand.length % 3 === 1) {
     const sh = GB.shanten(GB.counts(types), melds.length);
@@ -539,7 +563,7 @@ function layoutHud() {
   const hz = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hz')) || 1;   // 文字は --hz 倍なので幅も
   ck.style.width = fit ? Math.min(320 * hz, free) + 'px' : ck.classList.contains('open') ? 300 * hz + 'px' : Math.max(170 * hz, Math.min(300 * hz, f1)) + 'px';
 }
-addEventListener('resize', () => requestAnimationFrame(layoutHud));
+addEventListener('resize', () => requestAnimationFrame(() => { layoutHud(); if (R0 && !$('#game').hidden) placeFlowers(); }));
 if (window.ResizeObserver) new ResizeObserver(() => { const r = $('#rbox'); if (r.offsetHeight) $('#game').style.setProperty('--rbh', r.offsetHeight + 'px'); }).observe($('#rbox'));
 
 // ---------------------------------------------------------------- 和了・流局の結果
@@ -621,6 +645,8 @@ function exitGame() {
   R0 = null; G = null; SND.stop();
   if (TB) { TB.hideAll(); TB.pause && TB.pause(); }
   $('#game').hidden = true; $('#home').hidden = false; renderHome();
+  // （大百科から開いたとき：ホームは出さずに空の卓のまま。次に開くもの（チュートリアルの「対局してみる」・図鑑）がなければ大百科の3Dビューへ）
+  if (window.GBApp && GBApp.fromAtlas) { $('#home').hidden = true; $('#game').hidden = false; if (TB) { TB.resume && TB.resume(); TB.hideAll(); } GBApp.backSoon(); }
 }
 
 // ---------------------------------------------------------------- 番種図鑑（81番、例の手牌つき）
@@ -658,11 +684,27 @@ GameRecord.init({ game: 'gbmj', lang: () => L() });
 if (window.Placement) Placement.setLang(() => L());
 renderHome();
 MJTiles.ready().then(() => { MJTiles.reset(); if ($('#home').hidden === false) renderHome(); });
-const q = new URLSearchParams(location.search);
-if (q.get('len')) DB.set.len = +q.get('len');
-if (q.get('lv')) DB.set.lv = +q.get('lv');
-if (q.get('go') === 'free') startMatch({ rated: false });
-else if (q.get('go') === 'rated') startMatch({ rated: true });
-else if (q.get('go') === 'dex') openDex();
-else if (q.get('go') === 'tut') addEventListener('load', () => window.GBTutorial && GBTutorial.open());
+// 大百科のカード（atlas/games/gbmj-card.js）から ?go=free|rated|tut|dex|stats|settings|lessons（&len=4|8|16 &lv=1..20）で開く。
+// riichi/ と同じく、大百科の幕（AtlasLoading）は卓か一覧が出てから上げ、対局をやめた・一覧を閉じたら大百科の国標麻将の3Dビューへ戻る
+const q = new URLSearchParams(location.search), GO = q.get('go');
+if ([4, 8, 16].includes(+q.get('len'))) DB.set.len = +q.get('len');
+if (+q.get('lv') >= 1 && +q.get('lv') <= 20) DB.set.lv = +q.get('lv');
+if (GO) save();
+const ATLAS_CARD = '../atlas/#home/gbmj';
+function toAtlas() { if (window.AtlasLoading && !toAtlas.on) { toAtlas.on = 1; AtlasLoading.show(); } setTimeout(() => { location.href = ATLAS_CARD; }, 60); }
+function clReady() { if (!window.AtlasLoading) return; requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => AtlasLoading.hide(), 350))); }
+GBApp.fromAtlas = !!GO && !AUTO;
+// 一覧（図鑑・戦績・設定）を閉じて何も残っていなければ大百科へ
+GBApp.backSoon = () => { if (!GBApp.fromAtlas) return; setTimeout(() => { if ($('#modal').hidden && !R0 && !document.querySelector('.grc-ov.show') && !(UI && UI.tut && !UI.stop)) toAtlas(); }, 150); };
+if (GO) {
+  const idle = () => { $('#home').hidden = true; $('#game').hidden = false; ensureTable(); TB.hideAll(); requestAnimationFrame(() => dispatchEvent(new Event('resize'))); };
+  clReady();
+  if (GO === 'free') startMatch({ rated: false });
+  else if (GO === 'rated') { if (window.Placement && Placement.needAsk(DB.rate)) { idle(); Placement.gate(DB.rate, save, () => startMatch({ rated: true })); } else startMatch({ rated: true }); }
+  else if (GO === 'tut') addEventListener('load', () => window.GBTutorial && GBTutorial.open());
+  else if (GO === 'dex') { idle(); openDex(); }
+  else if (GO === 'stats') { idle(); GameRecord.open(); const iv = setInterval(() => { if (!document.querySelector('.grc-ov.show')) { clearInterval(iv); GBApp.backSoon(); } }, 300); }
+  else if (GO === 'settings') { idle(); settingsDialog(); }
+  else if (GO === 'lessons' || GO === 'lesson') { if (window.GBLessons) { idle(); GBLessons.open(q.get('id')); } else { idle(); toast(t('soon'), 1800); setTimeout(toAtlas, 1900); } }
+}
 })();
