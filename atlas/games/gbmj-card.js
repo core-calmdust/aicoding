@@ -48,16 +48,26 @@
     return `<span class="gbfan">${ids.map((x, i) => `<img src="${U.url(x)}" alt="" style="--r:${((i - m) * 7).toFixed(1)}deg;--y:${(Math.abs(i - m) * 3).toFixed(1)}px">`).join('')}</span>`;
   }
   { const st = document.createElement('style'); st.textContent = '.gbfan{position:relative;display:flex;justify-content:center;align-items:center;height:100%;width:100%}.gbfan img{width:13%;margin:0 -1%;transform:translateY(var(--y)) rotate(var(--r));filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));border-radius:3px}'; document.head.appendChild(st); }
+  // lessons: the rules course (g1–g9 with the tutorial and the fan list in among them) and the drills — gbmj/lesson-data.js, lesson-drills.js
+  let lsP = null;
+  const lsLoad = () => lsP || (lsP = ['lesson-data.js?v=1', 'lesson-drills.js?v=1'].reduce((p, f) => p.then(() => new Promise((ok, ng) => { const sc = document.createElement('script'); sc.src = '../gbmj/' + f; sc.onload = ok; sc.onerror = ng; document.head.appendChild(sc); })), Promise.resolve()).catch(() => { lsP = null; }));
+  const ZI = { E: 27, S: 28, W: 29, N: 30, P: 31, F: 32, C: 33 };
+  function parse(str) { const out = []; let b = []; for (const ch of String(str || '').replace(/\s+/g, '')) { if (/\d/.test(ch)) b.push(+ch); else if ('mps'.includes(ch)) { const B = { m: 0, p: 9, s: 18 }[ch]; for (const n of b) out.push(B + n - 1); b = []; } else if (ZI[ch] != null) out.push(ZI[ch]); } return out; }
+  const lsFan = ls => { const ty = parse(ls.stages && ls.stages[0] && ls.stages[0].pos.me); const pick = ty.filter((x, i) => i % 2 === 0).slice(0, 7); return pick.length ? fan(pick) : fan([0, 1, 2, 12, 13, 14, 24]); };
   function lsList(kind, l) {
-    const d = save(), U = window.MJTiles;
+    const d = save(), U = window.MJTiles, ja = l === 'ja', T = o => (o && (ja ? o.ja : o.en)) || '';
     const ready = U && U.ready ? U.ready() : Promise.resolve();
-    return ready.then(() => {
-      if (kind !== 'rules') return [];
-      // 一萬二萬三萬・四五六筒・七八九索 ＋ 花（春）／ 番種図鑑：大三元の三元牌と花
-      return [
-        { key: 'tut', cat: '', title: tx('tut', l), sub: tx('tutS', l), st: d.tut && d.tut.done ? 'pass' : 'new', tag: '1', svg: fan([0, 1, 2, 12, 13, 14, 24, 34]) },
-        { key: 'dex', cat: '', title: tx('dex', l), sub: tx('dexS', l), st: 'new', tag: '2', svg: fan([31, 31, 32, 32, 33, 33, 38]) },
-      ];
+    return Promise.all([ready, lsLoad()]).then(() => {
+      const X = window.GBLessonData, rec = d.ls || {};
+      const st = id => rec[id] && rec[id].pass ? 'pass' : rec[id] ? 'try' : 'new';
+      const tut = { key: 'tut', cat: '', title: tx('tut', l), sub: tx('tutS', l), st: d.tut && d.tut.done ? 'pass' : 'new', svg: fan([0, 1, 2, 12, 13, 14, 24, 34]) };
+      const dex = { key: 'dex', cat: '', title: tx('dex', l), sub: tx('dexS', l), st: 'new', svg: fan([31, 31, 32, 32, 33, 33, 38]) };
+      if (!X) return kind === 'rules' ? [tut, dex].map((x, i) => Object.assign(x, { tag: String(i + 1) })) : [];
+      if (kind === 'rules') {
+        const R = X.RULES.map(r => ({ key: r.id, cat: '', title: T(r.title), sub: T(r.point), st: st(r.id), svg: lsFan(r) }));
+        return [R[0], tut].concat(R.slice(1), [dex]).map((x, i) => Object.assign(x, { tag: String(i + 1) }));
+      }
+      return X.lessons().map(r => { const c = X.CATS.find(y => y.id === r.cat); return { key: r.id, cat: r.cat, catName: c ? T(c.name) : '', title: T(r.title), sub: T(r.point), st: st(r.id), svg: lsFan(r) }; });
     });
   }
   window.Atlas3D = window.Atlas3D || {};
@@ -69,14 +79,14 @@
     levelInfo: (n, l) => ({ name: 'Lv.' + n, desc: (LVD[l] || LVD.en)[Math.min(4, Math.floor((n - 1) / 4))], who: '' }),
     ext(m, o) {
       if (m === 'stats') return go('stats');
-      if (m === 'lesson') { const id = o && o.id; return go(id === 'tut' ? 'tut' : id === 'dex' ? 'dex' : id ? 'lesson&id=' + encodeURIComponent(id) : 'lessons'); }
+      if (m === 'lesson') { const id = o && o.id; if (id) return go(id === 'tut' ? 'tut' : id === 'dex' ? 'dex' : 'lesson&id=' + encodeURIComponent(id)); return lsList('lesson', 'ja').then(L => { const x = L.find(y => y.st !== 'pass') || L[0]; go(x ? 'lesson&id=' + x.key : 'lessons'); }); }
       if (m === 'rules') return go('tut');
       if (m === 'rated') return go('rated');
       go('free&len=' + (LENS.includes(+(o && o.size)) ? +o.size : 16) + '&lv=' + Math.max(1, Math.min(20, (o && o.lv) || 6)));
     },
     lsList: (k, l) => lsList(k, l), lsTitle: (k, l) => tx(k === 'rules' ? 'rulesC' : 'lessons', l),
     lsHead: { guide: '../images/atlas/av/chun-0.webp', name: N('国標麻将', 'Chinese Official Mahjong', '国标麻将', '국표마작', 'Mahjong oficial chino', 'Mahjong officiel chinois', 'Mahjong oficial chinês', 'Chinesisches Wettkampf-Mahjong', 'चीनी आधिकारिक माहजोंग', 'ماهجونغ الصيني الرسمي', 'Китайский спортивный маджонг', '國標麻將', 'Mahjong resmi Tiongkok', 'Çin resmî mahjongu') },
-    extLabel: (m, l) => tx('start', l),
+    extLabel: (m, l) => m === 'lesson' ? tx('cont', l) : tx('start', l),
     rtNow(opp, l) {   // レート戦: the game's own rating (gbmj-v1 .rate; until the placement games are done, the placement mark)
       const R = save().rate; if (!R) return null;
       if (window.Placement && Placement.on && Placement.on(R)) return [tx('rate', l), tx('place', l)];
