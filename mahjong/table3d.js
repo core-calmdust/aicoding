@@ -1121,11 +1121,21 @@ class Table3D {
     const moves = [];   // the row's other tiles: where they go
     S.ids.forEach((id, i) => { if (id === S.drawn) return; const g = this.tile(id), to = this._slot(seat, i); g.userData.target = to;
       if (Math.hypot(g.position.x - to.x, g.position.z - to.z) > 1e-3) moves.push([g, to]); });
-    // (NOHANDS: no hand to tidy the row — it closes up by itself at once; the drawn tile hops over the row into its place)
-    if (NOHANDS) { const k = S.drawn != null ? S.ids.indexOf(S.drawn) : -1;
-      for (const [g, to] of moves) { this.tween(g, to, 260); const tw = this.tweens[this.tweens.length - 1]; tw.level = true; tw.sort = seat; }
-      if (k >= 0) { const g = this.tile(S.drawn), to = this._slot(seat, k); g.userData.target = to; if (Math.hypot(g.position.x - to.x, g.position.z - to.z) > 1e-3) { this.tween(g, to, 380); this.tweens[this.tweens.length - 1].sort = seat; } }
-      this.sorting[seat] = null; this.dirty = true; return; }
+    // (NOHANDS: no hand to tidy the row — it closes up by itself. 2026-11-29 ユーザー「NPCの牌の並び替えが不自然」: the drawn tile had
+    // gone in a low arc straight through the standing row, while the row was already moving. Now as a person would: the drawn tile
+    // rises clear of the row, the tiles make room under it, it goes over to its place and is set down there. With nothing to
+    // insert, the row just slides together.)
+    if (NOHANDS) { const k = S.drawn != null ? S.ids.indexOf(S.drawn) : -1, live = () => this._sortLive(S);
+      const slide = dur => { for (const [g, to] of moves) { this.tween(g, to, dur); const tw = this.tweens[this.tweens.length - 1]; tw.level = true; tw.sort = seat; } };
+      const g = k >= 0 ? this.tile(S.drawn) : null, to = g ? this._slot(seat, k) : null;
+      if (!g || k === S.ids.length - 1 || Math.hypot(g.position.x - to.x, g.position.z - to.z) < .3) {   // (nothing to lift over the row: the drawn tile at the end, or none)
+        if (g) { g.userData.target = to; if (Math.hypot(g.position.x - to.x, g.position.z - to.z) > 1e-3) moves.push([g, to]); }
+        slide(300); this.sorting[seat] = null; this.dirty = true; return; }
+      g.userData.target = to;
+      const f = this._pose(g), lift = Object.assign({}, f, { y: f.y + H * 1.08 }), above = Object.assign({}, to, { y: to.y + H * 1.08 });
+      const step = (dst, dur, fr, then) => { this.tween(g, dst, dur, fr, null, () => { if (live()) then(); }); const tw = this.tweens[this.tweens.length - 1]; tw.level = true; tw.sort = seat; };
+      step(lift, 220, f, () => { slide(320); step(above, 380, lift, () => step(to, 220, above, () => { this.sorting[seat] = null; })); });
+      this.dirty = true; return; }
     const slide = (dur, delay) => { for (const [g, to] of moves) { this.tween(g, to, dur); const tw = this.tweens[this.tweens.length - 1]; tw.level = true; tw.sort = seat; tw.t0 += delay || 0; } };
     const from = rig.visible ? { x: rig.position.x, y: rig.position.y, z: rig.position.z } : this._handRest(seat);
     this.handFx = this.handFx.filter(h => h.rig !== rig); rig.visible = true; this.pinch(rig, 0); rig.position.set(from.x, from.y, from.z);
