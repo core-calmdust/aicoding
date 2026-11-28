@@ -121,6 +121,8 @@
   }
 
   /* ---------- select ---------- */
+  const HIST = 'wolflantern-hist-v1';
+  function hist() { try { return JSON.parse(localStorage.getItem(HIST) || '[]'); } catch (e) { return []; } }
   function rec() { try { return JSON.parse(localStorage.getItem(REC) || '{}'); } catch (e) { return {}; } }
   // the story's roles, in one line: the special ones stand out
   function roleLine(s) {
@@ -1332,6 +1334,7 @@
     const order = ['S', 'A', 'B', 'C', 'D', '-'];
     if (order.indexOf(sc.rank) < order.indexOf(rr[k].best)) rr[k].best = sc.rank;
     try { localStorage.setItem(REC, JSON.stringify(rr)); } catch (e) {}
+    try { const H = hist(); H.push({ t: Date.now(), story: st.id, diff: S.diff, role: S.people[0].role, win: !!R.win, why: R.why, rank: sc.rank, pts: sc.pts, days: S.day }); localStorage.setItem(HIST, JSON.stringify(H.slice(-300))); } catch (e) {}
     clearSave();
     const why = ({ cleared: '狼をすべて見つけ出した', overrun: '狼の数が、人の数に並んだ', fox: `${(st.roles.fox && st.roles.fox.reveal) || '社の狐'}が生き残った` }[R.why] || '') + (S.ghost ? '（あなたは幽霊として見届けた）' : '');
     await sheet(`<h3 style="text-align:center">${R.win ? '解決' : '未解決'}　<small style="font:500 15px var(--ui);color:var(--mute)">${esc(why)}</small></h3>
@@ -1362,6 +1365,7 @@
     if (!S || !document.body.classList.contains('nb-open')) return;
     const B = $('nbBody'), t = G.nbTab;
     if (t === 'ppl') B.innerHTML = nbPeople();
+    else if (t === 'map') B.innerHTML = nbMap();
     else if (t === 'ev') B.innerHTML = nbEvidence();
     else if (t === 'say') B.innerHTML = nbSay();
     else B.innerHTML = nbVotes();
@@ -1376,7 +1380,63 @@
       });
       B.insertAdjacentHTML('beforeend', '<div class="memo-note">メモ：怪しいと思う痕跡や証言を押すと、打ち消し線を引ける。もう一度押すと消える。あなたのための印で、推理や結果は変わらない。</div>');
     }
+    B.querySelectorAll('.mapnights button').forEach(b => b.onclick = () => { G.mapN = +b.dataset.n; renderNb(); });
     B.querySelectorAll('.marks button').forEach(b => b.onclick = () => { const id = b.dataset.id, m = b.dataset.m; S.pl.notes[id] = S.pl.notes[id] === m ? '' : m; save(); renderNb(); renderRoster(); if (S.phase === 'invest' && !G.tut) hub(); });
+  }
+
+  /* 2026-11-28 手帳：わかっている夜の居場所（本人の話・人が見た姿・秘密の手がかり）をまとめる */
+  const nightShort = n => n === 0 ? '序幕' : (NUM[n] || n) + '日目';
+  function whereabouts(n) {
+    const W = {}, at = id => (W[id] = W[id] || { said: null, seen: [], clue: null });
+    for (const x of S.pl.log || []) if (x.k === 'night' && x.T && x.T.night === n) at(x.who).said = x.T.loc;
+    for (const t of S.pl.told) if (t.kind === 'who' && t.night === n && t.who !== 'you' && !at(t.who).seen.some(v => v.loc === t.loc && v.by === t.by)) at(t.who).seen.push({ loc: t.loc, by: t.by });
+    for (const c of S.pl.clues) if (c.night === n) at(c.who).clue = c.loc;
+    for (const id in W) { const w = W[id]; w.bad = !!w.said && (w.seen.some(v => v.loc !== w.said) || (!!w.clue && w.clue !== w.said)); }
+    return W;
+  }
+  function nbMap() {
+    const ns = S.nights.map(N => N.n);
+    if (!ns.length) return '<div class="li"><span class="src">まだ夜は来ていない</span></div>';
+    if (G.mapN == null || !ns.includes(G.mapN)) { const withInfo = ns.filter(m => Object.keys(whereabouts(m)).length); G.mapN = withInfo.length ? withInfo[withInfo.length - 1] : ns[ns.length - 1]; }
+    const n = G.mapN, N = S.nights.find(x => x.n === n), W = whereabouts(n), L = st.locs, k = L.length;
+    const mine = N.pos && N.pos.you;
+    const pt = i => { const a = (-90 + i * 360 / k) * Math.PI / 180; return [50 + 36 * Math.cos(a), 50 + 37 * Math.sin(a)]; };
+    let h = `<div class="mapnights">${ns.map(m => `<button data-n="${m}" class="${m === n ? 'on' : ''}">${nightShort(m)}</button>`).join('')}</div>`;
+    h += `<div class="map"><svg class="edges" viewBox="0 0 100 100" preserveAspectRatio="none">${L.map((_, i) => { const [x1, y1] = pt(i), [x2, y2] = pt((i + 1) % k); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" vector-effect="non-scaling-stroke"/>`; }).join('')}</svg>`;
+    h += L.map((l, i) => {
+      const [x, y] = pt(i), crime = N.loc === l.id;
+      const vic = N.target === 'first' ? st.first.name : N.target ? nm(N.target) : '';
+      const chips = [];
+      if (mine === l.id) chips.push('<span class="mp you">あなた</span>');
+      for (const id in W) {
+        const w = W[id], nmS = esc(nm(id));
+        const seenHere = w.seen.filter(v => v.loc === l.id).map(v => v.by === 'you' ? 'あなた' : nm(v.by));
+        const clueHere = w.clue === l.id;
+        if (w.said === l.id && (seenHere.length || clueHere) && !w.bad) chips.push(`<span class="mp ok" title="本人の話と、見た人の話が合う">${nmS}</span>`);
+        else {
+          if (w.said === l.id) chips.push(`<span class="mp said${w.bad ? ' bad' : ''}" title="本人の話">${nmS}</span>`);
+          if (seenHere.length || clueHere) chips.push(`<span class="mp seen${w.bad ? ' bad' : ''}" title="${esc(seenHere.join('・') || '秘密の手がかり')}が見た">${nmS}</span>`);
+        }
+      }
+      return `<div class="mloc${crime ? ' crime' : ''}${mine === l.id ? ' mine' : ''}" style="left:${x}%;top:${y}%"><b>${esc(l.name)}</b>${crime ? `<span class="cr">現場${vic ? '・' + esc(vic) + (N.died ? '' : '（未遂）') : ''}</span>` : ''}<div class="ps">${chips.join('')}</div></div>`;
+    }).join('') + '</div>';
+    h += `<div class="maplegend"><span><i class="mp said">名前</i>本人の話</span><span><i class="mp seen">名前</i>人が見た</span><span><i class="mp ok">名前</i>話と目撃が合う</span><span><i class="mp bad">名前</i>食い違い</span><span>点線でつながる場所は、夜でも互いに見える</span></div>`;
+    const bad = Object.keys(W).filter(id => W[id].bad);
+    if (bad.length) h += '<div class="nh">食い違い</div>' + bad.map(id => { const w = W[id]; return `<div class="li bad"><b>${esc(nm(id))}</b>　本人は${esc(locName(w.said))}にいたと言う。${w.seen.filter(v => v.loc !== w.said).map(v => `${esc(v.by === 'you' ? 'あなた' : nm(v.by))}は${esc(locName(v.loc))}で見た。`).join('')}${w.clue && w.clue !== w.said ? `秘密の手がかりでは${esc(locName(w.clue))}にいた。` : ''}</div>`; }).join('');
+    const unk = S.people.filter(p => !p.isPlayer && (!p.death || p.death.day > n || (p.death.cause === 'wolf' && p.death.day >= n)) && !W[p.id]).map(p => esc(nm(p.id)));
+    if (unk.length) h += `<div class="nh">居場所がわからない人</div><div class="li">${unk.join('、')}</div>`;
+    return h;
+  }
+  // a person's nights in one line: 「一日目 鐘楼」「⚠ 二日目 本人:墓地／見た:宿」
+  function steps(id) {
+    const out = [];
+    for (const N of S.nights) {
+      const w = whereabouts(N.n)[id]; if (!w) continue;
+      const seen = w.seen.map(v => v.loc).concat(w.clue ? [w.clue] : []);
+      const txt = w.bad ? `本人:${locName(w.said)}／見た:${[...new Set(seen.filter(l => l !== w.said))].map(locName).join('・')}` : w.said ? locName(w.said) + (seen.length ? '（目撃と合う）' : '') : '見た:' + [...new Set(seen)].map(locName).join('・');
+      out.push(`<span class="step${w.bad ? ' bad' : ''}"><i>${nightShort(N.n)}</i>${w.bad ? '⚠ ' : ''}${esc(txt)}</span>`);
+    }
+    return out.length ? `<div class="steps">${out.join('')}</div>` : '';
   }
   function nbPeople() {
     const D = E.DIFF[S.diff];
@@ -1391,7 +1451,7 @@
       const cl = claim ? `<span class="chip role">${esc(SP.roleName(st, claim.role))}を名乗る</span>` + claim.res.map(r => `<span class="chip">→${esc(nm(r.target))}：${resWord(r.res)}</span>`).join('') : '';
       const sec = p.secret && p.secret.open ? `<div class="li" style="border:0;padding-bottom:0"><span class="src">秘密</span> ${esc(c.secret.confess.slice(0, 46))}…</div>` : '';
       const m = S.pl.notes[p.id] || '';
-      return `<div class="card"><div class="who-row${p.alive ? '' : ' gone'}">${bust(p.id)}<div style="flex:1;min-width:0"><div class="nm">${esc(c.name)}<small>${esc(c.job)}${st2 ? '・' + st2 : ''}</small></div><div class="chips">${chips}</div>${cl || mine ? `<div class="chips">${cl}${mine}</div>` : ''}</div><div class="marks"><button data-id="${p.id}" data-m="h" class="h${m === 'h' ? ' on' : ''}" aria-label="白">白</button><button data-id="${p.id}" data-m="g" class="g${m === 'g' ? ' on' : ''}" aria-label="灰">灰</button><button data-id="${p.id}" data-m="w" class="w${m === 'w' ? ' on' : ''}" aria-label="黒">黒</button></div></div>${sec}</div>`;
+      return `<div class="card"><div class="who-row${p.alive ? '' : ' gone'}">${bust(p.id)}<div style="flex:1;min-width:0"><div class="nm">${esc(c.name)}<small>${esc(c.job)}${st2 ? '・' + st2 : ''}</small></div></div><div class="marks"><button data-id="${p.id}" data-m="h" class="h${m === 'h' ? ' on' : ''}" aria-label="白">白</button><button data-id="${p.id}" data-m="g" class="g${m === 'g' ? ' on' : ''}" aria-label="灰">灰</button><button data-id="${p.id}" data-m="w" class="w${m === 'w' ? ' on' : ''}" aria-label="黒">黒</button></div></div><div class="cbody${p.alive ? '' : ' gone'}"><div class="chips">${chips}</div>${cl || mine ? `<div class="chips">${cl}${mine}</div>` : ''}${steps(p.id)}</div>${sec}</div>`;
     }).join('');
   }
   function nbEvidence() {
@@ -1416,25 +1476,69 @@
   }
   function nbSay() {
     let h = '';
-    const L = (S.pl.log || []).filter(x => x.k === 'night' || x.k === 'op' || x.k === 'about' || x.k === 'secret');
     const claims = S.claims.map(c => `<div class="li"><b>${esc(nm(c.by))}</b>　${esc(SP.roleName(st, c.role))}を名乗る（${dayName(c.day)}）${c.res.length ? '<br>' + c.res.map(r => `${esc(nm(r.target))}：${r.res === 'wolf' || r.res === 'fox' ? '<b>' + resWord(r.res) + '</b>' : resWord(r.res)}`).join('　') : ''}</div>`).join('');
     h += `<div class="nh">名乗り出た人</div>` + (claims || '<div class="li"><span class="src">まだいない</span></div>');
-    h += `<div class="nh">聞いた話</div>`;
-    const rows = L.slice().reverse().map(x => {
-      if (x.k === 'night') { const T = x.T; const saw = T.saw.map(s => s.kind === 'fig' ? SP.fig(st, s.cat, s.val) + 'を見た' : `${nm(s.who)}を${E.near(st, T.loc).includes(s.loc) ? 'となりの' : ''}${locName(s.loc)}で見た`).join('、'); return `<div class="li"><b>${esc(nm(x.who))}</b>　<span class="src">${dayName(x.day)}</span><br>夜は${esc(locName(T.loc))}にいた。${esc(saw || '何も見ていない。')}</div>`; }
-      if (x.k === 'op') return `<div class="li"><b>${esc(nm(x.who))}</b>　<span class="src">${dayName(x.day)}</span><br>${x.o && !x.o.low ? `${esc(nm(x.o.target))}が怪しい` : '決めかねている'}</div>`;
-      if (x.k === 'secret') return `<div class="li"><b>${esc(nm(x.who))}</b>　<span class="src">秘密を打ち明けた</span><br>${esc(ch(x.who).secret.confess)}</div>`;
-      return '';
+    // 2026-11-28：聞いた話を人ごとにまとめる（夜ごとに一行）
+    const L = S.pl.log || [];
+    const cards = S.people.filter(p => !p.isPlayer).map(p => {
+      const rows = [];
+      for (const N of S.nights) {
+        const x = L.filter(e => e.k === 'night' && e.who === p.id && e.T && e.T.night === N.n).pop();
+        const w = whereabouts(N.n)[p.id];
+        if (!x && !(w && (w.seen.length || w.clue))) continue;
+        let t = '';
+        if (x) { const T = x.T; const saw = T.saw.map(s2 => s2.kind === 'fig' ? SP.fig(st, s2.cat, s2.val) + 'を見た' : `${nm(s2.who)}を${E.near(st, T.loc).includes(s2.loc) ? 'となりの' : ''}${locName(s2.loc)}で見た`).join('、'); t += esc(`${locName(T.loc)}にいた。${saw || '何も見ていない。'}`); }
+        if (w && (w.seen.length || w.clue)) t += ` <span class="src">見られた</span>${esc(w.seen.map(v => `${locName(v.loc)}（${v.by === 'you' ? 'あなた' : nm(v.by)}）`).concat(w.clue ? [locName(w.clue) + '（秘密の手がかり）'] : []).join('・'))}`;
+        rows.push(`<div class="pl${w && w.bad ? ' bad' : ''}"><span class="src">${nightShort(N.n)}</span>${w && w.bad ? '<b style="color:var(--wolf)">⚠ </b>' : ''}${t}</div>`);
+      }
+      const ops = L.filter(e => e.k === 'op' && e.who === p.id).map(e => `${dayName(e.day)}：${e.o && !e.o.low ? `${nm(e.o.target)}が怪しい` : '決めかねている'}`);
+      if (ops.length) rows.push(`<div class="pl"><span class="src">意見</span>${esc(ops.join('　'))}</div>`);
+      if (L.some(e => e.k === 'secret' && e.who === p.id)) rows.push(`<div class="pl"><span class="src">秘密</span>${esc(ch(p.id).secret.confess)}</div>`);
+      if (!rows.length) return '';
+      return `<div class="pcard"><div class="ph">${bust(p.id)}${esc(nm(p.id))}${p.alive ? '' : '<small>（もういない）</small>'}</div>${rows.join('')}</div>`;
     }).join('');
-    const seen = S.pl.told.filter(t => t.kind === 'who').map(t => `<div class="li">${esc(nm(t.who))}が夜に${esc(locName(t.loc))}にいた　<span class="src">${t.by === 'you' ? 'あなたが見た' : esc(nm(t.by)) + 'の話'}</span></div>`).join('');
-    h += rows || '<div class="li"><span class="src">まだ誰にも聞いていない</span></div>';
-    if (seen) h += `<div class="nh">夜に出歩いていた人</div>` + seen;
+    h += `<div class="nh">人ごとの話</div>` + (cards || '<div class="li"><span class="src">まだ誰にも聞いていない</span></div>');
     return h;
   }
   function nbVotes() {
     if (!S.votes.length) return '<div class="li"><span class="src">まだ投票は行われていない</span></div>';
     return S.votes.slice().reverse().map(v => `<div class="nh">${dayName(v.day)} ― ${esc(nm(v.out))}を${esc(st.lex.jail)}へ${v.lot ? '（くじ）' : ''}</div><table class="vt">${Object.entries(v.ballots).map(([a, b]) => `<tr><td>${esc(nm(a))}</td><td>→ ${esc(nm(b))}</td></tr>`).join('')}</table>`).join('');
   }
+
+
+  /* ---------- 戦績（2026-11-28） ---------- */
+  const ROLEN = { villager: '村人', seer: '占い師', medium: '霊媒師', guard: '狩人', mason: '共有者', cat: '猫又', fox: '妖狐', immoral: '背徳者', madman: '狂人', wolf: '人狼' };
+  function showStats() {
+    const H = hist(), R = rec(), stories = ORDER.map(story).filter(Boolean);
+    const tot = stories.reduce((a, s2) => { const r = R[s2.id] || {}; a.p += r.plays || 0; a.w += r.win || 0; return a; }, { p: 0, w: 0 });
+    const pct = (w, p) => p ? Math.round(w / p * 100) + '%' : '—';
+    const best = ['S', 'A', 'B', 'C', 'D'].find(k => stories.some(s2 => (R[s2.id] || {}).best === k)) || '—';
+    const streak = (() => { let c = 0; for (let i = H.length - 1; i >= 0 && H[i].win; i--) c++; return c; })();
+    let h = `<div class="stats"><h3>戦績</h3><div class="stile"><div><b>${tot.p}</b><span>遊んだ回数</span></div><div><b>${tot.w}</b><span>解決</span></div><div><b>${pct(tot.w, tot.p)}</b><span>解決率</span></div><div><b>${best}</b><span>最高評価</span></div></div>`;
+    const last = H.slice(-10);
+    h += `<div class="sh">直近10戦${streak > 1 ? `　<span style="color:#2f6d4a">${streak}連続で解決中</span>` : ''}</div>`;
+    if (!last.length) h += '<div class="none">この記録は、ここから先に遊んだ物語から数えはじめる。</div>';
+    else {
+      h += `<div class="recent">${Array.from({ length: 10 - last.length }, () => '<div class="rg e"><b>·</b><span>　</span></div>').join('')}${last.map(g => { const s2 = story(g.story) || {}; return `<div class="rg ${g.win ? 'w' : 'l'}" title="${esc((s2.title || '') + '・' + (DIFFN[g.diff] || '') + '・' + (ROLEN[g.role] || g.role) + '・' + (g.win ? '解決' : '未解決') + '・' + g.pts + '点')}"><b>${g.rank}</b><span>${g.win ? '解決' : '未解決'}</span><span>${esc((s2.title || '').slice(0, 4))}</span><span>${esc(ROLEN[g.role] || g.role)}・${esc(DIFFN[g.diff] || '')}</span></div>`; }).join('')}</div>`;
+      if (last.length > 1) {
+        const W = 300, Hh = 64, xs = i => 8 + i * (W - 16) / Math.max(1, last.length - 1), ys = v => Hh - 8 - (Math.max(0, Math.min(100, v)) / 100) * (Hh - 16);
+        h += `<svg class="spark" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${ys(88)}" y2="${ys(88)}" stroke="#c9b99a" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/><polyline fill="none" stroke="var(--ink)" stroke-width="2" vector-effect="non-scaling-stroke" points="${last.map((g, i) => xs(i) + ',' + ys(g.pts)).join(' ')}"/>${last.map((g, i) => `<circle cx="${xs(i)}" cy="${ys(g.pts)}" r="3.5" fill="${g.win ? '#2f6d4a' : 'var(--wolf)'}"/>`).join('')}</svg><div style="font:600 12px var(--ui);color:var(--mute)">点数の移りかわり（点線は評価Sの88点）</div>`;
+      }
+    }
+    const bars = (rows) => `<div class="bars">${rows.map(([name, w, p, best]) => `<div class="bar"><span>${esc(name)}</span><div class="tr"><i style="width:${p ? w / p * 100 : 0}%"></i></div><em>${w}/${p}　${pct(w, p)}${best ? `<b class="bk">${best}</b>` : ''}</em></div>`).join('')}</div>`;
+    const group = key => { const m = new Map(); for (const g of H) { const k = g[key]; const a = m.get(k) || [0, 0]; a[0] += g.win ? 1 : 0; a[1]++; m.set(k, a); } return m; };
+    if (H.length) {
+      const byRole = group('role');
+      h += `<div class="sh">役ごとの解決率</div>` + bars(Object.keys(ROLEN).filter(r => byRole.has(r)).map(r => [ROLEN[r], byRole.get(r)[0], byRole.get(r)[1]]));
+      const byDiff = group('diff');
+      h += `<div class="sh">むずかしさごとの解決率</div>` + bars(DIFFN.map((d, i) => [d, (byDiff.get(i) || [0, 0])[0], (byDiff.get(i) || [0, 0])[1]]).filter(r => r[2]));
+    }
+    h += `<div class="sh">物語ごと（最高評価）</div>` + bars(stories.map(s2 => { const r = R[s2.id] || {}; return [s2.title, r.win || 0, r.plays || 0, r.best && r.best !== '-' ? r.best : '']; }));
+    h += `<div class="foot"><button class="btn pri" data-x>閉じる</button></div></div>`;
+    return sheet(h, box => box.querySelectorAll('[data-x]').forEach(b => b.onclick = () => closeSheet()));
+  }
+  $('btnStats').onclick = () => showStats();
+  $('tStats').onclick = () => showStats();
 
   /* ---------- help and options ---------- */
   function showRules(first) {
