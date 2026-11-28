@@ -21,6 +21,7 @@ const MOB = matchMedia('(pointer: coarse)').matches;
 // (2026-11-29 ユーザー「スマホだと挙動がもっさり」) 大百科の麻雀 on a phone: the tile faces without their carved normal maps (~1.5 s of
 // drawing at the start; at a phone's size the carving's light hardly shows)
 const NONRM = MOB && !!root.JANKA_CLASSIC;
+const CK = NONRM ? .5 : 1;   // (2026-11-29) the console's two canvases at half size on a phone (大百科の麻雀): both were sent to the GPU again on every draw — 2× 4 MB a turn
 function bakedCanvas(name) { const im = BAKED[name]; if (!im || !im.complete || !im.naturalWidth) return null;
   const f = MOB && name !== 'stone' ? .5 : 1, c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * f); c.height = Math.round(im.naturalHeight * f);
   c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c; }
@@ -689,8 +690,8 @@ class Table3D {
 
     // ---- the score unit (the centre of an automatic table): a rounded panel under a clear cover, standing on a narrower
     // neck in its well — the lift the tiles go down. Two canvases: the panel as it looks, and what glows (the LEDs and the screen).
-    this.conCanvas = document.createElement('canvas'); this.conCanvas.width = this.conCanvas.height = 1024;
-    this.conGlow = document.createElement('canvas'); this.conGlow.width = this.conGlow.height = 1024;
+    this.conCanvas = document.createElement('canvas'); this.conCanvas.width = this.conCanvas.height = 1024 * CK;
+    this.conGlow = document.createElement('canvas'); this.conGlow.width = this.conGlow.height = 1024 * CK;
     this.conTex = new THREE.CanvasTexture(this.conCanvas); this.conTex.encoding = THREE.sRGBEncoding; this.conTex.anisotropy = 8;
     this.conETex = new THREE.CanvasTexture(this.conGlow); this.conETex.encoding = THREE.sRGBEncoding; this.conETex.anisotropy = 8;
     const CH = 1.95, CR = 0.46;                  // half size, corner radius
@@ -912,7 +913,7 @@ class Table3D {
     g.userData.pose = pose;
     g.visible = true;
     if (anim && anim.reach != null) this.reach(g, anim.reach, anim.from, to);
-    else if (anim) { this.tween(g, to, anim.dur || 260, anim.from, anim.hand); const tw = this.tweens[this.tweens.length - 1]; tw.t0 += anim.delay || 0; tw.level = !!anim.level; }
+    else if (anim) { this.tween(g, to, anim.dur || 260, anim.from, anim.hand, anim.after); const tw = this.tweens[this.tweens.length - 1]; tw.t0 += anim.delay || 0; tw.level = !!anim.level; }
     else { if (this.tweens.length) this.tweens = this.tweens.filter(t => t.g !== g || !t.level); g.position.set(to.x, to.y, to.z); g.rotation.set(rx, yaw, rz); g.userData.target = to; this.dirty = true; }
   }
   _drop(g, keep) {   // end the tile's movements; a hand that was carrying it (other than `keep`) lets go and draws back
@@ -999,6 +1000,7 @@ class Table3D {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g;
   }
   // ---------------------------------------------------------------- hands
+  get noHands() { return NOHANDS; }
   hand(seat) {
     if (!this.hands) this.hands = [];
     let rig = this.hands[seat];
@@ -1055,7 +1057,15 @@ class Table3D {
   // a discard (ユーザー 2026-11-14: the hand takes the tile out of the owner's own hand and puts it out): the hand comes in over
   // the hand tiles, down onto the tile where it stands (from: its pose there; null = where it is now), lifts it and lays it at `to`.
   reach(g, seat, from, to) {
-    const f = from || { x: g.position.x, y: g.position.y, z: g.position.z, rx: g.rotation.x, ry: g.rotation.y, rz: g.rotation.z }, rig = this.hand(seat);
+    const f = from || { x: g.position.x, y: g.position.y, z: g.position.z, rx: g.rotation.x, ry: g.rotation.y, rz: g.rotation.z };
+    // (NOHANDS — 大百科の麻雀, 2026-11-29 ユーザー「牌をタップしてからの反応が鈍い。手のアニメーションが無くなったのも影響しているかも」:
+    // with no hand drawn, the tile still waited for the unseen hand to come in, lift and carry it (about 0.65 s), and the player's own
+    // discard built and drew a second WebGL canvas for the hand over the page — a long stall on a phone. The tile now goes at once,
+    // in one short arc from where it stands to the river.)
+    if (NOHANDS) { this._drop(g, seat); g.visible = true; g.userData.hold = false; g.userData.target = to; g.position.set(f.x, f.y, f.z); g.rotation.set(f.rx, f.ry, f.rz);
+      if (this.onPageTake) this.onPageTake();
+      this.tween(g, to, 360, f, null, () => { this._land('river', seat); this._sortNext(seat); }); this.dirty = true; return; }
+    const rig = this.hand(seat);
     this._drop(g, seat);
     g.visible = true; g.position.set(f.x, f.y, f.z); g.rotation.set(f.rx, f.ry, f.rz); g.userData.target = to;
     const out = this.local(seat, 0, 3.4), r = { x: f.x + out.x, y: f.y + 2.6, z: f.z + out.z };   // from behind and above the tile
@@ -1111,6 +1121,11 @@ class Table3D {
     const moves = [];   // the row's other tiles: where they go
     S.ids.forEach((id, i) => { if (id === S.drawn) return; const g = this.tile(id), to = this._slot(seat, i); g.userData.target = to;
       if (Math.hypot(g.position.x - to.x, g.position.z - to.z) > 1e-3) moves.push([g, to]); });
+    // (NOHANDS: no hand to tidy the row — it closes up by itself at once; the drawn tile hops over the row into its place)
+    if (NOHANDS) { const k = S.drawn != null ? S.ids.indexOf(S.drawn) : -1;
+      for (const [g, to] of moves) { this.tween(g, to, 260); const tw = this.tweens[this.tweens.length - 1]; tw.level = true; tw.sort = seat; }
+      if (k >= 0) { const g = this.tile(S.drawn), to = this._slot(seat, k); g.userData.target = to; if (Math.hypot(g.position.x - to.x, g.position.z - to.z) > 1e-3) { this.tween(g, to, 380); this.tweens[this.tweens.length - 1].sort = seat; } }
+      this.sorting[seat] = null; this.dirty = true; return; }
     const slide = (dur, delay) => { for (const [g, to] of moves) { this.tween(g, to, dur); const tw = this.tweens[this.tweens.length - 1]; tw.level = true; tw.sort = seat; tw.t0 += delay || 0; } };
     const from = rig.visible ? { x: rig.position.x, y: rig.position.y, z: rig.position.z } : this._handRest(seat);
     this.handFx = this.handFx.filter(h => h.rig !== rig); rig.visible = true; this.pinch(rig, 0); rig.position.set(from.x, from.y, from.z);
@@ -1234,7 +1249,7 @@ class Table3D {
       // river, the river took its tile back and hid it)
       if (it.r.taken) continue;
       const g = this.tile(it.r.id), lx = it.lx + shift[it.row], lz = it.lz + back[it.row], last = animLast && it.i === river.length - 1;
-      const anim = last && fromLx && fromLx.direct ? { from: fromLx, dur: 230 }   // (a phone drag: straight to the river, no hand)
+      const anim = last && fromLx && fromLx.direct ? { from: fromLx, dur: NOHANDS ? 300 : 230, after: () => this._land('river', seat) }   // (a phone drag: straight to the river, no hand. NOHANDS: a tap too)
         : last ? { reach: seat, from: g.visible && g.userData.pose === 'stand' ? null : fromLx && typeof fromLx === 'object' ? fromLx : this.handOrigin(seat, fromLx) }   // (the hand takes the tile out of the owner's hand)
         : (g.visible && g.userData.rseat === seat && g.userData.target && Math.hypot(g.userData.target.x - this.local(seat, lx, lz).x, g.userData.target.z - this.local(seat, lx, lz).z) > .01 ? { dur: 240, level: true } : null);   // (a row moved aside slides there)
       this.place(g, seat, lx, lz, it.side ? 'side' : 'flat', anim);
@@ -1331,7 +1346,7 @@ class Table3D {
     // pass 0 paints the panel, pass 1 only what gives light (the emissive map)
     for (const em of [0, 1]) {
       const g = (em ? this.conGlow : this.conCanvas).getContext('2d');
-      g.setTransform(1, 0, 0, 1, 0, 0); g.shadowBlur = 0;
+      g.setTransform(CK, 0, 0, CK, 0, 0); g.shadowBlur = 0;
       if (em) { g.fillStyle = '#000'; g.fillRect(0, 0, S, S); }
       else {
         // the panel: dark graphite plastic, finely brushed, a pale line where its edge turns
@@ -1358,13 +1373,13 @@ class Table3D {
           g.fillStyle = '#08090c'; roundRect(g, -300, 312, 104, 104, 16); g.fill(); g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = 2.5; roundRect(g, -300, 312, 104, 104, 16); g.stroke();
         }
         if (on) { const lg = g.createLinearGradient(-250, 0, 250, 0); lg.addColorStop(0, 'rgba(255,150,40,.25)'); lg.addColorStop(.5, 'rgba(255,190,90,1)'); lg.addColorStop(1, 'rgba(255,150,40,.25)');
-          g.fillStyle = lg; g.shadowColor = '#ff9a2e'; g.shadowBlur = em ? 26 : 12; roundRect(g, -246, 441, 492, 10, 5); g.fill(); g.shadowBlur = 0; }
+          g.fillStyle = lg; g.shadowColor = '#ff9a2e'; g.shadowBlur = (em ? 26 : 12) * CK; roundRect(g, -246, 441, 492, 10, 5); g.fill(); g.shadowBlur = 0; }
         // the wind lamp: the dealer's is lit red, the others glow faintly
         g.fillStyle = east ? '#d12a3c' : (em ? '#10141c' : '#161a22'); roundRect(g, -292, 320, 88, 88, 11); g.fill();
         g.fillStyle = east ? '#fff' : (em ? '#56617a' : '#a9b4cc'); g.font = '800 62px "Shippori Mincho B1", serif'; g.fillText(WN[wind], -248, 366);
         // the score: up to six places, right-aligned; unlit segments show faintly through the glass
         const txt = String(I.scores[s]).slice(-6).padStart(6, ' '), dw = 44, dh = 68, gap = 16, x0 = 200 - 6 * dw - 5 * gap, col = on ? '#ffc04a' : '#ff5a36';
-        g.shadowColor = on ? '#ff9a2e' : '#ff3a1a'; g.shadowBlur = em ? 16 : 8;
+        g.shadowColor = on ? '#ff9a2e' : '#ff3a1a'; g.shadowBlur = (em ? 16 : 8) * CK;
         // (ユーザー 2026-11-16, phone: the scores must read crisply) on a phone the digits are page text laid over the window (_conHud):
         // the texture keeps only the faint unlit segments behind the glass
         for (let i = 0; i < 6; i++) seg7(g, x0 + i * (dw + gap), 330, dw, dh, this.mobile ? '8' : txt[i], this.mobile ? (em ? '#000' : 'rgba(255,90,54,.07)') : col, this.mobile ? null : em ? null : 'rgba(255,90,54,.07)');
@@ -1379,7 +1394,7 @@ class Table3D {
         g.fillStyle = ring; g.beginPath(); g.arc(0, 0, 290, 0, 7); g.fill(); }
       const scr = g.createRadialGradient(-50, -76, 26, 0, 0, 275); scr.addColorStop(0, em ? '#0d2242' : '#12305c'); scr.addColorStop(1, em ? '#030814' : '#06101f');
       g.fillStyle = scr; g.beginPath(); g.arc(0, 0, 268, 0, 7); g.fill();
-      g.fillStyle = '#8fe6ff'; g.shadowColor = '#3ab8ff'; g.shadowBlur = em ? 24 : 12;
+      g.fillStyle = '#8fe6ff'; g.shadowColor = '#3ab8ff'; g.shadowBlur = (em ? 24 : 12) * CK;
       // (ユーザー 2026-11-14: only the round and the tiles left here — the pot and the counters are in the box with the dora)
       // (2026-11-16, ユーザー「英語のレイアウト崩れ」) in English: 'East 1' and 'left' (the kanji winds and 局/余 in Japanese)
       const JA = !window.I18N || I18N.lang === 'ja';
@@ -1643,7 +1658,7 @@ class Table3D {
         // back up only after 6 s of quick frames)
         if (now - P.t > 1200) { const d0 = this.dyn || 1;
           if (P.ema > 28 && d0 > .8) { this.dyn = d0 * .9; P.t = now; P.up = now; }
-          else if (P.ema < 18 && d0 < 1 && now - (P.up || 0) > 6000) { this.dyn = Math.min(1, d0 * 1.08); P.t = now; P.up = now; }
+          else if (!NONRM && P.ema < 18 && d0 < 1 && now - (P.up || 0) > 6000) { this.dyn = Math.min(1, d0 * 1.08); P.t = now; P.up = now; }
           else P.t = now;
           if (this.dyn !== d0) { this.resize(); this._syncInst(); this.renderer.render(this.scene, this.camera); } } } }
     if (this._dbg) this._dbgPaint(now);
