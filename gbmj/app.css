@@ -269,3 +269,42 @@ html.lp #game .gb-fl.r2{height:auto}html.lp #game .gb-fl.r2 img{height:calc(var(
 #home .hm-note{color:var(--ink2)}
 #home .hm-tiles .gt{box-shadow:0 4px 0 #1c5846,0 8px 16px rgba(60,40,20,.25)}
 html.lp #game #mePanel .gb-fl.r2{top:auto;bottom:0}   /* （自分の席は下が手牌の行なので2段は上へ伸ばす） */
+/* ---- レッスン（lessons.js）：案内は riichi/ の .ls-guide。点の問いの選択肢・牌の絵・一覧 ---- */
+#game .ls-guide p .gt{height:1.5em;width:auto;vertical-align:-.35em;margin:0 2px}
+#game .ls-guide .lg-q{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+#game .ls-guide .lg-q .btn{min-width:5.5em;font-size:max(16px,calc(17px * var(--hz,1)))!important;padding:.45em 1.1em!important;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+#game .ls-guide .lg-q kbd{font-size:.7em;opacity:.65;font-family:var(--ar)}
+#game .ls-guide .lg-q .btn.lhint{box-shadow:0 0 0 3px #5fe0a0,0 0 18px rgba(95,224,160,.9)!important}
+html.lp #game .ls-guide .lg-q{gap:6px;margin-top:6px}
+html.lp #game .ls-guide .lg-q .btn{font-size:13px!important;padding:.3em .8em!important}
+html.lp #game .ls-guide p .gt{height:1.35em}
+.modal.glm .mbox{width:min(1000px,96vw);max-width:none;height:min(650px,calc(100vh - 32px));display:flex;flex-direction:column;padding:18px 22px}
+html.lp .modal.glm .mbox{height:calc(var(--H) - 16px);padding:10px 14px}
+.gl{display:flex;flex-direction:column;height:100%;min-height:0}
+.gl-h{display:flex;align-items:center;gap:12px}
+.gl-h img{width:58px;height:58px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #fff,0 4px 0 3px var(--line)}
+.gl-h h3{margin:0;flex:1;font-size:24px;color:var(--lac2)}
+.gl-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 8px}
+.gl-tabs button{border:2px solid var(--line);background:#fff;border-radius:16px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit;color:var(--ink);cursor:pointer;box-shadow:0 3px 0 var(--line)}
+.gl-tabs button b{font-size:17px}.gl-tabs button small{font-family:var(--ar);font-size:14px;color:var(--ink2)}
+.gl-tabs button.on{background:var(--lac2,#8c1d2c);border-color:var(--lac2,#8c1d2c);color:#fff;box-shadow:0 3px 0 #5c1520}.gl-tabs button.on small{color:#f4dede}
+.gl-body{flex:1;min-height:0;overflow:auto;padding:2px 2px 8px}
+.gl-desc{margin:4px 2px 10px;font-size:16px;color:var(--ink2)}
+.gl-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.gl-card{position:relative;border:2px solid var(--line);background:#fff;border-radius:18px;padding:12px 12px 10px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;box-shadow:0 4px 0 var(--line)}
+.gl-card:hover{transform:translateY(-2px)}
+.gl-card.done{border-color:#4fae7a}
+.gl-no{position:absolute;left:10px;top:8px;font-family:var(--ar);font-weight:700;color:var(--ink2);font-size:15px}
+.gl-fan{display:flex;justify-content:center;width:100%;height:78px;align-items:center;margin-bottom:4px;direction:ltr}
+.gl-fan span{transform:translateY(var(--y)) rotate(var(--r));margin:0 -3px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+.gl-fan .gt{height:62px;width:auto}
+.gl-card b{font-size:20px;color:var(--lac2)}
+.gl-card small{font-size:15.5px;color:var(--ink2);line-height:1.45}
+.gl-card em{font-style:normal;font-size:13.5px;font-weight:700;color:#3c8a5e;margin-top:auto}
+html.lp .gl-h img{width:40px;height:40px}html.lp .gl-h h3{font-size:18px}
+html.lp .gl-tabs{margin:6px 0 4px;gap:6px}html.lp .gl-tabs button{padding:4px;border-radius:12px}html.lp .gl-tabs button b{font-size:13px}html.lp .gl-tabs button small{font-size:11px}
+html.lp .gl-desc{font-size:13px;margin:2px 2px 6px}
+html.lp .gl-cards{grid-template-columns:repeat(3,1fr);gap:8px}
+html.lp .gl-card{padding:8px}html.lp .gl-fan{height:44px}html.lp .gl-fan .gt{height:36px}html.lp .gl-card b{font-size:14px}html.lp .gl-card small{font-size:12px}
+.gl-tabs button.on small{color:#f6dede!important}
+html[dir=rtl] #game .ls-guide .lg-bub{direction:rtl;text-align:right}html[dir=rtl] .gl{direction:rtl}html[dir=rtl] .gl-card{text-align:right;align-items:flex-start}

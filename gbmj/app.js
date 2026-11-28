@@ -121,7 +121,7 @@ function renderHome() {
 }
 function langDialog() {
   modal(`<h3>${esc(t('lang'))}</h3><div class="langs">${I18N.LANGS.map(([k, n]) => `<button class="lg${k === L() ? ' on' : ''}" data-l="${k}">${esc(n)}</button>`).join('')}</div><div class="btns"><button class="btn" data-x>${esc(t('close'))}</button></div>`, 'small', box => {
-    box.querySelectorAll('[data-l]').forEach(b => b.onclick = async () => { const l = b.dataset.l; await I18N.load(l); DB.set.lang = l; save(); I18N.set(l); closeModal(); renderHome(); if (G) renderAll(); if (window.GBTutorial && GBTutorial.relang) GBTutorial.relang(); });
+    box.querySelectorAll('[data-l]').forEach(b => b.onclick = async () => { const l = b.dataset.l; await I18N.load(l); DB.set.lang = l; save(); I18N.set(l); closeModal(); renderHome(); if (G) renderAll(); if (window.GBTutorial && GBTutorial.relang) GBTutorial.relang(); if (window.GBLessons) GBLessons.relang(); });
     box.querySelector('[data-x]').onclick = closeModal;
   });
 }
@@ -279,7 +279,7 @@ async function showEvent(r, e) {
     case 'draw': renderAll(); break;
     // 花牌：抜いた花が席の顔（自分はツモの位置）から名札の横の列へ飛んで収まる。補充のツモは次の draw で
     case 'flower': if (e.deal) break; SND.flower(); await flyFlower(r, e.p, e.id); break;
-    case 'discard': renderAll(false, e.p); await sleep(UI.tut ? 1000 : FAST ? 10 : 260); break;
+    case 'discard': renderAll(false, e.p); await sleep(UI.tut ? (UI.tut.noCoach ? 650 : 1000) : FAST ? 10 : 260); break;
     case 'chi': case 'pon': case 'kan': case 'kong': case 'kakan': SND.call(); SND.voice(e.ev === 'chi' ? 'chi' : e.ev === 'pon' ? 'pon' : 'kan'); shout(e.p, t('call_' + (e.ev === 'kong' ? 'kan' : e.ev === 'kakan' ? 'kan' : e.ev))); renderAll(); await sleep(FAST ? 10 : 420); break;
     case 'falsehu': SND.warn(); shout(e.p, t('falseHu')); toast(t('falseHuToast', { who: name(e.p), n: e.pts }), 2600); renderAll(); await sleep(900); break;
     case 'win': SND.stop(); SND.ok(); SND.voice(e.how === 'tsumo' ? 'tsumo' : 'ron'); shout(e.p, e.how === 'tsumo' ? t('tsumo') : t('ron')); renderAll(); setTimeout(() => SND.win(), 350); await sleep(FAST ? 50 : 1100); break;
@@ -341,7 +341,7 @@ const AV_DIR = '../images/atlas/av/';
 const SEAT_C = ['#a3283a', '#1f7a60', '#2f6fb0', '#8a5a2b'];
 function myAv() { try { const d = window.Atlas && Atlas.load ? Atlas.load() : JSON.parse(localStorage.getItem('atlas-v1') || 'null') || { av: { icon: 'av-dice-0' } }, m = /^av-([a-z0-9-]+)-(\d)$/.exec((d && d.av && d.av.icon) || 'av-dice-0'); return m ? AV_DIR + m[1] + '-' + m[2] + '.webp' : AV_DIR + 'dice-0.webp'; } catch (e) { return AV_DIR + 'dice-0.webp'; } }
 function seatChars() {
-  const L0 = window.RIICHI_ATLAMO || [], used = new Set(), out = [{ img: myAv(), name: null }];
+  const L0 = (window.RIICHI_ATLAMO || []).filter(x => x[0] !== 'chun'), used = new Set(), out = [{ img: myAv(), name: null }];
   for (let i = 1; i < 4; i++) {
     if (!L0.length) { out.push({ img: AV_DIR + 'dice-' + (i % 3) + '.webp', name: null }); continue; }
     let k = Math.floor(Math.random() * L0.length); for (let n = 0; used.has(k) && n < L0.length; n++) k = (k + 1) % L0.length; used.add(k);
@@ -511,7 +511,7 @@ function humanAct(r) {
 // ---------------------------------------------------------------- コーチ（目標の番・向聴数・聴牌の待ちと点）：riichi/ の情報の箱（.intel）の場所に
 function renderCoach() {
   const el = $('#coach');
-  if (!R0 || !UI || !DB.set.coach || UI.rated) { el.hidden = true; return; }
+  if (!R0 || !UI || !DB.set.coach || UI.rated || (UI.tut && UI.tut.noCoach)) { el.hidden = true; return; }   // （レッスンではコーチを出さない）
   const r = R0, P = r.P[ME];
   el.hidden = false;
   const melds = r.meldsOf(ME);
@@ -629,7 +629,7 @@ async function startTutorial(T) {
   UI = { rated: false, lv: 6, tut: T, bots: [null, 1, 2, 3].map((x, i) => i ? GBAI.create({ level: 6, seed: i }) : null), coachBot: GBAI.create({ level: 16 }), autoBot: GBAI.create({ level: 10 }), stop: false, wait: null, chars: seatChars() };
   G = M;
   const r = T.makeRound(); R0 = r; M.round = r;
-  const coach0 = DB.set.coach; DB.set.coach = true;
+  const coach0 = DB.set.coach; DB.set.coach = !T.noCoach;   // （レッスンはコーチを出さない：答えが見えてしまうので）
   renderAll(true);
   await sleep(600);
   T.begin();
@@ -672,7 +672,7 @@ function openDex(sel) {
   paint();
 }
 window.GBDBG = () => R0 ? `${R0.phase} cur=${R0.cur} left=${R0.left()} ev=${R0.events.length} wait=${R0.waiting()} uiwait=${UI && UI.wait ? UI.wait.kind : ''}` : 'none';
-window.GBApp = { SND, uiRect, startTutorial, exitGame, get R() { return R0; }, get UI() { return UI; }, renderAll, openDex, modal, closeModal, toast, tileImg, typeImg, parseTiles, t: (...a) => t(...a), esc, save, DB, ensureTable, get TB() { return TB; }, renderHome };
+window.GBApp = { SND, uiRect, startTutorial, exitGame, langHook: null, get R() { return R0; }, get UI() { return UI; }, renderAll, openDex, modal, closeModal, toast, tileImg, typeImg, parseTiles, t: (...a) => t(...a), esc, save, DB, ensureTable, get TB() { return TB; }, renderHome };
 
 // ---------------------------------------------------------------- ボタン・起動
 $('#gExit').onclick = async () => { if (await confirmBox(t('exitTitle'), esc(t('exitBody')), t('exitYes'), t('cancel'))) exitGame(); };
@@ -705,6 +705,6 @@ if (GO) {
   else if (GO === 'dex') { idle(); openDex(); }
   else if (GO === 'stats') { idle(); GameRecord.open(); const iv = setInterval(() => { if (!document.querySelector('.grc-ov.show')) { clearInterval(iv); GBApp.backSoon(); } }, 300); }
   else if (GO === 'settings') { idle(); settingsDialog(); }
-  else if (GO === 'lessons' || GO === 'lesson') { if (window.GBLessons) { idle(); GBLessons.open(q.get('id')); } else { idle(); toast(t('soon'), 1800); setTimeout(toAtlas, 1900); } }
+  else if (GO === 'lessons' || GO === 'lesson') { idle(); addEventListener('load', () => { if (window.GBLessons) GBLessons.open(q.get('id')); else { toast(t('soon'), 1800); setTimeout(toAtlas, 1900); } }); }
 }
 })();

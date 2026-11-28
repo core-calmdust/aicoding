@@ -48,9 +48,20 @@
     return `<span class="gbfan">${ids.map((x, i) => `<img src="${U.url(x)}" alt="" style="--r:${((i - m) * 7).toFixed(1)}deg;--y:${(Math.abs(i - m) * 3).toFixed(1)}px">`).join('')}</span>`;
   }
   { const st = document.createElement('style'); st.textContent = '.gbfan{position:relative;display:flex;justify-content:center;align-items:center;height:100%;width:100%}.gbfan img{width:13%;margin:0 -1%;transform:translateY(var(--y)) rotate(var(--r));filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));border-radius:3px}'; document.head.appendChild(st); }
+  // the lessons (gbmj/ls-data.js and the language's text gbmj/ls-text/<lang>.js, loaded once): four chapters, each card a fan of the hand
+  const LSV = 1;
+  let lsP = null;
+  const add = src => new Promise(ok => { const sc = document.createElement('script'); sc.src = src; sc.onload = sc.onerror = ok; document.head.appendChild(sc); });
+  const lsLoad = l => (lsP = lsP || add('../gbmj/ls-data.js?v=' + LSV)).then(() => window.GBLsData && !GBLsData.TX[l] && l !== 'ja' && l !== 'en' ? add('../gbmj/ls-text/' + l + '.js?v=' + LSV) : null);
   function lsList(kind, l) {
     const d = save(), U = window.MJTiles;
     const ready = U && U.ready ? U.ready() : Promise.resolve();
+    if (kind !== 'rules') return Promise.all([ready, lsLoad(l)]).then(() => {
+      const D = window.GBLsData; if (!D) return [];
+      const X = D.TX[l] || D.TX.en, rec = d.ls || {};
+      return D.LESSONS.map(ls => { const t = (X.ls && X.ls[ls.id]) || D.TX.en.ls[ls.id], ty = D.P(ls.pos.me).concat(ls.pos.drawn ? D.P(ls.pos.drawn) : []);
+        return { key: ls.id, cat: ls.cat, catName: ((X.cats && X.cats[ls.cat]) || D.TX.en.cats[ls.cat])[0], title: t.t, sub: t.p, st: rec[ls.id] && rec[ls.id].pass ? 'pass' : rec[ls.id] ? 'try' : 'new', svg: fan(ty.filter((x, i) => i % 2 === 0).slice(0, 7)) }; });
+    });
     return ready.then(() => {
       if (kind !== 'rules') return [];
       // 一萬二萬三萬・四五六筒・七八九索 ＋ 花（春）／ 番種図鑑：大三元の三元牌と花
@@ -69,7 +80,7 @@
     levelInfo: (n, l) => ({ name: 'Lv.' + n, desc: (LVD[l] || LVD.en)[Math.min(4, Math.floor((n - 1) / 4))], who: '' }),
     ext(m, o) {
       if (m === 'stats') return go('stats');
-      if (m === 'lesson') { const id = o && o.id; return go(id === 'tut' ? 'tut' : id === 'dex' ? 'dex' : id ? 'lesson&id=' + encodeURIComponent(id) : 'lessons'); }
+      if (m === 'lesson') { const id = o && o.id; if (!id) return lsList('lesson', document.documentElement.lang || 'ja').then(L => { const x = L.find(y => y.st !== 'pass') || L[0]; go(x ? 'lesson&id=' + x.key : 'lessons'); }); return go(id === 'tut' ? 'tut' : id === 'dex' ? 'dex' : 'lesson&id=' + encodeURIComponent(id)); }   // (no id: the next lesson not passed yet — 続きから)
       if (m === 'rules') return go('tut');
       if (m === 'rated') return go('rated');
       go('free&len=' + (LENS.includes(+(o && o.size)) ? +o.size : 16) + '&lv=' + Math.max(1, Math.min(20, (o && o.lv) || 6)));
