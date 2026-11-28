@@ -8,16 +8,19 @@ const W = 1, H = 1.36, D = 0.78;
 // (~0.9 s), the stone of the backs (~0.1 s) — ship as images made from the very same code (tools/bake-tex.py). They are fetched as
 // the page opens; if one is not there in time (or ?nobake), the code below draws it as before. Every drawn one is kept in
 // JANKA_TEXGEN for the baking tool.
-const BAKE_V = 3, BAKED = {};
+const BAKE_V = 4, BAKED = {}, BAKE_P = [];   // (4: rug.webp and stone-green.webp added, the walnut re-encoded lighter — 2026-11-29)
 // (2026-11-27, 大百科の麻雀 riichi/: ユーザー「雀卓は緑系のフェルトの方が良い（オーソドックスに）」) window.JANKA_FELT = 'green': the same cloth
 // in a quiet table green (tex/felt-green.webp = felt.webp with its shading kept, recoloured), and no hands over the table (JANKA_NOHANDS)
 const GREEN = root.JANKA_FELT === 'green', RED = root.JANKA_FELT === 'red', NOHANDS = !!root.JANKA_NOHANDS;   // red：国標麻将（臙脂の羅紗・翡翠の牌の背）
-if (!/[?&]nobake\b/.test(location.search)) for (const n of GREEN || RED ? ['felt', 'wood', 'woodb'] : ['felt', 'wood', 'woodb', 'stone']) {   // (green: the backs' stone is drawn in blue below)
-  const im = new Image(); im.decoding = 'async'; im.src = (root.JANKA_ASSETS || '../images/mahjong/') + 'tex/' + (n === 'felt' && GREEN ? 'felt-green' : n === 'felt' && RED ? 'felt-red' : n) + '.webp?v=' + BAKE_V + (RED && n === 'felt' ? 'r2' : ''); BAKED[n] = im; }   // r2：国標の臙脂を落ち着かせた版（2026-11-28）
+if (!/[?&]nobake\b/.test(location.search)) for (const n of RED ? ['felt', 'wood', 'woodb', 'rug'] : ['felt', 'wood', 'woodb', 'stone', 'rug']) {   // (green: the backs' stone in blue — tex/stone-green.webp, 2026-11-29; red: drawn below; the rug: baked for all, 2026-11-29)
+  const im = new Image(); im.decoding = 'async'; im.src = (root.JANKA_ASSETS || '../images/mahjong/') + 'tex/' + (n === 'felt' && GREEN ? 'felt-green' : n === 'stone' && GREEN ? 'stone-green' : n === 'felt' && RED ? 'felt-red' : n) + '.webp?v=' + BAKE_V + (RED && n === 'felt' ? 'r2' : ''); BAKED[n] = im; BAKE_P.push(new Promise(ok => { im.onload = im.onerror = ok; })); }   // r2：国標の臙脂を落ち着かせた版（2026-11-28）
 // (2026-11-15, ユーザー「スマホで落ちまくる」: memory) on a touch device the big pictures are kept at half size — on a phone's screen
 // the felt and the rails never show more than that — and once a picture that never changes is on the graphics card, the copy the
 // page kept of it is let go (lean). Desktop: full size as before, lean too (2026-11-16).
 const MOB = matchMedia('(pointer: coarse)').matches;
+// (2026-11-29 ユーザー「スマホだと挙動がもっさり」) 大百科の麻雀 on a phone: the tile faces without their carved normal maps (~1.5 s of
+// drawing at the start; at a phone's size the carving's light hardly shows)
+const NONRM = MOB && !!root.JANKA_CLASSIC;
 function bakedCanvas(name) { const im = BAKED[name]; if (!im || !im.complete || !im.naturalWidth) return null;
   const f = MOB && name !== 'stone' ? .5 : 1, c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * f); c.height = Math.round(im.naturalHeight * f);
   c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c; }
@@ -255,6 +258,7 @@ function brocadeTex(base, fx) {   // fx: the same pattern as roughness (g) and m
 // octagonal guls on the red field with small branch motifs between, a border of stepped motifs between dark bands. Low in
 // contrast, and lit only a little: it is barely there in the dark room, just enough to read. 2048 px over the whole rug.
 function rugTex() {
+  { const b = bakedCanvas('rug'); if (b) { const t = new THREE.CanvasTexture(b); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t; } }   // (baked: tex/rug.webp, 2026-11-29 — ~0.5 s on a phone)
   const S = 2048, c = document.createElement('canvas'); c.width = c.height = S / 2; const g = c.getContext('2d'); g.scale(.5, .5);   // (drawn at half size: it lies dim and far — 2026-11-14, optimisation)
   let sd = 21; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const red = '#5c171b', red2 = '#4a1215', dark = 'rgba(28,6,8,.92)', dark2 = 'rgba(28,6,8,.6)';
@@ -284,7 +288,7 @@ function rugTex() {
   const mid = (60 + B - 20) / 2;
   for (let k = mid + 40; k < S - mid - 20; k += 110) { step(k, mid); step(k, S - mid); g.save(); g.translate(mid, k); g.rotate(PI / 2); step(0, 0); g.restore(); g.save(); g.translate(S - mid, k); g.rotate(PI / 2); step(0, 0); g.restore(); }
   g.strokeStyle = dark; g.lineWidth = 10; g.strokeRect(B - 20, B - 20, S - 2 * B + 40, S - 2 * B + 40); g.lineWidth = 6; g.strokeRect(66, 66, S - 132, S - 132);
-  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t;
+  keepGen('rug', c); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t;
 }
 // ---- nail art (ユーザー 2026-11-15, four reference pictures: nude glitter with rhinestones and a pearl-edged accent nail; sheer pink
 // with a butterfly; a black French tip with sparkles; a deep-sea gradient with holographic flakes — "beautiful nails, nothing
@@ -742,7 +746,7 @@ class Table3D {
     if (!this.faceTex) return;
     for (const [k, m] of this.faceTex) { const t = parseInt(k, 10), red = /r$/.test(k), tex = m.normal.map; if (!tex) continue;
       tex.image = MJTiles.canvas(t, red); tex.needsUpdate = true;
-      if (MJTiles.sheets()) { const nm = m.normal.normalMap; if (nm) { nm.image = MJTiles.normal(t, red); nm.needsUpdate = true; } else { const n = new THREE.CanvasTexture(MJTiles.normal(t, red)); n.anisotropy = 8; for (const k2 in m) if (m[k2] && m[k2].isMaterial) { m[k2].normalMap = n; m[k2].needsUpdate = true; } } } }
+      if (MJTiles.sheets() && !NONRM) { const nm = m.normal.normalMap; if (nm) { nm.image = MJTiles.normal(t, red); nm.needsUpdate = true; } else { const n = new THREE.CanvasTexture(MJTiles.normal(t, red)); n.anisotropy = 8; for (const k2 in m) if (m[k2] && m[k2].isMaterial) { m[k2].normalMap = n; m[k2].needsUpdate = true; } } } }
   }
   isRed(id) { return this.opt.red && (id === 16 || id === 52 || id === 88); }
   faceMat(id) {
@@ -752,7 +756,7 @@ class Table3D {
     if (!m) {
       const tex = new THREE.CanvasTexture(MJTiles.canvas(t, red));
       tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 8;
-      const nrm = MJTiles.sheets() ? new THREE.CanvasTexture(MJTiles.normal(t, red)) : null; if (nrm) nrm.anisotropy = 8;
+      const nrm = MJTiles.sheets() && !NONRM ? new THREE.CanvasTexture(MJTiles.normal(t, red)) : null; if (nrm) nrm.anisotropy = 8;
       m = { normal: new THREE.MeshStandardMaterial({ map: tex, normalMap: nrm, roughness: .38, color: 0xe4e2dc }), hi: new THREE.MeshStandardMaterial({ map: tex, normalMap: nrm, roughness: .38, emissive: 0xffd36a, emissiveIntensity: .28 }), dim: new THREE.MeshStandardMaterial({ map: tex, normalMap: nrm, roughness: .38, color: 0x9c9c9c }) };
       this.faceTex.set(k, m);
     }
@@ -828,10 +832,10 @@ class Table3D {
         put(gg, nrm ? MJTiles.normal(t, red) : MJTiles.canvas(t, red), x, y);
         cells[t + (red ? 'r' : '')] = [col, rows - 1 - row]; k++; }
       return c; };
-    const cv = draw(false), cn = sheets ? draw(true) : null;
+    const cv = draw(false), cn = sheets && !NONRM ? draw(true) : null;   // (NONRM: 大百科の麻雀 on a phone — no normal maps, 2026-11-29)
     const tex = (c, nrm) => { const t = lean(new THREE.CanvasTexture(c), () => draw(nrm)); t.anisotropy = 8; return t; };
     const map = tex(cv, false); map.encoding = THREE.sRGBEncoding;
-    const A = { map, nrm: cn ? tex(cn, true) : null, cells, sheets: !!cn, cell: new THREE.Vector4(cw / cv.width, ch / cv.height, FW / cv.width, FH / cv.height), pad: new THREE.Vector2(pad / cv.width, pad / cv.height) };
+    const A = { map, nrm: cn ? tex(cn, true) : null, cells, sheets, cell: new THREE.Vector4(cw / cv.width, ch / cv.height, FW / cv.width, FH / cv.height), pad: new THREE.Vector2(pad / cv.width, pad / cv.height) };
     if (this.A && this.I) { const m = this.I.face.material; m.map = A.map; m.normalMap = A.nrm; m.needsUpdate = true; }
     return (this.A = A);
   }
@@ -1494,7 +1498,7 @@ class Table3D {
   // quality: 'high' | 'lite'. Lite drops shadows and renders at 1x pixel ratio.
   setQuality(q) {
     const lite = q === 'lite'; this.lite = lite;
-    this.prMax = lite ? (this.mobile ? 1.5 : 1) : this.mobile ? 2 : 1.5; this.dyn = 1;   // (2026-11-15: a phone draws at 2× — sharp without multisampling, which costs more memory than the extra pixels)
+    this.prMax = lite ? (this.mobile ? 1.5 : 1) : this.mobile ? (NONRM ? 1.75 : 2) : 1.5; this.dyn = 1;   // (NONRM: a steady 1.75 on a phone instead of 2 stepping to 1.75 while tiles move)   // (2026-11-15: a phone draws at 2× — sharp without multisampling, which costs more memory than the extra pixels)
     this.renderer.setPixelRatio(this._pr());
     if (this.r2) { this.r2.setPixelRatio(this.renderer.getPixelRatio()); this.r2.setSize(this.host.clientWidth || 1, this.host.clientHeight || 1, false); }
     this.renderer.shadowMap.enabled = !lite;
@@ -1552,7 +1556,7 @@ class Table3D {
   // drawn a little finer-grained (×0.875: 2 → 1.75, about 23% fewer pixels); 0.25 s after the last movement it is drawn once more at
   // the full ratio, so everything that stands still is as sharp as before
   _motion(now) {
-    if (!this.mobile || this.lite) { if (this.mot && this.mot !== 1) { this.mot = 1; this._applyPR(); } return; }
+    if (!this.mobile || this.lite || NONRM) { if (this.mot && this.mot !== 1) { this.mot = 1; this._applyPR(); } return; }   // (NONRM — 大百科の麻雀 on a phone: one steady ratio, 2026-11-29: each step down and up for a moving tile resized the canvas twice — a stutter on every discard)
     if (this.tweens.length || this.handFx.length) { this._motT = now; if (this.mot !== .875) { this.mot = .875; this._applyPR(); } }
     else if (this.mot === .875 && now - (this._motT || 0) > 250) { this.mot = 1; this._applyPR(); this.dirty = true; }
   }
@@ -1652,4 +1656,7 @@ class Table3D {
   }
 }
 root.Table3D = Table3D;
+// (2026-11-29 ユーザー「スマホだと挙動がもっさり」) the baked pictures in (or failed, or 6 s): a table built before they arrive draws them
+// all in code instead (~3 s on a phone) — a page that builds the table at once (大百科の麻雀's ?go=) waits for this first
+Table3D.baked = Promise.race([Promise.all(BAKE_P), new Promise(ok => setTimeout(ok, 6000))]);
 })(window);

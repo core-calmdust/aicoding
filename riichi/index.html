@@ -7,7 +7,7 @@
 <script>/* (2026-11-28 ユーザー「大百科と麻雀の盤面の切り替えをスムーズに」) opened from the Atlas (?go=…): the Atlas's own "loading" curtain from the
    first paint (the same one the Atlas showed before coming here), lifted once the table is up (app.js clReady) */
 if (/[?&]go=/.test(location.search)) document.write('<link rel="stylesheet" href="../atlas/skin/loading.css?v=2"><script src="../atlas/skin/loading.js?v=6"><\/script><script>AtlasLoading.show()<\/script>');</script>
-<script src="../shared/safetop.js?v=2"></script>
+<script src="../shared/safetop.js?v=3"></script>
 <script src="../shared/latinfs.js?v=1"></script>
 <script src="../shared/focusgate.js?v=5"></script>
 <script src="../shared/phonesnd.js?v=2"></script>
@@ -23,8 +23,8 @@ if (/[?&]go=/.test(location.search)) document.write('<link rel="stylesheet" href
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Zen+Maru+Gothic:wght@500;700;900&family=RocknRoll+One&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app-classic.css?v=2">
-<link rel="stylesheet" href="classic.css?v=1">
+<link rel="stylesheet" href="app-classic.css?v=3">
+<link rel="stylesheet" href="classic.css?v=2">
 <link rel="stylesheet" href="atlas-skin.css?v=4">
 </head>
 <body>
@@ -136,21 +136,22 @@ else document.write('<script src="../atlas/vendor/three-r186.min.js?v=1"><\/scri
 <script src="../mahjong/pstats.js?v=1"></script>
 <script src="../mahjong/rank.js?v=7"></script>
 <script src="../mahjong/ai.js?v=10"></script>
-<script src="../mahjong/tiles.js?v=12"></script>
+<script src="../mahjong/tiles.js?v=13"></script>
 <script src="../mahjong/chars.js?v=9"></script>
-<script src="../mahjong/table3d.js?v=113"></script>
+<script src="../mahjong/table3d.js?v=116"></script>
 <script src="../shared/record.js?v=17"></script>
 <script src="../mahjong/yakudesc.js?v=1"></script>
 <script src="../mahjong/vfx.js?v=4"></script>
-<script src="../mahjong/drills.js?v=4"></script>
-<script src="../mahjong/lessons.js?v=13"></script>
-<script src="../mahjong/lesson-talk.js?v=1"></script>
-<script src="ls-voice.js?v=1"></script>
+<script>/* (2026-11-29 ユーザー「スマホだと挙動がもっさり。軽量化をしっかり見直して」) the lessons' code and data (~370 KB: drills, lessons, the
+   guide's talk and voice) only for a lesson — the Atlas opens one as ?go=lesson|lessons|rules; a game (?go=free|ranked|online) skips them */
+window.RIICHI_LS = !/[?&]go=(free|ranked|online|stats|settings)\b/.test(location.search);
+if (RIICHI_LS) document.write('<script src="../mahjong/drills.js?v=4"><\/script><script src="../mahjong/lessons.js?v=13"><\/script><script src="../mahjong/lesson-talk.js?v=1"><\/script><script src="ls-voice.js?v=1"><\/script>');</script>
 <script src="atlamo.js?v=1"></script>
 <script src="../atlas/npc/roster.js?v=22"></script>
 <script src="../mahjong/fbcfg.js?v=2"></script>
-<script src="../mahjong/app.js?v=246"></script>
-<script src="../mahjong/online.js?v=2"></script>
+<script src="../mahjong/app.js?v=247"></script>
+<script>/* the online lobby's code only when it is opened (?go=online) or the page was opened without one */
+if (!/[?&]go=(free|ranked|lesson|lessons|rules|stats|settings)\b/.test(location.search)) document.write('<script src="../mahjong/online.js?v=2"><\/script>');</script>
 <script src="../shared/atlas.js?v=20261128e" defer></script>
 <script src="../shared/atlas-firebase-config.js?v=ac1l14" defer></script>
 <script src="../shared/atlas-account.js?v=20261109ac2l14as1" defer></script>

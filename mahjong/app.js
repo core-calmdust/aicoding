@@ -595,6 +595,7 @@ function applyText() {
 }
 function sndIcons() { for (const b of document.querySelectorAll('.snd')) b.innerHTML = IC.gear; }
 function renderHome() {
+  if (CLASSIC && !/[?&]home\b/.test(location.search)) return;   // (riichi/: no home screen — not drawn at all, 2026-11-29 optimisation)
   if (typeof fsIcons === 'function') fsIcons();
   applyText();
   $('#coinN').textContent = DB.coins.toLocaleString();
@@ -1536,7 +1537,7 @@ $('#gExit').addEventListener('click', async () => {
 const ATLAS_CARD = '../atlas/#home/riichi';
 function toAtlas() { if (window.AtlasLoading && !toAtlas.on) { toAtlas.on = 1; AtlasLoading.show(); } setTimeout(() => { location.href = ATLAS_CARD; }, 60); }   // (the curtain first: the Atlas shows the same one until its 3D view is up)
 // the curtain lifts when the table (or the list over it) is on screen — two frames after, as the full games do (atlas/skin/common.js)
-function clReady() { if (!window.AtlasLoading) return; requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => AtlasLoading.hide(), 350))); }
+function clReady() { if (!window.AtlasLoading) return; (Table3D.baked || Promise.resolve()).then(() => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => AtlasLoading.hide(), 350)))); }
 const clIdle = () => $('#modal').hidden && $('#pstats').hidden && !G && !(window.JankaOnline && JankaOnline._R && JankaOnline._R.code);
 function clBackSoon() { if (!CLASSIC || /[?&]home\b/.test(location.search)) return; setTimeout(() => { if (clIdle()) toAtlas(); }, 120); }
 function clTable() {   // the empty table behind a list (the felt, the rails, the console)
@@ -1552,7 +1553,7 @@ function classicBoot() {
   if (len === 'east' || len === 'south') DB.set.len = len;
   if (lv >= 1 && lv <= 10) DB.set.clv = lv;
   clReady();   // (every branch below puts the table on screen at once)
-  if (go === 'ranked' || go === 'free') { DB.set.mode = go; save(); SND.unlock(); startGame(go === 'ranked' ? { ranked: true, len: DB.set.len } : {}); return; }
+  if (go === 'ranked' || go === 'free') { DB.set.mode = go; save(); SND.unlock(); (Table3D.baked || Promise.resolve()).then(() => startGame(go === 'ranked' ? { ranked: true, len: DB.set.len } : {})); return; }   // (the baked pictures first: the curtain is still up — 2026-11-29)
   save();
   if (go === 'rules' || go === 'lessons') { clTable(); openLessons(go === 'rules' ? 'r' : 'l'); return; }
   if (go === 'lesson') { const ls = LS_ALL().find(x => x.id === q.get('id')); if (ls) { SND.unlock(); startGame({ lesson: ls }); return; } clTable(); openLessons('r'); return; }   // (2026-11-28: one step of the rules course, picked in the Atlas's 3D view)
@@ -1683,7 +1684,10 @@ function refreshTable() {
   // left are on the score unit in the middle of the table)
   const ky = Math.round(g.kyotaku / 100) / 10;
   // (the dora indicators as the 3D tiles of the table — TB.tileShot; no label)
-  const shot = (id, bk) => `<span class="t3"><img src="${TB.tileShot(id, bk)}" alt="" draggable="false"></span>`;
+  // (大百科の麻雀 riichi/, 2026-11-29 ユーザー「スマホでもっさり」: the 3D shots cost a second WebGL context and ~1 s on a phone — the 2D
+  // tile pictures (the same faces, carved: MJTiles.url) dressed as a standing tile in CSS instead: riichi/classic.css .t3.cl)
+  const shot = CLASSIC ? (id, bk) => bk ? '<span class="t3 cl bk"></span>' : `<span class="t3 cl"><img src="${MJTiles.urlId(id)}" alt="" draggable="false"></span>`
+    : (id, bk) => `<span class="t3"><img src="${TB.tileShot(id, bk)}" alt="" draggable="false"></span>`;
   $('#rbox').innerHTML = `<div class="rd" title="${esc(t('dora'))}">${[0, 1, 2, 3, 4].map(i => i < inds.length ? shot(inds[i] * 4 + (inds[i] === 4 || inds[i] === 13 || inds[i] === 22 ? 1 : 0)) : shot(0, true)).join('')}</div>
     <div class="rs"><span title="${esc(t('kyotakuT'))}">${STICK1000}<b>×${ky}</b></span><span title="${esc(t('honbaT'))}">${STICK100}<b>×${g.honba}</b></span></div>`;
 }
