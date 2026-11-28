@@ -281,3 +281,6 @@ html.lp #game #mePanel .gb-fl.r2{top:auto;bottom:0}   /* （自分の席は下�
 
 /* 捨て牌のタップ（シングル／ダブル、2026-11-29）：見出しの下に2つの切り替え */
 .mbox .row.st-tap{display:flex;flex-direction:column;align-items:stretch;gap:6px}.mbox .row.st-tap>span{text-align:left}.mbox .row.st-tap .seg{display:flex}.mbox .row.st-tap .seg button{flex:1}
+
+/* 上下の帯（2026-11-29 ユーザー「中国っぽいモノグラムの繰り返し、抑えめのトーンで」）：回紋と古銭、小さな花の印を交互に、金の線を不透明度0.07〜0.10で */
+html,body{background:#2a0b10 url(band-cn.svg?v=1) 0 0/120px 120px repeat}
