@@ -1455,9 +1455,10 @@ async function startGame(opt = {}) {
   });
   const LSN = opt.lesson || null;   // (a lesson: fixed seats — the player, and three young sisters at the table)
   const ON = opt.online || null;   // (online, as the host: online.js gives the seats — the players' own characters, BOTs in the empty seats — and the agents)
-  const chars = ON ? ON.chars : LSN ? (CLASSIC ? [me, ...[1, 2, 3].map(i => classicSeat(i))] : [LSN.pos.skills ? seatChar(MJChars.get('komachi'), MJSkills.key('swap', 0)) : me, ...['rikka', 'haruka', 'nana'].map(id => seatChar(MJChars.get(id), rollSkillKey()))]) : [me, ...others];
+  const RS = opt.resume || null;   // (大百科の麻雀: a game picked up again after the page was closed or reloaded — clResume)
+  const chars = RS ? RS.chars : ON ? ON.chars : LSN ? (CLASSIC ? [me, ...[1, 2, 3].map(i => classicSeat(i))] : [LSN.pos.skills ? seatChar(MJChars.get('komachi'), MJSkills.key('swap', 0)) : me, ...['rikka', 'haruka', 'nana'].map(id => seatChar(MJChars.get(id), rollSkillKey()))]) : [me, ...others];
   if (!CLASSIC) chars.concat(chars.map(c => c.partner).filter(Boolean)).forEach(c => { const im = new Image(); im.src = charImg(c, 'full'); if (im.decode) im.decode().catch(() => {}); });   // cut-in art, loaded and decoded in advance
-  const ranked = !!opt.ranked, len = ranked ? opt.len : DB.set.len, lv = ranked ? MJRank.botLv(DB.rank.pt) : CLASSIC ? CL_LV(DB.set.clv || 4) : DB.set.lv, skills = CLASSIC ? false : ranked ? true : DB.set.skills;
+  const ranked = !!opt.ranked, len = RS ? RS.len : ranked ? opt.len : DB.set.len, lv = RS ? RS.lv : ranked ? MJRank.botLv(DB.rank.pt) : CLASSIC ? CL_LV(DB.set.clv || 4) : DB.set.lv, skills = CLASSIC ? false : ranked ? true : DB.set.skills;
   UIS = { ranked: ranked ? { len } : null, lv, chars, players: [{ kind: 'me' }, ...[1, 2, 3].map(() => ({ kind: 'bot', lv }))], track: new MJStats.Tracker(), drawnBy: [null, null, null, null], abort: false, hand: [], intel: null, picked: null, riichiMode: false, resolve: null, opts: null, kind: null };
   const auto = /[?&]auto/.test(location.search);
   const agents = ON ? ON.agents(new Human(), lvx => new SlowBot(lvx)) : LSN ? [new LessonHuman(), new LessonBot(), new LessonBot(), new LessonBot()] : [auto ? new AutoMe(lv) : new Human(), new SlowBot(lv), new SlowBot(lv), new SlowBot(lv)];
@@ -1467,6 +1468,7 @@ async function startGame(opt = {}) {
   G = ON ? new MJGame({ agents, chars, rules: { length: ON.len, skills: ON.sk !== false }, ui: ON.ui(onEvent) }) : LSN ? lsGame(STG[0], 0) : new MJGame({ agents, chars, rules: { length: len, skills }, ui: onEvent });
   UIS.lesson = LSN ? { ls: LSN, stg: STG, si: 0, beats: STG[0].beats.slice(), intro: STG[0].intro || [], end: STG[0].end, n: STG.reduce((a, st) => a + st.beats.length, 0), k: 0, miss: new Set(), cur: null, until: 0 } : null;
   UIS.game = G; UIS.online = ON;
+  if (RS) { Object.assign(G, { scores: RS.scores.slice(), round: RS.round, kyoku: RS.kyoku, oya0: RS.oya0, honba: RS.honba, kyotaku: RS.kyotaku, nextWall: RS.wall }); if (RS.track) UIS.track.seat = RS.track; }
   TB.setSleeves(chars.map(c => c.color), chars.map(c => c.nail));   // (each seat's sleeve in her sisters' colour)
   $('#gSnd').innerHTML = IC.gear; $('#gExit').innerHTML = IC.exit;
   $('#gKeys').innerHTML = IC.keys; $('#gKeys').title = t('keysT'); $('#gKeys').setAttribute('aria-label', t('keysT')); showKeys(false);
@@ -1545,6 +1547,33 @@ function clTable() {   // the empty table behind a list (the felt, the rails, th
   if (!TB) { TB = new Table3D($('#stage')); TB.setQuality(DB.set.lite ? 'lite' : 'high'); TB.doraFn = isDora; TB.onTileLand = (kind, seat) => { SND.tile(); if (kind === 'river' && UIS && UIS.landWait && UIS.landWait.seat === seat) UIS.landWait.done(); }; TB.warm(); }
   TB.resume(); TB.hideAll(); requestAnimationFrame(() => dispatchEvent(new Event('resize')));
 }
+// ---- レジューム (2026-11-29 ユーザー「スマホ向けにレジューム機能」): a phone closes or reloads a page left in the background, and the
+// game was lost. At the start of each hand the game is kept (scores, round, dealer, sticks, the seats, the counters and the hand's
+// wall); opening the same mode again offers to go on from that hand — the same deal. Cleared when the game ends or is left.
+const RES_KEY = 'riichi-resume-v1';
+function clResumeSave(g) {
+  if (!CLASSIC || !UIS || UIS.online || UIS.lesson || /[?&]auto/.test(location.search) || !g.wall0) return;
+  try { localStorage.setItem(RES_KEY, JSON.stringify({ v: 1, t: Date.now(), mode: UIS.ranked ? 'ranked' : 'free', len: g.rules.length, lv: UIS.lv, chars: UIS.chars,
+    scores: g.scores, round: g.round, kyoku: g.kyoku, oya0: g.oya0, honba: g.honba, kyotaku: g.kyotaku, wall: g.wall0, track: UIS.track.seat })); } catch (e) {}
+}
+function clResumeClear() { try { localStorage.removeItem(RES_KEY); } catch (e) {} }
+function clResumeLoad(mode) {
+  try { const R = JSON.parse(localStorage.getItem(RES_KEY) || 'null');
+    if (!R || R.v !== 1 || R.mode !== mode || !(Date.now() - R.t < 7 * 864e5) || !Array.isArray(R.wall) || R.wall.length !== 136 || !Array.isArray(R.chars) || R.chars.length !== 4) return null;
+    return R; } catch (e) { return null; }
+}
+function clResumeAsk(mode) {
+  const R = clResumeLoad(mode); if (!R) return Promise.resolve(null);
+  clTable();
+  const r = t('kyoku', { w: t('round')[R.round], n: R.kyoku + 1 }) + (R.honba ? (I18N.lang === 'ja' ? ' ' : ', ') + t('honba', { n: R.honba }) : '');
+  return new Promise(res => {
+    const b = modal(`<p class="cq">${esc(t('resumeQ', { r }))}</p><div class="cbtns"><button class="btn" data-a="no">${esc(t('resumeNo'))}</button><button class="btn gold" data-a="yes">${esc(t('resumeYes'))}</button></div>`, 'small');
+    b.busy = true;   // (not closed by a tap beside it: one of the two must be picked)
+    b.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (!a) return; SND.pick(); const yes = a.dataset.a === 'yes'; if (!yes) clResumeClear();
+      const m = $('#modal'); m.classList.remove('show'); m.hidden = true; m.innerHTML = ''; if (TB) TB.quiet = false;   // (closeModal would send an idle page back to the Atlas)
+      res(yes ? R : null); });
+  });
+}
 function classicBoot() {
   const q = new URLSearchParams(location.search), go = q.get('go');
   if (q.has('home')) return;
@@ -1553,7 +1582,7 @@ function classicBoot() {
   if (len === 'east' || len === 'south') DB.set.len = len;
   if (lv >= 1 && lv <= 10) DB.set.clv = lv;
   clReady();   // (every branch below puts the table on screen at once)
-  if (go === 'ranked' || go === 'free') { DB.set.mode = go; save(); SND.unlock(); (Table3D.baked || Promise.resolve()).then(() => startGame(go === 'ranked' ? { ranked: true, len: DB.set.len } : {})); return; }   // (the baked pictures first: the curtain is still up — 2026-11-29)
+  if (go === 'ranked' || go === 'free') { DB.set.mode = go; save(); SND.unlock(); (Table3D.baked || Promise.resolve()).then(async () => { const opt = go === 'ranked' ? { ranked: true, len: DB.set.len } : {}; const R = await clResumeAsk(go); if (R) opt.resume = R; startGame(opt); }); return; }   // (the baked pictures first: the curtain is still up — 2026-11-29)
   save();
   if (go === 'rules' || go === 'lessons') { clTable(); openLessons(go === 'rules' ? 'r' : 'l'); return; }
   if (go === 'lesson') { const ls = LS_ALL().find(x => x.id === q.get('id')); if (ls) { SND.unlock(); startGame({ lesson: ls }); return; } clTable(); openLessons('r'); return; }   // (2026-11-28: one step of the rules course, picked in the Atlas's 3D view)
@@ -1563,6 +1592,7 @@ function classicBoot() {
   location.replace(ATLAS_CARD);
 }
 function quitGame() { if (window.MJSkillFx) MJSkillFx.stop();
+  if (UIS && !UIS.online && !UIS.lesson) clResumeClear();   // (left on purpose: nothing to resume)
   if (UIS) UIS.abort = true;
   SND.titleLater();
   closeStats();
@@ -1580,6 +1610,7 @@ function quitGame() { if (window.MJSkillFx) MJSkillFx.stop();
 async function onEvent(ev, d) {
   if (!UIS || UIS.abort || UIS.game !== G) throw 'abort';
   const g = G;
+  if (ev === 'hand-start') clResumeSave(g); else if (ev === 'game-end') clResumeClear();
   try { UIS.track.on(ev, d, g); } catch (e) { if (!UIS.online) throw e; }   // (online, a guest: the table is a mirror of the host's — the counters may miss a field)
   if (ev === 'agari' || ev === 'ryuukyoku' || ev === 'game-end') closeStats();
   switch (ev) {
