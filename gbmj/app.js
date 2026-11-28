@@ -205,7 +205,8 @@ function ensureTable() {
   TB.onTileLand = () => SND.tile();
   TB.setQuality && TB.setQuality('high');
   TB.warm && TB.warm();
-  MJTiles.ready().then(() => { MJTiles.reset(); if (TB.shots) TB.shots.clear(); TB.refaces && TB.refaces(); TB.dirty = true; renderHand(); });
+  const faces = () => { MJTiles.reset(); if (TB.shots) TB.shots.clear(); TB.refaces && TB.refaces(); TB.dirty = true; renderHand(); };
+  MJTiles.ready().then(faces); addEventListener('mjtiles-late', faces);   // (a tile sheet that came in after ready()'s wait — mahjong/tiles.js)
 }
 async function startMatch(o) {
   const RS = o.resume || null;   // （レジューム：ページが閉じられた・読み直された対局をその局の頭から。gbResumeAsk）

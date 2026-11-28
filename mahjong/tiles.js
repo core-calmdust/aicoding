@@ -110,7 +110,10 @@ const HONOR = ['東', '南', '西', '北', '', '發', '中'];
 const GW = 280, GH = 390, SHEET = new URL('../atlas/img/', (document.currentScript && document.currentScript.src) || location.href).href;
 let gImg = null, aImg = null, readyP = null;
 function ready() {
-  const one = (u, set) => new Promise(res => { const im = new Image(); im.onload = () => { set(im); res(); }; im.onerror = () => res(); im.src = (root.JANKA_ASSETS ? root.JANKA_ASSETS + 'tiles/' : SHEET) + u; setTimeout(res, 5000); });
+  // (2026-11-29 ユーザー「フォントがこういう状態のままになることがある」: on a slow line a sheet came in after the 5 s wait — ready() had
+  // already gone on with the stand-in faces and nothing drew the tiles again. A sheet that comes in late now says so: 'mjtiles-late')
+  let gave = false;
+  const one = (u, set) => new Promise(res => { const im = new Image(); im.onload = () => { set(im); res(); if (gave && gImg && aImg) { reset(); try { root.dispatchEvent(new Event('mjtiles-late')); } catch (e) {} } }; im.onerror = () => res(); im.src = (root.JANKA_ASSETS ? root.JANKA_ASSETS + 'tiles/' : SHEET) + u; setTimeout(() => { gave = true; res(); }, 5000); });
   return readyP || (readyP = Promise.all([one('shanghai-glyphs.png?v=3', im => { gImg = im; }), one('shanghai-art.png?v=9', im => { aImg = im; })]).then(() => { setTimeout(warm, 1500); }));
 }
 const GROUND = '#fafaf6';

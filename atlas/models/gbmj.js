@@ -30,7 +30,8 @@
   const faces = []; let artOn = false;
   function artLater() {
     const P = window.MJTiles; if (artOn || !P || !P.ready || P.sheets && P.sheets()) return; artOn = true;
-    P.ready().then(() => { P.reset(); faces.forEach(([m, t, red]) => { const c = m.map && m.map.image; if (!c || !c.getContext) return; const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.drawImage(P.canvas(t, red), 0, 0, c.width, c.height); m.map.needsUpdate = true; }); if (X.kick) X.kick(600); });
+    const rp = () => { P.reset(); faces.forEach(([m, t, red]) => { const c = m.map && m.map.image; if (!c || !c.getContext) return; const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.drawImage(P.canvas(t, red), 0, 0, c.width, c.height); m.map.needsUpdate = true; }); if (X.kick) X.kick(600); };
+    P.ready().then(rp); addEventListener('mjtiles-late', rp);   // (a sheet that came in after ready()'s wait, 2026-11-29)
   }
   // one tile: the ivory body and the jade back, as two rounded blocks; lying face up / face down, or standing (the face toward +z)
   // (2026-11-28 ユーザー「3Dビューの麻雀台のポリゴン数が多すぎる」) the ~210 tiles' bodies and backs are two InstancedMeshes (2 draw calls

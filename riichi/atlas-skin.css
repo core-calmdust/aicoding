@@ -122,3 +122,7 @@ html.classic .mvst .mv-t{color:#fff!important;-webkit-text-fill-color:#fff!impor
 html.classic :is(.btn,.ab,.go,.rk-b) kbd{background:#fff!important;color:var(--ink)!important;-webkit-text-fill-color:var(--ink)!important;opacity:1!important;border:0!important;border-bottom:0!important;box-shadow:0 2px 0 rgba(0,0,0,.18)!important;font-weight:800!important;text-shadow:none!important}
 html.classic :is(.btn.gold,.go,.rk-b,.ab.win) kbd{color:var(--coral2)!important;-webkit-text-fill-color:var(--coral2)!important}
 html.classic .ab.call kbd{color:var(--sky2)!important;-webkit-text-fill-color:var(--sky2)!important}
+
+/* 右上のボタンのマーク：丸に対して小さかった（2026-11-29 ユーザー「PC版も円に対してマークが小さい」）。内側の余白 7px → 5px（32px の丸で 14px → 18px）。国標麻将も同じ */
+html.classic #game .tbtns .ib{padding:5px!important}
+html.classic #game .tbtns .ib svg{width:100%;height:100%;display:block}
