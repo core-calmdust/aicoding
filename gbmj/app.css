@@ -181,9 +181,9 @@ html.classic #game :is(.opp,.me) .gb-np>b{background:none!important;border:0!imp
 #game .gb-lv{font-family:var(--ar);font-size:calc(13.5px * var(--hz,1));font-weight:800;color:#fff;background:#4a5068;border-radius:99px;padding:0 calc(8px * var(--hz,1));line-height:1.5}
 #game .gb-dead{font-size:calc(13px * var(--hz,1));font-weight:900;color:#fff;background:#e0662c;border-radius:99px;padding:0 calc(8px * var(--hz,1));line-height:1.5;white-space:nowrap}
 /* 花牌：プレートの横（右の席は左、ほかは右）に、プレートの高さの中ほどで1列に */
-#game .gb-fl{position:absolute;top:50%;left:calc(100% + 8px);transform:translateY(-50%);display:flex;gap:3px;padding:4px 5px;border-radius:12px;background:rgba(255,253,247,.94);border:2px solid var(--line);box-shadow:0 2px 0 var(--line),0 6px 12px -6px rgba(0,0,0,.4)}
-#game #opp1 .gb-fl{left:auto;right:calc(100% + 8px)}
-#game .gb-fl img{height:calc(34px * var(--hz,1));width:auto;border-radius:3px;box-shadow:0 2px 0 #2c7a58,0 2px 4px rgba(0,0,0,.25);background:#fafaf6}
+#game .gb-fl{position:absolute;top:0;left:calc(100% + 8px);height:var(--plh,auto);display:flex;align-items:center;gap:3px;padding:3px 5px;border-radius:16px;background:var(--paper);border:2px solid var(--line);box-shadow:0 3px 0 var(--line),0 8px 16px -8px rgba(0,0,0,.45);box-sizing:border-box}
+#game .gb-fl.lf{left:auto;right:calc(100% + var(--lx,0px) + 8px)}
+#game .gb-fl img{height:calc(var(--plh,46px) - 12px);width:auto;border-radius:3px;box-shadow:0 2px 0 #2c7a58,0 2px 4px rgba(0,0,0,.25);background:#fafaf6}
 #game :is(.opp,.me .mb).gb-turn .bf .frame,#game .me .mb.gb-turn .bf .frame{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--coral),0 10px 18px -8px rgba(0,0,0,.5)!important}
 /* 左上の箱：局と8点縛り */
 #game .rbox .rk b{font-size:20px}#game .rbox .rk span{font-size:14px}
@@ -225,8 +225,6 @@ html.lp #game .gb-np{min-width:0;border-radius:12px;border-width:1.5px;box-shado
 html.classic.lp #game :is(.opp,.me) .gb-np>b{padding:1px 8px 0!important;font-size:11px!important}
 html.lp #game .gb-pl{gap:4px;padding:0 6px 1px}
 html.lp #game .gb-sc{font-size:14px}html.lp #game .gb-lv,html.lp #game .gb-dead{font-size:10px;padding:0 5px}
-html.lp #game .gb-fl{padding:2px 3px;gap:2px;border-radius:8px;left:calc(100% + 5px)}html.lp #game #opp1 .gb-fl{right:calc(100% + 5px)}
-html.lp #game .gb-fl img{height:22px}
 html.lp #game #opp2{left:auto!important;right:calc(max(10px,var(--sr)) + 136px)!important}
 /* 設定：音量（効果音・BGM）とミュート */
 .st-vol .st-v{display:flex;align-items:center;gap:10px;flex:0 1 260px}
@@ -242,15 +240,32 @@ html.lp #game #opp2{left:auto!important;right:calc(max(10px,var(--sr)) + 136px)!
 #game .gb-flfly img{width:100%;height:100%;display:block;border-radius:4px;background:#fafaf6;box-shadow:0 2px 0 #2c7a58,0 0 14px 4px rgba(255,220,120,.75),0 6px 14px rgba(0,0,0,.4)}
 /* まだ1枚も着いていない花の列（全部が飛ぶ前）は枠ごと見せない */
 #game .gb-fl:not(:has(img:not(.fly):not(.pend))){visibility:hidden}
-/* 自分の花牌：名札の右は左の席の副露（3D）が来る所なので、顔の上（卓の木枠の上）に左を揃えて並べる */
-#game #mePanel .mb{position:relative}
-#game #mePanel .bt,#game #mePanel .gb-np{position:static}
-#game #mePanel .gb-fl{left:0;right:auto;top:auto;bottom:calc(100% + 10px);transform:none}
-/* 向かいの席：名札の右は右上のアイコン列なので、花牌はプレートの下に左を揃えて */
-#game #opp2 .gb-fl{left:0;right:auto;top:calc(100% + 6px);transform:none}
 /* 5枚以上は4枚ずつ2段に（横に長く伸ばして卓やアイコン・コーチ欄にかからないように） */
-#game .gb-fl.r2{display:grid;grid-template-columns:repeat(4,auto)}
-/* スマホ：顔の上は左の席の名札が近いので、自分の花牌は顔の右（左の席の山より手前）に */
-html.lp #game #mePanel .gb-fl{left:calc(100% + 6px);top:2px;bottom:auto}
+#game .gb-fl.r2{display:grid;grid-template-columns:repeat(4,auto);align-content:center;gap:2px 3px}#game .gb-fl.r2 img{height:calc((var(--plh,46px) - 14px) / 2)}
+html.lp #game .gb-fl{border-radius:12px;border-width:1.5px;padding:2px 3px;gap:2px;left:calc(100% + 5px)}html.lp #game .gb-fl.lf{left:auto;right:calc(100% + var(--lx,0px) + 5px)}
+html.lp #game .gb-fl img{height:calc(var(--plh,34px) - 7px)}
+html.lp #game .gb-fl.r2{height:auto}html.lp #game .gb-fl.r2 img{height:calc(var(--plh,34px) - 9px)}
 /* コーチの要点の1行：▾ は折り返さず右端に（要点は中で折り返す） */
-#game .gb-coach.cmp h4{flex-wrap:nowrap;white-space:nowrap}#game .gb-coach.cmp h4 small{flex:1 1 auto;min-width:0;white-space:normal}
+/* （見出しは1語のまま、要点は続けて流し、幅が足りなければ次の行へ。▾ は右上に固定） */
+#game .gb-coach.cmp h4{display:block;position:relative;padding-right:calc(20px * var(--hz,1))}#game .gb-coach.cmp h4::after{position:absolute;right:0;top:0;margin:0}
+#game .gb-coach h4 .ckt{white-space:nowrap;margin-right:6px}#game .gb-coach.cmp h4 small{display:inline;margin:0}#game .gb-coach h4 small .sw-w{white-space:nowrap;vertical-align:middle}
+
+/* ---------- 単体ページのホーム：大百科の見た目（クリーム色の紙・紺の文字・白い丸ボタン・珊瑚色の主ボタン）。テーマの臙脂は差し色だけ ---------- */
+#home{background:radial-gradient(120% 90% at 50% 0%,#fffaf0 0%,#f8eedb 55%,#f1e3c6 100%)}
+#home .hm-bg{opacity:1;background-image:radial-gradient(rgba(122,23,38,.07) 1.2px,transparent 1.4px);background-size:22px 22px}
+#home .topbar{background:rgba(255,253,247,.92);color:var(--ink);box-shadow:0 2px 0 var(--line),0 8px 20px -14px rgba(60,40,20,.35)}
+#home .logo,#home .logo b{color:var(--ink)}
+#home .topbar .ib{background:#fff;color:var(--ink);border:2px solid var(--line);box-shadow:0 2px 0 var(--line)}
+#home .topbar .ib:hover{background:#fffaf0}
+#home .hm-title{color:var(--ink)}
+#home .hm-title h1{color:#7a1726;text-shadow:none}
+#home .hm-title p{color:var(--ink2);opacity:1}
+#home .hm-b{background:#fff;box-shadow:0 4px 0 var(--line),0 14px 26px -16px rgba(60,40,20,.45)}
+#home .hm-b:active{box-shadow:0 1px 0 var(--line)}
+#home .hm-b b{color:var(--ink)}
+#home .hm-b:first-child{background:#ff5d5d;border-color:#ff5d5d;box-shadow:0 4px 0 #d93c3c,0 14px 26px -16px rgba(60,40,20,.45)}
+#home .hm-b:first-child b,#home .hm-b:first-child small{color:#fff}#home .hm-b:first-child i{background:rgba(255,255,255,.22)}
+#home .hm-b.dis{opacity:.55}
+#home .hm-note{color:var(--ink2)}
+#home .hm-tiles .gt{box-shadow:0 4px 0 #1c5846,0 8px 16px rgba(60,40,20,.25)}
+html.lp #game #mePanel .gb-fl.r2{top:auto;bottom:0}   /* （自分の席は下が手牌の行なので2段は上へ伸ばす） */
