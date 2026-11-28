@@ -281,7 +281,7 @@ async function playRound(r) {
     for (const p of ws.filter(x => x !== ME)) {
       if (r.phase === 'end' || !r.waiting().includes(p)) continue;
       if (UI.tut) { await UI.tut.gate(r, p); if (UI.stop) return; }
-      if (r.phase === 'turn') await botWait(UI.tut ? 700 : 420 + Math.random() * 380);
+      if (r.phase === 'turn') await botWait(UI.tut ? 700 : 160 + Math.random() * 220);   // (2026-11-29 ユーザー「AIがもっとサクサク」: 420〜800ms → 160〜380ms)
       const a = (UI.tut && UI.tut.botAct(r, p)) || UI.bots[p].decide(r, p, r.options(p));
       r.act(p, a);
     }
