@@ -275,8 +275,10 @@ html.lp #game #mePanel .gb-fl.r2{top:auto;bottom:0}   /* （自分の席は下�
 #game .tbtns .ib svg{width:100%;height:100%;display:block}
 
 /* コーチ表示をひと回り小さく（2026-11-29 ユーザー「コーチ表示はもう一回り小さくてOK」）：文字 16→13.5px、幅は中身に合わせて200〜280px（300px固定だった）、余白も詰める */
-#game .gb-coach{width:max-content;min-width:200px;max-width:280px;padding:9px 11px;font-size:calc(13.5px * var(--hz,1));border-radius:14px!important}
-#game .gb-coach h4,#game .gb-coach h4 small{font-size:calc(13.5px * var(--hz,1))}
+#game .gb-coach{width:max-content;min-width:180px;max-width:250px;padding:8px 10px;font-size:calc(12px * var(--hz,1));border-radius:13px!important}
+#game .gb-coach h4,#game .gb-coach h4 small{font-size:calc(12px * var(--hz,1))}
+/* （2026-11-29 ユーザー「コーチの『あと〜』が重複」「もう一回り小さく」：たたんだ形の見出しに「あと○枚」が出ているので、開いたときの本文の同じ行は出さない。文字 13.5→12px） */
+#game .gb-coach.cmp .ck-l{display:none}
 #game .gb-coach.cmp{padding:6px 10px}
 
 /* 捨て牌のタップ（シングル／ダブル、2026-11-29）：見出しの下に2つの切り替え */
@@ -287,3 +289,17 @@ html,body{background:#2a0b10 url(band-cn.svg?v=1) 0 0/120px 120px repeat}
 
 /* ボスに勝ったときのアトラモ（2026-11-29） */
 .final~.gb-gift,.gb-gift{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0 0;font-weight:900;color:#7a1726}.gb-gift img{width:64px;height:64px}
+
+/* レッスン（lessons.js、2026-11-29）：吹き出しの案内役・選択肢・牌の列・終わりのまとめ */
+.ls-bub .tu-top{flex-wrap:wrap}.ls-g{width:34px;height:34px;margin:-4px 0 -4px -4px}.ls-n{font-style:normal;font-weight:800;color:var(--ink);font-size:.92em;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ls-row{display:inline-flex;gap:1px;vertical-align:middle;margin:0 2px}.ls-row img,.ls-row .gt{height:1.9em;width:auto}
+.ls-opts{display:flex;flex-direction:column;gap:8px;margin-top:10px}.ls-opts .btn{text-align:left;justify-content:flex-start}.ls-opts .btn.ok{background:#e6f6ee!important;border-color:#2f9a6a!important}.ls-opts .btn.no{background:#fbe8e4!important;border-color:#c0501e!important}
+.ls-sum{text-align:center}.ls-sum .ls-t{font-weight:800}.ls-sum .ls-s{font-size:1.2em;font-weight:900;color:var(--lac2)}
+
+/* 左右の席の花牌は名札の下に（2026-11-29 ユーザー「秋とか冬とかの牌の表示、左右は名前の下でOK」） */
+#game #opp1 .gb-fl,#game #opp3 .gb-fl{top:calc(100% + 6px);left:50%;right:auto;transform:translateX(-50%);height:auto;padding-top:4px;padding-bottom:4px}
+#game #opp1 .gb-fl img,#game #opp3 .gb-fl img{height:calc(var(--plh,46px) - 14px)}
+html.lp #game .gb-coach{width:220px;font-size:12px}
+
+/* 確認のボタンは中央寄せ（2026-11-29 ユーザー「ボタンは中央寄せにして」） */
+.modal.small .btns{justify-content:center}

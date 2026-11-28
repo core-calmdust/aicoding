@@ -278,6 +278,7 @@ async function playRound(r) {
     // 起きた出来事を画面へ
     while (seen < r.events.length) { const e = r.events[seen++]; UI.ahead = r.events.slice(seen); await evHook(e, 'pre'); await showEvent(r, e); await evHook(e, 'post'); if (UI.stop) return; }
     if (r.phase === 'end') return;
+    if (UI.tut && UI.tut.halted && UI.tut.halted()) return;   // (レッスン：ステージの最後の手順で止める — lessons.js)
     const ws = r.waiting();
     // CPU を先に（ロンがあれば人の鳴きは不要になることがある）
     for (const p of ws.filter(x => x !== ME)) {
@@ -294,8 +295,36 @@ async function playRound(r) {
       if (UI.tut && !UI.tut.allow(r, a)) continue;
       if (a.type === 'hu' && a.low) { const ok = AUTO ? false : await confirmBox(t('lowTitle'), esc(t('lowBody', { n: a.pts })), t('lowYes'), t('cancel')); if (!ok) continue; }
       r.act(ME, a);
+      if (UI.tut && UI.tut.halted && UI.tut.halted()) return;
     }
   }
+}
+// レッスン（lessons.js）：ステージごとに決めた局面の1局を打つ。和了まで打つステージは結果の画面も見せる
+async function startLesson(X) {
+  if (UI) UI.stop = true;
+  $('#home').hidden = true; $('#game').hidden = false;
+  ensureTable();
+  requestAnimationFrame(() => dispatchEvent(new Event('resize')));
+  GBFan.OPTS.tianjin = false;
+  M = new GBMatch({ hands: 1, dealer0: 0 });
+  const me = UI = { rated: false, lv: 6, tut: X, lesson: true, bots: [null, 1, 2, 3].map((x, i) => i ? GBAI.create({ level: 6, seed: i }) : null), coachBot: GBAI.create({ level: 16 }), autoBot: GBAI.create({ level: 10 }), stop: false, wait: null, chars: seatChars() };
+  G = M;
+  const coach0 = DB.set.coach; DB.set.coach = !!X.coach;
+  const live = () => UI === me && !UI.stop;
+  try {
+    while (live() && X.hasStage()) {
+      TB.hideAll();
+      const r = X.makeRound(); R0 = r; M.round = r; M.scores = [0, 0, 0, 0];
+      renderAll(true);
+      await sleep(450); if (!live()) return;
+      X.begin();
+      await playRound(r); if (!live()) return;
+      if (r.phase === 'end' && r.result && !X.halted()) { M.finishRound(r); renderAll(); await new Promise(res => { X.onResult(res); showResult(r); }); }
+      if (!live()) return;
+      if (!X.nextStage()) break;
+    }
+    if (live()) { X.finish(); }
+  } finally { DB.set.coach = coach0; }
 }
 async function showEvent(r, e) {
   switch (e.ev) {
@@ -445,6 +474,7 @@ function placeFlowers() {
     np.style.setProperty('--plh', np.offsetHeight + 'px');
     if (!fl) continue;
     fl.classList.remove('lf'); fl.style.removeProperty('--lx');
+    if (s === 1 || s === 3) continue;   // （左右の席は名札の下：2026-11-29 ユーザー「秋とか冬とかの牌の表示、左右は名前の下でOK」— app.css）
     const blockers = others.concat([...document.querySelectorAll('#game .opp, #mePanel .mb')].filter(x => !host.contains(x) && x !== host));
     const bad = () => { const f0 = ui(fl), f = { l: f0.l - 6, t: f0.t, r: f0.r + 6, b: f0.b };   // （隣と 6px は空ける）
       return f.l < 4 || f.r > RW - 4 || blockers.some(b => b.offsetWidth && hit(f, ui(b))); };
@@ -595,11 +625,11 @@ function layoutHud() {
   const W = TB.host.clientWidth, H = TB.host.clientHeight, V = THREE.Vector3, top = ck.offsetTop || 72;
   const freeAt = b => { let mx = 0; for (let z = -12.3; z <= 12.31; z += .3) { const [x, y] = scr(new V(12.3, .92, z)); if (y >= top - 10 && y <= b + 10) mx = Math.max(mx, x); } return W - mx - 14 - 12; };
   const free = freeAt(Math.min(H, top + Math.max(ck.classList.contains('cmp') ? 0 : ck.offsetHeight, 220)));
-  const fit = free >= 250 * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hz')) || 1);
+  const fit = free >= 220 * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hz')) || 1);
   ck.classList.toggle('cmp', !fit);
   const f1 = fit ? free : freeAt(top + 48);
   const hz = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hz')) || 1;   // 文字は --hz 倍なので幅も
-  ck.style.width = fit ? Math.min(320 * hz, free) + 'px' : ck.classList.contains('open') ? 300 * hz + 'px' : Math.max(170 * hz, Math.min(300 * hz, f1)) + 'px';
+  ck.style.width = fit ? Math.min(250 * hz, free) + 'px' : ck.classList.contains('open') ? 240 * hz + 'px' : Math.max(150 * hz, Math.min(240 * hz, f1)) + 'px';   // (2026-11-29「もう一回り小さく」：320/300/170 → 250/240/150)
 }
 addEventListener('resize', () => requestAnimationFrame(() => { layoutHud(); if (R0 && !$('#game').hidden) placeFlowers(); }));
 if (window.ResizeObserver) new ResizeObserver(() => { const r = $('#rbox'); if (r.offsetHeight) $('#game').style.setProperty('--rbh', r.offsetHeight + 'px'); }).observe($('#rbox'));
@@ -713,7 +743,7 @@ function openDex(sel) {
   paint();
 }
 window.GBDBG = () => R0 ? `${R0.phase} cur=${R0.cur} left=${R0.left()} ev=${R0.events.length} wait=${R0.waiting()} uiwait=${UI && UI.wait ? UI.wait.kind : ''}` : 'none';
-window.GBApp = { SND, uiRect, startTutorial, exitGame, get R() { return R0; }, get UI() { return UI; }, renderAll, openDex, modal, closeModal, toast, tileImg, typeImg, parseTiles, t: (...a) => t(...a), esc, save, DB, ensureTable, get TB() { return TB; }, renderHome };
+window.GBApp = { SND, uiRect, startTutorial, startLesson, exitGame, get R() { return R0; }, get UI() { return UI; }, renderAll, openDex, modal, closeModal, toast, tileImg, typeImg, parseTiles, t: (...a) => t(...a), esc, save, DB, ensureTable, get TB() { return TB; }, renderHome };
 
 // ---------------------------------------------------------------- ボタン・起動
 $('#gExit').onclick = async () => { if (await confirmBox(t('exitTitle'), esc(t('exitBody')), t('exitYes'), t('cancel'))) exitGame(); };
@@ -750,6 +780,6 @@ if (GO) {
   else if (GO === 'dex') { idle(); openDex(); }
   else if (GO === 'stats') { idle(); GameRecord.open(); const iv = setInterval(() => { if (!document.querySelector('.grc-ov.show')) { clearInterval(iv); GBApp.backSoon(); } }, 300); }
   else if (GO === 'settings') { idle(); settingsDialog(); }
-  else if (GO === 'lessons' || GO === 'lesson') { if (window.GBLessons) { idle(); GBLessons.open(q.get('id')); } else { idle(); toast(t('soon'), 1800); setTimeout(toAtlas, 1900); } }
+  else if (GO === 'lessons' || GO === 'lesson') { idle(); addEventListener('load', () => (Table3D.baked || Promise.resolve()).then(() => { if (window.GBLessons) GBLessons.open(q.get('id')); else { toast(t('soon'), 1800); setTimeout(toAtlas, 1900); } })); }   // (lessons.js は app.js のあとに読む)
 }
 })();
