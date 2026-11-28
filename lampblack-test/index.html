@@ -89,10 +89,10 @@ body.night #floor .road{opacity:.13}
 .pp.back{bottom:var(--backB,12%)}
 .pp.front{bottom:calc(-1 * var(--depth,0px));width:calc(var(--pw,118px) * var(--fs,1))}
 #cast{position:absolute;left:0;right:0;bottom:calc(var(--dockH) - 10px);height:calc(100% - var(--dockH) - var(--hdH));pointer-events:none;transition:bottom .45s ease,height .45s ease}
-.pp{position:absolute;bottom:0;width:var(--pw,118px);transform:translateX(-50%);transition:left .7s cubic-bezier(.3,.7,.2,1),bottom .7s,transform .5s,opacity .6s,filter .6s;pointer-events:auto;cursor:pointer;-webkit-user-select:none;user-select:none}
-.pp .pup{display:block;width:100%;height:auto;color:var(--ink);overflow:visible;filter:blur(.35px);transition:filter .5s,transform .5s;transform-origin:50% 100%;will-change:transform}
+.pp{position:absolute;bottom:0;width:var(--pw,118px);transform:translateX(-50%);transition:left .7s cubic-bezier(.3,.7,.2,1),bottom .7s,transform .5s,opacity .9s,filter 1s ease;pointer-events:auto;cursor:pointer;-webkit-user-select:none;user-select:none}
+.pp .pup{display:block;width:100%;height:auto;color:var(--ink);overflow:visible;filter:blur(.35px) drop-shadow(0 0 0 transparent);transition:filter .9s ease,transform .5s,opacity .9s;transform-origin:50% 100%;will-change:transform}
 .pp.back{z-index:1}.pp.front{z-index:3}
-.pp.back .pup{filter:blur(1.6px);opacity:.82;transform:scale(.88)}
+.pp.back .pup{filter:blur(1.6px) drop-shadow(0 0 0 transparent);opacity:.82;transform:scale(.88)}
 .pup .cel{fill:var(--cel);opacity:.92}
 .pup .cel-s{stroke:var(--cel)}
 .pup .lamp{fill:#ffd27a}
@@ -108,7 +108,7 @@ body.show-names .pp .nm,.pp.sel .nm{pointer-events:auto}   /* a name on show pic
 .pp.idle .pup{animation:breathe 4.6s ease-in-out infinite;animation-delay:var(--d,0s)}
 body.anim-off .pp.idle .pup{animation:none}
 @keyframes breathe{0%,100%{rotate:-1.1deg;scale:1 1}30%{scale:1 1.014}50%{rotate:1.1deg;scale:1 1.006}80%{scale:1 1.016}}
-.pp.fallen .pup{transform:rotate(-86deg) translate(-30%,10%);filter:blur(.6px)}
+.pp.fallen .pup{transform:rotate(-86deg) translate(-30%,10%);filter:blur(.6px) drop-shadow(0 0 0 transparent)}
 .pp.front.mid{bottom:calc(max(var(--backB,0px), 0px) * .4 + 3%);width:var(--pw,118px)}
 .pp.pp.fallen{bottom:calc(max(var(--backB,0px), 0px) + 9%)}   /* the dead lie a little way up the road, clear of the text */
 .pp.lift{bottom:120%!important;opacity:0;transition:bottom 1.6s cubic-bezier(.5,0,.6,1),opacity 1.6s}
@@ -153,7 +153,7 @@ body.anim-off .pp.idle .pup{animation:none}
 body.has-roster #cast{height:calc(100% - var(--dockH) - var(--hdH) - 196px)}
 .pp .wolfshade{position:absolute;left:50%;bottom:0;width:260%;transform:translateX(-50%) scale(.2);transform-origin:50% 100%;opacity:0;color:var(--ink);transition:transform 1.6s cubic-bezier(.2,.7,.2,1),opacity 1.4s;filter:blur(2px);pointer-events:none}
 .pp.turn .wolfshade{transform:translateX(-50%) scale(1);opacity:.9}
-.pp.turn .pup{opacity:.15;filter:blur(3px)}
+.pp.turn .pup{opacity:.15;filter:blur(3px) drop-shadow(0 0 0 transparent)}
 .wolfsil{width:100%;height:auto;display:block}
 .wolfsil .eye{fill:#ffcf86}
 
@@ -592,12 +592,17 @@ body.scr-play{-webkit-user-select:none;user-select:none}
   .setrules{font-size:12.5px!important;line-height:1.65!important;padding:8px 10px!important}
   .setrules b{font-size:11.5px!important}
 }
+/* 2026-11-29 名札：となり同士の高さを互い違いに（重ならないように） */
+.pp.alt .nm{bottom:36px}
 @media (max-width:620px){
   /* the map at the top of the stage, under the header */
   #stage > #rmap{top:calc(var(--hdH) + 4px)!important;width:calc(100% - 16px)}
   /* the back row's names over their heads, so they do not sit on the front row */
   .pp.back .nm{bottom:auto;top:-2px;transform:translate(-50%,-100%)}
   .pp.back .tg{top:-24px}
+  .pp.alt .nm{bottom:30px}
+  .pp.back.alt .nm{bottom:auto;top:-23px}
+  .pp.back.alt .tg{top:-45px}
 }
 @media (max-width:620px){
   /* the place buttons: the name, large and clear across the bottom; the "what you can see" note is left to the map at the top */
@@ -671,7 +676,7 @@ body.night #cineBloom{background:radial-gradient(34vmax 30vmax at var(--lx,50%) 
 #scene svg.scn.cine-far .mid,#scene svg.scn.cine-far .near,#scene svg.scn.cine-mid .far,#scene svg.scn.cine-mid .near,#scene svg.scn.cine-near .far,#scene svg.scn.cine-near .mid{display:none}
 #cast .pp.cine-dim{filter:blur(1.4px);opacity:.8}
 
-body.cine-on #cast .pp.speak .pup{filter:drop-shadow(0 0 10px color-mix(in srgb,var(--cel,#fff) 35%,transparent));opacity:1}
+body.cine-on #cast .pp.speak .pup{filter:blur(0px) drop-shadow(0 0 10px color-mix(in srgb,var(--cel,#fff) 35%,transparent));opacity:1}
 #cast .pp{transition:left .7s cubic-bezier(.3,.7,.2,1),bottom .7s,transform .5s,opacity .6s,filter .9s}
 #fx .run.cine-gallop{filter:blur(1.2px)}
 #cineFg{position:absolute;z-index:5;display:none;pointer-events:none;color:var(--ink);filter:blur(14px) brightness(.6);opacity:.96}
@@ -845,10 +850,10 @@ body.anim-off #cineGrain{animation:none}body.anim-off #cineSky{display:none}
 <script src="stories/kiteki.who.open.js?v=2"></script>
 <script src="tutorial.js?v=7"></script>
 <script src="sound.js?v=14"></script>
-<script src="cine.js?v=9"></script>
+<script src="cine.js?v=10"></script>
 <script src="theater.js?v=5"></script>
 <script src="theater-kit.js?v=4"></script>
-<script src="stories/kirigane.shots.js?v=3"></script>
-<script src="game.js?v=85"></script>
+<script src="stories/kirigane.shots.js?v=4"></script>
+<script src="game.js?v=86"></script>
 </body>
 </html>
