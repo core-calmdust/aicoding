@@ -208,9 +208,11 @@ function ensureTable() {
   MJTiles.ready().then(() => { MJTiles.reset(); if (TB.shots) TB.shots.clear(); TB.refaces && TB.refaces(); TB.dirty = true; renderHand(); });
 }
 async function startMatch(o) {
-  const rated = !!o.rated;
+  const RS = o.resume || null;   // （レジューム：ページが閉じられた・読み直された対局をその局の頭から。gbResumeAsk）
+  const rated = RS ? RS.mode === 'rated' : !!o.rated;
   let lv = DB.set.lv, len = DB.set.len, plPick = null;
-  if (rated) {
+  if (RS) { lv = RS.lv; len = RS.hands; plPick = RS.plPick || null; }
+  else if (rated) {
     len = 8;
     if (window.Placement && Placement.on(DB.rate)) { plPick = Placement.pick(DB.rate, LEVELS); lv = plPick.lv; }
     else { let b = LEVELS[0]; for (const x of LEVELS) if (Math.abs(x[1] - DB.rate.r) < Math.abs(b[1] - DB.rate.r)) b = x; lv = b[0]; }
@@ -219,13 +221,17 @@ async function startMatch(o) {
   ensureTable();
   requestAnimationFrame(() => dispatchEvent(new Event('resize')));
   TB.hideAll();
-  GBFan.OPTS.tianjin = rated ? false : !!DB.set.tianjin;
+  GBFan.OPTS.tianjin = RS ? !!RS.tianjin : rated ? false : !!DB.set.tianjin;
   M = new GBMatch({ hands: len, dealer0: Math.floor(Math.random() * 4) });
-  UI = { rated, lv, plPick, bots: [null, 1, 2, 3].map((x, i) => i ? GBAI.create({ level: lv }) : null), coachBot: GBAI.create({ level: 16 }), autoBot: GBAI.create({ level: 10 }), stop: false, wait: null, sel: null, chars: seatChars() };
+  if (RS) Object.assign(M, { scores: RS.scores.slice(), no: RS.no, history: RS.history || [], dealer0: RS.dealer0 });
+  UI = { rated, lv, plPick, bots: [null, 1, 2, 3].map((x, i) => i ? GBAI.create({ level: lv }) : null), coachBot: GBAI.create({ level: 16 }), autoBot: GBAI.create({ level: 10 }), stop: false, wait: null, sel: null, chars: RS ? RS.chars : seatChars() };
+  let rsd = RS ? RS.seedR : null;
   G = M;
   SND.newGame();
   renderAll();
   while (!M.over && !UI.stop) {
+    // （各局の山は局ごとの種から：その種を局の頭で保存しておけば、読み直しても同じ配牌・同じ山で続けられる）
+    const sd = rsd != null ? rsd : (Math.random() * 2 ** 32) >>> 0; rsd = null; M.rand = GB.rng(sd); gbResumeSave(sd);
     const r = M.nextRound(); R0 = r;
     TB.hideAll();
     dealFlowersHidden(r);
@@ -241,7 +247,23 @@ async function startMatch(o) {
     await showResult(r);
     if (UI.stop) return;
   }
-  if (!UI.stop) await showFinal();
+  if (!UI.stop) { gbResumeClear(); await showFinal(); }
+}
+// ---- レジューム（2026-11-29 ユーザー「スマホ向けにレジューム機能」「中国麻雀も併せて」。riichi/ と同じ）：スマホは裏に回したページを閉じたり
+// 読み直したりするので、各局の頭で対局を端末に保存（点数・局・親・記録・席・相手の強さ・その局の山の種）。同じモードを開くと続きからを聞く。
+// 終局・退出で消す。7日たったものは聞かない。チュートリアル・レッスンは対象外。
+const RES_KEY = 'gbmj-resume-v1';
+function gbResumeSave(seedR) {
+  if (AUTO || !UI || UI.tut) return;
+  try { localStorage.setItem(RES_KEY, JSON.stringify({ v: 1, t: Date.now(), mode: UI.rated ? 'rated' : 'free', hands: M.hands, lv: UI.lv, plPick: UI.plPick, tianjin: !!GBFan.OPTS.tianjin, chars: UI.chars,
+    scores: M.scores, no: M.no, history: M.history, dealer0: M.dealer0, seedR })); } catch (e) {}
+}
+function gbResumeClear() { try { localStorage.removeItem(RES_KEY); } catch (e) {} }
+function gbResumeAsk(mode) {
+  let R = null; try { R = JSON.parse(localStorage.getItem(RES_KEY) || 'null'); } catch (e) {}
+  if (!R || R.v !== 1 || R.mode !== mode || !(Date.now() - R.t < 7 * 864e5) || !(R.no < R.hands) || !Array.isArray(R.chars)) return Promise.resolve(null);
+  const r = t('roundName', { w: t('wind' + (Math.floor(R.no / 4) % 4)), n: R.no % 4 + 1 });
+  return confirmBox(t('resumeTitle'), esc(t('resumeBody', { r })), t('resumeYes'), t('resumeNo')).then(ok => { if (!ok) gbResumeClear(); return ok ? R : null; });
 }
 // 確認用（tools の検査スクリプトが GBApp.evHook を置いたときだけ）：出来事の前後で止めて撮る
 async function evHook(e, when) { const h = window.GBApp && GBApp.evHook; if (h) await h(e, when); }
@@ -641,6 +663,7 @@ async function startTutorial(T) {
 }
 function exitGame() {
   if (UI && UI.tut) UI.tut.stop();
+  else if (UI) gbResumeClear();   // （やめた対局は続きから聞かない）
   if (UI) { UI.stop = true; if (UI.wait) { const w = UI.wait; UI.wait = null; w.done({ type: 'pass' }); } }
   R0 = null; G = null; SND.stop();
   if (TB) { TB.hideAll(); TB.pause && TB.pause(); }
@@ -692,15 +715,19 @@ if (+q.get('lv') >= 1 && +q.get('lv') <= 20) DB.set.lv = +q.get('lv');
 if (GO) save();
 const ATLAS_CARD = '../atlas/#home/gbmj';
 function toAtlas() { if (window.AtlasLoading && !toAtlas.on) { toAtlas.on = 1; AtlasLoading.show(); } setTimeout(() => { location.href = ATLAS_CARD; }, 60); }
-function clReady() { if (!window.AtlasLoading) return; requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => AtlasLoading.hide(), 350))); }
+function clReady() { if (!window.AtlasLoading) return; (Table3D.baked || Promise.resolve()).then(() => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => AtlasLoading.hide(), 350)))); }   // （卓の焼き込み画像がそろってから：riichi/ と同じ）
 GBApp.fromAtlas = !!GO && !AUTO;
 // 一覧（図鑑・戦績・設定）を閉じて何も残っていなければ大百科へ
 GBApp.backSoon = () => { if (!GBApp.fromAtlas) return; setTimeout(() => { if ($('#modal').hidden && !R0 && !document.querySelector('.grc-ov.show') && !(UI && UI.tut && !UI.stop)) toAtlas(); }, 150); };
 if (GO) {
   const idle = () => { $('#home').hidden = true; $('#game').hidden = false; ensureTable(); TB.hideAll(); requestAnimationFrame(() => dispatchEvent(new Event('resize'))); };
   clReady();
-  if (GO === 'free') startMatch({ rated: false });
-  else if (GO === 'rated') { if (window.Placement && Placement.needAsk(DB.rate)) { idle(); Placement.gate(DB.rate, save, () => startMatch({ rated: true })); } else startMatch({ rated: true }); }
+  // （対局は焼き込み画像がそろってから始める：途中で卓の絵が差し替わる描き直しがない。途中の対局があれば先に続きからを聞く）
+  const play = mode => (Table3D.baked || Promise.resolve()).then(async () => { const R = await (idle(), gbResumeAsk(mode)); if (R) return startMatch({ resume: R });
+    if (mode === 'rated' && window.Placement && Placement.needAsk(DB.rate)) { Placement.gate(DB.rate, save, () => startMatch({ rated: true })); return; }
+    startMatch({ rated: mode === 'rated' }); });
+  if (GO === 'free') play('free');
+  else if (GO === 'rated') play('rated');
   else if (GO === 'tut') addEventListener('load', () => window.GBTutorial && GBTutorial.open());
   else if (GO === 'dex') { idle(); openDex(); }
   else if (GO === 'stats') { idle(); GameRecord.open(); const iv = setInterval(() => { if (!document.querySelector('.grc-ov.show')) { clearInterval(iv); GBApp.backSoon(); } }, 300); }

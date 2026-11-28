@@ -44,7 +44,7 @@ S: {
   tu_pay: 'Zahlung: Bei einem Sieg auf einen Abwurf zahlt der Abwerfer Punkte + 8 und die beiden anderen je 8. Bei einem selbst gezogenen Sieg zahlen alle drei Punkte + 8. Es gibt kein Riichi, Dora oder Fu.',
   tu_end: 'Jetzt kannst du spielen! Es gibt noch viel mehr: Pungs, Kongs (ein verdecktes Kong liegt verdeckt), Sieben Paare, Dreizehn Waisen, Knitted-Hände und insgesamt 81 Fan. Mit dem Fan-Lexikon und seinen Beispielhänden lernst du, wie man 8 Punkte erreicht.',
   tu_m_d1: 'Richtung Mixed Straight', tu_m_chi: 'Richtung Mixed Straight', tu_m_d2: 'Richtung bereit', tu_m_ron: 'Punkte dieses Siegs (8 zum Bestehen)',
-  exitTitle: 'Partie beenden?', exitBody: 'Diese Partie wird nicht gespeichert.', exitYes: 'Beenden', yes: 'Ja', no: 'Nein', leftShort: 'übrig', minRule: 'Mindestens 8 Punkte', stats: 'Bilanz',
+  resumeTitle: 'Laufende Partie', resumeBody: 'Ab {r} weiterspielen?', resumeYes: 'Weiterspielen', resumeNo: 'Neue Partie', exitTitle: 'Partie beenden?', exitBody: 'Diese Partie wird nicht gespeichert.', exitYes: 'Beenden', yes: 'Ja', no: 'Nein', leftShort: 'übrig', minRule: 'Mindestens 8 Punkte', stats: 'Bilanz',
 },
 DESC: {
   1: 'Pungs (oder Kongs) aller vier Winde.', 2: 'Pungs (oder Kongs) aller drei Drachen.', 3: 'Nur 2, 3, 4, 6, 8 Bambus und Grüner Drache.',

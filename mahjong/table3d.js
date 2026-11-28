@@ -20,7 +20,7 @@ if (!/[?&]nobake\b/.test(location.search)) for (const n of RED ? ['felt', 'wood'
 const MOB = matchMedia('(pointer: coarse)').matches;
 // (2026-11-29 ユーザー「スマホだと挙動がもっさり」) 大百科の麻雀 on a phone: the tile faces without their carved normal maps (~1.5 s of
 // drawing at the start; at a phone's size the carving's light hardly shows)
-const NONRM = MOB && !!root.JANKA_CLASSIC;
+const NONRM = MOB && (!!root.JANKA_CLASSIC || NOHANDS);   // (2026-11-29: 国標麻将 (gbmj/, no hands) too — ユーザー「中国麻雀も併せて」)
 const CK = NONRM ? .5 : 1;   // (2026-11-29) the console's two canvases at half size on a phone (大百科の麻雀): both were sent to the GPU again on every draw — 2× 4 MB a turn
 function bakedCanvas(name) { const im = BAKED[name]; if (!im || !im.complete || !im.naturalWidth) return null;
   const f = MOB && name !== 'stone' ? .5 : 1, c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * f); c.height = Math.round(im.naturalHeight * f);

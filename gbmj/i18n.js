@@ -47,7 +47,7 @@ const S = {
     tu_pay: '支払い：ロンなら放銃した人が「点＋8」、ほかの2人も8点ずつ払います。ツモなら3人が「点＋8」ずつ。立直・ドラ・符はありません。',
     tu_end: 'これで遊べます！ほかにもポン・カン（暗槓は伏せる）、七対子・十三么・全不靠など81の番種があります。番種図鑑で例の手を見ながら、8点の作り方を覚えていきましょう。',
     tu_m_d1: '花龍まで', tu_m_chi: '花龍まで', tu_m_d2: '聴牌まで', tu_m_ron: 'この和了の点（8点で合格）',
-    exitTitle: '対局をやめますか？', exitBody: 'この対局は記録されません。', exitYes: 'やめる', yes: 'はい', no: 'いいえ', leftShort: '余', minRule: '8点縛り', stats: '戦績',
+    resumeTitle: '途中の対局があります', resumeBody: '{r}から続けますか？', resumeYes: '続きから', resumeNo: '最初から', exitTitle: '対局をやめますか？', exitBody: 'この対局は記録されません。', exitYes: 'やめる', yes: 'はい', no: 'いいえ', leftShort: '余', minRule: '8点縛り', stats: '戦績',
   },
   en: {
     title: 'Chinese Official Mahjong', sub: 'Mahjong by the Chinese official rules (MCR). Build 8 points or more out of 81 scoring patterns to win.',
@@ -93,7 +93,7 @@ const S = {
     tu_pay: 'Payment: on a discard win the discarder pays points + 8 and the other two pay 8 each. On a self-drawn win all three pay points + 8. There is no riichi, dora or fu.',
     tu_end: 'You are ready to play! There is more: pungs, kongs (a concealed kong lies face down), Seven Pairs, Thirteen Orphans, Knitted hands and 81 fan in all. Use the Fan Guide and its example hands to learn how to reach 8 points.',
     tu_m_d1: 'Toward Mixed Straight', tu_m_chi: 'Toward Mixed Straight', tu_m_d2: 'Toward ready', tu_m_ron: 'Points of this win (8 to pass)',
-    exitTitle: 'Quit this game?', exitBody: 'This game will not be recorded.', exitYes: 'Quit', yes: 'Yes', no: 'No', leftShort: 'left', minRule: '8-point minimum', stats: 'Record',
+    resumeTitle: 'Game in progress', resumeBody: 'Pick up from {r}?', resumeYes: 'Continue', resumeNo: 'New game', exitTitle: 'Quit this game?', exitBody: 'This game will not be recorded.', exitYes: 'Quit', yes: 'Yes', no: 'No', leftShort: 'left', minRule: '8-point minimum', stats: 'Record',
   },
 };
 // 言語メニュー（14言語）
@@ -143,7 +143,7 @@ const DESC = {};
   };
 let lang = 'ja';
 const CODES = ALL.map(x => x[0]);
-const V = 3;   // 言語ファイル（i18n/<lang>.js）の版。文言を変えたら上げる
+const V = 4;   // 言語ファイル（i18n/<lang>.js）の版。文言を変えたら上げる
 function detect() {
   const ls = (navigator.languages || [navigator.language || 'en']).map(x => String(x));
   for (const x of ls) {
