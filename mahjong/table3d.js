@@ -1513,7 +1513,7 @@ class Table3D {
   // quality: 'high' | 'lite'. Lite drops shadows and renders at 1x pixel ratio.
   setQuality(q) {
     const lite = q === 'lite'; this.lite = lite;
-    this.prMax = lite ? (this.mobile ? 1.5 : 1) : this.mobile ? (NONRM ? 1.75 : 2) : 1.5; this.dyn = 1;   // (NONRM: a steady 1.75 on a phone instead of 2 stepping to 1.75 while tiles move)   // (2026-11-15: a phone draws at 2× — sharp without multisampling, which costs more memory than the extra pixels)
+    this.prMax = lite ? (this.mobile ? (NONRM ? 2 : 1.5) : 1) : this.mobile ? (NONRM ? 3 : 2) : 1.5; this.dyn = 1;   // (NONRM 2026-11-29, ユーザー「相手の捨て牌が見づらい。書き換えが少なければ解像度を上げても負荷になりにくい」: the table is drawn only when something changes, so on a phone it now draws at the screen's own density (up to 3×); a phone that cannot keep up steps itself down, as far as about 2×)   // (NONRM: a steady 1.75 on a phone instead of 2 stepping to 1.75 while tiles move)   // (2026-11-15: a phone draws at 2× — sharp without multisampling, which costs more memory than the extra pixels)
     this.renderer.setPixelRatio(this._pr());
     if (this.r2) { this.r2.setPixelRatio(this.renderer.getPixelRatio()); this.r2.setSize(this.host.clientWidth || 1, this.host.clientHeight || 1, false); }
     this.renderer.shadowMap.enabled = !lite;
@@ -1657,7 +1657,7 @@ class Table3D {
         // next frame drawn — now the frame is drawn again at once; and the ratio no longer goes up and down every second: it comes
         // back up only after 6 s of quick frames)
         if (now - P.t > 1200) { const d0 = this.dyn || 1;
-          if (P.ema > 28 && d0 > .8) { this.dyn = d0 * .9; P.t = now; P.up = now; }
+          if (P.ema > 28 && d0 > (NONRM ? .64 : .8)) { this.dyn = d0 * .9; P.t = now; P.up = now; }
           else if (!NONRM && P.ema < 18 && d0 < 1 && now - (P.up || 0) > 6000) { this.dyn = Math.min(1, d0 * 1.08); P.t = now; P.up = now; }
           else P.t = now;
           if (this.dyn !== d0) { this.resize(); this._syncInst(); this.renderer.render(this.scene, this.camera); } } } }
