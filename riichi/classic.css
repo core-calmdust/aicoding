@@ -5,6 +5,7 @@
   --bg:#0a1913; --bg2:#12281f; --panel:rgba(14,32,25,.9); --lq1:#18281f; --lq2:#08110d;
 }
 html.classic,html.classic body{background:#07120d}
+html.classic #bgfx{background:#07120d url(band-jp.svg?v=1) 0 0/120px 120px repeat!important}html.classic #bgfx::after{display:none}   /* (2026-11-29 ユーザー「上下の帯を日本っぽいモノグラムの繰り返しに、抑えめのトーンで」：梅鉢と四つ菱、菱を交互に。金の線を不透明度0.07〜0.10で) */
 
 /* ---------------- home: no character, no gacha, no coins ---------------- */
 html.classic #btnGacha,html.classic #btnColl,html.classic #aaBanner,html.classic #partner,html.classic #coinBox,html.classic #btnCloud,html.classic #aaSay{display:none!important}
