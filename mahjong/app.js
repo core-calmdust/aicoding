@@ -1612,9 +1612,9 @@ async function onEvent(ev, d) {
         // (2026-11-16, ユーザー「捨てた場所にドラが入る時、収まる前から光って違和感」) the drawn tile goes into its place in the row while
         // the hand is still taking the discard out: if it is a dora its glow waits until the hand has the tile away, then fades in
         const el = ins != null && document.querySelector(`#hand .hrow .tl.dora[data-id="${ins}"]`);
-        if (el) { el.classList.add('dset'); setTimeout(() => { el.classList.remove('dset'); el.classList.add('dshow'); }, FAST < 1 ? 80 : 650); } }
+        if (el) { el.classList.add('dset'); setTimeout(() => { el.classList.remove('dset'); el.classList.add('dshow'); }, FAST < 1 || TB.noHands ? 80 : 650); } }
       UIS.drawnBy[d.seat] = null;
-      await sleep(d.seat === ME ? 600 : 700);   // (ユーザー 2026-11-14: the next player's draw showed while the hand was still putting the tile out — wait until it is about down)
+      await sleep(TB.noHands ? (d.seat === ME ? 320 : 380) : d.seat === ME ? 600 : 700);   // (no hands: the tile is down in about 0.2 s)   // (ユーザー 2026-11-14: the next player's draw showed while the hand was still putting the tile out — wait until it is about down)
       break;
     }
     case 'riichi-stick': SND.stick(); TB.setStick(d.seat, true); refreshTable(); renderBadges(); break;
@@ -1709,7 +1709,8 @@ function layoutRiver(s, anim) {
       lx = TB.screenPose(ex + el.offsetWidth / 2 - sx, ey + el.offsetHeight / 2 - sy, el.offsetWidth);
       // (2026-11-16, ユーザー「スマホ:スライドして牌を捨てた際は自分の手のアニメーションを省略して、そのまま捨て牌に置く」) a tile let
       // go by a drag goes straight from where the finger left it to its place in the river — no hand, no copy of the page's tile
-      if (el.dataset.ddx != null) { lx.direct = true; delete el.dataset.ddx; delete el.dataset.ddy; throw 0; }
+      // (2026-11-29, ユーザー「タップしてからの反応が鈍い」) with no hands drawn (大百科の麻雀) a tapped tile goes the same way
+      if (el.dataset.ddx != null || TB.noHands) { lx.direct = true; delete el.dataset.ddx; delete el.dataset.ddy; throw 0; }
       // (2026-11-16, ユーザー「スマホで捨てる牌が暗い四角になる」: until the hand has its fingers on it, the tile stays the page's own
       // tile — a copy left where it stood, while the row closes up — and the 3D tile (lit by the table's lights, so greyer than the
       // flat picture) takes over only when it is picked up)
