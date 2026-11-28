@@ -44,7 +44,7 @@ S: {
   tu_pay: 'Paiement : sur une défausse, celui qui a défaussé paie points + 8 et les deux autres paient 8 chacun. En pioche propre, les trois paient points + 8. Il n\'y a ni riichi, ni dora, ni fu.',
   tu_end: 'Vous pouvez jouer ! Il y a bien plus : pungs, kongs (un kong caché est posé face cachée), Sept Paires, Treize Orphelins, mains Knitted et 81 fan en tout. Servez-vous du Guide des fan et de ses mains d\'exemple pour apprendre à atteindre 8 points.',
   tu_m_d1: 'Vers le Mixed Straight', tu_m_chi: 'Vers le Mixed Straight', tu_m_d2: 'Vers prêt', tu_m_ron: 'Points de cette victoire (8 pour réussir)',
-  exitTitle: 'Quitter la partie ?', exitBody: 'Cette partie ne sera pas enregistrée.', exitYes: 'Quitter', yes: 'Oui', no: 'Non', leftShort: 'reste', minRule: 'Minimum 8 points', stats: 'Bilan',
+  resumeTitle: 'Partie en cours', resumeBody: 'Reprendre à {r} ?', resumeYes: 'Reprendre', resumeNo: 'Nouvelle partie', exitTitle: 'Quitter la partie ?', exitBody: 'Cette partie ne sera pas enregistrée.', exitYes: 'Quitter', yes: 'Oui', no: 'Non', leftShort: 'reste', minRule: 'Minimum 8 points', stats: 'Bilan',
 },
 DESC: {
   1: 'Pungs (ou kongs) des quatre vents.', 2: 'Pungs (ou kongs) des trois dragons.', 3: 'Seulement 2, 3, 4, 6, 8 Bambous et Dragon vert.',

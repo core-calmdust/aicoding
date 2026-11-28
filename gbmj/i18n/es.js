@@ -44,7 +44,7 @@ S: {
   tu_pay: 'Pago: si ganas con un descarte, quien descartó paga puntos + 8 y los otros dos pagan 8 cada uno. Si ganas robando, los tres pagan puntos + 8. No hay riichi, dora ni fu.',
   tu_end: '¡Ya puedes jugar! Hay mucho más: pungs, kongs (el kong oculto se pone boca abajo), Siete Parejas, Trece Huérfanos, manos Knitted y 81 fan en total. Usa la Guía de fan y sus manos de ejemplo para aprender a llegar a 8 puntos.',
   tu_m_d1: 'Hacia el Mixed Straight', tu_m_chi: 'Hacia el Mixed Straight', tu_m_d2: 'Hacia estar lista', tu_m_ron: 'Puntos de esta victoria (8 para aprobar)',
-  exitTitle: '¿Abandonar la partida?', exitBody: 'Esta partida no se registrará.', exitYes: 'Abandonar', yes: 'Sí', no: 'No', leftShort: 'quedan', minRule: 'Mínimo 8 puntos', stats: 'Historial',
+  resumeTitle: 'Partida en curso', resumeBody: '¿Continuar desde {r}?', resumeYes: 'Continuar', resumeNo: 'Nueva partida', exitTitle: '¿Abandonar la partida?', exitBody: 'Esta partida no se registrará.', exitYes: 'Abandonar', yes: 'Sí', no: 'No', leftShort: 'quedan', minRule: 'Mínimo 8 puntos', stats: 'Historial',
 },
 DESC: {
   1: 'Pungs (o kongs) de los cuatro vientos.', 2: 'Pungs (o kongs) de los tres dragones.', 3: 'Solo 2, 3, 4, 6, 8 de Bambúes y Dragón Verde.',
