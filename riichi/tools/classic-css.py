@@ -81,6 +81,19 @@ def decls(body):
         if nv is not None: out.append(f'{k}:{nv.strip()}')
     return out
 
+# (2026-11-29 ユーザー「スマホだと挙動がもっさり。軽量化をしっかり見直して」) rules only for screens the classic game never has — the home
+# screen, the characters, the gacha, partners, skills' cut-ins — are left out (a rule goes only when every one of its selectors is
+# one of these), and the copy is written without comments and spare spaces: less for a phone to read and match
+DEAD = re.compile(r'(#home\b|#chara\b|#gacha\b|\.gshrine|\.gstage|\.gs-|\.gc\b|\.gcards|\.gci\b|\.gcn\b|\.gcoins|\.ptn\b|\.ptn-|\.pskill|\.cutin|\.ci-|\.ch-|\.pk-|\.pimg|\.ga-|\.gp-|gacha)')
+def dead(sel):
+    parts = [x.strip() for x in split_top(re.sub(r'/\*.*?\*/', '', sel, flags=re.S), ',') if x.strip()]
+    return bool(parts) and all(DEAD.search(x) for x in parts)
+def minify(css):
+    css = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
+    css = re.sub(r'\s+', ' ', css)
+    css = re.sub(r'\s*([{};,>])\s*', r'\1', css)
+    css = re.sub(r';}', '}', css)
+    return css.strip()
 def recolor_block(css, skip=False):
     """the whole stylesheet in order, only its colours changed (rules of SKIP_SEL kept as they are)"""
     out, i, n = [], 0, len(css)
@@ -101,6 +114,7 @@ def recolor_block(css, skip=False):
             out.append(head + '{' + body + '}')
         else:
             sel = re.sub(r'/\*.*?\*/', '', h, flags=re.S)
+            if dead(sel): i = k; continue
             TILE[0] = bool(re.search(r'\.tl\b|\.back\b', sel))
             if SKIP_SEL.search(sel): out.append(head + '{' + body + '}')
             else:
@@ -110,6 +124,6 @@ def recolor_block(css, skip=False):
     return ''.join(out)
 
 css = open(SRC, encoding='utf-8').read()
-out = '/* 自動生成：riichi/tools/classic-css.py — 雀華 mahjong/app.css の色だけを置きかえた写し（紫 → 緑、牌の背は青）。手で直さない */\n' + recolor_block(css)
+out = '/* 自動生成：riichi/tools/classic-css.py — 雀華 mahjong/app.css の色だけを置きかえた写し（紫 → 緑、牌の背は青）。手で直さない */\n' + minify(recolor_block(css))
 open(OUT, 'w', encoding='utf-8').write(out)
 print(OUT, len(out), 'bytes')

@@ -111,7 +111,7 @@ const GW = 280, GH = 390, SHEET = new URL('../atlas/img/', (document.currentScri
 let gImg = null, aImg = null, readyP = null;
 function ready() {
   const one = (u, set) => new Promise(res => { const im = new Image(); im.onload = () => { set(im); res(); }; im.onerror = () => res(); im.src = (root.JANKA_ASSETS ? root.JANKA_ASSETS + 'tiles/' : SHEET) + u; setTimeout(res, 5000); });
-  return readyP || (readyP = Promise.all([one('shanghai-glyphs.png?v=3', im => { gImg = im; }), one('shanghai-art.png?v=9', im => { aImg = im; })]));
+  return readyP || (readyP = Promise.all([one('shanghai-glyphs.png?v=3', im => { gImg = im; }), one('shanghai-art.png?v=9', im => { aImg = im; })]).then(() => { setTimeout(warm, 1500); }));
 }
 const GROUND = '#fafaf6';
 // one cell of a sheet in a colour (glyph sheet: channel ch; art sheet: ch < 0 keeps its colours, or recolours all to `col`)
@@ -255,13 +255,23 @@ function canvas(type, red) {
   if (!c) { c = paint(type, red); cache.set(k, c); }
   return c;
 }
+const SMALL = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+// …and the pictures of every tile are made ahead, one at a time while the page is idle, once the sheets are in — so a tile seen
+// for the first time in a game costs nothing then (2026-11-29)
+function warm() { if (!(gImg && aImg) || warm.on) return; warm.on = 1; const L = []; for (let t = 0; t < 34; t++) L.push([t, false]); L.push([4, true], [13, true], [22, true]);
+  const idle = root.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 8 }), 60));
+  const step = d => { while (L.length && d.timeRemaining() > 4) { const [t, r] = L.shift(); url(t, r); } if (L.length) idle(step); }; idle(step); }
 function url(type, red) {
   const k = key(type, red);
   let u = urls.get(k);
-  if (!u) { const c = canvas(type, red); u = (gImg && aImg ? lit(c) : c).toDataURL('image/png'); urls.set(k, u); }   // (the 2D tiles: the carving baked in)
+  if (!u) { let c = canvas(type, red);
+    // (2026-11-29 ユーザー「スマホだと挙動がもっさり」) on a phone the 2D tiles are never shown larger than ~130 device pixels wide: the carving
+    // is baked at half size there (a quarter of the work, a quarter of the picture)
+    if (SMALL) { const h = document.createElement('canvas'); h.width = FW / 2; h.height = FH / 2; h.getContext('2d').drawImage(c, 0, 0, h.width, h.height); c = h; }
+    u = (gImg && aImg ? lit(c) : c).toDataURL(SMALL ? 'image/webp' : 'image/png', .92); urls.set(k, u); }   // (the 2D tiles: the carving baked in)
   return u;
 }
-function reset() { cache.clear(); urls.clear(); ncache.clear(); }
+function reset() { cache.clear(); urls.clear(); ncache.clear(); warm.on = 0; if (gImg && aImg) setTimeout(warm, 1500); }
 const RED = new Set([16, 52, 88]);
 const MJTiles = { FW, FH, canvas, url, reset, normal, ready, sheets: () => !!(gImg && aImg), ofId: id => id >= 136 ? { t: 34 + id - 136, red: false } : { t: id >> 2, red: RED.has(id) }, urlId: id => id >= 136 ? url(34 + id - 136, false) : url(id >> 2, RED.has(id)), FLOWER_KANJI };
 root.MJTiles = MJTiles;

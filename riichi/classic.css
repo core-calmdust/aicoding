@@ -65,3 +65,7 @@ html.classic #game.cl-idle .hud,html.classic #game.cl-idle .rays{display:none}
 html.classic .cl-gift{display:flex;align-items:center;gap:10px;min-width:0}
 html.classic .cl-gift img{width:64px;height:64px;flex:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}
 html.classic .cl-gift b{font-size:15px;line-height:1.4}
+/* the dora box's tiles as 2D pictures dressed as standing tiles (2026-11-29, optimisation — app.js refreshTable: no 3D shots in riichi/) */
+html.classic .rd .t3.cl{height:var(--d3h,52px);aspect-ratio:3/4.15;border-radius:6px;background:#2a477a;padding:0 0 5px;box-sizing:border-box;margin:0 1px;box-shadow:0 2px 4px rgba(0,0,0,.35)}
+html.classic .rd .t3.cl img{width:100%;height:100%;border-radius:5px 5px 4px 4px;background:#fbf8ef;box-shadow:inset 0 -2px 0 rgba(0,0,0,.08)}
+html.classic .rd .t3.cl.bk{background:linear-gradient(160deg,#3a5c96,#223d6c);padding:0}

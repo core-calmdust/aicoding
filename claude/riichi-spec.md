@@ -44,3 +44,11 @@
 - 大百科 → 麻雀：大百科の「よみこみちゅう」の幕を出してから移り、麻雀のページは最初の描画から同じ幕を出して、卓が出たら上げる（riichi/index.html の head、app.js clReady）。
 - 麻雀 → 大百科：同じ幕を出して atlas/#home/riichi へ。大百科は #ページ/ゲーム で開くと、3Dビューに盤が出るまで幕を出してページを隠す（atlas/index.html の bvboot、app.js show3d）。
 - ルールコース・レッスン中のBGMも対局と同じ和笛の曲。
+
+## 軽量化（2026-11-29、ユーザー「スマホだともっさり。軽量化をしっかり見直して」）
+- レッスンのコードとデータ（drills・lessons・lesson-talk・ls-voice、約370KB）は ?go=lesson|lessons|rules のときだけ、online.js は ?go=online のときだけ読む（riichi/index.html）。
+- app-classic.css はホーム・キャラ・ガチャ・パートナー・カットインだけのルールを除き、コメントと空白を詰めて生成（約310KB→184KB、riichi/tools/classic-css.py）。
+- 卓の焼き込み画像：じゅうたん（tex/rug.webp、全モード）と青い牌の背（tex/stone-green.webp）を追加、クルミ材を軽く再エンコード。卓は焼き込み画像がそろってから作る（Table3D.baked、幕はそのあいだ上げたまま）。
+- スマホ（大百科の麻雀のみ）：牌の面の法線マップなし、描画倍率は1.75で固定（牌が動くたびの解像度の上げ下げをやめる）。
+- ドラ表示は3Dの撮影（2つめのWebGL）をやめ、2Dの牌の絵をCSSで立った牌に見せる。ホーム画面は描かない。
+- tiles.js：スマホでは2Dの牌の絵を半分の大きさで焼き、全種類を空き時間に先に作っておく（雀華・国標麻将にも効く）。shared/safetop.js は値が変わったときだけ書き換える（全ページ）。

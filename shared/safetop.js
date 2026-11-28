@@ -8,7 +8,8 @@
   function f() {
     var vw = innerWidth, vh = innerHeight, sw = screen.width, sh = screen.height, tall = vw < vh ? Math.max(sw, sh) : Math.min(sw, sh);
     var full = !inApp && vh >= tall - 2;
-    R.style.setProperty('--sat', full ? 'env(safe-area-inset-top)' : '0px');
+    var v = full ? 'env(safe-area-inset-top)' : '0px'; if (v !== last) { last = v; R.style.setProperty('--sat', v); }   // (only when it changes: a phone's bars fire resize all the time, and each write restyled the page — 2026-11-29)
   }
+  var last = null;
   f(); addEventListener('resize', f); addEventListener('orientationchange', function () { setTimeout(f, 300); });
 })();
