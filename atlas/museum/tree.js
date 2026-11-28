@@ -10,7 +10,7 @@
    a mouse can also drag the canvas. */
 (function () {
   'use strict';
-  const V = 4;
+  const V = 5;
   /* ---------- the families (lanes), top to bottom ---------- */
   const FAM = [
     { k: 'race', c: '#c27a2c', i: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.4" fill="currentColor"/><circle cx="15" cy="15" r="1.4" fill="currentColor"/><circle cx="15" cy="9" r="1.4" fill="currentColor"/><circle cx="9" cy="15" r="1.4" fill="currentColor"/>' },
@@ -78,6 +78,7 @@
     ['blackjack', 'card', 1860, { c: 19 }, 'g'],
     ['mahjong', 'card', 1875, { d: 1870 }],
     ['shanghai', 'card', 1981, { y: 1981 }, 'g'],
+    ['gbmj', 'card', 1998, { y: 1998 }, 'g'],
 
     ['peg', 'puzzle', 1697, { y: 1697 }, 'g'],
     ['latin', 'puzzle', 1782, { y: 1782 }],
@@ -114,7 +115,7 @@
     ['xiangqi', 'janggi', 1], ['shatranj', 'chess', 1],
     ['alquerque', 'checkers', 1], ['shatranj', 'checkers', 0], ['alquerque', 'fanorona', 1], ['halma', 'sternhalma', 1], ['halma', 'ugolki', 0],
     ['leaf', 'cards', 0], ['cards', 'ventiuna', 1], ['ventiuna', 'blackjack', 1], ['cards', 'poque', 1], ['poque', 'poker', 1],
-    ['cards', 'solitaire', 1], ['cards', 'baccarat', 1], ['leaf', 'mahjong', 0], ['mahjong', 'shanghai', 1],
+    ['cards', 'solitaire', 1], ['cards', 'baccarat', 1], ['leaf', 'mahjong', 0], ['mahjong', 'shanghai', 1], ['mahjong', 'gbmj', 1],
     ['latin', 'numberplace', 0], ['numberplace', 'sudoku', 1], ['sudoku', 'speedsudoku', 1], ['fifteen', 'pennant', 0], ['pennant', 'jailbreak', 1],
     ['chainshot', 'samegame', 1], ['bulls', 'hitblow', 1],
     ['gombfoci', 'botao', 0], ['hockey', 'airhockey', 1],

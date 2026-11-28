@@ -52,6 +52,7 @@
     blackjack: [null, 'USA', 'Vingt-et-un kam nach Amerika; ein Bonus für das Pik-Ass mit einem schwarzen Buben gab ihm den Namen Blackjack.'],
     mahjong: ['Mahjong', 'China (Ningbo)', 'Ein Steinspiel in der Linie chinesischer Kartenspiele. Es soll im späten 19. Jahrhundert in Ningbo seine heutige Form erhalten haben und war in den 1920ern im Westen ein Massenphänomen.'],
     shanghai: [null, 'USA', 'Eine Patience, bei der Paare gleicher Mahjong-Steine von einem Stapel genommen werden. 1981 als „Mah-Jongg“ auf PLATO entstanden, verbreitete es sich 1986 mit „Shanghai“.'],
+    gbmj: [null, 'China', 'Wettkampf-Mahjong, 1998 von Chinas Allgemeiner Sportverwaltung festgelegt. Gespielt mit 144 Steinen samt Blumen; gewonnen wird mit 8 Punkten aus 81 Fan. Der internationale Standard.'],
     peg: [null, 'Frankreich', 'Stifte überspringen einander, bis einer übrig bleibt. Es erscheint auf einem Stich von 1697 vom Hof Ludwigs XIV.'],
     latin: ['Lateinisches Quadrat', 'Schweiz (Euler)', 'Ein Quadrat, in dem jedes Symbol in jeder Zeile und Spalte einmal vorkommt. Euler untersuchte es 1782 — die mathematische Wurzel des Sudoku.'],
     fifteen: ['15-Puzzle', 'USA', 'Schiebe die Plättchen 1 bis 15 zurück in ihre Ordnung. 1880 war es in Amerika und Europa ein Massenphänomen.'],

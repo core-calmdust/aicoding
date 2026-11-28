@@ -52,6 +52,7 @@
     blackjack: [null, "EE. UU.", "El vingt-et-un cruzó a América; un premio por el as de picas con una jota negra le dio el nombre de blackjack."],
     mahjong: ["Mahjong", "China (Ningbo)", "Juego de fichas en la línea de los juegos de cartas chinos. Se cree que adoptó su forma actual en Ningbo a finales del siglo XIX, y fue furor en Occidente en los años 1920."],
     shanghai: [null, "EE. UU.", "Un solitario en el que se retiran parejas de fichas de mahjong de una pila. Nació como «Mah-Jongg» en PLATO en 1981 y se difundió con «Shanghai» en 1986."],
+    gbmj: [null, 'China', 'Mahjong de competición fijado en 1998 por la Administración General del Deporte de China. Se juega con 144 fichas con flores y se gana con 8 puntos de 81 fan. Es el estándar internacional.'],
     peg: [null, "Francia", "Salta clavijas unas sobre otras hasta que quede una. Aparece en un grabado de 1697 de la corte de Luis XIV."],
     latin: ["Cuadrado latino", "Suiza (Euler)", "Un cuadrado en el que cada símbolo aparece una vez en cada fila y columna. Euler lo estudió en 1782: la raíz matemática del sudoku."],
     fifteen: ["Juego del 15", "EE. UU.", "Desliza las fichas del 1 al 15 hasta ordenarlas. Causó furor en América y Europa en 1880."],

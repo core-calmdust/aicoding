@@ -52,6 +52,7 @@
     blackjack: [null, "États-Unis", "Le vingt-et-un traversa l'Atlantique ; une prime pour l'as de pique avec un valet noir lui valut le nom de blackjack."],
     mahjong: ["Mahjong", "Chine (Ningbo)", "Jeu de tuiles dans la lignée des jeux de cartes chinois. Il aurait pris sa forme actuelle à Ningbo à la fin du XIXe siècle, et fit fureur en Occident dans les années 1920."],
     shanghai: [null, "États-Unis", "Une réussite où l'on retire d'un empilement des paires de tuiles de mahjong. Né sous le nom de « Mah-Jongg » sur PLATO en 1981, il se répandit avec « Shanghai » en 1986."],
+    gbmj: [null, 'Chine', 'Le mahjong de compétition fixé en 1998 par l\'Administration générale des sports de Chine. 144 tuiles avec les fleurs ; il faut 8 points parmi 81 fan pour gagner. La norme des tournois internationaux.'],
     peg: [null, "France", "Faites sauter les fiches les unes par-dessus les autres jusqu'à n'en garder qu'une. Il figure sur une gravure de 1697 de la cour de Louis XIV."],
     latin: ["Carré latin", "Suisse (Euler)", "Un carré où chaque symbole apparaît une fois par ligne et par colonne. Euler l'étudia en 1782 : la racine mathématique du sudoku."],
     fifteen: ["Taquin", "États-Unis", "Faites glisser les carreaux de 1 à 15 pour les remettre en ordre. Il fit fureur en Amérique et en Europe en 1880."],

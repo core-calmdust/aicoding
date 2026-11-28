@@ -44,7 +44,7 @@ S: {
   tu_pay: 'Pembayaran: menang dari buangan, pembuang membayar poin + 8 dan dua pemain lain masing-masing 8. Menang dari ambilan sendiri, ketiganya membayar poin + 8. Tidak ada riichi, dora, atau fu.',
   tu_end: 'Sekarang kamu siap bermain! Masih banyak lagi: pung, kong (kong tertutup diletakkan menghadap bawah), Tujuh Pasang, Tiga Belas Yatim, tangan Knitted, dan total 81 fan. Gunakan Panduan fan dan contoh tangannya untuk belajar mencapai 8 poin.',
   tu_m_d1: 'Menuju Mixed Straight', tu_m_chi: 'Menuju Mixed Straight', tu_m_d2: 'Menuju siap', tu_m_ron: 'Poin kemenangan ini (8 untuk lulus)',
-  resumeTitle: 'Ada permainan yang belum selesai', resumeBody: 'Lanjutkan dari {r}?', resumeYes: 'Lanjutkan', resumeNo: 'Mulai baru', exitTitle: 'Keluar dari permainan?', exitBody: 'Permainan ini tidak akan dicatat.', exitYes: 'Keluar', yes: 'Ya', no: 'Tidak', leftShort: 'sisa', minRule: 'Minimal 8 poin', stats: 'Rekor',
+  resumeTitle: 'Ada permainan yang belum selesai', resumeBody: 'Lanjutkan dari {r}?', resumeYes: 'Lanjutkan', resumeNo: 'Mulai baru', tapMode: 'Ketuk untuk membuang', tapSingle: 'Sekali', tapDouble: 'Dua kali', exitTitle: 'Keluar dari permainan?', exitBody: 'Permainan ini tidak akan dicatat.', exitYes: 'Keluar', yes: 'Ya', no: 'Tidak', leftShort: 'sisa', minRule: 'Minimal 8 poin', stats: 'Rekor',
 },
 DESC: {
   1: 'Pung (atau kong) dari keempat angin.', 2: 'Pung (atau kong) dari ketiga naga.', 3: 'Hanya 2, 3, 4, 6, 8 Bambu dan Naga Hijau.',

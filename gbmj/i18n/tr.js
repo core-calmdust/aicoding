@@ -44,7 +44,7 @@ S: {
   tu_pay: 'Ödeme: atılan taşla kazanılırsa taşı atan puan + 8, diğer ikisi 8\'er öder. Kendi çekişiyle kazanılırsa üçü de puan + 8 öder. Riichi, dora ve fu yoktur.',
   tu_end: 'Artık oynayabilirsin! Daha fazlası da var: pung\'lar, kong\'lar (kapalı kong ters konur), Yedi Çift, On Üç Yetim, Knitted eller ve toplam 81 fan. 8 puana ulaşmayı Fan rehberi ve örnek elleriyle öğren.',
   tu_m_d1: 'Mixed Straight\'e doğru', tu_m_chi: 'Mixed Straight\'e doğru', tu_m_d2: 'Hazıra doğru', tu_m_ron: 'Bu kazancın puanı (8 ile geçer)',
-  resumeTitle: 'Yarım kalmış bir oyun var', resumeBody: '{r} elinden devam edilsin mi?', resumeYes: 'Devam et', resumeNo: 'Yeni oyun', exitTitle: 'Oyundan çıkılsın mı?', exitBody: 'Bu oyun kaydedilmeyecek.', exitYes: 'Çık', yes: 'Evet', no: 'Hayır', leftShort: 'kalan', minRule: 'En az 8 puan', stats: 'Kayıt',
+  resumeTitle: 'Yarım kalmış bir oyun var', resumeBody: '{r} elinden devam edilsin mi?', resumeYes: 'Devam et', resumeNo: 'Yeni oyun', tapMode: 'Atmak için dokun', tapSingle: 'Tek', tapDouble: 'Çift', exitTitle: 'Oyundan çıkılsın mı?', exitBody: 'Bu oyun kaydedilmeyecek.', exitYes: 'Çık', yes: 'Evet', no: 'Hayır', leftShort: 'kalan', minRule: 'En az 8 puan', stats: 'Kayıt',
 },
 DESC: {
   1: 'Dört rüzgârın da pung\'ları (veya kong\'ları).', 2: 'Üç ejderhanın da pung\'ları (veya kong\'ları).', 3: 'Yalnızca 2, 3, 4, 6, 8 Bambu ve Yeşil Ejderha.',
