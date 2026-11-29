@@ -486,3 +486,10 @@ html[dir=rtl] .gx-h{padding-right:0;padding-left:46px}html[dir=rtl] .gx-x{right:
 html[dir=rtl].lp .gx-h{padding-left:36px}
 html[dir=rtl] .gx-no{right:auto!important;left:12px}html[dir=rtl] .gx-qn{left:auto!important;right:12px}
 html[dir=rtl] .gx-say{border-radius:16px 16px 4px 16px!important}
+/* PC：ルールの道（16個）が一覧のスクロールなしで収まるよう、メダルと行を少し詰める（2026-11-30） */
+html:not(.lp) .gx-road{row-gap:0;min-height:calc(var(--rows,6) * 58px)}
+html:not(.lp) .gx-node{padding:3px 12px 3px 6px;gap:14px}
+html:not(.lp) .modal .gx-med{width:54px;height:54px}
+html:not(.lp) .gx-node:not(.end)::before{left:33px;top:calc(50% + 27px);height:calc(100% - 50px)}
+html.classic:not(.lp) .modal.gxm .gx-med b{font-size:23px}
+html:not(.lp) .gx-med .ic svg{width:23px;height:23px}
