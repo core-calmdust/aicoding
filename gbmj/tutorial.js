@@ -146,7 +146,7 @@ function draw() {
   if (!live) { layer.innerHTML = ''; layer.className = 'tu-layer idle'; return; }
   layer.className = 'tu-layer';
   // スマホ（横向きの配置）の和了の結果：結果を左に寄せて細くし、吹き出しは右の空きに縦長で置く（結果のどこも隠さない）。枠の物は見える所までスクロール
-  const side = !!st.result && document.documentElement.classList.contains('lp');
+  const side = !!st.result && (document.documentElement.classList.contains('lp') || innerWidth >= 1200);
   const md = $('#modal'); if (md) md.classList.toggle('tu-side', side);
   if (st.result) for (const x of st.at || []) if (typeof x === 'string') { const e = $(x); if (e) e.scrollIntoView({ block: 'nearest' }); }
   const W = $('#root').offsetWidth, H = $('#root').offsetHeight, pad = 8;
