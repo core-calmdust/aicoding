@@ -303,6 +303,7 @@ async function playRound(r) {
       const a = (UI.tut && UI.tut.botAct(r, p)) || UI.bots[p].decide(r, p, r.options(p));
       r.act(p, a);
     }
+    if (seen < r.events.length) continue;   // (CPU の打牌のあとに起きたこと — 自分のツモの花牌の補充など — を、自分の番の前に画面へ。2026-11-30)
     if (r.phase !== 'end' && r.waiting().includes(ME)) {
       if (UI.tut) { await UI.tut.gate(r, ME); if (UI.stop) return; }
       const a = AUTO && !UI.tut ? UI.autoBot.decide(r, ME, r.options(ME)) : await humanAct(r);
