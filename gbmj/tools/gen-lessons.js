@@ -548,7 +548,7 @@ const COUNT_LS = [
   { id: 'c5', title: S('刻子の手を数える', 'Counting a pung hand'), point: S('ロンで完成した刻子は明刻', 'A pung finished by ron is melded'), kind: { pung: true }, tsumo: false, fl: 0, need: [49], theme: true, ronPung: true,
     intro: [S('刻子4つは碰碰和6点。鳴かずに作った刻子は暗刻だけど、ロンした牌で完成した刻子は明刻あつかい（ツモなら暗刻）。だからシャンポン待ちをロンすると、暗刻は1つ減るよ。', 'Four pungs are All Pungs (6). A pung you build without calling is concealed — but a pung finished by a ron tile counts as melded (by tsumo it stays concealed). So a ron on a two-pair wait loses one concealed pung.')] },
   { id: 'c6', title: S('上がれる？ 上がれない？', 'Can you win?'), point: S('番だけで8点あるか', 'Is it 8 without flowers?'), kind: {}, tsumo: false, fl: 'r', yesno: true,
-    intro: [S('いちばん大事なのは「8点あるか」。花牌は上がった点には足すけど、8点縛りには数えない。番だけで8点に届くか判断しよう。', 'What matters most: is it 8? Flowers add to the points of a win, but not toward the 8. Check whether the fan alone reach 8.')] },
+    intro: [S('いちばん大事なのは「8点あるか」。花牌は上がった点には足すけど、8点縛りには数えない。ロンかツモかでも点が変わる（門前のツモは不求人4点）。番だけで8点に届くか判断しよう。', 'What matters most: is it 8? Flowers add to the points of a win, but not toward the 8. Ron or tsumo can change the score too (a concealed tsumo scores Fully Concealed Hand, 4). Check whether the fan alone reach 8.')] },
   { id: 'c7', title: S('鳴いた手を数える', 'Counting a melded hand'), point: S('鳴くと門前清はつかない', 'No Concealed Hand after a call'), kind: {}, tsumo: false, fl: 0, meld: true, theme: true,
     intro: [S('チーやポンをした手は、門前清（2点）も不求人（4点）もつかない。のこった番だけで数えよう。鳴いた面子は画面の右下に並んでいるよ。', 'After a chi or pon there is no Concealed Hand (2) or Fully Concealed Hand (4). Count only the fan that remain. Your called sets sit at the lower right.')] },
   { id: 'c8', title: S('風の刻子を数える', 'Counting wind pungs'), point: S('場の風・自分の風は2点ずつ', 'Round and seat wind: 2 each'), kind: {}, tsumo: false, fl: 0, winds: true, theme: true, strict: true,
@@ -556,6 +556,14 @@ const COUNT_LS = [
 ];
 // よくある誤解から誤答を作る（どれも理由を言える）。pr：0＝そのレッスンの主題の誤解、1＝含まれる番を足した、2＝小さい番の数え忘れ、3＝大きい番の数え忘れ
 const INCL = [[56, 62, 'm'], [56, 80, 'm'], [33, 66, 'm'], [12, 49, 'm'], [54, 59, 'x2'], [22, 76, 'm'], [22, 75, 'm'], [50, 75, 'm'], [53, 79, 'm'], [63, 76, 'm'], [68, 76, 'm'], [41, 70, 'm'], [28, 71, 'm'], [19, 62, 'm']];
+let MISN = 0;
+const HINT = {   // 数え忘れた番の見分け方（ひとこと）
+  62: '鳴いていなければ、ロンでも門前清がつく。', 73: '1・9や風の刻子を1つずつ見よう。', 76: '字牌が1枚もなければ無字。', 75: '萬筒索のうち1色がまったくないね。',
+  79: '雀頭の1枚だけを待つ形だよ。', 78: '間の1枚だけを待つ形だよ。', 77: '端の外側の1枚だけを待つ形だよ。', 70: '2色に同じ数の順子があるね。', 69: '同じ色に同じ順子が2つあるね。',
+  71: '同じ色で順子2つが6つ続いているね。', 72: '同じ色に123と789があるね。', 63: '順子4つと数牌の雀頭なら平和。', 68: '1・9・字牌が1枚もないね。', 64: '同じ牌4枚を槓にせず使っているね。',
+  66: '鳴かずに作った刻子が2つあるね。', 59: '三元牌の刻子は箭刻。', 49: '刻子が4つそろっているね。', 50: '1色と字牌だけだね。', 51: '3色の順子が1つずつずれているね。', 52: '萬筒索・風・三元が全部そろっているね。',
+  56: '門前でツモったら不求人。', 65: '同じ数の刻子が2色にあるね。', 80: '鳴いた手でもツモなら自摸1点。', 54: '三元牌の刻子が2つあるね。', 60: '場の風の刻子だよ。', 61: '自分の風の刻子だよ。',
+};
 function countMistakes(L, x) {
   const f = x.f, tot = f.total, out = [], has = id => f.fans.find(y => y.id === id), o = x.o;
   let ty = '';
@@ -587,7 +595,7 @@ function countMistakes(L, x) {
     add(tot + p, L.tsumo && big === 56 ? 0 : 1, `${FJ(big)}に${FJ(small)}${p}点も足しているよ。${FJ(big)}には${FJ(small)}が含まれるから足さない。`, `That adds ${FE(small)} (${p}) on top of ${FE(big)}, which already includes it.`); }
   for (const y of f.fans) { if ((y.id === 60 || y.id === 61) && !has(73)) { ty = 'yinc'; add(tot + 1, L.winds ? 0 : 1, `${FJ(y.id)}に么九刻1点も足しているよ。${FJ(y.id)}には么九刻が含まれる。`, `That adds a Pung of Terminals or Honors (1) on top of ${FE(y.id)}, which includes it.`); } }
   for (const y of f.fans) { if (y.id === 81 || y.id === 43 || y.p > 6 || (L.winds && [60, 61].includes(y.id))) continue; const p = y.p * y.n, pr = y.p <= 2 ? 2 : 3; ty = 'fg' + y.id;
-    add(tot - p, pr, y.n > 1 ? `${FJ(y.id)}${p}点（${y.n}つ）を数え忘れているよ。` : `${FJ(y.id)}${p}点を数え忘れているよ。`, `That misses ${FE(y.id)}${y.n > 1 ? ' ×' + y.n : ''} (${p}).`);
+    const fw = ['を数え忘れているよ。', 'が抜けているよ。', 'を見落としたね。'][MISN++ % 3]; add(tot - p, pr, (y.n > 1 ? `${FJ(y.id)}${p}点（${y.n}つ）` : `${FJ(y.id)}${p}点`) + fw + (HINT[y.id] || ''), `That misses ${FE(y.id)}${y.n > 1 ? ' ×' + y.n : ''} (${p}).`);
     ty = 'fn' + y.id; for (let k = 1; k < y.n; k++) add(tot - y.p * (y.n - k), pr, `${FJ(y.id)}を${k}つしか数えていないよ。${y.n}つある。`, `That counts only ${['', 'one', 'two', 'three'][k]} ${FE(y.id)}; there are ${y.n}.`); }   // 値は tot − p×(n−k)（k つだけ数えた）
   const seen2 = new Map(); for (const c of out.sort((a, b) => a.pr - b.pr)) if (c.v >= 5 && c.v !== tot && !seen2.has(c.v)) seen2.set(c.v, c);
   return [...seen2.values()];
@@ -621,9 +629,9 @@ function countLesson(L, seedBase) {
   pool.sort((a, b) => a.nf - b.nf || a.f.total - b.f.total);
   let chosen;
   if (L.yesno) {
-    const fk = x => x.f.fans.filter(y => y.id !== 81).map(y => y.id + 'x' + y.n).join(), pat = ['n', 'y8', 'n', 'y', 'y8', 'n'], used = new Set(); chosen = [];
+    const fk = x => x.f.fans.filter(y => y.id !== 81).map(y => y.id + 'x' + y.n).join(), pat = ['n', 'y8', 't7', 'y', 't6', 'y8'], used = new Set(); chosen = [];
     const tsuPts = o => { const g = GBFan.calc(Object.assign({}, o.o, { tsumo: true })); return g.ok ? g.pts : 0; };
-    const src = { n: pool.filter(o => o.f.pts < 8 && tsuPts(o) < 8), y: pool.filter(o => o.f.pts > 8), y8: pool.filter(o => o.f.pts === 8) };
+    const src = { n: pool.filter(o => o.f.pts < 8 && tsuPts(o) < 8), t7: pool.filter(o => o.f.pts === 7 && tsuPts(o) >= 8), t6: pool.filter(o => o.f.pts === 6 && tsuPts(o) >= 8), y: pool.filter(o => o.f.pts > 8), y8: pool.filter(o => o.f.pts === 8) };
     for (const want of pat) { const x = src[want].find(o => !used.has(o) && !chosen.some(c => fk(c.x) === fk(o)) && chosen.filter(c => c.x.big === o.big).length < 2) || src[want].find(o => !used.has(o) && !chosen.some(c => fk(c.x) === fk(o))); if (!x) throw new Error(L.id + ': yes/no ' + want); used.add(x); chosen.push({ x }); }
   } else {
     const fk = x => x.f.fans.map(y => y.id + 'x' + y.n).join(); let uniq = pool.filter((x, i, a) => a.findIndex(y => fk(y) === fk(x)) === i);
@@ -642,21 +650,24 @@ function countLesson(L, seedBase) {
     const mJ = x.melds.length ? x.melds.map(m => `［${STR(MT(m))}］を${m.k === 'chi' ? 'チー' : 'ポン'}`).join('、') + '。' : '', mE = x.melds.length ? x.melds.map(m => `${m.k === 'chi' ? 'Chi' : 'Pon'} [${STR(MT(m))}]`).join(', ') + '. ' : '';
     let step;
     if (L.yesno) {
-      const ok = pts >= 8, gt = GBFan.calc(Object.assign({}, x.o, { tsumo: true })), tsu = gt.ok ? gt.pts : 0;
-      const O = [S('番だけで8点以上。上がれる', 'Your fan total is 8 or more: you can win'), S('番は8点未満。上がれない', 'Your fan total is under 8: you can\'t win'), S('番は8点未満。でも花牌を足せば上がれる', 'Your fan total is under 8, but the flowers make it: you can win'),
+      const ok = pts >= 8, gt = GBFan.calc(Object.assign({}, x.o, { tsumo: true })), tsu = gt.ok ? gt.pts : 0, tw = !ok && tsu >= 8, tj = fanList(gt, true), te = fanList(gt, false);
+      const O = [S('番だけで8点以上。上がれる', 'Your fan total is 8 or more: you can win'), S('ロンでもツモでも8点未満。上がれない', 'Under 8 by ron and by tsumo: you can\'t win'), S('番は8点未満。でも花牌を足せば上がれる', 'Your fan total is under 8, but the flowers make it: you can win'),
         pts === 8 ? S('番はちょうど8点。8点ちょうどでは上がれない', 'Your fan total is exactly 8, and exactly 8 isn\'t enough') : S('ロンでは足りない。でもツモなら上がれる', 'Not enough by ron, but a tsumo would win')];
-      const W = ok ? [null, S(`あなたの番は${ja}で${pts}点。8点に届いているよ。`, `Your fan: ${en} = ${pts}. That reaches 8.`), S(`花牌がなくても、番だけで${pts}点（${ja}）ある。`, `Even without flowers your fan make ${pts} (${en}).`),
+      const flW = S(`花牌${fl}枚を足すと${tot}点でも、8点縛りは番だけで数えるよ。`, `With ${PL1(fl, 'flower')} it's ${tot}, but the 8 counts fan only.`);
+      const W = ok ? [null, S(`あなたの番は${ja}で${pts}点。ロンでも8点に届いているよ。`, `Your fan: ${en} = ${pts}. That reaches 8 even by ron.`), S(`花牌がなくても、番だけで${pts}点（${ja}）ある。`, `Even without flowers your fan make ${pts} (${en}).`),
           pts === 8 ? S('8点ちょうどでも上がれる。8点「以上」なら上がれるよ。', 'Exactly 8 is enough: the rule is 8 or more.') : S(`ロンでも番だけで${pts}点。ツモを待たなくても上がれるよ。`, `Even by ron your fan make ${pts}: no need to wait for a tsumo.`)]
-        : [S(`あなたの番は${ja}で${pts}点。8点に足りないよ。`, `Your fan: ${en} = ${pts}, under 8.`), null, S(`花牌${fl}枚で${tot}点になっても、8点縛りは番だけで数える。番は${pts}点だから上がれない。`, `With ${PL1(fl, 'flower')} it's ${tot}, but the 8 counts fan only. ${pts} is not enough.`),
-          S(`ツモでも番は${tsu}点で、8点に届かないよ。`, `Even a tsumo makes only ${tsu}: under 8.`)];
-      const perm = [[0, 1, 2, 3], [1, 0, 3, 2], [2, 3, 0, 1], [3, 2, 1, 0], [1, 3, 0, 2], [2, 0, 3, 1]][(i + OPOFF(L)) % 6], opts = perm.map(k => O[k]), why = {};
+        : tw ? [S(`ロンだと番は${ja}で${pts}点。8点に足りないよ。`, `By ron your fan are ${en} = ${pts}: under 8.`), S(`ツモなら門前清2点が不求人4点になって${tsu}点。8点に届くよ。`, `By tsumo Concealed Hand (2) becomes Fully Concealed Hand (4): ${tsu}, enough.`), flW, null]
+        : [S(`あなたの番は${ja}で${pts}点。8点に足りないよ。`, `Your fan: ${en} = ${pts}, under 8.`), null, flW, S(`ツモでも番は${tsu}点で、8点に届かないよ。`, `Even a tsumo makes only ${tsu}: under 8.`)];
+      const key = ok ? 0 : tw ? 3 : 1, PERMS = [[0, 1, 2, 3], [1, 0, 3, 2], [2, 3, 0, 1], [3, 2, 1, 0], [1, 3, 0, 2], [2, 0, 3, 1], [3, 0, 1, 2], [1, 2, 3, 0]], tgt = (i * 3 + OPOFF(L)) % 4, perm = PERMS.find(p => p.indexOf(key) === tgt), opts = perm.map(k => O[k]), why = {};   // 答えの位置を問題ごとに散らす
       perm.forEach((k, j) => { if (W[k]) why[j] = W[k]; });
-      step = { k: 'quiz', say: S(`${ws.ja}${handS}をロン。花牌は${fl}枚ある。上がれる？`, `${ws.en}${handE} by ron, with ${PL1(fl, 'flower')}. Can you win?`), opts, ans: perm.indexOf(ok ? 0 : 1),
-        good: S(ok ? `${OPL(L, i + 4)}番だけで${pts}点（${ja}）。8点に届いている。` : `${OPL(L, i + 4)}番は${pts}点（${ja}）。花牌を足すと${tot}点でも、8点縛りは番だけで数える。`, ok ? `${OPLE(L, i + 4)}Your fan alone total ${pts} (${en}).` : `${OPLE(L, i + 4)}Your fan: ${en} = ${pts}. With flowers it's ${tot}, but the 8 counts fan only.`),
+      const gJ = ok ? `${OPL(L, i + 4)}番だけで${pts}点（${ja}）。ロンでもツモでも上がれる。` : tw ? `${OPL(L, i + 4)}ロンだと${pts}点で足りない。ツモなら${tsu}点（${tj}）で上がれる。花牌は8点縛りに数えないよ。` : `${OPL(L, i + 4)}番は${pts}点（${ja}）、ツモでも${tsu}点。花牌を足すと${tot}点でも、8点縛りは番だけで数える。`;
+      const gE = ok ? `${OPLE(L, i + 4)}Your fan alone total ${pts} (${en}): a win by ron or tsumo.` : tw ? `${OPLE(L, i + 4)}By ron it's only ${pts}, but a tsumo makes ${tsu} (${te}). Flowers don't count toward 8.` : `${OPLE(L, i + 4)}Your fan: ${en} = ${pts}, and ${tsu} by tsumo. With flowers it's ${tot}, but the 8 counts fan only.`;
+      step = { k: 'quiz', say: S(`${ws.ja}手は［${STR(x.hand)}］で、［${NM(x.win)}］で上がれる形。ロンかツモで［${NM(x.win)}］が来たら上がれる？ 花牌は${fl}枚ある。`, `${ws.en}Your hand [${STR(x.hand)}] completes with [${NM(x.win)}]. If [${NM(x.win)}] comes by ron or tsumo, can you win? You have ${PL1(fl, 'flower')}.`), opts, ans: perm.indexOf(key),
+        good: S(len(gJ) <= 150 ? gJ : gJ.replace(/（[^）]*）で上がれる/, 'で上がれる'), gE),
         bad: S('花牌を除いて、番だけで8点あるか数えよう。', 'Leave out the flowers and count the fan.'), why };
     } else {
       const opts = [{ v: tot }].concat(two).sort((a, b) => a.v - b.v), why = {};
-      opts.forEach((c, k) => { if (c.v === tot) return; const long = S(`${c.ja}正しくは、${sumJ}。`, `${c.en} Correct: ${sumE}.`); why[k] = len(long.ja) <= 150 ? long : S(`${c.ja}答えは${tot}点だよ。`, `${c.en} The answer is ${tot}.`); });
+      opts.forEach((c, k) => { if (c.v === tot) return; why[k] = S(c.ja, c.en); });
       step = { k: 'quiz', say: S(`${ws.ja}${mJ}${handS}を${how.ja}${fl ? `。花牌は${fl}枚` : ''}。何点？`, `${ws.en}${mE}${handE} ${how.en}${fl ? `, ${PL1(fl, 'flower')}` : ''}. How many points?`),
         opts: opts.map(o => S(o.v + '点', o.v + ' pts')), ans: opts.findIndex(o => o.v === tot),
         good: (() => { let gj = `${OPL(L, i)}${sumJ}。${chickJ}`, ge = `${OPLE(L, i)}${sumE[0].toUpperCase() + sumE.slice(1)}.${chickE}`;
@@ -766,9 +777,9 @@ function waitCountLesson(L, seedBase) {
     const mis = [], add = (val, pr, ja, en, ty) => { if (val > 0 && val !== v.good && !mis.some(m => m.v === val)) mis.push({ v: val, pr, ja, en, ty }); };
     const ts = bad.filter(d => d.tsu >= 8);
     if (ts.length) add(v.good + ts.reduce((a, d) => a + d.left, 0), 0, `ツモでなら8点に届く${ts.map(d => '［' + NM(d.w) + '］').join('')}まで数えているよ。ロンだと${ts.map(d => d.pts).join('・')}点で上がれない。`, `That includes ${ts.map(d => '[' + NM(d.w) + ']').join(' ')}, which reach${ts.length === 1 ? 'es' : ''} 8 only by tsumo.`, 'tsu');
-    if (goodW.some(d => d.own)) add(goodW.length * 4, 0, `手の中にある${goodW.filter(d => d.own).map(d => '［' + NM(d.w) + '］' + d.own + '枚').join('・')}を引き忘れているよ。`, `That forgets to subtract the copies in your hand.`, 'own');
+    if (goodW.some(d => d.own)) add(goodW.length * 4, 0, `手の中にある${goodW.filter(d => d.own).map(d => '［' + NM(d.w) + '］' + d.own + '枚').join('・')}を引き忘れているよ。自分の手にある牌は、もう出てこない。`, `That forgets to subtract the copies in your hand: those can't come out.`, 'own');
     add(all, 1, `それは待ち全部の枚数。${bad.map(d => '［' + NM(d.w) + '］').join('')}はロンで${bad.map(d => d.pts).join('・')}点だから8点に届かないよ。`, `That's every waiting tile. ${bad.map(d => '[' + NM(d.w) + ']').join(' ')} score${bad.length === 1 ? 's' : ''} under 8 by ron.`, 'all');
-    if (goodW.length > 1) for (const d of goodW) add(v.good - d.left, 2, `［${NM(d.w)}］（ロン${d.pts}点）の待ちを見落としているよ。`, `That misses the [${NM(d.w)}] wait (${d.pts} by ron).`, 'miss');
+    if (goodW.length > 1) for (const d of goodW) add(v.good - d.left, 2, `［${NM(d.w)}］（ロン${d.pts}点）の待ちを見落としているよ。1枚ずつ足して、待ちを全部探そう。`, `That misses the [${NM(d.w)}] wait (${d.pts} by ron). Try adding each tile to find every wait.`, 'miss');
     if (mis.length < 2) continue;
     pool.push({ h, v, all, bad, key, mis, nw: v.det.length, own: v.det.some(d => d.own) });
   }
@@ -779,7 +790,7 @@ function waitCountLesson(L, seedBase) {
   return chosen.map(({ x, two }, i) => { seen.add(x.key);
     const dj = x.v.det.map(d => d.pts >= 8 ? `［${NM(d.w)}］${d.pts}点（残り${d.left}枚）` : `［${NM(d.w)}］${d.pts}点${d.tsu >= 8 ? `（ツモなら${d.tsu}点）` : ''}`).join('・'), de = x.v.det.map(d => d.pts >= 8 ? `[${NM(d.w)}] ${d.pts} (${d.left} left)` : `[${NM(d.w)}] ${d.pts}${d.tsu >= 8 ? ` (${d.tsu} by tsumo)` : ''}`).join(', ');
     const opts = [{ v: x.v.good }].concat(two).sort((a, b) => a.v - b.v), why = {};
-    opts.forEach((o, k) => { if (o.v !== x.v.good) why[k] = S(o.ja + `ロンで上がれるのは${x.v.good}枚。`, o.en + ` By ron, ${PL1(x.v.good, 'tile')} can win.`); });
+    opts.forEach((o, k) => { if (o.v !== x.v.good) why[k] = S(o.ja, o.en); });
     const tw = x.v.det.filter(d => d.pts >= 8).sort((a, b) => b.pts - a.pts)[0], g0 = `${OPL(L, i + 3)}待ちは${dj}。ロンで上がれるのは${x.v.good}枚。`, gx = g0 + `［${NM(tw.w)}］は${fanList(tw.f, true)}。`;
     const g1 = len(gx) <= 150 ? gx : g0;
     return { pos: { me: STR(x.h), first: 1 }, end: 'stop', steps: [{ k: 'quiz', say: S(`この手［${STR(x.h)}］は聴牌。ロンで8点以上になる牌は、あと何枚ある？`, `This hand [${STR(x.h)}] is ready. How many tiles are left that win with 8 or more by ron?`),
@@ -980,7 +991,7 @@ function callLesson(L, seedBase) {
       const gB = `${OPL(L, i + 1)}鳴くとロン${top.pts}点まで。見送って［${NM(ex.t)}］を引けば、ロン${et.pts}点（${fanList(et.f, true)}）の聴牌。そういう牌が${x.ps.n}枚。`;
       good = S(len(gA) <= 150 ? gA : gB, `${OPLE(L, i + 1)}Calling gets you at most ${top.pts} by ron. Pass: draw [${NM(ex.t)}] and discard [${NM(ex.d)}], and a ron on [${NM(et.w)}] scores ${et.pts} (${fanList(et.f, false)}). ${PL1(x.ps.n, 'tile')} can do that.`);
       x.passN = x.ps.n; }
-    const kj = o => (o.k === 'chi' ? [o.t, o.t + 1, o.t + 2] : [o.t]).includes(o.d), KJ = S('（国標麻将には喰い替えの禁止はないよ）', ' (Swap-calling is allowed in this rule.)');
+    const kj = o => (o.k === 'chi' ? [o.t, o.t + 1, o.t + 2] : [o.t]).includes(o.d), KJ = S('国標麻将には喰い替えの禁止はないよ。', ' Swap-calling is allowed in this rule.');
     if (ans < x.opts.length && kj(x.opts[ans]) && len(good.ja + KJ.ja) <= 150) good = S(good.ja + KJ.ja, good.en + KJ.en);
     x.opts.forEach((o, k) => { if (k !== ans && kj(o) && why[k] && len(why[k].ja + KJ.ja) <= 150) why[k] = S(why[k].ja + KJ.ja, why[k].en + KJ.en); });
     const mJ = melds.length ? melds.map(m => `［${STR(MT(m))}］`).join('') + 'を鳴いている。' : '', mE = melds.length ? 'You have called ' + melds.map(m => `[${STR(MT(m))}]`).join(' ') + '. ' : '';
@@ -993,22 +1004,22 @@ function callLesson(L, seedBase) {
 // ---------------------------------------------------------------- 番の注（そのレッスンの文に出る、ルールコースで説明していない番）
 const FAN_NAMES = GBFan.FANS.slice(1).map(f => [f[0], f[4]]).filter(([id]) => id !== 81).sort((a, b) => b[1].length - a[1].length);
 function fansIn(text) { const ids = new Set(); let t = text; for (const [id, nm] of FAN_NAMES) if (t.includes(nm)) { ids.add(id); t = t.split(nm).join('＃'); } return ids; }
-function glossSteps(stages) {   // 番の注：答えの文（good）に出る番を1枚の説明に（点の大きい順）。入りきらない番と、理由の文だけに出る番は、その文の最後に「（番名＝説明）」
-  const texts = []; for (const st of stages) for (const x of st.steps) for (const o of [x.say, x.good, x.bad].concat(Object.values(x.why || {})).concat(x.opts || [])) if (o && o.ja) texts.push([o, x.good === o]);
-  const freq = new Map(); for (const [o, g] of texts) if (g) for (const id of fansIn(o.ja)) if (!BASE.has(id)) freq.set(id, (freq.get(id) || 0) + 1);
-  const all = new Set(); for (const [o] of texts) for (const id of fansIn(o.ja)) if (!BASE.has(id)) all.add(id);
-  for (const id of all) if (!GL[id]) throw new Error('no gloss for ' + FJ(id));
+function glossSteps(stages) {   // 番の注：その番が初めて出る問題の頭に1枚（点の大きい順）。1枚に入りきらない番は、その問題の文の最後に「（番名＝説明）」。1問目の分を返す
+  const seenF = new Set(), first = [];
   const byPts = a => a.slice().sort((x, y) => GBFan.FANS[y][1] - GBFan.FANS[x][1] || x - y);
   const itemJ = id => `${FJ(id)}（${GL[id][0]}）${GBFan.FANS[id][1]}点`, itemE = id => `${FE(id)}${GL[id][1] ? ' (' + GL[id][1] + ')' : ''} ${GBFan.FANS[id][1]}`;
-  const mk = (part, k) => ({ k: 'info', say: S((k ? 'ほかにも：' : 'このレッスンに出てくる番：') + byPts(part).map(itemJ).join('、') + '。', (k ? 'Also: ' : 'Fan you will meet here: ') + byPts(part).map(itemE).join('; ') + '.') });
-  const order = [...freq.keys()].sort((a, b) => freq.get(b) - freq.get(a) || GBFan.FANS[b][1] - GBFan.FANS[a][1]), inInfo = [];
-  for (const id of order) if (len(mk(inInfo.concat([id]), 0).say.ja) <= 150) inInfo.push(id);
-  const need = [];
-  for (const [o] of texts) { const ids = [...fansIn(o.ja)].filter(id => !BASE.has(id) && !inInfo.includes(id)); if (!ids.length) continue;
-    const ja = o.ja + '（' + ids.map(id => FJ(id) + '＝' + GL[id][0]).join('、') + '）';
-    if (len(ja) > 150) { for (const id of ids) if (!need.includes(id)) need.push(id); continue; }
-    o.ja = ja; const ie = ids.filter(id => GL[id][1]); if (ie.length) o.en = o.en + ' (' + ie.map(id => FE(id) + ': ' + GL[id][1]).join('; ') + ')'; }
-  return (inInfo.length ? [mk(inInfo, 0)] : []).concat(need.length ? [mk(need, 1)] : []);
+  const mk = (part, k) => ({ k: 'info', say: S((k ? 'この問題に出てくる番：' : 'このレッスンに出てくる番：') + byPts(part).map(itemJ).join('、') + '。', (k ? 'Fan in this problem: ' : 'Fan you will meet here: ') + byPts(part).map(itemE).join('; ') + '.') });
+  stages.forEach((st, si) => {
+    const texts = []; for (const x of st.steps) for (const o of [x.say, x.good, x.bad].concat(Object.values(x.why || {})).concat(x.opts || [])) if (o && o.ja) texts.push(o);
+    const ids = []; for (const o of texts) for (const id of fansIn(o.ja)) if (!BASE.has(id) && !seenF.has(id) && !ids.includes(id)) { if (!GL[id]) throw new Error('no gloss for ' + FJ(id)); ids.push(id); }
+    if (!ids.length) return;
+    const inInfo = []; for (const id of byPts(ids)) if (inInfo.length < 5 && len(mk(inInfo.concat([id]), si).say.ja) <= 150) inInfo.push(id);
+    for (const id of inInfo) seenF.add(id);
+    for (const o of texts) { const rest = [...fansIn(o.ja)].filter(id => !BASE.has(id) && !seenF.has(id)); if (!rest.length) continue;
+      o.ja = o.ja + '（' + rest.map(id => FJ(id) + '＝' + GL[id][0]).join('、') + '）'; const ie = rest.filter(id => GL[id][1]); if (ie.length) o.en = o.en + ' (' + ie.map(id => FE(id) + ': ' + GL[id][1]).join('; ') + ')'; }
+    if (inInfo.length) { if (si === 0) first.push(mk(inInfo, 0)); else st.steps.unshift(mk(inInfo, 1)); }
+  });
+  return first;
 }
 // ---------------------------------------------------------------- まとめ
 const lessons = [];
