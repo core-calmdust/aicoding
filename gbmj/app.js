@@ -146,7 +146,7 @@ function settingsDialog() {
   const vrow = k => { const off = DB.set[k + 'On'] === false || DB.set.snd === false, v = SND.volP(k);
     return `<div class="row st-vol${off ? ' off' : ''}"><span>${esc(t(k === 'se' ? 'sSound' : 'sMusic'))}</span><div class="st-v"><button class="st-m" data-m="${k}" aria-label="${esc(t('sMute'))}" title="${esc(t('sMute'))}">${off ? IC.mute : IC.snd}</button><input type="range" min="0" max="100" step="5" value="${v}" data-k="${k}" style="--p:${v}%"><b>${off ? esc(t('sMute')) : v}</b></div></div>`; };
   const draw = () => `<h3>${esc(t('settings'))}</h3>${vrow('se')}${vrow('bg')}${sw('sCoach', DB.set.coach)}${fsOK() ? sw('sFull', !!fsEl()) : ''}<div class="row st-tap"><span>${esc(t('tapMode'))}</span><div class="seg">${[[0, 'tapSingle'], [1, 'tapDouble']].map(([v, k]) => `<button data-tap="${v}" class="${!!DB.set.tap2 === !!v ? 'on' : ''}">${esc(t(k))}</button>`).join('')}</div></div><label class="row"><span>${esc(t('lang'))}</span><button class="btn sm" data-lang>${esc(I18N.LANGS.find(x => x[0] === L())[1])}</button></label><div class="btns"><button class="btn" data-x>${esc(t('close'))}</button></div>`;
-  modal(draw(), 'small', box => {
+  modal(draw(), 'small setm', box => {
     const bind = () => {
       box.querySelectorAll('.sw').forEach(b => b.onclick = () => { if (b.dataset.k === 'sFull') { toggleFs(); return; } const on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-checked', on); DB.set.coach = on; renderCoach(); save(); });
       box.querySelectorAll('[data-tap]').forEach(b => b.onclick = () => { DB.set.tap2 = b.dataset.tap === '1'; UI && (UI.picked = null); save(); box.querySelectorAll('[data-tap]').forEach(x => x.classList.toggle('on', x === b)); });
