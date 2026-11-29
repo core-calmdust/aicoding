@@ -102,7 +102,7 @@
   // a person speaking, from the waist up: who, loc, side ('L' puts them on the left third, facing right), the background blurred
   // o: { loc, night, side, low (camera below eye line), push, lamp: {lx,ly}, others: [ids, blurred, behind], fg: id (a shoulder in the foreground), warm, cold, zoom }
   K.mcu = o => ({
-    tr: o.tr || 'cut',
+    tr: o.tr || 'fade', trDur: o.trDur || .7,   // 2026-11-29: speakers follow one another with a short dissolve, not a hard cut
     build(c) {
       const id = o.who || c.shot.who, w = new World(Object.assign({ st: c.st, night: o.night }, place(o.loc), { ww: 2600, wh: 1500, gy: 1000, blurBg: o.blurBg != null ? o.blurBg : 11 }));
       w.puppet('s', id, { rod: false });
@@ -136,7 +136,7 @@
   // a wide view of a place, the camera travelling from one framing to another and settling
   // o: { loc, night, ww, gy, from: [x,y,z], to: [x,y,z], tau, light: 'day'|'cold'|'warm'|'night', snow, people: [{id,x,y?,h,face,blur,walk:[x0,x1,t0,t1]}], fx, fy, fg: svg html for a dark foreground shape }
   K.est = o => ({
-    tr: o.tr || 'cut', trDur: o.trDur,
+    tr: o.tr || 'fade', trDur: o.trDur || .9,
     build(c) {
       const w = new World(Object.assign({ st: c.st, night: o.night }, place(o.loc), { ww: o.ww || 2400, wh: o.wh || 1500, gy: o.gy || 1240, blurBg: o.blurBg }));
       (o.people || []).forEach((p, i) => { const id = typeof p.id === 'function' ? p.id(c) : p.id; if (id) w.puppet('p' + i, id); });
@@ -164,7 +164,7 @@
   // across a row of faces at a table: the camera trucks sideways, the focus passing from face to face
   // o: { loc, ids: ctx => [ids], dir: 1|-1, warm }
   K.crowd = o => ({
-    tr: o.tr || 'cut',
+    tr: o.tr || 'fade', trDur: o.trDur || .9,
     build(c) {
       const ids = (o.ids ? o.ids(c) : c.people).slice(0, o.max || 7);
       const w = new World(Object.assign({ st: c.st, night: o.night }, place(o.loc), { ww: 3400, wh: 1500, gy: 1000, blurBg: 14 }));
@@ -190,7 +190,7 @@
   // a thing seen close: props in the foreground over a blurred, lit place
   // o: { loc, items: [{ svg, x, y, w, h, blur, layer, rot }], from, to, tau, lamp, draw }
   K.insert = o => ({
-    tr: o.tr || 'cut', trDur: o.trDur,
+    tr: o.tr || 'fade', trDur: o.trDur || .8,
     build(c) {
       const w = new World(Object.assign({ st: c.st, night: o.night }, place(o.loc), { ww: 2400, wh: 1500, gy: 1100, blurBg: o.blurBg != null ? o.blurBg : 16 }));
       const it = (o.items || []).map(p => w.add(p.layer || 'cast', p.svg, { x: p.x, y: p.y, w: p.w, h: p.h, blur: p.blur || 0, rot: p.rot || 0, z: 5000 }));
@@ -211,7 +211,7 @@
   // a person coming into the picture to be seen, one after another (the cast's first appearance)
   // four ways of seeing them, in turn: from the right, from the left, from below, against the light
   K.portrait = o => ({
-    tr: 'cut',
+    tr: 'fade', trDur: .8,
     build(c) {
       const id = c.shot.who, i = Math.max(0, c.people.indexOf(id)), v = (o && o.order ? o.order : [0, 1, 2, 3])[i % 4];
       const w = new World(Object.assign({ st: c.st }, place((o && o.loc) || 'inn/in'), { ww: 2600, wh: 1500, gy: 1000, blurBg: v === 3 ? 20 : 13 }));
@@ -226,11 +226,13 @@
       const w = S.w, v = S.v, sg = v === 1 ? -1 : 1, nr = narrow(), h = (v === 2 ? 2700 : 2300) * (S.c0 && S.c0.look && S.c0.look.body === 'child' ? 1.3 : 1) * (nr ? .78 : 1);
       const enter = E.o3(seg(t, 0, 1.1)), px0 = 1300 + sg * 260, px = px0 + sg * (1 - enter) * 520;
       const py = 1000 + h * (v === 2 ? .7 : .62), hy = w.head('s', py, h);
-      S.before.forEach((k, j) => w.place('b' + j, { x: px0 - sg * (560 + j * 380), y: 1060, h: 950, blur: 8, op: .8, face: sg }, t));
+      // the one who just spoke keeps their focus for a moment, then it passes to the newcomer (a pull of focus, not a jump)
+      const pull = E.s(seg(t, .15, 1.5));
+      S.before.forEach((k, j) => w.place('b' + j, { x: px0 - sg * (560 + j * 380), y: 1060, h: 950, blur: j === S.before.length - 1 ? lerp(1.2, 8, pull) : 8, op: j === S.before.length - 1 ? lerp(.95, .8, pull) : .8, face: sg }, t));
       w.people.s.lift = f.talk * 5;
       // the walk fades out as they arrive (no switch from walking to standing: that was a visible jolt)
       const wk = 1 - E.s(seg(t, .55, 1.25));
-      w.place('s', { x: px, y: py, h, blur: v === 3 ? .2 : .3, face: -sg, walk: wk, rot: noise1(t * .2, 3) * .4 }, t);
+      w.place('s', { x: px, y: py, h, blur: lerp(5, v === 3 ? .2 : .3, pull), face: -sg, walk: wk, rot: noise1(t * .2, 3) * .4 }, t);
       const k = glide(t, 8, 1), b = breath(t, 5, 13);
       const z = lerp(1, v === 2 ? 1.04 : 1.07, k), P0 = w.people.s, top = ((P0.hc || .3) - (P0.ht || .2)) * h * z;
       const FX = W / 2 + sg * W * .16, FY = Math.max(v === 2 ? 400 : 330, top + (nr ? 190 : 70) - (v === 2 ? 130 * z : 0));

@@ -227,10 +227,12 @@
     const h = o.h || 420, w = h * 120 / 250;
     const wk = o.walk ? Math.abs(Math.sin(t * Math.PI * 1.7 + P.phase)) : 0, hop = o.walk ? wk * h * .012 * o.walk : 0;
     const b = o.blur || 0, bq = b > 2 ? Math.max(3, Math.round(b / 3) * 3) : 0;   // blur in steps: each step is one bitmap
+    // between two steps the two bitmaps are blended (2026-11-29: a pull of focus moves smoothly instead of jumping a step)
+    const blo = b < 3 ? 0 : Math.floor(b / 3) * 3, bf = b < 3 ? Math.max(0, (b - 1.5) / 1.5) : (b - blo) / 3;
     const still = o.still || bq >= 3;
     const sw = still ? 0 : Math.sin((t + P.phase) / 4.6 * Math.PI * 2) * 1.1, sc = still ? 1 : 1 + .008 * (1 + Math.sin((t + P.phase) / 2.3 * Math.PI * 2));
     const lean = o.walk ? (o.face === -1 ? -1 : 1) * 2.2 * o.walk : 0;
-    P.h = h; P.st = { x: o.x, y: o.y - hop, h, w, face: o.face === -1 ? -1 : 1, rot: sw + lean + (o.rot || 0), sc, op: o.op != null ? o.op : 1, b: bq, z: o.z != null ? o.z : o.y };
+    P.h = h; P.st = { x: o.x, y: o.y - hop, h, w, face: o.face === -1 ? -1 : 1, rot: sw + lean + (o.rot || 0), sc, op: o.op != null ? o.op : 1, b: bq, blo, bf, z: o.z != null ? o.z : o.y };
   };
 
   /* ---------- the theater ---------- */
@@ -299,11 +301,15 @@ body.th-full #cam,body.th-full #scrim,body.th-full #cineShade,body.th-full #cine
       for (const it of items) {
         if (it.P) {
           const P = it.P, s = P.st; if (s.op <= 0) continue;
-          const bmp = P.pick(s.b, s.h * onScreen); if (!bmp) continue;
+          const mix = s.bf > .02 && s.bf < .98, bmp = P.pick(mix ? s.blo : s.b, s.h * onScreen); if (!bmp) continue;
+          const bmp2 = mix ? P.pick(s.blo + 3, s.h * onScreen) : null;
           g.save(); g.globalAlpha = alpha * s.op;
           g.translate(s.x, s.y - s.h * 236 / 250 + s.h * .944 - P.lift);
           g.scale(s.face, 1); g.rotate(s.rot * Math.PI / 180 * s.face); g.scale(1, s.sc);
-          g.drawImage(bmp, -s.w / 2, -s.h * .944, s.w, s.h);
+          if (bmp2 && bmp2 !== bmp) {   // the softer picture under, the sharper one fading over it
+            g.globalAlpha = alpha * s.op * Math.min(1, s.bf * 3); g.drawImage(bmp2, -s.w / 2, -s.h * .944, s.w, s.h);
+            g.globalAlpha = alpha * s.op * (1 - s.bf); g.drawImage(bmp, -s.w / 2, -s.h * .944, s.w, s.h);
+          } else g.drawImage(bmp, -s.w / 2, -s.h * .944, s.w, s.h);
           g.restore();
         } else {
           const sp = it.sp; if (sp.op <= 0) continue;
