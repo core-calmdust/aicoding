@@ -4,7 +4,7 @@ S: {
   title: '國標麻將', sub: '按中國官方規則（MCR）打的麻將。用81個番種湊夠8番以上就能和牌。',
   mFree: '人機對戰', mFreeS: '對手 Lv.{lv}', mRated: '排位賽', mRatedPl: '從定級賽開始', mTut: '新手教學', mTutS: '邊打一局邊學', done: '已完成',
   mDex: '番種圖鑑', mDexS: '81個番種和例牌', mLs: '課程', mLsS: '湊夠8番的訣竅', mOnline: '線上對戰', soon: '準備中', onlineSoon: '線上對戰正在準備中。',
-  lxT: '規則·課程', lxRules: '規則', lxLessons: '課程', lxCourseD: '從上往下依序學習。規則課程9章之間穿插著教學和番種圖鑑。', lxPassed: '通過', lxNew: '未挑戰', lxBest: '最高 {n}分', lxQn: '共{n}題', lxSay0: '先從規則課程開始。一起上桌吧！', lxSay1: '很好！繼續下一步。', lxSay2: '規則已經掌握！在課程裡練習湊夠8番吧。', lxSay3: '全部通過！你已經是真正的國標麻將牌手了。', lxGuide: '中牌仔',
+  lxT: '規則·課程', lxRules: '規則', lxLessons: '課程', lxCourseD: '從上往下依序學習。規則課程各章之間穿插著教學和番種圖鑑。', lxPassed: '通過', lxNew: '未挑戰', lxBest: '最高 {n}分', lxQn: '共{n}題', lxSay0: '先從規則課程開始。一起上桌吧！', lxSay1: '很好！繼續下一步。', lxSay2: '規則已經掌握！在課程裡練習湊夠8番吧。', lxSay3: '全部通過！你已經是真正的國標麻將牌手了。', lxGuide: '中牌仔',
   homeNote: '沒有立直、寶牌、符和振聽。花牌每張1番（不計入8番起和）。',
   lang: '語言', close: '關閉', settings: '設定', sSound: '音效', sMusic: '背景音樂', sMute: '靜音', sCoach: '教練（目標番種和聽牌的番數）', sFull: '全螢幕（F 鍵）',
   tGame: '對局', tRule: '規則', start: '開始對局', ratedNote: '電腦的強度按你的等級分決定。名次會讓等級分上下變動。',

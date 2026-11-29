@@ -7,7 +7,7 @@ const S = {
     title: '国標麻将', sub: '中国の公式ルール（MCR）の麻雀。81の番種で8点以上を作って上がろう。',
     mFree: 'CPU戦', mFreeS: '相手 Lv.{lv}', mRated: 'レート戦', mRatedPl: '予備選から', mTut: 'チュートリアル', mTutS: '1局打ちながら覚える', done: '修了',
     mDex: '番種図鑑', mDexS: '81の番種と例の手', mLs: 'レッスン', mLsS: '8点を作るコツ', mOnline: 'オンライン', soon: '準備中', onlineSoon: 'オンライン対戦は準備中です。',
-    lxT: 'ルール・レッスン', lxRules: 'ルール', lxLessons: 'レッスン', lxCourseD: '上から順に進もう。ルールコース9章のあいだに、チュートリアルと番種図鑑があります。', lxPassed: '合格', lxNew: '未挑戦', lxBest: '最高 {n}点', lxQn: '全{n}問', lxSay0: 'まずはルールコースから。いっしょに卓に着こう！', lxSay1: 'その調子！ 次のステップへ進もう。', lxSay2: 'ルールはばっちり！ レッスンで8点を作る腕を磨こう。', lxSay3: '全部合格！ もう立派な国標麻将の打ち手だね。', lxGuide: 'チュンパイ',
+    lxT: 'ルール・レッスン', lxRules: 'ルール', lxLessons: 'レッスン', lxCourseD: '上から順に進もう。ルールコースの章のあいだに、チュートリアルと番種図鑑があります。', lxPassed: '合格', lxNew: '未挑戦', lxBest: '最高 {n}点', lxQn: '全{n}問', lxSay0: 'まずはルールコースから。いっしょに卓に着こう！', lxSay1: 'その調子！ 次のステップへ進もう。', lxSay2: 'ルールはばっちり！ レッスンで8点を作る腕を磨こう。', lxSay3: '全部合格！ もう立派な国標麻将の打ち手だね。', lxGuide: 'チュンパイ',
     homeNote: '立直・ドラ・符・フリテンはありません。花牌は1枚1点（8点縛りには数えません）。',
     lang: '言語', close: '閉じる', settings: '設定', sSound: '効果音', sMusic: 'BGM', sMute: 'ミュート', sCoach: 'コーチ（目標の番と待ちの点）', sFull: 'フルスクリーン（F キー）',
     tGame: 'ゲーム', tRule: 'ルール', start: '対局開始', ratedNote: 'あなたのレートに合わせて CPU の強さが決まります。順位でレートが上下します。',
@@ -54,7 +54,7 @@ const S = {
     title: 'Chinese Official Mahjong', sub: 'Mahjong by the Chinese official rules (MCR). Build 8 points or more out of 81 scoring patterns to win.',
     mFree: 'vs CPU', mFreeS: 'Opponents Lv.{lv}', mRated: 'Rated', mRatedPl: 'Placement first', mTut: 'Tutorial', mTutS: 'Learn by playing a hand', done: 'Done',
     mDex: 'Fan Guide', mDexS: 'All 81 fan with example hands', mLs: 'Lessons', mLsS: 'How to reach 8 points', mOnline: 'Online', soon: 'Coming soon', onlineSoon: 'Online play is coming soon.',
-    lxT: 'Rules & Lessons', lxRules: 'Rules', lxLessons: 'Lessons', lxCourseD: 'Go from the top. The tutorial and the fan guide sit among the 9 chapters of the rules course.', lxPassed: 'passed', lxNew: 'Not tried', lxBest: 'Best {n}', lxQn: '{n} problems', lxSay0: 'Start with the rules course — let\'s sit down at the table together!', lxSay1: 'Keep it up! On to the next step.', lxSay2: 'You know the rules! Sharpen your 8-point play in the lessons.', lxSay3: 'Everything passed — a real MCR player now!', lxGuide: 'Chuntile',
+    lxT: 'Rules & Lessons', lxRules: 'Rules', lxLessons: 'Lessons', lxCourseD: 'Go from the top. The tutorial and the fan guide sit among the chapters of the rules course.', lxPassed: 'passed', lxNew: 'Not tried', lxBest: 'Best {n}', lxQn: '{n} problems', lxSay0: 'Start with the rules course — let\'s sit down at the table together!', lxSay1: 'Keep it up! On to the next step.', lxSay2: 'You know the rules! Sharpen your 8-point play in the lessons.', lxSay3: 'Everything passed — a real MCR player now!', lxGuide: 'Chuntile',
     homeNote: 'No riichi, dora, fu or furiten. Each flower is 1 point (flowers do not count toward the 8-point minimum).',
     lang: 'Language', close: 'Close', settings: 'Settings', sSound: 'Sound effects', sMusic: 'Music', sMute: 'Mute', sCoach: 'Coach (target fan and wait points)', sFull: 'Full screen (F key)',
     tGame: 'Game', tRule: 'Rules', start: 'Start', ratedNote: 'The CPU strength follows your rating. Your placing moves your rating.',
@@ -145,7 +145,7 @@ const DESC = {};
   };
 let lang = 'ja';
 const CODES = ALL.map(x => x[0]);
-const V = 8;   // 言語ファイル（i18n/<lang>.js）の版。文言を変えたら上げる
+const V = 9;   // 言語ファイル（i18n/<lang>.js）の版。文言を変えたら上げる
 function detect() {
   const ls = (navigator.languages || [navigator.language || 'en']).map(x => String(x));
   for (const x of ls) {
