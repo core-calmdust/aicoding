@@ -122,7 +122,20 @@
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" class="${night ? 'night' : ''}" style="${vars};color:${ink}"><defs><filter id="fb1" x="-2%" y="-2%" width="104%" height="104%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="1"/></filter><filter id="fb2" x="-2%" y="-2%" width="104%" height="104%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="2.4"/></filter>${bl}</defs><style>${SVGCSS}</style>${blur ? `<g filter="url(#pb)">${inner}</g>` : inner}</svg>`;
   }
   // svg text → bitmap (a canvas) of pw × ph pixels
+  // 2026-11-30: pictures already made are kept a while (a few, by pixel count): the same room or person in the next shot is ready at once, no lag after a tap
+  const RC = new Map(); let rcPx = 0; const RC_MAX = 12e6;
+  const hashS = str => { let h = 2166136261; for (let i = 0; i < str.length; i += 3) h = Math.imul(h ^ str.charCodeAt(i), 16777619); return (h >>> 0).toString(36) + str.length; };
   function raster(doc, pw, ph) {
+    const key = hashS(doc) + '|' + Math.round(pw) + 'x' + Math.round(ph);
+    const hit = RC.get(key);
+    if (hit) { RC.delete(key); RC.set(key, hit); return hit.p; }
+    const p = raster0(doc, pw, ph), px = Math.round(pw) * Math.round(ph);
+    RC.set(key, { p, px }); rcPx += px;
+    p.then(c => { if (!c) { RC.delete(key); rcPx -= px; } });
+    for (const [k, v] of RC) { if (rcPx <= RC_MAX || RC.size <= 1) break; RC.delete(k); rcPx -= v.px; }
+    return p;
+  }
+  function raster0(doc, pw, ph) {
     return new Promise(res => {
       const img = new Image();
       img.onload = () => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(pw)); c.height = Math.max(1, Math.round(ph)); try { c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); } catch (e) { } res(c); };
@@ -376,8 +389,11 @@ body.th-full #cam,body.th-full #scrim,body.th-full #cineShade,body.th-full #cine
     // going out through black: the old shot holds still — same camera, same focus — while it darkens (moving it, or framing it on the next shot's focus, looked restless)
     const ko = old ? clamp((now - old.at) / (old.dur * 1000), 0, 1) : 1, outgoing = old && old.kind !== 'fade' && ko < .5;
     const tOld = old ? (old.kind === 'fade' ? (now - old.t0) / 1000 : (old.at - old.t0) / 1000) : 0;
-    const rOld = outgoing ? (old.def.draw(old.S, tOld, ctx, { talk: 0, now }) || {}) : null, rf = rOld || r;
+    const fading = old && old.kind === 'fade';
+    const rOld = outgoing || fading ? (old.def.draw(old.S, tOld, ctx, { talk: 0, now }) || {}) : null, rf = outgoing ? rOld : r;
     const F = fit(rf.fx != null ? rf.fx : W / 2, rf.fy != null ? rf.fy : H * .42), Rr = ratio();
+    // a dissolve: the old picture keeps its own framing under the new one (framing it on the new shot's focus made it jump at the start)
+    const Fo = fading ? fit(rOld.fx != null ? rOld.fx : W / 2, rOld.fy != null ? rOld.fy : H * .42) : null;
     // the canvas covers what is visible of the stage, at a modest pixel ratio
     const cw = Math.round(F.v.w * Rr), chh = Math.round(F.hh * Rr), key = cw + 'x' + chh;
     if (key !== sizeKey) { cv.width = cw; cv.height = chh; cv.style.width = F.v.w + 'px'; cv.style.height = F.hh + 'px'; sizeKey = key; }
@@ -387,7 +403,7 @@ body.th-full #cam,body.th-full #scrim,body.th-full #cineShade,body.th-full #cine
     let black = r.black || 0;
     if (old) {
       const k = clamp((now - old.at) / (old.dur * 1000), 0, 1);
-      if (old.kind === 'fade') { old.def.draw(old.S, (now - old.t0) / 1000, ctx, { talk: 0, now }); drawWorld(old.S.w, 1); drawSnow(old.r && old.r.snow, (now - old.t0) / 1000); drawWorld(cur.S.w, E.s(k)); drawSnow(r.snow, t); }
+      if (old.kind === 'fade') { g.setTransform(Rr * Fo.s, 0, 0, Rr * Fo.s, Rr * Fo.x0, Rr * Fo.y0); drawWorld(old.S.w, 1); drawSnow(rOld.snow || (old.r && old.r.snow), tOld); g.setTransform(Rr * F.s, 0, 0, Rr * F.s, Rr * F.x0, Rr * F.y0); drawWorld(cur.S.w, E.s(k)); drawSnow(r.snow, t); }
       else { if (k < .5) { drawWorld(old.S.w, 1); drawSnow(old.r && old.r.snow, (now - old.t0) / 1000); } else { drawWorld(cur.S.w, 1); drawSnow(r.snow, t); } black = Math.max(black, k < .5 ? E.s(k * 2) : 1 - E.s((k - .5) * 2)); }
       if (k >= 1) old = null;
     } else { drawWorld(cur.S.w, 1); drawSnow(r.snow, t); }
@@ -423,7 +439,7 @@ body.th-full #cam,body.th-full #scrim,body.th-full #cineShade,body.th-full #cine
     const F = fit(W / 2, H * .42); RQ = F.s * ratio();
     const p = S.w ? S.w.prepare() : Promise.resolve();
     let done = false; const fin = () => { if (!done) { done = true; go(); } };
-    p.then(fin); setTimeout(fin, 900);   // never wait more than a moment
+    p.then(fin); setTimeout(fin, 600);   // never wait more than a moment
     if (!cur) { cur = { def, S, t0: performance.now(), ready: false }; }
   }
   const TH = {
@@ -442,7 +458,7 @@ body.th-full #cam,body.th-full #scrim,body.th-full #cineShade,body.th-full #cine
       // 2026-11-30: within one page, a line of narration between two speakers keeps the speaker's shot (no busy cut to a backdrop and back),
       // and the same speaker talking on keeps their shot too
       const prev = TH._last, sameSid = prev && prev.sid === it.shot.sid;
-      if (cur && sameSid && (it.shot.part === 'alt' || (it.shot.part === 'line' && prev.part === 'line' && prev.who === it.shot.who))) return;
+      if (cur && sameSid && (it.shot.part === 'alt' || (prev.part === it.shot.part && prev.who === it.shot.who))) return;   // also a long text turned over to its next page: the shot runs on, it does not start again
       TH._last = { sid: it.shot.sid, part: it.shot.part, who: it.shot.who };
       ctx.shot = it.shot;
       let def = pg[it.shot.part] || (it.shot.part.startsWith('cast:') && pg.cast) || null;
@@ -455,7 +471,7 @@ body.th-full #cam,body.th-full #scrim,body.th-full #cineShade,body.th-full #cine
     end() {
       if (!host) return;
       host.classList.remove('on'); document.body.classList.remove('th-on', 'th-full'); clearTimeout(TH._full);
-      setTimeout(() => { if (host.classList.contains('on')) return; cancelAnimationFrame(raf); raf = 0; cur = old = null; seq++; cv.width = cv.height = 1; sizeKey = ''; paperC = null; paperKey = ''; }, 1000);   // let the memory go
+      setTimeout(() => { if (host.classList.contains('on')) return; cancelAnimationFrame(raf); raf = 0; cur = old = null; seq++; RC.clear(); rcPx = 0; cv.width = cv.height = 1; sizeKey = ''; paperC = null; paperKey = ''; }, 1000);   // let the memory go
     },
     seek(t) { seekT = t; if (cur && cur.ready) render(performance.now()); },
   };
