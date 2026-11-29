@@ -66,7 +66,19 @@
     else out.sort((a, b) => mine ? a.v - b.v : b.v - a.v);
     return out;
   }
-  const api = { key, moves, need, pts, value, rank, child };
+  /* diff: the hand's final score difference for my side (my side's points − the others'), both sides playing their best —
+     the lessons' answers (open hands, nobody draws) */
+  function diff(G, me, memo) {
+    const T = G.teams[me];
+    const val = W => { let m = 0, o = 0; W.pts.forEach((x, i) => { if (i === T) m += x; else o += x; }); return m - o; };
+    if (G.over) return val(G);
+    const k = key(G) + '/d' + G.pts.join(','); if (memo.has(k)) return memo.get(k);
+    const mine = G.teams[G.turn] === T; let best = mine ? -1e9 : 1e9;
+    for (const m of moves(G)) { const v = diff(child(G, m), me, memo); if (mine ? v > best : v < best) best = v; }
+    memo.set(k, best); return best;
+  }
+  function rankDiff(G, me) { me = me || 0; const memo = new Map(), mine = G.teams[G.turn] === G.teams[me]; return moves(G).map(m => ({ m, v: diff(child(G, m), me, memo) })).sort((a, b) => mine ? b.v - a.v : a.v - b.v); }
+  const api = { key, moves, need, pts, value, rank, child, diff, rankDiff };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.DominoSolver = api;
 })(typeof window !== 'undefined' ? window : typeof self !== 'undefined' ? self : globalThis);
