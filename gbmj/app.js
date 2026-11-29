@@ -116,7 +116,7 @@ function renderHome() {
   $('#hbRated').onclick = () => newGameDialog(true);
   $('#hbTut').onclick = () => window.GBTutorial ? GBTutorial.open() : toast(t('soon'));
   $('#hbDex').onclick = () => openDex();
-  $('#hbLs').onclick = () => window.GBLessons ? GBLessons.open() : toast(t('soon'));
+  $('#hbLs').onclick = () => window.GBLessons ? GBLessons.room() : toast(t('soon'));   // (ルール・レッスンの部屋：一覧から選ぶ — lessons.js room)
   $('#hbOn').onclick = () => toast(t('onlineSoon'), 2400);
   $('#hmStats').onclick = () => GameRecord.open();
   $('#hmSet').onclick = () => settingsDialog();
@@ -797,6 +797,6 @@ if (GO) {
   else if (GO === 'dex') { idle(); openDex(); }
   else if (GO === 'stats') { idle(); GameRecord.open(); const iv = setInterval(() => { if (!document.querySelector('.grc-ov.show')) { clearInterval(iv); GBApp.backSoon(); } }, 300); }
   else if (GO === 'settings') { idle(); settingsDialog(); }
-  else if (GO === 'lessons' || GO === 'lesson') { idle(); addEventListener('load', () => (Table3D.baked || Promise.resolve()).then(() => { if (window.GBLessons) GBLessons.open(q.get('id')); else { toast(t('soon'), 1800); setTimeout(toAtlas, 1900); } })); }   // (lessons.js は app.js のあとに読む)
+  else if (GO === 'lessons' || GO === 'lesson') { idle(); addEventListener('load', () => (Table3D.baked || Promise.resolve()).then(() => { if (window.GBLessons) { if (q.get('id')) GBLessons.open(q.get('id')); else GBLessons.room(); } else { toast(t('soon'), 1800); setTimeout(toAtlas, 1900); } })); }   // (lessons.js は app.js のあとに読む)
 }
 })();
