@@ -643,8 +643,8 @@ function countLesson(L, seedBase) {
     let step;
     if (L.yesno) {
       const ok = pts >= 8, gt = GBFan.calc(Object.assign({}, x.o, { tsumo: true })), tsu = gt.ok ? gt.pts : 0;
-      const O = [S('番だけで8点以上。上がれる', 'Fan alone reach 8: you can win'), S('番は8点未満。上がれない', 'Fan alone are under 8: you can\'t win'), S('番は8点未満。でも花牌を足せば上がれる', 'Fan are under 8, but the flowers make it: you can win'),
-        pts === 8 ? S('番はちょうど8点。8点ちょうどでは上がれない', 'Fan are exactly 8, and exactly 8 isn\'t enough') : S('ロンでは足りない。でもツモなら上がれる', 'Not enough by ron, but a tsumo would win')];
+      const O = [S('番だけで8点以上。上がれる', 'Your fan total is 8 or more: you can win'), S('番は8点未満。上がれない', 'Your fan total is under 8: you can\'t win'), S('番は8点未満。でも花牌を足せば上がれる', 'Your fan total is under 8, but the flowers make it: you can win'),
+        pts === 8 ? S('番はちょうど8点。8点ちょうどでは上がれない', 'Your fan total is exactly 8, and exactly 8 isn\'t enough') : S('ロンでは足りない。でもツモなら上がれる', 'Not enough by ron, but a tsumo would win')];
       const W = ok ? [null, S(`あなたの番は${ja}で${pts}点。8点に届いているよ。`, `Your fan: ${en} = ${pts}. That reaches 8.`), S(`花牌がなくても、番だけで${pts}点（${ja}）ある。`, `Even without flowers your fan make ${pts} (${en}).`),
           pts === 8 ? S('8点ちょうどでも上がれる。8点「以上」なら上がれるよ。', 'Exactly 8 is enough: the rule is 8 or more.') : S(`ロンでも番だけで${pts}点。ツモを待たなくても上がれるよ。`, `Even by ron your fan make ${pts}: no need to wait for a tsumo.`)]
         : [S(`あなたの番は${ja}で${pts}点。8点に足りないよ。`, `Your fan: ${en} = ${pts}, under 8.`), null, S(`花牌${fl}枚で${tot}点になっても、8点縛りは番だけで数える。番は${pts}点だから上がれない。`, `With ${PL1(fl, 'flower')} it's ${tot}, but the 8 counts fan only. ${pts} is not enough.`),
@@ -652,7 +652,7 @@ function countLesson(L, seedBase) {
       const perm = [[0, 1, 2, 3], [1, 0, 3, 2], [2, 3, 0, 1], [3, 2, 1, 0], [1, 3, 0, 2], [2, 0, 3, 1]][(i + OPOFF(L)) % 6], opts = perm.map(k => O[k]), why = {};
       perm.forEach((k, j) => { if (W[k]) why[j] = W[k]; });
       step = { k: 'quiz', say: S(`${ws.ja}${handS}をロン。花牌は${fl}枚ある。上がれる？`, `${ws.en}${handE} by ron, with ${PL1(fl, 'flower')}. Can you win?`), opts, ans: perm.indexOf(ok ? 0 : 1),
-        good: S(ok ? `${OPL(L, i + 4)}番だけで${pts}点（${ja}）。8点に届いている。` : `${OPL(L, i + 4)}番は${pts}点（${ja}）。花牌を足すと${tot}点でも、8点縛りは番だけで数える。`, ok ? `${OPLE(L, i + 4)}Your fan alone come to ${pts} (${en}).` : `${OPLE(L, i + 4)}Your fan: ${en} = ${pts}. With flowers it's ${tot}, but the 8 counts fan only.`),
+        good: S(ok ? `${OPL(L, i + 4)}番だけで${pts}点（${ja}）。8点に届いている。` : `${OPL(L, i + 4)}番は${pts}点（${ja}）。花牌を足すと${tot}点でも、8点縛りは番だけで数える。`, ok ? `${OPLE(L, i + 4)}Your fan alone total ${pts} (${en}).` : `${OPLE(L, i + 4)}Your fan: ${en} = ${pts}. With flowers it's ${tot}, but the 8 counts fan only.`),
         bad: S('花牌を除いて、番だけで8点あるか数えよう。', 'Leave out the flowers and count the fan.'), why };
     } else {
       const opts = [{ v: tot }].concat(two).sort((a, b) => a.v - b.v), why = {};
