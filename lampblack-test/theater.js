@@ -431,13 +431,18 @@ body.th-full #cam,body.th-full #scrim,body.th-full #cineShade,body.th-full #cine
     has(st) { return !!(root.WL_SHOTS && st && root.WL_SHOTS[st.id]); },
     start(c) {
       init(); if (!host) return;
-      ctx = c; host.classList.add('on'); document.body.classList.add('th-on');
+      ctx = c; TH._last = null; host.classList.add('on'); document.body.classList.add('th-on');
       clearTimeout(TH._full); TH._full = setTimeout(() => { if (TH.on) document.body.classList.add('th-full'); }, 1000);
       if (!raf) raf = requestAnimationFrame(tick);
     },
     line(it, instant) {
       if (!TH.on || !it || !it.shot) return;
       const book = root.WL_SHOTS[ctx.st.id] || {}, P = book.pages || {}, pg = P[it.shot.sid] || {};
+      // 2026-11-30: within one page, a line of narration between two speakers keeps the speaker's shot (no busy cut to a backdrop and back),
+      // and the same speaker talking on keeps their shot too
+      const prev = TH._last, sameSid = prev && prev.sid === it.shot.sid;
+      if (cur && sameSid && (it.shot.part === 'alt' || (it.shot.part === 'line' && prev.part === 'line' && prev.who === it.shot.who))) return;
+      TH._last = { sid: it.shot.sid, part: it.shot.part, who: it.shot.who };
       ctx.shot = it.shot;
       let def = pg[it.shot.part] || (it.shot.part.startsWith('cast:') && pg.cast) || null;
       if (typeof def === 'function') def = def(ctx);
