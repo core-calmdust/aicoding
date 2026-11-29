@@ -309,3 +309,29 @@ html:not(.lp) .modal.tu-side .mbox{max-width:calc(100vw - 460px)!important}
 html:not(.lp) .tu-bub.side{width:400px}
 .ls-opts .btn.ok,.ls-opts .btn.ok:disabled{color:#17603f!important;opacity:1!important;font-weight:800}.ls-opts .btn.no{color:#8a3413!important}.ls-opts .btn:disabled{opacity:.75}
 body.tu-on .modal:not(.resm){z-index:80}
+/* スマホ横（設定）：スクロールしないで収まるよう、2列にして字と部品を小さく（ユーザー 2026-11-30「スマホだと設定の文字が大きすぎる」） */
+@media (max-height:520px){
+.modal.setm .mbox{width:min(720px,calc(100vw - 24px));max-width:none;display:grid;grid-template-columns:1fr 1fr;column-gap:22px;align-content:start;padding:10px 18px 12px;overflow:hidden}
+.modal.setm .mbox>h3{grid-column:1/-1;font-size:16px;margin:0 0 2px;text-align:center}
+.modal.setm .mbox>.btns{grid-column:1/-1;margin-top:8px;justify-content:center}
+.modal.setm .mbox>.btns .btn{padding:6px 26px;font-size:14px;min-height:0}
+.modal.setm .row{font-size:13px;padding:5px 0;gap:10px}
+.modal.setm .st-vol .st-v{flex:0 1 190px;gap:6px;padding:2px 8px 2px 3px;border-radius:999px}
+.modal.setm .st-vol .st-v b{font-size:13px;min-width:2.2em}
+.modal.setm .st-m{width:28px;height:28px;border-width:1.5px}.modal.setm .st-m svg{width:15px;height:15px}
+.modal.setm .sw{transform:scale(.78);transform-origin:right center}
+.modal.setm .row.st-tap{gap:4px}.modal.setm .seg{gap:5px}.modal.setm .seg button{padding:5px 6px;font-size:13px;border-radius:10px}
+.modal.setm .row .btn{padding:4px 12px;font-size:13px;min-height:0}
+}
+/* 縦持ちで横向きに回した画面（html.lp）：画面の高さは --H なので、同じ小さめの形を lp でも */
+html.lp .modal.setm .mbox{width:min(720px,calc(var(--W) - 24px));max-width:none;display:grid;grid-template-columns:1fr 1fr;column-gap:22px;align-content:start;padding:10px 18px 12px;overflow:hidden}
+html.lp .modal.setm .mbox>h3{grid-column:1/-1;font-size:16px;margin:0 0 2px;text-align:center}
+html.lp .modal.setm .mbox>.btns{grid-column:1/-1;margin-top:8px;justify-content:center}
+html.lp .modal.setm .mbox>.btns .btn{padding:6px 26px;font-size:14px;min-height:0}
+html.lp .modal.setm .row{font-size:13px;padding:5px 0;gap:10px}
+html.lp .modal.setm .st-vol .st-v{flex:0 1 190px;gap:6px;padding:2px 8px 2px 3px;border-radius:999px}
+html.lp .modal.setm .st-vol .st-v b{font-size:13px;min-width:2.2em}
+html.lp .modal.setm .st-m{width:28px;height:28px;border-width:1.5px}html.lp .modal.setm .st-m svg{width:15px;height:15px}
+html.lp .modal.setm .sw{transform:scale(.78);transform-origin:right center}
+html.lp .modal.setm .row.st-tap{gap:4px}html.lp .modal.setm .seg{gap:5px}html.lp .modal.setm .seg button{padding:5px 6px;font-size:13px;border-radius:10px}
+html.lp .modal.setm .row .btn{padding:4px 12px;font-size:13px;min-height:0}
