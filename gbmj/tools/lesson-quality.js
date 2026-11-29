@@ -22,7 +22,7 @@ const GB = require('../engine.js'); global.GB = GB;
 const GBFan = require('../fan.js'); global.GBFan = GBFan;
 const GBAI = require('../ai.js');
 require('../lesson-data.js'); require('../lesson-drills.js');
-const { GBRound } = require('../game.js');
+const { GBRound, GBMatch } = require('../game.js');
 const D = window.GBLessonData, LS = window.GBLessonDrills;
 const ZI = { E: 27, S: 28, W: 29, N: 30, P: 31, F: 32, C: 33 };
 const P = s => { const out = []; let b = []; for (const ch of String(s).replace(/\s+/g, '')) { if (/\d/.test(ch)) b.push(+ch); else if ('mps'.includes(ch)) { const B = { m: 0, p: 9, s: 18 }[ch]; for (const n of b) out.push(B + n - 1); b = []; } else if (ZI[ch] != null) out.push(ZI[ch]); } return out; };
@@ -45,11 +45,18 @@ function fakeRound() { return { P: [0, 1, 2, 3].map(() => ({ hand: [], penalty: 
 function payCheck(ck) { const r = fakeRound(); GBRound.prototype.endWin.call(r, ck.win, ck.how === 'ron' ? ck.from : null, 0, { total: ck.tot }, ck.how); return Math.abs(r.result.pay[ck.who]); }
 function falseCheck(who) { const r = fakeRound(); GBRound.prototype.falseHu.call(r, 0, { pts: 5 }); return Math.abs(who === 'me' ? r.P[0].penalty : r.P[3].penalty); }
 const MT = (k, b) => k === 'chi' ? [b, b + 1, b + 2] : [b, b, b];
+function passCount(ck) {   // 見送ったあと、引けばロン8点以上の聴牌になる牌の枚数（河の［X］と、聴牌のために切る牌も見えている牌）
+  const H = P(ck.hand), melds = ck.melds.map(m => ({ k: m.k, t: P(m.t)[0] })), X = P(ck.x)[0], vis = counts(H.concat([X], melds.flatMap(m => MT(m.k, m.t)))); let n = 0;
+  const g8 = (h, d) => { if (GB.shanten(counts(h), melds.length) !== 0) return 0; const v = counts(h.concat([X, d], melds.flatMap(m => MT(m.k, m.t)))); let g = 0;
+    for (const w of GBFan.waits(h, melds.length)) { if (v[w] >= 4) continue; const f = GBFan.calc({ melds, hand: h, win: w, tsumo: false, flowers: 0, seat: 0, round: 0 }); if (f.ok && f.pts >= 8) g += 4 - v[w]; } return g; };
+  for (let t = 0; t < 34; t++) { if (vis[t] >= 4) continue; const h = H.concat([t]); if ([...new Set(h)].some(d => { const h2 = h.slice(); h2.splice(h2.indexOf(d), 1); return g8(h2, d) > 0; })) n += 4 - vis[t]; }
+  return n;
+}
 function callCheck(ck) {   // 鳴き×切る牌ごとに：鳴いたあとの待ち・ロンの点・8点以上の残り枚数。答えの番号を返す（見送る＝最後）
   const H = P(ck.hand), melds = ck.melds.map(m => ({ k: m.k, t: P(m.t)[0] })), X = P(ck.x)[0];
   const rows = ck.opts.map(o => { const t = P(o.t)[0], use = MT(o.k, t); const h = H.slice(); let ok = true; let skipX = true; for (const u of use) { if (u === X && skipX) { skipX = false; continue; } const j = h.indexOf(u); if (j < 0) ok = false; else h.splice(j, 1); }
     if (o.k === 'chi' && ck.from !== 3) ok = false; const d = P(o.d)[0], j = h.indexOf(d); if (j < 0) ok = false; else h.splice(j, 1); if (!ok) return { g8: -1, best: 0 };
-    const md = melds.concat([{ k: o.k, t }]), vis = counts(h.concat(md.flatMap(m => MT(m.k, m.t)))); let g8 = 0, best = 0;
+    const md = melds.concat([{ k: o.k, t }]), vis = counts(h.concat(md.flatMap(m => MT(m.k, m.t)), [d])); let g8 = 0, best = 0;
     if (GB.shanten(counts(h), md.length) === 0) for (const w of GBFan.waits(h, md.length)) { if (vis[w] >= 4) continue; const f = GBFan.calc({ melds: md, hand: h, win: w, tsumo: false, flowers: 0, seat: 0, round: 0 }); if (f.ok && f.pts >= 8) { g8 += 4 - vis[w]; best = Math.max(best, f.pts); } }
     return { g8, best }; });
   if (rows.some(r => r.g8 < 0)) return -2;
@@ -67,7 +74,7 @@ const posSeen = new Map();
 for (const L of D.all()) L.stages.forEach((st, i) => { if (L.cat === 'pay' || L.cat === 'call') return; const k = P(st.pos.me).sort((a, b) => a - b).join(',') + '|' + JSON.stringify(st.pos.melds || []) + '|' + (st.steps.find(x => x.chk) || {}).chk?.win; if (posSeen.has(k)) ng(L.id, i, 'same position as ' + posSeen.get(k)); else posSeen.set(k, L.id + ':' + i); });
 // ---------------------------------------------------------------- 問題ごと
 for (const L of LS) {
-  let differs = 0, prevOpen = '', ansPos = [], ranks = [], wait8 = [];
+  let differs = 0, prevOpen = '', ansPos = [], ranks = [], wait8 = [], bigs = [], ynPos = [];
   if (L.stages.length < 3) ng(L.id, '', 'only ' + L.stages.length + ' problems');
   if (L.coach) ng(L.id, '', '③ the Coach shows the answer (waits and points) — no coach in drills');
   L.stages.forEach((st, i) => {
@@ -79,7 +86,7 @@ for (const L of LS) {
         const h = P(st.pos.me), c = counts(h), ans = P(x.ok.d), types = [...new Set(h)], wrong = types.filter(t => !ans.includes(t));
         if (ans.length > 2) ng(L.id, i, '② answers ' + ans.length);
         if (wrong.length < 3) ng(L.id, i, '③ wrong types ' + wrong.length);
-        for (const t of wrong) if (!x.why || !x.why[NM(t)]) ng(L.id, i, '⑦ no reason for ' + NM(t));
+        for (const t of wrong) if (!x.why || !x.why[NM(t)]) { if (L.cat === 'wait' && x.bad && x.bad.ja.includes('聴牌にならない')) { c[t]--; const rd = GB.shanten(c, 0) === 0; c[t]++; if (!rd) continue; } ng(L.id, i, '⑦ no reason for ' + NM(t)); }   // 待ち：聴牌にならない牌は共通の bad
         const after = t => { c[t]--; const r = f(c); c[t]++; return r; };
         let f;
         if (L.cat === 'plan') {
@@ -116,8 +123,28 @@ for (const L of LS) {
             const f = GBFan.calc({ melds: ck.melds.map(m => ({ k: m.k, t: P(m.t)[0] })), hand: P(ck.hand), win: P(ck.win)[0], tsumo: ck.tsumo, flowers: ck.fl, seat: ck.seat || 0, round: ck.round || 0 });
             if (!f.ok) ng(L.id, i, '① not a win');
             else if (ck.k === 'total') { if (ck.opts[x.ans] !== f.total) ng(L.id, i, '① total ' + ck.opts[x.ans] + ' engine ' + f.total); if (ck.opts.length < 3) ng(L.id, i, '③ number options'); ansPos.push(x.ans); }
-            else if ((x.ans === 0) !== (f.pts >= 8)) ng(L.id, i, '① yes/no');
+            else { const tsf = GBFan.calc({ melds: ck.melds.map(m => ({ k: m.k, t: P(m.t)[0] })), hand: P(ck.hand), win: P(ck.win)[0], tsumo: true, flowers: 0, seat: ck.seat || 0, round: ck.round || 0 }), at = x.opts[x.ans].ja;
+              const want = f.pts >= 8 ? '番だけで8点以上' : tsf.ok && tsf.pts >= 8 ? 'ロンでは足りない。でもツモなら上がれる' : 'ロンでもツモでも8点未満';
+              if (!at.startsWith(want)) ng(L.id, i, '① yes/no: ' + at + ' should be ' + want);
+              if (x.opts.some(o => o.ja.includes('ちょうど8点')) && f.pts !== 8) ng(L.id, i, '③ the exactly-8 option on a hand that is not exactly 8');
+              const ts = GBFan.calc({ melds: ck.melds.map(m => ({ k: m.k, t: P(m.t)[0] })), hand: P(ck.hand), win: P(ck.win)[0], tsumo: true, flowers: 0, seat: ck.seat || 0, round: ck.round || 0 });
+              ynPos.push(x.ans); }
+            if (ck.k === 'total' && f.ok) for (const [k, w] of Object.entries(x.why || {})) {   // 誤答の理由の文と値の突き合わせ
+              const v = ck.opts[k], tot = f.total, J = w.ja, fp = id => f.fans.find(y => y.id === id); let want = null, m;
+              if ((m = J.match(/^(.+?)を(\d)つしか数えていない/))) { const y = f.fans.find(z => GBFan.FANS[z.id][4] === m[1]); want = y ? tot - y.p * (y.n - +m[2]) : -1; }
+              else if ((m = J.match(/^(.+?)(\d+)点（(\d)つ）(を数え忘れて|が抜けて|を見落とした)/)) || (m = J.match(/^(.+?)(\d+)点(を数え忘れて|が抜けて|を見落とした)/))) { const y = f.fans.find(z => GBFan.FANS[z.id][4] === m[1]); want = y && y.p * y.n === +m[2] ? tot - +m[2] : -1; }
+              else if ((m = J.match(/^(.+?)に(.+?)(\d+)点も足して/))) want = fansIn(m[1]).size && !f.fans.some(z => GBFan.FANS[z.id][4] === m[2]) ? tot + +m[3] : -1;
+              else if ((m = J.match(/^花牌(\d+)枚を足し忘れて/))) want = tot - +m[1];
+              else if (/^花牌を1枚2点で数えて/.test(J)) want = tot + ck.fl;
+              else if (/^ロンなのに不求人4点/.test(J) || /^鳴いているのに門前清2点/.test(J)) want = tot + 2;
+              else if (/^不求人4点のかわりに門前清2点/.test(J)) want = tot - 2;
+              if (J.includes('正しくは')) ng(L.id, i, '⑦ the reason repeats the answer (正しくは…)');
+              if (want != null && want !== v) ng(L.id, i, '⑧ the reason for ' + v + ' points does not match its number (' + want + '): ' + J.slice(0, 30));
+            }
             if (!x.good.ja.includes(String(ck.k === 'total' ? f.total : f.pts))) ng(L.id, i, '⑧ good text lacks the number');
+            if ((ck.k === 'total' || ck.k === 'yesno') && !ck.tsumo) { const hh = P(ck.hand), w = P(ck.win)[0], ds = GBFan.decomp(counts(hh.concat([w])), 4 - ck.melds.length), pw = d => d.sets.some(q => q.k === 'p' && q.t === w);
+              if (counts(hh)[w] >= 2 && ds.some(pw) && ds.some(d => !pw(d) && d.pair !== w)) ng(L.id, i, 'the ron tile can finish a pung or a chow (melded or concealed is unclear)'); }
+            if (ck.k === 'total' || ck.k === 'yesno') { const ff = f.fans.filter(y => y.id !== 81 && !({ c3: [56], c4: [50, 22], c5: [49, 33, 12] }[L.id] || []).includes(y.id) && y.p >= 6).sort((a, b) => b.p * b.n - a.p * a.n)[0]; if (ff) bigs.push(ff.id); }
             if (ck.k === 'total' || ck.k === 'yesno') { const all = counts(P(ck.hand).concat(P(ck.win), ck.melds.flatMap(m => { const b = P(m.t)[0]; return m.k === 'chi' ? [b, b + 1, b + 2] : [b, b, b]; })));
               const sr = (st.pos.dealer != null ? (4 - st.pos.dealer) % 4 : 0) + ',' + (st.pos.wind || 0); if (sr !== (ck.seat || 0) + ',' + (ck.round || 0)) ng(L.id, i, 'seat/round of the table ' + sr + ' differ from the check ' + ck.seat + ',' + ck.round);
               if ([27, 28, 29, 30].some(t => all[t] >= 3) && !x.say.ja.includes(`${WJ[ck.round || 0]}場の${WJ[ck.seat || 0]}家`)) ng(L.id, i, 'wind pung but the question does not say the round and seat'); }
@@ -125,7 +152,9 @@ for (const L of LS) {
           else if (ck.k === 'pay') { const v = payCheck(ck); if (ck.opts[x.ans] !== v) ng(L.id, i, '① pay ' + ck.opts[x.ans] + ' game.js ' + v); if (x.opts.map(o => parseInt(o.ja)).join() !== ck.opts.join()) ng(L.id, i, 'pay options differ from the check'); }
           else if (ck.k === 'false') { const v = falseCheck(ck.who); if (ck.v[x.ans] !== v) ng(L.id, i, '① false win ' + ck.v[x.ans] + ' game.js ' + v); }
           else if (ck.k === 'head') { const first = [1, 2, 3].map(k => (ck.from + k) % 4).find(q => ck.ron.includes(q)); if (ck.v !== first) ng(L.id, i, '① head bump'); const lab = ['あなた', '右の人', '向かいの人', '左の人'][first]; if (x.opts[x.ans].ja !== lab) ng(L.id, i, '① head bump answer ' + x.opts[x.ans].ja + ' should be ' + lab); }
-          else if (ck.k === 'call') { const want = callCheck(ck); if (want !== x.ans) ng(L.id, i, '① call answer ' + x.ans + ' engine ' + want); if (x.opts.length < 3) ng(L.id, i, '③ call options ' + x.opts.length); }
+          else if (ck.k === 'call') { const want = callCheck(ck); if (want !== x.ans) ng(L.id, i, '① call answer ' + x.ans + ' engine ' + want); if (x.opts.length < 3) ng(L.id, i, '③ call options ' + x.opts.length);
+            if (x.ans === x.opts.length - 1) { const n = passCount(ck), m = x.good.ja.match(/そういう牌が(\d+)枚/), said = m ? +m[1] : null; if (said !== n || ck.passN !== n) ng(L.id, i, '⑧ pass count says ' + said + ' engine ' + n); } }
+          else if (ck.k === 'tie') { const M = new GBMatch({ seed: 1 }); M.scores = ck.scores.slice(); const tp = M.tablePoints(); if (tp[0] !== ck.v[0] || tp[1] !== ck.v[1] || x.opts[x.ans].ja !== (tp[0] === tp[1] ? 'どちらも' + tp[0] + '点' : tp[0] + '点と' + tp[1] + '点')) ng(L.id, i, '① tie table points ' + tp.join()); }
         }
       }
       if (x.good && (x.k === 'task' || x.k === 'quiz')) { const op = x.good.ja.split(/[ 　]/)[0]; if (op === prevOpen && L.cat !== 'pay' && L.cat !== 'call') ng(L.id, i, 'same opener twice in a row: ' + op); prevOpen = op; }
@@ -134,11 +163,25 @@ for (const L of LS) {
   if (L.cat === 'plan' && differs < 3) ng(L.id, '', '④ only ' + differs + ' problems need the plan');
   if (ansPos.length >= 3 && new Set(ansPos).size === 1) ng(L.id, '', 'answer always in the same place');
   if (ranks.length >= 2) for (const r of ['min', 'mid', 'max']) if (ranks.filter(z => z === r).length > ranks.length / 2) ng(L.id, '', '③ the answer is the ' + r + ' value in ' + ranks.filter(z => z === r).length + ' of ' + ranks.length + ' number quizzes');
+  if (L.cat === 'count') { const tots = L.stages.map(st => st.steps.find(x => x.chk && x.chk.k === 'total')).filter(Boolean).map(x => x.chk.opts[x.ans]); for (const t of new Set(tots)) if (tots.filter(z => z === t).length > 2) ng(L.id, '', '⑤ the answer ' + t + ' points in ' + tots.filter(z => z === t).length + ' problems'); }
+  if (L.cat === 'count') { const kinds = L.stages.flatMap(st => st.steps.filter(x => x.k === 'quiz' && x.chk && x.chk.k === 'total').flatMap(x => Object.values(x.why || {}).map(w => w.ja.split('。')[0].replace(/［[^］]*］/g, '□').replace(/\d+/g, 'N')))); for (const k of new Set(kinds)) if (kinds.filter(z => z === k).length > (/^(花牌|不求人|鳴いているのに|□を自分の風|□を場の風|□はあなたの風|いまは)/.test(k) || (L.id === "c5" && k.startsWith("ロンで完成した")) ? 3 : 2)) ng(L.id, '', '⑤ the same wrong answer ' + kinds.filter(z => z === k).length + ' times: ' + k.slice(0, 24)); }
+  if (ynPos.length >= 3 && new Set(ynPos).size < 3) ng(L.id, '', '③ yes/no answers in only ' + new Set(ynPos).size + ' places');
+  for (const b of new Set(bigs)) if (bigs.filter(z => z === b).length > 2) ng(L.id, '', '⑤ the main fan ' + GBFan.FANS[b][4] + ' in ' + bigs.filter(z => z === b).length + ' problems');
   if (wait8.length >= 2) for (const v of new Set(wait8)) if (wait8.filter(z => z === v).length > wait8.length / 2) ng(L.id, '', '③ the answer is ' + v + ' tiles in ' + wait8.filter(z => z === v).length + ' of ' + wait8.length);
-  if (['count', 'wait', 'call'].includes(L.cat)) {   // 説明していない番には注
-    const info = L.stages.flatMap(st => st.steps.filter(x => x.k === 'info').map(x => x.say.ja)).join('');
-    for (const [si, st] of L.stages.entries()) for (const x of st.steps) if (x.k !== 'info') for (const o of [x.say, x.good, x.bad].concat(Object.values(x.why || {}), x.opts || [])) if (o && o.ja) for (const id of fansIn(o.ja)) if (!BASE.has(id) && !info.includes(GBFan.FANS[id][4] + '（')) ng(L.id, si, '④ fan not explained: ' + GBFan.FANS[id][4]);
+  if (['count', 'wait', 'call'].includes(L.cat)) {   // 番の注：出題の前（info・問いかけ・選択肢）に手の番を並べない。答えたあとの文（good・why）に出る説明していない番は、その文の中か、前の問題の good で説明する
+    const intro = (L.stages[0].steps.filter(x => x.k === 'info').map(x => x.say.ja)).join(''), done = new Set();
+    for (const [si, st] of L.stages.entries()) { const nw = new Set();
+      for (const x of st.steps) {
+        if (x.k === 'info') { if (si > 0 || /出てくる番/.test(x.say.ja)) ng(L.id, si, '④ a fan list before the question: ' + x.say.ja.slice(0, 20)); continue; }
+        for (const o of [x.say].concat(x.opts || [])) if (o && o.ja) for (const id of fansIn(o.ja)) if (!BASE.has(id) && !intro.includes(GBFan.FANS[id][4])) ng(L.id, si, '④ the question names a fan before the answer: ' + GBFan.FANS[id][4]);
+        for (const o of [x.good].concat(Object.values(x.why || {}))) if (o && o.ja) for (const id of fansIn(o.ja)) { const nm = GBFan.FANS[id][4];
+          if (BASE.has(id) || done.has(id) || intro.includes(nm + '（') || o.ja.includes(nm + '＝') || o.ja.includes(nm + '（') || new RegExp('^' + nm + '\\d+点(（\\dつ）)?(を数え忘れているよ|が抜けているよ|を見落としたね)。.+').test(o.ja)) { if (o === x.good) nw.add(id); continue; }
+          ng(L.id, si, '④ fan not explained where it first appears: ' + nm); }
+      }
+      for (const id of nw) done.add(id); }
   }
+  if (['count', 'wait', 'call', 'pay'].includes(L.cat)) { const st0 = L.stages[0], k0 = st0.steps.findIndex(x => x.k !== 'info'); if (k0 > 2) ng(L.id, 0, 'too many info steps before the first question: ' + k0);
+    if (['count', 'wait', 'call', 'pay'].includes(L.cat)) for (const [si, st] of L.stages.entries()) for (const x of st.steps) if (x.k === 'quiz' || x.k === 'task') for (const [k, w] of Object.entries(x.why || {})) if (w.ja.length > 25 && w.en.length < w.ja.length * 0.9) ng(L.id, si, 'English reason much shorter than Japanese: ' + w.en.slice(0, 40)); }
   if (L.cat === 'wait') L.stages.forEach((st, i) => st.steps.forEach(x => { if ((x.k === 'task' || x.k === 'quiz') && !x.say.ja.includes('ロン')) ng(L.id, i, 'wait question does not say ron'); }));
   if (['count', 'wait', 'call', 'pay'].includes(L.cat)) for (const [si, st] of L.stages.entries()) for (const x of st.steps) for (const o of [x.say, x.good, x.bad].concat(Object.values(x.why || {}), x.opts || [])) if (o && o.en) {   // (番の狙い方・手の進め方は担当が別：p1・p9 の導入に「Fully Concealed (2)」が残る)
     if (/\b1 (tiles|flowers|points)\b/.test(o.en) || /\ba (8|11|18|8\d)\b/.test(o.en)) ng(L.id, si, 'English number: ' + o.en.slice(0, 60));
