@@ -122,19 +122,22 @@ for (const L of LS) {
             const f = GBFan.calc({ melds: ck.melds.map(m => ({ k: m.k, t: P(m.t)[0] })), hand: P(ck.hand), win: P(ck.win)[0], tsumo: ck.tsumo, flowers: ck.fl, seat: ck.seat || 0, round: ck.round || 0 });
             if (!f.ok) ng(L.id, i, '① not a win');
             else if (ck.k === 'total') { if (ck.opts[x.ans] !== f.total) ng(L.id, i, '① total ' + ck.opts[x.ans] + ' engine ' + f.total); if (ck.opts.length < 3) ng(L.id, i, '③ number options'); ansPos.push(x.ans); }
-            else { if (x.opts[x.ans].ja.startsWith('番だけで8点以上') !== (f.pts >= 8) || !(x.opts[x.ans].ja.startsWith('番だけで8点以上') || x.opts[x.ans].ja === '番は8点未満。上がれない')) ng(L.id, i, '① yes/no');
+            else { const tsf = GBFan.calc({ melds: ck.melds.map(m => ({ k: m.k, t: P(m.t)[0] })), hand: P(ck.hand), win: P(ck.win)[0], tsumo: true, flowers: 0, seat: ck.seat || 0, round: ck.round || 0 }), at = x.opts[x.ans].ja;
+              const want = f.pts >= 8 ? '番だけで8点以上' : tsf.ok && tsf.pts >= 8 ? 'ロンでは足りない。でもツモなら上がれる' : 'ロンでもツモでも8点未満';
+              if (!at.startsWith(want)) ng(L.id, i, '① yes/no: ' + at + ' should be ' + want);
               if (x.opts.some(o => o.ja.includes('ちょうど8点')) && f.pts !== 8) ng(L.id, i, '③ the exactly-8 option on a hand that is not exactly 8');
               const ts = GBFan.calc({ melds: ck.melds.map(m => ({ k: m.k, t: P(m.t)[0] })), hand: P(ck.hand), win: P(ck.win)[0], tsumo: true, flowers: 0, seat: ck.seat || 0, round: ck.round || 0 });
-              if (x.opts.some(o => o.ja.includes('ツモなら上がれる')) && f.pts < 8 && ts.ok && ts.pts >= 8) ng(L.id, i, '① the tsumo option would be right'); ynPos.push(x.ans); }
+              ynPos.push(x.ans); }
             if (ck.k === 'total' && f.ok) for (const [k, w] of Object.entries(x.why || {})) {   // 誤答の理由の文と値の突き合わせ
               const v = ck.opts[k], tot = f.total, J = w.ja, fp = id => f.fans.find(y => y.id === id); let want = null, m;
               if ((m = J.match(/^(.+?)を(\d)つしか数えていない/))) { const y = f.fans.find(z => GBFan.FANS[z.id][4] === m[1]); want = y ? tot - y.p * (y.n - +m[2]) : -1; }
-              else if ((m = J.match(/^(.+?)(\d+)点（(\d)つ）を数え忘れて/)) || (m = J.match(/^(.+?)(\d+)点を数え忘れて/))) { const y = f.fans.find(z => GBFan.FANS[z.id][4] === m[1]); want = y && y.p * y.n === +m[2] ? tot - +m[2] : -1; }
+              else if ((m = J.match(/^(.+?)(\d+)点（(\d)つ）(を数え忘れて|が抜けて|を見落とした)/)) || (m = J.match(/^(.+?)(\d+)点(を数え忘れて|が抜けて|を見落とした)/))) { const y = f.fans.find(z => GBFan.FANS[z.id][4] === m[1]); want = y && y.p * y.n === +m[2] ? tot - +m[2] : -1; }
               else if ((m = J.match(/^(.+?)に(.+?)(\d+)点も足して/))) want = fansIn(m[1]).size && !f.fans.some(z => GBFan.FANS[z.id][4] === m[2]) ? tot + +m[3] : -1;
               else if ((m = J.match(/^花牌(\d+)枚を足し忘れて/))) want = tot - +m[1];
               else if (/^花牌を1枚2点で数えて/.test(J)) want = tot + ck.fl;
               else if (/^ロンなのに不求人4点/.test(J) || /^鳴いているのに門前清2点/.test(J)) want = tot + 2;
               else if (/^不求人4点のかわりに門前清2点/.test(J)) want = tot - 2;
+              if (J.includes('正しくは')) ng(L.id, i, '⑦ the reason repeats the answer (正しくは…)');
               if (want != null && want !== v) ng(L.id, i, '⑧ the reason for ' + v + ' points does not match its number (' + want + '): ' + J.slice(0, 30));
             }
             if (!x.good.ja.includes(String(ck.k === 'total' ? f.total : f.pts))) ng(L.id, i, '⑧ good text lacks the number');
