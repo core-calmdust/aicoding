@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <!-- 立体四目並べ (2026-11-30): the clear-acrylic tower seen from a corner — four see-through layers on posts, ruby and sapphire
+       cubes, and the won diagonal glowing through the layers; on the game's deep violet -->
+  <defs>
+    <clipPath id="c4-c"><rect width="96" height="96" rx="20"/></clipPath>
+    <radialGradient id="c4-bg" cx=".42" cy=".35" r=".9"><stop offset="0" stop-color="#8a45b8"/><stop offset=".55" stop-color="#6a2c91"/><stop offset="1" stop-color="#3e1660"/></radialGradient>
+    <linearGradient id="c4-pl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".42"/><stop offset="1" stop-color="#dcecff" stop-opacity=".16"/></linearGradient>
+    <linearGradient id="c4-r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a8c"/><stop offset="1" stop-color="#c41c36"/></linearGradient>
+    <linearGradient id="c4-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fb0ff"/><stop offset="1" stop-color="#1f56d0"/></linearGradient>
+    <filter id="c4-gl" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2"/></filter>
+  </defs>
+  <g clip-path="url(#c4-c)">
+    <rect width="96" height="96" fill="url(#c4-bg)"/>
+    <!-- posts -->
+    <g stroke="#e8ecf6" stroke-width="1.6" stroke-linecap="round" opacity=".9"><path d="M14 30v50M82 30v50M48 16v50M48 44v50"/></g>
+    <!-- layers (bottom to top), each a rhombus -->
+    <g stroke="#ffffff" stroke-opacity=".75" stroke-width="1.3" fill="url(#c4-pl)">
+      <path d="M48 66 82 80 48 94 14 80z"/><path d="M48 50 82 64 48 78 14 64z"/><path d="M48 34 82 48 48 62 14 48z"/><path d="M48 18 82 32 48 46 14 32z"/>
+    </g>
+    <!-- the won diagonal: a glow through the four layers -->
+    <path d="M27 79 L39 59 L57 37 L69 21" stroke="#ff9ab0" stroke-width="7" stroke-linecap="round" filter="url(#c4-gl)" opacity=".85"/>
+    <path d="M27 79 L39 59 L57 37 L69 21" stroke="#ffe3ea" stroke-width="1.6" stroke-linecap="round"/>
+    <!-- cubes (small isometric blocks) -->
+    <g>
+      <g transform="translate(27 79)"><path d="M0-9 7-6 0-3-7-6z" fill="#ffb3c0"/><path d="M-7-6 0-3 0 5-7 2z" fill="url(#c4-r)"/><path d="M7-6 0-3 0 5 7 2z" fill="#a8142c"/></g>
+      <g transform="translate(39 59)"><path d="M0-9 7-6 0-3-7-6z" fill="#ffb3c0"/><path d="M-7-6 0-3 0 5-7 2z" fill="url(#c4-r)"/><path d="M7-6 0-3 0 5 7 2z" fill="#a8142c"/></g>
+      <g transform="translate(57 37)"><path d="M0-9 7-6 0-3-7-6z" fill="#ffb3c0"/><path d="M-7-6 0-3 0 5-7 2z" fill="url(#c4-r)"/><path d="M7-6 0-3 0 5 7 2z" fill="#a8142c"/></g>
+      <g transform="translate(69 21)"><path d="M0-9 7-6 0-3-7-6z" fill="#ffb3c0"/><path d="M-7-6 0-3 0 5-7 2z" fill="url(#c4-r)"/><path d="M7-6 0-3 0 5 7 2z" fill="#a8142c"/></g>
+      <g transform="translate(66 63)"><path d="M0-9 7-6 0-3-7-6z" fill="#cfe0ff"/><path d="M-7-6 0-3 0 5-7 2z" fill="url(#c4-b)"/><path d="M7-6 0-3 0 5 7 2z" fill="#163e9e"/></g>
+      <g transform="translate(30 45)"><path d="M0-9 7-6 0-3-7-6z" fill="#cfe0ff"/><path d="M-7-6 0-3 0 5-7 2z" fill="url(#c4-b)"/><path d="M7-6 0-3 0 5 7 2z" fill="#163e9e"/></g>
+      <g transform="translate(48 85)"><path d="M0-9 7-6 0-3-7-6z" fill="#cfe0ff"/><path d="M-7-6 0-3 0 5-7 2z" fill="url(#c4-b)"/><path d="M7-6 0-3 0 5 7 2z" fill="#163e9e"/></g>
+    </g>
+  </g>
+</svg>
