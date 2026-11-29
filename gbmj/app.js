@@ -81,18 +81,21 @@ const typeImg = (t, cls) => /\bback\b/.test(cls || '') ? backImg(cls) : tileImg(
 const parseTiles = s => { const out = []; let buf = []; for (const ch of String(s).replace(/\s+/g, '')) { if (/\d/.test(ch)) buf.push(+ch); else if ('mps'.includes(ch)) { const b = { m: 0, p: 9, s: 18 }[ch]; for (const n of buf) out.push(b + n - 1); buf = []; } else { const h = { E: 27, S: 28, W: 29, N: 30, P: 31, F: 32, C: 33 }[ch]; if (h != null) out.push(h); } } return out; };
 
 // ---------------------------------------------------------------- モーダル
+// 結果の表が出ているときに設定や「やめる」の確認を開いても、閉じたら結果の表に戻る（ユーザー 2026-11-30：ルールコースの解説の上に出す）
+let MSTK = null;
 function modal(html, cls, bind) {
+  const m0 = $('#modal'); if (!m0.hidden && /\bresm\b/.test(m0.className) && !/\bresm\b/.test(cls || '')) MSTK = { cls: m0.className, kids: [...m0.childNodes] }; else if (/\bresm\b/.test(cls || '')) MSTK = null;
   const m = $('#modal'); m.className = 'modal show ' + (cls || ''); m.hidden = false;
   m.innerHTML = `<div class="mbox">${html}</div>`;
   if (TB) TB.quiet = true;
   if (bind) bind(m.firstChild);
   return m.firstChild;
 }
-function closeModal() { const m = $('#modal'); m.hidden = true; m.className = 'modal'; m.innerHTML = ''; if (TB) TB.quiet = false; if (window.GBApp && GBApp.backSoon) GBApp.backSoon(); }
+function closeModal() { const m = $('#modal'); if (MSTK) { const k = MSTK; MSTK = null; m.className = k.cls; m.innerHTML = ''; m.append(...k.kids); m.hidden = false; if (TB) TB.quiet = true; return; } m.hidden = true; m.className = 'modal'; m.innerHTML = ''; if (TB) TB.quiet = false; if (window.GBApp && GBApp.backSoon) GBApp.backSoon(); }
 function toast(s, ms) { const el = $('#toast'); el.textContent = s; el.classList.add('show'); clearTimeout(toast.tm); toast.tm = setTimeout(() => el.classList.remove('show'), ms || 1600); }
 function confirmBox(title, body, yes, no) {
   return new Promise(res => modal(`<h3>${esc(title)}</h3><p class="mb-p">${body}</p><div class="btns"><button class="btn" data-a="0">${esc(no || t('no'))}</button><button class="btn pri gold" data-a="1">${esc(yes || t('yes'))}</button></div>`, 'small', box => {
-    box.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { closeModal(); res(b.dataset.a === '1'); });
+    box.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { if (b.dataset.a === '1') MSTK = null; closeModal(); res(b.dataset.a === '1'); });
   }));
 }
 
@@ -322,11 +325,12 @@ async function startLesson(X) {
   const me = UI = { rated: false, lv: 6, tut: X, lesson: true, bots: [null, 1, 2, 3].map((x, i) => i ? GBAI.create({ level: 6, seed: i }) : null), coachBot: GBAI.create({ level: 16 }), autoBot: GBAI.create({ level: 10 }), stop: false, wait: null, chars: seatChars() };
   G = M;
   const coach0 = DB.set.coach; DB.set.coach = !!X.coach;
+  SND.newGame();   // (ルールコース・レッスンも対局と同じ BGM — ユーザー 2026-11-30。問題ごとに handStart)
   const live = () => UI === me && !UI.stop;
   try {
     while (live() && X.hasStage()) {
       TB.hideAll();
-      const r = X.makeRound(); R0 = r; M.round = r; M.scores = [0, 0, 0, 0];
+      const r = X.makeRound(); R0 = r; M.round = r; M.scores = [0, 0, 0, 0]; SND.handStart();
       renderAll(true);
       await sleep(450); if (!live()) return;
       X.begin();
@@ -708,6 +712,7 @@ async function startTutorial(T) {
   TB.hideAll();
   GBFan.OPTS.tianjin = false;
   M = new GBMatch({ hands: 1, dealer0: 0 });
+  SND.newGame(); SND.handStart();   // (対局と同じ BGM)
   UI = { rated: false, lv: 6, tut: T, bots: [null, 1, 2, 3].map((x, i) => i ? GBAI.create({ level: 6, seed: i }) : null), coachBot: GBAI.create({ level: 16 }), autoBot: GBAI.create({ level: 10 }), stop: false, wait: null, chars: seatChars() };
   G = M;
   const r = T.makeRound(); R0 = r; M.round = r;
