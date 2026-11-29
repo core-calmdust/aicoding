@@ -99,7 +99,7 @@
       name: N('囲碁', 'Go', '围棋', '바둑', 'Go', 'Go', 'Go', 'Go', 'गो', 'غو', 'Го', '圍棋', 'Go', 'Go') },
     { id: 'gomoku', cat: 'line', store: ['aicoding-gomoku', 'gomoku-online-name'], href: 'gomoku/', color: '#c48a4a', released: '2026-10-19', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'openings', 'variants', 'mobile'], total: { pz: 500, ls: 12 },
       name: N('五目並べ・連珠', 'Gomoku & Renju', '五子棋・连珠', '오목・렌주', 'Gomoku y Renju', 'Gomoku et Renju', 'Gomoku e Renju', 'Gomoku & Renju', 'गोमोकु और रेंजू', 'غوموكو ورينجو', 'Гомоку и рэндзю', '五子棋・連珠', 'Gomoku & Renju', 'Gomoku ve Renju') },
-    { id: 'dots', cat: 'line', store: ['dots-puzzles-', 'dots-lessons-', 'dots-openings-', 'dots-daily-', 'dots-rated-v1', 'dots-rules-', 'dots-online-name'], href: 'dots/', color: '#4cc3ff', released: '2026-10-18', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'openings', 'mobile'], total: { pz: 450, ls: 15 },
+    { id: 'dots', cat: 'paper', store: ['dots-puzzles-', 'dots-lessons-', 'dots-openings-', 'dots-daily-', 'dots-rated-v1', 'dots-rules-', 'dots-online-name'], href: 'dots/', color: '#4cc3ff', released: '2026-10-18', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'openings', 'mobile'], total: { pz: 450, ls: 15 },
       name: N('ドット・アンド・ボックス', 'Dots and Boxes', '点格棋', '도트 앤 박스', 'Puntos y cajas', 'Pipopipette', 'Pontinhos', 'Käsekästchen', 'डॉट्स एंड बॉक्सेज़', 'النقاط والمربعات', 'Точки и квадраты', '點格棋', 'Titik dan Kotak', 'Noktalar ve Kutular') },
     { id: 'connect4', cat: 'line', store: ['aicoding-connect4-v2', 'c4-rated-v1', 'connect4-online-name'], href: 'connect4/', color: '#ff6b6b', released: '2026-10-18', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'mobile'], total: { pz: 306, ls: 23 },
       name: N('コネクトフォー', 'Connect Four', '四子棋', '커넥트 포', 'Conecta 4', 'Puissance 4', 'Lig 4', 'Vier gewinnt', 'कनेक्ट फ़ोर', 'أربعة في صف', 'Четыре в ряд', '四子棋', 'Connect Four', 'Dört Bağla') },
@@ -136,7 +136,7 @@
   ];
   GAMES.forEach(g => { g.icon = 'images/icons/' + (g.id === 'speedsudoku' ? 'speed-sudoku' : g.id) + '.svg' + (g.id === 'hanafuda' || g.id === 'hearts' || g.id === 'guandan' ? '?v=2' : ''); });   // (?v: the 2026-11-28 recolour)
   // cat: home-grid category chip — chess (shogi/chess-like) · line (line-up & territory) · race (dice race & sowing) · hist (historical: ancient games recreated) · puzzle
-  const CATS = ['chess', 'line', 'race', 'hist', 'action', 'puzzle', 'deduce', 'card'];   // (deduce 推理・数あて: ヒット＆ブロー, 2026-11-16)
+  const CATS = ['chess', 'line', 'paper', 'race', 'hist', 'action', 'puzzle', 'deduce', 'card'];   // (deduce 推理・数あて: ヒット＆ブロー, 2026-11-16)
   // sound effects on/off for every page of the series (localStorage 'atlas-sfx': '0' = off)
   const sfxOn = () => { try { return localStorage.getItem('atlas-sfx') !== '0'; } catch (e) { return true; } };
   // store: localStorage key prefixes that belong to the game. The shared account (shared/atlas-account.js)
