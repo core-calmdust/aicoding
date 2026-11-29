@@ -78,8 +78,9 @@ function botAct(r, p) {
 const R = () => A.R;
 const myTurn = () => R() && R().phase === 'turn' && R().cur === 0 && A.UI && A.UI.wait;
 const myClaim = () => R() && R().phase === 'claim' && A.UI && A.UI.wait && A.UI.wait.kind === 'claim';
-const live = st => !st ? false : st.k === 'task' ? (st.on === 'claim' ? myClaim() : myTurn()) : st.k === 'result' ? !!$('.modal .res') : true;
-const blocking = st => st && (st.k === 'info' || st.k === 'quiz') ;
+const live = st => !st ? false : st.k === 'task' ? (okShown || (st.on === 'claim' ? myClaim() : myTurn())) : st.k === 'result' ? !!$('.modal .res') : true;
+const blocking = st => st && (st.k === 'info' || st.k === 'quiz' || (st.k === 'task' && okShown));   // (正解の説明を読んでいるあいだは卓を止める)
+const lastStop = () => { const S0 = stage(); return S0 && S0.end === 'stop' && idx === S0.steps.length - 1; };
 function open(id) {
   if (!id && window.GBLessonData) id = GBLessonData.nextOpen(A.DB.ls || {});
   const L = window.GBLessonData && GBLessonData.find(id);
@@ -107,7 +108,7 @@ function allow(r, a) {
   if (st.on === 'turn' && r.phase === 'claim') { if (a.type === 'pass') return true; wrong = U('stayPass'); draw(); return false; }
   if (judge(st, a)) {
     mark(true); okShown = true; wrong = ''; hintOn = false; draw(); if (A.SND) A.SND.ok();
-    clearTimeout(autoT); autoT = setTimeout(advance, 1900);
+    clearTimeout(autoT); if (!lastStop()) autoT = setTimeout(advance, 1900);   // (練習問題の最後の課題は、説明を読んで「次へ」)
     // 最後の手順で止めるステージ：打牌はそのまま通し、止めるのは次へ進むとき
     return true;
   }
@@ -136,7 +137,7 @@ function advance() {
 }
 function next() {   // 吹き出しの「次へ」（info・結果）
   const st = cur();
-  if (st && (st.k === 'task' || (st.k === 'quiz' && !okShown))) return;   // (前の問題の「次へ」が残っていても、答える前の問題は飛ばさない)
+  if (st && ((st.k === 'task' || st.k === 'quiz') && !okShown)) return;   // (前の問題の「次へ」が残っていても、答える前の問題は飛ばさない)
   if (st && st.k === 'result') { if (resRes) { const f = resRes; resRes = null; A.closeModal(); idx = st ? idx + 1 : idx; f(); } return; }
   advance();
 }
@@ -205,7 +206,7 @@ function draw() {
   const wrongLine = wrong ? `<p class="tu-no">${rich(wrong)}</p>` : '';
   let body = `<p>${rich(TX(st.say))}</p>`;
   if (st.k === 'quiz') body += `<div class="ls-opts">${st.opts.map((o, i) => `<button class="btn${quizPick === i ? (i === st.ans ? ' ok' : ' no') : ''}" data-opt="${i}"${okShown ? ' disabled' : ''}>${rich(TX(o))}</button>`).join('')}</div>`;
-  const btn = (st.k === 'info' || st.k === 'result' || (st.k === 'quiz' && okShown)) ? `<div class="btns"><button class="btn pri" data-next>${esc(U('next'))}</button></div>` : '';
+  const btn = (st.k === 'info' || st.k === 'result' || (st.k === 'quiz' && okShown) || (st.k === 'task' && okShown && lastStop())) ? `<div class="btns"><button class="btn pri" data-next>${esc(U('next'))}</button></div>` : '';
   layer.innerHTML = `<svg class="tu-veil" width="${W}" height="${H}"><defs><mask id="lsM"><rect width="${W}" height="${H}" fill="white"/>${holes}</mask></defs><rect width="${W}" height="${H}" fill="rgba(20,6,10,${st.k === 'info' || st.k === 'quiz' ? .45 : .28})" mask="url(#lsM)"/></svg>`
     + rings.map(r => `<i class="tu-ring" style="left:${r.l}px;top:${r.t}px;width:${r.r - r.l}px;height:${r.b - r.t}px"></i>`).join('')
     + `<div class="tu-bub ls-bub${st.center || (st.k === 'info' && !rings.length) || st.k === 'quiz' ? ' center' : ''}"><div class="tu-top"><img class="ls-g" src="../images/atlas/av/chun-0.webp" alt=""><b>${esc(head)}</b><em class="ls-n">${esc(TX(LS.title))}</em><span>${esc(prog)}</span><button class="tu-x" data-x aria-label="close">×</button></div>${body}${wrongLine}${okLine}${btn}</div>`;
