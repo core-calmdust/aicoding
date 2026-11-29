@@ -1562,15 +1562,15 @@
   /* ---------- help and options ---------- */
   function showRules(first) {
     return sheet(`<h3>遊び方</h3>
-      <p>あなたは、人狼が紛れこんだ閉ざされた場所に居合わせた。毎晩、人狼はひとりを襲う。昼のあいだに手がかりを集め、集会で投票し、人狼をひとりずつ追放していく。人狼をすべて追放すれば解決。人狼の数が人間の数に並べば、もう止められない。</p>
-      <div class="promise"><b>一、痕跡は嘘をつかない</b>現場に残った足跡・匂い・手の跡は、その夜に襲った人狼のもの。外れることはない。</div>
-      <div class="promise"><b>二、物は嘘をつくことがある</b>現場に落ちていた持ち物は、本当に落としたのかもしれないし、狼が罪をなすりつけるために置いたのかもしれない。</div>
-      <div class="promise"><b>三、人間は他人のことで嘘をつかない</b>人間が見たと言う人影や人の姿は本当のこと。ただし、秘密を隠すために自分がどこにいたかは偽ることがある。人狼と狂人は何でも偽る。夜の暗がりで見えるのは、自分のいる場所と、そのとなりの場所だけ（場所の札の「見える：」）。</div>
+      <p>人狼が紛れこんだ閉ざされた場所で、毎晩ひとりが襲われる。昼に手がかりを集め、集会の投票で人狼を追放していく。人狼をすべて追放すれば解決。人狼が人間と同じ数になれば負け。</p>
+      <div class="promise"><b>一、痕跡は嘘をつかない</b>現場の足跡・匂い・手の跡は、その夜の人狼のもの。</div>
+      <div class="promise"><b>二、物は嘘をつくことがある</b>落ちていた持ち物は、狼が置いた罠かもしれない。</div>
+      <div class="promise"><b>三、人間は他人のことで嘘をつかない</b>人間が見た人影や人の姿は本当。ただし、自分の居場所は偽ることがある。人狼と狂人は何でも偽る。夜に見えるのは、自分の場所ととなりの場所だけ。</div>
       ${st && st.rulesNote ? `<div class="promise"><b>この物語のしくみ</b>${esc(st.rulesNote)}</div>` : ''}
-      <p><b>一日の流れ</b>　朝：夜の出来事 → 昼：場所を調べる・話を聞く（行動は1日3回、村人は4回）→ 集会：痕跡を示す・名乗る・聞き取り・名指し・呼びかけ・矛盾を突く → 投票 → 夜：役の力を使う。</p>
-      <p><b>むずかしさ</b>　入門から中級までは、はじめに配役（狼の数と、どの役が何人いるか）が明かされる。入門では、手帳が痕跡に合う特徴を赤く示してくれる。上級と悪夢で明かされるのは、狼の数と物語の役（妖狐・猫又など）だけ。上級は占い師が必ずいて、狂人は0〜1人。悪夢は占い師もいないことがあり、狂人は0〜2人。霊媒師や狩人は、いるかどうかわからない。今回の顔ぶれは、終幕で明かされる。</p>
-      <p><b>推理手帳</b>（右上の帳面）に、人物の特徴・痕跡・証言・投票が自動で書きとめられる。白・灰・黒の印は自分用のメモ。</p>
-      <p><b>キー</b>　Enter・スペース：文章を送る　F：フルスクリーンの入／切</p>
+      <p><b>一日</b>　朝：夜の出来事 → 昼：調べる・話を聞く（1日3回、村人は4回）→ 集会と投票 → 夜：役の力を使う</p>
+      <p><b>むずかしさ</b>　中級までは配役が明かされる（入門は、手帳が痕跡に合う特徴を赤く示す）。上級と悪夢は、狼の数と物語の役だけ。上級は占い師が必ずいて狂人0〜1人、悪夢は占い師がいないこともあり狂人0〜2人。</p>
+      <p><b>手帳</b>（右上）に特徴・痕跡・証言・投票が自動で書きとめられる。白・灰・黒の印は自分用のメモ。</p>
+      <p><b>キー</b>　Enter・スペース：送る　F：フルスクリーン</p>
       <div class="foot"><button class="btn pri" data-x>${first ? '幕を開ける' : '閉じる'}</button></div>`, box => box.querySelectorAll('[data-x]').forEach(b => b.onclick = () => closeSheet(true)));
   }
   // フルスクリーン（設定とFキー）。iPhone の Safari のように使えない環境では設定に出さない
@@ -1587,7 +1587,7 @@
       <div class="set-row"><span>音楽</span><input type="range" class="vol" data-vol="bgm" min="0" max="100" step="5" value="${Math.round(SND.musicVol * 100)}" aria-label="音楽の音量"></div>
       <div class="set-row"><span>効果音<small>話し声も含む</small></span><input type="range" class="vol" data-vol="sfx" min="0" max="100" step="5" value="${Math.round(SND.sfxVol * 100)}" aria-label="効果音の音量"></div>
       ${FS() ? `<div class="set-row"><span>フルスクリーン</span><div class="seg" data-k="fs"><button data-v="1" class="${isFS() ? 'on' : ''}">オン</button><button data-v="0" class="${isFS() ? '' : 'on'}">オフ</button></div></div>` : ''}
-      <div class="foot" style="justify-content:space-between;align-items:center">${S && G.scr === 'play' ? '<button class="btn" data-quit>この物語をやめてタイトルへ</button>' : '<span></span>'}<button class="btn pri" data-x>閉じる</button></div>`, box => {
+      <div class="foot" style="justify-content:space-between;align-items:center">${S && G.scr === 'play' ? '<button class="btn" data-quit>タイトルへ</button>' : '<span></span>'}<button class="btn pri" data-x>閉じる</button></div>`, box => {
       box.querySelectorAll('[data-x]').forEach(b => b.onclick = () => closeSheet());
       box.querySelectorAll('.seg').forEach(s => s.querySelectorAll('button').forEach(b => b.onclick = () => {
         const k = s.dataset.k, v = b.dataset.v;

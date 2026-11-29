@@ -14,11 +14,12 @@
     const st = $('stage'); if (!st || $('cam')) return;
     cam = document.createElement('div'); cam.id = 'cam';
     for (const id of ['scene', 'floor', 'cast', 'fx']) { const e = $(id); if (e) cam.appendChild(e); }
-    st.insertBefore(cam, $('roster'));
-    shade = document.createElement('div'); shade.id = 'cineShade'; st.insertBefore(shade, $('roster'));
-    bloom = document.createElement('div'); bloom.id = 'cineBloom'; st.insertBefore(bloom, $('roster'));
-    cv = document.createElement('canvas'); cv.id = 'cineSky'; st.insertBefore(cv, $('roster')); cx = cv.getContext('2d');
-    grain = document.createElement('div'); grain.id = 'cineGrain'; st.insertBefore(grain, $('roster'));
+    const R0 = () => { const r = $('roster'); return r && r.parentNode === st ? r : null; };   // on a phone the roster lives in the strip under the stage, not on it
+    st.insertBefore(cam, R0());
+    shade = document.createElement('div'); shade.id = 'cineShade'; st.insertBefore(shade, R0());
+    bloom = document.createElement('div'); bloom.id = 'cineBloom'; st.insertBefore(bloom, R0());
+    cv = document.createElement('canvas'); cv.id = 'cineSky'; st.insertBefore(cv, R0()); cx = cv.getContext('2d');
+    grain = document.createElement('div'); grain.id = 'cineGrain'; st.insertBefore(grain, R0());
     // film grain: a few noise tiles made once
     const tiles = []; for (let k = 0; k < 4; k++) { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), im = g.createImageData(256, 256); for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() < .5 ? 0 : 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = Math.random() * Math.random() * 34; /* the same light grain as the theater (影絵芝居) */ } g.putImageData(im, 0, 0); tiles.push(c.toDataURL()); }
     grain.style.setProperty('--g0', `url(${tiles[0]})`); grain.style.setProperty('--g1', `url(${tiles[1]})`); grain.style.setProperty('--g2', `url(${tiles[2]})`); grain.style.setProperty('--g3', `url(${tiles[3]})`);
@@ -42,6 +43,7 @@
   }
   // where an element will stand once it stops sliding, in the camera's own coordinates (a hidden copy, no transition)
   function finalRect(el) {
+    if (!el || !el.parentNode) return null;   // the puppet left the stage before the camera got to it
     const probe = el.cloneNode(true); probe.style.transition = 'none'; probe.style.visibility = 'hidden';
     probe.querySelectorAll('*').forEach(e => { e.style.transition = 'none'; e.style.animation = 'none'; });
     el.parentNode.appendChild(probe);
@@ -98,8 +100,9 @@
       s = Math.max(1.06, Math.min(s, (v.w * .92) / Math.max(1, R - L)));
     }
     let lx = null, ly = null;
-    if (o.el) {
-      const r = finalRect(o.el), sx = r.x + r.w / 2;
+    const r = o.el ? finalRect(o.el) : null;
+    if (r) {
+      const sx = r.x + r.w / 2;
       cx = cx * .7 + sx * .3;   // lean toward the voice, but keep the room
       s = Math.min(s * 1.02, v.phone ? 1.14 : 1.17);
       lx = sx; ly = r.y + r.h * .22;
@@ -211,7 +214,7 @@
     const D = (wolfHTML.match(/ d="([^"]+)"/) || [])[1];
     if (!active() || !D) return null;
     const d = document.createElement('div'); d.className = 'run cine-gallop'; fx.appendChild(d);
-    const lens = document.createElement('div'); lens.className = 'cine-lens'; $('stage').insertBefore(lens, $('roster'));
+    const lens = document.createElement('div'); lens.className = 'cine-lens'; { const st = $('stage'), r = $('roster'); st.insertBefore(lens, r && r.parentNode === st ? r : null); }
     const t0 = performance.now();
     return new Promise(res => {
       const step = () => {
