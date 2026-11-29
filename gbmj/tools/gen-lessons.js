@@ -35,6 +35,65 @@ const ALL = [...Array(34).keys()];
 const PL = GBAI.PLANS;
 const fam = { hys: p => /^hys\d$/.test(p.id), qys: p => /^qys\d$/.test(p.id), pph: p => p.id === 'pph', wmq: p => p.id === 'wmq', sstx: p => /^sstx/.test(p.id), hl: p => /^hl\d/.test(p.id), ql: p => /^ql\d/.test(p.id), qd: p => p.id === 'qd', sbg: p => /^sbg/.test(p.id), ysbg: p => /^ysbg/.test(p.id), dyw: p => p.id === 'dyw' };
 function famDist(key, c13) { let d = 99; for (const p of PL) if (fam[key](p)) d = Math.min(d, GBAI.planShanten(p, c13, [])); return d; }
+// ---------------------------------------------------------------- 向聴数の言い方・速さ・形の分け方（番の狙い方と手の進め方で使う）
+const SHJ = d => d <= 0 ? '聴牌' : ['一向聴', '二向聴', '三向聴', '四向聴'][d - 1];
+const SHE = d => d <= 0 ? 'ready' : ['one', 'two', 'three', 'four'][d - 1] + ' away from ready';
+const SHP = d => d <= 0 ? '' : `（聴牌まであと${d}枚）`;   // 初めて言うときの言いかえ
+const tilesOf = c => { const ts = []; c.forEach((n, t) => { for (let j = 0; j < n; j++) ts.push(t); }); return ts; };
+const TJ = ts => '［' + ts.map(NM).join(' ') + '］', TE = ts => '[' + ts.map(NM).join(' ') + ']';
+const TJs = ts => ts.map(t => '［' + NM(t) + '］').join(''), TEs = ts => ts.map(t => '[' + NM(t) + ']').join(' ');
+// 速さ：向聴数と受け入れ（normalOnly＝4面子1雀頭だけ、ふだんは七対の向聴数も見て小さい方）
+function speed(c13, normalOnly) {
+  const f = cc => normalOnly ? MJ.shantenNormal(cc, 0) : Math.min(MJ.shantenNormal(cc, 0), GB.shantenPairs(cc));
+  const sh = f(c13); let n = 0; const ts = [];
+  for (let x = 0; x < 34; x++) if (c13[x] < 4) { c13[x]++; if (f(c13) < sh) { n += 5 - c13[x]; ts.push(x); } c13[x]--; }
+  return { sh, n, ts };
+}
+// 4面子1雀頭（k 面子＋雀頭）の分け方で、向聴数がいちばん小さくなるものを全部（説明に使う。数は engine の向聴数と同じ）
+function decomps(c, k) {
+  const cc = c.slice(), cur = []; let best = 99; const res = new Map();
+  (function rec(i, M, T, P) {
+    while (i < 34 && !cc[i]) i++;
+    if (i >= 34) { const s = 2 * k - 2 * M - Math.min(T, k - M) - P; const key = cur.map(g => g.g + g.ts.join('.')).sort().join('|'); if (s < best) { best = s; res.clear(); } if (s === best && res.size < 300) res.set(key, cur.slice()); return; }
+    const take = (g, ts, dM, dT, dP) => { for (const t of ts) cc[t]--; cur.push({ g, ts }); rec(i, M + dM, T + dT, P + dP); cur.pop(); for (const t of ts) cc[t]++; };
+    if (M < k) { if (cc[i] >= 3) take('pung', [i, i, i], 1, 0, 0); if (i < 27 && i % 9 <= 6 && cc[i + 1] && cc[i + 2]) take('chow', [i, i + 1, i + 2], 1, 0, 0); }
+    if (cc[i] >= 2) { if (!P) take('pair', [i, i], 0, 0, 1); if (M + T < k) take('pp', [i, i], 0, 1, 0); }
+    if (M + T < k && i < 27) { if (i % 9 <= 7 && cc[i + 1]) take('ta', [i, i + 1], 0, 1, 0); if (i % 9 <= 6 && cc[i + 2]) take('ka', [i, i + 2], 0, 1, 0); }
+    take('one', [i], 0, 0, 0);
+  })(0, 0, 0, 0);
+  return { sh: Math.max(-1, best), list: [...res.values()] };
+}
+const isRyan = g => g.g === 'ta' && g.ts[0] % 9 >= 1 && g.ts[0] % 9 <= 6;
+// 形の名前（ja/en）
+function groupName(g) {
+  const J = TJ(g.ts), E = TE(g.ts);
+  switch (g.g) {
+    case 'pung': return S(`${J}の刻子`, `the pung ${E}`);
+    case 'chow': return S(`${J}の順子`, `the chow ${E}`);
+    case 'pair': return S(`雀頭の${J}`, `the pair ${E}`);
+    case 'pp': return S(`${J}の対子`, `the pair ${E}`);
+    case 'ta': return isRyan(g) ? S(`${J}の両面`, `the open wait ${E}`) : S(`${J}の辺張`, `the edge wait ${E}`);
+    case 'ka': return S(`${J}の嵌張`, `the closed wait ${E}`);
+  }
+  return null;
+}
+// 聴牌の待ちと点（ロン・ツモ）
+function waitInfo(c13) {
+  const ts = tilesOf(c13);
+  return GBFan.waits(ts, 0).filter(w => c13[w] < 4).map(w => {
+    const r = GBFan.calc({ melds: [], hand: ts, win: w, tsumo: false, flowers: 0, seat: 0, round: 0 }), z = GBFan.calc({ melds: [], hand: ts, win: w, tsumo: true, flowers: 0, seat: 0, round: 0 });
+    return { w, ron: r.ok ? r.pts : 0, tsumo: z.ok ? z.pts : 0, fans: r.ok ? r.fans.map(f => f.id) : [], left: 4 - c13[w] };
+  });
+}
+// 8点で上がれる見込み：聴牌ならツモで8点の待ちがある、一向聴なら手が進む牌のどれかで、そういう聴牌になれる
+function can8(c13, sh) {
+  if (sh <= 0) return waitInfo(c13).some(w => w.tsumo >= 8);
+  if (sh >= 2) return true;
+  for (let x = 0; x < 34; x++) if (c13[x] < 4) { c13[x]++; let ok = false;
+    if (MJ.shantenNormal(c13, 0) < sh) for (let y = 0; y < 34 && !ok; y++) if (c13[y]) { c13[y]--; if (MJ.shantenNormal(c13, 0) === 0 && waitInfo(c13).some(w => w.tsumo >= 8)) ok = true; c13[y]++; }
+    c13[x]--; if (ok) return true; }
+  return false;
+}
 // ---------------------------------------------------------------- 1つの打牌問題
 function discardProblem(hand14, score, better) {   // score(c13) → 値（小さいほど良い）。answers：最良の牌の種類
   const c = counts(hand14), types = [...new Set(hand14)];
@@ -49,171 +108,359 @@ const pick = (rand, a) => a[Math.floor(rand() * a.length)];
 const OPJ = ['正解！', 'そのとおり！', 'ばっちり！', 'お見事！', 'いいね！', 'さすが！'], OPE = ['Right!', 'Exactly!', 'Spot on!', 'Nicely done!', 'Good call!', 'Well played!'];
 const OP = k => S(OPJ[k % OPJ.length], OPE[k % OPE.length]);
 const AJ = ts => ts.map(t => '［' + NM(t) + '］').join('か'), AE = ts => ts.map(t => '[' + NM(t) + ']').join(' or ');
+const AJM = ts => ts.map(t => '［' + NM(t) + '］').join('も'), AEN = ts => ts.map(t => '[' + NM(t) + ']').join(' and ');
+const WTJ = ws => ws.map(w => '［' + NM(w.w) + '］').join(''), WTE = ws => ws.map(w => '[' + NM(w.w) + ']').join(' ');
 // ---------------------------------------------------------------- レッスン：番の狙い方
+// 目標の順子（core から2枚抜いたもの）に、面子1つ・雀頭1つ・ばらの牌を足して14枚にする（pool：足す牌の候補）
+function fillHand(rand, h, pool) {
+  const P = pool || ALL, t = P[Math.floor(rand() * P.length)];
+  if (t < 27 && t % 9 <= 6 && rand() < .5) h.push(t, t + 1, t + 2); else h.push(t, t, t);
+  const p = P[Math.floor(rand() * P.length)]; h.push(p, p);
+  return h.concat(deal(rand, 14 - h.length, ALL)).slice(0, 14);
+}
 const PLAN_LS = [
   { id: 'p1', key: 'hys', fan: 50, title: S('混一色を狙う', 'Aim for Half Flush'), point: S('1色＋字牌だけで6点', 'One suit plus honours: 6 points'),
-    intro: [S('「混一色」は、萬子・筒子・索子のうち1色と字牌だけで作る手。6点だから、箭刻や門前清（2点）がつけば8点になるよ。', 'Half Flush uses one suit plus honours only. It\'s 6 points, so a dragon pung or Fully Concealed (2) makes 8.'),
-      S('ほかの色の牌は使えない。手の中で多い色を1つ決めて、ほかの色から捨てていこう。', 'Other suits are no use. Pick the suit you hold most of and throw the others.')],
+    intro: [S('「混一色」は、萬子・筒子・索子のうち1色と字牌だけで作る手。6点だから、箭刻（2点）や、鳴かずに上がる門前清（ロン2点・ツモなら不求人4点）で8点になるよ。', 'Half Flush uses one suit plus honours only. It\'s 6 points: add a Dragon Pung (2), Concealed Hand (2, by ron) or Fully Concealed Hand (4, by tsumo) to reach 8.'),
+      S('ほかの色の牌は使えない。手の中で多い色を1つ決めて、ほかの色から捨てていこう。', 'Other suits are no use. Pick the suit you hold most of and throw the others first.')],
     gen: rand => { const s = Math.floor(rand() * 3), main = ALL.filter(t => t < 27 && (t / 9 | 0) === s), hon = ALL.filter(t => t >= 27), off = ALL.filter(t => t < 27 && (t / 9 | 0) !== s);
-      return deal(rand, 9 + Math.floor(rand() * 2), main).concat(deal(rand, 3, hon)).concat(deal(rand, 1 + Math.floor(rand() * 2), off)).slice(0, 14); } },
+      return deal(rand, 9 + Math.floor(rand() * 2), main).concat(deal(rand, 3 + Math.floor(rand() * 2), hon)).concat(deal(rand, Math.floor(rand() * 3), off)).slice(0, 14); } },
   { id: 'p2', key: 'qys', fan: 22, title: S('清一色を狙う', 'Aim for Full Flush'), point: S('1色だけで24点', 'One suit only: 24 points'),
     intro: [S('「清一色」は1色だけで作る手。字牌も使えない、そのかわり24点の大きな番だよ。', 'Full Flush uses a single suit — no honours — and is worth a big 24 points.'), S('ほかの色の牌と字牌を捨てて、1色に集めよう。', 'Throw the other suits and the honours, and gather one suit.')],
     gen: rand => { const s = Math.floor(rand() * 3), main = ALL.filter(t => t < 27 && (t / 9 | 0) === s), other = ALL.filter(t => !(t < 27 && (t / 9 | 0) === s));
-      return deal(rand, 11 + Math.floor(rand() * 2), main).concat(deal(rand, 2, other)).slice(0, 14); } },
+      const k = Math.floor(rand() * 3); return deal(rand, 14 - k, main).concat(deal(rand, k, other)).slice(0, 14); } },
   { id: 'p3', key: 'pph', fan: 49, multi: true, title: S('碰碰和を狙う', 'Aim for All Pungs'), point: S('刻子4つで6点', 'Four pungs: 6 points'),
     intro: [S('「碰碰和」は、順子を使わず刻子（同じ牌3枚）4つと雀頭で作る手。6点。対子がたくさんあるときの狙いだよ。', 'All Pungs: four pungs and a pair, no chows. 6 points — aim for it when you hold many pairs.'), S('対子は残して、ひとりぼっちの牌から捨てよう。', 'Keep the pairs and throw the loners.')],
-    gen: rand => { const pairs = deal(rand, 5, ALL.filter((t, i) => true)).filter((t, i, a) => a.indexOf(t) === i).slice(0, 4); const h = []; pairs.forEach((t, i) => { h.push(t, t); if (i < 1) h.push(t); }); return h.concat(deal(rand, 14 - h.length, ALL.filter(t => !pairs.includes(t)))).slice(0, 14); } },
+    gen: rand => { const pairs = deal(rand, 6, ALL).filter((t, i, a) => a.indexOf(t) === i).slice(0, 4), np = 1 + Math.floor(rand() * 3); const h = []; pairs.forEach((t, i) => { h.push(t, t); if (i < np) h.push(t); }); return h.concat(deal(rand, 14 - h.length, ALL.filter(t => !pairs.includes(t)))).slice(0, 14); } },
   { id: 'p4', key: 'wmq', fan: 52, title: S('五門斉を狙う', 'Aim for All Types'), point: S('萬筒索・風・三元を全部使って6点', 'Characters, dots, bamboo, a wind and a dragon: 6 points'),
-    intro: [S('「五門斉」は、萬子・筒子・索子・風牌・三元牌の5種類をぜんぶ使う手。6点。どれか1種類でも欠けたら成り立たないよ。', 'All Types uses all five kinds: characters, dots, bamboo, a wind and a dragon. 6 points — miss one kind and it\'s gone.'), S('1枚しかない種類を捨てると五門斉が遠くなる。同じ種類が多いところから捨てよう。', 'If a kind has only one tile, keep it. Throw from kinds you have plenty of.')],
-    gen: rand => deal(rand, 14, ALL) },
+    intro: [S('「五門斉」は、萬子・筒子・索子・風牌・三元牌の5種類をぜんぶ使う手。6点。4つの面子と雀頭を、5つの種類に1つずつ割りふるよ。', 'All Types uses all five kinds: characters, dots, bamboo, a wind and a dragon. 6 points — one set or the pair in each kind.'), S('1枚しかない種類を捨てると五門斉が遠くなる。牌が多すぎる種類から捨てよう。', 'If a kind has only one tile, keep it. Throw from a kind that has more than it needs.')],
+    gen: rand => { const KR = [[0, 9], [9, 18], [18, 27], [27, 31], [31, 34]], pk = Math.floor(rand() * 5), h = [];
+      KR.forEach(([a, b], k) => { const t = a + Math.floor(rand() * (b - a)); if (k === pk) h.push(t, t); else if (k < 3 && t % 9 <= 6 && rand() < .65) h.push(t, t + 1, t + 2); else h.push(t, t, t); });
+      for (let j = 0, n = 2 + Math.floor(rand() * 2); j < n; j++) h.splice(Math.floor(rand() * h.length), 1);
+      return h.concat(deal(rand, 14 - h.length, ALL)).slice(0, 14); } },
   { id: 'p5', key: 'sstx', fan: 41, blocks: true, title: S('三色三同順を狙う', 'Aim for Mixed Triple Chow'), point: S('萬筒索で同じ数の順子、8点', 'The same chow in all three suits: 8 points'),
     intro: [S('「三色三同順」は、萬子・筒子・索子で同じ数の順子（たとえば［1m 2m 3m 1p 2p 3p 1s 2s 3s］）を作る手。これだけで8点！', 'Mixed Triple Chow: the same chow in all three suits, like [1m 2m 3m 1p 2p 3p 1s 2s 3s]. That alone is 8 points!'), S('どの数の三同順が近いかを見て、関係ない牌から捨てよう。', 'See which number is closest and throw what doesn\'t belong.')],
-    gen: rand => { const b = Math.floor(rand() * 7), core = [b, b + 1, b + 2, 9 + b, 10 + b, 11 + b, 18 + b, 19 + b, 20 + b]; const drop = Math.floor(rand() * 9); const h = core.filter((x, i) => i !== drop && i !== (drop + 4) % 9); return h.concat(deal(rand, 14 - h.length, ALL)).slice(0, 14); } },
+    gen: rand => { const b = Math.floor(rand() * 7), core = [b, b + 1, b + 2, 9 + b, 10 + b, 11 + b, 18 + b, 19 + b, 20 + b]; const drop = Math.floor(rand() * 9); const h = core.filter((x, i) => i !== drop && i !== (drop + 4) % 9); return fillHand(rand, h); } },
   { id: 'p6', key: 'hl', fan: 39, blocks: true, title: S('花龍を狙う', 'Aim for Mixed Straight'), point: S('123・456・789を3色でばらばらに、8点', '123, 456, 789 in three different suits: 8 points'),
     intro: [S('「花龍」は、123・456・789の3つの順子を、萬子・筒子・索子に1つずつ分けて作る手。8点！', 'Mixed Straight: 123, 456 and 789, one in each suit. 8 points!'), S('どの色にどの順子を割り当てるかを決めて、使わない牌を捨てよう。', 'Decide which suit gets which run, and throw the tiles you won\'t use.')],
-    gen: rand => { const perm = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]][Math.floor(rand() * 6)]; const core = []; perm.forEach((s, k) => core.push(s * 9 + k * 3, s * 9 + k * 3 + 1, s * 9 + k * 3 + 2)); const drop = Math.floor(rand() * 9); const h = core.filter((x, i) => i !== drop && i !== (drop + 5) % 9); return h.concat(deal(rand, 14 - h.length, ALL)).slice(0, 14); } },
+    gen: rand => { const perm = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]][Math.floor(rand() * 6)]; const core = []; perm.forEach((s, k) => core.push(s * 9 + k * 3, s * 9 + k * 3 + 1, s * 9 + k * 3 + 2)); const drop = Math.floor(rand() * 9); const h = core.filter((x, i) => i !== drop && i !== (drop + 5) % 9); return fillHand(rand, h); } },
   { id: 'p7', key: 'ql', fan: 28, blocks: true, title: S('清龍を狙う', 'Aim for Pure Straight'), point: S('1色で123・456・789、16点', '123, 456, 789 in one suit: 16 points'),
-    intro: [S('「清龍」は、同じ色で123・456・789の3つの順子を作る手。16点の大物だよ。', 'Pure Straight: 123, 456 and 789 all in one suit. A big 16 points.'), S('その色の1〜9を集めて、関係のない牌から捨てよう。', 'Collect 1 to 9 of that suit and throw the rest.')],
-    gen: rand => { const s = Math.floor(rand() * 3), core = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => s * 9 + n); const drop = Math.floor(rand() * 9); const h = core.filter((x, i) => i !== drop && i !== (drop + 4) % 9); return h.concat(deal(rand, 14 - h.length, ALL)).slice(0, 14); } },
+    intro: [S('「清龍」は、同じ色で123・456・789の3つの順子を作る手。16点の大物だよ。', 'Pure Straight: 123, 456 and 789 all in one suit. A big 16 points.'), S('その色の1〜9を1枚ずつ集めよう。重なった牌は、残りの面子と雀頭に使えるかを見てから捨てよう。', 'Collect one each of 1 to 9 in that suit. With doubled tiles, check whether the last set or the pair needs them before you throw one.')],
+    gen: rand => { const s = Math.floor(rand() * 3), core = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => s * 9 + n); const drop = Math.floor(rand() * 9); const h = core.filter((x, i) => i !== drop && i !== (drop + 4) % 9); return fillHand(rand, h, ALL.filter(t => (t / 9 | 0) !== s || t >= 27)); } },
   { id: 'p8', key: 'qd', fan: 19, multi: true, title: S('七対を狙う', 'Aim for Seven Pairs'), point: S('対子7つで24点', 'Seven pairs: 24 points'),
-    intro: [S('「七対」は対子（同じ牌2枚）を7つそろえる手。24点！ 面子を作らなくていいから、対子が多いときに狙えるよ。', 'Seven Pairs: seven pairs, worth 24! No sets needed, so go for it when you have lots of pairs.'), S('対子は残して、1枚しかない牌から捨てよう。同じ牌3枚は1枚多い。', 'Keep the pairs and throw singles. Three of a kind has one tile too many.')],
-    gen: rand => { const ps = deal(rand, 9, ALL).filter((t, i, a) => a.indexOf(t) === i).slice(0, rand() < .5 ? 6 : 5); if (ps.length === 5) ps.push(ps[0]); const h = []; ps.forEach(t => h.push(t, t)); return h.concat(deal(rand, 14 - h.length, ALL.filter(t => !ps.includes(t)))).slice(0, 14); } },
+    intro: [S('「七対」は対子（同じ牌2枚）を7つそろえる手。24点！ 面子を作らなくていいから、対子が多いときに狙えるよ。', 'Seven Pairs: seven pairs, worth 24! No sets needed, so go for it when you have lots of pairs.'), S('国標では、同じ牌4枚を対子2組に数えていい（リーチ麻雀とちがうよ）。1枚しかない牌と、3枚ある牌の1枚が余り。', 'In Chinese Official rules, four of a kind counts as two pairs (unlike riichi). Singles are spare, and so is the third of three.')],
+    gen: rand => { const ps = deal(rand, 9, ALL).filter((t, i, a) => a.indexOf(t) === i).slice(0, rand() < .75 ? 6 : 5); if (ps.length === 5) ps.push(ps[0]); const h = []; ps.forEach(t => h.push(t, t)); return h.concat(deal(rand, 14 - h.length, ALL.filter(t => !ps.includes(t)))).slice(0, 14); } },
   { id: 'p9', key: 'sbg', fan: 51, blocks: true, title: S('三色三歩高を狙う', 'Aim for Mixed Shifted Chows'), point: S('3色で1つずつずれた順子、6点', 'Chows in three suits, each one step up: 6 points'),
-    intro: [S('「三色三歩高」は、萬子・筒子・索子で1つずつ数がずれた順子（たとえば［2m 3m 4m 3p 4p 5p 4s 5s 6s］）を作る手。6点だから、門前清や平和がつけば8点に届くよ。', 'Mixed Shifted Chows: one chow in each suit, each one step higher, like [2m 3m 4m 3p 4p 5p 4s 5s 6s]. It\'s 6 points — add Fully Concealed or All Chows to reach 8.'),
+    intro: [S('「三色三歩高」は、萬子・筒子・索子で1つずつ数がずれた順子（たとえば［2m 3m 4m 3p 4p 5p 4s 5s 6s］）を作る手。6点だから、門前清や平和がつけば8点に届くよ。', 'Mixed Shifted Chows: one chow in each suit, each one step higher, like [2m 3m 4m 3p 4p 5p 4s 5s 6s]. It\'s 6 points — add Concealed Hand (2) or All Chows (2) to reach 8.'),
       S('三色三同順とちがって、数がそろっていなくていい。どの3つの順子が近いかを見て、関係ない牌から捨てよう。', 'Unlike Mixed Triple Chow, the numbers step up. Find the three closest chows and throw what doesn\'t belong.')],
-    gen: rand => { const b = Math.floor(rand() * 5), pm = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]][Math.floor(rand() * 6)], core = []; pm.forEach((su, k) => core.push(su * 9 + b + k, su * 9 + b + k + 1, su * 9 + b + k + 2)); const drop = Math.floor(rand() * 9); const h = core.filter((x, i) => i !== drop && i !== (drop + 4) % 9); return h.concat(deal(rand, 14 - h.length, ALL)).slice(0, 14); } },
+    gen: rand => { const b = Math.floor(rand() * 5), pm = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]][Math.floor(rand() * 6)], core = []; pm.forEach((su, k) => core.push(su * 9 + b + k, su * 9 + b + k + 1, su * 9 + b + k + 2)); const drop = Math.floor(rand() * 9); const h = core.filter((x, i) => i !== drop && i !== (drop + 4) % 9); return fillHand(rand, h); } },
   { id: 'p10', key: 'ysbg', fan: 30, blocks: true, title: S('一色三歩高を狙う', 'Aim for Pure Shifted Chows'), point: S('1色でずれた順子3つ、16点', 'Three shifted chows in one suit: 16 points'),
     intro: [S('「一色三歩高」は、同じ色で1つずつ（または2つずつ）ずれた順子を3つ作る手。たとえば［1m 2m 3m 2m 3m 4m 3m 4m 5m］。16点もある！', 'Pure Shifted Chows: three chows in one suit, each one (or two) steps up, like [1m 2m 3m 2m 3m 4m 3m 4m 5m]. A big 16 points!'),
       S('同じ牌が2枚・3枚あっても、ずれた順子に使えることが多い。重なりを崩さないように、関係ない牌から捨てよう。', 'Doubled tiles often belong to the overlapping chows. Keep them, and throw what doesn\'t fit.')],
-    gen: rand => { const su = Math.floor(rand() * 3) * 9, st = rand() < .7 ? 1 : 2, b = Math.floor(rand() * (st === 1 ? 5 : 3)), core = []; for (let k = 0; k < 3; k++) core.push(su + b + k * st, su + b + k * st + 1, su + b + k * st + 2); const drop = Math.floor(rand() * 9); const h = core.filter((x, i) => i !== drop && i !== (drop + 4) % 9); return h.concat(deal(rand, 14 - h.length, ALL)).slice(0, 14); } },
+    gen: rand => { const s = Math.floor(rand() * 3), su = s * 9, st = rand() < .7 ? 1 : 2, b = Math.floor(rand() * (st === 1 ? 5 : 3)), core = []; for (let k = 0; k < 3; k++) core.push(su + b + k * st, su + b + k * st + 1, su + b + k * st + 2); const drop = Math.floor(rand() * 9); const h = core.filter((x, i) => i !== drop && i !== (drop + 4) % 9); return fillHand(rand, h, ALL.filter(t => (t / 9 | 0) !== s || t >= 27)); } },
   { id: 'p11', key: 'dyw', fan: 36, title: S('大于五を狙う', 'Aim for Upper Four'), point: S('6〜9の牌だけで12点', 'Only 6 to 9: 12 points'),
     intro: [S('「大于五」は、数牌の6・7・8・9だけで作る手。字牌も5以下も使えない、そのかわり12点。数が大きい牌ばかりの手で狙えるよ。', 'Upper Four uses only the number tiles 6, 7, 8 and 9 — no honours, nothing 5 or below. It\'s worth 12.'),
       S('色はばらばらでもいい。5以下の牌と字牌から捨てていこう。', 'Any suits are fine. Throw tiles of 5 or less, and honours.')],
-    gen: rand => { const hi = ALL.filter(t => t < 27 && t % 9 >= 5), lo = ALL.filter(t => !(t < 27 && t % 9 >= 5)); return deal(rand, 11 + Math.floor(rand() * 2), hi).concat(deal(rand, 3, lo)).slice(0, 14); } },
+    gen: rand => { const hi = ALL.filter(t => t < 27 && t % 9 >= 5), lo = ALL.filter(t => !(t < 27 && t % 9 >= 5)); const k = 1 + Math.floor(rand() * 3); return deal(rand, 14 - k, hi).concat(deal(rand, k, lo)).slice(0, 14); } },
 ];
 const SUITJ = ['萬子', '筒子', '索子'], SUITE = ['characters', 'dots', 'bamboo'];
-// その牌が目標の形のどこに入っているか（盤の事実：手の中の枚数・色）
-function planRole(key, t, c14) {
-  const n = c14[t], J = NM(t);
-  if (key === 'qd') return n >= 2 ? S(`［${J}］は対子の牌。`, `[${J}] is part of a pair.`) : null;
-  if (key === 'pph') return n >= 3 ? S(`［${J}］は刻子の牌。`, `[${J}] is part of a pung.`) : n === 2 ? S(`［${J}］は対子で、刻子のもと。`, `[${J}] is a pair — a pung in the making.`) : null;
-  if (key === 'hys') return t >= 27 ? S(`［${J}］は字牌で、混一色に使える。`, `[${J}] is an honour, which Half Flush can use.`) : S(`［${J}］は集めている${SUITJ[t / 9 | 0]}の牌。`, `[${J}] is in the suit you're collecting.`);
-  if (key === 'qys') return S(`［${J}］は集めている${SUITJ[t / 9 | 0]}の牌。`, `[${J}] is in the suit you're collecting.`);
+const KINDJ = ['萬子', '筒子', '索子', '風牌', '三元牌'], KINDE = ['characters', 'dots', 'bamboo', 'winds', 'dragons'];
+const KIND = t => t < 27 ? (t / 9 | 0) : t <= 30 ? 3 : 4, KRANGE = [[0, 9], [9, 18], [18, 27], [27, 31], [31, 34]];
+const FAMV = { qys: 24, qd: 24, ql: 16, ysbg: 16, dyw: 12, hl: 8, sstx: 8, hys: 6, pph: 6, wmq: 6, sbg: 6 };
+// 目標の形の組（答えのあとの13枚で、目標にいちばん近い分け方）：{ pl, groups:[{g, ts（目標の牌）, have（手にある牌）}] }
+function planShape(key, c13) {
+  let pl = null, d = 99; for (const p of PL) if (fam[key](p)) { const v = GBAI.planShanten(p, c13, []); if (v < d) { d = v; pl = p; } }
+  const groups = [];
+  if (pl.kind === 'chows') {
+    const r = c13.slice();
+    for (const b of pl.req) { const ts = [b, b + 1, b + 2], have = ts.filter(t => r[t] > 0 && r[t]-- > 0); groups.push({ g: 'req', ts, have }); }
+    const dd = decomps(r, 1).list[0] || []; for (const g of dd) if (g.g !== 'one') groups.push({ g: g.g, ts: g.ts, have: g.ts });
+  } else if (pl.kind === 'types') {
+    const kc = KRANGE.map(([a, b], k) => { let set = null, pair = null;
+      for (let t = a; t < b; t++) { const cand = [[t, t, t]].concat(k < 3 && t % 9 <= 6 ? [[t, t + 1, t + 2]] : []);
+        for (const ts of cand) { const have = []; const cc = c13.slice(); for (const u of ts) if (cc[u]) { cc[u]--; have.push(u); } if (!set || have.length > set.have.length) set = { g: ts[0] === ts[1] ? 'pung' : 'chow', ts, have }; }
+        const hp = Math.min(2, c13[t]); if (!pair || hp > pair.have.length) pair = { g: 'pair', ts: [t, t], have: Array(hp).fill(t) }; }
+      return { set, pair }; });
+    let bs = 99, pk = 0; for (let k = 0; k < 5; k++) { let s = 2 - kc[k].pair.have.length; for (let j = 0; j < 5; j++) if (j !== k) s += 3 - kc[j].set.have.length; if (s < bs) { bs = s; pk = k; } }
+    for (let k = 0; k < 5; k++) groups.push(Object.assign({ kind: k }, k === pk ? kc[k].pair : kc[k].set));
+  } else if (pl.kind === 'std' || pl.kind === 'pung') {
+    const cc = c13.slice(); if (pl.allow) for (let t = 0; t < 34; t++) if (!pl.allow.has(t)) cc[t] = 0;
+    if (pl.kind === 'pung') { for (let t = 0; t < 34; t++) if (cc[t] >= 3) groups.push({ g: 'pung', ts: [t, t, t], have: [t, t, t] }); else if (cc[t] === 2) groups.push({ g: 'pp', ts: [t, t], have: [t, t] }); }
+    else { const dd = decomps(cc, 4).list[0] || []; for (const g of dd) if (g.g !== 'one') groups.push({ g: g.g, ts: g.ts, have: g.ts }); }
+  } else if (pl.kind === 'pairs') { for (let t = 0; t < 34; t++) if (c13[t] >= 2) groups.push({ g: 'pp', ts: [t, t], have: [t, t] }); }
+  return { pl, d, groups };
+}
+// 牌がどの組に入っているか（説明の文）
+function roleOf(key, t, shape, c14, fanJ, fanE, k) {
+  const J = NM(t), g = shape.groups.find(x => x.have.includes(t)); k = k || 0;
+  if (key === 'qd') return c14[t] === 4 ? S(`［${J}］の4枚は対子2組分（国標ではOK）。`, `The four [${J}] count as two pairs here.`) : c14[t] >= 2 ? [S(`［${J}］は対子で、七対の1組。`, `[${J}] is a pair — one of your seven.`), S(`［${J}］はもうそろった対子。`, `[${J}] is a finished pair.`), S(`［${J}］の2枚は七対の1組になる。`, `Your two [${J}] make one of the seven pairs.`)][k % 3] : null;
+  if (key === 'pph') return c14[t] >= 3 ? [S(`［${J}］は刻子。`, `[${J}] is already a pung.`), S(`［${J}］はもうできた刻子。`, `[${J}] is a finished pung.`)][k % 2] : c14[t] === 2 ? [S(`［${J}］は対子で、刻子のもと。`, `[${J}] is a pair — a pung in the making.`), S(`［${J}］の対子は、もう1枚で刻子になる。`, `One more [${J}] turns this pair into a pung.`)][k % 2] : null;
+  if (key === 'wmq') { const k = KIND(t), gg = shape.groups.find(x => x.kind === k), same = c14.reduce((a, v, x) => a + (KIND(x) === k ? v : 0), 0);
+    if (same === 1) return S(`［${J}］は手の中でただ1枚の${KINDJ[k]}。`, `[${J}] is your only tile of ${KINDE[k]}.`);
+    if (gg && gg.have.includes(t)) { const rest = gg.ts.slice(); for (const u of gg.have) rest.splice(rest.indexOf(u), 1); const mj = rest.length ? `（あと${TJ(rest)}）` : '', me = rest.length ? ` (still needs ${TE(rest)})` : '';
+      return gg.g === 'pair' ? S(`［${J}］は${KINDJ[k]}の雀頭${TJ(gg.ts)}の牌${mj}。`, `[${J}] is in your ${KINDE[k]} pair ${TE(gg.ts)}${me}.`) : S(`［${J}］は${KINDJ[k]}の面子${TJ(gg.ts)}の牌${mj}。`, `[${J}] is in your ${KINDE[k]} set ${TE(gg.ts)}${me}.`); }
+    return null; }
+  if (g && g.g === 'req') { const miss = g.ts.filter(u => !g.have.includes(u) || g.have.filter(v => v === u).length < g.ts.filter(v => v === u).length);
+    return S(`［${J}］は${fanJ}の${TJ(g.ts)}の牌${miss.length ? `（あと${TJ(miss)}）` : ''}。`, `[${J}] is in the ${fanE} chow ${TE(g.ts)}${miss.length ? ` (still needs ${TE(miss)})` : ''}.`); }
+  if (g) { const n = groupName(g); if (n) return S(`［${J}］は${n.ja}の牌。`, `[${J}] is in ${n.en}.`); }
+  if (key === 'hys') return t >= 27 ? S(`［${J}］は字牌で、混一色に使える。`, `[${J}] is an honour, which Half Flush can use.`) : shape.pl.allow.has(t) ? S(`［${J}］は集めている${SUITJ[t / 9 | 0]}の牌。`, `[${J}] is in the suit you're collecting.`) : null;
+  if (key === 'qys') return shape.pl.allow.has(t) ? S(`［${J}］は集めている${SUITJ[t / 9 | 0]}の牌。`, `[${J}] is in the suit you're collecting.`) : null;
   if (key === 'dyw') return t < 27 && t % 9 >= 5 ? S(`［${J}］は6〜9の牌。`, `[${J}] is a 6-to-9 tile.`) : null;
-  if (key === 'wmq') { const kind = t >= 31 ? 4 : t >= 27 ? 3 : t / 9 | 0; const same = c14.reduce((a, v, x) => a + ((x >= 31 ? 4 : x >= 27 ? 3 : x / 9 | 0) === kind ? v : 0), 0); const KJ = ['萬子', '筒子', '索子', '風牌', '三元牌'][kind], KE = ['characters', 'dots', 'bamboo', 'winds', 'dragons'][kind]; return same === 1 ? S(`［${J}］は手の中でただ1枚の${KJ}。`, `[${J}] is your only tile of ${KE}.`) : null; }
   return null;
 }
 function planLesson(L, seedBase) {
   const rand = rng(seedBase), out = [];
   const fanJ = FJ(L.fan), fanE = FE(L.fan), pts = GBFan.FANS[L.fan][1];
-  for (let tries = 0; tries < 120000 && out.length < (L.blocks ? 300 : 90); tries++) {
+  const R = {}; const rj = k => { R[k] = (R[k] || 0) + 1; };
+  const normalOnly = L.key === 'qd';   // 七対のレッスンは「4面子1雀頭で進めるなら」と比べる
+  for (let tries = 0; tries < 250000 && out.length < (L.blocks ? 1200 : 600); tries++) {
     const h = L.gen(rand); if (L.blocks) { const k = 1 + Math.floor(rand() * 2); for (let j = 0; j < k; j++) { const b = Math.floor(rand() * 3) * 9 + Math.floor(rand() * 8), sh = rand() < .5 ? [b, b] : [b, b + 1]; h.splice(Math.floor(rand() * h.length), 1, sh[0]); h.splice(Math.floor(rand() * h.length), 1, sh[1]); } }
     const nz = Math.floor(rand() * 3); for (let j = 0; j < nz; j++) h.splice(Math.floor(rand() * h.length), 1, ALL[Math.floor(rand() * 34)]); h.sort((a, b) => a - b);
     if (h.length !== 14 || counts(h).some(x => x > 4)) continue;
     const key = STR(h); if (seen.has(key) || out.some(o => o.key === key)) continue;
+    const c14 = counts(h); if (GB.shanten(c14, 0) < 0) { rj('win'); continue; }   // もう和了形（どの形でも）の手は出さない
     const P = discardProblem(h, c => famDist(L.key, c), (a, b) => a < b);
-    if (P.best > 2 || P.ans.length > (L.multi ? 2 : 1)) continue;
+    if (P.best > 2 || P.ans.length > (L.multi ? 2 : 1)) { rj('far/multi'); continue; }
     const wrong = P.rows.filter(r => !P.ans.includes(r.t)); if (wrong.length < 3) continue;
-    const gen = discardProblem(h, c => { const u = ukeire(c); return [u.sh, -u.n]; }, (a, b) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1])).ans;
-    const differs = !gen.some(t => P.ans.includes(t));
-    out.push({ h, ans: P.ans, best: P.best, rows: P.rows, near: wrong.filter(r => r.v - P.best === 1).length, differs, gen, key });
+    // ほかの打牌で、もっと高い番（七対は同じ点でも）に同じかもっと近くなる手は出さない（強い打ち手はそちらを選ぶ）
+    let rival = false;
+    for (const r of P.rows) { c14[r.t]--;
+      if (L.key !== 'qd' && GB.shantenPairs(c14) <= P.best) rival = true;
+      if (Math.min(GB.shantenKnittedStraight(c14, 0), GB.shantenKnittedHonors(c14), MJ.shantenKokushi(c14)) <= P.best) rival = true;
+      for (const f in FAMV) if (!rival && f !== L.key && FAMV[f] > FAMV[L.key] && famDist(f, c14) <= P.best) rival = true;
+      c14[r.t]++; if (rival) break; }
+    if (rival) { rj('rival'); continue; }
+    // 答えのあとが聴牌なら、目標の番で8点に届く待ちがあること
+    let waits = null;
+    let allW = [];
+    if (P.best === 0) { allW = P.ans.map(a => { c14[a]--; const w = waitInfo(c14); c14[a]++; return w; }); waits = allW[0]; if (allW.some(ws => !ws.some(w => w.fans.includes(L.fan) && w.ron >= 8))) { rj('wait8'); continue; } }
+    const sp = P.rows.map(r => { c14[r.t]--; const s = speed(c14, normalOnly); c14[r.t]++; return { t: r.t, s }; });
+    const sBest = sp.reduce((m, x) => x.s.sh < m.sh || (x.s.sh === m.sh && x.s.n > m.n) ? x.s : m, sp[0].s);
+    const gen = sp.filter(x => x.s.sh === sBest.sh && x.s.n === sBest.n).map(x => x.t);
+    const spA0 = sp.find(x => x.t === P.ans[0]).s;
+    const differs = !gen.some(t => P.ans.includes(t)) && (sBest.sh < spA0.sh || sBest.n - spA0.n >= 3);   // 速さだけの牌と答えがはっきりちがう（向聴数か受け入れ3枚以上）
+    const a0 = P.ans[0], kindA = L.key === 'qd' ? (c14[a0] >= 3 ? 'extra' : 'unfit') : L.key === 'pph' ? (c14[a0] >= 4 ? 'extra' : 'unfit') : (() => { c14[a0]--; const sh = planShape(L.key, c14); c14[a0]++; return sh.groups.some(g => g.have.includes(a0)) ? 'extra' : sh.pl.allow && !sh.pl.allow.has(a0) ? 'unfit' : 'loose'; })();
+    const atype = L.key === 'qd' ? P.ans.map(a => c14[a] >= 3 ? 't' : 's').sort().join('') + (c14.some(v => v === 4) ? 'q' : '') + (P.ans.some(a => a >= 27) ? 'z' : '') : kindA + (c14[a0] >= 2 ? '2' : '1') + (a0 >= 27 ? 'z' : '');
+    const quad = c14.some(v => v === 4);
+    const allGood = allW.every(ws => ws.every(w => w.fans.includes(L.fan) && w.ron >= 8));
+    out.push({ h, ans: P.ans, best: P.best, rows: P.rows, near: wrong.filter(r => r.v - P.best === 1).length, differs, gen, sp, key, atype, quad, waits, allGood });
   }
-  if (process.env.DBG) console.log(L.id, out.length, out.filter(x => x.differs).length);
-  // 1問目は形を見れば分かる問題、2問目からは「手を早く進めるだけ」の牌と答えが違う問題（目標を考えないと解けない）
-  const easy = out.filter(x => !x.differs).sort((a, b) => a.near - b.near)[0];
-  const hard = out.filter(x => x.differs).sort((a, b) => a.near - b.near);
-  const chosen = (easy ? [easy] : []).concat(hard.filter((x, i, a) => a.findIndex(y => y.ans.join() === x.ans.join()) === i)).slice(0, NQ);
-  if (chosen.length < NQ) for (const x of hard) { if (chosen.length >= NQ) break; if (!chosen.includes(x)) chosen.push(x); }
-  if (chosen.length < NQ) { if (chosen.filter(x => x.differs).length < 3) throw new Error(L.id + ': differs < 3'); for (const x of out.filter(y => !y.differs).sort((a, b) => b.near - a.near)) { if (chosen.length >= NQ) break; if (!chosen.includes(x) && !chosen.some(y => y.ans.join() === x.ans.join())) chosen.push(x); } }
-  chosen.sort((a, b) => (a.differs - b.differs) || (a.near - b.near));
+  if (process.env.DBG) console.log(JSON.stringify(R)), console.log(L.id, out.length, out.filter(x => x.differs).length, [...new Set(out.map(x => x.atype))].join(','));
+  // 1問目は形を見れば分かる問題、2問目からは「手を早く進めるだけ」の牌と答えが違う問題（目標を考えないと解けない）。
+  // 答えの種類（使えない牌／1枚余る牌、1枚／2枚）と答えの牌をなるべくばらけさせ、待ちがどれも目標の番で8点になる問題を先に。
+  const pref = (a, b) => (b.allGood - a.allGood) || (a.near - b.near);
+  const easy = out.filter(x => !x.differs).sort(pref)[0];
+  const chosen = easy ? [easy] : [];
+  const ok = x => !chosen.includes(x) && !chosen.some(y => y.ans.join() === x.ans.join()) && !(x.quad && chosen.filter(y => y.quad).length >= 2);
+  const hard = out.filter(x => x.differs).sort(pref);
+  for (let round = 0; round < 3 && chosen.length < NQ; round++)
+    for (const x of hard) { if (chosen.length >= NQ) break; if (!ok(x)) continue; const types = chosen.map(y => y.atype); if (round === 0 && types.includes(x.atype)) continue; if (round === 1 && types.filter(t => t === x.atype).length >= 2) continue; chosen.push(x); }
+  if (chosen.length < NQ) for (const x of out.filter(y => !y.differs).sort(pref)) { if (chosen.length >= NQ) break; if (ok(x)) chosen.push(x); }
+  if (chosen.filter(x => x.differs).length < 3) throw new Error(L.id + ': differs < 3');
+  chosen.sort((a, b) => (a.differs - b.differs) || (a.near - b.near) || (b.allGood - a.allGood));
   if (chosen.length < NQ) { if (process.env.DBG) return []; throw new Error(L.id + ': only ' + chosen.length + ' problems'); }
-  const sayJ = [`この手も${fanJ}を狙える。どれを捨てる？`, `${fanJ}に向けて、いらない牌を1枚。`, `${fanJ}の形をよく見て、1枚捨てよう。`, `${fanJ}にいちばん近づく1枚は？`];
-  const sayE = [`This hand can aim for ${fanE} too. Which tile goes?`, `Which tile does ${fanE} not need?`, `Look at the ${fanE} shape and discard one.`, `Which discard brings ${fanE} closest?`];
+  const sayJ = [`この手も${fanJ}を狙える。どれを捨てる？`, `${fanJ}に向けて、いらない牌を1枚。`, `${fanJ}の形をよく見て、1枚捨てよう。`, `${fanJ}にいちばん近づく1枚は？`, `${fanJ}の形に分けてみて。余る牌はどれ？`];
+  const sayE = [`This hand can aim for ${fanE} too. Which tile goes?`, `Which tile does ${fanE} not need?`, `Look at the ${fanE} shape and discard one.`, `Which discard brings ${fanE} closest?`, `Split the hand into the ${fanE} shape. Which tile is spare?`];
+  const tailJ = [(d) => `捨てると${fanJ}は${SHJ(d)}に下がる。`, (d) => `切ると${fanJ}が${SHJ(d)}に遠のく。`, (d) => `手放すと${fanJ}は${SHJ(d)}になってしまう。`];
+  const tailE = [(d, J) => `Throwing ${J ? '[' + J + ']' : 'it'} drops ${fanE} to ${SHE(d)}.`, (d, J) => `Cutting ${J ? '[' + J + ']' : 'it'} leaves ${fanE} ${SHE(d)}.`, (d, J) => `Let ${J ? '[' + J + ']' : 'it'} go and ${fanE} is ${SHE(d)}.`];
   return chosen.map((x, i) => { seen.add(x.key);
-    const c14 = counts(x.h), A = x.ans, bJ = x.best ? `聴牌まで${x.best}枚` : '聴牌', bE = x.best ? `${x.best} from ready` : 'ready';
-    const why = {};
+    const c14 = counts(x.h), A = x.ans, a0 = A[0];
+    c14[a0]--; const shape = planShape(L.key, c14); c14[a0]++;
+    const spA = x.sp.find(s => s.t === a0).s;
+    const why = {}; let k = 0, kr = 0;
     for (const r of x.rows) if (!A.includes(r.t)) {
-      const role = planRole(L.key, r.t, c14), fast = x.differs && x.gen.includes(r.t);
-      const head = fast ? S(`早く進めるだけなら［${NM(r.t)}］だけど、`, `[${NM(r.t)}] is fine for speed, but `) : S('', '');
-      const tail = S(`捨てると${fanJ}の聴牌まで${r.v}枚に遠のく（${AJ(A)}を捨てれば${bJ}）。`, `throwing it leaves ${fanE} ${r.v} from ready (${bE} with ${AE(A)}).`);
-      why[NM(r.t)] = S(head.ja + (role ? role.ja : '') + (!role && !fast ? `［${NM(r.t)}］を` : '') + tail.ja, (role ? role.en + ' ' : '') + (fast ? `It's the fast choice, but throwing it leaves` : `Throwing [${NM(r.t)}] leaves`) + ` ${fanE} ${r.v} from ready (${bE} with ${AE(A)}).`);
+      const role = roleOf(L.key, r.t, shape, c14, fanJ, fanE, kr++), s = x.sp.find(q => q.t === r.t).s, fast = x.differs && x.gen[0] === r.t, J = NM(r.t);
+      let ja, en;
+      if (fast) {
+        const fj = L.key === 'qd' ? S(`4面子1雀頭で見れば切るのが早い牌だけど、`, `Playing for four sets and a pair, it's the one to cut — but `)
+          : s.sh < spA.sh ? S(`早く進めるならこれ（${SHJ(s.sh)}）だけど、`, `It's the fast cut (${SHE(s.sh)}), but `) : S(`受け入れはこれを切る方が多い（${s.n}枚）けど、`, `Cutting it keeps the most helpful tiles (${s.n}), but `);
+        const fj2 = L.key === 'qd' ? S(`［${J}］は4面子1雀頭で見れば切るのが早い牌だけど、`, `Playing for four sets and a pair, [${J}] is the one to cut — but `)
+          : s.sh < spA.sh ? S(`早く進めるだけなら［${J}］（${SHJ(s.sh)}）だけど、`, `[${J}] is the fast cut (${SHE(s.sh)}), but `) : S(`受け入れだけなら［${J}］（${s.n}枚）だけど、`, `[${J}] keeps the most helpful tiles (${s.n}), but `);
+        const f0 = role ? S(role.ja + fj.ja, role.en + ' ' + fj.en) : fj2;
+        ja = f0.ja + `${fanJ}は${SHJ(r.v)}に下がる。`; en = f0.en + `${fanE} drops to ${SHE(r.v)}.`; }
+      else if (s.sh <= x.best && r.v > x.best) { ja = (role ? role.ja + '切っても' : `［${J}］を切っても`) + `${SHJ(s.sh)}にはなるけど、${fanJ}は${SHJ(r.v)}に下がる。`; en = (role ? role.en + ' Cutting it' : `Cutting [${J}]`) + ` still leaves you ${SHE(s.sh)}, but ${fanE} drops to ${SHE(r.v)}.`; }
+      else { const f = k++ % 3; ja = role ? role.ja + tailJ[f](r.v) : `［${J}］を` + tailJ[f](r.v); en = (role ? role.en + ' ' : '') + tailE[f](r.v, role ? null : J); }
+      why[J] = S(ja, en);
     }
-    const AM = A.map(t => '［' + NM(t) + '］').join('も') + (A.length > 1 ? 'も' : 'は'), main = [0, 1, 2].reduce((m, k) => c14.slice(k * 9, k * 9 + 9).reduce((a, b) => a + b, 0) > c14.slice(m * 9, m * 9 + 9).reduce((a, b) => a + b, 0) ? k : m, 0), fits = t => L.key === 'dyw' ? t < 27 && t % 9 >= 5 : L.key === 'qys' ? t < 27 && (t / 9 | 0) === main : L.key === 'hys' ? t >= 27 || (t / 9 | 0) === main : true, extra = A.every(t => c14[t] >= 2 && fits(t)), useJ = extra ? `${fanJ}には1枚余る` : `${fanJ}に使えない`;
-    const v = i + L.id.length, op = OP(v), G = '［' + NM(x.gen[0]) + '］', useE = extra ? 'is one too many for' : 'is no use for';
-    const midJ = x.differs ? [`早く進めるだけなら${G}だけど、${AM}${useJ}。`, `${G}を切りたくなるけど、${AM}${useJ}。`, `速さだけなら${G}。でも${fanJ}を狙うなら、${AM}${useJ}。`][v % 3] : [`${AM}${useJ}牌。`, `${fanJ}の形に入らないのは${AJ(A)}。`, `${AM}${useJ}。よく見つけたね。`][v % 3];
-    const midE = x.differs ? [`[${NM(x.gen[0])}] would be faster, but ${AE(A)} ${useE} ${fanE}.`, `[${NM(x.gen[0])}] is tempting, but ${AE(A)} ${useE} ${fanE}.`, `Speed says [${NM(x.gen[0])}], but ${AE(A)} ${useE} ${fanE}.`][v % 3] : `${AE(A)} ${useE} ${fanE}.`;
-    const endJ = x.best ? [`${fanJ}の聴牌まであと${x.best}枚。`, `あと${x.best}枚で${fanJ}の聴牌だよ。`, `これで${fanJ}の聴牌まで${x.best}枚。`][(v + 1) % 3] : [`これで${fanJ}の聴牌！`, `${fanJ}の聴牌になったね。`][v % 2];
-    const goodJ = `${op.ja} ${midJ}${endJ}`, goodE = `${op.en} ${midE} ` + (x.best ? `${x.best} from ready.` : `You're ready!`);
+    // 答えの牌が「使えない」か「1枚余る」か（牌ごと）
+    const useOf = t => { const n = c14[t]; c14[t]--; const sh2 = planShape(L.key, c14); c14[t]++; const used = sh2.groups.some(g => g.have.includes(t));
+      if (L.key === 'qd') return n >= 3 ? S(`［${NM(t)}］は3枚のうち1枚が余る`, `the third [${NM(t)}] is spare`) : S(`［${NM(t)}］は1枚きりで対子にならない`, `the lone [${NM(t)}] makes no pair`);
+      if (L.key === 'pph') return n >= 4 ? S(`［${NM(t)}］は4枚目が余る`, `the fourth [${NM(t)}] is spare`) : S(`［${NM(t)}］は1枚きりで刻子にならない`, `the lone [${NM(t)}] makes no pung`);
+      if (L.key === 'wmq') { const kk = KIND(t), gg = sh2.groups.find(g => g.kind === kk); return S(`［${NM(t)}］は余り。${KINDJ[kk]}は${TJ(gg.ts)}の${gg.g === 'pair' ? '雀頭' : '面子'}1つで足りる`, `[${NM(t)}] is spare: one ${gg.g === 'pair' ? 'pair' : 'set'} ${TE(gg.ts)} covers the ${KINDE[kk]}`); }
+      if (used) return S(`［${NM(t)}］は${n}枚のうち1枚が${fanJ}には余る`, `one of your ${n} [${NM(t)}] is spare for ${fanE}`);
+      const allowed = sh2.pl.allow ? sh2.pl.allow.has(t) : true;
+      if (allowed) return sh2.pl.kind === 'chows' ? S(`［${NM(t)}］はどの順子にも面子にも入らない`, `[${NM(t)}] fits none of the chows or sets`) : S(`［${NM(t)}］は${fanJ}に使える牌だけど、どの面子にもつながらない`, `[${NM(t)}] suits ${fanE} but joins no set`);
+      const more = n >= 2 ? S(`。もう1枚の［${NM(t)}］も次に外そう`, `; the other [${NM(t)}] goes next`) : S('', '');
+      return S(`［${NM(t)}］は${fanJ}に使えない${more.ja}`, `[${NM(t)}] is no use for ${fanE}${more.en}`); };
+    const uses = A.map(useOf), useJ = uses.map(u => u.ja).join('し、'), useE0 = uses.map(u => u.en).join('; '), useE = x.differs ? useE0 : useE0[0].toUpperCase() + useE0.slice(1);
+    // 目標の形（順子の番は割り当て）
+    const req = shape.groups.filter(g => g.g === 'req').map(g => TJ(g.ts)).join(''), reqE = shape.groups.filter(g => g.g === 'req').map(g => TE(g.ts)).join(' ');
+    const v = i + L.id.length, op = OP(v), G = x.gen[0], sG = x.sp.find(s => s.t === G).s;
+    const fastJ = x.differs ? (L.key === 'qd' ? `4面子1雀頭で進めるなら［${NM(G)}］だけど、` : sG.sh < spA.sh ? `［${NM(G)}］なら${SHJ(sG.sh)}で早いけど、` : `［${NM(G)}］の方が受け入れは多い（${sG.n}枚と${spA.n}枚）けど、`) : '';
+    const fastE = x.differs ? (L.key === 'qd' ? `Playing for four sets and a pair, [${NM(G)}] would go. But ` : sG.sh < spA.sh ? `[${NM(G)}] would be faster (${SHE(sG.sh)}), but ` : `[${NM(G)}] keeps more helpful tiles (${sG.n} vs ${spA.n}), but `) : '';
+    const planJ = req ? `${req}で${fanJ}を作る形。` : '', planE = req ? `Build ${fanE} from ${reqE}. ` : '';
+    let endJ, endE;
+    if (x.best === 0) {
+      const good = x.waits.filter(w => w.fans.includes(L.fan) && w.ron >= 8), badW = x.waits.filter(w => !good.includes(w));
+      if (A.length > 1) { endJ = [`どちらを切っても${fanJ}の聴牌で、残した方の単騎待ち。`, `どちらでも${fanJ}の聴牌。待ちは残した方の牌だよ。`, `どちらを切っても24点の聴牌！ 残した方で上がろう。`][v % 3]; endE = `Either way you're ready for ${fanE}, waiting on the one you keep.`; }
+      else { endJ = badW.length ? `待ちは${WTJ(x.waits)}。${fanJ}の8点以上で上がれるのは${WTJ(good)}だよ。` : [`これで${fanJ}の聴牌、待ちは${WTJ(x.waits)}！`, `${fanJ}の聴牌！ 待ちは${WTJ(x.waits)}で、${x.waits.length > 1 ? 'どれも' : ''}8点以上。`][v % 2];
+        endE = badW.length ? `Waits: ${WTE(x.waits)}; only ${WTE(good)} wins with ${fanE} for 8+.` : `You're ready for ${fanE}, waiting on ${WTE(x.waits)}.`; }
+    } else { endJ = [`これで${fanJ}の${SHJ(x.best)}${i === 0 ? SHP(x.best) : ''}。`, `${fanJ}の${SHJ(x.best)}${i === 0 ? SHP(x.best) : ''}に進んだね。`, `${fanJ}の${SHJ(x.best)}${i === 0 ? SHP(x.best) : ''}をキープ。`][(v + 1) % 3]; endE = `${fanE} is ${SHE(x.best)}${x.best === 1 ? ' (1-shanten)' : x.best === 2 ? ' (2-shanten)' : ''}.`; }
+    const goodJ = `${op.ja} ${planJ}${fastJ}${useJ}。${endJ}`, goodE = `${op.en} ${planE}${fastE}${useE}. ${endE}`;
+    const extra = x.atype.startsWith('extra');
+    const badH = L.key === 'wmq' ? S('5つの種類それぞれに、面子か雀頭が1つずつ。牌が多すぎる種類を探そう。', 'One set or the pair per kind. Look for a kind with more tiles than it needs.')
+      : L.key === 'qd' ? S('対子にならない牌、3枚目の牌を探そう。', 'Look for a single, or the third of three.')
+      : L.blocks ? (extra ? S(`どの順子で${fanJ}を作るか決めて、重なった牌のうち使わない1枚を探そう。`, `Fix the chows for ${fanE}, then find the doubled tile you won't need.`) : S(`どの順子で${fanJ}を作るか決めて、どこにも入らない牌を探そう。`, `Fix the chows for ${fanE}, then find the tile that fits nowhere.`))
+      : extra ? S(`${fanJ}の形に分けてみて、1枚余る牌を探そう。`, `Split the hand for ${fanE} and find the tile left over.`) : S(`${fanJ}の形に入らない牌を探そう。`, `Find the tile that doesn't fit ${fanE}.`);
     return { pos: { me: STR(x.h.filter((t, k) => k !== x.h.length - 1)) + ' ' + NM(x.h[x.h.length - 1]) }, end: 'stop',
-      steps: [{ k: 'task', on: 'turn', say: i === 0 ? S(`${fanJ}（${pts}点）を目指そう。いらない牌を1枚捨てて！`, `Go for ${fanE} (${pts} pts). Discard the tile you don't need.`) : S(sayJ[(i - 1) % 4], sayE[(i - 1) % 4]),
-        ok: { d: A.map(NM).join(' ') }, good: S(goodJ, goodE), bad: S(`${fanJ}の形に入らない牌を探そう。`, `Find the tile that doesn't fit ${fanE}.`), why, th: L.key }] };
+      steps: [{ k: 'task', on: 'turn', say: i === 0 ? S(`${fanJ}（${pts}点）を目指そう。いらない牌を1枚捨てて！`, `Go for ${fanE} (${pts} pts). Discard the tile you don't need.`) : S(sayJ[(i - 1) % 5], sayE[(i - 1) % 5]),
+        ok: { d: A.map(NM).join(' ') }, good: S(goodJ, goodE), bad: badH, why, th: L.key }] };
   });
 }
 // ---------------------------------------------------------------- レッスン：手の進め方（向聴数→受け入れ、4面子1雀頭の形で数える）
+const near1 = (c, t) => t < 27 && [-1, 1].some(d => { const u = t + d; return u >= 0 && u < 27 && (u / 9 | 0) === (t / 9 | 0) && c[u]; });
 const near2 = (c, t) => t < 27 && [-2, -1, 1, 2].some(d => { const u = t + d; return u >= 0 && u < 27 && (u / 9 | 0) === (t / 9 | 0) && c[u]; });
-const hasRyan = c => { for (let t = 0; t < 27; t++) if (t % 9 >= 1 && t % 9 <= 6 && c[t] && c[t + 1]) return true; return false; };
+const lone = (c, t) => c[t] === 1 && !near2(c, t);
 function shapeOf(c, t) {   // 答えの牌が入っていた形（嵌張・辺張）
   if (t >= 27) return null; const n = t % 9, su = (t / 9 | 0) * 9, h = u => u >= su && u < su + 9 && c[u];
   const J = (a, b, k) => S(`［${NM(a)} ${NM(b)}］の${k[0]}`, `the ${k[1]} [${NM(a)} ${NM(b)}]`), KA = ['嵌張', 'closed wait'], PE = ['辺張', 'edge wait'];
-  if (n === 0 && h(t + 1)) return J(t, t + 1, PE); if (n === 8 && h(t - 1)) return J(t - 1, t, PE);
-  if (n === 1 && h(t - 1) && !h(t + 1)) return J(t - 1, t, PE); if (n === 7 && h(t + 1) && !h(t - 1)) return J(t, t + 1, PE);
-  if (h(t + 2) && !h(t + 1)) return J(t, t + 2, KA); if (h(t - 2) && !h(t - 1)) return J(t - 2, t, KA);
+  if (n === 0 && h(t + 1) && !h(t + 2)) return J(t, t + 1, PE); if (n === 8 && h(t - 1) && !h(t - 2)) return J(t - 1, t, PE);
+  if (n === 1 && h(t - 1) && !h(t + 1) && !h(t + 2)) return J(t - 1, t, PE); if (n === 7 && h(t + 1) && !h(t - 1) && !h(t - 2)) return J(t, t + 1, PE);
+  if (h(t + 2) && !h(t + 1) && !h(t - 1) && !h(t - 2)) return J(t, t + 2, KA); if (h(t - 2) && !h(t - 1) && !h(t + 1) && !h(t + 2)) return J(t - 2, t, KA);
   return null;
 }
+// 14枚の手で、その牌がどんな形にいるか（盤の事実だけ）
+function tileShape(c, t) {
+  const J = NM(t);
+  if (c[t] >= 3) return S(`［${J}］は刻子の牌`, `[${J}] is in a pung`);
+  if (c[t] === 2) return S(`［${J}］は対子の牌`, `[${J}] is part of a pair`);
+  if (t < 27) { const su = (t / 9 | 0) * 9, h = u => u >= su && u < su + 9 && c[u];
+    if (h(t - 1) && h(t + 1)) return S(`［${J}］は${TJ([t - 1, t, t + 1])}の順子の牌`, `[${J}] is in the chow ${TE([t - 1, t, t + 1])}`);
+    if (h(t + 1) && h(t + 2)) return S(`［${J}］は${TJ([t, t + 1, t + 2])}の順子の牌`, `[${J}] is in the chow ${TE([t, t + 1, t + 2])}`);
+    if (h(t - 1) && h(t - 2)) return S(`［${J}］は${TJ([t - 2, t - 1, t])}の順子の牌`, `[${J}] is in the chow ${TE([t - 2, t - 1, t])}`);
+    if (h(t - 1) || h(t + 1)) { const a = h(t - 1) ? t - 1 : t, g = { g: 'ta', ts: [a, a + 1] }; return S(`［${J}］は${groupName(g).ja}の牌`, `[${J}] is in ${groupName(g).en}`); }
+    if (h(t - 2) || h(t + 2)) { const a = h(t - 2) ? t - 2 : t; return S(`［${J}］は${TJ([a, a + 2])}の嵌張の牌`, `[${J}] is in the closed wait ${TE([a, a + 2])}`); } }
+  return null;
+}
+const RUNS = t => { const n = t % 9, su = t - n, out = []; for (let b = n - 2; b <= n; b++) if (b >= 0 && b <= 6) out.push([su + b, su + b + 1, su + b + 2].map(u => u % 9 + 1).join('')); return out; };
 const EFF_LS = [
-  { id: 'e1', title: S('孤立した字牌から', 'Lone honours first'), point: S('1枚だけの字牌は使いにくい', 'A lone honour is hard to use'),
-    theme: x => x.ans.every(t => t >= 27 && x.c[t] === 1), multi: true,
-    why: S('1枚だけの字牌は、同じ牌があと2枚来ないと面子にならない。', 'A lone honour needs two more of the same to make a set.'),
-    intro: [S('どの番を狙うかまだ決まらないときは、まず手を早く進めよう。字牌は順子にならないから、1枚だけの字牌はいちばん使いにくい。', 'Before you settle on a fan, just move the hand forward. Honours can\'t make runs, so a lone honour is the least useful tile.')] },
+  { id: 'e1', title: S('孤立した字牌から', 'Lone honours first'), point: S('1枚だけの字牌は使いにくい', 'A lone honour is hard to use'), multi: true,
+    theme: x => x.ans.every(t => t >= 27 && x.c[t] === 1),
+    bad: S('1枚しかない字牌を探そう。', 'Look for an honour you hold only one of.'),
+    intro: [S('どの番を狙うかまだ決まらないときは、まず手を早く進めよう。字牌は順子にならないから、1枚だけの字牌はいちばん使いにくい。', 'Before you settle on a fan, just move the hand forward. Honours can\'t make runs, so a lone honour is the least useful tile.'),
+      S('聴牌まであと1枚を「一向聴」、あと2枚を「二向聴」というよ。このレッスンは4面子1雀頭の形で数えよう。', 'One tile from ready is "1-shanten", two is "2-shanten". Here we count for four sets and a pair.')] },
   { id: 'e2', title: S('端の牌から', 'Edges before the middle'), point: S('1・9は順子の形が1通り', 'A 1 or 9 joins only one run'),
-    theme: x => x.ans.every(t => t < 27 && (t % 9 === 0 || t % 9 === 8) && x.c[t] === 1 && !near2(x.c, t)),
-    why: S('1や9は、順子にするなら123か789の1通りしかない。', 'A 1 or a 9 fits only one run: 123 or 789.'),
-    intro: [S('数牌でも、1と9は順子になる形が少ない（123・789だけ）。真ん中の牌より先に手放しやすいよ。', 'A 1 or a 9 fits only one run (123 or 789), so it usually goes before the middle tiles.')] },
-  { id: 'e3', title: S('両面を残す', 'Keep the open waits'), point: S('両面は8枚、嵌張・辺張は4枚', 'An open wait takes 8 tiles, a closed one 4'),
-    theme: x => x.ans.length === 1 && x.ans[0] < 27 && x.c[x.ans[0]] === 1 && near2(x.c, x.ans[0]) && hasRyan(x.c) && x.rows.some(r => !x.ans.includes(r.t) && r.v[0] === x.best),
-    why: S('嵌張や辺張は、来る牌が1種類（4枚）だけ。両面なら2種類（8枚）。', 'A closed or edge wait takes one kind (4 tiles); an open wait takes two (8).'),
-    intro: [S('［4p 5p］のように両側が空いた形は、3p・6pの8枚で順子になる。［4p 6p］のような間の形は5pの4枚だけ。受け入れの多い形を残そう。', '[4p 5p] becomes a run with any 3p or 6p — 8 tiles. [4p 6p] needs a 5p — 4 tiles. Keep the wider shapes.')] },
-  { id: 'e4', title: S('聴牌までの近さ', 'Closest to ready'), point: S('面子と面子のもとを壊さない', 'Don\'t break sets or near-sets'),
-    theme: x => x.ans.length === 1 && x.ans[0] < 27 && !x.c.some((v, t) => t >= 27 && v === 1) && x.rows.filter(r => r.v[0] > x.best).length >= 3,
-    why: S('ほかの牌は面子や面子のもとに入っていて、捨てると聴牌が遠のく。', 'The other tiles sit in sets or near-sets; throwing them sets you back.'),
-    intro: [S('「あと何枚で聴牌か」を向聴数という。字牌も端の牌もないときは、捨てたあとの向聴数を数えて、いちばん小さくなる牌を選ぼう。', 'How far you are from ready is called shanten. With no loose honours or edges, count it: discard so it stays lowest.')] },
+    theme: x => x.ans.length === 1 && x.ans.every(t => t < 27 && (t % 9 === 0 || t % 9 === 8) && lone(x.c, t)) && !x.c.some((v, t) => t >= 27 && v === 1) && x.rows.some(r => r.t < 27 && r.t % 9 >= 2 && r.t % 9 <= 6 && lone(x.c, r.t) && r.v[0] === x.best),
+    bad: S('ひとりぼっちの数牌を比べて、端の1・9を探そう。', 'Compare the lone number tiles and find the 1 or 9.'),
+    intro: [S('数牌でも、1と9は順子になる形が少ない（123・789だけ）。ひとりぼっちの牌が2つあるなら、真ん中の牌より先に端の牌を手放そう。', 'A 1 or a 9 fits only one run (123 or 789). With two lone tiles, let the edge one go before the middle one.')] },
+  { id: 'e3', title: S('両面を残す', 'Keep the open waits'), point: S('両面は2種8枚、嵌張・辺張は1種4枚', 'An open wait takes 8 tiles, a closed one 4'),
+    theme: x => x.ans.length === 1 && x.ans[0] < 27 && x.c[x.ans[0]] === 1 && !!x.brk && !!x.ryan && !x.c.some((v, t) => v === 1 && lone(x.c, t)) && x.rows.some(r => !x.ans.includes(r.t) && r.v[0] === x.best),
+    bad: S('嵌張や辺張の形を探して、受け入れの少ない形から1枚外そう。', 'Find a closed or edge shape and break the one that takes fewer tiles.'),
+    intro: [S('［4p 5p］のように両側が空いた形（両面）は、3p・6pの2種8枚で順子になる。［4p 6p］のような間の形（嵌張）や［1p 2p］（辺張）は1種4枚だけ。受け入れの多い形を残そう。', '[4p 5p] — an open wait — becomes a run with any 3p or 6p: 8 tiles. [4p 6p] or [1p 2p] takes one kind only: 4 tiles. Keep the wider shapes.')] },
+  { id: 'e4', title: S('聴牌までの近さ', 'Closest to ready'), point: S('向聴数を数えて選ぶ', 'Count the shanten'),
+    theme: x => x.ans.length === 1 && x.best >= 1 && !x.c.some((v, t) => v && lone(x.c, t)) && x.rows.filter(r => r.v[0] > x.best).length >= 4,
+    bad: S('1枚ずつ、捨てたあとの向聴数を数えてみよう。', 'For each tile, count the shanten after throwing it.'),
+    intro: [S('ひとりぼっちの牌がない手は、どの牌も何かの形に入っている。こんなときは捨てたあとの向聴数（聴牌まであと何枚か）を1枚ずつ数えて、いちばん小さく残る牌を選ぼう。', 'When no tile stands alone, every tile is in some shape. Count the shanten (tiles from ready) after each discard, and pick the one that keeps it lowest.')] },
   { id: 'e5', title: S('同じ近さなら受け入れで', 'Ties go to acceptance'), point: S('手が進む牌の枚数で比べる', 'Compare how many tiles help'),
-    theme: x => x.ans.length === 1 && x.rows.filter(r => !x.ans.includes(r.t) && r.v[0] === x.best).length >= 2 && x.rows.every(r => x.ans.includes(r.t) || r.v[0] > x.best || x.uk + r.v[1] >= 4),
-    why: S('近さが同じなら、手が進む牌が多い方が早く聴牌できる。', 'When the distance is equal, more helpful tiles means getting ready sooner.'),
-    intro: [S('どれを捨てても聴牌までの近さが同じなら、次に「手が進む牌が何枚あるか（受け入れ）」で比べよう。', 'If every discard leaves you equally close, compare how many tiles would move you forward — the acceptance.')] },
+    theme: x => x.ans.length === 1 && !lone(x.c, x.ans[0]) && !x.c.some((v, t) => t >= 27 && v === 1) && x.rows.filter(r => !x.ans.includes(r.t) && r.v[0] === x.best).length >= 2,
+    bad: S('捨てたあとに手が進む牌が何種・何枚あるかを比べよう。', 'Compare how many kinds and tiles move you on after each discard.'),
+    intro: [S('どれを捨てても向聴数が同じなら、次は「手が進む牌が何枚あるか（受け入れ）」で比べよう。', 'If every discard leaves the same shanten, compare how many tiles would move you forward — the acceptance.')] },
 ];
 function effLesson(L, seedBase) {
   const rand = rng(seedBase), out = [];
-  for (let tries = 0; tries < 80000 && out.length < 30; tries++) {
+  for (let tries = 0; tries < 160000 && out.length < 40; tries++) {
     const w = winHand(rand, {}); if (!w) continue; const h = w.slice(); const nr = 2 + Math.floor(rand() * 3);
     for (let j = 0; j < nr; j++) h.splice(Math.floor(rand() * h.length), 1, ALL[Math.floor(rand() * 34)]);
     const c = counts(h); if (c.some(v => v > 4)) continue; h.sort((a, b) => a - b); const key = STR(h); if (seen.has(key) || out.some(o => o.key === key)) continue;
+    if (GB.shanten(c, 0) < 0) continue;   // もう和了形の手は出さない
     const P = discardProblem(h, cc => { const u = ukeire(cc); return [u.sh, -u.n]; }, (a, b) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]));
     const ans = P.ans, wrong = P.rows.filter(r => !ans.includes(r.t));
     if (ans.length > (L.multi ? 2 : 1) || wrong.length < 3 || P.best[0] > 2) continue;
     if (wrong.some(r => r.v[0] === P.best[0] && -P.best[1] + r.v[1] < 4)) continue;   // 同じ近さで受け入れの差が4枚未満の牌がある：答えがはっきりしない
+    // 七対・組合龍などの形で数えると近さが変わる打牌がある手は使わない（このレッスンは4面子1雀頭で数える）
+    if (P.rows.some(r => { c[r.t]--; const d = GB.shanten(c, 0) < MJ.shantenNormal(c, 0); c[r.t]++; return d; })) continue;
     const x = { h, c, ans, best: P.best[0], uk: -P.best[1], rows: P.rows, key, hard: wrong.filter(r => r.v[0] === P.best[0]).length };
+    c[ans[0]]--;
+    if (L.id === 'e3') { c[ans[0]]++; const D5 = decomps(c, 5).list; c[ans[0]]--; const g = (() => { for (const d of D5) { const gg = d.find(q => q.ts.includes(ans[0]) && (q.g === 'ka' || (q.g === 'ta' && !isRyan(q))) && q.ts.every(u => c[u] + (u === ans[0] ? 1 : 0) === 1)); if (gg) return gg; } return null; })(); x.brk = g; if (!g) { c[ans[0]]++; continue; } }
+    x.ryan = L.id === 'e3' ? (() => { const D = decomps(c, 4); for (const d of D.list) { const g = d.find(isRyan); if (g) return g; } return null; })() : null;
+    x.uts = ukeire(c).ts; x.waits = x.best === 0 ? waitInfo(c) : null;
+    const ok8 = can8(c, x.best); c[ans[0]]++;
+    if (!ok8) continue;                                     // 8点に届かない手（形式聴牌など）は教えない
+    if (x.waits && x.waits.some(w => w.ron < 8) && out.length < 30) { x.ronLow = true; }
     if (!L.theme(x)) continue;
+    x.allW = x.rows.every(r => ans.includes(r.t) || r.v[0] > x.best);
     out.push(x);
   }
-  const chosen = out.sort((a, b) => a.hard - b.hard || b.best - a.best).filter((x, i, a) => i === 0 || x.ans.join() !== a[i - 1].ans.join()).slice(0, NQ);
+  const pool = out.sort((a, b) => (!!a.ronLow - !!b.ronLow) || (L.id === 'e4' ? b.allW - a.allW : 0) || a.hard - b.hard || b.best - a.best);
+  const chosen = [];
+  for (const x of pool) { if (chosen.length >= NQ) break; if (chosen.some(y => y.ans.join() === x.ans.join())) continue; chosen.push(x); }
+  for (const x of pool) { if (chosen.length >= NQ) break; if (!chosen.includes(x)) chosen.push(x); }
   if (chosen.length < NQ) throw new Error(L.id + ': only ' + chosen.length);
+  chosen.sort((a, b) => a.hard - b.hard || b.best - a.best);
   const say = [S('いちばんいらない牌はどれ？ 1枚捨てよう。', 'Which tile do you need least? Discard it.'), S('手を早く進める1枚を選んで捨てて！', 'Discard the tile that moves your hand on fastest.'), S('さあ、この手は何を捨てる？', 'What goes from this hand?'), S('聴牌にいちばん近づく1枚は？', 'Which discard keeps you closest to ready?'), S('ここで何を切る？', 'What do you cut here?')];
   return chosen.map((x, i) => { seen.add(x.key);
-    const why = {}, bJ = x.best ? `聴牌まで${x.best}枚` : '聴牌', bE = x.best ? `${x.best} from ready` : 'ready';
-    for (const r of x.rows) if (!x.ans.includes(r.t)) why[NM(r.t)] = r.v[0] > x.best
-      ? S(`［${NM(r.t)}］は${x.c[r.t] >= 3 ? '刻子の牌。' : x.c[r.t] === 2 ? '対子の牌。' : near2(x.c, r.t) ? 'となりの牌とつながっている。' : ''}捨てると聴牌まで${r.v[0]}枚に遠のく（${AJ(x.ans)}を捨てれば${bJ}）。`.replace('は捨てると', 'を捨てると'), `Throwing [${NM(r.t)}] puts you ${r.v[0]} from ready (${bE} with ${AE(x.ans)}).`)
-      : S(`［${NM(r.t)}］でも近さは同じだけど、手が進む牌が${-r.v[1]}枚に減る（${AJ(x.ans)}を捨てれば${x.uk}枚）。`, `[${NM(r.t)}] keeps you as close, but only ${-r.v[1]} tiles move you on (${x.uk} with ${AE(x.ans)}).`);
-    const g = x.best === 0 ? S(`待ちは${x.uk}枚。`, `You're ready, waiting on ${x.uk} tiles.`) : S(`${bJ}で、手が進む牌は${x.uk}枚。`, `${bE}, with ${x.uk} tiles to move on.`);
-    return { pos: { me: STR(x.h.slice(0, 13)) + ' ' + NM(x.h[13]) }, end: 'stop',
-      steps: [{ k: 'task', on: 'turn', say: say[i % 5], ok: { d: x.ans.map(NM).join(' ') },
-        good: (() => { const v = i + L.id.length, op = OP(v), wr = x.rows.filter(r => !x.ans.includes(r.t));
-          const same = wr.filter(r => r.v[0] === x.best).sort((a, b) => a.v[1] - b.v[1])[0], near = wr.slice().sort((a, b) => a.v[0] - b.v[0] || a.v[1] - b.v[1])[0], tm = same || near;
-          const cmp = same ? S(`［${NM(tm.t)}］と迷うけど、手が進む牌は${x.uk}枚と${-tm.v[1]}枚で差がつく。`, `[${NM(tm.t)}] is close, but it leaves ${-tm.v[1]} helpful tiles against ${x.uk}.`) : S(`［${NM(tm.t)}］を切ると聴牌まで${tm.v[0]}枚に遠のく。`, `Cutting [${NM(tm.t)}] would put you ${tm.v[0]} from ready.`);
-          const sh = L.id === 'e3' ? shapeOf(x.c, x.ans[0]) : null, head = sh ? S(`${sh.ja}を外して、両面を残したね。`, `You broke ${sh.en} and kept the open shapes.`) : L.why;
-          const g2 = same ? (x.best ? S(`これで聴牌まであと${x.best}枚。`, `${x.best} from ready.`) : S('これで聴牌！', 'You\'re ready!')) : g;
-          return S(`${op.ja} ${head.ja}${cmp.ja}${g2.ja}`, `${op.en} ${head.en} ${cmp.en} ${g2.en}`); })(), bad: S('ほかの牌とつながっていない牌を探そう。', 'Look for a tile that doesn\'t connect.'), why }] };
+    const A = x.ans, a0 = A[0], v = i + L.id.length, op = OP(v), wr = x.rows.filter(r => !A.includes(r.t)), ready = x.best === 0;
+    const ukW = n => ready ? `待ちが${n}枚` : `受け入れが${n}枚`, ukE = n => ready ? `${n} winning tiles` : `${n} helpful tiles`;
+    const why = {}; let kk = 0;
+    for (const r of wr) { const J = NM(r.t), sh = tileShape(x.c, r.t);
+      why[J] = r.v[0] > x.best
+        ? [S(`${sh ? sh.ja + '。' : ''}捨てると${SHJ(r.v[0])}に下がる（${AJ(A)}なら${SHJ(x.best)}）。`, `${sh ? sh.en + '. ' : ''}Throwing [${J}] drops you to ${SHE(r.v[0])} (${SHE(x.best)} with ${AE(A)}).`),
+            S(`${sh ? sh.ja + 'で、' : `［${J}］は、`}切ると${SHJ(r.v[0])}に戻ってしまう。`, `${sh ? sh.en + ', so cutting it' : `Cutting [${J}]`} puts you back to ${SHE(r.v[0])}.`),
+            S(`${sh ? sh.ja + '。' : `［${J}］を`}手放すと${SHJ(r.v[0])}になる。`, `${sh ? sh.en + '. ' : ''}Let [${J}] go and you're ${SHE(r.v[0])}.`)][kk++ % 3]
+        : S(`［${J}］でも${ready ? '聴牌' : SHJ(x.best) + 'のまま'}だけど、${ukW(-r.v[1])}に減る（${AJ(A)}なら${x.uk}枚）。`, `[${J}] keeps you ${SHE(x.best)}, but with only ${ukE(-r.v[1])} (${x.uk} with ${AE(A)}).`); }
+    // 比べる牌（迷いやすい牌）：レッスンごと
+    const same = wr.filter(r => r.v[0] === x.best).sort((a, b) => a.v[1] - b.v[1]);
+    const worse = wr.filter(r => r.v[0] > x.best).sort((a, b) => a.v[0] - b.v[0] || a.v[1] - b.v[1]);
+    let tm;
+    if (L.id === 'e1') tm = same.find(r => r.t >= 27) || same.find(r => lone(x.c, r.t)) || same[0] || worse.find(r => r.t >= 27 && x.c[r.t] === 2) || worse.find(r => lone(x.c, r.t)) || worse.find(r => x.c[r.t] <= 2) || worse[0];
+    else if (L.id === 'e2') tm = same.find(r => r.t < 27 && r.t % 9 >= 2 && r.t % 9 <= 6 && lone(x.c, r.t));
+    else if (L.id === 'e3') tm = same.find(r => lone(x.c, r.t)) || same[0] || worse[0];
+    else if (L.id === 'e4') tm = worse.find(r => near2(x.c, r.t) && x.c[r.t] === 1) || worse[0];
+    else tm = same[0];
+    const tJ = NM(tm.t), tSame = tm.v[0] === x.best;
+    const cmp = tSame ? S(`［${tJ}］と迷うけど、${ready ? '待ち' : '受け入れ'}は${x.uk}枚と${-tm.v[1]}枚で差がつく。`, `[${tJ}] is close, but it leaves ${ukE(-tm.v[1])} against ${x.uk}.`)
+      : S(`［${tJ}］を切ると${SHJ(tm.v[0])}に下がる。`, `Cutting [${tJ}] drops you to ${SHE(tm.v[0])}.`);
+    let head;
+    const AJs = AJM(A), AEs = AEN(A);
+    if (L.id === 'e1') head = A.length > 1 ? [S(`${AJs}も1枚だけの字牌。どちらから切ってもいい。`, `${AEs} are both lone honours — either can go.`), S(`1枚きりの字牌が2つ。${AJs}も面子になるにはあと2枚いるから、どちらを切っても同じ。`, `Two lone honours: ${AEs} each need two more, so either can go.`)][v % 2] : [
+      S(`［${NM(a0)}］は1枚だけの字牌。同じ牌があと2枚来ないと面子にならない。`, `[${NM(a0)}] is a lone honour: it needs two more of the same to make a set.`),
+      S(`字牌は順子にならないから、1枚きりの［${NM(a0)}］がいちばん使いにくい。`, `Honours make no runs, so the lone [${NM(a0)}] is the least useful tile.`),
+      S(`［${NM(a0)}］はどの牌ともつながらない。重なるのを待つより、先に手放そう。`, `[${NM(a0)}] connects with nothing. Let it go rather than wait for a match.`),
+      S(`数牌なら両どなりとつながるけど、字牌の［${NM(a0)}］は同じ牌しか仲間がいない。`, `A number tile has neighbours; the honour [${NM(a0)}] only pairs with itself.`)][v % 4];
+    else if (L.id === 'e2') { const mid = RUNS(tm.t).join('・'), edge = RUNS(a0)[0];
+      head = [S(`［${NM(a0)}］も［${tJ}］もひとりぼっちだけど、${a0 % 9 + 1}は${edge}の1通り、${tm.t % 9 + 1}は${mid}の3通りの順子に入れる。`, `[${NM(a0)}] and [${tJ}] are both alone, but ${a0 % 9 + 1} joins only ${edge}, while ${tm.t % 9 + 1} joins ${mid.replace(/・/g, ', ')}.`),
+        S(`端の［${NM(a0)}］は${edge}にしかならない。［${tJ}］なら${mid}のどれにもなれる。`, `The edge [${NM(a0)}] only makes ${edge}; [${tJ}] can make ${mid.replace(/・/g, ', ')}.`),
+        S(`ひとりぼっち同士なら端から。［${NM(a0)}］が入る順子は${edge}だけ、［${tJ}］は${mid}。`, `Between two loners, the edge goes first: [${NM(a0)}] fits ${edge} only, [${tJ}] fits ${mid.replace(/・/g, ', ')}.`)][v % 3];
+      const n2 = -tm.v[1]; head = S(head.ja, head.en); x.cmp2 = S(`［${tJ}］を切ると${ready ? '待ち' : '受け入れ'}は${n2}枚（［${NM(a0)}］なら${x.uk}枚）。`, `Cutting [${tJ}] leaves ${ukE(n2)} (${x.uk} with [${NM(a0)}]).`); }
+    else if (L.id === 'e3') { const sh = groupName(x.brk), ry = groupName(x.ryan);
+      head = [S(`${sh.ja}を外して、${ry.ja}を残したね。`, `You broke ${sh.en} and kept ${ry.en}.`),
+        S(`${sh.ja}は1種しか受けない。2種で受ける${ry.ja}を残そう。`, `${sh.en[0].toUpperCase() + sh.en.slice(1)} takes one kind only; keep ${ry.en}, which takes two.`),
+        S(`両面の${TJ(x.ryan.ts)}は2種で受けられる。1種だけの${sh.ja}から外したね。`, `The open ${TE(x.ryan.ts)} takes two kinds; you broke ${sh.en}, which takes one.`)][v % 3]; }
+    else if (L.id === 'e4') { const s0 = tileShape(x.c, a0), only = wr.every(r => r.v[0] > x.best);
+      head = only ? [S(`ひとりぼっちの牌がない手は、向聴数を数えよう。［${NM(a0)}］を切っても${SHJ(x.best)}のまま。`, `No loners here, so count the shanten: cutting [${NM(a0)}] keeps you ${SHE(x.best)}.`),
+        S(`${s0 ? s0.ja : `［${NM(a0)}］は形の中の牌`}だけど、切っても${SHJ(x.best)}のまま。ほかの牌は切ると下がる。`, `${s0 ? s0.en : `[${NM(a0)}] is in a shape`}, yet cutting it keeps you ${SHE(x.best)}; every other cut drops you back.`),
+        S(`1枚ずつ数えると、切っても${SHJ(x.best)}${i === 0 ? SHP(x.best) : ''}のままなのは［${NM(a0)}］だけ。`, `Count tile by tile: only [${NM(a0)}] keeps you ${SHE(x.best)}.`)][v % 3]
+        : [S(`ひとりぼっちの牌がない手は、向聴数を数えよう。［${NM(a0)}］を切っても${SHJ(x.best)}${i === 0 ? SHP(x.best) : ''}のまま。`, `No loners here, so count the shanten: cutting [${NM(a0)}] keeps you ${SHE(x.best)}.`),
+        S(`${s0 ? s0.ja : `［${NM(a0)}］は形の中の牌`}だけど、切っても${SHJ(x.best)}のまま。`, `${s0 ? s0.en : `[${NM(a0)}] is in a shape`}, yet cutting it keeps you ${SHE(x.best)}.`),
+        S(`1枚ずつ数えてみよう。［${NM(a0)}］なら${SHJ(x.best)}${i === 0 ? SHP(x.best) : ''}のまま、受け入れも一番多い。`, `Count tile by tile: [${NM(a0)}] keeps you ${SHE(x.best)} with the most helpful tiles.`)][v % 3]; }
+    else { const tsB = (() => { x.c[tm.t]--; const u = ukeire(x.c).ts; x.c[tm.t]++; return u; })(), lost = x.uts.filter(t => !tsB.includes(t)), Lj = TJs(lost.slice(0, 3)) + (lost.length > 3 ? 'など' : ''), Le = TEs(lost.slice(0, 3)) + (lost.length > 3 ? ' and more' : '');
+      head = [S(`［${NM(a0)}］も［${tJ}］も${ready ? '聴牌' : SHJ(x.best) + 'のまま'}。でも［${tJ}］を切ると、${Lj}を引いても手が進まなくなる。`, `[${NM(a0)}] and [${tJ}] both keep you ${SHE(x.best)}, but without [${tJ}], ${Le} no longer help.`),
+        S(`近さが同じなら受け入れで比べる。［${NM(a0)}］を切れば${x.uts.length}種、［${tJ}］だと${tsB.length}種の牌で手が進む。`, `Same distance, so compare acceptance: cutting [${NM(a0)}] leaves ${x.uts.length} kinds that help, cutting [${tJ}] only ${tsB.length}.`),
+        S(`［${tJ}］は${Lj}を受ける大事な牌。同じ${SHJ(x.best)}でも、［${NM(a0)}］を切る方が手が広い。`, `[${tJ}] is what lets ${Le} help. Same shanten, but cutting [${NM(a0)}] keeps the hand wider.`)][v % 3];
+      x.cmpE5 = S(`受け入れは${x.uk}枚と${-tm.v[1]}枚。`, `That's ${x.uk} helpful tiles against ${-tm.v[1]}.`); }
+    let end;
+    if (ready) { const low = x.waits.filter(w => w.ron < 8);
+      end = low.length ? S(`待ちは${WTJ(x.waits)}。ただし${WTJ(low)}はロンだと8点に届かないから、ツモか手替わりを待とう。`, `Waits: ${WTE(x.waits)}. But ${WTE(low)} by ron is under 8 — wait for a tsumo or a better shape.`) : S(`待ちは${WTJ(x.waits)}の${x.uk}枚。`, `You're ready, waiting on ${WTE(x.waits)}: ${x.uk} tiles.`); }
+    else end = [S(`${SHJ(x.best)}${i === 0 && L.id !== 'e4' ? SHP(x.best) : ''}で、受け入れは${x.uk}枚。`, `You're ${SHE(x.best)}, with ${x.uk} helpful tiles.`), S(`これで${SHJ(x.best)}${i === 0 && L.id !== 'e4' ? SHP(x.best) : ''}、手が進む牌は${x.uk}枚あるよ。`, `You're ${SHE(x.best)}; ${x.uk} tiles move you on.`), S(`残った受け入れは${x.uk}枚。${SHJ(x.best)}${i === 0 && L.id !== 'e4' ? SHP(x.best) : ''}から聴牌を目指そう。`, `${x.uk} helpful tiles left — on to ready from ${SHE(x.best)}.`)][v % 3];
+    if (L.id === 'e2') return mk(x, i, S(`${op.ja} ${head.ja}${x.cmp2.ja}${ready ? end.ja : ''}`, `${op.en} ${head.en} ${x.cmp2.en}${ready ? ' ' + end.en : ''}`), why);
+    if (L.id === 'e5') return mk(x, i, S(`${op.ja} ${head.ja}${x.cmpE5.ja}${ready && end.ja.includes('ロン') ? end.ja : ''}`, `${op.en} ${head.en} ${x.cmpE5.en}${ready && end.ja.includes('ロン') ? ' ' + end.en : ''}`), why);
+    // 比べた文で枚数を言ったときは、最後は短く
+    if (tSame) end = ready ? (end.ja.includes('ロン') ? S(end.ja.replace(/^待ちは[^。]*。ただし/, 'ただし'), end.en) : S('', '')) : S(`これで${SHJ(x.best)}${i === 0 && L.id !== 'e4' ? SHP(x.best) : ''}。`, `You're ${SHE(x.best)}.`);
+    return mk(x, i, S(`${op.ja} ${head.ja}${cmp.ja}${end.ja}`, `${op.en} ${head.en} ${cmp.en}${end.en ? ' ' + end.en : ''}`), why);
   });
+  function mk(x, i, good, why) {
+    return { pos: { me: STR(x.h.slice(0, 13)) + ' ' + NM(x.h[13]) }, end: 'stop',
+      steps: [{ k: 'task', on: 'turn', say: say[i % 5], ok: { d: x.ans.map(NM).join(' ') }, good, bad: L.bad, why }] };
+  }
 }
 // ---------------------------------------------------------------- レッスン：点を数える（クイズ）
 function winHand(rand, kind) {   // 4面子1雀頭をつくる
