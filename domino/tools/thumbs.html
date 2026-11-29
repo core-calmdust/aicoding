@@ -1,0 +1,49 @@
+<!doctype html>
+<!-- Dev tool (ドミノ): the pictures of the 3D table's choices. Open from a local server:
+       domino/tools/thumbs.html?mode=board&look=cafe   the showcase on the dining table (atlas/img/board-domino-<look>.webp, 640×480)
+       domino/tools/thumbs.html?mode=piece&set=ivory   three tiles of the set on a transparent ground (atlas/img/pc3-domino-<set>.webp, 320×214)
+       domino/tools/thumbs.html?mode=top              the table straight down (images/domino.webp, atlas/shots/domino.webp)
+     window.READY (board / top) · window.SHOT (piece: a PNG data URL) -->
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}#gl{position:absolute;inset:0}#gl canvas{display:block;width:100%!important;height:100%!important}</style></head>
+<body><div id="gl"></div>
+<script>try { localStorage.setItem('atlas-tod', 'day'); localStorage.removeItem('atlas-lite'); localStorage.setItem('atlas-table', '2'); localStorage.setItem('atlas-bright2', '1'); } catch (e) {}</script>
+<script src="../../atlas/vendor/three-r186.min.js?v=1"></script>
+<script src="../../atlas/vendor/three-compat.js?v=15"></script>
+<script src="../../atlas/texgen.js"></script>
+<script src="../../atlas/img/tex/baked.js?v=3"></script>
+<script src="../../atlas/table3d.js"></script>
+<script src="../../atlas/tables3d.js"></script>
+<script src="../engine.js"></script>
+<script src="../layout.js"></script>
+<script src="../ai.js"></script>
+<script src="../../atlas/models/domino.js"></script>
+<script>
+(function () {
+  const q = new URLSearchParams(location.search), X = window.Table3D, mode = q.get('mode') || 'board';
+  if (mode === 'board' || mode === 'top') {
+    if (q.get('look')) X.BOARDS.domino.set(q.get('look'));
+    if (q.get('set')) X.PIECES.domino.set(q.get('set'));
+    X.mount(document.getElementById('gl'));
+    X.show('domino', null, { still: true });
+    if (mode === 'top' && X.fit) { X.play(true, { ortho: true }); X.fit({ w: 13.9, d: 10.9, y: .3, pitch: 1.5703 }); }
+    X.quiet(true); X.snap();
+    setTimeout(() => { X.snap(); X.kick(1500); setTimeout(() => { window.READY = true; }, 1600); }, 800);
+    return;
+  }
+  // piece: three tiles of the set in a little fan, on a transparent ground
+  const T = THREE, W = 640, H = 428, R = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  R.setPixelRatio(1); R.setSize(W, H); R.outputEncoding = T.sRGBEncoding; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; R.shadowMap.enabled = true;
+  document.getElementById('gl').appendChild(R.domElement);
+  const sc = new T.Scene(), pm = new T.PMREMGenerator(R);
+  sc.add(new T.HemisphereLight(0xfff6e8, 0x6a5a48, .85));
+  const key = new T.DirectionalLight(0xffffff, 1.4); key.position.set(-3, 8, 5); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); sc.add(key);
+  const rim = new T.DirectionalLight(0xcfe6ff, .5); rim.position.set(4, 3, -5); sc.add(rim);
+  const floor = new T.Mesh(new T.PlaneGeometry(20, 20), new T.ShadowMaterial({ opacity: .25 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; sc.add(floor);
+  const D = window.DominoEngine, set = q.get('set') || 'ivory', Dm = X.domino;
+  [[6, 6, -.62, 0, .18, -.25], [3, 5, 0, .02, -.05, 0], [1, 4, .62, 0, .2, .28]].forEach(([a, b, x, y, z, r]) => { const g = Dm.tile(D.tid(a, b), set); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.rotation.set(0, Math.PI / 2 + r, 0); g.position.set(x, y, z); sc.add(g); });
+  const cam = new T.PerspectiveCamera(26, W / H, .1, 50); cam.position.set(0, 3.1, 2.6); cam.lookAt(0, 0, 0);
+  setTimeout(() => { R.render(sc, cam); setTimeout(() => { R.render(sc, cam); window.SHOT = R.domElement.toDataURL('image/png'); }, 400); }, 700);
+})();
+</script>
+</body></html>
