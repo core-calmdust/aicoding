@@ -11,6 +11,11 @@ file (out.bin.part00 ...) is kept, and the same command goes on where it stopped
 
 The engine's "score cp" is 100 a pawn; the file's value is YaneuraOu's own unit (90 a pawn, win rate = sigmoid(v / 600)), so
 value = cp * 0.9 (--scale). A mate is +-3000, and values are kept inside +-3000 (prep's limit).
+
+--static (2026-11-29): no search at all; the value is the engine's evaluation of the position itself (YaneuraOu's "e" command,
+"eval = N", already in its own unit: --scale 1). The student then learns the teacher net's own function (distillation):
+  python3 relabel.py train.bin micro.bin --static --scale 1 --engine ~/shogi-yo-ours/yo-SFNN_ka2_2048_8_64_progress8 \
+      --opt EvalDir=$HOME/shogi-yo-ours/eval-SFNN_ka2_2048_8_64_progress8 --opt FV_SCALE=24 --count 1040000000 --procs 10
 """
 import argparse, os, re, struct, subprocess, sys, time
 from multiprocessing import Process
@@ -90,7 +95,18 @@ def worker(i, a, lo, hi):
         while n < hi - lo:
             blk = f.read(min(1000, hi - lo - n) * REC)
             if len(blk) < REC: break
-            for j in range(0, len(blk) - REC + 1, REC):
+            if a.static:   # the engine's evaluation of the position itself ("e"), a block at a time
+                recs = [blk[j:j + REC] for j in range(0, len(blk) - REC + 1, REC)]
+                eng.stdin.write(''.join('position sfen ' + sfen_of(r) + '\ne\n' for r in recs)); eng.stdin.flush()
+                for rec in recs:
+                    while True:
+                        l = eng.stdout.readline()
+                        if not l: raise RuntimeError('the engine stopped')
+                        if l.startswith('eval = '): break
+                    sc = max(-3000, min(3000, int(round(float(l[7:].split()[0]) * a.scale))))
+                    buf += rec[:32] + struct.pack('<h', sc) + rec[34:]; n += 1
+                recs = []
+            for j in range(0, len(blk) - REC + 1 if not a.static else 0, REC):
                 rec = blk[j:j + REC]
                 send('position sfen ' + sfen_of(rec)); send(f'go nodes {a.nodes}'); l = until('bestmove')
                 sc = struct.unpack_from('<h', rec, 32)[0]
@@ -109,6 +125,7 @@ def worker(i, a, lo, hi):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('inp'); ap.add_argument('out'); ap.add_argument('--engine', required=True); ap.add_argument('--opt', action='append', default=[])
+    ap.add_argument('--static', action='store_true');   # no search: the engine's static evaluation (its "e" command), in its own unit (use --scale 1)
     ap.add_argument('--nodes', type=int, default=1000); ap.add_argument('--start', type=int, default=0); ap.add_argument('--count', type=int, default=0)
     ap.add_argument('--procs', type=int, default=os.cpu_count() or 4); ap.add_argument('--hash', type=int, default=64); ap.add_argument('--scale', type=float, default=0.9)
     a = ap.parse_args(); a.engine = os.path.abspath(os.path.expanduser(a.engine))
