@@ -654,7 +654,8 @@ class Table3D {
     // ---- the floor under the table: a dark Chinese carpet (ユーザー 2026-11-14) — an indigo field with scattered roundels and
     // cloud scrolls, a rust border with the key fret (回紋) in old gold between dark bands. Under the table, so only its outer
     // part shows round the table (lying on the floor the table stands on).
-    { const rug = new THREE.Mesh(new THREE.PlaneGeometry(38, 30), (() => { const t = rugTex(); return new THREE.MeshStandardMaterial({ map: t, color: 0x5e5e5e, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .05, roughness: 1, metalness: 0 }); })());   // (a rug a little larger than the table, its border in view; dim — barely there, just readable)
+    { const RS = GREEN || RED ? 1.7 : 1;   // (大百科の2つの麻雀：縦長の画面で奥の絨毯の端が黒い線に見えた — ユーザー 2026-11-29。絨毯を大きくして画面の奥まで敷く)
+      const rug = new THREE.Mesh(new THREE.PlaneGeometry(38 * RS, 30 * RS), (() => { const t = rugTex(); return new THREE.MeshStandardMaterial({ map: t, color: 0x5e5e5e, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .05, roughness: 1, metalness: 0 }); })());   // (a rug a little larger than the table, its border in view; dim — barely there, just readable)
       rug.rotation.x = -PI / 2; rug.position.y = -0.38; rug.receiveShadow = true; s.add(rug); }   // (just above the dark floor plane below)
 
     // ---- the frame: four walnut rails with rounded edges and four rounded corner blocks, lacquered; a black lip round the cloth

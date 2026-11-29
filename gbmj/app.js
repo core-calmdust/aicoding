@@ -125,15 +125,27 @@ function langDialog() {
     box.querySelector('[data-x]').onclick = closeModal;
   });
 }
+// フルスクリーン（ユーザー 2026-11-29「中麻も F キーでフルスクの切り替え、設定画面からも」— リーチ麻雀と同じ：対局中の F、設定のスイッチ）
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+const fsOK = () => !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);   // (iPhone Safari：なし)
+function toggleFs() { const d = document.documentElement;
+  if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  else { const r = d.requestFullscreen || d.webkitRequestFullscreen; if (r) { const p = r.call(d); if (p && p.catch) p.catch(() => {}); } } }
+const fsSync = () => document.querySelectorAll('.sw[data-k="sFull"]').forEach(b => { const on = !!fsEl(); b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+document.addEventListener('fullscreenchange', fsSync); document.addEventListener('webkitfullscreenchange', fsSync);
+addEventListener('keydown', e => {   // F：対局中（ダイアログが出ていないとき）
+  if ((e.key || '').toLowerCase() !== 'f' || e.ctrlKey || e.metaKey || e.altKey || e.repeat || $('#game').hidden || !$('#modal').hidden || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) return;
+  e.preventDefault(); toggleFs();
+});
 function settingsDialog() {
   // 音：効果音と BGM それぞれの音量（0〜100、既定 80）とミュート（リーチ麻雀と同じ扱い・同じ保存の名前）
   const sw = (k, on) => `<label class="row"><span>${esc(t(k))}</span><button class="sw${on ? ' on' : ''}" data-k="${k}" role="switch" aria-checked="${on}"><i></i></button></label>`;
   const vrow = k => { const off = DB.set[k + 'On'] === false || DB.set.snd === false, v = SND.volP(k);
     return `<div class="row st-vol${off ? ' off' : ''}"><span>${esc(t(k === 'se' ? 'sSound' : 'sMusic'))}</span><div class="st-v"><button class="st-m" data-m="${k}" aria-label="${esc(t('sMute'))}" title="${esc(t('sMute'))}">${off ? IC.mute : IC.snd}</button><input type="range" min="0" max="100" step="5" value="${v}" data-k="${k}" style="--p:${v}%"><b>${off ? esc(t('sMute')) : v}</b></div></div>`; };
-  const draw = () => `<h3>${esc(t('settings'))}</h3>${vrow('se')}${vrow('bg')}${sw('sCoach', DB.set.coach)}<div class="row st-tap"><span>${esc(t('tapMode'))}</span><div class="seg">${[[0, 'tapSingle'], [1, 'tapDouble']].map(([v, k]) => `<button data-tap="${v}" class="${!!DB.set.tap2 === !!v ? 'on' : ''}">${esc(t(k))}</button>`).join('')}</div></div><label class="row"><span>${esc(t('lang'))}</span><button class="btn sm" data-lang>${esc(I18N.LANGS.find(x => x[0] === L())[1])}</button></label><div class="btns"><button class="btn" data-x>${esc(t('close'))}</button></div>`;
+  const draw = () => `<h3>${esc(t('settings'))}</h3>${vrow('se')}${vrow('bg')}${sw('sCoach', DB.set.coach)}${fsOK() ? sw('sFull', !!fsEl()) : ''}<div class="row st-tap"><span>${esc(t('tapMode'))}</span><div class="seg">${[[0, 'tapSingle'], [1, 'tapDouble']].map(([v, k]) => `<button data-tap="${v}" class="${!!DB.set.tap2 === !!v ? 'on' : ''}">${esc(t(k))}</button>`).join('')}</div></div><label class="row"><span>${esc(t('lang'))}</span><button class="btn sm" data-lang>${esc(I18N.LANGS.find(x => x[0] === L())[1])}</button></label><div class="btns"><button class="btn" data-x>${esc(t('close'))}</button></div>`;
   modal(draw(), 'small', box => {
     const bind = () => {
-      box.querySelectorAll('.sw').forEach(b => b.onclick = () => { const on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-checked', on); DB.set.coach = on; renderCoach(); save(); });
+      box.querySelectorAll('.sw').forEach(b => b.onclick = () => { if (b.dataset.k === 'sFull') { toggleFs(); return; } const on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-checked', on); DB.set.coach = on; renderCoach(); save(); });
       box.querySelectorAll('[data-tap]').forEach(b => b.onclick = () => { DB.set.tap2 = b.dataset.tap === '1'; UI && (UI.picked = null); save(); box.querySelectorAll('[data-tap]').forEach(x => x.classList.toggle('on', x === b)); });
       box.querySelector('[data-lang]').onclick = langDialog;
       box.querySelector('[data-x]').onclick = closeModal;
