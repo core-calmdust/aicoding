@@ -79,6 +79,7 @@
     // seats round the table: you at the near edge; the next player on your left (clockwise), the Latin partnership game the
     // other way (counter-clockwise: the next player on your right)
     const ccw = rule === 'partner';
+    if (PZ && T3.fit) T3.fit(baseFit());
     const SIDES = n === 2 ? ['S', 'N'] : n === 3 ? (ccw ? ['S', 'E', 'W'] : ['S', 'W', 'E']) : (ccw ? ['S', 'E', 'N', 'W'] : ['S', 'W', 'N', 'E']);
     const teams = D.teamsOf(rule, n), paired = teams.length === 4 && teams[0] === teams[2];
     const nameOf = s => s === 0 ? t('you') : paired && s === 2 ? t('partner') : n === 2 ? t('ai') : t('cpu', { n: s });
@@ -173,7 +174,7 @@
       if (!M) return;
       const sc = M.score.map((x, i) => x + (G && !G.settled ? G.pts[i] : 0));
       const pill = k => `<span class="dmp${G && !G.over && teams[G.turn] === k ? ' on' : ''}"><span class="nm">${esc(teamName(k))}</span><b>${sc[k]}</b></span>`;
-      const mid = `<span class="dmm">${esc(PZ ? PZ.title(lang) : t('hud.target', { n: M.target }) + ' · ' + t('hud.hand', { n: M.hand }) + (D.RULES[rule].draw ? ' · ' + t('hud.bone', { n: G ? G.bone.length : 0 }) : ''))}</span>`;
+      const mid = `<span class="dmm">${esc(PZ ? PZ.title(lang) + ' · ' + PZ.leftText(lang) : t('hud.target', { n: M.target }) + ' · ' + t('hud.hand', { n: M.hand }) + (D.RULES[rule].draw ? ' · ' + t('hud.bone', { n: G ? G.bone.length : 0 }) : ''))}</span>`;
       const drawB = G && !G.over && G.turn === 0 && !busy && D.legal(G)[0].t === 'draw' ? `<button type="button" class="btn dmb" data-dm="draw">${esc(t('btn.draw'))}</button>` : '';
       const k = M.score.length, half = Math.ceil(k / 2), ids = [...Array(k).keys()];
       ctx.hud(`<span class="dmhud">${ids.slice(0, half).map(pill).join('')}${mid}${drawB}${ids.slice(half).map(pill).join('')}</span>`);
@@ -297,7 +298,7 @@
         void g; void before;
         hud(); later(next, s === 0 ? 120 : 200); return;
       }
-      if (m.t === 'pass') { bubble(s, t('st.pass')); if (s === 0) SND.knock(); later(next, 380); return; }
+      if (m.t === 'pass') { bubble(s, t('st.pass')); if (s === 0) SND.knock(); if (PZ && PZ.after) PZ.after(G, m); hud(); later(next, 380); return; }
       const P = layoutPlaces()[m.id];
       await Promise.all([fly(m.id, P, s), sleep(90).then(() => settleAll(300, new Set([m.id])))]);
       if (stopped) return;
@@ -395,8 +396,18 @@
     return api;
   }
 
+  // the card's パズル tab (atlas/app.js #bvPz): the list (a sheet of its own) and today's puzzle; a click sets pending and starts
+  const PZT = (lang, k, v) => window.DominoPuzzles ? DominoPuzzles.tx(lang, k, v) : k;
+  function dailyHtml(lang) {
+    const P = window.DominoPuzzles; if (!P) return '';
+    const o = P.load(), n = P.all().filter(p => o[p.id] > 0).length, N = P.all().length, d = P.dread(), id = P.dailyId(), dp = P.byId(id);
+    return `<button type="button" class="mxb" data-hbbook="1"><i>▦</i>${PZT(lang, 'list')}<small style="margin-inline-start:auto;opacity:.75">${n}/${N}</small></button>`
+      + (dp ? `<button type="button" class="mxb pzd${P.dailyDone() ? ' pzok' : ''}" data-daily="${id}"><i>★</i><span>${PZT(lang, 'daily')}</span><small style="margin-inline-start:auto;opacity:.75">${PZT(lang, dp.theme)}${d.streak && d.last ? ' · ' + PZT(lang, 'streak', { n: d.streak }) : ''}</small></button>` : '');
+  }
+  const dailyNext = () => { const P = window.DominoPuzzles; return P ? (P.dailyDone() ? P.firstOpen() : P.dailyId()) : null; };
+  const bookSheet = (lang, go) => { if (window.DominoPuzzles) DominoPuzzles.sheet(lang, go); };
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.domino = { mx: true, levels: 20, sides: false, modes: ['ai', 'rated'], table: true, tableModes: ['ai'], aiOnly: true, sizes: SIZES, size0: 22, kindFirst: true,
+  window.Atlas3D.domino = { dailyHtml, dailyNext, bookSheet, mx: true, levels: 20, sides: false, modes: ['ai', 'rated'], table: true, tableModes: ['ai'], aiOnly: true, sizes: SIZES, size0: 22, kindFirst: true,
     sizeLabel: lang => tx(lang, 'rule.' + 'draw') && ({ ja: 'ルールと人数', en: 'Rules & players', zh: '规则与人数', 'zh-TW': '規則與人數', ko: '규칙과 인원', es: 'Reglas y jugadores', fr: 'Règles et joueurs', pt: 'Regras e jogadores', de: 'Regeln & Spieler', ru: 'Правила и игроки', tr: 'Kurallar ve oyuncular', id: 'Aturan & pemain', hi: 'नियम और खिलाड़ी', ar: 'القواعد واللاعبون' }[lang] || 'Rules & players'),
     sizeName, levelInfo, start, SND, L14, pending: null };
 })();
