@@ -103,8 +103,8 @@ const RULES = [
           { '1m': S('［1111m］は対子2つぶん。くずすと七対にならないの。ひとりぼっちの牌を捨てよう。', '[1111m] is worth two pairs here — keep it. Throw a loose tile.') }),
         task('claim', S('待っていた牌が出た！ 七対でロンしよう。', 'There\'s your tile! Ron with Seven Pairs.'), { act: 'hu' },
           S('七対！', 'Seven Pairs!'), S('七対は24点。「ロン」を押そう。', 'Seven Pairs is 24 — press Ron.')),
-        result('七対24・四帰一2（［1111m］を対子2つで使った）など、26点以上。七対は門前清と単釣将を含むから、それは足さないの。',
-          'Seven Pairs 24, Tile Hog 2 (four 1 characters as two pairs) and more: 26 or better. Seven Pairs includes Concealed Hand and Single Wait.'),
+        result('七対24・四帰一2（［1111m］を対子2つで使った）。東で上がれば26点、七索なら無字1も足して27点。七対は門前清と単釣将を含むから足さないの。',
+          'Seven Pairs 24, Tile Hog 2 (four 1 characters as two pairs): 26 on the East, 27 on the 7 bamboo with No Honors 1. Seven Pairs includes Concealed Hand and Single Wait.'),
       ] },
     ] },
   // ---------------------------------------------------------------- 4 8点縛り
