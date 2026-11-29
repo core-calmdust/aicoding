@@ -8,7 +8,7 @@
 'use strict';
 const A = window.DmApp;
 const STORE = 'aicoding-domino-rated', START = 1000;
-const RT_LV = [0, 400, 520, 640, 760, 860, 950, 1030, 1100, 1170, 1240, 1300, 1360, 1420, 1490, 1560, 1630, 1700, 1770, 1840, 1900];
+const RT_LV = [0, 400, 770, 1010, 1160, 1250, 1340, 1430, 1520, 1550, 1570, 1600, 1640, 1670, 1690, 1730, 1770, 1820, 1870, 1880, 1900];
 const get = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
 const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const esc = s => A.esc(s), t = (k, v) => A.t(k, v);

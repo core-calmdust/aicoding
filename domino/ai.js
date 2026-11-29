@@ -186,16 +186,24 @@
     rnd = rnd || Math.random; level = Math.max(1, Math.min(MAXLV, level | 0 || 1));
     const P = E.legal(G); if (P.length <= 1 || P[0].t !== 'play') return P[0];
     const L = LEVELS[level];
-    if (L.mc) {
-      const R = mcRank(G, L.mc, rnd, opt && opt.budget);
-      let b = R[0]; for (const r of R) if (r.v > b.v + 1e-9) b = r;
-      return b.m;
-    }
+    if (L.mc) return mcPick(G, L, rnd, opt && opt.budget);
     const know = L.inf ? knowOf(G, G.turn) : null;
     return pickHeur(G, L, rnd, know);
   }
+  // Monte Carlo with the heuristic (with inference) as a prior: with few samples the averages are noisy, so the heuristic's
+  // opinion (as a z-score) is added with a weight that fades as 1/√samples — a small sample can no longer play worse than
+  // the plain heuristic below it
+  function mcPick(G, L, rnd, budget) {
+    const R = mcRank(G, L.mc, rnd, budget), know = knowOf(G, G.turn);
+    const h = R.map(r => heur(G, r.m, W0, know)), mu = h.reduce((a, b) => a + b, 0) / h.length;
+    const sd = Math.sqrt(h.reduce((a, b) => a + (b - mu) * (b - mu), 0) / h.length) || 1;
+    let b = 0, bv = -1e9;
+    R.forEach((r, i) => { const v = r.v + PRIOR / Math.sqrt(Math.max(1, r.n)) * (h[i] - mu) / sd; if (v > bv + 1e-9) { bv = v; b = i; } });
+    return R[b].m;
+  }
+  const PRIOR = 9;
   // a level given as its settings (the tools)
-  function chooseSpec(G, L, rnd) { const P = E.legal(G); if (P.length <= 1 || P[0].t !== 'play') return P[0]; if (L.mc) { const R = mcRank(G, L.mc, rnd); let b = R[0]; for (const r of R) if (r.v > b.v + 1e-9) b = r; return b.m; } return pickHeur(G, L, rnd, L.inf ? knowOf(G, G.turn) : null); }
+  function chooseSpec(G, L, rnd) { const P = E.legal(G); if (P.length <= 1 || P[0].t !== 'play') return P[0]; if (L.mc) return mcPick(G, L, rnd); return pickHeur(G, L, rnd, L.inf ? knowOf(G, G.turn) : null); }
   // the candidates for the player to move, best first: { m, v (points this hand, average), n }
   function rank(G, o) { o = o || {}; const R = mcRank(G, o.n || 60, o.rnd || Math.random, o.budget || 1200); return R.sort((a, b) => b.v - a.v); }
 
