@@ -136,7 +136,7 @@ const RULES = [
         'Mixed Triple Chow 8, Fully Concealed Hand 4, All Chows 2, Short Straight 1 ([123p 456p]) and Edge Wait 1 ([12s] waiting on 3): 16. Concealed Hand and Self-Drawn are included, so not added.'),
     ] }] },
   // ---------------------------------------------------------------- 10 小さな番
-  { id: 'g10', kind: 'rule', title: S('1〜2点の小さな番', 'Small 1- and 2-point fan'), point: S('断么・平和は鳴いてもつく。小さな番も足せば8点', 'All Simples and All Chows work open; small fan add up'),
+  { id: 'g10', kind: 'rule', title: S('1〜2点の小さな番', 'Small 1- and 2-point fan'), point: S('小さな番も足せば8点になる', 'Small fan add up to 8'),
     stages: [{ pos: { me: '234m 234m 234p 56s 88s N', script: { 1: ['7s'] }, avoid: '4s 7s' }, end: 'hand', steps: [
       info('2点の番：断么（一九字牌なし）・平和（順子4つ＋数牌の雀頭）・門前清（鳴かずにロン）・箭刻（三元牌の刻子）・四帰一（同じ牌4枚を槓にせず使う）・双暗刻（暗刻2つ）など。',
         '2-point fan: All Simples (no terminals or honours), All Chows (four chows, number-tile pair), Concealed Hand, Dragon Pung, Tile Hog (four of a tile, not as a kong), Two Concealed Pungs and more.'),
@@ -298,7 +298,7 @@ const RULES = [
         'Last Tile Draw 8, Fully Concealed Hand 4, All Chows 2, Short Straight 1: 15. A 7-point hand that normally can\'t win, can on the last tile. Keep an eye on the wall.'),
     ] }] },
   // ---------------------------------------------------------------- 8 点の払い方と順位
-  { id: 'g8', kind: 'rule', title: S('点の払い方と順位', 'Payments and placings'), point: S('全員から8点＋番の点。流局は0点、順位点4・2・1・0', '8 from all plus fan; draws pay nothing; placings 4-2-1-0'),
+  { id: 'g8', kind: 'rule', title: S('点の払い方と順位', 'Payments and placings'), point: S('基本8点＋番の点、流局は払いなし', 'Base 8 plus fan; nothing paid at a draw'),
     stages: [{ pos: { me: '123m 456m 789p 22s 34s', first: 1, noHand: true }, end: 'stop', steps: [
       info('上がった人は、ほかの3人から基本の8点ずつもらうの。そのうえ、ロンなら捨てた人が番の点を、ツモなら3人全員が番の点を払う（花牌の点も番の点に足すよ）。',
         'The winner gets a base 8 from each of the other three. On top, the discarder pays the fan points on a ron; on a tsumo all three pay them (flowers are added to the fan).'),
