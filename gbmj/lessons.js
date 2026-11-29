@@ -156,6 +156,29 @@ function finish() {
   const D = A.DB; D.ls = D.ls || {}; const o = D.ls[LS.id] || {}; o.best = Math.max(o.best || 0, total ? Math.round(got / total * 100) : 100); if (pass) o.pass = 1; o.t = Date.now(); D.ls[LS.id] = o; A.save();
   summary(pass);
 }
+/* 次のコース・レッスンへ移るとき、卓を暗くして小さな表題（「ルールコース 3 / 9」「番の狙い方 2 / 11」＋題名）を出し、その下で次を用意してから明ける
+   （ユーザー 2026-11-30「ルールコースの切り替え時、他のゲーム同様に暗転して表題」— 大百科の 3D レッスン lessons3d.js の dim と同じ作り・同じ時間） */
+let veil = null, veilT = 0;
+function veilCard(id) {
+  const D = window.GBLessonData, L = D && D.find(id); if (!L) return null;
+  if (L.kind === 'rule') { const i = D.RULES.indexOf(L); return { n: TX(S('ルールコース', 'Rules course')) + ' ' + (i + 1) + ' / ' + D.RULES.length, t: TX(L.title) }; }
+  const c = D.CATS.find(x => x.id === L.cat), list = D.lessons().filter(x => x.cat === L.cat);
+  return { n: (c ? TX(c.name) : '') + ' ' + (list.indexOf(L) + 1) + ' / ' + list.length, t: TX(L.title) };
+}
+function veilTo(id) {
+  const host = document.getElementById('root'), card = veilCard(id);   // (解説の吹き出し .tu-layer と同じ #root に、その上の重なりで)
+  if (!host || !card || matchMedia('(prefers-reduced-motion: reduce)').matches) { open(id); return; }
+  clearTimeout(veilT); if (veil) veil.remove();
+  veil = document.createElement('div'); veil.className = 'ls-veil';
+  const W = host.clientWidth, PC = W >= 700, fT = PC ? Math.round(Math.min(60, Math.max(34, W * .042))) : Math.round(Math.min(34, Math.max(28, W * .08))), fN = Math.round(fT * .5);
+  veil.innerHTML = `<div class="lv-c" style="max-width:${PC ? 80 : 92}%"><div class="lv-n" style="font-size:${fN}px">${esc(card.n)}</div><div class="lv-t" style="font-size:${fT}px">${esc(card.t)}</div></div>`;
+  host.appendChild(veil); void veil.offsetWidth; veil.classList.add('on');
+  setTimeout(() => {
+    open(id);
+    veilT = setTimeout(() => { const v = veil; if (!v) return; v.classList.remove('on'); v.classList.add('off'); veil = null; setTimeout(() => v.remove(), 450); }, 1600 + 300);   // (次の局面の用意を待って、表題を 1.6 秒見せる)
+  }, 280);
+}
+
 function summary(pass) {
   if (layer) layer.remove(); layer = null;
   const nx = window.GBLessonData && GBLessonData.after(LS.id);
@@ -163,7 +186,7 @@ function summary(pass) {
     <div class="btns"><button class="btn" data-again>${esc(U('again'))}</button>${nx ? `<button class="btn pri gold" data-next>${esc(U('nextL'))}</button>` : `<button class="btn pri gold" data-list>${esc(U('list'))}</button>`}</div></div>`;
   A.modal(h, 'small', box => {
     box.querySelector('[data-again]').onclick = () => { A.closeModal(); open(LS.id); };
-    const n = box.querySelector('[data-next]'); if (n) n.onclick = () => { A.closeModal(); open(nx); };
+    const n = box.querySelector('[data-next]'); if (n) n.onclick = () => { A.closeModal(); veilTo(nx); };
     const l = box.querySelector('[data-list]'); if (l) l.onclick = () => { A.closeModal(); stop(); A.exitGame(); };
   });
 }
