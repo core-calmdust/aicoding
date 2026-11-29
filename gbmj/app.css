@@ -307,3 +307,4 @@ html.ls-nohand #game #hand{visibility:hidden}
 html:not(.lp) .modal.tu-side{justify-content:flex-start;padding-left:24px}
 html:not(.lp) .modal.tu-side .mbox{max-width:calc(100vw - 460px)!important}
 html:not(.lp) .tu-bub.side{width:400px}
+.ls-opts .btn.ok,.ls-opts .btn.ok:disabled{color:#17603f!important;opacity:1!important;font-weight:800}.ls-opts .btn.no{color:#8a3413!important}.ls-opts .btn:disabled{opacity:.75}
