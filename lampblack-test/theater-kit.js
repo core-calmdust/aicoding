@@ -102,7 +102,7 @@
   // a person speaking, from the waist up: who, loc, side ('L' puts them on the left third, facing right), the background blurred
   // o: { loc, night, side, low (camera below eye line), push, lamp: {lx,ly}, others: [ids, blurred, behind], fg: id (a shoulder in the foreground), warm, cold, zoom }
   K.mcu = o => ({
-    tr: o.tr || 'fade', trDur: o.trDur || .7,   // 2026-11-29: speakers follow one another with a short dissolve, not a hard cut
+    tr: o.tr || 'cut', trDur: o.trDur,
     build(c) {
       const id = o.who || c.shot.who, w = new World(Object.assign({ st: c.st, night: o.night }, place(o.loc), { ww: 2600, wh: 1500, gy: 1000, blurBg: o.blurBg != null ? o.blurBg : 11 }));
       w.puppet('s', id, { rod: false });
@@ -136,7 +136,7 @@
   // a wide view of a place, the camera travelling from one framing to another and settling
   // o: { loc, night, ww, gy, from: [x,y,z], to: [x,y,z], tau, light: 'day'|'cold'|'warm'|'night', snow, people: [{id,x,y?,h,face,blur,walk:[x0,x1,t0,t1]}], fx, fy, fg: svg html for a dark foreground shape }
   K.est = o => ({
-    tr: o.tr || 'fade', trDur: o.trDur || .9,
+    tr: o.tr || 'cut', trDur: o.trDur,
     build(c) {
       const w = new World(Object.assign({ st: c.st, night: o.night }, place(o.loc), { ww: o.ww || 2400, wh: o.wh || 1500, gy: o.gy || 1240, blurBg: o.blurBg }));
       (o.people || []).forEach((p, i) => { const id = typeof p.id === 'function' ? p.id(c) : p.id; if (id) w.puppet('p' + i, id); });
@@ -164,7 +164,7 @@
   // across a row of faces at a table: the camera trucks sideways, the focus passing from face to face
   // o: { loc, ids: ctx => [ids], dir: 1|-1, warm }
   K.crowd = o => ({
-    tr: o.tr || 'fade', trDur: o.trDur || .9,
+    tr: o.tr || 'cut', trDur: o.trDur,
     build(c) {
       const ids = (o.ids ? o.ids(c) : c.people).slice(0, o.max || 7);
       const w = new World(Object.assign({ st: c.st, night: o.night }, place(o.loc), { ww: 3400, wh: 1500, gy: 1000, blurBg: 14 }));
@@ -190,7 +190,7 @@
   // a thing seen close: props in the foreground over a blurred, lit place
   // o: { loc, items: [{ svg, x, y, w, h, blur, layer, rot }], from, to, tau, lamp, draw }
   K.insert = o => ({
-    tr: o.tr || 'fade', trDur: o.trDur || .8,
+    tr: o.tr || 'cut', trDur: o.trDur,
     build(c) {
       const w = new World(Object.assign({ st: c.st, night: o.night }, place(o.loc), { ww: 2400, wh: 1500, gy: 1100, blurBg: o.blurBg != null ? o.blurBg : 16 }));
       const it = (o.items || []).map(p => w.add(p.layer || 'cast', p.svg, { x: p.x, y: p.y, w: p.w, h: p.h, blur: p.blur || 0, rot: p.rot || 0, z: 5000 }));
@@ -211,7 +211,7 @@
   // a person coming into the picture to be seen, one after another (the cast's first appearance)
   // four ways of seeing them, in turn: from the right, from the left, from below, against the light
   K.portrait = o => ({
-    tr: 'fade', trDur: .8,
+    tr: 'cut',
     build(c) {
       const id = c.shot.who, i = Math.max(0, c.people.indexOf(id)), v = (o && o.order ? o.order : [0, 1, 2, 3])[i % 4];
       const w = new World(Object.assign({ st: c.st }, place((o && o.loc) || 'inn/in'), { ww: 2600, wh: 1500, gy: 1000, blurBg: v === 3 ? 20 : 13 }));

@@ -50,7 +50,7 @@
   const elderOf = c => who(c, ['gerhard', 'kaja', 'hugo']);
   P.p5 = {
     n: {
-      tr: 'fade', trDur: .9,
+      tr: 'cut',
       build(c) {
         const w = new World(Object.assign({ st: c.st }, K.place('inn/in'), { ww: 2600, wh: 1500, gy: 1000, blurBg: 16 }));
         const sp = elderOf(c), rest = c.people.filter(x => x !== sp).slice(0, 4);
