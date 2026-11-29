@@ -167,11 +167,20 @@ for (const L of LS) {
   if (ynPos.length >= 3 && new Set(ynPos).size < 3) ng(L.id, '', '③ yes/no answers in only ' + new Set(ynPos).size + ' places');
   for (const b of new Set(bigs)) if (bigs.filter(z => z === b).length > 2) ng(L.id, '', '⑤ the main fan ' + GBFan.FANS[b][4] + ' in ' + bigs.filter(z => z === b).length + ' problems');
   if (wait8.length >= 2) for (const v of new Set(wait8)) if (wait8.filter(z => z === v).length > wait8.length / 2) ng(L.id, '', '③ the answer is ' + v + ' tiles in ' + wait8.filter(z => z === v).length + ' of ' + wait8.length);
-  if (['count', 'wait', 'call'].includes(L.cat)) {   // 説明していない番には注
-    const info = L.stages.flatMap(st => st.steps.filter(x => x.k === 'info').map(x => x.say.ja)).join('');
-    for (const [si, st] of L.stages.entries()) for (const x of st.steps) if (x.k !== 'info') for (const o of [x.say, x.good, x.bad].concat(Object.values(x.why || {}), x.opts || [])) if (o && o.ja) for (const id of fansIn(o.ja)) if (!BASE.has(id) && !info.includes(GBFan.FANS[id][4] + '（') && !o.ja.includes(GBFan.FANS[id][4] + '（') && !o.ja.includes(GBFan.FANS[id][4] + '＝')) ng(L.id, si, '④ fan not explained: ' + GBFan.FANS[id][4]);
+  if (['count', 'wait', 'call'].includes(L.cat)) {   // 番の注：出題の前（info・問いかけ・選択肢）に手の番を並べない。答えたあとの文（good・why）に出る説明していない番は、その文の中か、前の問題の good で説明する
+    const intro = (L.stages[0].steps.filter(x => x.k === 'info').map(x => x.say.ja)).join(''), done = new Set();
+    for (const [si, st] of L.stages.entries()) { const nw = new Set();
+      for (const x of st.steps) {
+        if (x.k === 'info') { if (si > 0 || /出てくる番/.test(x.say.ja)) ng(L.id, si, '④ a fan list before the question: ' + x.say.ja.slice(0, 20)); continue; }
+        for (const o of [x.say].concat(x.opts || [])) if (o && o.ja) for (const id of fansIn(o.ja)) if (!BASE.has(id) && !intro.includes(GBFan.FANS[id][4])) ng(L.id, si, '④ the question names a fan before the answer: ' + GBFan.FANS[id][4]);
+        for (const o of [x.good].concat(Object.values(x.why || {}))) if (o && o.ja) for (const id of fansIn(o.ja)) { const nm = GBFan.FANS[id][4];
+          if (BASE.has(id) || done.has(id) || intro.includes(nm + '（') || o.ja.includes(nm + '＝') || o.ja.includes(nm + '（') || new RegExp('^' + nm + '\\d+点(（\\dつ）)?(を数え忘れているよ|が抜けているよ|を見落としたね)。.+').test(o.ja)) { if (o === x.good) nw.add(id); continue; }
+          ng(L.id, si, '④ fan not explained where it first appears: ' + nm); }
+      }
+      for (const id of nw) done.add(id); }
   }
-  if (['count', 'wait', 'call', 'pay'].includes(L.cat)) { const st0 = L.stages[0], k0 = st0.steps.findIndex(x => x.k !== 'info'); if (k0 > 2) ng(L.id, 0, 'too many info steps before the first question: ' + k0); }
+  if (['count', 'wait', 'call', 'pay'].includes(L.cat)) { const st0 = L.stages[0], k0 = st0.steps.findIndex(x => x.k !== 'info'); if (k0 > 2) ng(L.id, 0, 'too many info steps before the first question: ' + k0);
+    if (['count', 'wait', 'call', 'pay'].includes(L.cat)) for (const [si, st] of L.stages.entries()) for (const x of st.steps) if (x.k === 'quiz' || x.k === 'task') for (const [k, w] of Object.entries(x.why || {})) if (w.ja.length > 25 && w.en.length < w.ja.length * 0.9) ng(L.id, si, 'English reason much shorter than Japanese: ' + w.en.slice(0, 40)); }
   if (L.cat === 'wait') L.stages.forEach((st, i) => st.steps.forEach(x => { if ((x.k === 'task' || x.k === 'quiz') && !x.say.ja.includes('ロン')) ng(L.id, i, 'wait question does not say ron'); }));
   if (['count', 'wait', 'call', 'pay'].includes(L.cat)) for (const [si, st] of L.stages.entries()) for (const x of st.steps) for (const o of [x.say, x.good, x.bad].concat(Object.values(x.why || {}), x.opts || [])) if (o && o.en) {   // (番の狙い方・手の進め方は担当が別：p1・p9 の導入に「Fully Concealed (2)」が残る)
     if (/\b1 (tiles|flowers|points)\b/.test(o.en) || /\ba (8|11|18|8\d)\b/.test(o.en)) ng(L.id, si, 'English number: ' + o.en.slice(0, 60));
