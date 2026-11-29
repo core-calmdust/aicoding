@@ -406,8 +406,48 @@
   }
   const dailyNext = () => { const P = window.DominoPuzzles; return P ? (P.dailyDone() ? P.firstOpen() : P.dailyId()) : null; };
   const bookSheet = (lang, go) => { if (window.DominoPuzzles) DominoPuzzles.sheet(lang, go); };
+  /* the lessons on the 3D table (atlas/lessons3d.js hands a game with adapter.lessons its own list and run): the same lessons and
+     progress as the 2D page (../domino/lessons.js DominoLessons), told by the rules course's guide on the same table */
+  const lessons = {
+    list(kind, lang) {
+      const DL = window.DominoLessons; if (!DL) return [];
+      const o = DL.load(), cat = L => L.r === 'fives' ? 'fives' : L.r === 'partner' ? 'pair' : 'base';
+      return DL.all().map((L, i) => ({ key: L.id, cat: cat(L), catName: tx(lang, cat(L) === 'base' ? 'rule.block' : cat(L) === 'fives' ? 'rule.fives' : 'rule.partner'), title: tx(lang, 'ls.' + L.id + '.t'), sub: tx(lang, 'ls.' + L.id + '.d'), st: o[L.id] && o[L.id].pass ? 'pass' : o[L.id] ? 'try' : '', tag: String(i + 1) }));
+    },
+    start(ctx) {
+      const DL = window.DominoLessons, o = DL.load(), lang = ctx.lang, T = (k, v) => tx(lang, k, v);
+      const L = DL.byId(ctx.key) || DL.all().find(x => !(o[x.id] && o[x.id].pass)) || DL.all()[0];
+      const probs = [L.warm].concat(L.probs);
+      let score = 0, hints = 0, answered = {};
+      const pages = probs.map(P => ({ act: 'lesson', open: true, four: L.n === 4, G: () => DL.setup(P).G }));
+      pages.push({ last: true, open: true, four: L.n === 4, G: () => DL.setup(probs[probs.length - 1]).G });
+      const max = DL.PTS * 5;
+      const LS = {
+        pages, name: window.AtlasRules && AtlasRules.domino ? (AtlasRules.domino.TXT[lang] || AtlasRules.domino.TXT.en).name : '',
+        say(i) {
+          if (i === 0) return { say: '<b>' + T('ls.' + L.id + '.t') + '</b> · ' + T('ls.warm') + '<br>' + T('ls.' + L.id + '.c') };
+          if (i <= 5) { hints = 0; return { say: T('ls.qn', { i, n: 5 }) + ' — ' + T('ls.q', { i }) }; }
+          const pass = score >= max * DL.PASS; DL.saveRes(L.id, score, max); if (ctx.onDone) try { ctx.onDone(); } catch (e) {}
+          return { say: pass ? T('ls.passed', { p: score, m: max }) : T('ls.failed', { p: score, m: max, q: max * DL.PASS }) };
+        },
+        task: () => T('ls.task'),
+        judge(i, G, m) {
+          const P = probs[i], ok = DL.isAnswer(L, P, G, m), why = DL.reason(L, P, G, m, lang);
+          if (ok && i > 0 && !answered[i]) score += Math.max(0, DL.PTS - hints * DL.HINT);
+          answered[i] = true;
+          return { ok, say: (ok ? '✓ ' + T('ls.ok') : '✕ ' + T('ls.ng')) + ' ' + why, ans: P.ans[0][0] };
+        },
+        hintLabel: () => T('btn.hint'),
+        hint(i, G) { hints++; const P = probs[i]; return hints >= 2 ? { say: DL.hintFor(L, P, G, lang, 2), id: P.ans[0][0] } : { say: DL.hintFor(L, P, G, lang, 1) }; },
+        endLabel: () => T('ls.list'),
+        end() { if (ctx.onList) ctx.onList('list'); else if (ctx.onExit) ctx.onExit(); },
+        again() { score = 0; hints = 0; answered = {}; },
+      };
+      return window.AtlasRules.domino.start(ctx, LS);
+    },
+  };
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.domino = { dailyHtml, dailyNext, bookSheet, mx: true, levels: 20, sides: false, modes: ['ai', 'rated'], table: true, tableModes: ['ai'], aiOnly: true, sizes: SIZES, size0: 22, kindFirst: true,
+  window.Atlas3D.domino = { lessons, dailyHtml, dailyNext, bookSheet, mx: true, levels: 20, sides: false, modes: ['ai', 'rated'], table: true, tableModes: ['ai'], aiOnly: true, sizes: SIZES, size0: 22, kindFirst: true,
     sizeLabel: lang => tx(lang, 'rule.' + 'draw') && ({ ja: 'ルールと人数', en: 'Rules & players', zh: '规则与人数', 'zh-TW': '規則與人數', ko: '규칙과 인원', es: 'Reglas y jugadores', fr: 'Règles et joueurs', pt: 'Regras e jogadores', de: 'Regeln & Spieler', ru: 'Правила и игроки', tr: 'Kurallar ve oyuncular', id: 'Aturan & pemain', hi: 'नियम और खिलाड़ी', ar: 'القواعد واللاعبون' }[lang] || 'Rules & players'),
     sizeName, levelInfo, start, SND, L14, pending: null };
 })();

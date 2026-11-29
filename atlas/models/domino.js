@@ -52,8 +52,8 @@
       ink: '#0f5a4b', rim: 'rgba(0,40,30,.4)', line: '#7fb8a8', body: { c: '#fbfbf8', r: .18, cc: 1 }, band: '#1f9c7c', back: '#1f9c7c' },
     bakelite: { face(c, x, y, w, h, R) { c.fillStyle = '#e8a33a'; c.fillRect(x, y, w, h); for (let i = 0; i < 9; i++) { const g = c.createRadialGradient(x + R() * w, y + R() * h, 2, x + R() * w, y + R() * h, w * (.4 + R() * .6)); g.addColorStop(0, R() < .5 ? 'rgba(255,214,120,.55)' : 'rgba(170,82,14,.45)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(x, y, w, h); } },
       ink: '#1a0f06', rim: 'rgba(80,30,0,.55)', line: '#5a3008', body: { c: '#de9632', r: .3, cc: .8 }, back: '#d48b2c' },
-    marble: { face(c, x, y, w, h, R) { c.fillStyle = '#f2f1ee'; c.fillRect(x, y, w, h); for (let i = 0; i < 7; i++) { c.strokeStyle = `rgba(120,120,130,${.12 + R() * .25})`; c.lineWidth = .6 + R() * 1.8; let xx = x + R() * w, yy = y; c.beginPath(); c.moveTo(xx, yy); for (let k = 0; k < 8; k++) { xx += (R() - .5) * w * .5; yy += h / 8; c.lineTo(xx, yy); } c.stroke(); } },
-      gold: true, ink: '#b8872a', rim: 'rgba(90,60,10,.45)', line: '#c79a3e', body: { c: '#eeedea', r: .22, cc: .7 }, back: '#e9e8e4' },
+    marble: { face(c, x, y, w, h, R) { c.fillStyle = '#f2f1ee'; c.fillRect(x, y, w, h); for (let i = 0; i < 9; i++) { c.strokeStyle = `rgba(95,95,110,${.22 + R() * .3})`; c.lineWidth = 1 + R() * 2.4; let xx = x + R() * w, yy = y; c.beginPath(); c.moveTo(xx, yy); for (let k = 0; k < 8; k++) { xx += (R() - .5) * w * .5; yy += h / 8; c.lineTo(xx, yy); } c.stroke(); } },
+      gold: true, ink: '#b8872a', rim: 'rgba(70,45,5,.6)', line: '#b8872a', body: { c: '#eeedea', r: .22, cc: .7 }, back: '#e9e8e4' },
   };
   // the face atlas of a set: 7 × 4 cells (tile ids in order), each cell one tile's face (a on the left half, b on the right)
   const CW = () => LO() ? 192 : 288, CH = () => CW() / 2;
@@ -63,7 +63,7 @@
     // the drilled rim (a dark crescent at the top-left, a highlight at the bottom-right), then the fill
     c.fillStyle = S.rim; c.beginPath(); c.arc(x - r * .06, y - r * .08, r * 1.08, 0, 7); c.fill();
     if (S.pearl) { const g = c.createRadialGradient(x - r * .3, y - r * .35, r * .1, x, y, r); g.addColorStop(0, '#ffffff'); g.addColorStop(.45, '#e8f0f4'); g.addColorStop(.7, '#d9d2e6'); g.addColorStop(1, '#b9c9cf'); c.fillStyle = g; }
-    else if (S.gold) { const g = c.createLinearGradient(x - r, y - r, x + r, y + r); g.addColorStop(0, '#fff0b5'); g.addColorStop(.4, '#d9a640'); g.addColorStop(.7, '#9a6a1a'); g.addColorStop(1, '#f2cf78'); c.fillStyle = g; }
+    else if (S.gold) { const g = c.createLinearGradient(x - r, y - r, x + r, y + r); g.addColorStop(0, '#f6d77a'); g.addColorStop(.35, '#c08a24'); g.addColorStop(.7, '#7a4e0c'); g.addColorStop(1, '#d9a640'); c.fillStyle = g; }
     else { const g = c.createRadialGradient(x + r * .25, y + r * .3, r * .1, x, y, r); g.addColorStop(0, col); g.addColorStop(1, shade(col, -.35)); c.fillStyle = g; }
     c.beginPath(); c.arc(x, y, r * .9, 0, 7); c.fill();
     c.fillStyle = 'rgba(255,255,255,.22)'; c.beginPath(); c.arc(x + r * .25, y + r * .32, r * .32, 0, 7); c.fill();
@@ -204,9 +204,10 @@
   X.MODELS.domino = function (live) {
     const g = board(lookNow());
     if (live || !E() || !window.DominoLayout) return g;
-    const D = E(), M = D.newMatch({ rule: 'fives', players: 2 }), G = D.newHand(M, D.rng(17), { hands: [[[6, 6], [6, 3], [3, 3], [3, 1], [1, 5], [5, 5], [2, 4]], [[6, 2], [2, 2], [6, 0], [0, 4], [4, 4], [1, 1], [0, 5]]].map(h => h.map(([a, b]) => D.tid(a, b))), bone: [], lead: 0 });
-    const seq = [[0, [6, 6]], [1, [6, 2]], [0, [6, 3]], [1, [2, 2]], [0, [3, 3]], [1, [6, 0]], [0, [3, 1]]];
-    for (const [s, [a, b]] of seq) { G.turn = s; const id = D.tid(a, b), m = D.legal(G).find(x => x.id === id); if (m) D.apply(G, m); }
+    // a hand of All Fives well under way (the same every time: a fixed deal, the computer players with a fixed seed)
+    const D = E(), M = D.newMatch({ rule: 'fives', players: 2 }), r = D.rng(23), G = D.newHand(M, r);
+    const AIm = window.DominoAI;
+    for (let k = 0, plays = 0; k < 60 && plays < 13 && !G.over; k++) { const L = D.legal(G), m = L.length > 1 && AIm ? AIm.choose(G, 8, r) : L[0]; if (m.t === 'play') { if (G.hands[G.turn].length <= 1) break; plays++; } D.apply(G, m); }
     const P = window.DominoLayout.place(G, AREA), set = setNow();
     for (const p of P) { const t = tile(p.id, set); pose(t, p); g.add(t); }
     // the hands: the near one face up leaning toward you, the far one standing with its backs

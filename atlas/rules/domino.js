@@ -13,7 +13,7 @@
   /* pages: hands [you, rival], the tiles already played (in order: [seat, a, b, arm]), bone, rule, act (what to do):
      dbl (tap a double) · play (play any tile) · end (play a given tile on a given number) · draw (draw until you can, then play)
      · fives (score) — mark: what glows */
-  const P = [
+  const PAGES = [
     { rule: 'block', you: [[6, 6], [3, 4], [0, 2], [1, 5], [2, 6]], rv: 5, seq: [], show: true },
     { rule: 'block', you: [[2, 5], [4, 4], [0, 3], [1, 1], [3, 6]], rv: 5, seq: [], act: 'dbl' },
     { rule: 'block', you: [[2, 5], [4, 6], [0, 3], [1, 2]], rv: 5, seq: [[1, 3, 4, -1]], act: 'play' },
@@ -72,10 +72,12 @@
     };
   })();
 
-  function start(ctx) {
+  function start(ctx, LS) {
     const T3 = ctx.Table3D, TH = window.THREE, D = window.DominoEngine, LY = window.DominoLayout, X = T3.domino;
     const L = TXT[ctx.lang] || TXT.en, LJ = TXT.ja;
-    const sayOf = i => (L.s && L.s[i]) || TXT.en.s[i];
+    // a lesson (LS = the lesson script, atlas/games/domino.js lessons): its own pages and words; the same table and guide
+    const P = LS ? LS.pages : PAGES;
+    const sayOf = i => LS ? LS.say(i) : (L.s && L.s[i]) || TXT.en.s[i];
     const board = T3.MODELS.domino(true); T3.show('domino', board); T3.play(true);
     const U = board.userData, Y = U.top;
     const frame = () => { if (T3.fit) T3.fit(innerHeight > innerWidth * 1.15 ? { w: X.MW - 1.6, d: X.MD + 1.2, y: Y + .2, pitch: 1.12 } : { w: X.MW - .4, d: X.MD + .2, y: Y + .2, pitch: 1.06 }); };
@@ -98,7 +100,7 @@
     }
     function where(reveal) {
       const W = {}; LY.place(G, X.AREA).forEach(p => { W[p.id] = { kind: 'lay', p }; });
-      G.hands.forEach((h, s) => h.forEach((id, i) => { W[id] = reveal || (s > 0 && pg().four) ? { kind: 'shown', side: SIDES()[s], i, m: h.length } : { kind: 'hand', side: SIDES()[s], i, m: h.length, up: s === 0 }; }));
+      G.hands.forEach((h, s) => h.forEach((id, i) => { W[id] = reveal || (s > 0 && (pg().four || pg().open)) ? { kind: 'shown', side: SIDES()[s], i, m: h.length } : { kind: 'hand', side: SIDES()[s], i, m: h.length, up: s === 0 }; }));
       G.bone.forEach((id, i) => { W[id] = { kind: 'bone', i, m: G.bone.length }; });
       return W;
     }
@@ -112,6 +114,7 @@
       anim(dur || 380, k => { const e = ez(k); mv.forEach(([g, p0, q0, P2]) => { g.position.lerpVectors(p0, P2.p, e); g.quaternion.slerpQuaternions(q0, P2.q, e); }); shadows(); }, () => { mv.forEach(([g, , , P2]) => { g.position.copy(P2.p); g.quaternion.copy(P2.q); }); shadows(); if (mv.some(x => x[4])) SFX.click(); });
     }
     function build() {
+      if (pg().G) { G = pg().G(); return; }   // (a lesson's position)
       const p = pg(), n = p.four ? 4 : 2, M = D.newMatch({ rule: p.rule, players: n }); M.hand = 1;
       let hands, bone = (p.bone || []).map(([a, b]) => T(a, b));
       if (p.four) hands = [[[1, 2], [0, 0], [2, 5]], [[3, 5], [2, 2], [4, 6]], [[5, 5], [0, 4], [1, 4]], [[2, 4], [0, 1], [4, 4]]].map(h => h.map(([a, b]) => T(a, b)));
@@ -146,6 +149,7 @@
       else if (p.act === 'play') D.legal(G).filter(m => m.t === 'play').forEach(m => ring(m.id, glowM));
       else if (p.act === 'end' || p.act === 'fives') { const id = T(...p.tile); ring(id, glowM); if (p.mark === 'both' || sel === id) D.legal(G).filter(m => m.id === id).forEach(ghostFor); else if (p.act === 'end' || p.act === 'fives') { /* the end it should go on glows */ const e = D.ends(G); const want = p.endV != null ? p.endV : TILE1(p.tile); const k = e.find(x => x.v === want); const A = k && (G.arms[k.k].length ? G.arms[k.k][G.arms[k.k].length - 1].id : G.root.id); if (A != null) ring(A, goldM); } }
       else if (p.act === 'draw') G.bone.forEach(id => ring(id, glowM));
+      else if (p.act === 'lesson') { D.legal(G).filter(m => m.t === 'play').forEach(m => ring(m.id, (p.hintId === m.id) ? goldM : glowM)); if (sel >= 0) D.legal(G).filter(m => m.id === sel).forEach(ghostFor); }
       if (p.blocked || p.show) { /* nothing to do: just look */ }
       if (rings.length || ghosts.length) { pulseOn = true; pulse(); }
     }
@@ -165,8 +169,9 @@
       if ((T3.wasDrag && T3.wasDrag()) || e.target.closest('.rgd') || busy || played || !G) return;
       const p = pg();
       if (p.act === 'draw') { const any = hitTile(e, G.bone, px() * 1.2); if (any == null) return; drawOne(); return; }
-      if (ghosts.length) { let best = null; ghosts.forEach(g => { const q = T3.project(g.position.x, g.position.z, g.position.y), d = Math.hypot(q.x - e.clientX, q.y - e.clientY); if (d < px() * .8 && (!best || d < best.d)) best = { g, d }; }); if (best) { const m = best.g.userData.move; fly(m, finish); return; } }
+      if (ghosts.length) { let best = null; ghosts.forEach(g => { const q = T3.project(g.position.x, g.position.z, g.position.y), d = Math.hypot(q.x - e.clientX, q.y - e.clientY); if (d < px() * .8 && (!best || d < best.d)) best = { g, d }; }); if (best) { const m = best.g.userData.move; if (p.act === 'lesson') lessonPlay(m); else fly(m, finish); return; } }
       const id = hitTile(e, G.hands[0], px() * .6); if (id == null) return;
+      if (p.act === 'lesson') { const Lg2 = D.legal(G).filter(m => m.t === 'play' && m.id === id); if (!Lg2.length) { SFX.nope(); flash(L.noFit); return; } if (Lg2.length > 1) { sel = id; showTask(); return; } lessonPlay(Lg2[0]); return; }
       if (p.act === 'dbl') { if (D.isDbl(id)) { const g = meshes[id]; SFX.click(); anim(500, k => { g.position.y += Math.sin(k * Math.PI) * .02; }); finish(); } else { SFX.nope(); flash(L.notDbl); } return; }
       const Lg = D.legal(G).filter(m => m.t === 'play' && m.id === id);
       if (!Lg.length) { SFX.nope(); flash(L.noFit); return; }
@@ -179,6 +184,12 @@
       if (Lg.length > 1) { sel = id; clearMarks(); Lg.forEach(ghostFor); pulseOn = true; pulse(); return; }
       fly(Lg[0], () => { if (p.out) { G.over = true; layOut(true, 420); } finish(); });
     }
+    // a lesson's answer: the right play goes down (and the reason is said); a wrong one stays in the hand, the answer glows gold
+    function lessonPlay(m) {
+      const r = LS.judge(step, G, m); sel = -1;
+      if (r.ok) { fly(m, () => { played = true; clearMarks(); say(r.say); SFX.chime(); buttons(); autoNext(); }); }
+      else { played = true; clearMarks(); SFX.nope(); say(r.say); const a = r.ans; if (a != null) ring(a, goldM); pulseOn = true; pulse(); buttons(); }
+    }
     function drawOne() {
       const L2 = D.legal(G); if (L2[0].t === 'play') return;
       SFX.draw(); const r = D.apply(G, { t: 'draw' }); void r; G.turn = 0; layOut(false, 300); clearMarks();
@@ -187,7 +198,7 @@
     }
     /* ---------- the guide panel ---------- */
     const el = document.createElement('div'); el.className = 'rgd';
-    el.innerHTML = `<div class="rgd-in"><div class="pic"><img src="${GUIDE}" alt="" onerror="this.src='../images/atlas/av/otter-1.webp'"></div><div class="bub"><div class="nm">${L.name}<span class="pg"></span></div><div class="tx"></div><div class="cnt"></div></div></div>
+    el.innerHTML = `<div class="rgd-in"><div class="pic"><img src="${GUIDE}" alt="" onerror="this.src='../images/atlas/av/otter-1.webp'"></div><div class="bub"><div class="nm">${LS && LS.name ? LS.name : L.name}<span class="pg"></span></div><div class="tx"></div><div class="cnt"></div></div></div>
       <div class="rgd-act"><button type="button" class="btn ghost sm" data-a="back">◀ ${L.back}</button><button type="button" class="sfx" data-a="sfx" aria-label="Sound"></button><span class="dots"></span><button type="button" class="btn big" data-a="next">${L.next} ▶</button></div>`;
     ctx.panel.appendChild(el);
     const $ = s => el.querySelector(s);
@@ -204,7 +215,7 @@
     }
     let flashT = 0, toastEl = null;
     function flash(msg) { if (toastEl) toastEl.remove(); clearTimeout(flashT); toastEl = document.createElement('div'); toastEl.className = 'hbtoast'; toastEl.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat,env(safe-area-inset-top)) + 70px);z-index:95;padding:9px 18px;border-radius:99px;background:#fffdf6;color:#2b3044;font-weight:900;box-shadow:0 6px 18px rgba(0,0,0,.18);white-space:nowrap'; toastEl.textContent = msg; document.body.appendChild(toastEl); const t = toastEl; flashT = setTimeout(() => { t.remove(); if (toastEl === t) toastEl = null; }, 1900); }
-    const taskTxt = () => { const p = pg(); return p.act === 'dbl' ? L.tapDbl : p.act === 'play' || p.act === 'play2' ? L.tapPlay : p.act === 'end' || p.act === 'fives' ? L.tapEnd : p.act === 'draw' ? L.tapDraw : ''; };
+    const taskTxt = () => { const p = pg(); if (p.act === 'lesson') return LS.task(); return p.act === 'dbl' ? L.tapDbl : p.act === 'play' || p.act === 'play2' ? L.tapPlay : p.act === 'end' || p.act === 'fives' ? L.tapEnd : p.act === 'draw' ? L.tapDraw : ''; };
     function buttons() {
       const p = pg(), wait = !!p.act && !played;
       $('[data-a=back]').style.visibility = step ? '' : 'hidden';
@@ -212,7 +223,9 @@
       $('.dots').querySelectorAll('i').forEach((d, i) => d.className = i === step ? 'on' : i < step ? 'done' : '');
       $('.pg').textContent = `${step + 1} / ${P.length}`;
       let ag = el.querySelector('[data-a=again]');
-      if (p.last && !ag) { ag = document.createElement('button'); ag.type = 'button'; ag.className = 'btn ghost sm'; ag.dataset.a = 'again'; ag.textContent = '↻ ' + L.again; $('.rgd-act').insertBefore(ag, nx); ag.onclick = () => go(0); }
+      if (p.last && LS) nx.textContent = LS.endLabel() + ' ▶';
+      if (p.act === 'lesson' && !played && LS.hint) { let hb = el.querySelector('[data-a=hint]'); if (!hb) { hb = document.createElement('button'); hb.type = 'button'; hb.className = 'btn ghost sm'; hb.dataset.a = 'hint'; $('.rgd-act').insertBefore(hb, nx); } hb.textContent = '💡 ' + LS.hintLabel(); hb.onclick = () => { const h = LS.hint(step, G); if (h.say) say(h.say); if (h.id != null) { pg().hintId = h.id; showTask(); } }; } else { const hb = el.querySelector('[data-a=hint]'); if (hb) hb.remove(); }
+      if (p.last && !ag) { ag = document.createElement('button'); ag.type = 'button'; ag.className = 'btn ghost sm'; ag.dataset.a = 'again'; ag.textContent = '↻ ' + L.again; $('.rgd-act').insertBefore(ag, nx); ag.onclick = () => { if (LS && LS.again) LS.again(); go(0); }; }
       if (!p.last && ag) ag.remove();
     }
     function autoNext() { const s0 = step, n = ((sayOf(step) && sayOf(step).done) || '').replace(/<[^>]+>/g, '').length; const ms = Math.min(4800, 1600 + n * 45); if (window.AtlasRgdTimer) AtlasRgdTimer(el.querySelector('[data-a="next"]'), ms, () => step === s0); else later(() => { if (step === s0 && played) go(step + 1); }, ms); }
@@ -220,12 +233,13 @@
     function go(n) {
       step = Math.max(0, Math.min(P.length - 1, n)); played = false; busy = false; sel = -1; timers.forEach(clearTimeout); timers = [];
       if (P[step].act === 'play2') P[step].act = 'draw';
+      if (P[step].hintId != null) P[step].hintId = null;
       clearMarks(); pulseOn = false; build(); layOut(!!P[step].blocked || !!P[step].four && false, 420);
       say(sayOf(step).say); buttons();
       if (P[step].blocked) later(() => { SFX.knock(); layOut(true, 420); later(() => { if (sayOf(step).done) say(sayOf(step).done); played = true; buttons(); }, 1400); }, 2600);
       later(showTask, 460);
     }
-    $('[data-a=next]').onclick = () => { if (pg().last) ctx.onStart(); else go(step + 1); };
+    $('[data-a=next]').onclick = () => { if (pg().last) { if (LS && LS.end) LS.end(); else ctx.onStart(); } else go(step + 1); };
     $('[data-a=back]').onclick = () => { if (pg().last && ctx.onExit) ctx.onExit(); else go(step - 1); };
     const sfxBtn = $('[data-a=sfx]'), paintSfx = () => { sfxBtn.classList.toggle('off', !SFX.on); sfxBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/>${SFX.on ? '<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>' : '<path d="M16 9l6 6M22 9l-6 6"/>'}</svg>`; };
     sfxBtn.onclick = () => { SFX.toggle(); paintSfx(); }; paintSfx();
@@ -234,7 +248,7 @@
     document.addEventListener('keydown', onKey, true);
     const onResize = () => frame(); addEventListener('resize', onResize);
     requestAnimationFrame(() => el.classList.add('on'));
-    try { localStorage.setItem('aicoding-domino-rules-seen', '1'); } catch (e) {}
+    if (!LS) try { localStorage.setItem('aicoding-domino-rules-seen', '1'); } catch (e) {}
     later(() => go(0), 300);
     const dbg = { step: () => step, played: () => played, G: () => G, proj: id => { const g = meshes[id]; return g && T3.project(g.position.x, g.position.z, g.position.y); }, ghosts: () => ghosts.map(g => T3.project(g.position.x, g.position.z, g.position.y)), go };
     window.__dmRules = dbg;
@@ -244,5 +258,5 @@
     };
   }
   window.AtlasRules = window.AtlasRules || {};
-  window.AtlasRules.domino = { start, TXT, LANGS };
+  window.AtlasRules.domino = { start, TXT, LANGS, GUIDE };
 })();
