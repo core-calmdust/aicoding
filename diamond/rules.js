@@ -79,7 +79,7 @@ function mini(api, spec, opt) {
   });
   draw();
   api.board.onclick = async e => {
-    if (busy || !api.alive()) return; const sv = api.board.querySelector('svg'); const p = RuleTour.svgPoint(sv, e);
+    if (busy || !api.alive()) return; const sv = api.board.querySelector('svg'); const [px, py] = RuleTour.svgPoint(sv, e), p = { x: px, y: py };
     let i = -1, bd = 1e9; for (let c = 0; c < E.N; c++) { const d = Math.hypot(B.X(c) - p.x, B.Y(c) - p.y); if (d < bd) { bd = d; i = c; } } if (bd > B.U * .65) return;
     if (opt.tap) { const r = opt.tap(i); if (r === 'ok') api.ok(opt.ok); else if (r === 'ng') api.ng(opt.ng, { reset: false }); return; }
     const ms = E.moves(s, 0);

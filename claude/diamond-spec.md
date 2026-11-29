@@ -46,5 +46,10 @@ URL: https://core-calmdust.github.io/aicoding/diamond/ （大百科 id `diamond`
 ## AIの段差（計測、作業機 Node・2コア）
 （`claude/diamond-quality.md` の採点の記録を参照）
 
+- 3Dのカード（`Atlas3D.diamond.mx`）：対戦・レート戦・パズルのタブ。
+  - パズル：`atlas/puzzles.js` の `BOOK.diamond`（kind `dm`）。2D と同じ問題と記録 `aicoding-diamond-puzzles`、今日のパズル `aicoding-diamond-daily`（テーマを日替わりで、問題は日付から）。途中で正誤を言わず、ゴールで基準以内ならクリア、基準を過ぎたら「続けても・もう一度でもOK」、基準より多くでゴールしたら「もっと短い道がある」。ヒント3段階（考え方→始めるビー玉→手）、答えは `P.s`（`node diamond/tools/check_puzzles.js --write` が全問の最短手順を検証して書く）。案内はビーダマライム（`pz3.*` の台詞、14言語）。一覧の小さな盤は `AtlasMini.diamond`。アダプタの `api.pz`（load・wait・play・moves・undo・mark・best・state）。
+  - レート戦：`atlas/app.js` の `RTG.diamond`（2D と同じ `aicoding-diamond-rated`・同じ RT_LV、K は10局まで48・以後24、2人・国際ルール、時計なし）。2D のレート戦も同じ形式で記録。
+- AI戦のボス（`atlas/npc/roster.js`、22段階→8体）：ピョンハルマ（跳ねる子ウサギ）・プレスコン（ニューヨークのおもちゃ商人）・シュテルンホー（星の盤の学者）・ソーテニャ（パリのスーパージャンプ好き）・ダイヤヌキ（昭和のダイヤモンドゲーム名人）・ティアオパン（跳棋の名手）・ハネロケロ（連続ジャンプの王者）・ダイヤモンブル（最上位：体そのものが六芒星を抱いたビー玉＝ゲームのモチーフ、`sp-boss.js` の `dm` 体型）。称号とまめちしき4つは `atlas/npc/t/<lang>.js`（14言語）。画像 `images/atlas/av/boss-diamond-<n>-<0..3>.webp`（`atlas/tools/bosses.html`）。
+
 ## 未対応（次の作業）
-- 3Dのパズル・レッスン・レート戦タブ（atlas/puzzles.js の BOOK、lessons3d、app.js の RTG）、AI戦のボス（npc/roster.js）、フル機能版（?skin=atlas）。
+- レッスン（2D・3D）、フル機能版（?skin=atlas）、オンライン対戦。
