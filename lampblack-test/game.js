@@ -544,7 +544,8 @@
     if (!pref.seen) { await showRules(true); pref.seen = true; savePref(); }
     await prologue();
   }
-  function ctxVars(extra) { return Object.assign({ first: st.first.name, firstNote: st.first.note }, extra || {}); }
+  // {bells}: the bell of the first night rings once for each wolf (2026-11-30: three times, twice on 入門)
+  function ctxVars(extra) { return Object.assign({ first: st.first.name, firstNote: st.first.note, bells: (['', '一', '二', '三', '四', '五'][S.wolves.length] || S.wolves.length) + '度' }, extra || {}); }
 
   async function prologue() {
     S.phase = 'prologue'; hud(); setCast([]);
@@ -557,7 +558,7 @@
     for (const pg of st.text.prologue) {
       const sid = pg.sid || '';
       setScene(pg.bg || st.locs[0].id, pg.night);
-      if (pg.night && !rung) { rung = true; SND.bell(.5, 1.5); }   // a second and a half after the dark scene comes up: then the music steps back and the bell rings   // once only: the recording rings twice by itself (night pages in a row must not ring it again)
+      if (pg.night && !rung) { rung = true; SND.bell(.5, 1.5, S.wolves.length); }   // a second and a half after the dark scene comes up: then the music steps back and the bell rings   // once only: the recording rings twice by itself (night pages in a row must not ring it again)
       if (pg.cast) {
         const ids = S.people.filter(p => !p.isPlayer).map(p => p.id);
         await say([tag({ text: fill(pg.t, ctxVars()) }, sid, 'n')]);
