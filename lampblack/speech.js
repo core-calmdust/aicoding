@@ -14,6 +14,39 @@
   const trait = (story, cat, val) => story.traits[cat].v[val];
   const fig = (story, cat, val) => (story.traits[cat].fig || {})[val] || ('「' + trait(story, cat, val) + '」人影');
   const traceText = (story, t) => t.neg ? (story.traits[t.cat].ntr[t.val] || (trait(story, t.cat, t.val) + 'ではない。')) : story.traits[t.cat].tr[t.val];
+  // a trace told by someone: the same facts, in their own way of speaking (2026-11-30: everyone used to recite the narrator's sentence)
+  // the last sentence carries the voice; the ones before it only change register (polite voices)
+  const POLITE = [[/わない$/, 'いません'], [/ていない$/, 'ていません'], [/ている$/, 'ています'], [/がない$/, 'がありません'], [/もない$/, 'もありません'], [/いない$/, 'いません'], [/ある$/, 'あります'], [/だ$/, 'です']];
+  const TV = {
+    elder:    { da: 'じゃ', neg: 'ではないのう', v: 'のう', early: [[/だ$/, 'じゃ'], [/ている$/, 'ておる']] },
+    polite:   { da: 'なんです', neg: 'ではありません', v: 'んです', pol: 1 },
+    rough:    { da: 'だぜ', neg: 'じゃねえ', v: 'ぜ', early: [[/ない$/, 'ねえ']] },
+    cheer:    { da: 'だよ！', neg: 'じゃないよ！', v: 'よ！', bang: 1 },
+    cool:     { da: 'だね', neg: 'ではないね', v: 'ね' },
+    timid:    { da: 'なんです……', neg: 'では、ないです……', v: 'んです……', pol: 1, dots: 1 },
+    noble:    { da: 'だな', neg: 'ではないな', v: 'な' },
+    sister:   { da: 'だよ', neg: 'じゃないね', v: 'よ' },
+    child:    { da: 'だよ！', neg: 'じゃないよ！', v: 'んだよ！', bang: 1, kid: 1, pre: 'あのね、', early: [[/だ$/, 'だったの'], [/ない$/, 'ないの'], [/いる$/, 'いたの']] },
+    pious:    { da: 'なのです', neg: 'ではありません', v: 'のです', pol: 1 },
+    merchant: { da: 'でございます', neg: 'ではございません', v: 'んでございます', pol: 1 },
+    blunt:    { da: 'だ', neg: 'じゃない', v: '' },
+  };
+  function voiceTrace(text, voice) {
+    const T = TV[voice]; if (!T || !text) return text;
+    const ss = String(text).split('。').filter(x => x.trim());
+    const out = ss.map((x, i) => {
+      const last = i === ss.length - 1;
+      if (!last) { for (const [re, to] of (T.pol ? POLITE : T.early || [])) if (re.test(x)) return x.replace(re, to); return x; }
+      let m;
+      if ((m = x.match(/^(.*)(では|でも)ない$/))) return m[1] + (m[2] === 'でも' ? T.neg.replace(/^では|^じゃ/, m => m === 'では' ? 'でも' : 'でも') : T.neg);
+      if ((m = x.match(/^(.*)だ$/))) return m[1] + T.da;
+      return x + T.v;
+    });
+    let t = out.map(x => /[！…]$/.test(x) ? x : x + '。').join('');
+    if (T.kid) t = t.replace(/者/g, '人');
+    if (T.pre) t = T.pre + t;
+    return t;
+  }
   const traceShort = (story, t) => (t.neg ? '〈' + trait(story, t.cat, t.val) + '〉ではない' : '〈' + trait(story, t.cat, t.val) + '〉');
 
   // one line in a person's voice; variants rotate so the same person does not repeat themself
@@ -59,7 +92,7 @@
       case 'co': return { by: e.by, kind: 'co', text: say(S, story, e.by, 'co_' + e.role + (e.dodge && ['guard', 'mason', 'cat'].includes(e.role) ? '_dodge' : ''), { mate: e.mate ? N(e.mate) : '' }) };
       case 'co2': return { by: e.by, kind: 'co', text: say(S, story, e.by, 'co_mason2', { mate: N(e.mate) }) };
       case 'result': return { by: e.by, kind: 'result', res: e.res, text: e.role === 'guard' ? say(S, story, e.by, 'rg', { target: N(e.target) }) : say(S, story, e.by, (e.role === 'seer' ? 'rs_' : 'rm_') + (e.res === 'wolf' ? 'w' : e.res === 'fox' ? 'f' : 'h'), { target: N(e.target) }) };
-      case 'report': return { by: e.by, kind: 'report', text: say(S, story, e.by, 'report', { loc: loc(story, S.nights[e.night].loc), trace: traceText(story, e) }) };
+      case 'report': return { by: e.by, kind: 'report', text: say(S, story, e.by, 'report', { loc: loc(story, S.nights[e.night].loc), trace: voiceTrace(traceText(story, e), (charOf(story, e.by) || {}).voice) }) };
       case 'itemfound': return { by: e.by, kind: 'report', text: say(S, story, e.by, 'item', { loc: loc(story, S.nights[e.night].loc), owner: N(e.owner), belong: charOf(story, e.owner).belong }) };
       case 'fig': return { by: e.by, kind: 'fig', text: say(S, story, e.by, 'fig', { fig: fig(story, e.cat, e.val) }) };
       case 'accuse': return { by: e.by, kind: 'accuse', target: e.target, text: say(S, story, e.by, 'accuse', { target: N(e.target), why: why(S, story, e.by, e.why) }) };
@@ -126,5 +159,5 @@
     if (S.foxHunt && S.foxHunt.day === S.day && T.foxHunt) out.push(T.foxHunt);
     return out.filter(Boolean);
   }
-  root.WLSpeech = { fill, say, peace, morning, why, event, night, opinion, about, name, loc, roleName, trait, fig, traceText, traceShort, charOf, callName };
+  root.WLSpeech = { fill, say, peace, morning, why, event, night, opinion, about, name, loc, roleName, trait, fig, traceText, traceShort, voiceTrace, charOf, callName };
 })(typeof window !== 'undefined' ? window : globalThis);
