@@ -178,7 +178,7 @@
         E.apply(W, P[i]); rollout(W, rnd);
         acc[i].v += value(W, T); acc[i].n++;
       }
-      if (k >= 4 && Date.now() - t0 > lim) break;
+      if (k >= 1 && Date.now() - t0 > lim) break;   // (at least 2 samples; the budget caps a slow phone)
     }
     return P.map((m, i) => ({ m, v: acc[i].n ? acc[i].v / acc[i].n : 0, n: acc[i].n }));
   }
