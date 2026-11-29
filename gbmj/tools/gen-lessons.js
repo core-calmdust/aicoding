@@ -598,6 +598,11 @@ const OPOFF = L => [...L.id].reduce((a, c) => a + c.charCodeAt(0), 0) % 6;   // 
 const OPL = (L, i) => OP(i + OPOFF(L)).ja + ' ', OPLE = (L, i) => OP(i + OPOFF(L)).en + ' ';
 const GLS = { 12: '暗刻4つ', 33: '暗刻3つ', 66: '暗刻2つ', 64: '4枚使い', 65: '同じ数の刻子2色', 68: '1・9・字なし', 69: '同じ順子2つ', 70: '同じ順子2色', 71: '6つ続く順子', 72: '123と789', 73: '1・9・風の刻子', 75: '2色だけ', 76: '字なし', 77: '12で3待ち', 78: '間待ち', 79: '雀頭待ち', 80: 'ツモ', 55: '全部に1・9・字', 40: '上下対称の牌だけ', 54: '三元の刻子2つ', 60: '場の風の刻子', 61: '自分の風の刻子', 30: 'ずれた順子3つ', 26: '4〜6だけ', 36: '6〜9だけ', 37: '1〜4だけ', 43: '番なし' };   // 長い文に入れる短い説明
 const OKF = id => id === 81 || BASE.has(id) || !!GL[id];
+// ルールコース（lesson-data.js）で説明した番：答えに要る番はこれか、そのレッスンの導入に出る番だけ（説明していない番は答えたあとの文で注）
+const RULES_TXT = (() => { require('../lesson-data.js'); return JSON.stringify(global.window.GBLessonData.RULES.map(L => L.stages)); })();
+const TAUGHT = new Set([...BASE].concat(GBFan.FANS.slice(1).map(f => f[0]).filter(id => id !== 81 && RULES_TXT.includes(GBFan.FANS[id][4]))));
+const introFans = L => new Set((L.intro || []).flatMap(t => [...fansIn(t.ja)]));
+const KNOWN = (L, id) => id === 81 || TAUGHT.has(id) || introFans(L).has(id);
 const WJ = ['東', '南', '西', '北'], WEN = ['East', 'South', 'West', 'North'];
 const seatS = (seat, round) => S(`${WJ[round]}場の${WJ[seat]}家${seat === 0 ? '（親）' : ''}で、`, `${WEN[round]} round, you are ${WEN[seat]}${seat === 0 ? ' (dealer)' : ''}. `);
 const posWind = (seat, round) => (seat || round) ? { dealer: (4 - seat) % 4, wind: round } : {};
@@ -713,7 +718,7 @@ function countLesson(L, seedBase) {
     const fl = L.fl === 'r' ? (L.yesno ? 2 : 1) + Math.floor(rand() * 3) : L.fl;
     const key = 'c' + STR(ts) + win + melds.length; if (seen.has(key) || pool.some(o => o.key === key)) continue;
     const o = { melds, hand, win, tsumo: L.tsumo, flowers: fl, seat, round }, f = GBFan.calc(o);
-    if (!f.ok || !f.fans.every(y => OKF(y.id)) || (L.only && !f.fans.every(y => L.only.has(y.id)))) continue;
+    if (!f.ok || !f.fans.every(y => OKF(y.id) && KNOWN(L, y.id)) || (L.only && !f.fans.every(y => L.only.has(y.id)))) continue;   // 答えの番はルールコースかこのレッスンの導入で教えた番だけ
     const nf = f.fans.filter(x => x.id !== 81).length;
     if (L.yesno) { if (f.pts > 10 || f.pts < 5 || nf > 5) continue; if (f.pts < 8 && f.pts + fl < 8) continue; }
     else { if (f.pts < 8 || f.pts > 36 || nf > (L.max || 5)) continue; if (L.need && !f.fans.some(x => L.need.includes(x.id))) continue; }
@@ -810,7 +815,7 @@ function patternHand(rand) {   // 8点以上になりやすい形（花龍・三
   if (counts(ts).some(x => x > 4)) return null; return ts.sort((a, b) => a - b);
 }
 const noWindPair = h => { const c = counts(h); return [27, 28, 29, 30].every(t => c[t] < 2); };
-const waitsOk = v => v.det.every(d => d.f.ok && d.f.fans.every(y => OKF(y.id)) && d.pts <= 40);
+const waitsOk = v => v.det.every(d => d.f.ok && d.f.fans.every(y => OKF(y.id) && TAUGHT.has(y.id)) && d.pts <= 40);   // 待ちの点に要る番はルールコースで教えた番だけ
 const pairsForm = d => d.f.ok && d.f.form === 'pairs';
 const dW = d => d.pts >= 8 ? `［${NM(d.w)}］${d.pts}点${pairsForm(d) ? '（七対）' : ''}` : `［${NM(d.w)}］${d.pts}点${d.tsu >= 8 ? `（ツモなら${d.tsu}点）` : ''}`;
 const dWE = d => `[${NM(d.w)}] ${d.pts}${pairsForm(d) ? ' (Seven Pairs)' : ''}${d.pts < 8 && d.tsu >= 8 ? ` (${d.tsu} by tsumo)` : ''}`;
@@ -1048,7 +1053,7 @@ function callLesson(L, seedBase) {
     const type = L.types[tries % L.types.length], g = callGenHand(rand, L, type); if (!g) continue;
     const key = 'k' + STR(g.H) + '|' + g.melds.map(m => m.k + m.t).join() + '|' + g.X; if (seen.has(key) || Object.values(pool).flat().some(o => o.key === key)) continue;
     const all = callEval(g.H, g.melds, g.X, g.from), ten = all.filter(o => o.r); if (!ten.length) continue;
-    if (!ten.every(o => o.r.det.every(d => d.f.fans.every(y => OKF(y.id)) && d.pts <= 40))) continue;
+    if (!ten.every(o => o.r.det.every(d => d.f.fans.every(y => OKF(y.id) && TAUGHT.has(y.id)) && d.pts <= 40))) continue;
     if (GB.shanten(counts(g.H), g.melds.length) !== 1) continue;
     const calls = [...new Set(all.map(CALLKEY))], best = ten.slice().sort((a, b) => b.r.g8 - a.r.g8 || b.r.best - a.r.best)[0];
     let t = null, opts = null;
@@ -1108,9 +1113,9 @@ const LL = t => Math.max(len(t), t.length);   // 吹き出しの字数（lesson-
 function glossSteps(stages) {   // 番の注は答えたあとの文（good・why）の最後に「（番名＝説明）」。出題の前には出さない。前の問題の good で説明した番はくり返さない
   const done = new Set();
   for (const st of stages) {
-    const newly = new Set();
+    const newly = new Set(), inStage = new Set();
     for (const x of st.steps) for (const o of [x.good].concat(Object.values(x.why || {}))) { if (!o || !o.ja) continue;
-      const need = t => [...fansIn(t)].filter(id => !BASE.has(id) && !done.has(id) && !(HINT[id] && t.includes(FJ(id)) && t.includes(HINT[id])));   // 見分け方のひとことがある番は説明ずみ
+      const need = t => [...fansIn(t)].filter(id => !TAUGHT.has(id) && !done.has(id) && !inStage.has(id) && !(HINT[id] && t.includes(FJ(id)) && t.includes(HINT[id])));   // 見分け方のひとことがある番は説明ずみ
       const ids = need(o.ja); if (!ids.length) continue;
       for (const id of ids) if (!GL[id]) throw new Error('no gloss for ' + FJ(id));
       const add = (ids) => '（' + ids.map(id => FJ(id) + '＝' + GL[id][0]).join('、') + '）';
@@ -1119,7 +1124,7 @@ function glossSteps(stages) {   // 番の注は答えたあとの文（good・wh
       if (use.length < ids.length) { const sh = '（' + ids.map(id => FJ(id) + '＝' + (GLS[id] || GL[id][0])).join('、') + '）'; use = ids.slice();
         if (LL(o.ja + sh) <= 150) txt = o.ja + sh; else { const alt = (o._alts || []).map(a => { const n2 = need(a); return [a + (n2.length ? add(n2) : ''), a + (n2.length ? '（' + n2.map(id => FJ(id) + '＝' + (GLS[id] || GL[id][0])).join('、') + '）' : '')]; }).flat().find(a => LL(a) <= 150); if (!alt) throw new Error('gloss does not fit: ' + o.ja); txt = alt; use = need(alt.replace(/（[^（）]*＝[^）]*）$/, '')); } }
       o.ja = txt; const ie = use.filter(id => GL[id][1]); if (ie.length) o.en = o.en + ' (' + ie.map(id => FE(id) + ': ' + GL[id][1]).join('; ') + ')';
-      if (x.good === o) for (const id of use) newly.add(id); }
+      for (const id of use) inStage.add(id); if (x.good === o) for (const id of use) newly.add(id); }   // 1問に1回
     for (const id of newly) done.add(id);
   }
   for (const st of stages) for (const x of st.steps) if (x.good) delete x.good._alts;
