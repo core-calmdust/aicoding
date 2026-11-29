@@ -245,6 +245,8 @@
     hitblow: { list: ['midnight', 'casino', 'doodle', 'fruit', 'cipher', 'vault'], get: () => { const v = ls.get('atlas-hitblow-look'); return BOARDS.hitblow.list.includes(v) ? v : 'midnight'; }, set: k => ls.set('atlas-hitblow-look', k) },
     // ludo (atlas/models/ludo.js, atlas/skin/ludo.js): 'atlas-ludo-look' ('classic' the default | 'marble' | 'street' | 'peg' | 'mondrian' | 'cutout'); pachisi keeps its cloth
     ludo: { list: ['classic', 'peg', 'street', 'mondrian', 'cutout', 'marble'], get: () => { const v = ls.get('atlas-ludo-look'); return ['marble', 'street', 'peg', 'mondrian', 'cutout'].includes(v) ? v : 'classic'; }, set: k => ls.set('atlas-ludo-look', k) },
+    // dominoes (atlas/models/domino.js LOOK, 2026-11-30): 'atlas-domino-look' — カリブのカフェ (the default) · 緑のラシャ · クルミ材 · 革のマット · タラベラ焼き · スレート
+    domino: { list: ['cafe', 'felt', 'walnut', 'leather', 'talavera', 'slate'], get: () => { const v = ls.get('atlas-domino-look'); return BOARDS.domino.list.includes(v) ? v : 'cafe'; }, set: k => ls.set('atlas-domino-look', k) },
   };
   X.BOARDS = BOARDS;
   // backgammon (2026-11-11): each player picks the colour of their checkers (eight 3D sets) — the game's own settings.ck
@@ -273,7 +275,14 @@
     ui: (k, lang) => (CKN[lang] || CKN.en)[{ you: 8, opp: 9, head: 10 }[k]],
   } };
   // a game's own board names (the board is part of its game, so no '3D'): table hockey
-  const NG = { hitblow: {
+  const NG = { domino: {
+    cafe: { ja: "カリブのカフェ", en: "Caribbean café", zh: "加勒比咖啡馆", 'zh-TW': "加勒比咖啡館", ko: "카리브 카페", es: "Café caribeño", fr: "Café des Caraïbes", pt: "Café caribenho", de: "Karibisches Café", ru: "Карибское кафе", tr: "Karayip kafesi", id: "Kafe Karibia", hi: "कैरिबियन कैफ़े", ar: "مقهى كاريبي" },
+    felt: { ja: "緑のラシャ", en: "Green baize", zh: "绿色台呢", 'zh-TW': "綠色檯呢", ko: "초록 라사", es: "Tapete verde", fr: "Tapis vert", pt: "Feltro verde", de: "Grüner Filz", ru: "Зелёное сукно", tr: "Yeşil çuha", id: "Laken hijau", hi: "हरा फ़ेल्ट", ar: "جوخ أخضر" },
+    walnut: { ja: "クルミ材", en: "Walnut", zh: "胡桃木", 'zh-TW': "胡桃木", ko: "호두나무", es: "Nogal", fr: "Noyer", pt: "Nogueira", de: "Nussbaum", ru: "Орех", tr: "Ceviz", id: "Kayu walnut", hi: "अखरोट की लकड़ी", ar: "خشب الجوز" },
+    leather: { ja: "革のマット", en: "Leather mat", zh: "皮革垫", 'zh-TW': "皮革墊", ko: "가죽 매트", es: "Tapete de cuero", fr: "Sous-main en cuir", pt: "Tapete de couro", de: "Ledermatte", ru: "Кожаный коврик", tr: "Deri altlık", id: "Alas kulit", hi: "चमड़े की चटाई", ar: "حصيرة جلدية" },
+    talavera: { ja: "タラベラ焼きのタイル", en: "Talavera tiles", zh: "塔拉韦拉瓷砖", 'zh-TW': "塔拉維拉磁磚", ko: "탈라베라 타일", es: "Azulejos de Talavera", fr: "Carreaux de Talavera", pt: "Azulejos de Talavera", de: "Talavera-Fliesen", ru: "Плитка талавера", tr: "Talavera çinileri", id: "Ubin Talavera", hi: "तालावेरा टाइलें", ar: "بلاط تالافيرا" },
+    slate: { ja: "黒板のスレート", en: "Slate", zh: "石板", 'zh-TW': "石板", ko: "슬레이트", es: "Pizarra", fr: "Ardoise", pt: "Ardósia", de: "Schiefertafel", ru: "Сланцевая доска", tr: "Arduvaz", id: "Batu sabak", hi: "स्लेट", ar: "لوح أردواز" },
+  }, hitblow: {
     midnight: { ja: 'ミッドナイト', en: 'Midnight', zh: '午夜', 'zh-TW': '午夜', ko: '미드나이트', es: 'Medianoche', fr: 'Minuit', pt: 'Meia-noite', de: 'Mitternacht', ru: 'Полночь', tr: 'Gece yarısı', id: 'Tengah malam', hi: 'आधी रात', ar: 'منتصف الليل' },
     casino: { ja: 'カジノ', en: 'Casino', zh: '赌场', 'zh-TW': '賭場', ko: '카지노', es: 'Casino', fr: 'Casino', pt: 'Cassino', de: 'Casino', ru: 'Казино', tr: 'Kumarhane', id: 'Kasino', hi: 'कसीनो', ar: 'كازينو' },
     doodle: { ja: 'ダンボール工作', en: 'Cardboard craft', zh: '纸板手工', 'zh-TW': '紙板手作', ko: '골판지 공작', es: 'Manualidad de cartón', fr: 'Bricolage en carton', pt: 'Artesanato de papelão', de: 'Pappbastelei', ru: 'Поделка из картона', tr: 'Karton el işi', id: 'Kerajinan kardus', hi: 'गत्ते की कारीगरी', ar: 'أشغال الكرتون' },   // (renamed from 落書きノート, 2026-11-18 user)
@@ -628,6 +637,17 @@
       rainbow: { ja: "レインボー", en: "Rainbow", zh: "彩虹", 'zh-TW': "彩虹", ko: "레인보우", es: "Arcoíris", fr: "Arc-en-ciel", pt: "Arco-íris", de: "Regenbogen", ru: "Радуга", tr: "Gökkuşağı", id: "Pelangi", hi: "इंद्रधनुष", ar: "قوس قزح" },
       pop: { ja: "ポップアート", en: "Pop art", zh: "波普艺术", 'zh-TW': "普普藝術", ko: "팝아트", es: "Pop art", fr: "Pop art", pt: "Pop art", de: "Pop-Art", ru: "Поп-арт", tr: "Pop art", id: "Seni pop", hi: "पॉप आर्ट", ar: "فن البوب" },
       mod: { ja: "アブストラクトの駒", en: "Abstract pieces", zh: "抽象棋子", 'zh-TW': "抽象棋子", ko: "추상 말", es: "Fichas abstractas", fr: "Pions abstraits", pt: "Peças abstratas", de: "Abstrakte Steine", ru: "Абстрактные фишки", tr: "Soyut taşlar", id: "Bidak abstrak", hi: "अमूर्त गोटियाँ", ar: "قطع تجريدية" }
+    } };
+  // dominoes (atlas/models/domino.js SKIN, 2026-11-30): 'atlas-domino-pc3'
+  PIECES.domino = { list: ['ivory', 'ebony', 'cafe', 'acrylic', 'bakelite', 'marble'], get: () => { const v = ls.get('atlas-domino-pc3'); return PIECES.domino.list.includes(v) ? v : 'ivory'; }, set: k => ls.set('atlas-domino-pc3', k),
+    thumb: k => new URL('img/pc3-domino-' + k + '.webp?v=1', ME).href,
+    names: {
+      ivory: { ja: "象牙風", en: "Ivory style", zh: "仿象牙", 'zh-TW': "仿象牙", ko: "상아풍", es: "Estilo marfil", fr: "Façon ivoire", pt: "Estilo marfim", de: "Elfenbeinoptik", ru: "Под слоновую кость", tr: "Fildişi görünümlü", id: "Bergaya gading", hi: "हाथीदाँत जैसा", ar: "بطابع العاج" },
+      ebony: { ja: "黒檀と象嵌", en: "Ebony & inlay", zh: "乌木镶嵌", 'zh-TW': "烏木鑲嵌", ko: "흑단 상감", es: "Ébano con incrustaciones", fr: "Ébène incrustée", pt: "Ébano com incrustações", de: "Ebenholz mit Intarsien", ru: "Эбен с инкрустацией", tr: "Kakmalı abanoz", id: "Eboni bertatah", hi: "जड़ाऊ आबनूस", ar: "أبنوس مطعّم" },
+      cafe: { ja: "カフェのカラー牌", en: "Café colour dots", zh: "咖啡馆彩点牌", 'zh-TW': "咖啡館彩點牌", ko: "카페 컬러 패", es: "Fichas de café a color", fr: "Dominos de café colorés", pt: "Peças coloridas de café", de: "Café-Farbpunkte", ru: "Цветные кафе-кости", tr: "Renkli kafe taşları", id: "Domino warna kafe", hi: "कैफ़े के रंगीन बिंदु", ar: "قطع المقهى الملونة" },
+      acrylic: { ja: "二層アクリル", en: "Two-layer acrylic", zh: "双层亚克力", 'zh-TW': "雙層壓克力", ko: "2층 아크릴", es: "Acrílico bicapa", fr: "Acrylique bicouche", pt: "Acrílico bicamada", de: "Zweischicht-Acryl", ru: "Двухслойный акрил", tr: "Çift katmanlı akrilik", id: "Akrilik dua lapis", hi: "दो परत वाला ऐक्रेलिक", ar: "أكريليك بطبقتين" },
+      bakelite: { ja: "ベークライト", en: "Bakelite", zh: "电木", 'zh-TW': "電木", ko: "베이클라이트", es: "Baquelita", fr: "Bakélite", pt: "Baquelite", de: "Bakelit", ru: "Бакелит", tr: "Bakalit", id: "Bakelit", hi: "बैकेलाइट", ar: "باكليت" },
+      marble: { ja: "大理石と金", en: "Marble & gold", zh: "大理石与金", 'zh-TW': "大理石與金", ko: "대리석과 금", es: "Mármol y oro", fr: "Marbre et or", pt: "Mármore e ouro", de: "Marmor & Gold", ru: "Мрамор и золото", tr: "Mermer ve altın", id: "Marmer & emas", hi: "संगमरमर और सोना", ar: "رخام وذهب" },
     } };
   X.PIECES = PIECES;
   X.pieceName = (id, k, lang) => { const o = PIECES[id] && PIECES[id].names[k]; return o ? o[lang] || o.en : k; };

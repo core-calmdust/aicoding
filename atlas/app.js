@@ -224,7 +224,7 @@
   }
 
   /* ---------- common renderers ---------- */
-  const R3 = new Set(['peg', 'reversi', 'shogi', 'chess', 'gomoku', 'dots', 'connect4', 'mancala', 'backgammon', 'morris', 'sudoku', 'speedsudoku', 'checkers', 'samegame', 'go', 'hex', 'tafl', 'xiangqi', 'jailbreak', 'solitaire', 'poker', 'baccarat', 'blackjack', 'guandan', 'fanorona', 'alquerque', 'ur', 'ugolki', 'agon', 'konane', 'senet', 'janggi', 'ludo', 'carrom', 'crokinole', 'hockey', 'botao', 'hitblow', 'amazons', 'shanghai', 'latrunculi', 'foxgeese', 'patolli', 'riichi', 'hanafuda', 'breakthrough', 'gbmj']);   // images/atlas/<id>.webp exists
+  const R3 = new Set(['domino', 'peg', 'reversi', 'shogi', 'chess', 'gomoku', 'dots', 'connect4', 'mancala', 'backgammon', 'morris', 'sudoku', 'speedsudoku', 'checkers', 'samegame', 'go', 'hex', 'tafl', 'xiangqi', 'jailbreak', 'solitaire', 'poker', 'baccarat', 'blackjack', 'guandan', 'fanorona', 'alquerque', 'ur', 'ugolki', 'agon', 'konane', 'senet', 'janggi', 'ludo', 'carrom', 'crokinole', 'hockey', 'botao', 'hitblow', 'amazons', 'shanghai', 'latrunculi', 'foxgeese', 'patolli', 'riichi', 'hanafuda', 'breakthrough', 'gbmj']);   // images/atlas/<id>.webp exists
   const artSrc = g => R3.has(g.id) ? `../images/atlas/${g.id}.webp?v=${g.id === 'hitblow' ? 13 : g.id === 'foxgeese' ? 13 : g.id === 'latrunculi' ? 13 : g.id === 'patolli' ? 12 : g.id === 'fanorona' || g.id === 'janggi' || g.id === 'morris' || g.id === 'peg' || g.id === 'shanghai' || g.id === 'guandan' ? 11 : 10}` : `../${g.icon}`;
   const artImg = (g, extra = '') => `<img src="${artSrc(g)}" alt="" loading="lazy" decoding="async"${R3.has(g.id) ? '' : ' class="flat"'}${extra}>`;
   const g3 = g => `<span class="g3" style="--c:${g.color}">${artImg(g)}</span>`;
@@ -1643,9 +1643,13 @@
   Object.keys(OWN_LV).forEach(id => { if (!RTG[id]) RTG[id] = { key: 'atlas-rated-' + id, start: 1000, flag: 'f', off: 0, from: 1, tc: { id: 'rt' }, lv: OWN_LV[id], own: true }; });
   // (online rated games exist only where the full game or the adapter has them: the rest offer the AI alone)
   const SOON = { ja: 'オンライン（準備中）', en: 'Online (soon)', zh: '在线（准备中）', 'zh-TW': '線上（準備中）', ko: '온라인 (준비 중)', es: 'En línea (pronto)', fr: 'En ligne (bientôt)', pt: 'Online (em breve)', de: 'Online (bald)', hi: 'ऑनलाइन (जल्द)', ar: 'عبر الإنترنت (قريبًا)', ru: 'Онлайн (скоро)', id: 'Online (segera)', tr: 'Çevrim içi (yakında)' };
+  // dominoes (2026-11-30): the rated game is 2 players, Block to 100 — the 2D page (domino/) keeps the same record; the levels' ratings
+  // from domino/tools/arena.js (matches, Bradley–Terry), on the common scale (a game of luck: no 天上, 400 → 1900)
+  RTG.domino = { key: 'aicoding-domino-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 22, tc: { id: 'rt' }, own: true,
+    lv: [0, 400, 770, 1010, 1160, 1250, 1340, 1430, 1520, 1550, 1570, 1600, 1640, 1670, 1690, 1730, 1770, 1820, 1870, 1880, 1900] };
   RTG.hitblow.randSide = true;   // (ヒット＆ブロー: the second guesser has one more row of clues — sides at random, 2026-11-16)
   const FULL_AI_RT = { latrunculi: 1, foxgeese: 1, riichi: 1, gbmj: 1 };   // rated games against the AI in the full game, and online play (2026-11-19): 相手 = AI / オンライン
-  const RT_NO_ONLINE = { janggi: 1, mancala: 1, dots: 1, hockey: 1, hitblow: 1 };   // (carrom, crokinole, botao (2026-11-17): online on the table since 2026-11-16 — Atlas3D[id].online)
+  const RT_NO_ONLINE = { janggi: 1, mancala: 1, dots: 1, hockey: 1, hitblow: 1, domino: 1 };   // (carrom, crokinole, botao (2026-11-17): online on the table since 2026-11-16 — Atlas3D[id].online)
   // 種目 (2026-11-12): each variant has a rating of its own — the standard game keeps the full game's store, a variant 'mini'
   // is stored under '<key>:mini' (the 3D table only; the same ladder of levels, which the variants map onto their own AI steps)
   const rtKey = (id, v) => RTG[id].key + (v ? ':' + v : '');
