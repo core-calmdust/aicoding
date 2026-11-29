@@ -36,7 +36,7 @@ URL：https://core-calmdust.github.io/aicoding/atlas/#games/domino ・ 2D版 htt
 | `atlas/rules/domino.js` | 3Dルールコース（10ページ、14言語、案内役ピプルカ）。レッスンの3D版もこの卓で動かす |
 | `domino/tools/` | `test.js`（単体＋乱数対局）・`arena.js`（強さ）・`duel.js`・`gen_puzzles.js`・`gen_lessons.js`・`verify.js`（パズル・レッスン・14言語の検査）・`pw/run.js`（playwright）・`thumbs.html`（サムネイル） |
 
-- 台帳：`shared/atlas.js` GAMES（cat card、色 #3b3346、beta、tags classic/ai/rated/daily/lessons/puzzles/variants/mobile、total pz 200・ls 8）・READ。`atlas/tables3d.js` の BOARDS.domino（`atlas-domino-look`、既定 cafe）・PIECES.domino（`atlas-domino-pc3`、既定 ivory）。`atlas/app.js` の RTG.domino（レート戦）・R3。`atlas/lessons3d.js` に `OWN(id)`（ゲームが自前の3Dレッスンを持つときの口）を足した。
+- 台帳：`shared/atlas.js` GAMES（cat card、色 #3b3346、alpha、tags classic/ai/rated/daily/lessons/puzzles/variants/mobile、total pz 200・ls 8）・READ。`atlas/tables3d.js` の BOARDS.domino（`atlas-domino-look`、既定 cafe）・PIECES.domino（`atlas-domino-pc3`、既定 ivory）。`atlas/app.js` の RTG.domino（レート戦）・R3。`atlas/lessons3d.js` に `OWN(id)`（ゲームが自前の3Dレッスンを持つときの口）を足した。
 - アイコン：`images/atlas/domino.webp`（`atlas/icons3d.js` の domino）、`images/icons/domino.svg`、トップ `images/domino.webp`、`atlas/shots/domino.webp`、卓・牌の見本 `atlas/img/board-domino-*.webp`・`pc3-domino-*.webp`（`domino/tools/thumbs.html` で描画）。
 
 ## 3D卓

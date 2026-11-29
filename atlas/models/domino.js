@@ -64,9 +64,15 @@
     c.fillStyle = S.rim; c.beginPath(); c.arc(x - r * .06, y - r * .08, r * 1.08, 0, 7); c.fill();
     if (S.pearl) { const g = c.createRadialGradient(x - r * .3, y - r * .35, r * .1, x, y, r); g.addColorStop(0, '#ffffff'); g.addColorStop(.45, '#e8f0f4'); g.addColorStop(.7, '#d9d2e6'); g.addColorStop(1, '#b9c9cf'); c.fillStyle = g; }
     else if (S.gold) { const g = c.createLinearGradient(x - r, y - r, x + r, y + r); g.addColorStop(0, '#f6d77a'); g.addColorStop(.35, '#c08a24'); g.addColorStop(.7, '#7a4e0c'); g.addColorStop(1, '#d9a640'); c.fillStyle = g; }
-    else { const g = c.createRadialGradient(x + r * .25, y + r * .3, r * .1, x, y, r); g.addColorStop(0, col); g.addColorStop(1, shade(col, -.35)); c.fillStyle = g; }
+    else { const g = c.createRadialGradient(x + r * .2, y + r * .25, r * .05, x, y, r * .95); g.addColorStop(0, shade(col, .08)); g.addColorStop(1, shade(col, -.3)); c.fillStyle = g; }
     c.beginPath(); c.arc(x, y, r * .9, 0, 7); c.fill();
-    c.fillStyle = 'rgba(255,255,255,.22)'; c.beginPath(); c.arc(x + r * .25, y + r * .32, r * .32, 0, 7); c.fill();
+    // a drilled hole, not a bead (2026-11-30): the wall nearest the light (top-left) is in shadow, the far wall (bottom-right)
+    // catches a thin sliver of light just inside the rim; outside, the rim's lip shows a faint highlight on the far side
+    c.save(); c.beginPath(); c.arc(x, y, r * .9, 0, 7); c.clip();
+    c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.arc(x, y, r * .9, 0, 7); c.arc(x + r * .26, y + r * .3, r * .82, 0, 7, true); c.fill();
+    c.strokeStyle = S.pearl || S.gold ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.28)'; c.lineWidth = Math.max(1, r * .12); c.beginPath(); c.arc(x, y, r * .8, Math.PI * .05, Math.PI * .55); c.stroke();
+    c.restore();
+    c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = Math.max(1, r * .1); c.beginPath(); c.arc(x, y, r * 1.02, Math.PI * .05, Math.PI * .6); c.stroke();
   }
   function shade(hex, k) { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = n >> 8 & 255, b = n & 255; const f = v => Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k))); return '#' + ((1 << 24) | (f(r) << 16) | (f(g) << 8) | f(b)).toString(16).slice(1); }
   function drawFace(c, S, id, x0, y0, W, H, height, R) {
@@ -117,7 +123,7 @@
       const S = SKIN[set], TT = T();
       const body = X.M({ color: S.body.c, roughness: S.body.r, metalness: 0, clearcoat: S.body.cc, clearcoatRoughness: .25, bump: false, envMapIntensity: .55 });
       const map = atlas(set, false), hmap = atlas(set, true);
-      const face = X.M({ map, roughness: S.body.r + .06, metalness: 0, clearcoat: S.body.cc, clearcoatRoughness: .22, bumpMap: hmap, bumpScale: LO() ? .9 : 1.4, envMapIntensity: .5 });
+      const face = X.M({ map, roughness: S.body.r + .06, metalness: 0, clearcoat: S.body.cc, clearcoatRoughness: .22, bumpMap: hmap, bumpScale: LO() ? 1.4 : 2.4, envMapIntensity: .5 });
       const band = S.band ? X.M({ color: S.band, roughness: .2, metalness: 0, clearcoat: 1, clearcoatRoughness: .15, bump: false }) : null;
       const back = S.back && !S.band ? X.M({ color: S.back, roughness: S.body.r + .05, metalness: 0, clearcoat: S.body.cc * .8, bump: false }) : null;
       const pin = X.M({ color: S.gold || set === 'marble' ? '#d8ad55' : '#c9a24e', roughness: .25, metalness: 1, bump: false, envMapIntensity: 1.4 });

@@ -640,7 +640,7 @@
     } };
   // dominoes (atlas/models/domino.js SKIN, 2026-11-30): 'atlas-domino-pc3'
   PIECES.domino = { list: ['ivory', 'ebony', 'cafe', 'acrylic', 'bakelite', 'marble'], get: () => { const v = ls.get('atlas-domino-pc3'); return PIECES.domino.list.includes(v) ? v : 'ivory'; }, set: k => ls.set('atlas-domino-pc3', k),
-    thumb: k => new URL('img/pc3-domino-' + k + '.webp?v=1', ME).href,
+    thumb: k => new URL('img/pc3-domino-' + k + '.webp?v=2', ME).href,
     names: {
       ivory: { ja: "象牙風", en: "Ivory style", zh: "仿象牙", 'zh-TW': "仿象牙", ko: "상아풍", es: "Estilo marfil", fr: "Façon ivoire", pt: "Estilo marfim", de: "Elfenbeinoptik", ru: "Под слоновую кость", tr: "Fildişi görünümlü", id: "Bergaya gading", hi: "हाथीदाँत जैसा", ar: "بطابع العاج" },
       ebony: { ja: "黒檀と象嵌", en: "Ebony & inlay", zh: "乌木镶嵌", 'zh-TW': "烏木鑲嵌", ko: "흑단 상감", es: "Ébano con incrustaciones", fr: "Ébène incrustée", pt: "Ébano com incrustações", de: "Ebenholz mit Intarsien", ru: "Эбен с инкрустацией", tr: "Kakmalı abanoz", id: "Eboni bertatah", hi: "जड़ाऊ आबनूस", ar: "أبنوس مطعّم" },
