@@ -1,6 +1,6 @@
 /* ダイヤモンドゲーム — AI worker. Messages: { id, cmd: 'think', s: engine state (toJSON), lv, ms? } → { id, m, v, d }
    { id, cmd: 'solve', s, si, t: target holes, max } → { id, n, line } (the puzzles' exact solver). */
-importScripts('engine.js?v=2');
+importScripts('engine.js?v=3');
 const E = self.DiamondEngine;
 onmessage = e => {
   const q = e.data, s = E.fromJSON(q.s);

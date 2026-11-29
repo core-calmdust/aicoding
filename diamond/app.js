@@ -29,7 +29,7 @@ const SND = { pick: () => tone(1500, 1800, .05, .035, 'triangle'), step: () => c
 
 /* ---------------------------------------------------------------- game state */
 let G = null, puzzle = null, busy = false, sel = -1, hintMark = null, worker = null, wid = 0; const wcb = {};
-function W() { if (worker) return worker; try { worker = new Worker('worker.js?v=2'); worker.onmessage = e => { const f = wcb[e.data.id]; delete wcb[e.data.id]; if (f) f(e.data); }; } catch (e) { worker = null; } return worker; }
+function W() { if (worker) return worker; try { worker = new Worker('worker.js?v=3'); worker.onmessage = e => { const f = wcb[e.data.id]; delete wcb[e.data.id]; if (f) f(e.data); }; } catch (e) { worker = null; } return worker; }
 function ask(q) { return new Promise(res => { const w = W(); if (!w) { const s = E.fromJSON(q.s); if (q.cmd === 'solve') { const r = E.solveExact(s, q.si || 0, q.t, q.max || 10); res({ n: r.n, line: r.line }); } else { const r = E.think(s, q.lv, q.ms ? { ms: q.ms } : {}); res({ m: r && r.m }); } return; } const id = ++wid; wcb[id] = res; w.postMessage(Object.assign({ id }, q)); }); }
 const seatName = si => G && G.human && G.human[si] && G.mode !== 'pvp' ? t('you') : t('c.' + G.s.pts[si]);
 const seatCol = si => B.COL[G.s.pts[si]];

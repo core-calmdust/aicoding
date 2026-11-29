@@ -61,7 +61,7 @@ function marble(id, k, king, style) {
   const r = U * .4, f = k < 0 ? `url(#${id}gy)` : `url(#${id}m${k})`;
   let s = `<ellipse cx="0" cy="${r * .28}" rx="${r * .95}" ry="${r * .7}" fill="#000" opacity=".28"/>`;
   if (style === 'peg') s += `<circle r="${r}" fill="${k < 0 ? '#8b9099' : COL2[k]}"/><circle r="${r * .8}" fill="${f}"/><circle r="${r * .36}" fill="#fff" opacity=".18"/>`;
-  else s += `<circle class="mb" r="${r}" fill="${f}" filter="url(#${id}sh)"/><ellipse cx="${-r * .3}" cy="${-r * .38}" rx="${r * .32}" ry="${r * .2}" fill="#fff" opacity=".55"/>`;
+  else s += `<circle class="mb" r="${r}" fill="${f}"/><ellipse cx="${-r * .3}" cy="${-r * .38}" rx="${r * .32}" ry="${r * .2}" fill="#fff" opacity=".55"/>`;
   if (king) s += `<path d="M${-r * .55},${r * .12}L${-r * .6},${-r * .42}L${-r * .27},${-r * .14}L0,${-r * .55}L${r * .27},${-r * .14}L${r * .6},${-r * .42}L${r * .55},${r * .12}Z" fill="#ffd968" stroke="#6b4a06" stroke-width="1.1" stroke-linejoin="round"/>`;
   return s;
 }

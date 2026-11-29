@@ -44,7 +44,8 @@ URL: https://core-calmdust.github.io/aicoding/diamond/ （大百科 id `diamond`
 - 読み込み：`atlas/lazy.js` の `diamond`（../diamond/i18n.js・engine.js、models・games・rules）。サムネイル `atlas/img/board-diamond-*`・`boardic-diamond-*`・`pc3-diamond-*`（`atlas/tools/dmpiece.html` で撮影）。アイコン `images/atlas/diamond.webp`（icons3d.js `diamond`）、トップ `images/icons/diamond.svg`。
 
 ## AIの段差（計測、作業機 Node・2コア）
-（`claude/diamond-quality.md` の採点の記録を参照）
+- 2026-11-30：根の探索で「ノイズの窓」が逆向きだった不具合（最善手以外がすべて上限値になり、ノイズが実質ランダム選択になっていた）を直し、Lv.9〜16 のノイズと深さを付け直した。Lv.n+3 対 Lv.n は Lv.13→16 まで 60〜100%、Lv.14→17 は 3-3（上位の段差は未達）。表は `claude/diamond-quality.md`。
+- 葉で手番側の最大の前進の7割を足す1手の静止探索（`QK`）を入れた（`DM_Q=0` で無効）。
 
 - 3Dのカード（`Atlas3D.diamond.mx`）：対戦・レート戦・パズルのタブ。
   - パズル：`atlas/puzzles.js` の `BOOK.diamond`（kind `dm`）。2D と同じ問題と記録 `aicoding-diamond-puzzles`、今日のパズル `aicoding-diamond-daily`（テーマを日替わりで、問題は日付から）。途中で正誤を言わず、ゴールで基準以内ならクリア、基準を過ぎたら「続けても・もう一度でもOK」、基準より多くでゴールしたら「もっと短い道がある」。ヒント3段階（考え方→始めるビー玉→手）、答えは `P.s`（`node diamond/tools/check_puzzles.js --write` が全問の最短手順を検証して書く）。案内はビーダマライム（`pz3.*` の台詞、14言語）。一覧の小さな盤は `AtlasMini.diamond`。アダプタの `api.pz`（load・wait・play・moves・undo・mark・best・state）。

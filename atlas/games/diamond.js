@@ -12,7 +12,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const BASE = '../diamond/', VER = '?v=2';
+  const BASE = '../diamond/', VER = '?v=3';
   const SIZES = [2, 3, 4, 6, 13, 12, 22, 32, 33];
   const ruleOf = z => z === 13 || z === 12 ? ['jp', z - 10] : z === 22 ? ['p15', 2] : z === 32 || z === 33 ? ['super', z - 30] : ['std', z];
   const I = () => window.DIA_I18N || {};

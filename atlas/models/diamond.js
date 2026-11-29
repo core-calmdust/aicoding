@@ -186,10 +186,10 @@
     const baseG = new TT.ExtrudeGeometry(starShape(.7, .4, .5), { depth: .12, bevelEnabled: false, curveSegments: 4 }); baseG.rotateX(Math.PI / 2); baseG.translate(0, .02, 0);
     const base = new TT.Mesh(baseG, phys({ color: L.base, roughness: .4, metalness: L.baseMetal || 0, envMapIntensity: 1 })); base.position.y = -.12; base.receiveShadow = true; g.add(base);
     // dimples: a shallow cup in each hole (instanced) so a marble sits IN the board
-    const cupG = geo('cup', () => { const a = []; const n = LO() ? 4 : 6; for (let k = 0; k <= n; k++) { const q = k / n * Math.PI / 2; a.push(new TT.Vector2(Math.sin(q) * .19, -Math.cos(q) * .07)); } const lg = new TT.LatheGeometry(a, LO() ? 12 : 20); return lg; });
+    const cupG = geo('cup', () => { const a = []; const n = LO() ? 3 : 4; for (let k = 0; k <= n; k++) { const q = k / n * Math.PI / 2; a.push(new TT.Vector2(Math.sin(q) * .19, -Math.cos(q) * .07)); } const lg = new TT.LatheGeometry(a, LO() ? 10 : 14); return lg; });
     const cupM = phys({ color: L.cup, roughness: .6, side: TT.BackSide, envMapIntensity: .5 });
     const e = E(), cups = new TT.InstancedMesh(cupG, cupM, e.N), m4 = new TT.Matrix4();
-    const ringG = geo('hring', () => { const t = new TT.TorusGeometry(.205, .016, LO() ? 4 : 6, LO() ? 14 : 22); t.rotateX(Math.PI / 2); return t; });
+    const ringG = geo('hring', () => { const t = new TT.TorusGeometry(.205, .016, 4, LO() ? 12 : 16); t.rotateX(Math.PI / 2); return t; });
     const rings = new TT.InstancedMesh(ringG, rimM, e.N);
     for (let i = 0; i < e.N; i++) { const [x, z] = pos(i); m4.makeTranslation(x, TH + .004, z); cups.setMatrixAt(i, m4); m4.makeTranslation(x, TH + .006, z); rings.setMatrixAt(i, m4); }
     cups.receiveShadow = true; rings.receiveShadow = true; g.add(cups, rings);
