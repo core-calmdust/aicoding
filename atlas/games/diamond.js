@@ -12,7 +12,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const BASE = '../diamond/', VER = '?v=1';
+  const BASE = '../diamond/', VER = '?v=2';
   const SIZES = [2, 3, 4, 6, 13, 12, 22, 32, 33];
   const ruleOf = z => z === 13 || z === 12 ? ['jp', z - 10] : z === 22 ? ['p15', 2] : z === 32 || z === 33 ? ['super', z - 30] : ['std', z];
   const I = () => window.DIA_I18N || {};
@@ -46,7 +46,7 @@
     const tone = (a, t0, f0, f1, dur, vol, type) => { const o = a.createOscillator(), g = a.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t0); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t0 + dur); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .003); g.gain.exponentialRampToValueAtTime(.0008, t0 + dur); o.connect(g).connect(a.destination); o.start(t0); o.stop(t0 + dur + .02); };
     const noise = (a, t0, dur, vol, f) => { const n = a.createBufferSource(), b = a.createBuffer(1, a.sampleRate * dur | 0, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 4); n.buffer = b; const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 1.2; const g = a.createGain(); g.gain.value = vol; n.connect(bp).connect(g).connect(a.destination); n.start(t0); };
     const at = f => { const a = ac(); if (a) try { f(a, a.currentTime + .005); } catch (e) {} };
-    const mat = () => { try { return (window.Table3D && Table3D.PIECES && Table3D.PIECES.diamond) ? Table3D.PIECES.diamond.get() : 'blown'; } catch (e) { return 'blown'; } };
+    const mat = () => { try { return (window.Table3D && Table3D.PIECES && Table3D.PIECES.diamond) ? Table3D.PIECES.diamond.get() : 'crystal'; } catch (e) { return 'crystal'; } };
     const BR = { blown: 2600, crystal: 3400, metal: 2100, stone: 1500, pearl: 1800, enamel: 2000 };
     return {
       pick: () => at((a, t) => { tone(a, t, 1300, 1600, .06, .03, 'triangle'); }),
@@ -80,8 +80,8 @@
     css();
     const T3 = ctx.Table3D, TH = window.THREE, E = window.DiamondEngine, D = T3.diamond, lang = ctx.lang;
     const t = (k, v) => tr(k, lang, v);
-    const PZ = ctx.pz || null, pvp = ctx.mode === 'pvp';
-    const [rule, np] = PZ ? ['std', 2] : ruleOf(SIZES.includes(+ctx.size) ? +ctx.size : 2);
+    const PZ = ctx.pz || null, pvp = ctx.mode === 'pvp', rated = ctx.mode === 'rated';
+    const [rule, np] = PZ || rated ? ['std', 2] : ruleOf(SIZES.includes(+ctx.size) ? +ctx.size : 2);
     const level = Math.max(1, Math.min(E.LV_MAX, +ctx.level || 4));
     const board = D.board(); T3.show('diamond', board);
     const U = board.userData, Y = U.top;
@@ -108,7 +108,7 @@
       clearMarks(); if (stopped || !st) return;
       const last = hist[hist.length - 1];
       if (last && !PZ) for (let k = 0; k < last.path.length - 1; k++) { const [x0, z0] = P(last.path[k]), [x1, z1] = P(last.path[k + 1]), o = new TH.Mesh(GEO.seg, MAT.last); o.position.set((x0 + x1) / 2, Y + .015, (z0 + z1) / 2); o.scale.x = Math.hypot(x1 - x0, z1 - z0); o.rotation.y = -Math.atan2(z1 - z0, x1 - x0); o.renderOrder = 2; mk.add(o); }
-      if (PZ && PZ.target && PZ.target.length === 1) addMark(GEO.ring, MAT.hint, PZ.target[0], .03);
+      if (PZ && pzT.length === 1) addMark(GEO.ring, MAT.dest, pzT[0], .03);
       if (sel >= 0) { addMark(GEO.ring, MAT.sel, sel, .03); E.moves(st).filter(m => m.f === sel).forEach(m => { addMark(GEO.dot, MAT.destF, m.t, .03); addMark(GEO.dotR, MAT.dest, m.t, .032); }); }
       if (hintM) { addMark(GEO.ring, MAT.hint, hintM.f, .04); if (hintM.t >= 0) { addMark(GEO.dot, MAT.destF, hintM.t, .03); addMark(GEO.dotR, MAT.hint, hintM.t, .034); } }
       kick(200);
@@ -186,7 +186,7 @@
       const before = st.n ? st.pts.map((_, si) => E.finished(st, si)) : [];
       await animMove(m); if (stopped) return;
       E.apply(st, m); hist.push(m);
-      if (PZ) { st.turn = 0; st.done = null; busy = false; marks(); if (PZ.moved) PZ.moved(m, api); return; }
+      if (PZ) { st.turn = 0; st.done = null; marks(); const u = m.f + '.' + m.t, info = { over: pzDone(), used: hist.length }; if (pzRes) { const r = pzRes; pzRes = null; r(true); return; } busy = true; if (PZ.moved) PZ.moved(u, info); return; }
       busy = false; marks();
       if (st.done) return finish();
       if (st.pts.some((_, si) => !before[si] && E.finished(st, si))) glint(E.seatOf(st.b[m.t]));
@@ -231,8 +231,13 @@
     document.addEventListener('keydown', onKey);
 
     /* ---------- begin ---------- */
+    // a puzzle's position: 'b:t' (diamond/puzzles.json: b = 121 chars 'a' yours / 'x' grey / '.', t = the goal holes)
+    let pzT = [], pzRes = null;
+    function pzState(cells) { const [b, t] = String(cells || '').split(':'); const s = E.newGame('std', 2); s.b.fill(0); s.o.cap = 0; for (let i = 0; i < E.N; i++) s.b[i] = b && b[i] === 'a' ? 1 : b && b[i] === 'x' ? 2 : 0; pzT = (t || '').split(',').filter(Boolean).map(Number); return s; }
+    const pzDone = () => { const T = new Set(pzT); for (let i = 0; i < E.N; i++) if (st.b[i] && E.seatOf(st.b[i]) === 0 && !T.has(i)) return false; return true; };
+    function pzLoad(cells) { tok++; st = pzState(cells); s0 = E.toJSON(st); hist = []; sel = -1; hintM = null; busy = true; lift(false); const d = setupAnim(); later(() => { busy = false; marks(); if (PZ.ready) PZ.ready(); }, Math.min(d, 900)); }
     function begin() {
-      if (PZ) { st = PZ.state(); s0 = E.toJSON(st); hist = []; rebuild(); marks(); if (PZ.ready) PZ.ready(api); return; }
+      if (PZ) { pzLoad(PZ.cells); return; }
       st = E.newGame(rule, np, null); s0 = E.toJSON(st); hist = [];
       const d = setupAnim(); say(''); later(() => next(), d);
     }
@@ -244,16 +249,22 @@
     const api = {
       stop() { stopped = true; tok++; timers.forEach(clearTimeout); cancelAnimationFrame(breath); ctx.el.removeEventListener('click', onClick); document.removeEventListener('keydown', onKey); if (toastEl) toastEl.remove(); Object.values(GEO).forEach(g => g.dispose()); },
       get human() { return st ? human(st.turn) : true; },
-      undo, canUndo: () => !busy && !over && !PZ && hist.length > 0 && (pvp || hist.length >= 1),
+      undo, canUndo: () => !busy && !over && !PZ && !rated && hist.length > 0,
       hint: async () => { if (!st || busy || over || !human(st.turn)) return; busy = true; const r = await ask({ cmd: 'think', s: E.toJSON(st), lv: 18, ms: 900 }); busy = false; if (stopped || !r.m) return; hintM = { f: r.m.f, t: r.m.t }; marks(); toast(t('msg.hint')); },
-      canHint: () => !!st && !busy && !over && human(st.turn) && !PZ,
+      canHint: () => !!st && !busy && !over && human(st.turn) && !PZ && !rated, noResign: !!PZ,
       resign: () => { if (over || !st) return; tok++; st.done = { win: -1, why: 'resign' }; finish(true); },
       canResign: () => !!st && !over && !PZ,
       timeout: side => { if (over || !st) return; tok++; st.done = { win: -1, why: 'resign' }; finish(true); },
       // the puzzle hooks (atlas/puzzles.js)
       pz: PZ && {
-        state: () => st, hist: () => hist, play: m => commit(m), mark: (h) => { hintM = h; marks(); }, reset: () => { st = PZ.state(); hist = []; sel = -1; hintM = null; lift(false); rebuild(); marks(); },
-        busy: () => busy, moves: () => E.moves(st),
+        load: cells => pzLoad(cells),
+        wait: () => { busy = false; marks(); },
+        play: u => new Promise(res => { const [f, t] = String(u).split('.').map(Number), m = E.moves(st, 0).find(x => x.f === f && x.t === t); if (!m) return res(false); pzRes = res; commit(m); }),
+        moves: () => hist.map(m => m.f + '.' + m.t),
+        undo(n = 1) { tok++; hist.splice(Math.max(0, hist.length - n)); const s = E.fromJSON(s0); hist.forEach(m => { E.apply(s, m); s.turn = 0; s.done = null; }); st = s; sel = -1; hintM = null; lift(false); rebuild(); marks(); },
+        mark(u) { if (!u) { hintM = null; marks(); return; } const [f, t] = String(u).split('.').map(Number); hintM = { f, t: t >= 0 && !isNaN(t) ? t : -1 }; marks(); },
+        best: () => ask({ cmd: 'solve', s: E.toJSON(st), si: 0, t: pzT, max: 10 }).then(r => r && r.line && r.line[0] ? r.line[0].f + '.' + r.line[0].t : null),
+        state: () => ({ over: pzDone(), used: hist.length }),
       },
       _debug: { st: () => st, commit: m => commit(m), at: i => { const [x, z] = P(i); return T3.project ? T3.project(x, z, Y) : null; } },
     };
@@ -263,5 +274,5 @@
   }
 
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.diamond = { levels: 22, sides: false, modes: ['ai', 'pvp'], table: true, tableModes: ['ai', 'pvp'], sizes: SIZES, size0: 2, sizeLabel: l => PL[l] || PL.en, sizeName, levelInfo, start, SND, ruleOf };
+  window.Atlas3D.diamond = { mx: true, levels: 22, sides: false, modes: ['ai', 'rated', 'pvp'], table: true, tableModes: ['ai', 'pvp'], sizes: SIZES, size0: 2, sizeLabel: l => PL[l] || PL.en, sizeName, levelInfo, start, SND, ruleOf };
 })();

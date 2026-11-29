@@ -314,6 +314,7 @@
     { k: 'search', d: 6, ms: 480, noise: 0 }, { k: 'search', d: 7, ms: 600, noise: 0 }, { k: 'search', d: 8, ms: 750, noise: 0 }, { k: 'search', d: 9, ms: 950, noise: 0, race: 1 },
     { k: 'search', d: 10, ms: 1200, noise: 0, race: 1 }, { k: 'search', d: 12, ms: 1500, noise: 0, race: 1 }, { k: 'search', d: 14, ms: 1900, noise: 0, race: 1 }, { k: 'search', d: 16, ms: 2400, noise: 0, race: 1 },
     { k: 'search', d: 20, ms: 3500, noise: 0, race: 1 }, { k: 'search', d: 24, ms: 5000, noise: 0, race: 1 }];
+  try { if (typeof process !== 'undefined' && process.env && process.env.DM_LV) { const o = JSON.parse(process.env.DM_LV); for (const k in o) LEVELS[k] = Object.assign({}, LEVELS[k], o[k]); } } catch (e) {}   // (tools: try other level settings)
   let RNG = Math.random; function setRng(f) { RNG = f || Math.random; }
   // candidate filter for search: all moves at the root, at inner nodes drop the worst backward moves when there are many
   function ordered(s, me, ttm) {
@@ -339,12 +340,17 @@
     const res = s.n === 2 ? searchAB(s, me, maxD, deadline, L.noise, rng) : searchBRS(s, me, maxD, deadline, L.noise, rng);
     return res;
   }
+  // the side to move at a leaf will take its best move next: count most of it (a one-ply quiescence for a race — the
+  // horizon otherwise hides a long hop that is ready to go). QK 0 switches it off (DM_Q env in Node).
+  let QK = .7; try { if (typeof process !== 'undefined' && process.env && process.env.DM_Q) QK = +process.env.DM_Q; } catch (e) {}
+  function bestGain(s, who) { const ms = moves(s, who); let b = 0; for (const m of ms) { const g = gain(s, m, who); if (g > b) b = g; } return b; }
   function searchAB(s, me, maxD, deadline, noise, rng) {
     const TT = new Map(); let nodes = 0, stop = false; const hist = new Int32Array(N * N);
     function neg(d, a, b, who, ply) {
       if ((++nodes & 1023) === 0 && Date.now() > deadline) stop = true;
       if (stop) return 0;
-      if (s.done || d === 0) return evalFor(s, who);
+      if (s.done) return evalFor(s, who);
+      if (d === 0) return evalFor(s, who) + (QK ? QK * bestGain(s, who) : 0);
       const [k1, k2] = hash(s), key = k1 * 4096 + (k2 & 4095), e = TT.get(key);
       let ttm = null; if (e && e.k2 === k2) { if (e.d >= d) { if (e.f === 0) return e.v; if (e.f === 1 && e.v >= b) return e.v; if (e.f === 2 && e.v <= a) return e.v; } ttm = e.m; }
       const ms = ordered(s, who, ttm); for (const m of ms) m._o += hist[m.f * N + m.t]; ms.sort((x, y) => y._o - x._o);
@@ -363,9 +369,10 @@
       let a = -Infinity, bm = null, bv = -Infinity; const scored = [];
       if (best) { const i = root.findIndex(m => m.f === best.f && m.t === best.t); if (i > 0) root.unshift(root.splice(i, 1)[0]); }
       for (const m of root) {
-        const u = apply(s, m); let v = -neg(d - 1, -Infinity, -a + (noise ? -noise * 2 : 0), (me + 1) % s.n, 1); undo(s, u);
-        if (stop) break; if (noise) v += (rng() - .5) * 2 * noise;
-        scored.push([m, v]); if (v > bv) { bv = v; bm = m; } if (v > a) a = v;
+        // (the window keeps every move within 2×noise of the best exact, so the noise picks among true values)
+        const u = apply(s, m); const v0 = -neg(d - 1, -Infinity, -(a - 2 * noise), (me + 1) % s.n, 1); undo(s, u);
+        if (stop) break; const v = noise ? v0 + (rng() - .5) * 2 * noise : v0;
+        scored.push([m, v]); if (v > bv) { bv = v; bm = m; } if (v0 > a) a = v0;
       }
       if (stop && !bm) break;
       if (bm) { best = bm; bestV = bv; done = d; }
@@ -395,7 +402,7 @@
     const root = ordered(s, me, null); let best = root[0], bestV = 0, done = 0;
     for (let d = 1; d <= maxD; d += 2) {   // full rounds: my move + the best reply
       let bm = null, bv = -Infinity, a = -Infinity;
-      for (const m of root) { const t0 = s.turn; const u = apply(s, m); let v = rec(d - 1, a, Infinity, false); undo(s, u); s.turn = t0; if (stop) break; if (noise) v += (rng() - .5) * 2 * noise; if (v > bv) { bv = v; bm = m; } if (v > a) a = v; }
+      for (const m of root) { const t0 = s.turn; const u = apply(s, m); const v0 = rec(d - 1, a - 2 * noise, Infinity, false); undo(s, u); s.turn = t0; if (stop) break; const v = noise ? v0 + (rng() - .5) * 2 * noise : v0; if (v > bv) { bv = v; bm = m; } if (v0 > a) a = v0; }
       if (stop && !bm) break; if (bm) { best = bm; bestV = bv; done = d; const i = root.indexOf(bm); if (i > 0) root.unshift(root.splice(i, 1)[0]); }
       if (stop || Date.now() > deadline) break;
     }

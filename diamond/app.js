@@ -16,9 +16,10 @@ const LV_TIER = { ja: ['入門', '初級', '中級', '上級', '最上級'], en:
 const lvName = n => 'Lv.' + n + ' ' + (LV_TIER[LANG] || LV_TIER.en)[Math.min(4, Math.floor((n - 1) * 5 / E.LV_MAX))];
 // rated: the AI's rating per level (measured ladder, claude/diamond-spec.md); K 32; start 1000
 const RT_LV = [0, 520, 610, 700, 780, 860, 930, 1000, 1070, 1140, 1210, 1280, 1350, 1420, 1490, 1560, 1630, 1700, 1770, 1840, 1910, 1980, 2050];
-function rtLoad() { try { return Object.assign({ r: 1000, n: 0, w: 0, l: 0, h: [] }, JSON.parse(localStorage.getItem(RT_STORE) || '{}')); } catch (e) { return { r: 1000, n: 0, w: 0, l: 0, h: [] }; } }
+// the record is shared with the portal's 3D rated game (atlas/app.js RTG.diamond): { r, n, w, l, d, hist: [{ t, lv, or, s, d, r }], f: 2 }
+function rtLoad() { let o = null; try { o = JSON.parse(localStorage.getItem(RT_STORE) || 'null'); } catch (e) {} if (!o || typeof o.r !== 'number') o = { r: 1000, n: 0, w: 0, l: 0, d: 0, hist: [] }; if (!Array.isArray(o.hist)) o.hist = []; o.f = 2; return o; }
 function rtSave(o) { try { localStorage.setItem(RT_STORE, JSON.stringify(o)); } catch (e) {} }
-const rtLevel = r => { let best = 1, bd = 1e9; for (let lv = 1; lv <= E.LV_MAX; lv++) { const d = Math.abs(RT_LV[lv] - r); if (d < bd) { bd = d; best = lv; } } return best; };
+const rtLevel = r => { const u = Math.random(), v = Math.random(), off = u < .1 ? 150 + v * 150 : u < .2 ? -(150 + v * 150) : (v * 2 - 1) * 100, tg = r + off; let best = 1, bd = 1e9; for (let lv = 1; lv <= E.LV_MAX; lv++) { const d = Math.abs(RT_LV[lv] - tg); if (d < bd) { bd = d; best = lv; } } return best; };   // (the portal's rtPickG: mostly within ±100)
 
 /* ---------------------------------------------------------------- sound */
 let AC = null; const ac = () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; } catch (e) { return null; } };
@@ -28,7 +29,7 @@ const SND = { pick: () => tone(1500, 1800, .05, .035, 'triangle'), step: () => c
 
 /* ---------------------------------------------------------------- game state */
 let G = null, puzzle = null, busy = false, sel = -1, hintMark = null, worker = null, wid = 0; const wcb = {};
-function W() { if (worker) return worker; try { worker = new Worker('worker.js?v=1'); worker.onmessage = e => { const f = wcb[e.data.id]; delete wcb[e.data.id]; if (f) f(e.data); }; } catch (e) { worker = null; } return worker; }
+function W() { if (worker) return worker; try { worker = new Worker('worker.js?v=2'); worker.onmessage = e => { const f = wcb[e.data.id]; delete wcb[e.data.id]; if (f) f(e.data); }; } catch (e) { worker = null; } return worker; }
 function ask(q) { return new Promise(res => { const w = W(); if (!w) { const s = E.fromJSON(q.s); if (q.cmd === 'solve') { const r = E.solveExact(s, q.si || 0, q.t, q.max || 10); res({ n: r.n, line: r.line }); } else { const r = E.think(s, q.lv, q.ms ? { ms: q.ms } : {}); res({ m: r && r.m }); } return; } const id = ++wid; wcb[id] = res; w.postMessage(Object.assign({ id }, q)); }); }
 const seatName = si => G && G.human && G.human[si] && G.mode !== 'pvp' ? t('you') : t('c.' + G.s.pts[si]);
 const seatCol = si => B.COL[G.s.pts[si]];
@@ -165,7 +166,7 @@ function update() {
   }
   if (G.rated) { const o = rtLoad(); $('#rtCard').innerHTML = `${esc(t('mode.rated'))} · <b>${o.r}</b> <span>vs ${esc(lvName(G.lv))}</span>`; }
   const ai = G.mode !== 'pvp';
-  $('#btnUndo').disabled = !!puzzle || G.rated || busy || !G.hist.length || (ai && !G.hist.some((_, i) => humanAt(i)));
+  $('#btnUndo').disabled = !!puzzle || !!G.rated || busy || !G.hist.length || (ai && !G.hist.some((_, i) => humanAt(i)));
   $('#btnHint').disabled = !puzzle && (G.rated || G.over || busy || !G.human[s.turn]);
   if (puzzle) $('#btnHint').disabled = busy || puzzle.solved;
   $('#btnResign').disabled = !!puzzle || G.over || busy && G.mode === 'pvp' || !G.hist.length && !G.rated;
@@ -206,7 +207,7 @@ function finish() {
   $('#resRanks').innerHTML = s.n > 2 || G.mode === 'pvp' ? rk.map((si, i) => `<div class="${si === G.me && G.mode !== 'pvp' ? 'me' : ''}"><b>${esc(t('res.rank', { i: i + 1 }))}</b><i style="background:${B.COL[s.pts[si]]}"></i>${esc(seatName(si))}</div>`).join('') : '';
   // rating
   let rtTx = '';
-  if (G.rated) { const o = rtLoad(), ea = 1 / (1 + Math.pow(10, (RT_LV[G.lv] - o.r) / 400)), sc = d.draw ? .5 : meWon ? 1 : 0, dl = Math.round(32 * (sc - ea)); o.r += dl; o.n++; if (sc === 1) o.w++; else if (sc === 0) o.l++; o.h.push([Date.now(), o.r, G.lv, sc]); if (o.h.length > 200) o.h.shift(); rtSave(o); rtTx = ` ${t('rt.rate', { r: o.r })} (${dl >= 0 ? '+' : ''}${dl})`; $('#resSub').textContent += ' ·' + rtTx; }
+  if (G.rated) { const o = rtLoad(), old = o.r, ea = 1 / (1 + Math.pow(10, (RT_LV[G.lv] - o.r) / 400)), sc = d.draw ? .5 : meWon ? 1 : 0, K = o.n < 10 ? 48 : 24, dl = Math.round(K * (sc - ea)); o.r = Math.max(0, old + dl); o.n++; if (sc === 1) o.w++; else if (sc === 0) o.l++; else o.d = (o.d || 0) + 1; o.hist.push({ t: Date.now(), lv: G.lv, or: RT_LV[G.lv], s: sc, d: o.r - old, r: o.r, via: '2d' }); if (o.hist.length > 100) o.hist = o.hist.slice(-100); rtSave(o); rtTx = ` ${t('rt.rate', { r: o.r })} (${dl >= 0 ? '+' : ''}${dl})`; $('#resSub').textContent += ' ·' + rtTx; }
   if (G.mode !== 'pvp' && window.GameRecord) try { GameRecord.add({ mode: G.rated ? 'rated' : 'ai', res: d.draw ? 'd' : meWon ? 'w' : 'l', side: G.me, opp: 'AI ' + lvName(G.lv), key: (G.rated ? 'rated:' : 'ai:') + G.lv, n: G.hist.length, why: t('why.' + (d.why || 'goal')), variant: s.rule + s.n }); } catch (e) {}
   if (meLost) { SND.lose(); $('#frame').animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 320 }); }
   else { SND.win(); confetti(); }
@@ -255,7 +256,7 @@ $('#btnStartNew').onclick = () => { ['rule', 'n', 'mode', 'lv', 'color', 'spoil'
 
 /* ---------------------------------------------------------------- puzzles (PZBook) */
 let PUZZLES = null;
-const pzReady = fetch('puzzles.json?v=1').then(r => r.json()).then(d => {
+const pzReady = fetch('puzzles.json?v=2').then(r => r.json()).then(d => {
   const by = id => (d.themes.find(T => T.id === id) || { list: [] }).list;
   PUZZLES = { themes: [{ id: 'chain', grp: 'jump', list: by('chain') }, { id: 'reach', grp: 'goal', list: by('reach') }, { id: 'all', grp: 'goal', list: by('all') }] }; return PUZZLES;
 }).catch(() => null);

@@ -180,7 +180,7 @@
     const top = new TT.Mesh(topG, topM); top.position.y = TH + .002; top.receiveShadow = true; g.add(top);
     // the metal rim: a half-round brass / gold moulding along the star's edge (a real object catching the light)
     const rimM = phys({ color: L.rim, roughness: .22, metalness: 1, envMapIntensity: 1.5 });
-    { const P = outline(.97, .56), pts = P.map(o => new TT.Vector3(o.x, 0, o.y)); const curve = new TT.CatmullRomCurve3(pts, true, 'centripetal');
+    { const pts = starShape(.99, .58, .53).getSpacedPoints(LO() ? 240 : 480).map(p => new TT.Vector3(p.x, 0, p.y)); pts.pop(); const curve = new TT.CatmullRomCurve3(pts, true, 'centripetal');
       const rim = new TT.Mesh(new TT.TubeGeometry(curve, LO() ? 180 : 360, .055, LO() ? 5 : 8, true), rimM); rim.position.y = TH + .01; rim.scale.y = .55; rim.castShadow = true; g.add(rim); }
     // a plinth / underside: a slightly smaller dark star (walnut: a foot; glass: the black stand with a lit edge)
     const baseG = new TT.ExtrudeGeometry(starShape(.7, .4, .5), { depth: .12, bevelEnabled: false, curveSegments: 4 }); baseG.rotateX(Math.PI / 2); baseG.translate(0, .02, 0);
@@ -249,7 +249,7 @@
   function pieceMat0(k, set) {
     return (() => {
       const c = COL[k], TT = T();
-      if (set === 'blown') { const m = phys({ color: c, roughness: 0, metalness: .3, transparent: true, opacity: .5, clearcoat: 1, clearcoatRoughness: 0, envMapIntensity: 3.4 }); m.depthWrite = false; return m; }
+      if (set === 'blown') { const m = phys({ color: c, roughness: 0, metalness: .35, transparent: true, opacity: .38, clearcoat: 1, clearcoatRoughness: 0, envMapIntensity: 3.4 }); m.depthWrite = false; return m; }
       if (set === 'crystal') { const m = phys({ color: new TT.Color(c).multiplyScalar(.8).getHex(), roughness: 0, metalness: .78, transparent: true, opacity: .9, clearcoat: 1, clearcoatRoughness: 0, envMapIntensity: 4 }); m.flatShading = true; return m; }
       if (set === 'metal') { const mc = [0xb8483a, 0x7a5aa8, 0x3f8a5a, 0x3a64b0, 0xd9a933, 0xd8d4cc][k]; return phys({ color: mc, roughness: .17, metalness: 1, clearcoat: .8, clearcoatRoughness: .06, bumpMap: latheTex(), bumpScale: .004, envMapIntensity: 1.7 }); }
       if (set === 'pearl') { const pc = new TT.Color(c).lerp(new TT.Color(0xffffff), .5); const m = phys({ color: pc.getHex(), roughness: .26, metalness: .08, clearcoat: 1, clearcoatRoughness: .12, envMapIntensity: 1.5 }); if (!X.lite && 'sheen' in m) { try { m.sheen = 1; if (m.sheenColor) m.sheenColor.set(0xffe2ee); } catch (e) {} } return m; }
@@ -288,7 +288,7 @@
     } else {
       body = new TT.Mesh(geo('sph' + seg, () => new TT.SphereGeometry(R, seg, ring)), M); body.position.y = R * .62;
       if (set === 'blown') {   // the glass body seen through the surface (a back-face shell), then the cat's-eye vane inside
-        const inner = new TT.Mesh(geo('sphIn', () => new TT.SphereGeometry(R * .97, seg, ring)), mat('glIn' + k, () => new TT.MeshStandardMaterial({ color: new TT.Color(COL[k]).lerp(new TT.Color(0xffffff), .12), emissive: new TT.Color(COL[k]).multiplyScalar(.22), side: TT.BackSide, transparent: true, opacity: .88, roughness: .15, depthWrite: false })));
+        const inner = new TT.Mesh(geo('sphIn', () => new TT.SphereGeometry(R * .97, seg, ring)), mat('glIn' + k, () => new TT.MeshStandardMaterial({ color: new TT.Color(COL[k]).multiplyScalar(.85), emissive: new TT.Color(COL[k]).multiplyScalar(.3), side: TT.BackSide, roughness: .2, metalness: .1 })));
         inner.position.y = R * .62; inner.renderOrder = 2; g.add(inner);
         const vm = mat('vane' + k, () => { const c = new TT.Color(COL[k]); return new TT.MeshStandardMaterial({ color: c, map: swirlTex(), alphaTest: .35, side: TT.DoubleSide, roughness: .35, emissive: new TT.Color(COL[k]).multiplyScalar(.35) }); });
         body.renderOrder = 3; for (let v = 0; v < 3; v++) { const pl = new TT.Mesh(geo('vane', () => new TT.PlaneGeometry(R * 1.45, R * 1.45)), vm); pl.position.y = R * .62; pl.rotation.set(.35, v * Math.PI / 3 + .3, .2); g.add(pl); }

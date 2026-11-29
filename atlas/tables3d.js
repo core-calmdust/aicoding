@@ -523,7 +523,7 @@
       gold: { ja: '金とトルコ石', en: 'Gold & turquoise', zh: '黄金与绿松石', 'zh-TW': '黃金與綠松石', ko: '금과 터키석', es: 'Oro y turquesa', fr: 'Or et turquoise', pt: 'Ouro e turquesa', de: 'Gold & Türkis', ru: 'Золото и бирюза', tr: 'Altın ve turkuaz', id: 'Emas & pirus', hi: 'सोना और फ़िरोज़ा', ar: 'ذهب وفيروز' },
     } };
   // ダイヤモンドゲーム (atlas/models/diamond.js SETS, 2026-11-30): 'atlas-diamond-pc3'
-  PIECES.diamond = { list: ['blown', 'crystal', 'metal', 'stone', 'pearl', 'enamel'], get: () => { const v = ls.get('atlas-diamond-pc3'); return PIECES.diamond.list.includes(v) ? v : 'blown'; }, set: k => ls.set('atlas-diamond-pc3', k),
+  PIECES.diamond = { list: ['crystal', 'blown', 'metal', 'stone', 'pearl', 'enamel'], get: () => { const v = ls.get('atlas-diamond-pc3'); return PIECES.diamond.list.includes(v) ? v : 'crystal'; }, set: k => ls.set('atlas-diamond-pc3', k),
     thumb: k => new URL('img/pc3-diamond-' + k + '.webp?v=1', ME).href,
     names: {
       blown: { ja: '手吹きガラス', en: 'Hand-blown glass', zh: '手工吹制玻璃', 'zh-TW': '手工吹製玻璃', ko: '핸드블로운 유리', es: 'Vidrio soplado', fr: 'Verre soufflé', pt: 'Vidro soprado', de: 'Mundgeblasenes Glas', ru: 'Выдувное стекло', tr: 'El üflemesi cam', id: 'Kaca tiup', hi: 'हाथ से फूँका काँच', ar: 'زجاج منفوخ يدويًا' },
