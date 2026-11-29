@@ -1,6 +1,6 @@
 # ドミノ（domino）仕様
 
-世界のボドゲ大百科の新作（2026-11-30 公開、**BETA**、タグ「定番」）。ダブルシックス28枚のドミノ。**大百科の3D卓が本体**（麻雀・ルドーと同じ形のカード）で、2D版 `domino/` もある。
+世界のボドゲ大百科の新作（2026-11-30 公開、**ALPHA**（2026-11-30 ユーザー：新作は ALPHA から。addendum どおり）、タグ「定番」）。ダブルシックス28枚のドミノ。**大百科の3D卓が本体**（麻雀・ルドーと同じ形のカード）で、2D版 `domino/` もある。
 URL：https://core-calmdust.github.io/aicoding/atlas/#games/domino ・ 2D版 https://core-calmdust.github.io/aicoding/domino/
 品質の採点は `claude/domino-quality.md`。
 
