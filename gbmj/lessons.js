@@ -33,6 +33,7 @@ const cur = () => stage() && stage().steps[idx];
 function makeRound() {
   const st = stage(), ps = st.pos, take = mkIds(), seed = [...(LS.id + ':' + si)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
   const first = ps.first || 0;
+  document.documentElement.classList.toggle('ls-nohand', !!ps.noHand);   // (払いのクイズなど、手牌と関係のない問題は手を隠す)
   const me = P(ps.me).map(take);
   const melds = (ps.melds || []).map(m => { const b = P(m.t)[0], ts = m.k === 'chi' ? [b, b + 1, b + 2] : [b, b, b]; const ids = ts.map(take); return { k: m.k, t: b, ids, from: m.from ?? 3, got: ids[m.k === 'chi' ? 0 : 2] }; });
   const scr = [0, 1, 2, 3].map(s => (ps.script && ps.script[s] || []).map(x => take(P(x)[0])));
@@ -164,7 +165,7 @@ function summary(pass) {
     const l = box.querySelector('[data-list]'); if (l) l.onclick = () => { A.closeModal(); stop(); A.exitGame(); };
   });
 }
-function stop() { document.body.classList.remove('tu-on'); on = false; clearTimeout(autoT); release(); if (layer) layer.remove(); layer = null; const md = $('#modal'); if (md) md.classList.remove('tu-side'); }
+function stop() { document.documentElement.classList.remove('ls-nohand'); document.body.classList.remove('tu-on'); on = false; clearTimeout(autoT); release(); if (layer) layer.remove(); layer = null; const md = $('#modal'); if (md) md.classList.remove('tu-side'); }
 // ---------------------------------------------------------------- 光の枠と吹き出し（tutorial.js と同じ作り）
 function rectOf(x) {
   if (typeof x === 'function') x = x();
@@ -187,7 +188,7 @@ function draw() {
   if (!layer) { layer = document.createElement('div'); layer.className = 'tu-layer'; $('#root').appendChild(layer); }
   if (!live(st)) { layer.innerHTML = ''; layer.className = 'tu-layer idle'; return; }
   layer.className = 'tu-layer';
-  const side = st.k === 'result' && document.documentElement.classList.contains('lp');
+  const side = st.k === 'result' && (document.documentElement.classList.contains('lp') || innerWidth >= 1200);   // (PC の広い画面も、結果の表は左・吹き出しは右に並べて重ねない)
   const md = $('#modal'); if (md) md.classList.toggle('tu-side', side);
   const W = $('#root').offsetWidth, H = $('#root').offsetHeight, pad = 8;
   let at = (st.at || []).slice();
@@ -198,7 +199,7 @@ function draw() {
   const sees = (st.k === 'task' ? ['#hand'] : st.k === 'result' ? ['.modal .rhand'] : []).map(rectOf).filter(Boolean);
   const holes = rings.map(r => `<rect x="${r.l}" y="${r.t}" width="${r.r - r.l}" height="${r.b - r.t}" rx="14" fill="black"/>`).join('');
   const nSt = LS.stages.length, head = LS.kind === 'rule' ? U('rules') : U('lesson');
-  const prog = nSt > 1 ? `${si === 0 ? '' : U('q') + ' '}${si === 0 ? TX(S('お手本', 'Example')) : si + ' / ' + (nSt - 1)}` : `${idx + 1} / ${stage().steps.length}`;
+  const prog = LS.kind === 'lesson' ? `${U('q')} ${si + 1} / ${nSt}` : nSt > 1 ? `${si === 0 ? '' : U('q') + ' '}${si === 0 ? TX(S('お手本', 'Example')) : si + ' / ' + (nSt - 1)}` : `${idx + 1} / ${stage().steps.length}`;   // (練習問題のレッスンは全部が問題。お手本はルールコースだけ)
   const okLine = okShown ? `<p class="tu-ok">${rich(TX(st.good) || TX(S('正解！', 'Right!')))}</p>` : '';
   const wrongLine = wrong ? `<p class="tu-no">${rich(wrong)}</p>` : '';
   let body = `<p>${rich(TX(st.say))}</p>`;

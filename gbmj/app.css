@@ -303,3 +303,7 @@ html.lp #game .gb-coach{width:220px;font-size:12px}
 
 /* 確認のボタンは中央寄せ（2026-11-29 ユーザー「ボタンは中央寄せにして」） */
 .modal.small .btns{justify-content:center}
+html.ls-nohand #game #hand{visibility:hidden}
+html:not(.lp) .modal.tu-side{justify-content:flex-start;padding-left:24px}
+html:not(.lp) .modal.tu-side .mbox{max-width:calc(100vw - 460px)!important}
+html:not(.lp) .tu-bub.side{width:400px}
