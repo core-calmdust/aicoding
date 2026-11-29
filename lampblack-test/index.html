@@ -334,10 +334,11 @@ body.nb-open #nb{transform:none}
 #scrTitle .drum{position:relative;width:min(56vmin,420px);height:min(30vmin,230px);perspective:900px;margin-bottom:24px}
 #scrTitle .cyl{position:absolute;inset:0;transform-style:preserve-3d;animation:spin 40s linear infinite}
 body.anim-off #scrTitle .cyl{animation-duration:400s}
-#scrTitle .cyl > div{position:absolute;left:50%;top:0;width:68px;height:100%;margin-left:-34px;display:flex;align-items:flex-end;justify-content:center;backface-visibility:hidden}
-#scrTitle .cyl .pup{width:62px;color:var(--ink);filter:blur(.3px)}
-#scrTitle .cyl .wolfsil{width:120px;color:var(--ink)}
-@keyframes spin{to{transform:rotateY(-360deg)}}
+#scrTitle .cyl > div{position:absolute;left:50%;top:0;width:88px;height:100%;margin-left:-44px;display:flex;align-items:flex-end;justify-content:center;backface-visibility:hidden}
+#scrTitle .cyl .pup{width:80px;color:var(--ink)}
+#scrTitle .cyl .wolfsil{width:155px;color:var(--ink)}
+/* the drum stands back by its radius, so the one in front is at its true size and drawn sharp (it used to be magnified, and so blurred) */
+@keyframes spin{from{transform:translateZ(-200px) rotateY(0deg)}to{transform:translateZ(-200px) rotateY(-360deg)}}
 .shadowband{position:absolute;left:0;right:0;top:12%;height:52%;overflow:hidden;opacity:.14;filter:blur(6px);pointer-events:none}
 .shadowband .belt{position:absolute;top:0;bottom:0;left:0;display:flex;align-items:flex-end;gap:7vw;animation:belt 60s linear infinite;width:max-content}
 .shadowband .pup{height:42vh;width:auto;color:var(--ink)}
@@ -854,6 +855,6 @@ body.anim-off #cineGrain{animation:none}body.anim-off #cineSky{display:none}
 <script src="theater.js?v=10"></script>
 <script src="theater-kit.js?v=6"></script>
 <script src="stories/kirigane.shots.js?v=7"></script>
-<script src="game.js?v=86"></script>
+<script src="game.js?v=87"></script>
 </body>
 </html>

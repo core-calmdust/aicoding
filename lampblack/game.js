@@ -117,6 +117,24 @@
     $('belt').innerHTML = belt;
     $('tCont').classList.toggle('hide', !loadSave());
     scr('title');
+    drumFocus();
+  }
+  // 2026-11-30: the focus on the drum follows whoever comes round to the front (the far side goes soft); before, only the wolves stayed sharp
+  let drumRaf = 0;
+  function drumFocus() {
+    cancelAnimationFrame(drumRaf);
+    const cyl = $('cyl'), kids = [...cyl.children], n = kids.length;
+    const step = () => {
+      if (G.scr !== 'title' || !document.body.contains(cyl)) { drumRaf = 0; return; }
+      const m = new DOMMatrix(getComputedStyle(cyl).transform), th = Math.atan2(-m.m13, m.m11);
+      kids.forEach((el, i) => {
+        const c = Math.cos(th + i * 2 * Math.PI / n), b = c > .93 ? 0 : (1 - c) * 1.6;   // the one at the front: no filter at all, so it is drawn crisp
+        const f = b ? `blur(${b.toFixed(2)}px)` : 'none';
+        if (el.__f !== f) { el.style.filter = f; el.__f = f; }
+      });
+      drumRaf = requestAnimationFrame(step);
+    };
+    drumRaf = requestAnimationFrame(step);
   }
 
   /* ---------- select ---------- */
