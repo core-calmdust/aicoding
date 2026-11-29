@@ -48,15 +48,24 @@
   // the recorded bell and howl (audio/); the synthesised ones below stand in until they load
   const SAMPLE = { bell: 'audio/bell.mp3?v=1', wolf: 'audio/wolf.mp3?v=1', door: 'audio/door.mp3?v=1' }, smp = {};
   function loadSample(k) { if (!smp[k] && ac) smp[k] = fetch(SAMPLE[k]).then(r => r.arrayBuffer()).then(b => new Promise((res, rej) => ac.decodeAudioData(b, res, rej))).then(buf => (smp[k + ':buf'] = buf)).catch(() => { delete smp[k]; return null; }); return smp[k]; }
-  function playSample(k, gain, t) {
+  function playSample(k, gain, t, off, dur) {
     const buf = smp[k + ':buf']; if (!buf) { loadSample(k); return false; }
     const s = ac.createBufferSource(), v = ac.createGain(); s.buffer = buf; v.gain.value = gain;
-    s.connect(v); v.connect(sfx); s.start(t); return buf.duration;
+    s.connect(v); v.connect(sfx);
+    off = off || 0;
+    if (dur) { v.gain.setValueAtTime(gain, t + dur - .25); v.gain.linearRampToValueAtTime(0, t + dur); s.start(t, off, dur); return dur; }
+    s.start(t, off); return buf.duration - off;
   }
-  function bell(vol, when) {
+  // n strikes (the recording holds two: at 0 s and at 5.55 s; more are the second strike again, every 5.55 s)
+  function bell(vol, when, n) {
     const a = ctx(); if (!a) return; const t = a.currentTime + (when || 0);
-    const d = playSample('bell', (vol || .5) * 1.3, t);   // the recording is loudness-matched (-18 LUFS): a bell sits above the music
-    if (d) { duck(t + d * .8, t); return; }
+    const g0 = (vol || .5) * 1.3;   // the recording is loudness-matched (-18 LUFS): a bell sits above the music
+    const d = playSample('bell', g0, t, 0, n === 1 ? 5.55 : undefined);
+    if (d) {
+      let end = t + d * .8;
+      for (let k = 2; k < (n || 2); k++) { const tk = t + 5.55 * k, dk = playSample('bell', g0, tk, 5.55); end = tk + (dk || 5) * .8; }
+      duck(end, t); return;
+    }
     duck(t + 4.2, t);
     [[.56, 1], [.92, .7], [1.19, .55], [1.71, .35], [2.0, .3], [2.74, .2], [3.76, .12]].forEach(([r, g], i) => {
       const o = a.createOscillator(), v = a.createGain(); o.frequency.value = 196 * r * (i === 3 ? 1.013 : 1);
