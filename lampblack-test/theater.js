@@ -229,8 +229,9 @@
     const b = o.blur || 0, bq = b > 2 ? Math.max(3, Math.round(b / 3) * 3) : 0;   // blur in steps: each step is one bitmap
     // between two steps the two bitmaps are blended (2026-11-29: a pull of focus moves smoothly instead of jumping a step)
     const blo = b < 3 ? 0 : Math.floor(b / 3) * 3, bf = b < 3 ? Math.max(0, (b - 1.5) / 1.5) : (b - blo) / 3;
-    const still = o.still || bq >= 3;
-    const sw = still ? 0 : Math.sin((t + P.phase) / 4.6 * Math.PI * 2) * 1.1, sc = still ? 1 : 1 + .008 * (1 + Math.sin((t + P.phase) / 2.3 * Math.PI * 2));
+    // the idle sway fades with the blur instead of switching off at a step (it switched on with a jolt when someone came into focus)
+    const mv = o.still ? 0 : clamp((3 - b) / 1.5, 0, 1);
+    const sw = Math.sin((t + P.phase) / 4.6 * Math.PI * 2) * 1.1 * mv, sc = 1 + .008 * (1 + Math.sin((t + P.phase) / 2.3 * Math.PI * 2)) * mv;
     const lean = o.walk ? (o.face === -1 ? -1 : 1) * 2.2 * o.walk : 0;
     P.h = h; P.st = { x: o.x, y: o.y - hop, h, w, face: o.face === -1 ? -1 : 1, rot: sw + lean + (o.rot || 0), sc, op: o.op != null ? o.op : 1, b: bq, blo, bf, z: o.z != null ? o.z : o.y };
   };
