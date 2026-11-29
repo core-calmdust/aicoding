@@ -4,6 +4,7 @@ S: {
   title: '국표마작', sub: '중국 공식 규칙(MCR)의 마작. 81가지 역으로 8점 이상을 만들어 화료하세요.',
   mFree: 'CPU 대전', mFreeS: '상대 Lv.{lv}', mRated: '레이팅전', mRatedPl: '배치전부터', mTut: '튜토리얼', mTutS: '한 판 치면서 배우기', done: '완료',
   mDex: '역 도감', mDexS: '81가지 역과 예시 패', mLs: '레슨', mLsS: '8점을 만드는 요령', mOnline: '온라인', soon: '준비 중', onlineSoon: '온라인 대전은 준비 중입니다.',
+  lxT: '룰·레슨', lxRules: '룰', lxLessons: '레슨', lxCourseD: '위에서부터 차례로. 룰 코스 9장 사이에 튜토리얼과 역 도감이 있어요.', lxPassed: '합격', lxNew: '미도전', lxBest: '최고 {n}점', lxQn: '전 {n}문제', lxSay0: '먼저 룰 코스부터. 같이 테이블에 앉아 보자!', lxSay1: '좋아! 다음 단계로 가자.', lxSay2: '룰은 완벽! 레슨에서 8점 만드는 실력을 키우자.', lxSay3: '전부 합격! 이제 어엿한 국표마작 플레이어야.', lxGuide: '중패',
   homeNote: '리치·도라·부·후리텐은 없습니다. 화패는 1장에 1점(8점 조건에는 세지 않습니다).',
   lang: '언어', close: '닫기', settings: '설정', sSound: '효과음', sMusic: '배경음악', sMute: '음소거', sCoach: '코치(목표 역과 대기의 점수)', sFull: '전체 화면 (F 키)',
   tGame: '게임', tRule: '규칙', start: '대국 시작', ratedNote: '당신의 레이팅에 맞춰 CPU의 강도가 정해집니다. 순위에 따라 레이팅이 오르내립니다.',

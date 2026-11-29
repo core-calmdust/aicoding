@@ -4,6 +4,7 @@ S: {
   title: 'Mahjong Resmi Tiongkok', sub: 'Mahjong dengan aturan resmi Tiongkok (MCR). Kumpulkan 8 poin atau lebih dari 81 pola (fan) untuk menang.',
   mFree: 'Lawan CPU', mFreeS: 'Lawan Lv.{lv}', mRated: 'Peringkat', mRatedPl: 'Mulai dari penempatan', mTut: 'Tutorial', mTutS: 'Belajar sambil memainkan satu ronde', done: 'Selesai',
   mDex: 'Panduan fan', mDexS: '81 fan dengan contoh tangan', mLs: 'Pelajaran', mLsS: 'Cara mencapai 8 poin', mOnline: 'Online', soon: 'Segera hadir', onlineSoon: 'Permainan online segera hadir.',
+  lxT: 'Aturan & pelajaran', lxRules: 'Aturan', lxLessons: 'Pelajaran', lxCourseD: 'Ikuti dari atas. Tutorial dan panduan fan ada di antara 9 bab kursus aturan.', lxPassed: 'lulus', lxNew: 'Belum dicoba', lxBest: 'Terbaik {n}', lxQn: '{n} soal', lxSay0: 'Mulai dari kursus aturan. Ayo duduk di meja bersama!', lxSay1: 'Bagus! Lanjut ke langkah berikutnya.', lxSay2: 'Aturan sudah dikuasai! Asah permainan 8 poinmu di pelajaran.', lxSay3: 'Semua lulus! Kini kamu pemain MCR sejati.', lxGuide: 'Chuntile',
   homeNote: 'Tidak ada riichi, dora, fu, atau furiten. Setiap bunga bernilai 1 poin (bunga tidak dihitung untuk batas minimal 8).',
   lang: 'Bahasa', close: 'Tutup', settings: 'Pengaturan', sSound: 'Efek suara', sMusic: 'Musik', sMute: 'Bisukan', sCoach: 'Pelatih (fan target dan poin tiap tunggu)', sFull: 'Layar penuh (tombol F)',
   tGame: 'Permainan', tRule: 'Aturan', start: 'Mulai', ratedNote: 'Kekuatan CPU menyesuaikan dengan peringkatmu. Posisi akhirmu menaikkan atau menurunkan peringkat.',

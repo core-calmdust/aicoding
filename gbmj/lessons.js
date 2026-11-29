@@ -183,11 +183,11 @@ function summary(pass) {
   if (layer) layer.remove(); layer = null;
   const nx = window.GBLessonData && GBLessonData.after(LS.id);
   const h = `<div class="ls-sum"><h3>${esc(total ? (pass ? U('pass') : U('fail')) : U('done'))}</h3><p class="ls-t">${esc(TX(LS.title))}</p>${total ? `<p class="ls-s">${esc(U('score').replace('{n}', got).replace('{m}', total))}</p><p class="dim">${esc(U('passNote'))}</p>` : ''}
-    <div class="btns"><button class="btn" data-again>${esc(U('again'))}</button>${nx ? `<button class="btn pri gold" data-next>${esc(U('nextL'))}</button>` : `<button class="btn pri gold" data-list>${esc(U('list'))}</button>`}</div></div>`;
+    <div class="btns ls-sbtn"><button class="btn" data-list>${esc(U('list'))}</button><button class="btn" data-again>${esc(U('again'))}</button>${nx ? `<button class="btn pri gold" data-next>${esc(U('nextL'))}</button>` : ''}</div></div>`;
   A.modal(h, 'small', box => {
     box.querySelector('[data-again]').onclick = () => { A.closeModal(); open(LS.id); };
     const n = box.querySelector('[data-next]'); if (n) n.onclick = () => { A.closeModal(); veilTo(nx); };
-    const l = box.querySelector('[data-list]'); if (l) l.onclick = () => { A.closeModal(); stop(); A.exitGame(); };
+    const l = box.querySelector('[data-list]'); if (l) l.onclick = () => { const L0 = LS; A.closeModal(); stop(); A.exitGame(); room(L0 && L0.kind === 'lesson' ? 'l' : 'r', L0 && L0.cat); };   // (一覧へ：ルール・レッスンの部屋へ戻る)
   });
 }
 function stop() { document.documentElement.classList.remove('ls-nohand'); document.body.classList.remove('tu-on'); on = false; clearTimeout(autoT); release(); if (layer) layer.remove(); layer = null; const md = $('#modal'); if (md) md.classList.remove('tu-side'); }
@@ -246,7 +246,7 @@ function draw() {
     b.style.left = pos[0] + 'px'; b.style.top = pos[1] + 'px';
   }
   const nx = layer.querySelector('[data-next]'); if (nx) nx.onclick = next;
-  layer.querySelector('[data-x]').onclick = () => { stop(); A.exitGame(); };
+  layer.querySelector('[data-x]').onclick = () => { const L0 = LS; stop(); A.exitGame(); room(L0 && L0.kind === 'lesson' ? 'l' : 'r', L0 && L0.cat); };   // (やめたら部屋へ戻る)
   layer.querySelectorAll('[data-opt]').forEach(o => o.onclick = () => {
     if (okShown) return; const i = +o.dataset.opt; quizPick = i;
     if (i === st.ans) { mark(true); okShown = true; wrong = ''; if (A.SND) A.SND.ok(); }
@@ -258,5 +258,71 @@ addEventListener('resize', () => { if (on) draw(); });
 addEventListener('keydown', e => { if (!on || !layer) return; if ((e.key === 'Enter' || e.key === 'ArrowRight') && layer.querySelector('[data-next]')) { e.preventDefault(); next(); } });
 setInterval(() => { if (on && layer && !layer.classList.contains('idle')) { const st = cur(); if (st && st.k === 'task') draw(); } }, 900);
 const api = { makeRound, begin, gate, botAct, allow, waiting, next, stop, onResult, halted: isHalted, nextStage, hasStage, finish, get coach() { return !!(LS && LS.coach); } };
-window.GBLessons = { open, _api: api, S, _state: () => ({ id: LS && LS.id, si, idx, on, st: cur(), got, total }) };
+
+/* ---------------------------------------------------------------- ルール・レッスンの部屋（ユーザー 2026-11-30：ホームから一覧を見て選べるように。
+   リーチ麻雀の openLessons（mahjong/app.js、lx-）と同じ組み立て：左に案内役（チュン）と一言・全体の進み具合の輪、右に大きな2つのタブ。
+   ルール＝金の線でつないだメダルの道（g1 → チュートリアル → g2〜g9 → 番種図鑑。合格は金に✓、次の1つが光る）。
+   レッスン＝カテゴリのタブ（色・合格数）、説明、手牌の扇・題名・要点・星（合格★、最高90以上★★、100★★★）の漆のカード。見た目は app.css の gx-） */
+let rmTab = null, rmCat = 'plan';
+const CAT_COL = { plan: '#b3283c', eff: '#1f7a60', count: '#2f6fb0', wait: '#c27a12', call: '#7a4bb0', pay: '#c0407a' };
+const IC_R = '<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/></svg>';
+const IC_L = '<svg viewBox="0 0 24 24"><path d="M12 4L2 9l10 5 10-5z"/><path d="M6 11.5V17c0 1.7 2.7 3 6 3s6-1.3 6-3v-5.5"/></svg>';
+const IC_TUT = '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>';
+const IC_DEX = '<svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7M8 11h7"/></svg>';
+const stars = r => !r ? 0 : r.best >= 100 && r.pass ? 3 : r.best >= 90 && r.pass ? 2 : r.pass ? 1 : 0;
+const starRow = n => `<span class="gx-st">${[0, 1, 2].map(i => `<i class="${i < n ? 'on' : ''}">★</i>`).join('')}</span>`;
+function fanOf(ls) {
+  const st = ls.stages && ls.stages[0], ty = st && st.pos && st.pos.me ? P(st.pos.me) : [];
+  const pick = (ty.length ? ty : [0, 1, 2, 12, 13, 14, 24]).filter((x, i) => i % 2 === 0).slice(0, 7), m = (pick.length - 1) / 2;
+  return `<span class="gx-fan">${pick.map((x, i) => `<span class="gx-ft" style="--r:${((i - m) * 7).toFixed(1)}deg;--y:${(Math.abs(i - m) * 3).toFixed(1)}px">${A.typeImg(x)}</span>`).join('')}</span>`;
+}
+function room(tab, cat) {
+  const D = window.GBLessonData; if (!D) { A.toast(t('soon')); return; }
+  const DB = A.DB, rec = DB.ls || {}, R = D.RULES, LL = D.lessons(), tutDone = !!(DB.tut && DB.tut.done);
+  const passN = l => l.filter(x => rec[x.id] && rec[x.id].pass).length;
+  const rDone = passN(R) + (tutDone ? 1 : 0), rAll = R.length + 1, done = rDone + passN(LL), all = rAll + LL.length;
+  if (tab) rmTab = tab; if (!rmTab) rmTab = rDone < rAll ? 'r' : 'l';
+  if (cat && D.CATS.some(c => c.id === cat)) rmCat = cat;
+  const say = t(rDone === 0 ? 'lxSay0' : rDone < rAll ? 'lxSay1' : done < all ? 'lxSay2' : 'lxSay3');
+  const C = 2 * Math.PI * 34, ring = `<svg viewBox="0 0 80 80" class="gx-ring"><circle cx="40" cy="40" r="34" class="bg"/><circle cx="40" cy="40" r="34" class="fg" stroke-dasharray="${(C * (all ? done / all : 0)).toFixed(1)} ${C.toFixed(1)}"/></svg>`;
+  // ルールの道：g1・チュートリアル・g2〜g9・番種図鑑
+  const road0 = [{ id: R[0].id, n: 1, title: TX(R[0].title), point: TX(R[0].point), done: !!(rec[R[0].id] && rec[R[0].id].pass), r: rec[R[0].id] },
+    { id: 'tut', ic: IC_TUT, title: t('mTut'), point: t('mTutS'), done: tutDone }]
+    .concat(R.slice(1).map((x, i) => ({ id: x.id, n: i + 2, title: TX(x.title), point: TX(x.point), done: !!(rec[x.id] && rec[x.id].pass), r: rec[x.id] })))
+    .concat([{ id: 'dex', ic: IC_DEX, title: t('mDex'), point: t('mDexS'), dex: true }]);
+  const nx = road0.find(x => !x.dex && !x.done);
+  const half = Math.ceil(road0.length / 2);
+  const road = `<ol class="gx-road" style="--rows:${half}">${road0.map((x, i) => `<li class="gx-node${x.done ? ' done' : ''}${x === nx ? ' next' : ''}${x.dex ? ' gx-dex' : ''}${i === half - 1 || i === road0.length - 1 ? ' end' : ''}" data-id="${x.id}" tabindex="0">
+    <span class="gx-med">${x.ic ? `<i class="ic">${x.ic}</i>` : `<b>${x.n}</b>`}${x.done ? '<i class="ck">✓</i>' : ''}</span>
+    <span class="gx-nt"><span class="gx-nh"><b dir="auto">${esc(x.title)}</b>${x.r !== undefined ? starRow(stars(x.r)) : ''}</span><small dir="auto">${esc(x.point)}</small></span></li>`).join('')}</ol>`;
+  const list = LL.filter(x => x.cat === rmCat), C0 = D.CATS.find(c => c.id === rmCat) || D.CATS[0];
+  const cats = `<div class="gx-cats">${D.CATS.map(c => { const l = LL.filter(x => x.cat === c.id);
+    return `<button class="${c.id === rmCat ? 'on' : ''}" data-cat="${c.id}" style="--cc:${CAT_COL[c.id] || '#a3283a'}"><i></i>${esc(TX(c.name))}<small>${passN(l)}/${l.length}</small></button>`; }).join('')}</div>`;
+  const cards = `<p class="gx-cdesc" style="--cc:${CAT_COL[rmCat]}">${esc(TX(C0.desc))}</p><div class="gx-cards${list.length > 6 ? ' c4' : ''}">${list.map((ls, i) => { const r = rec[ls.id];
+    return `<button class="gx-card${r && r.pass ? ' done' : ''}" data-id="${ls.id}" style="--cc:${CAT_COL[ls.cat] || '#a3283a'}"><span class="gx-no">${String(i + 1).padStart(2, '0')}</span><i class="gx-qn">${esc(t('lxQn', { n: ls.stages.length }))}</i>${fanOf(ls)}
+      <b dir="auto">${esc(TX(ls.title))}</b><small dir="auto">${esc(TX(ls.point))}</small><span class="gx-ft2">${starRow(stars(r))}<em>${r ? esc(t('lxBest', { n: r.best || 0 })) : esc(t('lxNew'))}</em></span></button>`; }).join('')}</div>`;
+  const html = `<div class="gx">
+    <aside class="gx-side"><div class="gx-say"><b>${esc(t('lxGuide'))}</b>${esc(say)}</div><img class="gx-art" src="../images/atlas/av/chun-0.webp" alt="" draggable="false">
+      <div class="gx-prog">${ring}<span><b>${done}</b><small>/ ${all}</small></span><em>${esc(t('lxPassed'))}</em></div></aside>
+    <div class="gx-main"><header class="gx-h"><img class="gx-mini" src="../images/atlas/av/chun-0.webp" alt=""><b class="gx-tt">${esc(t('lxT'))}</b><span class="gx-pm"><b>${done}</b>/${all}</span><button class="gx-x" data-a="close" aria-label="${esc(t('close'))}">✕</button></header>
+      <nav class="gx-tabs"><button class="${rmTab === 'r' ? 'on' : ''}" data-tab="r">${IC_R}<span><b>${esc(t('lxRules'))}</b><small>${rDone} / ${rAll}</small></span></button>
+        <button class="${rmTab === 'l' ? 'on' : ''}" data-tab="l">${IC_L}<span><b>${esc(t('lxLessons'))}</b><small>${passN(LL)} / ${LL.length}</small></span></button></nav>
+      <div class="gx-body">${rmTab === 'r' ? `<p class="gx-cdesc">${esc(t('lxCourseD'))}</p>${road}` : cats + cards}</div></div></div>`;
+  // タブ・カテゴリの切り替えは箱の中身だけ（箱の出る動きは最初だけ：リーチ麻雀と同じ）
+  const m = $('#modal'), cur = !m.hidden && m.classList.contains('gxm') && m.querySelector('.mbox');
+  if (cur) { cur.innerHTML = html; return; }
+  const b = A.modal(html, 'gxm');
+  b.addEventListener('click', e => {
+    const tb = e.target.closest('[data-tab]'), ct = e.target.closest('[data-cat]'), c = e.target.closest('.gx-card, .gx-node'), x = e.target.closest('[data-a=close]');
+    if (tb) { A.SND && A.SND.pick && A.SND.pick(); room(tb.dataset.tab); }
+    else if (ct) { A.SND && A.SND.pick && A.SND.pick(); room('l', ct.dataset.cat); }
+    else if (c) { const id = c.dataset.id; A.SND && A.SND.pick && A.SND.pick();
+      if (id === 'tut') { A.closeModal(); if (window.GBTutorial) GBTutorial.open(); }
+      else if (id === 'dex') { A.closeModal(); A.openDex(); }
+      else open(id); }
+    else if (x) { A.closeModal(); }
+  });
+  b.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('gx-node')) { e.preventDefault(); e.target.click(); } });
+}
+window.GBLessons = { open, room, _api: api, S, _state: () => ({ id: LS && LS.id, si, idx, on, st: cur(), got, total }) };
 })();
