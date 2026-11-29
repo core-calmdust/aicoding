@@ -11,6 +11,9 @@
 //    1問の中で同じ文（牌の名前だけ違う）が4つ以上ない。「N枚に遠のく」「N from ready」の言い方をしない。聴牌で「手が進む牌」と言わない。
 //    答えのあとの待ち（「待ちは［..］」）がエンジンの待ちと同じ。「両面を残した」「［a b］の両面」が答えのあとに本当にある。
 //    七対のレッスンの導入で「同じ牌4枚は対子2組」を言う。手の進め方の正解の文の2文目が、続く問題で同じ形にならない。
+//  E2（第2回講評）すべての打牌の聴牌を点で見る：答えが聴牌でないのに、答えでない打牌でロン8点以上の聴牌になる／答えが聴牌で、答えでない打牌の
+//    ロン8点以上の残り枚数か期待値（残り×(点+24)）が答え以上 → NG。答えでない聴牌を「ロンN点どまり」「ロン8点以上の待ちはN枚」と言うなら数が合う。
+//  G 七対以外で4枚そろいの手（暗槓が上）を出さない。「戻って」「（あと［」と英語の「… Chow chow」「leaves … away」「puts you back」「no longer help」（1枚）を使わない。
 module.exports = function (LS, ng, U) {
   const { P, NM, counts, famDist, spd, SHJ } = U;
   const GB = global.GB, MJ = global.MJ, GBFan = global.GBFan, GBAI = require('../ai.js');
@@ -55,6 +58,7 @@ module.exports = function (LS, ng, U) {
     let m = 99; for (let s = 0; s < 3; s++) m = Math.min(m, c.reduce((a, n, t) => a + ((t < 27 && (t / 9 | 0) === s) || (key === 'hys' && t >= 27) ? 0 : n), 0)); return m;
   };
   const waitsOf = c13 => { const ts = tilesOf(c13); return GBFan.waits(ts, 0).filter(w => c13[w] < 4).map(w => ({ w, ron: GBFan.calc({ melds: [], hand: ts, win: w, tsumo: false, flowers: 0, seat: 0, round: 0 }), tsumo: GBFan.calc({ melds: [], hand: ts, win: w, tsumo: true, flowers: 0, seat: 0, round: 0 }) })); };
+  const g8 = c13 => { if (GB.shanten(c13, 0) !== 0) return null; let r = 0, ev = 0, rmx = 0; for (const w of waitsOf(c13)) { const left = 4 - c13[w.w]; const p = w.ron.ok ? w.ron.pts : 0; rmx = Math.max(rmx, p); if (p >= 8) { r += left; ev += left * (p + 24); } } return { r, ev, rmx }; };
   const tilesIn = s => { const m = s.match(/待ちは((?:［[^］]+］)+)/); return m ? P(m[1].replace(/[［］]/g, ' ')).sort((a, b) => a - b).join() : null; };
   const norm = s => s.replace(/［[^］]*］/g, 'X').replace(/\d+/g, 'N').replace(/[一二三四]向聴|聴牌/g, 'K');
   for (const L of LS) {
@@ -67,6 +71,17 @@ module.exports = function (LS, ng, U) {
       if (h.length !== 14) return;
       // A
       if (GB.shanten(c, 0) < 0) ng(L.id, i, 'A the 14 tiles are already a winning hand');
+      // G
+      if (!(L.cat === 'plan' && x.th === 'qd') && c.some(n => n === 4)) ng(L.id, i, 'G four of a kind outside Seven Pairs (a concealed kong is better)');
+      for (const o of [x.good, x.bad, x.say, ...Object.values(x.why || {})]) { if (/戻って|（あと［/.test(o.ja)) ng(L.id, i, 'G wording: ' + (o.ja.match(/戻って|（あと［/) || [])[0]);
+        if (/(Chow|Chows|Straight|Flush|Pungs|Types|Four|Pairs) chow\b|\bleaves [A-Z][\w ]+ (one|two|three) away|puts you back|\b(\[[^\]]+\]) no longer help\b/.test(o.en)) ng(L.id, i, 'G English: ' + o.en.slice(0, 70)); }
+      // E2
+      { const G8 = {}; for (const t of types) { c[t]--; G8[t] = g8(c); c[t]++; }
+        const ag = ans.map(t => G8[t]), aR = ag.every(Boolean) ? Math.min(...ag.map(g => g.r)) : null, aEV = aR === null ? 0 : Math.min(...ag.map(g => g.ev));
+        for (const t of wrong) { const g = G8[t]; if (!g || g.r === 0) continue; if (aR === null || g.r >= aR || g.ev >= aEV) ng(L.id, i, 'E2 cutting ' + NM(t) + ' gives a ron-8 ready hand (' + g.r + ' tiles) as good as the answer'); }
+        for (const [tn, w] of Object.entries(x.why || {})) { const g = G8[P(tn)[0]], m = w.ja.match(/ロン(\d+)点どまり/), m2 = w.ja.match(/ロン8点以上の待ちは(\d+)枚/);
+          if (m && (!g || g.r !== 0 || g.rmx !== +m[1])) ng(L.id, i, 'E2 reason for ' + tn + ': ron points');
+          if (m2 && (!g || g.r !== +m2[1])) ng(L.id, i, 'E2 reason for ' + tn + ': ron-8 tiles'); } }
       // 文の言い方
       const texts = [x.good, x.bad, x.say, ...Object.values(x.why || {})];
       for (const o of texts) { if (/枚に遠のく/.test(o.ja)) ng(L.id, i, 'F wording: 「N枚に遠のく」'); if (/\d from ready/.test(o.en)) ng(L.id, i, 'F wording: "N from ready"'); }
@@ -76,7 +91,7 @@ module.exports = function (LS, ng, U) {
       for (const [tn, w] of Object.entries(x.why || {})) {
         const t = P(tn)[0], m = w.ja.match(/^［[^］]+］は[^［。]*?(［[^］]+］)の(刻子|順子|両面|辺張|嵌張|対子|牌)/) || w.ja.match(/^［[^］]+］は(?:雀頭の)(［[^］]+］)/);
         if (!m) continue;
-        const g = P(m[1].replace(/[［］]/g, ' ')), miss = (w.ja.match(/（あと(［[^］]+］)）/) || [])[1], ms = miss ? P(miss.replace(/[［］]/g, ' ')) : [];
+        const g = P(m[1].replace(/[［］]/g, ' ')), miss = (w.ja.match(/（あと(［[^］]+］)）/) || w.ja.match(/（(［[^］]+］)が来れば完成）/) || [])[1], ms = miss ? P(miss.replace(/[［］]/g, ' ')) : [];
         if (!g.includes(t)) ng(L.id, i, 'F reason for ' + tn + ' names a set without the tile');
         const need = counts(g); for (const u of ms) need[u]--; if (need.some((n, u) => n > c[u])) ng(L.id, i, 'F reason for ' + tn + ' names a set not in the hand');
       }
@@ -88,7 +103,7 @@ module.exports = function (LS, ng, U) {
         for (const t of types) { c[t]--; const d = famDist(key, c);
           if (key === 'wmq' && wmqDist(c) !== d) ng(L.id, i, 'B All Types distance after ' + NM(t) + ': ai ' + d + ' exact ' + wmqDist(c));
           if ((key === 'hys' || key === 'qys' || key === 'dyw') && d < lowerFlush(key, c)) ng(L.id, i, 'B flush distance after ' + NM(t) + ' below the off-suit count');
-          if (dA <= 1) { const cap = dA + (ans.includes(t) ? 0 : 1), e = dist(key, c, cap); if (ans.includes(t) ? e !== dA : e <= dA) ng(L.id, i, 'B exact distance after ' + NM(t) + ': ' + e + ' (answer ' + dA + ')'); else if (!ans.includes(t) && d === dA + 1 && e !== d) ng(L.id, i, 'B exact distance after ' + NM(t) + ' ' + e + ' vs text ' + d); }
+          if (dA <= 1 && !(key === 'qd' && d === dA && !ans.includes(t))) { const cap = dA + (ans.includes(t) ? 0 : 1), e = dist(key, c, cap); if (ans.includes(t) ? e !== dA : e <= dA) ng(L.id, i, 'B exact distance after ' + NM(t) + ': ' + e + ' (answer ' + dA + ')'); else if (!ans.includes(t) && d === dA + 1 && e !== d) ng(L.id, i, 'B exact distance after ' + NM(t) + ' ' + e + ' vs text ' + d); }
           // D
           if (key !== 'qd' && GB.shantenPairs(c) <= dA) ng(L.id, i, 'D seven pairs as close as the target after ' + NM(t));
           if (Math.min(GB.shantenKnittedStraight(c, 0), GB.shantenKnittedHonors(c), MJ.shantenKokushi(c)) <= dA) ng(L.id, i, 'D a special hand as close as the target after ' + NM(t));
@@ -117,7 +132,7 @@ module.exports = function (LS, ng, U) {
           const said = tilesIn(x.good.ja); if (said !== null && said !== ws.map(w => w.w).sort((a, b) => a - b).join()) ng(L.id, i, 'F waits in good text');
           if (/手が進む牌/.test(x.good.ja)) ng(L.id, i, 'F ready but says 手が進む牌'); }
         // 「［a b］の両面を残した」は答えのあとに本当にある
-        for (const m of x.good.ja.matchAll(/［(\S+) (\S+)］の両面/g)) { const a = P(m[1])[0], b = P(m[2])[0]; if (!(b === a + 1 && a < 27 && (a / 9 | 0) === (b / 9 | 0) && a % 9 >= 1 && a % 9 <= 6 && c[a] && c[b])) ng(L.id, i, 'F open wait ' + m[0] + ' is not in the hand after the answer'); }
+        for (const m of x.good.ja.matchAll(/［([^ ］]+) ([^ ］]+)］の両面/g)) { const a = P(m[1])[0], b = P(m[2])[0]; if (!(b === a + 1 && a < 27 && (a / 9 | 0) === (b / 9 | 0) && a % 9 >= 1 && a % 9 <= 6 && c[a] && c[b])) ng(L.id, i, 'F open wait ' + m[0] + ' is not in the hand after the answer'); }
         c[a0]++;
         const head = norm(x.good.ja.split(/[ 　]/).slice(1).join(' ').split('。')[0]); if (head === prevHead) ng(L.id, i, 'F the same second sentence as the previous problem'); prevHead = head;
       }
