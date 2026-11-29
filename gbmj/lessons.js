@@ -5,8 +5,9 @@
      { pos, steps:[手順…], end:'stop'（最後の手順で止める）|'hand'（和了まで打って結果を見る） }
    pos：me（自分の手。自分の番から始めるなら14枚、最後の1枚がツモ牌）, fl（自分の花牌の数）, dealer（親の席、既定0）, wind（圏風）,
         first（最初に動く席。既定0。1〜3なら、その席が script の最初の牌を捨てて始まる）, melds（自分の副露 [{k:'chi'|'pon', t:'7s'}]）,
-        script（{席: ['E','4s',…]} CPU が順に捨てる牌）, draws（{席: ['5s',…]} 順に引く牌）, avoid（CPU の手に入れない牌）
-   手順：{ k:'info', say, at } | { k:'task', on:'turn'|'claim', say, ok:{ d:'N' } | { act:'hu'|'pass'|'chi'|'pon' }, good, bad, why:{ '牌': 文 }, at }
+        script（{席: ['E','4s',…]} CPU が順に捨てる牌）, draws（{席: ['5s',…]} 順に引く牌）, avoid（CPU の手に入れない牌）,
+        kong（['9s',…] 槓の補充で順に引く牌）, left（山の残りの枚数。0 なら最後のツモのあと）, noHand（手牌を隠す）
+   手順：{ k:'info', say, at } | { k:'task', on:'turn'|'claim', say, ok:{ d:'N' } | { act:'hu'|'pass'|'chi'|'pon'|'ankan' }, good, bad, why:{ '牌': 文 }, at }
         | { k:'quiz', say, opts:[…], ans, good, bad } | { k:'result', say }。文は { ja, en }（ほかの言語は en）。
    採点：課題とクイズを1回目で正解した数。7割以上で合格（DB.ls[id] = { pass, best }）。 */
 (function () {
@@ -38,6 +39,7 @@ function makeRound() {
   const melds = (ps.melds || []).map(m => { const b = P(m.t)[0], ts = m.k === 'chi' ? [b, b + 1, b + 2] : [b, b, b]; const ids = ts.map(take); return { k: m.k, t: b, ids, from: m.from ?? 3, got: ids[m.k === 'chi' ? 0 : 2] }; });
   const scr = [0, 1, 2, 3].map(s => (ps.script && ps.script[s] || []).map(x => take(P(x)[0])));
   const dq = [0, 1, 2, 3].map(s => (ps.draws && ps.draws[s] || []).map(x => take(P(x)[0])));
+  const kq = (ps.kong || []).map(x => take(P(x)[0]));   // (槓の補充：山のうしろから引く牌を順に)
   const avoid = new Set(P(ps.avoid || ''));
   const rest = []; for (let x = 0; x < 136; x++) if (!take.used.has(x)) rest.push(x);
   const rnd = GB.rng(seed); for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
@@ -51,7 +53,8 @@ function makeRound() {
   for (let k = 0; k < (ps.fl || 0); k++) r.P[0].flowers.push(136 + k);
   // 山：引く順に並べる。並べた牌のうち「その席が引く」ものは、その席の番に前へ回す（draw を包む）
   const front = rest.slice(), queued = dq.flat();
-  r.wall = front.concat(queued); r.front = 0; r.back = r.wall.length;
+  r.wall = front.concat(queued, kq.slice().reverse()); r.front = 0; r.back = r.wall.length;
+  if (ps.left != null) r.front = Math.max(0, r.back - ps.left - kq.length);   // (山の残り：海底・妙手回春の局面)
   drawQ = dq.map(q => q.slice());
   const draw0 = r.draw.bind(r);
   r.draw = (p, fromBack) => {
@@ -143,6 +146,7 @@ function next() {   // 吹き出しの「次へ」（info・結果）
 }
 function onResult(res) {   // 和了の結果の画面：手順に result があればそれを出し、なければ「次へ」で閉じる
   resRes = res; const st = stage();
+  clearTimeout(autoT); okShown = false; wrong = ''; hintOn = false;   // (和了の課題の「正解」からの自動の次へが、結果の吹き出しを飛ばさないように)
   while (idx < st.steps.length && st.steps[idx].k !== 'result') idx++;
   if (idx >= st.steps.length) { st.steps.push({ k: 'result', say: S('和了の内訳です。番と点を確かめたら「次へ」。', 'Here is the breakdown. Check the fan and points, then press Next.') }); }
   setTimeout(draw, 400);
