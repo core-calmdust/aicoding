@@ -641,7 +641,7 @@ function callGenHand(rand, L, type) {   // 和了形から「鳴く面子」S �
   const d = Math.floor(rand() * 34), sx = MT(Sset).slice(); sx.splice(sx.indexOf(X), 1);
   const H = conc.concat(sx, [d]).sort((a, b) => a - b);
   const melds = Mi.map(i => ({ k: ts.sets[i].k === 'c' ? 'chi' : 'pon', t: ts.sets[i].t }));
-  const all = counts(H.concat(melds.flatMap(MT), [X])); if (all.some(v => v > 4) || [27, 28, 29, 30].some(t => all[t] >= 2)) return null;
+  const all = counts(H.concat(melds.flatMap(MT), [X])); if (all.some(v => v > 4) || [27, 28, 29, 30].some(t => all[t] >= 2) || counts(H).some(v => v >= 4)) return null;   // (手に同じ牌4枚は槓の選択肢が出るので使わない)
   return { H, melds, X, from };
 }
 const CALL_LS = [
