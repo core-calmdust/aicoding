@@ -48,6 +48,42 @@ function shantenPung(c, melds) {
   if (A > 4) A = 4;
   return 8 - 2 * A - Math.min(B, 5 - A);
 }
+// 五門斉の距離（あと何枚で聴牌か。-1＝和了形）。和了形まで足りない牌の最小枚数−1 を正確に数える：
+//   一般形：萬・筒・索・風・三元の5つの種類に面子か雀頭が1つずつ（5つの組で5種類なので、どの種類も組は1つだけ）。
+//   七対：対子7組（同じ牌4枚は2組）で5種類すべてに対子がある。組合龍：組合龍9枚＋面子1つ＋雀頭で、風と三元が1つずつ。
+const KIND = t => t < 27 ? (t / 9 | 0) : t <= 30 ? 3 : 4, KRANGE = [[0, 9], [9, 18], [18, 27], [27, 31], [31, 34]];
+function kindCost(c, k) {   // その種類で面子1つ・雀頭1つを作るのに足りない枚数の最小
+  const [a, b] = KRANGE[k]; let set = 9, pair = 9;
+  for (let t = a; t < b; t++) {
+    set = Math.min(set, Math.max(0, 3 - c[t])); pair = Math.min(pair, Math.max(0, 2 - c[t]));
+    if (k < 3 && t % 9 <= 6) set = Math.min(set, (c[t] ? 0 : 1) + (c[t + 1] ? 0 : 1) + (c[t + 2] ? 0 : 1));
+  }
+  return { set, pair };
+}
+function typesDist(c, melds) {
+  const m = melds.length, used = [0, 0, 0, 0, 0];
+  for (const x of melds) used[KIND(x.t)]++;
+  if (used.some(v => v > 1)) return 99;
+  const kc = [0, 1, 2, 3, 4].map(k => kindCost(c, k));
+  let best = 99;
+  for (let pk = 0; pk < 5; pk++) {   // 雀頭の種類
+    if (used[pk]) continue;
+    let s = kc[pk].pair; for (let k = 0; k < 5; k++) if (k !== pk && !used[k]) s += kc[k].set;
+    best = Math.min(best, s);
+  }
+  if (!m) {
+    // 七対（5種類に対子1組以上）：対子の「枠」の足りない枚数（1組目 max(0,2-c)、2組目は4枚使い）を種類ごとに最小を1つ、残り2組は全体の安い順
+    const slots = [], need = [];
+    for (let k = 0; k < 5; k++) { const [a, b] = KRANGE[k]; let mn = 9, mi = -1; for (let t = a; t < b; t++) { const f = Math.max(0, 2 - c[t]); if (f < mn) { mn = f; mi = t; } } need.push(mn); for (let t = a; t < b; t++) { slots.push({ t, v: Math.max(0, 2 - c[t]), first: t !== mi }); slots.push({ t, v: Math.max(0, 4 - c[t]) - Math.max(0, 2 - c[t]), first: true }); } }
+    // 種類ごとに選んだ1組目を除き、残りの枠から安い2つ（2組目の枠は1組目より安くならないので順番はくずれない）
+    const rest = slots.filter(x => x.first).map(x => x.v).sort((a, b) => a - b);
+    best = Math.min(best, need.reduce((a, b) => a + b, 0) + rest[0] + rest[1]);
+    // 組合龍＋面子＋雀頭（風と三元を1つずつ）
+    const wd = Math.min(kc[3].set + kc[4].pair, kc[3].pair + kc[4].set);
+    for (const kt of GBFan.KN_TILES) { let miss = 0; for (const t of kt) if (!c[t]) miss++; best = Math.min(best, miss + wd); }
+  }
+  return best - 1;
+}
 // 目標の向聴数。hand は立牌の種類の枚数、melds は [{k,t}]（k：chi/pon/kan/ankan）
 function planShanten(pl, c, melds) {
   const m = melds.length;
@@ -62,7 +98,7 @@ function planShanten(pl, c, melds) {
         for (let t = 0; t < 34; t++) { if (!pl.allow.has(t)) cc[t] = 0; else have += cc[t]; }
       }
       const s = pl.kind === 'pung' ? shantenPung(cc, m) : MJ.shantenNormal(cc, m);
-      return Math.max(s, (nTiles - have) - 1 + (nTiles === 13 - 3 * m ? 0 : 0));
+      return Math.max(s, (nTiles - have) - 1 + (nTiles === 13 - 3 * m ? 1 : 0));   // 13枚なら使えない牌の枚数だけツモが要る（14枚なら1枚は捨てられる）
     }
     case 'chows': {
       const r = c.slice(); let miss = 0, other = 0;
@@ -77,13 +113,7 @@ function planShanten(pl, c, melds) {
     case 'orph': return m ? 99 : MJ.shantenKokushi(c);
     case 'kh': return m ? 99 : GB.shantenKnittedHonors(c);
     case 'knit': return GB.shantenKnittedStraight(c, m);
-    case 'types': {
-      const has = [0, 0, 0, 0, 0];
-      for (let t = 0; t < 34; t++) if (c[t]) has[t < 27 ? suit(t) : t <= 30 ? 3 : 4] = 1;
-      for (const x of melds) has[x.t < 27 ? suit(x.t) : x.t <= 30 ? 3 : 4] = 1;
-      const missing = 5 - has.reduce((a, b) => a + b, 0);
-      return GB.shanten(c, m) + missing;
-    }
+    case 'types': return typesDist(c, melds);
   }
   return 99;
 }

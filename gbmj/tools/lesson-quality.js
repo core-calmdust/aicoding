@@ -27,6 +27,9 @@ const famDist = (key, c) => { let d = 99; for (const p of GBAI.PLANS) if (FAM[ke
 function uk(c) { const sh = MJ.shantenNormal(c, 0); let n = 0; for (let x = 0; x < 34; x++) if (c[x] < 4) { c[x]++; if (MJ.shantenNormal(c, 0) < sh) n += 4 - (c[x] - 1); c[x]--; } return [sh, n]; }
 function tv(c) { if (GB.shanten(c, 0) !== 0) return null; const ts = []; c.forEach((n, t) => { for (let j = 0; j < n; j++) ts.push(t); }); let good = 0, best = 0; for (const w of GBFan.waits(ts, 0)) { if (c[w] >= 4) continue; const f = GBFan.calc({ melds: [], hand: ts, win: w, tsumo: false, flowers: 0, seat: 0, round: 0 }); if (f.ok && f.pts >= 8) { good += 4 - c[w]; best = Math.max(best, f.pts); } } return { good, best }; }
 const len = s => s.replace(/［[^］]*］/g, 'XX').length;
+const SHJ = d => d <= 0 ? '聴牌' : ['一向聴', '二向聴', '三向聴', '四向聴'][d - 1];
+// 速さ：向聴数（4面子1雀頭と七対の小さい方。normalOnly なら4面子1雀頭だけ）と受け入れ
+function spd(c, normalOnly) { const f = cc => normalOnly ? MJ.shantenNormal(cc, 0) : Math.min(MJ.shantenNormal(cc, 0), GB.shantenPairs(cc)); const sh = f(c); let n = 0; for (let x = 0; x < 34; x++) if (c[x] < 4) { c[x]++; if (f(c) < sh) n += 5 - c[x]; c[x]--; } return [sh, n]; }
 // ---------------------------------------------------------------- 量
 const nProb = LS.reduce((a, L) => a + L.stages.length, 0);
 if (LS.length < 31) ng('*', '', 'lessons ' + LS.length + ' < 31');
@@ -55,9 +58,9 @@ for (const L of LS) {
           f = cc => famDist(x.th, cc); const v = types.map(t => [t, after(t)]), best = Math.min(...v.map(r => r[1]));
           const got = v.filter(r => r[1] === best).map(r => r[0]).sort().join(); if (got !== ans.slice().sort().join()) ng(L.id, i, '① plan answer ' + x.ok.d + ' engine ' + got.split(',').map(Number).map(NM).join(' '));
           const second = Math.min(...v.filter(r => !ans.includes(r[0])).map(r => r[1])); if (second - best < 1) ng(L.id, i, '② plan margin');
-          for (const [t, d] of v) if (!ans.includes(t)) { const w = x.why && x.why[NM(t)]; if (w && !w.ja.includes(`聴牌まで${d}枚`)) ng(L.id, i, '⑧ reason for ' + NM(t) + ' says other than ' + d); }
-          f = cc => uk(cc); const g = types.map(t => [t, after(t)]); const gb = g.reduce((m, r) => r[1][0] < m[0] || (r[1][0] === m[0] && r[1][1] > m[1]) ? r[1] : m, [99, 0]);
-          if (!g.filter(r => r[1][0] === gb[0] && r[1][1] === gb[1]).some(r => ans.includes(r[0]))) differs++;
+          for (const [t, d] of v) if (!ans.includes(t)) { const w = x.why && x.why[NM(t)]; if (w && !w.ja.includes(SHJ(d))) ng(L.id, i, '⑧ reason for ' + NM(t) + ' says other than ' + SHJ(d)); }
+          f = cc => spd(cc, x.th === 'qd'); const g = types.map(t => [t, after(t)]); const gb = g.reduce((m, r) => r[1][0] < m[0] || (r[1][0] === m[0] && r[1][1] > m[1]) ? r[1] : m, [99, 0]);
+          if (!g.filter(r => r[1][0] === gb[0] && r[1][1] === gb[1]).some(r => ans.includes(r[0]))) differs++;   // 速さ（七対もふくむ。七対のレッスンは4面子1雀頭）だけで選ぶ牌と答えがちがう
         } else if (L.cat === 'eff') {
           f = cc => uk(cc); const v = types.map(t => [t, after(t)]);
           const bestSh = Math.min(...v.map(r => r[1][0])), bestUk = Math.max(...v.filter(r => r[1][0] === bestSh).map(r => r[1][1]));
@@ -92,5 +95,6 @@ for (const L of LS) {
   if (L.cat === 'plan' && differs < 3) ng(L.id, '', '④ only ' + differs + ' problems need the plan');
   if (ansPos.length >= 3 && new Set(ansPos).size === 1) ng(L.id, '', 'answer always in the same place');
 }
+require('./lesson-quality-plan.js')(LS, ng, { P, NM, counts, famDist, spd, SHJ, len });
 console.log(bad ? bad + ' NG' : 'OK', LS.length, 'lessons', nProb, 'problems');
 process.exit(bad ? 1 : 0);
