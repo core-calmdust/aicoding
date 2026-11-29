@@ -29,7 +29,7 @@
   const GUIDE = { shogi: 'm-shogi', chess: 'm-knight', reversi: 'm-disc', sudoku: 'm-tile', speedsudoku: 'av/tile-2', samegame: 'av/hippo-0', jailbreak: 'av/mole-0',
     poker: 'av/joker-0', baccarat: 'av/joker-1', blackjack: 'av/joker-2', solitaire: 'av/ghost-0', checkers: 'm-crab', ugolki: 'av/daruma-0', agon: 'av/teddy-0', fanorona: 'av/monkey-0',
     alquerque: 'av/camel-0', xiangqi: 'av/ryuou-0', tafl: 'av/seal-0', go: 'av/goke-0', gomoku: 'm-stone', dots: 'm-dot', connect4: 'm-plop', mancala: 'm-gem',
-    backgammon: 'm-dice', morris: 'm-owl', hex: 'av/bee-0', ur: 'av/goat-0', konane: 'av/hermit-0', senet: 'av/camel-2', janggi: 'av/ryuou-0', ludo: 'av/monkey-1', carrom: 'av/otter-1', crokinole: 'av/beaver-1', hockey: 'av/seal-1', botao: 'av/disc-1', amazons: 'av/frog-0', peg: 'av/marble-2', shanghai: 'av/peacock-0', latrunculi: 'av/pawn-0', foxgeese: 'av/duck-0', patolli: 'm-dice', hitblow: 'av/owl-1', riichi: 'av/peacock-0', gbmj: 'av/chun-0' };
+    cube4: 'av/boss-cube4-1-0', backgammon: 'm-dice', morris: 'm-owl', hex: 'av/bee-0', ur: 'av/goat-0', konane: 'av/hermit-0', senet: 'av/camel-2', janggi: 'av/ryuou-0', ludo: 'av/monkey-1', carrom: 'av/otter-1', crokinole: 'av/beaver-1', hockey: 'av/seal-1', botao: 'av/disc-1', amazons: 'av/frog-0', peg: 'av/marble-2', shanghai: 'av/peacock-0', latrunculi: 'av/pawn-0', foxgeese: 'av/duck-0', patolli: 'm-dice', hitblow: 'av/owl-1', riichi: 'av/peacock-0', gbmj: 'av/chun-0' };
   const guideSrc = id => '../images/atlas/' + (GUIDE[id] || 'm-tile') + '.webp';
   const BOOK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5z"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v15h5.5c.8 0 1.5.7 1.5 1.5z"/><path d="M7 8h2M15 8h2M7 11h2M15 11h2"/></svg>';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -50,7 +50,7 @@
 
   /* ---------- entry button (in the board view, top-left of the 3D scene) ---------- */
   // the games that have a history (historia/s/<id>.json); a newer game without one shows no ヒストリア button
-  const IDS = new Set('agon alquerque baccarat backgammon blackjack checkers chess connect4 dots fanorona go gomoku hex jailbreak konane mancala morris poker reversi samegame shogi solitaire speedsudoku sudoku tafl ugolki ur xiangqi senet janggi ludo carrom crokinole hockey botao amazons peg shanghai latrunculi foxgeese patolli hitblow riichi gbmj'.split(' ')), has = id => IDS.has(id);
+  const IDS = new Set('cube4 agon alquerque baccarat backgammon blackjack checkers chess connect4 dots fanorona go gomoku hex jailbreak konane mancala morris poker reversi samegame shogi solitaire speedsudoku sudoku tafl ugolki ur xiangqi senet janggi ludo carrom crokinole hockey botao amazons peg shanghai latrunculi foxgeese patolli hitblow riichi gbmj'.split(' ')), has = id => IDS.has(id);
   function sync(g, l, c) {
     game = g; lang = LANGS.includes(l) ? l : 'en'; if (c) ctx = c;
     const b = $('bvHist'); if (!b) return;
@@ -944,6 +944,17 @@
           if (p !== undefined) body += `<circle class="cl" style="--d:${d0 + n * 70 + 120 + q * 60}ms" cx="${x}" cy="${yy}" r="4.4" fill="${p === -1 ? '#f4f7ff' : '#ff5aa8'}" stroke="rgba(0,0,0,.35)" stroke-width=".8"/>`; }
         for (let i = 0; i < n; i++) body += gem(X(i), y, g[i], d0 + i * 70);
       });
+    } else if (T === 'cube4') {   // 立体四目並べ (2026-11-30): the four layers of the cube side by side (layer 1 = the bottom, at the left), the pieces of s.m
+      // in turn (red first, blue), the won line's cells s.win ringed in gold — the same view as the game's 段ごと layout
+      const n = s.n || 4, cs = 24, gp = 16, lw = n * cs; W = PD * 2 + n * lw + (n - 1) * gp; H = PD * 2 + lw + 22;
+      const ox = z => PD + z * (lw + gp), cx = c => ox(Math.floor(c / (n * n))) + (c % n) * cs + cs / 2, cy = c => PD + (n - 1 - Math.floor(c / n) % n) * cs + cs / 2;
+      for (let z = 0; z < n; z++) {
+        out.push(`<rect class="bd" x="${ox(z)}" y="${PD}" width="${lw}" height="${lw}" rx="7" fill="rgba(220,236,255,.55)" stroke="#9aa8c8" stroke-width="1.6"/>`);
+        for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) out.push(`<circle class="cl" style="--d:${z * 60}ms" cx="${ox(z) + i * cs + cs / 2}" cy="${PD + j * cs + cs / 2}" r="${cs * .3}" fill="none" stroke="rgba(110,120,150,.45)" stroke-width="1.1"/>`);
+        out.push(`<text class="cl" x="${ox(z) + lw / 2}" y="${PD + lw + 17}" text-anchor="middle" font-size="12" font-weight="800" fill="#6a2c91">${z + 1}</text>`);
+      }
+      (s.m || []).forEach((c, i) => { body += `<g class="pc" style="--d:${dd + 300 + i * 110}ms"><rect x="${cx(c) - cs * .3}" y="${cy(c) - cs * .3}" width="${cs * .6}" height="${cs * .6}" rx="3" fill="${i % 2 ? '#2f72f0' : '#e8304a'}" stroke="#ffffff" stroke-width="1.2"/></g>`; });
+      (s.win || []).forEach((c, i) => { body += `<circle class="pc" style="--d:${dd + 300 + (s.m || []).length * 110 + 200 + i * 140}ms" cx="${cx(c)}" cy="${cy(c)}" r="${cs * .46}" fill="none" stroke="#f5b400" stroke-width="2.6"/>`; });
     } else if (T === 'c4') {
       const n = s.w || 7, m = s.h || 6, S = 30; W = n * S + PD * 2; H = m * S + PD * 2;
       body += `<rect x="${PD - 6}" y="${PD - 6}" width="${n * S + 12}" height="${m * S + 12}" rx="10" fill="#2f6fd8"/>`;

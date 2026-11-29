@@ -1558,7 +1558,7 @@
     container.addEventListener('pointerup', pup, true); container.addEventListener('pointercancel', pup, true);
     // play view (2026-11-16): a slide that starts off the board and its pieces moves the view (pan, within the board's own size);
     // not for the games played by flicking / dragging on the table (NO_PAN). Pinch zoom as before.
-    const NO_PAN = { carrom: 1, crokinole: 1, hockey: 1, botao: 1 };
+    const NO_PAN = { carrom: 1, crokinole: 1, hockey: 1, botao: 1, cube4: 1 };   // (cube4: a drag turns the cube itself — atlas/games/cube4.js)
     let pan = null; const ray = new (T().Raycaster)(), ndc = new (T().Vector2)();
     const onBoard = e => { if (!cur) return false; const r = container.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, cam); return ray.intersectObject(root, true).some(h => h.object.visible !== false); };
     container.addEventListener('pointerdown', e => {
