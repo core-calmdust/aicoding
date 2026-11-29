@@ -32,7 +32,7 @@ let bad = 0; const ng = (id, i, m) => { bad++; console.log('NG', id, i, m); };
 const FAM = { hys: /^hys\d$/, qys: /^qys\d$/, pph: /^pph$/, wmq: /^wmq$/, sstx: /^sstx/, hl: /^hl\d/, ql: /^ql\d/, qd: /^qd$/, sbg: /^sbg/, ysbg: /^ysbg/, dyw: /^dyw$/ };
 const famDist = (key, c) => { let d = 99; for (const p of GBAI.PLANS) if (FAM[key].test(p.id)) d = Math.min(d, GBAI.planShanten(p, c, [])); return d; };
 function uk(c) { const sh = MJ.shantenNormal(c, 0); let n = 0; for (let x = 0; x < 34; x++) if (c[x] < 4) { c[x]++; if (MJ.shantenNormal(c, 0) < sh) n += 4 - (c[x] - 1); c[x]--; } return [sh, n]; }
-function tv(c) { if (GB.shanten(c, 0) !== 0) return null; const ts = []; c.forEach((n, t) => { for (let j = 0; j < n; j++) ts.push(t); }); let good = 0, best = 0; for (const w of GBFan.waits(ts, 0)) { if (c[w] >= 4) continue; const f = GBFan.calc({ melds: [], hand: ts, win: w, tsumo: false, flowers: 0, seat: 0, round: 0 }); if (f.ok && f.pts >= 8) { good += 4 - c[w]; best = Math.max(best, f.pts); } } return { good, best }; }
+function tv(c) { if (GB.shanten(c, 0) !== 0) return null; const ts = []; c.forEach((n, t) => { for (let j = 0; j < n; j++) ts.push(t); }); let good = 0, best = 0, ts8 = 0; for (const w of GBFan.waits(ts, 0)) { if (c[w] >= 4) continue; const f = GBFan.calc({ melds: [], hand: ts, win: w, tsumo: false, flowers: 0, seat: 0, round: 0 }), g = GBFan.calc({ melds: [], hand: ts, win: w, tsumo: true, flowers: 0, seat: 0, round: 0 }); if (g.ok && g.pts >= 8) ts8 += 4 - c[w]; if (f.ok && f.pts >= 8) { good += 4 - c[w]; best = Math.max(best, f.pts); } } return { good, best, ts8 }; }
 const len = s => s.replace(/［[^］]*］/g, 'XX').length;
 const SHJ = d => d <= 0 ? '聴牌' : ['一向聴', '二向聴', '三向聴', '四向聴'][d - 1];
 // 速さ：向聴数（4面子1雀頭と七対の小さい方。normalOnly なら4面子1雀頭だけ）と受け入れ
@@ -107,7 +107,7 @@ for (const L of LS) {
           f = cc => tv(cc); const v = types.map(t => [t, after(t)]).filter(r => r[1]);
           const A = v.find(r => ans.includes(r[0])); if (!A) { ng(L.id, i, '① wait answer not ready'); continue; }
           const others = v.filter(r => !ans.includes(r[0]));
-          if (L.id === 'w2') { if (others.some(r => r[1].good > A[1].good || (r[1].good === A[1].good && r[1].best >= A[1].best))) ng(L.id, i, '① wait2 answer'); if (!others.some(r => r[1].good === A[1].good && A[1].best - r[1].best >= 4)) ng(L.id, i, '④ wait2 no tie'); }
+          if (L.id === 'w2') { if (others.some(r => r[1].good > A[1].good || (r[1].good === A[1].good && r[1].best >= A[1].best))) ng(L.id, i, '① wait2 answer'); const same = others.filter(r => r[1].good === A[1].good); if (!same.length || !same.every(r => A[1].best - r[1].best >= 4)) ng(L.id, i, '④ wait2: not 4+ points above every tie'); if (others.some(r => r[1].ts8 > A[1].ts8)) ng(L.id, i, '① wait2: another discard has more 8-point tsumo tiles'); }
           else if (others.some(r => A[1].good - r[1].good < 3)) ng(L.id, i, '② wait margin');
         }
       }
