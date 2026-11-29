@@ -152,9 +152,10 @@ function say(h) { $('#stMsg').innerHTML = h || ''; }
 function update() {
   if (!G) return;
   const s = G.s, rk = s.done ? E.ranking(s) : null;
+  $('#plCard').classList.toggle('many', s.n > 2);
   $('#plCard').innerHTML = s.pts.map((k, si) => {
     const human = G.human[si], name = puzzle ? t('you') : G.mode === 'pvp' ? t('c.' + k) : human ? t('you') : 'AI', sub = puzzle ? '' : G.mode === 'pvp' ? '' : human ? t('c.' + k) : lvName(G.lv);
-    const r = rk ? `<span class="rk">${esc(t('res.rank', { i: rk.indexOf(si) + 1 }))}</span>` : `<span class="lf" title="${esc(t('left.t'))}">${esc(t('left', { n: E.left(s, si) }))}</span>`;
+    const r = rk ? `<span class="rk">${esc(t('res.rank', { i: rk.indexOf(si) + 1 }))}</span>` : `<span class="lf" title="${esc(t('left.t'))}">${esc(s.n > 2 ? String(E.left(s, si)) : t('left', { n: E.left(s, si) }))}</span>`;
     return `<div class="pl-row${!s.done && s.turn === si ? ' on' : ''}"><i class="dk" style="background:${puzzle && si ? '#8b9099' : B.COL[k]}"></i><span class="nm">${esc(name)}${sub ? `<small>${esc(sub)}</small>` : ''}</span>${puzzle ? '' : r}<i class="tm"></i></div>`;
   }).slice(0, puzzle ? 1 : 6).join('');
   $('#stRule').textContent = t('rule.' + s.rule) + (s.rule === 'std' || s.rule === 'super' ? ' · ' + t('ng.pl', { n: s.n }) : '');
