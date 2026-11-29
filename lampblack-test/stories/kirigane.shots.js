@@ -95,7 +95,7 @@
   };
   // その夜、鐘が鳴った（鐘は場面が出て1.5秒後に一打、録音の中でもう一打）
   P.p7 = {
-    n: K.est({ tr: 'cut', loc: 'tower', night: true, gy: 1240, from: [1850, 1050, 1.5], to: [1950, 330, 1.32], tau: 6, ease: 2.2, light: 'night', lamp: { lx: .78, ly: .1, dark: .6 }, fx: 1250, fy: 300, snow: { n: 170, speed: .5, wind: 14, min: 1.5, max: 5 },
+    n: K.est({ tr: 'fade', trDur: 1.6, loc: 'tower', night: true, gy: 1240, from: [1850, 1050, 1.5], to: [1950, 330, 1.32], tau: 6, ease: 2.2, light: 'night', lamp: { lx: .78, ly: .1, dark: .6 }, fx: 1250, fy: 300, snow: { n: 170, speed: .5, wind: 14, min: 1.5, max: 5 },
       people: [{ id: c => who(c, ['kaja', 'jonas', 'hugo']), x: 1500, h: 430, face: -1 }],
       build(S) { S.bell = S.w.add('near', null, { glow: [[0, 'rgba(255,226,160,.95)'], [.5, 'rgba(255,200,120,.35)'], [1, 'rgba(255,200,120,0)']], w: 200, h: 200, z: 9999 }); },
       draw(S, t) {
