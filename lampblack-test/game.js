@@ -129,7 +129,7 @@
       if (G.scr !== 'title' || !document.body.contains(cyl)) { drumRaf = 0; return; }
       const m = new DOMMatrix(getComputedStyle(cyl).transform), th = Math.atan2(-m.m13, m.m11);
       kids.forEach((el, i) => {
-        const c = Math.cos(th + i * 2 * Math.PI / n), b = c > .93 ? 0 : (1 - c) * 1.6;   // the one at the front: no filter at all, so it is drawn crisp
+        const c = Math.cos(th + i * 2 * Math.PI / n), b = c > .99 ? 0 : Math.min(10, Math.pow(1 - c, .6) * 8.5);   // the one at the front: no filter at all, so it is drawn crisp; going round to the side it softens at once (2026-11-30: more marked)
         const f = b ? `blur(${b.toFixed(2)}px)` : 'none';
         if (el.__f !== f) { el.style.filter = f; el.__f = f; }
       });
