@@ -224,6 +224,8 @@
     konane: { list: ['papamu', 'quilt'], get: () => ls.get('atlas-konane-look') === 'quilt' ? 'quilt' : 'papamu', set: k => ls.set('atlas-konane-look', k) },
     // fox and geese (atlas/models/foxgeese.js, remade 2026-11-19 from the 2D designs): 'atlas-foxgeese-look' — ひだまり牧場 (the default) · オーク材 ·
     // アブストラクト · 黒大理石と金 · 北欧の石盤 · デルフト焼き (the first 3D boards' keys are read as the nearest new one)
+    // ダイヤモンドゲーム (atlas/models/diamond.js, 2026-11-30): 'atlas-diamond-look' — ウォールナットと真鍮 (the default) · 黒檀と白蝶貝 · 大理石と真鍮 · 黒曜石と金 · 漆と金蒔絵 · 革と金箔押し
+    diamond: { list: ['walnut', 'ebony', 'marble', 'obsidian', 'lacquer', 'leather'], get: () => { const v = ls.get('atlas-diamond-look'); return BOARDS.diamond.list.includes(v) ? v : 'walnut'; }, set: k => ls.set('atlas-diamond-look', k) },
     foxgeese: { list: ['meadow', 'oak', 'bauhaus', 'lux', 'norse', 'delft'], get: () => { let v = ls.get('atlas-foxgeese-look'); v = { slate: 'norse', linen: 'delft', night: 'lux', paper: 'bauhaus' }[v] || v; return BOARDS.foxgeese.list.includes(v) ? v : 'meadow'; }, set: k => ls.set('atlas-foxgeese-look', k) },
     // patolli (atlas/models/patolli.js, 2026-11-16): the 2D page's own board design ('aicoding-patolli' settings.design), as peg — ござ (the default) · 鹿革 · 石板 · 絵文書 · トルコ石 · 夜
     patolli: { list: ['petate', 'hide', 'stone', 'codex', 'mosaic', 'night'],
@@ -287,6 +289,14 @@
     codex: { ja: '絵文書', en: 'Codex', zh: '手抄本', 'zh-TW': '手抄本', ko: '코덱스', es: 'Códice', fr: 'Codex', pt: 'Códice', de: 'Kodex', ru: 'Кодекс', tr: 'Kodeks', id: 'Kodeks', hi: 'कोडेक्स', ar: 'مخطوطة' },
     mosaic: { ja: 'トルコ石', en: 'Turquoise', zh: '绿松石', 'zh-TW': '綠松石', ko: '터키석', es: 'Turquesa', fr: 'Turquoise', pt: 'Turquesa', de: 'Türkis', ru: 'Бирюза', tr: 'Turkuaz', id: 'Pirus', hi: 'फ़िरोज़ा', ar: 'فيروز' },
     night: { ja: '夜', en: 'Night', zh: '夜色', 'zh-TW': '夜色', ko: '밤', es: 'Noche', fr: 'Nuit', pt: 'Noite', de: 'Nacht', ru: 'Ночь', tr: 'Gece', id: 'Malam', hi: 'रात', ar: 'ليل' } },
+    diamond: {
+    walnut: { ja: 'ウォールナットと真鍮', en: 'Walnut & brass', zh: '胡桃木与黄铜', 'zh-TW': '胡桃木與黃銅', ko: '월넛과 황동', es: 'Nogal y latón', fr: 'Noyer et laiton', pt: 'Nogueira e latão', de: 'Nussbaum & Messing', ru: 'Орех и латунь', tr: 'Ceviz ve pirinç', id: 'Walnut & kuningan', hi: 'अखरोट और पीतल', ar: 'جوز ونحاس' },
+    ebony: { ja: '黒檀と白蝶貝', en: 'Ebony & mother-of-pearl', zh: '乌木与白蝶贝', 'zh-TW': '烏木與白蝶貝', ko: '흑단과 자개', es: 'Ébano y nácar', fr: 'Ébène et nacre', pt: 'Ébano e madrepérola', de: 'Ebenholz & Perlmutt', ru: 'Эбен и перламутр', tr: 'Abanoz ve sedef', id: 'Eboni & mutiara', hi: 'आबनूस और सीप', ar: 'أبنوس وصدف' },
+    marble: { ja: '大理石と真鍮', en: 'Marble & brass', zh: '大理石与黄铜', 'zh-TW': '大理石與黃銅', ko: '대리석과 황동', es: 'Mármol y latón', fr: 'Marbre et laiton', pt: 'Mármore e latão', de: 'Marmor & Messing', ru: 'Мрамор и латунь', tr: 'Mermer ve pirinç', id: 'Marmer & kuningan', hi: 'संगमरमर और पीतल', ar: 'رخام ونحاس' },
+    obsidian: { ja: '黒曜石と金', en: 'Obsidian & gold', zh: '黑曜石与金', 'zh-TW': '黑曜石與金', ko: '흑요석과 금', es: 'Obsidiana y oro', fr: 'Obsidienne et or', pt: 'Obsidiana e ouro', de: 'Obsidian & Gold', ru: 'Обсидиан и золото', tr: 'Obsidyen ve altın', id: 'Obsidian & emas', hi: 'ऑब्सिडियन और सोना', ar: 'سبج وذهب' },
+    lacquer: { ja: '漆と金蒔絵', en: 'Urushi & gold maki-e', zh: '漆与金莳绘', 'zh-TW': '漆與金蒔繪', ko: '옻칠과 금 마키에', es: 'Laca urushi y oro', fr: 'Laque urushi et or', pt: 'Laca urushi e ouro', de: 'Urushi-Lack & Gold', ru: 'Лак уруси и золото', tr: 'Urushi lake ve altın', id: 'Pernis urushi & emas', hi: 'उरुशी लाख और सोना', ar: 'ورنيش أوروشي وذهب' },
+    leather: { ja: '革と金箔押し', en: 'Gilt-tooled leather', zh: '烫金皮革', 'zh-TW': '燙金皮革', ko: '금박 가죽', es: 'Cuero repujado en oro', fr: 'Cuir doré au fer', pt: 'Couro com douração', de: 'Goldgeprägtes Leder', ru: 'Кожа с золотым тиснением', tr: 'Altın varaklı deri', id: 'Kulit berhias emas', hi: 'सुनहरी छाप वाला चमड़ा', ar: 'جلد مذهّب' },
+    },
     foxgeese: {
     meadow: { ja: "ひだまり牧場", en: "Sunny meadow", zh: "暖阳牧场", "zh-TW": "暖陽牧場", ko: "햇살 목장", es: "Prado soleado", fr: "Prairie ensoleillée", pt: "Prado ensolarado", de: "Sonnige Weide", ru: "Солнечный луг", tr: "Güneşli çayır", id: "Padang cerah", hi: "धूप भरा चरागाह", ar: "مرعى مشمس" },
     oak: { ja: "オーク材", en: "Oak", zh: "橡木", "zh-TW": "橡木", ko: "오크 원목", es: "Roble", fr: "Chêne", pt: "Carvalho", de: "Eiche", ru: "Дуб", tr: "Meşe", id: "Kayu ek", hi: "ओक की लकड़ी", ar: "خشب البلوط" },
@@ -511,6 +521,17 @@
       jade: { ja: 'ひすいと赤い石', en: 'Jade & red stone', zh: '翡翠与红石', 'zh-TW': '翡翠與紅石', ko: '비취와 붉은 돌', es: 'Jade y piedra roja', fr: 'Jade et pierre rouge', pt: 'Jade e pedra vermelha', de: 'Jade & roter Stein', ru: 'Нефрит и красный камень', tr: 'Yeşim ve kırmızı taş', id: 'Giok & batu merah', hi: 'जेड और लाल पत्थर', ar: 'يشم وحجر أحمر' },
       clay: { ja: '素焼き', en: 'Fired clay', zh: '素烧陶', 'zh-TW': '素燒陶', ko: '초벌구이', es: 'Arcilla cocida', fr: 'Terre cuite', pt: 'Barro cozido', de: 'Gebrannter Ton', ru: 'Обожжённая глина', tr: 'Pişmiş kil', id: 'Tanah liat bakar', hi: 'पकी मिट्टी', ar: 'طين محروق' },
       gold: { ja: '金とトルコ石', en: 'Gold & turquoise', zh: '黄金与绿松石', 'zh-TW': '黃金與綠松石', ko: '금과 터키석', es: 'Oro y turquesa', fr: 'Or et turquoise', pt: 'Ouro e turquesa', de: 'Gold & Türkis', ru: 'Золото и бирюза', tr: 'Altın ve turkuaz', id: 'Emas & pirus', hi: 'सोना और फ़िरोज़ा', ar: 'ذهب وفيروز' },
+    } };
+  // ダイヤモンドゲーム (atlas/models/diamond.js SETS, 2026-11-30): 'atlas-diamond-pc3'
+  PIECES.diamond = { list: ['blown', 'crystal', 'metal', 'stone', 'pearl', 'enamel'], get: () => { const v = ls.get('atlas-diamond-pc3'); return PIECES.diamond.list.includes(v) ? v : 'blown'; }, set: k => ls.set('atlas-diamond-pc3', k),
+    thumb: k => new URL('img/pc3-diamond-' + k + '.webp?v=1', ME).href,
+    names: {
+      blown: { ja: '手吹きガラス', en: 'Hand-blown glass', zh: '手工吹制玻璃', 'zh-TW': '手工吹製玻璃', ko: '핸드블로운 유리', es: 'Vidrio soplado', fr: 'Verre soufflé', pt: 'Vidro soprado', de: 'Mundgeblasenes Glas', ru: 'Выдувное стекло', tr: 'El üflemesi cam', id: 'Kaca tiup', hi: 'हाथ से फूँका काँच', ar: 'زجاج منفوخ يدويًا' },
+      crystal: { ja: 'カットクリスタル', en: 'Cut crystal', zh: '切割水晶', 'zh-TW': '切割水晶', ko: '커트 크리스털', es: 'Cristal tallado', fr: 'Cristal taillé', pt: 'Cristal lapidado', de: 'Geschliffenes Kristall', ru: 'Гранёный хрусталь', tr: 'Kesme kristal', id: 'Kristal potong', hi: 'तराशा क्रिस्टल', ar: 'كريستال مقطوع' },
+      metal: { ja: '削り出しの金属', en: 'Machined metal', zh: '精铣金属', 'zh-TW': '精銑金屬', ko: '절삭 금속', es: 'Metal mecanizado', fr: 'Métal usiné', pt: 'Metal usinado', de: 'Gefrästes Metall', ru: 'Точёный металл', tr: 'İşlenmiş metal', id: 'Logam bubut', hi: 'मशीन से गढ़ी धातु', ar: 'معدن مخروط' },
+      stone: { ja: '天然石', en: 'Natural stone', zh: '天然石', 'zh-TW': '天然石', ko: '천연석', es: 'Piedra natural', fr: 'Pierre naturelle', pt: 'Pedra natural', de: 'Naturstein', ru: 'Натуральный камень', tr: 'Doğal taş', id: 'Batu alam', hi: 'प्राकृतिक पत्थर', ar: 'حجر طبيعي' },
+      pearl: { ja: '真珠', en: 'Pearl', zh: '珍珠', 'zh-TW': '珍珠', ko: '진주', es: 'Perla', fr: 'Perle', pt: 'Pérola', de: 'Perle', ru: 'Жемчуг', tr: 'İnci', id: 'Mutiara', hi: 'मोती', ar: 'لؤلؤ' },
+      enamel: { ja: '七宝', en: 'Cloisonné', zh: '景泰蓝', 'zh-TW': '景泰藍', ko: '칠보', es: 'Cloisonné', fr: 'Cloisonné', pt: 'Cloisonné', de: 'Cloisonné', ru: 'Перегородчатая эмаль', tr: 'Kloazone', id: 'Kloisonne', hi: 'क्लौज़ोने', ar: 'مينا مقسّمة' },
     } };
   // fox and geese (atlas/models/foxgeese.js SETS, remade 2026-11-19 from the 2D pieces): 'atlas-foxgeese-pc3' (the first sets' keys → the nearest new one)
   PIECES.foxgeese = { list: ['cute', 'wood', 'bauhaus', 'lux', 'norse', 'delft'], get: () => { let v = ls.get('atlas-foxgeese-pc3'); v = { marble: 'lux', pewter: 'norse', paint: 'bauhaus', bronze: 'lux', clay: 'wood' }[v] || v; return PIECES.foxgeese.list.includes(v) ? v : 'cute'; }, set: k => ls.set('atlas-foxgeese-pc3', k),

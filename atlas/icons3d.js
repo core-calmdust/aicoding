@@ -473,6 +473,38 @@
       g.add(at(helm(2), p(2), .5, p(2)));
       return g;
     },
+    diamond() {   // (2026-11-30) ダイヤモンドゲーム: a small six-pointed star inlaid in walnut — gilt outline, a garnet camp in front and a sapphire one behind, brass-rimmed holes — big glossy marbles, one red marble in mid-hop over a blue one
+      const u = .355, SQ = Math.sqrt(3) / 2, cells = [];
+      for (let z = -4; z <= 4; z++) for (let x = -4; x <= 4; x++) { const y = -x - z; if ((x <= 2 && y <= 2 && z <= 2) || (x >= -2 && y >= -2 && z >= -2)) cells.push({ x, z, px: (x + z / 2) * u, pz: z * SQ * u, pt: z > 2 ? 'f' : z < -2 ? 'b' : '' }); }
+      const tips = [[4, -2], [-4, 2], [-2, 4], [2, -4], [-2, -2], [2, 2]].map(([x, z]) => [(x + z / 2) * u * 1.18, z * SQ * u * 1.18]);
+      const inner = [[2, 0], [0, 2], [-2, 2], [-2, 0], [0, -2], [2, -2]].map(([x, z]) => [(x + z / 2) * u * 1.18, z * SQ * u * 1.18]);
+      const ring = []; { const all = tips.map(p => ({ p, a: Math.atan2(p[1], p[0]) })).concat(inner.map(p => ({ p, a: Math.atan2(p[1], p[0]) }))).sort((a, b) => a.a - b.a); all.forEach(o => ring.push(o.p)); }
+      const top = M({ map: X.canvasTex('icdm2', 1024, 1024, (c, W) => {
+        const X0 = v => (v / 3.1 + .5) * W;
+        const gr = c.createLinearGradient(0, 0, W, W); gr.addColorStop(0, '#6e4224'); gr.addColorStop(1, '#4a2914'); c.fillStyle = gr; c.fillRect(0, 0, W, W);
+        let sd = 5; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+        for (let k = 0; k < 240; k++) { const y = r() * W; c.strokeStyle = r() < .6 ? 'rgba(30,14,4,.3)' : 'rgba(200,140,90,.1)'; c.lineWidth = 1 + r() * 4; c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(W * .3, y + (r() - .5) * 40, W * .7, y + (r() - .5) * 40, W, y + (r() - .5) * 30); c.stroke(); }
+        const star = () => { c.beginPath(); ring.forEach(([x, z], i) => i ? c.lineTo(X0(x), X0(z)) : c.moveTo(X0(x), X0(z))); c.closePath(); };
+        star(); c.fillStyle = '#3a200f'; c.fill();
+        const camp = (tip, col) => { const [tx, tz] = tip, i = inner.map((p, k) => [k, Math.hypot(p[0] - tx, p[1] - tz)]).sort((a, b) => a[1] - b[1]); const A = inner[i[0][0]], B = inner[i[1][0]]; c.beginPath(); c.moveTo(X0(tx), X0(tz)); c.lineTo(X0(A[0]), X0(A[1])); c.lineTo(X0(B[0]), X0(B[1])); c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = '#e8c46e'; c.lineWidth = 9; c.stroke(); };
+        camp(tips[2], '#8e1f24'); camp(tips[3], '#1c4282');
+        star(); c.strokeStyle = '#e8c46e'; c.lineWidth = 16; c.lineJoin = 'round'; c.stroke();
+        cells.forEach(o => { c.fillStyle = '#120702'; c.beginPath(); c.arc(X0(o.px), X0(o.pz), W * .026, 0, 7); c.fill(); c.strokeStyle = '#e8c46e'; c.lineWidth = 6; c.stroke(); });
+      }), roughness: .3 });
+      const g = boardChunk(3, 3.6, top, M({ map: X.wood('icdmw', '#7a4a28', '#3a1e0c') }));
+      const TY = .52;
+      const glass = col => C(col, { roughness: .04, metalness: .25 }), hi = C(0xffffff, { roughness: .1 });
+      const put = (col, o, y = .19, sc = 1) => { const b = ball(.245 * sc, glass(col)); g.add(at(b, o.px, TY + y, o.pz)); const h = ball(.06 * sc, hi, .6); g.add(at(h, o.px - .07 * sc, TY + y + .12 * sc, o.pz + .06 * sc)); };
+      const cell = (x, z) => cells.find(o => o.x === x && o.z === z);
+      [cell(-2, 4), cell(-1, 3), cell(-2, 3)].forEach(o => put(0xd8433b, o, .24, 1.25)); [cell(2, -4), cell(1, -3)].forEach(o => put(0x2f6fd0, o, .24, 1.25));
+      put(0x2f6fd0, cell(0, 0), .24, 1.25);
+      const mid = cell(0, 0), from = cell(0, 2), to = cell(0, -2);
+      const jx = (mid.px + from.px) / 2 * .4 + mid.px * .6, jz = (mid.pz + from.pz) / 2 * .4 + mid.pz * .6;
+      put(0xd8433b, { px: jx, pz: jz }, 1.0, 1.45);
+      const gold = C(0xffd66b, { roughness: .25, metalness: .7 });
+      for (let k = 1; k < 8; k++) { const t = k / 8, x = from.px + (to.px - from.px) * t, z = from.pz + (to.pz - from.pz) * t, y = .2 + Math.sin(t * Math.PI) * .95; if (Math.abs(t - .45) < .09) continue; g.add(at(ball(.03, gold), x, TY + y, z)); }
+      return g;
+    },
     foxgeese() {   // (2026-11-19: the meadow board and the cute pieces, the 2D / 3D defaults) the middle of the cross: a sunny grass board with cream paths and white stones, a round fox leaping over a round goose, two more geese waiting
       const top = M({ map: X.canvasTex('icfg2', 512, 512, (c, W) => {
         c.fillStyle = '#5fae3a'; c.fillRect(0, 0, W, W);
