@@ -28,7 +28,8 @@ function build(L, si) {
   const want = (first === 0 ? 14 : 13) - 3 * melds.length;
   if (me.length !== want) throw new Error('hand of ' + me.length + ' (want ' + want + ')');
   const scr = [0, 1, 2, 3].map(s => (ps.script && ps.script[s] || []).map(x => take(P(x)[0])));
-  const dq = [0, 1, 2, 3].map(s => (ps.draws && ps.draws[s] || []).map(x => take(P(x)[0])));
+  let flN = 136 + (ps.fl || 0);   // (draws の 'fl'：花牌を引く。補充は山のうしろ＝kong の牌から)
+  const dq = [0, 1, 2, 3].map(s => (ps.draws && ps.draws[s] || []).map(x => x === 'fl' ? flN++ : take(P(x)[0])));
   const kq = (ps.kong || []).map(x => take(P(x)[0]));
   const avoid = new Set(P(ps.avoid || ''));
   const rest = []; for (let x = 0; x < 136; x++) if (!used.has(x)) rest.push(x);
@@ -113,6 +114,11 @@ const list = D.all().filter(L => !ids.length || ids.includes(L.id));
 for (const L of list) {
   // 文の長さ（吹き出し：1つの文は 150字まで）・ja/en がそろっている
   for (const st of L.stages) for (const x of st.steps) for (const k of ['say', 'good', 'bad']) { const o = x[k]; if (!o) continue; if (!o.ja || !o.en) { bad++; console.log('NG', L.id, k, 'missing ja/en'); } if (o.ja && o.ja.length > 150) { bad++; console.log('NG', L.id, k, 'ja too long', o.ja.length); } }
+  // 手順の at は配列、課題の why は 牌の名前 → 文
+  for (const st of L.stages) for (const x of st.steps) {
+    if (x.at != null && !Array.isArray(x.at)) { bad++; console.log('NG', L.id, 'step at is not an array'); }
+    if (x.k === 'task') for (const [t, w] of Object.entries(x.why || {})) if (!P(t).length || !w.ja || !w.en) { bad++; console.log('NG', L.id, 'task why', t); }
+  }
   // クイズ：選択肢2つ以上・答えが選択肢の中・誤答の説明（why）は誤答の選択肢だけ
   for (const st of L.stages) for (const x of st.steps) if (x.k === 'quiz') {
     if (!x.opts || x.opts.length < 2 || !(x.ans >= 0 && x.ans < x.opts.length)) { bad++; console.log('NG', L.id, 'quiz answer out of range'); }
