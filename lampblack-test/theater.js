@@ -366,7 +366,11 @@ body.th-full #cam,body.th-full #scrim,body.th-full #cineShade,body.th-full #cine
     const t = seekT != null ? seekT : (now - cur.t0) / 1000;
     const talk = Math.max(0, 1 - (now - talkAt) / 140);
     const r = cur.def.draw(cur.S, t, ctx, { talk, now }) || {};
-    const F = fit(r.fx != null ? r.fx : W / 2, r.fy != null ? r.fy : H * .42), Rr = ratio();
+    // going out through black: the old shot holds still — same camera, same focus — while it darkens (moving it, or framing it on the next shot's focus, looked restless)
+    const ko = old ? clamp((now - old.at) / (old.dur * 1000), 0, 1) : 1, outgoing = old && old.kind !== 'fade' && ko < .5;
+    const tOld = old ? (old.kind === 'fade' ? (now - old.t0) / 1000 : (old.at - old.t0) / 1000) : 0;
+    const rOld = outgoing ? (old.def.draw(old.S, tOld, ctx, { talk: 0, now }) || {}) : null, rf = rOld || r;
+    const F = fit(rf.fx != null ? rf.fx : W / 2, rf.fy != null ? rf.fy : H * .42), Rr = ratio();
     // the canvas covers what is visible of the stage, at a modest pixel ratio
     const cw = Math.round(F.v.w * Rr), chh = Math.round(F.hh * Rr), key = cw + 'x' + chh;
     if (key !== sizeKey) { cv.width = cw; cv.height = chh; cv.style.width = F.v.w + 'px'; cv.style.height = F.hh + 'px'; sizeKey = key; }
@@ -377,7 +381,7 @@ body.th-full #cam,body.th-full #scrim,body.th-full #cineShade,body.th-full #cine
     if (old) {
       const k = clamp((now - old.at) / (old.dur * 1000), 0, 1);
       if (old.kind === 'fade') { old.def.draw(old.S, (now - old.t0) / 1000, ctx, { talk: 0, now }); drawWorld(old.S.w, 1); drawSnow(old.r && old.r.snow, (now - old.t0) / 1000); drawWorld(cur.S.w, E.s(k)); drawSnow(r.snow, t); }
-      else { if (k < .5) { old.def.draw(old.S, (now - old.t0) / 1000, ctx, { talk: 0, now }); drawWorld(old.S.w, 1); drawSnow(old.r && old.r.snow, (now - old.t0) / 1000); } else { drawWorld(cur.S.w, 1); drawSnow(r.snow, t); } black = Math.max(black, k < .5 ? E.s(k * 2) : 1 - E.s((k - .5) * 2)); }
+      else { if (k < .5) { drawWorld(old.S.w, 1); drawSnow(old.r && old.r.snow, (now - old.t0) / 1000); } else { drawWorld(cur.S.w, 1); drawSnow(r.snow, t); } black = Math.max(black, k < .5 ? E.s(k * 2) : 1 - E.s((k - .5) * 2)); }
       if (k >= 1) old = null;
     } else { drawWorld(cur.S.w, 1); drawSnow(r.snow, t); }
     cur.r = r;
