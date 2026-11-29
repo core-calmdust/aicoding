@@ -42,6 +42,7 @@ for (const L of LS) {
   L.stages.forEach((st, i) => {
     for (const x of st.steps) {
       for (const k of ['say', 'good', 'bad']) { const o = x[k]; if (!o) continue; if (!o.ja || !o.en) ng(L.id, i, k + ' missing ja/en'); if (len(o.ja) > 150) ng(L.id, i, k + ' too long ' + len(o.ja)); if ((o.ja.match(/だよ。/g) || []).length > 1) ng(L.id, i, k + ' だよ。×2'); }
+      if (x.k === 'task') for (const [t, w] of Object.entries(x.why || {})) if (!w.ja.includes('［' + t + '］')) ng(L.id, i, '⑦ reason does not name the tile ' + t);
       for (const w of Object.values(x.why || {})) { if (!w.ja || !w.en) ng(L.id, i, 'why missing ja/en'); if (len(w.ja) > 150) ng(L.id, i, 'why too long ' + len(w.ja)); }
       if (x.k === 'task' && x.ok && x.ok.d) {
         const h = P(st.pos.me), c = counts(h), ans = P(x.ok.d), types = [...new Set(h)], wrong = types.filter(t => !ans.includes(t));

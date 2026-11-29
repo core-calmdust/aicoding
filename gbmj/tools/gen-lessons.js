@@ -97,7 +97,7 @@ function planRole(key, t, c14) {
   const n = c14[t], J = NM(t);
   if (key === 'qd') return n >= 2 ? S(`［${J}］は対子の牌。`, `[${J}] is part of a pair.`) : null;
   if (key === 'pph') return n >= 3 ? S(`［${J}］は刻子の牌。`, `[${J}] is part of a pung.`) : n === 2 ? S(`［${J}］は対子で、刻子のもと。`, `[${J}] is a pair — a pung in the making.`) : null;
-  if (key === 'hys') return t >= 27 ? S(`字牌は混一色に使える。`, `Honours count for Half Flush.`) : S(`［${J}］は集めている${SUITJ[t / 9 | 0]}の牌。`, `[${J}] is in the suit you're collecting.`);
+  if (key === 'hys') return t >= 27 ? S(`［${J}］は字牌で、混一色に使える。`, `[${J}] is an honour, which Half Flush can use.`) : S(`［${J}］は集めている${SUITJ[t / 9 | 0]}の牌。`, `[${J}] is in the suit you're collecting.`);
   if (key === 'qys') return S(`［${J}］は集めている${SUITJ[t / 9 | 0]}の牌。`, `[${J}] is in the suit you're collecting.`);
   if (key === 'dyw') return t < 27 && t % 9 >= 5 ? S(`［${J}］は6〜9の牌。`, `[${J}] is a 6-to-9 tile.`) : null;
   if (key === 'wmq') { const kind = t >= 31 ? 4 : t >= 27 ? 3 : t / 9 | 0; const same = c14.reduce((a, v, x) => a + ((x >= 31 ? 4 : x >= 27 ? 3 : x / 9 | 0) === kind ? v : 0), 0); const KJ = ['萬子', '筒子', '索子', '風牌', '三元牌'][kind], KE = ['characters', 'dots', 'bamboo', 'winds', 'dragons'][kind]; return same === 1 ? S(`［${J}］は手の中でただ1枚の${KJ}。`, `[${J}] is your only tile of ${KE}.`) : null; }
@@ -128,7 +128,7 @@ function planLesson(L, seedBase) {
   chosen.sort((a, b) => (a.differs - b.differs) || (a.near - b.near));
   if (chosen.length < NQ) { if (process.env.DBG) return []; throw new Error(L.id + ': only ' + chosen.length + ' problems'); }
   const sayJ = [`この手も${fanJ}を狙える。どれを捨てる？`, `${fanJ}に向けて、いらない牌を1枚。`, `${fanJ}の形をよく見て、1枚捨てよう。`, `${fanJ}にいちばん近づく1枚は？`];
-  const sayE = [`This hand can aim for ${fanE} too. Which tile goes?`, `One tile ${fanE} doesn't need.`, `Look at the ${fanE} shape and discard one.`, `Which discard brings ${fanE} closest?`];
+  const sayE = [`This hand can aim for ${fanE} too. Which tile goes?`, `Which tile does ${fanE} not need?`, `Look at the ${fanE} shape and discard one.`, `Which discard brings ${fanE} closest?`];
   return chosen.map((x, i) => { seen.add(x.key);
     const c14 = counts(x.h), A = x.ans, bJ = x.best ? `聴牌まで${x.best}枚` : '聴牌', bE = x.best ? `${x.best} from ready` : 'ready';
     const why = {};
@@ -136,12 +136,12 @@ function planLesson(L, seedBase) {
       const role = planRole(L.key, r.t, c14), fast = x.differs && x.gen.includes(r.t);
       const head = fast ? S(`早く進めるだけなら［${NM(r.t)}］だけど、`, `[${NM(r.t)}] is fine for speed, but `) : S('', '');
       const tail = S(`捨てると${fanJ}の聴牌まで${r.v}枚に遠のく（${AJ(A)}を捨てれば${bJ}）。`, `throwing it leaves ${fanE} ${r.v} from ready (${bE} with ${AE(A)}).`);
-      why[NM(r.t)] = S(head.ja + (role ? role.ja : '') + tail.ja, (role ? role.en + ' ' : '') + (fast ? `It's the fast choice, but throwing it leaves` : `Throwing [${NM(r.t)}] leaves`) + ` ${fanE} ${r.v} from ready (${bE} with ${AE(A)}).`);
+      why[NM(r.t)] = S(head.ja + (role ? role.ja : '') + (!role && !fast ? `［${NM(r.t)}］を` : '') + tail.ja, (role ? role.en + ' ' : '') + (fast ? `It's the fast choice, but throwing it leaves` : `Throwing [${NM(r.t)}] leaves`) + ` ${fanE} ${r.v} from ready (${bE} with ${AE(A)}).`);
     }
     const AM = A.map(t => '［' + NM(t) + '］').join('も') + (A.length > 1 ? 'も' : 'は'), main = [0, 1, 2].reduce((m, k) => c14.slice(k * 9, k * 9 + 9).reduce((a, b) => a + b, 0) > c14.slice(m * 9, m * 9 + 9).reduce((a, b) => a + b, 0) ? k : m, 0), fits = t => L.key === 'dyw' ? t < 27 && t % 9 >= 5 : L.key === 'qys' ? t < 27 && (t / 9 | 0) === main : L.key === 'hys' ? t >= 27 || (t / 9 | 0) === main : true, extra = A.every(t => c14[t] >= 2 && fits(t)), useJ = extra ? `${fanJ}には1枚余る` : `${fanJ}に使えない`;
     const v = i + L.id.length, op = OP(v), G = '［' + NM(x.gen[0]) + '］', useE = extra ? 'is one too many for' : 'is no use for';
     const midJ = x.differs ? [`早く進めるだけなら${G}だけど、${AM}${useJ}。`, `${G}を切りたくなるけど、${AM}${useJ}。`, `速さだけなら${G}。でも${fanJ}を狙うなら、${AM}${useJ}。`][v % 3] : [`${AM}${useJ}牌。`, `${fanJ}の形に入らないのは${AJ(A)}。`, `${AM}${useJ}。よく見つけたね。`][v % 3];
-    const midE = x.differs ? [`[${NM(x.gen[0])}] would be faster, but ${AE(A)} ${useE} ${fanE}.`, `[${NM(x.gen[0])}] is tempting, but ${AE(A)} ${useE} ${fanE}.`, `For speed it's [${NM(x.gen[0])}]; for ${fanE}, ${AE(A)} ${useE} it.`][v % 3] : `${AE(A)} ${useE} ${fanE}.`;
+    const midE = x.differs ? [`[${NM(x.gen[0])}] would be faster, but ${AE(A)} ${useE} ${fanE}.`, `[${NM(x.gen[0])}] is tempting, but ${AE(A)} ${useE} ${fanE}.`, `Speed says [${NM(x.gen[0])}], but ${AE(A)} ${useE} ${fanE}.`][v % 3] : `${AE(A)} ${useE} ${fanE}.`;
     const endJ = x.best ? [`${fanJ}の聴牌まであと${x.best}枚。`, `あと${x.best}枚で${fanJ}の聴牌だよ。`, `これで${fanJ}の聴牌まで${x.best}枚。`][(v + 1) % 3] : [`これで${fanJ}の聴牌！`, `${fanJ}の聴牌になったね。`][v % 2];
     const goodJ = `${op.ja} ${midJ}${endJ}`, goodE = `${op.en} ${midE} ` + (x.best ? `${x.best} from ready.` : `You're ready!`);
     return { pos: { me: STR(x.h.filter((t, k) => k !== x.h.length - 1)) + ' ' + NM(x.h[x.h.length - 1]) }, end: 'stop',

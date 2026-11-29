@@ -136,6 +136,7 @@ function advance() {
 }
 function next() {   // 吹き出しの「次へ」（info・結果）
   const st = cur();
+  if (st && (st.k === 'task' || (st.k === 'quiz' && !okShown))) return;   // (前の問題の「次へ」が残っていても、答える前の問題は飛ばさない)
   if (st && st.k === 'result') { if (resRes) { const f = resRes; resRes = null; A.closeModal(); idx = st ? idx + 1 : idx; f(); } return; }
   advance();
 }
@@ -146,7 +147,7 @@ function onResult(res) {   // 和了の結果の画面：手順に result があ
   setTimeout(draw, 400);
 }
 function isHalted() { return halted; }
-function nextStage() { si++; idx = 0; halted = false; okShown = false; wrong = ''; return si < LS.stages.length; }
+function nextStage() { si++; idx = 0; halted = false; okShown = false; wrong = ''; quizPick = -1; if (layer) { layer.innerHTML = ''; layer.className = 'tu-layer idle'; } return si < LS.stages.length; }
 function hasStage() { return on && LS && si < LS.stages.length; }
 function finish() {
   on = false; release(); clearTimeout(autoT);
