@@ -14,12 +14,12 @@ const isText = o => o && typeof o === 'object' && !Array.isArray(o) && typeof o.
 // 向聴数の言い方 → SHn（英語・各言語）
 const SHRX = {
   en: [/\b(one|two|three|four) away from ready\b/g, /\((\d)-shanten\)/g, /"(\d)-shanten"/g],
-  zh: [/([一两二三四])向听/g], 'zh-TW': [/([一兩二三四])向聽/g], ko: [/([일이삼사])샹텐/g], es: [/a (una|dos|tres|cuatro) de estar lista/g], fr: [/à (une|deux|trois|quatre) tuiles? d'être prêt/g],
-  de: [/noch (ein|zwei|drei|vier) Steine? bis bereit/g], pt: [/a (uma|duas|três|quatro) de ficar pronto/g], ru: [/в (одном|двух|трёх|четырёх) шаг(?:е|ах) от готовности/g], tr: [/hazır olmaya (bir|iki|üç|dört) taş/g],
+  zh: [/([一两二三四])向听/g], 'zh-TW': [/([一兩二三四])向聽/g], ko: [/([일이삼사])샹텐/g], es: [/a (una|dos|tres|cuatro) fichas? de estar lista/g], fr: [/à (une|deux|trois|quatre) tuiles? d'être prêt/g],
+  de: [/noch (einen|zwei|drei|vier) Steine? bis „Bereit“/g], pt: [/a (uma|duas|três|quatro) peças? de ficar pronto/g], ru: [/в (одном|двух|трёх|четырёх) шаг(?:е|ах) от готовности/g], tr: [/hazır olmaya (bir|iki|üç|dört) taş/g],
   ar: [/على بُعد (قطعة واحدة|قطعتين|ثلاث قطع|أربع قطع) من الجاهزية/g], hi: [/तैयार होने से (एक|दो|तीन|चार) दूर/g], id: [/(satu|dua|tiga|empat) lagi menuju siap/g],
 };
 const SHTERM = /[«"„“「（(]?(\d)-(?:shanten|Shanten|шантен|شانتن|शांटेन)[»"“”」）)]?/g;
-const WORDN = { one: 1, two: 2, three: 3, four: 4, '一': 1, '两': 2, '兩': 2, '二': 2, '三': 3, '四': 4, '일': 1, '이': 2, '삼': 3, '사': 4, una: 1, dos: 2, tres: 3, cuatro: 4, une: 1, deux: 2, trois: 3, quatre: 4, ein: 1, zwei: 2, drei: 3, vier: 4,
+const WORDN = { one: 1, two: 2, three: 3, four: 4, '一': 1, '两': 2, '兩': 2, '二': 2, '三': 3, '四': 4, '일': 1, '이': 2, '삼': 3, '사': 4, una: 1, dos: 2, tres: 3, cuatro: 4, une: 1, deux: 2, trois: 3, quatre: 4, ein: 1, einen: 1, zwei: 2, drei: 3, vier: 4,
   uma: 1, duas: 2, 'três': 3, quatro: 4, 'одном': 1, 'двух': 2, 'трёх': 3, 'четырёх': 4, bir: 1, iki: 2, 'üç': 3, 'dört': 4, 'قطعة واحدة': 1, 'قطعتين': 2, 'ثلاث قطع': 3, 'أربع قطع': 4, 'एक': 1, 'दो': 2, 'तीन': 3, 'चार': 4, satu: 1, dua: 2, tiga: 3, empat: 4 };
 function tokens(s, l) {
   const tiles = new Set(), nums = [], sh = new Set();

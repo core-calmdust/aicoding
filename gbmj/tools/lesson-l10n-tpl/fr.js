@@ -17,7 +17,7 @@ module.exports = K => {
   const OP = ['Bravo !', 'Exactement !', 'Pile ça !', 'Bien joué !', 'Bon choix !', 'Joli coup !'];
   const L = {
     cat: (...a) => a.filter(Boolean).join(' '),
-    seat: (seat, round) => `Tour ${['d\'Est', 'du Sud', 'd\'Ouest', 'du Nord'][round]}, vous êtes ${['Est', 'Sud', 'Ouest', 'Nord'][seat]}${seat === 0 ? ' (donneur)' : ''}.`,
+    seat: (seat, round) => `Tour ${['de l’Est', 'du Sud', 'de l’Ouest', 'du Nord'][round]}, vous êtes ${['Est', 'Sud', 'Ouest', 'Nord'][seat]}${seat === 0 ? ' (donneur)' : ''}.`,
     op: k => OP[k],
     open: k => ['f.qdPr', 'f.qdG', 'f.faster', 'f.more'].includes(k),
     planGood: (op, pl, fast, open, use, ends) => `${op} ${pl}${fast}${open ? use : cap(use)}. ${ends.join(' ')}`,
@@ -37,8 +37,8 @@ module.exports = K => {
     'r.dyw': J => `${t(J)} est une tuile de 6 à 9.`,
     c: (k, d, f, kind) => { const D = st(d), N = F(f);
       switch (k) {
-        case 'req': return `La jeter casse l'un des chows : pour ${N}, vous retombez ${D}.`;
-        case 'set': return `La jeter casse une combinaison : pour ${N}, vous retombez ${D}.`;
+        case 'req': return `Cela casse l'un des chows : pour ${N}, vous retombez ${D}.`;
+        case 'set': return `Cela casse une combinaison : pour ${N}, vous retombez ${D}.`;
         case 'pair': return `Vous perdriez votre paire : pour ${N}, vous retombez ${D}.`;
         case 'pp2': return `Ça casse une paire : pour ${N}, vous retombez ${D}.`;
         case 'ta': return `Vous perdriez une presque-combinaison : pour ${N}, vous retombez ${D}.`;
@@ -49,8 +49,8 @@ module.exports = K => {
         case 'kind': return `Cette famille disparaîtrait : pour ${N}, vous retombez ${D}.`;
         case 'kset': return `Ça casse votre groupe de ${KIND[kind]} : pour ${N}, vous retombez ${D}.`;
       }
-      return `La jeter vous fait retomber ${D} pour ${N}.`; },
-    'w.tie0': (J, f, d, p, ap, A) => `En jetant ${t(J)}, vous restez ${st(d)} pour ${F(f)}, mais seulement ${tu(p)} le font avancer (${ap} avec ${or(A)}).`,
+      return `Vous retombez alors ${D} pour ${N}.`; },
+    'w.tie0': (J, f, d, p, ap, A) => `En jetant ${t(J)}, vous restez ${st(d)} pour ${F(f)}, mais seulement ${tu(p)} le font avancer (${ap} en jetant ${or(A)}).`,
     'w.tie1': (d, p, f, ap, A) => `Vous restez ${st(d)}, mais seulement ${tu(p)} vous rapprochent de ${F(f)} (${ap} si vous jetez ${or(A)}).`,
     'w.qdr': (J, w, n, m, A) => `Jeter ${t(J)} laisse une attente unique sur ${ts(w)} avec seulement ${n} ${n === 1 ? 'restante' : 'restantes'} (${m} si vous jetez ${or(A)}).`,
     'w.qd0': (J, d, n, m, A) => `En jetant ${t(J)}, vous restez ${st(d)}, mais seulement ${tu(n)} font une paire (${m} avec ${or(A)}).`,
@@ -60,7 +60,7 @@ module.exports = K => {
     'w.cheap': (ws, rx, tx, f, d) => `La jeter vous rend prêt, mais ${ts(ws)} sur défausse ne rapporte que ${rx} (${tx} en pioche). Pour ${F(f)}, vous retombez ${st(d)}.`,
     'w.alt': (r, ar, A, f, d) => `La jeter vous rend aussi prêt, mais seulement ${tu(r)} ${r === 1 ? 'gagne' : 'gagnent'} sur défausse avec 8 ou plus (${ar} avec ${or(A)}). Pour ${F(f)} : ${st(d)}.`,
     'w.qdfast': c => `En jouant quatre combinaisons et une paire, c'est elle qu'on jetterait — mais ${K.lc(c)}`,
-    'w.fast1': (s, c) => `C'est le rejet rapide (${st(s)}), mais ${K.lc(c)}`,
+    'w.fast1': (s, c) => `C'est la défausse rapide (${st(s)}), mais ${K.lc(c)}`,
     'w.fast2': (n, c) => `La jeter garde le plus de tuiles utiles (${n}), mais ${K.lc(c)}`,
     'w.keep1': (s, c) => `En la jetant, vous restez ${st(s)}, mais ${K.lc(c)}`,
     'w.keep2': (s, f, d) => `La main reste ${st(s)}, mais pour ${F(f)} vous retombez ${st(d)}.`,
@@ -110,13 +110,13 @@ module.exports = K => {
     'y.hys': f => `Vous penchez vers une famille pour ${F(f)} : qu'est-ce qui part ?`, 'y.qys': () => 'Vous rassemblez une seule famille : quelle tuile part ?', 'y.pph': () => 'Quatre pungs : quelle tuile est inutile ?',
     'y.wmq': () => 'Vous gardez les cinq familles : quelle tuile part ?', 'y.qd': () => 'Sept paires : quelle tuile part ?', 'y.dyw': () => 'Seulement de 6 à 9 : quelle tuile part ?',
     'y.chows': f => `Quels chows forment ${F(f)} ? Jetez une tuile.`,
-    'y.s1': f => `Cette main peut aussi viser ${F(f)}. Quelle tuile part ?`, 'y.s2': f => `Quel rejet vous rapproche le plus de ${F(f)} ?`, 'y.s3': f => `Découpez la main selon ${F(f)}. Quelle tuile est en trop ?`, 'y.s4': f => `De quelle tuile ${F(f)} n'a-t-il pas besoin ?`,
-    'z.s0': 'De quelle tuile avez-vous le moins besoin ? Jetez-la.', 'z.s1': 'Jetez la tuile qui fait avancer votre main le plus vite.', 'z.s2': "Qu'est-ce qui part de cette main ?", 'z.s3': 'Quel rejet vous garde au plus près d\'être prêt ?', 'z.s4': 'Que jetez-vous ici ?',
+    'y.s1': f => `Cette main peut aussi viser ${F(f)}. Quelle tuile part ?`, 'y.s2': f => `Quelle défausse vous rapproche le plus de ${F(f)} ?`, 'y.s3': f => `Découpez la main selon ${F(f)}. Quelle tuile est en trop ?`, 'y.s4': f => `De quelle tuile ${F(f)} n'a-t-il pas besoin ?`,
+    'z.s0': 'De quelle tuile avez-vous le moins besoin ? Jetez-la.', 'z.s1': 'Jetez la tuile qui fait avancer votre main le plus vite.', 'z.s2': "Qu'est-ce qui part de cette main ?", 'z.s3': 'Quelle défausse vous garde au plus près d\'être prêt ?', 'z.s4': 'Que jetez-vous ici ?',
     'v.a': (sd, d, k) => `${isS(sd)} ; la jeter ${brk(sd)} et vous fait retomber ${st(d)} (${keep(k)}).`,
     'v.b': (sd, d) => `${isS(sd)}, donc la lâcher ${brk(sd)} : ${st(d)}.`,
     'v.c': (sd, d) => `Jeter ${t(sd.J)} ${brk(sd)} et vous éloigne de prêt (${st(d)}).`,
     'v.lone': (J, d, k) => `${t(J)} semble isolée, mais la jeter vous fait retomber ${st(d)} (${keep(k)}).`,
-    'v.s0': (J, k, n, u) => `Avec ${t(J)}, vous restez ${st(k.d)}, mais avec seulement ${uk(n, k.r)} (${u} avec ${or(k.A)}).`,
+    'v.s0': (J, k, n, u) => `Avec ${t(J)}, vous restez ${st(k.d)}, mais avec seulement ${uk(n, k.r)} (${u} en jetant ${or(k.A)}).`,
     'v.s1': (sd, J, k, n, df) => `${sd ? isS(sd) + '. ' : `${t(J)} : `}En la jetant, vous restez ${st(k.d)}, mais ${or(k.A)} en laisse ${df} de plus.`,
     'm.same': (J, n, u, r) => `${t(J)} est tentante, mais elle laisse ${uk(n, r)} contre ${u}.`,
     'm.worse': (J, d) => `Jeter ${t(J)} vous fait retomber ${st(d)}.`,
@@ -127,14 +127,14 @@ module.exports = K => {
     'h.e1two': (A, v) => [`${and(A)} sont deux honneurs isolés : l'un ou l'autre peut partir.`, `Deux honneurs isolés : ${and(A)} ont chacun besoin de deux autres, donc l'un ou l'autre peut partir.`][v],
     'h.e1one': (T, v) => [`${t(T)} est un honneur isolé : il lui faut deux tuiles identiques pour faire une combinaison.`, `Les honneurs ne font pas de chows, donc le ${t(T)} isolé est la tuile la moins utile.`, `${t(T)} ne se relie à rien. Lâchez-le plutôt que d'attendre un double.`, `Une tuile numérotée a des voisines ; l'honneur ${t(T)} ne s'associe qu'avec lui-même.`][v],
     'h.e2mid': (J, pen, a0) => `Même la tuile du bord ${t(J)} compte quand elle forme l'attente au bord ${tl(pen)} ; elle apporte plus que la ${t(a0)} isolée, donc cette fois c'est la tuile du milieu qui part.`,
-    'm.e2': (J, n, a0, u, r) => `Jeter ${t(J)} laisse ${uk(n, r)} (${u} avec ${t(a0)}).`,
+    'm.e2': (J, n, a0, u, r) => `Jeter ${t(J)} laisse ${uk(n, r)} (${u} en jetant ${t(a0)}).`,
     'h.e2pen': (a0, pen, need, J, nn, rs, v) => [`${t(a0)} est le bout d'une attente au bord qui n'accepte qu'une sorte de tuile ; la ${t(J)} isolée entre encore dans ${nn} chows (${rs.join(', ')}), donc le bord part en premier.`, `Une attente au bord est étroite, même reliée : jetez ${t(a0)} et gardez ${t(J)}, qui entre dans ${nn} chows.`][v],
     'h.e2lone': (a0, J, an, edge, tn, rs, nn, v) => [`${t(a0)} et ${t(J)} sont isolées, mais le ${an} n'entre que dans ${edge}, alors que le ${tn} entre dans ${rs.join(', ')}.`, `La tuile du bord ${t(a0)} ne fait que ${edge} ; ${t(J)} peut faire ${rs.join(', ')}.`, `Entre deux isolées, le bord part d'abord : ${t(a0)} n'entre que dans ${edge}, ${t(J)} entre dans ${rs.join(', ')}.`][v],
     'h.e3': (b, r, J, v) => [`Vous avez cassé ${grp(b)} et gardé ${grp(r)}. Jeter ${t(J)} casserait cette attente ouverte.`, `${cap(grp(b))} n'accepte qu'une sorte ; jeter ${t(J)} casserait ${grp(r)}, qui en accepte deux.`, `L'attente ouverte ${tl(r.ts)} accepte deux sortes, donc ${t(J)} reste et ${grp(b)} part.`][v],
     'm.e3a': (a0, u, J, n, r) => `Jeter ${t(a0)} laisse ${uk(u, r)} ; jeter ${t(J)}, ${n}.`,
     'm.e3b': (a0, u, s0, n0, J, n, r) => `Jeter ${t(a0)} laisse ${uk(u, r)} ; la suivante, ${t(s0)}, en laisse ${n0}, et ${t(J)} (qui casse l'attente ouverte), ${n}.`,
     'h.e4r': (a0, sd, v) => [`Aucune tuile isolée, mais en comptant une par une, ${t(a0)} vous rend prêt.`, `${sd ? isS(sd) : `${t(a0)} est dans une forme`}, et pourtant la jeter vous rend prêt.`][v],
-    'h.e4o': (a0, d, f, sd, v) => [`Pas de tuile isolée ici, alors comptez le shanten : en jetant ${t(a0)}, vous restez ${st(d)}.`, `${sd ? isS(sd) : `${t(a0)} est dans une forme`}, et pourtant en la jetant vous restez ${st(d)} ; tout autre rejet vous fait reculer.`, `Comptez tuile par tuile : seule ${t(a0)} vous garde ${st(d)}.`][v],
+    'h.e4o': (a0, d, f, sd, v) => [`Pas de tuile isolée ici, alors comptez le shanten : en jetant ${t(a0)}, vous restez ${st(d)}.`, `${sd ? isS(sd) : `${t(a0)} est dans une forme`}, et pourtant en la jetant vous restez ${st(d)} ; toute autre défausse vous fait reculer.`, `Comptez tuile par tuile : seule ${t(a0)} vous garde ${st(d)}.`][v],
     'h.e4n': (a0, d, f, sd, v) => [`Pas de tuile isolée ici, alors comptez le shanten : en jetant ${t(a0)}, vous restez ${st(d)}.`, `${sd ? isS(sd) : `${t(a0)} est dans une forme`}, et pourtant en la jetant vous restez ${st(d)}.`, `Comptez tuile par tuile : avec ${t(a0)}, vous restez ${st(d)} avec le plus de tuiles utiles.`][v],
     'h.e5s': (sd, J, lost, more, a0, v) => { const m = lost.length > 1 || more, Ls = ts(lost) + (more ? ' et d\'autres' : '');
       return [`${isS(sd)}, donc si vous jetez ${t(J)}, ${Ls} ne ${m ? 'servent' : 'sert'} plus. Jeter ${t(a0)} garde la main plus large.`, `Regardez les formes : ${isS(sd)}, en attente de ${Ls}. Gardez-la et jetez ${t(a0)}.`][v]; },
@@ -180,12 +180,12 @@ module.exports = K => {
     'e3.title': 'Garder les attentes ouvertes', 'e3.point': 'Une attente ouverte prend 8 tuiles, une fermée 4', 'e3.bad': 'Trouvez une forme fermée ou au bord et cassez celle qui accepte le moins de tuiles.', 'e3.say': 'Une attente ouverte ou une fermée : laquelle cassez-vous ?',
     'e3.i0': '[4p 5p] — une attente ouverte — devient un chow avec n\'importe quel 3p ou 6p : 8 tuiles. [4p 6p] ou [1p 2p] n\'acceptent qu\'une sorte : 4 tuiles. Gardez les formes les plus larges.',
     'e4.title': 'Au plus près de prêt', 'e4.point': 'Compter le shanten', 'e4.bad': 'Pour chaque tuile, comptez le shanten après l\'avoir jetée.', 'e4.say': 'Pas de tuile isolée ici. Comptez le shanten et jetez-en une.',
-    'e4.i0': 'Quand aucune tuile n\'est isolée, chaque tuile est dans une forme. Comptez le shanten (tuiles qui manquent pour être prêt) après chaque rejet, et choisissez celle qui le garde le plus bas.',
-    'e5.title': 'À égalité, comptez les tuiles utiles', 'e5.point': 'Comparer combien de tuiles aident', 'e5.bad': 'Compare combien de sortes et de tuiles vous font avancer après chaque rejet.', 'e5.say': 'Chaque rejet garde la même distance. Lequel laisse le plus de tuiles utiles ?',
-    'e5.i0': 'Si chaque rejet laisse le même shanten, comparez combien de tuiles utiles vous feraient avancer.',
+    'e4.i0': 'Quand aucune tuile n\'est isolée, chaque tuile est dans une forme. Comptez le shanten (tuiles qui manquent pour être prêt) après chaque défausse, et choisissez celle qui le garde le plus bas.',
+    'e5.title': 'À égalité, comptez les tuiles utiles', 'e5.point': 'Comparer combien de tuiles aident', 'e5.bad': 'Compare combien de sortes et de tuiles vous font avancer après chaque défausse.', 'e5.say': 'Chaque défausse garde la même distance. Laquelle laisse le plus de tuiles utiles ?',
+    'e5.i0': 'Si chaque défausse laisse le même shanten, comparez combien de tuiles utiles vous feraient avancer.',
   };
   // typographie : espace insécable avant ! ? : ; » et après «
-  const nb = v => typeof v === 'string' ? v.replace(/ ([!?:;»])/g, '\u00A0$1').replace(/« /g, '«\u00A0') : v;
+  const nb = v => typeof v === 'string' ? v.replace(/[ \u00A0]([!?:;»])/g, '\u202F$1').replace(/« /g, '«\u00A0') : v;
   for (const k in L) { const f = L[k]; L[k] = typeof f === 'function' ? (...a) => nb(f(...a)) : nb(f); }
   return L;
 };

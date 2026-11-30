@@ -4,15 +4,15 @@ module.exports = K => {
   const { F, t, tl, ts, list, cap } = K;
   const P = (n, a, b) => `${n} ${n === 1 ? a : b}`;
   const st = n => P(n, 'Stein', 'Steine');
-  const NW = ['', 'ein Stein', 'zwei Steine', 'drei Steine', 'vier Steine'];   // (Zahlen als Wort wie im Englischen)
-  const sh = d => d <= 0 ? 'bereit' : `noch ${NW[d]} bis bereit`;
+  const NW = ['', 'einen Stein', 'zwei Steine', 'drei Steine', 'vier Steine'];   // (Zahlen als Wort wie im Englischen)
+  const sh = d => d <= 0 ? 'bereit' : `noch ${NW[d]} bis „Bereit“`;
   const or = xs => list(xs.map(t), ' oder '), and = xs => list(xs.map(t), ' und ');
   const KIND = ['Zeichen', 'Kreise', 'Bambus', 'Winde', 'Drachen'];
   const KADJ = ['Zeichen-', 'Kreis-', 'Bambus-', 'Wind-', 'Drachen-'];
   const gN = g => ({ pung: 'der Pung', chow: 'der Chow', pair: 'das Paar', pp: 'das Paar', ta: g.ry ? 'die offene Wartestellung' : 'die Randwartestellung', ka: 'die Lückenwartestellung' })[g.g] + ' ' + tl(g.ts);   // Nominativ
   const gA = g => gN(g).replace(/^der /, 'den ');   // (die/das bleiben)   // Akkusativ
   const gD = g => ({ pung: 'im Pung', chow: 'im Chow', pair: 'im Paar', pp: 'im Paar', ta: g.ry ? 'in der offenen Wartestellung' : 'in der Randwartestellung', ka: 'in der Lückenwartestellung' })[g.g] + ' ' + tl(g.ts);   // in + Dativ
-  const rest = r => r && r.length ? ` (${tl(r)} macht es fertig)` : '';
+  const rest = r => r && r.length ? ` (fertig mit ${tl(r)})` : '';
   const isS = sd => ({ pung: () => `${t(sd.J)} steckt in einem Pung`, pair: () => `${t(sd.J)} gehört zu einem Paar`, mid: () => `${t(sd.J)} ist die Mitte des Chows ${tl(sd.ts)}`, end: () => `${t(sd.J)} ist ein Ende des Chows ${tl(sd.ts)}`,
     ry: () => `${t(sd.J)} steckt in der offenen Wartestellung ${tl(sd.ts)}`, pe: () => `${t(sd.J)} steckt in der Randwartestellung ${tl(sd.ts)}`, ka: () => `${t(sd.J)} steckt in der Lückenwartestellung ${tl(sd.ts)}` })[sd.k]();
   // nach „Wirfst du ihn ab,“ (Verb zuerst, dann Subjekt)
@@ -44,27 +44,27 @@ module.exports = K => {
     'r.dyw': J => `${t(J)} ist ein Stein von 6 bis 9.`,
     c: (k, d, f, kind) => { const D = sh(d), N = F(f);
       switch (k) {
-        case 'req': return `Wirfst du ihn ab, zerbricht einer der Chows: Für ${N} bist du dann ${D}.`;
-        case 'set': return `Wirfst du ihn ab, zerbricht ein Satz: Für ${N} bist du dann ${D}.`;
+        case 'req': return `Dabei zerbricht einer der Chows: Für ${N} bist du dann ${D}.`;
+        case 'set': return `Dabei zerbricht ein Satz: Für ${N} bist du dann ${D}.`;
         case 'pair': return `Dein Paar wäre weg: Für ${N} bist du dann ${D}.`;
         case 'pp2': return `Das zerbricht ein Paar: Für ${N} bist du dann ${D}.`;
         case 'ta': return `Dir ginge ein Fast-Satz verloren: Für ${N} bist du dann ${D}.`;
         case 'pung': return `Brichst du den Pung auf, bist du für ${N} ${D}.`;
         case 'pp': return `Dir ginge ein künftiger Pung verloren: Für ${N} bist du dann ${D}.`;
-        case 'qdp': return `Wirfst du einen ab, ist ein Paar weg: Für ${N} bist du dann ${D}.`;
+        case 'qdp': return `Dabei ist ein Paar weg: Für ${N} bist du dann ${D}.`;
         case 'qd4': return `Brichst du sie auf, ist ein Paar weg: Für ${N} bist du dann ${D}.`;
         case 'kind': return `Diese Sorte wäre weg: Für ${N} bist du dann ${D}.`;
         case 'kset': return `Das zerbricht deine ${KADJ[kind]}Gruppe: Für ${N} bist du dann ${D}.`;
       }
-      return `Wirfst du ihn ab, bist du für ${N} ${D}.`; },
-    'w.tie0': (J, f, d, p, ap, A) => `Mit dem Abwurf von ${t(J)} bist du für ${F(f)} weiter ${sh(d)}, aber nur ${st(p)} bringen dich voran (${ap} mit ${or(A)}).`,
+      return `Dann bist du für ${N} ${D}.`; },
+    'w.tie0': (J, f, d, p, ap, A) => `Mit dem Abwurf von ${t(J)} bist du für ${F(f)} weiter ${sh(d)}, aber nur ${st(p)} bringen dich voran (${ap} mit Abwurf von ${or(A)}).`,
     'w.tie1': (d, p, f, ap, A) => `Du bist genauso ${sh(d)}, aber nur ${st(p)} bringen dich näher an ${F(f)} (${ap}, wenn du ${or(A)} abwirfst).`,
     'w.qdr': (J, w, n, m, A) => `Wirfst du ${t(J)} ab, wartest du einzeln auf ${ts(w)}, und nur ${n} ${n === 1 ? 'ist' : 'sind'} übrig (${m}, wenn du ${or(A)} abwirfst).`,
     'w.qd0': (J, d, n, m, A) => `Mit dem Abwurf von ${t(J)} bist du weiter ${sh(d)}, aber nur ${st(n)} ergeben ein Paar (${m} mit ${or(A)}).`,
     'w.qd1': (J, d, n) => `Der einzelne ${t(J)} wird mit jedem von 3 Steinen zum Paar. Wirfst du ihn ab, bist du weiter ${sh(d)}, aber es bleiben nur ${n}.`,
     'w.qd2': (J, n, d) => `Wirfst du ${t(J)} ab, verlierst du seine 3 Paarsteine: ${n} bleiben, und du bist weiter ${sh(d)}.`,
     'w.own': (raw, f, d) => `Wirfst du ihn ab, siehst du bereit aus, aber alle vier ${ts(raw)} liegen in deiner eigenen Hand – kein Sieg. ${F(f)}: ${sh(d)}.`,
-    'w.cheap': (ws, rx, tx, f, d) => `Wirfst du ihn ab, bist du bereit, aber ${ts(ws)} bringt auf Abwurf nur ${rx} (${tx} selbst gezogen). Für ${F(f)} bist du dann ${sh(d)}.`,
+    'w.cheap': (ws, rx, tx, f, d) => `Wirfst du ihn ab, bist du bereit, aber ${ts(ws)} ${ws.length > 1 ? 'bringen' : 'bringt'} auf Abwurf nur ${rx} (${tx} selbst gezogen). Für ${F(f)} bist du dann ${sh(d)}.`,
     'w.alt': (r, ar, A, f, d) => `Wirfst du ihn ab, bist du auch bereit, aber nur ${st(r)} ${r === 1 ? 'gewinnt' : 'gewinnen'} auf Abwurf mit 8 oder mehr (${ar} mit ${or(A)}). Für ${F(f)}: ${sh(d)}.`,
     'w.qdfast': c => `Spielst du auf vier Sätze und ein Paar, wäre er dran – aber ${K.lc(c)}`,
     'w.fast1': (s, c) => `Er ist der schnelle Abwurf (${sh(s)}), aber ${K.lc(c)}`,
@@ -95,13 +95,13 @@ module.exports = K => {
     'f.qdPr': pr => pr ? 'Spielst du auf vier Sätze und ein Paar, würdest du ein Paar aufbrechen. Aber ' : 'Spielst du auf vier Sätze und ein Paar, würdest du etwas anderes abwerfen. Aber ',
     'f.qdG': (G, v) => `Spielst du auf vier Sätze und ein Paar, flöge ${t(G)} raus. Aber `,
     'f.own': G => `Mit dem Abwurf von ${t(G)} siehst du bereit aus, aber alle Wartesteine liegen in deiner eigenen Hand. `,
-    'f.cheap': (G, ws, rx, tx, v) => `Mit ${t(G)} wärst du bereit, aber ${ts(ws)} bringt auf Abwurf nur ${rx} (${tx} selbst gezogen). `,
+    'f.cheap': (G, ws, rx, tx, v) => `Mit ${t(G)} wärst du bereit, aber ${ts(ws)} ${ws.length > 1 ? 'bringen' : 'bringt'} auf Abwurf nur ${rx} (${tx} selbst gezogen). `,
     'f.alt': (G, r) => `Auch mit ${t(G)} bist du bereit, aber nur ${st(r)} ${r === 1 ? 'gewinnt' : 'gewinnen'} auf Abwurf mit 8 oder mehr. `,
     'f.faster': (G, s) => `Mit ${t(G)} wärst du schneller (${sh(s)}), aber `,
     'f.more': (G, n, m) => `Mit ${t(G)} bleiben mehr nützliche Steine (${n} gegen ${m}), aber `,
     'e.qd2': r => `So oder so bist du bereit und wartest auf den, den du behältst (${r} übrig).`,
     'e.bad': (w, g, f) => `Wartesteine: ${ts(w)}; nur ${ts(g)} gewinnt mit ${F(f)} für 8 oder mehr.`,
-    'e.r': (v, f, w, r, mx) => [`Du bist bereit für ${F(f)}: ${ts(w)}, mit ${st(r)}, die auf Abwurf für 8 oder mehr ${r === 1 ? 'gewinnt' : 'gewinnen'}.`, `Bereit für ${F(f)} auf ${ts(w)} – bis zu ${mx} Punkte.`, `Du wartest auf ${ts(w)} – ein Sieg mit ${F(f)}.`][v],
+    'e.r': (v, f, w, r, mx) => [`Du bist bereit für ${F(f)}: ${ts(w)}, mit ${r} ${r === 1 ? 'Stein, der' : 'Steinen, die'} auf Abwurf für 8 oder mehr ${r === 1 ? 'gewinnt' : 'gewinnen'}.`, `Bereit für ${F(f)} auf ${ts(w)} – bis zu ${mx} Punkte.`, `Du wartest auf ${ts(w)} – ein Sieg mit ${F(f)}.`][v],
     'e.ish': (v, f, d) => `Für ${F(f)} bist du ${sh(d)} (${d}-Shanten).`,
     'e.plusR': (w, mx) => `Und du bist schon bereit auf ${ts(w)}, bis zu ${mx} auf Abwurf.`,
     'e.plusR0': (w, rx, tx) => `Der Form nach ist die Hand bereit, aber ${ts(w)} bringt auf Abwurf nur ${rx} (${tx} selbst gezogen).`,
@@ -120,10 +120,10 @@ module.exports = K => {
     'y.s1': f => `Auch diese Hand kann auf ${F(f)} gehen. Welcher Stein fliegt?`, 'y.s2': f => `Welcher Abwurf bringt dich ${F(f)} am nächsten?`, 'y.s3': f => `Teil die Hand nach ${F(f)} auf. Welcher Stein ist übrig?`, 'y.s4': f => `Welchen Stein braucht ${F(f)} nicht?`,
     'z.s0': 'Welchen Stein brauchst du am wenigsten? Wirf ihn ab.', 'z.s1': 'Wirf den Stein ab, der deine Hand am schnellsten voranbringt.', 'z.s2': 'Was fliegt aus dieser Hand?', 'z.s3': 'Welcher Abwurf hält dich am nächsten an bereit?', 'z.s4': 'Was wirfst du hier ab?',
     'v.a': (sd, d, k) => `${isS(sd)}; wirfst du ihn ab, ${brk(sd)}, und du bist ${sh(d)} (${keep(k)}).`,
-    'v.b': (sd, d) => `${isS(sd)}, also: Gibst du ihn her, ${brk(sd)} – ${sh(d)}.`,
+    'v.b': (sd, d) => `${isS(sd)}; gibst du ihn her, ${brk(sd)}: ${sh(d)}.`,
     'v.c': (sd, d) => `Wirfst du ${t(sd.J)} ab, ${brk(sd)}, und bereit rückt weiter weg (${sh(d)}).`,
     'v.lone': (J, d, k) => `${t(J)} wirkt allein, aber wirfst du ihn ab, bist du ${sh(d)} (${keep(k)}).`,
-    'v.s0': (J, k, n, u) => `Mit ${t(J)} bist du weiter ${sh(k.d)}, aber mit nur ${ukD(n, k.r)} (${u} mit ${or(k.A)}).`,
+    'v.s0': (J, k, n, u) => `Mit ${t(J)} bist du weiter ${sh(k.d)}, aber mit nur ${ukD(n, k.r)} (${u} mit Abwurf von ${or(k.A)}).`,
     'v.s1': (sd, J, k, n, df) => `${sd ? isS(sd) + '. ' : `${t(J)}: `}Wirfst du ihn ab, bist du weiter ${sh(k.d)}, aber ${or(k.A)} lässt ${df} mehr.`,
     'm.same': (J, n, u, r) => `${t(J)} liegt nah dran, lässt aber nur ${uk(n, r)} gegen ${u}.`,
     'm.worse': (J, d) => `Wirfst du ${t(J)} ab, bist du ${sh(d)}.`,
@@ -134,7 +134,7 @@ module.exports = K => {
     'h.e1two': (A, v) => [`${and(A)} sind beide einzelne Ehrensteine – jeder darf gehen.`, `Zwei einzelne Ehrensteine: ${and(A)} brauchen je zwei weitere, also darf jeder gehen.`][v],
     'h.e1one': (T, v) => [`${t(T)} ist ein einzelner Ehrenstein: Er braucht zwei gleiche, um einen Satz zu bilden.`, `Ehrensteine bilden keine Chows, also ist der einzelne ${t(T)} der nutzloseste Stein.`, `${t(T)} verbindet sich mit nichts. Lass ihn gehen, statt auf einen zweiten zu warten.`, `Ein Zahlenstein hat Nachbarn; der Ehrenstein ${t(T)} passt nur zu sich selbst.`][v],
     'h.e2mid': (J, pen, a0) => `Sogar der Randstein ${t(J)} zählt, wenn er die Randwartestellung ${tl(pen)} bildet; er bringt mehr als der einzelne ${t(a0)}, also fliegt diesmal der mittlere Stein.`,
-    'm.e2': (J, n, a0, u, r) => `Wirfst du ${t(J)} ab, bleiben ${uk(n, r)} (${u} mit ${t(a0)}).`,
+    'm.e2': (J, n, a0, u, r) => `Wirfst du ${t(J)} ab, bleiben ${uk(n, r)} (${u} mit Abwurf von ${t(a0)}).`,
     'h.e2pen': (a0, pen, need, J, nn, rs, v) => [`${t(a0)} ist das Ende einer Randwartestellung, die nur eine Sorte annimmt; der einzelne ${t(J)} passt noch in ${nn} Chows (${rs.join(', ')}), also fliegt zuerst der Rand.`, `Eine Randwartestellung ist eng, auch wenn sie verbunden ist: Wirf ${t(a0)} ab und behalte ${t(J)}, der in ${nn} Chows passt.`][v],
     'h.e2lone': (a0, J, an, edge, tn, rs, nn, v) => [`${t(a0)} und ${t(J)} sind beide allein, aber die ${an} passt nur in ${edge}, die ${tn} dagegen in ${rs.join(', ')}.`, `Der Randstein ${t(a0)} ergibt nur ${edge}; ${t(J)} kann ${rs.join(', ')} ergeben.`, `Von zwei Einzelsteinen fliegt zuerst der Rand: ${t(a0)} passt nur in ${edge}, ${t(J)} in ${rs.join(', ')}.`][v],
     'h.e3': (b, r, J, v) => [`Du hast ${gA(b)} aufgelöst und ${gA(r)} behalten. Der Abwurf von ${t(J)} würde diese offene Wartestellung zerbrechen.`, `${cap(gN(b))} nimmt nur eine Sorte an; der Abwurf von ${t(J)} würde ${gA(r)} zerbrechen, die zwei annimmt.`, `Die offene Wartestellung ${tl(r.ts)} nimmt zwei Sorten an, also bleibt ${t(J)}, und ${gN(b)} fliegt.`][v],
