@@ -246,6 +246,23 @@
   // the bamboo of 索子: a green stick with two joints
   const bamboo = (len, L) => { const g = new T.Group(), m = pl(0x2f9a5a, { rough: .55 }), j = L ? goldM() : pl(0x1e6a3c);
     put(g, cyl(.05, .05, len, m, 12), [0, len / 2, 0]); blob(g, m, [0, len, 0], [.05, .03, .05]); [.3, .68].forEach(k => put(g, tor(.052, .014, j), [0, len * k, 0], [Math.PI / 2, 0, 0])); return g; };
+  // ダイヤモンドゲーム (2026-11-30): the top boss IS the game — a big glass-marble body with a cat's-eye swirl, the six-pointed
+  // star of the board in gold on its belly, little marble hands and feet
+  function dmMarble(sp, tier) {
+    const L = tier >= 3, g = new T.Group(), c = sp.m.c || [0x2f6fd0, 0xbfe0ff, 0xffd34d];
+    const glass = pl(c[0], { under: shade(c[0], -.18), uk: .5, rough: .25, sheen: 0xffffff, sheenK: .5 }), sw = pl(c[1], { rough: .3 }), gold = L ? goldM() : pl(c[2], { rough: .35 });
+    const hc = V3(0, .95, 0), HR = [.86, .86, .82];
+    blob(g, glass, [hc.x, hc.y, hc.z], HR);
+    [-1, 1].forEach(s => { const t = put(g, tor(.84, .045, sw, Math.PI * .55), [0, .95, 0], [0, s * 1.15 + (s > 0 ? Math.PI : 0), Math.PI * .22]); t.scale.set(1, 1, .97); });   // the cat's-eye vane, on the sides (the face stays clear)
+    blob(g, fixed(0xffffff, { rough: .1, glow: .4 }), [-.34, 1.42, .55], [.12, .07, .04], [0, 0, .5]);   // a glass highlight
+    const sh = new T.Shape(); for (let k = 0; k < 12; k++) { const a = -Math.PI / 2 + k * Math.PI / 6, r = k % 2 ? .13 : .26; const x = Math.cos(a) * r, y = Math.sin(a) * r; k ? sh.lineTo(x, y) : sh.moveTo(x, y); }
+    const st = mesh(new T.ExtrudeGeometry(sh, { depth: .04, bevelEnabled: true, bevelThickness: .015, bevelSize: .015, bevelSegments: 2 }), gold); st.scale.setScalar(1.25); st.position.set(0, .5, .7); st.rotation.x = -.55; g.add(st);
+    [-1, 1].forEach(s => { blob(g, glass, [s * .3, .08, .3], [.17, .11, .2]); blob(g, sw, [s * .86, .9, .2], [.15, .15, .15]); });
+    if (tier >= 1) { const hg = new T.Group(); HATS.crown(hg, [c[2], 0xffffff], L); hg.scale.setScalar(.8); hg.position.set(0, 1.72, 0); g.add(hg); }
+    const eyes = face(g, ell(hc, HR), { er: .1, gap: .3, v: .3, eyes: 'bead', mouth: 'w', mw: .12, by: .12, bx: .17 });
+    g.userData.head = [1.0, .8, .1]; g.userData.top = [0, 1.9, .1, 0];
+    return alive(g, eyes);
+  }
 
   /* ドミノ (domino/, 2026-11-30): the Atlamo are built of the game — the guide dolphin and the UR lion ARE standing tiles (the blank
      top half is the face, the pips below), the others hold a real tile or wear a domino face on the belly. (pips: the classic
@@ -292,6 +309,7 @@
   }
   function build(sp, tier) {
     if (sp.m.mj === 'neko') return mjNeko(sp, tier);
+    if (sp.m.dmm) return dmMarble(sp, tier);
     if (sp.m.dm) return dmTileBody(sp, tier);
     const m = sp.m, A = AN[m.a] || AN.bear, L = tier >= 3, rank = sp.rank || 0;
     const g = new T.Group(), c = m.c || [0xffc890, 0xfff4e6, 0xff6b7a];
