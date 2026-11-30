@@ -4,7 +4,7 @@ MJLessonL10n.add('tr', {
   tile: { fmt: '{n} {s}', s: ['Karakter', 'Daire', 'Bambu'], h: ['Doğu', 'Güney', 'Batı', 'Kuzey', 'Beyaz', 'Yeşil', 'Kırmızı'] },
   sep: ', ', and: ' ve ', guide: 'Tavuskuşu',
   open: ['Doğru!', 'Aynen öyle!', 'Harika!', 'İyi yakaladın!'],
-  yaku: { riichi: 'riichi', pinfu: 'pinfu', tanyao: 'tanyao', iipeikou: 'iipeikou', haku: 'Beyaz', hatsu: 'Yeşil', chun: 'Kırmızı', seat_wind: 'koltuk rüzgârı', round_wind: 'tur rüzgârı', chiitoi: 'chiitoitsu', chanta: 'chanta', ittsu: 'ittsu', sanshoku: 'sanshoku', sanshoku_k: 'sanshoku doukou', toitoi: 'toitoi', sanankou: 'sanankou', shousangen: 'shousangen', honroutou: 'honroutou', honitsu: 'honitsu', junchan: 'junchan', ryanpeikou: 'ryanpeikou', chinitsu: 'chinitsu', dora: 'dora' },
+  yaku: { riichi: 'riichi', pinfu: 'pinfu', tanyao: 'tanyao', iipeikou: 'iipeikou', haku: 'Yakuhai: Beyaz', hatsu: 'Yakuhai: Yeşil', chun: 'Yakuhai: Kırmızı', seat_wind: 'koltuk rüzgârı', round_wind: 'tur rüzgârı', chiitoi: 'chiitoitsu', chanta: 'chanta', ittsu: 'ittsu', sanshoku: 'sanshoku doujun', sanshoku_k: 'sanshoku doukou', toitoi: 'toitoi', sanankou: 'sanankou', shousangen: 'shousangen', honroutou: 'honroutou', honitsu: 'honitsu', junchan: 'junchan', ryanpeikou: 'ryanpeikou', chinitsu: 'chinitsu', dora: 'dora' },
   tpl: {
     pung: '{X} taşı zaten tamamlanmış bir üçlü',
     pair: '{X} taşı bir çift, baş olmaya aday',

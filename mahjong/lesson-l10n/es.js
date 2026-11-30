@@ -3,7 +3,7 @@ MJLessonL10n.add('es', {
   tile: (t, f) => { const n = t >= 27 ? ['Este', 'Sur', 'Oeste', 'Norte', 'Blanco', 'Verde', 'Rojo'][t - 27] : (t % 9 + 1) + ' de ' + ['caracteres', 'círculos', 'bambú'][(t / 9) | 0]; return f === 'el' ? 'el ' + n : n; },   // ({X:el}: con artículo, todas las fichas son masculinas)
   sep: ', ', and: ' y ', pl: n => n === 1 ? 0 : 1, guide: 'Pavofichas',
   open: ['¡Correcto!', '¡Exacto!', '¡Muy bien!', '¡Bien visto!'],
-  yaku: { riichi: 'riichi', pinfu: 'pinfu', tanyao: 'tanyao', iipeikou: 'iipeikou', haku: 'Blanco', hatsu: 'Verde', chun: 'Rojo', seat_wind: 'viento propio', round_wind: 'viento de ronda', chiitoi: 'chiitoitsu', chanta: 'chanta', ittsu: 'ittsu', sanshoku: 'sanshoku', sanshoku_k: 'sanshoku doukou', toitoi: 'toitoi', sanankou: 'sanankou', shousangen: 'shousangen', honroutou: 'honroutou', honitsu: 'honitsu', junchan: 'junchan', ryanpeikou: 'ryanpeikou', chinitsu: 'chinitsu', dora: 'dora' },
+  yaku: { riichi: 'riichi', pinfu: 'pinfu', tanyao: 'tanyao', iipeikou: 'iipeikou', haku: 'Blanco', hatsu: 'Verde', chun: 'Rojo', seat_wind: 'viento del asiento', round_wind: 'viento de la ronda', chiitoi: 'chiitoitsu', chanta: 'chanta', ittsu: 'ittsu', sanshoku: 'sanshoku', sanshoku_k: 'sanshoku doukou', toitoi: 'toitoi', sanankou: 'sanankou', shousangen: 'shousangen', honroutou: 'honroutou', honitsu: 'honitsu', junchan: 'junchan', ryanpeikou: 'ryanpeikou', chinitsu: 'chinitsu', dora: 'dora' },
   tpl: {
     pung: 'el {X} ya forma un trío completo',
     pair: 'el {X} es una pareja, candidata a la cabeza',
