@@ -310,8 +310,8 @@
   const LEVELS = [null,
     { k: 'greedy', rnd: .55, noise: 260 }, { k: 'greedy', rnd: .35, noise: 200 }, { k: 'greedy', rnd: .22, noise: 160 }, { k: 'greedy', rnd: .12, noise: 120 },
     { k: 'greedy', rnd: .06, noise: 80 }, { k: 'search', d: 2, ms: 60, noise: 70 }, { k: 'search', d: 2, ms: 80, noise: 45 }, { k: 'search', d: 3, ms: 120, noise: 35 },
-    { k: 'search', d: 3, ms: 160, noise: 22 }, { k: 'search', d: 4, ms: 220, noise: 20 }, { k: 'search', d: 4, ms: 300, noise: 14 }, { k: 'search', d: 4, ms: 380, noise: 9 },
-    { k: 'search', d: 4, ms: 480, noise: 4 }, { k: 'search', d: 5, ms: 600, noise: 2 }, { k: 'search', d: 5, ms: 700, noise: 0, race: 1 }, { k: 'search', d: 6, ms: 900, noise: 0, race: 1 },
+    { k: 'search', d: 3, ms: 160, noise: 22 }, { k: 'search', d: 3, ms: 220, noise: 12 }, { k: 'search', d: 4, ms: 300, noise: 32 }, { k: 'search', d: 4, ms: 380, noise: 8 },
+    { k: 'search', d: 4, ms: 480, noise: 0 }, { k: 'search', d: 5, ms: 600, noise: 0 }, { k: 'search', d: 5, ms: 700, noise: 0, race: 1 }, { k: 'search', d: 6, ms: 900, noise: 0, race: 1 },
     { k: 'search', d: 6, ms: 1100, noise: 0, race: 1 }, { k: 'search', d: 7, ms: 1500, noise: 0, race: 1 }, { k: 'search', d: 7, ms: 2200, noise: 0, race: 1 }, { k: 'search', d: 8, ms: 3200, noise: 0, race: 1 }];
   try { if (typeof process !== 'undefined' && process.env && process.env.DM_LV) { const o = JSON.parse(process.env.DM_LV); for (const k in o) LEVELS[k] = Object.assign({}, LEVELS[k], o[k]); } } catch (e) {}   // (tools: try other level settings)
   let RNG = Math.random; function setRng(f) { RNG = f || Math.random; }
