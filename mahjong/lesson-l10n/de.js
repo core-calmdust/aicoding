@@ -202,7 +202,7 @@ MJLessonL10n.add('de', {
     'e6.beats.0.say': 'Welcher Abwurf macht dich Tenpai?',
     'e6.beats.0.good': 'Tenpai! Das Paar Bambus 9 und Zeichen 3-4, das auf 2 oder 5 wartet.',
     'w1.title': 'Beidseitige Wartestellung',
-    'w1.point': 'Die gute Grundwartung',
+    'w1.point': 'Die gute Grund-Wartestellung',
     'w1.intro.0': 'Wartestellungen sind verschieden. Eine beidseitige Wartestellung deckt zwei Steinarten ab: bis zu 8 Steine.',
     'w1.beats.0.say': 'Wirf die 3 ab für beidseitig 5-6 (4 oder 7), oder die 6 für die Lücke 3-5 (nur 4). Welche?',
     'w1.beats.0.good': 'Richtig! Die beidseitige Wartestellung gewinnt mit doppelt so vielen Steinen.',

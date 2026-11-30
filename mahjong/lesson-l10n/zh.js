@@ -3,7 +3,7 @@ MJLessonL10n.add('zh', {
   tile: { fmt: '{n}{s}', s: ['万', '筒', '索'], h: ['东', '南', '西', '北', '白', '发', '中'] },
   sep: '、', guide: '孔雀牌',
   open: ['正确！', '没错！', '漂亮！', '眼光真好！'],
-  yaku: { riichi: '立直', pinfu: '平和', tanyao: '断幺九', iipeikou: '一杯口', haku: '役牌白', hatsu: '役牌发', chun: '役牌中', seat_wind: '自风', round_wind: '场风', chiitoi: '七对子', chanta: '混全带幺九', ittsu: '一气通贯', sanshoku: '三色同顺', sanshoku_k: '三色同刻', toitoi: '对对和', sanankou: '三暗刻', shousangen: '小三元', honroutou: '混老头', honitsu: '混一色', junchan: '纯全带幺九', ryanpeikou: '二杯口', chinitsu: '清一色', dora: '宝牌' },
+  yaku: { riichi: '立直', pinfu: '平和', tanyao: '断幺九', iipeikou: '一杯口', haku: '役牌 白', hatsu: '役牌 发', chun: '役牌 中', seat_wind: '自风', round_wind: '场风', chiitoi: '七对子', chanta: '混全带幺九', ittsu: '一气通贯', sanshoku: '三色同顺', sanshoku_k: '三色同刻', toitoi: '对对和', sanankou: '三暗刻', shousangen: '小三元', honroutou: '混老头', honitsu: '混一色', junchan: '纯全带幺九', ryanpeikou: '二杯口', chinitsu: '清一色', dora: '宝牌' },
   tpl: {
     pung: '{X}已经是完成的刻子',
     pair: '{X}是对子，可以当雀头',

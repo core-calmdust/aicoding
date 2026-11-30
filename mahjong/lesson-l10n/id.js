@@ -3,7 +3,7 @@ MJLessonL10n.add('id', {
   tile: { fmt: '{n} {s}', s: ['Karakter', 'Bulatan', 'Bambu'], h: ['Timur', 'Selatan', 'Barat', 'Utara', 'Putih', 'Hijau', 'Merah'] },
   sep: ', ', and: ' dan ', guide: 'Meraktile',
   open: ['Benar!', 'Tepat!', 'Mantap!', 'Jeli sekali!'],
-  yaku: { riichi: 'riichi', pinfu: 'pinfu', tanyao: 'tanyao', iipeikou: 'iipeikou', haku: 'Putih', hatsu: 'Hijau', chun: 'Merah', seat_wind: 'angin kursi', round_wind: 'angin ronde', chiitoi: 'chiitoitsu', chanta: 'chanta', ittsu: 'ittsu', sanshoku: 'sanshoku', sanshoku_k: 'sanshoku doukou', toitoi: 'toitoi', sanankou: 'sanankou', shousangen: 'shousangen', honroutou: 'honroutou', honitsu: 'honitsu', junchan: 'junchan', ryanpeikou: 'ryanpeikou', chinitsu: 'chinitsu', dora: 'dora' },
+  yaku: { riichi: 'riichi', pinfu: 'pinfu', tanyao: 'tanyao', iipeikou: 'iipeikou', haku: 'Yakuhai: Putih', hatsu: 'Yakuhai: Hijau', chun: 'Yakuhai: Merah', seat_wind: 'angin kursi', round_wind: 'angin ronde', chiitoi: 'chiitoitsu', chanta: 'chanta', ittsu: 'ittsu', sanshoku: 'sanshoku doujun', sanshoku_k: 'sanshoku doukou', toitoi: 'toitoi', sanankou: 'sanankou', shousangen: 'shousangen', honroutou: 'honroutou', honitsu: 'honitsu', junchan: 'junchan', ryanpeikou: 'ryanpeikou', chinitsu: 'chinitsu', dora: 'dora' },
   tpl: {
     pung: '{X} sudah menjadi pung yang lengkap',
     pair: '{X} adalah pasangan, calon kepala',

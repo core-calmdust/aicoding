@@ -74,10 +74,10 @@
     zh: ['规则课程', '共9步，在真正的牌桌上边玩边学', '合格'], 'zh-TW': ['規則課程', '共9步，在真正的牌桌上邊玩邊學', '合格'], ko: ['룰 코스', '전 9단계, 진짜 탁자에서 치면서 배워요', '합격'],
     es: ['Curso de reglas', '9 pasos, aprendiendo a jugar en una mesa de verdad', 'Aprobado'], fr: ['Cours des règles', '9 étapes, pour apprendre en jouant à une vraie table', 'Réussi'],
     de: ['Regelkurs', '9 Schritte, gelernt beim Spielen an einem echten Tisch', 'Bestanden'], pt: ['Curso de regras', '9 passos, aprendendo a jogar numa mesa de verdade', 'Aprovado'],
-    ru: ['Курс правил', '9 шагов: учимся, играя за настоящим столом', 'Пройдено'], tr: ['Kurallar kursu', '9 adım, gerçek bir masada oynayarak öğren', 'Geçti'],
-    ar: ['دورة القواعد', '9 خطوات، تتعلّمها باللعب على طاولة حقيقية', 'ناجح'], hi: ['नियमों का कोर्स', '9 क़दम, असली मेज़ पर खेलते हुए सीखो', 'पास'], id: ['Kursus aturan', '9 langkah, belajar sambil bermain di meja sungguhan', 'Lulus'] };
+    ru: ['Курс правил', '9 шагов: учимся, играя за настоящим столом', 'Пройдено'], tr: ['Kural kursu', '9 adım, gerçek bir masada oynayarak öğren', 'Geçti'],
+    ar: ['دورة القواعد', '9 خطوات، تتعلّمها باللعب على طاولة حقيقية', 'ناجح'], hi: ['नियम कोर्स', '9 क़दम, असली मेज़ पर खेलते हुए सीखो', 'पास'], id: ['Kursus aturan', '9 langkah, belajar sambil bermain di meja sungguhan', 'Lulus'] };
   const L10N = l => !/^(ja|en)$/.test(l) && RTX[l];   // (a language whose lesson texts are in mahjong/lesson-l10n/<l>.js)
-  const l10nLoad = l => (window.MJLessonL10n ? Promise.resolve() : new Promise((ok, ng) => { const sc = document.createElement('script'); sc.src = '../mahjong/lesson-l10n.js?v=2'; sc.onload = ok; sc.onerror = ng; document.head.appendChild(sc); }))
+  const l10nLoad = l => (window.MJLessonL10n ? Promise.resolve() : new Promise((ok, ng) => { const sc = document.createElement('script'); sc.src = '../mahjong/lesson-l10n.js?v=3'; sc.onload = ok; sc.onerror = ng; document.head.appendChild(sc); }))
     .then(() => window.MJLessonL10n && MJLessonL10n.need(l));
   function rulesSheet(l) {
     l = l || document.documentElement.lang || 'ja';
