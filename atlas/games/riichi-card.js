@@ -37,7 +37,20 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const tx = (k, l) => (TX[k] && (TX[k][l] || TX[k].en)) || k;
   const LVD = { ja: ['ルールを覚えたての人向け。鳴きもリーチも素直', '役を意識して手を進める', '押し引きを覚えた中級者', '守りも攻めも手ごわい上級者', '牌効率も読みも鋭い最強クラス'],
-    en: ['For those who just learned the rules — plain calls and riichi', 'Builds hands with yaku in mind', 'Knows when to push and when to fold', 'Tough in attack and defence', 'Sharp efficiency and reads — the strongest'] };
+    en: ['For those who just learned the rules — plain calls and riichi', 'Builds hands with yaku in mind', 'Knows when to push and when to fold', 'Tough in attack and defence', 'Sharp efficiency and reads — the strongest'],
+    // (2026-11-30) the other 12 languages (the game's own words: riichi/i18n/<lang>.js)
+    zh: ['适合刚学会规则的人，鸣牌和立直都很直接', '会考虑役来推进手牌', '懂得进攻与防守取舍的中级者', '攻守都难缠的高手', '牌效与读牌都很犀利的最强等级'],
+    'zh-TW': ['適合剛學會規則的人，鳴牌和立直都很直接', '會考慮役來推進手牌', '懂得進攻與防守取捨的中級者', '攻守都難纏的高手', '牌效與讀牌都很犀利的最強等級'],
+    ko: ['규칙을 막 익힌 사람용. 울기도 리치도 솔직하다', '역을 의식하며 패를 진행한다', '밀고 당기기를 익힌 중급자', '공격도 수비도 까다로운 상급자', '패 효율도 읽기도 날카로운 최강 클래스'],
+    es: ['Para quien acaba de aprender: llamadas y riichi sin malicia', 'Arma la mano pensando en los yaku', 'Sabe cuándo atacar y cuándo retirarse', 'Duro en ataque y en defensa', 'Eficiencia y lectura afiladas: el más fuerte'],
+    fr: ['Pour qui vient d’apprendre les règles — appels et riichi sans malice', 'Construit sa main en pensant aux yaku', 'Sait quand attaquer et quand se replier', 'Coriace en attaque comme en défense', 'Efficacité et lecture affûtées — le plus fort'],
+    pt: ['Para quem acabou de aprender — chamadas e riichi sem malícia', 'Monta a mão pensando nos yaku', 'Sabe quando atacar e quando recuar', 'Duro no ataque e na defesa', 'Eficiência e leitura afiadas — o mais forte'],
+    de: ['Für alle, die die Regeln gerade gelernt haben – schlichte Ansagen und Riichi', 'Baut die Hand mit Blick auf Yaku', 'Weiß, wann angreifen und wann aussteigen', 'Zäh in Angriff und Abwehr', 'Scharfe Effizienz und Analyse – der Stärkste'],
+    ru: ['Для тех, кто только выучил правила: простые открытия и риичи', 'Собирает руку с прицелом на яку', 'Знает, когда давить и когда сбрасываться в защиту', 'Опасен и в атаке, и в защите', 'Точная эффективность и чтение — сильнейший'],
+    tr: ['Kuralları yeni öğrenenler için — açmaları ve riichi’si sade', 'Elini yaku’ları düşünerek kurar', 'Ne zaman saldırıp ne zaman çekileceğini bilir', 'Hücumda da savunmada da zorlu', 'Keskin verim ve okuma — en güçlüsü'],
+    id: ['Untuk yang baru belajar aturan — panggilan dan riichi apa adanya', 'Menyusun tangan dengan memikirkan yaku', 'Tahu kapan menyerang dan kapan mundur', 'Tangguh menyerang dan bertahan', 'Efisiensi dan bacaan tajam — yang terkuat'],
+    hi: ['नियम अभी सीखने वालों के लिए — कॉल और रीची सीधे-सादे', 'याकु ध्यान में रखकर हाथ बनाता है', 'जानता है कब आगे बढ़ना है और कब बचाव करना है', 'हमले और बचाव दोनों में कड़ा', 'टाइल दक्षता और पढ़ने में तेज़ — सबसे मज़बूत'],
+    ar: ['لمن تعلّم القواعد للتو — نداءات وريتشي بلا مكر', 'يبني يده واضعًا الياكو في حسابه', 'يعرف متى يهاجم ومتى ينسحب', 'عنيد في الهجوم والدفاع', 'كفاءة وقراءة حادّتان — الأقوى'] };
   function save() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
   const go = q => { if (window.AtlasLoading) AtlasLoading.show(document.documentElement.lang); setTimeout(() => { location.href = '../riichi/?go=' + q; }, 300); };   // (the curtain first, as a full game opens: the game page shows the same one until its table is up)
   const lenQ = z => '&len=' + (+z === 2 ? 'south' : 'east');
@@ -117,7 +130,7 @@
       go('free' + lenQ(o.size) + '&lv=' + Math.max(1, Math.min(10, o.lv || 4)));
     },
     lsList: (k, l) => lsList(k, l), lsTitle: (k, l) => tx(k === 'rules' ? 'rulesC' : 'lessons', l),
-    lsHead: { guide: '../images/atlas/av/peacock-0.webp', name: { ja: '麻雀', en: 'Riichi Mahjong' } },
+    lsHead: { guide: '../images/atlas/av/peacock-0.webp', name: N('麻雀', 'Riichi Mahjong', '立直麻将', '리치 마작', 'Mahjong riichi', 'Mahjong riichi', 'Mahjong riichi', 'Riichi-Mahjong', 'रीची माहजोंग', 'ماجونغ ريتشي', 'Риичи-маджонг', '立直麻將', 'Mahjong Riichi', 'Riichi Mahjong') },
     extLabel: (m, l, opp) => m === 'lesson' ? tx('cont', l) : m === 'rated' && opp === 'online' ? tx('toOnline', l) : tx('start', l),
     rtNow(opp, l) {   // レート戦: AI = the 段位 (riichi-v1 .rank, rank.js), オンライン = no local copy of the rating — nothing shown
       if (opp === 'online' || !window.MJRank) return null;
