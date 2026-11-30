@@ -199,13 +199,13 @@
       if (!M) return;
       const drawB = G && !G.over && G.turn === 0 && !busy && MT.legal(G).some(m => m.t === 'draw') ? `<button type="button" class="btn dmb" data-dm="draw">${esc(t('btn.draw'))}</button>` : '';
       const st = G && G.open >= 0 ? `<span class="dmm mtdbl">${esc(t('mt.coverNow', { v: G.trains[G.open].end }))}</span>` : `<span class="dmm">${esc(t('hud.bone', { n: G ? G.bone.length : 0 }))}</span>`;
-      ctx.hud(`<span class="dmhud">${st}${drawB}</span>`);
+      if (ctx.hud) ctx.hud(`<span class="dmhud">${st}${drawB}</span>`);
       sideList();
       if (ctx.onTurn) ctx.onTurn(G && !G.over ? (G.turn === 0 ? 0 : 1) : -1, { human: G && !G.over && G.turn === 0, ply: G ? G.log.length : 0 });
     }
 
     /* ---------- marks ---------- */
-    const glowM = new TH.MeshBasicMaterial({ color: 0x3df59a, transparent: true, opacity: .55, depthWrite: false, toneMapped: false });
+    const glowM = new TH.MeshBasicMaterial({ color: 0x8dffc0, transparent: true, opacity: .95, depthWrite: false, toneMapped: false });   // (brighter than the 28-tile table's: the tiles are busier)
     const hintM = new TH.MeshBasicMaterial({ color: 0xff3d7f, transparent: true, opacity: .6, depthWrite: false, toneMapped: false });
     const selM = new TH.MeshBasicMaterial({ color: 0xffc23d, transparent: true, opacity: .7, depthWrite: false, toneMapped: false });
     const dblM = new TH.MeshBasicMaterial({ color: 0xff3d55, transparent: true, opacity: .7, depthWrite: false, toneMapped: false });
@@ -214,8 +214,9 @@
       const h = new TH.Path(), iw = X.TL / 2 + .012, id = X.TW / 2 + .012; h.moveTo(-iw, -id); h.lineTo(-iw, id); h.lineTo(iw, id); h.lineTo(iw, -id); h.closePath(); s.holes.push(h); const g = new TH.ShapeGeometry(s, 6); g.rotateX(-Math.PI / 2); return g; })();
     const boxGeo = new TH.BoxGeometry(X.TL - .02, X.TH, X.TW - .02);
     const rings = [];
+    let pulseT = 0; const pulse = () => { if (stopped || !rings.length) { pulseT = 0; return; } glowM.opacity = .62 + .33 * Math.sin(performance.now() / 230); if (T3.kick) T3.kick(90); pulseT = setTimeout(() => requestAnimationFrame(pulse), 60); };
     function clearMarks() { rings.splice(0).forEach(r => { if (r.parent) r.parent.remove(r); }); ghosts.forEach(g => { if (g.parent) g.parent.remove(g); }); ghosts = []; }
-    function ringOn(g, m) { const r = new TH.Mesh(ringGeo, m); r.position.y = X.TH + .004; r.renderOrder = 4; g.add(r); rings.push(r); return r; }
+    function ringOn(g, m) { const r = new TH.Mesh(ringGeo, m); r.position.y = X.TH + .004; r.renderOrder = 4; g.add(r); rings.push(r); if (!pulseT) pulse(); return r; }
     function myPlays() { return G && !G.over && G.turn === 0 ? MT.legal(G).filter(m => m.t === 'play') : []; }
     function showMarks() {
       clearMarks();
@@ -408,7 +409,7 @@
         const p = pg();
         if (p.act === 'lesson') { const R = GD.judge(step, G, m); played = true; sayG(R.say); SND[R.ok ? 'score' : 'knock'](5); buttons(); if (R.ok) later(() => { if (played) go(step + 1); }, 3400); return; }
         if (p.until && !p.until(G)) { marksG(); if (p.mid) sayG(p.mid); return; }
-        if (MT.legal(G)[0].t === 'pass' && p.act === 'draw') { await sleep(500); await doMove({ t: 'pass' }); return; }
+        if (G.turn === 0 && MT.legal(G)[0].t === 'pass' && p.act === 'draw') { await sleep(500); await doMove({ t: 'pass' }); return; }
         finishG(p.done);
       }
       const onGuideClick = e => {

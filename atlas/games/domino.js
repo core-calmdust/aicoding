@@ -416,10 +416,17 @@
   const lessons = {
     list(kind, lang) {
       const DL = window.DominoLessons; if (!DL) return [];
+      const mt = window.MexLearn && window.DOMINO_MTLS ? (() => { const o = DL.load(); return MexLearn.LIST.filter(k => k === 'mtrules' || DOMINO_MTLS.some(x => x.id === k)).map(k => ({ key: k, cat: 'mt', catName: tx(lang, 'rule.mexican'), title: tx(lang, k === 'mtrules' ? 'mt.c.title' : 'mt.l.' + k.slice(2) + '.t'), sub: tx(lang, k === 'mtrules' ? 'mt.c.sub' : 'mt.l.' + k.slice(2) + '.d'), st: o[k] && o[k].pass ? 'pass' : o[k] ? 'try' : '' })); })() : [];
       const o = DL.load(), cat = L => L.r === 'fives' ? 'fives' : L.r === 'partner' ? 'pair' : 'base';
-      return DL.all().map((L, i) => ({ key: L.id, cat: cat(L), catName: tx(lang, cat(L) === 'base' ? 'rule.block' : cat(L) === 'fives' ? 'rule.fives' : 'rule.partner'), title: tx(lang, 'ls.' + L.id + '.t'), sub: tx(lang, 'ls.' + L.id + '.d'), st: o[L.id] && o[L.id].pass ? 'pass' : o[L.id] ? 'try' : '', tag: String(i + 1) }));
+      return DL.all().map((L, i) => ({ key: L.id, cat: cat(L), catName: tx(lang, cat(L) === 'base' ? 'rule.block' : cat(L) === 'fives' ? 'rule.fives' : 'rule.partner'), title: tx(lang, 'ls.' + L.id + '.t'), sub: tx(lang, 'ls.' + L.id + '.d'), st: o[L.id] && o[L.id].pass ? 'pass' : o[L.id] ? 'try' : '', tag: String(i + 1) })).concat(mt);
     },
     start(ctx) {
+      if (String(ctx.key || '').startsWith('mt') && window.MexLearn && window.DominoMT3D) {   // メキシカン・トレイン: its own table in the guided mode
+        const GD = MexLearn.guide(ctx.key, ctx.lang, (k, v) => tx(ctx.lang, k, v), ctx.onDone); if (!GD) return null;
+        GD.end = () => { if (ctx.onList) ctx.onList('list'); else if (ctx.onExit) ctx.onExit(); };
+        if (ctx.key === 'mtrules') GD.endLabel = () => tx(ctx.lang, 'ls.list');
+        return window.DominoMT3D.start(ctx, { tx, SND, CSS, players: GD.pages[0].G().n, GUIDE: GD });
+      }
       const DL = window.DominoLessons, o = DL.load(), lang = ctx.lang, T = (k, v) => tx(lang, k, v);
       const L = DL.byId(ctx.key) || DL.all().find(x => !(o[x.id] && o[x.id].pass)) || DL.all()[0];
       const probs = [L.warm].concat(L.probs);
