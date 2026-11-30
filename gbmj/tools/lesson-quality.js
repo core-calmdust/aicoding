@@ -204,7 +204,7 @@ for (const L of LS) {
     if (['count', 'wait', 'call', 'pay'].includes(L.cat)) for (const [si, st] of L.stages.entries()) for (const x of st.steps) if (x.k === 'quiz' || x.k === 'task') for (const [k, w] of Object.entries(x.why || {})) if (w.ja.length > 25 && w.en.length < w.ja.length * 0.9) ng(L.id, si, 'English reason much shorter than Japanese: ' + w.en.slice(0, 40)); }
   if (L.cat === 'wait') L.stages.forEach((st, i) => st.steps.forEach(x => { if ((x.k === 'task' || x.k === 'quiz') && !x.say.ja.includes('ロン')) ng(L.id, i, 'wait question does not say ron'); }));
   if (['count', 'wait', 'call', 'pay'].includes(L.cat)) for (const [si, st] of L.stages.entries()) for (const x of st.steps) for (const o of [x.say, x.good, x.bad].concat(Object.values(x.why || {}), x.opts || [])) if (o && o.en) {   // (番の狙い方・手の進め方は担当が別：p1・p9 の導入に「Fully Concealed (2)」が残る)
-    if (/\b1 (tiles|flowers|points|pts)\b/.test(o.en) || /\b\d+ \d+-point\b/.test(o.en) || /^\[[^\]]+\] also gets you ready/.test(o.en) || /The gap to/.test(o.en) || /\ba (8|11|18|8\d)\b/.test(o.en)) ng(L.id, si, 'English number: ' + o.en.slice(0, 60));
+    if (/\b1 (tiles|flowers|points|pts)\b/.test(o.en) || /\b\d+ \d+-point\b/.test(o.en) || /^\[[^\]]+\] also gets you ready/.test(o.en) || /The gap to/.test(o.en) || /gives \[[^\]]+\] scores/.test(o.en) || /\ba (8|11|18|8\d)\b/.test(o.en)) ng(L.id, si, 'English number: ' + o.en.slice(0, 60));
     if (/Fully Concealed( Hand)? \(2\)|(?<!Fully )Concealed Hand \(4\)|Self-drawn concealed|concealed Self-drawn/i.test(o.en)) ng(L.id, si, 'English fan name swapped: ' + o.en.slice(0, 60)); }
 }
 require('./lesson-quality-plan.js')(LS, ng, { P, NM, counts, famDist, spd, SHJ, len });
