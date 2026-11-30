@@ -91,10 +91,11 @@ for (const L of LS) {
         let f;
         if (L.cat === 'plan') {
           const pairUk = cc => { let n = 0; for (let y = 0; y < 34; y++) if (cc[y] === 1 || cc[y] === 3) n += 4 - cc[y]; return n; };   // 七対は同じ近さなら待ち・受け入れの多い方（2枚以上の差）
-          f = cc => x.th === 'qd' ? famDist('qd', cc) * 100 - pairUk(cc) / 2 : famDist(x.th, cc); const v = types.map(t => [t, after(t)]), best = Math.min(...v.map(r => r[1]));
+          const CH = ['sstx', 'hl', 'ql', 'sbg', 'ysbg'].includes(x.th), planUk = cc => { const d = famDist(x.th, cc); let n = 0; for (let y = 0; y < 34; y++) if (cc[y] < 4) { cc[y]++; if (famDist(x.th, cc) < d) n += 5 - cc[y]; cc[y]--; } return n; };   // 順子の番の一向聴は、同じ距離なら目標が進む牌の多い方（4枚以上の差）
+          f = cc => x.th === 'qd' ? famDist('qd', cc) * 100 - pairUk(cc) / 2 : CH && famDist(x.th, cc) === 1 ? 1000 - planUk(cc) / 4 : CH ? famDist(x.th, cc) * 1000 : famDist(x.th, cc); const v = types.map(t => [t, after(t)]), best = Math.min(...v.map(r => r[1]));
           const got = v.filter(r => r[1] === best).map(r => r[0]).sort().join(); if (got !== ans.slice().sort().join()) ng(L.id, i, '① plan answer ' + x.ok.d + ' engine ' + got.split(',').map(Number).map(NM).join(' '));
           const second = Math.min(...v.filter(r => !ans.includes(r[0])).map(r => r[1])); if (second - best < 1) ng(L.id, i, '② plan margin');
-          for (const [t, d0] of v) if (!ans.includes(t)) { const d = x.th === 'qd' ? Math.round(d0 / 100) : d0, w = x.why && x.why[NM(t)]; if (w && !w.ja.includes(SHJ(d))) ng(L.id, i, '⑧ reason for ' + NM(t) + ' says other than ' + SHJ(d)); }
+          for (const [t, d0] of v) if (!ans.includes(t)) { const d = x.th === 'qd' ? Math.round(d0 / 100) : CH ? Math.round(d0 / 1000) : d0, w = x.why && x.why[NM(t)]; if (w && !w.ja.includes(SHJ(d))) ng(L.id, i, '⑧ reason for ' + NM(t) + ' says other than ' + SHJ(d)); }
           f = cc => spd(cc, x.th === 'qd'); const g = types.map(t => [t, after(t)]); const gb = g.reduce((m, r) => r[1][0] < m[0] || (r[1][0] === m[0] && r[1][1] > m[1]) ? r[1] : m, [99, 0]);
           if (!g.filter(r => r[1][0] === gb[0] && r[1][1] === gb[1]).some(r => ans.includes(r[0]))) differs++;   // 速さ（七対もふくむ。七対のレッスンは4面子1雀頭）だけで選ぶ牌と答えがちがう
         } else if (L.cat === 'eff') {
