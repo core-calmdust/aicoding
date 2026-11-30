@@ -168,8 +168,15 @@
   const isWolf = (S, id) => S.wolves.includes(id);
   const wolvesAlive = S => S.people.filter(p => p.alive && p.role === 'wolf');
   // 物語ごとの手直し（2026-11-26 ユーザー：霧鐘村・北辰号の中級がまだ易しい）。配役は変えず、嘘の巧さと村の推理だけを締める
-  const TUNE = { tomoshibi: { 4: { cunning: .75, neg: .55, plant: .42 } }, kirigane: { 1: { wit: .1, npcFind: .12 }, 3: { wit: .07, sway: .67 }, 4: { wit: .09, sway: .7 } }, hokushin: { 1: { wit: .1, npcFind: .12 }, 3: { wit: .09, sway: .72 }, 4: { wit: .07, sway: .64 } }, nekonaki: { 1: { cunning: .4, wit: .22, npcFind: .16, sway: 1.05 }, 3: { wit: .06, sway: .65 }, 4: { wit: .07, sway: .65, hide: { mad: [1, 3, 2, 0] } } },
-    kiteki: { 3: { neg: .5, plant: .38, wit: .16, sway: .9 }, 4: { cunning: .7, neg: .55, plant: .42, hide: { mad: [4, 4, 1, 0] } } }, shirane: { 4: { neg: .62, plant: .5, hide: { mad: [3, 5, 1, 0] } } } }, TD = {};
+  // 物語ごとの手直し（2026-11-30：探偵の勝率を 標準85〜90%・中級80〜85%・上級75〜80%・悪夢70〜75% に合わせて tools/tune.js で探した値）
+  const TUNE = {
+    tomoshibi: {0: {foxLair: 0.97, trace2: 0.8, wit: 0.15, sway: 1.15}, 1: {trace2: 0.8, wit: 0.236, neg: 0.333, plant: 0.25, cunning: 0.474, sway: 1.187, npcFind: 0.177}, 2: {trace2: 1, wit: 0.347, neg: 0.2, plant: 0.1, cunning: 0.138, sway: 1.3, npcFind: 0.244}, 3: {trace2: 0.9, wit: 0.138, neg: 0.506, plant: 0.375, cunning: 0.738, sway: 0.844, npcFind: 0.169}, 4: {cunning: 0.637, neg: 0.456, plant: 0.345, trace2: 0.75, wit: 0.138, sway: 0.844, npcFind: 0.149}},
+    kirigane: {1: {wit: 0.1, npcFind: 0.12}, 2: {trace2: 0.425, wit: 0.141, neg: 0.647, plant: 0.488, cunning: 0.756, sway: 0.853, npcFind: 0.141}, 3: {wit: 0.07, sway: 0.67}, 4: {wit: 0.106, sway: 0.741, trace2: 0.666, neg: 0.659, plant: 0.517, cunning: 0.851, npcFind: 0.138}},
+    hokushin: {1: {wit: 0.114, npcFind: 0.127, trace2: 0.556, neg: 0.485, plant: 0.372, cunning: 0.658, sway: 1.035}, 3: {wit: 0.09, sway: 0.72}, 4: {wit: 0.103, sway: 0.722, trace2: 0.731, neg: 0.618, plant: 0.484, cunning: 0.802, npcFind: 0.146}},
+    nekonaki: {0: {trace2: 0.8, wit: 0.125, neg: 0.313, plant: 0.25, cunning: 0, sway: 1.188, npcFind: 0.138}, 1: {cunning: 0.231, wit: 0.276, npcFind: 0.188, sway: 1.191, trace2: 0.725, neg: 0.379, plant: 0.288}, 2: {trace2: 0.575, wit: 0.179, neg: 0.553, plant: 0.412, cunning: 0.644, sway: 0.947, npcFind: 0.159}, 3: {wit: 0.06, sway: 0.65}, 4: {wit: 0.089, sway: 0.697, hide: {mad: [1, 3, 2, 0]}, trace2: 0.675, neg: 0.653, plant: 0.513, cunning: 0.844, npcFind: 0.139}},
+    kiteki: {0: {trace2: 0.95, wit: 0.163, neg: 0.219, plant: 0.175, cunning: 0, sway: 1.281, npcFind: 0.156}, 1: {trace2: 1, wit: 0.291, neg: 0.2, plant: 0.138, cunning: 0.306, sway: 1.3, npcFind: 0.206}, 2: {trace2: 1, wit: 0.308, neg: 0.231, plant: 0.155, cunning: 0.257, sway: 1.269, npcFind: 0.224}, 3: {neg: 0.465, plant: 0.352, wit: 0.174, sway: 0.935, trace2: 0.806, cunning: 0.808, npcFind: 0.157}, 4: {cunning: 0.63, neg: 0.492, plant: 0.373, hide: {mad: [4, 4, 1, 0]}, trace2: 0.694, wit: 0.123, sway: 0.808, npcFind: 0.142}},
+    shirane: {1: {trace2: 0.425, wit: 0.141, neg: 0.567, plant: 0.438, cunning: 0.756, sway: 0.953, npcFind: 0.131}, 2: {trace2: 0.556, wit: 0.174, neg: 0.565, plant: 0.422, cunning: 0.658, sway: 0.935, npcFind: 0.157}, 4: {neg: 0.526, plant: 0.425, hide: {mad: [3, 5, 1, 0]}, trace2: 0.75, wit: 0.138, cunning: 0.788, sway: 0.844, npcFind: 0.149}}
+  }, TD = {};
   function tuneOf(story, i) { const t = TUNE[story] && TUNE[story][i]; if (!t) return DIFF[i]; const k = story + i; return TD[k] || (TD[k] = Object.assign({}, DIFF[i], t, t.hide ? { hide: Object.assign({}, DIFF[i].hide, t.hide) } : {})); }
   const diffOf = S => tuneOf(S.story, S.diff);
 
@@ -185,7 +192,7 @@
     for (const p of live) {
       pos[p.id] = p.home;
       if (p.secret && !p.isPlayer && rnd(S) < p.secret.p) pos[p.id] = p.secret.loc;
-      if (p.role === 'fox') pos[p.id] = story.foxLoc && rnd(S) < (S.rules === 'immoral' && diffOf(S).easy ? .95 : .85) ? story.foxLoc : p.home;   // (霧笛座の入門: the fox keeps to its lair almost every night)   // the fox keeps its own night at the shrine
+      if (p.role === 'fox') pos[p.id] = story.foxLoc && rnd(S) < (diffOf(S).foxLair || (S.rules === 'immoral' && diffOf(S).easy ? .95 : .85)) ? story.foxLoc : p.home;   // foxLair: a story's own override (2026-11-30)   // (霧笛座の入門: the fox keeps to its lair almost every night)   // the fox keeps its own night at the shrine
     }
     if (act.stake) pos.you = act.stake;
     // the wolves choose
@@ -1456,5 +1463,5 @@
   }
 
   const isFox = (S, id) => (person(S, id) || {}).role === 'fox';
-  root.WLEngine = { ROLE, SETUP, SETUPS, setupOf, RS, PUB, isFox, foxView, DIFF, CATS, newGame, night, meeting, voteRound, exile, check, score, search, ask, present, playerClaim, playerResults, callOut, callEvidence, contradictions, pointOut, dodge, dodgeTalk, near, canSee, statements, evidence, clashEvidence, judgeClash, defendEvidence, judgeDefend, askDivine, askGuard, askHide, testimony, analyze, opinion, suspicion, npcSearch, canConfront, fitsTraces, person, alive, isWolf, rnd, pick, shuffle };
+  root.WLEngine = { TUNE, retune: () => { for (const k in TD) delete TD[k]; }, ROLE, SETUP, SETUPS, setupOf, RS, PUB, isFox, foxView, DIFF, CATS, newGame, night, meeting, voteRound, exile, check, score, search, ask, present, playerClaim, playerResults, callOut, callEvidence, contradictions, pointOut, dodge, dodgeTalk, near, canSee, statements, evidence, clashEvidence, judgeClash, defendEvidence, judgeDefend, askDivine, askGuard, askHide, testimony, analyze, opinion, suspicion, npcSearch, canConfront, fitsTraces, person, alive, isWolf, rnd, pick, shuffle };
 })(typeof window !== 'undefined' ? window : globalThis);
