@@ -26,12 +26,12 @@ const T12 = {
   es: ['Aprendiz', n => n + ' kyu', n => n + ' dan', ['Maestro', 'Campeón', 'Santo', 'Emperador', 'Señor supremo', 'Princesa dragón', 'Fénix', 'Flor celestial', 'Emperatriz celestial', 'Diosa del mahjong']],
   fr: ['Apprenti', n => n + ' kyu', n => n + ' dan', ['Maître', 'Champion', 'Saint', 'Empereur', 'Suzerain', 'Princesse dragon', 'Phénix', 'Fleur céleste', 'Impératrice céleste', 'Déesse du mahjong']],
   pt: ['Aprendiz', n => n + ' kyu', n => n + ' dan', ['Mestre', 'Campeão', 'Santo', 'Imperador', 'Soberano', 'Princesa dragão', 'Fênix', 'Flor celestial', 'Imperatriz celestial', 'Deusa do mahjong']],
-  de: ['Lehrling', n => n + '. Kyu', n => n + '. Dan', ['Meister', 'Champion', 'Heiliger', 'Kaiser', 'Oberherr', 'Drachenprinzessin', 'Phönix', 'Himmelsblüte', 'Himmelskaiserin', 'Göttin des Mahjong']],
+  de: ['Lehrling', n => n + '. Kyu', n => n + '. Dan', ['Meister', 'Champion', 'Heiliger', 'Kaiser', 'Gebieter', 'Drachenprinzessin', 'Phönix', 'Himmelsblüte', 'Himmelskaiserin', 'Göttin des Mahjong']],
   ru: ['Ученик', n => n + ' кю', n => n + ' дан', ['Мастер', 'Чемпион', 'Святой', 'Император', 'Владыка', 'Принцесса-дракон', 'Феникс', 'Небесный цветок', 'Небесная императрица', 'Богиня маджонга']],
   tr: ['Çırak', n => n + '. kyu', n => n + '. dan', ['Usta', 'Şampiyon', 'Ermiş', 'İmparator', 'Hükümdar', 'Ejder Prenses', 'Anka', 'Göksel Çiçek', 'Göksel İmparatoriçe', 'Mahjong Tanrıçası']],
   id: ['Murid', n => 'Kyu ' + n, n => 'Dan ' + n, ['Master', 'Juara', 'Bijak', 'Kaisar', 'Penguasa', 'Putri Naga', 'Phoenix', 'Bunga Surgawi', 'Permaisuri Surgawi', 'Dewi Mahjong']],
   hi: ['शिष्य', n => n + ' क्यू', n => n + ' डान', ['उस्ताद', 'चैंपियन', 'संत', 'सम्राट', 'अधिपति', 'ड्रैगन राजकुमारी', 'फ़ीनिक्स', 'स्वर्गिक पुष्प', 'स्वर्गिक साम्राज्ञी', 'माहजोंग की देवी']],
-  ar: ['متدرّب', n => 'كيو ' + n, n => 'دان ' + n, ['أستاذ', 'بطل', 'قدّيس', 'إمبراطور', 'السيّد الأعلى', 'أميرة التنين', 'العنقاء', 'زهرة السماء', 'إمبراطورة السماء', 'إلهة الماجونغ']],
+  ar: ['متدرّب', n => 'كيو ' + n, n => 'دان ' + n, ['أستاذ', 'بطل', 'حكيم', 'إمبراطور', 'السيّد الأعلى', 'أميرة التنين', 'العنقاء', 'زهرة السماء', 'إمبراطورة السماء', 'إلهة الماجونغ']],
 };
 RAW.forEach(([, nm], i) => { for (const l in T12) { const [ap, kyu, dan, ti] = T12[l]; nm[l] = i === 0 ? ap : i <= 10 ? kyu(11 - i) : i <= 20 ? dan(i - 10) : ti[i - 21]; } });
 // the reward characters (chars.js marks them with .reward = the rank's index)
