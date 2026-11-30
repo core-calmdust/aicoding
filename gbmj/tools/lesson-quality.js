@@ -102,8 +102,11 @@ for (const L of LS) {
         } else if (L.cat === 'eff') {
           f = cc => uk(cc); const v = types.map(t => [t, after(t)]);
           const bestSh = Math.min(...v.map(r => r[1][0])), bestUk = Math.max(...v.filter(r => r[1][0] === bestSh).map(r => r[1][1]));
-          const got = v.filter(r => r[1][0] === bestSh && r[1][1] === bestUk).map(r => r[0]).sort().join(); if (got !== ans.slice().sort().join()) ng(L.id, i, '① eff answer ' + x.ok.d + ' engine ' + got.split(',').map(Number).map(NM).join(' '));
-          for (const [t, r] of v) if (!ans.includes(t) && r[0] === bestSh && bestUk - r[1] < 4) ng(L.id, i, '② eff margin ' + NM(t));
+          // 場と席の決まった字牌の問題（x.vw）：受け入れが同じ1枚きりの字牌どうしは、役になる字牌（三元・場の風・自分の風）を残す
+          const keepV = x.vw ? P(x.vw.keep)[0] : -1, valH = t => t >= 31 || t - 27 === x.vw.seat || t - 27 === x.vw.round;
+          if (x.vw && !(valH(keepV) && !ans.some(valH))) ng(L.id, i, '① eff answer keeps the wrong honour (seat/round wind or dragon)');
+          const got = v.filter(r => r[1][0] === bestSh && r[1][1] === bestUk && r[0] !== keepV).map(r => r[0]).sort().join(); if (got !== ans.slice().sort().join()) ng(L.id, i, '① eff answer ' + x.ok.d + ' engine ' + got.split(',').map(Number).map(NM).join(' '));
+          for (const [t, r] of v) if (!ans.includes(t) && t !== keepV && r[0] === bestSh && bestUk - r[1] < 4) ng(L.id, i, '② eff margin ' + NM(t));
         } else if (L.cat === 'wait') {
           f = cc => tv(cc); const v = types.map(t => [t, after(t)]).filter(r => r[1]);
           const A = v.find(r => ans.includes(r[0])); if (!A) { ng(L.id, i, '① wait answer not ready'); continue; }
