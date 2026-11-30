@@ -14,7 +14,7 @@
 (function () {
   'use strict';
   const A = window.AtlasNPC = window.AtlasNPC || {};
-  A.LEVELS = { chess: 33, shogi: 30, go: 37, reversi: 36, gomoku: 20, checkers: 20, xiangqi: 20, janggi: 23, tafl: 30, ur: 20, senet: 20, morris: 11,
+  A.LEVELS = { diamond: 20, chess: 33, shogi: 30, go: 37, reversi: 36, gomoku: 20, checkers: 20, xiangqi: 20, janggi: 23, tafl: 30, ur: 20, senet: 20, morris: 11,
     riichi: 10, gbmj: 20, connect4: 9, dots: 12, mancala: 11, backgammon: 10, hex: 20, fanorona: 20, ugolki: 28, agon: 28, konane: 26, latrunculi: 26, foxgeese: 20, patolli: 20, ludo: 20, carrom: 20, crokinole: 20, hockey: 20, botao: 20, alquerque: 20, amazons: 28, hitblow: 20, cube4: 20, sugoroku: 20, goose: 20, liubo: 20, domino: 20 };
   const N = s => { const p = s.split('|'), k = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'ru', 'hi', 'ar'], o = {}; k.forEach((l, i) => { o[l] = p[i] || p[1]; }); ['es', 'fr', 'pt', 'de', 'id', 'tr'].forEach(l => { o[l] = o.en; }); return o; };
   const b = (v, m, n) => ({ v, m, n: N(n) });
@@ -198,6 +198,16 @@
       b('cool', { a: 'cat', c: [0xb07040, 0xf0d8c0, 0x2a2a38], held: 'stone', ex: ['scarf'], sc: 0x2a2a38 }, 'フォッサンン|Fossan|福萨萨|福薩薩|포산|Фоссан|फ़ॉसन|فوسان'),
       b('hothead', { a: 'bird', c: [0x8a7a60, 0xf0e6d0, 0x6a9a5a], beak: 0x8a8a8a, held: 'stone', ex: ['crest'] }, 'エピオルン|Aepyorn|象鸟宝|象鳥寶|에피오른|Эпиорн|एपियोर्न|إيبيورن'),
       b('king', { a: 'monkey', c: [0x2a2a33, 0xfbfaf4, 0xffd65a], hat: 'bigcrown', held: 'staff', ex: ['robe', 'cape'], rc: 0xfbfaf4, cape: 0xd83a4a }, 'インドリオ|Indrio|因德里奥|因德里奧|인도리오|Индрио|इंड्रियो|إندريو'),
+    ],
+    diamond: [   // ダイヤモンドゲーム (2026-11-30): hopping animals, Halma's Boston, the Pressman brothers' New York, Stern-Halma's star, the French super jumps, Shōwa Japan's Diamond Game, China's tiaoqi; the top boss is a marble with the board's star on its belly
+      b('sleepy', { a: 'rabbit', c: [0xfaf4ee, 0xffffff, 0xd8433b], hat: 'cap', hc: [0xd8433b, 0xffffff], held: 'orb' }, 'ピョンハルマ|Hopalma|跳跳兔|跳跳兔|퐁할마|Хопальма|हॉपाल्मा|هوبالما'),
+      b('merchant', { a: 'fox', c: [0xff9a4a, 0xfff4e6, 0x2f6fd0], hat: 'tophat', hc: [0x2a2a38, 0xd8433b], held: 'orb', ex: ['mustache'] }, 'プレスコン|Pressfox|普雷斯狐|普雷斯狐|프레스콘|Прессфокс|प्रेसफ़ॉक्स|بريسفوكس'),
+      b('scholar', { a: 'owl', c: [0xa88a68, 0xf6e6cc, 0x2f9e5b], hat: 'mortar', hc: [0x2a2a38, 0xffd65a], held: 'book', ex: ['glasses'] }, 'シュテルンホー|Sternhoot|星星咕|星星咕|슈테른호|Штернхут|श्टर्नहूट|شتيرنهوت'),
+      b('lady', { a: 'cat', c: [0xf4f0f6, 0xffffff, 0x8a5cc9], hat: 'beret', hc: [0x8a5cc9], held: 'fan', ex: ['necklace'] }, 'ソーテニャ|Sautcat|跳跳喵|跳跳喵|소테냐|Сотеко|सोटकैट|سوتكات'),
+      b('samurai', { a: 'tanuki', c: [0x9a7656, 0xf4e6d0, 0xe9b72c], hat: 'kabuto', hc: [0x2a2a38, 0xe9b72c], held: 'orb', ex: ['cape'], cape: 0x2f9e5b }, 'ダイヤヌキ|Diamanuki|钻石狸|鑽石狸|다이아누키|Даянуки|डायमानुकी|ديامانوكي'),
+      b('cool', { a: 'panda', c: [0xffffff, 0xffffff, 0x2f6fd0], hat: 'turban', hc: [0xd8433b, 0xffd65a], held: 'orb', ex: ['scarf'], sc: 0xd8433b }, 'ティアオパン|Tiaopanda|跳棋熊猫|跳棋熊貓|탸오판|Тяопанда|तियाओपांडा|تياوباندا'),
+      b('hothead', { a: 'frog', c: [0x6ac25a, 0xeaf8d8, 0xffd34d], hat: 'crown', hc: [0xffd65a, 0xd8433b], held: 'orb', ex: ['cape'], cape: 0x2f6fd0 }, 'ハネロケロ|Leaprog|连跳呱呱|連跳呱呱|하네로케로|Липрог|लीप्रॉग|ليبروغ'),
+      b('king', { a: 'bear', dmm: 1, c: [0x2f6fd0, 0xbfe0ff, 0xffd34d] }, 'ダイヤモンブル|Diamarble|钻石弹珠王|鑽石彈珠王|다이아몬블|Диамарбл|डायमार्बल|دياماربل'),
     ],
     ugolki: [
       b('sleepy', { a: 'bear', c: [0x9a7a5a, 0xf4e6d0, 0xd83a4a], hat: 'ushanka', hc: [0x6a5040, 0xfff4e6], held: 'piece' }, 'ウシャンクマ|Ushankub|毛帽熊仔|毛帽熊仔|우샨쿠마|Ушанкуб|उशांकब|أوشانكوب'),

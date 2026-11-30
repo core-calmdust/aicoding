@@ -41,6 +41,7 @@
     ugolki: { guide: '../images/atlas/g-owl.webp', name: { ja: 'モリフク', en: 'Millowl', zh: '方阵猫头鹰', 'zh-TW': '方陣貓頭鷹', ko: '모리후쿠', es: 'Millowl', fr: 'Millowl', pt: 'Millowl', de: 'Millowl', hi: 'मिलआउल', ar: 'ميل أول', ru: 'Миллоул', id: 'Millowl', tr: 'Millowl' } },   // (モリフク, the guide of atlas/rules/ugolki.js)
     konane: { guide: '../images/atlas/g-crab.webp', name: {"ja":"チェッカニ","en":"Checkrab","zh":"跳棋蟹","zh-TW":"跳棋蟹","ko":"체카니","es":"Checkrab","fr":"Checkrab","pt":"Checkrab","de":"Checkrab","hi":"चेकरैब","ar":"تشيكراب","ru":"Чекраб","id":"Checkrab","tr":"Checkrab"} },   // (the guide of atlas/rules/konane.js)
     foxgeese: { guide: '../images/atlas/av/duck-0.webp', name: {"ja":"ドミダック","en":"Dominoduck","zh":"骨牌鸭鸭","zh-TW":"骨牌鴨鴨","ko":"도미닥","es":"Dominoduck","fr":"Dominoduck","pt":"Dominoduck","de":"Dominoduck","hi":"डोमिनोडक","ar":"دومينو دك","ru":"Доминоутка","id":"Dominoduck","tr":"Dominoduck"} },   // (the guide of atlas/rules/foxgeese.js)
+    diamond: { guide: '../images/atlas/av/marble-1.webp', name: { ja: 'ビーダマライム', en: 'Marblob', zh: '弹珠咕噜', 'zh-TW': '彈珠咕嚕', ko: '비다마라이무', es: 'Marblob', fr: 'Marblob', pt: 'Marblob', de: 'Marblob', hi: 'मार्बलॉब', ar: 'ماربلوب', ru: 'Марблоб', id: 'Marblob', tr: 'Marblob' } },   // (the guide of atlas/rules/diamond.js)
     peg: { guide: '../images/atlas/av/marble-2.webp', name: { ja: 'ビーユ', en: 'Bille', zh: '比尤', ko: '비유', es: 'Bille', fr: 'Bille', pt: 'Bille', de: 'Bille', hi: 'बिय', ar: 'بيّ', ru: 'Бий', 'zh-TW': '比尤', id: 'Bille', tr: 'Bille' } },
   };
   // the guide's lines ({n}, {c}, {a}, {b}: filled in; arrays: one is picked at random)
@@ -392,6 +393,17 @@
       o += `<circle cx="${X(c).toFixed(1)}" cy="${Y(r).toFixed(1)}" r="3.9" fill="#fbf3e2" stroke="${red ? '#c0392b' : '#222'}" stroke-width=".8"/><text x="${X(c).toFixed(1)}" y="${(Y(r) + 2).toFixed(1)}" font-size="5.2" text-anchor="middle" fill="${red ? '#c0392b' : '#222'}" font-weight="700">${g}</text>`; c++; } });
     return o + '</svg>';
   };
+  // ダイヤモンドゲーム (2026-11-30): 'b:t' (diamond/puzzles.json) on the 121-hole star — yours red, the fixed marbles grey, the goal
+  // holes ringed in gold (one goal hole: a star)
+  const DMC = (() => { const a = []; for (let z = -8; z <= 8; z++) for (let x = -8; x <= 8; x++) { const y = -x - z; if ((x <= 4 && y <= 4 && z <= 4) || (x >= -4 && y >= -4 && z >= -4)) a.push([x + z / 2, z * Math.sqrt(3) / 2]); } return a.sort((p, q) => p[1] - q[1] || p[0] - q[0]); })();
+  window.AtlasMini.diamond = cells => {
+    const [b, t] = String(cells || '').split(':'); if (!b || b.length !== 121) return '';
+    const T = new Set((t || '').split(',').filter(Boolean).map(Number)), u = 10;
+    let h = `<svg viewBox="-80 -80 160 160" xmlns="http://www.w3.org/2000/svg"><path d="M0 -76 22 -38H66L44 0 66 38H22L0 76 -22 38H-66L-44 0 -66 -38H-22Z" fill="#5a341c" stroke="#d8b25e" stroke-width="2.4" stroke-linejoin="round"/>`;
+    DMC.forEach(([x, y], i) => { const X = (x * u).toFixed(1), Y = (y * u).toFixed(1), c = b[i]; if (T.size > 1 && T.has(i) && c !== 'a') h += `<circle cx="${X}" cy="${Y}" r="3.6" fill="#8e1f24" opacity=".55"/>`; h += c === 'a' ? `<circle cx="${X}" cy="${Y}" r="4.2" fill="#d8433b" stroke="#7a1b16" stroke-width=".8"/>` : c === 'x' ? `<circle cx="${X}" cy="${Y}" r="4.2" fill="#9aa0aa" stroke="#4a4e56" stroke-width=".8"/>` : `<circle cx="${X}" cy="${Y}" r="1.6" fill="#1a0b03"/>`; });
+    if (T.size === 1) { const [x, y] = DMC[[...T][0]]; h += `<circle cx="${(x * u).toFixed(1)}" cy="${(y * u).toFixed(1)}" r="5.6" fill="none" stroke="#ffd34d" stroke-width="1.8"/>`; }
+    return h + '</svg>';
+  };
   window.AtlasMini.peg = cells => {
     const E = window.PegEngine, [b, p, t] = String(cells || '').split(':'), B = E && E.BOARDS[b]; if (!B) return '';
     const xs = B.pos.map(q => q[0]), ys = B.pos.map(q => q[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
@@ -463,6 +475,26 @@
       return ['basic', 'world', 'full'].map(k => ({ k, name: this.PT('pz.grp.' + k, lang) || k, desc: this.PT('pz.grp.' + k + '.sub', lang), icon: `<svg viewBox="0 0 24 24">${IC[k]}</svg>` })); },
     look(i, lang) { const T = this.data.themes[i], P = T.list[0]; return { desc: T.board ? this.PT('pz.wb.sub', lang, { b: this.PT('bd.' + T.board, lang) }) : this.PT('pz.th.' + T.id + '.sub', lang), board: P ? 'peg:' + this.cells(P) : '' }; },
     guide: '../images/atlas/av/marble-2.webp',
+    daily: null,
+  };
+  // ダイヤモンドゲーム (2026-11-30): diamond/puzzles.json (chain · reach · all; par = the exact minimum, s = one shortest line),
+  // the 2D page's records 'aicoding-diamond-puzzles' { '<theme>:<j>': stars }. Over the par the goal still counts as reached but
+  // gives no record (the 2D page's pz.late) — nothing is called out on the way (common rule).
+  BOOK.diamond = {
+    url: '../diamond/puzzles.json?v=2', KEY: 'aicoding-diamond-puzzles', LAST: 'aicoding-diamond-pz-last', data: null,
+    prep(d) { const by = id => (d.themes.find(T => T.id === id) || { list: [] }).list; return { themes: [{ id: 'chain', grp: 'jump', list: by('chain') }, { id: 'reach', grp: 'goal', list: by('reach') }, { id: 'all', grp: 'goal', list: by('all') }] }; },
+    PT(k, lang, v) { const D = window.DIA_I18N && DIA_I18N[k]; return D ? fill(D[lang] || D.en || D.ja || '', v || {}) : ''; },
+    recs(T) { const m = store.get(this.KEY, {}); return T.list.map((_, j) => +m[T.id + ':' + j] || 0); },
+    sets() { return this.data.themes.map((T, i) => ({ key: i, recs: this.recs(T), cat: T.grp })); },
+    title(i, lang) { return this.PT('pz.th.' + this.data.themes[i].id, lang) || this.data.themes[i].id; },
+    cells: P => P.b + ':' + P.t.join(','),
+    problem(i, j, X, lang) { const T = this.data.themes[i], P = T.list[j]; return { i, j, P, kind: 'dm', cells: this.cells(P), n: P.n, count: T.list.length, set: this.title(i, lang), th: T.id }; },
+    save(p, stars) { const m = store.get(this.KEY, {}), k = this.data.themes[p.i].id + ':' + p.j; m[k] = Math.max(+m[k] || 0, stars); store.set(this.KEY, m); store.set(this.LAST, String(p.i)); },
+    cats(lang) { const IC = { jump: '<circle cx="6" cy="17" r="2.6"/><circle cx="12" cy="12" r="2.6"/><path d="M6 13C7 6 15 4 18 9"/>', goal: '<path d="M12 3 21 18H3z"/>' };
+      return ['jump', 'goal'].map(k => ({ k, name: this.PT('pz.grp.' + k, lang) || k, desc: this.PT('pz.grp.' + k + '.sub', lang), icon: `<svg viewBox="0 0 24 24">${IC[k]}</svg>` })); },
+    look(i, lang) { const T = this.data.themes[i], P = T.list[0]; return { desc: this.PT('pz.th.' + T.id + '.sub', lang), board: P ? 'dm:' + this.cells(P) : '' }; },
+    goal(p, lang) { return p.th === 'chain' ? this.PT('pz.goal.chain', lang) : p.P.b.split('').filter(c => c === 'a').length > 1 ? this.PT('pz.goal.all', lang, { n: p.n }) : this.PT('pz.goal.reach', lang, { n: p.n }); },
+    guide: '../images/atlas/av/marble-1.webp',
     daily: null,
   };
   // reversi/index.html: 'reversi-emerald-puzzles' { "<level id>:<k>": stars, _v: 2, '@o:'/'@n:' markers }; puzzleData.old["<id>:<k>"] = a
@@ -1247,7 +1279,7 @@
   };
   /* ---------- the daily puzzles: the same problem of the day as the full games, and their streak record ---------- */
   const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const DAILY = { dots: { d1: 'dots-daily-v1' }, morris: { d1: 'aicoding-morris-daily' }, mancala: { d1: 'aicoding-mancala-v1-daily' }, tafl: { d1: 'aicoding-tafl-daily' }, connect4: { d1: 'aicoding-connect4-v2-daily' }, amazons: { d1: 'aicoding-amazons-daily' }, hex: { d1: 'aicoding-hex-daily' }, backgammon: { d1: 'aicoding-backgammon-v2-daily' }, xiangqi: { d1: 'aicoding-xiangqi-daily' }, janggi: { d1: 'aicoding-janggi-daily' }, foxgeese: { d1: 'aicoding-foxgeese-daily' }, konane: { d1: 'aicoding-konane-daily' }, ugolki: { d1: 'aicoding-ugolki-daily' }, latrunculi: { d1: 'aicoding-latrunculi-daily' }, agon: { d1: 'aicoding-agon-daily' }, fanorona: { d1: 'aicoding-fanorona-daily' }, checkers: { d1: 'aicoding-checkers-daily' }, go: { d1: 'aicoding-go-daily' }, reversi: { d1: 'reversi-emerald-daily' }, chess: { d1: 'aicoding-chess-daily' }, shogi: { d1: 'shogi-kaya-daily', d2: 'shogi-kaya-daily-easy' }, peg: { d1: 'aicoding-peg-daily', d2: 'aicoding-peg-daily' } };
+  const DAILY = { diamond: { d1: 'aicoding-diamond-daily' }, dots: { d1: 'dots-daily-v1' }, morris: { d1: 'aicoding-morris-daily' }, mancala: { d1: 'aicoding-mancala-v1-daily' }, tafl: { d1: 'aicoding-tafl-daily' }, connect4: { d1: 'aicoding-connect4-v2-daily' }, amazons: { d1: 'aicoding-amazons-daily' }, hex: { d1: 'aicoding-hex-daily' }, backgammon: { d1: 'aicoding-backgammon-v2-daily' }, xiangqi: { d1: 'aicoding-xiangqi-daily' }, janggi: { d1: 'aicoding-janggi-daily' }, foxgeese: { d1: 'aicoding-foxgeese-daily' }, konane: { d1: 'aicoding-konane-daily' }, ugolki: { d1: 'aicoding-ugolki-daily' }, latrunculi: { d1: 'aicoding-latrunculi-daily' }, agon: { d1: 'aicoding-agon-daily' }, fanorona: { d1: 'aicoding-fanorona-daily' }, checkers: { d1: 'aicoding-checkers-daily' }, go: { d1: 'aicoding-go-daily' }, reversi: { d1: 'reversi-emerald-daily' }, chess: { d1: 'aicoding-chess-daily' }, shogi: { d1: 'shogi-kaya-daily', d2: 'shogi-kaya-daily-easy' }, peg: { d1: 'aicoding-peg-daily', d2: 'aicoding-peg-daily' } };
   function dailyPick(id, which) {
     const B = BOOK[id], now = new Date(), date = ymd(now), wd = now.getDay(), day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 864e5);
     if (id === 'reversi') {   // (reversi/index.html dailyPick: Mon–Tue level 2, Wed–Thu 3, Fri–Sat 4, Sun 5)
@@ -1263,6 +1295,7 @@
       const a = stage * STAGE, b = Math.min(n, a + STAGE);
       return { date, i: c, j: a + h % Math.max(1, b - a) };
     }
+    if (id === 'diamond') { const D = B.data; if (!D || !D.themes) return null; const L = day % D.themes.length; return { date, i: L, j: (day * 7919 + 13) % D.themes[L].list.length }; }   // (ダイヤモンドゲーム: the themes in turn, a puzzle by the date)
     if (id === 'xiangqi' || id === 'janggi' || id === 'foxgeese' || id === 'konane' || id === 'ugolki' || id === 'agon' || id === 'fanorona' || id === 'latrunculi') {   // (xiangqi/app.js · janggi/app.js · foxgeese/app.js · konane/app.js dailyPick: a theme per weekday)
       const D = B.data; if (!D || !D.themes) return null;
       const ids = D.daily || D.themes.map(x => x.id), L = Math.max(0, D.themes.findIndex(x => x.id === ids[now.getDay() % ids.length]));
@@ -1337,6 +1370,7 @@
     if (id === 'chess') p = B.problem(d.i, d.j, X);
     else if (id === 'reversi' || id === 'go' || id === 'xiangqi' || id === 'janggi' || id === 'foxgeese' || id === 'konane' || id === 'ugolki' || id === 'agon' || id === 'fanorona' || id === 'latrunculi' || id === 'hex' || id === 'amazons' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots') p = B.problem(d.i, d.j, X, lang);
     else if (id === 'checkers' || id === 'backgammon' || id === 'connect4') p = B.problem(d.i, d.j, X, lang, d.date);   // (the day's slot: an old puzzle for dates up to the cut)
+    else if (id === 'diamond') p = B.problem(d.i, d.j, X, lang);
     else if (id === 'peg') p = { i: -1, j: 0, P: d.P, kind: 'peg', cells: B.cells(d.P), n: d.P.n, count: 1, set: '' };
     else { const g = B.data.sets[d.i], P = (g.base || g.problems)[d.j]; p = { i: d.i, j: d.j, P, sfen: P.sfen, kind: 'tsume', n: P.n, count: g.problems.length, set: (g.title && (g.title[lang] || g.title.en)) || g.id }; }
     p.daily = { date: d.date, key: DAILY[id][which] || DAILY[id].d1, which };
@@ -1363,7 +1397,7 @@
   function loadBook(id) {
     const B = BOOK[id]; if (B.data) return Promise.resolve(B);
     return B.p || (B.p = Promise.all([B.fetch ? B.fetch() : fetch(B.url).then(r => r.json()), id === 'peg' ? fetch('../peg/daily.json?v=2').then(r => r.json()).catch(() => null) : id === 'gomoku' ? fetch('../gomoku/i18n.js?v=20261112c1').then(r => r.text()).catch(() => '') : id === 'go' ? fetch('../go/i18n.js?v=20261113').then(r => r.text()).catch(() => '') : id === 'checkers' ? fetch('../checkers/i18n.js?v=20261107l14-nd1').then(r => r.text()).catch(() => '') : id === 'hex' ? fetch('../hex/i18n.js?v=20261115-p61').then(r => r.text()).catch(() => '') : id === 'connect4' ? Promise.all(['../connect4/i18n.js?v=20261107l14-p61', '../connect4/learn.js?v=20261107l14'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'dots' ? Promise.all(['../dots/i18n.js?v=20261116', '../dots/i18n-learn.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => 'with (window) {' + L.join('\n;\n') + '\n}') : id === 'morris' ? Promise.all(['../morris/i18n.js?v=20261116-p61', '../morris/i18n_more.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'tafl' ? fetch('../tafl/i18n.js?v=6ek-nd1-bm2').then(r => r.text()).catch(() => '') : id === 'mancala' ? Promise.all(['../mancala/i18n.js?v=20261107l15', '../mancala/i18n-pz.js?v=20261107l14'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')) : id === 'amazons' ? Promise.all(['../checkers/i18n.js?v=20261107l14-nd1', 'i18n-am.js?v=4', 'i18n-am-more.js?v=4', 'i18n-am-pz.js?v=3'].map(f => fetch(f[0] === '.' ? f : '../amazons/' + f).then(r => r.text()).catch(() => ''))).then(L => L[0] + '\nvar I18N = window.I18N = window.I18N || {};\n' + L.slice(1).join('\n')) : id === 'xiangqi' ? fetch('../xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()).catch(() => '') : id === 'janggi' ? fetch('../janggi/i18n.js?v=7').then(r => r.text()).catch(() => '') : id === 'backgammon' ? Promise.all([AtlasBgTexts(), AtlasBgExplain()]).then(r => r[0]) : null]).then(([d, dl]) => {
-      B.data = id === 'shogi' || id === 'peg' || id === 'gomoku' || id === 'go' || id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'backgammon' || id === 'hex' || id === 'amazons' || id === 'connect4' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots' ? B.prep(d) : d; if (id === 'peg') B.daily = dl;
+      B.data = id === 'shogi' || id === 'peg' || id === 'diamond' || id === 'gomoku' || id === 'go' || id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'backgammon' || id === 'hex' || id === 'amazons' || id === 'connect4' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots' ? B.prep(d) : d; if (id === 'peg') B.daily = dl;
       if (id === 'gomoku' || id === 'go' || id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'hex' || id === 'amazons' || id === 'connect4' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots') { const w = {}; try { new Function('window', dl)(w); } catch (e) {} B.I = w.I18N || {}; }
       if (id === 'backgammon') B.I = dl || {};   // (a sandbox: the page's own words stay untouched)
       return B; }).catch(e => { B.p = null; throw e; }));
@@ -1440,7 +1474,7 @@
     /* ---------- the guide's panel (the rules tour's .rgd) ---------- */
     const el = document.createElement('div'); el.className = 'rgd pzg';
     el.innerHTML = `<div class="rgd-in"><div class="pic"><img src="${GD.guide}" alt=""></div><div class="bub"><div class="nm">${name}<span class="pg"></span></div><div class="tx"></div><div class="rvn" hidden></div><div class="cnt"></div></div></div>
-      <div class="rgd-act"><button type="button" class="btn ghost sm ic" data-a="hint" aria-label="${X.hint}" title="${X.hint}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg><small>${X.hint}</small></button><button type="button" class="btn ghost sm ic" data-a="again" aria-label="${X.again}" title="${X.again}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg><small>${X.again}</small></button>${ctx.onList ? `<button type="button" class="btn ghost sm ic" data-a="list" aria-label="${ctx.t ? ctx.t('bv.list') : ''}" title="${ctx.t ? ctx.t('bv.list') : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><small>${ctx.t ? ctx.t('bv.list') : ''}</small></button>` : ''}${id === 'reversi' || id === 'foxgeese' || id === 'konane' || id === 'ugolki' || id === 'agon' || id === 'fanorona' || id === 'latrunculi' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots' || id === 'gomoku' || id === 'go' || id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'backgammon' || id === 'hex' || id === 'amazons' || id === 'connect4' ? `<button type="button" class="btn ghost sm ic" data-a="ans" aria-label="${RVA.lb}" title="${RVA.lb}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><small>${RVA.lb}</small></button>` : ''}<span class="sp"></span><button type="button" class="btn big" data-a="next">${X.next} ▶</button></div>`;
+      <div class="rgd-act"><button type="button" class="btn ghost sm ic" data-a="hint" aria-label="${X.hint}" title="${X.hint}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg><small>${X.hint}</small></button><button type="button" class="btn ghost sm ic" data-a="again" aria-label="${X.again}" title="${X.again}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg><small>${X.again}</small></button>${ctx.onList ? `<button type="button" class="btn ghost sm ic" data-a="list" aria-label="${ctx.t ? ctx.t('bv.list') : ''}" title="${ctx.t ? ctx.t('bv.list') : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><small>${ctx.t ? ctx.t('bv.list') : ''}</small></button>` : ''}${id === 'reversi' || id === 'diamond' || id === 'foxgeese' || id === 'konane' || id === 'ugolki' || id === 'agon' || id === 'fanorona' || id === 'latrunculi' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots' || id === 'gomoku' || id === 'go' || id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'backgammon' || id === 'hex' || id === 'amazons' || id === 'connect4' ? `<button type="button" class="btn ghost sm ic" data-a="ans" aria-label="${RVA.lb}" title="${RVA.lb}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><small>${RVA.lb}</small></button>` : ''}<span class="sp"></span><button type="button" class="btn big" data-a="next">${X.next} ▶</button></div>`;
     ctx.panel.appendChild(el);
     const $ = s => el.querySelector(s);
     function say(html) {   // typed speech; a tap on the bubble shows it all
@@ -1497,6 +1531,7 @@
       if (p.kind === 'bg') { const v = bgNames(); return '<b>' + (p.cube ? B.tx(p.P.q === 'take' ? 'ls.q.take' : 'ls.q.double', ctx.lang, v) : B.tx('pz.goal', ctx.lang, Object.assign(v, { d: p.P.dice.join('-') }))) + '</b>'; }
       if (p.kind === 'gm') return '<b>' + B.tx('pz.goal', ctx.lang, { c: B.tx(p.me === 1 ? 'p1' : 'p2', ctx.lang), n: p.n }) + '</b>';
       if (p.kind === 'peg') return '<b>' + (BOOK.peg.PT('pz.goal', ctx.lang, { n: p.n }) || '◎') + '</b>';
+      if (p.kind === 'dm') return '<b>' + BOOK.diamond.goal(p, ctx.lang) + '</b>';
       if (p.kind === 'tac') return fill(X.goalTac, { c: side(p.me), n: p.n });
       return fill(p.n === 1 ? X.goalMate1 : X.goalMate, { c: side(p.me), n: p.n });
     }
@@ -1524,7 +1559,7 @@
       else if (p.kind === 'go') pz().load(p.spec, p.me, { view: p.view, marks: p.marks });
       else pz().load(p.fen || p.sfen || p.cells, p.P.sol, p.toMove, p.me);
       cur.ready = opts.ready; cur.moved = opts.moved;
-      say((first ? (line('hi') || X.hi[id] || (id === 'gomoku' ? GA.hi : id === 'go' ? GO.hi : id === 'checkers' ? CA.hi : id === 'xiangqi' || id === 'janggi' ? QA.hi : id === 'foxgeese' ? B.tx('hi', ctx.lang) : id === 'konane' ? knT(p, 'hi') : id === 'ugolki' ? ugT(p, 'hi') : id === 'agon' ? agT(p, 'hi') : id === 'latrunculi' ? ltT(p, 'hi') : id === 'fanorona' ? faT(p, 'hi') : id === 'hex' ? HA.hi : id === 'tafl' ? TA.hi : id === 'morris' ? MO.hi : id === 'dots' ? DT.hi : id === 'mancala' ? MA.hi : id === 'amazons' ? AA.hi : id === 'connect4' ? C4.hi : id === 'backgammon' ? QB.hi : '') || PEG_HI[ctx.lang] || PEG_HI.en) : line('intro') || '') + ' ' + goal(p)); first = false;
+      say((first ? (line('hi') || X.hi[id] || (id === 'gomoku' ? GA.hi : id === 'go' ? GO.hi : id === 'checkers' ? CA.hi : id === 'xiangqi' || id === 'janggi' ? QA.hi : id === 'foxgeese' ? B.tx('hi', ctx.lang) : id === 'diamond' ? BOOK.diamond.PT('pz3.hi', ctx.lang) : id === 'konane' ? knT(p, 'hi') : id === 'ugolki' ? ugT(p, 'hi') : id === 'agon' ? agT(p, 'hi') : id === 'latrunculi' ? ltT(p, 'hi') : id === 'fanorona' ? faT(p, 'hi') : id === 'hex' ? HA.hi : id === 'tafl' ? TA.hi : id === 'morris' ? MO.hi : id === 'dots' ? DT.hi : id === 'mancala' ? MA.hi : id === 'amazons' ? AA.hi : id === 'connect4' ? C4.hi : id === 'backgammon' ? QB.hi : '') || PEG_HI[ctx.lang] || PEG_HI.en) : line('intro') || '') + ' ' + goal(p)); first = false;
     }
     async function onReady(p) {
       if (p !== cur || stopped) return;
@@ -1547,6 +1582,7 @@
       if (p.kind === 'c4') { p.step = 0; p.off = null; if (p.auto) return c4Auto(p); }
       if (p.kind === 'bg') { bgChoices(p); if (p.auto) return bgAuto(p); p.state = 'play'; if (!p.cube) pz().wait(); buttons(); return; }
       if (p.kind === 'go' && p.auto) return goAuto(p);
+      if (p.kind === 'dm' && p.auto) { p.state = 'busy'; buttons(); say(BOOK.diamond.PT('pz3.shown', ctx.lang)); for (const u of String(p.P.s || '').split(' ').filter(Boolean)) { await sleep(420); if (p !== cur || stopped) return; await pz().play(u); } if (p !== cur) return; p.state = 'answer'; buttons(); return; }
       if (p.kind === 'tac') { p.state = 'busy'; buttons(); await sleep(250); if (p !== cur) return; await pz().play(p.P.line[0]); if (p !== cur) return; }
       p.state = 'play'; pz().wait(); buttons();
     }
@@ -1554,7 +1590,7 @@
       const mv = pz().moves();
       if (p.kind === 'tac') return p.P.line[p.k] || '';
       if (p.kind === 'mate') return mv.length === 0 ? p.P.answer : '';
-      if (p.kind === 'peg') { const S = String(p.P.s || '').split(' ').filter(Boolean); return mv.every((u, i) => u === S[i]) ? S[mv.length] || '' : ''; }
+      if (p.kind === 'peg' || p.kind === 'dm') { const S = String(p.P.s || '').split(' ').filter(Boolean); return mv.every((u, i) => u === S[i]) ? S[mv.length] || '' : ''; }
       return mv.every((u, i) => u === p.P.sol[i]) ? p.P.sol[mv.length] || '' : '';
     }
     async function onMoved(p, u, info) {
@@ -1580,6 +1616,12 @@
       if (p.kind === 'xq') return xqMoved(p, u, info);
       if (p.kind === 'bg') return bgMoved(p, u);
       if (p.kind === 'go') return goMoved(p, u);
+      if (p.kind === 'dm') {   // nothing is judged on the way (2D page puzzleMove): home within the par clears it; past the par, keep going or retry
+        const used = info.used;
+        if (info.over) { if (used <= p.n && !p.auto) return solved(p); p.failed = true; p.state = 'fail'; streak = 0; chime(false); say(BOOK.diamond.PT('pz3.late', ctx.lang, { n: p.n, m: used })); buttons(); return; }
+        if (used === p.n && !p.auto) { p.failed = true; say(BOOK.diamond.PT('pz3.over', ctx.lang, { n: p.n })); }
+        p.state = 'play'; pz().wait(); buttons(); return;
+      }
       if (p.kind === 'peg') {   // nothing is judged on the way: only the end counts — one marble left on ◎
         if (!info.over) { p.state = 'play'; pz().wait(); buttons(); return; }
         if (info.left === 1 && info.onGoal) return solved(p);
@@ -3057,6 +3099,12 @@
         p.hinted = true; pz().mark([...mk]); say(B.tx('pz.hintText', ctx.lang) || X.hintSay); return;
       }
       if (p.kind === 'rv') { p.state = 'busy'; buttons(); const L = await p.ex; if (p !== cur) return; p.state = 'play'; buttons(); if (!L.length) return; const b = L.reduce((a, x) => x.score > a.score ? x : a, L[0]); p.hinted = true; pz().mark(b.move); say(line('hint') || X.hintSay); return; }
+      if (p.kind === 'dm') {   // 1) the idea 2) the marble to start with (a ring) 3) the move
+        p.hl = (p.hl || 0) + 1; p.hinted = true;
+        if (p.hl === 1) { say(BOOK.diamond.PT('pz3.hint1', ctx.lang)); return; }
+        let u = expected(p); if (!u) { p.state = 'busy'; buttons(); u = await pz().best(); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons(); }
+        if (!u) return; pz().mark(p.hl === 2 ? u.split('.')[0] + '.-1' : u); say(BOOK.diamond.PT(p.hl === 2 ? 'pz3.hint2' : 'pz3.hint3', ctx.lang)); return;
+      }
       let u = expected(p);
       if (!u && p.kind === 'tsume') { p.hinted = true; if (sess.canHint && sess.canHint()) { sess.hint(); say(line('hint') || X.hintSay); } return; }   // off the stored line: the engine's move
       if (!u && p.kind === 'peg') { p.state = 'busy'; buttons(); u = await pz().best(); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons(); if (!u) { say(BOOK.peg.PT('msg.dead', ctx.lang) || X.wrongNo); return; } }
@@ -3075,7 +3123,7 @@
     if ($('[data-a=list]')) $('[data-a=list]').onclick = () => ctx.onList();   // 一覧 (the portal's list sheet: pick another problem)
     $('[data-a=again]').onclick = () => { if (!cur) return; begin(cur.daily && (cur.kind === 'peg' || cur.kind === 'fg' || cur.kind === 'kn' || cur.kind === 'ug' || cur.kind === 'ag' || cur.kind === 'lt' || cur.kind === 'fa' || cur.kind === 'ck' || cur.kind === 'xq' || cur.kind === 'bg' || cur.kind === 'hx' || cur.kind === 'am' || cur.kind === 'c4' || cur.kind === 'tf' || cur.kind === 'mc' || cur.kind === 'mm' || cur.kind === 'dt') ? dailyProblem(id, cur.daily.which, X, ctx.lang) : B.problem(cur.i, cur.j, X, ctx.lang), false); const a = line('again'); if (a) say(a + ' ' + goal(cur)); };
     $('[data-a=next]').onclick = () => nextPuzzle();
-    if ($('[data-a=ans]')) $('[data-a=ans]').onclick = () => { if (!cur || (cur.kind !== 'rv' && cur.kind !== 'gm' && cur.kind !== 'go' && cur.kind !== 'ck' && cur.kind !== 'xq' && cur.kind !== 'bg' && cur.kind !== 'hx' && cur.kind !== 'am' && cur.kind !== 'c4' && cur.kind !== 'tf' && cur.kind !== 'mc' && cur.kind !== 'mm' && cur.kind !== 'dt' && cur.kind !== 'fg' && cur.kind !== 'kn' && cur.kind !== 'ug' && cur.kind !== 'ag' && cur.kind !== 'lt' && cur.kind !== 'fa')) return; const np = cur.daily && (cur.kind === 'fg' || cur.kind === 'kn' || cur.kind === 'ug' || cur.kind === 'ag' || cur.kind === 'lt' || cur.kind === 'fa' || cur.kind === 'ck' || cur.kind === 'xq' || cur.kind === 'bg' || cur.kind === 'hx' || cur.kind === 'am' || cur.kind === 'c4' || cur.kind === 'tf' || cur.kind === 'mc' || cur.kind === 'mm' || cur.kind === 'dt') ? dailyProblem(id, cur.daily.which, X, ctx.lang) : B.problem(cur.i, cur.j, X, ctx.lang); np.auto = true; begin(np, false); cur.failed = true; cur.answered = true; };
+    if ($('[data-a=ans]')) $('[data-a=ans]').onclick = () => { if (!cur || (cur.kind !== 'rv' && cur.kind !== 'gm' && cur.kind !== 'go' && cur.kind !== 'ck' && cur.kind !== 'xq' && cur.kind !== 'bg' && cur.kind !== 'hx' && cur.kind !== 'am' && cur.kind !== 'c4' && cur.kind !== 'tf' && cur.kind !== 'mc' && cur.kind !== 'mm' && cur.kind !== 'dt' && cur.kind !== 'fg' && cur.kind !== 'kn' && cur.kind !== 'ug' && cur.kind !== 'ag' && cur.kind !== 'lt' && cur.kind !== 'fa' && cur.kind !== 'dm')) return; const np = cur.daily && (cur.kind === 'fg' || cur.kind === 'kn' || cur.kind === 'ug' || cur.kind === 'ag' || cur.kind === 'lt' || cur.kind === 'fa' || cur.kind === 'ck' || cur.kind === 'xq' || cur.kind === 'bg' || cur.kind === 'hx' || cur.kind === 'am' || cur.kind === 'c4' || cur.kind === 'tf' || cur.kind === 'mc' || cur.kind === 'mm' || cur.kind === 'dt') ? dailyProblem(id, cur.daily.which, X, ctx.lang) : B.problem(cur.i, cur.j, X, ctx.lang); np.auto = true; begin(np, false); cur.failed = true; cur.answered = true; };
 
     requestAnimationFrame(() => el.classList.add('on'));
     say(X.loading); buttons();
