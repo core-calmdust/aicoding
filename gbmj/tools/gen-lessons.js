@@ -840,18 +840,21 @@ function waitLesson(L, seedBase) {
     if (types.length - ans.length < 3) continue;
     out.push({ h, ans, rows, key });
   }
-  const chosen = out.filter((x, i, a) => a.findIndex(y => y.ans[0] === x.ans[0]) === i).slice(0, 5); if (chosen.length < 5) throw new Error(L.id + ': only ' + chosen.length);
+  const diffOf = x => { const A = x.rows.find(r => r.t === x.ans[0]).v, top = A.det.filter(d => d.pts >= 8).sort((a, b) => b.pts - a.pts)[0], comp = x.rows.filter(r => r.t !== x.ans[0] && r.v.good === A.good).sort((a, b) => b.v.best - a.v.best)[0]; if (!comp) return 0;
+    const ct = comp.v.det.filter(d => d.pts >= 8).sort((a, b) => b.pts - a.pts)[0], cn = id => (ct.f.fans.find(y => y.id === id) || { n: 0 }).n, d = top.f.fans.filter(y => y.id !== 81 && y.n > cn(y.id)).sort((a, b) => b.p * (b.n - cn(b.id)) - a.p * (a.n - cn(a.id)))[0]; return d ? d.id : 0; };
+  const chosen = []; for (const x of out) { if (chosen.length >= 5) break; if (chosen.some(y => y.ans[0] === x.ans[0])) continue; if (L.alt && chosen.filter(y => diffOf(y) === diffOf(x)).length >= 2) continue; chosen.push(x); }   // w2：差を生む番が同じ問題は2問まで
+  if (chosen.length < 5) throw new Error(L.id + ': only ' + chosen.length);
   const sayJ = L.alt ? ['ロンで8点以上になる牌の数が同じ聴牌がある。上がったときの点が高い方を選んで1枚捨てよう。', 'どちらを切っても、ロンで上がれる枚数は同じ。点の高い待ちを残す1枚は？', '枚数が同じなら点で選ぶ。待ちごとのロンの点を比べて切ろう。', 'ロンで8点に届く牌の数は同じ。大きな番が残るのはどれを切ったとき？', 'ロンの点が高い方の待ちを残して聴牌しよう。']
     : ['聴牌のとり方がいくつかある。ロンで8点以上になる牌がいちばん多くなる1枚を捨てよう。', 'どれを切れば、ロンで8点に届く牌がいちばん多い？', '待ちごとにロンの点を数えて、8点に届く牌が多い聴牌を選ぼう。', 'ロンで8点未満の待ちは、出ても上がれない。上がれる牌が多くなる1枚は？', 'ロンで8点以上の牌がいちばん多くなる1枚を切ろう。大きな番が残るかな？'];
   const sayE = L.alt ? ['Two ways to get ready leave the same number of 8-point rons. Choose the one that scores more.', 'Either way the number of winning tiles is the same. Which discard keeps the bigger wait?', 'Same count, so choose by points. Compare the ron score of each wait.', 'Which discard keeps the bigger fan?', 'Get ready with the wait that scores more by ron.']
     : ['There are several ways to get ready. Discard so the most tiles win with 8 or more by ron.', 'Which discard leaves the most tiles that win with 8 by ron?', 'Count the ron points of each wait and keep the one with more 8-point tiles.', 'A wait under 8 can\'t take a ron. Which discard leaves more winners?', 'Discard so the most tiles win with 8+ by ron. Does a big fan survive?'];
   return chosen.map((x, i) => { seen.add(x.key);
-    const A = x.rows.find(r => r.t === x.ans[0]).v, dj = v => v.det.map(dW).join('・'), de = v => v.det.map(dWE).join(', ');
+    const A = x.rows.find(r => r.t === x.ans[0]).v, dj = v => v.det.map(dW).join('・'), de = v => v.det.map(dWE).join(', '), waitsE = v => v.det.map(d => `[${NM(d.w)}] scores ${d.pts}`).join(' and ');
     const top = A.det.filter(d => d.pts >= 8).sort((a, b) => b.pts - a.pts)[0];
     const why = {};
     for (const t of [...new Set(x.h)]) if (!x.ans.includes(t)) { const r = x.rows.find(q => q.t === t);
-      const W = r ? (L.alt && r.v.good === A.good ? S(`［${NM(t)}］を切ってもロンで8点以上の牌は${r.v.good}枚で同じ。でも待ちは${dj(r.v)}で、［${NM(x.ans[0])}］を切った${dj(A)}より安い。`, `Discarding [${NM(t)}] also leaves ${PL1(r.v.good, 'winning tile')}, but ${r.v.det.length === 1 ? 'its wait' : 'its waits'} (${de(r.v)}) score${r.v.det.length === 1 ? 's' : ''} less than with [${NM(x.ans[0])}] (${de(A)}).`)
-          : S(`［${NM(t)}］を切っても聴牌だけど、待ちは${dj(r.v)}。ロンで8点以上の牌は${r.v.good}枚で、［${NM(x.ans[0])}］を捨てれば${A.good}枚。`, `[${NM(t)}] also gets you ready: ${de(r.v)}. That's ${PL1(r.v.good, '8-point ron tile')}, against ${A.good} with [${NM(x.ans[0])}].`))
+      const W = r ? (L.alt && r.v.good === A.good ? S(`［${NM(t)}］を切ってもロンで8点以上の牌は${r.v.good}枚で同じ。でも待ちは${dj(r.v)}で、［${NM(x.ans[0])}］を切った${dj(A)}より安い。`, `Discarding [${NM(t)}] also leaves ${PL1(r.v.good, 'winning tile')}, but ${waitsE(r.v)} — discarding [${NM(x.ans[0])}] gives ${waitsE(A)}.`)
+          : S(`［${NM(t)}］を切っても聴牌だけど、待ちは${dj(r.v)}。ロンで8点以上の牌は${r.v.good}枚で、［${NM(x.ans[0])}］を捨てれば${A.good}枚。`, `Discarding [${NM(t)}] also gets you ready, ${r.v.det.length === 1 ? `but the only wait is [${NM(r.v.det[0].w)}] (${r.v.det[0].pts} points)` : 'waiting on ' + r.v.det.map(d => `[${NM(d.w)}] (${d.pts})`).join(' and ')}: ${r.v.good === 0 ? 'no tile wins' : PL1(r.v.good, 'tile') + (r.v.good === 1 ? ' wins' : ' win')} with 8+ by ron. Discarding [${NM(x.ans[0])}] gives ${A.good}.`))
         : null;   // 聴牌にならない牌は共通の bad（1行）
       if (W) why[NM(t)] = len(W.ja) <= 150 ? W : S(`［${NM(t)}］を切ると、ロンで8点以上の牌は${r.v.good}枚（［${NM(x.ans[0])}］なら${A.good}枚）。`, W.en); }
     const c4 = top.tsu >= 64 ? top : null, tsJ = c4 ? `しかも［${NM(c4.w)}］はツモなら四暗刻で${c4.tsu}点！` : '', tsE = c4 ? ` And a tsumo on [${NM(c4.w)}] is Four Concealed Pungs: ${c4.tsu}!` : '';
@@ -860,7 +863,7 @@ function waitLesson(L, seedBase) {
     if (L.alt) {   // 枚数が同じでいちばん高いほかの切り方と比べ、差を生む番を言う
       const comp = x.rows.filter(r => r.t !== x.ans[0] && r.v.good === A.good).sort((a, b) => b.v.best - a.v.best)[0], ct = comp.v.det.filter(d => d.pts >= 8).sort((a, b) => b.pts - a.pts)[0];
       const cn = id => (ct.f.fans.find(y => y.id === id) || { n: 0 }).n, diff = top.f.fans.filter(y => y.id !== 81 && y.n > cn(y.id)).sort((a, b) => b.p * (b.n - cn(b.id)) - a.p * (a.n - cn(a.id)));
-      if (diff.length) { dfJ = `［${NM(comp.t)}］を切った［${NM(ct.w)}］${ct.pts}点との差は${diff.slice(0, 2).map(y => FJ(y.id)).join('・')}。`; dfE = ` The gap to [${NM(ct.w)}] (${ct.pts}, discarding [${NM(comp.t)}]) is ${diff.slice(0, 2).map(y => FE(y.id)).join(' and ')}.`; }
+      if (diff.length) { dfJ = `［${NM(comp.t)}］を切った［${NM(ct.w)}］${ct.pts}点との差は${diff.slice(0, 2).map(y => FJ(y.id)).join('・')}。`; dfE = ` Discarding [${NM(comp.t)}] instead waits on [${NM(ct.w)}] for ${ct.pts}; the difference is ${diff.slice(0, 2).map(y => FE(y.id)).join(' and ')}.`; }
     }
     const cands = [`${OPL(L, i)}待ちは${dj(A)}。ロンで8点以上の牌が${A.good}枚。${brJ}。${dfJ}${tsJ}`, `${OPL(L, i)}ロンで8点以上の牌が${A.good}枚。${brJ}。${dfJ}${tsJ}`, `${OPL(L, i)}待ちは${dj(A)}。ロンで8点以上の牌が${A.good}枚。${dfJ}${tsJ}`];
     const g = cands.find(c => len(c) <= 150) || cands[2];
@@ -909,7 +912,7 @@ const PAY_LS = [
   { id: 'y1', title: S('ロンの支払い', 'Paying on a ron'), point: S('捨てた人は番＋8、ほかは8', 'Discarder: points + 8; others: 8') },
   { id: 'y2', title: S('ツモの支払い', 'Paying on a tsumo'), point: S('3人とも番＋8', 'All three: points + 8') },
   { id: 'y3', title: S('誤和了と頭ハネ', 'False wins and the first in turn'), point: S('8点未満の宣言は30点の損', 'A false win costs 30') },
-  { id: 'y4', title: S('親・流局・順位', 'Dealer, draws and ranks'), point: S('親の特別な払いはない', 'No dealer bonus in this rule') },
+  { id: 'y4', title: S('親・流局・順位', 'Dealer, draws and ranks'), point: S('流局は払いなし、親は毎局交代、点は0から・順位点は4・2・1・0', 'No payments on a draw, the deal moves every hand, scores start at 0, table points 4-2-1-0') },
 ];
 // 払いの計算（game.js の endWin と同じ）：how 'ron'|'tsumo'、winner 0-3、from（ロンの放銃者）、tot（花牌込みの点）
 function payOf(how, winner, from, tot) { const pay = [0, 0, 0, 0]; for (let k = 1; k < 4; k++) { const q = (winner + k) % 4, v = how === 'tsumo' || q === from ? tot + 8 : 8; pay[q] -= v; pay[winner] += v; } return pay; }
@@ -928,7 +931,7 @@ const PAYG = {   // 払いの正解の文（問題ごとに、払う人の立場
 function payLesson(L, seedBase) {
   const rand = rng(seedBase), PS = [8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 24, 26, 32];
   const W = ['あなた', '右の人', '向かいの人', '左の人'], WE = ['you', 'the right player', 'the player opposite', 'the left player'];
-  const Q = [], num = (n) => S(n + '点', n + ' pts');
+  const Q = [], num = (n) => S(n + '点', n + (n === 1 ? ' pt' : ' pts'));
   // 数の3択の型：q（文・答え・誤答の候補）を作る
   const T = {
     y1: [
@@ -989,18 +992,18 @@ function payLesson(L, seedBase) {
     { k: 'quiz', say: S('流局した。あなたは聴牌、ほかの3人はノーテン。もらえる点は？', 'The wall runs out. You are ready; the other three are not. How much do you get?'), opts: [S('点は動かない', 'No points move'), S('ノーテンの3人から1点ずつ', '1 from each not-ready player'), S('ノーテンの3人から8点ずつ', '8 from each not-ready player')], ans: 0,
       good: S(`${OPL(L, 1)}国標麻将の流局は、点のやりとりがない。ノーテン罰符はないよ。`, `${OPLE(L, 1)}A drawn hand exchanges no points. There is no penalty for not being ready.`), bad: S('流局では点が動かない。', 'No points move on a draw.'),
       why: { 1: S('ノーテン罰符はリーチ麻雀の決まり。国標麻将の流局は0点。', 'Not-ready penalties belong to riichi; here a draw pays nothing.'), 2: S('流局では基本の8点も払わない。上がった人がいないから。', 'No one won, so no base 8 is paid either.') }, chk: { k: 'draw' } },
-    { k: 'quiz', say: S('東家（親）が上がった。次の局の親は？', 'The dealer (East) won. Who deals the next hand?'), opts: [S('同じ人がもう一度', 'The same player again'), S('下家（右）の人', 'The player to the right'), S('上がった人の向かい', 'The player opposite')], ans: 1,
+    { k: 'quiz', say: S('東家（親）が上がった。次の局の親は？', 'The dealer (East) won. Who deals the next hand?'), opts: [S('同じ人がもう一度', 'The same player again'), S('下家（右）の人', 'The player to the right'), S('上家（左）の人', 'The player to the left')], ans: 1,
       good: S(`${OPL(L, 2)}国標麻将に連荘はない。親は上がっても流局しても、毎局となりへ回るよ。`, `${OPLE(L, 2)}No repeat deals: the dealer passes on every hand, win or draw.`), bad: S('親は毎局、下家へ回る。', 'The deal passes to the right every hand.'),
-      why: { 0: S('リーチ麻雀の連荘はない。親は毎局となりへ回る。', 'No repeat deals here; the deal always moves on.'), 2: S('親は向かいではなく、となりの下家へ回る。', 'The deal moves to the next player, not across.') }, chk: { k: 'dealer' } },
-    { k: 'quiz', say: S('このゲームで、全部の局が終わってあなたと右の人が同じ点で1位。2人の順位点は？', 'In this game, the match ends with you and the right player tied for 1st. What are your table points?'), opts: [S('どちらも4点', 'Both get 4'), S('4点と2点', '4 and 2'), S('どちらも3点', 'Both get 3')], ans: 0,
-      good: S(`${OPL(L, 3)}このゲームでは、同じ点なら同じ順位の点。2人とも1位で4点ずつ、次の人は3位で1点だよ（大会によっては分け合うこともある）。`, `${OPLE(L, 3)}In this game equal scores get the same place: both are 1st with 4, and the next player is 3rd with 1 (some tournaments split the points instead).`), bad: S('このゲームでは、同じ点なら同じ順位の点になる。', 'In this game, equal scores get the same place.'),
-      why: { 1: S('このゲームでは、同じ点なら順位も同じ。2人とも1位で4点。', 'In this game equal scores share 1st place: 4 each.'), 2: S('分け合う大会もあるけど、このゲームでは2人とも1位の4点。', 'Some tournaments split the points, but in this game both get 1st place\'s 4.') }, chk: { k: 'tie', scores: [10, 10, -4, -6], v: [4, 4] } },
-    { k: 'quiz', say: S('試合が始まるときの持ち点は？', 'How many points does each player start a match with?'), opts: [S('0点から', 'From 0'), S('100点から', 'From 100'), S('25000点から', 'From 25,000')], ans: 0,
+      why: { 0: S('リーチ麻雀の連荘はない。親は毎局となりへ回る。', 'No repeat deals here; the deal always moves on.'), 2: S('打つ順と同じで、親は右どなり（下家）へ回る。東家の次は南家だよ。', 'The deal follows the turn order: it moves to the right (South comes after East).') }, chk: { k: 'dealer' } },
+    { k: 'quiz', say: S('このゲームで、全部の局が終わって点はあなた30・右の人30・向かいの人−10・左の人−50。あなたの順位点は？', 'In this game the match ends: you 30, the right player 30, opposite −10, left −50. What are your table points?'), opts: [num(2), num(3), num(4)], ans: 2,
+      good: S(`${OPL(L, 3)}このゲームでは、同じ点なら同じ順位の点。あなたと右の人はどちらも1位で4点、向かいの人は3位で1点だよ（大会によっては分け合うこともある）。`, `${OPLE(L, 3)}In this game equal scores get the same place: you and the right player are both 1st with 4, and opposite is 3rd with 1 (some tournaments split the points instead).`), bad: S('このゲームでは、同じ点なら同じ順位の点になる。', 'In this game, equal scores get the same place.'),
+      why: { 0: S('右の人と同じ点だから、2位にはならない。このゲームでは2人とも1位の4点。', 'You tie with the right player, so you aren\'t 2nd: in this game both get 1st place\'s 4.'), 1: S('分け合う大会もあるけど、このゲームでは2人とも1位の4点。', 'Some tournaments split the points, but in this game both get 1st place\'s 4.') }, chk: { k: 'tie', scores: [30, 30, -10, -50], v: [4, 4] } },
+    { k: 'quiz', say: S('試合が始まるときの持ち点は？', 'How many points does each player start a match with?'), opts: [S('0点から', 'From 0'), S('25000点から', 'From 25,000'), S('30000点から', 'From 30,000')], ans: 0,
       good: S(`${OPL(L, 4)}点は0から始まって、払えばマイナスになる。上がりで少しずつ増やしていくよ。`, `${OPLE(L, 4)}Scores start at 0 and can go below zero.`), bad: S('国標麻将の点は0から始まる。', 'Scores start at 0.'),
-      why: { 1: S('持ち点はない。0から始まって、マイナスにもなる。', 'There is no starting stack: it begins at 0 and can go negative.'), 2: S('25000点はリーチ麻雀の持ち点。国標麻将は0から。', '25,000 is riichi; here everyone starts at 0.') }, chk: { k: 'start' } },
-    { k: 'quiz', say: S('試合の終わりの順位点。1位は何点？', 'Table points at the end of a match: how many for 1st place?'), opts: [num(1), num(2), num(4)], ans: 2,
-      good: S(`${OPL(L, 5)}順位点は1位4・2位2・3位1・4位0。同じ点なら同じ順位だよ。`, `${OPLE(L, 5)}Table points: 1st 4, 2nd 2, 3rd 1, 4th 0. Ties share a place.`), bad: S('順位点は1位4・2位2・3位1・4位0。', 'Table points: 4, 2, 1, 0.'),
-      why: { 0: S('1点は3位の順位点。1位は4点。', '1 is for 3rd place; 1st gets 4.'), 1: S('2点は2位の順位点。1位は4点。', '2 is for 2nd place; 1st gets 4.') }, chk: { k: 'rank', v: 4 } },
+      why: { 1: S('25000点はリーチ麻雀の持ち点。国標麻将は0から。', '25,000 is the riichi starting stack; here everyone starts at 0.'), 2: S('30000点はリーチ麻雀の返し点。国標麻将は0から始まって、マイナスにもなる。', '30,000 is the riichi target score; here scores start at 0 and can go negative.') }, chk: { k: 'start' } },
+    { k: 'quiz', say: S('試合の終わりの順位点。2位は何点？', 'Table points at the end of a match: how many for 2nd place?'), opts: [num(1), num(2), num(4)], ans: 1,
+      good: S(`${OPL(L, 5)}順位点は1位4・2位2・3位1・4位0。2位は2点だよ。`, `${OPLE(L, 5)}Table points: 1st 4, 2nd 2, 3rd 1, 4th 0. 2nd gets 2.`), bad: S('順位点は1位4・2位2・3位1・4位0。', 'Table points: 4, 2, 1, 0.'),
+      why: { 0: S('1点は3位の順位点。2位は2点。', '1 is for 3rd place; 2nd gets 2.'), 2: S('4点は1位の順位点。2位は2点。', '4 is for 1st place; 2nd gets 2.') }, chk: { k: 'rank', v: 2 } },
   ];
   if (L.id === 'y4') qs = [qs[0], qs[1], qs[3], qs[4], qs[2]];   // 同点の問題は順位点を聞いたあと
   return qs.map(st => ({ pos: { me: '123m 456p 789s 234s 5s', first: 1, noHand: true }, end: 'stop', steps: [st] }));
