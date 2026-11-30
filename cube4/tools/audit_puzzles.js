@@ -17,7 +17,7 @@ for (const S of D.sets) for (const [i, P] of S.list.entries()) {
   // play it out: the solver for the attacker, the strong search for the defender
   const q = pos.clone(); let used = 0; const lim = P.l * 2 - 1;
   while (!q.over() && used < lim) {
-    let m; if (q.side() === a) { const v = E.vcfMove(q, a, P.l, 60000); m = v ? v.m : E.think(q, { level: 18 }).move; } else { const T = q.threats(a, true); m = T.length ? T[0] : E.think(q, { level: 18, ms: 600 }).move; }
+    let m; if (q.side() === a) { const v = E.vcfMove(q, a, P.l, 60000); m = v ? v.m : E.think(q, { level: 12 }).move; } else { const T = q.threats(a, true); m = T.length ? T[0] : E.think(q, { level: 12, ms: 600 }).move; }
     q.play(m); used++;
   }
   if (q.win !== a) why.push('defence holds');

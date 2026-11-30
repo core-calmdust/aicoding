@@ -231,6 +231,7 @@ const WIN = 100000;
 const W3 = [0, 1, 6, 30];   // a line with k of one's own and none of the other's
 // good level for p's threat (0-based z): the first player's are the 1st and 3rd levels (z 0, 2), the second player's the 2nd and 4th
 const goodZ = (p, z) => (p === 1) === ((z & 1) === 0);
+let EVP = 1;   // the weight of the threats' levels in the evaluation (the level's `par`, 0..1)
 function evaluate(pos, p) {
   const G = pos.G, cp = pos.c[p], co = pos.c[3 - p], o = 3 - p;
   let s = 0;
@@ -243,8 +244,8 @@ function evaluate(pos, p) {
   }
   for (let col = 0; col < 16; col++) {
     const zp = lowP[col], zo = lowO[col];
-    if (zp < 9) s += (zp < zo ? 1 : .35) * (goodZ(p, zp) ? 90 : 35);
-    if (zo < 9) s -= (zo < zp ? 1 : .35) * (goodZ(o, zo) ? 100 : 40);
+    if (zp < 9) s += EVP * (zp < zo ? 1 : .35) * (goodZ(p, zp) ? 90 : 35);
+    if (zo < 9) s -= EVP * (zo < zp ? 1 : .35) * (goodZ(o, zo) ? 100 : 40);
   }
   return s;
 }
@@ -324,27 +325,26 @@ const LEVELS = [null,
   { depth: 1, vcf: 0, miss: .3, trap: .3, noise: 400, win: .85 },    // 3
   { depth: 1, vcf: 0, miss: .18, trap: .15, noise: 280, win: 1 },    // 4
   { depth: 2, vcf: 0, miss: .1, trap: .08, noise: 200, win: 1 },     // 5
-  { depth: 3, vcf: 0, miss: .05, trap: .03, noise: 140, win: 1 },    // 6
-  { depth: 4, vcf: 0, miss: .02, trap: 0, noise: 100, win: 1 },      // 7
-  { depth: 5, vcf: 2, miss: 0, trap: 0, noise: 70, win: 1 },         // 8
-  { depth: 6, vcf: 2, miss: 0, trap: 0, noise: 45, win: 1 },         // 9
-  { depth: 7, vcf: 3, miss: 0, trap: 0, noise: 30, win: 1, rootVcf: 4, ms: 300 },          // 10
-  { depth: 8, vcf: 3, miss: 0, trap: 0, noise: 18, win: 1, rootVcf: 5, ms: 400 },          // 11
-  { depth: 9, vcf: 3, miss: 0, trap: 0, noise: 10, win: 1, rootVcf: 6, ms: 500 },          // 12
-  { depth: 10, vcf: 4, miss: 0, trap: 0, noise: 5, win: 1, rootVcf: 7, ms: 700 },          // 13
-  { depth: 11, vcf: 4, miss: 0, trap: 0, noise: 2, win: 1, rootVcf: 8, ms: 900 },          // 14
-  { depth: 12, vcf: 4, miss: 0, trap: 0, noise: 0, win: 1, rootVcf: 10, ms: 1100 },        // 15
-  { depth: 13, vcf: 5, miss: 0, trap: 0, noise: 0, win: 1, rootVcf: 12, ms: 1400 },        // 16
-  { depth: 14, vcf: 5, miss: 0, trap: 0, noise: 0, win: 1, rootVcf: 14, ms: 1800 },        // 17
-  { depth: 16, vcf: 5, miss: 0, trap: 0, noise: 0, win: 1, rootVcf: 16, ms: 2200 },        // 18
-  { depth: 18, vcf: 6, miss: 0, trap: 0, noise: 0, win: 1, rootVcf: 18, ms: 2700 },        // 19
-  { depth: 22, vcf: 6, miss: 0, trap: 0, noise: 0, win: 1, rootVcf: 22, ms: 3200 },        // 20 最上級
+  { depth: 3, vcf: 0, miss: .06, trap: .04, noise: 160, win: 1 },    // 6
+  // Lv.7–12: the search is limited by nodes — the same strength on any device and under any load (a time cap 3.5 s only as a safety) — about ×3 a level, with a root noise shrinking to 0 (a random pick among the moves within ±noise of the
+  // best, from the last finished iteration). 12 levels, not 20 (2026-11-30): in 40 paired games a level ×1.6–2 more nodes did not
+  // win reliably (several reversals within the noise of 40 games; 330 000 vs 80 000 nodes: 45%, 160 000 vs 330 000: 49%), so the ladder keeps only
+  // steps that stay apart (cube4/tools/bench2.js, 40 games a pair from random openings, the colours swapped).
+  { nodes: 1000, vcf: 2, miss: .02, noise: 40, win: 1, rootVcf: 4 },   // 7
+  { nodes: 3000, vcf: 3, noise: 25, win: 1, rootVcf: 6 },              // 8
+  { nodes: 9000, vcf: 4, noise: 12, win: 1, rootVcf: 8 },              // 9
+  { nodes: 20000, vcf: 4, noise: 6, win: 1, rootVcf: 10 },             // 10
+  { nodes: 40000, vcf: 5, noise: 2, win: 1, rootVcf: 12 },             // 11
+  { nodes: 90000, vcf: 5, win: 1, rootVcf: 16 },                       // 12 最上級
 ];
+const MAXLV = LEVELS.length - 1;
+LEVELS.forEach(l => { if (!l) return; l.miss = l.miss || 0; l.trap = l.trap || 0; l.noise = l.noise || 0; if (l.nodes) { l.depth = 40; l.ms = l.ms || 3500; } });
 
 // the AI's move. opts: { level, rnd (a random function), ms }
 function think(pos0, opts) {
-  const o = opts || {}, lv = LEVELS[Math.max(1, Math.min(20, o.level | 0 || 10))], r = o.rnd || Math.random;
+  const o = opts || {}, lv = LEVELS[Math.max(1, Math.min(MAXLV, o.level | 0 || 10))], r = o.rnd || Math.random;
   const pos = pos0.clone(), p = pos.side(), q = 3 - p, legal = pos.moves();
+  EVP = lv.par != null ? lv.par : 1;
   if (!legal.length) return { move: -1 };
   if (legal.length === 1) return { move: legal[0], why: 'only' };
   const mine = pos.threats(p, true);
@@ -357,27 +357,28 @@ function think(pos0, opts) {
   // never under the other's threat (the low levels sometimes do)
   const safe = legal.filter(m => !(m < 48 && SR.isThreat(pos, q, m + 16)));
   const pool = safe.length && r() >= lv.trap ? safe : legal;
-  if (lv.rootVcf) { const v = vcfMove(pos, p, lv.rootVcf, 40000); if (v) return { move: v.m, why: 'vcf', len: v.len, score: WIN - 2 * v.len }; }
+  if (lv.rootVcf) { const v = vcfMove(pos, p, lv.rootVcf, Math.min(40000, (lv.nodes || 40000) / 2)); if (v) return { move: v.m, why: 'vcf', len: v.len, score: WIN - 2 * v.len }; }
   if (lv.depth <= 0) {
     let best = pool[0], bv = -Infinity;
     for (const m of pool) { pos.play(m); const v = -evaluate(pos, q) + (r() - .5) * lv.noise * 2; pos.undo(); if (v > bv) { bv = v; best = m; } }
     return { move: best, why: 'eval' };
   }
-  const st = { nodes: 0, max: 2e7, vcf: lv.vcf, best: pool[0], rootScores: new Map(), deadline: lv.ms ? Date.now() + (o.ms || lv.ms) : 0 };
+  const st = { nodes: 0, max: lv.nodes || 2e7, vcf: lv.vcf, best: pool[0], rootScores: new Map(), deadline: lv.ms ? Date.now() + (o.ms || lv.ms) : 0 };
   if (pool !== legal) st.rootFilter = list => list.filter(m => pool.includes(m));
   let move = pool[0], score = 0;
   SR.hist.fill(0);
+  let done = null;   // (the root scores of the last finished iteration: an aborted one has only some of the moves)
   for (let d = 1; d <= lv.depth; d++) {
     st.rootScores = new Map(); st.abort = false;
     const v = SR.search(pos, d, -WIN * 2, WIN * 2, 0, st);
     if (st.abort) break;
-    move = st.best; score = v;
+    move = st.best; score = v; done = st.rootScores;
     if (Math.abs(v) > WIN - 200) break;
     if (d + pos.ply >= 64) break;
   }
-  if (lv.noise && st.rootScores.size > 1 && Math.abs(score) < WIN - 200) {
+  if (lv.noise && done && done.size > 1 && Math.abs(score) < WIN - 200) {
     let best = move, bv = -Infinity;
-    for (const [m, v] of st.rootScores) { if (v < -WIN + 200) continue; const x = v + (r() - .5) * lv.noise * 2; if (x > bv) { bv = x; best = m; } }
+    for (const [m, v] of done) { if (v < -WIN + 200) continue; const x = v + (r() - .5) * lv.noise * 2; if (x > bv) { bv = x; best = m; } }
     move = best;
   }
   return { move, score, why: 'search', nodes: st.nodes };
@@ -389,7 +390,7 @@ function resist(pos, theirs) {
   for (const c of theirs) { if (!pos.legal(c)) continue; pos.play(c); const mk = pos.threats(p, true).length; pos.undo(); if (mk > bv) { bv = mk; best = c; } }
   return best;
 }
-function hint(pos) { return think(pos, { level: 16, ms: 700 }); }
+function hint(pos) { return think(pos, { level: 11, ms: 700 }); }
 // the cells right under the other's threats (dropping a bead there hands it the win) — for the coach and the hint
 function traps(pos, p) { const q = 3 - p, out = []; for (const m of pos.moves()) if (m < 48 && SR.isThreat(pos, q, m + 16)) out.push(m); return out; }
 function lineInfo(pos) {
@@ -398,7 +399,7 @@ function lineInfo(pos) {
   return out;
 }
 
-const api = { RULES, RULE_IDS, rule, geo, Pos, canon, vcf, vcfMove, vcfPath, shortestPath, replay, evaluate, think, hint, resist, traps, goodZ, LEVELS, lineInfo, rng, hashStr, WIN, Searcher };
+const api = { MAXLV, RULES, RULE_IDS, rule, geo, Pos, canon, vcf, vcfMove, vcfPath, shortestPath, replay, evaluate, think, hint, resist, traps, goodZ, LEVELS, lineInfo, rng, hashStr, WIN, Searcher };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else if (typeof window !== 'undefined') window.Cube4Engine = api;
 // Worker: { type: 'think', moves, level, id } → { id, move, why }; { type: 'vcf', moves, depth } → { id, r }

@@ -9,13 +9,13 @@
      the mini map at the side draws the four levels flat, turned with the board (the orange corner dot = the same corner on the
      base); the ghost bead shows where a bead would land, threats show as see-through beads with rings; 段ごと lays the four
      levels side by side. Choosing = a post (its whole length is the target); touch: tap shows, a second tap drops.
-   · The AI: the engine in a Worker (αβ + gravity-aware threat search), Lv.1–20.
+   · The AI: the engine in a Worker (αβ + gravity-aware threat search), Lv.1–12 (node-limited from Lv.7).
    Rendering on demand (animations kick Table3D).
    ===================================================================== */
 (function () {
   'use strict';
   const L14 = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
-  const VER = '?v=2', BASE = '../cube4/';
+  const VER = '?v=3', BASE = '../cube4/';
   const TXo = () => window.CUBE4_TX || { en: {} };
   const tx = (l, k, v) => { const T = TXo(), s = (T[l] && T[l][k] != null ? T[l][k] : T.en[k] != null ? T.en[k] : (T.ja || {})[k]); if (typeof s !== 'string') return s; return v ? s.replace(/\{(\w+)\}/g, (m, q) => v[q] != null ? v[q] : m) : s; };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -463,7 +463,7 @@
     const mode = ctx.mode === 'puzzle' ? 'puzzle' : ctx.mode === 'pvp' ? 'pvp' : ctx.mode === 'rated' ? 'rated' : 'ai';
     if (mode === 'puzzle') return puzzleRun(ctx, pend);
     const z = 1, R = E.rule(z);
-    const level = Math.max(1, Math.min(20, ctx.level || 1)), pvp = mode === 'pvp';
+    const level = Math.max(1, Math.min(12, ctx.level || 1)), pvp = mode === 'pvp';
     const human = pvp ? 0 : ctx.side === 2 ? 2 : 1;   // the human's colour (1 = first)
     const board = H.board({ n: R.n, grav: R.grav }), U = () => board.userData;
     T3.show('cube4', board);
@@ -527,7 +527,7 @@
     function hint() {
       if (!myTurn()) return Promise.resolve(false);
       const mv = pos.mv.slice();
-      return W.ask({ type: 'think', z, moves: mv, level: 17, ms: 900 }).then(r => {
+      return W.ask({ type: 'think', z, moves: mv, level: 11, ms: 900 }).then(r => {
         if (stopped || over || pos.mv.length !== mv.length || !r || !(r.move >= 0)) return false;
         hintC = r.move; kit.dropMarks('hint'); kit.addMark(r.move, 'hint', '#3df59a', .44, true); toast(t('hint'));
         later(() => { if (hintC === r.move) { kit.dropMarks('hint'); hintC = -1; } }, 5000); return true;
@@ -607,7 +607,7 @@
           if (used >= limit || pos.full()) return failed();
           // the defender: a forced block, else the strong search (the best defence)
           const T = pos.threats(me, true);
-          const ask = T.length === 1 ? Promise.resolve({ move: T[0] }) : T.length >= 2 ? Promise.resolve({ move: E.resist(pos, T) }) : W.ask({ type: 'think', z, moves: pos.mv.slice(), level: 18, ms: 900 });
+          const ask = T.length === 1 ? Promise.resolve({ move: T[0] }) : T.length >= 2 ? Promise.resolve({ move: E.resist(pos, T) }) : W.ask({ type: 'think', z, moves: pos.mv.slice(), level: 12, ms: 900 });
           ask.then(r => {
             if (sStop) return; let d = r && r.move; if (!(d >= 0) || !pos.legal(d)) d = pos.moves()[0];
             setTimeout(() => { if (sStop) return; pos.play(d); used++; kit.drop(d, 3 - me, () => { kit.dropMarks('last'); kit.addMark(d, 'last', '#ffffff', .44, false); busy = false; if (pos.win) return failed(); if (used >= limit) return failed(); paint(); }); }, 260);
@@ -794,9 +794,9 @@
   function lessonNext() { const o = ls.json(LKEY) || {}; const L = (LSD && LSD.lessons) || []; const f = L.find(x => (o[x.id] || 0) < 75) || L[0]; return f ? f.id : null; }
 
   /* ---------- the card ---------- */
-  function levelInfo(n, lang) { const b = n <= 4 ? 0 : n <= 10 ? 1 : n <= 16 ? 2 : 3; return { name: 'Lv.' + n, desc: tx(lang, 'lv')[b], who: tx(lang, 'who')[b] }; }
+  function levelInfo(n, lang) { const b = n <= 3 ? 0 : n <= 6 ? 1 : n <= 9 ? 2 : 3; return { name: 'Lv.' + n, desc: tx(lang, 'lv')[b], who: tx(lang, 'who')[b] }; }
   css();
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.cube4 = { mx: true, levels: 20, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, tableModes: ['ai', 'pvp'],
+  window.Atlas3D.cube4 = { mx: true, levels: 12, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, tableModes: ['ai', 'pvp'],
     levelInfo, dailyHtml, dailyNext, bookSheet, lessonHtml, lessonSheet, lessonNext, pending: null, start, makeKit, SFX, tx, L14, loadPz, loadLs };
 })();
