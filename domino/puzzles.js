@@ -56,15 +56,30 @@
       left: 'بقي {n}', clear: 'تم الحل!', fail: 'ليس هذه المرة…', ok: 'تحقق الهدف!', again: 'أعد المحاولة', next: 'اللغز التالي', list: 'كل الألغاز', daily: 'لغز اليوم', streak: '{n} أيام متتالية', stage: ['مبتدئ', 'سهل', 'متوسط', 'صعب', 'خبير'], lock: 'حُلّ 6 في المرحلة السابقة لتُفتح', cleared: 'حُلّ {a}/{b}', par: 'المعيار {n}', title: '{t} {n}', yourTeam: 'فريقك', answer: 'الحل', hintSay: 'ابدأ بالقطعة المضيئة', why0: 'أغلق الخصم اللعب — لم تعد الأدوار كافية', close: 'إغلاق' },
   };
   const tx = (lang, k, v) => { const o = TX[lang] || TX.en; let s = o[k] != null ? o[k] : TX.en[k]; if (typeof s === 'string' && v) s = s.replace(/\{(\w+)\}/g, (_, q) => v[q] != null ? v[q] : ''); return s; };
-  const THEMES = ['out', 'win', 'score', 'pair'];
-  const all = () => (root.DOMINO_PZ || []);
+  // メキシカン・トレイン (2026-11-30)
+  Object.assign(TX["ja"], {"mt": "トレイン", "mtD": "メキシカン・トレイン：手牌をすべて出し切ろう。ダブルはふさいでから次へ。相手は止めに来る。", "gMt": "{n}回の手番で手牌を全部出し切ろう"});
+  Object.assign(TX["en"], {"mt": "Train", "mtD": "Mexican Train: play out your whole hand. Cover every double first. The rival will try to stop you.", "gMt": "Play out your hand within {n} of your turns"});
+  Object.assign(TX["zh"], {"mt": "墨西哥火车", "mtD": "墨西哥火车：把手牌全部出完。双牌必须先封上。对手会设法阻止你。", "gMt": "在你的{n}个回合内出完手牌"});
+  Object.assign(TX["zh-TW"], {"mt": "墨西哥火車", "mtD": "墨西哥火車：把手牌全部出完。雙牌必須先封上。對手會設法阻止你。", "gMt": "在你的{n}個回合內出完手牌"});
+  Object.assign(TX["ko"], {"mt": "트레인", "mtD": "멕시칸 트레인: 손패를 모두 내세요. 더블은 먼저 막아야 합니다. 상대가 막으려 합니다.", "gMt": "내 차례 {n}번 안에 손패를 모두 내기"});
+  Object.assign(TX["es"], {"mt": "Tren", "mtD": "Tren mexicano: coloca toda tu mano. Cubre antes cada doble. El rival intentará frenarte.", "gMt": "Coloca toda tu mano en {n} de tus turnos"});
+  Object.assign(TX["fr"], {"mt": "Train", "mtD": "Train mexicain : posez toute votre main. Couvrez d’abord chaque double. L’adversaire tentera de vous bloquer.", "gMt": "Posez toute votre main en {n} de vos tours"});
+  Object.assign(TX["pt"], {"mt": "Trem", "mtD": "Trem mexicano: baixe a mão inteira. Cubra antes cada bucha. O adversário tentará impedir.", "gMt": "Baixe a mão inteira em {n} das suas vezes"});
+  Object.assign(TX["de"], {"mt": "Zug", "mtD": "Mexican Train: Leg deine ganze Hand ab. Jeder Pasch muss zuerst bedient werden. Der Gegner will dich stoppen.", "gMt": "Leg deine Hand in {n} deiner Züge ab"});
+  Object.assign(TX["ru"], {"mt": "Поезд", "mtD": "Мексиканский поезд: выложите всю руку. Каждый дубль сначала закрывают. Соперник попробует помешать.", "gMt": "Выложите всю руку за {n} своих ходов"});
+  Object.assign(TX["tr"], {"mt": "Tren", "mtD": "Meksika Treni: elindeki tüm taşları bitir. Her çifti önce kapat. Rakip seni durdurmaya çalışacak.", "gMt": "Elini {n} sıranda bitir"});
+  Object.assign(TX["id"], {"mt": "Kereta", "mtD": "Kereta Meksiko: habiskan semua kartumu. Tutup dulu setiap balak. Lawan akan berusaha menghalangi.", "gMt": "Habiskan kartumu dalam {n} giliranmu"});
+  Object.assign(TX["hi"], {"mt": "ट्रेन", "mtD": "मैक्सिकन ट्रेन: अपनी सारी गोटियाँ चल दें। हर जोड़ा पहले ढकना होगा। विरोधी रोकने की कोशिश करेगा।", "gMt": "अपनी {n} बारियों में सारी गोटियाँ चल दें"});
+  Object.assign(TX["ar"], {"mt": "القطار", "mtD": "القطار المكسيكي: العب كل أحجارك. غطِّ كل دُشّ أولًا. سيحاول الخصم إيقافك.", "gMt": "العب كل أحجارك خلال {n} من أدوارك"});
+  const THEMES = ['out', 'win', 'score', 'pair', 'mt'];   // (mt: メキシカン・トレイン, ../domino/mexpuzzles-data.js)
+  const all = () => (root.DOMINO_PZ || []).concat(root.DOMINO_MTPZ || []);
   const byId = id => all().find(p => p.id === id);
   const list = th => all().filter(p => p.theme === th);
   function load() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
   function saveStar(id, st) { const o = load(); if (!(o[id] >= st)) { o[id] = st; try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} } }
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   // today's puzzle: a medium one, a different theme every day
-  function dailyId(day) { day = day || today(); let h = 0; for (const c of day) h = (h * 31 + c.charCodeAt(0)) >>> 0; const th = THEMES[h % 4], L = list(th); if (!L.length) return null; const lo = Math.floor(L.length * .2), hi = Math.floor(L.length * .8); return L[lo + (h >>> 3) % Math.max(1, hi - lo)].id; }
+  function dailyId(day) { day = day || today(); let h = 0; for (const c of day) h = (h * 31 + c.charCodeAt(0)) >>> 0; const th = THEMES[h % THEMES.length], L = list(th); if (!L.length) return null; const lo = Math.floor(L.length * .2), hi = Math.floor(L.length * .8); return L[lo + (h >>> 3) % Math.max(1, hi - lo)].id; }
   function dread() { try { return JSON.parse(localStorage.getItem(DKEY) || '{}') || {}; } catch (e) { return {}; } }
   function dailyMark() { const o = dread(), d = today(); if (o.last === d) return; const y = new Date(Date.now() - 864e5), yd = y.getFullYear() + '-' + String(y.getMonth() + 1).padStart(2, '0') + '-' + String(y.getDate()).padStart(2, '0'); o.streak = o.last === yd ? (o.streak || 0) + 1 : 1; o.best = Math.max(o.best || 0, o.streak); o.last = d; o.days = o.days || {}; o.days[d] = 1; try { localStorage.setItem(DKEY, JSON.stringify(o)); } catch (e) {} }
   const dailyDone = () => dread().last === today();
@@ -76,6 +91,7 @@
   /* the adapter's puzzle object */
   function get(id) {
     const P = byId(id || firstOpen()); if (!P) return null;
+    if (P.r === 'mex') return getMT(P);
     const goal = P.goal, size = { block: 20, draw: 10, fives: 30, partner: 40 }[P.r] + P.n;
     let G0 = null, myTurns = 0, hints = 0, answered = false, gain0 = 0, missed = false;
     const team = () => 0;
@@ -120,12 +136,44 @@
     return PZ;
   }
 
+  /* a メキシカン・トレイン puzzle (atlas/games/domino-mt.js runs it): open hands, the boneyard empty; play out within the par */
+  function getMT(P) {
+    let myTurns = 0, hints = 0, answered = false;
+    const SV = () => root.MexSolver;
+    const PZ = {
+      id: P.id, mex: true, open: true, n: P.n, size: 60 + P.n, P,
+      title: lang => tx(lang, 'title', { t: tx(lang, 'mt'), n: numOf(P) }),
+      goalText: lang => tx(lang, 'gMt', { n: P.par }),
+      leftText: lang => tx(lang, 'left', { n: Math.max(0, P.par - myTurns) }),
+      setup(MT, M) {
+        M.rounds = [P.eng]; M.ri = -1;
+        const G = MT.newHand(M, Math.random, { hands: P.hands, bone: [], first: 0 });
+        G.trains = P.trains.map((T, k) => { let end = P.eng; const tiles = T.t.map(([id, o]) => { const x = MT.other(id, o); end = x; return { id, o, x }; }); return { tiles, end, mark: !!T.m, own: k < P.n ? k : -1 }; });
+        myTurns = 0; M.G = G; return G;
+      },
+      reply(MT, AI, G) { return SV().reply(G, Math.max(0, P.par - myTurns)); },
+      hint(MT, AI, G) { hints++; return SV().rank(G, Math.max(1, P.par - myTurns)).filter(r => r.ok).map(r => ({ m: r.m, v: 1 })); },
+      after(G, m) { const L = G.log[G.log.length - 1]; if (L && L.s === 0 && (G.over || G.turn !== 0)) myTurns++; },
+      done(G) { return G.over || (myTurns >= P.par && G.turn === 0); },
+      result(G) {
+        const ok = G.over && G.res && G.res.out === 0, st = ok ? (answered ? 1 : hints ? 2 : 3) : 0;
+        if (ok) { saveStar(P.id, st); if (P.id === dailyId()) dailyMark(); }
+        const lang = (root.document && document.documentElement.lang || 'ja').replace('zh-CN', 'zh');
+        const nx = nextOf(P.id), AD = root.Atlas3D && root.Atlas3D.domino;
+        return { solo: true, win: ok, title: ok ? tx(lang, 'clear') + ' ' + '★'.repeat(st) + '☆'.repeat(3 - st) : tx(lang, 'fail'), score: PZ.title(lang), goal: PZ.goalText(lang),
+          again: { label: tx(lang, 'again'), go: restart => { if (AD) AD.pending = P.id; restart(); } },
+          next: ok && nx ? { label: tx(lang, 'next'), go: () => { if (AD) AD.pending = nx; } } : null, key: 'pz:' + P.id };
+      },
+    };
+    return PZ;
+  }
+
   /* ---------- the list (a sheet over the page): theme tabs, stages of 10, stars ---------- */
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const CSS = `.dmpz{position:fixed;inset:0;z-index:120;display:grid;place-items:center;background:rgba(30,22,10,.42);opacity:0;transition:opacity .2s}.dmpz.on{opacity:1}
 .dmpz-in{width:min(980px,96vw);height:min(860px,92vh);display:flex;flex-direction:column;border-radius:22px;background:#fffdf6;color:#2b3044;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden;font-family:"Zen Maru Gothic","Fredoka",system-ui,sans-serif}
 .dmpz-h{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 8px}.dmpz-h b{font-size:21px}.dmpz-x{width:40px;height:40px;border-radius:50%;border:0;background:#f1e8d4;font-size:18px;cursor:pointer}
-.dmpz-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:4px 16px 10px}.dmpz-tab{border:2px solid #efe3c8;background:#fff;border-radius:14px;padding:8px 6px;cursor:pointer;font:inherit;font-weight:800;font-size:15px;color:#2b3044;display:flex;flex-direction:column;align-items:center;gap:3px}
+.dmpz-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:4px 16px 10px}.dmpz-tab{border:2px solid #efe3c8;background:#fff;border-radius:14px;padding:8px 6px;cursor:pointer;font:inherit;font-weight:800;font-size:15px;color:#2b3044;display:flex;flex-direction:column;align-items:center;gap:3px}
 .dmpz-tab small{font-weight:700;font-size:12px;opacity:.7}.dmpz-tab.on{border-color:#3b3346;background:#3b3346;color:#fff}.dmpz-tab.on small{opacity:.85}
 .dmpz-b{flex:1;overflow:auto;padding:0 16px 16px}.dmpz-head{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;background:#f6efdf;margin-bottom:12px;font-size:15px;line-height:1.5}
 .dmpz-head .bar{flex:0 0 160px;height:10px;border-radius:9px;background:#e7dcc3;overflow:hidden}.dmpz-head .bar i{display:block;height:100%;background:linear-gradient(90deg,#3bb36a,#e3b43c)}

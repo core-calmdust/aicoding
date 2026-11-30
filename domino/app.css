@@ -1517,3 +1517,5 @@ html body.pk.dm .brand-l a.series{font-size:12px!important}
   .pk.dm .controls .btn span{letter-spacing:-.02em;font-size:12px!important}
 }
 .pk.dm .m-tabs button span{font-size:12px!important;white-space:nowrap}
+/* the Mexican train lives on the atlas's 3D table: a link under the rules */
+.mtlink{display:block;margin:10px 2px 0;padding:10px 14px;border-radius:12px;border:1px dashed var(--line);color:var(--text);text-decoration:none;font-size:14px;line-height:1.5}.mtlink:hover{background:rgba(255,255,255,.05)}

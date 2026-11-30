@@ -14,11 +14,12 @@
 (function () {
   'use strict';
   const L14 = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
-  const SIZES = [12, 13, 14, 22, 23, 24, 32, 33, 34, 44];
-  const RULE_OF = { 1: 'draw', 2: 'block', 3: 'fives', 4: 'partner' };
+  const SIZES = [12, 13, 14, 52, 53, 54, 22, 23, 24, 32, 33, 34, 44, 62, 63, 64, 65, 66, 67, 68];   // (6x: メキシカン・トレイン, 2–8 players)   // (5x: the Draw game with the free-draw option, 2026-11-30)
+  const RULE_OF = { 1: 'draw', 2: 'block', 3: 'fives', 4: 'partner', 5: 'draw', 6: 'mexican' };
+  const isFree = z => Math.floor(z / 10) === 5;
   const I = () => window.DOMINO_I18N;
   const tx = (lang, k, v) => I() ? I().t(lang, k, v) : k;
-  const sizeName = (z, lang) => { const r = RULE_OF[Math.floor(z / 10)], p = z % 10; return tx(lang, 'size', { r: tx(lang, 'rule.' + r), p: r === 'partner' || (r === 'fives' && p === 4) ? tx(lang, 'pl.pairs') : tx(lang, 'pl.n', { n: p }) }); };
+  const sizeName = (z, lang) => { const r = RULE_OF[Math.floor(z / 10)], p = z % 10; if (r === 'mexican') return tx(lang, 'size', { r: tx(lang, 'rule.mexican'), p: tx(lang, 'pl.n', { n: p }) }); return tx(lang, 'size', { r: tx(lang, isFree(z) ? 'rule.drawFree' : 'rule.' + r), p: r === 'partner' || (r === 'fives' && p === 4) ? tx(lang, 'pl.pairs') : tx(lang, 'pl.n', { n: p }) }); };
   const LVB = n => n <= 3 ? 0 : n <= 8 ? 1 : n <= 12 ? 2 : 3;
   function levelInfo(n, lang) { const b = LVB(n); return { name: 'Lv.' + n, desc: tx(lang, 'lv.' + b), who: tx(lang, 'who.' + b) }; }
 
@@ -69,6 +70,8 @@
     const mode = ctx.mode === 'rated' ? 'rated' : ctx.mode === 'puzzle' ? 'puzzle' : 'ai';
     const PZ = mode === 'puzzle' && window.DominoPuzzles ? DominoPuzzles.get(AD.pending || AD.lastPend) : null; AD.lastPend = AD.pending || AD.lastPend; AD.pending = null;
     let sz = SIZES.includes(+ctx.size) ? +ctx.size : 22; if (mode === 'rated') sz = 22; if (PZ) sz = PZ.size;
+    // メキシカン・トレイン: its own table (atlas/games/domino-mt.js)
+    if ((Math.floor(sz / 10) === 6 || (PZ && PZ.mex)) && window.DominoMT3D) return window.DominoMT3D.start(ctx, { tx, SND, CSS, players: PZ ? PZ.n : sz % 10, PZ: PZ && PZ.mex ? PZ : null });
     const rule = RULE_OF[Math.floor(sz / 10)], n = sz % 10, level = Math.max(1, Math.min(20, +ctx.level || 6));
     const board = T3.MODELS.domino(true); T3.show('domino', board);
     const U = board.userData, Y = U.top, set = X.setNow();
@@ -175,7 +178,7 @@
       const sc = M.score.map((x, i) => x + (G && !G.settled ? G.pts[i] : 0));
       const pill = k => `<span class="dmp${G && !G.over && teams[G.turn] === k ? ' on' : ''}"><span class="nm">${esc(teamName(k))}</span><b>${sc[k]}</b></span>`;
       const mid = `<span class="dmm">${esc(PZ ? PZ.title(lang) + ' · ' + PZ.leftText(lang) : t('hud.target', { n: M.target }) + ' · ' + t('hud.hand', { n: M.hand }) + (D.RULES[rule].draw ? ' · ' + t('hud.bone', { n: G ? G.bone.length : 0 }) : ''))}</span>`;
-      const drawB = G && !G.over && G.turn === 0 && !busy && D.legal(G)[0].t === 'draw' ? `<button type="button" class="btn dmb" data-dm="draw">${esc(t('btn.draw'))}</button>` : '';
+      const drawB = G && !G.over && G.turn === 0 && !busy && D.legal(G).some(m => m.t === 'draw') ? `<button type="button" class="btn dmb" data-dm="draw">${esc(t('btn.draw'))}</button>` : '';
       const k = M.score.length, half = Math.ceil(k / 2), ids = [...Array(k).keys()];
       ctx.hud(`<span class="dmhud">${ids.slice(0, half).map(pill).join('')}${mid}${drawB}${ids.slice(half).map(pill).join('')}</span>`);
       if (ctx.onTurn) ctx.onTurn(G && !G.over ? (teams[G.turn] === 0 ? 0 : 1) : -1, { human: G && !G.over && G.turn === 0, ply: G ? G.log.length : 0 });
@@ -221,7 +224,8 @@
     function onClick(e) {
       if (stopped || (T3.wasDrag && T3.wasDrag()) || busy || over || !G || G.over || G.turn !== 0) return;
       const L = D.legal(G);
-      if (L[0].t === 'draw') { const bone = G.bone.map(id => meshes[id]).filter(Boolean); if (screenHit(e, bone, pxPerTile() * 1.3) || true) { doDraw(); } return; }
+      if (L[0].t === 'draw') { doDraw(); return; }
+      if (L.some(m => m.t === 'draw')) { const bone = G.bone.map(id => meshes[id]).filter(Boolean); if (screenHit(e, bone, pxPerTile() * 1.1)) { doDraw(); return; } }   // (the free draw: tap the boneyard itself)
       const px = pxPerTile();
       if (ghosts.length) { const gh = screenHit(e, ghosts, px * .75); if (gh) { commit(gh.userData.move); return; } }
       const mine = G.hands[0].map(id => meshes[id]).filter(Boolean);
@@ -234,12 +238,12 @@
     }
     function onHud(e) { const b = e.target.closest && e.target.closest('[data-dm]'); if (!b || stopped) return; e.stopPropagation(); if (b.dataset.dm === 'draw') doDraw(); else if (b.dataset.dm === 'next') nextHand(); }
     ctx.el.addEventListener('click', onClick); document.addEventListener('click', onHud, true);
-    const onKey = e => { if (stopped || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) return; if ((e.key === ' ' || e.key === 'Enter') && sumEl) { e.preventDefault(); nextHand(); } else if (e.key === 'd' && G && G.turn === 0 && D.legal(G)[0].t === 'draw') doDraw(); };
+    const onKey = e => { if (stopped || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) return; if ((e.key === ' ' || e.key === 'Enter') && sumEl) { e.preventDefault(); nextHand(); } else if (e.key === 'd' && G && G.turn === 0 && D.legal(G).some(m => m.t === 'draw')) doDraw(); };
     document.addEventListener('keydown', onKey);
 
     /* ---------- the game ---------- */
     function newMatch() {
-      M = D.newMatch({ rule, players: n, target: PZ ? 999 : undefined });
+      M = D.newMatch({ rule, players: n, target: PZ ? 999 : undefined, free: isFree(sz) });
       if (PZ) { M.hand = 1; }
     }
     async function deal() {
@@ -284,7 +288,7 @@
         (AI.chooseAsync ? AI.chooseAsync(G, lv, { budget: 700 }) : Promise.resolve(AI.choose(G, lv, Math.random, { budget: 700 }))).then(m => { if (!stopped && !over && G === g0 && G.log.length === h0) commit(m); });
       }, 260 + Math.random() * 220);
     }
-    async function doDraw() { if (busy || !G || G.turn !== 0) return; const L = D.legal(G); if (L[0].t !== 'draw') return; commit(L[0]); }
+    async function doDraw() { if (busy || !G || G.turn !== 0) return; const d = D.legal(G).find(m => m.t === 'draw'); if (!d) return; commit(d); }
     async function commit(m) {
       if (stopped || over) return;
       busy = true; clearMarks(); pulseOn = false;
@@ -412,10 +416,17 @@
   const lessons = {
     list(kind, lang) {
       const DL = window.DominoLessons; if (!DL) return [];
+      const mt = window.MexLearn && window.DOMINO_MTLS ? (() => { const o = DL.load(); return MexLearn.LIST.filter(k => k === 'mtrules' || DOMINO_MTLS.some(x => x.id === k)).map(k => ({ key: k, cat: 'mt', catName: tx(lang, 'rule.mexican'), title: tx(lang, k === 'mtrules' ? 'mt.c.title' : 'mt.l.' + k.slice(2) + '.t'), sub: tx(lang, k === 'mtrules' ? 'mt.c.sub' : 'mt.l.' + k.slice(2) + '.d'), st: o[k] && o[k].pass ? 'pass' : o[k] ? 'try' : '' })); })() : [];
       const o = DL.load(), cat = L => L.r === 'fives' ? 'fives' : L.r === 'partner' ? 'pair' : 'base';
-      return DL.all().map((L, i) => ({ key: L.id, cat: cat(L), catName: tx(lang, cat(L) === 'base' ? 'rule.block' : cat(L) === 'fives' ? 'rule.fives' : 'rule.partner'), title: tx(lang, 'ls.' + L.id + '.t'), sub: tx(lang, 'ls.' + L.id + '.d'), st: o[L.id] && o[L.id].pass ? 'pass' : o[L.id] ? 'try' : '', tag: String(i + 1) }));
+      return DL.all().map((L, i) => ({ key: L.id, cat: cat(L), catName: tx(lang, cat(L) === 'base' ? 'rule.block' : cat(L) === 'fives' ? 'rule.fives' : 'rule.partner'), title: tx(lang, 'ls.' + L.id + '.t'), sub: tx(lang, 'ls.' + L.id + '.d'), st: o[L.id] && o[L.id].pass ? 'pass' : o[L.id] ? 'try' : '', tag: String(i + 1) })).concat(mt);
     },
     start(ctx) {
+      if (String(ctx.key || '').startsWith('mt') && window.MexLearn && window.DominoMT3D) {   // メキシカン・トレイン: its own table in the guided mode
+        const GD = MexLearn.guide(ctx.key, ctx.lang, (k, v) => tx(ctx.lang, k, v), ctx.onDone); if (!GD) return null;
+        GD.end = () => { if (ctx.onList) ctx.onList('list'); else if (ctx.onExit) ctx.onExit(); };
+        if (ctx.key === 'mtrules') GD.endLabel = () => tx(ctx.lang, 'ls.list');
+        return window.DominoMT3D.start(ctx, { tx, SND, CSS, players: GD.pages[0].G().n, GUIDE: GD });
+      }
       const DL = window.DominoLessons, o = DL.load(), lang = ctx.lang, T = (k, v) => tx(lang, k, v);
       const L = DL.byId(ctx.key) || DL.all().find(x => !(o[x.id] && o[x.id].pass)) || DL.all()[0];
       const probs = [L.warm].concat(L.probs);
