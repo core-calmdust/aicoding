@@ -45,7 +45,7 @@
 - 勝つと対応するボスのアバター（SR）を進呈（最終結果画面に表示）。オンライン・観戦では出さない。
 
 ## 言語（2026-11-30 14言語化）
-- ゲーム画面も14言語（ja en zh zh-TW ko es fr pt de ru tr id hi ar）。ja・en は mahjong/i18n.js、ほかの12言語は `riichi/i18n/<lang>.js`（`I18N.add(l, { S, YAKU, YDESC, OL })`、追加で読み込みは上書きでなくマージ）。選んだ言語のファイルだけ読む（最初はページ読み込み中に document.write、切り替えは I18N.load で後から）。足りない言葉は英語へ。検査：`node riichi/tools/i18n-test.js`（キー・{変数}・タグ・配列の数・役・役の説明・オンラインのロビー・段位名）。
+- ゲーム画面も14言語（ja en zh zh-TW ko es fr pt de ru tr id hi ar）。ja・en は mahjong/i18n.js、ほかの12言語は `riichi/i18n/<lang>.js`（`I18N.add(l, { S, YAKU, YDESC, OL })`、追加で読み込みは上書きでなくマージ）。選んだ言語のファイルだけ読む（最初はページ読み込み中に document.write、切り替えは I18N.load で後から）。足りない言葉は英語へ。検査：`node riichi/tools/i18n-test.js`（キー・{変数}・タグ・配列の数・役・役の説明・オンラインのロビー・段位名、役名がレッスン mahjong/lesson-l10n/<lang>.js の yaku 表と一致するか。三元牌は画面の「Yakuhai: 」などの前置きを除いて比べる）。
   - S：riichi で出す文言（mahjong/i18n.js の S から雀華だけの言葉 `I18N.JANKA_ONLY`（ガチャ・キャラ・パートナー・スキル・コイン・クラウド）を除いたもの）。app.js にあった文言（ページ題 docTitle・オンライン online・CPU の強さ clTier・卓の中央の「余」leftShort・カットイン cutRiichi/cutTsumo/cutRon）も S へ移した。
   - 役の名前：zh・zh-TW は日麻の漢字（宝牌/寶牌・断幺九/斷么九 など、zh-TW は国標麻将と同じく么・槓）、ko は韓国のリーチ麻雀の表記（리치・탕야오・핑후・역패 백…）、es・fr・pt・de・tr・id は EMA と同じローマ字（Tanyao・Pinfu・Yakuhai: Haku…）、ru はキリル文字（Таняо・Пинфу…）、hi・ar はその文字で音写（तान्याओ・تانياو…）。意味は役の説明（YDESC、戦績の役一覧で出る）で補う。
   - 段位の名前は mahjong/rank.js に14言語（大百科のカードも同じものを読む）。オンラインのロビー（online.js の TX）は英語の文をキーにした OL で訳す（エモートも）。
