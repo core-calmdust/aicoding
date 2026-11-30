@@ -78,15 +78,15 @@ for (const lang of want) {
     if (s.length > 260) ng(lang, p, '長すぎる', s.length);
   }
   if (miss.length) ng(lang, '訳がない', miss.length + '件:', miss.slice(0, 6).join(' '));
-  // レッスン（drills-<lang>.js）：あれば数字と牌だけ
+  // レッスン（drills-<lang>.js）：あれば数字と牌だけ（基準は lesson-l10n-quality-db.js の drillCheck）
+  const { drillCheck } = require('./lesson-l10n-quality-db.js');
   const fd = path.join(dir, 'drills-' + lang + '.js');
   let nd = 0;
   if (fs.existsSync(fd)) {
     require(fd); D.applyL10n(lang);
     for (const L of D.lessons()) for (const [p, o] of leaves({ title: L.title, point: L.point, stages: L.stages }, L.id, [], SKIP)) {
       const s = o[lang]; if (typeof s !== 'string') continue; nd++;
-      if (nums(s) !== nums(o.en)) ng(lang, p, '数字', '[' + nums(o.en) + '] → [' + nums(s) + ']', '|', s);
-      if (tiles(s) !== tiles(o.en)) ng(lang, p, '牌', '[' + tiles(o.en) + '] → [' + tiles(s) + ']', '|', s);
+      for (const e of drillCheck(o.en, s, lang)) ng(lang, p, e, '|', s);   // 練習問題は lesson-l10n-quality-db.js と同じ基準（英語の分け方 123m / 456m・風の E も牌、数え方の 1〜4・8 は足してよい）
     }
   }
   console.log(lang.padEnd(6), 'ルールコース', n + ' / ' + base.length, fs.existsSync(fd) ? 'レッスン ' + nd : '(drills なし)');

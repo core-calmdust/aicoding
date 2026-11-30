@@ -207,6 +207,14 @@
 - 品質の検査：`node gbmj/tools/lesson-quality.js`（gen-lessons.js とは別に、答え・2番目との差・理由の数・点・待ちの枚数をエンジンで一から確かめ、文の長さ・書き出しの重なり・正解の位置・局面の重なり・量（31本・164問以上）を見る。2026-11-30 追加：選択肢の重複・数の答えの順位のかたより・上がれる牌の答えのかたより・説明のない番・風の刻子の問題の場と席・待ちの「ロン」・払いを game.js で計算し直し・鳴きを鳴き×切る牌ごとに数え直し・英語の数と番名（Concealed Hand＝門前清2、Fully Concealed Hand＝不求人4）。番の狙い方・手の進め方の追加の検査は `lesson-quality-plan.js`：和了形の出題・五門斉と1色の距離の数え直し・聴牌と一向聴のツモと打牌をたどった本当の距離・七対の近さ・「早く進める」牌が本当に速いか・名指しした組が手にあるか・同じ理由文のくり返し・待ちの一致・8点に届かない待ちの断り・両面の実在・2文目のくり返し・すべての打牌のロン8点（E2）・4枚そろい・言い回しと英語（G）。答えをわざと変えたデータで検出することを確認済み）。
 - 検査：`node gbmj/tools/lesson-check.js`（全レッスンを画面なしで流し、手の枚数・5枚目・答えの合法性・和了の点・文の長さを確かめる）。
 
+### レッスンの多言語化：練習問題の文（2026-11-30）
+- 練習問題（lesson-drills.js）は ja/en だけ。ほかの12言語（zh・zh-TW・ko・es・fr・de・pt・ru・tr・ar・hi・id）は `gbmj/lesson-l10n/drills-<lang>.js`（gen-lessons.js が作る。レッスンと同じ形で文だけ、ない文は英語）。ルールコースは `rules-<lang>.js`（手書き）。lessons.js の `GBLessons.l10n(lang)` が読んで重ねる。
+- 文の型：gen-lessons.js の `S(ja, en, x)` の3つ目 x（数えない属性。JSON に出ない）に言語ごとの文を持たせる。点を数える（c1〜c8）・待ちと8点（w1〜w3）・鳴きの判断（k1〜k3）・点のやりとり（y1〜y4）の型は `gbmj/tools/lesson-l10n-tpl/db/<lang>.js`（`TR(キー, 引数…)`。牌・点・番の番号などの事実から言語ごとの関数で文を作る。英語の断片をつながない。数と名詞の一致・格は言語ごと：ru の1/2/5、ar の単数・双数・複数、ko の助詞は牌の直後に付けない、tr は数と牌に接尾辞を付けない形）。zh-TW は zh の文を字ごとに繁体字へ（`db/zh-TW.js` の対応表。新しい字は表にも足す）。
+- 番の名前はゲームと同じ（`I18N.fan`：zh は fan.js の中国語名、zh-TW・ko は i18n.js の FAN 表、ほかは WMO 英語名）。牌は zh・zh-TW が［］（牌の絵）、ほかは英語と同じ [ ]。ron/tsumo はゲームの言い方（zh 点和・自摸、ko 론・쯔모、es por descarte / por autorrobo、fr sur défausse / en pioche、de auf Abwurf / selbst gezogen、pt com descarte / por compra própria、ru со сброса / самонабором、tr atılan taşla / kendi çekişiyle、ar بقطعة مرمية / بسحب ذاتي、hi फेंकी टाइल पर / ख़ुद खींचकर、id dari buangan / ambil sendiri）。zh の点は和了が「番」、払いが「分」。
+- 番の注（glossSteps）は英語に注がつく番と同じ番に、その言語の注をつける（`gloss`）。
+- 訳語の取り決め（ルールコースのレビュー 2026-11-30 に合わせる）：ko は番を「번」（역 は使わない）、de の待ちは Wartestellung、pt の親は dealer、fr は ! ? : ; の前にノーブレークスペース（db/fr.js の最後で入れる）、es はプレイヤーを女性形にしない（「tener la mano lista」）・流局は mano nula、fr の流局は main nulle、tr は普通名詞にアポストロフィを付けない、ar は英語の番名と点を双方向の分離（U+2068…U+2069）で1つの塊に、「受け入れ」の直訳は使わない。
+- 検査：`node gbmj/tools/lesson-l10n-quality-db.js`（count・wait・call・pay の全部の文が12言語にある、牌の外の数字が英語と同じ〈英語にない数は 0〜4 と 8 だけ、ar の 1・2 は語で書いてよい〉、牌が英語と同じ、長さは英語の1.5倍まで〈1.3倍超は数だけ表示〉、zh-TW に簡体字がない、その言語の文字がある）。開発中は `GBGEN_ONLY=count,wait,call,pay node gbmj/tools/gen-lessons.js`（/tmp/gbgen に書く、約20秒）＋ `node gbmj/tools/lesson-l10n-quality-db.js /tmp/gbgen`。
+
 ### ルール・レッスンの部屋（2026-11-30）
 - ホームの「レッスン」（#hbLs）は、次の未合格レッスンをいきなり開くのではなく、一覧の部屋を開く（`lessons.js` の `GBLessons.room(tab, cat)`。見た目は `app.css` の `gx-`）。作りは大百科のリーチ麻雀の `openLessons`（lx-）と同じで、色は臙脂の漆とクリーム。
 - 左：案内役のチュンパイ（`images/atlas/av/chun-0.webp`）と一言（進み具合で4通り）、全体の合格数の輪（ルール14章＋チュートリアル＋レッスン34＝49）。右：大きな2つのタブ「ルール」「レッスン」。
