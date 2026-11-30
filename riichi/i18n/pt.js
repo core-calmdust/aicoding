@@ -59,7 +59,7 @@ YDESC: { riichi: "Declare tenpai com a mão fechada, apostando 1000 pontos.", ip
   honitsu: "Um naipe mais honras. 2 han aberta.", junchan: "Cada grupo e o par têm um terminal (sem honras). 2 han aberta.", ryanpeikou: "Fechada: dois pares de sequências idênticas.", chinitsu: "Um só naipe. 5 han aberta.",
   kokushi: "Uma de cada um dos 13 terminais e honras, mais uma repetida.", suuankou: "Quatro trincas ocultas.", daisangen: "Trincas dos três dragões.", shousuushii: "Três trincas de ventos e um par de vento.", daisuushii: "Trincas dos quatro ventos.",
   tsuuiisou: "Só honras.", ryuuiisou: "Só 2, 3, 4, 6, 8 de bambu e dragões verdes.", chinroutou: "Só terminais.", chuuren: "Fechada: 1112345678999 de um naipe, mais uma peça desse naipe.", suukantsu: "Quatro kans.",
-  tenhou: "O carteador ganha com a mão recebida.", chiihou: "Um não carteador ganha na primeira compra (antes de qualquer chamada)." },
+  tenhou: "O dealer ganha com a mão recebida.", chiihou: "Um não dealer ganha na primeira compra (antes de qualquer chamada)." },
 OL: { "Player": "Jogador", "The host left": "O anfitrião saiu", "Room not found": "Sala não encontrada", "The room is full": "A sala está cheia",
   "This room plays with skills: it cannot be joined here": "Esta sala joga com habilidades: não dá para entrar aqui", "Online game": "Partida online", "Rating": "Rating", "Skills on": "Com habilidades", "No skills": "Sem habilidades",
   "Online play works on the published page": "O jogo online funciona na página publicada", "Connecting…": "Conectando…", "Could not connect. Please try again later": "Não foi possível conectar. Tente mais tarde",

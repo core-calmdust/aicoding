@@ -112,7 +112,7 @@ const JANKA_ONLY = ['play', 'freePlay', 'rkLocked', 'rkNextGift', 'rkGiftAt', 'r
   'riichiWhy_sealed', 'psSkill', 'psSkillN', 'psChars', 'cloudT', 'cloudD', 'cloudBtn', 'cloudOn', 'cloudSync', 'cloudOff', 'cloudBusy', 'cloudLast', 'cloudErr_rules', 'cloudErr_net', 'cloudErr_fail', 'cloudOffQ', 'cloudAskT', 'cloudAskD',
   'cloudLocal', 'cloudCloud', 'cloudUse', 'cloudLater', 'sumChars', 'sumGames', 'sumCoins', 'sumPt', 'cloudSaved', 'cloudShort', 'cloudErr_tamper', 'tamperNote', 'lesson', 'rules'];
 const RANK = {}, YDESC = {}, OL = {};   // per language: the 段位 names (rank.js order), the yaku notes (yakudesc.js), the online lobby (by its English text)
-const V = 1;   // riichi/i18n/<lang>.js の版。文言を変えたら上げる
+const V = 2;   // riichi/i18n/<lang>.js の版。文言を変えたら上げる
 function detect() {
   const ls = (navigator.languages || [navigator.language || 'ja']).map(x => String(x));
   for (const x of ls) { const l = x.toLowerCase(); if (l.startsWith('zh')) return /tw|hk|hant|mo/.test(l) ? 'zh-TW' : 'zh'; const k = l.slice(0, 2); if (CODES.includes(k)) return k; }
