@@ -233,6 +233,7 @@
         return io.write(i, null, 'P' + m.id + '.' + m.k + '.' + p, end ? 0 : 1 - me);
       },
       score: () => M.score.slice(),
+      _auto: () => auto(),
     };
     return api;
   }

@@ -119,7 +119,9 @@
     const timers = [];
     const later = (f, ms) => { const my = tok; timers.push(setTimeout(() => { if (!stopped && my === tok) f(); }, ms)); };
     const sleep = ms => new Promise(r => later(r, ms));
-    const anim = (dur, f, done) => { const t0 = performance.now(), my = tok; (function s(nw) { if (stopped || my !== tok) return; const k = Math.min(1, Math.max(0, (nw - t0) / dur)); f(k); if (T3.kick) T3.kick(120); if (k < 1) requestAnimationFrame(s); else if (done) done(); })(t0); };
+    // (a tab in the background gets no animation frames: the moves still go on there — online the clock is running)
+    const raf = f => (document.hidden ? setTimeout(() => f(performance.now()), 40) : requestAnimationFrame(f));
+    const anim = (dur, f, done) => { const t0 = performance.now(), my = tok; (function s(nw) { if (stopped || my !== tok) return; const k = Math.min(1, Math.max(0, (nw - t0) / dur)); f(k); if (T3.kick) T3.kick(120); if (k < 1) raf(s); else if (done) done(); })(t0); };
     const animP = (dur, f) => new Promise(r => anim(dur, f, r));
     const ez = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 
@@ -325,7 +327,7 @@
       if (stopped || over) return;
       busy = true; clearMarks(); pulseOn = false;
       if (OL && !ev) {   // online: my move goes to the record; it is played here when it comes back (the 'move' event)
-        const ok = await NETD.send(m).catch(() => false);
+        olSending = true; const ok = await NETD.send(m).catch(() => false); olSending = false;
         if (!ok && !stopped) { toast(OT('moveFail')); busy = false; olPump(); next(); }
         return;
       }
@@ -413,7 +415,7 @@
     }
 
     /* ---------- online (atlas/online3d.js + ../domino/mpgame.js) ---------- */
-    let NETD = null, olBusy = false, olAgain = false, olT = 0;
+    let NETD = null, olSending = false, olBusy = false, olAgain = false, olT = 0;
     const olWaitSum = () => new Promise(r => { if (!sumEl) return r(); const t0 = Date.now(); const iv = setInterval(() => { if (!sumEl || stopped || Date.now() - t0 > 9000) { clearInterval(iv); hideSum(); r(); } }, 200); });
     if (OL) {
       const N3 = OL.net, gid = OL.gid, KS = 'dmol:' + gid + ':';
@@ -430,10 +432,12 @@
         },
         keys: { get: h => { try { return JSON.parse(localStorage.getItem(KS + h) || 'null'); } catch (e) { return null; } }, set: (h, k) => { try { localStorage.setItem(KS + h, JSON.stringify(k)); } catch (e) {} } } });
     }
+    let olStage = '';
     async function olEvent(ev) {
+      olStage = ev.type + ':start';
       if (ev.type === 'cheat') { toast(OT('illegal'), 3000); SND.knock(); console.warn('[domino online]', ev.why); OL.dispute(); return; }
       if (ev.type === 'hand') { await olWaitSum(); if (stopped) return; await deal(); return; }
-      if (ev.type === 'move') { await commit(ev.m, ev); return; }
+      if (ev.type === 'move') { await commit(ev.m, ev); olStage = 'move:done'; return; }
       if (ev.type === 'truth') { await endHand(); return; }
     }
     // every change of the record: its new tokens one after another (animated), my own messages written by DominoNet
@@ -446,7 +450,7 @@
       } finally { olBusy = false; }
       if (stopped) return;
       if (OL.g.status !== 'play') { olFinish(); return; }
-      if (G && !busy) next(); else hud();
+      if (G && !olSending) next(); else hud();
     }
     function olFinish() {
       const R = OL.result(); if (over || !R) return;
@@ -461,7 +465,7 @@
       later(() => ctx.onEnd({ online: true, win: R.s === 1, draw: R.s === .5, level: 0, score: line, why: reason ? OT(reason) : '', rt, rated: OL.rated, opp: OL.names[1 - OL.me], side: OL.me }), why === 'board' ? 900 : 350);
     }
     async function olBoot() {   // a new game or a resumed one: the record so far at once (no animation), then live
-      busy = true;
+      busy = true; if (T3.live) T3.live(true);   // (online: the table keeps drawing while the window is behind)
       for (;;) { const ev = await NETD.step(); if (!ev) break; if (ev.type === 'cheat') { olEvent(ev); break; } }
       if (stopped) return;
       M = NETD.M; G = NETD.G;
@@ -490,13 +494,13 @@
       resign() { finishMatch(true); },
       timeout() { if (!OL) finishMatch(true); },
       stop() {
-        if (OL) { if (!over && OL.g && OL.g.status === 'play') OL.resign(); OL.stop(); clearInterval(olT); }   // (leaving a game in progress = resigning it)
+        if (OL) { if (!over && OL.g && OL.g.status === 'play') OL.resign(); OL.stop(); clearInterval(olT); if (T3.live) T3.live(false); }   // (leaving a game in progress = resigning it)
         stopped = true; tok++; pulseOn = false; timers.forEach(clearTimeout);
         ctx.el.removeEventListener('click', onClick); document.removeEventListener('click', onHud, true); document.removeEventListener('keydown', onKey);
         css.remove(); hideSum(); if (toastEl) toastEl.remove(); floats.forEach(f => f.remove());
         [glowM, hintM, selM, ghostMat].forEach(m => m.dispose()); ringGeo.dispose();
       },
-      _debug: { M: () => M, G: () => G, net: () => NETD && { phase: NETD.phase, hand: NETD.hand, my: NETD.myTurn(), wait: NETD.waitingFor(), busy, over, cheat: NETD.cheat }, commit: m => commit(m), legal: () => D.legal(G), meshes, project: id => { const g = meshes[id]; return g && T3.project(g.position.x, g.position.z, g.position.y); }, ghosts: () => ghosts.map(g => T3.project(g.position.x, g.position.z, g.position.y)), busy: () => busy },
+      _debug: { ol: () => NETD, M: () => M, G: () => G, net: () => NETD && { st: olStage, ob: olBusy, hidden: document.hidden, phase: NETD.phase, hand: NETD.hand, my: NETD.myTurn(), wait: NETD.waitingFor(), busy, over, cheat: NETD.cheat }, commit: m => commit(m), legal: () => D.legal(G), meshes, project: id => { const g = meshes[id]; return g && T3.project(g.position.x, g.position.z, g.position.y); }, ghosts: () => ghosts.map(g => T3.project(g.position.x, g.position.z, g.position.y)), busy: () => busy },
     };
     if (mode === 'rated' || PZ || OL) { api.noHint = mode === 'rated' || !!OL; api.noUndo = true; }
     window.__dominoTable = api;
@@ -563,7 +567,7 @@
     },
   };
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.domino = { online: { lazy: 'domino-ol', lens: l => [['d100', 12, 100], ['b100', 22, 100], ['f150', 32, 150]].map(([v, z, n]) => [v, tx(l, 'rule.' + RULE_OF[Math.floor(z / 10)]) + ' · ' + tx(l, 'hud.target', { n })]) }, lessons, dailyHtml, dailyNext, bookSheet, mx: true, levels: 20, sides: false, modes: ['ai', 'rated'], table: true, tableModes: ['ai'], aiOnly: true, sizes: SIZES, size0: 22, kindFirst: true,
+  window.Atlas3D.domino = { online: { lazy: 'domino-ol', lens: l => [['d100', 12, 100], ['b100', 22, 100], ['f150', 32, 150]].map(([v, z, n]) => [v, tx(l, 'rule.' + RULE_OF[Math.floor(z / 10)]) + ' ' + n]) }, lessons, dailyHtml, dailyNext, bookSheet, mx: true, levels: 20, sides: false, modes: ['ai', 'rated'], table: true, tableModes: ['ai'], sizes: SIZES, size0: 22, kindFirst: true,
     sizeLabel: lang => tx(lang, 'rule.' + 'draw') && ({ ja: 'ルールと人数', en: 'Rules & players', zh: '规则与人数', 'zh-TW': '規則與人數', ko: '규칙과 인원', es: 'Reglas y jugadores', fr: 'Règles et joueurs', pt: 'Regras e jogadores', de: 'Regeln & Spieler', ru: 'Правила и игроки', tr: 'Kurallar ve oyuncular', id: 'Aturan & pemain', hi: 'नियम और खिलाड़ी', ar: 'القواعد واللاعبون' }[lang] || 'Rules & players'),
     sizeName, levelInfo, start, SND, L14, pending: null };
 })();

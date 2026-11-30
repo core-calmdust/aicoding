@@ -458,7 +458,7 @@
       watchGame, getGame: gid => db.get('games/' + gid), act, resign, claimTimeout, claimAbandon, dispute, winnerOf, sideNo, nextUid, applyResult, history, topPlayers,
       presenceOf: u => db.get('presence/' + u), presLive, live, myK,
       // the long messages of a game (dominoes' hidden deal, domino/mpgame.js): xs/<gid>/<i>, write-once, the game's players only
-      act: !!GI.act, slot: (gid, i) => db.get('xs/' + gid + '/' + i), slotPut: (gid, i, d) => db.set('xs/' + gid + '/' + i, { u: uid, d }), slotsClear: gid => db.remove('xs/' + gid),
+      perMove: !!GI.act, slot: (gid, i) => db.get('xs/' + gid + '/' + i), slotPut: (gid, i, d) => db.set('xs/' + gid + '/' + i, { u: uid, d }), slotsClear: gid => db.remove('xs/' + gid),
     };
   }
 
@@ -564,7 +564,7 @@
     const setV = v => { try { localStorage.setItem(VK, v); } catch (e) {} };
     const rk = () => { try { return localStorage.getItem(RK) === 'key' ? 'key' : 'open'; } catch (e) { return 'open'; } };
     const lenName = v => { const L = o.lens || []; const x = L.find(y => y[0] === v); return x ? x[1] : v; };
-    const tcTxt = () => T(N.act ? 'act' : 'shot', { s: Math.round(N.DELAY / 1000) });
+    const tcTxt = () => T(N.perMove ? 'act' : 'shot', { s: Math.round(N.DELAY / 1000) });
     function toast(m, ms) { let t = $('.o3-t'); if (!t) { t = document.createElement('div'); t.className = 'o3-t'; $('.o3-c').appendChild(t); } t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { if (t) t.hidden = true; }, ms || 2200); }
     function close(silent) {
       if (closed) return; closed = true; clearInterval(tick); offRooms && offRooms(); offRoom && offRoom();
@@ -618,7 +618,7 @@
       B.innerHTML = `<div class="o3-me"><input id="o3Name" maxlength="16" value="${esc(P.name)}" aria-label="${esc(T('rename'))}"><div class="o3-r"><small>R</small><b>${P.rating}</b><em>${esc(T('record', { w: P.wins || 0, l: P.losses || 0, d: P.draws || 0 }))}</em></div></div>
         <div class="o3-g"><section class="o3-p"><h3>${esc(T('paneRated'))}<small>${esc(T('paneRatedSub'))}</small></h3>
           <div class="o3-l">${esc(o.lenLabel || '')}</div><div class="o3-seg" role="radiogroup">${N.V.map(v => `<button type="button" data-v="${v}" class="${v === cv ? 'on' : ''}">${esc(lenName(v))}</button>`).join('')}</div>
-          <details class="o3-d"><summary>${esc(T('rulesMore'))}</summary><p>${esc(T('findDesc'))} ${esc(T(N.act ? 'rulesAct' : 'rules', { s: Math.round(N.DELAY / 1000) }))}</p></details>
+          <details class="o3-d"><summary>${esc(T('rulesMore'))}</summary><p>${esc(T('findDesc'))} ${esc(T(N.perMove ? 'rulesAct' : 'rules', { s: Math.round(N.DELAY / 1000) }))}</p></details>
           ${histHtml()}
           <div class="o3-l">${esc(T('rank'))}</div><div class="o3-ls" id="o3Rank"><div class="e">…</div></div>
           <div class="o3-sp"></div><button type="button" class="o3-btn go wide" id="o3Find">${esc(T('find'))}</button></section>
