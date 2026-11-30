@@ -88,7 +88,7 @@ async function run(v, seed, cheatOf) {
   // b passes once while able to play (seen only at the keys: the true replay)
   {
     let done = false;
-    const r = await run('b100', 9, { me: 0, tok: (tok, rec, d) => { if (done || tok[0] !== 'P' || !d.G.root) return null; done = true; return 'X'; } });
+    const r = await run('b100', 9, { me: 0, tok: (tok, rec, d) => { if (done || tok[0] !== 'P' || !d.G.root || d.G.hands[0].length < 2) return null; done = true; return 'X';   /* (not the last tile: that write names b as the next writer — a stalled game, lost on time) */ } });
     ok(!!r.cheat && /illegal pass/.test(r.cheat), 'a pass while able to play is caught (' + r.cheat + ')');
   }
   // w forges the peel of a draw (draw rule): the drawer cannot read it, or the audit fails
