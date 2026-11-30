@@ -106,19 +106,20 @@ module.exports = function (LS, ng, U) {
         for (const t of types) { c[t]--; const d = famDist(key, c);
           if (key === 'wmq' && wmqDist(c) !== d) ng(L.id, i, 'B All Types distance after ' + NM(t) + ': ai ' + d + ' exact ' + wmqDist(c));
           if ((key === 'hys' || key === 'qys' || key === 'dyw') && d < lowerFlush(key, c)) ng(L.id, i, 'B flush distance after ' + NM(t) + ' below the off-suit count');
-          if (dA <= 1 && !((key === 'qd' || ['sstx', 'hl', 'ql', 'sbg', 'ysbg'].includes(key)) && d === dA && !ans.includes(t))) { const cap = dA + (ans.includes(t) ? 0 : 1), e = dist(key, c, cap); if (ans.includes(t) ? e !== dA : e <= dA) ng(L.id, i, 'B exact distance after ' + NM(t) + ': ' + e + ' (answer ' + dA + ')'); else if (!ans.includes(t) && d === dA + 1 && e !== d) ng(L.id, i, 'B exact distance after ' + NM(t) + ' ' + e + ' vs text ' + d); }
+          if (dA <= 1 && !(d === dA && !ans.includes(t))) { const cap = dA + (ans.includes(t) ? 0 : 1), e = dist(key, c, cap); if (ans.includes(t) ? e !== dA : e <= dA) ng(L.id, i, 'B exact distance after ' + NM(t) + ': ' + e + ' (answer ' + dA + ')'); else if (!ans.includes(t) && d === dA + 1 && e !== d) ng(L.id, i, 'B exact distance after ' + NM(t) + ' ' + e + ' vs text ' + d); }
           // D
           if (key !== 'qd' && GB.shantenPairs(c) <= dA && (key !== 'pph' || (!ans.includes(t) && GB.shantenPairs(c) < qdA))) ng(L.id, i, 'D seven pairs as close as the target after ' + NM(t));   // 碰碰和は、答えも七対を同じだけ残すならよい
           if (Math.min(GB.shantenKnittedStraight(c, 0), GB.shantenKnittedHonors(c), MJ.shantenKokushi(c)) <= dA) ng(L.id, i, 'D a special hand as close as the target after ' + NM(t));
           c[t]++; }
-        // D2：七対の答えは、全部の形（4面子1雀頭と七対の向聴数と受け入れ）でも答えより良い打牌がない（第3回講評 R1）
-        if (key === 'qd') { const sp2 = t => { c[t]--; const r = spd(c, false); c[t]++; return r; }, a2 = sp2(a0); for (const t of wrong) { const q = sp2(t); if (q[0] < a2[0] || (q[0] === a2[0] && q[1] > a2[1])) ng(L.id, i, 'D2 seven pairs answer loses to ' + NM(t) + ' counting every hand shape'); } }
+        // D2：七対の答えは、全部の形（4面子1雀頭と七対の向聴数と受け入れ）でも答えより良い打牌がない（第3回講評 R1）。聴牌どうしは E2（ロン8点の残り）で比べる
+        if (key === 'qd') { const sp2 = t => { c[t]--; const r = spd(c, false); c[t]++; return r; }, a2 = sp2(a0); for (const t of wrong) { const q = sp2(t); if (!(q[0] === 0 && a2[0] === 0) && (q[0] < a2[0] || (q[0] === a2[0] && q[1] > a2[1]))) ng(L.id, i, 'D2 seven pairs answer loses to ' + NM(t) + ' counting every hand shape'); } }
         // F：「早く進める」の牌は本当に速い
         const sp = t => { c[t]--; const r = spd(c, key === 'qd'); c[t]++; return r; }, sA = sp(a0), faster = t => { const s = sp(t); return s[0] < sA[0] || (s[0] === sA[0] && s[1] > sA[1]); };
         const gm = x.good.ja.match(/［([^］]+)］(?:なら|の方が受け入れは多い|だけど)/); if (gm && /早|受け入れ|4面子1雀頭で進めるなら/.test(x.good.ja) && !faster(P(gm[1])[0])) ng(L.id, i, 'F good text calls ' + gm[1] + ' faster but it is not');
         const nm = x.good.ja.match(/受け入れは多い（(\d+)枚と(\d+)枚）/); if (nm && gm && (+nm[1] !== sp(P(gm[1])[0])[1] || +nm[2] !== sA[1])) ng(L.id, i, 'F acceptance numbers in good text');
         for (const [tn, w] of Object.entries(x.why || {})) if (/早く進める|受け入れはこれを切る方が多い|受け入れだけなら|切るのが早い/.test(w.ja) && !faster(P(tn)[0])) ng(L.id, i, 'F reason calls ' + tn + ' fast but it is not');
         // 聴牌の待ち
+        if (dA === 0 && key === 'qd' && ans.length > 1) { const m = x.good.ja.match(/単騎待ち（残り(\d+)枚）/); for (const t of ans) { c[t]--; const ws = waitsOf(c); c[t]++; if (ws.length !== 1 || (m && 4 - c[ws[0].w] + (ws[0].w === t ? 1 : 0) !== +m[1] && ws.reduce((a, w) => a + 4 - c[w.w], 0) !== +m[1])) ng(L.id, i, 'F seven pairs: cutting ' + NM(t) + ' does not leave the single wait the text says'); } }
         if (dA === 0 && ans.length === 1) { c[a0]--; const ws = waitsOf(c); c[a0]++;
           const said = tilesIn(x.good.ja), real = ws.map(w => w.w).sort((a, b) => a - b).join();
           if (said !== null && said !== real) ng(L.id, i, 'F waits in good text ' + said + ' engine ' + real);
@@ -127,6 +128,7 @@ module.exports = function (LS, ng, U) {
           if (!good.length) ng(L.id, i, 'E no wait reaches 8 with the target fan');
           if (good.length < ws.length && !/上がれるのは/.test(x.good.ja)) ng(L.id, i, 'E some waits miss the fan or 8, but the text does not say so'); }
         if (dA === 0 && /手が進む牌/.test(x.good.ja)) ng(L.id, i, 'F ready but says 手が進む牌');
+        if (dA >= 1) { c[a0]--; const gA = g8(c); c[a0]++; if (gA && gA.r > 0 && !/聴牌/.test(x.good.ja)) ng(L.id, i, 'S1 the answer leaves a ron-8 ready hand, but the text does not say 聴牌'); }
       } else {
         // D：七対などで数えると近さが変わる打牌
         for (const t of types) { c[t]--; if (GB.shanten(c, 0) < MJ.shantenNormal(c, 0)) ng(L.id, i, 'D another hand shape is closer after ' + NM(t)); c[t]++; }
