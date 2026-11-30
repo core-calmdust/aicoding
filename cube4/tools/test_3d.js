@@ -28,7 +28,7 @@ let fail = 0; const ok = (c, m) => { if (!c) fail++; console.log((c ? 'ok  ' : '
   // the portal's own pop-ups (achievements, missions) are closed first: they sit over the table
   const dismiss = async p => { for (let i = 0; i < 4; i++) { const n = await p.evaluate(() => { const nt = document.querySelector('.npc-toast.on'); if (nt) { nt.click(); return 1; } const b = [...document.querySelectorAll('button')].find(x => x.offsetParent && /^(受け取る|ありがとう！?)$/.test(x.textContent.trim())); if (b) { b.click(); return 1; } return 0; }); if (!n) break; await p.waitForTimeout(500); } };
   // wait until the camera has settled (the cube's framing measures itself a few times)
-  const settle = async p => { let last = null; for (let i = 0; i < 30; i++) { const r = await p.evaluate(() => { const m = Table3D.modelRect(); return m ? Math.round(m.top) + ',' + Math.round(m.bottom) + ',' + Math.round(m.left) : ''; }); if (r && r === last) return; last = r; await p.waitForTimeout(400); } };
+  const settle = async p => { for (let i = 0; i < 40; i++) { const f = await p.evaluate(() => { const K = [window.Atlas3D && Atlas3D.cube4._dbg && Atlas3D.cube4._dbg.kit, window.__c4pzKit, window.__c4ls && window.__c4ls.kit, window.__c4Rules && window.__c4Rules.kit()]; return K.some(k => k && k.fitting && k.fitting()); }).catch(() => false); if (!f) break; await p.waitForTimeout(300); } let last = null; for (let i = 0; i < 30; i++) { const r = await p.evaluate(() => { const m = Table3D.modelRect(); return m ? Math.round(m.top) + ',' + Math.round(m.bottom) + ',' + Math.round(m.left) : ''; }); if (r && r === last) return; last = r; await p.waitForTimeout(400); } };
   const tapCell = async (p, c, touch, kitExpr) => {
     await dismiss(p);
     const pt = await p.evaluate(([c, e]) => { const k = eval(e); return k.scr(c); }, [c, kitExpr || 'Atlas3D.cube4._dbg.kit']);
@@ -84,9 +84,9 @@ let fail = 0; const ok = (c, m) => { if (!c) fail++; console.log((c ? 'ok  ' : '
     checkLayout(await layout(p), name + ' 二人で対戦 段ごと');
     await shot('pvp-flat');
     const pv = await p.evaluate(() => Atlas3D.cube4._dbg.pos().ply);
-    await tapCell(p, 21, touch); await p.waitForTimeout(900); await settle(p); await tapCell(p, 42, touch); await p.waitForTimeout(900);
-    const pv2 = await p.evaluate(() => { const pos = Atlas3D.cube4._dbg.pos(); return { ply: pos.ply, b21: pos.b[21], b42: pos.b[42] }; });
-    ok(pv2.ply === pv + 2 && pv2.b21 === 1 && pv2.b42 === 2, `${name}: 二人で対戦 in the flat layout — taps place red then blue (${JSON.stringify(pv2)})`);
+    await tapCell(p, 5, touch); await p.waitForTimeout(900); await settle(p); await tapCell(p, 6, touch); await p.waitForTimeout(900);
+    const pv2 = await p.evaluate(() => { const pos = Atlas3D.cube4._dbg.pos(); return { ply: pos.ply, b5: pos.b[5], b6: pos.b[6] }; });
+    ok(pv2.ply === pv + 2 && pv2.b5 === 1 && pv2.b6 === 2, `${name}: 二人で対戦 in the flat layout — taps place red then blue (${JSON.stringify(pv2)})`);
     await p.evaluate(() => document.querySelector('.c4ctl [data-c="v"]').click()); await p.waitForTimeout(800);
     await p.evaluate(() => document.getElementById('bvQuit').click()); await p.waitForTimeout(1200);
     /* レート戦: starts (sides at random), resign → recorded */
@@ -146,7 +146,7 @@ let fail = 0; const ok = (c, m) => { if (!c) fail++; console.log((c ? 'ok  ' : '
       else if (st.act) { await tapCell(p, st.ok ? st.ok[0] : 21, touch, 'window.__c4Rules.kit()'); await p.waitForTimeout(1300); }
       if (st.act && await p.evaluate(() => window.__c4Rules.played())) played++;
     }
-    ok(played === 7, `${name}: rules course — all 7 tasks done by taps (${played}/7), last page reached`);
+    ok(played === 8, `${name}: rules course — all 8 tasks done by taps (${played}/8), last page reached`);
     await shot('rules-end');
     await ctx.close();
   }

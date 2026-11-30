@@ -1,34 +1,52 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
-  <!-- 立体四目並べ (2026-11-30): the clear-acrylic tower seen from a corner — four see-through layers on posts, ruby and sapphire
-       cubes, and the won diagonal glowing through the layers; on the game's deep violet -->
-  <defs>
-    <clipPath id="c4-c"><rect width="96" height="96" rx="20"/></clipPath>
-    <radialGradient id="c4-bg" cx=".42" cy=".35" r=".9"><stop offset="0" stop-color="#8a45b8"/><stop offset=".55" stop-color="#6a2c91"/><stop offset="1" stop-color="#3e1660"/></radialGradient>
-    <linearGradient id="c4-pl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".42"/><stop offset="1" stop-color="#dcecff" stop-opacity=".16"/></linearGradient>
-    <linearGradient id="c4-r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a8c"/><stop offset="1" stop-color="#c41c36"/></linearGradient>
-    <linearGradient id="c4-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fb0ff"/><stop offset="1" stop-color="#1f56d0"/></linearGradient>
-    <filter id="c4-gl" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2"/></filter>
-  </defs>
-  <g clip-path="url(#c4-c)">
-    <rect width="96" height="96" fill="url(#c4-bg)"/>
-    <!-- posts -->
-    <g stroke="#e8ecf6" stroke-width="1.6" stroke-linecap="round" opacity=".9"><path d="M14 30v50M82 30v50M48 16v50M48 44v50"/></g>
-    <!-- layers (bottom to top), each a rhombus -->
-    <g stroke="#ffffff" stroke-opacity=".75" stroke-width="1.3" fill="url(#c4-pl)">
-      <path d="M48 66 82 80 48 94 14 80z"/><path d="M48 50 82 64 48 78 14 64z"/><path d="M48 34 82 48 48 62 14 48z"/><path d="M48 18 82 32 48 46 14 32z"/>
-    </g>
-    <!-- the won diagonal: a glow through the four layers -->
-    <path d="M27 79 L39 59 L57 37 L69 21" stroke="#ff9ab0" stroke-width="7" stroke-linecap="round" filter="url(#c4-gl)" opacity=".85"/>
-    <path d="M27 79 L39 59 L57 37 L69 21" stroke="#ffe3ea" stroke-width="1.6" stroke-linecap="round"/>
-    <!-- cubes (small isometric blocks) -->
-    <g>
-      <g transform="translate(27 79)"><path d="M0-9 7-6 0-3-7-6z" fill="#ffb3c0"/><path d="M-7-6 0-3 0 5-7 2z" fill="url(#c4-r)"/><path d="M7-6 0-3 0 5 7 2z" fill="#a8142c"/></g>
-      <g transform="translate(39 59)"><path d="M0-9 7-6 0-3-7-6z" fill="#ffb3c0"/><path d="M-7-6 0-3 0 5-7 2z" fill="url(#c4-r)"/><path d="M7-6 0-3 0 5 7 2z" fill="#a8142c"/></g>
-      <g transform="translate(57 37)"><path d="M0-9 7-6 0-3-7-6z" fill="#ffb3c0"/><path d="M-7-6 0-3 0 5-7 2z" fill="url(#c4-r)"/><path d="M7-6 0-3 0 5 7 2z" fill="#a8142c"/></g>
-      <g transform="translate(69 21)"><path d="M0-9 7-6 0-3-7-6z" fill="#ffb3c0"/><path d="M-7-6 0-3 0 5-7 2z" fill="url(#c4-r)"/><path d="M7-6 0-3 0 5 7 2z" fill="#a8142c"/></g>
-      <g transform="translate(66 63)"><path d="M0-9 7-6 0-3-7-6z" fill="#cfe0ff"/><path d="M-7-6 0-3 0 5-7 2z" fill="url(#c4-b)"/><path d="M7-6 0-3 0 5 7 2z" fill="#163e9e"/></g>
-      <g transform="translate(30 45)"><path d="M0-9 7-6 0-3-7-6z" fill="#cfe0ff"/><path d="M-7-6 0-3 0 5-7 2z" fill="url(#c4-b)"/><path d="M7-6 0-3 0 5 7 2z" fill="#163e9e"/></g>
-      <g transform="translate(48 85)"><path d="M0-9 7-6 0-3-7-6z" fill="#cfe0ff"/><path d="M-7-6 0-3 0 5-7 2z" fill="url(#c4-b)"/><path d="M7-6 0-3 0 5 7 2z" fill="#163e9e"/></g>
-    </g>
+  <!-- 立体四目並べ (the game of the 16 posts, 2026-11-30): a plywood base seen from a corner, 16 posts, black and white beads
+       stacked on them and golden beads of a won line; on the game's deep violet -->
+  <defs><clipPath id="c4-c"><rect width="96" height="96" rx="20"/></clipPath><radialGradient id="c4-bg" cx=".42" cy=".35" r=".9"><stop offset="0" stop-color="#8a45b8"/><stop offset=".55" stop-color="#6a2c91"/><stop offset="1" stop-color="#3e1660"/></radialGradient><radialGradient id="c4-k" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#5a5450"/><stop offset="1" stop-color="#121010"/></radialGradient><radialGradient id="c4-w" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e2cfa8"/></radialGradient><radialGradient id="c4-g" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff3b0"/><stop offset="1" stop-color="#f0a800"/></radialGradient></defs>
+  <g clip-path="url(#c4-c)"><rect width="96" height="96" fill="url(#c4-bg)"/>
+  <path d="M5.4 73.6L48.0 94.9L90.6 73.6L90.6 78.6L48.0 99.9L5.4 78.6Z" fill="#a8743e"/>
+  <path d="M48.0 52.3L90.6 73.6L48.0 94.9L5.4 73.6Z" fill="#d9ae74" stroke="#f0d2a0" stroke-width=".8"/>
+  <line x1="48.0" y1="58.0" x2="48.0" y2="24.0" stroke="#f3dcae" stroke-width="1.6" stroke-linecap="round"/>
+  <ellipse cx="48.0" cy="54.0" rx="5" ry="4.2" fill="url(#c4-k)" stroke="#000" stroke-width=".6"/>
+  <ellipse cx="48.0" cy="46.4" rx="5" ry="4.2" fill="url(#c4-w)" stroke="#b89a6a" stroke-width=".6"/>
+  <line x1="37.6" y1="63.2" x2="37.6" y2="29.2" stroke="#f3dcae" stroke-width="1.6" stroke-linecap="round"/>
+  <ellipse cx="37.6" cy="59.2" rx="5" ry="4.2" fill="url(#c4-w)" stroke="#b89a6a" stroke-width=".6"/>
+  <ellipse cx="37.6" cy="51.6" rx="5" ry="4.2" fill="url(#c4-k)" stroke="#000" stroke-width=".6"/>
+  <line x1="58.4" y1="63.2" x2="58.4" y2="29.2" stroke="#f3dcae" stroke-width="1.6" stroke-linecap="round"/>
+  <ellipse cx="58.4" cy="59.2" rx="5" ry="4.2" fill="url(#c4-w)" stroke="#b89a6a" stroke-width=".6"/>
+  <line x1="27.2" y1="68.4" x2="27.2" y2="34.4" stroke="#f3dcae" stroke-width="1.6" stroke-linecap="round"/>
+  <ellipse cx="27.2" cy="64.4" rx="5" ry="4.2" fill="url(#c4-k)" stroke="#000" stroke-width=".6"/>
+  <line x1="48.0" y1="68.4" x2="48.0" y2="34.4" stroke="#f3dcae" stroke-width="1.6" stroke-linecap="round"/>
+  <ellipse cx="48.0" cy="64.4" rx="5" ry="4.2" fill="url(#c4-g)" stroke="#c88000" stroke-width=".6"/>
+  <line x1="68.8" y1="68.4" x2="68.8" y2="34.4" stroke="#f3dcae" stroke-width="1.6" stroke-linecap="round"/>
+  <ellipse cx="68.8" cy="64.4" rx="5" ry="4.2" fill="url(#c4-k)" stroke="#000" stroke-width=".6"/>
+  <ellipse cx="68.8" cy="56.8" rx="5" ry="4.2" fill="url(#c4-w)" stroke="#b89a6a" stroke-width=".6"/>
+  <ellipse cx="68.8" cy="49.2" rx="5" ry="4.2" fill="url(#c4-k)" stroke="#000" stroke-width=".6"/>
+  <line x1="16.8" y1="73.6" x2="16.8" y2="39.6" stroke="#f3dcae" stroke-width="1.6" stroke-linecap="round"/>
+  <ellipse cx="16.8" cy="69.6" rx="5" ry="4.2" fill="url(#c4-w)" stroke="#b89a6a" stroke-width=".6"/>
+  <line x1="37.6" y1="73.6" x2="37.6" y2="39.6" stroke="#f3dcae" stroke-width="1.6" stroke-linecap="round"/>
+  <ellipse cx="37.6" cy="69.6" rx="5" ry="4.2" fill="url(#c4-w)" stroke="#b89a6a" stroke-width=".6"/>
+  <ellipse cx="37.6" cy="62.0" rx="5" ry="4.2" fill="url(#c4-g)" stroke="#c88000" stroke-width=".6"/>
+  <line x1="58.4" y1="73.6" x2="58.4" y2="39.6" stroke="#f3dcae" stroke-width="1.6" stroke-linecap="round"/>
+  <ellipse cx="58.4" cy="69.6" rx="5" ry="4.2" fill="url(#c4-w)" stroke="#b89a6a" stroke-width=".6"/>
+  <ellipse cx="58.4" cy="62.0" rx="5" ry="4.2" fill="url(#c4-k)" stroke="#000" stroke-width=".6"/>
+  <ellipse cx="58.4" cy="54.4" rx="5" ry="4.2" fill="url(#c4-w)" stroke="#b89a6a" stroke-width=".6"/>
+  <line x1="79.2" y1="73.6" x2="79.2" y2="39.6" stroke="#f3dcae" stroke-width="1.6" stroke-linecap="round"/>
+  <ellipse cx="79.2" cy="69.6" rx="5" ry="4.2" fill="url(#c4-w)" stroke="#b89a6a" stroke-width=".6"/>
+  <ellipse cx="79.2" cy="62.0" rx="5" ry="4.2" fill="url(#c4-k)" stroke="#000" stroke-width=".6"/>
+  <line x1="27.2" y1="78.8" x2="27.2" y2="44.8" stroke="#f3dcae" stroke-width="1.6" stroke-linecap="round"/>
+  <line x1="48.0" y1="78.8" x2="48.0" y2="44.8" stroke="#f3dcae" stroke-width="1.6" stroke-linecap="round"/>
+  <ellipse cx="48.0" cy="74.8" rx="5" ry="4.2" fill="url(#c4-k)" stroke="#000" stroke-width=".6"/>
+  <ellipse cx="48.0" cy="67.2" rx="5" ry="4.2" fill="url(#c4-w)" stroke="#b89a6a" stroke-width=".6"/>
+  <ellipse cx="48.0" cy="59.6" rx="5" ry="4.2" fill="url(#c4-g)" stroke="#c88000" stroke-width=".6"/>
+  <line x1="68.8" y1="78.8" x2="68.8" y2="44.8" stroke="#f3dcae" stroke-width="1.6" stroke-linecap="round"/>
+  <ellipse cx="68.8" cy="74.8" rx="5" ry="4.2" fill="url(#c4-k)" stroke="#000" stroke-width=".6"/>
+  <line x1="37.6" y1="84.0" x2="37.6" y2="50.0" stroke="#f3dcae" stroke-width="1.6" stroke-linecap="round"/>
+  <ellipse cx="37.6" cy="80.0" rx="5" ry="4.2" fill="url(#c4-k)" stroke="#000" stroke-width=".6"/>
+  <line x1="58.4" y1="84.0" x2="58.4" y2="50.0" stroke="#f3dcae" stroke-width="1.6" stroke-linecap="round"/>
+  <line x1="48.0" y1="89.2" x2="48.0" y2="55.2" stroke="#f3dcae" stroke-width="1.6" stroke-linecap="round"/>
+  <ellipse cx="48.0" cy="85.2" rx="5" ry="4.2" fill="url(#c4-w)" stroke="#b89a6a" stroke-width=".6"/>
+  <ellipse cx="48.0" cy="77.6" rx="5" ry="4.2" fill="url(#c4-k)" stroke="#000" stroke-width=".6"/>
+  <ellipse cx="48.0" cy="70.0" rx="5" ry="4.2" fill="url(#c4-w)" stroke="#b89a6a" stroke-width=".6"/>
+  <ellipse cx="48.0" cy="62.4" rx="5" ry="4.2" fill="url(#c4-g)" stroke="#c88000" stroke-width=".6"/>
   </g>
 </svg>
