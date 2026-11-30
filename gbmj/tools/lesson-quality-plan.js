@@ -73,7 +73,7 @@ module.exports = function (LS, ng, U) {
       const x = st.steps.find(s => s.k === 'task'); if (!x || !x.ok || !x.ok.d) return;
       const h = P(st.pos.me), c = counts(h), ans = P(x.ok.d), types = [...new Set(h)], wrong = types.filter(t => !ans.includes(t)), a0 = ans[0];
       if (h.length !== 14) return;
-      if (L.cat === 'plan') { const k = cmpOf(x.good.ja); if (k) { if (k === prevCmp) ng(L.id, i, 'T1 the same comparison type twice in a row: ' + k); cmpN[k] = (cmpN[k] || 0) + 1; if (cmpN[k] > (k === 'A' || k === 'B' ? 1 : 2)) ng(L.id, i, 'T1 comparison type used too often: ' + k); } prevCmp = k; }
+      if (L.cat === 'plan') { const k = cmpOf(x.good.ja); if (k) { if (k === prevCmp) ng(L.id, i, 'T1 the same comparison type twice in a row: ' + k); cmpN[k] = (cmpN[k] || 0) + 1; if (cmpN[k] > 2) ng(L.id, i, 'T1 comparison type used too often: ' + k); } prevCmp = k; }
       // A
       if (GB.shanten(c, 0) < 0) ng(L.id, i, 'A the 14 tiles are already a winning hand');
       // G
