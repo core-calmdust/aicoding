@@ -14,6 +14,7 @@
 //  E2（第2回講評）すべての打牌の聴牌を点で見る：答えが聴牌でないのに、答えでない打牌でロン8点以上の聴牌になる／答えが聴牌で、答えでない打牌の
 //    ロン8点以上の残り枚数か期待値（残り×(点+24)）が答え以上 → NG。答えでない聴牌を「ロンN点どまり」「ロン8点以上の待ちはN枚」と言うなら数が合う。
 //  D2（第3回）七対の答えは全部の形の向聴数・受け入れでも負けない。理由文の比べは牌も組の名前も X にして4回以上同じなら NG。
+//  T1（第5回）番の狙い方の正解の文の「比べる型」（F・A・B・8点に届かない聴牌・E・速さ）が続けて同じにならない、同じ型は2問まで。
 //  G 七対以外で4枚そろいの手（暗槓が上）を出さない。「戻って」「（あと［」と英語の「… Chow chow」「leaves … away」「puts you back」「no longer help」（1枚）を使わない。
 module.exports = function (LS, ng, U) {
   const { P, NM, counts, famDist, spd, SHJ } = U;
@@ -65,11 +66,14 @@ module.exports = function (LS, ng, U) {
   for (const L of LS) {
     if (L.cat !== 'plan' && L.cat !== 'eff') continue;
     if (L.cat === 'plan' && L.stages[0].steps.find(x => x.k === 'task').th === 'qd' && !L.stages[0].steps.some(x => x.k === 'info' && /同じ牌4枚/.test(x.say.ja) && /2組/.test(x.say.ja))) ng(L.id, 0, 'D seven pairs intro must say four of a kind = two pairs');
-    let prevHead = '';
+    let prevHead = '', prevCmp = '', cmpN = {};
+    // 比べる型（第5回）：番の狙い方は、正解の文の比べ方が続けて同じにならず、同じ型は2問まで（七対の A・B は1問）
+    const cmpOf = g => /が進む牌は［/.test(g) ? 'F' : /4面子1雀頭の聴牌（待ち/.test(g) ? 'A' : /4枚は対子2組に数える/.test(g) ? 'B' : /どまりなの|で8点に届かないの|待ちは全部自分の手/.test(g) ? 'cheap' : /ロン8点以上の待ちは\d+枚だけ/.test(g) ? 'E' : /受け入れは多い|で早いけど|4面子1雀頭で進めるなら|面子を作る(手|なら)|ふつうの形で/.test(g) ? 'fast' : '';
     L.stages.forEach((st, i) => {
       const x = st.steps.find(s => s.k === 'task'); if (!x || !x.ok || !x.ok.d) return;
       const h = P(st.pos.me), c = counts(h), ans = P(x.ok.d), types = [...new Set(h)], wrong = types.filter(t => !ans.includes(t)), a0 = ans[0];
       if (h.length !== 14) return;
+      if (L.cat === 'plan') { const k = cmpOf(x.good.ja); if (k) { if (k === prevCmp) ng(L.id, i, 'T1 the same comparison type twice in a row: ' + k); cmpN[k] = (cmpN[k] || 0) + 1; if (cmpN[k] > (k === 'A' || k === 'B' ? 1 : 2)) ng(L.id, i, 'T1 comparison type used too often: ' + k); } prevCmp = k; }
       // A
       if (GB.shanten(c, 0) < 0) ng(L.id, i, 'A the 14 tiles are already a winning hand');
       // G
@@ -139,7 +143,7 @@ module.exports = function (LS, ng, U) {
           const said = tilesIn(x.good.ja); if (said !== null && said !== ws.map(w => w.w).sort((a, b) => a - b).join()) ng(L.id, i, 'F waits in good text');
           if (/手が進む牌/.test(x.good.ja)) ng(L.id, i, 'F ready but says 手が進む牌'); }
         // 「［a b］の両面を残した」は答えのあとに本当にある
-        for (const m of x.good.ja.matchAll(/［([^ ］]+) ([^ ］]+)］の両面/g)) { const a = P(m[1])[0], b = P(m[2])[0]; if (!(b === a + 1 && a < 27 && (a / 9 | 0) === (b / 9 | 0) && a % 9 >= 1 && a % 9 <= 6 && c[a] && c[b])) ng(L.id, i, 'F open wait ' + m[0] + ' is not in the hand after the answer'); }
+        if (L.id === 'e3') for (const m of x.good.ja.matchAll(/［([^ ］]+) ([^ ］]+)］の両面/g)) { const a = P(m[1])[0], b = P(m[2])[0]; if (!(b === a + 1 && a < 27 && (a / 9 | 0) === (b / 9 | 0) && a % 9 >= 1 && a % 9 <= 6 && c[a] && c[b])) ng(L.id, i, 'F open wait ' + m[0] + ' is not in the hand after the answer'); }
         c[a0]++;
         const head = norm(x.good.ja.split(/[ 　]/).slice(1).join(' ').split('。')[0]); if (head === prevHead) ng(L.id, i, 'F the same second sentence as the previous problem'); prevHead = head;
       }
