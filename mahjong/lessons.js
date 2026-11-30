@@ -475,8 +475,12 @@ function attachDrills(D) {
 }
 attachDrills(root.MJDrills || (typeof require !== 'undefined' ? (() => { try { return require('./drills.js'); } catch (e) { return null; } })() : null));
 // a tile's name in the guide's words
-const tName = (t, ja) => t >= 27 ? (ja ? '東南西北白發中' : '')[t - 27] || ['East', 'South', 'West', 'North', 'White', 'Green', 'Red'][t - 27]
-  : (t % 9 + 1) + (ja ? '萬筒索' : '')[(t / 9) | 0] + (ja ? '' : ' ' + ['characters', 'dots', 'bamboo'][(t / 9) | 0]);
+const tName = (t, ja) => !ja && XL() ? XL().tile(t) : t >= 27 ? (ja ? '東南西北白發中' : '')[t - 27] || ['East', 'South', 'West', 'North', 'White', 'Green', 'Red'][t - 27]
+  : (t % 9 + 1) + (ja ? '萬筒索'[(t / 9) | 0] : ' ' + ['characters', 'dots', 'bamboo'][(t / 9) | 0]);   // (2026-11-30: the English read 'NaN characters')
+// (2026-11-30) the other 12 languages: mahjong/lesson-l10n.js has a template per language for each English line built below.
+// E(key, parts, English): parts in capitals are tiles (a tile number or a list of them), the rest numbers or words.
+function XL() { const X = root.MJLessonL10n, l = root.I18N && root.I18N.lang; return X && l && l !== 'ja' && l !== 'en' && X.ready(l) ? X.at(l) : null; }
+const E = (k, a, en) => { const x = XL(); return x ? x.f(k, a) : en; };
 // the words after an answer (right or wrong), counted on the table as it is (14 tiles in hand)
 // (ユーザー 2026-11-20「受け入れが何枚〜という機械的な話はわかりづらい。他の牌とどう絡むか（1・9より真ん中の数字がいい、など）で、こっちがお得！と」)
 // what a tile is doing in the hand, in words: a finished set, a pair, a two-sided / edge / gap shape with what it waits on, or a lone tile and what can join it
@@ -486,30 +490,30 @@ let VS = 0;
 const pk = (a, k = 0) => a[(VS + k * 7) % a.length];
 function role(c, x, ja) {
   const nm = y => tName(y, ja), X = nm(x), R = (kind, txt, mates) => ({ kind, txt, mates: mates || [] });
-  const pung = () => R('pung', ja ? pk([`${X}は3枚そろった刻子で、もう完成した面子`, `${X}はもう3枚そろっていて、立派な刻子`, `${X}は刻子になっていて、これだけで面子が1つ完成`], 1) : `the ${X} is a finished pung`);
-  const pair = () => R('pair', ja ? pk([`${X}は2枚そろった対子で、雀頭の候補`, `${X}は対子。アガりに必要な雀頭になれる2枚`, `${X}は2枚あって、雀頭にぴったり`], 2) : `the ${X} is a pair — a candidate for the head`);
+  const pung = () => R('pung', ja ? pk([`${X}は3枚そろった刻子で、もう完成した面子`, `${X}はもう3枚そろっていて、立派な刻子`, `${X}は刻子になっていて、これだけで面子が1つ完成`], 1) : E('pung', { X: x }, `the ${X} is a finished pung`));
+  const pair = () => R('pair', ja ? pk([`${X}は2枚そろった対子で、雀頭の候補`, `${X}は対子。アガりに必要な雀頭になれる2枚`, `${X}は2枚あって、雀頭にぴったり`], 2) : E('pair', { X: x }, `the ${X} is a pair — a candidate for the head`));
   if (x >= 27) {
     if (c[x] >= 3) return pung();
     if (c[x] === 2) return pair();
-    return R('hlone', ja ? pk([`${X}はひとりぼっちの字牌で、同じ${X}が来ないと使えません`, `${X}は字牌なので、つながる相手がいません。使えるのは同じ${X}が来たときだけ`, `${X}はぽつんと1枚だけの字牌。順子にはならないので、出番は少なめ`], 3) : `the ${X} is a lone honour: only another ${X} helps it`, [x]);
+    return R('hlone', ja ? pk([`${X}はひとりぼっちの字牌で、同じ${X}が来ないと使えません`, `${X}は字牌なので、つながる相手がいません。使えるのは同じ${X}が来たときだけ`, `${X}はぽつんと1枚だけの字牌。順子にはならないので、出番は少なめ`], 3) : E('hlone', { X: x }, `the ${X} is a lone honour: only another ${X} helps it`), [x]);
   }
   const b = x - x % 9, n = x % 9 + 1, has = k => k >= 1 && k <= 9 && c[b + k - 1] > 0, at = k => b + k - 1;
   if (c[x] >= 3) return pung();
   for (const st of [n - 2, n - 1, n]) if (st >= 1 && st + 2 <= 9 && has(st) && has(st + 1) && has(st + 2)) {
     const rn = `${nm(at(st))}・${nm(at(st + 1))}・${nm(at(st + 2))}`;
-    return R('run', ja ? pk([`${X}は${rn}の順子で、もう完成した面子`, `${X}は${rn}とそろって、順子ができあがっています`, `${X}は${rn}の一員。面子がもう1つ完成しているんです`], 4) : `the ${X} is in the finished run ${rn}`); }
+    return R('run', ja ? pk([`${X}は${rn}の順子で、もう完成した面子`, `${X}は${rn}とそろって、順子ができあがっています`, `${X}は${rn}の一員。面子がもう1つ完成しているんです`], 4) : E('run', { X: x, R: [at(st), at(st + 1), at(st + 2)] }, `the ${X} is in the finished run ${rn.replace(/・/g, ', ')}`)); }
   if (c[x] === 2) return pair();
   const nb = has(n + 1) ? n + 1 : has(n - 1) ? n - 1 : null;
   if (nb) { const lo = Math.min(n, nb), Y = nm(at(nb));
-    if (lo === 1 || lo === 8) { const w = nm(at(lo === 1 ? 3 : 7)); return R('pen', ja ? pk([`${X}は${Y}と辺張の形で、待ちは${w}の1種類だけ`, `${X}と${Y}は端っこの辺張。面子にするには${w}を待つしかありません`, `${X}・${Y}の辺張は、${w}が来ないと面子になれない形`], 5) : `the ${X} makes an edge shape with the ${Y}: it waits on the ${w} only`, [at(lo === 1 ? 3 : 7)]); }
+    if (lo === 1 || lo === 8) { const w = nm(at(lo === 1 ? 3 : 7)); return R('pen', ja ? pk([`${X}は${Y}と辺張の形で、待ちは${w}の1種類だけ`, `${X}と${Y}は端っこの辺張。面子にするには${w}を待つしかありません`, `${X}・${Y}の辺張は、${w}が来ないと面子になれない形`], 5) : E('pen', { X: x, Y: at(nb), W: at(lo === 1 ? 3 : 7) }, `the ${X} makes an edge shape with the ${Y}: it waits on the ${w} only`), [at(lo === 1 ? 3 : 7)]); }
     const w1 = nm(at(lo - 1)), w2 = nm(at(lo + 2));
-    return R('ryan', ja ? pk([`${X}は${Y}と両面の形で、${w1}・${w2}の2種類で面子になります`, `${X}と${Y}は両面。${w1}でも${w2}でも面子になれる良い形`, `${X}・${Y}は両側が空いた両面で、${w1}か${w2}が来ればOK`], 6) : `the ${X} makes a two-sided shape with the ${Y}: the ${w1} or ${w2} completes it`, [at(lo - 1), at(lo + 2)]); }
+    return R('ryan', ja ? pk([`${X}は${Y}と両面の形で、${w1}・${w2}の2種類で面子になります`, `${X}と${Y}は両面。${w1}でも${w2}でも面子になれる良い形`, `${X}・${Y}は両側が空いた両面で、${w1}か${w2}が来ればOK`], 6) : E('ryan', { X: x, Y: at(nb), W: at(lo - 1), V: at(lo + 2) }, `the ${X} makes a two-sided shape with the ${Y}: the ${w1} or ${w2} completes it`), [at(lo - 1), at(lo + 2)]); }
   const gp = has(n + 2) ? n + 2 : has(n - 2) ? n - 2 : null;
-  if (gp) { const w = nm(at((n + gp) / 2)), G = nm(at(gp)); return R('kan', ja ? pk([`${X}は${G}と嵌張の形で、待ちは${w}の1種類だけ`, `${X}と${G}は間があいた嵌張。真ん中の${w}しか入りません`, `${X}・${G}の嵌張は、${w}が来るのを待つだけの形`], 7) : `the ${X} makes a gap shape with the ${G}: it waits on the ${w} only`, [at((n + gp) / 2)]); }
+  if (gp) { const w = nm(at((n + gp) / 2)), G = nm(at(gp)); return R('kan', ja ? pk([`${X}は${G}と嵌張の形で、待ちは${w}の1種類だけ`, `${X}と${G}は間があいた嵌張。真ん中の${w}しか入りません`, `${X}・${G}の嵌張は、${w}が来るのを待つだけの形`], 7) : E('kan', { X: x, Y: at(gp), W: at((n + gp) / 2) }, `the ${X} makes a gap shape with the ${G}: it waits on the ${w} only`), [at((n + gp) / 2)]); }
   const mt = [n - 2, n - 1, n + 1, n + 2].filter(k => k >= 1 && k <= 9).map(at), mates = mt.map(nm), ml = mates.join('・');
-  if (n === 1 || n === 9) return R('edge', ja ? pk([`${X}は端っこの牌で、くっつく相手は${ml}の${mates.length}種類だけ`, `${X}は数牌のいちばん端。仲間になれるのは${ml}くらいしかありません`, `端の${X}は片側にしか広がれなくて、相手は${ml}の${mates.length}種類だけ`], 8) : `the ${X} is an edge tile: only ${mates.join(', ')} can join it`, mt);
-  if (n === 2 || n === 8) return R('near', ja ? pk([`${X}は端に近い牌で、くっつく相手は${ml}の${mates.length}種類`, `${X}は端から2番目。つながれるのは${ml}の${mates.length}種類`, `${X}は少し端寄りで、相手は${ml}の${mates.length}種類`], 9) : `the ${X} is near the edge: ${mates.join(', ')} can join it`, mt);
-  return R('mid', ja ? pk([`${X}は真ん中の牌なので、${ml}の${mates.length}種類とくっつけます`, `${X}は真ん中あたりの牌。${ml}のどれが来ても形になります`, `真ん中の${X}は両側に広がれて、${ml}の${mates.length}種類と組めるんです`], 10) : `the ${X} is a middle tile: ${mates.join(', ')} can all join it`, mt);
+  if (n === 1 || n === 9) return R('edge', ja ? pk([`${X}は端っこの牌で、くっつく相手は${ml}の${mates.length}種類だけ`, `${X}は数牌のいちばん端。仲間になれるのは${ml}くらいしかありません`, `端の${X}は片側にしか広がれなくて、相手は${ml}の${mates.length}種類だけ`], 8) : E('edge', { X: x, M: mt }, `the ${X} is an edge tile: only ${mates.join(', ')} can join it`), mt);
+  if (n === 2 || n === 8) return R('near', ja ? pk([`${X}は端に近い牌で、くっつく相手は${ml}の${mates.length}種類`, `${X}は端から2番目。つながれるのは${ml}の${mates.length}種類`, `${X}は少し端寄りで、相手は${ml}の${mates.length}種類`], 9) : E('near', { X: x, M: mt }, `the ${X} is near the edge: ${mates.join(', ')} can join it`), mt);
+  return R('mid', ja ? pk([`${X}は真ん中の牌なので、${ml}の${mates.length}種類とくっつけます`, `${X}は真ん中あたりの牌。${ml}のどれが来ても形になります`, `真ん中の${X}は両側に広がれて、${ml}の${mates.length}種類と組めるんです`], 10) : E('mid', { X: x, M: mt }, `the ${X} is a middle tile: ${mates.join(', ')} can all join it`), mt);
 }
 function shapeTalk(beat, t, g, s, ja) {
   const tb = discardTable(g, s), row = tb.find(x => x[0] === t); if (!row) return '';
@@ -520,38 +524,38 @@ function shapeTalk(beat, t, g, s, ja) {
   if (row[1] === sh && row[2] === best) {
     const o = at.filter(x => x[2] < best).sort((a, b) => b[2] - a[2])[0];
     const rt = role(c, t, ja);
-    let txt = ja ? `${pk(['正解！', 'そのとおりです！', 'ばっちり♪', 'お見事です！', 'さすがです！'])} ${rt.txt}。` : `${pk(['Right!', 'Exactly!', 'Nice!', 'Well spotted!'])} ${cap(rt.txt)}.`;
+    let txt = ja ? `${pk(['正解！', 'そのとおりです！', 'ばっちり♪', 'お見事です！', 'さすがです！'])} ${rt.txt}。` : E('rightShape', { r: rt.txt, o: pk(XL() ? XL().open : ['Right!', 'Exactly!', 'Nice!', 'Well spotted!']) }, `${pk(['Right!', 'Exactly!', 'Nice!', 'Well spotted!'])} ${cap(rt.txt)}.`);
     if (o) {
       const ro = role(c, o[0], ja);
       const K = d => { const cc = c.slice(); cc[d]--; const m = g.P[s].melds.length, s0 = MJ.shanten(cc, m), out = []; for (let x = 0; x < 34; x++) if (cc[x] < 4) { cc[x]++; if (MJ.shanten(cc, m) < s0) out.push(x); cc[x]--; } return out; };
       const ko = K(o[0]), extra = K(t).filter(x => !ko.includes(x));   // (draws that help only while the other tile is kept)
       if (ro.kind === rt.kind && rt.mates.length) {   // the same kind of tile: what tells them apart is how many of their partners are still out there
         const a = left(rt), b = left(ro);
-        txt += a < b ? (ja ? ` ${nm(o[0])}も同じような形だけど、${nm(t)}にくっつく牌は手牌や場にもう出ていて残り${a}枚。${nm(o[0])}の相手は残り${b}枚あるので、${nm(o[0])}を残したほうがお得です♪` : ` The ${nm(o[0])} looks alike, but the tiles that join the ${nm(t)} are mostly used up (${a} left); the ${nm(o[0])}'s still have ${b} — keep it.`)
+        txt += a < b ? (ja ? ` ${nm(o[0])}も同じような形だけど、${nm(t)}にくっつく牌は手牌や場にもう出ていて残り${a}枚。${nm(o[0])}の相手は残り${b}枚あるので、${nm(o[0])}を残したほうがお得です♪` : E('usedUp', { O: o[0], T: t, a, b }, ` The ${nm(o[0])} looks alike, but the tiles that join the ${nm(t)} are mostly used up (${a} left); the ${nm(o[0])}'s still have ${b} — keep it.`))
           : extra.length ? (() => {
             // (ユーザー 2026-11-20「5問目の意味合いがわからない」) say why: the tiles that would join the thrown one are taken care of by another tile already
             const onlyT = ko.filter(x => !K(t).includes(x)), shared = rt.mates.filter(m => !onlyT.includes(m) && ko.includes(m));
             const helper = shared.length ? [...Array(34).keys()].filter(h => h !== t && c[h] && h < 27 && ((h / 9) | 0) === ((t / 9) | 0) && shared.some(m => Math.abs(m - h) <= 2 && m !== h)) : [];
             if (shared.length && helper.length) return ja
               ? ` ${nm(t)}にくっつく${shared.map(nm).join('・')}は、${helper.map(nm).join('・')}にもくっつく牌。${nm(t)}を残しても${onlyT.length ? `増えるのは${onlyT.map(nm).join('・')}だけ` : '新しく使える牌は増えません'}。${nm(o[0])}を残しておけば、${extra.map(nm).join('・')}を引いたときにも手が進むので、こっちがお得です♪`
-              : ` The ${shared.map(nm).join(', ')} that would join the ${nm(t)} already join your ${helper.map(nm).join(', ')}, so keeping the ${nm(t)} adds ${onlyT.length ? 'only the ' + onlyT.map(nm).join(', ') : 'nothing new'}. Keep the ${nm(o[0])} instead: then the ${extra.map(nm).join(', ')} help too.`;
-            return ja ? ` ${nm(o[0])}も同じような形だけど、${nm(o[0])}を残しておくと、${extra.map(nm).join('・')}を引いたときにも手が進むんです♪` : ` The ${nm(o[0])} looks alike, but keeping it, drawing the ${extra.map(nm).join(', ')} also moves you on.`; })()
-          : (ja ? ` ${nm(o[0])}も同じような形だけど、ほかの牌との組み合わせで${nm(o[0])}を残したほうが形になりやすいんです♪` : ` The ${nm(o[0])} looks alike, but with the rest of your hand it turns into a shape more easily — keep it.`);
-      } else if (['edge', 'near', 'mid', 'hlone'].includes(ro.kind)) txt += ja ? ` ${pk(['いっぽう', 'それに比べて', '反対に', 'そのかわり'], 11)}${ro.txt}。${pk(['くっつく相手が多いぶん、こっちを残したほうがお得です♪', '仲間が来やすいので、残すならこっち！', 'こっちのほうが次の牌とつながりやすいんです♪', '広がりがあるぶん、手元に置いておきたい牌です'], 12)}` : ` Meanwhile, ${ro.txt} — more tiles can join it, so keep that one.`;
+              : E(onlyT.length ? 'sharedOnly' : 'sharedNone', { S: shared, H: helper, T: t, A: onlyT, O: o[0], X: extra }, ` The ${shared.map(nm).join(', ')} that would join the ${nm(t)} already join your ${helper.map(nm).join(', ')}, so keeping the ${nm(t)} adds ${onlyT.length ? 'only the ' + onlyT.map(nm).join(', ') : 'nothing new'}. Keep the ${nm(o[0])} instead: then the ${extra.map(nm).join(', ')} help too.`);
+            return ja ? ` ${nm(o[0])}も同じような形だけど、${nm(o[0])}を残しておくと、${extra.map(nm).join('・')}を引いたときにも手が進むんです♪` : E('extra', { O: o[0], X: extra }, ` The ${nm(o[0])} looks alike, but keeping it, drawing the ${extra.map(nm).join(', ')} also moves you on.`); })()
+          : (ja ? ` ${nm(o[0])}も同じような形だけど、ほかの牌との組み合わせで${nm(o[0])}を残したほうが形になりやすいんです♪` : E('alike', { O: o[0] }, ` The ${nm(o[0])} looks alike, but with the rest of your hand it turns into a shape more easily — keep it.`));
+      } else if (['edge', 'near', 'mid', 'hlone'].includes(ro.kind)) txt += ja ? ` ${pk(['いっぽう', 'それに比べて', '反対に', 'そのかわり'], 11)}${ro.txt}。${pk(['くっつく相手が多いぶん、こっちを残したほうがお得です♪', '仲間が来やすいので、残すならこっち！', 'こっちのほうが次の牌とつながりやすいんです♪', '広がりがあるぶん、手元に置いておきたい牌です'], 12)}` : E('moreJoin', { r: ro.txt }, ` Meanwhile, ${ro.txt} — more tiles can join it, so keep that one.`);
       else {
-        const why = ro.kind === 'run' || ro.kind === 'pung' ? [ja ? pk(['崩すのはもったいないので、残しましょう♪', 'せっかくの面子、そのままにしておきましょう', 'ここは触らずにおくのが正解です'], 14) : 'breaking a finished set would be a waste']
-          : ro.kind === 'pair' ? [ja ? pk(['これは大事にしましょう♪', '雀頭は1つ必要なので、とっておきましょう', '手放すのはもったいないですよ♪'], 13) : 'look after it']
-          : ro.kind === 'ryan' ? [rt.kind === 'kan' || rt.kind === 'pen' ? (ja ? pk([`2種類待てる両面は、1種類だけの${rt.kind === 'kan' ? '嵌張' : '辺張'}より強い形。崩すなら弱いほうからです♪`, `待ちが倍ある両面のほうが有利。${rt.kind === 'kan' ? '嵌張' : '辺張'}から手放しましょう`, `${rt.kind === 'kan' ? '嵌張' : '辺張'}と両面なら、残すのは断然両面です♪`, `面子になるチャンスは両面が2倍。弱い${rt.kind === 'kan' ? '嵌張' : '辺張'}を外すのがコツです`], 15) : `a two-sided wait beats a ${rt.kind === 'kan' ? 'gap' : 'edge'} wait — break the weaker one`) : (ja ? pk(['2種類待てる良い形なので残しましょう♪', '両面は良い形なので、大事にしたいところ', 'これは崩さずに育てたい形です'], 16) : 'it is a good two-way shape — keep it')]
-          : [ja ? pk(['もう形になっているので、こっちは残しましょう♪', '形になっているぶん、こっちが役に立ちます', 'ほかの牌とつながっているので、残しておきたいですね'], 17) : "it's already a shape — keep it"];
-        txt += ja ? ` ${pk(['いっぽう', 'それに比べて', '反対に', 'そのかわり'], 11)}${ro.txt}。${why[0]}` : ` Meanwhile, ${ro.txt} — ${why[0]}.`;
+        const why = ro.kind === 'run' || ro.kind === 'pung' ? [ja ? pk(['崩すのはもったいないので、残しましょう♪', 'せっかくの面子、そのままにしておきましょう', 'ここは触らずにおくのが正解です'], 14) : E('whySet', {}, 'breaking a finished set would be a waste')]
+          : ro.kind === 'pair' ? [ja ? pk(['これは大事にしましょう♪', '雀頭は1つ必要なので、とっておきましょう', '手放すのはもったいないですよ♪'], 13) : E('whyPair', {}, 'look after it')]
+          : ro.kind === 'ryan' ? [rt.kind === 'kan' || rt.kind === 'pen' ? (ja ? pk([`2種類待てる両面は、1種類だけの${rt.kind === 'kan' ? '嵌張' : '辺張'}より強い形。崩すなら弱いほうからです♪`, `待ちが倍ある両面のほうが有利。${rt.kind === 'kan' ? '嵌張' : '辺張'}から手放しましょう`, `${rt.kind === 'kan' ? '嵌張' : '辺張'}と両面なら、残すのは断然両面です♪`, `面子になるチャンスは両面が2倍。弱い${rt.kind === 'kan' ? '嵌張' : '辺張'}を外すのがコツです`], 15) : E(rt.kind === 'kan' ? 'whyKan' : 'whyPen', {}, `a two-sided wait beats a ${rt.kind === 'kan' ? 'gap' : 'edge'} wait — break the weaker one`)) : (ja ? pk(['2種類待てる良い形なので残しましょう♪', '両面は良い形なので、大事にしたいところ', 'これは崩さずに育てたい形です'], 16) : E('whyRyan', {}, 'it is a good two-way shape — keep it'))]
+          : [ja ? pk(['もう形になっているので、こっちは残しましょう♪', '形になっているぶん、こっちが役に立ちます', 'ほかの牌とつながっているので、残しておきたいですね'], 17) : E('whyShape', {}, "it's already a shape — keep it")];
+        txt += ja ? ` ${pk(['いっぽう', 'それに比べて', '反対に', 'そのかわり'], 11)}${ro.txt}。${why[0]}` : E('meanwhile', { r: ro.txt, w: why[0] }, ` Meanwhile, ${ro.txt} — ${why[0]}.`);
       }
-      if (cnt) txt += ja ? `（受け入れ ${best}枚 対 ${o[2]}枚）` : ` (${best} tiles help vs ${o[2]})`;
+      if (cnt) txt += ja ? `（受け入れ ${best}枚 対 ${o[2]}枚）` : E('count', { a: best, b: o[2] }, ` (${best} tiles help vs ${o[2]})`);
     }
     return txt;
   }
   const rx = role(c, t, ja);
-  if (row[1] > sh) return ja ? `${rx.txt}。${pk(['切ると形がくずれて、テンパイから遠くなっちゃいます…！', 'ここを崩すと、手が後戻りしちゃいます…！', 'それを切ると、せっかくの形がもったいないです…！'], 18)}` : `${cap(rx.txt)}. Throwing it breaks your shape — you'd be further from tenpai.`;
-  return ja ? `${rx.txt}。${pk(['もっといらない牌がありますよ！', 'ほかに、もっと役に立たない牌がありそう…！', 'それより先に手放したい牌がいますよ！', 'うーん、もう少しいらない牌を探してみて！'], 19)}` : `${cap(rx.txt)}. There's a tile you need even less!`;
+  if (row[1] > sh) return ja ? `${rx.txt}。${pk(['切ると形がくずれて、テンパイから遠くなっちゃいます…！', 'ここを崩すと、手が後戻りしちゃいます…！', 'それを切ると、せっかくの形がもったいないです…！'], 18)}` : E('breaks', { r: rx.txt }, `${cap(rx.txt)}. Throwing it breaks your shape — you'd be further from tenpai.`);
+  return ja ? `${rx.txt}。${pk(['もっといらない牌がありますよ！', 'ほかに、もっと役に立たない牌がありそう…！', 'それより先に手放したい牌がいますよ！', 'うーん、もう少しいらない牌を探してみて！'], 19)}` : E('needLess', { r: rx.txt }, `${cap(rx.txt)}. There's a tile you need even less!`);
 }
 const cap = x => x.charAt(0).toUpperCase() + x.slice(1);
 // the generated words (drills.js notes) with a varied opening and closing
@@ -564,22 +568,22 @@ function explain(beat, t, g, s, ja, act) {
   VS = g.P[s].hand.reduce((x, id) => (x * 31 + (id >> 2)) % 9973, 7);
   if (beat.shape) return shapeTalk(beat, t, g, s, ja);
   if (beat.notes) {
-    if (beat.ok && beat.ok.riichi && act !== 'riichi' && P(beat.ok.d || '').includes(t)) return ja ? 'その牌で合ってます！ でも、ここは「リーチ」ボタンで宣言して勝負しましょう♪' : 'Right tile! But declare it with the Riichi button and fight.';
+    if (beat.ok && beat.ok.riichi && act !== 'riichi' && P(beat.ok.d || '').includes(t)) return ja ? 'その牌で合ってます！ でも、ここは「リーチ」ボタンで宣言して勝負しましょう♪' : E('riichiBtn', {}, 'Right tile! But declare it with the Riichi button and fight.');
     const key = t >= 27 ? (t - 26) + 'z' : (t % 9 + 1) + 'mps'[(t / 9) | 0];
-    const n = beat.notes[key] || beat.notes['*']; return n ? (ja ? varyJa(n.ja) : n.en) : ''; }
+    const n = beat.notes[key] || beat.notes['*']; return n ? (ja ? varyJa(n.ja) : XL() ? XL().note(n.en) : n.en) : ''; }
   const tb = discardTable(g, s), row = tb.find(x => x[0] === t), sh = Math.min(...tb.map(x => x[1]));
   if (!row) return '';
   const p = g.P[s];
   const kinds = d => { const c = MJ.countsIds(p.hand); c[d]--; const sh0 = MJ.shanten(c, p.melds.length), out = [];
     for (let x = 0; x < 34; x++) if (c[x] < 4) { c[x]++; if (MJ.shanten(c, p.melds.length) < sh0) out.push(x); c[x]--; } return out; };
-  const nm = x => tName(x, ja), list = ws => ws.map(nm).join(ja ? '・' : ', ');
+  const nm = x => tName(x, ja), list = ws => ja || !XL() ? ws.map(nm).join(ja ? '・' : ', ') : XL().list(ws);
   const furi = d => { const ws = kinds(d); return ws.filter(w => p.discards.has(w) || w === d); };   // (a wait in my own river — or the tile just thrown: no ron)
   const tenpai = d => { const r = tb.find(x => x[0] === d); return r && r[1] === 0; };
-  const waitTxt = d => { const r = tb.find(x => x[0] === d); return ja ? `待ちは${list(kinds(d))}（${r[2]}枚）` : `you wait on ${list(kinds(d))} (${r[2]} tiles)`; };
+  const waitTxt = d => { const r = tb.find(x => x[0] === d); return ja ? `待ちは${list(kinds(d))}（${r[2]}枚）` : E('waitTxt', { W: kinds(d), n: r[2] }, `you wait on ${list(kinds(d))} (${r[2]} tiles)`); };
   const ok = beat.ok || {};
   if (ok.best === 'shanten') {
-    if (row[1] === sh) return ja ? `テンパイです！ ${nm(t)}を切って、${waitTxt(t)}♪` : `Tenpai! Discarding the ${nm(t)}, ${waitTxt(t)}.`;
-    return ja ? `${nm(t)}を切ると、まだテンパイじゃないんです…。テンパイになる牌を探してみて！` : `Discarding the ${nm(t)} isn't tenpai yet. Look for the tile that is.`;
+    if (row[1] === sh) return ja ? `テンパイです！ ${nm(t)}を切って、${waitTxt(t)}♪` : E('tenpai', { T: t, w: waitTxt(t) }, `Tenpai! Discarding the ${nm(t)}, ${waitTxt(t)}.`);
+    return ja ? `${nm(t)}を切ると、まだテンパイじゃないんです…。テンパイになる牌を探してみて！` : E('notTenpai', { T: t }, `Discarding the ${nm(t)} isn't tenpai yet. Look for the tile that is.`);
   }
   const right = check(beat, { act: 'discard', id: t * 4 }, g, s);
   // the other choices to compare with: the same shanten, not furiten
@@ -587,24 +591,27 @@ function explain(beat, t, g, s, ja, act) {
   if (right) {
     const o = at.find(x => x[2] < row[2]);
     if (row[1] === 0) {
-      let txt = ja ? `${pk(['正解！', 'そのとおりです！', 'ばっちり♪', 'お見事です！', 'さすがです！'])} ${nm(t)}を切って、${waitTxt(t)}。` : `Right! Discard the ${nm(t)}: ${waitTxt(t)}.`;
+      let txt = ja ? `${pk(['正解！', 'そのとおりです！', 'ばっちり♪', 'お見事です！', 'さすがです！'])} ${nm(t)}を切って、${waitTxt(t)}。` : E('rightWait', { T: t, w: waitTxt(t) }, `Right! Discard the ${nm(t)}: ${waitTxt(t)}.`);
       const f = tb.filter(x => x[1] === 0 && x[0] !== t && furi(x[0]).length).sort((a, b) => b[2] - a[2])[0];
-      if (f) txt += ja ? ` ${nm(f[0])}を切ると、${list(furi(f[0]))}が自分の河にあってフリテンなんです。` : ` Discarding the ${nm(f[0])} would be furiten: ${list(furi(f[0]))} is in your own river.`;
-      else if (o) txt += ja ? ` ${nm(o[0])}を切ると${o[2]}枚なので、${row[2] - o[2]}枚お得です♪` : ` The ${nm(o[0])} would leave ${o[2]} — ${row[2] - o[2]} fewer.`;
+      if (f) txt += ja ? ` ${nm(f[0])}を切ると、${list(furi(f[0]))}が自分の河にあってフリテンなんです。` : E('furiAlt', { T: f[0], W: furi(f[0]) }, ` Discarding the ${nm(f[0])} would be furiten: ${list(furi(f[0]))} is in your own river.`);
+      else if (o) txt += ja ? ` ${nm(o[0])}を切ると${o[2]}枚なので、${row[2] - o[2]}枚お得です♪` : E('fewer', { T: o[0], a: o[2], d: row[2] - o[2] }, ` The ${nm(o[0])} would leave ${o[2]} — ${row[2] - o[2]} fewer.`);
       return txt;
     }
-    let txt = ja ? `${pk(['正解！', 'そのとおりです！', 'ばっちり♪', 'お見事です！', 'さすがです！'])} ${nm(t)}を切ると、受け入れは${kinds(t).length}種${row[2]}枚。` : `Right! Discarding the ${nm(t)} leaves ${kinds(t).length} kinds, ${row[2]} tiles that help.`;
-    if (o) txt += ja ? ` ${nm(o[0])}を切ると${o[2]}枚なので、${row[2] - o[2]}枚お得です♪` : ` The ${nm(o[0])} would leave ${o[2]} — ${row[2] - o[2]} fewer.`;
+    let txt = ja ? `${pk(['正解！', 'そのとおりです！', 'ばっちり♪', 'お見事です！', 'さすがです！'])} ${nm(t)}を切ると、受け入れは${kinds(t).length}種${row[2]}枚。` : E('rightKinds', { T: t, k: kinds(t).length, n: row[2] }, `Right! Discarding the ${nm(t)} leaves ${kinds(t).length} kinds, ${row[2]} tiles that help.`);
+    if (o) txt += ja ? ` ${nm(o[0])}を切ると${o[2]}枚なので、${row[2] - o[2]}枚お得です♪` : E('fewer', { T: o[0], a: o[2], d: row[2] - o[2] }, ` The ${nm(o[0])} would leave ${o[2]} — ${row[2] - o[2]} fewer.`);
     return txt;
   }
-  if (row[1] > sh) return ja ? `${nm(t)}を切ると、テンパイから1歩遠くなっちゃいます…！ もう一回！` : `Discarding the ${nm(t)} takes you a step further from tenpai. Try again!`;
-  if (row[1] === 0 && furi(t).length) return ja ? `${nm(t)}を切ると、待ちの${list(furi(t))}が自分の河にあってフリテン…ロンできないんです！` : `Discarding the ${nm(t)}, the wait ${list(furi(t))} is in your own river — furiten, no ron!`;
-  if (row[1] === 0) return ja ? `${nm(t)}を切ると、${waitTxt(t)}。もっとアガりやすい待ちがありますよ！` : `Discarding the ${nm(t)}, ${waitTxt(t)}. There's a better wait!`;
-  return ja ? `${nm(t)}を切ると受け入れは${row[2]}枚。もっと広くなる牌がありますよ！` : `The ${nm(t)} leaves ${row[2]} tiles that help. One discard leaves more!`;
+  if (row[1] > sh) return ja ? `${nm(t)}を切ると、テンパイから1歩遠くなっちゃいます…！ もう一回！` : E('further', { T: t }, `Discarding the ${nm(t)} takes you a step further from tenpai. Try again!`);
+  if (row[1] === 0 && furi(t).length) return ja ? `${nm(t)}を切ると、待ちの${list(furi(t))}が自分の河にあってフリテン…ロンできないんです！` : E('furiWrong', { T: t, W: furi(t) }, `Discarding the ${nm(t)}, the wait ${list(furi(t))} is in your own river — furiten, no ron!`);
+  if (row[1] === 0) return ja ? `${nm(t)}を切ると、${waitTxt(t)}。もっとアガりやすい待ちがありますよ！` : E('betterWait', { T: t, w: waitTxt(t) }, `Discarding the ${nm(t)}, ${waitTxt(t)}. There's a better wait!`);
+  return ja ? `${nm(t)}を切ると受け入れは${row[2]}枚。もっと広くなる牌がありますよ！` : E('leavesMore', { T: t, n: row[2] }, `The ${nm(t)} leaves ${row[2]} tiles that help. One discard leaves more!`);
 }
 
 // (大百科の麻雀 riichi/, 2026-11-27) no character guides the course there: the first greeting without 小町's name
 if (root.JANKA_CLASSIC) RULES[0].intro[0] = L('はじめまして！ 今日から麻雀を、ほんものの卓でいっしょに覚えていきましょうね♪', 'Hi! Let\'s learn mahjong together, right here at a real table.');
-root.MJLessons = { LessonGame, check, hintTypes, bestDiscards, discardTable, explain, tName, attachDrills, LV, RULES, LESSONS, CATS };
+// the guide's word on the lessons' list (app.js openLessons): no rules passed yet · some · all · everything
+const SAY = [L('まずはルールコースから。いっしょに卓に着きましょう！', 'Start with the rules course — let\'s sit down together!'), L('その調子です！ 次のステップに進みましょう。', 'Keep it up! On to the next step.'),
+  L('ルールはばっちり！ レッスンで腕を磨きましょう。', 'You know the rules! Sharpen your play in the lessons.'), L('全部合格です！ もう立派な雀士ですね。', 'Everything passed — a true player now!')];
+root.MJLessons = { LessonGame, check, hintTypes, bestDiscards, discardTable, explain, tName, attachDrills, LV, RULES, LESSONS, CATS, DSAY, DALT, SAY };
 if (typeof module !== 'undefined' && module.exports) module.exports = root.MJLessons;
 })(typeof window !== 'undefined' ? window : globalThis);
