@@ -1052,7 +1052,7 @@ const GAMES = [
   { id:'hex',        href:'./hex/',           thumb:'images/hex.webp',         icon:'images/icons/hex.svg',         cat:'line',      kind:'BOARD GAME', key:'hx',   isNew:true,  tags:['classic','ai','online','rated','daily','lessons','puzzles','openings','variants','mobile'], facts:{ ai:20, lessons:13, puzzles:403, players:'1–2' } },
   { id:'morris',     href:'./morris/',         thumb:'images/morris.webp?v=2',      icon:'images/icons/morris.svg',      cat:'line',      kind:'BOARD GAME', key:'nm',   isNew:true,  tags:['classic','ai','online','rated','daily','lessons','puzzles','openings','variants','mobile'], facts:{ ai:10, lessons:21, puzzles:600, players:'1–2' } },
   { id:'connect4',   href:'./connect4/',      thumb:'images/connect4_v2.webp', icon:'images/icons/connect4.svg',    cat:'line',      kind:'BOARD GAME', key:'c4v2', isNew:true,  tags:['classic','ai','online','rated','daily','lessons','puzzles','mobile'], facts:{ ai:8, lessons:23, puzzles:306, players:'1–2' } },
-  { id:'cube4',      href:'./atlas/#games/cube4', thumb:'images/cube4.webp?v=1', icon:'images/icons/cube4.svg?v=1', cat:'line', kind:'3D BOARD GAME', key:'cb4', isNew:true, alpha:true, tags:['classic','ai','rated','daily','lessons','puzzles','variants','mobile'], facts:{ ai:20, lessons:8, puzzles:180, players:'1–2' } },
+  { id:'cube4',      href:'./atlas/#games/cube4', thumb:'images/cube4.webp?v=1', icon:'images/icons/cube4.svg?v=1', cat:'puzzle', kind:'3D BOARD GAME', key:'cb4', isNew:true, alpha:true, tags:['classic','ai','rated','daily','lessons','puzzles','variants','mobile'], facts:{ ai:20, lessons:8, puzzles:180, players:'1–2' } },
   { id:'uttt',       href:'./uttt/',          thumb:'images/uttt.webp?v=2',    icon:'images/icons/uttt.svg?v=2',    cat:'paper',      kind:'BOARD GAME', key:'ut',   isNew:true, alpha:true, tags:['classic','ai','rated','daily','lessons','puzzles','variants','mobile'], facts:{ ai:20, lessons:8, puzzles:150, players:'1–2' } },
   { id:'dots',       href:'./dots/',          thumb:'images/dots.webp',        icon:'images/icons/dots.svg',        cat:'paper',      kind:'BOARD GAME', key:'dt',   isNew:true,  tags:['classic','ai','online','rated','daily','lessons','puzzles','openings','mobile'], facts:{ ai:10, lessons:15, puzzles:450, players:'1–2' } },
   { id:'mancala',    href:'./mancala/',       thumb:'images/mancala.webp',     icon:'images/icons/mancala.svg',     cat:'race',      kind:'BOARD GAME', key:'mc',   isNew:true,  tags:['classic','ai','online','rated','daily','lessons','puzzles','variants','mobile'], facts:{ ai:10, lessons:29, puzzles:500, players:'1–2' } },
@@ -1464,6 +1464,6 @@ makeGallery({ p: 'nx', games: ARCADE, cats: null, store: 'aicoding-arcade', hash
 <script src="shared/langsel.js?v=2" defer></script>
 <script>window.ATLAS_NO_ACH = 1;   // the top page reads only the badge rule from shared/atlas.js (no achievement banners here)</script>
 <script src="shared/atlas-updates.js?v=63" defer></script>
-<script src="shared/atlas.js?v=20261130c4b" defer onload="document.dispatchEvent(new Event('atlasready'))"></script>
+<script src="shared/atlas.js?v=20261130cat" defer onload="document.dispatchEvent(new Event('atlasready'))"></script>
 </body>
 </html>
