@@ -1759,7 +1759,8 @@
   function mxLayout(m) {
     const g = bvGame; if (!g) return;
     ['bvRt', 'bvPz', 'bvLs'].forEach((k, i) => { if ($(k)) $(k).hidden = m !== ['rated', 'puzzle', 'lesson'][i]; });
-    if (m === 'rated' && (window.Online3D || (Atlas3D[g.id] && Atlas3D[g.id].online && Atlas3D[g.id].online.lazy)) && Atlas3D[g.id] && Atlas3D[g.id].online) { ol3Probe(g); if (ol3Soon(g.id)) ol3Paint(); }   // (a 3D-only game laid out as shogi's with online play — フチボウ 2026-11-17: the rules' probe, as the other online games)
+    if (m === 'rated' && !window.Online3D && Atlas3D[g.id] && Atlas3D[g.id].online && Atlas3D[g.id].online.lazy) setTimeout(() => { if (bvGame === g && $('bvMode') && $('bvMode').dataset.v === 'rated') ol3Probe(g); }, 0);   // (its online files: only once the レート戦 tab is really open — not while the card measures its modes)
+    if (m === 'rated' && window.Online3D && Atlas3D[g.id] && Atlas3D[g.id].online) { ol3Probe(g); if (ol3Soon(g.id)) ol3Paint(); }   // (a 3D-only game laid out as shogi's with online play — フチボウ 2026-11-17: the rules' probe, as the other online games)
     mxProg(m);
     lblAlign();
     const f = $('bvFull'), tb = $('bvTable'), cl = $('bv2d') || $('bvi').querySelector('.R .act > a.btn'), act = $('bvi').querySelector('.R .act'); if (!f || !tb) return;

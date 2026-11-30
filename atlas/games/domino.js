@@ -71,7 +71,7 @@
 .dmsum{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:88;min-width:min(420px,92vw);max-width:94vw;padding:18px 20px 16px;border-radius:22px;background:rgba(255,253,246,.97);color:#2b3044;box-shadow:0 14px 40px rgba(40,30,10,.35);border:2px solid #efe3c8;animation:dmIn .35s cubic-bezier(.3,1.4,.5,1) both;font-weight:700}
 .dmsum h4{margin:0 0 4px;font-size:19px;text-align:center}.dmsum .why{text-align:center;font-size:14px;opacity:.75;margin-bottom:10px}
 .dmsum table{width:100%;border-collapse:collapse;font-size:15px}.dmsum td,.dmsum th{padding:6px 8px;text-align:center;white-space:nowrap}.dmsum th{font-size:12px;opacity:.65;font-weight:800}
-.dmsum td:first-child,.dmsum th:first-child{text-align:start}.dmsum tr.me td{background:#fff3cf}.dmsum tr.win td{color:#0f7a4c}.dmsum .gain{font-weight:900}
+.hud .dmclk{font-size:12px;font-weight:800;color:#c2410c;margin-inline-start:4px}.dmsum td:first-child,.dmsum th:first-child{text-align:start}.dmsum tr.me td{background:#fff3cf}.dmsum tr.win td{color:#0f7a4c}.dmsum .gain{font-weight:900}
 .dmsum .acts{display:flex;justify-content:center;margin-top:12px}.dmsum .acts button{min-width:200px}
 @keyframes dmIn{from{transform:translate(-50%,-40%) scale(.7);opacity:0}}@keyframes dmUp{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}15%{opacity:1;transform:translate(-50%,-60%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-210%) scale(1)}}
 .dmtoast{animation-name:dmInT}@keyframes dmInT{from{transform:translateX(-50%) translateY(-8px) scale(.85);opacity:0}}
@@ -205,8 +205,9 @@
     function hud() {
       if (!M) return;
       const sc = M.score.map((x, i) => x + (G && !G.settled ? G.pts[i] : 0));
-      const pill = k => `<span class="dmp${G && !G.over && teams[G.turn] === k ? ' on' : ''}"><span class="nm">${esc(teamName(k))}</span><b>${sc[k]}</b></span>`;
-      const olw = OL && NETD && !over ? NETD.waitingFor() : -1, olc = olw >= 0 ? ' · ⏱ ' + (olw === 0 ? '' : nameOf(1) + ' ') + Math.ceil(OL.left() / 1000) : '';
+      const olw0 = OL && NETD && !over ? NETD.waitingFor() : -1;   // (online: the clock of the one to act, beside its score — phones too)
+      const pill = k => `<span class="dmp${G && !G.over && teams[G.turn] === k ? ' on' : ''}"><span class="nm">${esc(teamName(k))}</span><b>${sc[k]}</b>${olw0 === k ? `<small class="dmclk">⏱${Math.ceil(OL.left() / 1000)}</small>` : ''}</span>`;
+      const olc = '';
       const mid = `<span class="dmm">${esc(PZ ? PZ.title(lang) + ' · ' + PZ.leftText(lang) : t('hud.target', { n: M.target }) + ' · ' + t('hud.hand', { n: M.hand }) + (D.RULES[rule].draw ? ' · ' + t('hud.bone', { n: G ? G.bone.length : 0 }) : '') + olc)}</span>`;
       const drawB = G && !G.over && G.turn === 0 && !busy && (!OL || NETD.myTurn()) && D.legal(G).some(m => m.t === 'draw') ? `<button type="button" class="btn dmb" data-dm="draw">${esc(t('btn.draw'))}</button>` : '';
       const k = M.score.length, half = Math.ceil(k / 2), ids = [...Array(k).keys()];

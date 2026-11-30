@@ -104,6 +104,9 @@ Lv.1〜3 **ピプルカ**（カフェのイルカ、体が [0|1] の牌（SR 以
 - AI（`domino/mexai.js`）：自分の汽車の一番長いつながり（プラン）を守る・覆えるダブルを優先・他人の「持っていない数字」（引いた・パスの記録）を読む・山の残りから相手の手をサンプリング。Lv.12〜20 はモンテカルロ（4〜70回、手の評価を事前分布に）。Web Worker で動き、Lv.20 は平均 65 ms・最大 255 ms。
 - 実測（`node domino/tools/marena.js`、4人で Lv.8 の3人と 200 ラウンド、Lv.8 との差の平均点・少ないほど強い、±約2.5）：Lv.1 +33.1、Lv.4 +7.4、Lv.8 +0.5、Lv.11 −1.0、Lv.14 −0.8、Lv.17 −6.8、Lv.20 −6.7。
 - 詰め（`node domino/tools/gen_mtpuzzles.js`→`mexpuzzles-data.js`、60問、パズルのテーマ「メキシカン・トレイン」）：2人、決まった手数以内に上がる。相手の応手はソルバー（`mexsolver.js`）の最善の守り。`verify.js` で全問が基準手数以内に上がれること・答えが正しいことを確認。
+- 読み込み（2026-12-01）：大百科ではメキシカン・トレインのファイル（`mexican.js`・`mexai.js`・`mexsolver.js`・`mexlessons-data.js`・`mexlearn.js`・`i18n-mt/<言語>.js`・`atlas/games/domino-mt.js`）を `atlas/lazy.js` の `domino-mt` グループに分け、その種目・そのレッスンを始めたときだけ読む（`atlas/games/domino.js` の `deferred()`：読み終わるまで卓の api は代役）。詰め（`mexpuzzles-data.js`）は一覧に出すため本体側。
+- 文（2026-12-01）：`domino/i18n-more.js`（2D版はこれを丸ごと読む）からメキシカン・トレインの文を `domino/i18n-mt.js` に分けた。大百科は `node domino/tools/i18n-split.js` が作る言語ごとのファイル `domino/i18n-more/<言語>.js`・`domino/i18n-mt/<言語>.js` のうち ja・en・ページの言語だけを読む（`lazy.js` のパスの `{lang}`）。言語を切り替えたら、その言語のファイルを初めて使うときに読む（それまでは英語）。どちらかの元ファイルを変えたらツールを実行し、`lazy.js` の該当の `?v=` と `atlas/games/domino.js` の `I18N_V` を上げる。
+- 大百科で読む大きさ：本体 約380〜400KB（言語による）、メキシカン・トレイン 約135KB、オンライン 約150KB（キャロムなどと共通の `online3d.js`・`onlinesec.js` を含む）。
 - ルールコース（8ページ、`mexlearn.js`）とレッスン3本（プラン・ダブルを覆う・印の付いた汽車、`gen_mtlessons.js` で 420 回のモンテカルロ×2回で正解の差を確認）。14言語。
 
 ## オンライン対戦（2026-12-01 第4版：画面とDBに接続。ルールの公開待ちの間は「準備中」）
