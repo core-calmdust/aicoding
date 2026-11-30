@@ -14,12 +14,12 @@
 (function () {
   'use strict';
   const L14 = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
-  const SIZES = [12, 13, 14, 52, 53, 54, 22, 23, 24, 32, 33, 34, 44];   // (5x: the Draw game with the free-draw option, 2026-11-30)
-  const RULE_OF = { 1: 'draw', 2: 'block', 3: 'fives', 4: 'partner', 5: 'draw' };
+  const SIZES = [12, 13, 14, 52, 53, 54, 22, 23, 24, 32, 33, 34, 44, 62, 63, 64, 65, 66, 67, 68];   // (6x: メキシカン・トレイン, 2–8 players)   // (5x: the Draw game with the free-draw option, 2026-11-30)
+  const RULE_OF = { 1: 'draw', 2: 'block', 3: 'fives', 4: 'partner', 5: 'draw', 6: 'mexican' };
   const isFree = z => Math.floor(z / 10) === 5;
   const I = () => window.DOMINO_I18N;
   const tx = (lang, k, v) => I() ? I().t(lang, k, v) : k;
-  const sizeName = (z, lang) => { const r = RULE_OF[Math.floor(z / 10)], p = z % 10; return tx(lang, 'size', { r: tx(lang, isFree(z) ? 'rule.drawFree' : 'rule.' + r), p: r === 'partner' || (r === 'fives' && p === 4) ? tx(lang, 'pl.pairs') : tx(lang, 'pl.n', { n: p }) }); };
+  const sizeName = (z, lang) => { const r = RULE_OF[Math.floor(z / 10)], p = z % 10; if (r === 'mexican') return tx(lang, 'size', { r: tx(lang, 'rule.mexican'), p: tx(lang, 'pl.n', { n: p }) }); return tx(lang, 'size', { r: tx(lang, isFree(z) ? 'rule.drawFree' : 'rule.' + r), p: r === 'partner' || (r === 'fives' && p === 4) ? tx(lang, 'pl.pairs') : tx(lang, 'pl.n', { n: p }) }); };
   const LVB = n => n <= 3 ? 0 : n <= 8 ? 1 : n <= 12 ? 2 : 3;
   function levelInfo(n, lang) { const b = LVB(n); return { name: 'Lv.' + n, desc: tx(lang, 'lv.' + b), who: tx(lang, 'who.' + b) }; }
 
@@ -70,6 +70,8 @@
     const mode = ctx.mode === 'rated' ? 'rated' : ctx.mode === 'puzzle' ? 'puzzle' : 'ai';
     const PZ = mode === 'puzzle' && window.DominoPuzzles ? DominoPuzzles.get(AD.pending || AD.lastPend) : null; AD.lastPend = AD.pending || AD.lastPend; AD.pending = null;
     let sz = SIZES.includes(+ctx.size) ? +ctx.size : 22; if (mode === 'rated') sz = 22; if (PZ) sz = PZ.size;
+    // メキシカン・トレイン: its own table (atlas/games/domino-mt.js)
+    if ((Math.floor(sz / 10) === 6 || (PZ && PZ.mex)) && window.DominoMT3D) return window.DominoMT3D.start(ctx, { tx, SND, CSS, players: PZ ? PZ.n : sz % 10, PZ: PZ && PZ.mex ? PZ : null });
     const rule = RULE_OF[Math.floor(sz / 10)], n = sz % 10, level = Math.max(1, Math.min(20, +ctx.level || 6));
     const board = T3.MODELS.domino(true); T3.show('domino', board);
     const U = board.userData, Y = U.top, set = X.setNow();

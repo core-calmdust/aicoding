@@ -218,22 +218,24 @@
   let wk = null, wbad = false, wid = 0; const wq = new Map();
   function worker() {
     if (wk || wbad || typeof Worker === 'undefined' || !SRC) return wk;
-    try { wk = new Worker(new URL('ai-worker.js?v=1', SRC)); wk.onmessage = e => { const r = wq.get(e.data.id); if (r) { wq.delete(e.data.id); r(e.data); } };
+    try { wk = new Worker(new URL('ai-worker.js?v=2', SRC)); wk.onmessage = e => { const r = wq.get(e.data.id); if (r) { wq.delete(e.data.id); r(e.data); } };
       wk.onerror = () => { wbad = true; try { wk.terminate(); } catch (e) {} wk = null; const L = [...wq.values()]; wq.clear(); L.forEach(r => r(null)); }; } catch (e) { wbad = true; wk = null; }
     return wk;
   }
   const same = (a, b) => a.t === b.t && (a.t !== 'play' || (a.id === b.id && a.k === b.k));
-  const back = (G, m) => E.legal(G).find(x => same(x, m)) || E.legal(G)[0];
+  const MXT = () => root.MexTrain, MXA = () => root.MexAI;   // (メキシカン・トレイン positions carry mex: true)
+  const legalOf = G => G.mex ? MXT().legal(G) : E.legal(G);
+  const back = (G, m) => legalOf(G).find(x => same(x, m)) || legalOf(G)[0];
   function run(op, G, args, local) {
-    const w = (op === 'rank' || (LEVELS[args[0]] || {}).mc) ? worker() : null;   // (the light levels answer at once on the page)
+    const w = (op === 'rank' || ((G.mex && MXA() ? MXA().LEVELS : LEVELS)[args[0]] || {}).mc) ? worker() : null;   // (the light levels answer at once on the page)
     if (!w) return new Promise(res => setTimeout(() => res(local()), 0));
     return new Promise(res => { const id = ++wid; let done = false;
       const fin = d => { if (done) return; done = true; clearTimeout(to); res(d && !d.err ? d.r : local()); };
       const to = setTimeout(() => { wq.delete(id); fin(null); }, 6000);
       wq.set(id, fin); try { w.postMessage({ id, op, G: JSON.parse(JSON.stringify(G)), args }); } catch (e) { wq.delete(id); fin(null); } });
   }
-  function chooseAsync(G, level, opt) { return run('choose', G, [level, opt || {}], () => choose(G, level, Math.random, opt)).then(m => back(G, m)); }
-  function rankAsync(G, o) { const oo = Object.assign({}, o, { rnd: undefined }); return run('rank', G, [oo], () => rank(G, o)).then(R => R.map(r => ({ m: back(G, r.m), v: r.v, n: r.n }))); }
+  function chooseAsync(G, level, opt) { return run('choose', G, [level, opt || {}], () => (G.mex ? MXA().choose : choose)(G, level, Math.random, opt)).then(m => back(G, m)); }
+  function rankAsync(G, o) { const oo = Object.assign({}, o, { rnd: undefined }); return run('rank', G, [oo], () => (G.mex ? MXA().rank : rank)(G, o)).then(R => R.map(r => ({ m: back(G, r.m), v: r.v, n: r.n }))); }
 
   const api = { chooseAsync, rankAsync, chooseSpec, beliefs, voidsOf, unseen, sample, heur, afterEnds, countAfter, LEVELS, MAXLV, choose, rank, mcRank, rollout, value, knowOf, W0 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
