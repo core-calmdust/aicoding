@@ -31,6 +31,7 @@
   - 局面から組み立てる解説（lessons.js の explain・shapeTalk・role）は英語の1文ごとに E('key', 部品, 英語) とし、各言語はテンプレート（tpl）で言う。練習問題の解説（drills.js の notes、英語は drills-more.js の型）は英語を型に読み戻して、各言語の note テンプレートで組み直す。牌の名前・役の名前・複数形も言語ごと。lesson-talk.js（小町の言い回し）は日本語だけのまま（英語と同じく基本の解説を使う）。
   - 用語は各言語のリーチ麻雀コミュニティの言い方（中国語は雀魂系の 立直・自摸・荣和・断幺九…、韓国語は 리치・쯔모・론・탕야오…、ロシア語は риичи・цумо・темпай…、そのほかはローマ字の riichi・tsumo・tenpai・tanyao など）。案内役の名前は大百科と同じ（atlas/art.js の クジャクパイの各言語名、ls-voice.js の GUIDE.name）。
   - 大百科のカード（atlas/games/riichi-card.js）のレッスン一覧・ルールコースのシートも同じファイルから出す。
+  - 第1回レビュー（2026-11-30）で決めたこと：de の「待ち」は Wartestellung（Wartung は使わない）、pt の「親」は dealer、fr は ! ? : ; » の前と « の後ろにノーブレークスペース、数字の桁区切りはしない（解説の点数はそのまま）。トルコ語のクジャクパイは「Tavuskuşu」（大百科の ls-voice.js・art.js・shanghai-i18n.js・npc/t4/tr.js・ヒストリアもそろえた）。es・pt・fr の牌の並びは冠詞つき（{M:el}・{M:o}・{M:le}）。
   - 検査：`node mahjong/tools/lesson-l10n-test.js`（全文・全テンプレート・全練習問題の解説が12言語にあり、数字が英語と同じか、全レッスンの全打牌の解説を組み立てて英語のまま残らないか）。
   - ついでに直した不具合：英語の解説で数牌が「NaN characters」と出ていた（lessons.js の tName）。
 

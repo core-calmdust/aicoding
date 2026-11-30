@@ -11,7 +11,7 @@
 (function (root) {
 'use strict';
 const LANGS = ['zh', 'zh-TW', 'ko', 'es', 'fr', 'de', 'pt', 'ru', 'tr', 'ar', 'hi', 'id'];
-const V = 1;   // (the language files' version: raise it when one changes)
+const V = 2;   // (the language files' version: raise it when one changes)
 const D = {}, AT = {}, waits = {};
 const doc = typeof document !== 'undefined' ? document : null;
 const BASE = (() => { try { const s = doc && doc.currentScript && doc.currentScript.src; return s ? s.replace(/[^/]*$/, '') : '../mahjong/'; } catch (e) { return '../mahjong/'; } })();
