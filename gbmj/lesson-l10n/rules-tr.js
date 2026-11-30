@@ -13,9 +13,9 @@
           {
             "say": "Burada kazanmak için ne gerekir?",
             "opts": ["En az bir yaku", "Toplamı 8 puan veya fazla olan fan", "Riichi ilanı"],
-            "good": "Doğru! 8 puanlık fan. Riichi de dora da yok: her puan fan'dan gelir.",
+            "good": "Doğru! 8 puanlık fan. Riichi de dora da yok: her puan fandan gelir.",
             "bad": "Tam değil: toplamı 8 puan veya fazla olan fan gerekir.",
-            "why": { "0": "Burada yaku yok. Onun yerine fan'ları toplarsın ve 8 veya fazlası gerekir.", "2": "Burada riichi yok. 8 puanlık fan'la, set çağırsan da çağırmasan da kazanabilirsin." }
+            "why": { "0": "Burada yaku yok. Onun yerine fanları toplarsın ve 8 veya fazlası gerekir.", "2": "Burada riichi yok. 8 puanlık fanla, set çağırsan da çağırmasan da kazanabilirsin." }
           },
           {
             "say": "Furiten de yok: kendi attığın bir taşla bile, başkası atınca kazanabilirsin. Hemen deneyelim."
@@ -29,7 +29,7 @@
             "say": "Beklerken başka farklar. Hiçbir çeşit dora yok; onun yerine 8 çiçek var, her biri 1 puanlık bonus."
           },
           {
-            "say": "All Chows ve All Simples çağırdıktan sonra da sayılır, tek renkli eller açıkken değer kaybetmez. Puanlar sadece fan'ların toplamıdır: fu yok, katlama yok."
+            "say": "All Chows ve All Simples çağırdıktan sonra da sayılır, tek renkli eller açıkken değer kaybetmez. Puanlar sadece fanların toplamıdır: fu yok, katlama yok."
           },
           {
             "say": "Dağıtıcı 12 puanlık bir elle kazanıyor. Aynı eli dağıtıcı olmayan biri kazansa?",
@@ -68,14 +68,14 @@
           {
             "say": "Bir çiçek kaç puan?",
             "opts": ["0", "1", "2"],
-            "good": "Evet, her biri 1 puan; kazanınca fan'a eklenir.",
+            "good": "Evet, her biri 1 puan; kazanınca fana eklenir.",
             "bad": "Tam değil: her çiçek 1 puan.",
             "why": { "0": "Sıfır değil: kazanınca her çiçek 1 ekler.", "2": "Çok fazla: her çiçek sadece 1." }
           },
           {
             "say": "4 çiçeğin var ve elin 6 puanlık fan. Kazanabilir misin?",
             "opts": ["Evet (6 + 4 = 10)", "Hayır (8'e yalnız fan sayılır)", "Evet, çiçeklerin sadece 2'si sayılırsa"],
-            "good": "Doğru! 8 puan alt sınırı yalnızca fan'ı sayar. Çiçekler, kazanabildiğinde gelen bonustur.",
+            "good": "Doğru! 8 puan alt sınırı yalnızca fanı sayar. Çiçekler, kazanabildiğinde gelen bonustur.",
             "bad": "İşte tuzak: 8'e çiçek değil, yalnız fan sayılır. 6 yetmez.",
             "why": { "0": "İşte tuzak: 8'e çiçek değil, yalnız fan sayılır. 6 yetmez.", "2": "Bir ya da iki fark etmez: hiçbir çiçek 8'e sayılmaz." }
           },
@@ -127,9 +127,9 @@
             "bad": "Diğerleri zaten set. Doğu'yu at."
           },
           {
-            "say": "9 Bambu! Artık çiftin var. Fan yeterli mi? Kendi çekişi'ne bas.",
-            "good": "Kazandın! Hangi fan'lar sayıldı, bakalım.",
-            "bad": "Şekil tamam: Kendi çekişi'ne bas."
+            "say": "9 Bambu! Artık çiftin var. Fan yeterli mi? «Kendi çekişi» düğmesine bas.",
+            "good": "Kazandın! Hangi fanlar sayıldı, bakalım.",
+            "bad": "Şekil tamam: «Kendi çekişi» düğmesine bas."
           },
           {
             "say": "Mixed Shifted Chows 6 (renklere yayılmış 234, 345, 456), Fully Concealed Hand 4, All Chows 2, Single Wait 1: 13. Şekil tamamlanınca puanı mutlaka say."
@@ -147,7 +147,7 @@
           {
             "say": "İşte taşın! Seven Pairs ile kazan.",
             "good": "Seven Pairs!",
-            "bad": "Seven Pairs 24 eder: Kazan'a bas."
+            "bad": "Seven Pairs 24 eder: «Kazan» düğmesine bas."
           },
           {
             "say": "Seven Pairs 24, Tile Hog 2 (dört 1 Karakter iki çift olarak): Doğu ile 26, 7 Bambu ile No Honors 1 de eklenip 27. Seven Pairs, Concealed Hand ve Single Wait'i içerir."
@@ -172,7 +172,7 @@
             "say": "Kazan ve Kendi çekişi düğmeleri kazancın kaç ettiğini gösterir. 8 puanın altında düğme turuncu olur ve basınca onay ister."
           },
           {
-            "say": "Soldaki oyuncu bir 6 Karakter attı. Düğmedeki puana bak; 8'in altındaysa kazanma: Pas'a bas.",
+            "say": "Soldaki oyuncu bir 6 Karakter attı. Düğmedeki puana bak; 8'in altındaysa kazanma: «Pas» düğmesine bas.",
             "good": "Aferin! 8'in altında kazanç ilan etmek sahte kazançtır: diğer her oyuncuya 10 ödersin ve o eli artık kazanamazsın.",
             "bad": "Bu 5 puan olurdu, yetmez. Pas geç ve 9'u bekle."
           },
@@ -184,7 +184,7 @@
           {
             "say": "Sağdaki oyuncu 9 Karakter attı! Düğme 20 diyor. Kazan!",
             "good": "Kazandın!",
-            "bad": "Bu 20 eder: Kazan'a bas."
+            "bad": "Bu 20 eder: «Kazan» düğmesine bas."
           },
           {
             "say": "Pure Straight 16 + Concealed Hand 2 + All Chows 2 = 20. Aynı hazır el çok farklı puanlar edebilir; her bekleyişi mutlaka kontrol et."
@@ -200,19 +200,19 @@
       {
         "steps": [
           {
-            "say": "Uyan her fan'ı topla. ［123m 123p 123s］ Mixed Triple Chow'dur, 8 puan; All Chows 2 ve Concealed Hand 2 ile 8 + 2 + 2 = 12."
+            "say": "Uyan her fanı topla. ［123m 123p 123s］ Mixed Triple Chow'dur, 8 puan; All Chows 2 ve Concealed Hand 2 ile 8 + 2 + 2 = 12."
           },
           {
-            "say": "Ama büyük bir fan'ın her zaman içerdiği bir fan tekrar eklenmez. Örneğin Full Flush (24) asla No Honors (1) da saymaz."
+            "say": "Ama büyük bir fanın her zaman içerdiği bir fan tekrar eklenmez. Örneğin Full Flush (24) asla No Honors (1) da saymaz."
           },
           {
-            "say": "Başka örnekler: Seven Pairs (24), Concealed Hand ve Single Wait'i içerir; Three Concealed Pungs (16), Two Concealed Pungs'ı içerir. Fan rehberi her fan'ın neyi içerdiğini yazar."
+            "say": "Başka örnekler: Seven Pairs (24), Concealed Hand ve Single Wait'i içerir; Three Concealed Pungs (16), Two Concealed Pungs'ı içerir. Fan rehberi her fanın neyi içerdiğini yazar."
           },
           {
             "say": "Çağırmadan kendi çekişinle kazandın. Fully Concealed Hand (4) dışında Concealed Hand (2) ve Self-Drawn (1) da eklenir mi?",
             "opts": ["İkisi de: 7", "Yalnız Concealed Hand: 6", "Hiçbiri: 4"],
             "good": "Doğru. Fully Concealed Hand \"çağırmadan ve kendi çekişiyle\" demek; ikisi de zaten içinde.",
-            "bad": "Tam değil: Fully Concealed Hand'in içerdiği fan'lar eklenmez.",
+            "bad": "Tam değil: Fully Concealed Hand'in içerdiği fanlar eklenmez.",
             "why": { "0": "Fazla: ikisi de Fully Concealed Hand'in içinde, yani sadece 4.", "1": "Concealed Hand de içinde. Kendi çekişinde onun yerini Fully Concealed Hand alır." }
           },
           {
@@ -228,9 +228,9 @@
             "bad": "Doğu'yu at; geri kalanı üçlü chow'u kurar."
           },
           {
-            "say": "İşte 3 Bambu! Kendi çekişi.",
+            "say": "İşte 3 Bambu! «Kendi çekişi» düğmesine bas.",
             "good": "Kazandın! Dökümüne bakalım.",
-            "bad": "16 eder: Kendi çekişi'ne bas."
+            "bad": "16 eder: «Kendi çekişi» düğmesine bas."
           },
           {
             "say": "Mixed Triple Chow 8, Fully Concealed Hand 4, All Chows 2, Short Straight 1 (［123p 456p］) ve Edge Wait 1 (3'ü bekleyen ［12s］): 16. Concealed Hand ve Self-Drawn içerildiği için eklenmez."
@@ -240,19 +240,19 @@
     ]
   },
   "g10": {
-    "title": "1 ve 2 puanlık küçük fan'lar",
-    "point": "Küçük fan'lar toplanınca 8 eder",
+    "title": "1 ve 2 puanlık küçük fanlar",
+    "point": "Küçük fanlar toplanınca 8 eder",
     "stages": [
       {
         "steps": [
           {
-            "say": "2 puanlık fan'lar: All Simples (uç ve onur taşı yok), All Chows (dört chow, sayı çifti), Concealed Hand (çağırmadan, atılan taşla kazanç), Dragon Pung, Tile Hog (kong yapmadan dört aynı taş), Two Concealed Pungs ve dahası."
+            "say": "2 puanlık fanlar: All Simples (uç ve onur taşı yok), All Chows (dört chow, sayı çifti), Concealed Hand (çağırmadan, atılan taşla kazanç), Dragon Pung, Tile Hog (kong yapmadan dört aynı taş), Two Concealed Pungs ve dahası."
           },
           {
             "say": "Riichi'nin aksine All Simples ve All Chows çağırdıktan sonra da sayılır, All Chows her bekleyişe izin verir; ortadan ya da tekli de olur. Onu yalnızca onur taşı çifti bozar."
           },
           {
-            "say": "1 puanlık fan'lar, önce dört chow kalıbı: Pure Double Chow (aynı chow iki kez), Mixed Double Chow (iki renkte aynı chow), Short Straight (art arda altı), Two Terminal Chows (tek renkte 123 + 789)."
+            "say": "1 puanlık fanlar, önce dört chow kalıbı: Pure Double Chow (aynı chow iki kez), Mixed Double Chow (iki renkte aynı chow), Short Straight (art arda altı), Two Terminal Chows (tek renkte 123 + 789)."
           },
           {
             "say": "［123m 123p］: iki farklı renkte aynı chow. Hangi fan?",
@@ -265,24 +265,24 @@
             "say": "Sırada üç bekleyiş kalıbı: Edge Wait (3 için ［12s］), Closed Wait (2 için ［13s］), Single Wait (çifte). Uç veya onur pung'ı, One Voided Suit, No Honors, Self-Drawn ve Melded Kong da 1'dir."
           },
           {
-            "say": "［89p］ ile 7 Daire'den kazandın. Hangi 1 puanlık fan'ı alırsın?",
+            "say": "［89p］ ile 7 Daire'den kazandın. Hangi 1 puanlık fanı alırsın?",
             "opts": ["Closed Wait", "Single Wait", "Edge Wait"],
             "good": "Evet; 7'yi bekleyen 89 da kenar şeklidir: Edge Wait, 3'ü bekleyen 12 gibi.",
             "bad": "Tam değil: iki kenar taşıyla beklemek Edge Wait'tir.",
             "why": { "0": "Closed Wait ortadan beklemedir, 8 için ［79p］ gibi. 7 için ［89p］ kenar şeklidir: Edge Wait.", "1": "Single Wait, çift için tek taşı beklemektir. 7 için ［89p］ Edge Wait'tir." }
           },
           {
-            "say": "Bu el küçük fan'larla dolu. Yalnız Kuzey'i at ve 4 ya da 7 Bambu bekle.",
-            "good": "İki taraflı bekleyişte hazır. 4 de 7 Bambu da 8 eder: Concealed Hand, All Chows, All Simples ve iki çift chow fan'ı.",
+            "say": "Bu el küçük fanlarla dolu. Yalnız Kuzey'i at ve 4 ya da 7 Bambu bekle.",
+            "good": "İki taraflı bekleyişte hazır. 4 de 7 Bambu da 8 eder: Concealed Hand, All Chows, All Simples ve iki çift chow fanı.",
             "bad": "O taş bir setin parçası. Yalnız Kuzey'i at."
           },
           {
             "say": "Sağdaki oyuncu bir ［7s］ attı. Düğme 8 diyor. Kazan!",
             "good": "Kazandın!",
-            "bad": "Tam 8: Kazan'a bas."
+            "bad": "Tam 8: «Kazan» düğmesine bas."
           },
           {
-            "say": "Concealed Hand 2, All Chows 2, All Simples 2, Pure Double Chow 1 (［234m 234m］) ve Mixed Double Chow 1 (［234m 234p］): sadece küçük fan'larla tam 8."
+            "say": "Concealed Hand 2, All Chows 2, All Simples 2, Pure Double Chow 1 (［234m 234m］) ve Mixed Double Chow 1 (［234m 234p］): sadece küçük fanlarla tam 8."
           }
         ]
       }
@@ -295,7 +295,7 @@
       {
         "steps": [
           {
-            "say": "Hiç fan'ı olmayan el Chicken Hand'dir, 8 eder. Ne kadar sade olursa olsun, sıfır fan 8 ile kazanabileceğin anlamına gelir: alt sınırı aşmanın en kolay yolu."
+            "say": "Hiç fanı olmayan el Chicken Hand'dir, 8 eder. Ne kadar sade olursa olsun, sıfır fan 8 ile kazanabileceğin anlamına gelir: alt sınırı aşmanın en kolay yolu."
           },
           {
             "say": "Tuzak: tam olarak bir 1 puanlık fan çıkarsa artık Chicken Hand değildir; sadece 1 puan, kazanamazsın."
@@ -323,23 +323,23 @@
           {
             "say": "Sağdaki oyuncu bir ［8s］ attı! 8 ile hiç fan yok: Chicken Hand, 8. Kazan!",
             "good": "Kazandın!",
-            "bad": "Düğme 8 diyor: Kazan'a bas."
+            "bad": "Düğme 8 diyor: «Kazan» düğmesine bas."
           },
           {
-            "say": "Hiç fan yok: Chicken Hand, 8. Aynı bekleyişte, 1 puanlık fan'ı olan 5 Bambu kazanamıyordu. Tam bir Çin mahjongu inceliği."
+            "say": "Hiç fan yok: Chicken Hand, 8. Aynı bekleyişte, 1 puanlık fanı olan 5 Bambu kazanamıyordu. Tam bir Çin mahjongu inceliği."
           }
         ]
       }
     ]
   },
   "g6": {
-    "title": "Sık kullanacağın fan'lar",
+    "title": "Sık kullanacağın fanlar",
     "point": "Half Flush, Mixed Triple Chow, All Pungs ile 8 yap",
     "stages": [
       {
         "steps": [
           {
-            "say": "8'e ulaşan başlıca fan'lar. 8 puan: Mixed Triple Chow (3 renkte aynı chow), Mixed Straight (renklere yayılmış 123/456/789), Chicken Hand ve diğerleri. 6 puan: Half Flush, All Pungs, Mixed Shifted Chows, All Types, Two Dragon Pungs, Melded Hand."
+            "say": "8'e ulaşan başlıca fanlar. 8 puan: Mixed Triple Chow (3 renkte aynı chow), Mixed Straight (renklere yayılmış 123/456/789), Chicken Hand ve diğerleri. 6 puan: Half Flush, All Pungs, Mixed Shifted Chows, All Types, Two Dragon Pungs, Melded Hand."
           },
           {
             "say": "6 puanlık bir fan artı bir 2'lik (Concealed Hand, Dragon Pung, All Simples…) 8 eder. Bu bölümde Half Flush, Mixed Triple Chow ve All Pungs ile gerçekten kazanacaksın."
@@ -365,7 +365,7 @@
           {
             "say": "Sağdaki oyuncu bir ［P］ attı! Kazan.",
             "good": "Kazandın!",
-            "bad": "Half Flush 8 veya fazla eder: Kazan'a bas."
+            "bad": "Half Flush 8 veya fazla eder: «Kazan» düğmesine bas."
           },
           {
             "say": "Half Flush 6, Dragon Pung 2, Concealed Hand 2, Two Terminal Chows 1 (［123m 789m］): 11. \"6 + bir 2'lik\": 8'i geçmenin en yaygın yolu."
@@ -375,7 +375,7 @@
       {
         "steps": [
           {
-            "say": "Karakter ve Daire'de ［567］ var. 8 puanlık bir fan'ı korumak için ne atarsın?",
+            "say": "Karakter ve Daire'de ［567］ var. 8 puanlık bir fanı korumak için ne atarsın?",
             "good": "Doğru! ［57s］'yi tut ve 6 Bambu bekle: üç renkte 567, Mixed Triple Chow, 8.",
             "bad": "Üçlü chow için ［57s］'yi tut. ［8s］'yi at.",
             "why": { "5s": "［5s］ atarsan 6 ya da 9 Bambu beklersin, 8 taş; ama üçlü chow gider: 5 puan, kazanç yok.", "2s": "［2s］ atarsan da 6 ya da 9 Bambu beklersin, sadece 5–6 puana. 8 puan geniş bekleyişten iyidir.", "7s": "［7s］ atmak üçlü chow'u bozar. ［8s］'yi at, ［57s］'yi tut." }
@@ -383,7 +383,7 @@
           {
             "say": "Sağdaki oyuncu bir ［6s］ attı! Kazan.",
             "good": "Kazandın!",
-            "bad": "Mixed Triple Chow: Kazan'a bas."
+            "bad": "Mixed Triple Chow: «Kazan» düğmesine bas."
           },
           {
             "say": "Mixed Triple Chow 8, Concealed Hand 2, All Chows 2, Short Straight 1 (［234s 567s］), Closed Wait 1: 14. Daha az taş ama 8 eden bir bekleyiş."
@@ -405,7 +405,7 @@
           {
             "say": "Sağdaki oyuncu bir ［8p］ attı! Kazan.",
             "good": "Kazandın!",
-            "bad": "All Pungs: Kazan'a bas."
+            "bad": "All Pungs: «Kazan» düğmesine bas."
           },
           {
             "say": "All Pungs 6, Dragon Pung 2, Two Concealed Pungs 2 (［555m 222s］): 10. Pung elleri açıkken puanını korur, bu yüzden pung onları hızlandırır."
@@ -456,7 +456,7 @@
           {
             "say": "Sağdaki oyuncu bir ［W］ attı! Batı senin koltuk rüzgârın; düğme 8 diyor. Kazan!",
             "good": "Kazandın!",
-            "bad": "Seat Wind ile 8: Kazan'a bas."
+            "bad": "Seat Wind ile 8: «Kazan» düğmesine bas."
           },
           {
             "say": "Mixed Shifted Chows 6 (［234m 345p 456s］) + Seat Wind 2 = 8. Aynı bekleyişte Doğu 7, Batı 8 verdi. Rüzgârları hep o anki tura ve koltuğa göre say."
@@ -480,7 +480,7 @@
           {
             "say": "Soldaki oyuncu bir ［2m］ attı. Pung yapabilirsin; ama Bambu ve Yeşil Ejderha dolu bir elde Karakter pung'ı 8'e ulaşmana yardım eder mi?",
             "good": "İyi karar! Karakter pung'ı Half Flush'ı öldürür ve hiç 8 görünmez. O ［22m］ zaten atılacak.",
-            "bad": "Karakter pung'ı Half Flush'ı kaybettirir; sadece 1 puanlık fan'lar kalır. Burada pas."
+            "bad": "Karakter pung'ı Half Flush'ı kaybettirir; sadece 1 puanlık fanlar kalır. Burada pas."
           },
           {
             "say": "Bir 4 Bambu çektin, Bambular iyi bağlandı. 8 puan için ne atarsın?",
@@ -499,19 +499,19 @@
             "bad": "Bambuları tut. ［2m］'yi at, hazırsın."
           },
           {
-            "say": "Kong dört aynı taştır: atılan taşla açık kong, kendi dört taşınla kapalı kong ya da bir pung'a eklenen tamamlanmış kong. Kong'dan sonra duvarın arkasından çeker, sonra atarsın."
+            "say": "Kong dört aynı taştır: atılan taşla açık kong, kendi dört taşınla kapalı kong ya da bir pung'a eklenen eklemeli kong. Kong'dan sonra duvarın arkasından çeker, sonra atarsın."
           },
           {
             "say": "［555p］ pung yaptın, sonra dördüncü ［5p］'yi kendin çekip ekledin. Bu hangi kong?",
-            "opts": ["Kapalı kong", "Tamamlanmış kong", "Atılan taşla açık kong"],
-            "good": "Doğru! Bir pung'a eklemek tamamlanmış kongdur. Açık kong gibi sayılır (1) ve başkaları onu çalabilir: sonraki bölüm.",
-            "bad": "Tam değil: bir pung'a eklemek tamamlanmış kongdur.",
-            "why": { "0": "Kapalı kong, dördü de kendi çektiğin taşlardır. Pung'a eklemek tamamlanmış kongdur.", "2": "Açık kong, elindeki üç taşa atılan bir taşı katar. Kendi çektiğini pung'a eklemek tamamlanmış kongdur." }
+            "opts": ["Kapalı kong", "Eklemeli kong", "Atılan taşla açık kong"],
+            "good": "Doğru! Bir pung'a eklemek eklemeli kongdur. Açık kong gibi sayılır (1) ve başkaları onu çalabilir: sonraki bölüm.",
+            "bad": "Tam değil: bir pung'a eklemek eklemeli kongdur.",
+            "why": { "0": "Kapalı kong, dördü de kendi çektiğin taşlardır. Pung'a eklemek eklemeli kongdur.", "2": "Açık kong, elindeki üç taşa atılan bir taşı katar. Kendi çektiğini pung'a eklemek eklemeli kongdur." }
           },
           {
-            "say": "Dördüncü Yeşil Ejderha'yı çektin! ［FFF］ pung'ına ekle: Kong'a tamamla'ya bas.",
+            "say": "Dördüncü Yeşil Ejderha'yı çektin! ［FFF］ pung'ına ekle: «Kong'a tamamla» düğmesine bas.",
             "good": "Kong! Açık kong gibi 1 ekler ve hazır kalırsın. Yedek taş arkadan gelir.",
-            "bad": "Burada kong'a tamamla. Yeşil'i atmak Dragon Pung'ı bozar; kong 1 ekler ve seni hazır tutar."
+            "bad": "Burada «Kong'a tamamla» düğmesine bas. Yeşil'i atmak Dragon Pung'ı bozar; kong 1 ekler ve seni hazır tutar."
           },
           {
             "say": "Yedek taş bir Kuzey. Hazır kalmak için ne atarsın?",
@@ -549,14 +549,14 @@
             "why": { "1": "Eklenen taşla kazanılabilir: bu Robbing the Kong, 8.", "2": "Fan var: eklenen taşla kazanmak Robbing the Kong, 8." }
           },
           {
-            "say": "Dört 5 Bambun var ve yalnız 9'u bekliyorsun. Kapalı kong düğmesine bas.",
+            "say": "Dört 5 Bambun var ve yalnız 9'u bekliyorsun. «Kapalı kong» düğmesine bas.",
             "good": "Kong! Şimdi duvarın arkasından yedek taş.",
             "bad": "Burada kong: kapalı kong 2 eder, yedek taş da bir kazanma şansı daha."
           },
           {
-            "say": "Yedek taş 9 Bambu; tekli bekleyişin! Kendi çekişi!",
+            "say": "Yedek taş 9 Bambu; tekli bekleyişin! «Kendi çekişi» düğmesine bas!",
             "good": "Out with Replacement Tile!",
-            "bad": "16 eder: Kendi çekişi'ne bas."
+            "bad": "16 eder: «Kendi çekişi» düğmesine bas."
           },
           {
             "say": "Out with Replacement Tile 8, Fully Concealed Hand 4, Concealed Kong 2, No Honors 1, Single Wait 1: 16. Kong, yedek taşla kazanma şansı da demek."
@@ -572,7 +572,7 @@
       {
         "steps": [
           {
-            "say": "Duvarın son taşının kendi fan'ları var: onu çekerek kazanmak Last Tile Draw, 8; son atılan taşla kazanmak Last Tile Claim, 8. Riichi'nin 1 han'lık haitei'sinden çok daha fazla."
+            "say": "Duvarın son taşının kendi fanları var: onu çekerek kazanmak Last Tile Draw, 8; son atılan taşla kazanmak Last Tile Claim, 8. Riichi'nin 1 han'lık haitei'sinden çok daha fazla."
           },
           {
             "say": "Son taşı çeken oyuncu bir taş atıyor ve sen onunla kazanıyorsun. Hangi fan?",
@@ -595,9 +595,9 @@
             "say": "Duvar artık boş: az önce çektiğin ［6s］ son taştı."
           },
           {
-            "say": "［6s］ elini tamamlıyor. Normal bir kendi çekişi sadece 7 ederdi; ama bu son taş, yani Last Tile Draw geçerli. Kendi çekişi!",
+            "say": "［6s］ elini tamamlıyor. Normal bir kendi çekişi sadece 7 ederdi; ama bu son taş, yani Last Tile Draw geçerli. «Kendi çekişi» düğmesine bas!",
             "good": "Last Tile Draw!",
-            "bad": "Düğme 15 diyor: Kendi çekişi'ne bas."
+            "bad": "Düğme 15 diyor: «Kendi çekişi» düğmesine bas."
           },
           {
             "say": "Last Tile Draw 8, Fully Concealed Hand 4, All Chows 2, Short Straight 1: 15. Normalde kazanamayan 7 puanlık bir el son taşta kazanabilir. Duvara göz kulak ol."
@@ -608,33 +608,33 @@
   },
   "g8": {
     "title": "Ödemeler ve sıralama",
-    "point": "8 taban artı fan; beraberlikte ödeme yok",
+    "point": "8 puanlık taban artı fan; beraberlikte ödeme yok",
     "stages": [
       {
         "steps": [
           {
-            "say": "Kazanan, diğer üç oyuncunun her birinden 8 taban puan alır. Üstüne, atılan taşla kazançta taşı atan fan puanını öder; kendi çekişinde üçü de öder (çiçekler fan'a eklenir)."
+            "say": "Kazanan, diğer üç oyuncunun her birinden 8 puanlık taban alır. Üstüne, atılan taşla kazançta taşı atan fan puanını öder; kendi çekişinde üçü de öder (çiçekler fana eklenir)."
           },
           {
             "say": "Sağdaki oyuncunun attığı taşla 12 puanlık bir el kazandın. O ne öder?",
             "opts": ["12", "20", "36"],
             "good": "Doğru! 12 + 8 = 20. Diğer ikisi 8'er öder; yani toplam 36 alırsın.",
-            "bad": "Tam değil: taşı atan fan artı 8 taban öder.",
-            "why": { "0": "Sadece fan değil: 8 tabanı da ekle, 20.", "2": "36, üçünün birlikte ödediği. Sağdaki oyuncu 12 + 8 = 20 öder." }
+            "bad": "Tam değil: taşı atan fan artı 8 puanlık taban öder.",
+            "why": { "0": "Sadece fan değil: 8 puanlık tabanı da ekle, 20.", "2": "36, üçünün birlikte ödediği. Sağdaki oyuncu 12 + 8 = 20 öder." }
           },
           {
             "say": "Kendi çekişinle 10 puanlık bir el kazandın. Diğerlerinin her biri ne öder?",
             "opts": ["8", "10", "18"],
             "good": "Evet, üçü de 10 + 8 = 18 öder: toplam 54!",
             "bad": "Tam değil: kendi çekişinde herkes fan + 8 öder.",
-            "why": { "0": "8 sadece taban. Kendi çekişinde 10'u da ekle: 18.", "1": "Tek başına 10 yetmez: 8 tabanı da ekle, 18." }
+            "why": { "0": "8 sadece taban. Kendi çekişinde 10'u da ekle: 18.", "1": "Tek başına 10 yetmez: 8 puanlık tabanı da ekle, 18." }
           },
           {
             "say": "Karşıdaki oyuncu, soldakinin attığı taşla 16 puanlık bir el kazanıyor. Sen ne ödersin?",
             "opts": ["0", "8", "24"],
-            "good": "Doğru! Taş atmayanlar da 8 taban öder.",
-            "bad": "Tam değil: taş atmasan da 8 taban ödersin.",
-            "why": { "0": "Riichi'nin aksine herkes 8 taban öder.", "2": "Taşı atan soldaki oyuncu 16 + 8 = 24 öder. Sen sadece 8." }
+            "good": "Doğru! Taş atmayanlar da 8 puanlık taban öder.",
+            "bad": "Tam değil: taş atmasan da 8 puanlık taban ödersin.",
+            "why": { "0": "Riichi'nin aksine herkes 8 puanlık taban öder.", "2": "Taşı atan soldaki oyuncu 16 + 8 = 24 öder. Sen sadece 8." }
           },
           {
             "say": "Birden çok oyuncu aynı taşla kazanırsa, taşı atandan sonra sırada ilk olan kazanır: sonraki oyuncu, sonra karşıdaki, sonra öncekisi."
@@ -670,7 +670,7 @@
       {
         "steps": [
           {
-            "say": "Son olarak bir eli baştan sona oyna. Sağ üstteki Koç hedeflenecek fan'ı ve hazır olmaya ne kadar kaldığını gösterir."
+            "say": "Son olarak bir eli baştan sona oyna. Sağ üstteki Koç hedeflenecek fanı ve hazır olmaya ne kadar kaldığını gösterir."
           },
           {
             "say": "Zaten ［123m 456p 789s］ var: üç renkte 123, 456, 789, yani Mixed Straight, 8 puan! Şimdi ［4p 66p］ ile bir set ve bir çift daha yap."
@@ -705,7 +705,7 @@
   "_cats": {
     "plan": {
       "name": "Fan hedeflemek",
-      "desc": "Elinin uyduğu 8 puanlık fan'ı seç"
+      "desc": "Elinin uyduğu 8 puanlık fanı seç"
     },
     "eff": {
       "name": "Eli kurmak",

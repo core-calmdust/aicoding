@@ -13,7 +13,6 @@ require('../i18n.js');
 delete global.document;
 require('../lesson-data.js');
 try { require('../lesson-drills.js'); } catch (e) { }
-const QL = require('./lesson-l10n-quality.js');
 const D = window.GBLessonData, I18N = window.I18N;
 const LANGS = ['zh', 'zh-TW', 'ko', 'es', 'fr', 'de', 'pt', 'ru', 'tr', 'ar', 'hi', 'id'];
 const want = process.argv.slice(2).length ? process.argv.slice(2) : LANGS;
@@ -79,17 +78,15 @@ for (const lang of want) {
     if (s.length > 260) ng(lang, p, '長すぎる', s.length);
   }
   if (miss.length) ng(lang, '訳がない', miss.length + '件:', miss.slice(0, 6).join(' '));
-  // レッスン（drills-<lang>.js）：あれば数字と牌だけ
+  // レッスン（drills-<lang>.js）：あれば数字と牌だけ（基準は lesson-l10n-quality-db.js の drillCheck）
+  const { drillCheck } = require('./lesson-l10n-quality-db.js');
   const fd = path.join(dir, 'drills-' + lang + '.js');
   let nd = 0;
   if (fs.existsSync(fd)) {
     require(fd); D.applyL10n(lang);
     for (const L of D.lessons()) for (const [p, o] of leaves({ title: L.title, point: L.point, stages: L.stages }, L.id, [], SKIP)) {
       const s = o[lang]; if (typeof s !== 'string') continue; nd++;
-      // (練習問題は生成した文：lesson-l10n-quality.js と同じ比べ方。向聴数の言い方をそろえ、牌と数は集合で比べる)
-      const E = QL.tokens(o.en, 'en'), T = QL.tokens(s, lang);
-      if (!QL.numsOk(o.en, E, T) || !QL.eq(E.sh, T.sh)) ng(lang, p, '数字', '[' + [...E.nums, ...E.sh] + '] → [' + [...T.nums, ...T.sh] + ']', '|', s);
-      if (!QL.eq(E.tiles, T.tiles)) ng(lang, p, '牌', '[' + [...E.tiles] + '] → [' + [...T.tiles] + ']', '|', s);
+      for (const e of drillCheck(o.en, s, lang)) ng(lang, p, e, '|', s);   // 練習問題は lesson-l10n-quality-db.js と同じ基準（英語の分け方 123m / 456m・風の E も牌、数え方の 1〜4・8 は足してよい）
     }
   }
   console.log(lang.padEnd(6), 'ルールコース', n + ' / ' + base.length, fs.existsSync(fd) ? 'レッスン ' + nd : '(drills なし)');

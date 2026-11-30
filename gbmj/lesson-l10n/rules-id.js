@@ -81,7 +81,7 @@
           },
           {
             "say": "Barat dan Utara sendirian. Buang salah satunya, dan perhatikan ambilan berikutnya.",
-            "good": "Bagus: kehormatan yang sendiri dibuang dulu, set-setmu tetap utuh.",
+            "good": "Bagus: ubin kehormatan yang sendirian dibuang dulu, set-setmu tetap utuh.",
             "bad": "Itu bagian dari set. Pilih ［W］ atau ［N］."
           },
           {
@@ -228,7 +228,7 @@
             "bad": "Buang Timur, sisanya membentuk triple chow."
           },
           {
-            "say": "Itu 3 Bambu! Ambil sendiri.",
+            "say": "Itu 3 Bambu! Tekan Ambil sendiri.",
             "good": "Menang! Mari lihat rinciannya.",
             "bad": "Nilainya 16: tekan Ambil sendiri."
           },
@@ -554,7 +554,7 @@
             "bad": "Kong di sini: kong tertutup bernilai 2, dan ubin ganti adalah satu kesempatan lagi untuk menang."
           },
           {
-            "say": "Gantinya 9 Bambu, tunggu tunggalmu! Ambil sendiri!",
+            "say": "Gantinya 9 Bambu, tunggu tunggalmu! Tekan Ambil sendiri!",
             "good": "Out with Replacement Tile!",
             "bad": "Nilainya 16: tekan Ambil sendiri."
           },
@@ -595,7 +595,7 @@
             "say": "Dinding sekarang kosong: ［6s］ yang baru kamu ambil adalah ubin terakhir."
           },
           {
-            "say": "［6s］ melengkapi tanganmu. Ambil sendiri biasa hanya 7, tapi ini ubin terakhir, jadi Last Tile Draw berlaku. Ambil sendiri!",
+            "say": "［6s］ melengkapi tanganmu. Ambil sendiri biasa hanya 7, tapi ini ubin terakhir, jadi Last Tile Draw berlaku. Tekan Ambil sendiri!",
             "good": "Last Tile Draw!",
             "bad": "Tombolnya 15: tekan Ambil sendiri."
           },

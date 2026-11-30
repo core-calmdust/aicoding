@@ -73,8 +73,8 @@ Object.assign(S.en, { cloudT: 'Save your progress', cloudD: 'Link your Google ac
   cloudOffQ: 'Unlink? (The data on this device stays as it is)', cloudAskT: 'Which data do you want to play with?', cloudAskD: 'This device and the cloud have different progress. The one you do not pick is overwritten.',
   cloudLocal: 'This device', cloudCloud: 'Cloud', cloudUse: 'Play with this', cloudLater: 'Decide later', sumChars: 'Characters', sumGames: 'Games', sumCoins: 'Coins', sumPt: 'Rank pt', cloudSaved: 'Saved {t}', cloudShort: 'Cloud save', cloudErr_tamper: 'This save was edited outside the game and cannot be saved to the cloud', tamperNote: 'This save was edited outside the game. Cloud saving is disabled' });
 // 2026-11-30 (riichi の14言語) words that were written in app.js / online.js
-Object.assign(S.ja, { docTitle: '雀華 〜艶やかなる姫君の雀宴〜', online: 'オンライン', clTier: ['入門', '初級', '中級', '上級', '最上級'], leftShort: '余', cutRiichi: '立直', cutTsumo: '自摸', cutRon: '栄和' });
-Object.assign(S.en, { docTitle: 'JANKA — The Princesses\' Mahjong Banquet', online: 'Online', clTier: ['Beginner', 'Novice', 'Intermediate', 'Advanced', 'Expert'], leftShort: 'left', cutRiichi: 'RIICHI', cutTsumo: 'TSUMO', cutRon: 'RON' });
+Object.assign(S.ja, { rkPt: '{n} pt', docTitle: '雀華 〜艶やかなる姫君の雀宴〜', online: 'オンライン', clTier: ['入門', '初級', '中級', '上級', '最上級'], leftShort: '余', cutRiichi: '立直', cutTsumo: '自摸', cutRon: '栄和' });
+Object.assign(S.en, { rkPt: '{n} pt', docTitle: 'JANKA — The Princesses\' Mahjong Banquet', online: 'Online', clTier: ['Beginner', 'Novice', 'Intermediate', 'Advanced', 'Expert'], leftShort: 'left', cutRiichi: 'RIICHI', cutTsumo: 'TSUMO', cutRon: 'RON' });
 // 世界のボドゲ大百科の麻雀（riichi/、2026-11-27）：キャラ・スキルなしの言い方
 if (root.JANKA_CLASSIC) {
   Object.assign(S.ja, { resumeQ: '途中の対局があります（{r}）。続きから再開しますか？', resumeYes: '続きから', resumeNo: '最初から', exitQ: '対局をやめて大百科に戻りますか？', title: '麻雀', sub: 'リーチ麻雀', series: '世界のボドゲ大百科', rkRuleC: '標準ルール（スキルなし）。相手は段位が上がるにつれて強くなります。級のうちはポイントは減りません。初段からは3位・4位で減り、降段もあります（初段より下には落ちません）。',
@@ -112,7 +112,7 @@ const JANKA_ONLY = ['play', 'freePlay', 'rkLocked', 'rkNextGift', 'rkGiftAt', 'r
   'riichiWhy_sealed', 'psSkill', 'psSkillN', 'psChars', 'cloudT', 'cloudD', 'cloudBtn', 'cloudOn', 'cloudSync', 'cloudOff', 'cloudBusy', 'cloudLast', 'cloudErr_rules', 'cloudErr_net', 'cloudErr_fail', 'cloudOffQ', 'cloudAskT', 'cloudAskD',
   'cloudLocal', 'cloudCloud', 'cloudUse', 'cloudLater', 'sumChars', 'sumGames', 'sumCoins', 'sumPt', 'cloudSaved', 'cloudShort', 'cloudErr_tamper', 'tamperNote', 'lesson', 'rules'];
 const RANK = {}, YDESC = {}, OL = {};   // per language: the 段位 names (rank.js order), the yaku notes (yakudesc.js), the online lobby (by its English text)
-const V = 1;   // riichi/i18n/<lang>.js の版。文言を変えたら上げる
+const V = 3;   // riichi/i18n/<lang>.js の版。文言を変えたら上げる
 function detect() {
   const ls = (navigator.languages || [navigator.language || 'ja']).map(x => String(x));
   for (const x of ls) { const l = x.toLowerCase(); if (l.startsWith('zh')) return /tw|hk|hant|mo/.test(l) ? 'zh-TW' : 'zh'; const k = l.slice(0, 2); if (CODES.includes(k)) return k; }
