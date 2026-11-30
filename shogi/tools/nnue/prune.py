@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """prune: drop the first-layer units of a NUES net (gtrain --ob 8 --l1 --l2) that almost never fire, to make it smaller and faster.
 
-  python3 prune.py net.bin train.bin out.bin --keep 1280 [--positions 200000]
+  python3 prune.py net.bin train.bin out.bin --keep 1280 [--positions 200000] [--ckpt net.bin.ckpt --ckpt-out out.ckpt]
 
 A unit's use = how often its clipped output is above zero over the sample positions (both sides). The --keep most used
 units stay (a multiple of 16); the dropped ones' mean contribution to the linear output is folded into the output biases.
@@ -10,6 +10,7 @@ In g2048s (2048 wide) 720 units fire in under 0.1% of the positions. Check the r
 import argparse, struct, sys, os, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import gtrain as G
 ap = argparse.ArgumentParser(); ap.add_argument('net'); ap.add_argument('data'); ap.add_argument('out'); ap.add_argument('--keep', type=int, required=True); ap.add_argument('--positions', type=int, default=200000)
+ap.add_argument('--ckpt'); ap.add_argument('--ckpt-out')   # also cut the trainer's checkpoint (net.bin.ckpt) to the same units: gtrain.py --hidden <keep> --init <ckpt-out> then trains the narrow net on (prune, then train again)
 a = ap.parse_args(); assert a.keep % 16 == 0
 d = open(a.net, 'rb').read(); magic, H, IN, kb, N1, N2, MI, OB = struct.unpack('<8i', d[:32]); assert magic == 0x5345554E and MI == H, 'a NUES net with the MLP on every unit'
 p = 32 + 84
@@ -36,3 +37,9 @@ with open(a.out, 'wb') as f:
     for MA, Ma, MB, Md, MC in M:
         f.write(np.ascontiguousarray(MA[:, :, keep]).astype('<i2').tobytes()); f.write(Ma.astype('<i4').tobytes()); f.write(MB.tobytes()); f.write(Md.tobytes()); f.write(MC.tobytes())
 print('wrote', a.out, os.path.getsize(a.out), 'bytes')
+if a.ckpt and a.ckpt_out:
+    import torch
+    sd = torch.load(a.ckpt, map_location='cpu')['net']; k = torch.from_numpy(keep.astype(np.int64)); k2 = torch.cat([k, k + H])
+    assert sd['W1'].shape[1] == H and sd['W2'].shape[1] == 2 * H and sd['MA'].shape[1] == 2 * H
+    sd['W1'] = sd['W1'][:, k].clone(); sd['B1'] = sd['B1'][k].clone(); sd['W2'] = sd['W2'][:, k2].clone(); sd['MA'] = sd['MA'][:, k2].clone()
+    torch.save({'net': sd}, a.ckpt_out); print('wrote', a.ckpt_out)
