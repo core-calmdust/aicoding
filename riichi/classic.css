@@ -70,3 +70,10 @@ html.classic .cl-gift b{font-size:15px;line-height:1.4}
 html.classic .rd .t3.cl{height:var(--d3h,52px);aspect-ratio:3/4.15;border-radius:6px;background:#2a477a;padding:0 0 5px;box-sizing:border-box;margin:0 1px;box-shadow:0 2px 4px rgba(0,0,0,.35)}
 html.classic .rd .t3.cl img{width:100%;height:100%;border-radius:5px 5px 4px 4px;background:#fbf8ef;box-shadow:inset 0 -2px 0 rgba(0,0,0,.08)}
 html.classic .rd .t3.cl.bk{background:linear-gradient(160deg,#3a5c96,#223d6c);padding:0}
+/* (2026-11-30) the winning hand's yaku list: with many yaku it grew taller than its space and ran up over the dora line — the letters
+   now shrink with the number of rows (--n) so that the list always fits between the dora and the points */
+html.classic .agst .ag-yaku{font-size:clamp(11px,calc(18cqh / max(var(--n),5)),calc(var(--u)*4.4))}
+@media (max-height:500px){html.classic .agst:is([style$="--n:6"],[style$="--n:7"],[style$="--n:8"],[style$="--n:9"],[style*="--n:1"]:not([style$="--n:1"])) .ag-yaku{grid-template-columns:1fr 1fr;column-gap:6px;max-width:50cqw;font-size:11px}
+  html.classic .agst .ag-yaku .yk{padding:.2em .6em .2em .9em;gap:4px}html.classic .agst .ag-yaku .yk span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}}
+/* (2026-11-30) phone held sideways: the seat across the table stops left of the top-right buttons, however many show (--tbw: app.js) */
+html.classic.lp #game #opp2{right:calc(max(14px,var(--sr)) + var(--tbw,104px) + 10px)}

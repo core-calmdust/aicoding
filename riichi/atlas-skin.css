@@ -137,7 +137,7 @@ html.classic select.st-sel{display:block;width:100%;height:46px;box-sizing:borde
 html[dir=rtl].classic select.st-sel{background-position:left 18px center!important;padding:0 20px 0 44px}
 @media (max-height:500px){html.classic select.st-sel{height:36px;line-height:36px;font-size:13px}}
 /* (2026-11-30, 14言語) phones held sideways: the light mode's note under the sound (the empty foot of the first column), so that longer words (en, es, ru …) keep the buttons inside the box */
-@media (max-height:500px){html.classic .settings .st-grid{position:relative}html.classic .settings .st-note{position:absolute;inset-inline-start:0;bottom:0;width:calc(50% - 8px);margin:0}}
+@media (max-height:500px){html.classic .settings .st-row{margin-bottom:7px!important}html.classic .settings .st-grid{position:relative}html.classic .settings .st-note{position:absolute;inset-inline-start:0;bottom:0;width:calc(50% - 8px);margin:0}}
 /* (2026-11-30, 14言語) Arabic (dir=rtl): the table keeps its places (the seats, the buttons, the hand) as in every language, and a row of
    tiles always reads left to right (a hand, melds, the dora, the waits); the words themselves still run right to left */
 html[dir=rtl].classic #game .hud,html[dir=rtl].classic :is(:has(> .tl),:has(> .t3),:has(> .meld),.hand,.ag-hand,.agst-main){direction:ltr}
