@@ -428,7 +428,7 @@ function nextOpen(rec) { const L = all(); const x = L.find(y => !(rec[y.id] && r
    drills-<lang>.js（gen-lessons.js が作るレッスン）を読み、各レッスンと同じ形の MIRROR（文の葉だけ文字列）を歩いて textObj[lang] に入れる。
    ファイルの中身：(window.GBLessonL10N = …)['<lang>'] = Object.assign(…, { '<lessonId>': MIRROR, _cats: { catId: { name, desc } } })。
    ない葉・ないファイル（404）は英語のまま。l10n(lang) は Promise（ja・en は何も読まない）。版は L10N_V（訳を直したら上げる）。 */
-const L10N_V = { rules: 2, drills: 1 };
+const L10N_V = { rules: 3, drills: 1 };
 const BASE = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '');
 const l10nP = {};
 const isTx = o => o && typeof o === 'object' && typeof o.en === 'string';
