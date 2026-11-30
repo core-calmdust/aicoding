@@ -938,6 +938,9 @@ function applyLite() {
 }
 $('#gSnd').addEventListener('click', openSettings);
 // (2026-11-28 ユーザー「戦績はアイコンで見られるように」) 大百科の麻雀 (riichi/) has a record button beside the gear
+// (2026-11-30) the width of the top-right buttons (how many show differs: phone / PC, full screen) → --tbw, so that the seat across
+// the table (#opp2, beside them on a phone held sideways) never sits under them
+{ const tb = document.querySelector('#game .tbtns'); if (tb && window.ResizeObserver) new ResizeObserver(() => { if (tb.offsetWidth) $('#game').style.setProperty('--tbw', tb.offsetWidth + 'px'); }).observe(tb); }
 if ($('#gRec')) { $('#gRec').innerHTML = IC.stats; $('#gRec').title = t('stats'); $('#gRec').setAttribute('aria-label', t('stats')); $('#gRec').addEventListener('click', () => { SND.pick(); openStats(null); }); }   // the gear: the same settings as the home screen's (ユーザー 2026-11-14)
 // phones always use the landscape layout; held upright, the whole UI is turned 90° (no reliance on the OS rotation)
 const PHONE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
