@@ -51,11 +51,11 @@
   }
 
   /* deal the unseen tiles into the other hands (each group only gets tiles it may hold) and the boneyard */
-  function sample(G, me, rnd, tries) {
+  function sample(G, me, rnd, tries, noinf) {
     rnd = rnd || Math.random;
     const ep = beliefs(G, me), pool = unseen(G, me);
     const slots = [];   // { s, f }
-    for (let s = 0; s < G.n; s++) if (s !== me) ep[s].forEach(g => { for (let i = 0; i < g.c; i++) slots.push({ s, f: g.f }); });
+    for (let s = 0; s < G.n; s++) if (s !== me) ep[s].forEach(g => { for (let i = 0; i < g.c; i++) slots.push({ s, f: noinf ? 0 : g.f }); });   // (noinf: the tools' comparison without the inference)
     const boneN = G.bone.length;
     for (let t = 0; t < (tries || 24); t++) {
       const P = E.shuffle(pool.slice(), rnd), used = new Uint8Array(TILES.length);
@@ -167,17 +167,20 @@
     }
     return W;
   }
-  function mcRank(G, n, rnd, budget) {
+  function mcRank(G, n, rnd, budget, noinf) {
     const s = G.turn, T = G.teams[s], P = E.legal(G);
     const acc = P.map(() => ({ v: 0, n: 0 }));
     const t0 = Date.now(), lim = budget || 900;
     for (let k = 0; k < n; k++) {
-      const S = sample(G, s, rnd);
+      const S = sample(G, s, rnd, 0, noinf);
+      let cut = false;
       for (let i = 0; i < P.length; i++) {
+        if (k >= 1 && Date.now() - t0 > lim) { cut = true; break; }   // (a partial sample would favour the first moves: drop it)
         const W = E.clone(S); W.hands = W.hands.map(h => h.slice());
         E.apply(W, P[i]); rollout(W, rnd);
-        acc[i].v += value(W, T); acc[i].n++;
+        const v = value(W, T); acc[i].v += v; acc[i].last = v; acc[i].n++;
       }
+      if (cut) { for (let i = 0; i < P.length; i++) if (acc[i].n > k) { acc[i].v -= acc[i].last; acc[i].n--; } break; }
       if (k >= 1 && Date.now() - t0 > lim) break;   // (at least 2 samples; the budget caps a slow phone)
     }
     return P.map((m, i) => ({ m, v: acc[i].n ? acc[i].v / acc[i].n : 0, n: acc[i].n }));
@@ -194,7 +197,7 @@
   // opinion (as a z-score) is added with a weight that fades as 1/√samples — a small sample can no longer play worse than
   // the plain heuristic below it
   function mcPick(G, L, rnd, budget) {
-    const R = mcRank(G, L.mc, rnd, budget), know = knowOf(G, G.turn);
+    const R = mcRank(G, L.mc, rnd, budget, L.noinf), know = L.noinf ? null : knowOf(G, G.turn);
     const h = R.map(r => heur(G, r.m, W0, know)), mu = h.reduce((a, b) => a + b, 0) / h.length;
     const sd = Math.sqrt(h.reduce((a, b) => a + (b - mu) * (b - mu), 0) / h.length) || 1;
     let b = 0, bv = -1e9;
@@ -207,7 +210,31 @@
   // the candidates for the player to move, best first: { m, v (points this hand, average), n }
   function rank(G, o) { o = o || {}; const R = mcRank(G, o.n || 60, o.rnd || Math.random, o.budget || 1200); return R.sort((a, b) => b.v - a.v); }
 
-  const api = { chooseSpec, beliefs, voidsOf, unseen, sample, heur, afterEnds, countAfter, LEVELS, MAXLV, choose, rank, mcRank, rollout, value, knowOf, W0 };
+  /* off the main thread (2026-11-30): the Monte Carlo levels and the coach run in a Web Worker (domino/ai-worker.js), so a slow
+     phone never freezes the table while the AI reads; without workers (or if one fails) the same work runs after a short timeout.
+     chooseAsync(G, level, opt) → Promise<move of E.legal(G)> · rankAsync(G, o) → Promise<[{ m, v, n }]> */
+  const SRC = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src) || '';
+  let wk = null, wbad = false, wid = 0; const wq = new Map();
+  function worker() {
+    if (wk || wbad || typeof Worker === 'undefined' || !SRC) return wk;
+    try { wk = new Worker(new URL('ai-worker.js?v=1', SRC)); wk.onmessage = e => { const r = wq.get(e.data.id); if (r) { wq.delete(e.data.id); r(e.data); } };
+      wk.onerror = () => { wbad = true; try { wk.terminate(); } catch (e) {} wk = null; const L = [...wq.values()]; wq.clear(); L.forEach(r => r(null)); }; } catch (e) { wbad = true; wk = null; }
+    return wk;
+  }
+  const same = (a, b) => a.t === b.t && (a.t !== 'play' || (a.id === b.id && a.k === b.k));
+  const back = (G, m) => E.legal(G).find(x => same(x, m)) || E.legal(G)[0];
+  function run(op, G, args, local) {
+    const w = (op === 'rank' || (LEVELS[args[0]] || {}).mc) ? worker() : null;   // (the light levels answer at once on the page)
+    if (!w) return new Promise(res => setTimeout(() => res(local()), 0));
+    return new Promise(res => { const id = ++wid; let done = false;
+      const fin = d => { if (done) return; done = true; clearTimeout(to); res(d && !d.err ? d.r : local()); };
+      const to = setTimeout(() => { wq.delete(id); fin(null); }, 6000);
+      wq.set(id, fin); try { w.postMessage({ id, op, G: JSON.parse(JSON.stringify(G)), args }); } catch (e) { wq.delete(id); fin(null); } });
+  }
+  function chooseAsync(G, level, opt) { return run('choose', G, [level, opt || {}], () => choose(G, level, Math.random, opt)).then(m => back(G, m)); }
+  function rankAsync(G, o) { const oo = Object.assign({}, o, { rnd: undefined }); return run('rank', G, [oo], () => rank(G, o)).then(R => R.map(r => ({ m: back(G, r.m), v: r.v, n: r.n }))); }
+
+  const api = { chooseAsync, rankAsync, chooseSpec, beliefs, voidsOf, unseen, sample, heur, afterEnds, countAfter, LEVELS, MAXLV, choose, rank, mcRank, rollout, value, knowOf, W0 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.DominoAI = api;
 })(typeof window !== 'undefined' ? window : typeof self !== 'undefined' ? self : globalThis);
