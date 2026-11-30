@@ -19,7 +19,7 @@
     G.turn = 0; return G;
   }
   function rules(lang, t) {
-    const P = (k, o) => Object.assign({ say: t('mt.c.' + k), done: t('mt.c.' + k + '.ok') }, o);
+    const P = (k, o) => Object.assign({ say: t('mt.c.' + k), done: o && o.act === 'look' ? '' : t('mt.c.' + k + '.ok') }, o);
     const bone6 = [[0, 4], [1, 6], [2, 7], [3, 11], [0, 8], [2, 4]];
     const pages = [
       P('station', { G: () => pos({ eng: 12, hands: [[[12, 5], [5, 9], [9, 9], [9, 3], [8, 1]], [[12, 6], [6, 6], [0, 2], [10, 11], [1, 3]]], bone: bone6 }), act: 'look' }),
