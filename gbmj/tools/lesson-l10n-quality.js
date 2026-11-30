@@ -1,6 +1,6 @@
 // 国標麻将のレッスン（練習問題）の12言語の文の検査：node gbmj/tools/lesson-l10n-quality.js（lesson-quality.js からも呼ぶ）
 // gbmj/lesson-l10n/drills-<lang>.js（gen-lessons.js が書く重ね書き）を lesson-drills.js と並べて見る。
-//  ・番の狙い方（plan）・手の進め方（eff）は、すべての文の葉が12言語にある（ほかのレッスンはない葉は英語で出るので見ない）。
+//  ・番の狙い方（plan）・手の進め方（eff）だけを見る（ほかの分類は lesson-l10n-quality-db.js）。すべての文の葉が12言語にある。
 //  ・ある葉はどれも：牌の名前（5m・［E］）と数が英語の文と同じ（向聴数の言い方は「SH1」などにそろえてから比べる）。
 //  ・ほかの言語の文に日本語（かな・漢字）が残っていない（中国語はかなだけ、繁体字は簡体字も）。英語の単語が残っていない（番の名前・牌の名前は除く）。
 //  ・長さ：中国語は150字・韓国語は200字まで、ほかは英語の1.6倍（短い文は＋40字）まで。英語の1.3倍を超える文の数も出す（目安）。
@@ -47,7 +47,8 @@ function check(LS, ng) {
     try { require(file); } catch (e) { ng('l10n', l, 'no overlay file ' + path.relative(process.cwd(), file)); continue; }
     const O = (window.GBLessonL10N || {})[l] || {};
     for (const L of LS) {
-      const need = L.cat === 'plan' || L.cat === 'eff';
+      if (L.cat !== 'plan' && L.cat !== 'eff') continue;   // ほかの分類（count・wait・call・pay）は lesson-l10n-quality-db.js が見る
+      const need = true;
       const walk = (o, m, where) => {
         if (isText(o)) {
           if (typeof m !== 'string' || !m) { if (need) ng(L.id, where, l + ': missing'); return; }
