@@ -30,7 +30,7 @@ function build(L, si) {
   const scr = [0, 1, 2, 3].map(s => (ps.script && ps.script[s] || []).map(x => take(P(x)[0])));
   let flN = 136 + (ps.fl || 0);   // (draws の 'fl'：花牌を引く。補充は山のうしろ＝kong の牌から)
   const dq = [0, 1, 2, 3].map(s => (ps.draws && ps.draws[s] || []).map(x => x === 'fl' ? flN++ : take(P(x)[0])));
-  const kq = (ps.kong || []).map(x => take(P(x)[0]));
+  const kq = (ps.kong || []).map(x => x === 'fl' ? flN++ : take(P(x)[0]));
   const avoid = new Set(P(ps.avoid || ''));
   const rest = []; for (let x = 0; x < 136; x++) if (!used.has(x)) rest.push(x);
   const rnd = GB.rng(seed); for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }

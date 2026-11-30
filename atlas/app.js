@@ -224,7 +224,7 @@
   }
 
   /* ---------- common renderers ---------- */
-  const R3 = new Set(['domino', 'peg', 'reversi', 'shogi', 'chess', 'gomoku', 'dots', 'connect4', 'mancala', 'backgammon', 'morris', 'sudoku', 'speedsudoku', 'checkers', 'samegame', 'go', 'hex', 'tafl', 'xiangqi', 'jailbreak', 'solitaire', 'poker', 'baccarat', 'blackjack', 'guandan', 'fanorona', 'alquerque', 'ur', 'ugolki', 'agon', 'konane', 'senet', 'janggi', 'ludo', 'carrom', 'crokinole', 'hockey', 'botao', 'hitblow', 'amazons', 'shanghai', 'latrunculi', 'foxgeese', 'patolli', 'riichi', 'hanafuda', 'breakthrough', 'gbmj']);   // images/atlas/<id>.webp exists
+  const R3 = new Set(['domino', 'peg', 'reversi', 'shogi', 'chess', 'gomoku', 'dots', 'connect4', 'mancala', 'backgammon', 'morris', 'sudoku', 'speedsudoku', 'checkers', 'samegame', 'go', 'hex', 'tafl', 'xiangqi', 'jailbreak', 'solitaire', 'poker', 'baccarat', 'blackjack', 'guandan', 'fanorona', 'alquerque', 'ur', 'ugolki', 'agon', 'konane', 'senet', 'janggi', 'ludo', 'carrom', 'crokinole', 'hockey', 'botao', 'hitblow', 'amazons', 'shanghai', 'latrunculi', 'foxgeese', 'patolli', 'riichi', 'hanafuda', 'breakthrough', 'gbmj', 'cube4']);   // images/atlas/<id>.webp exists
   const artSrc = g => R3.has(g.id) ? `../images/atlas/${g.id}.webp?v=${g.id === 'hitblow' ? 13 : g.id === 'foxgeese' ? 13 : g.id === 'latrunculi' ? 13 : g.id === 'patolli' ? 12 : g.id === 'fanorona' || g.id === 'janggi' || g.id === 'morris' || g.id === 'peg' || g.id === 'shanghai' || g.id === 'guandan' ? 11 : 10}` : `../${g.icon}`;
   const artImg = (g, extra = '') => `<img src="${artSrc(g)}" alt="" loading="lazy" decoding="async"${R3.has(g.id) ? '' : ' class="flat"'}${extra}>`;
   const g3 = g => `<span class="g3" style="--c:${g.color}">${artImg(g)}</span>`;
@@ -686,7 +686,7 @@
   try { gCat = localStorage.getItem('atlas-cat') || 'all'; } catch (e) {}
   // 'classic' is a tag chip (定番) next to the category chips: it filters by g.tags instead of g.cat
   // chips (same as the top page): すべて · ボード (the classic board games, card games excluded) · パズル · カード (tag) · then the board-game families
-  const CHIPS = ['all', 'board', 'puzzle', 'deduce', 'card', 'chess', 'line', 'race', 'hist'];
+  const CHIPS = ['all', 'board', 'puzzle', 'deduce', 'card', 'chess', 'line', 'paper', 'race', 'hist'];
   const inCat = (g, k) => k === 'all' || (k === 'board' ? g.tags.includes('classic') && !g.tags.includes('card') : k === 'card' ? g.tags.includes('card') : g.cat === k || (g.also || []).includes(k));
   if (gCat === 'classic') gCat = 'board';
   if (!CHIPS.includes(gCat)) gCat = 'all';
@@ -1541,7 +1541,7 @@
   const pz3dOf = id => !!(MXG[id] && window.AtlasPuzzles && AtlasPuzzles.has(id)), ls3dOf = id => !!(window.AtlasLessons && AtlasLessons.has && AtlasLessons.has(id));
   // the tabs (2026-11-16, every 3D game): レート戦 when the game has one (on the table: RTG; online only: the adapter's 'rated'), パズル / レッスン
   // on the table when atlas/puzzles.js · lessons3d.js have them, otherwise when the full game has them (the tab opens the full game)
-  const mxModes = (id, g, ad) => MX_MODES.filter(m => m === 'ai' || (m === 'rated' ? !!RTG[id] || !!(ad && ad.modes && ad.modes.includes('rated')) : m === 'puzzle' ? pz3dOf(id) || !!(g && g.total.pz) || !!(ad && ad.dailyHtml) : ls3dOf(id) || !!(g && g.total.ls)));   // (each game gets レッスン on the table when atlas/lessons3d.js has it)
+  const mxModes = (id, g, ad) => MX_MODES.filter(m => m === 'ai' || (m === 'rated' ? !!RTG[id] || !!(ad && ad.modes && ad.modes.includes('rated')) : m === 'puzzle' ? pz3dOf(id) || !!(g && g.total.pz) || !!(ad && ad.dailyHtml) : ls3dOf(id) || !!(g && g.total.ls) || !!(ad && ad.lessonHtml)));   // (ad.lessonHtml: a 3D-only game's own lessons — 立体四目並べ 2026-11-30)   // (each game gets レッスン on the table when atlas/lessons3d.js has it)
   const KIND = { ja: '種目', en: 'Game', zh: '棋种', 'zh-TW': '遊戲', ko: '종목', es: 'Variante', fr: 'Variante', pt: 'Variante', de: 'Variante', hi: 'खेल', ar: 'النوع', ru: 'Игра', id: 'Permainan', tr: 'Oyun' };   // (the 種目 row's name: shogi's own word)
   const MX_LBL = { ai: 'bv.m.vs', rated: 'bv.m.rated', puzzle: 'pg.pz', lesson: 'pg.ls' };
   const OTC = { shogi: [{ id: 'fast', main: 300, byo: 30 }, { id: 'long', main: 600, byo: 30 }, { id: 'blitz', byo: 30 }, { id: 'fis', main: 300, inc: 10 }],
@@ -1638,7 +1638,8 @@
     "crokinole": [0, 300, 360, 435, 515, 600, 690, 780, 870, 965, 1060, 1160, 1260, 1360, 1465, 1565, 1670, 1775, 1885, 1990, 2100],
     "hockey": [0, 300, 360, 435, 515, 600, 690, 780, 870, 965, 1060, 1160, 1260, 1360, 1465, 1565, 1670, 1775, 1885, 1990, 2100],
     "botao": [0, 300, 360, 435, 515, 600, 690, 780, 870, 965, 1060, 1160, 1260, 1360, 1465, 1565, 1670, 1775, 1885, 1990, 2100],
-    "hitblow": [0, 400, 450, 515, 580, 650, 725, 800, 875, 955, 1035, 1115, 1200, 1285, 1370, 1455, 1545, 1630, 1720, 1810, 1900]
+    "hitblow": [0, 400, 450, 515, 580, 650, 725, 800, 875, 955, 1035, 1115, 1200, 1285, 1370, 1455, 1545, 1630, 1720, 1810, 1900],
+    "cube4": [0, 100, 210, 330, 450, 570, 690, 800, 910, 1020, 1130, 1240, 1350, 1470, 1590, 1710, 1840, 1980, 2130, 2310, 2500]
   };
   Object.keys(OWN_LV).forEach(id => { if (!RTG[id]) RTG[id] = { key: 'atlas-rated-' + id, start: 1000, flag: 'f', off: 0, from: 1, tc: { id: 'rt' }, lv: OWN_LV[id], own: true }; });
   // (online rated games exist only where the full game or the adapter has them: the rest offer the AI alone)
@@ -1647,9 +1648,9 @@
   // from domino/tools/arena.js (matches, Bradley–Terry), on the common scale (a game of luck: no 天上, 400 → 1900)
   RTG.domino = { key: 'aicoding-domino-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 22, tc: { id: 'rt' }, own: true,
     lv: [0, 400, 770, 1010, 1160, 1250, 1340, 1430, 1520, 1550, 1570, 1600, 1640, 1670, 1690, 1730, 1770, 1820, 1870, 1880, 1900] };
-  RTG.hitblow.randSide = true;   // (ヒット＆ブロー: the second guesser has one more row of clues — sides at random, 2026-11-16)
+  RTG.hitblow.randSide = true; RTG.cube4.randSide = true;   // (立体四目並べ: the first player has the edge (a proven win) — sides at random, 2026-11-30)   // (ヒット＆ブロー: the second guesser has one more row of clues — sides at random, 2026-11-16)
   const FULL_AI_RT = { latrunculi: 1, foxgeese: 1, riichi: 1, gbmj: 1 };   // rated games against the AI in the full game, and online play (2026-11-19): 相手 = AI / オンライン
-  const RT_NO_ONLINE = { janggi: 1, mancala: 1, dots: 1, hockey: 1, hitblow: 1, domino: 1 };   // (carrom, crokinole, botao (2026-11-17): online on the table since 2026-11-16 — Atlas3D[id].online)
+  const RT_NO_ONLINE = { janggi: 1, mancala: 1, dots: 1, hockey: 1, hitblow: 1, domino: 1, cube4: 1 };   // (carrom, crokinole, botao (2026-11-17): online on the table since 2026-11-16 — Atlas3D[id].online)
   // 種目 (2026-11-12): each variant has a rating of its own — the standard game keeps the full game's store, a variant 'mini'
   // is stored under '<key>:mini' (the 3D table only; the same ladder of levels, which the variants map onto their own AI steps)
   const rtKey = (id, v) => RTG[id].key + (v ? ':' + v : '');
@@ -1694,7 +1695,7 @@
     return (rtA || `<div class="opts mxp" id="bvRt" hidden><div class="mxrow"><label>${t('bv.opp')}<select id="bvRtOpp">${aiRt ? `<option value="ai" ${opp === 'ai' ? 'selected' : ''}>AI</option>` : ''}${MXR3 && !Atlas3D[id].online ? `<option value="online" disabled>${esc(SOON[lang] || SOON.en)}</option>` : ''}${fullRt || RT_NO_ONLINE[id] ? '' : `<option value="online" ${opp === 'online' || (!RTG[id] && !FULL_AI_RT[id]) ? 'selected' : ''}>${esc(t('bv.online'))}</option>`}</select></label><button type="button" class="mxb mxic" id="bvRtRec" aria-label="${esc(t('bv.rtRec'))}" title="${esc(t('bv.rtRec'))}"><span class="hb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5.5a2.5 2.5 0 0 0 3 3.6M16 6h2.5a2.5 2.5 0 0 1-3 3.6"/><path d="M12 13v3.5M8.5 20h7M10 16.5h4l.5 3.5h-5z"/></svg></span></button></div>`
       + `<label id="bvRtTcL">${t('tc.h')}<button type="button" class="lvpick" id="bvRtTc"></button></label>${rtOnly ? '<div class="opts vopts rtonly"><span class="rtnow2" id="bvRtNow" hidden></span></div>' : ''}<div class="mxnote" id="bvRtNote" hidden>${esc(t('bv.rtNoTc'))}</div></div>`)
       + (Atlas3D[id] && Atlas3D[id].dailyHtml ? `<div class="opts mxp hbdy" id="bvPz" hidden>${Atlas3D[id].dailyHtml(lang)}</div>` : `<div class="opts mxp${pz3dOf(id) ? '' : ' mxoff'}" id="bvPz" hidden>${daily.map(([k, ic, lb]) => `<button type="button" class="mxb${pzDone(g.id, k) ? ' pzok' : ''}" data-pz="${k}"><i>${ic}</i>${esc(lb)}</button>`).join('')}<button type="button" class="mxb" data-pz="list"><i>▦</i>${esc(t('bv.pzList'))}</button></div>`)
-      + `<div class="opts mxp${ls3dOf(id) || (Atlas3D[id] && Atlas3D[id].ext) ? '' : ' mxoff'}" id="bvLs" hidden><label${Atlas3D[id] && Atlas3D[id].ext ? ' style="display:none"' : ''}><select id="bvLsK"><option value="list" ${lsk === 'list' ? 'selected' : ''}>${esc(t('bv.ls'))}</option>${NO_OPEN3D[id] ? '' : `<option value="open" ${lsk === 'open' ? 'selected' : ''}>${esc(t('bv.lsOp'))}</option>`}</select></label><button type="button" class="mxb mxwide" id="bvLsList"><i>▦</i>${esc(t('bv.pzList'))}</button></div>`
+      + (Atlas3D[id] && Atlas3D[id].lessonHtml ? `<div class="opts mxp hbdy" id="bvLs" hidden>${Atlas3D[id].lessonHtml(lang)}<select id="bvLsK" hidden><option value="list" selected></option></select><button type="button" id="bvLsList" hidden></button></div>` : `<div class="opts mxp${ls3dOf(id) || (Atlas3D[id] && Atlas3D[id].ext) ? '' : ' mxoff'}" id="bvLs" hidden><label${Atlas3D[id] && Atlas3D[id].ext ? ' style="display:none"' : ''}><select id="bvLsK"><option value="list" ${lsk === 'list' ? 'selected' : ''}>${esc(t('bv.ls'))}</option>${NO_OPEN3D[id] ? '' : `<option value="open" ${lsk === 'open' ? 'selected' : ''}>${esc(t('bv.lsOp'))}</option>`}</select></label><button type="button" class="mxb mxwide" id="bvLsList"><i>▦</i>${esc(t('bv.pzList'))}</button></div>`)
       + '<div class="ps-prog mxprog" id="bvMxProg" hidden></div>';   // (phones, 2026-11-16: how far the パズル / レッスン tab has gone, just above あそぶ · フル機能で遊ぶ — the sheet's own rows for them are gone)
   }
   const MXI = { puzzle: '<svg viewBox="0 0 24 24"><path d="M10 3h4v2.2a1.8 1.8 0 1 0 3.6 0V3H21v6h-2.2a1.8 1.8 0 1 0 0 3.6H21V21h-6v-2.2a1.8 1.8 0 1 0-3.6 0V21H3v-6h2.2a1.8 1.8 0 1 0 0-3.6H3V3h7z"/></svg>', lesson: '<svg viewBox="0 0 24 24"><path d="M3 9.5 12 5l9 4.5-9 4.5z"/><path d="M7 11.6V16c0 1.4 2.2 2.6 5 2.6s5-1.2 5-2.6v-4.4M21 9.5V15"/></svg>' };
@@ -1762,7 +1763,7 @@
     const online = m === 'rated' && $('bvRtOpp') && ($('bvRtOpp').value === 'online' || !RTG[bvGame.id]);
     set(f, esc(f.classList.contains('ps3d') && !online ? placeT('play') : t('ps.go')) + ' ▶', esc(online ? t('bv.lsSub') : t(m === 'puzzle' ? 'bv.pzContSub' : m === 'lesson' ? 'bv.lsSub3d' : 'bv.tableSub')));   // (the phone sheet: the place's name, 2026-11-18)
     f.classList.toggle('psonl', online);
-    const off = (m === 'puzzle' && !pz3dOf(g.id)) || (m === 'lesson' && !ls3dOf(g.id)) || (online && !RTG[g.id]);   // (only in the full game: one フル機能で遊ぶ)
+    const off = (m === 'puzzle' && !pz3dOf(g.id)) || (m === 'lesson' && !ls3dOf(g.id) && !(Atlas3D[g.id] && Atlas3D[g.id].lessonHtml)) || (online && !RTG[g.id]);   // (only in the full game: one フル機能で遊ぶ)
     f.classList.toggle('mxgone', off); f.parentNode.classList.toggle('mxone', off);
     set(tb, esc(t('bv.full')), esc(t('bv.fullSub2'))); tb.classList.add('mxfull'); tb.style.display = ''; tb.disabled = false;
     if (!FULL_SKIN[g.id]) { tb.style.display = 'none'; f.classList.remove('mxgone'); f.parentNode.classList.remove('mxone'); }   // (a 3D-only game: あそぶ alone)
@@ -1773,8 +1774,10 @@
   function mxBind(g, ad) {
     const EXT = !!(ad && ad.ext), id = g.id, M = () => $('bvMode') ? $('bvMode').dataset.v : 'ai';
     const ownPz = !!(ad && ad.dailyHtml), ownGo = k => { ad.pending = k || (ad.dailyNext ? ad.dailyNext() : null); startPlay('table'); };   // (ヒット＆ブロー's 今日の一問, 2026-11-16: played by the adapter itself, mode 'puzzle')
+    const ownLs = !!(ad && ad.lessonHtml), lsGo = k => { ad.pending = { ls: k }; startPlay('table'); };   // (立体四目並べ's lessons, 2026-11-30: played by the adapter itself)
+    if (ownLs && $('bvLs')) $('bvLs').addEventListener('click', e => { if (e.target.closest('[data-c4ls]')) { try { SFX.tap && SFX.tap(); } catch (x) {} ad.lessonSheet(lang, k => lsGo(k)); } });
     const extGo = (m, o) => ad.ext(m, Object.assign({ lv: $('bvLv') ? +$('bvLv').value : 0, size: $('bvSize') ? +$('bvSize').value : 0, opp: $('bvRtOpp') ? $('bvRtOpp').value : 'ai', lsk: $('bvLsK') ? $('bvLsK').value : 'list' }, o || {}));   // (麻雀 riichi: its own page, adapter.ext(tab, settings))
-    $('bvFull').onclick = () => { const m = M(); if (ad && ad.ext) { extGo(m); return; } if (m === 'puzzle' && ownPz) ownGo(); else if (m === 'puzzle') startPuzzle(); else if (m === 'lesson') startLesson3D($('bvLsK').value); else if (m === 'rated' && ($('bvRtOpp').value === 'online' || !RTG[id])) startPlay('full'); else startPlay('table'); };   // あそぶ (here)
+    $('bvFull').onclick = () => { const m = M(); if (ad && ad.ext) { extGo(m); return; } if (m === 'puzzle' && ownPz) ownGo(); else if (m === 'puzzle') startPuzzle(); else if (m === 'lesson' && ownLs) lsGo(ad.lessonNext ? ad.lessonNext() : null); else if (m === 'lesson') startLesson3D($('bvLsK').value); else if (m === 'rated' && ($('bvRtOpp').value === 'online' || !RTG[id])) startPlay('full'); else startPlay('table'); };   // あそぶ (here)
     $('bvTable').onclick = () => { const m = M(); if (m === 'puzzle') startPlay('full', 'puzzle', 'cont'); else if (m === 'lesson') startPlay('full', 'lesson', $('bvLsK').value); else startPlay('full'); };   // フル機能で遊ぶ
     $('bvLsList').onclick = () => { try { SFX.tap && SFX.tap(); } catch (x) {} if (ad && ad.ext && !ad.lsList) { extGo('lesson'); return; } lessonSheet(g, $('bvLsK').value); };
     $('bvPz').onclick = e => { if (ownPz && ad.bookSheet && e.target.closest('[data-hbbook]')) { try { SFX.tap && SFX.tap(); } catch (x) {} ad.bookSheet(lang, k => ownGo(k)); return; } const d = e.target.closest('[data-daily]'); if (d) { try { SFX.tap && SFX.tap(); } catch (x) {} ownGo(d.dataset.daily); return; } const b = e.target.closest('[data-pz]'); if (b) { try { SFX.tap && SFX.tap(); } catch (x) {} const k = b.dataset.pz; if (k === 'list') puzzleSheet(g); else startPuzzle({ daily: k }); } };   // (on the 3D table, 2026-11-11)

@@ -73,6 +73,8 @@
       name: N('上海', 'Shanghai', '上海麻将', '상하이', 'Shanghái', 'Shanghai', 'Xangai', 'Shanghai', 'शंघाई', 'شنغهاي', 'Шанхай', '上海麻將', 'Shanghai', 'Şanghay') },
     { id: 'hitblow', cat: 'deduce', store: ['aicoding-hitblow'], href: 'atlas/#games/hitblow', only3d: true, color: '#2b3683', released: '2026-11-16', official: '2026-11-18', tags: ['classic', 'ai', 'rated', 'daily', 'variants', 'mobile'], total: {},   /* (正式版 2026-11-18, user) */
       name: N('ヒット＆ブロー', 'Hit & Blow', '猜数字·猜颜色', '히트 앤 블로', 'Hit & Blow', 'Hit & Blow', 'Hit & Blow', 'Hit & Blow', 'हिट एंड ब्लो', 'هِت آند بلو', 'Быки и коровы', '猜數字·猜顏色', 'Hit & Blow', 'Hit & Blow') },
+    { id: 'cube4', cat: 'puzzle', store: ['aicoding-cube4'], href: 'atlas/#games/cube4', only3d: true, color: '#6a2c91', alpha: true, released: '2026-11-30', tags: ['classic', 'ai', 'rated', 'daily', 'lessons', 'puzzles', 'variants', 'mobile'], total: { pz: 180, ls: 8 },   /* (3D専用 2026-11-30: 4×4×4 の立体四目並べ。「Qubic」は商標なので一般名) */
+      name: N('立体四目並べ', '3D Tic-Tac-Toe', '立体四子棋', '입체 사목', 'Tres en raya 3D', 'Morpion 3D', 'Jogo da velha 3D', '3D-Tic-Tac-Toe', '3D टिक-टैक-टो', 'إكس-أو ثلاثية الأبعاد', 'Трёхмерные крестики-нолики', '立體四子棋', 'Tic-tac-toe 3D', '3B XOX') },
     { id: 'checkers', cat: 'chess', store: ['aicoding-checkers', 'checkers-online-name'], href: 'checkers/', color: '#8e2a3c', released: '2026-10-21', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'openings', 'mobile'], total: { pz: 500, ls: 13 },
       name: N('チェッカー V2', 'Checkers V2', '跳棋（国际跳棋·英式） V2', '체커 V2', 'Damas V2', 'Dames anglaises V2', 'Damas V2', 'Dame V2', 'चेकर्स V2', 'الداما V2', 'Шашки V2', '西洋跳棋（英式） V2', 'Dam V2', 'Dama V2') },
     { id: 'ugolki', cat: 'chess', store: ['aicoding-ugolki', 'ugolki-online-name'], href: 'ugolki/', color: '#1d3f9a', released: '2026-11-04', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'openings', 'variants', 'mobile'], total: { pz: 144, ls: 11 },
@@ -99,7 +101,7 @@
       name: N('囲碁', 'Go', '围棋', '바둑', 'Go', 'Go', 'Go', 'Go', 'गो', 'غو', 'Го', '圍棋', 'Go', 'Go') },
     { id: 'gomoku', cat: 'line', store: ['aicoding-gomoku', 'gomoku-online-name'], href: 'gomoku/', color: '#c48a4a', released: '2026-10-19', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'openings', 'variants', 'mobile'], total: { pz: 500, ls: 12 },
       name: N('五目並べ・連珠', 'Gomoku & Renju', '五子棋・连珠', '오목・렌주', 'Gomoku y Renju', 'Gomoku et Renju', 'Gomoku e Renju', 'Gomoku & Renju', 'गोमोकु और रेंजू', 'غوموكو ورينجو', 'Гомоку и рэндзю', '五子棋・連珠', 'Gomoku & Renju', 'Gomoku ve Renju') },
-    { id: 'dots', cat: 'line', store: ['dots-puzzles-', 'dots-lessons-', 'dots-openings-', 'dots-daily-', 'dots-rated-v1', 'dots-rules-', 'dots-online-name'], href: 'dots/', color: '#4cc3ff', released: '2026-10-18', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'openings', 'mobile'], total: { pz: 450, ls: 15 },
+    { id: 'dots', cat: 'paper', store: ['dots-puzzles-', 'dots-lessons-', 'dots-openings-', 'dots-daily-', 'dots-rated-v1', 'dots-rules-', 'dots-online-name'], href: 'dots/', color: '#4cc3ff', released: '2026-10-18', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'openings', 'mobile'], total: { pz: 450, ls: 15 },
       name: N('ドット・アンド・ボックス', 'Dots and Boxes', '点格棋', '도트 앤 박스', 'Puntos y cajas', 'Pipopipette', 'Pontinhos', 'Käsekästchen', 'डॉट्स एंड बॉक्सेज़', 'النقاط والمربعات', 'Точки и квадраты', '點格棋', 'Titik dan Kotak', 'Noktalar ve Kutular') },
     { id: 'connect4', cat: 'line', store: ['aicoding-connect4-v2', 'c4-rated-v1', 'connect4-online-name'], href: 'connect4/', color: '#ff6b6b', released: '2026-10-18', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'mobile'], total: { pz: 306, ls: 23 },
       name: N('コネクトフォー', 'Connect Four', '四子棋', '커넥트 포', 'Conecta 4', 'Puissance 4', 'Lig 4', 'Vier gewinnt', 'कनेक्ट फ़ोर', 'أربعة في صف', 'Четыре в ряд', '四子棋', 'Connect Four', 'Dört Bağla') },
@@ -136,7 +138,7 @@
   ];
   GAMES.forEach(g => { g.icon = 'images/icons/' + (g.id === 'speedsudoku' ? 'speed-sudoku' : g.id) + '.svg' + (g.id === 'hanafuda' || g.id === 'hearts' || g.id === 'guandan' ? '?v=2' : ''); });   // (?v: the 2026-11-28 recolour)
   // cat: home-grid category chip — chess (shogi/chess-like) · line (line-up & territory) · race (dice race & sowing) · hist (historical: ancient games recreated) · puzzle
-  const CATS = ['chess', 'line', 'race', 'hist', 'action', 'puzzle', 'deduce', 'card'];   // (deduce 推理・数あて: ヒット＆ブロー, 2026-11-16)
+  const CATS = ['chess', 'line', 'paper', 'race', 'hist', 'action', 'puzzle', 'deduce', 'card'];   // (deduce 推理・数あて: ヒット＆ブロー, 2026-11-16)
   // sound effects on/off for every page of the series (localStorage 'atlas-sfx': '0' = off)
   const sfxOn = () => { try { return localStorage.getItem('atlas-sfx') !== '0'; } catch (e) { return true; } };
   // store: localStorage key prefixes that belong to the game. The shared account (shared/atlas-account.js)
@@ -247,6 +249,9 @@
     shanghai: () => { const d = J('aicoding-shanghai') || {}, cs = Object.values(d.cs || {}), F = d.free || {};   // free: { <layout>[:mode:dN]: { best (secs, once cleared), n (games) } }
       const fl = new Set(Object.keys(F).filter(k => F[k] && F[k].best !== undefined).map(k => k.split(':')[0])).size, fn = Object.values(F).reduce((a, r) => a + ((r && r.n) || 0), 0);
       return { pz: cntPos(d.st) + cs.reduce((a, c) => a + cntPos(c.st), 0), st: starsOf(d.st) + cs.reduce((a, c) => a + starsOf(c.st), 0), ru: rules('shanghai'), shl: fl, shn: fn }; },   // (2026-11-14: + the 10 scene courses, cs[<id>])
+    cube4: () => { const d = J('aicoding-cube4-pz') || {}; let pz = 0, st = 0; for (const k in d) if (k[0] !== '_' && d[k] && typeof d[k] === 'object') for (const i in d[k]) { const v = +d[k][i] || 0; if (v > 0) { pz++; st += v; } }
+      const L = J('aicoding-cube4-lessons') || {}; let ls = 0; for (const k in L) if ((+L[k] || 0) >= 75) ls++;
+      return { pz, st, pzMax: 180, ls, dl: daily('aicoding-cube4-daily'), rt: rated('atlas-rated-cube4'), ru: rules('cube4') }; },
     hitblow: () => { const d = J('aicoding-hitblow-pz3d') || {}; let pz = 0, st = 0; for (const k in d) if (k[0] !== '_' && d[k] && typeof d[k] === 'object') for (const i in d[k]) { const v = +d[k][i] || 0; if (v > 0) { pz++; st += v; } }   // (問題集 10 sets × 50, 2026-11-18)
       return { pz, st, pzMax: 500, dl: daily('aicoding-hitblow-daily'), rt: rated('atlas-rated-hitblow'), ru: rules('hitblow') }; },
     // (2026-11-17 ユーザー：ルールを読んでも学んだ実績が出ない) the 3D-only games had no reader at all: their rules course was never counted
