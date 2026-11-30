@@ -18,7 +18,7 @@ module.exports = K => {
   const W = ['Leste', 'Sul', 'Oeste', 'Norte'];
   const L = {
     cat: (...a) => a.filter(Boolean).join(' '),
-    seat: (seat, round) => `Rodada ${W[round]}: você é ${W[seat]}${seat === 0 ? ' (carteador)' : ''}.`,
+    seat: (seat, round) => `Rodada ${W[round]}: você é ${W[seat]}${seat === 0 ? ' (dealer)' : ''}.`,
     op: k => OP[k],
     open: k => ['f.qdPr', 'f.qdG', 'f.faster', 'f.more'].includes(k),
     planGood: (op, pl, fast, open, use, ends) => `${op} ${pl}${fast}${open ? use : cap(use)}. ${ends.join(' ')}`,
@@ -123,7 +123,7 @@ module.exports = K => {
     'm.worse': (J, d) => `Descartar ${t(J)} deixa você ${st(d)}.`,
     'h.vw': (i, Kp, C, kn, f2) => { const KN = { d: 'um dragão', r: 'o vento da rodada', s: 'seu vento de assento' }[kn];
       return [`${t(Kp)} e ${t(C)} são honras soltas, mas ${t(Kp)} é ${KN}: como pung, vale ${F(f2)} (2). ${t(C)} é um vento convidado, que como pung vale só 1, então sai primeiro.`,
-        `Mesma aceitação, valor diferente: ${KN} ${t(Kp)} dá ${F(f2)} (2) como pung; o vento convidado ${t(C)}, só 1. Fique com ${t(Kp)}.`][i]; },
+        `Mesmas peças úteis, valor diferente: ${KN} ${t(Kp)} dá ${F(f2)} (2) como pung; o vento convidado ${t(C)}, só 1. Fique com ${t(Kp)}.`][i]; },
     'h.vwWhy': (Kp, kn, f2) => `${t(Kp)} está igualmente solta, mas é ${{ d: 'um dragão', r: 'o vento da rodada', s: 'seu vento de assento' }[kn]}: um pung somaria ${F(f2)} (2), então guarde-a.`,
     'h.e1two': (A, v) => [`${and(A)} são honras soltas: qualquer uma pode sair.`, `Duas honras soltas: ${and(A)} precisam de mais duas cada, então qualquer uma pode sair.`][v],
     'h.e1one': (T, v) => [`${t(T)} é uma honra solta: precisa de mais duas iguais para formar uma combinação.`, `Honras não formam chows, então a ${t(T)} solta é a peça menos útil.`, `${t(T)} não se liga a nada. Solte-a em vez de esperar que se repita.`, `Uma peça numérica tem vizinhas; a honra ${t(T)} só faz par consigo mesma.`][v],
@@ -140,8 +140,8 @@ module.exports = K => {
     'h.e5s': (sd, J, lost, more, a0, v) => { const m = lost.length > 1 || more, Ls = ts(lost) + (more ? ' e outras' : '');
       return [`${isS(sd)}, então, se você descartar ${t(J)}, ${Ls} não ${m ? 'ajudam' : 'ajuda'} mais. Descartar ${t(a0)} mantém a mão mais ampla.`, `Olhe as formas: ${isS(sd)}, esperando ${Ls}. Guarde-a e descarte ${t(a0)}.`][v]; },
     'h.e5n': (a0, J, r, d, lost, more, nk, nkB, sd, v) => { const m = lost.length > 1 || more, Ls = ts(lost) + (more ? ' e outras' : '');
-      return [`Com ${t(a0)} e com ${t(J)} você continua ${st(d)}, mas sem ${t(J)}, ${Ls} não ${m ? 'ajudam' : 'ajuda'} mais.`, `Mesma distância, então compare a aceitação: descartar ${t(a0)} deixa ${nk} tipos úteis; descartar ${t(J)}, só ${nkB}.`, `${sd ? isS(sd) + ', e é a peça' : `${t(J)} é a peça`} que torna ${Ls} ${m ? 'úteis' : 'útil'}. Mesmo shanten, mas descartar ${t(a0)} mantém a mão mais ampla.`][v]; },
-    'm.e5': (a0, u, J, n, v) => [`Aceitação: ${u} descartando ${t(a0)}, ${n} descartando ${t(J)}.`, `${P(u, 'peça útil', 'peças úteis')} contra ${n}: ${u - n} a mais.`][v],
+      return [`Com ${t(a0)} e com ${t(J)} você continua ${st(d)}, mas sem ${t(J)}, ${Ls} não ${m ? 'ajudam' : 'ajuda'} mais.`, `Mesma distância, então compare as peças úteis: descartar ${t(a0)} deixa ${nk} tipos úteis; descartar ${t(J)}, só ${nkB}.`, `${sd ? isS(sd) + ', e é a peça' : `${t(J)} é a peça`} que torna ${Ls} ${m ? 'úteis' : 'útil'}. Mesmo shanten, mas descartar ${t(a0)} mantém a mão mais ampla.`][v]; },
+    'm.e5': (a0, u, J, n, v) => [`Peças úteis: ${u} descartando ${t(a0)}, ${n} descartando ${t(J)}.`, `${P(u, 'peça útil', 'peças úteis')} contra ${n}: ${u - n} a mais.`][v],
     'n.low': (w, low) => `Esperas: ${ts(w)}. Mas ${ts(low)} com descarte fica abaixo de 8: espere uma compra própria ou uma forma melhor.`,
     'n.wait': (w, u) => `Você está pronto, esperando ${ts(w)}: ${pc(u)}.`,
     'n.i': (A, d, f, u, v) => [`Descartando ${or(A)}, você continua ${st(d)}, com ${uk(u, false)}.`, `Depois de descartar ${or(A)}, ${pc(u)} ${u === 1 ? 'ajuda' : 'ajudam'}.`, `Descarte ${or(A)}: você está ${st(d)}, e ${pc(u)} fazem você avançar.`][v],
@@ -182,8 +182,8 @@ module.exports = K => {
     'e3.i0': '[4p 5p] — uma espera aberta — vira chow com qualquer 3p ou 6p: 8 peças. [4p 6p] ou [1p 2p] aceitam um só tipo: 4 peças. Guarde as formas mais amplas.',
     'e4.title': 'O mais perto de ficar pronto', 'e4.point': 'Conte o shanten', 'e4.bad': 'Para cada peça, conte o shanten depois de descartá-la.', 'e4.say': 'Aqui não há peças soltas. Conte o shanten e descarte uma.',
     'e4.i0': 'Quando nenhuma peça está solta, todas estão em alguma forma. Conte o shanten (peças que faltam para ficar pronto) após cada descarte e escolha a que o mantém mais baixo.',
-    'e5.title': 'Empate? Vale a aceitação', 'e5.point': 'Compare quantas peças ajudam', 'e5.bad': 'Compare quantos tipos e peças fazem você avançar após cada descarte.', 'e5.say': 'Todo descarte mantém a mesma distância. Qual deixa mais peças úteis?',
-    'e5.i0': 'Se todo descarte deixa o mesmo shanten, compare quantas peças fariam você avançar: a aceitação.',
+    'e5.title': 'Empate? Contam as peças úteis', 'e5.point': 'Compare quantas peças ajudam', 'e5.bad': 'Compare quantos tipos e peças fazem você avançar após cada descarte.', 'e5.say': 'Todo descarte mantém a mesma distância. Qual deixa mais peças úteis?',
+    'e5.i0': 'Se todo descarte deixa o mesmo shanten, compare quantas peças úteis fariam você avançar.',
   };
   return L;
 };

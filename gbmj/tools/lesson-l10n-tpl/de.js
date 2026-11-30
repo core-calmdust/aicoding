@@ -1,5 +1,5 @@
 // Deutsch: Begriffe wie i18n/de.js (Chow・Pung・Kong, Paar, Zeichen・Kreise・Bambus, Ehrensteine, bereit, „noch N bis bereit“, Ablegen/Selbst gezogen, Punkte). Du-Form, freundlich.
-// Wartformen als Neutrum (offenes Warten, Randwarten, Lückenwarten), damit Nominativ und Akkusativ gleich sind.
+// Wartformen: offene Wartestellung, Randwartestellung, Lückenwartestellung (feminin; Nominativ = Akkusativ).
 module.exports = K => {
   const { F, t, tl, ts, list, cap } = K;
   const P = (n, a, b) => `${n} ${n === 1 ? a : b}`;
@@ -8,14 +8,14 @@ module.exports = K => {
   const or = xs => list(xs.map(t), ' oder '), and = xs => list(xs.map(t), ' und ');
   const KIND = ['Zeichen', 'Kreise', 'Bambus', 'Winde', 'Drachen'];
   const KADJ = ['Zeichen-', 'Kreis-', 'Bambus-', 'Wind-', 'Drachen-'];
-  const gN = g => ({ pung: 'der Pung', chow: 'der Chow', pair: 'das Paar', pp: 'das Paar', ta: g.ry ? 'das offene Warten' : 'das Randwarten', ka: 'das Lückenwarten' })[g.g] + ' ' + tl(g.ts);   // Nominativ
-  const gA = g => gN(g).replace(/^der /, 'den ');   // Akkusativ
-  const gD = g => ({ pung: 'im Pung', chow: 'im Chow', pair: 'im Paar', pp: 'im Paar', ta: g.ry ? 'im offenen Warten' : 'im Randwarten', ka: 'im Lückenwarten' })[g.g] + ' ' + tl(g.ts);   // in + Dativ
+  const gN = g => ({ pung: 'der Pung', chow: 'der Chow', pair: 'das Paar', pp: 'das Paar', ta: g.ry ? 'die offene Wartestellung' : 'die Randwartestellung', ka: 'die Lückenwartestellung' })[g.g] + ' ' + tl(g.ts);   // Nominativ
+  const gA = g => gN(g).replace(/^der /, 'den ');   // (die/das bleiben)   // Akkusativ
+  const gD = g => ({ pung: 'im Pung', chow: 'im Chow', pair: 'im Paar', pp: 'im Paar', ta: g.ry ? 'in der offenen Wartestellung' : 'in der Randwartestellung', ka: 'in der Lückenwartestellung' })[g.g] + ' ' + tl(g.ts);   // in + Dativ
   const rest = r => r && r.length ? ` (${tl(r)} macht es fertig)` : '';
   const isS = sd => ({ pung: () => `${t(sd.J)} steckt in einem Pung`, pair: () => `${t(sd.J)} gehört zu einem Paar`, mid: () => `${t(sd.J)} ist die Mitte des Chows ${tl(sd.ts)}`, end: () => `${t(sd.J)} ist ein Ende des Chows ${tl(sd.ts)}`,
-    ry: () => `${t(sd.J)} steckt im offenen Warten ${tl(sd.ts)}`, pe: () => `${t(sd.J)} steckt im Randwarten ${tl(sd.ts)}`, ka: () => `${t(sd.J)} steckt im Lückenwarten ${tl(sd.ts)}` })[sd.k]();
+    ry: () => `${t(sd.J)} steckt in der offenen Wartestellung ${tl(sd.ts)}`, pe: () => `${t(sd.J)} steckt in der Randwartestellung ${tl(sd.ts)}`, ka: () => `${t(sd.J)} steckt in der Lückenwartestellung ${tl(sd.ts)}` })[sd.k]();
   // nach „Wirfst du ihn ab,“ (Verb zuerst, dann Subjekt)
-  const brk = sd => ({ pung: () => 'zerbricht ein Pung', pair: () => 'zerbricht ein Paar', mid: () => 'zerfällt der Chow', end: () => `bleibt nur ${tl(sd.rest || [])} übrig`, ry: () => 'zerbricht ein offenes Warten', pe: () => 'geht ein Randwarten verloren', ka: () => 'geht ein Lückenwarten verloren' })[sd.k]();
+  const brk = sd => ({ pung: () => 'zerbricht ein Pung', pair: () => 'zerbricht ein Paar', mid: () => 'zerfällt der Chow', end: () => `bleibt nur ${tl(sd.rest || [])} übrig`, ry: () => 'zerbricht eine offene Wartestellung', pe: () => 'geht eine Randwartestellung verloren', ka: () => 'geht eine Lückenwartestellung verloren' })[sd.k]();
   const uk = (n, r) => r ? P(n, 'Gewinnstein', 'Gewinnsteine') : P(n, 'nützlicher Stein', 'nützliche Steine');
   const ukD = (n, r) => r ? P(n, 'Gewinnstein', 'Gewinnsteinen') : P(n, 'nützlichem Stein', 'nützlichen Steinen');   // mit + Dativ
   const keep = k => k.r ? `mit ${or(k.A)} bist du bereit` : `mit ${or(k.A)} bist du ${sh(k.d)}`;
@@ -85,7 +85,7 @@ module.exports = K => {
     'u.suits': (x, f) => `${t(x)} passt zu ${F(f)}, gehört aber zu keinem Satz`,
     'u.none': (x, f) => `${t(x)} nützt ${F(f)} nichts`,
     'u.pph2': A => `die einzelnen ${and(A)} werden kein Pung`,
-    'u.pphRy': A => `brich das offene Warten ${tl(A)} auf und behalte die Paare: keiner der beiden wird ein Pung`,
+    'u.pphRy': A => `brich die offene Wartestellung ${tl(A)} auf und behalte die Paare: keiner der beiden wird ein Pung`,
     'u.qd2': (A, t3) => t3 ? `die dritten ${and(A)} sind beide übrig` : `die einzelnen ${and(A)} werden kein Paar`,
     'f.tie': (T, d, f, p, a0, tp) => `Auch mit dem Abwurf von ${t(T)} bist du für ${F(f)} ${sh(d)}, aber nur ${st(tp)} bringen dich voran (${p} ohne ${t(a0)}). `,
     'f.altA': (T, all, rx, tx) => `Wirfst du ${t(T)} ab, bist du mit vier Sätzen und einem Paar bereit (${P(all, 'Wartestein', 'Wartesteine')}), aber das bringt auf Abwurf nur ${rx} (${tx} selbst gezogen). `,
@@ -105,7 +105,7 @@ module.exports = K => {
     'e.plusR': (w, mx) => `Und du bist schon bereit auf ${ts(w)}, bis zu ${mx} auf Abwurf.`,
     'e.plusR0': (w, rx, tx) => `Der Form nach ist die Hand bereit, aber ${ts(w)} bringt auf Abwurf nur ${rx} (${tx} selbst gezogen).`,
     'b.wmq': 'Pro Sorte ein Satz oder das Paar. Such eine Sorte mit mehr Steinen, als sie braucht.',
-    'b.qd': 'Such einen Einzelstein oder den dritten von dreien – und behalte das Warten mit mehr übrigen Steinen.',
+    'b.qd': 'Such einen Einzelstein oder den dritten von dreien – und behalte die Wartestellung mit mehr übrigen Steinen.',
     'b.pph': 'Behalte die Paare und Pungs; finde den Stein, der nie ein Pung wird.',
     'b.blkX': f => `Leg die Chows für ${F(f)} fest und such dann den doppelten Stein, den du nicht brauchst.`,
     'b.blk': f => `Leg die Chows für ${F(f)} fest und such dann den Stein, der nirgends passt.`,
@@ -128,25 +128,25 @@ module.exports = K => {
     'm.worse': (J, d) => `Wirfst du ${t(J)} ab, bist du ${sh(d)}.`,
     'h.vw': (i, Kp, C, kn, f2) => { const KN = { d: 'ein Drache', r: 'der Rundenwind', s: 'dein Platzwind' }[kn];
       return [`${t(Kp)} und ${t(C)} sind beide einzelne Ehrensteine, aber ${t(Kp)} ist ${KN}: Als Pung bringt er ${F(f2)} (2). ${t(C)} ist ein Gastwind, als Pung nur 1 wert, also fliegt er zuerst.`,
-        `Gleiche Annahme, anderer Wert: ${t(Kp)} als ${{ d: 'Drache', r: 'Rundenwind', s: 'dein Platzwind' }[kn]} bringt als Pung ${F(f2)} (2), der Gastwind ${t(C)} nur 1. Behalte ${t(Kp)}.`][i]; },
+        `Gleich viele nützliche Steine, anderer Wert: ${t(Kp)} als ${{ d: 'Drache', r: 'Rundenwind', s: 'dein Platzwind' }[kn]} bringt als Pung ${F(f2)} (2), der Gastwind ${t(C)} nur 1. Behalte ${t(Kp)}.`][i]; },
     'h.vwWhy': (Kp, kn, f2) => `${t(Kp)} ist genauso allein, aber ${{ d: 'ein Drache', r: 'der Rundenwind', s: 'dein Platzwind' }[kn]}: Ein Pung brächte ${F(f2)} (2), also behalte ihn.`,
     'h.e1two': (A, v) => [`${and(A)} sind beide einzelne Ehrensteine – jeder darf gehen.`, `Zwei einzelne Ehrensteine: ${and(A)} brauchen je zwei weitere, also darf jeder gehen.`][v],
     'h.e1one': (T, v) => [`${t(T)} ist ein einzelner Ehrenstein: Er braucht zwei gleiche, um einen Satz zu bilden.`, `Ehrensteine bilden keine Chows, also ist der einzelne ${t(T)} der nutzloseste Stein.`, `${t(T)} verbindet sich mit nichts. Lass ihn gehen, statt auf einen zweiten zu warten.`, `Ein Zahlenstein hat Nachbarn; der Ehrenstein ${t(T)} passt nur zu sich selbst.`][v],
-    'h.e2mid': (J, pen, a0) => `Sogar der Randstein ${t(J)} zählt, wenn er das Randwarten ${tl(pen)} bildet; er bringt mehr als der einzelne ${t(a0)}, also fliegt diesmal der mittlere Stein.`,
+    'h.e2mid': (J, pen, a0) => `Sogar der Randstein ${t(J)} zählt, wenn er die Randwartestellung ${tl(pen)} bildet; er bringt mehr als der einzelne ${t(a0)}, also fliegt diesmal der mittlere Stein.`,
     'm.e2': (J, n, a0, u, r) => `Wirfst du ${t(J)} ab, bleiben ${uk(n, r)} (${u} mit ${t(a0)}).`,
-    'h.e2pen': (a0, pen, need, J, nn, rs, v) => [`${t(a0)} ist das Ende eines Randwartens, das nur eine Sorte annimmt; der einzelne ${t(J)} passt noch in ${nn} Chows (${rs.join(', ')}), also fliegt zuerst der Rand.`, `Ein Randwarten ist eng, auch wenn es verbunden ist: Wirf ${t(a0)} ab und behalte ${t(J)}, der in ${nn} Chows passt.`][v],
+    'h.e2pen': (a0, pen, need, J, nn, rs, v) => [`${t(a0)} ist das Ende einer Randwartestellung, die nur eine Sorte annimmt; der einzelne ${t(J)} passt noch in ${nn} Chows (${rs.join(', ')}), also fliegt zuerst der Rand.`, `Eine Randwartestellung ist eng, auch wenn sie verbunden ist: Wirf ${t(a0)} ab und behalte ${t(J)}, der in ${nn} Chows passt.`][v],
     'h.e2lone': (a0, J, an, edge, tn, rs, nn, v) => [`${t(a0)} und ${t(J)} sind beide allein, aber die ${an} passt nur in ${edge}, die ${tn} dagegen in ${rs.join(', ')}.`, `Der Randstein ${t(a0)} ergibt nur ${edge}; ${t(J)} kann ${rs.join(', ')} ergeben.`, `Von zwei Einzelsteinen fliegt zuerst der Rand: ${t(a0)} passt nur in ${edge}, ${t(J)} in ${rs.join(', ')}.`][v],
-    'h.e3': (b, r, J, v) => [`Du hast ${gA(b)} aufgelöst und ${gA(r)} behalten. Der Abwurf von ${t(J)} würde dieses offene Warten zerbrechen.`, `${cap(gN(b))} nimmt nur eine Sorte an; der Abwurf von ${t(J)} würde ${gA(r)} zerbrechen, das zwei annimmt.`, `Das offene Warten ${tl(r.ts)} nimmt zwei Sorten an, also bleibt ${t(J)}, und ${gN(b)} fliegt.`][v],
+    'h.e3': (b, r, J, v) => [`Du hast ${gA(b)} aufgelöst und ${gA(r)} behalten. Der Abwurf von ${t(J)} würde diese offene Wartestellung zerbrechen.`, `${cap(gN(b))} nimmt nur eine Sorte an; der Abwurf von ${t(J)} würde ${gA(r)} zerbrechen, die zwei annimmt.`, `Die offene Wartestellung ${tl(r.ts)} nimmt zwei Sorten an, also bleibt ${t(J)}, und ${gN(b)} fliegt.`][v],
     'm.e3a': (a0, u, J, n, r) => `Wirfst du ${t(a0)} ab, bleiben ${uk(u, r)}; bei ${t(J)} nur ${n}.`,
-    'm.e3b': (a0, u, s0, n0, J, n, r) => `Wirfst du ${t(a0)} ab, bleiben ${uk(u, r)}; der Nächstbeste, ${t(s0)}, lässt ${n0}, und ${t(J)} (der das offene Warten zerbricht) ${n}.`,
+    'm.e3b': (a0, u, s0, n0, J, n, r) => `Wirfst du ${t(a0)} ab, bleiben ${uk(u, r)}; der Nächstbeste, ${t(s0)}, lässt ${n0}, und ${t(J)} (der die offene Wartestellung zerbricht) ${n}.`,
     'h.e4r': (a0, sd, v) => [`Keine Einzelsteine, aber Stein für Stein gezählt macht dich ${t(a0)} bereit.`, `${sd ? isS(sd) : `${t(a0)} steckt in einer Form`}, und trotzdem macht dich sein Abwurf bereit.`][v],
     'h.e4o': (a0, d, f, sd, v) => [`Hier gibt es keine Einzelsteine, also zähl die Shanten: Mit dem Abwurf von ${t(a0)} bist du weiter ${sh(d)}.`, `${sd ? isS(sd) : `${t(a0)} steckt in einer Form`}, und trotzdem bist du nach seinem Abwurf weiter ${sh(d)}; jeder andere Abwurf wirft dich zurück.`, `Zähl Stein für Stein: Nur mit ${t(a0)} bist du weiter ${sh(d)}.`][v],
     'h.e4n': (a0, d, f, sd, v) => [`Hier gibt es keine Einzelsteine, also zähl die Shanten: Mit dem Abwurf von ${t(a0)} bist du weiter ${sh(d)}.`, `${sd ? isS(sd) : `${t(a0)} steckt in einer Form`}, und trotzdem bist du nach seinem Abwurf weiter ${sh(d)}.`, `Zähl Stein für Stein: Mit ${t(a0)} bist du weiter ${sh(d)} und hast die meisten nützlichen Steine.`][v],
     'h.e5s': (sd, J, lost, more, a0, v) => { const m = lost.length > 1 || more, Ls = ts(lost) + (more ? ' und weitere' : '');
       return [`${isS(sd)}, also ${m ? 'helfen' : 'hilft'} dir ${Ls} nach dem Abwurf von ${t(J)} nicht mehr. Der Abwurf von ${t(a0)} hält die Hand breiter.`, `Schau auf die Formen: ${isS(sd)} und wartet auf ${Ls}. Behalte ihn und wirf ${t(a0)} ab.`][v]; },
     'h.e5n': (a0, J, r, d, lost, more, nk, nkB, sd, v) => { const m = lost.length > 1 || more, Ls = ts(lost) + (more ? ' und weitere' : '');
-      return [`Mit ${t(a0)} wie mit ${t(J)} bist du ${sh(d)}, aber ohne ${t(J)} ${m ? 'helfen' : 'hilft'} ${Ls} nicht mehr.`, `Gleicher Abstand, also vergleich die Annahme: Der Abwurf von ${t(a0)} lässt ${nk} nützliche Sorten, der von ${t(J)} nur ${nkB}.`, `${sd ? isS(sd) + ' und ist der Stein' : `${t(J)} ist der Stein`}, der ${Ls} nützlich macht. Gleiche Shanten, aber der Abwurf von ${t(a0)} hält die Hand breiter.`][v]; },
-    'm.e5': (a0, u, J, n, v) => [`Annahme: ${u} ohne ${t(a0)}, ${n} ohne ${t(J)}.`, `${P(u, 'nützlicher Stein', 'nützliche Steine')} gegen ${n} – ${u - n} mehr.`][v],
+      return [`Mit ${t(a0)} wie mit ${t(J)} bist du ${sh(d)}, aber ohne ${t(J)} ${m ? 'helfen' : 'hilft'} ${Ls} nicht mehr.`, `Gleicher Abstand, also vergleich die nützlichen Steine: Der Abwurf von ${t(a0)} lässt ${nk} nützliche Sorten, der von ${t(J)} nur ${nkB}.`, `${sd ? isS(sd) + ' und ist der Stein' : `${t(J)} ist der Stein`}, der ${Ls} nützlich macht. Gleiche Shanten, aber der Abwurf von ${t(a0)} hält die Hand breiter.`][v]; },
+    'm.e5': (a0, u, J, n, v) => [`Nützliche Steine: ${u} ohne ${t(a0)}, ${n} ohne ${t(J)}.`, `${P(u, 'nützlicher Stein', 'nützliche Steine')} gegen ${n} – ${u - n} mehr.`][v],
     'n.low': (w, low) => `Wartesteine: ${ts(w)}. Aber ${ts(low)} bleibt auf Abwurf unter 8 – warte auf einen selbst gezogenen Stein oder eine bessere Form.`,
     'n.wait': (w, u) => `Du bist bereit und wartest auf ${ts(w)}: ${st(u)}.`,
     'n.i': (A, d, f, u, v) => [`Mit dem Abwurf von ${or(A)} bist du weiter ${sh(d)}, mit ${ukD(u, false)}.`, `Nach dem Abwurf von ${or(A)} ${u === 1 ? 'hilft' : 'helfen'} ${st(u)}.`, `Wirf ${or(A)} ab: Du bist ${sh(d)}, und ${st(u)} bringen dich voran.`][v],
@@ -183,12 +183,12 @@ module.exports = K => {
     'e1.i1': 'Einen Stein vor bereit nennt man „1-Shanten“, zwei Steine „2-Shanten“. Hier zählen wir für vier Sätze und ein Paar.',
     'e2.title': 'Ränder vor der Mitte', 'e2.point': 'Eine 1 oder 9 passt nur in einen Chow', 'e2.bad': 'Vergleich die einzelnen Zahlensteine und finde die 1 oder 9.', 'e2.say': 'Zwei einzelne Zahlensteine. Welcher fliegt zuerst?',
     'e2.i0': 'Eine 1 oder 9 passt nur in einen Chow (123 oder 789). Bei zwei Einzelsteinen lass den Randstein vor dem mittleren gehen.',
-    'e3.title': 'Offenes Warten behalten', 'e3.point': 'Offenes Warten nimmt 8 Steine an, Lückenwarten 4', 'e3.bad': 'Such eine Lücken- oder Randform und brich die auf, die weniger Steine annimmt.', 'e3.say': 'Offenes Warten oder Lückenwarten – was brichst du auf?',
-    'e3.i0': '[4p 5p] – ein offenes Warten – wird mit jeder 3p oder 6p zum Chow: 8 Steine. [4p 6p] oder [1p 2p] nehmen nur eine Sorte an: 4 Steine. Behalte die breiteren Formen.',
+    'e3.title': 'Offene Wartestellungen behalten', 'e3.point': 'Offene Wartestellung nimmt 8 Steine an, Lückenwartestellung 4', 'e3.bad': 'Such eine Lücken- oder Randform und brich die auf, die weniger Steine annimmt.', 'e3.say': 'Offene Wartestellung oder Lückenwartestellung – was brichst du auf?',
+    'e3.i0': '[4p 5p] – eine offene Wartestellung – wird mit jeder 3p oder 6p zum Chow: 8 Steine. [4p 6p] oder [1p 2p] nehmen nur eine Sorte an: 4 Steine. Behalte die breiteren Formen.',
     'e4.title': 'Am nächsten an bereit', 'e4.point': 'Shanten zählen', 'e4.bad': 'Zähl für jeden Stein die Shanten nach seinem Abwurf.', 'e4.say': 'Keine Einzelsteine hier. Zähl die Shanten und wirf einen ab.',
     'e4.i0': 'Wenn kein Stein allein steht, steckt jeder in einer Form. Zähl nach jedem Abwurf die Shanten (Steine bis bereit) und nimm den, der sie am niedrigsten hält.',
-    'e5.title': 'Bei Gleichstand zählt die Annahme', 'e5.point': 'Vergleichen, wie viele Steine helfen', 'e5.bad': 'Vergleich, wie viele Sorten und Steine dich nach jedem Abwurf voranbringen.', 'e5.say': 'Jeder Abwurf hält denselben Abstand. Welcher lässt die meisten nützlichen Steine?',
-    'e5.i0': 'Wenn jeder Abwurf dieselben Shanten lässt, vergleich, wie viele Steine dich voranbringen würden – die Annahme.',
+    'e5.title': 'Bei Gleichstand zählen die nützlichen Steine', 'e5.point': 'Vergleichen, wie viele Steine helfen', 'e5.bad': 'Vergleich, wie viele Sorten und Steine dich nach jedem Abwurf voranbringen.', 'e5.say': 'Jeder Abwurf hält denselben Abstand. Welcher lässt die meisten nützlichen Steine?',
+    'e5.i0': 'Wenn jeder Abwurf dieselben Shanten lässt, vergleich, wie viele nützliche Steine dich voranbringen würden.',
   };
   return L;
 };

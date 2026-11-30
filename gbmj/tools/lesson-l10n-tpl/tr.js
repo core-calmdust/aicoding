@@ -9,12 +9,12 @@ module.exports = K => {
   const tT = x => `${t(x)} taşı`, orT = xs => or(xs) + ' taşı';
   const KIND = ['Karakter', 'Daire', 'Bambu', 'rüzgâr', 'ejderha'];
   const gN = g => tl(g.ts) + ' ' + ({ pung: 'pung', chow: 'chow', pair: 'çifti', pp: 'çifti', ta: g.ry ? 'açık bekleyişi' : 'kenar bekleyişi', ka: 'kapalı bekleyişi' })[g.g];
-  const gIn = g => tl(g.ts) + ' ' + ({ pung: "pung'unda", chow: "chow'unda", pair: 'çiftinde', pp: 'çiftinde', ta: g.ry ? 'açık bekleyişinde' : 'kenar bekleyişinde', ka: 'kapalı bekleyişinde' })[g.g];
-  const gAcc = g => tl(g.ts) + ' ' + ({ pung: "pung'unu", chow: "chow'unu", pair: 'çiftini', pp: 'çiftini', ta: g.ry ? 'açık bekleyişini' : 'kenar bekleyişini', ka: 'kapalı bekleyişini' })[g.g];
+  const gIn = g => tl(g.ts) + ' ' + ({ pung: "pungunda", chow: "chowunda", pair: 'çiftinde', pp: 'çiftinde', ta: g.ry ? 'açık bekleyişinde' : 'kenar bekleyişinde', ka: 'kapalı bekleyişinde' })[g.g];
+  const gAcc = g => tl(g.ts) + ' ' + ({ pung: "pungunu", chow: "chowunu", pair: 'çiftini', pp: 'çiftini', ta: g.ry ? 'açık bekleyişini' : 'kenar bekleyişini', ka: 'kapalı bekleyişini' })[g.g];
   const rest = r => r && r.length ? ` (${tl(r)} gelirse tamamlanır)` : '';
-  const isS = sd => ({ pung: () => `${tT(sd.J)} bir pung'un parçası`, pair: () => `${tT(sd.J)} bir çiftin parçası`, mid: () => `${tT(sd.J)} ${tl(sd.ts)} chow'unun ortası`, end: () => `${tT(sd.J)} ${tl(sd.ts)} chow'unun bir ucu`,
+  const isS = sd => ({ pung: () => `${tT(sd.J)} bir pungun parçası`, pair: () => `${tT(sd.J)} bir çiftin parçası`, mid: () => `${tT(sd.J)} ${tl(sd.ts)} chowunun ortası`, end: () => `${tT(sd.J)} ${tl(sd.ts)} chowunun bir ucu`,
     ry: () => `${tT(sd.J)} ${tl(sd.ts)} açık bekleyişinde`, pe: () => `${tT(sd.J)} ${tl(sd.ts)} kenar bekleyişinde`, ka: () => `${tT(sd.J)} ${tl(sd.ts)} kapalı bekleyişinde` })[sd.k]();
-  const brk = sd => ({ pung: () => "pung'u bozar", pair: () => 'çifti bozar', mid: () => "chow'u ikiye böler", end: () => `geriye sadece ${tl(sd.rest || [])} bırakır`, ry: () => 'açık bekleyişi bozar', pe: () => 'kenar bekleyişini kaybettirir', ka: () => 'kapalı bekleyişi kaybettirir' })[sd.k]();
+  const brk = sd => ({ pung: () => "pungu bozar", pair: () => 'çifti bozar', mid: () => "chowu ikiye böler", end: () => `geriye sadece ${tl(sd.rest || [])} bırakır`, ry: () => 'açık bekleyişi bozar', pe: () => 'kenar bekleyişini kaybettirir', ka: () => 'kapalı bekleyişi kaybettirir' })[sd.k]();
   const uk = (n, r) => r ? `${n} kazandıran taş` : `${n} işe yarar taş`;
   const keep = k => k.r ? `${orT(k.A)} atılırsa hazırsın` : `${orT(k.A)} atılırsa ${kalir(k.d)}`;
   const OP = ['Doğru!', 'Aynen öyle!', 'Tam isabet!', 'Harika!', 'İyi seçim!', 'Güzel oynadın!'];
@@ -46,8 +46,8 @@ module.exports = K => {
         case 'pair': return `Çiftini kaybedersin: ${N} için ${kal(d)}.`;
         case 'pp2': return `Bir çift bozulur: ${N} için ${kal(d)}.`;
         case 'ta': return `Neredeyse hazır bir seti kaybedersin: ${N} için ${kal(d)}.`;
-        case 'pung': return `Pung'u bozarsan ${N} için ${kal(d)}.`;
-        case 'pp': return `Olası bir pung'u kaybedersin: ${N} için ${kal(d)}.`;
+        case 'pung': return `Pungu bozarsan ${N} için ${kal(d)}.`;
+        case 'pp': return `Olası bir pungu kaybedersin: ${N} için ${kal(d)}.`;
         case 'qdp': return `Birini atmak bir çifti götürür: ${N} için ${kal(d)}.`;
         case 'qd4': return `Onları bozmak bir çifti götürür: ${N} için ${kal(d)}.`;
         case 'kind': return `O tür elden gider: ${N} için ${kal(d)}.`;
@@ -68,8 +68,8 @@ module.exports = K => {
     'w.fast2': (n, c) => `Bunu atmak en çok işe yarar taşı bırakır (${n}), ama ${K.lc(c)}`,
     'w.keep1': (s, c) => `Atsan da ${kalir(s)}, ama ${K.lc(c)}`,
     'w.keep2': (s, f, d) => `Elin geneli yine ${st(s)}, ama ${F(f)} için ${kal(d)}.`,
-    'w.chowMid': (J, g, f, d) => `${tT(J)} ${tl(g)} chow'unun ortası; o olmadan chow bölünür ve ${F(f)} için ${kal(d)}.`,
-    'w.chowEnd': (J, g, r, f, d) => `${tT(J)} atılırsa ${tl(g)} chow'u ${tl(r)} olarak kalır; ${F(f)} için ${kal(d)}.`,
+    'w.chowMid': (J, g, f, d) => `${tT(J)} ${tl(g)} chowunun ortası; o olmadan chow bölünür ve ${F(f)} için ${kal(d)}.`,
+    'w.chowEnd': (J, g, r, f, d) => `${tT(J)} atılırsa ${tl(g)} chowu ${tl(r)} olarak kalır; ${F(f)} için ${kal(d)}.`,
     'w.reqMid': (J, g, f, d) => `${tT(J)}, ${F(f)} dizisi ${tl(g)} içinde ortadaki taş; o olmadan dizi ikiye bölünür ve ${kal(d)}.`,
     'w.reqEnd': (J, g, r, f, d) => `${tT(J)} atılırsa ${tl(g)} dizin ${tl(r)} olarak kalır; ${F(f)} için ${kal(d)}.`,
     'w.reqEnd2': (J, g, r, f, d) => `${tT(J)} olmadan ${tl(g)} dizin ${tl(r)} olarak kalır ve ${F(f)} için ${kal(d)}.`,
@@ -126,7 +126,7 @@ module.exports = K => {
     'm.worse': (J, d) => `${tT(J)} atılırsa ${kal(d)}.`,
     'h.vw': (i, Kp, C, kn, f2) => { const KN = { d: 'bir ejderha', r: 'turun rüzgârı', s: 'kendi yer rüzgârın' }[kn];
       return [`${t(Kp)} ve ${t(C)} ikisi de tek onur taşı, ama ${tT(Kp)} ${KN}: pung olursa ${F(f2)} (2) getirir. ${tT(C)} misafir rüzgâr; pung olsa da sadece 1 eder, o yüzden önce o gider.`,
-        `Kabul aynı, değer farklı: ${KN} olan ${t(Kp)} pung olunca ${F(f2)} (2) getirir, misafir rüzgâr ${t(C)} sadece 1. ${tT(Kp)} kalsın.`][i]; },
+        `İşe yarar taş sayısı aynı, değer farklı: ${KN} olan ${t(Kp)} pung olunca ${F(f2)} (2) getirir, misafir rüzgâr ${t(C)} sadece 1. ${tT(Kp)} kalsın.`][i]; },
     'h.vwWhy': (Kp, kn, f2) => `${tT(Kp)} de tek, ama ${{ d: 'bir ejderha', r: 'turun rüzgârı', s: 'kendi yer rüzgârın' }[kn]}: pung olursa ${F(f2)} (2) ekler, o yüzden tut.`,
     'h.e1two': (A, v) => [`${and(A)} ikisi de tek onur taşı — hangisi giderse gitsin.`, `İki tek onur taşı: ${and(A)} için ikişer taş daha lazım, yani hangisi giderse aynı.`][v],
     'h.e1one': (T, v) => [`${tT(T)} tek bir onur taşı: set olması için iki aynısı daha gerekir.`, `Onur taşları dizi yapmaz, o yüzden tek ${tT(T)} en az işe yarar taş.`, `${tT(T)} hiçbir şeye bağlanmıyor. Eşini beklemek yerine bırak gitsin.`, `Sayı taşlarının komşuları vardır; ${t(T)} onur taşı ise yalnızca kendisiyle eşleşir.`][v],
@@ -143,8 +143,8 @@ module.exports = K => {
     'h.e5s': (sd, J, lost, more, a0, v) => { const Ls = ts(lost) + (more ? ' ve diğerleri' : '');
       return [`${isS(sd)}; bu yüzden ${tT(J)} atılırsa ${Ls} artık işe yaramaz. ${tT(a0)} atılırsa el daha geniş kalır.`, `Biçimlere bak: ${isS(sd)} ve ${Ls} bekliyor. Onu tut, ${tT(a0)} taşını at.`][v]; },
     'h.e5n': (a0, J, r, d, lost, more, nk, nkB, sd, v) => { const Ls = ts(lost) + (more ? ' ve diğerleri' : '');
-      return [`${tT(a0)} de ${tT(J)} de atılsa durum ${st(d)}, ama ${tT(J)} olmadan ${Ls} artık işe yaramaz.`, `Mesafe aynı, o hâlde kabulü karşılaştır: ${tT(a0)} atılırsa ${nk} tür işe yarar, ${tT(J)} atılırsa sadece ${nkB}.`, `${sd ? isS(sd) + '; ' : ''}${Ls} taşlarını işe yarar kılan ${tT(J)}. Shanten aynı, ama ${tT(a0)} atılırsa el daha geniş kalır.`][v]; },
-    'm.e5': (a0, u, J, n, v) => [`Kabul: ${tT(a0)} atılırsa ${u}, ${tT(J)} atılırsa ${n}.`, `${n} taşa karşı ${u} işe yarar taş — ${u - n} fazla.`][v],
+      return [`${tT(a0)} de ${tT(J)} de atılsa durum ${st(d)}, ama ${tT(J)} olmadan ${Ls} artık işe yaramaz.`, `Mesafe aynı, o hâlde işe yarar taşları karşılaştır: ${tT(a0)} atılırsa ${nk} tür işe yarar, ${tT(J)} atılırsa sadece ${nkB}.`, `${sd ? isS(sd) + '; ' : ''}${Ls} taşlarını işe yarar kılan ${tT(J)}. Shanten aynı, ama ${tT(a0)} atılırsa el daha geniş kalır.`][v]; },
+    'm.e5': (a0, u, J, n, v) => [`İşe yarar taşlar: ${tT(a0)} atılırsa ${u}, ${tT(J)} atılırsa ${n}.`, `${n} taşa karşı ${u} işe yarar taş — ${u - n} fazla.`][v],
     'n.low': (w, low) => `Bekleyişler: ${ts(w)}. Ama ${ts(low)} atılan taşla 8'in altında kalır — kendi çekişini ya da daha iyi bir biçimi bekle.`,
     'n.wait': (w, u) => `Hazırsın, ${ts(w)} bekliyorsun: ${u} taş.`,
     'n.i': (A, d, f, u, v) => [`${orT(A)} atılırsa ${kalir(d)}, ${uk(u, false)} var.`, `${orT(A)} atıldıktan sonra ${u} taş işe yarar.`, `${orT(A)} at: ${st(d)}, eli ilerleten ${u} taş var.`][v],

@@ -121,7 +121,7 @@ module.exports = K => {
     'm.worse': (J, d) => `Membuang ${t(J)} membuatmu ${st(d)}.`,
     'h.vw': (i, Kp, C, kn, f2) => { const KN = { d: 'naga', r: 'angin ronde', s: 'angin kursimu' }[kn];
       return [`${t(Kp)} dan ${t(C)} sama-sama ubin kehormatan tunggal, tapi ${t(Kp)} adalah ${KN}: sebagai pung nilainya ${F(f2)} (2). ${t(C)} angin tamu, sebagai pung hanya 1, jadi dibuang lebih dulu.`,
-        `Penerimaannya sama, nilainya beda: ${KN} ${t(Kp)} memberi ${F(f2)} (2) sebagai pung, angin tamu ${t(C)} hanya 1. Simpan ${t(Kp)}.`][i]; },
+        `Ubin bergunanya sama, nilainya beda: ${KN} ${t(Kp)} memberi ${F(f2)} (2) sebagai pung, angin tamu ${t(C)} hanya 1. Simpan ${t(Kp)}.`][i]; },
     'h.vwWhy': (Kp, kn, f2) => `${t(Kp)} sama-sama sendirian, tapi ia ${{ d: 'naga', r: 'angin ronde', s: 'angin kursimu' }[kn]}: pung-nya menambah ${F(f2)} (2), jadi simpan.`,
     'h.e1two': (A, v) => [`${and(A)} sama-sama ubin kehormatan tunggal — yang mana pun boleh dibuang.`, `Dua ubin kehormatan tunggal: ${and(A)} masing-masing butuh dua lagi, jadi yang mana pun boleh dibuang.`][v],
     'h.e1one': (T, v) => [`${t(T)} adalah ubin kehormatan tunggal: butuh dua yang sama lagi untuk jadi set.`, `Ubin kehormatan tidak bisa jadi chow, jadi ${t(T)} yang sendirian adalah ubin paling tak berguna.`, `${t(T)} tidak tersambung ke apa pun. Lepaskan saja daripada menunggu kembarannya.`, `Ubin angka punya tetangga; ubin kehormatan ${t(T)} hanya berpasangan dengan dirinya sendiri.`][v],
@@ -138,8 +138,8 @@ module.exports = K => {
     'h.e5s': (sd, J, lost, more, a0, v) => { const Ls = ts(lost) + (more ? ' dan lainnya' : '');
       return [`${isS(sd)}, jadi kalau ${t(J)} dibuang, ${Ls} tidak berguna lagi. Membuang ${t(a0)} menjaga tangan lebih lebar.`, `Lihat bentuknya: ${isS(sd)}, menunggu ${Ls}. Simpan itu dan buang ${t(a0)}.`][v]; },
     'h.e5n': (a0, J, r, d, lost, more, nk, nkB, sd, v) => { const Ls = ts(lost) + (more ? ' dan lainnya' : '');
-      return [`Dengan ${t(a0)} maupun ${t(J)} kamu tetap ${st(d)}, tapi tanpa ${t(J)}, ${Ls} tidak berguna lagi.`, `Jaraknya sama, jadi bandingkan penerimaan: membuang ${t(a0)} menyisakan ${nk} jenis yang berguna, membuang ${t(J)} hanya ${nkB}.`, `${sd ? isS(sd) + ', dan itulah ubin' : `${t(J)} adalah ubin`} yang membuat ${Ls} berguna. Shanten sama, tapi membuang ${t(a0)} menjaga tangan lebih lebar.`][v]; },
-    'm.e5': (a0, u, J, n, v) => [`Penerimaan: ${u} kalau ${t(a0)} dibuang, ${n} kalau ${t(J)} dibuang.`, `${u} ubin berguna lawan ${n} — ${u - n} lebih banyak.`][v],
+      return [`Dengan ${t(a0)} maupun ${t(J)} kamu tetap ${st(d)}, tapi tanpa ${t(J)}, ${Ls} tidak berguna lagi.`, `Jaraknya sama, jadi bandingkan ubin berguna: membuang ${t(a0)} menyisakan ${nk} jenis yang berguna, membuang ${t(J)} hanya ${nkB}.`, `${sd ? isS(sd) + ', dan itulah ubin' : `${t(J)} adalah ubin`} yang membuat ${Ls} berguna. Shanten sama, tapi membuang ${t(a0)} menjaga tangan lebih lebar.`][v]; },
+    'm.e5': (a0, u, J, n, v) => [`Ubin berguna: ${u} kalau ${t(a0)} dibuang, ${n} kalau ${t(J)} dibuang.`, `${u} ubin berguna lawan ${n} — ${u - n} lebih banyak.`][v],
     'n.low': (w, low) => `Tunggu: ${ts(w)}. Tapi ${ts(low)} dari buangan di bawah 8 — tunggu ambil sendiri atau bentuk yang lebih baik.`,
     'n.wait': (w, u) => `Kamu siap, menunggu ${ts(w)}: ${ub(u)}.`,
     'n.i': (A, d, f, u, v) => [`Membuang ${or(A)} membuatmu tetap ${st(d)}, dengan ${uk(u, false)}.`, `Setelah membuang ${or(A)}, ${ub(u)} berguna.`, `Buang ${or(A)}: kamu ${st(d)}, dan ${ub(u)} memajukan tanganmu.`][v],
@@ -171,7 +171,7 @@ module.exports = K => {
     'p10.i1': 'Ubin ganda sering milik chow yang saling tumpang tindih. Simpan, dan buang yang tidak cocok.',
     'p11.title': 'Mengejar Upper Four', 'p11.point': 'Hanya 6 sampai 9: 12 poin',
     'p11.i0': 'Upper Four hanya memakai ubin angka 6, 7, 8, dan 9 — tanpa ubin kehormatan, tanpa yang 5 ke bawah. Nilainya 12.', 'p11.i1': 'Jenis apa pun boleh. Buang ubin 5 ke bawah dan ubin kehormatan.',
-    'e1.title': 'Kehormatan tunggal dulu', 'e1.point': 'Ubin kehormatan tunggal sulit dipakai', 'e1.bad': 'Cari ubin kehormatan yang hanya kamu pegang satu.', 'e1.say': 'Ada ubin kehormatan tunggal? Buang ubin yang paling tak berguna.',
+    'e1.title': 'Ubin kehormatan tunggal dulu', 'e1.point': 'Ubin kehormatan tunggal sulit dipakai', 'e1.bad': 'Cari ubin kehormatan yang hanya kamu pegang satu.', 'e1.say': 'Ada ubin kehormatan tunggal? Buang ubin yang paling tak berguna.',
     'e1.i0': 'Sebelum menentukan fan, majukan saja tanganmu. Ubin kehormatan tidak bisa jadi chow, jadi ubin kehormatan tunggal adalah ubin paling tak berguna.',
     'e1.i1': 'Kurang satu ubin menuju siap disebut "1-shanten", kurang dua "2-shanten". Di sini kita menghitung untuk empat set dan satu pasangan.',
     'e2.title': 'Tepi sebelum tengah', 'e2.point': '1 atau 9 hanya masuk satu chow', 'e2.bad': 'Bandingkan ubin angka yang sendirian dan cari 1 atau 9.', 'e2.say': 'Dua ubin angka sendirian. Mana yang dibuang dulu?',
@@ -180,8 +180,8 @@ module.exports = K => {
     'e3.i0': '[4p 5p] — tunggu terbuka — jadi chow dengan 3p atau 6p mana pun: 8 ubin. [4p 6p] atau [1p 2p] hanya menerima satu jenis: 4 ubin. Simpan bentuk yang lebih lebar.',
     'e4.title': 'Paling dekat ke siap', 'e4.point': 'Hitung shanten', 'e4.bad': 'Untuk tiap ubin, hitung shanten setelah membuangnya.', 'e4.say': 'Tidak ada ubin sendirian di sini. Hitung shanten dan buang satu.',
     'e4.i0': 'Kalau tidak ada ubin yang sendirian, setiap ubin ada di dalam suatu bentuk. Hitung shanten (berapa ubin lagi menuju siap) setelah tiap buangan, dan pilih yang membuatnya paling rendah.',
-    'e5.title': 'Seri? Lihat penerimaan', 'e5.point': 'Bandingkan berapa ubin yang membantu', 'e5.bad': 'Bandingkan berapa jenis dan berapa ubin yang memajukanmu setelah tiap buangan.', 'e5.say': 'Setiap buangan menyisakan jarak yang sama. Mana yang menyisakan ubin berguna terbanyak?',
-    'e5.i0': 'Kalau setiap buangan menyisakan shanten yang sama, bandingkan berapa ubin yang akan memajukanmu — itulah penerimaan.',
+    'e5.title': 'Seri? Hitung ubin berguna', 'e5.point': 'Bandingkan berapa ubin yang membantu', 'e5.bad': 'Bandingkan berapa jenis dan berapa ubin yang memajukanmu setelah tiap buangan.', 'e5.say': 'Setiap buangan menyisakan jarak yang sama. Mana yang menyisakan ubin berguna terbanyak?',
+    'e5.i0': 'Kalau setiap buangan menyisakan shanten yang sama, bandingkan berapa ubin berguna yang akan memajukanmu.',
   };
   return L;
 };
