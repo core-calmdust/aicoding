@@ -5,7 +5,7 @@ module.exports = K => {
   const P = n => n === 1 ? '1 point' : n + ' points', T = n => n === 1 ? '1 tuile' : n + ' tuiles', FLW = n => n === 1 ? '1 fleur' : n + ' fleurs';
   const fl = f => K.items(f).map(x => x.name + (x.n > 1 ? ' ×' + x.n : '') + ' (' + x.p + ')').join(', ');
   const or = xs => K.list(xs.map(t), ' ou ');
-  const W = ['Est', 'Sud', 'Ouest', 'Nord'];
+  const W = ['Est', 'Sud', 'Ouest', 'Nord'], TW = ['de l’Est', 'du Sud', 'de l’Ouest', 'du Nord'];
   const OP = ['Juste !', 'Exactement !', 'Parfait !', 'Bien joué !', 'Bon choix !', 'Bravo !'];
   const WHO = ['', 'le joueur de droite', 'le joueur d\'en face', 'le joueur de gauche'];
   const HINT = {
@@ -13,20 +13,20 @@ module.exports = K => {
     79: 'vous attendiez seulement la tuile de la paire.', 78: 'vous attendiez seulement la tuile du milieu.', 77: 'vous attendiez seulement la tuile extérieure de 12 ou 89.', 70: 'deux familles ont le même chow.', 69: 'une famille a deux fois le même chow.',
     71: 'deux chows se suivent sur six tuiles dans une famille.', 72: 'une famille a 123 et 789.', 63: 'quatre chows et une paire de chiffres font All Chows.', 68: 'il n\'y a ni 1, ni 9, ni honneur.', 64: 'les quatre exemplaires d\'une tuile sont utilisés sans kong.',
     66: 'deux pungs ont été faits sans annonce.', 59: 'tout pung de dragons l\'a.', 49: 'il y a quatre pungs.', 50: 'une seule famille plus des honneurs.', 51: 'les chows des trois familles montent d\'un cran à chaque fois.', 52: 'les cinq sortes sont là.',
-    56: 'une pioche sans annonce, c\'est Fully Concealed Hand.', 65: 'deux familles ont le même pung.', 80: 'une pioche après annonce donne Self-Drawn (1).', 54: 'il y a deux pungs de dragons.', 60: 'c\'est un pung du vent du tour.', 61: 'c\'est un pung de votre vent de place.',
+    56: 'une pioche sans annonce, c\'est Fully Concealed Hand.', 65: 'deux familles ont le même pung.', 80: 'une pioche après annonce donne Self-Drawn (1).', 54: 'il y a deux pungs de dragons.', 60: 'c\'est un pung du vent du tour.', 61: 'c\'est un pung de votre vent de siège.',
   };
   const GL = {
     21: 'pungs et paire pairs uniquement', 23: 'le même chow trois fois dans une famille', 24: 'trois pungs qui se suivent dans une famille', 26: 'seulement 4, 5 et 6', 30: 'trois chows d\'une famille, montant de 1 ou de 2',
     32: 'le même pung dans les trois familles', 36: 'seulement de 6 à 9', 37: 'seulement de 1 à 4', 40: 'seulement des tuiles identiques à l\'envers', 42: 'pungs qui se suivent dans trois familles', 43: 'une main sans aucun autre fan',
-    55: 'un terminal ou un honneur dans chaque combinaison et la paire', 60: 'un pung du vent du tour', 61: 'un pung de votre vent de place', 64: 'les quatre d\'une tuile sans kong', 65: 'le même pung dans deux familles',
+    55: 'un terminal ou un honneur dans chaque combinaison et la paire', 60: 'un pung du vent du tour', 61: 'un pung de votre vent de siège', 64: 'les quatre d\'une tuile sans kong', 65: 'le même pung dans deux familles',
     68: 'ni terminaux ni honneurs', 69: 'le même chow deux fois dans une famille', 70: 'le même chow dans deux familles', 71: 'deux chows qui se suivent (1-6, 4-9…) dans une famille', 72: '123 et 789 dans une famille',
-    73: 'un pung de 1, de 9 ou de vent ; vent du tour et vent de place ont leur propre fan', 75: 'seulement deux des trois familles', 77: 'attendre le 3 avec 12, ou le 7 avec 89', 78: 'attendre au milieu, comme le 2 avec 13', 79: 'attendre la tuile de la paire', 80: 'gagner en pioche',
+    73: 'un pung de 1, de 9 ou de vent ; vent du tour et vent de siège ont leur propre fan', 75: 'seulement deux des trois familles', 77: 'attendre le 3 avec 12, ou le 7 avec 89', 78: 'attendre au milieu, comme le 2 avec 13', 79: 'attendre la tuile de la paire', 80: 'gagner en pioche',
   };
   const cn = o => o.k === 'pon' ? 'pung' : `chow avec ${tl(o.use)}`;
   const win = n => n === 0 ? 'aucune tuile ne gagne' : n === 1 ? '1 tuile gagne' : n + ' tuiles gagnent';
   const D = {
     op: k => OP[k % 6], sp: ' ',
-    seat: (seat, round) => `Tour ${W[round] === 'Est' ? 'd\'Est' : W[round] === 'Ouest' ? 'd\'Ouest' : 'du ' + W[round]}, vous êtes ${W[seat]}${seat === 0 ? ' (donneur)' : ''}. `,
+    seat: (seat, round) => `Tour ${TW[round]}, vous êtes ${W[seat]}${seat === 0 ? ' (donneur)' : ''}. `,
     pts: n => n === 1 ? '1 pt' : n + ' pts', ypts: n => n === 1 ? '1 pt' : n + ' pts', tiles: T,
     gloss: ids => ' (' + ids.map(id => F(id) + ' : ' + GL[id]).join(' ; ') + ')',
     'c1.t': 'Additionner les fan', 'c1.p': 'Additionnez chaque fan présent',
@@ -43,17 +43,17 @@ module.exports = K => {
     'c6.i': 'L\'essentiel : atteint-on 8 ? Les fleurs s\'ajoutent aux points d\'une victoire, mais pas au minimum de 8. Défausse ou pioche peut aussi changer le score (une pioche sans annonce donne Fully Concealed Hand, 4). Vérifiez si les fan seuls atteignent 8.',
     'c7.t': 'Compter une main avec annonces', 'c7.p': 'Pas de Concealed Hand après une annonce',
     'c7.i': 'Après un chow ou un pung annoncé, pas de Concealed Hand (2) ni de Fully Concealed Hand (4). Ne comptez que les fan restants. Vos combinaisons annoncées sont en bas à droite.',
-    'c8.t': 'Compter les pungs de vent', 'c8.p': 'Vent du tour et vent de place : 2 chacun',
+    'c8.t': 'Compter les pungs de vent', 'c8.p': 'Vent du tour et vent de siège : 2 chacun',
     'c8.i': 'Un pung de vent donne Prevalent Wind (2) pour le vent du tour, Seat Wind (2) pour le vôtre, sinon Pung of Terminals or Honors (1). Le donneur est Est, sa droite Sud, en face Ouest, sa gauche Nord. Le vent du tour change toutes les quatre mains.',
     'c.m.fl-': n => `Vous oubliez ${n === 1 ? 'la fleur (1)' : 'les ' + FLW(n)}.`,
     'c.m.fl+': 'Vous comptez chaque fleur 2 ; c\'est 1 chacune.',
     'c.m.meld': `Vous ajoutez ${F(62)} (2), mais vous avez annoncé.`,
     'c.m.tsu2': `Vous comptez ${F(62)} (2) au lieu de ${F(56)} (4). Une pioche sans annonce, c'est ${F(56)}.`,
     'c.m.ronpung': (w, id) => `Vous comptez comme caché le pung de ${t(w)} complété sur défausse (${F(id)}) ; un pung complété sur défausse est exposé.`,
-    'c.m.wSeat': (w, seat) => `Vous comptez ${t(w)} comme votre vent de place ; vous êtes ${W[seat]}.`,
-    'c.m.wSeatOk': (w, seat) => `${t(w)} est votre vent de place (${W[seat]}) : il donne ${F(61)} (2), pas ${F(73)}.`,
-    'c.m.wRound': (w, round) => `Vous comptez ${t(w)} comme vent du tour ; c'est le tour ${W[round] === 'Est' ? 'd\'Est' : W[round] === 'Ouest' ? 'd\'Ouest' : 'du ' + W[round]}.`,
-    'c.m.wRoundOk': (w, round) => `C'est le tour ${W[round] === 'Est' ? 'd\'Est' : W[round] === 'Ouest' ? 'd\'Ouest' : 'du ' + W[round]} : ${t(w)} donne ${F(60)} (2), pas ${F(73)}.`,
+    'c.m.wSeat': (w, seat) => `Vous comptez ${t(w)} comme votre vent de siège ; vous êtes ${W[seat]}.`,
+    'c.m.wSeatOk': (w, seat) => `${t(w)} est votre vent de siège (${W[seat]}) : il donne ${F(61)} (2), pas ${F(73)}.`,
+    'c.m.wRound': (w, round) => `Vous comptez ${t(w)} comme vent du tour ; c'est le tour ${TW[round]}.`,
+    'c.m.wRoundOk': (w, round) => `C'est le tour ${TW[round]} : ${t(w)} donne ${F(60)} (2), pas ${F(73)}.`,
     'c.m.ron4': `Vous comptez ${F(56)} (4), mais c'est seulement en pioche.`,
     'c.m.inc': (big, small, p) => `Vous ajoutez ${F(small)} (${p}) en plus de ${F(big)}, qui l'inclut déjà : ne l'ajoutez pas.`,
     'c.m.yinc': id => `Vous ajoutez ${F(73)} (1) en plus de ${F(id)}, qui l'inclut.`,
@@ -95,7 +95,7 @@ module.exports = K => {
     'w.bad': 'Cette défausse vous laisse à une tuile d\'être prêt. Trouvez les défausses qui vous rendent prêt et comptez les points sur défausse de chaque attente.',
     'q.m.tsu': w => `Cela inclut ${K.list(w.map(t), ' et ')}, qui n'${w.length === 1 ? 'atteint' : 'atteignent'} 8 qu'en pioche.`,
     'q.m.own': 'Vous oubliez de retirer les exemplaires de votre main : ils ne peuvent pas sortir.',
-    'q.m.all': w => `C'est toutes les tuiles d'attente. ${K.list(w.map(t), ' et ')} ${w.length === 1 ? 'vaut' : 'valent'} moins de 8 sur défausse.`,
+    'q.m.all': w => `Ce sont toutes les tuiles d'attente. ${K.list(w.map(t), ' et ')} ${w.length === 1 ? 'vaut' : 'valent'} moins de 8 sur défausse.`,
     'q.m.miss': (w, p) => `Vous oubliez l'attente ${t(w)} (${p} sur défausse). Ajoutez chaque tuile pour trouver toutes les attentes.`,
     'q.say': h => `Cette main [${h}] est prête. Combien reste-t-il de tuiles qui gagnent à 8 ou plus sur défausse ?`,
     'q.good': (det, n, tw) => `Attentes : ${det.map(d => d.pts >= 8 ? `${t(d.w)} ${d.pts} (reste ${d.left})` : `${t(d.w)} ${d.pts}${d.tsu >= 8 ? ` (${d.tsu} en pioche)` : ''}`).join(', ')}. ${n === 1 ? '1 tuile peut gagner' : n + ' tuiles peuvent gagner'} sur défausse.${tw ? ` ${t(tw.w)} : ${fl(tw.f)}.` : ''}`,
@@ -109,10 +109,10 @@ module.exports = K => {
     'k.opt': o => `${K.cap(cn(o))}, défausser ${t(o.d)}`,
     'k.pass': 'Passer',
     'k.why': o => { const top = o.r.top; return `${K.cap(cn(o))}, défausser ${t(o.d)} : attente sur ${ts(o.r.det.map(d => d.w))}, ${top.pts >= 8 ? `au plus ${top.pts} sur défausse, et seulement ${o.r.g8 === 1 ? '1 tuile atteint' : o.r.g8 + ' tuiles atteignent'} 8` : `au plus ${top.pts} sur défausse : moins de 8`}.`; },
-    'k.whyPass': a => `En passant, vous restez à une tuile d'être prêt ; ${cn(a)} et défausser ${t(a.d)} vous rend prêt tout de suite pour 8 ou plus sur défausse.`,
+    'k.whyPass': a => `En passant, il vous manque une tuile ; en faisant ${cn(a)} et en défaussant ${t(a.d)}, vous êtes prêt tout de suite pour 8+ sur défausse.`,
     'k.goodA': (det, n, top) => `Attente sur ${ts(det.map(d => d.w))} : ${win(n)} à 8 ou plus sur défausse ; ${t(top.w)} vaut ${top.pts} (${fl(top.f)}).`,
     'k.goodB': (p, ex, et, n) => `En annonçant, au plus ${p} sur défausse. Passez : piochez ${t(ex.t)} et défaussez ${t(ex.d)}, et une victoire sur ${t(et.w)} vaut ${et.pts} (${fl(et.f)}). ${n === 1 ? '1 tuile le permet' : n + ' tuiles le permettent'}.`,
-    'k.kj': ' Dans cette règle, on peut défausser la tuile qu\'on vient d\'échanger.',
+    'k.kj': ' Ici, le kuikae (rejeter une tuile identique à celle prise) est permis.',
     'k.say': (ms, from, x, h) => `${ms.length ? 'Vous avez annoncé ' + ms.map(m => t(m)).join(' ') + '. ' : ''}${K.cap(WHO[from])} défausse ${t(x)}. Votre main : [${h}]. Que faites-vous ?`,
     'k.bad': 'Calculez l\'attente après chaque annonce et défausse, et ses points sur défausse.',
     'y1.t': 'Paiement sur défausse', 'y1.p': 'Celui qui défausse : points + 8 ; les autres : 8',
@@ -165,12 +165,12 @@ module.exports = K => {
     'y.y3.4.w0': 'Après celui d\'en face vient le joueur de gauche, puis vous : le joueur de gauche gagne.', 'y.y3.4.w1': 'Le joueur de droite est le dernier après celui d\'en face ; le joueur de gauche gagne.',
     'y.y4.0.say': 'Le mur est épuisé. Vous êtes prêt ; les trois autres non. Combien recevez-vous ?', 'y.y4.0.o0': 'Aucun point ne bouge', 'y.y4.0.o1': '1 de chaque joueur non prêt', 'y.y4.0.o2': '8 de chaque joueur non prêt',
     'y.y4.0.good': 'Une main nulle n\'échange aucun point. Pas de pénalité pour ne pas être prêt.', 'y.y4.0.bad': 'Main nulle : aucun point ne bouge.',
-    'y.y4.0.w1': 'Cette pénalité vient du riichi ; ici une nulle ne paie rien.', 'y.y4.0.w2': 'Personne n\'a gagné : pas de base de 8 non plus.',
+    'y.y4.0.w1': 'Cette pénalité vient du riichi ; ici une main nulle ne fait rien payer.', 'y.y4.0.w2': 'Personne n\'a gagné : pas de base de 8 non plus.',
     'y.y4.1.say': 'Le donneur (Est) a gagné. Qui donne la main suivante ?', 'y.y4.1.o0': 'Le même joueur à nouveau', 'y.y4.1.o1': 'Le joueur de droite', 'y.y4.1.o2': 'Le joueur de gauche',
     'y.y4.1.good': 'Pas de donne répétée : le donneur change à chaque main, victoire ou main nulle.', 'y.y4.1.bad': 'La donne passe à droite à chaque main.',
     'y.y4.1.w0': 'Pas de donne répétée ici ; elle avance toujours.', 'y.y4.1.w2': 'La donne suit l\'ordre du jeu : elle passe à droite (Sud vient après Est).',
     'y.y4.2.say': 'Dans ce jeu, la partie se termine : vous 30, le joueur de droite 30, en face −10, à gauche −50. Combien de points de classement avez-vous ?',
-    'y.y4.2.good': 'Dans ce jeu, à score égal, même place : vous et le joueur de droite êtes 1ers avec 4, et en face est 3e avec 1 (certains tournois partagent les points).', 'y.y4.2.bad': 'Dans ce jeu, à score égal, même place.',
+    'y.y4.2.good': 'Dans ce jeu, à score égal, même place : vous et le joueur de droite êtes 1ers avec 4, et le joueur d’en face est 3e avec 1 (certains tournois partagent les points).', 'y.y4.2.bad': 'Dans ce jeu, à score égal, même place.',
     'y.y4.2.w0': 'Vous êtes à égalité avec le joueur de droite, donc pas 2e : ici, tous deux ont les 4 de la 1re place.', 'y.y4.2.w1': 'Certains tournois partagent les points, mais ici tous deux ont les 4 de la 1re place.',
     'y.y4.3.say': 'Avec combien de points chaque joueur commence-t-il une partie ?', 'y.y4.3.o0': 'À partir de 0', 'y.y4.3.o1': 'À partir de 25 000', 'y.y4.3.o2': 'À partir de 30 000',
     'y.y4.3.good': 'Les scores partent de 0 et peuvent passer sous zéro.', 'y.y4.3.bad': 'Les scores partent de 0.',
@@ -180,7 +180,7 @@ module.exports = K => {
     'y.y4.4.w0': '1, c\'est pour le 3e ; le 2e reçoit 2.', 'y.y4.4.w2': '4, c\'est pour le 1er ; le 2e reçoit 2.',
   };
   // typographie : espace insécable avant ! ? : ; (et pas d'espace simple)
-  const nb = s => s.replace(/ ([!?:;])/g, '\u00a0$1');
+  const nb = s => s.replace(/ ([!?:;»])/g, '\u202f$1').replace(/« /g, '«\u00a0');   // ルールコース・レッスンと同じ（! ? : ; » の前は U+202F、« の後は U+00A0）
   const out = {}; for (const [k, v] of Object.entries(D)) out[k] = typeof v === 'function' ? (...a) => nb(v(...a)) : nb(v);
   out.sp = ' ';
   return out;
