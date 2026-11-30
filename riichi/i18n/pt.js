@@ -38,7 +38,6 @@ S: {
   lsHand: "Depois do resultado vem o resumo da lição", lsPassed: "aprovada",
   lsSay100: "Perfeito! Até minha cauda se abriu de alegria♪", lsSayPass: "Conseguiu, aprovado! Vamos manter o ritmo.", lsSayFail: "Tudo bem, na próxima você consegue! Eu fico aqui com você.",
   online: "Online", clTier: ["Iniciação", "Iniciante", "Intermediário", "Avançado", "Especialista"], leftShort: "restam", cutRiichi: "RIICHI", cutTsumo: "TSUMO", cutRon: "RON",
-  lxSay0: "Comece pelo curso de regras. Vamos sentar à mesa juntos!", lxSay1: "Continue assim! Para o próximo passo.", lxSay2: "Você já sabe as regras! Afie seu jogo nas lições.", lxSay3: "Tudo aprovado! Agora você é um jogador de verdade.",
   resumeQ: "Há uma partida em andamento ({r}). Continuar de onde parou?", resumeYes: "Continuar", resumeNo: "Nova partida",
   rkRuleC: "Regras padrão (sem habilidades). Os adversários ficam mais fortes conforme você sobe. Nos níveis kyu você nunca perde pontos; a partir do 1 dan, 3º e 4º perdem pontos e você pode ser rebaixado (nunca abaixo do 1 dan).",
   clGift: "🎁 Você ganhou {name} ({r})! Use no provador do Atlas", clGiftGuide: "🎁 Curso de regras concluído! Você ganhou Pavopeça (N): use no provador do Atlas",

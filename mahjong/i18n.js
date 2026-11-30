@@ -73,10 +73,8 @@ Object.assign(S.en, { cloudT: 'Save your progress', cloudD: 'Link your Google ac
   cloudOffQ: 'Unlink? (The data on this device stays as it is)', cloudAskT: 'Which data do you want to play with?', cloudAskD: 'This device and the cloud have different progress. The one you do not pick is overwritten.',
   cloudLocal: 'This device', cloudCloud: 'Cloud', cloudUse: 'Play with this', cloudLater: 'Decide later', sumChars: 'Characters', sumGames: 'Games', sumCoins: 'Coins', sumPt: 'Rank pt', cloudSaved: 'Saved {t}', cloudShort: 'Cloud save', cloudErr_tamper: 'This save was edited outside the game and cannot be saved to the cloud', tamperNote: 'This save was edited outside the game. Cloud saving is disabled' });
 // 2026-11-30 (riichi の14言語) words that were written in app.js / online.js
-Object.assign(S.ja, { docTitle: '雀華 〜艶やかなる姫君の雀宴〜', online: 'オンライン', clTier: ['入門', '初級', '中級', '上級', '最上級'], leftShort: '余', cutRiichi: '立直', cutTsumo: '自摸', cutRon: '栄和',
-  lxSay0: 'まずはルールコースから。いっしょに卓に着きましょう！', lxSay1: 'その調子です！ 次のステップに進みましょう。', lxSay2: 'ルールはばっちり！ レッスンで腕を磨きましょう。', lxSay3: '全部合格です！ もう立派な雀士ですね。' });
-Object.assign(S.en, { docTitle: 'JANKA — The Princesses\' Mahjong Banquet', online: 'Online', clTier: ['Beginner', 'Novice', 'Intermediate', 'Advanced', 'Expert'], leftShort: 'left', cutRiichi: 'RIICHI', cutTsumo: 'TSUMO', cutRon: 'RON',
-  lxSay0: 'Start with the rules course — let\'s sit down together!', lxSay1: 'Keep it up! On to the next step.', lxSay2: 'You know the rules! Sharpen your play in the lessons.', lxSay3: 'Everything passed — a true player now!' });
+Object.assign(S.ja, { docTitle: '雀華 〜艶やかなる姫君の雀宴〜', online: 'オンライン', clTier: ['入門', '初級', '中級', '上級', '最上級'], leftShort: '余', cutRiichi: '立直', cutTsumo: '自摸', cutRon: '栄和' });
+Object.assign(S.en, { docTitle: 'JANKA — The Princesses\' Mahjong Banquet', online: 'Online', clTier: ['Beginner', 'Novice', 'Intermediate', 'Advanced', 'Expert'], leftShort: 'left', cutRiichi: 'RIICHI', cutTsumo: 'TSUMO', cutRon: 'RON' });
 // 世界のボドゲ大百科の麻雀（riichi/、2026-11-27）：キャラ・スキルなしの言い方
 if (root.JANKA_CLASSIC) {
   Object.assign(S.ja, { resumeQ: '途中の対局があります（{r}）。続きから再開しますか？', resumeYes: '続きから', resumeNo: '最初から', exitQ: '対局をやめて大百科に戻りますか？', title: '麻雀', sub: 'リーチ麻雀', series: '世界のボドゲ大百科', rkRuleC: '標準ルール（スキルなし）。相手は段位が上がるにつれて強くなります。級のうちはポイントは減りません。初段からは3位・4位で減り、降段もあります（初段より下には落ちません）。',

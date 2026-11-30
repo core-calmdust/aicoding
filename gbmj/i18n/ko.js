@@ -5,6 +5,7 @@ S: {
   mFree: 'CPU 대전', mFreeS: '상대 Lv.{lv}', mRated: '레이팅전', mRatedPl: '배치전부터', mTut: '튜토리얼', mTutS: '한 판 치면서 배우기', done: '완료',
   mDex: '역 도감', mDexS: '81가지 역과 예시 패', mLs: '레슨', mLsS: '8점을 만드는 요령', mOnline: '온라인', soon: '준비 중', onlineSoon: '온라인 대전은 준비 중입니다.',
   lxT: '룰·레슨', lxRules: '룰', lxLessons: '레슨', lxCourseD: '위에서부터 차례로. 룰 코스의 각 장 사이에 튜토리얼과 역 도감이 있어요.', lxPassed: '합격', lxNew: '미도전', lxBest: '최고 {n}점', lxQn: '전 {n}문제', lxSay0: '먼저 룰 코스부터. 같이 테이블에 앉아 보자!', lxSay1: '좋아! 다음 단계로 가자.', lxSay2: '룰은 완벽! 레슨에서 8점 만드는 실력을 키우자.', lxSay3: '전부 합격! 이제 어엿한 국표마작 플레이어야.', lxGuide: '중패',
+  lsRules: '룰 코스', lsLesson: '레슨', lsQ: '문제', lsEx: '시범', lsDone: '레슨 완료!', lsPass: '합격!', lsFail: '조금만 더!', lsScore: '첫 번째에 정답: {n} / {m}', lsAgain: '다시 하기', lsNextL: '다음 레슨으로', lsList: '목록으로', lsPassNote: '70% 이상이면 합격', lsStay: '지금은 패스하세요', lsWrong: '그 패가 아니에요', lsRight: '정답!', lsBreak: '화료의 내역입니다. 역과 점수를 확인했으면 「다음」.', lsNone: '레슨을 찾을 수 없습니다',
   homeNote: '리치·도라·부·후리텐은 없습니다. 화패는 1장에 1점(8점 조건에는 세지 않습니다).',
   lang: '언어', close: '닫기', settings: '설정', sSound: '효과음', sMusic: '배경음악', sMute: '음소거', sCoach: '코치(목표 역과 대기의 점수)', sFull: '전체 화면 (F 키)',
   tGame: '게임', tRule: '규칙', start: '대국 시작', ratedNote: '당신의 레이팅에 맞춰 CPU의 강도가 정해집니다. 순위에 따라 레이팅이 오르내립니다.',

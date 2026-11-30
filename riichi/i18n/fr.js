@@ -38,7 +38,6 @@ S: {
   lsHand: "Après le résultat vient le résumé de la leçon", lsPassed: "réussie",
   lsSay100: "Parfait ! Ma queue s’est déployée de joie♪", lsSayPass: "Bravo, c’est réussi ! On continue sur cette lancée.", lsSayFail: "Pas grave, la prochaine fois sera la bonne ! Je reste avec toi.",
   online: "En ligne", clTier: ["Initiation", "Débutant", "Intermédiaire", "Avancé", "Expert"], leftShort: "reste", cutRiichi: "RIICHI", cutTsumo: "TSUMO", cutRon: "RON",
-  lxSay0: "Commence par le cours des règles. Installons-nous à la table !", lxSay1: "Continue comme ça ! À l’étape suivante.", lxSay2: "Tu connais les règles ! Peaufine ton jeu dans les leçons.", lxSay3: "Tout est réussi ! Te voilà un vrai joueur.",
   resumeQ: "Une partie est en cours ({r}). Reprendre où vous en étiez ?", resumeYes: "Reprendre", resumeNo: "Nouvelle partie",
   rkRuleC: "Règles standard (sans compétences). Vos adversaires se renforcent à mesure que vous montez. En kyu, les points ne baissent jamais ; dès le 1er dan, la 3e et la 4e place font perdre des points et on peut être rétrogradé (jamais sous le 1er dan).",
   clGift: "🎁 Vous avez obtenu {name} ({r}) ! À porter dans le vestiaire de l’Atlas", clGiftGuide: "🎁 Cours des règles terminé ! Vous avez obtenu Paontuile (N), à porter dans le vestiaire de l’Atlas",

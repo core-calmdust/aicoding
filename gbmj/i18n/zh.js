@@ -5,6 +5,7 @@ S: {
   mFree: '人机对战', mFreeS: '对手 Lv.{lv}', mRated: '排位赛', mRatedPl: '从定级赛开始', mTut: '新手教程', mTutS: '边打一局边学', done: '已完成',
   mDex: '番种图鉴', mDexS: '81个番种和例牌', mLs: '课程', mLsS: '凑够8番的诀窍', mOnline: '在线对战', soon: '准备中', onlineSoon: '在线对战正在准备中。',
   lxT: '规则·课程', lxRules: '规则', lxLessons: '课程', lxCourseD: '从上往下依次学习。规则课程各章之间穿插着教程和番种图鉴。', lxPassed: '通过', lxNew: '未挑战', lxBest: '最高 {n}分', lxQn: '共{n}题', lxSay0: '先从规则课程开始。一起上桌吧！', lxSay1: '很好！继续下一步。', lxSay2: '规则已经掌握！在课程里练习凑够8番吧。', lxSay3: '全部通过！你已经是真正的国标麻将牌手了。', lxGuide: '中牌仔',
+  lsRules: '规则课程', lsLesson: '课程', lsQ: '问题', lsEx: '示范', lsDone: '课程完成！', lsPass: '合格！', lsFail: '还差一点！', lsScore: '一次答对：{n} / {m}', lsAgain: '再来一次', lsNextL: '下一课', lsList: '返回列表', lsPassNote: '答对七成以上合格', lsStay: '现在先选“过”', lsWrong: '不是这张牌', lsRight: '答对了！', lsBreak: '这是和牌的番种明细。看完番种和番数后按“下一步”。', lsNone: '找不到这节课',
   homeNote: '没有立直、宝牌、符和振听。花牌每张1番（不计入8番起和）。',
   lang: '语言', close: '关闭', settings: '设置', sSound: '音效', sMusic: '背景音乐', sMute: '静音', sCoach: '教练（目标番种和听牌的番数）', sFull: '全屏（F 键）',
   tGame: '对局', tRule: '规则', start: '开始对局', ratedNote: '电脑的强度按你的等级分决定。名次会让等级分上下变动。',

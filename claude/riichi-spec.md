@@ -27,6 +27,12 @@
 ## レッスン
 - 雀華のルールコース・ドリル40課を移植。案内役は上海のクジャクパイ（アトラモ）。台本は riichi/ls-voice.js（手書きの差し替え169本＋丁寧語→タメ口の変換、口ぐせ「クジャ」約20%）。検査：`node riichi/tools/voice-check.js`。
 - ルールコース修了でクジャクパイ（av-peacock-0）を進呈。
+- ルールコース・レッスンの14言語（2026-11-30）：lessons.js などの文は ja/en のまま。ほかの12言語は言語ごとのファイル `mahjong/lesson-l10n/<lang>.js`（`mahjong/lesson-l10n.js` が、その言語を選んだときだけ読み、各 {ja,en} に o[lang] を足す。ルールコースの最初の1文は雀華の小町・案内役なし・クジャクパイの3通り）。
+  - 局面から組み立てる解説（lessons.js の explain・shapeTalk・role）は英語の1文ごとに E('key', 部品, 英語) とし、各言語はテンプレート（tpl）で言う。練習問題の解説（drills.js の notes、英語は drills-more.js の型）は英語を型に読み戻して、各言語の note テンプレートで組み直す。牌の名前・役の名前・複数形も言語ごと。lesson-talk.js（小町の言い回し）は日本語だけのまま（英語と同じく基本の解説を使う）。
+  - 用語は各言語のリーチ麻雀コミュニティの言い方（中国語は雀魂系の 立直・自摸・荣和・断幺九…、韓国語は 리치・쯔모・론・탕야오…、ロシア語は риичи・цумо・темпай…、そのほかはローマ字の riichi・tsumo・tenpai・tanyao など）。案内役の名前は大百科と同じ（atlas/art.js の クジャクパイの各言語名、ls-voice.js の GUIDE.name）。
+  - 大百科のカード（atlas/games/riichi-card.js）のレッスン一覧・ルールコースのシートも同じファイルから出す。
+  - 検査：`node mahjong/tools/lesson-l10n-test.js`（全文・全テンプレート・全練習問題の解説が12言語にあり、数字が英語と同じか、全レッスンの全打牌の解説を組み立てて英語のまま残らないか）。
+  - ついでに直した不具合：英語の解説で数牌が「NaN characters」と出ていた（lessons.js の tName）。
 
 ## アトラモ（ボス）と報酬
 - 4体（Lv.1〜10の帯）。2026-11-28 ユーザー指示「アクセサリではなく、クジャクパイみたいにしっかり麻雀モチーフなキャラに」で体そのものを麻雀に：
@@ -39,10 +45,9 @@
 
 ## 言語（2026-11-30 14言語化）
 - ゲーム画面も14言語（ja en zh zh-TW ko es fr pt de ru tr id hi ar）。ja・en は mahjong/i18n.js、ほかの12言語は `riichi/i18n/<lang>.js`（`I18N.add(l, { S, YAKU, YDESC, OL })`、追加で読み込みは上書きでなくマージ）。選んだ言語のファイルだけ読む（最初はページ読み込み中に document.write、切り替えは I18N.load で後から）。足りない言葉は英語へ。検査：`node riichi/tools/i18n-test.js`（キー・{変数}・タグ・配列の数・役・役の説明・オンラインのロビー・段位名）。
-  - S：riichi で出す文言（mahjong/i18n.js の S から雀華だけの言葉 `I18N.JANKA_ONLY`（ガチャ・キャラ・パートナー・スキル・コイン・クラウド）を除いたもの）。app.js にあった文言（ページ題 docTitle・オンライン online・CPU の強さ clTier・卓の中央の「余」leftShort・カットイン cutRiichi/cutTsumo/cutRon・レッスン一覧の案内 lxSay0〜3）も S へ移した。
+  - S：riichi で出す文言（mahjong/i18n.js の S から雀華だけの言葉 `I18N.JANKA_ONLY`（ガチャ・キャラ・パートナー・スキル・コイン・クラウド）を除いたもの）。app.js にあった文言（ページ題 docTitle・オンライン online・CPU の強さ clTier・卓の中央の「余」leftShort・カットイン cutRiichi/cutTsumo/cutRon）も S へ移した。
   - 役の名前：zh・zh-TW は日麻の漢字（宝牌/寶牌・断幺九/斷么九 など、zh-TW は国標麻将と同じく么・槓）、ko は韓国のリーチ麻雀の表記（리치・탕야오・핑후・역패 백…）、es・fr・pt・de・tr・id は EMA と同じローマ字（Tanyao・Pinfu・Yakuhai: Haku…）、ru はキリル文字（Таняо・Пинфу…）、hi・ar はその文字で音写（तान्याओ・تانياو…）。意味は役の説明（YDESC、戦績の役一覧で出る）で補う。
   - 段位の名前は mahjong/rank.js に14言語（大百科のカードも同じものを読む）。オンラインのロビー（online.js の TX）は英語の文をキーにした OL で訳す（エモートも）。
-  - 案内役クジャクパイの名前は大百科の各言語の名前（atlas/art.js：孔雀牌・공작패・Pavofichas…）。
 - 言語の決め方：サイトの言語（localStorage `aicoding-lang`、大百科と同じ）→ なければブラウザの言語。設定の「言語」は14言語のリスト（select）で、選ぶとその言語ファイルを読んでから切り替え、`aicoding-lang` に書く（大百科も同じ言語になる）。雀華（mahjong/）は従来どおり ja・en の2択（`janka-lang`）。
 - アラビア語（RTL）：html に dir=rtl。卓（#game .hud）と牌の並び（手牌・副露・ドラ・和了の手）は左から右のまま、点の符号（+7,400 / −6,400）は isolate で崩さない、和了の役一覧・ロビーの見出しは右から（riichi/atlas-skin.css）。風の印は ق ج غ ش。
 - 卓の中央の局表示：ja・en は table3d.js のまま、ほかは app.js の conLabel（局名と「余」の言葉、幅に合わせて縮める）。

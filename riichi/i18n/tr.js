@@ -38,7 +38,6 @@ S: {
   lsHand: "Elin sonucundan sonra ders özeti gelir", lsPassed: "geçti",
   lsSay100: "Kusursuz! Sevinçten kuyruğum açıldı♪", lsSayPass: "Başardın, geçtin! Böyle devam.", lsSayFail: "Dert etme, bir dahakinde olur! Ben yanındayım.",
   online: "Çevrim içi", clTier: ["Giriş", "Acemi", "Orta", "İleri", "Uzman"], leftShort: "kalan", cutRiichi: "RIICHI", cutTsumo: "TSUMO", cutRon: "RON",
-  lxSay0: "Önce kural kursuyla başla. Hadi birlikte masaya oturalım!", lxSay1: "Böyle devam! Sıradaki adıma.", lxSay2: "Kuralları kaptın! Derslerde oyununu geliştir.", lxSay3: "Hepsini geçtin! Artık gerçek bir oyuncusun.",
   resumeQ: "Yarım kalmış bir oyun var ({r}). Kaldığın yerden devam edilsin mi?", resumeYes: "Devam", resumeNo: "Yeni oyun",
   rkRuleC: "Standart kurallar (yetenek yok). Yükseldikçe rakiplerin güçlenir. Kyu derecelerinde puan hiç düşmez; 1. dan'dan itibaren 3. ve 4.lük puan kaybettirir ve derece düşebilir (1. dan'ın altına inilmez).",
   clGift: "🎁 {name} ({r}) kazandın! Atlas'ın gardırobunda giyebilirsin", clGiftGuide: "🎁 Kural kursu tamam! Tavuskoşu Taşı (N) kazandın, Atlas'ın gardırobunda giyebilirsin",

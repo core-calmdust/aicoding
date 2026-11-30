@@ -38,7 +38,6 @@ S: {
   lsHand: "Nach dem Ergebnis folgt die Zusammenfassung der Lektion", lsPassed: "bestanden",
   lsSay100: "Perfekt! Vor Freude hat sich mein Schwanz aufgefächert♪", lsSayPass: "Geschafft, bestanden! Weiter so.", lsSayFail: "Keine Sorge, nächstes Mal klappt’s! Ich bin ja bei dir.",
   online: "Online", clTier: ["Einstieg", "Anfänger", "Mittelstufe", "Fortgeschritten", "Experte"], leftShort: "übrig", cutRiichi: "RIICHI", cutTsumo: "TSUMO", cutRon: "RON",
-  lxSay0: "Fang mit dem Regelkurs an. Setzen wir uns zusammen an den Tisch!", lxSay1: "Weiter so! Auf zum nächsten Schritt.", lxSay2: "Die Regeln sitzen! Verfeinere dein Spiel in den Lektionen.", lxSay3: "Alles bestanden! Jetzt bist du ein echter Spieler.",
   resumeQ: "Es läuft noch eine Partie ({r}). Dort weitermachen?", resumeYes: "Weiterspielen", resumeNo: "Neue Partie",
   rkRuleC: "Standardregeln (ohne Fähigkeiten). Deine Gegner werden stärker, je höher du steigst. In den Kyu-Rängen sinken die Punkte nie; ab dem 1. Dan kosten Platz 3 und 4 Punkte und du kannst absteigen (nie unter den 1. Dan).",
   clGift: "🎁 Du hast {name} ({r}) bekommen! Trag es in der Garderobe des Atlas", clGiftGuide: "🎁 Regelkurs geschafft! Du hast Pfauenstein (N) bekommen – trag ihn in der Garderobe des Atlas",

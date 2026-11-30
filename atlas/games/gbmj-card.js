@@ -50,14 +50,14 @@
   { const st = document.createElement('style'); st.textContent = '.gbfan{position:relative;display:flex;justify-content:center;align-items:center;height:100%;width:100%}.gbfan img{width:13%;margin:0 -1%;transform:translateY(var(--y)) rotate(var(--r));filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));border-radius:3px}'; document.head.appendChild(st); }
   // lessons: the rules course (g1–g14 with the tutorial and the fan list in among them) and the drills — gbmj/lesson-data.js, lesson-drills.js
   let lsP = null;
-  const lsLoad = () => lsP || (lsP = ['lesson-data.js?v=6', 'lesson-drills.js?v=19'].reduce((p, f) => p.then(() => new Promise((ok, ng) => { const sc = document.createElement('script'); sc.src = '../gbmj/' + f; sc.onload = ok; sc.onerror = ng; document.head.appendChild(sc); })), Promise.resolve()).catch(() => { lsP = null; }));
+  const lsLoad = () => lsP || (lsP = ['lesson-data.js?v=7', 'lesson-drills.js?v=19'].reduce((p, f) => p.then(() => new Promise((ok, ng) => { const sc = document.createElement('script'); sc.src = '../gbmj/' + f; sc.onload = ok; sc.onerror = ng; document.head.appendChild(sc); })), Promise.resolve()).catch(() => { lsP = null; }));
   const ZI = { E: 27, S: 28, W: 29, N: 30, P: 31, F: 32, C: 33 };
   function parse(str) { const out = []; let b = []; for (const ch of String(str || '').replace(/\s+/g, '')) { if (/\d/.test(ch)) b.push(+ch); else if ('mps'.includes(ch)) { const B = { m: 0, p: 9, s: 18 }[ch]; for (const n of b) out.push(B + n - 1); b = []; } else if (ZI[ch] != null) out.push(ZI[ch]); } return out; }
   const lsFan = ls => { const ty = parse(ls.stages && ls.stages[0] && ls.stages[0].pos.me); const pick = ty.filter((x, i) => i % 2 === 0).slice(0, 7); return pick.length ? fan(pick) : fan([0, 1, 2, 12, 13, 14, 24]); };
   function lsList(kind, l) {
-    const d = save(), U = window.MJTiles, ja = l === 'ja', T = o => (o && (ja ? o.ja : o.en)) || '';
+    const d = save(), U = window.MJTiles, T = o => (o && (o[l] || (l === 'zh-TW' && o.zh) || o.en || o.ja)) || '';
     const ready = U && U.ready ? U.ready() : Promise.resolve();
-    return Promise.all([ready, lsLoad()]).then(() => {
+    return Promise.all([ready, lsLoad()]).then(() => window.GBLessonData && GBLessonData.l10n ? GBLessonData.l10n(l) : null).then(() => {   // (ほかの12言語：gbmj/lesson-l10n/ の訳を重ねてから)
       const X = window.GBLessonData, rec = d.ls || {};
       const st = id => rec[id] && rec[id].pass ? 'pass' : rec[id] ? 'try' : 'new';
       const tut = { key: 'tut', cat: '', title: tx('tut', l), sub: tx('tutS', l), st: d.tut && d.tut.done ? 'pass' : 'new', svg: fan([0, 1, 2, 12, 13, 14, 24, 34]) };

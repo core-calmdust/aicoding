@@ -142,6 +142,6 @@ html[dir=rtl].classic select.st-sel{background-position:left 18px center!importa
    tiles always reads left to right (a hand, melds, the dora, the waits); the words themselves still run right to left */
 html[dir=rtl].classic #game .hud,html[dir=rtl].classic :is(:has(> .tl),:has(> .t3),:has(> .meld),.hand,.ag-hand,.agst-main){direction:ltr}
 html[dir=rtl].classic #game .hud :is(.bt,.acts button,.rbox small,.callout b,.dealAsk,.khelp){direction:rtl}
-html[dir=rtl].classic .ol-h{padding-inline-start:46px}
+html[dir=rtl].classic :is(.ol-h,.lx-h){padding-inline-start:46px}
 html[dir=rtl].classic :is(.mv-d,.mv-v,.rk-g,.rk-pp,.ag-pw,.fn-s,.ps-v,.ph-s,.ph-d){direction:ltr;unicode-bidi:isolate}   /* (signed points: +7,400 / −6,400 keep their sign in front) */
 html[dir=rtl].classic .agst-main :is(.ag-yaku,.ag-note,.ag-dora small){direction:rtl}

@@ -38,7 +38,6 @@ S: {
   lsHand: "Setelah hasil tangan, lanjut ke ringkasan pelajaran", lsPassed: "lulus",
   lsSay100: "Sempurna! Ekorku sampai mengembang saking senangnya♪", lsSayPass: "Berhasil, lulus! Ayo lanjut terus.", lsSayFail: "Tidak apa-apa, lain kali pasti bisa! Aku temani, ya.",
   online: "Online", clTier: ["Pengenalan", "Pemula", "Menengah", "Mahir", "Ahli"], leftShort: "sisa", cutRiichi: "RIICHI", cutTsumo: "TSUMO", cutRon: "RON",
-  lxSay0: "Mulai dari kursus aturan dulu. Ayo duduk di meja bersama!", lxSay1: "Bagus, terus begitu! Ke langkah berikutnya.", lxSay2: "Aturannya sudah paham! Asah permainanmu di pelajaran.", lxSay3: "Semua lulus! Sekarang kamu pemain sejati.",
   resumeQ: "Ada permainan yang belum selesai ({r}). Lanjutkan dari terakhir?", resumeYes: "Lanjutkan", resumeNo: "Permainan baru",
   rkRuleC: "Aturan standar (tanpa skill). Lawan makin kuat seiring tingkatmu naik. Di tingkat kyu poin tidak pernah berkurang; mulai Dan 1, posisi ke-3 dan ke-4 mengurangi poin dan kamu bisa turun tingkat (tidak pernah di bawah Dan 1).",
   clGift: "🎁 Kamu dapat {name} ({r})! Pakai di lemari pakaian Atlas", clGiftGuide: "🎁 Kursus aturan selesai! Kamu dapat Meraktile (N), pakai di lemari pakaian Atlas",

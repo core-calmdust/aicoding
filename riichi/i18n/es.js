@@ -38,7 +38,6 @@ S: {
   lsHand: "Tras el resultado viene el resumen de la lección", lsPassed: "aprobada",
   lsSay100: "¡Perfecto! Hasta mi cola se ha abierto de alegría♪", lsSayPass: "¡Lo lograste, aprobado! Sigamos así.", lsSayFail: "Tranquilo, ¡a la próxima te sale! Yo te acompaño.",
   online: "En línea", clTier: ["Iniciación", "Principiante", "Intermedio", "Avanzado", "Experto"], leftShort: "quedan", cutRiichi: "RIICHI", cutTsumo: "TSUMO", cutRon: "RON",
-  lxSay0: "Empieza por el curso de reglas. ¡Sentémonos juntos a la mesa!", lxSay1: "¡Así se hace! Al siguiente paso.", lxSay2: "¡Ya dominas las reglas! Pule tu juego en las lecciones.", lxSay3: "¡Todo aprobado! Ya eres todo un jugador.",
   resumeQ: "Tienes una partida a medias ({r}). ¿Quieres continuarla?", resumeYes: "Continuar", resumeNo: "Nueva partida",
   rkRuleC: "Reglas estándar (sin habilidades). Tus rivales se vuelven más fuertes según subes. En los rangos kyu nunca pierdes puntos; desde 1 dan, el 3.º y el 4.º restan y puedes descender (nunca por debajo de 1 dan).",
   clGift: "🎁 ¡Has conseguido {name} ({r})! Póntelo en el vestidor del Atlas", clGiftGuide: "🎁 ¡Curso de reglas completado! Has conseguido Pavofichas (N): póntelo en el vestidor del Atlas",
