@@ -570,12 +570,12 @@
       const g = boardChunk(3, 3.6, top, C(0xa8743e, { roughness: .6 }));
       const S = 3.1 / 3, p = i => -1.55 + S * (i + .5), y0 = 1.06;
       const post = C(0xefd6a6, { roughness: .45 }), blk = C(0x1d1b1a, { roughness: .25, clearcoat: .9 }), wht = C(0xf8f0e0, { roughness: .45 });
-      const stacks = [[1, 2], [2], [1, 2, 1], [2, 1], [1], [2, 1, 2], [1], [], [2, 2]];
+      const stacks = [[1, 2], [2], [1, 2], [2, 1], [1], [2, 1], [1], [], [2]];
       for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
-        const r = mesh(new T.CylinderGeometry(.05, .05, 2.3, 12), post); r.position.set(p(i), y0 + 1.15, p(j)); g.add(r);
-        (stacks[i * 3 + j] || []).forEach((c, k) => { const b = mesh(new T.SphereGeometry(.27, 20, 14), c === 1 ? blk : wht); b.scale.y = .86; b.position.set(p(i), y0 + .26 + k * .48, p(j)); g.add(b); });
+        const r = mesh(new T.CylinderGeometry(.07, .07, 1.72, 14), post); r.position.set(p(i), y0 + .86, p(j)); g.add(r);
+        (stacks[i * 3 + j] || []).forEach((c, k) => { const b = mesh(new T.SphereGeometry(.4, 24, 16), c === 1 ? blk : wht); b.scale.y = .9; b.position.set(p(i), y0 + .36 + k * .72, p(j)); g.add(b); });
       }
-      const gold = C(0xf2b632, { roughness: .2, metalness: .3, clearcoat: 1 }); const big = mesh(new T.SphereGeometry(.42, 24, 16), gold); big.scale.y = .86; big.position.set(p(1), y0 + 3.0, p(2)); g.add(big);
+      const gold = C(0xf2b632, { roughness: .2, metalness: .3, clearcoat: 1 }); const big = mesh(new T.SphereGeometry(.46, 28, 18), gold); big.scale.y = .9; big.position.set(p(1), y0 + 2.2, p(2)); g.add(big);
       return g;
     },
     hitblow() {   // a corner of the Midnight board (the 3D default): sockets with glass gems (a picture in each), the answer pins beside a row, a big gem with a heart coming down
