@@ -32,10 +32,10 @@
             "say": "All Chows e All Simples valem mesmo depois de chamar, e as mãos de um naipe não perdem valor abertas. Os pontos são só os fan somados: sem fu, sem dobrar."
           },
           {
-            "say": "O carteador vence com uma mão de 12 pontos. Comparado a um não carteador vencendo com a mesma mão?",
-            "opts": ["O carteador ganha 1,5×", "O mesmo", "O carteador ganha 2×"],
-            "good": "Isso! Carteador ou não, os mesmos pontos, e ele não repete: o carteador muda a cada mão. Uma partida tem 16 mãos (aqui também 4 ou 8).",
-            "bad": "Não exatamente: carteador e não carteador marcam igual.",
+            "say": "O dealer vence com uma mão de 12 pontos. Comparado a um não dealer vencendo com a mesma mão?",
+            "opts": ["O dealer ganha 1,5×", "O mesmo", "O dealer ganha 2×"],
+            "good": "Isso! Dealer ou não, os mesmos pontos, e ele não repete: o dealer muda a cada mão. Uma partida tem 16 mãos (aqui também 4 ou 8).",
+            "bad": "Não exatamente: dealer e não dealer marcam igual.",
             "why": { "0": "No riichi é 1,5×, mas aqui todos marcam igual.", "2": "Nada de dobrar: todos marcam igual." }
           },
           {
@@ -63,7 +63,7 @@
             "say": "As flores são as quatro estações e quatro plantas. Comprou uma, coloque-a virada para cima ao seu lado e compre uma reposição do fundo da muralha. As duas ao lado do seu nome são suas."
           },
           {
-            "say": "As flores da mão inicial também são separadas e repostas, começando pelo carteador. Diferente das regras de Taiwan ou Hong Kong, não há “flor do próprio assento”: toda flor vale 1."
+            "say": "As flores da mão inicial também são separadas e repostas, começando pelo dealer. Diferente das regras de Taiwan ou Hong Kong, não há “flor do próprio assento”: toda flor vale 1."
           },
           {
             "say": "Quantos pontos vale uma flor?",
@@ -118,7 +118,7 @@
             "say": "No Seven Pairs, quatro peças iguais podem contar como dois pares?",
             "opts": ["Não, como no riichi", "Sim, e soma-se Tile Hog (2)", "Sim, mas Seven Pairs deixa de valer"],
             "good": "Isso. ［1122m 3344p 5555s 77s］ também é Seven Pairs: com Tile Hog dá 27.",
-            "bad": "Não é assim: aqui quatro iguais podem, e somam Tile Hog (2).",
+            "bad": "Não é assim: aqui quatro iguais podem contar como dois pares, e somam Tile Hog (2).",
             "why": { "0": "O riichi proíbe, mas aqui quatro iguais podem ser dois pares.", "2": "Seven Pairs mantém seus 24, e Tile Hog (2) soma por cima." }
           },
           {
@@ -378,7 +378,7 @@
             "say": "Você tem ［567］ em Caracteres e em Círculos. Para manter um fan de 8 pontos, o que joga?",
             "good": "Isso! Guarde ［57s］ e espere o 6 de Bambus: 567 nos três naipes é Mixed Triple Chow, 8.",
             "bad": "Guarde ［57s］ para o triple chow. Jogue o ［8s］.",
-            "why": { "5s": "Jogar o ［5s］ espera o 6 ou o 9 de Bambus, 8 peças, mas o triple chow some: 5 pontos, sem vitória.", "2s": "Jogar o ［2s］ também espera o 6 ou o 9 de Bambus por só 5–6 pontos. 8 pontos valem mais que uma espera larga.", "7s": "Jogar o ［7s］ quebra o triple chow. Jogue o ［8s］ e guarde ［57s］." }
+            "why": { "5s": "Jogando o ［5s］, você espera o 6 ou o 9 de Bambus (8 peças), mas o triple chow some: 5 pontos, sem vitória.", "2s": "Jogando o ［2s］, você também espera o 6 ou o 9 de Bambus, mas por só 5–6 pontos. 8 pontos valem mais que uma espera larga.", "7s": "Jogar o ［7s］ quebra o triple chow. Jogue o ［8s］ e guarde ［57s］." }
           },
           {
             "say": "O jogador da direita descarta um ［6s］! Vença.",
@@ -394,7 +394,7 @@
         "steps": [
           {
             "say": "O jogador da esquerda descarta um ［C］. Sua mão é só pungs e pares: o que você faz?",
-            "good": "Pung! All Pungs mantém seus 6 aberto, e o pung de Vermelho soma Dragon Pung 2: 8 à vista.",
+            "good": "Pung! All Pungs mantém seus 6 mesmo com a mão aberta, e o pung de Vermelho soma Dragon Pung 2: 8 à vista.",
             "bad": "Aqui faça pung: All Pungs 6 + Dragon Pung 2 dá 8 mesmo aberto."
           },
           {
@@ -408,7 +408,7 @@
             "bad": "All Pungs: toque em Vencer."
           },
           {
-            "say": "All Pungs 6, Dragon Pung 2, Two Concealed Pungs 2 (［555m 222s］): 10. Mãos de pungs mantêm os pontos abertas, então o pung as acelera."
+            "say": "All Pungs 6, Dragon Pung 2, Two Concealed Pungs 2 (［555m 222s］): 10. Mãos de pungs mantêm os pontos mesmo abertas, então o pung as acelera."
           }
         ]
       }
@@ -427,7 +427,7 @@
             "say": "Um pung do vento da rodada vale 2, do seu vento do assento 2, e os dois se coincidirem. Qualquer outro pung de vento vale só 1 (pung de terminais ou honras). Pungs de dragão valem sempre 2."
           },
           {
-            "say": "O vento da rodada avança Leste → Sul → Oeste → Norte a cada quatro mãos. O carteador é Leste, à direita dele Sul, em frente Oeste, à esquerda Norte; e como o carteador muda a cada mão, seu vento do assento também."
+            "say": "O vento da rodada avança Leste → Sul → Oeste → Norte a cada quatro mãos. O dealer é Leste, à direita dele Sul, em frente Oeste, à esquerda Norte; e como o dealer muda a cada mão, seu vento do assento também."
           },
           {
             "say": "Rodada Sul, você é Oeste. Quanto vale um pung de ［SSS］?",
@@ -441,7 +441,7 @@
             "opts": ["Prevalent Wind, 2", "Pung de terminais ou honras, 1", "Seat Wind, 2"],
             "good": "Isso. O Leste não é nem o vento da rodada nem o seu: só 1.",
             "bad": "Não exatamente: aqui o Leste é só um pung de 1 ponto.",
-            "why": { "0": "O vento da rodada é Sul. Numa rodada Leste seria, mas agora não.", "2": "Seu vento do assento é Oeste. O Leste é o do carteador." }
+            "why": { "0": "O vento da rodada é Sul. Numa rodada Leste seria, mas agora não.", "2": "Seu vento do assento é Oeste. O Leste é o do dealer." }
           },
           {
             "say": "Você fez chow de ［234m］ e espera o Leste ou o Oeste. O jogador da esquerda descarta um ［E］. Veja o botão e decida.",
@@ -480,7 +480,7 @@
           {
             "say": "O jogador da esquerda descarta um ［2m］. Dá para fazer pung, mas numa mão cheia de Bambus e Dragões Verdes, um pung de Caracteres ajuda a chegar a 8?",
             "good": "Boa decisão! Um pung de Caracteres mata o Half Flush e não deixa nenhum 8 à vista. Esse ［22m］ vai ser descartado.",
-            "bad": "Fazer pung de Caracteres perde o Half Flush: sobrariam só fan de 1 ponto. Passe aqui."
+            "bad": "Fazer pung de Caracteres faz perder o Half Flush: sobrariam só fan de 1 ponto. Passe aqui."
           },
           {
             "say": "Você comprou um 4 de Bambus, e os Bambus se encaixam bem. Para fazer 8 pontos, o que joga?",
@@ -647,7 +647,7 @@
             "why": { "0": "Há penalidade: 10 a cada um dos outros, 30 no total.", "2": "A mão continua. Quem declarou paga 10 a cada um e só não pode mais vencê-la." }
           },
           {
-            "say": "Quando a muralha acaba, não há pagamento por não estar pronto: a pontuação de ninguém muda, e não há marcadores nem depósitos."
+            "say": "Quando a muralha acaba, não há pagamento por não estar pronto: nenhuma pontuação muda, e não há marcadores nem depósitos."
           },
           {
             "say": "As pontuações começam em 0 e podem ficar negativas. Depois da última mão, as colocações dão 4, 2, 1 e 0 pontos de mesa. Torneios tratam empates de jeitos diferentes; neste jogo, pontuação igual leva os mesmos pontos de colocação."
@@ -676,7 +676,7 @@
             "say": "Você já tem ［123m 456p 789s］: 123, 456, 789 nos três naipes: Mixed Straight, 8 pontos! Agora forme mais um grupo e um par com ［4p 66p］."
           },
           {
-            "say": "Descarte uma das honras que você não precisa, ［W N］.",
+            "say": "Descarte uma das honras de que você não precisa, ［W N］.",
             "good": "Boa.",
             "bad": "Guarde as peças da sequência. Descarte ［W］ ou ［N］."
           },
