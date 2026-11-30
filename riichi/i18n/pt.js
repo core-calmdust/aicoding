@@ -33,7 +33,7 @@ S: {
   lsNow: "Pontos {n}", lsQn: "{n} problemas", lsNextQ: "Próximo problema", lsExample: "Exemplo", lsQ: "Problema",
   lsDrillsGo: "Agora é treino! {n} problemas, cada vez mais difíceis. Quando você acertar, eu explico o porquê♪",
   lsHint: "Dica", lsNext: "Próximo", lsStart: "Começar", lsQuit: "Sair da lição", lsRules: "Regras", lsLessons: "Lições", lsPass: "Aprovado!", lsFail: "Quase!", lsScore: "{n} pts",
-  lsAgain: "De novo", lsNextL: "Próxima", lsList: "Lista", lsCourse: "Curso de regras", lsCourseD: "Aprenda mahjong passo a passo numa mesa de verdade. Comece pelo primeiro.", lsNew: "Nova",
+  lsAgain: "De novo", lsNextL: "Próxima", lsList: "Lista", lsCourse: "Curso de regras", lsCourseD: "Aprenda mahjong passo a passo numa mesa de verdade. Comece pelo primeiro passo.", lsNew: "Nova",
   lsWrong: "Opa, não é bem isso…! Vamos de novo.", lsListT: "Regras e lições", lsListD: "Aprenda jogando numa mesa de verdade com Pavopeça", lsPassN: "{a} / {b} aprovadas", lsPassLine: "75 ou mais para passar",
   lsHand: "Depois do resultado vem o resumo da lição", lsPassed: "aprovada",
   lsSay100: "Perfeito! Até minha cauda se abriu de alegria♪", lsSayPass: "Conseguiu, aprovado! Vamos manter o ritmo.", lsSayFail: "Tudo bem, na próxima você consegue! Eu fico aqui com você.",

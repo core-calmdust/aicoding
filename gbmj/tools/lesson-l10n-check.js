@@ -79,13 +79,16 @@ for (const lang of want) {
   }
   if (miss.length) ng(lang, '訳がない', miss.length + '件:', miss.slice(0, 6).join(' '));
   // レッスン（drills-<lang>.js）：あれば数字と牌だけ（基準は lesson-l10n-quality-db.js の drillCheck）
-  const { drillCheck } = require('./lesson-l10n-quality-db.js');
+  const { drillCheck } = require('./lesson-l10n-quality-db.js'), QL = require('./lesson-l10n-quality.js');
   const fd = path.join(dir, 'drills-' + lang + '.js');
   let nd = 0;
   if (fs.existsSync(fd)) {
     require(fd); D.applyL10n(lang);
     for (const L of D.lessons()) for (const [p, o] of leaves({ title: L.title, point: L.point, stages: L.stages }, L.id, [], SKIP)) {
       const s = o[lang]; if (typeof s !== 'string') continue; nd++;
+      if (L.cat === 'plan' || L.cat === 'eff') { const E = QL.tokens(o.en, 'en'), T = QL.tokens(s, lang);   // 番の狙い方・手の進め方は lesson-l10n-quality.js の基準（向聴数の言い方をそろえ、牌と数は集合で）
+        if (!QL.numsOk(o.en, E, T) || !QL.eq(E.sh, T.sh)) ng(lang, p, '数字', '[' + [...E.nums, ...E.sh] + '] → [' + [...T.nums, ...T.sh] + ']', '|', s);
+        if (!QL.eq(E.tiles, T.tiles)) ng(lang, p, '牌', '[' + [...E.tiles] + '] → [' + [...T.tiles] + ']', '|', s); continue; }
       for (const e of drillCheck(o.en, s, lang)) ng(lang, p, e, '|', s);   // 練習問題は lesson-l10n-quality-db.js と同じ基準（英語の分け方 123m / 456m・風の E も牌、数え方の 1〜4・8 は足してよい）
     }
   }

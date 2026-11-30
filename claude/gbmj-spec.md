@@ -215,6 +215,14 @@
 - 訳語の取り決め（ルールコースのレビュー 2026-11-30 に合わせる）：ko は番を「번」（역 は使わない）、de の待ちは Wartestellung、pt の親は dealer、fr は ! ? : ; » の前に U+202F・« の後に U+00A0（ルールコース・レッスンと同じ。db/fr.js の最後で入れる）、fr の席の風は vent de siège、zh・zh-TW の払いの8点は「基本分」、de の場は「Ost-Runde」形（ゲーム画面 i18n/de.js も）、ar の負の数は U+2066…U+2069 で囲む、es はプレイヤーを女性形にしない（「tener la mano lista」）・流局は mano nula、fr の流局は main nulle、tr は普通名詞にアポストロフィを付けない、ar は英語の番名と点を双方向の分離（U+2068…U+2069）で1つの塊に、「受け入れ」の直訳は使わない。
 - 検査：`node gbmj/tools/lesson-l10n-quality-db.js`（count・wait・call・pay の全部の文が12言語にある、牌の外の数字が英語と同じ〈英語にない数は 0〜4 と 8 だけ、ar の 1・2 は語で書いてよい〉、牌が英語と同じ、長さは英語の1.5倍まで〈1.3倍超は数だけ表示〉、zh-TW に簡体字がない、その言語の文字がある）。開発中は `GBGEN_ONLY=count,wait,call,pay node gbmj/tools/gen-lessons.js`（/tmp/gbgen に書く、約20秒）＋ `node gbmj/tools/lesson-l10n-quality-db.js /tmp/gbgen`。
 
+### 練習問題の12言語：番の狙い方・手の進め方（2026-11-30）
+- lesson-drills.js は ja・en だけ（中身は前と同じ）。ほかの12言語は gen-lessons.js が同時に `gbmj/lesson-l10n/drills-<lang>.js` を書く（形は lesson-drills.js と同じで文の葉だけ。ない葉は英語で出る。読み込みと重ね方は lessons.js の `GBLessons.l10n(lang)`）。
+- 文の作り方：`S(ja, en, { zh, 'zh-TW', ko, … })`。3つ目は数えない属性 `x` に入り、lesson-drills.js には書かれない。番の狙い方（p1〜p11）・手の進め方（e1〜e5）は `gbmj/tools/lesson-l10n-tpl/<lang>.js` の言語ごとの関数（同じキー、引数は盤の事実：牌の名前・番の番号・数・向聴数）で作る（`X(キー, 引数…)`、組み立ては `XF`）。英語の切れはしをつながない：言語ごとに文の形・複数形・格・助詞（韓国語は前の語の받침）・語順を関数の中で決める。zh-TW は zh の文を字ごとに繁体字へ（番の名前は FAN['zh-TW'] のまま、么は変えない、筒子・「」）。
+- 番の名前はゲームと同じ表：`index.js` が node で gbmj/i18n.js（と i18n/<lang>.js）を最小限の代わりの document で読み、`I18N.FAN`（zh-TW・ko）、なければ fan.js の中国語名（zh）・英語名（ほか）。
+- 言い方：牌は中国語だけ［］（牌の絵）、ほかは英語と同じ [ ]（画面ではどちらも牌の絵）。向聴数は英語と同じく数を言葉で（中国語「一向听」、韓国語「일샹텐」、「a dos de estar lista」「noch zwei Steine bis bereit」「в двух шагах от готовности」「hazır olmaya iki taş」「على بُعد قطعتين من الجاهزية」「तैयार होने से दो दूर」「dua lagi menuju siap」など）。案内役の口調はルールコースに合わせる：韓国語は반말、仏 vous、独 du、西 tú（プレイヤーを女性形にしない：「tu mano queda lista」）、露 ты、土 sen、尼 kamu、葡 você、印 आप、亜は男性単数。訳語の決定（2026-11-30 レビュー）：de の待ちは Wartestellung、pt の親は dealer、ko は「번」、fr は ! ? : ; » の前と « のあとにノーブレークスペース、tr は普通名詞にアポストロフィを付けない、id の字牌は ubin kehormatan、「受け入れ」は直訳せず「役に立つ牌」（fichas útiles・tuiles utiles・nützliche Steine・полезные костяшки・işe yarar taş・القطع المفيدة・काम की टाइलें・ubin berguna、韓国語は유효패、中国語は进张）。
+- 検査：`node gbmj/tools/lesson-l10n-quality.js`（lesson-quality.js からも呼ぶ。見るのは番の狙い方・手の進め方。lesson-l10n-check.js も同じ基準）。全部の葉が12言語にあること、どの葉も牌の名前と数が英語と同じ（向聴数の言い方は SHn にそろえて比べる。英語が言葉で書く小さい数〈four of a kind など〉はほかの言語で数字でもよい）、日本語・簡体字（zh-TW）・英語の単語が残っていない（番の名前・牌は除く）、長さ（中国語150字・韓国語200字まで、ほかは英語の1.6倍まで。1.3倍を超える数は目安として出す）。
+- 試しに一部だけ：`GBGEN_ONLY=plan,eff GBLS_LANGS=zh,ru node gbmj/tools/gen-lessons.js`（/tmp/gbgen/ に書く）、`GBLS_DIR=/tmp/gbgen node gbmj/tools/lesson-l10n-quality.js`。
+
 ### ルール・レッスンの部屋（2026-11-30）
 - ホームの「レッスン」（#hbLs）は、次の未合格レッスンをいきなり開くのではなく、一覧の部屋を開く（`lessons.js` の `GBLessons.room(tab, cat)`。見た目は `app.css` の `gx-`）。作りは大百科のリーチ麻雀の `openLessons`（lx-）と同じで、色は臙脂の漆とクリーム。
 - 左：案内役のチュンパイ（`images/atlas/av/chun-0.webp`）と一言（進み具合で4通り）、全体の合格数の輪（ルール14章＋チュートリアル＋レッスン34＝49）。右：大きな2つのタブ「ルール」「レッスン」。

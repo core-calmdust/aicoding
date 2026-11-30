@@ -1010,7 +1010,7 @@ function openRanked() {
       <div class="rk-main">
         <div class="rk-me">
           <div class="rk-big">${rankBadge(cur, 'lg')}</div>
-          <div class="rk-pts"><b>${pt}</b> ${esc(t('rkPt', { n: '' }).trim())} <small>${esc(t('rkGames', { n: DB.rank.games }))}</small></div>
+          <div class="rk-pts">${esc(t('rkPt', { n: '\u0001' })).replace('\u0001', `<b>${pt}</b>`)} <small>${esc(t('rkGames', { n: DB.rank.games }))}</small></div>
           ${rankBar(pt)}
           ${nextGift ? `<div class="rk-ng"><span class="rk-gimg rk-sil">${frame(MJChars.get(nextGift.reward), 'silf', 'fr-lock')}</span><span><small>${esc(t('rkNextGift'))}</small><b>？？？</b><em>${esc(t('rkGiftAt', { r: rkName(nextGift), n: Math.max(0, nextGift.pt - pt) }))}</em></span></div>` : ''}
           <p class="rk-rule">${esc(t(CLASSIC ? 'rkRuleC' : 'rkRule', { lv: lvName }))}${pt >= MJRank.FLOOR ? '' : ''}</p>

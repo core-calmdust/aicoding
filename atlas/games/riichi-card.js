@@ -26,7 +26,7 @@
     bossAt: N('相手のボス', 'The boss', '对手首领', '상대 보스', 'El jefe', 'Le boss', 'O chefe', 'Der Boss', 'बॉस', 'الزعيم', 'Босс', '對手首領', 'Bos', 'Patron'),
     win: N('1位で {r} をゲット', 'Win 1st for {r}', '拿到第1名获得 {r}', '1위로 {r} 획득', 'Queda 1.º y gana {r}', '1er : {r}', '1º lugar: {r}', 'Platz 1: {r}', 'पहला स्थान: {r}', 'المركز الأول: {r}', '1-е место: {r}', '拿到第1名獲得 {r}', 'Juara 1: {r}', 'Birincilik ödülü: {r}'),
     got: N('ゲット済み', 'Got it', '已获得', '획득 완료', 'Conseguido', 'Obtenu', 'Obtido', 'Erhalten', 'मिल गया', 'تم الحصول عليه', 'Получено', '已獲得', 'Didapat', 'Alındı'),
-    pt: N('{n} pt', '{n} pt', '{n} pt', '{n} pt', '{n} pt', '{n} pt', '{n} pt', '{n} pt', '{n} pt', '{n} نقطة', '{n} очк.', '{n} pt', '{n} pt', '{n} pt'),   // (段位 points: ru/ar in their own words)
+    pt: N('{n} pt', '{n} pt', '{n} pt', '{n} pt', '{n} pt', '{n} pt', '{n} pt', '{n} pt', '{n} pt', 'النقاط: {n}', '{n} очк.', '{n} pt', '{n} pt', '{n} pt'),   // (段位 points: ru/ar in their own words)
     rulesC: N('ルールコース', 'Rules course', '规则课程', '룰 코스', 'Curso de reglas', 'Cours des règles', 'Curso de regras', 'Regelkurs', 'नियम कोर्स', 'دورة القواعد', 'Курс правил', '規則課程', 'Kursus aturan', 'Kural kursu'),
     cont: N('続きから', 'Continue', '继续', '이어서', 'Continuar', 'Continuer', 'Continuar', 'Weiter', 'जारी रखें', 'متابعة', 'Продолжить', '繼續', 'Lanjut', 'Devam'),
     rank: N('段位', 'Rank', '段位', '단위', 'Rango', 'Rang', 'Nível', 'Rang', 'रैंक', 'الرتبة', 'Ранг', '段位', 'Peringkat', 'Derece'),
