@@ -124,7 +124,7 @@ function renderHome() {
 }
 function langDialog() {
   modal(`<h3>${esc(t('lang'))}</h3><div class="langs">${I18N.LANGS.map(([k, n]) => `<button class="lg${k === L() ? ' on' : ''}" data-l="${k}">${esc(n)}</button>`).join('')}</div><div class="btns"><button class="btn" data-x>${esc(t('close'))}</button></div>`, 'small', box => {
-    box.querySelectorAll('[data-l]').forEach(b => b.onclick = async () => { const l = b.dataset.l; await I18N.load(l); DB.set.lang = l; save(); I18N.set(l); closeModal(); renderHome(); if (G) renderAll(); if (window.GBTutorial && GBTutorial.relang) GBTutorial.relang(); });
+    box.querySelectorAll('[data-l]').forEach(b => b.onclick = async () => { const l = b.dataset.l; await I18N.load(l); DB.set.lang = l; save(); I18N.set(l); closeModal(); renderHome(); if (G) renderAll(); if (window.GBTutorial && GBTutorial.relang) GBTutorial.relang(); if (window.GBLessons && GBLessons.relang) GBLessons.relang(); });
     box.querySelector('[data-x]').onclick = closeModal;
   });
 }

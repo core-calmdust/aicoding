@@ -3,13 +3,15 @@
    points in it (no points: a draw). Bradley–Terry Elo (Lv.1 = 0) and the time per AI move. */
 const E = require('../engine.js'), AI = require('../ai.js');
 const args = process.argv.slice(2), HANDS = +args[0] || 2000, RULE = args[1] || 'block', PL = +args[2] || (RULE === 'partner' ? 4 : 2);
-const LV = (args[3] || '1,3,6,9,12,15,18,20').split(',').map(x => /n$/.test(x) ? x : +x), MATCH = args.includes('match');
+const FREE = args.includes('free');
+const LV = (args[3] || '1,3,6,9,12,15,18,20').split(',').map(x => /[np]$/.test(x) ? x : +x), MATCH = args.includes('match');
 const rnd = E.rng(12345);
 // a level ending in n (e.g. 20n): that level's Monte Carlo without the inference (hidden hands dealt at random) — for comparison
-const pick = (G, lv) => typeof lv === 'string' ? AI.chooseSpec(G, Object.assign({}, AI.LEVELS[parseInt(lv)], { noinf: true }), rnd) : AI.choose(G, lv, rnd);
+// a level ending in p (e.g. 20p): that level, but it never takes the free draw (plays whenever it can) — the free-draw comparison
+const pick = (G, lv) => typeof lv !== 'string' ? AI.choose(G, lv, rnd) : /p$/.test(lv) ? AI.choose(Object.assign({}, G, { free: false }), parseInt(lv), rnd) : AI.chooseSpec(G, Object.assign({}, AI.LEVELS[parseInt(lv)], { noinf: true }), rnd);
 const times = {}; const tm = (lv, ms) => { const t = times[lv] || (times[lv] = { n: 0, s: 0, mx: 0 }); t.n++; t.s += ms; if (ms > t.mx) t.mx = ms; };
 function playMatch(lvA, lvB, seed, swap) {
-  const M = E.newMatch({ rule: RULE, players: PL }); const r = E.rng(seed);
+  const M = E.newMatch({ rule: RULE, players: PL, free: FREE }); const r = E.rng(seed);
   let h = 0;
   while (!M.over && h++ < 60) {
     const G = E.newHand(M, r); const lvOf = s => ((G.teams[s] === 0) !== swap) ? lvA : lvB; let g = 0;
@@ -21,7 +23,7 @@ function playMatch(lvA, lvB, seed, swap) {
 function playHand(lvA, lvB, seed, swap) {
   if (MATCH) return playMatch(lvA, lvB, seed, swap);
   // seats: team 0 = A unless swap; in 4 players the partners share a level
-  const M = E.newMatch({ rule: RULE, players: PL }); const r = E.rng(seed);
+  const M = E.newMatch({ rule: RULE, players: PL, free: FREE }); const r = E.rng(seed);
   M.hand = 1; // (later hand: leaders by rotation / lot, any tile)
   const G = E.newHand(M, r);
   const lvOf = s => ((G.teams[s] === 0) !== swap) ? lvA : lvB;
