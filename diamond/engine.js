@@ -305,15 +305,14 @@
   }
 
   /* ---------- search ---------- */
-  const LV_MAX = 22;
+  const LV_MAX = 20;
   // level → { k: 'rand'|'greedy'|'search', ms: think time, d: max depth, noise: centi-rows of random noise, rnd: share of random moves }
   const LEVELS = [null,
     { k: 'greedy', rnd: .55, noise: 260 }, { k: 'greedy', rnd: .35, noise: 200 }, { k: 'greedy', rnd: .22, noise: 160 }, { k: 'greedy', rnd: .12, noise: 120 },
     { k: 'greedy', rnd: .06, noise: 80 }, { k: 'search', d: 2, ms: 60, noise: 70 }, { k: 'search', d: 2, ms: 80, noise: 45 }, { k: 'search', d: 3, ms: 120, noise: 35 },
     { k: 'search', d: 3, ms: 160, noise: 22 }, { k: 'search', d: 4, ms: 220, noise: 20 }, { k: 'search', d: 4, ms: 300, noise: 14 }, { k: 'search', d: 4, ms: 380, noise: 9 },
-    { k: 'search', d: 5, ms: 480, noise: 5 }, { k: 'search', d: 6, ms: 600, noise: 2 }, { k: 'search', d: 7, ms: 750, noise: 0 }, { k: 'search', d: 9, ms: 950, noise: 0, race: 1 },
-    { k: 'search', d: 10, ms: 1200, noise: 0, race: 1 }, { k: 'search', d: 12, ms: 1500, noise: 0, race: 1 }, { k: 'search', d: 14, ms: 1900, noise: 0, race: 1 }, { k: 'search', d: 16, ms: 2400, noise: 0, race: 1 },
-    { k: 'search', d: 20, ms: 3500, noise: 0, race: 1 }, { k: 'search', d: 24, ms: 5000, noise: 0, race: 1 }];
+    { k: 'search', d: 4, ms: 480, noise: 4 }, { k: 'search', d: 5, ms: 600, noise: 2 }, { k: 'search', d: 5, ms: 700, noise: 0, race: 1 }, { k: 'search', d: 6, ms: 900, noise: 0, race: 1 },
+    { k: 'search', d: 6, ms: 1100, noise: 0, race: 1 }, { k: 'search', d: 7, ms: 1500, noise: 0, race: 1 }, { k: 'search', d: 7, ms: 2200, noise: 0, race: 1 }, { k: 'search', d: 8, ms: 3200, noise: 0, race: 1 }];
   try { if (typeof process !== 'undefined' && process.env && process.env.DM_LV) { const o = JSON.parse(process.env.DM_LV); for (const k in o) LEVELS[k] = Object.assign({}, LEVELS[k], o[k]); } } catch (e) {}   // (tools: try other level settings)
   let RNG = Math.random; function setRng(f) { RNG = f || Math.random; }
   // candidate filter for search: all moves at the root, at inner nodes drop the worst backward moves when there are many
@@ -337,7 +336,8 @@
       if (r.n > 0) return { m: r.line[0], v: 0, d: r.n, race: r.n };
     }
     const deadline = Date.now() + (opt.ms || L.ms), maxD = opt.d || L.d;
-    const res = s.n === 2 ? searchAB(s, me, maxD, deadline, L.noise, rng) : searchBRS(s, me, maxD, deadline, L.noise, rng);
+    const fast = s.n === 2 && !s.o.king && !s.o.sj && s.o.spoil !== 'swap' && !s.o.lock && !s.o.nostop && !(typeof process !== 'undefined' && process.env && process.env.DM_SLOW);
+    const res = s.n === 2 ? (fast ? searchFast(s, me, maxD, deadline, L.noise, rng) : searchAB(s, me, maxD, deadline, L.noise, rng)) : searchBRS(s, me, maxD, deadline, L.noise, rng);
     return res;
   }
   // the side to move at a leaf will take its best move next: count most of it (a one-ply quiescence for a race — the
@@ -379,6 +379,92 @@
       if (stop || Date.now() > deadline || Math.abs(bv) > WIN / 2) break;
     }
     return { m: best || root[0], v: bestV, d: done, nodes };
+  }
+
+  /* ---------- the fast 2-player search (2026-11-30): standard hops only (no king / super jump / swap / lock / nostop) ----------
+     Moves are ints (f | t << 7 | hop << 14), the board keeps a piece list per seat and an incremental Zobrist key, the
+     transposition table is typed arrays, late moves are reduced. About 10× the nodes of searchAB, so the top levels read deeper. */
+  const TTN = 1 << 20, TTM = TTN - 1, TK = new Uint32Array(TTN), TV = new Int32Array(TTN), TD = new Int8Array(TTN), TF = new Int8Array(TTN), TMV = new Int32Array(TTN);
+  const SEEN = new Uint32Array(N), QB = new Int16Array(N); let STAMP = 1;
+  const MVB = []; for (let i = 0; i < 64; i++) MVB.push(new Int32Array(1024));
+  const SCB = []; for (let i = 0; i < 64; i++) SCB.push(new Int32Array(1024));
+  function searchFast(s0, me, maxD, deadline, noise, rng) {
+    const b = new Int8Array(s0.b), n = 2, gl = s0.goal, O = s0.o;
+    const pl = [[], []], at = new Int8Array(N).fill(-1);
+    for (let i = 0; i < N; i++) if (b[i]) { const si = seatOf(b[i]); at[i] = pl[si].length; pl[si].push(i); }
+    const P = pl.map(a => Int16Array.from(a)), R = [ROWS[gl[0]], ROWS[gl[1]]], LT = [LAT[gl[0]], LAT[gl[1]]], GS = [s0.gset[0], s0.gset[1]], AP = [APEX[gl[0]], APEX[gl[1]]];
+    const camp = [campOf(O, gl[0]), campOf(O, gl[1])], home = [s0.hset[0], s0.hset[1]];
+    let h1 = 0, h2 = 0; for (let i = 0; i < N; i++) if (b[i]) { h1 ^= ZA[i * 40 + b[i]]; h2 ^= ZB[i * 40 + b[i]]; }
+    const hist = new Int32Array(N * 128); let nodes = 0, stop = false;
+    function gen(si, out) {   // → count
+      let k = 0; const ps = P[si];
+      for (let a = 0; a < ps.length; a++) {
+        const f = ps[a];
+        for (let d = 0; d < 6; d++) { const t = NB[f * 6 + d]; if (t >= 0 && !b[t]) out[k++] = f | t << 7; }
+        const v = b[f]; b[f] = 0; STAMP++; SEEN[f] = STAMP; QB[0] = f; let qn = 1;
+        for (let h = 0; h < qn; h++) { const c = QB[h]; for (let d = 0; d < 6; d++) { const m = NB[c * 6 + d]; if (m < 0 || !b[m]) continue; const t = NB[m * 6 + d]; if (t < 0 || b[t] || SEEN[t] === STAMP) continue; SEEN[t] = STAMP; QB[qn++] = t; out[k++] = f | t << 7 | 1 << 14; } }
+        b[f] = v;
+      }
+      return k;
+    }
+    function mk(si, f, t) { const v = b[f]; b[f] = 0; b[t] = v; const k = at[f]; P[si][k] = t; at[t] = k; at[f] = -1; h1 ^= ZA[f * 40 + v] ^ ZA[t * 40 + v]; h2 ^= ZB[f * 40 + v] ^ ZB[t * 40 + v]; }
+    function cst(si) {
+      const r = R[si], l = LT[si], g = GS[si], ps = P[si]; let sum = 0, mx = 0, inG = 0;
+      for (let a = 0; a < ps.length; a++) { const c = ps[a], q = r[c]; sum += q * 100 + l[c] * 140; if (q > mx) mx = q; if (g[c]) inG++; }
+      const avg = sum / ps.length / 100; if (mx > avg + 3) sum += (mx - avg - 3) * 60;
+      if (inG >= ps.length - 3) { const ga = AP[si]; if (!b[ga] || seatOf(b[ga]) !== si) sum += 40; }
+      return sum;
+    }
+    function fin(si) {   // the goal holes filled (fill rule: others only on their own home), one of them ours
+      const g = camp[si]; let own = 0;
+      for (let a = 0; a < g.length; a++) { const v = b[g[a]]; if (!v) return false; const o = seatOf(v); if (o === si) own++; else if (O.spoil === 'none' || !home[o][g[a]]) return false; }
+      return own > 0;
+    }
+    function bestGain(si, buf) { const k = gen(si, buf), r = R[si], l = LT[si]; let g = 0; for (let i = 0; i < k; i++) { const m = buf[i], f = m & 127, t = m >> 7 & 127, v = (r[f] - r[t]) * 100 + (l[f] - l[t]) * 140; if (v > g) g = v; } return g; }
+    function neg(d, a, bt, who, ply) {
+      if ((++nodes & 2047) === 0 && Date.now() > deadline) stop = true;
+      if (stop) return 0;
+      const op = 1 - who;
+      if (fin(op)) return -(WIN - ply);   // the one who just moved finished
+      if (d <= 0) return cst(op) - cst(who) + (QK ? QK * bestGain(who, MVB[ply]) : 0);
+      const ix = (h1 ^ (who ? 0x9e3779b9 : 0)) & TTM, key = h2 ^ (who ? 0x85ebca6b : 0);
+      let ttm = 0; if (TK[ix] === key) { if (TD[ix] >= d) { const v = TV[ix], f = TF[ix]; if (f === 0 || (f === 1 && v >= bt) || (f === 2 && v <= a)) return v; } ttm = TMV[ix]; }
+      const mv = MVB[ply], sc = SCB[ply], k = gen(who, mv), r = R[who], l = LT[who];
+      for (let i = 0; i < k; i++) { const m = mv[i], f = m & 127, t = m >> 7 & 127; sc[i] = m === ttm ? 1e9 : (r[f] - r[t]) * 100 + (l[f] - l[t]) * 140 + (m >> 14 ? 30 : 0) + hist[f * 128 + t]; }
+      let best = -Infinity, bm = 0; const a0 = a, lim = d >= 3 ? Math.min(k, 40) : k;
+      for (let i = 0; i < lim; i++) {
+        let bi = i; for (let j = i + 1; j < k; j++) if (sc[j] > sc[bi]) bi = j;
+        if (bi !== i) { const tm = mv[i]; mv[i] = mv[bi]; mv[bi] = tm; const ts = sc[i]; sc[i] = sc[bi]; sc[bi] = ts; }
+        const m = mv[i], f = m & 127, t = m >> 7 & 127; mk(who, f, t);
+        let v;
+        if (i >= 6 && d >= 3 && sc[i] <= 100) { v = -neg(d - 2, -a - 1, -a, op, ply + 1); if (v > a && !stop) v = -neg(d - 1, -bt, -a, op, ply + 1); }   // late, slow moves: a reduced look first
+        else v = -neg(d - 1, -bt, -a, op, ply + 1);
+        mk(who, t, f);
+        if (stop) return 0;
+        if (v > best) { best = v; bm = m; } if (v > a) a = v; if (a >= bt) { hist[f * 128 + t] += d * d; break; }
+      }
+      if (best === -Infinity) best = cst(op) - cst(who);
+      TK[ix] = key; TV[ix] = best; TD[ix] = d; TF[ix] = best <= a0 ? 2 : best >= bt ? 1 : 0; TMV[ix] = bm;
+      return best;
+    }
+    // the root: the full move objects (paths for the animation)
+    const s = clone(s0), root = moves(s, me).map(m => ({ m, c: m.f | m.t << 7 | (m.j ? 1 << 14 : 0), g: gain(s, m, me) })).sort((x, y) => y.g - x.g);
+    let best = root[0].m, bestV = 0, done = 0;
+    for (let d = 1; d <= maxD; d++) {
+      let a = -Infinity, bm = null, bv = -Infinity;
+      for (const o of root) {
+        const f = o.m.f, t = o.m.t; mk(me, f, t);
+        const v0 = fin(me) ? WIN : -neg(d - 1, -Infinity, -(a - 2 * noise), 1 - me, 1);
+        mk(me, t, f); if (stop) break;
+        const v = noise ? v0 + (rng() - .5) * 2 * noise : v0; o.v = v0;
+        if (v > bv) { bv = v; bm = o.m; } if (v0 > a) a = v0;
+      }
+      if (stop && !bm) break;
+      if (bm && (!stop || d > 1)) { best = bm; bestV = bv; done = d; }
+      root.sort((x, y) => (y.m === bm) - (x.m === bm) || (y.v || -1e9) - (x.v || -1e9));
+      if (stop || Date.now() > deadline || Math.abs(bv) > WIN / 2) break;
+    }
+    return { m: best, v: bestV, d: done, nodes };
   }
   // Best-Reply Search: MAX = me; a MIN layer = the single best reply among all opponents' moves (others pass)
   function searchBRS(s, me, maxD, deadline, noise, rng) {

@@ -6,7 +6,7 @@ const L = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 
 const R = {
   series: ['世界のボドゲ大百科', 'World Board Game Atlas', '世界桌游大百科', '世界桌遊大百科', '세계 보드게임 대백과', 'Atlas de juegos de mesa', 'Atlas des jeux de société', 'Atlas de jogos de tabuleiro', 'Brettspiel-Atlas', 'Атлас настольных игр', 'Dünya Masa Oyunları Atlası', 'Atlas Permainan Papan', 'विश्व बोर्ड गेम एटलस', 'أطلس ألعاب الطاولة'],
   title: ['ダイヤモンドゲーム', 'Chinese Checkers', '跳棋', '跳棋', '다이아몬드 게임', 'Damas chinas', 'Dames chinoises', 'Damas chinesas', 'Sternhalma', 'Китайские шашки', 'Çin Daması', 'Dam Cina', 'चाइनीज़ चेकर्स', 'الداما الصينية'],
-  sub: ['Chinese Checkers', 'Sternhalma', 'Chinese Checkers', 'Chinese Checkers', 'Chinese Checkers', 'Chinese Checkers', 'Sternhalma', 'Chinese Checkers', 'Chinese Checkers', 'Sternhalma', 'Chinese Checkers', 'Chinese Checkers', 'Chinese Checkers', 'Chinese Checkers'],
+  sub: ['Chinese Checkers', 'Sternhalma', 'Chinese Checkers', 'Chinese Checkers', 'Chinese Checkers', 'Sternhalma', 'Sternhalma', 'Sternhalma', 'Chinese Checkers', 'Sternhalma', 'Sternhalma', 'Sternhalma', 'Sternhalma', 'Sternhalma'],
   back: ['ホームへ', 'Home', '首页', '首頁', '홈으로', 'Inicio', 'Accueil', 'Início', 'Startseite', 'На главную', 'Ana sayfa', 'Beranda', 'होम', 'الرئيسية'],
   sound: ['サウンド', 'Sound', '声音', '聲音', '사운드', 'Sonido', 'Son', 'Som', 'Ton', 'Звук', 'Ses', 'Suara', 'आवाज़', 'الصوت'],
   'btn.new': ['対局', 'New game', '对局', '對局', '대국', 'Partida', 'Partie', 'Partida', 'Neues Spiel', 'Партия', 'Oyun', 'Main', 'खेल', 'مباراة'],

@@ -15,7 +15,7 @@ function t(k, v) { const o = I[k]; let s = o ? (o[LANG] || o.en || o.ja) : k; if
 const LV_TIER = { ja: ['入門', '初級', '中級', '上級', '最上級'], en: ['Beginner', 'Novice', 'Intermediate', 'Advanced', 'Expert'], zh: ['入门', '初级', '中级', '高级', '专家'], ko: ['입문', '초급', '중급', '상급', '전문가'], es: ['Iniciación', 'Principiante', 'Intermedio', 'Avanzado', 'Experto'], fr: ['Initiation', 'Débutant', 'Intermédiaire', 'Avancé', 'Expert'], pt: ['Iniciação', 'Iniciante', 'Intermediário', 'Avançado', 'Especialista'], de: ['Einstieg', 'Anfänger', 'Mittelstufe', 'Fortgeschritten', 'Experte'], hi: ['परिचय', 'शुरुआती', 'मध्यम', 'उन्नत', 'विशेषज्ञ'], ar: ['تمهيدي', 'مبتدئ', 'متوسط', 'متقدم', 'خبير'], ru: ['Начальный', 'Новичок', 'Средний', 'Продвинутый', 'Эксперт'], 'zh-TW': ['入門', '初級', '中級', '高級', '最高級'], id: ['Pemula', 'Dasar', 'Menengah', 'Mahir', 'Ahli'], tr: ['Başlangıç', 'Acemi', 'Orta', 'İleri', 'Uzman'] };
 const lvName = n => 'Lv.' + n + ' ' + (LV_TIER[LANG] || LV_TIER.en)[Math.min(4, Math.floor((n - 1) * 5 / E.LV_MAX))];
 // rated: the AI's rating per level (measured ladder, claude/diamond-spec.md); K 32; start 1000
-const RT_LV = [0, 520, 610, 700, 780, 860, 930, 1000, 1070, 1140, 1210, 1280, 1350, 1420, 1490, 1560, 1630, 1700, 1770, 1840, 1910, 1980, 2050];
+const RT_LV = [0, 520, 610, 700, 780, 860, 930, 1000, 1070, 1140, 1210, 1280, 1350, 1420, 1490, 1560, 1630, 1700, 1770, 1840, 1910];
 // the record is shared with the portal's 3D rated game (atlas/app.js RTG.diamond): { r, n, w, l, d, hist: [{ t, lv, or, s, d, r }], f: 2 }
 function rtLoad() { let o = null; try { o = JSON.parse(localStorage.getItem(RT_STORE) || 'null'); } catch (e) {} if (!o || typeof o.r !== 'number') o = { r: 1000, n: 0, w: 0, l: 0, d: 0, hist: [] }; if (!Array.isArray(o.hist)) o.hist = []; o.f = 2; return o; }
 function rtSave(o) { try { localStorage.setItem(RT_STORE, JSON.stringify(o)); } catch (e) {} }
@@ -28,8 +28,8 @@ function clink(d = 0, p = 1) { tone(2400 * p, 1900 * p, .05, .06, 'sine', d); to
 const SND = { pick: () => tone(1500, 1800, .05, .035, 'triangle'), step: () => clink(0, .9), hop: k => clink(0, 1 + k * .06), land: () => { clink(0, .85); tone(180, 80, .12, .14); }, win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0, .32, .08, 'triangle', i * .11)), lose: () => [392, 330, 262].forEach((f, i) => tone(f, 0, .36, .07, 'sine', i * .16)), soft: () => tone(440, 330, .2, .05) };
 
 /* ---------------------------------------------------------------- game state */
-let G = null, puzzle = null, busy = false, sel = -1, hintMark = null, worker = null, wid = 0; const wcb = {};
-function W() { if (worker) return worker; try { worker = new Worker('worker.js?v=3'); worker.onmessage = e => { const f = wcb[e.data.id]; delete wcb[e.data.id]; if (f) f(e.data); }; } catch (e) { worker = null; } return worker; }
+let lsMk = null, LSN = null; let G = null, puzzle = null, busy = false, sel = -1, hintMark = null, worker = null, wid = 0; const wcb = {};
+function W() { if (worker) return worker; try { worker = new Worker('worker.js?v=4'); worker.onmessage = e => { const f = wcb[e.data.id]; delete wcb[e.data.id]; if (f) f(e.data); }; } catch (e) { worker = null; } return worker; }
 function ask(q) { return new Promise(res => { const w = W(); if (!w) { const s = E.fromJSON(q.s); if (q.cmd === 'solve') { const r = E.solveExact(s, q.si || 0, q.t, q.max || 10); res({ n: r.n, line: r.line }); } else { const r = E.think(s, q.lv, q.ms ? { ms: q.ms } : {}); res({ m: r && r.m }); } return; } const id = ++wid; wcb[id] = res; w.postMessage(Object.assign({ id }, q)); }); }
 const seatName = si => G && G.human && G.human[si] && G.mode !== 'pvp' ? t('you') : t('c.' + G.s.pts[si]);
 const seatCol = si => B.COL[G.s.pts[si]];
@@ -81,6 +81,11 @@ function marks() {
   if (canAct()) { const fs = new Set(ms.map(m => m.f)); fs.forEach(f => { const el = pcEl[f]; if (el) el.classList.add('can', 'mine'); }); }
   if (sel >= 0 && pcEl[sel]) { pcEl[sel].classList.add('sel'); ms.filter(m => m.f === sel).forEach(m => { const [x, y] = P(m.t); s += `<g class="dst" data-t="${m.t}"><circle cx="${x}" cy="${y}" r="${B.U * .3}"/></g>`; }); }
   if (hintMark) { if (pcEl[hintMark.f]) pcEl[hintMark.f].classList.add('hintp'); if (hintMark.t >= 0) { const [x, y] = P(hintMark.t); s += `<circle class="hinth" cx="${x}" cy="${y}" r="${B.U * .42}"/>`; } }
+  if (lsMk) {   // a lesson: the right move green, yours red, the hint's rings
+    const pl = (path, c) => { const q = path.map(P); return `<polyline class="ls-path ${c}" points="${q.map(p => p.join(',')).join(' ')}"/><circle class="ls-end ${c}" cx="${q[q.length - 1][0]}" cy="${q[q.length - 1][1]}" r="${B.U * .44}"/><circle class="ls-from ${c}" cx="${q[0][0]}" cy="${q[0][1]}" r="${B.U * .2}"/>`; };
+    if (lsMk.ok) s2 += pl(lsMk.ok, 'ok'); if (lsMk.ng) s2 += pl(lsMk.ng, 'ng');
+    (lsMk.rings || []).forEach(i => { const [x, y] = P(i); s += `<circle class="ls-ring" cx="${x}" cy="${y}" r="${B.U * .5}"/>`; });
+  }
   g.innerHTML = s; top.innerHTML = s2;
 }
 function myMoves() { if (!G || G.over || busy || !G.human[G.s.turn]) return []; return E.moves(G.s); }
@@ -185,6 +190,7 @@ function undo() {
   G.over = false; replay(); sel = -1; hintMark = null; build(); update(); save(); kick();
 }
 async function hint() {
+  if (puzzle && puzzle.ls) return lsHint();
   if (puzzle) return puzzleHint();
   if (!canAct() || G.rated) return; busy = true; update();
   const r = await ask({ cmd: 'think', s: E.toJSON(G.s), lv: 18, ms: 900 }); busy = false;
@@ -325,6 +331,7 @@ function renderPuzzleCard() {
 function pzStatus(h) { $('#pzStatus').innerHTML = h; }
 const pzDone = () => { const tg = new Set(puzzle.P.t); for (let i = 0; i < E.N; i++) if (G.s.b[i] && E.seatOf(G.s.b[i]) === 0 && !tg.has(i)) return false; return true; };
 async function puzzleMove(m) {
+  if (puzzle.ls) return lsMoved(m);
   await doMove(m); G.s.turn = 0; G.s.done = null; hintMark = null; puzzle.hl = 0;
   const p = puzzle, n = G.hist.length;
   if (pzDone()) {
@@ -356,18 +363,89 @@ $('#pzRetry').onclick = () => { if (puzzle) { puzzle.failed = puzzle.failed || G
 $('#pzAnswer').onclick = showAnswer;
 $('#pzNext').onclick = () => { if (puzzle && puzzle.T) startPuzzle(puzzle.L, puzzle.j + 1); };
 $('#pzList').onclick = () => { if (puzzle && puzzle.T) openPzGrid(puzzle.L, puzzle.j); else openPuzzles(); };
-function quitPuzzle(noLoad) { puzzle = null; document.body.classList.remove('in-puzzle'); if (!noLoad) loadSaved(); }
+function quitPuzzle(noLoad) { puzzle = null; lsMk = null; LSN = null; clearTimeout(lsAutoT); document.body.classList.remove('in-puzzle', 'in-lesson'); if (!noLoad) loadSaved(); }
 $('#pzQuit').onclick = () => quitPuzzle();
 function backToBoard() { $$('.overlay.show').forEach(o => o.classList.remove('show')); if (puzzle) quitPuzzle(); }
 { const h = $('.brand h1.to-board'); if (h) { h.addEventListener('click', backToBoard); h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); backToBoard(); } }); } }
 function selTab(v) { $$('.ls-tabs').forEach(g => g.querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.v === v))); }
 function learn(v, view) {
   if (v !== 'rules' && window.DiaRules) DiaRules.stop();
-  ['#rulesView', '#pzListView', '#pzGridView'].forEach(x => { $(x).hidden = x !== (v === 'rules' ? '#rulesView' : view); });
+  ['#rulesView', '#lsListView', '#pzListView', '#pzGridView'].forEach(x => { $(x).hidden = x !== (v === 'rules' ? '#rulesView' : view); });
   selTab(v); show('#puzzleOverlay');
 }
-$$('.ls-tabs').forEach(g => g.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.classList.contains('sel')) return; if (b.dataset.v === 'rules') openRules(); else openPuzzles(); }));
+$$('.ls-tabs').forEach(g => g.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.classList.contains('sel')) return; if (b.dataset.v === 'rules') openRules(); else if (b.dataset.v === 'lesson') openLessons(); else openPuzzles(); }));
 function openRules() { if (window.DiaRules) DiaRules.open(); }
+
+/* ---------------------------------------------------------------- lessons (diamond/lessons.js · lessons.json, 2026-11-30)
+   concept → procedure: the intro tells the idea on its first position, then five problems, easier → harder. A move is
+   judged at once (DiaLessons.say: the facts of the board for that move), then the position comes back with the right
+   move green and yours red. Right → on to the next problem by itself after a moment (a tap stops it). */
+const LSX = (k, v) => DiaLessons.t(LANG, k, v);
+let lessonsData = null, lsAutoT = 0;
+const lsReady = () => lessonsData ? Promise.resolve(lessonsData) : fetch('lessons.json?v=1').then(r => r.json()).then(d => (lessonsData = d)).catch(() => null);
+async function openLessons() {
+  const d = await lsReady(); if (!d) { toast(t('msg.loadfail')); return; }
+  const pr = DiaLessons.progress(); let h = `<h2 class="ls-h">${esc(LSX('ls.title'))}</h2><p class="ls-lead">${esc(LSX('ls.lead'))}</p>`;
+  for (const c of ['basic', 'strategy']) {
+    h += `<h4 class="ls-course">${esc(LSX('course.' + c))}</h4><div class="ls-list">`;
+    d.steps.forEach((L, i) => { if (L.course !== c) return; const st = pr[L.id]; const P = L.problems[0];
+      h += `<button class="ls-item" data-i="${i}"><span class="no">${i + 1}</span><span class="th">${B.svg({ b: P.s.split(':')[0], pts: [0, 3] }, { mini: true, used: [3], look: settings.bd })}</span><span class="tx"><b>${esc(LSX('ls.' + L.id + '.title'))}</b><small>${esc(LSX('ls.' + L.id + '.sub'))}</small></span><span class="st ${st && st.clear ? 'ok' : st ? 'try' : ''}">${st ? esc(LSX(st.clear ? 'ls.done' : 'ls.try')) + (st.best ? ' ' + st.best + '/5' : '') : ''}</span></button>`; });
+    h += '</div>';
+  }
+  $('#lsBody').innerHTML = h;
+  $('#lsBody').querySelectorAll('.ls-item').forEach(b => b.onclick = () => startLesson(+b.dataset.i));
+  learn('lesson', '#lsListView');
+}
+$('#lsClose').onclick = () => hide('#puzzleOverlay');
+function lsBoard(P) {
+  const [b, tg] = P.s.split(':'); const s = DiaLessons.state(E, P.s);
+  G = { s, s0: E.toJSON(s), hist: [], mode: 'puzzle', lv: 1, human: [true, false], me: 0, over: false };
+  puzzle = { P: { b, t: tg.split(',').map(Number), n: 1 }, ls: true }; sel = -1; hintMark = null; build(); update();
+}
+function startLesson(i) {
+  const L = lessonsData.steps[i]; if (!L) return;
+  hide('#puzzleOverlay'); hide('#resultOverlay'); if (!puzzle) save();
+  LSN = { i, L, k: -1, res: [] }; lsMk = null; clearTimeout(lsAutoT);
+  document.body.classList.add('in-puzzle', 'in-lesson'); document.body.classList.remove('rated');
+  lsBoard(L.problems[0]); G.over = true; update(); lsCard();
+}
+function lsCard() {
+  const S = LSN; if (!S) return; const L = S.L, n = L.problems.length;
+  $('#lsQuitL').textContent = LSX('ls.quit'); $('#lsHint span').textContent = LSX('ls.hint'); $('#lsList span').textContent = LSX('ls.list');
+  $('#lsStep').textContent = `${LSX('course.' + L.course)} · ${S.i + 1}. ${LSX('ls.' + L.id + '.title')}`;
+  $('#lsDots').innerHTML = L.problems.map((_, j) => `<i class="${S.res[j] === true ? 'ok' : S.res[j] === false ? 'ng' : ''}${j === S.k ? ' on' : ''}"></i>`).join('');
+  const over = S.k >= n;
+  if (S.k < 0) { $('#lsTitle').textContent = LSX('ls.' + L.id + '.title'); $('#lsNo').textContent = ''; $('#lsText').innerHTML = LSX('ls.' + L.id + '.intro'); $('#lsNext span').textContent = LSX('ls.start'); }
+  else if (over) { const k = S.res.filter(x => x).length; $('#lsTitle').textContent = LSX('ls.' + L.id + '.title'); $('#lsNo').textContent = ''; $('#lsText').innerHTML = `<b class="${k >= 4 ? 'ok' : ''}">${esc(LSX(k >= 4 ? 'ls.pass' : 'ls.fail', { k, n }))}</b>`; $('#lsNext span').textContent = LSX(k >= 4 && S.i + 1 < lessonsData.steps.length ? 'ls.next' : 'ls.again'); }
+  else { $('#lsTitle').textContent = LSX('ls.' + L.id + '.goal', { N: L.problems[S.k].N }); $('#lsNo').textContent = LSX('ls.q', { i: S.k + 1, n }); if (S.k >= 0 && S.res[S.k] === undefined && !S.said) $('#lsText').innerHTML = ''; $('#lsNext span').textContent = LSX(S.k + 1 < n ? 'ls.next' : 'ls.result'); }
+  $('#lsHint').disabled = !(S.k >= 0 && !over && S.res[S.k] === undefined) || busy;
+  $('#lsNext').disabled = S.k >= 0 && !over && S.res[S.k] === undefined;
+}
+function lsGo() {
+  const S = LSN; if (!S) return; clearTimeout(lsAutoT); const n = S.L.problems.length;
+  if (S.k >= n) { const k = S.res.filter(x => x).length; if (k >= 4 && S.i + 1 < lessonsData.steps.length) startLesson(S.i + 1); else startLesson(S.i); return; }
+  S.k++; S.said = false; lsMk = null;
+  if (S.k >= n) { const k = S.res.filter(x => x).length; DiaLessons.save(S.L.id, k, n); if (k >= 4) { SND.win(); confetti(); } G.over = true; update(); lsCard(); return; }
+  lsBoard(S.L.problems[S.k]); lsCard();
+}
+$('#lsNext').onclick = () => lsGo();
+$('#lsList').onclick = () => openLessons();
+$('#lsQuit').onclick = () => quitPuzzle();
+function lsHint() {
+  const S = LSN; if (!S || S.k < 0 || S.res[S.k] !== undefined) return; const P = S.L.problems[S.k];
+  lsMk = { rings: DiaLessons.hintPts(E, S.L.id, P) }; S.hinted = true; marks(); $('#lsText').innerHTML = esc(DiaLessons.hintTx(S.L.id, P, LANG)); S.said = true;
+}
+$('#lsHint').onclick = () => lsHint();
+async function lsMoved(m) {
+  const S = LSN; if (!S || S.k < 0) return; const P = S.L.problems[S.k], u = m.f + '.' + m.t; lsMk = null;
+  await doMove(m); G.over = true; update();
+  const r = DiaLessons.say(E, S.L.id, P, u, LANG); S.res[S.k] = r.right; S.said = true;
+  if (r.right) SND.win(); else SND.soft();
+  $('#lsText').innerHTML = r.html; lsCard();
+  const fb = DiaLessons.fact(E, S.L.id, P, P.best), k0 = S.k;
+  setTimeout(() => { if (LSN !== S || S.k !== k0) return; lsBoard(P); G.over = true; lsMk = { ok: fb.path, ng: r.right ? null : r.f.path }; marks(); update(); lsCard(); }, 900);
+  if (r.right) { const stop = () => { clearTimeout(lsAutoT); document.removeEventListener('pointerdown', stop, true); }; lsAutoT = setTimeout(() => { document.removeEventListener('pointerdown', stop, true); if (LSN === S && S.k === k0) lsGo(); }, 3200); setTimeout(() => document.addEventListener('pointerdown', stop, true), 0); }
+}
 
 /* ---------------------------------------------------------------- the rest */
 function loadSaved() {
@@ -379,7 +457,7 @@ function loadSaved() {
 function toast(m, ms) { const el = $('#toast'); el.textContent = m; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), ms || 2000); }
 function show(s) { $(s).classList.add('show'); }
 function hide(s) { $(s).classList.remove('show'); }
-$('#btnNew').onclick = openNew; $('#btnUndo').onclick = undo; $('#btnHint').onclick = hint; $('#btnPuzzle').onclick = openPuzzles; $('#btnRules').onclick = openRules; $('#btnResign').onclick = resign;
+$('#btnNew').onclick = openNew; $('#btnUndo').onclick = undo; $('#btnHint').onclick = hint; $('#btnPuzzle').onclick = openPuzzles; $('#btnLesson').onclick = () => openLessons(); $('#btnRules').onclick = openRules; $('#btnResign').onclick = resign;
 $('#resClose').onclick = () => hide('#resultOverlay'); $('#resNew').onclick = () => { hide('#resultOverlay'); openNew(); }; $('#resAgain').onclick = () => { hide('#resultOverlay'); newGame({ mode: G && G.mode !== 'puzzle' ? G.mode : settings.mode }); };
 ['#newOverlay', '#resultOverlay', '#puzzleOverlay'].forEach(s => $(s).addEventListener('click', e => { if (e.target === $(s)) { if (s === '#puzzleOverlay' && window.DiaRules) DiaRules.stop(); hide(s); } }));
 $('#btnSound').onclick = () => { settings.sound = !settings.sound; $('#btnSound').classList.toggle('off', !settings.sound); save(); };
@@ -394,14 +472,15 @@ function applyI18n() {
   $$('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); }); $$('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
   if (window.Resign) { $('#btnResignL').textContent = Resign.label(LANG); $('#btnResign .rsg-ic').innerHTML = Resign.icon; $('#btnResign').title = Resign.label(LANG); }
   document.title = t('title') + ' — ' + t('series'); $('#langSel').value = LANG;
+  if (window.DiaLessons) { $$('.ls-tab-l').forEach(el => { el.textContent = DiaLessons.t(LANG, 'ls.tab'); }); $('#btnLesson').title = DiaLessons.t(LANG, 'ls.tab'); }
 }
-$('#langSel').onchange = e => { LANG = e.target.value; try { localStorage.setItem('aicoding-lang', LANG); } catch (x) {} save(); applyI18n(); update(); if (puzzle) renderPuzzleCard(); if (HB && HB.relabel) HB.relabel(); };
+$('#langSel').onchange = e => { LANG = e.target.value; try { localStorage.setItem('aicoding-lang', LANG); } catch (x) {} save(); applyI18n(); update(); if (puzzle && puzzle.ls) lsCard(); else if (puzzle) renderPuzzleCard(); if (HB && HB.relabel) HB.relabel(); };
 if (window.GameRecord) GameRecord.init({ game: 'diamond', lang: () => LANG, menu: '.controls', sides: () => [0, 1, 2, 3, 4, 5].map(k => t('c.' + k)), variant: () => ({ k: G ? G.s.rule + G.s.n : 'std2', n: G ? t('rule.' + G.s.rule) + ' ' + t('ng.pl', { n: G.s.n }) : '' }), defVariant: 'std2' });
-const HB = window.HeaderBar ? HeaderBar.init({ brand: '.brand', controls: '.controls', order: ['#btnNew', '#btnUndo', '#btnResign', '#btnHint', '#btnRules', '#btnPuzzle'], lang: () => LANG }) : null;
+const HB = window.HeaderBar ? HeaderBar.init({ brand: '.brand', controls: '.controls', order: ['#btnNew', '#btnUndo', '#btnResign', '#btnHint', '#btnRules', '#btnLesson', '#btnPuzzle'], lang: () => LANG }) : null;
 if (window.RulesOffer) RulesOffer.init({ game: 'diamond', lang: () => LANG, open: openRules, watch: '#puzzleOverlay' });
 applyI18n();
 $('#board').addEventListener('click', onTap);
 window.DiaApp = { get LANG() { return LANG; }, t, SND, learn, newGame: () => { hide('#puzzleOverlay'); if (puzzle) quitPuzzle(true); newGame({ mode: 'ai' }); }, show, hide };
-window.__diaDbg = { G: () => G, E, startPuzzle: (i, j) => pzReady.then(() => startPuzzle(i, j)), move: (f, to) => { const m = E.moves(G.s).find(x => x.f === f && x.t === to); if (m) return userMove(m); }, newGame: o => newGame(o || {}) };
+window.__diaDbg = { G: () => G, E, lesson: i => lsReady().then(() => startLesson(i)), lsGo: () => lsGo(), startPuzzle: (i, j) => pzReady.then(() => startPuzzle(i, j)), move: (f, to) => { const m = E.moves(G.s).find(x => x.f === f && x.t === to); if (m) return userMove(m); }, newGame: o => newGame(o || {}) };
 loadSaved();
 })();

@@ -15,12 +15,14 @@ const CASES = [
   ['rules', () => document.getElementById('btnRules').click()],
   ['puzzles', () => document.getElementById('btnPuzzle').click()],
   ['puzzle-play', () => window.__diaDbg.startPuzzle(1, 3)],
+  ['lessons', () => document.getElementById('btnLesson').click()],
+  ['lesson-play', () => window.__diaDbg.lesson(6).then(() => window.__diaDbg.lsGo())],
   ['six', () => window.__diaDbg.newGame({ mode: 'pvp' })],
 ];
 (async () => {
   const probs = [];
   for (const [w, h, mob] of SIZES) for (const [name, act] of CASES) for (const lang of ['ja', 'de']) {
-    if (lang === 'de' && !/^(board|new|puzzle-play)$/.test(name)) continue;
+    if (lang === 'de' && !/^(board|new|puzzle-play|lesson-play)$/.test(name)) continue;
     const init = `try{localStorage.setItem('aicoding-lang','${lang}');${name === 'six' ? "localStorage.setItem('aicoding-diamond',JSON.stringify({settings:{rule:'std',n:6,mode:'pvp'}}));" : ''}}catch(e){}`;
     const { browser, page } = await open({ url: '/diamond/?lang=' + lang, w, h, mobile: !!mob, init });
     await page.waitForTimeout(1200);

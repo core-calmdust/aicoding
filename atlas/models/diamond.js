@@ -98,14 +98,18 @@
       const nacre = k => { g.fillStyle = GEM[k]; g.fillRect(0, 0, Wd, Wd); for (let n = 0; n < 420; n++) { const x = rr() * Wd, y = rr() * Wd, r0 = ppu * (.08 + rr() * .4); const gr = g.createRadialGradient(x, y, 0, x, y, r0); const h = Math.floor(rr() * 360); gr.addColorStop(0, `hsla(${h},70%,85%,.28)`); gr.addColorStop(1, `hsla(${h},70%,85%,0)`); g.fillStyle = gr; g.fillRect(x - r0, y - r0, r0 * 2, r0 * 2); } g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(0, 0, Wd, Wd); };
       g.clearRect(0, 0, Wd, Wd);
       if (look === 'walnut') {
-        grain('#5b351c', 'rgba(28,12,3,.55)', 420, .55);
+        grain('#86532c', 'rgba(38,16,4,.5)', 420, .55);   // (2026-11-30: a warm, mid-brown walnut — told apart from the black boards at a glance)
+        g.save(); clipStar(); for (let n = 0; n < 14; n++) { const y = rr() * Wd, h0 = ppu * (.4 + rr() * 1.2), gr = g.createLinearGradient(0, y - h0, 0, y + h0); gr.addColorStop(0, 'rgba(255,214,160,0)'); gr.addColorStop(.5, `rgba(255,214,160,${.05 + rr() * .07})`); gr.addColorStop(1, 'rgba(255,214,160,0)'); g.fillStyle = gr; g.fillRect(0, y - h0, Wd, h0 * 2); } g.restore();   // the figure's light bands
         camps(k => { grain(GEM[k], 'rgba(0,0,0,.35)', 90, .4); g.fillStyle = 'rgba(40,20,8,.18)'; g.fillRect(0, 0, Wd, Wd); });
         campLine('#d8b25e', .07); campLine('rgba(20,10,2,.6)', .025, .5);
         starPath(g, .86, .48, .5, ppu, C); g.strokeStyle = '#d8b25e'; g.lineWidth = ppu * .045; g.stroke();
         holes('#d8b25e', .07, '#140802');
       } else if (look === 'ebony') {
-        grain('#1b1310', 'rgba(70,48,32,.45)', 520, .5);
-        camps(k => nacre(k));
+        // Macassar ebony (2026-11-30): black with bold ginger-brown stripes, so it never reads as plain black stone
+        g.save(); clipStar(); g.fillStyle = '#0f0a08'; g.fillRect(0, 0, Wd, Wd);
+        for (let n = 0; n < 34; n++) { const y = rr() * Wd, w = ppu * (.06 + rr() * .34), amp = 8 + rr() * 30, ph = rr() * 6; g.strokeStyle = `rgba(${120 + rr() * 50},${66 + rr() * 30},${30 + rr() * 16},${.35 + rr() * .4})`; g.lineWidth = w; g.beginPath(); for (let x = -20; x <= Wd + 20; x += 24) { const yy = y + Math.sin(x / Wd * 5.2 + ph) * amp + Math.sin(x / Wd * 19 + ph) * amp * .15; x < 0 ? g.moveTo(x, yy) : g.lineTo(x, yy); } g.stroke(); }
+        g.restore(); grain('rgba(0,0,0,0)', 'rgba(0,0,0,.5)', 360, .45);
+        camps(k => { nacre(k); g.fillStyle = 'rgba(255,250,244,.32)'; g.fillRect(0, 0, Wd, Wd); });   // mother-of-pearl: pale, tinted, shimmering
         campLine('#e2c27a', .06);
         g.strokeStyle = 'rgba(226,194,122,.32)'; g.lineWidth = ppu * .022; lattice(g, ppu, C); g.stroke();
         starPath(g, .86, .48, .5, ppu, C); g.strokeStyle = '#e2c27a'; g.lineWidth = ppu * .05; g.stroke(); starPath(g, .74, .38, .5, ppu, C); g.strokeStyle = 'rgba(226,194,122,.5)'; g.lineWidth = ppu * .02; g.stroke();
@@ -122,8 +126,10 @@
         veins(10, () => `rgba(120,130,160,${.05 + rr() * .08})`, 1.2);
         camps(k => { const ap = pos(E().APEX[k]); const gr = g.createRadialGradient(C + ap[0] * ppu, C + ap[1] * ppu, 0, C + ap[0] * ppu, C + ap[1] * ppu, ppu * 4.4); gr.addColorStop(0, GEM[k]); gr.addColorStop(.75, GEM[k]); gr.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = gr; g.globalAlpha = .95; g.fillRect(0, 0, Wd, Wd); g.globalAlpha = 1; });
         campLine('#e9c770', .055);
-        g.strokeStyle = 'rgba(233,199,112,.42)'; g.lineWidth = ppu * .02; lattice(g, ppu, C); g.stroke();
-        starPath(g, .88, .5, .5, ppu, C); g.strokeStyle = '#e9c770'; g.lineWidth = ppu * .05; g.stroke();
+        // (2026-11-30) the obsidian's own marks: a bright inlaid gold lattice over the whole star and a silvery sheen band (the glass-black stone catching the light)
+        g.save(); clipStar(); const sh = g.createLinearGradient(0, Wd * .2, Wd, Wd * .8); sh.addColorStop(0, 'rgba(170,185,215,0)'); sh.addColorStop(.46, 'rgba(170,185,215,.0)'); sh.addColorStop(.5, 'rgba(190,205,235,.16)'); sh.addColorStop(.54, 'rgba(170,185,215,0)'); g.fillStyle = sh; g.fillRect(0, 0, Wd, Wd); g.restore();
+        g.strokeStyle = 'rgba(240,206,118,.85)'; g.lineWidth = ppu * .032; lattice(g, ppu, C); g.stroke();
+        starPath(g, .88, .5, .5, ppu, C); g.strokeStyle = '#e9c770'; g.lineWidth = ppu * .06; g.stroke(); starPath(g, .74, .38, .5, ppu, C); g.strokeStyle = '#e9c770'; g.lineWidth = ppu * .025; g.stroke();
         holes('#e9c770', .06, '#000');
       } else if (look === 'lacquer') {
         g.save(); clipStar(); g.fillStyle = '#0d0a0a'; g.fillRect(0, 0, Wd, Wd); const gr = g.createRadialGradient(C * .8, C * .7, 0, C, C, Wd * .6); gr.addColorStop(0, 'rgba(70,20,16,.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, Wd, Wd); g.restore();
@@ -156,7 +162,7 @@
     return X.canvasTex('dmBump-' + ppu, Wd, Wd, (g) => { g.fillStyle = '#808080'; g.fillRect(0, 0, Wd, Wd); const e = E(); for (let i = 0; i < e.N; i++) { const [x, y] = pos(i), gr = g.createRadialGradient(C + x * ppu, C + y * ppu, 0, C + x * ppu, C + y * ppu, ppu * .26); gr.addColorStop(0, '#202020'); gr.addColorStop(.7, '#404040'); gr.addColorStop(.82, '#a8a8a8'); gr.addColorStop(1, '#808080'); g.fillStyle = gr; g.beginPath(); g.arc(C + x * ppu, C + y * ppu, ppu * .26, 0, Math.PI * 2); g.fill(); } });
   }
   const LOOK = {   // slab, top roughness / clearcoat, base, the rim, the holes' lining
-    walnut: { side: 'wood', rough: .42, cc: .7, ccr: .18, base: 0x2a170b, rim: 0xd8b25e, cup: 0x140802 },
+    walnut: { side: 'wood', rough: .46, cc: .7, ccr: .18, base: 0x2a170b, rim: 0xd8b25e, cup: 0x140802 },
     ebony: { side: 0x1a1210, rough: .3, cc: .9, ccr: .08, base: 0x0b0806, rim: 0xe2c27a, cup: 0x060403 },
     marble: { side: 0xe8e4dd, rough: .16, cc: 1, ccr: .05, base: 0xb8893a, baseMetal: 1, rim: 0xc49545, cup: 0x3a342e },
     obsidian: { side: 0x0a0b0e, rough: .06, cc: 1, ccr: .02, base: 0x14110c, rim: 0xe9c770, cup: 0x000000 },
@@ -170,7 +176,8 @@
     const slabG = new TT.ExtrudeGeometry(sh, { depth: TH - 2 * bv, bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelSegments: LO() ? 2 : 4, curveSegments: LO() ? 4 : 8 });
     slabG.rotateX(Math.PI / 2); slabG.translate(0, TH - bv, 0);   // shape y → +z (toward you); the top at y = TH
     const sideM = phys({ color: L.side === 'wood' ? 0xffffff : L.side, roughness: Math.max(.2, L.rough), clearcoat: L.cc, clearcoatRoughness: L.ccr, envMapIntensity: 1 });
-    if (L.side === 'wood' && X.wood) sideM.map = X.wood('dmWalS', '#6b4024', '#2e170a', 512, 512, 1.4);
+    if (L.side === 'wood' && X.wood) sideM.map = X.wood('dmWalS', '#7d4b28', '#2e170a', 512, 512, 1.4);
+    if (look === 'ebony' && X.wood) { sideM.map = X.wood('dmEbS', '#5a3519', '#0a0605', 512, 512, 1.6); sideM.color.set(0xffffff); }   // (Macassar stripes round the edge too)
     if (look === 'marble') sideM.map = topTex('marble');
     const slab = new TT.Mesh(slabG, sideM); slab.castShadow = true; slab.receiveShadow = true; g.add(slab);
     // the top face: one shape with UVs in the texture's square
@@ -249,7 +256,14 @@
   function pieceMat0(k, set) {
     return (() => {
       const c = COL[k], TT = T();
-      if (set === 'blown') { const m = phys({ color: c, roughness: 0, metalness: .35, transparent: true, opacity: .38, clearcoat: 1, clearcoatRoughness: 0, envMapIntensity: 3.4 }); m.depthWrite = false; return m; }
+      if (set === 'blown') {   // (2026-11-30) real glass: transmission with refraction (ior 1.52), the colour from absorption through its depth (attenuation), the vane and the seeds seen bent through it; lite: the old see-through shell
+        if (X.lite) { const m = phys({ color: c, roughness: 0, metalness: .35, transparent: true, opacity: .38, envMapIntensity: 3.4 }); m.depthWrite = false; return m; }
+        const tint = new TT.Color(c).lerp(new TT.Color(0xffffff), .55);
+        const m = phys({ color: tint.getHex(), roughness: .015, metalness: 0, transmission: 1, thickness: R * 1.7, ior: 1.52, clearcoat: 1, clearcoatRoughness: 0, envMapIntensity: 2.2 });
+        if ('attenuationColor' in m) { m.attenuationColor = new TT.Color(c).convertSRGBToLinear ? new TT.Color(c).convertSRGBToLinear() : new TT.Color(c); m.attenuationDistance = R * 2; }
+        if ('specularIntensity' in m) m.specularIntensity = 1;
+        return m;
+      }
       if (set === 'crystal') { const m = phys({ color: new TT.Color(c).multiplyScalar(.8).getHex(), roughness: 0, metalness: .78, transparent: true, opacity: .9, clearcoat: 1, clearcoatRoughness: 0, envMapIntensity: 4 }); m.flatShading = true; return m; }
       if (set === 'metal') { const mc = [0xb8483a, 0x7a5aa8, 0x3f8a5a, 0x3a64b0, 0xd9a933, 0xd8d4cc][k]; return phys({ color: mc, roughness: .17, metalness: 1, clearcoat: .8, clearcoatRoughness: .06, bumpMap: latheTex(), bumpScale: .004, envMapIntensity: 1.7 }); }
       if (set === 'pearl') { const pc = new TT.Color(c).lerp(new TT.Color(0xffffff), .5); const m = phys({ color: pc.getHex(), roughness: .26, metalness: .08, clearcoat: 1, clearcoatRoughness: .12, envMapIntensity: 1.5 }); if (!X.lite && 'sheen' in m) { try { m.sheen = 1; if (m.sheenColor) m.sheenColor.set(0xffe2ee); } catch (e) {} } return m; }
@@ -287,9 +301,11 @@
       core.position.y = .14; g.add(core);
     } else {
       body = new TT.Mesh(geo('sph' + seg, () => new TT.SphereGeometry(R, seg, ring)), M); body.position.y = R * .62;
-      if (set === 'blown') {   // the glass body seen through the surface (a back-face shell), then the cat's-eye vane inside
-        const inner = new TT.Mesh(geo('sphIn', () => new TT.SphereGeometry(R * .97, seg, ring)), mat('glIn' + k, () => new TT.MeshStandardMaterial({ color: new TT.Color(COL[k]).multiplyScalar(.85), emissive: new TT.Color(COL[k]).multiplyScalar(.3), side: TT.BackSide, roughness: .2, metalness: .1 })));
-        inner.position.y = R * .62; inner.renderOrder = 2; g.add(inner);
+      if (set === 'blown') {   // the cat's-eye vane inside and a few seeds (the little air bubbles of hand-blown glass), seen through the glass; lite: a back-face shell for the body
+        if (X.lite) { const inner = new TT.Mesh(geo('sphIn', () => new TT.SphereGeometry(R * .97, seg, ring)), mat('glIn' + k, () => new TT.MeshStandardMaterial({ color: new TT.Color(COL[k]).multiplyScalar(.85), emissive: new TT.Color(COL[k]).multiplyScalar(.3), side: TT.BackSide, roughness: .2, metalness: .1 })));
+          inner.position.y = R * .62; inner.renderOrder = 2; g.add(inner); }
+        else { const sm = mat('seed', () => new TT.MeshStandardMaterial({ color: 0xffffff, roughness: 0, metalness: .6, envMapIntensity: 3 })), sr = rnd(k * 31 + 5);
+          for (let b = 0; b < 4; b++) { const q = new TT.Mesh(geo('seedG', () => new TT.SphereGeometry(1, 6, 4)), sm), r0 = R * (.35 + sr() * .45), a0 = sr() * Math.PI * 2, y0 = (sr() - .5) * R * .9; q.scale.setScalar(R * (.025 + sr() * .03)); q.position.set(Math.cos(a0) * r0, R * .62 + y0, Math.sin(a0) * r0); g.add(q); } }
         const vm = mat('vane' + k, () => { const c = new TT.Color(COL[k]); return new TT.MeshStandardMaterial({ color: c, map: swirlTex(), alphaTest: .35, side: TT.DoubleSide, roughness: .35, emissive: new TT.Color(COL[k]).multiplyScalar(.35) }); });
         body.renderOrder = 3; for (let v = 0; v < 3; v++) { const pl = new TT.Mesh(geo('vane', () => new TT.PlaneGeometry(R * 1.45, R * 1.45)), vm); pl.position.y = R * .62; pl.rotation.set(.35, v * Math.PI / 3 + .3, .2); g.add(pl); }
       }
