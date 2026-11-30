@@ -80,7 +80,7 @@ if (what === 'all' || what === 'mtpuzzles') {
 }
 
 if (what === 'all' || what === 'i18n') {
-  require('../i18n.js'); require('../i18n-more.js');
+  require('../i18n.js'); require('../i18n-more.js'); require('../i18n-mt.js');
   const ph = s => [...String(s).matchAll(/\{\w+\}|\[\d\|\d\]/g)].map(m => m[0]).sort().join(' ');
   const T = window.DOMINO_I18N, en = T.en; let keys = 0;
   for (const l of LANGS) { const d = T[l]; if (!d) { fail('DOMINO_I18N', l, 'missing'); continue; }

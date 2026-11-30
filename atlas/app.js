@@ -1205,7 +1205,7 @@
     if (OL3 && ol3Soon(id)) ol3Paint();
     if (OL3 && $('bvOl3Rec')) $('bvOl3Rec').onclick = () => { try { SFX.tap && SFX.tap(); } catch (x) {} openRec(g, 'all', 'rt'); };
     if (OL3 && $('bvRtOpp')) $('bvRtOpp').addEventListener('change', () => { pref[id + ':rtOpp'] = $('bvRtOpp').value; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (x) {} if (window.__bvModeRz) window.__bvModeRz(); });
-    if ((OL3 || (MX && ad && ad.online && window.Online3D)) && !ol3Linked && QS0.get('room')) { ol3Linked = true; const code = QS0.get('room'); setTimeout(() => { if (bvGame === g) openOnline3D(g, code); }, 400); }   // (a room link: ?room=CODE#games/<id>; MX too, 2026-11-18: carrom · crokinole on the shogi-style card)
+    if ((OL3 || (MX && ad && ad.online && (window.Online3D || ad.online.lazy))) && !ol3Linked && QS0.get('room')) { ol3Linked = true; const code = QS0.get('room'); setTimeout(() => { if (bvGame === g) openOnline3D(g, code); }, 400); }   // (a room link: ?room=CODE#games/<id>; MX too, 2026-11-18: carrom · crokinole on the shogi-style card)
     { const ar = $('bvAchR'); if (ar) ar.onclick = () => { try { SFX.tap && SFX.tap(); } catch (e) {} openRec(g, null, 'ach'); }; }
     { const rb = $('bvRec'), L = ACH.filter(a => a.gid === g.id), lab = `${t('tab.ach')} ${L.filter(a => a.done).length}/${L.length}`; rb.classList.add('achc'); rb.innerHTML = `<span class="ring achr">${achRingIn(g)}</span>`; rb.setAttribute('aria-label', lab); rb.title = lab; rb.onclick = () => { try { SFX.tap && SFX.tap(); } catch (e) {} openRec(g, null, 'ach'); }; }   // (the cup: phones right of the ヒストリア pill, PC beside the place chip)
     placeRec();
@@ -1562,7 +1562,9 @@
   let ol3Linked = false, olMatch = null;
   const ol3Soon = id => OL3S[id] === 'soon';
   function ol3Probe(g) {
-    const id = g.id; if (OL3S[id] || !window.Online3D) return; OL3S[id] = 'asking';
+    const id = g.id; if (OL3S[id]) return;
+    if (!window.Online3D) { const ol = Atlas3D[id] && Atlas3D[id].online; if (ol && ol.lazy && window.AtlasLazy) { OL3S[id] = 'loading'; AtlasLazy.need(ol.lazy).then(() => { delete OL3S[id]; if (window.Online3D) ol3Probe(g); }); } return; }   // (domino 2026-12-01: the online files load with the レート戦 tab — Atlas3D.domino.online.lazy)
+    OL3S[id] = 'asking';
     Online3D.probe(id).then(r => {
       OL3S[id] = r; if (r !== 'soon' || bvGame !== g) return;
       const sel = $('bvRtOpp'); if (!sel) return;
@@ -1579,7 +1581,8 @@
   }
   // the lobby (atlas/online3d.js) over the card; a matched game starts on the table (startPlay with olMatch)
   function openOnline3D(g, join) {
-    const ad = Atlas3D[g.id]; if (!ad || !window.Online3D) return;
+    const ad = Atlas3D[g.id]; if (!ad) return;
+    if (!window.Online3D) { if (ad.online && ad.online.lazy && window.AtlasLazy) AtlasLazy.need(ad.online.lazy).then(() => { if (window.Online3D) openOnline3D(g, join); }); return; }
     if (window.AtlasSfx) try { AtlasSfx.tap(); } catch (x) {}
     Online3D.open({ game: g.id, lang, title: gname(g), color: g.color, lenLabel: ad.sizeLabel ? ad.sizeLabel(lang) : '', lens: ad.online.lens(lang), join,
       onStart: m => { if (bvGame !== g) openBoard(g.id); olMatch = m; setTimeout(() => startPlay('table'), bvGame === g ? 0 : 500); } });
@@ -1652,7 +1655,7 @@
     lv: [0, 400, 720, 1030, 1130, 1230, 1330, 1410, 1490, 1580, 1600, 1630, 1650, 1680, 1700, 1730, 1760, 1800, 1830, 1870, 1900] };
   RTG.hitblow.randSide = true; RTG.cube4.randSide = true;   // (立体四目並べ: the first player has the edge — sides at random, 2026-11-30)   // (ヒット＆ブロー: the second guesser has one more row of clues — sides at random, 2026-11-16)
   const FULL_AI_RT = { latrunculi: 1, foxgeese: 1, riichi: 1, gbmj: 1 };   // rated games against the AI in the full game, and online play (2026-11-19): 相手 = AI / オンライン
-  const RT_NO_ONLINE = { janggi: 1, mancala: 1, dots: 1, hockey: 1, hitblow: 1, domino: 1, cube4: 1 };   // (carrom, crokinole, botao (2026-11-17): online on the table since 2026-11-16 — Atlas3D[id].online)
+  const RT_NO_ONLINE = { janggi: 1, mancala: 1, dots: 1, hockey: 1, hitblow: 1, cube4: 1 };   // (carrom, crokinole, botao (2026-11-17): online on the table since 2026-11-16 — Atlas3D[id].online)
   // 種目 (2026-11-12): each variant has a rating of its own — the standard game keeps the full game's store, a variant 'mini'
   // is stored under '<key>:mini' (the 3D table only; the same ladder of levels, which the variants map onto their own AI steps)
   const rtKey = (id, v) => RTG[id].key + (v ? ':' + v : '');
@@ -1756,7 +1759,7 @@
   function mxLayout(m) {
     const g = bvGame; if (!g) return;
     ['bvRt', 'bvPz', 'bvLs'].forEach((k, i) => { if ($(k)) $(k).hidden = m !== ['rated', 'puzzle', 'lesson'][i]; });
-    if (m === 'rated' && window.Online3D && Atlas3D[g.id] && Atlas3D[g.id].online) { ol3Probe(g); if (ol3Soon(g.id)) ol3Paint(); }   // (a 3D-only game laid out as shogi's with online play — フチボウ 2026-11-17: the rules' probe, as the other online games)
+    if (m === 'rated' && (window.Online3D || (Atlas3D[g.id] && Atlas3D[g.id].online && Atlas3D[g.id].online.lazy)) && Atlas3D[g.id] && Atlas3D[g.id].online) { ol3Probe(g); if (ol3Soon(g.id)) ol3Paint(); }   // (a 3D-only game laid out as shogi's with online play — フチボウ 2026-11-17: the rules' probe, as the other online games)
     mxProg(m);
     lblAlign();
     const f = $('bvFull'), tb = $('bvTable'), cl = $('bv2d') || $('bvi').querySelector('.R .act > a.btn'), act = $('bvi').querySelector('.R .act'); if (!f || !tb) return;
@@ -1912,7 +1915,7 @@
     }
     if (pend3d) { pend3d.then(() => startPlay(kind)); return; }   // the board isn't on the table yet
     const olM = olMatch; olMatch = null;   // (a matched online game: atlas/online3d.js)
-    if (!olM && ad.online && window.Online3D && $('bvMode') && $('bvMode').dataset.v === 'rated' && $('bvRtOpp') && $('bvRtOpp').value === 'online') { openOnline3D(g); return; }   // (レート戦 · オンライン: the lobby first)
+    if (!olM && ad.online && (window.Online3D || ad.online.lazy) && $('bvMode') && $('bvMode').dataset.v === 'rated' && $('bvRtOpp') && $('bvRtOpp').value === 'online') { openOnline3D(g); return; }   // (レート戦 · オンライン: the lobby first)
     let level = $('bvLv') ? +$('bvLv').value : 0, pmode = olM ? 'online' : $('bvMode') ? $('bvMode').dataset.v : 'ai';
     if (pmode === 'ai' && level === 0) { pmode = 'pvp'; level = pref[g.id + ':lv'] || 1; }   // (shogi / chess: 相手 二人で対戦)
     let rtR = null;
