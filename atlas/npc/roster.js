@@ -15,7 +15,7 @@
   'use strict';
   const A = window.AtlasNPC = window.AtlasNPC || {};
   A.LEVELS = { diamond: 20, chess: 33, shogi: 30, go: 37, reversi: 36, gomoku: 20, checkers: 20, xiangqi: 20, janggi: 23, tafl: 30, ur: 20, senet: 20, morris: 11,
-    riichi: 10, gbmj: 20, connect4: 9, dots: 12, mancala: 11, backgammon: 10, hex: 20, fanorona: 20, ugolki: 28, agon: 28, konane: 26, latrunculi: 26, foxgeese: 20, patolli: 20, ludo: 20, carrom: 20, crokinole: 20, hockey: 20, botao: 20, alquerque: 20, amazons: 28, hitblow: 20, sugoroku: 20, goose: 20, liubo: 20 };
+    riichi: 10, gbmj: 20, connect4: 9, dots: 12, mancala: 11, backgammon: 10, hex: 20, fanorona: 20, ugolki: 28, agon: 28, konane: 26, latrunculi: 26, foxgeese: 20, patolli: 20, ludo: 20, carrom: 20, crokinole: 20, hockey: 20, botao: 20, alquerque: 20, amazons: 28, hitblow: 20, cube4: 20, sugoroku: 20, goose: 20, liubo: 20, domino: 20 };
   const N = s => { const p = s.split('|'), k = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'ru', 'hi', 'ar'], o = {}; k.forEach((l, i) => { o[l] = p[i] || p[1]; }); ['es', 'fr', 'pt', 'de', 'id', 'tr'].forEach(l => { o[l] = o.en; }); return o; };
   const b = (v, m, n) => ({ v, m, n: N(n) });
   // colours: [body, belly / face, accent]
@@ -207,7 +207,7 @@
       b('samurai', { a: 'tanuki', c: [0x9a7656, 0xf4e6d0, 0xe9b72c], hat: 'kabuto', hc: [0x2a2a38, 0xe9b72c], held: 'orb', ex: ['cape'], cape: 0x2f9e5b }, 'ダイヤヌキ|Diamanuki|钻石狸|鑽石狸|다이아누키|Даянуки|डायमानुकी|ديامانوكي'),
       b('cool', { a: 'panda', c: [0xffffff, 0xffffff, 0x2f6fd0], hat: 'turban', hc: [0xd8433b, 0xffd65a], held: 'orb', ex: ['scarf'], sc: 0xd8433b }, 'ティアオパン|Tiaopanda|跳棋熊猫|跳棋熊貓|탸오판|Тяопанда|तियाओपांडा|تياوباندا'),
       b('hothead', { a: 'frog', c: [0x6ac25a, 0xeaf8d8, 0xffd34d], hat: 'crown', hc: [0xffd65a, 0xd8433b], held: 'orb', ex: ['cape'], cape: 0x2f6fd0 }, 'ハネロケロ|Leaprog|连跳呱呱|連跳呱呱|하네로케로|Липрог|लीप्रॉग|ليبروغ'),
-      b('king', { a: 'bear', dm: 1, c: [0x2f6fd0, 0xbfe0ff, 0xffd34d] }, 'ダイヤモンブル|Diamarble|钻石弹珠王|鑽石彈珠王|다이아몬블|Диамарбл|डायमार्बल|دياماربل'),
+      b('king', { a: 'bear', dmm: 1, c: [0x2f6fd0, 0xbfe0ff, 0xffd34d] }, 'ダイヤモンブル|Diamarble|钻石弹珠王|鑽石彈珠王|다이아몬블|Диамарбл|डायमार्बल|دياماربل'),
     ],
     ugolki: [
       b('sleepy', { a: 'bear', c: [0x9a7a5a, 0xf4e6d0, 0xd83a4a], hat: 'ushanka', hc: [0x6a5040, 0xfff4e6], held: 'piece' }, 'ウシャンクマ|Ushankub|毛帽熊仔|毛帽熊仔|우샨쿠마|Ушанкуб|उशांकब|أوشانكوب'),
@@ -352,6 +352,19 @@
       b('scholar', { a: 'owl', c: [0x9a8a7a, 0xf4eadc, 0x2b3683], held: 'book', ex: ['glasses', 'longbeard'], bc: 0xe8e0d8 }, 'クヌースホー|Knuthowl|克努咕|克努咕|구누스호|Кнутоул|क्नूथाउल|كنوثاول'),
       b('king', { a: 'lion', c: [0xf0c070, 0xfff4e0, 0x2b3683], hat: 'cap', hc: [0x2b3683, 0xffd65a], held: 'scroll', ex: ['mustache', 'cape'], cape: 0x2b3683 }, 'メイロヴィオン|Meirowion|梅罗狮宝|梅羅獅寶|메이로비온|Мейровион|मेइरोवियन|ميروفيون'),
     ],
+    // 立体四目並べ (cube4, 2026-11-30): the cube built into every body — a chick with a little tower on its head (キューピヨ, the
+    // rules guide), a raccoon dog of stacked layers, a deer whose antlers slant like the lines across the layers, a cheetah of threats,
+    // a fox who pierces the layers, a koala of the core (the 8 middle cells on 7 lines), and the top: a dragon inside the cube
+    // itself with the won diagonal glowing through it (UR)
+    cube4: [
+      b('sleepy', { a: 'bird', c: [0xffe27a, 0xfff8e0, 0x6a2c91], beak: 0xff9a3a, held: 'piece', ex: ['cubecrown', 'scarf'], sc: 0x6a2c91 }, 'キューピヨ|Cubeep|方块啾啾|方塊啾啾|큐피요|Кьюбип|क्यूबीप|كيوبيب'),
+      b('merchant', { a: 'tanuki', c: [0x9a7a5a, 0xf4e6d0, 0x2f72f0], hat: 'cap', hc: [0x2f72f0], held: 'piece', ex: ['cubebelly', 'scarf'], sc: 0xe8304a }, 'ダンダヌキ|Layercoon|叠叠狸|疊疊狸|단다누키|Слоеныш|लेयरकून|ليركون'),
+      b('lady', { a: 'deer', c: [0xc89a6a, 0xfff4e6, 0x6a2c91], hat: 'tiara', held: 'fan', ex: ['cubebelly', 'necklace'] }, 'ナナメジカ|Slantdeer|斜斜鹿|斜斜鹿|나나메지카|Косолень|स्लांटडियर|سلانتدير'),
+      b('hothead', { a: 'jaguar', c: [0xf0b84a, 0xfff2d8, 0xe8304a], hat: 'bandana', hc: [0xe8304a], held: 'piece', ex: ['cubecrown'], mouth: 'w' }, 'リーチーター|Reachetah|听牌豹豹|聽牌豹豹|리치타|Угрозепард|रीचीता|ريتشيتا'),
+      b('cool', { a: 'fox', c: [0x8a6ad0, 0xf4eeff, 0x2f72f0], held: 'scroll', ex: ['cubecrown', 'scarf', 'glasses'], sc: 0x2f72f0 }, 'ツラヌキツネ|Piercefox|贯穿狐狐|貫穿狐狐|쓰라누키쓰네|Пронзилис|पियरसफ़ॉक्स|بيرسفوكس'),
+      b('scholar', { a: 'koala', c: [0x9aa0a8, 0xeef0f2, 0x6a2c91], hat: 'mortar', hc: [0x2a2a38, 0x6a2c91], held: 'book', ex: ['cubebelly', 'glasses'] }, 'コアラビ|Corala|核心考拉|核心無尾熊|코아라비|Кораля|कोराला|كورالا'),
+      b('king', { a: 'dragon', c: [0x7a4ad8, 0xf0eaff, 0x6a2c91], held: 'piece', ex: ['cubecage', 'cubecrown', 'cape'], cape: 0x6a2c91 }, 'テッセラゴン|Tesseragon|超立方龙宝|超立方龍寶|테세라곤|Тессерагон|टेसरागॉन|تيسيراغون'),
+    ],
     // 本双六 (2026-11-23, the museum's 木画紫檀双六局): Nara and Heian Japan — the deer of Nara, the envoys who brought the game from Tang China,
     // Sei Shōnagon (枕草子: 碁・双六 for idle hours), Emperor Shirakawa's dice he could not command, the Shōsōin's guards, the Tenpyō court.
     // the Game of the Goose (2026-11-23, the museum's chess and goose board, The Met 62.14): the game's own signs and its early history — a gosling,
@@ -387,6 +400,20 @@
       b('trickster', { a: 'fox', c: [0xff9a4a, 0xfff4e6, 0x3a6ad8], hat: 'kasa', held: 'die', ex: ['scarf'], sc: 0x3a6ad8 }, 'サイノメコン|Dicefox|骰子狐狐|骰子狐狐|사이노메콘|Дайсфокс|डाइसफ़ॉक्स|دايسفوكس'),
       b('cool', { a: 'hawk', c: [0x8a6a4a, 0xf4e6d0, 0x2a2a38], beak: 0xffc040, hat: 'eboshi', held: 'die', ex: ['robe'], rc: 0x2a2a38 }, 'ショウソウタカ|Shosohawk|正仓隼|正倉隼|쇼소타카|Шосохок|शोसोहॉक|شوسوهوك'),
       b('king', { a: 'dragon', c: [0x2f6a44, 0xe0f4e0, 0xffd65a], hat: 'bigcrown', held: 'die', ex: ['cape'], cape: 0x6a3a8a }, 'テンピョウドラ|Tempyodra|天平龙宝|天平龍寶|덴표도라|Тэмпёдра|टेम्प्योड्रा|تيمبيودرا'),
+    ],
+    // ドミノ (domino/, 2026-11-30): the game itself and its story — Pipphin the café dolphin who IS a [0|1] tile (the rules guide),
+    // the parrot of the Caribbean street-corner tables where the tiles are slammed down, the Venetian cat in the hooded carnival
+    // cloak the game is named after (domino, 18th-century Italy), the bulldog of the British pub's Fives and Threes, the owl who
+    // calls "Muggins!" on every missed five, the panda of the Chinese 骨牌 (the older tiles of Song China), and the lion who IS
+    // a tile with the heaviest number, six (UR)
+    domino: [
+      b('sleepy', { dm: 'dolphin', a: 'seal', c: [0x3a6a9a, 0xfbf6ea, 0x2f8ad8], hat: 'straw', hc: [0xe8c070, 0x2f8ad8] }, 'ピプルカ|Pipphin|皮皮芬|皮皮芬|피핀|Пиппин|पिपफ़िन|بِبفين'),
+      b('hothead', { a: 'bird', c: [0x2aa058, 0xffe07a, 0xd8283c], beak: 0xf5c518, hat: 'bandana', hc: [0xd8283c], held: 'dmtile', f: '6|4', ex: ['scarf'], sc: 0xf5c518 }, 'パチャロット|Slamparrot|啪啪鹦鹉|啪啪鸚鵡|팍팍앵무|Шлёпугай|स्लैमपैरट|سلامبارّوت'),
+      b('trickster', { a: 'cat', c: [0x2a2230, 0xf4ece4, 0xffd65a], hat: 'hood', hc: [0x1a1620, 0xffd65a], held: 'dmtile', f: '3|3', ex: ['robe'], rc: 0x1a1620 }, 'ヴェネニャン|Venecat|威尼喵|威尼喵|베네냥|Венекот|वेनेकैट|فينيكات'),
+      b('merchant', { a: 'dog', c: [0xe0c8a0, 0xfff4e6, 0x2a477a], hat: 'cap', hc: [0x2a477a], held: 'dmtile', f: '5|0', ex: ['pipbelly', 'scarf'], pb: [3, 2], sc: 0xc83a4a }, 'パブワン|Pubpup|酒馆汪汪|酒館汪汪|펍멍|Пабпёс|पबपप|بابباب'),
+      b('scholar', { a: 'owl', c: [0x8a7460, 0xf4eadc, 0xe07a1a], hat: 'mortar', hc: [0x2a2a38, 0xe07a1a], held: 'dmtile', f: '5|5', ex: ['glasses', 'pipbelly'], pb: [5, 5] }, 'マギンズク|Mugginsowl|马金咕|馬金咕|머긴즈부엉|Магинсова|मगिन्सआउल|ماغينزأول'),
+      b('priest', { a: 'panda', c: [0xfbfaf4, 0xffffff, 0xc83a4a], hat: 'mortar', hc: [0x7a1726, 0xffd65a], held: 'dmtile', f: '4|1', ex: ['robe', 'pipbelly'], pb: [1, 4], rc: 0x7a1726 }, 'コッパイパンダ|Guppaipanda|骨牌团团|骨牌團團|골패판다|Гупайпанда|गुपाईपांडा|غوباي باندا'),
+      b('king', { dm: 'lion', a: 'lion', c: [0xe0a04a, 0xfbf6ea, 0x2a2230], hat: 'crown', hc: [0xffd65a, 0xd8283c], cape: 0x2a2230 }, 'ロクレオ|Sixleo|六点狮王|六點獅王|육레오|Шестилео|सिक्सलियो|سيكسليو'),
     ],
     // 麻雀 (riichi/, 2026-11-27): the game's own story — the sparrow of its name (麻雀 = sparrow) from the coast of Ningbo where the oldest
     // tiles were found, the 1920s American craze (Babcock's rules, 1920; the flappers' mahjong parties), Japan's first parlours and the

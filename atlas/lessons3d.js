@@ -7687,10 +7687,13 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
   //  UR・SENET・PATOLLI とそのファイルは残すが、DATA に載せない＝AtlasLessons.has が false でタブに出ない)
   const DATA = { diamond: DIAMOND, foxgeese: FOXGEESE, konane: KONANE, ugolki: UGOLKI, fanorona: FANORONA, agon: AGON, latrunculi: LATRUNCULI, dots: DOTS, morris: MORRIS, mancala: MANCALA, tafl: TAFL, shogi: SHOGI, chess: CHESS, reversi: REVERSI, gomoku: GOMOKU, go: GO, checkers: CHECKERS, xiangqi: XIANGQI, janggi: JANGGI, backgammon: BACKGAMMON, hex: HEX, amazons: AMAZONS, connect4: CONNECT4 };
 
-  function list(id, kind, lang) { const D = DATA[id]; return Promise.all([D.load(lang), ncLoad(id)]).then(() => D.list(kind, lang)); }
+  // a game that runs its own lessons on the table (ドミノ, 2026-11-30): adapter.lessons = { list(kind, lang), start(ctx) }
+  const OWN = id => !DATA[id] && window.Atlas3D && Atlas3D[id] && Atlas3D[id].lessons;
+  function list(id, kind, lang) { if (OWN(id)) return Promise.resolve(OWN(id).list(kind, lang)); const D = DATA[id]; return Promise.all([D.load(lang), ncLoad(id)]).then(() => D.list(kind, lang)); }
   function next(id, kind, lang) { return list(id, kind, lang).then(L2 => { const x = L2.find(i => !i.full && i.st !== 'pass') || L2.find(i => !i.full); return x ? x.key : null; }); }
 
   function start(ctx) {
+    if (OWN(ctx.id)) return OWN(ctx.id).start(ctx);
     const id = ctx.id, D = DATA[id], ad = ctx.adapter, GD = (window.AtlasPuzzles && AtlasPuzzles.G || {})[id] || {};
     const VO = (VOICE[id] || {})[ctx.lang] || {}, X = Object.assign({}, TX[ctx.lang] || TX.en, VO);
     const LN = ((window.AtlasPuzzleLines || {})[id] || {})[ctx.lang] || {}, line = k => { const a = LN[k]; return a && a.length ? a[Math.floor(Math.random() * a.length)] : ''; };
@@ -8270,5 +8273,5 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       panel: el, _debug: dbg,
     };
   }
-  window.AtlasLessonsTurn = { turnOf, turnLine, N: TURN_N }; window.AtlasLessons = { has: id => !!DATA[id], list, next, start, data: id => DATA[id].load().then(D => D.data) };
+  window.AtlasLessonsTurn = { turnOf, turnLine, N: TURN_N }; window.AtlasLessons = { has: id => !!DATA[id] || !!OWN(id), list, next, start, data: id => DATA[id].load().then(D => D.data) };
 })();
