@@ -132,3 +132,16 @@ html.classic.ds #game{--bf:clamp(58px,calc(var(--GH) * .094),calc(86px * var(--h
 html.classic.lp #game{--bf:36px}
 html.classic.ds #game #opp1{top:47%}
 html.classic.lp #game #opp1{top:46%}
+/* (2026-11-30, 14言語) the settings' language: a list of the 14 (the Atlas' look: a cream pill with a navy arrow) */
+html.classic select.st-sel{display:block;width:100%;height:46px;box-sizing:border-box;border-radius:99px!important;border:0!important;background:#f6efdd url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%232a2f45' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 18px center/12px 8px!important;padding:0 44px 0 20px;font-size:15px;font-weight:900;line-height:46px;color:var(--ink,#2a2f45)!important;-webkit-appearance:none;appearance:none;cursor:pointer}
+html[dir=rtl].classic select.st-sel{background-position:left 18px center!important;padding:0 20px 0 44px}
+@media (max-height:500px){html.classic select.st-sel{height:36px;line-height:36px;font-size:13px}}
+/* (2026-11-30, 14言語) phones held sideways: the light mode's note under the sound (the empty foot of the first column), so that longer words (en, es, ru …) keep the buttons inside the box */
+@media (max-height:500px){html.classic .settings .st-grid{position:relative}html.classic .settings .st-note{position:absolute;inset-inline-start:0;bottom:0;width:calc(50% - 8px);margin:0}}
+/* (2026-11-30, 14言語) Arabic (dir=rtl): the table keeps its places (the seats, the buttons, the hand) as in every language, and a row of
+   tiles always reads left to right (a hand, melds, the dora, the waits); the words themselves still run right to left */
+html[dir=rtl].classic #game .hud,html[dir=rtl].classic :is(:has(> .tl),:has(> .t3),:has(> .meld),.hand,.ag-hand,.agst-main){direction:ltr}
+html[dir=rtl].classic #game .hud :is(.bt,.acts button,.rbox small,.callout b,.dealAsk,.khelp){direction:rtl}
+html[dir=rtl].classic .ol-h{padding-inline-start:46px}
+html[dir=rtl].classic :is(.mv-d,.mv-v,.rk-g,.rk-pp,.ag-pw,.fn-s,.ps-v,.ph-s,.ph-d){direction:ltr;unicode-bidi:isolate}   /* (signed points: +7,400 / −6,400 keep their sign in front) */
+html[dir=rtl].classic .agst-main :is(.ag-yaku,.ag-note,.ag-dora small){direction:rtl}

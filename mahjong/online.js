@@ -25,7 +25,7 @@
   const Q = new URLSearchParams(location.search), MOCK = Q.has('mock');
   const FB_VER = '10.12.2';
   const ja = () => !window.I18N || I18N.lang === 'ja';
-  const TX = (j, e) => ja() ? j : e;
+  const TX = (j, e) => ja() ? j : window.I18N && I18N.tx ? I18N.tx(e) : e;   // (riichi/: the other 12 languages by the English text, riichi/i18n/<lang>.js OL)
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const J = () => window.JANKA;
   const TURN_MS = 25000, CALL_MS = 9000, DEAL_MS = 9000, ACK_MS = 30000, HB_MS = 8000, STALE_MS = 40000;
@@ -393,7 +393,7 @@
     const ls = rot(hs, R.host ? 0 : R.k), e = EMO[v.k | 0]; if (!e) return;
     const anchor = ls === 0 ? document.querySelector('#game .me .mb') || document.querySelector('#game .me') : document.querySelector('#opp' + ls);
     const hud = document.querySelector('#game .hud'); if (!hud) return;
-    const b = document.createElement('div'); b.className = 'ol-emo'; b.textContent = ja() ? e[0] : e[1];
+    const b = document.createElement('div'); b.className = 'ol-emo'; b.textContent = ja() ? e[0] : TX(e[0], e[1]);
     hud.appendChild(b);
     if (anchor) { const ar = anchor.getBoundingClientRect(), hr = hud.getBoundingClientRect(), kx = hud.offsetWidth / hr.width, ky = hud.offsetHeight / hr.height;
       b.style.left = Math.round((ar.left - hr.left + ar.width / 2) * kx) + 'px'; b.style.top = Math.round((ar.top - hr.top) * ky - 10) + 'px'; }
@@ -406,7 +406,7 @@
       const hud = document.querySelector('#game .hud'); if (hud) hud.appendChild(bt);
       bt.addEventListener('click', e => { e.stopPropagation(); let p = document.querySelector('#olEmoPop'); if (p) { p.remove(); return; }
         p = document.createElement('div'); p.id = 'olEmoPop'; p.className = 'ol-emopop';
-        p.innerHTML = EMO.map((x, i) => `<button data-k="${i}">${esc(ja() ? x[0] : x[1])}</button>`).join('');
+        p.innerHTML = EMO.map((x, i) => `<button data-k="${i}">${esc(TX(x[0], x[1]))}</button>`).join('');
         p.addEventListener('click', ev => { const b = ev.target.closest('[data-k]'); if (b) { sendEmote(+b.dataset.k); p.remove(); } ev.stopPropagation(); });
         bt.parentNode.appendChild(p); }); }
     bt.hidden = !on;

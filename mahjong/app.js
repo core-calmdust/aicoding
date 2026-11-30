@@ -74,7 +74,8 @@ function load() {
 const CL_COL = [['#3e7d62', '#173a2c'], ['#5a6f8f', '#1f2a3d'], ['#8a6a3e', '#3a2a14'], ['#7d4f5f', '#341c25']];
 function classicChar(i, name) {
   const [c1, c2] = CL_COL[i % 4];
-  const nm = name ? { ja: name, en: name } : i === 0 ? { ja: 'あなた', en: 'You' } : { ja: 'CPU ' + i, en: 'CPU ' + i };
+  const all = f => Object.fromEntries(I18N.CODES.map(l => [l, f(l)]));   // (riichi/ in 14 languages: あなた in each)
+  const nm = name ? { ja: name, en: name } : i === 0 ? all(l => I18N.tIn(l, 'you')) : { ja: 'CPU ' + i, en: 'CPU ' + i };
   return { id: 'cl' + i, classic: true, ci: i % 4, name: nm, title: { ja: '', en: '' }, profile: { ja: '', en: '' }, color: c1, color2: c2, rarity: 'N', family: '', lines: {}, nail: 'french', skill: 'swap', tier: 0 };
 }
 const classicSeat = (i, name) => seatChar(classicChar(i, name), MJSkills.key('swap', 0));
@@ -591,7 +592,7 @@ function confirmBox(q) {
 function applyText() {
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
   document.querySelectorAll('[data-tt]').forEach(el => { el.title = t(el.dataset.tt); el.setAttribute('aria-label', t(el.dataset.tt)); });
-  document.title = CLASSIC ? (I18N.lang === 'ja' ? '麻雀（リーチ麻雀）｜世界のボドゲ大百科' : 'Riichi Mahjong | World Board Game Atlas') : I18N.lang === 'ja' ? '雀華 〜艶やかなる姫君の雀宴〜' : 'JANKA — The Princesses\' Mahjong Banquet';
+  document.title = t('docTitle');
 }
 function sndIcons() { for (const b of document.querySelectorAll('.snd')) b.innerHTML = IC.gear; }
 function renderHome() {
@@ -608,7 +609,7 @@ function renderHome() {
   $('#btnGacha').innerHTML = mi(IC.gacha, t('gacha'), en2('GACHA')); $('#btnColl').innerHTML = mi(IC.collection, t('chars'), en2('CHARACTERS'));
   $('#btnStats').innerHTML = mi(IC.stats, t('record'), en2('RECORD'));   // (ユーザー 2026-11-14: 戦績 and スタッツ are one menu, 「戦績」 — the game log opens from inside it)
   $('#btnRated').innerHTML = mi(IC.rank, t('rated'), en2('RANKED'));
-  $('#btnLesson').innerHTML = mi(IC.lesson, t('lsLessons'), en2('LESSON')); $('#btnOnline').innerHTML = mi(IC.online, I18N.lang === 'ja' ? 'オンライン' : 'Online', en2('ONLINE')); $('#btnRules').innerHTML = mi(IC.rules, t('lsRules'), en2('RULES'));   // (2026-11-18: the lessons are in)
+  $('#btnLesson').innerHTML = mi(IC.lesson, t('lsLessons'), en2('LESSON')); $('#btnOnline').innerHTML = mi(IC.online, t('online'), en2('ONLINE')); $('#btnRules').innerHTML = mi(IC.rules, t('lsRules'), en2('RULES'));   // (2026-11-18: the lessons are in)
   document.querySelectorAll('#luxMenu [data-soon]').forEach(b => { b.innerHTML = mi(IC[b.dataset.soon] || '', t(b.dataset.soon), t('soon')); });
   sndIcons(); applyLite();
   if (CLASSIC) { renderHomeClassic(mi, en2); return; }
@@ -666,8 +667,7 @@ function renderHome() {
 // ---- 大百科の麻雀 (CLASSIC): the BOTs' strength is Lv.1–10 as in the rest of the series (Lv.N＋入門〜最上級, two levels to a tier),
 // the BOT's own level (0–4, fractional — ai.js rolls between whole levels) in even steps
 const CL_LV = n => +((Math.max(1, Math.min(10, n)) - 1) * 4 / 9).toFixed(3);
-const CL_TIER = { ja: ['入門', '初級', '中級', '上級', '最上級'], en: ['Beginner', 'Novice', 'Intermediate', 'Advanced', 'Expert'] };
-function clLvName(n) { return `Lv.${n} ${(CL_TIER[I18N.lang] || CL_TIER.en)[Math.min(4, Math.floor((n - 1) / 2))]}`; }
+function clLvName(n) { return `Lv.${n} ${t('clTier')[Math.min(4, Math.floor((n - 1) / 2))]}`; }   // (入門〜最上級: mahjong/i18n.js clTier, 14 languages)
 const clLvOf = lv => Math.max(1, Math.min(10, Math.round(lv * 9 / 4) + 1));   // (a BOT's level back to Lv.N)
 const lvLabel = lv => CLASSIC ? clLvName(clLvOf(lv)) : t('lv')[Math.max(0, Math.min(4, lv | 0))];
 // ---- 大百科の麻雀: the Atlas' AI bosses (atlas/npc/roster.js BOSSES.riichi, one per three levels: Lv.1–3 スズメチュン … Lv.10 サンゲンドラ).
@@ -879,7 +879,7 @@ function openSettings() {
   // one side, the language and light mode on the other — which on a phone fit the screen in one view; a PC keeps one column
   const draw = () => `<h2>${esc(t('settings'))}</h2>
     <div class="st-grid"><div class="st-col">${vrow('se')}${vrow('bg')}</div>
-    <div class="st-col">${row('language', [['ja', '日本語'], ['en', 'English']], I18N.lang)}
+    <div class="st-col">${CLASSIC ? `<div class="st-row st-lang"><small>${esc(t('language'))}</small><select class="st-sel" data-k="language">${I18N.LANGS.map(([v, n]) => `<option value="${v}"${v === I18N.lang ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div>` : row('language', [['ja', '日本語'], ['en', 'English']], I18N.lang)}
     ${row('tapMode', [['1', t('tapSingle')], ['2', t('tapDouble')]], DB.set.tap2 ? '2' : '1')}
     ${row('lite', [['0', t('off')], ['1', t('on')]], DB.set.lite ? '1' : '0')}
     <p class="st-note">${esc(t('liteNote'))}</p></div></div>
@@ -892,7 +892,9 @@ function openSettings() {
     const k = r.dataset.k; DB.set[VKEY(k)] = +r.value; DB.set[k + 'On'] = true; DB.set.snd = true; save(); r.style.setProperty('--p', r.value + '%');
     const row = r.closest('.st-vol'); row.classList.remove('off'); row.querySelector('small b').textContent = r.value; row.querySelector('.st-m').innerHTML = IC.snd;
     SND.unlock(); SND.levels(); SND.resume(); });
-  box.addEventListener('change', e => { if (e.target.dataset.k === 'se') SND.tile(); });   // a sample of the effects' level
+  box.addEventListener('change', e => { if (e.target.dataset.k === 'se') SND.tile();
+    // (riichi/: the 14 languages in a list — the chosen one's file is loaded first, then the site's language is set to it)
+    if (e.target.dataset.k === 'language') { const v = e.target.value; SND.pick(); I18N.load(v).then(() => { setLang(v); box.innerHTML = draw(); }); } });   // a sample of the effects' level
   box.addEventListener('click', e => {
     if (e.target.closest('[data-a=close]')) { closeModal(); return; }
     if (e.target.closest('[data-a=reset]')) { resetData(); return; }
@@ -900,12 +902,15 @@ function openSettings() {
     if (m) { const k = m.dataset.m; DB.set[k + 'On'] = DB.set[k + 'On'] === false; DB.set.snd = true; save(); SND.unlock(); SND.levels(); SND.resume(); sndIcons(); box.innerHTML = draw(); if (DB.set[k + 'On']) SND.pick(); return; }
     const b = e.target.closest('.seg button'); if (!b) return;
     const k = b.parentNode.dataset.k, v = b.dataset.v; SND.pick();
-    if (k === 'language') { I18N.set(v); renderHome(); if (window.GameRecord) GameRecord.relabel(); }
+    if (k === 'language') setLang(v);
     else if (k === 'lite') { DB.set.lite = v === '1'; save(); applyLite(); }
     else if (k === 'tapMode') { DB.set.tap2 = v === '2'; save(); }
     box.innerHTML = draw();
   });
 }
+function setLang(v) { I18N.set(v); renderHome(); document.title = t('docTitle'); if (TB) TB.conLabel = conLabel(); if (window.GameRecord) GameRecord.relabel(); if (UIS && G) { try { renderBadges(); } catch (e) {} } }
+// the table's centre: the round and the 余 mark in the other 12 languages (ja / en: table3d.js's own)
+const conLabel = () => /^(ja|en)$/.test(I18N.lang) ? null : I => [t('kyoku', { w: t('round')[I.round], n: I.kyoku + 1 }), t('leftShort')];
 // (ユーザー 2026-11-16) データのリセット: asked once more in a popup of its own (what goes, that it cannot be undone), then the save
 // is cleared and the page starts again as on a first visit — the settings (sound, language, tap, light mode) are kept
 function resetData() {
@@ -1433,7 +1438,7 @@ async function startGame(opt = {}) {
   if (opt.lesson) SND.lessonLater(opt.lesson.cat ? 'lesson' : 'rules'); else SND.newGame();   // opt.ranked: a 段位戦 game, opt.len its length (a lesson: its own music, carried on)
   $('#home').hidden = true; $('#game').hidden = false; $('#game').classList.remove('cl-idle');
   closeModal();
-  if (!TB) { TB = new Table3D($('#stage')); TB.setQuality(DB.set.lite ? 'lite' : 'high'); TB.doraFn = isDora; TB.onTileLand = (kind, seat) => { SND.tile(); if (kind === 'river' && UIS.landWait && UIS.landWait.seat === seat) UIS.landWait.done(); }; TB.warm(); }
+  if (!TB) { TB = new Table3D($('#stage')); TB.setQuality(DB.set.lite ? 'lite' : 'high'); TB.doraFn = isDora; TB.conLabel = conLabel(); TB.onTileLand = (kind, seat) => { SND.tile(); if (kind === 'river' && UIS.landWait && UIS.landWait.seat === seat) UIS.landWait.done(); }; TB.warm(); }
   TB.resume(); requestAnimationFrame(() => dispatchEvent(new Event('resize')));   // (the table's size is read again once the screen is shown)
   TB.hideAll();
   const me = mySeat();
@@ -1501,7 +1506,7 @@ async function startRemote(ON) {
   SND.newGame();
   $('#home').hidden = true; $('#game').hidden = false; $('#game').classList.remove('cl-idle');
   closeModal();
-  if (!TB) { TB = new Table3D($('#stage')); TB.setQuality(DB.set.lite ? 'lite' : 'high'); TB.doraFn = isDora; TB.onTileLand = (kind, seat) => { SND.tile(); if (kind === 'river' && UIS.landWait && UIS.landWait.seat === seat) UIS.landWait.done(); }; TB.warm(); }
+  if (!TB) { TB = new Table3D($('#stage')); TB.setQuality(DB.set.lite ? 'lite' : 'high'); TB.doraFn = isDora; TB.conLabel = conLabel(); TB.onTileLand = (kind, seat) => { SND.tile(); if (kind === 'river' && UIS.landWait && UIS.landWait.seat === seat) UIS.landWait.done(); }; TB.warm(); }
   TB.resume(); requestAnimationFrame(() => dispatchEvent(new Event('resize')));
   TB.hideAll();
   const chars = ON.chars;
@@ -1544,7 +1549,7 @@ const clIdle = () => $('#modal').hidden && $('#pstats').hidden && !G && !(window
 function clBackSoon() { if (!CLASSIC || /[?&]home\b/.test(location.search)) return; setTimeout(() => { if (clIdle()) toAtlas(); }, 120); }
 function clTable() {   // the empty table behind a list (the felt, the rails, the console)
   $('#home').hidden = true; $('#game').hidden = false; $('#game').classList.add('cl-idle');
-  if (!TB) { TB = new Table3D($('#stage')); TB.setQuality(DB.set.lite ? 'lite' : 'high'); TB.doraFn = isDora; TB.onTileLand = (kind, seat) => { SND.tile(); if (kind === 'river' && UIS && UIS.landWait && UIS.landWait.seat === seat) UIS.landWait.done(); }; TB.warm(); }
+  if (!TB) { TB = new Table3D($('#stage')); TB.setQuality(DB.set.lite ? 'lite' : 'high'); TB.doraFn = isDora; TB.conLabel = conLabel(); TB.onTileLand = (kind, seat) => { SND.tile(); if (kind === 'river' && UIS && UIS.landWait && UIS.landWait.seat === seat) UIS.landWait.done(); }; TB.warm(); }
   TB.resume(); TB.hideAll(); requestAnimationFrame(() => dispatchEvent(new Event('resize')));
 }
 // ---- レジューム (2026-11-29 ユーザー「スマホ向けにレジューム機能」): a phone closes or reloads a page left in the background, and the
@@ -1565,7 +1570,7 @@ function clResumeLoad(mode) {
 function clResumeAsk(mode) {
   const R = clResumeLoad(mode); if (!R) return Promise.resolve(null);
   clTable();
-  const r = t('kyoku', { w: t('round')[R.round], n: R.kyoku + 1 }) + (R.honba ? (I18N.lang === 'ja' ? ' ' : ', ') + t('honba', { n: R.honba }) : '');
+  const r = t('kyoku', { w: t('round')[R.round], n: R.kyoku + 1 }) + (R.honba ? (/^(ja|zh)/.test(I18N.lang) ? ' ' : I18N.lang === 'ar' ? '، ' : ', ') + t('honba', { n: R.honba }) : '');
   return new Promise(res => {
     const b = modal(`<p class="cq">${esc(t('resumeQ', { r }))}</p><div class="cbtns"><button class="btn" data-a="no">${esc(t('resumeNo'))}</button><button class="btn gold" data-a="yes">${esc(t('resumeYes'))}</button></div>`, 'small');
     b.busy = true;   // (not closed by a tap beside it: one of the two must be picked)
@@ -2178,13 +2183,13 @@ async function callout(s, text) {
   await sleep(650);
   el.classList.remove('show');
 }
-const WORD = { riichi: { ja: '立直', en: 'RIICHI' }, tsumo: { ja: '自摸', en: 'TSUMO' }, ron: { ja: '栄和', en: 'RON' } };
+const WORD = { riichi: 'cutRiichi', tsumo: 'cutTsumo', ron: 'cutRon' };   // (立直・自摸・栄和 / RIICHI … — mahjong/i18n.js, 14 languages)
 async function cutin(s, kind, d) {
   const c = (kind === 'skill' && d && d.by) || UIS.chars[s];   // (a partner's skill: the partner comes on)
   const el = $('#cutin');
   let word, sub = '';
   if (kind === 'skill') { const sk = MJSkills.get(d.skill); word = L(sk.name); sub = MJSkills.TIERS[d.tier | 0] + ' ・ ' + L(sk.short(MJSkills.val(sk, d.tier))) + (d.cost ? ` ・ ${t('cost', { n: d.cost.toLocaleString() })}` : ''); }
-  else word = I18N.lang === 'ja' ? WORD[kind].ja : WORD[kind].en;
+  else word = t(WORD[kind]);
   const kana = kind === 'riichi' ? t('riichi') : kind === 'tsumo' ? t('tsumo') : kind === 'ron' ? t('ron') : '';
   const line = c.lines && c.lines[kind] ? L(c.lines[kind]) : '';
   const sk = MJSkills.get(kind === 'skill' ? d.skill : UIS.chars[s].skill);
@@ -2518,7 +2523,8 @@ const GUIDE = 'komachi';
 // (2026-11-27, ユーザー「レッスンもアトラモの喋りに」) the guide is the Atlas' クジャクパイ (riichi/ls-voice.js: his script, and voice()
 // turning the explanations built from the table into his words); without that file, the plain 中 emblem
 const KJ = CLASSIC && window.KJVoice;
-const CL_GUIDE = Object.assign(classicChar(0), KJ ? { id: 'clg', img: KJ.GUIDE.img, name: { ja: KJ.GUIDE.ja, en: KJ.GUIDE.en } } : { id: 'clg', glyph: '中', ci: 0, name: { ja: 'ガイド', en: 'Guide' } });
+const PEACO = { zh: '孔雀牌', 'zh-TW': '孔雀牌', ko: '공작패', es: 'Pavofichas', fr: 'Paontuile', pt: 'Pavopeça', de: 'Pfauenstein', ru: 'Павлиноплитка', tr: 'Tavuskoşu Taşı', id: 'Meraktile', hi: 'मोरटाइल', ar: 'طاووس البلاط' };   // (his name in the Atlas' languages: atlas/art.js)
+const CL_GUIDE = Object.assign(classicChar(0), KJ ? { id: 'clg', img: KJ.GUIDE.img, name: Object.assign({}, PEACO, { ja: KJ.GUIDE.ja, en: KJ.GUIDE.en }) } : { id: 'clg', glyph: '中', ci: 0, name: { ja: 'ガイド', en: 'Guide' } });
 const gv = x => KJ && I18N.lang === 'ja' ? KJ.voice(x) : x;   // (his words: only the Japanese is in the polite voice of 雀華's 小町)
 const guideChar = () => CLASSIC ? CL_GUIDE : MJChars.get(GUIDE);
 const lsRules = () => CLASSIC ? MJLessons.RULES.filter(x => x.id !== 'r10') : MJLessons.RULES;
@@ -2684,10 +2690,7 @@ function openLessons(tab, cat0) {
   const rec = DB.lessons || {}, R = lsRules(), LL = MJLessons.LESSONS, all = R.concat(LL);
   const passN = l => l.filter(x => rec[x.id] && rec[x.id].pass).length, done = passN(all);
   const g = guideChar();
-  const say = passN(R) === 0 ? (I18N.lang === 'ja' ? 'まずはルールコースから。いっしょに卓に着きましょう！' : 'Start with the rules course — let\'s sit down together!')
-    : passN(R) < R.length ? (I18N.lang === 'ja' ? 'その調子です！ 次のステップに進みましょう。' : 'Keep it up! On to the next step.')
-    : done < all.length ? (I18N.lang === 'ja' ? 'ルールはばっちり！ レッスンで腕を磨きましょう。' : 'You know the rules! Sharpen your play in the lessons.')
-    : (I18N.lang === 'ja' ? '全部合格です！ もう立派な雀士ですね。' : 'Everything passed — a true player now!');
+  const say = t(passN(R) === 0 ? 'lxSay0' : passN(R) < R.length ? 'lxSay1' : done < all.length ? 'lxSay2' : 'lxSay3');
   const ring = (n, d) => { const C = 2 * Math.PI * 34, f = d ? n / d : 0; return `<svg viewBox="0 0 80 80" class="lx-ring"><circle cx="40" cy="40" r="34" class="bg"/><circle cx="40" cy="40" r="34" class="fg" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}"/></svg>`; };
   const fan = ls => { const ty = MJ.parse(ls.pos.me).concat(ls.pos.drawn ? MJ.parse(ls.pos.drawn) : []), pick = ty.filter((x, i) => i % 2 === 0).slice(0, 7), m = (pick.length - 1) / 2;
     return `<span class="lx-fan">${pick.map((x, i) => `<span class="lx-ft" style="--r:${((i - m) * 7).toFixed(1)}deg;--y:${(Math.abs(i - m) * 3).toFixed(1)}px">${typeHTML(x, 'xs')}</span>`).join('')}</span>`; };
@@ -2788,7 +2791,8 @@ function cloudInit() {
 // animated frame effects follow whatever large frames are on screen
 let ffxT = 0;
 new MutationObserver(() => { clearTimeout(ffxT); ffxT = setTimeout(() => { if (window.FrameFX) FrameFX.scan(); }, 60); }).observe(document.body, { childList: true, subtree: true });
-I18N.set(I18N.lang);
+I18N.set(I18N.lang, false);
+if (CLASSIC) document.title = t('docTitle');   // (riichi/ has no home screen to set it)
 // (2026-11-28 ユーザー「ドラ表示の牌が読み込み中のフォントのまま」) a game begun before the tile sheets / the font arrived (大百科の麻雀 starts at
 // once from ?go=): the dora box's tile pictures (TB.tileShot) were taken with the stand-in faces and kept — taken again, with the box
 function tilesNow() { MJTiles.reset(); ART.clear(); renderHome(); if (TB) { if (TB.shots) TB.shots.clear(); if (TB.refaces) TB.refaces(); } if (G && TB) try { refreshTable(); renderHand(); } catch (e) {} }   // (renderHand: the hand row too — in a lesson it is not drawn again by itself, and kept the stand-in faces, 2026-11-29)
