@@ -800,7 +800,8 @@ function tenpaiValue(c13) {   // 待ちごとのロン・ツモの点（席・�
   const ws = GBFan.waits(ts, 0); let good = 0, best = 0; const det = [];
   for (const w of ws) { if (c13[w] >= 4) continue; const o = { melds: [], hand: ts, win: w, tsumo: false, flowers: 0, seat: 0, round: 0 }, f = GBFan.calc(o), g = GBFan.calc(Object.assign({}, o, { tsumo: true }));
     const left = 4 - c13[w]; det.push({ w, pts: f.ok ? f.pts : 0, tsu: g.ok ? g.pts : 0, left, f, own: c13[w] }); if (f.ok && f.pts >= 8) { good += left; best = Math.max(best, f.pts); } }
-  return { good, best, det };
+  const ts8 = det.reduce((a, d) => a + (d.tsu >= 8 ? d.left : 0), 0);   // ツモで8点以上になる枚数
+  return { good, best, det, ts8 };
 }
 const bigFan = f => f.fans.filter(y => y.id !== 81).sort((a, b) => b.p * b.n - a.p * a.n)[0];
 function patternHand(rand) {   // 8点以上になりやすい形（花龍・三色三同順・清龍・混一色・碰碰和）に、面子1つと雀頭を足す
@@ -834,7 +835,7 @@ function waitLesson(L, seedBase) {
     if (ans.length > 1 || rows.find(r => r.t === ans[0]).v.good === 0) continue;
     const others = rows.filter(r => !ans.includes(r.t));
     const a0 = rows.find(q => q.t === ans[0]).v, g2 = Math.max(...others.map(r => r.v.good));
-    if (L.alt) { if (g2 !== a0.good || !others.some(r => r.v.good === a0.good && a0.best - r.v.best >= 4)) continue; }
+    if (L.alt) { const same = others.filter(r => r.v.good === a0.good); if (g2 !== a0.good || !same.length || !same.every(r => a0.best - r.v.best >= 4) || !others.every(r => a0.ts8 >= r.v.ts8)) continue; }   // 同じ枚数の候補すべてと4点以上の差、ツモで8点以上の枚数もほかより少なくない
     else if (!others.length || a0.good - g2 < 3) continue;
     if (types.length - ans.length < 3) continue;
     out.push({ h, ans, rows, key });
@@ -850,7 +851,7 @@ function waitLesson(L, seedBase) {
     const why = {};
     for (const t of [...new Set(x.h)]) if (!x.ans.includes(t)) { const r = x.rows.find(q => q.t === t);
       const W = r ? (L.alt && r.v.good === A.good ? S(`［${NM(t)}］を切ってもロンで8点以上の牌は${r.v.good}枚で同じ。でも待ちは${dj(r.v)}で、［${NM(x.ans[0])}］を切った${dj(A)}より安い。`, `Discarding [${NM(t)}] also leaves ${PL1(r.v.good, 'winning tile')}, but ${r.v.det.length === 1 ? 'its wait' : 'its waits'} (${de(r.v)}) score${r.v.det.length === 1 ? 's' : ''} less than with [${NM(x.ans[0])}] (${de(A)}).`)
-          : S(`［${NM(t)}］を切っても聴牌だけど、待ちは${dj(r.v)}。ロンで8点以上の牌は${r.v.good}枚で、［${NM(x.ans[0])}］を捨てれば${A.good}枚。`, `Discarding [${NM(t)}] also gets you ready, but ${r.v.det.length === 1 ? 'the only wait is' : 'the waits are'} ${de(r.v)}: ${PL1(r.v.good, 'tile')} win${r.v.good === 1 ? 's' : ''} with 8+ by ron. Discarding [${NM(x.ans[0])}] gives ${A.good}.`))
+          : S(`［${NM(t)}］を切っても聴牌だけど、待ちは${dj(r.v)}。ロンで8点以上の牌は${r.v.good}枚で、［${NM(x.ans[0])}］を捨てれば${A.good}枚。`, `[${NM(t)}] also gets you ready: ${de(r.v)}. That's ${PL1(r.v.good, '8-point ron tile')}, against ${A.good} with [${NM(x.ans[0])}].`))
         : null;   // 聴牌にならない牌は共通の bad（1行）
       if (W) why[NM(t)] = len(W.ja) <= 150 ? W : S(`［${NM(t)}］を切ると、ロンで8点以上の牌は${r.v.good}枚（［${NM(x.ans[0])}］なら${A.good}枚）。`, W.en); }
     const c4 = top.tsu >= 64 ? top : null, tsJ = c4 ? `しかも［${NM(c4.w)}］はツモなら四暗刻で${c4.tsu}点！` : '', tsE = c4 ? ` And a tsumo on [${NM(c4.w)}] is Four Concealed Pungs: ${c4.tsu}!` : '';
@@ -912,6 +913,18 @@ const PAY_LS = [
 ];
 // 払いの計算（game.js の endWin と同じ）：how 'ron'|'tsumo'、winner 0-3、from（ロンの放銃者）、tot（花牌込みの点）
 function payOf(how, winner, from, tot) { const pay = [0, 0, 0, 0]; for (let k = 1; k < 4; k++) { const q = (winner + k) % 4, v = how === 'tsumo' || q === from ? tot + 8 : 8; pay[q] -= v; pay[winner] += v; } return pay; }
+const PAYG = {   // 払いの正解の文（問題ごとに、払う人の立場で言う）
+  y1: [(p, f, v) => [`右の人は捨てた人だから、番${p}＋基本の8＝${v}点。ほかの2人は8点ずつ。`, `The right player dealt in, so they pay ${p} + the base 8 = ${v}. The other two pay 8 each.`],
+    (p, f, v) => [`捨てた人から${p + 8}点、ほかの2人から8点ずつで、合計${v}点。`, `${p + 8} from the discarder and 8 from each of the other two: ${v} in all.`],
+    (p, f, v) => [`あなたは捨てていないから、基本の8点だけ。番の点は捨てた右の人が払うよ。`, `You didn't deal in, so you pay just the base 8. The right player pays the fan.`],
+    (p, f, v) => [`花牌も払いに入るよ。番${p}＋花牌${f}＋基本の8＝${v}点。`, `Flowers are paid too: fan ${p} + ${PL1(f, 'flower')} + the base 8 = ${v}.`],
+    (p, f, v) => [`親でも払いは同じ。${p}＋8＝${v}点で、倍にはならないよ。`, `Dealer or not, it's the same: ${p} + 8 = ${v}, nothing doubled.`]],
+  y2: [(p, f, v) => [`ツモは3人とも同じ額。${p}＋8＝${v}点ずつ払うよ。`, `On a tsumo all three pay the same: ${p} + 8 = ${v} each.`],
+    (p, f, v) => [`3人から${p + 8}点ずつで、${p + 8}×3＝${v}点。`, `${p + 8} from each of three: ${p + 8} × 3 = ${v}.`],
+    (p, f, v) => [`ツモのときは、捨てていないあなたも番の点を払う。${p}＋8＝${v}点。`, `On a tsumo you pay the fan too, even without dealing in: ${p} + 8 = ${v}.`],
+    (p, f, v) => [`花牌も足して、番${p}＋花牌${f}＋8＝${v}点ずつ。`, `Add the flowers: fan ${p} + ${PL1(f, 'flower')} + 8 = ${v} each.`],
+    (p, f, v) => [`左の人の花牌も払いに入る。番${p}＋花牌${f}＋8＝${v}点。`, `The left player's flowers count too: fan ${p} + ${PL1(f, 'flower')} + 8 = ${v}.`]],
+};
 function payLesson(L, seedBase) {
   const rand = rng(seedBase), PS = [8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 24, 26, 32];
   const W = ['あなた', '右の人', '向かいの人', '左の人'], WE = ['you', 'the right player', 'the player opposite', 'the left player'];
@@ -951,7 +964,7 @@ function payLesson(L, seedBase) {
       const q = Object.assign(cs[k], { two: pickByRank(cs[k].v, cs[k].mis, asg[k]) });
       const opts = [{ v: q.v }].concat(q.two).sort((a, b) => a.v - b.v), why = {}; opts.forEach((o, j) => { if (o.v !== q.v) why[j] = S(o.ja, o.en); });
       const [how, win, from, tot, who] = q.chk, fj = tot !== q.p ? `（番${q.p}＋花牌${tot - q.p}）` : '', fe = tot !== q.p ? ` (fan ${q.p} + ${PL1(tot - q.p, 'flower')})` : '';
-      out.push({ k: 'quiz', say: q.say, opts: opts.map(o => num(o.v)), ans: opts.findIndex(o => o.v === q.v), good: S(`${OPL(L, k + L.id.length)}${q.v}点。${how === 'ron' ? `捨てた人は${tot}${fj}＋8、ほかの2人は8点ずつ払う。` : `ツモは3人とも${tot}${fj}＋8＝${tot + 8}点を払う。`}`, `${OPLE(L, k + L.id.length)}${q.v}. ${how === 'ron' ? `The discarder pays ${tot}${fe} + 8; the other two pay 8 each.` : `On a tsumo all three pay ${tot}${fe} + 8 = ${tot + 8}.`}`),
+      out.push({ k: 'quiz', say: q.say, opts: opts.map(o => num(o.v)), ans: opts.findIndex(o => o.v === q.v), good: (() => { const G = PAYG[L.id][k](q.p, q.fl || 0, q.v); return S(`${OPL(L, k + L.id.length)}${G[0]}`, `${OPLE(L, k + L.id.length)}${G[1]}`); })(),
         bad: S('払う人ごとに、番の点＋8点か、8点かを考えよう。', 'For each payer: points + 8, or just 8?'), why, chk: { k: 'pay', how, win, from, tot, who, opts: opts.map(o => o.v) } });
     }
     return out.map(st => ({ pos: { me: '123m 456p 789s 234s 5s', first: 1, noHand: true }, end: 'stop', steps: [st] }));
