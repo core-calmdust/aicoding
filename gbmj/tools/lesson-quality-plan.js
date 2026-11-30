@@ -13,6 +13,7 @@
 //    七対のレッスンの導入で「同じ牌4枚は対子2組」を言う。手の進め方の正解の文の2文目が、続く問題で同じ形にならない。
 //  E2（第2回講評）すべての打牌の聴牌を点で見る：答えが聴牌でないのに、答えでない打牌でロン8点以上の聴牌になる／答えが聴牌で、答えでない打牌の
 //    ロン8点以上の残り枚数か期待値（残り×(点+24)）が答え以上 → NG。答えでない聴牌を「ロンN点どまり」「ロン8点以上の待ちはN枚」と言うなら数が合う。
+//  D2（第3回）七対の答えは全部の形の向聴数・受け入れでも負けない。理由文の比べは牌も組の名前も X にして4回以上同じなら NG。
 //  G 七対以外で4枚そろいの手（暗槓が上）を出さない。「戻って」「（あと［」と英語の「… Chow chow」「leaves … away」「puts you back」「no longer help」（1枚）を使わない。
 module.exports = function (LS, ng, U) {
   const { P, NM, counts, famDist, spd, SHJ } = U;
@@ -78,6 +79,7 @@ module.exports = function (LS, ng, U) {
       // E2
       { const G8 = {}; for (const t of types) { c[t]--; G8[t] = g8(c); c[t]++; }
         const ag = ans.map(t => G8[t]), aR = ag.every(Boolean) ? Math.min(...ag.map(g => g.r)) : null, aEV = aR === null ? 0 : Math.min(...ag.map(g => g.ev));
+        if (aR === null) for (const t of wrong) { const g = G8[t]; if (g && g.r === 0) { c[t]--; const tm = Math.max(0, ...waitsOf(c).map(w => w.tsumo.ok ? w.tsumo.pts : 0)); c[t]++; if (tm >= 16) ng(L.id, i, 'E2 cutting ' + NM(t) + ' gives a ready hand worth ' + tm + ' by tsumo, but the answer is not ready'); } }
         for (const t of wrong) { const g = G8[t]; if (!g || g.r === 0) continue; if (aR === null || g.r >= aR || g.ev >= aEV) ng(L.id, i, 'E2 cutting ' + NM(t) + ' gives a ron-8 ready hand (' + g.r + ' tiles) as good as the answer'); }
         for (const [tn, w] of Object.entries(x.why || {})) { const g = G8[P(tn)[0]], m = w.ja.match(/ロン(\d+)点どまり/), m2 = w.ja.match(/ロン8点以上の待ちは(\d+)枚/);
           if (m && (!g || g.r !== 0 || g.rmx !== +m[1])) ng(L.id, i, 'E2 reason for ' + tn + ': ron points');
@@ -85,7 +87,7 @@ module.exports = function (LS, ng, U) {
       // 文の言い方
       const texts = [x.good, x.bad, x.say, ...Object.values(x.why || {})];
       for (const o of texts) { if (/枚に遠のく/.test(o.ja)) ng(L.id, i, 'F wording: 「N枚に遠のく」'); if (/\d from ready/.test(o.en)) ng(L.id, i, 'F wording: "N from ready"'); }
-      const nrm = {}; for (const [tn, w] of Object.entries(x.why || {})) { const k = w.ja.split('［' + tn + '］').join('X'); nrm[k] = (nrm[k] || 0) + 1; }
+      const nrm = {}; for (const [tn, w] of Object.entries(x.why || {})) { const k = w.ja.replace(/［[^］]*］/g, 'X').replace(/\d+/g, 'N'); nrm[k] = (nrm[k] || 0) + 1; }   // 牌も組の名前も X にして比べる
       if (Object.values(nrm).some(n => n >= 4)) ng(L.id, i, 'F the same reason sentence 4+ times in one problem');
       // 名指しした組が手にあって、その牌が入っている
       for (const [tn, w] of Object.entries(x.why || {})) {
@@ -99,15 +101,18 @@ module.exports = function (LS, ng, U) {
       if (L.cat === 'plan') {
         const key = x.th;
         const dA = (() => { c[a0]--; const d = famDist(key, c); c[a0]++; return d; })();
+        const qdA = (() => { c[a0]--; const q = GB.shantenPairs(c); c[a0]++; return q; })();
         // B：ほかの数え方で数え直す
         for (const t of types) { c[t]--; const d = famDist(key, c);
           if (key === 'wmq' && wmqDist(c) !== d) ng(L.id, i, 'B All Types distance after ' + NM(t) + ': ai ' + d + ' exact ' + wmqDist(c));
           if ((key === 'hys' || key === 'qys' || key === 'dyw') && d < lowerFlush(key, c)) ng(L.id, i, 'B flush distance after ' + NM(t) + ' below the off-suit count');
-          if (dA <= 1 && !(key === 'qd' && d === dA && !ans.includes(t))) { const cap = dA + (ans.includes(t) ? 0 : 1), e = dist(key, c, cap); if (ans.includes(t) ? e !== dA : e <= dA) ng(L.id, i, 'B exact distance after ' + NM(t) + ': ' + e + ' (answer ' + dA + ')'); else if (!ans.includes(t) && d === dA + 1 && e !== d) ng(L.id, i, 'B exact distance after ' + NM(t) + ' ' + e + ' vs text ' + d); }
+          if (dA <= 1 && !((key === 'qd' || ['sstx', 'hl', 'ql', 'sbg', 'ysbg'].includes(key)) && d === dA && !ans.includes(t))) { const cap = dA + (ans.includes(t) ? 0 : 1), e = dist(key, c, cap); if (ans.includes(t) ? e !== dA : e <= dA) ng(L.id, i, 'B exact distance after ' + NM(t) + ': ' + e + ' (answer ' + dA + ')'); else if (!ans.includes(t) && d === dA + 1 && e !== d) ng(L.id, i, 'B exact distance after ' + NM(t) + ' ' + e + ' vs text ' + d); }
           // D
-          if (key !== 'qd' && GB.shantenPairs(c) <= dA) ng(L.id, i, 'D seven pairs as close as the target after ' + NM(t));
+          if (key !== 'qd' && GB.shantenPairs(c) <= dA && (key !== 'pph' || (!ans.includes(t) && GB.shantenPairs(c) < qdA))) ng(L.id, i, 'D seven pairs as close as the target after ' + NM(t));   // 碰碰和は、答えも七対を同じだけ残すならよい
           if (Math.min(GB.shantenKnittedStraight(c, 0), GB.shantenKnittedHonors(c), MJ.shantenKokushi(c)) <= dA) ng(L.id, i, 'D a special hand as close as the target after ' + NM(t));
           c[t]++; }
+        // D2：七対の答えは、全部の形（4面子1雀頭と七対の向聴数と受け入れ）でも答えより良い打牌がない（第3回講評 R1）
+        if (key === 'qd') { const sp2 = t => { c[t]--; const r = spd(c, false); c[t]++; return r; }, a2 = sp2(a0); for (const t of wrong) { const q = sp2(t); if (q[0] < a2[0] || (q[0] === a2[0] && q[1] > a2[1])) ng(L.id, i, 'D2 seven pairs answer loses to ' + NM(t) + ' counting every hand shape'); } }
         // F：「早く進める」の牌は本当に速い
         const sp = t => { c[t]--; const r = spd(c, key === 'qd'); c[t]++; return r; }, sA = sp(a0), faster = t => { const s = sp(t); return s[0] < sA[0] || (s[0] === sA[0] && s[1] > sA[1]); };
         const gm = x.good.ja.match(/［([^］]+)］(?:なら|の方が受け入れは多い|だけど)/); if (gm && /早|受け入れ|4面子1雀頭で進めるなら/.test(x.good.ja) && !faster(P(gm[1])[0])) ng(L.id, i, 'F good text calls ' + gm[1] + ' faster but it is not');
