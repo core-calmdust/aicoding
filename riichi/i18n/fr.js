@@ -5,7 +5,7 @@ S: {
   bot: "Contre le CPU", rated: "Classée", fsEnter: "Plein écran", fsExit: "Quitter le plein écran", record: "Bilan", rkLadder: "Classement", history: "Parties",
   psYakuName: "Yaku", psYakuAll: "Tous les yaku", psYakuList: "Liste des yaku", ycat1: "Yaku à 1 han", ycat2: "Yaku à 2 han", ycat3: "Yaku à 3 et 6 han", ycatY: "Yakuman",
   psYakuN: "Fois", psYakuP: "Taux", psYakuOf: "sur {n} mains jouées", ptsUnit: "pts",
-  rkNext: "{n} pt avant « {r} »", rkTop: "Rang maximal atteint", rkGain: "Rang {n} pt", rkDown: "Rétrogradé", rkUp: "Promu !", rkGames: "{n} parties", rkPl: "", rkPt: "{n} pt",
+  rkNext: "{n} pt avant « {r} »", rkTop: "Rang maximal atteint", rkGain: "Rang {n} pt", rkDown: "Rétrogradé", rkUp: "Promu !", rkGames: "{n} parties", rkPl: "", rkPt: "{n} pt",
   soon: "Bientôt", east: "Manche de l’Est", south: "Est-Sud", skillOff: "Standard", lv: ["Novice", "Facile", "Normal", "Difficile", "Maître"], start: "Commencer",
   tsumo: "Tsumo", ron: "Ron", riichi: "Riichi", pon: "Pon", chi: "Chi", kan: "Kan", skip: "Passer", kyuushu: "Neuf terminaux", cancel: "Annuler",
   round: ["Est", "Sud", "Ouest", "Nord"], wind: ["E", "S", "O", "N"], kyoku: "{w} {n}", honba: "{n} honba", dealerOf: "Donneur : {n}", left: "Reste {n}", dora: "Dora",
