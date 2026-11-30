@@ -26,7 +26,7 @@ module.exports = K => {
   const win = n => n === 0 ? 'kein Stein gewinnt' : n === 1 ? '1 Stein gewinnt' : n + ' Steine gewinnen';
   return {
     op: k => OP[k % 6], sp: ' ',
-    seat: (seat, round) => `${W[round]}runde, du bist ${W[seat]}${seat === 0 ? ' (Geber)' : ''}. `,
+    seat: (seat, round) => `${W[round]}-Runde, du bist ${W[seat]}${seat === 0 ? ' (Geber)' : ''}. `,
     pts: n => n === 1 ? '1 Pkt.' : n + ' Pkt.', ypts: n => n === 1 ? '1 Pkt.' : n + ' Pkt.', tiles: T,
     gloss: ids => ' (' + ids.map(id => F(id) + ': ' + GL[id]).join('; ') + ')',
     'c1.t': 'Fan zusammenzählen', 'c1.p': 'Zähle jedes passende Fan zusammen',
@@ -52,8 +52,8 @@ module.exports = K => {
     'c.m.ronpung': (w, id) => `Da zählt der auf Abwurf fertige Pung aus ${t(w)} als verdeckt (${F(id)}); ein Pung, der auf Abwurf fertig wird, ist offen.`,
     'c.m.wSeat': (w, seat) => `Da zählt ${t(w)} als dein Platzwind; du bist ${W[seat]}.`,
     'c.m.wSeatOk': (w, seat) => `${t(w)} ist dein Platzwind (${W[seat]}): er gibt ${F(61)} (2), nicht ${F(73)}.`,
-    'c.m.wRound': (w, round) => `Da zählt ${t(w)} als Rundenwind; es ist die ${W[round]}runde.`,
-    'c.m.wRoundOk': (w, round) => `Es ist die ${W[round]}runde, also gibt ${t(w)} ${F(60)} (2), nicht ${F(73)}.`,
+    'c.m.wRound': (w, round) => `Da zählt ${t(w)} als Rundenwind; es ist die ${W[round]}-Runde.`,
+    'c.m.wRoundOk': (w, round) => `Es ist die ${W[round]}-Runde, also gibt ${t(w)} ${F(60)} (2), nicht ${F(73)}.`,
     'c.m.ron4': `Da zählt ${F(56)} (4), das gibt es aber nur selbst gezogen.`,
     'c.m.inc': (big, small, p) => `Da kommt ${F(small)} (${p}) zu ${F(big)} dazu, das es schon enthält – nicht extra zählen.`,
     'c.m.yinc': id => `Da kommt ${F(73)} (1) zu ${F(id)} dazu, das es schon enthält.`,
