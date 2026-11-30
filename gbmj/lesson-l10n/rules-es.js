@@ -480,7 +480,7 @@
           {
             "say": "El jugador de la izquierda descarta un ［2m］. Podrías hacer pung, pero en una mano llena de Bambúes y Dragones Verdes, ¿un pung de Caracteres ayuda a llegar a 8?",
             "good": "¡Bien visto! Un pung de Caracteres arruina el Half Flush y no deja ningún 8 a la vista. Ese ［22m］ acabará descartado.",
-            "bad": "Hacer pung de Caracteres pierde el Half Flush: solo quedarían fan de 1 punto. Aquí pasa."
+            "bad": "Hacer pung de Caracteres te hace perder el Half Flush: solo quedarían fan de 1 punto. Aquí pasa."
           },
           {
             "say": "Robaste un 4 de Bambúes y los Bambúes encajan bien. Para llegar a 8 puntos, ¿qué tiras?",
