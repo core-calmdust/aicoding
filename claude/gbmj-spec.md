@@ -124,6 +124,7 @@
   - **ko**：韓国語版ナムウィキ「국표마작/역」の表記（漢字音）。番の名前の「杠」は **공**（사공・삼공・쌍암공・쌍명공・암공・명공・공상개화・창공화）、副露の槓子そのものは「깡」。推不倒は **추부도**（不＋ㄷ は부）。ゲーム名は 국표마작、点は「점」、鳴きは 츠・펑・깡（同記事の表記）。
   - es・fr・pt・de・ru・tr・id・hi・ar：定訳がないので WMO 英語版の名前。画面では中国語原名を添える。チュートリアルの文中も英語名（例：Mixed Straight (花龙)）。
 - 図鑑の説明は14言語すべて（各言語ファイルの DESC）。
+- 言語の決め方（2026-11-30、riichi と同じ）：サイトの言語（localStorage `aicoding-lang`、大百科の設定）→ ゲームの設定（gbmj-v1 .set.lang）→ ブラウザの言語。言語ダイアログで選ぶと `aicoding-lang` にも書く（大百科・ほかのゲームも同じ言語に）。
 - アラビア語（RTL）：牌の並び（手牌・和了の手・図鑑の例・待ち）は左から右のまま（`direction:ltr`）、点の符号（+35・−19・×1）は `unicode-bidi:isolate` で崩さない。
 - 卓の中央の局表示は `Table3D.conLabel`（局名・「余」の字を返す関数。mahjong/table3d.js に追加、無ければ従来どおり）で14言語に。
 
@@ -206,6 +207,22 @@
 - 品質の検査：`node gbmj/tools/lesson-quality.js`（gen-lessons.js とは別に、答え・2番目との差・理由の数・点・待ちの枚数をエンジンで一から確かめ、文の長さ・書き出しの重なり・正解の位置・局面の重なり・量（31本・164問以上）を見る。2026-11-30 追加：選択肢の重複・数の答えの順位のかたより・上がれる牌の答えのかたより・説明のない番・風の刻子の問題の場と席・待ちの「ロン」・払いを game.js で計算し直し・鳴きを鳴き×切る牌ごとに数え直し・英語の数と番名（Concealed Hand＝門前清2、Fully Concealed Hand＝不求人4）。番の狙い方・手の進め方の追加の検査は `lesson-quality-plan.js`：和了形の出題・五門斉と1色の距離の数え直し・聴牌と一向聴のツモと打牌をたどった本当の距離・七対の近さ・「早く進める」牌が本当に速いか・名指しした組が手にあるか・同じ理由文のくり返し・待ちの一致・8点に届かない待ちの断り・両面の実在・2文目のくり返し・すべての打牌のロン8点（E2）・4枚そろい・言い回しと英語（G）。答えをわざと変えたデータで検出することを確認済み）。
 - 検査：`node gbmj/tools/lesson-check.js`（全レッスンを画面なしで流し、手の枚数・5枚目・答えの合法性・和了の点・文の長さを確かめる）。
 
+### レッスンの多言語化：練習問題の文（2026-11-30）
+- 練習問題（lesson-drills.js）は ja/en だけ。ほかの12言語（zh・zh-TW・ko・es・fr・de・pt・ru・tr・ar・hi・id）は `gbmj/lesson-l10n/drills-<lang>.js`（gen-lessons.js が作る。レッスンと同じ形で文だけ、ない文は英語）。ルールコースは `rules-<lang>.js`（手書き）。lessons.js の `GBLessons.l10n(lang)` が読んで重ねる。
+- 文の型：gen-lessons.js の `S(ja, en, x)` の3つ目 x（数えない属性。JSON に出ない）に言語ごとの文を持たせる。点を数える（c1〜c8）・待ちと8点（w1〜w3）・鳴きの判断（k1〜k3）・点のやりとり（y1〜y4）の型は `gbmj/tools/lesson-l10n-tpl/db/<lang>.js`（`TR(キー, 引数…)`。牌・点・番の番号などの事実から言語ごとの関数で文を作る。英語の断片をつながない。数と名詞の一致・格は言語ごと：ru の1/2/5、ar の単数・双数・複数、ko の助詞は牌の直後に付けない、tr は数と牌に接尾辞を付けない形）。zh-TW は zh の文を字ごとに繁体字へ（`db/zh-TW.js` の対応表。新しい字は表にも足す）。
+- 番の名前はゲームと同じ（`I18N.fan`：zh は fan.js の中国語名、zh-TW・ko は i18n.js の FAN 表、ほかは WMO 英語名）。牌は zh・zh-TW が［］（牌の絵）、ほかは英語と同じ [ ]。ron/tsumo はゲームの言い方（zh 点和・自摸、ko 론・쯔모、es por descarte / por autorrobo、fr sur défausse / en pioche、de auf Abwurf / selbst gezogen、pt com descarte / por compra própria、ru со сброса / самонабором、tr atılan taşla / kendi çekişiyle、ar بقطعة مرمية / بسحب ذاتي、hi फेंकी टाइल पर / ख़ुद खींचकर、id dari buangan / ambil sendiri）。zh の点は和了が「番」、払いが「分」。
+- 番の注（glossSteps）は英語に注がつく番と同じ番に、その言語の注をつける（`gloss`）。
+- 訳語の取り決め（ルールコースのレビュー 2026-11-30 に合わせる）：ko は番を「번」（역 は使わない）、de の待ちは Wartestellung、pt の親は dealer、fr は ! ? : ; の前にノーブレークスペース（db/fr.js の最後で入れる）、es はプレイヤーを女性形にしない（「tener la mano lista」）・流局は mano nula、fr の流局は main nulle、tr は普通名詞にアポストロフィを付けない、ar は英語の番名と点を双方向の分離（U+2068…U+2069）で1つの塊に、「受け入れ」の直訳は使わない。
+- 検査：`node gbmj/tools/lesson-l10n-quality-db.js`（count・wait・call・pay の全部の文が12言語にある、牌の外の数字が英語と同じ〈英語にない数は 0〜4 と 8 だけ、ar の 1・2 は語で書いてよい〉、牌が英語と同じ、長さは英語の1.5倍まで〈1.3倍超は数だけ表示〉、zh-TW に簡体字がない、その言語の文字がある）。開発中は `GBGEN_ONLY=count,wait,call,pay node gbmj/tools/gen-lessons.js`（/tmp/gbgen に書く、約20秒）＋ `node gbmj/tools/lesson-l10n-quality-db.js /tmp/gbgen`。
+
+### 練習問題の12言語：番の狙い方・手の進め方（2026-11-30）
+- lesson-drills.js は ja・en だけ（中身は前と同じ）。ほかの12言語は gen-lessons.js が同時に `gbmj/lesson-l10n/drills-<lang>.js` を書く（形は lesson-drills.js と同じで文の葉だけ。ない葉は英語で出る。読み込みと重ね方は lessons.js の `GBLessons.l10n(lang)`）。
+- 文の作り方：`S(ja, en, { zh, 'zh-TW', ko, … })`。3つ目は数えない属性 `x` に入り、lesson-drills.js には書かれない。番の狙い方（p1〜p11）・手の進め方（e1〜e5）は `gbmj/tools/lesson-l10n-tpl/<lang>.js` の言語ごとの関数（同じキー、引数は盤の事実：牌の名前・番の番号・数・向聴数）で作る（`X(キー, 引数…)`、組み立ては `XF`）。英語の切れはしをつながない：言語ごとに文の形・複数形・格・助詞（韓国語は前の語の받침）・語順を関数の中で決める。zh-TW は zh の文を字ごとに繁体字へ（番の名前は FAN['zh-TW'] のまま、么は変えない、筒子・「」）。
+- 番の名前はゲームと同じ表：`index.js` が node で gbmj/i18n.js（と i18n/<lang>.js）を最小限の代わりの document で読み、`I18N.FAN`（zh-TW・ko）、なければ fan.js の中国語名（zh）・英語名（ほか）。
+- 言い方：牌は中国語だけ［］（牌の絵）、ほかは英語と同じ [ ]（画面ではどちらも牌の絵）。向聴数は英語と同じく数を言葉で（中国語「一向听」、韓国語「일샹텐」、「a dos de estar lista」「noch zwei Steine bis bereit」「в двух шагах от готовности」「hazır olmaya iki taş」「على بُعد قطعتين من الجاهزية」「तैयार होने से दो दूर」「dua lagi menuju siap」など）。案内役の口調はルールコースに合わせる：韓国語は반말、仏 vous、独 du、西 tú（プレイヤーを女性形にしない：「tu mano queda lista」）、露 ты、土 sen、尼 kamu、葡 você、印 आप、亜は男性単数。訳語の決定（2026-11-30 レビュー）：de の待ちは Wartestellung、pt の親は dealer、ko は「번」、fr は ! ? : ; » の前と « のあとにノーブレークスペース、tr は普通名詞にアポストロフィを付けない、id の字牌は ubin kehormatan、「受け入れ」は直訳せず「役に立つ牌」（fichas útiles・tuiles utiles・nützliche Steine・полезные костяшки・işe yarar taş・القطع المفيدة・काम की टाइलें・ubin berguna、韓国語は유효패、中国語は进张）。
+- 検査：`node gbmj/tools/lesson-l10n-quality.js`（lesson-quality.js からも呼ぶ。見るのは番の狙い方・手の進め方。lesson-l10n-check.js も同じ基準）。全部の葉が12言語にあること、どの葉も牌の名前と数が英語と同じ（向聴数の言い方は SHn にそろえて比べる。英語が言葉で書く小さい数〈four of a kind など〉はほかの言語で数字でもよい）、日本語・簡体字（zh-TW）・英語の単語が残っていない（番の名前・牌は除く）、長さ（中国語150字・韓国語200字まで、ほかは英語の1.6倍まで。1.3倍を超える数は目安として出す）。
+- 試しに一部だけ：`GBGEN_ONLY=plan,eff GBLS_LANGS=zh,ru node gbmj/tools/gen-lessons.js`（/tmp/gbgen/ に書く）、`GBLS_DIR=/tmp/gbgen node gbmj/tools/lesson-l10n-quality.js`。
+
 ### ルール・レッスンの部屋（2026-11-30）
 - ホームの「レッスン」（#hbLs）は、次の未合格レッスンをいきなり開くのではなく、一覧の部屋を開く（`lessons.js` の `GBLessons.room(tab, cat)`。見た目は `app.css` の `gx-`）。作りは大百科のリーチ麻雀の `openLessons`（lx-）と同じで、色は臙脂の漆とクリーム。
 - 左：案内役のチュンパイ（`images/atlas/av/chun-0.webp`）と一言（進み具合で4通り）、全体の合格数の輪（ルール14章＋チュートリアル＋レッスン34＝49）。右：大きな2つのタブ「ルール」「レッスン」。
@@ -213,6 +230,15 @@
 - レッスン：カテゴリ（plan・eff・count・wait・call・pay、それぞれの色と合格数）、カテゴリの説明、カード（手牌の扇・題名・要点・問題数・星）。星：合格★、最高90以上★★、100★★★（`DB.ls[id] = {pass, best, t}`）。題名と要点は ja/en（ほかの言語は en）。部屋の文言（lxT など）は14言語。
 - 部屋から選ぶとそのレッスン（チュートリアル・図鑑）を開く。レッスンの結果の画面は［一覧へ］［もう一度］［次のレッスンへ］で、一覧へ・吹き出しの×は部屋に戻る（直前のタブ・カテゴリのまま）。
 - `?go=lessons`（id なし）は部屋、`?go=lesson&id=X` はそのレッスンを直接。
+
+### ルールコースとレッスンの12言語（2026-11-30）
+- 文のもとは ja・en だけ（lesson-data.js の RULES・CATS、lesson-drills.js）。ほかの12言語は重ね書き `gbmj/lesson-l10n/rules-<lang>.js`（ルールコース14章と CATS、手で訳したもの）と `drills-<lang>.js`（レッスン、gen-lessons.js が作る）。中身は `(window.GBLessonL10N = …)['<lang>'] = Object.assign(…, { '<レッスンid>': MIRROR, _cats: { catId: { name, desc } } })`。MIRROR は各レッスンと同じ形で文の葉だけ文字列（title・point・stages[].steps[].say/good/bad/why{キー}/opts[]）。
+- 読み込みと重ね：`GBLessonData.l10n(lang)`（lesson-data.js、`GBLessons.l10n` も同じ。Promise）。ja・en は何も読まない。2つのファイルを lesson-data.js と同じフォルダから読み、MIRROR を歩いて `textObj[lang]` に入れる。ないファイル（404）・ない葉は英語のまま。部屋（room）・レッスンを開く・言語の切り替え（`GBLessons.relang`）・大百科のカード（gbmj-card.js の lsList）が、文を出す前に呼ぶ。版は lesson-data.js の `L10N_V = { rules, drills }`（訳を直したら上げる）。
+- 番の名前：zh は fan.js の簡体字、zh-TW・ko は i18n.js の FAN、ほかの言語は WMO の英語名（ゲームの番種名と同じ）。牌の［…］（5m など）と数字は英語と同じ。ボタンの名前はその言語のボタンの言葉（例：「暗槓」ボタン＝ko 안깡・es Kong oculto）。
+- 実行部の画面の言葉（ルールコース・問題・お手本・合格・もう一度…）は i18n の `ls…` キー（14言語）。
+- 用語（第1回訳レビュー、2026-11-30）：ko は国標の番を「번」（画面・図鑑も「번 도감」。リーチの役＝역と分ける）。de の待ちは Wartestellung（Wartung は使わない）。pt の親は dealer。fr は ! ? : ; » の前に細いノーブレークスペース（U+202F）、« の後に U+00A0。tr のボタンは「«…» düğmesine bas」、普通名詞にアポストロフィを付けない（fanları）、加槓は eklemeli kong。es はプレイヤーを女性形で呼ばない（「tendrás la mano lista」）、流局は mano nula、一色の手は manos de un solo palo。
+- 吹き出しの牌：［…］も英語の [...] も牌の絵にする（牌の書き方でない［567］などはそのまま）。牌の並びは右から左の言語でも左から右。アラビア語は英語の番の名前（＋点）を `<bdi>` で区切る。PC の結果の場面は、アラビア語では結果の表が右・吹き出しが左。横向きのスマホの問題の吹き出しは広め（最大600px）で、高すぎるときは中で送る。韓国語は語の途中で折り返さない（keep-all）。
+- 検査：`node gbmj/tools/lesson-l10n-check.js [lang…]`（ルールコースの文の葉が14言語そろっているか・英語にない場所がないか・数字と牌が英語と同じか・英語の文の番の名前がその言語の番の名前で入っているか・長さの目安。drills-<lang>.js があれば数字と牌も）。
 - 画面：PC は箱を大きく（1220×800 まで、PC のダイアログの拡大 --MZ を考えて画面内に収める）。スマホ（html.lp、縦持ちは #root を回す）は案内役を見出しの小さな顔にし、道とカードを詰める。ページは動かず、動くのは一覧の中だけ。アラビア語は左右反転。
 
 ## 画面の手直し（2026-11-29）

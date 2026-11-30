@@ -1408,8 +1408,11 @@ class Table3D {
       g.fillStyle = '#8fe6ff'; g.shadowColor = '#3ab8ff'; g.shadowBlur = (em ? 24 : 12) * CK;
       // (ユーザー 2026-11-14: only the round and the tiles left here — the pot and the counters are in the box with the dora)
       // (2026-11-16, ユーザー「英語のレイアウト崩れ」) in English: 'East 1' and 'left' (the kanji winds and 局/余 in Japanese)
-      const JA = !window.I18N || I18N.lang === 'ja';
-      if (JA) { g.font = '800 124px "Shippori Mincho B1", serif'; g.fillText(`${WN[I.round]}${I.kyoku + 1}局`, 0, -72); g.font = '800 58px "Shippori Mincho B1", serif'; g.fillText('余', -118, 74); }
+      const JA = !window.I18N || I18N.lang === 'ja', CL = !JA && I18N.lang !== 'en' && this.conLabel && this.conLabel(I);
+      // (2026-11-30, riichi の14言語) conLabel → the round's name and the 余 word in that language, shrunk to fit the screen's width
+      if (CL) { const fit = (txt, px, w) => { g.font = `800 ${px}px "Shippori Mincho B1", serif`; const m = g.measureText(txt).width; if (m > w) g.font = `800 ${Math.floor(px * w / m)}px "Shippori Mincho B1", serif`; };
+        fit(CL[0], 104, 420); g.fillText(CL[0], 0, -72); fit(CL[1], 40, 120); g.fillText(CL[1], -128, 74); }
+      else if (JA) { g.font = '800 124px "Shippori Mincho B1", serif'; g.fillText(`${WN[I.round]}${I.kyoku + 1}局`, 0, -72); g.font = '800 58px "Shippori Mincho B1", serif'; g.fillText('余', -118, 74); }
       else { g.font = '800 104px "Shippori Mincho B1", serif'; g.fillText(`${['East', 'South', 'West', 'North'][I.round]} ${I.kyoku + 1}`, 0, -72); g.font = '800 40px "Shippori Mincho B1", serif'; g.fillText('left', -128, 74); }
       const lf = String(I.left).padStart(2, ' '); for (let i = 0; i < 2; i++) seg7(g, -56 + i * 94, 18, 68, 112, lf[i], '#8fe6ff', em ? null : 'rgba(143,230,255,.06)');
       g.shadowBlur = 0;

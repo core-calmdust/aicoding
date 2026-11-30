@@ -33,3 +33,4 @@ const YAKU_DESC = {
     ryuuiisou: 'Only 2,3,4,6,8 of bamboo and green dragons.', chinroutou: 'Terminals only.', chuuren: 'Closed 1112345678999 in one suit, plus one more of it.',
     suukantsu: 'Four kans.', tenhou: 'The dealer wins with the dealt hand.', chiihou: 'A non-dealer wins on the first draw (before any call).' } };
 window.YAKU_DESC = YAKU_DESC;
+if (window.I18N && I18N.ydesc) Object.assign(YAKU_DESC, I18N.ydesc());   // (riichi/: the notes of the language files loaded before this one)

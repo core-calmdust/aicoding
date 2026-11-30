@@ -8,6 +8,7 @@ const S = {
     mFree: 'CPU戦', mFreeS: '相手 Lv.{lv}', mRated: 'レート戦', mRatedPl: '予備選から', mTut: 'チュートリアル', mTutS: '1局打ちながら覚える', done: '修了',
     mDex: '番種図鑑', mDexS: '81の番種と例の手', mLs: 'レッスン', mLsS: '8点を作るコツ', mOnline: 'オンライン', soon: '準備中', onlineSoon: 'オンライン対戦は準備中です。',
     lxT: 'ルール・レッスン', lxRules: 'ルール', lxLessons: 'レッスン', lxCourseD: '上から順に進もう。ルールコースの章のあいだに、チュートリアルと番種図鑑があります。', lxPassed: '合格', lxNew: '未挑戦', lxBest: '最高 {n}点', lxQn: '全{n}問', lxSay0: 'まずはルールコースから。いっしょに卓に着こう！', lxSay1: 'その調子！ 次のステップへ進もう。', lxSay2: 'ルールはばっちり！ レッスンで8点を作る腕を磨こう。', lxSay3: '全部合格！ もう立派な国標麻将の打ち手だね。', lxGuide: 'チュンパイ',
+    lsRules: 'ルールコース', lsLesson: 'レッスン', lsQ: '問題', lsEx: 'お手本', lsDone: 'レッスン完了！', lsPass: '合格！', lsFail: 'もう少し！', lsScore: '1回目で正解：{n} / {m}', lsAgain: 'もう一度', lsNextL: '次のレッスンへ', lsList: '一覧へ', lsPassNote: '7割以上で合格', lsStay: 'いまはパスしましょう', lsWrong: 'ちがう牌です', lsRight: '正解！', lsBreak: '和了の内訳です。番と点を確かめたら「次へ」。', lsNone: 'レッスンが見つかりません',
     homeNote: '立直・ドラ・符・フリテンはありません。花牌は1枚1点（8点縛りには数えません）。',
     lang: '言語', close: '閉じる', settings: '設定', sSound: '効果音', sMusic: 'BGM', sMute: 'ミュート', sCoach: 'コーチ（目標の番と待ちの点）', sFull: 'フルスクリーン（F キー）',
     tGame: 'ゲーム', tRule: 'ルール', start: '対局開始', ratedNote: 'あなたのレートに合わせて CPU の強さが決まります。順位でレートが上下します。',
@@ -55,6 +56,7 @@ const S = {
     mFree: 'vs CPU', mFreeS: 'Opponents Lv.{lv}', mRated: 'Rated', mRatedPl: 'Placement first', mTut: 'Tutorial', mTutS: 'Learn by playing a hand', done: 'Done',
     mDex: 'Fan Guide', mDexS: 'All 81 fan with example hands', mLs: 'Lessons', mLsS: 'How to reach 8 points', mOnline: 'Online', soon: 'Coming soon', onlineSoon: 'Online play is coming soon.',
     lxT: 'Rules & Lessons', lxRules: 'Rules', lxLessons: 'Lessons', lxCourseD: 'Go from the top. The tutorial and the fan guide sit among the chapters of the rules course.', lxPassed: 'passed', lxNew: 'Not tried', lxBest: 'Best {n}', lxQn: '{n} problems', lxSay0: 'Start with the rules course — let\'s sit down at the table together!', lxSay1: 'Keep it up! On to the next step.', lxSay2: 'You know the rules! Sharpen your 8-point play in the lessons.', lxSay3: 'Everything passed — a real MCR player now!', lxGuide: 'Chuntile',
+    lsRules: 'Rules course', lsLesson: 'Lesson', lsQ: 'Problem', lsEx: 'Example', lsDone: 'Lesson complete!', lsPass: 'Passed!', lsFail: 'Almost!', lsScore: 'Right first time: {n} / {m}', lsAgain: 'Try again', lsNextL: 'Next lesson', lsList: 'Back to the list', lsPassNote: 'Pass: 70% or more', lsStay: 'Pass for now', lsWrong: 'Not that tile', lsRight: 'Right!', lsBreak: 'Here is the breakdown. Check the fan and points, then press Next.', lsNone: 'Lesson not found',
     homeNote: 'No riichi, dora, fu or furiten. Each flower is 1 point (flowers do not count toward the 8-point minimum).',
     lang: 'Language', close: 'Close', settings: 'Settings', sSound: 'Sound effects', sMusic: 'Music', sMute: 'Mute', sCoach: 'Coach (target fan and wait points)', sFull: 'Full screen (F key)',
     tGame: 'Game', tRule: 'Rules', start: 'Start', ratedNote: 'The CPU strength follows your rating. Your placing moves your rating.',
@@ -145,7 +147,7 @@ const DESC = {};
   };
 let lang = 'ja';
 const CODES = ALL.map(x => x[0]);
-const V = 9;   // 言語ファイル（i18n/<lang>.js）の版。文言を変えたら上げる
+const V = 11;   // 言語ファイル（i18n/<lang>.js）の版。文言を変えたら上げる
 function detect() {
   const ls = (navigator.languages || [navigator.language || 'en']).map(x => String(x));
   for (const x of ls) {
@@ -156,7 +158,9 @@ function detect() {
   return 'en';
 }
 function stored() { try { const d = JSON.parse(localStorage.getItem('gbmj-v1') || '{}'); return d.set && d.set.lang; } catch (e) { return null; } }
-const want = (l => CODES.includes(l) ? l : null)(stored()) || detect();
+// (2026-11-30) the site's language first (localStorage aicoding-lang, the Atlas' setting — as riichi/ and the other games), then this game's own, then the browser's
+function site() { try { const g = localStorage.getItem('aicoding-lang'); return CODES.includes(g) ? g : null; } catch (e) { return null; } }
+const want = site() || (l => CODES.includes(l) ? l : null)(stored()) || detect();
 // ja・en 以外は言語ファイルを読む（最初はページの読み込み中に同期で、切り替えは後から）
 const src = l => 'i18n/' + l + '.js?v=' + V;
 if (!S[want] && document.readyState === 'loading') document.write('<script src="' + src(want) + '"><\/script>');
@@ -169,8 +173,8 @@ const I18N = {
     if (S[l] || !CODES.includes(l)) return Promise.resolve();
     return loading[l] || (loading[l] = new Promise(res => { const el = document.createElement('script'); el.src = src(l); el.onload = el.onerror = () => res(); document.head.appendChild(el); }));
   },
-  init(pref) { const l = pref && CODES.includes(pref) ? pref : detect(); lang = S[l] ? l : S[want] ? want : 'en'; },
-  set(l) { if (S[l]) lang = l; },
+  init(pref) { const l = site() || (pref && CODES.includes(pref) ? pref : detect()); lang = S[l] ? l : S[want] ? want : 'en'; },
+  set(l, persist) { if (S[l]) lang = l; if (persist) try { localStorage.setItem('aicoding-lang', lang); } catch (e) {} },   // persist: chosen in the settings → the site's language too
   t(k, v) { let x = (S[lang] && S[lang][k]) != null ? S[lang][k] : S.en[k] != null ? S.en[k] : S.ja[k]; if (x == null) return k; if (v) x = x.replace(/\{(\w+)\}/g, (_, y) => v[y] != null ? v[y] : ''); return x; },
   fan(id) {
     if (FAN[lang] && FAN[lang][id]) return FAN[lang][id];

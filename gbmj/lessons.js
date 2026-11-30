@@ -8,7 +8,7 @@
         script（{席: ['E','4s',…]} CPU が順に捨てる牌）, draws（{席: ['5s',…]} 順に引く牌。'fl' は花牌）, avoid（CPU の手に入れない牌）,
         kong（['9s',…] 槓・花牌の補充で順に引く牌。'fl' は花牌）, left（山の残りの枚数。0 なら最後のツモのあと）, noHand（手牌を隠す）
    手順：{ k:'info', say, at } | { k:'task', on:'turn'|'claim', say, ok:{ d:'N' } | { act:'hu'|'pass'|'chi'|'pon'|'ankan' }, good, bad, why:{ '牌': 文 }, at }
-        | { k:'quiz', say, opts:[…], ans, good, bad } | { k:'result', say }。文は { ja, en }（ほかの言語は en）。
+        | { k:'quiz', say, opts:[…], ans, good, bad } | { k:'result', say }。文は { ja, en }（ほかの12言語は lesson-l10n/ の重ね書きを l10n(lang) で足す。ないものは en）。
    採点：課題とクイズを1回目で正解した数。7割以上で合格（DB.ls[id] = { pass, best }）。 */
 (function () {
 'use strict';
@@ -17,14 +17,11 @@ const t = (k, v) => I18N.t(k, v), esc = s => A.esc(s);
 const P = s => A.parseTiles(s);
 const TX = o => !o ? '' : typeof o === 'string' ? o : (o[I18N.lang] || (I18N.lang === 'zh-TW' && o.zh) || o.en || o.ja || '');
 const S = (ja, en) => ({ ja, en });
-const UI_T = {
-  rules: S('ルールコース', 'Rules course'), lesson: S('レッスン', 'Lesson'), next: S('次へ', 'Next'), hint: S('ヒント', 'Hint'),
-  q: S('問題', 'Problem'), done: S('レッスン完了！', 'Lesson complete!'), pass: S('合格！', 'Passed!'), fail: S('もう少し！', 'Almost!'),
-  score: S('1回目で正解：{n} / {m}', 'Right first time: {n} / {m}'), again: S('もう一度', 'Try again'), nextL: S('次のレッスンへ', 'Next lesson'),
-  list: S('一覧へ', 'Back to the list'), play: S('対局してみる', 'Play a game'), passNote: S('7割以上で合格', 'Pass: 70% or more'),
-  stayPass: S('いまはパスしましょう', 'Pass for now'), wrongTurn: S('ちがう牌です', 'Not that tile'),
-};
-const U = k => TX(UI_T[k]);
+// 画面の言葉は I18N（gbmj/i18n.js・i18n/<lang>.js の ls… キー、14言語）。レッスンの文は lesson-data.js の l10n(lang) で言語ごとの訳を重ねる
+const UI_K = { rules: 'lsRules', lesson: 'lsLesson', next: 'next', q: 'lsQ', ex: 'lsEx', done: 'lsDone', pass: 'lsPass', fail: 'lsFail', score: 'lsScore', again: 'lsAgain',
+  nextL: 'lsNextL', list: 'lsList', passNote: 'lsPassNote', stayPass: 'lsStay', wrongTurn: 'lsWrong', right: 'lsRight', breakdown: 'lsBreak', none: 'lsNone' };
+const U = (k, v) => t(UI_K[k], v);
+const l10n = () => window.GBLessonData && GBLessonData.l10n ? GBLessonData.l10n(I18N.lang) : Promise.resolve();
 // ---------------------------------------------------------------- 局面
 function mkIds() { const used = new Set(); const take = ty => { for (let k = 0; k < 4; k++) if (!used.has(ty * 4 + k)) { used.add(ty * 4 + k); return ty * 4 + k; } throw new Error('lesson: 5th ' + ty); }; take.used = used; return take; }
 let LS = null, si = 0, idx = 0, layer = null, on = false, gateRes = null, autoT = 0, okShown = false, wrong = '', hintOn = false, halted = false, resRes = null;
@@ -85,10 +82,11 @@ const myClaim = () => R() && R().phase === 'claim' && A.UI && A.UI.wait && A.UI.
 const live = st => !st ? false : st.k === 'task' ? (okShown || (st.on === 'claim' ? myClaim() : myTurn())) : st.k === 'result' ? !!$('.modal .res') : true;
 const blocking = st => st && (st.k === 'info' || st.k === 'quiz' || (st.k === 'task' && okShown));   // (正解の説明を読んでいるあいだは卓を止める)
 const lastStop = () => { const S0 = stage(); return S0 && S0.end === 'stop' && idx === S0.steps.length - 1; };
-function open(id) {
+function open(id) { return l10n().then(() => open0(id)); }   // (言語の訳を読んでから)
+function open0(id) {
   if (!id && window.GBLessonData) id = GBLessonData.nextOpen(A.DB.ls || {});
   const L = window.GBLessonData && GBLessonData.find(id);
-  if (!L) { A.toast(TX(S('レッスンが見つかりません', 'Lesson not found'))); return; }
+  if (!L) { A.toast(U('none')); return; }
   LS = L; si = 0; idx = 0; on = true; tries = {}; got = 0; total = 0; okShown = false; wrong = ''; hintOn = false; halted = false;
   document.body.classList.add('tu-on');
   A.closeModal();
@@ -149,7 +147,7 @@ function onResult(res) {   // 和了の結果の画面：手順に result があ
   resRes = res; const st = stage();
   clearTimeout(autoT); okShown = false; wrong = ''; hintOn = false;   // (和了の課題の「正解」からの自動の次へが、結果の吹き出しを飛ばさないように)
   while (idx < st.steps.length && st.steps[idx].k !== 'result') idx++;
-  if (idx >= st.steps.length) { st.steps.push({ k: 'result', say: S('和了の内訳です。番と点を確かめたら「次へ」。', 'Here is the breakdown. Check the fan and points, then press Next.') }); }
+  if (idx >= st.steps.length) { st.steps.push({ k: 'result', say: U('breakdown') }); }
   setTimeout(draw, 400);
 }
 function isHalted() { return halted; }
@@ -166,7 +164,7 @@ function finish() {
 let veil = null, veilT = 0;
 function veilCard(id) {
   const D = window.GBLessonData, L = D && D.find(id); if (!L) return null;
-  if (L.kind === 'rule') { const i = D.RULES.indexOf(L); return { n: TX(S('ルールコース', 'Rules course')) + ' ' + (i + 1) + ' / ' + D.RULES.length, t: TX(L.title) }; }
+  if (L.kind === 'rule') { const i = D.RULES.indexOf(L); return { n: U('rules') + ' ' + (i + 1) + ' / ' + D.RULES.length, t: TX(L.title) }; }
   const c = D.CATS.find(x => x.id === L.cat), list = D.lessons().filter(x => x.cat === L.cat);
   return { n: (c ? TX(c.name) : '') + ' ' + (list.indexOf(L) + 1) + ' / ' + list.length, t: TX(L.title) };
 }
@@ -187,7 +185,7 @@ function veilTo(id) {
 function summary(pass) {
   if (layer) layer.remove(); layer = null;
   const nx = window.GBLessonData && GBLessonData.after(LS.id);
-  const h = `<div class="ls-sum"><h3>${esc(total ? (pass ? U('pass') : U('fail')) : U('done'))}</h3><p class="ls-t">${esc(TX(LS.title))}</p>${total ? `<p class="ls-s">${esc(U('score').replace('{n}', got).replace('{m}', total))}</p><p class="dim">${esc(U('passNote'))}</p>` : ''}
+  const h = `<div class="ls-sum"><h3>${esc(total ? (pass ? U('pass') : U('fail')) : U('done'))}</h3><p class="ls-t">${esc(TX(LS.title))}</p>${total ? `<p class="ls-s">${esc(U('score', { n: got, m: total }))}</p><p class="dim">${esc(U('passNote'))}</p>` : ''}
     <div class="btns ls-sbtn"><button class="btn" data-list>${esc(U('list'))}</button><button class="btn" data-again>${esc(U('again'))}</button>${nx ? `<button class="btn pri gold" data-next>${esc(U('nextL'))}</button>` : ''}</div></div>`;
   A.modal(h, 'small', box => {
     box.querySelector('[data-again]').onclick = () => { A.closeModal(); open(LS.id); };
@@ -209,8 +207,11 @@ function rectOf(x) {
   return null;
 }
 function tileRow(s) { return `<span class="ls-row">${P(s).map(x => A.typeImg(x, 'mini')).join('')}</span>`; }
-function rich(s) {   // 文の中の［123m 456p］を牌の絵に
-  return esc(s).replace(/［([^］]+)］/g, (m, g) => tileRow(g));
+function rich(s) {   // 文の中の［123m 456p］（英語などは [123m 456p] も）を牌の絵に。牌の書き方でないもの（［567］など）はそのまま
+  let h = esc(s);
+  // アラビア語（右から左）：英語の番の名前（＋点）を <bdi> で区切り、「名前 点、名前 点」の並びとかっこが右から左に正しく並ぶように（2026-11-30）
+  if (document.documentElement.dir === 'rtl') h = h.replace(/[［\[][^］\]]*[］\]]|([A-Za-z][A-Za-z'’\-\/ ]*[A-Za-z](?: \d+)?)/g, (m, w) => w ? '<bdi>' + w + '</bdi>' : m);
+  return h.replace(/[［\[]([^］\]]+)[］\]]/g, (m, g) => /^\s*(?:(?:\d+[mps]|[ESWNPFC]+)\s*)+$/.test(g) ? tileRow(g) : m);
 }
 function draw() {
   if (!on) { if (layer) layer.remove(); layer = null; return; }
@@ -229,8 +230,8 @@ function draw() {
   const sees = (st.k === 'task' ? ['#hand'] : st.k === 'result' ? ['.modal .rhand'] : []).map(rectOf).filter(Boolean);
   const holes = rings.map(r => `<rect x="${r.l}" y="${r.t}" width="${r.r - r.l}" height="${r.b - r.t}" rx="14" fill="black"/>`).join('');
   const nSt = LS.stages.length, head = LS.kind === 'rule' ? U('rules') : U('lesson');
-  const prog = LS.kind === 'lesson' ? `${U('q')} ${si + 1} / ${nSt}` : nSt > 1 ? `${si === 0 ? '' : U('q') + ' '}${si === 0 ? TX(S('お手本', 'Example')) : si + ' / ' + (nSt - 1)}` : `${idx + 1} / ${stage().steps.length}`;   // (練習問題のレッスンは全部が問題。お手本はルールコースだけ)
-  const okLine = okShown ? `<p class="tu-ok">${rich(TX(st.good) || TX(S('正解！', 'Right!')))}</p>` : '';
+  const prog = LS.kind === 'lesson' ? `${U('q')} ${si + 1} / ${nSt}` : nSt > 1 ? `${si === 0 ? '' : U('q') + ' '}${si === 0 ? U('ex') : si + ' / ' + (nSt - 1)}` : `${idx + 1} / ${stage().steps.length}`;   // (練習問題のレッスンは全部が問題。お手本はルールコースだけ)
+  const okLine = okShown ? `<p class="tu-ok">${rich(TX(st.good) || U('right'))}</p>` : '';
   const wrongLine = wrong ? `<p class="tu-no">${rich(wrong)}</p>` : '';
   let body = `<p>${rich(TX(st.say))}</p>`;
   if (st.k === 'quiz') body += `<div class="ls-opts">${st.opts.map((o, i) => `<button class="btn${quizPick === i ? (i === st.ans ? ' ok' : ' no') : ''}" data-opt="${i}"${okShown ? ' disabled' : ''}>${rich(TX(o))}</button>`).join('')}</div>`;
@@ -239,7 +240,7 @@ function draw() {
     + rings.map(r => `<i class="tu-ring" style="left:${r.l}px;top:${r.t}px;width:${r.r - r.l}px;height:${r.b - r.t}px"></i>`).join('')
     + `<div class="tu-bub ls-bub${st.center || (st.k === 'info' && !rings.length) || st.k === 'quiz' ? ' center' : ''}"><div class="tu-top"><img class="ls-g" src="../images/atlas/av/chun-0.webp" alt=""><b>${esc(head)}</b><em class="ls-n">${esc(TX(LS.title))}</em><span>${esc(prog)}</span><button class="tu-x" data-x aria-label="close">×</button></div>${body}${wrongLine}${okLine}${btn}</div>`;
   const b = layer.querySelector('.tu-bub');
-  if (side) { b.classList.add('side'); b.style.left = (W - b.offsetWidth - 10) + 'px'; b.style.top = Math.max(8, (H - b.offsetHeight) / 2) + 'px'; }
+  if (side) { b.classList.add('side'); b.style.left = (document.documentElement.dir === 'rtl' ? 10 : W - b.offsetWidth - 10) + 'px'; b.style.top = Math.max(8, (H - b.offsetHeight) / 2) + 'px'; }   // (右から左の言語は結果の表が右、吹き出しは左)
   if (!b.classList.contains('center') && !side) {
     const bw = b.offsetWidth, bh = b.offsetHeight, avoid = rings.concat(sees);
     const box0 = rings[0] || { l: W / 2, t: H / 2, r: W / 2, b: H / 2 };
@@ -281,7 +282,8 @@ function fanOf(ls) {
   const pick = (ty.length ? ty : [0, 1, 2, 12, 13, 14, 24]).filter((x, i) => i % 2 === 0).slice(0, 7), m = (pick.length - 1) / 2;
   return `<span class="gx-fan">${pick.map((x, i) => `<span class="gx-ft" style="--r:${((i - m) * 7).toFixed(1)}deg;--y:${(Math.abs(i - m) * 3).toFixed(1)}px">${A.typeImg(x)}</span>`).join('')}</span>`;
 }
-function room(tab, cat) {
+function room(tab, cat) { return l10n().then(() => room0(tab, cat)); }   // (言語の訳を読んでから一覧を描く)
+function room0(tab, cat) {
   const D = window.GBLessonData; if (!D) { A.toast(t('soon')); return; }
   const DB = A.DB, rec = DB.ls || {}, R = D.RULES, LL = D.lessons(), tutDone = !!(DB.tut && DB.tut.done);
   const passN = l => l.filter(x => rec[x.id] && rec[x.id].pass).length;
@@ -329,5 +331,6 @@ function room(tab, cat) {
   });
   b.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('gx-node')) { e.preventDefault(); e.target.click(); } });
 }
-window.GBLessons = { open, room, _api: api, S, _state: () => ({ id: LS && LS.id, si, idx, on, st: cur(), got, total }) };
+function relang() { return l10n().then(() => { if (on) draw(); const m = $('#modal'); if (m && !m.hidden && m.classList.contains('gxm')) room0(); }); }   // (言語を切り替えたとき)
+window.GBLessons = { open, room, relang, l10n: lang => window.GBLessonData ? GBLessonData.l10n(lang || I18N.lang) : Promise.resolve(), _api: api, S, _state: () => ({ id: LS && LS.id, si, idx, on, st: cur(), got, total }) };
 })();

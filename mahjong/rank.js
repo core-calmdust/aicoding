@@ -17,6 +17,23 @@ const RAW = [
   [700, L('覇王', 'Overlord'), 't2'], [750, L('龍姫', 'Dragon Princess'), 't2'], [810, L('鳳凰', 'Phoenix'), 't2'],
   [870, L('天華', 'Heavenly Bloom'), 't3'], [930, L('天后', 'Celestial Empress'), 't3'], [1000, L('雀神', 'Goddess of Mahjong'), 't3'],
 ];
+// the names in the other 12 languages (2026-11-30, riichi/ in 14 languages; the Atlas' card reads them too):
+// [見習い, N級, N段 (1 = 初段), 名人 … 雀神 (the ten titles)]
+const T12 = {
+  zh: ['见习', n => n + '级', n => (['初', '二', '三', '四', '五', '六', '七', '八', '九', '十'][n - 1]) + '段', ['名人', '雀豪', '雀圣', '雀帝', '霸王', '龙姬', '凤凰', '天华', '天后', '雀神']],
+  'zh-TW': ['見習', n => n + '級', n => (['初', '二', '三', '四', '五', '六', '七', '八', '九', '十'][n - 1]) + '段', ['名人', '雀豪', '雀聖', '雀帝', '霸王', '龍姬', '鳳凰', '天華', '天后', '雀神']],
+  ko: ['견습', n => n + '급', n => n === 1 ? '초단' : n + '단', ['명인', '작호', '작성', '작제', '패왕', '용희', '봉황', '천화', '천후', '작신']],
+  es: ['Aprendiz', n => n + ' kyu', n => n + ' dan', ['Maestro', 'Campeón', 'Santo', 'Emperador', 'Señor supremo', 'Princesa dragón', 'Fénix', 'Flor celestial', 'Emperatriz celestial', 'Diosa del mahjong']],
+  fr: ['Apprenti', n => n + ' kyu', n => n + ' dan', ['Maître', 'Champion', 'Saint', 'Empereur', 'Suzerain', 'Princesse dragon', 'Phénix', 'Fleur céleste', 'Impératrice céleste', 'Déesse du mahjong']],
+  pt: ['Aprendiz', n => n + ' kyu', n => n + ' dan', ['Mestre', 'Campeão', 'Santo', 'Imperador', 'Soberano', 'Princesa dragão', 'Fênix', 'Flor celestial', 'Imperatriz celestial', 'Deusa do mahjong']],
+  de: ['Lehrling', n => n + '. Kyu', n => n + '. Dan', ['Meister', 'Champion', 'Heiliger', 'Kaiser', 'Gebieter', 'Drachenprinzessin', 'Phönix', 'Himmelsblüte', 'Himmelskaiserin', 'Göttin des Mahjong']],
+  ru: ['Ученик', n => n + ' кю', n => n + ' дан', ['Мастер', 'Чемпион', 'Святой', 'Император', 'Владыка', 'Принцесса-дракон', 'Феникс', 'Небесный цветок', 'Небесная императрица', 'Богиня маджонга']],
+  tr: ['Çırak', n => n + '. kyu', n => n + '. dan', ['Usta', 'Şampiyon', 'Ermiş', 'İmparator', 'Hükümdar', 'Ejder Prenses', 'Anka', 'Göksel Çiçek', 'Göksel İmparatoriçe', 'Mahjong Tanrıçası']],
+  id: ['Murid', n => 'Kyu ' + n, n => 'Dan ' + n, ['Master', 'Juara', 'Bijak', 'Kaisar', 'Penguasa', 'Putri Naga', 'Phoenix', 'Bunga Surgawi', 'Permaisuri Surgawi', 'Dewi Mahjong']],
+  hi: ['शिष्य', n => n + ' क्यू', n => n + ' डान', ['उस्ताद', 'चैंपियन', 'संत', 'सम्राट', 'अधिपति', 'ड्रैगन राजकुमारी', 'फ़ीनिक्स', 'स्वर्गिक पुष्प', 'स्वर्गिक साम्राज्ञी', 'माहजोंग की देवी']],
+  ar: ['متدرّب', n => 'كيو ' + n, n => 'دان ' + n, ['أستاذ', 'بطل', 'حكيم', 'إمبراطور', 'السيّد الأعلى', 'أميرة التنين', 'العنقاء', 'زهرة السماء', 'إمبراطورة السماء', 'إلهة الماجونغ']],
+};
+RAW.forEach(([, nm], i) => { for (const l in T12) { const [ap, kyu, dan, ti] = T12[l]; nm[l] = i === 0 ? ap : i <= 10 ? kyu(11 - i) : i <= 20 ? dan(i - 10) : ti[i - 21]; } });
 // the reward characters (chars.js marks them with .reward = the rank's index)
 const REWARD = { 2: 'nagisa', 4: 'karin', 6: 'hatsuyuki', 8: 'natsume', 10: 'homura', 12: 'kaoru', 14: 'mio', 16: 'kasumi',
   18: 'yuhi', 20: 'aoi', 22: 'shirayuri', 24: 'yugiri', 26: 'ginka', 28: 'renge', 30: 'ajisai' };

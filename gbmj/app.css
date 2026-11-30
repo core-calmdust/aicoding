@@ -292,7 +292,11 @@ html,body{background:#2a0b10 url(band-cn.svg?v=1) 0 0/120px 120px repeat}
 
 /* レッスン（lessons.js、2026-11-29）：吹き出しの案内役・選択肢・牌の列・終わりのまとめ */
 .ls-bub .tu-top{flex-wrap:wrap}.ls-g{width:34px;height:34px;margin:-4px 0 -4px -4px}.ls-n{font-style:normal;font-weight:800;color:var(--ink);font-size:.92em;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ls-row{display:inline-flex;gap:1px;vertical-align:middle;margin:0 2px}.ls-row img,.ls-row .gt{height:1.9em;width:auto}
+html[lang=ko] .ls-bub :is(p,.btn){word-break:keep-all;overflow-wrap:anywhere}
+/* 横向きのスマホ：問題の吹き出し（中央）は広めにして行数をへらし、それでも高すぎるときは中で送る（ほかの言語は文が長め — 2026-11-30） */
+html.lp .ls-bub.center{width:min(600px,calc(var(--W) - 24px));max-height:calc(100% - 10px);overflow-y:auto}
+html.lp .ls-bub.center .ls-opts{gap:6px;margin-top:6px}
+.ls-row{display:inline-flex;direction:ltr;gap:1px;vertical-align:middle;margin:0 2px}.ls-row img,.ls-row .gt{height:1.9em;width:auto}
 .ls-opts{display:flex;flex-direction:column;gap:8px;margin-top:10px}.ls-opts .btn{text-align:left;justify-content:flex-start}.ls-opts .btn.ok{background:#e6f6ee!important;border-color:#2f9a6a!important}.ls-opts .btn.no{background:#fbe8e4!important;border-color:#c0501e!important}
 .ls-sum{text-align:center}.ls-sum .ls-t{font-weight:800}.ls-sum .ls-s{font-size:1.2em;font-weight:900;color:var(--lac2)}
 
@@ -306,6 +310,7 @@ html.lp #game .gb-coach{width:220px;font-size:12px}
 html.ls-nohand #game #hand{visibility:hidden}
 html:not(.lp) .modal.tu-side{justify-content:flex-start;padding-left:24px}
 html:not(.lp) .modal.tu-side .mbox{max-width:calc(100vw - 460px)!important}
+html[dir=rtl].lp .modal.tu-side{padding-left:0;padding-right:10px}html[dir=rtl]:not(.lp) .modal.tu-side{padding-left:0;padding-right:24px}
 html:not(.lp) .tu-bub.side{width:400px}
 .ls-opts .btn.ok,.ls-opts .btn.ok:disabled{color:#17603f!important;opacity:1!important;font-weight:800}.ls-opts .btn.no{color:#8a3413!important}.ls-opts .btn:disabled{opacity:.75}
 body.tu-on .modal:not(.resm){z-index:80}

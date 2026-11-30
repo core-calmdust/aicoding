@@ -2516,17 +2516,17 @@ if (!/[?&]three=128\b/.test(location.search)) document.write('<script src="vendo
 else document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');</script>
 <script src="texgen.js?v=2"></script>
 <script src="npc/roster.js?v=27"></script>
-<script src="art.js?v=21"></script>
+<script src="art.js?v=22"></script>
 <script src="skins.js?v=30"></script>
 <script src="../shared/atlas-updates.js?v=66"></script>
 <script src="../shared/atlas.js?v=20261130cud"></script>
 <script src="../shared/atlas-firebase-config.js?v=ac1"></script>
 <script src="../shared/atlas-account.js?v=20261109ac2as1"></script>
-<script src="i18n/v.js?v=20261130c4f"></script>
+<script src="i18n/v.js?v=20261130hx2"></script>
 <script>/* the UI strings: only ja, en and the page language (atlas/i18n/<lang>.js, made from i18n.js by tools/i18n-split.js — 2026-11-10);
    when they were made from another version of i18n.js than FULL, the whole i18n.js loads instead. Edit i18n.js, bump FULL's ?v=, run the tool. */
 (function () {
-  var FULL = 'i18n.js?v=20261130c4f', S = window.ATLAS_I18N_SPLIT, v = FULL.split('v=')[1], l = 'ja';
+  var FULL = 'i18n.js?v=20261130hx2', S = window.ATLAS_I18N_SPLIT, v = FULL.split('v=')[1], l = 'ja';
   try { l = localStorage.getItem('aicoding-lang') || (function (x) { return /^zh-(tw|hk|mo|hant)/i.test(x) ? 'zh-TW' : String(x).slice(0, 2); })(navigator.language || 'ja'); } catch (e) {}
   if (!S || S.v !== v) { document.write('<script src="' + FULL + '"><\/script>'); return; }
   var L = ['ja', 'en']; if (S.langs.indexOf(l) >= 0 && L.indexOf(l) < 0) L.push(l);
@@ -2534,7 +2534,7 @@ else document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.j
   L.forEach(function (x) { document.write('<script src="i18n/' + x + '.js?v=' + v + '"><\/script>'); });
 })();
 </script>
-<script src="gamelist-i18n.js?v=20261130c4f"></script>
+<script src="gamelist-i18n.js?v=20261130hx2"></script>
 <script src="img/tex/baked.js?v=3"></script>
 <script src="table3d.js?v=188"></script>
 <script>/* the places other than the chabudai (tables3d.js, 440 KB): at once when one is chosen, else in idle time after the page has
@@ -2560,13 +2560,13 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   }, 60);
 };</script>
 <script src="../shared/tapword.js?v=1"></script>
-<script src="lazy.js?v=596"></script>
+<script src="lazy.js?v=608"></script>
 <script src="puzzle-lines.js?v=2"></script>
 <script src="puzzles.js?v=74"></script>
 <script src="lessons3d.js?v=392"></script>
 <script src="missions.js?v=10"></script>
 <link rel="stylesheet" href="historia.css?v=18">
-<script src="historia.js?v=54"></script>
+<script src="historia.js?v=57"></script>
 <link rel="stylesheet" href="skin/loading.css?v=2">
 <script src="skin/loading.js?v=6"></script>
 <script src="vis.js?v=1"></script>
@@ -2583,7 +2583,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
 <link rel="stylesheet" href="museum.css?v=97">
 <script src="worldmap.js?v=45"></script>
 <script src="museum.js?v=460"></script>
-<script src="npc/npc.js?v=58"></script>
+<script src="npc/npc.js?v=59"></script>
 <script src="avtalk.js?v=4"></script>
 <script>/* Page states as classes on <html> (2026-11-21) — html.cov-on: the 3D view / Historia / a sheet / a level sheet is open;
    html.bv-on: the 3D view; html.rec-on: the records page; html.bv-playing: a game is in play; html.ul-on: the news line is there. The CSS used html:has(#bv.on,…) for these: with a
