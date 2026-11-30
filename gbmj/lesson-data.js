@@ -47,7 +47,7 @@ const RULES = [
     ] }] },
   // ---------------------------------------------------------------- 2 牌と花牌
   { id: 'g2', kind: 'rule', title: S('144枚の牌と花牌', '144 tiles and the flowers'), point: S('花牌8枚は1枚1点、8点には数えない', '8 flowers, 1 point each — not part of the 8'),
-    stages: [{ pos: { me: '234m 567m 345p 6s 78s W N', fl: 2, draws: { 0: ['fl'] }, kong: ['5s'] }, end: 'stop', steps: [
+    stages: [{ pos: { me: '234m 567m 345p 6s 78s W N', fl: 2, draws: { 0: ['fl'] }, kong: ['fl', '5s'] }, end: 'stop', steps: [
       info('牌は萬子・筒子・索子の1〜9と、東南西北・白發中。ここまではリーチ麻雀と同じ136枚ね。国標麻将はこれに花牌が8枚入って144枚になるの。',
         'Characters, dots and bamboo 1–9 plus the winds and dragons: 136 tiles, just like riichi. Add the 8 flowers and you have 144.'),
       info('花牌は春夏秋冬と梅蘭竹菊。引いたらすぐ横に表にして出し、山のうしろから1枚補充するの。手牌には入らない。名札の横の2枚が、あなたの花牌よ。',
@@ -69,8 +69,8 @@ const RULES = [
         S('いいね。面子をくずさずに、ひとりぼっちの字牌から。', 'Good — the lone honour goes first, and your sets stay whole.'), S('その牌は面子の一部。［W N］のどちらかにしよう。', 'That one is part of a set. Pick [W] or [N].')),
       task('turn', S('ツモの番。手牌の右に来た牌を見て、もう1つの字牌も捨てよう。', 'Your draw. Look at the new tile on the right, then discard the other honour.'), { d: 'W N' },
         S('ばっちり。字牌が片づいて、萬子・筒子・索子だけの手になったね。', 'Well done. The honours are gone — just the three suits left.'), S('その牌は面子の一部。残った字牌を捨てよう。', 'That one is part of a set. Discard the remaining honour.')),
-      info('じつはさっき引いたのは花牌。名札の横に出して、山のうしろから五索を補充していたの。これで花牌は3枚、3点ね。手牌はいつもの13枚＋ツモ1枚のままよ。',
-        'Your draw was actually a flower: it went beside your name plate, and a 5 bamboo came from the back of the wall. Three flowers now, 3 points — and your hand stays at 13 plus the draw.', ['#mePanel .gb-fl']),
+      info('じつはさっき引いたのは花牌。山のうしろから補充したら、それも花牌！ もう一度補充して五索が来たの。花牌でなくなるまで補充を続けるのよ。これで花牌は4枚、4点ね。',
+        'Your draw was a flower — and its replacement from the back of the wall was another flower! One more replacement brought a 5 bamboo. You keep replacing until it isn\'t a flower. Four flowers now: 4 points.', ['#mePanel .gb-fl']),
     ] }] },
   // ---------------------------------------------------------------- 3 上がりの形
   { id: 'g3', kind: 'rule', title: S('上がりの形', 'Winning shapes'), point: S('4面子1雀頭と、七対・十三么・全不靠・組合龍', 'Four sets and a pair, plus Seven Pairs and the special hands'),
@@ -281,7 +281,7 @@ const RULES = [
     ] }] },
   // ---------------------------------------------------------------- 7 鳴き
   { id: 'g7', kind: 'rule', title: S('チー・ポン・カン', 'Chi, pon and kong'), point: S('鳴いたあとも8点が見えるときだけ鳴く', 'Call only if 8 points are still in sight'),
-    stages: [{ pos: { me: '123s 789s 23s 5s FF 22m', first: 3, script: { 3: ['2m', 'F'] }, draws: { 0: ['4s'] }, avoid: '2m F' }, end: 'stop', steps: [
+    stages: [{ pos: { me: '123s 789s 23s 5s FF 22m', first: 3, script: { 3: ['2m', 'F'] }, draws: { 0: ['4s', 'F'] }, kong: ['N'], avoid: '2m F N' }, end: 'stop', steps: [
       info('鳴き方はリーチ麻雀と同じ。チーは左の人（上家）の捨て牌だけ、ポンとカンはだれの捨て牌でもできる。ポンとチーが重なったらポンが先よ。', 'Calling works like riichi: chi only from the player on your left, pon and kong from anyone. Pon beats chi.'),
       info('気をつけたいのは、鳴くと門前清2点も不求人4点もなくなること。鳴く前に「鳴いたあとも8点が作れるか」を考えようね。', 'Careful: calling loses Concealed Hand (2) and Fully Concealed Hand (4). Before calling, ask: can I still make 8?'),
       task('claim', S('左の人が［2m］を捨てた。ポンできるけど、索子と發が多いこの手で、萬子の刻子は8点に役立つ？', 'The left player discards a [2m]. You could pon — but in a hand full of bamboo and Green Dragons, does a character pung help reach 8?'), { act: 'pass' },
@@ -305,6 +305,12 @@ const RULES = [
         S('ちがうよ。ポンに足すカンは加槓。', 'Not quite: adding to a pung is an added kong.'),
         { 0: S('暗槓は、4枚とも自分の手で引いてそろえたとき。ポンに足すのは加槓よ。', 'A concealed kong is four tiles all from your own draws. Adding to a pung is an added kong.'),
           2: S('明槓は、手の3枚に人の捨て牌を加えるカン。ポンに自分のツモを足すのは加槓ね。', 'A melded kong takes a discard onto three in your hand. Adding your own draw to a pung is an added kong.') }),
+      task('turn', S('4枚目の發を引いた！ ポンした［FFF］に足して、「加槓」しよう。', 'You drew the fourth Green Dragon! Add it to your [FFF] pung: press Add to kong.'), { act: 'kakan' },
+        S('加槓！ 明槓と同じ1点が足されて、聴牌もそのまま。補充は山のうしろからよ。', 'Kong! It adds 1 like a melded kong, and you stay ready. The replacement comes from the back.'),
+        S('ここは「加槓」。發を捨てると箭刻がくずれるし、加槓なら1点ふえて聴牌もそのままよ。', 'Add to kong here. Throwing the Green breaks your Dragon Pung; the kong adds 1 and keeps you ready.'), ['#acts']),
+      task('turn', S('補充の牌は北。聴牌をくずさないように、何を捨てる？', 'The replacement is a North. What do you throw to stay ready?'), { d: 'N' },
+        S('正解！ 待ちは二索・五索のまま。混一色6・箭刻2・明槓1・老少副1で10点になったね。', 'Right! Still waiting on 2 or 5 bamboo — now Half Flush 6, Dragon Pung 2, Melded Kong 1, Two Terminal Chows 1: 10.'),
+        S('索子は待ちの形。いらない［N］を捨てよう。', 'The bamboo makes your wait. Throw the useless [N].')),
     ] }] },
   // ---------------------------------------------------------------- 13 カンの番と槓上開花
   { id: 'g13', kind: 'rule', title: S('カンと槓上開花', 'Kongs and the replacement win'), point: S('暗槓2点、補充の牌でツモなら槓上開花8点', 'Concealed kong 2; winning on the replacement scores 8'),

@@ -532,6 +532,25 @@
       const big = tile(6, 6, 1.8); big.rotation.set(1.0, -.78, 0); big.position.set(-.15, Y + .72, -.25); g.add(big);
       return g;
     },
+    cube4() {   // 立体四目並べ: a corner of the clear-acrylic tower — three see-through layers on chrome posts with ruby and sapphire cubes, a big ruby cube coming down into the top layer
+      const top = M({ map: X.canvasTex('icc4a', 512, 512, (c, W) => {
+        const g = c.createLinearGradient(0, 0, W, W); g.addColorStop(0, '#f6f0fb'); g.addColorStop(1, '#e6dcf0'); c.fillStyle = g; c.fillRect(0, 0, W, W);
+        const u = W / 3; c.strokeStyle = 'rgba(106,44,145,.35)'; c.lineWidth = 6;
+        for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) { c.beginPath(); c.arc((x + .5) * u, (y + .5) * u, u * .3, 0, 7); c.stroke(); }
+      }), roughness: .3 });
+      const g = boardChunk(3, 3.6, top, C(0x6a2c91, { roughness: .3, clearcoat: .6 }));
+      const S = 3.1 / 3, p = i => -1.55 + S * (i + .5), y0 = 1.06, gap = .78;
+      const plate = M({ color: 0xdcecff, roughness: .05, transparent: true, opacity: .32, clearcoat: 1 }), edge = M({ color: 0xcfe2ff, roughness: .1, transparent: true, opacity: .7 });
+      const chrome = C(0xd4d8e0, { roughness: .28, clearcoat: .8 });
+      for (let k = 1; k <= 2; k++) { const pl = mesh(new T.BoxGeometry(3.05, .07, 3.05), plate); pl.position.set(0, y0 + k * gap, 0); pl.renderOrder = 2; g.add(pl);
+        [[0, 1.52], [0, -1.52], [1.52, 0], [-1.52, 0]].forEach(([x, z]) => { const e = mesh(new T.BoxGeometry(x ? .06 : 3.05, .09, z ? .06 : 3.05), edge); e.position.set(x, y0 + k * gap, z); g.add(e); }); }
+      [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]].forEach(([x, z]) => { const r = mesh(new T.CylinderGeometry(.06, .06, gap * 2 + .2, 16), chrome); r.position.set(x, y0 + gap + .05, z); g.add(r); });
+      const cube = (hex, sc) => { const m = rbox(.62 * sc, .62 * sc, .62 * sc, .12 * sc, C(hex, { roughness: .18, clearcoat: 1, clearcoatRoughness: .05 }), true); return m; };
+      const put = (hex, i, j, k) => { const m = cube(hex, 1); m.position.set(p(i), y0 + k * gap + .04, p(j)); m.rotation.y = .2; g.add(m); };
+      put(0xe8304a, 0, 0, 0); put(0x2f72f0, 2, 0, 0); put(0x2f72f0, 1, 2, 0); put(0xe8304a, 1, 1, 1); put(0x2f72f0, 0, 2, 1); put(0xe8304a, 2, 1, 1);
+      const big = cube(0xe8304a, 1.7); big.position.set(p(2) - .1, y0 + 2 * gap + 1.55, p(2) - .15); big.rotation.set(.3, .5, -.2); g.add(big);
+      return g;
+    },
     hitblow() {   // a corner of the Midnight board (the 3D default): sockets with glass gems (a picture in each), the answer pins beside a row, a big gem with a heart coming down
       const PATH = { flame: 'M12 2.6c.7 3.4 4.4 5.1 4.4 9.6a4.4 4.4 0 0 1-8.8 0c0-2 .9-3.3 2.1-4.4-.1 1.8.6 2.9 1.8 3.2-.6-2.8-.2-5.7.5-8.4z', bolt: 'M13.6 2 5 13.4h6.1L10 22l9-12.6h-6.2z', drop: 'M12 2.4c3.6 4.7 6.6 8.4 6.6 12.1a6.6 6.6 0 0 1-13.2 0c0-3.7 3-7.4 6.6-12.1z', heart: 'M12 20.6 4.3 13a4.7 4.7 0 0 1 6.6-6.6L12 7.5l1.1-1.1a4.7 4.7 0 0 1 6.6 6.6z', moon: 'M15.2 2.8a9 9 0 1 0 6 15.4 7.4 7.4 0 0 1-6-15.4z' };
       const mix = (a, b, k) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b); return '#' + A.map((x, i) => Math.round(x + (B[i] - x) * k).toString(16).padStart(2, '0')).join(''); };

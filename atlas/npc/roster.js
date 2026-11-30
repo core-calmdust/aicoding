@@ -15,7 +15,7 @@
   'use strict';
   const A = window.AtlasNPC = window.AtlasNPC || {};
   A.LEVELS = { chess: 33, shogi: 30, go: 37, reversi: 36, gomoku: 20, checkers: 20, xiangqi: 20, janggi: 23, tafl: 30, ur: 20, senet: 20, morris: 11,
-    riichi: 10, gbmj: 20, connect4: 9, dots: 12, mancala: 11, backgammon: 10, hex: 20, fanorona: 20, ugolki: 28, agon: 28, konane: 26, latrunculi: 26, foxgeese: 20, patolli: 20, ludo: 20, carrom: 20, crokinole: 20, hockey: 20, botao: 20, alquerque: 20, amazons: 28, hitblow: 20, sugoroku: 20, goose: 20, liubo: 20, domino: 20 };
+    riichi: 10, gbmj: 20, connect4: 9, dots: 12, mancala: 11, backgammon: 10, hex: 20, fanorona: 20, ugolki: 28, agon: 28, konane: 26, latrunculi: 26, foxgeese: 20, patolli: 20, ludo: 20, carrom: 20, crokinole: 20, hockey: 20, botao: 20, alquerque: 20, amazons: 28, hitblow: 20, cube4: 20, sugoroku: 20, goose: 20, liubo: 20, domino: 20 };
   const N = s => { const p = s.split('|'), k = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'ru', 'hi', 'ar'], o = {}; k.forEach((l, i) => { o[l] = p[i] || p[1]; }); ['es', 'fr', 'pt', 'de', 'id', 'tr'].forEach(l => { o[l] = o.en; }); return o; };
   const b = (v, m, n) => ({ v, m, n: N(n) });
   // colours: [body, belly / face, accent]
@@ -341,6 +341,19 @@
       b('hothead', { a: 'frog', c: [0x3ac85a, 0xd8f8c8, 0xf5c518], hat: 'bandana', hc: [0xf5c518], held: 'piece', mouth: 'w' }, 'アテズッケロ|Ribbiguess|瞎猜呱呱|瞎猜呱呱|아테즛케로|Риббигесс|रिबीगेस|ريبيغيس'),
       b('scholar', { a: 'owl', c: [0x9a8a7a, 0xf4eadc, 0x2b3683], held: 'book', ex: ['glasses', 'longbeard'], bc: 0xe8e0d8 }, 'クヌースホー|Knuthowl|克努咕|克努咕|구누스호|Кнутоул|क्नूथाउल|كنوثاول'),
       b('king', { a: 'lion', c: [0xf0c070, 0xfff4e0, 0x2b3683], hat: 'cap', hc: [0x2b3683, 0xffd65a], held: 'scroll', ex: ['mustache', 'cape'], cape: 0x2b3683 }, 'メイロヴィオン|Meirowion|梅罗狮宝|梅羅獅寶|메이로비온|Мейровион|मेइरोवियन|ميروفيون'),
+    ],
+    // 立体四目並べ (cube4, 2026-11-30): the cube built into every body — a chick with a little tower on its head (キューピヨ, the
+    // rules guide), a raccoon dog of stacked layers, a deer whose antlers slant like the lines across the layers, a cheetah of threats,
+    // a fox who pierces the layers, a koala of the core (the 8 middle cells on 7 lines), and the top: a dragon inside the cube
+    // itself with the won diagonal glowing through it (UR)
+    cube4: [
+      b('sleepy', { a: 'bird', c: [0xffe27a, 0xfff8e0, 0x6a2c91], beak: 0xff9a3a, held: 'piece', ex: ['cubecrown', 'scarf'], sc: 0x6a2c91 }, 'キューピヨ|Cubeep|方块啾啾|方塊啾啾|큐피요|Кьюбип|क्यूबीप|كيوبيب'),
+      b('merchant', { a: 'tanuki', c: [0x9a7a5a, 0xf4e6d0, 0x2f72f0], hat: 'cap', hc: [0x2f72f0], held: 'piece', ex: ['cubebelly', 'scarf'], sc: 0xe8304a }, 'ダンダヌキ|Layercoon|叠叠狸|疊疊狸|단다누키|Слоеныш|लेयरकून|ليركون'),
+      b('lady', { a: 'deer', c: [0xc89a6a, 0xfff4e6, 0x6a2c91], hat: 'tiara', held: 'fan', ex: ['cubebelly', 'necklace'] }, 'ナナメジカ|Slantdeer|斜斜鹿|斜斜鹿|나나메지카|Косолень|स्लांटडियर|سلانتدير'),
+      b('hothead', { a: 'jaguar', c: [0xf0b84a, 0xfff2d8, 0xe8304a], hat: 'bandana', hc: [0xe8304a], held: 'piece', ex: ['cubecrown'], mouth: 'w' }, 'リーチーター|Reachetah|听牌豹豹|聽牌豹豹|리치타|Угрозепард|रीचीता|ريتشيتا'),
+      b('cool', { a: 'fox', c: [0x8a6ad0, 0xf4eeff, 0x2f72f0], held: 'scroll', ex: ['cubecrown', 'scarf', 'glasses'], sc: 0x2f72f0 }, 'ツラヌキツネ|Piercefox|贯穿狐狐|貫穿狐狐|쓰라누키쓰네|Пронзилис|पियरसफ़ॉक्स|بيرسفوكس'),
+      b('scholar', { a: 'koala', c: [0x9aa0a8, 0xeef0f2, 0x6a2c91], hat: 'mortar', hc: [0x2a2a38, 0x6a2c91], held: 'book', ex: ['cubebelly', 'glasses'] }, 'コアラビ|Corala|核心考拉|核心無尾熊|코아라비|Кораля|कोराला|كورالا'),
+      b('king', { a: 'dragon', c: [0x7a4ad8, 0xf0eaff, 0x6a2c91], held: 'piece', ex: ['cubecage', 'cubecrown', 'cape'], cape: 0x6a2c91 }, 'テッセラゴン|Tesseragon|超立方龙宝|超立方龍寶|테세라곤|Тессерагон|टेसरागॉन|تيسيراغون'),
     ],
     // 本双六 (2026-11-23, the museum's 木画紫檀双六局): Nara and Heian Japan — the deer of Nara, the envoys who brought the game from Tang China,
     // Sei Shōnagon (枕草子: 碁・双六 for idle hours), Emperor Shirakawa's dice he could not command, the Shōsōin's guards, the Tenpyō court.

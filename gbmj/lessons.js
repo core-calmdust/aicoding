@@ -6,7 +6,7 @@
    pos：me（自分の手。自分の番から始めるなら14枚、最後の1枚がツモ牌）, fl（自分の花牌の数）, dealer（親の席、既定0）, wind（圏風）,
         first（最初に動く席。既定0。1〜3なら、その席が script の最初の牌を捨てて始まる）, melds（自分の副露 [{k:'chi'|'pon', t:'7s'}]）,
         script（{席: ['E','4s',…]} CPU が順に捨てる牌）, draws（{席: ['5s',…]} 順に引く牌。'fl' は花牌）, avoid（CPU の手に入れない牌）,
-        kong（['9s',…] 槓の補充で順に引く牌）, left（山の残りの枚数。0 なら最後のツモのあと）, noHand（手牌を隠す）
+        kong（['9s',…] 槓・花牌の補充で順に引く牌。'fl' は花牌）, left（山の残りの枚数。0 なら最後のツモのあと）, noHand（手牌を隠す）
    手順：{ k:'info', say, at } | { k:'task', on:'turn'|'claim', say, ok:{ d:'N' } | { act:'hu'|'pass'|'chi'|'pon'|'ankan' }, good, bad, why:{ '牌': 文 }, at }
         | { k:'quiz', say, opts:[…], ans, good, bad } | { k:'result', say }。文は { ja, en }（ほかの言語は en）。
    採点：課題とクイズを1回目で正解した数。7割以上で合格（DB.ls[id] = { pass, best }）。 */
@@ -40,7 +40,7 @@ function makeRound() {
   const scr = [0, 1, 2, 3].map(s => (ps.script && ps.script[s] || []).map(x => take(P(x)[0])));
   let flN = 136 + (ps.fl || 0);   // (draws の 'fl'：花牌を引く。補充は山のうしろ＝kong の牌から)
   const dq = [0, 1, 2, 3].map(s => (ps.draws && ps.draws[s] || []).map(x => x === 'fl' ? flN++ : take(P(x)[0])));
-  const kq = (ps.kong || []).map(x => take(P(x)[0]));   // (槓の補充：山のうしろから引く牌を順に)
+  const kq = (ps.kong || []).map(x => x === 'fl' ? flN++ : take(P(x)[0]));   // (槓の補充：山のうしろから引く牌を順に)
   const avoid = new Set(P(ps.avoid || ''));
   const rest = []; for (let x = 0; x < 136; x++) if (!take.used.has(x)) rest.push(x);
   const rnd = GB.rng(seed); for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
