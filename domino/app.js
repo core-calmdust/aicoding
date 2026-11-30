@@ -14,7 +14,7 @@ const RULES = ['draw', 'block', 'fives', 'partner'];
 /* ---------------- storage ---------------- */
 function load() { try { return JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) { return {}; } }
 const D = load();
-D.set = Object.assign({ rule: 'block', players: 2, lvl: 6, tgt: {}, tiles: 'ivory', mat: 'cafe', sound: true, anim: 1, speed: 'normal', coach: 1, mTab: 'coach' }, D.set || {});
+D.set = Object.assign({ rule: 'block', players: 2, lvl: 6, tgt: {}, free: 0, tiles: 'ivory', mat: 'cafe', sound: true, anim: 1, speed: 'normal', coach: 1, mTab: 'coach' }, D.set || {});
 D.stats = Object.assign({ games: 0, wins: 0, hands: 0, handsWon: 0, dominoes: 0 }, D.stats || {});
 const set = D.set;
 function applyLook() { const d = document.documentElement.dataset; d.mat = set.mat; d.tiles = set.tiles; }
@@ -63,6 +63,7 @@ function sfx(k) {
    S.M: the match (engine.js) · S.mode: 'ai' | 'rated' | 'puzzle' | 'lesson' · S.lvl · S.PZ (a puzzle) · S.snap (待った) */
 const S = { M: null, mode: 'ai', lvl: 6, PZ: null, snap: null, sel: -1, hint: -1, busy: false, log: [], coach: null, coachKey: '', lastGrade: null, timer: 0, says: {}, newTile: -1, fresh: new Set(), sum: null, over: false, recorded: false, rt: null };
 const G = () => S.M && S.M.G;
+const drawOf = g => E.legal(g).find(m => m.t === 'draw');   // (a forced draw, or the free-draw option)
 const pace = () => !set.anim ? .35 : set.speed === 'slow' ? 1.45 : set.speed === 'fast' ? .6 : 1;
 const frozen = () => !!(window.__focusGate && window.__focusGate.frozen) || !!document.querySelector('.overlay.show:not(#resOverlay)');
 let schedN = 0;
@@ -84,7 +85,7 @@ function newGame(o) {
   const rule = RULES.includes(o.rule) ? o.rule : set.rule, R = E.RULES[rule];
   const players = R.players.includes(+o.players) ? +o.players : R.players.includes(set.players) ? set.players : R.players[0];
   const target = +o.target || (set.tgt[rule + players] || 0) || undefined;
-  S.M = E.newMatch({ rule, players, target }); S.mode = o.mode || 'ai'; S.lvl = o.lvl || set.lvl; S.PZ = null; S.snap = null; S.log = []; S.over = false; S.recorded = false; S.rt = o.rt || null; S.lastGrade = null;
+  S.M = E.newMatch({ rule, players, target, free: o.mode === 'rated' ? 0 : o.free != null ? o.free : set.free }); S.mode = o.mode || 'ai'; S.lvl = o.lvl || set.lvl; S.PZ = null; S.snap = null; S.log = []; S.over = false; S.recorded = false; S.rt = o.rt || null; S.lastGrade = null;
   if (S.mode === 'rated') S.lvl = o.lvl;
   deal();
 }
@@ -223,7 +224,7 @@ function render() {
   }
   // the boneyard
   if (E.RULES[g.rule].draw && !S.PZ) {
-    const can = !S.busy && g.turn === 0 && !g.over && E.legal(g)[0].t === 'draw';
+    const can = !S.busy && g.turn === 0 && !g.over && !!drawOf(g);
     h += `<div class="bone"><button type="button" id="boneBtn" class="${can ? 'go' : ''}" ${can ? '' : 'disabled'} aria-label="${esc(t('btn.draw'))}"><span class="stack">${[0, 1, 2].map(i => `<span style="top:${i * -3}px;left:${i * 3}px;position:absolute">${TL.svg(0, 0, { set: set0, w: 34, back: true })}</span>`).join('')}</span>${esc(t('hud.bone', { n: g.bone.length }))}</button></div>`;
   }
   // your hand
@@ -288,7 +289,7 @@ function renderAct() {
   if (S.over) msg = M.winner === 0 ? t('st.youWin') : t('st.youLose');
   else if (S.PZ) msg = S.PZ.goalText(LANG) + ' · ' + S.PZ.leftText(LANG);
   else if (g.over) msg = t('sum.title');
-  else if (g.turn === 0 && !S.busy) { const L = E.legal(g); msg = L[0].t === 'draw' ? t('st.draw') : S.sel >= 0 ? t('st.yourPick') : t('st.your'); if (L[0].t === 'draw') btn = `<button type="button" class="btn ab" id="actDraw">${esc(t('btn.draw'))}</button>`; }
+  else if (g.turn === 0 && !S.busy) { const L = E.legal(g); msg = L[0].t === 'draw' ? t('st.draw') : S.sel >= 0 ? t('st.yourPick') : t('st.your'); if (drawOf(g)) btn = `<button type="button" class="btn ab" id="actDraw">${esc(t('btn.draw'))}</button>`; }
   else msg = t('st.think', { p: nameOf(g.turn) });
   if (window.DmLessons && S.mode === 'lesson') { const lm = DmLessons.actHtml(); if (lm) { $('#actbar').innerHTML = lm; return; } }
   $('#actbar').innerHTML = `<span class="msg">${esc(msg)}</span>${btn}`;
@@ -339,7 +340,7 @@ function coachHtml(rest) {
   const L = E.legal(g); if (L[0].t !== 'play') return h + `<div class="why">${esc(L[0].t === 'draw' ? t('hint.draw') : t('st.pass'))}</div>`;
   if (L.length === 1) return h + `<div class="why">${esc(t('coach.only'))}</div>`;
   if (!S.coach) return h + `<div class="why">${esc(t('coach.think'))}</div>`;
-  S.coach.R.slice(0, 3).forEach((r, i) => { const [a, b] = E.TILES[r.m.id], e = E.ends(g).find(x => x.k === r.m.k); h += `<div class="opt${i ? '' : ' best'}" data-cid="${r.m.id}" data-ck="${r.m.k}">${TL.svg(a, b, { set: set.tiles, w: 46 })}<div><b>${a}|${b}</b>${e ? ` → ${esc(t('end'))} ${e.v}` : ''}<div class="why">${esc(whyOf(g, r.m))}</div></div><span class="v">${r.v >= 0 ? '+' : ''}${r.v.toFixed(1)}</span></div>`; });
+  S.coach.R.slice(0, 3).forEach((r, i) => { if (r.m.t !== 'play') { h += `<div class="opt${i ? '' : ' best'}" data-cid="draw"><div><b>${esc(t('btn.draw'))}</b><div class="why">${esc(t('why.draw'))}</div></div><span class="v">${r.v >= 0 ? '+' : ''}${r.v.toFixed(1)}</span></div>`; return; } const [a, b] = E.TILES[r.m.id], e = E.ends(g).find(x => x.k === r.m.k); h += `<div class="opt${i ? '' : ' best'}" data-cid="${r.m.id}" data-ck="${r.m.k}">${TL.svg(a, b, { set: set.tiles, w: 46 })}<div><b>${a}|${b}</b>${e ? ` → ${esc(t('end'))} ${e.v}` : ''}<div class="why">${esc(whyOf(g, r.m))}</div></div><span class="v">${r.v >= 0 ? '+' : ''}${r.v.toFixed(1)}</span></div>`; });
   return h + `<div class="why">${esc(t('coach.note'))}</div>`;
 }
 /* DOM patching (no flicker) */
@@ -353,7 +354,7 @@ function patch(el, html) { const tm = document.createElement(el.tagName); tm.inn
 $('#dmTable').addEventListener('click', e => {
   const g = G(); if (!g) return;
   if (e.target.closest('#sumNext')) { nextHand(); return; }
-  if (e.target.closest('#boneBtn')) { const L = E.legal(g); if (!S.busy && g.turn === 0 && L[0].t === 'draw') doAct(L[0]); return; }
+  if (e.target.closest('#boneBtn')) { const d = drawOf(g); if (!S.busy && g.turn === 0 && d) doAct(d); return; }
   if (S.busy || g.turn !== 0 || g.over || S.over) return;
   const gh = e.target.closest('.gh'); if (gh) { const m = E.legal(g).find(x => x.t === 'play' && x.id === S.sel && String(x.k) === gh.dataset.k); if (m) { lessonGate(m) && doAct(m, document.querySelector(`.dm-hand [data-id="${m.id}"]`)); } return; }
   const b = e.target.closest('.dm-hand button'); if (!b) { if (S.sel >= 0) { S.sel = -1; render(); } return; }
@@ -363,7 +364,7 @@ $('#dmTable').addEventListener('click', e => {
   S.sel = id; sfx('lift'); render();
 });
 const lessonGate = m => !(window.DmLessons && S.mode === 'lesson') || DmLessons.gate(m);
-$('#actbar').addEventListener('click', e => { if (e.target.closest('#actDraw')) { const g = G(), L = E.legal(g); if (!S.busy && g.turn === 0 && L[0].t === 'draw') doAct(L[0]); } });
+$('#actbar').addEventListener('click', e => { if (e.target.closest('#actDraw')) { const g = G(), d = g && drawOf(g); if (!S.busy && g.turn === 0 && d) doAct(d); } });
 document.addEventListener('click', e => { const o = e.target.closest && e.target.closest('.coach .opt'); if (!o) return; const g = G(); if (!g || g.turn !== 0 || S.busy) return; S.sel = +o.dataset.cid; S.hint = S.sel; render(); });
 function hintMe() {
   const g = G(); if (!g || g.turn !== 0 || S.busy || g.over || S.mode === 'rated') return;
@@ -373,6 +374,7 @@ function hintMe() {
 }
 function showHint(g, R) {
   const m = R && R[0] && R[0].m; if (!m) return;
+  if (m.t !== 'play') { toast(t('hint.drawBest')); return; }
   S.hint = m.id; S.sel = m.id; render(); toast(t('hint.best'));
 }
 document.addEventListener('keydown', e => {
@@ -380,7 +382,7 @@ document.addEventListener('keydown', e => {
   const k = e.key.toLowerCase(), g = G(); if (!g) return;
   if (S.sum && (k === ' ' || k === 'enter')) { e.preventDefault(); nextHand(); return; }
   if (k === 'h') hintMe();
-  else if (k === 'd') { const L = E.legal(g); if (!S.busy && g.turn === 0 && L[0].t === 'draw') doAct(L[0]); }
+  else if (k === 'd') { const d = drawOf(g); if (!S.busy && g.turn === 0 && d) doAct(d); }
   else if (k === 'escape' && S.sel >= 0) { S.sel = -1; render(); }
 });
 
@@ -417,7 +419,7 @@ function toast(m) { const e = $('#toast'); e.textContent = m; e.classList.add('s
 
 /* new game: ゲーム (the four ways to play, with pictures) | ルール (mode, players, level, target) | デザイン (tiles, table) */
 let NG = null, ngTab = 'game';
-function openNew() { NG = { mode: 'ai', rule: set.rule, players: set.players, lvl: set.lvl, tgt: Object.assign({}, set.tgt) }; ngTab = 'game'; openOv('#newOverlay'); renderNew(); }
+function openNew() { NG = { mode: 'ai', rule: set.rule, players: set.players, lvl: set.lvl, tgt: Object.assign({}, set.tgt), free: set.free ? 1 : 0 }; ngTab = 'game'; openOv('#newOverlay'); renderNew(); }
 function seg(items, cur, attr) { return `<div class="seg">${items.map(([val, lab]) => `<button type="button" data-${attr}="${esc(val)}" class="${String(val) === String(cur) ? 'sel' : ''}">${esc(lab)}</button>`).join('')}</div>`; }
 // a small picture of each way to play: a few tiles in a line (fives: a spinner cross)
 function ruleArt(r) {
@@ -441,7 +443,7 @@ function ngHtml(tab, mode) {
     `<div class="rl lvrow"><div class="rl-t"><b>${esc(t('o.level'))}</b><small>${esc(t('lv.' + (NG.lvl <= 3 ? 0 : NG.lvl <= 8 ? 1 : NG.lvl <= 12 ? 2 : 3)))}</small></div><div class="lvsel"><button type="button" class="qb" data-lvd="-1">−</button><input type="range" min="1" max="20" value="${NG.lvl}" id="ngLv"><button type="button" class="qb" data-lvd="1">+</button><b id="ngLvV">Lv.${NG.lvl}</b></div></div>`;
   return `<div class="ng-mode">${seg([['ai', t('mode.ai')], ['rated', t('mode.rated')], ['online', t('mode.online')]], mode, 'md')}</div>` +
     (mode === 'online' ? `<div class="soon"><b>${esc(t('online.soon'))}</b><p>${esc(t('online.soon.d'))}</p></div>` :
-    `<div class="rl-list two"><div>${lvRow}${mode === 'rated' ? '' : row(t('o.players'), NG.rule === 'partner' ? t('rule.partner.d') : t('o.players.h'), seg(pls.map(n => [n, n === 4 && E.RULES[NG.rule].teams4 ? t('pl.pairs') : t('pl.n', { n })]), pl, 'np'))}</div><div>${mode === 'rated' ? row(t('mode.rated'), t('rated.rule'), '') : row(t('o.target'), t('o.target.h'), seg(tg, tcur, 'tg'))}</div></div>`);
+    `<div class="rl-list two"><div>${lvRow}${mode === 'rated' ? '' : row(t('o.players'), NG.rule === 'partner' ? t('rule.partner.d') : t('o.players.h'), seg(pls.map(n => [n, n === 4 && E.RULES[NG.rule].teams4 ? t('pl.pairs') : t('pl.n', { n })]), pl, 'np'))}</div><div>${mode === 'rated' ? row(t('mode.rated'), t('rated.rule'), '') : row(t('o.target'), t('o.target.h'), seg(tg, tcur, 'tg')) + (NG.rule === 'draw' ? row(t('o.free'), t('o.free.h'), seg([[0, t('o.free.0')], [1, t('o.free.1')]], NG.free ? 1 : 0, 'fr')) : '')}</div></div>`);
 }
 const TABMIN = {};
 function tabMin(id, body, variants) { const key = LANG + '|' + innerWidth + 'x' + innerHeight; body.style.minHeight = ''; body.style.maxHeight = ''; if (TABMIN[id] && TABMIN[id].key === key) return TABMIN[id].h; if (!body.offsetParent) return 0; let mx = 0; for (const [tb, html] of variants) { body.dataset.tab = tb; body.innerHTML = html(); mx = Math.max(mx, body.scrollHeight); } if (mx > 40) TABMIN[id] = { key, h: mx }; return mx; }
@@ -456,6 +458,7 @@ function renderNew() {
   $$('#ngBody [data-g]').forEach(b => { b.onclick = () => { NG.rule = b.dataset.g; const pl = E.RULES[NG.rule].players; if (!pl.includes(NG.players)) NG.players = pl[0]; renderNew(); }; b.ondblclick = () => $('#btnStart').click(); });
   $$('#ngBody [data-md]').forEach(b => b.onclick = () => { NG.mode = b.dataset.md; renderNew(); });
   $$('#ngBody [data-np]').forEach(b => b.onclick = () => { NG.players = +b.dataset.np; renderNew(); });
+  $$('#ngBody [data-fr]').forEach(b => b.onclick = () => { NG.free = +b.dataset.fr; renderNew(); });
   $$('#ngBody [data-tg]').forEach(b => b.onclick = () => { const pl = E.RULES[NG.rule].players.includes(NG.players) ? NG.players : E.RULES[NG.rule].players[0]; NG.tgt[NG.rule + pl] = +b.dataset.tg; renderNew(); });
   const lv = $('#ngLv'); if (lv) lv.oninput = () => { NG.lvl = +lv.value; $('#ngLvV').textContent = 'Lv.' + NG.lvl; };
   $$('#ngBody [data-lvd]').forEach(b => b.onclick = () => { NG.lvl = Math.max(1, Math.min(20, NG.lvl + +b.dataset.lvd)); renderNew(); });
@@ -466,7 +469,7 @@ $('#btnNewClose').onclick = () => closeOv('#newOverlay');
 $('#btnStart').onclick = () => {
   if (NG.mode === 'online') return;
   const pl = E.RULES[NG.rule].players.includes(NG.players) ? NG.players : E.RULES[NG.rule].players[0];
-  Object.assign(set, { rule: NG.rule, players: pl, lvl: NG.lvl, tgt: NG.tgt }); save();
+  Object.assign(set, { rule: NG.rule, players: pl, lvl: NG.lvl, tgt: NG.tgt, free: NG.free ? 1 : 0 }); save();
   closeOv('#newOverlay');
   const go = () => { if (NG.mode === 'rated' && window.DmRated) DmRated.start(); else newGame({ rule: NG.rule, players: pl, lvl: NG.lvl }); };
   if (S.M && !S.over && G() && (G().log.length > 2 || S.M.hand > 1) && S.mode !== 'puzzle' && S.mode !== 'lesson') confirmBox(t('ng.abandonQ'), go); else go();

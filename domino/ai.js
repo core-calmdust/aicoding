@@ -28,7 +28,7 @@
     for (const x of G.log) {
       if (x.s === me) continue;
       const P = ep[x.s];
-      if (x.t === 'pass' || x.t === 'draw') { for (const g of P) g.f |= x.e; if (x.t === 'draw') P.push({ c: 1, f: 0 }); }
+      if (x.t === 'pass' || x.t === 'draw') { if (!x.free) for (const g of P) g.f |= x.e; if (x.t === 'draw') P.push({ c: 1, f: 0 }); }
       else if (x.t === 'play') {
         // the tile came from one of the groups that may hold it: if more than one could, merge them (the rule left is what
         // they all share), so the beliefs never rule out a real tile
@@ -96,6 +96,7 @@
   // the fives count after m (simulated on a clone: exact, spinner rules included)
   function countAfter(G, m) { const W = E.clone(G); W.hands = W.hands.slice(); W.hands[W.turn] = W.hands[W.turn].slice(); try { E.apply(W, m); } catch (e) { return 0; } return E.count(W); }
   function heur(G, m, W, know) {
+    if (m.t !== 'play') return -3;   // (a free draw: only when every play is worse — the Monte Carlo levels weigh it for real)
     W = W || W0;
     const s = G.turn, R = E.RULES[G.rule], H = G.hands[s], id = m.id, rest = H.filter(x => x !== id);
     let v = W.p * pipsOf(id) / 6 + (isDbl(id) ? W.d * (1 + TILES[id][0] / 12) : 0);
@@ -140,7 +141,7 @@
   }
   function pickHeur(G, L, rnd, know) {
     const P = E.legal(G); if (P.length === 1 || P[0].t !== 'play') return P[0];
-    if (L.low && rnd() < L.low) { let b = P[0]; for (const m of P) if (pipsOf(m.id) < pipsOf(b.id) || (pipsOf(m.id) === pipsOf(b.id) && rnd() < .5)) b = m; return b; }   // (Lv.1: a beginner keeps the heavy tiles)
+    if (L.low && rnd() < L.low) { let b = P[0]; for (const m of P) if (m.t === 'play') if (pipsOf(m.id) < pipsOf(b.id) || (pipsOf(m.id) === pipsOf(b.id) && rnd() < .5)) b = m; return b; }   // (Lv.1: a beginner keeps the heavy tiles)
     if ((L.rnd && rnd() < L.rnd) || L.low) return P[Math.floor(rnd() * P.length)];
     const W = L.W || W0;
     const vals = P.map(m => heur(G, m, W, L.inf || L.mc ? know : null));
