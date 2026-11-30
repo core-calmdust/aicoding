@@ -1,5 +1,5 @@
 // Português: lições c1–c8, w1–w3, k1–k3, y1–y4 (gen-lessons.js chama com TR(chave, …)).
-// Termos como gbmj/i18n/pt.js: fan (nomes em inglês), pontos, com descarte / por compra própria, pronto, espera, chow/pung, par, flor, carteador, vitória falsa. Tratamento por "você".
+// Termos como gbmj/i18n/pt.js: fan (nomes em inglês), pontos, com descarte / por compra própria, pronto, espera, chow/pung, par, flor, dealer, vitória falsa. Tratamento por "você".
 module.exports = K => {
   const { F, t, tl, ts } = K;
   const P = n => n === 1 ? '1 ponto' : n + ' pontos', T = n => n === 1 ? '1 peça' : n + ' peças', FLW = n => n === 1 ? '1 flor' : n + ' flores';
@@ -26,7 +26,7 @@ module.exports = K => {
   const win = n => n === 0 ? 'nenhuma peça vence' : n === 1 ? '1 peça vence' : n + ' peças vencem';
   return {
     op: k => OP[k % 6], sp: ' ',
-    seat: (seat, round) => `Rodada ${W[round]}; você é ${W[seat]}${seat === 0 ? ' (carteador)' : ''}. `,
+    seat: (seat, round) => `Rodada ${W[round]}; você é ${W[seat]}${seat === 0 ? ' (dealer)' : ''}. `,
     pts: n => n === 1 ? '1 pt' : n + ' pts', ypts: n => n === 1 ? '1 pt' : n + ' pts', tiles: T,
     gloss: ids => ' (' + ids.map(id => F(id) + ': ' + GL[id]).join('; ') + ')',
     'c1.t': 'Some os fan', 'c1.p': 'Some todos os fan que valem',
@@ -44,7 +44,7 @@ module.exports = K => {
     'c7.t': 'Contar uma mão com chamadas', 'c7.p': 'Sem Concealed Hand depois de chamar',
     'c7.i': 'Depois de um chow ou pung chamado não há Concealed Hand (2) nem Fully Concealed Hand (4). Conte só os fan que sobram. Suas combinações chamadas ficam embaixo à direita.',
     'c8.t': 'Contar pungs de vento', 'c8.p': 'Vento da rodada e de assento: 2 cada',
-    'c8.i': 'Um pung de vento dá Prevalent Wind (2) se for o da rodada, Seat Wind (2) se for o seu, senão Pung of Terminals or Honors (1). O carteador é Leste, à direita dele Sul, em frente Oeste, à esquerda Norte. O vento da rodada muda a cada quatro mãos.',
+    'c8.i': 'Um pung de vento dá Prevalent Wind (2) se for o da rodada, Seat Wind (2) se for o seu, senão Pung of Terminals or Honors (1). O dealer é Leste, à direita dele Sul, em frente Oeste, à esquerda Norte. O vento da rodada muda a cada quatro mãos.',
     'c.m.fl-': n => `Faltou somar ${FLW(n)}.`,
     'c.m.fl+': 'Aí cada flor vale 2; é 1 cada.',
     'c.m.meld': `Aí soma ${F(62)} (2), mas você chamou.`,
@@ -118,7 +118,7 @@ module.exports = K => {
     'y1.t': 'Pagamento com descarte', 'y1.p': 'Quem descartou: pontos + 8; os outros: 8',
     'y2.t': 'Pagamento por compra própria', 'y2.p': 'Os três: pontos + 8',
     'y3.t': 'Vitória falsa e prioridade', 'y3.p': 'Uma vitória falsa custa 30',
-    'y4.t': 'Carteador, empates e colocação', 'y4.p': 'Sem pagamento no empate, o carteador muda a cada mão, placar começa em 0, pontos de mesa 4-2-1-0',
+    'y4.t': 'Carteador, empates e colocação', 'y4.p': 'Sem pagamento no empate, o dealer muda a cada mão, placar começa em 0, pontos de mesa 4-2-1-0',
     'y.y1.0.say': p => `Você vence uma mão de ${P(p)} com o descarte do jogador da direita. Quanto ele paga?`,
     'y.y1.0.m0': 'Faltou a base de 8: quem descartou paga pontos + 8.', 'y.y1.0.m1': 'Isso é o que você recebe dos três.', 'y.y1.0.m2': 'Aqui nada é dobrado.',
     'y.y1.1.say': p => `Você vence uma mão de ${P(p)} com o descarte do jogador da frente. Quanto recebe no total?`,
@@ -127,8 +127,8 @@ module.exports = K => {
     'y.y1.2.m0': 'Isso é o que paga quem descartou (o jogador da direita).', 'y.y1.2.m1': 'Os outros pagam a base de 8, não os pontos.', 'y.y1.2.m2': 'A base é 8 por jogador, só isso.',
     'y.y1.3.say': (p, f) => `Você vence com o descarte do jogador da esquerda: fan ${p}, ${FLW(f)}. Quanto ele paga?`,
     'y.y1.3.m0': (p, f) => `Faltou somar ${FLW(f)}; flores não contam para o 8, mas são pagas.`, 'y.y1.3.m1': 'Faltou a base de 8.', 'y.y1.3.m2': 'Aí cada flor vale 2.',
-    'y.y1.4.say': p => `Você é o carteador (Leste). Vence uma mão de ${P(p)} com o descarte do jogador da direita. Quanto ele paga?`,
-    'y.y1.4.m0': 'Não há ×1,5 para o carteador: aqui ele não tem bônus.', 'y.y1.4.m1': 'Faltou a base de 8.', 'y.y1.4.m2': 'O carteador não recebe em dobro.',
+    'y.y1.4.say': p => `Você é o dealer (Leste). Vence uma mão de ${P(p)} com o descarte do jogador da direita. Quanto ele paga?`,
+    'y.y1.4.m0': 'Não há ×1,5 para o dealer: aqui ele não tem bônus.', 'y.y1.4.m1': 'Faltou a base de 8.', 'y.y1.4.m2': 'O dealer não recebe em dobro.',
     'y.y2.0.say': p => `Você vence por compra própria uma mão de ${P(p)}. Quanto paga cada um dos outros?`,
     'y.y2.0.m0': 'Faltou a base de 8: por compra própria os três pagam pontos + 8.', 'y.y2.0.m1': 'Isso paga quem não descartou numa vitória com descarte; por compra própria todos pagam pontos + 8.', 'y.y2.0.m2': 'Isso é o total dos três.',
     'y.y2.1.say': p => `Você vence por compra própria uma mão de ${P(p)}. Quanto recebe no total?`,
@@ -166,9 +166,9 @@ module.exports = K => {
     'y.y4.0.say': 'A muralha acabou. Você está pronto; os outros três não. Quanto você recebe?', 'y.y4.0.o0': 'Nenhum ponto muda', 'y.y4.0.o1': '1 de cada jogador não pronto', 'y.y4.0.o2': '8 de cada jogador não pronto',
     'y.y4.0.good': 'Uma mão empatada não troca pontos. Não há multa por não estar pronto.', 'y.y4.0.bad': 'No empate nenhum ponto muda.',
     'y.y4.0.w1': 'Essa multa é do riichi; aqui o empate não paga nada.', 'y.y4.0.w2': 'Ninguém venceu, então a base de 8 também não é paga.',
-    'y.y4.1.say': 'O carteador (Leste) venceu. Quem é o carteador na próxima mão?', 'y.y4.1.o0': 'O mesmo jogador de novo', 'y.y4.1.o1': 'O jogador da direita', 'y.y4.1.o2': 'O jogador da esquerda',
-    'y.y4.1.good': 'Não há repetição: o carteador muda a cada mão, com vitória ou empate.', 'y.y4.1.bad': 'O carteador passa para a direita a cada mão.',
-    'y.y4.1.w0': 'Aqui não há repetição; o carteador sempre muda.', 'y.y4.1.w2': 'O carteador segue a ordem de jogo: passa para a direita (depois de Leste vem Sul).',
+    'y.y4.1.say': 'O dealer (Leste) venceu. Quem é o dealer na próxima mão?', 'y.y4.1.o0': 'O mesmo jogador de novo', 'y.y4.1.o1': 'O jogador da direita', 'y.y4.1.o2': 'O jogador da esquerda',
+    'y.y4.1.good': 'Não há repetição: o dealer muda a cada mão, com vitória ou empate.', 'y.y4.1.bad': 'O dealer passa para a direita a cada mão.',
+    'y.y4.1.w0': 'Aqui não há repetição; o dealer sempre muda.', 'y.y4.1.w2': 'O dealer segue a ordem de jogo: passa para a direita (depois de Leste vem Sul).',
     'y.y4.2.say': 'Neste jogo a partida termina assim: você 30, o jogador da direita 30, o da frente −10, o da esquerda −50. Quantos pontos de mesa você tem?',
     'y.y4.2.good': 'Neste jogo, placar igual dá a mesma colocação: você e o jogador da direita são 1º com 4, e o da frente é 3º com 1 (alguns torneios dividem os pontos).', 'y.y4.2.bad': 'Neste jogo, placar igual dá a mesma colocação.',
     'y.y4.2.w0': 'Você empata com o jogador da direita, então não é 2º: neste jogo os dois levam os 4 do 1º lugar.', 'y.y4.2.w1': 'Alguns torneios dividem os pontos, mas neste jogo os dois levam os 4 do 1º lugar.',

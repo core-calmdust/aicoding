@@ -7,9 +7,10 @@ const fs = require('fs'), path = require('path');
 const DIR = process.argv[2] || path.join(__dirname, '..');
 const L12 = ['zh', 'zh-TW', 'ko', 'es', 'fr', 'de', 'pt', 'ru', 'tr', 'ar', 'hi', 'id'];
 const CATS = new Set(['count', 'wait', 'call', 'pay']);
-eval(fs.readFileSync(path.join(DIR, 'lesson-drills.js'), 'utf8'));
-for (const l of L12) eval(fs.readFileSync(path.join(DIR, 'lesson-l10n', 'drills-' + l + '.js'), 'utf8'));
-const D = window.GBLessonDrills, O = window.GBLessonL10N || {};
+let D = [], O = {};
+if (require.main === module) { eval(fs.readFileSync(path.join(DIR, 'lesson-drills.js'), 'utf8'));
+  for (const l of L12) eval(fs.readFileSync(path.join(DIR, 'lesson-l10n', 'drills-' + l + '.js'), 'utf8'));
+  D = window.GBLessonDrills; O = window.GBLessonL10N || {}; }
 const SIMP = require('./lesson-l10n-tpl/db/zh-TW.js').SIMP;
 const SCRIPT = { zh: /[一-鿿]/, 'zh-TW': /[一-鿿]/, ko: /[가-힣]/, ru: /[а-яё]/i, ar: /[؀-ۿ]/, hi: /[ऀ-ॿ]/ };
 const isTxt = v => v && typeof v === 'object' && typeof v.ja === 'string' && typeof v.en === 'string';
@@ -26,16 +27,23 @@ const nums = s => { const r = s.replace(TILE, ' ').replace(/(?<![\w])\d{2,}[mps]
 const SEG = new Intl.Segmenter('en', { granularity: 'grapheme' }), LEN = s => [...SEG.segment(s.replace(TILE, 'XX'))].length;   // 字数（結合文字は1字）
 let err = 0, warn = 0, leaves = 0; const WL = {};
 const bad = (msg) => { err++; if (err <= 60) console.log('NG', msg); };
+// 1つの文の検査（en と訳）：問題の文の配列。lesson-l10n-check.js の練習問題の検査もこれを使う
+function drillCheck(en, m, lang) {
+  const out = [];
+  if (/[\u0001-\u0004]/.test(m)) out.push('印が残っている');
+  const ne = nums(en), nt = nums(m);
+  for (const n of ne) if (!nt.has(n) && !(lang === 'ar' && (n === 1 || n === 2))) out.push(`数 ${n} がない`);
+  for (const n of nt) if (!ne.has(n) && ![0, 1, 2, 3, 4, 8].includes(n)) out.push(`英語にない数 ${n}`);
+  const te = [...tilesOf(en, 'en')].sort().join(), tt = [...tilesOf(m, 'tr')].sort().join();
+  if (te !== tt) out.push(`牌がちがう（${tt} / en ${te}）`);
+  return out;
+}
+module.exports = { drillCheck };
 function walk(v, m, where, lang) {
   if (isTxt(v)) { leaves++;
     if (typeof m !== 'string' || !m.trim()) return bad(`${where} [${lang}] 訳がない`);
     const en = v.en;
-    if (/[\u0001-\u0004]/.test(m)) bad(`${where} [${lang}] 印が残っている: ${m}`);
-    const ne = nums(en), nt = nums(m);
-    for (const n of ne) if (!nt.has(n) && !(lang === 'ar' && (n === 1 || n === 2))) bad(`${where} [${lang}] 数 ${n} がない: ${m}  ／ en: ${en}`);
-    for (const n of nt) if (!ne.has(n) && ![0, 1, 2, 3, 4, 8].includes(n)) bad(`${where} [${lang}] 英語にない数 ${n}: ${m}  ／ en: ${en}`);
-    const te = [...tilesOf(en, 'en')].sort().join(), tt = [...tilesOf(m, 'tr')].sort().join();
-    if (te !== tt) bad(`${where} [${lang}] 牌がちがう（${tt} / en ${te}）: ${m}`);
+    for (const e of drillCheck(en, m, lang)) bad(`${where} [${lang}] ${e}: ${m}  ／ en: ${en}`);
     if (LEN(m) > Math.max(1.5 * LEN(en), LEN(en) + 12)) bad(`${where} [${lang}] 長すぎる（${LEN(m)} / en ${LEN(en)}）: ${m}`);
     else if (LEN(m) > Math.max(1.3 * LEN(en), LEN(en) + 10)) { warn++; WL[lang] = (WL[lang] || 0) + 1; }
     if (lang === 'zh-TW') { const c = [...m].find(ch => SIMP.includes(ch)); if (c) bad(`${where} [zh-TW] 簡体字「${c}」: ${m}`); }
@@ -45,7 +53,9 @@ function walk(v, m, where, lang) {
   if (Array.isArray(v)) { v.forEach((x, i) => walk(x, Array.isArray(m) ? m[i] : undefined, where + '[' + i + ']', lang)); return; }
   if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { if (k === 'chk' || k === 'pos' || k === 'ok') continue; walk(x, m && typeof m === 'object' ? m[k] : undefined, where + '.' + k, lang); }
 }
+if (require.main === module) {
 const ls = D.filter(L => CATS.has(L.cat));
 for (const l of L12) for (const L of ls) walk({ title: L.title, point: L.point, stages: L.stages }, (O[l] || {})[L.id], L.id, l);
 console.log(`lesson-l10n-quality-db: ${ls.length} レッスン × 12言語、文 ${leaves}、NG ${err}、長め（英語の1.3倍超）${warn}`, JSON.stringify(WL));
 process.exit(err ? 1 : 0);
+}

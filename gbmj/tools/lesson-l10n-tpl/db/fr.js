@@ -24,7 +24,7 @@ module.exports = K => {
   };
   const cn = o => o.k === 'pon' ? 'pung' : `chow avec ${tl(o.use)}`;
   const win = n => n === 0 ? 'aucune tuile ne gagne' : n === 1 ? '1 tuile gagne' : n + ' tuiles gagnent';
-  return {
+  const D = {
     op: k => OP[k % 6], sp: ' ',
     seat: (seat, round) => `Tour ${W[round] === 'Est' ? 'd\'Est' : W[round] === 'Ouest' ? 'd\'Ouest' : 'du ' + W[round]}, vous êtes ${W[seat]}${seat === 0 ? ' (donneur)' : ''}. `,
     pts: n => n === 1 ? '1 pt' : n + ' pts', ypts: n => n === 1 ? '1 pt' : n + ' pts', tiles: T,
@@ -118,7 +118,7 @@ module.exports = K => {
     'y1.t': 'Paiement sur défausse', 'y1.p': 'Celui qui défausse : points + 8 ; les autres : 8',
     'y2.t': 'Paiement en pioche', 'y2.p': 'Les trois : points + 8',
     'y3.t': 'Fausse victoire et priorité', 'y3.p': 'Une fausse victoire coûte 30',
-    'y4.t': 'Donneur, nulles et classement', 'y4.p': 'Pas de paiement sur une nulle, le donneur change à chaque main, scores à partir de 0, points de classement 4-2-1-0',
+    'y4.t': 'Donneur, mains nulles et classement', 'y4.p': 'Pas de paiement en cas de main nulle, le donneur change à chaque main, scores à partir de 0, points de classement 4-2-1-0',
     'y.y1.0.say': p => `Vous gagnez une main à ${P(p)} sur la défausse du joueur de droite. Combien paie-t-il ?`,
     'y.y1.0.m0': 'Vous oubliez la base de 8 : celui qui défausse paie points + 8.', 'y.y1.0.m1': 'C\'est ce que vous touchez des trois.', 'y.y1.0.m2': 'Rien n\'est doublé ici.',
     'y.y1.1.say': p => `Vous gagnez une main à ${P(p)} sur la défausse du joueur d'en face. Combien touchez-vous en tout ?`,
@@ -164,10 +164,10 @@ module.exports = K => {
     'y.y3.4.good': 'Le joueur de gauche joue juste après celui d\'en face. Même à trois, seul le premier dans l\'ordre gagne.', 'y.y3.4.bad': 'Un seul gagne : le premier dans l\'ordre après celui qui défausse.',
     'y.y3.4.w0': 'Après celui d\'en face vient le joueur de gauche, puis vous : le joueur de gauche gagne.', 'y.y3.4.w1': 'Le joueur de droite est le dernier après celui d\'en face ; le joueur de gauche gagne.',
     'y.y4.0.say': 'Le mur est épuisé. Vous êtes prêt ; les trois autres non. Combien recevez-vous ?', 'y.y4.0.o0': 'Aucun point ne bouge', 'y.y4.0.o1': '1 de chaque joueur non prêt', 'y.y4.0.o2': '8 de chaque joueur non prêt',
-    'y.y4.0.good': 'Une main nulle n\'échange aucun point. Pas de pénalité pour ne pas être prêt.', 'y.y4.0.bad': 'Aucun point ne bouge sur une nulle.',
+    'y.y4.0.good': 'Une main nulle n\'échange aucun point. Pas de pénalité pour ne pas être prêt.', 'y.y4.0.bad': 'Main nulle : aucun point ne bouge.',
     'y.y4.0.w1': 'Cette pénalité vient du riichi ; ici une nulle ne paie rien.', 'y.y4.0.w2': 'Personne n\'a gagné : pas de base de 8 non plus.',
     'y.y4.1.say': 'Le donneur (Est) a gagné. Qui donne la main suivante ?', 'y.y4.1.o0': 'Le même joueur à nouveau', 'y.y4.1.o1': 'Le joueur de droite', 'y.y4.1.o2': 'Le joueur de gauche',
-    'y.y4.1.good': 'Pas de donne répétée : le donneur change à chaque main, victoire ou nulle.', 'y.y4.1.bad': 'La donne passe à droite à chaque main.',
+    'y.y4.1.good': 'Pas de donne répétée : le donneur change à chaque main, victoire ou main nulle.', 'y.y4.1.bad': 'La donne passe à droite à chaque main.',
     'y.y4.1.w0': 'Pas de donne répétée ici ; elle avance toujours.', 'y.y4.1.w2': 'La donne suit l\'ordre du jeu : elle passe à droite (Sud vient après Est).',
     'y.y4.2.say': 'Dans ce jeu, la partie se termine : vous 30, le joueur de droite 30, en face −10, à gauche −50. Combien de points de classement avez-vous ?',
     'y.y4.2.good': 'Dans ce jeu, à score égal, même place : vous et le joueur de droite êtes 1ers avec 4, et en face est 3e avec 1 (certains tournois partagent les points).', 'y.y4.2.bad': 'Dans ce jeu, à score égal, même place.',
@@ -179,4 +179,9 @@ module.exports = K => {
     'y.y4.4.good': 'Points de classement : 1er 4, 2e 2, 3e 1, 4e 0. Le 2e reçoit 2.', 'y.y4.4.bad': 'Points de classement : 4, 2, 1, 0.',
     'y.y4.4.w0': '1, c\'est pour le 3e ; le 2e reçoit 2.', 'y.y4.4.w2': '4, c\'est pour le 1er ; le 2e reçoit 2.',
   };
+  // typographie : espace insécable avant ! ? : ; (et pas d'espace simple)
+  const nb = s => s.replace(/ ([!?:;])/g, '\u00a0$1');
+  const out = {}; for (const [k, v] of Object.entries(D)) out[k] = typeof v === 'function' ? (...a) => nb(v(...a)) : nb(v);
+  out.sp = ' ';
+  return out;
 };
