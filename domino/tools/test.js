@@ -101,6 +101,24 @@ ok(E.RULES.draw.target[2] === 100 && E.RULES.draw.target[3] === 61, 'A1 targets'
   for (let k = 0; k < 200; k++) { const M = E.newMatch({ rule: 'draw', players: 2 }); const G = E.newHand(M, R); while (!G.over) { if (G.log.length > 3) { const S = AI.sample(G, G.turn, R); const cnt = S.hands.map(h => h.length).join() === G.hands.map(h => h.length).join() && S.bone.length === G.bone.length; const all = new Set([...S.hands.flat(), ...S.bone, ...E.placed(G).map(p => p.id)]); if (!cnt || all.size !== 28) bad++; } E.apply(G, AI.choose(G, 8, R)); } }
   ok(bad === 0, 'B3 samples keep the counts and the 28 tiles (' + bad + ')'); }
 
+/* A7 — the free-draw option (Draw, pagat): drawing allowed with a playable tile, never on the lead, the last two stay; the
+   beliefs ignore a free draw; random games finish and the AI (every level) answers legally */
+{ const R = E.rng(91); let lead = 0, keep = 0, offer = 0, viol = 0, n = 0, stuck = 0, illegal = 0;
+  for (let k = 0; k < 600; k++) { const M = E.newMatch({ rule: 'draw', players: 2 + (k % 3), free: true }); if (k % 2) M.hand = 1; const G = E.newHand(M, R); let g = 0;
+    while (!G.over && g++ < 400) { const L = E.legal(G);
+      if (!G.root && L.some(m => m.t === 'draw')) lead++;
+      if (L.some(m => m.t === 'draw') && G.bone.length <= 2) keep++;
+      if (L.some(m => m.t === 'play') && L.some(m => m.t === 'draw')) offer++;
+      const me = G.turn, B = AI.beliefs(G, me); for (let s = 0; s < G.n; s++) if (s !== me) for (const id of G.hands[s]) { n++; if (B[s].every(q => q.f & E.tmask(id))) viol++; }
+      const m = k % 5 === 0 ? AI.choose(G, 1 + (k % 20), R, { budget: 30 }) : L[Math.floor(R() * L.length)];
+      if (!L.some(x => x.t === m.t && x.id === m.id && x.k === m.k)) illegal++;
+      E.apply(G, m); E.settle(M); }
+    if (!G.over) stuck++; }
+  ok(lead === 0, 'A7 no free draw on the lead (' + lead + ')'); ok(keep === 0, 'A7 the last two tiles stay (' + keep + ')');
+  ok(offer > 100, 'A7 the free draw is offered (' + offer + ')'); ok(viol === 0, 'A7 beliefs ignore free draws (' + viol + ' of ' + n + ')');
+  ok(stuck === 0 && illegal === 0, 'A7 games finish, AI moves legal (' + stuck + ', ' + illegal + ')');
+  const M0 = E.newMatch({ rule: 'block', players: 2, free: true }); ok(!M0.free, 'A7 the option is the Draw game only'); }
+
 /* A6 — the long random run (every rule and number of players), and C4 — the layout never overlaps */
 { const R = E.rng(2026); let stuck = 0, badTiles = 0, hands = 0, overlap = 0; const combos = [['draw', 2], ['draw', 3], ['draw', 4], ['block', 2], ['block', 3], ['block', 4], ['fives', 2], ['fives', 3], ['fives', 4], ['partner', 4]];
   const t0 = Date.now();

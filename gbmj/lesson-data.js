@@ -424,6 +424,37 @@ const all = () => RULES.concat(drills());
 function find(id) { return all().find(x => x.id === id) || null; }
 function after(id) { const L = all(), i = L.findIndex(x => x.id === id); return i >= 0 && i + 1 < L.length ? L[i + 1].id : null; }
 function nextOpen(rec) { const L = all(); const x = L.find(y => !(rec[y.id] && rec[y.id].pass)); return (x || L[0]).id; }
-window.GBLessonData = { RULES, CATS, find, after, nextOpen, all, lessons: drills };
+/* ほかの12言語（2026-11-30）：文は { ja, en } のまま、言語ごとの重ね書き gbmj/lesson-l10n/rules-<lang>.js（手で訳したルールコース・CATS）と
+   drills-<lang>.js（gen-lessons.js が作るレッスン）を読み、各レッスンと同じ形の MIRROR（文の葉だけ文字列）を歩いて textObj[lang] に入れる。
+   ファイルの中身：(window.GBLessonL10N = …)['<lang>'] = Object.assign(…, { '<lessonId>': MIRROR, _cats: { catId: { name, desc } } })。
+   ない葉・ないファイル（404）は英語のまま。l10n(lang) は Promise（ja・en は何も読まない）。版は L10N_V（訳を直したら上げる）。 */
+const L10N_V = { rules: 1, drills: 1 };
+const BASE = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '');
+const l10nP = {};
+const isTx = o => o && typeof o === 'object' && typeof o.en === 'string';
+function graft(o, m, lang) {   // (m の文字列の葉を、o の同じ場所の { ja, en } に lang として足す)
+  if (!o || !m || typeof m !== 'object') return;
+  for (const k of Object.keys(m)) {
+    const v = m[k], x = o[k];
+    if (typeof v === 'string') { if (isTx(x)) x[lang] = v; else if (Array.isArray(o) && isTx(o[+k])) o[+k][lang] = v; }
+    else if (v && typeof v === 'object' && x && typeof x === 'object') graft(x, v, lang);
+  }
+}
+function applyL10n(lang) {
+  const M = window.GBLessonL10N && window.GBLessonL10N[lang]; if (!M) return;
+  for (const L of all()) if (M[L.id]) graft(L, M[L.id], lang);
+  if (M._cats) for (const c of CATS) if (M._cats[c.id]) graft(c, M._cats[c.id], lang);
+}
+function loadJs(src) {
+  return new Promise(res => { if (typeof document === 'undefined') return res(); const el = document.createElement('script'); el.src = src; el.onload = el.onerror = () => res(); document.head.appendChild(el); });
+}
+function l10n(lang) {
+  if (!lang || lang === 'ja' || lang === 'en') return Promise.resolve();
+  const k = lang + ':' + drills().length;   // (レッスンの一覧があとから読まれたら、もう一度重ねる)
+  return l10nP[k] || (l10nP[k] = Promise.all(['rules', 'drills'].map(f => window.GBLessonL10N && window.GBLessonL10N[lang] && window.GBLessonL10N[lang]['_' + f] ? null
+    : loadJs(BASE + 'lesson-l10n/' + f + '-' + lang + '.js?v=' + L10N_V[f]).then(() => { const M = window.GBLessonL10N && window.GBLessonL10N[lang]; if (M) M['_' + f] = 1; })))
+    .then(() => applyL10n(lang)));
+}
+window.GBLessonData = { RULES, CATS, find, after, nextOpen, all, lessons: drills, l10n, applyL10n, L10N_V };
 if (typeof module !== 'undefined' && module.exports) module.exports = window.GBLessonData;
 })();

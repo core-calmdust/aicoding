@@ -60,6 +60,25 @@ if (what === 'all' || what === 'lessons') {
   console.log(`lessons: ${window.DOMINO_LS.length} lessons, ${n} positions checked`);
 }
 
+if (what === 'all' || what === 'mtpuzzles') {
+  // メキシカン・トレイン puzzles: the least par is the stored one, the answers are the solver's, and playing an answer against the
+  // solver's defence always goes out within the par
+  const MX = require('../mexican.js'), SV = require('../mexsolver.js'); require('../mexpuzzles-data.js');
+  const P = window.DOMINO_MTPZ || []; let played = 0;
+  const setup = p => { const M = MX.newMatch({ players: p.n }); M.rounds = [p.eng]; const G = MX.newHand(M, null, { hands: p.hands, bone: [], first: 0 }); G.trains = p.trains.map((T, k) => { let end = p.eng; const tiles = T.t.map(([id, o]) => { const x = MX.other(id, o); end = x; return { id, o, x }; }); return { tiles, end, mark: !!T.m, own: k < p.n ? k : -1 }; }); return G; };
+  for (const p of P) {
+    const G = setup(p);
+    if (SV.minPar(G, p.par + 1) !== p.par) fail(p.id, 'par is not the least');
+    const good = SV.rank(G, p.par).filter(r => r.ok).map(r => [r.m.id, r.m.k]);
+    if (!same(good, p.ans)) fail(p.id, 'answers differ from the solver');
+    if (good.length * 2 > MX.legal(G).filter(m => m.t === 'play').length) fail(p.id, 'more than half work');
+    // play it out: my first winning move each turn, the solver's defence
+    let turns = 0, g = 0; while (!G.over && g++ < 200) { if (G.turn === 0) { const r = SV.rank(G, p.par - turns).find(x => x.ok); if (!r) break; MX.apply(G, r.m); if (G.over || G.turn !== 0) turns++; } else MX.apply(G, SV.reply(G, p.par - turns)); }
+    if (!(G.over && G.res.out === 0 && turns <= p.par)) fail(p.id, 'the answer does not go out within par'); else played++;
+  }
+  console.log(`mt puzzles: ${P.length} checked, ${played} played out within par`);
+}
+
 if (what === 'all' || what === 'i18n') {
   require('../i18n.js'); require('../i18n-more.js');
   const ph = s => [...String(s).matchAll(/\{\w+\}|\[\d\|\d\]/g)].map(m => m[0]).sort().join(' ');

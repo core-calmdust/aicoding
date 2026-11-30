@@ -276,7 +276,9 @@ function apply(LS) {
   for (const k in SCRIPT_EN) set(k, null, SCRIPT_EN[k]);
 }
 // ---------------------------------------------------------------- the guide
-const GUIDE = { ja: 'クジャクパイ', en: 'Peacotile', img: '../images/atlas/av/peacock-0.webp' };
+const GUIDE = { ja: 'クジャクパイ', en: 'Peacotile', img: '../images/atlas/av/peacock-0.webp',
+  // (2026-11-30) his name in each language, as the Atlas names him (atlas/art.js)
+  name: { "ja": "クジャクパイ", "en": "Peacotile", "zh": "孔雀牌", "zh-TW": "孔雀牌", "ko": "공작패", "es": "Pavofichas", "fr": "Paontuile", "pt": "Pavopeça", "de": "Pfauenstein", "ru": "Павлиноплитка", "tr": "Tavuskoşu Taşı", "id": "Meraktile", "hi": "मोरटाइल", "ar": "طاووس البلاط" } };
 
 root.KJVoice = { voice, MARK, GUIDE, plain, SCRIPT, apply };
 if (root.MJLessons) apply(root.MJLessons);
