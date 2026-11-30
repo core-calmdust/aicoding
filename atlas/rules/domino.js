@@ -171,9 +171,26 @@
       const s = G.turn, id = m.id; D.apply(G, m); G.turn = 0;
       const W = where(false), g = mesh(id), P2 = target(id, W[id]), p0 = g.position.clone(), q0 = g.quaternion.clone(), d = p0.distanceTo(P2.p);
       SFX.lift(); busy = true; clearMarks();
-      anim(Math.min(600, 340 + d * 26), k => { const e = ez(k), h = Math.sin(Math.PI * k) * (.55 + d * .06); g.position.lerpVectors(p0, P2.p, e); g.position.y += h; g.quaternion.slerpQuaternions(q0, P2.q, Math.min(1, e * 1.25)); shadows(); },
-        () => { g.position.copy(P2.p); g.quaternion.copy(P2.q); SFX.click(); layOut(false, 260); later(() => { busy = false; done && done(); }, 280); });
+      // the same flight as a real game (atlas/games/domino.js fly): an arc, the shadow sharpening as it comes down, a click and a
+      // little bounce on landing (2026-11-30: the lessons look like the game)
+      const top = .55 + d * .06, sh = g.userData.sh;
+      anim(Math.min(620, 340 + d * 26), k => { const e = ez(k), h = Math.sin(Math.PI * Math.min(1, k * 1.05)) * top; g.position.lerpVectors(p0, P2.p, e); g.position.y += h * (1 - k * .15); g.quaternion.slerpQuaternions(q0, P2.q, Math.min(1, e * 1.25));
+        sh.position.set(g.position.x, Y + .002, g.position.z); sh.visible = true; sh.material.opacity = .14 + .2 * (1 - h / Math.max(.01, top)); sh.scale.setScalar(1 + h * .5); },
+        () => { g.position.copy(P2.p); g.quaternion.copy(P2.q); sh.scale.setScalar(1); sh.material.opacity = .32; SFX.click();
+          const ax = new TH.Vector3(Math.random() - .5, 0, Math.random() - .5).normalize();
+          anim(150, k => { g.position.y = P2.p.y + Math.sin(k * Math.PI) * .028 * (1 - k); g.quaternion.copy(P2.q).multiply(new TH.Quaternion().setFromAxisAngle(ax, Math.sin(k * Math.PI * 2) * .035 * (1 - k))); },
+            () => { g.position.copy(P2.p); g.quaternion.copy(P2.q); layOut(false, 260); later(() => { busy = false; done && done(); }, 280); }); });
       void s;
+    }
+    // a right answer: two rings of light spread from the tile and a few sparks rise (the game's scoring glow)
+    let cheers = 0;
+    function cheer(id) {
+      const g = meshes[id]; if (!g) return; cheers++;
+      const mk = (col, r0) => { const m = new TH.Mesh(new TH.RingGeometry(r0, r0 + .05, 40), new TH.MeshBasicMaterial({ color: col, transparent: true, opacity: .9, depthWrite: false, side: TH.DoubleSide, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.y = X.TH + .006; m.renderOrder = 4; g.add(m); return m; };
+      const rs = [mk(0x3df59a, .35), mk(0xffd35c, .25)];
+      const sp = []; for (let i = 0; i < 8; i++) { const q = new TH.Mesh(new TH.OctahedronGeometry(.045, 0), new TH.MeshBasicMaterial({ color: i % 2 ? 0xffd35c : 0xffffff, transparent: true, depthWrite: false, toneMapped: false })); const a = i / 8 * Math.PI * 2; q.userData.v = [Math.cos(a) * .9, 1.4 + (i % 3) * .3, Math.sin(a) * .9]; q.position.set(0, X.TH + .1, 0); q.renderOrder = 4; g.add(q); sp.push(q); }
+      anim(720, k => { rs.forEach((m, i) => { const sc = 1 + k * (2.6 + i); m.scale.set(sc, sc, sc); m.material.opacity = .9 * (1 - k); }); sp.forEach(q => { const [vx, vy, vz] = q.userData.v; q.position.set(vx * k * .6, X.TH + .1 + vy * k * .6 - k * k * .5, vz * k * .6); q.rotation.y += .2; q.material.opacity = 1 - k; }); },
+        () => { [...rs, ...sp].forEach(m => { g.remove(m); m.geometry.dispose(); m.material.dispose(); }); });
     }
     function hitTile(e, ids, rad) { let best = null; for (const id of ids) { const g = meshes[id]; if (!g) continue; const q = T3.project(g.position.x, g.position.z, g.position.y), d = Math.hypot(q.x - e.clientX, q.y - e.clientY); if (d < rad && (!best || d < best.d)) best = { id, d }; } return best && best.id; }
     const px = () => { const a = T3.project(0, 0, Y), b = T3.project(X.TL, 0, Y); return Math.max(26, Math.hypot(a.x - b.x, a.y - b.y)); };
@@ -199,7 +216,7 @@
     // a lesson's answer: the right play goes down (and the reason is said); a wrong one stays in the hand, the answer glows gold
     function lessonPlay(m) {
       const r = LS.judge(step, G, m); sel = -1;
-      if (r.ok) { fly(m, () => { played = true; clearMarks(); say(r.say); SFX.chime(); buttons(); autoNext(); }); }
+      if (r.ok) { fly(m, () => { played = true; clearMarks(); say(r.say); SFX.chime(); cheer(m.id); buttons(); autoNext(); }); }
       else { played = true; clearMarks(); SFX.nope(); say(r.say); const a = r.ans; if (a != null) ring(a, goldM); pulseOn = true; pulse(); buttons(); }
     }
     function drawOne() {
@@ -262,7 +279,7 @@
     requestAnimationFrame(() => el.classList.add('on'));
     if (!LS) try { localStorage.setItem('aicoding-domino-rules-seen', '1'); } catch (e) {}
     later(() => go(0), 300);
-    const dbg = { step: () => step, played: () => played, G: () => G, proj: id => { const g = meshes[id]; return g && T3.project(g.position.x, g.position.z, g.position.y); }, ghosts: () => ghosts.map(g => T3.project(g.position.x, g.position.z, g.position.y)), go };
+    const dbg = { step: () => step, played: () => played, G: () => G, proj: id => { const g = meshes[id]; return g && T3.project(g.position.x, g.position.z, g.position.y); }, ghosts: () => ghosts.map(g => T3.project(g.position.x, g.position.z, g.position.y)), go, cheers: () => cheers };
     window.__dmRules = dbg;
     return {
       stop() { stopped = true; pulseOn = false; clearInterval(typeT); clearTimeout(flashT); if (toastEl) toastEl.remove(); timers.forEach(clearTimeout); ctx.el.removeEventListener('click', onClick); document.removeEventListener('keydown', onKey, true); removeEventListener('resize', onResize); el.remove(); glowM.dispose(); goldM.dispose(); ringGeo.dispose(); if (window.__dmRules === dbg) delete window.__dmRules; },

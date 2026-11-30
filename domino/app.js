@@ -117,8 +117,9 @@ function loop() {
   if (L[0].t === 'draw') { sched(() => doAct(L[0]), 320); return; }
   sched(() => {
     const lv = S.PZ ? 20 : paired() && g.turn === 2 ? Math.max(S.lvl, 12) : S.lvl;
-    const m = S.PZ ? S.PZ.reply(E, AI, g) : (window.DmLessons && S.mode === 'lesson' && DmLessons.reply) ? DmLessons.reply(g) : AI.choose(g, lv, Math.random, { budget: 700 });
-    doAct(m);
+    if (S.PZ || (window.DmLessons && S.mode === 'lesson' && DmLessons.reply)) { doAct(S.PZ ? S.PZ.reply(E, AI, g) : DmLessons.reply(g)); return; }
+    const h0 = g.log.length;
+    (AI.chooseAsync ? AI.chooseAsync(g, lv, { budget: 700 }) : Promise.resolve(AI.choose(g, lv, Math.random, { budget: 700 }))).then(m => { if (G() === g && !g.over && g.log.length === h0) doAct(m); });
   }, 380 + Math.random() * 260);
 }
 function doAct(m, fromEl) {
@@ -317,7 +318,7 @@ function coachSoon() {
   const g = G(); if (!set.coach || !g || g.turn !== 0 || g.over || S.mode === 'rated' || S.mode === 'puzzle' || S.mode === 'lesson') return;
   const P = E.legal(g); if (P[0].t !== 'play' || P.length < 2) return;
   const key = coachKeyOf(g); if (S.coach && S.coach.key === key) return;
-  clearTimeout(coachT); coachT = setTimeout(() => { if (G() !== g || coachKeyOf(g) !== key) return; const R = AI.rank(g, { n: 48, budget: 450 }); S.coach = { key, R }; renderSide(); }, 60);
+  clearTimeout(coachT); coachT = setTimeout(() => { if (G() !== g || coachKeyOf(g) !== key) return; (AI.rankAsync ? AI.rankAsync(g, { n: 48, budget: 450 }) : Promise.resolve(AI.rank(g, { n: 48, budget: 450 }))).then(R => { if (G() !== g || coachKeyOf(g) !== key) return; S.coach = { key, R }; renderSide(); }); }, 60);
 }
 function whyOf(g, m) {
   const out = [], rest = g.hands[0].filter(x => x !== m.id), ne = AI.afterEnds(g, m), nm = ne.reduce((q, e) => q | (1 << e.v), 0);
@@ -367,7 +368,10 @@ document.addEventListener('click', e => { const o = e.target.closest && e.target
 function hintMe() {
   const g = G(); if (!g || g.turn !== 0 || S.busy || g.over || S.mode === 'rated') return;
   const L = E.legal(g); if (L[0].t !== 'play') { toast(L[0].t === 'draw' ? t('hint.draw') : t('st.pass')); return; }
-  const R = S.PZ ? S.PZ.hint(E, AI, g) : S.mode === 'lesson' && window.DmLessons ? DmLessons.hint(g) : AI.rank(g, { n: 60, budget: 700 });
+  if (!S.PZ && !(S.mode === 'lesson' && window.DmLessons) && AI.rankAsync) { const h0 = g.log.length; AI.rankAsync(g, { n: 60, budget: 700 }).then(R => { if (G() === g && g.log.length === h0) showHint(g, R); }); return; }
+  showHint(g, S.PZ ? S.PZ.hint(E, AI, g) : S.mode === 'lesson' && window.DmLessons ? DmLessons.hint(g) : AI.rank(g, { n: 60, budget: 700 }));
+}
+function showHint(g, R) {
   const m = R && R[0] && R[0].m; if (!m) return;
   S.hint = m.id; S.sel = m.id; render(); toast(t('hint.best'));
 }

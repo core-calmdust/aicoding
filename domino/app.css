@@ -1507,3 +1507,13 @@ html body.pk.dm .brand-l a.series{font-size:12px!important}
 .pk.dm .infobar small,.pk.dm .infobar em,.pk.dm .pl-badge{font-size:12px}
 .pk.dm .hb .hb-info small,.pk.dm .hb .hb-info em,.pk.dm .ss small,.pk.dm .sg em{font-size:12px!important}
 .pk.dm .card h3 small{font-size:12px!important}
+/* phones held upright (2026-11-30): the seven menu buttons in two rows (4 + 3), icon beside the label, so every label stays
+   at 12px or more in every language (one row of seven squeezed German "Aufgeben" down to 8.5px) */
+@media (max-width:520px) and (orientation:portrait){
+  .pk.dm .controls{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px 5px}
+  .pk.dm .controls .btn{grid-column:span 3;flex-direction:row;gap:4px;height:36px;font-size:12px;padding:0 4px}
+  .pk.dm .controls .btn:nth-child(n+5){grid-column:span 4}
+  .pk.dm .controls .btn svg{width:17px;height:17px;flex:0 0 17px}
+  .pk.dm .controls .btn span{letter-spacing:-.02em;font-size:12px!important}
+}
+.pk.dm .m-tabs button span{font-size:12px!important;white-space:nowrap}

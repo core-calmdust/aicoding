@@ -73,7 +73,7 @@
     const board = T3.MODELS.domino(true); T3.show('domino', board);
     const U = board.userData, Y = U.top, set = X.setNow();
     const W = X.MW + .7, Dd = X.MD + .7;
-    const baseFit = () => innerHeight > innerWidth * 1.15 ? { w: W - 1.2, d: Dd + 1.4, y: Y + .2, pitch: 1.12 } : { w: W - .2, d: Dd + .2, y: Y + .2, pitch: 1.06 };
+    const baseFit = () => innerHeight > innerWidth * 1.15 ? { w: W + 1.7, d: Dd + 1.4, y: Y + .2, pitch: 1.12 } : { w: W - .2, d: Dd + .2, y: Y + .2, pitch: 1.06 };
     if (T3.fit) T3.fit(baseFit());
     const css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css);
     // seats round the table: you at the near edge; the next player on your left (clockwise), the Latin partnership game the
@@ -279,8 +279,9 @@
       later(() => {
         if (L[0].t === 'draw') { commit(L[0]); return; }
         const lv = PZ ? 20 : (paired && G.turn === 2 ? Math.max(level, 12) : level);
-        const m = PZ ? PZ.reply(D, AI, G) : AI.choose(G, lv, Math.random, { budget: 700 });
-        commit(m);
+        if (PZ) { commit(PZ.reply(D, AI, G)); return; }
+        const g0 = G, h0 = G.log.length;
+        (AI.chooseAsync ? AI.chooseAsync(G, lv, { budget: 700 }) : Promise.resolve(AI.choose(G, lv, Math.random, { budget: 700 }))).then(m => { if (!stopped && !over && G === g0 && G.log.length === h0) commit(m); });
       }, 260 + Math.random() * 220);
     }
     async function doDraw() { if (busy || !G || G.turn !== 0) return; const L = D.legal(G); if (L[0].t !== 'draw') return; commit(L[0]); }
@@ -378,7 +379,7 @@
       canHint: () => mode !== 'rated' && !busy && !over && G && G.turn === 0 && myPlays().length > 1,
       hint() {
         if (!api.canHint()) return Promise.resolve(false);
-        return new Promise(res => setTimeout(() => { const R = PZ ? PZ.hint(D, AI, G) : AI.rank(G, { n: 60, budget: 900 }); const b = R[0] && R[0].m; if (b) { hintId = b.id; sel = b.id; showMarks(); toast(t('hint.best')); } res(true); }, 30));
+        const g0 = G, h0 = G.log.length; return (PZ ? Promise.resolve(PZ.hint(D, AI, G)) : AI.rankAsync ? AI.rankAsync(G, { n: 60, budget: 900 }) : Promise.resolve(AI.rank(G, { n: 60, budget: 900 }))).then(R => { if (G !== g0 || G.log.length !== h0) return false; const b = R[0] && R[0].m; if (b) { hintId = b.id; sel = b.id; showMarks(); toast(t('hint.best')); } return true; });
       },
       canResign: () => !stopped && !over && !!G && !PZ,
       resign() { finishMatch(true); },
