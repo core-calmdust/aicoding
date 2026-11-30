@@ -124,7 +124,7 @@ module.exports = K => {
     'v.lone': (J, d, k) => `${tT(J)} yalnız görünür, ama atılırsa ${kal(d)} (${keep(k)}).`,
     'v.s0': (J, k, n, u) => `${tT(J)} atılsa da ${k.r ? 'hazırsın' : kalir(k.d)}, ama sadece ${uk(n, k.r)} kalır (${orT(k.A)} atılırsa ${u}).`,
     'v.s1': (sd, J, k, n, df) => `${sd ? isS(sd) + '. ' : `${t(J)}: `}Atsan da ${k.r ? 'hazırsın' : kalir(k.d)}, ama ${orT(k.A)} atılırsa ${df} taş daha fazla kalır.`,
-    'm.same': (J, n, u, r) => `${tT(J)} de yakın, ama ${u} taşa karşı ${uk(n, r)} bırakır.`,
+    'm.same': (J, n, u, r) => `${tT(J)} da yakın, ama ${u} taşa karşı ${uk(n, r)} bırakır.`,
     'm.worse': (J, d) => `${tT(J)} atılırsa ${kal(d)}.`,
     'h.vw': (i, Kp, C, kn, f2) => { const KN = { d: 'bir ejderha', r: 'turun rüzgârı', s: 'kendi yer rüzgârın' }[kn];
       return [`${t(Kp)} ve ${t(C)} ikisi de tek onur taşı, ama ${tT(Kp)} ${KN}: pung olursa ${F(f2)} (2) getirir. ${tT(C)} misafir rüzgâr; pung olsa da sadece 1 eder, o yüzden önce o gider.`,

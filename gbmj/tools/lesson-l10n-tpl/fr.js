@@ -120,10 +120,10 @@ module.exports = K => {
     'v.s1': (sd, J, k, n, df) => `${sd ? isS(sd) + '. ' : `${t(J)} : `}En la jetant, vous restez ${st(k.d)}, mais ${or(k.A)} en laisse ${df} de plus.`,
     'm.same': (J, n, u, r) => `${t(J)} est tentante, mais elle laisse ${uk(n, r)} contre ${u}.`,
     'm.worse': (J, d) => `Jeter ${t(J)} vous fait retomber ${st(d)}.`,
-    'h.vw': (i, Kp, C, kn, f2) => { const KN = { d: 'un dragon', r: 'le vent du tour', s: 'votre vent de place' }[kn];
+    'h.vw': (i, Kp, C, kn, f2) => { const KN = { d: 'un dragon', r: 'le vent du tour', s: 'votre vent de siège' }[kn];
       return [`${t(Kp)} et ${t(C)} sont deux honneurs isolés, mais ${t(Kp)} est ${KN} : en pung, il rapporte ${F(f2)} (2). ${t(C)} est un vent invité, qui ne vaut que 1 en pung : il part en premier.`,
         `Autant de tuiles utiles, valeur différente : ${KN} ${t(Kp)} donne ${F(f2)} (2) en pung, le vent invité ${t(C)} seulement 1. Gardez ${t(Kp)}.`][i]; },
-    'h.vwWhy': (Kp, kn, f2) => `${t(Kp)} est tout aussi isolé, mais c'est ${{ d: 'un dragon', r: 'le vent du tour', s: 'votre vent de place' }[kn]} : un pung ajouterait ${F(f2)} (2), alors gardez-le.`,
+    'h.vwWhy': (Kp, kn, f2) => `${t(Kp)} est tout aussi isolé, mais c'est ${{ d: 'un dragon', r: 'le vent du tour', s: 'votre vent de siège' }[kn]} : un pung ajouterait ${F(f2)} (2), alors gardez-le.`,
     'h.e1two': (A, v) => [`${and(A)} sont deux honneurs isolés : l'un ou l'autre peut partir.`, `Deux honneurs isolés : ${and(A)} ont chacun besoin de deux autres, donc l'un ou l'autre peut partir.`][v],
     'h.e1one': (T, v) => [`${t(T)} est un honneur isolé : il lui faut deux tuiles identiques pour faire une combinaison.`, `Les honneurs ne font pas de chows, donc le ${t(T)} isolé est la tuile la moins utile.`, `${t(T)} ne se relie à rien. Lâchez-le plutôt que d'attendre un double.`, `Une tuile numérotée a des voisines ; l'honneur ${t(T)} ne s'associe qu'avec lui-même.`][v],
     'h.e2mid': (J, pen, a0) => `Même la tuile du bord ${t(J)} compte quand elle forme l'attente au bord ${tl(pen)} ; elle apporte plus que la ${t(a0)} isolée, donc cette fois c'est la tuile du milieu qui part.`,
