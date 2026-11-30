@@ -24,7 +24,7 @@ module.exports = K => {
     73: '1, 9 veya rüzgâr pung\'ı; tur ve yer rüzgârının kendi fanı var', 75: 'üç renkten yalnızca ikisi', 77: '12 ile 3\'ü veya 89 ile 7\'yi beklemek', 78: '13 ile 2 gibi ortayı beklemek', 79: 'çiftin taşını beklemek', 80: 'kendi çekişiyle kazanmak',
   };
   const cn = o => o.k === 'pon' ? 'Pung' : `${tl(o.use)} ile chow`;
-  const win = n => n === 0 ? 'hiçbir taş kazanmıyor' : n + ' taş kazanıyor';
+  const win = n => n === 0 ? 'kazandıran hiç taş yok' : 'kazandıran ' + n + ' taş var';
   return {
     op: k => OP[k % 6], sp: ' ',
     seat: (seat, round) => `${W[round]} turu; sen ${W[seat]}${seat === 0 ? ' (dağıtıcı)' : ''} oyuncususun. `,
@@ -43,7 +43,7 @@ module.exports = K => {
     'c6.t': 'Kazanabilir misin?', 'c6.p': 'Çiçeksiz 8 ediyor mu?',
     'c6.i': 'En önemlisi: 8 ediyor mu? Çiçekler kazancın puanına eklenir ama gereken 8\'e sayılmaz. Atılan taş mı kendi çekişi mi olduğu da puanı değiştirir (çağrısız kendi çekişi Fully Concealed Hand, 4). Fanların tek başına 8\'e ulaşıp ulaşmadığına bak.',
     'c7.t': 'Çağrılı eli saymak', 'c7.p': 'Çağrıdan sonra Concealed Hand yok',
-    'c7.i': 'Chow veya pung çağrısından sonra ne Concealed Hand (2) ne de Fully Concealed Hand (4) olur. Yalnızca kalan fanları say. Çağrılan setlerin sağ altta duruyor.',
+    'c7.i': 'Chow veya pung çağrısından sonra ne Concealed Hand (2) ne de Fully Concealed Hand (4) olur. Yalnızca kalan fanları say. Çağırdığın setler sağ altta duruyor.',
     'c8.t': 'Rüzgâr pung\'larını saymak', 'c8.p': 'Tur ve yer rüzgârı: her biri 2',
     'c8.i': 'Rüzgâr pung\'ı turun rüzgârıysa Prevalent Wind (2), senin rüzgârınsa Seat Wind (2), değilse Pung of Terminals or Honors (1) verir. Dağıtıcı Doğu, sağı Güney, karşısı Batı, solu Kuzey. Turun rüzgârı her dört elde bir değişir.',
     'c.m.fl-': n => `Burada ${FLW(n)} eklenmemiş.`,
@@ -61,7 +61,7 @@ module.exports = K => {
     'c.m.fg': (id, n, p, h) => `Burada ${F(id)}${n > 1 ? ' ×' + n : ''} (${p}) atlanmış${h ? ': ' + HINT[id] : '.'}`,
     'c.m.fn': (id, k, n) => `Burada ${F(id)} yalnızca ${['', 'bir', 'iki', 'üç'][k]} kez sayılmış; toplam ${n} tane var.`,
     'c.yn.o0': 'Fanların 8 veya fazla: kazanabilirsin', 'c.yn.o1': 'Atılan taşla da kendi çekişiyle de 8\'in altında: kazanamazsın', 'c.yn.o2': 'Fanların 8\'in altında ama çiçeklerle tamam: kazanabilirsin',
-    'c.yn.o3a': 'Fanların tam 8, ve tam 8 yetmez', 'c.yn.o3b': 'Atılan taşla yetmez ama kendi çekişiyle kazanırsın',
+    'c.yn.o3a': 'Fanların tam 8 ve tam 8 yetmez', 'c.yn.o3b': 'Atılan taşla yetmez ama kendi çekişiyle kazanırsın',
     'c.yn.flw': (n, tot) => `${FLW(n)} ile ${tot} oluyor, ama 8 sınırında yalnızca fanlar sayılır.`,
     'c.yn.ok1': (f, pts) => `Fanların: ${fl(f)} = ${pts}. Atılan taşla bile 8\'e ulaşıyor.`,
     'c.yn.ok2': (f, pts) => `Çiçekler olmadan da fanların ${pts} ediyor (${fl(f)}).`,
@@ -77,7 +77,7 @@ module.exports = K => {
     'c.yn.say': (h, w, n) => `Elin [${h}], ${t(w)} gelirse tamamlanıyor. ${t(w)} atılan taşla veya kendi çekişinle gelirse kazanabilir misin? ${FLW(n)} var.`,
     'c.yn.bad': 'Çiçekleri ayır ve fanları say.',
     'c.q.say': (ms, h, w, tsu, n) => `${ms.length ? ms.map(m => `${m.k === 'chi' ? 'Chow' : 'Pung'} ${t(m.s)}`).join(', ') + '. ' : ''}[${h}] + ${t(w)}, ${tsu ? 'kendi çekişiyle' : 'atılan taşla'}${n ? `, ${FLW(n)}` : ''}. Kaç puan?`,
-    'c.q.sum': (f, pts, n, tot) => n ? `Fan ${fl(f)} = ${pts}, artı ${FLW(n)} = ${tot}.` : `${fl(f)} = ${tot}.`,
+    'c.q.sum': (f, pts, n, tot) => n ? `Fanlar: ${fl(f)} = ${pts}, artı ${FLW(n)} = ${tot}.` : `${fl(f)} = ${tot}.`,
     'c.q.chick': ` Hiç fanı olmayan el ${F(43)} (8) olarak kazanır.`,
     'c.q.split': sp => ` Bölünüş: ${sp.join(' / ')}.`,
     'c.q.c4': n => ` Kendi çekişiyle ${F(12)} olurdu: ${n}!`,
@@ -91,8 +91,8 @@ module.exports = K => {
     'w.say': (alt, i) => (alt ? ['İki hazır olma yolu, atılan taşla 8 eden aynı sayıda taş bırakıyor. Daha çok puan getireni seç.', 'Hangisini atsan kazandıran taş sayısı aynı. Hangi taşı atınca daha büyük bekleyiş kalır?', 'Sayı aynı, o zaman puana göre seç. Her bekleyişin atılan taşla puanını karşılaştır.', 'Hangi taşı atınca daha büyük fan kalır?', 'Atılan taşla daha çok puan getiren bekleyişle hazır ol.']
       : ['Hazır olmanın birkaç yolu var. Atılan taşla 8 veya fazla eden taş en çok olacak şekilde at.', 'Hangi taşı atarsan, atılan taşla 8 eden taş en çok olur?', 'Her bekleyişin atılan taşla puanını say ve 8 eden taşı çok olanı seç.', '8\'in altındaki bekleyiş atılan taşla kazanamaz. Hangi taşı atınca kazandıran taş çoğalır?', 'Atılan taşla 8+ eden taş en çok olacak şekilde at. Büyük bir fan kalıyor mu?'])[i],
     'w.whyAlt': (x, n, det, a, A) => `${t(x)} atınca da kazandıran ${T(n)} kalıyor, ama ${K.list(det.map(d => `${t(d.w)} ${d.pts} veriyor`), ' ve ')}; ${t(a)} atınca ${new Set(A.map(d => d.pts)).size === 1 ? `${or(A.map(d => d.w))} ${A[0].pts} veriyor` : K.list(A.map(d => `${t(d.w)} (${d.pts})`), ' veya ')}.`,
-    'w.why': (x, det, n, a, An) => `${t(x)} atınca da hazırsın, ${det.length === 1 ? `ama tek bekleyiş ${t(det[0].w)} (${P(det[0].pts)})` : 'bekleyişler ' + K.list(det.map(d => `${t(d.w)} (${d.pts})`), ' ve ')}: atılan taşla 8+ için ${win(n)}. ${t(a)} atarsan ${T(An)}.`,
-    'w.good': (A, n, top, df, c4) => `Bekleyişler: ${A.map(d => `${t(d.w)} ${d.pts}${d.f.ok && d.f.form === 'pairs' ? ` (${F(19)})` : ''}${d.pts < 8 && d.tsu >= 8 ? ` (kendi çekişiyle ${d.tsu})` : ''}`).join(', ')} — atılan taşla 8+ için ${win(n)}. ${t(top.w)}: ${fl(top.f)} = ${top.pts}.${df ? ` Bunun yerine ${t(df.t)} atarsan bekleyiş ${t(df.w)}, ${df.pts} puan; fark: ${K.list(df.ids.map(F), ' ve ')}.` : ''}${c4 ? ` Üstelik ${t(c4.w)} kendi çekişiyle gelirse ${F(12)}: ${c4.tsu}!` : ''}`,
+    'w.why': (x, det, n, a, An) => `${t(x)} atınca da hazırsın, ${det.length === 1 ? `ama tek bekleyiş ${t(det[0].w)} (${P(det[0].pts)})` : 'bekleyişler ' + K.list(det.map(d => `${t(d.w)} (${d.pts})`), ' ve ')}: atılan taşla 8+ ile ${win(n)}. ${t(a)} atarsan ${T(An)}.`,
+    'w.good': (A, n, top, df, c4) => `Bekleyişler: ${A.map(d => `${t(d.w)} ${d.pts}${d.f.ok && d.f.form === 'pairs' ? ` (${F(19)})` : ''}${d.pts < 8 && d.tsu >= 8 ? ` (kendi çekişiyle ${d.tsu})` : ''}`).join(', ')} — atılan taşla 8+ ile ${win(n)}. ${t(top.w)}: ${fl(top.f)} = ${top.pts}.${df ? ` Bunun yerine ${t(df.t)} atarsan bekleyiş ${t(df.w)}, ${df.pts} puan; fark: ${K.list(df.ids.map(F), ' ve ')}.` : ''}${c4 ? ` Üstelik ${t(c4.w)} kendi çekişiyle gelirse ${F(12)}: ${c4.tsu}!` : ''}`,
     'w.bad': 'Bu taşı atınca hazır olmaya yine bir taş kalıyor. Seni hazır yapan atışları bul ve her bekleyişin atılan taşla puanını say.',
     'q.m.tsu': w => `Burada yalnızca kendi çekişiyle 8 eden ${K.list(w.map(t), ' ve ')} de sayılmış.`,
     'q.m.own': 'Burada elindeki kopyalar çıkarılmamış: onlar artık gelemez.',
@@ -111,7 +111,7 @@ module.exports = K => {
     'k.pass': 'Geç',
     'k.why': o => { const top = o.r.top; return `${cn(o)}, ${t(o.d)} at: bekleyiş ${ts(o.r.det.map(d => d.w))}, ${top.pts >= 8 ? `atılan taşla en fazla ${top.pts}; 8\'e ulaşan yalnızca ${T(o.r.g8)}` : `atılan taşla en fazla ${top.pts}: 8\'in altında`}.`; },
     'k.whyPass': a => `Geçersen hazır olmaya bir taş kalır; ${cn(a)} yapıp ${t(a.d)} atarsan hemen atılan taşla 8+ için hazırsın.`,
-    'k.goodA': (det, n, top) => `Bekleyiş ${ts(det.map(d => d.w))}: atılan taşla 8+ için ${win(n)}; ${t(top.w)} ${top.pts} veriyor (${fl(top.f)}).`,
+    'k.goodA': (det, n, top) => `Bekleyiş ${ts(det.map(d => d.w))}: atılan taşla 8+ ile ${win(n)}; ${t(top.w)} ${top.pts} veriyor (${fl(top.f)}).`,
     'k.goodB': (p, ex, et, n) => `Çağırırsan atılan taşla en fazla ${p}. Geç: ${t(ex.t)} çek ve ${t(ex.d)} at; ${t(et.w)} atılan taşla gelirse ${et.pts} (${fl(et.f)}). Bunu sağlayan ${T(n)} var.`,
     'k.kj': ' Bu kuralda çağrıdan sonra aynı taşı atmak serbest.',
     'k.say': (ms, from, x, h) => `${ms.length ? 'Çağırdıkların: ' + ms.map(m => t(m)).join(' ') + '. ' : ''}${WHO[from]} ${t(x)} attı. Elin: [${h}]. Ne yaparsın?`,

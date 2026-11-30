@@ -9,7 +9,7 @@ S: {
   homeNote: 'Kein Riichi, Dora, Fu oder Furiten. Jede Blume zählt 1 Punkt (Blumen zählen nicht für das Minimum von 8).',
   lang: 'Sprache', close: 'Schließen', settings: 'Einstellungen', sSound: 'Soundeffekte', sMusic: 'Musik', sMute: 'Stumm', sCoach: 'Coach (Ziel-Fan und Punkte jeder Wartestellung)', sFull: 'Vollbild (Taste F)',
   tGame: 'Partie', tRule: 'Regeln', start: 'Starten', ratedNote: 'Die Stärke der CPU richtet sich nach deiner Wertungszahl. Deine Platzierung verändert sie.',
-  length: 'Länge', hands: '{n} Hände', ratedFixed: 'Gewertete Partien haben 8 Hände (Ost- und Südrunde) mit den Standardregeln.', opp: 'Stärke der Gegner', rating: 'Wertung',
+  length: 'Länge', hands: '{n} Hände', ratedFixed: 'Gewertete Partien haben 8 Hände (Ost- und Süd-Runde) mit den Standardregeln.', opp: 'Stärke der Gegner', rating: 'Wertung',
   lvDesc1: 'Einsteiger: wirft oft ab, ohne auf die Hand zu schauen.', lvDesc2: 'Anfänger: verfolgt ein Fan, übersieht aber manchmal etwas.', lvDesc3: 'Mittel: plant eine Hand mit 8 Punkten und achtet auf gefährliche Gegner.',
   lvDesc4: 'Fortgeschritten: wägt Tempo und Verteidigung gut ab und ruft treffsicher.', lvDesc5: 'Experte: rechnet bis zum nächsten Zug voraus.',
   tiersT: 'Stärkestufen', rateScale: 'Lv.1 entspricht 300, Lv.20 entspricht 2100 (die gemeinsame Skala des Atlas).',

@@ -12,7 +12,7 @@ const path = require('path');
     // a returning player: no first-visit presents / tours
     await ctx.addInitScript(() => { try { if (!localStorage.getItem('__pw')) { localStorage.setItem('__pw', '1'); const W = JSON.parse(localStorage.getItem('atlas-v1') || '{}'); W.giftSkin = 1; localStorage.setItem('atlas-v1', JSON.stringify(W)); } } catch (e) {} });
     const p = await ctx.newPage(); p.setDefaultTimeout(90000);
-    const errs = []; p.on('pageerror', e => errs.push('ERR ' + e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' '))); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errs.push('console ' + m.text().slice(0, 300)); });
+    const errs = []; p.on('pageerror', e => errs.push('ERR ' + e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' '))); p.on('console', m => { if ((m.type() === 'error' || (process.env.PWWARN && m.type() === 'warning')) && !/Failed to load resource|net::ERR/.test(m.text())) errs.push('console ' + m.text().slice(0, 300)); });
     p.errs = errs; return p;
   };
   const util = { mk, shot: (p, f) => p.screenshot({ path: f }), wait: ms => new Promise(r => setTimeout(r, ms)) };

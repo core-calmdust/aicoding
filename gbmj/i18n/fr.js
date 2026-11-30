@@ -72,7 +72,7 @@ DESC: {
   52: 'Caractères, Cercles, Bambous, vents et dragons apparaissent tous dans la main.', 53: 'Les quatre combinaisons sont annoncées, et vous gagnez sur la dernière tuile (la paire) sur une défausse.',
   54: 'Deux pungs de dragons.', 55: 'Chaque combinaison et la paire contiennent un 1, un 9 ou un honneur.', 56: 'Aucune annonce (un kong caché est permis) et victoire en pioche propre (Pioche propre et Main cachée ne s\'ajoutent pas).',
   57: 'Deux kongs exposés (un kong exposé et un kong caché : 6 points).', 58: 'Gagner sur une tuile dont les trois autres exemplaires sont déjà visibles sur la table.',
-  59: 'Un pung (ou kong) de dragon.', 60: 'Un pung du vent du tour en cours.', 61: 'Un pung de votre propre vent de place (le donneur est Est).',
+  59: 'Un pung (ou kong) de dragon.', 60: 'Un pung du vent du tour en cours.', 61: 'Un pung de votre propre vent de siège (le donneur est Est).',
   62: 'Aucune annonce (un kong caché est permis) et victoire sur une défausse.', 63: 'Quatre chows et une paire de famille (sans honneurs).', 64: 'Les quatre exemplaires d\'une tuile utilisés sans faire de kong.',
   65: 'Pungs du même chiffre dans deux familles.', 66: 'Deux pungs faits sans annonce.', 67: 'Un kong caché.', 68: 'Aucun 1, aucun 9, aucun honneur.',
   69: 'Deux chows identiques dans une famille.', 70: 'Le même chow dans deux familles.', 71: 'Deux chows d\'une famille qui se suivent, comme 1-2-3 et 4-5-6.', 72: '1-2-3 et 7-8-9 dans une famille.',
