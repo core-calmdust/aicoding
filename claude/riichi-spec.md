@@ -43,8 +43,18 @@
 - 作り方：atlas/avatars/sp-boss.js（mjT・bamboo・mjNeko など）→ atlas/tools/bosses.html で描画 → images/atlas/av/boss-riichi-<n>-<t>.webp。
 - 勝つと対応するボスのアバター（SR）を進呈（最終結果画面に表示）。オンライン・観戦では出さない。
 
-## 言語
-- ゲーム画面は日本語・英語のみ（雀華と同じ）。大百科側（カード・説明・ヒストリア）は14言語。
+## 言語（2026-11-30 14言語化）
+- ゲーム画面も14言語（ja en zh zh-TW ko es fr pt de ru tr id hi ar）。ja・en は mahjong/i18n.js、ほかの12言語は `riichi/i18n/<lang>.js`（`I18N.add(l, { S, YAKU, YDESC, OL })`、追加で読み込みは上書きでなくマージ）。選んだ言語のファイルだけ読む（最初はページ読み込み中に document.write、切り替えは I18N.load で後から）。足りない言葉は英語へ。検査：`node riichi/tools/i18n-test.js`（キー・{変数}・タグ・配列の数・役・役の説明・オンラインのロビー・段位名）。
+  - S：riichi で出す文言（mahjong/i18n.js の S から雀華だけの言葉 `I18N.JANKA_ONLY`（ガチャ・キャラ・パートナー・スキル・コイン・クラウド）を除いたもの）。app.js にあった文言（ページ題 docTitle・オンライン online・CPU の強さ clTier・卓の中央の「余」leftShort・カットイン cutRiichi/cutTsumo/cutRon）も S へ移した。
+  - 役の名前：zh・zh-TW は日麻の漢字（宝牌/寶牌・断幺九/斷么九 など、zh-TW は国標麻将と同じく么・槓）、ko は韓国のリーチ麻雀の表記（리치・탕야오・핑후・역패 백…）、es・fr・pt・de・tr・id は EMA と同じローマ字（Tanyao・Pinfu・Yakuhai: Haku…）、ru はキリル文字（Таняо・Пинфу…）、hi・ar はその文字で音写（तान्याओ・تانياو…）。意味は役の説明（YDESC、戦績の役一覧で出る）で補う。
+  - 段位の名前は mahjong/rank.js に14言語（大百科のカードも同じものを読む）。オンラインのロビー（online.js の TX）は英語の文をキーにした OL で訳す（エモートも）。
+- 言語の決め方：サイトの言語（localStorage `aicoding-lang`、大百科と同じ）→ なければブラウザの言語。設定の「言語」は14言語のリスト（select）で、選ぶとその言語ファイルを読んでから切り替え、`aicoding-lang` に書く（大百科も同じ言語になる）。雀華（mahjong/）は従来どおり ja・en の2択（`janka-lang`）。
+- アラビア語（RTL）：html に dir=rtl。卓（#game .hud）と牌の並び（手牌・副露・ドラ・和了の手）は左から右のまま、点の符号（+7,400 / −6,400）は isolate で崩さない、和了の役一覧・ロビーの見出しは右から（riichi/atlas-skin.css）。風の印は ق ج غ ش。
+- 卓の中央の局表示：ja・en は table3d.js のまま、ほかは app.js の conLabel（局名と「余」の言葉、幅に合わせて縮める）。
+- スマホ横の設定：長い言語でもボタンが箱に収まるよう、軽量モードの注記を1列目の下へ（max-height:500px）。
+- レッスン本文（mahjong/lessons.js・lesson-talk.js・riichi/ls-voice.js）は別作業。
+- 大百科のカード（atlas/games/riichi-card.js）：CPU の強さの説明（LVD）とレッスン一覧の見出しのゲーム名も14言語（2026-11-30）。
+- 画面の直し（2026-11-30）：和了画面の役一覧は役の数（--n）で文字を縮めてドラの行に重ならない（スマホ横は役が6つ以上で2列）。スマホ横で対面の席は右上のボタンの左に（ボタンの幅 --tbw を app.js が測る）。スマホ横の設定は行の間隔を詰めて全言語で箱に収める。
 
 ## 大百科との行き来（2026-11-28）
 - 大百科 → 麻雀：大百科の「よみこみちゅう」の幕を出してから移り、麻雀のページは最初の描画から同じ幕を出して、卓が出たら上げる（riichi/index.html の head、app.js clReady）。

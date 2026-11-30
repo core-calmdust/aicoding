@@ -29,7 +29,7 @@
   const GUIDE = { shogi: 'm-shogi', chess: 'm-knight', reversi: 'm-disc', sudoku: 'm-tile', speedsudoku: 'av/tile-2', samegame: 'av/hippo-0', jailbreak: 'av/mole-0',
     poker: 'av/joker-0', baccarat: 'av/joker-1', blackjack: 'av/joker-2', solitaire: 'av/ghost-0', checkers: 'm-crab', ugolki: 'av/daruma-0', agon: 'av/teddy-0', fanorona: 'av/monkey-0',
     alquerque: 'av/camel-0', xiangqi: 'av/ryuou-0', tafl: 'av/seal-0', go: 'av/goke-0', gomoku: 'm-stone', dots: 'm-dot', connect4: 'm-plop', mancala: 'm-gem',
-    cube4: 'av/boss-cube4-1-0', backgammon: 'm-dice', morris: 'm-owl', hex: 'av/bee-0', ur: 'av/goat-0', konane: 'av/hermit-0', senet: 'av/camel-2', janggi: 'av/ryuou-0', ludo: 'av/monkey-1', carrom: 'av/otter-1', crokinole: 'av/beaver-1', hockey: 'av/seal-1', botao: 'av/disc-1', amazons: 'av/frog-0', peg: 'av/marble-2', shanghai: 'av/peacock-0', latrunculi: 'av/pawn-0', foxgeese: 'av/duck-0', patolli: 'm-dice', hitblow: 'av/owl-1', riichi: 'av/peacock-0', gbmj: 'av/chun-0' };
+    cube4: 'av/boss-cube4-1-0', backgammon: 'm-dice', morris: 'm-owl', hex: 'av/bee-0', ur: 'av/goat-0', konane: 'av/hermit-0', senet: 'av/camel-2', janggi: 'av/ryuou-0', ludo: 'av/monkey-1', carrom: 'av/otter-1', crokinole: 'av/beaver-1', hockey: 'av/seal-1', botao: 'av/disc-1', amazons: 'av/frog-0', peg: 'av/marble-2', shanghai: 'av/peacock-0', latrunculi: 'av/pawn-0', foxgeese: 'av/duck-0', guandan: 'av/redpanda-0', hanafuda: 'av/momiji-0', diamond: 'av/marble-0', breakthrough: 'av/pawn-1', domino: 'av/tile-1', patolli: 'm-dice', hitblow: 'av/owl-1', riichi: 'av/peacock-0', gbmj: 'av/chun-0' };
   const guideSrc = id => '../images/atlas/' + (GUIDE[id] || 'm-tile') + '.webp';
   const BOOK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5z"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v15h5.5c.8 0 1.5.7 1.5 1.5z"/><path d="M7 8h2M15 8h2M7 11h2M15 11h2"/></svg>';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -50,7 +50,7 @@
 
   /* ---------- entry button (in the board view, top-left of the 3D scene) ---------- */
   // the games that have a history (historia/s/<id>.json); a newer game without one shows no ヒストリア button
-  const IDS = new Set('cube4 agon alquerque baccarat backgammon blackjack checkers chess connect4 dots fanorona go gomoku hex jailbreak konane mancala morris poker reversi samegame shogi solitaire speedsudoku sudoku tafl ugolki ur xiangqi senet janggi ludo carrom crokinole hockey botao amazons peg shanghai latrunculi foxgeese patolli hitblow riichi gbmj'.split(' ')), has = id => IDS.has(id);
+  const IDS = new Set('cube4 agon alquerque baccarat backgammon blackjack checkers chess connect4 dots fanorona go gomoku hex jailbreak konane mancala morris poker reversi samegame shogi solitaire speedsudoku sudoku tafl ugolki ur xiangqi senet janggi ludo carrom crokinole hockey botao amazons peg shanghai latrunculi foxgeese patolli hitblow riichi gbmj guandan hanafuda diamond breakthrough domino'.split(' ')), has = id => IDS.has(id);
   function sync(g, l, c) {
     game = g; lang = LANGS.includes(l) ? l : 'en'; if (c) ctx = c;
     const b = $('bvHist'); if (!b) return;
@@ -851,6 +851,40 @@
       const px = k => { const i = k < 12 ? 11 - k : k - 12; return PD + (i >= 6 ? 16 : 0) + i * P + P / 2; };   // point k (0-23): 0-11 bottom right→left, 12-23 top left→right
       for (let k = 0; k < 24; k++) { const x = px(k), top = k >= 12, y0 = top ? PD : H2, y1 = top ? PD + 78 : H2 - 78; out.push(`<path class="cl" style="--d:${k * 18}ms" d="M${x - P / 2} ${y0}L${x} ${y1}L${x + P / 2} ${y0}z" fill="${k % 2 ? '#a3402c' : '#2f3f55'}"/>`); }
       let j = 0; (s.pcs || []).forEach(([k, n, c]) => { for (let q = 0; q < n; q++) { const top = k >= 12, y = top ? PD + 9 + q * 16 : H2 - 9 - q * 16; body += piece(px(k), y, c, null, 8, null, dd + (j++) * 45); } });
+    } else if (T === 'diamond') {   // diamond game (2026-11-30): the six-pointed star of 121 holes, three camps of marbles (Japan's three-player game) and one hop
+      const dx = 17, dy = dx * .866, ROWS = [1, 2, 3, 4, 13, 12, 11, 10, 9, 10, 11, 12, 13, 4, 3, 2, 1];
+      W = 12 * dx + PD * 2 + 16; H = 16 * dy + PD * 2 + 16; const cx = W / 2, cy = H / 2;
+      const P = (r, k) => [cx + (k - (ROWS[r] - 1) / 2) * dx, cy + (r - 8) * dy];
+      const R0 = 8.6 * dy + 10, tri = a => [0, 1, 2].map(i => { const t = a + i * 2 * Math.PI / 3; return `${(cx + Math.cos(t) * R0).toFixed(1)},${(cy + Math.sin(t) * R0).toFixed(1)}`; }).join(' ');
+      out.push(`<g class="bd"><polygon points="${tri(-Math.PI / 2)}" fill="${wood}" stroke="${line}" stroke-width="3" stroke-linejoin="round"/><polygon points="${tri(Math.PI / 2)}" fill="${wood}" stroke="${line}" stroke-width="3" stroke-linejoin="round"/></g>`);
+      const camp = (r, k) => { const n = ROWS[r]; if (r <= 3) return 'r'; if (r >= 9 && r <= 12) { const m = r - 8; if (k < m) return 'u'; if (k >= n - m) return 'g'; } return null; };
+      const hop = [[9, 0], [8, 0], [7, 1]], moved = new Set(['9,0']), d0 = dd; let k2 = 0;
+      ROWS.forEach((n, r) => { for (let k = 0; k < n; k++) { const [x, y] = P(r, k); out.push(`<circle class="cl" style="--d:${(r * 2 + k) * 10}ms" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.6" fill="rgba(0,0,0,.38)"/>`); } });
+      ROWS.forEach((n, r) => { for (let k = 0; k < n; k++) { const c = camp(r, k); if (!c || moved.has(r + ',' + k)) continue; const [x, y] = P(r, k); body += piece(x, y, c, '', 6.4, '', d0 + (k2++) * 28); } });
+      const [a, b, e] = hop.map(([r, k]) => P(r, k));
+      body += piece(b[0], b[1], 'r', '', 6.4, '', d0 + k2++ * 28) + piece(a[0], a[1], 'u', '', 6.4, '', d0 + k2++ * 28);
+      body += `<circle class="cl" cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="9" fill="none" stroke="#f5c23c" stroke-width="1.8" stroke-dasharray="3 2.4"/>`;
+      body += `<path class="ar" pathLength="1" style="--d:${d0 + k2 * 28 + 250}ms" d="M${a[0].toFixed(1)} ${a[1].toFixed(1)}Q${(b[0] - 16).toFixed(1)} ${(b[1] - 4).toFixed(1)} ${e[0].toFixed(1)} ${e[1].toFixed(1)}" marker-end="url(#hsArr2)"/>`;
+    } else if (T === 'hanafuda') {   // hanafuda (2026-11-30): the five Brights (gokō) as small cards — month 1 crane, 3 curtain, 8 moon, 11 rain, 12 phoenix
+      const cs = s.cs || [1, 3, 8, 11, 12], n = cs.length, cw = 44, ch = 70, gap = 5, M = 10; W = n * cw + (n - 1) * gap + M * 2; H = ch + M * 2 + 6;
+      const ART = {
+        1: `<rect x="3" y="3" width="38" height="64" fill="#f3ead3"/><circle cx="29" cy="22" r="9" fill="#d23a2c"/><path d="M6 60q8-14 18-10t16 4v10H6z" fill="#2f6a3c"/><path d="M10 46q6-6 14-2M8 40q7-4 12 0" stroke="#2f6a3c" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M14 36q2-12 9-14 3 4-1 9l6 6q-6 4-14-1z" fill="#fff" stroke="#2b2b30" stroke-width="1"/><circle cx="22" cy="23" r="1.6" fill="#d23a2c"/>`,
+        3: `<rect x="3" y="3" width="38" height="64" fill="#f3ead3"/>${[[10, 12], [22, 9], [33, 14], [15, 22], [29, 24]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#f2a6b8"/><circle cx="${x}" cy="${y}" r="1.6" fill="#d23a2c"/>`).join('')}<path d="M3 34h38v26q-19 6-38 0z" fill="#c8323a"/><path d="M3 34h38v5H3z" fill="#7a1d22"/><path d="M12 42v16M22 42v18M32 42v16" stroke="#f3d27a" stroke-width="1.6"/>`,
+        8: `<rect x="3" y="3" width="38" height="64" fill="#c8323a"/><circle cx="22" cy="24" r="13" fill="#f7f1df"/><path d="M3 44q19-14 38 0v23H3z" fill="#2b2b30"/><path d="M8 66l4-20M16 66l2-18M26 66l-1-19M34 66l-3-17" stroke="#6f6a5a" stroke-width="1.2"/>`,
+        11: `<rect x="3" y="3" width="38" height="64" fill="#3a3f4c"/><path d="M28 3q-4 20 4 34M34 3q-2 16 5 28M22 3q2 12-2 20" stroke="#4c9a4a" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M6 34q8-10 18 0z" fill="#e7b232"/><path d="M15 34v18" stroke="#2b2b30" stroke-width="1.4"/><circle cx="12" cy="44" r="3.2" fill="#f2e3c5"/><path d="M8 66l3-18h4l3 18z" fill="#c8323a"/><path d="M28 60q6-6 10 0" stroke="#4c7ab8" stroke-width="2.2" fill="none"/>`,
+        12: `<rect x="3" y="3" width="38" height="64" fill="#f3ead3"/>${[[12, 10], [22, 8], [32, 10]].map(([x, y]) => `<path d="M${x} ${y + 9}l-5-6 5-6 5 6z" fill="#8a5bb5"/>`).join('')}<path d="M6 30q10-4 16 4 8-10 16-6-4 10-14 12 2 8 12 14-12 2-18-8-8 4-12-2 6-2 8-8-4-2-8-6z" fill="#d23a2c"/><path d="M14 40q6-2 10 4M24 36q6 0 10 4" stroke="#f3c43a" stroke-width="1.6" fill="none"/><path d="M3 60h38v7H3z" fill="#3f7a3e"/>`
+      };
+      cs.forEach((m, k) => { const x = M + k * (cw + gap), y = M + 1 + (k % 2) * 3;
+        body += `<g transform="translate(${x} ${y})"><g class="pc cd" style="--d:${dd + k * 170}ms"><rect width="${cw}" height="${ch}" rx="3.5" fill="#1c1a1a"/><svg x="0" y="0" width="${cw}" height="${ch}" viewBox="0 0 44 70"><clipPath id="hf${m}"><rect x="3" y="3" width="38" height="64" rx="1.5"/></clipPath><g clip-path="url(#hf${m})">${ART[m] || ART[1]}</g></svg><rect x="3" y="3" width="38" height="64" rx="1.5" fill="none" stroke="rgba(0,0,0,.25)" stroke-width=".8"/></g></g>`; });
+    } else if (T === 'domino') {   // dominoes (2026-11-30): a line of double-six tiles joined end to end, doubles placed crosswise
+      const ts = s.ts || [], L = 22, PIP = { 0: [], 1: [[1, 1]], 2: [[0, 0], [2, 2]], 3: [[0, 0], [1, 1], [2, 2]], 4: [[0, 0], [2, 0], [0, 2], [2, 2]], 5: [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]], 6: [[0, 0], [0, 1], [0, 2], [2, 0], [2, 1], [2, 2]] };
+      let len = 0; ts.forEach(([a, b]) => { len += a === b ? L + 4 : L * 2 + 4; }); W = len + 20; H = L * 2 + 20; const cy = H / 2;
+      const half = (x0, y0, v, rot) => (PIP[v] || []).map(([i, j]) => { const [u, w] = rot ? [j, 2 - i] : [i, j]; return `<circle cx="${(x0 + 4.5 + u * 6.5).toFixed(1)}" cy="${(y0 + 4.5 + w * 6.5).toFixed(1)}" r="2.1" fill="#24201c"/>`; }).join('');
+      let x = (W - len) / 2;
+      ts.forEach(([a, b], k) => { const dbl = a === b, w = dbl ? L : L * 2, h = dbl ? L * 2 : L, x0 = x + 2, y0 = cy - h / 2;
+        const pips = dbl ? half(x0 + 2, y0 + 2, a, 1) + half(x0 + 2, y0 + L, b, 1) : half(x0 + 2, y0 + 2, a, 0) + half(x0 + L, y0 + 2, b, 0);
+        const div = dbl ? `<path d="M${x0 + 4} ${y0 + L} h${L - 8}" stroke="#8c7d64" stroke-width="1.2"/>` : `<path d="M${x0 + L} ${y0 + 4} v${L - 8}" stroke="#8c7d64" stroke-width="1.2"/>`;
+        body += `<g class="pc" style="--d:${dd + k * 170}ms"><rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="3.5" fill="#fbf6ea" stroke="#b9a988" stroke-width="1.1"/>${div}${pips}</g>`; x += w + 4; });
     } else if (T === 'cards') {
       const cs = s.cs || [], n = cs.length, cw = 46, chh = 66; W = Math.max(200, n * 34 + 70); H = 130;
       cs.forEach((cd, k) => { const red = /[♥♦]/.test(cd), rk = cd.slice(0, -1), su = cd.slice(-1), ang = s.fan === false ? 0 : (k - (n - 1) / 2) * 9, x = W / 2 + (k - (n - 1) / 2) * 32, y = 70 + Math.abs(k - (n - 1) / 2) * 3;

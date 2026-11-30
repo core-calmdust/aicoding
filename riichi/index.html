@@ -24,8 +24,8 @@ if (/[?&]go=/.test(location.search)) document.write('<link rel="stylesheet" href
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Zen+Maru+Gothic:wght@500;700;900&family=RocknRoll+One&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app-classic.css?v=4">
-<link rel="stylesheet" href="classic.css?v=5">
-<link rel="stylesheet" href="atlas-skin.css?v=6">
+<link rel="stylesheet" href="classic.css?v=6">
+<link rel="stylesheet" href="atlas-skin.css?v=8">
 </head>
 <body>
 <div id="root">
@@ -129,18 +129,18 @@ if (/[?&]go=/.test(location.search)) document.write('<link rel="stylesheet" href
 <script>/* three.js r186 + compatibility layer by default; ?three=128 = the old version (2026-11-13) */
 if (/[?&]three=128\b/.test(location.search)) document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
 else document.write('<script src="../atlas/vendor/three-r186.min.js?v=1"><\/script><script src="../atlas/vendor/three-compat.js?v=15"><\/script>');</script>
-<script src="../mahjong/i18n.js?v=56"></script>
+<script src="../mahjong/i18n.js?v=57"></script>
 <script src="../mahjong/engine.js?v=3"></script>
 <script src="../mahjong/skills.js?v=11"></script>
 <script src="../mahjong/game.js?v=20"></script>
 <script src="../mahjong/pstats.js?v=1"></script>
-<script src="../mahjong/rank.js?v=7"></script>
+<script src="../mahjong/rank.js?v=8"></script>
 <script src="../mahjong/ai.js?v=10"></script>
 <script src="../mahjong/tiles.js?v=14"></script>
 <script src="../mahjong/chars.js?v=9"></script>
-<script src="../mahjong/table3d.js?v=121"></script>
+<script src="../mahjong/table3d.js?v=122"></script>
 <script src="../shared/record.js?v=17"></script>
-<script src="../mahjong/yakudesc.js?v=1"></script>
+<script src="../mahjong/yakudesc.js?v=2"></script>
 <script src="../mahjong/vfx.js?v=4"></script>
 <script>/* (2026-11-29 ユーザー「スマホだと挙動がもっさり。軽量化をしっかり見直して」) the lessons' code and data (~370 KB: drills, lessons, the
    guide's talk and voice) only for a lesson — the Atlas opens one as ?go=lesson|lessons|rules; a game (?go=free|ranked|online) skips them */
@@ -149,9 +149,9 @@ if (RIICHI_LS) document.write('<script src="../mahjong/drills.js?v=4"><\/script>
 <script src="atlamo.js?v=1"></script>
 <script src="../atlas/npc/roster.js?v=23"></script>
 <script src="../mahjong/fbcfg.js?v=2"></script>
-<script src="../mahjong/app.js?v=252"></script>
+<script src="../mahjong/app.js?v=254"></script>
 <script>/* the online lobby's code only when it is opened (?go=online) or the page was opened without one */
-if (!/[?&]go=(free|ranked|lesson|lessons|rules|stats|settings)\b/.test(location.search)) document.write('<script src="../mahjong/online.js?v=2"><\/script>');</script>
+if (!/[?&]go=(free|ranked|lesson|lessons|rules|stats|settings)\b/.test(location.search)) document.write('<script src="../mahjong/online.js?v=3"><\/script>');</script>
 <script src="../shared/atlas.js?v=20261130cud" defer></script>
 <script src="../shared/atlas-firebase-config.js?v=ac1l14" defer></script>
 <script src="../shared/atlas-account.js?v=20261109ac2l14as1" defer></script>
