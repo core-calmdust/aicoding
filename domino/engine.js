@@ -52,7 +52,7 @@
     const rule = RULES[o.rule] ? o.rule : 'block', R = RULES[rule];
     const n = R.players.includes(+o.players) ? +o.players : R.players[0];
     const target = +o.target > 0 ? +o.target : R.target[n];
-    const M = { rule, n, target, teams: teamsOf(rule, n), score: Array(nTeams(rule, n)).fill(0), hand: 0, lead: -1, lastWin: -1, G: null, over: false, winner: -1, hist: [] };
+    const M = { rule, n, target, free: !!(o.free && rule === 'draw'), teams: teamsOf(rule, n), score: Array(nTeams(rule, n)).fill(0), hand: 0, lead: -1, lastWin: -1, G: null, over: false, winner: -1, hist: [] };
     return M;
   }
   // deal the next hand. rnd: random; fix: { hands, bone, lead } a fixed deal (lessons, tutorial)
@@ -67,7 +67,7 @@
       bone = all.slice(n * k);
     }
     const G = { rule: M.rule, n, teams: M.teams.slice(), hands, bone, root: null, arms: [[], [], [], []], spin: null, turn: 0, passes: 0, pts: Array(M.score.length).fill(0),
-      log: [], over: false, res: null, forced: -1, first: true, handNo: M.hand + 1, lead: 0, keep: R.keep };
+      log: [], over: false, res: null, forced: -1, first: true, handNo: M.hand + 1, lead: 0, keep: R.keep, free: !!M.free };
     // the leader
     let lead = fix && fix.lead != null ? fix.lead : -1, forced = -1;
     if (lead < 0) {
@@ -140,8 +140,10 @@
   function legal(G) {
     if (G.over) return [];
     const P = playsFor(G, G.hands[G.turn]);
-    if (P.length) return P;
     const R = RULES[G.rule];
+    // the free-draw option (pagat's Draw Dominoes, 2026-11-30): a player may draw even holding a tile that fits — never on the
+    // opening lead, and the last two tiles of the boneyard still stay
+    if (P.length) return G.free && R.draw && !G.first && G.root != null && G.bone.length > G.keep ? P.concat([{ t: 'draw' }]) : P;
     if (R.draw && G.bone.length > G.keep) return [{ t: 'draw' }];
     return [{ t: 'pass' }];
   }
@@ -152,8 +154,9 @@
     const s = G.turn, R = RULES[G.rule], H = G.hands[s], info = { s, scored: 0, ended: false };
     const em = endsMask(G);
     if (m.t === 'draw') {
+      const could = G.free && playsFor(G, H).length > 0;   // (a free draw says nothing about the numbers the player lacks)
       const id = G.bone.pop(); H.push(id); info.drew = id;
-      G.log.push({ s, t: 'draw', e: em });
+      G.log.push(could ? { s, t: 'draw', e: em, free: true } : { s, t: 'draw', e: em });
       return info;   // the same player goes on (draws again or plays)
     }
     if (m.t === 'pass') {
@@ -223,7 +226,7 @@
 
   function clone(G) {
     return { rule: G.rule, n: G.n, teams: G.teams, hands: G.hands.map(h => h.slice()), bone: G.bone.slice(), root: G.root, arms: G.arms.map(a => a.slice()), spin: G.spin, turn: G.turn, passes: G.passes,
-      pts: G.pts.slice(), log: G.log.slice(), over: G.over, res: G.res, settled: G.settled, forced: G.forced, first: G.first, handNo: G.handNo, lead: G.lead, keep: G.keep };
+      pts: G.pts.slice(), log: G.log.slice(), over: G.over, res: G.res, settled: G.settled, forced: G.forced, first: G.first, handNo: G.handNo, lead: G.lead, keep: G.keep, free: G.free };
   }
   function cloneMatch(M) { const o = Object.assign({}, M); o.score = M.score.slice(); o.teams = M.teams.slice(); o.hist = M.hist.slice(); o.G = M.G ? clone(M.G) : null; return o; }
   // every tile placed, in the order played (for drawing the layout): { id, k (-1 root), i (index in the arm), o, x, d }
