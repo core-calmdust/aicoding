@@ -1429,6 +1429,7 @@ class AutoMe extends SlowBot {     // ?auto: the player's seat plays itself (tes
 const AUTO = /[?&]auto/.test(location.search);
 
 async function startGame(opt = {}) {
+  if (opt.lesson && window.MJLessonL10n && !MJLessonL10n.ready(I18N.lang) && MJLessonL10n.LANGS.includes(I18N.lang)) await MJLessonL10n.need(I18N.lang);
   if (window.MJ && MJ.clearCache) MJ.clearCache();   // (a fresh game: the memo tables start empty, so they never pile up across games)
   if (opt.lesson) SND.lessonLater(opt.lesson.cat ? 'lesson' : 'rules'); else SND.newGame();   // opt.ranked: a 段位戦 game, opt.len its length (a lesson: its own music, carried on)
   $('#home').hidden = true; $('#game').hidden = false; $('#game').classList.remove('cl-idle');
@@ -2518,7 +2519,7 @@ const GUIDE = 'komachi';
 // (2026-11-27, ユーザー「レッスンもアトラモの喋りに」) the guide is the Atlas' クジャクパイ (riichi/ls-voice.js: his script, and voice()
 // turning the explanations built from the table into his words); without that file, the plain 中 emblem
 const KJ = CLASSIC && window.KJVoice;
-const CL_GUIDE = Object.assign(classicChar(0), KJ ? { id: 'clg', img: KJ.GUIDE.img, name: { ja: KJ.GUIDE.ja, en: KJ.GUIDE.en } } : { id: 'clg', glyph: '中', ci: 0, name: { ja: 'ガイド', en: 'Guide' } });
+const CL_GUIDE = Object.assign(classicChar(0), KJ ? { id: 'clg', img: KJ.GUIDE.img, name: KJ.GUIDE.name || { ja: KJ.GUIDE.ja, en: KJ.GUIDE.en } } : { id: 'clg', glyph: '中', ci: 0, name: { ja: 'ガイド', en: 'Guide' } });
 const gv = x => KJ && I18N.lang === 'ja' ? KJ.voice(x) : x;   // (his words: only the Japanese is in the polite voice of 雀華's 小町)
 const guideChar = () => CLASSIC ? CL_GUIDE : MJChars.get(GUIDE);
 const lsRules = () => CLASSIC ? MJLessons.RULES.filter(x => x.id !== 'r10') : MJLessons.RULES;
@@ -2607,7 +2608,7 @@ function lessonGuide(o) {
   el.className = 'ls-guide' + (o.good ? ' good' : '') + (o.bad ? ' bad' : '');
   el.innerHTML = `<img class="lg-face" src="${charImg(c, 'face')}" alt="">
     <div class="lg-bub"><div class="lg-top"><b>${esc(I18N.L(c.name))}</b><small>${esc(I18N.L(L.ls.title))}${esc(lsStep(L))}</small><em class="lg-sc${o.bad ? ' hit' : ''}">${esc(t('lsNow', { n: lsScoreNow(L) }))}</em><button class="lg-quit" id="lgQuit">${esc(t('lsQuit'))}</button></div>
-      <p>${esc(gv(o.text))}${o.again ? `<span class="lg-again">${esc(gv(o.again))}</span>` : ''}</p>
+      <p dir="auto">${esc(gv(o.text))}${o.again ? `<span class="lg-again">${esc(gv(o.again))}</span>` : ''}</p>
       ${o.hint || o.next ? `<div class="lg-btns">${o.hint ? `<button class="btn" id="lgHint">${esc(t('lsHint'))}</button>` : ''}${o.next ? `<button class="btn gold" id="lgNext">${esc(o.next)}<kbd>Enter</kbd></button>` : ''}</div>` : ''}</div>`;
   placeGuide(el); guideDodge();
   const q = $('#lgQuit'); if (q) q.onclick = async () => { SND.pick(); if (await confirmBox(t('exitQ'))) { quitGame(); openLessons(L.ls.cat ? 'l' : 'r', L.ls.cat); } };
@@ -2680,14 +2681,12 @@ const LS_COL = { eff: '#62b8ff', wait: '#6fe0a6', yaku: '#f3c766', def: '#9aa8ff
 const lsStars = r => !r ? 0 : r.best >= 100 ? 3 : r.best >= 90 ? 2 : r.pass ? 1 : 0;
 const starRow = n => `<span class="lx-st">${[0, 1, 2].map(i => `<i class="${i < n ? 'on' : ''}">★</i>`).join('')}</span>`;
 function openLessons(tab, cat0) {
+  if (window.MJLessonL10n && !MJLessonL10n.ready(I18N.lang) && MJLessonL10n.LANGS.includes(I18N.lang)) { MJLessonL10n.need(I18N.lang).then(() => openLessons(tab, cat0)); return; }   // (2026-11-30: the lessons' texts in the other languages, loaded when first needed)
   if (tab) lsTab = tab; if (cat0) lsCat = cat0;
   const rec = DB.lessons || {}, R = lsRules(), LL = MJLessons.LESSONS, all = R.concat(LL);
   const passN = l => l.filter(x => rec[x.id] && rec[x.id].pass).length, done = passN(all);
   const g = guideChar();
-  const say = passN(R) === 0 ? (I18N.lang === 'ja' ? 'まずはルールコースから。いっしょに卓に着きましょう！' : 'Start with the rules course — let\'s sit down together!')
-    : passN(R) < R.length ? (I18N.lang === 'ja' ? 'その調子です！ 次のステップに進みましょう。' : 'Keep it up! On to the next step.')
-    : done < all.length ? (I18N.lang === 'ja' ? 'ルールはばっちり！ レッスンで腕を磨きましょう。' : 'You know the rules! Sharpen your play in the lessons.')
-    : (I18N.lang === 'ja' ? '全部合格です！ もう立派な雀士ですね。' : 'Everything passed — a true player now!');
+  const say = I18N.L(MJLessons.SAY[passN(R) === 0 ? 0 : passN(R) < R.length ? 1 : done < all.length ? 2 : 3]);
   const ring = (n, d) => { const C = 2 * Math.PI * 34, f = d ? n / d : 0; return `<svg viewBox="0 0 80 80" class="lx-ring"><circle cx="40" cy="40" r="34" class="bg"/><circle cx="40" cy="40" r="34" class="fg" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}"/></svg>`; };
   const fan = ls => { const ty = MJ.parse(ls.pos.me).concat(ls.pos.drawn ? MJ.parse(ls.pos.drawn) : []), pick = ty.filter((x, i) => i % 2 === 0).slice(0, 7), m = (pick.length - 1) / 2;
     return `<span class="lx-fan">${pick.map((x, i) => `<span class="lx-ft" style="--r:${((i - m) * 7).toFixed(1)}deg;--y:${(Math.abs(i - m) * 3).toFixed(1)}px">${typeHTML(x, 'xs')}</span>`).join('')}</span>`; };

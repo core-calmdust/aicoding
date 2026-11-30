@@ -56,14 +56,25 @@
     ['r7', 'ロンとフリテン', 'Ron and furiten', '人の捨て牌でアガる', 'Win on someone’s discard'],
     ['r8', '鳴き（ポン・チー）', 'Calls: pon and chi', '人の捨て牌で面子を作る', 'Make sets from discards'],
     ['r9', '点数と順位', 'Points and places', '親は1.5倍、流局はテンパイ料', 'Dealer ×1.5; tenpai payments at a draw']];
-  const RTX = { ja: ['ルールコース', '全9ステップ・実際の卓で遊びながら覚えます', '合格'], en: ['Rules course', '9 steps, learnt by playing at a real table', 'Passed'] };
+  const RTX = { ja: ['ルールコース', '全9ステップ・実際の卓で遊びながら覚えます', '合格'], en: ['Rules course', '9 steps, learnt by playing at a real table', 'Passed'],
+    // (2026-11-30) the other 12 languages: the steps' titles and points come from mahjong/lesson-l10n/<lang>.js (loaded for the sheet)
+    zh: ['规则课程', '共9步，在真正的牌桌上边玩边学', '合格'], 'zh-TW': ['規則課程', '共9步，在真正的牌桌上邊玩邊學', '合格'], ko: ['룰 코스', '전 9단계, 진짜 탁자에서 치면서 배워요', '합격'],
+    es: ['Curso de reglas', '9 pasos, aprendiendo a jugar en una mesa de verdad', 'Aprobado'], fr: ['Cours des règles', '9 étapes, pour apprendre en jouant à une vraie table', 'Réussi'],
+    de: ['Regelkurs', '9 Schritte, gelernt beim Spielen an einem echten Tisch', 'Bestanden'], pt: ['Curso de regras', '9 passos, aprendendo a jogar numa mesa de verdade', 'Aprovado'],
+    ru: ['Курс правил', '9 шагов: учимся, играя за настоящим столом', 'Пройдено'], tr: ['Kurallar kursu', '9 adım, gerçek bir masada oynayarak öğren', 'Geçti'],
+    ar: ['دورة القواعد', '9 خطوات، تتعلّمها باللعب على طاولة حقيقية', 'ناجح'], hi: ['नियमों का कोर्स', '9 क़दम, असली मेज़ पर खेलते हुए सीखो', 'पास'], id: ['Kursus aturan', '9 langkah, belajar sambil bermain di meja sungguhan', 'Lulus'] };
+  const L10N = l => !/^(ja|en)$/.test(l) && RTX[l];   // (a language whose lesson texts are in mahjong/lesson-l10n/<l>.js)
+  const l10nLoad = l => (window.MJLessonL10n ? Promise.resolve() : new Promise((ok, ng) => { const sc = document.createElement('script'); sc.src = '../mahjong/lesson-l10n.js?v=1'; sc.onload = ok; sc.onerror = ng; document.head.appendChild(sc); }))
+    .then(() => window.MJLessonL10n && MJLessonL10n.need(l));
   function rulesSheet(l) {
     l = l || document.documentElement.lang || 'ja';
-    const ja = /^(ja)$/.test(l), X = RTX[ja ? 'ja' : 'en'], rec = save().lessons || {}, next = RULES.find(r => !(rec[r[0]] && rec[r[0]].pass));
+    if (L10N(l) && !(window.MJLessonL10n && MJLessonL10n.ready(l))) { l10nLoad(l).then(() => rulesSheet(l), () => rulesSheet('en')); return; }
+    const LT = L10N(l) && window.MJLessonL10n ? (id, k) => MJLessonL10n.text(l, id + '.' + k) : null;
+    const ja = /^(ja)$/.test(l), X = RTX[l] || RTX[ja ? 'ja' : 'en'], rec = save().lessons || {}, next = RULES.find(r => !(rec[r[0]] && rec[r[0]].pass));
     const old = document.querySelector('.lvsheet.rcrules'); if (old) old.remove();
     const sh = document.createElement('div'); sh.className = 'lvsheet rcrules';
     sh.innerHTML = `<div class="lvs-in" role="listbox"><div class="lvs-h">${esc(X[0])}<small>${esc(X[1])}</small><button type="button" class="lvs-x" aria-label="✕">✕</button></div><div class="lvs-l">${RULES.map((r, i) => { const ok = rec[r[0]] && rec[r[0]].pass;
-      return `<button type="button" role="option" data-rid="${r[0]}" class="${r === next ? 'on' : ''}"><b>${i + 1}</b><span class="nm"><span class="nt">${esc(ja ? r[1] : r[2])}</span>${ok ? `<i class="lvck" aria-label="${esc(X[2])}">✓</i>` : ''}</span><small>${esc(ja ? r[3] : r[4])}</small></button>`; }).join('')}</div></div>`;
+      return `<button type="button" role="option" data-rid="${r[0]}" class="${r === next ? 'on' : ''}"><b>${i + 1}</b><span class="nm"><span class="nt">${esc((LT && LT(r[0], 'title')) || (ja ? r[1] : r[2]))}</span>${ok ? `<i class="lvck" aria-label="${esc(X[2])}">✓</i>` : ''}</span><small>${esc((LT && LT(r[0], 'point')) || (ja ? r[3] : r[4]))}</small></button>`; }).join('')}</div></div>`;
     document.body.appendChild(sh); requestAnimationFrame(() => sh.classList.add('on'));
     const close = () => { if (sh.classList.contains('out')) return; sh.classList.add('out'); sh.classList.remove('on'); setTimeout(() => sh.remove(), 240); };
     sh.onclick = e => { const b = e.target.closest('[data-rid]'); if (b) { close(); go('lesson&id=' + b.dataset.rid); return; } if (e.target === sh || e.target.closest('.lvs-x')) close(); };
@@ -73,7 +84,7 @@
   /* the lessons' and the rules course's lists for the Atlas's own list sheet (atlas/app.js lessonSheet: the same as every game's lessons —
      2026-11-28 ユーザー「レイアウトはレッスンコースと同じように」「レッスンの問題一覧も3Dビューで」): the game's own data (mahjong/lessons.js and
      what it needs, loaded once), each card a fan of the step's hand drawn with the game's tile faces (mahjong/tiles.js) */
-  const SRC = ['engine.js?v=3', 'skills.js?v=11', 'game.js?v=19', 'drills.js?v=4', 'lessons.js?v=13'];
+  const SRC = ['engine.js?v=3', 'skills.js?v=11', 'game.js?v=19', 'drills.js?v=4', 'lessons.js?v=14'];
   let lsP = null;
   const lsLoad = () => lsP || (lsP = SRC.reduce((p, f) => p.then(() => new Promise((ok, ng) => { const sc = document.createElement('script'); sc.src = '../mahjong/' + f; sc.onload = ok; sc.onerror = ng; document.head.appendChild(sc); })), Promise.resolve()));
   function fan(ls) {
@@ -82,8 +93,8 @@
     return `<span class="rcfan">${pick.map((x, i) => `<img src="${U.url(x)}" alt="" style="--r:${((i - m) * 7).toFixed(1)}deg;--y:${(Math.abs(i - m) * 3).toFixed(1)}px">`).join('')}</span>`;
   }
   function lsList(kind, l) {
-    const ja = l === 'ja', T = o => (o && (ja ? o.ja : o.en)) || '';
-    return lsLoad().then(() => window.MJTiles && MJTiles.ready ? MJTiles.ready() : null).then(() => {
+    const T = o => (o && (o[l] || o.en || o.ja)) || '';
+    return lsLoad().then(() => L10N(l) ? l10nLoad(l).catch(() => null) : null).then(() => window.MJTiles && MJTiles.ready ? MJTiles.ready() : null).then(() => {
       const X = window.MJLessons, rec = save().lessons || {}; if (!X) return [];
       const st = id => rec[id] && rec[id].pass ? 'pass' : rec[id] ? 'try' : 'new';
       if (kind === 'rules') return X.RULES.filter(r => r.id !== 'r10').map((r, i) => ({ key: r.id, cat: '', title: T(r.title), sub: T(r.point), st: st(r.id), tag: String(i + 1), svg: fan(r) }));
