@@ -3,7 +3,8 @@ module.exports = K => {
   const { F, t, tl, ts, list, cap } = K;
   const P = (n, a, b) => `${n} ${n === 1 ? a : b}`;
   const tu = n => P(n, 'tuile', 'tuiles');
-  const st = d => d <= 0 ? 'prêt' : `à ${tu(d)} d'être prêt`;
+  const NW = ['', 'une tuile', 'deux tuiles', 'trois tuiles', 'quatre tuiles'];   // (nombres en lettres comme en anglais)
+  const st = d => d <= 0 ? 'prêt' : `à ${NW[d]} d'être prêt`;
   const or = xs => list(xs.map(t), ' ou '), and = xs => list(xs.map(t), ' et ');
   const KIND = ['Caractères', 'Cercles', 'Bambous', 'vents', 'dragons'];
   const grp = g => ({ pung: 'le pung', chow: 'le chow', pair: 'la paire', pp: 'la paire', ta: g.ry ? "l'attente ouverte" : "l'attente au bord", ka: "l'attente fermée" })[g.g] + ' ' + tl(g.ts);

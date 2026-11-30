@@ -2,9 +2,10 @@
 // Taş adlarına (5m) ve fan adlarına ek getirmemek için «[5m] taşını», «Half Flush için» gibi kalıplar kullanılır.
 module.exports = K => {
   const { F, t, tl, ts, list, cap } = K;
-  const st = d => d <= 0 ? 'hazır' : `hazır olmaya ${d} taş`;               // parantez / iki nokta sonrası
-  const kal = d => d <= 0 ? 'hazır olursun' : `hazır olmaya ${d} taş kalır`;  // «… için …»
-  const kalir = d => d <= 0 ? 'hazırsın' : `hazır olmaya ${d} taş kalıyor`;
+  const NW = ['', 'bir', 'iki', 'üç', 'dört'];
+  const st = d => d <= 0 ? 'hazır' : `hazır olmaya ${NW[d]} taş`;               // parantez / iki nokta sonrası
+  const kal = d => d <= 0 ? 'hazır olursun' : `hazır olmaya ${NW[d]} taş kalır`;  // «… için …»
+  const kalir = d => d <= 0 ? 'hazırsın' : `hazır olmaya ${NW[d]} taş kalıyor`;
   const or = xs => list(xs.map(t), ' ya da '), and = xs => list(xs.map(t), ' ve ');
   const tT = x => `${t(x)} taşı`, orT = xs => or(xs) + ' taşı';
   const KIND = ['Karakter', 'Daire', 'Bambu', 'rüzgâr', 'ejderha'];

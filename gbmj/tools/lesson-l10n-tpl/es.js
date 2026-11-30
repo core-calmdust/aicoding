@@ -3,7 +3,8 @@ module.exports = K => {
   const { F, t, tl, ts, list, cap } = K;
   const P = (n, a, b) => `${n} ${n === 1 ? a : b}`;
   const fi = n => P(n, 'ficha', 'fichas');
-  const st = d => d <= 0 ? 'lista' : `a ${d} de estar lista`;              // estado: «tu mano queda lista» / «quedas a 2 de estar lista»
+  const NW = ['', 'una', 'dos', 'tres', 'cuatro'];
+  const st = d => d <= 0 ? 'lista' : `a ${NW[d]} de estar lista`;              // estado: «tu mano queda lista» / «quedas a 2 de estar lista»
   const or = xs => list(xs.map(t), ' o '), and = xs => list(xs.map(t), ' y ');
   const KIND = ['Caracteres', 'Círculos', 'Bambúes', 'vientos', 'dragones'];
   const KIND1 = ['de Caracteres', 'de Círculos', 'de Bambúes', 'de vientos', 'de dragones'];
@@ -174,7 +175,7 @@ module.exports = K => {
     'p11.i0': 'Upper Four usa solo las fichas numéricas 6, 7, 8 y 9: sin honores ni nada del 5 para abajo. Vale 12.', 'p11.i1': 'Cualquier palo vale. Descarta las fichas del 5 para abajo y los honores.',
     'e1.title': 'Primero los honores sueltos', 'e1.point': 'Un honor suelto es difícil de usar', 'e1.bad': 'Busca un honor del que tengas solo una ficha.', 'e1.say': '¿Algún honor suelto? Descarta la ficha menos útil.',
     'e1.i0': 'Antes de decidir un fan, simplemente haz avanzar la mano. Los honores no forman chows, así que un honor suelto es la ficha menos útil.',
-    'e1.i1': 'Si a la mano le falta una ficha para estar lista, se dice "1-shanten"; si le faltan dos, "2-shanten". Aquí contamos para cuatro combinaciones y una pareja.',
+    'e1.i1': 'A una ficha de tener la mano lista se le llama "1-shanten"; a dos, "2-shanten". Aquí contamos para cuatro combinaciones y una pareja.',
     'e2.title': 'Los extremos antes que el centro', 'e2.point': 'Un 1 o un 9 entra en un solo chow', 'e2.bad': 'Compara las fichas numéricas sueltas y encuentra el 1 o el 9.', 'e2.say': 'Dos fichas numéricas sueltas. ¿Cuál sale primero?',
     'e2.i0': 'Un 1 o un 9 cabe en un solo chow (123 o 789). Con dos fichas sueltas, suelta la del extremo antes que la del centro.',
     'e3.title': 'Conserva las esperas abiertas', 'e3.point': 'Una espera abierta acepta 8 fichas; una cerrada, 4', 'e3.bad': 'Busca una forma cerrada o de borde y rompe la que acepta menos fichas.', 'e3.say': 'Una espera abierta o una cerrada: ¿cuál rompes?',

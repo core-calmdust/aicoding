@@ -4,7 +4,8 @@ module.exports = K => {
   const { F, t, tl, ts, list, cap } = K;
   const P = (n, a, b) => `${n} ${n === 1 ? a : b}`;
   const st = n => P(n, 'Stein', 'Steine');
-  const sh = d => d <= 0 ? 'bereit' : `noch ${d} bis bereit`;
+  const NW = ['', 'ein Stein', 'zwei Steine', 'drei Steine', 'vier Steine'];   // (Zahlen als Wort wie im Englischen)
+  const sh = d => d <= 0 ? 'bereit' : `noch ${NW[d]} bis bereit`;
   const or = xs => list(xs.map(t), ' oder '), and = xs => list(xs.map(t), ' und ');
   const KIND = ['Zeichen', 'Kreise', 'Bambus', 'Winde', 'Drachen'];
   const KADJ = ['Zeichen-', 'Kreis-', 'Bambus-', 'Wind-', 'Drachen-'];

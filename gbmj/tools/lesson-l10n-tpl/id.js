@@ -2,7 +2,8 @@
 module.exports = K => {
   const { F, t, tl, ts, list, cap } = K;
   const ub = n => `${n} ubin`;
-  const st = d => d <= 0 ? 'siap' : `${d} lagi menuju siap`;
+  const NW = ['', 'satu', 'dua', 'tiga', 'empat'];
+  const st = d => d <= 0 ? 'siap' : `${NW[d]} lagi menuju siap`;
   const or = xs => list(xs.map(t), ' atau '), and = xs => list(xs.map(t), ' dan ');
   const KIND = ['Karakter', 'Bulatan', 'Bambu', 'angin', 'naga'];
   const gN = g => ({ pung: 'pung', chow: 'chow', pair: 'pasangan', pp: 'pasangan', ta: g.ry ? 'tunggu terbuka' : 'tunggu tepi', ka: 'tunggu tertutup' })[g.g] + ' ' + tl(g.ts);

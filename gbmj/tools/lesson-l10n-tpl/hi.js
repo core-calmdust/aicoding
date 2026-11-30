@@ -3,7 +3,8 @@
 module.exports = K => {
   const { F, t, tl, ts, list } = K;
   const ti = n => `${n} ${n === 1 ? 'टाइल' : 'टाइलें'}`;
-  const st = d => d <= 0 ? 'तैयार' : `तैयार होने से ${d} दूर`;
+  const NW = ['', 'एक', 'दो', 'तीन', 'चार'];
+  const st = d => d <= 0 ? 'तैयार' : `तैयार होने से ${NW[d]} दूर`;
   const or = xs => list(xs.map(t), ' या '), and = xs => list(xs.map(t), ' और ');
   const KIND = ['अक्षर', 'वृत्त', 'बाँस', 'हवा', 'ड्रैगन'];
   const gN = g => tl(g.ts) + ' ' + ({ pung: 'पंग', chow: 'चाउ', pair: 'जोड़ा', pp: 'जोड़ा', ta: g.ry ? 'खुली प्रतीक्षा' : 'किनारे की प्रतीक्षा', ka: 'बंद प्रतीक्षा' })[g.g];

@@ -212,5 +212,6 @@ for (const L of LS) {
     if (/Fully Concealed( Hand)? \(2\)|(?<!Fully )Concealed Hand \(4\)|Self-drawn concealed|concealed Self-drawn/i.test(o.en)) ng(L.id, si, 'English fan name swapped: ' + o.en.slice(0, 60)); }
 }
 require('./lesson-quality-plan.js')(LS, ng, { P, NM, counts, famDist, spd, SHJ, len });
+require('./lesson-l10n-quality.js')(LS, ng);   // 12言語の重ね書き（lesson-l10n/drills-<lang>.js）：番の狙い方・手の進め方は全部の文、どの文も牌・数・残った日本語/英語・長さ
 console.log(bad ? bad + ' NG' : 'OK', LS.length, 'lessons', nProb, 'problems');
 process.exit(bad ? 1 : 0);
