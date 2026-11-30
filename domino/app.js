@@ -434,7 +434,7 @@ function ruleArt(r) {
   return s + '</svg>';
 }
 function ngHtml(tab, mode) {
-  if (tab === 'game') return `<div class="ng-games dm4">${RULES.map(r => `<button type="button" class="gcard${r === NG.rule ? ' sel' : ''}" data-g="${r}"><span class="gart">${ruleArt(r)}</span><b>${esc(t('rule.' + r))}</b><p>${esc(t('rule.' + r + '.d'))}</p></button>`).join('')}</div>`;
+  if (tab === 'game') return `<div class="ng-games dm4">${RULES.map(r => `<button type="button" class="gcard${r === NG.rule ? ' sel' : ''}" data-g="${r}"><span class="gart">${ruleArt(r)}</span><b>${esc(t('rule.' + r))}</b><p>${esc(t('rule.' + r + '.d'))}</p></button>`).join('')}</div><a class="mtlink" href="../atlas/#games/domino">🚂 <b>${esc(t('rule.mexican'))}</b> — ${esc(t('mt.only3d'))}</a>`;
   if (tab === 'design') return designHtml();
   const row = (lab, help, html) => `<div class="rl"><div class="rl-t"><b>${esc(lab)}</b>${help ? `<small>${esc(help)}</small>` : ''}</div>${html}</div>`;
   const R = E.RULES[NG.rule], pls = R.players, pl = pls.includes(NG.players) ? NG.players : pls[0];
