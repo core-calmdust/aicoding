@@ -6,7 +6,7 @@
    app.js calls Historia.sync(game, lang) when a board opens, and defers its stage framing to Historia.fit() while open. */
 (function () {
   'use strict';
-  const V = 29;                     // data version (bump when historia/*.json change)
+  const V = 30;                     // data version (bump when historia/*.json change)
   const BGM_SRC = 'historia/bgm.mp3', BGM_VOL = .28;
   const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];   // (a game without text in a language falls back to English)
   const UI = {
@@ -944,16 +944,16 @@
           if (p !== undefined) body += `<circle class="cl" style="--d:${d0 + n * 70 + 120 + q * 60}ms" cx="${x}" cy="${yy}" r="4.4" fill="${p === -1 ? '#f4f7ff' : '#ff5aa8'}" stroke="rgba(0,0,0,.35)" stroke-width=".8"/>`; }
         for (let i = 0; i < n; i++) body += gem(X(i), y, g[i], d0 + i * 70);
       });
-    } else if (T === 'cube4') {   // 立体四目並べ (2026-11-30): the four layers of the cube side by side (layer 1 = the bottom, at the left), the pieces of s.m
-      // in turn (red first, blue), the won line's cells s.win ringed in gold — the same view as the game's 段ごと layout
+    } else if (T === 'cube4') {   // 立体四目並べ (the game of the 16 posts, 2026-11-30): the four levels side by side (level 1 = the bottom, at the left), the beads of s.m
+      // in turn (black first, white), the won line's cells s.win ringed in gold — the same view as the game's mini map
       const n = s.n || 4, cs = 24, gp = 16, lw = n * cs; W = PD * 2 + n * lw + (n - 1) * gp; H = PD * 2 + lw + 22;
-      const ox = z => PD + z * (lw + gp), cx = c => ox(Math.floor(c / (n * n))) + (c % n) * cs + cs / 2, cy = c => PD + (n - 1 - Math.floor(c / n) % n) * cs + cs / 2;
+      const ox = z => PD + z * (lw + gp), cx = c => ox(Math.floor(c / (n * n))) + (c % n) * cs + cs / 2, cy = c => PD + (Math.floor(c / n) % n) * cs + cs / 2;
       for (let z = 0; z < n; z++) {
-        out.push(`<rect class="bd" x="${ox(z)}" y="${PD}" width="${lw}" height="${lw}" rx="7" fill="rgba(220,236,255,.55)" stroke="#9aa8c8" stroke-width="1.6"/>`);
+        out.push(`<rect class="bd" x="${ox(z)}" y="${PD}" width="${lw}" height="${lw}" rx="7" fill="rgba(214,170,110,.35)" stroke="#b08a5a" stroke-width="1.6"/>`);
         for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) out.push(`<circle class="cl" style="--d:${z * 60}ms" cx="${ox(z) + i * cs + cs / 2}" cy="${PD + j * cs + cs / 2}" r="${cs * .3}" fill="none" stroke="rgba(110,120,150,.45)" stroke-width="1.1"/>`);
         out.push(`<text class="cl" x="${ox(z) + lw / 2}" y="${PD + lw + 17}" text-anchor="middle" font-size="12" font-weight="800" fill="#6a2c91">${z + 1}</text>`);
       }
-      (s.m || []).forEach((c, i) => { body += `<g class="pc" style="--d:${dd + 300 + i * 110}ms"><rect x="${cx(c) - cs * .3}" y="${cy(c) - cs * .3}" width="${cs * .6}" height="${cs * .6}" rx="3" fill="${i % 2 ? '#2f72f0' : '#e8304a'}" stroke="#ffffff" stroke-width="1.2"/></g>`; });
+      (s.m || []).forEach((c, i) => { body += `<g class="pc" style="--d:${dd + 300 + i * 110}ms"><circle cx="${cx(c)}" cy="${cy(c)}" r="${cs * .34}" fill="${i % 2 ? '#f8f0e0' : '#1d1b1a'}" stroke="#7a5a3a" stroke-width="1.2"/></g>`; });
       (s.win || []).forEach((c, i) => { body += `<circle class="pc" style="--d:${dd + 300 + (s.m || []).length * 110 + 200 + i * 140}ms" cx="${cx(c)}" cy="${cy(c)}" r="${cs * .46}" fill="none" stroke="#f5b400" stroke-width="2.6"/>`; });
     } else if (T === 'c4') {
       const n = s.w || 7, m = s.h || 6, S = 30; W = n * S + PD * 2; H = m * S + PD * 2;

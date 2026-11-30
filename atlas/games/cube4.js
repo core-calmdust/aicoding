@@ -1,21 +1,21 @@
 /* =====================================================================
-   立体四目並べ (cube4) on the portal's 3D table — a 3D-only title (no 2D page): 4×4×4 noughts and crosses.
-   · Rules (../cube4/engine.js): two players place in turn on the 64 cells; four in a row on any of the 76 lines wins.
-     種目 (adapter sizes = engine RULES): 1 4×4×4 (free placement, the standard) · 2 重力あり (drop down 16 posts) · 3 ミニ 3×3×3 ·
-     4 ビッグ 5×5×5 (five in a row).
+   立体四目並べ (cube4) on the portal's 3D table — a 3D-only title (no 2D page): the game of the 16 posts (remade 2026-11-30).
+   · Rules (../cube4/engine.js): a square base with 4×4 posts; in turn each player drops a bead down a post that has room (4 a post);
+     the first to get four of their own in a row — on a level, up a post, or slanting across the levels — wins (76 lines).
    · Modes (the card's tabs, as shogi): 対戦 (二人で対戦 = 相手 Lv.0) · レート戦 (atlas/app.js RTG, own record, sides at random) ·
-     パズル (詰め四目: win within the set number of moves against the best defence — 6 chapters, the puzzle of the day) ·
-     レッスン (the guide talks you through lines, blocks, double threats, the strong cells, threat chains, gravity).
-   · The cube (atlas/models/cube4.js): a tower of see-through layers held well apart so that every layer shows; drag to turn it,
-     the buttons beside it turn it too or lay the layers side by side (段ごと). Tap a cell: on touch screens the first tap shows
-     the piece there (and its layer), a second tap places it — no stray taps. Threats (three in a line) glow as rings.
-   · The AI: the engine in a Worker (αβ + threat-space search), Lv.1–20.
+     パズル (N手で勝ち: win within the set number of moves against the best defence — chapters, the puzzle of the day) ·
+     レッスン (the guide talks you through lines, blocks, the cell under a threat, double threats, stacked threats, the levels).
+   · Reading the board (the first concern): the posts stand wide apart and the turns stop only at angles where every bead shows;
+     the mini map at the side draws the four levels flat, turned with the board (the orange corner dot = the same corner on the
+     base); the ghost bead shows where a bead would land, threats show as see-through beads with rings; 段ごと lays the four
+     levels side by side. Choosing = a post (its whole length is the target); touch: tap shows, a second tap drops.
+   · The AI: the engine in a Worker (αβ + gravity-aware threat search), Lv.1–20.
    Rendering on demand (animations kick Table3D).
    ===================================================================== */
 (function () {
   'use strict';
   const L14 = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
-  const VER = '?v=1', BASE = '../cube4/';
+  const VER = '?v=2', BASE = '../cube4/';
   const TXo = () => window.CUBE4_TX || { en: {} };
   const tx = (l, k, v) => { const T = TXo(), s = (T[l] && T[l][k] != null ? T[l][k] : T.en[k] != null ? T.en[k] : (T.ja || {})[k]); if (typeof s !== 'string') return s; return v ? s.replace(/\{(\w+)\}/g, (m, q) => v[q] != null ? v[q] : m) : s; };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -34,7 +34,7 @@
     }
     function noise(dur, vol, f, d = 0) { const C = on() && ac(); if (!C) return; const n = Math.floor(C.sampleRate * dur), b = C.createBuffer(1, n, C.sampleRate), a = b.getChannelData(0); for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); const s = C.createBufferSource(), bp = C.createBiquadFilter(), g = C.createGain(); s.buffer = b; bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 1.4; g.gain.value = vol; s.connect(bp).connect(g).connect(C.destination); s.start(C.currentTime + d); }
     return {
-      place: look => { if (look === 'beads') { noise(.06, .5, 1400); tone(520, 380, .08, .06, 'triangle'); } else if (look === 'neon') { tone(880, 1320, .08, .05, 'sine'); tone(1760, 1760, .06, .025, 'sine', .03); } else if (look === 'ice') { tone(3100, 2600, .06, .05, 'sine'); noise(.05, .2, 4200); } else if (look === 'orrery') { tone(1560, 1520, .2, .05, 'sine'); tone(2340, 2300, .15, .025, 'sine'); } else { noise(.045, .45, 2600); tone(1900, 1500, .05, .05, 'triangle'); } },
+      place: look => { if (look === 'plywood' || look === 'walnut') { noise(.05, .55, look === 'walnut' ? 1100 : 1500); tone(look === 'walnut' ? 420 : 560, 360, .07, .06, 'triangle'); } else if (look === 'neon') { tone(880, 1320, .08, .05, 'sine'); tone(1760, 1760, .06, .025, 'sine', .03); } else if (look === 'candy') { tone(700, 1100, .07, .05, 'sine'); noise(.03, .25, 3000); } else if (look === 'marble') { tone(2400, 2200, .09, .05, 'sine'); noise(.04, .35, 3600); } else { noise(.045, .45, 2600); tone(1900, 1500, .05, .05, 'triangle'); } },
       tap: () => tone(1200, 1500, .04, .035, 'triangle'),
       turn: () => tone(500, 640, .1, .03, 'sine'),
       reach: () => { tone(660, 660, .09, .05, 'triangle'); tone(990, 990, .12, .045, 'triangle', .09); },
@@ -61,6 +61,22 @@
 .c4ctl button:active{transform:translateY(2px)}
 .c4ctl button i{display:block;font-style:normal;margin-top:1px;white-space:nowrap}
 @media (max-width:600px){.c4ctl{right:calc(8px + env(safe-area-inset-right));top:auto;bottom:calc(var(--c4bot,96px) + env(safe-area-inset-bottom));transform:none;flex-direction:column;gap:8px}.c4ctl button{width:46px;height:46px}.c4ctl button svg{width:21px;height:21px}.c4ctl button i{display:none}}
+.c4map{position:absolute;z-index:3;left:calc(12px + env(safe-area-inset-left));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:7px;padding:8px 8px 8px 6px;border-radius:14px;background:rgba(255,255,255,.9);box-shadow:0 6px 20px -10px rgba(0,0,0,.5);font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+.c4map[hidden]{display:none}
+.c4map .lv{display:flex;align-items:center;gap:5px}
+.c4map .lv>b{font:900 12px/1 system-ui,sans-serif;color:#6a2c91;width:12px;text-align:center}
+.c4map .gd{position:relative;display:grid;grid-template-columns:repeat(4,15px);grid-auto-rows:15px;gap:2px;padding:3px;border-radius:6px;background:#b9aacb}
+.c4map .gd>u{position:absolute;width:8px;height:8px;border-radius:50%;background:#ffb020;box-shadow:0 0 0 2px #fff}
+.c4map i{display:block;border-radius:50%;background:transparent;box-shadow:inset 0 0 0 1.5px rgba(60,40,90,.28);cursor:pointer;position:relative}
+.c4map i.b{box-shadow:inset 0 -2px 0 rgba(0,0,0,.2),0 0 0 1.5px rgba(40,20,10,.6)}
+.c4map i.nx{background:radial-gradient(circle,rgba(106,44,145,.45) 0 22%,transparent 26%);box-shadow:inset 0 0 0 1.5px rgba(106,44,145,.5)}
+.c4map i.th{background:transparent;box-shadow:inset 0 0 0 3px var(--tc)}
+.c4map i.th.now{animation:c4mp 1s ease-in-out infinite}
+@keyframes c4mp{50%{transform:scale(1.18)}}
+.c4map i.ls::after{content:'';position:absolute;inset:4px;border-radius:50%;background:#ffd23a}
+.c4map i.gh{outline:2.5px solid #ffb020;outline-offset:1px}
+.c4map i.wn{outline:2.5px solid #ffd23a;outline-offset:1px;animation:c4mp .8s ease-in-out infinite}
+@media (max-width:600px){.c4map{left:50%;top:calc(var(--c4top,64px) + env(safe-area-inset-top));transform:translateX(-50%);flex-direction:row;gap:6px;padding:5px 7px}.c4map .lv{flex-direction:column;gap:2px}.c4map .gd{grid-template-columns:repeat(4,11px);grid-auto-rows:11px;gap:1.5px;padding:2px}.c4map .lv>b{font-size:10px}.c4map .gd>u{width:6px;height:6px}.c4map i.th{box-shadow:inset 0 0 0 2px var(--tc)}.c4map i.ls::after{inset:3px}}
 .c4tip{position:fixed;z-index:75;transform:translate(-50%,-100%);padding:7px 12px;border-radius:99px;background:#2a1640;color:#fff;font:800 13px/1.2 system-ui,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 6px 16px -6px rgba(0,0,0,.6);opacity:0;transition:opacity .15s}
 .c4tip.on{opacity:1}.c4tip b{color:#ffd76a;margin-right:6px}
 .c4task{white-space:normal!important;height:auto!important;line-height:1.4;display:inline-block;background:#fff3c4!important;color:#7a4a00!important;border:2px solid #f0c24a;animation:c4tk 1.6s ease-in-out infinite}
@@ -142,96 +158,142 @@
   }
 
   /* =====================================================================
-     the kit: the cube on the table — framing, turning, the layouts, taps, ghosts and marks (play · puzzles · lessons · rules)
-     o = { T3, board, el, lang, canTap(), cands() → cells, tap(c), side() → the colour of the ghost, onView() }
+     the kit: the posts on the table — framing, turning, the layouts, taps (a post is chosen, the bead drops), the ghost, the
+     marks, the mini map (the four levels drawn flat beside the board: every bead readable at a glance)
+     o = { T3, board, el, lang, canTap(), cands() → the cells beads would land in, tap(c), side() → the ghost's colour, pos() → the
+     position (for the mini map), onView() }
      ===================================================================== */
+  const SNAP0 = -.42, Q4 = Math.PI / 4;
+  const snapYaw = a => SNAP0 + Math.round((a - SNAP0) / Q4) * Q4;   // (the turns that keep every bead in sight: never straight on)
   function makeKit(o) {
     css();
-    const T3 = o.T3, TH = window.THREE, g = o.board, E = window.Cube4Engine;
+    const T3 = o.T3, TH = window.THREE, g = o.board;
     const U = () => g.userData;
     const touch = matchMedia('(pointer: coarse)').matches;
     const tall = () => innerHeight > innerWidth * 1.15;
+    const phone = () => innerWidth <= 600;
     let view = ls.get('atlas-cube4-view') === 'flat' ? 'flat' : 'tower';
     const flatKind = () => tall() ? 'grid' : 'row';
     const kindNow = () => view === 'tower' ? 'stack' : flatKind();
-    let yaw = -.42, yawTo = -.42, stopped = false;
+    let yaw = SNAP0, stopped = false;
     g.rotation.y = yaw;
     const timers = [], later = (f, ms) => { const t = setTimeout(() => { if (!stopped) f(); }, ms); timers.push(t); return t; };
     const kick = ms => { if (T3.kick) T3.kick(ms || 150); };
     function anim(dur, f, done) { const t0 = performance.now(); (function s(n) { if (stopped) return; const k = Math.min(1, Math.max(0, (n - t0) / dur)); f(k); kick(120); if (k < 1) requestAnimationFrame(s); else if (done) done(); })(t0); }
     const ease = k => 1 - Math.pow(1 - k, 3);
 
-    /* framing: the tower seen from a little above (the layers' bands do not overlap), the flat layouts nearly from above */
-    // fk / fy: per layout, a scale and a height shift learned by measuring the model on the screen (the tower's perspective is
-    // hard to frame by formula — the near top layer draws larger), so the cube fills the free band between the HUD and the panels
-    const FK = { stack: 1, row: 1, grid: 1 }, FY = { stack: 0, row: 0, grid: 0 };
-    let fitN = 0, fitT = 0;
+    /* the mini map: the four levels as small 4×4 grids (PC: a column at the left, level 4 on top; phones: a row under the HUD) */
+    const map = document.createElement('div'); map.className = 'c4map';
+    (document.getElementById('bv') || document.body).appendChild(map);
+    let mapSig = '', mapQ = 0;
+    const mapCell = (zz, x, y) => { // the cell shown at grid place (x, y) of level zz, turned with the board (quarter turns)
+      let a = x, b = y; for (let k = 0; k < ((mapQ % 4) + 4) % 4; k++) { const t = a; a = 3 - b; b = t; }
+      return a + 4 * b + 16 * zz;
+    };
+    function paintMap(force) {
+      if (stopped) return;
+      const pos = o.pos ? o.pos() : null; if (!pos) { map.hidden = true; return; } map.hidden = false;
+      mapQ = Math.round((yaw - SNAP0) / (Math.PI / 2));
+      if (phone()) { const hd = document.getElementById('hud'), r = hd && hd.childElementCount ? hd.getBoundingClientRect() : null; map.style.setProperty('--c4top', ((r && r.height && r.bottom < innerHeight * .3 ? r.bottom : 56) + 6) + 'px'); }
+      const th1 = pos.threats(1, false), th2 = pos.threats(2, false), pl = new Set(pos.moves()), last = pos.mv[pos.mv.length - 1];
+      const win = pos.win ? pos.lineCells(pos.winLine) : [];
+      const sig = [pos.mv.join('.'), ghostC, mapQ, U().look, phone(), (o.marks ? o.marks() : ''), win.join(',')].join('|');
+      if (sig === mapSig && !force) return; mapSig = sig;
+      const col = U().COL;
+      const lv = [0, 1, 2, 3]; if (!phone()) lv.reverse();
+      map.innerHTML = lv.map(zz => {
+        let cells = '';
+        for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
+          const c = mapCell(zz, x, y), v = pos.b[c], cls = [];
+          if (v) cls.push('b'); if (c === last) cls.push('ls'); if (c === ghostC) cls.push('gh'); if (win.includes(c)) cls.push('wn');
+          if (!v && pl.has(c)) cls.push('nx');
+          const t1 = !v && th1.includes(c), t2 = !v && th2.includes(c);
+          if (t1 || t2) cls.push('th', pl.has(c) ? 'now' : '');
+          const st = v ? `background:${col[v - 1]}` : (t1 || t2) ? `--tc:${t1 && t2 ? '#ffd23a' : col[(t1 ? 1 : 2) - 1]}` : '';
+          cells += `<i data-c="${c}" class="${cls.join(' ')}" style="${st}"></i>`;
+        }
+        const corner = (() => { for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) if ((mapCell(0, x, y) & 15) === 0) return [x, y]; return [0, 0]; })();
+        return `<div class="lv"><b>${zz + 1}</b><div class="gd" data-cx="${corner[0]}" data-cy="${corner[1]}">${cells}<u style="left:${corner[0] ? 'auto' : '-5px'};right:${corner[0] ? '-5px' : 'auto'};top:${corner[1] ? 'auto' : '-5px'};bottom:${corner[1] ? '-5px' : 'auto'}"></u></div></div>`;
+      }).join('');
+    }
+    const mapT = setInterval(() => paintMap(), 220);
+    map.addEventListener('click', e => {
+      const i = e.target.closest('[data-c]'); if (!i || !(o.canTap && o.canTap())) return; e.stopPropagation();
+      const c = pick(+i.dataset.c & 15); if (c < 0) { SFX.nope(); return; }
+      if (touch && armed !== c) { armed = c; setGhost(c); tip(c); SFX.tap(); return; }
+      armed = -1; setGhost(-1); tip(null); o.tap(c);
+    });
+    map.addEventListener('pointermove', e => { if (touch || !(o.canTap && o.canTap())) return; const i = e.target.closest('[data-c]'); const c = i ? pick(+i.dataset.c & 15) : -1; if (c !== ghostC) setGhost(c); });
+    map.addEventListener('pointerleave', () => { if (!touch && armed < 0) setGhost(-1); });
+
+    /* framing: the posts seen from above at the reading angle (pitch .75), the flat layouts nearly from above */
+    const FK = { stack: 1, row: 1, grid: 1 }, FY = { stack: .25, row: 0, grid: 0 };
+    let fitN = 0, fitT = 0, fitBusy = false;
     function frame(re) {
       if (!T3.fit) return;
       const k = kindNow(), s = U().size(k), q = FK[k];
       if (k === 'stack') {
-        const p = tall() ? .56 : .5, rot = Math.abs(Math.cos(yaw)) + Math.abs(Math.sin(yaw)), wf = s.w * Math.max(1, rot * .96);
+        const p = .75, rot = Math.abs(Math.cos(yaw)) + Math.abs(Math.sin(yaw)), wf = s.w * rot;
         const H = s.h, vis = wf * Math.sin(p) + H * Math.cos(p);
-        T3.fit({ w: (wf + .2) * q, d: vis * q, y: H / 2 + FY[k], cy: H / 2 + FY[k], pitch: p });
+        T3.fit({ w: (wf + .2) * q, d: vis * q, y: H * .45 + FY[k], cy: H * .45 + FY[k], pitch: p });
       } else {
         const p = k === 'grid' ? 1.12 : 1.02, vis = s.d * Math.sin(p) + .6 * Math.cos(p);
         T3.fit({ w: (s.w + .5) * q, d: (vis + .8) * q, y: U().Y0 + FY[k], cy: U().Y0 + FY[k], pitch: p });
       }
-      kick(1600);   // (the camera glides to the new framing only while frames are drawn: keep drawing until it is there)
-      if (!re) { fitN = 0; stillN = 0; clearTimeout(fitT); fitT = setTimeout(() => measure(), 900); }
+      kick(1600);
+      if (!re) { fitN = 0; stillN = 0; fitBusy = true; clearTimeout(fitT); fitT = setTimeout(() => measure(), 900); }
     }
-    // the free band: below the HUD, above the bars and panels at the bottom
+    // the free band: below the HUD (and the mini map on phones), above the bars and panels; right of the mini map on PC
     function band() {
-      let top = 8, bot = innerHeight - 8; const L = innerWidth;
+      let top = 8, bot = innerHeight - 8, left = phone() ? 8 : 80;
       const hud = document.getElementById('hud'); if (hud && hud.childElementCount) { const r = hud.getBoundingClientRect(); if (r.height && r.bottom < innerHeight * .3) top = Math.max(top, r.bottom + 8); }
+      { const r = map.getBoundingClientRect(); if (r.height && !map.hidden) { if (phone()) top = Math.max(top, r.bottom + 6); else left = Math.max(left, r.right + 10); } }
       document.querySelectorAll('#tbar, .rgd .pic, .rgd .bub, .rgd .rgd-act, .c4pzb, .npc-line').forEach(e => { const r = e.getBoundingClientRect(); if (r.height && r.top > innerHeight * .45 && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none') bot = Math.min(bot, r.top - 8); });
-      const right = innerWidth <= 600 ? L - 8 : L - 80;   // (PC: the buttons at the right edge)
-      return { top, bot, left: innerWidth <= 600 ? 8 : 80, right };
+      const right = phone() ? innerWidth - 8 : innerWidth - 80;
+      return { top, bot, left, right };
     }
-    // (measured only once the camera has settled: two looks 160 ms apart must agree, else look again — a slow device's glide
-    // would otherwise be read as the final framing)
     let stillN = 0;
-    function measure(prev) {
+    function measure(prev) { try { measure0(prev); } catch (e) { fitBusy = false; } }
+    function measure0(prev) {
       if (stopped || !T3.modelRect) return;
-      const r = T3.modelRect(), b = band(); if (!r || !(r.bottom > r.top)) return;
+      const r = T3.modelRect(), b = band(); if (!r || !(r.bottom > r.top)) { if (++stillN < 25) fitT = setTimeout(() => measure(), 300); else fitBusy = false; return; }   // (no picture yet: look again)
       if (!prev) { fitT = setTimeout(() => measure(r), 160); return; }
       if (Math.abs(prev.top - r.top) + Math.abs(prev.bottom - r.bottom) + Math.abs(prev.left - r.left) > 3 && ++stillN < 25) { fitT = setTimeout(() => measure(), 280); return; }
       stillN = 0;
       const k = kindNow(), mh = r.bottom - r.top, mw = r.right - r.left, bh = b.bot - b.top, bw = b.right - b.left;
+      // the band's centre is off the screen's centre when the mini map takes the left: the board is framed in the free part
       const ratio = Math.max(mh / (bh * .97), mw / (bw * .97));
       const mc = (r.top + r.bottom) / 2, bc = (b.top + b.bot) / 2, off = (mc - bc) / mh;
       const s = U().size(k), Hw = k === 'stack' ? s.h : s.d;
       let ch = false;
-      if (Math.abs(ratio - 1) > .03) { FK[k] = Math.max(.5, Math.min(2.2, FK[k] * ratio)); ch = true; }
+      if (Math.abs(ratio - 1) > .03) { FK[k] = Math.max(.5, Math.min(2.4, FK[k] * ratio)); ch = true; }
       if (Math.abs(off) > .02) { FY[k] -= off * Hw * (k === 'stack' ? .9 : .35); FY[k] = Math.max(-Hw, Math.min(Hw, FY[k])); ch = true; }
-      if (window.__c4fitLog) window.__c4fitLog.push({ k, FK: FK[k], FY: FY[k], r: [Math.round(r.top), Math.round(r.bottom), Math.round(r.left), Math.round(r.right)], b: [Math.round(b.top), Math.round(b.bot)], ratio: +ratio.toFixed(3), off: +off.toFixed(3) });
-      if (ch && ++fitN < 4) { frame(true); kick(400); fitT = setTimeout(() => measure(), 700); }
+      if (window.__c4fitLog) window.__c4fitLog.push({ k, FK: FK[k], FY: FY[k], r: [Math.round(r.top), Math.round(r.bottom), Math.round(r.left), Math.round(r.right)], b: [Math.round(b.top), Math.round(b.bot), b.left, b.right], ratio: +ratio.toFixed(3), off: +off.toFixed(3) });
+      if (ch && ++fitN < 5) { frame(true); kick(400); fitT = setTimeout(() => measure(), 700); } else fitBusy = false;
     }
     function setView(v, quick) {
       if (v === view && !quick) return;
       view = v; ls.set('atlas-cube4-view', v);
-      const k = kindNow(), from = U().layout;
-      if (k !== 'stack') yawTo = 0;
-      else yawTo = -.42;
-      const y0 = yaw;
-      if (quick) { U().place(k, 1); yaw = yawTo; g.rotation.y = yaw; frame(); paintCtl(); kick(300); refreshMarks(); return; }
+      const k = kindNow();
+      const yawTo = k !== 'stack' ? 0 : SNAP0, y0 = yaw;
+      if (quick) { U().place(k, 1); yaw = yawTo; g.rotation.y = yaw; frame(); paintCtl(); kick(300); refreshMarks(); paintMap(true); return; }
       SFX.whoosh();
       U()._from = null;
-      anim(620, q => { U().place(k, q); const e = q * q * (3 - 2 * q); yaw = y0 + (yawTo - y0) * e; g.rotation.y = yaw; }, () => { frame(); refreshMarks(); if (o.onView) o.onView(); });
+      anim(620, q => { U().place(k, q); const e = q * q * (3 - 2 * q); yaw = y0 + (yawTo - y0) * e; g.rotation.y = yaw; }, () => { frame(); refreshMarks(); paintMap(true); if (o.onView) o.onView(); });
       later(frame, 30); paintCtl();
     }
+    function turnTo(y1, dur) { const y0 = yaw; anim(dur || 380, q => { yaw = y0 + (y1 - y0) * ease(q); g.rotation.y = yaw; }, () => { frame(); paintMap(true); }); }
     function turn(d) {
       if (kindNow() !== 'stack') { setView('tower'); return; }
-      const y0 = yaw, y1 = Math.round((yaw + d * Math.PI / 4) / (Math.PI / 4)) * (Math.PI / 4) + (d > 0 ? 0 : 0);
-      SFX.tap(); anim(380, q => { yaw = y0 + (y1 - y0) * ease(q); g.rotation.y = yaw; }, () => { frame(); });
+      SFX.tap(); turnTo(snapYaw(yaw + d * Q4));
     }
 
-    /* the buttons beside the cube: turn left · turn right · 立体 / 段ごと */
+    /* the buttons beside the board: turn left · turn right · 立体 / 段ごと */
     const ctl = document.createElement('div'); ctl.className = 'c4ctl';
     const IC = {
       l: '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg>',
       r: '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg>',
-      tower: '<svg viewBox="0 0 24 24"><path d="M4 7l8-3 8 3-8 3z"/><path d="M4 12l8 3 8-3"/><path d="M4 17l8 3 8-3"/></svg>',
+      tower: '<svg viewBox="0 0 24 24"><path d="M6 20V6M12 20V4M18 20V6"/><circle cx="6" cy="17" r="2"/><circle cx="12" cy="17" r="2"/><circle cx="12" cy="13" r="2"/><circle cx="18" cy="17" r="2"/></svg>',
       flat: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>',
     };
     function paintCtl() {
@@ -241,27 +303,33 @@
     paintCtl();
     ctl.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); const c = b.dataset.c; if (c === 'l') turn(-1); else if (c === 'r') turn(1); else setView(view === 'tower' ? 'flat' : 'tower'); });
     (document.getElementById('bv') || document.body).appendChild(ctl);
-    const ctlBottom = px => ctl.style.setProperty('--c4bot', px + 'px');
+    const ctlBottom = px => { ctl.style.setProperty('--c4bot', px + 'px'); };
 
     /* screen positions */
     const v3 = new TH.Vector3();
-    function scr(c, dy) {   // a cell's centre on the screen
-      const p = U().pos(c); v3.set(p[0], p[1] + (dy || 0), p[2]); g.localToWorld(v3); const cur = g.parent; if (cur) cur.worldToLocal(v3);
-      return T3.project(v3.x, v3.z, v3.y);
-    }
+    function toScr(p) { v3.set(p[0], p[1], p[2]); g.localToWorld(v3); const cur = g.parent; if (cur) cur.worldToLocal(v3); return T3.project(v3.x, v3.z, v3.y); }
+    function scr(c, dy) { const p = U().pos(c); return toScr([p[0], p[1] + (dy || 0), p[2]]); }
     function cellPx() { const a = scr(0), b = scr(1); return Math.max(14, Math.hypot(a.x - b.x, a.y - b.y)); }
 
-    /* marks: rings on the plates, the ghost, the win beam (children of the layers: they move with the layouts) */
+    /* marks: rings round the posts (at a bead's height), the ghost, the win beam (children of the levels: they move with the layouts) */
     const bm = (color, op, add) => new TH.MeshBasicMaterial({ color, transparent: true, opacity: op, toneMapped: false, depthWrite: false, blending: add ? TH.AdditiveBlending : TH.NormalBlending });
-    const ringG = r => new TH.RingGeometry(r, r + .075, 40).rotateX(-Math.PI / 2);
-    let marks = [];   // { m (mesh), c, kind, pulse }
+    const ringGs = {}, ringG = r => ringGs[r] || (ringGs[r] = new TH.TorusGeometry(r, .04, 6, 36).rotateX(Math.PI / 2));
+    let marks = [];
     let pulseOn = false;
     function addMark(c, kind, color, r, pulse) {
-      const n = U().n, z = Math.floor(c / (n * n)), L = U().layer(z), [x, , zz] = (() => { const S = U().S, h = (n - 1) / 2; return [((c % n) - h) * S, 0, ((Math.floor(c / n) % n) - h) * S]; })();
-      const m = new TH.Mesh(ringG(r || .36), bm(color, .95)); m.position.set(x, .055, zz); m.renderOrder = 6; L.add(m);
+      const z = c >> 4, L = U().layer(z), S = U().S, h = 1.5, x = ((c & 3) - h) * S, zz = (((c >> 2) & 3) - h) * S;
+      const rr = r ? Math.max(.3, r * .95) : .34;
+      const m = new TH.Mesh(ringG(+rr.toFixed(2)), bm(color, .95)); m.position.set(x, U().BH, zz); m.renderOrder = 6; L.add(m);
       const rec = { m, c, kind, pulse, t0: performance.now() }; marks.push(rec); if (pulse) startPulse(); kick(200); return rec;
     }
-    function dropMarks(kind) { marks = marks.filter(r => { if (kind && r.kind !== kind) return true; if (r.m.parent) r.m.parent.remove(r.m); r.m.geometry.dispose(); r.m.material.dispose(); return false; }); kick(150); }
+    function dropMarks(kind) { marks = marks.filter(r => { if (kind && r.kind !== kind) return true; if (r.m.parent) r.m.parent.remove(r.m); r.m.traverse(q => { if (q.material) q.material.dispose(); }); return false; }); kick(150); }
+    // a see-through bead (a threat: where a side would win)
+    function addBead(c, p, kind) {
+      const z = c >> 4, S = U().S, m = T3.cube4.piece(p, U().look);
+      m.traverse(q => { if (q.material) { q.material = q.material.clone(); q.material.transparent = true; q.material.opacity = .42; q.material.depthWrite = false; } q.castShadow = false; });
+      m.position.set(((c & 3) - 1.5) * S, U().BH, (((c >> 2) & 3) - 1.5) * S); m.scale.setScalar(.9); U().layer(z).add(m);
+      const rec = { m, c, kind, pulse: false, t0: performance.now() }; marks.push(rec); kick(200); return rec;
+    }
     function startPulse() {
       if (pulseOn) return; pulseOn = true;
       (function s() { if (stopped) { pulseOn = false; return; } const now = performance.now(); let any = false;
@@ -269,104 +337,119 @@
         if (beam) { const age = now - beam.t0; any = any || age < 6000; const k = .5 + .5 * Math.sin(age / 180); beam.glow.material.opacity = .25 + .3 * k; beam.pcs.forEach(m => m.traverse(x => { if (x.material && x.material.emissive) { if (x.userData.e0 == null) { x.material = x.material.clone(); x.userData.e0 = x.material.emissiveIntensity || 0; x.material.emissive.set(beam.col); } x.material.emissiveIntensity = .25 + .55 * k; } })); }
         kick(80); if (any) setTimeout(() => requestAnimationFrame(s), 33); else pulseOn = false; })();
     }
-    // the ghost: the side's piece, see-through, where a tap would place (and the layer's number lit)
-    let ghost = null, ghostC = -1;
+    // the ghost: the side's bead, see-through, where it would land; and a light along the chosen post
+    let ghost = null, ghostC = -1, postLit = null;
     function setGhost(c) {
       if (c === ghostC) return;
       if (ghost) { ghost.parent.remove(ghost); ghost = null; }
+      if (postLit) { postLit.parent.remove(postLit); postLit.material.dispose(); postLit = null; }
       ghostC = c; dropMarks('gh');
-      if (c < 0) { tip(null); kick(150); return; }
-      const H = T3.cube4, p = o.side ? o.side() : 1, n = U().n, z = Math.floor(c / (n * n));
-      ghost = H.piece(p, U().look); ghost.traverse(x => { if (x.material) { x.material = x.material.clone(); x.material.transparent = true; x.material.opacity = .5; x.material.depthWrite = false; } x.castShadow = false; });
-      const S = U().S, h = (n - 1) / 2, top = U().pos(c);
-      ghost.position.set(((c % n) - h) * S, top[1] - U().layer(z).position.y, ((Math.floor(c / n) % n) - h) * S); U().layer(z).add(ghost);
-      addMark(c, 'gh', '#ffd76a', .4, false);
-      kick(200);
+      if (c < 0) { tip(null); kick(150); paintMap(); return; }
+      const H = T3.cube4, p = o.side ? o.side() : 1, z = c >> 4, S = U().S, x = ((c & 3) - 1.5) * S, zz = (((c >> 2) & 3) - 1.5) * S;
+      ghost = H.piece(p, U().look); ghost.traverse(q => { if (q.material) { q.material = q.material.clone(); q.material.transparent = true; q.material.opacity = .55; q.material.depthWrite = false; } q.castShadow = false; });
+      ghost.position.set(x, U().BH, zz); U().layer(z).add(ghost);
+      addMark(c, 'gh', '#ffd76a', .36, false);
+      if (kindNow() === 'stack') { const top = U().postTop(c & 15), foot = U().postFoot(c & 15), h = top[1] - foot[1]; postLit = new TH.Mesh(new TH.CylinderGeometry(.09, .09, h, 12), bm('#ffd76a', .35, true)); postLit.position.set(top[0], foot[1] + h / 2, top[2]); postLit.renderOrder = 5; g.add(postLit); }
+      kick(200); paintMap();
     }
-    // the confirm tip (touch): "tap again to place" above the ghost
+    // the confirm tip (touch): "tap again to place" above the post
     const tipEl = document.createElement('div'); tipEl.className = 'c4tip'; document.body.appendChild(tipEl);
-    function tip(c) { if (c == null || c < 0) { tipEl.classList.remove('on'); return; } const n = U().n, z = Math.floor(c / (n * n)), p = scr(c, .5); tipEl.innerHTML = `<b>${esc(tx(o.lang, 'layer', { n: z + 1 }))}</b>${esc(tx(o.lang, 'confirm'))}`; tipEl.style.left = p.x + 'px'; tipEl.style.top = (p.y - cellPx() * .35) + 'px'; tipEl.classList.add('on'); }
-    // the win: a glowing rod through the line (the tower; flat layouts: the rings) and the pieces lit
+    function tip(c) { if (c == null || c < 0) { tipEl.classList.remove('on'); return; } const z = c >> 4, p = kindNow() === 'stack' ? toScr(U().postTop(c & 15)) : scr(c, .5); tipEl.innerHTML = `<b>${esc(tx(o.lang, 'layer', { n: z + 1 }))}</b>${esc(tx(o.lang, 'confirm'))}`; tipEl.style.left = p.x + 'px'; tipEl.style.top = Math.max(60, p.y - 10) + 'px'; tipEl.classList.add('on'); }
+    // the win: a glowing rod through the line and the beads lit
     let beam = null;
     function showWin(cells, p) {
       clearWin();
-      const col = U().COL[p - 1], n = U().n;
+      const col = U().COL[p - 1];
       const make = () => {
         const a = U().pos(cells[0]), b = U().pos(cells[cells.length - 1]), A = new TH.Vector3(...a), B = new TH.Vector3(...b), len = A.distanceTo(B) + .9;
         const grp = new TH.Group(), mid = A.clone().add(B).multiplyScalar(.5);
-        const core = new TH.Mesh(new TH.CylinderGeometry(.05, .05, len, 12), bm('#ffffff', .95, true)), glow = new TH.Mesh(new TH.CylinderGeometry(.16, .16, len, 16), bm(col, .45, true));
+        const core = new TH.Mesh(new TH.CylinderGeometry(.05, .05, len, 12), bm('#ffffff', .95, true)), glow = new TH.Mesh(new TH.CylinderGeometry(.16, .16, len, 16), bm(col === '#17171f' || col === '#1d1b1a' ? '#ffd23a' : col, .45, true));
         grp.add(core, glow); grp.position.copy(mid); grp.quaternion.setFromUnitVectors(new TH.Vector3(0, 1, 0), B.clone().sub(A).normalize()); grp.renderOrder = 9; core.renderOrder = 9; glow.renderOrder = 9;
-        g.add(grp); beam = { grp, glow, col, pcs: cells.map(c => U().piece(c)).filter(Boolean), t0: performance.now() };
+        g.add(grp); beam = { grp, glow, col: col === '#17171f' || col === '#1d1b1a' ? '#ffd23a' : col, pcs: cells.map(c => U().piece(c)).filter(Boolean), t0: performance.now() };
         anim(500, q => { grp.scale.set(1, Math.max(.001, ease(q)), 1); });
         startPulse();
       };
-      cells.forEach(c => addMark(c, 'win', col, .42, true));
+      cells.forEach(c => addMark(c, 'win', '#ffd23a', .4, true));
       if (kindNow() === 'stack') make(); else { later(() => setView('tower'), 500); later(make, 1200); }
+      paintMap(true);
     }
     function clearWin() { if (beam) { g.remove(beam.grp); beam.grp.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); }); beam = null; } dropMarks('win'); }
     function refreshMarks() { if (ghostC >= 0) tip(touch && armed === ghostC ? ghostC : null); }
 
-    /* the drop: a piece falls into its cell (the gravity cube: down its post from the top) */
+    /* the drop: the bead slides down its post from the top */
     function drop(c, p, cb) {
-      const m = U().put(c, p), y1 = m.position.y, n = U().n, z = Math.floor(c / (n * n));
-      const y0 = y1 + (U().grav && kindNow() === 'stack' ? (n - 1 - z) * U().GAP + 1.4 : 1.3);
-      m.position.y = y0; SFX.whoosh && 0;
-      anim(U().grav ? 300 + (n - z) * 40 : 260, q => { const e = q < .8 ? (q / .8) * (q / .8) : 1 - Math.sin((q - .8) / .2 * Math.PI) * .06; m.position.y = y0 + (y1 - y0) * Math.min(1, e); }, () => { m.position.y = y1; SFX.place(U().look); if (cb) cb(); });
+      const m = U().put(c, p), y1 = m.position.y, z = c >> 4;
+      const y0 = y1 + (kindNow() === 'stack' ? (3 - z) * U().V + 1.0 : 1.2);
+      m.position.y = y0;
+      anim(260 + (4 - z) * 45, q => { const e = q < .82 ? (q / .82) * (q / .82) : 1 - Math.sin((q - .82) / .18 * Math.PI) * .05; m.position.y = y0 + (y1 - y0) * Math.min(1, e); }, () => { m.position.y = y1; SFX.place(U().look); if (cb) cb(); paintMap(true); });
       return m;
     }
 
-    /* taps: the nearest open cell on the screen; touch: the first tap shows the ghost, the second places */
-    let down = null, armed = -1, dragging = false;
+    /* taps choose a post: the post nearest on the screen (its whole length counts), or any cell of it in the flat layouts;
+       touch: the first tap shows the ghost on that post, the second drops the bead */
+    let down = null, armed = -1;
+    const pick = col => { const L = o.cands ? o.cands() : []; return L.find(c => (c & 15) === col) ?? -1; };
+    function segDist(px, py, a, b) { const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1; let t = ((px - a.x) * dx + (py - a.y) * dy) / l2; t = Math.max(0, Math.min(1, t)); return Math.hypot(a.x + t * dx - px, a.y + t * dy - py); }
     function nearest(x, y) {
       const list = o.cands ? o.cands() : []; if (!list.length) return -1;
       const px = cellPx(); let best = -1, bd = 1e9;
-      for (const c of list) { const s = scr(c); const d = Math.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; best = c; } }
-      return bd < px * .62 ? best : -1;
+      for (const c of list) {
+        const col = c & 15; let d;
+        if (kindNow() === 'stack') { const f = U().postFoot(col), t = U().postTop(col); d = segDist(x, y, toScr([f[0], f[1] + .1, f[2]]), toScr([t[0], t[1] + .2, t[2]])); }
+        else { d = 1e9; for (let zz = 0; zz < 4; zz++) { const s = scr(col + 16 * zz); d = Math.min(d, Math.hypot(s.x - x, s.y - y)); } }
+        if (d < bd) { bd = d; best = c; }
+      }
+      return bd < px * .48 ? best : -1;
     }
     const onDown = e => { if (stopped || (e.button != null && e.button > 0)) return; down = { x: e.clientX, y: e.clientY, id: e.pointerId, yaw0: yaw, moved: false, t: performance.now() }; };
     const onMove = e => {
       if (stopped) return;
       if (down && e.pointerId === down.id) {
-        const dx = e.clientX - down.x; if (!down.moved && Math.abs(dx) > 9) { down.moved = true; dragging = true; }
+        const dx = e.clientX - down.x; if (!down.moved && Math.abs(dx) > 9) { down.moved = true; }
         if (down.moved && kindNow() === 'stack') { yaw = down.yaw0 + dx * .0085; g.rotation.y = yaw; kick(120); setGhost(-1); armed = -1; tip(null); }
         return;
       }
       if (touch || e.pointerType !== 'mouse' || !(o.canTap && o.canTap())) return;
+      if (e.target && e.target.closest && e.target.closest('.c4map, .c4ctl, .c4pzb, .rgd, #tbar, #hud')) return;
       const c = nearest(e.clientX, e.clientY); if (c !== ghostC) setGhost(c);
     };
     const onUp = e => {
       if (!down || e.pointerId !== down.id) return;
       const d = down; down = null;
-      if (d.moved) { dragging = false; if (kindNow() === 'stack') { frame(); } return; }
+      if (d.moved) { if (kindNow() === 'stack') turnTo(snapYaw(yaw), 260); return; }
       if (!(o.canTap && o.canTap())) return;
       const mouse = e.pointerType === 'mouse' && !touch;
       let c = nearest(e.clientX, e.clientY);
-      // the second tap of the two-tap placing: anywhere on the shown piece counts (the view may have eased a little in between)
-      if (!mouse && armed >= 0) { const a = scr(armed); if (Math.hypot(a.x - e.clientX, a.y - e.clientY) < cellPx() * .75) c = armed; }
+      // the second tap: anywhere on the lit post counts (the view may have eased a little in between)
+      if (!mouse && armed >= 0) { const col = armed & 15, f = U().postFoot(col), t = U().postTop(col); const dd = kindNow() === 'stack' ? segDist(e.clientX, e.clientY, toScr(f), toScr(t)) : Math.hypot(scr(armed).x - e.clientX, scr(armed).y - e.clientY); if (dd < cellPx() * .6) c = armed; }
       if (c < 0) { if (armed >= 0) { armed = -1; setGhost(-1); } return; }
       if (!mouse && armed !== c) { armed = c; setGhost(c); tip(c); SFX.tap(); return; }
       armed = -1; setGhost(-1); tip(null);
       o.tap(c);
     };
     o.el.addEventListener('pointerdown', onDown); addEventListener('pointermove', onMove); addEventListener('pointerup', onUp); addEventListener('pointercancel', () => { down = null; });
-    const onResize = () => { const k = kindNow(); if (U().layout !== k) U().place(k, 1); frame(); };
+    const onResize = () => { const k = kindNow(); if (U().layout !== k) U().place(k, 1); paintMap(true); frame(); };
     addEventListener('resize', onResize);
-    U().place(kindNow(), 1); g.rotation.y = yaw = kindNow() === 'stack' ? -.42 : 0;
+    U().place(kindNow(), 1); g.rotation.y = yaw = kindNow() === 'stack' ? SNAP0 : 0;
+    paintMap(true);
     frame();
     return {
-      frame, setView, view: () => view, kind: kindNow, scr, cellPx, nearest, addMark, dropMarks, showWin, clearWin, drop, setGhost, ctlBottom, anim, later, kick,
+      frame, setView, view: () => view, kind: kindNow, scr, cellPx, nearest, addMark, addBead, dropMarks, showWin, clearWin, drop, setGhost, ctlBottom, anim, later, kick, paintMap,
+      postScr: col => { const f = U().postFoot(col), t = U().postTop(col); return { foot: toScr(f), top: toScr(t), mid: toScr([f[0], (f[1] + t[1]) / 2, f[2]]) }; },
+      yaw: () => yaw, turnTo, fitting: () => fitBusy,
       unarm() { armed = -1; setGhost(-1); tip(null); },
-      ctl,
-      stop() { stopped = true; clearTimeout(fitT); timers.forEach(clearTimeout); o.el.removeEventListener('pointerdown', onDown); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); removeEventListener('resize', onResize); ctl.remove(); tipEl.remove(); clearWin(); dropMarks(); if (ghost && ghost.parent) ghost.parent.remove(ghost); },
+      ctl, map,
+      stop() { stopped = true; fitBusy = false; clearInterval(mapT); clearTimeout(fitT); timers.forEach(clearTimeout); o.el.removeEventListener('pointerdown', onDown); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); removeEventListener('resize', onResize); ctl.remove(); map.remove(); tipEl.remove(); clearWin(); dropMarks(); if (ghost && ghost.parent) ghost.parent.remove(ghost); if (postLit && postLit.parent) postLit.parent.remove(postLit); },
     };
   }
 
-  /* threats on the board → rings (the players' colours) */
+  /* threats on the board → a see-through bead of the threatening side's colour in the empty cell; a pulsing ring when a bead
+     can take that cell now (yellow), a still ring when it waits higher up a post */
   function paintThreats(kit, pos, show) {
     kit.dropMarks('th');
     if (!show || pos.over()) return;
-    const COL = kit && pos ? null : null;
-    for (const p of [1, 2]) for (const c of pos.threats(p, false)) kit.addMark(c, 'th', p === 1 ? '#ff6a80' : '#6aa8ff', .3, true);
+    const pl = new Set(pos.moves()), t1 = pos.threats(1, false), t2 = pos.threats(2, false);
+    for (const p of [1, 2]) for (const c of (p === 1 ? t1 : t2)) { kit.addBead(c, p, 'th'); kit.addMark(c, 'th', (p === 1 ? t2 : t1).includes(c) ? '#ffffff' : pl.has(c) ? '#ffd23a' : '#c9b8e8', .34, pl.has(c)); }
   }
 
   /* =====================================================================
@@ -379,7 +462,7 @@
     if (pend && pend.ls != null) return lessonRun(ctx, pend.ls);
     const mode = ctx.mode === 'puzzle' ? 'puzzle' : ctx.mode === 'pvp' ? 'pvp' : ctx.mode === 'rated' ? 'rated' : 'ai';
     if (mode === 'puzzle') return puzzleRun(ctx, pend);
-    const z = E.RULE_IDS.includes(+ctx.size) ? +ctx.size : 1, R = E.rule(z);
+    const z = 1, R = E.rule(z);
     const level = Math.max(1, Math.min(20, ctx.level || 1)), pvp = mode === 'pvp';
     const human = pvp ? 0 : ctx.side === 2 ? 2 : 1;   // the human's colour (1 = first)
     const board = H.board({ n: R.n, grav: R.grav }), U = () => board.userData;
@@ -390,8 +473,7 @@
     const showTh = () => mode !== 'rated' && ls.get('atlas-cube4-th') !== '0';
     const myTurn = () => !over && !busy && (pvp || pos.side() === human);
     const kit = makeKit({ T3, board, el: ctx.el, lang, canTap: myTurn, side: () => pos.side(), tap: c => humanMove(c),
-      cands: () => { if (pos.grav) { const out = []; const nn = R.n * R.n; for (let col = 0; col < nn; col++) { const d = pos.drop(col); if (d >= 0) out.push(d); for (let zz = 0; zz < R.n; zz++) { const cc = col + nn * zz; if (cc !== d && pos.b[cc] === 0) {} } } return out; } return pos.moves(); } });
-    // gravity: a tap anywhere on a post means that post (the cell it drops to)
+      cands: () => pos.moves(), pos: () => pos });
     const name = p => pvp ? t(p === 1 ? 'p1' : 'p2') : p === human ? t('you') : t('ai') + ' Lv.' + level;
     function hud(msg) {
       const col = U().COL, dot = p => `background:radial-gradient(circle at 35% 30%,#fff,${col[p - 1]} 55%,${col[p - 1]});border-radius:50%`;
@@ -426,7 +508,7 @@
     }
     function humanMove(c) {
       if (!myTurn()) return;
-      if (pos.grav && !pos.legal(c)) { const d = pos.drop(c % (R.n * R.n)); if (d < 0) { toast(t('full')); SFX.nope(); return; } c = d; }
+      if (!pos.legal(c)) { const d = pos.drop(c & 15); if (d < 0) { toast(t('full')); SFX.nope(); return; } c = d; }
       if (!pos.legal(c)) { SFX.nope(); return; }
       busy = true; const p = pos.side(); pos.play(c);
       kit.drop(c, p, () => { busy = false; after(c, p); });
@@ -485,7 +567,7 @@
   const NEED = 8;
   function chOpen(B, c) { if (c === 0) return true; const prev = SETS()[c - 1]; if (!prev) return false; const o = B[prev.id] || {}; return Object.keys(o).filter(k => o[k] > 0).length >= NEED; }
   function firstOpen() { const B = pread(); for (let c = 0; c < SETS().length; c++) { const S = SETS()[c]; if (!chOpen(B, c)) break; const o = B[S.id] || {}; for (let i = 0; i < S.list.length; i++) if (!o[i]) return { set: S.id, i }; } const S = SETS()[0]; return S ? { set: S.id, i: 0 } : null; }
-  function dailyPick() { const all = []; SETS().forEach(S => { if (S.id !== 'grav') S.list.forEach((p, i) => { if (p.l <= 3) all.push({ set: S.id, i }); }); }); if (!all.length) return null; return all[window.Cube4Engine.hashStr('c4d:' + today()) % all.length]; }
+  function dailyPick() { const all = []; SETS().forEach(S => { S.list.forEach((p, i) => { if (p.l <= 3) all.push({ set: S.id, i }); }); }); if (!all.length) return null; return all[window.Cube4Engine.hashStr('c4d:' + today()) % all.length]; }
   const dailyDone = () => { const o = ls.json(DKEY) || {}; return !!(o[today()] && o[today()].win); };
   function puzzleRun(ctx, pend) {
     const E = window.Cube4Engine, T3 = ctx.Table3D, H = T3.cube4, lang = ctx.lang, t = (k, v) => tx(lang, k, v);
@@ -501,12 +583,12 @@
     };
     loadPz().then(() => { if (stopped) return; if (!ref) ref = isDaily ? dailyPick() || firstOpen() : firstOpen(); AD.lastPend = { set: ref.set, i: ref.i, daily: isDaily && !(pend && pend.set) }; sess = play1(ref); });
     function play1(ref) {
-      const S = SETS().find(x => x.id === ref.set) || SETS()[0], P = S.list[ref.i], z = S.z || 1, R = E.rule(z);
+      const S = SETS().find(x => x.id === ref.set) || SETS()[0], P = S.list[ref.i], z = 1, R = E.rule(z);
       const board = H.board({ n: R.n, grav: R.grav }), U = () => board.userData; T3.show('cube4', board); T3.play(true);   // (shown after the data came: back to the play view)
       const pos = E.Pos.from(z, P.m), me = pos.side(), limit = P.l * 2 - 1, W = worker();
       let used = 0, over = false, busy = false, hints = 0, sStop = false;
       P.m.forEach(c => U().put(c, pos.b[c]));
-      const kit = makeKit({ T3, board, el: ctx.el, lang, canTap: () => !over && !busy && pos.side() === me, side: () => pos.side(), tap: c => mv(c), cands: () => pos.moves() });
+      const kit = makeKit({ T3, board, el: ctx.el, lang, canTap: () => !over && !busy && pos.side() === me, side: () => pos.side(), tap: c => mv(c), cands: () => pos.moves(), pos: () => pos });
       kit.addMark(P.m[P.m.length - 1], 'last', '#ffffff', .44, false);
       const nm = () => (isDaily && !(pend && pend.set) ? t('daily') + ' · ' : '') + tx(lang, 'ch')[SETS().indexOf(S)] + ' ' + (ref.i + 1);
       const panel = document.createElement('div'); panel.className = 'c4pzb';
@@ -563,7 +645,7 @@
     const E = window.Cube4Engine, R = E.rule(z || 1), n = R.n, pos = E.Pos.from(z || 1, P.m), cs = 7, gap = 6, W = n * (n * cs) + (n - 1) * gap;
     let s = `<svg viewBox="-2 -2 ${W + 4} ${n * cs + 4}" xmlns="http://www.w3.org/2000/svg">`;
     for (let zz = 0; zz < n; zz++) { const ox = zz * (n * cs + gap); s += `<rect x="${ox}" y="0" width="${n * cs}" height="${n * cs}" rx="2" fill="#efe8f7" stroke="#cbbbe0"/>`;
-      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = pos.b[x + n * y + n * n * zz]; if (v) s += `<circle cx="${ox + x * cs + cs / 2}" cy="${(n - 1 - y) * cs + cs / 2}" r="${cs * .38}" fill="${v === 1 ? '#e8304a' : '#2f72f0'}"/>`; } }
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = pos.b[x + n * y + n * n * zz]; if (v) s += `<circle cx="${ox + x * cs + cs / 2}" cy="${y * cs + cs / 2}" r="${cs * .38}" fill="${v === 1 ? '#1d1b1a' : '#f1ddb6'}" stroke="#7a5a3a" stroke-width=".7"/>`; } }
     return s + '</svg>';
   }
   /* the puzzle book: chapters (tabs) and their puzzles */
@@ -613,10 +695,10 @@
     function run() {
       const LS = (LSD.lessons || []).find(x => x.id === id) || LSD.lessons[0]; if (!LS) return;
       const txt = (LSD.text && (LSD.text[lang] || LSD.text.en)) || {}, LT = k => (txt[k] != null ? txt[k] : ((LSD.text.en || {})[k] || ''));
-      const z = LS.z || 1, R = E.rule(z), board = H.board({ n: R.n, grav: R.grav }), U = () => board.userData; T3.show('cube4', board); T3.play(true);
+      const z = 1, R = E.rule(z), board = H.board({ n: R.n, grav: R.grav }), U = () => board.userData; T3.show('cube4', board); T3.play(true);
       let pos = new E.Pos(z), step = 0, played = false, wrong = 0, pts = 0, hintN = 0, busy = false;
       const Q = LS.steps.filter(s => s.kind === 'q' && !s.free), QP = Q.length ? 20 / Q.length : 0;
-      kit = makeKit({ T3, board, el: ctx.el, lang, canTap: () => { const s = LS.steps[step]; return s && s.kind === 'q' && !played && !busy; }, side: () => pos.side(), tap: c => answer(c), cands: () => pos.moves() });
+      kit = makeKit({ T3, board, el: ctx.el, lang, canTap: () => { const s = LS.steps[step]; return s && s.kind === 'q' && !played && !busy; }, side: () => pos.side(), tap: c => answer(c), cands: () => pos.moves(), pos: () => pos, marks: () => (LS.steps[step].mk || []).join(',') });
       if (ctx.hud) ctx.hud(`<span class="hs on"><i class="dk" style="background:#6a2c91;border-radius:50%"></i>${esc(t('ls'))}</span><span class="hm">${esc(LT(LS.name))}</span>`);
       panel = document.createElement('div'); panel.className = 'rgd';
       panel.innerHTML = `<div class="rgd-in"><div class="pic"><img src="../images/atlas/av/boss-cube4-1-0.webp" alt=""></div><div class="bub"><div class="nm">${esc(t('gN'))}<span class="pg"></span></div><div class="tx"></div><div class="cnt"></div></div></div><div class="rgd-act"><button type="button" class="btn ghost sm" data-a="back">◀ ${esc(t('lsBack'))}</button><span class="dots"></span><button type="button" class="btn big" data-a="next">${esc(t('lsNext'))} ▶</button></div>`;
@@ -712,28 +794,9 @@
   function lessonNext() { const o = ls.json(LKEY) || {}; const L = (LSD && LSD.lessons) || []; const f = L.find(x => (o[x.id] || 0) < 75) || L[0]; return f ? f.id : null; }
 
   /* ---------- the card ---------- */
-  const RN = z => 'r' + z;
-  const sizeName = (z, l) => tx(l, RN(z));
-  const optInfo = (sid, v, l) => sid === 'bvSize' ? { sub: tx(l, RN(+v || 1) + 'd') } : null;
   function levelInfo(n, lang) { const b = n <= 4 ? 0 : n <= 10 ? 1 : n <= 16 ? 2 : 3; return { name: 'Lv.' + n, desc: tx(lang, 'lv')[b], who: tx(lang, 'who')[b] }; }
-  // the 種目 cards' pictures: the cube drawn small (n layers, isometric), the gravity one with its posts
-  function kindArt(sid, v) {
-    if (sid !== 'bvSize') return '';
-    const z = +v || 1, n = z === 3 ? 3 : z === 4 ? 5 : 4, grav = z === 2, W = 200, Hh = 150, cx = 100, s = 64 / n;
-    const iso = (x, y, h) => [cx + (x - y) * s * .9, 108 - (x + y) * s * .45 - h];
-    let out = `<svg viewBox="0 0 ${W} ${Hh}" xmlns="http://www.w3.org/2000/svg"><rect width="${W}" height="${Hh}" rx="14" fill="#2a1640"/>`;
-    const gap = 84 / n;
-    for (let zz = 0; zz < n; zz++) {
-      const h = zz * gap + 6, a = iso(0, 0, h), b = iso(n, 0, h), c = iso(n, n, h), d = iso(0, n, h);
-      out += `<path d="M${a}L${b}L${c}L${d}Z" fill="rgba(200,220,255,.14)" stroke="rgba(220,230,255,.6)" stroke-width="1.2"/>`;
-      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const k = (x * 7 + y * 3 + zz * 5 + z) % 9, [px, py] = iso(x + .5, y + .5, h + 2); if (grav ? zz <= (x + y * 2 + z) % n - 1 : k < 2) out += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${(s * .28).toFixed(1)}" fill="${(x + y + zz) % 2 ? '#2f72f0' : '#e8304a'}"/>`; }
-    }
-    if (grav) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const [x0, y0] = iso(x + .5, y + .5, 4), [, y1] = iso(x + .5, y + .5, (n - 1) * gap + 14); out += `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x0.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="rgba(240,210,160,.55)" stroke-width="1.3"/>`; }
-    out += `<text x="12" y="24" font-family="system-ui" font-weight="900" font-size="16" fill="#ffd76a">${n}×${n}×${n}</text></svg>`;
-    return out;
-  }
   css();
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.cube4 = { mx: true, levels: 20, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, tableModes: ['ai', 'pvp'], kindFirst: true,
-    sizes: [1, 2, 3, 4], size0: 1, sizeLabel: () => '', sizeName, optInfo, kindArt, levelInfo, dailyHtml, dailyNext, bookSheet, lessonHtml, lessonSheet, lessonNext, pending: null, start, makeKit, SFX, tx, L14, loadPz, loadLs };
+  window.Atlas3D.cube4 = { mx: true, levels: 20, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, tableModes: ['ai', 'pvp'],
+    levelInfo, dailyHtml, dailyNext, bookSheet, lessonHtml, lessonSheet, lessonNext, pending: null, start, makeKit, SFX, tx, L14, loadPz, loadLs };
 })();
