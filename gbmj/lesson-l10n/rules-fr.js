@@ -57,7 +57,7 @@
       {
         "steps": [
           {
-            "say": "Caractères, Cercles et Bambous de 1–9, plus les vents et les dragons : 136 tuiles, comme au riichi. Ajoutez les 8 fleurs et vous en avez 144."
+            "say": "Caractères, Cercles et Bambous de 1 à 9, plus les vents et les dragons : 136 tuiles, comme au riichi. Ajoutez les 8 fleurs et vous en avez 144."
           },
           {
             "say": "Les fleurs, ce sont les quatre saisons et quatre plantes. Si vous en piochez une, posez-la face visible à côté de vous et prenez une tuile de remplacement au fond du mur. Les deux près de votre nom sont à vous."
