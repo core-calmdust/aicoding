@@ -1,5 +1,6 @@
 // 麻雀（riichi/）の言語ファイル riichi/i18n/<lang>.js の検査：riichi で出す文言（mahjong/i18n.js の S から雀華だけの JANKA_ONLY を除いたもの）・
 // 役の名前・役の説明（yakudesc.js）・オンラインのロビー（online.js の TX の英語と EMO）・段位の名前（rank.js）が12言語そろっているか、{変数} が英語と同じか。
+// 役の名前はレッスン（mahjong/lesson-l10n/<lang>.js の yaku 表）とも突き合わせる（大文字小文字は問わない。三元牌は画面の「Yakuhai: 」などの前置きを外して比べてよい）。
 // node riichi/tools/i18n-test.js
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
@@ -32,6 +33,12 @@ for (const code of I18N.CODES) {
   const dm = Object.keys(YAKU_DESC.en).filter(k => !D[k]); if (dm.length) err.push('説明なし:' + dm.join(','));
   const om = [...OLK].filter(k => !O[k]); if (om.length) err.push('ロビーなし:' + om.join(' | '));
   const oe = Object.keys(O).filter(k => !OLK.has(k)); if (oe.length) err.push('ロビー余分:' + oe.join(' | '));
+  { let LY = null; global.MJLessonL10n = window.MJLessonL10n = { add: (x, d) => { LY = d.yaku; } };
+    const lf = path.join(ROOT, 'mahjong/lesson-l10n', code + '.js');
+    if (fs.existsSync(lf)) { delete require.cache[lf]; require(lf); }
+    const eq = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+    const yd = LY ? Object.keys(LY).filter(k => Y[k] && !eq(Y[k], LY[k]) && !(/^(haku|hatsu|chun)$/.test(k) && eq(Y[k].replace(/^[^:：]+?\s*[:：]\s*/, ''), LY[k]))) : [];
+    if (yd.length) err.push('役名がレッスンと違う:' + yd.map(k => k + '=' + Y[k] + '/' + LY[k]).join(',')); }
   const rm = MJRank.list.filter(r => !r.name[code]).map(r => r.name.en); if (rm.length) err.push('段位なし:' + rm.join(','));
   if (err.length) bad++;
   console.log(code.padEnd(6), err.length ? 'NG ' + err.join(' / ') : 'OK');

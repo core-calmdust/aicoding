@@ -43,7 +43,7 @@ S: {
   clGift: "🎁 獲得了{name}（{r}）！可以在大百科的換裝中使用", clGiftGuide: "🎁 規則課程完成！獲得了孔雀牌（N）！可以在大百科的換裝中使用",
 },
 YAKU: { riichi: "立直", dbl_riichi: "兩立直", ippatsu: "一發", tsumo: "門前清自摸和", pinfu: "平和", tanyao: "斷么九", iipeikou: "一盃口",
-  haku: "役牌白", hatsu: "役牌發", chun: "役牌中", seat_wind: "自風牌", round_wind: "場風牌", haitei: "海底摸月", houtei: "河底撈魚", rinshan: "嶺上開花", chankan: "搶槓",
+  haku: "役牌 白", hatsu: "役牌 發", chun: "役牌 中", seat_wind: "自風", round_wind: "場風", haitei: "海底摸月", houtei: "河底撈魚", rinshan: "嶺上開花", chankan: "搶槓",
   chiitoi: "七對子", chanta: "混全帶么九", ittsu: "一氣通貫", sanshoku: "三色同順", sanshoku_k: "三色同刻", toitoi: "對對和", sanankou: "三暗刻", sankantsu: "三槓子",
   shousangen: "小三元", honroutou: "混老頭", honitsu: "混一色", junchan: "純全帶么九", ryanpeikou: "二盃口", chinitsu: "清一色",
   dora: "寶牌", aka: "赤寶牌", ura: "裏寶牌", skill_han: "技能",

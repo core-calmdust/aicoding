@@ -44,7 +44,7 @@ S: {
 },
 YAKU: { riichi: "Riichi", dbl_riichi: "Double riichi", ippatsu: "Ippatsu", tsumo: "Menzen tsumo", pinfu: "Pinfu", tanyao: "Tanyao", iipeikou: "Iipeikou",
   haku: "Yakuhai: Putih", hatsu: "Yakuhai: Hijau", chun: "Yakuhai: Merah", seat_wind: "Angin kursi", round_wind: "Angin ronde", haitei: "Haitei", houtei: "Houtei", rinshan: "Rinshan kaihou", chankan: "Chankan",
-  chiitoi: "Chiitoitsu", chanta: "Chanta", ittsu: "Ittsu", sanshoku: "Sanshoku", sanshoku_k: "Sanshoku doukou", toitoi: "Toitoi", sanankou: "Sanankou", sankantsu: "Sankantsu",
+  chiitoi: "Chiitoitsu", chanta: "Chanta", ittsu: "Ittsu", sanshoku: "Sanshoku doujun", sanshoku_k: "Sanshoku doukou", toitoi: "Toitoi", sanankou: "Sanankou", sankantsu: "Sankantsu",
   shousangen: "Shousangen", honroutou: "Honroutou", honitsu: "Honitsu", junchan: "Junchan", ryanpeikou: "Ryanpeikou", chinitsu: "Chinitsu",
   dora: "Dora", aka: "Aka dora", ura: "Ura dora", skill_han: "Skill",
   kokushi: "Kokushi musou", suuankou: "Suuankou", daisangen: "Daisangen", shousuushii: "Shousuushii", daisuushii: "Daisuushii", tsuuiisou: "Tsuuiisou", ryuuiisou: "Ryuuiisou",

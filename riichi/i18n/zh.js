@@ -43,7 +43,7 @@ S: {
   clGift: "🎁 获得了{name}（{r}）！可以在大全的装扮中使用", clGiftGuide: "🎁 规则课程完成！获得了孔雀牌（N）！可以在大全的装扮中使用",
 },
 YAKU: { riichi: "立直", dbl_riichi: "两立直", ippatsu: "一发", tsumo: "门前清自摸和", pinfu: "平和", tanyao: "断幺九", iipeikou: "一杯口",
-  haku: "役牌白", hatsu: "役牌发", chun: "役牌中", seat_wind: "自风牌", round_wind: "场风牌", haitei: "海底摸月", houtei: "河底捞鱼", rinshan: "岭上开花", chankan: "抢杠",
+  haku: "役牌 白", hatsu: "役牌 发", chun: "役牌 中", seat_wind: "自风", round_wind: "场风", haitei: "海底摸月", houtei: "河底捞鱼", rinshan: "岭上开花", chankan: "抢杠",
   chiitoi: "七对子", chanta: "混全带幺九", ittsu: "一气通贯", sanshoku: "三色同顺", sanshoku_k: "三色同刻", toitoi: "对对和", sanankou: "三暗刻", sankantsu: "三杠子",
   shousangen: "小三元", honroutou: "混老头", honitsu: "混一色", junchan: "纯全带幺九", ryanpeikou: "二杯口", chinitsu: "清一色",
   dora: "宝牌", aka: "赤宝牌", ura: "里宝牌", skill_han: "技能",
