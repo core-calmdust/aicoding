@@ -346,9 +346,99 @@
       setTimeout(() => { if (!stopped) ctx.onEnd({ win, draw: false, level, score: line }); }, resign ? 50 : 600);
     }
 
-    M = MT.newMatch({ players: n, length: PZ ? 'full' : H.length || 'full' });
-    if (PZ) M.ri = (PZ.round || 1) - 2;
-    deal();
+    /* ---------- the guided mode: the rules course and the lessons of the Mexican train (H.GUIDE) ----------
+       H.GUIDE = { name, pages: [{ G: () => a position (MexTrain hand state), act: 'play' | 'draw' | 'look' | 'lesson',
+       ok(m, G) → the move is the one asked for (play), until(G) → the task is complete (a double then its cover: two plays),
+       say, done (html), wrong (text) }], judge(i, G, m) → { ok, say } (lessons), hint(i, G) → { say, id }, end() } */
+    function guide(GD) {
+      const P = GD.pages; let step = 0, played = false, wrongs = 0;
+      const el = document.createElement('div'); el.className = 'rgd';
+      const L = (window.AtlasRules && AtlasRules.domino && (AtlasRules.domino.TXT[lang] || AtlasRules.domino.TXT.en)) || { next: 'Next', back: 'Back', again: 'Again', start: 'Play' };
+      el.innerHTML = `<div class="rgd-in"><div class="pic"><img src="../images/atlas/av/boss-domino-1-0.webp" alt=""></div><div class="bub"><div class="nm">${esc(GD.name || L.name || '')}<span class="pg"></span></div><div class="tx"></div><div class="cnt"></div></div></div>
+        <div class="rgd-act"><button type="button" class="btn ghost sm" data-a="back">◀ ${esc(L.back)}</button><span class="dots"></span><button type="button" class="btn big" data-a="next">${esc(L.next)} ▶</button></div>`;
+      (ctx.panel || document.body).appendChild(el);
+      const $ = q => el.querySelector(q);
+      $('.dots').innerHTML = P.map(() => '<i></i>').join('');
+      let typeT = 0;
+      function sayG(html) {
+        const tx = $('.tx'); tx.innerHTML = html || ''; clearInterval(typeT);
+        const nodes = []; (function walk(nd) { nd.childNodes.forEach(c => { if (c.nodeType === 3) nodes.push([c, c.textContent]); else walk(c); }); })(tx);
+        nodes.forEach(([nd]) => { nd.textContent = ''; }); let ni = 0, ci = 0;
+        typeT = setInterval(() => { if (stopped) return clearInterval(typeT); for (let k = 0; k < 2; k++) { if (ni >= nodes.length) return clearInterval(typeT); const [nd, sx] = nodes[ni]; nd.textContent = sx.slice(0, ++ci); if (ci >= sx.length) { ni++; ci = 0; } } }, 22);
+        tx.onclick = () => { clearInterval(typeT); nodes.forEach(([nd, sx]) => { nd.textContent = sx; }); };
+        const pic = $('.pic'); pic.classList.remove('talk'); void pic.offsetWidth; pic.classList.add('talk');
+      }
+      const pg = () => P[step];
+      function buttons() {
+        const p = pg(), wait = (p.act && p.act !== 'look') && !played;
+        $('[data-a=back]').style.visibility = step ? '' : 'hidden';
+        const nx = $('[data-a=next]'); nx.textContent = p.last ? (GD.endLabel ? GD.endLabel() : L.start) + ' ▶' : wait ? (p.task || t('mt.g.task')) : L.next + ' ▶'; nx.disabled = wait; nx.classList.toggle('wait', wait);
+        $('.dots').querySelectorAll('i').forEach((d, i) => d.className = i === step ? 'on' : i < step ? 'done' : '');
+        $('.pg').textContent = `${step + 1} / ${P.length}`;
+        let hb = el.querySelector('[data-a=hint]');
+        if (p.act === 'lesson' && !played && GD.hint) { if (!hb) { hb = document.createElement('button'); hb.type = 'button'; hb.className = 'btn ghost sm'; hb.dataset.a = 'hint'; $('.rgd-act').insertBefore(hb, nx); } hb.textContent = '💡 ' + t('btn.hint'); hb.onclick = () => { const r = GD.hint(step, G); if (r) { sayG(r.say); if (r.id != null) { hintId = r.id; marksG(); } } }; }
+        else if (hb) hb.remove();
+      }
+      function marksG() {
+        clearMarks(); const p = pg(); if (played || !p.act || p.act === 'look') return;
+        if (G.open >= 0) { const T = G.trains[G.open], last = T.tiles[T.tiles.length - 1]; if (last && meshes[last.id]) ringOn(meshes[last.id], dblM); }
+        if (p.act === 'draw') { G.bone.slice(0, 6).forEach(id => { if (meshes[id]) ringOn(meshes[id], glowM); }); return; }
+        const L2 = MT.legal(G).filter(m => m.t === 'play'), ids = [...new Set(L2.filter(m => p.act === 'lesson' || !p.glow || p.glow(m)).map(m => m.id))];
+        ids.forEach(id => { if (meshes[id]) ringOn(meshes[id], id === sel ? selM : id === hintId ? hintM : glowM); });
+        if (sel >= 0) L2.filter(m => m.id === sel).forEach(m => ghostFor(m));
+      }
+      async function setPos() {
+        tok++; clearMarks(); clearTiles(); hideSum();
+        G = pg().G(); M = { n: G.n, score: Array(G.n).fill(0), rounds: [G.eng], ri: 0, hist: [] };
+        myOrder = handOrder(); buildDeco();
+        const W2 = whereAll(false); for (const id in W2) { const g = mesh(+id); g.userData.seen = true; setPose(g, targetOf(+id, W2[id])); }
+        shadows(); markers(false); hud();
+      }
+      async function go(i) {
+        step = Math.max(0, Math.min(P.length - 1, i)); played = false; busy = false; sel = -1; hintId = -1; wrongs = 0;
+        await setPos(); sayG(pg().say); buttons(); later(marksG, 300);
+      }
+      function finishG(text) { played = true; busy = false; clearMarks(); if (text) sayG(text); SND.score(5); buttons(); if (!pg().last && pg().act !== 'lesson') later(() => { if (played) go(step + 1); }, 2600 + (text || '').length * 18); }
+      async function doMove(m) {
+        busy = true; clearMarks(); const s = G.turn, r = MT.apply(G, m);
+        if (m.t === 'draw') { SND.draw(); myOrder.push(r.drew); await settleAll(260); }
+        else if (m.t === 'pass') { SND.knock(); markers(true); }
+        else { await Promise.all([fly(m.id, s), sleep(90).then(() => settleAll(300, new Set([m.id])))]); markers(true); }
+        hud(); busy = false;
+        const p = pg();
+        if (p.act === 'lesson') { const R = GD.judge(step, G, m); played = true; sayG(R.say); SND[R.ok ? 'score' : 'knock'](5); buttons(); if (R.ok) later(() => { if (played) go(step + 1); }, 3400); return; }
+        if (p.until && !p.until(G)) { marksG(); if (p.mid) sayG(p.mid); return; }
+        if (MT.legal(G)[0].t === 'pass' && p.act === 'draw') { await sleep(500); await doMove({ t: 'pass' }); return; }
+        finishG(p.done);
+      }
+      const onGuideClick = e => {
+        if (stopped || (T3.wasDrag && T3.wasDrag()) || busy || played) return;
+        const p = pg(); if (!p.act || p.act === 'look') return;
+        if (p.act === 'draw') { const d = MT.legal(G).find(m => m.t === 'draw'); if (d) doMove(d); return; }
+        const px = pxPer();
+        if (ghosts.length) { const gh = screenHit(e, ghosts, px * .8); if (gh) { const m = gh.userData.move; if (p.act === 'play' && p.ok && !p.ok(m, G)) { toast(p.wrong || t('mt.g.wrong')); return; } doMove(m); return; } }
+        const hit = screenHit(e, G.hands[0].map(id => meshes[id]).filter(Boolean), px * .55); if (!hit) return;
+        const id = hit.userData.id, L2 = MT.legal(G).filter(m => m.t === 'play' && m.id === id);
+        if (!L2.length) { SND.knock(); toast(t('st.noFit')); return; }
+        const good = p.act === 'play' && p.ok ? L2.filter(m => p.ok(m, G)) : L2;
+        if (!good.length) { SND.knock(); toast(p.wrong || t('mt.g.wrong')); wrongs++; return; }
+        if (good.length === 1 && (p.act !== 'lesson' || L2.length === 1)) { doMove(good[0]); return; }
+        sel = id; marksG(); SND.lift();
+      };
+      ctx.el.removeEventListener('click', onClick); ctx.el.addEventListener('click', onGuideClick);
+      $('[data-a=next]').onclick = () => { if (pg().last) { if (GD.end) GD.end(); else if (ctx.onStart) ctx.onStart(); } else go(step + 1); };
+      $('[data-a=back]').onclick = () => go(step - 1);
+      requestAnimationFrame(() => el.classList.add('on'));
+      later(() => go(0), 200);
+      const api2 = { stop() { clearInterval(typeT); el.remove(); ctx.el.removeEventListener('click', onGuideClick); api.stop(); }, panel: el, _debug: { step: () => step, played: () => played, G: () => G, go, meshes, project: id => { const g = meshes[id]; return g && T3.project(g.position.x, g.position.z, g.position.y); }, ghosts: () => ghosts.map(g => T3.project(g.position.x, g.position.z, g.position.y)), bone: () => { const id = G.bone[0], g = meshes[id]; return g && T3.project(g.position.x, g.position.z, g.position.y); } } };
+      window.__mtGuide = api2;
+      return api2;
+    }
+    if (!H.GUIDE) {
+      M = MT.newMatch({ players: n, length: PZ ? 'full' : H.length || 'full' });
+      if (PZ) M.ri = (PZ.round || 1) - 2;
+      deal();
+    }
 
     const api = {
       human: 0,
@@ -373,6 +463,7 @@
     };
     if (PZ) { api.noUndo = true; }
     window.__mtTable = api;
+    if (H.GUIDE) return guide(H.GUIDE);
     return api;
   }
 
