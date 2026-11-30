@@ -651,7 +651,7 @@ function renderHome() {
     : `${t(DB.set.len === 'south' ? 'south' : 'east')} ・ ${t(DB.set.skills ? 'skillOn' : 'skillOff')} ・ BOT ${t('lv')[DB.set.lv]}`;
   $('#optSkill').hidden = $('#optLv').hidden = rankedMode; $('#optRank').hidden = !rankedMode;
   if (rankedMode) { const r = MJRank.at(DB.rank.pt), n = MJRank.next(DB.rank.pt);
-    $('#optRank').innerHTML = `${rankBadge(r)}<span><b>${DB.rank.pt} pt</b><small>${n ? esc(t('rkNext', { r: rkName(n), n: n.pt - DB.rank.pt })) : esc(t('rkTop'))}</small></span><button class="ap-rk-more" data-a="ranked">${esc(t('rkLadder'))} ›</button>`;
+    $('#optRank').innerHTML = `${rankBadge(r)}<span><b>${esc(t('rkPt', { n: DB.rank.pt }))}</b><small>${n ? esc(t('rkNext', { r: rkName(n), n: n.pt - DB.rank.pt })) : esc(t('rkTop'))}</small></span><button class="ap-rk-more" data-a="ranked">${esc(t('rkLadder'))} ›</button>`;
     $('#optRank').onclick = e => { if (e.target.closest('[data-a=ranked]')) openRanked(); }; }
   const hs = $('#homeSk');
   if (hs) hs.onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; DB.chars[c.id].use = b.dataset.k; save(); SND.pick(); renderHome(); };
@@ -701,7 +701,7 @@ function renderHomeClassic(mi, en2) {
     : `${t(DB.set.len === 'south' ? 'south' : 'east')} ・ CPU ${clLvName(DB.set.clv)}`;
   $('#optSkill').hidden = true; $('#optLv').hidden = rankedMode; $('#optRank').hidden = !rankedMode;
   if (rankedMode) { const r = MJRank.at(DB.rank.pt), n = MJRank.next(DB.rank.pt);
-    $('#optRank').innerHTML = `${rankBadge(r)}<span><b>${DB.rank.pt} pt</b><small>${n ? esc(t('rkNext', { r: rkName(n), n: n.pt - DB.rank.pt })) : esc(t('rkTop'))}</small></span><button class="ap-rk-more" data-a="ranked">${esc(t('rkLadder'))} ›</button>`;
+    $('#optRank').innerHTML = `${rankBadge(r)}<span><b>${esc(t('rkPt', { n: DB.rank.pt }))}</b><small>${n ? esc(t('rkNext', { r: rkName(n), n: n.pt - DB.rank.pt })) : esc(t('rkTop'))}</small></span><button class="ap-rk-more" data-a="ranked">${esc(t('rkLadder'))} ›</button>`;
     $('#optRank').onclick = e => { if (e.target.closest('[data-a=ranked]')) openRanked(); }; }
   const seg = (el, items, cur, cb) => {
     el.innerHTML = items.map(([v, lab]) => `<button class="${v === cur ? 'on' : ''}" data-v="${v}">${esc(lab)}</button>`).join('');
@@ -938,6 +938,9 @@ function applyLite() {
 }
 $('#gSnd').addEventListener('click', openSettings);
 // (2026-11-28 ユーザー「戦績はアイコンで見られるように」) 大百科の麻雀 (riichi/) has a record button beside the gear
+// (2026-11-30) the width of the top-right buttons (how many show differs: phone / PC, full screen) → --tbw, so that the seat across
+// the table (#opp2, beside them on a phone held sideways) never sits under them
+{ const tb = document.querySelector('#game .tbtns'); if (tb && window.ResizeObserver) new ResizeObserver(() => { if (tb.offsetWidth) $('#game').style.setProperty('--tbw', tb.offsetWidth + 'px'); }).observe(tb); }
 if ($('#gRec')) { $('#gRec').innerHTML = IC.stats; $('#gRec').title = t('stats'); $('#gRec').setAttribute('aria-label', t('stats')); $('#gRec').addEventListener('click', () => { SND.pick(); openStats(null); }); }   // the gear: the same settings as the home screen's (ユーザー 2026-11-14)
 // phones always use the landscape layout; held upright, the whole UI is turned 90° (no reliance on the OS rotation)
 const PHONE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
@@ -988,7 +991,7 @@ function rankBar(pt) {
 }
 function rankStrip(rk) {
   return `<div class="rk-strip ${rk.ups.length ? 'up' : ''} ${rk.down ? 'dn' : ''}">${rankBadge(rk.r1)}<span class="rk-g ${rk.gain < 0 ? 'neg' : ''}">${esc(t('rkGain', { n: (rk.gain > 0 ? '+' : rk.gain < 0 ? '−' : '±') + Math.abs(rk.gain) }))}</span>
-    <span class="rk-pt">${DB.rank.pt} pt</span>${rk.ups.length ? `<em class="rk-up">${esc(t('rkUp'))}</em>` : ''}${rk.down ? `<em class="rk-dn">${esc(t('rkDown'))}</em>` : ''}<div class="rk-sb">${rankBar(DB.rank.pt)}</div></div>`;
+    <span class="rk-pt">${esc(t('rkPt', { n: DB.rank.pt }))}</span>${rk.ups.length ? `<em class="rk-up">${esc(t('rkUp'))}</em>` : ''}${rk.down ? `<em class="rk-dn">${esc(t('rkDown'))}</em>` : ''}<div class="rk-sb">${rankBar(DB.rank.pt)}</div></div>`;
 }
 function openRanked() {
   SND.pick();
@@ -999,15 +1002,15 @@ function openRanked() {
   const rows = (veiled ? `<div class="rk-row rk-veil">${rankBadge(MJRank.list[MJRank.list.length - 1], 'sm')}<span class="rk-vt">${esc(t('rkVeil'))}</span></div>` : '') +
     MJRank.list.filter(rkSeen).reverse().map(x => {
     const g = x.reward && !CLASSIC ? MJChars.get(x.reward) : null, got = g && owns(g.id);
-    return `<div class="rk-row ${x.i === cur.i ? 'cur' : x.i < cur.i ? 'past' : ''}">${rankBadge(x, 'sm')}<span class="rk-need">${x.pt} pt</span>${g ? `<span class="rk-gift ${got ? 'got' : ''}">${frame(g, got ? 'face' : 'silf', got ? '' : 'fr-lock')}<em class="r-${g.rarity}">${g.rarity}</em>${got ? `<b>${esc(L(g.name))}</b>` : `<b>？？？</b>`}</span>` : '<span class="rk-gift none"></span>'}</div>`;
+    return `<div class="rk-row ${x.i === cur.i ? 'cur' : x.i < cur.i ? 'past' : ''}">${rankBadge(x, 'sm')}<span class="rk-need">${esc(t('rkPt', { n: x.pt }))}</span>${g ? `<span class="rk-gift ${got ? 'got' : ''}">${frame(g, got ? 'face' : 'silf', got ? '' : 'fr-lock')}<em class="r-${g.rarity}">${g.rarity}</em>${got ? `<b>${esc(L(g.name))}</b>` : `<b>？？？</b>`}</span>` : '<span class="rk-gift none"></span>'}</div>`;
   }).join('');
   const b = modal(`
     <div class="rkd">
-      <header><h2>${esc(t('rated'))}<small>RANKED</small></h2><button class="x" data-a="close">×</button></header>
+      <header><h2>${esc(t('rated'))}${/^(ja|en)$/.test(I18N.lang) ? '<small>RANKED</small>' : ''}</h2><button class="x" data-a="close">×</button></header>
       <div class="rk-main">
         <div class="rk-me">
           <div class="rk-big">${rankBadge(cur, 'lg')}</div>
-          <div class="rk-pts"><b>${pt}</b> pt <small>${esc(t('rkGames', { n: DB.rank.games }))}</small></div>
+          <div class="rk-pts"><b>${pt}</b> ${esc(t('rkPt', { n: '' }).trim())} <small>${esc(t('rkGames', { n: DB.rank.games }))}</small></div>
           ${rankBar(pt)}
           ${nextGift ? `<div class="rk-ng"><span class="rk-gimg rk-sil">${frame(MJChars.get(nextGift.reward), 'silf', 'fr-lock')}</span><span><small>${esc(t('rkNextGift'))}</small><b>？？？</b><em>${esc(t('rkGiftAt', { r: rkName(nextGift), n: Math.max(0, nextGift.pt - pt) }))}</em></span></div>` : ''}
           <p class="rk-rule">${esc(t(CLASSIC ? 'rkRuleC' : 'rkRule', { lv: lvName }))}${pt >= MJRank.FLOOR ? '' : ''}</p>
@@ -1308,7 +1311,7 @@ function histHTML() {
       ${c ? `<span class="ph-c">${frame(c, 'face')}<b>${esc(L(c.name))}</b></span>` : '<span></span>'}
       <span class="ph-m">${esc(h.rk ? t('rated') : t('freePlay'))}<small>${esc(t(h.len === 'south' ? 'south' : 'east'))} · ${esc(t(h.sk ? 'skillOn' : 'skillOff'))}</small></span>
       <span class="ph-s">${num(h.sc)}<small>${esc(t('ptsUnit'))}</small></span>
-      <span class="ph-g">${h.g != null ? `<b class="${h.g > 0 ? 'up' : ''}">${h.g > 0 ? '+' : ''}${h.g} pt</b><small>${esc(rkName(MJRank.list[h.rn] || MJRank.list[0]))}</small>` : ''}</span></div>`; }).join('');
+      <span class="ph-g">${h.g != null ? `<b class="${h.g > 0 ? 'up' : ''}">${esc(t('rkPt', { n: (h.g > 0 ? '+' : '') + h.g }))}</b><small>${esc(rkName(MJRank.list[h.rn] || MJRank.list[0]))}</small>` : ''}</span></div>`; }).join('');
   const orows = old.map(x => `<div class="ph-r old ${x.res === 'w' ? 'p1' : x.res === 'l' ? 'p4' : ''}"><span class="ph-d">${dt(x.t)}</span><span class="ph-pl">${esc(x.why ? String(x.why).split('·')[0].trim() : '')}</span><span></span><span class="ph-m">${esc(x.opp || '')}</span><span class="ph-s">${esc(x.why && String(x.why).includes('·') ? String(x.why).split('·')[1].trim() : '')}</span><span></span></div>`).join('');
   return `<div class="ph-list">${rows}${orows}</div>`;
 }

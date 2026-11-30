@@ -40,8 +40,8 @@
           },
           {
             "say": "Der rechte Spieler wirft eine ［6p］ ab – den Stein, den du gerade geworfen hast. Kein Furiten hier, also darfst du gewinnen!",
-            "good": "Sieg! Hier kannst du deine Wartungen frei wechseln.",
-            "bad": "Gewinne hier – auch ein Stein, den du selbst abgeworfen hast, darf siegen."
+            "good": "Sieg! Hier kannst du deine Wartestellungen frei wechseln.",
+            "bad": "Gewinne hier – du darfst sogar auf einen Stein gewinnen, den du selbst abgeworfen hast."
           },
           {
             "say": "Pure Straight 16 (123-456-789 in einer Farbe), Concealed Hand 2, All Chows 2, One Voided Suit 1: 21. Eine 6 Kreise, die Riichi verbieten würde, ist hier ein guter Sieg."
@@ -80,7 +80,7 @@
             "why": { "0": "Das ist die Falle: Die 8 zählen nur Fan, keine Blumen. 6 reichen nicht.", "2": "Eine oder zwei ist egal: Keine Blume zählt für die 8." }
           },
           {
-            "say": "West und Nord stehen allein. Wirf einen ab – und achte auf deinen nächsten Zug.",
+            "say": "West und Nord stehen allein. Wirf einen ab – und achte auf den nächsten gezogenen Stein.",
             "good": "Gut – erst der einzelne Ehrenstein, deine Sätze bleiben ganz.",
             "bad": "Der gehört zu einem Satz. Nimm ［W］ oder ［N］."
           },
@@ -90,7 +90,7 @@
             "bad": "Der gehört zu einem Satz. Wirf den übrigen Ehrenstein ab."
           },
           {
-            "say": "Du hattest eine Blume gezogen – und ihr Ersatz vom hinteren Ende der Mauer war wieder eine Blume! Ein weiterer Ersatz brachte eine 5 Bambus. Ersetzt wird, bis es keine Blume ist. Jetzt vier Blumen: 4 Punkte."
+            "say": "Du hattest eine Blume gezogen – und ihr Ersatz vom hinteren Ende der Mauer war wieder eine Blume! Ein weiterer Ersatz brachte eine 5 Bambus. Ersetzt wird so lange, bis keine Blume mehr kommt. Jetzt vier Blumen: 4 Punkte."
           }
         ]
       }
@@ -109,7 +109,7 @@
             "say": "Die erste Sonderform ist Seven Pairs (24 Punkte). Anders als bei Riichi dürfen vier gleiche Steine als zwei Paare zählen – dann kommt auch Tile Hog (2) dazu."
           },
           {
-            "say": "Thirteen Orphans: alle 13 Terminals und Ehrensteine plus einer mehr, 88. Lesser Honors and Knitted Tiles: 14 lose Steine wie ［147m 25p 369s ESWNPF］, 147/258/369 auf die Farben verteilt plus Ehrensteine, 12."
+            "say": "Thirteen Orphans: alle 13 Terminals und Ehrensteine plus einer davon doppelt, 88. Lesser Honors and Knitted Tiles: 14 lose Steine wie ［147m 25p 369s ESWNPF］, 147/258/369 auf die Farben verteilt plus Ehrensteine, 12."
           },
           {
             "say": "Knitted Straight sind die neun Steine ［147m 258p 369s］ plus ein Satz und ein Paar, 12. So etwas hat Riichi nicht – schau sie dir in der Fan-Liste an."
@@ -158,7 +158,7 @@
   },
   "g4": {
     "title": "Mit 8 Punkten gewinnen",
-    "point": "Bei einer Wartung unter 8 passen",
+    "point": "Bei einer Wartestellung unter 8 passen",
     "stages": [
       {
         "steps": [
@@ -187,7 +187,7 @@
             "bad": "Dieser ist 20 wert – drück „Sieg“."
           },
           {
-            "say": "Pure Straight 16 + Concealed Hand 2 + All Chows 2 = 20. Dieselbe bereite Hand kann ganz verschiedene Punkte bringen – prüf immer jede Wartung."
+            "say": "Pure Straight 16 + Concealed Hand 2 + All Chows 2 = 20. Dieselbe bereite Hand kann ganz verschiedene Punkte bringen – prüf immer jede Wartestellung."
           }
         ]
       }
@@ -249,7 +249,7 @@
             "say": "2-Punkte-Fan: All Simples (keine Terminals oder Ehrensteine), All Chows (vier Chows, Zahlenpaar), Concealed Hand (ohne Ruf, auf Abwurf gewonnen), Dragon Pung, Tile Hog (vier Gleiche ohne Kong), Two Concealed Pungs und mehr."
           },
           {
-            "say": "Anders als bei Riichi zählen All Simples und All Chows auch nach einem Ruf, und All Chows erlaubt jede Wartung – auch geschlossen oder einzeln. Nur ein Ehrenpaar verdirbt es."
+            "say": "Anders als bei Riichi zählen All Simples und All Chows auch nach einem Ruf, und All Chows erlaubt jede Wartestellung – auch geschlossen oder einzeln. Nur ein Ehrenpaar verdirbt es."
           },
           {
             "say": "1-Punkt-Fan, zuerst die vier Chow-Muster: Pure Double Chow (derselbe Chow zweimal), Mixed Double Chow (derselbe Chow in zwei Farben), Short Straight (sechs in Folge), Two Terminal Chows (123 + 789 in einer Farbe)."
@@ -262,18 +262,18 @@
             "why": { "0": "Pure Double Chow ist zweimal dieselbe Farbe (［123m 123m］). Verschiedene Farben ergeben Mixed Double Chow.", "2": "Short Straight sind sechs in Folge in einer Farbe (［123m 456m］). Gleiche Zahlen ergeben Mixed Double Chow." }
           },
           {
-            "say": "Als Nächstes die drei Wartungsmuster: Edge Wait (［12s］ auf die 3), Closed Wait (［13s］ auf die 2), Single Wait (aufs Paar). Terminal-/Ehren-Pung, One Voided Suit, No Honors, Self-Drawn und Melded Kong zählen ebenfalls 1."
+            "say": "Als Nächstes die drei Wartemuster: Edge Wait (［12s］ auf die 3), Closed Wait (［13s］ auf die 2), Single Wait (aufs Paar). Terminal-/Ehren-Pung, One Voided Suit, No Honors, Self-Drawn und Melded Kong zählen ebenfalls 1."
           },
           {
             "say": "Du gewinnst mit ［89p］ auf eine 7 Kreise. Welchen 1-Punkt-Fan bekommst du?",
             "opts": ["Closed Wait", "Single Wait", "Edge Wait"],
             "good": "Ja – 89 wartet auf 7 ist auch die Randform: Edge Wait, wie 12 auf 3.",
             "bad": "Nicht ganz: Mit den zwei Randsteinen warten ist Edge Wait.",
-            "why": { "0": "Closed Wait ist die mittlere Wartung, wie ［79p］ auf die 8. ［89p］ auf die 7 ist die Randform: Edge Wait.", "1": "Single Wait heißt, auf einen Stein fürs Paar zu warten. ［89p］ auf die 7 ist Edge Wait." }
+            "why": { "0": "Closed Wait ist die mittlere Wartestellung, wie ［79p］ auf die 8. ［89p］ auf die 7 ist die Randform: Edge Wait.", "1": "Single Wait heißt, auf einen Stein fürs Paar zu warten. ［89p］ auf die 7 ist Edge Wait." }
           },
           {
             "say": "Diese Hand steckt voller kleiner Fan. Wirf den einzelnen Nord ab und warte auf 4 oder 7 Bambus.",
-            "good": "Bereit mit beidseitiger Wartung. 4 oder 7 Bambus bringen beide 8: Concealed Hand, All Chows, All Simples und die zwei Double Chows.",
+            "good": "Bereit mit beidseitiger Wartestellung. 4 oder 7 Bambus bringen beide 8: Concealed Hand, All Chows, All Simples und die zwei Double Chows.",
             "bad": "Der Stein gehört zu einem Satz. Wirf den einzelnen Nord ab."
           },
           {
@@ -308,7 +308,7 @@
             "why": { "0": "Chicken Hand braucht null Fan. Mit One Voided Suit ist es nur 1.", "2": "Selbst gezogen bringt Self-Drawn 1 dazu: 2 Punkte. Immer noch weit unter 8." }
           },
           {
-            "say": "Du hast ［888p］ gepungt und wartest auf 5 oder 8 Bambus. Was ist jeder wert?"
+            "say": "Du hast ［888p］ gepungt und wartest auf 5 oder 8 Bambus. Was bringt jede der beiden?"
           },
           {
             "say": "Der linke Spieler wirft eine ［5s］ ab. Prüf die Punkte auf dem Knopf und entscheide.",
@@ -326,7 +326,7 @@
             "bad": "Der Knopf zeigt 8 – drück „Sieg“."
           },
           {
-            "say": "Gar kein Fan: Chicken Hand, 8. Auf dieselbe Wartung konnte die 5 Bambus mit ihrem 1-Punkt-Fan nicht gewinnen. Eine typisch chinesische Wendung."
+            "say": "Gar kein Fan: Chicken Hand, 8. Auf dieselbe Wartestellung konnte die 5 Bambus mit ihrem 1-Punkt-Fan nicht gewinnen. Eine typisch chinesische Wendung."
           }
         ]
       }
@@ -378,7 +378,7 @@
             "say": "Du hast ［567］ in Zeichen und Kreisen. Um einen 8-Punkte-Fan zu behalten, was wirfst du?",
             "good": "Richtig! Behalte ［57s］ und warte auf 6 Bambus: 567 in allen drei Farben ist Mixed Triple Chow, 8.",
             "bad": "Behalte ［57s］ für den Triple Chow. Wirf die ［8s］.",
-            "why": { "5s": "Wirfst du die ［5s］, wartest du auf 6 oder 9 Bambus, 8 Steine – aber der Triple Chow ist weg: 5 Punkte, kein Sieg.", "2s": "Wirfst du die ［2s］, wartest du auch auf 6 oder 9 Bambus für nur 5–6 Punkte. 8 Punkte schlagen eine breite Wartung.", "7s": "Die ［7s］ abzuwerfen zerstört den Triple Chow. Wirf die ［8s］ und behalte ［57s］." }
+            "why": { "5s": "Wirfst du die ［5s］, wartest du auf 6 oder 9 Bambus, 8 Steine – aber der Triple Chow ist weg: 5 Punkte, kein Sieg.", "2s": "Wirfst du die ［2s］, wartest du auch auf 6 oder 9 Bambus für nur 5–6 Punkte. 8 Punkte schlagen eine breite Wartestellung.", "7s": "Die ［7s］ abzuwerfen zerstört den Triple Chow. Wirf die ［8s］ und behalte ［57s］." }
           },
           {
             "say": "Der rechte Spieler wirft eine ［6s］ ab! Gewinne.",
@@ -386,7 +386,7 @@
             "bad": "Mixed Triple Chow – drück „Sieg“."
           },
           {
-            "say": "Mixed Triple Chow 8, Concealed Hand 2, All Chows 2, Short Straight 1 (［234s 567s］), Closed Wait 1: 14. Weniger Steine, aber eine Wartung, die 8 bringt."
+            "say": "Mixed Triple Chow 8, Concealed Hand 2, All Chows 2, Short Straight 1 (［234s 567s］), Closed Wait 1: 14. Weniger Steine, aber eine Wartestellung, die 8 bringt."
           }
         ]
       },
@@ -459,7 +459,7 @@
             "bad": "Seat Wind ergibt 8 – drück „Sieg“."
           },
           {
-            "say": "Mixed Shifted Chows 6 (［234m 345p 456s］) + Seat Wind 2 = 8. Auf dieselbe Wartung brachte Ost 7 und West 8. Zähl Winde immer nach der aktuellen Runde und deinem Platz."
+            "say": "Mixed Shifted Chows 6 (［234m 345p 456s］) + Seat Wind 2 = 8. Auf dieselbe Wartestellung brachte Ost 7 und West 8. Zähl Winde immer nach der aktuellen Runde und deinem Platz."
           }
         ]
       }
@@ -515,8 +515,8 @@
           },
           {
             "say": "Der Ersatz ist ein Nord. Was wirfst du, um bereit zu bleiben?",
-            "good": "Richtig! Immer noch Wartung auf 2 oder 5 Bambus – jetzt Half Flush 6, Dragon Pung 2, Melded Kong 1, Two Terminal Chows 1: 10.",
-            "bad": "Die Bambus bilden deine Wartung. Wirf den nutzlosen ［N］."
+            "good": "Richtig! Immer noch Wartestellung auf 2 oder 5 Bambus – jetzt Half Flush 6, Dragon Pung 2, Melded Kong 1, Two Terminal Chows 1: 10.",
+            "bad": "Die Bambus bilden deine Wartestellung. Wirf den nutzlosen ［N］."
           }
         ]
       }
@@ -554,7 +554,7 @@
             "bad": "Hier Kong: Ein verdecktes Kong ist 2 wert, und der Ersatzstein ist eine weitere Chance zu gewinnen."
           },
           {
-            "say": "Der Ersatz ist die 9 Bambus – deine Einzelwartung! Selbst gezogen!",
+            "say": "Der Ersatz ist die 9 Bambus – deine Einzel-Wartestellung! Selbst gezogen!",
             "good": "Out with Replacement Tile!",
             "bad": "Er ist 16 wert – drück „Selbst gezogen“."
           },
@@ -641,7 +641,7 @@
           },
           {
             "say": "Was, wenn du einen Sieg mit weniger als 8 Punkten ansagst?",
-            "opts": ["Nichts passiert", "Du zahlst jedem anderen 10", "Die Hand endet unentschieden"],
+            "opts": ["Nichts passiert", "Du zahlst jedem anderen 10", "Die Hand endet als Remis"],
             "good": "Richtig: Ein falscher Sieg kostet 30. Diese Hand kannst du nicht mehr gewinnen, aber das Spiel geht weiter.",
             "bad": "Nicht ganz: Es ist ein falscher Sieg, und du zahlst jedem anderen 10.",
             "why": { "0": "Es gibt eine Strafe: jedem anderen 10, insgesamt 30.", "2": "Die Hand geht weiter. Wer angesagt hat, zahlt jedem 10 und kann sie nur nicht mehr gewinnen." }
@@ -653,7 +653,7 @@
             "say": "Die Punkte starten bei 0 und können negativ werden. Nach der letzten Hand bringen die Plätze 4, 2, 1 und 0 Tischpunkte. Turniere behandeln Gleichstände unterschiedlich; in diesem Spiel bekommen gleiche Punktzahlen dieselben Platzpunkte."
           },
           {
-            "say": "Eine Hand endet unentschieden, und nur du warst nicht bereit. Wie viel zahlst du?",
+            "say": "Eine Hand endet als Remis, und nur du warst nicht bereit. Wie viel zahlst du?",
             "opts": ["0", "Jedem 1", "Jedem 8"],
             "good": "Genau. Bei Remis zahlt niemand.",
             "bad": "Nicht ganz: Es gibt keine Zahlung für nicht bereite Hände, also 0.",
@@ -670,7 +670,7 @@
       {
         "steps": [
           {
-            "say": "Zum Schluss spielst du eine ganze Hand. Der Coach oben rechts zeigt den Fan, auf den du zielst, und wie weit du von bereit entfernt bist."
+            "say": "Zum Schluss spielst du eine ganze Hand. Der Coach oben rechts zeigt den Fan, auf den du zielst, und wie weit du noch von „Bereit“ entfernt bist."
           },
           {
             "say": "Du hast schon ［123m 456p 789s］ – 123, 456, 789 über die drei Farben: Mixed Straight, 8 Punkte! Jetzt noch ein Satz und ein Paar aus ［4p 66p］."
@@ -683,7 +683,7 @@
           {
             "say": "Du hast eine 3 Kreise gezogen: jetzt ［3p 4p］. Wirf den anderen Ehrenstein ab, und du bist bereit.",
             "good": "Du wartest auf 2, 4 oder 5 Kreise. Die 2 oder 5 erhält die Straße: 12. Die 4 zerstört ［456p］ – nur 3. Prüf den Knopf, bevor du gewinnst.",
-            "bad": "［3p 4p］ bilden deine Wartung. Wirf den übrigen Ehrenstein ab."
+            "bad": "［3p 4p］ bilden deine Wartestellung. Wirf den übrigen Ehrenstein ab."
           },
           {
             "say": "Der rechte Spieler wirft eine ［4p］ ab. Prüf den Knopf und entscheide.",
@@ -716,8 +716,8 @@
       "desc": "Die Punkte eines Siegs zählen"
     },
     "wait": {
-      "name": "Wartungen und 8 Punkte",
-      "desc": "Wartungen behalten, die 8 bringen"
+      "name": "Wartestellungen und 8 Punkte",
+      "desc": "Wartestellungen behalten, die 8 bringen"
     },
     "call": {
       "name": "Wann rufen",

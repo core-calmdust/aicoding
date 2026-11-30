@@ -180,7 +180,7 @@
       ],
     },
     "tr": {
-      name: "Tavuskoşu Taşı",
+      name: "Tavuskuşu",
       next: "İleri",
       back: "Geri",
       start: "Hadi oyna!",
@@ -192,7 +192,7 @@
       retry: "Hiç çift kalmadı. Hadi bir daha deneyelim!",
       gift: "Kural kursunu bitirdin, hatıra olarak avatarım senin!",
       s: [
-        {"say": "Merhaba! Ben <b>Tavuskoşu Taşı</b>. Kuyruğum mahjong taşlarından yapılmış, güzel değil mi? Bugün mahjong taşlarıyla tek başına oynanan <b>Şanghay</b>'ı öğrenelim. Yığından çift çift <b>aynı resimli iki taşı</b> al, <b>hepsi bitince kazanırsın</b>!"},
+        {"say": "Merhaba! Ben <b>Tavuskuşu</b>. Kuyruğum mahjong taşlarından yapılmış, güzel değil mi? Bugün mahjong taşlarıyla tek başına oynanan <b>Şanghay</b>'ı öğrenelim. Yığından çift çift <b>aynı resimli iki taşı</b> al, <b>hepsi bitince kazanırsın</b>!"},
         {"say": "Taş almak çok kolay: <b>aynı resimli iki taşa</b> sırayla dokun, o kadar. Parlayan iki <b>“Doğu”</b> taşına dokun!", "done": "Pof, gitti! İşte bir hamle."},
         {"say": "Taşlar yan yana dizilince sadece <b>sağı ya da solu boş olan</b> taşı alabilirsin. İki yanı kapalı taş beklemek zorunda. Uçlardan başla ve <b>hepsini al</b>!", "done": "Aferin! Uçtaki taşı alınca yanındaki serbest kalır."},
         {"say": "Bir de <b>üstünde başka taş olan</b> taş alınamaz; önce üsttekini al. <b>Altısını da al</b>!", "done": "Mükemmel! Alttaki taşa ulaşmak için üstten başla. Yığını okumak işin sırrı."},

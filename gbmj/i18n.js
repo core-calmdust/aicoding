@@ -147,7 +147,7 @@ const DESC = {};
   };
 let lang = 'ja';
 const CODES = ALL.map(x => x[0]);
-const V = 10;   // 言語ファイル（i18n/<lang>.js）の版。文言を変えたら上げる
+const V = 11;   // 言語ファイル（i18n/<lang>.js）の版。文言を変えたら上げる
 function detect() {
   const ls = (navigator.languages || [navigator.language || 'en']).map(x => String(x));
   for (const x of ls) {
@@ -158,7 +158,9 @@ function detect() {
   return 'en';
 }
 function stored() { try { const d = JSON.parse(localStorage.getItem('gbmj-v1') || '{}'); return d.set && d.set.lang; } catch (e) { return null; } }
-const want = (l => CODES.includes(l) ? l : null)(stored()) || detect();
+// (2026-11-30) the site's language first (localStorage aicoding-lang, the Atlas' setting — as riichi/ and the other games), then this game's own, then the browser's
+function site() { try { const g = localStorage.getItem('aicoding-lang'); return CODES.includes(g) ? g : null; } catch (e) { return null; } }
+const want = site() || (l => CODES.includes(l) ? l : null)(stored()) || detect();
 // ja・en 以外は言語ファイルを読む（最初はページの読み込み中に同期で、切り替えは後から）
 const src = l => 'i18n/' + l + '.js?v=' + V;
 if (!S[want] && document.readyState === 'loading') document.write('<script src="' + src(want) + '"><\/script>');
@@ -171,8 +173,8 @@ const I18N = {
     if (S[l] || !CODES.includes(l)) return Promise.resolve();
     return loading[l] || (loading[l] = new Promise(res => { const el = document.createElement('script'); el.src = src(l); el.onload = el.onerror = () => res(); document.head.appendChild(el); }));
   },
-  init(pref) { const l = pref && CODES.includes(pref) ? pref : detect(); lang = S[l] ? l : S[want] ? want : 'en'; },
-  set(l) { if (S[l]) lang = l; },
+  init(pref) { const l = site() || (pref && CODES.includes(pref) ? pref : detect()); lang = S[l] ? l : S[want] ? want : 'en'; },
+  set(l, persist) { if (S[l]) lang = l; if (persist) try { localStorage.setItem('aicoding-lang', lang); } catch (e) {} },   // persist: chosen in the settings → the site's language too
   t(k, v) { let x = (S[lang] && S[lang][k]) != null ? S[lang][k] : S.en[k] != null ? S.en[k] : S.ja[k]; if (x == null) return k; if (v) x = x.replace(/\{(\w+)\}/g, (_, y) => v[y] != null ? v[y] : ''); return x; },
   fan(id) {
     if (FAN[lang] && FAN[lang][id]) return FAN[lang][id];

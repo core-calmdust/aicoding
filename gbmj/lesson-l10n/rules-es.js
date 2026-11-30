@@ -18,10 +18,10 @@
             "why": { "0": "Aquí no hay yaku. En su lugar sumas fan, y necesitas 8 o más.", "2": "Aquí no hay riichi. Con 8 puntos de fan puedes ganar, hayas reclamado o no." }
           },
           {
-            "say": "Tampoco hay furiten: puedes ganar con el descarte de otro incluso una ficha que tú mismo descartaste. Probémoslo ahora mismo."
+            "say": "Tampoco hay furiten: puedes ganar con el descarte de otro incluso con una ficha que tú mismo descartaste. Probémoslo ahora mismo."
           },
           {
-            "say": "Descarta un ［6p］ de ［3456p 6p］ y estarás lista esperando el 3 y el 6 de Círculos. Descarta un ［6p］.",
+            "say": "Descarta un ［6p］ de ［3456p 6p］ y tendrás la mano lista, esperando el 3 y el 6 de Círculos. Descarta un ［6p］.",
             "good": "Ahora esperas el 3 o el 6 de Círculos. En riichi esto sería furiten: no podrías ganar con el 6 que acabas de tirar.",
             "bad": "Aquí descarta un ［6p］: vamos a comprobar si puedes ganar con una ficha que tiraste."
           },
@@ -29,7 +29,7 @@
             "say": "Mientras esperas, más diferencias. No hay ningún tipo de dora; en cambio hay 8 flores, cada una un bonus de 1 punto."
           },
           {
-            "say": "All Chows y All Simples cuentan aunque hayas reclamado, y las escaleras de color no pierden valor al abrirse. Los puntos son solo fan sumados: sin fu ni dobles."
+            "say": "All Chows y All Simples cuentan aunque hayas reclamado, y las manos de un solo palo no pierden valor al abrirse. Los puntos son solo fan sumados: sin fu ni dobles."
           },
           {
             "say": "El repartidor gana con una mano de 12 puntos. ¿Comparado con un no repartidor que gana con la misma mano?",
@@ -57,7 +57,7 @@
       {
         "steps": [
           {
-            "say": "Caracteres, Círculos y Bambúes del 1–9 más los vientos y los dragones: 136 fichas, como en el riichi. Añade las 8 flores y tienes 144."
+            "say": "Caracteres, Círculos y Bambúes del 1 al 9, más los vientos y los dragones: 136 fichas, como en el riichi. Añade las 8 flores y tienes 144."
           },
           {
             "say": "Las flores son las cuatro estaciones y cuatro plantas. Si robas una, la pones boca arriba a tu lado y robas una de reposición del final de la muralla. Las dos junto a tu nombre son tuyas."
@@ -139,7 +139,7 @@
       {
         "steps": [
           {
-            "say": "Contando ［1111m］ como dos, tienes seis parejas: a una de Seven Pairs. ¿Qué tiras?",
+            "say": "Contando ［1111m］ como dos, tienes seis parejas: te falta una ficha para Seven Pairs. ¿Qué tiras?",
             "good": "¡Correcto! Ahora esperas la otra ficha suelta. ［1111m］ cuenta como dos parejas.",
             "bad": "Romper una pareja te aleja de Seven Pairs. Tira el ［7s］ o el ［E］ sueltos.",
             "why": { "1m": "Aquí ［1111m］ vale dos parejas: guárdalo. Tira una ficha suelta." }
@@ -273,7 +273,7 @@
           },
           {
             "say": "Esta mano está llena de fan pequeños. Descarta el Norte suelto y espera el 4 o el 7 de Bambúes.",
-            "good": "Lista con espera doble. El 4 y el 7 de Bambúes valen 8: Concealed Hand, All Chows, All Simples y los dos double chows.",
+            "good": "Mano lista con espera doble. El 4 y el 7 de Bambúes valen 8: Concealed Hand, All Chows, All Simples y los dos double chows.",
             "bad": "Esa ficha forma parte de una combinación. Descarta el Norte suelto."
           },
           {
@@ -359,7 +359,7 @@
           },
           {
             "say": "Un Blanco: ¡ahora ［PP］! Tira el otro Círculo y esperarás el Este o el Blanco.",
-            "good": "¡Lista! En cualquier caso, Half Flush 6 + Concealed Hand 2 ya da 8 o más.",
+            "good": "¡Mano lista! En cualquier caso, Half Flush 6 + Concealed Hand 2 ya da 8 o más.",
             "bad": "Los Caracteres y los honores son el Half Flush. Tira el último Círculo."
           },
           {
@@ -378,7 +378,7 @@
             "say": "Tienes ［567］ en Caracteres y en Círculos. Para conservar un fan de 8 puntos, ¿qué tiras?",
             "good": "¡Correcto! Guarda ［57s］ y espera el 6 de Bambúes: 567 en los tres palos es Mixed Triple Chow, 8.",
             "bad": "Guarda ［57s］ para el triple chow. Tira el ［8s］.",
-            "why": { "5s": "Tirar el ［5s］ espera el 6 o el 9 de Bambúes, 8 fichas, pero el triple chow desaparece: 5 puntos, sin victoria.", "2s": "Tirar el ［2s］ también espera el 6 o el 9 de Bambúes por solo 5–6 puntos. 8 puntos valen más que una espera amplia.", "7s": "Tirar el ［7s］ rompe el triple chow. Tira el ［8s］ y guarda ［57s］." }
+            "why": { "5s": "Si tiras el ［5s］, esperas el 6 o el 9 de Bambúes (8 fichas), pero el triple chow desaparece: 5 puntos, sin victoria.", "2s": "Si tiras el ［2s］, también esperas el 6 o el 9 de Bambúes, pero por solo 5–6 puntos. 8 puntos valen más que una espera amplia.", "7s": "Tirar el ［7s］ rompe el triple chow. Tira el ［8s］ y guarda ［57s］." }
           },
           {
             "say": "¡El jugador de la derecha descarta un ［6s］! Gana.",
@@ -399,7 +399,7 @@
           },
           {
             "say": "Tras reclamar descartas una. ¿Qué ficha no sirve?",
-            "good": "Lista: 8 de Círculos o 9 de Bambúes.",
+            "good": "Mano lista: 8 de Círculos o 9 de Bambúes.",
             "bad": "Los pungs y las parejas forman All Pungs. Tira el ［N］ suelto."
           },
           {
@@ -480,7 +480,7 @@
           {
             "say": "El jugador de la izquierda descarta un ［2m］. Podrías hacer pung, pero en una mano llena de Bambúes y Dragones Verdes, ¿un pung de Caracteres ayuda a llegar a 8?",
             "good": "¡Bien visto! Un pung de Caracteres arruina el Half Flush y no deja ningún 8 a la vista. Ese ［22m］ acabará descartado.",
-            "bad": "Hacer pung de Caracteres pierde el Half Flush: solo quedarían fan de 1 punto. Aquí pasa."
+            "bad": "Hacer pung de Caracteres te hace perder el Half Flush: solo quedarían fan de 1 punto. Aquí pasa."
           },
           {
             "say": "Robaste un 4 de Bambúes y los Bambúes encajan bien. Para llegar a 8 puntos, ¿qué tiras?",
@@ -494,9 +494,9 @@
             "bad": "Aquí haz pung: Half Flush 6 + Dragon Pung 2 da 8."
           },
           {
-            "say": "Tras reclamar descartas una. Tira el último Carácter y estarás lista.",
-            "good": "¡Lista! Con el 2 o el 5 de Bambúes: Half Flush 6, Dragon Pung 2, Two Terminal Chows 1: 9.",
-            "bad": "Guarda los Bambúes. Descarta el ［2m］ y estarás lista."
+            "say": "Tras reclamar descartas una. Tira el último Carácter y tendrás la mano lista.",
+            "good": "¡Mano lista! Con el 2 o el 5 de Bambúes: Half Flush 6, Dragon Pung 2, Two Terminal Chows 1: 9.",
+            "bad": "Guarda los Bambúes. Descarta el ［2m］ y tendrás la mano lista."
           },
           {
             "say": "Un kong son cuatro iguales: kong expuesto con un descarte, kong oculto con tus cuatro, o kong ampliado sobre un pung. Tras un kong robas del final de la muralla y luego descartas."
@@ -510,11 +510,11 @@
           },
           {
             "say": "¡Robaste el cuarto Dragón Verde! Añádelo a tu pung ［FFF］: pulsa Ampliar a kong.",
-            "good": "¡Kong! Suma 1 como un kong expuesto y sigues lista. La reposición viene del final.",
-            "bad": "Aquí amplía a kong. Tirar el Verde rompe tu Dragon Pung; el kong suma 1 y te mantiene lista."
+            "good": "¡Kong! Suma 1 como un kong expuesto y tu mano sigue lista. La reposición viene del final.",
+            "bad": "Aquí amplía a kong. Tirar el Verde rompe tu Dragon Pung; el kong suma 1 y tu mano sigue lista."
           },
           {
-            "say": "La reposición es un Norte. ¿Qué tiras para seguir lista?",
+            "say": "La reposición es un Norte. ¿Qué tiras para que tu mano siga lista?",
             "good": "¡Correcto! Sigues esperando el 2 o el 5 de Bambúes; ahora Half Flush 6, Dragon Pung 2, Melded Kong 1, Two Terminal Chows 1: 10.",
             "bad": "Los Bambúes forman tu espera. Tira el ［N］ inútil."
           }
@@ -539,7 +539,7 @@
             "why": { "0": "1 es un kong expuesto. Un kong oculto vale 2.", "2": "4 son dos kongs expuestos. Un kong oculto vale 2." }
           },
           {
-            "say": "Gana por autorrobo con la ficha de reposición de un kong: Out with Replacement Tile, ¡8! Y ganar con la ficha que otro añade a un pung es Robbing the Kong, 8 (no se puede con un kong oculto)."
+            "say": "Ganar por autorrobo con la ficha de reposición de un kong es Out with Replacement Tile: ¡8! Y ganar con la ficha que otro añade a un pung es Robbing the Kong, 8 (no se puede con un kong oculto)."
           },
           {
             "say": "Esperas el ［5p］. Otro jugador añade el cuarto ［5p］ a su pung ［555p］. ¿Qué pasa?",
@@ -608,7 +608,7 @@
   },
   "g8": {
     "title": "Pagos y clasificación",
-    "point": "Base 8 más los fan; nada se paga en un empate",
+    "point": "Base 8 más los fan; nada se paga en una mano nula",
     "stages": [
       {
         "steps": [
@@ -641,7 +641,7 @@
           },
           {
             "say": "¿Y si declaras una victoria con menos de 8 puntos?",
-            "opts": ["No pasa nada", "Pagas 10 a cada uno de los demás", "La mano termina en empate"],
+            "opts": ["No pasa nada", "Pagas 10 a cada uno de los demás", "La mano queda nula"],
             "good": "Correcto: una victoria falsa cuesta 30. Ya no puedes ganar esa mano, pero el juego sigue.",
             "bad": "No exactamente: es una victoria falsa y pagas 10 a cada uno de los demás.",
             "why": { "0": "Hay penalización: 10 a cada uno de los demás, 30 en total.", "2": "La mano sigue. Quien declaró paga 10 a cada uno y simplemente ya no puede ganarla." }
@@ -653,11 +653,11 @@
             "say": "Las puntuaciones empiezan en 0 y pueden ser negativas. Tras la última mano, los puestos dan 4, 2, 1 y 0 puntos de mesa. Los torneos tratan los empates de formas distintas; en este juego, a igual puntuación, los mismos puntos de puesto."
           },
           {
-            "say": "Una mano acaba en empate y solo tú no tenías la mano lista. ¿Cuánto pagas?",
+            "say": "Una mano queda nula y solo tú no tenías la mano lista. ¿Cuánto pagas?",
             "opts": ["0", "1 a cada uno", "8 a cada uno"],
-            "good": "Exacto. En un empate nadie paga.",
+            "good": "Exacto. En una mano nula nadie paga.",
             "bad": "No exactamente: no hay pagos por no tener la mano lista, así que 0.",
-            "why": { "1": "El pago del riichi por no tener la mano lista no existe aquí: 0.", "2": "8 es la base de una victoria. En un empate nadie paga." }
+            "why": { "1": "El pago del riichi por no tener la mano lista no existe aquí: 0.", "2": "8 es la base de una victoria. En una mano nula nadie paga." }
           }
         ]
       }
@@ -681,7 +681,7 @@
             "bad": "Guarda las fichas de la escalera. Descarta ［W］ o ［N］."
           },
           {
-            "say": "Robaste un 3 de Círculos: ahora ［3p 4p］. Descarta el otro honor y estarás lista.",
+            "say": "Robaste un 3 de Círculos: ahora ［3p 4p］. Descarta el otro honor y tendrás la mano lista.",
             "good": "Esperas el 2, 4 o 5 de Círculos. El 2 o el 5 mantienen la escalera: 12. El 4 rompe ［456p］: solo 3. Mira el botón antes de ganar.",
             "bad": "［3p 4p］ forman tu espera. Descarta el honor que queda."
           },
@@ -709,7 +709,7 @@
     },
     "eff": {
       "name": "Construir la mano",
-      "desc": "Ten la mano lista antes"
+      "desc": "Llega antes a tener la mano lista"
     },
     "count": {
       "name": "Contar puntos",
