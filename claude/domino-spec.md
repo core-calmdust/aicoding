@@ -24,6 +24,7 @@ URL：https://core-calmdust.github.io/aicoding/atlas/#games/domino ・ 2D版 htt
 | ファイル | 役割 |
 |---|---|
 | `domino/engine.js` | ルール（`RULES`）・試合・ハンド・合法手・置く・得点（`settle`）。DOMなし、Node でも require 可（`window.DominoEngine`） |
+| `domino/ai-worker.js` | AI を Web Worker で動かす（`DominoAI.chooseAsync`・`rankAsync` が使う） |
 | `domino/ai.js` | AI（20段階、下記）・見えない牌の推定（`beliefs`）・決定化サンプリング（`sample`）・コーチの評価（`rank`） |
 | `domino/solver.js` | 全部見えている局面の厳密解（詰めドミノ・レッスンの検証、`need`・`pts`・`rank`・`rankDiff`） |
 | `domino/layout.js` | 列の並べ方（端で折り返す蛇行、ダブル横向き、スピナー十字、卓 24×16 の内側に収める） |
@@ -34,7 +35,7 @@ URL：https://core-calmdust.github.io/aicoding/atlas/#games/domino ・ 2D版 htt
 | `atlas/models/domino.js` | 3Dの牌6種・卓6種（`Table3D.domino`）、展示用 `MODELS.domino` |
 | `atlas/games/domino.js` | 3D卓の対局（`Atlas3D.domino`、MXカード：AI・レート戦・パズル・レッスン） |
 | `atlas/rules/domino.js` | 3Dルールコース（10ページ、14言語、案内役ピプルカ）。レッスンの3D版もこの卓で動かす |
-| `domino/tools/` | `test.js`（単体＋乱数対局）・`arena.js`（強さ）・`duel.js`・`gen_puzzles.js`・`gen_lessons.js`・`verify.js`（パズル・レッスン・14言語の検査）・`pw/run.js`（playwright）・`thumbs.html`（サムネイル） |
+| `domino/tools/` | `test.js`（単体＋乱数対局）・`arena.js`（強さ）・`duel.js`・`gen_puzzles.js`・`gen_lessons.js`・`verify.js`（パズル・レッスン・14言語の検査）・`timing.js`（AIの1手の時間）・`pw/run.js`（playwright）・`thumbs.html`（サムネイル） |
 
 - 台帳：`shared/atlas.js` GAMES（cat card、色 #3b3346、alpha、tags classic/ai/rated/daily/lessons/puzzles/variants/mobile、total pz 200・ls 8）・READ。`atlas/tables3d.js` の BOARDS.domino（`atlas-domino-look`、既定 cafe）・PIECES.domino（`atlas-domino-pc3`、既定 ivory）。`atlas/app.js` の RTG.domino（レート戦）・R3。`atlas/lessons3d.js` に `OWN(id)`（ゲームが自前の3Dレッスンを持つときの口）を足した。
 - アイコン：`images/atlas/domino.webp`（`atlas/icons3d.js` の domino）、`images/icons/domino.svg`、トップ `images/domino.webp`、`atlas/shots/domino.webp`、卓・牌の見本 `atlas/img/board-domino-*.webp`・`pc3-domino-*.webp`（`domino/tools/thumbs.html` で描画）。
@@ -53,19 +54,19 @@ URL：https://core-calmdust.github.io/aicoding/atlas/#games/domino ・ 2D版 htt
 | 8〜11 | ＋推定：パス・引いた記録から相手が持っていない数字を割り出し、その数字で端を止める・パートナーを助ける・オールファイブで相手の返しを見る |
 | 12〜20 | 決定化モンテカルロ（PIMC）：推定に合う相手の手を作り（4〜120通り）、各候補手を最後までプレイアウトして平均。標本が少ないうちはヒューリスティックの評価を事前分布として足す（重み 9/√標本数、2026-11-30：Lv.12 が Lv.10 より弱かった逆転を直した） |
 
-強さの実測（`node domino/tools/arena.js 100 block 2 1,2,3,4,6,8,10,12,14,16,18,20 match`：2人ブロック、100点先取の試合を各組100試合、席と配牌を入れかえ。Bradley–Terry Elo、Lv.1＝0）：
+強さの実測（2026-11-30 第2版。`node domino/tools/arena.js 250 block 2 1,3,6,9,12,15,18,20 match`：2人ブロック、100点先取の試合を**各組250試合**、席と配牌を入れかえ。Bradley–Terry Elo、Lv.1＝0）：
 
-| Lv | 1 | 2 | 3 | 4 | 6 | 8 | 10 | 12 | 14 | 16 | 18 | 20 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Elo | 0 | 276 | 456 | 569 | 702 | 835 | 875 | 922 | 966 | 1024 | 1093 | 1119 |
+| Lv | 1 | 3 | 6 | 9 | 12 | 15 | 18 | 20 |
+|---|---|---|---|---|---|---|---|---|
+| Elo | 0 | 475 | 698 | 884 | 939 | 996 | 1077 | 1127 |
 
-- 隣どうしの例（試合の勝率）：Lv.1 対 Lv.2 は Lv.2 がほぼ全勝、Lv.8 対 Lv.10 45%、Lv.12 対 Lv.14 37%、Lv.10 対 Lv.20 18%。ハンド単位では運の要素が大きく（2人ブロックは配牌でほぼ決まる局も多い）、差が出るのは試合（100点先取）単位。
-- 1手の時間（平均 ms／最大 ms、Node・2コアで計測中に他の処理あり）：Lv.12 0.7/593・Lv.16 3.2/3294・Lv.20 16.8/1797。上位はモンテカルロに 0.9 秒の打ち切りがある（`mcRank` の budget）。
-- オールファイブ2人（250点、各組40試合）：Lv.1 0・Lv.6 753・Lv.11 876・Lv.16 996・Lv.20 1042。ペア戦（100点、各組30試合）：Lv.1 0・Lv.6 377・Lv.11 525・Lv.16 708・Lv.20 812。
-- 補足（Lv.8・11・12・13・14、80試合ずつ）：Elo 0・38・92・115・142（事前分布を入れた後）。
+- 隣の組の勝率（250試合、標準誤差 約3%）：Lv.15 対 Lv.18 は下位の負け越し、Lv.18 対 Lv.20 40.8%、Lv.15 対 Lv.20 35.6%。逆転なし。
+- オールファイブ2人（250点、各組120試合）：Lv.1 0・Lv.6 815・Lv.11 952・Lv.16 1072・Lv.20 1150。ペア戦（100点、各組100試合）：Lv.1 0・Lv.6 384・Lv.11 507・Lv.16 692・Lv.20 777。どちらも単調。
+- **推定の効果**（同じモンテカルロで、相手の手を推定に合わせて作るか、でたらめに配るか。`arena.js` のレベル名に n を付けると推定なし）：2人ブロック Lv.12 対 Lv.12n 58.3%（400試合）、Lv.20 対 Lv.20n 58.0%（300試合）＝約 +57 Elo。オールファイブ Lv.16 対 Lv.16n 50.3%（300試合）＝差なし（得点は手番ごとの5の倍数が中心で、相手の持っていない数字の情報が効きにくい）。
+- 1手の時間（`node domino/tools/timing.js 40 20 700`、他の処理を止めて計測。ゲームと同じ打ち切り 0.7 秒）：Lv.20 の平均／99%点／最大 = ドロー 17/108/190 ms・ブロック 12/65/259 ms・オールファイブ 48/247/519 ms・ペア戦 27/140/207 ms。打ち切りは標本の途中でも効く（途中の標本は捨てる）。さらに Lv.12 以上の着手・コーチ・ヒントは **Web Worker**（`domino/ai-worker.js`、`DominoAI.chooseAsync`・`rankAsync`）で計算し、画面は止まらない（計算中のフレーム間隔 17〜36 ms を実測）。ワーカーが使えない環境では同じ計算を少し遅らせてページ上で行う。
+- 第1版（各組100試合、Lv.1〜20 の偶数）：0・276・456・569・702・835・875・922・966・1024・1093・1119（Lv.1・2・3・4・6…20）。
 
-
-レート戦（2人ブロック・100点）の AI のレート `RT_LV`（`domino/rated.js`・`atlas/app.js` RTG.domino）は上の Elo を 400〜1900 に写したもの（奇数レベルは間を直線で補う）：`[0, 400, 770, 1010, 1160, 1250, 1340, 1430, 1520, 1550, 1570, 1600, 1640, 1670, 1690, 1730, 1770, 1820, 1870, 1880, 1900]`。
+レート戦（2人ブロック・100点）の AI のレート `RT_LV`（`domino/rated.js`・`atlas/app.js` RTG.domino）は上の Elo を 400〜1900 に写したもの（測っていないレベルは間を直線で補う）：`[0, 400, 720, 1030, 1130, 1230, 1330, 1410, 1490, 1580, 1600, 1630, 1650, 1680, 1700, 1730, 1760, 1800, 1830, 1870, 1900]`。
 
 ## 詰めドミノ（200問、`node domino/tools/gen_puzzles.js 50`）
 - 全員の手が見えていて、誰も引かない局面。4テーマ×50問：**出し切れ**（ブロック2人：パスせず全部出す）・**止めて勝て**（ブロック2人：上がるか止めて目で勝つ）・**最大得点**（オールファイブ2人・山なし：次の2〜3手番で X 点以上）・**ペアで上がれ**（ペア戦：自分のチームが先に上がる）。
@@ -77,6 +78,12 @@ URL：https://core-calmdust.github.io/aicoding/atlas/#games/domino ・ 2D版 htt
 
 ## アトラモ（`atlas/npc/roster.js` の domino、7体、`atlas/avatars/sp-boss.js` の `dmTileBody`・`PROPS.dmtile`・`pipbelly`）
 Lv.1〜3 **ピプルカ**（カフェのイルカ、体が [0|1] の牌（SR 以上は [0|5]）。ルールコースの案内役）／4〜6 **パチャロット**（カリブの街角で牌をたたく）／7〜9 **ヴェネニャン**（仮装マント「ドミノ」）／10〜12 **パブワン**（英国パブの Fives and Threes）／13〜15 **マギンズク**（「マギンズ！」）／16〜18 **コッパイパンダ**（中国の骨牌）／19〜20 **ロクレオ**（UR、体が6の目の牌）。肩書き・まめちしき14言語は `atlas/npc/t/<lang>.js`。画像 `images/atlas/av/boss-domino-<n>-<tier>.webp`（`atlas/tools/bosses.html`）。
+
+## 3Dの細部（2026-11-30 第2版）
+- ピップは**穴**に見せる：テクスチャに、光に近い側の内壁の影・遠い側の内壁の細い光・縁の外の淡いハイライトを描き、高さマップ（バンプ）を強めた（`bumpScale` 2.4、軽量モード 1.4）。ポリゴンは増やしていない。牌の見本画像 `atlas/img/pc3-domino-*.webp` も描き直し（?v=2）。
+- 縦長スマホ：卓の枠取りを卓の外枠まで広げ、左右の端（山）が切れない（390×844・360×740 で卓の外形が画面内に収まることを `Table3D.modelRect()` で確認）。
+- 3Dレッスン・ルールコース：牌の飛び方を本編と同じに（弧・影が近づくほど濃くなる・着地のカチッと小さな跳ね）、正解で牌から光の輪が2つ広がり火花が上がる。
+- 2D スマホ縦：メニューの7ボタンを 4＋3 の2段（アイコンの横に文字）にして、どの言語でも 12px 以上（以前は1段で、独語「Aufgeben」が 8.5px まで縮んでいた）。下のタブも 12px。
 
 ## 未対応・今後
 - オンライン対戦（`RT_NO_ONLINE`）。メキシカン・トレイン。

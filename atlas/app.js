@@ -1646,7 +1646,7 @@
   // dominoes (2026-11-30): the rated game is 2 players, Block to 100 — the 2D page (domino/) keeps the same record; the levels' ratings
   // from domino/tools/arena.js (matches, Bradley–Terry), on the common scale (a game of luck: no 天上, 400 → 1900)
   RTG.domino = { key: 'aicoding-domino-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 22, tc: { id: 'rt' }, own: true,
-    lv: [0, 400, 770, 1010, 1160, 1250, 1340, 1430, 1520, 1550, 1570, 1600, 1640, 1670, 1690, 1730, 1770, 1820, 1870, 1880, 1900] };
+    lv: [0, 400, 720, 1030, 1130, 1230, 1330, 1410, 1490, 1580, 1600, 1630, 1650, 1680, 1700, 1730, 1760, 1800, 1830, 1870, 1900] };
   RTG.hitblow.randSide = true;   // (ヒット＆ブロー: the second guesser has one more row of clues — sides at random, 2026-11-16)
   const FULL_AI_RT = { latrunculi: 1, foxgeese: 1, riichi: 1, gbmj: 1 };   // rated games against the AI in the full game, and online play (2026-11-19): 相手 = AI / オンライン
   const RT_NO_ONLINE = { janggi: 1, mancala: 1, dots: 1, hockey: 1, hitblow: 1, domino: 1 };   // (carrom, crokinole, botao (2026-11-17): online on the table since 2026-11-16 — Atlas3D[id].online)
