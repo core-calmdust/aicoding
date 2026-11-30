@@ -4,7 +4,7 @@ module.exports = K => {
   const P = (n, a, b) => `${n} ${n === 1 ? a : b}`;
   const pc = n => P(n, 'peça', 'peças');
   const NW = ['', 'uma', 'duas', 'três', 'quatro'];
-  const st = d => d <= 0 ? 'pronto' : `a ${NW[d]} de ficar pronto`;
+  const st = d => d <= 0 ? 'pronto' : `a ${NW[d]} ${d === 1 ? 'peça' : 'peças'} de ficar pronto`;
   const or = xs => list(xs.map(t), ' ou '), and = xs => list(xs.map(t), ' e ');
   const KIND = ['Caracteres', 'Círculos', 'Bambus', 'ventos', 'dragões'];
   const grp = g => ({ pung: 'o pung', chow: 'o chow', pair: 'o par', pp: 'o par', ta: g.ry ? 'a espera aberta' : 'a espera de ponta', ka: 'a espera fechada' })[g.g] + ' ' + tl(g.ts);
@@ -26,8 +26,8 @@ module.exports = K => {
     pl: (f, reqs) => `Monte ${F(f)} com ${reqs.map(tl).join(' ')}. `,
     'u.join': xs => xs.join('; '),
     'r.qd4': J => `Suas quatro ${t(J)} contam aqui como dois pares.`,
-    'r.qdp': (J, q) => [`${t(J)} é um par: um dos seus sete.`, `${t(J)} já é um par pronto.`, `Suas duas ${t(J)} já formam um dos sete pares.`][q],
-    'r.pung': J => `${t(J)} já é um pung pronto.`,
+    'r.qdp': (J, q) => [`${t(J)} é um par: um dos seus sete.`, `${t(J)} já é um par completo.`, `Suas duas ${t(J)} já formam um dos sete pares.`][q],
+    'r.pung': J => `${t(J)} já é um pung completo.`,
     'r.pp': J => `Mais uma ${t(J)} e este par vira pung.`,
     'r.kind': (J, k) => `${t(J)} é sua única peça de ${KIND[k]}.`,
     'r.kpair': (J, k, g, r) => `${t(J)} está no seu par de ${KIND[k]} ${tl(g)}${rest(r)}.`,
@@ -39,8 +39,8 @@ module.exports = K => {
     'r.dyw': J => `${t(J)} é uma peça de 6 a 9.`,
     c: (k, d, f, kind) => { const D = st(d), N = F(f);
       switch (k) {
-        case 'req': return `Descartá-la quebra um dos chows: para ${N}, você fica ${D}.`;
-        case 'set': return `Descartá-la quebra uma combinação: para ${N}, você fica ${D}.`;
+        case 'req': return `Isso quebra um dos chows: para ${N}, você fica ${D}.`;
+        case 'set': return `Isso quebra uma combinação: para ${N}, você fica ${D}.`;
         case 'pair': return `Você perderia seu par: para ${N}, você fica ${D}.`;
         case 'pp2': return `Isso desfaz um par: para ${N}, você fica ${D}.`;
         case 'ta': return `Você perderia uma quase-combinação: para ${N}, você fica ${D}.`;
@@ -51,9 +51,9 @@ module.exports = K => {
         case 'kind': return `Esse tipo sumiria: para ${N}, você fica ${D}.`;
         case 'kset': return `Isso desfaz seu grupo de ${KIND[kind]}: para ${N}, você fica ${D}.`;
       }
-      return `Descartá-la deixa você ${D} para ${N}.`; },
-    'w.tie0': (J, f, d, p, ap, A) => `Descartando ${t(J)}, você continua ${st(d)} para ${F(f)}, mas só ${pc(p)} o fazem avançar (${ap} com ${or(A)}).`,
-    'w.tie1': (d, p, f, ap, A) => `Você continua ${st(d)}, mas só ${pc(p)} aproximam ${F(f)} (${ap} se descartar ${or(A)}).`,
+      return `Assim você fica ${D} para ${N}.`; },
+    'w.tie0': (J, f, d, p, ap, A) => `Descartando ${t(J)}, você continua ${st(d)} para ${F(f)}, mas só ${pc(p)} o fazem avançar (${ap} descartando ${or(A)}).`,
+    'w.tie1': (d, p, f, ap, A) => `Você continua ${st(d)}, mas só ${pc(p)} te aproximam de ${F(f)} (${ap} se descartar ${or(A)}).`,
     'w.qdr': (J, w, n, m, A) => `Descartar ${t(J)} deixa uma espera única em ${ts(w)} com só ${n} ${n === 1 ? 'restante' : 'restantes'} (${m} se descartar ${or(A)}).`,
     'w.qd0': (J, d, n, m, A) => `Descartando ${t(J)}, você continua ${st(d)}, mas só ${pc(n)} formam par (${m} com ${or(A)}).`,
     'w.qd1': (J, d, n) => `A ${t(J)} solta forma par com qualquer uma de 3 peças. Descartando-a você continua ${st(d)}, mas ${n === 1 ? 'resta' : 'restam'} ${n}.`,
@@ -118,7 +118,7 @@ module.exports = K => {
     'v.b': (sd, d) => `${isS(sd)}, então soltá-la ${brk(sd)}: ${st(d)}.`,
     'v.c': (sd, d) => `Descartar ${t(sd.J)} ${brk(sd)} e afasta você de ficar pronto (${st(d)}).`,
     'v.lone': (J, d, k) => `${t(J)} parece solta, mas descartá-la deixa você ${st(d)} (${keep(k)}).`,
-    'v.s0': (J, k, n, u) => `Com ${t(J)} você continua ${st(k.d)}, mas com só ${uk(n, k.r)} (${u} com ${or(k.A)}).`,
+    'v.s0': (J, k, n, u) => `Com ${t(J)} você continua ${st(k.d)}, mas com só ${uk(n, k.r)} (${u} descartando ${or(k.A)}).`,
     'v.s1': (sd, J, k, n, df) => `${sd ? isS(sd) + '. ' : `${t(J)}: `}Descartando-a você continua ${st(k.d)}, mas ${or(k.A)} deixa ${df} a mais.`,
     'm.same': (J, n, u, r) => `${t(J)} chega perto, mas deixa ${uk(n, r)} contra ${u}.`,
     'm.worse': (J, d) => `Descartar ${t(J)} deixa você ${st(d)}.`,
@@ -129,7 +129,7 @@ module.exports = K => {
     'h.e1two': (A, v) => [`${and(A)} são honras soltas: qualquer uma pode sair.`, `Duas honras soltas: ${and(A)} precisam de mais duas cada, então qualquer uma pode sair.`][v],
     'h.e1one': (T, v) => [`${t(T)} é uma honra solta: precisa de mais duas iguais para formar uma combinação.`, `Honras não formam chows, então a ${t(T)} solta é a peça menos útil.`, `${t(T)} não se liga a nada. Solte-a em vez de esperar que se repita.`, `Uma peça numérica tem vizinhas; a honra ${t(T)} só faz par consigo mesma.`][v],
     'h.e2mid': (J, pen, a0) => `Até a peça da ponta ${t(J)} conta quando forma a espera de ponta ${tl(pen)}; ela rende mais que a ${t(a0)} solta, então desta vez sai a do meio.`,
-    'm.e2': (J, n, a0, u, r) => `Descartar ${t(J)} deixa ${uk(n, r)} (${u} com ${t(a0)}).`,
+    'm.e2': (J, n, a0, u, r) => `Descartar ${t(J)} deixa ${uk(n, r)} (${u} descartando ${t(a0)}).`,
     'h.e2pen': (a0, pen, need, J, nn, rs, v) => [`${t(a0)} é a ponta de uma espera de ponta que aceita um só tipo; a ${t(J)} solta ainda cabe em ${nn} chows (${rs.join(', ')}), então a ponta sai primeiro.`, `Uma espera de ponta é estreita mesmo ligada: descarte ${t(a0)} e fique com ${t(J)}, que cabe em ${nn} chows.`][v],
     'h.e2lone': (a0, J, an, edge, tn, rs, nn, v) => [`${t(a0)} e ${t(J)} estão soltas, mas o ${an} só entra em ${edge}, enquanto o ${tn} entra em ${rs.join(', ')}.`, `A ponta ${t(a0)} só forma ${edge}; ${t(J)} pode formar ${rs.join(', ')}.`, `Entre duas soltas, a ponta sai primeiro: ${t(a0)} só cabe em ${edge}, ${t(J)} cabe em ${rs.join(', ')}.`][v],
     'h.e3': (b, r, J, v) => [`Você desfez ${grp(b)} e guardou ${grp(r)}. Descartar ${t(J)} desfaria essa espera aberta.`, `${cap(grp(b))} aceita um só tipo; descartar ${t(J)} desfaria ${grp(r)}, que aceita dois.`, `A espera aberta ${tl(r.ts)} aceita dois tipos, então ${t(J)} fica e sai ${grp(b)}.`][v],

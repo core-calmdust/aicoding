@@ -4,7 +4,7 @@ module.exports = K => {
   const P = (n, a, b) => `${n} ${n === 1 ? a : b}`;
   const fi = n => P(n, 'ficha', 'fichas');
   const NW = ['', 'una', 'dos', 'tres', 'cuatro'];
-  const st = d => d <= 0 ? 'lista' : `a ${NW[d]} de estar lista`;              // estado: «tu mano queda lista» / «quedas a 2 de estar lista»
+  const st = d => d <= 0 ? 'lista' : `a ${NW[d]} ${d === 1 ? 'ficha' : 'fichas'} de estar lista`;              // estado: «tu mano queda lista» / «quedas a 2 de estar lista»
   const or = xs => list(xs.map(t), ' o '), and = xs => list(xs.map(t), ' y ');
   const KIND = ['Caracteres', 'Círculos', 'Bambúes', 'vientos', 'dragones'];
   const KIND1 = ['de Caracteres', 'de Círculos', 'de Bambúes', 'de vientos', 'de dragones'];
@@ -51,8 +51,8 @@ module.exports = K => {
         case 'kset': return `Rompe tu grupo ${KIND1[kind]}: para ${N} tu mano queda ${D}.`;
       }
       return `Si la descartas, para ${N} tu mano queda ${D}.`; },
-    'w.tie0': (J, f, d, p, ap, A) => `Descartando ${t(J)} tu mano sigue ${st(d)} para ${F(f)}, pero solo ${fi(p)} lo hacen avanzar (${ap} con ${or(A)}).`,
-    'w.tie1': (d, p, f, ap, A) => `Sigues ${st(d)}, pero solo ${fi(p)} te acercan a ${F(f)} (${ap} si descartas ${or(A)}).`,
+    'w.tie0': (J, f, d, p, ap, A) => `Descartando ${t(J)} tu mano sigue ${st(d)} para ${F(f)}, pero solo ${fi(p)} lo hacen avanzar (${ap} si descartas ${or(A)}).`,
+    'w.tie1': (d, p, f, ap, A) => `Tu mano sigue ${st(d)}, pero solo ${fi(p)} te acercan a ${F(f)} (${ap} si descartas ${or(A)}).`,
     'w.qdr': (J, w, n, m, A) => `Descartar ${t(J)} deja una espera única en ${ts(w)} con solo ${n} ${n === 1 ? 'restante' : 'restantes'} (${m} si descartas ${or(A)}).`,
     'w.qd0': (J, d, n, m, A) => `Descartando ${t(J)} tu mano sigue ${st(d)}, pero solo ${fi(n)} forman pareja (${m} con ${or(A)}).`,
     'w.qd1': (J, d, n) => `La ${t(J)} suelta forma pareja con cualquiera de 3 fichas. Si la descartas tu mano sigue ${st(d)}, pero te ${n === 1 ? 'queda' : 'quedan'} ${n}.`,
@@ -117,18 +117,18 @@ module.exports = K => {
     'v.b': (sd, d) => `${isS(sd)}, así que soltarla ${brk(sd)}: tu mano queda ${st(d)}.`,
     'v.c': (sd, d) => `Descartar ${t(sd.J)} ${brk(sd)} y aleja tu mano de estar lista (${st(d)}).`,
     'v.lone': (J, d, k) => `${t(J)} parece suelta, pero descartarla deja tu mano ${st(d)} (${keep(k)}).`,
-    'v.s0': (J, k, n, u) => `Con ${t(J)} tu mano sigue ${st(k.d)}, pero con solo ${uk(n, k.r)} (${u} con ${or(k.A)}).`,
+    'v.s0': (J, k, n, u) => `Con ${t(J)} tu mano sigue ${st(k.d)}, pero con solo ${uk(n, k.r)} (${u} si descartas ${or(k.A)}).`,
     'v.s1': (sd, J, k, n, df) => `${sd ? isS(sd) + '. ' : `${t(J)}: `}Descartándola, tu mano sigue ${st(k.d)}, pero ${or(k.A)} deja ${df} más.`,
     'm.same': (J, n, u, r) => `${t(J)} está cerca, pero deja ${uk(n, r)} frente a ${u}.`,
     'm.worse': (J, d) => `Descartar ${t(J)} deja tu mano ${st(d)}.`,
     'h.vw': (i, Kp, C, kn, f2) => { const KN = { d: 'un dragón', r: 'el viento de la ronda', s: 'tu viento de asiento' }[kn];
-      return [`${t(Kp)} y ${t(C)} son honores sueltos, pero ${t(Kp)} es ${KN}: como pung da ${F(f2)} (2). ${t(C)} es un viento invitado, que como pung vale solo 1, así que sale primero.`,
-        `Las mismas fichas útiles, distinto valor: ${KN} ${t(Kp)} da ${F(f2)} (2) como pung; el viento invitado ${t(C)}, solo 1. Quédate con ${t(Kp)}.`][i]; },
+      return [`${t(Kp)} y ${t(C)} son honores sueltos, pero ${t(Kp)} es ${KN}: como pung da ${F(f2)} (2). ${t(C)} es un viento ajeno, que como pung vale solo 1, así que sale primero.`,
+        `Las mismas fichas útiles, distinto valor: ${KN} ${t(Kp)} da ${F(f2)} (2) como pung; el viento ajeno ${t(C)}, solo 1. Quédate con ${t(Kp)}.`][i]; },
     'h.vwWhy': (Kp, kn, f2) => `${t(Kp)} está igual de suelta, pero es ${{ d: 'un dragón', r: 'el viento de la ronda', s: 'tu viento de asiento' }[kn]}: un pung sumaría ${F(f2)} (2), así que consérvala.`,
     'h.e1two': (A, v) => [`${and(A)} son honores sueltos: puede salir cualquiera.`, `Dos honores sueltos: ${and(A)} necesitan dos más cada uno, así que puede salir cualquiera.`][v],
     'h.e1one': (T, v) => [`${t(T)} es un honor suelto: necesita dos iguales para formar una combinación.`, `Los honores no forman chows, así que la ${t(T)} suelta es la ficha menos útil.`, `${t(T)} no conecta con nada. Suéltala en vez de esperar a que se repita.`, `Una ficha numérica tiene vecinas; el honor ${t(T)} solo hace pareja consigo mismo.`][v],
     'h.e2mid': (J, pen, a0) => `Hasta el extremo ${t(J)} cuenta cuando forma la espera de borde ${tl(pen)}; aporta más que la ${t(a0)} suelta, así que esta vez sale la del centro.`,
-    'm.e2': (J, n, a0, u, r) => `Descartar ${t(J)} deja ${uk(n, r)} (${u} con ${t(a0)}).`,
+    'm.e2': (J, n, a0, u, r) => `Descartar ${t(J)} deja ${uk(n, r)} (${u} si descartas ${t(a0)}).`,
     'h.e2pen': (a0, pen, need, J, nn, rs, v) => [`${t(a0)} es el extremo de una espera de borde que acepta una sola clase; la ${t(J)} suelta aún cabe en ${nn} chows (${rs.join(', ')}), así que el borde sale primero.`, `Una espera de borde es estrecha aunque esté conectada: descarta ${t(a0)} y quédate con ${t(J)}, que cabe en ${nn} chows.`][v],
     'h.e2lone': (a0, J, an, edge, tn, rs, nn, v) => [`${t(a0)} y ${t(J)} están sueltas, pero el ${an} solo entra en ${edge}, mientras que el ${tn} entra en ${rs.join(', ')}.`, `El extremo ${t(a0)} solo forma ${edge}; ${t(J)} puede formar ${rs.join(', ')}.`, `Entre dos sueltas, sale primero el extremo: ${t(a0)} solo cabe en ${edge}, ${t(J)} cabe en ${rs.join(', ')}.`][v],
     'h.e3': (b, r, J, v) => [`Rompiste ${grp(b)} y conservaste ${grp(r)}. Descartar ${t(J)} rompería esa espera abierta.`, `${cap(grp(b))} acepta una sola clase; descartar ${t(J)} rompería ${grp(r)}, que acepta dos.`, `La espera abierta ${tl(r.ts)} acepta dos clases, así que ${t(J)} se queda y sale ${grp(b)}.`][v],

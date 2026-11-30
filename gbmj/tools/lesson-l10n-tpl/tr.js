@@ -8,6 +8,7 @@ module.exports = K => {
   const kalir = d => d <= 0 ? 'hazırsın' : `hazır olmaya ${NW[d]} taş kalıyor`;
   const or = xs => list(xs.map(t), ' ya da '), and = xs => list(xs.map(t), ' ve ');
   const tT = x => `${t(x)} taşı`, orT = xs => or(xs) + ' taşı';
+  const lc = s => /^(Karakter|Daire|Bambu)\b/.test(s) ? s : K.lc(s);   // (renk adları büyük harfle kalır)
   const KIND = ['Karakter', 'Daire', 'Bambu', 'rüzgâr', 'ejderha'];
   const gN = g => tl(g.ts) + ' ' + ({ pung: 'pung', chow: 'chow', pair: 'çifti', pp: 'çifti', ta: g.ry ? 'açık bekleyişi' : 'kenar bekleyişi', ka: 'kapalı bekleyişi' })[g.g];
   const gIn = g => tl(g.ts) + ' ' + ({ pung: "pungunda", chow: "chowunda", pair: 'çiftinde', pp: 'çiftinde', ta: g.ry ? 'açık bekleyişinde' : 'kenar bekleyişinde', ka: 'kapalı bekleyişinde' })[g.g];
@@ -52,7 +53,7 @@ module.exports = K => {
         case 'qdp': return `Birini atmak bir çifti götürür: ${N} için ${kal(d)}.`;
         case 'qd4': return `Onları bozmak bir çifti götürür: ${N} için ${kal(d)}.`;
         case 'kind': return `O tür elden gider: ${N} için ${kal(d)}.`;
-        case 'kset': return `${KIND[kind]} grubun bozulur: ${N} için ${kal(d)}.`;
+        case 'kset': return `${cap(KIND[kind])} grubun bozulur: ${N} için ${kal(d)}.`;
       }
       return `Atarsan ${N} için ${kal(d)}.`; },
     'w.tie0': (J, f, d, p, ap, A) => `${tT(J)} atılsa da ${F(f)} için ${kal(d)}, ama onu ilerleten sadece ${p} taş var (${orT(A)} atılırsa ${ap}).`,
@@ -64,10 +65,10 @@ module.exports = K => {
     'w.own': (raw, f, d) => `Atarsan el hazır görünür, ama dört ${ts(raw)} taşının hepsi kendi elinde: kazanamazsın. ${F(f)}: ${st(d)}.`,
     'w.cheap': (ws, rx, tx, f, d) => `Atarsan hazır olursun, ama ${ts(ws)} atılan taşla sadece ${rx} puan getirir (kendi çekişinle ${tx}). ${F(f)} için ${kal(d)}.`,
     'w.alt': (r, ar, A, f, d) => `Atarsan yine hazırsın, ama atılan taşla 8+ kazandıran sadece ${r} taş var (${orT(A)} atılırsa ${ar}). ${F(f)} için: ${st(d)}.`,
-    'w.qdfast': c => `Dört set ve bir çift için oynasan atılacak taş buydu, ama ${K.lc(c)}`,
-    'w.fast1': (s, c) => `Hızlı atış bu (${st(s)}), ama ${K.lc(c)}`,
-    'w.fast2': (n, c) => `Bunu atmak en çok işe yarar taşı bırakır (${n}), ama ${K.lc(c)}`,
-    'w.keep1': (s, c) => `Atsan da ${kalir(s)}, ama ${K.lc(c)}`,
+    'w.qdfast': c => `Dört set ve bir çift için oynasan atılacak taş buydu, ama ${lc(c)}`,
+    'w.fast1': (s, c) => `Hızlı atış bu (${st(s)}), ama ${lc(c)}`,
+    'w.fast2': (n, c) => `Bunu atmak en çok işe yarar taşı bırakır (${n}), ama ${lc(c)}`,
+    'w.keep1': (s, c) => `Atsan da ${kalir(s)}, ama ${lc(c)}`,
     'w.keep2': (s, f, d) => `Elin geneli yine ${st(s)}, ama ${F(f)} için ${kal(d)}.`,
     'w.chowMid': (J, g, f, d) => `${tT(J)} ${tl(g)} chowunun ortası; o olmadan chow bölünür ve ${F(f)} için ${kal(d)}.`,
     'w.chowEnd': (J, g, r, f, d) => `${tT(J)} atılırsa ${tl(g)} chowu ${tl(r)} olarak kalır; ${F(f)} için ${kal(d)}.`,
@@ -118,8 +119,8 @@ module.exports = K => {
     'y.s1': f => `Bu el de ${F(f)} hedefleyebilir. Hangi taş gidiyor?`, 'y.s2': f => `Hangi atış ${F(f)} hedefine en çok yaklaştırır?`, 'y.s3': f => `Eli ${F(f)} biçimine göre böl. Hangi taş artıyor?`, 'y.s4': f => `${F(f)} için hangi taş gereksiz?`,
     'z.s0': 'En az ihtiyacın olan taş hangisi? Onu at.', 'z.s1': 'Elini en hızlı ilerletecek taşı at.', 'z.s2': 'Bu elden ne gidiyor?', 'z.s3': 'Hangi atış seni hazır olmaya en yakın tutar?', 'z.s4': 'Burada ne atarsın?',
     'v.a': (sd, d, k) => `${isS(sd)}; atmak ${brk(sd)} ve ${kal(d)} (${keep(k)}).`,
-    'v.b': (sd, d) => `${isS(sd)}; bırakırsan ${brk(sd)}: ${st(d)}.`,
-    'v.c': (sd, d) => `${tT(sd.J)} atılırsa ${brk(sd)} ve hazır olmak uzaklaşır (${st(d)}).`,
+    'v.b': (sd, d) => `${isS(sd)}; onu bırakmak ${brk(sd)}: ${st(d)}.`,
+    'v.c': (sd, d) => `${t(sd.J)} taşını atmak ${brk(sd)} ve hazır olmayı uzaklaştırır (${st(d)}).`,
     'v.lone': (J, d, k) => `${tT(J)} yalnız görünür, ama atılırsa ${kal(d)} (${keep(k)}).`,
     'v.s0': (J, k, n, u) => `${tT(J)} atılsa da ${k.r ? 'hazırsın' : kalir(k.d)}, ama sadece ${uk(n, k.r)} kalır (${orT(k.A)} atılırsa ${u}).`,
     'v.s1': (sd, J, k, n, df) => `${sd ? isS(sd) + '. ' : `${t(J)}: `}Atsan da ${k.r ? 'hazırsın' : kalir(k.d)}, ama ${orT(k.A)} atılırsa ${df} taş daha fazla kalır.`,
@@ -133,9 +134,9 @@ module.exports = K => {
     'h.e1one': (T, v) => [`${tT(T)} tek bir onur taşı: set olması için iki aynısı daha gerekir.`, `Onur taşları dizi yapmaz, o yüzden tek ${tT(T)} en az işe yarar taş.`, `${tT(T)} hiçbir şeye bağlanmıyor. Eşini beklemek yerine bırak gitsin.`, `Sayı taşlarının komşuları vardır; ${t(T)} onur taşı ise yalnızca kendisiyle eşleşir.`][v],
     'h.e2mid': (J, pen, a0) => `Kenardaki ${t(J)} bile ${tl(pen)} kenar bekleyişini oluşturuyorsa değerlidir; tek ${tT(a0)} kadar boşta değil, bu yüzden bu sefer ortadaki gider.`,
     'm.e2': (J, n, a0, u, r) => `${tT(J)} atılırsa ${uk(n, r)} kalır (${tT(a0)} atılırsa ${u}).`,
-    'h.e2pen': (a0, pen, need, J, nn, rs, v) => [`${tT(a0)} tek tür kabul eden bir kenar bekleyişinin ucu; tek ${tT(J)} ise hâlâ ${nn} diziye girebilir (${rs.join(', ')}), o yüzden önce kenar gider.`, `Kenar bekleyişi bağlı olsa da dardır: ${tT(a0)} taşını at, ${nn} diziye girebilen ${tT(J)} kalsın.`][v],
+    'h.e2pen': (a0, pen, need, J, nn, rs, v) => [`${tT(a0)} yalnızca tek tür taş bekleyen bir kenar bekleyişinin ucu; tek ${tT(J)} ise hâlâ ${nn} diziye girebilir (${rs.join(', ')}), o yüzden önce kenar gider.`, `Kenar bekleyişi bağlı olsa da dardır: ${tT(a0)} taşını at, ${nn} diziye girebilen ${tT(J)} kalsın.`][v],
     'h.e2lone': (a0, J, an, edge, tn, rs, nn, v) => [`${t(a0)} ve ${t(J)} ikisi de yalnız, ama ${an} sadece ${edge} dizisine girer; ${tn} ise ${rs.join(', ')} dizilerine girer.`, `Kenardaki ${t(a0)} sadece ${edge} olur; ${t(J)} ise ${rs.join(', ')} olabilir.`, `İki yalnız taştan önce kenardaki gider: ${t(a0)} sadece ${edge}, ${t(J)} ise ${rs.join(', ')}.`][v],
-    'h.e3': (b, r, J, v) => [`${gAcc(b)} bozup ${gAcc(r)} tuttun. ${tT(J)} atılsaydı o açık bekleyiş bozulurdu.`, `${cap(gN(b))} tek tür kabul eder; ${tT(J)} atılırsa iki tür kabul eden ${gN(r)} bozulur.`, `${tl(r.ts)} açık bekleyişi iki tür kabul eder; bu yüzden ${tT(J)} kalır, ${gN(b)} gider.`][v],
+    'h.e3': (b, r, J, v) => [`${gAcc(b)} bozup ${gAcc(r)} tuttun. ${tT(J)} atılsaydı o açık bekleyiş bozulurdu.`, `${cap(gN(b))} yalnızca tek tür taş bekler; ${tT(J)} atılırsa iki tür taş bekleyen ${gN(r)} bozulur.`, `${tl(r.ts)} açık bekleyişi iki tür taş bekler; bu yüzden ${tT(J)} kalır, ${gN(b)} gider.`][v],
     'm.e3a': (a0, u, J, n, r) => `${tT(a0)} atılırsa ${uk(u, r)} kalır; ${tT(J)} atılırsa ${n}.`,
     'm.e3b': (a0, u, s0, n0, J, n, r) => `${tT(a0)} atılırsa ${uk(u, r)} kalır; sonraki en iyi ${t(s0)} ile ${n0}, açık bekleyişi bozan ${t(J)} ile ${n}.`,
     'h.e4r': (a0, sd, v) => [`Yalnız taş yok, ama tek tek sayınca ${tT(a0)} atılırsa hazırsın.`, `${sd ? isS(sd) : `${tT(a0)} bir biçimin içinde`}, yine de atılırsa hazırsın.`][v],
@@ -182,12 +183,12 @@ module.exports = K => {
     'e1.i1': 'Hazır olmaya bir taş kalmasına "1-shanten", iki taş kalmasına "2-shanten" denir. Burada dört set ve bir çift için sayıyoruz.',
     'e2.title': 'Ortadan önce kenarlar', 'e2.point': '1 ya da 9 tek bir diziye girer', 'e2.bad': 'Yalnız sayı taşlarını karşılaştır ve 1 ya da 9\'u bul.', 'e2.say': 'İki yalnız sayı taşı. Önce hangisi gider?',
     'e2.i0': '1 ya da 9 tek bir diziye girer (123 ya da 789). İki yalnız taş varsa, ortadakinden önce kenardakini bırak.',
-    'e3.title': 'Açık bekleyişleri tut', 'e3.point': 'Açık bekleyiş 8 taş alır, kapalı bekleyiş 4', 'e3.bad': 'Kapalı ya da kenar bir biçim bul ve daha az taş kabul edeni boz.', 'e3.say': 'Açık bekleyiş mi, kapalı mı — hangisini bozarsın?',
-    'e3.i0': '[4p 5p] — açık bekleyiş — herhangi bir 3p ya da 6p ile chow olur: 8 taş. [4p 6p] ya da [1p 2p] tek tür kabul eder: 4 taş. Daha geniş biçimleri tut.',
+    'e3.title': 'Açık bekleyişleri tut', 'e3.point': 'Açık bekleyiş 8 taş alır, kapalı bekleyiş 4', 'e3.bad': 'Kapalı ya da kenar bir biçim bul ve daha az taş bekleyeni boz.', 'e3.say': 'Açık bekleyiş mi, kapalı mı — hangisini bozarsın?',
+    'e3.i0': '[4p 5p] — açık bekleyiş — herhangi bir 3p ya da 6p ile chow olur: 8 taş. [4p 6p] ya da [1p 2p] yalnızca tek tür taş bekler: 4 taş. Daha geniş biçimleri tut.',
     'e4.title': 'Hazıra en yakın', 'e4.point': 'Shanten say', 'e4.bad': 'Her taş için, attıktan sonraki shanteni say.', 'e4.say': 'Burada yalnız taş yok. Shanteni say ve bir taş at.',
     'e4.i0': 'Hiçbir taş yalnız değilse, her taş bir biçimin içindedir. Her atıştan sonra shanteni (hazır olmaya kaç taş kaldığını) say ve onu en düşük tutanı seç.',
-    'e5.title': 'Eşitlikte kabule bak', 'e5.point': 'Kaç taşın işe yaradığını karşılaştır', 'e5.bad': 'Her atıştan sonra kaç tür ve kaç taşın seni ilerlettiğini karşılaştır.', 'e5.say': 'Her atış aynı mesafeyi bırakıyor. Hangisi en çok işe yarar taşı bırakır?',
-    'e5.i0': 'Her atış aynı shanteni bırakıyorsa, seni kaç taşın ilerleteceğini karşılaştır: kabul.',
+    'e5.title': 'Eşitlikte işe yarar taşa bak', 'e5.point': 'Kaç taşın işe yaradığını karşılaştır', 'e5.bad': 'Her atıştan sonra kaç tür ve kaç taşın seni ilerlettiğini karşılaştır.', 'e5.say': 'Her atış aynı mesafeyi bırakıyor. Hangisi en çok işe yarar taşı bırakır?',
+    'e5.i0': 'Her atış aynı shanteni bırakıyorsa, seni kaç taşın ilerleteceğini karşılaştır.',
   };
   return L;
 };
