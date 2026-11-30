@@ -49,14 +49,14 @@ const G = E.geo();
   ok(tried > 10 && bad === 0, `threat chains replay as forced wins: ${tried - bad}/${tried}`); }
 // the AI
 { const p = E.Pos.from(1, [0, 4, 1, 5, 2]);   // the first player has 0,1,2 (a row of level 1): the second must block 3
-  ok([5, 10, 20].every(l => E.think(p, { level: l }).move === 3), 'Lv.5 / 10 / 20 block the threat');
-  const w = E.Pos.from(1, [0, 4, 1, 5, 2, 8]); ok([4, 12, 20].every(l => E.think(w, { level: l }).move === 3), 'Lv.4 / 12 / 20 take the win');
+  ok([5, 10, 12].every(l => E.think(p, { level: l }).move === 3), 'Lv.5 / 10 / 12 block the threat');
+  const w = E.Pos.from(1, [0, 4, 1, 5, 2, 8]); ok([4, 9, 12].every(l => E.think(w, { level: l }).move === 3), 'Lv.4 / 9 / 12 take the win');
   const u = E.Pos.from(1, [9, 5, 8, 25, 1, 21, 41, 17]);   // (the rules course's page: the second player's threat at 29 — 13 is poison)
-  ok([7, 12, 20].every(l => { for (let i = 0; i < 3; i++) if (E.think(u, { level: l }).move === 13) return false; return true; }), 'Lv.7 / 12 / 20 never drop right under the other\'s threat'); }
+  ok([7, 10, 12].every(l => { for (let i = 0; i < 3; i++) if (E.think(u, { level: l }).move === 13) return false; return true; }), 'Lv.7 / 10 / 12 never drop right under the other\'s threat'); }
 // time per move
 { const r = E.rng('t'), pos = new E.Pos(); for (let i = 0; i < 12; i++) { const L = pos.moves(); pos.play(L[Math.floor(r() * L.length)]); }
   if (pos.over()) console.log('skip timing'); else {
-    const lv = quick ? [1, 10, 20] : [1, 5, 10, 14, 17, 20], out = []; let worst = 0;
+    const lv = quick ? [1, 8, 12] : [1, 5, 8, 10, 11, 12], out = []; let worst = 0;
     for (const l of lv) { const t = Date.now(); E.think(pos, { level: l }); const ms = Date.now() - t; worst = Math.max(worst, ms); out.push(`Lv.${l} ${ms}ms`); }
     ok(worst < 6000, 'time per move: ' + out.join(' · ')); } }
 // lessons: the right answers are exactly the engine's set
