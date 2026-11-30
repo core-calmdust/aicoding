@@ -16,7 +16,7 @@ URL：https://core-calmdust.github.io/aicoding/atlas/#games/cube4 。品質の�
 | `atlas/historia/{s,<lang>}/cube4.json` | ヒストリア（盤の図は historia.js の新しい type `cube4`：4段を横に並べた図） |
 | `cube4/tools/` | `test_engine.js`（ルール・AI・レッスン・パズル）、`test_3d.js`（playwright の通しテストとレイアウト計測）、`bench.js`（AIの自己対局）、`solve.js`（証明数探索の試み、下記） |
 
-- 台帳：`shared/atlas.js` GAMES（cat `line`、色 #6a2c91、`only3d`、`alpha`、タグ 定番・AI・レート戦・今日の一問・レッスン・パズル・ルール違い）、READ（パズル・★・レッスン合格数・今日の一問・レート戦・ルール）。`shared/atlas-updates.js` に公開の1行。トップページ `index.html`（`cb4.*` 14言語、カテゴリ line、ALPHA）。
+- 台帳：`shared/atlas.js` GAMES（cat `puzzle`（パズル。ペグソリテールと同じ。紙ペンは紙とペンだけのゲーム専用 — 2026-11-30 ユーザー指示）、色 #6a2c91、`only3d`、`alpha`、タグ 定番・AI・レート戦・今日の一問・レッスン・パズル・ルール違い）、READ（パズル・★・レッスン合格数・今日の一問・レート戦・ルール）。`shared/atlas-updates.js` に公開の1行。トップページ `index.html`（`cb4.*` 14言語、カテゴリ puzzle、ALPHA）。
 - ポータル：`atlas/lazy.js`、`atlas/tables3d.js`（BOARDS `atlas-cube4-look`、盤名 NG 14言語）、`atlas/table3d.js` の NO_PAN（ドラッグは立方体を回すので視点を平行移動しない）、`atlas/app.js`（OWN_LV のレート 100→2500、`randSide`、`RT_NO_ONLINE`、R3）。`atlas/i18n.js` の `about.cube4`・`hist.cube4`、`atlas/gamelist-i18n.js` の一言、`atlas/gamelist.js` SHOTS、`atlas/mapdata.js`。
 - `atlas/app.js` に足した汎用の仕組み：**`adapter.lessonHtml(lang)`**（3D専用ゲームが自前のレッスンをレッスンタブに出す。`ad.lessonSheet`・`ad.lessonNext`、あそぶ＝次の未合格。`pending = { ls: id }` で start がレッスンを開始）。パズルはヒット＆ブローと同じ `dailyHtml`／`bookSheet`／`dailyNext`。
 
