@@ -57,7 +57,7 @@
       {
         "steps": [
           {
-            "say": "Caracteres, Círculos e Bambus de 1–9, mais os ventos e os dragões: 136 peças, como no riichi. Junte as 8 flores e são 144."
+            "say": "Caracteres, Círculos e Bambus de 1 a 9, mais os ventos e os dragões: 136 peças, como no riichi. Junte as 8 flores e são 144."
           },
           {
             "say": "As flores são as quatro estações e quatro plantas. Comprou uma, coloque-a virada para cima ao seu lado e compre uma reposição do fundo da muralha. As duas ao lado do seu nome são suas."
@@ -539,7 +539,7 @@
             "why": { "0": "1 é um kong exposto. Um kong oculto vale 2.", "2": "4 são dois kongs expostos. Um kong oculto vale 2." }
           },
           {
-            "say": "Vença por compra própria com a peça de reposição de um kong: Out with Replacement Tile, 8! E vencer com a peça que outro junta a um pung é Robbing the Kong, 8 (não vale com kong oculto)."
+            "say": "Vencer por compra própria com a peça de reposição de um kong é Out with Replacement Tile: 8! E vencer com a peça que outro junta a um pung é Robbing the Kong, 8 (não vale com kong oculto)."
           },
           {
             "say": "Você espera o ［5p］. Outro jogador junta o quarto ［5p］ ao pung ［555p］ dele. O que acontece?",

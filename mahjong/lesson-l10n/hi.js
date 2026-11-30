@@ -3,7 +3,7 @@ MJLessonL10n.add('hi', {
   tile: { fmt: '{n} {s}', s: ['कैरेक्टर', 'डॉट', 'बाँस'], h: ['पूर्व', 'दक्षिण', 'पश्चिम', 'उत्तर', 'सफ़ेद', 'हरा', 'लाल'] },
   sep: ', ', and: ' और ', guide: 'मोरटाइल',
   open: ['सही!', 'बिल्कुल!', 'शाबाश!', 'खूब पहचाना!'],
-  yaku: { riichi: 'रीची', pinfu: 'पिनफ़ु', tanyao: 'तान्याओ', iipeikou: 'ईपेइको', haku: 'सफ़ेद ड्रैगन', hatsu: 'हरा ड्रैगन', chun: 'लाल ड्रैगन', seat_wind: 'सीट की हवा', round_wind: 'राउंड की हवा', chiitoi: 'चीतोइत्सु', chanta: 'चांता', ittsu: 'इत्सु', sanshoku: 'सानशोकु', sanshoku_k: 'सानशोकु दोको', toitoi: 'तोइतोइ', sanankou: 'सानआंको', shousangen: 'शोसानगेन', honroutou: 'होनरोतो', honitsu: 'होनित्सु', junchan: 'जुनचान', ryanpeikou: 'र्यानपेइको', chinitsu: 'चिनित्सु', dora: 'डोरा' },
+  yaku: { riichi: 'रीची', pinfu: 'पिनफ़ु', tanyao: 'तान्याओ', iipeikou: 'ईपेइको', haku: 'याकुहाई: सफ़ेद ड्रैगन', hatsu: 'याकुहाई: हरा ड्रैगन', chun: 'याकुहाई: लाल ड्रैगन', seat_wind: 'सीट की हवा', round_wind: 'राउंड की हवा', chiitoi: 'चीतोइत्सु', chanta: 'चांता', ittsu: 'इत्सु', sanshoku: 'सानशोकु दोजुन', sanshoku_k: 'सानशोकु दोको', toitoi: 'तोइतोइ', sanankou: 'सानआंको', shousangen: 'शोसांगेन', honroutou: 'होनरोतो', honitsu: 'होनित्सु', junchan: 'जुनचान', ryanpeikou: 'र्यानपेइको', chinitsu: 'चिनित्सु', dora: 'डोरा' },
   tpl: {
     pung: '{X} पहले से एक पूरा पुंग है',
     pair: '{X} एक जोड़ी है, सिर (हेड) बनने का उम्मीदवार',
