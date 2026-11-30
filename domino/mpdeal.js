@@ -78,7 +78,26 @@
     for (const q of log.plays) { if (!owned[q.by].has(q.pos)) return { ok: false, why: 'not dealt ' + q.by + ' @' + q.pos }; if (plain[q.pos] !== q.t) return { ok: false, why: 'play ' + q.by + ' ' + q.t + ' @' + q.pos }; }
     return { ok: true, plain };
   }
-  const api = { P, modpow, inv, keygen, tileVal, enc, dec, shuffle, Party, audit, hex, big };
+  /* the same audit with only the public keys k (256-bit exponents, about 8× faster than decrypting with d): deck1 is every tile
+     under kA, deck2 every deck1 card under kB, a peel by X is right when re-encrypting it with kX gives the deck2 card back.
+     keys: { A: { k }, B: { k } } (hex). Catches bad strings (→ ok false), never throws. */
+  function fastAudit(n, log, keys) {
+    try {
+      const kA = big(keys.A.k), kB = big(keys.B.k);
+      if (kA < 3n || kB < 3n || egcd(kA, P1)[0] !== 1n || egcd(kB, P1)[0] !== 1n) return { ok: false, why: 'keys' };
+      const t1 = new Map(); for (let t = 0; t < n; t++) t1.set(hex(enc(tileVal(t), kA)), t);
+      const d1 = log.deck1, d2 = log.deck2;
+      if (!Array.isArray(d1) || d1.length !== n || new Set(d1).size !== n || !d1.every(c => t1.has(c))) return { ok: false, why: 'deck1' };
+      const t2 = new Map(); d1.forEach(c => t2.set(hex(enc(big(c), kB)), t1.get(c)));
+      if (!Array.isArray(d2) || d2.length !== n || new Set(d2).size !== n || !d2.every(c => t2.has(c))) return { ok: false, why: 'deck2' };
+      const plain = d2.map(c => t2.get(c));
+      for (const p of log.peels) { const k = p.by === 'A' ? kA : kB; for (let j = 0; j < p.pos.length; j++) if (hex(enc(big(p.vals[j]), k)) !== d2[p.pos[j]]) return { ok: false, why: 'peel ' + p.by + ' @' + p.pos[j] }; }
+      const owned = { A: new Set(), B: new Set() }; for (const p of log.peels) p.pos.forEach(i => owned[p.by === 'A' ? 'B' : 'A'].add(i));
+      for (const q of log.plays) { if (!owned[q.by].has(q.pos)) return { ok: false, why: 'not dealt ' + q.by + ' @' + q.pos }; if (plain[q.pos] !== q.t) return { ok: false, why: 'play ' + q.by + ' ' + q.t + ' @' + q.pos }; }
+      return { ok: true, plain };
+    } catch (e) { return { ok: false, why: 'bad data' }; }
+  }
+  const api = { P, modpow, inv, keygen, tileVal, enc, dec, shuffle, Party, audit, fastAudit, hex, big };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.DominoMP = api;
 })(typeof window !== 'undefined' ? window : typeof self !== 'undefined' ? self : globalThis);

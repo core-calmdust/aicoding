@@ -17,7 +17,7 @@
 | `backgammon-multi` | バックギャモン | ウル `ur/`・セネト `senet/`（今後：パトリ） | `backgammon/database.rules.json` |
 | `ninemens-multiplay` | モリス | マンカラ `mancala/`・コネクトフォー `connect4/`・ドット＆ボックス `dots/` | `morris/database.rules.json` |
 | `konane-multiplay` | コナネ | アマゾンズ `amazons/`（2026-11-16 追加。もとのプロジェクトはないので、公開までは「準備中」）・ルドー・パチーシ `ludo/`（2026-11-16 追加、同じく公開までは「準備中」） | `konane/database.rules.json` |
-| `connect4-multiplay`（表示名 **Flick-Action-Group**、2026-11-17 改名。プロジェクトIDは変わらない。おはじき系。旧コネクトフォーのプロジェクトを再利用、2026-11-16） | （なし） | キャロム `carrom/`・クロキノール `crokinole/`・フチボウ `botao/`（2026-11-17、ルール公開済み）（空き1） | `shared/flick.database.rules.json` |
+| `connect4-multiplay`（表示名 **Flick-Action-Group**、2026-11-17 改名。プロジェクトIDは変わらない。おはじき系。旧コネクトフォーのプロジェクトを再利用、2026-11-16） | （なし） | キャロム `carrom/`・クロキノール `crokinole/`・フチボウ `botao/`（2026-11-17、ルール公開済み）・ドミノ `domino/`（2026-12-01 追加、公開までは「準備中」。これで満員） | `shared/flick.database.rules.json` |
 
 **手順**
 1. 上の7プロジェクトで「Realtime Database → ルール」に表のファイルの中身を全部貼って公開する（ルートのゲームの部分は今までと同じ）。
@@ -43,6 +43,14 @@
   3. （任意）プロジェクトの表示名を「flick-multiplay」などに変える（projectId は変わらないので設定ファイルはそのまま）。Authentication（匿名・Google）、承認済みドメイン、App Check のキーは今のままでよい。
   - 公開前は各ゲームのカードで「オンライン（準備中）」と出て選べない（前のプロジェクトがないので `rehome()` の戻り先はなく、節 `<node>secv` が読めないことで判定）。公開後は次に開いたときから使える。
 - 配線の確認：`node shared/tools/roottest.js`（全ゲームを「公開後」「公開前」「通信不可」の3状態で読み込み、使うプロジェクトと全パスが節の下かを調べる）。
+
+## 0.0.2 ドミノのオンライン（2026-12-01）：connect4-multiplay（Flick-Action-Group）のルールの貼り替え
+- `connect4-multiplay`（表示名 Flick-Action-Group）の「Realtime Database → ルール」に `shared/flick.database.rules.json` の中身を全部貼って公開する
+  （`https://raw.githubusercontent.com/core-calmdust/aicoding/main/shared/flick.database.rules.json`）。
+  キャロム・クロキノール・フチボウの部分は今までと同じで、`domino` の節が増えただけ。公開するまでドミノのオンラインは「準備中」（ほかは何も変わらない）。
+- 追加の設定（Authentication・承認済みドメイン・App Check）は不要（同じプロジェクト）。
+- ドミノは手牌を隠すため、暗号化した山・鍵などの長いメッセージを `domino/xs/<対局ID>/<番号>` に置く（1件 24,000 文字まで・書き込みは1回だけ・
+  読めるのはその対局の2人だけ）。手順と方式は `claude/domino-spec.md`「オンライン対戦」。
 
 ## 0.0.1 ラトルンクロルム・狐とガチョウのオンライン（2026-11-19）：tafl-multiplay のルールの貼り替え
 - `tafl-multiplay` の「Realtime Database → ルール」に `tafl/database.rules.json` の中身を全部貼って公開する（`https://raw.githubusercontent.com/core-calmdust/aicoding/main/tafl/database.rules.json`）。

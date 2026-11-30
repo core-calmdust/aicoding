@@ -46,7 +46,7 @@ MAX_SHARED = 4
 RULES_MAX = 256 * 1024
 # Host-only databases (2026-11-16): a project whose root has no game — only the nodes of the games that name it as their host.
 # name → the rules file to paste (written like the hosts' <game>/database.rules.json). 'flick' = connect4-multiplay re-used
-# for the flick games (carrom/, crokinole/; claude/online-security-setup.md 0.0).
+# for the flick games (carrom/, crokinole/, botao/, domino/; claude/online-security-setup.md 0.0).
 HOSTS = {'flick': 'shared/flick.database.rules.json'}
 
 # per game: first = field of the side that moves first; alt = strict alternation of moves; tckey = record field naming the
@@ -174,7 +174,16 @@ GAMES = {
     'botao': dict(host=('flick', 'botao'), first='b', alt=False, nt=True, tckey='tc', tcs={'m50': (0, 0, 0), 'g3': (0, 0, 0)},
                   legacy_byo=None, free=45000, imm=['tc', 'v', 'k'], draw=False, abandon=True, hist=True, moves_max=20000, bg=False,
                   variant=('v', ['m50', 'g3']), state=True),
+    # Dominoes (2026-12-01, atlas/games/domino.js + domino/mpgame.js): two players, hidden tiles dealt by mental poker
+    # (domino/mpdeal.js). moves holds short tokens only; nt = the next writer (the deal and the draws need the other side's
+    # message, the protocol names it). The long messages (encrypted decks, peels, keys) go to xs/<gid>/<i> — write-once, by a
+    # player of that game while it is in play, readable by its two players only (xs=True). s = the public score (state=True).
+    # v = tc = d100 (Draw to 100) / b100 (Block to 100) / f150 (All Fives to 150). 45 s per action.
+    'domino': dict(host=('flick', 'domino'), first='b', alt=False, nt=True, tckey='tc', tcs={'d100': (0, 0, 0), 'b100': (0, 0, 0), 'f150': (0, 0, 0)},
+                   legacy_byo=None, free=45000, imm=['tc', 'v', 'k'], draw=False, abandon=True, hist=True, moves_max=20000, bg=False,
+                   variant=('v', ['d100', 'b100', 'f150']), state=True, xs=True),
 }
+XS_MAX = 24000          # one message of the dominoes' hidden deal (an encrypted deck of 28 + 7 peels: about 18 KB)
 
 
 def q(s):
@@ -561,7 +570,24 @@ def build(name, P):
     }
     if P['bg'] or P.get('dkey'):
         sync['$uid']['k'] = {'.validate': 'newData.isString() && newData.val().length <= 64'}
-    probes = {'secf': {'.read': 'auth != null'}} if P.get('fisprobe') else {}   # probe: the Fischer time control 'fis' is accepted
+    probes = {'secf': {'.read': 'auth != null'}} if P.get('fisprobe') else {}
+    if P.get('xs'):   # the dominoes' messages (see GAMES['domino'])
+        GX = "root.child('games').child($gid)"
+        partx = f"({GX}.child('b').val() === auth.uid || {GX}.child('w').val() === auth.uid)"
+        probes['xs'] = {
+            '$gid': {
+                '.read': f"auth != null && {partx}",
+                # the whole list may go once the game is over (the players tidy up)
+                '.write': f"auth != null && data.exists() && !newData.exists() && {partx} && (!{GX}.exists() || {GX}.child('status').val() !== 'play')",
+                '$i': {
+                    '.write': f"auth != null && !data.exists() && newData.exists() && {partx} && {GX}.child('status').val() === 'play'",
+                    '.validate': f"$i.matches(/^[0-9]{{1,4}}$/) && newData.hasChildren(['u', 'd']) && newData.child('u').val() === auth.uid && newData.child('d').isString() && newData.child('d').val().length <= {XS_MAX}",
+                    'u': {'.validate': 'newData.isString()'},
+                    'd': {'.validate': 'newData.isString()'},
+                    '$other': {'.validate': False},
+                },
+            },
+        }   # probe: the Fischer time control 'fis' is accepted
     return {'rules': {
         'secv': {'.read': 'auth != null'},          # probe: readable only under these rules (the client switches to the secure protocol)
         **probes,
