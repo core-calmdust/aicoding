@@ -28,7 +28,7 @@
     for (const x of G.log) {
       if (x.s === me) continue;
       const P = ep[x.s];
-      if (x.t === 'pass' || x.t === 'draw') { for (const g of P) g.f |= x.e; if (x.t === 'draw') P.push({ c: 1, f: 0 }); }
+      if (x.t === 'pass' || x.t === 'draw') { if (!x.free) for (const g of P) g.f |= x.e; if (x.t === 'draw') P.push({ c: 1, f: 0 }); }
       else if (x.t === 'play') {
         // the tile came from one of the groups that may hold it: if more than one could, merge them (the rule left is what
         // they all share), so the beliefs never rule out a real tile
@@ -96,6 +96,7 @@
   // the fives count after m (simulated on a clone: exact, spinner rules included)
   function countAfter(G, m) { const W = E.clone(G); W.hands = W.hands.slice(); W.hands[W.turn] = W.hands[W.turn].slice(); try { E.apply(W, m); } catch (e) { return 0; } return E.count(W); }
   function heur(G, m, W, know) {
+    if (m.t !== 'play') return -3;   // (a free draw: only when every play is worse — the Monte Carlo levels weigh it for real)
     W = W || W0;
     const s = G.turn, R = E.RULES[G.rule], H = G.hands[s], id = m.id, rest = H.filter(x => x !== id);
     let v = W.p * pipsOf(id) / 6 + (isDbl(id) ? W.d * (1 + TILES[id][0] / 12) : 0);
@@ -140,7 +141,7 @@
   }
   function pickHeur(G, L, rnd, know) {
     const P = E.legal(G); if (P.length === 1 || P[0].t !== 'play') return P[0];
-    if (L.low && rnd() < L.low) { let b = P[0]; for (const m of P) if (pipsOf(m.id) < pipsOf(b.id) || (pipsOf(m.id) === pipsOf(b.id) && rnd() < .5)) b = m; return b; }   // (Lv.1: a beginner keeps the heavy tiles)
+    if (L.low && rnd() < L.low) { let b = P[0]; for (const m of P) if (m.t === 'play') if (pipsOf(m.id) < pipsOf(b.id) || (pipsOf(m.id) === pipsOf(b.id) && rnd() < .5)) b = m; return b; }   // (Lv.1: a beginner keeps the heavy tiles)
     if ((L.rnd && rnd() < L.rnd) || L.low) return P[Math.floor(rnd() * P.length)];
     const W = L.W || W0;
     const vals = P.map(m => heur(G, m, W, L.inf || L.mc ? know : null));
@@ -217,22 +218,24 @@
   let wk = null, wbad = false, wid = 0; const wq = new Map();
   function worker() {
     if (wk || wbad || typeof Worker === 'undefined' || !SRC) return wk;
-    try { wk = new Worker(new URL('ai-worker.js?v=1', SRC)); wk.onmessage = e => { const r = wq.get(e.data.id); if (r) { wq.delete(e.data.id); r(e.data); } };
+    try { wk = new Worker(new URL('ai-worker.js?v=2', SRC)); wk.onmessage = e => { const r = wq.get(e.data.id); if (r) { wq.delete(e.data.id); r(e.data); } };
       wk.onerror = () => { wbad = true; try { wk.terminate(); } catch (e) {} wk = null; const L = [...wq.values()]; wq.clear(); L.forEach(r => r(null)); }; } catch (e) { wbad = true; wk = null; }
     return wk;
   }
   const same = (a, b) => a.t === b.t && (a.t !== 'play' || (a.id === b.id && a.k === b.k));
-  const back = (G, m) => E.legal(G).find(x => same(x, m)) || E.legal(G)[0];
+  const MXT = () => root.MexTrain, MXA = () => root.MexAI;   // (メキシカン・トレイン positions carry mex: true)
+  const legalOf = G => G.mex ? MXT().legal(G) : E.legal(G);
+  const back = (G, m) => legalOf(G).find(x => same(x, m)) || legalOf(G)[0];
   function run(op, G, args, local) {
-    const w = (op === 'rank' || (LEVELS[args[0]] || {}).mc) ? worker() : null;   // (the light levels answer at once on the page)
+    const w = (op === 'rank' || ((G.mex && MXA() ? MXA().LEVELS : LEVELS)[args[0]] || {}).mc) ? worker() : null;   // (the light levels answer at once on the page)
     if (!w) return new Promise(res => setTimeout(() => res(local()), 0));
     return new Promise(res => { const id = ++wid; let done = false;
       const fin = d => { if (done) return; done = true; clearTimeout(to); res(d && !d.err ? d.r : local()); };
       const to = setTimeout(() => { wq.delete(id); fin(null); }, 6000);
       wq.set(id, fin); try { w.postMessage({ id, op, G: JSON.parse(JSON.stringify(G)), args }); } catch (e) { wq.delete(id); fin(null); } });
   }
-  function chooseAsync(G, level, opt) { return run('choose', G, [level, opt || {}], () => choose(G, level, Math.random, opt)).then(m => back(G, m)); }
-  function rankAsync(G, o) { const oo = Object.assign({}, o, { rnd: undefined }); return run('rank', G, [oo], () => rank(G, o)).then(R => R.map(r => ({ m: back(G, r.m), v: r.v, n: r.n }))); }
+  function chooseAsync(G, level, opt) { return run('choose', G, [level, opt || {}], () => (G.mex ? MXA().choose : choose)(G, level, Math.random, opt)).then(m => back(G, m)); }
+  function rankAsync(G, o) { const oo = Object.assign({}, o, { rnd: undefined }); return run('rank', G, [oo], () => (G.mex ? MXA().rank : rank)(G, o)).then(R => R.map(r => ({ m: back(G, r.m), v: r.v, n: r.n }))); }
 
   const api = { chooseAsync, rankAsync, chooseSpec, beliefs, voidsOf, unseen, sample, heur, afterEnds, countAfter, LEVELS, MAXLV, choose, rank, mcRank, rollout, value, knowOf, W0 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

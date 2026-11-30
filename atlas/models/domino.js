@@ -37,6 +37,12 @@
     5: [[.25, .25], [.75, .25], [.5, .5], [.25, .75], [.75, .75]], 6: [[.25, .22], [.75, .22], [.25, .5], [.75, .5], [.25, .78], [.75, .78]] };
   // the café set's colours by number (the usual colour-dot set: 1 blue … 6 green)
   const CAFE = ['#000', '#2b6fd6', '#e8452c', '#1e9a55', '#e0a21b', '#8a3fc2', '#13a3a8'];
+  // double twelve (メキシカン・トレイン, 2026-11-30): 0–6 as above, 7–12 on a 3 × 4 grid; every number has its colour
+  const PIP12 = (() => { const P = {}; for (let v = 0; v <= 6; v++) P[v] = PIP[v]; const C = [.12, .5, .88], R4 = [.1, .37, .63, .9];
+    P[7] = PIP[6].concat([[.5, .5]]); P[8] = [[.12, .12], [.5, .12], [.88, .12], [.12, .5], [.88, .5], [.12, .88], [.5, .88], [.88, .88]];
+    P[9] = P[8].concat([[.5, .5]]); P[10] = [0, 2].flatMap(c => R4.map(r => [C[c], r])).concat([[.5, .37], [.5, .63]]);
+    P[11] = [0, 2].flatMap(c => R4.map(r => [C[c], r])).concat([[.5, .1], [.5, .5], [.5, .9]]); P[12] = [0, 1, 2].flatMap(c => R4.map(r => [C[c], r])); return P; })();
+  const COL12 = ['#000', '#2b6fd6', '#1e9a55', '#e8452c', '#7a4a2a', '#e0a21b', '#8a3fc2', '#e8661b', '#1d2a6b', '#5a8a1f', '#d63a8c', '#13a3a8', '#5d6470'];
   const rnd = s => () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
   /* a set's look: face(c, x, y, w, h, R) the face colour under the pips · pip(c, x, y, r, v) one pip · line the divider
      · body { c, r, m, cc } the tile's material · back the back's colour (null: as the body) · band: a second layer (acrylic) */
@@ -75,14 +81,21 @@
     c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = Math.max(1, r * .1); c.beginPath(); c.arc(x, y, r * 1.02, Math.PI * .05, Math.PI * .6); c.stroke();
   }
   function shade(hex, k) { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = n >> 8 & 255, b = n & 255; const f = v => Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k))); return '#' + ((1 << 24) | (f(r) << 16) | (f(g) << 8) | f(b)).toString(16).slice(1); }
-  function drawFace(c, S, id, x0, y0, W, H, height, R) {
-    const [a, b] = E() ? E().TILES[id] : [0, 0];
+  function drawFace(c, S, id, x0, y0, W, H, height, R, ab) {
+    const [a, b] = ab || (E() ? E().TILES[id] : [0, 0]);
     if (height) { c.fillStyle = '#ffffff'; c.fillRect(x0, y0, W, H); } else S.face(c, x0, y0, W, H, R);
     // the divider: a thin engraved line across the middle
     const mx = x0 + W / 2;
     if (height) { c.fillStyle = '#5a5a5a'; c.fillRect(mx - W * .006, y0 + H * .1, W * .012, H * .8); }
     else { c.strokeStyle = S.line; c.lineWidth = Math.max(1.5, W * .011); c.beginPath(); c.moveTo(mx, y0 + H * .09); c.lineTo(mx, y0 + H * .91); c.stroke(); c.strokeStyle = 'rgba(255,255,255,.25)'; c.lineWidth = 1; c.beginPath(); c.moveTo(mx + W * .007, y0 + H * .1); c.lineTo(mx + W * .007, y0 + H * .9); c.stroke(); }
     const big = S.big || 1, pr = H * .098 * big;
+    if (ab) {   // a double-twelve face (メキシカン・トレイン): up to 12 pips a half, smaller as they crowd, coloured by number
+      [[a, x0], [b, x0 + W / 2]].forEach(([v, hx]) => PIP12[v].forEach(([pu, pv]) => {
+        const px = hx + W / 2 * (.12 + pv * .76), py = y0 + H * (.12 + pu * .76), S2 = Object.assign({}, S, { color: () => COL12[v] });
+        drawPip(c, S2, px, py, pr * (v > 9 ? .62 : v > 6 ? .7 : .86), v, height);
+      }));
+      return;
+    }
     [[a, x0], [b, x0 + W / 2]].forEach(([v, hx]) => PIP[v].forEach(([pu, pv]) => {
       // (the 3 × 3 grid of a half: v runs along the tile (x), u across (y)); keep the pips clear of the divider and the edge
       const px = hx + W / 2 * (.16 + pv * .68), py = y0 + H * (.16 + pu * .68);
@@ -95,6 +108,34 @@
     if (height) t.encoding = T().LinearEncoding;
     t.anisotropy = 8;
     return t;
+  }
+
+  // the double-twelve atlas (メキシカン・トレイン): 13 × 7 cells, ids of MexTrain.TILES in order
+  const MT = () => window.MexTrain;
+  function atlas12(set, height) {
+    const S = SKIN[set], cw = LO() ? 128 : 192, ch = cw / 2, key = 'dmA12' + (height ? 'h' : '') + set + cw;
+    const t = X.canvasTex(key, cw * 13, ch * 7, (c) => { const R = rnd(set.length * 91 + 3), TS = MT().TILES; for (let id = 0; id < 91; id++) { const cx = id % 13, cy = Math.floor(id / 13); c.save(); c.beginPath(); c.rect(cx * cw, cy * ch, cw, ch); c.clip(); drawFace(c, S, id, cx * cw, cy * ch, cw, ch, height, R, TS[id]); c.restore(); } });
+    if (height) t.encoding = T().LinearEncoding;
+    t.anisotropy = 8;
+    return t;
+  }
+  function faceGeo12(id) {
+    return geo('dmFace12_' + id, () => {
+      const TT = T(), g = new TT.PlaneGeometry(TL - .06, TW - .05); g.rotateX(-Math.PI / 2);
+      const cx = id % 13, cy = Math.floor(id / 13), UV = g.attributes.uv;
+      for (let i = 0; i < UV.count; i++) { const u = UV.getX(i), v = UV.getY(i); UV.setXY(i, (cx + u) / 13, 1 - (cy + (1 - v)) / 7); }
+      UV.needsUpdate = true; return g;
+    });
+  }
+  function face12Mat(set) {
+    return mat('dmM12' + set, () => { const S = SKIN[set]; return X.M({ map: atlas12(set, false), roughness: S.body.r + .06, metalness: 0, clearcoat: S.body.cc, clearcoatRoughness: .22, bumpMap: atlas12(set, true), bumpScale: LO() ? 1.4 : 2.4, envMapIntensity: .5 }); });
+  }
+  // a double-twelve tile: the same body, the double-twelve face (userData.mt = true)
+  function tile12(id, set) {
+    set = SETS.includes(set) ? set : setNow();
+    const g = tile(0, set), f = g.userData.face; f.geometry = faceGeo12(id); f.material = face12Mat(set);
+    g.userData = { id, set, face: f, tile: true, mt: true };
+    return g;
   }
 
   /* ---------- the tile ---------- */
@@ -273,5 +314,5 @@
     const cols = 4, r = Math.floor(i / cols), c = i % cols;
     t.position.set(MW / 2 - .42 - c * (TW + .06), y0, MD / 2 - .55 - r * (TL + .07)); return orient(t, [0, 0, 1], [0, -1, 0]);
   }
-  X.domino = { U, TL, TW, TH, AREA, AREA_Z, MW, MD, MH, SETS, LOOKS, tile, board, pose, handPose, shownPose, bonePose, orient, SIDE, setNow, lookNow, setMats, atlas, SKIN };
+  X.domino = { U, TL, TW, TH, AREA, AREA_Z, MW, MD, MH, SETS, LOOKS, tile, tile12, COL12, board, pose, handPose, shownPose, bonePose, orient, SIDE, setNow, lookNow, setMats, atlas, SKIN };
 })();
