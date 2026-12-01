@@ -143,7 +143,7 @@ function create(cv, opts = {}) {
   function commit(k, fromT) {
     const i = st.path.length, from = st.head;
     HE.take(P, st, k); const m = st.path[i], L = lanes[k][m.pass - 1];
-    L.from = from; L.col = inkCol(i, m.ink); L.a = { t0: now(), p0: clamp(fromT || 0, 0, 1), p1: 1, dur: 95 + (1 - (fromT || 0)) * 120, sheen: true };
+    L.from = from; L.col = inkCol(i, m.ink); L.born = now(); L.a = { t0: now(), p0: clamp(fromT || 0, 0, 1), p1: 1, dur: 95 + (1 - (fromT || 0)) * 120, sheen: true };
     L.p = L.a.p0;
     arrive(m.to, i + 1);
     if (opts.sound) opts.sound.line(i, P.total);
@@ -355,10 +355,13 @@ function create(cv, opts = {}) {
         if (L.p <= 0.001) return;
         const pts = tracePart(g, L.from, E, 0, L.p);
         const w = E.cnt === 2 ? LW * 1.05 : LW * 1.42;
+        // fresh ink is wet and light, and settles to its colour
+        const wet = L.born ? clamp(1 - (t - L.born) / 650, 0, 1) : 0; if (wet > 0) busy = true; else L.born = 0;
+        const colW = wet > 0 ? mix(L.col, [255, 255, 255], .28 * wet) : L.col;
         // soft shadow, the ink, and a wet highlight down its middle
         if (!T.dark) { strokePts(pts.map(p => [p[0], p[1] + w * .14])); ctx.strokeStyle = rgb(L.col, .16); ctx.lineWidth = w * 1.08; ctx.stroke(); }
         else { strokePts(pts); ctx.strokeStyle = rgb(L.col, .22); ctx.lineWidth = w * 2.4; ctx.stroke(); }
-        strokePts(pts); ctx.strokeStyle = rgb(L.col); ctx.lineWidth = w; ctx.stroke();
+        strokePts(pts); ctx.strokeStyle = rgb(colW); ctx.lineWidth = w; ctx.stroke();
         strokePts(pts); ctx.strokeStyle = rgb(mix(L.col, [255, 255, 255], .55), .32); ctx.lineWidth = w * .3; ctx.stroke();
         if (E.dir && L.p >= 1) chevrons(geo[k].mid, E, [255, 255, 255], .85);
       });

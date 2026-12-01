@@ -188,7 +188,7 @@ function cleared() {
     const day = DD.days[G.date] = DD.days[G.date] || {}, r = day[G.tier];
     first = !r; if (!r || ms < r.t) { day[G.tier] = { t: ms, h: G.hintUsed }; best = !!r; }
     // the streak: days with at least one of today's puzzles cleared
-    if (first && Object.keys(day).length === 1) { const y = new Date(); y.setDate(y.getDate() - 1); const p = n => String(n).padStart(2, '0'), yd = `${y.getFullYear()}-${p(y.getMonth() + 1)}-${p(y.getDate())}`; DD.streak = DD.last === yd ? (DD.streak || 0) + 1 : (DD.last === G.date ? DD.streak : 1); DD.last = G.date; DD.bestStreak = Math.max(DD.bestStreak || 0, DD.streak); }
+    if (first && Object.keys(day).length === 1) { const y = new Date(); y.setDate(y.getDate() - 1); const p = n => String(n).padStart(2, '0'), yd = `${y.getFullYear()}-${p(y.getMonth() + 1)}-${p(y.getDate())}`; DD.streak = DD.last === yd ? (DD.streak || 0) + 1 : (DD.last === G.date ? DD.streak : 1); DD.last = G.date; DD.best = Math.max(DD.best || 0, DD.streak); }
     if (first) { DB.hints = Math.min(99, DB.hints + 1); gain = 1; save(); }
     saveD(); pushDaily(G.tier, ms);
   }

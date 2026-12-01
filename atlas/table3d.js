@@ -701,6 +701,44 @@
       const fly = card(6, 1, true, X0 + 5.5 * gx, Z0 + cd + 1.6, 1.7); fly.rotation.set(-.35, .2, .12);
       return g;
     },
+    hitofude() {   // ひとふでライン: a chunky toy tablet showing the house of Nicholas half drawn — grey grooves, raised glossy green ink,
+      // green dots and a glowing ring at the pen; green bars at the top and bottom (the game's screen); a green stylus beside it
+      const TT = T(), g = new TT.Group(), W = 7.2, D = 9.2, H = .5;
+      const green = 0x33b35d, ink0 = 0x3bcf6e, ink1 = 0x119a4b;
+      const face = canvasTex('hfTab', 512, 640, (c, w, h) => {
+        c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h);
+        c.fillStyle = '#33b35d'; const r = 40; c.beginPath(); c.moveTo(0, 0); c.lineTo(w, 0); c.lineTo(w, 70); c.quadraticCurveTo(w, 70 + r, w - r, 70 + r); c.lineTo(r, 70 + r); c.quadraticCurveTo(0, 70 + r, 0, 70); c.closePath(); c.fill();
+        c.fillStyle = '#fff'; c.font = '600 22px Jost, Arial, sans-serif'; c.textAlign = 'center'; c.fillText('LEVEL', w * .38, 44); c.fillText('STAGE', w * .62, 44); c.font = '600 38px Jost, Arial, sans-serif'; c.fillText('1', w * .38, 88); c.fillText('3', w * .62, 88);
+        c.fillRect(w / 2 - 1, 28, 2, 64);
+        c.fillStyle = '#33b35d'; c.beginPath(); if (c.roundRect) c.roundRect(28, h - 92, w - 56, 64, 18); else c.rect(28, h - 92, w - 56, 64); c.fill();
+        c.strokeStyle = '#fff'; c.lineWidth = 5; c.lineCap = 'round'; c.lineJoin = 'round';
+        [w * .25, w * .5, w * .75].forEach((x, i) => { c.beginPath(); if (i === 0) { c.moveTo(x + 10, h - 72); c.lineTo(x - 6, h - 60); c.lineTo(x + 10, h - 48); } else if (i === 1) { c.arc(x, h - 60, 13, -.4, 4.9); } else { c.arc(x, h - 64, 10, Math.PI * .9, Math.PI * 2.1); c.moveTo(x - 5, h - 47); c.lineTo(x + 5, h - 47); } c.stroke(); });
+      });
+      const side = M({ color: 0xf4f6f5, roughness: .32, clearcoat: .6 });
+      g.add(mesh(RB(W, H, D, .45, 3), [side, side, M({ map: face, roughness: .3, clearcoat: .5, bump: false }), side, side, side], 0, H / 2, 0));
+      // the figure on the screen (house of Nicholas), in board units on the face
+      const Y = H + .02, sx = W * .62 / 2, P = [[-1, .55], [1, .55], [-1, -.35], [1, -.35], [0, -1.05]].map(([x, z]) => [x * sx, z * 2.6 + .45]);
+      const grey = M({ color: 0xe2e6e3, roughness: .7 }), dot = M({ color: green, roughness: .25, clearcoat: .8 });
+      const seg = (a, b, r, mat, y) => { const A = new TT.Vector3(a[0], y, a[1]), B = new TT.Vector3(b[0], y, b[1]), L = A.distanceTo(B), m = mesh(new TT.CylinderGeometry(r, r, L, 10, 1), mat); m.position.copy(A).add(B).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new TT.Vector3(0, 1, 0), B.clone().sub(A).normalize()); return m; };
+      const E = [[0, 1], [0, 2], [1, 3], [2, 3], [0, 3], [1, 2], [2, 4], [3, 4]];
+      E.forEach(([a, b]) => { const m = seg(P[a], P[b], .07, grey, Y); m.scale.set(1, 1, .35); m.castShadow = false; g.add(m); });
+      // the stroke so far: bottom-left → bottom-right → (diagonal) top-left → top-right → the roof's top (four lines), colours along it
+      const order = [0, 1, 2, 3, 4], drawn = 4;
+      for (let i = 0; i < drawn; i++) { const k = i / (drawn - 1), col = new TT.Color(ink0).lerp(new TT.Color(ink1), k), mat = M({ color: '#' + col.getHexString(), roughness: .18, clearcoat: 1, clearcoatRoughness: .1 });
+        const a = P[order[i]], b = P[order[i + 1]]; g.add(seg(a, b, .12, mat, Y + .08)); const j = mesh(new TT.SphereGeometry(.12, 12, 8), mat); j.position.set(b[0], Y + .08, b[1]); g.add(j); }
+      P.forEach(p => { const d = mesh(new TT.CylinderGeometry(.2, .2, .1, 24), dot); d.position.set(p[0], Y + .05, p[1]); g.add(d); });
+      // the pen's ring: a soft glowing torus round the point it rests on
+      const hp = P[order[drawn]], ring = mesh(new TT.TorusGeometry(.42, .045, 8, 40), M({ color: 0x7fe0a2, emissive: 0x2fbf63, emissiveIntensity: .6, roughness: .4 })); ring.rotation.x = -Math.PI / 2; ring.position.set(hp[0], Y + .1, hp[1]); ring.castShadow = false; g.add(ring);
+      const halo = mesh(new TT.CircleGeometry(.55, 32), new TT.MeshBasicMaterial({ color: 0x2fbf63, transparent: true, opacity: .16, depthWrite: false })); halo.rotation.x = -Math.PI / 2; halo.position.set(hp[0], Y + .015, hp[1]); halo.castShadow = false; halo.receiveShadow = false; g.add(halo);
+      // a green stylus lying beside the tablet
+      const pen = new TT.Group(), pg = M({ color: green, roughness: .3, clearcoat: .8 }), pw = M({ color: 0xf6f6f2, roughness: .4 });
+      const body = mesh(new TT.CylinderGeometry(.15, .15, 4.6, 18), pg); pen.add(body);
+      const tip = mesh(new TT.ConeGeometry(.15, .5, 18), pw); tip.position.y = -2.55; tip.rotation.x = Math.PI; pen.add(tip);
+      const cap = mesh(new TT.SphereGeometry(.15, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), pg); cap.position.y = 2.3; pen.add(cap);
+      const clip = mesh(new TT.BoxGeometry(.05, 1.2, .1), pw); clip.position.set(0, 1.5, .17); pen.add(clip);
+      pen.rotation.z = Math.PI / 2; pen.rotation.y = -.35; pen.position.set(W / 2 + 1.15, .16, .6); g.add(pen);
+      return g;
+    },
     jailbreak() {   // a steel-framed 6×6 cell: concrete floor, crates and lockers, the orange inmate sliding out through the gap, a gold key
       const TT = T(), g = new TT.Group(), N = 6, cs = 1.15, S = N * cs;
       const steel = M({ color: 0x3a3f4a, roughness: .35, metalness: .5 }), steel2 = M({ color: 0x5d6575, roughness: .3, metalness: .6 });

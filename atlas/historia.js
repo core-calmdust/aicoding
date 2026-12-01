@@ -44,7 +44,7 @@
   };
   Object.keys(UIQ).forEach(l => { UI[l] = Object.assign(UI[l] || {}, UIQ[l]); });
   // the guide who narrates each game: the game's own Atlas Mon where it has one, else a plush avatar that suits it
-  const GUIDE = { shogi: 'm-shogi', chess: 'm-knight', reversi: 'm-disc', sudoku: 'm-tile', speedsudoku: 'av/tile-2', samegame: 'av/hippo-0', jailbreak: 'av/mole-0',
+  const GUIDE = { hitofude: 'av/snail-0', shogi: 'm-shogi', chess: 'm-knight', reversi: 'm-disc', sudoku: 'm-tile', speedsudoku: 'av/tile-2', samegame: 'av/hippo-0', jailbreak: 'av/mole-0',
     poker: 'av/joker-0', baccarat: 'av/joker-1', blackjack: 'av/joker-2', solitaire: 'av/ghost-0', checkers: 'm-crab', ugolki: 'av/daruma-0', agon: 'av/teddy-0', fanorona: 'av/monkey-0',
     alquerque: 'av/camel-0', xiangqi: 'av/ryuou-0', tafl: 'av/seal-0', go: 'av/goke-0', gomoku: 'm-stone', dots: 'm-dot', connect4: 'm-plop', mancala: 'm-gem',
     cube4: 'av/boss-cube4-1-0', backgammon: 'm-dice', morris: 'm-owl', hex: 'av/bee-0', ur: 'av/goat-0', konane: 'av/hermit-0', senet: 'av/camel-2', janggi: 'av/ryuou-0', ludo: 'av/monkey-1', carrom: 'av/otter-1', crokinole: 'av/beaver-1', hockey: 'av/seal-1', botao: 'av/disc-1', amazons: 'av/frog-0', peg: 'av/marble-2', shanghai: 'av/peacock-0', latrunculi: 'av/pawn-0', foxgeese: 'av/duck-0', guandan: 'av/redpanda-0', hanafuda: 'av/momiji-0', diamond: 'av/marble-0', breakthrough: 'av/pawn-1', domino: 'av/tile-1', patolli: 'm-dice', hitblow: 'av/owl-1', riichi: 'av/peacock-0', gbmj: 'av/chun-0' };
@@ -68,7 +68,7 @@
 
   /* ---------- entry button (in the board view, top-left of the 3D scene) ---------- */
   // the games that have a history (historia/s/<id>.json); a newer game without one shows no ヒストリア button
-  const IDS = new Set('cube4 agon alquerque baccarat backgammon blackjack checkers chess connect4 dots fanorona go gomoku hex jailbreak konane mancala morris poker reversi samegame shogi solitaire speedsudoku sudoku tafl ugolki ur xiangqi senet janggi ludo carrom crokinole hockey botao amazons peg shanghai latrunculi foxgeese patolli hitblow riichi gbmj guandan hanafuda diamond breakthrough domino'.split(' ')), has = id => IDS.has(id);
+  const IDS = new Set('hitofude cube4 agon alquerque baccarat backgammon blackjack checkers chess connect4 dots fanorona go gomoku hex jailbreak konane mancala morris poker reversi samegame shogi solitaire speedsudoku sudoku tafl ugolki ur xiangqi senet janggi ludo carrom crokinole hockey botao amazons peg shanghai latrunculi foxgeese patolli hitblow riichi gbmj guandan hanafuda diamond breakthrough domino'.split(' ')), has = id => IDS.has(id);
   function sync(g, l, c) {
     game = g; lang = LANGS.includes(l) ? l : 'en'; if (c) ctx = c;
     const b = $('bvHist'); if (!b) return;
@@ -1072,6 +1072,16 @@
       }
       (s.m || []).forEach((c, i) => { body += `<g class="pc" style="--d:${dd + 300 + i * 110}ms"><circle cx="${cx(c)}" cy="${cy(c)}" r="${cs * .34}" fill="${i % 2 ? '#f8f0e0' : '#1d1b1a'}" stroke="#7a5a3a" stroke-width="1.2"/></g>`; });
       (s.win || []).forEach((c, i) => { body += `<circle class="pc" style="--d:${dd + 300 + (s.m || []).length * 110 + 200 + i * 140}ms" cx="${cx(c)}" cy="${cy(c)}" r="${cs * .46}" fill="none" stroke="#f5b400" stroke-width="2.6"/>`; });
+    } else if (T === 'graph') {   // ひとふでライン (2026-12-01): points and lines on white; s.ink = the lines in the order the stroke draws them
+      // ([edge, from]); they ink themselves one after another in green getting deeper, the pen's ring on the last point (s.n 0–100, s.e [a, b])
+      const S = 2.2; W = H = 100 * S + PD * 2; const X = v => PD + v * S;
+      out.push(`<rect class="bd" x="${PD - 16}" y="${PD - 16}" width="${100 * S + 32}" height="${100 * S + 32}" rx="16" fill="${s.bg || '#ffffff'}"/>`);
+      s.e.forEach(([a, b]) => out.push(`<line x1="${X(s.n[a][0])}" y1="${X(s.n[a][1])}" x2="${X(s.n[b][0])}" y2="${X(s.n[b][1])}" stroke="#e2e6e3" stroke-width="6" stroke-linecap="round"/>`));
+      const ink = s.ink || [], c0 = [59, 207, 110], c1 = [15, 148, 72];
+      ink.forEach(([k, f], j) => { const [a, b] = s.e[k], A = f === b ? s.n[b] : s.n[a], B = f === b ? s.n[a] : s.n[b], t = ink.length > 1 ? j / (ink.length - 1) : 0, col = `rgb(${c0.map((v, i) => Math.round(v + (c1[i] - v) * t)).join(',')})`;
+        body += `<path class="gl" pathLength="1" style="--d:${dd + j * 260}ms;stroke:${col};stroke-width:8.5" d="M${X(A[0])} ${X(A[1])}L${X(B[0])} ${X(B[1])}"/>`; });
+      s.n.forEach(p => out.push(`<circle class="cl" cx="${X(p[0])}" cy="${X(p[1])}" r="7.5" fill="#2fbf63"/>`));
+      if (s.head != null) body += `<circle class="cl" style="--d:${dd + ink.length * 260}ms" cx="${X(s.n[s.head][0])}" cy="${X(s.n[s.head][1])}" r="17" fill="rgba(47,191,99,.14)" stroke="rgba(47,191,99,.55)" stroke-width="2.5"/>`;
     } else if (T === 'c4') {
       const n = s.w || 7, m = s.h || 6, S = 30; W = n * S + PD * 2; H = m * S + PD * 2;
       body += `<rect x="${PD - 6}" y="${PD - 6}" width="${n * S + 12}" height="${m * S + 12}" rx="10" fill="#2f6fd8"/>`;

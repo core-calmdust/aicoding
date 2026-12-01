@@ -73,8 +73,16 @@ LEVELS.forEach((L, li) => {
   const all = pool.concat(pick);
   if (all.length < PER) console.warn(`LEVEL ${li + 1}: only ${all.length}`);
   // order: by D, but a hand-made figure opens the level and one closes it when there are two or more
-  all.sort((a, b) => a.M.D - b.M.D);
-  const st = all.map(x => { const o = Object.assign({}, x.J); o.d = x.M.D; return o; });
+  // order: by D; from LEVEL 2 on the hand-made figures are spread through the level (not bunched at its start)
+  let seq;
+  if (li === 0) seq = all.sort((a, b) => a.M.D - b.M.D);
+  else {
+    const hd = all.filter(x => x.hand).sort((a, b) => a.M.D - b.M.D), gn = all.filter(x => !x.hand).sort((a, b) => a.M.D - b.M.D);
+    seq = new Array(all.length).fill(null);
+    hd.forEach((x, i) => { let p = Math.min(all.length - 1, Math.round((i + .5) * all.length / hd.length) - 1); while (seq[p]) p++; seq[p] = x; });
+    let j = 0; for (let i = 0; i < seq.length; i++) if (!seq[i]) seq[i] = gn[j++];
+  }
+  const st = seq.map(x => { const o = Object.assign({}, x.J); o.d = x.M.D; return o; });
   levels.push({ r: L.rule || 'p', s: st });
   if (STATS) { const Ds = all.map(x => x.M.D); console.log(`LEVEL ${String(li + 1).padStart(2)} ${(L.rule || 'p').padEnd(3)} n=${all.length} hand=${pool.length} D min ${Math.min(...Ds).toFixed(1)} med ${Ds.sort((a, b) => a - b)[Ds.length >> 1].toFixed(1)} max ${Math.max(...Ds).toFixed(1)}  cand ${cand.length + pick.length}`); }
 });

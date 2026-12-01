@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const SHOTS = new Set(['shogi', 'chess', 'checkers', 'ugolki', 'fanorona', 'alquerque', 'xiangqi', 'janggi', 'tafl', 'reversi', 'go', 'gomoku', 'dots', 'connect4', 'morris', 'hex',
-    'mancala', 'backgammon', 'sudoku', 'speedsudoku', 'samegame', 'jailbreak', 'poker', 'baccarat', 'blackjack', 'guandan', 'domino', 'solitaire', 'ur', 'agon', 'konane', 'senet', 'ludo', 'carrom', 'crokinole', 'hockey', 'botao', 'amazons', 'peg', 'shanghai', 'latrunculi', 'foxgeese', 'patolli', 'hitblow', 'riichi', 'gbmj', 'cube4']);
+    'mancala', 'backgammon', 'sudoku', 'speedsudoku', 'samegame', 'jailbreak', 'poker', 'baccarat', 'blackjack', 'guandan', 'domino', 'solitaire', 'ur', 'agon', 'konane', 'senet', 'ludo', 'carrom', 'crokinole', 'hockey', 'botao', 'amazons', 'peg', 'shanghai', 'latrunculi', 'foxgeese', 'patolli', 'hitblow', 'riichi', 'gbmj', 'cube4', 'hitofude']);
   const SHOT_V = 39;                                   // bump after regenerating the thumbnails
   const FX = ['ai', 'online', 'lessons', 'puzzles'];  // the feature icons shown on a card (labels come from the tag.* strings)
 

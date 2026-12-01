@@ -73,6 +73,8 @@
       name: N('上海', 'Shanghai', '上海麻将', '상하이', 'Shanghái', 'Shanghai', 'Xangai', 'Shanghai', 'शंघाई', 'شنغهاي', 'Шанхай', '上海麻將', 'Shanghai', 'Şanghay') },
     { id: 'hitblow', cat: 'deduce', store: ['aicoding-hitblow'], href: 'atlas/#games/hitblow', only3d: true, color: '#2b3683', released: '2026-11-16', official: '2026-11-18', tags: ['classic', 'ai', 'rated', 'daily', 'variants', 'mobile'], total: {},   /* (正式版 2026-11-18, user) */
       name: N('ヒット＆ブロー', 'Hit & Blow', '猜数字·猜颜色', '히트 앤 블로', 'Hit & Blow', 'Hit & Blow', 'Hit & Blow', 'Hit & Blow', 'हिट एंड ब्लो', 'هِت آند بلو', 'Быки и коровы', '猜數字·猜顏色', 'Hit & Blow', 'Hit & Blow') },
+    { id: 'hitofude', cat: 'puzzle', store: ['aicoding-hitofude'], href: 'hitofude/', color: '#45b83f', alpha: true, released: '2026-12-01', tags: ['daily', 'puzzles', 'variants', 'netrank', 'mobile'], total: { pz: 480 },   /* (2026-12-01: 一筆書きパズル。大百科のパズル枠に単独で置く新作、2D専用（3Dビューは飾りの盤）。claude/hitofude-spec.md) */
+      name: N('ひとふでライン', 'One Stroke Line', '一笔画连线', '한붓그리기 라인', 'Línea de un trazo', 'Ligne d’un seul trait', 'Linha de um traço', 'Linie in einem Zug', 'एक लकीर', 'بخطٍّ واحد', 'Линия одним росчерком', '一筆畫連線', 'Garis Satu Goresan', 'Tek Çizgi') },
     { id: 'cube4', cat: 'puzzle', store: ['aicoding-cube4'], href: 'atlas/#games/cube4', only3d: true, color: '#6a2c91', alpha: true, released: '2026-11-30', tags: ['classic', 'ai', 'rated', 'daily', 'lessons', 'puzzles', 'mobile'], total: { pz: 180, ls: 8 },   /* (3D専用 2026-11-30: 4×4×4 の立体四目並べ。「Qubic」は商標なので一般名) */
       name: N('立体四目並べ', '3D Four in a Row', '立体四子棋', '입체 사목', 'Cuatro en línea 3D', 'Quatre en ligne 3D', 'Quatro em linha 3D', 'Vier in einer Reihe 3D', '3D चार की कतार', 'أربعة في صف ثلاثية الأبعاد', 'Четыре в ряд 3D', '立體四子棋', 'Empat Berjajar 3D', '3B Dörtlü Dizi') },
     { id: 'checkers', cat: 'chess', store: ['aicoding-checkers', 'checkers-online-name'], href: 'checkers/', color: '#8e2a3c', released: '2026-10-21', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'openings', 'mobile'], total: { pz: 500, ls: 13 },
@@ -254,6 +256,8 @@
     cube4: () => { const d = J('aicoding-cube4-pz') || {}; let pz = 0, st = 0; for (const k in d) if (k[0] !== '_' && d[k] && typeof d[k] === 'object') for (const i in d[k]) { const v = +d[k][i] || 0; if (v > 0) { pz++; st += v; } }
       const L = J('aicoding-cube4-lessons') || {}; let ls = 0; for (const k in L) if ((+L[k] || 0) >= 75) ls++;
       return { pz, st, pzMax: 180, ls, dl: daily('aicoding-cube4-daily'), rt: rated('atlas-rated-cube4'), ru: rules('cube4') }; },
+    hitofude: () => { const D = J('aicoding-hitofude') || {}, st = D.st || {}, v = Object.values(st);   // st: 'L-S' → { s: stars 1-3, t: best ms }; daily: aicoding-hitofude-daily
+      return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 480, dl: daily('aicoding-hitofude-daily'), ru: rules('hitofude') }; },
     hitblow: () => { const d = J('aicoding-hitblow-pz3d') || {}; let pz = 0, st = 0; for (const k in d) if (k[0] !== '_' && d[k] && typeof d[k] === 'object') for (const i in d[k]) { const v = +d[k][i] || 0; if (v > 0) { pz++; st += v; } }   // (問題集 10 sets × 50, 2026-11-18)
       return { pz, st, pzMax: 500, dl: daily('aicoding-hitblow-daily'), rt: rated('atlas-rated-hitblow'), ru: rules('hitblow') }; },
     // (2026-11-17 ユーザー：ルールを読んでも学んだ実績が出ない) the 3D-only games had no reader at all: their rules course was never counted
@@ -584,6 +588,7 @@
     const sd = J('mainichi-sudoku-v1'); if (sd && typeof sd === 'object') { sd.prof = sd.prof || {}; if (sd.prof.name !== n12) { sd.prof.name = n12; lsSet('mainichi-sudoku-v1', JSON.stringify(sd)); } }
     const sg = J('samegame-pop-v1'); if (sg && typeof sg === 'object' && sg.name !== n12) { sg.name = n12; lsSet('samegame-pop-v1', JSON.stringify(sg)); }
     const jb = J('jailbreak-slide-v1'); if (jb && typeof jb === 'object' && jb.name !== n12) { jb.name = n12; lsSet('jailbreak-slide-v1', JSON.stringify(jb)); }
+    const hf = J('aicoding-hitofude'); if (hf && typeof hf === 'object' && hf.name !== n12) { hf.name = n12; lsSet('aicoding-hitofude', JSON.stringify(hf)); }
   }
   // on a game page: take the portal name now; when the player renames themselves in this game, keep it for the portal too
   (function () {
