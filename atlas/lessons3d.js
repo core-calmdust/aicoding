@@ -8273,5 +8273,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       panel: el, _debug: dbg,
     };
   }
+  // (the portal's light stand-in, atlas/index.html, lists these ids ahead of time: say so when the two lists part)
+  try { const W = window.AtlasLessons, a = W && W.lite && W.IDS ? W.IDS.slice().sort().join() : null, b = Object.keys(DATA).sort().join(); if (a !== null && a !== b) console.warn('[lessons3d] AtlasLessons ids in atlas/index.html differ from DATA:', b); } catch (e) {}
   window.AtlasLessonsTurn = { turnOf, turnLine, N: TURN_N }; window.AtlasLessons = { has: id => !!DATA[id] || !!OWN(id), list, next, start, data: id => DATA[id].load().then(D => D.data) };
 })();
