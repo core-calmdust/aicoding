@@ -237,8 +237,13 @@ def main():
         print('candidate vs defaults:', elo(W, L, D)); return
 
     ms = -a.nodes if a.nodes else (a.ms or 100)
-    if os.path.exists(state_f): st = json.load(open(state_f)); print(f'resume at iteration {st["it"]}', flush=True)
-    else: st = {'it': 0, 'theta': {n: float(d) for n, _, d, _, _, _ in PARAMS}, 'games': 0}
+    st = None
+    if os.path.exists(state_f):
+        st = json.load(open(state_f))
+        if set(st['theta']) != {n for n, *_ in PARAMS}:   # left by a run with another --table: keep it aside and start anew
+            old = state_f + '.old-%d' % int(time.time()); os.replace(state_f, old); print(f'the saved state is of another table: moved to {old}, starting from iteration 0', flush=True); st = None
+        else: print(f'resume at iteration {st["it"]}', flush=True)
+    if st is None: st = {'it': 0, 'theta': {n: float(d) for n, _, d, _, _, _ in PARAMS}, 'games': 0}
     rng = random.Random(a.seed + st['it']); last_line = None
     t0 = time.time()
     try:
