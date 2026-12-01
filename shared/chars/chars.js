@@ -153,7 +153,10 @@
   const grant = ids => writeLedger(L => { L.ch = L.ch || {}; ids.forEach(i => { if (ok(i)) L.ch[RO[i].id] = (L.ch[RO[i].id] | 0) + 1; }); });
   const setIcon = i => { if (ok(i)) writeLedger(L => { L.icon2 = RO[i].id; }); };
 
+  // keep a bracketed tail together (（1回分おとく） / (one pull cheaper)) so it never leaves one bracket alone on the next line; takes escaped HTML
+  const nw = h => String(h).replace(/(（[^（）]*）|\([^()]*\))/g, '<span style="white-space:nowrap">$1</span>');
   window.SharedChars = {
+    nw,
     list: RO, COUNT: RO.length, RAR, LANGS, V, BASE,
     ok, rarity, name, title, desc, img, silhouette, bookNo, bookOrder, pick, pickDown, byRarity, pool, num, fromNum, has, index, id: i => ok(i) ? RO[i].id : '',
     OLD_RAR, REFUND, oldRefund, migrate, STARTERS, GIFT,

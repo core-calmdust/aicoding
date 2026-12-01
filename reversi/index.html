@@ -1959,6 +1959,7 @@ function makeWorker(onmsg) {
   return w;
 }
 let aiWorker = null, anaWorker = null;
+const TOUCH = !!window.matchMedia && !matchMedia('(hover: hover) and (pointer: fine)').matches;   // a phone or a tablet: less memory (below)
 let aiJob = null, anaJob = null;
 // search speed of the last engine search (nodes per second), shown quietly at the end of the info line under the moves
 let lastNps = 0;
@@ -1982,7 +1983,10 @@ function anaMsg(e) {
   else if (m.type === 'result' && anaJob.resolve) { const j = anaJob; anaJob = null; noteNps(m); j.resolve(m); }   // coachDeep's search
 }
 aiWorker = makeWorker(aiMsg);
-anaWorker = makeWorker(anaMsg);
+// (2026-12-02) the analysis worker (hints, the coach, analysis) holds a second copy of the engine and its weights (about 80 MB):
+// on a phone it starts the first time it is needed, so the page opens with one (iPhone 13 mini: 「このページを開けません」)
+const anaW = () => anaWorker || (anaWorker = makeWorker(anaMsg));
+if (!TOUCH) anaW();
 let jobId = 0;
 // multi-threaded search (shared/mtengine.js; common rule 2026-11-08): analysis, hints, the coach, the review box and the
 // strongest levels (17–28, rated games too; 17–27 read to a fixed depth, so the threads only make them faster) go to the pool of threads when it is free (Lazy SMP on engine_mt.wasm,
@@ -2002,7 +2006,7 @@ const MTP = window.MTEngine ? MTEngine.use({
 }) : null;
 const mtPool = prio => MTP && MTP.pool(prio);
 function cancelAI() { cancelPool(); if (MTP) MTP.cancel('ai'); if (aiJob) { aiWorker.terminate(); aiWorker = makeWorker(aiMsg); aiJob = null; } }
-function cancelAna() { if (anaJob) { if (anaJob.mt) MTP.cancel('ana'); else { anaWorker.terminate(); anaWorker = makeWorker(anaMsg); } anaJob = null; } }
+function cancelAna() { if (anaJob) { if (anaJob.mt) MTP.cancel('ana'); else { anaWorker.terminate(); anaWorker = null; anaW(); } anaJob = null; } }
 // the AI's move on the threads (levels 17–28); null: use the usual search
 // pc: the PRO settings (proCfg): threads only for a time limit, with its own thread count
 function mtThink(cells, toMove, level, onProgress, pc) {
@@ -2030,7 +2034,7 @@ function think(cells, toMove, level, onProgress, pc) {
 // Root moves are split across several workers (no shared memory): the first move is searched with a full window,
 // the rest with a null window around the current best, re-searching on fail-high.
 const PAR_LEVELS = { 36: { exact: 23, time: 18000, use: 0.8, max: 30000 } };   // same as engine.js LEVELS (only the timed Lv.28: Lv.17–27 read to a fixed depth, which a root split without the wld solve would change)
-const NPAR = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
+const NPAR = Math.max(1, Math.min(TOUCH ? 2 : 4, (navigator.hardwareConcurrency || 2) - 1));   // (a phone: two, each worker holds the engine and its weights, about 80 MB — 2026-12-02)
 let pool = null;
 function makePool() {
   const ws = [];
@@ -2097,7 +2101,7 @@ function analyze(cells, toMove, time, onProgress) {
   anaJob = { id: ++jobId, onProgress };
   const mp = mtPool();
   if (mp) { const j = anaJob; j.mt = 1; mp.run({ type: 'analyze', cells, toMove, opts: { time, exact: 18 } }, m => { if (anaJob === j) onProgress(m.list, false); }, 'ana').then(r => { if (anaJob !== j) return; anaJob = null; if (r) onProgress(r.list, true); }); return; }
-  anaWorker.postMessage({ type: 'analyze', id: anaJob.id, cells, toMove, opts: { time, exact: 18 } });
+  anaW().postMessage({ type: 'analyze', id: anaJob.id, cells, toMove, opts: { time, exact: 18 } });
 }
 
 // ====================================================================== sound
@@ -2572,7 +2576,7 @@ function coachDeep(idx, token, p) {
   } };
   const mp = mtPool();
   if (mp) { const j = anaJob; j.mt = 1; mp.run({ type: 'think', cells: p.cells.slice(), toMove: p.toMove, opts: { cfg: COACH_DEEP } }, null, 'ana').then(r => { if (anaJob !== j) return; anaJob = null; if (r) { noteNps(r); j.resolve(r); } }); return; }
-  anaWorker.postMessage({ type: 'think', id: anaJob.id, cells: p.cells.slice(), toMove: p.toMove, opts: { cfg: COACH_DEEP } });
+  anaW().postMessage({ type: 'think', id: anaJob.id, cells: p.cells.slice(), toMove: p.toMove, opts: { cfg: COACH_DEEP } });
 }
 const fmt = v => (v > 0 ? '+' : '') + (Math.abs(v) >= 10 ? Math.round(v) : v.toFixed(1));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -4373,7 +4377,7 @@ function exactScores(cells, toMove) {
   return new Promise(resolve => {
     cancelAna();
     anaJob = { id: ++jobId, onProgress: (list, done) => { if (done) resolve(list || []); } };
-    anaWorker.postMessage({ type: 'analyze', id: anaJob.id, cells, toMove, opts: { time: 20000, exact: 24 } });
+    anaW().postMessage({ type: 'analyze', id: anaJob.id, cells, toMove, opts: { time: 20000, exact: 24 } });
   });
 }
 function startPuzzle(li, k, daily) {
@@ -4584,7 +4588,7 @@ function endPuzzle() {
 // ====================================================================== post-game review
 let rvRun = null;   // {token, done, total}
 let rvOpen = true;
-const RV_WORKERS = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1));
+const RV_WORKERS = Math.max(1, Math.min(TOUCH ? 2 : 3, (navigator.hardwareConcurrency || 2) - 1));   // (a phone: two, for memory — NPAR)
 function anaOnce(w, cells, toMove, time) {
   return new Promise(resolve => {
     const id = ++jobId;
