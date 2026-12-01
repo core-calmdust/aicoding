@@ -167,7 +167,7 @@
   async function open(o) {
     const el = sheet(), file = () => new File([blob], 'boardgame-atlas.png', { type: 'image/png' });
     const brand = (C.t && C.t('title')) || '世界のボドゲ大百科';
-    link = C.url(o.path || ''); text = `${o.game ? o.game + ' — ' : ''}${o.head}${o.sub ? ' (' + o.sub + ')' : ''} #${brand.replace(/[\s・]+/g, '')}`;
+    link = C.url(o.path || ''); text = `${o.game ? o.game + ' — ' : ''}${o.head}${o.sub ? ' (' + o.sub + ')' : ''}\n#${brand.replace(/[\s・]+/g, '')}`;   // (2026-12-01 ユーザー「本文と#以降に改行を入れてほしい」) the hashtag on its own line
     el.innerHTML = `<div class="shp"><div class="shh"><b>${esc(X('h'))}</b><button type="button" class="shx" aria-label="×">×</button></div><div class="shimg"><span class="shld"></span></div><div class="shsns" role="group" aria-label="${esc(X('sns'))}">${snsRow()}</div><div class="sha"></div>${CFG.api && CFG.sitekey ? '<div class="shts"></div>' : ''}</div>`;
     el.querySelector('.shx').onclick = close;
     // (2026-12-01) While the card's own link is on its way, the buttons that carry the link (the sites, 共有する, テキストをコピー) wait,
@@ -183,7 +183,7 @@
     const ready = () => { if (my !== seq || !wait) return; wait = false; P.classList.remove('shw'); };
     const late = () => { if (my !== seq || !wait) return; if (el.querySelector('.shts.on')) setTimeout(late, 2000); else ready(); };
     if (wait) { send(cv, o, el, my).then(u => { if (u && my === seq) { link = u; hrefs(); } ready(); }, ready); setTimeout(late, 10000); }   // (the card's own link, when the Worker answers)
-    const im = new Image(); im.alt = text; im.src = URL.createObjectURL(blob); el.querySelector('.shimg').replaceChildren(im);
+    const im = new Image(); im.alt = text.replace('\n', ' '); im.src = URL.createObjectURL(blob); el.querySelector('.shimg').replaceChildren(im);
     let canFiles = false; try { canFiles = !!(navigator.canShare && navigator.canShare({ files: [file()] })); } catch (e) {}
     const coarse = matchMedia('(pointer: coarse)').matches, canCopy = !!(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write);
     const B = [];
