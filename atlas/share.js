@@ -89,7 +89,7 @@
     if (av) { g.save(); g.beginPath(); g.arc(ax + 42, ay + 42, 42, 0, 7); g.closePath(); g.fillStyle = '#efe6d2'; g.fill(); g.clip(); g.drawImage(av, ax, ay, 84, 84); g.restore(); }
     g.fillStyle = '#2b2b33'; g.textAlign = 'left'; fit(g, nm, 260, 32, 700); g.fillText(nm, ax + (av ? 100 : 0), ay + 54);
     // the site
-    const brand = (C.t && C.t('title')) || '世界のボドゲ大百科', url = C.url(o.path || '').replace(/^https?:\/\//, '').replace(/#.*$/, '');
+    const brand = (C.t && C.t('title')) || '世界のボドゲ大百科', url = C.url('').replace(/^https?:\/\//, '').replace(/#.*$/, '');   // the site (the link itself may be a game's page, atlas/s/<id>.html)
     g.textAlign = 'right'; g.fillStyle = '#3b8a5f'; g.font = `900 30px ${FONT}`; g.fillText(brand, W - 84, H - 66); const bw = g.measureText(brand).width;
     g.textAlign = 'left'; g.fillStyle = '#a39a86'; fit(g, url, W - 84 - bw - 40 - 84, 22, 700); g.fillText(url, 84, H - 68);
     return cv;
