@@ -4,7 +4,7 @@ import puppeteer from 'puppeteer-core';
 import fs from 'fs';
 import { execSync } from 'child_process';
 const ROOT = process.argv[2], LABEL = process.argv[3] || '';
-const SC = [
+const SC = process.env.QUICK ? [['reversi', ['reversi/']], ['atlas>reversi', ['atlas/', 'reversi/?skin=atlas&lv=19&side=1']], ['top', ['']]] : [
   ['reversi', ['reversi/']],
   ['atlas', ['atlas/']],
   ['atlas>reversi', ['atlas/', 'reversi/?skin=atlas&lv=19&side=1']],
@@ -31,6 +31,18 @@ for (const [name, path] of SC) {
   for (const [i, pg] of path.entries()) {
     try { if (i === 0) await p.goto(ROOT + pg, { waitUntil: 'load', timeout: 90000 }); else { await p.evaluate(u => { location.href = u; }, ROOT + pg); await p.waitForNavigation({ waitUntil: 'load', timeout: 90000 }); } } catch (e) { ok = false; errs.push('open: ' + e.message.slice(0, 80)); }
     await new Promise(r => setTimeout(r, i === path.length - 1 ? 20000 : 8000));
+  }
+  if (name.includes('reversi')) {
+    try {
+      const t = await p.evaluate(async () => {
+        const wt = await new Promise(r => onWeights(r));
+        const cells = Array(64).fill(0); cells[27] = 2; cells[36] = 2; cells[28] = 1; cells[35] = 1;
+        const r = await think(cells, 1, 12, () => {});
+        return { kind: wt ? (wt.gz ? 'gz' : 'buf') : 'none', mainMB: wt ? Math.round(((wt.gz || wt.buffer).byteLength) / 1048576) : 0, move: r.move, score: r.score, depth: r.depth, eval: r.eval };
+      });
+      errs.push('think ' + JSON.stringify(t));
+    } catch (e) { errs.push('think error ' + e.message.slice(0, 100)); }
+    await new Promise(r => setTimeout(r, 3000));
   }
   let info = {};
   try {

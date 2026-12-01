@@ -33,6 +33,10 @@ jobs:
           sleep 2
           export CHROME=$(command -v google-chrome || command -v chromium)
           cp /tmp/memprobe.mjs ./memprobe-run.mjs
-          node memprobe-run.mjs http://localhost:8001/aicoding/ now
-          node memprobe-run.mjs http://localhost:8002/aicoding/ 1128
-          node memprobe-run.mjs http://localhost:8003/aicoding/ 1202a
+          git worktree add /tmp/main2 origin/main
+          mkdir -p /tmp/srv4 && ln -s /tmp/main2 /tmp/srv4/aicoding && (cd /tmp/srv4 && python3 -m http.server 8004 >/dev/null 2>&1 &)
+          sleep 1
+          QUICK=1 node memprobe-run.mjs http://localhost:8001/aicoding/ fix
+          QUICK=1 node memprobe-run.mjs http://localhost:8004/aicoding/ main
+          QUICK=1 node memprobe-run.mjs http://localhost:8001/aicoding/ fix2
+          QUICK=1 node memprobe-run.mjs http://localhost:8004/aicoding/ main2
