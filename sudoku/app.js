@@ -520,7 +520,7 @@ function renderProfile() {
     </div>
     <div class="pact">${ptsPill()}<button class="btn sm" id="pGacha">${esc(t('ga.btn'))}<i class="gdot"${freeTenOk() ? '' : ' hidden'}></i></button><button class="btn sm ghost" id="pRank">${esc(t('rk.title'))}</button><button class="btn sm ghost pcx" id="pZk">${esc(t('zk.title'))}</button><button class="btn sm ghost pcx" id="pAch">${esc(t('ach.title'))}<i class="achdot"></i></button></div>
   </div>`;
-  $('#pAv').onclick = () => { SFX.tap(); openZukan(); };
+  $('#pAv').onclick = () => { SFX.tap(); if (ic >= 0 && window.SharedTalk) talk(ic, $('#pAv .ic, #pAv svg, #pAv img') || $('#pAv'), true); else openZukan(); };
   $('#pEdit').onclick = () => { SFX.tap(); openName(false); };
   $('#pGacha').onclick = () => { SFX.tap(); openGacha(); };
   $('#pRank').onclick = () => { SFX.tap(); if (MODE === 'speed' && SPD) SPD.openRank(); else openRank(); };
@@ -1888,6 +1888,7 @@ function reveal(out, top, fresh) {
     setTimeout(() => {
       ov.innerHTML = `${rays}<div class="gcards ${out.length > 1 ? 'ten' : ''}">${out.map((o, k) => o.s ? `<div class="gcard r-${o.r} skin" style="animation-delay:${k * .09}s"><div class="ic"><img src="${SSK.thumb(o.s)}" alt=""></div>${rarChip(o.r)}<b>${esc(SSK.name(o.s, LANG))}</b><button class="try" data-try="${o.s}">${esc(SharedCharsI18n.t('sk.try', LANG))}</button>${o.isNew ? '<span class="new">NEW</span>' : `<span class="dup">${esc(t('ga.dup', { n: fmtN(o.refund) }))}</span>`}</div>` : `<div class="gcard r-${o.r}" style="animation-delay:${k * .09}s"><div class="ic">${iconSvg(o.id, { still: out.length > 1 && o.r !== 'UR' })}</div>${rarChip(o.r)}<b>${esc(iconName(o.id))}</b>${o.isNew ? '<span class="new">NEW</span>' : `<span class="dup">${esc(t('ga.dup', { n: fmtN(o.refund) }))}</span>`}</div>`).join('')}</div><div class="gbtns" style="position:relative"><button class="btn ghost" id="grSet">${esc(t('ga.seticon'))}</button><button class="btn" id="grOk">OK</button></div>`;
       $('#grOk').onclick = closeReveal; revealX();
+      $$('#greveal .gcard').forEach((c, k) => { const o = out[k]; if (o && !o.s) { c.style.cursor = 'pointer'; c.onclick = e => { if (e.target.closest('button')) return; e.stopPropagation(); talk(o.id, c.querySelector('.ic')); }; } });
       $$('#greveal [data-try]').forEach(b => b.onclick = e => { e.stopPropagation(); const id = b.dataset.try; closeReveal(); closeModals(); setTimeout(() => SSK.tryOn(skinCtx(), id), 60); });
       if (!out.some(o => !o.s)) $('#grSet').hidden = true;
       $('#grSet').onclick = () => { const chs = out.filter(o => !o.s), best = chs.reduce((a, o) => (['N', 'R', 'SR', 'SSR', 'UR'].indexOf(o.r) > ['N', 'R', 'SR', 'SSR', 'UR'].indexOf(a.r) ? o : a), chs[0]); DB.prof.ch = best.id; persist(); if (ON && ON.available && DB.prof.name) ON.profile({ n: DB.prof.name, i: myNum() }).catch(() => {}); toast(esc(t('zk.set.done')), 'msg'); closeReveal(); };
@@ -1906,6 +1907,12 @@ function closeReveal() {
   refreshDots();
 }
 
+/* ---- tap a character and it talks (shared/chars/talk.js): the home's character, the book's big picture, a pulled card ---- */
+function talk(i, from, withBook) {
+  if (!window.SharedTalk || !SC || !SC.ok(i)) return;
+  SharedTalk.open(i, { from, lang: LANG, name: DB.prof.name || '', coins: DB.pts, streak: (DB.login && DB.login.n) || 0, sound: () => !!DB.set.sound,
+    actions: withBook ? [[SharedCharsI18n.t('talk.book', LANG), () => openZukan()]] : [] });
+}
 /* ================= the renewal of the collection (2026-12): the old characters were paid back in coins, once ================= */
 function migNotice(m) {
   if (!m || m.seen || !SC) return;
@@ -1946,6 +1953,7 @@ function openZukan() {
   const grid = ids.length ? `<div class="zk">${ids.map(id => DB.ch[id] ? `<button data-id="${id}" class="${id === DB.prof.ch ? 'eq' : ''}" title="${esc(iconName(id))}">${iconSvg(id, { still: true })}${DB.ch[id] > 1 ? `<span class="cnt">×${DB.ch[id]}</span>` : ''}</button>` : `<button disabled title="No.${SC ? SC.bookNo(id) : id + 1}">${IC.silhouette(id)}</button>`).join('')}</div>`
     : `<div class="rkmsg">${esc(t('zk.none'))}<br><button class="btn sm" id="zkGa" style="margin-top:10px">${esc(t('ga.btn'))}</button></div>`;
   $('#zkBody').innerHTML = det + (zkMode === 'book' ? `<p class="note" style="margin:0 0 8px">${esc(t('zk.booknote'))}${IC.byRarity('SP').length ? ' ' + esc(t('zk.spnote')) : ''}</p>` : '') + chips + top + grid;
+  { const zi = $('#zkBody .zdet .ic'); if (zi) { zi.style.cursor = 'pointer'; zi.onclick = () => talk(zkSel, zi); } }
   $$('#zkBody .chips [data-r]').forEach(b => b.onclick = () => { zkRar = b.dataset.r; SFX.tap(); openZukan(); });
   $$('#zkBody .zk button[data-id]').forEach(b => b.onclick = () => { zkSel = +b.dataset.id; SFX.tap(); openZukan(); $('#zkBody').scrollTop = 0; });
   const set = $('#zkSet'); if (set) set.onclick = () => { DB.prof.ch = zkSel; persist(); SFX.pop(); if (ON && ON.available && DB.prof.name) ON.profile({ n: DB.prof.name, i: myNum() }).catch(() => {}); toast(esc(t('zk.set.done')), 'msg'); openZukan(); if (screen === 'home') renderProfile(); };

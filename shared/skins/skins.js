@@ -262,7 +262,7 @@ html.lite .ssk-fx{display:none}
     hist = false; if (ov) { e.stopImmediatePropagation(); dismiss('pop'); }
   }, true);
   addEventListener('keydown', e => {
-    if (e.key !== 'Escape') return;
+    if (e.key !== 'Escape' || (window.SharedTalk && SharedTalk.isOpen)) return;
     if (ov) { e.preventDefault(); e.stopImmediatePropagation(); dismiss(); return; }
     const bar = document.querySelector('.ssk-try [data-b]'); if (bar) { e.preventDefault(); e.stopImmediatePropagation(); bar.click(); }
   }, true);

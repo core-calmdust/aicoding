@@ -116,7 +116,7 @@ function loginCheck() {
     openModal(`<div class="ahd"><h3>${esc(t('login.t'))}</h3>${coinPill(coins)}</div><div class="stampcard">${GE.STAMP.map((c, i) => `<div class="sc${i < k ? ' done' : ''}${i === k ? ' now' : ''}${i === 6 ? ' big' : ''}"><small>${esc(t('login.day', { n: i + 1 }))}</small><span class="sv">${COIN}${fmtN(c)}</span>${i <= k ? `<i class="hanko"><svg viewBox="0 0 40 40"><path d="M7 30C11 14 19 12 22 21s10 8 12-8" /><circle cx="7" cy="30" r="2.6"/><circle cx="34" cy="13" r="2.6"/></svg></i>` : ''}</div>`).join('')}</div>
       <p class="anote">${esc(t('login.d'))}</p><div class="mact"><button class="btn go" id="lgOk">${COIN}<span>${esc(t('a.claim'))} +${fmtN(coins)}</span></button></div>`, 'stampm');
     setTimeout(() => { if (SND.stamp) SND.stamp(); hap(18); }, 380);
-    $('#lgOk').onclick = e => { coinFly(e.currentTarget, coins); setTimeout(() => { closeModal(); C.renderProfile(); }, 900); };
+    $('#lgOk').onclick = e => { coinFly(e.currentTarget, coins); setTimeout(() => { if ($('#lgOk')) closeModal(); C.renderProfile(); }, 900); }; // the close waits for the coins to fly: only if the stamp card is still shown
   }, 450);
   return true;
 }
@@ -229,7 +229,7 @@ function pull(n) {
 const CAPC = { N: ['#eef3ef', '#b7c4bb'], R: ['#d4ecff', '#5fb0e8'], SR: ['#f1f4f9', '#9aa6b8'], SSR: ['#fff0b8', '#e09b12'], UR: ['#ffe0f5', '#b07ad6'] };
 /* the reveal of a pull: a close button in the corner; Esc and back close it too */
 const revealX = () => { const ov = $('#greveal'); if (!ov || ov.hidden || ov.querySelector('.grx')) return; const xl = window.SharedCharsI18n ? SharedCharsI18n.t('x', LANG()) : '×'; ov.insertAdjacentHTML('beforeend', `<button type="button" class="grx" aria-label="${esc(xl)}" title="${esc(xl)}"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>`); ov.querySelector('.grx').onclick = e => { e.stopPropagation(); closeReveal(); }; };
-addEventListener('keydown', e => { const ov = $('#greveal'); if (e.key === 'Escape' && ov && !ov.hidden && ov.classList.contains('on')) { e.preventDefault(); e.stopImmediatePropagation(); closeReveal(); } }, true);
+addEventListener('keydown', e => { const ov = $('#greveal'); if (e.key === 'Escape' && !(window.SharedTalk && SharedTalk.isOpen) && ov && !ov.hidden && ov.classList.contains('on')) { e.preventDefault(); e.stopImmediatePropagation(); closeReveal(); } }, true);
 addEventListener('popstate', () => { const ov = $('#greveal'); if (ov && !ov.hidden && ov.classList.contains('on')) closeReveal(); }, true);
 function reveal(out, top) {
   let ov = $('#greveal'); if (!ov) { ov = document.createElement('div'); ov.id = 'greveal'; document.body.appendChild(ov); }
@@ -246,6 +246,7 @@ function reveal(out, top) {
     setTimeout(() => {
       ov.innerHTML = `${rays}<div class="gcards${out.length > 1 ? ' ten' : ''}">${out.map((o, k) => o.s ? `<div class="gcard r-${o.r} skin" style="animation-delay:${k * .09}s"><i class="tape"></i><div class="ic"><img src="${SSK.thumb(o.s)}" alt=""></div>${rar(o.r)}<b>${esc(SSK.name(o.s, LANG()))}</b><button type="button" class="try" data-try="${o.s}">${esc(skT('sk.try'))}</button>${o.isNew ? '<span class="new">NEW</span>' : `<span class="dup">${esc(t('ga.dup', { n: fmtN(o.refund) }))}</span>`}</div>` : `<div class="gcard r-${o.r}" style="animation-delay:${k * .09}s"><i class="tape"></i><div class="ic">${chImg(o.i)}</div>${rar(o.r)}<b>${esc(SC.name(o.i, LANG()))}</b><small class="ct">${esc(SC.title(o.i, LANG()))}</small>${o.isNew ? '<span class="new">NEW</span>' : `<span class="dup">${esc(t('ga.dup', { n: fmtN(o.refund) }))}</span>`}${(o.r === 'SSR' || o.r === 'UR') && out.length === 1 ? '<svg class="maru" viewBox="0 0 100 100"><path d="M50 8C20 6 6 30 8 54s26 40 50 38 36-22 34-46S70 4 40 10" fill="none" stroke="#e5533f" stroke-width="3.4" stroke-linecap="round" pathLength="1"/></svg>' : ''}</div>`).join('')}</div><div class="gbtns gr"><button type="button" class="btn ghost" id="grSet">${esc(t('ga.set'))}</button><button type="button" class="btn go" id="grOk">OK</button></div>`;
       $('#grOk').onclick = closeReveal; revealX();
+      $$('#greveal .gcard').forEach((c, k) => { const o = out[k]; if (o && !o.s) { c.style.cursor = 'pointer'; c.onclick = e => { if (e.target.closest('button')) return; e.stopPropagation(); talk(o.i, c.querySelector('.ic')); }; } });
       const chs2 = out.filter(o => !o.s);
       $('#grSet').onclick = () => { const best = chs2.reduce((a, o) => RORD.indexOf(o.r) < RORD.indexOf(a.r) ? o : a, chs2[0]); SC.setIcon(best.i); closeReveal(); };
       if (!chs2.length) $('#grSet').hidden = true;
@@ -285,6 +286,7 @@ function openZukan() {
     $('#zkBody').innerHTML = det + zrew + `<div class="chips">${['all', ...RORD].map(r => `<button type="button" data-r="${r}" class="${r === zkRar ? 'on' : ''}">${r === 'all' ? esc(t('zk.all')) : r}</button>`).join('')}</div>
       <div class="zk-top"><span class="abar"><i style="width:${(have / Math.max(1, total) * 100).toFixed(1)}%"></i></span><b class="num">${have}/${total}</b></div>
       ${ids.length ? `<div class="zk mx">${ids.map(i => own[i] ? `<button type="button" data-i="${i}" class="r-${rarityOf(i)}${i === cur ? ' eq' : ''}${i === zkSel ? ' sel' : ''}" title="${esc(SC.name(i, LANG()))}">${chImg(i)}${own[i] > 1 ? `<span class="cnt">×${own[i]}</span>` : ''}</button>` : `<button type="button" disabled class="sil">${chImg(i)}<span class="no">${i + 1}</span></button>`).join('')}</div>` : `<p class="anote" style="text-align:center">${esc(t('zk.none'))}</p>`}`;
+    { const zi = $('#zkBody .zdet .ic'); if (zi) { zi.style.cursor = 'pointer'; zi.onclick = () => talk(zkSel, zi); } }
     $$('#zkTabs button').forEach(b => b.onclick = () => { zkMode = b.dataset.k; draw(); });
     $$('#zkBody .chips button').forEach(b => b.onclick = () => { zkRar = b.dataset.r; draw(); });
     $$('#zkBody .zk button[data-i]').forEach(b => b.onclick = () => { zkSel = +b.dataset.i; draw(); const m = $('#modal'); if (m) m.scrollTop = 0; });
@@ -293,6 +295,13 @@ function openZukan() {
   draw();
 }
 
-return { ok, applySkin, openSkinPicker, skT, hasSkins: !!SSK, dailyCoins, stageCoins, LEVEL_DONE, dayTier, monthMedals, extraAch, titleNow, openTitles, loginCheck, welcomeGift, migNote, openGacha, openZukan, freeTen, avatarHtml, rankAvatar, iconNum, myIcon, ownedBook, bookList };
+/* tap a character and it talks (shared/chars/talk.js) */
+function talk(i, from, withBook) {
+  if (!window.SharedTalk || !ok || !SC.ok(i)) return;
+  const W = wallet();
+  SharedTalk.open(i, { from, lang: LANG(), name: DB().name || '', coins: W.pts, streak: (DB().login && DB().login.n) || 0, sound: () => !!(SND && SND.on),
+    actions: withBook ? [[skT('talk.book'), () => openZukan()]] : [] });
+}
+return { talk, ok, applySkin, openSkinPicker, skT, hasSkins: !!SSK, dailyCoins, stageCoins, LEVEL_DONE, dayTier, monthMedals, extraAch, titleNow, openTitles, loginCheck, welcomeGift, migNote, openGacha, openZukan, freeTen, avatarHtml, rankAvatar, iconNum, myIcon, ownedBook, bookList };
 };
 })();

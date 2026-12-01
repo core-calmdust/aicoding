@@ -279,7 +279,7 @@ function renderProfile() {
   $('#pRk').onclick = () => openRank(curTab === 'daily' ? 'e' : 's');
   $('#pAch').onclick = () => { DB.achSeen = doneA; save(); openAch(); };
   $('#pTitle').onclick = () => { if (M) M.openTitles(); };
-  $('#pAv').onclick = () => { if (M && M.ok) M.openZukan(); };
+  $('#pAv').onclick = () => { if (!(M && M.ok)) return; const i = M.myIcon(); if (i >= 0 && window.SharedTalk) M.talk(i, $('#pAv img') || $('#pAv'), true); else M.openZukan(); };
   if ($('#pGa')) $('#pGa').onclick = () => M.openGacha();
   if ($('#pZk')) $('#pZk').onclick = () => M.openZukan();
   if (ON && ON.available && DB.name) ON.mine('hito/s', 's', false).then(m => { const e = $('#pRank'); if (e && m) { e.textContent = '#' + m.rank; if (!DB.bestRank || m.rank < DB.bestRank) { DB.bestRank = m.rank; save(); if (pendingAch().length) $('#pAch') && $('#pAch').classList.add('dot'); } } }).catch(() => {});
@@ -645,7 +645,7 @@ addEventListener('popstate', e => {
   if (!mHist || (history.state && history.state.hfModal === mId)) return;   // not our entry that went
   mHist = false; if (!$('#mw').hidden) { e.stopImmediatePropagation(); closeModal('pop'); try { renderProfile(); } catch (er) {} }
 }, true);
-addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#mw').hidden && !document.querySelector('.greveal.on')) { e.preventDefault(); e.stopImmediatePropagation(); dismissModal(); } }, true);
+addEventListener('keydown', e => { if (e.key === 'Escape' && !(window.SharedTalk && SharedTalk.isOpen) && !$('#mw').hidden && !document.querySelector('.greveal.on')) { e.preventDefault(); e.stopImmediatePropagation(); dismissModal(); } }, true);
 $('#mw').addEventListener('click', e => { if (e.target.id === 'mw') dismissModal(); });
 const THEME_KEYS = ['leaf', 'sakura', 'ocean', 'sumi', 'citrus', 'night'];
 const isPhone = () => matchMedia('(hover: none) and (pointer: coarse)').matches;
