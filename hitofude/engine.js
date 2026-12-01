@@ -1,0 +1,417 @@
+/* HitofudeEngine — ひとふでライン (one-stroke line puzzle) for the 世界のボドゲ大百科. No DOM: page, worker and node.
+   A puzzle: points (nodes) and lines (edges); draw every line exactly once (a double line twice) in one stroke — an Euler trail.
+   Extra rules (stages from LEVEL 7 on):
+     one-way   edge.dir = 1 → only from a to b
+     double    edge.cnt = 2 → drawn twice (shown as two parallel lines)
+     colour    pot[node] = 1 | 2 → arriving at (or starting from) that point dips the pen in that ink; a coloured line
+               (edge.col = 1 | 2) can only be drawn with that ink; plain lines take any ink. The pen starts with no ink (0).
+   Packed form (stages.json / daily): { n: [[x, y] …], e: [[a, b, flags?, qx?, qy?] …], p: [[node, col] …]?, t?: name key }
+     flags: '>' one-way a→b, '2' double, 'r' / 'b' colour 1 / 2, 'q' curve (quadratic, control point qx, qy follows).
+   Coordinates are integers (the generator works on a square lattice ×10, the hand-made shapes on 0–100) so every test the
+   generator makes is exact integer arithmetic — the daily puzzle is built on each device and must come out the same. */
+(function (root) {
+'use strict';
+// ------------------------------------------------------------------ random (seeded, exact across engines)
+function rng(seed) {
+  let s = seed >>> 0;
+  const f = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  f.int = n => Math.floor(f() * n);
+  f.pick = a => a[Math.floor(f() * a.length)];
+  return f;
+}
+function hash(str) { let h = 2166136261 >>> 0; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619) >>> 0; return h; }
+
+// ------------------------------------------------------------------ puzzle in / out
+function parse(J) {
+  const nodes = J.n.map(p => [p[0], p[1]]);
+  const edges = J.e.map(r => {
+    const f = typeof r[2] === 'string' ? r[2] : '';
+    const E = { a: r[0], b: r[1], dir: f.includes('>') ? 1 : 0, cnt: f.includes('2') ? 2 : 1, col: f.includes('r') ? 1 : f.includes('b') ? 2 : 0, q: null };
+    if (f.includes('q')) E.q = [r[3], r[4]];
+    return E;
+  });
+  const pot = nodes.map(() => 0);
+  (J.p || []).forEach(([i, c]) => { pot[i] = c; });
+  return finish({ nodes, edges, pot, t: J.t || null, id: J.id || null });
+}
+function pack(P) {
+  const J = { n: P.nodes.map(p => [p[0], p[1]]), e: P.edges.map(E => {
+    let f = (E.dir ? '>' : '') + (E.cnt === 2 ? '2' : '') + (E.col === 1 ? 'r' : E.col === 2 ? 'b' : '') + (E.q ? 'q' : '');
+    const r = [E.a, E.b]; if (f) r.push(f); if (E.q) r.push(E.q[0], E.q[1]); return r; }) };
+  const p = []; P.pot.forEach((c, i) => { if (c) p.push([i, c]); }); if (p.length) J.p = p;
+  if (P.t) J.t = P.t;
+  return J;
+}
+function finish(P) {
+  const N = P.nodes.length;
+  P.adj = P.nodes.map(() => []);
+  P.edges.forEach((E, k) => { P.adj[E.a].push(k); if (E.b !== E.a) P.adj[E.b].push(k); });
+  P.total = P.edges.reduce((s, E) => s + E.cnt, 0);
+  P.deg = P.nodes.map((_, i) => P.adj[i].reduce((s, k) => s + P.edges[k].cnt, 0));
+  P.rules = { oneway: P.edges.some(E => E.dir), dbl: P.edges.some(E => E.cnt === 2), col: P.pot.some(c => c) };
+  P.N = N;
+  return P;
+}
+const other = (E, v) => E.a === v ? E.b : E.a;
+
+// ------------------------------------------------------------------ play state
+// st: { rem: remaining passes per edge, path: [{ e, from, to, ink }], head: node | -1, ink, start }
+function newState(P) { return { rem: P.edges.map(E => E.cnt), path: [], head: -1, ink: 0, start: -1 }; }
+function startAt(P, st, v) { st.head = v; st.start = v; st.ink = P.pot[v] || 0; }
+function canTake(P, st, k, from) {
+  const E = P.edges[k];
+  if (st.rem[k] <= 0) return false;
+  if (E.a !== from && E.b !== from) return false;
+  if (E.dir && from !== E.a) return false;
+  if (E.col && st.ink !== E.col) return false;
+  return true;
+}
+function moves(P, st) { if (st.head < 0) return []; return P.adj[st.head].filter(k => canTake(P, st, k, st.head)); }
+function take(P, st, k) {
+  const from = st.head, to = other(P.edges[k], from);
+  st.rem[k]--; st.path.push({ e: k, from, to, ink: st.ink, pass: P.edges[k].cnt - st.rem[k] });
+  st.head = to; if (P.pot[to]) st.ink = P.pot[to];
+  return to;
+}
+function undo(P, st) {
+  const m = st.path.pop(); if (!m) return null;
+  st.rem[m.e]++; st.head = m.from; st.ink = m.ink;
+  if (!st.path.length) { /* back at the start: keep the start point (the pen still rests there) */ }
+  return m;
+}
+const remaining = st => st.rem.reduce((s, x) => s + x, 0);
+const done = st => st.head >= 0 && remaining(st) === 0;
+function clone(st) { return { rem: st.rem.slice(), path: st.path.slice(), head: st.head, ink: st.ink, start: st.start }; }
+
+// ------------------------------------------------------------------ solver
+// necessary conditions on what is left: connected to the pen, and 0 odd points (or 2 with the pen on one of them)
+function feasible(P, rem, cur) {
+  const N = P.N; let odd = 0, curOdd = false, any = false;
+  const d = new Int32Array(N);
+  for (let k = 0; k < P.edges.length; k++) { const r = rem[k]; if (!r) continue; any = true; const E = P.edges[k]; d[E.a] += r; d[E.b] += r; }
+  if (!any) return true;
+  for (let i = 0; i < N; i++) if (d[i] & 1) { odd++; if (i === cur) curOdd = true; }
+  if (odd > 2 || (odd === 2 && !curOdd)) return false;
+  if (!d[cur]) return false;
+  // connectivity over the edges still to draw
+  const seen = new Uint8Array(N), stack = [cur]; seen[cur] = 1;
+  while (stack.length) { const v = stack.pop(); for (const k of P.adj[v]) if (rem[k]) { const w = other(P.edges[k], v); if (!seen[w]) { seen[w] = 1; stack.push(w); } } }
+  for (let i = 0; i < N; i++) if (d[i] && !seen[i]) return false;
+  return true;
+}
+// depth-first search with a table of dead states; budget = node visits (returns undefined when it runs out)
+function solveFrom(P, st0, budget = 400000) {
+  const st = clone(st0); st.path = [];
+  const dead = new Set(); let steps = 0;
+  const key = () => st.head + ':' + st.ink + ':' + st.rem.join('');
+  const plain = !P.rules.oneway && !P.rules.col;
+  function go() {
+    if (remaining(st) === 0) return true;
+    if (++steps > budget) throw 0;
+    if (!feasible(P, st.rem, st.head)) return false;
+    const K = key(); if (dead.has(K)) return false;
+    const ms = moves(P, st);
+    for (const k of ms) { take(P, st, k); if (go()) return true; undo(P, st); }
+    if (!plain || dead.size < 200000) dead.add(K);
+    return false;
+  }
+  try { return go() ? st.path.map(m => ({ e: m.e, from: m.from, to: m.to })) : null; }
+  catch (e) { return undefined; }
+}
+// every point the stroke can start from (by the parity rule first, then searched)
+function startCandidates(P) {
+  const odd = []; for (let i = 0; i < P.N; i++) if (P.deg[i] & 1) odd.push(i);
+  if (odd.length === 2) return odd;
+  if (odd.length === 0) return P.nodes.map((_, i) => i).filter(i => P.deg[i] > 0);
+  return [];
+}
+function solve(P, opts = {}) {
+  const starts = opts.start != null ? [opts.start] : startCandidates(P);
+  for (const s of starts) { const st = newState(P); startAt(P, st, s); const r = solveFrom(P, st, opts.budget); if (r) return { start: s, path: r }; }
+  return null;
+}
+function solvableStarts(P, budget) {
+  return startCandidates(P).filter(s => { const st = newState(P); startAt(P, st, s); return !!solveFrom(P, st, budget); });
+}
+// hint: from the drawn path, the longest prefix that can still be finished, and its next line
+function hint(P, st) {
+  if (st.head < 0) { const r = solve(P); return r ? { back: 0, start: r.start, next: r.path[0] } : null; }
+  const s = clone(st), stack = [];
+  for (let back = 0; back <= st.path.length; back++) {
+    const r = solveFrom(P, s, 120000);
+    if (r) return { back, start: s.start, next: r[0] || null };
+    if (!s.path.length) break;
+    undo(P, s);
+  }
+  // nothing from this start: begin again elsewhere
+  const r = solve(P); return r ? { back: st.path.length, restart: true, start: r.start, next: r.path[0] } : null;
+}
+
+// ------------------------------------------------------------------ geometry (integers)
+const cross = (ax, ay, bx, by) => ax * by - ay * bx;
+function segCross(p1, p2, p3, p4) {   // proper crossing (not at a shared end)
+  if (p1 === p3 || p1 === p4 || p2 === p3 || p2 === p4) return false;
+  const d1 = cross(p4[0] - p3[0], p4[1] - p3[1], p1[0] - p3[0], p1[1] - p3[1]);
+  const d2 = cross(p4[0] - p3[0], p4[1] - p3[1], p2[0] - p3[0], p2[1] - p3[1]);
+  const d3 = cross(p2[0] - p1[0], p2[1] - p1[1], p3[0] - p1[0], p3[1] - p1[1]);
+  const d4 = cross(p2[0] - p1[0], p2[1] - p1[1], p4[0] - p1[0], p4[1] - p1[1]);
+  return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
+}
+function crossings(P) {
+  let x = 0; const E = P.edges;
+  for (let i = 0; i < E.length; i++) for (let j = i + 1; j < E.length; j++) {
+    if (E[i].q || E[j].q) continue;
+    const A = P.nodes[E[i].a], B = P.nodes[E[i].b], C = P.nodes[E[j].a], D = P.nodes[E[j].b];
+    if (E[i].a === E[j].a || E[i].a === E[j].b || E[i].b === E[j].a || E[i].b === E[j].b) continue;
+    if (segCross(A, B, C, D)) x++;
+  }
+  return x;
+}
+// two directions closer than ~25° (tan² 25° ≈ 0.2174 → 46/211): input would be ambiguous
+function tooClose(ux, uy, vx, vy) { const d = ux * vx + uy * vy, c = cross(ux, uy, vx, vy); return d > 0 && c * c * 211 < d * d * 46; }
+
+// ------------------------------------------------------------------ metrics (difficulty)
+// a random player: random start among all points, then a random allowed line each time until stuck
+function playouts(P, R, n = 400, validOnly = false) {
+  const starts = validOnly ? startCandidates(P) : P.nodes.map((_, i) => i);
+  if (!starts.length) return 0;
+  let ok = 0;
+  for (let t = 0; t < n; t++) {
+    const st = newState(P); startAt(P, st, starts[R.int(starts.length)]);
+    for (;;) { const ms = moves(P, st); if (!ms.length) break; take(P, st, ms[R.int(ms.length)]); }
+    if (remaining(st) === 0) ok++;
+  }
+  return ok / n;
+}
+function metrics(P, seed = 7) {
+  const R = rng(seed);
+  const odd = P.deg.filter(d => d & 1).length;
+  const pAny = playouts(P, R, 400, false), pIn = playouts(P, R, 400, true);
+  const X = crossings(P);
+  const lo = x => -Math.log2(Math.max(x, 1 / 800));
+  // difficulty: how hard random play finds it (from a right start, and from anywhere), size, crossings, rules
+  const rules = (P.rules.oneway ? 1 : 0) + (P.rules.dbl ? 1 : 0) + (P.rules.col ? 1.5 : 0);
+  const D = lo(pIn) * 1.0 + lo(pAny) * 0.35 + P.total * 0.09 + X * 0.18 + rules * 0.6;
+  return { odd, pAny: +pAny.toFixed(3), pIn: +pIn.toFixed(3), X, E: P.total, N: P.N, D: +D.toFixed(2) };
+}
+
+// ------------------------------------------------------------------ generator
+// cfg: { w, h (lattice size), len: [min, max] passes, dbl, oneway, pots, colEdges, maxX, sym, closed? }
+const STEPS = [[1, 0], [0, 1], [1, 1], [1, -1], [2, 1], [1, 2], [2, -1], [1, -2]];
+function latticeEdges(w, h) {
+  const at = (x, y) => y * w + x, out = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (const [dx, dy] of STEPS) {
+    const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
+    out.push([at(x, y), at(X, Y), dx, dy]);
+  }
+  return out;
+}
+function genWalk(R, cfg) {
+  const w = cfg.w, h = cfg.h, L = latticeEdges(w, h), byNode = Array.from({ length: w * h }, () => []);
+  L.forEach((l, k) => { byNode[l[0]].push(k); byNode[l[1]].push(k); });
+  const pos = i => [i % w, (i / w) | 0];
+  const used = new Map();   // lattice edge → passes
+  const visits = new Int32Array(w * h);
+  const target = cfg.len[0] + R.int(cfg.len[1] - cfg.len[0] + 1);
+  let dbl = cfg.dbl || 0;
+  // the first point: away from the very corner most of the time
+  let cur = R.int(w * h); const start = cur; visits[cur] = 1;
+  const trail = [];
+  const dirAt = (v, k) => { const l = L[k]; return l[0] === v ? [l[2], l[3]] : [-l[2], -l[3]]; };
+  const okAngle = (v, k) => { const [ux, uy] = dirAt(v, k); for (const j of byNode[v]) { if (j === k || !used.has(j)) continue; const [vx, vy] = dirAt(v, j); if (tooClose(ux, uy, vx, vy)) return false; } return true; };
+  // lines may not cross a line already there at a sharp angle near a point… keep it simple: limit the number of crossings
+  let X = 0;
+  const crossesWith = k => { let c = 0; const l = L[k], A = pos(l[0]), B = pos(l[1]); for (const j of used.keys()) { if (j === k) continue; const m = L[j]; if (m[0] === l[0] || m[0] === l[1] || m[1] === l[0] || m[1] === l[1]) continue; if (segCross(A, B, pos(m[0]), pos(m[1]))) c++; } return c; };
+  for (let s = 0; s < target; s++) {
+    const cand = [];
+    for (const k of byNode[cur]) {
+      const u = used.get(k) || 0, nxt = L[k][0] === cur ? L[k][1] : L[k][0];
+      if (u >= 2 || (u === 1 && (dbl <= 0 || s < 2))) continue;
+      if (u === 0 && !okAngle(cur, k)) continue;
+      if (u === 0 && !okAngle(nxt, k)) continue;
+      let wt = 1;
+      const len2 = L[k][2] * L[k][2] + L[k][3] * L[k][3];
+      wt *= len2 === 1 ? 1.3 : len2 === 2 ? 1.0 : cfg.knight != null ? cfg.knight : .45;
+      if (visits[nxt]) wt *= cfg.revisit || 1.8;   // come back to points already there: degree 4+, a compact figure
+      if (u === 1) wt *= 0.6;
+      let cx = 0; if (u === 0) { cx = crossesWith(k); if (X + cx > (cfg.maxX != null ? cfg.maxX : 99)) continue; wt *= cx ? (cfg.crossW != null ? cfg.crossW : .7) : 1; }
+      cand.push([k, wt, cx, u]);
+    }
+    if (!cand.length) break;
+    let tot = cand.reduce((a, c) => a + c[1], 0), r = R() * tot, pick = cand[0];
+    for (const c of cand) { r -= c[1]; if (r <= 0) { pick = c; break; } }
+    const [k, , cx, u] = pick; if (u === 1) dbl--; X += cx;
+    used.set(k, u + 1);
+    const nxt = L[k][0] === cur ? L[k][1] : L[k][0];
+    trail.push({ k, from: cur, to: nxt });
+    cur = nxt; visits[cur]++;
+  }
+  if (trail.length < cfg.len[0]) return null;
+  // build the puzzle: points = the lattice points touched, renumbered
+  const idx = new Map(), nodes = [];
+  const id = v => { if (!idx.has(v)) { idx.set(v, nodes.length); const [x, y] = pos(v); nodes.push([x * 10, y * 10]); } return idx.get(v); };
+  id(start);
+  const eIdx = new Map(), edges = [];
+  trail.forEach(t => { if (!eIdx.has(t.k)) { eIdx.set(t.k, edges.length); const l = L[t.k]; edges.push({ a: id(l[0]), b: id(l[1]), dir: 0, cnt: used.get(t.k), col: 0, q: null }); } });
+  const P = finish({ nodes, edges, pot: nodes.map(() => 0), t: null });
+  const sol = trail.map(t => ({ e: eIdx.get(t.k), from: idx.get(t.from), to: idx.get(t.to) }));
+  return { P, sol };
+}
+// symmetric figures (they look drawn by hand): lines are added in mirror pairs ('m': left ↔ right, 'r': half-turn),
+// grown from the middle so the figure stays in one piece, then the odd points are paired off (a line between two odd
+// points, removing one, or doubling one) until at most two are left — the start and the end.
+function genSym(R, cfg) {
+  const w = cfg.w, h = cfg.h, L = latticeEdges(w, h), NN = w * h;
+  const pos = i => [i % w, (i / w) | 0], at = (x, y) => y * w + x;
+  const mir = cfg.sym === 'r' ? (v => { const [x, y] = pos(v); return at(w - 1 - x, h - 1 - y); }) : (v => { const [x, y] = pos(v); return at(w - 1 - x, y); });
+  const key = (a, b) => a < b ? a + ',' + b : b + ',' + a, kIdx = new Map(); L.forEach((l, k) => kIdx.set(key(l[0], l[1]), k));
+  const mk = k => kIdx.get(key(mir(L[k][0]), mir(L[k][1])));
+  const byNode = Array.from({ length: NN }, () => []); L.forEach((l, k) => { byNode[l[0]].push(k); byNode[l[1]].push(k); });
+  const cnt = new Map(), deg = new Int32Array(NN);
+  const dirAt = (v, k) => { const l = L[k]; return l[0] === v ? [l[2], l[3]] : [-l[2], -l[3]]; };
+  const angleOk = (k, extra) => { for (const v of [L[k][0], L[k][1]]) { const [ux, uy] = dirAt(v, k); for (const j of byNode[v]) { if (j === k || !(cnt.has(j) || j === extra)) continue; const [vx, vy] = dirAt(v, j); if (tooClose(ux, uy, vx, vy)) return false; } } return true; };
+  const xOf = (k, extra) => { let c = 0; const l = L[k], A = pos(l[0]), B = pos(l[1]); const chk = j => { const m = L[j]; if (m[0] === l[0] || m[0] === l[1] || m[1] === l[0] || m[1] === l[1]) return; if (segCross(A, B, pos(m[0]), pos(m[1]))) c++; }; for (const j of cnt.keys()) chk(j); if (extra != null && extra !== k) chk(extra); return c; };
+  let X = 0, total = 0, dbl = cfg.dbl || 0;
+  const add = (k, n = 1) => { cnt.set(k, (cnt.get(k) || 0) + n); deg[L[k][0]] += n; deg[L[k][1]] += n; total += n; };
+  const del = k => { const n = cnt.get(k); cnt.delete(k); deg[L[k][0]] -= n; deg[L[k][1]] -= n; total -= n; };
+  const maxX = cfg.maxX != null ? cfg.maxX : 99;
+  // the seed point: on the axis (mirror) / near the centre (half-turn)
+  const axis = []; for (let v = 0; v < NN; v++) if (mir(v) === v) axis.push(v);
+  let s0 = axis.length ? R.pick(axis) : R.int(NN);
+  const inG = v => deg[v] > 0 || v === s0 || v === mir(s0);
+  const target = cfg.len[0] + R.int(cfg.len[1] - cfg.len[0] + 1);
+  for (let guard = 0; guard < 400 && total < target; guard++) {
+    const cand = [];
+    for (let k = 0; k < L.length; k++) {
+      if (cnt.has(k)) continue;
+      const a = L[k][0], b = L[k][1]; if (!inG(a) && !inG(b)) continue;
+      const m = mk(k); if (m === undefined || cnt.has(m)) continue;
+      if (!angleOk(k, m === k ? null : m) || (m !== k && !angleOk(m, k))) continue;
+      const cx = xOf(k, null) + (m !== k ? xOf(m, k) : 0); if (X + cx > maxX) continue;
+      const len2 = L[k][2] * L[k][2] + L[k][3] * L[k][3];
+      let wt = len2 === 1 ? 1.25 : len2 === 2 ? 1 : (cfg.knight != null ? cfg.knight : .35);
+      if (inG(a) && inG(b)) wt *= cfg.close != null ? cfg.close : 2.2;   // closing a loop: fewer loose ends
+      if (cx) wt *= cfg.crossW != null ? cfg.crossW : .8;
+      cand.push([k, m, wt, cx]);
+    }
+    if (!cand.length) break;
+    let r = R() * cand.reduce((s, c) => s + c[2], 0), pick = cand[0];
+    for (const c of cand) { r -= c[2]; if (r <= 0) { pick = c; break; } }
+    add(pick[0]); if (pick[1] !== pick[0]) add(pick[1]); X += pick[3];
+  }
+  // pair off the odd points
+  const connected = () => { const vs = []; for (let v = 0; v < NN; v++) if (deg[v]) vs.push(v); if (!vs.length) return false; const seen = new Set([vs[0]]), st = [vs[0]]; while (st.length) { const v = st.pop(); for (const k of byNode[v]) if (cnt.has(k)) { const w2 = L[k][0] === v ? L[k][1] : L[k][0]; if (!seen.has(w2)) { seen.add(w2); st.push(w2); } } } return seen.size === vs.length; };
+  const want = cfg.closed ? 0 : 2;
+  for (let it = 0; it < 40; it++) {
+    const odd = []; for (let v = 0; v < NN; v++) if (deg[v] & 1) odd.push(v);
+    if (odd.length <= want && (cfg.closed == null || odd.length === want || !cfg.closed)) break;
+    const oddS = new Set(odd), opts = [];
+    for (let k = 0; k < L.length; k++) {
+      const a = L[k][0], b = L[k][1]; if (!oddS.has(a) || !oddS.has(b)) continue;
+      const m = mk(k); if (m === undefined) continue;
+      if (!cnt.has(k) && !cnt.has(m)) { if (angleOk(k, m === k ? null : m) && (m === k || angleOk(m, k)) && X + xOf(k) + (m !== k ? xOf(m, k) : 0) <= maxX + 1) opts.push(['add', k, m, 3]); }
+      else if (cnt.has(k) && cnt.get(k) === 1 && (m === k || cnt.get(m) === 1)) { opts.push(['del', k, m, 2]); if (dbl >= (m === k ? 1 : 2)) opts.push(['dbl', k, m, 2]); }
+    }
+    if (!opts.length) return null;
+    const o = R.pick(opts);
+    if (o[0] === 'add') { add(o[1]); if (o[2] !== o[1]) add(o[2]); }
+    else if (o[0] === 'dbl') { add(o[1]); if (o[2] !== o[1]) add(o[2]); dbl -= o[2] === o[1] ? 1 : 2; }
+    else { del(o[1]); if (o[2] !== o[1]) del(o[2]); if (!connected()) { add(o[1]); if (o[2] !== o[1]) add(o[2]); } }
+  }
+  const odd = []; for (let v = 0; v < NN; v++) if (deg[v] & 1) odd.push(v);
+  if (odd.length > 2 || (cfg.closed && odd.length) || !connected()) return null;
+  // build the puzzle
+  const idx = new Map(), nodes = [];
+  const id = v => { if (!idx.has(v)) { idx.set(v, nodes.length); const [x, y] = pos(v); nodes.push([x * 10, y * 10]); } return idx.get(v); };
+  const ks = [...cnt.keys()].sort((a, b) => a - b), edges = [];
+  // shuffle the line order (the solver's first answer would otherwise follow the lattice order)
+  for (let i = ks.length - 1; i > 0; i--) { const j = R.int(i + 1); const t = ks[i]; ks[i] = ks[j]; ks[j] = t; }
+  ks.forEach(k => edges.push({ a: id(L[k][0]), b: id(L[k][1]), dir: 0, cnt: cnt.get(k), col: 0, q: null }));
+  const P = finish({ nodes, edges, pot: nodes.map(() => 0), t: null });
+  return P;
+}
+// mark lines one-way along the known solution; dip points and coloured lines along it too
+function decorate(R, P, sol, cfg) {
+  const ow = cfg.oneway || 0;
+  if (ow) {
+    const cand = P.edges.map((E, k) => k).filter(k => P.edges[k].cnt === 1);
+    for (let i = 0; i < ow && cand.length; i++) {
+      const k = cand.splice(R.int(cand.length), 1)[0], m = sol.find(s => s.e === k), E = P.edges[k];
+      if (m.from !== E.a) { const t = E.a; E.a = E.b; E.b = t; }
+      E.dir = 1;
+    }
+  }
+  const pots = cfg.pots || 0;
+  if (pots) {
+    // pots on points the trail visits, alternating colours along the trail
+    const order = [sol[0].from].concat(sol.map(s => s.to));
+    const seen = []; order.forEach(v => { if (!seen.includes(v)) seen.push(v); });
+    const chosen = [];
+    const pool = seen.slice(1);   // not the very first point most of the time (the start is easier to spot then)
+    for (let i = 0; i < pots && pool.length; i++) chosen.push(pool.splice(R.int(pool.length), 1)[0]);
+    chosen.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    chosen.forEach((v, i) => { P.pot[v] = 1 + (i % 2); });
+    // the ink along the trail
+    let ink = P.pot[order[0]] || 0; const inkAt = [];
+    sol.forEach(s => { inkAt.push(ink); if (P.pot[s.to]) ink = P.pot[s.to]; });
+    const colourable = [...new Set(sol.map((s, i) => inkAt[i] ? s.e : -1).filter(k => k >= 0))]
+      .filter(k => sol.every((s, i) => s.e !== k || inkAt[i] === inkAt[sol.findIndex(t => t.e === k)]));   // a double line drawn with one ink both times
+    const nc = Math.min(colourable.length, cfg.colEdges || 0);
+    for (let i = 0; i < nc; i++) { const k = colourable.splice(R.int(colourable.length), 1)[0]; P.edges[k].col = inkAt[sol.findIndex(s => s.e === k)]; }
+  }
+  finish(P);
+  return P;
+}
+// centre the figure on its own box (lattice units ×10), drop empty rows/columns
+function tidy(P) {
+  const xs = P.nodes.map(p => p[0]), ys = P.nodes.map(p => p[1]), mx = Math.min(...xs), my = Math.min(...ys);
+  P.nodes.forEach(p => { p[0] -= mx; p[1] -= my; });
+  return P;
+}
+function generate(seed, cfg, tries = 400) {
+  const R = rng(seed);
+  for (let t = 0; t < tries; t++) {
+    let P, sol;
+    if (cfg.sym) {
+      P = genSym(R, cfg); if (!P) continue;
+      const s = solve(P, { budget: 200000 }); if (!s) continue;
+      sol = s.path;
+    } else { const g = genWalk(R, cfg); if (!g) continue; P = g.P; sol = g.sol; }
+    if (P.N < (cfg.minN || 4)) continue;
+    const xs = P.nodes.map(p => p[0]), ys = P.nodes.map(p => p[1]);
+    const bw = Math.max(...xs) - Math.min(...xs), bh = Math.max(...ys) - Math.min(...ys);
+    if (bw < 10 || bh < 10) continue;
+    if (cfg.closed != null) { const odd = P.deg.filter(d => d & 1).length; if (cfg.closed ? odd !== 0 : odd !== 2) continue; }
+    decorate(R, P, sol, cfg);
+    if (cfg.pots && !P.rules.col) continue;
+    if ((cfg.colEdges || 0) > 0 && !P.edges.some(E => E.col)) continue;
+    if (cfg.dbl && !P.rules.dbl) continue;
+    tidy(P);
+    if (!solve(P, { budget: 200000 })) continue;
+    const M = metrics(P, seed + t);
+    if (cfg.D && (M.D < cfg.D[0] || M.D > cfg.D[1])) continue;
+    if (cfg.minX != null && M.X < cfg.minX) continue;
+    P.M = M;
+    return P;
+  }
+  return null;
+}
+
+// ------------------------------------------------------------------ daily (built on the device: same seed → same puzzle)
+// GEN_V names this generator; changing the generator changes future dailies only (the date is part of the seed).
+const GEN_V = 1;
+const DAILY = {
+  e: { w: 4, h: 4, len: [9, 13], maxX: 1, D: [3, 6.5], knight: .3 },
+  m: { w: 5, h: 5, len: [15, 20], maxX: 3, D: [6.5, 10], dbl: 1, knight: .45 },
+  h: { w: 5, h: 6, len: [21, 27], maxX: 5, D: [10, 15], dbl: 1, oneway: 2, knight: .5, crossW: 1 },
+};
+function daily(date, tier) {
+  const seed = hash('hitofude:' + GEN_V + ':' + date + ':' + tier);
+  return generate(seed, DAILY[tier], 600);
+}
+
+const api = { rng, hash, parse, pack, finish, newState, startAt, canTake, moves, take, undo, remaining, done, clone, other,
+  feasible, solveFrom, solve, startCandidates, solvableStarts, hint, crossings, segCross, metrics, playouts, generate, genWalk, decorate, daily, DAILY, GEN_V, tooClose };
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+else root.HitofudeEngine = api;
+})(typeof self !== 'undefined' ? self : this);
