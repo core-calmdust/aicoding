@@ -5,6 +5,7 @@
 window.SSK_DEF = {}; SharedSkins.list.forEach(id => { window.SSK_DEF[id] = { tile: SharedSkins.info(id).tile, art: id }; });
 document.fonts.add(new FontFace('SCFredoka', 'url(../shared-chars/fredoka.ttf)', { weight: '700' }));
 </script>
+<script src="compose.js"></script>
 <script src="draw.js"></script>
 <script>window.show = async (id, W, H) => { document.body.innerHTML = SSKDraw.svg(id, W, H); await document.fonts.ready; return true; }; window.READY = true;</script>
 </body></html>
