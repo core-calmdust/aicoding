@@ -317,7 +317,7 @@ function recHtml() {
   const st = STATS(), b = S.best || {};
   const row = (lbl, v) => `<div class="rrow"><span>${esc(lbl)}</span><b>${v}</b></div>`;
   return `<h2>${TAB_ICO.rec}${esc(t('tab.rec'))}</h2>
-    <div class="rgrid"><div class="pstat"><small>${esc(t('st.solved'))}</small><b>${st.solved}</b></div><div class="pstat"><small>${esc(t('rec.days'))}</small><b>${st.days}</b></div><div class="pstat"><small>${esc(t('rec.bestStreak'))}</small><b>${st.best}</b></div></div>
+    <div class="rgrid"><div class="pstat"><small>${esc(t('st.streak'))}</small><b>${st.streak}</b></div><div class="pstat"><small>${esc(t('st.stars'))}</small><b>★ ${st.stars}</b></div><div class="pstat"><small>${esc(t('st.solved'))}</small><b>${st.solved}</b></div><div class="pstat"><small>${esc(t('rec.days'))}</small><b>${st.days}</b></div><div class="pstat"><small>${esc(t('rec.bestStreak'))}</small><b>${st.best}</b></div><div class="pstat"><small>${esc(t('ranking'))}</small><b><button type="button" class="lk sm" id="recRank">${SVG.trophy}</button></b></div></div>
     <div class="lbl">${esc(t('rec.medals'))}</div><div class="medrow">${['e', 'm', 'h'].map(l => `<span>${medal(MED[l], true).replace('class="md"', 'class="md" width="34" height="34"')}<b>×${st.med[l]}</b><small>${esc(t('lv.' + l))}</small></span>`).join('')}</div>
     <div class="lbl">${esc(t('rec.lv'))}</div>${['easy', 'normal', 'hard', 'order', 'expert'].map(d => row(DIFF_NAME(d), b[d] ? fmtT(b[d]) : '--:--')).join('')}${row(t('ta'), S.ta.best ? fmtT(S.ta.best) : '--:--')}
     <div class="lbl">${esc(t('rec.mosaic'))}</div><p class="note" style="margin-top:0">${esc(t('rec.mosaicSub'))}</p>${muralHtml(true)}`;
@@ -325,22 +325,24 @@ function recHtml() {
 function renderHome() {
   const ds = today(), D = S.dl[ds] || {}, st = streakNow();
   const RS = localStorage.getItem(RSK) === '1';
-  $('#hero').innerHTML = heroHtml();
   // tabs
   const tabs = ['daily', 'book', 'free', 'rec', 'me'];
-  if (!homeTab || (!isPhone() && (homeTab === 'rec' || homeTab === 'me'))) homeTab = S.tab && tabs.includes(S.tab) ? S.tab : 'daily';
-  if (!isPhone() && (homeTab === 'rec' || homeTab === 'me')) homeTab = 'daily';
-  $('#htabs').innerHTML = tabs.map(k => `<button type="button" data-p="${k}" class="${k === homeTab ? 'on' : ''}${k === 'rec' || k === 'me' ? ' mob' : ''}">${TAB_ICO[k]}<span>${esc(t('tab.' + k))}</span></button>`).join('');
+  if (!homeTab) homeTab = 'daily';   // (v5: the home always opens on today's puzzles)
+  if (!isPhone() && homeTab === 'me') homeTab = 'daily';
+  $('#htabs').innerHTML = tabs.map(k => `<button type="button" data-p="${k}" class="${k === homeTab ? 'on' : ''}${k === 'me' ? ' mob' : ''}">${TAB_ICO[k]}<span>${esc(t('tab.' + k))}</span></button>`).join('');
   document.querySelectorAll('.hpanel').forEach(p => p.classList.toggle('on', p.dataset.p === homeTab));
-  $('#dailyCard').innerHTML = `${RS ? '' : `<div class="offer"><span>${esc(t('firstTime'))}</span><button class="btn pri" id="hRules" type="button">${esc(t('seeRules'))}</button></div>`}
-    <div class="today-h"><h2>${SVG.cal}${esc(t('daily'))}</h2><span class="sdeco ${season()}"></span></div>
-    <p class="sub"><span>${esc(dateLabel(ds))}</span><span class="chip fire">🔥 ${esc(st ? t('streak', { n: st }) : t('streak0'))}</span></p>
-    <div class="lvrow">${['e', 'm', 'h'].map(lv => { const r = D[lv]; return `<button class="lv ${lv}${r ? ' done' : ''}" type="button" data-lv="${lv}">${medal(MED[lv], !!r)}<b>${esc(t('lv.' + lv))}</b><small>${r ? esc(fmtT(r.t)) : esc(t('lvs.' + lv))}</small>${r ? '<span class="tick">✓</span>' : ''}</button>`; }).join('')}</div>
-    <div class="row"><button class="btn wide" id="hRank2" type="button">${SVG.trophy}${esc(t('ranking'))}</button></div>`;
+  // v5: one screen, one purpose — today's three puzzles are the whole of the first tab; one primary button plays the next one
+  const nextLv = ['e', 'm', 'h'].find(l => !D[l]), all = !nextLv, msg = all ? t('g.done') : st >= 2 ? t('g.streak', { n: st }) : t('g.' + season());
+  $('#dailyCard').innerHTML = `${RS ? '' : `<div class="offer"><span>${esc(t('firstTime'))}</span><button class="btn" id="hRules" type="button">${esc(t('seeRules'))}</button></div>`}
+    <div class="greet">${mascot(all ? 'happy' : 'normal', 64)}<div class="bubble"><span>${esc(msg)}</span></div></div>
+    <h2 class="t1">${esc(t('daily'))}</h2>
+    <p class="sub c"><span>${esc(dateLabel(ds))}</span>${st ? `<span class="chip fire">🔥 ${esc(t('streak', { n: st }))}</span>` : ''}</p>
+    <div class="lvrow big">${['e', 'm', 'h'].map(lv => { const r = D[lv]; return `<button class="lv ${lv}${r ? ' done' : ''}${lv === nextLv ? ' next' : ''}" type="button" data-lv="${lv}">${medal(MED[lv], !!r)}<b>${esc(t('lv.' + lv))}</b><small>${r ? esc(fmtT(r.t)) : esc(t('lvs.' + lv))}</small>${r ? '<span class="tick">✓</span>' : ''}</button>`; }).join('')}</div>
+    ${all ? '' : `<button class="btn pri hero-go" id="hGo" type="button">${SVG.play}${esc(t('lv.' + nextLv))} ${esc(t('start'))}</button>`}
+    <div class="links"><button type="button" class="lk" id="hCal">${SVG.cal}${esc(t('calendar'))}</button><button type="button" class="lk" id="hRank2">${SVG.trophy}${esc(t('ranking'))}</button></div>`;
   const [nc, ni] = nextStage(), CH = PL.CHAPTERS[nc], cs = chStars(nc);
-  $('#muralCard').innerHTML = `<h2>${TAB_ICO.book}${esc(t('rec.mosaic'))}</h2><p class="sub">${esc(t('rec.mosaicSub'))}</p>${muralHtml(false)}`;
   $('#stageCard').innerHTML = `<h2>${SVG.book}${esc(t('stages'))}</h2><p class="sub">${esc(t('stagesSub', { n: PL.CHAPTERS.length * PL.PER }))}<span class="chip">★ ${totalStars()} / ${PL.CHAPTERS.length * PL.PER * 3}</span></p>
-    <div class="chbar banner">${chArt(CH.id, 'big')}<div class="bnr"><span class="ci" style="background:${CH.color}">${nc + 1}</span><div style="flex:1;min-width:0"><b>${esc(t('ch.' + CH.id))}</b><small>${esc(t('chd.' + CH.id))}</small><div class="prog"><i style="width:${cs.clear / PL.PER * 100}%"></i></div></div></div></div>
+    <div class="chbar banner">${chArt(CH.id, 'big')}<div class="bnr"><span class="ci">${nc + 1}</span><div style="flex:1;min-width:0"><b>${esc(t('ch.' + CH.id))}</b><small>${esc(t('chd.' + CH.id))}</small><div class="prog"><i style="width:${cs.clear / PL.PER * 100}%"></i></div></div></div></div>
     <div class="row" style="margin:0 0 12px"><button class="btn pri wide" id="hCont" type="button">${SVG.play}${esc(t('stageN', { c: nc + 1, n: ni + 1 }))}</button></div>
     <div class="chgrid">${PL.CHAPTERS.map((ch, c) => { const o = chOpen(c), x = chStars(c); return `<button class="chb art${o ? '' : ' lock'}" type="button" data-ch="${c}" style="--cc:${ch.color}">${chArt(ch.id)}<span class="cbadge" style="background:${ch.color}">${o ? c + 1 : '🔒'}</span><span class="cn">${esc(t('ch.' + ch.id))}</span><span class="cp"><i style="width:${x.clear / PL.PER * 100}%;background:${ch.color}"></i></span></button>`; }).join('')}</div>`;
   const FD = ['easy', 'normal', 'hard', 'order', 'expert'];
@@ -362,9 +364,9 @@ function renderHome() {
   // events
   document.querySelectorAll('#htabs button').forEach(b => b.onclick = () => { homeTab = b.dataset.p; if (homeTab !== 'rec' && homeTab !== 'me') { S.tab = homeTab; save(); } SFX.tap(); document.querySelectorAll('#htabs button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.hpanel').forEach(p => p.classList.toggle('on', p.dataset.p === homeTab)); if (isPhone()) scrollTo({ top: 0 }); });
   document.querySelectorAll('#dailyCard .lv').forEach(b => b.onclick = () => startDaily(ds, b.dataset.lv));
-  $('#hRank').onclick = $('#hRank2').onclick = () => openRank(ds);
-  $('#hRec').onclick = () => dialog(`<div class="db reccard" style="padding-top:16px">${recHtml()}</div><div class="df"><button class="btn pri" type="button" data-x>${esc(t('close'))}</button></div>`, 'big');
-  $('#hRules2').onclick = openRules; $('#hName').onclick = openSettings;
+  $('#hRank2').onclick = () => openRank(ds);
+  const hg = $('#hGo'); if (hg) hg.onclick = () => startDaily(ds, nextLv);
+  $('#hCal').onclick = () => { homeTab = 'rec'; renderHome(); const c = $('#calCard'); if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
   const hr = $('#hRules'); if (hr) hr.onclick = openRules;
   $('#hCont').onclick = () => startStage(nc, ni);
   document.querySelectorAll('#stageCard .chb').forEach(b => b.onclick = () => openStages(+b.dataset.ch));
@@ -372,6 +374,7 @@ function renderHome() {
   document.querySelectorAll('#fShape .shb').forEach(b => b.onclick = () => { freeSel.shape = b.dataset.s; SFX.tap(); document.querySelectorAll('#fShape .shb').forEach(x => x.classList.toggle('on', x === b)); });
   $('#fGo').onclick = () => { S.free = { diff: freeSel.diff, shape: freeSel.shape }; save(); startFree(); };
   $('#taGo').onclick = startTA;
+  const rr = $('#recRank'); if (rr) rr.onclick = () => openRank(ds);
   document.querySelectorAll('#meCard [data-me]').forEach(b => b.onclick = () => { const k = b.dataset.me; if (k === 'rank') openRank(ds); else if (k === 'rules') openRules(); else if (k === 'set' || k === 'name') openSettings(); else location.href = $('.top a.home').href; });
 }
 function renderCal() {
@@ -454,7 +457,7 @@ function openStages(c0) {
     $('#stTabs').innerHTML = PL.CHAPTERS.map((ch, k) => `<button type="button" data-c="${k}" class="${k === c ? 'on' : ''}${chOpen(k) ? '' : ' lock'}"><i style="background:${ch.color}">${chOpen(k) ? k + 1 : '🔒'}</i>${esc(t('ch.' + ch.id))}</button>`).join('');
     const ch = PL.CHAPTERS[c], o = chOpen(c), x = chStars(c);
     const [nc, ni] = nextStage();
-    $('#stBody').innerHTML = `<div class="chbar banner">${chArt(ch.id, 'big')}<div class="bnr"><span class="ci" style="background:${ch.color}">${c + 1}</span><div style="flex:1;min-width:0"><b>${esc(t('ch.' + ch.id))}</b><small>${esc(t('chd.' + ch.id))} · ${esc(DIFF_NAME(ch.diff))}</small><div class="prog"><i style="width:${x.clear / PL.PER * 100}%"></i></div></div><span class="chip">★ ${x.stars}</span></div></div>
+    $('#stBody').innerHTML = `<div class="chbar banner">${chArt(ch.id, 'big')}<div class="bnr"><span class="ci">${c + 1}</span><div style="flex:1;min-width:0"><b>${esc(t('ch.' + ch.id))}</b><small>${esc(t('chd.' + ch.id))} · ${esc(DIFF_NAME(ch.diff))}</small><div class="prog"><i style="width:${x.clear / PL.PER * 100}%"></i></div></div><span class="chip">★ ${x.stars}</span></div></div>
       ${o ? '' : `<p class="note">🔒 ${esc(t('lockNote', { n: PL.NEED, c }))}</p>`}
       <div class="stgrid">${Array.from({ length: PL.PER }, (_, i) => { const s = PZ[ch.id + ':' + i] || 0, op = stOpen(c, i), sh = STAGES && STAGES.chapters[c] ? E.decode(STAGES.chapters[c][i]).shape : null; return `<button type="button" class="stb${op ? '' : ' lock'}${s ? ' got' : ''}${nc === c && ni === i && !s ? ' next' : ''}" data-i="${i}" ${op ? '' : 'disabled'} style="--cc:${ch.color}">${sh && op ? `<span class="sth">${shapeSvg(sh, 26)}</span>` : ''}<b>${op ? i + 1 : '🔒'}</b><small>${'★'.repeat(s)}<i>${'★'.repeat(3 - s)}</i></small></button>`; }).join('')}</div>
       <p class="note">${esc(t('starNote'))}</p>`;
