@@ -349,12 +349,12 @@ let WINFO = { version: 4 };
 //      as two planes — both only to gzip better)  7: quant (the stored values × quant = weights in 1/32 disc)
 //   8-13: Multi-ProbCut sigma A, B, C (float32)  14-15: reserved
 // Older files (no header) are recognised by their size, the number of phases given by the caller (weights.json: 30).
-function decodeV5(arr) {
+function decodeV5(arr, out) {   // out: an Int16Array of the weights' length to decode into (the engine's own memory, wasmTarget), or none: a new one
   const H = arr[2], nph = arr[3], set = String.fromCharCode(arr[4]), next = arr[5], flags = arr[6], q = arr[7] || 1;
   if (!SETS[set] || next < 0 || next > NEXT_MAX || nph < 1 || nph > 64) throw new Error('weights header: ' + [nph, set, next].join(' '));
   const f32 = new Float32Array(new Int16Array([arr[8], arr[9], arr[10], arr[11], arr[12], arr[13]]).buffer);
   const n = arr.length - H, per = n / nph;
-  let w = new Int16Array(n);
+  let w = out && out.length === n ? out : new Int16Array(n);
   if (flags & 2) {   // byte planes: low bytes of all the values, then the high bytes
     const b = new Uint8Array(arr.buffer, arr.byteOffset + 2 * H, 2 * n);
     for (let i = 0; i < n; i++) w[i] = b[i] | (b[n + i] << 8);
@@ -365,7 +365,7 @@ function decodeV5(arr) {
 }
 function setWeights(arr, nphase) {
   if (arr.length > 16 && arr[0] === 0x5652 && arr[1] === 5) {
-    const d = decodeV5(arr);
+    const d = decodeV5(arr, wasmTarget(arr.length - arr[2]));
     W = d.w; NPHASE = d.nphase;
     if (PATTERN_SET !== d.set) setupPatterns(SETS[d.set], d.set);
     USE_EXT = d.next; PHASE_SIZE = EXT_OFF + 64 * d.next + 1;
@@ -749,13 +749,29 @@ let WX = null, WON = false;
     if (WX.set_end) WX.set_end(END_SW);   // (a search that reaches the end of the game: exact solver below END_SW empties — engine.c)
   } catch (e) { WX = null; }
 })();
+// (2026-12-02) the weights (24M values, 48 MB) are decoded straight into the engine's memory, and the JS evaluator reads them
+// there (W is a view of it): before, the worker held them three times — the message, the decoded copy (W) and the engine's
+// copy — and the page has two such workers, too much for an iPhone with 4 GB (the page was closed: 「このページを開けません」).
+// Only the engine of one thread (engine.wasm: its memory grows only in w_alloc, so the view stays valid); the threads'
+// shared memory keeps the copy below.
+let WP = 0, WN = 0;
+function wfix() { if (WP && WX && W && W.buffer !== WX.memory.buffer) W = new Int16Array(WX.memory.buffer, WP, WN); }   // (the memory grew: a new view)
+function wasmTarget(n) {
+  WP = 0;
+  try {
+    if (!WX || !WX.w_alloc || (typeof SharedArrayBuffer === 'function' && WX.memory.buffer instanceof SharedArrayBuffer)) return null;
+    const wp = WX.w_alloc(n);
+    if (!wp) return null;
+    WP = wp; WN = n; return new Int16Array(WX.memory.buffer, wp, n);
+  } catch (e) { WP = 0; return null; }
+}
 function wasmWeights() {
   WON = false;
   if (!WX || !W) return;
   // (v5) engine.c keeps the weights in memory it grows to their size (w_alloc); before, a fixed table of w_max()
   const wp = WX.w_alloc ? WX.w_alloc(W.length) : W.length <= WX.w_max() ? WX.w_ptr() : 0;
   if (!wp) return;
-  new Int16Array(WX.memory.buffer, wp, W.length).set(W);
+  if (!(WP && wp === WP && W.buffer === WX.memory.buffer && W.byteOffset === wp)) { WP = 0; new Int16Array(WX.memory.buffer, wp, W.length).set(W); }
   new Int32Array(WX.memory.buffer, WX.tab_ptr(0), NINST).set(I_OFF.subarray(0, NINST));
   new Int32Array(WX.memory.buffer, WX.tab_ptr(1), 65).set(SQ_START);
   new Int32Array(WX.memory.buffer, WX.tab_ptr(2), SQ_START[64]).set(SQI.subarray(0, SQ_START[64]));
@@ -1496,8 +1512,17 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API;
 
 // ---- worker glue
 if (typeof self !== 'undefined' && typeof self.postMessage === 'function' && typeof window === 'undefined' && typeof module === 'undefined') {
-  self.onmessage = (ev) => {
+  // (2026-12-02) the page may send the weights as the gzip file (m.gz): unpacked here, and the messages that come meanwhile
+  // (a search the page held until the weights were sent) wait for them, in order
+  const gunzip = gz => new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  let wPend = null, wWait = 0;
+  const handle = (ev) => {
     const m = ev.data;
+    wfix();
+    if (m.type === 'weights' && m.gz) {
+      return gunzip(m.gz).then(buf => { setWeights(new Int16Array(buf), m.nphase); self.postMessage({ type: 'weightsLoaded' }); },
+        e => { self.postMessage({ type: 'weightsLoaded', failed: String(e && e.message || e) }); });
+    }
     if (m.type === 'weights') {
       setWeights(new Int16Array(m.buffer), m.nphase);
       self.postMessage({ type: 'weightsLoaded' });
@@ -1513,6 +1538,12 @@ if (typeof self !== 'undefined' && typeof self.postMessage === 'function' && typ
     } else if (m.type === 'mpc') Object.assign(MPC, m.params);
     else if (m.type === 'book') setBook(m.book);
     else if (m.type === 'clear') clearTT();
+  };
+  const done = () => { if (--wWait === 0) wPend = null; };
+  self.onmessage = (ev) => {
+    if (wPend) { wWait++; wPend = wPend.then(() => handle(ev)).catch(e => { setTimeout(() => { throw e; }); }).then(done); return; }
+    const r = handle(ev);
+    if (r && typeof r.then === 'function') { wWait++; wPend = r.then(done, done); }
   };
 }
 })(typeof self !== 'undefined' ? self : globalThis);
