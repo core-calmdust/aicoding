@@ -570,7 +570,7 @@
     updNav();
     document.querySelectorAll('#updRow [data-g]').forEach(b => { b.onclick = () => flyOpen(b.dataset.g, b.querySelector('img')); });
     document.querySelectorAll('#updRow [data-tab]').forEach(b => { b.onclick = () => go(b.dataset.tab); });
-    renderFilter(); renderGrid();
+    renderFilter(); renderGrid(); renderRecent();
     renderProfile(); renderToday();
   }
   /* phones: a one-line updates ticker (#updLine, fixed above the tab bar by CSS ≤760px, on every tab but the map / きせかえ):
@@ -724,6 +724,20 @@
   const MU_BADGE = '<span class="badge museum">MUSEUM</span>';
   function visibleMu() { const q = norm(gQ.trim()); return MU_GAMES.filter(g => (gCat === 'all' || gCat === 'hist') && (!q || norm([g.mu, ...Object.values(g.name), 'museum', t('cat.hist')].join('|')).includes(q))); }
   function openMu(k) { if (window.AtlasSfx) try { AtlasSfx.tap(); } catch (x) {} muEx = k; go('gallery'); }
+  /* 最近遊んだゲーム (2026-12-01): the boards opened by a tap (not the ‹ › steps), newest first, on top of the home — one tap back to them.
+     Seeded once from the games played on the table (W.plays). */
+  const RECENT = 'atlas-recent';
+  const recentGet = () => { try { const a = JSON.parse(localStorage.getItem(RECENT)); if (Array.isArray(a)) return a.filter(id => A_.GAMES.some(g => g.id === id)); } catch (e) {}
+    return Object.entries(W.plays || {}).sort((a, b) => (b[1].n || 0) - (a[1].n || 0)).map(x => x[0]).filter(id => A_.GAMES.some(g => g.id === id)).slice(0, 8); };
+  function recentPush(id) { if (!A_.GAMES.some(g => g.id === id)) return; const a = [id, ...recentGet().filter(x => x !== id)].slice(0, 8); try { localStorage.setItem(RECENT, JSON.stringify(a)); } catch (e) {} }
+  function renderRecent() {
+    const el = $('recent'); if (!el) return;
+    const list = recentGet().slice(0, isPhone() ? 4 : 6).map(id => A_.GAMES.find(g => g.id === id));
+    el.hidden = !list.length; if (!list.length) { el.innerHTML = ''; return; }
+    el.innerHTML = `<h3 class="rch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>${esc(t('rc.h'))}</h3>
+      <div class="rcl">${list.map(g => `<button class="rci" data-g="${g.id}" style="--c:${g.color}"><span class="art">${artImg(g)}</span><span class="n">${esc(gname(g))}</span><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`).join('')}</div>`;
+    el.querySelectorAll('[data-g]').forEach(b => { b.onclick = () => flyOpen(b.dataset.g, b.querySelector('img')); });
+  }
   function renderGrid() {
     const list = visibleGames(), mus = visibleMu();
     const rnd = list.length ? `<button type="button" class="ic rnd" id="rndTile" style="--c:#8d6bff" aria-label="${esc(t('rnd.n'))}"><span class="art">${RND_SVG}<img class="rimg" alt="" decoding="async" hidden></span>
@@ -953,8 +967,10 @@
     if (L && !L.loaded(id)) { const tok = ++openTok; document.body.classList.add('lz-wait'); return L.need(id).then(() => { document.body.classList.remove('lz-wait'); if (tok === openTok) openBoard0(id, push, flown); }); }
     ++openTok; openBoard0(id, push, flown); return Promise.resolve();
   }
+  let stepNav = false;   // (the ‹ › steps don't count as 最近遊んだ)
   function openBoard0(id, push = true, flown = false, relang = false) {
     const g = A_.GAMES.find(x => x.id === id); if (!g) return;
+    if (!relang && !stepNav && !$('bv').classList.contains('playing')) recentPush(id);
     if (!$('bv').classList.contains('on')) bvDrawer = 0;   // freshly opened: the default (settings) card
     const back = $('bv').classList.contains('playing');   // coming back from a game / the rules on the table
     if (relang) { renderPlace(); return bvCard(g, id, push, false); }   // the language changed: only the card and the labels are rebuilt (the board stays)
@@ -2646,7 +2662,7 @@
     const bv = $('bv'); if (!bv.classList.contains('on') || bv.classList.contains('playing') || bv.classList.contains('rules') || !bvGame) return;
     const list = A_.byUpdate(), i = list.findIndex(g => g.id === bvGame.id); if (i < 0) return;
     const g = list[(i + d + list.length) % list.length];
-    openBoard(g.id, true);
+    stepNav = true; openBoard(g.id, true).finally(() => { stepNav = false; });
   }
   $('bvPrev').onclick = () => stepBoard(-1); $('bvNext').onclick = () => stepBoard(1);
   document.addEventListener('keydown', e => {
