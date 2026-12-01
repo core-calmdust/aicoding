@@ -28,7 +28,7 @@
   const LAT0 = 72.5;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const load = src => new Promise(res => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = res; document.head.appendChild(s); });
-  let dataP = null, fineP = null;
+  let dataP = null, fineP = null, want = null;
   const ensure = () => dataP || (dataP = Promise.all([window.ATLAS_MAP_DATA ? 0 : load('mapdata.js?v=' + V), window.HISTORIA_MAP ? 0 : load('historia/map.js?v=6')]));
   const masks = {};
   function mask(M, key) {
@@ -282,8 +282,12 @@
   /* ---------- chips + list ---------- */
   function renderChips() {
     const n = k => games().filter(g => k === 'all' || regionOf(home(g)) === k).length;
-    el.chips.innerHTML = REG.map(k => `<button type="button" class="chip cat" data-r="${k}" aria-pressed="${reg === k}">${esc(u(k))}<em>${n(k)}</em></button>`).join('');
+    // (2026-12-01) 旅のパスポート (stamps.js): its button at the end of the chips, the stamps collected / all
+    const sb = window.AtlasStamps && AtlasStamps.count ? AtlasStamps.count() : null;
+    el.chips.innerHTML = REG.map(k => `<button type="button" class="chip cat" data-r="${k}" aria-pressed="${reg === k}">${esc(u(k))}<em>${n(k)}</em></button>`).join('')
+      + (sb && sb.all ? `<button type="button" class="chip amsb" data-sb="1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2.5" fill="#2f5aa8"/><circle cx="12" cy="10.5" r="3.6" fill="none" stroke="#ffd25a" stroke-width="1.5"/><path d="M8.4 10.5h7.2M12 6.9v7.2" stroke="#ffd25a" stroke-width="1.2"/><rect x="9" y="16.2" width="6" height="1.5" rx=".75" fill="#ffd25a"/></svg>${esc(sb.t)}<em dir="ltr">${sb.got}/${sb.all}</em></button>` : '');
     el.chips.querySelectorAll('[data-r]').forEach(b => b.onclick = () => setReg(b.dataset.r));
+    const sbb = el.chips.querySelector('[data-sb]'); if (sbb) sbb.onclick = () => AtlasStamps.open(reg === 'all' ? null : reg);
   }
   function renderList() {
     const list = games().filter(g => reg === 'all' || regionOf(home(g)) === reg)
@@ -389,13 +393,18 @@
     const ld = sec.querySelector('#amLoad'); ld.textContent = u('load'); ld.hidden = !!window.ATLAS_MAP_DATA;
     ensure().then(() => {
       if (!host || !host.isConnected) return; ld.hidden = true;
-      el.pins.innerHTML = games().map(g => `<button type="button" class="ampin" data-g="${g.id}" style="--c:${g.color}" aria-label="${esc(ctx.gname(g))}" title="${esc(ctx.gname(g))}">${ctx.art(g)}</button>`).join('');
+      const stp = id => window.AtlasStamps && AtlasStamps.has(id);   // (旅のパスポート: a played game's pin wears a little stamp)
+      el.pins.innerHTML = games().map(g => `<button type="button" class="ampin${stp(g.id) ? ' st' : ''}" data-g="${g.id}" style="--c:${g.color}" aria-label="${esc(ctx.gname(g))}" title="${esc(ctx.gname(g))}">${ctx.art(g)}</button>`).join('');
       if (!view) { view = home0(); }
+      if (want && REG.includes(want)) { reg = want; sel = null; }   // (the passport's 地図で見る: open on its page's region)
       view = clamp(view); renderChips(); renderList(); info(); draw();
+      if (want) { const k = want; want = null; if (k !== 'all') setReg(k); }
       if (!fineP) fineP = load('historia/map-fine.js?v=6').then(redraw);
     });
   }
   window.AtlasMap = { render, regionOf, REG,
     label: (k, l) => (UI[l] || UI.en)[k] || UI.en[k],   // (the region chips' names, for the stories' shelf)
-    pick: id => { if (!host || !host.isConnected || !D(id)) return false; select(id); return true; } };   // (another room asks: show this game)
+    pick: id => { if (!host || !host.isConnected || !D(id)) return false; select(id); return true; },   // (another room asks: show this game)
+    region: k => { want = k; },   // (the next time the map opens: on this region — 旅のパスポート's 地図で見る)
+    data: () => window.ATLAS_MAP_DATA ? Promise.resolve() : (ensure(), dataP) };   // (the games' places, for 旅のパスポート)
 })();

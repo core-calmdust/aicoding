@@ -317,7 +317,7 @@
 .msnf .b.on{transform:none;opacity:1}.msnf .b.out{transform:translateX(120%);opacity:0;transition:transform .35s ease-in,opacity .35s}
 .msnf .b::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.85) 45%,transparent 60%);transform:translateX(-120%);animation:msShine 1.1s .45s ease-out forwards;pointer-events:none}
 @keyframes msShine{to{transform:translateX(120%)}}
-.msnf .pic{flex:none;width:46px;height:46px;animation:msNfPop .6s .25s cubic-bezier(.3,1.6,.5,1) both}.msnf .pic svg{width:100%;height:100%}
+.msnf .pic{flex:none;width:46px;height:46px;animation:msNfPop .6s .25s cubic-bezier(.3,1.6,.5,1) both}.msnf .pic svg{width:100%;height:100%}.msnf .pic img{width:100%;height:100%;object-fit:contain}
 @keyframes msNfPop{from{transform:scale(.3) rotate(-30deg)}to{transform:none}}
 .msnf .tx{flex:1;min-width:0;line-height:1.3;display:flex;flex-direction:column}.msnf .k{font-size:11px;font-weight:900;letter-spacing:.08em;color:#e09a00}
 .msnf .n{font-size:14.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -503,15 +503,16 @@
   }
   function nextNote() {
     if (nOn || !nq.length) return; nOn = true;
-    const [k, m] = nq.shift(), x = X(), esc = C.esc;
+    const it = nq.shift(), x = X(), esc = C.esc, own = !Array.isArray(it), [k, m] = own ? [] : it;
     if (!nHost) { nHost = document.createElement('div'); nHost.className = 'msnf'; document.body.appendChild(nHost); }
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'b'; b.setAttribute('role', 'status');
-    b.innerHTML = `<span class="pic">${HOSHI}</span><span class="tx"><span class="k">${esc(x.nf)}</span><span class="n">${m.ic} ${esc(m.tx)}</span></span><span class="c">${m.coins ? `<i>¢</i>+${m.coins.toLocaleString()}` : '🎁'}</span>`;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'b' + (own && it.cls ? ' ' + it.cls : ''); b.setAttribute('role', 'status');
+    b.innerHTML = own ? `<span class="pic">${it.pic}</span><span class="tx"><span class="k">${esc(it.k)}</span><span class="n">${esc(it.n)}</span></span>${it.c ? `<span class="c">${it.c}</span>` : ''}`
+      : `<span class="pic">${HOSHI}</span><span class="tx"><span class="k">${esc(x.nf)}</span><span class="n">${m.ic} ${esc(m.tx)}</span></span><span class="c">${m.coins ? `<i>¢</i>+${m.coins.toLocaleString()}` : '🎁'}</span>`;
     nHost.appendChild(b); try { C.sfx('coin'); } catch (e) {}
     requestAnimationFrame(() => requestAnimationFrame(() => b.classList.add('on')));
     let gone = false; const hide = () => { if (gone) return; gone = true; b.classList.add('out'); setTimeout(() => { b.remove(); nOn = false; nextNote(); }, 380); };
     const tm = setTimeout(hide, 4600);
-    b.onclick = () => { clearTimeout(tm); hide(); try { C.sfx('tap'); } catch (e) {} open(k); };
+    b.onclick = () => { clearTimeout(tm); hide(); try { C.sfx('tap'); } catch (e) {} if (own) { if (it.go) it.go(); } else open(k); };
   }
   // a page / view opened in the portal (the map, NEW, gacha, rules on the table, a Historia …)
   function page(name) {
@@ -527,5 +528,7 @@
     const x = X(), done = w.L.filter(m => m.ok).length, got = !!s.M.c[w.all.id];
     return { g: w.g, done, frame: w.f, got, left: w.left, can: s.n.wk, tx: { h: x.wkG, b: x.wkX2b, sub: got ? x.wkDone : fill(x.wkHome, { a: done }), left: fill(x.left, { n: w.left }), go: x.title } };
   }
-  window.AtlasMissions = { init(ctx) { C = ctx; sync(); }, page, sync, open, show, week };
+  // another module's banner in the same queue (旅のスタンプ帳, atlas/stamps.js): { pic (html), k, n, c (html, optional), cls, go }
+  function toast(t) { if (!C || !t) return; css(); nq.push(t); nextNote(); }
+  window.AtlasMissions = { init(ctx) { C = ctx; sync(); }, page, sync, open, show, week, toast };
 })();
