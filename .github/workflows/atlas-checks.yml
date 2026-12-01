@@ -1,0 +1,30 @@
+# 世界のボドゲ大百科・ゲームのページの自動チェック（2026-12-01）。PR ごとに:
+#  1) ?v= の上げ忘れ（tools/check-v.js）: 中身が変わったのに、読んでいる側の ?v= が変わっていないファイルを見つける
+#  2) ひと通り開けるか（tools/smoke.mjs）: ポータルと主なゲームのページをヘッドレスの Chrome で開き、ページのエラーを見る
+name: atlas checks
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: ?v= の上げ忘れ
+        run: node tools/check-v.js "origin/${{ github.base_ref }}"
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: puppeteer-core
+        run: npm i --no-save --no-package-lock puppeteer-core@24.10.0
+      - name: ページを開く
+        run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 2
+          CHROME=$(command -v google-chrome || command -v chromium) node tools/smoke.mjs http://localhost:8000/

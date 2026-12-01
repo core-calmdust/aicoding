@@ -979,3 +979,9 @@
 - まいにち数独（すぴーど数独）・さんすうクロス・ひとふでラインはコインを共有する。ガチャの値段（1回 1,000・10連 9,000）、かぶりの払い戻し、実績・図鑑・ランキング・スタンプの報酬、連続日数ボーナス、初回10連無料の判定と記録は `shared/gacha-econ.js`（`window.AtlasGachaEcon`）だけに書き、各ゲームはそれを読む。ゲームの中に数字を直書きしない。
 - 初回10連無料はゲームごとに1回（図鑑が別のため）。記録はゲームの保存に `f10`（キャラIDに依存しない）。同期がある場合は `GE.free10.merge` でマージ。
 - 表・使い方：`claude/everyday-sudoku-economy.md`。
+
+## PR ごとの自動チェック（2026-12-01）
+- `.github/workflows/atlas-checks.yml` が main 向けの PR で2つ動く。①`node tools/check-v.js origin/main`：中身が変わったのに、読んでいる側の `?v=` がどれも変わっていないファイルを見つけて止める。②`tools/smoke.mjs`：ポータル（トップ・#games・#museum）と将棋・チェス・リバーシ・囲碁・数独・麻雀をヘッドレス Chrome で開き、ページのエラー（捕まらなかった例外）と一覧の並びを見る。外のサイトへの通信は止めて見る。
+- Service Worker の本体（`sw.js`・`coi-sw.js`）は ?v= の確認から外す（ブラウザが更新の確認のたびに読み直すため）。`importScripts` で読む `shared/mt-sw.js` は確認する。
+- 手元でも同じ：`node tools/check-v.js origin/main`、`python3 -m http.server 8000` のあと `CHROME=… node tools/smoke.mjs http://localhost:8000/`（puppeteer-core が要る）。
+- 新しい主なページを足したら `tools/smoke.mjs` の PAGES にも足す。
