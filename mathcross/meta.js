@@ -257,7 +257,7 @@ function profileHtml() {
   </div>`;
 }
 function wireProfile(host) {
-  host.querySelector('#pfAv').onclick = () => { SFX.tap(); openZukan(); };
+  host.querySelector('#pfAv').onclick = () => { SFX.tap(); const m = myIcon().replace(/^m:/, ''); if (m && CH[m] && window.SharedTalk) talk(CH[m].i, host.querySelector('#pfAv img, #pfAv svg') || host.querySelector('#pfAv'), true); else openZukan(); };
   host.querySelector('#pfName').onclick = () => { SFX.tap(); C.openName(); };
   host.querySelector('#pfTitle').onclick = () => { SFX.tap(); openTitles(); };
   host.querySelector('#pfGacha').onclick = () => { SFX.tap(); openGacha(); };
@@ -445,7 +445,7 @@ function pull(n) {
 const CAPC = { N: ['#efe9f7', '#b9b1cc'], R: ['#d4ecff', '#5fb0e8'], SR: ['#f1f4f9', '#9aa6b8'], SSR: ['#fff0b8', '#e09b12'], UR: ['#ffe0f5', '#b07ad6'] };
 /* the reveal of a pull: a close button in the corner; Esc and back close it too */
 const revealX = () => { const ov = $('#greveal'); if (!ov || ov.hidden || ov.querySelector('.grx')) return; const xl = window.SharedCharsI18n ? SharedCharsI18n.t('x', C.lang()) : '×'; ov.insertAdjacentHTML('beforeend', `<button type="button" class="grx" aria-label="${esc(xl)}" title="${esc(xl)}"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>`); ov.querySelector('.grx').onclick = e => { e.stopPropagation(); closeReveal(); }; };
-addEventListener('keydown', e => { const ov = $('#greveal'); if (e.key === 'Escape' && ov && !ov.hidden && ov.classList.contains('on')) { e.preventDefault(); e.stopImmediatePropagation(); closeReveal(); } }, true);
+addEventListener('keydown', e => { const ov = $('#greveal'); if (e.key === 'Escape' && !(window.SharedTalk && SharedTalk.isOpen) && ov && !ov.hidden && ov.classList.contains('on')) { e.preventDefault(); e.stopImmediatePropagation(); closeReveal(); } }, true);
 addEventListener('popstate', () => { const ov = $('#greveal'); if (ov && !ov.hidden && ov.classList.contains('on')) closeReveal(); }, true);
 function reveal(out, top) {
   const ov = $('#greveal'), [c1, c2] = CAPC[top], rare = top === 'SSR' || top === 'UR';
@@ -460,6 +460,7 @@ function reveal(out, top) {
     setTimeout(() => {
       ov.innerHTML = `${rays}<div class="gcards${out.length > 1 ? ' ten' : ''}">${out.map((o, k) => o.s ? `<div class="gcard r-${o.r} skin" style="animation-delay:${k * .09}s"><i class="tape"></i><div class="ic"><img src="${SSK.thumb(o.s)}" alt=""></div>${rar(o.r)}<b>${esc(SSK.name(o.s, C.lang()))}</b><button type="button" class="try" data-try="${o.s}">${esc(SharedCharsI18n.t('sk.try', C.lang()))}</button>${o.isNew ? '<span class="new">NEW</span>' : `<span class="dup">${esc(t('ga.dup', { n: fmtN(o.refund) }))}</span>`}</div>` : `<div class="gcard r-${o.r}" style="animation-delay:${k * .09}s"><i class="tape"></i><div class="ic">${chImg(o.id)}</div>${rar(o.r)}<b>${esc(chName(o.id))}</b><small class="ct">${esc(chTitle(o.id))}</small>${o.isNew ? '<span class="new">NEW</span>' : `<span class="dup">${esc(t('ga.dup', { n: fmtN(o.refund) }))}</span>`}${(o.r === 'SSR' || o.r === 'UR') && out.length === 1 ? '<svg class="maru" viewBox="0 0 100 100"><path d="M50 8C20 6 6 30 8 54s26 40 50 38 36-22 34-46S70 4 40 10" fill="none" stroke="#d0543d" stroke-width="3.4" stroke-linecap="round" pathLength="1"/></svg>' : ''}</div>`).join('')}</div><div class="gbtns gr"><button type="button" class="btn" id="grSet">${esc(t('ga.set'))}</button><button type="button" class="btn pri" id="grOk">OK</button></div>`;
       $('#grOk').onclick = closeReveal; revealX();
+      $$('#greveal .gcard').forEach((c, k) => { const o = out[k]; if (o && !o.s && CH[o.id]) { c.style.cursor = 'pointer'; c.onclick = e => { if (e.target.closest('button')) return; e.stopPropagation(); talk(CH[o.id].i, c.querySelector('.ic')); }; } });
       const chs2 = out.filter(o => !o.s);
       $('#grSet').onclick = () => { const best = chs2.reduce((a, o) => RORD.indexOf(o.r) < RORD.indexOf(a.r) ? o : a, chs2[0]); setIcon(best.id); SFX.good(); closeReveal(); };
       if (!chs2.length) $('#grSet').hidden = true;
@@ -480,6 +481,12 @@ function closeReveal() {
 
 /* ---------------- the character catalogue ---------------- */
 let zkMode = 'mine', zkRar = 'all', zkSel = '';
+/* tap a character and it talks (shared/chars/talk.js) */
+function talk(i, from, withBook) {
+  if (!window.SharedTalk || !SC || !SC.ok(i)) return;
+  SharedTalk.open(i, { from, lang: C.lang(), name: C.playerName ? C.playerName() : '', coins: wallet().pts, streak: (S.login && S.login.n) || 0, sound: () => !!S.set.snd,
+    actions: withBook ? [[SharedCharsI18n.t('talk.book', C.lang()), () => openZukan()]] : [] });
+}
 function openZukan() {
   if (!RO.length) { toast(t('rkOff')); return; }
   dialog(`<div class="dh"><h3>${esc(t('zukan'))}</h3></div><div class="tabs" id="zkTabs"></div><div class="db" id="zkBody"></div><div class="df"><button class="btn" type="button" id="zkGa">${esc(t('gacha'))}</button><button class="btn pri" type="button" data-x>${esc(t('close'))}</button></div>`, 'big zk-dlg', () => C.refresh());
@@ -502,6 +509,7 @@ function openZukan() {
         ${ids.length ? `<div class="zk mx">${ids.map(id => MXC()[id] > 0 ? `<button type="button" data-id="${id}" class="r-${rarityOf(id)}${'m:' + id === cur ? ' eq' : ''}${id === zkSel ? ' sel' : ''}" title="${esc(chName(id))}">${chImg(id)}${MXC()[id] > 1 ? `<span class="cnt">×${MXC()[id]}</span>` : ''}</button>` : `<button type="button" disabled class="sil">${chImg(id)}<span class="no">${SC.bookNo(CH[id].i)}</span></button>`).join('')}</div>` : `<p class="note" style="text-align:center">${esc(t('zk.none'))}</p>`}`;
     }
     $('#zkBody').innerHTML = body;
+    { const zi = $('#zkBody .zdet .ic'); if (zi && CH[zkSel]) { zi.style.cursor = 'pointer'; zi.onclick = () => talk(CH[zkSel].i, zi); } }
     $$('#zkTabs button').forEach(b => b.onclick = () => { zkMode = b.dataset.k; SFX.tap(); draw(); });
     $$('#zkBody .chips button').forEach(b => b.onclick = () => { zkRar = b.dataset.r; SFX.tap(); draw(); });
     $$('#zkBody .zk button[data-id]').forEach(b => b.onclick = () => { zkSel = b.dataset.id; SFX.tap(); draw(); $('#zkBody').scrollTop = 0; });
