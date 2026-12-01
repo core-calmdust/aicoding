@@ -960,3 +960,9 @@ body.night .stampcard .sv{color:#ffd28a}
 .gatabs button.on{background:var(--accent,#ff8fb6);color:#fff}
 .gcard.skin .ic img{width:100%;height:100%;object-fit:cover;border-radius:10px;display:block}
 .gcard .try{margin-top:4px;border:0;border-radius:10px;padding:4px 8px;font-size:12px;font-weight:700;background:var(--surface2);color:var(--ink2);cursor:pointer}
+/* close buttons (2026-12): 44px in every modal header, also on the gacha reveal */
+.sheet .sh .ib.x{width:44px!important;height:44px!important;margin-inline-start:auto}
+.sheet .sh.xonly{justify-content:flex-end;padding:8px 8px 0;position:absolute;top:0;inset-inline-end:0;z-index:3;background:none}
+.sheet{position:relative}
+.greveal .grx{position:fixed;top:max(10px,env(safe-area-inset-top));inset-inline-end:10px;z-index:5;width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;background:rgba(255,255,255,.88);color:#3a3552;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}
+.greveal .grx svg{width:20px;height:20px}

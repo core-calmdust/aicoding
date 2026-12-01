@@ -414,23 +414,36 @@ function setHomeBg(k) { DB.set[hbKey()] = k; if (DB.set.skin) { DB.set.skin = ''
 function openModal(id) {
   const m = $('#' + id); if (m.classList.contains('on')) return;
   m.classList.add('on');
-  try { history.pushState({ modal: id }, ''); } catch (e) {}
+  try { history.pushState({ modal: id, mTop: 'su' + id }, ''); } catch (e) {}
 }
 function closeModals(viaHistory) {
   const on = $$('.modal.on');
   on.forEach(m => m.classList.remove('on'));
-  if (!viaHistory && history.state && history.state.modal) { modalPop = true; history.back(); }
+  if (!viaHistory && history.state && history.state.modal && !/^ssk|^hf|^mc/.test(history.state.mTop || '')) { modalPop = true; window.__mPend = (window.__mPend || 0) + 1; history.back(); }
 }
 let modalPop = false;
 function closeTop() { closeModals(); }
 addEventListener('popstate', () => {
-  if (modalPop) { modalPop = false; return; }
+  if (modalPop) { modalPop = false; window.__mPend = Math.max(0, (window.__mPend || 0) - 1); return; }
+  if ($('#greveal').classList.contains('on')) closeReveal();
   if ($('.modal.on')) { $$('.modal.on').forEach(m => m.classList.remove('on')); modalPopT = performance.now(); }
 });
 let modalPopT = 0;
 $$('.modal').forEach(m => {
   m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) { if (m.dataset.lock && e.target === m) return; closeTop(); } });
 });
+/* every modal gets a close button in its header (the ones written without it: stamps, results, the renewal notice …) */
+const X_SVG = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>';
+function modalX(m) {
+  if (!m || m.dataset.lock || m.querySelector('[data-close]')) return;
+  const sh = m.querySelector('.sheet > .sh'), b = `<button class="ib x" data-close data-i18n-title="close" title="${esc(t('close'))}" aria-label="${esc(t('close'))}">${X_SVG}</button>`;
+  if (sh) sh.insertAdjacentHTML('beforeend', b);
+  else { const sh2 = m.querySelector('.sheet'); if (sh2) { sh2.insertAdjacentHTML('afterbegin', `<div class="sh xonly">${b}</div>`); } }
+  if (!m.dataset.xw) { m.dataset.xw = 1; if (!m.dataset.lockClick) {} }
+}
+$$('.modal').forEach(modalX);
+// the reveal of a pull: a close button too (Esc / back also close it)
+function revealX() { const ov = $('#greveal'); if (!ov.classList.contains('on') || ov.querySelector('.grx')) return; ov.insertAdjacentHTML('beforeend', `<button class="grx" aria-label="${esc(t('close'))}" title="${esc(t('close'))}">${X_SVG}</button>`); ov.querySelector('.grx').onclick = e => { e.stopPropagation(); closeReveal(); }; }
 
 /* ================= screens / routing ================= */
 let screen = 'home', calMonth = null;
@@ -1816,7 +1829,7 @@ function openGacha() {
   const r = RATES.slice().reverse();
   $('#gaBody').innerHTML = `${machineSvg()}<div class="gbal">${COIN}<span id="gaPts">${fmtN(DB.pts)}</span></div>
     <div class="gbtns"><button class="btn" id="ga1">${esc(t('ga.one'))}<small>${COIN}${fmtN(GACHA_COST)}</small></button>${tenBtn()}</div>
-    <p class="note" style="text-align:center">${esc(t('ga.ten.note'))}</p>
+    <p class="note" style="text-align:center">${SC ? SC.nw(esc(t('ga.ten.note'))) : esc(t('ga.ten.note'))}</p>
     <div class="rates">${r.map(([k, p]) => `<span>${rarChip(k)} ${(p * 100).toFixed(1)}%</span>`).join('')}</div>
     <p class="note" style="text-align:center">${esc(t('ga.note'))}</p>
     <div style="display:flex;justify-content:center;margin-top:10px"><button class="btn ghost sm" id="gaZk">${esc(t('zk.title'))} (${ownedCount()}/${bookSize()})</button></div>`;
@@ -1863,7 +1876,7 @@ async function pull(n) {
 }
 function reveal(out, top, fresh) {
   const ov = $('#greveal'); const [c1, c2] = CAPC[top];
-  ov.className = 'greveal on r-' + top;
+  ov.className = 'greveal on r-' + top; setTimeout(revealX, 0);
   const rays = ['SSR', 'UR'].includes(top) ? `<svg class="rays" viewBox="-100 -100 200 200">${Array.from({ length: 16 }, (_, k) => `<path d="M0 0L${(Math.cos(k * Math.PI / 8 - .08) * 100).toFixed(1)} ${(Math.sin(k * Math.PI / 8 - .08) * 100).toFixed(1)}L${(Math.cos(k * Math.PI / 8 + .08) * 100).toFixed(1)} ${(Math.sin(k * Math.PI / 8 + .08) * 100).toFixed(1)}Z" fill="${top === 'UR' ? ['#ff9fd0', '#ffe27a', '#9fe6c4', '#9fcfff'][k % 4] : '#ffe27a'}" opacity=".45"/>`).join('')}</svg>` : '';
   ov.innerHTML = `${rays}<svg class="cap" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="${c2}"/><path d="M6 50a44 44 0 0 0 88 0z" fill="${c1}"/><rect x="6" y="46" width="88" height="8" fill="#fff" opacity=".7"/><ellipse cx="34" cy="30" rx="12" ry="6" fill="#fff" opacity=".55" transform="rotate(-30 34 30)"/>${top === 'UR' ? '<circle cx="50" cy="50" r="44" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="4 6"><animateTransform attributeName="transform" type="rotate" from="0 50 50" to="360 50 50" dur="3s" repeatCount="indefinite"/></circle>' : ''}</svg><div class="tap">${esc(t('ga.tap'))}</div>`;
   let opened = false;
@@ -1874,7 +1887,7 @@ function reveal(out, top, fresh) {
     else if (top === 'SSR') { SFX.rare(); confetti(120, true); } else SFX.pop();
     setTimeout(() => {
       ov.innerHTML = `${rays}<div class="gcards ${out.length > 1 ? 'ten' : ''}">${out.map((o, k) => o.s ? `<div class="gcard r-${o.r} skin" style="animation-delay:${k * .09}s"><div class="ic"><img src="${SSK.thumb(o.s)}" alt=""></div>${rarChip(o.r)}<b>${esc(SSK.name(o.s, LANG))}</b><button class="try" data-try="${o.s}">${esc(SharedCharsI18n.t('sk.try', LANG))}</button>` : `<div class="gcard r-${o.r}" style="animation-delay:${k * .09}s"><div class="ic">${iconSvg(o.id, { still: out.length > 1 && o.r !== 'UR' })}</div>${rarChip(o.r)}<b>${esc(iconName(o.id))}</b>${o.isNew ? '<span class="new">NEW</span>' : `<span class="dup">${esc(t('ga.dup', { n: fmtN(o.refund) }))}</span>`}</div>`).join('')}</div><div class="gbtns" style="position:relative"><button class="btn ghost" id="grSet">${esc(t('ga.seticon'))}</button><button class="btn" id="grOk">OK</button></div>`;
-      $('#grOk').onclick = closeReveal;
+      $('#grOk').onclick = closeReveal; revealX();
       $$('#greveal [data-try]').forEach(b => b.onclick = e => { e.stopPropagation(); const id = b.dataset.try; closeReveal(); closeModals(); setTimeout(() => SSK.tryOn(skinCtx(), id), 60); });
       if (!out.some(o => !o.s)) $('#grSet').hidden = true;
       $('#grSet').onclick = () => { const chs = out.filter(o => !o.s), best = chs.reduce((a, o) => (['N', 'R', 'SR', 'SSR', 'UR'].indexOf(o.r) > ['N', 'R', 'SR', 'SSR', 'UR'].indexOf(a.r) ? o : a), chs[0]); DB.prof.ch = best.id; persist(); if (ON && ON.available && DB.prof.name) ON.profile({ n: DB.prof.name, i: myNum() }).catch(() => {}); toast(esc(t('zk.set.done')), 'msg'); closeReveal(); };
@@ -1920,7 +1933,7 @@ let zkMode = 'mine', zkRar = 'all', zkSel = -1;
 const RORD = ['SP', 'UR', 'SSR', 'SR', 'R', 'N'];
 function openZukan() {
   if (!IC) return;
-  $('#zkTabs').innerHTML = [['mine', t('zk.mine')], ['book', t('zk.book')], ...(SSK ? [['skin', SharedCharsI18n.t('sk.tab.sk', LANG)]] : [])].map(([k, l]) => `<button class="tab ${k === zkMode ? 'on' : ''}" data-k="${k}">${esc(l)}</button>`).join('');
+  $('#zkTabs').innerHTML = [['mine', SharedCharsI18n.t('zk.mine', LANG)], ['book', SharedCharsI18n.t('zk.book', LANG)], ...(SSK ? [['skin', SharedCharsI18n.t('sk.tab.sk', LANG)]] : [])].map(([k, l]) => `<button class="tab ${k === zkMode ? 'on' : ''}" data-k="${k}">${esc(l)}</button>`).join('');
   $$('#zkTabs .tab').forEach(b => b.onclick = () => { zkMode = b.dataset.k; SFX.tap(); openZukan(); });
   if (zkMode === 'skin' && SSK) { const ctx = skinCtx(); $('#zkBody').innerHTML = SSK.bookHtml(ctx); SSK.wireBook($('#zkBody'), ctx, openZukan); openModal('mZukan'); return; }
   let ids = zkRar === 'all' ? (SC ? SC.bookOrder() : [...Array(IC.COUNT_ALL || IC.COUNT).keys()]).filter(id => iconInfo(id).rarity !== 'SP' || DB.ch[id]) : IC.byRarity(zkRar).sort((x, y) => (SC ? SC.bookNo(x) - SC.bookNo(y) : x - y));

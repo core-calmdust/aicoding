@@ -1,4 +1,4 @@
-/* 共通スキンの確認：数独・すぴーど数独・さんすうクロスで、スキンを着たホームを4画面サイズ×明暗で撮り、スキンガチャ（引く→着てみる→このまま着る）を通す。
+/* 共通スキンの確認：数独・すぴーど数独・さんすうクロスで、スキンを着たホームを4画面サイズ×ja/de/ar×明暗で撮り（ひとふでは hitofude/tools/skins.js）、スキンガチャ（引く→着てみる→このまま着る）を通す。
    node tools/shared-skins/check.js OUTDIR */
 const fs = require('fs'), path = require('path');
 let chromium; try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/npm-tools/node_modules/playwright')); }
@@ -9,14 +9,14 @@ const SIZES = [[1920, 1080], [1366, 768], [390, 844], [360, 740]];
 let fails = 0; const ok = (c, m) => { console.log((c ? '  ok  ' : '  NG  ') + m); if (!c) fails++; };
 (async () => {
   const browser = await chromium.launch();
-  for (const [w, h] of SIZES) for (const mode of ['light', 'dark']) {
+  for (const [w, h] of SIZES) for (const L of ['ja', 'de', 'ar']) for (const mode of ['light', 'dark']) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, locale: 'ja-JP', isMobile: w < 500, hasTouch: w < 500 });
     await ctx.route('**/*', route => { const u = new URL(route.request().url()); if (u.host !== 'local.test') return route.abort(); let f = path.join(ROOT, decodeURIComponent(u.pathname)); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f)) return route.fulfill({ status: 404, body: '' }); route.fulfill({ status: 200, body: fs.readFileSync(f), headers: { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' } }); });
     const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
-    const skin = mode === 'light' ? 'spring' : 'fireflies', tag = `${w}x${h}-${mode}`;
+    const skin = mode === 'light' ? 'spring' : 'fireflies', tag = `${w}x${h}-${L}-${mode}`;
     const sk = {}; ['spring', 'fireflies', 'grid', 'fireworks'].forEach(k => { sk[k] = 1; });
     await page.goto('http://local.test/__blank');
-    await page.evaluate(([skin, sk, mode]) => { localStorage.clear(); localStorage.setItem('mainichi-sudoku-v1', JSON.stringify({ pts: 200000, ch: { 0: 1, 12: 1 }, sk, prof: { name: 'テスト', ch: 12 }, mig2: { at: 1, n: 0, coins: 0, rows: {}, gift: -1, seen: 1 }, set: { skin, tod: mode === 'dark' ? 'night' : 'day' }, f10: { id: '2026-12', at: 1 }, seenHelp: 1, seenTut: 1 })); localStorage.setItem('aicoding-mathcross', JSON.stringify({ name: 'テスト', gift: 1, migSeen: 1, mxcMoved: 1, set: { skin: mode === 'dark' ? 'night' : 'paper' }, login: { last: new Date().toISOString().slice(0, 10), n: 1 }, f10: { id: '2026-12', at: 1 } })); localStorage.setItem('aicoding-mathcross-rules-seen', '1'); }, [skin, sk, mode]);
+    await page.evaluate(([skin, sk, mode, L]) => { localStorage.clear(); localStorage.setItem('aicoding-lang', L); localStorage.setItem('mainichi-sudoku-v1', JSON.stringify({ pts: 200000, ch: { 0: 1, 12: 1 }, sk, prof: { name: 'テスト', ch: 12 }, mig2: { at: 1, n: 0, coins: 0, rows: {}, gift: -1, seen: 1 }, set: { skin, tod: mode === 'dark' ? 'night' : 'day' }, f10: { id: '2026-12', at: 1 }, seenHelp: 1, seenTut: 1 })); localStorage.setItem('aicoding-mathcross', JSON.stringify({ name: 'テスト', gift: 1, migSeen: 1, mxcMoved: 1, set: { lang: L, skin: mode === 'dark' ? 'night' : 'paper' }, login: { last: new Date().toISOString().slice(0, 10), n: 1 }, f10: { id: '2026-12', at: 1 } })); localStorage.setItem('aicoding-mathcross-rules-seen', '1'); }, [skin, sk, mode, L]);
     for (const [g, url] of [['sudoku', 'sudoku/?debug'], ['speed', 'speed-sudoku/?debug'], ['mathcross', 'mathcross/']]) {
       await page.goto('http://local.test/' + url); await page.waitForTimeout(1600);
       await page.evaluate(() => document.querySelectorAll('.modal.on').forEach(m => m.classList.remove('on')));
