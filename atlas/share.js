@@ -39,7 +39,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const FONT = '"Zen Maru Gothic","Noto Sans Devanagari","Noto Sans Arabic",system-ui,sans-serif';
   // The share-card Worker (workers/atlas-share/README.md): its address and the Turnstile site key. Both empty = off.
-  const CFG = { api: '', sitekey: '' };
+  const CFG = { api: 'https://atlas-share.boardgameatlas.workers.dev', sitekey: '0x4AAAAAAGbIvb3sJlR1Bw9X' };   // (2026-12-01: on; empty both to stop sending)
 
   // ---- pictures ----
   const load = src => new Promise((res, rej) => { const im = new Image(); im.decoding = 'async'; im.onload = () => res(im); im.onerror = rej; im.src = src; });
