@@ -206,8 +206,15 @@ html.lite .ssk-fx{display:none}
     ov.querySelectorAll('.ssk-pick:not([disabled])').forEach(b => b.onclick = () => { ctx.wear(b.dataset.id); openPicker(ctx); });
     ov.querySelector('[data-ga]').onclick = () => openGacha(ctx);
   }
+  /* the collection's skin tab (each game's 図鑑): every skin, owned ones in colour, the worn one ringed; tap = wear (again = the usual) */
+  function bookHtml(ctx) {
+    style(); const lg = ctx.lang, own = ctx.owned(), cur = ctx.worn(), have = list.filter(id => own[id]).length;
+    const order = ['UR', 'SSR', 'SR', 'R'];
+    return `<p class="ssk-note">${esc(T('sk.note', lg))} · ${esc(T('sk.owned', lg, { n: have, m: list.length }))}</p><div class="ssk-grid"><button class="ssk-pick ${!cur ? 'on' : ''}" data-skw=""><span class="ssk-none"></span><span>${esc(T('sk.none', lg))}</span></button>${list.slice().sort((a, b) => (own[b] ? 1 : 0) - (own[a] ? 1 : 0) || order.indexOf(rarity(a)) - order.indexOf(rarity(b))).map(id => `<button class="ssk-pick ${own[id] ? '' : 'lock'} ${id === cur ? 'on' : ''}" data-skw="${id}" ${own[id] ? '' : 'disabled'}><img src="${thumb(id)}" alt="" loading="lazy"><span><span class="ssk-rar ${rarity(id)}">${rarity(id)}</span> ${own[id] ? esc(name(id, lg)) : '？？？'}</span></button>`).join('')}</div>`;
+  }
+  function wireBook(host, ctx, redraw) { host.querySelectorAll('[data-skw]:not([disabled])').forEach(b => b.onclick = () => { ctx.wear(b.dataset.skw); redraw && redraw(); }); }
   // the worn skin, mirrored for the first paint of any of the games
   const MIRROR = 'shared-skin';
   const mirror = id => { try { localStorage.setItem(MIRROR, id || ''); } catch (e) {} };
-  window.SharedSkins = { list, info, name, rarity, thumb, pic, pool, layer, openGacha, openPicker, tryOn, close, mirror, RATES, V };
+  window.SharedSkins = { list, info, name, rarity, thumb, pic, pool, layer, openGacha, openPicker, tryOn, close, mirror, bookHtml, wireBook, style, RATES, V };
 })();

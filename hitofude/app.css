@@ -736,3 +736,6 @@ body.sskon[data-screen=home] .top .ib{box-shadow:0 2px 8px rgba(0,0,0,.12)}
 @media (max-width:760px){.hwrap>.prof{margin-bottom:14px}}
 @media (max-width:760px){.top .logo{font-size:clamp(20px,6.6vw,28px)}}
 @media (max-width:400px){.top .series{font-size:11px;letter-spacing:.02em;max-width:calc(100vw - 204px)}}
+/* one gacha for characters and skins (2026-12-02): a skin's card */
+.gcard.skin .ic img{width:100%;height:100%;object-fit:cover;border-radius:10px;display:block}
+.gcard .try{margin-top:4px;border:0;border-radius:10px;padding:4px 8px;font-size:12px;font-weight:700;background:rgba(91,106,191,.12);color:inherit;cursor:pointer;font-family:inherit}

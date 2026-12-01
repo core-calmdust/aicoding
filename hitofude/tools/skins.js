@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* ひとふでライン — the shared skins: the gacha tabs and pull buttons stay on screen (4 sizes × ja/de/ar × leaf/night), a skin from a
+/* ひとふでライン — the shared skins (2026-12-02: one gacha for characters and skins, like the atlas): the pull buttons stay on screen (4 sizes × ja/de/ar × leaf/night), a skin from a
    ten-pull can be tried on and worn, it shows on the home only (not while playing), and the settings open the picker.
    node hitofude/tools/skins.js (local server on 8766; screenshots in /home/claude/research/hitofude-skin) */
 const path = require('path');
@@ -13,23 +13,28 @@ const inView = (r, vw, vh) => r && r.width > 0 && r.left >= -1 && r.top >= -1 &&
     const ctx = await b.newContext(o), p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
     await p.addInitScript(([L, th]) => { if (sessionStorage.getItem('i')) return; sessionStorage.setItem('i', 1); localStorage.clear(); localStorage.setItem('aicoding-lang', L);
       localStorage.setItem('aicoding-hitofude', JSON.stringify({ theme: th, name: 'Test', gift: 1, migSeen: 1, login: { last: new Date(Date.now() - 0).toISOString().slice(0, 10), n: 1 }, f10: { id: '2026-12', at: 1 } }));
-      localStorage.setItem('mainichi-sudoku-v1', JSON.stringify({ pts: 30000, prof: { name: 'Test' } })); }, [L, th]);
-    await p.goto('http://localhost:8766/hitofude/', { waitUntil: 'networkidle' }); await p.waitForTimeout(900);
+      localStorage.setItem('mainichi-sudoku-v1', JSON.stringify({ pts: 200000, prof: { name: 'Test' } })); }, [L, th]);
+    await p.goto('http://localhost:' + (process.env.PORT || 8766) + '/hitofude/', { waitUntil: 'networkidle' }); await p.waitForTimeout(900);
     await p.evaluate(() => { const m = document.getElementById('mw'); if (m && !m.hidden) document.querySelector('#mw .btn.go') && document.querySelector('#mw .btn.go').click(); });
     await p.evaluate(() => document.getElementById('pGa').click()); await p.waitForTimeout(500);
     const vw = o.viewport.width, vh = o.viewport.height, R = sel => p.evaluate(s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width }; }, sel);
-    // the chars gacha: the tab row and both pull buttons on screen (scrolled into view inside the modal if needed — a phone may scroll)
-    for (const s of ['.gatabs', '#ga1', '#ga10']) { await p.evaluate(s => { const e = document.querySelector(s); if (e) e.scrollIntoView({ block: 'nearest' }); }, s); const r = await R(s); if (!inView(r, vw, vh)) bad.push(`${nm} ${L} ${th}: char gacha ${s} off screen ${JSON.stringify(r)}`); }
-    const fits = await p.evaluate(() => { const g = document.querySelector('#ga1').getBoundingClientRect(), m = document.getElementById('modal'); return { top: g.top, mScroll: m.scrollTop }; });
+    // the gacha: both pull buttons on screen (scrolled into view inside the modal if needed — a phone may scroll)
+    for (const s of ['#ga1', '#ga10']) { await p.evaluate(s => { const e = document.querySelector(s); if (e) e.scrollIntoView({ block: 'nearest' }); }, s); const r = await R(s); if (!inView(r, vw, vh)) bad.push(`${nm} ${L} ${th}: gacha ${s} off screen ${JSON.stringify(r)}`); }
+    const fits = await p.evaluate(() => { const m = document.getElementById('modal'); return { mScroll: m ? m.scrollTop : 0 }; });
     if (fits.mScroll > 0 && nm.startsWith('pc')) bad.push(`${nm} ${L} ${th}: PC gacha needs scrolling`);
-    if (th === 'leaf') await p.screenshot({ path: `${out}/${nm}-${L}-1chars.png` });
-    await p.evaluate(() => document.getElementById('gaSk').click()); await p.waitForTimeout(500);
-    for (const s of ['.ssk-btn[data-n="1"]', '.ssk-btn[data-n="10"]']) { await p.evaluate(s => { const e = document.querySelector(s); if (e) e.scrollIntoView({ block: 'nearest' }); }, s); const r = await R(s); if (!inView(r, vw, vh)) bad.push(`${nm} ${L} ${th}: skin gacha ${s} off screen ${JSON.stringify(r)}`); }
-    if (th === 'leaf') await p.screenshot({ path: `${out}/${nm}-${L}-2skins.png` });
-    await p.evaluate(() => document.querySelector('.ssk-btn[data-n="10"]').click()); await p.waitForTimeout(900);
+    if (th === 'leaf') await p.screenshot({ path: `${out}/${nm}-${L}-1gacha.png` });
+    // ten-pulls until a skin comes out (about one prize in ten is a skin)
+    let tried = null;
+    for (let k = 0; k < 10 && !tried; k++) {
+      if (!(await p.evaluate(() => !!document.querySelector('#ga10')))) { await p.evaluate(() => { const g = document.getElementById('pGa'); if (g) g.click(); }); await p.waitForTimeout(400); }
+      await p.evaluate(() => { const g = document.querySelector('#ga10'); if (g) g.click(); }); await p.waitForTimeout(1000);
+      await p.evaluate(() => { const g = document.getElementById('greveal'); if (g) g.click(); }); await p.waitForTimeout(800);
+      tried = await p.evaluate(() => { const b = document.querySelector('#greveal [data-try]'); return b ? b.dataset.try : null; });
+      if (!tried) await p.evaluate(() => { const b = document.getElementById('grOk'); if (b) b.click(); });
+    }
+    if (!tried) { bad.push(`${nm} ${L} ${th}: no skin in 10 ten-pulls`); n++; await ctx.close(); continue; }
     if (th === 'leaf') await p.screenshot({ path: `${out}/${nm}-${L}-3result.png` });
-    const tried = await p.evaluate(() => { const b = [...document.querySelectorAll('[data-try]')].sort((x, y) => (y.closest('.ssk-card').className.includes('r-U') || y.closest('.ssk-card').className.includes('r-SS') ? 1 : 0) - 0)[0]; if (!b) return null; const id = b.dataset.try; b.click(); return id; });
-    await p.waitForTimeout(700);
+    await p.evaluate(() => document.querySelector('#greveal [data-try]').click()); await p.waitForTimeout(700);
     await p.screenshot({ path: `${out}/${nm}-${L}-${th}-4try.png` });
     await p.evaluate(() => { const w = document.querySelector('.ssk-try [data-w]'); if (w) w.click(); }); await p.waitForTimeout(400);
     const worn = await p.evaluate(() => ({ skin: SharedChars.view().skin, on: document.body.classList.contains('sskon'), bg: !!document.querySelector('.bgscene .ssk-bg') }));

@@ -16,7 +16,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ok  ' : '  NG  ') + m)
     const skin = mode === 'light' ? 'spring' : 'fireflies', tag = `${w}x${h}-${mode}`;
     const sk = {}; ['spring', 'fireflies', 'grid', 'fireworks'].forEach(k => { sk[k] = 1; });
     await page.goto('http://local.test/__blank');
-    await page.evaluate(([skin, sk, mode]) => { localStorage.clear(); localStorage.setItem('mainichi-sudoku-v1', JSON.stringify({ pts: 50000, ch: { 0: 1, 12: 1 }, sk, prof: { name: 'テスト', ch: 12 }, mig2: { at: 1, n: 0, coins: 0, rows: {}, gift: -1, seen: 1 }, set: { skin, tod: mode === 'dark' ? 'night' : 'day' }, f10: { id: '2026-12', at: 1 }, seenHelp: 1, seenTut: 1 })); localStorage.setItem('aicoding-mathcross', JSON.stringify({ name: 'テスト', gift: 1, migSeen: 1, mxcMoved: 1, set: { skin: mode === 'dark' ? 'night' : 'paper' }, login: { last: new Date().toISOString().slice(0, 10), n: 1 }, f10: { id: '2026-12', at: 1 } })); localStorage.setItem('aicoding-mathcross-rules-seen', '1'); }, [skin, sk, mode]);
+    await page.evaluate(([skin, sk, mode]) => { localStorage.clear(); localStorage.setItem('mainichi-sudoku-v1', JSON.stringify({ pts: 200000, ch: { 0: 1, 12: 1 }, sk, prof: { name: 'テスト', ch: 12 }, mig2: { at: 1, n: 0, coins: 0, rows: {}, gift: -1, seen: 1 }, set: { skin, tod: mode === 'dark' ? 'night' : 'day' }, f10: { id: '2026-12', at: 1 }, seenHelp: 1, seenTut: 1 })); localStorage.setItem('aicoding-mathcross', JSON.stringify({ name: 'テスト', gift: 1, migSeen: 1, mxcMoved: 1, set: { skin: mode === 'dark' ? 'night' : 'paper' }, login: { last: new Date().toISOString().slice(0, 10), n: 1 }, f10: { id: '2026-12', at: 1 } })); localStorage.setItem('aicoding-mathcross-rules-seen', '1'); }, [skin, sk, mode]);
     for (const [g, url] of [['sudoku', 'sudoku/?debug'], ['speed', 'speed-sudoku/?debug'], ['mathcross', 'mathcross/']]) {
       await page.goto('http://local.test/' + url); await page.waitForTimeout(1600);
       await page.evaluate(() => document.querySelectorAll('.modal.on').forEach(m => m.classList.remove('on')));
@@ -27,17 +27,22 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ok  ' : '  NG  ') + m)
       const over = await page.evaluate(() => { const W = innerWidth; let n = 0; document.querySelectorAll('body *').forEach(e => { const r = e.getBoundingClientRect(); if (r.width && r.height && getComputedStyle(e).position !== 'fixed' && (r.right > W + 2)) n++; }); return n; });
       await page.screenshot({ path: path.join(OUT, `${g}-${tag}.png`) });
     }
-    // the gacha flow (sudoku): skin tab → 10 pulls → try on → keep
+    // the gacha flow (sudoku): one gacha for characters and skins — ten-pulls until a skin comes, then try it on and keep it
     await page.goto('http://local.test/sudoku/?debug'); await page.waitForTimeout(1500);
-    await page.evaluate(() => { window.__sudokuCore.closeModals(); window.__sudokuCore.openGacha(); }); await page.waitForTimeout(300);
-    await page.click('#gaSk', { force: true }); await page.waitForTimeout(400);
-    if (w === 390 || w === 1366) await page.screenshot({ path: path.join(OUT, `gacha-${tag}.png`) });
-    await page.click('.ssk-btn[data-n="10"]', { force: true }); await page.waitForTimeout(900);
+    let gotSkin = false;
+    for (let k = 0; k < 8 && !gotSkin; k++) {
+      await page.evaluate(() => { window.__sudokuCore.closeModals(); window.__sudokuCore.openGacha(); }); await page.waitForTimeout(300);
+      await page.click('#ga10', { force: true }); await page.waitForTimeout(900);
+      await page.evaluate(() => document.querySelector('#greveal').click()); await page.waitForTimeout(700);
+      gotSkin = await page.evaluate(() => !!document.querySelector('#greveal [data-try]'));
+      if (!gotSkin) await page.evaluate(() => { const b = document.querySelector('#grOk'); if (b) b.click(); });
+    }
+    ok(gotSkin, `${tag} sudoku: a skin came out of the mixed gacha`);
     if (w === 390 || w === 1366) await page.screenshot({ path: path.join(OUT, `gacha10-${tag}.png`) });
     const got = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('mainichi-sudoku-v1')).sk).length);
-    ok(got >= 4, `${tag} sudoku: skins added (${got})`);
-    const tryId = await page.evaluate(() => document.querySelector('[data-try]').dataset.try);
-    await page.click('[data-try]', { force: true }); await page.waitForTimeout(500);
+    ok(got >= 4, `${tag} sudoku: skins owned (${got})`);
+    const tryId = await page.evaluate(() => document.querySelector('#greveal [data-try]').dataset.try);
+    await page.evaluate(() => document.querySelector('#greveal [data-try]').click()); await page.waitForTimeout(500);
     const shown = await page.evaluate(() => (document.querySelector('#bg .ssk-bg') || {}).style ? document.querySelector('#bg .ssk-bg').style.backgroundImage : '');
     ok(shown.includes(tryId), `${tag} sudoku: try-on shows ${tryId}`);
     if (w === 390 || w === 1366) await page.screenshot({ path: path.join(OUT, `tryon-${tag}.png`) });
