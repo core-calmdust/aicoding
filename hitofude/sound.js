@@ -74,6 +74,8 @@ const S = {
     [0, 4, 7, 11, 14].forEach((iv, i) => mallet(midi(r + 12 + iv), t + 0.42 + i * 0.03, { gain: 0.15, decay: 2.0, lp: 5200 }));
     mallet(midi(r), t + 0.42, { gain: 0.16, decay: 2.4, lp: 1200, bright: 0.01 });
     touch(t, 1400, 0.05); },
+  // a coin landing: a short bright bell (the k-th of a shower climbs a little)
+  coin(k) { if (!on || !init()) return; const t = ctx.currentTime; mallet(midi(91 + [0, 2, 4, 7][(k || 0) % 4]), t, { gain: 0.09, decay: 0.35, bright: 0.25, lp: 8000 }); },
   tap() { if (!on || !init()) return; touch(ctx.currentTime, 3000, 0.035); },
 };
 window.HitoSound = S;

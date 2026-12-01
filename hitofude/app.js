@@ -17,7 +17,7 @@ const t = (k, v) => { let s = (I[LANG] && I[LANG][k] != null ? I[LANG][k] : I.en
 
 // ---------------------------------------------------------------- save
 const KEY = 'aicoding-hitofude';
-const DEF = { v: 1, st: {}, last: null, hints: 5, theme: 'leaf', snd: true, vib: true, auto: true, name: '', seenRule: {}, cur: null, tot: 0 };
+const DEF = { v: 1, st: {}, claim: {}, last: null, hints: 5, theme: 'leaf', snd: true, vib: true, auto: true, name: '', seenRule: {}, cur: null, tot: 0 };
 let DB = (() => { try { return Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return Object.assign({}, DEF); } })();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} };
 const DKEY = 'aicoding-hitofude-daily';
@@ -110,7 +110,7 @@ function achList() {
   const cl = Object.keys(DB.st).length, tot = totalStars(), three = Object.values(DB.st).filter(r => r && r.s === 3).length;
   const days = Object.keys(DD.days).length, best = Math.max(DD.best || 0, DD.streak || 0), full = STAGES.levels.filter((L, l) => clearedIn(l) === L.s.length).length;
   const A = [];
-  const add = (k, tpl, v, goals, ic) => goals.forEach((g, i) => A.push({ id: k + g, tpl, n: g, v: Math.min(v, g), done: v >= g, tier: i, ic }));
+  const add = (k, tpl, v, goals, ic) => goals.forEach((g, i) => { const tier = Math.round(i * 3 / Math.max(1, goals.length - 1)); A.push({ id: k + g, g: k, tpl, n: g, v: Math.min(v, g), done: v >= g, tier, ic, coins: ACH_REW[tier] }); });
   add('c', 'a.c', cl, [10, 50, 120, 240, 480], 'c');
   add('s', 'a.s', tot, [30, 150, 500, 1000, 1440], 's');
   add('p', 'a.p', three, [10, 60, 200, 480], 'p');
@@ -124,22 +124,89 @@ const ACH_IC = {
   p: '<path d="M4 17l3-9 5 6 5-6 3 9z"/>', l: '<path d="M5 20V5h10l-2 4 2 4H5"/>', d: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 15l2 2 4-4"/>',
   k: '<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 3 3 2-1-2-1-5 0-7z"/>',
 };
-const medal = (a, big) => `<span class="medal t${Math.min(3, a.tier)}${a.done ? ' done' : ''}${big ? ' big' : ''}"><svg viewBox="0 0 24 24">${ACH_IC[a.ic]}</svg></span>`;
+// a medal: achieved — the full metal of its rank (bronze / silver / gold / purple); not yet — a pale grey disc whose rim keeps a
+// thin ring of the rank's colour (you can tell which medal it will be, and at a glance that it is not yours yet)
+const medal = (a, big) => `<span class="medal t${Math.min(3, a.tier)}${a.done ? ' done' : ' lock'}${big ? ' big' : ''}"><svg viewBox="0 0 24 24">${ACH_IC[a.ic]}</svg></span>`;
+const ACH_GROUPS = [['c', ['c']], ['s', ['s', 'p']], ['l', ['l']], ['d', ['d']], ['k', ['k']]];
+
+// ---- coins: shared with まいにち数独 (and さんすうクロス) the same way さんすうクロス does it — まいにち数独 owns its save
+// ('mainichi-sudoku-v1') and this game never writes it; coins earned here go into the shared ledger ('atlas-sudoku-ledger'),
+// which まいにち数独 folds into its save when it next runs. What this game shows is the sudoku save + the ledger.
+// Achievement rewards (2026-12-01 ユーザー「報酬は多め」): bronze about one pull, gold / purple within reach of a ten-pull.
+// (ACH_REW: replace with the shared constants once they are on main.)
+const ACH_REW = [800, 2000, 5000, 9000];
+const SDK = 'mainichi-sudoku-v1', LDK = 'atlas-sudoku-ledger';
+const rdj = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+function wallet() { const D = rdj(SDK) || {}, L = rdj(LDK) || {}; return { pts: Math.max(0, (D.pts || 0) + (L.earn | 0) + (L.refund | 0) - (L.spend | 0)) }; }
+function earn(n) { n = Math.round(n); if (n <= 0) return 0; const L = rdj(LDK) || {}; L.earn = (L.earn | 0) + n; L.at = Date.now(); try { localStorage.setItem(LDK, JSON.stringify(L)); } catch (e) {} DB.coinsAll = (DB.coinsAll || 0) + n; save(); return n; }
+const COIN = '<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12.6" r="10.2" fill="#d8961c"/><circle cx="12" cy="11.6" r="10" fill="#f5bf3c"/><circle cx="12" cy="11.6" r="7" fill="#f9cf5a" stroke="#fff" stroke-opacity=".65" stroke-width="1.2"/><path d="M12 7.3v8.6M7.7 11.6h8.6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="8.6" cy="6.6" rx="2.6" ry="1.3" fill="#fff" opacity=".45" transform="rotate(-30 8.6 6.6)"/></svg>';
+const fmtN = n => Math.round(n).toLocaleString(['ar', 'hi'].includes(LANG) ? 'en' : LANG);
+const coinPill = () => { const w = wallet().pts; return `<span class="coinpill" title="${esc(t('a.coinNote'))}">${COIN}<b class="num" data-v="${w}">${fmtN(w)}</b></span>`; };
+const pendingAch = () => achList().filter(a => a.done && !DB.claim[a.id]);
+function coinFly(from, n) {
+  const to = [...document.querySelectorAll('.coinpill')].reverse().find(e => e.getBoundingClientRect().width > 0);
+  if (SND.coin) SND.coin(0); if (DB.vib && navigator.vibrate) try { navigator.vibrate([10, 30, 10]); } catch (e) {}
+  if (!to || !from || matchMedia('(prefers-reduced-motion: reduce)').matches) { bumpCoins(); return; }
+  const a = from.getBoundingClientRect(), b = to.getBoundingClientRect(), k = Math.min(14, 4 + Math.round(Math.log2(1 + n / 50)));
+  for (let i = 0; i < k; i++) {
+    const c = document.createElement('i'); c.className = 'flycoin'; c.innerHTML = COIN; document.body.appendChild(c);
+    const x0 = a.left + a.width / 2 + (Math.random() - .5) * a.width * .6, y0 = a.top + a.height / 2 + (Math.random() - .5) * 20, x1 = b.left + 14, y1 = b.top + b.height / 2;
+    const mx = (x0 + x1) / 2 + (Math.random() - .5) * 160, my = Math.min(y0, y1) - 70 - Math.random() * 70;
+    Object.assign(c.style, { left: x0 + 'px', top: y0 + 'px' });
+    const an = c.animate([{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 0 }, { transform: `translate(calc(-50% + ${mx - x0}px),calc(-50% + ${my - y0}px)) scale(1.15) rotate(180deg)`, opacity: 1, offset: .45 }, { transform: `translate(calc(-50% + ${x1 - x0}px),calc(-50% + ${y1 - y0}px)) scale(.7) rotate(360deg)`, opacity: .9 }], { duration: 620 + i * 45, easing: 'cubic-bezier(.3,.6,.3,1)' });
+    an.onfinish = () => { c.remove(); if (SND.coin) SND.coin(i + 1); if (i === k - 1) bumpCoins(); };
+  }
+}
+function bumpCoins() {
+  const to = wallet().pts;
+  document.querySelectorAll('.coinpill').forEach(pill => { const el = pill.querySelector('b'); if (!el) return; const from = +(el.dataset.v || 0), t0 = performance.now();
+    pill.classList.remove('bump'); void pill.offsetWidth; pill.classList.add('bump');
+    const step = now => { const k = Math.min(1, (now - t0) / 700), v = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))); el.textContent = fmtN(v); if (k < 1) requestAnimationFrame(step); else el.dataset.v = to; };
+    requestAnimationFrame(step); });
+}
+function claimAch(ids, fromEl) {
+  const list = achList().filter(a => ids.includes(a.id) && a.done && !DB.claim[a.id]); if (!list.length) return 0;
+  let n = 0; list.forEach(a => { DB.claim[a.id] = 1; n += a.coins; }); save(); earn(n); coinFly(fromEl, n);
+  toastHome(t('a.coinGot', { n: fmtN(n) }));
+  return n;
+}
 function soonHtml(n) {
   const A = achList().filter(a => !a.done).sort((x, y) => y.v / y.n - x.v / x.n).slice(0, n);
-  return A.map(a => `<div class="soon1">${medal(a)}<div class="soonb"><div class="soont"><b>${esc(t(a.tpl, { n: a.n }))}</b><span class="num">${a.v}/${a.n}</span></div><i class="pbar"><i style="width:${(a.v / a.n * 100).toFixed(1)}%"></i></i></div></div>`).join('');
+  return A.map(a => `<div class="soon1">${medal(a)}<div class="soonb"><div class="soont"><b>${esc(t(a.tpl, { n: a.n }))}</b><span class="num">${a.v}/${a.n}</span></div><span class="abar"><i style="width:${Math.max(2, a.v / a.n * 100).toFixed(1)}%"></i></span></div></div>`).join('');
 }
-function openAch() {
-  const A = achList(), done = A.filter(a => a.done).length;
-  openModal(`<h3>${esc(t('a.title'))} <small class="num">${done}/${A.length}</small></h3><div class="achgrid">${A.map(a => `<div class="ach1${a.done ? ' done' : ''}">${medal(a, true)}<b>${esc(t(a.tpl, { n: a.n }))}</b><i class="pbar"><i style="width:${(a.v / a.n * 100).toFixed(1)}%"></i></i><small class="num">${a.done ? esc(t('a.done')) : a.v + '/' + a.n}</small></div>`).join('')}</div>
+// the achievements: tabs by kind (stages / ★ / LEVEL / daily / streak), like まいにち数独's — in each, the ones ready to claim
+// first (a claim button; the coins fly to the counter), then "almost there" (the nearest not yet done, highlighted), then the rest
+let achTab = null;
+function openAch(tab) {
+  const A0 = achList();
+  if (tab) achTab = tab;
+  if (!achTab) { const p = A0.find(a => a.done && !DB.claim[a.id]); achTab = p ? ACH_GROUPS.find(g => g[1].includes(p.g))[0] : 'c'; }
+  openModal(`<div class="ahd"><h3>${esc(t('a.title'))} <small class="num" id="achCnt"></small></h3>${coinPill()}</div><div class="atabs" id="achTabs" role="tablist"></div><div id="achBody"></div>
     <div class="mact"><button class="btn go" id="aClose">${esc(t('close'))}</button></div>`, 'ach');
+  const draw = () => {
+    const A = achList(), pend = A.filter(a => a.done && !DB.claim[a.id]), G = ACH_GROUPS.find(g => g[0] === achTab)[1], mine = A.filter(a => G.includes(a.g));
+    $('#achCnt').textContent = A.filter(a => a.done).length + '/' + A.length;
+    $('#achTabs').innerHTML = ACH_GROUPS.map(([k, gs]) => { const n = A.filter(a => gs.includes(a.g)), d = n.filter(a => a.done).length, dot = n.some(a => a.done && !DB.claim[a.id]);
+      return `<button type="button" role="tab" data-k="${k}" class="${k === achTab ? 'on' : ''}" aria-selected="${k === achTab}">${esc(t('at.' + k))}<small class="num">${d}/${n.length}</small>${dot ? '<i class="dot"></i>' : ''}</button>`; }).join('');
+    const soon = mine.filter(a => !a.done).sort((x, y) => y.v / y.n - x.v / x.n)[0];
+    const order = mine.slice().sort((x, y) => (r => r(y) - r(x))(a => a.done && !DB.claim[a.id] ? 3 : a === soon ? 2 : !a.done ? 1 : 0));
+    const cell = a => { const ready = a.done && !DB.claim[a.id], got = a.done && DB.claim[a.id];
+      return `<div class="ach1${a.done ? ' done' : ' lock'}${ready ? ' ready' : ''}${a === soon ? ' soon' : ''}">${a === soon ? `<em class="asoon">${esc(t('a.soon'))}</em>` : ''}${medal(a, true)}<b>${esc(t(a.tpl, { n: a.n }))}</b>
+        ${a.done ? '' : `<span class="abar"><i style="width:${Math.max(2, a.v / a.n * 100).toFixed(1)}%"></i></span><small class="num">${a.v}/${a.n}</small>`}
+        ${ready ? `<button type="button" class="btn go sm aclaim" data-claim="${a.id}">${COIN}<span>${esc(t('a.claim'))}</span><b class="num">+${fmtN(a.coins)}</b></button>` : `<span class="arw${got ? ' got' : ''}">${got ? esc(t('a.got')) : `${COIN}<b class="num">${fmtN(a.coins)}</b>`}</span>`}</div>`; };
+    $('#achBody').innerHTML = (pend.length ? `<button type="button" class="claimbar" id="achAll">${COIN}<span>${esc(t('a.claimN', { n: pend.length }))}</span><b>${esc(t('a.claimAll'))}</b></button>` : '') + `<div class="achgrid">${order.map(cell).join('')}</div><p class="anote">${esc(t('a.coinNote'))}</p>`;
+    $$('#achTabs button').forEach(b => b.onclick = () => { achTab = b.dataset.k; if (SND.tap) SND.tap(); draw(); });
+    $$('#achBody [data-claim]').forEach(b => b.onclick = () => { claimAch([b.dataset.claim], b); draw(); renderProfile(); });
+    const all = $('#achAll'); if (all) all.onclick = () => { claimAch(achList().filter(a => a.done && !DB.claim[a.id]).map(a => a.id), all); draw(); renderProfile(); };
+  };
+  draw();
   $('#aClose').onclick = closeModal;
 }
 // ---- the profile card: who, how far, and the shortcuts
 function renderProfile() {
   const el = $('#prof'); if (!el) return;
   const tot = totalStars(), cl = Object.keys(DB.st).length, live = DD.last && (DD.last === today() || DD.last === ymd(new Date(Date.now() - 864e5))), stk = live ? DD.streak || 0 : 0;
-  const A = achList(), doneA = A.filter(a => a.done).length, newA = doneA > (DB.achSeen || 0);
+  const A = achList(), doneA = A.filter(a => a.done).length, newA = pendingAch().length > 0;
   el.innerHTML = `<div class="pav"><svg viewBox="0 0 64 64"><defs><linearGradient id="pavg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--acc)"/><stop offset="1" stop-color="var(--acc2)"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#pavg)"/><path d="M12 44C17 18 29 16 33 31S49 49 53 21" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="12" cy="44" r="4.5" fill="#fff"/><circle cx="53" cy="21" r="4.5" fill="#fff"/></svg></div>
     <div class="pnm"><button class="pname" id="pName" type="button">${esc(DB.name || t('p.guest'))}<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><span class="ptitle">LEVEL ${STAGES.levels.reduce((a, _, l) => levelOpen(l) ? l : a, 0) + 1} · ${esc(t('lv.' + (STAGES.levels.reduce((a, _, l) => levelOpen(l) ? l : a, 0) + 1)))}</span></div>
     <div class="pstats"><div><small>${esc(t('p.s'))}</small><b class="num">${tot}</b></div><div><small>${esc(t('p.c'))}</small><b class="num">${cl}<em>/480</em></b></div><div><small>${esc(t('p.k'))}</small><b class="num">${stk}</b></div><div><small>${esc(t('p.rank'))}</small><b class="num" id="pRank">—</b></div></div>
@@ -180,7 +247,7 @@ function renderDailyTab() {
       <div class="dfoot"><button class="btn ghost sm" id="dAch" type="button">${esc(t('a.title'))}</button><button class="btn ghost sm" id="dRank" type="button">${esc(t('rk.title'))}</button><button class="btn ghost sm" id="dHelp" type="button">${esc(t('h.rules'))}</button></div>
     </div><div class="card dcalc" id="dCal">${monthCal()}</div></div>`;
   $$('#dailyP .dcard').forEach(b => { b.onclick = () => playDaily(b.dataset.k); });
-  $('#dRank').onclick = () => openRank('e'); $('#dAch').onclick = openAch; $('#dHelp').onclick = () => openRules(0);
+  $('#dRank').onclick = () => openRank('e'); $('#dAch').onclick = () => openAch(); $('#dHelp').onclick = () => openRules(0);
   $$('#dRkT button').forEach(b => { b.onclick = () => { $$('#dRkT button').forEach(x => x.classList.toggle('on', x === b)); miniRank(b.dataset.k); }; });
   const wireCal = () => { const p = $('#calPrev'), n = $('#calNext'); if (p) p.onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); $('#dCal').innerHTML = monthCal(); wireCal(); }; if (n) n.onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); $('#dCal').innerHTML = monthCal(); wireCal(); }; };
   wireCal(); miniRank('e');
@@ -205,7 +272,11 @@ function renderRecords() {
   const A = achList();
   $('#recP').innerHTML = `<div class="rtiles">${tile(tot, t('r.stars'), ring(tot, max))}${tile(cl + '<small>/480</small>', t('r.cleared'))}${tile(days, t('r.days'))}${tile(DD.best || DD.streak || 0, t('r.best'))}${tile(DB.hints, t('r.hints'))}</div>
     <div class="card rbars"><div class="dch"><b>${esc(t('r.levels'))}</b></div><div class="bars">${STAGES.levels.map((L, l) => { const s = starsIn(l); return `<span class="bar${levelOpen(l) ? '' : ' lock'}" title="LEVEL ${l + 1} ★${s}"><i style="height:${(s / 60 * 100).toFixed(1)}%"></i><em>${l + 1}</em></span>`; }).join('')}</div></div>
-    <div class="card rach"><div class="dch"><b>${esc(t('a.title'))}</b><span class="num">${A.filter(a => a.done).length}/${A.length}</span></div><div class="achgrid">${A.map(a => `<div class="ach1${a.done ? ' done' : ''}">${medal(a, true)}<b>${esc(t(a.tpl, { n: a.n }))}</b><i class="pbar"><i style="width:${(a.v / a.n * 100).toFixed(1)}%"></i></i><small class="num">${a.done ? esc(t('a.done')) : a.v + '/' + a.n}</small></div>`).join('')}</div></div>`;
+    <div class="card rach"><div class="dch"><b>${esc(t('a.title'))}</b><span class="num">${A.filter(a => a.done).length}/${A.length}</span></div>
+      ${pendingAch().length ? `<button type="button" class="claimbar" id="recClaim">${COIN}<span>${esc(t('a.claimN', { n: pendingAch().length }))}</span><b>${esc(t('a.claimAll'))}</b></button>` : ''}
+      <div class="rachg">${ACH_GROUPS.map(([k, gs]) => { const L = A.filter(a => gs.includes(a.g)); return `<button type="button" class="rach1" data-k="${k}"><span class="rachn">${esc(t('at.' + k))}<small class="num">${L.filter(a => a.done).length}/${L.length}</small></span><span class="rachm">${L.map(a => medal(a)).join('')}</span></button>`; }).join('')}</div></div>`;
+  $$('#recP .rach1').forEach(b => b.onclick = () => openAch(b.dataset.k));
+  const rc = $('#recClaim'); if (rc) rc.onclick = () => { claimAch(pendingAch().map(a => a.id), rc); renderRecords(); renderProfile(); };
 }
 // the hero's live figure: a pen draws the next stage by itself, glows, rewinds and starts again (silent; it rests after a few rounds)
 let demoB = null, demoRun = 0, demoLoops = 0;

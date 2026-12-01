@@ -1,0 +1,44 @@
+<!doctype html>
+<!-- Dev tool: renders さんすうクロス's characters (mathcross/chars/chars3d.js + roster.js) like the atlas's アトラモ (icons.html kind=mon).
+     window.shot(id, size) → PNG data URL. Driven by tools/mathcross-chars.js. -->
+<html><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&display=swap" rel="stylesheet"><style>html,body{margin:0;background:transparent}canvas{display:block}</style></head>
+<body>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../atlas/img/tex/baked.js?v=3"></script>
+<script src="../atlas/table3d.js"></script>
+<script src="../atlas/icons3d.js"></script>
+<script src="../atlas/avatars3d.js"></script>
+<script src="../mathcross/chars/chars3d.js"></script>
+<script src="../shared/chars/roster.js"></script>
+<script>
+const FLAT = ['digit', 'op', 'triangle', 'protractor', 'notebook', 'calc', 'clock', 'coin', 'star', 'heart', 'hexagon', 'moon', 'pi', 'infinity', 'root', 'book', 'magnifier', 'scale', 'clip', 'ruler'];
+window.shot = function (id, S, bust) {
+  S = S || 640;
+  const R = window._R || (window._R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }));
+  R.setPixelRatio(1); R.setSize(S, S); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+  R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.1;
+  if (!R.domElement.parentNode) document.body.appendChild(R.domElement);
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xfff6e8, 0x7a5a40, .75));
+  const key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(-7, 16, 9); key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 }); key.shadow.bias = -.0005; scene.add(key);
+  const rim = new THREE.DirectionalLight(0xcfe6ff, .55); rim.position.set(9, 5, -9); scene.add(rim);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: .26 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -.24; floor.receiveShadow = true; scene.add(floor);
+  const D = MathCrossRoster.find(x => x.id === id);
+  const g = MathCrossChars3D.make(D); scene.add(g); g.rotation.y = D.ry != null ? D.ry : (FLAT.includes(D.b) ? .16 : .38);
+  g.updateMatrixWorld(true);
+  const box = new THREE.Box3(); g.children.forEach(ch => { if (!ch.userData.fx) box.expandByObject(ch); });
+  const c = box.getCenter(new THREE.Vector3()), r = box.getBoundingSphere(new THREE.Sphere()).radius;
+  let cam;
+  if (bust) {   // a close-up on the face for small icons (profile, ranking)
+    const hd = g.userData.head || [c.y, r * .5, 0], hp = g.localToWorld(new THREE.Vector3(0, hd[0], hd[2] || 0)), hr = Math.max(.45, hd[1]);
+    cam = new THREE.PerspectiveCamera(26, 1, .1, 200); const dist = hr * 1.55 / Math.tan(13 * Math.PI / 180);
+    cam.position.set(hp.x + dist * .05, hp.y + dist * .12, hp.z + dist * .99); cam.lookAt(hp.x, hp.y - hr * .05, hp.z); floor.visible = false;
+  } else { cam = new THREE.PerspectiveCamera(24, 1, .1, 200); const dist = r / Math.sin(13 * Math.PI / 180) * .86;
+  cam.position.set(c.x + dist * .04, c.y + dist * .26, c.z + dist * .96); cam.lookAt(c.x, c.y, c.z); }
+  R.render(scene, cam);
+  return R.domElement.toDataURL('image/png');
+};
+window.READY = true;
+</script>
+</body></html>

@@ -319,7 +319,7 @@ function recHtml() {
   const st = STATS(), b = S.best || {};
   const row = (lbl, v) => `<div class="rrow"><span>${esc(lbl)}</span><b>${v}</b></div>`;
   return `<h2>${TAB_ICO.rec}${esc(t('tab.rec'))}</h2>
-    <div class="rgrid"><div class="pstat"><small>${esc(t('st.streak'))}</small><b>${st.streak}</b></div><div class="pstat"><small>${esc(t('st.stars'))}</small><b>★ ${st.stars}</b></div><div class="pstat"><small>${esc(t('st.solved'))}</small><b>${st.solved}</b></div><div class="pstat"><small>${esc(t('rec.days'))}</small><b>${st.days}</b></div><div class="pstat"><small>${esc(t('rec.bestStreak'))}</small><b>${st.best}</b></div><div class="pstat"><small>${esc(t('prof.total'))}</small><b>${M.fmtN(S.sc.tot)}</b></div><div class="pstat"><small>${esc(t('coins'))}</small><b class="cn">${M.COIN}${M.fmtN(M.wallet().pts)}</b></div><div class="pstat"><small>${esc(t('zukan'))}</small><b>${Object.keys(M.wallet().icons).filter(id => +id < 500).length}<em>/500</em></b></div></div>
+    <div class="rgrid"><div class="pstat"><small>${esc(t('st.streak'))}</small><b>${st.streak}</b></div><div class="pstat"><small>${esc(t('st.stars'))}</small><b>★ ${st.stars}</b></div><div class="pstat"><small>${esc(t('st.solved'))}</small><b>${st.solved}</b></div><div class="pstat"><small>${esc(t('rec.days'))}</small><b>${st.days}</b></div><div class="pstat"><small>${esc(t('rec.bestStreak'))}</small><b>${st.best}</b></div><div class="pstat"><small>${esc(t('prof.total'))}</small><b>${M.fmtN(S.sc.tot)}</b></div><div class="pstat"><small>${esc(t('coins'))}</small><b class="cn">${M.COIN}${M.fmtN(M.wallet().pts)}</b></div><div class="pstat"><small>${esc(t('zukan'))}</small><b>${M.ownedN()}<em>/${M.bookN()}</em></b></div></div>
     <div class="lbl">${esc(t('rec.medals'))}</div><div class="medrow">${['e', 'm', 'h'].map(l => `<span>${medal(MED[l], true).replace('class="md"', 'class="md" width="34" height="34"')}<b>×${st.med[l]}</b><small>${esc(t('lv.' + l))}</small></span>`).join('')}</div>
     <div class="lbl">${esc(t('rec.lv'))}</div>${['easy', 'normal', 'hard', 'order', 'expert'].map(d => row(DIFF_NAME(d), b[d] ? fmtT(b[d]) : '--:--')).join('')}${row(t('ta'), S.ta.best ? fmtT(S.ta.best) : '--:--')}
     <div class="links"><button type="button" class="btn sm ghost" id="recRank">${SVG.trophy}${esc(t('ranking'))}</button></div>`;
@@ -427,7 +427,7 @@ async function loadRkMini(ds) {
     `<p class="note rkme">${me && me.me ? `<b>${esc(t('myRankIs', { n: me.rank }))}</b> · ` : ''}<button type="button" class="lk" id="rkMore">${esc(t('seeMore'))}</button></p>`;
   $('#rkMore').onclick = () => openRank(ds, lv);
 }
-const rkAv = x => `<span class="av">${x.i >= 0 && window.SudokuIcons ? M.iconSvg(x.i, { still: true }) : esc(String(x.n || '?').slice(0, 1))}</span>`;
+const rkAv = x => `<span class="av">${M.iconFromNum(x.i | 0) || esc(String(x.n || '?').slice(0, 1))}</span>`;
 function achSummary() {
   const all = M.catalog(), got = all.filter(a => a.got).length, ym = today().slice(0, 7), mb = M.monthMedals(ym), sk = M.streakInfo();
   return `<h2>${M.badge(3, 'crown', 'h')}${esc(t('ach'))}</h2><p class="sub"><span class="chip">${got} / ${all.length}</span><span class="chip">${esc(t('tt.label'))}: ${esc(t('tt.' + M.titleNow()))}</span></p>
@@ -868,7 +868,7 @@ function Game(o) {
       if (isToday && first && ON && ON.available) {
         const send = async name => {
           const box = $('#rkMine'); if (box) box.innerHTML = `<p class="note">${esc(t('sending'))}</p>`;
-          const s = await ON.submitDaily(o.ds, o.lv, { n: name, i: Math.max(0, M.wallet().icon), t: tr, h: hints });
+          const s = await ON.submitDaily(o.ds, o.lv, { n: name, i: M.iconNum(M.myIcon()), t: tr, h: hints });
           const m = s.off ? s : await ON.myDaily(o.ds, o.lv);
           const b2 = $('#rkMine'); if (!b2) return;
           b2.innerHTML = m.off || !m.me ? `<p class="note" style="text-align:center">${esc(t('rkOff'))}</p>` : `<p class="note" style="text-align:center;font-size:16px;font-weight:800;color:var(--ink)">${esc(t('myRank', { n: m.rank }))}</p>`;
@@ -884,7 +884,7 @@ function Game(o) {
       S.psc = S.psc || {}; if (gain) { S.psc[id] = sc; M.addScore(gain.total); }
       if (st2 > prev) { PZ[id] = st2; savePz(); }
       M.recordSolve({ mode: 'stage', diff: P.diff, t: T, h: hints, m: mist });
-      const nm = playerName(); if (nm && ON && ON.available) ON.putStars({ n: nm, i: Math.max(0, M.wallet().icon), s: totalStars() });
+      const nm = playerName(); if (nm && ON && ON.available) ON.putStars({ n: nm, i: M.iconNum(M.myIcon()), s: totalStars() });
       let nx = o.i + 1 < PL.PER ? [o.c, o.i + 1] : o.c + 1 < PL.CHAPTERS.length && chOpen(o.c + 1) ? [o.c + 1, 0] : null;
       if (nx && !stOpen(nx[0], nx[1])) nx = null;
       const unlocked = o.i + 1 === PL.PER || (chStars(o.c).clear === PL.NEED && prev === 0 && o.c + 1 < PL.CHAPTERS.length);
@@ -1058,7 +1058,7 @@ function boot() {
     openName, openRank: () => openRank(today()), refresh: renderHomeIf, refreshProfile: () => { if (!$('#home').hidden) renderProfile(); } });
   M.syncAch();
   renderHome();
-  setTimeout(() => { const nm = playerName(); if (nm && !S.gift) M.welcomeGift(nm); M.loginCheck(); M.loadMyRank(); M.checkMonthAwards(); }, 300);
+  setTimeout(() => { const nm = playerName(); if (nm && !S.gift) M.welcomeGift(nm); if (!M.migNote()) M.loginCheck(); M.loadMyRank(); M.checkMonthAwards(); }, 300);
   addEventListener('storage', e => { if (e.key === 'mainichi-sudoku-v1' || e.key === 'atlas-sudoku-ledger') { if (!$('#home').hidden && $('#ov').hidden) renderProfile(); } });
   window.MathCross = { get G() { return G; }, S, PZ, testPlay: P => play({ key: 'test', mode: 'free', P, title: t('free'), sub: '' }), startDaily, startStage, startFree, startTA, openRules, openRank, openStages, openSettings, showView };
 }
