@@ -1076,3 +1076,11 @@ html[data-skin=night] .zk.mx button,html[data-skin=night] .gcard .ic,html[data-s
 .gatabs button.on{background:#5b6abf;color:#fff}
 .gcard.skin .ic img{width:100%;height:100%;object-fit:cover;border-radius:8px;display:block}
 .gcard .try{margin-top:4px;border:0;border-radius:8px;padding:4px 8px;font-size:12px;font-weight:700;background:#eceaf6;color:#3a3554;cursor:pointer;font-family:inherit}
+#zkTabs button{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;padding:0 4px;font-size:clamp(13px,3.9vw,15px)}
+/* dialog close button (2026-12): top corner, 44px, outside the scrolling body so it never scrolls away */
+.dlg .dx{position:absolute;top:8px;inset-inline-end:8px;z-index:5;width:44px;height:44px;border:0;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--card) 88%,transparent);color:var(--ink,#333);cursor:pointer;box-shadow:0 1px 6px rgba(0,0,0,.12)}
+.dlg .dx:active{transform:scale(.92)}
+.dlg.hasx .dh{padding-inline-end:58px;flex-wrap:wrap;row-gap:4px}
+.dlg.hasx .dh .coinpill{margin-inline-start:auto}
+.dlg.hasx>.db:first-child,.dlg.hasx>.res:first-child{padding-top:52px}
+.greveal .grx{position:fixed;top:max(10px,env(safe-area-inset-top));inset-inline-end:10px;z-index:5;width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;background:rgba(255,255,255,.9);color:#3a3552;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}
