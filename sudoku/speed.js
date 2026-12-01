@@ -124,7 +124,12 @@ const dval = r => (r.s >= SOFF ? C.fmtN(Math.floor((r.s - SOFF) / 1000)) + ' pt'
 
 /* ================= rewards (backgrounds & speed-only characters) ================= */
 const BGS = ['speedway', 'clocktown', 'skyrail', 'rocketbase', 'cloudtrack', 'beachrun', 'neoncity', 'rainbowrun'];
-const SPI = n => 500 + n;                                // speed character icons 500…536 (icons.js)
+/* (2026-12) the old reward characters 500…536 were retired for coins with the old collection (shared/chars). A course's reward is
+   now a special (SP) character of the shared collection, 'spd<n>' — given as soon as that character exists in the roster, also to
+   everyone who earned the achievement before it was drawn (syncAch runs at every boot). */
+const SPI = n => 'spd' + String(n).padStart(2, '0');
+const rwI = a => (C.SC ? C.SC.index(a.rw.ic) : -1);   // the reward's index in the shared collection (-1 = not drawn yet)
+const SOON = '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#ece6f5"/><text x="50" y="66" text-anchor="middle" font-size="46" font-weight="700" fill="#a79cc0">?</text></svg>';
 // achievement id → reward
 const REWARD = {
   // every difficulty cleared → its own background
@@ -176,7 +181,7 @@ function syncAch(report) {
     if (!prev || prev < a.tier) { s.ach[a.id] = a.tier; if (report) fresh.push(a); }
     if (a.rw) {
       if (a.rw.bg && !s.rw['bg:' + a.rw.bg]) { s.rw['bg:' + a.rw.bg] = 1; if (report) a.newBg = a.rw.bg; }
-      if (a.rw.ic != null && !s.rw['ic:' + a.rw.ic]) { s.rw['ic:' + a.rw.ic] = 1; C.DB.icons[a.rw.ic] = (C.DB.icons[a.rw.ic] || 0) + 1; if (report) a.newIc = a.rw.ic; }
+      if (a.rw.ic != null && !s.rw['sc:' + a.rw.ic] && C.SC && C.SC.has(a.rw.ic)) { const i = C.SC.index(a.rw.ic); s.rw['sc:' + a.rw.ic] = 1; C.DB.ch[i] = Math.max(1, C.DB.ch[i] | 0); if (report) a.newIc = i; }
     }
   }
   return fresh;
@@ -232,7 +237,7 @@ async function extraCard(host) {
     const [rows, mine] = await Promise.all([ON.topScore(`spd/d/${td}/${d}`, 3), ON.myScore(`spd/d/${td}/${d}`)]);
     if (d !== dxDiff) return;
     rows.sort((a, b) => b.s - a.s);
-    let h = rows.length ? '<ol class="mini">' + rows.map((r, k) => `<li class="${r.uid === ON.uid ? 'me' : ''}"><span class="no">${C.miniMedal(3 - k)}</span>${C.avatar(r.i, 30)}<span class="nm">${esc(r.n)}</span><span class="vl">${esc(dval(r))}</span></li>`).join('') + '</ol>' : `<p class="note">${esc(t('rk.empty'))}</p>`;
+    let h = rows.length ? '<ol class="mini">' + rows.map((r, k) => `<li class="${r.uid === ON.uid ? 'me' : ''}"><span class="no">${C.miniMedal(3 - k)}</span>${C.rkAvatar(r.i, 30)}<span class="nm">${esc(r.n)}</span><span class="vl">${esc(dval(r))}</span></li>`).join('') + '</ol>' : `<p class="note">${esc(t('rk.empty'))}</p>`;
     h += `<p class="note">${mine ? esc(t('sp.dx.mine', { n: C.fmtN(mine.rank), c: dval(mine.me) })) : esc(t('sp.dx.notyet', { d: t('sp.dn', { s: dsec(d) }) }))} <a href="#" class="sdxMore">${esc(t('dx.more'))}</a></p>`;
     body(h);
     const m = host.querySelector('.sdxMore'); if (m) m.onclick = e => { e.preventDefault(); rkTab = 'daily'; rkDiff = d; rkDate = td; openRank(); };
@@ -1153,7 +1158,7 @@ let lastRank = null;
 async function submit() {
   lastRank = null;
   const ON = C.ON; if (!ON || !ON.available || !C.DB.prof.name) return;
-  const me = { n: C.DB.prof.name, i: Math.max(0, C.DB.prof.icon) }, g = R;
+  const me = { n: C.DB.prof.name, i: C.myNum() }, g = R;
   try {
     const jobs = [ON.putScore('spd/m/' + C.thisMonth(), Object.assign({ s: monthPts() }, me)), ON.putScore('spd/t', Object.assign({ s: S().sc.tot }, me))];
     if (g.mode === 'c') jobs.push(ON.putScore('spd/c', Object.assign({ s: totalStars(), c: totalClears() }, me)));
@@ -1183,7 +1188,7 @@ function showResult(o) {
   }
   if (o.earned) h += `<div class="rscore"><small>${esc(t('res.score'))}</small><span class="sc">+${C.fmtN(o.earned)}</span><span class="pt">${C.COIN}+${C.fmtN(o.earned)}</span></div>`;
   if (g.mode === 'd' && g.ranked && C.ON && C.ON.available && C.DB.prof.name) h += `<div class="rrank" id="sResRank">${lastRank ? t('res.rank', { n: `<b>${C.fmtN(lastRank)}</b>` }) : esc(t('res.ranking'))}</div>`;
-  if (o.fresh.length) h += `<div class="rnew">${o.fresh.slice(0, 5).map((a, k) => `<div class="na" style="animation-delay:${.3 + k * .12}s">${C.badge(a.tier, a.icon)}<span><b>${esc(t('res.newach'))} ${esc(a.name)}</b><small>${esc(a.desc)}${a.rw ? ' 🎁 ' + esc(a.rw.bg ? t('sbg.' + a.rw.bg) : C.iconName(a.rw.ic)) : ''}</small></span></div>`).join('')}</div>`;
+  if (o.fresh.length) h += `<div class="rnew">${o.fresh.slice(0, 5).map((a, k) => `<div class="na" style="animation-delay:${.3 + k * .12}s">${C.badge(a.tier, a.icon)}<span><b>${esc(t('res.newach'))} ${esc(a.name)}</b><small>${esc(a.desc)}${a.rw ? ' 🎁 ' + esc(a.rw.bg ? t('sbg.' + a.rw.bg) : C.iconName(rwI(a)) || t('sp.rw.ic')) : ''}</small></span></div>`).join('')}</div>`;
   let main = '';
   if (g.mode === 'd') {
     const r = dayRec(g.date, g.d) || {}, left = LIMIT_TRIES - (r.a || 0);
@@ -1225,7 +1230,7 @@ function openAch() {
   $('#achTabs').innerHTML = tabs.map(([k, l]) => `<button class="tab ${k === achTab ? 'on' : ''}" data-k="${k}">${esc(t(l))}</button>`).join('');
   $$('#achTabs .tab').forEach(x => x.onclick = () => { achTab = x.dataset.k; C.SFX.tap(); openAch(); });
   const A = catalog(), by = g => A.filter(a => a.group === g);
-  const cell = a => `<div class="ach ${a.got ? '' : 'lock'}">${C.badge(a.tier, a.icon)}<b>${esc(a.name)}</b><small>${esc(a.prog && !a.got ? `${Math.min(a.prog[0], a.prog[1])}/${a.prog[1]}` : a.desc)}</small>${a.rw ? `<span class="rwb">${a.rw.bg ? bgThumb(a.rw.bg) : C.iconSvg(a.rw.ic, { still: true })}</span>` : ''}</div>`;
+  const cell = a => `<div class="ach ${a.got ? '' : 'lock'}">${C.badge(a.tier, a.icon)}<b>${esc(a.name)}</b><small>${esc(a.prog && !a.got ? `${Math.min(a.prog[0], a.prog[1])}/${a.prog[1]}` : a.desc)}</small>${a.rw ? `<span class="rwb">${a.rw.bg ? bgThumb(a.rw.bg) : (rwI(a) >= 0 ? C.iconSvg(rwI(a), { still: true }) : SOON)}</span>` : ''}</div>`;
   let h = `<div class="big sbig2">${BOLT}<div><b>${esc(t('sp.ach.title'))}</b><small>${esc(t('sp.ach.note'))}</small></div></div>`;
   if (achTab === 'daily') { const sk = streakInfo(); h += `<div class="big">${C.badge(sk.cur >= 7 ? 3 : sk.cur >= 3 ? 2 : 1, 'flame', sk.cur ? '' : 'lock')}<div><b>${esc(t('streak', { n: sk.cur }))}</b><small>${esc(t('ach.streak.best', { n: sk.best }))}</small></div></div><div class="agrp"><div class="agrid">${by('daily').map(cell).join('')}</div></div>`; }
   else if (achTab === 'col') h += `<div class="agrp"><div class="agrid">${by('col').map(cell).join('')}</div></div>`;
@@ -1233,7 +1238,7 @@ function openAch() {
   else if (achTab === 'rw') {
     const rws = A.filter(a => a.rw);
     h += `<div class="agrp"><h4>${esc(t('sp.rw.bgs'))}</h4><div class="srw">${BGS.map(k => { const a = rws.find(x => x.rw.bg === k), own = bgOwned(k); return `<div class="srwi ${own ? '' : 'lock'}"><div class="th">${bgThumb(k)}${own ? '' : `<i>${LOCK}</i>`}</div><b>${esc(t('sbg.' + k))}</b><small>${esc(own ? t('sp.rw.got') : a ? a.name : '')}</small></div>`; }).join('')}</div><p class="note">${esc(t('sp.rw.bgnote'))}</p></div>`;
-    h += `<div class="agrp"><h4>${esc(t('sp.rw.ics'))}</h4><div class="srw ic">${rws.filter(a => a.rw.ic != null).map(a => { const own = !!C.DB.icons[a.rw.ic]; return `<div class="srwi ${own ? '' : 'lock'}"><div class="th">${own ? C.iconSvg(a.rw.ic, { still: true }) : (C.IC && C.IC.silhouette ? C.IC.silhouette(a.rw.ic) : '')}</div><b>${esc(own ? C.iconName(a.rw.ic) : '？？？')}</b><small>${esc(a.name)}</small></div>`; }).join('')}</div></div>`;
+    h += `<div class="agrp"><h4>${esc(t('sp.rw.ics'))}</h4><div class="srw ic">${rws.filter(a => a.rw.ic != null).map(a => { const ri = rwI(a), own = ri >= 0 && !!C.DB.ch[ri]; return `<div class="srwi ${own ? '' : 'lock'}"><div class="th">${own ? C.iconSvg(ri, { still: true }) : ri >= 0 && C.IC ? C.IC.silhouette(ri) : SOON}</div><b>${esc(own ? C.iconName(ri) : '？？？')}</b><small>${esc(a.name)}</small></div>`; }).join('')}</div></div>`;
   } else {
     const s = S(), days = Object.keys(s.d);
     const runs = days.reduce((a, ds) => a + DK.reduce((b, d) => b + ((s.d[ds][d] || {}).a || 0), 0), 0);
@@ -1280,8 +1285,8 @@ async function renderRank() {
     const fmt = r => rkTab === 'daily' ? esc(dval(r)) : rkTab === 'col' ? '★' + C.fmtN(r.s) : C.fmtN(r.s);
     const sub = r => rkTab === 'daily' ? esc(t('sp.rk.sub', { a: r.a || 1 })) : rkTab === 'col' && r.c != null ? esc(t('sp.rk.subc', { n: r.c })) : '';
     const no = k => (k < 3 ? C.miniMedal(3 - k) : k + 1);
-    let h = '<ol class="rk">' + rows.map((r, k) => `<li class="${r.uid === ON.uid ? 'me' : ''}"><span class="no">${no(k)}</span>${C.avatar(r.i, 36)}<span class="nm">${esc(r.n)}<small>${sub(r)}</small></span><span class="vl">${fmt(r)}</span></li>`).join('');
-    if (mine && !rows.some(r => r.uid === ON.uid)) h += `<li class="gap">⋮</li><li class="me"><span class="no">${C.fmtN(mine.rank)}</span>${C.avatar(mine.me.i, 36)}<span class="nm">${esc(mine.me.n)}<small>${sub(mine.me)}</small></span><span class="vl">${fmt(mine.me)}</span></li>`;
+    let h = '<ol class="rk">' + rows.map((r, k) => `<li class="${r.uid === ON.uid ? 'me' : ''}"><span class="no">${no(k)}</span>${C.rkAvatar(r.i, 36)}<span class="nm">${esc(r.n)}<small>${sub(r)}</small></span><span class="vl">${fmt(r)}</span></li>`).join('');
+    if (mine && !rows.some(r => r.uid === ON.uid)) h += `<li class="gap">⋮</li><li class="me"><span class="no">${C.fmtN(mine.rank)}</span>${C.rkAvatar(mine.me.i, 36)}<span class="nm">${esc(mine.me.n)}<small>${sub(mine.me)}</small></span><span class="vl">${fmt(mine.me)}</span></li>`;
     list.innerHTML = h + '</ol>' + (mine ? '' : `<p class="note" style="text-align:center">${esc(t('rk.notyet'))}</p>`);
   } catch (e) { list.innerHTML = `<div class="rkmsg">${esc(t('rk.err'))}</div>`; if (DEBUG) console.warn(e); }
 }
