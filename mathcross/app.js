@@ -931,7 +931,7 @@ function Game(o) {
     }
     stampCard();
   }
-  function stampCard() { const r = $('#dlg .res'); if (r && !r.querySelector('.rstamp')) { r.insertAdjacentHTML('afterbegin', `<span class="rstamp"><b>${esc(t('stamp'))}</b></span>`); setTimeout(() => { SFX.stamp(); buzz(25); }, 380); } }
+  function stampCard() { const r = $('#dlg .res'); if (r && !r.querySelector('.rstamp')) { r.insertAdjacentHTML('afterbegin', `<span class="rstamp"><b>${esc(t('stamp'))}</b></span>`); const sb = r.querySelector('.rstamp b'); for (let f = 13.5; f > 9 && (sb.scrollWidth > 64 || sb.offsetHeight > 60); f -= .5) sb.style.fontSize = f - .5 + 'px'; setTimeout(() => { SFX.stamp(); buzz(25); }, 380); } }
   function gainHtml(g) {
     if (!g) return '';
     setTimeout(() => document.querySelectorAll('#dlg .coinpill b').forEach(b => { b.dataset.v = coins0; b.textContent = M.fmtN(coins0); }), 0);
