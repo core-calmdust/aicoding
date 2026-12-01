@@ -8,6 +8,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <script src="../shared/safetop.js?v=3"></script>
 <meta name="description" content="竜に乗って変化し続ける洞窟を翔けるレールシューター。照準で最大8体をロックし、離してホーミング弾を放つ。命中のたびに和音が鳴り、敵を倒すとステージが進化する。">
+<meta property="og:title" content="WYRMSPHERE (PRE-ALPHA)">
+<meta property="og:description" content="竜に乗って変化し続ける洞窟を翔けるレールシューター。照準で最大8体をロックし、離してホーミング弾を放つ。命中のたびに和音が鳴り、敵を倒すとステージが進化する。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://core-calmdust.github.io/aicoding/wyrm/">
+<meta property="og:image" content="https://core-calmdust.github.io/aicoding/images/wyrm.webp">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="author" content="CALMDUST">
 <link rel="icon" href="../comet-plus/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -217,7 +223,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // =====================================================================
 // 基本設定
 // =====================================================================
-const BUILD = 524; // 更新番号（不具合の確認用。更新のたびに上げる）
+const BUILD = 525; // 更新番号（不具合の確認用。更新のたびに上げる）
 const IS_MOBILE = (() => {
     const q = new URLSearchParams(location.search).get('mobile');
     if (q === '1') return true; if (q === '0') return false;
