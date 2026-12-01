@@ -1127,3 +1127,23 @@ window.SAME_I18N.tr = {
   const A = { ja: 'モード', en: 'Modes', zh: '模式', ko: '모드', es: 'Modos', fr: 'Modes', pt: 'Modos', de: 'Modi', hi: 'मोड', ar: 'الأنماط', ru: 'Режимы', 'zh-TW': '模式', id: 'Mode', tr: 'Modlar' };
   for (const l in A) if (window.SAME_I18N[l]) window.SAME_I18N[l]['sg.modes'] = A[l];
 })();
+/* this game's own coins: say they are not the Atlas coins (gacha + profile coin) */
+(function () {
+  const A = {
+    ja: 'このコインはこのゲーム専用です（ガチャで使えます）。{s}のコインとは別です。',
+    en: 'These coins belong to this game (spend them on the gacha). They are separate from the {s} coins.',
+    zh: '这些金币是本游戏专用的（可用于扭蛋），与{s}的金币分开。',
+    'zh-TW': '這些金幣是本遊戲專用的（可用於轉蛋），與{s}的金幣分開。',
+    ko: '이 코인은 이 게임 전용이에요(가챠에 사용). {s} 코인과는 별개입니다.',
+    es: 'Estas monedas son solo de este juego (para el gacha). Son distintas de las monedas del {s}.',
+    fr: 'Ces pièces sont propres à ce jeu (pour le gacha). Elles sont distinctes des pièces de l’{s}.',
+    pt: 'Estas moedas são só deste jogo (para o gacha). São separadas das moedas do {s}.',
+    de: 'Diese Münzen gelten nur in diesem Spiel (für das Gacha). Sie sind getrennt von den Münzen des {s}.',
+    hi: 'ये सिक्के सिर्फ़ इस खेल के हैं (गाचा के लिए)। ये {s} के सिक्कों से अलग हैं।',
+    ar: 'هذه العملات خاصة بهذه اللعبة (للغاتشا)، وهي منفصلة عن عملات {s}.',
+    ru: 'Эти монеты только для этой игры (для гачи). Они отдельны от монет «{s}».',
+    id: 'Koin ini khusus game ini (untuk gacha). Terpisah dari koin {s}.',
+    tr: 'Bu jetonlar yalnızca bu oyuna ait (gacha için). {s} jetonlarından ayrıdır.',
+  };
+  for (const l in A) if (window.SAME_I18N[l]) window.SAME_I18N[l]['coin.own'] = A[l];
+})();
