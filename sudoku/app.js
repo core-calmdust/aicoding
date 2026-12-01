@@ -356,6 +356,7 @@ function curTod() {
 }
 let bgKey = '', bgDims = [0, 0], scene = ['daily', 'e', 'de'];
 function setScene(name, variant, th) {
+  if (name === 'ssk') { if (SSK && SSK.info(variant)) return skinScene(variant, th); name = 'daily'; }
   scene = [name, variant, th];
   const tod = curTod();
   document.body.dataset.th = th;
@@ -379,7 +380,27 @@ const hbOK = k => { if (isSpBg(k)) return SPD.bgOwned(k); const ci = ciOfKey(k);
 const hbKey = () => (MODE === 'speed' || gmode() === 'sp' ? 'homeBgS' : 'homeBg');
 const bgName = k => (!k ? (MODE === 'speed' ? t('sbg.speedway') : t('hb.def')) : isSpBg(k) ? t('sbg.' + k) : cName(ciOfKey(k)));
 const gmode = () => (MODE === 'speed' ? 'sp' : SPD && DB.gm === 'sp' ? 'sp' : 'su');
+/* the shared skins (shared/skins, 2026-12): a skin is the home background, the same in the three puzzle games */
+const SSK = window.SharedSkins || null;
+let SKP = null;   // a skin being tried on (null = none)
+const skinWorn = () => { const id = SKP !== null ? SKP : DB.set.skin || ''; return SSK && id && SSK.info(id) && (SKP !== null || DB.sk[id]) ? id : ''; };
+function skinScene(id, th) {
+  scene = ['ssk', id, th];
+  const I = SSK.info(id), el = $('#bg'), key = 'ssk:' + id + ':' + (innerHeight > innerWidth * 1.15 ? 'p' : 'l');
+  document.body.dataset.th = th; document.body.classList.toggle('night', I.dark);
+  if (key === bgKey) return;
+  bgKey = key; bgDims = [innerWidth, innerHeight]; el.innerHTML = ''; SSK.layer(el, id); el.classList.remove('fade');
+}
+function skinCtx() {
+  return { lang: LANG, cost: GACHA_COST, cost10: GACHA10_COST, dup: DUP_REFUND, tabs: true,
+    pts: () => DB.pts, pay: n => { if (DB.pts < n) return false; DB.pts -= n; persist(true); return true; },
+    refund: n => { DB.pts += n; persist(true); }, owned: () => DB.sk, add: ids => { ids.forEach(id => { DB.sk[id] = 1; }); persist(true); },
+    worn: () => DB.set.skin || '', wear: id => { SKP = null; DB.set.skin = id || ''; persist(true); SSK.mirror(id); if (screen === 'home') homeScene(); SFX.pop(); },
+    preview: id => { SKP = id || ''; if (screen === 'home') homeScene(); if (!id) SKP = null; },
+    onChange: () => { if (screen === 'home') renderProfile(); }, toChars: () => openGacha() };
+}
 function homeScene() {
+  const sk = skinWorn(); if (sk) { skinScene(sk, MODE === 'speed' || gmode() === 'sp' ? 'spd' : 'de'); return; }
   if (MODE !== 'speed' && gmode() === 'sp') { const k = DB.set.homeBgS; setScene(k && isSpBg(k) && SPD.bgOwned(k) ? k : 'speedway', '', 'spd'); return; }
   const k = DB.set[hbKey()];
   // home buttons: すぴーど = blue, すうどく = orange, whatever background is picked
@@ -387,7 +408,7 @@ function homeScene() {
   else if (MODE === 'speed') setScene('speedway', '', 'spd');
   else setScene('daily', homeVariant(), 'de');
 }
-function setHomeBg(k) { DB.set[hbKey()] = k; persist(); SFX.tap(); toast(esc(t('hb.done', { t: bgName(k) }))); }
+function setHomeBg(k) { DB.set[hbKey()] = k; if (DB.set.skin) { DB.set.skin = ''; if (SSK) SSK.mirror(''); } persist(); SFX.tap(); toast(esc(t('hb.done', { t: bgName(k) }))); }
 
 /* ================= modals (with back-button support) ================= */
 function openModal(id) {
@@ -1785,13 +1806,14 @@ function machineSvg() {
 function openGacha() {
   if (!IC) { toast(esc(t('rk.err')), 'msg'); return; }
   const r = RATES.slice().reverse();
-  $('#gaBody').innerHTML = `${machineSvg()}<div class="gbal">${COIN}<span id="gaPts">${fmtN(DB.pts)}</span></div>
+  $('#gaBody').innerHTML = `${SSK ? `<div class="gatabs"><button class="on">${esc(SharedCharsI18n.t('sk.tab.ch', LANG))}</button><button id="gaSk">${esc(SharedCharsI18n.t('sk.tab.sk', LANG))}</button></div>` : ''}${machineSvg()}<div class="gbal">${COIN}<span id="gaPts">${fmtN(DB.pts)}</span></div>
     <div class="gbtns"><button class="btn" id="ga1">${esc(t('ga.one'))}<small>${COIN}${fmtN(GACHA_COST)}</small></button>${tenBtn()}</div>
     <p class="note" style="text-align:center">${esc(t('ga.ten.note'))}</p>
     <div class="rates">${r.map(([k, p]) => `<span>${rarChip(k)} ${(p * 100).toFixed(1)}%</span>`).join('')}</div>
     <p class="note" style="text-align:center">${esc(t('ga.note'))}</p>
     <div style="display:flex;justify-content:center;margin-top:10px"><button class="btn ghost sm" id="gaZk">${esc(t('zk.title'))} (${ownedCount()}/${bookSize()})</button></div>`;
   gaBtns();
+  const gs = $('#gaSk'); if (gs) gs.onclick = () => { closeModals(); setTimeout(() => SSK.openGacha(skinCtx()), 60); };
   $('#gaZk').onclick = () => { closeModals(); setTimeout(openZukan, 60); };
   openModal('mGacha');
 }
@@ -2014,6 +2036,7 @@ function openSettings() {
   const LN = { ja: '日本語', en: 'English', zh: '简体中文', 'zh-TW': '繁體中文', ko: '한국어', es: 'Español', fr: 'Français', pt: 'Português', de: 'Deutsch', ru: 'Русский', tr: 'Türkçe', id: 'Indonesian', hi: 'हिन्दी', ar: 'العربية' };
   $('#setBody').innerHTML = `<label class="set langset"><span class="lbl"><b>${esc(t('set.lang'))}</b></span><select id="langSel" aria-label="Language">${Object.keys(LN).map(l => `<option value="${l}" ${l === LANG ? 'selected' : ''}>${LN[l]}</option>`).join('')}</select></label>`
     + `<div class="set" style="flex-wrap:wrap"><span class="lbl"><b>${esc(t('set.tod'))}</b><small>${esc(t('set.tod.d'))}</small></span><span class="seg" id="todSeg">${tods.map(k => `<button data-k="${k}" class="${DB.set.tod === k ? 'on' : ''}">${esc(t('tod.' + k))}</button>`).join('')}</span></div>`
+    + (SSK ? `<div class="set" style="flex-wrap:wrap"><span class="lbl"><b>${esc(SharedCharsI18n.t('sk.tab.sk', LANG))}</b><small>${esc(SharedCharsI18n.t('sk.note', LANG))}${skinWorn() ? ' — ' + esc(SSK.name(skinWorn(), LANG)) : ''}</small></span><button class="btn sm" id="skPick">${esc(SharedCharsI18n.t('sk.picker', LANG))}</button></div>` : '')
     + `<div class="set hbset"><span class="lbl"><b>${esc(t('hb.title'))}</b><small>${esc(t('hb.desc'))}${SPD ? ' ' + esc(t('hb.spdesc')) : ''}</small></span><div class="hbgrid">${hbList().map(k => { const ok = !k || hbOK(k), cur = DB.set[hbKey()] || '', on = cur === k && ok || (!k && cur && !hbOK(cur)); return `<button class="hbt ${on ? 'on' : ''} ${ok ? '' : 'lock'}" data-hb="${k}" ${ok ? '' : 'disabled'} title="${esc(bgName(k) + (ok ? '' : ' · ' + (isSpBg(k) ? SPD.bgCond(k) : t('hb.lock'))))}">${BG.svg(k || (MODE === 'speed' ? 'speedway' : 'daily'), 160, 100, k ? '' : 'm')}${ok ? '' : '<i>🔒</i>'}<span>${esc(bgName(k))}</span></button>`; }).join('')}</div></div>`
     + items.map(([k, l]) => `<button class="set ${DB.set[k] ? 'on' : ''}" data-k="${k}"><span class="lbl"><b>${esc(t(l))}</b><small>${esc(t(l + '.d'))}</small></span><span class="sw"></span></button>`).join('')
     + syncSection() + `<button class="set" id="setName"><span class="lbl"><b>${esc(t('prof.edit'))}</b><small>${esc(DB.prof.name || '—')}</small></span></button><button class="danger" id="resetAll">${esc(t('set.reset'))}</button>`;
@@ -2021,6 +2044,7 @@ function openSettings() {
   $$('#setBody .set[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; DB.set[k] = !DB.set[k]; if (k === 'sound') saveSitePref(); b.classList.toggle('on', DB.set[k]); persist(); applySettings(); render(); SFX.tap(); });
   $$('#setBody .hbt:not(.lock)').forEach(b => b.onclick = () => { setHomeBg(b.dataset.hb); $$('#setBody .hbt').forEach(x => x.classList.toggle('on', x === b)); if (screen === 'home') homeScene(); });
   wireSync();
+  const skp = $('#skPick'); if (skp) skp.onclick = () => { closeModals(); setTimeout(() => SSK.openPicker(Object.assign(skinCtx(), { onClose: () => {} })), 60); };
   $('#langSel').onchange = e => {
     LANG = e.target.value; try { localStorage.setItem('aicoding-lang', LANG); } catch (_) {}
     applyI18n(); route(); $('#mSet').classList.add('on'); openSettings(); // re-render the page underneath, keep the dialog open

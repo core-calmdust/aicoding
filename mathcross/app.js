@@ -479,6 +479,7 @@ function openSettings() {
     <div class="setrow"><span>${esc(t('input'))}</span><div class="seg" style="margin:0;flex:none"><button type="button" data-in="tile" class="${S.set.input === 'tile' ? 'on' : ''}">${esc(t('tiles'))}</button><button type="button" data-in="key" class="${S.set.input === 'key' ? 'on' : ''}">${esc(t('keypad'))}</button></div></div>
     ${row('slots', 'setSlots')}${row('mist', 'setMist')}${row('eqok', 'setEqok')}${row('same', 'setSame')}${row('snd', 'sound')}${navigator.vibrate ? row('vib', 'vibe') : ''}${BGM.has ? row('bgm', 'bgmL') : ''}
     <div class="setrow"><span>${esc(t('skin'))}</span><div class="seg" style="margin:0;flex:none"><button type="button" data-sk="paper" class="${S.set.skin !== 'night' ? 'on' : ''}">${esc(t('paper'))}</button><button type="button" data-sk="night" class="${S.set.skin === 'night' ? 'on' : ''}">${esc(t('night'))}</button></div></div>
+    ${window.SharedSkins ? `<div class="setrow"><span>${esc(SharedCharsI18n.t('sk.tab.sk', lang))}</span><button type="button" class="btn sm" id="sskPick">${esc(SharedCharsI18n.t('sk.picker', lang))}</button></div>` : ''}
     <div class="setrow" style="border:0;padding-bottom:0"><span>${esc(t('rankName'))}</span></div><div class="namein"><input id="nmIn" maxlength="12" value="${esc(playerName())}" placeholder="${esc(t('namePh'))}"><button class="btn" type="button" id="nmOk">${esc(t('ok'))}</button></div><p class="note">${esc(t('nameNote'))}</p>
     <div class="setrow" style="border:0;padding-bottom:0"><span>${esc(t('language'))}</span></div><div class="langs">${LANGS.map(l => `<button type="button" data-l="${l}" class="${l === lang ? 'on' : ''}">${LANG_NAME[l]}</button>`).join('')}</div>
   </div><div class="df"><button class="btn pri" type="button" data-x>${esc(t('close'))}</button></div>`, '', () => { renderHome(); if (G) { G.redraw(); } });
@@ -487,6 +488,7 @@ function openSettings() {
   d.querySelectorAll('[data-in]').forEach(b => b.onclick = () => { S.set.input = b.dataset.in; save(); d.querySelectorAll('[data-in]').forEach(x => x.classList.toggle('on', x === b)); if (G) G.redraw(); });
   d.querySelectorAll('[data-sk]').forEach(b => b.onclick = () => { S.set.skin = b.dataset.sk; save(); document.documentElement.dataset.skin = S.set.skin; applyTod(); d.querySelectorAll('[data-sk]').forEach(x => x.classList.toggle('on', x === b)); });
   d.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { lang = b.dataset.l; S.set.lang = lang; save(); applyLang(); closeDlg(); openSettings(); });
+  const skp = $('#sskPick'); if (skp) skp.onclick = () => { closeDlg(); setTimeout(M.openSkinPicker, 60); };
   $('#nmOk').onclick = () => { const v = $('#nmIn').value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); if (v) { S.name = v; save(); toast(t('saved')); M.welcomeGift(v); } };
 }
 
