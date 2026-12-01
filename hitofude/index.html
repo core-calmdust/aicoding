@@ -38,19 +38,22 @@
       </div>
     </header>
     <main class="hwrap">
-      <section class="hero card" id="hero">
-        <div class="hdemo"><canvas id="heroDemo"></canvas><span class="hdemo-tag" id="heroTag"></span></div>
-        <div class="htext"><small id="heroCap"></small><h2 id="heroTitle"></h2><p class="hsub" id="heroSub"></p>
-          <div class="hbtns"><button class="btn go big" id="heroGo" type="button"></button></div></div>
-        <aside class="hside" id="heroSide"></aside>
-      </section>
+      <section class="prof card" id="prof"></section>
       <nav class="tabs" id="tabs" role="tablist"><i class="tabpill"></i>
-        <button type="button" role="tab" data-t="stages"><svg viewBox="0 0 24 24"><path d="M4 18 10 6l4 8 3-5 3 9"/></svg><span data-i18n="h.levels">ステージ</span></button>
         <button type="button" role="tab" data-t="daily"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span data-i18n="d.title">今日の問題</span></button>
+        <button type="button" role="tab" data-t="stages"><svg viewBox="0 0 24 24"><path d="M4 18 10 6l4 8 3-5 3 9"/></svg><span data-i18n="h.levels">ステージ</span></button>
         <button type="button" role="tab" data-t="rec"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg><span data-i18n="r.title">記録</span></button>
       </nav>
-      <div class="tabp" data-p="stages"><div class="lvgrid" id="lvGrid"></div></div>
       <div class="tabp" data-p="daily" hidden><div id="dailyP"></div></div>
+      <div class="tabp" data-p="stages">
+        <section class="hero card" id="hero">
+          <div class="hdemo"><canvas id="heroDemo"></canvas><span class="hdemo-tag" id="heroTag"></span></div>
+          <div class="htext"><small id="heroCap"></small><h2 id="heroTitle"></h2><p class="hsub" id="heroSub"></p>
+            <div class="hbtns"><button class="btn go big" id="heroGo" type="button"></button></div></div>
+        </section>
+        <div class="sech"><h2 data-i18n="h.levels">ステージ</h2></div>
+        <div class="lvgrid" id="lvGrid"></div>
+      </div>
       <div class="tabp" data-p="rec" hidden><div id="recP"></div></div>
     </main>
     <div class="htoast" id="homeToast"></div>

@@ -55,7 +55,7 @@ function applyLang() {
 }
 
 // ---------------------------------------------------------------- home
-let curTab = 'stages';
+let curTab = null;
 function nextOpen() {
   const last = DB.last && STAGES.levels[DB.last[0]] ? DB.last : [0, 0];
   let [cl, cs] = last; if (rec(cl, cs)) { const n = nextStage(cl, cs); if (n && stageOpen(n[0], n[1])) [cl, cs] = n; }
@@ -74,24 +74,16 @@ function renderHome() {
   if (P.total < 7) { for (let l = cl; l < Math.min(STAGES.levels.length, cl + 3) && DJ === J; l++) { const f = STAGES.levels[l].s.find(x => x.t && HE.parse(x).total >= 8); if (f) { DJ = f; tag = t('shape.' + f.t); } } }
   $('#heroTag').textContent = tag;
   startDemo(DJ);
-  renderHeroSide();
+  renderProfile();
   renderLevels();
   // build today's three puzzles while the page is idle (a phone needs a moment for the hard one)
   const idle = window.requestIdleCallback || (f => setTimeout(f, 400)), d = today();
   ['e', 'm', 'h'].forEach((k, i) => idle(() => { const key = d + ':' + k; if (!dailyCache[key]) dailyCache[key] = HE.daily(d, k); }, { timeout: 3000 + i * 1000 }));
-  if (curTab === 'daily') renderDailyTab(); else if (curTab === 'rec') renderRecords();
+  if (!curTab) curTab = fresh ? 'stages' : (DB.tab || 'daily');
   setTab(curTab, true);
 }
-function renderHeroSide() {
-  const el = $('#heroSide'); if (!el) return;
-  const tot = totalStars(), max = STAGES.levels.length * 60, cl = Object.keys(DB.st).length, d = today(), r0 = DD.days[d] || {};
-  el.innerHTML = `<div class="hsr"><svg class="bigring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="v" cx="22" cy="22" r="19" style="stroke-dasharray:${(tot / max * 119.4).toFixed(1)} 119.4"/></svg><b class="num">${tot}</b><small>★ / ${max}</small></div>
-    <div class="hsl"><span>${esc(t('r.cleared'))}</span><b class="num">${cl}<small>/480</small></b></div>
-    <div class="hsd"><span>${esc(t('d.title'))}</span><div>${['e', 'm', 'h'].map(k => `<button class="hsdb${r0[k] ? ' ok' : ''}" data-k="${k}" type="button">${r0[k] ? '✓' : ''}${esc(t('d.' + k))}</button>`).join('')}</div></div>`;
-  $$('#heroSide .hsdb').forEach(b => { b.onclick = () => playDaily(b.dataset.k); });
-}
 function setTab(k, quiet) {
-  curTab = k;
+  curTab = k; if (DB.tab !== k) { DB.tab = k; save(); }
   $$('#tabs button').forEach(b => { const on = b.dataset.t === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   $$('.tabp').forEach(p => { p.hidden = p.dataset.p !== k; if (!p.hidden && !quiet) { p.classList.remove('in'); void p.offsetWidth; p.classList.add('in'); } });
   const b = $(`#tabs button[data-t="${k}"]`), pill = $('#tabs .tabpill');
@@ -113,36 +105,107 @@ function renderLevels() {
 let htT = 0;
 function toastHome(s) { const e = $('#homeToast'); e.textContent = s; e.classList.add('on'); clearTimeout(htT); htT = setTimeout(() => e.classList.remove('on'), 2200); }
 const ymd = d => { const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
-function calendar() {
-  // the last five weeks, Monday first; a square per day (deeper for more of the three solved)
-  const now = new Date(), start = new Date(now); start.setDate(now.getDate() - 34 - ((now.getDay() + 6) % 7) + 6);
-  let h = '<div class="cal">';
-  for (let i = 0; i < 35; i++) { const d = new Date(start); d.setDate(start.getDate() + i); const k = ymd(d), n = Object.keys(DD.days[k] || {}).length, fut = d > now;
-    h += `<i class="c${fut ? ' fut' : ''}${k === today() ? ' td' : ''}" style="--n:${n}" title="${k}${n ? ' · ' + n + '/3' : ''}"></i>`; }
-  return h + '</div>';
+// ---- achievements (computed from the saves): the nearest few show as "almost there"
+function achList() {
+  const cl = Object.keys(DB.st).length, tot = totalStars(), three = Object.values(DB.st).filter(r => r && r.s === 3).length;
+  const days = Object.keys(DD.days).length, best = Math.max(DD.best || 0, DD.streak || 0), full = STAGES.levels.filter((L, l) => clearedIn(l) === L.s.length).length;
+  const A = [];
+  const add = (k, tpl, v, goals, ic) => goals.forEach((g, i) => A.push({ id: k + g, tpl, n: g, v: Math.min(v, g), done: v >= g, tier: i, ic }));
+  add('c', 'a.c', cl, [10, 50, 120, 240, 480], 'c');
+  add('s', 'a.s', tot, [30, 150, 500, 1000, 1440], 's');
+  add('p', 'a.p', three, [10, 60, 200, 480], 'p');
+  add('l', 'a.l', full, [1, 6, 12, 24], 'l');
+  add('d', 'a.d', days, [1, 7, 30, 100], 'd');
+  add('k', 'a.k', best, [3, 7, 30], 'k');
+  return A;
+}
+const ACH_IC = {
+  c: '<path d="M5 13l4 4L19 7"/>', s: '<path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8 6.8 19.5l1-5.8-4.2-4.1 5.8-.8z"/>',
+  p: '<path d="M4 17l3-9 5 6 5-6 3 9z"/>', l: '<path d="M5 20V5h10l-2 4 2 4H5"/>', d: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 15l2 2 4-4"/>',
+  k: '<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 3 3 2-1-2-1-5 0-7z"/>',
+};
+const medal = (a, big) => `<span class="medal t${Math.min(3, a.tier)}${a.done ? ' done' : ''}${big ? ' big' : ''}"><svg viewBox="0 0 24 24">${ACH_IC[a.ic]}</svg></span>`;
+function soonHtml(n) {
+  const A = achList().filter(a => !a.done).sort((x, y) => y.v / y.n - x.v / x.n).slice(0, n);
+  return A.map(a => `<div class="soon1">${medal(a)}<div class="soonb"><div class="soont"><b>${esc(t(a.tpl, { n: a.n }))}</b><span class="num">${a.v}/${a.n}</span></div><i class="pbar"><i style="width:${(a.v / a.n * 100).toFixed(1)}%"></i></i></div></div>`).join('');
+}
+function openAch() {
+  const A = achList(), done = A.filter(a => a.done).length;
+  openModal(`<h3>${esc(t('a.title'))} <small class="num">${done}/${A.length}</small></h3><div class="achgrid">${A.map(a => `<div class="ach1${a.done ? ' done' : ''}">${medal(a, true)}<b>${esc(t(a.tpl, { n: a.n }))}</b><i class="pbar"><i style="width:${(a.v / a.n * 100).toFixed(1)}%"></i></i><small class="num">${a.done ? esc(t('a.done')) : a.v + '/' + a.n}</small></div>`).join('')}</div>
+    <div class="mact"><button class="btn go" id="aClose">${esc(t('close'))}</button></div>`, 'ach');
+  $('#aClose').onclick = closeModal;
+}
+// ---- the profile card: who, how far, and the shortcuts
+function renderProfile() {
+  const el = $('#prof'); if (!el) return;
+  const tot = totalStars(), cl = Object.keys(DB.st).length, live = DD.last && (DD.last === today() || DD.last === ymd(new Date(Date.now() - 864e5))), stk = live ? DD.streak || 0 : 0;
+  const A = achList(), doneA = A.filter(a => a.done).length, newA = doneA > (DB.achSeen || 0);
+  el.innerHTML = `<div class="pav"><svg viewBox="0 0 64 64"><defs><linearGradient id="pavg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--acc)"/><stop offset="1" stop-color="var(--acc2)"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#pavg)"/><path d="M12 44C17 18 29 16 33 31S49 49 53 21" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="12" cy="44" r="4.5" fill="#fff"/><circle cx="53" cy="21" r="4.5" fill="#fff"/></svg></div>
+    <div class="pnm"><button class="pname" id="pName" type="button">${esc(DB.name || t('p.guest'))}<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><span class="ptitle">LEVEL ${STAGES.levels.reduce((a, _, l) => levelOpen(l) ? l : a, 0) + 1} · ${esc(t('lv.' + (STAGES.levels.reduce((a, _, l) => levelOpen(l) ? l : a, 0) + 1)))}</span></div>
+    <div class="pstats"><div><small>${esc(t('p.s'))}</small><b class="num">${tot}</b></div><div><small>${esc(t('p.c'))}</small><b class="num">${cl}<em>/480</em></b></div><div><small>${esc(t('p.k'))}</small><b class="num">${stk}</b></div><div><small>${esc(t('p.rank'))}</small><b class="num" id="pRank">—</b></div></div>
+    <div class="pact"><span class="phint" title="${esc(t('r.hints'))}"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg><b class="num">${DB.hints}</b></span>
+      <button class="btn ghost sm" id="pRk" type="button">${esc(t('rk.title'))}</button><button class="btn ghost sm${newA ? ' dot' : ''}" id="pAch" type="button">${esc(t('a.title'))}</button></div>`;
+  $('#pName').onclick = () => { const b = $('#pName'), inp = document.createElement('input'); inp.className = 'pnin'; inp.maxLength = 12; inp.value = DB.name; inp.placeholder = t('s.nameph'); b.replaceWith(inp); inp.focus();
+    let fin = false; const end = () => { if (fin) return; fin = true; DB.name = inp.value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); save(); pushStars(); renderProfile(); }; inp.onblur = end; inp.onkeydown = e => { if (e.key === 'Enter') end(); }; };
+  $('#pRk').onclick = () => openRank(curTab === 'daily' ? 'e' : 's');
+  $('#pAch').onclick = () => { DB.achSeen = doneA; save(); openAch(); renderProfile(); };
+  if (ON && ON.available && DB.name) ON.mine('hito/s', 's', false).then(m => { const e = $('#pRank'); if (e && m) e.textContent = '#' + m.rank; }).catch(() => {});
+}
+// ---- today's puzzles: the three on the left with today's ranking and "almost there"; the month's calendar on the right
+let calMonth = null;
+function monthCal() {
+  const now = new Date(); if (!calMonth) calMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const y = calMonth.getFullYear(), m = calMonth.getMonth(), first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate(), lead = first.getDay();
+  const loc = LANG === 'zh-TW' ? 'zh-TW' : LANG, wk = [...Array(7)].map((_, i) => new Intl.DateTimeFormat(loc, { weekday: 'narrow' }).format(new Date(2026, 10, 1 + i)));   // 2026-11-01 is a Sunday
+  const title = new Intl.DateTimeFormat(loc, { year: 'numeric', month: 'long' }).format(first);
+  let h = `<div class="mch"><button class="ib flat sm" id="calPrev" type="button" aria-label="prev"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b>${esc(title)}</b><button class="ib flat sm" id="calNext" type="button" aria-label="next"${y === now.getFullYear() && m === now.getMonth() ? ' disabled' : ''}><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="mcal">`;
+  h += wk.map((w, i) => `<span class="wd${i === 0 ? ' sun' : i === 6 ? ' sat' : ''}">${esc(w)}</span>`).join('');
+  for (let i = 0; i < lead; i++) h += '<span class="dd blank"></span>';
+  for (let d = 1; d <= days; d++) { const k = ymd(new Date(y, m, d)), r = DD.days[k] || {}, n = Object.keys(r).length, fut = new Date(y, m, d) > now;
+    h += `<span class="dd${k === today() ? ' td' : ''}${fut ? ' fut' : ''}${n === 3 ? ' all' : ''}"><em>${d}</em><span class="ddots">${['e', 'm', 'h'].map(x => `<i class="${r[x] ? 'on' : ''}"></i>`).join('')}</span></span>`; }
+  return h + `</div><p class="mnote">${esc(t('cal.note'))}</p>`;
 }
 function renderDailyTab() {
   const d = today(), r0 = DD.days[d] || {}, tiers = ['e', 'm', 'h'];
-  $('#dailyP').innerHTML = `<div class="dhead card"><div><b>${esc(t('d.title'))}</b><span class="ddate">${d}</span></div>
-      <div class="dstk"><span class="flame">${DD.streak && DD.last && (DD.last === d || DD.last === ymd(new Date(Date.now() - 864e5))) ? DD.streak : 0}</span><small>${esc(t('d.streakL'))}</small></div>
-      <button class="btn ghost sm" id="dRank"><svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3v1a4 4 0 0 0 4 4M19 5h2v1a4 4 0 0 1-4 4M10 13h4v3h-4zM8 20h8"/></svg>${esc(t('rk.title'))}</button></div>
-    <div class="dcards">${tiers.map((k, i) => { const r = r0[k]; return `<button class="dcard card${r ? ' ok' : ''}" data-k="${k}" style="--i:${i}"><span class="dart"><canvas></canvas>${r ? '<span class="dchk">✓</span>' : ''}</span>
-      <span class="dmeta"><span class="dlab">${esc(t('d.' + k))}</span><span class="ddots">${[0, 1, 2].map(j => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</span>
-      <span class="dval">${r ? fmt(r.t) : esc(t('d.none'))}</span></span><span class="dgo">${esc(r ? t('c.again') : t('d.play'))} ▶</span></button>`; }).join('')}</div>
-    <div class="card dcalw"><div class="dch"><b>${esc(t('r.cal'))}</b><span class="calkey"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><i style="--n:3"></i></span></div>${calendar()}</div>`;
+  const live = DD.last && (DD.last === d || DD.last === ymd(new Date(Date.now() - 864e5))), stk = live ? DD.streak || 0 : 0;
+  const dateL = new Intl.DateTimeFormat(LANG === 'zh-TW' ? 'zh-TW' : LANG, { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' }).format(new Date());
+  $('#dailyP').innerHTML = `<div class="dcols"><div class="card dmain">
+      <div class="dtop"><h3><svg viewBox="0 0 24 24"><path d="M4 18 10 6l4 8 3-5 3 9"/></svg>${esc(t('d.title'))}</h3></div>
+      <div class="dsub"><b>${esc(dateL)}</b><span class="dchip">${stk ? `<span class="flame sm"></span>${esc(t('d.streak', { n: stk }))}` : `<span class="flame sm"></span>${esc(t('d.start'))}`}</span></div>
+      <div class="dcards">${tiers.map((k, i) => { const r = r0[k]; return `<button class="dcard${r ? ' ok' : ''} t${i}" data-k="${k}" style="--i:${i}"><span class="dart"><canvas></canvas>${r ? '<span class="dchk">✓</span>' : ''}</span>
+        <span class="dlab">${esc(t('d.' + k))}</span><span class="ddots">${[0, 1, 2].map(j => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</span><span class="dval">${r ? fmt(r.t) : esc(t('d.none'))}</span></button>`; }).join('')}</div>
+      <div class="drules" id="dRules"></div>
+      <div class="dsec"><div class="dsech"><h4><svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3v1a4 4 0 0 0 4 4M19 5h2v1a4 4 0 0 1-4 4M10 13h4v3h-4zM8 20h8"/></svg>${esc(t('d.todayRank'))}</h4><span class="segs" id="dRkT">${tiers.map((k, i) => `<button type="button" data-k="${k}" class="${i === 0 ? 'on' : ''}">${esc(t('d.' + k))}</button>`).join('')}</span></div><div id="dRk" class="drk"></div></div>
+      <div class="dsec"><div class="dsech"><h4><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M8.5 13 7 21l5-3 5 3-1.5-8"/></svg>${esc(t('a.soon'))}</h4></div>${soonHtml(3)}</div>
+      <div class="dfoot"><button class="btn ghost sm" id="dAch" type="button">${esc(t('a.title'))}</button><button class="btn ghost sm" id="dRank" type="button">${esc(t('rk.title'))}</button><button class="btn ghost sm" id="dHelp" type="button">${esc(t('h.rules'))}</button></div>
+    </div><div class="card dcalc" id="dCal">${monthCal()}</div></div>`;
   $$('#dailyP .dcard').forEach(b => { b.onclick = () => playDaily(b.dataset.k); });
-  $('#dRank').onclick = () => openRank('e');
-  // the day's figures (built while idle, or now)
-  const idle = window.requestIdleCallback || (f => setTimeout(f, 60));
-  tiers.forEach((k, i) => idle(() => { const key = d + ':' + k; if (!dailyCache[key]) dailyCache[key] = HE.daily(d, k); const P = dailyCache[key], cv = $(`#dailyP .dcard[data-k="${k}"] canvas`); if (P && cv) HB.thumb(cv, HE.parse(HE.pack(P)), DB.theme, { ink: r0[k] ? 1 : 0, lw: .04 }); }, { timeout: 600 + i * 300 }));
+  $('#dRank').onclick = () => openRank('e'); $('#dAch').onclick = openAch; $('#dHelp').onclick = () => openRules(0);
+  $$('#dRkT button').forEach(b => { b.onclick = () => { $$('#dRkT button').forEach(x => x.classList.toggle('on', x === b)); miniRank(b.dataset.k); }; });
+  const wireCal = () => { const p = $('#calPrev'), n = $('#calNext'); if (p) p.onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); $('#dCal').innerHTML = monthCal(); wireCal(); }; if (n) n.onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); $('#dCal').innerHTML = monthCal(); wireCal(); }; };
+  wireCal(); miniRank('e');
+  // the day's figures and their rules (built while idle, or now)
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 60)), rules = {};
+  tiers.forEach((k, i) => idle(() => { const key = d + ':' + k; if (!dailyCache[key]) dailyCache[key] = HE.daily(d, k); const P = dailyCache[key], cv = $(`#dailyP .dcard[data-k="${k}"] canvas`); if (!P || !cv) return; HB.thumb(cv, HE.parse(HE.pack(P)), DB.theme, { ink: r0[k] ? 1 : 0, lw: .04 });
+    ['o', 'd', 'c'].forEach(x => { if ((x === 'o' && P.rules.oneway) || (x === 'd' && P.rules.dbl) || (x === 'c' && P.rules.col)) (rules[x] = rules[x] || []).push(t('d.' + k)); });
+    if (i === 2 || k === 'h') { const el = $('#dRules'); if (el) el.innerHTML = Object.keys(rules).length ? `<h4>${esc(t('d.rules'))}</h4>` + Object.keys(rules).map(x => `<div class="drule"><i class="ric r${x}">${RULE_IC[x]}</i><div><b>${esc(t('rule.' + x))}</b><span>${esc(t('rule.' + x + '.s'))}</span></div><em>${rules[x].map(esc).join(' · ')}</em></div>`).join('') : ''; } }, { timeout: 500 + i * 250 }));
+}
+async function miniRank(k) {
+  const el = $('#dRk'); if (!el) return;
+  if (!ON || !ON.available) { el.innerHTML = `<p class="rmsg sm">${esc(t('rk.prep'))}</p>`; return; }
+  el.innerHTML = `<p class="rmsg sm">${esc(t('rk.loading'))}</p>`;
+  try { const rows = await ON.top(`hito/d/${today()}/${k}`, 5, 't', true); if ($('#dRk') !== el) return;
+    el.innerHTML = rows.length ? `<ol>${rows.map((r, i) => `<li class="${r.uid === ON.uid ? 'me' : ''}"><span class="rk">${i + 1}</span><span class="rn">${esc(r.n)}</span><b class="num">${fmt(r.t)}</b></li>`).join('')}</ol>` : `<p class="rmsg sm">${esc(t('d.rankNone', { d: t('d.' + k) }))}</p>`; }
+  catch (e) { if ($('#dRk') === el) el.innerHTML = `<p class="rmsg sm">${esc(t('rk.err'))}</p>`; }
 }
 function renderRecords() {
   const tot = totalStars(), cl = Object.keys(DB.st).length, days = Object.keys(DD.days).length, max = STAGES.levels.length * 60;
   const ring = (v, m) => `<svg class="bigring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="v" cx="22" cy="22" r="19" style="stroke-dasharray:${(v / m * 119.4).toFixed(1)} 119.4"/></svg>`;
   const tile = (n, l, extra = '') => `<div class="rtile card">${extra}<b class="num">${n}</b><small>${esc(l)}</small></div>`;
+  const A = achList();
   $('#recP').innerHTML = `<div class="rtiles">${tile(tot, t('r.stars'), ring(tot, max))}${tile(cl + '<small>/480</small>', t('r.cleared'))}${tile(days, t('r.days'))}${tile(DD.best || DD.streak || 0, t('r.best'))}${tile(DB.hints, t('r.hints'))}</div>
     <div class="card rbars"><div class="dch"><b>${esc(t('r.levels'))}</b></div><div class="bars">${STAGES.levels.map((L, l) => { const s = starsIn(l); return `<span class="bar${levelOpen(l) ? '' : ' lock'}" title="LEVEL ${l + 1} ★${s}"><i style="height:${(s / 60 * 100).toFixed(1)}%"></i><em>${l + 1}</em></span>`; }).join('')}</div></div>
-    <div class="card dcalw"><div class="dch"><b>${esc(t('r.cal'))}</b></div>${calendar()}</div>`;
+    <div class="card rach"><div class="dch"><b>${esc(t('a.title'))}</b><span class="num">${A.filter(a => a.done).length}/${A.length}</span></div><div class="achgrid">${A.map(a => `<div class="ach1${a.done ? ' done' : ''}">${medal(a, true)}<b>${esc(t(a.tpl, { n: a.n }))}</b><i class="pbar"><i style="width:${(a.v / a.n * 100).toFixed(1)}%"></i></i><small class="num">${a.done ? esc(t('a.done')) : a.v + '/' + a.n}</small></div>`).join('')}</div></div>`;
 }
 // the hero's live figure: a pen draws the next stage by itself, glows, rewinds and starts again (silent; it rests after a few rounds)
 let demoB = null, demoRun = 0, demoLoops = 0;
