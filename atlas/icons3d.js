@@ -578,6 +578,30 @@
       const gold = C(0xf2b632, { roughness: .2, metalness: .3, clearcoat: 1 }); const big = mesh(new T.SphereGeometry(.46, 28, 18), gold); big.scale.y = .9; big.position.set(p(1), y0 + 2.2, p(2)); g.add(big);
       return g;
     },
+    hitofude() {   // ひとふでライン: on a white tile, a triangle being traced in one stroke — two sides in fat glossy green ink (deepening
+      // along the stroke), the third half filled with the ink still flowing under the pen's glowing ring, a grey groove ahead, round green dots
+      const g = new T.Group(), Y = .05, R = 1.5;
+      const P = [0, 1, 2].map(k => { const a = -Math.PI / 2 + k * Math.PI * 2 / 3 + Math.PI / 4; return [Math.cos(a) * R + .08, Math.sin(a) * R + .12]; });
+      const seg = (a, b, r, mat, y) => { const A = new T.Vector3(a[0], y, a[1]), B = new T.Vector3(b[0], y, b[1]), m = mesh(new T.CylinderGeometry(r, r, A.distanceTo(B), 18, 1), mat); m.position.copy(A).add(B).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.clone().sub(A).normalize()); return m; };
+      const ball = (p, r, mat, y) => { const j = mesh(new T.SphereGeometry(r, 20, 14), mat); j.position.set(p[0], y, p[1]); return j; };
+      const ink = [C(0x3fd474, { roughness: .14, clearcoat: 1, clearcoatRoughness: .06 }), C(0x1faa55, { roughness: .14, clearcoat: 1, clearcoatRoughness: .06 }), C(0x0b8a40, { roughness: .14, clearcoat: 1, clearcoatRoughness: .06 })];
+      g.add(seg(P[0], P[1], .27, ink[0], Y + .22), ball(P[1], .27, ink[0], Y + .22));
+      g.add(seg(P[1], P[2], .27, ink[1], Y + .22), ball(P[2], .27, ink[1], Y + .22));
+      const mid = [(P[2][0] + P[0][0]) / 2, (P[2][1] + P[0][1]) / 2];
+      g.add(seg(P[2], mid, .27, ink[2], Y + .22), ball(mid, .27, ink[2], Y + .22));
+      const groove = seg(mid, P[0], .17, C(0xa9b3ad, { roughness: .5 }), Y + .02); groove.scale.z = .6; g.add(groove);
+      const dot = C(0x2fbf63, { roughness: .2, clearcoat: 1 });
+      P.forEach(p => { const d = mesh(new T.CylinderGeometry(.4, .4, .32, 32), dot); d.position.set(p[0], Y + .16, p[1]); g.add(d); });
+      const ring = mesh(new T.TorusGeometry(.62, .1, 12, 56), C(0x52e08a, { emissive: 0x22c25e, emissiveIntensity: .9, roughness: .2 })); ring.rotation.x = -Math.PI / 2; ring.position.set(mid[0], Y + .26, mid[1]); g.add(ring);
+      // the pen: a chunky stylus leaning in, its white tip on the ink's end
+      const pen = new T.Group(), body = C(0x2fbf63, { roughness: .25, clearcoat: .9 }), white = C(0xf7f7f2, { roughness: .35, clearcoat: .5 });
+      const tip = mesh(new T.ConeGeometry(.26, .5, 24), white); tip.rotation.x = Math.PI; tip.position.y = .25; pen.add(tip);
+      const grip = mesh(new T.CylinderGeometry(.33, .27, .4, 24), white); grip.position.y = .7; pen.add(grip);
+      const barrel = mesh(new T.CylinderGeometry(.36, .33, 1.2, 24), body); barrel.position.y = 1.5; pen.add(barrel);
+      const cap = mesh(new T.SphereGeometry(.36, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), body); cap.position.y = 2.1; pen.add(cap);
+      pen.position.set(mid[0], Y + .3, mid[1]); pen.rotation.set(-.55, 0, -.75); g.add(pen);
+      return g;
+    },
     hitblow() {   // a corner of the Midnight board (the 3D default): sockets with glass gems (a picture in each), the answer pins beside a row, a big gem with a heart coming down
       const PATH = { flame: 'M12 2.6c.7 3.4 4.4 5.1 4.4 9.6a4.4 4.4 0 0 1-8.8 0c0-2 .9-3.3 2.1-4.4-.1 1.8.6 2.9 1.8 3.2-.6-2.8-.2-5.7.5-8.4z', bolt: 'M13.6 2 5 13.4h6.1L10 22l9-12.6h-6.2z', drop: 'M12 2.4c3.6 4.7 6.6 8.4 6.6 12.1a6.6 6.6 0 0 1-13.2 0c0-3.7 3-7.4 6.6-12.1z', heart: 'M12 20.6 4.3 13a4.7 4.7 0 0 1 6.6-6.6L12 7.5l1.1-1.1a4.7 4.7 0 0 1 6.6 6.6z', moon: 'M15.2 2.8a9 9 0 1 0 6 15.4 7.4 7.4 0 0 1-6-15.4z' };
       const mix = (a, b, k) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b); return '#' + A.map((x, i) => Math.round(x + (B[i] - x) * k).toString(16).padStart(2, '0')).join(''); };
@@ -1863,7 +1887,7 @@
   };
 
   // post-process: pieces onto the thick base; scenes without a board get a square plinth
-  const PLINTH = { random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], hanafuda: [0x17435a, 3.9], blackjack: [0x0b3a3a, 3.9] };
+  const PLINTH = { random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0xf7f9f8, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], hanafuda: [0x17435a, 3.9], blackjack: [0x0b3a3a, 3.9] };
   const FIX = {};
   Object.keys(ICONS).forEach(id => {
     FIX[id] = () => {

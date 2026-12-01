@@ -1,0 +1,64 @@
+/* HitoSound — the sounds of ひとふでライン, made with Web Audio (no files).
+   A soft mallet (kalimba-like: a sine with a quick inharmonic partial) through a small generated room reverb.
+   Each line drawn rings the next step of a major pentatonic scale, climbing with the progress of the figure, so the last line
+   lands on the top note; the clear is a rising arpeggio with a bell shimmer. Undo is the same note, muted and falling. */
+(function () {
+'use strict';
+let ctx = null, out = null, wet = null, on = true, vol = 0.8;
+const PENTA = [0, 2, 4, 7, 9];
+function init() {
+  if (ctx) return ctx;
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+  ctx = new AC();
+  out = ctx.createGain(); out.gain.value = vol; out.connect(ctx.destination);
+  // a small room: decaying stereo noise as the impulse response
+  const len = Math.floor(ctx.sampleRate * 1.3), ir = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let s = 12345 + c * 777; for (let i = 0; i < len; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; d[i] = ((s / 0x7fffffff) * 2 - 1) * Math.pow(1 - i / len, 3.2); } }
+  const cv = ctx.createConvolver(); cv.buffer = ir; wet = ctx.createGain(); wet.gain.value = 0.22; wet.connect(cv); cv.connect(out);
+  document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (on) ctx.resume(); });
+  return ctx;
+}
+function unlock() { const c = init(); if (c && c.state !== 'running' && !document.hidden) c.resume(); }
+const midi = m => 440 * Math.pow(2, (m - 69) / 12);
+// one mallet strike
+function mallet(f, t, o = {}) {
+  const g = ctx.createGain(), dry = o.gain != null ? o.gain : 0.32, dec = o.decay || 0.9;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(dry, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = o.lp || 5200; lp.Q.value = 0.4;
+  const o1 = ctx.createOscillator(); o1.type = 'sine'; o1.frequency.setValueAtTime(f, t);
+  if (o.bend) o1.frequency.exponentialRampToValueAtTime(f * o.bend, t + dec * 0.7);
+  const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.setValueAtTime(f * 4.02, t);   // the bright partial, gone fast
+  const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.0001, t); g2.gain.exponentialRampToValueAtTime(o.bright != null ? o.bright : 0.12, t + 0.003); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+  const o3 = ctx.createOscillator(); o3.type = 'triangle'; o3.frequency.setValueAtTime(f * 2, t);
+  const g3 = ctx.createGain(); g3.gain.setValueAtTime(0.0001, t); g3.gain.exponentialRampToValueAtTime(0.05, t + 0.01); g3.gain.exponentialRampToValueAtTime(0.0001, t + dec * 0.45);
+  o1.connect(g); o2.connect(g2); g2.connect(g); o3.connect(g3); g3.connect(g); g.connect(lp); lp.connect(out); lp.connect(wet);
+  [o1, o2, o3].forEach(x => { x.start(t); x.stop(t + dec + 0.05); });
+}
+// the soft touch of the pen: a short band of noise
+function touch(t, f = 2600, gain = 0.05) {
+  const n = Math.floor(ctx.sampleRate * 0.04), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+  const s = ctx.createBufferSource(); s.buffer = b; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 1.2;
+  const g = ctx.createGain(); g.gain.value = gain; s.connect(bp); bp.connect(g); g.connect(out); s.start(t);
+}
+// the note for the k-th line of n (0-based): up the pentatonic over about two octaves, from C5
+function noteOf(k, n) { const steps = Math.min(12, Math.max(5, n)); const st = n <= 1 ? 0 : Math.round(k / (n - 1) * (steps - 1)); return 72 + PENTA[st % 5] + 12 * Math.floor(st / 5); }
+const S = {
+  get on() { return on; }, set on(v) { on = !!v; if (ctx) (on ? ctx.resume() : ctx.suspend()); },
+  set volume(v) { vol = v; if (out) out.gain.value = v; },
+  unlock,
+  start() { if (!on || !init()) return; const t = ctx.currentTime; mallet(midi(67), t, { gain: 0.2, decay: 0.6, bright: 0.06 }); touch(t, 1800, 0.04); },
+  line(k, n) { if (!on || !init()) return; const t = ctx.currentTime, m = noteOf(k, n); mallet(midi(m), t); touch(t, 2400 + (m - 72) * 60, 0.045); },
+  back(k, n) { if (!on || !init()) return; const t = ctx.currentTime, m = noteOf(k, n); mallet(midi(m - 12), t, { gain: 0.16, decay: 0.32, lp: 1600, bend: 0.94, bright: 0.02 }); },
+  dead() { if (!on || !init()) return; const t = ctx.currentTime; mallet(midi(64), t, { gain: 0.15, decay: 0.5, lp: 1800 }); mallet(midi(60), t + 0.16, { gain: 0.15, decay: 0.7, lp: 1500 }); },
+  hint() { if (!on || !init()) return; const t = ctx.currentTime; mallet(midi(84), t, { gain: 0.12, decay: 1.1 }); mallet(midi(91), t + 0.09, { gain: 0.08, decay: 1.2 }); },
+  clear(n) {
+    if (!on || !init()) return; const t = ctx.currentTime, top = noteOf(n - 1, n);
+    [0, 4, 7, 12, 16, 19, 24].forEach((iv, i) => mallet(midi(60 + iv), t + 0.05 + i * 0.055, { gain: 0.22 - i * 0.015, decay: 1.6 }));
+    mallet(midi(top + 12), t + 0.48, { gain: 0.1, decay: 2.2, bright: 0.2 }); mallet(midi(top + 19), t + 0.56, { gain: 0.06, decay: 2.4 });
+  },
+  tap() { if (!on || !init()) return; touch(ctx.currentTime, 3000, 0.035); },
+};
+window.HitoSound = S;
+['pointerdown', 'keydown', 'touchend'].forEach(ev => addEventListener(ev, unlock, { capture: true, passive: true }));
+})();
