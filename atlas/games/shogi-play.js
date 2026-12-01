@@ -119,6 +119,15 @@
 .sgzoom.in-rgd{position:absolute;top:auto;right:auto}
 .sgzoom svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 @media (min-width:820px) and (hover:hover) and (pointer:fine){.sghs{display:none!important}}   /* (2026-11-12) PC: the pieces on the komadai read well enough — no chips at the top */
+@media (min-width:820px) and (hover:hover) and (pointer:fine){   /* (2026-12-01 ユーザー「詰将棋で盤面が拡大された時の持ち駒が見えない」) PC, zoomed in: the stands are off the screen, so the pieces in hand show in a box at the top left */
+.sghs.zm{display:flex!important;top:calc(16px + var(--sat,env(safe-area-inset-top)));left:16px;right:auto;max-width:calc(100vw - 320px);padding:12px 16px 14px;gap:10px;border-radius:22px;background:rgba(255,253,247,.96);border:2px solid #fff;box-shadow:0 6px 0 rgba(140,100,50,.28),0 16px 30px -14px rgba(60,30,0,.55);pointer-events:auto;animation:sghsIn .25s ease-out}
+.sghs.zm .r{gap:10px;flex-wrap:wrap}
+.sghs.zm .lb{font-size:14px;padding:7px 12px;margin-inline-end:4px}
+.sghs.zm .c{min-width:56px;height:62px;padding:0 6px;border-radius:14px;border-width:3px;box-shadow:0 4px 0 #8a6232;font-size:34px}
+.sghs.zm button.c.on{box-shadow:0 4px 0 #1f7a46}
+.sghs.zm .c i{right:-9px;top:-9px;min-width:26px;height:26px;border-radius:13px;font-size:15px;line-height:26px}
+.sghs.zm .nil{font:800 20px/1 var(--round,system-ui,sans-serif);color:#9a8a74;padding:0 6px}}
+@keyframes sghsIn{from{opacity:0;transform:translateY(-6px)}}
 .sghs .nil{color:rgba(255,255,255,.8);font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.4)}`;
     document.head.appendChild(s);
   }
@@ -232,6 +241,7 @@
       // composed 詰将棋 (no attacker king on the board): the defender holds every remaining piece by convention, so only the
       // player's own hand is shown; the practical mates from real games (the attacker's king is on the board) show both (2026-11-10)
       strip.innerHTML = (P.king[hc] >= 0 ? row(1, S.hOpp || STR.en.hOpp) : '') + row(0, S.hMe || STR.en.hMe);
+      stripZm();
       if (window.__fitStage) requestAnimationFrame(() => window.__fitStage());   // (the portal frames the board below the chips on phones)
     }
     /* ---------- lessons (2026-11-24 user): the files and ranks on the board's margin — ９…１ along the top, 一…九 down the right as in a
@@ -593,7 +603,9 @@
       if (pic) { const pr = pic.getBoundingClientRect(), hr = host.getBoundingClientRect(); zbtn.style.left = Math.round(pr.left - hr.left + pr.width / 2 - 22) + 'px'; zbtn.style.bottom = Math.round(hr.bottom - pr.top + 22) + 'px'; }
       zbtn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${zoomOn ? '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>' : '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M8 10.5h5M10.5 8v5"/>'}</svg>`;   // (icon only, 2026-11-10)
       zbtn.setAttribute('aria-label', zoomOn ? L[0] : L[1]); zbtn.title = zoomOn ? L[0] : L[1];
+      stripZm();
     }
+    function stripZm() { if (strip) strip.classList.toggle('zm', !!(PZ && region && zoomOn)); }   // (PC: the box of pieces in hand while zoomed in)
     function pzZoom() { region = pzRegion(); zoomOn = true; pan = [0, 0]; zoomBtn(); zEase = true; layout(); zEase = false; }
     const pz = {
       play: usi => new Promise(res => { const m = P.fromUsi(usi); if (!m) return res(false); busy = true; pzOn = false; play(m, () => { if (stopped) return; res(true); }); }),
