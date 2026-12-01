@@ -85,6 +85,12 @@
     b.setAttribute('aria-pressed', SFX.on); b.classList.toggle('off', !SFX.on); b.setAttribute('aria-label', t(SFX.on ? 'sfx.on' : 'sfx.off')); b.title = t(SFX.on ? 'sfx.on' : 'sfx.off');
   }
   $('sfxBtn').onclick = () => { SFX.set(!SFX.on); sfxIcon(); toast(t(SFX.on ? 'sfx.on' : 'sfx.off')); if (SFX.on) SFX.coin(); };
+  // (C9 2026-12-01) Historia's quick quiz: all three right pays ¢50 once per game into W.bonus (W.hq: the games already paid)
+  if (window.Historia && Historia.hooks) Historia.hooks({
+    paid: id => { const w = A_.load(); return !!(w.hq && w.hq[id]); },
+    pay: (id, n) => { W = A_.load(); W.hq = W.hq || {}; if (W.hq[id]) return false; W.hq[id] = 1; W.bonus = (W.bonus || 0) + n; A_.save(W);
+      try { SFX.coin(); } catch (e) {} try { confetti(40); } catch (e) {} try { refresh(); } catch (e) {} return true; },
+    sfx: ok => { try { ok ? SFX.chime() : SFX.tok(); } catch (e) {} } });
   // 「キャラ会話」 on / off (the AI games' boss and watcher talk, atlas/npc/npc.js — the same switch as the full versions' options)
   function npcIcon() {
     const b = $('npcBtn'), N = window.AtlasNPC; if (!b || !N || !N.on) return;

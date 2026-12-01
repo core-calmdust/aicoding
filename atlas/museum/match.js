@@ -653,6 +653,10 @@
   function graph(G, E) { const e = E[G.id], svgE = el.graph; if (!svgE) return; el.graph.parentNode.classList.toggle('on', !!e); if (!e) { svgE.innerHTML = ''; return; }
     const n = e.w.length - 1 || 1, pts = e.w.map((w, i) => `${(i / n * 100).toFixed(2)},${(40 - w * .4).toFixed(2)}`);
     svgE.innerHTML = `<path class="mxg0" d="M0,40L${pts.join('L')}L100,40z"/><path class="mxg1" d="M${pts.join('L')}"/><line x1="0" y1="20" x2="100" y2="20" class="mxg2"/>`; }
+  // C9: from the exhibit to the table — the same 'play' button as the gallery's (museum/gallery.js)
+  const PLAY = { ja: '{g}で遊ぶ', en: 'Play {g}', zh: '玩{g}', 'zh-TW': '玩{g}', ko: '{g} 플레이', es: 'Jugar a {g}', fr: 'Jouer à {g}', pt: 'Jogar {g}', de: '{g} spielen', hi: '{g} खेलें', ar: 'العب {g}', ru: 'Играть: {g}', id: 'Main {g}', tr: '{g} oyna' };
+  const playG = G => ctx && ctx.open && (ctx.games || []).find(g => g.id === G.kind);
+  const gameBtn = G => { const g = playG(G); return g ? `<div class="exacts mxplay"><button type="button" class="amplay" style="--c:${g.color}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>${esc((PLAY[lang] || PLAY.en).replace('{g}', (ctx.gname ? ctx.gname(g) : g.id).replace(/\s*V\d+$/, '')))}</button></div>` : ''; };
   function show(id, user) {
     const G = GAMES.find(x => x.id === id); if (!G || !host) return;
     el.pushed = !!(user && ctx && ctx.hist); if (el.pushed) ctx.hist({ room: 'match', game: id });
@@ -672,12 +676,13 @@
             <div class="mxnn"><button type="button" data-n="-1">${svg('prev')}<span>${esc(u('pnote'))}</span></button><button type="button" data-n="1"><span>${esc(u('nnote'))}</span>${svg('next')}</button></div></div>
           <div class="mxlog"><h4>${esc(u('moves'))}<span>${esc(u('plies').replace('{n}', n))}</span></h4><div class="mxlist k-${K.pair ? 'pair' : 'one'}" dir="ltr" role="list"></div></div></div></div>
       <section class="mxabout"><h4>${esc(u('about'))}</h4><p>${esc(x.lead || '')}</p>
-        <dl><div><dt>${esc(u('r_event'))}</dt><dd>${esc(x.ev || '—')}</dd></div><div><dt>${esc(u('r_dp'))}</dt><dd>${esc(x.d)} · ${esc(x.pl)}</dd></div>${res ? `<div><dt>${esc(u('result'))}</dt><dd>${esc(res)}</dd></div>` : ''}</dl></section>
+        <dl><div><dt>${esc(u('r_event'))}</dt><dd>${esc(x.ev || '—')}</dd></div><div><dt>${esc(u('r_dp'))}</dt><dd>${esc(x.d)} · ${esc(x.pl)}</dd></div>${res ? `<div><dt>${esc(u('result'))}</dt><dd>${esc(res)}</dd></div>` : ''}</dl>${gameBtn(G)}</section>
       <p class="mxcredit">${esc(u('credit'))}</p>`;
     const q = s => el.view.querySelector(s);
     Object.assign(el, { board: q('.mxboard'), say: q('.mxtxt'), list: q('.mxlist'), pos: q('.mxpos'), mv: q('.mxmv'), rng: q('.mxrng'), nn: q('.mxnn'), ev: q('.mxev'), graph: q('.mxgraph') });
     evalOf(G).then(E => { if (cur === G) { graph(G, E); go(ply, false); } });
     q('.mxback').onclick = () => { if (el.pushed) history.back(); else wall(); };
+    { const pb = q('.mxplay .amplay'), g = playG(G); if (pb && g) pb.onclick = () => { stop(); ctx.open(g.id, null); }; }
     // the moves: chess and xiangqi as numbered pairs; shogi and go one by one, numbered, in columns
     const lab = i => K.label(L.mv[i], i, L.recs[i], lang, L.st[0]);
     const mb = i => `<button type="button" data-p="${i + 1}"${note(G.id, i + 1) != null ? ' class="nt"' : ''}>${K.pair ? '' : `<span class="mxno">${i + 1}</span>`}${K.go || K.disc ? `<u class="mxdot ${L.recs[i].side}"></u>` : ''}<bdi>${esc(lab(i))}</bdi></button>`;
