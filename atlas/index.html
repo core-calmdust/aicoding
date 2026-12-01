@@ -559,6 +559,12 @@ html.hand-on,html.hand-on body,html.hand-on body *{-webkit-user-select:none;user
 .shimg img{width:100%;height:100%;display:block}
 .shld{width:34px;height:34px;border-radius:50%;border:4px solid #e2d6bb;border-top-color:var(--mint2,#2fa36b);animation:shspin .8s linear infinite}
 @keyframes shspin{to{transform:rotate(360deg)}}
+.shsns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}   /* the social sites' round buttons (2026-12-01) */
+.shsn{width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--c);box-shadow:0 3px 0 rgba(0,0,0,.22);transition:transform .12s}
+.shsn svg{width:22px;height:22px;fill:#fff}
+.shsn:hover{transform:translateY(-2px)}.shsn:active{transform:translateY(1px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
+.shsn:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media (max-width:420px){.shsns{gap:8px}.shsn{width:42px;height:42px}.shsn svg{width:20px;height:20px}}   /* (a phone: the six in one row) */
 .sha{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.sha .btn{flex:1 1 150px;min-width:0;white-space:nowrap}
 .pzsh[hidden]{display:none!important}
 @media (max-width:560px){.endc .eacts.e3{gap:6px!important}.endc .eacts.e3 > .btn{font-size:15px;padding-left:4px;padding-right:4px;min-width:0!important;overflow:hidden;text-overflow:clip}}   /* (three buttons — 上海's 次へ — fit a phone, 2026-11-14) */
@@ -2780,7 +2786,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
 <script src="missions.js?v=12"></script>
 <script src="stamps.js?v=3"></script>
 <script src="first10.js?v=1"></script>
-<script src="share.js?v=1"></script>
+<script src="share.js?v=2"></script>
 <link rel="stylesheet" href="historia.css?v=20">
 <script src="historia.js?v=58"></script>
 <link rel="stylesheet" href="skin/loading.css?v=2">
