@@ -542,6 +542,31 @@
     // (hidden — a puzzle or a lesson hides the menu bar: no room kept for it, or the page starts low with an empty band above the
     //  card, 2026-11-11 the user on 詰将棋)
     const set = () => { const h = c.offsetHeight; document.documentElement.style.setProperty('--ctlh', (h || (getComputedStyle(c).display === 'none' ? 0 : 64)) + 'px'); document.documentElement.classList.toggle('ctl-on', h > 0); };   /* (ctl-on: the bar is shown — phones drop the portal bar's bottom line above it, skin.css) */ new ResizeObserver(set).observe(c); set(); })();
+  /* ---------- 続きから (2026-12-01): a game left in the middle is offered again on the portal's home ----------
+     The page keeps its game itself (each game's own save); here only the fact that one is going on goes to the portal, in
+     localStorage 'atlas-resume' = { <folder>: ms } (this device only — the game's own save isn't synced either). "Going on": the
+     page's 投了 button (shared/resign.js, every one of these games) is shown and usable — off before the first move, after the
+     end, and in the puzzles / lessons. Written when the page is left or hidden; the portal opens <folder>/?skin=atlas with no
+     level, so the page shows its saved game. */
+  (function resumeMark() {
+    const k = (location.pathname.match(/([^/]+)\/(?:index\.html)?$/) || [])[1]; if (!k) return;
+    const q = new URLSearchParams(location.search); if (q.get('mode') && q.get('mode') !== 'ai') return;   // (puzzles / lessons / online opened from the portal: never a game to come back to)
+    // (and the board touched on this visit, or the game was already one to come back to: in some games — shogi, connect4,
+    //  backgammon, ludo, mancala, morris, dots — 投了 is usable from the start, so a game only opened isn't one to come back to)
+    let touched = false; try { touched = !!(JSON.parse(localStorage.getItem('atlas-resume') || '{}') || {})[k]; } catch (e) {}
+    const area = o.board && (o.board.parentElement || o.board);
+    if (area) area.addEventListener('pointerdown', () => { touched = true; }, { capture: true, passive: true });
+    const mark = () => {
+      try {
+        const b = document.getElementById('btnResign'), on = touched && !!(b && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && b.getClientRects().length);
+        const m = JSON.parse(localStorage.getItem('atlas-resume') || '{}') || {};
+        if (on) m[k] = Date.now(); else delete m[k];
+        localStorage.setItem('atlas-resume', JSON.stringify(m));
+      } catch (e) {}
+    };
+    addEventListener('pagehide', mark);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') mark(); });
+  })();
   /* ---------- opened from the portal with a level / side: start right away ---------- */
   (function autoStart() {
     const q = new URLSearchParams(location.search), lv = +q.get('lv'), side = +q.get('side'), mode = q.get('mode') || 'ai';
