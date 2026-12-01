@@ -495,3 +495,27 @@ svg.coin{stroke:none;flex:none}
 /* the LEVEL complete card changes for ~1.5 s (twenty figures, the count): an opaque card, so the blur behind it is not redrawn each frame */
 .cbox.lvd{background:var(--card);backdrop-filter:none;-webkit-backdrop-filter:none}
 
+/* ---- home tabs (2026-12-02 ユーザー「タブの横幅をほかの枠と揃える」): like まいにち数独 / さんすうクロス — the full width of the column,
+   the tabs share it evenly; the chosen one is a filled block in the theme colour (the sliding pill). Phones: a bar fixed at the
+   bottom, icon over label, the chosen one tinted. */
+.tabs{width:auto;max-width:none;display:flex;gap:8px;margin:14px 0;padding:6px;border-radius:20px;background:var(--card);box-shadow:var(--sh)}
+.tabs button{flex:1;justify-content:center;gap:7px;padding:10px 6px;border-radius:15px;font-weight:900;font-size:16px;color:var(--mute)}
+.tabs button svg{width:22px;height:22px;flex:none}
+.tabs button.on{color:#fff}
+body[data-theme=night] .tabs button.on{color:#0d1017}
+.tabpill{top:6px;bottom:6px;border-radius:15px;background:var(--acc);box-shadow:0 3px 10px color-mix(in srgb,var(--acc) 40%,transparent)}
+body[data-theme=sumi] .tabpill{background:var(--bar)}
+@media (max-width:760px){
+  :root{--tbH:calc(64px + env(safe-area-inset-bottom))}
+  .hwrap{padding-bottom:calc(var(--tbH) + 20px)}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0;height:var(--tbH);box-sizing:border-box;gap:2px;justify-content:space-around;border-radius:20px 20px 0 0;padding:6px max(6px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));background:var(--card);box-shadow:0 -4px 18px rgba(20,40,30,.13)}
+  body[data-screen]:not([data-screen=home]) .tabs{display:none}
+  .tabs button{flex:1 1 0;min-width:0;max-width:120px;flex-direction:column;gap:3px;padding:6px 2px;border-radius:14px;font-size:11.5px;line-height:1.15}
+  .tabs button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .tabs button svg{display:block;width:22px;height:22px;transition:transform .15s}
+  .tabs button.on{background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc2)}
+  body[data-theme=night] .tabs button.on{color:var(--acc)}
+  .tabs button.on svg{transform:translateY(-1px) scale(1.1)}
+  .tabpill{display:none}
+  .htoast{bottom:calc(var(--tbH) + 14px)}
+}

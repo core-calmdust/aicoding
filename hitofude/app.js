@@ -504,6 +504,9 @@ function levelIntro(l, done) {
     lvxT = [setTimeout(() => { el.classList.remove('on', 'out'); el.hidden = true; el.innerHTML = ''; }, 420)]; };
   lvxT.push(setTimeout(end, hold));
   el.onpointerdown = () => { if (ended) return; if (!el.classList.contains('ff')) { el.classList.add('ff'); lvxT.forEach(clearTimeout); lvxT = [setTimeout(end, nr.length ? 650 : 220)]; } else end(); };
+  // keys skip too (Enter / Space / Esc …)
+  const kd = e => { if (ended) { removeEventListener('keydown', kd, true); return; } e.preventDefault(); e.stopPropagation(); el.onpointerdown(); if (ended) removeEventListener('keydown', kd, true); };
+  addEventListener('keydown', kd, true);
 }
 window.__hitoLevelIntro = levelIntro;
 function closeClear() { clearTimeout(autoT); const ov = $('#clearOv'); ov.classList.remove('on'); ov.hidden = true; }
