@@ -275,3 +275,12 @@ html[data-skin=night] .tile{background:linear-gradient(#3a3f5c,#31354e);box-shad
 .logo .lt{overflow:hidden}
 .brand{flex:1 1 auto;overflow:hidden}
 .logo b,.logo small{overflow:hidden;text-overflow:clip}
+
+@media (max-width:400px){
+  .alpha{font-size:9.5px;padding:4px 6px;margin-inline-end:0}
+  .ib{width:38px;height:42px}
+  .logo{gap:6px}
+  .logo b{font-size:17px}
+}
+.tour .toolsdemo{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;pointer-events:none}
+.tour .toolsdemo .tl{min-height:56px}
