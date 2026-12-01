@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent}svg{display:block}</style></head><body>
+<script>window.SC_FONT = 'fredoka.ttf';</script>
+<script src="glyphs.js"></script>
+<script src="draw.js"></script>
+<script src="../../shared/chars/roster.js"></script>
+<script>
+document.fonts.add(new FontFace('SCFredoka', 'url(fredoka.ttf)', { weight: '700' }));
+window.show = async (D, bust) => { const svg = await SCDraw.draw(D, { bust }); document.body.innerHTML = svg; await document.fonts.ready; return true; };
+window.READY = true;
+</script></body></html>

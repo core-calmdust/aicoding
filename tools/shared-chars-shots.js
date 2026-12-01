@@ -31,7 +31,7 @@ const SAVE = { pts: 60000, ptsAll: 90000, icons: {}, ch: own, prof: { name: 'テ
     await page.goto('http://local.test/sudoku/?debug'); await page.waitForTimeout(1500); await shot('sudoku-home');
     await page.evaluate(() => window.__sudokuCore.openZukan()); await shot('sudoku-zukan'); await over('sudoku-zukan');
     await page.evaluate(() => { window.__sudokuCore.closeModals(); window.__sudokuCore.openGacha(); }); await shot('sudoku-gacha');
-    await page.click('#ga10'); await page.waitForTimeout(3200); await shot('sudoku-gacha10'); await over('sudoku-gacha10');
+    await page.click('#ga10', { force: true }); await page.waitForTimeout(3200); await shot('sudoku-gacha10'); await over('sudoku-gacha10');
     // すぴーど数独
     await page.goto('http://local.test/speed-sudoku/?debug'); await page.waitForTimeout(1500); await shot('speed-home');
     // さんすうクロス
