@@ -429,7 +429,8 @@ GAMES に追加（store 含む）→ i18n.js に hist.<id>（歴史・雑学、1
 - 画像の配置（2026-12-01 ユーザー「重心がやや低め」）：文字の行（タグ・ゲーム名・結果・補足）とアバターをひとかたまりとして、フッター（URL・サイト名）より上の範囲の中央より少し上（y=282）にそろえる。ゲームの絵も同じ高さが中心。ガチャは見出しと景品の並びをひとかたまりで同じ位置に。
 - リンク（2026-12-01 ユーザー「共有するときにサムネ？画像？みたいなのを出すことはできないですか」→「1で進めて、将来的に2を検討する」）：ゲームの結果・パズルは `atlas/s/<ゲームID>.html`。ゲームごとのタイトル・説明・サムネ画像（`images/atlas/og/<ID>.jpg`、1200×630）を持つ小さなページで、人が開くとすぐ `atlas/#games/<ID>` へ移る（JavaScript の location.replace だけ。meta refresh はサイトによって移動先のカードを読んでしまうので使わない）。ガチャはこれまでどおり atlas/。画像の中のURLはサイトの atlas/ のまま。
   - ゲームを足したとき・名前／ひとこと／タグを変えたとき：`atlas/tools/og-cards.html` で画像を作って images/atlas/og/ に置き、`node atlas/tools/og-pages.js` でページを書き直す（データは shared/atlas.js の GAMES と gamelist-i18n.js の tl.<ID>）。
-  - 結果ごとの画像（「クリア！★★★」入りのサムネ）は静的サイトではできないので、将来の検討（2）。
+  - 結果ごとの画像（2026-12-01 ユーザー「Cloudflare検討してください」→「作り始めて」）：Cloudflare Workers の無料プランで、`workers/atlas-share/`（説明と手順は同フォルダの README.md）。Worker で絵を描くと無料枠の CPU 10ms を超える（1枚約110ms）ため、**アプリが描いたシェア画像（JPEG・300KB以下）をそのまま Worker に送って KV に30日置き**、`https://<サブドメイン>.workers.dev/r/<ゲームID>/<ID>` を返す。そのページの og:image がその画像で、人が開くと `atlas/#games/<ID>` へ移る。期限切れは `atlas/s/<ID>.html` へ。送信は Turnstile（interaction-only：必要なときだけシートの最下部にチェックが出る）を通し、Worker は 1200×630 の PNG/JPEG だけを受ける。
+  - share.js の `CFG`（Worker のURLと Turnstile のサイトキー）が空の間は何も送らず、シートも今までどおり。返事が来るまで・失敗したとき（無料枠の1日1,000件を使い切った等）はゲームごとのページのリンクのまま。
 - 文言は share.js の TX に14言語。保存データには何も足さない。
 
 ## オンライン対戦のアバター（2026-12-01）

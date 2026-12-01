@@ -1,0 +1,19 @@
+# 世界のボドゲ大百科：結果ごとのシェア画像（Cloudflare Workers・無料プラン）
+# 仕組みと手順は README.md。デプロイは .github/workflows/atlas-share.yml（main に workers/atlas-share/ の変更が入ったとき）。
+name = "atlas-share"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+SITE = "https://core-calmdust.github.io/aicoding/"
+ALLOWED_ORIGINS = "https://core-calmdust.github.io"
+TURNSTILE_HOSTS = "core-calmdust.github.io"
+TTL_DAYS = "30"
+
+# 画像を置く KV。id は Cloudflare のダッシュボードで作った KV（atlas-share）の ID。
+[[kv_namespaces]]
+binding = "SHOTS"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+# Secret（wrangler.toml には書かない）：TURNSTILE_SECRET … Turnstile のシークレットキー
