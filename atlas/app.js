@@ -769,12 +769,44 @@
   function renderRecent() { renderRecentIn($('recent')); renderRecentIn($('recentG')); }   // (the home's strip; on a phone it is on the ゲーム tab, #recentG)
   function renderRecentIn(el) {
     if (!el) return;
-    const list = recentGet().slice(0, isPhone() ? 8 : 6).map(id => A_.GAMES.find(g => g.id === id));   // (a phone: one row that scrolls sideways)
+    const fav = favList(), ids = [...fav, ...recentGet().filter(id => !fav.includes(id))];   // the pinned games first, then the recent ones
+    const list = ids.slice(0, isPhone() ? 8 : 6).map(id => A_.GAMES.find(g => g.id === id));   // (a phone: one row that scrolls sideways)
     el.hidden = !list.length; if (!list.length) { el.innerHTML = ''; return; }
-    el.innerHTML = `<h3 class="rch" title="${esc(t('rc.h'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>${esc(t('rc.h'))}</span></h3>
-      <div class="rcl">${list.map(g => `<button class="rci" data-g="${g.id}" style="--c:${g.color}"><span class="art">${artImg(g)}</span><span class="n">${esc(gname(g))}</span><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`).join('')}</div>`;
+    el.innerHTML = `<h3 class="rch" title="${esc(t('rc.h') + ' · ' + t('fav.hint'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>${esc(t('rc.h'))}</span></h3>
+      <div class="rcl">${list.map(g => `<button class="rci${fav.includes(g.id) ? ' fav' : ''}" data-g="${g.id}" style="--c:${g.color}"><span class="art">${artImg(g)}</span><span class="n">${esc(gname(g))}</span><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`).join('')}</div>`;
     el.querySelectorAll('[data-g]').forEach(b => { b.onclick = () => flyOpen(b.dataset.g, b.querySelector('img')); });
   }
+  /* お気に入り (2026-12-01): a long press (a phone) or a right click (PC) on a game — the home's tiles, the 最近遊んだゲーム strip,
+     the ゲーム tab's cards — pins it; the pinned games lead the strip and carry a 📌. Again: unpinned.
+     W.fav = { id: { on: ms, off: ms } } — pinned while on > off. Two times rather than a list or a flag, because the account sync
+     merges atlas-v1 by keeping the larger numbers and the union of lists (shared/atlas-account.js): an unpin made on one device
+     then still wins over the older pin kept on another. */
+  function favOn(id) { const v = (W.fav || {})[id]; return !!v && (v.on || 0) > (v.off || 0); }   // (functions, not consts: boot() above already draws the strip)
+  function favList() { return Object.keys(W.fav || {}).filter(id => favOn(id) && A_.GAMES.some(g => g.id === id)).sort((a, b) => W.fav[a].on - W.fav[b].on); }
+  function favMark() {
+    document.querySelectorAll('#iconGrid .ic[data-g]').forEach(b => b.classList.toggle('fav', favOn(b.dataset.g)));
+    document.querySelectorAll('#allGames [data-open]').forEach(a => { const c = a.closest('.glc'); if (c) c.classList.toggle('fav', favOn(a.dataset.open)); });
+  }
+  function favToggle(id) {
+    const g = A_.GAMES.find(x => x.id === id); if (!g) return;
+    const on = !favOn(id); W.fav = W.fav || {};
+    const v = W.fav[id] = Object.assign({ on: 0, off: 0 }, W.fav[id]), now = Math.max(Date.now(), (v.on || 0) + 1, (v.off || 0) + 1);
+    if (on) v.on = now; else v.off = now;
+    A_.save(W); try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+    toast(t(on ? 'fav.on' : 'fav.off', { g: gname(g) })); renderRecent(); favMark();
+  }
+  (() => {   // the long press: ~0.5 s still; a move, a scroll or a lifted finger cancels it, and the tap that ends it opens nothing
+    let tm = 0, sx = 0, sy = 0, fired = 0;
+    const hit = e => { const el = e.target && e.target.closest && e.target.closest('#recent [data-g],#recentG [data-g],#iconGrid [data-g],#allGames [data-open]');
+      const id = el && (el.dataset.g || el.dataset.open); return id && A_.GAMES.some(g => g.id === id) ? id : ''; };
+    const stop = () => clearTimeout(tm), late = () => fired && Date.now() - fired < 1200;
+    addEventListener('pointerdown', e => { stop(); if (e.pointerType === 'mouse') return; const id = hit(e); if (!id) return; sx = e.clientX; sy = e.clientY;
+      tm = setTimeout(() => { fired = Date.now(); favToggle(id); }, 520); }, true);
+    addEventListener('pointermove', e => { if (Math.hypot(e.clientX - sx, e.clientY - sy) > 10) stop(); }, true);
+    ['pointerup', 'pointercancel', 'scroll'].forEach(k => addEventListener(k, stop, true));
+    addEventListener('click', e => { if (late() && hit(e)) { e.preventDefault(); e.stopImmediatePropagation(); fired = 0; } }, true);
+    addEventListener('contextmenu', e => { const id = hit(e); if (!id) return; e.preventDefault(); if (late()) return; stop(); fired = e.pointerType === 'mouse' || !e.pointerType && matchMedia('(hover:hover)').matches ? 0 : Date.now(); favToggle(id); }, true);
+  })();
   function renderGrid() {
     const list = visibleGames(), mus = visibleMu();
     const rnd = list.length ? `<button type="button" class="ic rnd" id="rndTile" style="--c:#8d6bff" aria-label="${esc(t('rnd.n'))}"><span class="art">${RND_SVG}<img class="rimg" alt="" decoding="async" hidden></span>
@@ -788,6 +820,7 @@
     $('iconGrid').querySelectorAll('[data-g]').forEach(b => { b.onclick = () => flyOpen(b.dataset.g, b.querySelector('img')); });
     if ($('rndTile')) $('rndTile').onclick = () => rollRandom(list);
     if (window.AtlasGameList && AtlasGameList.fitLabels) AtlasGameList.fitLabels($('iconGrid').querySelectorAll('.ic span.n'));   // long names shrink rather than end in "…"
+    favMark();
   }
   // random: the die hops, a quick roulette of the visible games' icons, then the picked one flies to the board
   let rolling = false;
@@ -2849,6 +2882,7 @@
       pct: g => isMu(g) ? 0 : achPct(g), tags: A_.TAGS, cats: A_.CATS });
     $('gNone2').hidden = !!list.length; $('gNone2').textContent = t('search.none');
     $('allGames').querySelectorAll('[data-open]').forEach(a => a.onclick = e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); if (a.dataset.open.startsWith('mu-')) openMu(a.dataset.open.slice(3)); else openBoard(a.dataset.open); });
+    favMark();
   }
 
   /* ---------- ACHIEVEMENTS ---------- */
