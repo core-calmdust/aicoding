@@ -105,7 +105,7 @@ function renderLevels() {
       <span class="lvst">★ ${s}<small>/${n * 3}</small></span>${open ? '' : '<span class="lk"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>'}</button>`;
   }).join('');
   $$('#lvGrid .lv').forEach(b => { b.onclick = () => { const l = +b.dataset.l; if (!levelOpen(l)) { toastHome(t('h.locked', { n: l })); return; } openLevel(l); }; });
-  requestAnimationFrame(() => $$('#lvGrid .lv').forEach(b => { const l = +b.dataset.l, L = STAGES.levels[l]; const hand = L.s.filter(J => J.t), pick = hand.length ? hand.reduce((a, b2) => (b2.e.length > a.e.length ? b2 : a)) : L.s[L.s.length - 1]; HB.thumb(b.querySelector('canvas'), HE.parse(pick), DB.theme, { ink: clearedIn(l) / L.s.length, lw: .05, level: l }); }));
+  requestAnimationFrame(() => $$('#lvGrid .lv').forEach(b => { const l = +b.dataset.l, L = STAGES.levels[l]; const hand = L.s.filter(J => J.t), pick = hand.length ? hand.reduce((a, b2) => (b2.e.length > a.e.length ? b2 : a)) : L.s[L.s.length - 1]; HB.thumb(b.querySelector('canvas'), HE.parse(pick), DB.theme, { ink: clearedIn(l) / L.s.length, lw: .05, pal: HB.palOfStage(l * 20 + L.s.indexOf(pick)) }); }));
 }
 let htT = 0;
 function toastHome(s) { const e = $('#homeToast'); e.textContent = s; e.classList.add('on'); clearTimeout(htT); htT = setTimeout(() => e.classList.remove('on'), 2200); }
@@ -217,6 +217,15 @@ function openAch(tab) {
 }
 // ---- the profile card: who, how far, and the shortcuts
 const LINE_AV = '<svg viewBox="0 0 64 64"><defs><linearGradient id="pavg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--acc)"/><stop offset="1" stop-color="var(--acc2)"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#pavg)"/><path d="M12 44C17 18 29 16 33 31S49 49 53 21" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="12" cy="44" r="4.5" fill="#fff"/><circle cx="53" cy="21" r="4.5" fill="#fff"/></svg>';
+// when the band's buttons don't fit (a narrow phone, a long language), the short labels (キャラ図鑑 → キャラ), then a tighter row
+function fitPact() {
+  const el = $('#prof .pact'), card = $('#prof'); if (!el || !card) return;
+  el.classList.remove('short', 'tight');
+  const over = () => { const cb = card.getBoundingClientRect(); return [...el.children].some(b => { const r = b.getBoundingClientRect(); if (r.right > cb.right - 4 || r.left < cb.left + 4) return true; if (b.tagName !== 'BUTTON') return false; const d = b.querySelector('.gdot'); if (d) d.style.display = 'none'; const cut = b.scrollWidth > b.clientWidth + 1; if (d) d.style.display = ''; return cut; }); };
+  if (over()) { el.classList.add('short'); if (over()) el.classList.add('tight'); }
+}
+addEventListener('resize', () => { clearTimeout(fitPact.t); fitPact.t = setTimeout(fitPact, 120); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitPact());
 // the profile band, like まいにち数独's: icon (a character from the shared book once you have one — tap for the book), name, title
 // (tap to choose), ★ total / cleared / ★ rank, then the coins and the gacha / ranking / book / achievements buttons in one line on PC
 function renderProfile() {
@@ -226,7 +235,8 @@ function renderProfile() {
   el.innerHTML = `<button type="button" class="pav" id="pAv" aria-label="${esc(t('zk.title'))}">${M ? M.avatarHtml() : LINE_AV}</button>
     <div class="pnm"><button class="pname" id="pName" type="button">${esc(DB.name || t('p.guest'))}<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button type="button" class="ptitle" id="pTitle">${esc(M ? t('tt.' + M.titleNow()) : 'LEVEL 1')}</button></div>
     <div class="pstats"><div><small>${esc(t('p.s'))}</small><b class="num">${tot}</b></div><div><small>${esc(t('p.c'))}</small><b class="num">${cl}<em>/480</em></b></div><div><small>${esc(t('p.rank'))}</small><b class="num" id="pRank">—</b></div></div>
-    <div class="pact">${M && M.ok ? coinPill() + `<button class="btn sm gach" id="pGa" type="button">${esc(t('ga.btn'))}${free ? '<i class="gdot"></i>' : ''}</button>` : ''}<button class="btn ghost sm" id="pRk" type="button">${esc(t('rk.title'))}</button>${M && M.ok ? `<button class="btn ghost sm" id="pZk" type="button">${esc(t('zk.title'))}</button>` : ''}<button class="btn ghost sm${np ? ' dot' : ''}" id="pAch" type="button">${esc(t('a.title'))}</button></div>`;
+    <div class="pact">${M && M.ok ? coinPill() + `<button class="btn sm gach" id="pGa" type="button">${esc(t('ga.btn'))}${free ? '<i class="gdot"></i>' : ''}</button>` : ''}<button class="btn ghost sm" id="pRk" type="button">${esc(t('rk.title'))}</button>${M && M.ok ? `<button class="btn ghost sm" id="pZk" type="button"><span class="lf">${esc(t('zk.title'))}</span><span class="ls">${esc(t('zk.short'))}</span></button>` : ''}<button class="btn ghost sm${np ? ' dot' : ''}" id="pAch" type="button"><span class="lf">${esc(t('a.title'))}</span><span class="ls">${esc(t('a.short'))}</span></button></div>`;
+  fitPact();
   $('#pName').onclick = () => { const b = $('#pName'), inp = document.createElement('input'); inp.className = 'pnin'; inp.maxLength = 12; inp.value = DB.name; inp.placeholder = t('s.nameph'); b.replaceWith(inp); inp.focus();
     let fin = false; const end = () => { if (fin) return; fin = true; DB.name = inp.value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); save(); pushStars(); renderProfile(); }; inp.onblur = end; inp.onkeydown = e => { if (e.key === 'Enter') end(); }; };
   $('#pRk').onclick = () => openRank(curTab === 'daily' ? 'e' : 's');
@@ -337,7 +347,7 @@ function openLevel(l) {
   const g = $('#stGrid'); g.innerHTML = L.s.map((J, s) => { const r = rec(l, s), open = stageOpen(l, s);
     return `<button class="stt${r ? ' done' : ''}${open ? '' : ' lock'}${s === nextS ? ' next' : ''}${J.t ? ' hand' : ''}" data-s="${s}" style="--i:${s}"><canvas></canvas><span class="sno">${s + 1}</span><span class="sst">${r ? '★'.repeat(r.s) + '<em>' + '★'.repeat(3 - r.s) + '</em>' : ''}</span>${r && r.t ? `<span class="stm">${fmt(r.t)}</span>` : ''}${J.t ? `<span class="sname">${esc(t('shape.' + J.t))}</span>` : ''}</button>`; }).join('');
   $$('#stGrid .stt').forEach(b => { b.onclick = () => { const s = +b.dataset.s; if (!stageOpen(l, s)) { toastHome(t('h.slock')); return; } play(l, s); }; });
-  requestAnimationFrame(() => { $$('#stGrid .stt').forEach(b => { const s = +b.dataset.s; HB.thumb(b.querySelector('canvas'), HE.parse(L.s[s]), DB.theme, { ink: rec(l, s) ? 1 : 0, lw: .05, level: l }); }); drawMap(l); });
+  requestAnimationFrame(() => { $$('#stGrid .stt').forEach(b => { const s = +b.dataset.s; HB.thumb(b.querySelector('canvas'), HE.parse(L.s[s]), DB.theme, { ink: rec(l, s) ? 1 : 0, lw: .05, pal: HB.palOfStage(l * 20 + s) }); }); drawMap(l); });
 }
 function drawMap(l) {
   // one smooth stroke through the tile centres in order (rows snake left→right, right→left); inked to the last cleared stage
@@ -382,6 +392,14 @@ function updCtl() {
 let tipT = 0;
 function tip(s, ms = 2600) { const e = $('#pToast'); e.textContent = s; e.classList.add('on'); clearTimeout(tipT); tipT = setTimeout(() => e.classList.remove('on'), ms); }
 function hideTip() { $('#pToast').classList.remove('on'); }
+// the stage's colour theme: a small chip under the bar (a swatch of its four colours and its name); it slides in anew with each
+// stage, so a new theme is noticed (2026-12-02 ユーザー「ステージによってテーマが変わる感じ」)
+function showPal(k) {
+  const el = $('#pPal'); if (!el) return;
+  const c = HB.journey(DB.theme, k), sw = [0, 16, 32, 48].map(i => `rgb(${c[i].map(v => Math.round(v)).join(',')})`);
+  el.innerHTML = `<i style="background:linear-gradient(90deg,${sw[0]} 0 25%,${sw[1]} 25% 50%,${sw[2]} 50% 75%,${sw[3]} 75%)"></i><span>${esc(t('pal.' + HB.PALETTES[k].k))}</span>`;
+  el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
+}
 function setupPlay(P, head) {
   show('play'); ensureBoard();
   $('#pLv').textContent = head[0]; $('#pSt').textContent = head[1];
@@ -390,7 +408,7 @@ function setupPlay(P, head) {
   const r = []; if (P.rules.oneway) r.push('o'); if (P.rules.dbl) r.push('d'); if (P.rules.col) r.push('c');
   $('#pRule').innerHTML = r.map(x => `<span class="rtag r${x}">${RULE_IC[x]}${esc(t('rule.' + x + '.s'))}</span>`).join('');
   $('#pRule').hidden = !r.length;
-  G.bp = P; board.setLevel(G.mode === 'stage' ? G.l : -1); requestAnimationFrame(() => { if (G && G.bp === P) board.load(P); updCtl(); tick(); });
+  G.bp = P; board.setPalette(G.pal); showPal(G.pal); requestAnimationFrame(() => { if (G && G.bp === P) board.load(P); updCtl(); tick(); });
   $('#pTime').textContent = '0:00';
   $('#cUndo').classList.remove('pulse');
   // a rule seen for the first time: a card that explains it
@@ -400,7 +418,7 @@ function setupPlay(P, head) {
 }
 function play(l, s) {
   const J = STAGES.levels[l].s[s], P = HE.parse(J);
-  G = { mode: 'stage', l, s, P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false };
+  G = { mode: 'stage', l, s, pal: HB.palOfStage(l * 20 + s), P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false };
   DB.last = [l, s]; save();
   setupPlay(P, [l + 1, s + 1]);
   if (J.t) setTimeout(() => tip(t('shape.' + J.t) || '', 1800), 400);
@@ -409,7 +427,7 @@ function playDaily(k) {
   const d = today(), key = d + ':' + k;
   const P = dailyCache[key] || (dailyCache[key] = HE.daily(d, k));
   if (!P) { toastHome('…'); return; }
-  G = { mode: 'daily', tier: k, date: d, P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false, pen: 0 };
+  G = { mode: 'daily', tier: k, date: d, pal: HB.palOfDaily(d, k), P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false, pen: 0 };
   setupPlay(HE.parse(HE.pack(P)), [d.slice(5).replace('-', '/'), t('d.' + k), t('d.short'), t('d.tier')]);
 }
 function saveCur() { /* the stroke in progress is not kept across reloads: a stage is short, and the timer must stay honest */ }
@@ -483,7 +501,7 @@ function cleared() {
 // brings one. A tap anywhere fast-forwards; the whole stays within ~2.5 s (3.3 s with a new rule).
 const RULES_OF = l => (STAGES.levels[l].r || 'p').replace('p', '').split('').filter(Boolean);
 function newRules(l) { const before = new Set(); for (let i = 0; i < l; i++) RULES_OF(i).forEach(r => before.add(r)); return RULES_OF(l).filter(r => !before.has(r)); }
-const jCss = (l, a = 1) => { const L = HB.journey(DB.theme, l); return [0, 16, 32, 48, 64].map(i => `rgba(${L[i].map(v => Math.round(v)).join(',')},${a})`); };
+const jCss = (l, a = 1) => { const L = HB.journey(DB.theme, HB.palOfStage(l * 20)); return [0, 16, 32, 48, 64].map(i => `rgba(${L[i].map(v => Math.round(v)).join(',')},${a})`); };
 function lvDoneHtml(l) {
   const L = STAGES.levels[l], st = starsIn(l), max = L.s.length * 3, c = jCss(l);
   return `<div class="clv" style="--j0:${c[0]};--j2:${c[2]};--j4:${c[4]}"><div class="clvg">${L.s.map((_, i) => `<span style="--i:${i}"></span>`).join('')}<canvas class="clvc"></canvas></div>
@@ -496,7 +514,7 @@ function lvDoneRun(ov, l) {
   const cv = ov.querySelector('.clvc'), gr = cv.parentNode.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
   cv.width = Math.round(gr.width * dpr); cv.height = Math.round(gr.height * dpr);
   const boxes = cells.map(c => { const b = c.getBoundingClientRect(); return { x: b.left - gr.left + 2, y: b.top - gr.top + 2, w: b.width - 4, h: b.height - 4, d: dpr }; });
-  const light = i => { const c = cells[i]; if (!c || c.classList.contains('on')) return; c.classList.add('on'); HB.thumb(cv, HE.parse(L.s[i]), DB.theme, { ink: 1, fast: true, lw: .03, pad: 4, level: l, at: boxes[i] }); if (!ff && i % 2 === 0) SND.tap && SND.tap(); };
+  const light = i => { const c = cells[i]; if (!c || c.classList.contains('on')) return; c.classList.add('on'); HB.thumb(cv, HE.parse(L.s[i]), DB.theme, { ink: 1, fast: true, lw: .03, pad: 4, pal: HB.palOfStage(l * 20 + i), at: boxes[i] }); if (!ff && i % 2 === 0) SND.tap && SND.tap(); };
   cells.forEach((_, i) => timers.push(setTimeout(() => light(i), T0 + i * STEP)));
   const t0 = performance.now() + T0, dur = cells.length * STEP + 200;
   const up = now => { if (ov.hidden) return; const f = ff ? 1 : Math.max(0, Math.min(1, (now - t0) / dur)); n.textContent = '★ ' + Math.round(st * (1 - Math.pow(1 - f, 2))); if (f < 1) requestAnimationFrame(up); else { n.parentNode.classList.add('done'); } };
