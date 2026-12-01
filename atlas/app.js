@@ -410,7 +410,7 @@
     ['stoneW', 'gomoku', 4, 9, 54, 0], ['checker', 'morris', 15, 60, 58, -8], ['gzhelB', 'ugolki', 97, 92, 50, 0]];
   // title emblem: a compass seal (the "atlas") with ring lettering and a swallow-tail ribbon
   const TF = 'RocknRoll One';   // title face: characterful but stays legible (Dela Gothic crushed the dakuten)
-  function emblem(main, pre, n) {
+  function emblem(main, pre, n, mu = 0) {
     const ring = 'WORLD BOARD GAME ATLAS ✦ 世界のボドゲ大百科 ✦ WORLD BOARD GAME ATLAS ✦ 世界のボドゲ大百科 ✦ ';
     const cjk = /[\u3000-\u9fff\uac00-\ud7af]/.test(main);
     const big = cjk ? (main.length <= 5 ? 76 : Math.max(30, Math.round(380 / (main.length * .92)))) : 56;   // (Latin etc.: start large, fitTitle shrinks it to the ribbon)
@@ -433,7 +433,7 @@
       <path d="M86 172H554M86 238H554" stroke="#111" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>
       ${pre ? `<rect class="ttlPreBox" x="268" y="112" width="104" height="38" rx="6" fill="#111"/><text class="ttlPre" x="320" y="139" text-anchor="middle" font-family="'${TF}',sans-serif" font-size="22" letter-spacing="1" fill="#fff">${esc(pre)}</text>` : ''}
       <text class="ttlMain" x="320" y="${205 + big * .36}" text-anchor="middle" font-family="'${TF}','Zen Maru Gothic',sans-serif" font-size="${big}" fill="#111" letter-spacing="${Math.round(big * .05)}">${esc(main)}</text>
-      <g transform="translate(320 286)"><rect x="-66" y="-17" width="132" height="34" rx="17" fill="#111"/><text y="8" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="22" fill="#fff">${n}<tspan font-family="Fredoka,sans-serif" font-weight="700" font-size="13" dx="6" letter-spacing="2">GAMES</tspan></text></g>
+      <g transform="translate(320 286)"><rect x="${mu ? -122 : -66}" y="-17" width="${mu ? 244 : 132}" height="34" rx="17" fill="#111"/><text y="8" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="22" fill="#fff">${n}<tspan font-family="Fredoka,sans-serif" font-weight="700" font-size="13" dx="6" letter-spacing="2">GAMES</tspan>${mu ? `<tspan dx="8" fill="#ffd65a">+${mu}</tspan><tspan font-family="Fredoka,sans-serif" font-weight="700" font-size="13" dx="6" letter-spacing="2" fill="#ffd65a">MUSEUM</tspan>` : ''}</text></g>
       <!-- piece tips on the compass -->
       <g fill="#fff" stroke="#111" stroke-width="4">
         <g transform="translate(320 72) scale(.8)"><circle r="13"/><path d="M-12 30h24l-4-14h-16z"/></g>
@@ -468,7 +468,7 @@
     // the ring's turn and each piece's bob don't snap back to their start (a jolt), and a logo drawn while the window is
     // not in front / the hero is off screen starts paused (it used to turn on, unfocused, after such a redraw — 2026-11-11)
     const o = $('ttl').querySelector('.ttlRing'), ct = (() => { try { const a = o && o.getAnimations()[0]; return a ? a.currentTime : null; } catch (e) { return null; } })();
-    $('ttl').innerHTML = emblem(SPLIT ? SPLIT[1] : t('title'), SPLIT ? SPLIT[0] : '', A_.GAMES.length + Object.keys(window.ATLAS_MU || {}).length);   // (the museum's playable exhibits count as games, 2026-11-23 user)
+    $('ttl').innerHTML = emblem(SPLIT ? SPLIT[1] : t('title'), SPLIT ? SPLIT[0] : '', A_.GAMES.length, Object.keys(window.ATLAS_MU || {}).length);   // (2026-12-01: 「52 GAMES + 6 MUSEUM」, the games and the museum's playable exhibits apart — the user's pick; it was one 58)
     { const r = $('ttl').querySelector('.ttlRing'); try { const a = r && r.getAnimations()[0]; if (a && ct != null) a.currentTime = ct; } catch (e) {} }
     svgSync();
     $('ttl').setAttribute('aria-label', t('title') + ' — World Board Game Atlas');
@@ -727,12 +727,21 @@
   const inCat = (g, k) => k === 'all' || (k === 'board' ? g.tags.includes('classic') && !g.tags.includes('card') : k === 'card' ? g.tags.includes('card') : g.cat === k || (g.also || []).includes(k));
   if (gCat === 'classic') gCat = 'board';
   if (!CHIPS.includes(gCat)) gCat = 'all';
+  // what you want to do (2026-12-01): ネット対戦 / レッスン / 今日の一問 — the games' tags, one at a time, over the category ('atlas-use')
+  const USES = ['online', 'lessons', 'daily'];
+  let gUse = (() => { try { const v = localStorage.getItem('atlas-use'); return USES.includes(v) ? v : ''; } catch (e) { return ''; } })();
   // lower-case, full-width → half-width, katakana → hiragana: 「りばーし」 finds リバーシ
   const norm = s => String(s).normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/[\s・·\-_.]/g, '');
-  const hay = g => norm([g.id, ...Object.values(g.name), ...g.tags, ...g.tags.map(k => t('tag.' + k)), ...g.tags.map(k => I.en['tag.' + k] || ''), t('cat.' + g.cat)].join('|'));
+  // (2026-12-01) the readings of the names written in kanji, so 「しょうぎ」 「まーじゃん」 「いご」 「すごろく」 find them too
+  const YOMI = { 将棋: 'しょうぎ', 数独: 'すうどく', 掼蛋: 'かんだん ぐあんだん', 花札: 'はなふだ', 麻雀: 'まーじゃん まあじゃん まじゃん', 麻将: 'まーじゃん まあじゃん',
+    国標: 'こくひょう ちゅうごく', 上海: 'しゃんはい', 立体: 'りったい', 四目: 'よんもく', 並べ: 'ならべ', 中国: 'ちゅうごく', 象棋: 'しょうぎ しゃんちー', 韓国: 'かんこく',
+    囲碁: 'いご', 五目: 'ごもく', 連珠: 'れんじゅ', 王朝: 'おうちょう', 双六: 'すごろく', 西洋: 'せいよう' };
+  const YOMI_ID = { backgammon: 'すごろく せいようすごろく', ludo: 'すごろく', ur: 'すごろく', senet: 'すごろく', go: 'いご', riichi: 'まーじゃん', gbmj: 'まーじゃん' };
+  const yomi = g => { const ja = g.name.ja || ''; return Object.keys(YOMI).filter(k => ja.includes(k)).map(k => YOMI[k]).concat(YOMI_ID[g.id] || []).join('|'); };
+  const hay = g => norm([g.id, yomi(g), ...Object.values(g.name), ...g.tags, ...g.tags.map(k => t('tag.' + k)), ...g.tags.map(k => I.en['tag.' + k] || ''), t('cat.' + g.cat)].join('|'));
   function visibleGames() {
     const q = norm(gQ.trim());
-    return sortGames(A_.byUpdate().filter(g => inCat(g, gCat) && (!q || hay(g).includes(q))));
+    return sortGames(A_.byUpdate().filter(g => inCat(g, gCat) && (!gUse || g.tags.includes(gUse)) && (!q || hay(g).includes(q))));
   }
   /* 並び替え (2026-12-01): 更新順 (the changelog's order, as before) / よく遊ぶ (pinned, then the recently opened, then the most played
      on the table, then the ones played in their full games) / 名前順 (the shown names, in the page's language). ALPHA stays last in
@@ -752,7 +761,12 @@
   function renderFilter(ids = { chips: 'catChips', q: 'gSearch', ic: 'gSearchIc', sort: 'gSort', sic: 'gSortIc' }, onChange = renderGrid) {
     const cats = CHIPS, C = $(ids.chips);
     C.innerHTML = cats.map(k => { const n = A_.GAMES.filter(g => inCat(g, k)).length + (k === 'all' || k === 'hist' ? MU_GAMES.length : 0);
-      return `<button type="button" class="chip cat" data-k="${k}" aria-pressed="${gCat === k}">${esc(t('cat.' + k))} <em>${n}</em></button>`; }).join('');
+      // (「すべて」: the games and the museum's exhibits apart, 「52+6」, as on the hero, 2026-12-01)
+      const em = k === 'all' && MU_GAMES.length ? `${n - MU_GAMES.length}<small>+${MU_GAMES.length}</small>` : n;
+      return `<button type="button" class="chip cat" data-k="${k}" aria-pressed="${gCat === k}">${esc(t('cat.' + k))} <em>${em}</em></button>`; }).join('')
+      + '<span class="chsep" aria-hidden="true"></span>' + USES.map(k => `<button type="button" class="chip use" data-u="${k}" aria-pressed="${gUse === k}">${esc(t('tag.' + k))} <em>${A_.GAMES.filter(g => g.tags.includes(k)).length}</em></button>`).join('');
+    C.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { gUse = gUse === b.dataset.u ? '' : b.dataset.u; try { localStorage.setItem('atlas-use', gUse); } catch (e) {}
+      document.querySelectorAll('.chips [data-u]').forEach(x => x.setAttribute('aria-pressed', x.dataset.u === gUse)); SFX.tok(); onChange(); });
     C.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { gCat = b.dataset.k; try { localStorage.setItem('atlas-cat', gCat); } catch (e) {}
       C.querySelectorAll('[data-k]').forEach(x => x.setAttribute('aria-pressed', x.dataset.k === gCat)); SFX.tok(); onChange(); });
     const s = $(ids.q); s.placeholder = t('search.ph'); s.setAttribute('aria-label', t('search.ph')); s.value = gQ;
@@ -777,7 +791,7 @@
   const MU_OF = { senet: 'senet', shosoin: 'go', ballinderry: 'tafl' };   // the game played on it (the card's one-line: 博物館 · セネト)
   const muTl = g => { const o = A_.GAMES.find(x => x.id === MU_OF[g.mu]); return t('tab.museum') + (o ? ' · ' + gname(o) : ''); };
   const MU_BADGE = '<span class="badge museum">MUSEUM</span>';
-  function visibleMu() { const q = norm(gQ.trim()); return MU_GAMES.filter(g => (gCat === 'all' || gCat === 'hist') && (!q || norm([g.mu, ...Object.values(g.name), 'museum', t('cat.hist')].join('|')).includes(q))); }
+  function visibleMu() { const q = norm(gQ.trim()); return gUse ? [] : MU_GAMES.filter(g => (gCat === 'all' || gCat === 'hist') && (!q || norm([g.mu, ...Object.values(g.name), 'museum', t('cat.hist')].join('|')).includes(q))); }
   function openMu(k) { if (window.AtlasSfx) try { AtlasSfx.tap(); } catch (x) {} muEx = k; go('gallery'); }
   /* 最近遊んだゲーム (2026-12-01): the boards opened by a tap (not the ‹ › steps), newest first, on top of the home — one tap back to them.
      Seeded once from the games played on the table (W.plays). */
@@ -848,7 +862,7 @@
       <span class="lab"><span class="n">${esc(t('rnd.n'))}</span><span class="pr"><i style="width:100%"></i></span></span></button>` : '';
     $('iconGrid').innerHTML = rnd + list.map(g => { const b = A_.badges(g)[0];
       return `<button class="ic" data-g="${g.id}" style="--c:${g.color}"><span class="art"><span class="no">${gno(g)}</span>${artImg(g)}</span>${b ? `<span class="bdg">${badgeHtml(b)}</span>` : ''}
-        <span class="lab"><span class="n">${esc(gname(g))}</span><span class="pr" title="${esc(t('tab.ach'))} ${achPct(g)}%"><i style="width:${achPct(g)}%"></i></span></span></button>`; }).join('')
+        <span class="lab"><span class="n">${esc(gname(g))}</span>${P[g.id] && P[g.id].touched ? `<span class="pr" title="${esc(t('tab.ach'))} ${achPct(g)}%"><i style="width:${achPct(g)}%"></i></span>` : '<span class="pr off" aria-hidden="true"></span>'}</span></button>`; }).join('')   // (the awards' bar only on games played: on every tile it was a row of empty 0% bars, 2026-12-01; the empty one keeps the tiles' height)
       + mus.map(g => `<button class="ic mu" data-mu="${g.mu}" style="--c:${g.color}" title="${esc(muDesc(g))}"><span class="art">${muArt(g)}</span><span class="bdg">${MU_BADGE}</span><span class="lab"><span class="n">${esc(muName(g))}</span></span></button>`).join('');
     $('iconGrid').querySelectorAll('[data-mu]').forEach(b => { b.onclick = () => openMu(b.dataset.mu); });
     $('gNone').hidden = !!(list.length + mus.length); $('gNone').textContent = t('search.none');
@@ -3361,10 +3375,30 @@
     // the first visit also asks the name here, once for every game (the games' own profile popup is then skipped: atlas-profile-asked)
     if (W.name && !profAsked()) try { localStorage.setItem('atlas-profile-asked', 'portal'); } catch (e) {}   // (a name is already set here: the games don't ask for one again)
     const first = !W.name && !profAsked(), n = (skinGot.length ? 1 : 0) + (lb ? 1 : 0) + (fresh.length ? 1 : 0);
-    if (first || n >= 2) { const got = skinGot; skinGot = []; return welcomePop(first, got, lb, fresh); }
+    if (first || n >= 2) { const got = skinGot; skinGot = []; welcomePop(first, got, lb, fresh); return keepSafe(); }
     const rest = () => { if (lb) return loginPop(lb, () => { if (fresh.length) achSheet(fresh); }); if (fresh.length) achSheet(fresh); };
-    if (skinGot.length) { const got = skinGot; skinGot = []; return giftPop(got, rest); }
-    rest();
+    if (skinGot.length) { const got = skinGot; skinGot = []; giftPop(got, rest); return keepSafe(); }
+    rest(); keepSafe();
+  }
+  /* ---------- keeping the record safe (2026-12-01) ----------
+     · storage.persist(): asks the browser not to clear this site's saves when space runs low (Chrome / Safari decide by
+       themselves, no question; Firefox would ask with a bar of its own, so it isn't asked there)
+     · once some progress exists (3 games touched or 5 awards) and nobody is signed in: one banner, 「Googleでログイン」,
+       in the missions' queue (it waits for the day's popup); a tap signs in. Shown once per device ('atlas-acc-nudge'). */
+  function keepSafe() {
+    try { const S = navigator.storage; if (S && S.persist && !/firefox/i.test(navigator.userAgent)) S.persisted().then(p => p || S.persist()).catch(() => {}); } catch (e) {}
+    if (keepSafe.t) return;   // (10 s later: the sign-in kept from last time is restored by then, so a signed-in player isn't asked)
+    keepSafe.t = setTimeout(() => { keepSafe.t = 0; nudge(); }, 10000);
+  }
+  function nudge() {
+    try {
+      const AC = window.AtlasAccount, st = AC && AC.state(); if (session || document.hidden || !st || !st.available || !st.ready || st.user || !window.AtlasMissions || !AtlasMissions.toast) return;
+      if (localStorage.getItem('atlas-acc-nudge')) return;
+      const touched = A_.GAMES.filter(g => P[g.id] && P[g.id].touched).length, done = ACH.filter(a => a.done).length;
+      if (touched < 3 && done < 5) return;
+      localStorage.setItem('atlas-acc-nudge', String(Date.now()));
+      AtlasMissions.toast({ pic: GLOGO, k: t('acc.in'), n: t('acc.nudge'), cls: 'acc', go: () => AtlasAccount.signIn() });
+    } catch (e) {}
   }
   const profAsked = () => { try { return !!localStorage.getItem('atlas-profile-asked'); } catch (e) { return true; } };
   function welcomePop(first, gifts, lb, fresh) {
@@ -3537,7 +3571,8 @@
   // 博物館 (atlas/museum.js, 2026-11-21): its rooms — 地図 (atlas/worldmap.js), 系統樹 (atlas/museum/tree.js) …; a pin's / a node's ▶
   // flies its icon into the board view like the home icons
   function renderMuseum() {
-    if (!window.AtlasMuseum) return;
+    // (2026-12-01) museum.js / museum.css and the map come in after the page (index.html AtlasMuseumLoad): fetched now if not here yet
+    if (!window.AtlasMuseum) { if (window.AtlasMuseumLoad) AtlasMuseumLoad().then(() => { if (page === 'museum' && window.AtlasMuseum) renderMuseum(); }); return; }
     const room = muRoom; muRoom = null;
     if (muEx) { const id = muEx; muEx = null; let n = 0; const tryOpen = () => { if (window.AtlasGallery && document.querySelector('#pg-museum .gxgrid .gxc')) AtlasGallery.open(id); else if (++n < 150) setTimeout(tryOpen, 100); }; setTimeout(tryOpen, 0); }
     AtlasMuseum.render($('pg-museum'), { games: A_.GAMES, lang, gname, no: gno, art: g => artImg(g), open: (id, img, o) => { if (o && o.rule) { pref[id + ':rule'] = o.rule; if (o.size) pref[id + ':size'] = o.size; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (x) {} }
@@ -3589,7 +3624,7 @@
     play: id => openBoard(id), art: id => { const g = A_.GAMES.find(x => x.id === id); return g ? artImg(g) : ''; }, color: id => { const g = A_.GAMES.find(x => x.id === id); return g ? g.color : ''; } };
   if (window.AtlasMissions) AtlasMissions.init(msCtx);
   // 旅のパスポート (atlas/stamps.js): the same ctx, and a way to the map (on the book's region)
-  if (window.AtlasStamps) AtlasStamps.init(Object.assign({}, msCtx, { go: (k, r) => { if (r && window.AtlasMap && AtlasMap.region) AtlasMap.region(r); go(k); } }));
+  if (window.AtlasStamps) AtlasStamps.init(Object.assign({}, msCtx, { go: (k, r) => { const f = () => { if (r && window.AtlasMap && AtlasMap.region) AtlasMap.region(r); go(k); }; if (window.AtlasMap || !window.AtlasMuseumLoad) f(); else AtlasMuseumLoad().then(f); } }));
   // はじめての10ゲーム (atlas/first10.js): the same ctx, and a game's rules tour
   if (window.AtlasFirst) AtlasFirst.init(Object.assign({}, msCtx, { rules: id => rulesGo(id, false), hasRules: hasRulesTour }));
   // 結果のシェア (atlas/share.js, 2026-12-01): the share card's player (avatar · name) and the site's address (the page's og:url)
@@ -3599,11 +3634,16 @@
     if (dt) { const chk = () => { const top = parseFloat(getComputedStyle(dt).top) || 0; dt.classList.toggle('stuck', dt.offsetParent !== null && dt.getBoundingClientRect().top <= top + .5 && scrollY > 4); };
       addEventListener('scroll', chk, { passive: true }); addEventListener('resize', chk); } }
   applyLang(); refresh(); dsegPos();
-  const [h0, h1] = (location.hash || '#home').slice(1).split('/');
-  if (h0 === 'museum' && h1) { muEx = h1; go('gallery', false); }   // #museum/<exhibit>: the collection room with that exhibit open (the top page's museum games, 2026-11-23)
-  else go(h0, false);
-  history.replaceState({ pg: page }, '', '#' + page);
-  if (h1 && h0 !== 'museum') openBoard(h1);
+  // the address's # → the page (and a game's board, #games/<id>); at the start, and again when only the # changes while the portal
+  // is open (a link to #games/chess, the address edited by hand: 2026-12-01 — it used to be read at the start only)
+  function route(hash = location.hash) {
+    const [h0, h1] = (hash || '#home').slice(1).split('/');
+    if (h0 === 'museum' && h1) { muEx = h1; go('gallery', false); }   // #museum/<exhibit>: the collection room with that exhibit open (the top page's museum games, 2026-11-23)
+    else go(h0, false);
+    history.replaceState({ pg: page }, '', '#' + page);
+    if (h1 && h0 !== 'museum') openBoard(h1);
+  }
+  route();
   /* ---------- the browser's back / forward (2026-11-24 user): its edge swipes walk back and forth through the pages, museum rooms and stories
      in the order visited. (The sideways flick between pages that was here is gone: the user asked for the browser's own gesture only.) */
   (function pageSwipe() {
@@ -3616,8 +3656,11 @@
     addEventListener('popstate', () => { const s = history.state;
       if (s && (s.exv || s.ptv)) { cur = s; return; }
       const sheet = $('bv').classList.contains('on') || $('ov').classList.contains('on') || document.querySelector('.lvsheet:not(.out), #recOv.on');
+      // (2026-12-01) an entry with no state of ours: the # was changed by a link or by hand — read it (an open sheet closes first;
+      // the # is read before, as closing a board rewrites it)
+      if (!s) { if (session || document.querySelector('.exv, .ptv.on')) return; const h = location.hash, r = () => { route(h); cur = history.state; }; if (sheet) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); setTimeout(r, 120); } else r(); return; }
       if (sheet && !document.querySelector('.exv, .ptv.on')) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); try { history.pushState(cur, '', location.hash); } catch (e) {} return; }
-      cur = s; if (!s || !s.pg) return;
+      cur = s; if (!s.pg) return;
       if (s.pg !== page) go(s.pg, false);
       if (s.pg === 'museum' && s.mu && window.AtlasMuseum && AtlasMuseum.restore) AtlasMuseum.restore(s.mu); });
     addEventListener('atlas-hist', () => { cur = history.state; });

@@ -51,7 +51,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ok  ' : '  NG  ') + m)
 
   // A. an old まいにち数独 player
   await open('sudoku/?debug');
-  const oldSave = { pts: 1000, ptsAll: 5000, icons: Object.assign({}, icons), prof: { name: 'テスト', icon: 480 }, set: {}, daily: {}, col: {}, sp: {} };
+  const oldSave = { pts: 1000, ptsAll: 5000, icons: Object.assign({}, icons), prof: { name: 'テスト', icon: 480 }, set: {}, daily: {}, col: {}, sp: {}, login: { last: new Date().toLocaleDateString('sv'), n: 1 } };   // today's stamp already taken (gacha-econ), so only the refund moves the coins
   await set({ 'mainichi-sudoku-v1': oldSave });
   await open('sudoku/?debug');
   let S = await get('mainichi-sudoku-v1');
@@ -82,7 +82,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ok  ' : '  NG  ') + m)
   // D. さんすうクロス v10 player (own S.mxc) + an unmigrated sudoku save
   await set({ 'mainichi-sudoku-v1': oldSave, 'aicoding-mathcross': { name: 'テスト', mxc: { zerolin: 2, hoshino: 1 }, icon: 'm:hoshino', gift: 1, set: {} } });
   await open('mathcross/');
-  const L1 = await get('atlas-sudoku-ledger'), MX = await get('aicoding-mathcross');
+  const L1 = await page.evaluate(() => window.SharedChars.ledger()), MX = await get('aicoding-mathcross');   // the ledger is append-only (one key per change): read the sum
   ok(L1 && L1.chMax && L1.chMax.zerolin === 2 && L1.icon2 === 'hoshino' && MX.mxcMoved === 1 && !MX.mxc, 'mathcross: v10 characters moved to the ledger once');
   const W1 = await page.evaluate(() => { const v = SharedChars.view(); return { pts: v.pts, n: Object.keys(v.ch).length, icon: v.icon }; });
   ok(W1.pts === 1000 + exp && W1.icon === SC.index('hoshino'), 'mathcross: wallet = sudoku as if paid (' + W1.pts + '), icon kept');

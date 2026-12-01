@@ -18,46 +18,46 @@
 (function () {
   'use strict';
   const TX = {
-    ja: { nf: 'ミッション達成！', title: 'ミッション', st: 'スターター', mo: 'マンスリー', lg: 'レジェンダリー', claim: '受け取る', got: '受取済み', line: '1列そろうと +{n}', card: '全部で +{n}', bingo: 'ビンゴ！', left: 'あと{n}日', month: '{m}月のミッション', all: 'ぜんぶ達成で +{n}', done: 'クリア！', name: 'ホシマル',
+    ja: { nf: 'ミッション達成！', nfMore: 'ほか{n}件', title: 'ミッション', st: 'スターター', mo: 'マンスリー', lg: 'レジェンダリー', claim: '受け取る', got: '受取済み', line: '1列そろうと +{n}', card: '全部で +{n}', bingo: 'ビンゴ！', left: 'あと{n}日', month: '{m}月のミッション', all: 'ぜんぶ達成で +{n}', done: 'クリア！', name: 'ホシマル',
       hi: ['クリアしてコインをもらおう！', 'クリアしたマスをタップしてね。', 'ビンゴを狙ってみよう！'], moHi: '毎月かわるミッション。月末までにいくつクリアできるかな？', lgHi: 'とっておきの大挑戦。達成したら大きなごほうび！', lgHi2: 'レジェンダリー{n}開幕！ 手ごわさもごほうびも特大！', lgGo: '開幕！',
       page: '「{p}」を開く', news: 'NEWを見る', rules: '3D盤でルールを見る', historia: 'ヒストリアを見る', play: '{g}で遊ぶ', playN: '{g}で{n}回遊ぶ', games: '{n}種類のゲームで遊ぶ', pz: 'パズルを{n}問解く', ls: 'レッスンに{n}回合格する', win: '3D盤でAIに{n}回勝つ', login: '{n}日ログインする', pull: 'ガチャを{n}回引く', beat: '{g}でLv.{n}以上に勝つ', beatS: '{g} Lv.{n}に勝つ', beatN: '{n}種類のゲームでLv.{l}以上のAIに勝つ', ach: '実績を{n}個達成する', top: 'どれかのゲームで最強のAIに勝つ', allG: 'すべてのゲームで遊ぶ', allA: 'すべてのゲームで実績を{n}個ずつ達成する', topN: '{n}種類のゲームで最強のAIに勝つ' },
-    en: { nf: 'Mission complete!', title: 'Missions', st: 'Starter', mo: 'Monthly', lg: 'Legendary', claim: 'Claim', got: 'Claimed', line: 'Each line +{n}', card: 'Full card +{n}', bingo: 'Bingo!', left: '{n} days left', month: 'Missions for {M}', all: 'All done +{n}', done: 'Clear!', name: 'Hoshimaru',
+    en: { nf: 'Mission complete!', nfMore: '+{n} more', title: 'Missions', st: 'Starter', mo: 'Monthly', lg: 'Legendary', claim: 'Claim', got: 'Claimed', line: 'Each line +{n}', card: 'Full card +{n}', bingo: 'Bingo!', left: '{n} days left', month: 'Missions for {M}', all: 'All done +{n}', done: 'Clear!', name: 'Hoshimaru',
       hi: ['Clear missions, earn coins!', 'Claim whatever you have finished.', 'Go for a bingo!'], moHi: 'New missions every month. How many can you clear by the end?', lgHi: 'The big challenges — with big rewards!', lgHi2: 'Legendary {n} begins! Tougher — and richer!', lgGo: 'Begins!',
       page: 'Open "{p}"', news: 'Look at NEW (updates)', rules: 'Watch the rules on the 3D board', historia: 'Open a Historia', play: 'Play {g}', playN: 'Play {g} {n} times', games: 'Play {n} different games', pz: 'Solve {n} puzzles', ls: 'Pass {n} lessons', win: 'Beat the AI {n} times on the 3D board', login: 'Log in on {n} days', pull: 'Pull the gacha {n} times', beat: 'Beat an AI of Lv.{n}+ in {g}', beatN: 'Beat an AI of Lv.{l}+ in {n} games', ach: 'Earn {n} achievements', top: 'Beat the strongest AI of any game', allG: 'Play every game', allA: 'Earn {n} achievements in every game', topN: 'Beat the strongest AI in {n} games' },
-    zh: { nf: '任务完成！', title: '任务', st: '新手', mo: '每月', lg: '传说', claim: '领取', got: '已领取', line: '每连一行 +{n}', card: '全部完成 +{n}', bingo: '宾果！', left: '还剩{n}天', month: '{m}月的任务', all: '全部完成 +{n}', done: '完成！', name: '星丸',
+    zh: { nf: '任务完成！', nfMore: '另有{n}项', title: '任务', st: '新手', mo: '每月', lg: '传说', claim: '领取', got: '已领取', line: '每连一行 +{n}', card: '全部完成 +{n}', bingo: '宾果！', left: '还剩{n}天', month: '{m}月的任务', all: '全部完成 +{n}', done: '完成！', name: '星丸',
       hi: ['完成任务赚金币吧！', '完成的部分记得领取哦。', '试着连成一行吧！'], moHi: '每月更换的任务。月底前能完成几个呢？', lgHi: '压轴的大挑战，完成有大奖励！', lgHi2: '传说{n}开幕！更难，奖励也更丰厚！', lgGo: '开幕！',
       page: '打开「{p}」', news: '查看NEW（更新信息）', rules: '在3D棋盘上看规则', historia: '查看历史', play: '玩{g}', playN: '玩{g}{n}次', games: '玩{n}种游戏', pz: '解{n}道谜题', ls: '通过{n}次课程', win: '在3D棋盘上赢AI {n}次', login: '登录{n}天', pull: '扭蛋{n}次', beat: '在{g}中战胜Lv.{n}以上的AI', beatN: '在{n}种游戏中战胜Lv.{l}以上的AI', ach: '达成{n}个成就', top: '在任意游戏中战胜最强AI', allG: '玩遍所有游戏', allA: '在每个游戏中各达成{n}个成就', topN: '在{n}种游戏中战胜最强AI' },
-    ko: { nf: '미션 달성!', title: '미션', st: '스타터', mo: '먼슬리', lg: '레전더리', claim: '받기', got: '받음', line: '한 줄마다 +{n}', card: '전부 채우면 +{n}', bingo: '빙고!', left: '{n}일 남음', month: '{m}월 미션', all: '모두 달성 +{n}', done: '클리어!', name: '호시마루',
+    ko: { nf: '미션 달성!', nfMore: '외 {n}건', title: '미션', st: '스타터', mo: '먼슬리', lg: '레전더리', claim: '받기', got: '받음', line: '한 줄마다 +{n}', card: '전부 채우면 +{n}', bingo: '빙고!', left: '{n}일 남음', month: '{m}월 미션', all: '모두 달성 +{n}', done: '클리어!', name: '호시마루',
       hi: ['미션을 클리어하고 코인을 받자!', '완료한 것부터 받아 가.', '빙고를 노려 보자!'], moHi: '매달 바뀌는 미션이야. 월말까지 몇 개나 클리어할까?', lgHi: '특별한 대도전. 달성하면 큰 보상!', lgHi2: '레전더리 {n} 개막! 더 어렵고, 보상도 더 커!', lgGo: '개막!',
       page: '「{p}」 열기', news: 'NEW(업데이트) 보기', rules: '3D 보드에서 규칙 보기', historia: '히스토리아 보기', play: '{g} 플레이', playN: '{g} {n}회 플레이', games: '{n}종류의 게임 플레이', pz: '퍼즐 {n}문제 풀기', ls: '레슨 {n}회 합격', win: '3D 보드에서 AI에게 {n}승', login: '{n}일 로그인', pull: '가챠 {n}회 뽑기', beat: '{g}에서 Lv.{n} 이상 AI 이기기', beatN: '{n}종류 게임에서 Lv.{l} 이상 AI 이기기', ach: '업적 {n}개 달성', top: '아무 게임에서나 최강 AI 이기기', allG: '모든 게임 플레이', allA: '모든 게임에서 업적 {n}개씩 달성', topN: '{n}종류 게임에서 최강 AI 이기기' },
-    es: { nf: '¡Misión cumplida!', title: 'Misiones', st: 'Inicial', mo: 'Mensual', lg: 'Legendaria', claim: 'Cobrar', got: 'Cobrado', line: 'Cada línea +{n}', card: 'Cartón completo +{n}', bingo: '¡Bingo!', left: 'Quedan {n} días', month: 'Misiones de {M}', all: 'Todas +{n}', done: '¡Hecho!', name: 'Hoshimaru',
+    es: { nf: '¡Misión cumplida!', nfMore: 'y {n} más', title: 'Misiones', st: 'Inicial', mo: 'Mensual', lg: 'Legendaria', claim: 'Cobrar', got: 'Cobrado', line: 'Cada línea +{n}', card: 'Cartón completo +{n}', bingo: '¡Bingo!', left: 'Quedan {n} días', month: 'Misiones de {M}', all: 'Todas +{n}', done: '¡Hecho!', name: 'Hoshimaru',
       hi: ['¡Cumple misiones y gana monedas!', 'Cobra lo que ya hayas completado.', '¡Ve a por un bingo!'], moHi: 'Misiones nuevas cada mes. ¿Cuántas completarás?', lgHi: 'Los grandes retos, ¡con grandes premios!', lgHi2: '¡Empieza Legendaria {n}! Más difícil, ¡y más premios!', lgGo: '¡Empieza!',
       page: 'Abrir «{p}»', news: 'Ver NEW (novedades)', rules: 'Ver las reglas en el tablero 3D', historia: 'Abrir una Historia', play: 'Jugar a {g}', playN: 'Jugar a {g} {n} veces', games: 'Jugar a {n} juegos distintos', pz: 'Resolver {n} problemas', ls: 'Aprobar {n} lecciones', win: 'Ganar a la IA {n} veces en 3D', login: 'Entrar {n} días', pull: 'Tirar del gacha {n} veces', beat: 'Ganar a una IA Nv.{n}+ en {g}', beatN: 'Ganar a una IA Nv.{l}+ en {n} juegos', ach: 'Lograr {n} logros', top: 'Ganar a la IA más fuerte de un juego', allG: 'Jugar a todos los juegos', allA: 'Lograr {n} logros en cada juego', topN: 'Ganar a la IA más fuerte en {n} juegos' },
-    fr: { nf: 'Mission réussie !', title: 'Missions', st: 'Débutant', mo: 'Mensuelles', lg: 'Légendaires', claim: 'Récupérer', got: 'Récupéré', line: 'Chaque ligne +{n}', card: 'Carte complète +{n}', bingo: 'Bingo !', left: 'Encore {n} j', month: 'Missions de {M}', all: 'Tout réussi +{n}', done: 'Réussi !', name: 'Hoshimaru',
+    fr: { nf: 'Mission réussie !', nfMore: 'et {n} de plus', title: 'Missions', st: 'Débutant', mo: 'Mensuelles', lg: 'Légendaires', claim: 'Récupérer', got: 'Récupéré', line: 'Chaque ligne +{n}', card: 'Carte complète +{n}', bingo: 'Bingo !', left: 'Encore {n} j', month: 'Missions de {M}', all: 'Tout réussi +{n}', done: 'Réussi !', name: 'Hoshimaru',
       hi: ['Réussis des missions et gagne des pièces !', 'Récupère ce que tu as déjà fini.', 'Vise le bingo !'], moHi: 'De nouvelles missions chaque mois. Combien en réussiras-tu ?', lgHi: 'Les grands défis, avec de grandes récompenses !', lgHi2: 'Légendaires {n} ! Plus dur, et mieux récompensé !', lgGo: 'C’est parti !',
       page: 'Ouvrir « {p} »', news: 'Voir NEW (nouveautés)', rules: 'Voir les règles sur le plateau 3D', historia: 'Ouvrir une Historia', play: 'Jouer à {g}', playN: 'Jouer {n} fois à {g}', games: 'Jouer à {n} jeux différents', pz: 'Résoudre {n} problèmes', ls: 'Réussir {n} leçons', win: 'Battre l’IA {n} fois en 3D', login: 'Se connecter {n} jours', pull: 'Tirer {n} fois au gacha', beat: 'Battre une IA Nv.{n}+ à {g}', beatN: 'Battre une IA Nv.{l}+ dans {n} jeux', ach: 'Obtenir {n} succès', top: 'Battre l’IA la plus forte d’un jeu', allG: 'Jouer à tous les jeux', allA: 'Obtenir {n} succès dans chaque jeu', topN: 'Battre l’IA la plus forte dans {n} jeux' },
-    pt: { nf: 'Missão cumprida!', title: 'Missões', st: 'Inicial', mo: 'Mensais', lg: 'Lendárias', claim: 'Resgatar', got: 'Resgatado', line: 'Cada linha +{n}', card: 'Cartela cheia +{n}', bingo: 'Bingo!', left: 'Faltam {n} dias', month: 'Missões de {M}', all: 'Todas +{n}', done: 'Feito!', name: 'Hoshimaru',
+    pt: { nf: 'Missão cumprida!', nfMore: 'e mais {n}', title: 'Missões', st: 'Inicial', mo: 'Mensais', lg: 'Lendárias', claim: 'Resgatar', got: 'Resgatado', line: 'Cada linha +{n}', card: 'Cartela cheia +{n}', bingo: 'Bingo!', left: 'Faltam {n} dias', month: 'Missões de {M}', all: 'Todas +{n}', done: 'Feito!', name: 'Hoshimaru',
       hi: ['Cumpra missões e ganhe moedas!', 'Resgate o que já concluiu.', 'Tente um bingo!'], moHi: 'Missões novas todo mês. Quantas você cumpre?', lgHi: 'Os grandes desafios, com grandes prêmios!', lgHi2: 'Lendárias {n}! Mais difíceis, e com prêmios maiores!', lgGo: 'Começou!',
       page: 'Abrir «{p}»', news: 'Ver NEW (novidades)', rules: 'Ver as regras no tabuleiro 3D', historia: 'Abrir uma Historia', play: 'Jogar {g}', playN: 'Jogar {g} {n} vezes', games: 'Jogar {n} jogos diferentes', pz: 'Resolver {n} problemas', ls: 'Passar em {n} lições', win: 'Vencer a IA {n} vezes em 3D', login: 'Entrar em {n} dias', pull: 'Girar o gacha {n} vezes', beat: 'Vencer uma IA Nv.{n}+ em {g}', beatN: 'Vencer uma IA Nv.{l}+ em {n} jogos', ach: 'Conquistar {n} conquistas', top: 'Vencer a IA mais forte de um jogo', allG: 'Jogar todos os jogos', allA: 'Conquistar {n} conquistas em cada jogo', topN: 'Vencer a IA mais forte em {n} jogos' },
-    de: { nf: 'Mission geschafft!', title: 'Missionen', st: 'Einstieg', mo: 'Monatlich', lg: 'Legendär', claim: 'Abholen', got: 'Abgeholt', line: 'Jede Reihe +{n}', card: 'Ganze Karte +{n}', bingo: 'Bingo!', left: 'Noch {n} Tage', month: 'Missionen im {M}', all: 'Alle geschafft +{n}', done: 'Geschafft!', name: 'Hoshimaru',
+    de: { nf: 'Mission geschafft!', nfMore: 'und {n} weitere', title: 'Missionen', st: 'Einstieg', mo: 'Monatlich', lg: 'Legendär', claim: 'Abholen', got: 'Abgeholt', line: 'Jede Reihe +{n}', card: 'Ganze Karte +{n}', bingo: 'Bingo!', left: 'Noch {n} Tage', month: 'Missionen im {M}', all: 'Alle geschafft +{n}', done: 'Geschafft!', name: 'Hoshimaru',
       hi: ['Erfülle Missionen und sammle Münzen!', 'Hol dir ab, was du geschafft hast.', 'Versuch ein Bingo!'], moHi: 'Jeden Monat neue Missionen. Wie viele schaffst du?', lgHi: 'Die großen Herausforderungen – mit großen Belohnungen!', lgHi2: 'Legendär {n} beginnt! Härter – und lohnender!', lgGo: 'Los geht’s!',
       page: '„{p}“ öffnen', news: 'NEW (Neuigkeiten) ansehen', rules: 'Regeln auf dem 3D-Brett ansehen', historia: 'Eine Historia öffnen', play: '{g} spielen', playN: '{g} {n}-mal spielen', games: '{n} verschiedene Spiele spielen', pz: '{n} Aufgaben lösen', ls: '{n} Lektionen bestehen', win: 'Die KI {n}-mal in 3D schlagen', login: 'An {n} Tagen einloggen', pull: '{n}-mal Gacha ziehen', beat: 'Eine KI ab Lv.{n} in {g} schlagen', beatN: 'Eine KI ab Lv.{l} in {n} Spielen schlagen', ach: '{n} Erfolge erreichen', top: 'Die stärkste KI eines Spiels schlagen', allG: 'Jedes Spiel spielen', allA: 'In jedem Spiel {n} Erfolge erreichen', topN: 'Die stärkste KI in {n} Spielen schlagen' },
-    hi: { nf: 'मिशन पूरा!', title: 'मिशन', st: 'स्टार्टर', mo: 'मासिक', lg: 'लेजेंडरी', claim: 'लें', got: 'लिया', line: 'हर पंक्ति +{n}', card: 'पूरा कार्ड +{n}', bingo: 'बिंगो!', left: '{n} दिन बाकी', month: '{M} के मिशन', all: 'सब पूरे +{n}', done: 'पूरा!', name: 'होशीमारु',
+    hi: { nf: 'मिशन पूरा!', nfMore: 'और {n}', title: 'मिशन', st: 'स्टार्टर', mo: 'मासिक', lg: 'लेजेंडरी', claim: 'लें', got: 'लिया', line: 'हर पंक्ति +{n}', card: 'पूरा कार्ड +{n}', bingo: 'बिंगो!', left: '{n} दिन बाकी', month: '{M} के मिशन', all: 'सब पूरे +{n}', done: 'पूरा!', name: 'होशीमारु',
       hi: ['मिशन पूरे करो और सिक्के पाओ!', 'जो पूरा हुआ, वह ले लो।', 'बिंगो की कोशिश करो!'], moHi: 'हर महीने नए मिशन। कितने पूरे करोगे?', lgHi: 'बड़ी चुनौतियाँ, बड़े इनाम!', lgHi2: 'लेजेंडरी {n} शुरू! ज़्यादा कठिन, इनाम भी बड़े!', lgGo: 'शुरू!',
       page: '“{p}” खोलें', news: 'NEW (अपडेट) देखें', rules: '3D बोर्ड पर नियम देखें', historia: 'हिस्टोरिया खोलें', play: '{g} खेलें', playN: '{g} {n} बार खेलें', games: '{n} अलग खेल खेलें', pz: '{n} पहेलियाँ हल करें', ls: '{n} पाठ पास करें', win: '3D पर AI को {n} बार हराएँ', login: '{n} दिन लॉग इन करें', pull: 'गाचा {n} बार खींचें', beat: '{g} में Lv.{n}+ AI को हराएँ', beatN: '{n} खेलों में Lv.{l}+ AI को हराएँ', ach: '{n} उपलब्धियाँ पाएँ', top: 'किसी खेल का सबसे मज़बूत AI हराएँ', allG: 'हर खेल खेलें', allA: 'हर खेल में {n} उपलब्धियाँ पाएँ', topN: '{n} खेलों का सबसे मज़बूत AI हराएँ' },
-    ar: { nf: 'اكتملت المهمة!', title: 'المهام', st: 'المبتدئ', mo: 'الشهرية', lg: 'الأسطورية', claim: 'استلم', got: 'تم الاستلام', line: 'كل صف +{n}', card: 'البطاقة كاملة +{n}', bingo: 'بينغو!', left: 'باقي {n} يوم', month: 'مهام {M}', all: 'الكل +{n}', done: 'تم!', name: 'هوشيمارو',
+    ar: { nf: 'اكتملت المهمة!', nfMore: 'و{n} أخرى', title: 'المهام', st: 'المبتدئ', mo: 'الشهرية', lg: 'الأسطورية', claim: 'استلم', got: 'تم الاستلام', line: 'كل صف +{n}', card: 'البطاقة كاملة +{n}', bingo: 'بينغو!', left: 'باقي {n} يوم', month: 'مهام {M}', all: 'الكل +{n}', done: 'تم!', name: 'هوشيمارو',
       hi: ['أنجز المهام واربح العملات!', 'استلم ما أنجزته.', 'جرّب البينغو!'], moHi: 'مهام جديدة كل شهر. كم ستنجز؟', lgHi: 'التحديات الكبرى بجوائز كبرى!', lgHi2: 'بدأت الأسطورية {n}! أصعب، والجوائز أكبر!', lgGo: 'بدأت!',
       page: 'افتح «{p}»', news: 'شاهد NEW (التحديثات)', rules: 'شاهد القواعد على اللوحة ثلاثية الأبعاد', historia: 'افتح هيستوريا', play: 'العب {g}', playN: 'العب {g} {n} مرات', games: 'العب {n} ألعاب مختلفة', pz: 'حل {n} ألغاز', ls: 'انجح في {n} دروس', win: 'اهزم الذكاء الاصطناعي {n} مرات', login: 'سجّل الدخول {n} أيام', pull: 'اسحب الغاتشا {n} مرات', beat: 'اهزم ذكاءً اصطناعيًا Lv.{n}+ في {g}', beatN: 'اهزم ذكاءً اصطناعيًا Lv.{l}+ في {n} ألعاب', ach: 'احصل على {n} إنجازًا', top: 'اهزم أقوى ذكاء اصطناعي في أي لعبة', allG: 'العب كل الألعاب', allA: 'احصل على {n} إنجازات في كل لعبة', topN: 'اهزم أقوى ذكاء اصطناعي في {n} ألعاب' },
-    ru: { nf: 'Миссия выполнена!', title: 'Миссии', st: 'Старт', mo: 'Месяц', lg: 'Легенды', claim: 'Забрать', got: 'Получено', line: 'Каждый ряд +{n}', card: 'Вся карточка +{n}', bingo: 'Бинго!', left: 'Осталось {n} дн.', month: 'Миссии: {M}', all: 'Все выполнены +{n}', done: 'Готово!', name: 'Хосимару',
+    ru: { nf: 'Миссия выполнена!', nfMore: 'и ещё {n}', title: 'Миссии', st: 'Старт', mo: 'Месяц', lg: 'Легенды', claim: 'Забрать', got: 'Получено', line: 'Каждый ряд +{n}', card: 'Вся карточка +{n}', bingo: 'Бинго!', left: 'Осталось {n} дн.', month: 'Миссии: {M}', all: 'Все выполнены +{n}', done: 'Готово!', name: 'Хосимару',
       hi: ['Выполняй миссии и получай монеты!', 'Забирай награды за выполненное.', 'Попробуй собрать бинго!'], moHi: 'Каждый месяц новые миссии. Сколько успеешь?', lgHi: 'Большие испытания — большие награды!', lgHi2: 'Легенды {n}! Сложнее — и награды больше!', lgGo: 'Начало!',
       page: 'Открыть «{p}»', news: 'Посмотреть NEW (новости)', rules: 'Посмотреть правила на 3D-доске', historia: 'Открыть Историю', play: 'Сыграть в {g}', playN: 'Сыграть в {g} {n} раз', games: 'Сыграть в {n} разных игр', pz: 'Решить {n} задач', ls: 'Сдать {n} уроков', win: 'Победить ИИ {n} раз в 3D', login: 'Заходить {n} дней', pull: 'Крутить гачу {n} раз', beat: 'Победить ИИ ур. {n}+ в {g}', beatN: 'Победить ИИ ур. {l}+ в {n} играх', ach: 'Получить {n} достижений', top: 'Победить сильнейший ИИ в любой игре', allG: 'Сыграть во все игры', allA: 'Получить по {n} наград в каждой игре', topN: 'Победить сильнейший ИИ в {n} играх' },
-    'zh-TW': { nf: '任務完成！', title: '任務', st: '新手', mo: '每月', lg: '傳說', claim: '領取', got: '已領取', line: '每連一行 +{n}', card: '全部完成 +{n}', bingo: '賓果！', left: '還剩{n}天', month: '{m}月的任務', all: '全部完成 +{n}', done: '完成！', name: '星丸',
+    'zh-TW': { nf: '任務完成！', nfMore: '另有{n}項', title: '任務', st: '新手', mo: '每月', lg: '傳說', claim: '領取', got: '已領取', line: '每連一行 +{n}', card: '全部完成 +{n}', bingo: '賓果！', left: '還剩{n}天', month: '{m}月的任務', all: '全部完成 +{n}', done: '完成！', name: '星丸',
       hi: ['完成任務賺金幣吧！', '完成的部分記得領取喔。', '試著連成一行吧！'], moHi: '每月更換的任務。月底前能完成幾個呢？', lgHi: '壓軸的大挑戰，完成有大獎勵！', lgHi2: '傳說{n}開幕！更難，獎勵也更豐厚！', lgGo: '開幕！',
       page: '打開「{p}」', news: '查看NEW（更新資訊）', rules: '在3D棋盤上看規則', historia: '查看歷史', play: '玩{g}', playN: '玩{g}{n}次', games: '玩{n}種遊戲', pz: '解{n}道謎題', ls: '通過{n}次課程', win: '在3D棋盤上贏AI {n}次', login: '登入{n}天', pull: '轉蛋{n}次', beat: '在{g}中戰勝Lv.{n}以上的AI', beatN: '在{n}種遊戲中戰勝Lv.{l}以上的AI', ach: '達成{n}個成就', top: '在任一遊戲中戰勝最強AI', allG: '玩遍所有遊戲', allA: '在每個遊戲中各達成{n}個成就', topN: '在{n}種遊戲中戰勝最強AI' },
-    id: { nf: 'Misi selesai!', title: 'Misi', st: 'Pemula', mo: 'Bulanan', lg: 'Legendaris', claim: 'Ambil', got: 'Diambil', line: 'Tiap baris +{n}', card: 'Kartu penuh +{n}', bingo: 'Bingo!', left: '{n} hari lagi', month: 'Misi {M}', all: 'Semua +{n}', done: 'Selesai!', name: 'Hoshimaru',
+    id: { nf: 'Misi selesai!', nfMore: 'dan {n} lagi', title: 'Misi', st: 'Pemula', mo: 'Bulanan', lg: 'Legendaris', claim: 'Ambil', got: 'Diambil', line: 'Tiap baris +{n}', card: 'Kartu penuh +{n}', bingo: 'Bingo!', left: '{n} hari lagi', month: 'Misi {M}', all: 'Semua +{n}', done: 'Selesai!', name: 'Hoshimaru',
       hi: ['Selesaikan misi dan dapatkan koin!', 'Ambil hadiah yang sudah selesai.', 'Coba dapatkan bingo!'], moHi: 'Misi baru tiap bulan. Berapa yang bisa kamu selesaikan?', lgHi: 'Tantangan besar dengan hadiah besar!', lgHi2: 'Legendaris {n} dimulai! Lebih sulit, hadiah lebih besar!', lgGo: 'Dimulai!',
       page: 'Buka “{p}”', news: 'Lihat NEW (pembaruan)', rules: 'Lihat aturan di papan 3D', historia: 'Buka Historia', play: 'Main {g}', playN: 'Main {g} {n} kali', games: 'Main {n} game berbeda', pz: 'Selesaikan {n} teka-teki', ls: 'Lulus {n} pelajaran', win: 'Kalahkan AI {n} kali di 3D', login: 'Masuk {n} hari', pull: 'Tarik gacha {n} kali', beat: 'Kalahkan AI Lv.{n}+ di {g}', beatN: 'Kalahkan AI Lv.{l}+ di {n} game', ach: 'Raih {n} pencapaian', top: 'Kalahkan AI terkuat di game mana pun', allG: 'Main semua game', allA: 'Raih {n} pencapaian di setiap game', topN: 'Kalahkan AI terkuat di {n} game' },
-    tr: { nf: 'Görev tamam!', title: 'Görevler', st: 'Başlangıç', mo: 'Aylık', lg: 'Efsanevi', claim: 'Al', got: 'Alındı', line: 'Her sıra +{n}', card: 'Tüm kart +{n}', bingo: 'Tombala!', left: '{n} gün kaldı', month: '{M} görevleri', all: 'Hepsi +{n}', done: 'Tamam!', name: 'Hoshimaru',
+    tr: { nf: 'Görev tamam!', nfMore: 've {n} tane daha', title: 'Görevler', st: 'Başlangıç', mo: 'Aylık', lg: 'Efsanevi', claim: 'Al', got: 'Alındı', line: 'Her sıra +{n}', card: 'Tüm kart +{n}', bingo: 'Tombala!', left: '{n} gün kaldı', month: '{M} görevleri', all: 'Hepsi +{n}', done: 'Tamam!', name: 'Hoshimaru',
       hi: ['Görevleri tamamla, jeton kazan!', 'Bitirdiklerini al.', 'Tombala yapmayı dene!'], moHi: 'Her ay yeni görevler. Kaçını bitireceksin?', lgHi: 'Büyük meydan okumalar, büyük ödüller!', lgHi2: 'Efsanevi {n} başladı! Daha zor, ödüller daha büyük!', lgGo: 'Başladı!',
       page: '“{p}” aç', news: 'NEW’e (yenilikler) bak', rules: 'Kuralları 3D tahtada izle', historia: 'Bir Historia aç', play: '{g} oyna', playN: '{g} {n} kez oyna', games: '{n} farklı oyun oyna', pz: '{n} bulmaca çöz', ls: '{n} dersi geç', win: '3D’de YZ’yi {n} kez yen', login: '{n} gün giriş yap', pull: 'Gacha’yı {n} kez çek', beat: '{g} oyununda Sv.{n}+ YZ’yi yen', beatN: '{n} oyunda Sv.{l}+ YZ’yi yen', ach: '{n} başarım kazan', top: 'Herhangi bir oyunun en güçlü YZ’sini yen', allG: 'Her oyunu oyna', allA: 'Her oyunda {n} başarım kazan', topN: '{n} oyunda en güçlü YZ’yi yen' },
   };
@@ -311,6 +311,8 @@
 @keyframes msBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 .msbtn b{position:absolute;top:-6px;right:-6px;min-width:24px;height:24px;padding:0 6px;border-radius:99px;background:#ff5d5d;color:#fff;font:900 13px/24px var(--font,sans-serif);box-shadow:0 2px 0 #c43a3a;border:2px solid #fff}
 .msbtn b:empty{display:none}.msbtn span{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);background:#2b3044;color:#fff;font:900 10.5px/1 var(--font,sans-serif);padding:4px 8px;border-radius:99px;white-space:nowrap}
+.msbtn.tuck{transform:translateX(calc(100% - 22px + max(18px,env(safe-area-inset-right))));transition:transform .3s cubic-bezier(.3,.8,.4,1)}.msbtn.tuck:hover,.msbtn.tuck:active{transform:translateX(calc(100% - 22px + max(18px,env(safe-area-inset-right))))}
+.msbtn.tuck svg{animation:none}
 @media (max-width:600px){.msbtn{width:56px;height:56px;bottom:calc(76px + env(safe-area-inset-bottom))}.msbtn svg{width:38px;height:38px}}
 .msnf{position:fixed;z-index:2147482990;right:max(16px,env(safe-area-inset-right));bottom:calc(160px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;pointer-events:none}
 .msnf .b{pointer-events:auto;position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;width:min(360px,calc(100vw - 32px));padding:8px 12px 8px 8px;border-radius:20px;background:#fffdf7;border:2px solid #fff;box-shadow:0 5px 0 #f3d48a,0 18px 34px -14px rgba(60,30,0,.55);font:inherit;color:var(--ink,#2b3044);text-align:start;cursor:pointer;transform:translateX(120%);opacity:0;transition:transform .45s cubic-bezier(.3,1.4,.5,1),opacity .3s}
@@ -320,6 +322,8 @@
 .msnf .pic{flex:none;width:46px;height:46px;animation:msNfPop .6s .25s cubic-bezier(.3,1.6,.5,1) both}.msnf .pic svg{width:100%;height:100%}.msnf .pic img{width:100%;height:100%;object-fit:contain}
 @keyframes msNfPop{from{transform:scale(.3) rotate(-30deg)}to{transform:none}}
 .msnf .tx{flex:1;min-width:0;line-height:1.3;display:flex;flex-direction:column}.msnf .k{font-size:11px;font-weight:900;letter-spacing:.08em;color:#e09a00}
+.msnf .b.acc .n{white-space:normal;font-size:13.5px}.msnf .b.acc .pic{display:grid;place-items:center;background:#fff;border-radius:50%}.msnf .b.acc .pic svg{width:30px;height:30px}
+.msnf .k .more{font-style:normal;margin-inline-start:.6em;padding:0 .5em;border-radius:99px;background:#ffe9a8;color:#a66a00;letter-spacing:0}
 .msnf .n{font-size:14.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .msnf .c{flex:none;display:flex;align-items:center;gap:4px;font:900 14px var(--font,sans-serif);color:#a66a00;background:#fff3c4;border-radius:99px;padding:4px 10px 4px 5px}
 .msnf .c i{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3a8,#ffc928 45%,#e09a00);font-size:10px;font-style:normal;color:#8a5a00}
@@ -474,6 +478,27 @@
     if (b) setTimeout(() => playBingo(b), 300);
   }
   function close() { if (ov) ov.classList.remove('on'); }
+  /* (2026-12-01) the button over a button of the page (phones: 今日の一問's 「解く」 …): it slides to the right edge, a sliver
+     left showing (a tap still opens the missions); back when nothing is under it. Its place is read without the slide
+     (offsetLeft / offsetTop), so the check doesn't flap. Only small targets count (a game card under it doesn't). */
+  function tuckCheck() {
+    if (!btn || btn.hidden || document.hidden || !btn.offsetWidth) return;
+    const x0 = btn.offsetLeft, y0 = btn.offsetTop, w = btn.offsetWidth, h = btn.offsetHeight;
+    let hit = false;
+    for (const [fx, fy] of [[.5, .5], [.2, .2], [.8, .2], [.2, .8], [.8, .8]]) {
+      const L = document.elementsFromPoint(x0 + w * fx, y0 + h * fy);
+      const el = L.find(e => e !== btn && !btn.contains(e) && !e.closest('.msnf'));
+      const t = el && el.closest('.btn,.chip,button,a[href],[role=button],input,select,textarea,summary');   // (.btn: a button drawn inside a card that is one big button — 今日の一問's 「とく」)
+      if (t && t !== document.body) { const r = t.getBoundingClientRect(); if (r.width <= 260 && r.height <= 90 && getComputedStyle(t).visibility !== 'hidden') { hit = true; break; } }
+    }
+    btn.classList.toggle('tuck', hit);
+  }
+  let tkRaf = 0;
+  function tuckWatch() {
+    const q = () => { if (!tkRaf) tkRaf = requestAnimationFrame(() => { tkRaf = 0; tuckCheck(); }); };
+    addEventListener('scroll', q, { passive: true, capture: true }); addEventListener('resize', q);
+    setInterval(q, 1200);   // (the page also changes under it without a scroll: a tab, a card opening)
+  }
   function sync() {
     if (!C) return;
     css();
@@ -481,6 +506,7 @@
       btn = document.createElement('button'); btn.type = 'button'; btn.className = 'msbtn'; btn.innerHTML = HOSHI + '<b></b><span></span>';
       btn.onclick = () => { try { C.sfx('tap'); } catch (e) {} open(); };
       document.body.appendChild(btn);
+      tuckWatch();
     }
     const s = state(), n = s.n.st + s.n.wk + s.n.mo + s.n.lg, x = X();
     btn.querySelector('b').textContent = n ? String(n) : '';
@@ -499,15 +525,21 @@
     if (!fresh.length) { if (S.size !== M.nf.length) { M.nf = [...S]; C.save(C.W()); } return; }
     fresh.forEach(([, m]) => S.add(m.id)); M.nf = [...S]; C.save(C.W());
     if (ov && ov.classList.contains('on')) return;   // (the popup is open: it shows them itself)
-    fresh.slice(0, 3).forEach(f => nq.push(f)); nextNote();
+    // (2026-12-01) two or more at once: one banner (the first one, 「ほか N 件」 and the coins of them all), not one after another
+    if (fresh.length > 1) { const [k, m] = fresh[0]; nq.push([k, m, fresh.length - 1, fresh.reduce((a, [, f]) => a + (f.coins || 0), 0)]); } else nq.push(fresh[0]);
+    nextNote();
   }
+  let nWait = 0;
   function nextNote() {
-    if (nOn || !nq.length) return; nOn = true;
-    const it = nq.shift(), x = X(), esc = C.esc, own = !Array.isArray(it), [k, m] = own ? [] : it;
+    if (nOn || !nq.length) return;
+    // (2026-12-01) the portal's award popup is up (#ov: the day's presents, the achievements): the banners wait until it is closed
+    const sh = document.getElementById('ov'); if (sh && sh.classList.contains('on')) { if (!nWait) nWait = setTimeout(() => { nWait = 0; nextNote(); }, 600); return; }
+    nOn = true;
+    const it = nq.shift(), x = X(), esc = C.esc, own = !Array.isArray(it), [k, m, more, sum] = own ? [] : it;
     if (!nHost) { nHost = document.createElement('div'); nHost.className = 'msnf'; document.body.appendChild(nHost); }
     const b = document.createElement('button'); b.type = 'button'; b.className = 'b' + (own && it.cls ? ' ' + it.cls : ''); b.setAttribute('role', 'status');
     b.innerHTML = own ? `<span class="pic">${it.pic}</span><span class="tx"><span class="k">${esc(it.k)}</span><span class="n">${esc(it.n)}</span></span>${it.c ? `<span class="c">${it.c}</span>` : ''}`
-      : `<span class="pic">${HOSHI}</span><span class="tx"><span class="k">${esc(x.nf)}</span><span class="n">${m.ic} ${esc(m.tx)}</span></span><span class="c">${m.coins ? `<i>¢</i>+${m.coins.toLocaleString()}` : '🎁'}</span>`;
+      : `<span class="pic">${HOSHI}</span><span class="tx"><span class="k">${esc(x.nf)}${more ? `<em class="more">${esc(fill(x.nfMore || '+{n}', { n: more }))}</em>` : ''}</span><span class="n">${m.ic} ${esc(m.tx)}</span></span><span class="c">${(more ? sum : m.coins) ? `<i>¢</i>+${(more ? sum : m.coins).toLocaleString()}` : '🎁'}</span>`;
     nHost.appendChild(b); try { C.sfx('coin'); } catch (e) {}
     requestAnimationFrame(() => requestAnimationFrame(() => b.classList.add('on')));
     let gone = false; const hide = () => { if (gone) return; gone = true; b.classList.add('out'); setTimeout(() => { b.remove(); nOn = false; nextNote(); }, 380); };
