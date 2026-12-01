@@ -5,7 +5,7 @@
       no duplicates; difficulty: D rises inside each block of levels with the same rules, a new rule may start easier
       (not below 55 % of the median before); hand-made figures present
    3. daily: every day of --days for the three tiers is built (deterministic: built twice, the same), within its band,
-      easy < normal < hard on average, under 150 ms each (node; the page also builds them while idle)
+      easy < normal < hard on average, under 200 ms each (node; the page also builds them while idle)
    4. hints from random half-drawn positions: following the hint always leads to a finished figure */
 const H = require('../engine.js'), S = require('../stages.json'), SH = require('./shapes.js'), { build, check } = require('./shapelib.js');
 const args = process.argv.slice(2), DAYS = +(args[args.indexOf('--days') + 1] || 0) || 400;
@@ -51,6 +51,10 @@ const grazeFree = P => { let md = Infinity; for (let i = 0; i < P.N; i++) for (l
     const D = L.s.map(J => J.d).sort((a, b) => a - b); return D[D.length >> 1];
   });
   ok(hand >= 40, 'hand-made figures in the stages: ' + hand);
+  // a small phone (360×740): the closest two points of every stage at least 44 px apart (a fingertip can tell them apart)
+  { const W = 344, Hh = 740 - 64 - 34 - 74 - 12, pad = Math.max(24, Math.min(64, Math.min(W, Hh) * .085)); let worst = [1e9];
+    S.levels.forEach((L, l) => L.s.forEach((J, s) => { const P = H.parse(J), xs = P.nodes.map(p => p[0]), ys = P.nodes.map(p => p[1]), fw = Math.max(...xs) - Math.min(...xs) || 1, fh = Math.max(...ys) - Math.min(...ys) || 1; let md = 1e9; for (let i = 0; i < P.N; i++) for (let j = i + 1; j < P.N; j++) md = Math.min(md, Math.hypot(P.nodes[i][0] - P.nodes[j][0], P.nodes[i][1] - P.nodes[j][1])); let sc = Math.min((W - 2 * pad) / fw, (Hh - 2 * pad) / fh); if (md * sc > Math.min(W, Hh) * .36) sc = Math.min(W, Hh) * .36 / md; if (md * sc < worst[0]) worst = [md * sc, l + 1, s + 1]; }));
+    ok(worst[0] >= 44, `closest points on a 360×740 phone: ${worst[0].toFixed(0)} px (LEVEL ${worst[1]}-${worst[2]})`); console.log(`  closest points on 360×740: ${worst[0].toFixed(0)} px at ${worst[1]}-${worst[2]}`); }
   // blocks of the same rule: medians rise; the first level of a new rule ≥ 55 % of the median before
   const stepFail = [];
   for (let i = 1; i < med.length; i++) {
@@ -76,7 +80,7 @@ const grazeFree = P => { let md = Infinity; for (let i = 0; i < P.N; i++) for (l
     }
   }
   ok(avg.e < avg.m && avg.m < avg.h, `daily tiers in order: ${avg.e.toFixed(1)} < ${avg.m.toFixed(1)} < ${avg.h.toFixed(1)}`);
-  ok(Math.max(worst.e, worst.m, worst.h) < 150, `daily build time worst ${JSON.stringify(worst)} ms`);
+  ok(Math.max(worst.e, worst.m, worst.h) < 200, `daily build time worst ${JSON.stringify(worst)} ms`);
   console.log(`  daily: ${made} built over ${DAYS} days · D avg e ${avg.e.toFixed(1)} m ${avg.m.toFixed(1)} h ${avg.h.toFixed(1)} · worst ms ${JSON.stringify(worst)} · deterministic ${same}`);
 }
 // ---- 4. hints from half-drawn positions

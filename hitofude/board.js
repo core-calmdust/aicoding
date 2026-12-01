@@ -480,6 +480,16 @@ function create(cv, opts = {}) {
     nodeXY(i) { const r = cv.getBoundingClientRect(), [x, y] = X(P.nodes[i]); return [r.left + x, r.top + y]; },
     get metrics() { return { LW, NR, SNAP, START_R, unit }; },
     clearHint() { hintFx = null; kick(); },
+    // a pen driven by code (the home screen's demo): local coordinates; 'down' | 'move' | 'up'
+    synth(type, x, y) {
+      if (!P) return;
+      if (type === 'down') { if (frozen) return; const v = nearestNode(x, y, START_R); if (v < 0) return; if (st.head !== v) startAt(v); pen = { id: -1, x, y, lx: x, ly: y, px: x, py: y }; }
+      else if (type === 'move' && pen) { feed(x, y); pen.x = pen.px = x; pen.y = pen.py = y; }
+      else if (type === 'up') up();
+      lastAct = now(); kick();
+    },
+    localXY(i) { return X(P.nodes[i]); },
+    lanePts(k, from) { const E = P.edges[k], g = geo[k].mid; return from === E.a ? g.pts.slice() : g.pts.slice().reverse(); },
     destroy() { if (ro) ro.disconnect(); cancelAnimationFrame(raf); },
   };
 }

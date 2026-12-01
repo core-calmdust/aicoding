@@ -42,7 +42,7 @@ const probe = () => {
   for (const [w, h, mob] of SIZES) for (const lang of LANGS) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: mob ? 2 : 1, isMobile: !!mob, hasTouch: !!mob });
     const p = await ctx.newPage(); p.on('pageerror', e => problems.push(`${w}×${h} ${lang}: JS ${e.message}`));
-    await p.addInitScript(l => { localStorage.setItem('aicoding-lang', l); localStorage.setItem('aicoding-hitofude', JSON.stringify({ seenRule: { o: 1, d: 1, c: 1 }, st: { '1-1': { s: 3, t: 4200 }, '1-2': { s: 2, t: 6100 } }, name: 'テスト' })); }, lang);
+    await p.addInitScript(l => { if (sessionStorage.getItem('lay-init')) return; sessionStorage.setItem('lay-init', '1'); localStorage.setItem('aicoding-lang', l); localStorage.setItem('aicoding-hitofude', JSON.stringify({ seenRule: { o: 1, d: 1, c: 1 }, st: { '1-1': { s: 3, t: 4200 }, '1-2': { s: 2, t: 6100 } }, name: 'テスト' })); }, lang);
     await p.goto(base + 'hitofude/?mock=1', { waitUntil: 'networkidle' }); await p.waitForFunction(() => document.body.classList.contains('ready'));
     const themes = lang === 'ja' ? THEMES : ['leaf'];
     const shot = async n => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${w}x${h}-${lang}-${n}.png`) }); };

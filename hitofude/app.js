@@ -45,7 +45,7 @@ function stageOpen(l, s) { if (!levelOpen(l)) return false; let first = STAGES.l
 function nextStage(l, s) { if (s + 1 < STAGES.levels[l].s.length) return [l, s + 1]; if (l + 1 < STAGES.levels.length) return [l + 1, 0]; return null; }
 
 // ---------------------------------------------------------------- screens
-function show(id) { $$('.screen').forEach(e => { e.hidden = e.id !== id; }); document.body.dataset.screen = id; if (id !== 'play') stopTimer(); window.scrollTo(0, 0); }
+function show(id) { $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; if (id !== 'play') stopTimer(); window.scrollTo(0, 0); }
 function applyTheme() { document.body.dataset.theme = DB.theme; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.body).getPropertyValue('--bar').trim() || '#33b35d'; if (board) board.setTheme(DB.theme); }
 function applyLang() {
   document.documentElement.lang = LANG; document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
@@ -55,56 +55,150 @@ function applyLang() {
 }
 
 // ---------------------------------------------------------------- home
-function renderHome() {
-  // continue
+let curTab = 'stages';
+function nextOpen() {
   const last = DB.last && STAGES.levels[DB.last[0]] ? DB.last : [0, 0];
   let [cl, cs] = last; if (rec(cl, cs)) { const n = nextStage(cl, cs); if (n && stageOpen(n[0], n[1])) [cl, cs] = n; }
-  const fresh = !Object.keys(DB.st).length;
-  $('#hero').innerHTML = `<div class="hthumb"><canvas id="heroCv"></canvas></div><div class="htext"><small>${fresh ? esc(t('h.first')) : 'LEVEL ' + (cl + 1) + ' · STAGE ' + (cs + 1)}</small><b>${esc(t('lv.' + (cl + 1)))}</b>
-    <button class="btn go big" id="heroGo">${esc(fresh ? t('h.start') : t('h.cont'))} <span class="arw">▶</span></button></div>`;
+  return [cl, cs];
+}
+function renderHome() {
+  const [cl, cs] = nextOpen(), fresh = !Object.keys(DB.st).length, J = STAGES.levels[cl].s[cs];
+  $('#heroCap').textContent = fresh ? t('h.first') : 'LEVEL ' + (cl + 1) + ' · STAGE ' + (cs + 1);
+  $('#heroTitle').textContent = t('lv.' + (cl + 1));
+  const P = HE.parse(J);
+  $('#heroSub').innerHTML = `<span>${esc(t('h.lines', { n: P.total }))}</span>${P.rules.oneway || P.rules.dbl || P.rules.col ? ['o', 'd', 'c'].filter(x => (x === 'o' && P.rules.oneway) || (x === 'd' && P.rules.dbl) || (x === 'c' && P.rules.col)).map(x => `<i class="ric r${x}">${RULE_IC[x]}</i>`).join('') : ''}${J.t ? `<em>${esc(t('shape.' + J.t))}</em>` : ''}`;
+  $('#heroGo').innerHTML = `${esc(fresh ? t('h.start') : t('h.cont'))} <span class="arw">▶</span>`;
   $('#heroGo').onclick = () => play(cl, cs);
-  requestAnimationFrame(() => HB.thumb($('#heroCv'), HE.parse(STAGES.levels[cl].s[cs]), DB.theme, { ink: .45 }));
-  renderDaily();
-  // levels
+  // the live figure: this stage, or — while the stages are tiny — a fuller hand-made figure from the levels just ahead
+  let DJ = J, tag = 'LEVEL ' + (cl + 1) + '-' + (cs + 1);
+  if (P.total < 7) { for (let l = cl; l < Math.min(STAGES.levels.length, cl + 3) && DJ === J; l++) { const f = STAGES.levels[l].s.find(x => x.t && HE.parse(x).total >= 8); if (f) { DJ = f; tag = t('shape.' + f.t); } } }
+  $('#heroTag').textContent = tag;
+  startDemo(DJ);
+  renderHeroSide();
+  renderLevels();
+  // build today's three puzzles while the page is idle (a phone needs a moment for the hard one)
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 400)), d = today();
+  ['e', 'm', 'h'].forEach((k, i) => idle(() => { const key = d + ':' + k; if (!dailyCache[key]) dailyCache[key] = HE.daily(d, k); }, { timeout: 3000 + i * 1000 }));
+  if (curTab === 'daily') renderDailyTab(); else if (curTab === 'rec') renderRecords();
+  setTab(curTab, true);
+}
+function renderHeroSide() {
+  const el = $('#heroSide'); if (!el) return;
+  const tot = totalStars(), max = STAGES.levels.length * 60, cl = Object.keys(DB.st).length, d = today(), r0 = DD.days[d] || {};
+  el.innerHTML = `<div class="hsr"><svg class="bigring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="v" cx="22" cy="22" r="19" style="stroke-dasharray:${(tot / max * 119.4).toFixed(1)} 119.4"/></svg><b class="num">${tot}</b><small>★ / ${max}</small></div>
+    <div class="hsl"><span>${esc(t('r.cleared'))}</span><b class="num">${cl}<small>/480</small></b></div>
+    <div class="hsd"><span>${esc(t('d.title'))}</span><div>${['e', 'm', 'h'].map(k => `<button class="hsdb${r0[k] ? ' ok' : ''}" data-k="${k}" type="button">${r0[k] ? '✓' : ''}${esc(t('d.' + k))}</button>`).join('')}</div></div>`;
+  $$('#heroSide .hsdb').forEach(b => { b.onclick = () => playDaily(b.dataset.k); });
+}
+function setTab(k, quiet) {
+  curTab = k;
+  $$('#tabs button').forEach(b => { const on = b.dataset.t === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  $$('.tabp').forEach(p => { p.hidden = p.dataset.p !== k; if (!p.hidden && !quiet) { p.classList.remove('in'); void p.offsetWidth; p.classList.add('in'); } });
+  const b = $(`#tabs button[data-t="${k}"]`), pill = $('#tabs .tabpill');
+  if (b && pill) { pill.style.width = b.offsetWidth + 'px'; pill.style.transform = `translateX(${b.offsetLeft}px)`; }
+  if (k === 'daily') renderDailyTab(); else if (k === 'rec') renderRecords();
+}
+function renderLevels() {
   const g = $('#lvGrid'); g.innerHTML = STAGES.levels.map((L, l) => {
-    const open = levelOpen(l), c = clearedIn(l), s = starsIn(l), n = L.s.length;
+    const open = levelOpen(l), c = clearedIn(l), s = starsIn(l), n = L.s.length, pct = c / n;
     const ic = [...(L.r || 'p')].filter(x => RULE_IC[x]).map(x => `<i class="ric r${x}" title="${esc(t('rule.' + x))}">${RULE_IC[x]}</i>`).join('');
-    return `<button class="lv${open ? '' : ' lock'}${c === n ? ' full' : ''}" data-l="${l}" ${open ? '' : 'aria-disabled="true"'}>
-      <canvas class="lvcv"></canvas><span class="lvno">LEVEL ${l + 1}</span><b class="lvnm">${esc(t('lv.' + (l + 1)))}</b>
-      <span class="lvr">${ic}</span><span class="lvbar"><i style="width:${(c / n * 100).toFixed(1)}%"></i></span>
+    return `<button class="lv${open ? '' : ' lock'}${c === n ? ' full' : ''}" data-l="${l}" style="--i:${l}" ${open ? '' : 'aria-disabled="true"'}>
+      <span class="lvart"><canvas class="lvcv"></canvas>${open ? `<svg class="lvring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5"/><circle class="v" cx="18" cy="18" r="15.5" style="stroke-dasharray:${(pct * 97.4).toFixed(1)} 97.4"/></svg>` : ''}</span>
+      <span class="lvtx"><span class="lvno">LEVEL ${l + 1}</span><b class="lvnm">${esc(t('lv.' + (l + 1)))}</b><span class="lvr">${ic}</span></span>
       <span class="lvst">★ ${s}<small>/${n * 3}</small></span>${open ? '' : '<span class="lk"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>'}</button>`;
   }).join('');
   $$('#lvGrid .lv').forEach(b => { b.onclick = () => { const l = +b.dataset.l; if (!levelOpen(l)) { toastHome(t('h.locked', { n: l })); return; } openLevel(l); }; });
-  requestAnimationFrame(() => $$('#lvGrid .lv').forEach(b => { const l = +b.dataset.l, L = STAGES.levels[l]; const hand = L.s.filter(J => J.t), pick = hand.length ? hand.reduce((a, b) => (b.e.length > a.e.length ? b : a)) : L.s[L.s.length - 1]; HB.thumb(b.querySelector('canvas'), HE.parse(pick), DB.theme, { ink: clearedIn(l) / L.s.length, lw: .045 }); }));
-  $('#totStars').textContent = totalStars();
+  requestAnimationFrame(() => $$('#lvGrid .lv').forEach(b => { const l = +b.dataset.l, L = STAGES.levels[l]; const hand = L.s.filter(J => J.t), pick = hand.length ? hand.reduce((a, b2) => (b2.e.length > a.e.length ? b2 : a)) : L.s[L.s.length - 1]; HB.thumb(b.querySelector('canvas'), HE.parse(pick), DB.theme, { ink: clearedIn(l) / L.s.length, lw: .05 }); }));
 }
 let htT = 0;
 function toastHome(s) { const e = $('#homeToast'); e.textContent = s; e.classList.add('on'); clearTimeout(htT); htT = setTimeout(() => e.classList.remove('on'), 2200); }
-function renderDaily() {
-  const d = today(), rec0 = DD.days[d] || {};
-  const tiers = ['e', 'm', 'h'];
-  $('#daily').innerHTML = `<div class="dh"><b>${esc(t('d.title'))}</b><span class="ddate">${d}</span>${DD.streak ? `<span class="dstreak">${esc(t('d.streak', { n: DD.streak }))}</span>` : ''}</div>
-    <div class="drow">${tiers.map(k => { const r = rec0[k]; return `<button class="dt${r ? ' ok' : ''}" data-k="${k}"><span class="dlab">${esc(t('d.' + k))}</span><span class="dval">${r ? '✓ ' + fmt(r.t) : '▶'}</span></button>`; }).join('')}</div>
-    <button class="btn ghost sm" id="dRank"><svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0z M5 5H3v1a4 4 0 0 0 4 4M19 5h2v1a4 4 0 0 1-4 4M10 13h4v3h-4zM8 20h8"/></svg>${esc(t('rk.title'))}</button>`;
-  $$('#daily .dt').forEach(b => { b.onclick = () => playDaily(b.dataset.k); });
+const ymd = d => { const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+function calendar() {
+  // the last five weeks, Monday first; a square per day (deeper for more of the three solved)
+  const now = new Date(), start = new Date(now); start.setDate(now.getDate() - 34 - ((now.getDay() + 6) % 7) + 6);
+  let h = '<div class="cal">';
+  for (let i = 0; i < 35; i++) { const d = new Date(start); d.setDate(start.getDate() + i); const k = ymd(d), n = Object.keys(DD.days[k] || {}).length, fut = d > now;
+    h += `<i class="c${fut ? ' fut' : ''}${k === today() ? ' td' : ''}" style="--n:${n}" title="${k}${n ? ' · ' + n + '/3' : ''}"></i>`; }
+  return h + '</div>';
+}
+function renderDailyTab() {
+  const d = today(), r0 = DD.days[d] || {}, tiers = ['e', 'm', 'h'];
+  $('#dailyP').innerHTML = `<div class="dhead card"><div><b>${esc(t('d.title'))}</b><span class="ddate">${d}</span></div>
+      <div class="dstk"><span class="flame">${DD.streak && DD.last && (DD.last === d || DD.last === ymd(new Date(Date.now() - 864e5))) ? DD.streak : 0}</span><small>${esc(t('d.streakL'))}</small></div>
+      <button class="btn ghost sm" id="dRank"><svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3v1a4 4 0 0 0 4 4M19 5h2v1a4 4 0 0 1-4 4M10 13h4v3h-4zM8 20h8"/></svg>${esc(t('rk.title'))}</button></div>
+    <div class="dcards">${tiers.map((k, i) => { const r = r0[k]; return `<button class="dcard card${r ? ' ok' : ''}" data-k="${k}" style="--i:${i}"><span class="dart"><canvas></canvas>${r ? '<span class="dchk">✓</span>' : ''}</span>
+      <span class="dmeta"><span class="dlab">${esc(t('d.' + k))}</span><span class="ddots">${[0, 1, 2].map(j => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</span>
+      <span class="dval">${r ? fmt(r.t) : esc(t('d.none'))}</span></span><span class="dgo">${esc(r ? t('c.again') : t('d.play'))} ▶</span></button>`; }).join('')}</div>
+    <div class="card dcalw"><div class="dch"><b>${esc(t('r.cal'))}</b><span class="calkey"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><i style="--n:3"></i></span></div>${calendar()}</div>`;
+  $$('#dailyP .dcard').forEach(b => { b.onclick = () => playDaily(b.dataset.k); });
   $('#dRank').onclick = () => openRank('e');
-  // build today's three puzzles while the page is idle (a phone needs a few hundred ms for the hard one)
-  const idle = window.requestIdleCallback || (f => setTimeout(f, 400));
-  tiers.forEach((k, i) => idle(() => { const key = d + ':' + k; if (!dailyCache[key]) dailyCache[key] = HE.daily(d, k); }, { timeout: 3000 + i * 1000 }));
+  // the day's figures (built while idle, or now)
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 60));
+  tiers.forEach((k, i) => idle(() => { const key = d + ':' + k; if (!dailyCache[key]) dailyCache[key] = HE.daily(d, k); const P = dailyCache[key], cv = $(`#dailyP .dcard[data-k="${k}"] canvas`); if (P && cv) HB.thumb(cv, HE.parse(HE.pack(P)), DB.theme, { ink: r0[k] ? 1 : 0, lw: .04 }); }, { timeout: 600 + i * 300 }));
+}
+function renderRecords() {
+  const tot = totalStars(), cl = Object.keys(DB.st).length, days = Object.keys(DD.days).length, max = STAGES.levels.length * 60;
+  const ring = (v, m) => `<svg class="bigring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="v" cx="22" cy="22" r="19" style="stroke-dasharray:${(v / m * 119.4).toFixed(1)} 119.4"/></svg>`;
+  const tile = (n, l, extra = '') => `<div class="rtile card">${extra}<b class="num">${n}</b><small>${esc(l)}</small></div>`;
+  $('#recP').innerHTML = `<div class="rtiles">${tile(tot, t('r.stars'), ring(tot, max))}${tile(cl + '<small>/480</small>', t('r.cleared'))}${tile(days, t('r.days'))}${tile(DD.best || DD.streak || 0, t('r.best'))}${tile(DB.hints, t('r.hints'))}</div>
+    <div class="card rbars"><div class="dch"><b>${esc(t('r.levels'))}</b></div><div class="bars">${STAGES.levels.map((L, l) => { const s = starsIn(l); return `<span class="bar${levelOpen(l) ? '' : ' lock'}" title="LEVEL ${l + 1} ★${s}"><i style="height:${(s / 60 * 100).toFixed(1)}%"></i><em>${l + 1}</em></span>`; }).join('')}</div></div>
+    <div class="card dcalw"><div class="dch"><b>${esc(t('r.cal'))}</b></div>${calendar()}</div>`;
+}
+// the hero's live figure: a pen draws the next stage by itself, glows, rewinds and starts again (silent; it rests after a few rounds)
+let demoB = null, demoRun = 0, demoLoops = 0;
+function startDemo(J) {
+  const cv = $('#heroDemo'); if (!cv) return;
+  if (!demoB) demoB = HB.create(cv, { mini: true, theme: DB.theme, sound: null, haptics: () => false, onDone: () => { const id = demoRun; setTimeout(() => { if (id !== demoRun) return; demoB.reset(); setTimeout(() => { if (id === demoRun) demoLoop(id); }, 900); }, 1500); } });
+  demoB.setTheme(DB.theme);
+  const id = ++demoRun; demoLoops = 0;
+  requestAnimationFrame(() => { demoB.load(HE.parse(J)); setTimeout(() => { if (id === demoRun) demoLoop(id); }, 700); });
+}
+function demoLoop(id) {
+  if (id !== demoRun || !demoB || !demoB.puzzle) return;
+  const alive = () => id === demoRun && document.body.dataset.screen === 'home' && !document.hidden;
+  if (!alive() || demoLoops++ >= 3) return;
+  const P = demoB.puzzle, r = HE.solve(P, { budget: 60000 }); if (!r) return;
+  const pts = [demoB.localXY(r.start)]; r.path.forEach(m => { const L = demoB.lanePts(m.e, m.from); for (let i = 1; i < L.length; i++) pts.push(L[i]); });
+  demoB.synth('down', pts[0][0], pts[0][1]);
+  let seg = 1, pos = 0, last = performance.now();
+  const sp = Math.max(.16, Math.min(.3, 2200 / pts.length / 60));   // px per ms
+  const tick = now => {
+    if (!alive()) { demoB.synth('up'); return; }
+    let adv = (now - last) * sp; last = now;
+    while (adv > 0 && seg < pts.length) { const a = pts[seg - 1], b = pts[seg], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; const take = Math.min(adv, L - pos); pos += take; adv -= take; if (pos >= L - .01) { seg++; pos = 0; } }
+    const a = pts[Math.min(seg, pts.length - 1) - 1], b = pts[Math.min(seg, pts.length - 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, f = seg >= pts.length ? 1 : pos / L;
+    demoB.synth('move', a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f);
+    if (seg < pts.length) requestAnimationFrame(tick); else demoB.synth('up');
+  };
+  requestAnimationFrame(tick);
 }
 
-// ---------------------------------------------------------------- level
+// ---------------------------------------------------------------- level (a stage map: the tiles joined by one stroke, inked as far as cleared)
 let curLevel = 0;
 function openLevel(l) {
   curLevel = l; show('level');
   const L = STAGES.levels[l];
-  $('#lvTitle').innerHTML = `<small>LEVEL ${l + 1}</small><b>${esc(t('lv.' + (l + 1)))}</b>`;
+  $('#lvTitle').innerHTML = `<small>LEVEL ${l + 1} · ★ ${starsIn(l)}/${L.s.length * 3}</small><b>${esc(t('lv.' + (l + 1)))}</b>`;
   $('#lvInfo').innerHTML = (L.r && L.r !== 'p') ? [...L.r].map(x => `<span class="rtag r${x}">${RULE_IC[x]}${esc(t('rule.' + x))}</span>`).join('') : '';
+  let nextS = L.s.findIndex((_, s) => !rec(l, s));
   const g = $('#stGrid'); g.innerHTML = L.s.map((J, s) => { const r = rec(l, s), open = stageOpen(l, s);
-    return `<button class="stt${r ? ' done' : ''}${open ? '' : ' lock'}" data-s="${s}"><canvas></canvas><span class="sno">${s + 1}</span><span class="sst">${r ? '★'.repeat(r.s) + '<em>' + '★'.repeat(3 - r.s) + '</em>' : ''}</span>${r && r.t ? `<span class="stm">${fmt(r.t)}</span>` : ''}</button>`; }).join('');
+    return `<button class="stt${r ? ' done' : ''}${open ? '' : ' lock'}${s === nextS ? ' next' : ''}${J.t ? ' hand' : ''}" data-s="${s}" style="--i:${s}"><canvas></canvas><span class="sno">${s + 1}</span><span class="sst">${r ? '★'.repeat(r.s) + '<em>' + '★'.repeat(3 - r.s) + '</em>' : ''}</span>${r && r.t ? `<span class="stm">${fmt(r.t)}</span>` : ''}${J.t ? `<span class="sname">${esc(t('shape.' + J.t))}</span>` : ''}</button>`; }).join('');
   $$('#stGrid .stt').forEach(b => { b.onclick = () => { const s = +b.dataset.s; if (!stageOpen(l, s)) { toastHome(t('h.slock')); return; } play(l, s); }; });
-  requestAnimationFrame(() => $$('#stGrid .stt').forEach(b => { const s = +b.dataset.s; HB.thumb(b.querySelector('canvas'), HE.parse(L.s[s]), DB.theme, { ink: rec(l, s) ? 1 : 0, lw: .05 }); }));
+  requestAnimationFrame(() => { $$('#stGrid .stt').forEach(b => { const s = +b.dataset.s; HB.thumb(b.querySelector('canvas'), HE.parse(L.s[s]), DB.theme, { ink: rec(l, s) ? 1 : 0, lw: .05 }); }); drawMap(l); });
 }
+function drawMap(l) {
+  // one smooth stroke through the tile centres in order (rows snake left→right, right→left); inked to the last cleared stage
+  const map = $('#stMap'), svg = $('#stPath'), tiles = $$('#stGrid .stt'); if (!map || !tiles.length) return;
+  const R0 = map.getBoundingClientRect(), C = tiles.map(b => { const r = b.getBoundingClientRect(); return [r.left - R0.left + r.width / 2, r.top - R0.top + r.height / 2]; });
+  svg.setAttribute('viewBox', `0 0 ${R0.width} ${R0.height}`); svg.style.width = R0.width + 'px'; svg.style.height = R0.height + 'px';
+  let d = `M${C[0][0]} ${C[0][1]}`; for (let i = 1; i < C.length; i++) { const a = C[i - 1], b = C[i]; if (Math.abs(a[1] - b[1]) < 4) d += ` L${b[0]} ${b[1]}`; else { const my = (a[1] + b[1]) / 2; d += ` C${a[0]} ${my} ${b[0]} ${my} ${b[0]} ${b[1]}`; } }
+  let k = -1; STAGES.levels[l].s.forEach((_, s) => { if (rec(l, s)) k = s; });
+  svg.innerHTML = `<path class="base" d="${d}"/><path class="ink" d="${d}" pathLength="${C.length - 1}" style="--to:${C.length - 1 - Math.max(0, k)}"/>`;
+  const ink = svg.querySelector('.ink'); ink.style.strokeDasharray = `${Math.max(0, k)} ${C.length}`; ink.style.strokeDashoffset = Math.max(0, k);
+  requestAnimationFrame(() => { ink.style.transition = 'stroke-dashoffset 1.1s cubic-bezier(.5,0,.2,1)'; ink.style.strokeDashoffset = 0; });
+  svg.classList.toggle('none', k < 1);
+}
+addEventListener('resize', () => { if (document.body.dataset.screen === 'level') drawMap(curLevel); if (document.body.dataset.screen === 'home') setTab(curTab, true); });
 
 // ---------------------------------------------------------------- play
 let board = null, G = null;   // G: { mode: 'stage'|'daily', l, s, tier, P, t0, acc, running, hints, dead, undos }
@@ -197,15 +291,19 @@ function cleared() {
   }
   const ov = $('#clearOv'), nxt = G.mode === 'stage' ? nextStage(G.l, G.s) : (['e', 'm', 'h'][['e', 'm', 'h'].indexOf(G.tier) + 1] || null);
   const bestMs = G.mode === 'stage' ? DB.st[stKey(G.l, G.s)].t : DD.days[G.date][G.tier].t;
-  ov.innerHTML = `<div class="cbox"><div class="ctitle">${esc(title)}</div>
-    <div class="cstars">${[0, 1, 2].map(i => `<span class="${i < stars ? 'on' : ''}" style="--d:${i * 140 + 120}ms">★</span>`).join('')}</div>
-    <div class="cline"><span>${esc(t('c.time'))}</span><b>${fmt(ms)}</b>${best ? `<em class="nb">${esc(t('c.newBest'))}</em>` : ''}</div>
+  const spark = '<i></i>'.repeat(8);
+  ov.innerHTML = `<div class="cbox"><div class="cglow"></div><div class="ctitle${title.length > 10 ? ' long' : ''}">${[...title].map((c, i) => `<span style="--d:${i * 40}ms">${c === ' ' ? '&nbsp;' : esc(c)}</span>`).join('')}</div>
+    <svg class="cswash" viewBox="0 0 220 18" aria-hidden="true"><path d="M8 11C52 3 92 16 134 8S190 5 212 10"/><circle cx="8" cy="11" r="3.2"/><circle cx="212" cy="10" r="3.2"/></svg>
+    <div class="cstars">${[0, 1, 2].map(i => `<span class="${i < stars ? 'on' : ''}" style="--d:${i * 170 + 380}ms"><b>★</b>${i < stars ? `<span class="sp">${spark}</span>` : ''}</span>`).join('')}</div>
+    <div class="cline"><span>${esc(t('c.time'))}</span><b class="cnt" data-ms="${ms}">${fmt(0)}</b>${best ? `<em class="nb">${esc(t('c.newBest'))}</em>` : ''}</div>
     <div class="cline sub"><span>${esc(t('c.best'))}</span><b>${fmt(bestMs)}</b></div>
     ${gain ? `<div class="cgain">${esc(t('c.hintGain'))}</div>` : ''}
     ${G.mode === 'stage' && stars < 3 ? `<div class="cnote">${esc(t(stars === 1 ? 'c.n1' : 'c.n2'))}</div>` : ''}
     <div class="cact"><button class="btn ghost" id="cAgain">${esc(t('c.again'))}</button>${G.mode === 'daily' ? `<button class="btn ghost" id="cRank">${esc(t('rk.title'))}</button>` : `<button class="btn ghost" id="cList">${esc(t('c.list'))}</button>`}
     ${nxt ? `<button class="btn go" id="cNext"><i class="meter"></i><span>${esc(G.mode === 'daily' ? t('d.' + nxt) : t('c.next'))} ▶</span></button>` : `<button class="btn go" id="cHome">${esc(t('home'))}</button>`}</div></div>`;
   ov.hidden = false; requestAnimationFrame(() => ov.classList.add('on'));
+  // the time counts up to the result
+  { const el = ov.querySelector('.cnt'), t0 = performance.now() + 250, dur = 650; const up = now => { const f = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - f, 3); el.textContent = fmt(Math.round(ms * e)); if (f < 1 && !ov.hidden) requestAnimationFrame(up); }; requestAnimationFrame(up); }
   const go = () => { closeClear(); if (G.mode === 'stage') { if (nxt) play(nxt[0], nxt[1]); } else playDaily(nxt); };
   if ($('#cNext')) $('#cNext').onclick = go;
   if ($('#cHome')) $('#cHome').onclick = () => { closeClear(); goHome(); };
@@ -307,6 +405,9 @@ function wire() {
   $('#btnHelp').onclick = () => openRules(0);
   $('#btnSet').onclick = openSettings;
   $('#btnRank').onclick = () => openRank('e');
+  $$('#tabs button').forEach(b => { b.onclick = () => setTab(b.dataset.t); });
+  // every button answers the finger: a soft tick and (where the phone can) a tiny tap
+  document.addEventListener('pointerdown', e => { const b = e.target.closest('button, a.ib'); if (!b || b.disabled || b.id === 'board') return; SND.tap(); if (DB.vib && navigator.vibrate) try { navigator.vibrate(4); } catch (er) {} }, { passive: true });
   $('#lvBack').onclick = () => { renderHome(); show('home'); };
   $('#pBack').onclick = () => { stopTimer(); if (G && G.mode === 'stage') { openLevel(G.l); } else { renderHome(); show('home'); } G = null; };
   $('#cUndo').onclick = () => { if (board) board.undo(); updCtl(); };
