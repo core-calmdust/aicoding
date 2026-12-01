@@ -1791,6 +1791,7 @@ function rollRarity(minSR) {
   for (const [r, p] of rates) { if (x < p) return r; x -= p; }
   return rates[rates.length - 1][0];
 }
+function rollItem(minSR) { return SC.pickDown(rollRarity(minSR)); }   // a character or a skin (one gacha, 2026-12-02)
 function rollIcon(minSR) { let r = rollRarity(minSR), ids = IC.pool(r); while (!ids.length && r !== 'N') { r = ['N', 'R', 'SR', 'SSR', 'UR'][['N', 'R', 'SR', 'SSR', 'UR'].indexOf(r) - 1]; ids = IC.pool(r); } return ids[(Math.random() * ids.length) | 0]; }
 const CAPC = { N: ['#d9d3e6', '#a7a1b8'], R: ['#bfe3ff', '#5fb0e8'], SR: ['#e8edf5', '#9aa6b8'], SSR: ['#ffe9a8', '#e09b12'], UR: ['#ffd1f0', '#b07ad6'] };
 function machineSvg() {
@@ -1806,14 +1807,13 @@ function machineSvg() {
 function openGacha() {
   if (!IC) { toast(esc(t('rk.err')), 'msg'); return; }
   const r = RATES.slice().reverse();
-  $('#gaBody').innerHTML = `${SSK ? `<div class="gatabs"><button class="on">${esc(SharedCharsI18n.t('sk.tab.ch', LANG))}</button><button id="gaSk">${esc(SharedCharsI18n.t('sk.tab.sk', LANG))}</button></div>` : ''}${machineSvg()}<div class="gbal">${COIN}<span id="gaPts">${fmtN(DB.pts)}</span></div>
+  $('#gaBody').innerHTML = `${machineSvg()}<div class="gbal">${COIN}<span id="gaPts">${fmtN(DB.pts)}</span></div>
     <div class="gbtns"><button class="btn" id="ga1">${esc(t('ga.one'))}<small>${COIN}${fmtN(GACHA_COST)}</small></button>${tenBtn()}</div>
     <p class="note" style="text-align:center">${esc(t('ga.ten.note'))}</p>
     <div class="rates">${r.map(([k, p]) => `<span>${rarChip(k)} ${(p * 100).toFixed(1)}%</span>`).join('')}</div>
     <p class="note" style="text-align:center">${esc(t('ga.note'))}</p>
     <div style="display:flex;justify-content:center;margin-top:10px"><button class="btn ghost sm" id="gaZk">${esc(t('zk.title'))} (${ownedCount()}/${bookSize()})</button></div>`;
   gaBtns();
-  const gs = $('#gaSk'); if (gs) gs.onclick = () => { closeModals(); setTimeout(() => SSK.openGacha(skinCtx()), 60); };
   $('#gaZk').onclick = () => { closeModals(); setTimeout(openZukan, 60); };
   openModal('mGacha');
 }
@@ -1837,15 +1837,15 @@ async function pull(n) {
   if (free) GE.free10.use(DB);
   DB.pts -= cost; pulling = true;   // until the reveal closes (a double tap must not pull — or pay — twice)
   const res = [];
-  for (let k = 0; k < n; k++) res.push(rollIcon(false));
-  if (n === 10 && !res.some(id => ['SR', 'SSR', 'UR'].includes(iconInfo(id).rarity))) res[9] = rollIcon(true);
-  const out = res.map(id => {
-    const was = DB.ch[id] || 0; DB.ch[id] = was + 1;
-    const r = iconInfo(id).rarity; let refund = 0;
+  for (let k = 0; k < n; k++) res.push(rollItem(false));
+  if (n === 10 && !res.some(x => ['SR', 'SSR', 'UR'].includes(x.r))) res[9] = rollItem(true);
+  const out = res.map(x => {
+    const r = x.r; let refund = 0, was;
+    if (x.s) { was = DB.sk[x.s] ? 1 : 0; DB.sk[x.s] = 1; } else { was = DB.ch[x.c] || 0; DB.ch[x.c] = was + 1; }
     if (was) { refund = DUP_REFUND[r]; DB.pts += refund; }
-    return { id, r, isNew: !was, refund };
+    return x.s ? { s: x.s, r, isNew: !was, refund } : { id: x.c, r, isNew: !was, refund };
   });
-  if (DB.prof.ch < 0) DB.prof.ch = out[0].id;
+  const firstCh = out.find(o => !o.s); if (DB.prof.ch < 0 && firstCh) DB.prof.ch = firstCh.id;
   const fresh = syncAch(true);
   persist(true);
   const order = ['N', 'R', 'SR', 'SSR', 'UR'];
@@ -1866,9 +1866,11 @@ function reveal(out, top, fresh) {
     if (top === 'UR') { SFX.rare(); confetti(220, true); vib([40, 60, 40, 60, 80]); }
     else if (top === 'SSR') { SFX.rare(); confetti(120, true); } else SFX.pop();
     setTimeout(() => {
-      ov.innerHTML = `${rays}<div class="gcards ${out.length > 1 ? 'ten' : ''}">${out.map((o, k) => `<div class="gcard r-${o.r}" style="animation-delay:${k * .09}s"><div class="ic">${iconSvg(o.id, { still: out.length > 1 && o.r !== 'UR' })}</div>${rarChip(o.r)}<b>${esc(iconName(o.id))}</b>${o.isNew ? '<span class="new">NEW</span>' : `<span class="dup">${esc(t('ga.dup', { n: fmtN(o.refund) }))}</span>`}</div>`).join('')}</div><div class="gbtns" style="position:relative"><button class="btn ghost" id="grSet">${esc(t('ga.seticon'))}</button><button class="btn" id="grOk">OK</button></div>`;
+      ov.innerHTML = `${rays}<div class="gcards ${out.length > 1 ? 'ten' : ''}">${out.map((o, k) => o.s ? `<div class="gcard r-${o.r} skin" style="animation-delay:${k * .09}s"><div class="ic"><img src="${SSK.thumb(o.s)}" alt=""></div>${rarChip(o.r)}<b>${esc(SSK.name(o.s, LANG))}</b><button class="try" data-try="${o.s}">${esc(SharedCharsI18n.t('sk.try', LANG))}</button>` : `<div class="gcard r-${o.r}" style="animation-delay:${k * .09}s"><div class="ic">${iconSvg(o.id, { still: out.length > 1 && o.r !== 'UR' })}</div>${rarChip(o.r)}<b>${esc(iconName(o.id))}</b>${o.isNew ? '<span class="new">NEW</span>' : `<span class="dup">${esc(t('ga.dup', { n: fmtN(o.refund) }))}</span>`}</div>`).join('')}</div><div class="gbtns" style="position:relative"><button class="btn ghost" id="grSet">${esc(t('ga.seticon'))}</button><button class="btn" id="grOk">OK</button></div>`;
       $('#grOk').onclick = closeReveal;
-      $('#grSet').onclick = () => { const best = out.reduce((a, o) => (['N', 'R', 'SR', 'SSR', 'UR'].indexOf(o.r) > ['N', 'R', 'SR', 'SSR', 'UR'].indexOf(a.r) ? o : a), out[0]); DB.prof.ch = best.id; persist(); if (ON && ON.available && DB.prof.name) ON.profile({ n: DB.prof.name, i: myNum() }).catch(() => {}); toast(esc(t('zk.set.done')), 'msg'); closeReveal(); };
+      $$('#greveal [data-try]').forEach(b => b.onclick = e => { e.stopPropagation(); const id = b.dataset.try; closeReveal(); closeModals(); setTimeout(() => SSK.tryOn(skinCtx(), id), 60); });
+      if (!out.some(o => !o.s)) $('#grSet').hidden = true;
+      $('#grSet').onclick = () => { const chs = out.filter(o => !o.s), best = chs.reduce((a, o) => (['N', 'R', 'SR', 'SSR', 'UR'].indexOf(o.r) > ['N', 'R', 'SR', 'SSR', 'UR'].indexOf(a.r) ? o : a), chs[0]); DB.prof.ch = best.id; persist(); if (ON && ON.available && DB.prof.name) ON.profile({ n: DB.prof.name, i: myNum() }).catch(() => {}); toast(esc(t('zk.set.done')), 'msg'); closeReveal(); };
       fresh.forEach(a => toast(`${badge(a.tier, a.icon)}<span><b>${esc(t('res.newach'))} ${esc(a.name)}</b><small>${esc(a.desc)}</small></span>`));
     }, 420);
   };
@@ -1911,8 +1913,9 @@ let zkMode = 'mine', zkRar = 'all', zkSel = -1;
 const RORD = ['SP', 'UR', 'SSR', 'SR', 'R', 'N'];
 function openZukan() {
   if (!IC) return;
-  $('#zkTabs').innerHTML = [['mine', 'zk.mine'], ['book', 'zk.book']].map(([k, l]) => `<button class="tab ${k === zkMode ? 'on' : ''}" data-k="${k}">${esc(t(l))}</button>`).join('');
+  $('#zkTabs').innerHTML = [['mine', t('zk.mine')], ['book', t('zk.book')], ...(SSK ? [['skin', SharedCharsI18n.t('sk.tab.sk', LANG)]] : [])].map(([k, l]) => `<button class="tab ${k === zkMode ? 'on' : ''}" data-k="${k}">${esc(l)}</button>`).join('');
   $$('#zkTabs .tab').forEach(b => b.onclick = () => { zkMode = b.dataset.k; SFX.tap(); openZukan(); });
+  if (zkMode === 'skin' && SSK) { const ctx = skinCtx(); $('#zkBody').innerHTML = SSK.bookHtml(ctx); SSK.wireBook($('#zkBody'), ctx, openZukan); openModal('mZukan'); return; }
   let ids = zkRar === 'all' ? (SC ? SC.bookOrder() : [...Array(IC.COUNT_ALL || IC.COUNT).keys()]).filter(id => iconInfo(id).rarity !== 'SP' || DB.ch[id]) : IC.byRarity(zkRar).sort((x, y) => (SC ? SC.bookNo(x) - SC.bookNo(y) : x - y));
   const total = ids.length, own = ids.filter(id => DB.ch[id]).length;
   if (zkMode === 'mine') ids = ids.filter(id => DB.ch[id]).sort((x, y) => RORD.indexOf(iconInfo(x).rarity) - RORD.indexOf(iconInfo(y).rarity) || (SC ? SC.bookNo(x) - SC.bookNo(y) : x - y));

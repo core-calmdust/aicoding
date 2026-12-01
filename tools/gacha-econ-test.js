@@ -69,12 +69,12 @@ const state = page => page.evaluate(k => { const ks = []; for (let i = 0; i < lo
     if (SHOTS) await m.screenshot({ path: path.join(SHOTS, 'mx-gacha-free.png') });
     const mxc0 = await m.evaluate(() => Object.values(MathCross.M.wallet().ch || {}).reduce((a, b) => a + b, 0));
     await m.evaluate(() => document.querySelector('#ga10').click()); await m.waitForTimeout(2300); await m.mouse.click(10, 10); await m.waitForTimeout(800);
-    const after10 = await m.evaluate(() => ({ n: Object.values(MathCross.M.wallet().ch || {}).reduce((a, b) => a + b, 0), f10: MathCross.S.f10, w: MathCross.M.wallet().pts }));
+    const after10 = await m.evaluate(() => ({ n: Object.values(MathCross.M.wallet().ch || {}).reduce((a, b) => a + b, 0), sk: document.querySelectorAll('#greveal .gcard.skin').length, cards: document.querySelectorAll('#greveal .gcard').length, f10: MathCross.S.f10, w: MathCross.M.wallet().pts }));   // (2026-12-02: one gacha — characters and skins)
     await m.evaluate(() => document.querySelector('#grOk') && document.querySelector('#grOk').click()); await m.waitForTimeout(300);
     st = await state(p);
     const refund10 = 0;
     void refund10;
-    check(after10.n - mxc0 === 10 && after10.f10 && after10.w >= 6780 && (after10.w - 6780) % 20 === 0 && st.s.pts === after10.w, `free ten-pull: 10 characters, no coins spent (only refunds +${after10.w - 6780}), recorded (${JSON.stringify(after10)}, save ${st.s.pts})`);
+    check(after10.cards === 10 && after10.n - mxc0 + after10.sk === 10 && after10.f10 && after10.w >= 6780 && (after10.w - 6780) % 20 === 0 && st.s.pts === after10.w, `free ten-pull: 10 prizes (characters + skins), no coins spent (only refunds +${after10.w - 6780}), recorded (${JSON.stringify(after10)}, save ${st.s.pts})`);
     const ten2 = await m.evaluate(() => { const b = document.querySelector('#ga10'); return b ? { free: b.classList.contains('free'), price: (b.querySelector('small') || {}).textContent } : null; });
     check(ten2 && !ten2.free && /9,000|9000/.test(ten2.price), `after it, the ten-pull costs 9,000 (${JSON.stringify(ten2)})`);
     const before1 = await m.evaluate(() => MathCross.M.wallet().pts);

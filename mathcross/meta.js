@@ -404,14 +404,13 @@ addEventListener('storage', e => { if (SC && (SC.isLedgerKey(e.key) || e.key ===
 function openGacha() {
   if (!RO.length) { toast(t('rkOff')); return; }
   const W = wallet(), own = owned().length;
-  dialog(`<div class="dh"><h3>${esc(t('ga.title'))}</h3>${coinPill(true, W)}</div><div class="db gacha-b">${SSK ? `<div class="gatabs"><button type="button" class="on">${esc(SharedCharsI18n.t('sk.tab.ch', C.lang()))}</button><button type="button" id="gaSk">${esc(SharedCharsI18n.t('sk.tab.sk', C.lang()))}</button></div>` : ''}
+  dialog(`<div class="dh"><h3>${esc(t('ga.title'))}</h3>${coinPill(true, W)}</div><div class="db gacha-b">
     <div class="gstage">${machineSvg()}<div class="gside"><div class="gbtns"><button type="button" class="btn gbtn" id="ga1" ${W.pts < GACHA_COST ? 'disabled' : ''}><b>${esc(t('ga.one'))}</b><small>${COIN}${fmtN(GACHA_COST)}</small></button>${tenBtn(W)}</div>
       <p class="note">${esc(t('ga.tenNote'))}</p><div class="rates"><b>${esc(t('ga.rates'))}</b>${RATES.map(([k, p]) => `<span>${rar(k)} ${(p * 100).toFixed(1)}%</span>`).join('')}</div>
       <p class="note">${esc(t('coinShare'))}</p><button type="button" class="btn sm ghost" id="gaZk">${esc(t('zukan'))} ${own}/${RO.filter(d => d.r < 5).length}</button></div></div></div>
     <div class="df"><button class="btn" type="button" data-x>${esc(t('close'))}</button></div>`, 'big gacha-dlg', () => C.refresh());
   $('#ga1').onclick = () => pull(1); $('#ga10').onclick = () => pull(10);
   $('#gaZk').onclick = () => { closeDlg(); setTimeout(openZukan, 60); };
-  const gs = $('#gaSk'); if (gs) gs.onclick = () => { closeDlg(); setTimeout(openSkinGacha, 60); };
 }
 function rollRarity(minSR) { const rates = minSR ? RATES.filter(([r]) => ['UR', 'SSR', 'SR'].includes(r)) : RATES; let x = Math.random() * rates.reduce((a, [, p]) => a + p, 0); for (const [r, p] of rates) { if (x < p) return r; x -= p; } return rates[rates.length - 1][0]; }
 function rollIcon(minSR) { const ids = chIds(rollRarity(minSR)); return ids[(Math.random() * ids.length) | 0]; }
@@ -420,12 +419,16 @@ function pull(n) {
   if (W.pts < cost) { toast(t('ga.short')); return; }
   pulling = true;
   if (free) { GE.free10.use(S); save(); }
-  const res = []; for (let k = 0; k < n; k++) res.push(rollIcon(false));
-  if (n === 10 && !res.some(id => ['SR', 'SSR', 'UR'].includes(rarityOf(id)))) res[9] = rollIcon(true);
-  const have = Object.assign({}, MXC()); let refund = 0;
-  const out = res.map(id => { const was = have[id] || 0; have[id] = was + 1; const r = rarityOf(id), rf = was ? DUP_REFUND[r] : 0; refund += rf; return { id, r, isNew: !was, refund: rf }; });
-  writeLedger(L => { L.spend = (L.spend | 0) + cost; L.refund = (L.refund | 0) + refund; });
-  SC.grant(res.map(id => CH[id].i)); _mx = null; if (!myIcon()) setIcon(out.reduce((a, o) => RORD.indexOf(o.r) < RORD.indexOf(a.r) ? o : a, out[0]).id);
+  // one gacha for characters and skins (2026-12-02, like the atlas): the rarity first, then any character or skin of it
+  const roll = minSR => SC.pickDown(rollRarity(minSR));
+  const res = []; for (let k = 0; k < n; k++) res.push(roll(false));
+  if (n === 10 && !res.some(x => ['SR', 'SSR', 'UR'].includes(x.r))) res[9] = roll(true);
+  const have = Object.assign({}, MXC()), haveSk = Object.assign({}, wallet().sk); let refund = 0;
+  const out = res.map(x => { if (x.s) { const was = haveSk[x.s] ? 1 : 0; haveSk[x.s] = 1; const rf = was ? DUP_REFUND[x.r] : 0; refund += rf; return { s: x.s, r: x.r, isNew: !was, refund: rf }; }
+    const id = SC.id(x.c), was = have[id] || 0; have[id] = was + 1; const rf = was ? DUP_REFUND[x.r] : 0; refund += rf; return { id, r: x.r, isNew: !was, refund: rf }; });
+  writeLedger(L => { L.spend = (L.spend | 0) + cost; L.refund = (L.refund | 0) + refund; L.sk = L.sk || {}; out.forEach(o => { if (o.s) L.sk[o.s] = 1; }); });
+  const chs = out.filter(o => !o.s);
+  SC.grant(chs.map(o => CH[o.id].i)); _mx = null; if (!myIcon() && chs.length) setIcon(chs.reduce((a, o) => RORD.indexOf(o.r) < RORD.indexOf(a.r) ? o : a, chs[0]).id);
   S.pulls = (S.pulls || 0) + n; save();
   const top = out.reduce((a, o) => RORD.indexOf(o.r) < RORD.indexOf(a) ? o.r : a, 'N');
   const m = $('#mach'); if (m) { m.classList.remove('shake'); void m.offsetWidth; m.classList.add('shake'); }
@@ -444,9 +447,12 @@ function reveal(out, top) {
     ov.querySelector('.cap').classList.add('open');
     if (rare) { SFX.rare(); buzz(top === 'UR' ? [40, 60, 40, 60, 80] : [30, 40, 30]); C.confetti && C.confetti(top === 'UR' ? 200 : 110); } else SFX.pop();
     setTimeout(() => {
-      ov.innerHTML = `${rays}<div class="gcards${out.length > 1 ? ' ten' : ''}">${out.map((o, k) => `<div class="gcard r-${o.r}" style="animation-delay:${k * .09}s"><i class="tape"></i><div class="ic">${chImg(o.id)}</div>${rar(o.r)}<b>${esc(chName(o.id))}</b><small class="ct">${esc(chTitle(o.id))}</small>${o.isNew ? '<span class="new">NEW</span>' : `<span class="dup">${esc(t('ga.dup', { n: fmtN(o.refund) }))}</span>`}${(o.r === 'SSR' || o.r === 'UR') && out.length === 1 ? '<svg class="maru" viewBox="0 0 100 100"><path d="M50 8C20 6 6 30 8 54s26 40 50 38 36-22 34-46S70 4 40 10" fill="none" stroke="#d0543d" stroke-width="3.4" stroke-linecap="round" pathLength="1"/></svg>' : ''}</div>`).join('')}</div><div class="gbtns gr"><button type="button" class="btn" id="grSet">${esc(t('ga.set'))}</button><button type="button" class="btn pri" id="grOk">OK</button></div>`;
+      ov.innerHTML = `${rays}<div class="gcards${out.length > 1 ? ' ten' : ''}">${out.map((o, k) => o.s ? `<div class="gcard r-${o.r} skin" style="animation-delay:${k * .09}s"><i class="tape"></i><div class="ic"><img src="${SSK.thumb(o.s)}" alt=""></div>${rar(o.r)}<b>${esc(SSK.name(o.s, C.lang()))}</b><button type="button" class="try" data-try="${o.s}">${esc(SharedCharsI18n.t('sk.try', C.lang()))}</button>${o.isNew ? '<span class="new">NEW</span>' : `<span class="dup">${esc(t('ga.dup', { n: fmtN(o.refund) }))}</span>`}</div>` : `<div class="gcard r-${o.r}" style="animation-delay:${k * .09}s"><i class="tape"></i><div class="ic">${chImg(o.id)}</div>${rar(o.r)}<b>${esc(chName(o.id))}</b><small class="ct">${esc(chTitle(o.id))}</small>${o.isNew ? '<span class="new">NEW</span>' : `<span class="dup">${esc(t('ga.dup', { n: fmtN(o.refund) }))}</span>`}${(o.r === 'SSR' || o.r === 'UR') && out.length === 1 ? '<svg class="maru" viewBox="0 0 100 100"><path d="M50 8C20 6 6 30 8 54s26 40 50 38 36-22 34-46S70 4 40 10" fill="none" stroke="#d0543d" stroke-width="3.4" stroke-linecap="round" pathLength="1"/></svg>' : ''}</div>`).join('')}</div><div class="gbtns gr"><button type="button" class="btn" id="grSet">${esc(t('ga.set'))}</button><button type="button" class="btn pri" id="grOk">OK</button></div>`;
       $('#grOk').onclick = closeReveal;
-      $('#grSet').onclick = () => { const best = out.reduce((a, o) => RORD.indexOf(o.r) < RORD.indexOf(a.r) ? o : a, out[0]); setIcon(best.id); SFX.good(); closeReveal(); };
+      const chs2 = out.filter(o => !o.s);
+      $('#grSet').onclick = () => { const best = chs2.reduce((a, o) => RORD.indexOf(o.r) < RORD.indexOf(a.r) ? o : a, chs2[0]); setIcon(best.id); SFX.good(); closeReveal(); };
+      if (!chs2.length) $('#grSet').hidden = true;
+      $$('#greveal [data-try]').forEach(b => b.onclick = e => { e.stopPropagation(); const id = b.dataset.try; closeReveal(); closeDlg(); setTimeout(() => SSK.tryOn(skinCtx(), id), 60); });
     }, 460);
   };
   ov.onclick = () => { if (!opened) open(); };
@@ -469,8 +475,9 @@ function openZukan() {
   $('#zkGa').onclick = () => { closeDlg(); setTimeout(openGacha, 60); };
   const draw = () => {
     const cur = myIcon();
-    $('#zkTabs').innerHTML = [['mine', 'zk.mine'], ['book', 'zk.book']].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === zkMode ? 'on' : ''}">${esc(t(l))}</button>`).join('');
+    $('#zkTabs').innerHTML = [['mine', t('zk.mine')], ['book', t('zk.book')], ...(SSK ? [['skin', SharedCharsI18n.t('sk.tab.sk', C.lang())]] : [])].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === zkMode ? 'on' : ''}">${esc(l)}</button>`).join('');
     let body = '';
+    if (zkMode === 'skin' && SSK) { const ctx = skinCtx(); $('#zkBody').innerHTML = SSK.bookHtml(ctx); SSK.wireBook($('#zkBody'), ctx, draw); $$('#zkTabs button').forEach(b => b.onclick = () => { zkMode = b.dataset.k; SFX.tap(); draw(); }); return; }
     {
       let ids = zkRar === 'all' ? SC.bookOrder().map(SC.id).filter(id => rarityOf(id) !== 'SP' || MXC()[id] > 0) : chIds(zkRar).sort((x, y) => SC.bookNo(CH[x].i) - SC.bookNo(CH[y].i));
       const total = ids.length, own = ids.filter(id => MXC()[id] > 0).length;
