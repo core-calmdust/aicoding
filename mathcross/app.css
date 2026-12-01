@@ -902,3 +902,16 @@ html.lite .bgscene{filter:none}
   .pfav{grid-area:av}.pfid{grid-area:id}.pfst{grid-area:st}.pfact{grid-area:ac;max-width:none;justify-content:flex-start}
   .pfact .pfcoins{margin-inline-end:auto}
 }
+@media (max-width:400px){
+  .cal7 .calg{gap:3px}.cal7 .calg button{min-height:0;padding-top:4px;border-radius:8px}.cal7 .calg button .dn{font-size:12.5px}
+  .htabs button{padding:6px 0;font-size:10.5px}
+}
+html[data-tod=eve] .bgscene{background-image:url(art/bg-eve.webp?v=1)}
+html[data-tod=night] .bgscene{background-image:url(art/bg-night.webp?v=1)}
+/* hint card (like まいにち数独's): the guide, what to look at, and that a second press fills the cell */
+.hintcard{position:absolute;left:10px;right:10px;bottom:10px;z-index:4;display:flex;align-items:center;gap:10px;padding:10px 40px 10px 10px;border-radius:16px;background:color-mix(in srgb,var(--card) 96%,transparent);border:1.5px solid color-mix(in srgb,var(--accent) 40%,var(--line));box-shadow:0 14px 28px -14px rgba(30,20,60,.5);transform:translateY(20px);opacity:0;pointer-events:none;transition:transform .25s cubic-bezier(.3,1.4,.5,1),opacity .2s}
+.hintcard.on{transform:none;opacity:1;pointer-events:auto}
+.hintcard .masc{flex:none}
+.hintcard p{margin:0;font-weight:800;font-size:14px;line-height:1.45}
+.hintcard .x{position:absolute;top:6px;inset-inline-end:6px;width:30px;height:30px;border:0;border-radius:8px;background:none;font-size:20px;cursor:pointer;color:var(--ink2)}
+.hintcard p small{display:block;font-weight:700;font-size:12.5px;color:var(--ink2);margin-top:2px}

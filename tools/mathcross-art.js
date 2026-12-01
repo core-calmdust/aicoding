@@ -150,15 +150,17 @@ function scene(id) {
 
 
 /* ---------------- the home background (v7): the schoolyard after school, a deep layered scene; day and night ---------------- */
-function bgScene(night) {
+function bgScene(mode) {
+  const night = mode === 'night', eve = mode === 'eve';
   const W = 1920, H = 1200, R = (() => { let a = 7; return () => (a = (a * 16807) % 2147483647) / 2147483647; })();
   const C = night
     ? { sky: ['#1b2142', '#2c3566', '#4a4f86'], sun: '#fdf3c8', far: '#2b3160', mid: '#323a6e', hill: '#2a3a5a', ground: '#2c3b4e', grass: '#24423e', grass2: '#1e3833', wall: '#5a5f88', wall2: '#4a4e76', roof: '#3a2f52', win: '#ffd77a', tree: '#1f3b3a', tree2: '#284a46', trunk: '#3a2c2a', chalk: '#c9d2ff', flag: ['#8c5bb5', '#5b6abf', '#c4573f', '#3f8f86', '#c99a2b'], cloud: '#3c4478', track: '#5a3b3b' }
+    : eve ? { sky: ['#6f7fc6', '#f3a07a', '#ffd9a0'], sun: '#ffb56b', far: '#b98aa6', mid: '#c48f86', hill: '#c9a26a', ground: '#e2b98a', grass: '#8aa65c', grass2: '#748f4c', wall: '#ffe6c8', wall2: '#f0c9a0', roof: '#b8473a', win: '#ffd77a', tree: '#6d9a4c', tree2: '#7fae58', trunk: '#7a4f36', chalk: '#fff4e0', flag: ['#e0604a', '#5b6abf', '#f0a04b', '#4f9fa8', '#b8577a'], cloud: '#ffd2b8', track: '#c9704e' }
     : { sky: ['#9fd0f0', '#cfe8f4', '#fbeed2'], sun: '#ffe7a3', far: '#a9c7dc', mid: '#9cc3b8', hill: '#a7d08a', ground: '#e9d6a8', grass: '#8cc56c', grass2: '#76b45c', wall: '#fff4e0', wall2: '#efdcbc', roof: '#c9573f', win: '#9fc4e8', tree: '#6fae5a', tree2: '#86c46c', trunk: '#8a6244', chalk: '#ffffff', flag: ['#e0604a', '#5b6abf', '#f0a04b', '#4f9fa8', '#b8577a'], cloud: '#ffffff', track: '#d9825e' };
   const stars = night ? Array.from({ length: 160 }, () => { const x = R() * W, y = R() * 560, r = .6 + R() * 1.6; return `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r.toFixed(1)}" fill="#fffaf0" opacity="${(.35 + R() * .6).toFixed(2)}"/>`; }).join('') : '';
   const cloud = (x, y, s, o) => `<g transform="translate(${x} ${y}) scale(${s})" opacity="${o}" filter="url(#wc)"><ellipse cx="0" cy="0" rx="120" ry="34" fill="${C.cloud}"/><ellipse cx="-50" cy="-22" rx="60" ry="40" fill="${C.cloud}"/><ellipse cx="40" cy="-30" rx="70" ry="48" fill="${C.cloud}"/></g>`;
   // the school: a long two-storey building with a clock tower whose face has numbers
-  const winRow = (x0, y, n, lit) => Array.from({ length: n }, (_, i) => { const on = night ? R() < lit : false; return `<rect x="${x0 + i * 62}" y="${y}" width="40" height="46" rx="3" fill="${on ? C.win : night ? '#2d3458' : C.win}" stroke="${INK}" stroke-width="2.4" opacity="${night && !on ? .9 : 1}"/><path d="M${x0 + i * 62 + 20} ${y}v46M${x0 + i * 62} ${y + 23}h40" stroke="${INK}" stroke-width="1.6" opacity=".55"/>${on ? `<rect x="${x0 + i * 62 - 10}" y="${y - 10}" width="60" height="66" fill="${C.win}" opacity=".12" filter="url(#soft)"/>` : ''}`; }).join('');
+  const winRow = (x0, y, n, lit) => Array.from({ length: n }, (_, i) => { const on = night ? R() < lit : eve ? R() < lit * .5 : false; return `<rect x="${x0 + i * 62}" y="${y}" width="40" height="46" rx="3" fill="${on ? C.win : night ? '#2d3458' : C.win}" stroke="${INK}" stroke-width="2.4" opacity="${night && !on ? .9 : 1}"/><path d="M${x0 + i * 62 + 20} ${y}v46M${x0 + i * 62} ${y + 23}h40" stroke="${INK}" stroke-width="1.6" opacity=".55"/>${on ? `<rect x="${x0 + i * 62 - 10}" y="${y - 10}" width="60" height="66" fill="${C.win}" opacity=".12" filter="url(#soft)"/>` : ''}`; }).join('');
   const school = `<g transform="translate(560 430)" filter="url(#ink)">
     <rect x="0" y="80" width="800" height="230" fill="${C.wall}" stroke="${INK}" stroke-width="3"/>
     <rect x="0" y="80" width="800" height="18" fill="${C.wall2}"/>
@@ -189,6 +191,7 @@ function bgScene(night) {
     <rect width="${W}" height="${H}" fill="url(#bgsky)"/>
     ${stars}
     ${night ? `<circle cx="1500" cy="200" r="90" fill="${C.sun}" opacity=".18" filter="url(#soft)"/><circle cx="1500" cy="200" r="62" fill="${C.sun}" filter="url(#wc)"/><circle cx="1528" cy="186" r="56" fill="${C.sky[0]}"/>`
+      : eve ? `<circle cx="1560" cy="470" r="220" fill="${C.sun}" opacity=".4" filter="url(#soft)"/><circle cx="1560" cy="470" r="96" fill="#ff8f5a" filter="url(#wc)"/>`
       : `<circle cx="1500" cy="210" r="160" fill="${C.sun}" opacity=".45" filter="url(#soft)"/><circle cx="1500" cy="210" r="82" fill="${C.sun}" filter="url(#wc)"/>`}
     ${cloud(300, 180, 1.2, night ? .5 : .9)}${cloud(980, 120, .9, night ? .4 : .8)}${cloud(1720, 380, 1, night ? .35 : .7)}
     <path d="M0 560 L120 500 220 530 340 470 460 520 600 480 760 540 900 500 1060 540 1200 490 1360 530 1500 480 1660 530 1800 500 1920 540 V760H0z" fill="${C.far}" filter="url(#wc)"/>
@@ -222,8 +225,8 @@ function bgScene(night) {
   if (!process.argv.includes('--bg-only')) for (const mood of ['normal', 'happy', 'think', 'wow', 'cheer', 'blink']) for (const se of ['spring', 'summer', 'autumn', 'winter']) await render(masc(mood, se), 256, 256, `masc-${mood}-${se}.webp`, [256, 256]);
   if (!process.argv.includes('--bg-only')) for (const id of Object.keys(SCENES)) await render(scene(id), 480, 288, `ch-${id}.webp`, [480, 288]);
   await page.setViewportSize({ width: 1920, height: 1200 });
-  for (const night of [false, true]) { await page.setContent(`<html><body style="margin:0"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&display=swap" rel="stylesheet">${bgScene(night)}</body></html>`); await page.waitForTimeout(300);
-    const png = await page.screenshot({ clip: { x: 0, y: 0, width: 1920, height: 1200 } }); await sharp(png).resize(1920, 1200).webp({ quality: 78 }).toFile(path.join(OUT, `bg-${night ? 'night' : 'day'}.webp`)); }
+  for (const mode of ['day', 'eve', 'night']) { await page.setContent(`<html><body style="margin:0"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&display=swap" rel="stylesheet">${bgScene(mode)}</body></html>`); await page.waitForTimeout(300);
+    const png = await page.screenshot({ clip: { x: 0, y: 0, width: 1920, height: 1200 } }); await sharp(png).resize(1920, 1200).webp({ quality: 78 }).toFile(path.join(OUT, `bg-${mode}.webp`)); }
   if (process.argv.includes('--svg')) { fs.writeFileSync('/tmp/masc.svg', masc('normal', 'winter')); fs.writeFileSync('/tmp/scene.svg', scene('times')); }
   await browser.close();
   const files = fs.readdirSync(OUT); console.log(files.length + ' files, ' + Math.round(files.reduce((a, f) => a + fs.statSync(path.join(OUT, f)).size, 0) / 1024) + ' KB');
