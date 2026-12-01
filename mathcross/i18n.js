@@ -160,6 +160,7 @@ const R = {
   "scoreGot": ["スコア +{n}", "Score +{n}", "得分 +{n}", "得分 +{n}", "점수 +{n}", "Puntos +{n}", "Score +{n}", "Pontos +{n}", "Punkte +{n}", "Очки +{n}", "Puan +{n}", "Skor +{n}", "स्कोर +{n}", "النقاط +{n}"],
   "collect": ["集める", "Collect", "收集", "收集", "모으기", "Colección", "Collection", "Coleção", "Sammeln", "Коллекция", "Topla", "Kumpulkan", "संग्रह", "اجمع"],
   "playH": ["あそぶ", "Play", "游玩", "遊玩", "놀기", "Jugar", "Jouer", "Jogar", "Spielen", "Играть", "Oyna", "Main", "खेलें", "العب"],
+  "hintAgain": ["もう一度ヒントを押すと、このマスに数が入ります", "Press hint again to fill this cell", "再按一次提示，就会填入这一格", "再按一次提示，就會填入這一格", "힌트를 한 번 더 누르면 이 칸이 채워져요", "Pulsa pista otra vez para rellenarla", "Rappuyez sur indice pour la remplir", "Toque dica de novo para preencher", "Nochmal Tipp drücken füllt das Feld", "Нажмите подсказку ещё раз — клетка заполнится", "İpucuna tekrar basınca kare dolar", "Tekan petunjuk lagi untuk mengisi", "फिर से संकेत दबाएँ तो खाना भर जाएगा", "اضغط التلميح مرة أخرى لملء الخانة"],
   tiles: ['タイル', 'Tiles', '数字块', '數字塊', '타일', 'Fichas', 'Tuiles', 'Peças', 'Kärtchen', 'Плитки', 'Taşlar', 'Ubin', 'टाइल', 'البطاقات'],
   keypad: ['テンキー', 'Keypad', '数字键', '數字鍵', '키패드', 'Teclado', 'Pavé', 'Teclado', 'Ziffern', 'Цифры', 'Tuş takımı', 'Keypad', 'कीपैड', 'لوحة أرقام'],
   resume: ['再開', 'Resume', '继续', '繼續', '계속', 'Seguir', 'Reprendre', 'Continuar', 'Weiter', 'Продолжить', 'Devam', 'Lanjut', 'जारी रखें', 'متابعة'],

@@ -485,7 +485,7 @@ function openSettings() {
   const d = $('#dlg');
   d.querySelectorAll('.tog').forEach(b => b.onclick = () => { S.set[b.dataset.k] = !S.set[b.dataset.k]; b.classList.toggle('on', S.set[b.dataset.k]); save(); SFX.tap(); if (b.dataset.k === 'bgm') S.set.bgm ? BGM.play() : BGM.stop(); if (G) G.redraw(); });
   d.querySelectorAll('[data-in]').forEach(b => b.onclick = () => { S.set.input = b.dataset.in; save(); d.querySelectorAll('[data-in]').forEach(x => x.classList.toggle('on', x === b)); if (G) G.redraw(); });
-  d.querySelectorAll('[data-sk]').forEach(b => b.onclick = () => { S.set.skin = b.dataset.sk; save(); document.documentElement.dataset.skin = S.set.skin; d.querySelectorAll('[data-sk]').forEach(x => x.classList.toggle('on', x === b)); });
+  d.querySelectorAll('[data-sk]').forEach(b => b.onclick = () => { S.set.skin = b.dataset.sk; save(); document.documentElement.dataset.skin = S.set.skin; applyTod(); d.querySelectorAll('[data-sk]').forEach(x => x.classList.toggle('on', x === b)); });
   d.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { lang = b.dataset.l; S.set.lang = lang; save(); applyLang(); closeDlg(); openSettings(); });
   $('#nmOk').onclick = () => { const v = $('#nmIn').value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); if (v) { S.name = v; save(); toast(t('saved')); M.welcomeGift(v); } };
 }
@@ -652,7 +652,8 @@ function Game(o) {
     if (es.every(s => s === true)) finish();
     else { msg(t('notYet'), true); SFX.no(); }
   }
-  function msg(s, warn) { const m = $('#pMsg'); m.textContent = s || ''; m.classList.toggle('warn', !!warn); }
+  function msg(s, warn) { const m = $('#pMsg'); m.textContent = s || ''; m.classList.toggle('warn', !!warn); if (!s) hintCard(''); }
+  function hintCard(s, sub) { const c = $('#hintCard'); if (!c) return; if (!s) { c.classList.remove('on'); return; } c.innerHTML = `${mascot('think', 52)}<p>${esc(s)}${sub ? `<small>${esc(sub)}</small>` : ''}</p><button type="button" class="x" aria-label="${esc(t('close'))}">×</button>`; c.classList.add('on'); c.querySelector('.x').onclick = () => c.classList.remove('on'); }
   // ---- effects: a tile lifted from the tray and set down in its cell; equations coming true in a chain
   let combo = 0, comboT = 0;
   function fly(fromEl, toEl, x, done_) {
@@ -732,7 +733,7 @@ function Game(o) {
     if (P.given[v] != null) return;
     if (armed != null && S.set.input === 'tile') { const x = armed; if (!memoOn) armed = null; sel = v; put(v, x); if (!memoOn && cur[v] != null) { sel = nextBlank(v); } draw(); return; }
     if (buf && buf.v !== v) commitBuf();
-    sel = v; hintAt = hintAt && hintAt.v === v ? hintAt : null; SFX.tap(); draw();   // (tapping the selected cell keeps it: a tile pressed next always lands)
+    sel = v; hintAt = hintAt && hintAt.v === v ? hintAt : null; if (!hintAt) hintCard(''); SFX.tap(); draw();   // (tapping the selected cell keeps it: a tile pressed next always lands)
   }
   function onTile(x, el) {
     if (done || paused) return;
@@ -802,7 +803,7 @@ function Game(o) {
     hints++;
     if (h.wrong != null) { sel = h.wrong; hintAt = null; msg(t('hintWrong')); }
     else if (hintAt && hintAt.v === h.v) { sel = h.v; const keep = memoOn; memoOn = false; put(h.v, h.x, { real: true }); memoOn = keep; hintAt = null; msg(t('hintFill', { x: h.x })); sel = nextBlank(h.v); }
-    else { hintAt = h; sel = h.v; msg(h.pair ? t('hintPair') : h.depth > 1 ? t('hint2', { n: h.eqs.length }) : t('hint1')); }
+    else { hintAt = h; sel = h.v; const s2 = h.pair ? t('hintPair') : h.depth > 1 ? t('hint2', { n: h.eqs.length }) : t('hint1'); $('#pMsg').textContent = ''; hintCard(s2, t('hintAgain')); }
     store(); draw();
   }
   // ---- clock
@@ -1032,7 +1033,11 @@ function openRules() {
 }
 
 /* ---------- boot ---------- */
+function applyTod() {   // the home scene follows the time of day on the paper skin (day / evening / night), like まいにち数独
+  const h = new Date().getHours(); document.documentElement.dataset.tod = S.set.skin === 'night' || h >= 19 || h < 5 ? 'night' : h >= 16 ? 'eve' : 'day';
+}
 function boot() {
+  applyTod(); setInterval(applyTod, 60000);
   applyLang(); if (LITE) document.documentElement.classList.add('lite'); BGM.load();
   const setTop = () => document.documentElement.style.setProperty('--toph', ($('.top').getBoundingClientRect().height | 0) + 'px'); setTop(); addEventListener('resize', setTop);
   $('#btnRules').onclick = openRules; $('#btnSet').onclick = openSettings;
@@ -1042,7 +1047,7 @@ function boot() {
     openName, openRank: () => openRank(today()), refresh: renderHomeIf, refreshProfile: () => { if (!$('#home').hidden) renderProfile(); } });
   M.syncAch();
   renderHome();
-  setTimeout(() => { M.loginCheck(); M.loadMyRank(); M.checkMonthAwards(); }, 300);
+  setTimeout(() => { const nm = playerName(); if (nm && !S.gift) M.welcomeGift(nm); M.loginCheck(); M.loadMyRank(); M.checkMonthAwards(); }, 300);
   addEventListener('storage', e => { if (e.key === 'mainichi-sudoku-v1' || e.key === 'atlas-sudoku-ledger') { if (!$('#home').hidden && $('#ov').hidden) renderProfile(); } });
   window.MathCross = { get G() { return G; }, S, PZ, testPlay: P => play({ key: 'test', mode: 'free', P, title: t('free'), sub: '' }), startDaily, startStage, startFree, startTA, openRules, openRank, openStages, openSettings, showView };
 }
