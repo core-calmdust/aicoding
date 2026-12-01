@@ -295,7 +295,7 @@ function tone(freq, dur = .08, type = 'sine', vol = .08, at = 0) {
       const comp = AC.createDynamicsCompressor(); comp.threshold.value = -10; comp.knee.value = 6; comp.ratio.value = 4; comp.attack.value = .003; comp.release.value = .12;
       OUT = AC.createGain(); OUT.gain.value = SFX_GAIN; OUT.connect(comp).connect(AC.destination);
     }
-    if (AC.state === 'suspended') AC.resume();
+    if (AC.state !== 'running' && AC.state !== 'closed') AC.resume().catch(() => {});   // also 'interrupted' (iOS, after another app)
     const t0 = AC.currentTime + at, o = AC.createOscillator(), g = AC.createGain();
     o.type = type; o.frequency.setValueAtTime(freq, t0);
     g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .008); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);

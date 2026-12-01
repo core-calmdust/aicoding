@@ -711,7 +711,7 @@ body.sskon[data-screen=home] .top .ib{box-shadow:0 2px 8px rgba(0,0,0,.12)}
 /* phones: the title sits under the round header buttons, never beneath them (2026-12-02 ユーザーのスクリーンショット) */
 @media (max-width:760px){
   .top .brand{padding-top:2px}
-  .top .series{display:block;max-width:calc(100% - 172px);line-height:34px}
+  .top .series{display:block;max-width:calc(100vw - 218px);line-height:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .top .logo{margin-top:6px}
 }
 .pact .ls{display:none}.pact.short .lf{display:none}.pact.short .ls{display:inline}
@@ -732,3 +732,7 @@ body.sskon[data-screen=home] .top .ib{box-shadow:0 2px 8px rgba(0,0,0,.12)}
   .cact{margin-top:10px}.cnote,.cgain{margin-top:4px}
 }
 @media (max-height:600px){.cswash{display:none}.cline.sub{display:none}.ctitle{font-size:26px}.cstars{font-size:28px}}
+/* phones: the tabs live in the bottom bar, so the profile card needs its own gap above the first card (2026-12-02) */
+@media (max-width:760px){.hwrap>.prof{margin-bottom:14px}}
+@media (max-width:760px){.top .logo{font-size:clamp(20px,6.6vw,28px)}}
+@media (max-width:400px){.top .series{font-size:11px;letter-spacing:.02em;max-width:calc(100vw - 204px)}}

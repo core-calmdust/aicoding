@@ -595,7 +595,7 @@ function create(cv, opts = {}) {
   return {
     load, undo, reset, setTheme, setPalette, get palette() { return LV; }, progCol, showHint, kick, frames, latency: () => lat.slice(), handlerLatency: () => hlat.slice(), clearStats() { lat.length = 0; frameT.length = 0; hlat.length = 0; },
     resize() { if (P) { layout(); kick(); } },
-    get state() { return st; }, get puzzle() { return P; }, get cleared() { return cleared; },
+    get state() { return st; }, get puzzle() { return P; }, get cleared() { return cleared; }, get penActive() { return !!pen; },
     set frozen(v) { frozen = v; }, get frozen() { return frozen; },
     // tests and the rules tour: where a point is on screen
     nodeXY(i) { const r = cv.getBoundingClientRect(), [x, y] = X(P.nodes[i]); return [r.left + x, r.top + y]; },

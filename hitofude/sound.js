@@ -16,14 +16,37 @@ function init() {
   for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let s = 12345 + c * 777; for (let i = 0; i < len; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; d[i] = ((s / 0x7fffffff) * 2 - 1) * Math.pow(1 - i / len, 3.2); } }
   const cv = ctx.createConvolver(); cv.buffer = ir; wet = ctx.createGain(); wet.gain.value = 0.22; wet.connect(cv); cv.connect(out);
   newBus();
-  document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (on) ctx.resume(); });
+  // iOS: after another app or a call the context can stay 'suspended' or 'interrupted'; note it, and the next touch revives it
+  ctx.onstatechange = () => { if (ctx && ctx.state !== 'running' && !document.hidden && on) stale = true; };
   return ctx;
 }
+/* (2026-12-02 ユーザー「別のアプリから戻ると音が鳴らない」 iPhone Safari) Hidden: suspend (no sound in the background). Back
+   (visibilitychange / pageshow / focus): resume. On the next touch, if the context is still not running, resume inside the
+   gesture; if that fails, or it is closed, or it is still not running 400 ms later, build a new context (output, room, bus). */
+let stale = false, rebuilding = false;
+function rebuild() {
+  if (rebuilding) return; rebuilding = true;
+  const old = ctx; ctx = null; out = wet = bus = null;
+  try { if (old && old.state !== 'closed') old.close(); } catch (e) {}
+  init(); if (ctx && ctx.resume) ctx.resume().catch(() => {}); stale = false;
+  setTimeout(() => { rebuilding = false; }, 300);
+}
+function revive(inGesture) {
+  if (!ctx || !on || document.hidden) return;
+  if (ctx.state === 'closed') { if (inGesture) rebuild(); return; }
+  if (ctx.state === 'running') { stale = false; return; }
+  const c = ctx; let p; try { p = c.resume(); } catch (e) { p = Promise.reject(e); }
+  Promise.resolve(p).catch(() => { if (inGesture && ctx === c) rebuild(); });
+  if (inGesture) setTimeout(() => { if (ctx === c && c.state !== 'running' && !document.hidden && on) rebuild(); }, 400);
+}
+document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) { try { ctx.suspend(); } catch (e) {} } else revive(false); });
+addEventListener('pageshow', () => revive(false));
+addEventListener('focus', () => revive(false));
 // every voice goes through a bus (to the output and the room); the clear fades the bus out first, so no note of the stroke is still
 // ringing when its chord comes (2026-12-02 ユーザー「最後の余韻が不協和っぽく耳に残る」)
 function newBus() { bus = ctx.createGain(); bus.gain.value = 1; bus.connect(out); bus.connect(wet); }
 function hush(sec) { if (!bus) return; const b = bus, t = ctx.currentTime; b.gain.cancelScheduledValues(t); b.gain.setValueAtTime(b.gain.value, t); b.gain.linearRampToValueAtTime(0, t + sec); setTimeout(() => { try { b.disconnect(); } catch (e) {} }, sec * 1000 + 200); newBus(); }
-function unlock() { const c = init(); if (c && c.state !== 'running' && !document.hidden) c.resume(); }
+function unlock() { if (ctx && (stale || ctx.state !== 'running') && on) { revive(true); return; } const c = init(); if (c && c.state !== 'running' && !document.hidden) c.resume(); }
 const midi = m => 440 * Math.pow(2, (m - 69) / 12);
 // one mallet strike
 function mallet(f, t, o = {}) {
@@ -34,7 +57,7 @@ function mallet(f, t, o = {}) {
   if (o.bend) o1.frequency.exponentialRampToValueAtTime(f * o.bend, t + dec * 0.7);
   // the bright partial, gone fast (slightly inharmonic like a real bar; o.pure leaves it out — only whole-number harmonics)
   const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.setValueAtTime(f * (o.pure ? 4 : 4.02), t);
-  const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.0001, t); g2.gain.exponentialRampToValueAtTime(o.bright != null ? o.bright : 0.12, t + 0.003); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+  const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.0001, t); g2.gain.exponentialRampToValueAtTime(Math.max(0.0002, o.bright != null ? o.bright : 0.12), t + 0.003); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
   const o3 = ctx.createOscillator(); o3.type = 'triangle'; o3.frequency.setValueAtTime(f * 2, t);
   const g3 = ctx.createGain(); g3.gain.setValueAtTime(0.0001, t); g3.gain.exponentialRampToValueAtTime(0.05, t + 0.01); g3.gain.exponentialRampToValueAtTime(0.0001, t + dec * 0.45);
   o1.connect(g); o2.connect(g2); g2.connect(g); o3.connect(g3); g3.connect(g); g.connect(lp); lp.connect(o.dry ? out : bus);
