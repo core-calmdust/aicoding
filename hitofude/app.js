@@ -563,6 +563,7 @@ function openSettings() {
   const sw = (k, on) => `<button class="sw${on ? ' on' : ''}" data-k="${k}" role="switch" aria-checked="${on}"><i></i></button>`;
   openModal(`<h3>${esc(t('s.title'))}</h3>
     <div class="srow col"><span>${esc(t('s.theme'))}</span><div class="themes">${THEME_KEYS.map(k => `<button class="th${DB.theme === k ? ' on' : ''}" data-t="${k}"><canvas></canvas><span>${esc(t('th.' + k))}</span></button>`).join('')}</div></div>
+    ${M && M.ok && M.hasSkins ? `<div class="srow"><span>${esc(M.skT('sk.tab.sk'))}</span><button type="button" class="btn ghost sm" id="sSkin">${esc(M.skT('sk.picker'))}</button></div>` : ''}
     ${isPhone() ? '' : `<div class="srow"><span>${esc(t('s.sound'))}</span>${sw('snd', DB.snd)}</div>`}
     <div class="srow"><span>${esc(t('s.vib'))}</span>${sw('vib', DB.vib)}</div>
     <div class="srow"><span>${esc(t('s.auto'))}</span>${sw('auto', DB.auto)}</div>
@@ -570,6 +571,7 @@ function openSettings() {
     <div class="srow col"><span>${esc(t('s.lang'))}</span><div class="langs">${LANGS.map(l => `<button class="lg${l === LANG ? ' on' : ''}" data-l="${l}" lang="${l}">${LNAME[l]}</button>`).join('')}</div></div>
     <div class="mact"><button class="btn go" id="sClose">${esc(t('close'))}</button></div>`, 'set');
   const demo = HE.parse({ n: [[50, 4], [94, 37], [77, 91], [23, 91], [6, 37]], e: [[0, 2], [2, 4], [4, 1], [1, 3], [3, 0]] });
+  if ($('#sSkin')) $('#sSkin').onclick = () => M.openSkinPicker();
   $$('.th').forEach(b => { HB.thumb(b.querySelector('canvas'), demo, b.dataset.t, { ink: .6, bg: true, lw: .05 }); b.onclick = () => { DB.theme = b.dataset.t; save(); applyTheme(); $$('.th').forEach(x => x.classList.toggle('on', x === b)); if (document.body.dataset.screen !== 'play') renderHome(); }; });
   $$('.sw').forEach(b => { b.onclick = () => { const k = b.dataset.k; DB[k] = !DB[k]; save(); b.classList.toggle('on', DB[k]); b.setAttribute('aria-checked', DB[k]); if (k === 'snd') { SND.on = DB.snd; try { localStorage.setItem('atlas-sfx', DB.snd ? '1' : '0'); } catch (e) {} } if (k === 'vib' && DB.vib && navigator.vibrate) navigator.vibrate(12); }; });
   $$('.lg').forEach(b => { b.onclick = () => { LANG = b.dataset.l; try { localStorage.setItem('aicoding-lang', LANG); } catch (e) {} applyLang(); openSettings(); if (document.body.dataset.screen === 'home') renderHome(); else if (document.body.dataset.screen === 'level') openLevel(curLevel); }; });
