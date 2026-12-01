@@ -101,9 +101,9 @@
 .sbhd .say{flex:1;min-width:0}.sbhd h3{margin:0;font-size:20px;font-weight:900}.sbhd p{margin:2px 0 0;font-size:13.5px;font-weight:700;line-height:1.45;color:var(--ink2,#6b7085)}
 .sbhd .cnt{flex:none;font:900 15px var(--round,var(--font));color:#2f5aa8;background:#fff;border-radius:99px;padding:6px 12px;box-shadow:0 2px 0 #d6def2;white-space:nowrap}.sbhd .cnt b{font-size:20px}
 .sbx{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:#e3e9f6;font-size:18px;cursor:pointer;color:var(--ink,#2b3044)}
-.sbtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0 16px;padding:4px;border-radius:18px;background:#ece5d6}
-.sbtabs button{--c:#888;position:relative;min-width:0;border:0;border-radius:14px;background:transparent;padding:7px 4px 6px;font:900 13.5px var(--font,sans-serif);color:#6b7085;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.2}
-.sbtabs button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sbtabs{display:flex;gap:4px;margin:0 16px;padding:4px;border-radius:18px;background:#ece5d6}
+.sbtabs button{--c:#888;position:relative;flex:1 1 auto;min-width:0;max-width:38%;border:0;border-radius:14px;background:transparent;padding:7px 4px 6px;font:900 13.5px var(--font,sans-serif);color:#6b7085;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.2}
+.sbtabs button span{max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-align:center;overflow-wrap:anywhere}
 .sbtabs button em{font:800 11.5px var(--round,var(--font));font-style:normal;color:var(--c)}
 .sbtabs button.on{background:#fff;color:var(--ink,#2b3044);box-shadow:0 3px 0 color-mix(in srgb,var(--c) 45%,#fff)}
 .sbtabs button.done em::before{content:'✓ '}
@@ -115,8 +115,8 @@
 .sbrw small{font:800 12.5px var(--round,var(--font));color:var(--ink2,#6b7085);white-space:nowrap}
 .sbrw.got{background:linear-gradient(90deg,#fff8d8,#fff)}.sbrw.got b{color:#b77800}
 .sbgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px 8px;margin:14px 0 6px}
-.sbs{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px;border:0;border-radius:16px;background:transparent;font:inherit;color:inherit;cursor:pointer;text-align:center}
-.sbs:hover{background:rgba(255,255,255,.7)}
+.sbs{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px;border:0;border-radius:16px;background:transparent;font:inherit;color:inherit;cursor:pointer;text-align:center}
+@media (hover:hover){.sbs:hover{background:rgba(255,255,255,.7)}}
 .sbm{position:relative;width:84px;height:84px;border-radius:50%;display:grid;place-items:center}
 .sbs.on .sbm{--ink:var(--sc);border:3px solid var(--ink);box-shadow:inset 0 0 0 3px #fffaf0,inset 0 0 0 5px var(--ink);background:color-mix(in srgb,var(--ink) 10%,#fffdf6);transform:rotate(var(--r))}
 .sbs.on .sbm::after{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 30% 70%,rgba(255,250,240,.55) 0 6%,transparent 7%),radial-gradient(circle at 75% 25%,rgba(255,250,240,.5) 0 4%,transparent 5%);pointer-events:none}
@@ -124,9 +124,9 @@
 .sbs .sbd{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);font:900 10.5px/1 var(--round,var(--font));color:#fff;background:var(--ink);border-radius:5px;padding:3px 6px;white-space:nowrap;letter-spacing:.04em}
 .sbs:not(.on) .sbm{border:2.5px dashed #cfc4ae;background:rgba(255,255,255,.6)}
 .sbs:not(.on) .sba img{filter:grayscale(1) opacity(.32)}
-.sbs b{font-size:12.5px;font-weight:900;line-height:1.25;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin-top:4px}
+.sbs b{font-size:12.5px;font-weight:900;line-height:1.25;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;margin-top:4px}
 .sbs:not(.on) b{color:#9a927f}
-.sbs small{font-size:11px;font-weight:700;color:var(--ink2,#6b7085);line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:1.2em}
+.sbs small{font-size:11px;font-weight:700;color:var(--ink2,#6b7085);line-height:1.2;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:keep-all;overflow-wrap:anywhere;min-height:1.2em}
 .sbs.pop .sbm{animation:sbPress .7s .25s cubic-bezier(.3,1.6,.5,1) both}
 @keyframes sbPress{0%{transform:scale(1.9) rotate(calc(var(--r) - 25deg));opacity:0}55%{transform:scale(.92) rotate(var(--r));opacity:1}100%{transform:rotate(var(--r))}}
 .sbtap{margin:2px 0 10px;text-align:center;font-size:12.5px;font-weight:700;color:var(--ink2,#6b7085)}
@@ -140,7 +140,7 @@
   .sbhd{gap:10px;padding:12px 12px 8px}.sbhd .pic{width:46px;height:46px}.sbhd h3{font-size:18px}.sbhd p{font-size:12.5px}.sbhd .cnt{padding:4px 9px;font-size:13px}.sbhd .cnt b{font-size:17px}.sbx{width:36px;height:36px}
   .sbhd .say p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
   .sbtabs{margin:0 10px}.sbtabs button{font-size:12px;padding:6px 2px 5px}
-  .sbbd{padding:10px 10px 4px}.sbgrid{grid-template-columns:repeat(3,1fr);gap:10px 4px}
+  .sbbd{padding:10px 10px 4px}.sbgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 4px}
   .sbm{width:76px;height:76px}.sbs .sba,.sbs .sba img{width:58px;height:58px}
 }
 html.skdark .sbp{color:var(--ink,#2b3044)}
@@ -165,7 +165,7 @@ html.skdark .sbp{color:var(--ink,#2b3044)}
     const st = id => { const on = !!D.g[id], g = G(id), pl = place(id);
       return `<button type="button" class="sbs${on ? ' on' : ''}${on && fresh.has(id) ? ' pop' : ''}" data-g="${id}" style="--sc:${COL[page]};--r:${rot(id)}" aria-label="${esc(gn(id))}">
         <span class="sbm"><span class="sba">${C.art ? C.art(id) : ''}</span>${on ? `<span class="sbd" dir="ltr">${dstr(D.g[id])}</span>` : ''}</span>
-        <b>${esc(gn(id))}</b><small>${esc(pl)}</small></button>`; };
+        <b>${esc(gn(id))}</b><small>${esc(pl).replace(/・/g, '・<wbr>')}</small></button>`; };
     const fn = fname(page);
     ov.innerHTML = `<div class="sbp" role="dialog" aria-modal="true" aria-label="${esc(x.t)}" style="--c:${COL[page]}">
       <div class="sbhd"><span class="pic">${BOOK}</span><div class="say"><h3>${esc(x.t)}</h3><p>${esc(x.sub)}</p></div><span class="cnt" dir="ltr"><b>${got}</b> / ${all}</span><button type="button" class="sbx" aria-label="close">✕</button></div>
