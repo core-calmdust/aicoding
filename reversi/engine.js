@@ -363,16 +363,54 @@ function decodeV5(arr, out) {   // out: an Int16Array of the weights' length to 
   if (q !== 1) for (let i = 0; i < n; i++) w[i] *= q;
   return { w, nphase: nph, set, next, mpc: f32[0] > 0 ? { A: f32[0], B: f32[1], C: f32[2] } : null };
 }
+// (2026-12-02) a v5 file as it came (gzip, 12.8 MB) unpacked a piece at a time straight into the weights (the engine's memory,
+// wasmTarget): no 48 MB copy in between. The size is the gzip trailer's (ISIZE). Anything unexpected: unpacked whole, setWeights.
+async function setWeightsGz(gz, nphase) {
+  const unz = () => new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const g = new Uint8Array(gz), L = g.length;
+  const size = L > 18 ? (g[L - 4] | g[L - 3] << 8 | g[L - 2] << 16 | g[L - 1] << 24) >>> 0 : 0;
+  const whole = async () => setWeights(new Int16Array(await new Response(unz()).arrayBuffer()), nphase);
+  if (!size || size & 1) return whole();
+  const rd = unz().getReader();
+  let head = new Uint8Array(0), w = null, n = 0, H = 0, b = 0, hdr = null, odd = -1;
+  for (;;) {
+    const { done, value } = await rd.read();
+    if (done) break;
+    let c = value;
+    if (!w) {   // the header first (16 words); then the weights' memory
+      const t = new Uint8Array(head.length + c.length); t.set(head); t.set(c, head.length); head = t;
+      if (head.length < 32) continue;
+      const h16 = new Int16Array(head.buffer.slice(0, 32));
+      H = h16[2];
+      if (h16[0] !== 0x5652 || h16[1] !== 5 || H < 16 || head.length < 2 * H) { if (h16[0] !== 0x5652 || h16[1] !== 5) { rd.cancel().catch(() => {}); return whole(); } continue; }
+      hdr = new Int16Array(head.buffer.slice(0, 2 * H));
+      n = size / 2 - H;
+      if (n <= 0) { rd.cancel().catch(() => {}); return whole(); }
+      w = wasmTarget(n) || new Int16Array(n);
+      c = head.subarray(2 * H); head = null;
+    }
+    const planes = hdr[6] & 2;
+    for (let k = 0; k < c.length; k++, b++) {
+      const x = c[k];
+      if (planes) { if (b < n) w[b] = x; else if (b < 2 * n) w[b - n] = (w[b - n] & 0xff) | (x << 8); }
+      else if (b & 1) { if ((b >> 1) < n) w[b >> 1] = odd | (x << 8); } else odd = x;
+    }
+  }
+  if (!w || b !== 2 * n) return whole();
+  // the rest as decodeV5 (deltas between phases, quant) on the weights in place
+  return setWeightsV5(decodeV5Header(hdr, n, w));
+}
+function decodeV5Header(hdr, n, w) {   // the header's fields, the weights already in w (byte planes undone): deltas, quant
+  const nph = hdr[3], set = String.fromCharCode(hdr[4]), next = hdr[5], flags = hdr[6], q = hdr[7] || 1;
+  if (!SETS[set] || next < 0 || next > NEXT_MAX || nph < 1 || nph > 64) throw new Error('weights header: ' + [nph, set, next].join(' '));
+  const f32 = new Float32Array(new Int16Array([hdr[8], hdr[9], hdr[10], hdr[11], hdr[12], hdr[13]]).buffer), per = n / nph;
+  if (flags & 1) for (let i = per; i < n; i++) w[i] = (w[i] + w[i - per]) << 16 >> 16;
+  if (q !== 1) for (let i = 0; i < n; i++) w[i] *= q;
+  return { w, nphase: nph, set, next, mpc: f32[0] > 0 ? { A: f32[0], B: f32[1], C: f32[2] } : null };
+}
 function setWeights(arr, nphase) {
-  if (arr.length > 16 && arr[0] === 0x5652 && arr[1] === 5) {
-    const d = decodeV5(arr, wasmTarget(arr.length - arr[2]));
-    W = d.w; NPHASE = d.nphase;
-    if (PATTERN_SET !== d.set) setupPatterns(SETS[d.set], d.set);
-    USE_EXT = d.next; PHASE_SIZE = EXT_OFF + 64 * d.next + 1;
-    if (W.length !== NPHASE * PHASE_SIZE) throw new Error('weights size mismatch: ' + W.length);
-    Object.assign(MPC, d.mpc || MPC_V4);
-    WINFO = { version: 5, nphase: NPHASE, set: d.set, next: d.next, mpc: d.mpc };
-  } else {
+  if (arr.length > 16 && arr[0] === 0x5652 && arr[1] === 5) return setWeightsV5(decodeV5(arr, wasmTarget(arr.length - arr[2])));
+  {
     W = arr; NPHASE = nphase;
     const per = arr.length / nphase;
     for (const k of ['A', 'B']) { const [v1, v2] = sizesOf(SETS[k]); if ((per === v1 || per === v2) && PATTERN_SET !== k) setupPatterns(SETS[k], k); }
@@ -381,6 +419,18 @@ function setWeights(arr, nphase) {
     else throw new Error('weights size mismatch: ' + per);
     if (WINFO.version === 5) Object.assign(MPC, MPC_V4);   // (back from v5 weights in the same engine)
     WINFO = { version: 4, nphase };
+  }
+  evaluate = evalPattern;
+  if (typeof wasmWeights === 'function') wasmWeights();
+}
+function setWeightsV5(d) {
+  {
+    W = d.w; NPHASE = d.nphase;
+    if (PATTERN_SET !== d.set) setupPatterns(SETS[d.set], d.set);
+    USE_EXT = d.next; PHASE_SIZE = EXT_OFF + 64 * d.next + 1;
+    if (W.length !== NPHASE * PHASE_SIZE) throw new Error('weights size mismatch: ' + W.length);
+    Object.assign(MPC, d.mpc || MPC_V4);
+    WINFO = { version: 5, nphase: NPHASE, set: d.set, next: d.next, mpc: d.mpc };
   }
   evaluate = evalPattern;
   if (typeof wasmWeights === 'function') wasmWeights();
@@ -1501,7 +1551,7 @@ function searchMove(cells, toMove, move, depth, alpha, beta, mode, dl) {
   } catch (e) { if (e === ABORT) return null; throw e; }
 }
 const API = {
-  LAZY, think, analyze, searchMove, setWeights, setBook, bookLookup, bookCanon, decodeBook, clearTT, toBits, legalList, childOf, featureIndices,
+  LAZY, think, analyze, searchMove, setWeights, setWeightsGz, setBook, bookLookup, bookCanon, decodeBook, clearTT, toBits, legalList, childOf, featureIndices,
   evalHand, evaluate: (a, b, c, d) => evaluate(a, b, c, d), search, solve, finalScore, pc,
   get nodes() { return nodes; }, set deadline(v) { deadline = v; },
   TUNE, MPC, get NINST() { return NINST; }, NEXT, get PS_V1() { return PS_V1; }, get PS_V2() { return PS_V2; }, get PHASE_SIZE() { return PHASE_SIZE; }, get PATTERNS() { return PATTERNS; }, get PATTERN_SET() { return PATTERN_SET; }, get WINFO() { return WINFO; }, get USE_EXT() { return USE_EXT; }, get NPHASE() { return NPHASE; }, useSet: k => setupPatterns(SETS[k], k), LEVELS, NLEVELS, SCALE,
@@ -1514,13 +1564,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API;
 if (typeof self !== 'undefined' && typeof self.postMessage === 'function' && typeof window === 'undefined' && typeof module === 'undefined') {
   // (2026-12-02) the page may send the weights as the gzip file (m.gz): unpacked here, and the messages that come meanwhile
   // (a search the page held until the weights were sent) wait for them, in order
-  const gunzip = gz => new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   let wPend = null, wWait = 0;
   const handle = (ev) => {
     const m = ev.data;
     wfix();
     if (m.type === 'weights' && m.gz) {
-      return gunzip(m.gz).then(buf => { setWeights(new Int16Array(buf), m.nphase); self.postMessage({ type: 'weightsLoaded' }); },
+      return setWeightsGz(m.gz, m.nphase).then(() => { self.postMessage({ type: 'weightsLoaded' }); },
         e => { self.postMessage({ type: 'weightsLoaded', failed: String(e && e.message || e) }); });
     }
     if (m.type === 'weights') {
