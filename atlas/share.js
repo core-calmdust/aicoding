@@ -170,13 +170,19 @@
     link = C.url(o.path || ''); text = `${o.game ? o.game + ' — ' : ''}${o.head}${o.sub ? ' (' + o.sub + ')' : ''} #${brand.replace(/[\s・]+/g, '')}`;
     el.innerHTML = `<div class="shp"><div class="shh"><b>${esc(X('h'))}</b><button type="button" class="shx" aria-label="×">×</button></div><div class="shimg"><span class="shld"></span></div><div class="shsns" role="group" aria-label="${esc(X('sns'))}">${snsRow()}</div><div class="sha"></div>${CFG.api && CFG.sitekey ? '<div class="shts"></div>' : ''}</div>`;
     el.querySelector('.shx').onclick = close;
+    // (2026-12-01) While the card's own link is on its way, the buttons that carry the link (the sites, 共有する, テキストをコピー) wait,
+    // dimmed: a tap then would post the game's page (atlas/s/<id>.html) and not the result card. They come back with the card's link,
+    // or with the game's page when the Worker can't be reached (at most ~10 s, longer only while Cloudflare's tick box is showing).
+    const P = el.querySelector('.shp'); let wait = !!(CFG.api && CFG.sitekey); P.classList.toggle('shw', wait);
     const hrefs = () => el.querySelectorAll('.shsn').forEach(a => { a.href = SNSURL[a.dataset.s](text, link); });
-    hrefs(); el.querySelectorAll('.shsn').forEach(a => { a.onclick = () => {   // (the tab opens by the link itself; on a PC the picture goes to the clipboard too, once it is drawn)
+    hrefs(); el.querySelectorAll('.shsn').forEach(a => { a.onclick = e => { if (wait) { e.preventDefault(); return; }   // (the tab opens by the link itself; on a PC the picture goes to the clipboard too, once it is drawn)
       if (blob && window.ClipboardItem && navigator.clipboard && navigator.clipboard.write && !matchMedia('(pointer: coarse)').matches) navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(() => C.toast && C.toast(X('snsT')), () => {}); }; }); requestAnimationFrame(() => el.classList.add('on'));
     blob = null; const my = ++seq;
     let cv; try { cv = await draw(o); } catch (e) { close(); return; }
     blob = await new Promise(r => cv.toBlob(r, 'image/png')); if (!blob) { close(); return; }
-    if (CFG.api && CFG.sitekey) send(cv, o, el, my).then(u => { if (u && my === seq) { link = u; hrefs(); } }, () => {});   // (the card's own link, when the Worker answers)
+    const ready = () => { if (my !== seq || !wait) return; wait = false; P.classList.remove('shw'); };
+    const late = () => { if (my !== seq || !wait) return; if (el.querySelector('.shts.on')) setTimeout(late, 2000); else ready(); };
+    if (wait) { send(cv, o, el, my).then(u => { if (u && my === seq) { link = u; hrefs(); } ready(); }, ready); setTimeout(late, 10000); }   // (the card's own link, when the Worker answers)
     const im = new Image(); im.alt = text; im.src = URL.createObjectURL(blob); el.querySelector('.shimg').replaceChildren(im);
     let canFiles = false; try { canFiles = !!(navigator.canShare && navigator.canShare({ files: [file()] })); } catch (e) {}
     const coarse = matchMedia('(pointer: coarse)').matches, canCopy = !!(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write);
@@ -188,7 +194,7 @@
     const A = el.querySelector('.sha'); A.innerHTML = B.map(([k, l, c]) => `<button type="button" class="btn${c ? ' ' + c : ''}" data-k="${k}">${esc(l)}</button>`).join('');
     const toast = s => C.toast && C.toast(s);
     A.querySelectorAll('button').forEach(b => b.onclick = async () => {
-      const k = b.dataset.k;
+      const k = b.dataset.k; if (wait && (k === 'share' || k === 'copyT')) return;
       try {
         if (k === 'share') await navigator.share({ files: [file()], text: text + '\n' + link });
         else if (k === 'save') { const a = document.createElement('a'); a.href = im.src; a.download = 'boardgame-atlas.png'; document.body.appendChild(a); a.click(); a.remove(); toast(X('saved')); }
