@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ひとふでライン — 音テーマの試聴と検査</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:20px;max-width:980px;color:#1d2a22}
+h1{font-size:20px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid #ddd;padding:6px 8px;text-align:start}
+button{font:inherit;padding:6px 12px;border-radius:10px;border:1px solid #bbb;background:#fff;cursor:pointer}
+canvas{display:block;width:240px;height:60px;background:#f6f8f7;border-radius:6px}
+.ok{color:#1d8a4a;font-weight:700}.ng{color:#c33;font-weight:700}
+</style></head><body>
+<h1>ひとふでライン — 音テーマ（ステージの色テーマと対）</h1>
+<p>各テーマの「なぞり（12本）」「クリア」を鳴らせます。「検査」は音を出さずに描画して、1打のスペクトルの山が基音の整数倍だけか（非整数倍音＝濁りがないか）と、なぞり12本の音量（RMS）を測ります。</p>
+<p><button id="all">全テーマを順に鳴らす</button> <button id="check">検査</button> <span id="sum"></span></p>
+<table><thead><tr><th>#</th><th>テーマ</th><th>調・音階</th><th>試聴</th><th>1打のスペクトル</th><th>非整数の山</th><th>音量</th></tr></thead><tbody id="rows"></tbody></table>
+<script src="../sound.js?v=dev"></script>
+<script>
+const S = window.HitoSound, T = S.themes, NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+const scName = t => t.sc.join() === '0,2,4,7,9' ? 'メジャー・ペンタ' : t.sc.join() === '0,3,5,7,10' ? 'マイナー・ペンタ' : 'ミクソリディアン・ペンタ';
+document.getElementById('rows').innerHTML = T.map((t, i) => `<tr><td>${i}</td><td>${t.k}</td><td>${NAMES[t.root % 12]} ${scName(t)}</td><td><button data-p="${i}">なぞり</button> <button data-c="${i}">クリア</button></td><td><canvas id="sp${i}" width="480" height="120"></canvas></td><td id="h${i}">—</td><td id="l${i}">—</td></tr>`).join('');
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function playStroke(i) { S.unlock(); S.setTheme(i); S.start(); for (let k = 0; k < 12; k++) { await wait(230); S.line(k, 12); } }
+async function playClear(i) { S.unlock(); S.setTheme(i); S.clear(12); }
+document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => playStroke(+b.dataset.p));
+document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => playClear(+b.dataset.c));
+document.getElementById('all').onclick = async () => { for (let i = 0; i < T.length; i++) { await playStroke(i); await wait(400); playClear(i); await wait(1400); } };
+// a plain DFT magnitude over 0–8 kHz (enough for the partials that matter: up to the 4th harmonic of the highest note)
+function spectrum(x, sr, n = 16384) {
+  const N = Math.min(n, x.length), w = new Float64Array(N); for (let i = 0; i < N; i++) w[i] = x[i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (N - 1)));
+  const df = sr / N, kmax = Math.floor(8000 / df), mag = new Float64Array(kmax);
+  for (let k = 1; k < kmax; k++) { let re = 0, im = 0; const a = 2 * Math.PI * k / N; for (let i = 0; i < N; i += 1) { re += w[i] * Math.cos(a * i); im -= w[i] * Math.sin(a * i); } mag[k] = Math.hypot(re, im); }
+  return { mag, df };
+}
+function peaks(mag, df, rel = 0.01) {   // local maxima above 1 % (−40 dB) of the largest
+  let mx = 0; for (const v of mag) mx = Math.max(mx, v);
+  const out = []; for (let k = 2; k < mag.length - 2; k++) if (mag[k] > rel * mx && mag[k] >= mag[k - 1] && mag[k] >= mag[k + 1] && mag[k] >= mag[k - 2] && mag[k] >= mag[k + 2]) out.push({ f: k * df, a: mag[k] / mx });
+  return out;
+}
+window.runCheck = async () => {
+  const res = []; let worst = 0;
+  for (let i = 0; i < T.length; i++) {
+    const n = await S.render(i, 'note'), { mag, df } = spectrum(n.data.subarray(441), n.sr), P = peaks(mag, df);
+    const bad = P.filter(p => { const r = p.f / n.f0, d = Math.abs(r - Math.round(r)); return Math.round(r) < 1 || d * n.f0 > df * 2.5; });
+    const cv = document.getElementById('sp' + i), c = cv.getContext('2d'); c.clearRect(0, 0, 480, 120); let mx = 0; for (const v of mag) mx = Math.max(mx, v);
+    c.strokeStyle = '#2fbf63'; c.beginPath(); for (let k = 0; k < mag.length; k++) { const x = k / mag.length * 480, y = 118 - Math.max(0, 20 * Math.log10(mag[k] / mx + 1e-9) + 60) / 60 * 114; k ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();
+    for (let h = 1; h * n.f0 < 8000; h++) { const x = h * n.f0 / 8000 * 480; c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(x, 0, 1, 120); }
+    const st = await S.render(i, 'stroke'); let e = 0; for (const v of st.data) e += v * v; const db = 10 * Math.log10(e / st.data.length + 1e-12);
+    document.getElementById('h' + i).innerHTML = bad.length ? `<span class="ng">${bad.length}（${bad.slice(0, 3).map(p => p.f.toFixed(0) + 'Hz').join(', ')}）</span>` : '<span class="ok">0</span>';
+    res.push({ k: T[i].k, peaks: P.length, inharmonic: bad.length, db });
+    worst = Math.max(worst, bad.length);
+  }
+  const dbs = res.map(r => r.db), mean = dbs.reduce((a, b) => a + b, 0) / dbs.length;
+  res.forEach((r, i) => { r.dev = r.db - mean; document.getElementById('l' + i).textContent = (r.dev >= 0 ? '+' : '') + r.dev.toFixed(1) + ' dB'; });
+  const spread = Math.max(...dbs) - Math.min(...dbs);
+  document.getElementById('sum').innerHTML = `非整数の山：${worst ? '<span class="ng">あり</span>' : '<span class="ok">なし</span>'}・音量の幅 ${spread.toFixed(1)} dB`;
+  return { res, spread };
+};
+document.getElementById('check').onclick = () => window.runCheck();
+</script>
+</body></html>

@@ -16,22 +16,28 @@ function hex2rgb(h) { h = h.replace('#', ''); if (h.length === 3) h = h.split(''
 const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
-// ---------------------------------------------------------- the ink's journey (2026-12-01 ユーザー「書き進めるにつれて色が変わる演出」)
-// Each theme has its own path of colours, set as OKLCH stops (perceptual lightness L, chroma C, hue h): the ink starts soft and
-// light and deepens as the figure fills — lightness falls steadily from first line to last, so the progress reads even without hue
-// (colour-vision differences, greyscale). The hue moves only along the theme's own family (a leaf greening into deep pine, blossom
-// into plum, a lagoon into the deep sea …), never a rainbow, and stays clear of the theme's two colour-change inks (pot1/pot2).
-// Light themes: every colour keeps ≥3:1 against the board (tools/test.js checks it); night: bright inks on the dark board.
-// A level shifts the hue a little (shift(lv)): each level is its own light within the theme's world.
-const JOURNEY = {
-  leaf:   [[.64, .155, 138], [.61, .165, 150], [.57, .15, 160], [.49, .12, 172], [.41, .09, 182]],
-  sakura: [[.655, .135, 6], [.60, .17, 2], [.56, .19, -4], [.48, .17, -14], [.40, .14, -24]],
-  ocean:  [[.635, .11, 226], [.60, .14, 241], [.54, .16, 252], [.46, .15, 260], [.38, .13, 266]],
-  sumi:   [[.62, .022, 70], [.51, .018, 62], [.40, .014, 55], [.29, .011, 48], [.19, .008, 40]],
-  citrus: [[.665, .16, 64], [.63, .175, 53], [.60, .18, 44], [.54, .18, 33], [.47, .16, 24]],
-  night:  [[.84, .12, 168], [.82, .11, 192], [.79, .11, 222], [.76, .12, 256], [.74, .13, 286]],
-};
-const shiftOf = lv => lv == null || lv < 0 ? 0 : [0, 7, -6, 12, -10, 4][lv % 6] * (lv >= 6 ? 1 : .8);
+// ---------------------------------------------------------- the ink's colour themes (2026-12-02 ユーザー「派手に色が変わる」「ステージによってテーマが変わる」)
+// Every stage has a colour theme (PALETTES, 10 of them, given by the stage's number so that two stages in a row never share one);
+// inside a stroke the ink jumps through the theme's 4 colours — each colour holds for a stretch, then turns quickly to the next
+// (and the board flashes at the turn). Colours as OKLCH stops [lightness, chroma, hue]; chroma is lowered where sRGB can't show
+// it. On the light boards every line also gets a darker edge of its own colour (visible even for lemon on white: tools/test.js
+// checks the edge at ≥3:1); on the night board the colours are lifted to stay bright.
+const PALETTES = [
+  { k: 'mint',     s: [[.82, .13, 165], [.72, .13, 238], [.72, .17, 355], [.90, .17, 100]] },
+  { k: 'ocean',    s: [[.80, .11, 225], [.62, .18, 262], [.58, .20, 300], [.63, .24, 340]] },
+  { k: 'sunset',   s: [[.77, .17, 62], [.66, .19, 28], [.58, .22, 356], [.87, .16, 92]] },
+  { k: 'forest',   s: [[.72, .19, 142], [.74, .15, 88], [.60, .11, 195], [.89, .20, 125]] },
+  { k: 'candy',    s: [[.74, .17, 350], [.68, .15, 300], [.82, .12, 195], [.83, .12, 58]] },
+  { k: 'berry',    s: [[.58, .21, 12], [.50, .18, 332], [.60, .18, 296], [.78, .12, 355]] },
+  { k: 'aurora',   s: [[.80, .17, 155], [.80, .12, 200], [.56, .18, 276], [.66, .24, 336]] },
+  { k: 'citrus',   s: [[.91, .17, 105], [.74, .21, 150], [.72, .19, 58], [.60, .22, 12]] },
+  { k: 'tropical', s: [[.76, .13, 190], [.76, .19, 145], [.88, .17, 95], [.66, .24, 355]] },
+  { k: 'twilight', s: [[.70, .13, 270], [.56, .19, 306], [.68, .17, 10], [.80, .16, 70]] },
+];
+const PAL_OF_THEME = { leaf: 3, sakura: 4, ocean: 1, sumi: 9, citrus: 7, night: 6 };
+// stage g (0-based over all levels): consecutive numbers step 3 or 4 through the 10 themes — never the same twice in a row
+const palOfStage = g => (g * 3 + Math.floor(g / 10)) % PALETTES.length;
+const palOfDaily = (date, tier) => { let h = 7; for (const ch of String(date)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return (h + { e: 0, m: 3, h: 7 }[tier]) % PALETTES.length; };
 function oklch2rgb(L, Cc, h) {
   const hr = h * Math.PI / 180;
   for (let c = Cc; c >= 0; c -= .004) {   // keep inside sRGB: lower the chroma until it fits
@@ -42,15 +48,28 @@ function oklch2rgb(L, Cc, h) {
     if (lin.every(v => v >= -.0005 && v <= 1.0005) || c <= 0) return lin.map(v => { v = clamp(v, 0, 1); return 255 * (v <= .0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - .055); });
   }
 }
-// 65 samples along the theme's journey (with the level's hue shift): lut[0] the first line's colour … lut[64] the finished figure's
-function journey(theme, lv) {
-  const S = JOURNEY[theme] || JOURNEY.leaf, d = theme === 'sumi' ? 0 : shiftOf(lv), out = [];
-  for (let i = 0; i <= 64; i++) { const x = i / 64 * (S.length - 1), j = Math.min(S.length - 2, Math.floor(x)), f = x - j, a = S[j], b = S[j + 1];
-    // smooth between stops (no kinks where two stops meet)
-    const g = f * f * (3 - 2 * f) * .35 + f * .65;
-    out.push(oklch2rgb(a[0] + (b[0] - a[0]) * g, a[1] + (b[1] - a[1]) * g, a[2] + (b[2] - a[2]) * g + d)); }
+// 65 samples along the theme (lut[0] the first line … lut[64] the finished figure); the colour holds, then turns: within each
+// stretch between two stops the change happens in its middle third. dark: the night board (lightness lifted to ≥ .74)
+const ZONES = 4;
+function journey(theme, pal) {
+  const P = PALETTES[pal != null && pal >= 0 ? pal % PALETTES.length : (PAL_OF_THEME[theme] || 0)], dark = (THEMES[theme] || {}).dark, S = P.s, out = [];
+  for (let i = 0; i <= 64; i++) {
+    const x = i / 64 * ZONES, z = Math.min(ZONES - 1, Math.floor(x)), f = x - z;
+    // zone z shows stop z; in the last third of the zone it turns towards stop z+1 (the last zone holds the last colour)
+    let a = S[Math.min(z, S.length - 1)], b = S[Math.min(z + 1, S.length - 1)], g = clamp((f - .62) / .38, 0, 1); g = g * g * (3 - 2 * g);
+    if (z === ZONES - 1) { b = a; g = 0; }
+    let L = a[0] + (b[0] - a[0]) * g, C = a[1] + (b[1] - a[1]) * g, dh = ((b[2] - a[2] + 540) % 360) - 180, h = a[2] + dh * g;
+    if (dark) L = Math.max(L, .62);   // the night board: the deep colours lifted just enough to glow, the vivid ones kept as they are   // the night board: every colour bright, the steps between them kept
+    out.push(oklch2rgb(L, C, h));
+  }
   return out;
 }
+// the darker edge drawn under a line on the light boards (the same hue, lightness lowered)
+function edgeOf(c) {
+  const lin = c.map(v => { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); });
+  const k = .58; return lin.map(v => { v *= k; return 255 * (v <= .0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - .055); }).map((v, i) => v * .55 + [16, 28, 24][i] * .45);
+}
+const zoneOf = p => Math.min(ZONES - 1, Math.floor(clamp(p, 0, 1) * ZONES - 1e-9));
 const lutAt = (lut, p) => { const x = clamp(p, 0, 1) * 64, i = Math.min(63, Math.floor(x)); return mix(lut[i], lut[i + 1], x - i); };
 
 // themes: page colours live in CSS; these are the board's
@@ -65,8 +84,10 @@ const THEMES = {
 
 function create(cv, opts = {}) {
   const ctx = cv.getContext('2d', { desynchronized: true, alpha: true }) || cv.getContext('2d');
-  let tName = THEMES[opts.theme] ? opts.theme : 'leaf', T = THEMES[tName], C = {}, LV = opts.level == null ? -1 : opts.level, LUT = null;
-  const setColors = () => { C = {}; for (const k in T) if (typeof T[k] === 'string') C[k] = hex2rgb(T[k]); LUT = journey(tName, LV); };
+  let tName = THEMES[opts.theme] ? opts.theme : 'leaf', T = THEMES[tName], C = {}, LV = opts.pal == null ? -1 : opts.pal, LUT = null;
+  const setColors = () => { C = {}; for (const k in T) if (typeof T[k] === 'string') C[k] = hex2rgb(T[k]); LUT = journey(tName, LV);
+    // the points take the stage's first colour (a little deeper on the light boards, so they stay clear on white)
+    if (LV >= 0) { C.node = T.dark ? LUT[0] : mix(LUT[0], edgeOf(LUT[0]), .4); C.glow = C.node; } };
   // 'trail': each line keeps the colour of the moment it was drawn (the figure shows the journey) · 'whole': every line takes the
   // current colour (kept for comparison — tools/frames.js --dye whole; the trail was chosen, see claude/hitofude-spec.md)
   const DYE = opts.dye || 'trail';
@@ -196,7 +217,7 @@ function create(cv, opts = {}) {
   }
   function recolor() { if (P) { st.path.forEach((m, i) => setLane(lanes[m.e][m.pass - 1], i, m.ink)); setTint(st.path.length / P.total); } kick(); }
   function setTheme(name) { tName = THEMES[name] ? name : 'leaf'; T = THEMES[tName]; setColors(); recolor(); }
-  function setLevel(lv) { LV = lv == null ? -1 : lv; setColors(); recolor(); }
+  function setPalette(k) { LV = k == null ? -1 : k; setColors(); recolor(); }
 
   // ---------------------------------------------------------- actions
   function commit(k, fromT) {
@@ -207,6 +228,8 @@ function create(cv, opts = {}) {
     arrive(m.to, i + 1);
     if (opts.sound) opts.sound.line(i, P.total);
     setTint((i + 1) / P.total);
+    // the ink turned to the next colour of the theme: a flash at the pen and a wide ring in the new colour
+    if (!m.ink && zoneOf((i + 1) / P.total) > zoneOf(i / P.total)) zoneFlash(m.to, (i + 1) / P.total);
     hap(9);
     deadFx = null;
     if (opts.onMove) opts.onMove(st, { type: 'line', k });
@@ -224,6 +247,14 @@ function create(cv, opts = {}) {
     const n = (opts.mini ? 3 : 5) + (pr > .66 && !opts.mini ? 2 : 0), a0 = Math.random() * Math.PI * 2;
     for (let j = 0; j < n; j++) { const a = a0 + j * Math.PI * 2 / n + (Math.random() - .5) * .6, sp = LW * (2.6 + Math.random() * 1.6); fx.push({ k: 'drop', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t0: now(), dur: 300 + Math.random() * 120, r: LW * (.17 + Math.random() * .12), col }); }
     nodeFx[v] = { t0: now() };
+  }
+  function zoneFlash(v, p) {
+    const [x, y] = X(P.nodes[v]), col = progCol(Math.min(1, p + .02)), z = zoneOf(p);
+    fx.push({ k: 'flash', x, y, t0: now(), dur: 520, col });
+    fx.push({ k: 'ripple', x, y, t0: now() + 40, dur: 820, col, r0: NR * 1.5, r1: Math.max(unit * 1.6, LW * 11), w: LW * .9 });
+    if (opts.sound && opts.sound.shift) opts.sound.shift(z);
+    setTint(p, T.dark ? .12 : .08); setTimeout(() => { if (!cleared && P) setTint(st.path.length / P.total); }, 420);
+    hap([6, 30, 10]);
   }
   function back() {
     const m = HE.undo(P, st); if (!m) return null;
@@ -432,7 +463,8 @@ function create(cv, opts = {}) {
         if (DYE === 'whole' && !L.ink) { c0 = c1 = progCol(st.path.length / P.total); }
         const gk = c0.join() + c1.join() + L.from + geoV;
         if (L.gk !== gk) { L.gk = gk; const a = pointAt(g, L.from, E, 0), b = pointAt(g, L.from, E, 1), G = (al, wh) => { const gr = ctx.createLinearGradient(a[0], a[1], b[0], b[1]); gr.addColorStop(0, rgb(wh ? mix(c0, [255, 255, 255], wh) : c0, al)); gr.addColorStop(1, rgb(wh ? mix(c1, [255, 255, 255], wh) : c1, al)); return gr; };
-          L.G = { ink: G(1), sh: G(.16), rim: G(.1), rimW: G(.18), glow: G(.22), hl: G(.32, .55) }; }
+          L.G = { ink: G(1), sh: G(.16), rim: G(.1), rimW: G(.18), glow: G(.22), hl: G(.32, .55) };
+          const ge = ctx.createLinearGradient(a[0], a[1], b[0], b[1]); ge.addColorStop(0, rgb(L.ink ? edgeOf(L.col) : edgeOf(c0))); ge.addColorStop(1, rgb(edgeOf(c1))); L.G.edge = ge; }
         // fresh ink is wet and light, and settles to its colour
         const wet = L.born ? clamp(1 - (t - L.born) / 650, 0, 1) : 0; if (wet > 0) busy = true; else L.born = 0;
         // soft shadow, the ink, and a wet highlight down its middle
@@ -440,11 +472,13 @@ function create(cv, opts = {}) {
           // a soft rim where the ink soaks into the paper (wider while it is wet)
           strokePts(pts); ctx.strokeStyle = wet > .5 ? L.G.rimW : L.G.rim; ctx.lineWidth = w * (1.42 + .25 * wet); ctx.stroke(); }
         else { strokePts(pts); ctx.strokeStyle = L.G.glow; ctx.lineWidth = w * 2.4; ctx.stroke(); }
+        // a darker edge of the line's own colour (light boards): lemon and mint stay clear on white
+        if (!T.dark) { strokePts(pts); ctx.strokeStyle = L.G.edge; ctx.lineWidth = w * 1.2; ctx.stroke(); }
         strokePts(pts); ctx.strokeStyle = L.G.ink; ctx.lineWidth = w; ctx.stroke();
         if (wet > 0) { ctx.strokeStyle = `rgba(255,255,255,${.28 * wet})`; ctx.stroke(); }
         // the clear: the figure takes the journey's last colour, line by line behind the running bead
-        if (dyeFx) { const n = st.path.length, a = clamp((t - dyeFx.t0) / dyeFx.dur, 0, 1), pos = ease.inOut(a) * n, d = clamp((pos - (L.i || 0)) * 1.2, 0, 1);
-          if (d > 0) { ctx.strokeStyle = rgb(L.ink ? L.col : dyeFx.col, d * (L.ink ? 0 : 1)); ctx.stroke(); } if (a < 1) busy = true; }
+        // (the clear no longer dyes the figure in one colour: every line keeps its own, the finished figure is many-coloured)
+        if (dyeFx && t - dyeFx.t0 < dyeFx.dur) busy = true;
         strokePts(pts); ctx.strokeStyle = L.G.hl; ctx.lineWidth = w * .3; ctx.stroke();
         // colour-change ink carries its glyph along the line (● for the first ink, ◆ for the second), so it never depends on hue alone
         if (L.ink && L.p > .05) { const gl = g.len * L.p, n = Math.max(1, Math.floor(gl / (LW * 4.2))); ctx.fillStyle = 'rgba(255,255,255,.88)';
@@ -524,6 +558,11 @@ function create(cv, opts = {}) {
       const f = fx[i]; if (f.k === 'pull') continue;
       const a = (t - f.t0) / f.dur; if (a < 0) { busy = true; continue; } if (a >= 1) { fx.splice(i, 1); continue; } busy = true;
       if (f.k === 'ripple') { const e = ease.out3(a), r = f.r0 + (f.r1 - f.r0) * e; ctx.beginPath(); ctx.arc(f.x, f.y, Math.max(.1, r), 0, 7); ctx.strokeStyle = rgb(f.col, (f.inward ? .5 : .55) * (1 - a)); ctx.lineWidth = Math.max(.5, f.w * (1 - a * .7)); ctx.stroke(); }
+      else if (f.k === 'flash') {   // a burst of light in the new colour, quick in and out
+        const e = Math.sin(Math.PI * Math.min(1, a * 1.4)), R = Math.max(unit * 1.3, LW * 9) * (.6 + .5 * ease.out3(a));
+        ctx.save(); ctx.globalCompositeOperation = T.dark ? 'lighter' : 'source-over';
+        const gr = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, R); gr.addColorStop(0, rgb(mix(f.col, [255, 255, 255], .55), .75 * e)); gr.addColorStop(.35, rgb(f.col, .35 * e)); gr.addColorStop(1, rgb(f.col, 0));
+        ctx.beginPath(); ctx.arc(f.x, f.y, R, 0, 7); ctx.fillStyle = gr; ctx.fill(); ctx.restore(); }
       else if (f.k === 'drop') { const e = ease.out3(a), x = f.x + f.vx * e * 3.2, y = f.y + f.vy * e * 3.2; ctx.beginPath(); ctx.arc(x, y, f.r * (1 - a * .6), 0, 7); ctx.fillStyle = rgb(f.col, .8 * (1 - a)); ctx.fill(); }
       else if (f.k === 'sweep') {
         // a bright bead running the whole stroke in the order it was drawn
@@ -541,7 +580,7 @@ function create(cv, opts = {}) {
         ctx.save(); ctx.globalCompositeOperation = T.dark ? 'lighter' : 'source-over';
         const fc = dyeFx ? dyeFx.col : C.ink1;
         st.path.forEach(m => { const E = P.edges[m.e], gg = geo[m.e].lanes[m.pass - 1], L = lanes[m.e][m.pass - 1]; strokePts(gg.pts);
-          ctx.strokeStyle = rgb(mix(L.ink ? L.col : fc, [255, 255, 255], .35), .28 * g); ctx.lineWidth = LW * (1.6 + 3.2 * g); ctx.stroke();
+          ctx.strokeStyle = rgb(mix(L.col, [255, 255, 255], .35), .28 * g); ctx.lineWidth = LW * (1.6 + 3.2 * g); ctx.stroke();
           strokePts(gg.pts); ctx.strokeStyle = rgb([255, 255, 255], .5 * g); ctx.lineWidth = LW * .55; ctx.stroke(); });
         ctx.restore();
       }
@@ -554,9 +593,9 @@ function create(cv, opts = {}) {
 
   const ro = window.ResizeObserver ? new ResizeObserver(() => { if (P) { layout(); kick(); } }) : null; if (ro) ro.observe(cv);
   return {
-    load, undo, reset, setTheme, setLevel, get level() { return LV; }, progCol, showHint, kick, frames, latency: () => lat.slice(), handlerLatency: () => hlat.slice(), clearStats() { lat.length = 0; frameT.length = 0; hlat.length = 0; },
+    load, undo, reset, setTheme, setPalette, get palette() { return LV; }, progCol, showHint, kick, frames, latency: () => lat.slice(), handlerLatency: () => hlat.slice(), clearStats() { lat.length = 0; frameT.length = 0; hlat.length = 0; },
     resize() { if (P) { layout(); kick(); } },
-    get state() { return st; }, get puzzle() { return P; }, get cleared() { return cleared; },
+    get state() { return st; }, get puzzle() { return P; }, get cleared() { return cleared; }, get penActive() { return !!pen; },
     set frozen(v) { frozen = v; }, get frozen() { return frozen; },
     // tests and the rules tour: where a point is on screen
     nodeXY(i) { const r = cv.getBoundingClientRect(), [x, y] = X(P.nodes[i]); return [r.left + x, r.top + y]; },
@@ -599,9 +638,9 @@ function thumb(cv, P, theme, o = {}) {
     while (q.length) { const v = q.shift(); P.adj[v].forEach(k => { if (!ord.has(k)) { ord.set(k, i++); inked.add(k); } const w = P.edges[k].a === v ? P.edges[k].b : P.edges[k].a; if (!seen.has(w)) { seen.add(w); q.push(w); } }); }
     P.edges.forEach((E, k) => { if (!ord.has(k)) { ord.set(k, i++); inked.add(k); } });
   } else if (o.ink) { const sol = HE.solve(P, { budget: 30000 }); if (sol) { tot = sol.path.length; sol.path.slice(0, Math.round(sol.path.length * o.ink)).forEach((m, i) => { inked.add(m.e); ord.set(m.e, i); }); } }
-  const lut = journey(THEMES[theme] ? theme : 'leaf', o.level);
+  const lut = journey(THEMES[theme] ? theme : 'leaf', o.pal);
   P.edges.forEach((E, k) => { path(E); c.strokeStyle = inked.has(k) ? rgb(lutAt(lut, ((ord.has(k) ? ord.get(k) : k) + 1) / Math.max(1, tot))) : (E.col ? (E.col === 1 ? T.pot1 : T.pot2) + '88' : T.line); c.lineWidth = inked.has(k) ? lw * 1.35 : lw; c.stroke(); });
   P.nodes.forEach((p, i) => { if (!P.deg[i]) return; const [x, y] = X(p); c.beginPath(); c.arc(x, y, lw * (P.pot[i] ? 1.6 : 1.05), 0, 7); c.fillStyle = P.pot[i] ? (P.pot[i] === 1 ? T.pot1 : T.pot2) : T.node; c.fill(); });
 }
-window.HitoBoard = { create, THEMES, thumb, journey, JOURNEY, lutAt };
+window.HitoBoard = { create, THEMES, thumb, journey, PALETTES, palOfStage, palOfDaily, lutAt, edgeOf, ZONES };
 })();

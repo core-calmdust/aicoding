@@ -3,7 +3,7 @@
 import sys, os
 from PIL import Image, ImageDraw
 d = sys.argv[1]; out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(d, 'sheet.png')
-tags = ['p00', 'p25', 'p50', 'p50-half', 'p50-rewound', 'p75', 'p95', 'clear300', 'clear800', 'clear1300']
+tags = ['p00', 'turn1', 'p25', 'p50', 'p50-half', 'p50-rewound', 'turn2', 'p75', 'turn3', 'p95', 'clear300', 'clear1300']
 themes = [t for t in ['leaf', 'sakura', 'ocean', 'sumi', 'citrus', 'night'] if os.path.exists(os.path.join(d, t + '-p00.png'))]
 w, h = 260, 400
 S = Image.new('RGB', (w * len(tags) + 90, h * len(themes) + 30), 'white'); g = ImageDraw.Draw(S)

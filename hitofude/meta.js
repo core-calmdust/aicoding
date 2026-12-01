@@ -70,9 +70,7 @@ function extraAch() {
   // month medals: one per month and kind; the colour can rise later (the difference is paid then)
   const months = new Set(Object.keys(DD().days).map(s => s.slice(0, 7)));
   for (const ym of [...months].sort()) { const mb = monthMedals(ym); for (const k of ['3', '7', 'all']) if (mb[k]) { const tier = Math.min(3, mb[k] - 1 + (k === 'all' ? 1 : 0)); add('k', 'mo' + ym + ':' + k, true, tier, k === 'all' ? 'cal' : 'k', fmtMonth(ym) + ' · ' + t('m.' + k), null, null); A[A.length - 1].month = true; } }
-  // the ★ ranking: best place reached (one-time, GE.rankRew)
-  const br = D.bestRank || 0;
-  [[50, 0], [10, 1], [3, 2], [1, 3]].forEach(([n, tier]) => add('s', 'rk' + n, br && br <= n, tier, 'rk', t(n === 1 ? 'a.rk1' : 'a.rkN', { n }), br && br <= n ? 1 : 0, 1, GE ? GE.rankRew(n) : 0));
+  // (the ★-ranking achievements were retired on 2026-12-02 — few players yet; retireRankAch pays what was still owed)
   // the collection (the shared book, counted here; paid by this game)
   if (ok) {
     const om = ownedMap(), own = bookList().filter(i => om[i]).length, tot = bookList().length;
@@ -85,8 +83,18 @@ function extraAch() {
   return A;
 }
 
+/* (2026-12-02 ユーザー「ランキングに絡む実績はまだユーザーが少ないので無くして」) the ★-ranking achievements (top 50 / 10 / 3 / 1) are
+   gone; a player who had reached one and not claimed it gets its coins once, now (nothing already paid is taken back) */
+function retireRankAch() {
+  const D = DB(); if (D.rkRetired) return; D.rkRetired = 1;
+  const br = D.bestRank || 0; let n = 0;
+  if (br && GE) [50, 10, 3, 1].forEach(k => { const id = 'rk' + k; if (br <= k && !D.claim[id]) { const c = GE.rankRew(k); n += c; D.claim[id] = c; } });
+  save(); if (n > 0) { earn(n); setTimeout(() => toast(t('a.coinGot', { n: fmtN(n) })), 1200); }
+}
+retireRankAch();
+
 /* ---------------- titles (称号): unlocked by achievements; the player picks one ---------------- */
-const TITLES = [['sprout', null], ['line10', 'c10'], ['star150', 's150'], ['lv1', 'l1'], ['daily7', 'd7'], ['streak7', 'k7'], ['clean60', 'p60'], ['line120', 'c120'], ['lv12', 'l12'], ['collector', 'ic60'], ['star1000', 's1000'], ['streak30', 'k30'], ['champ', 'rk1'], ['master', 'l24']];
+const TITLES = [['sprout', null], ['line10', 'c10'], ['star150', 's150'], ['lv1', 'l1'], ['daily7', 'd7'], ['streak7', 'k7'], ['clean60', 'p60'], ['line120', 'c120'], ['lv12', 'l12'], ['collector', 'ic60'], ['star1000', 's1000'], ['streak30', 'k30'], ['master', 'l24']];
 function titleOpen(k, A) { const [, a] = TITLES.find(x => x[0] === k) || []; if (!a) return true; const x = (A || C.achList()).find(y => y.id === a); return !!(x && x.done); }
 function titleNow() { const A = C.achList(); if (DB().title && titleOpen(DB().title, A)) return DB().title; let best = 'sprout'; for (const [k] of TITLES) if (titleOpen(k, A)) best = k; return best; }
 function openTitles() {
