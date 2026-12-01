@@ -704,6 +704,39 @@ body.sskd[data-screen=home] .top .series{color:rgba(255,255,255,.85)}
 body.sskon:not(.sskd)[data-screen=home] .top .series,body.sskon:not(.sskd)[data-screen=home] .logo,body.sskon:not(.sskd)[data-screen=home] .sech h2{color:#1d2a22}
 body.sskon:not(.sskd)[data-screen=home] .top .series{color:#4a5a50}
 body.sskon[data-screen=home] .top .ib{box-shadow:0 2px 8px rgba(0,0,0,.12)}
+/* the stage's colour theme (board.js PALETTES): a chip in the board's corner, sliding in with each new stage */
+.ppal{position:absolute;top:8px;inset-inline-start:10px;z-index:4;display:flex;align-items:center;gap:7px;padding:4px 11px 4px 6px;border-radius:999px;background:color-mix(in srgb,var(--card) 82%,transparent);box-shadow:0 1px 4px rgba(0,0,0,.08);font-size:12.5px;font-weight:800;color:var(--mute);pointer-events:none;opacity:0}
+.ppal i{width:34px;height:12px;border-radius:999px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.ppal.in{animation:palIn .6s cubic-bezier(.2,1.4,.4,1) .15s both}
+@keyframes palIn{from{opacity:0;transform:translateY(-8px) scale(.9)}to{opacity:1;transform:none}}
+/* phones: the title sits under the round header buttons, never beneath them (2026-12-02 ユーザーのスクリーンショット) */
+@media (max-width:760px){
+  .top .brand{padding-top:2px}
+  .top .series{display:block;max-width:calc(100vw - 218px);line-height:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .top .logo{margin-top:6px}
+}
+.pact .ls{display:none}.pact.short .lf{display:none}.pact.short .ls{display:inline}
+.pact.tight{gap:4px!important}.pact.tight .btn{padding-inline:8px!important;font-size:12.5px}.pact.tight .coinpill{padding-inline-end:9px}.pact.tight .coinpill b{font-size:14px}
+/* the clear card always fits the screen (2026-12-02 iPhone: the top of the LEVEL complete card was cut off): its height is capped
+   by the visible height minus the notch / toolbars and the controls below; what does not fit scrolls inside the card. Short screens
+   get a more compact card (the twenty figures in two rows, smaller title and stars). */
+.clearov{padding-top:max(10px,env(safe-area-inset-top))}
+.cbox{max-height:calc(100vh - max(10px,env(safe-area-inset-top)) - 84px - env(safe-area-inset-bottom));max-height:calc(100dvh - max(10px,env(safe-area-inset-top)) - 84px - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.ccoin{flex-wrap:nowrap}.ccoin small{white-space:nowrap}
+@media (max-height:760px){
+  .cbox{padding:14px 16px 14px}
+  .ctitle{font-size:32px}.ctitle.long{font-size:clamp(20px,6vw,24px)}
+  .cstars{font-size:34px;margin:6px 0}
+  .cline b{font-size:23px}
+  .clv{max-width:none;margin:4px auto 2px}.clvg{grid-template-columns:repeat(10,1fr);gap:3px;padding:5px}.clvs{margin-top:4px}.clvs b{font-size:21px}
+  .ccoin{margin-top:6px;padding:6px 10px}.ccoin .coinpill{display:none}
+  .cact{margin-top:10px}.cnote,.cgain{margin-top:4px}
+}
+@media (max-height:600px){.cswash{display:none}.cline.sub{display:none}.ctitle{font-size:26px}.cstars{font-size:28px}}
+/* phones: the tabs live in the bottom bar, so the profile card needs its own gap above the first card (2026-12-02) */
+@media (max-width:760px){.hwrap>.prof{margin-bottom:14px}}
+@media (max-width:760px){.top .logo{font-size:clamp(20px,6.6vw,28px)}}
+@media (max-width:400px){.top .series{font-size:11px;letter-spacing:.02em;max-width:calc(100vw - 204px)}}
 /* one gacha for characters and skins (2026-12-02): a skin's card */
 .gcard.skin .ic img{width:100%;height:100%;object-fit:cover;border-radius:10px;display:block}
 .gcard .try{margin-top:4px;border:0;border-radius:10px;padding:4px 8px;font-size:12px;font-weight:700;background:rgba(91,106,191,.12);color:inherit;cursor:pointer;font-family:inherit}

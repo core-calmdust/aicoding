@@ -90,7 +90,7 @@ const SFX = (() => {
         master.connect(comp); comp.connect(C.destination); master.connect(rev); rev.connect(wet); wet.connect(comp);
         bus = master;
       }
-      if (C.state === 'suspended') C.resume(); return C;
+      if (C.state !== 'running' && C.state !== 'closed') C.resume().catch(() => {}); return C;   // also 'interrupted' (iOS, after another app)
     } catch (e) { return null; }
   };
   // a voice: partials [ratio, gain], an attack / decay envelope, optional pitch glide and a lowpass
