@@ -188,6 +188,11 @@ int main(int argc, char **argv) {
   { const char *lf = getenv("LINEAR");   /* LINEAR=<weights.bin, unpacked>: the linear evaluation of the site's 12-9 kyu levels instead of the net */
     if (lf) { FILE *w = fopen(lf, "rb"); if (!w) { fprintf(stderr, "LINEAR: no %s\n", lf); return 1; } fread(weights_ptr(), 2, NFEAT, w); fclose(w); nue_enable(0); tt_clear(); } }
   { const char *ps = getenv("PARAMS"); int k, v, q; while (ps && sscanf(ps, "%d=%d%n", &k, &v, &q) == 2) { set_param(k, v); ps += q; if (*ps == ',') ps++; } }   /* PARAMS="44=1,45=1": search parameters of our side, in every mode */
+  { const char *pw = getenv("PRIORW");   /* PRIORW=<file of floats>: the learned prior of quiet moves (engine.c P69) */
+    if (pw) { FILE *w = fopen(pw, "rb"); if (!w) { fprintf(stderr, "PRIORW: no %s\n", pw); return 1; } fread(prior_ptr(), 4, PRI_NW, w); fclose(w); prior_enable(1); } }
+#ifdef PRIOR_DUMP   /* PRIORDUMP=<file prefix>: samples for the learned prior of quiet moves (engine.c), one file per process */
+  { const char *pf = getenv("PRIORDUMP"); if (pf) { char fn[600]; snprintf(fn, sizeof fn, "%s.%d", pf, (int)getpid()); priorF = fopen(fn, "wb"); } }
+#endif
 #ifdef SEARCH_STATS
   if (!strcmp(argv[2], "stat2")) {   /* usimatch <net> stat2 <nodes> <file of move lists>: moves searched a node, by node type and depth (to set beside the same count in another engine) */
     int lim = atoi(argv[3]); FILE *f = fopen(argv[4], "r"); char ln[4096]; if (!f) return 1;
