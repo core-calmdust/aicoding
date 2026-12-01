@@ -968,3 +968,7 @@
 - 選択中のタブ・セグメントも黄色の塗りにしない：ルドーの `.seg button.on` は塗りをやめ、薄い真鍮色＋内側の線。ハーツの［ルールを見る］の線ボタンは金の線・金文字をやめ白の線。
 - 新しいゲームでも、ボタンの背景に黄色・金（色相およそ33〜62°の濃い色）を使わない。検査は「表示中のボタンの計算済み背景色に黄色系が0件」。
 - **大百科の紹介文・ヒストリアの抜け（2026-11-30）**：新しいゲームを大百科に入れたら、`atlas/i18n.js` の `about.<id>`（一覧の紹介）・`hist.<id>`（本日のゲームの短い歴史）、`atlas/gamelist-i18n.js` の `tl.<id>`（一覧の一言）を14言語でそろえ、ヒストリア（`atlas/historia/{s,14言語}/<id>.json`＋`historia.js` の IDS・GUIDE）も作る。この日に花札・ブレイクスルーの about/hist/tl、ダイヤモンドゲームの tl、グアンダン・花札・ダイヤモンドゲーム・ブレイクスルー・ドミノのヒストリアを追加。図の型 `diamond`（六芒星121穴・3陣）・`hanafuda`（光札、cs＝月）・`domino`（ts＝[[a,b],…]、ダブルは縦置き）を historia.js に追加。
+
+## フォントの読み込み（規定・2026-12-01）
+- Google Fonts の CSS は `fonts.googleapis.com` を直接 `<link>` しない。`shared/fonts/gf-<書体>.css` をリポジトリに置いて `<link href="../shared/fonts/gf-….css?v=1" rel="stylesheet">` で読む（Google に届かない地域や遅い回線で、ページが真っ白のまま待たされるのを防ぐ。CSS は自サイトなので `?v` でキャッシュされる）。フォント本体は今まで通り `fonts.gstatic.com`（`font-display: swap`）。
+- 新しい書体・太さを足すときは、ページに Google の `<link>` を書いてから `python3 tools/gfonts-local.py` を実行すると、CSS を保存してリンクを書き換える。JavaScript で後から足すリンク（ヒンディー語・アラビア語だけの書体など）は対象外。
