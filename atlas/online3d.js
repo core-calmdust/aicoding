@@ -25,6 +25,21 @@
   const GRACE = 3000;
   const ABANDON_MS = MOCK && +Q.get('abandon') > 0 ? +Q.get('abandon') : 45000;
   const ROOM_TTL = 10 * 60000, HIST_N = 50;
+  // ---- avatars (2026-12-01): the player's own avatar (the portal's 着せ替え: icon · bg · frame) is published with the name in
+  // profiles/<uid>.a as "icon|bg|frame" (ids only, at most 64 — the published rules' profiles/$uid/$other, no rules change);
+  // anyone's is read back and every id checked against the portal's items (atlas/art.js) — unknown ids fall back to the defaults
+  const AVK = ['icon', 'bg', 'frame'];
+  function myAv() {
+    try { const a = (window.Atlas && Atlas.load && Atlas.load().av) || {}; const s = AVK.map(k => /^[a-z0-9-]{1,24}$/.test(a[k] || '') ? a[k] : '').join('|'); return s !== '||' && s.length <= 64 ? s : ''; }
+    catch (e) { return ''; }
+  }
+  function avOf(s) {
+    const A = window.AtlasArt; if (typeof s !== 'string' || s.length > 64 || !A) return null;
+    const p = s.split('|'), o = {}; if (p.length !== 3) return null;
+    p.forEach((id, i) => { const it = id && A.byId(id); if (it && it.kind === AVK[i]) o[AVK[i]] = id; });
+    return Object.keys(o).length ? o : null;
+  }
+  const avHtml = (a, size) => window.AtlasArt && AtlasArt.avatar ? AtlasArt.avatar(a || {}, size || 24) : '';
   const LIVE_BEAT = 60000, LIVE_STALE = 180000, LEGACY_STALE = 3600000, PRES_GONE = 300000, SWEEP_MARGIN = 20000, PRES_BEAT = 60000, PRES_STALE = 150000;
   // per game: the game lengths offered online (record v = tc), the default
   const GAMES = { carrom: { V: ['b1', 'm25'], def: 'b1' }, crokinole: { V: ['r4', 'p100'], def: 'r4' }, botao: { V: ['m50', 'g3'], def: 'm50' }, domino: { V: ['d100', 'b100', 'f150'], def: 'd100', act: true } };   // (domino 2026-12-01: Draw / Block to 100, All Fives to 150 — a move, not a shot)   // (botao 2026-11-17: halves of 50 flicks / first to 3)
@@ -203,6 +218,21 @@
     const localName = () => { try { return localStorage.getItem(NAME_KEY) || ''; } catch (e) { return ''; } };
     function defaultName() { const n = localName(); if (n) return n; const d = 'Player' + Math.floor(1000 + Math.random() * 9000); try { localStorage.setItem(NAME_KEY, d); } catch (e) {} return d; }
     const cleanName = s => String(s || '').replace(/[\u0000-\u001f\u007f<>&"']/g, '').replace(/\s+/g, ' ').trim().slice(0, 16) || defaultName();
+    // the public profile (name + avatar): written only when it changed
+    let pubK = null, myA;   // (myA: the avatar as published — what the others see)
+    function pubProfile() {
+      if (!db || !uid || !profile) return;
+      const a = myAv(), v = a ? { n: profile.name, a } : { n: profile.name }, k = v.n + '|' + a;
+      myA = avOf(a);
+      if (k === pubK) return; pubK = k;
+      db.set('profiles/' + uid, v).catch(() => { pubK = null; });
+    }
+    const AVP = {}, AVR = {};   // a uid's avatar: the read (once per page), then the result
+    function avatarOf(u) {
+      if (!u || !db) return Promise.resolve(null);
+      if (u === uid) return Promise.resolve(myA !== undefined ? myA : avOf(myAv()));
+      return AVP[u] || (AVP[u] = db.get('profiles/' + u).then(p => (AVR[u] = avOf(p && p.a)), () => { delete AVP[u]; return null; }));
+    }
     async function loadProfile() {
       profile = await db.get('players/' + uid);
       if (!profile || typeof profile.rating !== 'number' || typeof profile.name !== 'string' || !profile.name) {
@@ -211,7 +241,7 @@
       }
       const ln = localName();
       if (ln && ln !== profile.name) { profile.name = ln; await db.update('players/' + uid, { name: ln }); }
-      db.set('profiles/' + uid, { n: profile.name }).catch(() => {});
+      pubProfile();
       cacheRt();
     }
     // the portal's card shows the online rating (atlas/app.js olNowTxt: '<game>-online-rt')
@@ -222,7 +252,7 @@
       if (!profile) return name;
       profile.name = name; if (presOn) db.update('presence/' + uid, { name }).catch(() => {});
       await db.update('players/' + uid, { name });
-      db.set('profiles/' + uid, { n: name }).catch(() => {});
+      pubProfile();
       return name;
     }
 
@@ -456,7 +486,7 @@
       get room() { return db ? room() : null; }, get secure() { return secure(); },
       now: () => (db ? db.now() : Date.now()), init, setName, cleanName, setPresence, enterLobby, leaveLobby, leave, createRoom, closeRoom, extendRoom, joinRoom, onRoom, watchRooms,
       watchGame, getGame: gid => db.get('games/' + gid), act, resign, claimTimeout, claimAbandon, dispute, winnerOf, sideNo, nextUid, applyResult, history, topPlayers,
-      presenceOf: u => db.get('presence/' + u), presLive, live, myK,
+      presenceOf: u => db.get('presence/' + u), presLive, live, myK, pubProfile, avatarOf, avKnown: u => u === uid ? (myA !== undefined ? myA : avOf(myAv())) : AVR[u],
       // the long messages of a game (dominoes' hidden deal, domino/mpgame.js): xs/<gid>/<i>, write-once, the game's players only
       perMove: !!GI.act, slot: (gid, i) => db.get('xs/' + gid + '/' + i), slotPut: (gid, i, d) => db.set('xs/' + gid + '/' + i, { u: uid, d }), slotsClear: gid => db.remove('xs/' + gid),
     };
@@ -475,6 +505,8 @@
     const m = {
       gid, me, net: N, get g() { return g; },
       names: [g0.bn || '?', g0.wn || '?'], ratings: [g0.br, g0.wr], k: +g0.k || 1, v: g0.v, rated: !!g0.rated,
+      // the two players' avatars (as names: 0 = b, 1 = w): avs[i] = { icon, bg, frame } | null (the defaults), av(i, size) = the SVG
+      avs: [N.avKnown(g0.b) || null, N.avKnown(g0.w) || null], av: (i, size) => avHtml(m.avs[i], size),
       get n() { return toks(g && g.moves).length; },
       shot: i => dec(toks(g && g.moves)[i]),
       payload() { try { return g && g.s ? JSON.parse(g.s) : null; } catch (e) { return null; } },
@@ -491,6 +523,7 @@
       async finish(own) { N.live.set(null); const r = m.result(); try { return await N.applyResult(gid, g, r ? r.s : 0, g.status === 'over' ? (g.why === 'bad' ? null : own) : undefined); } catch (e) { console.warn(e); return { rated: false, note: 'pending' }; } },
       stop() { stopped = true; clearInterval(claimT); off(); },
     };
+    m.avReady = Promise.all([g0.b, g0.w].map(u => N.avatarOf(u).catch(() => null))).then(a => { m.avs = a; });
     N.live.set(gid);
     const off = N.watchGame(gid, x => { if (stopped || !x) return; g = x; fns.forEach(f => { try { f(g); } catch (e) { console.warn(e); } }); });
     // the opponent's time: claim a timeout once it has run out (+ GRACE); gone from presence on its turn → abandonment
@@ -532,6 +565,7 @@
 .o3-ls>button{cursor:pointer;flex-direction:column;align-items:stretch;gap:0}.o3-ls>button:hover{border-color:var(--o3c,#c23a7a)}.o3-ls>button span{display:flex;justify-content:space-between;gap:8px}.o3-ls>button small{font-size:11.5px;color:#6a7088;font-weight:700}
 .o3-ls .me{border-color:var(--o3c,#c23a7a)}.o3-ls b{margin-left:auto;font-family:Fredoka,sans-serif;font-weight:600}.o3-ls .e{color:#8a8070;font-weight:700;font-size:12.5px;justify-content:center;background:transparent;border-style:dashed}
 .o3-ls .w{color:#1f9d55}.o3-ls .l{color:#e5533f}.o3-ls .dd{color:#8a8070}
+.o3-av{flex:none;display:inline-flex;width:24px;height:24px;font-style:normal}.o3-av svg{display:block;width:100%;height:100%}.o3-mav{width:48px;height:48px;margin-right:-4px}.o3-ls>button>span>.o3-av+span{margin-right:auto}.o3[dir=rtl] .o3-ls>button>span>.o3-av+span{margin-right:0;margin-left:auto}
 .o3-j{display:flex;gap:8px}.o3-j input{flex:1;min-width:0;font:inherit;font-size:16px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:8px 14px;border-radius:99px;border:2px solid #ead9b6;background:#fff;-webkit-user-select:text;user-select:text}
 .o3-k{display:grid;grid-template-columns:1fr 1fr;gap:8px}.o3-k button{font:inherit;text-align:left;padding:8px 10px;border-radius:14px;border:2px solid #ead9b6;background:#fff;cursor:pointer;color:#2b3044}.o3-k button b{display:block;font-size:14px;font-weight:900}.o3-k button small{display:block;font-size:11.5px;font-weight:700;color:#6a7088}.o3-k button.on{border-color:var(--o3c,#c23a7a);box-shadow:0 2px 0 var(--o3c,#c23a7a)}
 .o3-sp{flex:1}
@@ -549,7 +583,7 @@
 .o3-t{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:#2b3044;color:#fff;font-size:13.5px;font-weight:800;padding:8px 16px;border-radius:99px;pointer-events:none;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
 .o3[dir=rtl] .o3-ls b{margin-left:0;margin-right:auto}
 @media (max-width:760px){.o3{padding:8px;align-items:stretch}.o3-c{border-radius:20px}.o3-g{grid-template-columns:1fr;gap:10px}.o3-h{padding:12px 14px 0}.o3-h h2{font-size:19px}.o3-b{padding:10px 12px 14px}
-.o3-me{gap:10px;padding:8px 10px}.o3-me input{font-size:16px;padding:7px 12px}.o3-r b{font-size:32px}.o3-r em{display:none}.o3-ls{max-height:120px}.o3-f{padding:0 12px 12px}.o3-code{font-size:44px}}`;
+.o3-me{gap:10px;padding:8px 10px}.o3-mav{width:40px;height:40px}.o3-me input{font-size:16px;padding:7px 12px}.o3-r b{font-size:32px}.o3-r em{display:none}.o3-ls{max-height:120px}.o3-f{padding:0 12px 12px}.o3-code{font-size:44px}}`;
   function open(o) {
     const lang = o.lang || 'ja', T = (k, x) => tr(lang, k, x), N = net(o.game);
     if (!document.getElementById('o3Css')) { const c = document.createElement('style'); c.id = 'o3Css'; c.textContent = CSS; document.head.appendChild(c); }
@@ -578,7 +612,8 @@
         if (g.status !== 'play' || !N.sideNo(g, N.uid)) { N.live.set(null); render('menu'); return; }
         closed = true; clearInterval(tick); offRooms && offRooms(); offRoom && offRoom();
         el.classList.remove('on'); setTimeout(() => el.remove(), 200);
-        o.onStart(match(N, gid, g));
+        const m = match(N, gid, g);
+        Promise.race([m.avReady, new Promise(r => setTimeout(r, 1500))]).then(() => o.onStart(m));   // (the avatars on the table from the first frame; a slow read: the defaults until it comes)
       }).catch(e => { console.warn(e); render('error'); });
     }
     el.querySelector('.o3-x').onclick = () => close();
@@ -589,7 +624,10 @@
       if (!h.length) return '';
       return `<div class="o3-l">${esc(T('hist'))}</div><div class="o3-ls">${h.map(x => `<div><span class="${x.s === 1 ? 'w' : x.s === 0 ? 'l' : 'dd'}">${esc(T(x.s === 1 ? 'resW' : x.s === 0 ? 'resL' : 'resD'))}</span><span>${esc(x.o || '?')}</span><b>${x.r}<small class="${x.d >= 0 ? 'w' : 'l'}"> ${x.d >= 0 ? '+' : '−'}${Math.abs(x.d || 0)}</small></b></div>`).join('')}</div>`;
     }
-    const roomRows = () => rooms.length ? rooms.map(r => `<button type="button" data-code="${esc(r.id)}"><span><span>${esc(r.name || '?')}</span><b>R ${esc(r.rating)}</b></span><small>${esc(lenName(r.v))} · ${esc(tcTxt())}</small></button>`).join('') : `<div class="e">${esc(T('noRooms'))}</div>`;
+    // an avatar in a list: the known one at once (or the defaults), the read fills it in (fillAv)
+    const avSlot = (u, size) => `<i class="o3-av" data-u="${esc(u || '')}" data-s="${size}">${avHtml(N.avKnown(u), size)}</i>`;
+    const fillAv = box => box && box.querySelectorAll('.o3-av[data-u]').forEach(e => { const u = e.dataset.u; if (!u || N.avKnown(u) !== undefined) return; N.avatarOf(u).then(a => { if (a && e.isConnected) e.innerHTML = avHtml(a, +e.dataset.s); }); });
+    const roomRows = () => rooms.length ? rooms.map(r => `<button type="button" data-code="${esc(r.id)}"><span>${avSlot(r.host, 24)}<span>${esc(r.name || '?')}</span><b>R ${esc(r.rating)}</b></span><small>${esc(lenName(r.v))} · ${esc(tcTxt())}</small></button>`).join('') : `<div class="e">${esc(T('noRooms'))}</div>`;
     function render(v) {
       if (closed) return;
       if (v) view = v;
@@ -615,7 +653,7 @@
       }
       // the menu
       const R = N.room, cv = getV();
-      B.innerHTML = `<div class="o3-me"><input id="o3Name" maxlength="16" value="${esc(P.name)}" aria-label="${esc(T('rename'))}"><div class="o3-r"><small>R</small><b>${P.rating}</b><em>${esc(T('record', { w: P.wins || 0, l: P.losses || 0, d: P.draws || 0 }))}</em></div></div>
+      B.innerHTML = `<div class="o3-me"><i class="o3-av o3-mav">${avHtml(N.avKnown(N.uid), 48)}</i><input id="o3Name" maxlength="16" value="${esc(P.name)}" aria-label="${esc(T('rename'))}"><div class="o3-r"><small>R</small><b>${P.rating}</b><em>${esc(T('record', { w: P.wins || 0, l: P.losses || 0, d: P.draws || 0 }))}</em></div></div>
         <div class="o3-g"><section class="o3-p"><h3>${esc(T('paneRated'))}<small>${esc(T('paneRatedSub'))}</small></h3>
           <div class="o3-l">${esc(o.lenLabel || '')}</div><div class="o3-seg" role="radiogroup">${N.V.map(v => `<button type="button" data-v="${v}" class="${v === cv ? 'on' : ''}">${esc(lenName(v))}</button>`).join('')}</div>
           <details class="o3-d"><summary>${esc(T('rulesMore'))}</summary><p>${esc(T('findDesc'))} ${esc(T(N.perMove ? 'rulesAct' : 'rules', { s: Math.round(N.DELAY / 1000) }))}</p></details>
@@ -635,9 +673,10 @@
       $('#o3Make').onclick = async () => { $('#o3Make').disabled = true; try { await N.createRoom({ onMatched: startGame, onExpired: () => {}, priv: rk() === 'key', v: getV() }); render('room'); } catch (e) { console.warn(e); toast(T('error')); if ($('#o3Make')) $('#o3Make').disabled = false; } };
       $('#o3Join').onclick = () => join($('#o3Code').value);
       $('#o3Code').onkeydown = e => { if (e.key === 'Enter') join($('#o3Code').value); };
+      fillAv($('#o3Rooms'));
       $('#o3Rooms').onclick = e => { const b = e.target.closest('[data-code]'); if (b) join(b.dataset.code, b); };
       const sr = $('#o3ShowRoom'); if (sr) sr.onclick = () => { N.extendRoom().catch(() => {}); render('room'); };
-      N.topPlayers(10).then(list => { const r = $('#o3Rank'); if (r) r.innerHTML = list.length ? list.map((p, i) => `<div class="${p.me ? 'me' : ''}"><span>${i + 1}.</span><span>${esc(p.name)}</span><b>${p.rating}</b></div>`).join('') : `<div class="e">${esc(T('noRank'))}</div>`; }).catch(() => {});
+      N.topPlayers(10).then(list => { const r = $('#o3Rank'); if (r) r.innerHTML = list.length ? list.map((p, i) => `<div class="${p.me ? 'me' : ''}"><span>${i + 1}.</span>${avSlot(p.id, 24)}<span>${esc(p.name)}</span><b>${p.rating}</b></div>`).join('') : `<div class="e">${esc(T('noRank'))}</div>`; fillAv(r); }).catch(() => {});
     }
     async function search() {
       st = { v: getV() }; render('search');
@@ -659,8 +698,9 @@
       // a game still running (a reload, the table left by accident): straight back into it
       const lv = N.live.get();
       if (lv) { const g = await N.getGame(lv).catch(() => null); if (g && g.status === 'play' && N.sideNo(g, N.uid)) { render('resume'); setTimeout(() => startGame(lv), 600); return; } N.live.set(null); }
+      N.pubProfile();   // (the avatar worn now: published when it changed)
       render('menu');
-      offRooms = N.watchRooms(list => { rooms = list; const r = $('#o3Rooms'); if (r && view === 'menu') r.innerHTML = roomRows(); });
+      offRooms = N.watchRooms(list => { rooms = list; const r = $('#o3Rooms'); if (r && view === 'menu') { r.innerHTML = roomRows(); fillAv(r); } });
       tick = setInterval(() => { const R = N.room, l = el.querySelector('.o3-left'); if (l && R) l.textContent = T('roomLeft', { t: clock(R.left) }); }, 1000);
       if (o.join) join(o.join);
     }

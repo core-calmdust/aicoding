@@ -206,7 +206,7 @@
       if (!M) return;
       const sc = M.score.map((x, i) => x + (G && !G.settled ? G.pts[i] : 0));
       const olw0 = OL && NETD && !over ? NETD.waitingFor() : -1;   // (online: the clock of the one to act, beside its score — phones too)
-      const pill = k => `<span class="dmp${G && !G.over && teams[G.turn] === k ? ' on' : ''}"><span class="nm">${esc(teamName(k))}</span><b>${sc[k]}</b>${olw0 === k ? `<small class="dmclk">⏱${Math.ceil(OL.left() / 1000)}</small>` : ''}</span>`;
+      const pill = k => `<span class="dmp${G && !G.over && teams[G.turn] === k ? ' on' : ''}">${OL && OL.av && !paired ? `<em class="pav">${OL.av(k === 0 ? OL.me : 1 - OL.me, 22)}</em>` : ''}<span class="nm">${esc(teamName(k))}</span><b>${sc[k]}</b>${olw0 === k ? `<small class="dmclk">⏱${Math.ceil(OL.left() / 1000)}</small>` : ''}</span>`;
       const olc = '';
       const mid = `<span class="dmm">${esc(PZ ? PZ.title(lang) + ' · ' + PZ.leftText(lang) : t('hud.target', { n: M.target }) + ' · ' + t('hud.hand', { n: M.hand }) + (D.RULES[rule].draw ? ' · ' + t('hud.bone', { n: G ? G.bone.length : 0 }) : '') + olc)}</span>`;
       const drawB = G && !G.over && G.turn === 0 && !busy && (!OL || NETD.myTurn()) && D.legal(G).some(m => m.t === 'draw') ? `<button type="button" class="btn dmb" data-dm="draw">${esc(t('btn.draw'))}</button>` : '';

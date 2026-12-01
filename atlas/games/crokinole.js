@@ -206,7 +206,7 @@
     function hud() {
       if (stopped || !st) return;
       const tl = E.tally(st);
-      const pill = p => `<span class="ckp ${st.turn === p && !over && !st.roundOver ? 'on' : ''}"><i style="background:${dotCol(p)}"></i><span class="nm">${esc(nameOf(p))}</span><b>${tl[p]}</b><small>${esc(tx('left', { n: st.left[p] }))}</small></span>`;
+      const pill = p => `<span class="ckp ${st.turn === p && !over && !st.roundOver ? 'on' : ''}">${online && M.av ? `<em class="pav" style="--pc:${dotCol(p)}">${M.av(p, 22)}</em>` : `<i style="background:${dotCol(p)}"></i>`}<span class="nm">${esc(nameOf(p))}</span><b>${tl[p]}</b><small>${esc(tx('left', { n: st.left[p] }))}</small></span>`;
       const L0 = online ? 1 - me : 1, R0 = 1 - L0;   // (online: the opponent left, you right)
       const sc = `<small>${esc(tx('next', { n: st.round }))} · ${esc(tx('score', { a: st.score[L0], b: st.score[R0] }))}</small>`;
       if (online) {   // the shot's clock (server time) beside the side to shoot
