@@ -103,11 +103,52 @@ const fail = (where, what) => { fails.push(where + ': ' + what); };
         document.querySelector('#tErase').click(); out.erase = d().cur[v0] == null;
         const h0 = d().hints; document.querySelector('#tHint').click(); out.hint1 = !!document.querySelector('.hintc') && d().hints === h0 + 1;
         const hv = d().sel; document.querySelector('#tHint').click(); out.hint2 = d().cur[hv] === d().P.ans[hv];
-        G.solveAll(); await new Promise(z => setTimeout(z, 1200)); out.result = !document.querySelector('#ov').hidden;
+        G.solveAll(); await new Promise(z => setTimeout(z, 2600)); out.result = !document.querySelector('#ov').hidden;
         return out;
       });
       for (const kk in r) if (!r[kk]) fail(where, 'input check failed: ' + kk);
       rows.push({ where: where + ' input', ...r });
+    }
+    // ---- pinch zoom (touch screens): two fingers zoom the board only (the page stays at scale 1), the cell being filled stays
+    // visible, a tap after the pinch still lands on the cell under the finger, a double tap resets
+    if (mob && lang === 'ja' && skin === 'paper') {
+      await page.evaluate(() => { document.querySelector('#ov').hidden = true; const P = MathCrossEngine.generate({ diff: 'hard', shape: 'four', seed: 'pinch' }); MathCross.testPlay(P); });
+      await page.waitForTimeout(700);
+      const cdp = await ctx.newCDPSession(page);
+      const r = await page.evaluate(() => { const b = document.querySelector('#bwrap').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+      const T = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i })) });
+      await T('touchStart', [[r.x - 30, r.y], [r.x + 30, r.y]]);
+      for (let k = 1; k <= 8; k++) await T('touchMove', [[r.x - 30 - k * 5, r.y], [r.x + 30 + k * 5, r.y]]);
+      await T('touchEnd', []); await page.waitForTimeout(450);
+      const z = await page.evaluate(() => ({ s: MathCross.G.debug().zoom.s, vv: visualViewport.scale }));
+      if (!(z.s > 1.5)) fail(where, 'pinch did not zoom the board (' + z.s + ')');
+      if (Math.abs(z.vv - 1) > .01) fail(where, 'the page itself zoomed (' + z.vv + ')');
+      // tap a visible blank cell after the pinch: it gets selected (no lost / stray tap)
+      const tgt = await page.evaluate(() => { const w = document.querySelector('#bwrap').getBoundingClientRect(); const c = [...document.querySelectorAll('.c.num.bl')].find(e => { const b = e.getBoundingClientRect(); return b.left > w.left + 10 && b.right < w.right - 10 && b.top > w.top + 10 && b.bottom < w.bottom - 10; }); if (!c) return null; const b = c.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, v: +c.dataset.v }; });
+      if (tgt) { await page.waitForTimeout(450); await page.touchscreen.tap(tgt.x, tgt.y); await page.waitForTimeout(250); const sel = await page.evaluate(() => MathCross.G.debug().sel); if (sel !== tgt.v) fail(where, `tap after pinch selected ${sel}, expected ${tgt.v}`); }
+      else fail(where, 'no blank visible after pinch');
+      // fill it from the tray: the cell stays inside the board area (not under the tray)
+      await page.evaluate(() => { const d = MathCross.G.debug(); if (d.sel == null) return; const x = d.P.ans[d.sel]; const b = [...document.querySelectorAll('#pad .tile')].find(b => +b.dataset.x === x); if (b) b.click(); });
+      await page.waitForTimeout(500);
+      const vis = await page.evaluate(() => { const d = MathCross.G.debug(); if (d.sel == null) return true; const c = document.querySelector(`.c.num[data-v="${d.sel}"]`).getBoundingClientRect(), w = document.querySelector('#bwrap').getBoundingClientRect(); return c.top >= w.top - 1 && c.bottom <= w.bottom + 1 && c.left >= w.left - 1 && c.right <= w.right + 1; });
+      if (!vis) fail(where, 'the next cell is hidden while zoomed');
+      // double tap on an empty part of the board resets
+      const pt = await page.evaluate(() => { const w = document.querySelector('#bwrap').getBoundingClientRect(); return { x: w.left + 6, y: w.top + 6 }; });
+      await page.waitForTimeout(500); await page.touchscreen.tap(pt.x, pt.y); await page.waitForTimeout(60); await page.touchscreen.tap(pt.x, pt.y); await page.waitForTimeout(400);
+      const z2 = await page.evaluate(() => MathCross.G.debug().zoom.s); if (z2 !== 1) fail(where, 'double tap did not reset the zoom (' + z2 + ')');
+      rows.push({ where: where + ' pinch', zoom: +z.s.toFixed(2), page: z.vv, afterDoubleTap: z2 });
+    }
+    if (!mob && lang === 'ja' && skin === 'paper') {   // PC: wheel and buttons
+      await page.evaluate(() => { document.querySelector('#ov').hidden = true; MathCross.testPlay(MathCrossEngine.generate({ diff: 'hard', shape: 'four', seed: 'wheel' })); });
+      await page.waitForTimeout(600);
+      const c = await page.evaluate(() => { const b = document.querySelector('#bwrap').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+      await page.mouse.move(c.x, c.y); await page.mouse.wheel(0, -400); await page.waitForTimeout(300);
+      const z1 = await page.evaluate(() => MathCross.G.debug().zoom.s);
+      await page.evaluate(() => document.querySelector('#zFit').click()); await page.waitForTimeout(300);
+      await page.evaluate(() => document.querySelector('#zIn').click()); await page.waitForTimeout(300);
+      const z2 = await page.evaluate(() => MathCross.G.debug().zoom.s);
+      if (!(z1 > 1.3)) fail(where, 'wheel did not zoom'); if (!(z2 > 1.2)) fail(where, 'zoom button did not zoom');
+      rows.push({ where: where + ' wheel', wheel: +z1.toFixed(2), button: +z2.toFixed(2) });
     }
     if (errs.length) fail(where, 'page errors: ' + errs.slice(0, 3).join(' | '));
     await ctx.close();

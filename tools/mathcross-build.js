@@ -8,12 +8,15 @@
 const fs = require('fs'), path = require('path');
 const E = require('../mathcross/engine.js'), P = require('../mathcross/pools.js');
 const OUT = path.join(__dirname, '..', 'mathcross');
-const FROM = '2026-12-01', DAYS = +(process.argv[2] || 400);
+const FROM = '2026-12-01', DAYS = +(process.argv.find((a, i) => i >= 2 && /^\d+$/.test(a)) || 400);
+// days already published are kept as they are (records and rankings were made on them): --keep YYYY-MM-DD (default: today)
+const KEEP = (() => { const i = process.argv.indexOf('--keep'); if (i > 0) return process.argv[i + 1]; const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
+const OLD = (() => { try { return JSON.parse(fs.readFileSync(path.join(OUT, 'daily.json'), 'utf8')); } catch (e) { return null; } })();
 let bad = 0;
-function check(p, tag) {
-  const s = E.solve(E.model(p), p.ops, p.given, {});
-  if (!s.solved || !s.val.every((x, v) => x === p.ans[v])) { bad++; console.log('NOT UNIQUE', tag); return false; }
-  if (p.meta.blanks <= 14) { const c = E.countBrute(p, Math.round(E.DIFF[p.diff].max * 1.5)); if (c !== 1) { bad++; console.log('BRUTE', c, tag); return false; } }
+function check(p, tag) {   // the strict rule (v3): every blank fixed by the chain, and one answer over 0..4×max (claude/mathcross-spec.md)
+  if (!p.meta || E.freeCells(p).length) { bad++; console.log('FREE UNKNOWN', tag); return false; }
+  const c = E.countBrute(p, Math.round(E.DIFF[p.diff].max * 4), p.meta.blanks <= 9, 5e6);
+  if (c !== 1) { bad++; console.log('BRUTE', c, tag); return false; }
   return true;
 }
 function make(diff, shapes, seed) {
@@ -45,6 +48,9 @@ const days = [];
 const d0 = Date.parse(FROM + 'T00:00:00Z');
 for (let k = 0; k < DAYS; k++) {
   const ds = new Date(d0 + k * 864e5).toISOString().slice(0, 10);
+  // a published day is kept only when all its puzzles pass the strict check; otherwise it is replaced (correctness first)
+  if (OLD && OLD.from === FROM && ds <= KEEP && OLD.days[k] && OLD.days[k].every(c => { const p = E.decode(c); return !E.freeCells(p).length && E.countBrute(p, E.DIFF[p.diff].max * 4, p.meta.blanks <= 9, 5e6) === 1; })) { days.push(OLD.days[k]); continue; }
+  if (OLD && ds <= KEEP) console.log('replaced (not unique under the strict rule):', ds);
   days.push(['e', 'm', 'h'].map(lv => E.encode(make(P.DAILY[lv][0], P.DAILY[lv][1], `mx-daily:${ds}:${lv}`))));
   if (k % 50 === 49) process.stdout.write(`daily ${k + 1}\n`);
 }

@@ -24,7 +24,7 @@ function shuffle(R, a) { for (let i = a.length - 1; i > 0; i--) { const j = Math
 
 /* ---------- arithmetic ---------- */
 const ADD = '+', SUB = '-', MUL = '*', DIV = '/';
-const hi = o => o === MUL || o === DIV;
+const hi = o => o === MUL || o === DIV, isMul = hi;
 function ap(o, a, b) {   // one step; null when not a whole number ≥ 0
   if (a == null || b == null) return null;
   let r;
@@ -97,6 +97,7 @@ const SHAPES = {
   crossWin: [[...ring(2, 2), H(3, 0), H(3, 4), V(0, 3), V(4, 3)], 3],   // 十字窓
   four:     [[...ring(0, 0), ...ring(0, 4), ...ring(4, 0), ...ring(4, 4), H(1, 2), H(5, 2), V(2, 1), V(2, 5)], 3],   // four rings joined
   steps3:   [[...ring(0, 0), H(1, 2), ...ring(0, 4), V(2, 5), ...ring(4, 4)], 3],
+  chain4:   [[...ring(0, 0), ...ring(0, 4), ...ring(4, 0), ...ring(4, 4), H(1, 2), V(2, 5), H(5, 2)], 3],   // four rings in a U chain
   snake:    [[...ring(0, 0), H(1, 2), V(0, 4), H(2, 4), V(2, 6), H(4, 4), V(4, 4), H(6, 4)], 3],
   // two operators (7 cells long)
   plus4:    [[H(1, 0, 4), V(0, 1, 4)], 2],
@@ -173,13 +174,13 @@ function build(shape) {
 /* ---------- difficulty ---------- */
 const DIFF = {
   // ops: allowed operators; max: largest number anywhere; mul: largest factor in × / divisor in ÷;
-  // depth: [min, max] of the deepest deduction (equations in the smallest group needed); stuck: how many such deductions at least;
-  // blank: share of number cells left blank [min, max]
-  easy:   { ops: [ADD, SUB],           w: [5, 4],          max: 20,  mul: 0,  depth: [1, 1], stuck: 0, blank: [.30, .52] },
-  normal: { ops: [ADD, SUB, MUL],      w: [4, 3, 3],       max: 50,  mul: 9,  depth: [2, 3], stuck: 1, blank: [.42, .70], work: 2, passes: 4 },
-  hard:   { ops: [ADD, SUB, MUL, DIV], w: [3, 3, 3, 2],    max: 99,  mul: 12, depth: [3, 6], stuck: 2, blank: [.50, .80], work: 7, passes: 6 },
-  order:  { ops: [ADD, SUB, MUL, DIV], w: [3, 3, 3, 2],    max: 60,  mul: 9,  depth: [2, 4], stuck: 1, blank: [.38, .75], work: 2, passes: 5 },   // two-operator equations, gentle (chapter 7)
-  expert: { ops: [ADD, SUB, MUL, DIV], w: [3, 3, 3, 2],    max: 120, mul: 12, depth: [3, 8], stuck: 2, blank: [.50, .85], work: 9, passes: 6 },
+  // waves: rounds of the chain at least (fewer open starts score higher); variety: kinds of steps at least;
+  // blank: share of number cells left blank [min, max] (v3 2026-12-01: every puzzle is solved by the chain alone)
+  easy:   { ops: [ADD, SUB],           w: [5, 4],       max: 20,  mul: 0,  waves: 2, variety: 2, blank: [.30, .55], passes: 4 },
+  normal: { ops: [ADD, SUB, MUL],      w: [4, 3, 3],    max: 50,  mul: 9,  waves: 5, variety: 4, blank: [.45, .80], passes: 8 },
+  hard:   { ops: [ADD, SUB, MUL, DIV], w: [3, 3, 3, 2], max: 99,  mul: 12, waves: 8, variety: 4, blank: [.48, .85], passes: 8 },
+  order:  { ops: [ADD, SUB, MUL, DIV], w: [3, 3, 3, 2], max: 60,  mul: 9,  waves: 3, variety: 3, blank: [.36, .75], passes: 6 },   // two-operator equations, gentle (chapter 7)
+  expert: { ops: [ADD, SUB, MUL, DIV], w: [3, 3, 3, 2], max: 120, mul: 12, waves: 10, variety: 4, blank: [.50, .88], passes: 12 },
 };
 const wpick = (R, a, w) => { let s = 0; for (const x of w) s += x; let r = R() * s; for (let k = 0; k < a.length; k++) { r -= w[k]; if (r < 0) return a[k]; } return a[a.length - 1]; };
 
@@ -298,7 +299,7 @@ function solve(B, ops, given, opts) {
         const u = unknownIn(k); if (u.length !== 1) continue;
         const e = B.eqs[k], at = e.nodes.indexOf(u[0]), x = solveFor(e.nodes.map(v => val[v]), ops[k], at);
         if (x == null) return { solved: false, contradiction: true, val, steps, maxDepth: mx, stuck };
-        val[u[0]] = x; steps.push({ v: u[0], x, depth: 1, eqs: [k] }); mx = Math.max(mx, 1); moved = true;
+        val[u[0]] = x; steps.push({ v: u[0], x, depth: 1, eqs: [k], kinds: [at === e.nodes.length - 1 ? 'calc' : ops[k].some(isMul) ? 'backMul' : 'backAdd'] }); mx = Math.max(mx, 1); moved = true;
       }
     }
     const open = []; for (let v = 0; v < val.length; v++) if (val[v] == null) open.push(v);
@@ -324,12 +325,56 @@ function solve(B, ops, given, opts) {
       if (!grew) break;
     }
     if (!best) return { solved: false, val, steps, maxDepth: mx, stuck };
-    val[best.v] = best.x; const dp = best.eqs.length;
-    steps.push({ v: best.v, x: best.x, depth: dp, eqs: best.eqs }); mx = Math.max(mx, dp); sumDepth += dp;
+    const dp = best.eqs.length, kinds = new Set();
+    // what kind of reasoning the step is (claude/mathcross-spec.md「推理の種類」): narrowing a × / ÷ equation to its factors,
+    // bounding a + / − equation, a crossing cell pinned by its two equations, a longer chain / elimination over 3+ equations
+    for (const k of best.eqs) if (unknownIn(k).length >= 2) kinds.add(ops[k].some(isMul) ? 'cand' : 'range');
+    if (dp === 2 && best.eqs.every(k => B.eqs[k].nodes.includes(best.v))) kinds.add('cross');
+    if (dp >= 3) kinds.add('elim');
+    val[best.v] = best.x;
+    steps.push({ v: best.v, x: best.x, depth: dp, eqs: best.eqs, kinds: [...kinds] }); mx = Math.max(mx, dp); sumDepth += dp;
     if (dp >= 2) stuck++;
   }
   return { solved: false, val, steps, maxDepth: mx, stuck };
 }
+
+// the kinds of reasoning a solve needed (no plain calculation): backAdd backMul cand range cross elim
+const KINDS = ['calcAdd', 'calcMul', 'backAdd', 'backMul', 'cross', 'order'];
+const varietyOf = s => { const k = new Set(); s.steps.forEach(st => (st.kinds || []).forEach(x => { k.add(x); })); return k; };
+
+/* ---------- the chain solver (2026-12-01 v3, the rule the puzzles are made by) ----------
+   Answers are judged over every whole number 0 or more, with no upper limit and no help from the tiles.
+   A blank is fixed only by an equation in which it is the one unknown left: its value then follows by one inverse step,
+   which has exactly one solution (all known numbers are 1 or more). A puzzle is accepted only if this chain fills every
+   blank — so it has exactly one answer, and each blank can be found in turn without guessing or holding two unknowns at once.
+   waves: rounds of the chain (all equations solvable at the same time are one round); starts: equations open at the start;
+   kinds: calcAdd / calcMul (working out the right-hand side), backAdd / backMul (working back to an operand),
+   cross (an equation opened by a number found across the crossing), order (a two-operator equation). */
+function chain(B, ops, given) {
+  const val = given.slice(), steps = [], from = val.map(x => x != null ? 'g' : null);
+  let waves = 0, starts = 0;
+  for (;;) {
+    const ready = [];
+    for (let k = 0; k < B.eqs.length; k++) { const u = B.eqs[k].nodes.filter(v => val[v] == null); if (u.length === 1) ready.push([k, u[0]]); }
+    if (!ready.length) break;
+    waves++; if (waves === 1) starts = ready.length;
+    const now = [];
+    for (const [k, v] of ready) {
+      if (val[v] != null) continue;
+      const e = B.eqs[k], at = e.nodes.indexOf(v), x = solveFor(e.nodes.map(u => val[u]), ops[k], at);
+      if (x == null) return { solved: false, contradiction: true, val, steps, waves, starts };
+      const kinds = [];
+      if (e.n === 4) kinds.push('order');
+      else if (at === 2) kinds.push(isMul(ops[k][0]) ? 'calcMul' : 'calcAdd'); else kinds.push(isMul(ops[k][0]) ? 'backMul' : 'backAdd');
+      if (e.nodes.some(u => u !== v && from[u] && from[u] !== 'g' && B.eqs[from[u]].dir !== e.dir)) kinds.push('cross');
+      now.push([v, x, k]); steps.push({ v, x, depth: 1, eqs: [k], kinds, wave: waves });
+    }
+    for (const [v, x, k] of now) { val[v] = x; from[v] = k; }
+  }
+  const solved = val.every(x => x != null) && B.eqs.every((e, k) => holds(e.nodes.map(v => val[v]), ops[k]));
+  return { solved, val, steps, waves, starts };
+}
+const holdsZ = (vals, ops) => { const n = vals.length, r = lhs(vals.slice(0, n - 1), ops); return r != null && r === vals[n - 1] && vals.every(v => v >= 0); };
 
 /* ---------- puzzle ----------
    generate({ diff, shape (id or equation list), seed }) → puzzle object (see pack()) */
@@ -348,23 +393,18 @@ function generate(o) {
     const B = build(shape);
     if (diff !== 'expert' && diff !== 'order' && B.eqs.some(e => e.n === 4)) continue;
     const ans = makeAnswer(B, D, R); if (!ans) continue;
-    // take blanks out (several orders; the hardest one that meets the targets is kept)
+    // take blanks out (several orders; the longest chain that meets the targets is kept)
     for (let pass = 0; pass < (D.passes || 4); pass++) {
       const given = ans.val.slice(), order = shuffle(R, range(0, B.nodes.length - 1));
-      for (const v of order) {
-        const keep = given[v]; given[v] = null;
-        const s = solve(B, ans.ops, given, { maxDepth: D.depth[1] });
-        if (!s.solved) given[v] = keep;
-      }
-      let s = solve(B, ans.ops, given, { maxDepth: D.depth[1] });
+      for (const v of order) { const keep = given[v]; given[v] = null; if (!chain(B, ans.ops, given).solved) given[v] = keep; }
+      let s = chain(B, ans.ops, given);
       if (!s.solved) continue;
-      // too many blanks for the level: put some givens back (never below the minimum share)
       const bl = order.filter(v => given[v] == null);
       while (bl.length && given.filter(x => x == null).length / B.nodes.length > D.blank[1]) { const v = bl.pop(); given[v] = ans.val[v]; }
-      s = solve(B, ans.ops, given, { maxDepth: D.depth[1] });
-      const share = given.filter(x => x == null).length / B.nodes.length;
-      const ok = s.solved && s.maxDepth >= D.depth[0] && s.stuck >= D.stuck && share >= D.blank[0] && (s.sumDepth || 0) >= (D.work || 0);
-      const score = (ok ? 1e6 : 0) + s.stuck * 100 + (s.sumDepth || 0);
+      s = chain(B, ans.ops, given);
+      const share = given.filter(x => x == null).length / B.nodes.length, vari = s.solved ? varietyOf(s).size : 0;
+      const ok = s.solved && s.waves >= D.waves && share >= D.blank[0] && vari >= D.variety;
+      const score = (ok ? 1e6 : 0) + s.waves * 100 + vari * 30 - s.starts * 10 + share * 10;
       if (!bestP || score > bestP.score) bestP = { score, ok, shape, B, ops: ans.ops, val: ans.val, given: given.slice(), s };
     }
     if (bestP && bestP.ok) break;
@@ -378,21 +418,21 @@ function pack(p, diff, ms, o) {
     v: 1, diff, shape: p.shape, W: B.W, H: B.H,
     ops: p.ops, ans: p.val, given: p.given,
     tiles: p.given.map((x, v) => x == null ? p.val[v] : null).filter(x => x != null).sort((a, b) => a - b),
-    meta: { depth: p.s.maxDepth, stuck: p.s.stuck, work: p.s.sumDepth || 0, blanks: p.given.filter(x => x == null).length, nodes: B.nodes.length, eqs: B.eqs.length, ok: p.ok, ms, shapeId: typeof o.shape === 'string' ? o.shape : 'random' },
+    meta: { waves: p.s.waves, starts: p.s.starts, depth: 1, stuck: 0, work: p.s.waves, variety: p.s.solved ? varietyOf(p.s).size : 0, kinds: p.s.solved ? [...varietyOf(p.s)].join(' ') : '', blanks: p.given.filter(x => x == null).length, nodes: B.nodes.length, eqs: B.eqs.length, ok: p.ok, ms, shapeId: typeof o.shape === 'string' ? o.shape : 'random' },
   };
 }
 // compact string form (daily / stages files): shape|ops|ans|givenmask|diff
 function encode(P) {
   const sh = P.shape.map(([i, j, d, n]) => i.toString(36) + j.toString(36) + d + n).join('.');
   const ops = P.ops.map(o => o.join('')).join('.');
-  return [sh, ops, P.ans.join(','), P.given.map(x => x == null ? '0' : '1').join(''), P.diff, P.meta.depth, P.meta.stuck].join('|');
+  return [sh, ops, P.ans.join(','), P.given.map(x => x == null ? '0' : '1').join(''), P.diff, P.meta.waves || 0, P.meta.starts || 0].join('|');
 }
 function decode(s) {
   const [sh, ops, ans, mask, diff, depth, stuck] = s.split('|');
   const shape = sh.split('.').map(t => [parseInt(t[0], 36), parseInt(t[1], 36), t[2], +t[3]]);
   const B = build(shape), A = ans.split(',').map(Number), O = ops.split('.').map(t => t.split(''));
   const given = A.map((x, i) => mask[i] === '1' ? x : null);
-  return { v: 1, diff, shape, W: B.W, H: B.H, ops: O, ans: A, given, tiles: given.map((x, v) => x == null ? A[v] : null).filter(x => x != null).sort((a, b) => a - b), meta: { depth: +depth, stuck: +stuck, blanks: given.filter(x => x == null).length, nodes: B.nodes.length, eqs: B.eqs.length } };
+  return { v: 1, diff, shape, W: B.W, H: B.H, ops: O, ans: A, given, tiles: given.map((x, v) => x == null ? A[v] : null).filter(x => x != null).sort((a, b) => a - b), meta: { depth: 1, stuck: 0, waves: +depth, blanks: given.filter(x => x == null).length, nodes: B.nodes.length, eqs: B.eqs.length } };
 }
 // the board model of a puzzle (cached on the object)
 const model = P => P._B || Object.defineProperty(P, '_B', { value: build(P.shape), enumerable: false })._B;
@@ -401,7 +441,7 @@ function hint(P, cur) {
   const B = model(P);
   for (let v = 0; v < cur.length; v++) if (cur[v] != null && P.given[v] == null && cur[v] !== P.ans[v]) return { wrong: v };
   const g = P.given.map((x, v) => x != null ? x : cur[v] != null ? cur[v] : null);
-  const s = solve(B, P.ops, g, {});
+  const s = chain(B, P.ops, g);
   const st = s.steps[0];
   return st ? { v: st.v, x: st.x, eqs: st.eqs, depth: st.depth } : null;
 }
@@ -410,25 +450,31 @@ function eqState(P, cur) {
   const B = model(P);
   return B.eqs.map((e, k) => { const vs = e.nodes.map(v => P.given[v] != null ? P.given[v] : cur[v]); if (vs.some(x => x == null)) return null; return holds(vs, P.ops[k]); });
 }
-// brute-force cross-check (tests): count answers with every blank in 1..cap (stops at 2)
-function countBrute(P, cap) {
+// brute-force cross-check (tests): count answers with every blank in 0..cap (stops at 2). strict: plain enumeration in a fixed
+// order with no shortcut (independent of the chain solver; small puzzles); otherwise a cell is forced when it is the last unknown
+// of an equation and the free cells are enumerated over 0..cap.
+function countBrute(P, cap, strict, budget) {
   const B = model(P), val = P.given.slice(), open = []; for (let v = 0; v < val.length; v++) if (val[v] == null) open.push(v);
-  let n = 0;
-  const ok = () => B.eqs.every((e, k) => { const vs = e.nodes.map(v => val[v]); return vs.some(x => x == null) || holds(vs, P.ops[k]); });
-  const rec = p => {
-    if (n >= 2) return;
-    if (p === open.length) { n++; return; }
-    const v = open[p];
-    // if an equation has this as the only blank, it is forced
-    for (const k of B.eqOf[v]) { const e = B.eqs[k], vs = e.nodes.map(u => val[u]); if (vs.filter(x => x == null).length === 1) { const x = solveFor(vs, P.ops[k], e.nodes.indexOf(v)); if (x == null || x > cap) return; val[v] = x; if (ok()) rec(p + 1); val[v] = null; return; } }
-    for (let x = 1; x <= cap; x++) { val[v] = x; if (ok()) rec(p + 1); if (n >= 2) break; }
+  let n = 0, left = budget || Infinity;
+  const okAt = v => B.eqOf[v].every(k => { const e = B.eqs[k], vs = e.nodes.map(u => val[u]); return vs.some(x => x == null) || holdsZ(vs, P.ops[k]); });
+  const rec = () => {
+    if (n >= 2 || --left < 0) return;
+    let v = -1;
+    for (const u of open) if (val[u] == null) {
+      if (!strict) for (const k of B.eqOf[u]) { const e = B.eqs[k], vs = e.nodes.map(w => val[w]); if (vs.filter(x => x == null).length === 1) { v = u; break; } }
+      if (v >= 0) break;
+    }
+    if (v < 0) { let best = 1e9; for (const u of open) if (val[u] == null) { const c = B.eqOf[u].reduce((a, k) => a + B.eqs[k].nodes.filter(w => val[w] == null).length, 0); if (c < best) { best = c; v = u; } } if (v < 0) { n++; return; } }
+    for (let x = 0; x <= cap; x++) { val[v] = x; if (okAt(v)) rec(); if (n >= 2) break; }
     val[v] = null;
   };
-  rec(0);
-  return n;
+  rec();
+  return left < 0 && n < 2 ? -1 : n;   // -1: gave up (budget)
 }
+// symbolic check: no unknown keeps a degree of freedom — every blank is the last unknown of some equation at some point of the chain
+const freeCells = P => { const s = chain(model(P), P.ops, P.given); return s.val.map((x, v) => x == null ? v : -1).filter(v => v >= 0); };
 
 const OPS_TXT = { '+': '+', '-': '−', '*': '×', '/': '÷' };
-const api = { mulberry32, hashStr, rngOf, shuffle, ap, lhs, inv, solveFor, holds, SHAPES, SHAPE_IDS, growShape, validShape, build, DIFF, makeAnswer, solve, generate, encode, decode, model, hint, eqState, countBrute, OPS_TXT };
+const api = { KINDS, varietyOf, chain, holdsZ, freeCells, mulberry32, hashStr, rngOf, shuffle, ap, lhs, inv, solveFor, holds, SHAPES, SHAPE_IDS, growShape, validShape, build, DIFF, makeAnswer, solve, generate, encode, decode, model, hint, eqState, countBrute, OPS_TXT };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.MathCrossEngine = api;
 })(typeof window !== 'undefined' ? window : this);
