@@ -197,11 +197,9 @@ function openGacha() {
   openModal(`<div class="ahd"><h3>${esc(t('ga.title'))}</h3>${coinPill()}</div><div class="gacha-b"><div class="gstage">${machineSvg()}<div class="gside">
       <div class="gbtns"><button type="button" class="btn gbtn" id="ga1" ${W.pts < GE.COST ? 'disabled' : ''}><b>${esc(t('ga.one'))}</b><small>${COIN}${fmtN(GE.COST)}</small></button>${tenBtn(W)}</div>
       <p class="anote">${SC ? SC.nw(esc(t('ga.tenNote'))) : esc(t('ga.tenNote'))}</p><div class="rates"><b>${esc(t('ga.rates'))}</b>${GE.RATES.map(([k, p]) => `<span>${rar(k)} ${(p * 100).toFixed(1)}%</span>`).join('')}</div>
-      <p class="anote">${esc(t('ga.share'))}</p><button type="button" class="btn ghost sm" id="gaZk">${esc(t('zk.title'))} ${ownedBook().length}/${bookList().length}</button></div></div></div>
-    <div class="mact"><button class="btn ghost" id="gaX">${esc(t('close'))}</button></div>`, 'gacham');
+      <p class="anote">${esc(t('ga.share'))}</p><button type="button" class="btn ghost sm" id="gaZk">${esc(t('zk.title'))} ${ownedBook().length}/${bookList().length}</button></div></div></div>`, 'gacham');
   $('#ga1').onclick = () => pull(1); $('#ga10').onclick = () => pull(10);
   $('#gaZk').onclick = () => { closeModal(); setTimeout(openZukan, 60); };
-  $('#gaX').onclick = () => { closeModal(); C.renderProfile(); };
 }
 function rollRarity(minSR) { const rates = minSR ? GE.RATES.filter(([r]) => ['UR', 'SSR', 'SR'].includes(r)) : GE.RATES; let x = Math.random() * rates.reduce((a, [, p]) => a + p, 0); for (const [r, p] of rates) { if (x < p) return r; x -= p; } return rates[rates.length - 1][0]; }
 function rollChar(minSR) { for (let k = 0; k < 8; k++) { const ids = SC.pool(rollRarity(minSR)); if (ids.length) return ids[(Math.random() * ids.length) | 0]; } return SC.pool('N')[0]; }
@@ -272,9 +270,8 @@ let zkMode = 'mine', zkRar = 'all', zkSel = -1;
 function openZukan() {
   if (!ok) { toast('…'); return; }
   openModal(`<div class="ahd"><h3>${esc(t('zk.title'))}</h3>${coinPill()}</div><div class="atabs zt" id="zkTabs"></div><div id="zkBody"></div>
-    <div class="mact"><button class="btn ghost" id="zkGa">${esc(t('ga.btn'))}</button><button class="btn go" id="zkX">${esc(t('close'))}</button></div>`, 'zkm');
+    <div class="mact"><button class="btn go" id="zkGa">${esc(t('ga.btn'))}</button></div>`, 'zkm');
   $('#zkGa').onclick = () => { closeModal(); setTimeout(openGacha, 60); };
-  $('#zkX').onclick = () => { closeModal(); C.renderProfile(); };
   const draw = () => {
     const own = ownedMap(), cur = myIcon();
     $('#zkTabs').innerHTML = [['mine', skT('zk.mine')], ['book', skT('zk.book')], ...(SSK ? [['skin', skT('sk.tab.sk')]] : [])].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === zkMode ? 'on' : ''}">${esc(l)}</button>`).join('');
