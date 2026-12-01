@@ -9,7 +9,7 @@ canvas{display:block;width:240px;height:60px;background:#f6f8f7;border-radius:6p
 .ok{color:#1d8a4a;font-weight:700}.ng{color:#c33;font-weight:700}
 </style></head><body>
 <h1>ひとふでライン — 音テーマ（ステージの色テーマと対）</h1>
-<p>各テーマの「なぞり（12本）」「クリア（テーマごとのテンション入りの和音）」「節目（色の変わり目のチャイム）」を鳴らせます。和音の検査は、スペクトルの山がどれかの和音の音の整数倍か、和音の音量（RMS）の幅が 0.3 dB 以内かを見ます。「検査」は音を出さずに描画して、1打のスペクトルの山が基音の整数倍だけか（非整数倍音＝濁りがないか）と、なぞり12本の音量（RMS）を測ります。</p>
+<p>各テーマの「なぞり（12本）」「クリア（テーマごとのテンション入りの和音を低音から上へアルペジオで）」「節目（色の変わり目のチャイム）」を鳴らせます。和音の検査は、スペクトルの山がどれかの和音の音の整数倍か、和音の音量（RMS）の幅が 0.3 dB 以内かを見ます。「検査」は音を出さずに描画して、1打のスペクトルの山が基音の整数倍だけか（非整数倍音＝濁りがないか）と、なぞり12本の音量（RMS）を測ります。</p>
 <p><button id="all">全テーマを順に鳴らす</button> <button id="chords">クリアの和音を順に鳴らす</button> <button id="check">検査</button> <span id="sum"></span></p>
 <table><thead><tr><th>#</th><th>テーマ</th><th>調・音階</th><th>クリアの和音</th><th>試聴</th><th>1打のスペクトル</th><th>非整数の山</th><th>音量</th><th>和音の非整数の山</th><th>和音の音量</th></tr></thead><tbody id="rows"></tbody></table>
 <script src="../sound.js?v=dev"></script>
@@ -48,7 +48,7 @@ window.runCheck = async () => {
     const st = await S.render(i, 'stroke'); let e = 0; for (const v of st.data) e += v * v; const db = 10 * Math.log10(e / st.data.length + 1e-12);
     document.getElementById('h' + i).innerHTML = bad.length ? `<span class="ng">${bad.length}（${bad.slice(0, 3).map(p => p.f.toFixed(0) + 'Hz').join(', ')}）</span>` : '<span class="ok">0</span>';
     // the clear chord (and the chime): every peak a whole-number harmonic of one of its notes
-    let cbad = 0; for (const what of ['clear', 'chime']) { const c = await S.render(i, what), sp = spectrum(c.data.subarray(441 + (what === 'clear' ? 8000 : 4000)), c.sr), CP = peaks(sp.mag, sp.df);
+    let cbad = 0; for (const what of ['clear', 'chime']) { const c = await S.render(i, what), sp = spectrum(c.data.subarray(what === 'clear' ? 30870 : 4441), c.sr), CP = peaks(sp.mag, sp.df);
       cbad += CP.filter(p => !c.notes.some(f => { const r = p.f / f; return Math.round(r) >= 1 && Math.abs(r - Math.round(r)) * f <= sp.df * 2.5; })).length;
       if (what === 'clear') { let e2 = 0; for (const v of c.data) e2 += v * v; var cdb = 10 * Math.log10(e2 / c.data.length + 1e-12); } }
     document.getElementById('ch' + i).innerHTML = cbad ? `<span class="ng">${cbad}</span>` : '<span class="ok">0</span>';

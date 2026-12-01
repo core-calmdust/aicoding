@@ -44,11 +44,17 @@ const CH = {
 THEMES.forEach(t => { t.ch = CH[t.k].v; t.chord = CH[t.k].n; });
 let TH = THEMES[0];
 const bassOf = () => 48 + TH.root % 12;
-// the chord: the bass (root and fifth, low and soft) together, the upper voices strummed upwards; returns the notes (midi)
+// the clear's chord as an arpeggio (2026-12-02 ユーザー「最後の和音の鳴らし方をもう少しアルペジオっぽく」): every note of the voicing,
+// from the bass up, 70–110 ms apart (the whole run 0.4–0.6 s), a touch of swing (±8 ms) and of touch (±1 dB), each note held
+// under the next like a pedalled harp, so they all die away together 0.9 s after the top note.
+// arpTimes(): the offsets (s) of the notes — board.js steps the clear's colours on them.
+const SWING = [0, .006, -.004, .007, -.005, .003, -.006], TOUCH = [0, -.8, .5, -.4, .7, -.6, .3];
+function arpTimes() { const n = TH.ch.length, d = Math.min(.11, Math.max(.07, .5 / Math.max(1, n - 1))); return TH.ch.map((_, i) => Math.max(0, i * d + (i && i < n - 1 ? SWING[i % SWING.length] : 0))); }
 function chord(t, o = {}) {
-  const b = bassOf(), up = TH.ch.filter(iv => iv >= 12), lo = TH.ch.filter(iv => iv < 12), g = (o.gain || 0.16) * Math.pow(10, (TH.ct || 0) / 20) * Math.sqrt(4 / up.length);
-  lo.forEach(iv => mallet(midi(b + iv), t, { gain: 0.085, decay: 1.0, lp: 2000, bright: 0, raw: true }));
-  up.forEach((iv, i) => mallet(midi(b + iv), t + 0.012 + i * 0.03, { gain: g, decay: 0.9 - i * 0.03, lp: 3600, bright: 0.025, raw: true }));
+  const b = bassOf(), T = arpTimes(), top = T[T.length - 1], up = TH.ch.filter(iv => iv >= 12).length, g = (o.gain || 0.16) * Math.pow(10, (TH.ct || 0) / 20) * Math.sqrt(4 / up);
+  TH.ch.forEach((iv, i) => { const low = iv < 12, v = Math.pow(10, TOUCH[i % TOUCH.length] / 20);
+    // held until the top note has rung 0.9 s (the low notes a little longer, so the bass doesn't drop out first)
+    mallet(midi(b + iv), t + T[i], low ? { gain: 0.085 * v, decay: top - T[i] + 1.0, lp: 2000, bright: 0, raw: true } : { gain: g * v, decay: top - T[i] + 0.9, lp: 3600, bright: 0.025, raw: true }); });
   return TH.ch.map(iv => b + iv);
 }
 // loudness: about −1 dB for every 3 semitones above C5, +1 dB below
@@ -121,7 +127,7 @@ function touch(t, f = 2600, gain = 0.05) {
 function noteOf(k, n) { const steps = Math.min(12, Math.max(5, n)); const st = n <= 1 ? 0 : Math.round(k / (n - 1) * (steps - 1)); return TH.root + TH.sc[st % 5] + 12 * Math.floor(st / 5); }
 // the chime of the z-th turn (1, 2, …): three of the chord's upper voices, an octave up, strummed
 function shiftNotes(z) { const up = TH.ch.filter(iv => iv >= 12), k = Math.min(Math.max(0, (z || 1) - 1), Math.max(0, up.length - 3)); return up.slice(k, k + 3).map(iv => bassOf() + 12 + iv); }
-function shiftAt(z, t) { shiftNotes(z).forEach((m, i) => mallet(midi(m), t + i * 0.035, { gain: 0.085 * Math.pow(10, (TH.ct || 0) / 20), decay: 0.8, bright: 0.08, lp: 6000, raw: true })); }
+function shiftAt(z, t) { shiftNotes(z).forEach((m, i) => mallet(midi(m), t + i * 0.045, { gain: 0.085 * Math.pow(10, (TH.ct || 0) / 20), decay: 0.8, bright: 0.08, lp: 6000, raw: true })); }
 const S = {
   get on() { return on; }, set on(v) { on = !!v; if (ctx) (on ? ctx.resume() : ctx.suspend()); },
   set volume(v) { vol = v; if (out) out.gain.value = v; },
@@ -180,6 +186,7 @@ const S = {
   // the ink turned to the next colour of the stage's theme: a bright chime of the chord's colour tones (third, seventh, tensions),
   // an octave over the clear's voicing, higher at each turn
   shift(z) { if (!on || !init()) return; shiftAt(z, ctx.currentTime); },
+  arpTimes, // the clear's note offsets (s), for the board's colour steps
   tap() { if (!on || !init()) return; touch(ctx.currentTime, 3000, 0.035); },
 };
 window.HitoSound = S;

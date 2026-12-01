@@ -306,12 +306,16 @@ function create(cv, opts = {}) {
   }
   function finish() {
     cleared = true; frozen = true; pre = null;
-    const t0 = now() + 90, n = st.path.length, dur = clamp(n * 34, 420, 900);
-    fx.push({ k: 'sweep', t0, dur });
-    fx.push({ k: 'bloom', t0: t0 + dur - 120, dur: 900 });
-    // as the bead runs the stroke, the whole line goes once round the theme's colours and lands on the last; then it glows in it
-    dyeFx = { t0, dur: dur + 320, col: progCol(1) };
-    st.path.forEach((m, i) => { const [x, y] = X(P.nodes[m.to]); fx.push({ k: 'ripple', x, y, t0: t0 + dur * (i + 1) / n, dur: 520, col: dyeFx.col, r0: NR, r1: NR + LW * 3.4, w: LW * .35 }); });
+    // the clear's chord is an arpeggio (sound.js arpTimes): the whole line steps once round the theme's colours on its notes — each
+    // note one step on and a flash of the whole line — and lands on the last colour with the top note; then the figure glows.
+    // The chord starts 60 + 90 ms from now (the stroke's notes fade first, sound.js clear)
+    const n = st.path.length, AT = (opts.sound && opts.sound.arpTimes ? opts.sound.arpTimes() : [0, .1, .2, .3, .4]).map(x => x * 1000);
+    const t0 = now() + 150, top = AT[AT.length - 1], dur = Math.max(top + 120, clamp(n * 34, 420, 900));
+    fx.push({ k: 'sweep', t0, dur: top + 120 });
+    fx.push({ k: 'bloom', t0: t0 + top - 60, dur: 900 });
+    dyeFx = { t0, dur: top + 140, steps: AT, col: progCol(1) };
+    AT.forEach((ms, i) => { if (i) fx.push({ k: 'pulse', t0: t0 + ms, dur: i === AT.length - 1 ? 520 : 300, soft: i < AT.length - 1 }); });
+    st.path.forEach((m, i) => { const [x, y] = X(P.nodes[m.to]); fx.push({ k: 'ripple', x, y, t0: t0 + top * (i + 1) / n, dur: 520, col: dyeFx.col, r0: NR, r1: NR + LW * 3.4, w: LW * .35 }); });
     setTint(1, T.dark ? .14 : .1); setTimeout(() => { if (cleared) setTint(1, T.dark ? .05 : .04); }, dur + 900);
     if (opts.sound) setTimeout(() => opts.sound.clear(P.total), 60);
     hap([14, 50, 22, 50, 40]);
@@ -469,7 +473,11 @@ function create(cv, opts = {}) {
     // round the theme
     const sp = shownP(t); if (inkA) busy = true;
     let wc = progCol(sp);
-    if (dyeFx && t >= dyeFx.t0) { const a = (t - dyeFx.t0) / dyeFx.dur; if (a < 1) { wc = lutAt(LOOP, ease.inOut(a)); busy = true; } }
+    if (dyeFx && t >= dyeFx.t0) { const e = t - dyeFx.t0; if (e < dyeFx.dur) { busy = true;
+      // on the arpeggio: k notes sounded → k steps of the run round the theme, each step turning in 90 ms
+      const S = dyeFx.steps, N = S.length - 1; let k = 0; while (k < N && e >= S[k + 1]) k++;
+      const turn = k ? clamp((e - S[k]) / 90, 0, 1) : 1, a = N ? (k - 1 + ease.out3(turn)) / N : 1;
+      wc = lutAt(LOOP, clamp(k ? a : 0, 0, 1)); } }
     const wk = (wc[0] | 0) + ',' + (wc[1] | 0) + ',' + (wc[2] | 0);
     if (wk !== styleKey) { styleKey = wk; S0 = styleOf(wc); }
     const WS = S0;
@@ -595,7 +603,7 @@ function create(cv, opts = {}) {
         ctx.restore();
       } else if (f.k === 'pulse') {
         // a turn of colour: the whole line lights up in its new colour, a quick swell and fade (one path for all the lines)
-        const g = Math.sin(Math.PI * clamp(a, 0, 1)) * (1 - a * .4);
+        const g = Math.sin(Math.PI * clamp(a, 0, 1)) * (1 - a * .4) * (f.soft ? .6 : 1);
         ctx.save(); ctx.globalCompositeOperation = T.dark ? 'lighter' : 'source-over'; ctx.beginPath();
         st.path.forEach(m => { if (m.ink) return; const pts = geo[m.e].lanes[m.pass - 1].pts; ctx.moveTo(pts[0][0], pts[0][1]); for (let j = 1; j < pts.length; j++) ctx.lineTo(pts[j][0], pts[j][1]); });
         ctx.strokeStyle = rgb(mix(wc, [255, 255, 255], .3), .32 * g); ctx.lineWidth = LW * (1.5 + 2.6 * g); ctx.stroke();
