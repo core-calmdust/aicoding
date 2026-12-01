@@ -732,11 +732,24 @@
   const hay = g => norm([g.id, ...Object.values(g.name), ...g.tags, ...g.tags.map(k => t('tag.' + k)), ...g.tags.map(k => I.en['tag.' + k] || ''), t('cat.' + g.cat)].join('|'));
   function visibleGames() {
     const q = norm(gQ.trim());
-    return A_.byUpdate().filter(g => inCat(g, gCat) && (!q || hay(g).includes(q)));
+    return sortGames(A_.byUpdate().filter(g => inCat(g, gCat) && (!q || hay(g).includes(q))));
+  }
+  /* 並び替え (2026-12-01): 更新順 (the changelog's order, as before) / よく遊ぶ (pinned, then the recently opened, then the most played
+     on the table, then the ones played in their full games) / 名前順 (the shown names, in the page's language). ALPHA stays last in
+     更新順 and 名前順 (owner, 2026-12-01). The home grid and the ゲーム tab share it ('atlas-sort'); the ‹ › steps keep 更新順. */
+  const SORTS = ['upd', 'play', 'name'];
+  let gSort = (() => { try { const v = localStorage.getItem('atlas-sort'); return SORTS.includes(v) ? v : 'upd'; } catch (e) { return 'upd'; } })();
+  function sortGames(list) {
+    if (gSort === 'name') return list.slice().sort((a, b) => (a.alpha ? 1 : 0) - (b.alpha ? 1 : 0) || gname(a).localeCompare(gname(b), lang));
+    if (gSort !== 'play') return list;
+    const fav = favList(), rc = recentGet();
+    const sc = g => { const f = fav.indexOf(g.id); if (f >= 0) return -2e6 + f; const r = rc.indexOf(g.id); if (r >= 0) return -1e6 + r;
+      const p = (W.plays || {})[g.id]; return -((p && p.n) || 0) - (P[g.id] && P[g.id].touched ? .5 : 0); };
+    return list.map((g, i) => ({ g, i, s: sc(g) })).sort((a, b) => a.s - b.s || a.i - b.i).map(x => x.g);
   }
   const SRCH = '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>';
   // the same chips + search on the home grid and on the games tab (they share one filter state)
-  function renderFilter(ids = { chips: 'catChips', q: 'gSearch', ic: 'gSearchIc' }, onChange = renderGrid) {
+  function renderFilter(ids = { chips: 'catChips', q: 'gSearch', ic: 'gSearchIc', sort: 'gSort', sic: 'gSortIc' }, onChange = renderGrid) {
     const cats = CHIPS, C = $(ids.chips);
     C.innerHTML = cats.map(k => { const n = A_.GAMES.filter(g => inCat(g, k)).length + (k === 'all' || k === 'hist' ? MU_GAMES.length : 0);
       return `<button type="button" class="chip cat" data-k="${k}" aria-pressed="${gCat === k}">${esc(t('cat.' + k))} <em>${n}</em></button>`; }).join('');
@@ -745,7 +758,13 @@
     const s = $(ids.q); s.placeholder = t('search.ph'); s.setAttribute('aria-label', t('search.ph')); s.value = gQ;
     s.oninput = () => { gQ = s.value; onChange(); };
     $(ids.ic).innerHTML = SRCH;
+    const so = $(ids.sort); if (so) {
+      so.innerHTML = SORTS.map(k => `<option value="${k}"${k === gSort ? ' selected' : ''}>${esc(t('sort.' + k))}</option>`).join('');
+      so.setAttribute('aria-label', t('sort.h')); so.parentNode.title = t('sort.h'); $(ids.sic).innerHTML = SORT_IC;
+      so.onchange = () => { gSort = so.value; try { localStorage.setItem('atlas-sort', gSort); } catch (e) {} SFX.tok(); onChange(); };
+    }
   }
+  const SORT_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M4.5 15.5 8 19l3.5-3.5M16 19V5M12.5 8.5 16 5l3.5 3.5"/></svg>';
   // the random tile: an isometric die with "?" faces on a thick base, drawn like the 3D game icons
   // the ランダム tile: a 3D icon in two layers like the others (atlas/icons3d.js ICONS.random, ?part=base / top): the die bobs on its own
   const RND_SVG = `<span class="dieic" aria-hidden="true"><img class="rb" src="../images/atlas/random-base.webp?v=1" alt="" decoding="async"><img class="cube" src="../images/atlas/random-die.webp?v=1" alt="" decoding="async"></span>`;
@@ -2867,7 +2886,7 @@
   function rulesGo(id, fromList) { if (hasRulesTour(id)) { openBoard(id).then(() => { if (glOK && window.AtlasRules && AtlasRules[id]) startRules(fromList); }); return; } const g = A_.GAMES.find(x => x.id === id); if (g) location.href = '../' + g.href + '?rules=1'; }
   function renderGames() {
     $('hAll').textContent = t('games.h');
-    renderFilter({ chips: 'catChips2', q: 'gSearch2', ic: 'gSearchIc2' }, renderGamesList);
+    renderFilter({ chips: 'catChips2', q: 'gSearch2', ic: 'gSearchIc2', sort: 'gSort2', sic: 'gSortIc2' }, renderGamesList);
     renderGamesList(); renderRecentIn($('recentG')); renderF10();
   }
   // はじめての10ゲーム (atlas/first10.js, 2026-12-01): the beginners' course on top of the ゲーム tab, until it is finished
