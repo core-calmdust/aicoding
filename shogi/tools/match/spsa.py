@@ -122,6 +122,11 @@ V6_ADOPTED = {75: 4, 76: 83, 77: 110, 79: 3, 86: 31, 88: 169, 87: 163, 89: 315, 
               102: 81, 103: 98, 104: 85, 105: 29, 81: 1935, 9: 6247, 43: 379, 17: 182, 2: 67, 1: 18, 112: 391, 114: 220, 116: 239}
 TABLES['v6b'] = [(n, k, V6_ADOPTED.get(k, d), min(lo, V6_ADOPTED.get(k, d)), max(hi, V6_ADOPTED.get(k, d)), st) for n, k, d, lo, hi, st in TABLES['v6all']]
 
+# (2026-12-02) v6b plus how the history tables are fed (0.62: YaneuraOu takes about 7 times more from the quiet moves that failed
+# than it gives the one that cut, 968 x depth against 133 x depth; ours gave and took the same). --base "...,117=1" (no table move from a
+# node where every move failed low).
+TABLES['v8'] = TABLES['v6b'] + [('histBonus', 42, 200, 60, 500, 30), ('histMalusPct', 106, 300, 100, 900, 60), ('histMalusDecay', 107, 90, 60, 100, 4), ('histCountScale', 109, 256, 64, 1024, 60)]
+
 PARAMS = TABLES['v4']
 
 THREADS = 1; THREADS_VS = 0      # (--threads-vs: the threads of the defaults' side in test, when not the same)
