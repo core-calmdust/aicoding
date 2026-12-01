@@ -2,7 +2,7 @@
 
 URL: https://core-calmdust.github.io/aicoding/mathcross/ ／ 2026-12-01 ALPHA 公開。大百科のカテゴリはパズル（cat: puzzle）。**定番タグなし・紙ペンなし**（紙ペンは紙とペンだけで成立するゲーム専用）。テーマ色 #5b6abf（インクの藍、アクセントは赤鉛筆 #d0543d／#e0603f）。
 - 名前：日本語「さんすうクロス」、サブタイトル「計算クロスワード」。各言語：Math Cross／Arithmetic crossword（en）、算式填字（zh・zh-TW）、산수 크로스（ko）、Crucimates（es）、Calcul croisé（fr）、Contas Cruzadas（pt）、Rechenkreuz（de）、Счётный кроссворд（ru）、İşlem Bulmacası（tr）、Silang Hitung（id）、गणित क्रॉस（hi）、تقاطع الحساب（ar）。
-- **「Crossmath」は登録商標なので、名前・説明・コードのどこにも使わない**（ユーザー指示）。
+- **参考画像にあったアプリの名前（登録商標）は、名前・説明・コードのどこにも使わない**（ユーザー指示）。
 - 品質の評価基準と採点：`claude/mathcross-quality.md`。
 
 ## ルール
