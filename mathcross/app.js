@@ -102,7 +102,7 @@ function Board(el, P, o) {
   const nn = (Wc + 1) / 2, no = (Wc - 1) / 2, mn = (Hc + 1) / 2, mo = (Hc - 1) / 2, OR = .62;
   function fit(w, h) {
     const padF = .42, ux = w / (nn + OR * no + 2 * padF), uy = h / (mn + OR * mo + 2 * padF);
-    const u = Math.max(16, Math.min(o.max || 72, Math.floor(Math.min(ux, uy))));
+    const u = Math.max(16, Math.min(o.max || 88, Math.floor(Math.min(ux, uy))));
     el.style.setProperty('--un', u + 'px'); el.style.setProperty('--uo', Math.round(u * OR) + 'px'); el.style.setProperty('--u', u + 'px');
     el.style.setProperty('--fn', Math.round(u * .54) + 'px'); el.style.setProperty('--fo', Math.round(u * .46) + 'px'); el.style.setProperty('--fm', Math.max(9, Math.round(u * .25)) + 'px'); el.style.setProperty('--bp', Math.round(u * padF) + 'px');
     return u;
@@ -547,7 +547,11 @@ function openRules() {
     $('#tPrev').disabled = pg === 0; $('#tNext').hidden = pg === pages.length - 1;
     if (p.k === 'intro') {
       box.className = 'tp';
-      box.innerHTML = `<div class="intro"><img class="ico" src="../images/atlas/mathcross.webp" alt="" onerror="this.style.display='none'"><div><h4>${esc(t('title'))}</h4><p>${esc(t('r0'))}</p></div></div><div class="ibox"><div><b>✏️ ${esc(t('r0a'))}</b>${esc(t('r0ad'))}</div><div><b>🏆 ${esc(t('r0b'))}</b>${esc(t('r0bd'))}</div><div><b>🌏 ${esc(t('r0c'))}</b>${esc(t('r0cd'))}</div></div>`;
+      box.innerHTML = `<div class="intro"><img class="ico" src="../images/atlas/mathcross.webp" alt="" onerror="this.style.display='none'"><div><h4>${esc(t('title'))}</h4><p>${esc(t('r0'))}</p></div></div><div class="ibox"><div><b>✏️ ${esc(t('r0a'))}</b>${esc(t('r0ad'))}</div><div><b>🏆 ${esc(t('r0b'))}</b>${esc(t('r0bd'))}</div><div><b>🌏 ${esc(t('r0c'))}</b>${esc(t('r0cd'))}</div></div><div class="mini intro-b"><div class="board" id="tBoard"></div></div>`;
+      { const sh = E.SHAPES.ring[0], B = E.build(sh), map = { '0,0': 3, '0,2': 11, '0,4': 14, '2,0': 2, '4,0': 6, '4,2': 2, '4,4': 12, '2,4': 2 }, val = B.nodes.map(([r, c]) => map[r + ',' + c]);
+        const ops = B.eqs.map(e => e.dir === 'h' ? (e.cells[0][0] === 0 ? ['+'] : ['*']) : (e.cells[0][1] === 0 ? ['*'] : ['-']));
+        const P = { v: 1, diff: 'easy', shape: sh, W: B.W, H: B.H, ops, ans: val, given: val, tiles: [], meta: {} }, BD = Board($('#tBoard'), P, { max: 52 });
+        requestAnimationFrame(() => { const mi = $('#tPage .mini'), r = mi.getBoundingClientRect(); if (r.height < 110) { mi.style.display = 'none'; return; } BD.fit(Math.min(r.width, 420), r.height - 8); }); }
       return;
     }
     if (p.k === 'r5') {
@@ -597,7 +601,7 @@ function boot() {
   $('#logo').onclick = () => { closeDlg(); showView('home'); };
   $('#pBack').onclick = () => showView('home');
   renderHome();
-  window.MathCross = { get G() { return G; }, S, PZ, startDaily, startStage, startFree, startTA, openRules, openRank, openStages, openSettings, showView };
+  window.MathCross = { get G() { return G; }, S, PZ, testPlay: P => play({ key: 'test', mode: 'free', P, title: t('free'), sub: '' }), startDaily, startStage, startFree, startTA, openRules, openRank, openStages, openSettings, showView };
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
