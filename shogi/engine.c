@@ -1287,6 +1287,41 @@ static inline int contHist(int m) {   /* the continuation histories' part of qui
   int v = 0, k = mKey(m); if (sp >= 1 && ckS[sp - 1] >= 0) v += contH[0][ckS[sp - 1] * CK + k]; if (sp >= 2 && ckS[sp - 2] >= 0) v += contH[1][ckS[sp - 2] * CK + k];
   return v;
 }
+#ifdef NATIVE
+/* Learned prior of quiet moves (P69, experiment 2026-12-02; move probabilities from features are Gekisashi's / Gikou's idea, the
+   features, the samples (our own search: which quiet move cut) and the training (tools/nnue/prior-train.py) are ours).
+   logit = the sum of table weights: the piece and where it goes, relative to both kings and to the last move's square, and the
+   pieces around the squares it goes to and leaves. Added to the history in the ordering as logit * P69. */
+#define PRI_NPC 35
+#define PRI_NW (PRI_NPC * (81 + 289 * 6 + 240 * 2))
+static float priW[PRI_NW]; static int priOn; static signed char priNB[82][8];
+EXPORT(prior_ptr) float *prior_ptr(void) { return priW; }
+EXPORT(prior_enable) void prior_enable(int on) {
+  static const int dr[8] = { -1, -1, -1, 0, 0, 1, 1, 1 }, dc[8] = { -1, 0, 1, -1, 1, -1, 0, 1 };
+  for (int s_ = 0; s_ < 82; s_++) for (int k = 0; k < 8; k++) { int r = s_ / 9 + dr[k], c = s_ % 9 + dc[k]; priNB[s_][k] = (signed char)(s_ < 81 && r >= 0 && r < 9 && c >= 0 && c < 9 ? r * 9 + c : 81); }
+  priOn = on;
+}
+static inline int priRel(int a, int b) { return (a / 9 - b / 9 + 8) * 17 + (a % 9 - b % 9 + 8); }
+static inline int priOcc(int us, int s_) { if (s_ > 80) return 29; const int p = board[us ? 80 - s_ : s_]; return !p ? 0 : colorOf(p) == us ? typeOf(p) : 14 + typeOf(p); }
+static float priorScore(int us, int m) {
+  const int f = m & 127, t = (m >> 7) & 127, drop = f > 80, t2 = us ? 80 - t : t, f2 = drop ? 81 : us ? 80 - f : f;
+  int pc = drop ? 28 + f - 81 : (typeOf(board[f]) - 1) * 2 + ((m >> 14) & 1); if (pc < 0) pc = 0; if (pc >= PRI_NPC) pc = PRI_NPC - 1;
+  const int ok = us ? 80 - king[1] : king[0], ek = us ? 80 - king[0] : king[1];
+  const float *w = priW + pc * 81; float v = w[t2];
+  const float *b1 = priW + PRI_NPC * 81 + pc * 289, *b2 = b1 + PRI_NPC * 289, *b3 = b2 + PRI_NPC * 289, *b4 = b3 + PRI_NPC * 289, *b5 = b4 + PRI_NPC * 289, *b6 = b5 + PRI_NPC * 289;
+  const float *n1 = priW + PRI_NPC * (81 + 289 * 6) + pc * 240, *n2_ = n1 + PRI_NPC * 240;
+  v += b1[priRel(t2, ek)] + b2[priRel(t2, ok)];
+  if (!drop) v += b3[priRel(f2, ek)] + b4[priRel(f2, ok)];
+  if (sp > 0 && stMove[sp - 1]) { const int pt_ = (stMove[sp - 1] >> 7) & 127, pv = us ? 80 - pt_ : pt_; v += b5[priRel(t2, pv)]; if (!drop) v += b6[priRel(f2, pv)]; }
+  for (int k = 0; k < 8; k++) { const int nb = priNB[t2][k]; v += n1[k * 30 + (nb == f2 ? 0 : priOcc(us, nb))]; }
+  if (!drop) for (int k = 0; k < 8; k++) v += n2_[k * 30 + priOcc(us, priNB[f2][k])];
+  return v;
+}
+#define PRI_ON (P[69] && priOn)
+#else
+#define PRI_ON 0
+#define priorScore(us, m) 0
+#endif
 static inline void contUpd(int k, int b) {   /* the continuation histories alone (k = mKey of the move, the board before it) */
   if (sp >= 1 && ckS[sp - 1] >= 0) gravS(&contH[0][ckS[sp - 1] * CK + k], b);
   if (sp >= 2 && ckS[sp - 2] >= 0) gravS(&contH[1][ckS[sp - 2] * CK + k], b);
@@ -1406,7 +1441,7 @@ static void orderMoves(i32 *moves, i32 *scores, int n, int ttm, int ply) {
     else if (m == k0) sc = 80000002;
     else if (m == k1) sc = 80000001;
     else if (P[6] && sp > 0 && stMove[sp - 1] && m == counterMv[board[(stMove[sp - 1] >> 7) & 127] * 81 + ((stMove[sp - 1] >> 7) & 127)]) sc = 79000000;
-    else { sc = quietHist(us, m); if (P[41] && chkFast && givesCheckPre(m)) sc += P[41] * 1000; }
+    else { sc = quietHist(us, m); if (P[41] && chkFast && givesCheckPre(m)) sc += P[41] * 1000; if (PRI_ON) sc += (int)(priorScore(us, m) * P[69]); }
     scores[i] = sc;
   }
 }
@@ -1499,6 +1534,40 @@ static void order2Caps(i32 *moves, i32 *scores, int n, int ttm) {
     else scores[i] = 90000000 + VALUE[typeOf(board[f]) + 8] - VALUE[typeOf(board[f])];
   }
 }
+#ifdef NATIVE
+#define CORR_P P[59]
+/* Correction history (P59, 2026-12-02; the idea is Caissa's, in Stockfish since 2024, YaneuraOu has it): how far the search's
+   value was from the static evaluation, remembered by features of the position (pawns; each side's other pieces and hand; the
+   kings and generals; the last two moves), and added to the static evaluation of later positions that share them.
+   Entries are within +-1024; the value added is their sum * P59 / 16384. Keys are computed from scratch (81 squares). */
+#define CORR_N 16384
+static TLS i16 corrH[5][2][CORR_N];
+static TLS int corrI[NBUF + 4][5];   /* this ply's indices, -1: none */
+static inline double corrGet(int ply) {
+  u32 kp = 0, kb0 = 0, kb1 = 0, km = 0;
+  for (int s_ = 0; s_ < 81; s_++) { const int p = board[s_]; if (!p) continue; const int t = typeOf(p); const u32 z = (u32)ZB_L[s_ * 32 + p];
+    if (t == FU || t == TO) kp ^= z; else { if (colorOf(p)) kb1 ^= z; else kb0 ^= z; if (t == OU || t == KI || t == GI || (t >= NY && t <= NG)) km ^= z; } }
+  for (int t = 2; t <= 7; t++) { kb0 += (u32)hand[t] << (3 * t); kb1 += (u32)hand[8 + t] << (3 * t); }
+  int *ix = corrI[ply];
+  ix[0] = (kp ^ (kp >> 15)) & (CORR_N - 1); ix[1] = ((kb0 * 0x9E3779B1u) >> 18) & (CORR_N - 1); ix[2] = ((kb1 * 0x9E3779B1u) >> 18) & (CORR_N - 1); ix[3] = (km ^ (km >> 15)) & (CORR_N - 1);
+  ix[4] = sp >= 2 && ckS[sp - 1] >= 0 && ckS[sp - 2] >= 0 ? (int)((((u32)ckS[sp - 2] * 1151u + (u32)ckS[sp - 1]) * 0x9E3779B1u) >> 18) & (CORR_N - 1) : -1;
+  int sum = 0; for (int k = 0; k < 5; k++) if (ix[k] >= 0) sum += corrH[k][side][ix[k]];
+  return sum * (double)P[59] / 16384;
+}
+static inline void corrUpd(int ply, int stm, double diff, int depth) {
+  double b_ = diff * depth / 8; int b = (int)(b_ < -256 ? -256 : b_ > 256 ? 256 : b_);
+  const int *ix = corrI[ply];
+  for (int k = 0; k < 5; k++) if (ix[k] >= 0) { i16 *e = &corrH[k][stm][ix[k]]; *e = (i16)(*e + b - *e * (b < 0 ? -b : b) / 1024); }
+}
+#else
+#define CORR_P 0
+#define corrGet(ply) 0
+#define corrUpd(a, b, c, d) ((void)0)
+#endif
+#ifdef PRIOR_DUMP
+#include <stdio.h>
+static FILE *priorF; static unsigned priorCnt;
+#endif
 static double qsearch2(double alpha, double beta, int ply, int pvNode, int qd) {
 #ifdef SEARCH_STATS
   stQ0 += (qd == 0); if (qd == 0) stQ0c += inCheck() ? 1 : 0;
@@ -1521,7 +1590,7 @@ static double qsearch2(double alpha, double beta, int ply, int pvNode, int qd) {
   double best = -INF; const double alpha0 = alpha; int bestMove = 0;
   if (!inChk) {
     if (raw <= -INF + 1) raw = evaluate();
-    best = raw;
+    best = raw; if (CORR_P) best += corrGet(ply);
     if (hit && !P[61] && (ttS < 0 ? -ttS : ttS) < MATE - MAXPLY && (ttF == F_EXACT || (ttF == F_LOWER && ttS > best) || (ttF == F_UPPER && ttS < best))) best = ttS;
     if (best >= beta) { if (!hit && !P[60]) tt2Store(0, best, F_LOWER, 0, ply, raw, 0); return best; }
     if (best > alpha) alpha = best;
@@ -1622,6 +1691,9 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
     if (mm) { double v = MATE - ply - 1; tt2Store(depth, v, F_EXACT, mm, ply, -INF, pvNode); pvTable[ply * MAXPLY + ply] = mm; pvLen[ply] = ply + 1; return v; }
   }
   if (inChk) rawEval = -INF; else if (rawEval <= -INF + 1) rawEval = evaluate();
+  const double ttEv = rawEval;   /* the table keeps the evaluation as computed; from here on rawEval is the corrected one */
+  const int corrOn = CORR_P && !inChk;
+  if (corrOn) rawEval += corrGet(ply);
   evSt[ply] = rawEval;
   /* (P111: the quiet move that led here is credited by what it did to the static evaluation, before any search) */
   if (P[111] && !inChk && !ex && ply >= 1 && sp >= 1 && stMove[sp - 1] && ckS[sp - 1] >= 0 && !stCap[sp - 1] && !((stMove[sp - 1] >> 14) & 1) && evSt[ply - 1] > -INF + 1) {
@@ -1857,6 +1929,13 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
             stCutK[k_][b_ < 0 ? 0 : b_]++; if (k_ == 2) { const int d_ = depth < 4 ? 0 : depth < 8 ? 1 : 2; stCutD[d_]++; stCutDS[d_] += pl; }
             if (k_ == 2 && n2 > 1 && !inChk) { int hm = quietHist(us, m), above = 0, zero = 0; for (int q_ = 0; q_ < n2; q_++) { int hq = quietHist(us, qmoves[q_]); above += hq > hm; zero += hq == 0; } const int d_ = depth < 4 ? 0 : depth < 8 ? 1 : 2; stHR[d_][0]++; stHR[d_][1] += above; stHR[d_][2] += n2; stHR[d_][3] += zero; stHR[d_][4] += hm > 0; stHR[d_][5] += (m == killers[ply * 2] || m == killers[ply * 2 + 1]); } }
 #endif
+#ifdef PRIOR_DUMP   /* samples for a learned prior of quiet moves: the node, its quiet moves, and which of them cut */
+          if (quiet && m != ttm && !inChk && depth >= 3 && n2 > 1 && n2 < 400 && priorF && (++priorCnt & 7) == 0) {
+            unsigned char hd[8] = { (unsigned char)us, (unsigned char)king[0], (unsigned char)king[1], (unsigned char)(sp > 0 && stMove[sp - 1] ? (stMove[sp - 1] >> 7) & 127 : 255), (unsigned char)depth, (unsigned char)(cutNode ? 1 : pvNode ? 2 : 0), (unsigned char)(n2 & 255), (unsigned char)(n2 >> 8) };
+            fwrite(hd, 1, 8, priorF); fwrite(board, 1, 81, priorF); fwrite(hand, 1, 16, priorF);
+            for (int q_ = 0; q_ < n2; q_++) { int rec[2] = { qmoves[q_] | (qmoves[q_] == m ? 1 << 20 : 0), qscores[q_] };   /* the score it was ordered by; the array is in the order tried up to the cutting move */ fwrite(rec, 4, 2, priorF); }
+          }
+#endif
           int b = (P[42] ? P[42] : 170) * depth - 80; if (b > 1600) b = 1600;
           /* (P106: the tried quiet moves lose this percent of the bonus instead of 100; P107: each later one this percent of
              the one before; P109: the bonus grows with the number of moves tried before the cut: + bonus x count / P109) */
@@ -1887,7 +1966,11 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
   }
   /* (P117, 2026-12-02) a node where no move beat alpha has no best move: the "best" of moves that all failed low is noise, and stored
      as the table move it was searched first (and unreduced) at the next visit. Stockfish / YaneuraOu keep the entry's old move there. */
-  if (!ex) tt2Store(depth, best, best >= beta ? F_LOWER : best > origAlpha ? F_EXACT : F_UPPER, P[117] && best <= origAlpha ? 0 : bestMove, ply, rawEval, ttPv);
+  if (!ex) tt2Store(depth, best, best >= beta ? F_LOWER : best > origAlpha ? F_EXACT : F_UPPER, P[117] && best <= origAlpha ? 0 : bestMove, ply, ttEv, ttPv);
+  if (corrOn && !ex && !stopFlag && (best < 0 ? -best : best) < MATE - MAXPLY) {   /* a bound is used only on the side it bounds; a best move that wins material says nothing of the evaluation */
+    const int bm = best > origAlpha ? bestMove : 0;
+    if (!(bm && (board[(bm >> 7) & 127] || ((bm >> 14) & 1))) && !(best >= beta && best <= rawEval) && !(!bm && best >= rawEval)) corrUpd(ply, side, best - rawEval, depth);
+  }
   return best;
 }
 #endif
@@ -2381,7 +2464,11 @@ EXPORT(init) void init(void) {
   for (int i = 0; i < 2 * 8 * 20; i++) { const unsigned long long r = rnd64(); ZHD_L[i] = (i32)r; ZHD_H[i] = (i32)(r >> 32); }
   { const unsigned long long r = rnd64(); ZSIDE_L = (i32)r; ZSIDE_H = (i32)(r >> 32); }
 }
-EXPORT(reset_search) void reset_search(void) { memset(history, 0, sizeof history); memset(killers, 0, sizeof killers); memset(contH, 0, sizeof contH); memset(contH4, 0, sizeof contH4); 
+EXPORT(reset_search) void reset_search(void) { memset(history, 0, sizeof history); memset(killers, 0, sizeof killers); memset(contH, 0, sizeof contH); memset(contH4, 0, sizeof contH4);
+#ifdef NATIVE
+  memset(corrH, 0, sizeof corrH);
+#endif
+  
 #ifdef SEARCH2
   memset(capH, 0, sizeof capH);
 #endif
