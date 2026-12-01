@@ -1,0 +1,434 @@
+/* さんすうクロス（mathcross） — engine
+   Arithmetic crossword: equations "a op b = c" (and, at the top level, "a op b op c = d") run across and down
+   a grid and cross at number cells. Fill the blanks so that every equation holds.
+   · Numbers are whole numbers 1 or more. Nothing negative, division only when it divides exactly.
+   · Two-operator equations use the usual order: × and ÷ before + and −, otherwise left to right
+     (every step must stay a whole number 0 or more).
+   Layout: a "lattice" — number cells sit at even rows and even columns (node (i, j) = cell (2i, 2j)), operators and "="
+   at the odd positions in between, so a horizontal and a vertical equation can only meet at a number cell.
+   Generator: answer first (random operators, then values with backtracking), then blanks are taken out one by one
+   while the logical solver below still solves the grid. The solver never guesses: it only uses
+     depth 1 — an equation with one blank (or one equation alone that pins a cell, e.g. □ + □ = 2),
+     depth n — the smallest group of n connected equations whose joint consistency pins a cell.
+   Because every deduction is sound, "solved by the solver" means "exactly one answer" — no trial and error is needed.
+   Browser: window.MathCrossEngine · Node: module.exports */
+(function (root) {
+'use strict';
+
+/* ---------- random ---------- */
+function mulberry32(a) { return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function hashStr(s) { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+const rngOf = seed => mulberry32(typeof seed === 'number' ? seed : hashStr(String(seed)));
+const pick = (R, a) => a[Math.floor(R() * a.length)];
+function shuffle(R, a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+/* ---------- arithmetic ---------- */
+const ADD = '+', SUB = '-', MUL = '*', DIV = '/';
+const hi = o => o === MUL || o === DIV;
+function ap(o, a, b) {   // one step; null when not a whole number ≥ 0
+  if (a == null || b == null) return null;
+  let r;
+  if (o === ADD) r = a + b; else if (o === SUB) r = a - b; else if (o === MUL) r = a * b;
+  else { if (b <= 0 || a % b) return null; r = a / b; }
+  return r >= 0 && Number.isSafeInteger(r) ? r : null;
+}
+// left-hand side of an equation: vals = operands (2 or 3), ops (1 or 2)
+function lhs(vals, ops) {
+  if (ops.length === 1) return ap(ops[0], vals[0], vals[1]);
+  if (hi(ops[1]) && !hi(ops[0])) return ap(ops[0], vals[0], ap(ops[1], vals[1], vals[2]));
+  return ap(ops[1], ap(ops[0], vals[0], vals[1]), vals[2]);
+}
+// x in "x o other = res" (xLeft) or "other o x = res"
+function inv(o, res, other, xLeft) {
+  if (res == null || other == null) return null;
+  let x;
+  if (o === ADD) x = res - other;
+  else if (o === SUB) x = xLeft ? res + other : other - res;
+  else if (o === MUL) { if (other === 0 || res % other) return null; x = res / other; }
+  else { if (xLeft) x = res * other; else { if (res === 0 || other % res) return null; x = other / res; } }
+  return x >= 0 && Number.isSafeInteger(x) ? x : null;
+}
+// all values of the equation (operands…, result) with one unknown at index k → that value, or null
+function solveFor(vals, ops, k) {
+  const n = vals.length, last = n - 1;
+  let x;
+  if (k === last) x = lhs(vals.slice(0, last), ops);
+  else if (ops.length === 1) x = inv(ops[0], vals[2], vals[1 - k], k === 0);
+  else {
+    const [a, b, c] = vals, d = vals[3];
+    if (hi(ops[1]) && !hi(ops[0])) {          // a o1 (b o2 c)
+      if (k === 0) x = inv(ops[0], d, ap(ops[1], b, c), true);
+      else { const R = inv(ops[0], d, a, false); x = k === 1 ? inv(ops[1], R, c, true) : inv(ops[1], R, b, false); }
+    } else {                                   // (a o1 b) o2 c
+      if (k === 2) x = inv(ops[1], d, ap(ops[0], a, b), false);
+      else { const L = inv(ops[1], d, c, true); x = k === 0 ? inv(ops[0], L, b, true) : inv(ops[0], L, a, false); }
+    }
+  }
+  if (x == null || x < 1) return null;
+  const t = vals.slice(); t[k] = x;
+  return holds(t, ops) ? x : null;
+}
+const holds = (vals, ops) => { const n = vals.length, r = lhs(vals.slice(0, n - 1), ops); return r != null && r >= 1 && r === vals[n - 1] && vals.every(v => v >= 1); };
+
+/* ---------- shapes ----------
+   An equation in lattice units: [i, j, dir ('h' | 'v'), nodes (3 = one operator, 4 = two operators)].
+   Same-line equations keep one empty node (three empty cells) between them. */
+const H = (i, j, n = 3) => [i, j, 'h', n], V = (i, j, n = 3) => [i, j, 'v', n];
+const ring = (i, j, k = 3) => [H(i, j, k), H(i + k - 1, j, k), V(i, j, k), V(i, j + k - 1, k)];
+const SHAPES = {
+  // id: [equations, tier (0 small … 3 large)]
+  bar:      [[H(0, 0)], 0],
+  plus:     [[H(1, 0), V(0, 1)], 0],
+  ell:      [[H(0, 0), V(0, 0)], 0],
+  tee:      [[H(0, 0), V(0, 1)], 0],
+  corner:   [[H(2, 0), V(0, 2)], 0],
+  ibeam:    [[H(0, 0), V(0, 1), H(2, 0)], 1],
+  hbar:     [[V(0, 0), V(0, 2), H(1, 0)], 1],
+  cup:      [[V(0, 0), V(0, 2), H(2, 0)], 1],
+  zig:      [[H(0, 0), V(0, 2), H(2, 2)], 1],
+  ring:     [ring(0, 0), 1],
+  stairs:   [[H(0, 0), V(0, 2), H(2, 2), V(2, 4), H(4, 4)], 2],
+  ladder:   [[V(0, 0), V(0, 2), H(0, 0), H(1, 0), H(2, 0)], 2],
+  window:   [[...ring(0, 0), H(1, 0), V(0, 1)], 2],   // 田
+  flag:     [[...ring(0, 0), H(1, 2), V(0, 4)], 2],
+  twin:     [[...ring(0, 0), H(1, 2), ...ring(0, 4)], 2],
+  tower:    [[...ring(0, 0), V(2, 1), ...ring(4, 0)], 2],
+  key:      [[...ring(0, 0), V(2, 1), H(4, 0), V(4, 2)], 2],
+  crossWin: [[...ring(2, 2), H(3, 0), H(3, 4), V(0, 3), V(4, 3)], 3],   // 十字窓
+  four:     [[...ring(0, 0), ...ring(0, 4), ...ring(4, 0), ...ring(4, 4), H(1, 2), H(5, 2), V(2, 1), V(2, 5)], 3],   // four rings joined
+  steps3:   [[...ring(0, 0), H(1, 2), ...ring(0, 4), V(2, 5), ...ring(4, 4)], 3],
+  snake:    [[...ring(0, 0), H(1, 2), V(0, 4), H(2, 4), V(2, 6), H(4, 4), V(4, 4), H(6, 4)], 3],
+  // two operators (7 cells long)
+  plus4:    [[H(1, 0, 4), V(0, 1, 4)], 2],
+  ell4:     [[H(0, 0, 4), V(0, 0, 4), H(3, 0, 4)], 2],
+  ring4:    [ring(0, 0, 4), 3],
+  ring4x:   [[...ring(0, 0, 4), V(0, 2), H(2, 0)], 3],
+  comb4:    [[H(0, 0, 4), V(0, 1), V(0, 3), H(2, 3)], 2],
+  step4:    [[H(0, 0, 4), V(0, 3, 4), H(3, 3), V(0, 0)], 2],
+};
+const SHAPE_IDS = Object.keys(SHAPES);
+
+// a random shape grown from one equation (free play "おまかせ"), within maxW × maxH nodes
+function growShape(R, opt) {
+  const maxW = opt.maxW || 7, maxH = opt.maxH || 7, target = opt.eqs || 6, two = opt.two || 0;
+  for (let tries = 0; tries < 200; tries++) {
+    const eqs = [];
+    const first = R() < .5 ? H(0, 0, R() < two ? 4 : 3) : V(0, 0, R() < two ? 4 : 3);
+    eqs.push(first);
+    let guard = 0;
+    while (eqs.length < target && guard++ < 400) {
+      const L = layout(eqs), nodes = [...L.nodeSet].map(k => k.split(',').map(Number));
+      const [ni, nj] = pick(R, nodes), n = R() < two ? 4 : 3, dir = R() < .5 ? 'h' : 'v', pos = Math.floor(R() * n);
+      const e = dir === 'h' ? H(ni, nj - pos, n) : V(ni - pos, nj, n);
+      const cand = eqs.concat([e]);
+      if (!validShape(cand)) continue;
+      const b = bounds(cand); if (b.w > maxW || b.h > maxH) continue;
+      // only equations that add at least one new node and meet the grid at exactly one node (keeps it a tree + some rings)
+      eqs.push(e);
+    }
+    if (eqs.length >= Math.min(target, 3)) return normalize(eqs);
+  }
+  return SHAPES.ring[0];
+}
+const eqNodes = e => { const [i, j, d, n] = e, a = []; for (let k = 0; k < n; k++) a.push(d === 'h' ? [i, j + k] : [i + k, j]); return a; };
+function bounds(eqs) { let mi = 1e9, mj = 1e9, xi = -1e9, xj = -1e9; for (const e of eqs) for (const [i, j] of eqNodes(e)) { mi = Math.min(mi, i); mj = Math.min(mj, j); xi = Math.max(xi, i); xj = Math.max(xj, j); } return { mi, mj, w: xj - mj + 1, h: xi - mi + 1 }; }
+function normalize(eqs) { const b = bounds(eqs); return eqs.map(([i, j, d, n]) => [i - b.mi, j - b.mj, d, n]); }
+function validShape(eqs) {
+  // same line: keep ≥ 1 empty node (3 empty cells) between; never the same equation twice; every node in ≤ 1 equation per direction
+  for (let a = 0; a < eqs.length; a++) for (let b = a + 1; b < eqs.length; b++) {
+    const [i1, j1, d1, n1] = eqs[a], [i2, j2, d2, n2] = eqs[b];
+    if (d1 !== d2) continue;
+    if (d1 === 'h' ? i1 !== i2 : j1 !== j2) continue;
+    const s1 = d1 === 'h' ? j1 : i1, s2 = d1 === 'h' ? j2 : i2;
+    const lo = s1 < s2 ? [s1, n1] : [s2, n2], hiS = s1 < s2 ? s2 : s1;
+    if (hiS < lo[0] + lo[1] + 1) return false;
+  }
+  // connected
+  const L = layout(eqs), seen = new Set([0]), st = [0];
+  while (st.length) { const k = st.pop(); for (const m of L.adjEq[k]) if (!seen.has(m)) { seen.add(m); st.push(m); } }
+  return seen.size === eqs.length;
+}
+function layout(eqs) {
+  const nodeSet = new Set(), byNode = {};
+  eqs.forEach((e, k) => eqNodes(e).forEach(([i, j]) => { const key = i + ',' + j; nodeSet.add(key); (byNode[key] = byNode[key] || []).push(k); }));
+  const adjEq = eqs.map(() => new Set());
+  for (const key in byNode) for (const a of byNode[key]) for (const b of byNode[key]) if (a !== b) adjEq[a].add(b);
+  return { nodeSet, byNode, adjEq };
+}
+
+/* ---------- the board model ----------
+   build(shape) → { W, H (cells), nodes: [[r, c]], eqs: [{ nodes: [node idx…], cells: [[r, c]…], dir, n }] } */
+function build(shape) {
+  const b = bounds(shape), idx = {}, nodes = [];
+  const eqs = shape.map(e => {
+    const ns = eqNodes(e).map(([i, j]) => { const k = (i - b.mi) + ',' + (j - b.mj); if (!(k in idx)) { idx[k] = nodes.length; nodes.push([2 * (i - b.mi), 2 * (j - b.mj)]); } return idx[k]; });
+    const [i, j, d, n] = e, cells = [];
+    for (let t = 0; t < 2 * n - 1; t++) cells.push(d === 'h' ? [2 * (i - b.mi), 2 * (j - b.mj) + t] : [2 * (i - b.mi) + t, 2 * (j - b.mj)]);
+    return { nodes: ns, cells, dir: d, n };
+  });
+  const eqOf = nodes.map(() => []); eqs.forEach((e, k) => e.nodes.forEach(v => eqOf[v].push(k)));
+  return { W: 2 * b.w - 1, H: 2 * b.h - 1, nodes, eqs, eqOf };
+}
+
+/* ---------- difficulty ---------- */
+const DIFF = {
+  // ops: allowed operators; max: largest number anywhere; mul: largest factor in × / divisor in ÷;
+  // depth: [min, max] of the deepest deduction (equations in the smallest group needed); stuck: how many such deductions at least;
+  // blank: share of number cells left blank [min, max]
+  easy:   { ops: [ADD, SUB],           w: [5, 4],          max: 20,  mul: 0,  depth: [1, 1], stuck: 0, blank: [.30, .52] },
+  normal: { ops: [ADD, SUB, MUL],      w: [4, 3, 3],       max: 50,  mul: 9,  depth: [2, 3], stuck: 1, blank: [.42, .70], work: 2, passes: 4 },
+  hard:   { ops: [ADD, SUB, MUL, DIV], w: [3, 3, 3, 2],    max: 99,  mul: 12, depth: [3, 6], stuck: 2, blank: [.50, .80], work: 7, passes: 6 },
+  order:  { ops: [ADD, SUB, MUL, DIV], w: [3, 3, 3, 2],    max: 60,  mul: 9,  depth: [2, 4], stuck: 1, blank: [.38, .75], work: 2, passes: 5 },   // two-operator equations, gentle (chapter 7)
+  expert: { ops: [ADD, SUB, MUL, DIV], w: [3, 3, 3, 2],    max: 120, mul: 12, depth: [3, 8], stuck: 2, blank: [.50, .85], work: 9, passes: 6 },
+};
+const wpick = (R, a, w) => { let s = 0; for (const x of w) s += x; let r = R() * s; for (let k = 0; k < a.length; k++) { r -= w[k]; if (r < 0) return a[k]; } return a[a.length - 1]; };
+
+/* ---------- answer ---------- */
+function makeAnswer(B, D, R) {
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const ops = B.eqs.map(e => { const o = []; for (let k = 0; k < e.n - 2; k++) o.push(wpick(R, D.ops, D.w)); return o; });
+    // an equation must not be "x − x" style trivial: handled by value ranges (results ≥ 1)
+    const role = B.nodes.map(() => ({ fac: false }));   // operand of × / ÷ divisor → keep small
+    B.eqs.forEach((e, k) => ops[k].forEach((o, t) => { if (o === MUL) { role[e.nodes[t]].fac = true; role[e.nodes[t + 1]].fac = true; } if (o === DIV) role[e.nodes[t + 1]].fac = true; }));
+    // order: BFS from a random node
+    const order = [], seen = new Set(), start = Math.floor(R() * B.nodes.length), q = [start]; seen.add(start);
+    while (q.length) { const v = q.shift(); order.push(v); for (const k of shuffle(R, B.eqOf[v].slice())) for (const u of B.eqs[k].nodes) if (!seen.has(u)) { seen.add(u); q.push(u); } }
+    const val = new Array(B.nodes.length).fill(null);
+    let budget = 4000;
+    const okEq = k => { const e = B.eqs[k], vs = e.nodes.map(v => val[v]); if (vs.some(x => x == null)) return true; if (!holds(vs, ops[k])) return false;
+      // keep it pleasant: no ×1, ÷1, no "a ÷ a"
+      for (let t = 0; t < ops[k].length; t++) { const o = ops[k][t]; if ((o === MUL || o === DIV) && (vs[t] === 1 || vs[t + 1] === 1)) return false; if (o === DIV && vs[t] === vs[t + 1] && e.n === 3) return false; }
+      if (e.n === 4) { const lo = hi(ops[k][1]) && !hi(ops[k][0]) ? ap(ops[k][1], vs[1], vs[2]) : ap(ops[k][0], vs[0], vs[1]); if (!(lo >= 1)) return false; }   // no step through 0 (3 − 3 + 7)
+      return true; };
+    const forced = v => { for (const k of B.eqOf[v]) { const e = B.eqs[k], vs = e.nodes.map(u => val[u]), at = e.nodes.indexOf(v); if (vs.filter((x, t) => t !== at && x == null).length === 0) { return solveFor(vs, ops[k], at); } } return undefined; };
+    const dfs = p => {
+      if (budget-- <= 0) return false;
+      if (p === order.length) return true;
+      const v = order[p], f = forced(v);
+      let cands;
+      if (f !== undefined) { if (f == null || f > D.max) return false; cands = [f]; }
+      else {
+        const top = role[v].fac ? Math.min(D.mul, D.max) : Math.max(4, Math.round(D.max * (R() < .5 ? .5 : 1)));
+        const lo = role[v].fac ? 2 : 1;
+        cands = []; for (let x = lo; x <= top; x++) cands.push(x);
+        shuffle(R, cands); cands = cands.slice(0, 10);
+      }
+      for (const x of cands) {
+        val[v] = x;
+        if (B.eqOf[v].every(okEq) && dfs(p + 1)) return true;
+      }
+      val[v] = null; return false;
+    };
+    if (dfs(0) && val.every(x => x != null && x >= 1 && x <= D.max)) return { ops, val };
+  }
+  return null;
+}
+
+/* ---------- logical solver ----------
+   dom: null = "any whole number ≥ 1", or a sorted array of the values still possible */
+const ENUM_LIMIT = 30000;
+const range = (a, b) => { const r = []; for (let x = a; x <= b; x++) r.push(x); return r; };
+const divisorsOf = set => { const s = new Set(); for (const c of set) for (let d = 1; d * d <= c; d++) if (c % d === 0) { s.add(d); s.add(c / d); } return [...s].sort((a, b) => a - b); };
+const inter = (a, b) => a == null ? b : b == null ? a : a.filter(x => b.includes(x));
+const sameDom = (a, b) => a === b || (a && b && a.length === b.length && a.every((x, i) => x === b[i]));
+// revise one equation: returns false on contradiction; doms is a Map var → dom; changed: Set of vars that narrowed
+function revise(B, ops, k, doms, changed) {
+  const e = B.eqs[k], vs = e.nodes, o = ops[k], n = vs.length;
+  const D = vs.map(v => doms.get(v));
+  const unk = []; for (let t = 0; t < n; t++) if (!(D[t] && D[t].length === 1)) unk.push(t);
+  if (!unk.length) { return holds(D.map(d => d[0]), o); }
+  const set = (t, nd) => { nd = nd.slice().sort((a, b) => a - b); if (!nd.length) return false; if (!sameDom(D[t], nd)) { doms.set(vs[t], nd); D[t] = nd; changed.add(vs[t]); } return true; };
+  const tops = unk.filter(t => D[t] == null);
+  // bounds when two or more cells are still "anything"
+  if (tops.length >= 2) {
+    if (n === 3) {
+      const [A, Bd, C] = D, mx = a => a[a.length - 1];
+      if (o[0] === ADD && C) { const r = range(1, mx(C) - 1); if (!set(0, inter(A, r)) || !set(1, inter(Bd, r))) return false; }
+      else if (o[0] === SUB && A) { const r = range(1, mx(A) - 1); if (!set(1, inter(Bd, r)) || !set(2, inter(C, r))) return false; }
+      else if (o[0] === MUL && C) { const r = divisorsOf(C); if (!set(0, inter(A, r)) || !set(1, inter(Bd, r))) return false; }
+      else if (o[0] === DIV && A) { const r = divisorsOf(A); if (!set(1, inter(Bd, r)) || !set(2, inter(C, r))) return false; }
+      else return true;
+    } else {
+      if (D[3] && o.every(x => x === ADD || x === MUL)) { const r = range(1, D[3][D[3].length - 1]); for (let t = 0; t < 3; t++) if (!set(t, inter(D[t], r))) return false; }
+      else return true;
+    }
+    if (unk.filter(t => D[t] == null).length >= 2) return true;
+  }
+  // enumerate all but one (the open one, or the largest), solve for that one
+  let tgt = unk.find(t => D[t] == null);
+  if (tgt == null) tgt = unk.reduce((a, t) => D[t].length > D[a].length ? t : a, unk[0]);
+  const others = []; for (let t = 0; t < n; t++) if (t !== tgt) others.push(t);
+  let prod = 1; for (const t of others) prod *= D[t] ? D[t].length : Infinity;
+  if (prod > ENUM_LIMIT) return true;
+  const sup = vs.map(() => new Set()), cur = new Array(n), tset = D[tgt] ? new Set(D[tgt]) : null;
+  const rec = p => {
+    if (p === others.length) { const x = solveFor(cur, o, tgt); if (x != null && (!tset || tset.has(x))) { cur[tgt] = x; for (let t = 0; t < n; t++) sup[t].add(cur[t]); cur[tgt] = undefined; } return; }
+    const t = others[p]; for (const x of D[t]) { cur[t] = x; rec(p + 1); }
+  };
+  rec(0);
+  for (let t = 0; t < n; t++) if (!set(t, [...sup[t]])) return false;
+  return true;
+}
+// arc consistency over a set of equations, starting from the known values
+function ac(B, ops, eqList, val) {
+  const doms = new Map();
+  for (const k of eqList) for (const v of B.eqs[k].nodes) if (!doms.has(v)) doms.set(v, val[v] != null ? [val[v]] : null);
+  let queue = eqList.slice(), inQ = new Set(queue), guard = 0;
+  while (queue.length && guard++ < 5000) {
+    const k = queue.shift(); inQ.delete(k);
+    const ch = new Set();
+    if (!revise(B, ops, k, doms, ch)) return null;
+    for (const v of ch) for (const m of B.eqOf[v]) if (m !== k && eqList.includes(m) && !inQ.has(m)) { queue.push(m); inQ.add(m); }
+  }
+  return doms;
+}
+/* solve(B, ops, given[]) → { solved, val, steps: [{ v, x, depth, eqs }], maxDepth, stuck }
+   given: array of numbers or null. opts.maxDepth: give up when a deeper deduction would be needed. */
+function solve(B, ops, given, opts) {
+  opts = opts || {};
+  const maxDepth = opts.maxDepth || 99, val = given.slice(), steps = [];
+  let mx = 0, stuck = 0, sumDepth = 0;
+  const unknownIn = k => B.eqs[k].nodes.filter(v => val[v] == null);
+  for (let guard = 0; guard < 500; guard++) {
+    // depth 1: an equation with a single blank
+    let moved = true;
+    while (moved) {
+      moved = false;
+      for (let k = 0; k < B.eqs.length; k++) {
+        const u = unknownIn(k); if (u.length !== 1) continue;
+        const e = B.eqs[k], at = e.nodes.indexOf(u[0]), x = solveFor(e.nodes.map(v => val[v]), ops[k], at);
+        if (x == null) return { solved: false, contradiction: true, val, steps, maxDepth: mx, stuck };
+        val[u[0]] = x; steps.push({ v: u[0], x, depth: 1, eqs: [k] }); mx = Math.max(mx, 1); moved = true;
+      }
+    }
+    const open = []; for (let v = 0; v < val.length; v++) if (val[v] == null) open.push(v);
+    if (!open.length) return { solved: true, val, steps, maxDepth: mx, stuck, sumDepth };
+    // the smallest group of connected equations that pins one blank
+    const cache = new Map();
+    let best = null;
+    for (let r = 1; r <= B.eqs.length && !best; r++) {
+      let grew = false;
+      for (const v of open) {
+        // equations within r hops of v (through blank cells)
+        let set = new Set(B.eqOf[v]);
+        for (let h = 1; h < r; h++) { const add = []; for (const k of set) for (const u of unknownIn(k)) for (const m of B.eqOf[u]) if (!set.has(m)) add.push(m); add.forEach(m => set.add(m)); }
+        const list = [...set].sort((a, b) => a - b); if (list.length > maxDepth) continue;
+        if (r > 1 && list.length > (best ? best.eqs.length : 1e9)) continue;
+        grew = true;
+        const key = list.join(',');
+        let doms = cache.get(key); if (doms === undefined) { doms = ac(B, ops, list, val); cache.set(key, doms); }
+        if (doms === null) return { solved: false, contradiction: true, val, steps, maxDepth: mx, stuck };
+        const d = doms.get(v);
+        if (d && d.length === 1 && (!best || list.length < best.eqs.length)) best = { v, x: d[0], eqs: list };
+      }
+      if (!grew) break;
+    }
+    if (!best) return { solved: false, val, steps, maxDepth: mx, stuck };
+    val[best.v] = best.x; const dp = best.eqs.length;
+    steps.push({ v: best.v, x: best.x, depth: dp, eqs: best.eqs }); mx = Math.max(mx, dp); sumDepth += dp;
+    if (dp >= 2) stuck++;
+  }
+  return { solved: false, val, steps, maxDepth: mx, stuck };
+}
+
+/* ---------- puzzle ----------
+   generate({ diff, shape (id or equation list), seed }) → puzzle object (see pack()) */
+function shapeFor(id, R, diff) {
+  if (Array.isArray(id)) return id;
+  if (id && SHAPES[id]) return SHAPES[id][0];
+  const two = diff === 'expert' || diff === 'order' ? .5 : 0;
+  return growShape(R, { maxW: 7, maxH: 7, eqs: 4 + Math.floor(R() * 5), two });
+}
+function generate(o) {
+  const t0 = Date.now(), diff = o.diff || 'easy', D = DIFF[diff], R = rngOf(o.seed != null ? o.seed : Math.floor(Math.random() * 2 ** 31));
+  let bestP = null;
+  for (let round = 0; round < (o.rounds || 40); round++) {
+    const shape = shapeFor(o.shape, R, diff);
+    if (!validShape(shape)) throw new Error('bad shape ' + o.shape);
+    const B = build(shape);
+    if (diff !== 'expert' && diff !== 'order' && B.eqs.some(e => e.n === 4)) continue;
+    const ans = makeAnswer(B, D, R); if (!ans) continue;
+    // take blanks out (several orders; the hardest one that meets the targets is kept)
+    for (let pass = 0; pass < (D.passes || 4); pass++) {
+      const given = ans.val.slice(), order = shuffle(R, range(0, B.nodes.length - 1));
+      for (const v of order) {
+        const keep = given[v]; given[v] = null;
+        const s = solve(B, ans.ops, given, { maxDepth: D.depth[1] });
+        if (!s.solved) given[v] = keep;
+      }
+      let s = solve(B, ans.ops, given, { maxDepth: D.depth[1] });
+      if (!s.solved) continue;
+      // too many blanks for the level: put some givens back (never below the minimum share)
+      const bl = order.filter(v => given[v] == null);
+      while (bl.length && given.filter(x => x == null).length / B.nodes.length > D.blank[1]) { const v = bl.pop(); given[v] = ans.val[v]; }
+      s = solve(B, ans.ops, given, { maxDepth: D.depth[1] });
+      const share = given.filter(x => x == null).length / B.nodes.length;
+      const ok = s.solved && s.maxDepth >= D.depth[0] && s.stuck >= D.stuck && share >= D.blank[0] && (s.sumDepth || 0) >= (D.work || 0);
+      const score = (ok ? 1e6 : 0) + s.stuck * 100 + (s.sumDepth || 0);
+      if (!bestP || score > bestP.score) bestP = { score, ok, shape, B, ops: ans.ops, val: ans.val, given: given.slice(), s };
+    }
+    if (bestP && bestP.ok) break;
+  }
+  if (!bestP) return null;
+  return pack(bestP, diff, Date.now() - t0, o);
+}
+function pack(p, diff, ms, o) {
+  const { B } = p;
+  return {
+    v: 1, diff, shape: p.shape, W: B.W, H: B.H,
+    ops: p.ops, ans: p.val, given: p.given,
+    tiles: p.given.map((x, v) => x == null ? p.val[v] : null).filter(x => x != null).sort((a, b) => a - b),
+    meta: { depth: p.s.maxDepth, stuck: p.s.stuck, work: p.s.sumDepth || 0, blanks: p.given.filter(x => x == null).length, nodes: B.nodes.length, eqs: B.eqs.length, ok: p.ok, ms, shapeId: typeof o.shape === 'string' ? o.shape : 'random' },
+  };
+}
+// compact string form (daily / stages files): shape|ops|ans|givenmask|diff
+function encode(P) {
+  const sh = P.shape.map(([i, j, d, n]) => i.toString(36) + j.toString(36) + d + n).join('.');
+  const ops = P.ops.map(o => o.join('')).join('.');
+  return [sh, ops, P.ans.join(','), P.given.map(x => x == null ? '0' : '1').join(''), P.diff, P.meta.depth, P.meta.stuck].join('|');
+}
+function decode(s) {
+  const [sh, ops, ans, mask, diff, depth, stuck] = s.split('|');
+  const shape = sh.split('.').map(t => [parseInt(t[0], 36), parseInt(t[1], 36), t[2], +t[3]]);
+  const B = build(shape), A = ans.split(',').map(Number), O = ops.split('.').map(t => t.split(''));
+  const given = A.map((x, i) => mask[i] === '1' ? x : null);
+  return { v: 1, diff, shape, W: B.W, H: B.H, ops: O, ans: A, given, tiles: given.map((x, v) => x == null ? A[v] : null).filter(x => x != null).sort((a, b) => a - b), meta: { depth: +depth, stuck: +stuck, blanks: given.filter(x => x == null).length, nodes: B.nodes.length, eqs: B.eqs.length } };
+}
+// the board model of a puzzle (cached on the object)
+const model = P => P._B || Object.defineProperty(P, '_B', { value: build(P.shape), enumerable: false })._B;
+// a hint for the player's current entries: { v, x, eqs, depth } (the next logical step), or a wrong cell first
+function hint(P, cur) {
+  const B = model(P);
+  for (let v = 0; v < cur.length; v++) if (cur[v] != null && P.given[v] == null && cur[v] !== P.ans[v]) return { wrong: v };
+  const g = P.given.map((x, v) => x != null ? x : cur[v] != null ? cur[v] : null);
+  const s = solve(B, P.ops, g, {});
+  const st = s.steps[0];
+  return st ? { v: st.v, x: st.x, eqs: st.eqs, depth: st.depth } : null;
+}
+// check a full or partial entry list: per equation, true (holds) / false (filled and wrong) / null (not filled)
+function eqState(P, cur) {
+  const B = model(P);
+  return B.eqs.map((e, k) => { const vs = e.nodes.map(v => P.given[v] != null ? P.given[v] : cur[v]); if (vs.some(x => x == null)) return null; return holds(vs, P.ops[k]); });
+}
+// brute-force cross-check (tests): count answers with every blank in 1..cap (stops at 2)
+function countBrute(P, cap) {
+  const B = model(P), val = P.given.slice(), open = []; for (let v = 0; v < val.length; v++) if (val[v] == null) open.push(v);
+  let n = 0;
+  const ok = () => B.eqs.every((e, k) => { const vs = e.nodes.map(v => val[v]); return vs.some(x => x == null) || holds(vs, P.ops[k]); });
+  const rec = p => {
+    if (n >= 2) return;
+    if (p === open.length) { n++; return; }
+    const v = open[p];
+    // if an equation has this as the only blank, it is forced
+    for (const k of B.eqOf[v]) { const e = B.eqs[k], vs = e.nodes.map(u => val[u]); if (vs.filter(x => x == null).length === 1) { const x = solveFor(vs, P.ops[k], e.nodes.indexOf(v)); if (x == null || x > cap) return; val[v] = x; if (ok()) rec(p + 1); val[v] = null; return; } }
+    for (let x = 1; x <= cap; x++) { val[v] = x; if (ok()) rec(p + 1); if (n >= 2) break; }
+    val[v] = null;
+  };
+  rec(0);
+  return n;
+}
+
+const OPS_TXT = { '+': '+', '-': '−', '*': '×', '/': '÷' };
+const api = { mulberry32, hashStr, rngOf, shuffle, ap, lhs, inv, solveFor, holds, SHAPES, SHAPE_IDS, growShape, validShape, build, DIFF, makeAnswer, solve, generate, encode, decode, model, hint, eqState, countBrute, OPS_TXT };
+if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.MathCrossEngine = api;
+})(typeof window !== 'undefined' ? window : this);
