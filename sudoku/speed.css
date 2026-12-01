@@ -625,3 +625,6 @@ body.scompact .skey .kd{top:4px;inset-inline-start:5px;font-size:11px;padding:2p
 .gselm .gtip::before{inset-inline-end:auto;left:calc(50% - 7px)}
 /* phones: the tier jump bar sticks to the top of the home area (it scrolls by itself there) */
 @media (max-width:760px){ body.scr-home #home .stjump{top:-6px} }
+/* shared collection images (2026-12) */
+.ach .rwb img.sci{width:100%;height:100%}
+.srwi .th img.sci,.rwt img.sci{position:absolute;inset:0}

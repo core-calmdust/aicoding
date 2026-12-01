@@ -972,3 +972,4 @@
 ## フォントの読み込み（規定・2026-12-01）
 - Google Fonts の CSS は `fonts.googleapis.com` を直接 `<link>` しない。`shared/fonts/gf-<書体>.css` をリポジトリに置いて `<link href="../shared/fonts/gf-….css?v=1" rel="stylesheet">` で読む（Google に届かない地域や遅い回線で、ページが真っ白のまま待たされるのを防ぐ。CSS は自サイトなので `?v` でキャッシュされる）。フォント本体は今まで通り `fonts.gstatic.com`（`font-display: swap`）。
 - 新しい書体・太さを足すときは、ページに Google の `<link>` を書いてから `python3 tools/gfonts-local.py` を実行すると、CSS を保存してリンクを書き換える。JavaScript で後から足すリンク（ヒンディー語・アラビア語だけの書体など）は対象外。
+- **パズル3作のキャラは共通図鑑（2026-12、ユーザー決定）**：まいにち数独・すぴーど数独・さんすうクロス・ひとふでラインのキャラ（ガチャ・図鑑・プロフィールとランキングのアイコン）は `shared/chars/` の1つの図鑑を使い、ゲームごとの独自キャラを作らない。持ち物はまいにち数独の保存が正で、ほかのゲームは台帳 `atlas-sudoku-ledger` に書く。名簿は追記だけ（並び＝番号）。スキン（背景）も3作共通。詳細は `claude/shared-chars-spec.md`。

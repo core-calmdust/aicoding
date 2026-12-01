@@ -1040,3 +1040,22 @@ html[data-skin=night] .zk.mx button,html[data-skin=night] .gcard .ic,html[data-s
 .rar{border-radius:6px;padding:1px 7px;box-shadow:0 0 0 1.5px rgba(255,255,255,.75) inset,0 1px 0 rgba(0,0,0,.12);letter-spacing:.08em}
 .rar.N{background:#9c97ad}.rar.R{background:#5b9ed6}.rar.SR{background:linear-gradient(135deg,#9d8ae0,#6f5cc4)}.rar.SSR{background:linear-gradient(135deg,#f2c14e,#d98a1c)}.rar.UR{background:linear-gradient(90deg,#ff8fb6,#ffcf5c,#8fe0b8,#8fc4ff,#c79bff);background-size:200%}
 .pfav .chimg.bust,.rk .av .chimg.bust{padding:0;object-fit:cover}
+
+/* the renewal notice of the shared character book (2026-12) */
+.migbox{text-align:center}
+.migbox p{font-size:13.5px;line-height:1.6;margin:6px 0 10px}
+.migbox .mbook{display:flex;justify-content:center;gap:2px;height:64px}
+.migbox .mbook span{width:58px;height:58px;animation:migHop 1.6s ease-in-out calc(var(--k) * .14s) infinite}
+@keyframes migHop{0%,70%,100%{transform:translateY(4px)}35%{transform:translateY(-6px)}}
+.migbox .mrows{text-align:start;border:1.5px dashed rgba(91,106,191,.3);border-radius:12px;padding:4px 12px}
+.migbox .mrow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed rgba(91,106,191,.18);font-size:14px}
+.migbox .mrow:last-child{border-bottom:0}
+.migbox .mrow small{opacity:.7;font-size:11.5px}
+.migbox .mrow b{margin-inline-start:auto;display:inline-flex;align-items:center;gap:3px}
+.migbox .mrow b svg{width:17px;height:17px}
+.migbox .mrow.tot{font-weight:700}
+.migbox .mgift{display:flex;align-items:center;gap:10px;margin-top:10px;text-align:start}
+.migbox .mgift .chimg{width:60px;height:60px;flex:none}
+.migbox .mgift p{margin:0;font-size:13px}
+.rar.SP{background:linear-gradient(135deg,#ff9a5a,#ff5f8f);color:#fff}
+@media (prefers-reduced-motion:reduce){.migbox .mbook span{animation:none}}

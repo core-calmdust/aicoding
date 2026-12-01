@@ -13,7 +13,7 @@
 window.MathCrossMeta = function (C) {
 const { t, esc, S, save, SFX, buzz, toast, dialog, closeDlg } = C;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const IC = window.SudokuIcons || null;
+const SC = window.SharedChars;   // the shared character collection (shared/chars, 2026-12): the same book and the same characters as まいにち数独・ひとふでライン
 const SDK = 'mainichi-sudoku-v1', LDK = 'atlas-sudoku-ledger';
 const rd = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 const fmtN = n => Math.round(n).toLocaleString(['ar', 'hi'].includes(C.lang()) ? 'en' : C.lang());
@@ -34,13 +34,9 @@ const DUP_REFUND = { N: 200, R: 350, SR: 700, SSR: 1200, UR: 2500 };
 const RORD = ['UR', 'SSR', 'SR', 'R', 'N'];
 function ledger() { const L = rd(LDK); return L && typeof L === 'object' ? L : {}; }
 function writeLedger(f) { const L = ledger(); f(L); L.at = Date.now(); try { localStorage.setItem(LDK, JSON.stringify(L)); } catch (e) {} }
-function wallet() {
-  const D = rd(SDK) || {}, L = ledger(), icons = {};
-  for (const id in (D.icons || {})) icons[id] = D.icons[id];
-  for (const id in (L.icons || {})) icons[id] = (icons[id] || 0) + (L.icons[id] | 0);
-  const pts = Math.max(0, (D.pts || 0) + (L.earn | 0) + (L.refund | 0) - (L.spend | 0));
-  const p = D.prof || {}, icon = L.icon != null && icons[L.icon] ? +L.icon : p.icon != null && p.icon >= 0 ? p.icon : -1;
-  return { pts, icons, icon, name: p.name || L.name || '', sudoku: !!D.prof };
+function wallet() {   // まいにち数独's save (as if its old characters were already paid back) + the ledger: SharedChars.view()
+  const V = SC.view();
+  return { pts: V.pts, ch: V.ch, icon: V.icon, name: V.name, sudoku: V.sudoku, mig: V.mig };
 }
 function earn(n) { n = Math.round(n); if (n > 0) { writeLedger(L => { L.earn = (L.earn | 0) + n; }); S.coinsAll = (S.coinsAll || 0) + n; save(); } return Math.max(0, n); }
 
@@ -127,33 +123,33 @@ const COIN = '<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle c
 const DEFS = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="coinG" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff3b0"/><stop offset=".55" stop-color="#ffcf3f"/><stop offset="1" stop-color="#e9a514"/></radialGradient><radialGradient id="bdgShine" cx=".35" cy=".25" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".5" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".08"/></radialGradient></defs></svg>';
 document.body.insertAdjacentHTML('afterbegin', DEFS);
 const rar = r => `<span class="rar ${r}">${r}</span>`;
-let uid = 0;
-const iconSvg = (id, o) => IC && id >= 0 && id < (IC.COUNT_ALL || IC.COUNT) ? IC.svg(id, Object.assign({ uid: 'm' + (++uid) }, o || {})) : C.mascot('normal', (o && o.size) || 64);
-const iconName = id => { try { return IC.info(id).name(C.lang()); } catch (e) { return ''; } };
-/* v9: さんすうクロス's own characters (mathcross/chars: 101 plush 3D figures rendered to WebP). The gacha and the catalogue are
-   this game's; coins stay shared with まいにち数独 through the ledger. まいにち数独's characters you own can still be your icon here. */
-const RO = window.MathCrossRoster || [], RT = window.MathCrossRosterText || { titles: {}, likes: {}, traits: {}, likeT: [] };
-const RARN = ['N', 'R', 'SR', 'SSR', 'UR'], CHV = 2, CH = {}; RO.forEach((d, i) => { CH[d.id] = Object.assign({ i }, d); });
-const LIX = () => ({ ja: 0, en: 1, zh: 2, 'zh-TW': 3, ko: 4, es: 5, fr: 6, pt: 7, de: 8, ru: 9, tr: 10, id: 11, hi: 12, ar: 13 })[C.lang()] ?? 1;
-const rarityOf = id => CH[id] ? RARN[CH[id].r] : 'N';
-const chIds = r => RO.filter(d => RARN[d.r] === r).map(d => d.id);
-const chName = id => CH[id] ? (CH[id].n[C.lang()] || CH[id].n.en) : '';
-const chTitle = id => CH[id] && RT.titles[CH[id].t] ? RT.titles[CH[id].t][LIX()] : '';
-const chDesc = id => { const d = CH[id]; if (!d) return ''; const k = LIX(); return (RT.likeT[k] || '{x}').replace('{x}', (RT.likes[d.like] || [])[k] || '') + ([0, 2, 3].includes(k) ? '' : ' ') + ((RT.traits[d.tr] || [])[k] || ''); };
-const chBust = id => `<img class="chimg bust" src="chars/img/${id}-b.webp?v=${CHV}" alt="${esc(chName(id))}" decoding="async" draggable="false">`;
-const chImg = (id, cls) => `<img class="chimg ${cls || ''}" src="chars/img/${id}.webp?v=${CHV}" alt="${esc(chName(id))}" loading="lazy" decoding="async" draggable="false">`;
-S.mxc = S.mxc || {};
-const owned = () => Object.keys(S.mxc).filter(id => S.mxc[id] > 0 && CH[id]);
-function myIcon() {
-  const W = wallet(), ic = S.icon || '';
-  if (ic.startsWith('m:') && S.mxc[ic.slice(2)] > 0) return ic;
-  if (ic.startsWith('s:') && W.icons[ic.slice(2)] > 0) return ic;
-  const m = owned(); if (m.length && !ic) return 'm:' + m[0];
-  return W.icon >= 0 ? 's:' + W.icon : '';
+/* the characters: the shared collection (shared/chars). さんすうクロス's 101 (v9–v10) are its first 101, with the same ids. Owned =
+   まいにち数独's save + the ledger (SharedChars.view); this game adds characters through the ledger (SharedChars.grant). */
+const RO = SC.list, RARN = SC.RAR, CH = {}; RO.forEach((d, i) => { CH[d.id] = Object.assign({ i }, d); });
+const rarityOf = id => CH[id] ? SC.rarity(CH[id].i) : 'N';
+const chIds = r => SC.byRarity(r).map(SC.id);
+const chName = id => CH[id] ? SC.name(CH[id].i, C.lang()) : '';
+const chTitle = id => CH[id] ? SC.title(CH[id].i, C.lang()) : '';
+const chDesc = id => CH[id] ? SC.desc(CH[id].i, C.lang()) : '';
+const chBust = id => CH[id] ? SC.img(CH[id].i, { bust: true, cls: 'chimg', lang: C.lang(), eager: true }) : '';
+const chImg = (id, cls) => CH[id] ? SC.img(CH[id].i, { cls: 'chimg ' + (cls || ''), lang: C.lang() }) : '';
+// v9–v10 kept the characters in this game's save (S.mxc): moved once into the ledger as "at least this many" (idempotent)
+if (S.mxc && !S.mxcMoved) {
+  SC.writeLedger(L => { L.chMax = L.chMax || {}; for (const id in S.mxc) if (S.mxc[id] > 0 && CH[id]) L.chMax[id] = Math.max(L.chMax[id] | 0, S.mxc[id] | 0); if (S.icon && S.icon.startsWith('m:') && CH[S.icon.slice(2)]) L.icon2 = S.icon.slice(2); });
+  S.mxcMoved = 1; delete S.mxc; save();
 }
-function iconHtml(ic, size) { if (ic.startsWith('m:')) return chBust(ic.slice(2)); if (ic.startsWith('s:') && IC) return iconSvg(+ic.slice(2), { still: true }); return C.mascot('normal', size || 64); }
-const iconNum = ic => ic.startsWith('m:') && CH[ic.slice(2)] ? 600 + CH[ic.slice(2)].i : ic.startsWith('s:') ? +ic.slice(2) : 0;
-const iconFromNum = i => i >= 600 && i < 600 + RO.length ? chBust(RO[i - 600].id) : IC && i >= 0 && i < 500 ? iconSvg(i, { still: true }) : '';
+let _mx = null;   // { id: copies } owned now (rebuilt once per task)
+function MXC() { if (!_mx) { const ch = wallet().ch; _mx = {}; for (const k in ch) if (SC.ok(+k) && ch[k] > 0) _mx[SC.id(+k)] = ch[k]; setTimeout(() => { _mx = null; }, 0); } return _mx; }
+const owned = () => Object.keys(MXC()).filter(id => CH[id] && rarityOf(id) !== 'SP');
+function myIcon() {
+  const W = wallet(); if (W.icon >= 0 && W.ch[W.icon] > 0) return 'm:' + SC.id(W.icon);
+  const m = owned(); return m.length ? 'm:' + m[0] : '';
+}
+function setIcon(id) { if (CH[id]) { SC.setIcon(CH[id].i); _mx = null; } }
+function iconHtml(ic, size) { if (ic.startsWith('m:') && CH[ic.slice(2)]) return chBust(ic.slice(2)); return C.mascot('normal', size || 64); }
+const iconNum = ic => ic.startsWith('m:') && CH[ic.slice(2)] ? SC.num(CH[ic.slice(2)].i) : 0;
+const iconFromNum = i => { const k = SC.fromNum(i); return k >= 0 ? chBust(SC.id(k)) : ''; };
+const iconSvg = (id, o) => C.mascot('normal', (o && o.size) || 64);   // (kept for callers; the old まいにち数独 icons are gone)
 
 /* ---------------- achievements: what they are, and the coins each pays ---------------- */
 const REW = { 1: 100, 2: 300, 3: 800, 4: 2000 };
@@ -184,7 +180,7 @@ function catalog() {
   add('chal', 'ta5', S.ta && S.ta.best && S.ta.best <= 300000, 2, 'clock', t('a.ta', { m: 5 }));
   [[10, 1], [50, 2]].forEach(([n, ti]) => add('chal', 'free' + n, st.free >= n, ti, 'plus', t('a.free', { n }), [st.free, n]));
   [[10, 1], [30, 2], [60, 3], [RO.length, 4]].forEach(([n, ti]) => add('coll', 'ic' + n, own.length >= n, ti, 'face', t('a.ic', { n }), [own.length, n]));
-  RORD.slice().reverse().forEach((r, k) => { const ids = chIds(r), have = ids.filter(id => S.mxc[id] > 0).length; add('coll', 'rar.' + r, have >= ids.length, [3, 3, 3, 4, 4][k], 'star', t('a.rar', { r }), [have, ids.length], [1500, 2500, 3000, 4000, 5000][k]); });
+  RORD.slice().reverse().forEach((r, k) => { const ids = chIds(r), have = ids.filter(id => MXC()[id] > 0).length; add('coll', 'rar.' + r, have >= ids.length, [3, 3, 3, 4, 4][k], 'star', t('a.rar', { r }), [have, ids.length], [1500, 2500, 3000, 4000, 5000][k]); });
   [[7, 1], [30, 2], [100, 3]].forEach(([n, ti]) => add('coll', 'login' + n, S.login.n >= n, ti, 'stamp', t('a.login', { n }), [S.login.n, n]));
   const months = new Set(Object.keys(S.dl).map(s => s.slice(0, 7)));
   for (const ym of [...months].sort()) { const mb = monthMedals(ym); for (const k of ['3', '7', 'all']) if (mb[k]) add('month', 'mo' + ym + ':' + k, true, mb[k] + (k === 'all' ? 1 : 0), k === 'all' ? 'cal' : k, fmtMonth(ym) + ' · ' + t('m.' + k)); }
@@ -201,7 +197,7 @@ function refreshDots() { const n = pending().length; document.body.classList.tog
 
 /* ---------------- titles (称号): unlocked by achievements; the player picks one ---------------- */
 const TITLES = [['sprout', null], ['daily10', 'dc10'], ['streak7', 'sk7'], ['book50', 'st50'], ['perfect', 'perfect'], ['hard50', 'hc50'], ['expert', 'exp1'], ['speed', 'fast.hard'], ['collector', 'ic60'], ['lucky', 'rar.UR|ur'], ['streak30', 'sk30'], ['book200', 'st200'], ['champ', 'rank1'], ['doctor', 'dc365']];
-const hasUR = () => chIds('UR').some(id => S.mxc[id] > 0);
+const hasUR = () => chIds('UR').some(id => MXC()[id] > 0);
 function titleOpen(k) { const [, a] = TITLES.find(x => x[0] === k) || []; if (!a) return true; if (a === 'rank1') return Object.values(S.rk).some(r => r === 1); if (a === 'rar.UR|ur') return hasUR(); return !!S.ach[a]; }
 function titleNow() { if (S.title && titleOpen(S.title)) return S.title; let best = 'sprout'; for (const [k] of TITLES) if (titleOpen(k)) best = k; return best; }
 
@@ -341,6 +337,22 @@ function welcomeGift(name) {   // when the player first gives a name here and ha
   C.toastHtml(`${COIN}<span><b>${esc(t('gift.t'))}</b><small>${esc(t('gift.d'))} +${fmtN(STARTER)}</small></span>`, 'gold'); SFX.good(); bumpCoins();
 }
 
+/* the renewal of the character book (2026-12): one notice, once. まいにち数独's old characters are paid back there (its save is
+   the master); here we say what happened and show the coins that are already in the shared wallet. */
+function migNote() {
+  if (S.migSeen) return false;
+  const W = wallet(), m = W.mig, T = (k, v) => SharedCharsI18n.t(k, C.lang(), v);
+  const moved = !!S.mxcMoved && !S.migSeen;
+  if (!(m && m.n) && !moved) { S.migSeen = 1; save(); return false; }
+  S.migSeen = 1; save();
+  const rows = m && m.n ? ['UR', 'SSR', 'SR', 'R', 'N', 'SP'].filter(r => m.rows && m.rows[r]).map(r => `<div class="mrow">${rar(r)}${r === 'SP' ? `<small>${esc(T('mig.sp'))}</small>` : ''}<span>${esc(T('mig.row', { r: '', n: fmtN(m.rows[r][0]) }).trim())}</span><b>${COIN}${fmtN(m.rows[r][1])}</b></div>`).join('') + `<div class="mrow tot"><span>${esc(T('mig.total'))}</span><b>${COIN}${fmtN(m.coins)}</b></div>` : '';
+  const gift = m && m.gift >= 0 ? `<div class="mgift">${chImg(SC.id(m.gift), 'gift')}<p>${esc(T(W.icon === m.gift ? 'mig.gift' : 'mig.gift2', { n: SC.name(m.gift, C.lang()) }))}</p></div>` : '';
+  dialog(`<div class="dh"><h3>${esc(T('mig.title'))}</h3></div><div class="db migbox"><div class="mbook">${SC.STARTERS.slice(0, 5).map((i, k) => `<span style="--k:${k}">${chBust(SC.id(i))}</span>`).join('')}</div><p>${esc(T('mig.mx'))}</p>${rows ? `<div class="mrows">${rows}</div>` : ''}${gift}</div>
+    <div class="df"><button class="btn" type="button" id="migZk">${esc(T('mig.done'))}</button><button class="btn pri" type="button" data-x>${esc(T('ok'))}</button></div>`, 'migdlg', () => C.refresh());
+  $('#migZk').onclick = () => { closeDlg(); setTimeout(openZukan, 60); };
+  SFX.good(); return true;
+}
+
 /* ---------------- the gacha ---------------- */
 function machineSvg() {
   const caps = [[70, 92, '#ffd36b'], [104, 104, '#8fc4ff'], [124, 78, '#ff9fb8'], [82, 62, '#9fe0b4'], [112, 50, '#c7a8ff'], [60, 118, '#ffb36b'], [134, 110, '#ffd36b'], [96, 124, '#c7a8ff'], [86, 92, '#ff9fb8'], [120, 120, '#9fe0b4']];
@@ -368,7 +380,7 @@ function openGacha() {
   dialog(`<div class="dh"><h3>${esc(t('ga.title'))}</h3>${coinPill(true, W)}</div><div class="db gacha-b">
     <div class="gstage">${machineSvg()}<div class="gside"><div class="gbtns"><button type="button" class="btn gbtn" id="ga1" ${W.pts < GACHA_COST ? 'disabled' : ''}><b>${esc(t('ga.one'))}</b><small>${COIN}${fmtN(GACHA_COST)}</small></button><button type="button" class="btn gbtn ten" id="ga10" ${W.pts < GACHA10_COST ? 'disabled' : ''}><b>${esc(t('ga.ten'))}</b><small>${COIN}${fmtN(GACHA10_COST)}</small></button></div>
       <p class="note">${esc(t('ga.tenNote'))}</p><div class="rates"><b>${esc(t('ga.rates'))}</b>${RATES.map(([k, p]) => `<span>${rar(k)} ${(p * 100).toFixed(1)}%</span>`).join('')}</div>
-      <p class="note">${esc(t('coinShare'))}</p><button type="button" class="btn sm ghost" id="gaZk">${esc(t('zukan'))} ${own}/${RO.length}</button></div></div></div>
+      <p class="note">${esc(t('coinShare'))}</p><button type="button" class="btn sm ghost" id="gaZk">${esc(t('zukan'))} ${own}/${RO.filter(d => d.r < 5).length}</button></div></div></div>
     <div class="df"><button class="btn" type="button" data-x>${esc(t('close'))}</button></div>`, 'big gacha-dlg', () => C.refresh());
   $('#ga1').onclick = () => pull(1); $('#ga10').onclick = () => pull(10);
   $('#gaZk').onclick = () => { closeDlg(); setTimeout(openZukan, 60); };
@@ -381,10 +393,10 @@ function pull(n) {
   pulling = true;
   const res = []; for (let k = 0; k < n; k++) res.push(rollIcon(false));
   if (n === 10 && !res.some(id => ['SR', 'SSR', 'UR'].includes(rarityOf(id)))) res[9] = rollIcon(true);
-  const have = Object.assign({}, S.mxc); let refund = 0;
+  const have = Object.assign({}, MXC()); let refund = 0;
   const out = res.map(id => { const was = have[id] || 0; have[id] = was + 1; const r = rarityOf(id), rf = was ? DUP_REFUND[r] : 0; refund += rf; return { id, r, isNew: !was, refund: rf }; });
   writeLedger(L => { L.spend = (L.spend | 0) + cost; L.refund = (L.refund | 0) + refund; });
-  res.forEach(id => { S.mxc[id] = (S.mxc[id] | 0) + 1; }); if (!S.icon) S.icon = 'm:' + out.reduce((a, o) => RORD.indexOf(o.r) < RORD.indexOf(a.r) ? o : a, out[0]).id;
+  SC.grant(res.map(id => CH[id].i)); _mx = null; if (!myIcon()) setIcon(out.reduce((a, o) => RORD.indexOf(o.r) < RORD.indexOf(a.r) ? o : a, out[0]).id);
   S.pulls = (S.pulls || 0) + n; save();
   const top = out.reduce((a, o) => RORD.indexOf(o.r) < RORD.indexOf(a) ? o.r : a, 'N');
   const m = $('#mach'); if (m) { m.classList.remove('shake'); void m.offsetWidth; m.classList.add('shake'); }
@@ -405,7 +417,7 @@ function reveal(out, top) {
     setTimeout(() => {
       ov.innerHTML = `${rays}<div class="gcards${out.length > 1 ? ' ten' : ''}">${out.map((o, k) => `<div class="gcard r-${o.r}" style="animation-delay:${k * .09}s"><i class="tape"></i><div class="ic">${chImg(o.id)}</div>${rar(o.r)}<b>${esc(chName(o.id))}</b><small class="ct">${esc(chTitle(o.id))}</small>${o.isNew ? '<span class="new">NEW</span>' : `<span class="dup">${esc(t('ga.dup', { n: fmtN(o.refund) }))}</span>`}${(o.r === 'SSR' || o.r === 'UR') && out.length === 1 ? '<svg class="maru" viewBox="0 0 100 100"><path d="M50 8C20 6 6 30 8 54s26 40 50 38 36-22 34-46S70 4 40 10" fill="none" stroke="#d0543d" stroke-width="3.4" stroke-linecap="round" pathLength="1"/></svg>' : ''}</div>`).join('')}</div><div class="gbtns gr"><button type="button" class="btn" id="grSet">${esc(t('ga.set'))}</button><button type="button" class="btn pri" id="grOk">OK</button></div>`;
       $('#grOk').onclick = closeReveal;
-      $('#grSet').onclick = () => { const best = out.reduce((a, o) => RORD.indexOf(o.r) < RORD.indexOf(a.r) ? o : a, out[0]); S.icon = 'm:' + best.id; save(); SFX.good(); closeReveal(); };
+      $('#grSet').onclick = () => { const best = out.reduce((a, o) => RORD.indexOf(o.r) < RORD.indexOf(a.r) ? o : a, out[0]); setIcon(best.id); SFX.good(); closeReveal(); };
     }, 460);
   };
   ov.onclick = () => { if (!opened) open(); };
@@ -426,34 +438,32 @@ function openZukan() {
   dialog(`<div class="dh"><h3>${esc(t('zukan'))}</h3></div><div class="tabs" id="zkTabs"></div><div class="db" id="zkBody"></div><div class="df"><button class="btn" type="button" id="zkGa">${esc(t('gacha'))}</button><button class="btn pri" type="button" data-x>${esc(t('close'))}</button></div>`, 'big zk-dlg', () => C.refresh());
   $('#zkGa').onclick = () => { closeDlg(); setTimeout(openGacha, 60); };
   const draw = () => {
-    const W = wallet(), cur = myIcon(), sdk = IC ? Object.keys(W.icons).filter(id => +id < 500 && W.icons[id] > 0).map(Number) : [];
-    $('#zkTabs').innerHTML = [['mine', 'zk.mine'], ['book', 'zk.book'], ...(sdk.length ? [['sdk', 'zk.sdk']] : [])].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === zkMode ? 'on' : ''}">${esc(t(l))}</button>`).join('');
+    const cur = myIcon();
+    $('#zkTabs').innerHTML = [['mine', 'zk.mine'], ['book', 'zk.book']].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === zkMode ? 'on' : ''}">${esc(t(l))}</button>`).join('');
     let body = '';
-    if (zkMode === 'sdk') {
-      body = `<p class="note">${esc(t('zk.sdkNote'))}</p><div class="zk">${sdk.map(id => `<button type="button" data-s="${id}" class="${cur === 's:' + id ? 'eq' : ''}" title="${esc(iconName(id))}">${iconSvg(id, { still: true })}</button>`).join('')}</div>`;
-    } else {
-      let ids = zkRar === 'all' ? RO.map(d => d.id) : chIds(zkRar);
-      const total = ids.length, own = ids.filter(id => S.mxc[id] > 0).length;
-      if (zkMode === 'mine') ids = ids.filter(id => S.mxc[id] > 0).sort((x, y) => RORD.indexOf(rarityOf(x)) - RORD.indexOf(rarityOf(y)) || CH[x].i - CH[y].i);
-      if (!zkSel || !S.mxc[zkSel]) zkSel = cur.startsWith('m:') ? cur.slice(2) : (ids.find(id => S.mxc[id] > 0) || '');
-      const det = zkSel && S.mxc[zkSel] ? `<div class="zdet r-${rarityOf(zkSel)}"><div class="ic">${chImg(zkSel, 'big')}</div><div class="zd">${rar(rarityOf(zkSel))} <small>No.${String(CH[zkSel].i + 1).padStart(3, '0')} · ×${S.mxc[zkSel]}</small><b>${esc(chName(zkSel))}</b><em>${esc(chTitle(zkSel))}</em><p>${esc(chDesc(zkSel))}</p>${cur === 'm:' + zkSel ? `<span class="note">${esc(t('zk.current'))}</span>` : `<button type="button" class="btn sm pri" id="zkSet">${esc(t('ga.set'))}</button>`}</div></div>` : '';
+    {
+      let ids = zkRar === 'all' ? RO.map(d => d.id).filter(id => rarityOf(id) !== 'SP' || MXC()[id] > 0) : chIds(zkRar);
+      const total = ids.length, own = ids.filter(id => MXC()[id] > 0).length;
+      if (zkMode === 'mine') ids = ids.filter(id => MXC()[id] > 0).sort((x, y) => RORD.indexOf(rarityOf(x)) - RORD.indexOf(rarityOf(y)) || CH[x].i - CH[y].i);
+      if (!zkSel || !MXC()[zkSel]) zkSel = cur.startsWith('m:') ? cur.slice(2) : (ids.find(id => MXC()[id] > 0) || '');
+      const det = zkSel && MXC()[zkSel] ? `<div class="zdet r-${rarityOf(zkSel)}"><div class="ic">${chImg(zkSel, 'big')}</div><div class="zd">${rar(rarityOf(zkSel))} <small>No.${String(CH[zkSel].i + 1).padStart(3, '0')} · ×${MXC()[zkSel]}</small><b>${esc(chName(zkSel))}</b><em>${esc(chTitle(zkSel))}</em><p>${esc(chDesc(zkSel))}</p>${cur === 'm:' + zkSel ? `<span class="note">${esc(t('zk.current'))}</span>` : `<button type="button" class="btn sm pri" id="zkSet">${esc(t('ga.set'))}</button>`}</div></div>` : '';
       const rew = catalog().filter(a => a.group === 'coll' && /^(ic|rar)/.test(a.id));
       body = det + `<div class="zrew"><b>${esc(t('zk.rew'))}</b>${rew.map(a => `<span class="${a.got ? (S.claim[a.id] ? 'got' : 'ready') : ''}" title="${esc(a.name)}">${badge(a.tier, a.ic)}<small>${esc(a.name)}</small><em>${a.got && S.claim[a.id] ? '✓' : `${COIN}${fmtN(a.coins)}`}</em></span>`).join('')}</div>
         <div class="chips">${['all', ...RORD].map(r => `<button type="button" data-r="${r}" class="${r === zkRar ? 'on' : ''}">${r === 'all' ? esc(t('zk.all')) : r}</button>`).join('')}</div>
         <div class="zk-top"><div class="nbar"><i style="width:${own / total * 100}%"></i></div><b>${own}/${total}</b></div>
-        ${ids.length ? `<div class="zk mx">${ids.map(id => S.mxc[id] > 0 ? `<button type="button" data-id="${id}" class="r-${rarityOf(id)}${'m:' + id === cur ? ' eq' : ''}${id === zkSel ? ' sel' : ''}" title="${esc(chName(id))}">${chImg(id)}${S.mxc[id] > 1 ? `<span class="cnt">×${S.mxc[id]}</span>` : ''}</button>` : `<button type="button" disabled class="sil">${chImg(id)}<span class="no">${CH[id].i + 1}</span></button>`).join('')}</div>` : `<p class="note" style="text-align:center">${esc(t('zk.none'))}</p>`}`;
+        ${ids.length ? `<div class="zk mx">${ids.map(id => MXC()[id] > 0 ? `<button type="button" data-id="${id}" class="r-${rarityOf(id)}${'m:' + id === cur ? ' eq' : ''}${id === zkSel ? ' sel' : ''}" title="${esc(chName(id))}">${chImg(id)}${MXC()[id] > 1 ? `<span class="cnt">×${MXC()[id]}</span>` : ''}</button>` : `<button type="button" disabled class="sil">${chImg(id)}<span class="no">${CH[id].i + 1}</span></button>`).join('')}</div>` : `<p class="note" style="text-align:center">${esc(t('zk.none'))}</p>`}`;
     }
     $('#zkBody').innerHTML = body;
     $$('#zkTabs button').forEach(b => b.onclick = () => { zkMode = b.dataset.k; SFX.tap(); draw(); });
     $$('#zkBody .chips button').forEach(b => b.onclick = () => { zkRar = b.dataset.r; SFX.tap(); draw(); });
     $$('#zkBody .zk button[data-id]').forEach(b => b.onclick = () => { zkSel = b.dataset.id; SFX.tap(); draw(); $('#zkBody').scrollTop = 0; });
-    $$('#zkBody .zk button[data-s]').forEach(b => b.onclick = () => { S.icon = 's:' + b.dataset.s; save(); SFX.good(); draw(); C.refreshProfile(); });
-    const st = $('#zkSet'); if (st) st.onclick = () => { S.icon = 'm:' + zkSel; save(); SFX.good(); draw(); C.refreshProfile(); };
+    const st = $('#zkSet'); if (st) st.onclick = () => { setIcon(zkSel); SFX.good(); draw(); C.refreshProfile(); };
   };
   draw();
 }
 
-return { wallet, earn, addScore, dailyScore, puzzleScore, recordSolve, streakInfo, dayTier, monthMedals, monthScore, catalog, syncAch, announce, pending, claim, coinFly, bumpCoins,
+const ownedN = () => owned().length, bookN = () => RO.filter(d => d.r < 5).length;
+return { ownedN, bookN, migNote, wallet, earn, addScore, dailyScore, puzzleScore, recordSolve, streakInfo, dayTier, monthMedals, monthScore, catalog, syncAch, announce, pending, claim, coinFly, bumpCoins,
   profileHtml, wireProfile, coinPill, loadMyRank, checkMonthAwards, nearHtml, wireNear, openAch, openTitles, openGacha, openZukan, loginCheck, welcomeGift, badge, COIN, fmtN, iconSvg, iconFromNum, iconNum, myIcon, refreshDots, titleNow, GACHA_COST };
 };
 })();
