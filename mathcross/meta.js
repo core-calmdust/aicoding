@@ -414,8 +414,7 @@ function openGacha() {
   dialog(`<div class="dh"><h3>${esc(t('ga.title'))}</h3>${coinPill(true, W)}</div><div class="db gacha-b">
     <div class="gstage">${machineSvg()}<div class="gside"><div class="gbtns"><button type="button" class="btn gbtn" id="ga1" ${W.pts < GACHA_COST ? 'disabled' : ''}><b>${esc(t('ga.one'))}</b><small>${COIN}${fmtN(GACHA_COST)}</small></button>${tenBtn(W)}</div>
       <p class="note">${SC.nw(esc(t('ga.tenNote')))}</p><div class="rates"><b>${esc(t('ga.rates'))}</b>${RATES.map(([k, p]) => `<span>${rar(k)} ${(p * 100).toFixed(1)}%</span>`).join('')}</div>
-      <p class="note">${esc(t('coinShare'))}</p><button type="button" class="btn sm ghost" id="gaZk">${esc(t('zukan'))} ${own}/${RO.filter(d => d.r < 5).length}</button></div></div></div>
-    <div class="df"><button class="btn" type="button" data-x>${esc(t('close'))}</button></div>`, 'big gacha-dlg', () => C.refresh());
+      <p class="note">${esc(t('coinShare'))}</p><button type="button" class="btn sm ghost" id="gaZk">${esc(t('zukan'))} ${own}/${RO.filter(d => d.r < 5).length}</button></div></div></div>`, 'big gacha-dlg', () => C.refresh());
   $('#ga1').onclick = () => pull(1); $('#ga10').onclick = () => pull(10);
   $('#gaZk').onclick = () => { closeDlg(); setTimeout(openZukan, 60); };
 }
@@ -489,7 +488,7 @@ function talk(i, from, withBook) {
 }
 function openZukan() {
   if (!RO.length) { toast(t('rkOff')); return; }
-  dialog(`<div class="dh"><h3>${esc(t('zukan'))}</h3></div><div class="tabs" id="zkTabs"></div><div class="db" id="zkBody"></div><div class="df"><button class="btn" type="button" id="zkGa">${esc(t('gacha'))}</button><button class="btn pri" type="button" data-x>${esc(t('close'))}</button></div>`, 'big zk-dlg', () => C.refresh());
+  dialog(`<div class="dh"><h3>${esc(t('zukan'))}</h3></div><div class="tabs" id="zkTabs"></div><div class="db" id="zkBody"></div><div class="df"><button class="btn pri" type="button" id="zkGa">${esc(t('gacha'))}</button></div>`, 'big zk-dlg', () => C.refresh());
   $('#zkGa').onclick = () => { closeDlg(); setTimeout(openGacha, 60); };
   const draw = () => {
     const cur = myIcon();
