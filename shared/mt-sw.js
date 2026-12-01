@@ -8,10 +8,10 @@
 //    response of the pages in this scope (as pro/coi-sw.js does), cross-origin files fetched in CORS mode without cookies.
 //    The page then has no Google sign-in / online play (the page hides them). The flag is an entry in the Cache API
 //    (cache FLAG_CACHE, key <scope>?mt-coi), written and removed by the page.
-// Use:  importScripts('../shared/mt-sw.js?v=4');
+// Use:  importScripts('../shared/mt-sw.js?v=5');
 //       self.addEventListener('fetch', e => { if (MTSW.handle(e, ownHandler)) return; … });
 //   ownHandler(request) → a Promise<Response> for the same-origin requests it serves itself (cache), or null (network).
-//   MTSW.versioned is such a handler (cache first for ?v= files); a folder with no cache of its own passes it: MTSW.handle(e, MTSW.versioned).
+//   A folder with no cache of its own passes null: MTSW.handle(e, null) (normal pages: the worker leaves their requests alone).
 (() => {
   const FLAG_CACHE = 'aicoding-mt-flag';
   const flagKey = () => self.registration.scope + '?mt-coi';
@@ -71,28 +71,14 @@
     })().catch(err => { console.error(err); return Response.error(); }));
     return true;
   }
-  // (2026-12-01) files asked for with ?v=… are served cache first, as the portal's atlas/sw.js does: their address changes whenever they
-  // change (the ?v rule of CLAUDE.md), so a later visit needs no network for them. One cache for every game folder (VCACHE), and a hit in
-  // any of the site's caches counts (the portal's, reversi's), so ../shared/ files fetched by one page serve the others; when a new ?v of a
-  // file is stored, its older ones go. Same-origin only; the page itself and files without ?v are left to the network as before.
-  const VCACHE = 'aicoding-v1';
-  function versioned(req) {
-    const u = new URL(req.url);
-    if (u.origin !== location.origin || !/[?&]v=/.test(u.search) || req.method !== 'GET' || req.headers.has('range')) return null;
-    return (async () => {
-      const hit = await caches.match(req).catch(() => null);
-      if (hit) return hit;
-      const r = await fetch(req);
-      if (r.ok && r.type === 'basic') {
-        const cl = r.clone();
-        caches.open(VCACHE).then(c => c.put(req, cl).then(() => c.keys()).then(ks => ks.forEach(k => { const o = new URL(k.url); if (o.pathname === u.pathname && o.search !== u.search) c.delete(k); }))).catch(() => {});
-      }
-      return r;
-    })();
-  }
+  // (2026-12-02) the cache first for ?v= files (MTSW.versioned, #4451, 2026-12-01) is taken back out: on iPhone (Chrome / Safari) the game
+  // pages then often failed to open (「このページを開けません」), while before it the worker of most games left every request alone.
+  // Its cache (aicoding-v1) is deleted when this worker starts.
+  const OLD_VCACHE = 'aicoding-v1';
+  self.addEventListener('activate', e => { e.waitUntil(caches.delete(OLD_VCACHE).catch(() => {})); });
   self.addEventListener('message', e => {   // the page: "forget the clients' modes" after it changed the flag
     if (e.data && e.data.type === 'mt-flag') { byClient.clear(); FLAG = null; e.waitUntil(readFlag()); }
     if (e.data && e.data.type === 'mt-ping' && e.source) e.source.postMessage({ type: 'mt-pong', nav: byClient.has(e.source.id) });   // (the page: "did my page come through this worker?")
   });
-  self.MTSW = { handle, flag, FLAG_CACHE, versioned };
+  self.MTSW = { handle, flag, FLAG_CACHE };
 })();
