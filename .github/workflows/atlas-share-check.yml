@@ -1,0 +1,35 @@
+# 世界のボドゲ大百科：結果ごとのシェア画像の Worker（atlas-share）の様子を見る（手動のみ）。
+# KV に今ある画像の数と、数分間のリクエストの結果（パス・ステータス・断った理由）だけを出す。
+# このリポジトリのログは公開なので、名前・IP・本文など遊んだ人の情報は出さない。
+name: atlas-share check
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: 'リクエストを見る分数（0〜10）'
+        default: '3'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      K: ${{ vars.ATLAS_SHARE_KV_ID }}
+      MIN: ${{ inputs.minutes }}
+    steps:
+      - name: KV の画像の数
+        run: |
+          [[ "$K" =~ ^[0-9a-f]{32}$ ]] || { echo "::error::ATLAS_SHARE_KV_ID"; exit 1; }
+          npx -y wrangler@4.170.0 kv key list --namespace-id "$K" --remote > keys.json
+          echo "画像: $(jq length keys.json) 枚"
+          jq -c '[.[].metadata.g] | group_by(.) | map({game: .[0], n: length})' keys.json
+      - name: リクエストを見る
+        run: |
+          [[ "$MIN" =~ ^([0-9]|10)$ ]] || MIN=3
+          [ "$MIN" = 0 ] && exit 0
+          timeout "$((MIN*60))" npx -y wrangler@4.170.0 tail atlas-share --format json > tail.json || true
+          jq -c '{t: (.eventTimestamp/1000|todate), outcome, m: .event.request.method,
+                  p: (.event.request.url | sub("^https?://[^/]+"; "") | sub("/[A-Za-z0-9]{10}(\\.(jpg|png))?$"; "/<id>")),
+                  s: .event.response.status, err: [.exceptions[]?.message], log: [.logs[]?.message[]? | tostring]}' tail.json || true

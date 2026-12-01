@@ -48,27 +48,30 @@ async function turnstileOk(token, ip, env) {
   if (!token || !env.TURNSTILE_SECRET) return false;
   const f = new FormData(); f.append('secret', env.TURNSTILE_SECRET); f.append('response', token); if (ip) f.append('remoteip', ip);
   let d;
-  try { const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: f }); if (!r.ok) return false; d = await r.json(); } catch (e) { return false; }
+  try { const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: f }); if (!r.ok) { console.log('siteverify http ' + r.status); return false; } d = await r.json(); } catch (e) { console.log('siteverify failed'); return false; }
   const hosts = (env.TURNSTILE_HOSTS || '').split(',').map(s => s.trim()).filter(Boolean);
+  if (!d.success) console.log('siteverify: ' + (d['error-codes'] || []).join(','));
+  else if (hosts.length && !hosts.includes(d.hostname)) console.log('siteverify host: ' + d.hostname);
   return !!d.success && (!hosts.length || hosts.includes(d.hostname));
 }
 
 async function upload(req, env) {
-  const h = cors(req, env);
-  if (!h) return json({ error: 'origin' }, 403);
+  const h0 = cors(req, env), no = (e, st, h) => { console.log('up refused: ' + e); return json({ error: e }, st, h); };
+  if (!h0) return no('origin', 403);
+  const h = h0;
   let meta;
-  try { meta = JSON.parse(decodeURIComponent(req.headers.get('x-share-meta') || '')); } catch (e) { return json({ error: 'meta' }, 400, h); }
-  const g = String(meta.g || ''); if (g !== 'atlas' && !GAME_RE.test(g)) return json({ error: 'game' }, 400, h);
-  const len = +req.headers.get('content-length') || 0; if (len > MAX_BYTES) return json({ error: 'size' }, 413, h);
-  if (!(await turnstileOk(req.headers.get('x-turnstile'), req.headers.get('cf-connecting-ip'), env))) return json({ error: 'turnstile' }, 403, h);
+  try { meta = JSON.parse(decodeURIComponent(req.headers.get('x-share-meta') || '')); } catch (e) { return no('meta', 400, h); }
+  const g = String(meta.g || ''); if (g !== 'atlas' && !GAME_RE.test(g)) return no('game', 400, h);
+  const len = +req.headers.get('content-length') || 0; if (len > MAX_BYTES) return no('size', 413, h);
+  if (!(await turnstileOk(req.headers.get('x-turnstile'), req.headers.get('cf-connecting-ip'), env))) return no('turnstile', 403, h);
   const u = new Uint8Array(await req.arrayBuffer());
-  if (!u.length || u.length > MAX_BYTES) return json({ error: 'size' }, 413, h);
-  const im = imageInfo(u); if (!im || im.w !== W || im.h !== H) return json({ error: 'image' }, 415, h);
+  if (!u.length || u.length > MAX_BYTES) return no('size', 413, h);
+  const im = imageInfo(u); if (!im || im.w !== W || im.h !== H) return no('image ' + (im ? im.w + 'x' + im.h : 'unknown'), 415, h);
   const id = newId(), lang = LOCALE[meta.l] ? meta.l : 'ja';
   const md = { g, t: im.type, l: lang, ti: clip(meta.t, 120), d: clip(meta.d, 200), n: clip(meta.n, 60) };
   try {
     await env.SHOTS.put(id, u, { expirationTtl: Math.max(60, (+env.TTL_DAYS || 30) * 86400), metadata: md });
-  } catch (e) { return json({ error: 'store' }, 503, h); }   // (the day's free writes used up, or KV down: the app keeps its own link)
+  } catch (e) { return no('store ' + (e && e.message || ''), 503, h); }   // (the day's free writes used up, or KV down: the app keeps its own link)
   return json({ url: new URL(`/r/${g}/${id}`, req.url).href }, 200, h);
 }
 
