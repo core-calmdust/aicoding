@@ -135,6 +135,29 @@ function migNote() {
   return true;
 }
 
+/* ---------------- the shared skins (shared/skins, 2026-12-02): only the home background changes; boards and cards stay ---------------- */
+const SSK = window.SharedSkins || null;
+let SKP = null;   // a skin being tried on (from a gacha result or the picker)
+function applySkin() {
+  const el = document.querySelector('.bgscene'); if (!el || !SSK || !ok) return;
+  const W = SC.view(), id = SKP !== null ? SKP : (W.skin && W.sk[W.skin] ? W.skin : ''), I = id ? SSK.info(id) : null;
+  el.classList.toggle('ssk', !!I); SSK.layer(el, I ? id : '');
+  document.body.classList.toggle('sskon', !!I); document.body.classList.toggle('sskd', !!(I && I.dark));
+}
+function skinCtx() {
+  return { lang: LANG(), cost: GE.COST, cost10: GE.COST10, dup: GE.DUP_REFUND, tabs: true,
+    pts: () => wallet().pts, pay: n => { if (wallet().pts < n) return false; SC.writeLedger(L => { L.spend = (L.spend | 0) + n; }); return true; },
+    refund: n => SC.writeLedger(L => { L.refund = (L.refund | 0) + n; }), owned: () => SC.view().sk, add: ids => SC.writeLedger(L => { L.sk = L.sk || {}; ids.forEach(id => { L.sk[id] = 1; }); }),
+    worn: () => SC.view().skin, wear: id => { SKP = null; SC.writeLedger(L => { L.skin = id || ''; }); if (SSK.mirror) SSK.mirror(id); applySkin(); },
+    preview: id => { SKP = id || ''; applySkin(); if (!id) SKP = null; }, onChange: () => bumpCoins(), onClose: () => { SKP = null; applySkin(); C.renderProfile(); }, toChars: () => openGacha() };
+}
+const openSkinGacha = () => { if (SSK && ok) { closeModal(); SSK.openGacha(skinCtx()); } };
+const openSkinPicker = () => { if (SSK && ok) { closeModal(); SSK.openPicker(skinCtx()); } };
+const skT = k => window.SharedCharsI18n ? SharedCharsI18n.t(k, LANG()) : k;
+applySkin();
+addEventListener('storage', e => { if (SC && (SC.isLedgerKey(e.key) || e.key === SC.SAVE)) applySkin(); });
+addEventListener('resize', () => { clearTimeout(applySkin.t); applySkin.t = setTimeout(applySkin, 200); });
+
 /* ---------------- the gacha ---------------- */
 // the machine: a glass dome of ink capsules on a stand; the capsules carry the line figures of the game
 function machineSvg() {
@@ -163,12 +186,13 @@ const tenBtn = W => freeTen()
 function openGacha() {
   if (!ok) { toast('…'); return; }
   const W = wallet();
-  openModal(`<div class="ahd"><h3>${esc(t('ga.title'))}</h3>${coinPill()}</div><div class="gacha-b"><div class="gstage">${machineSvg()}<div class="gside">
+  openModal(`<div class="ahd"><h3>${esc(t('ga.title'))}</h3>${coinPill()}</div>${SSK ? `<div class="atabs gatabs" role="tablist"><button type="button" class="on" aria-selected="true">${esc(skT('sk.tab.ch'))}</button><button type="button" id="gaSk" aria-selected="false">${esc(skT('sk.tab.sk'))}</button></div>` : ''}<div class="gacha-b"><div class="gstage">${machineSvg()}<div class="gside">
       <div class="gbtns"><button type="button" class="btn gbtn" id="ga1" ${W.pts < GE.COST ? 'disabled' : ''}><b>${esc(t('ga.one'))}</b><small>${COIN}${fmtN(GE.COST)}</small></button>${tenBtn(W)}</div>
       <p class="anote">${esc(t('ga.tenNote'))}</p><div class="rates"><b>${esc(t('ga.rates'))}</b>${GE.RATES.map(([k, p]) => `<span>${rar(k)} ${(p * 100).toFixed(1)}%</span>`).join('')}</div>
       <p class="anote">${esc(t('ga.share'))}</p><button type="button" class="btn ghost sm" id="gaZk">${esc(t('zk.title'))} ${ownedBook().length}/${bookList().length}</button></div></div></div>
     <div class="mact"><button class="btn ghost" id="gaX">${esc(t('close'))}</button></div>`, 'gacham');
   $('#ga1').onclick = () => pull(1); $('#ga10').onclick = () => pull(10);
+  if ($('#gaSk')) $('#gaSk').onclick = openSkinGacha;
   $('#gaZk').onclick = () => { closeModal(); setTimeout(openZukan, 60); };
   $('#gaX').onclick = () => { closeModal(); C.renderProfile(); };
 }
@@ -253,6 +277,6 @@ function openZukan() {
   draw();
 }
 
-return { ok, dailyCoins, stageCoins, LEVEL_DONE, dayTier, monthMedals, extraAch, titleNow, openTitles, loginCheck, welcomeGift, migNote, openGacha, openZukan, freeTen, avatarHtml, rankAvatar, iconNum, myIcon, ownedBook, bookList };
+return { ok, applySkin, openSkinPicker, skT, hasSkins: !!SSK, dailyCoins, stageCoins, LEVEL_DONE, dayTier, monthMedals, extraAch, titleNow, openTitles, loginCheck, welcomeGift, migNote, openGacha, openZukan, freeTen, avatarHtml, rankAvatar, iconNum, myIcon, ownedBook, bookList };
 };
 })();

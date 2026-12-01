@@ -689,3 +689,17 @@ body[data-theme=night] .ccoin>b{color:#ffd36b}body[data-theme=night] .ccoin smal
 .drk li:has(.rav){grid-template-columns:22px 24px 1fr auto}.drk .rav{width:24px;height:24px;border-radius:7px}
 .zrew em .coin{width:14px;height:14px}.zrew span .medal{width:30px;height:30px}.zrew span .medal svg{width:16px;height:16px}
 .gbtn{min-width:0;padding:8px 10px;text-align:center}.gbtn b,.gbtn small{white-space:normal;line-height:1.25}
+/* ---- the shared skin (shared/skins): the home background only; boards, cards and the play screen stay as they are */
+.bgscene{position:fixed;inset:0;z-index:0;pointer-events:none;display:none}
+body[data-screen=home] .bgscene.ssk{display:block}
+body.sskon[data-screen=home]::before{opacity:.18}
+/* text that sits straight on the background stays readable: a soft halo on light skins, white on dark ones */
+body.sskon[data-screen=home] .top .series,body.sskon[data-screen=home] .logo,body.sskon[data-screen=home] .sech h2{text-shadow:0 1px 0 rgba(255,255,255,.8),0 0 12px rgba(255,255,255,.85)}
+body.sskd[data-screen=home] .top .series,body.sskd[data-screen=home] .logo,body.sskd[data-screen=home] .sech h2{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5),0 0 14px rgba(0,0,0,.45)}
+body.sskd[data-screen=home] .top .series{color:rgba(255,255,255,.85)}
+.gatabs{margin:0 auto 10px;max-width:320px}
+.gatabs button{display:flex;align-items:center;justify-content:center;flex-direction:row}
+/* the skin decides the colour of the text on it, not the theme (night theme on a light skin, a light theme on a night skin) */
+body.sskon:not(.sskd)[data-screen=home] .top .series,body.sskon:not(.sskd)[data-screen=home] .logo,body.sskon:not(.sskd)[data-screen=home] .sech h2{color:#1d2a22}
+body.sskon:not(.sskd)[data-screen=home] .top .series{color:#4a5a50}
+body.sskon[data-screen=home] .top .ib{box-shadow:0 2px 8px rgba(0,0,0,.12)}
