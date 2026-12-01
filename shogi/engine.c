@@ -1111,6 +1111,7 @@ static long long stCat[3][4], stNdc[3][2];
 static double stF[8];
 static long long stTT[3][4], stQr[2][8]; static int stQSeen[256];   /* quiet cut-offs by the move's place among the quiet moves, depth 1-2 / 3+ */
 static long long stPr[3][6];   /* moves pruned by pruning v2's rules: [node type][- / capture futility / capture-check SEE / history / quiet futility / quiet SEE] */
+static long long stCN[5][2], stCNn[2];   /* expected cut nodes, depth 3+: moves searched by kind (table move, capture, losing capture, killer, other quiet) x (no cut, cut); nodes that searched a move, nodes that cut */
 static long long stQ0, stQ0c;   /* quiescence searches entered from the main search, and those in check */
 static long long stMv[3][16], stNd[3][16], stLr[3][16], stLd[3][16];   /* moves searched, nodes, reduced moves and their plies: by node type (PV / cut / all) and depth */
 static long long stQ, stProbe, stHit, stTTcut, stCut, stCut1, stCutTT, stCutIdx, stChkExt, stNull, stNullOk, stLmr, stLmrRe, stStore, stEvict, stRfp, stPv, stMoves;
@@ -1581,7 +1582,7 @@ static double qsearch2(double alpha, double beta, int ply, int pvNode, int qd) {
       if (v > best) { best = v; if (v > alpha) { alpha = v; bestMove = m; if (v >= beta) break; } }
     }
   }
-  if (!P[60]) tt2Store(0, best, best >= beta ? F_LOWER : best > alpha0 ? F_EXACT : F_UPPER, bestMove, ply, raw, pvNode);
+  if (!P[60]) tt2Store(0, best, best >= beta ? F_LOWER : best > alpha0 ? F_EXACT : F_UPPER, P[117] && best <= alpha0 ? 0 : bestMove, ply, raw, pvNode);
   return best;
 }
 /* P[126]: parts of search2 switched off, to compare with another search stripped the same way (tools/match/yo-ours.sh OURABL, the same bits):
@@ -1834,6 +1835,9 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
     if (stopFlag) return 0;
     if (quiet) { if (nq < 1000) tq[nq++] = m; } else if (capI >= 0 && ntc < 32) tc[ntc++] = capI;
     if (lmrB) contUpd(mKey(m), lmrB);   /* (the full-depth answer to a reduced search that looked good: P71) */
+#ifdef SEARCH_STATS
+    if (cutNode && depth >= 3 && !inChk && !ex) { const int k_ = m == ttm ? 0 : cap ? (sc < 0 ? 2 : 1) : (m == killers[ply * 2] || m == killers[ply * 2 + 1]) ? 3 : 4; stCN[k_][v >= beta]++; if (legal == 1) stCNn[0]++; if (v >= beta) stCNn[1]++; }
+#endif
     if (v > best) {
       best = v; bestMove = m;
       if (v > alpha) {
@@ -1877,7 +1881,9 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
     if (sp >= 2 && ckS[sp - 2] >= 0) gravS(&contH[0][ckS[sp - 2] * CK + pk_], b);
     if (sp >= 3 && ckS[sp - 3] >= 0) gravS(&contH[1][ckS[sp - 3] * CK + pk_], b);
   }
-  if (!ex) tt2Store(depth, best, best >= beta ? F_LOWER : best > origAlpha ? F_EXACT : F_UPPER, bestMove, ply, rawEval, ttPv);
+  /* (P117, 2026-12-02) a node where no move beat alpha has no best move: the "best" of moves that all failed low is noise, and stored
+     as the table move it was searched first (and unreduced) at the next visit. Stockfish / YaneuraOu keep the entry's old move there. */
+  if (!ex) tt2Store(depth, best, best >= beta ? F_LOWER : best > origAlpha ? F_EXACT : F_UPPER, P[117] && best <= origAlpha ? 0 : bestMove, ply, rawEval, ttPv);
   return best;
 }
 #endif

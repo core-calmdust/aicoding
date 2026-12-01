@@ -1,4 +1,4 @@
-# さんすうクロス — the character roster source. python3 tools/mathcross-roster.py → mathcross/chars/roster.js
+# さんすうクロス — the character roster source. python3 tools/mathcross-roster.py → shared/chars/roster.js
 # Names: ja (coined), en romanised, zh; ko / ru / hi / ar are transliterated from the romanised name; es fr pt de tr id use en.
 # Each line: id, rarity(0 N 1 R 2 SR 3 SSR 4 UR), body, opts, colours, eyes, mouth, ears, ear colour, hat, prop, glasses, ja, en, zh, title, like, trait
 import json, re
@@ -104,7 +104,7 @@ hanamaru|3|tile|t=◎|snow,coral|happy|open|bunny|snow|-|-|0|ハナマル|Hanama
 nibun|3|half|-|apri,mint|bead|smile|bear|apri|-|-|0|ニブン|Nibun|妮布|wari|okashi|sewazuki
 paidon|4|pi|-|lav,lemon|bead|w|-|-|-|-|0|パイドン|Paidon|派东|king|hoshizora|monoshiri
 mugendai|4|infinity|-|pink,sky|happy|open|-|-|-|-|0|ムゲン|Mugen|无限|king|tabi|genki
-sofuto|0|cone|-|pink,choco|bead|w|-|-|-|-|0|ソフティ|Sofuti|软软|zukei|okashi|amaenbo
+sofuto|0|icecream|-|pink,choco|bead|w|-|-|-|-|0|ソフティ|Sofuti|软软|zukei|okashi|amaenbo
 kubikku|2|cube|-|coral,sky|happy|open|cat|coral|beret|star|0|クビック|Kubikku|酷比克|asobi|tsumiki|makezugirai
 hanbun|1|half|-|rose,lemon|happy|w|-|-|bow|-|0|ハンブン|Hanbun|半半|wari|picnic|sewazuki
 ruto|4|root|-|mint,lemon|bead|smile|-|-|-|-|0|ルート|Ruto|鲁特|king|himitsu|majime
@@ -173,7 +173,7 @@ TRAITS = {
  'amaenbo':['甘えんぼう。','Loves a cuddle.','爱撒娇。','愛撒嬌。','어리광쟁이.','Muy mimoso.','Adore les câlins.','Adora um carinho.','Kuschelt gern.','Любит ласку.','Sevgi pıtırcığı.','Suka bermanja.','दुलार पसंद।','يحب الدلال.'],
  'wasurenbo':['ちょっと忘れんぼう。','A bit forgetful.','有点健忘。','有點健忘。','조금 깜빡쟁이.','Un poco despistado.','Un peu tête en l’air.','Um pouco esquecido.','Etwas vergesslich.','Немного забывчив.','Biraz unutkan.','Agak pelupa.','थोड़ा भुलक्कड़।','كثير النسيان قليلًا.'],
  'koegaookii':['声が大きい。','Has a big voice.','嗓门很大。','嗓門很大。','목소리가 크다.','Tiene una voz enorme.','A une grosse voix.','Tem um vozeirão.','Hat eine laute Stimme.','Очень громкий.','Sesi çok yüksek.','Suaranya keras.','आवाज़ बुलंद है।','صوته عالٍ.'],
- 'ojiyare':['おしゃれが大好き。','Loves to dress up.','爱打扮。','愛打扮。','멋 부리기를 좋아한다.','Le encanta arreglarse.','Adore se faire beau.','Adora se arrumar.','Macht sich gern schick.','Обожает наряжаться.','Süslenmeye bayılır.','Suka berdandan.','सजना पसंद।','يحب التأنق.'],
+ 'ojiyare':['おしゃれさん。','Always well dressed.','爱打扮。','愛打扮。','멋 부리기를 좋아한다.','Le encanta arreglarse.','Adore se faire beau.','Adora se arrumar.','Macht sich gern schick.','Обожает наряжаться.','Süslenmeye bayılır.','Suka berdandan.','सजना पसंद।','يحب التأنق.'],
  'makezugirai':['負けずぎらい。','Hates to lose.','不服输。','不服輸。','지는 걸 싫어한다.','Odia perder.','Déteste perdre.','Odeia perder.','Verliert ungern.','Не любит проигрывать.','Kaybetmeyi sevmez.','Benci kalah.','हारना पसंद नहीं।','يكره الخسارة.'],
  'hoko':['方向おんち。','Gets lost a lot.','是个路痴。','是個路痴。','길치.','Se pierde a menudo.','Se perd souvent.','Vive se perdendo.','Verläuft sich oft.','Часто теряется.','Sık sık kaybolur.','Sering tersesat.','अक्सर रास्ता भूलता है।','يضل الطريق كثيرًا.'],
  'monoshiri':['とても物知り。','Knows a lot.','知道很多事。','知道很多事。','아는 게 많다.','Sabe muchísimo.','Sait plein de choses.','Sabe muita coisa.','Weiß sehr viel.','Много знает.','Çok şey bilir.','Tahu banyak hal.','बहुत कुछ जानता है।','يعرف الكثير.'],
@@ -269,6 +269,24 @@ def ar(name):
     out+=base+vowel
   return out
 ZH_TW = str.maketrans({'铅':'鉛','笔':'筆','蜡':'蠟','蓝':'藍','闹':'鬧','罐':'罐','钱':'錢','绘':'繪','读':'讀','诗':'詩','见':'見','无':'無','鲁':'魯','东':'東','叶':'葉','卫':'衛','濑':'瀨','圆':'圓','麦':'麥','滕':'滕','乔':'喬','纱':'紗','绮':'綺','缇':'緹','诺':'諾','罗':'羅','萝':'蘿','乐':'樂','电':'電','宝':'寶','尖':'尖','伦':'倫','爱':'愛','丽':'麗','贴':'貼','夹':'夾','欧':'歐','希':'希','莉':'莉','露':'露','佩':'佩','银':'銀','郎':'郎','妮':'妮','兰':'蘭','朵':'朵','约':'約','麻':'麻','糬':'糬','莫':'莫','拉':'拉','维':'維','仁':'仁','鉴':'鑑','莲':'蓮','沙':'沙','乃':'乃','米':'米','哈':'哈','卡':'卡','咕':'咕','品':'品','桃':'桃','谷':'谷','伸':'伸','测':'測','长':'長','龙':'龍'})
+
+# ---- v10: expressions by personality, meaning colours for numbers and signs, decorations, patterns, second props
+XT = dict(nonbiri='sleepy', hayaoki='grin', genki='grin', kuishinbo='yum', teinei='calm', tereya='shy', amaenbo='wink', wasurenbo='surprise',
+  koegaookii='grin', ojiyare='wink', makezugirai='angry', hoko='tear', monoshiri='smug', sewazuki='smile', majime='determined', chikaramochi='determined',
+  ganbariya='determined', jigakirei='calm', kireizuki='smile', ashigahayai='grin', keisanhayai='star', yofukashi='sleepy')
+XO = dict(paidon='star', mugendai='star', ruto='smug', hoshino='star', haati='shy', tsukimi='sleepy', donatsu='yum', tenbin='calm', megane='surprise', hanamaru='grin', nibun='wink',
+  zerolin='calm', kyuu='surprise', hachibe='sleepy', santaro='sleepy', keshiko='sleepy', hikiko='tear', mainy='tear', kakeru='angry', warin='smile', batten='angry')
+# numbers: a rainbow from 1 (red) to 9 (pink), 0 the colour of air; the signs: + warm red, − cool blue, × yellow, ÷ green, = lavender, % teal
+DIGC = {0: (0xd6ecff, 0xa9c7f0), 1: (0xff8a80, 0xe0607a), 2: (0xffb36b, 0xff8f6b), 3: (0xffe08a, 0xffb04a), 4: (0x9fe0a0, 0x6fc08a), 5: (0x7fd3d0, 0x5aa8c8),
+        6: (0x8fc4ff, 0x9a8aff), 7: (0x8f9cf0, 0x5b6abf), 8: (0xc7a8ff, 0x9a7ae0), 9: (0xff9fc8, 0xff6fa8)}
+OPC = {'+': (0xff8f8f, 0xff6f9e), '-': (0x8fc4ff, 0x7a9ae0), 'x': (0xffe08a, 0xffb04a), '/': (0x9fe0b4, 0x6fcfaa), '=': (0xc7a8ff, 0x8f9cf0), '%': (0x7fd3d0, 0x5aa8c8)}
+DECO = dict(shikaku=['gift'], kyubo=['panel'], tonga=['scarf'], tsutsu=['phone'], kanko=['label'], chokku=['dust'], kurippu=['scarf'],
+  sunadoke=['sand'], maruko=['beach'], mochiko=['kinako'], hanbun=['half'], nori=['drip'], oruru=['bell'], sanpo=['backpack'], itsuki=['scarf'],
+  saraara=['scarf'], okane=['bell'], hakari=['scarf'], monosashi=['scarf'], kezuri=['backpack'], pinko=['scarf'], zerolin=[], keshimaru=['bell'])
+HATO = dict(piramo='straw')
+PAT = ['dots', 'stitch', 'stars']
+P2 = ['heart', 'clover', 'coin', 'star', 'cup', 'book']
+
 roster=[]; seen=set(); used=set(); TR=list(TRAITS)
 for line in R.strip().split('\n'):
   f=line.split('|'); (id_,r,b,o,cols,e,m,ears,earc,hat,prop,gl,ja,en,zh,title,like,trait)=f
@@ -291,6 +309,14 @@ for line in R.strip().split('\n'):
   names=[ja,en,zh,zh.translate(ZH_TW),ko(en),en,en,en,en,ru(en),en,en,hi(en),ar(en)]
   d['n']=dict(zip(['ja','en','zh','zh-TW','ko','es','fr','pt','de','ru','tr','id','hi','ar'],names))
   d['t']=title; d['like']=like; d['tr']=trait
+  d['x']=XO.get(id_, XT.get(trait,'smile'))
+  if b=='digit': c=DIGC[opts['n']]; d['c'][0],d['c'][1]=c
+  if b=='op': c=OPC[opts['k']]; d['c'][0],d['c'][1]=c
+  if b=='crest':
+    c=DIGC[opts['n']] if 'n' in opts else OPC[opts['k']]; d['c'][2],d['c'][3]=c
+  if id_ in DECO and DECO[id_]: d['deco']=DECO[id_]
+  if id_ in HATO: d['hat']=HATO[id_]
+  if d['r']>=2: d['pat']=PAT[len(roster)%3] if d['r']==2 else 'stars'; d['p2']=P2[len(roster)%len(P2)] if d.get('p')!=P2[len(roster)%len(P2)] else 'clover'
   assert title in TITLES and like in LIKES and trait in TRAITS, (id_, title, like, trait)
   roster.append(d)
 from collections import Counter
@@ -299,6 +325,6 @@ pairs=Counter((x['like'],x['tr']) for x in roster); print('dup like/trait', [k f
 js='/* さんすうクロス — the characters (generated by tools/mathcross-roster.py; edit there). */\n(function () {\n'
 js+='const L = '+json.dumps(roster,ensure_ascii=False)+';\n'
 js+='const T = '+json.dumps(dict(titles=TITLES,likes=LIKES,traits=TRAITS,likeT=LIKE_T),ensure_ascii=False)+';\n'
-js+="if (typeof module !== 'undefined') module.exports = L; else { window.MathCrossRoster = L; window.MathCrossRosterText = T; }\n})();\n"
-open('mathcross/chars/roster.js','w').write(js)
+js+="if (typeof module !== 'undefined') module.exports = L; else { window.SharedCharsRoster = window.MathCrossRoster = L; window.SharedCharsText = window.MathCrossRosterText = T; }\n})();\n"
+open('shared/chars/roster.js','w').write(js)
 for x in roster[:12]: print(x['id'], x['n']['ko'], x['n']['ru'], x['n']['hi'], x['n']['ar'])
