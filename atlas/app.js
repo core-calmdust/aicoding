@@ -571,7 +571,7 @@
     document.querySelectorAll('#updRow [data-g]').forEach(b => { b.onclick = () => flyOpen(b.dataset.g, b.querySelector('img')); });
     document.querySelectorAll('#updRow [data-tab]').forEach(b => { b.onclick = () => go(b.dataset.tab); });
     renderFilter(); renderGrid(); renderRecent();
-    renderProfile(); renderToday();
+    renderProfile(); renderToday(); renderDQ();
   }
   /* phones: a one-line updates ticker (#updLine, fixed above the tab bar by CSS ≤760px, on every tab but the map / きせかえ):
      the newest few changelog lines run across it as one CSS transform loop (no JS frames; paused with the page by atlas-idle).
@@ -825,6 +825,46 @@
       requestAnimationFrame(fitH); if (document.fonts) document.fonts.ready.then(fitH);
       if (!renderToday.rs) { renderToday.rs = 1; let q = 0; addEventListener('resize', () => { clearTimeout(q); q = setTimeout(() => { const f = document.querySelector('#today [data-hist]'); if (f && f.__fit) f.__fit(); }, 150); }); }
       hb.__fit = fitH; }
+  }
+
+  /* 今日の一問 (2026-12-01): one puzzle a day across the games (the same for everybody), on the home under 今日のゲーム. It is that
+     game's own puzzle of the day (atlas/puzzles.js → the full game's daily store), played on the 3D table with its guide. Solved →
+     ¢50, and every 7th day in a row ¢150 more, claimed here once a day into W.bonus (coins stay derived). Yesterday's is claimed too
+     (solved late at night, the home seen next morning). W.dq = { last: 'YYYY-MM-DD' (the last day claimed), s: streak, b: best }. */
+  const DQ_COIN = 50, DQ_WEEK = 150;
+  const dqPool = () => ((window.AtlasPuzzles && AtlasPuzzles.dailyIds) || []).filter(id => id !== 'gomoku' && pz3dOf(id) && A_.GAMES.some(g => g.id === id)).sort();
+  function dqGame(ds) {
+    const P = dqPool(), n = P.length; if (!n) return null;
+    const d = Math.floor(Date.parse(ds) / 864e5), gcd = (a, b) => b ? gcd(b, a % b) : a, k = [7, 5, 3, 1].find(x => gcd(x, n) === 1);
+    return P[((d * k + 3) % n + n) % n];
+  }
+  const dqDays = () => { const now = Date.now(); return { today: A_.ymd(now), yest: A_.ymd(now - 864e5), y2: A_.ymd(now - 2 * 864e5) }; };
+  function dqClaim() {
+    const q = W.dq = W.dq || { last: '', s: 0, b: 0 }, D = dqDays(); let amt = 0;
+    [[D.yest, D.y2], [D.today, D.yest]].forEach(([ds, prev]) => {
+      if ((q.last || '') >= ds) return;
+      const id = dqGame(ds); if (!id || !(window.AtlasPuzzles && AtlasPuzzles.done(id, 'd1', ds))) return;
+      q.s = q.last === prev ? (q.s || 0) + 1 : 1; q.last = ds; q.b = Math.max(q.b || 0, q.s);
+      amt += DQ_COIN + (q.s % 7 === 0 ? DQ_WEEK : 0);
+    });
+    if (amt) { W.bonus += amt; A_.save(W); }
+    return amt;
+  }
+  function renderDQ() {
+    const el = $('dq'); if (!el) return;
+    const D = dqDays(), id = dqGame(D.today), g = id && A_.GAMES.find(x => x.id === id);
+    el.hidden = !g; if (!g) { el.innerHTML = ''; return; }
+    const from = C.balance, amt = dqClaim();
+    const GD = (AtlasPuzzles.G || {})[id] || {}, who = GD.name ? (GD.name[lang] || GD.name.en) : '', ok = pzDone(id, 'd1');
+    const q = W.dq || {}, st = q.last === D.today || q.last === D.yest ? q.s || 0 : 0;
+    el.style.setProperty('--c', g.color);
+    el.innerHTML = `<span class="dqi">${GD.guide ? `<img src="${GD.guide}" alt="" decoding="async">` : artImg(g)}</span>
+      <span class="dqt"><span class="dqk"><span class="lbl">${esc(t('dq.h'))}</span>${st ? `<span class="dqs">🔥 ${esc(t('dq.st', { n: st }))}</span>` : ''}</span>
+        <b>${esc(gname(g))}</b><small>${esc(ok ? t('dq.ok') : who ? t('dq.sub', { n: who, c: DQ_COIN }) : t('dq.sub0', { c: DQ_COIN }))}</small></span>
+      <span class="btn sm${ok ? ' ok' : ''}" data-go>${ok ? '✓ ' + esc(t('dq.again')) : esc(t('dq.go')) + ' ▶'}</span>`;
+    el.setAttribute('aria-label', t('dq.h') + ': ' + gname(g));
+    el.onclick = () => { try { SFX.tap && SFX.tap(); } catch (e) {} openBoard(id).then(() => startPuzzle({ daily: 'd1' })); };
+    if (amt) { refresh(); showCoins(from); requestAnimationFrame(() => { const r = el.querySelector('.dqi').getBoundingClientRect(); flyCoins(r, from, C.balance, () => { if (page === 'home') renderProfile(); }); toast(t('dq.got', { n: amt })); }); }
   }
 
   /* ---------- 3D board viewer ---------- */
