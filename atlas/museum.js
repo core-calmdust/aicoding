@@ -52,7 +52,8 @@
   const KEY = 'atlas-museum-room';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const loaded = {};
-  const load = src => loaded[src] || (loaded[src] = new Promise(res => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = res; document.head.appendChild(s); }));
+  // (the rooms build with three.js / table3d.js: the 3D core first — atlas/index.html Atlas3DCore, loaded after the page, 2026-12-01)
+  const load = src => loaded[src] || (loaded[src] = (window.Atlas3DCore ? Atlas3DCore() : Promise.resolve()).then(() => new Promise(res => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = res; document.head.appendChild(s); })));
   let host = null, ctx = null, lang = 'ja', room = null, el = {};
   const u = k => (UI[lang] || UI.en)[k] || UI.en[k];
   const saved = () => { try { const r = localStorage.getItem(KEY); return ROOMS.some(x => x.id === r) ? r : null; } catch (e) { return null; } };

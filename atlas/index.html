@@ -2511,9 +2511,6 @@ html.bv-on:not(#_) .msbtn,html.rec-on:not(#_) .msbtn,html[data-pg=museum]:not(#_
 <div class="toast" id="toast"></div>
 <canvas id="confetti"></canvas>
 
-<script>/* three.js r186 + the r128 compatibility layer (2026-11-13: the default; ?three=128 loads the old version) */
-if (!/[?&]three=128\b/.test(location.search)) document.write('<script src="vendor/three-r186.min.js?v=1"><\/script><script src="vendor/three-compat.js?v=15"><\/script>');
-else document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');</script>
 <script src="texgen.js?v=2"></script>
 <script src="npc/roster.js?v=27"></script>
 <script src="art.js?v=22"></script>
@@ -2536,19 +2533,31 @@ else document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.j
 </script>
 <script src="gamelist-i18n.js?v=20261130hx2"></script>
 <script src="img/tex/baked.js?v=3"></script>
-<script src="table3d.js?v=188"></script>
-<script>/* the places other than the chabudai (tables3d.js, 440 KB): at once when one is chosen, else in idle time after the page has
-   loaded (2026-11-10); 'atlas-places' tells the page they are there */
+<script>/* the 3D core (2026-12-01): three.js r186 (+ the r128 compatibility layer; ?three=128 loads the old version), table3d.js, the card
+   tables, icons3d.js (the Atlas Mons in the rooms, the icon kit) and gacha3d.js — about 1.2 MB the home page draws nothing with — load after
+   the page, in idle time, or at once when something needs them first: Atlas3DCore() → Promise (a board — atlas/lazy.js waits for it —,
+   ヒストリア, the museum, the gacha machine). Atlas3DCore.ready once they have run; the 'atlas-3d' event says so.
+   A page opened straight at a view (#home/chess, #museum/… — a game page's way back) loads them up front as before.
+   The places other than the chabudai (tables3d.js, 640 KB) come after the core: with it when one is chosen, else in idle time;
+   AtlasPlaces() → Promise, 'atlas-places' tells the page (2026-11-10). */
 (function () {
-  var SRC = 'tables3d.js?v=173', k = 0, p = null;
+  var CORE = (/[?&]three=128\b/.test(location.search) ? ['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'] : ['vendor/three-r186.min.js?v=1', 'vendor/three-compat.js?v=15'])
+      .concat(['table3d.js?v=188', 'models/cardtables.js?v=4', 'icons3d.js?v=55', 'gacha3d.js?v=8']),
+    PLACES = 'tables3d.js?v=173', k = 0, p = null, pp = null, now = /^#[a-z]+\/[a-z0-9-]+/.test(location.hash);
   try { k = +(localStorage.getItem('atlas-table') || 0) || 0; var m = /[?&]tbl=(\d+)/.exec(location.search); if (m) k = +m[1]; } catch (e) {}
-  window.AtlasPlaces = function () { return p || (p = new Promise(function (res) { var s = document.createElement('script'); s.src = SRC; s.onload = s.onerror = function () { res(); try { dispatchEvent(new Event('atlas-places')); } catch (e) {} }; document.head.appendChild(s); })); };
-  if (k) { document.write('<script src="' + SRC + '"><\/script>'); p = Promise.resolve(); }
-  else addEventListener('load', function () { var go = function () { AtlasPlaces(); }; window.requestIdleCallback ? requestIdleCallback(go, { timeout: 4000 }) : setTimeout(go, 1500); });
+  function add(src) { return new Promise(function (res) { var s = document.createElement('script'); s.src = src; s.async = false; s.onload = s.onerror = function () { res(); }; document.head.appendChild(s); }); }
+  function ev(n) { try { dispatchEvent(new Event(n)); } catch (e) {} }
+  var C = window.Atlas3DCore = function () { return p || (p = Promise.all(CORE.map(add)).then(function () { C.ready = true; ev('atlas-3d'); })); };
+  window.AtlasPlaces = function () { return pp || (pp = C().then(function () { return add(PLACES); }).then(function () { ev('atlas-places'); })); };
+  var idle = function (f) { window.requestIdleCallback ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 1500); };
+  if (now) { document.write(CORE.concat(k ? [PLACES] : []).map(function (x) { return '<script src="' + x + '"><\/script>'; }).join('')); C.ready = true; p = Promise.resolve(); if (k) pp = Promise.resolve(); }
+  addEventListener('load', function () {
+    if (now) { if (!k) idle(function () { AtlasPlaces(); }); return; }
+    var go = function () { C().then(function () { if (k) AtlasPlaces(); else idle(function () { AtlasPlaces(); }); }); };
+    k ? go() : idle(go);   // (a chosen place: the home page's labels name it, so it comes as soon as the page is up)
+  });
 })();
 </script>
-<script src="models/cardtables.js?v=4"></script>
-<script src="icons3d.js?v=55"></script>
 <script>/* rules tours: after a solved step, the ▶ button fills up like a timer until the tour moves on by itself */
 window.AtlasRgdTimer = function (btn, ms, alive) {
   if (!btn) return; btn.classList.remove('rgd-auto'); void btn.offsetWidth; btn.style.setProperty('--rgt', ms + 'ms'); btn.classList.add('rgd-auto');
@@ -2560,7 +2569,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   }, 60);
 };</script>
 <script src="../shared/tapword.js?v=1"></script>
-<script src="lazy.js?v=612"></script>
+<script src="lazy.js?v=613"></script>
 <script src="puzzle-lines.js?v=2"></script>
 <script src="puzzles.js?v=74"></script>
 <script>/* lessons / openings on the 3D table (lessons3d.js, 1.5 MB): only when a lesson list or a lesson opens, or in idle time once a
@@ -2584,7 +2593,6 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
 <link rel="stylesheet" href="skin/loading.css?v=2">
 <script src="skin/loading.js?v=6"></script>
 <script src="vis.js?v=1"></script>
-<script src="gacha3d.js?v=8"></script>
 <style>/* the resign / draw confirmation (shared/resign.js): a white box like the portal's other boxes (2026-11-14) */
 .rsg-box{background:#fffdf7!important;color:#2b3044!important;border:2px solid #ead9b6!important;box-shadow:0 6px 0 #efe3c8,0 24px 60px rgba(0,0,0,.35)!important}
 .rsg-q{color:#2b3044!important}.rsg-sub{color:#6a7088!important}.rsg-flag{background:rgba(255,107,91,.12)!important;color:#e5533f!important}
@@ -2596,7 +2604,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
 <link rel="stylesheet" href="worldmap.css?v=21">
 <link rel="stylesheet" href="museum.css?v=97">
 <script src="worldmap.js?v=45"></script>
-<script src="museum.js?v=460"></script>
+<script src="museum.js?v=461"></script>
 <script src="npc/npc.js?v=59"></script>
 <script src="avtalk.js?v=4"></script>
 <script>/* Page states as classes on <html> (2026-11-21) — html.cov-on: the 3D view / Historia / a sheet / a level sheet is open;
@@ -2612,7 +2620,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   mo = new MutationObserver(sync); mo.observe(document.body, { childList: true }); sync(); window.__pgState = sync; })();
 </script>
 <script src="museum/mu-games.js?v=3"></script>
-<script src="app.js?v=525"></script>
+<script src="app.js?v=526"></script>
 <script src="../shared/praline-badge.js?v=9" data-portal defer></script>
 </body>
 </html>
