@@ -2655,5 +2655,6 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
 <script src="museum/mu-games.js?v=3"></script>
 <script src="app.js?v=529"></script>
 <script src="../shared/praline-badge.js?v=9" data-portal defer></script>
+<script>/* the portal's offline cache (sw.js) */ if ('serviceWorker' in navigator) addEventListener('load', () => setTimeout(() => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => { if (r.active) r.active.postMessage({ type: 'warm', urls: performance.getEntriesByType('resource').map(x => x.name).filter(u => u.startsWith(location.origin) && /[?&]v=/.test(u)) }); }).catch(() => {}), 3000), { once: true });</script>
 </body>
 </html>
