@@ -24,7 +24,7 @@ function shuffle(R, a) { for (let i = a.length - 1; i > 0; i--) { const j = Math
 
 /* ---------- arithmetic ---------- */
 const ADD = '+', SUB = '-', MUL = '*', DIV = '/';
-const hi = o => o === MUL || o === DIV;
+const hi = o => o === MUL || o === DIV, isMul = hi;
 function ap(o, a, b) {   // one step; null when not a whole number ≥ 0
   if (a == null || b == null) return null;
   let r;
@@ -97,6 +97,7 @@ const SHAPES = {
   crossWin: [[...ring(2, 2), H(3, 0), H(3, 4), V(0, 3), V(4, 3)], 3],   // 十字窓
   four:     [[...ring(0, 0), ...ring(0, 4), ...ring(4, 0), ...ring(4, 4), H(1, 2), H(5, 2), V(2, 1), V(2, 5)], 3],   // four rings joined
   steps3:   [[...ring(0, 0), H(1, 2), ...ring(0, 4), V(2, 5), ...ring(4, 4)], 3],
+  chain4:   [[...ring(0, 0), ...ring(0, 4), ...ring(4, 0), ...ring(4, 4), H(1, 2), V(2, 5), H(5, 2)], 3],   // four rings in a U chain
   snake:    [[...ring(0, 0), H(1, 2), V(0, 4), H(2, 4), V(2, 6), H(4, 4), V(4, 4), H(6, 4)], 3],
   // two operators (7 cells long)
   plus4:    [[H(1, 0, 4), V(0, 1, 4)], 2],
@@ -176,10 +177,10 @@ const DIFF = {
   // depth: [min, max] of the deepest deduction (equations in the smallest group needed); stuck: how many such deductions at least;
   // blank: share of number cells left blank [min, max]
   easy:   { ops: [ADD, SUB],           w: [5, 4],          max: 20,  mul: 0,  depth: [1, 1], stuck: 0, blank: [.30, .52] },
-  normal: { ops: [ADD, SUB, MUL],      w: [4, 3, 3],       max: 50,  mul: 9,  depth: [2, 3], stuck: 1, blank: [.42, .70], work: 2, passes: 4 },
-  hard:   { ops: [ADD, SUB, MUL, DIV], w: [3, 3, 3, 2],    max: 99,  mul: 12, depth: [3, 6], stuck: 2, blank: [.50, .80], work: 7, passes: 6 },
+  normal: { ops: [ADD, SUB, MUL],      w: [4, 3, 3],       max: 50,  mul: 9,  depth: [2, 3], stuck: 2, blank: [.45, .80], work: 4, variety: 4, passes: 16 },
+  hard:   { ops: [ADD, SUB, MUL, DIV], w: [3, 3, 3, 2],    max: 99,  mul: 12, depth: [3, 6], stuck: 2, blank: [.50, .82], work: 9, variety: 4, passes: 6 },
   order:  { ops: [ADD, SUB, MUL, DIV], w: [3, 3, 3, 2],    max: 60,  mul: 9,  depth: [2, 4], stuck: 1, blank: [.38, .75], work: 2, passes: 5 },   // two-operator equations, gentle (chapter 7)
-  expert: { ops: [ADD, SUB, MUL, DIV], w: [3, 3, 3, 2],    max: 120, mul: 12, depth: [3, 8], stuck: 2, blank: [.50, .85], work: 9, passes: 6 },
+  expert: { ops: [ADD, SUB, MUL, DIV], w: [3, 3, 3, 2],    max: 120, mul: 12, depth: [3, 8], stuck: 3, blank: [.50, .85], work: 11, variety: 4, passes: 6 },
 };
 const wpick = (R, a, w) => { let s = 0; for (const x of w) s += x; let r = R() * s; for (let k = 0; k < a.length; k++) { r -= w[k]; if (r < 0) return a[k]; } return a[a.length - 1]; };
 
@@ -298,7 +299,7 @@ function solve(B, ops, given, opts) {
         const u = unknownIn(k); if (u.length !== 1) continue;
         const e = B.eqs[k], at = e.nodes.indexOf(u[0]), x = solveFor(e.nodes.map(v => val[v]), ops[k], at);
         if (x == null) return { solved: false, contradiction: true, val, steps, maxDepth: mx, stuck };
-        val[u[0]] = x; steps.push({ v: u[0], x, depth: 1, eqs: [k] }); mx = Math.max(mx, 1); moved = true;
+        val[u[0]] = x; steps.push({ v: u[0], x, depth: 1, eqs: [k], kinds: [at === e.nodes.length - 1 ? 'calc' : ops[k].some(isMul) ? 'backMul' : 'backAdd'] }); mx = Math.max(mx, 1); moved = true;
       }
     }
     const open = []; for (let v = 0; v < val.length; v++) if (val[v] == null) open.push(v);
@@ -324,12 +325,22 @@ function solve(B, ops, given, opts) {
       if (!grew) break;
     }
     if (!best) return { solved: false, val, steps, maxDepth: mx, stuck };
-    val[best.v] = best.x; const dp = best.eqs.length;
-    steps.push({ v: best.v, x: best.x, depth: dp, eqs: best.eqs }); mx = Math.max(mx, dp); sumDepth += dp;
+    const dp = best.eqs.length, kinds = new Set();
+    // what kind of reasoning the step is (claude/mathcross-spec.md「推理の種類」): narrowing a × / ÷ equation to its factors,
+    // bounding a + / − equation, a crossing cell pinned by its two equations, a longer chain / elimination over 3+ equations
+    for (const k of best.eqs) if (unknownIn(k).length >= 2) kinds.add(ops[k].some(isMul) ? 'cand' : 'range');
+    if (dp === 2 && best.eqs.every(k => B.eqs[k].nodes.includes(best.v))) kinds.add('cross');
+    if (dp >= 3) kinds.add('elim');
+    val[best.v] = best.x;
+    steps.push({ v: best.v, x: best.x, depth: dp, eqs: best.eqs, kinds: [...kinds] }); mx = Math.max(mx, dp); sumDepth += dp;
     if (dp >= 2) stuck++;
   }
   return { solved: false, val, steps, maxDepth: mx, stuck };
 }
+
+// the kinds of reasoning a solve needed (no plain calculation): backAdd backMul cand range cross elim
+const KINDS = ['backAdd', 'backMul', 'cand', 'range', 'cross', 'elim'];
+const varietyOf = s => { const k = new Set(); s.steps.forEach(st => (st.kinds || []).forEach(x => { if (x !== 'calc') k.add(x); })); return k; };
 
 /* ---------- puzzle ----------
    generate({ diff, shape (id or equation list), seed }) → puzzle object (see pack()) */
@@ -363,8 +374,9 @@ function generate(o) {
       while (bl.length && given.filter(x => x == null).length / B.nodes.length > D.blank[1]) { const v = bl.pop(); given[v] = ans.val[v]; }
       s = solve(B, ans.ops, given, { maxDepth: D.depth[1] });
       const share = given.filter(x => x == null).length / B.nodes.length;
-      const ok = s.solved && s.maxDepth >= D.depth[0] && s.stuck >= D.stuck && share >= D.blank[0] && (s.sumDepth || 0) >= (D.work || 0);
-      const score = (ok ? 1e6 : 0) + s.stuck * 100 + (s.sumDepth || 0);
+      const vari = s.solved ? varietyOf(s).size : 0;
+      const ok = s.solved && s.maxDepth >= D.depth[0] && s.stuck >= D.stuck && share >= D.blank[0] && (s.sumDepth || 0) >= (D.work || 0) && vari >= (D.variety || 0);
+      const score = (ok ? 1e6 : 0) + Math.min(s.stuck, 4) * 100 + vari * 30 + (s.sumDepth || 0);
       if (!bestP || score > bestP.score) bestP = { score, ok, shape, B, ops: ans.ops, val: ans.val, given: given.slice(), s };
     }
     if (bestP && bestP.ok) break;
@@ -378,7 +390,7 @@ function pack(p, diff, ms, o) {
     v: 1, diff, shape: p.shape, W: B.W, H: B.H,
     ops: p.ops, ans: p.val, given: p.given,
     tiles: p.given.map((x, v) => x == null ? p.val[v] : null).filter(x => x != null).sort((a, b) => a - b),
-    meta: { depth: p.s.maxDepth, stuck: p.s.stuck, work: p.s.sumDepth || 0, blanks: p.given.filter(x => x == null).length, nodes: B.nodes.length, eqs: B.eqs.length, ok: p.ok, ms, shapeId: typeof o.shape === 'string' ? o.shape : 'random' },
+    meta: { depth: p.s.maxDepth, stuck: p.s.stuck, work: p.s.sumDepth || 0, variety: p.s.solved ? varietyOf(p.s).size : 0, kinds: p.s.solved ? [...varietyOf(p.s)].join(' ') : '', blanks: p.given.filter(x => x == null).length, nodes: B.nodes.length, eqs: B.eqs.length, ok: p.ok, ms, shapeId: typeof o.shape === 'string' ? o.shape : 'random' },
   };
 }
 // compact string form (daily / stages files): shape|ops|ans|givenmask|diff
@@ -429,6 +441,6 @@ function countBrute(P, cap) {
 }
 
 const OPS_TXT = { '+': '+', '-': '−', '*': '×', '/': '÷' };
-const api = { mulberry32, hashStr, rngOf, shuffle, ap, lhs, inv, solveFor, holds, SHAPES, SHAPE_IDS, growShape, validShape, build, DIFF, makeAnswer, solve, generate, encode, decode, model, hint, eqState, countBrute, OPS_TXT };
+const api = { KINDS, varietyOf, mulberry32, hashStr, rngOf, shuffle, ap, lhs, inv, solveFor, holds, SHAPES, SHAPE_IDS, growShape, validShape, build, DIFF, makeAnswer, solve, generate, encode, decode, model, hint, eqState, countBrute, OPS_TXT };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.MathCrossEngine = api;
 })(typeof window !== 'undefined' ? window : this);

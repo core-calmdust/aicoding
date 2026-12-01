@@ -8,7 +8,10 @@
 const fs = require('fs'), path = require('path');
 const E = require('../mathcross/engine.js'), P = require('../mathcross/pools.js');
 const OUT = path.join(__dirname, '..', 'mathcross');
-const FROM = '2026-12-01', DAYS = +(process.argv[2] || 400);
+const FROM = '2026-12-01', DAYS = +(process.argv.find((a, i) => i >= 2 && /^\d+$/.test(a)) || 400);
+// days already published are kept as they are (records and rankings were made on them): --keep YYYY-MM-DD (default: today)
+const KEEP = (() => { const i = process.argv.indexOf('--keep'); if (i > 0) return process.argv[i + 1]; const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
+const OLD = (() => { try { return JSON.parse(fs.readFileSync(path.join(OUT, 'daily.json'), 'utf8')); } catch (e) { return null; } })();
 let bad = 0;
 function check(p, tag) {
   const s = E.solve(E.model(p), p.ops, p.given, {});
@@ -45,6 +48,7 @@ const days = [];
 const d0 = Date.parse(FROM + 'T00:00:00Z');
 for (let k = 0; k < DAYS; k++) {
   const ds = new Date(d0 + k * 864e5).toISOString().slice(0, 10);
+  if (OLD && OLD.from === FROM && ds <= KEEP && OLD.days[k]) { days.push(OLD.days[k]); OLD.days[k].forEach((c, j) => check(E.decode(c), 'kept ' + ds + j)); continue; }
   days.push(['e', 'm', 'h'].map(lv => E.encode(make(P.DAILY[lv][0], P.DAILY[lv][1], `mx-daily:${ds}:${lv}`))));
   if (k % 50 === 49) process.stdout.write(`daily ${k + 1}\n`);
 }
