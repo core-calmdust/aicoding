@@ -599,6 +599,34 @@
     }
     // one copy runs past at ~40px/s: measured once the ticker is on screen (it is display:none on PC and on the map / きせかえ)
     if (!el._w) { const w = el.querySelector('.ul-g').offsetWidth; if (w) { el._w = w; el.style.setProperty('--ud', Math.max(12, w / 40).toFixed(1) + 's'); } }
+    updFold(el, items.length && fresh);
+  }
+  /* (2026-12-01) phones: the ticker folds away once it has been seen — after one full run of its text the band goes and a small
+     NEW button (bottom left, opposite the missions button) is left; a newer update brings the band back once. The bottom of the
+     screen is then the tab bar alone (it was ticker + tab bar + the missions button over the ticker, ~120px). PC keeps the band. */
+  const UPD_SHOWN = 'atlas-upd-shown', PHONE = matchMedia('(max-width:760px)');
+  const updShown = () => { try { return localStorage.getItem(UPD_SHOWN) || ''; } catch (e) { return ''; } };
+  let ulPill = null;
+  function updFold(el, fresh) {
+    const de = document.documentElement, newest = updKey(A_.UPDATES[0]);
+    if (!ulPill) {
+      ulPill = document.createElement('button'); ulPill.type = 'button'; ulPill.className = 'ulpill';
+      ulPill.onclick = () => openUpdSheet(); document.body.appendChild(ulPill);
+    }
+    ulPill.innerHTML = `<span class="ul-k">NEW</span>${fresh ? '<i class="ul-dot" aria-hidden="true"></i>' : ''}`;
+    ulPill.setAttribute('aria-label', t('upd.more')); ulPill.hidden = el.hidden;
+    if (!PHONE.matches) { de.classList.remove('ul-fold'); return; }
+    if (updShown() === newest) { de.classList.add('ul-fold'); return; }
+    de.classList.remove('ul-fold');
+    if (el._fold) return;
+    // seen = the text has run past once (the loop restarts); the animation pauses with the page, so a hidden tab does not count
+    el._fold = e => {
+      if (e.target !== el.querySelector('.ul-tr') || !PHONE.matches || de.classList.contains('cov-on')) return;
+      el.removeEventListener('animationiteration', el._fold); el._fold = null;
+      try { localStorage.setItem(UPD_SHOWN, newest); } catch (err) {}
+      el.classList.add('ul-out'); setTimeout(() => { de.classList.add('ul-fold'); el.classList.remove('ul-out'); window.dispatchEvent(new Event('resize')); }, 380);
+    };
+    el.addEventListener('animationiteration', el._fold);
   }
   /* すべての更新: a small newspaper — entries grouped by day under a date masthead (big day number, month, weekday,
      a NEW mark for the last 14 days) with one "what was this day?" line from atlas/updnews.js; the first entry of each
@@ -644,7 +672,7 @@
     Promise.all([newsLoad(lang), view ? arcLoad() : null]).then(([, arc]) => openUpdSheet0(view ? arc : null));
   }
   function openUpdSheet0(arc) {
-    if (!arc) { try { localStorage.setItem(UPD_SEEN, updKey(A_.UPDATES[0])); } catch (e) {} const dot = document.querySelector('#updLine .ul-dot'); if (dot) dot.remove(); }
+    if (!arc) { try { localStorage.setItem(UPD_SEEN, updKey(A_.UPDATES[0])); } catch (e) {} document.querySelectorAll('#updLine .ul-dot, .ulpill .ul-dot').forEach(d => d.remove()); }
     const N = NEWS();
     const row = ([u, w], i, dateOnly) => { const tg = updTags(u).map(k => `<i class="utg t-${k}">${esc(nl(N.TAGS[k]))}</i>`).join('');
       const head = dateOnly ? `<b>${esc(new Date(u[0] + 'T00:00:00').toLocaleDateString(lang, { year: 'numeric', month: 'short', day: 'numeric' }))}</b>` : `<b>${esc(w.name)}</b>`;
