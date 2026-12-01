@@ -1837,6 +1837,7 @@ html[dir=rtl] .uarc i,html[dir=rtl] .usb svg{transform:scaleX(-1)}
 .ugh .udm b{font-size:16px}
 .usr.usd{padding:9px 12px}.usr.usd .ush b{font-size:13px;color:var(--ink2);font-family:var(--round)}
 .usr.hl .ush b{font-size:18px;white-space:normal}
+.ulpill{display:none}   /* the folded ticker's NEW button: phones only (below) */
 /* phones: a calmer ticker — smaller NEW tag, picture and type (PC keeps its larger set below) */
 @media (max-width:760px){
   :root{--ulH:46px}
@@ -1844,6 +1845,19 @@ html[dir=rtl] .uarc i,html[dir=rtl] .usb svg{transform:scaleX(-1)}
   .updline .ul-a{width:32px;height:32px;border-radius:9px}.updline .ul-a img{width:29px;height:29px}
   .updline .ul-i b{font-size:12.5px}.updline .ul-d{font-size:11px}.updline .ul-t{font-size:12px}
   .updline .ul-s{width:22px}
+  /* (2026-12-01) once seen, the ticker folds away (app.js updFold): the band goes, a small NEW button stays bottom left (the
+     missions button is bottom right); a newer update brings the band back once. The missions button stands above the band
+     while it is there (it sat on the band). */
+  .updline{transition:transform .36s cubic-bezier(.4,0,.6,1),opacity .3s}.updline.ul-out{transform:translateY(100%);opacity:0}
+  html.ul-fold{--ulH:0px}html.ul-fold .updline{display:none}
+  .ulpill{position:fixed;z-index:39;left:max(14px,env(safe-area-inset-left));bottom:calc(var(--tabsH,calc(64px + env(safe-area-inset-bottom))) + 14px);display:none;align-items:center;justify-content:center;height:40px;min-width:58px;padding:0 10px;border:3px solid #fff;border-radius:99px;background:#fffaf0;box-shadow:0 4px 0 #e7d6ae,0 10px 20px -10px rgba(60,40,10,.45);cursor:pointer}
+  .ulpill .ul-k{font:900 12px/1 var(--round);letter-spacing:.06em;color:#fff;background:var(--coral);border-radius:99px;padding:5px 9px;box-shadow:0 2px 0 var(--coral2)}
+  .ulpill .ul-dot{position:absolute;top:-3px;right:-3px;width:12px;height:12px;border-radius:50%;background:#ff4d4d;border:2px solid #fff}
+  .ulpill:active{transform:translateY(2px)}
+  html.ul-fold .ulpill{display:inline-flex}
+  html.ul-fold .ulpill[hidden],html.cov-on:not(#_) .ulpill,html.hs-open .ulpill,html:is([data-pg=museum],[data-pg=dress],[data-pg=gacha]) .ulpill{display:none}
+  html:is([data-pg=museum],[data-pg=dress],[data-pg=gacha]){--ulVis:0px}
+  html body .msbtn{bottom:calc(var(--tabsH,calc(64px + env(safe-area-inset-bottom))) + var(--ulVis,var(--ulH,0px)) + 14px)}
 }
 /* PC (wider than phones): the same updates ticker, fixed at the very bottom of the window (no tab bar there), a little
    taller with bigger type; on every page — only a board, Historia, an overlay or a sheet hides it. The list opens as a dialog. */
@@ -2654,7 +2668,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   mo = new MutationObserver(sync); mo.observe(document.body, { childList: true }); sync(); window.__pgState = sync; })();
 </script>
 <script src="museum/mu-games.js?v=3"></script>
-<script src="app.js?v=530"></script>
+<script src="app.js?v=531"></script>
 <script src="../shared/praline-badge.js?v=9" data-portal defer></script>
 <script>/* the portal's offline cache (sw.js) */ if ('serviceWorker' in navigator) addEventListener('load', () => setTimeout(() => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => { if (r.active) r.active.postMessage({ type: 'warm', urls: performance.getEntriesByType('resource').map(x => x.name).filter(u => u.startsWith(location.origin) && /[?&]v=/.test(u)) }); }).catch(() => {}), 3000), { once: true });</script>
 </body>
