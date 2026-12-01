@@ -431,6 +431,7 @@ GAMES に追加（store 含む）→ i18n.js に hist.<id>（歴史・雑学、1
   - ゲームを足したとき・名前／ひとこと／タグを変えたとき：`atlas/tools/og-cards.html` で画像を作って images/atlas/og/ に置き、`node atlas/tools/og-pages.js` でページを書き直す（データは shared/atlas.js の GAMES と gamelist-i18n.js の tl.<ID>）。
   - 結果ごとの画像（2026-12-01 ユーザー「Cloudflare検討してください」→「作り始めて」）：Cloudflare Workers の無料プランで、`workers/atlas-share/`（説明と手順は同フォルダの README.md）。Worker で絵を描くと無料枠の CPU 10ms を超える（1枚約110ms）ため、**アプリが描いたシェア画像（JPEG・300KB以下）をそのまま Worker に送って KV に30日置き**、`https://<サブドメイン>.workers.dev/r/<ゲームID>/<ID>` を返す。そのページの og:image がその画像で、人が開くと `atlas/#games/<ID>` へ移る。期限切れは `atlas/s/<ID>.html` へ。送信は Turnstile（interaction-only：必要なときだけシートの最下部にチェックが出る）を通し、Worker は 1200×630 の PNG/JPEG だけを受ける。
   - 稼働中（2026-12-01〜）：Worker は `https://atlas-share.boardgameatlas.workers.dev`（Cloudflare のサブドメイン boardgameatlas、KV「atlas-share」、Turnstile はホスト名 core-calmdust.github.io）。share.js の `CFG` にそのURLと Turnstile のサイトキー（公開して良い値）。シークレットとAPIトークンは GitHub Secrets だけ（リポジトリには書かない）。止めるときは `CFG` を両方空にする。
+  - リンクの準備中（Turnstile とアップロード、ふつう数秒）は、リンクを運ぶボタン（各SNS・共有する・テキストをコピー）を薄く点滅させて押せなくする。結果カードのリンクが返ったら有効に。Worker に届かないときは約10秒でゲームのページ（atlas/s/<id>.html）のまま有効にする（Cloudflare のチェックボックスが出ている間は待つ）。画像の保存・コピーはいつでも押せる。
   - share.js の `CFG`（Worker のURLと Turnstile のサイトキー）が空の間は何も送らず、シートも今までどおり。返事が来るまで・失敗したとき（無料枠の1日1,000件を使い切った等）はゲームごとのページのリンクのまま。
 - 文言は share.js の TX に14言語。保存データには何も足さない。
 

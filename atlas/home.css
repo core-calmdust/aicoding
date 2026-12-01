@@ -531,6 +531,9 @@ html.hand-on,html.hand-on body,html.hand-on body *{-webkit-user-select:none;user
 @media (max-width:420px){.shsns{gap:8px}.shsn{width:42px;height:42px}.shsn svg{width:20px;height:20px}}   /* (a phone: the six in one row) */
 .sha{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.sha .btn{flex:1 1 150px;min-width:0;white-space:nowrap}
 .shts{height:0;overflow:hidden;margin-top:-14px}.shts.on{height:auto;overflow:visible;margin-top:0;display:flex;justify-content:center}   /* Turnstile, only when Cloudflare asks the player to tick (share.js, 2026-12-01) */
+.shw .shsn,.shw .sha [data-k=share],.shw .sha [data-k=copyT]{opacity:.4;pointer-events:none;animation:shwp 1.2s ease-in-out infinite}   /* waiting for the card's own link (share.js, 2026-12-01) */
+@keyframes shwp{50%{opacity:.6}}
+@media (prefers-reduced-motion:reduce){.shw .shsn,.shw .sha [data-k=share],.shw .sha [data-k=copyT]{animation:none}}
 .pzsh[hidden]{display:none!important}
 @media (max-width:560px){.endc .eacts.e3{gap:6px!important}.endc .eacts.e3 > .btn{font-size:15px;padding-left:4px;padding-right:4px;min-width:0!important;overflow:hidden;text-overflow:clip}}   /* (three buttons — 上海's 次へ — fit a phone, 2026-11-14) */
 @media (min-width:900px) and (pointer:fine){.endc{gap:16px;padding:36px 48px;min-width:460px;border-radius:34px}.endc h3{font-size:42px}.endc .sc{font-size:28px}.endc .gnote{font-size:17px}.endc .gbest{font-size:19px;font-weight:800}.endc .btn{min-width:170px!important;height:60px!important;font-size:20px!important;padding:0 26px!important}}   /* (PC: the end card larger, 2026-11-13) */
