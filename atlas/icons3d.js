@@ -981,6 +981,17 @@
       g.add(at(pen, 1.6, .8, 1.1, .2, 0, .9));
       return g;
     },
+    mathcross() {   // さんすうクロス (2026-12-01): a 3×3 patch of the grid — cream number tiles and indigo operator tiles ("3 + 4" across,
+      // "3 × 2" down), the empty crossing cell, the answer "7" floating up in red pencil colour, and a yellow pencil
+      const g = new T.Group(), IN = '#5b6abf', CR = '#fbf3df';
+      const cells = [['3', CR], ['+', IN], ['4', CR], ['×', IN], null, ['−', IN], ['2', CR], null, ['1', CR]];
+      for (let i = 0; i < 9; i++) { const x = (i % 3 - 1) * 1.1, z = ((i / 3 | 0) - 1) * 1.1, c = cells[i];
+        g.add(at(c ? numTile(c[0], 1, c[1], c[1] === IN ? '#ffffff' : '#2b3044') : rbox(1, .42, 1, .18, C(0xefe5cf)), x, 0, z)); }
+      g.add(at(numTile(7, 1.15, '#e0603f', '#ffffff'), .5, 1.55, -.25, .35, .3, -.2));
+      const pen = grp(at(mesh(new T.CylinderGeometry(.13, .13, 2.4, 6), gloss(0xf2b630)), 0, 0, 0), at(mesh(new T.ConeGeometry(.13, .35, 6), C(0xe8c48e)), 0, -1.37, 0), at(mesh(new T.CylinderGeometry(.14, .14, .22, 20), gloss(0xc9ccd4)), 0, 1.24, 0), at(mesh(new T.CylinderGeometry(.13, .13, .26, 20), C(0xf08aa0)), 0, 1.45, 0));
+      g.add(at(pen, 1.6, .8, 1.1, .2, 0, .9));
+      return g;
+    },
     speedsudoku() {
       const g = new T.Group(), cols = ['#ffffff', '#ffe2cc', '#ffffff', '#fff3c4'], nums = [1, '', 3, 2];
       for (let i = 0; i < 4; i++) { const x = (i % 2 - .5) * 1.15, z = ((i / 2 | 0) - .5) * 1.15; g.add(at(nums[i] ? numTile(nums[i], 1.05, cols[i]) : rbox(1.05, .5, 1.05, .18, C(parseInt(cols[i].slice(1), 16))), x, 0, z)); }
@@ -1852,7 +1863,7 @@
   };
 
   // post-process: pieces onto the thick base; scenes without a board get a square plinth
-  const PLINTH = { random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], hanafuda: [0x17435a, 3.9], blackjack: [0x0b3a3a, 3.9] };
+  const PLINTH = { random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], hanafuda: [0x17435a, 3.9], blackjack: [0x0b3a3a, 3.9] };
   const FIX = {};
   Object.keys(ICONS).forEach(id => {
     FIX[id] = () => {

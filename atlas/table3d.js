@@ -545,6 +545,59 @@
       pen.rotation.z = Math.PI / 2; pen.rotation.y = .6; pen.position.set(3.6, .25, 3.4); g.add(pen);
       return g;
     },
+    mathcross() {   // さんすうクロス (2026-12-01): an open puzzle book (indigo hardcover, cream pages) — four joined rings of sums on the left page, half
+      // done in blue pencil; a small 田 puzzle on the right page; a yellow pencil with a pink eraser, a white eraser block and three number tiles
+      const TT = T(), g = new TT.Group();
+      const A = ['8 × 6 = *48 . . . 5 × *5 = *25', '+ . . . − . . . × . . . +', '*26 . . . 27 − *22 = *5 . . . 15', '= . . . = . . . = . . . =', '*34 − *13 = *21 . . . 25 + *15 = 40', '. . − . . . . . . . − . .', '. . 10 . . . . . . . *12 . .', '. . = . . . . . . . = . .', '*9 × *3 = 27 . . . *5 − 3 = 2', '− . . . − . . . × . . . +', '7 . . . *5 + 4 = *9 . . . 21', '= . . . = . . . = . . . =', '*2 × *11 = *22 . . . 45 − *22 = *23'];
+      const Bq = ['*2 + 2 = 4', '+ . + . +', '3 + *4 = 7', '= . = . =', '5 + *6 = *11'];
+      const page = (key, rows, fill, title) => canvasTex(key, 768, 1024, (c, W, H) => {
+        c.fillStyle = '#fbf5e4'; c.fillRect(0, 0, W, H);
+        c.strokeStyle = 'rgba(91,106,191,.10)'; c.lineWidth = 1; for (let y = 24; y < H; y += 24) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); } for (let x = 24; x < W; x += 24) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+        c.fillStyle = '#5b6abf'; c.font = '700 34px "Zen Maru Gothic", Fredoka, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(title, 56, 92);
+        c.fillStyle = 'rgba(91,106,191,.35)'; c.fillRect(56, 106, W - 112, 3);
+        const G = rows.map(r => r.split(' ')), n = G[0].length, m = G.length, OR = .62, un = Math.min((W - 96) / ((n + 1) / 2 + OR * (n - 1) / 2), (H - 260) / ((m + 1) / 2 + OR * (m - 1) / 2)), uo = un * OR;
+        const wOf = k => k % 2 ? uo : un, pos = k => { let s = 0; for (let i = 0; i < k; i++) s += wOf(i); return s; };
+        const tw = pos(n), th = pos(m), ox = (W - tw) / 2, oy = 150 + (H - 190 - th) / 2;
+        G.forEach((row, r) => row.forEach((tk, cc) => {
+          if (tk === '.') return;
+          const x = ox + pos(cc), y = oy + pos(r), w = wOf(cc), h = wOf(r), num = r % 2 === 0 && cc % 2 === 0;
+          c.fillStyle = num ? '#ffffff' : '#f1e8d2'; c.fillRect(x, y, w, h);
+          c.strokeStyle = num ? '#2d2a3c' : 'rgba(45,42,60,.35)'; c.lineWidth = num ? 3 : 1.5; c.strokeRect(x, y, w, h);
+          const pen = tk[0] === '*', txt = pen ? tk.slice(1) : tk;
+          if (pen && !fill(r)) return;
+          c.fillStyle = pen ? '#2f56b8' : num ? '#2d2a3c' : '#6a6378'; c.textAlign = 'center'; c.textBaseline = 'middle';
+          c.font = (pen ? 'italic 600 ' : '700 ') + Math.round((num ? .56 : .5) * un * (txt.length > 2 ? .8 : 1)) + 'px Fredoka, "Zen Maru Gothic", sans-serif';
+          c.fillText(txt, x + w / 2, y + h / 2 + 2);
+        }));
+      });
+      const indigo = M({ color: 0x5b6abf, roughness: .55, clearcoat: .25, clearcoatRoughness: .5 }), edge = M({ color: 0xf3ead3, roughness: .9 });
+      const cover = mesh(RB(16.6, .28, 11, .14, 2), indigo, 0, .14, 0); g.add(cover);
+      // two page blocks rising gently to the spine
+      [[-1, page('mxpg1', A, r => r < 6, 'No.1  ★★★')], [1, page('mxpg2', Bq, () => true, 'No.2  ★')]].forEach(([sd, tex]) => {
+        const pg = slab(7.9, .34, 10.4, M({ map: tex, roughness: .92, bumpScale: .002 }), edge);
+        pg.position.set(sd * 4.02, .26, 0); pg.rotation.z = sd * .035; g.add(pg);
+      });
+      const spine = mesh(new TT.CylinderGeometry(.16, .16, 10.4, 10), edge, 0, .5, 0); spine.rotation.x = Math.PI / 2; g.add(spine);
+      // ribbon bookmark
+      const rib = mesh(new TT.BoxGeometry(.32, .02, 3.2), M({ color: 0xd0543d, roughness: .6 }), .5, .66, 6.3); rib.rotation.y = .12; g.add(rib);
+      // pencil: yellow hexagonal body, wood cone, graphite tip, metal ferrule, pink eraser (built along +Y, laid down)
+      const pen = new TT.Group(), part = (geo, mat, y) => { const o = mesh(geo, mat); o.position.y = y; pen.add(o); return o; };
+      part(new TT.CylinderGeometry(.19, .19, 6.2, 6), M({ color: 0xf2b630, roughness: .45, clearcoat: .4 }), 0);
+      part(new TT.CylinderGeometry(.19, .05, .72, 6), M({ color: 0xe4c08c, roughness: .8 }), -3.46);
+      part(new TT.ConeGeometry(.05, .2, 8), M({ color: 0x3b3b44, roughness: .5, metalness: .3 }), -3.9).rotation.x = Math.PI;
+      part(new TT.CylinderGeometry(.205, .205, .5, 16), M({ color: 0xc9ccd4, metalness: .85, roughness: .3 }), 3.35);
+      part(new TT.CylinderGeometry(.19, .19, .42, 16), M({ color: 0xf08aa0, roughness: .7 }), 3.8);
+      pen.rotation.z = Math.PI / 2; pen.rotation.y = -.5; pen.position.set(4.6, .9, 5.7); g.add(pen);
+      // eraser block
+      const er = mesh(RB(1.5, .5, .9, .1, 2), M({ color: 0xfbfbf7, roughness: .8 }), -7.2, .25, 6.4); er.rotation.y = .4; g.add(er);
+      const sleeve = mesh(RB(1.0, .54, .94, .04, 1), M({ color: 0x5b6abf, roughness: .6 }), -7.05, .25, 6.47); sleeve.rotation.y = .4; g.add(sleeve);
+      // three number tiles
+      const face = (k, txt) => canvasTex('mxt' + k, 128, 128, (c, W) => { c.fillStyle = '#fffaf0'; c.fillRect(0, 0, W, W); c.fillStyle = '#2d2a3c'; c.font = '600 ' + (txt.length > 1 ? 62 : 80) + 'px Fredoka, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, W / 2, W / 2 + 5); });
+      const tside = M({ color: 0xead9b2, roughness: .6 });
+      [['7', 8.9, -3.2, .3], ['12', 9.3, -1.6, -.2], ['÷', 8.6, -.1, .15]].forEach(([txt, x, z, r], k) => { const tl = mesh(RB(1.25, .42, 1.25, .14, 2), [tside, tside, M({ map: face(k, txt), roughness: .55 }), tside, tside, tside], x, .21, z); tl.rotation.y = r; g.add(tl); });
+      g.rotation.y = -.06;
+      return g;
+    },
     speedsudoku() {   // a chunky 4×4 tray of number tiles, a stopwatch and a lightning bolt
       const TT = T(), g = new TT.Group(), N = 4, cs = 1.7, S = N * cs;
       const tray = mesh(RB(S + 1, .7, S + 1, .3, 3), M({ color: 0xfffaf2, roughness: .35, clearcoat: .4 }), 0, .35, 0); g.add(tray);
