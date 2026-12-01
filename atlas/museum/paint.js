@@ -414,7 +414,9 @@
     if (!keep && !was) try { history.pushState({ ptv: 1 }, ''); } catch (e) {}   // (the back button closes the viewer)
     if (!ov) build();
     const x = wt(W.id);
-    ov.querySelector('.ptvimg').src = `${IMG}${W.id}.webp?v=${V}`; ov.querySelector('.ptvimg').alt = x.title || '';
+    // (2026-12-01) phones open the half-size copy <id>-h.webp (≤ 1024 px, about a quarter of the bytes); the full picture comes when zoomed past it (apply → sharpen)
+    const im = ov.querySelector('.ptvimg'); im.dataset.full = '';
+    im.src = SMALL() ? `${IMG}${W.id}-h.webp?v=${V}` : `${IMG}${W.id}.webp?v=${V}`; im.dataset.full = SMALL() ? '' : '1'; im.alt = x.title || '';
     ov.querySelector('.ptvh').textContent = x.title || '';
     ov.querySelector('.ptvsub').textContent = [x.artist, x.date, x.place].filter(Boolean).join(' · ');
     ov.querySelector('.ptvbody').innerHTML = (x.p || []).map(p => `<p>${esc(p)}</p>`).join('');
@@ -454,9 +456,18 @@
   }
   function clamp() { const st = ov.querySelector('.ptvstage'), sw = st.clientWidth, sh = st.clientHeight, w = vs.W * vs.s, h = vs.H * vs.s;
     vs.x = w <= sw ? (sw - w) / 2 : Math.min(0, Math.max(sw - w, vs.x)); vs.y = h <= sh ? (sh - h) / 2 : Math.min(0, Math.max(sh - h, vs.y)); }
+  const SMALL = () => innerWidth < 820 || (window.matchMedia && matchMedia('(pointer: coarse)').matches);
+  function sharpen() {   // the half-size copy is shown larger than its own pixels: fetch the full picture, swap when it has come
+    const im = ov.querySelector('.ptvimg'), W = cur; if (!W || im.dataset.full) return;
+    const hw = W.w * Math.min(1, 1024 / Math.max(W.w, W.h));
+    if (vs.W * vs.s * (window.devicePixelRatio || 1) <= hw * 1.25) return;
+    im.dataset.full = '1'; const src = `${IMG}${W.id}.webp?v=${V}`, pre = new Image();
+    pre.onload = () => { if (cur === W) im.src = src; }; pre.src = src;
+  }
   function apply(anim) {
     const f = ov.querySelector('.ptvframe'); f.classList.toggle('anim', !!anim); clamp();
     f.style.width = vs.W + 'px'; f.style.height = vs.H + 'px'; f.style.transform = `translate(${vs.x}px,${vs.y}px) scale(${vs.s})`;
+    sharpen();
     f.style.setProperty('--is', 1 / vs.s); ov.querySelector('[data-k="out"]').disabled = vs.s <= 1.001; ov.querySelector('[data-k="in"]').disabled = vs.s >= 5.99;
   }
   function zoomAt(k, cx, cy, anim) { const s1 = Math.max(1, Math.min(6, vs.s * k)), r = s1 / vs.s; vs.x = cx - (cx - vs.x) * r; vs.y = cy - (cy - vs.y) * r; vs.s = s1; apply(anim); }
