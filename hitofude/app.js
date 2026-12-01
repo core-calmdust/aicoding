@@ -445,7 +445,7 @@ function setupPlay(P, head) {
   const r = []; if (P.rules.oneway) r.push('o'); if (P.rules.dbl) r.push('d'); if (P.rules.col) r.push('c');
   $('#pRule').innerHTML = r.map(x => `<span class="rtag r${x}">${RULE_IC[x]}${esc(t('rule.' + x + '.s'))}</span>`).join('');
   $('#pRule').hidden = !r.length;
-  G.bp = P; board.setPalette(G.pal); showPal(G.pal); requestAnimationFrame(() => { if (G && G.bp === P) { const st = restoreCur(P); board.load(P, st || undefined); if (st) startTimer(); } updCtl(); tick(); });
+  G.bp = P; board.setPalette(G.pal); if (SND.setTheme) SND.setTheme(G.pal); showPal(G.pal); requestAnimationFrame(() => { if (G && G.bp === P) { const st = restoreCur(P); board.load(P, st || undefined); if (st) startTimer(); } updCtl(); tick(); });
   $('#pTime').textContent = '0:00';
   $('#cUndo').classList.remove('pulse');
   // a rule seen for the first time: a card that explains it
