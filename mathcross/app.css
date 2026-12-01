@@ -1069,3 +1069,8 @@ html[data-skin=night] .zk.mx button,html[data-skin=night] .gcard .ic,html[data-s
 .gbtn.ten.free{white-space:normal;padding:6px 10px;text-align:center}
 .gbtn.ten.free b{font-size:16px;line-height:1.15}
 @media (max-width:420px){.gbtn.ten.free b{font-size:14.5px}.gbtn.ten.free small{font-size:11px}}
+/* shared skins (2026-12): the skin replaces the school-yard picture */
+.bgscene.ssk{background-image:none!important}
+.gatabs{display:flex;gap:6px;justify-content:center;margin:0 0 10px}
+.gatabs button{border:0;border-radius:999px;padding:7px 18px;font-weight:700;font-size:14px;background:var(--paper2,#f1eadf);color:var(--ink,#3a3554);cursor:pointer;font-family:inherit}
+.gatabs button.on{background:#5b6abf;color:#fff}

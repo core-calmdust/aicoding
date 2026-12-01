@@ -954,3 +954,7 @@ body.night .stampcard .sv{color:#ffd28a}
 @media (max-width:420px){.stampcard{gap:6px;padding:8px}.hanko{font-size:20px}}
 .gbtns .btn.free10{white-space:normal;text-align:center;line-height:1.2}
 @media (max-width:760px){.tabs.seg .tab{white-space:normal;hyphens:auto;-webkit-hyphens:auto;line-height:1.15;overflow-wrap:anywhere}}
+/* the gacha's tabs: characters | skins (shared/skins, 2026-12) */
+.gatabs{display:flex;gap:6px;justify-content:center;margin:0 0 6px}
+.gatabs button{border:0;border-radius:999px;padding:7px 18px;font-weight:700;font-size:14px;background:var(--surface2);color:var(--ink2);cursor:pointer}
+.gatabs button.on{background:var(--accent,#ff8fb6);color:#fff}
