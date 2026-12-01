@@ -40,10 +40,20 @@ function btnEye(x, y, s, look, k) {
     `<path d="M${x - r * .26} ${y - r * .26}h${r * .52}M${x - r * .26} ${y + r * .26}h${r * .52}" stroke="${THREAD}" stroke-width="${1.7 * s * k}" stroke-linecap="round"/>` +
     `<ellipse cx="${x - r * .5}" cy="${y - r * .52}" rx="${r * .3}" ry="${r * .2}" fill="#fff" opacity=".95" transform="rotate(-38 ${x - r * .5} ${y - r * .52})"/><circle cx="${x + r * .45}" cy="${y + r * .42}" r="${r * .12}" fill="#fff" opacity=".8"/></g>`;
 }
+/* v4 (2026-12-02 ユーザー「初期案のボタン目は悪くなかった」): the first proposal's eye — a small dark button, a thin rim,
+   4 pale holes and a white thread × — on v2's pale felt */
+function xEye(x, y, s, look, k) {
+  k = k || 1; const r = 10.5 * s * k; x += (look || 0) * 3 * s;
+  return `<circle cx="${x}" cy="${y}" r="${r}" fill="#2d2433"/><circle cx="${x}" cy="${y}" r="${r * .76}" fill="none" stroke="#4a3d55" stroke-width="${1.6 * s}"/>` +
+    `<g fill="#d9cfe4">${[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => `<circle cx="${x + a * r * .3}" cy="${y + b * r * .3}" r="${1.4 * s * k}"/>`).join('')}</g>` +
+    `<path d="M${x - r * .3} ${y - r * .3}l${r * .6} ${r * .6}M${x + r * .3} ${y - r * .3}l${-r * .6} ${r * .6}" stroke="#f3e6c8" stroke-width="${1.3 * s * k}"/>` +
+    `<ellipse cx="${x - r * .33}" cy="${y - r * .43}" rx="${2.6 * s * k}" ry="${1.8 * s * k}" fill="#fff" opacity=".55"/>`;
+}
+const BTN_EYE = (x, y, s, look, k) => window.BTN === 'x' ? xEye(x, y, s, look, k) : btnEye(x, y, s, look, k);
 const stitchArc = (x, y, s, up) => `<path d="M${x - 10 * s} ${y + (up ? 3 : -2) * s}q${10 * s} ${(up ? -13 : 11) * s} ${20 * s} 0" fill="none" stroke="${LID}" stroke-width="${4 * s}" stroke-linecap="round" stroke-dasharray="${5.5 * s} ${2.6 * s}"/>`;
 function lidEye(x, y, s, fill) {   // a felt eyelid sewn over the top half of the button (sleepy, smug)
   const r = 12.4 * s;
-  return btnEye(x, y + 1.5 * s, s) + `<path d="M${x - r} ${y + 1 * s}a${r} ${r} 0 0 1 ${r * 2} 0z" fill="${fill}"/><path d="M${x - r + 1} ${y + 1 * s}h${r * 2 - 2}" stroke="${LID}" stroke-width="${2.4 * s}" stroke-linecap="round"/><path d="M${x - r + 3} ${y - 2 * s}h${r * 2 - 6}" stroke="#fff" stroke-width="${1.4 * s}" stroke-dasharray="${2.4 * s} ${2 * s}" opacity=".8"/>`;
+  return BTN_EYE(x, y + 1.5 * s, s) + `<path d="M${x - r} ${y + 1 * s}a${r} ${r} 0 0 1 ${r * 2} 0z" fill="${fill}"/><path d="M${x - r + 1} ${y + 1 * s}h${r * 2 - 2}" stroke="${LID}" stroke-width="${2.4 * s}" stroke-linecap="round"/><path d="M${x - r + 3} ${y - 2 * s}h${r * 2 - 6}" stroke="#fff" stroke-width="${1.4 * s}" stroke-dasharray="${2.4 * s} ${2 * s}" opacity=".8"/>`;
 }
 function starEye(x, y, s) {   // a star-shaped button
   const R = 13 * s, r = 6.2 * s; let d = '';
@@ -51,7 +61,7 @@ function starEye(x, y, s) {   // a star-shaped button
   return `<path d="${d}z" fill="#000" opacity=".16" transform="translate(0 ${2 * s})"/><path d="${d}z" fill="${BTN_C}" stroke="${BTN_R}" stroke-width="${1.6 * s}" stroke-linejoin="round"/><circle cx="${x - 2.4 * s}" cy="${y + 1 * s}" r="${1.5 * s}" fill="#160f1a"/><circle cx="${x + 2.4 * s}" cy="${y + 1 * s}" r="${1.5 * s}" fill="#160f1a"/><path d="M${x - 2.4 * s} ${y + 1 * s}h${4.8 * s}" stroke="${THREAD}" stroke-width="${1.6 * s}"/><ellipse cx="${x - 3.6 * s}" cy="${y - 5 * s}" rx="${2.8 * s}" ry="${2 * s}" fill="#fff" opacity=".95" transform="rotate(-30 ${x - 3.6 * s} ${y - 5 * s})"/>`;
 }
 let FILL = '#fff';   // the body colour under the eyes (for eyelids)
-const eye = (x, y, s, look) => window.BTN ? btnEye(x, y, s, look) : eyeEmb(x, y, s, look);
+const eye = (x, y, s, look) => window.BTN ? BTN_EYE(x, y, s, look) : eyeEmb(x, y, s, look);
 const arcEye = (x, y, s, up) => window.BTN ? stitchArc(x, y, s, up) : arcEmb(x, y, s, up);
 const brow = (x, y, s, tilt) => `<path d="M${x - 7 * s} ${y + tilt * s}q${7 * s} ${(-5 - Math.abs(tilt) * .2) * s} ${14 * s} ${-tilt * s}" fill="none" stroke="${MOUTH}" stroke-width="${3 * s}" stroke-linecap="round" opacity=".8"/>`;
 function cheeks(cx, cy, s, k) {
@@ -64,12 +74,14 @@ function face(cx, cy, s, ex) {
   const smile = m(`M${cx - 7 * s} ${cy + 12 * s}q${7 * s} ${7 * s} ${14 * s} 0`);
   const open = `<path d="M${cx - 9 * s} ${cy + 10 * s}q${9 * s} ${15 * s} ${18 * s} 0z" fill="${MOUTH}"/><path d="M${cx - 5 * s} ${cy + 17 * s}q${5 * s} ${-4 * s} ${10 * s} 0q${-5 * s} ${4 * s} ${-10 * s} 0z" fill="#ff8fa8"/>`;
   if (window.BTN) {
-    if (ex === 'wow') return btnEye(L, ey, s, 0, 1.25) + btnEye(R, ey, s, 0, 1.25) + brow(L, by - 6 * s, s, -2) + brow(R, by - 6 * s, s, 2) + cheeks(cx, cy, s, .8) + `<ellipse cx="${cx}" cy="${cy + 17 * s}" rx="${5 * s}" ry="${6.5 * s}" fill="${MOUTH}"/>`;
+    // v4: the first proposal's face for the everyday look — no brows, an embroidered (stitched) smile
+    if (window.BTN === 'x' && ex === 'smile') return xEye(L, ey, s) + xEye(R, ey, s) + cheeks(cx, cy, s) + `<path d="M${cx - 8 * s} ${cy + 11 * s}q${8 * s} ${9 * s} ${16 * s} 0" fill="none" stroke="${MOUTH}" stroke-width="${2.8 * s}" stroke-linecap="round" stroke-dasharray="${4 * s} ${2.4 * s}"/>`;
+    if (ex === 'wow') return BTN_EYE(L, ey, s, 0, 1.25) + BTN_EYE(R, ey, s, 0, 1.25) + brow(L, by - 6 * s, s, -2) + brow(R, by - 6 * s, s, 2) + cheeks(cx, cy, s, .8) + `<ellipse cx="${cx}" cy="${cy + 17 * s}" rx="${5 * s}" ry="${6.5 * s}" fill="${MOUTH}"/>`;
     if (ex === 'sleepy') return lidEye(L, ey, s, FILL) + lidEye(R, ey, s, FILL) + cheeks(cx, cy, s) + `<ellipse cx="${cx}" cy="${cy + 15 * s}" rx="${3.6 * s}" ry="${4.2 * s}" fill="${MOUTH}"/><text x="${cx + 40 * s}" y="${cy - 30 * s}" font-family="Fredoka,sans-serif" font-weight="600" font-size="${16 * s}" fill="#8f86c9">z</text><text x="${cx + 52 * s}" y="${cy - 44 * s}" font-family="Fredoka,sans-serif" font-weight="600" font-size="${11 * s}" fill="#8f86c9">z</text>`;
     if (ex === 'proud') return lidEye(L, ey, s, FILL) + lidEye(R, ey, s, FILL) + brow(L, by, s, -2) + brow(R, by, s, 2) + cheeks(cx, cy, s) + `<path d="M${cx - 9 * s} ${cy + 12 * s}q${9 * s} ${9 * s} ${18 * s} -${2 * s}" fill="none" stroke="${MOUTH}" stroke-width="${3 * s}" stroke-linecap="round"/>`;
     if (ex === 'sparkle') return starEye(L, ey, s) + starEye(R, ey, s) + cheeks(cx, cy, s, 1.05) + open;
-    if (ex === 'cry') return btnEye(L, ey, s) + btnEye(R, ey, s) + brow(L, by, s, -3) + brow(R, by, s, 3) + [L - 2 * s, R + 2 * s].map(x => `<path d="M${x} ${ey + 13 * s}q${-5 * s} ${9 * s} 0 ${13 * s}q${5 * s} ${-4 * s} 0 ${-13 * s}z" fill="#a6dcff"/><path d="M${x} ${ey + 15 * s}q${-3.4 * s} ${7 * s} 0 ${9.6 * s}" fill="none" stroke="#fff" stroke-width="${1.2 * s}" stroke-dasharray="${2 * s} ${1.6 * s}"/>`).join('') + cheeks(cx, cy, s, .8) + `<path d="M${cx - 8 * s} ${cy + 17 * s}q${4 * s} ${-5 * s} ${8 * s} 0q${4 * s} ${5 * s} ${8 * s} 0" fill="none" stroke="${MOUTH}" stroke-width="${3 * s}" stroke-linecap="round"/>`;
-    if (ex === 'pout') { const ax = cx + 46 * s, ay = cy - 40 * s; return btnEye(L, ey, s) + btnEye(R, ey, s) + brow(L, by, s, 5) + brow(R, by, s, -5) + cheeks(cx, cy, s, 1.15) + `<path d="M${cx - 7 * s} ${cy + 17 * s}q${7 * s} ${-6 * s} ${14 * s} 0" fill="none" stroke="${MOUTH}" stroke-width="${3 * s}" stroke-linecap="round"/>` + `<g transform="translate(${ax} ${ay}) scale(${s})">${[0, 90, 180, 270].map(a => `<path transform="rotate(${a})" d="M3 -12q4 6 9 9q-6-1-9 3z" fill="#ff8a8a" stroke="#fff" stroke-width="1.2" stroke-dasharray="2 1.6"/>`).join('')}</g>`; }
+    if (ex === 'cry') return BTN_EYE(L, ey, s) + BTN_EYE(R, ey, s) + brow(L, by, s, -3) + brow(R, by, s, 3) + [L - 2 * s, R + 2 * s].map(x => `<path d="M${x} ${ey + 13 * s}q${-5 * s} ${9 * s} 0 ${13 * s}q${5 * s} ${-4 * s} 0 ${-13 * s}z" fill="#a6dcff"/><path d="M${x} ${ey + 15 * s}q${-3.4 * s} ${7 * s} 0 ${9.6 * s}" fill="none" stroke="#fff" stroke-width="${1.2 * s}" stroke-dasharray="${2 * s} ${1.6 * s}"/>`).join('') + cheeks(cx, cy, s, .8) + `<path d="M${cx - 8 * s} ${cy + 17 * s}q${4 * s} ${-5 * s} ${8 * s} 0q${4 * s} ${5 * s} ${8 * s} 0" fill="none" stroke="${MOUTH}" stroke-width="${3 * s}" stroke-linecap="round"/>`;
+    if (ex === 'pout') { const ax = cx + 46 * s, ay = cy - 40 * s; return BTN_EYE(L, ey, s) + BTN_EYE(R, ey, s) + brow(L, by, s, 5) + brow(R, by, s, -5) + cheeks(cx, cy, s, 1.15) + `<path d="M${cx - 7 * s} ${cy + 17 * s}q${7 * s} ${-6 * s} ${14 * s} 0" fill="none" stroke="${MOUTH}" stroke-width="${3 * s}" stroke-linecap="round"/>` + `<g transform="translate(${ax} ${ay}) scale(${s})">${[0, 90, 180, 270].map(a => `<path transform="rotate(${a})" d="M3 -12q4 6 9 9q-6-1-9 3z" fill="#ff8a8a" stroke="#fff" stroke-width="1.2" stroke-dasharray="2 1.6"/>`).join('')}</g>`; }
   }
   switch (ex) {
     case 'happy':  return arcEye(L, ey, s, true) + arcEye(R, ey, s, true) + cheeks(cx, cy, s, 1.1) + open;
