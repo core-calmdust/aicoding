@@ -687,3 +687,5 @@ body[data-theme=night] .ccoin>b{color:#ffd36b}body[data-theme=night] .ccoin smal
 @media (min-width:761px) and (max-width:1100px){.prof{flex-wrap:wrap}.prof .pact{flex-basis:100%;justify-content:flex-end}}
 .rlist li:has(.rav){grid-template-columns:36px 30px 1fr auto}
 .drk li:has(.rav){grid-template-columns:22px 24px 1fr auto}.drk .rav{width:24px;height:24px;border-radius:7px}
+.zrew em .coin{width:14px;height:14px}.zrew span .medal{width:30px;height:30px}.zrew span .medal svg{width:16px;height:16px}
+.gbtn{min-width:0;padding:8px 10px;text-align:center}.gbtn b,.gbtn small{white-space:normal;line-height:1.25}
