@@ -189,6 +189,17 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
   opacity:0;pointer-events:none;transition:opacity .25s, transform .25s;
 }
 .toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+/* (2026-12-01) a move of the AI that waits for its data (weights.bin.gz): a note at the foot of the board with the progress */
+.wlnote{
+  position:absolute;left:50%;bottom:7%;transform:translateX(-50%);z-index:19;width:max-content;max-width:84%;
+  background:rgba(10,16,14,.88);backdrop-filter:blur(6px);border:1px solid rgba(201,169,97,.45);color:var(--text);
+  padding:9px 16px 10px;border-radius:12px;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;font-variant-numeric:tabular-nums;
+}
+.wlnote.show{opacity:1}
+.wlnote b{display:block;font-size:14px;font-weight:700;letter-spacing:.04em}
+.wlnote small{display:block;font-size:11px;opacity:.7;margin-top:2px}
+.wlnote i{display:block;height:3px;margin-top:7px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden}
+.wlnote i::after{content:'';display:block;height:100%;width:var(--p,0%);background:#c9a961;transition:width .2s}
 
 .review-bar{
   position:absolute;left:50%;bottom:calc(var(--cell)*0.42 + 10px);transform:translateX(-50%);z-index:15;white-space:nowrap;
@@ -1739,7 +1750,7 @@ html:not(.atlas-skin) #lsListDesc{font-size:14px!important}
   </div>
 </div>
 
-<script src="i18n.js?v=20261113lxh-p61-f82-c1-nv"></script>
+<script src="i18n.js?v=20261201wl"></script>
 <script src="../shared/pzbook.js?v=10sk"></script>
 <script src="../shared/placement.js?v=1l14"></script>
 <script src="../shared/rulesoffer.js?v=24l14j"></script>
@@ -1891,7 +1902,8 @@ function save() {
 // (2026-12-01) the weights (weights.bin.gz, 12.8 MB) are read once the page has loaded (idle), or at once when the engine is first
 // needed — no longer while the page itself loads. With the browser's data saver on, only when needed.
 // loadWeights(): start (once) and wait; onWeights(cb): be told when they have come (or failed), without starting them.
-let weights = null, weightsP = null, weightsDone = false;
+let weights = null, weightsP = null, weightsDone = false, weightsPct = 0;
+const weightsProg = new Set();   // (progress listeners: the line under the 棋譜 box while a move waits)
 const weightsWait = [];
 const onWeights = cb => { if (weightsDone) cb(weights); else weightsWait.push(cb); };
 const NPHASE_DEFAULT = 12;
@@ -1908,7 +1920,14 @@ function loadWeights() { return weightsP || (weightsP = (async () => {
   try {
     const res = await fetch('weights.bin.gz?v=5');
     if (!res.ok) throw new Error('no weights');
-    let buf = await res.arrayBuffer();
+    let buf;
+    // (2026-12-01) read in pieces when the size is known, so a move that waits for the weights can show how far they have come
+    const len = +res.headers.get('content-length') || 0;
+    if (len && res.body && res.body.getReader) {
+      const rd = res.body.getReader(), parts = []; let got = 0;
+      for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; weightsPct = Math.min(99, Math.floor(got * 100 / len)); weightsProg.forEach(f => f(weightsPct)); }
+      const all = new Uint8Array(got); let o = 0; for (const x of parts) { all.set(x, o); o += x.length; } buf = all.buffer;
+    } else buf = await res.arrayBuffer();
     const u8 = new Uint8Array(buf, 0, 2);
     if (u8[0] === 0x1f && u8[1] === 0x8b) {
       if (!('DecompressionStream' in window)) throw new Error('no DecompressionStream');
@@ -1921,8 +1940,9 @@ function loadWeights() { return weightsP || (weightsP = (async () => {
   weightsDone = true; weightsWait.splice(0).forEach(cb => cb(weights));
   return weights;
 })()); }
+// (also not on a mobile network, 2026-12-01: there the first move of the AI reads them, with a note — wl.note)
 { const nc = navigator.connection, go = () => (window.requestIdleCallback ? requestIdleCallback(() => loadWeights(), { timeout: 2000 }) : setTimeout(loadWeights, 300));
-  if (!(nc && nc.saveData)) { if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true }); } }
+  if (!(nc && (nc.saveData || nc.type === 'cellular' || /(^|-)2g|3g/.test(nc.effectiveType || '')))) { if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true }); } }
 
 let book = null;
 const bookReady = fetch('book.bin?v=3').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null).then(b => (book = b));   // (the opening book: tools/book-gen.js; each worker decodes it, engine.js decodeBook)
@@ -2453,6 +2473,24 @@ function setStatus(color, text, thinking) {
   aiInfo[color] = text || ''; paintInfoLine();
 }
 
+// a move of the AI that has to wait for the weights: after a moment, a note at the foot of the board (wl.prog / wl.size) with the
+// progress, until they have come (or the game has moved on)
+async function waitWeights(color, token) {
+  let el = null;
+  const show = p => {
+    if (token !== busyToken) { if (el) el.classList.remove('show'); return; }
+    el.querySelector('b').textContent = t('wl.prog', { p }); el.style.setProperty('--p', p + '%');
+  };
+  const tm = setTimeout(() => {
+    if (weightsDone || token !== busyToken) return;
+    el = $('#wlNote');
+    if (!el) { el = document.createElement('div'); el.id = 'wlNote'; el.className = 'wlnote'; el.setAttribute('role', 'status'); el.innerHTML = '<b></b><small></small><i></i>'; $('#toast').after(el); }
+    el.querySelector('small').textContent = t('wl.size');
+    show(weightsPct); el.classList.add('show'); weightsProg.add(show);
+  }, 400);
+  try { await loadWeights(); } finally { clearTimeout(tm); weightsProg.delete(show); if (el) el.classList.remove('show'); }
+}
+
 async function schedule(animInfo) {
   const token = ++busyToken;
   setStatus(BLACK, ''); setStatus(WHITE, '');
@@ -2474,7 +2512,7 @@ async function schedule(animInfo) {
     const color = p.toMove;
     setStatus(color, t('thinking'), true);
     const t0 = performance.now();
-    await loadWeights();
+    if (!weightsDone) await waitWeights(color, token);
     if (token !== busyToken) return;
     const lv = levelFor(color), [cb, cw] = counts(p.cells), pc = proCfg(lv, color);   // pc: PRO mode (a level of its own)
     const usePar = !pc && NPAR >= 2 && PAR_LEVELS[lv] && 64 - cb - cw <= 45 && legalMoves(p.cells, color).length > 1;
