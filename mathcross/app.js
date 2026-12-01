@@ -175,7 +175,7 @@ function renderHome() {
     <div class="row"><button class="btn pri wide" id="fGo" type="button">${SVG.play}${esc(t('start'))}</button></div>`;
   const tb = S.ta.best;
   $('#taCard').innerHTML = `<h2>${SVG.clock}${esc(t('ta'))}</h2><p class="sub">${esc(t('taSub'))}</p>
-    <div class="tabig"><small style="color:var(--ink2);font-weight:800">${esc(t('best'))}</small><b>${tb ? esc(fmtT(tb)) : '—'}</b></div>
+    <div class="tabig"><small style="color:var(--ink2);font-weight:800">${esc(t('best'))}</small><b>${tb ? esc(fmtT(tb)) : '--:--'}</b></div>
     <div class="row"><button class="btn pri wide" id="taGo" type="button">${SVG.play}${esc(t('start'))}</button></div>`;
   renderCal();
   // events
@@ -384,7 +384,7 @@ function Game(o) {
     if (done || paused) return;
     if (P.given[v] != null) return;
     if (armed != null && S.set.input === 'tile') { const x = armed; if (!memoOn) armed = null; sel = v; put(v, x); if (!memoOn && cur[v] != null) { sel = nextBlank(v); } draw(); return; }
-    sel = sel === v ? null : v; SFX.tap(); draw();
+    sel = v; hintAt = hintAt && hintAt.v === v ? hintAt : null; SFX.tap(); draw();   // (tapping the selected cell keeps it: a tile pressed next always lands)
   }
   function onTile(x) {
     if (done || paused) return;
@@ -556,7 +556,7 @@ function openRules() {
     }
     if (p.k === 'r5') {
       box.className = 'tp';
-      box.innerHTML = `<h4>${esc(t('r5'))}</h4><div class="ibox" style="grid-template-columns:1fr 1fr"><div><b>🔢 ${esc(t('tiles'))}</b>${esc(t('r5a'))}</div><div><b>⌨️ ${esc(t('keypad'))}</b>${esc(t('r5b'))}</div><div><b>✏️ ${esc(t('memo'))}</b>${esc(t('r5c'))}</div><div><b>💡 ${esc(t('hint'))}</b>${esc(t('r5d'))}</div></div>`;
+      box.innerHTML = `<h4>${esc(t('r5'))}</h4><div class="ibox" style="grid-template-columns:1fr 1fr"><div><b>🔢 ${esc(t('tiles'))}</b>${esc(t('r5a'))}</div><div><b>⌨️ ${esc(t('keypad'))}</b>${esc(t('r5b'))}</div><div><b>✏️ ${esc(t('memo'))}</b>${esc(t('r5c'))}</div><div><b>💡 ${esc(t('hint'))}</b>${esc(t('r5d'))}</div></div><div class="toolsdemo" aria-hidden="true">${['#tUndo', '#tErase', '#tMemo', '#tHint'].map(id => { const b = document.querySelector(id); return b ? `<div class="tl">${b.querySelector('svg').outerHTML}<span>${esc(b.querySelector('span').textContent || '')}</span></div>` : ''; }).join('')}</div><div class="pad tiles" aria-hidden="true" style="grid-template-columns:repeat(5,1fr);margin-top:8px;pointer-events:none">${[3, 7, 12, 24, 48].map(x => `<span class="tile">${x}</span>`).join('')}</div>`;
       return;
     }
     if (p.k === 'last') {
