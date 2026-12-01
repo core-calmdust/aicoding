@@ -22,15 +22,16 @@ const DEV = { phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor:
     await p.evaluate(() => { const B = HitoApp.board, P = B.puzzle, r = HitofudeEngine.solve(P); const pts = [B.localXY(r.start)].concat(r.path.map(m => B.localXY(m.to)));
       B.synth('down', pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) for (let k = 1; k <= 4; k++) B.synth('move', pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k / 4, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k / 4); B.synth('up'); });
     const tag = `${theme}-${dv}`; let n = 0; const shot = async nm => process.env.NOSHOT ? null : p.screenshot({ path: path.join(out, `${tag}-${String(n++).padStart(2, '0')}-${nm}.png`) });
-    await p.waitForSelector('#clearOv.on'); const tc = Date.now();
+    await p.waitForSelector('#clearOv.on'); await p.evaluate(() => { window.__ft = []; }); const tc = Date.now();
     for (const ms of [200, 700, 1100, 1600, 2300]) { await p.waitForTimeout(ms - (Date.now() - tc)); await shot('lvdone' + ms); }
+    const ftDone = await p.evaluate(() => { const d = window.__ft.slice().sort((a, b) => a - b); return { n: d.length, p50: +d[d.length >> 1].toFixed(1), p95: +d[Math.floor(d.length * .95)].toFixed(1) }; });
     await p.evaluate(() => { window.__ft = []; }); await p.click('#cNext'); const ti = Date.now();
     for (const ms of [80, 250, 450, 700, 1000, 1400, 2000, 2700]) { await p.waitForTimeout(Math.max(0, ms - (Date.now() - ti))); await shot('intro' + ms); }
     await p.waitForTimeout(900); await shot('board');
     const ft = await p.evaluate(() => { const d = window.__ft.slice().sort((a, b) => a - b); return { n: d.length, p50: +d[d.length >> 1].toFixed(1), p95: +d[Math.floor(d.length * .95)].toFixed(1) }; });
     // fast-forward: back to the same intermission and tap at once
     const ffms = await p.evaluate(() => new Promise(r => { const t0 = performance.now(); window.__hitoLevelIntro(8, () => r(Math.round(performance.now() - t0))); setTimeout(() => { document.getElementById('lvx').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }, 120); }));
-    res[tag] = { frames: ft, fastForwardMs: ffms };
+    res[tag] = { levelComplete: ftDone, intro: ft, fastForwardMs: ffms };
     await ctx.close();
   }
   await b.close();

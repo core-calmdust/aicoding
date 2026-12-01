@@ -185,8 +185,10 @@ html[lang=ja] .series,html[lang^=zh] .series,html[lang=ko] .series{text-transfor
 .cglow{position:absolute;left:50%;top:-60px;width:320px;height:200px;transform:translateX(-50%);background:radial-gradient(closest-side,color-mix(in srgb,var(--acc) 30%,transparent),transparent);pointer-events:none;animation:cgl 3s ease-in-out infinite}
 @keyframes cgl{50%{opacity:.6;transform:translateX(-50%) scale(1.1)}}
 .ctitle{position:relative;font-family:'Jost',sans-serif;font-weight:700;font-size:40px;letter-spacing:.08em;color:var(--acc2);line-height:1.1}
-.ctitle.long{font-size:28px}
-.ctitle span{display:inline-block;opacity:0;transform:translateY(16px) scale(.6);animation:letter .55s var(--d) cubic-bezier(.2,1.6,.4,1) forwards}
+.ctitle.long{font-size:clamp(22px,7vw,28px)}
+.ctitle .cw{display:inline-block;white-space:nowrap}
+.ctitle .cw span{display:inline-block}
+.ctitle .cw>span{display:inline-block;opacity:0;transform:translateY(16px) scale(.6);animation:letter .55s var(--d) cubic-bezier(.2,1.6,.4,1) forwards}
 @keyframes letter{to{opacity:1;transform:none}}
 .cswash{position:relative;display:block;width:200px;height:16px;margin:2px auto 0}
 .cswash path{fill:none;stroke:var(--acc);stroke-width:3.4;stroke-linecap:round;stroke-dasharray:240;stroke-dashoffset:240;animation:lgdraw .7s .3s cubic-bezier(.6,.05,.3,1) forwards}
@@ -404,27 +406,27 @@ body[data-theme=night] .segs button.on{color:#0d1017}
 
 /* ---- LEVEL complete (in the clear card) and the intermission into a new LEVEL (app.js lvDoneRun / levelIntro) */
 .clv{margin:6px auto 4px;max-width:300px}
-.clvg{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:8px;border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--j0) 10%,var(--board)),color-mix(in srgb,var(--j4) 12%,var(--board)))}
-.clvg span{aspect-ratio:1;border-radius:9px;background:color-mix(in srgb,var(--line) 55%,transparent);position:relative;overflow:hidden;transform:scale(.86);transition:transform .35s cubic-bezier(.2,1.6,.4,1),background .35s}
-.clvg span canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .25s}
-.clvg span.on{transform:none;background:var(--board);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--j2) 55%,transparent),0 4px 10px -4px color-mix(in srgb,var(--j4) 60%,transparent)}
-.clvg span.on canvas{opacity:1}
-.clvg span.on::after{content:'';position:absolute;inset:0;background:radial-gradient(closest-side,rgba(255,255,255,.9),transparent);animation:clvp .45s ease-out forwards;pointer-events:none}
-@keyframes clvp{from{opacity:1;transform:scale(.3)}to{opacity:0;transform:scale(1.6)}}
+.clvg{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:8px;border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--j0) 10%,var(--board)),color-mix(in srgb,var(--j4) 12%,var(--board)))}
+.clvg span{aspect-ratio:1;border-radius:9px;background:color-mix(in srgb,var(--line) 55%,transparent);position:relative;overflow:hidden}
+.clvc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.clvg span{border:1.5px solid transparent}
+.clvg span.on{background:var(--board);border-color:color-mix(in srgb,var(--j2) 55%,transparent)}
+@keyframes clvp{from{opacity:.9}to{opacity:0}}
 .clvs{display:flex;justify-content:center;align-items:baseline;gap:6px;margin-top:8px;font-family:'Jost',sans-serif}
 .clvs b{font-size:26px;color:#e09a0e;font-variant-numeric:tabular-nums;transition:transform .3s cubic-bezier(.2,1.8,.4,1)}
 .clvs small{font-size:15px;color:var(--mute);font-weight:600}
 .clvs.done b{transform:scale(1.14)}
-.clearov.ff .ctitle span,.clearov.ff .cstars>span b,.clearov.ff .cstars .sp i{animation-delay:0s!important;animation-duration:.15s!important}
-.lvx{position:fixed;inset:0;z-index:60;display:grid;place-items:center;pointer-events:none;opacity:0;cursor:pointer}
+.clearov.ff .ctitle .cw>span,.clearov.ff .cstars>span b,.clearov.ff .cstars .sp i{animation-delay:0s!important;animation-duration:.15s!important}
+.lvx{position:fixed;inset:0;z-index:60;overflow:hidden;display:grid;place-items:center;pointer-events:none;opacity:0;cursor:pointer}
 .lvx.on{pointer-events:auto;opacity:1}
 .lvx.out{opacity:0;transition:opacity .4s ease}
-.lvxbg{position:absolute;inset:0;background:radial-gradient(120% 80% at 20% 15%,color-mix(in srgb,var(--j0) 26%,var(--board)),transparent 60%),radial-gradient(110% 90% at 85% 90%,color-mix(in srgb,var(--j4) 30%,var(--board)),transparent 65%),var(--board);clip-path:circle(0 at 50% 50%);animation:lvxbg .6s cubic-bezier(.6,0,.2,1) forwards}
-@keyframes lvxbg{to{clip-path:circle(150% at 50% 50%)}}
-body[data-theme=night] .lvxbg{background:radial-gradient(120% 80% at 20% 15%,color-mix(in srgb,var(--j0) 22%,#0d1017),transparent 60%),radial-gradient(110% 90% at 85% 90%,color-mix(in srgb,var(--j4) 26%,#0d1017),transparent 65%),#0d1017}
+.lvxbg{position:absolute;left:50%;top:50%;width:300vmax;height:300vmax;margin:-150vmax 0 0 -150vmax;border-radius:50%;background:color-mix(in srgb,var(--j1) 10%,var(--board));transform:scale(0);animation:lvxbg .6s cubic-bezier(.6,0,.2,1) forwards;will-change:transform}
+.lvxbg::after{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 47% 47%,color-mix(in srgb,var(--j0) 20%,transparent),transparent 12%),radial-gradient(circle at 54% 55%,color-mix(in srgb,var(--j4) 16%,transparent),transparent 15%);opacity:0;animation:lvxf .9s .35s ease forwards}
+@keyframes lvxbg{to{transform:scale(1)}}
+body[data-theme=night] .lvxbg{background:color-mix(in srgb,var(--j1) 8%,#0d1017)}
 .lvxin{position:relative;text-align:center;padding:24px;max-width:min(520px,92vw)}
 .lvxw{font-family:'Jost',sans-serif;font-weight:600;font-size:clamp(16px,3.4vmin,22px);letter-spacing:.5em;margin-inline-start:.5em;color:var(--mute)}
-.lvxn{font-family:'Jost',sans-serif;font-weight:700;font-size:clamp(96px,26vmin,170px);line-height:.95;background:linear-gradient(160deg,var(--j0),var(--j2) 50%,var(--j4));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 8px 18px color-mix(in srgb,var(--j2) 22%,transparent))}
+.lvxn{font-family:'Jost',sans-serif;font-weight:700;font-size:clamp(96px,26vmin,170px);line-height:.95;background:linear-gradient(160deg,var(--j0),var(--j2) 50%,var(--j4));-webkit-background-clip:text;background-clip:text;color:transparent}
 .lvxw span,.lvxn span{display:inline-block;opacity:0;transform:translateY(22px) scale(.7);animation:letter .6s var(--d) cubic-bezier(.2,1.5,.4,1) forwards}
 .lvxn span{background:inherit;-webkit-background-clip:text;background-clip:text}
 .lvxr{display:block;width:min(300px,70vw);height:40px;margin:2px auto 4px;overflow:visible}
@@ -490,3 +492,6 @@ body[data-theme=night] .ach1.ready{background:linear-gradient(180deg,#3a3020,#4a
 .rachm{display:flex;flex-wrap:wrap;gap:5px}.rachm .medal{width:30px;height:30px}.rachm .medal svg{width:16px;height:16px}
 svg.coin{stroke:none;flex:none}
 .ach1{min-width:0}.ach1 b{overflow-wrap:anywhere}.aclaim{max-width:100%;flex-wrap:wrap;justify-content:center;row-gap:0;white-space:normal}
+/* the LEVEL complete card changes for ~1.5 s (twenty figures, the count): an opaque card, so the blur behind it is not redrawn each frame */
+.cbox.lvd{background:var(--card);backdrop-filter:none;-webkit-backdrop-filter:none}
+

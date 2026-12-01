@@ -577,8 +577,11 @@ function create(cv, opts = {}) {
 }
 // a still picture of a figure (level cards, theme tiles): lines in the theme's grey, the first `ink` fraction of a solution inked
 function thumb(cv, P, theme, o = {}) {
-  const T = THEMES[theme] || THEMES.leaf, c = cv.getContext('2d'), r = cv.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
-  const W = o.w || r.width || 80, Hh = o.h || r.height || 80; cv.width = Math.round(W * d); cv.height = Math.round(Hh * d); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, Hh);
+  // o.at = { x, y, w, h, d }: draw into that box of an already sized canvas (the LEVEL complete grid: one canvas for twenty figures)
+  const T = THEMES[theme] || THEMES.leaf, c = cv.getContext('2d'), r = o.at ? null : cv.getBoundingClientRect(), d = o.at ? o.at.d : Math.min(window.devicePixelRatio || 1, 2);
+  const W = o.at ? o.at.w : o.w || r.width || 80, Hh = o.at ? o.at.h : o.h || r.height || 80;
+  if (o.at) { c.setTransform(d, 0, 0, d, o.at.x * d, o.at.y * d); c.clearRect(0, 0, W, Hh); }
+  else { cv.width = Math.round(W * d); cv.height = Math.round(Hh * d); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, Hh); }
   if (o.bg) { c.fillStyle = T.bg; c.fillRect(0, 0, W, Hh); }
   const xs = P.nodes.map(p => p[0]), ys = P.nodes.map(p => p[1]);
   P.edges.forEach(E => { if (E.q) { xs.push((P.nodes[E.a][0] + 2 * E.q[0] + P.nodes[E.b][0]) / 4); ys.push((P.nodes[E.a][1] + 2 * E.q[1] + P.nodes[E.b][1]) / 4); } });
@@ -589,7 +592,13 @@ function thumb(cv, P, theme, o = {}) {
   c.lineCap = 'round'; c.lineJoin = 'round';
   const inked = new Set();
   const ord = new Map(); let tot = 1;
-  if (o.ink) { const sol = HE.solve(P, { budget: 30000 }); if (sol) { tot = sol.path.length; sol.path.slice(0, Math.round(sol.path.length * o.ink)).forEach((m, i) => { inked.add(m.e); ord.set(m.e, i); }); } }
+  if (o.ink >= 1 && o.fast) {
+    // a whole figure in a hurry (the LEVEL complete grid): no solving — the lines take the journey's colours in the order a walk
+    // through the figure reaches them, which reads the same at this size
+    const seen = new Set(), q = [0]; let i = 0; seen.add(0); tot = P.edges.length;
+    while (q.length) { const v = q.shift(); P.adj[v].forEach(k => { if (!ord.has(k)) { ord.set(k, i++); inked.add(k); } const w = P.edges[k].a === v ? P.edges[k].b : P.edges[k].a; if (!seen.has(w)) { seen.add(w); q.push(w); } }); }
+    P.edges.forEach((E, k) => { if (!ord.has(k)) { ord.set(k, i++); inked.add(k); } });
+  } else if (o.ink) { const sol = HE.solve(P, { budget: 30000 }); if (sol) { tot = sol.path.length; sol.path.slice(0, Math.round(sol.path.length * o.ink)).forEach((m, i) => { inked.add(m.e); ord.set(m.e, i); }); } }
   const lut = journey(THEMES[theme] ? theme : 'leaf', o.level);
   P.edges.forEach((E, k) => { path(E); c.strokeStyle = inked.has(k) ? rgb(lutAt(lut, ((ord.has(k) ? ord.get(k) : k) + 1) / Math.max(1, tot))) : (E.col ? (E.col === 1 ? T.pot1 : T.pot2) + '88' : T.line); c.lineWidth = inked.has(k) ? lw * 1.35 : lw; c.stroke(); });
   P.nodes.forEach((p, i) => { if (!P.deg[i]) return; const [x, y] = X(p); c.beginPath(); c.arc(x, y, lw * (P.pot[i] ? 1.6 : 1.05), 0, 7); c.fillStyle = P.pot[i] ? (P.pot[i] === 1 ? T.pot1 : T.pot2) : T.node; c.fill(); });

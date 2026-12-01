@@ -426,7 +426,7 @@ function cleared() {
   const ov = $('#clearOv'), nxt = G.mode === 'stage' ? nextStage(G.l, G.s) : (['e', 'm', 'h'][['e', 'm', 'h'].indexOf(G.tier) + 1] || null);
   const bestMs = G.mode === 'stage' ? DB.st[stKey(G.l, G.s)].t : DD.days[G.date][G.tier].t;
   const spark = '<i></i>'.repeat(8);
-  ov.innerHTML = `<div class="cbox"><div class="cglow"></div><div class="ctitle${title.length > 10 ? ' long' : ''}">${[...title].map((c, i) => `<span style="--d:${i * 40}ms">${c === ' ' ? '&nbsp;' : esc(c)}</span>`).join('')}</div>
+  ov.innerHTML = `<div class="cbox${G.lvDone ? ' lvd' : ''}"><div class="cglow"></div><div class="ctitle${title.length > 10 ? ' long' : ''}">${(() => { let i = 0; return title.split(' ').map(w => `<span class="cw">${[...w].map(c => `<span style="--d:${(i++) * 40}ms">${esc(c)}</span>`).join('')}</span>`).join(' '); })()}</div>
     <svg class="cswash" viewBox="0 0 220 18" aria-hidden="true"><path d="M8 11C52 3 92 16 134 8S190 5 212 10"/><circle cx="8" cy="11" r="3.2"/><circle cx="212" cy="10" r="3.2"/></svg>
     <div class="cstars">${[0, 1, 2].map(i => `<span class="${i < stars ? 'on' : ''}" style="--d:${i * 170 + 380}ms"><b>★</b>${i < stars ? `<span class="sp">${spark}</span>` : ''}</span>`).join('')}</div>
     <div class="cline"><span>${esc(t('c.time'))}</span><b class="cnt" data-ms="${ms}">${fmt(0)}</b>${best ? `<em class="nb">${esc(t('c.newBest'))}</em>` : ''}</div>
@@ -462,13 +462,17 @@ function newRules(l) { const before = new Set(); for (let i = 0; i < l; i++) RUL
 const jCss = (l, a = 1) => { const L = HB.journey(DB.theme, l); return [0, 16, 32, 48, 64].map(i => `rgba(${L[i].map(v => Math.round(v)).join(',')},${a})`); };
 function lvDoneHtml(l) {
   const L = STAGES.levels[l], st = starsIn(l), max = L.s.length * 3, c = jCss(l);
-  return `<div class="clv" style="--j0:${c[0]};--j2:${c[2]};--j4:${c[4]}"><div class="clvg">${L.s.map((_, i) => `<span style="--i:${i}"><canvas></canvas></span>`).join('')}</div>
+  return `<div class="clv" style="--j0:${c[0]};--j2:${c[2]};--j4:${c[4]}"><div class="clvg">${L.s.map((_, i) => `<span style="--i:${i}"></span>`).join('')}<canvas class="clvc"></canvas></div>
     <div class="clvs"><b class="clvn" data-n="${st}">★ 0</b><small>/ ${max}</small></div></div>`;
 }
 function lvDoneRun(ov, l) {
   const L = STAGES.levels[l], cells = [...ov.querySelectorAll('.clvg span')], n = ov.querySelector('.clvn'), st = +n.dataset.n, T0 = 650, STEP = 55;
   let ff = false, timers = [];
-  const light = i => { const c = cells[i]; if (!c || c.classList.contains('on')) return; HB.thumb(c.querySelector('canvas'), HE.parse(L.s[i]), DB.theme, { ink: 1, lw: .05, pad: 5, level: l }); c.classList.add('on'); if (!ff && i % 2 === 0) SND.tap && SND.tap(); };
+  // one canvas over the grid holds the twenty figures (one layer, not twenty); each is drawn into its cell when the cell lights up
+  const cv = ov.querySelector('.clvc'), gr = cv.parentNode.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+  cv.width = Math.round(gr.width * dpr); cv.height = Math.round(gr.height * dpr);
+  const boxes = cells.map(c => { const b = c.getBoundingClientRect(); return { x: b.left - gr.left + 2, y: b.top - gr.top + 2, w: b.width - 4, h: b.height - 4, d: dpr }; });
+  const light = i => { const c = cells[i]; if (!c || c.classList.contains('on')) return; c.classList.add('on'); HB.thumb(cv, HE.parse(L.s[i]), DB.theme, { ink: 1, fast: true, lw: .03, pad: 4, level: l, at: boxes[i] }); if (!ff && i % 2 === 0) SND.tap && SND.tap(); };
   cells.forEach((_, i) => timers.push(setTimeout(() => light(i), T0 + i * STEP)));
   const t0 = performance.now() + T0, dur = cells.length * STEP + 200;
   const up = now => { if (ov.hidden) return; const f = ff ? 1 : Math.max(0, Math.min(1, (now - t0) / dur)); n.textContent = '★ ' + Math.round(st * (1 - Math.pow(1 - f, 2))); if (f < 1) requestAnimationFrame(up); else { n.parentNode.classList.add('done'); } };
