@@ -185,8 +185,10 @@ html[lang=ja] .series,html[lang^=zh] .series,html[lang=ko] .series{text-transfor
 .cglow{position:absolute;left:50%;top:-60px;width:320px;height:200px;transform:translateX(-50%);background:radial-gradient(closest-side,color-mix(in srgb,var(--acc) 30%,transparent),transparent);pointer-events:none;animation:cgl 3s ease-in-out infinite}
 @keyframes cgl{50%{opacity:.6;transform:translateX(-50%) scale(1.1)}}
 .ctitle{position:relative;font-family:'Jost',sans-serif;font-weight:700;font-size:40px;letter-spacing:.08em;color:var(--acc2);line-height:1.1}
-.ctitle.long{font-size:28px}
-.ctitle span{display:inline-block;opacity:0;transform:translateY(16px) scale(.6);animation:letter .55s var(--d) cubic-bezier(.2,1.6,.4,1) forwards}
+.ctitle.long{font-size:clamp(22px,7vw,28px)}
+.ctitle .cw{display:inline-block;white-space:nowrap}
+.ctitle .cw span{display:inline-block}
+.ctitle .cw>span{display:inline-block;opacity:0;transform:translateY(16px) scale(.6);animation:letter .55s var(--d) cubic-bezier(.2,1.6,.4,1) forwards}
 @keyframes letter{to{opacity:1;transform:none}}
 .cswash{position:relative;display:block;width:200px;height:16px;margin:2px auto 0}
 .cswash path{fill:none;stroke:var(--acc);stroke-width:3.4;stroke-linecap:round;stroke-dasharray:240;stroke-dashoffset:240;animation:lgdraw .7s .3s cubic-bezier(.6,.05,.3,1) forwards}
@@ -398,6 +400,53 @@ body[data-theme=night] .segs button.on{color:#0d1017}
   .drule em{display:none}
   .achgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* the progress light behind the board (board.js setTint): the colour of the ink's journey, brighter as the figure fills */
+.hf-tint{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .7s ease;will-change:opacity}
+@media (prefers-reduced-motion:reduce){.hf-tint{transition:none}}
+
+/* ---- LEVEL complete (in the clear card) and the intermission into a new LEVEL (app.js lvDoneRun / levelIntro) */
+.clv{margin:6px auto 4px;max-width:300px}
+.clvg{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:8px;border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--j0) 10%,var(--board)),color-mix(in srgb,var(--j4) 12%,var(--board)))}
+.clvg span{aspect-ratio:1;border-radius:9px;background:color-mix(in srgb,var(--line) 55%,transparent);position:relative;overflow:hidden}
+.clvc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.clvg span{border:1.5px solid transparent}
+.clvg span.on{background:var(--board);border-color:color-mix(in srgb,var(--j2) 55%,transparent)}
+@keyframes clvp{from{opacity:.9}to{opacity:0}}
+.clvs{display:flex;justify-content:center;align-items:baseline;gap:6px;margin-top:8px;font-family:'Jost',sans-serif}
+.clvs b{font-size:26px;color:#e09a0e;font-variant-numeric:tabular-nums;transition:transform .3s cubic-bezier(.2,1.8,.4,1)}
+.clvs small{font-size:15px;color:var(--mute);font-weight:600}
+.clvs.done b{transform:scale(1.14)}
+.clearov.ff .ctitle .cw>span,.clearov.ff .cstars>span b,.clearov.ff .cstars .sp i{animation-delay:0s!important;animation-duration:.15s!important}
+.lvx{position:fixed;inset:0;z-index:60;overflow:hidden;display:grid;place-items:center;pointer-events:none;opacity:0;cursor:pointer}
+.lvx.on{pointer-events:auto;opacity:1}
+.lvx.out{opacity:0;transition:opacity .4s ease}
+.lvxbg{position:absolute;left:50%;top:50%;width:300vmax;height:300vmax;margin:-150vmax 0 0 -150vmax;border-radius:50%;background:color-mix(in srgb,var(--j1) 10%,var(--board));transform:scale(0);animation:lvxbg .6s cubic-bezier(.6,0,.2,1) forwards;will-change:transform}
+.lvxbg::after{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 47% 47%,color-mix(in srgb,var(--j0) 20%,transparent),transparent 12%),radial-gradient(circle at 54% 55%,color-mix(in srgb,var(--j4) 16%,transparent),transparent 15%);opacity:0;animation:lvxf .9s .35s ease forwards}
+@keyframes lvxbg{to{transform:scale(1)}}
+body[data-theme=night] .lvxbg{background:color-mix(in srgb,var(--j1) 8%,#0d1017)}
+.lvxin{position:relative;text-align:center;padding:24px;max-width:min(520px,92vw)}
+.lvxw{font-family:'Jost',sans-serif;font-weight:600;font-size:clamp(16px,3.4vmin,22px);letter-spacing:.5em;margin-inline-start:.5em;color:var(--mute)}
+.lvxn{font-family:'Jost',sans-serif;font-weight:700;font-size:clamp(96px,26vmin,170px);line-height:.95;background:linear-gradient(160deg,var(--j0),var(--j2) 50%,var(--j4));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lvxw span,.lvxn span{display:inline-block;opacity:0;transform:translateY(22px) scale(.7);animation:letter .6s var(--d) cubic-bezier(.2,1.5,.4,1) forwards}
+.lvxn span{background:inherit;-webkit-background-clip:text;background-clip:text}
+.lvxr{display:block;width:min(300px,70vw);height:40px;margin:2px auto 4px;overflow:visible}
+.lvxr path{fill:none;stroke:url(#lvxg);stroke-width:7;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:lvxr .75s .45s cubic-bezier(.5,0,.2,1) forwards}
+.lvxr .h{fill:var(--j4);opacity:0;transform-origin:290px 18px;animation:lvxh .5s 1.15s cubic-bezier(.2,1.8,.4,1) forwards}
+@keyframes lvxr{to{stroke-dashoffset:0}}
+@keyframes lvxh{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}
+.lvxname{font-size:clamp(20px,4.6vmin,28px);font-weight:900;color:var(--text);opacity:0;animation:lvxf .5s .7s ease forwards}
+.lvxrule{display:inline-flex;flex-direction:column;align-items:stretch;gap:8px;margin-top:16px;padding:12px 16px;border-radius:18px;background:color-mix(in srgb,var(--card) 88%,transparent);box-shadow:var(--sh);opacity:0;transform:translateY(12px);animation:lvxu .5s 1.05s cubic-bezier(.2,1.3,.4,1) forwards;text-align:start}
+.lvxrule em{align-self:center;font-style:normal;font-family:'Jost',sans-serif;font-weight:700;font-size:12.5px;letter-spacing:.16em;color:#fff;background:linear-gradient(90deg,var(--j1),var(--j3));padding:3px 12px;border-radius:999px}
+.lvxrule em.mix{background:var(--soft);color:var(--text);letter-spacing:.04em}
+.lvxr1{display:flex;align-items:center;gap:10px}
+.lvxr1 .rcic{flex:none;width:40px;height:40px}
+.lvxr1 b{display:block;font-size:17px}.lvxr1 small{display:block;color:var(--mute);font-size:14px;font-weight:700}
+.lvxskip{margin-top:18px;font-size:12.5px;color:var(--mute);opacity:0;animation:lvxf .5s 1.4s ease forwards}
+.lvx.ff *{animation-delay:0s!important;animation-duration:.18s!important}
+@keyframes lvxf{to{opacity:1}}
+@keyframes lvxu{to{opacity:1;transform:none}}
+@media (max-height:520px){.clv{max-width:none}.clvg{grid-template-columns:repeat(10,1fr);gap:3px;padding:5px}.lvxn{font-size:clamp(64px,22vmin,120px)}.lvxrule{margin-top:8px;padding:8px 12px}}
+@media (prefers-reduced-motion:reduce){.lvx *,.clvg span{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}}
 
 /* ---- achievements (2026-12-01 fix: the bar shared its class with the play bar — now .abar; locked medals grey; claims) */
 .medal.lock{background:radial-gradient(circle at 35% 30%,#fbfbfb,#d9dcdf);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--mc) 55%,transparent),inset 0 -3px 0 rgba(0,0,0,.06);color:#a4abb3;filter:none}
@@ -443,3 +492,30 @@ body[data-theme=night] .ach1.ready{background:linear-gradient(180deg,#3a3020,#4a
 .rachm{display:flex;flex-wrap:wrap;gap:5px}.rachm .medal{width:30px;height:30px}.rachm .medal svg{width:16px;height:16px}
 svg.coin{stroke:none;flex:none}
 .ach1{min-width:0}.ach1 b{overflow-wrap:anywhere}.aclaim{max-width:100%;flex-wrap:wrap;justify-content:center;row-gap:0;white-space:normal}
+/* the LEVEL complete card changes for ~1.5 s (twenty figures, the count): an opaque card, so the blur behind it is not redrawn each frame */
+.cbox.lvd{background:var(--card);backdrop-filter:none;-webkit-backdrop-filter:none}
+
+/* ---- home tabs (2026-12-02 ユーザー「タブの横幅をほかの枠と揃える」): like まいにち数独 / さんすうクロス — the full width of the column,
+   the tabs share it evenly; the chosen one is a filled block in the theme colour (the sliding pill). Phones: a bar fixed at the
+   bottom, icon over label, the chosen one tinted. */
+.tabs{width:auto;max-width:none;display:flex;gap:8px;margin:14px 0;padding:6px;border-radius:20px;background:var(--card);box-shadow:var(--sh)}
+.tabs button{flex:1;justify-content:center;gap:7px;padding:10px 6px;border-radius:15px;font-weight:900;font-size:16px;color:var(--mute)}
+.tabs button svg{width:22px;height:22px;flex:none}
+.tabs button.on{color:#fff}
+body[data-theme=night] .tabs button.on{color:#0d1017}
+.tabpill{top:6px;bottom:6px;border-radius:15px;background:var(--acc);box-shadow:0 3px 10px color-mix(in srgb,var(--acc) 40%,transparent)}
+body[data-theme=sumi] .tabpill{background:var(--bar)}
+@media (max-width:760px){
+  :root{--tbH:calc(64px + env(safe-area-inset-bottom))}
+  .hwrap{padding-bottom:calc(var(--tbH) + 20px)}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0;height:var(--tbH);box-sizing:border-box;gap:2px;justify-content:space-around;border-radius:20px 20px 0 0;padding:6px max(6px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));background:var(--card);box-shadow:0 -4px 18px rgba(20,40,30,.13)}
+  body[data-screen]:not([data-screen=home]) .tabs{display:none}
+  .tabs button{flex:1 1 0;min-width:0;max-width:120px;flex-direction:column;gap:3px;padding:6px 2px;border-radius:14px;font-size:12px;line-height:1.15}
+  .tabs button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .tabs button svg{display:block;width:22px;height:22px;transition:transform .15s}
+  .tabs button.on{background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc2)}
+  body[data-theme=night] .tabs button.on{color:var(--acc)}
+  .tabs button.on svg{transform:translateY(-1px) scale(1.1)}
+  .tabpill{display:none}
+  .htoast{bottom:calc(var(--tbH) + 14px)}
+}

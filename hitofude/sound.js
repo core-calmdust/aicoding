@@ -48,8 +48,14 @@ const S = {
   set volume(v) { vol = v; if (out) out.gain.value = v; },
   unlock,
   start() { if (!on || !init()) return; const t = ctx.currentTime; mallet(midi(67), t, { gain: 0.2, decay: 0.6, bright: 0.06 }); touch(t, 1800, 0.04); },
-  line(k, n) { if (!on || !init()) return; const t = ctx.currentTime, m = noteOf(k, n); mallet(midi(m), t); touch(t, 2400 + (m - 72) * 60, 0.045); },
-  back(k, n) { if (!on || !init()) return; const t = ctx.currentTime, m = noteOf(k, n); mallet(midi(m - 12), t, { gain: 0.16, decay: 0.32, lp: 1600, bend: 0.94, bright: 0.02 }); },
+  // (2026-12-01) the sound follows the ink's journey: as the figure fills, the mallet opens up (brighter, a longer ring, more room)
+  // and past half way a soft octave below joins in — the same climb the colour makes
+  line(k, n) { if (!on || !init()) return; const t = ctx.currentTime, m = noteOf(k, n), p = n <= 1 ? 1 : k / (n - 1);
+    wet.gain.setTargetAtTime(0.18 + 0.12 * p, t, 0.08);
+    mallet(midi(m), t, { lp: 3600 + 3800 * p, bright: 0.08 + 0.1 * p, decay: 0.8 + 0.4 * p });
+    if (p > 0.5) mallet(midi(m - 12), t + 0.012, { gain: 0.12 * (p - 0.5) * 2, decay: 1 + 0.6 * p, lp: 2200, bright: 0.02 });
+    touch(t, 2400 + (m - 72) * 60, 0.045); },
+  back(k, n) { if (!on || !init()) return; const t = ctx.currentTime, m = noteOf(k, n); wet.gain.setTargetAtTime(0.18 + 0.12 * (n <= 1 ? 0 : k / (n - 1)), t, 0.08); mallet(midi(m - 12), t, { gain: 0.16, decay: 0.32, lp: 1600, bend: 0.94, bright: 0.02 }); },
   dead() { if (!on || !init()) return; const t = ctx.currentTime; mallet(midi(64), t, { gain: 0.15, decay: 0.5, lp: 1800 }); mallet(midi(60), t + 0.16, { gain: 0.15, decay: 0.7, lp: 1500 }); },
   hint() { if (!on || !init()) return; const t = ctx.currentTime; mallet(midi(84), t, { gain: 0.12, decay: 1.1 }); mallet(midi(91), t + 0.09, { gain: 0.08, decay: 1.2 }); },
   clear(n) {
@@ -57,6 +63,17 @@ const S = {
     [0, 4, 7, 12, 16, 19, 24].forEach((iv, i) => mallet(midi(60 + iv), t + 0.05 + i * 0.055, { gain: 0.22 - i * 0.015, decay: 1.6 }));
     mallet(midi(top + 12), t + 0.48, { gain: 0.1, decay: 2.2, bright: 0.2 }); mallet(midi(top + 19), t + 0.56, { gain: 0.06, decay: 2.4 });
   },
+  // LEVEL complete: the level's chord rings up and holds (a major 9th, with a bell on top)
+  lvDone() { if (!on || !init()) return; const t = ctx.currentTime;
+    [0, 7, 12, 16, 19, 23, 26].forEach((iv, i) => mallet(midi(60 + iv), t + i * 0.07, { gain: 0.2 - i * 0.012, decay: 2.2, lp: 6000 }));
+    mallet(midi(96), t + 0.55, { gain: 0.07, decay: 2.6, bright: 0.22 }); },
+  // into a new LEVEL: a rising sweep of the scale to the new level's key (each level a step higher round the circle of fifths),
+  // then its chord — a curtain opening
+  level(l) { if (!on || !init()) return; const t = ctx.currentTime, k = [0, 7, 2, 9, 4, 11, 5][(l || 0) % 7] - ((l || 0) % 7 >= 4 ? 12 : 0), r = 60 + k;
+    [0, 2, 4, 7, 9, 12, 14, 16].forEach((iv, i) => mallet(midi(r + iv), t + i * 0.045, { gain: 0.07 + i * 0.008, decay: 0.5, lp: 3000 + i * 400, bright: 0.04 }));
+    [0, 4, 7, 11, 14].forEach((iv, i) => mallet(midi(r + 12 + iv), t + 0.42 + i * 0.03, { gain: 0.15, decay: 2.0, lp: 5200 }));
+    mallet(midi(r), t + 0.42, { gain: 0.16, decay: 2.4, lp: 1200, bright: 0.01 });
+    touch(t, 1400, 0.05); },
   // a coin landing: a short bright bell (the k-th of a shower climbs a little)
   coin(k) { if (!on || !init()) return; const t = ctx.currentTime; mallet(midi(91 + [0, 2, 4, 7][(k || 0) % 4]), t, { gain: 0.09, decay: 0.35, bright: 0.25, lp: 8000 }); },
   tap() { if (!on || !init()) return; touch(ctx.currentTime, 3000, 0.035); },
