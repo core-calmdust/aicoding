@@ -3594,7 +3594,7 @@
   if (window.AtlasFirst) AtlasFirst.init(Object.assign({}, msCtx, { rules: id => rulesGo(id, false), hasRules: hasRulesTour }));
   // 結果のシェア (atlas/share.js, 2026-12-01): the share card's player (avatar · name) and the site's address (the page's og:url)
   if (window.AtlasShare) { const og = document.querySelector('meta[property="og:url"]'), base = og && og.content || location.origin + location.pathname;
-    AtlasShare.init({ lang: () => lang, t, toast, avatar: sz => ART.avatar(W.av, sz), name: () => W.name, url: p => base + (p || '') }); }
+    AtlasShare.init({ lang: () => lang, t, toast, avatar: sz => ART.avatar(W.av, sz), name: () => W.name, url: p => { const m = /^#games\/([\w-]+)$/.exec(p || ''); return m && Atlas.GAMES.some(g => g.id === m[1]) ? base.replace(/[^/]*$/, '') + 's/' + m[1] + '.html' : base + (p || ''); } }); }   // a game's result: its own link page, atlas/s/<id>.html (its preview card — atlas/tools/og-pages.js, 2026-12-01)
   { const dt = document.querySelector('#pg-dress .dtop');   // きせかえの上の段: a backing only while it is stuck under the header
     if (dt) { const chk = () => { const top = parseFloat(getComputedStyle(dt).top) || 0; dt.classList.toggle('stuck', dt.offsetParent !== null && dt.getBoundingClientRect().top <= top + .5 && scrollY > 4); };
       addEventListener('scroll', chk, { passive: true }); addEventListener('resize', chk); } }
