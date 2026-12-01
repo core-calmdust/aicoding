@@ -1325,3 +1325,6 @@ body:has(.ptv.on,.exv.on) .flycoin{z-index:2147482975}
   .chmain .chchart{grid-column:1;grid-row:3;align-self:start}
   .chmain .chtext{grid-column:2;grid-row:1/4;align-self:start;position:sticky;top:84px}
 }
+/* (C9 2026-12-01) the exhibit's "play this game" button: under the record, in the record's column (one column on a phone) */
+.mxx .mxabout .mxplay{grid-column:2;margin-top:4px}
+@media (max-width:819px){.mxx .mxabout .mxplay{grid-column:1;margin-top:12px}}

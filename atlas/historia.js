@@ -25,6 +25,24 @@
     id: { btn: 'Historia', sub: 'Kisah permainan ini', close: 'Tutup', prev: 'Sebelumnya', next: 'Berikutnya', load: 'Membuka halaman…', fail: 'Gagal memuat', bgm: 'Musik', back: 'Kembali ke papan', again: 'Dari awal', tap: 'Ketuk untuk membalik', src: 'Penanggalan masih diperdebatkan' },
     tr: { btn: 'Historia', sub: 'Bu oyunun hikâyesi', close: 'Kapat', prev: 'Önceki', next: 'Sonraki', load: 'Sayfalar açılıyor…', fail: 'Yüklenemedi', bgm: 'Müzik', back: 'Tahtaya dön', again: 'Baştan', tap: 'Çevirmek için dokun', src: 'Tarihler tartışmalıdır' },
   };
+  // (C9 2026-12-01) the quick quiz before the last page, and the last page's play button
+  const UIQ = {
+    ja: { qt: "ちょこっとクイズ", qsay: "読んだお話から3問。全問正解でコインをどうぞ！", qwhen: "これはいつのこと？", qok: "正解！", qng: "ざんねん", qscore: "{n} / 3 問正解", qget: "全問正解のごほうび", qpaid: "このゲームのごほうびは受け取り済み", qhint: "全問正解で ¢{n}（ゲームごとに1回）", qretry: "もう一度", play: "このゲームで遊ぶ" },
+    en: { qt: "Quick quiz", qsay: "Three questions from the story. Get all three right for coins!", qwhen: "When was this?", qok: "Correct!", qng: "Not quite", qscore: "{n} of 3 correct", qget: "All correct: your reward", qpaid: "Reward for this game already collected", qhint: "All three right: ¢{n} (once per game)", qretry: "Try again", play: "Play this game" },
+    zh: { qt: "小测验", qsay: "根据刚才的故事出3道题，全对就送金币！", qwhen: "这是什么时候的事？", qok: "答对了！", qng: "可惜", qscore: "答对 {n} / 3 题", qget: "全对奖励", qpaid: "本游戏的奖励已领取", qhint: "全对得 ¢{n}（每个游戏一次）", qretry: "再来一次", play: "玩这款游戏" },
+    "zh-TW": { qt: "小測驗", qsay: "根據剛才的故事出3道題，全對就送金幣！", qwhen: "這是什麼時候的事？", qok: "答對了！", qng: "可惜", qscore: "答對 {n} / 3 題", qget: "全對獎勵", qpaid: "本遊戲的獎勵已領取", qhint: "全對得 ¢{n}（每個遊戲一次）", qretry: "再來一次", play: "玩這款遊戲" },
+    ko: { qt: "미니 퀴즈", qsay: "방금 읽은 이야기에서 3문제. 모두 맞히면 코인을 드려요!", qwhen: "언제 일어난 일일까요?", qok: "정답!", qng: "아쉬워요", qscore: "3문제 중 {n}문제 정답", qget: "전부 정답 보상", qpaid: "이 게임의 보상은 이미 받았어요", qhint: "모두 맞히면 ¢{n} (게임마다 1회)", qretry: "다시 하기", play: "이 게임 플레이" },
+    es: { qt: "Minitest", qsay: "Tres preguntas sobre la historia. ¡Acierta las tres y gana monedas!", qwhen: "¿Cuándo fue?", qok: "¡Correcto!", qng: "Casi", qscore: "{n} de 3 correctas", qget: "Premio por acertarlas todas", qpaid: "Ya cobraste el premio de este juego", qhint: "Las tres bien: ¢{n} (una vez por juego)", qretry: "Otra vez", play: "Jugar a este juego" },
+    fr: { qt: "Petit quiz", qsay: "Trois questions sur l’histoire. Trois bonnes réponses rapportent des pièces !", qwhen: "C’était quand ?", qok: "Bravo !", qng: "Raté", qscore: "{n} sur 3", qget: "Récompense : tout juste", qpaid: "Récompense déjà reçue pour ce jeu", qhint: "Tout juste : ¢{n} (une fois par jeu)", qretry: "Réessayer", play: "Jouer à ce jeu" },
+    pt: { qt: "Quiz rápido", qsay: "Três perguntas sobre a história. Acerte as três e ganhe moedas!", qwhen: "Quando foi?", qok: "Certo!", qng: "Quase", qscore: "{n} de 3 certas", qget: "Prêmio por acertar todas", qpaid: "Prêmio deste jogo já recebido", qhint: "Todas certas: ¢{n} (uma vez por jogo)", qretry: "De novo", play: "Jogar este jogo" },
+    de: { qt: "Kleines Quiz", qsay: "Drei Fragen zur Geschichte. Alle richtig gibt Münzen!", qwhen: "Wann war das?", qok: "Richtig!", qng: "Leider nein", qscore: "{n} von 3 richtig", qget: "Belohnung für alles richtig", qpaid: "Belohnung für dieses Spiel schon erhalten", qhint: "Alles richtig: ¢{n} (einmal pro Spiel)", qretry: "Nochmal", play: "Dieses Spiel spielen" },
+    hi: { qt: "छोटी क्विज़", qsay: "कहानी से तीन सवाल। तीनों सही तो सिक्के मिलेंगे!", qwhen: "यह कब हुआ?", qok: "सही!", qng: "ओह, गलत", qscore: "3 में से {n} सही", qget: "सब सही का इनाम", qpaid: "इस खेल का इनाम मिल चुका है", qhint: "तीनों सही: ¢{n} (हर खेल में एक बार)", qretry: "फिर से", play: "यह खेल खेलें" },
+    ar: { qt: "اختبار قصير", qsay: "ثلاثة أسئلة من الحكاية. أجب عنها كلها لتربح عملات!", qwhen: "متى كان هذا؟", qok: "صحيح!", qng: "ليس تماماً", qscore: "{n} من 3 صحيحة", qget: "مكافأة الإجابات الصحيحة", qpaid: "استلمت مكافأة هذه اللعبة", qhint: "كلها صحيحة: ¢{n} (مرة لكل لعبة)", qretry: "مرة أخرى", play: "العب هذه اللعبة" },
+    ru: { qt: "Мини-викторина", qsay: "Три вопроса по истории. Ответьте на все — получите монеты!", qwhen: "Когда это было?", qok: "Верно!", qng: "Не совсем", qscore: "{n} из 3 верно", qget: "Награда за все ответы", qpaid: "Награда за эту игру уже получена", qhint: "Все верно: ¢{n} (раз за игру)", qretry: "Ещё раз", play: "Сыграть" },
+    id: { qt: "Kuis singkat", qsay: "Tiga pertanyaan dari kisahnya. Jawab semua dengan benar untuk koin!", qwhen: "Kapan ini terjadi?", qok: "Benar!", qng: "Belum tepat", qscore: "{n} dari 3 benar", qget: "Hadiah semua benar", qpaid: "Hadiah game ini sudah diambil", qhint: "Semua benar: ¢{n} (sekali per game)", qretry: "Coba lagi", play: "Mainkan game ini" },
+    tr: { qt: "Mini test", qsay: "Hikâyeden üç soru. Hepsini bil, jeton kazan!", qwhen: "Bu ne zaman oldu?", qok: "Doğru!", qng: "Olmadı", qscore: "3 sorudan {n} doğru", qget: "Hepsi doğru ödülü", qpaid: "Bu oyunun ödülü alındı", qhint: "Hepsi doğru: ¢{n} (oyun başına bir kez)", qretry: "Tekrar", play: "Bu oyunu oyna" },
+  };
+  Object.keys(UIQ).forEach(l => { UI[l] = Object.assign(UI[l] || {}, UIQ[l]); });
   // the guide who narrates each game: the game's own Atlas Mon where it has one, else a plush avatar that suits it
   const GUIDE = { shogi: 'm-shogi', chess: 'm-knight', reversi: 'm-disc', sudoku: 'm-tile', speedsudoku: 'av/tile-2', samegame: 'av/hippo-0', jailbreak: 'av/mole-0',
     poker: 'av/joker-0', baccarat: 'av/joker-1', blackjack: 'av/joker-2', solitaire: 'av/ghost-0', checkers: 'm-crab', ugolki: 'av/daruma-0', agon: 'av/teddy-0', fanorona: 'av/monkey-0',
@@ -150,7 +168,11 @@
     root.addEventListener('pointerup', e => { if (!s0 || e.pointerId !== s0.id) return; const dx = e.clientX - s0.x, dy = e.clientY - s0.y, dt = performance.now() - s0.t; s0 = null;
       if (dt < 700 && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.6) go(idx + ((dx < 0) !== rtl() ? 1 : -1)); });
     root.addEventListener('pointercancel', () => { s0 = null; });
-    pn.addEventListener('click', e => { const f = e.target.closest('.hs-flip'); if (f) f.classList.toggle('on'); const a = e.target.closest('[data-act]'); if (a) { if (a.dataset.act === 'back') close(); else go(0); } });
+    pn.addEventListener('click', e => { const f = e.target.closest('.hs-flip'); if (f) f.classList.toggle('on'); const qa = e.target.closest('[data-qa]'); if (qa) { answer(+qa.dataset.qa); return; }
+      const a = e.target.closest('[data-act]'); if (!a) return; const A = a.dataset.act;
+      if (A === 'back') close(); else if (A === 'play') playNow();
+      else if (A === 'qretry') { const c = data && data.ch[idx]; if (c && c.k === 'quiz') { const qs = quizQs(data.ch); if (qs) c.qs = qs; c.qi = 0; c.res = []; c.got = false; quizPaint(); say(u('qsay')); } }
+      else go(0); });
   }
   // open() from the board view's button, or open('ugolki') from anywhere (the game list): when that game is not the board
   // on the table, Historia runs "solo" over its own backdrop with the game's icon on stage (no 3D needed)
@@ -327,9 +349,69 @@
   }
 
   /* ---------- chapters ---------- */
+  /* ---------- the quick quiz (C9, 2026-12-01): three questions from this game's own pages — a date from the timeline, a trivia
+     card, a date from the legends — so every language asks from its own text. All three right: ¢50 once per game (app.js keeps W.hq) */
+  const QUIZ_COINS = 50;
+  let hk = null;   // app.js: { paid(id), pay(id, n), sfx(ok) }
+  const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const pick = a => a[Math.random() * a.length | 0];
+  const opts = (right, pool, n) => shuf([right, ...shuf([...new Set(pool.filter(x => x && x !== right))]).slice(0, n - 1)]);
+  function quizQs(ch) {
+    const of = (k, f) => ch.filter(c => c.k === k).flatMap(c => c[f] || []).filter(x => x && x[0] && x[1]);
+    const tl = of('tl', 'tl'), tv = of('trivia', 'cards'), lg = of('legend', 'items');
+    const yr = x => (String(x[0]).match(/\d{3,4}/) || [''])[0];
+    const Q = [], used = new Set();
+    const when = (L, pool, n) => { const c = L.filter(x => !used.has(x[1])); if (!c.length || new Set(pool).size < 3) return false; const e = pick(c); used.add(e[1]);
+      Q.push({ k: 'when', lead: e[1], sub: e.length > 2 ? e[2] : '', a: e[0], o: opts(e[0], pool, n) }); return true; };
+    when(tl, tl.map(x => x[0]), 4);
+    // a trivia card: from the shorter answers (three of them stacked stay short on a phone), the others as the choices
+    const tvs = tv.slice().sort((x, y) => x[1].length - y[1].length).slice(0, Math.max(3, Math.ceil(tv.length * .6)));
+    if (tvs.length >= 3) { const e = pick(tvs); Q.push({ k: 'tv', lead: e[0], a: e[1], o: opts(e[1], tvs.map(x => x[1]), 3) }); }
+    // a legend whose own text does not give its year away; its choices are the other legends' years only (a timeline date
+    // can name the same find in other words — 「11世紀」 beside 「1058年」 — and would be a second right answer)
+    // (only legends dated with a year: some games label theirs with a count — cube4's 「16」 — which is no date to ask)
+    const lgY = lg.filter(x => yr(x)), lgOk = lgY.filter(x => !String(x[1] + x[2]).includes(yr(x)));
+    if (!when(lgOk, lgY.map(x => x[0]), 4)) when(tl, tl.map(x => x[0]), 4);
+    while (Q.length < 3 && when(tl, tl.map(x => x[0]), 4)) {}
+    return Q.length === 3 ? Q : null;
+  }
+  function quizBody(c) {
+    const id = game && game.id, paid = !!(hk && id && hk.paid(id));
+    if (c.qi >= c.qs.length) {
+      const n = c.res.filter(Boolean).length, all = n === c.qs.length;
+      return `<div class="hq-res"><div class="hq-pips">${c.res.map(r => `<i class="${r ? 'ok' : 'ng'}"></i>`).join('')}</div><b class="hq-sc">${esc(u('qscore').replace('{n}', n))}</b>
+        ${all && c.got ? `<div class="hq-coin"><span>¢</span>+${QUIZ_COINS}</div><small class="hq-hint">${esc(u('qget'))}</small>` : all && paid ? `<small class="hq-hint">${esc(u('qpaid'))}</small>` : ''}
+        <div class="hs-acts">${all ? '' : `<button type="button" class="hs-btn" data-act="qretry">${esc(u('qretry'))}</button>`}<button type="button" class="hs-btn pri" data-act="play">${esc(u('play'))} ▶</button></div></div>`;
+    }
+    const q = c.qs[c.qi];
+    return `<div class="hq-top"><span class="hq-n">Q${c.qi + 1}<small>/${c.qs.length}</small></span><span class="hq-pips">${c.qs.map((_, j) => `<i class="${j < c.qi ? (c.res[j] ? 'ok' : 'ng') : j === c.qi ? 'on' : ''}"></i>`).join('')}</span></div>
+      <div class="hq-q"><b>${esc(q.lead)}</b>${q.sub ? `<small>${esc(q.sub)}</small>` : ''}${q.k === 'when' ? `<span class="hq-ask">${esc(u('qwhen'))}</span>` : ''}</div>
+      <div class="hq-os${q.k === 'tv' ? ' long' : ''}">${q.o.map((o, j) => `<button type="button" class="hq-o" data-qa="${j}">${esc(o)}</button>`).join('')}</div>
+      <p class="hq-hint">${esc(paid ? u('qpaid') : u('qhint').replace('{n}', QUIZ_COINS))}</p>`;
+  }
+  function quizPaint() { const c = data && data.ch[idx], box = c && c.k === 'quiz' && root.querySelector('.hs-pg:not(.leave) .hs-quiz'); if (box) { box.innerHTML = quizBody(c); box.classList.remove('nx'); void box.offsetWidth; box.classList.add('nx'); } }
+  function answer(j) {
+    const c = data && data.ch[idx]; if (!c || c.k !== 'quiz' || c.lock || c.qi >= c.qs.length) return;
+    const q = c.qs[c.qi], ok = q.o[j] === q.a, box = root.querySelector('.hs-pg:not(.leave) .hs-quiz'); c.lock = 1; c.res[c.qi] = ok;
+    if (box) box.querySelectorAll('.hq-o').forEach((b, k) => { b.disabled = true; if (q.o[k] === q.a) b.classList.add('ok'); else if (k === j) b.classList.add('ng'); });
+    try { if (hk && hk.sfx) hk.sfx(ok); } catch (e) {}
+    say(u(ok ? 'qok' : 'qng'));
+    later(() => { c.lock = 0; c.qi++;
+      if (c.qi >= c.qs.length && c.res.every(Boolean) && hk && game && !hk.paid(game.id)) c.got = hk.pay(game.id, QUIZ_COINS);
+      quizPaint(); }, ok ? 850 : 1500);
+  }
+  // 「このゲームで遊ぶ」: Historia closes onto the game's board card (opened first when Historia ran on its own), and its play button is pressed
+  function playNow() {
+    const id = game && game.id; if (!id) return; fromList = false; close();
+    setTimeout(() => { const bv = $('bv'); if (!(bv && bv.classList.contains('on')) && window.AtlasBoard) try { AtlasBoard.open(id); } catch (e) {}
+      setTimeout(() => { const vis = x => x && x.offsetParent && !x.disabled && !x.hidden;   // (a 2D-only game — poker, the card games: the card's own Play link to its page)
+        const b = ['bvGo', 'bvFull', 'bvStart'].map($).find(vis) || [...document.querySelectorAll('#bvi .R .act > a.btn')].find(vis); if (b) b.click(); }, 500); }, 420);
+  }
   function chapters(s, t) {
     const L = [Object.assign({ k: 'hook' }, t.hook)];
     (t.ch || []).forEach(c => L.push(c));
+    const qs = quizQs(L);   // (C9) the quick quiz just before the last page
+    if (qs) { const e = L.findIndex(c => c.k === 'end'); L.splice(e < 0 ? L.length : e, 0, { k: 'quiz', t: u('qt'), say: u('qsay'), qs, qi: 0, res: [] }); }
     return L;
   }
   const timers = [];
@@ -390,7 +472,8 @@
         return head + `<div class="hs-stats">${(c.stats || []).map((x, j) => `<div class="hs-stat rv" ${st(j, 300, 140)}><div class="v"><b class="cnt" data-n="${esc(x[0])}">0</b><span>${esc(x[1] || '')}</span></div><small>${esc(x[2] || '')}</small></div>`).join('')}</div>` + P +
         `<div class="hs-cards ls">${(c.cards || []).map((x, j) => `<div class="hs-card nb rv" ${st(j, 600, 140)}><div class="tx"><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div></div>`).join('')}</div>`;
       case 'trivia': return head + P + `<div class="hs-flips">${(c.cards || []).map((x, j) => `<button type="button" class="hs-flip rv" ${st(j, 350, 140)}><span class="f"><i>?</i><b>${esc(x[0])}</b><small>${esc(u('tap'))}</small></span><span class="b"><b>${esc(x[1])}</b></span></button>`).join('')}</div>`;
-      case 'end': return `<div class="hs-end"><img class="rv" ${st(0, 0)} src="${guideSrc(game.id)}" alt=""><h2 class="hs-h">${kin(c.t || '')}</h2>${P}<div class="hs-acts rv" ${st(0, 700)}><button type="button" class="hs-btn" data-act="again">${esc(u('again'))}</button><button type="button" class="hs-btn pri" data-act="back">${esc(u('back'))}</button></div></div>`;
+      case 'quiz': return head + `<div class="hs-quiz" aria-live="polite">${quizBody(c)}</div>`;
+      case 'end': return `<div class="hs-end"><img class="rv" ${st(0, 0)} src="${guideSrc(game.id)}" alt=""><h2 class="hs-h">${kin(c.t || '')}</h2>${P}<div class="hs-acts rv" ${st(0, 700)}><button type="button" class="hs-btn" data-act="again">${esc(u('again'))}</button><button type="button" class="hs-btn" data-act="back">${esc(u('back'))}</button><button type="button" class="hs-btn pri" data-act="play">${esc(u('play'))} ▶</button></div></div>`;
       default: return head + P;
     }
   }
@@ -998,5 +1081,5 @@
     return `<svg class="dg${bigOne ? ' big' : ''}" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" dir="ltr" aria-hidden="true" style="--ln:${line}"><defs><marker id="hsArr2" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 1 9 5 0 9z" fill="#d8423a"/></marker></defs>${out.join('')}${body}</svg>`;
   }
 
-  window.Historia = { sync, open, has, close: () => close(), go, fit, get on() { return on; }, _diag: diag, get _bgm() { return bgm; } };
+  window.Historia = { sync, open, has, hooks: h => { hk = h; }, close: () => close(), go, fit, get on() { return on; }, _diag: diag, get _bgm() { return bgm; } };
 })();
