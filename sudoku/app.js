@@ -74,7 +74,9 @@ let DB = load();
 try { const sp = localStorage.getItem('atlas-sfx'); if (sp === '0' || sp === '1') DB.set.sound = sp === '1'; } catch (e) {} // サイト共通のサウンド設定（トップページと連動）
 const saveSitePref = () => { try { localStorage.setItem('atlas-sfx', DB.set.sound ? '1' : '0'); } catch (e) {} };
 let saveT = 0;
+let adopting = 0;   // while showing a save another tab wrote: re-rendering must not write it back (two tabs would ping-pong)
 function persist(now) {
+  if (adopting) return;
   clearTimeout(saveT);
   DB.mt = Date.now();
   const w = () => { try { localStorage.setItem(STORE, JSON.stringify(DB)); } catch (e) {} schedulePush(); };
@@ -87,9 +89,9 @@ const LEDGER = 'atlas-sudoku-ledger';
 const SC = window.SharedChars || null;
 const MIG = SC ? SC.migrate(DB) : null;   // paid now (once) → the renewal notice; the save is written below with the ledger
 function takeLedger() {
-  let L = null; try { L = JSON.parse(localStorage.getItem(LEDGER) || 'null'); } catch (e) {}
-  if (!L || typeof L !== 'object') return false;
-  try { localStorage.removeItem(LEDGER); } catch (e) {}
+  // every pending entry, read and removed once (the ledger is append-only: shared/chars/chars.js)
+  const L = SC ? SC.takeLedger() : null;
+  if (!L) return false;
   if (SC) { SC.migrate(DB); SC.applyLedger(DB, L); }
   // write the save at once: the ledger is already gone, so a deferred write would leave a moment in which neither holds
   // these coins (another tab reading the wallet then, or this tab closing, would lose them)
@@ -2153,10 +2155,10 @@ addEventListener('hashchange', route);
 addEventListener('pagehide', () => { if (G && screen === 'game') saveGame(); persist(true); pushNow(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pushNow(); else { if (takeLedger() && screen === 'home' && PZ) renderHome(); if (signedIn()) syncNow(true); if (PZ) loginCheck(); } });
 addEventListener('storage', e => {
-  if (e.key === LEDGER && e.newValue && takeLedger() && screen === 'home' && PZ) renderHome();
+  if (SC && SC.isLedgerKey(e.key) && e.newValue && takeLedger() && screen === 'home' && PZ) renderHome();
   // まいにち数独 and すぴーど数独 open in two tabs share this save: take the other tab's newer save, so neither overwrites the
   // other's coins (an unfinished board lives in G, not in DB, and is saved again from there)
-  if (e.key === STORE && e.newValue) { let o = null; try { o = JSON.parse(e.newValue); } catch (x) {} if (o && (o.mt || 0) > (DB.mt || 0)) { clearTimeout(saveT); DB = load(); if (screen === 'home' && PZ) renderHome(); if ($('#mGacha').classList.contains('on')) { $('#gaPts').textContent = fmtN(DB.pts); gaBtns(); } } }
+  if (e.key === STORE && e.newValue) { let o = null; try { o = JSON.parse(e.newValue); } catch (x) {} if (o && (o.mt || 0) > (DB.mt || 0)) { clearTimeout(saveT); DB = load(); adopting++; try { if (screen === 'home' && PZ) renderHome(); if ($('#mGacha').classList.contains('on')) { $('#gaPts').textContent = fmtN(DB.pts); gaBtns(); } } finally { adopting--; } } }
 });
 let lastDay = today();
 setInterval(() => { const td = today(); if (td !== lastDay) { lastDay = td; if (screen === 'home') { renderHome(); loginCheck(); } } applyTod(); }, 30000);

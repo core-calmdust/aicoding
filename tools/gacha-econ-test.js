@@ -1,14 +1,14 @@
 /* The shared gacha economy — behaviour + layout test (2026-12-01, claude/gacha-econ-quality.md)
    node tools/gacha-econ-test.js [--shots DIR]
    Serves the repo from disk through Playwright request routing (no server). Checks:
-     ledger : さんすうクロス's ledger folded into まいにち数独's save — on load, across tabs (storage event), after reloads,
+     ledger : さんすうクロス's ledger (append-only entries; the old single key too) folded into まいにち数独's save — on load, across tabs (storage event), after reloads,
               with the new prices (spend 1,000 / 9,000, refunds); no double add, nothing lost; wallet = save + ledger
      sync   : two まいにち数独 tabs (sudoku + speed-sudoku) on one save don't overwrite each other's coins
      prices : buttons show 1,000 / 9,000 in both games; the free first ten-pull costs nothing, is used once, shows a red dot
      stamp  : the stamp card appears once a day, pays STAMP[k], never twice
      claim  : achievements reached before the change are claimable once (coins = GE table), never twice; tab dots
      streak : today's daily coins × (1 + bonus) in まいにち数独
-     speed  : すぴーど数独 rewards (characters 500+) untouched
+     save   : the shared-collection save (ch, mig2) is kept through ledger folds, claims, reloads
      layout : home / gacha / achievements / stamp card in まいにち数独・すぴーど数独・さんすうクロス on 4 screens
               (1920×1080, 1366×768, 390×844, 360×740) × (ja, de, ar) + night: no sideways scroll, nothing outside the sheet,
               no clipped one-line labels
@@ -19,8 +19,8 @@ const ROOT = path.resolve(__dirname, '..'), HOST = 'http://local.test';
 const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/json' };
 const SHOTS = (() => { const i = process.argv.indexOf('--shots'); return i > 0 ? process.argv[i + 1] : null; })();
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
-const fails = [], oks = [];
-const check = (cond, what) => { (cond ? oks : fails).push(what); if (!cond) console.log('  FAIL ' + what); };
+const fails = [], oks = []; const VERBOSE = process.env.V;
+const check = (cond, what) => { (cond ? oks : fails).push(what); if (VERBOSE && cond) console.log("  ok " + what); if (!cond) console.log('  FAIL ' + what); };
 const today = () => new Date().toLocaleDateString('sv');
 const yday = () => new Date(Date.now() - 864e5).toLocaleDateString('sv');
 async function newCtx(browser, w = 1366, h = 768, mob = false) {
@@ -33,9 +33,10 @@ const SUD = 'mainichi-sudoku-v1', LED = 'atlas-sudoku-ledger', MX = 'aicoding-ma
 // a returning player: name, a few dailies (some achievements reached), today's stamp not taken yet
 function player(o = {}) {
   const daily = {}; for (let k = 1; k <= 4; k++) { const d = new Date(Date.now() - k * 864e5).toLocaleDateString('sv'); daily[d] = { e: { t: 200000, m: 0, h: 0, lv: 1, at: 1, hr: 10, sc: 150 }, m: { t: 400000, m: 1, h: 0, lv: 2, at: 1, hr: 10, sc: 300 }, h: { t: 900000, m: 0, h: 0, lv: 3, at: 1, hr: 10, sc: 480 } }; }
-  return Object.assign({ prof: { name: 'Tester', icon: 3 }, pts: 5000, ptsAll: 9000, icons: { 3: 1, 510: 1 }, daily, seenTut: 1, seenHelp: 1, gm: 'su', homeTab: 'daily', mt: 1, spd: undefined }, o);
+  return Object.assign({ prof: { name: 'Tester', icon: -1, ch: 3 }, pts: 5000, ptsAll: 9000, icons: {}, ch: { 3: 1 }, mig2: { at: 1, coins: 0, n: 0, rows: [], gift: -1, seen: 1 }, daily, seenTut: 1, seenHelp: 1, gm: 'su', homeTab: 'daily', mt: 1, spd: undefined }, o);
 }
-const state = page => page.evaluate(k => ({ s: JSON.parse(localStorage.getItem(k[0]) || 'null'), l: JSON.parse(localStorage.getItem(k[1]) || 'null') }), [SUD, LED]);
+// the save, and the pending ledger (old single key + the append-only entries 'atlas-sudoku-ledger:…'; null if none)
+const state = page => page.evaluate(k => { const ks = []; for (let i = 0; i < localStorage.length; i++) { const x = localStorage.key(i); if (x === k[1] || x.startsWith(k[1] + ':')) ks.push(x); } return { s: JSON.parse(localStorage.getItem(k[0]) || 'null'), l: ks.length ? ks.map(x => JSON.parse(localStorage.getItem(x))) : null }; }, [SUD, LED]);
 
 (async () => {
   const browser = await chromium.launch();
@@ -66,12 +67,12 @@ const state = page => page.evaluate(k => ({ s: JSON.parse(localStorage.getItem(k
     const mxBtn = await m.evaluate(() => ({ one: document.querySelector('#ga1 small').textContent.replace(/\D/g, ''), free: document.querySelector('#ga10').classList.contains('free'), dot: !!document.querySelector('#pfGacha .gdot, [data-me=gacha] .gdot') }));
     check(mxBtn.one === '1000' && mxBtn.free, `さんすうクロス: 1 pull 1,000, free ten-pull offered (${JSON.stringify(mxBtn)})`);
     if (SHOTS) await m.screenshot({ path: path.join(SHOTS, 'mx-gacha-free.png') });
-    const mxc0 = await m.evaluate(() => Object.values(MathCross.S.mxc || {}).reduce((a, b) => a + b, 0));
+    const mxc0 = await m.evaluate(() => Object.values(MathCross.M.wallet().ch || {}).reduce((a, b) => a + b, 0));
     await m.evaluate(() => document.querySelector('#ga10').click()); await m.waitForTimeout(2300); await m.mouse.click(10, 10); await m.waitForTimeout(800);
-    const after10 = await m.evaluate(() => ({ n: Object.values(MathCross.S.mxc || {}).reduce((a, b) => a + b, 0), f10: MathCross.S.f10, w: MathCross.M.wallet().pts }));
+    const after10 = await m.evaluate(() => ({ n: Object.values(MathCross.M.wallet().ch || {}).reduce((a, b) => a + b, 0), f10: MathCross.S.f10, w: MathCross.M.wallet().pts }));
     await m.evaluate(() => document.querySelector('#grOk') && document.querySelector('#grOk').click()); await m.waitForTimeout(300);
     st = await state(p);
-    const refund10 = (st.l && st.l.refund) || 0;
+    const refund10 = 0;
     void refund10;
     check(after10.n - mxc0 === 10 && after10.f10 && after10.w >= 6780 && (after10.w - 6780) % 20 === 0 && st.s.pts === after10.w, `free ten-pull: 10 characters, no coins spent (only refunds +${after10.w - 6780}), recorded (${JSON.stringify(after10)}, save ${st.s.pts})`);
     const ten2 = await m.evaluate(() => { const b = document.querySelector('#ga10'); return b ? { free: b.classList.contains('free'), price: (b.querySelector('small') || {}).textContent } : null; });
@@ -111,7 +112,7 @@ const state = page => page.evaluate(k => ({ s: JSON.parse(localStorage.getItem(k
     check(s2.s.pts === pts0 + claimable, `the other tab (すぴーど数独) did not overwrite the coins (${s2.s.pts})`);
     await p.reload(); await p.waitForTimeout(900); await p.evaluate(() => document.querySelector('#pAch').click()); await p.waitForTimeout(400);
     check(!(await p.evaluate(() => !!document.querySelector('#achAll'))), 'claims stay claimed after reload');
-    check((await state(p)).s.icons[510] === 1, 'すぴーど数独 reward character (510) kept');
+    check((await state(p)).s.ch[3] >= 1 && !!(await state(p)).s.mig2, 'the shared-collection save (ch, mig2) is kept');
     check(!errs.length, 'no page errors: ' + errs.join(' | '));
     await ctx.close();
   }
@@ -135,9 +136,9 @@ const state = page => page.evaluate(k => ({ s: JSON.parse(localStorage.getItem(k
     const g = await p.evaluate(() => ({ one: document.querySelector('#ga1 small').textContent.replace(/\D/g, ''), free: document.querySelector('#ga10').classList.contains('free10'), dis: document.querySelector('#ga10').disabled }));
     check(g.one === '1000' && g.free && !g.dis, `まいにち数独: 1 pull 1,000, free ten-pull (${JSON.stringify(g)})`);
     if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'sud-gacha-free.png') });
-    const n0 = (await state(p)).s; const cnt0 = Object.entries(n0.icons).filter(([k]) => +k < 500).reduce((a, [, v]) => a + v, 0);
+    const n0 = (await state(p)).s; const cnt0 = Object.values(n0.ch).reduce((a, v) => a + v, 0);
     await p.evaluate(() => { const b = document.querySelector('#ga10'); b.click(); b.click(); }); await p.waitForTimeout(2600); await p.mouse.click(10, 10); await p.waitForTimeout(900);
-    st = await state(p); const cnt1 = Object.entries(st.s.icons).filter(([k]) => +k < 500).reduce((a, [, v]) => a + v, 0);
+    st = await state(p); const cnt1 = Object.values(st.s.ch).reduce((a, v) => a + v, 0);
     check(cnt1 - cnt0 === 10 && st.s.f10 && st.s.pts >= 6000, `free ten-pull: +10 characters, no spend (pts ${st.s.pts}), double tap pulls once`);
     await p.evaluate(() => { const b = document.querySelector('#grOk'); if (b) b.click(); }); await p.waitForTimeout(400);
     const ten = await p.evaluate(() => ({ free: document.querySelector('#ga10').classList.contains('free10'), txt: document.querySelector('#ga10 small').textContent }));
@@ -156,7 +157,7 @@ const state = page => page.evaluate(k => ({ s: JSON.parse(localStorage.getItem(k
     await ctx.close();
   }
   /* ---------- 5. layout ---------- */
-  {
+  if (!process.env.NOLAYOUT) {
     console.log('layout');
     const SCREENS = [['pc1920', 1920, 1080, false], ['pc1366', 1366, 768, false], ['sp390', 390, 844, true], ['sp360', 360, 740, true]];
     const measure = (p, sel) => p.evaluate(sel => {

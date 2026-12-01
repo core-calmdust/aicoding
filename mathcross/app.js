@@ -234,7 +234,7 @@ function playerName() {
   if (S.name) return S.name;
   try { const a = J('atlas-v1'); if (a && a.name) return String(a.name).slice(0, 12); } catch (e) {}
   try { const s = J('mainichi-sudoku-v1'); if (s && s.prof && s.prof.name) return s.prof.name; } catch (e) {}
-  try { const l = J('atlas-sudoku-ledger'); if (l && l.name) return l.name; } catch (e) {}
+  try { const l = window.SharedChars && SharedChars.ledger(); if (l && l.name) return l.name; } catch (e) {}
   return '';
 }
 
@@ -1059,7 +1059,7 @@ function boot() {
   M.syncAch();
   renderHome();
   setTimeout(() => { const nm = playerName(); if (nm && !S.gift) M.welcomeGift(nm); if (!M.migNote()) M.loginCheck(); M.loadMyRank(); M.checkMonthAwards(); }, 300);
-  addEventListener('storage', e => { if (e.key === 'mainichi-sudoku-v1' || e.key === 'atlas-sudoku-ledger') { if (!$('#home').hidden && $('#ov').hidden) renderProfile(); } });
+  addEventListener('storage', e => { if (e.key === 'mainichi-sudoku-v1' || (window.SharedChars && SharedChars.isLedgerKey(e.key))) { if (!$('#home').hidden && $('#ov').hidden) renderProfile(); } });
   window.MathCross = { get G() { return G; }, S, PZ, M, testPlay: P => play({ key: 'test', mode: 'free', P, title: t('free'), sub: '' }), startDaily, startStage, startFree, startTA, openRules, openRank, openStages, openSettings, showView };
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

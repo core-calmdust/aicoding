@@ -34,8 +34,9 @@ const GACHA_COST = GE.COST, GACHA10_COST = GE.COST10, STARTER = GE.STARTER;
 const RATES = GE.RATES;
 const DUP_REFUND = GE.DUP_REFUND;
 const RORD = ['UR', 'SSR', 'SR', 'R', 'N'];
-function ledger() { const L = rd(LDK); return L && typeof L === 'object' ? L : {}; }
-function writeLedger(f) { const L = ledger(); f(L); L.at = Date.now(); try { localStorage.setItem(LDK, JSON.stringify(L)); } catch (e) {} }
+// the ledger is append-only (one key per change, shared/chars/chars.js): never read-modify-write it here
+const ledger = () => SC.ledger();
+const writeLedger = f => SC.writeLedger(f);
 function wallet() {   // まいにち数独's save (as if its old characters were already paid back) + the ledger: SharedChars.view()
   const V = SC.view();
   return { pts: V.pts, ch: V.ch, icon: V.icon, name: V.name, sudoku: V.sudoku, mig: V.mig };
