@@ -41,6 +41,13 @@ for (const [name, path] of SC) {
         return { kind: wt ? (wt.gz ? 'gz' : 'buf') : 'none', mainMB: wt ? Math.round(((wt.gz || wt.buffer).byteLength) / 1048576) : 0, move: r.move, score: r.score, depth: r.depth, eval: r.eval };
       });
       errs.push('think ' + JSON.stringify(t));
+      const a = await p.evaluate(async () => {
+        const lazy = typeof anaWorker === 'undefined' ? 'n/a' : anaWorker === null;
+        const cells = Array(64).fill(0); cells[27] = 2; cells[36] = 2; cells[28] = 1; cells[35] = 1;
+        const list = await new Promise(res => { const t = setTimeout(() => res('timeout'), 20000); analyze(cells, 1, 1500, (l, done) => { if (done) { clearTimeout(t); res(l); } }); });
+        return { lazyBefore: lazy, made: !!anaWorker, n: Array.isArray(list) ? list.length : list, top: Array.isArray(list) && list[0] ? list[0] : null };
+      });
+      errs.push('analyze ' + JSON.stringify(a));
     } catch (e) { errs.push('think error ' + e.message.slice(0, 100)); }
     await new Promise(r => setTimeout(r, 3000));
   }
