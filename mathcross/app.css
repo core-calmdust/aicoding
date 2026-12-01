@@ -897,10 +897,14 @@ html[data-skin=night] .stampcard .sc.big{background:linear-gradient(135deg,#3a30
 }
 @media (max-width:380px){ .pfst small{max-width:90px} .btn.sm{padding:0 10px} }
 html.lite .bgscene{filter:none}
-@media (min-width:901px) and (max-width:1279px){
-  .pf{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:'av id st' 'av ac ac';row-gap:10px}
-  .pfav{grid-area:av}.pfid{grid-area:id}.pfst{grid-area:st}.pfact{grid-area:ac;max-width:none;justify-content:flex-start}
-  .pfact .pfcoins{margin-inline-end:auto}
+/* PC band: one row like まいにち数独 (stats shrink, buttons never wrap) */
+@media (min-width:901px){
+  .pf{grid-template-columns:auto minmax(150px,1fr) minmax(0,2.2fr) auto}
+  .pfst{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pfst small{max-width:none}
+  .pfact{flex-wrap:nowrap;max-width:none}
+  .pfact .btn{white-space:nowrap}
+}
 }
 @media (max-width:400px){
   .cal7 .calg{gap:3px}.cal7 .calg button{min-height:0;padding-top:4px;border-radius:8px}.cal7 .calg button .dn{font-size:12.5px}
