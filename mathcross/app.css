@@ -535,3 +535,59 @@ html.lite .scene *{animation:none!important}
 html[data-skin=night] .hero-bg{opacity:.28}
 @media (max-width:760px){.hero-bg{width:100%;-webkit-mask-image:linear-gradient(180deg,transparent 30%,#000 80%);mask-image:linear-gradient(180deg,transparent 30%,#000 80%);opacity:.55}}
 @media (min-width:900px){.calg button{aspect-ratio:1.45}}
+
+/* ===== v5 (2026-12-01): one screen, one purpose; fewer colours =====
+   palette: paper neutrals · ink indigo (the accent) · red pencil (one warm accent) · the medal metals. Green, orange, sky blue and
+   the many chapter colours are gone from the UI (the chapter pictures keep their own colours inside the frame). */
+:root{--ok:#4553a6;--gold:#c99a3a;--tape:rgba(208,84,61,.32);--tape2:rgba(91,106,191,.28);--hint:#e3e7fb}
+html[data-skin=night]{--ok:#a9b3ff;--hint:#3a4166}
+.chip.fire{color:var(--red2);background:color-mix(in srgb,var(--red2) 8%,var(--card2))}
+.tick{background:var(--accent)!important}
+.c.op.ok{background:color-mix(in srgb,var(--accent) 12%,var(--sheet));color:var(--accent2);border-color:color-mix(in srgb,var(--accent) 40%,transparent)}
+.inkline{background:var(--accent);box-shadow:none}
+.spark{color:var(--accent)}
+.c.hintc{box-shadow:0 0 0 3px var(--accent) inset}
+.prog i{background:var(--accent)}
+.offer{background:var(--card2)}
+.offer .btn{background:var(--sheet)}
+.hpanel > .card:first-child::before{background:var(--tape);background-image:none}
+.hpanel > .card:nth-child(2)::before{background:var(--tape2);background-image:none}
+/* the first tab: today, alone and centred */
+.hpanel[data-p=daily].on{display:block}
+.stage1{max-width:760px;margin:8px auto 0;padding:26px 30px 22px;text-align:center}
+.stage1 .greet{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 auto 6px}
+.stage1 .greet .bubble{text-align:start}
+.stage1 .greet .bubble::before{top:50%;margin-top:-7px}
+.stage1 h2.t1{justify-content:center;font-size:30px;margin:8px 0 2px;letter-spacing:.02em}
+.stage1 .sub.c{justify-content:center;margin-bottom:18px;font-size:15px}
+.lvrow.big{gap:14px}
+.lvrow.big .lv{min-height:150px;padding:18px 8px 14px;border-width:2px;border-color:var(--line);background:var(--sheet)}
+.lvrow.big .lv .md{width:56px;height:56px}
+.lvrow.big .lv b{font-size:20px}
+.lvrow.big .lv.next{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent),0 10px 20px -12px rgba(91,106,191,.5);transform:translateY(-2px)}
+.lvrow.big .lv.done{background:var(--sheet)}
+.hero-go{width:100%;min-height:58px;margin-top:18px;font-size:18px;border-radius:16px}
+.hero-go svg{width:22px;height:22px}
+.links{display:flex;justify-content:center;gap:6px;margin-top:12px}
+.lk{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:none;color:var(--ink2);font-weight:800;font-size:14.5px;cursor:pointer}
+.lk:hover{background:var(--card2);color:var(--accent2)}
+.lk svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lk.sm{min-height:32px;padding:0 6px}
+.stages.solo{max-width:900px;margin:8px auto 0}
+.chb .cbadge{background:var(--accent)!important}
+.chb.art .cp i{background:var(--accent)!important}
+.rgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:760px){
+  .stage1{padding:20px 16px 16px}
+  .stage1 h2.t1{font-size:25px}
+  .lvrow.big{gap:8px}.lvrow.big .lv{min-height:128px}
+  .lvrow.big .lv .md{width:46px;height:46px}.lvrow.big .lv b{font-size:17px}
+}
+.chbar.banner{display:flex;align-items:stretch;gap:0}
+.chbar.banner .chart.big{width:132px;height:auto;aspect-ratio:120/72;flex:none;border-radius:12px 0 0 12px}
+.chbar.banner .bnr{flex:1;min-width:0;background:var(--card2)}
+.chbar .ci{background:var(--accent)}
+@media (max-width:420px){.chbar.banner .chart.big{width:96px}}
+.chb.art{align-items:stretch}
+.chb.art span{margin-inline-start:0}
+.chb.art .cn{text-align:center}
