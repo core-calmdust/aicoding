@@ -968,3 +968,8 @@
 - 選択中のタブ・セグメントも黄色の塗りにしない：ルドーの `.seg button.on` は塗りをやめ、薄い真鍮色＋内側の線。ハーツの［ルールを見る］の線ボタンは金の線・金文字をやめ白の線。
 - 新しいゲームでも、ボタンの背景に黄色・金（色相およそ33〜62°の濃い色）を使わない。検査は「表示中のボタンの計算済み背景色に黄色系が0件」。
 - **大百科の紹介文・ヒストリアの抜け（2026-11-30）**：新しいゲームを大百科に入れたら、`atlas/i18n.js` の `about.<id>`（一覧の紹介）・`hist.<id>`（本日のゲームの短い歴史）、`atlas/gamelist-i18n.js` の `tl.<id>`（一覧の一言）を14言語でそろえ、ヒストリア（`atlas/historia/{s,14言語}/<id>.json`＋`historia.js` の IDS・GUIDE）も作る。この日に花札・ブレイクスルーの about/hist/tl、ダイヤモンドゲームの tl、グアンダン・花札・ダイヤモンドゲーム・ブレイクスルー・ドミノのヒストリアを追加。図の型 `diamond`（六芒星121穴・3陣）・`hanafuda`（光札、cs＝月）・`domino`（ts＝[[a,b],…]、ダブルは縦置き）を historia.js に追加。
+
+## PR ごとの自動チェック（2026-12-01）
+- `.github/workflows/atlas-checks.yml` が main 向けの PR で2つ動く。①`node tools/check-v.js origin/main`：中身が変わったのに、読んでいる側の `?v=` がどれも変わっていないファイルを見つけて止める。②`tools/smoke.mjs`：ポータル（トップ・#games・#museum）と将棋・チェス・リバーシ・囲碁・数独・麻雀をヘッドレス Chrome で開き、ページのエラー（捕まらなかった例外）と一覧の並びを見る。外のサイトへの通信は止めて見る。
+- 手元でも同じ：`node tools/check-v.js origin/main`、`python3 -m http.server 8000` のあと `CHROME=… node tools/smoke.mjs http://localhost:8000/`（puppeteer-core が要る）。
+- 新しい主なページを足したら `tools/smoke.mjs` の PAGES にも足す。
