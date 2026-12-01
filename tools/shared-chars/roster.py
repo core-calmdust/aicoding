@@ -278,11 +278,11 @@ for n,ent in enumerate(SPN):
   d['x']=XT.get(trait,'smile')
   roster.append(d)
 # ---- 描き分け（tools/shared-chars/similar.js で似ていた組の片方を変える） ----
-FIX = dict(kirogu=dict(pal='red'), ringuu=dict(pal='sand'), hitomasu=dict(pal='sky'), ginme=dict(pal='lav'), surari=dict(pal='teal'), hanepen=dict(pal='rose'),
+FIX = dict(reta=dict(pal='lav',hat='bow'), keisan=dict(ears='antenna',pal='lemon'), guruguru=dict(ears='horn',pal='teal'), penko=dict(ears='bunny'), kirogu=dict(pal='red'), ringuu=dict(pal='sand'), hitomasu=dict(pal='sky'), ginme=dict(pal='lav'), surari=dict(pal='teal'), hanepen=dict(pal='rose'),
   tegamin=dict(pal='apri'), kumomo=dict(pal='pink'), ando=dict(pal='coral'), konpa=dict(pal='mint'), eggu=dict(pal='lemon'), ringuru=dict(pal='sky'), irodori=dict(pal='apri'),
-  kiseki=dict(pal='pink'), dosei=dict(pal='sand'), hanami=dict(pal='pink'), tsumotsumo=dict(pal='mint'), zerokko=dict(pal='sky'), gyoro=dict(ears=None), kakerun=dict(ears='bunny',pal='apri'), rappun=dict(hat='goggle',pal='lav'), keisan=dict(ears='antenna',pal='mint'), shikakun=dict(ears='bear',pal='pink'),
+  kiseki=dict(pal='pink'), dosei=dict(pal='sand'), hanami=dict(pal='pink'), tsumotsumo=dict(pal='mint'), zerokko=dict(pal='sky'), gyoro=dict(ears=None), kakerun=dict(ears='bunny',pal='apri'), rappun=dict(hat='goggle',pal='lav'), shikakun=dict(ears='bear',pal='pink'),
   tsutsunori=dict(hat='beret',pal='lemon'), komarin=dict(hat='party',pal='pink'), wariwari=dict(ears='leaf',pal='teal'), emera=dict(pal='green'), shaape=dict(hat='cap'),
-  gabyou=dict(ears='antenna',pal='sky'), yakko=dict(pal='red',hat='headband'), garigari=dict(ears='mouse',pal='sky'), guruguru=dict(ears='horn'), doume=dict(pal='choco'),
+  gabyou=dict(ears='antenna',pal='sky'), yakko=dict(pal='red',hat='headband'), garigari=dict(ears='mouse',pal='sky'), doume=dict(pal='choco'),
   zorome=dict(ears='cat'), haketto=dict(hat='straw'), hoshiwa=dict(ears='antenna',pal='lime'), pachiri=dict(hat='bow'), aibin=dict(hat='flower'), patan=dict(ears='bear'),
   kakukaku=dict(hat='beanie'), suisui=dict(hat='cap'), koonta=dict(ears='sprout'), takataka=dict(pal='apri'))
 # ---- 新しい体の形への置き換え（2026-12-02、体の形を170種以上に。id と並びはそのまま、名前は体に合わせて変えたものもある） ----
