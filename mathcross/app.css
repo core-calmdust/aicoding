@@ -915,3 +915,4 @@ html[data-tod=night] .bgscene{background-image:url(art/bg-night.webp?v=1)}
 .hintcard p{margin:0;font-weight:800;font-size:14px;line-height:1.45}
 .hintcard .x{position:absolute;top:6px;inset-inline-end:6px;width:30px;height:30px;border:0;border-radius:8px;background:none;font-size:20px;cursor:pointer;color:var(--ink2)}
 .hintcard p small{display:block;font-weight:700;font-size:12.5px;color:var(--ink2);margin-top:2px}
+html.lite #home .card,html.lite .pfband,html.lite .top{backdrop-filter:none;-webkit-backdrop-filter:none}
