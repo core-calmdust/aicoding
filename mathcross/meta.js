@@ -309,8 +309,7 @@ function loginCheck() {
   const k = (S.login.n - 1) % 7, coins = STAMP[k];
   setTimeout(() => {
     dialog(`<div class="dh"><h3>${esc(t('login.t'))}</h3></div><div class="db"><div class="stampcard">${STAMP.map((c, i) => `<div class="sc${i < k ? ' done' : ''}${i === k ? ' now' : ''}${i === 6 ? ' big' : ''}"><small>${esc(t('login.day', { n: i + 1 }))}</small><span class="sv">${COIN}${fmtN(c)}</span>${i <= k ? `<i class="hanko"><b>${i === 6 ? '★' : '済'}</b></i>` : ''}</div>`).join('')}</div><p class="note">${esc(t('login.d'))}</p></div><div class="df"><button class="btn pri" type="button" id="lgOk">${COIN}${esc(t('claim'))} +${fmtN(coins)}</button></div>`, 'stamp-dlg');
-    SFX.stamp(); buzz(20);
-    $('#lgOk').onclick = e => { earn(coins); coinFly(e.currentTarget, coins); closeDlg(); setTimeout(() => { C.refresh(); announce(syncAch()); }, 50); };
+    $('#lgOk').onclick = e => { SFX.stamp(); buzz(20); earn(coins); coinFly(e.currentTarget, coins); closeDlg(); setTimeout(() => { C.refresh(); announce(syncAch()); }, 50); };
   }, 500);
   return true;
 }
