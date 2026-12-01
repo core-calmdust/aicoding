@@ -203,7 +203,8 @@ def main():
         cand = {**base, **cand}; W = L = D = 0; ps = []
         print('candidate:', ','.join(f'{k}={v}' for k, v in cand.items()), f" vs YaneuraOu's search: {nodes} nodes against {a.yo_nodes}, {a.games * a.procs} games", flush=True)
         for i in range(a.procs):
-            r = (i * a.games // 2) % len(ops); ps.append(play_yo(a.work, site, um, yo, nodes, a.yo_nodes, cand, a.games, ops[r:] + ops[:r], f'y{i}'))
+            r = (i * a.games // 2) % len(ops)   # (2026-12-01) our nodes +131 a process, as below: with more games than openings the processes played the SAME games (the 2000-game tests of 11-28 were 200 games ten times)
+            ps.append(play_yo(a.work, site, um, yo, nodes + 131 * i, a.yo_nodes, cand, a.games, ops[r:] + ops[:r], f'y{i}'))
         for p, fn in ps: w, l, d = result(p, fn); W += w; L += l; D += d
         print("candidate vs YaneuraOu's search:", elo(W, L, D)); return
     if a.mode == 'test':

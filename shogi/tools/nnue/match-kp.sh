@@ -19,7 +19,10 @@ while [ $i -le $P ]; do
   # (macOS head refuses -n 0, which stopped the whole script under set -e for the first process: only call it for a positive count)
   R=$(( (i - 1) * G / 2 % 100 ))
   tail -n +$(( R + 1 )) "$SHOGI/tools/match/openings.txt" > "$T/op-$i.txt"; if [ $R -gt 0 ]; then head -n $R "$SHOGI/tools/match/openings.txt" >> "$T/op-$i.txt"; fi
-  KPNET="$NET" "$WORK/usimatch" "$WORK/cur.bin" "$L" "$KP" "$WORK" "$G" --opt "$OPT" --openings "$T/op-$i.txt" > "$T/m-$i.txt" 2>&1 &
+  # (2026-12-01) node limits: +131 nodes a process for both sides. The searches are deterministic and there are 100 openings
+  # (200 games with colours swapped), so processes with the same openings played the SAME games: "100 10" was 200 games five times.
+  Li=$L; OPTi=$OPT; case $L in *ms) ;; *) Li=$(( L + 131 * (i - 1) )); OPTi="Nodes=$Li" ;; esac
+  KPNET="$NET" "$WORK/usimatch" "$WORK/cur.bin" "$Li" "$KP" "$WORK" "$G" --opt "$OPTi" --openings "$T/op-$i.txt" > "$T/m-$i.txt" 2>&1 &
   i=$((i + 1))
 done
 wait
