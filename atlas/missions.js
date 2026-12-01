@@ -2,6 +2,8 @@
    ミッション (2026-11-11) — a fixed button at the bottom right of the portal; its popup has three tabs:
      スターター   16 first steps in a 4 × 4 bingo card: each square pays, each full line (rows, columns, diagonals) pays more,
                  the whole card pays the most
+     ウィークリー  (2026-12-01) 今週のゲーム: three missions in one game a week that pay double, the coins of its achievements won
+                 that week once more, and all three cleared → the week's limited frame (see weekly() below)
      マンスリー   this month's missions (picked from a pool by the month, so everyone has the same ones); progress counts
                  from the month's start (a snapshot taken the first time the month is seen)
      レジェンダリー long challenges with big rewards
@@ -11,6 +13,7 @@
    in W.ms.c and can never pay twice. The guide: ホシマル, a star of the missions (drawn here).
    Contract: AtlasMissions.init(ctx) · page(name) · sync() · open(tab)
      ctx = { t, lang(), W(), P(), ACH(), save(W), refresh(), games, gname(g), esc, sfx(kind), confetti(n), canPlay(id), levels(id) }
+     (2026-12-01) ctx also: play(id) opens a game's table · art(id) its picture (HTML) · color(id)
    ===================================================================== */
 (function () {
   'use strict';
@@ -58,6 +61,24 @@
       hi: ['Görevleri tamamla, jeton kazan!', 'Bitirdiklerini al.', 'Tombala yapmayı dene!'], moHi: 'Her ay yeni görevler. Kaçını bitireceksin?', lgHi: 'Büyük meydan okumalar, büyük ödüller!', lgHi2: 'Efsanevi {n} başladı! Daha zor, ödüller daha büyük!', lgGo: 'Başladı!',
       page: '“{p}” aç', news: 'NEW’e (yenilikler) bak', rules: 'Kuralları 3D tahtada izle', historia: 'Bir Historia aç', play: '{g} oyna', playN: '{g} {n} kez oyna', games: '{n} farklı oyun oyna', pz: '{n} bulmaca çöz', ls: '{n} dersi geç', win: '3D’de YZ’yi {n} kez yen', login: '{n} gün giriş yap', pull: 'Gacha’yı {n} kez çek', beat: '{g} oyununda Sv.{n}+ YZ’yi yen', beatN: '{n} oyunda Sv.{l}+ YZ’yi yen', ach: '{n} başarım kazan', top: 'Herhangi bir oyunun en güçlü YZ’sini yen', allG: 'Her oyunu oyna', allA: 'Her oyunda {n} başarım kazan', topN: '{n} oyunda en güçlü YZ’yi yen' },
   };
+  // ウィークリー (2026-12-01): the weekly tab's words
+  const WX = {
+    ja: {"wk": "ウィークリー", "wkHi": "今週のゲームはコイン2倍！ ミッション3つで限定フレーム。", "wkG": "今週のゲーム", "wkX2b": "コイン2倍", "wkWin": "{g}でAIに勝つ", "wkWinN": "{g}でAIに{n}回勝つ", "wkPz": "{g}のパズルを{n}問解く", "wkLs": "{g}のレッスンに1回合格する", "wkX2": "{g}の実績コインが2倍", "wkX2s": "今週とった実績 {n}個のコインをもう1回", "wkAll": "3つとも達成で限定フレーム", "wkOwn": "持っているときは ¢{n}", "wkGot": "限定フレームを手に入れた！", "wkPlay": "あそぶ", "wkHome": "ミッション {a}/3・全部達成で限定フレーム", "wkDone": "今週のミッション達成！"},
+    en: {"wk": "Weekly", "wkHi": "Double coins in this week’s game! Clear three missions for a limited frame.", "wkG": "Game of the week", "wkX2b": "Double coins", "wkWin": "Beat the AI in {g}", "wkWinN": "Beat the AI {n} times in {g}", "wkPz": "Solve {n} puzzles in {g}", "wkLs": "Pass a lesson in {g}", "wkX2": "{g} achievements pay double", "wkX2s": "{n} won this week: their coins once more", "wkAll": "Clear all three for a limited frame", "wkOwn": "¢{n} if you already have it", "wkGot": "You got a limited frame!", "wkPlay": "Play", "wkHome": "Missions {a}/3 · all three for a limited frame", "wkDone": "This week’s missions cleared!"},
+    zh: {"wk": "每周", "wkHi": "本周游戏金币翻倍！完成3个任务得限定头像框。", "wkG": "本周游戏", "wkX2b": "金币翻倍", "wkWin": "在{g}中战胜AI", "wkWinN": "在{g}中战胜AI {n}次", "wkPz": "解{n}道{g}谜题", "wkLs": "通过1次{g}课程", "wkX2": "{g}的成就金币翻倍", "wkX2s": "本周获得的{n}个成就，金币再给一次", "wkAll": "3个全部完成得限定头像框", "wkOwn": "已拥有时得 ¢{n}", "wkGot": "获得了限定头像框！", "wkPlay": "去玩", "wkHome": "任务 {a}/3 · 全部完成得限定头像框", "wkDone": "本周任务完成！"},
+    "zh-TW": {"wk": "每週", "wkHi": "本週遊戲金幣翻倍！完成3個任務得限定頭像框。", "wkG": "本週遊戲", "wkX2b": "金幣翻倍", "wkWin": "在{g}中戰勝AI", "wkWinN": "在{g}中戰勝AI {n}次", "wkPz": "解{n}道{g}謎題", "wkLs": "通過1次{g}課程", "wkX2": "{g}的成就金幣翻倍", "wkX2s": "本週獲得的{n}個成就，金幣再給一次", "wkAll": "3個全部完成得限定頭像框", "wkOwn": "已擁有時得 ¢{n}", "wkGot": "獲得了限定頭像框！", "wkPlay": "去玩", "wkHome": "任務 {a}/3 · 全部完成得限定頭像框", "wkDone": "本週任務完成！"},
+    ko: {"wk": "위클리", "wkHi": "이번 주 게임은 코인 2배! 미션 3개로 한정 프레임.", "wkG": "이번 주 게임", "wkX2b": "코인 2배", "wkWin": "{g}에서 AI에게 이기기", "wkWinN": "{g}에서 AI에게 {n}회 이기기", "wkPz": "{g} 퍼즐 {n}문제 풀기", "wkLs": "{g} 레슨 1회 합격", "wkX2": "{g} 업적 코인 2배", "wkX2s": "이번 주에 딴 업적 {n}개의 코인을 한 번 더", "wkAll": "3개 모두 달성하면 한정 프레임", "wkOwn": "이미 있으면 ¢{n}", "wkGot": "한정 프레임을 받았어!", "wkPlay": "플레이", "wkHome": "미션 {a}/3 · 모두 달성하면 한정 프레임", "wkDone": "이번 주 미션 달성!"},
+    es: {"wk": "Semanal", "wkHi": "¡Monedas dobles en el juego de la semana! Tres misiones dan un marco limitado.", "wkG": "Juego de la semana", "wkX2b": "Monedas dobles", "wkWin": "Gana a la IA en {g}", "wkWinN": "Gana a la IA {n} veces en {g}", "wkPz": "Resuelve {n} problemas de {g}", "wkLs": "Aprueba una lección de {g}", "wkX2": "Los logros de {g} pagan doble", "wkX2s": "{n} conseguidos esta semana: sus monedas otra vez", "wkAll": "Las tres: marco limitado", "wkOwn": "¢{n} si ya lo tienes", "wkGot": "¡Conseguiste un marco limitado!", "wkPlay": "Jugar", "wkHome": "Misiones {a}/3 · las tres dan un marco limitado", "wkDone": "¡Misiones de la semana completadas!"},
+    fr: {"wk": "Hebdo", "wkHi": "Pièces doublées dans le jeu de la semaine ! Trois missions = un cadre limité.", "wkG": "Jeu de la semaine", "wkX2b": "Pièces x2", "wkWin": "Battre l’IA à {g}", "wkWinN": "Battre l’IA {n} fois à {g}", "wkPz": "Résoudre {n} problèmes de {g}", "wkLs": "Réussir une leçon de {g}", "wkX2": "Succès de {g} : pièces doublées", "wkX2s": "{n} obtenus cette semaine : leurs pièces une 2e fois", "wkAll": "Les trois : un cadre limité", "wkOwn": "¢{n} si tu l’as déjà", "wkGot": "Tu as gagné un cadre limité !", "wkPlay": "Jouer", "wkHome": "Missions {a}/3 · les trois pour un cadre limité", "wkDone": "Missions de la semaine réussies !"},
+    pt: {"wk": "Semanal", "wkHi": "Moedas em dobro no jogo da semana! Três missões dão uma moldura limitada.", "wkG": "Jogo da semana", "wkX2b": "Moedas em dobro", "wkWin": "Vença a IA em {g}", "wkWinN": "Vença a IA {n} vezes em {g}", "wkPz": "Resolva {n} problemas de {g}", "wkLs": "Passe em uma lição de {g}", "wkX2": "Conquistas de {g} pagam em dobro", "wkX2s": "{n} obtidas nesta semana: as moedas de novo", "wkAll": "As três: moldura limitada", "wkOwn": "¢{n} se você já tiver", "wkGot": "Você ganhou uma moldura limitada!", "wkPlay": "Jogar", "wkHome": "Missões {a}/3 · as três dão uma moldura limitada", "wkDone": "Missões da semana cumpridas!"},
+    de: {"wk": "Woche", "wkHi": "Doppelte Münzen im Spiel der Woche! Drei Missionen bringen einen limitierten Rahmen.", "wkG": "Spiel der Woche", "wkX2b": "Doppelte Münzen", "wkWin": "Die KI in {g} schlagen", "wkWinN": "Die KI in {g} {n}-mal schlagen", "wkPz": "{n} Aufgaben in {g} lösen", "wkLs": "Eine Lektion in {g} bestehen", "wkX2": "Erfolge in {g} zahlen doppelt", "wkX2s": "{n} diese Woche: ihre Münzen noch einmal", "wkAll": "Alle drei: limitierter Rahmen", "wkOwn": "¢{n}, wenn du ihn schon hast", "wkGot": "Limitierten Rahmen bekommen!", "wkPlay": "Spielen", "wkHome": "Missionen {a}/3 · alle drei für einen limitierten Rahmen", "wkDone": "Wochenmissionen geschafft!"},
+    hi: {"wk": "साप्ताहिक", "wkHi": "इस सप्ताह के खेल में दोगुने सिक्के! तीन मिशन पूरे करो, सीमित फ़्रेम पाओ।", "wkG": "इस सप्ताह का खेल", "wkX2b": "दोगुने सिक्के", "wkWin": "{g} में AI को हराएँ", "wkWinN": "{g} में AI को {n} बार हराएँ", "wkPz": "{g} की {n} पहेलियाँ हल करें", "wkLs": "{g} का एक पाठ पास करें", "wkX2": "{g} की उपलब्धियों के सिक्के दोगुने", "wkX2s": "इस सप्ताह की {n} उपलब्धियाँ: उनके सिक्के एक बार और", "wkAll": "तीनों पूरे करो: सीमित फ़्रेम", "wkOwn": "पहले से हो तो ¢{n}", "wkGot": "सीमित फ़्रेम मिल गया!", "wkPlay": "खेलें", "wkHome": "मिशन {a}/3 · तीनों पर सीमित फ़्रेम", "wkDone": "इस सप्ताह के मिशन पूरे!"},
+    ar: {"wk": "الأسبوعية", "wkHi": "عملات مضاعفة في لعبة الأسبوع! ثلاث مهام تمنحك إطارًا محدودًا.", "wkG": "لعبة الأسبوع", "wkX2b": "عملات مضاعفة", "wkWin": "اهزم الذكاء الاصطناعي في {g}", "wkWinN": "اهزم الذكاء الاصطناعي {n} مرات في {g}", "wkPz": "حل {n} ألغاز في {g}", "wkLs": "انجح في درس من {g}", "wkX2": "إنجازات {g} بعملات مضاعفة", "wkX2s": "{n} هذا الأسبوع: عملاتها مرة أخرى", "wkAll": "الثلاث: إطار محدود", "wkOwn": "¢{n} إن كان لديك", "wkGot": "حصلت على إطار محدود!", "wkPlay": "العب", "wkHome": "المهام {a}/3 · الثلاث لإطار محدود", "wkDone": "اكتملت مهام الأسبوع!"},
+    ru: {"wk": "Неделя", "wkHi": "Двойные монеты в игре недели! Три миссии — лимитированная рамка.", "wkG": "Игра недели", "wkX2b": "Монеты ×2", "wkWin": "Победить ИИ в {g}", "wkWinN": "Победить ИИ в {g} {n} раза", "wkPz": "Решить {n} задачи в {g}", "wkLs": "Сдать урок в {g}", "wkX2": "Достижения в {g}: монеты ×2", "wkX2s": "{n} за эту неделю: их монеты ещё раз", "wkAll": "Все три — лимитированная рамка", "wkOwn": "¢{n}, если она уже есть", "wkGot": "Лимитированная рамка получена!", "wkPlay": "Играть", "wkHome": "Миссии {a}/3 · все три — лимитированная рамка", "wkDone": "Миссии недели выполнены!"},
+    id: {"wk": "Mingguan", "wkHi": "Koin ganda di game pekan ini! Tiga misi memberi bingkai terbatas.", "wkG": "Game pekan ini", "wkX2b": "Koin ganda", "wkWin": "Kalahkan AI di {g}", "wkWinN": "Kalahkan AI {n} kali di {g}", "wkPz": "Selesaikan {n} teka-teki {g}", "wkLs": "Lulus satu pelajaran {g}", "wkX2": "Pencapaian {g} berkoin ganda", "wkX2s": "{n} didapat pekan ini: koinnya sekali lagi", "wkAll": "Ketiganya: bingkai terbatas", "wkOwn": "¢{n} jika sudah punya", "wkGot": "Kamu dapat bingkai terbatas!", "wkPlay": "Main", "wkHome": "Misi {a}/3 · ketiganya untuk bingkai terbatas", "wkDone": "Misi pekan ini selesai!"},
+    tr: {"wk": "Haftalık", "wkHi": "Haftanın oyununda çift jeton! Üç görev sınırlı çerçeve getirir.", "wkG": "Haftanın oyunu", "wkX2b": "Çift jeton", "wkWin": "{g} oyununda YZ’yi yen", "wkWinN": "{g} oyununda YZ’yi {n} kez yen", "wkPz": "{g} için {n} bulmaca çöz", "wkLs": "Bir {g} dersini geç", "wkX2": "{g} başarıları çift jeton", "wkX2s": "Bu hafta {n} başarı: jetonları bir kez daha", "wkAll": "Üçü birden: sınırlı çerçeve", "wkOwn": "Zaten varsa ¢{n}", "wkGot": "Sınırlı çerçeve kazandın!", "wkPlay": "Oyna", "wkHome": "Görevler {a}/3 · üçü için sınırlı çerçeve", "wkDone": "Haftanın görevleri tamam!"},
+  };
+  Object.keys(WX).forEach(l => { if (TX[l]) Object.assign(TX[l], WX[l]); });
   const fill = (s, v) => String(s).replace(/\{(\w+)\}/g, (_, k) => v[k] != null ? v[k] : '');
   let C = null;
   const X = () => TX[C.lang()] || TX.en;
@@ -170,19 +191,77 @@
     return k;
   }
   function legend(S) { const k = legendStage(S), L = legendSet(S, k); L.stage = k; return L; }
+
+  /* ---------- ウィークリー (2026-12-01, the weekly event) ----------
+     Every Monday a 今週のゲーム, the same for everyone: picked by the week from the games with an AI on the 3D table (never last
+     week's). Its three missions pay double (¢300 / ¢400 / ¢300); the coins of its achievements won this week are paid once more (×2,
+     claimed by hand); clearing all three gives the week's limited frame (AtlasArt.WEEKLY, one a week in turn — ¢500 instead when it
+     is owned already). W.ms.w[monday] = { g, pm, w, best, pz, ls, lv, k3, a (its achievements done at the week's start), p (those
+     paid twice) } — a snapshot taken the first time the week is seen; the last two weeks are kept. */
+  const pad2 = n => String(n).padStart(2, '0');
+  const wkMon = (d = new Date()) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
+  const wkKey = m => m.getFullYear() + '-' + pad2(m.getMonth() + 1) + '-' + pad2(m.getDate());
+  const wkNo = m => Math.round((Date.UTC(m.getFullYear(), m.getMonth(), m.getDate()) - Date.UTC(2026, 10, 30)) / 6048e5);   // (week 0 = Monday 2026-11-30)
+  const ACH_COINS = [50, 120, 300, 800];   // (shared/atlas.js TIER_COINS)
+  const WK_OWNED = 500, KDAN = { shogi: 1, go: 1, gomoku: 1 };   // (級・段 games: no Lv. mission)
+  const wkPool = () => C.games.map(g => g.id).filter(id => ((window.AtlasNPC && AtlasNPC.LEVELS) || {})[id] >= 3).sort();   // (a list known before anything loads: the same pick for everyone)
+  function wkPick(m, P) {
+    if (!P.length) return null;
+    const at = d => Math.floor(rng('atlas-wk-' + wkKey(d))() * P.length), i = at(m), pm = new Date(m); pm.setDate(pm.getDate() - 7);
+    return P[i === at(pm) ? (i + 1) % P.length : i];
+  }
+  const wkFrame = m => { const F = (window.AtlasArt && AtlasArt.WEEKLY) || []; return F.length ? F[((wkNo(m) % F.length) + F.length) % F.length] : null; };
+  function wkBase(S) {
+    const M = ms(), m = wkMon(), k = wkKey(m); M.w = M.w || {};
+    let B = M.w[k];
+    if (!B || !B.g) {
+      const g = wkPick(m, wkPool()); if (!g) return null;
+      const pr = S.P[g] || {}, tot = G(g).total || {}, p3 = S.p3(g), top = C.levels(g) || 0;
+      const k3 = tot.pz && (pr.pz || 0) + 2 <= tot.pz ? 'pz' : tot.ls && (pr.ls || 0) < tot.ls ? 'ls' : !KDAN[g] && p3.best < top ? 'beat' : 'win3';
+      B = M.w[k] = { g, pm: S.playM(g), w: p3.w, best: p3.best, pz: pr.pz || 0, ls: pr.ls || 0, lv: Math.min(Math.max(p3.best + 1, 2), top), k3, a: S.ACH.filter(a => a.gid === g && a.done).map(a => a.id), p: [] };
+      Object.keys(M.w).sort().slice(0, -2).forEach(x => delete M.w[x]);
+      C.save(C.W());
+    }
+    B.a = B.a || []; B.p = B.p || [];
+    return { B, k, m };
+  }
+  function weekly(S) {
+    const o = wkBase(S); if (!o) return null;
+    const { B, k, m } = o, x = X(), g = B.g, pr = S.P[g] || {}, p3 = S.p3(g), M = ms(), diff = (a, b) => Math.max(0, (a || 0) - (b || 0));
+    const t3 = B.k3 === 'pz' ? mk(`w-${k}-pz`, fill(x.wkPz, { g: gn(g), n: 2 }), diff(pr.pz, B.pz), 2, 300, '🧩')
+      : B.k3 === 'ls' ? mk(`w-${k}-ls`, fill(x.wkLs, { g: gn(g) }), diff(pr.ls, B.ls), 1, 300, '🎓')
+        : B.k3 === 'beat' ? mk(`w-${k}-beat`, fill(x.beat, { g: gn(g), n: B.lv }), p3.best >= B.lv ? 1 : 0, 1, 300, '👑')
+          : mk(`w-${k}-win3`, fill(x.wkWinN, { g: gn(g), n: 3 }), diff(p3.w, B.w), 3, 300, '👑');
+    const L = [mk(`w-${k}-play`, fill(x.playN, { g: gn(g), n: 3 }), diff(S.playM(g), B.pm), 3, 300, '🎲'), mk(`w-${k}-win`, fill(x.wkWin, { g: gn(g) }), diff(p3.w, B.w), 1, 400, '🏆'), t3];
+    const f = wkFrame(m), own = !!(f && (C.W().owned || []).includes(f)), allId = `w-${k}-all`;
+    const all = Object.assign(mk(allId, x.wkAll, L.filter(q => M.c[q.id]).length, 3, own && !M.c[allId] ? WK_OWNED : 0, '🖼️'), { all: true, frame: f, own });
+    const fresh = S.ACH.filter(a => a.gid === g && a.done && !B.a.includes(a.id)), due = fresh.filter(a => !B.p.includes(a.id));
+    const x2 = { id: `w-${k}-x2`, n: fresh.length, amt: due.reduce((s2, a) => s2 + (ACH_COINS[a.tier] || 0), 0), due: due.map(a => a.id) };
+    const left = 7 - (new Date().getDay() + 6) % 7;
+    return { k, m, g, L, all, x2, f, left, list: L.concat(all) };
+  }
+  function claimX2() {
+    const s = state(), w = s.wk; if (!w || !w.x2.amt) return 0;
+    const o = wkBase(s.S); o.B.p = o.B.p.concat(w.x2.due);
+    const W = C.W(); W.bonus = (W.bonus || 0) + w.x2.amt; C.save(W);
+    try { C.sfx('coin'); } catch (e) {} try { C.confetti(36); } catch (e) {}
+    C.refresh(); sync(); return w.x2.amt;
+  }
   // what can be claimed now
   function state() {
-    const S = ST(), M = ms(), st = starter(S), mo = monthly(S), lg = legend(S);
+    const S = ST(), M = ms(), st = starter(S), mo = monthly(S), lg = legend(S), wk = weekly(S);
     const stClaimed = i => !!M.c[st[i].id];
     const lines = LINES.map((L, i) => ({ id: 'sl-' + i, L, ok: L.every(stClaimed) }));
     const card = { id: 'sc-all', ok: st.every((_, i) => stClaimed(i)) };
     const can = m => m.ok && !M.c[m.id];
-    const n = { st: st.filter(can).length, mo: mo.filter(can).length, lg: lg.filter(can).length };
-    return { S, M, st, mo, lg, lines, card, can, n };
+    const n = { st: st.filter(can).length, wk: wk ? wk.list.filter(can).length + (wk.x2.amt ? 1 : 0) : 0, mo: mo.filter(can).length, lg: lg.filter(can).length };
+    return { S, M, st, mo, lg, wk, lines, card, can, n };
   }
   function claim(id, coins) {
     const M = ms(); if (M.c[id]) return; M.c[id] = Date.now();
-    const W = C.W(); W.bonus = (W.bonus || 0) + coins; C.save(W);
+    const W = C.W(); W.bonus = (W.bonus || 0) + coins;
+    if (/^w-.*-all$/.test(id)) { const f = wkFrame(wkMon()); if (f && !(W.owned || []).includes(f)) { W.owned = W.owned || []; W.owned.push(f); wkGot = f; } }   // (ウィークリー: the week's limited frame)
+    C.save(W);
     try { C.sfx('coin'); } catch (e) {}
     try { C.confetti(coins >= 500 ? 90 : 36); } catch (e) {}
     C.refresh(); sync();
@@ -221,7 +300,7 @@
     <ellipse cx="41" cy="47" rx="3.6" ry="4.6" fill="#3a2a1a"/><ellipse cx="59" cy="47" rx="3.6" ry="4.6" fill="#3a2a1a"/><circle cx="42.2" cy="45.4" r="1.2" fill="#fff"/><circle cx="60.2" cy="45.4" r="1.2" fill="#fff"/>
     <path d="M44 56q6 5 12 0" fill="none" stroke="#3a2a1a" stroke-width="2.6" stroke-linecap="round"/><circle cx="35" cy="55" r="3.4" fill="#ff8a7a" opacity=".6"/><circle cx="65" cy="55" r="3.4" fill="#ff8a7a" opacity=".6"/>
     <path d="M62 14q8-6 14 0q-7 2-8 9z" fill="#ff5d5d"/></svg>`;
-  let btn = null, ov = null, tab = 'st', ord = {}, lgSeen = 0, lgUp = 0;   // ord: the list order fixed while the popup is open (a claimed one stays where it was)
+  let btn = null, ov = null, tab = 'st', ord = {}, lgSeen = 0, lgUp = 0, wkGot = null;   // ord: the list order fixed while the popup is open (a claimed one stays where it was)
   function css() {
     if (document.getElementById('msCss')) return;
     const s = document.createElement('style'); s.id = 'msCss';
@@ -255,10 +334,19 @@
 .mshd .say{flex:1;min-width:0}.mshd .say small{font-size:12px;font-weight:900;color:#c98a2a}.mshd .say p{margin:2px 0 0;font-size:14px;font-weight:800;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.mshd .say p.one{}   /* (every tab: up to two lines — the box keeps one height, 2026-11-11) */
 .mshd .say p{min-height:2.9em}
 .mshd h3{margin:0;font-size:20px;font-weight:900}.msx{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:#f1e6cf;font-size:18px;cursor:pointer;color:var(--ink,#2b3044)}
-.mstabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0 16px;padding:4px;border-radius:99px;background:#f1e6cf}
+.mstabs{display:grid;grid-template-columns:repeat(4,auto);gap:4px;margin:0 16px;padding:4px;border-radius:99px;background:#f1e6cf}
 .mstabs button{position:relative;min-width:0;white-space:nowrap;overflow:visible;text-overflow:clip;border:0;border-radius:99px;background:transparent;padding:9px 4px;font:900 14px var(--font,sans-serif);color:#6b7088;cursor:pointer}
 .mstabs button.on{background:#fff;color:var(--ink,#2b3044);box-shadow:0 3px 0 #e3cfa4}.mstabs button i{position:absolute;top:-4px;right:8px;min-width:18px;height:18px;border-radius:99px;background:#ff5d5d;color:#fff;font:900 11px/18px var(--font,sans-serif);font-style:normal;padding:0 5px}
 .mstabs button[data-t=lg].on{background:linear-gradient(90deg,#fff3c4,#ffe2f4,#dff3ff)}
+.mstabs button[data-t=wk].on{background:linear-gradient(90deg,#e4fbf3,#fff6d6)}
+.wkhd{--c:#4fb8a0;display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:10px 12px;border-radius:18px;background:linear-gradient(100deg,color-mix(in srgb,var(--c) 16%,#fff),#fff);border:2px solid color-mix(in srgb,var(--c) 35%,#fff)}
+.wkhd .wki{flex:none;width:58px;height:58px;border-radius:14px;overflow:hidden;background:color-mix(in srgb,var(--c) 22%,#fff);display:grid;place-items:center}.wkhd .wki img{width:100%;height:100%;object-fit:cover}
+.wkhd .wkt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.wkhd .wkk{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;font-weight:900;color:#6b7088}
+.wkhd .wkk em{font-style:normal;color:#fff;background:#ff8a3d;border-radius:99px;padding:2px 9px}.wkhd b{font-size:18px;font-weight:900;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msplay{flex:none;height:40px;padding:0 16px;border-radius:99px;border:0;background:var(--c);color:#fff;font:900 14px var(--font,sans-serif);box-shadow:0 3px 0 color-mix(in srgb,var(--c) 60%,#000 20%);cursor:pointer}
+.msrow .ic.fr{background:#fff;padding:0}.msrow .ic.fr img{width:42px;height:42px}
+.msrow.x2 .md small.sub{display:block;margin-top:3px}
+.msrow.wkall{border-color:#bfe8d2;background:linear-gradient(90deg,#ecfbf3,#fff)}
 .msbd{flex:1;min-height:0;overflow:auto;padding:14px 16px 18px}
 .msnote{display:flex;flex-wrap:nowrap;overflow:hidden;white-space:nowrap;gap:14px;font-size:12.5px;font-weight:800;color:#a07a48;margin:0 2px 10px}
 .msgw{position:relative}
@@ -291,7 +379,7 @@
 .msget{flex:none;min-width:96px;height:40px;padding:0 12px;border-radius:99px;border:0;font:900 13px var(--font,sans-serif);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;background:#f1e6cf;color:#a08a64}
 .msget.can{background:#ff5d5d;color:#fff;box-shadow:0 3px 0 #c43a3a}.msget.got{background:#e3f6ec;color:#1ea36c;cursor:default}.msget:disabled{cursor:default}
 .msget .cc{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:#ffc928;color:#8a5a00;font-size:10px}
-@media (max-width:600px){.msrow{gap:9px;padding:9px 10px}.msrow .ic{width:36px;height:36px;font-size:19px}.msrow .md b{font-size:13px}.msget{min-width:74px;height:34px;padding:0 9px;font-size:12px}.msgrid{gap:6px}.mscell{height:84px;padding:6px 3px 5px;border-radius:14px;grid-template-rows:22px 1fr auto}.mscell .tx{font-size:10.5px}.mscell .ic{font-size:19px}.mshd .pic{width:52px;height:52px}.mshd .say p{font-size:13px}.mshd h3{font-size:18px}.mstabs button{font-size:12.5px}.msbd{padding:12px 12px 16px}.msnote{font-size:12px;gap:10px}.msbingo b{font-size:24px}}
+@media (max-width:600px){.wkhd{gap:9px;padding:8px 10px}.wkhd .wki{width:48px;height:48px}.wkhd b{font-size:16px}.msplay{height:36px;padding:0 12px;font-size:13px}.msrow .ic.fr img{width:36px;height:36px}.msrow{gap:9px;padding:9px 10px}.msrow .ic{width:36px;height:36px;font-size:19px}.msrow .md b{font-size:13px}.msget{min-width:74px;height:34px;padding:0 9px;font-size:12px}.msgrid{gap:6px}.mscell{height:84px;padding:6px 3px 5px;border-radius:14px;grid-template-rows:22px 1fr auto}.mscell .tx{font-size:10.5px}.mscell .ic{font-size:19px}.mshd .pic{width:52px;height:52px}.mshd .say p{font-size:13px}.mshd h3{font-size:18px}.mstabs button{font-size:12px;padding:9px 2px}.msbd{padding:12px 12px 16px}.msnote{font-size:12px;gap:10px}.msbingo b{font-size:24px}}
 `;
     document.head.appendChild(s);
   }
@@ -315,13 +403,24 @@
     const x = X(), s = state(), esc = C.esc;
     const lk = s.lg.stage || 1, lgName = x.lg + (lk > 1 ? ' ' + lk : '');
     if (lgSeen !== lk) { if (lgSeen && lk > lgSeen) { ord.lg = null; lgUp = lk; } lgSeen = lk; }   // (a new stage: its list is sorted afresh)
-    const say = tab === 'st' ? x.hi[Math.floor(Date.now() / 60000) % x.hi.length] : tab === 'mo' ? x.moHi : lk > 1 ? fill(x.lgHi2, { n: lk }) : x.lgHi;
+    if (tab === 'wk' && !s.wk) tab = 'st';
+    const say = tab === 'st' ? x.hi[Math.floor(Date.now() / 60000) % x.hi.length] : tab === 'wk' ? x.wkHi : tab === 'mo' ? x.moHi : lk > 1 ? fill(x.lgHi2, { n: lk }) : x.lgHi;
     let body = '';
     if (tab === 'st') {
       const cell = m => { const got = !!s.M.c[m.id], can = s.can(m), pr = !got && !can && m.need > 1 ? `<em>${m.have}/${m.need}</em>` : '';
         return `<button type="button" class="mscell ${got ? 'got' : can ? 'can' : ''}" ${can ? `data-c="${m.id}" data-n="${m.coins}"` : 'tabindex="-1"'}><span class="ic">${m.ic}</span><span class="tx">${esc(m.tx)}</span><span class="cn">${pr}<i>¢</i>+${m.coins}</span></button>`; };
       body = `<div class="msnote"><span>🎯 ${esc(fill(x.line, { n: LINE_COINS }))}</span><span>🌟 ${esc(fill(x.card, { n: CARD_COINS }))}</span></div>
         <div class="msgw"><div class="msgrid">${s.st.map(cell).join('')}</div></div>`;
+    } else if (tab === 'wk') {
+      const w = s.wk, row = (m, cls, ic, sub) => `<div class="msrow ${cls || ''}"><span class="ic${ic ? ' fr' : ''}">${ic || m.ic}</span><span class="md"><b>${esc(m.tx)}</b><span class="pg"><span class="bar"><i style="width:${Math.round(m.have / m.need * 100)}%"></i></span><small>${m.have.toLocaleString()} / ${m.need.toLocaleString()}</small></span>${sub ? `<small class="sub">${esc(sub)}</small>` : ''}</span>${getBtn(m, m.coins)}</div>`;
+      const fi = w.f ? `<img src="../images/atlas/frame/${w.f.slice(2)}.webp?v=1" alt="">` : '', a = w.all, aGot = !!s.M.c[a.id], aCan = s.can(a);
+      const allBtn = `<button type="button" class="msget ${aGot ? 'got' : aCan ? 'can' : ''}" data-c="${a.id}" data-n="${a.coins}" ${aCan ? '' : 'disabled'}>${aGot ? '✓ ' + esc(x.got) : a.coins ? `${coin}+${a.coins}` : '🎁 ' + esc(x.claim)}</button>`;
+      const x2 = w.x2, x2btn = `<button type="button" class="msget ${x2.amt ? 'can' : ''}" data-x2="1" ${x2.amt ? '' : 'disabled'}>${coin}${x2.amt ? '+' + x2.amt.toLocaleString() : '×2'}</button>`;
+      const fname = w.f && window.AtlasArt && AtlasArt.byId(w.f) ? (AtlasArt.byId(w.f).name[C.lang()] || AtlasArt.byId(w.f).name.en) : '';
+      body = `<div class="wkhd" style="--c:${C.color ? C.color(w.g) : '#4fb8a0'}"><span class="wki">${C.art ? C.art(w.g) : ''}</span><span class="wkt"><span class="wkk">🎲 ${esc(x.wkG)}<em>${esc(x.wkX2b)}</em></span><b>${esc(gn(w.g))}</b><span class="wkk">⏳ ${esc(fill(x.left, { n: w.left }))}</span></span>${C.play ? `<button type="button" class="msplay" data-play="${w.g}">▶ ${esc(x.wkPlay)}</button>` : ''}</div>
+        <div class="mslist">${w.L.map(m => row(m)).join('')}
+        <div class="msrow x2"><span class="ic">💰</span><span class="md"><b>${esc(fill(x.wkX2, { g: gn(w.g) }))}</b><small class="sub">${esc(fill(x.wkX2s, { n: x2.n }))}</small></span>${x2btn}</div>
+        <div class="msrow all wkall"><span class="ic fr">${fi}</span><span class="md"><b>${esc(x.wkAll)}${fname ? '「' + esc(fname) + '」' : ''}</b><span class="pg"><span class="bar"><i style="width:${Math.round(a.have / 3 * 100)}%"></i></span><small>${a.have} / 3</small></span>${a.own && !aGot ? `<small class="sub">${esc(fill(x.wkOwn, { n: WK_OWNED }))}</small>` : ''}</span>${allBtn}</div></div>`;
     } else {
       const L0 = tab === 'mo' ? s.mo : s.lg, O = ord[tab] || (ord[tab] = L0.map((m, i) => [m, i]).sort((a, b) => (s.can(b[0]) - s.can(a[0])) || (!!s.M.c[a[0].id] - !!s.M.c[b[0].id]) || a[1] - b[1]).map(x => x[0].id)),
         L = L0.slice().sort((a, b) => (O.indexOf(a.id) + 1 || 99) - (O.indexOf(b.id) + 1 || 99)),   // (claimable first, claimed last)
@@ -332,8 +431,17 @@
     }
     ov.innerHTML = `<div class="msp" role="dialog" aria-modal="true" aria-label="${esc(x.title)}">
       <div class="mshd"><span class="pic">${HOSHI}</span><div class="say"><small>${esc(x.name)}</small><h3>${esc(x.title)}</h3><p class="${tab === 'st' ? 'one' : ''}">${esc(say)}</p></div><button type="button" class="msx" aria-label="close">✕</button></div>
-      <div class="mstabs" role="tablist">${[['st', x.st], ['mo', x.mo], ['lg', lgName]].map(([k, lb]) => `<button type="button" role="tab" data-t="${k}" class="${k === tab ? 'on' : ''}" aria-selected="${k === tab}">${esc(lb)}${s.n[k] ? `<i>${s.n[k]}</i>` : ''}</button>`).join('')}</div>
+      <div class="mstabs" role="tablist">${[['st', x.st]].concat(s.wk ? [['wk', x.wk]] : [], [['mo', x.mo], ['lg', lgName]]).map(([k, lb]) => `<button type="button" role="tab" data-t="${k}" class="${k === tab ? 'on' : ''}" aria-selected="${k === tab}">${esc(lb)}${s.n[k] ? `<i>${s.n[k]}</i>` : ''}</button>`).join('')}</div>
       <div class="msbd">${body}</div></div>`;
+  }
+  // ウィークリー: the week's limited frame was won (a banner like the bingo's, with the frame)
+  function playWkGot() {
+    if (!wkGot || !ov) return; const f = wkGot; wkGot = null;
+    const bd = ov.querySelector('.msp'); if (!bd) return;
+    const el = document.createElement('div'); el.className = 'msbingo all';
+    el.innerHTML = `<img src="../images/atlas/frame/${f.slice(2)}.webp?v=1" alt="" style="width:84px;height:84px"><b style="font-size:22px">${C.esc(X().wkGot)}</b>`;
+    bd.appendChild(el); try { C.confetti(120); } catch (e) {}
+    setTimeout(() => el.remove(), 2400);
   }
   // the next レジェンダリー opened (the last mission of a stage was claimed): a banner like the bingo's
   function playLgUp() {
@@ -355,7 +463,9 @@
       ov.addEventListener('click', e => {
         if (e.target === ov || e.target.closest('.msx')) return close();
         const tb = e.target.closest('[data-t]'); if (tb) { tab = tb.dataset.t; ord = {}; try { C.sfx('tap'); } catch (x) {} const b = tab === 'st' ? bingo() : null; render(); playBingo(b); return; }
-        const c = e.target.closest('[data-c]'); if (c && !c.disabled) { claim(c.dataset.c, +c.dataset.n); const b = tab === 'st' ? bingo() : null; render(); playBingo(b); playLgUp(); }
+        const pl = e.target.closest('[data-play]'); if (pl && C.play) { close(); try { C.sfx('tap'); } catch (x) {} C.play(pl.dataset.play); return; }
+        const x2 = e.target.closest('[data-x2]'); if (x2 && !x2.disabled) { claimX2(); render(); return; }
+        const c = e.target.closest('[data-c]'); if (c && !c.disabled) { claim(c.dataset.c, +c.dataset.n); const b = tab === 'st' ? bingo() : null; render(); playBingo(b); playLgUp(); playWkGot(); }
       });
       addEventListener('keydown', e => { if (e.key === 'Escape' && ov.classList.contains('on')) close(); });
     }
@@ -372,7 +482,7 @@
       btn.onclick = () => { try { C.sfx('tap'); } catch (e) {} open(); };
       document.body.appendChild(btn);
     }
-    const s = state(), n = s.n.st + s.n.mo + s.n.lg, x = X();
+    const s = state(), n = s.n.st + s.n.wk + s.n.mo + s.n.lg, x = X();
     btn.querySelector('b').textContent = n ? String(n) : '';
     btn.querySelector('span').textContent = x.title; btn.setAttribute('aria-label', x.title); btn.title = x.title;
     if (ov && ov.classList.contains('on')) render();
@@ -383,7 +493,7 @@
   let nq = [], nOn = false, nHost = null;
   function notify(s) {
     const M = s.M, ready = [];
-    [['st', s.st], ['mo', s.mo], ['lg', s.lg]].forEach(([k, L]) => L.forEach(m => { if (s.can(m)) ready.push([k, m]); }));
+    [['st', s.st], ['wk', s.wk ? s.wk.list : []], ['mo', s.mo], ['lg', s.lg]].forEach(([k, L]) => L.forEach(m => { if (s.can(m)) ready.push([k, m]); }));
     if (!Array.isArray(M.nf)) { M.nf = ready.map(([, m]) => m.id); C.save(C.W()); return; }
     const S = new Set(M.nf.filter(id => !M.c[id])), fresh = ready.filter(([, m]) => !S.has(m.id));
     if (!fresh.length) { if (S.size !== M.nf.length) { M.nf = [...S]; C.save(C.W()); } return; }
@@ -396,7 +506,7 @@
     const [k, m] = nq.shift(), x = X(), esc = C.esc;
     if (!nHost) { nHost = document.createElement('div'); nHost.className = 'msnf'; document.body.appendChild(nHost); }
     const b = document.createElement('button'); b.type = 'button'; b.className = 'b'; b.setAttribute('role', 'status');
-    b.innerHTML = `<span class="pic">${HOSHI}</span><span class="tx"><span class="k">${esc(x.nf)}</span><span class="n">${m.ic} ${esc(m.tx)}</span></span><span class="c"><i>¢</i>+${m.coins.toLocaleString()}</span>`;
+    b.innerHTML = `<span class="pic">${HOSHI}</span><span class="tx"><span class="k">${esc(x.nf)}</span><span class="n">${m.ic} ${esc(m.tx)}</span></span><span class="c">${m.coins ? `<i>¢</i>+${m.coins.toLocaleString()}` : '🎁'}</span>`;
     nHost.appendChild(b); try { C.sfx('coin'); } catch (e) {}
     requestAnimationFrame(() => requestAnimationFrame(() => b.classList.add('on')));
     let gone = false; const hide = () => { if (gone) return; gone = true; b.classList.add('out'); setTimeout(() => { b.remove(); nOn = false; nextNote(); }, 380); };
@@ -411,5 +521,11 @@
     if (ch) { C.save(C.W()); sync(); }
   }
   function show(on) { if (btn) btn.hidden = !on; }
-  window.AtlasMissions = { init(ctx) { C = ctx; sync(); }, page, sync, open, show };
+  // the home's 今週のゲーム card (atlas/app.js renderWK): { g, done (missions claimed or ready), frame, got (its reward taken), left, can }
+  function week() {
+    if (!C) return null; const s = state(), w = s.wk; if (!w) return null;
+    const x = X(), done = w.L.filter(m => m.ok).length, got = !!s.M.c[w.all.id];
+    return { g: w.g, done, frame: w.f, got, left: w.left, can: s.n.wk, tx: { h: x.wkG, b: x.wkX2b, sub: got ? x.wkDone : fill(x.wkHome, { a: done }), left: fill(x.left, { n: w.left }), go: x.title } };
+  }
+  window.AtlasMissions = { init(ctx) { C = ctx; sync(); }, page, sync, open, show, week };
 })();

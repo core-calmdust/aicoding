@@ -623,11 +623,19 @@ html.hand-on,html.hand-on body,html.hand-on body *{-webkit-user-select:none;user
 .dq small{font-size:13.5px;font-weight:700;color:var(--ink2);line-height:1.45}
 .dq .btn{flex:none}
 .dq .btn.ok{background:#e9f6ec;color:#2b8a4b;box-shadow:0 3px 0 #bfe3c8}
+.wk .x2{font:900 11.5px var(--font);color:#fff;background:#ff8a3d;border-radius:99px;padding:3px 9px;white-space:nowrap}
+.wk .dqs.wl{color:var(--ink2);font-weight:800}
+.wk .wkf{position:relative;flex:none;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle,#fff 58%,color-mix(in srgb,var(--c) 18%,#fff) 60%)}
+.wk .wkf img{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 3px rgba(0,0,0,.14))}
+.wk .wkf i{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;border-radius:99px;background:#ff5d5d;color:#fff;font:900 12px/22px var(--font);font-style:normal;text-align:center;padding:0 5px;border:2px solid #fff}
+.wk .wkf em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:26px;font-weight:900;color:#1ea36c}
+.wk .wkf.got img{opacity:.55}
 .dq:hover .dqi img{transform:scale(1.06) rotate(-4deg);transition:transform .2s}
 @media (max-width:760px){
   .dq{margin-top:12px;gap:10px;padding:8px 12px 8px 8px;border-radius:20px}
   .dq .dqi{width:54px;height:54px;border-radius:14px}.dq .dqi img{width:50px;height:50px}
   .dq b{font-size:17px}.dq small{font-size:13px}
+  .wk .wkf{width:54px;height:54px}
 }
 .today{--c:#ff5d5d;display:flex;align-items:stretch;padding:0;border:0;text-align:start;cursor:default;overflow:visible;border-radius:28px;background:#fff;color:inherit;
   box-shadow:0 6px 0 color-mix(in srgb,var(--c) 55%,#3a2a10),0 18px 30px -16px rgba(80,40,0,.5);transition:transform .18s cubic-bezier(.3,1.6,.5,1)}
@@ -2518,6 +2526,7 @@ html.bv-on:not(#_) .msbtn,html.rec-on:not(#_) .msbtn,html[data-pg=museum]:not(#_
       <div class="card today" id="today" role="group"></div>
     </div>
     <button type="button" class="card dq" id="dq" hidden></button>
+    <button type="button" class="card dq wk" id="wk" hidden></button>
     <h2 class="h" id="hUpd"></h2>
     <div class="updwrap"><div class="updrow" id="updRow"></div><button type="button" class="updnav prev" id="updPrev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button><button type="button" class="updnav next" id="updNext" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
     <h2 class="h" id="hIcons"></h2>
@@ -2591,7 +2600,7 @@ html.bv-on:not(#_) .msbtn,html.rec-on:not(#_) .msbtn,html[data-pg=museum]:not(#_
 
 <script src="texgen.js?v=2"></script>
 <script src="npc/roster.js?v=27"></script>
-<script src="art.js?v=22"></script>
+<script src="art.js?v=23"></script>
 <script src="skins.js?v=30"></script>
 <script src="../shared/atlas-updates.js?v=66"></script>
 <script src="../shared/atlas.js?v=20261201nv"></script>
@@ -2665,7 +2674,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
     has: function (id) { return IDS.indexOf(id) >= 0 || !!(window.Atlas3D && Atlas3D[id] && Atlas3D[id].lessons); } };
 })();
 </script>
-<script src="missions.js?v=10"></script>
+<script src="missions.js?v=11"></script>
 <link rel="stylesheet" href="historia.css?v=18">
 <script src="historia.js?v=57"></script>
 <link rel="stylesheet" href="skin/loading.css?v=2">
@@ -2698,7 +2707,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   mo = new MutationObserver(sync); mo.observe(document.body, { childList: true }); sync(); window.__pgState = sync; })();
 </script>
 <script src="museum/mu-games.js?v=3"></script>
-<script src="app.js?v=532"></script>
+<script src="app.js?v=533"></script>
 <script src="../shared/praline-badge.js?v=9" data-portal defer></script>
 <script>/* the portal's offline cache (sw.js) */ if ('serviceWorker' in navigator) addEventListener('load', () => setTimeout(() => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => { if (r.active) r.active.postMessage({ type: 'warm', urls: performance.getEntriesByType('resource').map(x => x.name).filter(u => u.startsWith(location.origin) && /[?&]v=/.test(u)) }); }).catch(() => {}), 3000), { once: true });</script>
 </body>

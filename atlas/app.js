@@ -29,7 +29,7 @@
     if (W.av && W.av.skin && !SK.owned(W.av.skin, W)) { delete W.av.skin; A_.save(W); } };
   const skinSync = () => { skinGift(); const id = (W.av && W.av.skin) || ''; if (id !== skinOn && window.AtlasSkins) { skinOn = id; AtlasSkins.apply(id); } };
   skinSync();
-  function refresh() { skinSync(); P = A_.allProgress(); ACH = A_.achievements(P, W); C = A_.coins(W, ACH); if (window.AtlasMissions) { try { AtlasMissions.sync(); } catch (e) {} if (window.Historia && !Historia.__ms) { const o = Historia.open; Historia.open = function () { AtlasMissions.page('historia'); return o.apply(this, arguments); }; Historia.__ms = 1; } } $('coinN').textContent = C.balance.toLocaleString(); document.querySelectorAll('.coinM').forEach(e => { e.textContent = C.balance.toLocaleString(); }); }
+  function refresh() { skinSync(); P = A_.allProgress(); ACH = A_.achievements(P, W); C = A_.coins(W, ACH); if (window.AtlasMissions) { try { AtlasMissions.sync(); if (page === 'home' && $('wk') && !$('wk').hidden) renderWK(); } catch (e) {} if (window.Historia && !Historia.__ms) { const o = Historia.open; Historia.open = function () { AtlasMissions.page('historia'); return o.apply(this, arguments); }; Historia.__ms = 1; } } $('coinN').textContent = C.balance.toLocaleString(); document.querySelectorAll('.coinM').forEach(e => { e.textContent = C.balance.toLocaleString(); }); }
 
   /* ---------- sound effects: synthesized with WebAudio (no files), one shared AudioContext ---------- */
   const SFX = (() => {
@@ -571,7 +571,7 @@
     document.querySelectorAll('#updRow [data-g]').forEach(b => { b.onclick = () => flyOpen(b.dataset.g, b.querySelector('img')); });
     document.querySelectorAll('#updRow [data-tab]').forEach(b => { b.onclick = () => go(b.dataset.tab); });
     renderFilter(); renderGrid(); renderRecent();
-    renderProfile(); renderToday(); renderDQ();
+    renderProfile(); renderToday(); renderDQ(); renderWK();
   }
   /* phones: a one-line updates ticker (#updLine, fixed above the tab bar by CSS ≤760px, on every tab but the map / きせかえ):
      the newest few changelog lines run across it as one CSS transform loop (no JS frames; paused with the page by atlas-idle).
@@ -865,6 +865,21 @@
     el.setAttribute('aria-label', t('dq.h') + ': ' + gname(g));
     el.onclick = () => { try { SFX.tap && SFX.tap(); } catch (e) {} openBoard(id).then(() => startPuzzle({ daily: 'd1' })); };
     if (amt) { refresh(); showCoins(from); requestAnimationFrame(() => { const r = el.querySelector('.dqi').getBoundingClientRect(); flyCoins(r, from, C.balance, () => { if (page === 'home') renderProfile(); }); toast(t('dq.got', { n: amt })); }); }
+  }
+
+  /* 今週のゲーム (2026-12-01): the weekly event (atlas/missions.js ウィークリー) on the home under 今日の一問 — the game of the week
+     (coins ×2), how many of its three missions are done, and the limited frame they win. Tap → the missions' weekly tab. */
+  function renderWK() {
+    const el = $('wk'); if (!el) return;
+    const w = window.AtlasMissions && AtlasMissions.week ? AtlasMissions.week() : null, g = w && A_.GAMES.find(x => x.id === w.g);
+    el.hidden = !g; if (!g) { el.innerHTML = ''; return; }
+    el.style.setProperty('--c', g.color);
+    el.innerHTML = `<span class="dqi">${artImg(g)}</span>
+      <span class="dqt"><span class="dqk"><span class="lbl">${esc(w.tx.h)}</span><span class="x2">${esc(w.tx.b)}</span><span class="dqs wl">⏳ ${esc(w.tx.left)}</span></span>
+        <b>${esc(gname(g))}</b><small>${esc(w.tx.sub)}</small></span>
+      <span class="wkf${w.got ? ' got' : ''}">${w.frame ? `<img src="../images/atlas/frame/${w.frame.slice(2)}.webp?v=1" alt="">` : ''}${w.can ? `<i>${w.can}</i>` : ''}${w.got ? '<em>✓</em>' : ''}</span>`;
+    el.setAttribute('aria-label', w.tx.h + ': ' + gname(g));
+    el.onclick = () => { try { SFX.tap && SFX.tap(); } catch (e) {} AtlasMissions.open('wk'); };
   }
 
   /* ---------- 3D board viewer ---------- */
@@ -3478,7 +3493,8 @@
   if (window.AtlasMissions) AtlasMissions.init({ t, lang: () => lang, W: () => W, P: () => P, ACH: () => ACH, save: d => A_.save(d), refresh: () => refresh(), games: A_.GAMES, gname, esc,
     sfx: k => { try { (SFX[k] || SFX.tap)(); } catch (e) {} }, confetti: n => confetti(n),
     playable: () => A_.GAMES.filter(g => (window.Atlas3D && Atlas3D[g.id] && Atlas3D[g.id].table) || (window.AtlasLazy && AtlasLazy.hasPlay(g.id))).map(g => g.id),
-    levels: id => (window.Atlas3D && Atlas3D[id] && Atlas3D[id].levels) || (window.AtlasNPC && AtlasNPC.LEVELS && AtlasNPC.LEVELS[id]) || 0 });
+    levels: id => (window.Atlas3D && Atlas3D[id] && Atlas3D[id].levels) || (window.AtlasNPC && AtlasNPC.LEVELS && AtlasNPC.LEVELS[id]) || 0,
+    play: id => openBoard(id), art: id => { const g = A_.GAMES.find(x => x.id === id); return g ? artImg(g) : ''; }, color: id => { const g = A_.GAMES.find(x => x.id === id); return g ? g.color : ''; } });
   { const dt = document.querySelector('#pg-dress .dtop');   // きせかえの上の段: a backing only while it is stuck under the header
     if (dt) { const chk = () => { const top = parseFloat(getComputedStyle(dt).top) || 0; dt.classList.toggle('stuck', dt.offsetParent !== null && dt.getBoundingClientRect().top <= top + .5 && scrollY > 4); };
       addEventListener('scroll', chk, { passive: true }); addEventListener('resize', chk); } }

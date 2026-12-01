@@ -431,6 +431,16 @@
       it.name[l] = it.kind === 'bg' ? N.bg(bp[d.p], bc[d.c]) : fr[d.k];
     });
   });
+  // (2026-12-01) the weekly event's limited frames (atlas/missions.js · ウィークリー): one is offered each week in turn and is won by
+  // clearing that week's three missions — not in the gacha or the shop. Images: atlas/frame3d.js B.wk… → images/atlas/frame/<key>.webp
+  const WEEKLY_HOW = {"ja": "ウィークリーミッションを3つとも達成した週にもらえる限定フレーム（4種が週替わりで登場）", "en": "A limited frame: clear all three weekly missions in the week it is offered (four take turns, one a week)", "zh": "限定头像框：在它登场的那一周完成全部3个每周任务即可获得（4种每周轮换）", "zh-TW": "限定頭像框：在它登場的那一週完成全部3個每週任務即可獲得（4種每週輪換）", "ko": "한정 프레임: 등장한 주에 위클리 미션 3개를 모두 달성하면 받을 수 있어요(4종이 주마다 교대)", "es": "Marco limitado: completa las tres misiones semanales la semana en que aparece (cuatro se turnan, uno por semana)", "fr": "Cadre limité : réussis les trois missions de la semaine où il est proposé (quatre cadres en alternance, un par semaine)", "pt": "Moldura limitada: cumpra as três missões semanais na semana em que ela aparece (quatro se revezam, uma por semana)", "de": "Limitierter Rahmen: Schaffe alle drei Wochenmissionen in der Woche, in der er angeboten wird (vier wechseln sich wöchentlich ab)", "hi": "सीमित फ़्रेम: जिस सप्ताह यह आए, उस सप्ताह के तीनों साप्ताहिक मिशन पूरे करें (चार फ़्रेम बारी-बारी से, हर सप्ताह एक)", "ar": "إطار محدود: أنجز مهام الأسبوع الثلاث في الأسبوع الذي يُعرض فيه (أربعة إطارات تتناوب، واحد كل أسبوع)", "ru": "Лимитированная рамка: выполни все три миссии недели, когда она предлагается (четыре рамки сменяются каждую неделю)", "id": "Bingkai terbatas: selesaikan ketiga misi mingguan pada pekan bingkai ini ditawarkan (empat bingkai bergantian tiap pekan)", "tr": "Sınırlı çerçeve: sunulduğu hafta üç haftalık görevin hepsini tamamla (dört çerçeve haftalık sırayla gelir)"};
+  const WEEKLY = [
+    ['wkrainbow', {"ja": "なないろウィーク", "en": "Seven-Day Rainbow", "zh": "七色一周", "zh-TW": "七色一週", "ko": "일곱 빛깔 위크", "es": "Semana arcoíris", "fr": "Semaine arc-en-ciel", "pt": "Semana arco-íris", "de": "Regenbogenwoche", "hi": "सतरंगी सप्ताह", "ar": "أسبوع قوس قزح", "ru": "Радужная неделя", "id": "Pekan Pelangi", "tr": "Gökkuşağı Haftası"}],
+    ['wkmoon', {"ja": "つきよのウィーク", "en": "Moonlit Week", "zh": "月夜之周", "zh-TW": "月夜之週", "ko": "달밤 위크", "es": "Semana lunar", "fr": "Semaine au clair de lune", "pt": "Semana do luar", "de": "Mondscheinwoche", "hi": "चाँदनी सप्ताह", "ar": "أسبوع ضوء القمر", "ru": "Лунная неделя", "id": "Pekan Rembulan", "tr": "Ay Işığı Haftası"}],
+    ['wkmedal', {"ja": "ウィークリーメダル", "en": "Weekly Medal", "zh": "每周奖章", "zh-TW": "每週獎章", "ko": "위클리 메달", "es": "Medalla semanal", "fr": "Médaille de la semaine", "pt": "Medalha semanal", "de": "Wochenmedaille", "hi": "साप्ताहिक पदक", "ar": "ميدالية الأسبوع", "ru": "Медаль недели", "id": "Medali Mingguan", "tr": "Haftalık Madalya"}],
+    ['wkcalendar', {"ja": "ウィークカレンダー", "en": "Week Calendar", "zh": "一周日历", "zh-TW": "一週日曆", "ko": "위크 캘린더", "es": "Calendario semanal", "fr": "Calendrier de la semaine", "pt": "Calendário semanal", "de": "Wochenkalender", "hi": "सप्ताह कैलेंडर", "ar": "تقويم الأسبوع", "ru": "Календарь недели", "id": "Kalender Pekan", "tr": "Hafta Takvimi"}],
+  ];
+  WEEKLY.forEach(([k, name]) => items.push({ id: 'f-' + k, kind: 'frame', rar: 3, d: { k }, name, nogacha: true, earn: { how: WEEKLY_HOW }, weekly: true }));
   const map = Object.fromEntries(items.map(it => [it.id, it]));
   items.forEach(it => { if (it.kind === 'bg' && (COVER_PAT[it.d.p] || it.d.scene)) COVER[it.id] = 1; });
 
@@ -471,5 +481,5 @@
 
   // more items from another file (atlas/skins.js: the portal skins, kind 'skin')
   const add = arr => arr.forEach(it => { if (map[it.id]) return; items.push(it); map[it.id] = it; });
-  window.AtlasArt = { RAR, items, add, byId: id => map[id], STARTER, DEFAULT_ICON, avUrl, svg, avatar, bgDataUri, isDark };
+  window.AtlasArt = { RAR, items, add, byId: id => map[id], STARTER, DEFAULT_ICON, WEEKLY: WEEKLY.map(([k]) => 'f-' + k), avUrl, svg, avatar, bgDataUri, isDark };
 })();
