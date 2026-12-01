@@ -74,6 +74,10 @@ html.side-col body:not(.has-clk):not(.in-online) .side .players .count{display:f
 html.side-col body:not(.has-clk):not(.in-online) .side .players .count > small{display:inline;margin:0!important;margin-inline-end:6px!important;white-space:nowrap}
 html.side-col body:not(.has-clk):not(.in-online) .side .players .count > small:empty{display:none}
 html.side-col .side .card.players{padding-top:10px!important;padding-bottom:10px!important}
+/* (2026-12-01) the record's tool buttons (分析・最強解析・共有・読込・PGN …) readable in every game: 13px in the muted ink
+   (they were 11–12.5px in the faint --dim; common rule「文字は大きめ」, handoff-common-rules §0-9) */
+html body .kifu-head button{font-size:13px;color:var(--muted, #9aa)}
+html body .kifu-head button:hover:not(:disabled){color:var(--text, #eee)}
 :root{--hb-h:0px}
 html.hb-on,body.hb-on{--hb-h:${H}px}
 .hb{position:fixed;z-index:60;top:0;left:0;right:0;height:${H}px;display:none;align-items:center;gap:14px;padding:0 max(18px, env(safe-area-inset-right)) 0 max(18px, env(safe-area-inset-left));
@@ -309,14 +313,17 @@ function fitLabels(controls, isOn) {
     // room: the label's own box when it is clipped there; otherwise what the button's inside leaves (beside an icon, in a row)
     let room = Math.min(sr.width, inR - inL);
     if (row) { let used = 0; for (const c of b.children) if (c !== s && c.getClientRects().length) used += c.getBoundingClientRect().width + (parseFloat(cs.columnGap) || 0); room = Math.min(room + 0.5, inR - inL - used); }
-    return { w: s.scrollWidth, room, spill: Math.max(0, sr.right - inR, inL - sr.left) };
+    // the text's own width, unrounded (scrollWidth is whole pixels: 43.3px of text in a 42.6px box read as fitting while the
+    // ellipsis already showed — «レッスン» in chess, 2026-12-01)
+    let tw = s.scrollWidth; try { const rg = document.createRange(); rg.selectNodeContents(s); tw = Math.max(tw, rg.getBoundingClientRect().width); } catch (e) {}
+    return { w: tw, room, spill: Math.max(0, sr.right - inR, inL - sr.left) };
   };
   const run = () => {
     q = 0;
     if (!tabs || !tabs.isConnected) { tabs = document.querySelector('.mtabs'); if (tabs) mo.observe(tabs, { childList: true, subtree: true, characterData: true }); }
     const spans = [...controls.querySelectorAll(':scope > button > span, :scope > a > span')].concat(tabs ? [...tabs.querySelectorAll('button > .it-lb')] : []);
     spans.forEach(s => { if (s.dataset.hbFs) { for (const k of ['fontSize', 'letterSpacing', 'whiteSpace', 'lineHeight', 'textOverflow', 'textAlign', 'overflowWrap']) s.style[k] = ''; delete s.dataset.hbFs; } });
-    const bad = s => { const n = need(s); return n.w > n.room + 1 || n.spill > 1; };
+    const bad = s => { const n = need(s); return n.w > n.room + 0.25 || n.spill > 1; };
     for (const s of spans) {
       if (!s.getClientRects().length || (!tabs || !tabs.contains(s)) && isOn() || !s.textContent.trim()) continue;
       const n = need(s); if (n.room <= 4 || !bad(s)) continue;
