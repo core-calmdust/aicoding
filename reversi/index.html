@@ -1953,7 +1953,7 @@ function makeWorker(onmsg) {
   const post = w.postMessage.bind(w);
   let held = weightsDone ? null : [];
   w.postMessage = m => { if (held && m && m.type !== 'book') { held.push(m); loadWeights(); } else post(m); };
-  onWeights(wt => { if (wt) post({ type: 'weights', buffer: wt.buffer.slice(0), nphase: wt.nphase }); const q = held; held = null; if (q) q.forEach(post); });
+  onWeights(wt => { if (wt) post({ type: 'weights', buffer: wt.buffer.slice(0), nphase: wt.nphase }); const q = held; held = null; if (q) q.forEach(m => post(m)); });   // (one argument each: forEach would pass the index as the transfer list, and the message was dropped)
   if (book) w.postMessage({ type: 'book', book }); else bookReady.then(b => { if (b) w.postMessage({ type: 'book', book: b }); });
   return w;
 }
