@@ -9,7 +9,7 @@ const SHAPES = {
   expert: ['ring4x', 'twin', 'four', 'snake', 'crossWin', 'steps3'],
 };
 // the daily puzzle: three levels, each with its own pool (the large shapes for HARD)
-const DAILY = { e: ['easy', SHAPES.easy.filter(s => !['plus', 'ell', 'tee', 'corner'].includes(s))], m: ['normal', SHAPES.normal], h: ['hard', ['four', 'crossWin', 'steps3', 'snake', 'twin', 'tower', 'key']] };
+const DAILY = { e: ['easy', ['ring', 'stairs', 'ladder', 'twin', 'tower', 'ibeam', 'zig']], m: ['normal', ['ring', 'stairs', 'ladder', 'window', 'flag', 'twin', 'tower', 'key', 'crossWin']], h: ['hard', ['four', 'crossWin', 'steps3', 'snake', 'twin', 'tower', 'key']] };
 // stages: 8 chapters × 25
 const CHAPTERS = [
   { id: 'first',  diff: 'easy',   shapes: ['plus', 'ell', 'tee', 'corner', 'ibeam', 'hbar', 'cup', 'zig'], color: '#6aa84f' },

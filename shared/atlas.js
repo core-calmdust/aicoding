@@ -75,6 +75,8 @@
       name: N('ヒット＆ブロー', 'Hit & Blow', '猜数字·猜颜色', '히트 앤 블로', 'Hit & Blow', 'Hit & Blow', 'Hit & Blow', 'Hit & Blow', 'हिट एंड ब्लो', 'هِت آند بلو', 'Быки и коровы', '猜數字·猜顏色', 'Hit & Blow', 'Hit & Blow') },
     { id: 'cube4', cat: 'puzzle', store: ['aicoding-cube4'], href: 'atlas/#games/cube4', only3d: true, color: '#6a2c91', alpha: true, released: '2026-11-30', tags: ['classic', 'ai', 'rated', 'daily', 'lessons', 'puzzles', 'mobile'], total: { pz: 180, ls: 8 },   /* (3D専用 2026-11-30: 4×4×4 の立体四目並べ。「Qubic」は商標なので一般名) */
       name: N('立体四目並べ', '3D Four in a Row', '立体四子棋', '입체 사목', 'Cuatro en línea 3D', 'Quatre en ligne 3D', 'Quatro em linha 3D', 'Vier in einer Reihe 3D', '3D चार की कतार', 'أربعة في صف ثلاثية الأبعاد', 'Четыре в ряд 3D', '立體四子棋', 'Empat Berjajar 3D', '3B Dörtlü Dizi') },
+    { id: 'mathcross', cat: 'puzzle', store: ['aicoding-mathcross'], href: 'mathcross/', color: '#5b6abf', alpha: true, released: '2026-12-01', tags: ['daily', 'puzzles', 'netrank', 'mobile'], total: { pz: 200 },   /* (2026-12-01: 計算クロスワード。2D専用のパズル系ページ、ランキングはまいにち数独の Firebase。claude/mathcross-spec.md) */
+      name: N('さんすうクロス', 'Math Cross', '算式填字', '산수 크로스', 'Crucimates', 'Calcul croisé', 'Contas Cruzadas', 'Rechenkreuz', 'गणित क्रॉस', 'تقاطع الحساب', 'Счётный кроссворд', '算式填字', 'Silang Hitung', 'İşlem Bulmacası') },
     { id: 'checkers', cat: 'chess', store: ['aicoding-checkers', 'checkers-online-name'], href: 'checkers/', color: '#8e2a3c', released: '2026-10-21', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'openings', 'mobile'], total: { pz: 500, ls: 13 },
       name: N('チェッカー', 'Checkers', '跳棋（国际跳棋·英式）', '체커', 'Damas', 'Dames anglaises', 'Damas', 'Dame', 'चेकर्स', 'الداما', 'Шашки', '西洋跳棋（英式）', 'Dam', 'Dama') },
     { id: 'ugolki', cat: 'chess', store: ['aicoding-ugolki', 'ugolki-online-name'], href: 'ugolki/', color: '#1d3f9a', released: '2026-11-04', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'openings', 'variants', 'mobile'], total: { pz: 144, ls: 11 },
@@ -254,6 +256,7 @@
     cube4: () => { const d = J('aicoding-cube4-pz') || {}; let pz = 0, st = 0; for (const k in d) if (k[0] !== '_' && d[k] && typeof d[k] === 'object') for (const i in d[k]) { const v = +d[k][i] || 0; if (v > 0) { pz++; st += v; } }
       const L = J('aicoding-cube4-lessons') || {}; let ls = 0; for (const k in L) if ((+L[k] || 0) >= 75) ls++;
       return { pz, st, pzMax: 180, ls, dl: daily('aicoding-cube4-daily'), rt: rated('atlas-rated-cube4'), ru: rules('cube4') }; },
+    mathcross: () => { const pz = J('aicoding-mathcross-pz'); return { pz: cntPos(pz), st: starsOf(pz), pzMax: 200, dl: daily('aicoding-mathcross-daily'), ru: rules('mathcross') }; },   // (stages 'chapter:i' → ★1-3; the daily record days/streak/best/last)
     hitblow: () => { const d = J('aicoding-hitblow-pz3d') || {}; let pz = 0, st = 0; for (const k in d) if (k[0] !== '_' && d[k] && typeof d[k] === 'object') for (const i in d[k]) { const v = +d[k][i] || 0; if (v > 0) { pz++; st += v; } }   // (問題集 10 sets × 50, 2026-11-18)
       return { pz, st, pzMax: 500, dl: daily('aicoding-hitblow-daily'), rt: rated('atlas-rated-hitblow'), ru: rules('hitblow') }; },
     // (2026-11-17 ユーザー：ルールを読んでも学んだ実績が出ない) the 3D-only games had no reader at all: their rules course was never counted

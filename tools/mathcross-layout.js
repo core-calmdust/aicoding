@@ -1,0 +1,119 @@
+/* さんすうクロス — layout / input / readability measurement (2026-12-01, claude/mathcross-quality.md 4・5・7)
+   node tools/mathcross-layout.js [--shots DIR]
+   Serves the repo from disk through Playwright's request routing (no server), then for
+     4 screens (1920×1080, 1366×768 PC · 390×844, 360×740 touch) × 2 looks (paper, night) × languages (ja, de, ar; ru/tr/id on phones)
+   checks
+     home   : no sideways scrolling, no clipped one-line labels
+     play   : the biggest board (HARD "four", 13×13 cells) — board inside the screen and not under the input panel,
+              digit size on the board, tap targets (tiles, keypad keys, tools ≥ 44 px), on phones every input control in the
+              lower 45 % of the screen, contrast of given / entered digits and operators (WCAG ratio ≥ 4.5)
+     rules  : the tour fits (no inner scrolling of the page body, footer buttons on screen)
+     input  : tile mode (cell → tile, auto-advance), keypad mode, notes, undo, hint (2 presses), red marks on/off
+   Exit 1 if anything fails. */
+const fs = require('fs'), path = require('path');
+let chromium; try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/npm-tools/node_modules/playwright')); }
+const ROOT = path.resolve(__dirname, '..'), HOST = 'http://local.test';
+const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const SHOTS = (() => { const i = process.argv.indexOf('--shots'); return i > 0 ? process.argv[i + 1] : null; })();
+const SCREENS = [['pc1920', 1920, 1080, false], ['pc1366', 1366, 768, false], ['sp390', 390, 844, true], ['sp360', 360, 740, true]];
+const fails = [], rows = [];
+const fail = (where, what) => { fails.push(where + ': ' + what); };
+(async () => {
+  const browser = await chromium.launch();
+  const ONLY = process.env.ONLY; for (const [tag, w, h, mob] of SCREENS.filter(x => !ONLY || x[0] === ONLY)) for (const skin of ['paper', 'night']) for (const lang of mob ? ['ja', 'de', 'ar', 'ru', 'tr', 'id'] : ['ja', 'de', 'ar']) {
+    if (skin === 'night' && lang !== 'ja') continue;
+    const where = `${tag}/${skin}/${lang}`;
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: mob, hasTouch: mob, serviceWorkers: 'block' });
+    await ctx.route('**/*', route => { const u = new URL(route.request().url()); if (u.host !== 'local.test') return route.abort(); let p = decodeURIComponent(u.pathname); if (p.endsWith('/')) p += 'index.html'; const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f)) return route.fulfill({ status: 404, body: '' }); route.fulfill({ status: 200, body: fs.readFileSync(f), headers: { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' } }); });
+    await ctx.addInitScript(sk => { try { localStorage.setItem('aicoding-mathcross', JSON.stringify({ set: { skin: sk } })); localStorage.setItem('atlas-profile-asked', '1'); } catch (e) {} }, skin);
+    const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (/debug/.test(m.text())) console.log(m.text()); });
+    await page.goto(HOST + '/mathcross/?lang=' + lang); await page.waitForTimeout(700);
+    // ---- home
+    const home = await page.evaluate(() => {
+      const vw = document.documentElement.clientWidth, clipped = [];
+      document.querySelectorAll('button, .chip, .lv b, .lv small, h2').forEach(el => { const cs = getComputedStyle(el); if (el.offsetParent && cs.whiteSpace === 'nowrap' && el.scrollWidth > el.clientWidth + 1) clipped.push((el.id || el.className) + ':' + el.textContent.trim().slice(0, 20)); });
+      return { sw: document.documentElement.scrollWidth, vw, clipped };
+    });
+    if (home.sw > home.vw) fail(where, `home scrolls sideways (${home.sw} > ${home.vw})`);
+    home.clipped.forEach(c => fail(where, 'home clipped ' + c));
+    if (SHOTS && lang === 'ja') await page.screenshot({ path: path.join(SHOTS, `home-${tag}-${skin}.png`), fullPage: true });
+    // ---- play: the biggest board
+    await page.evaluate(() => { const P = MathCrossEngine.generate({ diff: 'hard', shape: 'four', seed: 'layout-test' }); MathCross.testPlay(P); });
+    await page.waitForTimeout(900);
+    const m = await page.evaluate(mob => {
+      const r = e => e.getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
+      const board = r(document.querySelector('#board')), side = r(document.querySelector('#side'));
+      const num = document.querySelector('.c.num'), fs = parseFloat(getComputedStyle(num).fontSize), cell = r(num);
+      const small = [...document.querySelectorAll('#pad .tile, #tools .tl')].filter(b => { const q = r(b); return q.width < 44 || q.height < 44; }).map(b => b.id || b.textContent.trim());
+      const low = [...document.querySelectorAll('#pad .tile, #tools .tl')].filter(b => r(b).top < vh * .55).length;
+      const ovl = !(board.bottom <= side.top + 1 || board.right <= side.left + 1 || side.right <= board.left + 1);
+      const L = c => { const f = /^color\(/.test(c), v = c.replace(/^color\(srgb/, '').match(/[\d.]+/g).map(Number).slice(0, 3).map(x => { x = f ? x : x / 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+      const CR = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+      const bgOf = el => { for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (c && !/rgba\(0, 0, 0, 0\)|transparent/.test(c) && !/, 0\)$/.test(c)) return c; } return 'rgb(255,255,255)'; };
+      const given = document.querySelector('.c.num:not(.bl)'), blank = document.querySelector('.c.num.bl'), op = document.querySelector('.c.op:not(.eq)');
+      blank.textContent = '88';
+      const crs = { given: CR(getComputedStyle(given).color, bgOf(given)), entered: CR(getComputedStyle(blank).color, bgOf(blank)), op: CR(getComputedStyle(op).color, bgOf(op)) };
+      blank.textContent = '';
+      return { board: [board.left, board.top, board.right, board.bottom].map(Math.round), vw, vh, fs, cell: Math.round(cell.width), small, low, ntl: document.querySelectorAll('#pad .tile, #tools .tl').length, ovl, crs };
+    }, mob);
+    if (m.board[0] < 0 || m.board[1] < 0 || m.board[2] > m.vw || m.board[3] > m.vh) fail(where, 'board outside the screen ' + m.board);
+    if (m.ovl) fail(where, 'board overlaps the input panel');
+    if (m.fs < (mob ? 15 : 24)) fail(where, `board digits ${m.fs}px`);
+    if (m.cell < 26) fail(where, `board cell ${m.cell}px`);
+    m.small.forEach(s => fail(where, 'tap target < 44px: ' + s));
+    if (mob && m.low) fail(where, `${m.low} input controls above the lower 45%`);
+    for (const k in m.crs) if (m.crs[k] < 4.5) fail(where, `contrast ${k} ${m.crs[k].toFixed(2)}`);
+    rows.push({ where, fs: m.fs, cell: m.cell, crs: Object.fromEntries(Object.entries(m.crs).map(([k, v]) => [k, +v.toFixed(1)])) });
+    if (SHOTS && lang === 'ja') await page.screenshot({ path: path.join(SHOTS, `play-${tag}-${skin}.png`) });
+    // keypad mode: same checks for the keys
+    await page.evaluate(() => document.querySelector('#tMode').click()); await page.waitForTimeout(300);
+    const k = await page.evaluate(() => { const r = e => e.getBoundingClientRect(); const b = r(document.querySelector('#board')), s = r(document.querySelector('#side')); return { small: [...document.querySelectorAll('#pad .tile')].filter(x => r(x).width < 44 || r(x).height < 44).length, low: [...document.querySelectorAll('#pad .tile')].filter(x => r(x).top < innerHeight * .55).length, ovl: !(b.bottom <= s.top + 1 || b.right <= s.left + 1 || s.right <= b.left + 1) }; });
+    if (k.small) fail(where, `keypad: ${k.small} keys < 44px`); if (mob && k.low) fail(where, 'keypad keys above the lower 45%'); if (k.ovl) fail(where, 'keypad: board overlaps');
+    await page.evaluate(() => document.querySelector('#tMode').click());
+    // ---- rules tour
+    await page.evaluate(() => MathCross.showView('home')); await page.evaluate(() => MathCross.openRules()); await page.waitForTimeout(500);
+    for (let p = 0; p < 7; p++) {
+      const t = await page.evaluate(() => { const d = document.querySelector('#dlg').getBoundingClientRect(), f = document.querySelector('#dlg .df').getBoundingClientRect(), tp = document.querySelector('#tPage'); const btn = [...document.querySelectorAll('#dlg .df .btn')].filter(b => !b.hidden && b.scrollWidth > b.clientWidth + 1).length; return { fit: d.top >= -1 && d.bottom <= innerHeight + 1 && f.bottom <= innerHeight + 1 && d.right <= innerWidth + 1, over: tp.scrollHeight > tp.clientHeight + 2, btn }; });
+      if (!t.fit) fail(where, `rules page ${p + 1}: dialog off screen`);
+      if (t.over) fail(where, `rules page ${p + 1}: text does not fit`);
+      if (t.btn) fail(where, `rules page ${p + 1}: footer label clipped`);
+      if (SHOTS && lang === 'ja' && skin === 'paper') await page.screenshot({ path: path.join(SHOTS, `rules${p + 1}-${tag}.png`) });
+      await page.evaluate(() => { const b = document.querySelector('#tNext'); if (b && !b.hidden) b.click(); }); await page.waitForTimeout(420);
+    }
+    await page.evaluate(() => { document.querySelector('#ov').hidden = true; });
+    // ---- input behaviour (once per screen)
+    if (lang === 'ja' && skin === 'paper') {
+      const r = await page.evaluate(async () => {
+        const out = {};
+        await MathCross.startStage(0, 0); await new Promise(z => setTimeout(z, 400));
+        const G = MathCross.G, d = () => G.debug();
+        const v0 = d().blanks[0]; document.querySelector(`.c.num[data-v="${v0}"]`).click();
+        const x0 = d().P.ans[v0]; const tile = [...document.querySelectorAll('#pad .tile')].find(b => +b.dataset.x === x0); tile.click();
+        out.tilePut = d().cur[v0] === x0; if (!out.tilePut) console.log('tilePut debug', JSON.stringify({ v0, x0, cur: d().cur, sel: d().sel, input: MathCross.S.set.input, memo: document.querySelector('#tMemo').classList.contains('on') })); out.advanced = d().sel !== v0 || d().blanks.length === 1;
+        document.querySelector('#tUndo').click(); out.undo = d().cur[v0] == null;
+        document.querySelector('#tMemo').click(); document.querySelector(`.c.num[data-v="${v0}"]`).click(); if (d().sel !== v0) document.querySelector(`.c.num[data-v="${v0}"]`).click();
+        document.querySelector('#pad .tile').click(); out.memo = !!document.querySelector(`.c.num[data-v="${v0}"] .mm`); document.querySelector('#tMemo').click();
+        document.querySelector('#tMode').click(); document.querySelector(`.c.num[data-v="${v0}"]`).click(); if (d().sel !== v0) document.querySelector(`.c.num[data-v="${v0}"]`).click();
+        String(x0).split('').forEach(ch => document.querySelector(`#pad .tile[data-k="${ch}"]`).click()); out.keypad = d().cur[v0] === x0;
+        document.querySelector('#pad .tile[data-k="bs"]').click(); out.backspace = d().cur[v0] === (x0 >= 10 ? Math.floor(x0 / 10) : null);
+        document.querySelector('#tMode').click();
+        const wrong = x0 + 1; document.querySelector(`.c.num[data-v="${v0}"]`).click(); if (d().sel !== v0) document.querySelector(`.c.num[data-v="${v0}"]`).click(); document.querySelector('#tMode').click(); String(wrong).split('').forEach(ch => document.querySelector(`#pad .tile[data-k="${ch}"]`).click()); document.querySelector('#tMode').click();
+        out.redOn = document.querySelector(`.c.num[data-v="${v0}"]`).classList.contains('bad');
+        MathCross.S.set.mist = false; G.redraw(); out.redOff = !document.querySelector(`.c.num[data-v="${v0}"]`).classList.contains('bad'); MathCross.S.set.mist = true; G.redraw();
+        document.querySelector('#tErase').click(); out.erase = d().cur[v0] == null;
+        const h0 = d().hints; document.querySelector('#tHint').click(); out.hint1 = !!document.querySelector('.hintc') && d().hints === h0 + 1;
+        const hv = d().sel; document.querySelector('#tHint').click(); out.hint2 = d().cur[hv] === d().P.ans[hv];
+        G.solveAll(); await new Promise(z => setTimeout(z, 1200)); out.result = !document.querySelector('#ov').hidden;
+        return out;
+      });
+      for (const kk in r) if (!r[kk]) fail(where, 'input check failed: ' + kk);
+      rows.push({ where: where + ' input', ...r });
+    }
+    if (errs.length) fail(where, 'page errors: ' + errs.slice(0, 3).join(' | '));
+    await ctx.close();
+  }
+  await browser.close();
+  rows.forEach(r => console.log(JSON.stringify(r)));
+  console.log(fails.length ? '\nFAIL ' + fails.length + '\n' + fails.join('\n') : '\nALL PASS');
+  process.exit(fails.length ? 1 : 0);
+})();
