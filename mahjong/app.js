@@ -2802,7 +2802,7 @@ if (CLASSIC) document.title = t('docTitle');   // (riichi/ has no home screen to
 function tilesNow() { MJTiles.reset(); ART.clear(); renderHome(); if (TB) { if (TB.shots) TB.shots.clear(); if (TB.refaces) TB.refaces(); } if (G && TB) try { refreshTable(); renderHand(); } catch (e) {} }   // (renderHand: the hand row too — in a lesson it is not drawn again by itself, and kept the stand-in faces, 2026-11-29)
 addEventListener('mjtiles-late', tilesNow);
 MJTiles.ready().then(tilesNow);   // (the tile faces from the 上海 sheets, 2026-11-14)   // (the tile faces from the 上海 sheets, 2026-11-14)
-document.fonts && document.fonts.load('800 40px "Shippori Mincho B1"', '一萬東南西北發中雀華').then(tilesNow);
+document.fonts && document.fonts.load('800 40px "Shippori Mincho B1"', '一萬東南西北發中雀華').then(tilesNow, tilesNow);   // (2026-12-01: also when the font file can't be fetched, e.g. fonts.gstatic.com blocked; the CSS is now on our own site, so the face is declared and the load can fail)
 renderHome(); homeEnter();
 cloudInit();
 if (CLASSIC) classicBoot();

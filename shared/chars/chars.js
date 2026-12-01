@@ -24,7 +24,7 @@
   'use strict';
   const RO = window.SharedCharsRoster || [], TX = window.SharedCharsText || { titles: {}, likes: {}, traits: {}, likeT: [] };
   const BASE = (() => { try { return new URL('./', document.currentScript.src).href; } catch (e) { return '../shared/chars/'; } })();
-  const V = 2;   // bump when the images are re-rendered
+  const V = 3;   // bump when the images are re-rendered (3: the felt v4 look, 2026-12-02)
   const RAR = ['N', 'R', 'SR', 'SSR', 'UR', 'SP'];
   const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
   const IDX = {}; RO.forEach((d, i) => { IDX[d.id] = i; });
