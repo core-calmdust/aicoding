@@ -433,6 +433,7 @@ GAMES に追加（store 含む）→ i18n.js に hist.<id>（歴史・雑学、1
   - 稼働中（2026-12-01〜）：Worker は `https://atlas-share.boardgameatlas.workers.dev`（Cloudflare のサブドメイン boardgameatlas、KV「atlas-share」、Turnstile はホスト名 core-calmdust.github.io）。share.js の `CFG` にそのURLと Turnstile のサイトキー（公開して良い値）。シークレットとAPIトークンは GitHub Secrets だけ（リポジトリには書かない）。止めるときは `CFG` を両方空にする。
   - リンクの準備中（Turnstile とアップロード、ふつう数秒）は、リンクを運ぶボタン（各SNS・共有する・テキストをコピー）を薄く点滅させて押せなくする。結果カードのリンクが返ったら有効に。Worker に届かないときは約10秒でゲームのページ（atlas/s/<id>.html）のまま有効にする（Cloudflare のチェックボックスが出ている間は待つ）。画像の保存・コピーはいつでも押せる。
   - share.js の `CFG`（Worker のURLと Turnstile のサイトキー）が空の間は何も送らず、シートも今までどおり。返事が来るまで・失敗したとき（無料枠の1日1,000件を使い切った等）はゲームごとのページのリンクのまま。
+- ひとこと（SNS・共有する・テキストをコピー）は「ゲーム名 — 結果 (補足)」のあとで改行し、次の行に「#世界のボドゲ大百科」（2026-12-01 ユーザー「本文と#以降に改行を入れてほしい」）。URLはその後ろ（X は同じ行、ほかは次の行）。
 - 文言は share.js の TX に14言語。保存データには何も足さない。
 
 ## オンライン対戦のアバター（2026-12-01）
