@@ -378,3 +378,8 @@ GAMES に追加（store 含む）→ i18n.js に hist.<id>（歴史・雑学、1
 - ポータル（atlas/）は og:image に `images/atlas/og-atlas.jpg`（1200×630、トップのヒーローを撮ったもの）。差し替えるときも同じ大きさで。
 - トップに載っている各ゲームのページは og:title・og:description・og:url・og:image（トップのカードの thumb と同じ画像）・`twitter:card`（summary_large_image）を持つ。新しいゲームを足すときも同じ一式を入れる。
 - AIの段階数などの数字は、トップの説明文（index.html の `KEY.desc`）を正とし、各ページの description・og と食い違わせない。AIの段階を増やしたら、トップの説明文と各ページの head を一緒に直す。
+
+## 今日の一問（ホーム、2026-12-01）
+- ホームの「ほんじつのゲーム」の下に1枚。全員同じ1問を、パズルのあるゲームから日替わりで出す（atlas/app.js dqGame。候補は atlas/puzzles.js の `AtlasPuzzles.dailyIds` のうち 3D の卓で解けるもの、五目並べは除く）。
+- 中身はそのゲーム自身の「今日のパズル」（フル版と同じ保存先）。タップでそのゲームの卓を開き、案内役が出題する。
+- 正解すると ¢50、7日連続ごとに +¢150。ホームを開いたときに受け取り（前日分も受け取れる）、`W.bonus` に足す。記録は `W.dq = { last, s, b }`（最後に受け取った日・連続日数・最高）。

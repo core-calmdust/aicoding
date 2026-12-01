@@ -3146,10 +3146,10 @@
   // full game lists them (pinned old / new versions), the daily picks
   const book = id => loadBook(id).then(B => ({ sets: B.sets(), data: B.data, problems: i => id === 'shogi' ? B.list(B.data.sets[i], B.stars()) : id === 'peg' ? B.data.themes[i].list : B.data.levels[i].puzzles, daily: w => dailyPick(id, w), LAST: B.LAST, DAILY: DAILY[id] }));
   // today's puzzle solved? (the card's ✓, 2026-11-13) — the full games' own daily stores
-  function done(id, which) {
-    const D = DAILY[id]; if (!D) return false; const k = D[which] || D.d1, o = store.get(k, null) || {}, today = ymd(new Date());
+  function done(id, which, date) {   // (date 'YYYY-MM-DD': that day's — the home's 今日の一問 claims yesterday's too, 2026-12-01)
+    const D = DAILY[id]; if (!D) return false; const k = D[which] || D.d1, o = store.get(k, null) || {}, today = date || ymd(new Date());
     if (id === 'peg' && which === 'd2') return !!(o.easy && o.easy[today]);
     return !!(o.days && o.days[today]);
   }
-  window.AtlasPuzzles = { has: id => !!G[id] && !G[id].noPz, start, G, sets: setsOf, cats: catsOf, book, done };   // (G: the guides — atlas/lessons3d.js too)
+  window.AtlasPuzzles = { has: id => !!G[id] && !G[id].noPz, start, G, sets: setsOf, cats: catsOf, book, done, dailyIds: Object.keys(DAILY) };   // (G: the guides — atlas/lessons3d.js too)
 })();
