@@ -12,7 +12,7 @@ const THEMES = ['leaf', 'sakura', 'ocean', 'sumi', 'citrus', 'night'];
   for (const [nm, w, h, mob] of SIZES) for (const th of THEMES) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: mob ? 2 : 1, isMobile: mob, hasTouch: mob }), p = await ctx.newPage();
     await p.addInitScript(th => { if (!sessionStorage.getItem('i')) { sessionStorage.setItem('i', 1); localStorage.setItem('aicoding-hitofude', JSON.stringify({ theme: th })); } }, th);
-    await p.goto(base + 'hitofude/', { waitUntil: 'networkidle' }); await p.waitForTimeout(500);
+    await p.goto(base + 'hitofude/', { waitUntil: 'networkidle' }); await p.addStyleTag({ content: '.tabpill{transition:none!important}' }); await p.waitForTimeout(500);
     for (const tab of ['daily', 'stages', 'rec']) {
       await p.evaluate(k => document.querySelector(`#tabs button[data-t="${k}"]`).click(), tab); await p.waitForTimeout(800);
       const r = await p.evaluate(() => { const R = e => { const b = e.getBoundingClientRect(); return { l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), b: Math.round(b.bottom), w: Math.round(b.width) }; };
@@ -25,7 +25,7 @@ const THEMES = ['leaf', 'sakura', 'ocean', 'sumi', 'citrus', 'night'];
       if (!mob || r.vw > 760) {
         if (Math.abs(r.tabs.l - r.prof.l) > 1 || Math.abs(r.tabs.r - r.prof.r) > 1) bad.push(`${nm} ${th} ${tab}: tabs ${r.tabs.l}-${r.tabs.r} vs profile ${r.prof.l}-${r.prof.r}`);
         if (Math.abs(r.tabs.l - r.cardL) > 1 || Math.abs(r.tabs.r - r.cardR) > 1) bad.push(`${nm} ${th} ${tab}: tabs ${r.tabs.l}-${r.tabs.r} vs cards ${r.cardL}-${r.cardR}`);
-        if (r.pill && (Math.abs(r.pill.l - r.on.l) > 1 || Math.abs(r.pill.w - r.on.w) > 1)) bad.push(`${nm} ${th} ${tab}: pill not under the chosen tab`);
+        if (r.pill && (Math.abs(r.pill.l - r.on.l) > 1 || Math.abs(r.pill.w - r.on.w) > 1)) bad.push(`${nm} ${th} ${tab}: pill not under the chosen tab ${JSON.stringify(r.pill)} ${JSON.stringify(r.on)}`);
       } else {
         if (r.tabs.l !== 0 || r.tabs.r !== r.vw || r.tabs.b !== r.vh) bad.push(`${nm} ${th} ${tab}: bottom bar ${JSON.stringify(r.tabs)} (vw ${r.vw}, vh ${r.vh})`);
       }

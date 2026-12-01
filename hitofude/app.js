@@ -82,6 +82,10 @@ function renderHome() {
   if (!curTab) curTab = fresh ? 'stages' : (DB.tab || 'daily');
   setTab(curTab, true);
 }
+// the pill follows its tab when the tab's size changes (web fonts arriving, language, window size)
+function placePill() { const b = $(`#tabs button[data-t="${curTab}"]`), pill = $('#tabs .tabpill'); if (b && pill) { pill.style.width = b.offsetWidth + 'px'; pill.style.transform = `translateX(${b.offsetLeft}px)`; } }
+if (window.ResizeObserver) addEventListener('DOMContentLoaded', () => { const tb = document.getElementById('tabs'); if (tb) { const ro = new ResizeObserver(placePill); tb.querySelectorAll('button').forEach(x => ro.observe(x)); } });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => placePill());
 function setTab(k, quiet) {
   curTab = k; if (DB.tab !== k) { DB.tab = k; save(); }
   $$('#tabs button').forEach(b => { const on = b.dataset.t === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
