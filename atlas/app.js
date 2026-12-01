@@ -2087,7 +2087,7 @@
           TB.hide();
           const head = res.solo ? (res.win ? '🎉 ' : '') + res.title : res.pvp ? (res.draw ? t('res.draw') : '🎉 ' + (res.winnerText || res.score || '')) : (res.win ? '🎉 ' : '') + t(res.draw ? 'res.draw' : res.win ? 'res.win' : 'res.lose');
           $('endc').innerHTML = `<h3>${esc(head)}</h3>${res.score && !(res.pvp && !res.winnerText && !res.draw) ? `<div class="sc">${esc(res.score)}</div>` : ''}${res.best ? `<div class="gnote gbest">${esc(res.best).replace(/\n/g, '<br>')}</div>` : ''}${res.goal ? `<div class="gnote ggoal">${esc(res.goal).replace(/\n/g, '<br>')}</div>` : ''}${res.online && res.why ? `<div class="gnote">${esc(res.why)}</div>` : ''}${res.pvp || res.solo || res.online ? '' : `<div class="gnote">Lv.${res.level}</div>`}${res.online && res.rated ? '<div class="rtres" id="olRt"><b>…</b></div>' : ''}${rtX ? `<div class="rtres"><b>R ${rtX.old} → ${rtX.now}</b><i class="${rtX.d >= 0 ? 'up' : 'dn'}">${rtX.d >= 0 ? '+' : '−'}${Math.abs(rtX.d)}</i></div>` : ''}
-            <div class="eacts${res.next ? ' e3' : ''}" style="display:flex;gap:10px;flex-wrap:nowrap;justify-content:center"><button class="btn ghost" id="eBack">${t('bv.quit')}</button><button class="btn${res.again && res.again.cls ? ' ' + res.again.cls : ''}" id="eAgain">${res.again ? esc(res.again.label) : t('bv.again')}</button>${res.next ? `<button class="btn" id="eNext">${esc(res.next.label)} ▶</button>` : ''}</div>`;
+            <div class="eacts${res.next ? ' e3' : ''}" style="display:flex;gap:10px;flex-wrap:nowrap;justify-content:center"><button class="btn ghost" id="eBack">${t('bv.quit')}</button><button class="btn${res.again && res.again.cls ? ' ' + res.again.cls : ''}" id="eAgain">${res.again ? esc(res.again.label) : t('bv.again')}</button>${res.next ? `<button class="btn" id="eNext">${esc(res.next.label)} ▶</button>` : ''}</div>${window.AtlasShare ? `<div class="eshr">${AtlasShare.btn()}</div>` : ''}`;
           $('endc').classList.add('on'); if (res.win || (res.pvp && !res.draw)) confetti(120);
           if (res.online && res.rated && res.rt) res.rt.then(x => { const el = $('olRt'); if (!el || session !== sess) return; if (x && x.rated && typeof x.now === 'number') { const d = x.now - x.old; el.innerHTML = `<b>R ${x.old} → ${x.now}</b><i class="${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '+' : '−'}${Math.abs(d)}</i>`; } else el.innerHTML = `<small>${esc(window.OnlineSec ? OnlineSec.msg(x && x.note || 'void') : '')}</small>`; }).catch(() => {});   // (the settlement: shared/onlinesec.js — both reports, then the rating)
           try { SFX[res.draw ? 'draw' : res.win || res.pvp ? 'win' : res.solo ? 'draw' : 'lose'](); } catch (e) {}   // (respects the sound setting)
@@ -2097,6 +2097,11 @@
           $('eAgain').onclick = () => { if (res.again) res.again.go(restart); else restart(); };   // (res.again: the adapter's own second button — 上海's stages: マップへ opens the star map, which restarts with the stage picked there)
           if (res.next && $('eNext')) $('eNext').onclick = () => { stopSession(); Table3D.show(g.id); res.next.go(); setTimeout(() => startPlay(lastKind), 50); };   // (上海's stages: 次のステージ)
           $('eBack').onclick = () => openBoard(g.id);
+          { const sb = $('endc').querySelector('.shbtn'); if (sb) sb.onclick = () => {   // 結果のシェア: the card's line under the result — the opponent, then the score
+            const plain = v => String(v || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(), nm = !res.solo && !res.pvp && !res.online && ad.levelInfo ? lvNm(lvInfo(ad, g.id, res.level || level, lang), res.level || level, lang, ad.levels) : '';
+            const opp = res.online ? (res.opp ? 'vs ' + res.opp : '') : res.pvp || res.solo ? '' : 'AI Lv.' + (res.level || level) + (nm ? ' ' + nm : '');
+            AtlasShare.open({ color: g.color, pic: artSrc(g), game: gname(g), head: head.replace(/^🎉\s*/, '') + (res.win || (res.pvp && !res.draw) ? ' 🎉' : ''),
+              sub: [opp, plain(res.score)].filter(Boolean).join(' · ').slice(0, 60), tag: res.online ? t('bv.online') : res.pvp ? t('bv.m.pvp') : res.solo ? '' : pmode === 'rated' ? t('bv.m.rated') : t('bv.m.vs'), path: '#games/' + g.id }); }; }
           welcome();
         }, 900);
       } });
@@ -2331,7 +2336,7 @@
     if (MXG[g.id]) { pref[g.id + ':mode'] = 'puzzle'; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (e) {} }   // (back from it: the card opens on this tab)
     $('bv').classList.add('playing', 'rules'); $('endc').classList.remove('on');
     session = AtlasPuzzles.start({ id: g.id, el: $('gl'), Table3D, lang, t, panel: $('bv'), adapter: Atlas3D[g.id], onExit: () => openBoard(g.id),
-      daily: o.daily, pick: o.pick, onList: () => puzzleSheet(g), dailyTitle: w => g.id === 'peg' ? t('bv.pz.dc') + (w === 'd2' ? ' EASY' : '') : t(g.id !== 'shogi' ? 'bv.pz.dc' : w === 'd2' ? 'bv.pz.d2' : 'bv.pz.d1') });
+      daily: o.daily, pick: o.pick, onList: () => puzzleSheet(g), shareLabel: window.AtlasShare && (AtlasShare.TX[lang] || AtlasShare.TX.en).share, share: window.AtlasShare && (x => AtlasShare.open({ color: g.color, pic: artSrc(g), game: gname(g), head: (AtlasShare.TX[lang] || AtlasShare.TX.en).pzOk + ' ' + '★'.repeat(x.stars || 0), sub: x.title, tag: t('pg.pz'), path: '#games/' + g.id })), dailyTitle: w => g.id === 'peg' ? t('bv.pz.dc') + (w === 'd2' ? ' EASY' : '') : t(g.id !== 'shogi' ? 'bv.pz.dc' : w === 'd2' ? 'bv.pz.d2' : 'bv.pz.d1') });
     if (session.panel && window.ResizeObserver) new ResizeObserver(fitStage).observe(session.panel);
     fitStage(); Table3D.play(true);
   }
@@ -3026,7 +3031,8 @@
     return `<button class="cap c${r.rar}" data-i="${i}" aria-label="${t('g.tap')}"><span class="in"><span class="f"></span><span class="b">${r.dup ? `<span class="dp">¢${t('g.refund', { n: r.refund })}</span>` : `<span class="nw">${t('g.new')}</span>`}${ART.svg(r.id, 80)}<span class="rr">${ART.RAR[r.rar]}</span><span class="n">${esc(iname(it))}</span></span></span></button>`; };
   function resultSheet(res, n, cost, opened, onClose) {
     openSheet(`<h3>${t('g.h')}</h3><div class="res ${n === 1 ? 'one' : ''}">${res.map(capHtml).join('')}</div>
-      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn ghost" id="gClose">${t('g.close')}</button><button class="btn sky" id="gAgain" ${C.balance < cost ? 'disabled' : ''}>${t('g.again')}</button></div>`, opened ? 'gres' : '', onClose);
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn ghost" id="gClose">${t('g.close')}</button><button class="btn sky" id="gAgain" ${C.balance < cost ? 'disabled' : ''}>${t('g.again')}</button></div>${window.AtlasShare ? `<div class="eshr">${AtlasShare.btn()}</div>` : ''}`, opened ? 'gres' : '', onClose);
+    { const sb = $('sheet').querySelector('.shbtn'); if (sb) sb.onclick = () => AtlasShare.open({ color: '#8a5cf0', head: (AtlasShare.TX[lang] || AtlasShare.TX.en).gacha, items: res.slice().sort((a, b) => b.rar - a.rar).map(r => [ART.svg(r.id, 160), ART.RAR[r.rar]]), path: '' }); }
     const caps = [...document.querySelectorAll('.cap')];
     const openCap = c => { if (c.classList.contains('open')) return; c.classList.add('open'); const r = res[+c.dataset.i]; if (r.rar >= 3) confetti(r.rar === 4 ? 160 : 70); };
     if (opened) { caps.forEach((c, i) => { c.classList.add('open'); c.style.animationDelay = i * 40 + 'ms'; }); const top = Math.max(...res.map(r => r.rar)); if (top >= 3) confetti(top === 4 ? 160 : 90); }   // the machine already played the pop + shimmer
@@ -3511,6 +3517,9 @@
   if (window.AtlasStamps) AtlasStamps.init(Object.assign({}, msCtx, { go: (k, r) => { if (r && window.AtlasMap && AtlasMap.region) AtlasMap.region(r); go(k); } }));
   // はじめての10ゲーム (atlas/first10.js): the same ctx, and a game's rules tour
   if (window.AtlasFirst) AtlasFirst.init(Object.assign({}, msCtx, { rules: id => rulesGo(id, false), hasRules: hasRulesTour }));
+  // 結果のシェア (atlas/share.js, 2026-12-01): the share card's player (avatar · name) and the site's address (the page's og:url)
+  if (window.AtlasShare) { const og = document.querySelector('meta[property="og:url"]'), base = og && og.content || location.origin + location.pathname;
+    AtlasShare.init({ lang: () => lang, t, toast, avatar: sz => ART.avatar(W.av, sz), name: () => W.name, url: p => base + (p || '') }); }
   { const dt = document.querySelector('#pg-dress .dtop');   // きせかえの上の段: a backing only while it is stuck under the header
     if (dt) { const chk = () => { const top = parseFloat(getComputedStyle(dt).top) || 0; dt.classList.toggle('stuck', dt.offsetParent !== null && dt.getBoundingClientRect().top <= top + .5 && scrollY > 4); };
       addEventListener('scroll', chk, { passive: true }); addEventListener('resize', chk); } }
