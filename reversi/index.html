@@ -1887,7 +1887,12 @@ function save() {
 }
 
 // ====================================================================== engine workers
-let weights = null, weightsReady;
+// (2026-12-01) the weights (weights.bin.gz, 12.8 MB) are read once the page has loaded (idle), or at once when the engine is first
+// needed — no longer while the page itself loads. With the browser's data saver on, only when needed.
+// loadWeights(): start (once) and wait; onWeights(cb): be told when they have come (or failed), without starting them.
+let weights = null, weightsP = null, weightsDone = false;
+const weightsWait = [];
+const onWeights = cb => { if (weightsDone) cb(weights); else weightsWait.push(cb); };
 const NPHASE_DEFAULT = 12;
 // (weights.pk.bin.gz, 2026-11-15 to 2026-11-23: a packed copy of the v4 weights. The v5 file, weights.bin.gz, is packed in itself — engine.js decodeV5 — and is read as it is; rvUnpack is no longer called)
 function rvUnpack(buf) {
@@ -1898,7 +1903,7 @@ function rvUnpack(buf) {
   for (let i = per; i < n; i++) w[i] = (w[i] + w[i - per]) << 16 >> 16;
   return { buffer: w.buffer, nphase: nph };
 }
-weightsReady = (async () => {
+function loadWeights() { return weightsP || (weightsP = (async () => {
   try {
     const res = await fetch('weights.bin.gz?v=5');
     if (!res.ok) throw new Error('no weights');
@@ -1912,16 +1917,22 @@ weightsReady = (async () => {
     const meta = await fetch('weights.json').then(r => r.json()).catch(() => ({ nphase: NPHASE_DEFAULT }));
     weights = { buffer: buf, nphase: meta.nphase };
   } catch (e) { console.warn('pattern weights unavailable, using fallback evaluator', e); }
+  weightsDone = true; weightsWait.splice(0).forEach(cb => cb(weights));
   return weights;
-})();
+})()); }
+{ const nc = navigator.connection, go = () => (window.requestIdleCallback ? requestIdleCallback(() => loadWeights(), { timeout: 2000 }) : setTimeout(loadWeights, 300));
+  if (!(nc && nc.saveData)) { if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true }); } }
 
 let book = null;
 const bookReady = fetch('book.bin?v=3').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null).then(b => (book = b));   // (the opening book: tools/book-gen.js; each worker decodes it, engine.js decodeBook)
 function makeWorker(onmsg) {
   const w = new Worker('engine.js?v=77');
   w.onmessage = onmsg;
-  const send = wt => { if (wt) w.postMessage({ type: 'weights', buffer: wt.buffer.slice(0), nphase: wt.nphase }); };
-  if (weights) send(weights); else weightsReady.then(send);
+  // a search asked for before the weights have come waits for them (and starts them): it would play with the fallback evaluator
+  const post = w.postMessage.bind(w);
+  let held = weightsDone ? null : [];
+  w.postMessage = m => { if (held && m && m.type !== 'book') { held.push(m); loadWeights(); } else post(m); };
+  onWeights(wt => { if (wt) post({ type: 'weights', buffer: wt.buffer.slice(0), nphase: wt.nphase }); const q = held; held = null; if (q) q.forEach(post); });
   if (book) w.postMessage({ type: 'book', book }); else bookReady.then(b => { if (b) w.postMessage({ type: 'book', book: b }); });
   return w;
 }
@@ -1960,7 +1971,7 @@ const MTP = window.MTEngine ? MTEngine.use({
   imports: mem => ({ env: { memory: mem, now: () => Date.now() } }),
   after: async (X, mem, ws) => {
     if (X.w_defer) X.w_defer(); X.init();   // (the tables in the shared memory, once; w_defer: the weights get memory of their size when they come — engine.c w_alloc)
-    const wt = await weightsReady, bk = await bookReady;
+    const wt = await loadWeights(), bk = await bookReady;
     ws.forEach(w => { if (wt) w.postMessage({ type: 'weights', buffer: wt.buffer.slice(0), nphase: wt.nphase }); if (bk) w.postMessage({ type: 'book', book: bk }); });
   },
   help: m => { const o = m.opts || {}, L = o.cfg ? { exact: o.cfg.exact, wld: o.cfg.wld || o.cfg.exact + 2 } : MT_CFG[o.level], ex = L ? L.exact : o.exact || 18;   // (o.cfg: PRO mode)
@@ -2462,7 +2473,7 @@ async function schedule(animInfo) {
     const color = p.toMove;
     setStatus(color, t('thinking'), true);
     const t0 = performance.now();
-    await weightsReady;
+    await loadWeights();
     if (token !== busyToken) return;
     const lv = levelFor(color), [cb, cw] = counts(p.cells), pc = proCfg(lv, color);   // pc: PRO mode (a level of its own)
     const usePar = !pc && NPAR >= 2 && PAR_LEVELS[lv] && 64 - cb - cw <= 45 && legalMoves(p.cells, color).length > 1;
@@ -4549,7 +4560,7 @@ async function runReview() {
   rvCancel(); busyToken++; cancelAI(); cancelAna();
   const todo = [];
   for (let i = 0; i < positions.length - 1; i++) { const p = positions[i]; if (p.toMove && legalMoves(p.cells, p.toMove).length > 1) todo.push(i); else positions[i + 1].q = null; }
-  await weightsReady;
+  await loadWeights();
   const ws = []; for (let k = 0; k < RV_WORKERS; k++) ws.push(makeWorker(() => {}));
   const run = rvRun = { ws, done: 0, total: todo.length, game: positions, n: positions.length };
   rvOpen = true; positions[0].rv = 0; renderReview();
