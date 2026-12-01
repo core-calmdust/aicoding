@@ -631,11 +631,24 @@ html.hand-on,html.hand-on body,html.hand-on body *{-webkit-user-select:none;user
 .wk .wkf em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:26px;font-weight:900;color:#1ea36c}
 .wk .wkf.got img{opacity:.55}
 .dq:hover .dqi img{transform:scale(1.06) rotate(-4deg);transition:transform .2s}
+/* ホームの整理 (2026-12-01 ユーザー「トップがごちゃごちゃ → スマートに」): 今日の一問 and 今週のゲーム share one card — side by side on a
+   wide screen, one row each on a phone (a hairline between); the card hides when both are hidden */
+.chal{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));margin-top:16px;padding:0;overflow:hidden;background:#fff}
+.chal:not(:has(> .dq:not([hidden]))){display:none}
+.chal > .dq{margin:0;border-radius:0;box-shadow:none;background:transparent;padding:12px 16px 12px 12px;min-width:0}
+.chal > .dq:not([hidden]) ~ .dq:not([hidden]){border-inline-start:2px solid #f1e8d6}
+@media (hover:hover){.chal > .dq:hover{background:color-mix(in srgb,var(--c) 6%,#fff)}}
+.chal .dq small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @media (max-width:760px){
   .dq{margin-top:12px;gap:10px;padding:8px 12px 8px 8px;border-radius:20px}
   .dq .dqi{width:54px;height:54px;border-radius:14px}.dq .dqi img{width:50px;height:50px}
   .dq b{font-size:17px}.dq small{font-size:13px}
   .wk .wkf{width:54px;height:54px}
+  .chal{grid-template-columns:minmax(0,1fr);margin-top:12px;border-radius:22px}
+  .chal > .dq{padding:10px 12px 10px 10px}
+  .chal > .dq:not([hidden]) ~ .dq:not([hidden]){border-inline-start:0;border-top:2px solid #f1e8d6}
+  .chal .dq b{font-size:16.5px}.chal .dq small{font-size:12.5px;line-height:1.4}
+  .chal .wk .dqs.wl{display:none}   /* (a phone: the days left are in the weekly tab) */
 }
 .today{--c:#ff5d5d;display:flex;align-items:stretch;padding:0;border:0;text-align:start;cursor:default;overflow:visible;border-radius:28px;background:#fff;color:inherit;
   box-shadow:0 6px 0 color-mix(in srgb,var(--c) 55%,#3a2a10),0 18px 30px -16px rgba(80,40,0,.5);transition:transform .18s cubic-bezier(.3,1.6,.5,1)}
@@ -706,19 +719,20 @@ html.hand-on,html.hand-on body,html.hand-on body *{-webkit-user-select:none;user
 .gift-sk .rar{position:absolute;left:8px;top:8px}.gift-sk figcaption{margin-top:7px;font-size:13px;font-weight:900;color:var(--ink)}
 .gift-b{display:flex;gap:10px;justify-content:center;margin-top:16px}
   /* 最近遊んだゲーム (2026-12-01): a slim row on top of the home — small icon + name, one tap back to that board */
-  .recent{margin-top:18px;padding:12px 16px 14px}
+  .recent{margin-top:16px;padding:8px 10px 8px 16px;display:flex;align-items:center;gap:14px}
   .recent[hidden]{display:none}
-  .rch{margin:0 0 10px;display:flex;align-items:center;gap:8px;font:700 16px var(--round);color:var(--ink)}
+  .rch{flex:none;margin:0;display:flex;align-items:center;gap:7px;font:700 14.5px var(--round);color:var(--ink2);white-space:nowrap}
   .rch svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;opacity:.65}
-  .rcl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
-  .rci{display:flex;align-items:center;gap:8px;min-width:0;padding:6px 8px 6px 6px;border:2px solid var(--line);border-radius:16px;background:#fff;cursor:pointer;text-align:start;font:inherit;color:var(--ink);transition:transform .15s,border-color .15s}
+  .rcl{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:8px;height:48px;overflow:hidden}   /* (as many whole chips as fit on one line; the rest wrap out of sight) */
+  .rci{flex:none;display:flex;align-items:center;gap:6px;min-width:0;max-width:16em;height:48px;padding:3px 14px 3px 4px;border:2px solid var(--line);border-radius:99px;background:#fff;cursor:pointer;text-align:start;font:inherit;color:var(--ink);transition:transform .15s,border-color .15s}
   .rci:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--c) 45%,#fff)}
-  .rci .art{flex:none;width:48px;height:48px;display:grid;place-items:center}
+  .rci .art{flex:none;width:40px;height:40px;display:grid;place-items:center}
   .rci .art img{width:100%;height:100%;object-fit:contain}
-  .rci .n{flex:1;min-width:0;font-size:14.5px;font-weight:900;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-  .rci .go{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:.35}
-  @media (max-width:1100px){.rcl{grid-template-columns:repeat(3,minmax(0,1fr))}}
-  @media (max-width:760px){.recent{margin:14px 0 30px;padding:12px 12px 12px}.rch{font-size:15px;margin-bottom:8px}.rcl{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rci .art{width:44px;height:44px}.rci .n{font-size:14px}}
+  .rci .n{flex:1;min-width:0;font-size:14px;font-weight:900;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rci .go{display:none}
+  @media (max-width:760px){.recent{margin:12px 0 30px;padding:8px 0 8px 12px;gap:10px}.rch span{display:none}.rch svg{width:20px;height:20px}
+    .rcl{flex-wrap:nowrap;height:auto;gap:6px;overflow-x:auto;scrollbar-width:none;padding-inline-end:12px;scroll-snap-type:x proximity}.rcl::-webkit-scrollbar{display:none}
+    .rci{height:42px;max-width:none;padding-inline-end:12px;scroll-snap-align:start}.rci .art{width:34px;height:34px}.rci .n{font-size:13.5px}}
   /* the one welcome popup (2026-12-01): first visit (name) / several presents at once */
   .lbs.wls{overflow:auto}
   .lbp.wl .lb-sky{height:172px}
@@ -2525,8 +2539,7 @@ html.bv-on:not(#_) .msbtn,html.rec-on:not(#_) .msbtn,html[data-pg=museum]:not(#_
       <div class="card prof" id="prof"></div>
       <div class="card today" id="today" role="group"></div>
     </div>
-    <button type="button" class="card dq" id="dq" hidden></button>
-    <button type="button" class="card dq wk" id="wk" hidden></button>
+    <div class="card chal" id="chal"><button type="button" class="dq" id="dq" hidden></button><button type="button" class="dq wk" id="wk" hidden></button></div>
     <h2 class="h" id="hUpd"></h2>
     <div class="updwrap"><div class="updrow" id="updRow"></div><button type="button" class="updnav prev" id="updPrev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button><button type="button" class="updnav next" id="updNext" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
     <h2 class="h" id="hIcons"></h2>
@@ -2707,7 +2720,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   mo = new MutationObserver(sync); mo.observe(document.body, { childList: true }); sync(); window.__pgState = sync; })();
 </script>
 <script src="museum/mu-games.js?v=3"></script>
-<script src="app.js?v=533"></script>
+<script src="app.js?v=534"></script>
 <script src="../shared/praline-badge.js?v=9" data-portal defer></script>
 <script>/* the portal's offline cache (sw.js) */ if ('serviceWorker' in navigator) addEventListener('load', () => setTimeout(() => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => { if (r.active) r.active.postMessage({ type: 'warm', urls: performance.getEntriesByType('resource').map(x => x.name).filter(u => u.startsWith(location.origin) && /[?&]v=/.test(u)) }); }).catch(() => {}), 3000), { once: true });</script>
 </body>

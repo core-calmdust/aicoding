@@ -760,9 +760,9 @@
   function recentPush(id) { if (!A_.GAMES.some(g => g.id === id)) return; const a = [id, ...recentGet().filter(x => x !== id)].slice(0, 8); try { localStorage.setItem(RECENT, JSON.stringify(a)); } catch (e) {} }
   function renderRecent() {
     const el = $('recent'); if (!el) return;
-    const list = recentGet().slice(0, isPhone() ? 4 : 6).map(id => A_.GAMES.find(g => g.id === id));
+    const list = recentGet().slice(0, isPhone() ? 8 : 6).map(id => A_.GAMES.find(g => g.id === id));   // (a phone: one row that scrolls sideways)
     el.hidden = !list.length; if (!list.length) { el.innerHTML = ''; return; }
-    el.innerHTML = `<h3 class="rch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>${esc(t('rc.h'))}</h3>
+    el.innerHTML = `<h3 class="rch" title="${esc(t('rc.h'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>${esc(t('rc.h'))}</span></h3>
       <div class="rcl">${list.map(g => `<button class="rci" data-g="${g.id}" style="--c:${g.color}"><span class="art">${artImg(g)}</span><span class="n">${esc(gname(g))}</span><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`).join('')}</div>`;
     el.querySelectorAll('[data-g]').forEach(b => { b.onclick = () => flyOpen(b.dataset.g, b.querySelector('img')); });
   }
