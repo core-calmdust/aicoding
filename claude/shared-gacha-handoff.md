@@ -22,7 +22,8 @@ SC.setIcon(i);                  // アイコンを選んだ（3作共通）
 ```
 - 抽選の枠：`SC.pool('N'|'R'|'SR'|'SSR'|'UR')`（SP と図鑑から外したキャラを除く）。確率・10回の SR 以上確定・値段・かぶりの払い戻しは、まいにち数独と同じ（担当Lの共有の定数ファイルが入っていればそれ）。
 - かぶりの判定は `SC.view().ch[i] > 0`。
-- 自分の保存（`aicoding-hitofude`）にキャラを持たない。ほかのタブで台帳・数独の保存が変わったら storage イベントで表示を更新する（キー `SC.LEDGER`・`SC.SAVE`）。
+- 自分の保存（`aicoding-hitofude`）にキャラを持たない。ほかのタブで台帳・数独の保存が変わったら storage イベントで表示を更新する（判定は `SC.isLedgerKey(e.key)`・`e.key === SC.SAVE`。台帳は追記専用＝1回ごとに別のキーなので、`e.key === SC.LEDGER` では拾えない）。
+- **値段・払い戻し・報酬・初回10連無料は `shared/gacha-econ.js`（`window.AtlasGachaEcon`）**。使い方は `claude/everyday-sudoku-economy.md`：`GE.COST`・`GE.COST10`・`GE.DUP_REFUND[r]`・`GE.ACH_REW[tier]`・`GE.COMPLETE_REW[r]`・`GE.rankRew(順位)`・`GE.STAMP`・`GE.streakBonus(日数)`、初回10連無料は `GE.free10.available(S)`／`GE.free10.use(S)`（抽選の前に記録して保存）。
 
 ## 絵と名前
 - `SC.img(i, { bust: true })`：顔の寄り（アイコン・ランキング）。`SC.img(i)`：全身（ガチャの結果・図鑑の詳細）。`SC.silhouette(i)`：持っていないキャラ（CSS `img.sci.sil{filter:brightness(0);opacity:.16}` を入れる）。

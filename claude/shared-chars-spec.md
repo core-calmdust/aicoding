@@ -31,7 +31,7 @@
 | `D.set.skin` | 着ているスキン（段階3） |
 | `D.mig2` | 旧キャラの払い戻しの記録 `{ at, coins, n, rows: { N: [体数, コイン], … }, gift, seen }` |
 
-ほかの2作はこの保存に書かない。台帳 `atlas-sudoku-ledger` に書き、まいにち数独が読み込み時・タブに戻ったとき・storage イベントで自分の保存に足し込む（`takeLedger` → `SharedChars.applyLedger`）：
+ほかの2作はこの保存に書かない。台帳に書き（**2026-12-01 から追記専用**：1回の変更ごとに別のキー `atlas-sudoku-ledger:<時刻>-<乱数>`。書く側は読んで書き戻さない。まいにち数独は各キーを1回だけ読んで消す。旧来の1つのキー `atlas-sudoku-ledger` も読む。2つのタブが並行に動くと、1つのキーの読み書きでは消費が二重に数えられることがあった＝実測。`SharedChars.ledger()` は未処理分の合計、`takeLedger()` は数独側の取り込み、`isLedgerKey(k)` は storage イベントの判定）、まいにち数独が読み込み時・タブに戻ったとき・storage イベントで自分の保存に足し込む（`takeLedger` → `SharedChars.applyLedger`）：
 
 | 台帳 | 意味 |
 |---|---|

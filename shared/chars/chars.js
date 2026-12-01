@@ -90,8 +90,27 @@
   /* ---------- the ledger (written by the games other than まいにち数独) ---------- */
   const SAVE = 'mainichi-sudoku-v1', LEDGER = 'atlas-sudoku-ledger';
   const rd = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
-  function ledger() { const L = rd(LEDGER); return L && typeof L === 'object' ? L : {}; }
-  function writeLedger(f) { const L = ledger(); f(L); L.at = Date.now(); try { localStorage.setItem(LEDGER, JSON.stringify(L)); } catch (e) {} }
+  /* The ledger is append-only (2026-12-01, gacha-econ): every write is its own key 'atlas-sudoku-ledger:<time>-<random>' holding
+     only that change; まいにち数独 takes (reads + removes) each key once. Writers never read-modify-write a shared key, so a
+     sudoku tab taking the ledger in the middle of two writes (tabs run in parallel) can't make a change count twice — the old
+     single key could (measured: a pull's spend was taken twice). The old single key is still read and taken. */
+  const LPFX = LEDGER + ':';
+  const isLedgerKey = k => k === LEDGER || (typeof k === 'string' && k.startsWith(LPFX));
+  function ledgerKeys() { const ks = []; if (typeof localStorage.key !== 'function') return localStorage.getItem(LEDGER) != null ? [LEDGER] : ks; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (isLedgerKey(k)) ks.push(k); } } catch (e) {} return ks.sort(); }
+  // add one entry into a running total (numbers and character counts add up; the latest icon / skin / name wins)
+  function addEntry(out, L) {
+    for (const k of ['earn', 'spend', 'refund']) if (L[k]) out[k] = (out[k] | 0) + nn(L[k]);
+    for (const m of ['ch', 'icons']) for (const id in (L[m] || {})) { out[m] = out[m] || {}; out[m][id] = (out[m][id] | 0) + nn(L[m][id]); }
+    for (const id in (L.chMax || {})) { out.chMax = out.chMax || {}; out.chMax[id] = Math.max(out.chMax[id] | 0, nn(L.chMax[id])); }
+    for (const k in (L.sk || {})) if (L.sk[k]) { out.sk = out.sk || {}; out.sk[k] = 1; }
+    for (const k of ['icon2', 'skin', 'name', 'icon']) if (L[k] != null) out[k] = L[k];
+    return out;
+  }
+  function ledger() { const out = {}; for (const k of ledgerKeys()) { const L = rd(k); if (L && typeof L === 'object') addEntry(out, L); } return out; }
+  // the sudoku side: read and remove every pending entry, oldest first, and return their sum (null if none)
+  function takeLedger() { const ks = ledgerKeys(); if (!ks.length) return null; const out = {}; for (const k of ks) { const L = rd(k); try { localStorage.removeItem(k); } catch (e) {} if (L && typeof L === 'object') addEntry(out, L); } return out; }
+  let lseq = 0;
+  function writeLedger(f) { const L = {}; f(L); L.at = Date.now(); const k = LPFX + Date.now().toString(36) + '-' + (++lseq).toString(36) + Math.random().toString(36).slice(2, 7); try { localStorage.setItem(k, JSON.stringify(L)); } catch (e) {} }
   const nn = v => Math.max(0, Math.floor(+v || 0));
   /* fold a ledger into a sudoku save (まいにち数独's takeLedger; also view()) */
   function applyLedger(D, L) {
@@ -125,6 +144,6 @@
     list: RO, COUNT: RO.length, RAR, LANGS, V, BASE,
     ok, rarity, name, title, desc, img, silhouette, byRarity, pool, num, fromNum, has, index, id: i => ok(i) ? RO[i].id : '',
     OLD_RAR, REFUND, oldRefund, migrate, STARTERS, GIFT,
-    SAVE, LEDGER, ledger, writeLedger, applyLedger, view, ownedCount, grant, setIcon,
+    SAVE, LEDGER, isLedgerKey, ledger, takeLedger, writeLedger, applyLedger, view, ownedCount, grant, setIcon,
   };
 })();
