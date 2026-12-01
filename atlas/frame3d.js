@@ -564,6 +564,52 @@
     [[deg(60), .045], [deg(120), .04], [deg(-90), .04]].forEach(([a, s]) => sparkleA(g, a, .975, s));
   };
 
+  // 旅のパスポート (2026-12-01): one frame for each region of the map, for collecting every stamp there (art.js TRAVEL)
+  B.trasia = g => {      // アジアの旅: a vermilion lacquer ring, go stones and cherry blossoms, a shogi king on top
+    ring(g, felt(0xf0604c, 0xc83c3c, { sheen: 0xffd0b8, sheenK: .5 }));
+    ring(g, goldFelt({ glow: .1 }), .806, .017, .8); ring(g, goldFelt({ glow: .1 }), .978, .014, .8);
+    const Bk = soft(0x2b2a33, { rough: .5, rim: .3, sheen: 0x9aa0c0, sheenK: .5 }), Wt = soft(0xfbfaf4, { under: 0xd8dcef, uk: .5, rough: .55, rim: .2 });
+    const sp = K.shogiPiece('王', 1, '#f6d690'); sp.geometry.center(); const sw = grp(sp); sw.scale.setScalar(.2); putU(g, sw, PI / 2, R0 - .01, .1);
+    for (let i = 1; i < 10; i++) { const a = PI / 2 + i * TAU / 10;
+      if (i % 2) blob(g, i % 4 === 1 ? Bk : Wt, [Math.cos(a) * R0, Math.sin(a) * R0, .07], [.08, .08, .046]);
+      else { const f = sakuraFl(.62); f.position.set(Math.cos(a) * R0, Math.sin(a) * R0, .09); f.rotation.z = a * 1.7; g.add(f); } }
+    [[deg(55), .045], [deg(125), .04], [deg(-70), .04]].forEach(([a, s]) => sparkleA(g, a, .975, s));
+  };
+  B.treurope = g => {    // ヨーロッパの旅: a royal blue ring with a laurel, chess pieces round it and a king with a gold cross on top
+    ring(g, felt(0x4a6ad8, 0x2f45a8, { sheen: 0xd0dcff, sheenK: .5 }));
+    ring(g, goldFelt({ glow: .1 }), .806, .017, .8); ring(g, goldFelt({ glow: .1 }), .978, .014, .8);
+    const pw = soft(0xfffcf6, { under: 0x8a9ad8, uk: .6 }), L = felt(0x56c06e, 0x2f9058), L2 = felt(0x2fa864, 0x1f7a50);
+    putU(g, kingP(pw, .27, goldFelt()), PI / 2, R0 - .04, .1);
+    putU(g, knightP(pw, .24), deg(150), R0 - .03, .1); putU(g, rookP(pw, .22), deg(30), R0 - .03, .1);
+    putU(g, pawnP(pw, .22), deg(210), R0 - .02, .1); putU(g, pawnP(pw, .22), deg(-30), R0 - .02, .1);
+    [-1, 1].forEach(s => { for (let i = 0; i < 4; i++) { const a = -PI / 2 + s * (.22 + i * .26); const l = leaf(i % 2 ? L : L2, .17, .5); put(g, l, a, R0 + (i % 2 ? .025 : -.025), .06, s > 0 ? -.95 : PI + .95); } });
+    blob(g, goldFelt({ glow: .14 }), [0, -R0, .08], .035);
+    [[deg(95), .04], [deg(-60), .04], [deg(240), .035]].forEach(([a, s]) => sparkleA(g, a, .975, s));
+  };
+  B.trmea = g => {       // 中東・アフリカの旅: a sand ring with mancala pits and seeds, a pair of dice and a golden sun on top
+    ring(g, felt(0xf6cf86, 0xd89a52, { rough: .85 }));
+    ring(g, felt(0xe0844a, 0xb85a30), .806, .016, .8); ring(g, felt(0xe0844a, 0xb85a30), .978, .013, .8);
+    const pit = soft(0x8a5a34, { rough: .9 }), cols = [0x4fc0e8, 0xff7f6a, 0x7ad86a, 0xffd04a, 0xb48aff];
+    const sun = new T.Group(); blob(sun, goldFelt({ glow: .2 }), [0, 0, 0], [.5, .5, .3]); const sr = star(goldFelt({ glow: .2 }), .9, 12, .72); sr.position.z = -.05; sun.add(sr); sun.scale.setScalar(.2); put(g, sun, PI / 2, R0, .1);
+    [30, 150, 210, 330].forEach((d, i) => { const a = deg(d), c = Math.cos(a), sn = Math.sin(a);
+      blob(g, pit, [c * R0, sn * R0, .045], [.09, .09, .032]);
+      [[-.035, .025], [.035, .025], [0, -.035]].forEach(([x, y], j) => blob(g, gemM(cols[(i + j) % cols.length]), [c * R0 + x * c - y * sn, sn * R0 + x * sn + y * c, .08], [.034, .034, .024])); });
+    const d1 = die(.17, 0xfffcf6, 0x3a2a1a, 5), d2 = die(.17, 0xfffcf6, 0x3a2a1a, 3);
+    put(g, d1, deg(-75), R0, .08, .3); d1.rotation.x = .2; d1.rotation.y = .3; put(g, d2, deg(-105), R0, .08, -.3); d2.rotation.x = .2; d2.rotation.y = -.3;
+    [deg(90 + 36), deg(90 - 36), deg(270 - 36), deg(270 + 36)].forEach((a, i) => { const l = leaf(felt(0x5ac06a, 0x2f9058), .17, .45); put(g, l, a, R0 + (i % 2 ? .02 : -.02), .06, i % 2 ? -.9 : .9); });
+    [[deg(60), .04], [deg(180), .04], [deg(0), .035]].forEach(([a, s]) => sparkleA(g, a, .975, s));
+  };
+  B.tramericas = g => {  // アメリカの旅: a turquoise ring with red and yellow four-in-a-row discs, white stars and a gold star on top
+    ring(g, felt(0x4fd0c8, 0x2fa0b0, { sheen: 0xd0fff8, sheenK: .4 }));
+    ring(g, felt(0xffffff, 0xd8e4ff), .806, .016, .8); ring(g, felt(0xffffff, 0xd8e4ff), .978, .013, .8);
+    const red = felt(0xff5a5a, 0xd83a4a, { sheen: 0xffd0d0, sheenK: .4 }), yel = felt(0xffd84a, 0xffb020, { sheen: 0xfff4c0, sheenK: .4 });
+    put(g, star(goldFelt({ glow: .2 }), .11), PI / 2, R0, .11);
+    for (let i = 1; i < 10; i++) { const a = PI / 2 + i * TAU / 10;
+      if (i % 2) { const d = new T.Group(), p = K.puck(.5, .14, i % 4 === 1 ? red : yel, .5); p.rotation.x = PI / 2; d.add(p); blob(d, i % 4 === 1 ? felt(0xd8364a, 0xa82a3a) : felt(0xf0b020, 0xd08a10), [0, 0, .075], [.36, .36, .03]); blob(d, i % 4 === 1 ? red : yel, [0, 0, .1], [.27, .27, .03]); d.scale.setScalar(.18); put(g, d, a, R0, .08); }
+      else put(g, star(felt(0xffffff, 0xd8e4ff, { glow: .1 }), .06), a, R0, .08, a); }
+    [[deg(45), .04], [deg(135), .04], [deg(-70), .04]].forEach(([a, s]) => sparkleA(g, a, .975, s));
+  };
+
   // keep every ornament inside the image (|x|, |y| ≤ LIM) and out of the avatar's middle (r ≥ IN):
   // each top-level child is nudged along its own radial direction (rings centred at 0 are left alone)
   const LIM = .985, IN = .74;

@@ -29,7 +29,7 @@
     if (W.av && W.av.skin && !SK.owned(W.av.skin, W)) { delete W.av.skin; A_.save(W); } };
   const skinSync = () => { skinGift(); const id = (W.av && W.av.skin) || ''; if (id !== skinOn && window.AtlasSkins) { skinOn = id; AtlasSkins.apply(id); } };
   skinSync();
-  function refresh() { skinSync(); P = A_.allProgress(); ACH = A_.achievements(P, W); C = A_.coins(W, ACH); if (window.AtlasMissions) { try { AtlasMissions.sync(); if (page === 'home' && $('wk') && !$('wk').hidden) renderWK(); } catch (e) {} if (window.Historia && !Historia.__ms) { const o = Historia.open; Historia.open = function () { AtlasMissions.page('historia'); return o.apply(this, arguments); }; Historia.__ms = 1; } } $('coinN').textContent = C.balance.toLocaleString(); document.querySelectorAll('.coinM').forEach(e => { e.textContent = C.balance.toLocaleString(); }); }
+  function refresh() { skinSync(); P = A_.allProgress(); ACH = A_.achievements(P, W); C = A_.coins(W, ACH); if (window.AtlasMissions) { try { AtlasMissions.sync(); if (page === 'home' && $('wk') && !$('wk').hidden) renderWK(); } catch (e) {} if (window.Historia && !Historia.__ms) { const o = Historia.open; Historia.open = function () { AtlasMissions.page('historia'); return o.apply(this, arguments); }; Historia.__ms = 1; } } if (window.AtlasStamps) { try { AtlasStamps.sync(); if (page === 'home') renderSB(); } catch (e) {} } $('coinN').textContent = C.balance.toLocaleString(); document.querySelectorAll('.coinM').forEach(e => { e.textContent = C.balance.toLocaleString(); }); }
 
   /* ---------- sound effects: synthesized with WebAudio (no files), one shared AudioContext ---------- */
   const SFX = (() => {
@@ -571,7 +571,7 @@
     document.querySelectorAll('#updRow [data-g]').forEach(b => { b.onclick = () => flyOpen(b.dataset.g, b.querySelector('img')); });
     document.querySelectorAll('#updRow [data-tab]').forEach(b => { b.onclick = () => go(b.dataset.tab); });
     renderFilter(); renderGrid(); renderRecent();
-    renderProfile(); renderToday(); renderDQ(); renderWK();
+    renderProfile(); renderToday(); renderDQ(); renderWK(); renderSB();
   }
   /* phones: a one-line updates ticker (#updLine, fixed above the tab bar by CSS ≤760px, on every tab but the map / きせかえ):
      the newest few changelog lines run across it as one CSS transform loop (no JS frames; paused with the page by atlas-idle).
@@ -882,6 +882,9 @@
     el.setAttribute('aria-label', w.tx.h + ': ' + gname(g));
     el.onclick = () => { try { SFX.tap && SFX.tap(); } catch (e) {} AtlasMissions.open('wk'); };
   }
+
+  // 旅のパスポート (atlas/stamps.js, 2026-12-01): the card beside 今週のゲーム — the stamps so far and the region nearest to full
+  function renderSB() { const el = $('sb'); if (!el) return; if (!window.AtlasStamps) { el.hidden = true; return; } AtlasStamps.card(el); }
 
   /* ---------- 3D board viewer ---------- */
   let glOK = false, bvGame = null, session = null;
@@ -3491,11 +3494,14 @@
   })();
 
   // ミッション (atlas/missions.js, 2026-11-11): the button at the bottom right and its popup
-  if (window.AtlasMissions) AtlasMissions.init({ t, lang: () => lang, W: () => W, P: () => P, ACH: () => ACH, save: d => A_.save(d), refresh: () => refresh(), games: A_.GAMES, gname, esc,
+  const msCtx = { t, lang: () => lang, W: () => W, P: () => P, ACH: () => ACH, save: d => A_.save(d), refresh: () => refresh(), games: A_.GAMES, gname, esc,
     sfx: k => { try { (SFX[k] || SFX.tap)(); } catch (e) {} }, confetti: n => confetti(n),
     playable: () => A_.GAMES.filter(g => (window.Atlas3D && Atlas3D[g.id] && Atlas3D[g.id].table) || (window.AtlasLazy && AtlasLazy.hasPlay(g.id))).map(g => g.id),
     levels: id => (window.Atlas3D && Atlas3D[id] && Atlas3D[id].levels) || (window.AtlasNPC && AtlasNPC.LEVELS && AtlasNPC.LEVELS[id]) || 0,
-    play: id => openBoard(id), art: id => { const g = A_.GAMES.find(x => x.id === id); return g ? artImg(g) : ''; }, color: id => { const g = A_.GAMES.find(x => x.id === id); return g ? g.color : ''; } });
+    play: id => openBoard(id), art: id => { const g = A_.GAMES.find(x => x.id === id); return g ? artImg(g) : ''; }, color: id => { const g = A_.GAMES.find(x => x.id === id); return g ? g.color : ''; } };
+  if (window.AtlasMissions) AtlasMissions.init(msCtx);
+  // 旅のパスポート (atlas/stamps.js): the same ctx, and a way to the map (on the book's region)
+  if (window.AtlasStamps) AtlasStamps.init(Object.assign({}, msCtx, { go: (k, r) => { if (r && window.AtlasMap && AtlasMap.region) AtlasMap.region(r); go(k); } }));
   { const dt = document.querySelector('#pg-dress .dtop');   // きせかえの上の段: a backing only while it is stuck under the header
     if (dt) { const chk = () => { const top = parseFloat(getComputedStyle(dt).top) || 0; dt.classList.toggle('stuck', dt.offsetParent !== null && dt.getBoundingClientRect().top <= top + .5 && scrollY > 4); };
       addEventListener('scroll', chk, { passive: true }); addEventListener('resize', chk); } }
