@@ -596,3 +596,29 @@ html[data-skin=night]{--ok:#a9b3ff;--hint:#3a4166}
 .chart{object-fit:cover;background:#f3ead6}
 .chb.art .chart{aspect-ratio:5/3}
 .chbar.banner .chart.big{aspect-ratio:5/3;object-fit:cover}
+
+/* ===== v7 game screen: typed numbers (digit slots), mistakes pill, same-number highlight ===== */
+.c .slots,.c .typ{display:flex;align-items:center;justify-content:center;gap:max(2px,calc(var(--fn,22px) * .1));pointer-events:none;height:100%}
+.c .slot{display:block;width:calc(var(--fn,22px) * .42);height:2.5px;border-radius:2px;background:color-mix(in srgb,var(--ink3) 55%,transparent);margin-top:calc(var(--fn,22px) * .62)}
+.c.v3 .slot{width:calc(var(--fn,22px) * .32)}.c.v4 .slot{width:calc(var(--fn,22px) * .25)}
+.c.sel .slot{background:color-mix(in srgb,var(--accent) 55%,transparent)}
+.c .slot.cur{background:var(--accent);animation:caret 1s steps(2,start) infinite}
+.c .typ .dg{display:grid;place-items:center;animation:pop .16s ease-out}
+.c .caret{display:block;width:2px;height:calc(var(--fn,22px) * .8);background:var(--accent);animation:caret 1s steps(2,start) infinite}
+@keyframes caret{50%{opacity:.15}}
+.c.num.bl.typing{background:color-mix(in srgb,var(--sel) 70%,#fff)}
+.c.num.same{background:color-mix(in srgb,var(--accent) 14%,var(--sheet))}
+.c.num.bl.same{background:color-mix(in srgb,var(--accent) 16%,#fff)}
+html[data-skin=night] .c.num.same,html[data-skin=night] .c.num.bl.same{background:color-mix(in srgb,var(--accent) 26%,var(--sheet))}
+.c.nudge{animation:nudge .32s ease-in-out}
+@keyframes nudge{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+.mistp{cursor:default;color:var(--red);gap:3px;padding:0 10px}
+.mistp span{font:600 16px var(--num);min-width:14px;text-align:center}
+.mistp.z{color:var(--ink3)}
+.pad.keys{grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+.pad.keys .tile.k{min-height:56px;font-size:26px;border-radius:14px}
+.pad.keys .tile.k.fn{color:var(--accent2);background:linear-gradient(180deg,#f6f7ff,#e8ebfb);box-shadow:0 3px 0 #c3c9ec,0 0 0 1.5px #cfd4f2 inset}
+html[data-skin=night] .pad.keys .tile.k.fn{background:linear-gradient(180deg,#3b4268,#333a5c);box-shadow:0 3px 0 #1b1e2c,0 0 0 1.5px #4f5784 inset;color:#c9d0ff}
+.tile.press{transform:translateY(2px) scale(.96)!important;box-shadow:0 1px 0 #d8c7a2,0 0 0 1.5px #dccca8 inset!important}
+@media (min-width:900px) and (min-aspect-ratio:1/1){ .pad.keys .tile.k{min-height:62px;font-size:28px} }
+@media (max-width:380px){ .pad.keys{gap:5px} .pad.keys .tile.k{min-height:52px;font-size:24px} }

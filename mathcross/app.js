@@ -10,7 +10,9 @@ const KEY = 'aicoding-mathcross', PZK = 'aicoding-mathcross-pz', DLK = 'aicoding
 const J = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 const W = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const S = Object.assign({ set: {}, dl: {}, free: { diff: 'easy', shape: 'auto' }, ta: {}, cur: {}, best: {} }, J(KEY) || {});
-S.set = Object.assign({ input: 'tile', mist: true, eqok: true, snd: true, vib: true, bgm: true, skin: 'paper', lang: null }, S.set);
+S.set = Object.assign({ input: 'key', slots: true, mist: true, eqok: true, same: true, snd: true, vib: true, bgm: true, skin: 'paper', lang: null }, S.set);
+// v7: typing digits is the default way in (the number tiles become a setting); older saves move over once
+if (!S.set.v7) { S.set.v7 = 1; S.set.input = 'key'; if (S.set.slots == null) S.set.slots = true; }
 const save = () => W(KEY, S);
 const PZ = J(PZK) || {};   // 'chapter:i' → stars
 const savePz = () => W(PZK, PZ);
@@ -399,7 +401,7 @@ function openSettings() {
   const row = (k, lbl) => `<div class="setrow"><span>${esc(t(lbl))}</span><button type="button" class="tog${S.set[k] ? ' on' : ''}" data-k="${k}" aria-pressed="${!!S.set[k]}"></button></div>`;
   dialog(`<div class="dh"><h3>${esc(t('settings'))}</h3></div><div class="db">
     <div class="setrow"><span>${esc(t('input'))}</span><div class="seg" style="margin:0;flex:none"><button type="button" data-in="tile" class="${S.set.input === 'tile' ? 'on' : ''}">${esc(t('tiles'))}</button><button type="button" data-in="key" class="${S.set.input === 'key' ? 'on' : ''}">${esc(t('keypad'))}</button></div></div>
-    ${row('mist', 'setMist')}${row('eqok', 'setEqok')}${row('snd', 'sound')}${navigator.vibrate ? row('vib', 'vibe') : ''}${BGM.has ? row('bgm', 'bgmL') : ''}
+    ${row('slots', 'setSlots')}${row('mist', 'setMist')}${row('eqok', 'setEqok')}${row('same', 'setSame')}${row('snd', 'sound')}${navigator.vibrate ? row('vib', 'vibe') : ''}${BGM.has ? row('bgm', 'bgmL') : ''}
     <div class="setrow"><span>${esc(t('skin'))}</span><div class="seg" style="margin:0;flex:none"><button type="button" data-sk="paper" class="${S.set.skin !== 'night' ? 'on' : ''}">${esc(t('paper'))}</button><button type="button" data-sk="night" class="${S.set.skin === 'night' ? 'on' : ''}">${esc(t('night'))}</button></div></div>
     <div class="setrow" style="border:0;padding-bottom:0"><span>${esc(t('rankName'))}</span></div><div class="namein"><input id="nmIn" maxlength="12" value="${esc(playerName())}" placeholder="${esc(t('namePh'))}"><button class="btn" type="button" id="nmOk">${esc(t('ok'))}</button></div><p class="note">${esc(t('nameNote'))}</p>
     <div class="setrow" style="border:0;padding-bottom:0"><span>${esc(t('language'))}</span></div><div class="langs">${LANGS.map(l => `<button type="button" data-l="${l}" class="${l === lang ? 'on' : ''}">${LANG_NAME[l]}</button>`).join('')}</div>
@@ -484,21 +486,29 @@ function Game(o) {
   let cur = sv ? sv.cur.slice() : P.given.map(() => null);
   let memo = sv && sv.memo ? sv.memo.map(a => a ? new Set(a) : null) : P.given.map(() => null);
   let el = sv ? sv.t : 0, hints = sv ? sv.h : 0, done = !!(sv && sv.done), paused = false, last = 0, tick = 0, sel = null, armed = null, memoOn = false, hintAt = null;
-  const undo = [];
+  let mist = sv ? sv.mi || 0 : 0, buf = null, checkOn = 0;   // buf: the number being typed into a cell { v, s }
+  const undo = [], redo = [];
+  const LEN = v => String(P.ans[v]).length;
+  const slotsOn = () => S.set.input !== 'tile' && S.set.slots !== false;
   const brd = $('#board'); const BD = Board(brd, P);
   $('#pTitle').textContent = o.title; $('#pSub').textContent = o.sub || '';
   // ---- drawing
   function fitBoard() { const w = $('#bwrap'), r = w.getBoundingClientRect(); BD.fit(Math.max(120, r.width - 4), Math.max(120, r.height - 4)); }
   function draw() {
     const es = E.eqState(P, cur), hlEq = new Set(sel != null ? B.eqOf[sel] : []);
+    const sv_ = sel != null ? (cur[sel] != null ? cur[sel] : null) : null, slots = slotsOn();
+    B.nodes.forEach((_, v) => { const d = BD.nodeEl[v], x = P.given[v] != null ? P.given[v] : cur[v]; d.classList.toggle('same', S.set.same !== false && sv_ != null && x === sv_ && v !== sel); });
     blanks.forEach(v => {
-      const d = BD.nodeEl[v], x = cur[v];
-      d.classList.toggle('sel', v === sel); d.classList.toggle('bad', S.set.mist && x != null && x !== P.ans[v]);
-      d.classList.remove('v3', 'v4'); if (x != null && x >= 100) d.classList.add(x >= 1000 ? 'v4' : 'v3');
-      if (x != null) d.innerHTML = glyph(x, 'pen');
+      const d = BD.nodeEl[v], typing = buf && buf.v === v, x = typing ? null : cur[v];
+      d.classList.toggle('sel', v === sel); d.classList.toggle('typing', !!typing);
+      d.classList.toggle('bad', (S.set.mist || checkOn) && x != null && x !== P.ans[v]);
+      d.classList.remove('v3', 'v4'); const w = typing ? Math.max(buf.s.length, slots ? LEN(v) : 1) : x != null ? String(x).length : slots ? LEN(v) : 1; if (w >= 3) d.classList.add(w >= 4 ? 'v4' : 'v3');
+      if (typing) d.innerHTML = `<span class="typ">${buf.s.split('').map(c => `<span class="dg">${glyph(c, 'pen')}</span>`).join('')}${slots ? Array.from({ length: Math.max(0, LEN(v) - buf.s.length) }, (_, i) => `<i class="slot${i ? '' : ' cur'}"></i>`).join('') : '<i class="caret"></i>'}</span>`;
+      else if (x != null) d.innerHTML = glyph(x, 'pen');
       else if (memo[v] && memo[v].size) d.innerHTML = `<span class="mm">${[...memo[v]].sort((a, b) => a - b).slice(0, 4).map(m => `<span>${m}</span>`).join('')}</span>`;
-      else d.textContent = '';
+      else d.innerHTML = slots ? `<span class="slots">${Array.from({ length: LEN(v) }, () => '<i class="slot"></i>').join('')}</span>` : '';
     });
+    $('#pMistN').textContent = mist; $('#pMist').classList.toggle('z', !mist);
     Object.values(BD.cellAt).forEach(c => c.classList.remove('hl', 'ok', 'ng', 'hintc'));
     B.eqs.forEach((e, k) => BD.eqCells[k].forEach(key => { const c = BD.cellAt[key]; if (hlEq.has(k)) c.classList.add('hl'); if (c.classList.contains('op') && S.set.eqok) { if (es[k] === true) c.classList.add('ok'); else if (es[k] === false) c.classList.add('ng'); } }));
     if (hintAt) { hintAt.eqs.forEach(k => BD.eqCells[k].forEach(key => BD.cellAt[key].classList.add('hintc'))); }
@@ -506,7 +516,7 @@ function Game(o) {
     $('#pLeft').textContent = t('left', { n: left });
     drawPad();
     $('#tMemo').classList.toggle('on', memoOn);
-    $('#tModeL').textContent = S.set.input === 'tile' ? t('keypad') : t('tiles');
+    $('#tCheck').classList.toggle('on', !!checkOn);
     if (typeof keepVisible === 'function') requestAnimationFrame(keepVisible);
   }
   function tileCounts() { const m = new Map(); P.tiles.forEach(x => m.set(x, (m.get(x) || 0) + 1)); blanks.forEach(v => { if (cur[v] != null && m.has(cur[v])) m.set(cur[v], m.get(cur[v]) - 1); }); return m; }
@@ -517,13 +527,17 @@ function Game(o) {
       pad.className = 'pad tiles' + (memoOn ? ' memo' : ''); pad.style.setProperty('--tc', Math.min(7, Math.max(5, Math.ceil(n / 3))));
       pad.innerHTML = vals.map(x => { const c = m.get(x), tot = P.tiles.filter(y => y === x).length; return `<button type="button" class="tile${c <= 0 && !memoOn ? ' used' : ''}${armed === x ? ' armed' : ''}" data-x="${x}" aria-label="${x}">${glyph(x, 'ink')}${tot > 1 ? `<span class="n">×${Math.max(0, c)}</span>` : ''}</button>`; }).join('');
     } else {
-      pad.className = 'pad keys' + (memoOn ? ' memo' : ''); pad.style.removeProperty('--tc');
-      pad.innerHTML = [1, 2, 3, 4, 5].map(k => `<button type="button" class="tile k" data-k="${k}" aria-label="${k}">${glyph(k, 'ink')}</button>`).join('') + `<button type="button" class="tile k" data-k="bs" aria-label="⌫">${SVG.back}</button>` + [6, 7, 8, 9, 0].map(k => `<button type="button" class="tile k" data-k="${k}" aria-label="${k}">${glyph(k, 'ink')}</button>`).join('') + `<button type="button" class="tile k" data-k="nx" aria-label="→">${lang === 'ar' ? SVG.l : SVG.next}</button>`;
+      // v7 keypad (like まいにち数独's number row, but 0-9 and two rows for multi-digit answers): 1-5 ⌫ / 6-9 0 →.
+      // With the digit guide on, a cell takes exactly as many digits as its answer has and moves on by itself.
+      pad.className = 'pad keys' + (memoOn ? ' memo' : '') + (slotsOn() ? ' slots' : ''); pad.style.removeProperty('--tc');
+      const key = k => `<button type="button" class="tile k" data-k="${k}" aria-label="${k}">${glyph(k, 'ink')}</button>`;
+      pad.innerHTML = [1, 2, 3, 4, 5].map(key).join('') + `<button type="button" class="tile k fn" data-k="bs" aria-label="${esc(t('erase'))}">${SVG.back}</button>` + [6, 7, 8, 9, 0].map(key).join('') + `<button type="button" class="tile k fn" data-k="nx" aria-label="${esc(t('nextCell'))}">${lang === 'ar' ? SVG.l : SVG.next}</button>`;
     }
   }
   // ---- state
-  const store = () => { if (o.mode === 'ta') return; S.cur[o.key] = { P: E.encode(P), cur, memo: memo.map(s => s && s.size ? [...s] : null), t: el, h: hints, done }; save(); };
-  const push = () => { undo.push({ cur: cur.slice(), memo: memo.map(s => s ? new Set(s) : null) }); if (undo.length > 500) undo.shift(); };
+  const store = () => { if (o.mode === 'ta') return; S.cur[o.key] = { P: E.encode(P), cur, memo: memo.map(s => s && s.size ? [...s] : null), t: el, h: hints, mi: mist, done }; save(); };
+  const snap = () => ({ cur: cur.slice(), memo: memo.map(s => s ? new Set(s) : null) });
+  const push = () => { undo.push(snap()); if (undo.length > 500) undo.shift(); redo.length = 0; };
   function nextBlank(from) {
     // first an empty cell of the equations through this one, then the next empty in reading order
     if (from != null) for (const k of B.eqOf[from]) for (const v of B.eqs[k].nodes) if (P.given[v] == null && cur[v] == null && v !== from) return v;
@@ -537,7 +551,8 @@ function Game(o) {
     hintAt = null;
     if (memoOn && !(opts && opts.real)) { if (x == null) return; push(); memo[v] = memo[v] || new Set(); memo[v].has(x) ? memo[v].delete(x) : memo[v].add(x); SFX.tap(); store(); draw(); return; }
     push(); const before = E.eqState(P, cur);
-    cur[v] = x; if (x != null) memo[v] = null;
+    cur[v] = x; if (x != null) memo[v] = null; checkOn = 0;
+    if (x != null && x !== P.ans[v] && !(opts && opts.partial)) { mist++; if (S.set.mist) { SFX.no(); buzz([10, 30, 10]); } }
     // clear the memo of the same number around (only from the equations of this cell)
     const after = E.eqState(P, cur);
     const fresh = after.map((st, k) => st === true && before[k] !== true ? k : -1).filter(k => k >= 0);
@@ -634,6 +649,7 @@ function Game(o) {
     if (done || paused) return;
     if (P.given[v] != null) return;
     if (armed != null && S.set.input === 'tile') { const x = armed; if (!memoOn) armed = null; sel = v; put(v, x); if (!memoOn && cur[v] != null) { sel = nextBlank(v); } draw(); return; }
+    if (buf && buf.v !== v) commitBuf();
     sel = v; hintAt = hintAt && hintAt.v === v ? hintAt : null; SFX.tap(); draw();   // (tapping the selected cell keeps it: a tile pressed next always lands)
   }
   function onTile(x, el) {
@@ -642,20 +658,63 @@ function Game(o) {
     const v = sel; put(v, x, el && !memoOn ? { from: el } : undefined);
     if (!memoOn && cur[v] === x) { const n = nextBlank(v); sel = n; draw(); }
   }
+  // ---- typing numbers (v7). With the digit guide: the cell shows one slot per digit of its answer; the last digit commits and
+  // the cursor moves to the next empty cell (no extra key). Without it: digits build the number live, → / Enter / Tab moves on.
+  function commitBuf() {   // a half-typed number (guide off, or a cell left early) is kept as it stands
+    if (!buf) return; const b = buf; buf = null;
+    if (b.s === '' || slotsOn()) return;   // with the guide, a half-typed number is dropped (it was never a guess)
+    if (memoOn) { const x = +b.s; push(); memo[b.v] = memo[b.v] || new Set(); memo[b.v].has(x) ? memo[b.v].delete(x) : memo[b.v].add(x); store(); return; }
+    if (cur[b.v] !== +b.s) put(b.v, +b.s, { real: true });
+  }
+  function typeDigit(d) {
+    if (sel == null) { sel = nextBlank(null); if (sel == null) return; }
+    const v = sel, slots = slotsOn(), n = LEN(v);
+    if (!buf || buf.v !== v) buf = { v, s: '' };
+    if (buf.s === '' && d === '0' && slots && n > 1) { nudge(v); return; }       // a number does not start with 0
+    if (!slots && buf.s === '0') buf.s = '';
+    buf.s += d; SFX.tap(); buzz(4);
+    if (slots) {
+      if (buf.s.length < n) { draw(); return; }
+      const x = +buf.s; buf = null;
+      if (memoOn) { push(); memo[v] = memo[v] || new Set(); memo[v].has(x) ? memo[v].delete(x) : memo[v].add(x); store(); draw(); return; }
+      put(v, x, { real: true });
+      if (!done && cur[v] === x) { sel = nextBlank(v); draw(); }
+      return;
+    }
+    if (buf.s.length > 4) buf.s = d;
+    if (memoOn) { draw(); return; }
+    put(v, +buf.s, { real: true, partial: true }); buf = { v, s: buf.s };
+    if (+buf.s !== P.ans[v] && buf.s.length >= n) { mist++; if (S.set.mist) { SFX.no(); buzz([10, 30, 10]); } }
+    draw();
+  }
+  function nudge(v) { const c = BD.nodeEl[v]; c.classList.remove('nudge'); void c.offsetWidth; c.classList.add('nudge'); SFX.no(); }
+  function backspace() {
+    if (sel == null) return; const v = sel;
+    if (buf && buf.v === v && buf.s) { buf.s = buf.s.slice(0, -1); SFX.tap(); if (!slotsOn() && !memoOn) { put(v, buf.s ? +buf.s : null, { real: true, partial: true }); buf = buf.s ? { v, s: buf.s } : null; } if (buf && !buf.s) buf = null; draw(); return; }
+    if (cur[v] != null) { if (slotsOn()) put(v, null, { real: true }); else { const s2 = String(cur[v]).slice(0, -1); put(v, s2 ? +s2 : null, { real: true, partial: true }); buf = s2 ? { v, s: s2 } : null; draw(); } return; }
+    if (memo[v] && memo[v].size) { push(); memo[v] = null; store(); draw(); }
+  }
+  function moveTo(v) { if (v == null) return; commitBuf(); sel = v; SFX.tap(); draw(); }
   function onKey(k) {
     if (done || paused) return;
-    if (k === 'nx') { sel = nextBlank(sel); SFX.tap(); draw(); return; }
-    if (sel == null) { sel = nextBlank(null); draw(); if (k === 'bs') return; }
-    const v = sel; if (v == null) return;
-    if (memoOn && k !== 'bs') { put(v, +k); return; }
-    if (k === 'bs') { const x = cur[v]; if (x == null) return; const s = String(x).slice(0, -1); put(v, s ? +s : null, { real: true }); return; }
-    const s = (cur[v] == null ? '' : String(cur[v])) + k, n = +s;
-    put(v, s.length > 3 || n === 0 ? (+k || null) : n, { real: true });
+    if (k === 'nx') { moveTo(nextBlank(sel)); return; }
+    if (k === 'pv') { moveTo(prevBlank(sel)); return; }
+    if (k === 'bs') { backspace(); return; }
+    typeDigit(String(k));
   }
-  function erase() { if (sel == null || done) return; if (cur[sel] != null) put(sel, null, { real: true }); else if (memo[sel] && memo[sel].size) { push(); memo[sel] = null; store(); draw(); } }
-  function doUndo() { if (done || !undo.length) return; const u = undo.pop(); cur = u.cur; memo = u.memo; hintAt = null; SFX.tap(); store(); draw(); msg(''); }
+  function prevBlank(from) {
+    const order = blanks.slice().sort((a, b) => B.nodes[a][0] - B.nodes[b][0] || B.nodes[a][1] - B.nodes[b][1]);
+    const k0 = from != null ? order.indexOf(from) : 0;
+    for (let k = 1; k <= order.length; k++) { const v = order[(k0 - k + order.length * 2) % order.length]; if (cur[v] == null) return v; }
+    return null;
+  }
+  function doRedo() { if (done || !redo.length) return; undo.push(snap()); const u = redo.pop(); cur = u.cur; memo = u.memo; buf = null; hintAt = null; SFX.tap(); store(); draw(); }
+  function check() { if (done || paused) return; const bad = blanks.filter(v => cur[v] != null && cur[v] !== P.ans[v]); checkOn = 1; SFX.tap(); draw(); msg(bad.length ? t('checkBad', { n: bad.length }) : t('checkOk'), !!bad.length); if (bad.length) bad.forEach(v => nudge(v)); }
+  function erase() { if (sel == null || done) return; buf = null; if (cur[sel] != null) put(sel, null, { real: true }); else if (memo[sel] && memo[sel].size) { push(); memo[sel] = null; store(); draw(); } }
+  function doUndo() { if (done || !undo.length) return; redo.push(snap()); const u = undo.pop(); buf = null; cur = u.cur; memo = u.memo; hintAt = null; SFX.tap(); store(); draw(); msg(''); }
   function hint() {
     if (done || paused) return;
+    buf = null;
     const h = E.hint(P, blanks.reduce((a, v) => (a[v] = cur[v], a), P.given.map(() => null)));
     if (!h) return;
     hints++;
@@ -751,18 +810,27 @@ function Game(o) {
   const onPad = e => { const b = e.target.closest('.tile'); if (!b) return; if (b.dataset.x != null) onTile(+b.dataset.x, b); else onKey(b.dataset.k); };
   const onKeyDown = e => {
     if (!$('#ov').hidden || $('#play').hidden) return;
-    if (e.target && /input|textarea/i.test(e.target.tagName)) return;
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); doUndo(); return; }
-    if (/^[0-9]$/.test(e.key)) { e.preventDefault(); if (S.set.input === 'tile' && !memoOn) { // typing works in both modes
-        onKey(e.key); } else onKey(e.key); return; }
-    if (e.key === 'Backspace') { e.preventDefault(); onKey('bs'); return; }
-    if (e.key === 'Delete') { erase(); return; }
-    if (e.key === 'Tab' || e.key === 'Enter') { e.preventDefault(); onKey('nx'); return; }
-    if (e.key === 'm' || e.key === 'M') { memoOn = !memoOn; draw(); return; }
-    if (e.key === 'h' || e.key === 'H') { hint(); return; }
-    const dir = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key];
-    if (dir) { e.preventDefault(); const [r0, c0] = sel != null ? B.nodes[sel] : [0, -2]; let best = null, bd = 1e9; blanks.forEach(v => { const [r, c] = B.nodes[v], dr = r - r0, dc = c - c0; if (dir[0] ? Math.sign(dr) !== dir[0] : Math.sign(dc) !== dir[1]) return; const d = dir[0] ? Math.abs(dr) * 4 + Math.abs(dc) * 9 : Math.abs(dc) * 4 + Math.abs(dr) * 9; if (d < bd) { bd = d; best = v; } }); if (best != null) { sel = best; draw(); } }
+    if (e.target && /input|textarea|select/i.test(e.target.tagName)) return;
+    const k = e.key, mod = e.ctrlKey || e.metaKey;
+    if (mod && (k === 'z' || k === 'Z')) { e.preventDefault(); e.shiftKey ? doRedo() : doUndo(); return; }
+    if (mod && (k === 'y' || k === 'Y')) { e.preventDefault(); doRedo(); return; }
+    if (mod || e.altKey) return;
+    if (k === 'p' || k === 'P') { setPause(!paused); return; }
+    if (paused || done) return;
+    const dm = /^(?:Digit|Numpad)([0-9])$/.exec(e.code);
+    if (dm || /^[0-9]$/.test(k)) { e.preventDefault(); const d = dm ? dm[1] : k; if (S.set.input === 'tile' && !slotsOn()) onKey(d); else onKey(d); pressKey(d); return; }
+    if (k === 'Backspace') { e.preventDefault(); onKey('bs'); pressKey('bs'); return; }
+    if (k === 'Delete') { erase(); return; }
+    if (k === 'Tab') { e.preventDefault(); onKey(e.shiftKey ? 'pv' : 'nx'); return; }
+    if (k === 'Enter') { e.preventDefault(); onKey('nx'); pressKey('nx'); return; }
+    if (k === 'Escape') { buf = null; sel = null; hintAt = null; draw(); return; }
+    if (k === ' ' || k === 'n' || k === 'N' || k === 'm' || k === 'M') { e.preventDefault(); commitBuf(); memoOn = !memoOn; SFX.tap(); draw(); return; }
+    if (k === 'h' || k === 'H') { hint(); return; }
+    if (k === 'c' || k === 'C') { check(); return; }
+    const dir = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[k];
+    if (dir) { e.preventDefault(); const [r0, c0] = sel != null ? B.nodes[sel] : [0, -2]; let best = null, bd = 1e9; blanks.forEach(v => { const [r, c] = B.nodes[v], dr = r - r0, dc = c - c0; if (dir[0] ? Math.sign(dr) !== dir[0] : Math.sign(dc) !== dir[1]) return; const d = dir[0] ? Math.abs(dr) * 4 + Math.abs(dc) * 9 : Math.abs(dc) * 4 + Math.abs(dr) * 9; if (d < bd) { bd = d; best = v; } }); if (best != null) moveTo(best); }
   };
+  function pressKey(k) { const b = document.querySelector(`#pad .tile[data-k="${k}"]`); if (!b) return; b.classList.remove('press'); void b.offsetWidth; b.classList.add('press'); setTimeout(() => b.classList.remove('press'), 120); }
   const onVis = () => { if (document.hidden && !done) store(); last = performance.now(); };
   const onResize = () => { Z.s = 1; zApply(false); fitBoard(); };
   this.start = () => {
@@ -770,8 +838,8 @@ function Game(o) {
     wrap.addEventListener('pointerdown', pd); addEventListener('pointermove', pm); addEventListener('pointerup', pu); addEventListener('pointercancel', pu);
     wrap.addEventListener('wheel', wh, { passive: false }); wrap.addEventListener('click', swallow, true); document.addEventListener('gesturestart', gs);
     $('#zIn').onclick = () => zBtn(1.35); $('#zOut').onclick = () => zBtn(1 / 1.35); $('#zFit').onclick = zReset; $('#pad').addEventListener('click', onPad); addEventListener('keydown', onKeyDown); document.addEventListener('visibilitychange', onVis); addEventListener('resize', onResize);
-    $('#tUndo').onclick = doUndo; $('#tErase').onclick = erase; $('#tMemo').onclick = () => { memoOn = !memoOn; armed = null; SFX.tap(); draw(); }; $('#tHint').onclick = hint;
-    $('#tMode').onclick = () => { S.set.input = S.set.input === 'tile' ? 'key' : 'tile'; save(); armed = null; draw(); requestAnimationFrame(fitBoard); };
+    $('#tUndo').onclick = doUndo; $('#tErase').onclick = erase; $('#tMemo').onclick = () => { commitBuf(); memoOn = !memoOn; armed = null; SFX.tap(); draw(); }; $('#tHint').onclick = hint;
+    $('#tCheck').onclick = check;
     $('#pClock').onclick = () => setPause(!paused); $('#pResume').onclick = () => setPause(false);
     $('#pauseCv').hidden = true; msg('');
     draw(); requestAnimationFrame(() => { fitBoard(); requestAnimationFrame(fitBoard); });
@@ -782,7 +850,7 @@ function Game(o) {
   };
   this.stop = () => { clearTimeout(tick); if (!done) store(); wrap.removeEventListener('pointerdown', pd); removeEventListener('pointermove', pm); removeEventListener('pointerup', pu); removeEventListener('pointercancel', pu); wrap.removeEventListener('wheel', wh); wrap.removeEventListener('click', swallow, true); document.removeEventListener('gesturestart', gs); document.querySelectorAll('.flytile').forEach(f => f.remove()); brd.removeEventListener('click', onBoard); $('#pad').removeEventListener('click', onPad); removeEventListener('keydown', onKeyDown); document.removeEventListener('visibilitychange', onVis); removeEventListener('resize', onResize); };
   this.redraw = () => { draw(); requestAnimationFrame(fitBoard); };
-  this.debug = () => ({ P, cur, blanks, sel, done, hints, el, zoom: Object.assign({}, Z) });
+  this.debug = () => ({ P, cur, blanks, sel, done, hints, el, mist, buf: buf && Object.assign({}, buf), zoom: Object.assign({}, Z) });
   this.solveAll = () => { blanks.forEach(v => { cur[v] = P.ans[v]; }); draw(); checkDone(); };
 }
 
