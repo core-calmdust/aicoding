@@ -97,7 +97,7 @@
 | ウル王朝のゲーム（2026-11-05 追加） | `ur-multiplay` | `ur/database.rules.json` | 登録する（サイトキー設定済み） |
 | コナネ（2026-11-06 追加） | `konane-multiplay` | `konane/database.rules.json` | 登録する（サイトキー設定済み） |
 | セネト（2026-11-07 追加） | `senet-multiplay` | `senet/database.rules.json` | 登録する（サイトキー設定済み） |
-| まいにち数独・すぴーど数独・さめが〜め・さんすうクロス（共用） | `everyday-sudoku-58be0` | `sudoku/database.rules.json`（2026-12-01 さんすうクロスの `mx` 節を追加。全体を貼り替えて公開。既存の節は変更なし） | 登録する |
+| まいにち数独・すぴーど数独・さめが〜め・さんすうクロス（共用） | `everyday-sudoku-58be0` | `sudoku/database.rules.json`（2026-12-01 さんすうクロスの `mx` 節を追加、同日 `mx/m`（月間スコア）を追加。全体を貼り替えて公開。既存の節は変更なし） | 登録する |
 | 共通アカウント（ポータル・各ゲームの同期） | `board-game-atlas-a7055` | 変更なし（`shared/atlas-database.rules.json`） | 登録する |
 
 ※1 将棋の本番ルールは古い版のようです。テスト中に `profiles` への書き込みが拒否されました。今回のファイルを貼ればこの不具合も解消します。
