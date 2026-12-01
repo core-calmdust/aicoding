@@ -76,6 +76,21 @@ function persist(now) {
   const w = () => { try { localStorage.setItem(STORE, JSON.stringify(DB)); } catch (e) {} schedulePush(); };
   if (now) w(); else saveT = setTimeout(w, 150);
 }
+/* coins / characters earned or spent in さんすうクロス (same site): it never writes this save; it keeps a small ledger that is
+   folded in here — on load, when this tab comes back, and when the other tab writes it */
+const LEDGER = 'atlas-sudoku-ledger';
+function takeLedger() {
+  let L = null; try { L = JSON.parse(localStorage.getItem(LEDGER) || 'null'); } catch (e) {}
+  if (!L || typeof L !== 'object') return false;
+  try { localStorage.removeItem(LEDGER); } catch (e) {}
+  const n = v => Math.max(0, Math.floor(+v || 0));
+  DB.pts = Math.max(0, DB.pts + n(L.earn) + n(L.refund) - n(L.spend)); DB.ptsAll += n(L.earn);
+  for (const id in (L.icons || {})) { const k = +id; if (k >= 0 && k < 500) DB.icons[k] = (DB.icons[k] || 0) + n(L.icons[id]); }
+  if (L.icon != null && DB.icons[+L.icon]) DB.prof.icon = +L.icon;
+  if (L.name && !DB.prof.name) DB.prof.name = String(L.name).replace(/[\u0000-\u001f<>]/g, '').slice(0, 12);
+  persist(); return true;   // (deferred: this also runs while the script is still loading)
+}
+takeLedger();
 
 /* ================= i18n ================= */
 let LANG = 'ja';
@@ -2000,7 +2015,8 @@ document.addEventListener('pointerdown', e => {
 });
 addEventListener('hashchange', route);
 addEventListener('pagehide', () => { if (G && screen === 'game') saveGame(); persist(true); pushNow(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) pushNow(); else if (signedIn()) syncNow(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pushNow(); else { if (takeLedger() && screen === 'home' && PZ) renderHome(); if (signedIn()) syncNow(true); } });
+addEventListener('storage', e => { if (e.key === LEDGER && e.newValue && takeLedger() && screen === 'home' && PZ) renderHome(); });
 let lastDay = today();
 setInterval(() => { const td = today(); if (td !== lastDay) { lastDay = td; if (screen === 'home') renderHome(); } applyTod(); }, 30000);
 
