@@ -2,6 +2,12 @@
 
 URL: https://core-calmdust.github.io/aicoding/atlas/  ／ 詳細: repo の atlas/README.md
 
+## 読み込みの順（2026-12-01）
+- 3Dまわり（three.js・table3d.js・models/cardtables.js・icons3d.js・gacha3d.js、その後に tables3d.js）はページ表示（load）の後に読む。atlas/index.html の `Atlas3DCore()` が読み込みを始めて Promise を返し、そろうと `Atlas3DCore.ready = true` と `atlas-3d` イベント。
+- 3Dが要る入口はすべてこれを待つ：`AtlasLazy.need / loaded`（盤を開く）、museum.js の `load`、app.js の boot（盤の暖機）と renderGacha（それまでは2Dのガチャ機）。
+- `#games/<id>` のように盤を直接開くアドレスだけは、従来どおり最初に同期で読む（盤がすぐ出るように）。
+- 3Dの読み込みファイルや版番号を変えるときは、atlas/index.html の `CORE` / `PLACES` の一覧を直す。
+
 ## 画面
 - ホーム：白背景のタイトル（コンパス紋章＋周りに3Dのデフォルメ駒が浮かぶ）→ 最近のアップデート（横スクロールの大カード）→ ゲームのアイコン一覧（更新順、スマホは1列4個）→ プロフィール＋ログインボーナス
 - アイコンをタップ → 3D盤がポップして表示（情報カードと重ならないよう盤の描画領域をカードの外に限定）→ スタートでカメラが寄って3D盤でそのまま対局

@@ -533,6 +533,7 @@
   const fxBusy = () => CF.run || $('ov').classList.contains('on');
   const boot = () => idle(() => {
     if (!glOK && fxBusy()) return setTimeout(boot, 700);
+    if (!window.THREE && window.Atlas3DCore && !Atlas3DCore.ready) return Atlas3DCore().then(boot);   // (three.js and the table come after the page: atlas/index.html, 2026-12-01)
     if (!glOK) initGL(); if (!glOK) return;
     const q = A_.byUpdate().map(g => g.id);
     const next = () => { if (!q.length) return; idle(() => { const id = q.shift(); if ($('bv').classList.contains('on') || flying || fxBusy()) { q.unshift(id); return setTimeout(next, 600); } try { warm(id); } catch (e) {} if (TG) TG.idle([id]).then(next); else next(); }); };
@@ -2589,7 +2590,7 @@
     Table3D.setShift(on ? ((rtl !== left) ? w / 2 : -w / 2) : 0);
   }
   // the places (tables3d.js) arrive after the page (index.html AtlasPlaces): the chip, the labels and the open page follow
-  addEventListener('atlas-places', () => { try { renderPlace(); } catch (e) {} try { if (page === 'dress') renderDress(); } catch (e) {} });   // (only きせかえ (its 台 tab) shows the places: re-rendering the open page here made the home jump a few seconds after load with nothing touched, 2026-11-11)
+  addEventListener('atlas-places', () => { try { renderPlace(); } catch (e) {} try { const go = document.querySelector('#today [data-go]'); if (go) go.textContent = placeT('go') + ' ▶'; } catch (e) {} try { if (page === 'dress') renderDress(); } catch (e) {} });   // (only きせかえ (its 台 tab) shows the places: re-rendering the open page here made the home jump a few seconds after load with nothing touched, 2026-11-11)
   function renderPlace() {
     const X = P3(), btn = $('bvPlBtn'); if (!btn) return;
     if (!X) { btn.hidden = true; return; }
@@ -2888,6 +2889,7 @@
     return G3;
   }
   function renderGacha() {
+    if (!window.Gacha3D && window.Atlas3DCore && !Atlas3DCore.ready) Atlas3DCore().then(() => { if (page === 'gacha' && !busy && !G3) renderGacha(); });   // (the 3D machine comes with the 3D core, after the page: the flat one meanwhile)
     dsegPos();   // --tabsH: the phone layout sizes the machine to end right above the pull buttons + tab bar
     if (!gacha3()) $('machine').innerHTML = MACHINE;
     const R = A_.GACHA, own = W.owned.length, all = ART.items.length, pct = Math.round(own / all * 100);

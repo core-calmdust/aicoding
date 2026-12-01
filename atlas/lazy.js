@@ -1,7 +1,8 @@
 /* AtlasLazy — the portal loads each game's 3D board model, table-play adapter and rules tour only when that game is opened
    (2026-11-10: they were ~3.8 MB of scripts loaded up front). Groups keep the original load order; a file shared by several
    games (goban, checkers, ur-dice …) loads once.
-     AtlasLazy.need(id) → Promise (resolves when the game's files have run; at once for a game with none / already loaded)
+     AtlasLazy.need(id) → Promise (resolves when the game's files have run; at once for a game with none / already loaded;
+                              first the 3D core when it isn't there yet — loaded(id) is false till then)
      AtlasLazy.has3D(id) / hasPlay(id) / hasRules(id) — known before loading; AtlasLazy.loaded(id) */
 (function () {
 'use strict';
@@ -18,12 +19,16 @@ function load(src) {
 const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 let LG = 'ja'; try { LG = localStorage.getItem('aicoding-lang') || (l => /^zh-(tw|hk|mo|hant)/i.test(l) ? 'zh-TW' : String(l).slice(0, 2))(navigator.language || 'ja'); } catch (e) {}
 if (LANGS.indexOf(LG) < 0) LG = 'ja';
+// the 3D core (three.js, table3d.js …: atlas/index.html Atlas3DCore, 2026-12-01) comes after the page: every game's files wait for it,
+// and a game counts as loaded only once it is there (its board, or a card game's table, is built with it)
+const core = () => window.Atlas3DCore ? Atlas3DCore() : Promise.resolve(), coreOK = () => !window.Atlas3DCore || !!Atlas3DCore.ready;
 function need(id) {
+  if (!coreOK()) return core().then(() => need(id));
   const L0 = G[id]; if (!L0 || ok.has(id)) return Promise.resolve();
   const L = L0.map(s => s.replace('{lang}', LG));
   // in order: each file after the one before (async = false keeps the order, the promise waits for the last)
   return Promise.all(L.map(load)).then(() => { ok.add(id); });
 }
 const f = (id, k) => !!(F[id] && F[id][k]);
-window.AtlasLazy = { need, loaded: id => !G[id] || ok.has(id), has3D: id => f(id, 't3'), hasPlay: id => f(id, 'play'), hasRules: id => f(id, 'rules'), groups: G };
+window.AtlasLazy = { need, loaded: id => coreOK() && (!G[id] || ok.has(id)), has3D: id => f(id, 't3'), hasPlay: id => f(id, 'play'), hasRules: id => f(id, 'rules'), groups: G };
 })();
