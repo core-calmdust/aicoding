@@ -985,3 +985,7 @@
 - Service Worker の本体（`sw.js`・`coi-sw.js`）は ?v= の確認から外す（ブラウザが更新の確認のたびに読み直すため）。`importScripts` で読む `shared/mt-sw.js` は確認する。
 - 手元でも同じ：`node tools/check-v.js origin/main`、`python3 -m http.server 8000` のあと `CHROME=… node tools/smoke.mjs http://localhost:8000/`（puppeteer-core が要る）。
 - 新しい主なページを足したら `tools/smoke.mjs` の PAGES にも足す。
+
+## スマホのメモリ（2026-12-02、リバーシで判明）
+- iPhone（4GB の iPhone 13 mini など）では、1ページが使うメモリが多いとタブが落ち、Chrome は「このページを開けません」を出す。大きなデータ（AI の重みなど）は、ページ・Worker のどこにも1つだけ持つ：圧縮したまま Worker に渡し、Worker が少しずつ展開して使う場所（wasm のメモリ）へ直接書く。展開した全体を JS に別に持たない。
+- エンジンの Worker（1つでエンジンと重みを丸ごと持つもの）は、スマホ・タブレット（`(hover: hover) and (pointer: fine)` でない端末）では最初の1つだけ起動時に作り、ヒント・解析などの2つ目以降は使うときに作る。並列の Worker の数も2までにする。
