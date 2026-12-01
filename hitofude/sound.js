@@ -76,6 +76,11 @@ const S = {
     touch(t, 1400, 0.05); },
   // a coin landing: a short bright bell (the k-th of a shower climbs a little)
   coin(k) { if (!on || !init()) return; const t = ctx.currentTime; mallet(midi(91 + [0, 2, 4, 7][(k || 0) % 4]), t, { gain: 0.09, decay: 0.35, bright: 0.25, lp: 8000 }); },
+  // rewards: a stamp pressed (a soft thump and a bell), the gacha crank (a rattle), a capsule pop, a rare one (a rising shimmer)
+  stamp() { if (!on || !init()) return; const t = ctx.currentTime; touch(t, 500, 0.12); mallet(midi(84), t + 0.04, { gain: 0.12, decay: 0.9, bright: 0.2 }); },
+  rumble() { if (!on || !init()) return; const t = ctx.currentTime; for (let i = 0; i < 9; i++) touch(t + i * 0.08, 900 + (i % 3) * 300, 0.05); },
+  pop() { if (!on || !init()) return; const t = ctx.currentTime; touch(t, 3200, 0.08); mallet(midi(79), t, { gain: 0.18, decay: 0.5, bend: 1.06 }); mallet(midi(86), t + 0.06, { gain: 0.12, decay: 0.7 }); },
+  rare() { if (!on || !init()) return; const t = ctx.currentTime; [0, 4, 7, 11, 12, 16, 19, 24].forEach((iv, i) => mallet(midi(72 + iv), t + i * 0.06, { gain: 0.14, decay: 1.6, bright: 0.2 })); },
   tap() { if (!on || !init()) return; touch(ctx.currentTime, 3000, 0.035); },
 };
 window.HitoSound = S;

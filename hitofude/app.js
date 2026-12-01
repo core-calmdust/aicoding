@@ -29,6 +29,7 @@ const fmt = ms => { if (ms == null) return '—'; const s = Math.floor(ms / 1000
 
 // ---------------------------------------------------------------- data
 let STAGES = null;
+let M = null;   // rewards, gacha and the character book (meta.js)
 const dailyCache = {};
 const RULE_IC = {
   o: '<svg viewBox="0 0 24 24"><path d="M4 12h14M13 6l6 6-6 6"/></svg>',
@@ -121,17 +122,24 @@ function achList() {
   add('l', 'a.l', full, [1, 6, 12, 24], 'l');
   add('d', 'a.d', days, [1, 7, 30, 100], 'd');
   add('k', 'a.k', best, [3, 7, 30], 'k');
+  if (M) M.extraAch().forEach(a => A.push(a));
   return A;
 }
 const ACH_IC = {
   c: '<path d="M5 13l4 4L19 7"/>', s: '<path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8 6.8 19.5l1-5.8-4.2-4.1 5.8-.8z"/>',
   p: '<path d="M4 17l3-9 5 6 5-6 3 9z"/>', l: '<path d="M5 20V5h10l-2 4 2 4H5"/>', d: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 15l2 2 4-4"/>',
   k: '<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 3 3 2-1-2-1-5 0-7z"/>',
+  cal: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 14h2M12 14h2M16 14h0M8 17h2"/>',
+  rk: '<path d="M10 20V9h4v11M4 20v-6h4v6M16 20v-8h4v8"/>',
+  face: '<circle cx="12" cy="12" r="8"/><path d="M9 10h0M15 10h0M9 14.5c1.6 1.6 4.4 1.6 6 0"/>',
+  stamp: '<rect x="4.5" y="4.5" width="15" height="15" rx="3"/><path d="M8 12.5l2.6 2.6L16 9.5"/>',
+  gacha: '<circle cx="12" cy="10" r="6"/><path d="M6 10h12M8 20h8l-1-4H9z"/>',
 };
 // a medal: achieved — the full metal of its rank (bronze / silver / gold / purple); not yet — a pale grey disc whose rim keeps a
 // thin ring of the rank's colour (you can tell which medal it will be, and at a glance that it is not yours yet)
 const medal = (a, big) => `<span class="medal t${Math.min(3, a.tier)}${a.done ? ' done' : ' lock'}${big ? ' big' : ''}"><svg viewBox="0 0 24 24">${ACH_IC[a.ic]}</svg></span>`;
-const ACH_GROUPS = [['c', ['c']], ['s', ['s', 'p']], ['l', ['l']], ['d', ['d']], ['k', ['k']]];
+const ACH_GROUPS = [['c', ['c']], ['s', ['s', 'p']], ['l', ['l']], ['d', ['d']], ['k', ['k']], ['coll', ['coll']]];
+const achName = a => a.name || t(a.tpl, { n: a.n });
 
 // ---- coins: shared with まいにち数独 and さんすうクロス through shared/chars (SharedChars): まいにち数独 owns its save and this game
 // never writes it; coins earned here go into the shared ledger (one new key per change, SC.writeLedger), which まいにち数独 folds
@@ -144,8 +152,10 @@ function earn(n) { n = Math.round(n); if (n <= 0 || !SC) return 0; SC.writeLedge
 addEventListener('storage', e => { if (SC && (SC.isLedgerKey(e.key) || e.key === SC.SAVE)) bumpCoins(); });
 const COIN = '<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12.6" r="10.2" fill="#d8961c"/><circle cx="12" cy="11.6" r="10" fill="#f5bf3c"/><circle cx="12" cy="11.6" r="7" fill="#f9cf5a" stroke="#fff" stroke-opacity=".65" stroke-width="1.2"/><path d="M12 7.3v8.6M7.7 11.6h8.6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="8.6" cy="6.6" rx="2.6" ry="1.3" fill="#fff" opacity=".45" transform="rotate(-30 8.6 6.6)"/></svg>';
 const fmtN = n => Math.round(n).toLocaleString(['ar', 'hi'].includes(LANG) ? 'en' : LANG);
-const coinPill = () => { const w = wallet().pts; return `<span class="coinpill" title="${esc(t('a.coinNote'))}">${COIN}<b class="num" data-v="${w}">${fmtN(w)}</b></span>`; };
-const pendingAch = () => achList().filter(a => a.done && !DB.claim[a.id]);
+const coinPill = less => { const w = Math.max(0, wallet().pts - (less || 0)); return `<span class="coinpill" title="${esc(t('a.coinNote'))}">${COIN}<b class="num" data-v="${w}">${fmtN(w)}</b></span>`; };
+// what an achievement still owes: all of it if not claimed; a month medal whose colour rose later, the difference
+const owed = a => !a.done ? 0 : !DB.claim[a.id] ? a.coins : (a.month && DB.claim[a.id] > 1 && DB.claim[a.id] < a.coins ? a.coins - DB.claim[a.id] : 0);
+const pendingAch = () => achList().filter(a => owed(a) > 0);
 function coinFly(from, n) {
   const to = [...document.querySelectorAll('.coinpill')].reverse().find(e => e.getBoundingClientRect().width > 0);
   if (SND.coin) SND.coin(0); if (DB.vib && navigator.vibrate) try { navigator.vibrate([10, 30, 10]); } catch (e) {}
@@ -168,14 +178,14 @@ function bumpCoins() {
     requestAnimationFrame(step); });
 }
 function claimAch(ids, fromEl) {
-  const list = achList().filter(a => ids.includes(a.id) && a.done && !DB.claim[a.id]); if (!list.length) return 0;
-  let n = 0; list.forEach(a => { DB.claim[a.id] = 1; n += a.coins; }); save(); earn(n); coinFly(fromEl, n);
+  const list = achList().filter(a => ids.includes(a.id) && owed(a) > 0); if (!list.length) return 0;
+  let n = 0; list.forEach(a => { n += owed(a); DB.claim[a.id] = a.coins; }); save(); earn(n); coinFly(fromEl, n);
   toastHome(t('a.coinGot', { n: fmtN(n) }));
   return n;
 }
 function soonHtml(n) {
   const A = achList().filter(a => !a.done).sort((x, y) => y.v / y.n - x.v / x.n).slice(0, n);
-  return A.map(a => `<div class="soon1">${medal(a)}<div class="soonb"><div class="soont"><b>${esc(t(a.tpl, { n: a.n }))}</b><span class="num">${a.v}/${a.n}</span></div><span class="abar"><i style="width:${Math.max(2, a.v / a.n * 100).toFixed(1)}%"></i></span></div></div>`).join('');
+  return A.map(a => `<div class="soon1">${medal(a)}<div class="soonb"><div class="soont"><b>${esc(achName(a))}</b><span class="num">${a.v}/${a.n}</span></div><span class="abar"><i style="width:${Math.max(2, a.v / a.n * 100).toFixed(1)}%"></i></span></div></div>`).join('');
 }
 // the achievements: tabs by kind (stages / ★ / LEVEL / daily / streak), like まいにち数独's — in each, the ones ready to claim
 // first (a claim button; the coins fly to the counter), then "almost there" (the nearest not yet done, highlighted), then the rest
@@ -183,43 +193,49 @@ let achTab = null;
 function openAch(tab) {
   const A0 = achList();
   if (tab) achTab = tab;
-  if (!achTab) { const p = A0.find(a => a.done && !DB.claim[a.id]); achTab = p ? ACH_GROUPS.find(g => g[1].includes(p.g))[0] : 'c'; }
+  if (!achTab) { const p = A0.find(a => owed(a) > 0); achTab = p ? ACH_GROUPS.find(g => g[1].includes(p.g))[0] : 'c'; }
   openModal(`<div class="ahd"><h3>${esc(t('a.title'))} <small class="num" id="achCnt"></small></h3>${coinPill()}</div><div class="atabs" id="achTabs" role="tablist"></div><div id="achBody"></div>
     <div class="mact"><button class="btn go" id="aClose">${esc(t('close'))}</button></div>`, 'ach');
   const draw = () => {
-    const A = achList(), pend = A.filter(a => a.done && !DB.claim[a.id]), G = ACH_GROUPS.find(g => g[0] === achTab)[1], mine = A.filter(a => G.includes(a.g));
+    const A = achList(), pend = A.filter(a => owed(a) > 0), G = ACH_GROUPS.find(g => g[0] === achTab)[1], mine = A.filter(a => G.includes(a.g));
     $('#achCnt').textContent = A.filter(a => a.done).length + '/' + A.length;
-    $('#achTabs').innerHTML = ACH_GROUPS.map(([k, gs]) => { const n = A.filter(a => gs.includes(a.g)), d = n.filter(a => a.done).length, dot = n.some(a => a.done && !DB.claim[a.id]);
+    $('#achTabs').innerHTML = ACH_GROUPS.map(([k, gs]) => { const n = A.filter(a => gs.includes(a.g)), d = n.filter(a => a.done).length, dot = n.some(a => owed(a) > 0);
       return `<button type="button" role="tab" data-k="${k}" class="${k === achTab ? 'on' : ''}" aria-selected="${k === achTab}">${esc(t('at.' + k))}<small class="num">${d}/${n.length}</small>${dot ? '<i class="dot"></i>' : ''}</button>`; }).join('');
     const soon = mine.filter(a => !a.done).sort((x, y) => y.v / y.n - x.v / x.n)[0];
-    const order = mine.slice().sort((x, y) => (r => r(y) - r(x))(a => a.done && !DB.claim[a.id] ? 3 : a === soon ? 2 : !a.done ? 1 : 0));
-    const cell = a => { const ready = a.done && !DB.claim[a.id], got = a.done && DB.claim[a.id];
-      return `<div class="ach1${a.done ? ' done' : ' lock'}${ready ? ' ready' : ''}${a === soon ? ' soon' : ''}">${a === soon ? `<em class="asoon">${esc(t('a.soon'))}</em>` : ''}${medal(a, true)}<b>${esc(t(a.tpl, { n: a.n }))}</b>
+    const order = mine.slice().sort((x, y) => (r => r(y) - r(x))(a => owed(a) > 0 ? 3 : a === soon ? 2 : !a.done ? 1 : 0));
+    const cell = a => { const ready = owed(a) > 0, got = a.done && DB.claim[a.id];
+      return `<div class="ach1${a.done ? ' done' : ' lock'}${ready ? ' ready' : ''}${a === soon ? ' soon' : ''}">${a === soon ? `<em class="asoon">${esc(t('a.soon'))}</em>` : ''}${medal(a, true)}<b>${esc(achName(a))}</b>
         ${a.done ? '' : `<span class="abar"><i style="width:${Math.max(2, a.v / a.n * 100).toFixed(1)}%"></i></span><small class="num">${a.v}/${a.n}</small>`}
         ${ready ? `<button type="button" class="btn go sm aclaim" data-claim="${a.id}">${COIN}<span>${esc(t('a.claim'))}</span><b class="num">+${fmtN(a.coins)}</b></button>` : `<span class="arw${got ? ' got' : ''}">${got ? esc(t('a.got')) : `${COIN}<b class="num">${fmtN(a.coins)}</b>`}</span>`}</div>`; };
     $('#achBody').innerHTML = (pend.length ? `<button type="button" class="claimbar" id="achAll">${COIN}<span>${esc(t('a.claimN', { n: pend.length }))}</span><b>${esc(t('a.claimAll'))}</b></button>` : '') + `<div class="achgrid">${order.map(cell).join('')}</div><p class="anote">${esc(t('a.coinNote'))}</p>`;
     $$('#achTabs button').forEach(b => b.onclick = () => { achTab = b.dataset.k; if (SND.tap) SND.tap(); draw(); });
     $$('#achBody [data-claim]').forEach(b => b.onclick = () => { claimAch([b.dataset.claim], b); draw(); renderProfile(); });
-    const all = $('#achAll'); if (all) all.onclick = () => { claimAch(achList().filter(a => a.done && !DB.claim[a.id]).map(a => a.id), all); draw(); renderProfile(); };
+    const all = $('#achAll'); if (all) all.onclick = () => { claimAch(achList().filter(a => owed(a) > 0).map(a => a.id), all); draw(); renderProfile(); };
   };
   draw();
   $('#aClose').onclick = closeModal;
 }
 // ---- the profile card: who, how far, and the shortcuts
+const LINE_AV = '<svg viewBox="0 0 64 64"><defs><linearGradient id="pavg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--acc)"/><stop offset="1" stop-color="var(--acc2)"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#pavg)"/><path d="M12 44C17 18 29 16 33 31S49 49 53 21" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="12" cy="44" r="4.5" fill="#fff"/><circle cx="53" cy="21" r="4.5" fill="#fff"/></svg>';
+// the profile band, like まいにち数独's: icon (a character from the shared book once you have one — tap for the book), name, title
+// (tap to choose), ★ total / cleared / ★ rank, then the coins and the gacha / ranking / book / achievements buttons in one line on PC
 function renderProfile() {
   const el = $('#prof'); if (!el) return;
-  const tot = totalStars(), cl = Object.keys(DB.st).length, live = DD.last && (DD.last === today() || DD.last === ymd(new Date(Date.now() - 864e5))), stk = live ? DD.streak || 0 : 0;
-  const A = achList(), doneA = A.filter(a => a.done).length, newA = pendingAch().length > 0;
-  el.innerHTML = `<div class="pav"><svg viewBox="0 0 64 64"><defs><linearGradient id="pavg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--acc)"/><stop offset="1" stop-color="var(--acc2)"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#pavg)"/><path d="M12 44C17 18 29 16 33 31S49 49 53 21" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="12" cy="44" r="4.5" fill="#fff"/><circle cx="53" cy="21" r="4.5" fill="#fff"/></svg></div>
-    <div class="pnm"><button class="pname" id="pName" type="button">${esc(DB.name || t('p.guest'))}<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><span class="ptitle">LEVEL ${STAGES.levels.reduce((a, _, l) => levelOpen(l) ? l : a, 0) + 1} · ${esc(t('lv.' + (STAGES.levels.reduce((a, _, l) => levelOpen(l) ? l : a, 0) + 1)))}</span></div>
-    <div class="pstats"><div><small>${esc(t('p.s'))}</small><b class="num">${tot}</b></div><div><small>${esc(t('p.c'))}</small><b class="num">${cl}<em>/480</em></b></div><div><small>${esc(t('p.k'))}</small><b class="num">${stk}</b></div><div><small>${esc(t('p.rank'))}</small><b class="num" id="pRank">—</b></div></div>
-    <div class="pact"><span class="phint" title="${esc(t('r.hints'))}"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg><b class="num">${DB.hints}</b></span>
-      <button class="btn ghost sm" id="pRk" type="button">${esc(t('rk.title'))}</button><button class="btn ghost sm${newA ? ' dot' : ''}" id="pAch" type="button">${esc(t('a.title'))}</button></div>`;
+  const tot = totalStars(), cl = Object.keys(DB.st).length;
+  const A = achList(), doneA = A.filter(a => a.done).length, np = pendingAch().length, free = M && M.freeTen();
+  el.innerHTML = `<button type="button" class="pav" id="pAv" aria-label="${esc(t('zk.title'))}">${M ? M.avatarHtml() : LINE_AV}</button>
+    <div class="pnm"><button class="pname" id="pName" type="button">${esc(DB.name || t('p.guest'))}<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button type="button" class="ptitle" id="pTitle">${esc(M ? t('tt.' + M.titleNow()) : 'LEVEL 1')}</button></div>
+    <div class="pstats"><div><small>${esc(t('p.s'))}</small><b class="num">${tot}</b></div><div><small>${esc(t('p.c'))}</small><b class="num">${cl}<em>/480</em></b></div><div><small>${esc(t('p.rank'))}</small><b class="num" id="pRank">—</b></div></div>
+    <div class="pact">${M && M.ok ? coinPill() + `<button class="btn sm gach" id="pGa" type="button">${esc(t('ga.btn'))}${free ? '<i class="gdot"></i>' : ''}</button>` : ''}<button class="btn ghost sm" id="pRk" type="button">${esc(t('rk.title'))}</button>${M && M.ok ? `<button class="btn ghost sm" id="pZk" type="button">${esc(t('zk.title'))}</button>` : ''}<button class="btn ghost sm${np ? ' dot' : ''}" id="pAch" type="button">${esc(t('a.title'))}</button></div>`;
   $('#pName').onclick = () => { const b = $('#pName'), inp = document.createElement('input'); inp.className = 'pnin'; inp.maxLength = 12; inp.value = DB.name; inp.placeholder = t('s.nameph'); b.replaceWith(inp); inp.focus();
     let fin = false; const end = () => { if (fin) return; fin = true; DB.name = inp.value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); save(); pushStars(); renderProfile(); }; inp.onblur = end; inp.onkeydown = e => { if (e.key === 'Enter') end(); }; };
   $('#pRk').onclick = () => openRank(curTab === 'daily' ? 'e' : 's');
-  $('#pAch').onclick = () => { DB.achSeen = doneA; save(); openAch(); renderProfile(); };
-  if (ON && ON.available && DB.name) ON.mine('hito/s', 's', false).then(m => { const e = $('#pRank'); if (e && m) e.textContent = '#' + m.rank; }).catch(() => {});
+  $('#pAch').onclick = () => { DB.achSeen = doneA; save(); openAch(); };
+  $('#pTitle').onclick = () => { if (M) M.openTitles(); };
+  $('#pAv').onclick = () => { if (M && M.ok) M.openZukan(); };
+  if ($('#pGa')) $('#pGa').onclick = () => M.openGacha();
+  if ($('#pZk')) $('#pZk').onclick = () => M.openZukan();
+  if (ON && ON.available && DB.name) ON.mine('hito/s', 's', false).then(m => { const e = $('#pRank'); if (e && m) { e.textContent = '#' + m.rank; if (!DB.bestRank || m.rank < DB.bestRank) { DB.bestRank = m.rank; save(); if (pendingAch().length) $('#pAch') && $('#pAch').classList.add('dot'); } } }).catch(() => {});
 }
 // ---- today's puzzles: the three on the left with today's ranking and "almost there"; the month's calendar on the right
 let calMonth = null;
@@ -265,7 +281,7 @@ async function miniRank(k) {
   if (!ON || !ON.available) { el.innerHTML = `<p class="rmsg sm">${esc(t('rk.prep'))}</p>`; return; }
   el.innerHTML = `<p class="rmsg sm">${esc(t('rk.loading'))}</p>`;
   try { const rows = await ON.top(`hito/d/${today()}/${k}`, 5, 't', true); if ($('#dRk') !== el) return;
-    el.innerHTML = rows.length ? `<ol>${rows.map((r, i) => `<li class="${r.uid === ON.uid ? 'me' : ''}"><span class="rk">${i + 1}</span><span class="rn">${esc(r.n)}</span><b class="num">${fmt(r.t)}</b></li>`).join('')}</ol>` : `<p class="rmsg sm">${esc(t('d.rankNone', { d: t('d.' + k) }))}</p>`; }
+    el.innerHTML = rows.length ? `<ol>${rows.map((r, i) => `<li class="${r.uid === ON.uid ? 'me' : ''}"><span class="rk">${i + 1}</span>${M ? M.rankAvatar(r.i) : ''}<span class="rn">${esc(r.n)}</span><b class="num">${fmt(r.t)}</b></li>`).join('')}</ol>` : `<p class="rmsg sm">${esc(t('d.rankNone', { d: t('d.' + k) }))}</p>`; }
   catch (e) { if ($('#dRk') === el) el.innerHTML = `<p class="rmsg sm">${esc(t('rk.err'))}</p>`; }
 }
 function renderRecords() {
@@ -409,14 +425,15 @@ function cleared() {
   if (!G || G.done) return; stopTimer(); G.done = true;
   const ms = Math.round(elapsed());
   let stars = G.hintUsed ? 1 : (G.dead ? 2 : 3);
-  let best = false, first = false, gain = 0, title = 'CLEAR!';
+  let best = false, first = false, gain = 0, title = 'CLEAR!', coins = 0, cBonus = 0, cLv = 0;
   if (G.mode === 'stage') {
     const k = stKey(G.l, G.s), r = DB.st[k];
     first = !r;
+    if (M) coins = M.stageCoins(r ? r.s : 0, stars, first);
     if (!r || stars > r.s) { DB.st[k] = Object.assign(r || {}, { s: stars }); }
     if (!r || !r.t || ms < r.t) { DB.st[k].t = ms; best = !!r; }
     if (first) { DB.tot = (DB.tot || 0) + 1; if (DB.tot % 5 === 0) { DB.hints = Math.min(99, DB.hints + 1); gain = 1; } }
-    if (first && clearedIn(G.l) === STAGES.levels[G.l].s.length) { title = 'LEVEL ' + (G.l + 1) + ' COMPLETE'; G.lvDone = true; }
+    if (first && clearedIn(G.l) === STAGES.levels[G.l].s.length) { title = 'LEVEL ' + (G.l + 1) + ' COMPLETE'; G.lvDone = true; if (M) { cLv = M.LEVEL_DONE; coins += cLv; } }
     save(); pushStars();
   } else {
     const day = DD.days[G.date] = DD.days[G.date] || {}, r = day[G.tier];
@@ -424,6 +441,8 @@ function cleared() {
     // the streak: days with at least one of today's puzzles cleared
     if (first && Object.keys(day).length === 1) { const y = new Date(); y.setDate(y.getDate() - 1); const p = n => String(n).padStart(2, '0'), yd = `${y.getFullYear()}-${p(y.getMonth() + 1)}-${p(y.getDate())}`; DD.streak = DD.last === yd ? (DD.streak || 0) + 1 : (DD.last === G.date ? DD.streak : 1); DD.last = G.date; DD.best = Math.max(DD.best || 0, DD.streak); }
     if (first) { DB.hints = Math.min(99, DB.hints + 1); gain = 1; save(); }
+    // today's puzzle, the first clear: coins with the streak bonus
+    if (first && M) { const c = M.dailyCoins(G.tier, G.hintUsed, DD.streak || 1); coins = c.total; cBonus = c.bonus; }
     saveD(); pushDaily(G.tier, ms);
   }
   const ov = $('#clearOv'), nxt = G.mode === 'stage' ? nextStage(G.l, G.s) : (['e', 'm', 'h'][['e', 'm', 'h'].indexOf(G.tier) + 1] || null);
@@ -435,11 +454,13 @@ function cleared() {
     <div class="cline"><span>${esc(t('c.time'))}</span><b class="cnt" data-ms="${ms}">${fmt(0)}</b>${best ? `<em class="nb">${esc(t('c.newBest'))}</em>` : ''}</div>
     <div class="cline sub"><span>${esc(t('c.best'))}</span><b>${fmt(bestMs)}</b></div>
     ${G.lvDone ? lvDoneHtml(G.l) : ''}
+    ${coins ? `<div class="ccoin" id="cCoin">${COIN}<b class="num">${esc(t('c.coins', { n: fmtN(coins) }))}</b>${cBonus ? `<small>${esc(t('c.bonus', { n: DD.streak || 1, p: cBonus }))}</small>` : ''}${cLv ? `<small>${esc(t('c.lvBonus', { n: fmtN(cLv) }))}</small>` : ''}${coinPill(coins)}</div>` : ''}
     ${gain ? `<div class="cgain">${esc(t('c.hintGain'))}</div>` : ''}
     ${G.mode === 'stage' && stars < 3 ? `<div class="cnote">${esc(t(stars === 1 ? 'c.n1' : 'c.n2'))}</div>` : ''}
     <div class="cact"><button class="btn ghost" id="cAgain">${esc(t('c.again'))}</button>${G.mode === 'daily' ? `<button class="btn ghost" id="cRank">${esc(t('rk.title'))}</button>` : `<button class="btn ghost" id="cList">${esc(t('c.list'))}</button>`}
     ${nxt ? `<button class="btn go" id="cNext"><i class="meter"></i><span>${esc(G.mode === 'daily' ? t('d.' + nxt) : t('c.next'))} ▶</span></button>` : `<button class="btn go" id="cHome">${esc(t('home'))}</button>`}</div></div>`;
   ov.hidden = false; requestAnimationFrame(() => ov.classList.add('on'));
+  if (coins) { earn(coins); setTimeout(() => { const c = $('#cCoin'); if (c && !ov.hidden) coinFly(c.querySelector('b'), coins); }, 900); }
   if (G.lvDone) lvDoneRun(ov, G.l);
   // the time counts up to the result
   { const el = ov.querySelector('.cnt'), t0 = performance.now() + 250, dur = 650; const up = now => { const f = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - f, 3); el.textContent = fmt(Math.round(ms * e)); if (f < 1 && !ov.hidden) requestAnimationFrame(up); }; requestAnimationFrame(up); }
@@ -558,8 +579,8 @@ function openSettings() {
 
 // ---------------------------------------------------------------- rankings (shared まいにち数独 Firebase, hito/)
 const ON = window.HitoOnline;
-function pushDaily(k, ms) { if (!ON || !ON.available || !DB.name) return; ON.putDaily(today(), k, { n: DB.name, i: 0, t: ms }).catch(() => {}); }
-function pushStars() { if (!ON || !ON.available || !DB.name) return; ON.putStars({ n: DB.name, i: 0, s: totalStars() }).catch(() => {}); }
+function pushDaily(k, ms) { if (!ON || !ON.available || !DB.name) return; ON.putDaily(today(), k, { n: DB.name, i: M ? M.iconNum() : 0, t: ms }).catch(() => {}); }
+function pushStars() { if (!ON || !ON.available || !DB.name) return; ON.putStars({ n: DB.name, i: M ? M.iconNum() : 0, s: totalStars() }).catch(() => {}); }
 function openRank(tab) {
   const tabs = ['e', 'm', 'h', 's'];
   openModal(`<h3>${esc(t('rk.title'))}</h3><div class="rtabs">${tabs.map(k => `<button data-k="${k}" class="${k === tab ? 'on' : ''}">${esc(k === 's' ? t('rk.stars') : t('d.' + k))}</button>`).join('')}</div>
@@ -574,10 +595,10 @@ async function loadRank(k) {
   L.innerHTML = `<p class="rmsg">${esc(t('rk.loading'))}</p>`; me.innerHTML = '';
   const isS = k === 's', path = isS ? 'hito/s' : `hito/d/${today()}/${k}`;
   try {
-    if (DB.name) { if (isS) await ON.putStars({ n: DB.name, i: 0, s: totalStars() }).catch(() => {}); else { const r = (DD.days[today()] || {})[k]; if (r) await ON.putDaily(today(), k, { n: DB.name, i: 0, t: r.t }).catch(() => {}); } }
+    if (DB.name) { if (isS) await ON.putStars({ n: DB.name, i: M ? M.iconNum() : 0, s: totalStars() }).catch(() => {}); else { const r = (DD.days[today()] || {})[k]; if (r) await ON.putDaily(today(), k, { n: DB.name, i: M ? M.iconNum() : 0, t: r.t }).catch(() => {}); } }
     const rows = await ON.top(path, 50, isS ? 's' : 't', !isS);
     if ($('#rList') !== L) return;
-    L.innerHTML = rows.length ? `<ol>${rows.map((r, i) => `<li class="${r.uid === ON.uid ? 'me' : ''}"><span class="rk">${i + 1}</span><span class="rn">${esc(r.n)}</span><b>${isS ? '★ ' + r.s : fmt(r.t)}</b></li>`).join('')}</ol>` : `<p class="rmsg">${esc(t('rk.none'))}</p>`;
+    L.innerHTML = rows.length ? `<ol>${rows.map((r, i) => `<li class="${r.uid === ON.uid ? 'me' : ''}"><span class="rk">${i + 1}</span>${M ? M.rankAvatar(r.i) : ''}<span class="rn">${esc(r.n)}</span><b>${isS ? '★ ' + r.s : fmt(r.t)}</b></li>`).join('')}</ol>` : `<p class="rmsg">${esc(t('rk.none'))}</p>`;
     if (!DB.name) { me.innerHTML = `<div class="rjoin"><span>${esc(t('rk.name'))}</span><input id="rName" maxlength="12" placeholder="${esc(t('s.nameph'))}"><button class="btn go sm" id="rJoin">${esc(t('rk.join'))}</button></div>`; $('#rJoin').onclick = () => { const v = $('#rName').value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); if (!v) return; DB.name = v; save(); pushStars(); const r = (DD.days[today()] || {}); ['e', 'm', 'h'].forEach(x => { if (r[x]) pushDaily(x, r[x].t); }); setTimeout(() => loadRank(k), 600); }; }
     else { const m = await ON.mine(path, isS ? 's' : 't', !isS); me.innerHTML = m ? `<div class="rmine"><span>${esc(t('rk.me'))}</span><b>${m.rank}${esc(t('rk.th'))}</b><span>${isS ? '★ ' + m.me.s : fmt(m.me.t)}</span></div>` : ''; }
   } catch (e) { if ($('#rList') === L) L.innerHTML = `<p class="rmsg">${esc(t('rk.err'))}</p>`; }
@@ -627,7 +648,11 @@ async function boot() {
   applyLang(); applyTheme(); wire();
   SND.on = DB.snd && (isPhone() || (() => { try { return localStorage.getItem('atlas-sfx') !== '0'; } catch (e) { return true; } })());
   try { STAGES = await (await fetch('stages.json?v=' + (window.HITO_STAGES_V || 1))).json(); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
+  if (window.HitoMetaInit) M = HitoMetaInit({ t, esc, save, SND, openModal, closeModal, toast: toastHome, COIN, fmtN, coinPill, coinFly, bumpCoins, earn, wallet, achList, medal, renderProfile, lineAvatar: () => LINE_AV, get DB() { return DB; }, get DD() { return DD; }, get LANG() { return LANG; } });
   renderHome(); show('home');
+  // first visit of the day: the old book's notice or the welcome gift, then the stamp card (not when a link opens a puzzle)
+  const q0 = new URLSearchParams(location.search);
+  if (M && !q0.get('stage') && !q0.get('daily')) { M.migNote() || M.welcomeGift(); M.loginCheck(); }
   // ?stage=L-S / ?daily=e opens straight into a puzzle (links from the portal and the tests)
   const q = new URLSearchParams(location.search);
   if (q.get('stage')) { const [l, s] = q.get('stage').split('-').map(n => +n - 1); if (STAGES.levels[l] && STAGES.levels[l].s[s]) play(l, s); }
