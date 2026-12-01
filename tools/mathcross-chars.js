@@ -23,12 +23,14 @@ const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.webp': '
   for (const id of ids) {
     const url = await page.evaluate(id => window.shot(id, 640), id);
     const png = Buffer.from(url.split(',')[1], 'base64');
+    const bu = await page.evaluate(id => window.shot(id, 384, true), id);
+    await sharp(Buffer.from(bu.split(',')[1], 'base64')).resize(128, 128).webp({ quality: 86, alphaQuality: 90 }).toFile(path.join(OUT, id + '-b.webp'));
     await sharp(png).trim({ threshold: 1 }).resize(300, 300, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).extend({ top: 10, bottom: 10, left: 10, right: 10, background: { r: 0, g: 0, b: 0, alpha: 0 } }).webp({ quality: 88, alphaQuality: 92 }).toFile(path.join(OUT, id + '.webp'));
   }
   await browser.close();
   // contact sheet with rarity bands
   const R = require(path.join(ROOT, 'mathcross', 'chars', 'roster.js'));
-  const list = R.filter(d => fs.existsSync(path.join(OUT, d.id + '.webp'))).map((d, i) => Object.assign({ i }, d)).sort((a, b) => a.r - b.r || a.i - b.i), C = 10, cell = 180, rows = Math.ceil(list.length / C);
+  const list = R.filter(d => !/-b$/.test(d.id)).filter(d => fs.existsSync(path.join(OUT, d.id + '.webp'))).map((d, i) => Object.assign({ i }, d)).sort((a, b) => a.r - b.r || a.i - b.i), C = 10, cell = 180, rows = Math.ceil(list.length / C);
   const bg = ['#f3efe6', '#e6f0fb', '#f0e8fb', '#fff2d0', '#ffe6f4'];
   const comps = [];
   for (let i = 0; i < list.length; i++) {

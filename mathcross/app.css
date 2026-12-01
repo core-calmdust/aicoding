@@ -1039,3 +1039,4 @@ html[data-skin=night] .zk.mx button,html[data-skin=night] .gcard .ic,html[data-s
 /* rarity tags in the notebook style (own look: a small stamped label) */
 .rar{border-radius:6px;padding:1px 7px;box-shadow:0 0 0 1.5px rgba(255,255,255,.75) inset,0 1px 0 rgba(0,0,0,.12);letter-spacing:.08em}
 .rar.N{background:#9c97ad}.rar.R{background:#5b9ed6}.rar.SR{background:linear-gradient(135deg,#9d8ae0,#6f5cc4)}.rar.SSR{background:linear-gradient(135deg,#f2c14e,#d98a1c)}.rar.UR{background:linear-gradient(90deg,#ff8fb6,#ffcf5c,#8fe0b8,#8fc4ff,#c79bff);background-size:200%}
+.pfav .chimg.bust,.rk .av .chimg.bust{padding:0;object-fit:cover}

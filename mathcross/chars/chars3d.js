@@ -226,6 +226,14 @@ const B = {
     const fc = V3(0, 1.55, 0), FR = [.42, .38, .36]; blob(g, P.main, [fc.x, fc.y, fc.z], FR);
     return { surf: ell(fc, FR), er: .085, gap: .16, v: .02, head: [1.55, .5, 0], top: [0, 1.92, 0, 0], feet: .2, w: .4 };
   },
+  icecream(g, P) {   // a wafer cone with a scoop head
+    const cone = mesh(new T.ConeGeometry(.46, 1.0, 32), soft(0xf0c27a, { under: 0xd99a4a, uk: .4 })); cone.position.y = .55; cone.rotation.x = Math.PI; g.add(cone);
+    for (let i = -2; i <= 2; i++) { const l = mesh(new T.TorusGeometry(.3 - Math.abs(i) * .02, .012, 6, 32, Math.PI * .7), soft(0xc98a3a)); l.position.set(0, .7 + i * .12, .12); l.rotation.z = Math.PI * .15; noShadow(l); g.add(l); }
+    const c = V3(0, 1.26, 0), R = [.6, .5, .56]; blob(g, P.main, [c.x, c.y, c.z], R);
+    [-.4, -.15, .15, .4].forEach((x, i) => blob(g, P.main, [x, 1.0, .25 + (i % 2) * .05], [.16, .12, .14]));
+    blob(g, soft(0xd83a4a, { sheen: 0xffffff, sheenK: .8, rough: .3 }), [.1, 1.8, 0], .1);
+    return { surf: ell(c, R), er: .085, gap: .18, v: .02, head: [1.26, .55, 0], top: [0, 1.76, 0, 0], feet: 0, w: .45, nofeet: 1, nohat: 1 };
+  },
   ball(g, P) { const c = V3(0, .78, 0), R = [.74, .72, .7]; blob(g, P.main, [c.x, c.y, c.z], R); return { surf: ell(c, R), er: .11, gap: .26, v: .06, head: [.8, .7, 0], top: [0, 1.48, 0, 0], feet: .12, w: .62, arms: 1 }; },
   cube(g, P) { const c = V3(0, .72, 0), S = [1.25, 1.25, 1.25]; sq(g, P.main, [c.x, c.y, c.z], S, .3); return { surf: sqs(c, S, .3), er: .1, gap: .24, v: .06, head: [.75, .62, 0], top: [0, 1.35, 0, 0], feet: .1, w: .6, arms: 1 }; },
   pyramid(g, P) { const m = mesh(new T.ConeGeometry(.9, 1.5, 4, 1), P.main); m.position.y = .82; m.rotation.y = Math.PI / 4; g.add(m); const fc = V3(0, .7, .34), FR = [.36, .3, .1]; return { surf: (u, v) => ({ p: V3(u, .7 + v, .5 - (v + .2) * .3), n: V3(0, .45, 1).normalize() }), er: .08, gap: .17, v: .0, head: [.7, .5, .3], top: [0, 1.58, 0, 0], feet: .07, w: .65 }; },
@@ -292,9 +300,78 @@ const HATS = {
   cap: (A, P) => { const g = new T.Group(), m = soft(P.accHex || 0x5b6abf, { under: 0x4553a6, uk: .4 }); blob(g, m, [0, .05, 0], [.32, .2, .3]); blob(g, m, [0, -.02, .28], [.24, .03, .16]); return g; },
   party: (A, P) => { const g = new T.Group(), c = mesh(new T.ConeGeometry(.16, .42, 24), soft(P.accHex || 0xff8fa8, { under: 0xffd06b })); c.position.y = .2; g.add(c); blob(g, soft(0xffe08a), [0, .44, 0], .06); return g; },
   headband: (A, P) => { const g = new T.Group(), r = mesh(new T.TorusGeometry(.26, .035, 8, 40, Math.PI), soft(P.accHex || 0xff7f9e)); g.add(r); blob(g, soft(0xffffff), [.22, .1, 0], .07); return g; },
+  straw: (A, P) => { const g = new T.Group(), m = soft(0xf6dd95, { under: 0xd9b25e, uk: .5 }); const br = puck(.5, .05, m, .5); g.add(br); blob(g, m, [0, .1, 0], [.24, .16, .24]); const band = mesh(new T.TorusGeometry(.24, .035, 8, 32), soft(0xe0604a)); band.rotation.x = Math.PI / 2; band.position.y = .06; g.add(band); return g; },
   glasses: null,
 };
 function glasses(g, A, s) { const f = A.surf, m = soft(0x2f2b45, { rough: .4 }); [-1, 1].forEach(k => { const p = f(k * A.gap, A.v); const r = new T.Mesh(new T.TorusGeometry(A.er * 1.55, A.er * .18, 8, 32), m); stick(g, r, p, .01); }); const b = f(0, A.v); const br = new T.Mesh(new T.CylinderGeometry(A.er * .12, A.er * .12, A.gap * .6, 6), m); br.rotation.z = Math.PI / 2; stick(g, br, b, .02); br.rotation.z += Math.PI / 2; }
+
+
+/* ---------------- expressions (v10): each character's face follows its personality ---------------- */
+const blushM = () => M({ map: K.blushTex(), transparent: true, depthWrite: false, roughness: .9, polygonOffset: true, polygonOffsetFactor: -2 });
+function cheek(g, A, k) { const bm = blushM(); [-1, 1].forEach(sd => { const d = K.hugDecal(A.surf, sd * (A.gap + A.er * 1.15), A.v - A.er * 1.4, A.er * 2.6 * k, A.er * 1.7 * k, bm); stick(g, d.m, d.s, d.lift + .002); }); }
+function brow(g, A, sd, ang, dy) { const c = capsuleMesh(A.er * .55, A.er * .13, K.inkM()); stick(g, c, A.surf(sd * A.gap, A.v + A.er * (dy || 1.85)), .004); c.rotateZ(ang * sd); return c; }
+function capsuleMesh(len, r, m) { const gr = new T.Group(), cy = mesh(new T.CylinderGeometry(r, r, len, 10), m); cy.rotation.z = Math.PI / 2; gr.add(cy); [-1, 1].forEach(k => { const b = mesh(new T.SphereGeometry(r, 10, 8), m); b.position.x = k * len / 2; gr.add(b); }); return noShadow(gr); }
+function drop(hex) { const g = new T.Group(); const m = soft(hex, { sheen: 0xffffff, sheenK: .9, rim: .6, rough: .25, glow: .08 }); const b = mesh(new T.SphereGeometry(1, 20, 14), m); b.scale.set(.6, .75, .45); g.add(b); const t = mesh(new T.ConeGeometry(.42, .7, 16), m); t.position.y = .62; t.scale.z = .7; g.add(t); return noShadow(g); }
+function zz(g, A) { const mt = decalText('zz', 'z', '#7a6fb8', 128, 128, 'bold 110px Fredoka, sans-serif'); [[.0, .0, .16], [.18, .2, .2], [.4, .44, .26]].forEach(([x, y, k]) => { const d = new T.Mesh(new T.PlaneGeometry(k, k), mt); d.position.set(A.top[0] + A.head[1] * .7 + x, A.top[1] - .05 + y, .25); noShadow(d); g.add(d); }); }
+function vein(g, A) { const m = soft(0xff5a6e, { rough: .5 }); const c = V3(A.top[0] + A.head[1] * .72, A.top[1] - .08, .32); [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([a, b]) => { const k = capsuleMesh(.09, .022, m); k.position.set(c.x + a * .06, c.y + b * .06, c.z); k.rotation.z = a * b > 0 ? .9 : -.9; g.add(k); }); }
+function starEye(g, A, sd) { const st = extr(starShape(A.er * 1.35, A.er * .6), .02, soft(0xffd65a, { glow: .25, sheen: 0xffffff, sheenK: .8, rough: .4 }), .015); const w = new T.Group(); w.add(st); blob(w, M({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1 }), [-A.er * .3, A.er * .35, .03], A.er * .22); return stick(g, noShadow(w), A.surf(sd * A.gap, A.v), .004); }
+function lidEye(g, A, sd) { const e = new T.Group(); const b = K.bead ? null : null; const be = mesh(new T.SphereGeometry(A.er, 24, 16), M({ color: 0x17141d, roughness: .2 })); be.scale.set(.92, .62, .4); be.position.y = -A.er * .25; e.add(be); const lid = capsuleMesh(A.er * 2, A.er * .15, K.inkM()); lid.position.y = A.er * .2; e.add(lid); return stick(g, noShadow(e), A.surf(sd * A.gap, A.v), -A.er * .05); }
+function smirk(g, A) { const m = K.arc(A.er * .6, .022, K.inkM(), Math.PI * .7); stick(g, m, A.surf(A.er * .35, A.v - A.er * 1.6), 0); m.rotateZ(Math.PI + .35); }
+function frown(g, A) { const m = K.arc(A.er * .55, .022, K.inkM(), Math.PI * .7); stick(g, m, A.surf(0, A.v - A.er * 2.2), 0); }
+function tongue(g, A) { const t = blob(g, soft(0xff8a9e, { rough: .6 }), [0, 0, 0], [A.er * .45, A.er * .38, A.er * .2]); const p = A.surf(A.er * .2, A.v - A.er * 2.25); t.position.copy(p.p).addScaledVector(p.n, .02); }
+// kinds: smile grin angry tear surprise shy smug sleepy wink yum star calm determined
+function expression(g, A, kind) {
+  const base = { er: A.er, gap: A.gap, v: A.v, mw: A.er * .75, by: A.er * 1.4, mx: 0 };
+  const F = o => face(g, A.surf, Object.assign({}, base, o));
+  let eyes = [];
+  switch (kind) {
+    case 'grin': eyes = F({ eyes: 'happy', mouth: 'open', mw: A.er * .95 }); break;
+    case 'angry': eyes = F({ mouth: 'none' }); brow(g, A, -1, .55); brow(g, A, 1, .55); frown(g, A); vein(g, A); cheek(g, A, 1.1); break;
+    case 'tear': eyes = F({ mouth: 'none' }); brow(g, A, -1, -.45, 1.75); brow(g, A, 1, -.45, 1.75); frown(g, A); { const d = drop(0x8fd0ff); d.scale.setScalar(A.er * .9); const p = A.surf(A.gap + A.er * .2, A.v - A.er * 1.4); d.position.copy(p.p).addScaledVector(p.n, .03); d.rotation.z = Math.PI; g.add(d); } break;
+    case 'surprise': eyes = F({ er: A.er * 1.25, mouth: 'o', mw: A.er * .55, my: A.er * 2.3 }); brow(g, A, -1, 0, 2.5); brow(g, A, 1, 0, 2.5); break;
+    case 'shy': eyes = F({ eyes: 'happy', mouth: 'w', mw: A.er * .6 }); cheek(g, A, 1.45); { const d = drop(0xbfe6ff); d.scale.setScalar(A.er * .7); const p = A.surf(-(A.gap + A.er * 2.3), A.v + A.er * 1.3); d.position.copy(p.p).addScaledVector(p.n, .03); g.add(d); } break;
+    case 'smug': F({ eyes: 'none', mouth: 'none' }); eyes = [lidEye(g, A, -1), lidEye(g, A, 1)]; smirk(g, A); K.sparkle(g, [A.top[0] - A.head[1] * .8, A.top[1] - .1, .3], .07); break;
+    case 'sleepy': eyes = F({ eyes: 'sleepy', mouth: 'o', mw: A.er * .4 }); zz(g, A); break;
+    case 'wink': { const e1 = F({ eyes: 'none', mouth: 'open', mw: A.er * .8 }); const b = K.bead(A.er); stick(g, b, A.surf(-A.gap, A.v), -A.er * .12); const a = K.arc(A.er * 1.05, A.er * .22, K.inkM(), Math.PI * .9); stick(g, a, A.surf(A.gap, A.v - A.er * .4), -.002); eyes = [b]; } break;
+    case 'yum': eyes = F({ eyes: 'happy', mouth: 'smile', mw: A.er * .8 }); tongue(g, A); break;
+    case 'star': F({ eyes: 'none', mouth: 'open', mw: A.er * .85 }); eyes = [starEye(g, A, -1), starEye(g, A, 1)]; break;
+    case 'calm': eyes = F({ mouth: 'smile', mw: A.er * .5 }); break;
+    case 'determined': eyes = F({ mouth: 'smile', mw: A.er * .65 }); brow(g, A, -1, .3); brow(g, A, 1, .3); break;
+    default: eyes = F({ mouth: 'smile' });
+  }
+  return eyes;
+}
+
+/* ---------------- patterns (SR and up): polka dots, stitched seams, little stars; gold embroidery from SSR ---------------- */
+function pattern(g, A, kind, hex, R) {
+  const m = soft(hex, { rough: .6, sheen: 0xffffff, sheenK: .4 }), pts = [];
+  const lo = A.v - A.er * 4.2;
+  if (kind === 'dots') for (let i = -2; i <= 2; i++) for (let j = 0; j < 2; j++) pts.push([i * A.er * 2.6 + (j % 2) * A.er * 1.3, lo - j * A.er * 2.2]);
+  if (kind === 'stitch') for (let i = -5; i <= 5; i++) pts.push([i * A.er * .9, lo + A.er * .5]);
+  if (kind === 'stars') [[-1.8, 0], [1.6, -.6], [0, -1.4]].forEach(([a, b]) => pts.push([a * A.er * 1.5, lo + b * A.er]));
+  pts.forEach(([u, v]) => {
+    let o; if (kind === 'stars') o = extr(starShape(A.er * .55, A.er * .25), .01, m, .01); else { o = mesh(new T.SphereGeometry(1, 12, 8), m); o.scale.set(kind === 'stitch' ? A.er * .32 : A.er * .36, kind === 'stitch' ? A.er * .1 : A.er * .36, .012); }
+    try { const sp = A.surf(u, v); if (!sp || isNaN(sp.p.x)) return; stick(g, noShadow(o), sp, .006); } catch (e) {}
+  });
+}
+/* ---------------- shape-specific decorations ---------------- */
+const DECO = {
+  gift: (g, A, P) => { const rib = soft(0xff6f8f, { under: 0xd84a7a, sheen: 0xffffff, sheenK: .5 }); const c = A.top; sq(g, rib, [0, .26, 0], [1.29, .14, 1.29], .4); sq(g, rib, [0, c[1] - .05, 0], [.14, .12, 1.29], .4); sq(g, rib, [0, c[1] - .05, 0], [1.29, .12, .14], .4); const b = A3 && A3.ACC ? null : null; [-1, 1].forEach(k => blob(g, rib, [k * .17, c[1] + .08, 0], [.2, .13, .09], [0, 0, k * .35])); blob(g, rib, [0, c[1] + .06, .02], .08); },
+  straw: (g, A) => { const m = soft(0xf6dd95, { under: 0xd9b25e, uk: .5 }); const c = A.top; const br = puck(.62, .06, m, .5); br.position.set(c[0], c[1] - .12, c[2]); br.rotation.z = -.12; g.add(br); blob(g, m, [c[0], c[1] - .02, c[2]], [.3, .2, .3]); const band = mesh(new T.TorusGeometry(.3, .04, 8, 32), soft(0xe0604a)); band.rotation.x = Math.PI / 2; band.position.set(c[0], c[1] - .06, c[2]); g.add(band); },
+  phone: (g, A, P) => { const cup = mesh(new T.CylinderGeometry(.16, .12, .24, 24), soft(0xffffff, { under: 0xd6e0ff })); cup.position.set(A.w + .35, .95, .2); cup.rotation.z = Math.PI / 2; g.add(cup); tube(g, soft(0xc99a62), [[A.w + .47, .95, .2], [A.w + .8, .6, .1], [A.w + 1.0, .2, 0]], .012); },
+  label: (g, A, P) => { const m = soft(0xfffaf0, { under: 0xe8dcc0 }); const b = mesh(new T.CylinderGeometry(.565, .565, .34, 48), m); b.position.y = .5; g.add(b); [-1, 1].forEach(k => { const l = mesh(new T.TorusGeometry(.567, .02, 6, 48), P.acc); l.rotation.x = Math.PI / 2; l.position.y = .5 + k * .15; g.add(l); }); },
+  beach: (g, A, P) => { const cols = [0xff7a7a, 0xffe08a, 0x8fc4ff, 0x9fe0b4]; const c = V3(0, .78, 0); cols.forEach((h, i) => { const m = mesh(new T.SphereGeometry(.745, 32, 24, i * Math.PI / 2 + Math.PI / 8, Math.PI / 4.2, .25, Math.PI - .5), soft(h, { under: h })); m.scale.set(1, .97, .95); m.position.copy(c); g.add(m); }); },
+  kinako: (g, A) => { const m = soft(0xe7c98f, { rough: .9 }); for (let i = 0; i < 14; i++) { const a = i * 2.4, r = .35 + (i % 4) * .08; blob(g, m, [Math.cos(a) * r, 1.32 + Math.sin(i) * .04, Math.sin(a) * r * .9], .035); } },
+  half: (g, A, P) => { const m = mesh(new T.SphereGeometry(.755, 40, 28, 0, Math.PI * 2, 0, Math.PI * .36), P.acc); m.scale.set(1, .98, .97); m.position.set(0, .78, 0); g.add(m); const r = mesh(new T.TorusGeometry(.69, .035, 8, 48), P.acc); r.rotation.x = Math.PI / 2; r.position.y = .78 + .72 * Math.cos(Math.PI * .36); g.add(r); },
+  panel: (g, A, P) => { const m = soft(0xffffff, { under: 0xd6e0ff, sheen: 0xffffff, sheenK: .5 }); sq(g, m, [0, .3, .63], [.6, .26, .05], .3); [0xff7a7a, 0xffe08a, 0x8fd88a].forEach((h, i) => blob(g, soft(h, { glow: .15 }), [-.18 + i * .18, .3, .67], .045)); },
+  drip: (g, A) => { const m = soft(0xffffff, { under: 0xe6eef8, sheen: 0xffffff, sheenK: .7 }); blob(g, m, [.25, 1.3, .38], [.07, .14, .05]); blob(g, m, [.25, 1.2, .38], .07); },
+  dust: (g, A) => { const m = soft(0xffffff, { rough: 1, glow: .05 }); for (let i = 0; i < 6; i++) blob(g, m, [-.5 + Math.sin(i) * .12, .12 + i * .04, .2 + Math.cos(i * 1.7) * .1], .05 + (i % 3) * .015); },
+  bell: (g, A) => { const r = A.head[1] * .7, ring = mesh(new T.TorusGeometry(r, .05, 10, 40), soft(0xff6b7a)); ring.rotation.x = Math.PI / 2 - .1; ring.position.y = A.head[0] - A.head[1] * .55; g.add(ring); blob(g, goldM(), [0, A.head[0] - A.head[1] * .7, r], .09); },
+  backpack: (g, A) => { const m = soft(0x6f8fd6, { under: 0x4553a6 }); sq(g, m, [0, .7, -.55], [.6, .55, .3], .3); },
+  scarf: (g, A, P) => { const r = Math.min(.55, A.w * .9), m = soft(P.accHex || 0xff8f8f); const ring = mesh(new T.TorusGeometry(r, .09, 10, 40), m); ring.rotation.x = Math.PI / 2 - .1; ring.position.y = A.head[0] - A.head[1] * .78; g.add(ring); blob(g, m, [r * .5, A.head[0] - A.head[1] * .95, r * .8], [.08, .2, .05], [0, 0, .3]); },
+  sand: (g, A) => { const m = soft(0xf2c06a, { rough: .9 }); blob(g, m, [0, .5, 0], [.32, .14, .32]); },
+  scoop: (g, A, P) => {},
+};
 
 /* ---------------- one character ---------------- */
 function make(D) {
@@ -308,19 +385,30 @@ function make(D) {
   // feet and arms (stubby plush limbs)
   const lift = A.raise || 0;
   if (!A.nofeet) [-1, 1].forEach(s => blob(g, D.foot ? mk(D.foot, D.foot) : P.main, [s * A.w * .5, .1 - lift + (A.feet ? 0 : .02), .12], [.17, .11, .2]));
-  if (A.arms || D.arms) [-1, 1].forEach(s => blob(g, P.main, [s * (A.w + .06), (A.head[0] * .55) + .12, .1], [.1, .16, .1], [0, 0, s * .6]));
+  // arms; from SR up one arm is raised (a pose), holding the prop up
+  const armY = (A.head[0] * .55) + .12, raise = R >= 2;
+  if (A.arms || D.arms || R >= 2) [-1, 1].forEach(s => { if (raise && s > 0) blob(g, P.main, [A.w + .12, armY + .3, .1], [.1, .18, .1], [0, 0, -.5]); else blob(g, P.main, [s * (A.w + .06), armY, .1], [.1, .16, .1], [0, 0, s * .6]); });
+  A.hand = raise ? [A.w + .26, armY + .52, .14] : [A.w + .22, armY - .07, .2];
   // face
-  const eyes = face(g, A.surf, { er: A.er, gap: A.gap, v: A.v, mouth: D.m || 'smile', mw: A.er * .75, eyes: D.e || 'bead', mx: A.mx || 0, by: A.er * 1.4 });
-  if (A.mx) {} // (face centred on mx for the eraser handled by surface offsets)
+  const eyes = expression(g, A, D.x || 'smile');
+  (D.deco || []).forEach(k => DECO[k] && DECO[k](g, A, P));
+  if (R >= 2 && D.pat) pattern(g, A, D.pat, R >= 3 ? 0xffd65a : 0xffffff, R);
   if (D.gl) glasses(g, A);
   if (D.ears) ears(g, A, D.ears, P);
   g.userData.head = A.head; g.userData.top = A.top; g.userData.neck = A.neck || null;
   // hats / accessories
   const top = A.top;
-  const putHat = (h) => { h.position.set(top[0], top[1] - .02, top[2]); h.rotation.z = (top[3] || 0) - .12; h.scale.setScalar(Math.max(.8, A.head[1] * 1.6)); g.add(h); };
+  const putHat = (h) => { h.position.set(top[0], top[1] - (D.b === 'pyramid' || D.b === 'cone' ? .22 : .02), top[2]); h.rotation.z = (top[3] || 0) - .12; h.scale.setScalar(Math.max(.8, A.head[1] * 1.6)); g.add(h); };
   if (A.nohat) {} else if (D.hat && HATS[D.hat]) putHat(HATS[D.hat](A, P));
   else if (D.hat && A3 && A3.ACC[D.hat]) { const AA = A3.anchors(g); AA.hr = A.head[1]; AA.top = top; A3.ACC[D.hat](g, AA, { c: D.c[2], u: D.c[3], ur: R >= 4 }); }
-  if (D.p && PROPS[D.p]) { const pr = PROPS[D.p](P); pr.position.set(A.w + .22, A.head[0] * .55 + .05, .2); pr.rotation.z = -.25; pr.scale.setScalar(1.4); g.add(pr); }
+  if (D.p && PROPS[D.p]) { const pr = PROPS[D.p](P); pr.position.set(...A.hand); pr.rotation.z = raise ? .15 : -.25; pr.scale.setScalar(raise ? 1.55 : 1.4); g.add(pr); }
+  if (D.p2 && PROPS[D.p2]) { const pr = PROPS[D.p2](P); pr.position.set(-(A.w + .28), .32, .25); pr.rotation.z = .3; pr.scale.setScalar(1.25); g.add(pr); }
+  if (R >= 3) {   // SSR and up: a felt cape behind
+    const capeM = soft(R >= 4 ? 0xd8434f : 0x5b6abf, { under: R >= 4 ? 0x9a2a3a : 0x3a4590, uk: .5, sheen: 0xffffff, sheenK: .6 });
+    const cw = Math.max(.45, A.w * .95), cy = A.head[0] - .05;
+    const cape = blob(g, capeM, [0, cy - .25, -.42], [cw, .62, .08], [-.12, 0, 0]);
+    const trim = mesh(new T.TorusGeometry(cw * .55, .05, 8, 32, Math.PI), goldM()); trim.position.set(0, cy + .3, -.34); trim.rotation.set(Math.PI / 2 - .3, 0, Math.PI); g.add(trim);
+  }
   // rarity show
   const n0 = g.children.length;
   if (R >= 3) {

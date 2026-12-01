@@ -133,13 +133,14 @@ const iconName = id => { try { return IC.info(id).name(C.lang()); } catch (e) { 
 /* v9: さんすうクロス's own characters (mathcross/chars: 101 plush 3D figures rendered to WebP). The gacha and the catalogue are
    this game's; coins stay shared with まいにち数独 through the ledger. まいにち数独's characters you own can still be your icon here. */
 const RO = window.MathCrossRoster || [], RT = window.MathCrossRosterText || { titles: {}, likes: {}, traits: {}, likeT: [] };
-const RARN = ['N', 'R', 'SR', 'SSR', 'UR'], CHV = 1, CH = {}; RO.forEach((d, i) => { CH[d.id] = Object.assign({ i }, d); });
+const RARN = ['N', 'R', 'SR', 'SSR', 'UR'], CHV = 2, CH = {}; RO.forEach((d, i) => { CH[d.id] = Object.assign({ i }, d); });
 const LIX = () => ({ ja: 0, en: 1, zh: 2, 'zh-TW': 3, ko: 4, es: 5, fr: 6, pt: 7, de: 8, ru: 9, tr: 10, id: 11, hi: 12, ar: 13 })[C.lang()] ?? 1;
 const rarityOf = id => CH[id] ? RARN[CH[id].r] : 'N';
 const chIds = r => RO.filter(d => RARN[d.r] === r).map(d => d.id);
 const chName = id => CH[id] ? (CH[id].n[C.lang()] || CH[id].n.en) : '';
 const chTitle = id => CH[id] && RT.titles[CH[id].t] ? RT.titles[CH[id].t][LIX()] : '';
 const chDesc = id => { const d = CH[id]; if (!d) return ''; const k = LIX(); return (RT.likeT[k] || '{x}').replace('{x}', (RT.likes[d.like] || [])[k] || '') + ([0, 2, 3].includes(k) ? '' : ' ') + ((RT.traits[d.tr] || [])[k] || ''); };
+const chBust = id => `<img class="chimg bust" src="chars/img/${id}-b.webp?v=${CHV}" alt="${esc(chName(id))}" decoding="async" draggable="false">`;
 const chImg = (id, cls) => `<img class="chimg ${cls || ''}" src="chars/img/${id}.webp?v=${CHV}" alt="${esc(chName(id))}" loading="lazy" decoding="async" draggable="false">`;
 S.mxc = S.mxc || {};
 const owned = () => Object.keys(S.mxc).filter(id => S.mxc[id] > 0 && CH[id]);
@@ -150,9 +151,9 @@ function myIcon() {
   const m = owned(); if (m.length && !ic) return 'm:' + m[0];
   return W.icon >= 0 ? 's:' + W.icon : '';
 }
-function iconHtml(ic, size) { if (ic.startsWith('m:')) return chImg(ic.slice(2)); if (ic.startsWith('s:') && IC) return iconSvg(+ic.slice(2), { still: true }); return C.mascot('normal', size || 64); }
+function iconHtml(ic, size) { if (ic.startsWith('m:')) return chBust(ic.slice(2)); if (ic.startsWith('s:') && IC) return iconSvg(+ic.slice(2), { still: true }); return C.mascot('normal', size || 64); }
 const iconNum = ic => ic.startsWith('m:') && CH[ic.slice(2)] ? 600 + CH[ic.slice(2)].i : ic.startsWith('s:') ? +ic.slice(2) : 0;
-const iconFromNum = i => i >= 600 && i < 600 + RO.length ? chImg(RO[i - 600].id) : IC && i >= 0 && i < 500 ? iconSvg(i, { still: true }) : '';
+const iconFromNum = i => i >= 600 && i < 600 + RO.length ? chBust(RO[i - 600].id) : IC && i >= 0 && i < 500 ? iconSvg(i, { still: true }) : '';
 
 /* ---------------- achievements: what they are, and the coins each pays ---------------- */
 const REW = { 1: 100, 2: 300, 3: 800, 4: 2000 };
