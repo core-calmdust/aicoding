@@ -1730,3 +1730,23 @@ const EN = s => {
 const F = { ja: JA, en: EN };
 for (const l in F) { const d = window.I18N[l]; if (d && d.lvd) d.lvd = d.lvd.map(F[l]); }
 })();
+// the AI's data (weights.bin.gz, 12.8 MB) when a move has to wait for it: the note at the foot of the board (2026-12-01)
+(() => {
+const S = {
+  ja: { 'wl.prog': '高性能AIのデータを読み込み中 {p}%', 'wl.size': '12.8MB・初回のみ' },
+  en: { 'wl.prog': 'Loading the strong AI’s data {p}%', 'wl.size': '12.8 MB, first time only' },
+  zh: { 'wl.prog': '正在加载高性能AI数据 {p}%', 'wl.size': '12.8MB，仅首次' },
+  'zh-TW': { 'wl.prog': '正在載入高效能AI資料 {p}%', 'wl.size': '12.8MB，僅首次' },
+  ko: { 'wl.prog': '고성능 AI 데이터 불러오는 중 {p}%', 'wl.size': '12.8MB, 처음 한 번만' },
+  es: { 'wl.prog': 'Cargando los datos de la IA avanzada {p}%', 'wl.size': '12,8 MB, solo la primera vez' },
+  fr: { 'wl.prog': 'Chargement des données de l’IA avancée {p} %', 'wl.size': '12,8 Mo, la première fois seulement' },
+  pt: { 'wl.prog': 'Carregando os dados da IA avançada {p}%', 'wl.size': '12,8 MB, só na primeira vez' },
+  de: { 'wl.prog': 'Daten der starken KI werden geladen {p} %', 'wl.size': '12,8 MB, nur beim ersten Mal' },
+  ru: { 'wl.prog': 'Загружаем данные сильного ИИ {p}%', 'wl.size': '12,8 МБ, только в первый раз' },
+  tr: { 'wl.prog': 'Güçlü yapay zekâ verileri yükleniyor %{p}', 'wl.size': '12,8 MB, yalnızca ilk sefer' },
+  id: { 'wl.prog': 'Memuat data AI kuat {p}%', 'wl.size': '12,8 MB, hanya pertama kali' },
+  hi: { 'wl.prog': 'मज़बूत AI का डेटा लोड हो रहा है {p}%', 'wl.size': '12.8 MB, सिर्फ़ पहली बार' },
+  ar: { 'wl.prog': 'جارٍ تحميل بيانات الذكاء الاصطناعي القوي {p}%', 'wl.size': '12.8 ميغابايت، في المرة الأولى فقط' },
+};
+for (const l in S) window.I18N[l] = Object.assign(window.I18N[l] || {}, S[l]);
+})();
