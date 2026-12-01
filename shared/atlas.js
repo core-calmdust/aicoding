@@ -196,10 +196,10 @@
   //   NEW      within NEW_DAYS (14) days of the official release (alone): g.official (the day ALPHA / BETA came off, 2026-11-19 user:
   //            NEW を正式版から数える) or else g.released
   //   ORIGINAL g.original (our own titles — ORIGINAL on the top page) once the NEW days are over
-  //   UPDATE   the game's latest UPDATES line is an update, not the release, and is within UPDATE_DAYS (14) days.
+  //   UPDATE   the game's latest UPDATES line is an update, not the release, and is within UPDATE_DAYS (7) days.
   //            A line dated on or before g.released counts as the release, so no line needs a label.
   //   (no PREMIUM badge any more: nearly every title had it, so it told players nothing)
-  const NEW_DAYS = 14, UPDATE_DAYS = 14;
+  const NEW_DAYS = 14, UPDATE_DAYS = 7;   // (2026-12-01: UPDATE 14 → 7 days, the user's pick: two weeks badged most of the list)
   const newFrom = g => g.official || g.released;
   const updatedOn = g => { const d = lastUpdate(g.id), r = newFrom(g); return d && (!r || d > r) ? d : null; };
   function badges(g) {

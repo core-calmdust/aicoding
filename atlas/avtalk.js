@@ -101,10 +101,12 @@
 #avTalk .at-pg{position:absolute;right:18px;top:10px;display:flex;gap:4px}#avTalk .at-pg i{width:6px;height:6px;border-radius:50%;background:#efe3c8}#avTalk .at-pg i.on{background:#ffb627}
 #avTalk .at-ch{position:relative;width:min(260px,58vw);aspect-ratio:1;border-radius:50%;cursor:pointer;will-change:transform}
 #avTalk .at-ch .bg{position:absolute;inset:6%;border-radius:50%;box-shadow:0 0 0 6px #fff,0 0 0 9px #f0e2c4,0 14px 30px rgba(60,40,10,.25)}
-#avTalk .at-ch img{position:absolute;left:-2%;top:2%;width:104%;height:104%;object-fit:contain;transform-origin:50% 90%;animation:atIdle 2.6s ease-in-out infinite;filter:drop-shadow(0 8px 8px rgba(0,0,0,.18))}
+#avTalk .at-ch img.at-av{position:absolute;left:-2%;top:2%;width:104%;height:104%;object-fit:contain;transform-origin:50% 90%;animation:atIdle 2.6s ease-in-out infinite;filter:drop-shadow(0 8px 8px rgba(0,0,0,.18))}
 @keyframes atIdle{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-3.5%) scale(.985,1.015)}}
-#avTalk .at-ch.hop img{animation:atHop .5s cubic-bezier(.3,1.6,.5,1),atIdle 2.6s .5s ease-in-out infinite}
+#avTalk .at-ch.hop img.at-av{animation:atHop .5s cubic-bezier(.3,1.6,.5,1),atIdle 2.6s .5s ease-in-out infinite}
 @keyframes atHop{0%{transform:scale(1.06,.9)}40%{transform:translateY(-12%) scale(.94,1.08)}100%{transform:translateY(0) scale(1)}}
+#avTalk .at-ch .at-fr{position:absolute;inset:2.2%;width:95.6%;height:95.6%;pointer-events:none;filter:drop-shadow(0 10px 16px rgba(60,40,10,.25))}
+#avTalk .at-ch.framed .bg{box-shadow:none}
 #avTalk .at-ch .sp{position:absolute;width:14px;height:14px;pointer-events:none;background:radial-gradient(circle,#fff 0 30%,transparent 32%),conic-gradient(from 45deg,transparent 0 10%,#ffd65a 10% 15%,transparent 15% 35%,#ffd65a 35% 40%,transparent 40% 60%,#ffd65a 60% 65%,transparent 65% 85%,#ffd65a 85% 90%,transparent 90%);border-radius:50%;animation:atSp 1.8s ease-in-out infinite}
 @keyframes atSp{0%,100%{opacity:0;transform:scale(.4) rotate(0)}50%{opacity:1;transform:scale(1) rotate(90deg)}}
 #avTalk .at-bt{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;min-height:46px;opacity:0;transform:translateY(8px);transition:opacity .25s,transform .3s;pointer-events:none}
@@ -114,7 +116,7 @@
 #avTalk .at-bt button:hover{transform:translateY(-1px)}
 #avTalk .at-x{position:absolute;top:max(14px,var(--sat,env(safe-area-inset-top)));right:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.85);color:#4a5068;font-size:22px;line-height:1;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.08)}
 @media (max-height:620px){#avTalk .at-ch{width:min(190px,40vh)}#avTalk .at-bub{font-size:15.5px;min-height:80px;padding:14px 18px 14px}}
-@media (prefers-reduced-motion:reduce){#avTalk .at-ch img,#avTalk .at-ch .sp{animation:none!important}}
+@media (prefers-reduced-motion:reduce){#avTalk .at-ch img.at-av,#avTalk .at-ch .sp{animation:none!important}}
 html[dir=rtl] #avTalk .at-nm{left:auto;right:20px}html[dir=rtl] #avTalk .at-nx{right:auto;left:16px}html[dir=rtl] #avTalk .at-pg{right:auto;left:18px}`;
   let S = null;
   function close() {
@@ -163,10 +165,12 @@ html[dir=rtl] #avTalk .at-nm{left:auto;right:20px}html[dir=rtl] #avTalk .at-nx{r
     const nm = it ? (it.name[c.lang] || it.name.en || it.name.ja).replace(/[（(][^）)]*[）)]\s*$/, '') : '';
     const el = document.createElement('div'); el.id = 'avTalk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', nm);
     const s = S = { el, c, T, i: 0, conv: compose(c, T, N), voice: voiceOf(String(ic || '').replace(/^av-/, '').replace(/-\d+$/, '')) };
+    // (2026-12-01) the frame being worn goes round it too (behind the character, which stands out of the circle as on the dress-up card)
+    const fr = ART && ART.frUrl && c.av && c.av.frame ? ART.frUrl(c.av.frame) : '';
     const U = T.ui, sp = [[8, 14], [84, 10], [90, 62], [4, 70], [70, 88]].map(([x, y], k) => `<i class="sp" style="left:${x}%;top:${y}%;animation-delay:${k * .37}s"></i>`).join('');
     el.innerHTML = `<div class="at-bd"></div><button type="button" class="at-x" aria-label="${esc(U.close)}">×</button>
       <div class="at-st"><div class="at-bub" tabindex="0"><span class="at-nm">${esc(nm)}</span><span class="at-pg">${s.conv.lines.map(() => '<i></i>').join('')}</span><div class="at-tx"></div><span class="at-nx">${esc(U.tap)} ▼</span></div>
-      <div class="at-ch"><div class="bg" style="background:${ART ? ART.bgDataUri(c.av && c.av.bg) : '#fff'}"></div>${ART ? `<img src="${ART.avUrl(ic)}" alt="">` : ''}${sp}</div>
+      <div class="at-ch${fr ? ' framed' : ''}"><div class="bg" style="background:${ART ? ART.bgDataUri(c.av && c.av.bg) : '#fff'}"></div>${fr ? `<img class="at-fr" src="${fr}" alt="">` : ''}${ART ? `<img class="at-av" src="${ART.avUrl(ic)}" alt="">` : ''}${sp}</div>
       <div class="at-bt">${s.conv.play ? `<button type="button" class="go" data-a="play">${esc(fill(U.play, { game: s.conv.play.name }))}</button>` : ''}<button type="button" data-a="more">${esc(U.more)}</button><button type="button" data-a="dress">${esc(U.dress)}</button><button type="button" data-a="close">${esc(U.close)}</button></div></div>`;
     document.body.appendChild(el);
     const ch = el.querySelector('.at-ch');

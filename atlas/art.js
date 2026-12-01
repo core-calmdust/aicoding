@@ -494,5 +494,5 @@
 
   // more items from another file (atlas/skins.js: the portal skins, kind 'skin')
   const add = arr => arr.forEach(it => { if (map[it.id]) return; items.push(it); map[it.id] = it; });
-  window.AtlasArt = { RAR, items, add, byId: id => map[id], STARTER, DEFAULT_ICON, WEEKLY: WEEKLY.map(([k]) => 'f-' + k), TRAVEL: Object.fromEntries(TRAVEL.map(([r]) => [r, 'f-tr' + r])), avUrl, svg, avatar, bgDataUri, isDark };
+  window.AtlasArt = { RAR, items, add, byId: id => map[id], STARTER, DEFAULT_ICON, WEEKLY: WEEKLY.map(([k]) => 'f-' + k), TRAVEL: Object.fromEntries(TRAVEL.map(([r]) => [r, 'f-tr' + r])), avUrl, svg, avatar, bgDataUri, isDark, frUrl: id => { const f = map[id]; return f && f.kind === 'frame' && f.d.k !== 'none' ? `${BASE}frame/${f.d.k}.webp?v=${FRV}` : ''; } };   // (frUrl: a frame item's ring picture, '' for none — the Atlamo talk view, 2026-12-01)
 })();
