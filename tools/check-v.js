@@ -3,6 +3,7 @@
    使い方: node tools/check-v.js <base>   （例: origin/main。CI では PR の base）
    この PR で中身が変わったファイルのうち、どこかの HTML / JS / CSS から「名前?v=…」で読まれているものについて、
    読んでいる側の ?v= が base から1つも変わっていなければエラーにする（ブラウザ・SW が古い版を使い続けるため）。
+   Service Worker の本体（sw.js・coi-sw.js）は見ない：ブラウザが更新の確認のたびに HTTP キャッシュを通さず読み直すので、?v= を上げなくても新しい版になる（importScripts で読む shared/mt-sw.js などは見る）。
    読み先の解決は、読む側のファイルの場所からの相対パス（../shared/atlas.js など）。'+ v +' のように組み立てた URL は見ない。 */
 const { execFileSync } = require('child_process');
 const fs = require('fs'), path = require('path');
@@ -23,6 +24,7 @@ function scan(text, from, into) {
 for (const f of files) { let s; try { s = fs.readFileSync(f, 'utf8'); } catch (e) { continue; } scan(s, f, refs); }
 const bad = [];
 for (const t of changed) {
+  if (/(^|\/)(sw|coi-sw)\.js$/.test(t)) continue;   // Service Worker の本体（上の説明）
   const now = refs.get(t); if (!now) continue;
   const old = new Map();
   for (const from of new Set(now.map(r => r.from))) { let s = ''; try { s = git('show', `${base}:${from}`); } catch (e) { continue; } scan(s, from, old); }

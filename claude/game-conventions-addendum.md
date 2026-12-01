@@ -972,5 +972,6 @@
 
 ## PR ごとの自動チェック（2026-12-01）
 - `.github/workflows/atlas-checks.yml` が main 向けの PR で2つ動く。①`node tools/check-v.js origin/main`：中身が変わったのに、読んでいる側の `?v=` がどれも変わっていないファイルを見つけて止める。②`tools/smoke.mjs`：ポータル（トップ・#games・#museum）と将棋・チェス・リバーシ・囲碁・数独・麻雀をヘッドレス Chrome で開き、ページのエラー（捕まらなかった例外）と一覧の並びを見る。外のサイトへの通信は止めて見る。
+- Service Worker の本体（`sw.js`・`coi-sw.js`）は ?v= の確認から外す（ブラウザが更新の確認のたびに読み直すため）。`importScripts` で読む `shared/mt-sw.js` は確認する。
 - 手元でも同じ：`node tools/check-v.js origin/main`、`python3 -m http.server 8000` のあと `CHROME=… node tools/smoke.mjs http://localhost:8000/`（puppeteer-core が要る）。
 - 新しい主なページを足したら `tools/smoke.mjs` の PAGES にも足す。
