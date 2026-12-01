@@ -805,7 +805,7 @@ html[data-skin=night] .stampcard .sc.big{background:linear-gradient(135deg,#3a30
 @keyframes hanko{from{transform:scale(2.4) rotate(-30deg);opacity:0}60%{opacity:1}}
 .stamp-dlg .df .btn .coin{width:22px;height:22px}
 /* gacha */
-.gacha-b{display:flex;align-items:center}
+.gacha-b{display:flex;flex-direction:column;align-items:stretch}
 .gstage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:center;width:100%;padding:10px 0}
 .machine{width:100%;max-width:280px;margin:0 auto;display:block;filter:drop-shadow(0 16px 20px rgba(40,30,80,.25))}
 .machine.shake{animation:mshake .8s}
