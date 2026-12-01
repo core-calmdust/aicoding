@@ -302,7 +302,7 @@ html.hand-on,html.hand-on body,html.hand-on body *{-webkit-user-select:none;user
 .ic .lab{display:flex;flex-direction:column;align-items:center;gap:5px;width:100%}
 .ic span.n{font-weight:900;font-size:14px;line-height:1.25}
 .ic .pr{width:56%;height:6px;border-radius:9px;background:#efe6d0;overflow:hidden}
-.ic .pr i{display:block;height:100%;background:var(--c);border-radius:9px}
+.ic .pr i{display:block;height:100%;background:var(--c);border-radius:9px}.ic .pr.off{visibility:hidden}
 @media (max-width:560px){
   .igrid{grid-template-columns:repeat(4,1fr);gap:12px 4px}
   .ic{gap:3px;padding:2px 0}
@@ -879,6 +879,8 @@ html.skdark .hub{box-shadow:0 6px 0 #c9b48a,0 18px 30px -16px rgba(0,0,0,.6)}
 .chip img{width:24px;height:24px;border-radius:7px}
 .chip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink);box-shadow:0 2px 0 #161a28}
 .chip em{font-style:normal;font-family:var(--round);font-size:12px;opacity:.7}
+.chip em small{font-size:.85em;margin-inline-start:1px}
+.chips .chsep{flex:none;width:2px;margin:6px 4px;border-radius:2px;background:currentColor;opacity:.18}
 .achsum{display:flex;gap:10px;align-items:center;margin:4px 0 14px;flex-wrap:wrap}
 .alist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
 /* 実績 — Luxury 路線 (2026-11-21 ユーザー：ごちゃごちゃしている → 綺麗にまとめる). One sheet of paper per section (hairline gold

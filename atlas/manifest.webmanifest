@@ -1,0 +1,16 @@
+{
+  "name": "世界のボドゲ大百科 — World Board Game Atlas",
+  "short_name": "ボドゲ大百科",
+  "description": "世界のボードゲーム・カードゲームを、AIとレッスンで遊べるポータル",
+  "start_url": "./",
+  "scope": "./",
+  "display": "browser",
+  "background_color": "#fff4dc",
+  "theme_color": "#fff4dc",
+  "lang": "ja",
+  "icons": [
+    { "src": "../images/atlas/icon-192.png?v=1", "sizes": "192x192", "type": "image/png" },
+    { "src": "../images/atlas/icon-512.png?v=1", "sizes": "512x512", "type": "image/png" },
+    { "src": "../images/atlas/icon-maskable-512.png?v=1", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

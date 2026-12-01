@@ -152,6 +152,8 @@ html.skdark .sbp{color:var(--ink,#2b3044)}
   // the place each game was born (mapdata.js, loaded with the book the first time: worldmap.js's own file)
   const place = id => { const d = window.ATLAS_MAP_DATA && ATLAS_MAP_DATA[id]; if (!d || !d.pn) return ''; const p = d.pn[C.lang()] || d.pn.en; return (p && p[d.h]) || ''; };
   function needMap() {
+    // (2026-12-01) the map's module comes in after the page (index.html AtlasMuseumLoad): fetched first when the book opens before it
+    if (!window.AtlasMap && window.AtlasMuseumLoad) { if (!mapP) mapP = AtlasMuseumLoad().then(() => { mapP = null; needMap(); if (ov && ov.classList.contains('on')) render(); }); return; }
     if (window.ATLAS_MAP_DATA || mapP || !(window.AtlasMap && AtlasMap.data)) return;
     mapP = AtlasMap.data().then(() => { if (ov && ov.classList.contains('on')) render(); });
   }
