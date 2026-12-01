@@ -225,7 +225,7 @@
   // games ordered by the changelog (UPDATES is newest first); games without entries keep registry order
   function byUpdate() {
     const rank = id => { const k = UPDATES.findIndex(u => u[1] === id); return k >= 0 ? k : UPD_LAST[id] ? 1e8 - +UPD_LAST[id].replace(/-/g, '') / 1e3 : 1e9; };   // (archived: after the recent ones, newest first)
-    return GAMES.map((g, i) => ({ g, i, k: rank(g.id) })).sort((a, b) => a.k - b.k || a.i - b.i).map(x => x.g);
+    return GAMES.map((g, i) => ({ g, i, k: rank(g.id), a: g.alpha ? 1 : 0 })).sort((a, b) => a.a - b.a || a.k - b.k || a.i - b.i).map(x => x.g);   // ALPHA titles last (2026-12-01 owner: 末尾に)
   }
 
   /* ---------------- progress readers (read-only) ---------------- */

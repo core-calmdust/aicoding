@@ -1065,3 +1065,7 @@ tr: {
   add('wl.ach', { ja: '{n}件', en: '{n}', zh: '{n}项', ko: '{n}개', es: '{n}', fr: '{n}', pt: '{n}', de: '{n}', hi: '{n}', ar: '{n}', ru: '{n}', 'zh-TW': '{n}項', id: '{n}', tr: '{n}' });
   add('wl.go', { ja: 'はじめる', en: 'Start', zh: '开始', ko: '시작', es: 'Empezar', fr: 'Commencer', pt: 'Começar', de: 'Los geht’s', hi: 'शुरू करें', ar: 'ابدأ', ru: 'Начать', 'zh-TW': '開始', id: 'Mulai', tr: 'Başla' });
 })(window.ATLAS_I18N);
+(function (L) {
+  const add = (k, o) => { for (const l in o) (L[l] = L[l] || {})[k] = o[l]; };
+  add('rc.h', { ja: '最近遊んだゲーム', en: 'Recently played', zh: '最近玩过', ko: '최근 플레이한 게임', es: 'Jugados recientemente', fr: 'Joués récemment', pt: 'Jogados recentemente', de: 'Zuletzt gespielt', hi: 'हाल में खेले गए', ar: 'لُعبت مؤخرًا', ru: 'Недавние игры', 'zh-TW': '最近玩過', id: 'Baru dimainkan', tr: 'Son oynananlar' });
+})(window.ATLAS_I18N);
