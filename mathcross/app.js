@@ -48,6 +48,16 @@ const OPS = E.OPS_TXT;
 const LV = { e: 'easy', m: 'normal', h: 'hard' };
 const DIFF_NAME = d => t('d.' + d);
 let toastT = 0;
+function toastHtml(html, cls) {   // a stacked card toast (achievements, coins), like まいにち数独's
+  const box = $('#toasts'); if (!box) return; const el = document.createElement('div'); el.className = 'tcard ' + (cls || ''); el.innerHTML = html; box.appendChild(el);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, 3200);
+}
+function confetti(n) {
+  if (LITE) return; const box = document.createElement('div'); box.className = 'confetti'; document.body.appendChild(box);
+  const cols = ['#e0604a', '#5b6abf', '#f2c14e', '#4f9fa8', '#f08aa0', '#9fe0b4'], sym = ['+', '−', '×', '÷', '=', '★', '●'];
+  for (let i = 0; i < (n || 100); i++) { const c = document.createElement('i'); c.textContent = sym[i % sym.length]; c.style.cssText = `left:${Math.random() * 100}%;color:${cols[i % cols.length]};font-size:${12 + Math.random() * 14}px;--x:${(Math.random() - .5) * 240}px;--r:${(Math.random() - .5) * 900}deg;animation-delay:${Math.random() * .5}s;animation-duration:${1.8 + Math.random() * 1.4}s`; box.appendChild(c); }
+  setTimeout(() => box.remove(), 4200);
+}
 function toast(s, ms) { const el = $('#toast'); el.textContent = s; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), ms || 2200); }
 const SVG = {
   cal: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -113,6 +123,13 @@ const SFX = (() => {
     stamp: () => { knock(180, .16); voice(90, { dur: .35, vol: .09, glide: .6, lp: 500 }); },
     clear: () => [523.3, 659.3, 784, 1046.5, 1318.5].forEach((f, i) => voice(f, { dur: .9 - i * .08, vol: .045, parts: BELL, d: i * .085 })),
     good: () => { voice(784, { dur: .5, vol: .05, parts: BELL }); voice(1046.5, { dur: .7, vol: .05, parts: BELL, d: .14 }); },
+    // rewards (v7): a coin is a short bright bell with a metallic partial; the gacha has a crank rattle, a capsule pop and a
+    // rising fanfare for the rare ones
+    coin: k => voice([1568, 1760, 2093, 2349][(k || 0) % 4], { dur: .22, vol: .03, parts: [[1, 1], [2.4, .25], [4.1, .1]], type: 'triangle' }),
+    rumble: () => { for (let k = 0; k < 9; k++) knock(260 + (k % 3) * 40, .05, k * .06); voice(110, { dur: .6, vol: .05, glide: 1.6, lp: 600 }); },
+    pop: () => { knock(900, .08); voice(660, { dur: .25, vol: .05, glide: 1.8, type: 'triangle' }); },
+    rare: () => { [523.3, 659.3, 784, 1046.5, 1318.5, 1568, 2093].forEach((f, i) => voice(f, { dur: 1.1 - i * .08, vol: .04, parts: BELL, d: i * .07 })); voice(130.8, { dur: 1.4, vol: .06, lp: 800 }); },
+    ach: () => { voice(784, { dur: .5, vol: .045, parts: BELL }); voice(988, { dur: .5, vol: .045, parts: BELL, d: .1 }); voice(1318.5, { dur: .8, vol: .05, parts: BELL, d: .2 }); },
     ctx: () => ac(), bus: () => bus,
   };
 })();
@@ -217,6 +234,7 @@ function playerName() {
   if (S.name) return S.name;
   try { const a = J('atlas-v1'); if (a && a.name) return String(a.name).slice(0, 12); } catch (e) {}
   try { const s = J('mainichi-sudoku-v1'); if (s && s.prof && s.prof.name) return s.prof.name; } catch (e) {}
+  try { const l = J('atlas-sudoku-ledger'); if (l && l.name) return l.name; } catch (e) {}
   return '';
 }
 
@@ -301,34 +319,52 @@ function recHtml() {
   const st = STATS(), b = S.best || {};
   const row = (lbl, v) => `<div class="rrow"><span>${esc(lbl)}</span><b>${v}</b></div>`;
   return `<h2>${TAB_ICO.rec}${esc(t('tab.rec'))}</h2>
-    <div class="rgrid"><div class="pstat"><small>${esc(t('st.streak'))}</small><b>${st.streak}</b></div><div class="pstat"><small>${esc(t('st.stars'))}</small><b>★ ${st.stars}</b></div><div class="pstat"><small>${esc(t('st.solved'))}</small><b>${st.solved}</b></div><div class="pstat"><small>${esc(t('rec.days'))}</small><b>${st.days}</b></div><div class="pstat"><small>${esc(t('rec.bestStreak'))}</small><b>${st.best}</b></div><div class="pstat"><small>${esc(t('ranking'))}</small><b><button type="button" class="lk sm" id="recRank">${SVG.trophy}</button></b></div></div>
+    <div class="rgrid"><div class="pstat"><small>${esc(t('st.streak'))}</small><b>${st.streak}</b></div><div class="pstat"><small>${esc(t('st.stars'))}</small><b>★ ${st.stars}</b></div><div class="pstat"><small>${esc(t('st.solved'))}</small><b>${st.solved}</b></div><div class="pstat"><small>${esc(t('rec.days'))}</small><b>${st.days}</b></div><div class="pstat"><small>${esc(t('rec.bestStreak'))}</small><b>${st.best}</b></div><div class="pstat"><small>${esc(t('prof.total'))}</small><b>${M.fmtN(S.sc.tot)}</b></div><div class="pstat"><small>${esc(t('coins'))}</small><b class="cn">${M.COIN}${M.fmtN(M.wallet().pts)}</b></div><div class="pstat"><small>${esc(t('zukan'))}</small><b>${Object.keys(M.wallet().icons).filter(id => +id < 500).length}<em>/500</em></b></div></div>
     <div class="lbl">${esc(t('rec.medals'))}</div><div class="medrow">${['e', 'm', 'h'].map(l => `<span>${medal(MED[l], true).replace('class="md"', 'class="md" width="34" height="34"')}<b>×${st.med[l]}</b><small>${esc(t('lv.' + l))}</small></span>`).join('')}</div>
     <div class="lbl">${esc(t('rec.lv'))}</div>${['easy', 'normal', 'hard', 'order', 'expert'].map(d => row(DIFF_NAME(d), b[d] ? fmtT(b[d]) : '--:--')).join('')}${row(t('ta'), S.ta.best ? fmtT(S.ta.best) : '--:--')}
-    <div class="lbl">${esc(t('rec.mosaic'))}</div><p class="note" style="margin-top:0">${esc(t('rec.mosaicSub'))}</p>${muralHtml(true)}`;
+    <div class="links"><button type="button" class="btn sm ghost" id="recRank">${SVG.trophy}${esc(t('ranking'))}</button></div>`;
 }
+/* v7 home (まいにち数独's layout and fullness, user request 2026-12-01): profile band → tabs → two columns.
+   デイリー: today's card (3 medals, today's boards) + ranking / almost there / buttons | the month calendar.
+   問題集: next stage + chapters | the mural + stars by chapter. フリー: free play | time attack + records.
+   記録: stats + per-level bests | month medals + achievements. Phones stack the columns and put the tabs at the bottom. */
+let rkLv = 'e';
+const dayBoard = {};   // today's puzzles (meta for the "today's boards" rows), loaded once
 function renderHome() {
-  const ds = today(), D = S.dl[ds] || {}, st = streakNow();
+  const ds = today(), D = S.dl[ds] || {}, st = M.streakInfo().cur;
   const RS = localStorage.getItem(RSK) === '1';
-  // tabs
   const tabs = ['daily', 'book', 'free', 'rec', 'me'];
-  if (!homeTab) homeTab = 'daily';   // (v5: the home always opens on today's puzzles)
+  if (!homeTab) homeTab = 'daily';
   if (!isPhone() && homeTab === 'me') homeTab = 'daily';
-  $('#htabs').innerHTML = tabs.map(k => `<button type="button" data-p="${k}" class="${k === homeTab ? 'on' : ''}${k === 'me' ? ' mob' : ''}">${TAB_ICO[k]}<span>${esc(t('tab.' + k))}</span></button>`).join('');
+  $('#htabs').innerHTML = tabs.map(k => `<button type="button" data-p="${k}" class="${k === homeTab ? 'on' : ''}${k === 'me' ? ' mob' : ''}">${TAB_ICO[k]}<span>${esc(t('tab.' + k))}</span>${k === 'me' || k === 'rec' ? '<i class="achn"></i>' : ''}</button>`).join('');
   document.querySelectorAll('.hpanel').forEach(p => p.classList.toggle('on', p.dataset.p === homeTab));
-  // v5: one screen, one purpose — today's three puzzles are the whole of the first tab; one primary button plays the next one
-  const nextLv = ['e', 'm', 'h'].find(l => !D[l]), all = !nextLv, msg = all ? t('g.done') : st >= 2 ? t('g.streak', { n: st }) : t('g.' + season());
+  renderProfile();
+  // ---- デイリー: today's card
+  const nextLv = ['e', 'm', 'h'].find(l => !D[l]), all = !nextLv;
   $('#dailyCard').innerHTML = `${RS ? '' : `<div class="offer"><span>${esc(t('firstTime'))}</span><button class="btn" id="hRules" type="button">${esc(t('seeRules'))}</button></div>`}
-    <div class="greet">${mascot(all ? 'happy' : 'normal', 64)}<div class="bubble"><span>${esc(msg)}</span></div></div>
-    <h2 class="t1">${esc(t('daily'))}</h2>
-    <p class="sub c"><span>${esc(dateLabel(ds))}</span>${st ? `<span class="chip fire">🔥 ${esc(t('streak', { n: st }))}</span>` : ''}</p>
-    <div class="lvrow big">${['e', 'm', 'h'].map(lv => { const r = D[lv]; return `<button class="lv ${lv}${r ? ' done' : ''}${lv === nextLv ? ' next' : ''}" type="button" data-lv="${lv}">${medal(MED[lv], !!r)}<b>${esc(t('lv.' + lv))}</b><small>${r ? esc(fmtT(r.t)) : esc(t('lvs.' + lv))}</small>${r ? '<span class="tick">✓</span>' : ''}</button>`; }).join('')}</div>
+    <div class="dhead"><h2>${SVG.cal}${esc(t('dailyH'))}</h2></div>
+    <div class="dsub"><b>${esc(dateLabel(ds))}</b><span class="chip fire">🔥 ${st ? esc(t('streak', { n: st })) : esc(t('startToday'))}</span></div>
+    <div class="lvrow big">${['e', 'm', 'h'].map(lv => { const r = D[lv]; return `<button class="lv ${lv}${r ? ' done' : ''}${lv === nextLv ? ' next' : ''}" type="button" data-lv="${lv}">${medal(MED[lv], !!r)}<b>${esc(t('lv.' + lv))}</b><small>${r ? esc(fmtT(r.t)) : esc(t('lvs.' + lv))}</small>${r && r.sc ? `<em class="lsc">+${M.fmtN(r.sc)}</em>` : ''}${r ? '<span class="tick">✓</span>' : ''}</button>`; }).join('')}</div>
     ${all ? '' : `<button class="btn pri hero-go" id="hGo" type="button">${SVG.play}${esc(t('lv.' + nextLv))} ${esc(t('start'))}</button>`}
-    <div class="links"><button type="button" class="lk" id="hCal">${SVG.cal}${esc(t('calendar'))}</button><button type="button" class="lk" id="hRank2">${SVG.trophy}${esc(t('ranking'))}</button></div>`;
+    <div class="lbl">${esc(t('boards'))}</div><div class="boards" id="boards">${['e', 'm', 'h'].map(lv => boardRow(ds, lv)).join('')}</div>
+    <p class="note">${esc(t('dailyNote'))}</p>`;
+  loadBoards(ds);
+  // ---- デイリー: ranking + almost there + buttons
+  $('#dailyMore').innerHTML = `<div class="mhead"><h3>${SVG.trophy}${esc(t('todayRank'))}</h3><div class="seg sm" id="rkSeg">${['e', 'm', 'h'].map(l => `<button type="button" data-l="${l}" class="${l === rkLv ? 'on' : ''}">${esc(t('lv.' + l))}</button>`).join('')}</div></div>
+    <div id="rkMini" class="rkmini"><p class="note">${esc(t('loading'))}</p></div>
+    <hr><div class="mhead"><h3>${M.badge(2, 'star', 'h')}${esc(t('near'))}</h3></div><div id="nearBox">${M.nearHtml(3)}</div>
+    <hr><div class="links"><button type="button" class="btn sm ghost" id="dmAch">${esc(t('ach'))}<i class="achn"></i></button><button type="button" class="btn sm ghost" id="dmRank">${esc(t('ranking'))}</button><button type="button" class="btn sm ghost" id="dmRules">${esc(t('rules'))}</button></div>`;
+  M.wireNear($('#dailyMore')); loadRkMini(ds);
+  // ---- 問題集
   const [nc, ni] = nextStage(), CH = PL.CHAPTERS[nc], cs = chStars(nc);
   $('#stageCard').innerHTML = `<h2>${SVG.book}${esc(t('stages'))}</h2><p class="sub">${esc(t('stagesSub', { n: PL.CHAPTERS.length * PL.PER }))}<span class="chip">★ ${totalStars()} / ${PL.CHAPTERS.length * PL.PER * 3}</span></p>
     <div class="chbar banner">${chArt(CH.id, 'big')}<div class="bnr"><span class="ci">${nc + 1}</span><div style="flex:1;min-width:0"><b>${esc(t('ch.' + CH.id))}</b><small>${esc(t('chd.' + CH.id))}</small><div class="prog"><i style="width:${cs.clear / PL.PER * 100}%"></i></div></div></div></div>
     <div class="row" style="margin:0 0 12px"><button class="btn pri wide" id="hCont" type="button">${SVG.play}${esc(t('stageN', { c: nc + 1, n: ni + 1 }))}</button></div>
-    <div class="chgrid">${PL.CHAPTERS.map((ch, c) => { const o = chOpen(c), x = chStars(c); return `<button class="chb art${o ? '' : ' lock'}" type="button" data-ch="${c}" style="--cc:${ch.color}">${chArt(ch.id)}<span class="cbadge" style="background:${ch.color}">${o ? c + 1 : '🔒'}</span><span class="cn">${esc(t('ch.' + ch.id))}</span><span class="cp"><i style="width:${x.clear / PL.PER * 100}%;background:${ch.color}"></i></span></button>`; }).join('')}</div>`;
+    <div class="chgrid">${PL.CHAPTERS.map((ch, c) => { const o = chOpen(c), x = chStars(c); return `<button class="chb art${o ? '' : ' lock'}" type="button" data-ch="${c}" style="--cc:${ch.color}">${chArt(ch.id)}<span class="cbadge">${o ? c + 1 : '🔒'}</span><span class="cn">${esc(t('ch.' + ch.id))}</span><span class="cs">★ ${x.stars}/${PL.PER * 3}</span><span class="cp"><i style="width:${x.clear / PL.PER * 100}%"></i></span></button>`; }).join('')}</div>`;
+  $('#muralCard').innerHTML = `<h2>${TAB_ICO.rec}${esc(t('rec.mosaic'))}</h2><p class="sub">${esc(t('rec.mosaicSub'))}</p>${muralHtml(true)}
+    <div class="lbl">${esc(t('chStatsH'))}</div><div class="chst">${PL.CHAPTERS.map((ch, c) => { const x = chStars(c); return `<div class="chs${chOpen(c) ? '' : ' lock'}"><span class="ci">${c + 1}</span><span class="nm">${esc(t('ch.' + ch.id))}</span><span class="bar"><i style="width:${x.stars / (PL.PER * 3) * 100}%"></i></span><b>★${x.stars}</b></div>`; }).join('')}</div>
+    <div class="links"><button type="button" class="btn sm ghost" data-ach="book">${esc(t('ach'))}</button></div>`;
+  // ---- フリー
   const FD = ['easy', 'normal', 'hard', 'order', 'expert'];
   freeSel = freeSel || { diff: S.free.diff || 'easy', shape: S.free.shape || 'auto' };
   const pool = PL.SHAPES[freeSel.diff];
@@ -340,26 +376,65 @@ function renderHome() {
     <div class="row"><button class="btn pri wide" id="fGo" type="button">${SVG.play}${esc(t('start'))}</button></div>`;
   const tb = S.ta.best;
   $('#taCard').innerHTML = `<h2>${SVG.clock}${esc(t('ta'))}</h2><p class="sub">${esc(t('taSub'))}</p>
-    <div class="tabig"><span class="stopw">${SVG.clock}</span><small style="color:var(--ink2);font-weight:800">${esc(t('best'))}</small><b>${tb ? esc(fmtT(tb)) : '--:--'}</b></div>
+    <div class="tabig"><span class="stopw">${SVG.clock}</span><small>${esc(t('best'))}</small><b>${tb ? esc(fmtT(tb)) : '--:--'}</b></div>
     <div class="row"><button class="btn pri wide" id="taGo" type="button">${SVG.play}${esc(t('start'))}</button></div>`;
+  const b = S.best || {};
+  $('#freeRec').innerHTML = `<h2>${SVG.trophy}${esc(t('freeRec'))}</h2>${FD.map(d => `<div class="rrow"><span>${esc(DIFF_NAME(d))}</span><b>${b[d] ? fmtT(b[d]) : '--:--'}</b></div>`).join('')}<div class="rrow"><span>${esc(t('st.solved'))}</span><b>${S.st.free || 0}</b></div>`;
+  // ---- 記録
   $('#recCard').innerHTML = recHtml();
-  $('#meCard').innerHTML = `<h2>${TAB_ICO.me}${esc(t('tab.me'))}</h2><div class="megrid">${[['rank', SVG.trophy, t('ranking')], ['rules', TAB_ICO.book, t('rules')], ['set', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>', t('settings')], ['name', '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/></svg>', t('rankName')], ['atlas', '<svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>', t('series')]].map(([k, ic, lb]) => `<button type="button" data-me="${k}">${ic}<span>${esc(lb)}</span></button>`).join('')}</div>`;
+  $('#achCard').innerHTML = achSummary();
+  $('#meCard').innerHTML = `<h2>${TAB_ICO.me}${esc(t('tab.me'))}</h2><div class="megrid">${[['gacha', '<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="M6 9h12M8 21h8l-1-6H9z"/></svg>', t('gacha')], ['zk', '<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>', t('zukan')], ['ach', '<svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM10 13h4v3h-4zM8 18h8"/></svg>', t('ach')], ['rank', SVG.trophy, t('ranking')], ['title', '<svg viewBox="0 0 24 24"><path d="M4 7h16v10H4z"/><path d="M8 11h8"/></svg>', t('tt.label')], ['rules', TAB_ICO.book, t('rules')], ['set', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>', t('settings')], ['atlas', '<svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>', t('series')]].map(([k, ic, lb]) => `<button type="button" data-me="${k}">${ic}<span>${esc(lb)}</span>${k === 'ach' ? '<i class="achn"></i>' : ''}</button>`).join('')}</div>`;
   renderCal();
+  M.refreshDots();
   // events
-  document.querySelectorAll('#htabs button').forEach(b => b.onclick = () => { homeTab = b.dataset.p; if (homeTab !== 'rec' && homeTab !== 'me') { S.tab = homeTab; save(); } SFX.tap(); document.querySelectorAll('#htabs button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.hpanel').forEach(p => p.classList.toggle('on', p.dataset.p === homeTab)); if (isPhone()) scrollTo({ top: 0 }); });
+  document.querySelectorAll('#htabs button').forEach(b => b.onclick = () => { homeTab = b.dataset.p; SFX.tap(); document.querySelectorAll('#htabs button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.hpanel').forEach(p => p.classList.toggle('on', p.dataset.p === homeTab)); if (isPhone()) scrollTo({ top: 0 }); });
   document.querySelectorAll('#dailyCard .lv').forEach(b => b.onclick = () => startDaily(ds, b.dataset.lv));
-  $('#hRank2').onclick = () => openRank(ds);
   const hg = $('#hGo'); if (hg) hg.onclick = () => startDaily(ds, nextLv);
-  $('#hCal').onclick = () => { homeTab = 'rec'; renderHome(); const c = $('#calCard'); if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
   const hr = $('#hRules'); if (hr) hr.onclick = openRules;
+  document.querySelectorAll('#rkSeg button').forEach(b => b.onclick = () => { rkLv = b.dataset.l; SFX.tap(); document.querySelectorAll('#rkSeg button').forEach(x => x.classList.toggle('on', x === b)); loadRkMini(ds); });
+  $('#dmAch').onclick = () => M.openAch('daily'); $('#dmRank').onclick = () => openRank(ds, rkLv); $('#dmRules').onclick = openRules;
   $('#hCont').onclick = () => startStage(nc, ni);
   document.querySelectorAll('#stageCard .chb').forEach(b => b.onclick = () => openStages(+b.dataset.ch));
+  document.querySelectorAll('[data-ach]').forEach(b => b.onclick = () => M.openAch(b.dataset.ach));
   document.querySelectorAll('#fDiff button').forEach(b => b.onclick = () => { freeSel.diff = b.dataset.d; SFX.tap(); renderHome(); });
   document.querySelectorAll('#fShape .shb').forEach(b => b.onclick = () => { freeSel.shape = b.dataset.s; SFX.tap(); document.querySelectorAll('#fShape .shb').forEach(x => x.classList.toggle('on', x === b)); });
   $('#fGo').onclick = () => { S.free = { diff: freeSel.diff, shape: freeSel.shape }; save(); startFree(); };
   $('#taGo').onclick = startTA;
   const rr = $('#recRank'); if (rr) rr.onclick = () => openRank(ds);
-  document.querySelectorAll('#meCard [data-me]').forEach(b => b.onclick = () => { const k = b.dataset.me; if (k === 'rank') openRank(ds); else if (k === 'rules') openRules(); else if (k === 'set' || k === 'name') openSettings(); else location.href = $('.top a.home').href; });
+  document.querySelectorAll('#achCard [data-tt]').forEach(b => b.onclick = M.openTitles);
+  document.querySelectorAll('#meCard [data-me]').forEach(b => b.onclick = () => { const k = b.dataset.me; SFX.tap(); if (k === 'rank') openRank(ds); else if (k === 'rules') openRules(); else if (k === 'set') openSettings(); else if (k === 'gacha') M.openGacha(); else if (k === 'zk') M.openZukan(); else if (k === 'ach') M.openAch(); else if (k === 'title') M.openTitles(); else location.href = $('.top a.home').href; });
+}
+function renderProfile() { const h = $('#pfBand'); if (!h) return; h.innerHTML = M.profileHtml(); M.wireProfile(h); M.refreshDots(); }
+function boardRow(ds, lv) {
+  const P = dayBoard[ds + lv], r = (S.dl[ds] || {})[lv];
+  if (!P) return `<div class="brow ${lv}"><span class="bth"></span><span class="bt"><b>${esc(t('lv.' + lv))}</b><small>…</small></span></div>`;
+  const ops = [...new Set(P.ops.flat())].sort().map(o => OPS[o] || o).join(' ');
+  return `<button type="button" class="brow ${lv}${r ? ' done' : ''}" data-lv="${lv}"><span class="bth">${shapeSvg(P.shape, 40)}</span><span class="bt"><b>${esc(t('lv.' + lv))}</b><small>${esc(t('blanksN', { n: P.meta.blanks }))} · ${esc(ops)}${P.meta.pairs ? ' · ' + esc(t('pairTag')) : ''}</small></span><em>${r ? '✓ ' + esc(fmtT(r.t)) : esc(DIFF_NAME(LV[lv]))}</em></button>`;
+}
+async function loadBoards(ds) {
+  for (const lv of ['e', 'm', 'h']) if (!dayBoard[ds + lv]) { try { dayBoard[ds + lv] = await dailyPuzzle(ds, lv); } catch (e) { return; } }
+  const box = $('#boards'); if (!box) return;
+  box.innerHTML = ['e', 'm', 'h'].map(lv => boardRow(ds, lv)).join('');
+  box.querySelectorAll('.brow[data-lv]').forEach(b => b.onclick = () => startDaily(ds, b.dataset.lv));
+}
+async function loadRkMini(ds) {
+  const box = $('#rkMini'); if (!box) return; const lv = rkLv;
+  if (!ON || !ON.available) { box.innerHTML = `<p class="note">${esc(t('rkOff'))}</p>`; return; }
+  const r = await ON.topDaily(ds, lv, 3); if (lv !== rkLv || !$('#rkMini')) return;
+  if (r.off) { box.innerHTML = `<p class="note">${esc(t('rkOff'))}</p>`; return; }
+  const L = r.list || [], me = (S.dl[ds] || {})[lv] && playerName() ? await ON.myDaily(ds, lv) : null;
+  box.innerHTML = (L.length ? `<ol class="rk mini">${L.map((x, k) => `<li class="${x.uid === r.uid ? 'me' : ''}"><span class="no">${medal(['#e3b043', '#a7b3c2', '#c48451'][k], true).replace('class="md"', 'class="md" width="26" height="26"')}</span>${rkAv(x)}<span class="nm">${esc(x.n)}</span><span class="tm">${esc(fmtT(x.t))}</span></li>`).join('')}</ol>` : `<p class="note">${esc(t('rkNone'))}</p>`) +
+    `<p class="note rkme">${me && me.me ? `<b>${esc(t('myRankIs', { n: me.rank }))}</b> · ` : ''}<button type="button" class="lk" id="rkMore">${esc(t('seeMore'))}</button></p>`;
+  $('#rkMore').onclick = () => openRank(ds, lv);
+}
+const rkAv = x => `<span class="av">${x.i >= 0 && window.SudokuIcons ? M.iconSvg(x.i, { still: true }) : esc(String(x.n || '?').slice(0, 1))}</span>`;
+function achSummary() {
+  const all = M.catalog(), got = all.filter(a => a.got).length, ym = today().slice(0, 7), mb = M.monthMedals(ym), sk = M.streakInfo();
+  return `<h2>${M.badge(3, 'crown', 'h')}${esc(t('ach'))}</h2><p class="sub"><span class="chip">${got} / ${all.length}</span><span class="chip">${esc(t('tt.label'))}: ${esc(t('tt.' + M.titleNow()))}</span></p>
+    <div class="abig">${M.badge(sk.cur >= 7 ? 3 : sk.cur >= 3 ? 2 : 1, 'flame', sk.cur ? '' : 'lock')}<div><b>${esc(t('streak', { n: sk.cur }))}</b><small>${esc(t('rec.bestStreak'))} ${sk.best}</small></div></div>
+    <div class="lbl">${esc(t('ach.month'))}</div><div class="mbrow">${[['3', 'm.3'], ['7', 'm.7'], ['all', 'm.all']].map(([k, l]) => `<span class="${mb[k] ? '' : 'lock'}">${M.badge(mb[k] ? mb[k] + (k === 'all' ? 1 : 0) : 1, k === 'all' ? 'cal' : k)}<small>${esc(t(l))}</small></span>`).join('')}</div><p class="note">${esc(t('m.tier'))}</p>
+    <div class="lbl">${esc(t('near'))}</div>${M.nearHtml(4)}
+    <div class="links"><button type="button" class="btn sm" data-ach="daily">${esc(t('ach'))}<i class="achn"></i></button><button type="button" class="btn sm ghost" data-tt="1">${esc(t('titlePick'))}</button></div>`;
 }
 function renderCal() {
   const now = new Date(), first = new Date('2026-12-01T00:00:00');
@@ -367,15 +442,16 @@ function renderCal() {
   const [y, m] = calYM, d1 = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate(), lead = d1.getDay();
   let title; try { title = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'long' }).format(d1); } catch (e) { title = y + '-' + pad2(m + 1); }
   const wds = []; for (let k = 0; k < 7; k++) { try { wds.push(new Intl.DateTimeFormat(lang, { weekday: 'narrow' }).format(new Date(2026, 10, 29 + k))); } catch (e) { wds.push('SMTWTFS'[k]); } }
-  let cells = wds.map(w => `<span class="wd">${esc(w)}</span>`).join('');
+  let cells = wds.map((w, k) => `<span class="wd${k === 0 ? ' su' : k === 6 ? ' sa' : ''}">${esc(w)}</span>`).join('');
   for (let k = 0; k < lead; k++) cells += '<span></span>';
   const td = today();
   for (let d = 1; d <= days; d++) {
     const ds = y + '-' + pad2(m + 1) + '-' + pad2(d), r = S.dl[ds] || {}, ok = ds <= td && new Date(ds + 'T00:00:00') >= first, top = r.h ? 'h' : r.m ? 'm' : r.e ? 'e' : '';
-    cells += `<button type="button" data-d="${ds}" class="${ds === td ? 'today' : ''}${top ? ' got ' + top : ''}" ${ok ? '' : 'disabled'}>${top ? `<span class="cm">${medal(MED[top], true)}</span>` : ''}<span class="dn">${d}</span><span class="dots">${['e', 'm', 'h'].map(l => `<i class="${l}${r[l] ? ' on' : ''}"></i>`).join('')}</span></button>`;
+    cells += `<button type="button" data-d="${ds}" class="${ds === td ? 'today' : ''}${top ? ' got ' + top : ''}" ${ok ? '' : 'disabled'}><span class="dn">${d}</span>${top ? `<span class="cm">${medal(MED[top], true)}</span>` : ''}<span class="dots">${['e', 'm', 'h'].map(l => `<i class="${l}${r[l] ? ' on' : ''}"></i>`).join('')}</span></button>`;
   }
-  const prevOk = new Date(y, m, 1) > first, nextOk = new Date(y, m + 1, 1) <= now;
-  $('#calCard').innerHTML = `<h2>${SVG.cal}${esc(t('calendar'))}</h2><p class="sub">${esc(t('calSub'))}</p><div class="calh"><button type="button" id="cPrev" ${prevOk ? '' : 'disabled style="opacity:.3"'} aria-label="prev">${lang === 'ar' ? SVG.r : SVG.l}</button><b>${esc(title)}</b><button type="button" id="cNext" ${nextOk ? '' : 'disabled style="opacity:.3"'} aria-label="next">${lang === 'ar' ? SVG.l : SVG.r}</button></div><div class="calg">${cells}</div><div class="lbl">${esc(t('mb.title'))}</div>${monthBadges(y, m)}`;
+  const prevOk = new Date(y, m, 1) > first, nextOk = new Date(y, m + 1, 1) <= now, mb = M.monthMedals(y + '-' + pad2(m + 1));
+  $('#calCard').innerHTML = `<div class="calh"><button type="button" id="cPrev" ${prevOk ? '' : 'disabled'} aria-label="prev">${lang === 'ar' ? SVG.r : SVG.l}</button><b>${esc(title)}</b><button type="button" id="cNext" ${nextOk ? '' : 'disabled'} aria-label="next">${lang === 'ar' ? SVG.l : SVG.r}</button></div><div class="calg">${cells}</div>
+    <div class="lbl">${esc(t('ach.month'))}</div><div class="mbrow">${[['3', 'm.3'], ['7', 'm.7'], ['all', 'm.all']].map(([k, l]) => `<span class="${mb[k] ? '' : 'lock'}">${M.badge(mb[k] ? mb[k] + (k === 'all' ? 1 : 0) : 1, k === 'all' ? 'cal' : k)}<small>${esc(t(l))}</small></span>`).join('')}</div><p class="note">${esc(t('calSub'))}</p>`;
   $('#cPrev').onclick = () => { if (!prevOk) return; calYM = m ? [y, m - 1] : [y - 1, 11]; renderCal(); };
   $('#cNext').onclick = () => { if (!nextOk) return; calYM = m === 11 ? [y + 1, 0] : [y, m + 1]; renderCal(); };
   document.querySelectorAll('#calCard .calg button[data-d]').forEach(b => b.onclick = () => pickDay(b.dataset.d));
@@ -411,22 +487,28 @@ function openSettings() {
   d.querySelectorAll('[data-in]').forEach(b => b.onclick = () => { S.set.input = b.dataset.in; save(); d.querySelectorAll('[data-in]').forEach(x => x.classList.toggle('on', x === b)); if (G) G.redraw(); });
   d.querySelectorAll('[data-sk]').forEach(b => b.onclick = () => { S.set.skin = b.dataset.sk; save(); document.documentElement.dataset.skin = S.set.skin; d.querySelectorAll('[data-sk]').forEach(x => x.classList.toggle('on', x === b)); });
   d.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { lang = b.dataset.l; S.set.lang = lang; save(); applyLang(); closeDlg(); openSettings(); });
-  $('#nmOk').onclick = () => { const v = $('#nmIn').value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); if (v) { S.name = v; save(); toast(t('saved')); } };
+  $('#nmOk').onclick = () => { const v = $('#nmIn').value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); if (v) { S.name = v; save(); toast(t('saved')); M.welcomeGift(v); } };
 }
 
+function openName() {
+  dialog(`<div class="dh"><h3>${esc(t('rankName'))}</h3></div><div class="db"><div class="namein"><input id="nmIn2" maxlength="12" value="${esc(playerName())}" placeholder="${esc(t('namePh'))}"><button class="btn pri" type="button" id="nmOk2">${esc(t('ok'))}</button></div><p class="note">${esc(t('nameNote'))}</p></div><div class="df"><button class="btn" type="button" data-x>${esc(t('close'))}</button></div>`, '', () => renderHomeIf());
+  const go = () => { const v = $('#nmIn2').value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); if (!v) return; S.name = v; save(); closeDlg(); toast(t('saved')); M.welcomeGift(v); };
+  $('#nmOk2').onclick = go; $('#nmIn2').onkeydown = e => { if (e.key === 'Enter') go(); }; setTimeout(() => $('#nmIn2') && $('#nmIn2').focus(), 60);
+}
+const renderHomeIf = () => { if (!$('#home').hidden) renderHome(); };
 /* ---------- rankings ---------- */
 const avColor = n => { let h = 0; for (const ch of String(n)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return `hsl(${h % 360} 45% 55%)`; };
 function openRank(ds, lv0) {
   let tab = lv0 || 'e';
-  dialog(`<div class="dh"><h3>${esc(t('ranking'))}</h3></div><div class="tabs" id="rkTabs">${['e', 'm', 'h'].map(l => `<button type="button" data-t="${l}">${esc(t('lv.' + l))}</button>`).join('')}<button type="button" data-t="s">★ ${esc(t('stages'))}</button></div><div class="db" id="rkBody"></div><div class="df"><button class="btn pri" type="button" data-x>${esc(t('close'))}</button></div>`, 'big');
+  dialog(`<div class="dh"><h3>${esc(t('ranking'))}</h3></div><div class="tabs" id="rkTabs">${['e', 'm', 'h'].map(l => `<button type="button" data-t="${l}">${esc(t('lv.' + l))}</button>`).join('')}<button type="button" data-t="mo">${esc(t('monthRank'))}</button><button type="button" data-t="s">★ ${esc(t('stages'))}</button></div><div class="db" id="rkBody"></div><div class="df"><button class="btn pri" type="button" data-x>${esc(t('close'))}</button></div>`, 'big');
   const show = async () => {
     document.querySelectorAll('#rkTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
     const body = $('#rkBody'); body.innerHTML = `<p class="note">${tab === 's' ? esc(t('rkStars')) : esc(dateLabel(ds))}</p><p class="note">${esc(t('loading'))}</p>`;
     if (!ON || !ON.available) { body.innerHTML = `<p class="note">${esc(t('rkOff'))}</p>`; return; }
-    const r = tab === 's' ? await ON.topStars(50) : await ON.topDaily(ds, tab, 50);
+    const ym = today().slice(0, 7), r = tab === 's' ? await ON.topStars(50) : tab === 'mo' ? await ON.topMonth(ym, 50) : await ON.topDaily(ds, tab, 50);
     if (r.off) { body.innerHTML = `<p class="note">${esc(t('rkOff'))}</p>`; return; }
     const L = r.list || [];
-    body.innerHTML = `<p class="note">${tab === 's' ? esc(t('rkStars')) : esc(dateLabel(ds)) + ' · ' + esc(t('rkRule'))}</p>` + (L.length ? `<ol class="rk">${L.map((x, k) => `<li class="${x.uid === r.uid ? 'me' : ''}"><span class="no">${k < 3 ? medal(['#e3b043', '#a7b3c2', '#c48451'][k], true).replace('class="md"', 'class="md" width="28" height="28"') : k + 1}</span><span class="av" style="background:${avColor(x.n)}">${esc(String(x.n || '?').slice(0, 1))}</span><span class="nm">${esc(x.n)}${x.uid === r.uid ? ' · ' + esc(t('you')) : ''}</span><span class="tm">${tab === 's' ? '★ ' + (x.s | 0) : esc(fmtT(x.t))}</span></li>`).join('')}</ol>` : `<p class="note">${esc(t('rkEmpty'))}</p>`);
+    body.innerHTML = `<p class="note">${tab === 's' ? esc(t('rkStars')) : tab === 'mo' ? esc(t('ach.rankNote')) : esc(dateLabel(ds)) + ' · ' + esc(t('rkRule'))}</p>` + (L.length ? `<ol class="rk">${L.map((x, k) => `<li class="${x.uid === r.uid ? 'me' : ''}"><span class="no">${k < 3 ? medal(['#e3b043', '#a7b3c2', '#c48451'][k], true).replace('class="md"', 'class="md" width="28" height="28"') : k + 1}</span>${rkAv(x)}<span class="nm">${esc(x.n)}${x.uid === r.uid ? ' · ' + esc(t('you')) : ''}</span><span class="tm">${tab === 's' ? '★ ' + (x.s | 0) : tab === 'mo' ? M.fmtN(x.s | 0) : esc(fmtT(x.t))}</span></li>`).join('')}</ol>` : `<p class="note">${esc(t('rkEmpty'))}</p>`);
   };
   document.querySelectorAll('#rkTabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; show(); });
   show();
@@ -453,7 +535,7 @@ function openStages(c0) {
 }
 
 /* ---------- play ---------- */
-let G = null;
+let G = null, M = null;
 function showView(v) { $('#home').hidden = v !== 'home'; $('#play').hidden = v !== 'play'; document.body.classList.toggle('playing', v === 'play'); if (v === 'home') { G && G.stop(); G = null; renderHome(); scrollTo(0, 0); } }
 async function startDaily(ds, lv) { const P = await dailyPuzzle(ds, lv); play({ key: `d:${ds}:${lv}`, mode: 'daily', ds, lv, P, title: t('daily') + ' · ' + t('lv.' + lv), sub: dateLabel(ds) }); }
 async function startStage(c, i) { if (!stOpen(c, i)) return; const P = await stagePuzzle(c, i); const ch = PL.CHAPTERS[c]; play({ key: `s:${c}:${i}`, mode: 'stage', c, i, P, title: t('stageN', { c: c + 1, n: i + 1 }), sub: t('ch.' + ch.id) + ' · ' + t('target', { t: fmtT(parTime(P)) }) }); }
@@ -759,20 +841,25 @@ function Game(o) {
     setTimeout(() => { const st = document.createElement('div'); st.className = 'stamp'; st.innerHTML = `<span>${esc(t('stamp'))}</span>`; L.appendChild(st); SFX.stamp(); buzz(30); SFX.clear(); }, 1150);
     setTimeout(next, 2100);
   }
+  let coins0 = 0;
   function result() {
+    coins0 = M.wallet().pts;
     const T = Math.round(el), tr = T + hints * 30000;
     if (o.mode === 'daily') {
-      const r = S.dl[o.ds] = S.dl[o.ds] || {}; const first = !r[o.lv]; if (first || T < r[o.lv].t) r[o.lv] = { t: T, h: hints }; save();
-      const isToday = o.ds === today(); if (isToday) dailyStreak(o.ds);
+      const r = S.dl[o.ds] = S.dl[o.ds] || {}; const first = !r[o.lv], isToday = o.ds === today();
+      let gain = null;
+      if (first) { r[o.lv] = { t: T, h: hints, m: mist, late: !isToday, hr: new Date().getHours() }; if (isToday) dailyStreak(o.ds); gain = M.dailyScore(o.lv, r[o.lv], parTime(P), M.streakInfo().cur); r[o.lv].sc = gain.total; save(); M.addScore(gain.total); }
+      else if (T < r[o.lv].t) { r[o.lv].t = T; save(); }
+      M.recordSolve({ mode: 'daily', diff: LV[o.lv], t: T, h: hints, m: mist });
       const nm = playerName();
-      const html = `<div class="dh"><h3>${esc(t('clear'))}</h3></div><div class="db"><div class="res">${mascot('cheer', 96)}${medal(MED[o.lv], true).replace('class="md"', 'class="md" style="width:64px;height:64px"')}<div class="big">${esc(fmtT(T))}</div><p>${esc(t('lv.' + o.lv))} · ${esc(dateLabel(o.ds))}</p><p>${esc(t('hintsUsed', { n: hints }))}</p>${isToday ? `<p>🔥 ${esc(t('streak', { n: streakNow() }))}</p>` : `<p class="note">${esc(t('pastNote'))}</p>`}</div><div id="rkMine"></div></div><div class="df"><button class="btn" type="button" id="rHome">${esc(t('toHome'))}</button><button class="btn pri" type="button" id="rRank">${esc(t('ranking'))}</button></div>`;
+      const html = `<div class="dh"><h3>${esc(t('clear'))}</h3>${M.coinPill(true)}</div><div class="db"><div class="res">${mascot('cheer', 96)}${medal(MED[o.lv], true).replace('class="md"', 'class="md" style="width:64px;height:64px"')}<div class="big">${esc(fmtT(T))}</div><p>${esc(t('lv.' + o.lv))} · ${esc(dateLabel(o.ds))}</p><p>${esc(t('hintsUsed', { n: hints }))} · ${esc(t('mistakes'))} ${mist}</p>${gainHtml(gain)}${isToday ? `<p>🔥 ${esc(t('streak', { n: M.streakInfo().cur }))}</p>` : `<p class="note">${esc(t('pastNote'))}</p>`}</div><div id="rkMine"></div></div><div class="df"><button class="btn" type="button" id="rHome">${esc(t('toHome'))}</button><button class="btn pri" type="button" id="rRank">${esc(t('ranking'))}</button></div>`;
       dialog(html, '', null);
       $('#rHome').onclick = () => { closeDlg(); showView('home'); };
       $('#rRank').onclick = () => { closeDlg(); openRank(o.ds, o.lv); };
       if (isToday && first && ON && ON.available) {
         const send = async name => {
           const box = $('#rkMine'); if (box) box.innerHTML = `<p class="note">${esc(t('sending'))}</p>`;
-          const s = await ON.submitDaily(o.ds, o.lv, { n: name, i: 0, t: tr, h: hints });
+          const s = await ON.submitDaily(o.ds, o.lv, { n: name, i: Math.max(0, M.wallet().icon), t: tr, h: hints });
           const m = s.off ? s : await ON.myDaily(o.ds, o.lv);
           const b2 = $('#rkMine'); if (!b2) return;
           b2.innerHTML = m.off || !m.me ? `<p class="note" style="text-align:center">${esc(t('rkOff'))}</p>` : `<p class="note" style="text-align:center;font-size:16px;font-weight:800;color:var(--ink)">${esc(t('myRank', { n: m.rank }))}</p>`;
@@ -783,27 +870,40 @@ function Game(o) {
       }
     } else if (o.mode === 'stage') {
       const par = parTime(P), st = 1 + (hints ? 0 : 1) + (!hints && T <= par ? 1 : 0), id = PL.CHAPTERS[o.c].id + ':' + o.i, prev = PZ[id] || 0;
-      if (st > prev) { PZ[id] = st; savePz(); }
-      const nm = playerName(); if (nm && ON && ON.available) ON.putStars({ n: nm, i: 0, s: totalStars() });
+      const st2 = !hints && !mist ? st : Math.min(st, 2);   // ★3 also needs no mistakes (like まいにち数独)
+      const sc = M.puzzleScore(P.diff, st2), prevSc = S.psc && S.psc[id] || 0, gain = sc > prevSc ? { score: sc - prevSc, total: sc - prevSc, bonus: 0 } : null;
+      S.psc = S.psc || {}; if (gain) { S.psc[id] = sc; M.addScore(gain.total); }
+      if (st2 > prev) { PZ[id] = st2; savePz(); }
+      M.recordSolve({ mode: 'stage', diff: P.diff, t: T, h: hints, m: mist });
+      const nm = playerName(); if (nm && ON && ON.available) ON.putStars({ n: nm, i: Math.max(0, M.wallet().icon), s: totalStars() });
       let nx = o.i + 1 < PL.PER ? [o.c, o.i + 1] : o.c + 1 < PL.CHAPTERS.length && chOpen(o.c + 1) ? [o.c + 1, 0] : null;
       if (nx && !stOpen(nx[0], nx[1])) nx = null;
       const unlocked = o.i + 1 === PL.PER || (chStars(o.c).clear === PL.NEED && prev === 0 && o.c + 1 < PL.CHAPTERS.length);
-      dialog(`<div class="dh"><h3>${esc(t('clear'))}</h3></div><div class="db"><div class="res">${mascot('cheer', 96)}<div class="stars">${'★'.repeat(st)}<i>${'★'.repeat(3 - st)}</i></div><div class="big">${esc(fmtT(T))}</div><p>${esc(t('stageN', { c: o.c + 1, n: o.i + 1 }))} · ${esc(t('target', { t: fmtT(par) }))}</p><p>${esc(t('hintsUsed', { n: hints }))}</p>${unlocked && chStars(o.c).clear >= PL.NEED && o.c + 1 < PL.CHAPTERS.length ? `<p style="color:var(--accent2)">🔓 ${esc(t('chOpen', { c: t('ch.' + PL.CHAPTERS[o.c + 1].id) }))}</p>` : ''}<p class="note">${esc(t('starNote'))}</p></div></div><div class="df"><button class="btn" type="button" id="rList">${esc(t('toList'))}</button>${nx ? `<button class="btn pri" type="button" id="rNext">${esc(t('nextStage'))}</button>` : `<button class="btn pri" type="button" id="rHome">${esc(t('toHome'))}</button>`}</div>`);
+      dialog(`<div class="dh"><h3>${esc(t('clear'))}</h3>${M.coinPill(true)}</div><div class="db"><div class="res">${mascot('cheer', 96)}<div class="stars">${'★'.repeat(st2)}<i>${'★'.repeat(3 - st2)}</i></div><div class="big">${esc(fmtT(T))}</div><p>${esc(t('stageN', { c: o.c + 1, n: o.i + 1 }))} · ${esc(t('target', { t: fmtT(par) }))}</p><p>${esc(t('hintsUsed', { n: hints }))} · ${esc(t('mistakes'))} ${mist}</p>${gainHtml(gain)}${unlocked && chStars(o.c).clear >= PL.NEED && o.c + 1 < PL.CHAPTERS.length ? `<p style="color:var(--accent2)">🔓 ${esc(t('chOpen', { c: t('ch.' + PL.CHAPTERS[o.c + 1].id) }))}</p>` : ''}<p class="note">${esc(t('starNote'))}</p></div></div><div class="df"><button class="btn" type="button" id="rList">${esc(t('toList'))}</button>${nx ? `<button class="btn pri" type="button" id="rNext">${esc(t('nextStage'))}</button>` : `<button class="btn pri" type="button" id="rHome">${esc(t('toHome'))}</button>`}</div>`);
       $('#rList').onclick = () => { closeDlg(); showView('home'); openStages(o.c); };
       if (nx) $('#rNext').onclick = () => { closeDlg(); startStage(nx[0], nx[1]); }; else $('#rHome').onclick = () => { closeDlg(); showView('home'); };
     } else if (o.mode === 'free') {
       const k = P.diff, b = S.best[k], nb = !b || T < b; S.nFree = (S.nFree || 0) + 1; if (nb) S.best[k] = T; save();
-      dialog(`<div class="dh"><h3>${esc(t('clear'))}</h3></div><div class="db"><div class="res">${mascot('cheer', 96)}<div class="big">${esc(fmtT(T))}</div><p>${esc(DIFF_NAME(P.diff))}${nb ? ' · ' + esc(t('newBest')) : ' · ' + esc(t('best')) + ' ' + esc(fmtT(b))}</p><p>${esc(t('hintsUsed', { n: hints }))}</p></div></div><div class="df"><button class="btn" type="button" id="rHome">${esc(t('toHome'))}</button><button class="btn pri" type="button" id="rAgain">${esc(t('another'))}</button></div>`);
+      const fs = Math.round(M.puzzleScore(P.diff, 1) * .3), gain = o.key === 'test' ? null : { score: fs, total: fs, bonus: 0 }; if (gain) M.addScore(fs);
+      M.recordSolve({ mode: 'free', diff: P.diff, t: T, h: hints, m: mist });
+      dialog(`<div class="dh"><h3>${esc(t('clear'))}</h3>${M.coinPill(true)}</div><div class="db"><div class="res">${mascot('cheer', 96)}<div class="big">${esc(fmtT(T))}</div><p>${esc(DIFF_NAME(P.diff))}${nb ? ' · ' + esc(t('newBest')) : ' · ' + esc(t('best')) + ' ' + esc(fmtT(b))}</p><p>${esc(t('hintsUsed', { n: hints }))}</p>${gainHtml(gain)}</div></div><div class="df"><button class="btn" type="button" id="rHome">${esc(t('toHome'))}</button><button class="btn pri" type="button" id="rAgain">${esc(t('another'))}</button></div>`);
       $('#rHome').onclick = () => { closeDlg(); showView('home'); };
       $('#rAgain').onclick = () => { closeDlg(); startFree(false); };
     } else if (o.mode === 'ta') {
       const ta = o.ta; ta.total += T + hints * 30000;
       if (ta.i + 1 < ta.list.length) { ta.i++; toast(t('taNext', { n: ta.i + 1 }), 1100); setTimeout(() => playTA(ta), 600); return; }
       const b = S.ta.best, nb = !b || ta.total < b; if (nb) { S.ta.best = ta.total; save(); }
-      dialog(`<div class="dh"><h3>${esc(t('taDone'))}</h3></div><div class="db"><div class="res">${mascot('cheer', 96)}<div class="big">${esc(fmtT(ta.total))}</div><p>${nb ? esc(t('newBest')) : esc(t('best')) + ' ' + esc(fmtT(b))}</p><p class="note">${esc(t('taRule'))}</p></div></div><div class="df"><button class="btn" type="button" id="rHome">${esc(t('toHome'))}</button><button class="btn pri" type="button" id="rAgain">${esc(t('again'))}</button></div>`);
+      const gain = { score: 150, total: 150, bonus: 0 }; M.addScore(150);
+      dialog(`<div class="dh"><h3>${esc(t('taDone'))}</h3>${M.coinPill(true)}</div><div class="db"><div class="res">${mascot('cheer', 96)}<div class="big">${esc(fmtT(ta.total))}</div><p>${nb ? esc(t('newBest')) : esc(t('best')) + ' ' + esc(fmtT(b))}</p>${gainHtml(gain)}<p class="note">${esc(t('taRule'))}</p></div></div><div class="df"><button class="btn" type="button" id="rHome">${esc(t('toHome'))}</button><button class="btn pri" type="button" id="rAgain">${esc(t('again'))}</button></div>`);
       $('#rHome').onclick = () => { closeDlg(); showView('home'); };
       $('#rAgain').onclick = () => { closeDlg(); startTA(); };
     }
+  }
+  function gainHtml(g) {
+    if (!g) return '';
+    setTimeout(() => document.querySelectorAll('#dlg .coinpill b').forEach(b => { b.dataset.v = coins0; b.textContent = M.fmtN(coins0); }), 0);
+    setTimeout(() => { const el = $('#gainBox'); if (el) M.coinFly(el, g.total); M.announce(M.syncAch()); }, 650);
+    return `<div class="gain" id="gainBox"><span>${esc(t('scoreGot', { n: M.fmtN(g.total) }))}</span><span class="gc">${M.COIN}+${M.fmtN(g.total)}</span>${g.bonus ? `<small>${esc(t('streakBonus', { n: M.streakInfo().cur, p: g.bonus }))}</small>` : ''}</div>`;
   }
   // ---- wire
   const onBoard = e => { const c = e.target.closest('.c.num.bl'); if (c) onCell(+c.dataset.v); };
@@ -938,7 +1038,12 @@ function boot() {
   $('#btnRules').onclick = openRules; $('#btnSet').onclick = openSettings;
   $('#logo').onclick = () => { closeDlg(); showView('home'); };
   $('#pBack').onclick = () => showView('home');
+  M = window.MathCrossMeta({ t, esc, S, save, SFX, buzz, toast, toastHtml, dialog, closeDlg, confetti, lang: () => lang, PL, get PZ() { return PZ; }, chStars, totalStars, playerName, mascot, ON, LITE,
+    openName, openRank: () => openRank(today()), refresh: renderHomeIf, refreshProfile: () => { if (!$('#home').hidden) renderProfile(); } });
+  M.syncAch();
   renderHome();
+  setTimeout(() => { M.loginCheck(); M.loadMyRank(); M.checkMonthAwards(); }, 300);
+  addEventListener('storage', e => { if (e.key === 'mainichi-sudoku-v1' || e.key === 'atlas-sudoku-ledger') { if (!$('#home').hidden && $('#ov').hidden) renderProfile(); } });
   window.MathCross = { get G() { return G; }, S, PZ, testPlay: P => play({ key: 'test', mode: 'free', P, title: t('free'), sub: '' }), startDaily, startStage, startFree, startTA, openRules, openRank, openStages, openSettings, showView };
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

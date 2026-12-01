@@ -29,8 +29,8 @@ function mockDB() {
   const list = p => { const [o, k] = at(load(), p); const v = o && o[k]; return v ? Object.entries(v).map(([u, x]) => Object.assign({ uid: u }, x)) : []; };
   const t0 = load(), d = new Date(), ymd = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   if (!t0.__seed || t0.__seed !== ymd) {
-    t0.mx = { d: { [ymd]: { e: {}, m: {}, h: {} } }, s: {} };
-    ['みかん', 'Sora', 'ねこまる', 'Lumi', 'たぬき', 'Kai', 'もち', 'Ari'].forEach((n, k) => { for (const lv of ['e', 'm', 'h']) t0.mx.d[ymd][lv]['r' + k] = { n, i: k, t: ({ e: 50000, m: 120000, h: 260000 }[lv]) + k * 17000, h: k % 2 }; t0.mx.s['r' + k] = { n, i: k, s: 40 + k * 33 }; });
+    t0.mx = { d: { [ymd]: { e: {}, m: {}, h: {} } }, s: {}, m: { [ymd.slice(0, 7)]: {} } };
+    ['みかん', 'Sora', 'ねこまる', 'Lumi', 'たぬき', 'Kai', 'もち', 'Ari'].forEach((n, k) => { for (const lv of ['e', 'm', 'h']) t0.mx.d[ymd][lv]['r' + k] = { n, i: k, t: ({ e: 50000, m: 120000, h: 260000 }[lv]) + k * 17000, h: k % 2 }; t0.mx.s['r' + k] = { n, i: k, s: 40 + k * 33 }; t0.mx.m[ymd.slice(0, 7)]['r' + k] = { n, i: k * 37, s: 3200 - k * 310 }; });
     t0.__seed = ymd; save(t0);
   }
   return {
@@ -74,6 +74,10 @@ window.MathCrossOnline = {
   topDaily: (date, lv, n = 50) => guard(async () => { await init(); return { list: await db.top(`mx/d/${date}/${lv}`, 't', n, true), uid }; }),
   myDaily: (date, lv) => guard(async () => { await init(); const me = await db.get(`mx/d/${date}/${lv}/${uid}`); if (!me) return { me: null }; return { me, rank: 1 + await db.better(`mx/d/${date}/${lv}`, 't', me.t, true) }; }),
   putStars: v => guard(async () => { await init(); await db.set(`mx/s/${uid}`, { n: clean(v.n), i: v.i | 0, s: Math.max(0, Math.min(600, v.s | 0)) }); return { ok: true }; }),
+  // monthly score (v7): mx/m/<yyyy-mm>/<uid> = { n, i, s } — the score only goes up
+  putMonth: (ym, v) => guard(async () => { await init(); await db.set(`mx/m/${ym}/${uid}`, { n: clean(v.n), i: v.i | 0, s: Math.max(0, Math.min(9999999, v.s | 0)) }); return { ok: true }; }),
+  topMonth: (ym, n = 50) => guard(async () => { await init(); return { list: await db.top(`mx/m/${ym}`, 's', n, false), uid }; }),
+  myMonth: ym => guard(async () => { await init(); const me = await db.get(`mx/m/${ym}/${uid}`); if (!me) return { me: null }; return { me, rank: 1 + await db.better(`mx/m/${ym}`, 's', me.s, false) }; }),
   topStars: (n = 50) => guard(async () => { await init(); return { list: await db.top('mx/s', 's', n, false), uid }; }),
 };
 })();
