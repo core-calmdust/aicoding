@@ -32,14 +32,14 @@ const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.arg
     await browser.close();
   }
   // contact sheets (all characters, by rarity) — the full bodies, and the small icons
-  const all = R.map((d, i) => Object.assign({ i }, d)).filter(d => fs.existsSync(path.join(OUT, d.id + '.webp'))).sort((a, b) => a.r - b.r || a.i - b.i);
+  const all = R.map((d, i) => Object.assign({ i }, d)).filter(d => fs.existsSync(path.join(OUT, d.id + '.webp'))).sort((a, b) => a.r - b.r || (a.k || a.i + 1) - (b.k || b.i + 1));
   const RAR = ['N', 'R', 'SR', 'SSR', 'UR', 'SP'], bg = ['#f6f2ea', '#eaf2fb', '#f1eafb', '#fff3d6', '#ffe8f4', '#ffeede'];
   const C = 16, cell = 150, lab = 24, rows = Math.ceil(all.length / C), comps = [];
   for (let k = 0; k < all.length; k++) {
     const d = all[k], x = (k % C) * cell, y = Math.floor(k / C) * (cell + lab);
     comps.push({ input: await sharp({ create: { width: cell, height: cell + lab, channels: 4, background: bg[d.r] } }).png().toBuffer(), left: x, top: y });
     comps.push({ input: await sharp(path.join(OUT, d.id + '.webp')).resize(cell - 8, cell - 8).png().toBuffer(), left: x + 4, top: y + 2 });
-    comps.push({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cell}" height="${lab}"><text x="${cell / 2}" y="17" font-family="Noto Sans CJK JP, sans-serif" font-size="12" font-weight="700" text-anchor="middle" fill="#2f2b45">${d.i + 1} ${RAR[d.r]} ${d.n.ja}</text></svg>`), left: x, top: y + cell });
+    comps.push({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cell}" height="${lab}"><text x="${cell / 2}" y="17" font-family="Noto Sans CJK JP, sans-serif" font-size="12" font-weight="700" text-anchor="middle" fill="#2f2b45">${d.k || d.i + 1} ${RAR[d.r]} ${d.n.ja}</text></svg>`), left: x, top: y + cell });
   }
   await sharp({ create: { width: C * cell, height: rows * (cell + lab), channels: 4, background: '#ffffff' } }).composite(comps).webp({ quality: 78 }).toFile(path.join(ROOT, 'claude', 'shared-chars-sheet.webp'));
   const S = 24, sc = [];

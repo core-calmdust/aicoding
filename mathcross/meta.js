@@ -452,16 +452,16 @@ function openZukan() {
     $('#zkTabs').innerHTML = [['mine', 'zk.mine'], ['book', 'zk.book']].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === zkMode ? 'on' : ''}">${esc(t(l))}</button>`).join('');
     let body = '';
     {
-      let ids = zkRar === 'all' ? RO.map(d => d.id).filter(id => rarityOf(id) !== 'SP' || MXC()[id] > 0) : chIds(zkRar);
+      let ids = zkRar === 'all' ? SC.bookOrder().map(SC.id).filter(id => rarityOf(id) !== 'SP' || MXC()[id] > 0) : chIds(zkRar).sort((x, y) => SC.bookNo(CH[x].i) - SC.bookNo(CH[y].i));
       const total = ids.length, own = ids.filter(id => MXC()[id] > 0).length;
-      if (zkMode === 'mine') ids = ids.filter(id => MXC()[id] > 0).sort((x, y) => RORD.indexOf(rarityOf(x)) - RORD.indexOf(rarityOf(y)) || CH[x].i - CH[y].i);
+      if (zkMode === 'mine') ids = ids.filter(id => MXC()[id] > 0).sort((x, y) => RORD.indexOf(rarityOf(x)) - RORD.indexOf(rarityOf(y)) || SC.bookNo(CH[x].i) - SC.bookNo(CH[y].i));
       if (!zkSel || !MXC()[zkSel]) zkSel = cur.startsWith('m:') ? cur.slice(2) : (ids.find(id => MXC()[id] > 0) || '');
-      const det = zkSel && MXC()[zkSel] ? `<div class="zdet r-${rarityOf(zkSel)}"><div class="ic">${chImg(zkSel, 'big')}</div><div class="zd">${rar(rarityOf(zkSel))} <small>No.${String(CH[zkSel].i + 1).padStart(3, '0')} · ×${MXC()[zkSel]}</small><b>${esc(chName(zkSel))}</b><em>${esc(chTitle(zkSel))}</em><p>${esc(chDesc(zkSel))}</p>${cur === 'm:' + zkSel ? `<span class="note">${esc(t('zk.current'))}</span>` : `<button type="button" class="btn sm pri" id="zkSet">${esc(t('ga.set'))}</button>`}</div></div>` : '';
+      const det = zkSel && MXC()[zkSel] ? `<div class="zdet r-${rarityOf(zkSel)}"><div class="ic">${chImg(zkSel, 'big')}</div><div class="zd">${rar(rarityOf(zkSel))} <small>No.${String(SC.bookNo(CH[zkSel].i)).padStart(3, '0')} · ×${MXC()[zkSel]}</small><b>${esc(chName(zkSel))}</b><em>${esc(chTitle(zkSel))}</em><p>${esc(chDesc(zkSel))}</p>${cur === 'm:' + zkSel ? `<span class="note">${esc(t('zk.current'))}</span>` : `<button type="button" class="btn sm pri" id="zkSet">${esc(t('ga.set'))}</button>`}</div></div>` : '';
       const rew = catalog().filter(a => a.group === 'coll' && /^(ic|rar)/.test(a.id));
       body = det + `<div class="zrew"><b>${esc(t('zk.rew'))}</b>${rew.map(a => `<span class="${a.got ? (S.claim[a.id] ? 'got' : 'ready') : ''}" title="${esc(a.name)}">${badge(a.tier, a.ic)}<small>${esc(a.name)}</small><em>${a.got && S.claim[a.id] ? '✓' : `${COIN}${fmtN(a.coins)}`}</em></span>`).join('')}</div>
         <div class="chips">${['all', ...RORD].map(r => `<button type="button" data-r="${r}" class="${r === zkRar ? 'on' : ''}">${r === 'all' ? esc(t('zk.all')) : r}</button>`).join('')}</div>
         <div class="zk-top"><div class="nbar"><i style="width:${own / total * 100}%"></i></div><b>${own}/${total}</b></div>
-        ${ids.length ? `<div class="zk mx">${ids.map(id => MXC()[id] > 0 ? `<button type="button" data-id="${id}" class="r-${rarityOf(id)}${'m:' + id === cur ? ' eq' : ''}${id === zkSel ? ' sel' : ''}" title="${esc(chName(id))}">${chImg(id)}${MXC()[id] > 1 ? `<span class="cnt">×${MXC()[id]}</span>` : ''}</button>` : `<button type="button" disabled class="sil">${chImg(id)}<span class="no">${CH[id].i + 1}</span></button>`).join('')}</div>` : `<p class="note" style="text-align:center">${esc(t('zk.none'))}</p>`}`;
+        ${ids.length ? `<div class="zk mx">${ids.map(id => MXC()[id] > 0 ? `<button type="button" data-id="${id}" class="r-${rarityOf(id)}${'m:' + id === cur ? ' eq' : ''}${id === zkSel ? ' sel' : ''}" title="${esc(chName(id))}">${chImg(id)}${MXC()[id] > 1 ? `<span class="cnt">×${MXC()[id]}</span>` : ''}</button>` : `<button type="button" disabled class="sil">${chImg(id)}<span class="no">${SC.bookNo(CH[id].i)}</span></button>`).join('')}</div>` : `<p class="note" style="text-align:center">${esc(t('zk.none'))}</p>`}`;
     }
     $('#zkBody').innerHTML = body;
     $$('#zkTabs button').forEach(b => b.onclick = () => { zkMode = b.dataset.k; SFX.tap(); draw(); });

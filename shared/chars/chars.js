@@ -24,7 +24,7 @@
   'use strict';
   const RO = window.SharedCharsRoster || [], TX = window.SharedCharsText || { titles: {}, likes: {}, traits: {}, likeT: [] };
   const BASE = (() => { try { return new URL('./', document.currentScript.src).href; } catch (e) { return '../shared/chars/'; } })();
-  const V = 3;   // bump when the images are re-rendered (3: the felt v4 look, 2026-12-02)
+  const V = 4;   // bump when the images are re-rendered (3: the felt v4 look, 4: 170+ shapes, 2026-12-02)
   const RAR = ['N', 'R', 'SR', 'SSR', 'UR', 'SP'];
   const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
   const IDX = {}; RO.forEach((d, i) => { IDX[d.id] = i; });
@@ -58,6 +58,10 @@
     if (n >= 0 && n < 400 && n + 400 < RO.length) return n + 400;
     return ((n * 2654435761) >>> 0) % Math.min(RO.length, 400);   // a number from before the renewal: some character
   }
+  // the book's number (display order, 2026-12-02): bodies interleaved so the same shape does not repeat side by side; saves keep the index
+  const bookNo = i => ok(i) ? (RO[i].k || i + 1) : 0;
+  const BOOK = RO.map((d, i) => i).sort((a, b) => bookNo(a) - bookNo(b));
+  const bookOrder = () => BOOK.slice();
   const has = id => IDX[id] != null;
   const index = id => IDX[id] != null ? IDX[id] : -1;
 
@@ -142,7 +146,7 @@
 
   window.SharedChars = {
     list: RO, COUNT: RO.length, RAR, LANGS, V, BASE,
-    ok, rarity, name, title, desc, img, silhouette, byRarity, pool, num, fromNum, has, index, id: i => ok(i) ? RO[i].id : '',
+    ok, rarity, name, title, desc, img, silhouette, bookNo, bookOrder, byRarity, pool, num, fromNum, has, index, id: i => ok(i) ? RO[i].id : '',
     OLD_RAR, REFUND, oldRefund, migrate, STARTERS, GIFT,
     SAVE, LEDGER, isLedgerKey, ledger, takeLedger, writeLedger, applyLedger, view, ownedCount, grant, setIcon,
   };
