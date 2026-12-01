@@ -788,12 +788,28 @@
   function renderRecent() { renderRecentIn($('recent')); renderRecentIn($('recentG')); }   // (the home's strip; on a phone it is on the ゲーム tab, #recentG)
   function renderRecentIn(el) {
     if (!el) return;
-    const fav = favList(), ids = [...fav, ...recentGet().filter(id => !fav.includes(id))];   // the pinned games first, then the recent ones
+    const fav = favList(), rs = resumeList().filter(id => !fav.includes(id)), ids = [...fav, ...rs, ...recentGet().filter(id => !fav.includes(id) && !rs.includes(id))];   // the pinned games first, then the games left in the middle (続きから), then the recent ones
     const list = ids.slice(0, isPhone() ? 8 : 6).map(id => A_.GAMES.find(g => g.id === id));   // (a phone: one row that scrolls sideways)
     el.hidden = !list.length; if (!list.length) { el.innerHTML = ''; return; }
     el.innerHTML = `<h3 class="rch" title="${esc(t('rc.h') + ' · ' + t('fav.hint'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>${esc(t('rc.h'))}</span></h3>
-      <div class="rcl">${list.map(g => `<button class="rci${fav.includes(g.id) ? ' fav' : ''}" data-g="${g.id}" style="--c:${g.color}"><span class="art">${artImg(g)}</span><span class="n">${esc(gname(g))}</span><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`).join('')}</div>`;
-    el.querySelectorAll('[data-g]').forEach(b => { b.onclick = () => flyOpen(b.dataset.g, b.querySelector('img')); });
+      <div class="rcl">${list.map(g => `<button class="rci${fav.includes(g.id) ? ' fav' : ''}${resumeOn(g) ? ' rs' : ''}" data-g="${g.id}" style="--c:${g.color}"${resumeOn(g) ? ` title="${esc(t('rs.t'))}"` : ''}><span class="art">${artImg(g)}</span>${resumeOn(g) ? `<span class="tx"><span class="n">${esc(gname(g))}</span><span class="rsg">${esc(t('rs.go'))}</span></span>` : `<span class="n">${esc(gname(g))}</span>`}<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`).join('')}</div>`;
+    el.querySelectorAll('[data-g]').forEach(b => { b.onclick = () => { const g = A_.GAMES.find(x => x.id === b.dataset.g); if (g && resumeOn(g)) resumeGo(g); else flyOpen(b.dataset.g, b.querySelector('img')); }; });
+  }
+  /* 続きから (2026-12-01): a game left in the middle on its full page (atlas/skin/common.js resumeMark: localStorage 'atlas-resume',
+     { <folder>: ms }, kept 14 days) — its card in the strip says ▶ 続きから and opens the page with no level, which shows the saved
+     game. (functions, not consts: boot() above already draws the strip) */
+  function resumeOn(g) {
+    try { const k = String(g.href || '').replace(/\/$/, '').split('/').pop(), m = JSON.parse(localStorage.getItem('atlas-resume') || '{}') || {};
+      return !!(k && m[k] && Date.now() - m[k] < 14 * 864e5); } catch (e) { return false; }
+  }
+  function resumeList() {   // the games with one to come back to, the latest first
+    let m = {}; try { m = JSON.parse(localStorage.getItem('atlas-resume') || '{}') || {}; } catch (e) {}
+    return A_.GAMES.filter(g => resumeOn(g)).sort((a, b) => m[String(b.href).replace(/\/$/, '').split('/').pop()] - m[String(a.href).replace(/\/$/, '').split('/').pop()]).map(g => g.id);
+  }
+  function resumeGo(g) {
+    try { SFX.tap && SFX.tap(); } catch (e) {}
+    if (window.AtlasLoading) AtlasLoading.show(lang);
+    setTimeout(() => { location.href = '../' + g.href + '?skin=atlas'; }, 60);
   }
   /* お気に入り (2026-12-01): a long press (a phone) or a right click (PC) on a game — the home's tiles, the 最近遊んだゲーム strip,
      the ゲーム tab's cards — pins it; the pinned games lead the strip and carry a 📌. Again: unpinned.
