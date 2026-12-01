@@ -627,7 +627,7 @@ let mHist = false, mSkipPop = false, mBackT = 0, mId = '';   // mId: our entry; 
 const xLabel = () => (window.SharedCharsI18n ? SharedCharsI18n.t('x', LANG) : '×');
 function openModal(html, cls) {
   const w = $('#mw'); $('#mBody').innerHTML = html; $('#modal').className = 'modal ' + (cls || '');
-  let x = $('#mX'); if (!x) { x = document.createElement('div'); x.className = 'mxbar'; x.innerHTML = '<button type="button" class="mx" id="mX"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>'; $('#modal').prepend(x); x = $('#mX'); x.onclick = () => dismissModal(); }
+  let x = $('#mX'); if (!x) { x = document.createElement('div'); x.className = 'mxbar'; x.innerHTML = '<button type="button" class="mclose" id="mX"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>'; $('#modal').prepend(x); x = $('#mX'); x.onclick = () => dismissModal(); }
   x.setAttribute('aria-label', xLabel()); x.title = xLabel();
   w.hidden = false; $('#modal').scrollTop = 0; requestAnimationFrame(() => w.classList.add('on'));
   clearTimeout(mBackT);
