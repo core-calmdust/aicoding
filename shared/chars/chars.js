@@ -51,6 +51,15 @@
   const POOL = {}; RAR.forEach(r => { POOL[r] = []; }); RO.forEach((d, i) => { if (!d.nog) POOL[RAR[d.r]].push(i); });
   const byRarity = r => RO.map((d, i) => RAR[d.r] === r ? i : -1).filter(i => i >= 0);
   const pool = r => r === 'SP' ? [] : POOL[r] || [];
+  /* one gacha for characters and skins (2026-12-02, like the atlas): the rarity is drawn first, then one prize out of every
+     character and every skin of that rarity, all equally likely. → { r, c: index } or { r, s: skinId } */
+  function pick(r) {
+    const sk = window.SharedSkins ? window.SharedSkins.pool(r) : [], ch = pool(r), n = ch.length + sk.length;
+    if (!n) return null;
+    const k = Math.floor(Math.random() * n);
+    return k < ch.length ? { r, c: ch[k] } : { r, s: sk[k - ch.length] };
+  }
+  function pickDown(r) { const O = ['N', 'R', 'SR', 'SSR', 'UR']; let i = O.indexOf(r); for (; i >= 0; i--) { const x = pick(O[i]); if (x) return x; } return null; }
   const num = i => !ok(i) ? 0 : i < 400 ? 600 + i : i - 400;
   function fromNum(n) {
     n = n | 0; if (!RO.length) return -1;
@@ -146,7 +155,7 @@
 
   window.SharedChars = {
     list: RO, COUNT: RO.length, RAR, LANGS, V, BASE,
-    ok, rarity, name, title, desc, img, silhouette, bookNo, bookOrder, byRarity, pool, num, fromNum, has, index, id: i => ok(i) ? RO[i].id : '',
+    ok, rarity, name, title, desc, img, silhouette, bookNo, bookOrder, pick, pickDown, byRarity, pool, num, fromNum, has, index, id: i => ok(i) ? RO[i].id : '',
     OLD_RAR, REFUND, oldRefund, migrate, STARTERS, GIFT,
     SAVE, LEDGER, isLedgerKey, ledger, takeLedger, writeLedger, applyLedger, view, ownedCount, grant, setIcon,
   };
