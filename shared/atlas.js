@@ -360,7 +360,7 @@
       const D = J('mainichi-sudoku-v1') || {}, dly = D.daily || {};
       const medals = Object.keys(dly).filter(ds => ['e', 'm', 'h'].some(k => dly[ds][k] && !dly[ds][k].late)).length;
       const col = Object.keys(D.col || {}).length, vcol = Object.keys(D.vcol || {}).length;
-      return { pz: col + vcol, st: Object.values(D.col || {}).reduce((s, v) => s + (v.s || 0), 0), sdm: medals, sdc: col, sdv: vcol, sdi: Object.keys(D.icons || {}).length, dl: { days: medals, streak: 0, best: 0 } };
+      return { pz: col + vcol, st: Object.values(D.col || {}).reduce((s, v) => s + (v.s || 0), 0), sdm: medals, sdc: col, sdv: vcol, sdi: Object.keys(D.icons || {}).length + Object.keys(D.ch || {}).length + ((D.mig2 && D.mig2.n) || 0),   /* (2026-12: the old characters were retired for coins — still counted, so the portal's achievements never go back) */ dl: { days: medals, streak: 0, best: 0 } };
     },
   };
 
