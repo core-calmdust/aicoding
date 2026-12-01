@@ -97,7 +97,7 @@ body[data-theme=night] .dt.ok,body[data-theme=night] .dt.ok .dval{color:#0d1017}
 .stgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .stt{position:relative;aspect-ratio:1;background:var(--card);border-radius:16px;box-shadow:var(--sh);overflow:hidden;transition:transform .1s}
 .stt:active{transform:scale(.97)}
-.stt canvas{position:absolute;inset:14% 10% 18%;width:80%;height:68%}
+.stt canvas{position:absolute;inset:22% 12% 18%;width:76%;height:60%}
 .sno{position:absolute;top:8px;inset-inline-start:11px;font-weight:700;font-size:17px;color:var(--mute)}
 .sst{position:absolute;bottom:7px;inset-inline-start:0;inset-inline-end:0;text-align:center;color:#f0a81c;font-size:15px;letter-spacing:2px}.sst em{font-style:normal;color:var(--line)}
 .stm{position:absolute;top:9px;inset-inline-end:10px;font-family:'Jost',sans-serif;font-size:12.5px;color:var(--mute)}
@@ -140,7 +140,7 @@ body[data-theme=night] .dt.ok,body[data-theme=night] .dt.ok .dval{color:#0d1017}
 .clearov.on{opacity:1}
 .cbox{width:min(420px,100%);background:var(--card);border-radius:24px;box-shadow:var(--sh2);padding:22px 22px 18px;text-align:center;transform:translateY(24px) scale(.96);transition:transform .45s cubic-bezier(.2,1.4,.4,1)}
 .clearov.on .cbox{transform:none}
-.ctitle{font-family:'Jost',sans-serif;font-weight:700;font-size:34px;letter-spacing:.06em;color:var(--acc2);line-height:1.15}
+.ctitle{direction:ltr;unicode-bidi:isolate;font-family:'Jost',sans-serif;font-weight:700;font-size:34px;letter-spacing:.06em;color:var(--acc2);line-height:1.15}
 .cstars{display:flex;justify-content:center;gap:10px;margin:8px 0 10px;font-size:40px;line-height:1}
 .cstars span{color:var(--line);transform:scale(.3);opacity:0;animation:star .5s var(--d) cubic-bezier(.2,1.6,.4,1) forwards}
 .cstars span.on{color:#f3ad1b;text-shadow:0 2px 10px rgba(243,173,27,.35)}
@@ -212,8 +212,8 @@ body[data-theme=night] .rtabs button.on{color:#0d1017}
   .lvgrid{grid-template-columns:repeat(2,1fr);gap:10px}
   .lv{grid-template-columns:1fr;grid-template-rows:auto;padding:10px;gap:2px}
   .lvcv{grid-row:auto;width:100%;height:auto;aspect-ratio:1.6}
-  .lvst{top:auto;bottom:10px}
-  .lvbar{margin-top:4px;width:calc(100% - 70px)}
+  .lvst{top:auto;bottom:7px;font-size:12.5px}
+  .lvbar{margin-top:9px;width:calc(100% - 64px)}
   .stgrid{grid-template-columns:repeat(3,1fr);gap:8px}
   .top{padding:12px 12px 4px;position:relative}.top .icons{position:absolute;top:8px;inset-inline-end:12px}.brand{flex:1}.hwrap,.lwrap{padding-inline:12px}
   .icons{gap:6px}.ib{width:38px;height:38px;border-radius:12px}.ib svg{width:20px;height:20px}
@@ -230,8 +230,22 @@ body[data-theme=night] .rtabs button.on{color:#0d1017}
   .pboard{margin:10px 24px}
 }
 /* the rules tour in this game's light colours */
-.rw .rt{--text:var(--text);--muted:var(--mute);--accent:var(--acc2);--panel2:var(--soft);--line:var(--line);--rt-ok:#17985a;--rt-ng:#d9512f}
+.rw .rt{--muted:var(--mute);--accent:var(--acc2);--panel2:var(--soft);--rt-ok:#17985a;--rt-ng:#d9512f}
 .rw .rt-steps button{background:var(--soft);color:var(--mute);border-color:var(--line)}
 .rw .rt-steps button.cur{background:var(--acc);color:#fff;box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 40%,transparent)}
 .rw .rt-again{background:var(--soft);color:var(--text)}
 .rw .rt-board{background:var(--board);border-radius:16px;box-shadow:inset 0 0 0 1.5px var(--line)}
+
+/* phones held sideways: the controls stand in a column on the right, the top bar is slim, the board gets the height */
+@media (max-height:500px) and (orientation:landscape){
+  #play{display:grid;grid-template-columns:minmax(0,1fr) 72px;grid-template-rows:auto auto minmax(0,1fr)}
+  .pbar{grid-column:1/3;padding:max(4px,env(safe-area-inset-top)) 12px 4px;border-radius:0 0 18px 18px}
+  .pb{width:38px;height:38px}.pinfo b{font-size:18px}.pinfo small{font-size:12px}.pinfo i{height:26px}
+  .prule{grid-column:1;padding-top:4px}
+  .pboard{grid-column:1;grid-row:3;margin:2px 8px 6px}
+  .pctl{grid-column:2;grid-row:2/4;flex-direction:column;width:auto;margin:8px max(8px,env(safe-area-inset-right)) 10px 0;padding:8px 4px}
+  .pctl>i{width:28px;height:1.5px}
+  .cb{width:56px;flex:1}
+  .top{padding-top:8px}
+}
+html[dir=rtl] #pBack svg,html[dir=rtl] #lvBack svg{transform:scaleX(-1)}

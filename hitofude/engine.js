@@ -183,10 +183,10 @@ function playouts(P, R, n = 400, validOnly = false) {
   }
   return ok / n;
 }
-function metrics(P, seed = 7) {
+function metrics(P, seed = 7, n = 400) {
   const R = rng(seed);
   const odd = P.deg.filter(d => d & 1).length;
-  const pAny = playouts(P, R, 400, false), pIn = playouts(P, R, 400, true);
+  const pAny = playouts(P, R, n, false), pIn = playouts(P, R, n, true);
   const X = crossings(P);
   const lo = x => -Math.log2(Math.max(x, 1 / 800));
   // difficulty: how hard random play finds it (from a right start, and from anywhere), size, crossings, rules
@@ -280,24 +280,28 @@ function genSym(R, cfg) {
   let s0 = axis.length ? R.pick(axis) : R.int(NN);
   const inG = v => deg[v] > 0 || v === s0 || v === mir(s0);
   const target = cfg.len[0] + R.int(cfg.len[1] - cfg.len[0] + 1);
+  // grow: cheap candidates first (lines touching the figure, by length and whether they close a loop), then the picked one
+  // is checked (mirror free, angles, crossings) — rejection sampling instead of checking every lattice line every step
   for (let guard = 0; guard < 400 && total < target; guard++) {
-    const cand = [];
-    for (let k = 0; k < L.length; k++) {
-      if (cnt.has(k)) continue;
-      const a = L[k][0], b = L[k][1]; if (!inG(a) && !inG(b)) continue;
-      const m = mk(k); if (m === undefined || cnt.has(m)) continue;
+    const seenK = new Set(), cand = [];
+    for (let v = 0; v < NN; v++) { if (!inG(v)) continue; for (const k of byNode[v]) { if (seenK.has(k) || cnt.has(k)) continue; seenK.add(k);
+      const a = L[k][0], b = L[k][1], len2 = L[k][2] * L[k][2] + L[k][3] * L[k][3];
+      let wt = len2 === 1 ? 1.25 : len2 === 2 ? 1 : (cfg.knight != null ? cfg.knight : .35);
+      if (inG(a) && inG(b)) wt *= cfg.close != null ? cfg.close : 2.2;
+      cand.push([k, wt]); } }
+    let pick = null;
+    while (cand.length) {
+      let r = R() * cand.reduce((s2, c) => s2 + c[1], 0), j = 0;
+      for (; j < cand.length - 1; j++) { r -= cand[j][1]; if (r <= 0) break; }
+      const k = cand[j][0], m = mk(k); cand.splice(j, 1);
+      if (m === undefined || cnt.has(m)) continue;
       if (!angleOk(k, m === k ? null : m) || (m !== k && !angleOk(m, k))) continue;
       const cx = xOf(k, null) + (m !== k ? xOf(m, k) : 0); if (X + cx > maxX) continue;
-      const len2 = L[k][2] * L[k][2] + L[k][3] * L[k][3];
-      let wt = len2 === 1 ? 1.25 : len2 === 2 ? 1 : (cfg.knight != null ? cfg.knight : .35);
-      if (inG(a) && inG(b)) wt *= cfg.close != null ? cfg.close : 2.2;   // closing a loop: fewer loose ends
-      if (cx) wt *= cfg.crossW != null ? cfg.crossW : .8;
-      cand.push([k, m, wt, cx]);
+      if (cx && (cfg.crossW != null ? cfg.crossW : .8) < 1 && R() > (cfg.crossW != null ? cfg.crossW : .8)) continue;
+      pick = [k, m, cx]; break;
     }
-    if (!cand.length) break;
-    let r = R() * cand.reduce((s, c) => s + c[2], 0), pick = cand[0];
-    for (const c of cand) { r -= c[2]; if (r <= 0) { pick = c; break; } }
-    add(pick[0]); if (pick[1] !== pick[0]) add(pick[1]); X += pick[3];
+    if (!pick) break;
+    add(pick[0]); if (pick[1] !== pick[0]) add(pick[1]); X += pick[2];
   }
   // pair off the odd points
   const connected = () => { const vs = []; for (let v = 0; v < NN; v++) if (deg[v]) vs.push(v); if (!vs.length) return false; const seen = new Set([vs[0]]), st = [vs[0]]; while (st.length) { const v = st.pop(); for (const k of byNode[v]) if (cnt.has(k)) { const w2 = L[k][0] === v ? L[k][1] : L[k][0]; if (!seen.has(w2)) { seen.add(w2); st.push(w2); } } } return seen.size === vs.length; };
@@ -387,7 +391,10 @@ function generate(seed, cfg, tries = 400) {
     if ((cfg.colEdges || 0) > 0 && !P.edges.some(E => E.col)) continue;
     if (cfg.dbl && !P.rules.dbl) continue;
     tidy(P);
+    if (!knightClear(P)) continue;
     if (!solve(P, { budget: 200000 })) continue;
+    // a quick look first (100 plays) to drop figures clearly outside the band, then the full measure
+    if (cfg.D) { const q = metrics(P, seed + t, 100); if (q.D < cfg.D[0] - 1.2 || q.D > cfg.D[1] + 1.2) continue; }
     const M = metrics(P, seed + t);
     if (cfg.D && (M.D < cfg.D[0] || M.D > cfg.D[1])) continue;
     if (cfg.minX != null && M.X < cfg.minX) continue;
@@ -397,21 +404,37 @@ function generate(seed, cfg, tries = 400) {
   return null;
 }
 
+// a knight's-move line (2×1) passes 0.45 of a lattice step from the two lattice points beside its middle: if either is a point
+// of the figure, the line reads as running past that point and a finger on it comes within snapping distance — not allowed
+function knightClear(P) {
+  const at = new Set(P.nodes.map(p => p[0] + ',' + p[1]));
+  for (const E of P.edges) {
+    if (E.q) continue;
+    const A = P.nodes[E.a], B = P.nodes[E.b], dx = (B[0] - A[0]) / 10, dy = (B[1] - A[1]) / 10;
+    if (!((Math.abs(dx) === 2 && Math.abs(dy) === 1) || (Math.abs(dx) === 1 && Math.abs(dy) === 2))) continue;
+    const sx = Math.sign(dx), sy = Math.sign(dy);
+    const pts = Math.abs(dx) === 2 ? [[A[0] + sx * 10, A[1]], [A[0] + sx * 10, A[1] + sy * 10]] : [[A[0], A[1] + sy * 10], [A[0] + sx * 10, A[1] + sy * 10]];
+    if (pts.some(q => at.has(q[0] + ',' + q[1]))) return false;
+  }
+  return true;
+}
 // ------------------------------------------------------------------ daily (built on the device: same seed → same puzzle)
 // GEN_V names this generator; changing the generator changes future dailies only (the date is part of the seed).
 const GEN_V = 1;
 const DAILY = {
-  e: { w: 4, h: 4, len: [9, 13], maxX: 1, D: [3, 6.5], knight: .3 },
-  m: { w: 5, h: 5, len: [15, 20], maxX: 3, D: [6.5, 10], dbl: 1, knight: .45 },
-  h: { w: 5, h: 6, len: [21, 27], maxX: 5, D: [10, 15], dbl: 1, oneway: 2, knight: .5, crossW: 1 },
+  e: { w: 4, h: 5, len: [11, 15], maxX: 2, D: [2.6, 4.6] },
+  m: { w: 5, h: 5, len: [17, 22], dbl: 2, maxX: 4, D: [5.4, 8.2] },
+  h: { w: 5, h: 5, len: [16, 21], oneway: 2, dbl: 2, maxX: 4, D: [7.8, 10.8] },
 };
 function daily(date, tier) {
   const seed = hash('hitofude:' + GEN_V + ':' + date + ':' + tier);
-  return generate(seed, DAILY[tier], 600);
+  // symmetric figures like the stages: mirror or half-turn by the seed (the hard one always half-turn)
+  const cfg = Object.assign({ sym: tier === 'h' || (seed & 1) ? 'r' : 'm' }, DAILY[tier]);
+  return generate(seed, cfg, 600);
 }
 
 const api = { rng, hash, parse, pack, finish, newState, startAt, canTake, moves, take, undo, remaining, done, clone, other,
-  feasible, solveFrom, solve, startCandidates, solvableStarts, hint, crossings, segCross, metrics, playouts, generate, genWalk, decorate, daily, DAILY, GEN_V, tooClose };
+  knightClear, feasible, solveFrom, solve, startCandidates, solvableStarts, hint, crossings, segCross, metrics, playouts, generate, genWalk, decorate, daily, DAILY, GEN_V, tooClose };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.HitofudeEngine = api;
 })(typeof self !== 'undefined' ? self : this);

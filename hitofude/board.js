@@ -22,7 +22,7 @@ const THEMES = {
   sakura: { bg: '#fff7f8', line: '#f1e1e5', node: '#ef7396', ink0: '#f58aa8', ink1: '#c9346a', glow: '#ef7396', pot1: '#1fa39b', pot2: '#5560e0', arrow: '#d6bcc3', dark: false },
   ocean:  { bg: '#f5f8ff', line: '#dfe6f3', node: '#3a7bd5', ink0: '#4f93ec', ink1: '#1c3f9e', glow: '#3a7bd5', pot1: '#ff7a59', pot2: '#9b5cf0', arrow: '#b5c0d6', dark: false },
   sumi:   { bg: '#f4eee2', line: '#e0d5c2', node: '#3b3431', ink0: '#4a413c', ink1: '#0d0b0a', glow: '#c8432b', pot1: '#d24a2c', pot2: '#2f5fa8', arrow: '#b9ab94', dark: false },
-  citrus: { bg: '#fffcf3', line: '#eee6d0', node: '#f39a1e', ink0: '#ffab2e', ink1: '#e8481f', glow: '#f39a1e', pot1: '#2e74ff', pot2: '#1f9e5a', arrow: '#d3c7a8', dark: false },
+  citrus: { bg: '#fffcf3', line: '#eee6d0', node: '#f39a1e', ink0: '#f08c0a', ink1: '#e8481f', glow: '#f39a1e', pot1: '#2e74ff', pot2: '#1f9e5a', arrow: '#d3c7a8', dark: false },
   night:  { bg: '#11141d', line: '#2a3040', node: '#62f0c4', ink0: '#5ff2c6', ink1: '#7c9dff', glow: '#62f0c4', pot1: '#ff6fae', pot2: '#ffb547', arrow: '#4a5268', dark: true },
 };
 
@@ -234,11 +234,14 @@ function create(cv, opts = {}) {
     if (frozen || st.head < 0) return;
     for (let guard = 0; guard < 6; guard++) {
       const h = st.head, [hx, hy] = X(P.nodes[h]);
-      let best = null;
+      let best = null, near = null;
       for (const k of P.adj[h]) {
         if (!HE.canTake(P, st, k, h)) continue;
         const E = P.edges[k], pass = E.cnt - st.rem[k], g = geo[k].lanes[pass] || geo[k].mid, r = project(g, h, E, x, y);
         if (r.t <= 0.001) continue;
+        // the finger already at a line's far point (a corner cut short, a quick stroke): that point wins over the nearest line
+        const [ex, ey] = X(P.nodes[HE.other(E, h)]), de = Math.hypot(x - ex, y - ey);
+        if (de < SNAP * .8 && r.t > .5 && r.d < SNAP * .9 && (!near || de < near.de)) near = { k, de, t: r.t };
         const sc2 = r.d - r.t * 2;   // a little preference for the line the finger has already gone further along
         if (!best || sc2 < best.s) best = { k, lane: pass, t: r.t, d: r.d, s: sc2, back: false };
       }
@@ -256,6 +259,8 @@ function create(cv, opts = {}) {
         pre = best; return;
       }
       if (dTo < SNAP || (best.t > .92 && best.d < SNAP * 1.15)) { commit(best.k, best.t); pre = null; if (frozen) return; continue; }
+      // the nearest line isn't reaching its point, but the finger is already at another line's far point (a corner cut short)
+      if (near && near.k !== best.k) { commit(near.k, near.t); pre = null; if (frozen) return; continue; }
       pre = best; return;
     }
   }
@@ -359,7 +364,9 @@ function create(cv, opts = {}) {
         const wet = L.born ? clamp(1 - (t - L.born) / 650, 0, 1) : 0; if (wet > 0) busy = true; else L.born = 0;
         const colW = wet > 0 ? mix(L.col, [255, 255, 255], .28 * wet) : L.col;
         // soft shadow, the ink, and a wet highlight down its middle
-        if (!T.dark) { strokePts(pts.map(p => [p[0], p[1] + w * .14])); ctx.strokeStyle = rgb(L.col, .16); ctx.lineWidth = w * 1.08; ctx.stroke(); }
+        if (!T.dark) { strokePts(pts.map(p => [p[0], p[1] + w * .14])); ctx.strokeStyle = rgb(L.col, .16); ctx.lineWidth = w * 1.08; ctx.stroke();
+          // a soft rim where the ink soaks into the paper (wider while it is wet)
+          strokePts(pts); ctx.strokeStyle = rgb(L.col, .1 + .08 * wet); ctx.lineWidth = w * (1.42 + .25 * wet); ctx.stroke(); }
         else { strokePts(pts); ctx.strokeStyle = rgb(L.col, .22); ctx.lineWidth = w * 2.4; ctx.stroke(); }
         strokePts(pts); ctx.strokeStyle = rgb(colW); ctx.lineWidth = w; ctx.stroke();
         strokePts(pts); ctx.strokeStyle = rgb(mix(L.col, [255, 255, 255], .55), .32); ctx.lineWidth = w * .3; ctx.stroke();

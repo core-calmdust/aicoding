@@ -29,6 +29,7 @@ const fmt = ms => { if (ms == null) return '—'; const s = Math.floor(ms / 1000
 
 // ---------------------------------------------------------------- data
 let STAGES = null;
+const dailyCache = {};
 const RULE_IC = {
   o: '<svg viewBox="0 0 24 24"><path d="M4 12h14M13 6l6 6-6 6"/></svg>',
   d: '<svg viewBox="0 0 24 24"><path d="M4 9h16M4 15h16"/></svg>',
@@ -87,6 +88,9 @@ function renderDaily() {
     <button class="btn ghost sm" id="dRank"><svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0z M5 5H3v1a4 4 0 0 0 4 4M19 5h2v1a4 4 0 0 1-4 4M10 13h4v3h-4zM8 20h8"/></svg>${esc(t('rk.title'))}</button>`;
   $$('#daily .dt').forEach(b => { b.onclick = () => playDaily(b.dataset.k); });
   $('#dRank').onclick = () => openRank('e');
+  // build today's three puzzles while the page is idle (a phone needs a few hundred ms for the hard one)
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 400));
+  tiers.forEach((k, i) => idle(() => { const key = d + ':' + k; if (!dailyCache[key]) dailyCache[key] = HE.daily(d, k); }, { timeout: 3000 + i * 1000 }));
 }
 
 // ---------------------------------------------------------------- level
@@ -112,7 +116,7 @@ function ensureBoard() {
     onStart: () => { if (G && !G.running && !G.done) startTimer(); hideTip(); },
     onMove: (st, ev) => { if (!G) return; if (ev.type === 'back' || ev.type === 'reset') { G.undos++; $('#cUndo').classList.remove('pulse'); } if (ev.type === 'line') $('#cUndo').classList.remove('pulse'); if (ev.type === 'miss') tip(t('g.miss')); saveCur(); updCtl(); },
     onDead: () => { if (!G) return; G.dead++; tip(t('g.dead')); $('#cUndo').classList.add('pulse'); },
-    onDone: () => cleared(),
+    onDone: () => { if (G && board && board.puzzle === G.bp) cleared(); },
   });
   return board;
 }
@@ -139,7 +143,7 @@ function setupPlay(P, head) {
   const r = []; if (P.rules.oneway) r.push('o'); if (P.rules.dbl) r.push('d'); if (P.rules.col) r.push('c');
   $('#pRule').innerHTML = r.map(x => `<span class="rtag r${x}">${RULE_IC[x]}${esc(t('rule.' + x + '.s'))}</span>`).join('');
   $('#pRule').hidden = !r.length;
-  requestAnimationFrame(() => { board.load(P); updCtl(); tick(); });
+  G.bp = P; requestAnimationFrame(() => { if (G && G.bp === P) board.load(P); updCtl(); tick(); });
   $('#pTime').textContent = '0:00';
   $('#cUndo').classList.remove('pulse');
   // a rule seen for the first time: a card that explains it
@@ -154,7 +158,6 @@ function play(l, s) {
   setupPlay(P, [l + 1, s + 1]);
   if (J.t) setTimeout(() => tip(t('shape.' + J.t) || '', 1800), 400);
 }
-const dailyCache = {};
 function playDaily(k) {
   const d = today(), key = d + ':' + k;
   const P = dailyCache[key] || (dailyCache[key] = HE.daily(d, k));
