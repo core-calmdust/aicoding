@@ -1,42 +1,37 @@
-/* さんすうクロス — generator test (2026-12-01)
-   node tools/mathcross-gentest.js [count per difficulty, default 1000] [--brute]
-   For each difficulty: generate puzzles on every shape of its pool (and random shapes), then measure
-     · success: the generator met the difficulty's target (meta.ok)
-     · uniqueness: the logical solver solves the givens alone (sound deductions ⇒ one answer); with --brute also a
-       brute-force count of answers with every blank in 1..cap (must be exactly 1)
-     · no guessing: the solver uses no trial — solved = solvable by reasoning
-     · reasoning depth: the deepest step (equations in the smallest group that pins a cell) and how many steps needed ≥ 2
-     · time per puzzle (ms)
-   Exit code 1 when any puzzle has 0 or 2+ answers, or a difficulty misses its targets. */
-const E = require('../mathcross/engine.js');
-const N = +(process.argv[2] || 1000), BRUTE = process.argv.includes('--brute');
-const POOL = require('../mathcross/pools.js');
-let bad = 0;
+/* さんすうクロス — generator test (v3 2026-12-01, the strict uniqueness rule)
+   node tools/mathcross-gentest.js [count per level, default 1000]
+   For each level, puzzles are generated on every shape of its pool, then measured:
+     · uniqueness (strict): answers are judged over every whole number 0 or more, with no upper limit and no help from the tiles.
+         chain — every blank is the last unknown of some equation at some point of the chain (no unknown keeps a degree of freedom)
+         brute — answers counted with every blank in 0..(4 × the level's largest number): plain enumeration in a fixed order for
+                 puzzles with 9 blanks or fewer, forced cells first for the others. Must be exactly 1.
+     · shape of the reasoning: rounds of the chain (waves), equations open at the start, kinds of steps (calcAdd calcMul backAdd
+       backMul cross order), share of puzzles that need two or more kinds of inverse steps
+     · target rate (meta.ok) and generation time
+   Exit 1 if any puzzle is not unique or a level's target rate is below 95 %. */
+const E = require('../mathcross/engine.js'), POOL = require('../mathcross/pools.js');
+const N = +(process.argv[2] || 1000);
 const pct = (a, b) => (100 * a / b).toFixed(1) + '%';
 const q = (a, p) => { const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
+let bad = 0;
 for (const diff of ['easy', 'normal', 'hard', 'order', 'expert']) {
-  const D = E.DIFF[diff], shapes = POOL.SHAPES[diff];
-  let ok = 0, uniq = 0, multi = 0, fail = 0, brute = 0;
-  const ms = [], depth = {}, stuck = [], blanks = [], work = [];
+  const shapes = POOL.SHAPES[diff], D = E.DIFF[diff];
+  let ok = 0, free = 0, multi = 0, strictN = 0;
+  const ms = [], waves = [], starts = [], vari = [], kinds = {}, blanks = [];
   for (let i = 0; i < N; i++) {
-    const shape = shapes[i % shapes.length];
-    const P = E.generate({ diff, shape, seed: 'gt:' + diff + ':' + i });
-    if (!P) { fail++; continue; }
-    ms.push(P.meta.ms);
-    if (P.meta.ok) ok++;
-    // the givens alone, solved again from scratch by the logical solver
-    const s = E.solve(E.model(P), P.ops, P.given, {});
-    const same = s.solved && s.val.every((x, v) => x === P.ans[v]);
-    if (same) uniq++; else { multi++; bad++; console.log('NOT UNIQUE / NOT SOLVED', diff, i, P.meta); }
-    if (BRUTE && P.meta.blanks <= 14) { brute++; const c = E.countBrute(P, Math.round(D.max * 1.5)); if (c !== 1) { bad++; console.log('BRUTE', c, diff, i); } }
-    depth[P.meta.depth] = (depth[P.meta.depth] || 0) + 1; stuck.push(P.meta.stuck); work.push(P.meta.work); blanks.push(P.meta.blanks / P.meta.nodes);
+    const P = E.generate({ diff, shape: shapes[i % shapes.length], seed: 'gt3:' + diff + ':' + i });
+    ms.push(P.meta.ms); if (P.meta.ok) ok++;
+    if (E.freeCells(P).length) { free++; bad++; console.log('FREE', diff, i); }
+    const strict = P.meta.blanks <= 9; if (strict) strictN++;
+    const c = E.countBrute(P, D.max * 4, strict, 5e6); if (c !== 1) { multi++; bad++; console.log('BRUTE', c, diff, i); }
+    waves.push(P.meta.waves); starts.push(P.meta.starts); vari.push(P.meta.variety); blanks.push(P.meta.blanks / P.meta.nodes);
+    (P.meta.kinds || '').split(' ').filter(Boolean).forEach(k => kinds[k] = (kinds[k] || 0) + 1);
   }
-  const n = N - fail;
-  console.log(`\n[${diff}] ${N} puzzles  target met ${pct(ok, n)}  generation failed ${fail}`);
-  console.log(`  unique (solved by reasoning alone): ${uniq}/${n}${BRUTE ? `  brute-force checked: ${brute}` : ''}`);
-  console.log(`  deepest step (equations): ${Object.keys(depth).sort((a, b) => a - b).map(k => k + ':' + depth[k]).join('  ')}`);
-  console.log(`  steps needing ≥2 equations: median ${q(stuck, .5)}  p90 ${q(stuck, .9)}   reasoning work (sum of depths): median ${q(work, .5)} p10 ${q(work, .1)} p90 ${q(work, .9)}   blank share: median ${q(blanks, .5).toFixed(2)}`);
+  console.log(`\n[${diff}] ${N} puzzles  target met ${pct(ok, N)}`);
+  console.log(`  strict uniqueness: free unknowns ${free}, more than one answer ${multi}  (fixed-order enumeration on ${strictN}, the rest forced-first; range 0..${D.max * 4})`);
+  console.log(`  chain rounds: median ${q(waves, .5)} p10 ${q(waves, .1)} p90 ${q(waves, .9)}   open at start: median ${q(starts, .5)}   blank share: median ${q(blanks, .5).toFixed(2)}`);
+  console.log(`  kinds per puzzle (of 6): median ${q(vari, .5)} p10 ${q(vari, .1)}   puzzles using each: ${Object.keys(kinds).sort().map(k => k + ' ' + pct(kinds[k], N)).join(', ')}`);
   console.log(`  time ms: median ${q(ms, .5)}  p90 ${q(ms, .9)}  max ${Math.max(...ms)}`);
-  if (ok / n < .9) { bad++; console.log('  !! target rate below 90%'); }
+  if (ok / N < .95) { bad++; console.log('  !! target rate below 95%'); }
 }
 process.exit(bad ? 1 : 0);

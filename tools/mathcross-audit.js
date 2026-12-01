@@ -1,0 +1,27 @@
+/* さんすうクロス — uniqueness audit of puzzle files (2026-12-01 v3, the strict rule)
+   node tools/mathcross-audit.js [daily.json] [stages.json]
+   Each puzzle is judged over every whole number 0 or more (no upper limit in the rule, no help from the tiles):
+     · chain : every blank is the last unknown of some equation at some point (no unknown keeps a degree of freedom)
+     · brute : count answers with every blank in 0..(4 × the level's largest number); plain enumeration in a fixed order
+               when there are 9 blanks or fewer, otherwise forced cells first; must be exactly 1
+   Prints the number of puzzles with more than one answer (or a free unknown) per file; exit 1 if any. */
+const fs = require('fs'), path = require('path');
+const E = require('../mathcross/engine.js');
+const files = process.argv.slice(2).length ? process.argv.slice(2) : [path.join(__dirname, '../mathcross/daily.json'), path.join(__dirname, '../mathcross/stages.json')];
+let total = 0;
+for (const f of files) {
+  const J = JSON.parse(fs.readFileSync(f, 'utf8')), list = [];
+  if (J.days) J.days.forEach((d, k) => d.forEach((c, j) => list.push([new Date(Date.parse(J.from + 'T00:00:00Z') + k * 864e5).toISOString().slice(0, 10) + ':' + 'emh'[j], c])));
+  if (J.chapters) J.chapters.forEach((ch, c) => ch.forEach((x, i) => list.push([`stage ${c + 1}-${i + 1}`, x])));
+  let bad = 0, free = 0, multi = 0; const ex = [];
+  for (const [tag, code] of list) {
+    const P = E.decode(code), cap = (E.DIFF[P.diff] || E.DIFF.hard).max * 4;
+    const fr = E.freeCells(P).length, n = E.countBrute(P, cap, P.meta.blanks <= 9 && !fr, 3e6);
+    if (fr) free++; if (n >= 2) multi++;
+    if (fr || n !== 1) { bad++; if (ex.length < 8) ex.push(tag + (n !== 1 ? ' (answers ≥' + n + ')' : '') + (fr ? ' free ' + fr : '')); }
+  }
+  console.log(`${path.basename(f)}: ${list.length} puzzles — not unique / free unknowns: ${bad} (more than one answer found: ${multi}, unknowns not fixed by the chain: ${free})`);
+  if (ex.length) console.log('  e.g. ' + ex.join(', '));
+  total += bad;
+}
+process.exit(total ? 1 : 0);
