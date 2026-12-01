@@ -208,8 +208,8 @@ D="/Volumes/Orico A 8TB/shogi_data/reversi_data"
 ./rvx "$D/games90" "$D/pn_valid.x" --every 400 --skip 1   # 検証用 約300万局面（学習用と重ならない）
 # 学習（大きさ3通り＋今の表への補正1通り。続けて回す）
 cd "$D" && N=~/Documents/GitHub/aicoding/reversi/tools/train/netz
-for a in "32 16" "64 32" "128 32"; do set -- $a
-  caffeinate -i python3 $N/pnet.py $1 $2 40000 pn_$1 --seq --train pn_train.x --valid pn_valid.x --ref $N/ref 2>&1 | tee pn_$1.log; done
+for d in 32 64 128; do h=32; [ $d = 32 ] && h=16      # zsh でも動く書き方（"32 16" を set -- で分ける形は zsh では分かれない）
+  caffeinate -i python3 $N/pnet.py $d $h 40000 pn_$d --seq --train pn_train.x --valid pn_valid.x --ref $N/ref 2>&1 | tee pn_$d.log; done
 caffeinate -i python3 $N/pnet.py 64 32 40000 pn_r64 --residual --seq --train pn_train.x --valid pn_valid.x --ref $N/ref 2>&1 | tee pn_r64.log
 ```
 - `--ref netz/ref`：Edax レベル16 の値を付けた6,000局面（`ref.x`・`ref.ref`、リポジトリに同梱。`netz-ref.js` で作ったもの）。出力の「vs Edax」の行が、今の表（最初の `tables` の行）より小さくなるかを見る。
