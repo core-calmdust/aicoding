@@ -234,7 +234,7 @@ function playerName() {
   if (S.name) return S.name;
   try { const a = J('atlas-v1'); if (a && a.name) return String(a.name).slice(0, 12); } catch (e) {}
   try { const s = J('mainichi-sudoku-v1'); if (s && s.prof && s.prof.name) return s.prof.name; } catch (e) {}
-  try { const l = J('atlas-sudoku-ledger'); if (l && l.name) return l.name; } catch (e) {}
+  try { const l = window.SharedChars && SharedChars.ledger(); if (l && l.name) return l.name; } catch (e) {}
   return '';
 }
 
@@ -383,7 +383,7 @@ function renderHome() {
   // ---- 記録
   $('#recCard').innerHTML = recHtml();
   $('#achCard').innerHTML = achSummary();
-  $('#meCard').innerHTML = `<h2>${TAB_ICO.me}${esc(t('tab.me'))}</h2><div class="megrid">${[['gacha', '<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="M6 9h12M8 21h8l-1-6H9z"/></svg>', t('gacha')], ['zk', '<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>', t('zukan')], ['ach', '<svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM10 13h4v3h-4zM8 18h8"/></svg>', t('ach')], ['rank', SVG.trophy, t('ranking')], ['title', '<svg viewBox="0 0 24 24"><path d="M4 7h16v10H4z"/><path d="M8 11h8"/></svg>', t('tt.label')], ['rules', TAB_ICO.book, t('rules')], ['set', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>', t('settings')], ['atlas', '<svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>', t('series')]].map(([k, ic, lb]) => `<button type="button" data-me="${k}">${ic}<span>${esc(lb)}</span>${k === 'ach' ? '<i class="achn"></i>' : ''}</button>`).join('')}</div>`;
+  $('#meCard').innerHTML = `<h2>${TAB_ICO.me}${esc(t('tab.me'))}</h2><div class="megrid">${[['gacha', '<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="M6 9h12M8 21h8l-1-6H9z"/></svg>', t('gacha')], ['zk', '<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>', t('zukan')], ['ach', '<svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM10 13h4v3h-4zM8 18h8"/></svg>', t('ach')], ['rank', SVG.trophy, t('ranking')], ['title', '<svg viewBox="0 0 24 24"><path d="M4 7h16v10H4z"/><path d="M8 11h8"/></svg>', t('tt.label')], ['rules', TAB_ICO.book, t('rules')], ['set', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>', t('settings')], ['atlas', '<svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>', t('series')]].map(([k, ic, lb]) => `<button type="button" data-me="${k}">${ic}<span>${esc(lb)}</span>${k === 'ach' ? '<i class="achn"></i>' : ''}${k === 'gacha' && M.freeTen() ? '<i class="gdot"></i>' : ''}</button>`).join('')}</div>`;
   renderCal();
   M.refreshDots();
   // events
@@ -1059,8 +1059,8 @@ function boot() {
   M.syncAch();
   renderHome();
   setTimeout(() => { const nm = playerName(); if (nm && !S.gift) M.welcomeGift(nm); if (!M.migNote()) M.loginCheck(); M.loadMyRank(); M.checkMonthAwards(); }, 300);
-  addEventListener('storage', e => { if (e.key === 'mainichi-sudoku-v1' || e.key === 'atlas-sudoku-ledger') { if (!$('#home').hidden && $('#ov').hidden) renderProfile(); } });
-  window.MathCross = { get G() { return G; }, S, PZ, testPlay: P => play({ key: 'test', mode: 'free', P, title: t('free'), sub: '' }), startDaily, startStage, startFree, startTA, openRules, openRank, openStages, openSettings, showView };
+  addEventListener('storage', e => { if (e.key === 'mainichi-sudoku-v1' || (window.SharedChars && SharedChars.isLedgerKey(e.key))) { if (!$('#home').hidden && $('#ov').hidden) renderProfile(); } });
+  window.MathCross = { get G() { return G; }, S, PZ, M, testPlay: P => play({ key: 'test', mode: 'free', P, title: t('free'), sub: '' }), startDaily, startStage, startFree, startTA, openRules, openRank, openStages, openSettings, showView };
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

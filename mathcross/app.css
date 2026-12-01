@@ -1059,3 +1059,13 @@ html[data-skin=night] .zk.mx button,html[data-skin=night] .gcard .ic,html[data-s
 .migbox .mgift p{margin:0;font-size:13px}
 .rar.SP{background:linear-gradient(135deg,#ff9a5a,#ff5f8f);color:#fff}
 @media (prefers-reduced-motion:reduce){.migbox .mbook span{animation:none}}
+/* first ten-pull free (shared rule GE.free10): the button stands out, a red dot on the gacha buttons until it is used */
+.gdot{position:absolute;top:-4px;inset-inline-end:-4px;width:12px;height:12px;border-radius:50%;background:#e0443a;box-shadow:0 0 0 2px var(--card,#fff)}
+#pfGacha,#meCard [data-me="gacha"]{position:relative}
+.gbtn.ten.free{position:relative;background:linear-gradient(135deg,#ff8f6b,#e0583f 55%,#c8483a);box-shadow:0 4px 0 #9a3626,0 0 0 3px #fff3c4,0 8px 22px rgba(208,84,61,.4);animation:gfreeP 1.8s ease-in-out infinite}
+.gbtn.ten.free small{font:700 12px var(--font,inherit)}
+.gfree{position:absolute;top:-10px;inset-inline-end:-6px;background:#e0443a;color:#fff;font:800 11px/1 var(--num);font-style:normal;padding:4px 8px;border-radius:99px;transform:rotate(8deg);box-shadow:0 2px 0 #9a2a22}
+@keyframes gfreeP{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+.gbtn.ten.free{white-space:normal;padding:6px 10px;text-align:center}
+.gbtn.ten.free b{font-size:16px;line-height:1.15}
+@media (max-width:420px){.gbtn.ten.free b{font-size:14.5px}.gbtn.ten.free small{font-size:11px}}

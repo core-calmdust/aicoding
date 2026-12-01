@@ -14,7 +14,7 @@ const THEMES = ['leaf', 'sakura', 'ocean', 'sumi', 'citrus', 'night'];
     await p.addInitScript(th => { if (!sessionStorage.getItem('i')) { sessionStorage.setItem('i', 1); localStorage.setItem('aicoding-hitofude', JSON.stringify({ theme: th })); } }, th);
     await p.goto(base + 'hitofude/', { waitUntil: 'networkidle' }); await p.waitForTimeout(500);
     for (const tab of ['daily', 'stages', 'rec']) {
-      await p.evaluate(k => document.querySelector(`#tabs button[data-t="${k}"]`).click(), tab); await p.waitForTimeout(450);
+      await p.evaluate(k => document.querySelector(`#tabs button[data-t="${k}"]`).click(), tab); await p.waitForTimeout(800);
       const r = await p.evaluate(() => { const R = e => { const b = e.getBoundingClientRect(); return { l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), b: Math.round(b.bottom), w: Math.round(b.width) }; };
         const tabs = R(document.getElementById('tabs')), prof = R(document.getElementById('prof')), pane = [...document.querySelectorAll('.tabp')].find(x => !x.hidden);
         const cards = [...pane.querySelectorAll('.card,.lv,.dsec')].filter(e => e.getBoundingClientRect().width > 0).map(R);

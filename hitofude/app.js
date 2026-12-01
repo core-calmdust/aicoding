@@ -110,7 +110,7 @@ function achList() {
   const cl = Object.keys(DB.st).length, tot = totalStars(), three = Object.values(DB.st).filter(r => r && r.s === 3).length;
   const days = Object.keys(DD.days).length, best = Math.max(DD.best || 0, DD.streak || 0), full = STAGES.levels.filter((L, l) => clearedIn(l) === L.s.length).length;
   const A = [];
-  const add = (k, tpl, v, goals, ic) => goals.forEach((g, i) => { const tier = Math.round(i * 3 / Math.max(1, goals.length - 1)); A.push({ id: k + g, g: k, tpl, n: g, v: Math.min(v, g), done: v >= g, tier, ic, coins: ACH_REW[tier] }); });
+  const add = (k, tpl, v, goals, ic) => goals.forEach((g, i) => { const tier = Math.round(i * 3 / Math.max(1, goals.length - 1)); A.push({ id: k + g, g: k, tpl, n: g, v: Math.min(v, g), done: v >= g, tier, ic, coins: achRew(tier) }); });
   add('c', 'a.c', cl, [10, 50, 120, 240, 480], 'c');
   add('s', 'a.s', tot, [30, 150, 500, 1000, 1440], 's');
   add('p', 'a.p', three, [10, 60, 200, 480], 'p');
@@ -129,16 +129,15 @@ const ACH_IC = {
 const medal = (a, big) => `<span class="medal t${Math.min(3, a.tier)}${a.done ? ' done' : ' lock'}${big ? ' big' : ''}"><svg viewBox="0 0 24 24">${ACH_IC[a.ic]}</svg></span>`;
 const ACH_GROUPS = [['c', ['c']], ['s', ['s', 'p']], ['l', ['l']], ['d', ['d']], ['k', ['k']]];
 
-// ---- coins: shared with まいにち数独 (and さんすうクロス) the same way さんすうクロス does it — まいにち数独 owns its save
-// ('mainichi-sudoku-v1') and this game never writes it; coins earned here go into the shared ledger ('atlas-sudoku-ledger'),
-// which まいにち数独 folds into its save when it next runs. What this game shows is the sudoku save + the ledger.
-// Achievement rewards (2026-12-01 ユーザー「報酬は多め」): bronze about one pull, gold / purple within reach of a ten-pull.
-// (ACH_REW: replace with the shared constants once they are on main.)
-const ACH_REW = [800, 2000, 5000, 9000];
-const SDK = 'mainichi-sudoku-v1', LDK = 'atlas-sudoku-ledger';
-const rdj = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
-function wallet() { const D = rdj(SDK) || {}, L = rdj(LDK) || {}; return { pts: Math.max(0, (D.pts || 0) + (L.earn | 0) + (L.refund | 0) - (L.spend | 0)) }; }
-function earn(n) { n = Math.round(n); if (n <= 0) return 0; const L = rdj(LDK) || {}; L.earn = (L.earn | 0) + n; L.at = Date.now(); try { localStorage.setItem(LDK, JSON.stringify(L)); } catch (e) {} DB.coinsAll = (DB.coinsAll || 0) + n; save(); return n; }
+// ---- coins: shared with まいにち数独 and さんすうクロス through shared/chars (SharedChars): まいにち数独 owns its save and this game
+// never writes it; coins earned here go into the shared ledger (one new key per change, SC.writeLedger), which まいにち数独 folds
+// into its save when it next runs. Amounts come from shared/gacha-econ.js (AtlasGachaEcon), the same for the three games.
+const SC = window.SharedChars || null, GE = window.AtlasGachaEcon || null;
+// achievement rewards by medal (tier 0 bronze … 3 purple here = GE.ACH_REW[1…4])
+const achRew = tier => GE ? GE.ACH_REW[tier + 1] : [400, 1000, 3000, 9000][tier];
+function wallet() { if (SC) return { pts: SC.view().pts }; return { pts: 0 }; }
+function earn(n) { n = Math.round(n); if (n <= 0 || !SC) return 0; SC.writeLedger(L => { L.earn = (L.earn | 0) + n; }); DB.coinsAll = (DB.coinsAll || 0) + n; save(); return n; }
+addEventListener('storage', e => { if (SC && (SC.isLedgerKey(e.key) || e.key === SC.SAVE)) bumpCoins(); });
 const COIN = '<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12.6" r="10.2" fill="#d8961c"/><circle cx="12" cy="11.6" r="10" fill="#f5bf3c"/><circle cx="12" cy="11.6" r="7" fill="#f9cf5a" stroke="#fff" stroke-opacity=".65" stroke-width="1.2"/><path d="M12 7.3v8.6M7.7 11.6h8.6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="8.6" cy="6.6" rx="2.6" ry="1.3" fill="#fff" opacity=".45" transform="rotate(-30 8.6 6.6)"/></svg>';
 const fmtN = n => Math.round(n).toLocaleString(['ar', 'hi'].includes(LANG) ? 'en' : LANG);
 const coinPill = () => { const w = wallet().pts; return `<span class="coinpill" title="${esc(t('a.coinNote'))}">${COIN}<b class="num" data-v="${w}">${fmtN(w)}</b></span>`; };
