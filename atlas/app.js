@@ -3319,10 +3319,11 @@
   };
   if (document.fonts) document.fonts.ready.then(() => fitBrand()); addEventListener('resize', () => fitBrand());
   // Chinese face (see index.html html[lang^=zh]): the stylesheet is added the first time Chinese is picked (Google Fonts slices it by unicode-range)
+  // (2026-12-01) Hindi and Arabic the same way (index.html adds theirs at once when the page opens in that language)
   function zhFont() {
-    const f = lang === 'zh' ? 'SC' : lang === 'zh-TW' ? 'TC' : ''; if (!f || document.getElementById('zhf' + f)) return;
+    const f = lang === 'zh' ? 'SC' : lang === 'zh-TW' ? 'TC' : lang === 'hi' ? 'Devanagari' : lang === 'ar' ? 'Arabic' : ''; if (!f || document.getElementById('zhf' + f)) return;
     const l = document.createElement('link'); l.id = 'zhf' + f; l.rel = 'stylesheet';
-    l.href = `https://fonts.googleapis.com/css2?family=Noto+Sans+${f}:wght@500;700;900&display=swap`; document.head.appendChild(l);
+    l.href = `https://fonts.googleapis.com/css2?family=Noto+Sans+${f}:wght@${f.length > 2 ? '500;700' : '500;700;900'}&display=swap`; document.head.appendChild(l);
     l.onload = () => { if (document.fonts) document.fonts.ready.then(() => { try { fitBrand(); if (page === 'home') renderHero(true); } catch (e) {} }); };
   }
   function applyLang() {

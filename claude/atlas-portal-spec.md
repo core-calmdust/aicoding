@@ -145,6 +145,7 @@ GAMES に追加（store 含む）→ i18n.js に hist.<id>（歴史・雑学、1
 - 3Dビューで言語を変えたら、カードと場所ラベルをその場で作り直す（`openBoard0(id,false,false,true)`）。
 
 ## 中国語フォント（2026-11-10）
+- （2026-12-01）ヒンディー語（Noto Sans Devanagari）とアラビア語（Noto Sans Arabic）も同じ形：最初の `<link>` からは外し、その言語で開いたとき（index.html の head）と選んだとき（app.js `zhFont`）だけ足す。
 - 日本語フォント（Zen Maru / RocknRoll）は簡体字・繁体字の一部を持たず、文字ごとに書体が混ざる。
 - そのため zh は Noto Sans SC、zh-TW は Noto Sans TC に統一する。中国語を選んだときだけ読み込む（app.js `zhFont`、index.html `html[lang^=zh]`）。
 - ゲーム中（卓で対局、`mode==='play'`）は盤だけを描き直す（table3d.js `boardPass`）。
