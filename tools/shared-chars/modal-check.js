@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path');
 let chromium; try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/npm-tools/node_modules/playwright')); }
 let sharp; try { sharp = require('sharp'); } catch (e) { sharp = require('/opt/npm-tools/node_modules/sharp'); }
-const ROOT = path.join(__dirname, '..', '..'), OUT = process.argv[2] || '/tmp/modal-check', SHEETS = path.join(ROOT, 'claude', 'shared-modal-check');
+const ROOT = path.join(__dirname, '..', '..'), OUT = process.argv[2] || '/tmp/modal-check', SHEETS = process.env.MW || process.env.ML ? path.join(OUT, 'sheets') : path.join(ROOT, 'claude', 'shared-modal-check');   // a partial run (MW / ML) leaves the kept sheets alone
 const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ttf': 'font/ttf' };
 const LANGS = process.env.ML ? process.env.ML.split(',') : ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 const WIDTHS = process.env.MW ? process.env.MW.split(',').map(Number) : [320, 360, 375, 390], SHOT = ['ja', 'de', 'ru', 'fr', 'hi', 'ar'];
