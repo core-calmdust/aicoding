@@ -1271,6 +1271,7 @@ static TLS i32 counterMv[32 * 81];
 #define CK 1134
 static i16 contH[2][CK * CK];
 static i16 contH4[CK * CK];   /* (P118: the same by the move 4 plies back, at half weight) */
+static TLS int cutCnt[NBUF + 4];   /* beta cut-offs at that ply since its parent's parent was entered (P84: more reduction when the child node has had several) */
 static TLS i32 exclM[NBUF];       /* the move left out at that ply (singular extension test), 0: none */
 static TLS double evSt[NBUF];     /* static evaluation at that ply (-INF: in check) */
 static inline int hIdx(int us, int m) { return ((us * 88 + (m & 127)) * 81 + ((m >> 7) & 127)) * 2 + ((m >> 14) & 1); }
@@ -1630,6 +1631,7 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
   double eval = rawEval;
   if (!inChk && hit && !P[61] && (ttS < 0 ? -ttS : ttS) < MATE - MAXPLY && (ttF == F_EXACT || (ttF == F_LOWER && ttS > eval) || (ttF == F_UPPER && ttS < eval))) eval = ttS;
   const int improving = !inChk && ply >= 2 && (evSt[ply - 2] > -INF + 1 ? rawEval > evSt[ply - 2] : ply >= 4 && evSt[ply - 4] > -INF + 1 ? rawEval > evSt[ply - 4] : 1);
+  cutCnt[ply + 2] = 0;
   const int wasNull = sp > 0 && ckS[sp - 1] < 0;
   if (!pvNode && !inChk && !ex) {
     if (P[114] && !ABL(16)) { if (!cutNode && eval < alpha - P[114] * depth) return qsearch2(alpha, beta, ply, 0, 0); }   /* (razoring at expected all-nodes, any depth) */
@@ -1790,6 +1792,7 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
       if (ttPv) r -= P[87] * 10 + (pvNode ? 1000 : 0) + (ttS > alpha ? 900 : 0) + (ttD >= depth ? 800 : 0);
       if (cutNode) r += P[89] * 10 + (ttm ? 0 : 900);
       if (ttCap) r += 1000;
+      if (P[84] && cutCnt[ply + 1] > 1) r += (264 + 1095 * (cutCnt[ply + 1] > 2) + (!pvNode && !cutNode ? 1138 : 0)) * P[84] / 100;
       if (m == ttm) r -= 2000;
       if (quiet) { r -= (int)((long long)hv * 1024 / (P[9] ? P[9] : 6000)); if (alpha > -MATE + MAXPLY && alpha < MATE - MAXPLY) { double g = alpha - eval; r += 3 * (int)(g < -64 ? -64 : g > 96 ? 96 : g); } }
       else if (capI >= 0) r -= capH[capI] / 8;
@@ -1846,6 +1849,7 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
         for (int j = ply + 1; j < pvLen[ply + 1]; j++) pvTable[ply * MAXPLY + j] = pvTable[(ply + 1) * MAXPLY + j];
         pvLen[ply] = imax(ply + 1, pvLen[ply + 1]);
         if (v >= beta) {
+          cutCnt[ply]++;
           ST(stCut++); ST(stCut1 += (legal == 1)); ST(stCutTT += (m == ttm)); ST(stCutIdx += legal);
 #ifdef SEARCH_STATS
           if (quiet && m != ttm && !inChk) { const int q_ = stQSeen[ply], c_ = q_ <= 3 ? q_ - 1 : q_ <= 6 ? 3 : q_ <= 10 ? 4 : q_ <= 20 ? 5 : q_ <= 40 ? 6 : 7; stQr[depth >= 3 ? 1 : 0][c_ < 0 ? 0 : c_]++; }
