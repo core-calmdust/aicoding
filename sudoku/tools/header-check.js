@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-/* まいにち数独・すぴーど数独・さんすうクロス — header check (playwright + Chrome).
-   node sudoku/tools/header-check.js [baseURL] [--shots dir] [--pages sudoku,speed-sudoku,mathcross]
+/* まいにち数独・すぴーど数独・さんすうクロス・ひとふでライン — header check (playwright + Chrome).
+   node sudoku/tools/header-check.js [baseURL] [--shots dir] [--pages sudoku,speed-sudoku,mathcross,hitofude]
    For every page × width (phones 320/360/375/390/414/430 and PC 1366/1920) × 14 languages, on the home screen:
    - the title logo (its drawn text and mark, measured with a Range so text spilling out of its box counts) and the series link
      must not cross any header button (getBoundingClientRect, 1 px tolerance), and must stay inside the window;
@@ -11,7 +11,7 @@ const path = require('path'), fs = require('fs');
 const { chromium } = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright'));
 const args = process.argv.slice(2), base = (args.find(a => /^https?:/.test(a)) || 'http://localhost:8765/').replace(/\/?$/, '/');
 const SHOTS = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : null; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
-const PAGES = args.includes('--pages') ? args[args.indexOf('--pages') + 1].split(',') : ['sudoku', 'speed-sudoku', 'mathcross'];
+const PAGES = args.includes('--pages') ? args[args.indexOf('--pages') + 1].split(',') : ['sudoku', 'speed-sudoku', 'mathcross', 'hitofude'];
 const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 const SIZES = [[320, 640, 1], [360, 740, 1], [375, 667, 1], [390, 844, 1], [414, 896, 1], [430, 932, 1], [1366, 768, 0], [1920, 1080, 0]];
 const probe = () => {
@@ -19,7 +19,8 @@ const probe = () => {
   const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
   const hit = (A, B) => A.left < B.right - 1 && A.right > B.left + 1 && A.top < B.bottom - 1 && A.bottom > B.top + 1;
   const drawn = e => { const rg = document.createRange(); rg.selectNodeContents(e); const rs = [...rg.getClientRects()].filter(r => r.width > 0 && r.height > 0); if (!rs.length) return e.getBoundingClientRect(); return rs.reduce((a, r) => ({ left: Math.min(a.left, r.left), right: Math.max(a.right, r.right), top: Math.min(a.top, r.top), bottom: Math.max(a.bottom, r.bottom) }), { left: 1e9, right: -1e9, top: 1e9, bottom: -1e9 }); };
-  const btns = [...top.querySelectorAll('.ib, .alpha, select, .snd')].filter(vis);
+  const btns = [...top.querySelectorAll('.ib, .alpha, select, .snd')].filter(e => vis(e) && !e.closest('.brand')); // a badge inside the brand block belongs to the title side
+  if (top.getBoundingClientRect().height > 54 + (parseFloat(getComputedStyle(top).paddingTop) || 0) + 8) out.push(`header taller than the 54 px band (${Math.round(top.getBoundingClientRect().height)} px)`);
   const logo = top.querySelector('.logo'), series = top.querySelector('.series');
   const items = [['logo', logo], ['series', series]].filter(([, e]) => e && vis(e));
   for (const [n, e] of items) {
@@ -50,6 +51,8 @@ const probe = () => {
     await ctx.addInitScript(() => { try { if (!sessionStorage.getItem('hc')) { sessionStorage.setItem('hc', 1); localStorage.setItem('sudoku-gmtip', new Date().toISOString()); } } catch (e) {} });
     const p = await ctx.newPage();
     for (const lang of LANGS) {
+      if (!p.url().startsWith(srv)) await p.goto(`${srv}${pg}/`, { waitUntil: 'load' });
+      await p.evaluate(l => { try { localStorage.setItem('aicoding-lang', l); } catch (e) {} }, lang);   // ひとふでライン reads the site language only
       await p.goto(`${srv}${pg}/?lang=${lang}`, { waitUntil: 'load' }); await p.waitForTimeout(700);
       // close a first-run tutorial / dialog if one covers the page (it does not change the header)
       await p.evaluate(() => { // the welcome sheet / daily stamp dialog may cover the header on a first visit: set aside whatever sits on top of the header buttons

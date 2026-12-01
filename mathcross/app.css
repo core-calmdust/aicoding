@@ -280,26 +280,31 @@ html[data-skin=night] .tile{background:linear-gradient(#3a3f5c,#31354e);box-shad
   .logo{gap:6px}
   .logo b{font-size:17px}
 }
-/* header (2026-12-02 ロシア語などでタイトルがボタンの下に潜る・途中で切れる): like ひとふでライン, phones put the series link
-   beside the round buttons and the title on its own row below them, shown whole (it wraps instead of being clipped); the
-   title shrinks with the width (clamp). Every header button taps as a 44×44 square (an invisible ::after, 44 px apart).
-   Checked by sudoku/tools/header-check.js (6 phone widths + PC × 14 languages). */
-.top .ib{position:relative}
+/* header = まいにち数独 (2026-12-02 ユーザー「上のヘッダもまいにち数独とかと同じサイズ感に」): one 54 px band (+ the top safe
+   area), a light translucent strip with a thin edge; small series line with a small ALPHA beside it, the mark and the title
+   below it at the sudoku logo's size (20 px, phones clamp 14–17 px, two balanced lines if a language still does not fit),
+   the round buttons on the right (38 px, each taps as a 44×44 square through an invisible ::after, 46 px apart).
+   The subtitle only shows on wide screens. Checked by sudoku/tools/header-check.js. */
+.top{height:auto;min-height:calc(54px + var(--sat,env(safe-area-inset-top)));padding:calc(var(--sat,env(safe-area-inset-top)) + 2px) max(10px,env(safe-area-inset-right)) 2px max(10px,env(safe-area-inset-left));gap:0;background:linear-gradient(color-mix(in srgb,var(--card) 80%,transparent),color-mix(in srgb,var(--card) 64%,transparent));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.14);box-shadow:0 2px 14px rgba(90,60,120,.06)}
+.top .brand{line-height:1.05;gap:2px}
+.top .tbrow{display:flex;align-items:center;gap:6px;min-width:0}
+.top .series{font-size:10.5px;letter-spacing:.06em;line-height:1.2;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.top .alpha{font-size:8.5px;letter-spacing:.08em;padding:2px 5px;margin:0;flex:none}
+.top .logo{gap:6px;min-width:0;max-width:100%}
+.top .logo .mk{width:26px;height:26px}
+.top .logo .lt{overflow:visible;column-gap:8px}
+.top .logo b{font-size:20px;overflow:visible;line-height:1.08}
+.top .logo small{font-size:12px;overflow:visible}
+.top .ib{position:relative;width:38px;height:38px;margin-inline-start:8px}.top .ib svg{width:22px;height:22px}
 .top .ib::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+@media (max-width:860px){.top .logo small{display:none}}
+@media (max-width:520px){.top .ib.home{width:40px;height:40px;background:color-mix(in srgb,var(--card) 92%,#fff);border-radius:12px}.top .ib.home svg{width:24px;height:24px;stroke-width:2.1}}
 @media (max-width:520px){
-  .top{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto;grid-template-rows:auto auto;align-items:center;column-gap:2px;row-gap:0;padding-top:max(4px,env(safe-area-inset-top));padding-bottom:6px}
-  .top .brand{display:contents}
-  .top .sp{display:none}
-  .top .series{grid-column:1;grid-row:1;align-self:center;min-width:0;overflow:hidden;text-overflow:ellipsis;padding-inline-end:4px}
-  .top .alpha{grid-row:1;grid-column:2}
-  .top .ib{grid-row:1;width:44px;height:44px}
-  .top .logo{grid-column:1/-1;grid-row:2;margin-top:5px;width:100%}
-  .logo .lt,.logo b,.logo small{overflow:visible}
-  .logo .lt{column-gap:8px}
-  .logo b{font-size:clamp(17px,5.4vw,20px);white-space:normal;text-wrap:balance;line-height:1.15}
-  .logo small{font-size:clamp(11.5px,3.4vw,12.5px);white-space:normal}
-  .logo .mk{width:28px;height:28px}
+  .top .logo{font-size:clamp(14px,4.4vw,17px)}
+  .top .logo b{font-size:clamp(14px,4.4vw,17px);white-space:normal;text-wrap:balance;overflow-wrap:anywhere}
+  .top .logo .mk{width:clamp(18px,5.6vw,22px);height:clamp(18px,5.6vw,22px)}
 }
+@media (max-width:370px){.top .series{display:none}}
 .tour .toolsdemo{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;pointer-events:none}
 .tour .toolsdemo .tl{min-height:56px}
 
@@ -651,15 +656,16 @@ html[data-skin=night] .bgscene{background-image:url(art/bg-night.webp?v=1)}
 body.playing .bgscene{filter:blur(6px) saturate(.8);opacity:.45;transform:scale(1.04)}
 body::before{z-index:1}
 #app{z-index:2}
-.top{background:color-mix(in srgb,var(--bg) 72%,transparent)}
-#home{max-width:1240px;padding-top:14px}
+/* home spacing = まいにち数独 (2026-12-02 「上部ボックス間がスカスカ」): one 14 px rhythm between band, tabs and columns
+   (no extra margins on top of #home's gap), same max width 1180, band as tall as the profile card (radius 24), columns 18 apart */
+#home{max-width:1180px;padding-top:16px}
 #home .card{background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .hpanel.on{display:block}
-.hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
-.hcol{display:flex;flex-direction:column;gap:16px;min-width:0}
-.htabs{margin:0 0 16px;top:calc(var(--toph,58px) + 6px)}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.hcol{display:flex;flex-direction:column;gap:18px;min-width:0}
+.htabs{margin:0;top:calc(var(--toph,58px) + 6px)}
 /* profile band */
-.pfband{position:relative;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:14px 18px;margin-bottom:14px}
+.pfband{position:relative;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);padding:14px 18px;margin-bottom:0}
 .pf{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:16px}
 .pfav{position:relative;width:76px;height:76px;border-radius:20px;border:3px solid #fff;background:linear-gradient(135deg,#fff3c2,#ffd9e0);box-shadow:0 6px 14px -6px rgba(70,52,20,.45);padding:0;overflow:visible;cursor:pointer;display:grid;place-items:center}
 .pfav>svg,.pfav>.masc{width:100%;height:100%;border-radius:17px;overflow:hidden;display:block}
@@ -905,7 +911,7 @@ html[data-skin=night] .stampcard .sc.big{background:linear-gradient(135deg,#3a30
 }
 @media (max-width:760px){
   .hgrid{grid-template-columns:minmax(0,1fr);gap:12px}.hcol{gap:12px}
-  .pfband{padding:12px;border-radius:18px;margin-bottom:12px}
+  .pfband{padding:14px;border-radius:22px;margin-bottom:0}
   .pfn b{font-size:19px}
   .pfst b{font-size:18px}.pfst>div{padding:6px 9px}.pfst small{font-size:10.5px}
   .pfact .pcx{display:none}
@@ -1013,10 +1019,14 @@ html.lite body.playing .bgscene{filter:none}
 .dlg{border-radius:28px;border:0;box-shadow:0 20px 60px rgba(30,20,60,.35);animation:dpop .3s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes dpop{from{transform:scale(.94);opacity:0}}
 .res{position:relative}
-.rstamp{position:absolute;top:0;inset-inline-end:0;width:92px;height:92px;border-radius:50%;border:4px double var(--red2,#c94a3a);color:var(--red2,#c94a3a);display:grid;place-items:center;transform:rotate(-14deg);background:rgba(255,250,240,.6);animation:stampIn .42s cubic-bezier(.2,1.4,.4,1) .35s both;pointer-events:none}
-.rstamp b{font:900 13.5px/1.25 var(--font);white-space:nowrap;letter-spacing:.02em}
+/* the 「よくできました」 stamp (2026-12-02 文字が円からはみ出し・×に近い): the words sit in the middle of the circle and wrap onto
+   two balanced lines inside a 64 px square (stampCard() also shrinks the type until it fits, for any language); the stamp
+   sits a little in from the card's corner, clear of the coin pill and the close button. Its own keyframes (rstampIn) — the
+   old shared name stampIn also replaced the play-screen stamp's keyframes. */
+.rstamp{position:absolute;top:14px;inset-inline-end:18px;width:88px;height:88px;border-radius:50%;border:4px double var(--red2,#c94a3a);color:var(--red2,#c94a3a);display:grid;place-items:center;box-sizing:border-box;transform:rotate(-14deg);background:rgba(255,250,240,.6);animation:rstampIn .42s cubic-bezier(.2,1.4,.4,1) .35s both;pointer-events:none;z-index:2}
+.rstamp b{display:block;width:64px;font:900 13.5px/1.15 var(--font);text-align:center;white-space:normal;text-wrap:balance;overflow-wrap:anywhere;letter-spacing:.02em}
 html[data-skin=night] .rstamp{background:rgba(43,48,72,.6)}
-@keyframes stampIn{from{transform:scale(2.2) rotate(-30deg);opacity:0}}
+@keyframes rstampIn{from{transform:scale(2.2) rotate(-30deg);opacity:0}}
 .res .big{font:600 40px var(--num)}
 .pad.keys .tile.key .n{position:static;top:auto;inset-inline-end:auto;display:block}
 body.compact .gt small{display:none}

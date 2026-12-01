@@ -709,12 +709,27 @@ body.sskon[data-screen=home] .top .ib{box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .ppal i{width:34px;height:12px;border-radius:999px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 .ppal.in{animation:palIn .6s cubic-bezier(.2,1.4,.4,1) .15s both}
 @keyframes palIn{from{opacity:0;transform:translateY(-8px) scale(.9)}to{opacity:1;transform:none}}
-/* phones: the title sits under the round header buttons, never beneath them (2026-12-02 ユーザーのスクリーンショット) */
-@media (max-width:760px){
-  .top .brand{padding-top:2px}
-  .top .series{display:block;max-width:calc(100vw - 218px);line-height:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .top .logo{margin-top:6px}
+/* header = まいにち数独 (2026-12-02 ユーザー「上のヘッダもまいにち数独とかと同じサイズ感に」; replaces the two-row header of #4476):
+   one 54 px band (+ the top safe area) across the screen, a light translucent strip with a thin edge; the small series line,
+   under it the mark and the title at the sudoku logo's size (20 px, phones clamp 14–17 px, two balanced lines if a language
+   still does not fit), the round buttons on the right (38 px, each taps as a 44×44 square through an invisible ::after).
+   The band keeps its own text colours on every skin. Checked by sudoku/tools/header-check.js (--pages hitofude). */
+.top{max-width:none;margin:0;min-height:calc(54px + var(--sat,env(safe-area-inset-top)));padding:calc(var(--sat,env(safe-area-inset-top)) + 2px) max(10px,env(safe-area-inset-right)) 2px max(10px,env(safe-area-inset-left));gap:0;position:relative;z-index:5;background:linear-gradient(color-mix(in srgb,var(--card) 80%,transparent),color-mix(in srgb,var(--card) 64%,transparent));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.14);box-shadow:0 2px 14px rgba(90,60,120,.06)}
+.top .brand{flex:1 1 auto;gap:2px;padding:0;line-height:1.05;min-width:0}
+.top .series{display:block;font-size:10.5px;font-weight:500;letter-spacing:.06em;text-transform:none;line-height:1.2;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mute)}
+.top .logo{font-size:20px;gap:6px;margin:0;line-height:1.08;min-width:0;max-width:100%;text-align:start}
+.top .icons{position:static;gap:0;flex:none}
+.top .ib{position:relative;width:38px;height:38px;border-radius:12px;background:transparent;box-shadow:none;margin-inline-start:8px;color:var(--text)}.top .ib svg{width:22px;height:22px}
+.top .ib::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+body.sskon[data-screen=home] .top .series{color:var(--mute);text-shadow:none}
+body.sskon[data-screen=home] .top .logo{color:var(--text);text-shadow:none}
+body.sskon[data-screen=home] .top .ib{box-shadow:none}
+@media (max-width:520px){
+  .top .logo{font-size:clamp(14px,4.4vw,17px)}
+  .top .logo span{white-space:normal;text-wrap:balance;overflow-wrap:anywhere}
+  .top #homeLink{width:40px;height:40px;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.06)}.top #homeLink svg{width:24px;height:24px}
 }
+@media (max-width:370px){.top .series{display:none}.top .lgmark{display:none}}
 .pact .ls{display:none}.pact.short .lf{display:none}.pact.short .ls{display:inline}
 .pact.tight{gap:4px!important}.pact.tight .btn{padding-inline:8px!important;font-size:12.5px}.pact.tight .coinpill{padding-inline-end:9px}.pact.tight .coinpill b{font-size:14px}
 /* the clear card always fits the screen (2026-12-02 iPhone: the top of the LEVEL complete card was cut off): its height is capped
@@ -735,8 +750,6 @@ body.sskon[data-screen=home] .top .ib{box-shadow:0 2px 8px rgba(0,0,0,.12)}
 @media (max-height:600px){.cswash{display:none}.cline.sub{display:none}.ctitle{font-size:26px}.cstars{font-size:28px}}
 /* phones: the tabs live in the bottom bar, so the profile card needs its own gap above the first card (2026-12-02) */
 @media (max-width:760px){.hwrap>.prof{margin-bottom:14px}}
-@media (max-width:760px){.top .logo{font-size:clamp(20px,6.6vw,28px)}}
-@media (max-width:400px){.top .series{font-size:11px;letter-spacing:.02em;max-width:calc(100vw - 204px)}}
 /* one gacha for characters and skins (2026-12-02): a skin's card */
 .gcard.skin .ic img{width:100%;height:100%;object-fit:cover;border-radius:10px;display:block}
 .gcard .try{margin-top:4px;border:0;border-radius:10px;padding:4px 8px;font-size:12px;font-weight:700;background:rgba(91,106,191,.12);color:inherit;cursor:pointer;font-family:inherit}
