@@ -46,7 +46,7 @@ function create(cv, opts = {}) {
   // ---------------------------------------------------------- layout
   function layout() {
     const r = cv.getBoundingClientRect(); W = r.width; Hh = r.height;
-    dpr = Math.min(window.devicePixelRatio || 1, opts.mini ? 2 : 2.5);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(Hh * dpr));
     if (!P) return;
     const xs = P.nodes.map(p => p[0]), ys = P.nodes.map(p => p[1]);
