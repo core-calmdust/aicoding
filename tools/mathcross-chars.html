@@ -12,7 +12,7 @@
 <script src="../mathcross/chars/roster.js"></script>
 <script>
 const FLAT = ['digit', 'op', 'triangle', 'protractor', 'notebook', 'calc', 'clock', 'coin', 'star', 'heart', 'hexagon', 'moon', 'pi', 'infinity', 'root', 'book', 'magnifier', 'scale', 'clip', 'ruler'];
-window.shot = function (id, S) {
+window.shot = function (id, S, bust) {
   S = S || 640;
   const R = window._R || (window._R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }));
   R.setPixelRatio(1); R.setSize(S, S); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -29,8 +29,13 @@ window.shot = function (id, S) {
   g.updateMatrixWorld(true);
   const box = new THREE.Box3(); g.children.forEach(ch => { if (!ch.userData.fx) box.expandByObject(ch); });
   const c = box.getCenter(new THREE.Vector3()), r = box.getBoundingSphere(new THREE.Sphere()).radius;
-  const cam = new THREE.PerspectiveCamera(24, 1, .1, 200), dist = r / Math.sin(13 * Math.PI / 180) * .86;
-  cam.position.set(c.x + dist * .04, c.y + dist * .26, c.z + dist * .96); cam.lookAt(c.x, c.y, c.z);
+  let cam;
+  if (bust) {   // a close-up on the face for small icons (profile, ranking)
+    const hd = g.userData.head || [c.y, r * .5, 0], hp = g.localToWorld(new THREE.Vector3(0, hd[0], hd[2] || 0)), hr = Math.max(.45, hd[1]);
+    cam = new THREE.PerspectiveCamera(26, 1, .1, 200); const dist = hr * 1.55 / Math.tan(13 * Math.PI / 180);
+    cam.position.set(hp.x + dist * .05, hp.y + dist * .12, hp.z + dist * .99); cam.lookAt(hp.x, hp.y - hr * .05, hp.z); floor.visible = false;
+  } else { cam = new THREE.PerspectiveCamera(24, 1, .1, 200); const dist = r / Math.sin(13 * Math.PI / 180) * .86;
+  cam.position.set(c.x + dist * .04, c.y + dist * .26, c.z + dist * .96); cam.lookAt(c.x, c.y, c.z); }
   R.render(scene, cam);
   return R.domElement.toDataURL('image/png');
 };
