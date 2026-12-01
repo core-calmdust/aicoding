@@ -115,7 +115,8 @@ const fail = (where, what) => { fails.push(where + ': ' + what); };
       await page.evaluate(() => { document.querySelector('#ov').hidden = true; const P = MathCrossEngine.generate({ diff: 'hard', shape: 'four', seed: 'pinch' }); MathCross.testPlay(P); });
       await page.waitForTimeout(700);
       const cdp = await ctx.newCDPSession(page);
-      const r = await page.evaluate(() => { const b = document.querySelector('#bwrap').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+      // pinch around a blank cell (the board centre may hold only givens)
+      const r = await page.evaluate(() => { const w = document.querySelector('#bwrap').getBoundingClientRect(), cx = w.left + w.width / 2, cy = w.top + w.height / 2; const bs = [...document.querySelectorAll('.c.num.bl')].map(e => e.getBoundingClientRect()).sort((a, b) => Math.hypot(a.left + a.width / 2 - cx, a.top + a.height / 2 - cy) - Math.hypot(b.left + b.width / 2 - cx, b.top + b.height / 2 - cy)); const b = bs[0]; return { x: Math.min(Math.max(b.left + b.width / 2, w.left + 70), w.right - 70), y: b.top + b.height / 2 }; });
       const T = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i })) });
       await T('touchStart', [[r.x - 30, r.y], [r.x + 30, r.y]]);
       for (let k = 1; k <= 8; k++) await T('touchMove', [[r.x - 30 - k * 5, r.y], [r.x + 30 + k * 5, r.y]]);

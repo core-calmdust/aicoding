@@ -188,7 +188,7 @@ function Board(el, P, o) {
 
 /* ---------- puzzle sources ---------- */
 let DAILY = null, STAGES = null;
-const getJSON = (u, k) => fetch(u + '?v=4').then(r => r.json());
+const getJSON = (u, k) => fetch(u + '?v=5').then(r => r.json());
 async function dailyPuzzle(ds, lv) {
   try { DAILY = DAILY || await getJSON('daily.json'); const k = Math.round((Date.parse(ds + 'T00:00:00Z') - Date.parse(DAILY.from + 'T00:00:00Z')) / 864e5); if (k >= 0 && k < DAILY.days.length) return E.decode(DAILY.days[k][['e', 'm', 'h'].indexOf(lv)]); } catch (e) {}
   // beyond the file: the same recipe as tools/mathcross-build.js
@@ -229,37 +229,19 @@ function shapeSvg(shape, size) {
 }
 /* the guide: タスマル, a cream number tile with a "+" sprout, an indigo outline and a yellow pencil; a seasonal touch */
 const season = (d => { const m = (d || new Date()).getMonth() + 1; return m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : 'winter'; });
+/* v6: タスマル is drawn in tools/mathcross-art.js (SVG with watercolour, ink and paper grain, rendered to WebP); six moods × four seasons.
+   The blink frame sits on top and flickers; the whole figure breathes (or hops when happy). */
+const ART_V = 1;
 function mascot(mood, sz) {
-  const se = season(), happy = mood === 'happy', think = mood === 'think';
-  const eyes = happy ? '<path d="M37 52q5-6 10 0M63 52q5-6 10 0" stroke="#2d2a3c" stroke-width="3.6" fill="none" stroke-linecap="round"/>'
-    : `<ellipse cx="42" cy="52" rx="4.6" ry="5.6" fill="#2d2a3c"/><ellipse cx="68" cy="52" rx="4.6" ry="5.6" fill="#2d2a3c"/><circle cx="43.6" cy="50" r="1.7" fill="#fff"/><circle cx="69.6" cy="50" r="1.7" fill="#fff"/>`;
-  const mouth = happy ? '<path d="M48 62q7 8 14 0" fill="#e0603f" stroke="#2d2a3c" stroke-width="2.4" stroke-linejoin="round"/>' : think ? '<path d="M50 64h10" stroke="#2d2a3c" stroke-width="2.6" stroke-linecap="round"/>' : '<path d="M49 61q6 5 12 0" stroke="#2d2a3c" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
-  const acc = se === 'winter' ? '<path d="M24 74q31 12 62 0v8q-31 12-62 0z" fill="#d0543d"/><path d="M70 80l6 18h-9l-3-15z" fill="#b8402c"/><path d="M30 77v7M38 79v7M46 80v7M54 80v7M62 79v7M70 77v7" stroke="#f3c9a9" stroke-width="2"/>'
-    : se === 'spring' ? '<g transform="translate(78 22)"><circle r="5" fill="#f7b6c8"/><circle cx="6" cy="-4" r="5" fill="#f9c4d3"/><circle cx="9" cy="3" r="5" fill="#f7b6c8"/><circle cx="3" cy="8" r="5" fill="#f9c4d3"/><circle cx="-4" cy="4" r="5" fill="#f7b6c8"/><circle cx="2.6" cy="2" r="2.4" fill="#f0a04b"/></g>'
-    : se === 'summer' ? '<path d="M18 30q37-22 74 0q-37 8-74 0z" fill="#f2d27a"/><path d="M34 26q21-24 42 0" fill="#f6dc8f"/><path d="M33 27q22 5 44 0" stroke="#d0543d" stroke-width="4" fill="none"/>'
-    : '<g transform="translate(80 20) rotate(25)"><path d="M0-12C8-6 8 6 0 12C-8 6-8-6 0-12z" fill="#e07a3a"/><path d="M0-12V14" stroke="#9a4a20" stroke-width="1.6"/></g>';
-  return `<svg class="masc${happy ? ' hp' : ''}" viewBox="0 0 110 110" width="${sz || 84}" height="${sz || 84}" aria-hidden="true">
-    <ellipse cx="55" cy="102" rx="30" ry="5" fill="rgba(70,52,20,.16)"/>
-    <g class="mb"><path d="M55 8v14M48 15h14" stroke="#5b6abf" stroke-width="5" stroke-linecap="round"/>
-    <rect x="18" y="22" width="74" height="74" rx="20" fill="#fffaf0" stroke="#5b6abf" stroke-width="4"/>
-    <rect x="24" y="28" width="62" height="16" rx="8" fill="#fff" opacity=".7"/>
-    <g class="eyes">${eyes}</g><ellipse cx="34" cy="62" rx="6" ry="3.6" fill="#f6a5a0" opacity=".7"/><ellipse cx="76" cy="62" rx="6" ry="3.6" fill="#f6a5a0" opacity=".7"/>${mouth}
-    <g transform="translate(86 70) rotate(${think ? -50 : -30})"><rect x="-3" y="-20" width="6" height="26" rx="1.5" fill="#f2b630"/><path d="M-3 6l3 7 3-7z" fill="#e8c48e"/><rect x="-3" y="-24" width="6" height="5" rx="1.5" fill="#f08aa0"/></g>
-    ${acc}</g></svg>`;
+  const se = season(), m = ['normal', 'happy', 'think', 'wow', 'cheer'].includes(mood) ? mood : 'normal', hp = m === 'happy' || m === 'cheer';
+  const src = k => `art/masc-${k}-${se}.webp?v=${ART_V}`, z = sz || 84;
+  return `<span class="masc${hp ? ' hp' : ''}" style="width:${z}px;height:${z}px" aria-hidden="true"><span class="mb"><img src="${src(m)}" alt="" width="${z}" height="${z}" decoding="async" draggable="false">${m === 'normal' ? `<img class="bk" src="${src('blink')}" alt="" width="${z}" height="${z}" decoding="async" draggable="false">` : ''}</span></span>`;
 }
 /* ---------- drawn art (SVG in code, no outside images, v4 2026-12-01): one small scene per chapter of the puzzle book and a
    seasonal landscape behind the guide on the home card ---------- */
-const CH_ART = {
-  first: c => `<rect width="120" height="72" fill="#eaf4dd"/><path d="M0 58q30-10 60 0t60 0v14H0z" fill="#b9dd9a"/><path d="M60 58c0-12 0-18 0-26" stroke="#4f8f4a" stroke-width="3" fill="none"/><path d="M60 40c-10-2-15-9-14-16 9 0 14 6 14 16zM60 34c9-3 14-10 12-17-8 1-12 8-12 17z" fill="#79b864"/><g transform="translate(84 20) rotate(35)"><rect width="7" height="34" rx="2" fill="#f2b630"/><path d="M0 34l3.5 8 3.5-8z" fill="#e8c48e"/><rect y="-6" width="7" height="6" rx="2" fill="#f08aa0"/></g><circle cx="22" cy="18" r="8" fill="#f6d36b"/>`,
-  rings: c => `<rect width="120" height="72" fill="#e3f1f2"/><g fill="none" stroke-width="5"><circle cx="40" cy="38" r="16" stroke="#4f9fa8"/><circle cx="62" cy="38" r="16" stroke="#e0603f"/><circle cx="84" cy="38" r="16" stroke="#5b6abf"/></g><path d="M0 64h120v8H0z" fill="#b8dde0"/>`,
-  times: c => `<rect width="120" height="72" fill="#e7e9f8"/><path d="M60 66V36" stroke="#8a6a4a" stroke-width="6"/><circle cx="60" cy="28" r="22" fill="#79b864"/><g fill="#e0603f">${[[48, 22], [66, 18], [56, 34], [72, 32], [44, 34]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.2"/>`).join('')}</g><text x="96" y="30" font-family="Fredoka" font-weight="700" font-size="22" fill="#5b6abf">×</text><path d="M0 66h120v6H0z" fill="#c8cdf0"/>`,
-  links: c => `<rect width="120" height="72" fill="#ece6f6"/><path d="M0 56q60-26 120 0v16H0z" fill="#cfc2ea"/><path d="M8 48q52-30 104 0" stroke="#7a5cb8" stroke-width="3" fill="none"/>${[18, 34, 50, 66, 82, 98].map((x, i) => `<path d="M${x} ${44 - Math.sin(i / 5 * Math.PI) * 14}v14" stroke="#7a5cb8" stroke-width="2"/>`).join('')}<circle cx="100" cy="16" r="6" fill="#f6d36b"/>`,
-  divide: c => `<rect width="120" height="72" fill="#f6e4ea"/><ellipse cx="60" cy="54" rx="34" ry="9" fill="#e8c9d4"/><path d="M28 44a32 10 0 0 0 64 0V34H28z" fill="#f7d7a8"/><ellipse cx="60" cy="34" rx="32" ry="10" fill="#fff4f0"/><path d="M60 34l-32 0M60 34l20 8M60 34l20-8" stroke="#b8577a" stroke-width="1.6"/><circle cx="54" cy="31" r="3" fill="#d0543d"/><circle cx="70" cy="33" r="3" fill="#d0543d"/><text x="98" y="22" font-family="Fredoka" font-weight="700" font-size="20" fill="#b8577a">÷</text>`,
-  big: c => `<rect width="120" height="72" fill="#f9e7d7"/><path d="M0 60L26 26l16 18 18-30 24 36 14-14 22 24v12H0z" fill="#d79a63"/><path d="M60 14l6 10h-12z" fill="#fffaf0"/><path d="M0 66h120v6H0z" fill="#c4703a" opacity=".5"/><path d="M58 8v-6l8 3z" fill="#e0603f"/>`,
-  order: c => `<rect width="120" height="72" fill="#f6efd9"/><g font-family="Fredoka" font-weight="700" text-anchor="middle"><rect x="20" y="40" width="24" height="24" rx="5" fill="#b8902a"/><text x="32" y="58" font-size="16" fill="#fff">+</text><rect x="48" y="16" width="24" height="24" rx="5" fill="#5b6abf"/><text x="60" y="34" font-size="16" fill="#fff">×</text><rect x="48" y="40" width="24" height="24" rx="5" fill="#fffaf0" stroke="#b8902a" stroke-width="2"/><rect x="76" y="40" width="24" height="24" rx="5" fill="#b8902a"/><text x="88" y="58" font-size="16" fill="#fff">−</text></g><path d="M60 12V4" stroke="#e0603f" stroke-width="2.4"/><circle cx="60" cy="4" r="2.6" fill="#e0603f"/>`,
-  master: c => `<rect width="120" height="72" fill="#2f2d45"/>${[[14, 12], [30, 26], [96, 14], [108, 34], [72, 8], [50, 18]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.4" fill="#fffaf0"/>`).join('')}<path d="M0 60q30-12 60 0t60 0v12H0z" fill="#3d3a5a"/><path d="M44 40l6-12 10 10 10-10 6 12z" fill="#e3b043"/><rect x="44" y="40" width="32" height="6" rx="1.5" fill="#d89a2b"/><circle cx="60" cy="27" r="2.4" fill="#e0603f"/>`,
-};
-const chArt = (id, cls) => `<svg class="chart ${cls || ''}" viewBox="0 0 120 72" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${(CH_ART[id] || CH_ART.first)()}</svg>`;
+/* v6: the eight chapter pictures are drawn in tools/mathcross-art.js and shipped as WebP (480×288) */
+const CH_IDS = ['first', 'rings', 'times', 'links', 'divide', 'big', 'order', 'master'];
+const chArt = (id, cls) => `<img class="chart ${cls || ''}" src="art/ch-${CH_IDS.includes(id) ? id : 'first'}.webp?v=${ART_V}" alt="" width="480" height="288" decoding="async" draggable="false">`;
 function seasonScene() {
   const se = season();
   const sky = { winter: ['#cddcf0', '#eef3fa'], spring: ['#fde8ef', '#fff6ee'], summer: ['#d8eefb', '#fff8e3'], autumn: ['#fbe5cf', '#fff3e4'] }[se];
@@ -679,7 +661,7 @@ function Game(o) {
     hints++;
     if (h.wrong != null) { sel = h.wrong; hintAt = null; msg(t('hintWrong')); }
     else if (hintAt && hintAt.v === h.v) { sel = h.v; const keep = memoOn; memoOn = false; put(h.v, h.x, { real: true }); memoOn = keep; hintAt = null; msg(t('hintFill', { x: h.x })); sel = nextBlank(h.v); }
-    else { hintAt = h; sel = h.v; msg(h.depth > 1 ? t('hint2', { n: h.eqs.length }) : t('hint1')); }
+    else { hintAt = h; sel = h.v; msg(h.pair ? t('hintPair') : h.depth > 1 ? t('hint2', { n: h.eqs.length }) : t('hint1')); }
     store(); draw();
   }
   // ---- clock
@@ -724,7 +706,7 @@ function Game(o) {
       const r = S.dl[o.ds] = S.dl[o.ds] || {}; const first = !r[o.lv]; if (first || T < r[o.lv].t) r[o.lv] = { t: T, h: hints }; save();
       const isToday = o.ds === today(); if (isToday) dailyStreak(o.ds);
       const nm = playerName();
-      const html = `<div class="dh"><h3>${esc(t('clear'))}</h3></div><div class="db"><div class="res">${mascot('happy', 76)}${medal(MED[o.lv], true).replace('class="md"', 'class="md" style="width:64px;height:64px"')}<div class="big">${esc(fmtT(T))}</div><p>${esc(t('lv.' + o.lv))} · ${esc(dateLabel(o.ds))}</p><p>${esc(t('hintsUsed', { n: hints }))}</p>${isToday ? `<p>🔥 ${esc(t('streak', { n: streakNow() }))}</p>` : `<p class="note">${esc(t('pastNote'))}</p>`}</div><div id="rkMine"></div></div><div class="df"><button class="btn" type="button" id="rHome">${esc(t('toHome'))}</button><button class="btn pri" type="button" id="rRank">${esc(t('ranking'))}</button></div>`;
+      const html = `<div class="dh"><h3>${esc(t('clear'))}</h3></div><div class="db"><div class="res">${mascot('cheer', 96)}${medal(MED[o.lv], true).replace('class="md"', 'class="md" style="width:64px;height:64px"')}<div class="big">${esc(fmtT(T))}</div><p>${esc(t('lv.' + o.lv))} · ${esc(dateLabel(o.ds))}</p><p>${esc(t('hintsUsed', { n: hints }))}</p>${isToday ? `<p>🔥 ${esc(t('streak', { n: streakNow() }))}</p>` : `<p class="note">${esc(t('pastNote'))}</p>`}</div><div id="rkMine"></div></div><div class="df"><button class="btn" type="button" id="rHome">${esc(t('toHome'))}</button><button class="btn pri" type="button" id="rRank">${esc(t('ranking'))}</button></div>`;
       dialog(html, '', null);
       $('#rHome').onclick = () => { closeDlg(); showView('home'); };
       $('#rRank').onclick = () => { closeDlg(); openRank(o.ds, o.lv); };
@@ -747,19 +729,19 @@ function Game(o) {
       let nx = o.i + 1 < PL.PER ? [o.c, o.i + 1] : o.c + 1 < PL.CHAPTERS.length && chOpen(o.c + 1) ? [o.c + 1, 0] : null;
       if (nx && !stOpen(nx[0], nx[1])) nx = null;
       const unlocked = o.i + 1 === PL.PER || (chStars(o.c).clear === PL.NEED && prev === 0 && o.c + 1 < PL.CHAPTERS.length);
-      dialog(`<div class="dh"><h3>${esc(t('clear'))}</h3></div><div class="db"><div class="res">${mascot('happy', 76)}<div class="stars">${'★'.repeat(st)}<i>${'★'.repeat(3 - st)}</i></div><div class="big">${esc(fmtT(T))}</div><p>${esc(t('stageN', { c: o.c + 1, n: o.i + 1 }))} · ${esc(t('target', { t: fmtT(par) }))}</p><p>${esc(t('hintsUsed', { n: hints }))}</p>${unlocked && chStars(o.c).clear >= PL.NEED && o.c + 1 < PL.CHAPTERS.length ? `<p style="color:var(--accent2)">🔓 ${esc(t('chOpen', { c: t('ch.' + PL.CHAPTERS[o.c + 1].id) }))}</p>` : ''}<p class="note">${esc(t('starNote'))}</p></div></div><div class="df"><button class="btn" type="button" id="rList">${esc(t('toList'))}</button>${nx ? `<button class="btn pri" type="button" id="rNext">${esc(t('nextStage'))}</button>` : `<button class="btn pri" type="button" id="rHome">${esc(t('toHome'))}</button>`}</div>`);
+      dialog(`<div class="dh"><h3>${esc(t('clear'))}</h3></div><div class="db"><div class="res">${mascot('cheer', 96)}<div class="stars">${'★'.repeat(st)}<i>${'★'.repeat(3 - st)}</i></div><div class="big">${esc(fmtT(T))}</div><p>${esc(t('stageN', { c: o.c + 1, n: o.i + 1 }))} · ${esc(t('target', { t: fmtT(par) }))}</p><p>${esc(t('hintsUsed', { n: hints }))}</p>${unlocked && chStars(o.c).clear >= PL.NEED && o.c + 1 < PL.CHAPTERS.length ? `<p style="color:var(--accent2)">🔓 ${esc(t('chOpen', { c: t('ch.' + PL.CHAPTERS[o.c + 1].id) }))}</p>` : ''}<p class="note">${esc(t('starNote'))}</p></div></div><div class="df"><button class="btn" type="button" id="rList">${esc(t('toList'))}</button>${nx ? `<button class="btn pri" type="button" id="rNext">${esc(t('nextStage'))}</button>` : `<button class="btn pri" type="button" id="rHome">${esc(t('toHome'))}</button>`}</div>`);
       $('#rList').onclick = () => { closeDlg(); showView('home'); openStages(o.c); };
       if (nx) $('#rNext').onclick = () => { closeDlg(); startStage(nx[0], nx[1]); }; else $('#rHome').onclick = () => { closeDlg(); showView('home'); };
     } else if (o.mode === 'free') {
       const k = P.diff, b = S.best[k], nb = !b || T < b; S.nFree = (S.nFree || 0) + 1; if (nb) S.best[k] = T; save();
-      dialog(`<div class="dh"><h3>${esc(t('clear'))}</h3></div><div class="db"><div class="res">${mascot('happy', 76)}<div class="big">${esc(fmtT(T))}</div><p>${esc(DIFF_NAME(P.diff))}${nb ? ' · ' + esc(t('newBest')) : ' · ' + esc(t('best')) + ' ' + esc(fmtT(b))}</p><p>${esc(t('hintsUsed', { n: hints }))}</p></div></div><div class="df"><button class="btn" type="button" id="rHome">${esc(t('toHome'))}</button><button class="btn pri" type="button" id="rAgain">${esc(t('another'))}</button></div>`);
+      dialog(`<div class="dh"><h3>${esc(t('clear'))}</h3></div><div class="db"><div class="res">${mascot('cheer', 96)}<div class="big">${esc(fmtT(T))}</div><p>${esc(DIFF_NAME(P.diff))}${nb ? ' · ' + esc(t('newBest')) : ' · ' + esc(t('best')) + ' ' + esc(fmtT(b))}</p><p>${esc(t('hintsUsed', { n: hints }))}</p></div></div><div class="df"><button class="btn" type="button" id="rHome">${esc(t('toHome'))}</button><button class="btn pri" type="button" id="rAgain">${esc(t('another'))}</button></div>`);
       $('#rHome').onclick = () => { closeDlg(); showView('home'); };
       $('#rAgain').onclick = () => { closeDlg(); startFree(false); };
     } else if (o.mode === 'ta') {
       const ta = o.ta; ta.total += T + hints * 30000;
       if (ta.i + 1 < ta.list.length) { ta.i++; toast(t('taNext', { n: ta.i + 1 }), 1100); setTimeout(() => playTA(ta), 600); return; }
       const b = S.ta.best, nb = !b || ta.total < b; if (nb) { S.ta.best = ta.total; save(); }
-      dialog(`<div class="dh"><h3>${esc(t('taDone'))}</h3></div><div class="db"><div class="res">${mascot('happy', 76)}<div class="big">${esc(fmtT(ta.total))}</div><p>${nb ? esc(t('newBest')) : esc(t('best')) + ' ' + esc(fmtT(b))}</p><p class="note">${esc(t('taRule'))}</p></div></div><div class="df"><button class="btn" type="button" id="rHome">${esc(t('toHome'))}</button><button class="btn pri" type="button" id="rAgain">${esc(t('again'))}</button></div>`);
+      dialog(`<div class="dh"><h3>${esc(t('taDone'))}</h3></div><div class="db"><div class="res">${mascot('cheer', 96)}<div class="big">${esc(fmtT(ta.total))}</div><p>${nb ? esc(t('newBest')) : esc(t('best')) + ' ' + esc(fmtT(b))}</p><p class="note">${esc(t('taRule'))}</p></div></div><div class="df"><button class="btn" type="button" id="rHome">${esc(t('toHome'))}</button><button class="btn pri" type="button" id="rAgain">${esc(t('again'))}</button></div>`);
       $('#rHome').onclick = () => { closeDlg(); showView('home'); };
       $('#rAgain').onclick = () => { closeDlg(); startTA(); };
     }
