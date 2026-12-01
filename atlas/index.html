@@ -631,9 +631,14 @@ html.hand-on,html.hand-on body,html.hand-on body *{-webkit-user-select:none;user
 .wk .wkf em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:26px;font-weight:900;color:#1ea36c}
 .wk .wkf.got img{opacity:.55}
 .dq:hover .dqi img{transform:scale(1.06) rotate(-4deg);transition:transform .2s}
-/* ホームの整理 (2026-12-01 ユーザー「トップがごちゃごちゃ → スマートに」): 今日の一問 and 今週のゲーム share one card — side by side on a
-   wide screen, one row each on a phone (a hairline between); the card hides when both are hidden */
-.chal{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));margin-top:16px;padding:0;overflow:hidden;background:#fff}
+/* ホームの整理 (2026-12-01 ユーザー「トップがごちゃごちゃ → スマートに」, then「最近遊んだと今日の一問をひとまとめに・本日のゲームのような立体感」):
+   one raised card (#hub) under 本日のゲーム — 最近遊んだゲーム on top, then 今日の一問 | 今週のゲーム side by side on a wide screen,
+   one row each (the same height) on a phone, hairlines between; on a phone 最近遊んだゲーム lives on the ゲーム tab instead (#recentG) */
+.hub{margin-top:18px;padding:0;overflow:hidden;border:0;border-radius:28px;background:#fff;box-shadow:0 6px 0 #dccaa6,0 18px 30px -16px rgba(80,40,0,.45)}   /* (a cream lip in every skin, as 本日のゲーム keeps its green one) */
+html.skdark .hub{box-shadow:0 6px 0 #c9b48a,0 18px 30px -16px rgba(0,0,0,.6)}
+.hub:not(:has(.recent:not([hidden]), .dq:not([hidden]))){display:none}
+.hub > .recent:not([hidden]) + .chal:has(> .dq:not([hidden])){border-top:2px solid #f1e8d6}
+.chal{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 .chal:not(:has(> .dq:not([hidden]))){display:none}
 .chal > .dq{margin:0;border-radius:0;box-shadow:none;background:transparent;padding:12px 16px 12px 12px;min-width:0}
 .chal > .dq:not([hidden]) ~ .dq:not([hidden]){border-inline-start:2px solid #f1e8d6}
@@ -644,8 +649,12 @@ html.hand-on,html.hand-on body,html.hand-on body *{-webkit-user-select:none;user
   .dq .dqi{width:54px;height:54px;border-radius:14px}.dq .dqi img{width:50px;height:50px}
   .dq b{font-size:17px}.dq small{font-size:13px}
   .wk .wkf{width:54px;height:54px}
-  .chal{grid-template-columns:minmax(0,1fr);margin-top:12px;border-radius:22px}
+  .hub{margin-top:14px;border-radius:22px}
+  .hub > .recent{display:none!important}
+  .chal{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:minmax(0,1fr);grid-auto-rows:1fr}   /* (the two rows the same height) */
   .chal > .dq{padding:10px 12px 10px 10px}
+  .chal .dqk{flex-wrap:nowrap;overflow:hidden}
+  .chal .dq .btn.ok{width:44px;height:44px;padding:0;border-radius:50%;justify-content:center;font-size:18px}.chal .dq .btn.ok .bt{display:none}   /* (✓ alone: the line beside it keeps its room) */
   .chal > .dq:not([hidden]) ~ .dq:not([hidden]){border-inline-start:0;border-top:2px solid #f1e8d6}
   .chal .dq b{font-size:16.5px}.chal .dq small{font-size:12.5px;line-height:1.4}
   .chal .wk .dqs.wl{display:none}   /* (a phone: the days left are in the weekly tab) */
@@ -719,7 +728,8 @@ html.hand-on,html.hand-on body,html.hand-on body *{-webkit-user-select:none;user
 .gift-sk .rar{position:absolute;left:8px;top:8px}.gift-sk figcaption{margin-top:7px;font-size:13px;font-weight:900;color:var(--ink)}
 .gift-b{display:flex;gap:10px;justify-content:center;margin-top:16px}
   /* 最近遊んだゲーム (2026-12-01): a slim row on top of the home — small icon + name, one tap back to that board */
-  .recent{margin-top:16px;padding:8px 10px 8px 16px;display:flex;align-items:center;gap:14px}
+  .recent{padding:10px 12px 10px 18px;display:flex;align-items:center;gap:14px}
+  .rcg{margin:4px 0 14px}@media (min-width:761px){.rcg{display:none!important}}   /* (the ゲーム tab's copy is for phones) */
   .recent[hidden]{display:none}
   .rch{flex:none;margin:0;display:flex;align-items:center;gap:7px;font:700 14.5px var(--round);color:var(--ink2);white-space:nowrap}
   .rch svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;opacity:.65}
@@ -730,9 +740,7 @@ html.hand-on,html.hand-on body,html.hand-on body *{-webkit-user-select:none;user
   .rci .art img{width:100%;height:100%;object-fit:contain}
   .rci .n{flex:1;min-width:0;font-size:14px;font-weight:900;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .rci .go{display:none}
-  .toprow > .recent{grid-column:1/-1;margin:0}   /* (inside .toprow: a full-width row above the name card and today's game) */
-  @media (max-width:760px){.recent{padding:8px 0 8px 12px;gap:10px}
-    .toprow > .prof{order:0}.toprow > .recent{order:1}.toprow > .today{order:2}   /* (2026-12-01 ユーザー: on a phone the title and the name row stay one card, so the row goes under the name row) */.rch span{display:none}.rch svg{width:20px;height:20px}
+  @media (max-width:760px){.recent{padding:8px 0 8px 12px;gap:10px}.rch span{display:none}.rch svg{width:20px;height:20px}
     .rcl{flex-wrap:nowrap;height:auto;gap:6px;overflow-x:auto;scrollbar-width:none;padding-inline-end:12px;scroll-snap-type:x proximity}.rcl::-webkit-scrollbar{display:none}
     .rci{height:42px;max-width:none;padding-inline-end:12px;scroll-snap-align:start}.rci .art{width:34px;height:34px}.rci .n{font-size:13.5px}}
   /* the one welcome popup (2026-12-01): first visit (name) / several presents at once */
@@ -2537,11 +2545,10 @@ html.bv-on:not(#_) .msbtn,html.rec-on:not(#_) .msbtn,html[data-pg=museum]:not(#_
       <h1 class="ttl" id="ttl"></h1>
     </div>
     <div class="toprow">
-      <div class="card recent" id="recent" hidden></div>
       <div class="card prof" id="prof"></div>
       <div class="card today" id="today" role="group"></div>
     </div>
-    <div class="card chal" id="chal"><button type="button" class="dq" id="dq" hidden></button><button type="button" class="dq wk" id="wk" hidden></button></div>
+    <div class="card hub" id="hub"><div class="recent" id="recent" hidden></div><div class="chal" id="chal"><button type="button" class="dq" id="dq" hidden></button><button type="button" class="dq wk" id="wk" hidden></button></div></div>
     <h2 class="h" id="hUpd"></h2>
     <div class="updwrap"><div class="updrow" id="updRow"></div><button type="button" class="updnav prev" id="updPrev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button><button type="button" class="updnav next" id="updNext" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
     <h2 class="h" id="hIcons"></h2>
@@ -2553,6 +2560,7 @@ html.bv-on:not(#_) .msbtn,html.rec-on:not(#_) .msbtn,html[data-pg=museum]:not(#_
   <!-- GAMES -->
   <section class="pg" id="pg-games">
     <h2 class="h" id="hAll"></h2>
+    <div class="card recent rcg" id="recentG" hidden></div>
     <div class="gfilter"><div class="chips cats" id="catChips2"></div><label class="gsearch"><span id="gSearchIc2"></span><input id="gSearch2" type="search" autocomplete="off" enterkeyhint="search"></label></div>
     <div class="glist" id="allGames"></div>
     <p class="gnone" id="gNone2" hidden></p>
@@ -2722,7 +2730,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   mo = new MutationObserver(sync); mo.observe(document.body, { childList: true }); sync(); window.__pgState = sync; })();
 </script>
 <script src="museum/mu-games.js?v=3"></script>
-<script src="app.js?v=534"></script>
+<script src="app.js?v=535"></script>
 <script src="../shared/praline-badge.js?v=9" data-portal defer></script>
 <script>/* the portal's offline cache (sw.js) */ if ('serviceWorker' in navigator) addEventListener('load', () => setTimeout(() => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => { if (r.active) r.active.postMessage({ type: 'warm', urls: performance.getEntriesByType('resource').map(x => x.name).filter(u => u.startsWith(location.origin) && /[?&]v=/.test(u)) }); }).catch(() => {}), 3000), { once: true });</script>
 </body>

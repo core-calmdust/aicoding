@@ -758,8 +758,9 @@
   const recentGet = () => { try { const a = JSON.parse(localStorage.getItem(RECENT)); if (Array.isArray(a)) return a.filter(id => A_.GAMES.some(g => g.id === id)); } catch (e) {}
     return Object.entries(W.plays || {}).sort((a, b) => (b[1].n || 0) - (a[1].n || 0)).map(x => x[0]).filter(id => A_.GAMES.some(g => g.id === id)).slice(0, 8); };
   function recentPush(id) { if (!A_.GAMES.some(g => g.id === id)) return; const a = [id, ...recentGet().filter(x => x !== id)].slice(0, 8); try { localStorage.setItem(RECENT, JSON.stringify(a)); } catch (e) {} }
-  function renderRecent() {
-    const el = $('recent'); if (!el) return;
+  function renderRecent() { renderRecentIn($('recent')); renderRecentIn($('recentG')); }   // (the home's strip; on a phone it is on the ゲーム tab, #recentG)
+  function renderRecentIn(el) {
+    if (!el) return;
     const list = recentGet().slice(0, isPhone() ? 8 : 6).map(id => A_.GAMES.find(g => g.id === id));   // (a phone: one row that scrolls sideways)
     el.hidden = !list.length; if (!list.length) { el.innerHTML = ''; return; }
     el.innerHTML = `<h3 class="rch" title="${esc(t('rc.h'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>${esc(t('rc.h'))}</span></h3>
@@ -861,7 +862,7 @@
     el.innerHTML = `<span class="dqi">${GD.guide ? `<img src="${GD.guide}" alt="" decoding="async">` : artImg(g)}</span>
       <span class="dqt"><span class="dqk"><span class="lbl">${esc(t('dq.h'))}</span>${st ? `<span class="dqs">🔥 ${esc(t('dq.st', { n: st }))}</span>` : ''}</span>
         <b>${esc(gname(g))}</b><small>${esc(ok ? t('dq.ok') : who ? t('dq.sub', { n: who, c: DQ_COIN }) : t('dq.sub0', { c: DQ_COIN }))}</small></span>
-      <span class="btn sm${ok ? ' ok' : ''}" data-go>${ok ? '✓ ' + esc(t('dq.again')) : esc(t('dq.go')) + ' ▶'}</span>`;
+      <span class="btn sm${ok ? ' ok' : ''}" data-go>${ok ? '✓<span class="bt"> ' + esc(t('dq.again')) + '</span>' : esc(t('dq.go')) + ' ▶'}</span>`;
     el.setAttribute('aria-label', t('dq.h') + ': ' + gname(g));
     el.onclick = () => { try { SFX.tap && SFX.tap(); } catch (e) {} openBoard(id).then(() => startPuzzle({ daily: 'd1' })); };
     if (amt) { refresh(); showCoins(from); requestAnimationFrame(() => { const r = el.querySelector('.dqi').getBoundingClientRect(); flyCoins(r, from, C.balance, () => { if (page === 'home') renderProfile(); }); toast(t('dq.got', { n: amt })); }); }
@@ -2815,7 +2816,7 @@
   function renderGames() {
     $('hAll').textContent = t('games.h');
     renderFilter({ chips: 'catChips2', q: 'gSearch2', ic: 'gSearchIc2' }, renderGamesList);
-    renderGamesList();
+    renderGamesList(); renderRecentIn($('recentG'));
   }
   function renderGamesList() {
     const mus = visibleMu(), isMu = g => !!g.mu, list = visibleGames().concat(mus);
