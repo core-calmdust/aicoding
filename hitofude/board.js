@@ -182,7 +182,7 @@ function create(cv, opts = {}) {
     if (!tint || !P) return; const c = progCol(p).map(v => Math.round(v)), a = (T.dark ? .2 : .13) * (st.path.length ? .35 + .65 * p : 0) + (boost || 0);
     const key = c.join();
     if (key !== tintKey) { tintKey = key; tintI ^= 1; tint[tintI].style.background = `radial-gradient(closest-side,${rgb(c)} 0,${rgb(c, .55)} 45%,${rgb(c, 0)} 100%)`; }
-    tint[tintI].style.opacity = String(a); tint[tintI ^ 1].style.opacity = '0';
+    tint[tintI].style.opacity = String(a || (LV >= 0 && !opts.mini ? (T.dark ? .07 : .05) : 0)); tint[tintI ^ 1].style.opacity = '0';
   }
 
   // ---------------------------------------------------------- load / state

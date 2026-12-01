@@ -63,6 +63,17 @@ const S = {
     [0, 4, 7, 12, 16, 19, 24].forEach((iv, i) => mallet(midi(60 + iv), t + 0.05 + i * 0.055, { gain: 0.22 - i * 0.015, decay: 1.6 }));
     mallet(midi(top + 12), t + 0.48, { gain: 0.1, decay: 2.2, bright: 0.2 }); mallet(midi(top + 19), t + 0.56, { gain: 0.06, decay: 2.4 });
   },
+  // LEVEL complete: the level's chord rings up and holds (a major 9th, with a bell on top)
+  lvDone() { if (!on || !init()) return; const t = ctx.currentTime;
+    [0, 7, 12, 16, 19, 23, 26].forEach((iv, i) => mallet(midi(60 + iv), t + i * 0.07, { gain: 0.2 - i * 0.012, decay: 2.2, lp: 6000 }));
+    mallet(midi(96), t + 0.55, { gain: 0.07, decay: 2.6, bright: 0.22 }); },
+  // into a new LEVEL: a rising sweep of the scale to the new level's key (each level a step higher round the circle of fifths),
+  // then its chord — a curtain opening
+  level(l) { if (!on || !init()) return; const t = ctx.currentTime, k = [0, 7, 2, 9, 4, 11, 5][(l || 0) % 7] - ((l || 0) % 7 >= 4 ? 12 : 0), r = 60 + k;
+    [0, 2, 4, 7, 9, 12, 14, 16].forEach((iv, i) => mallet(midi(r + iv), t + i * 0.045, { gain: 0.07 + i * 0.008, decay: 0.5, lp: 3000 + i * 400, bright: 0.04 }));
+    [0, 4, 7, 11, 14].forEach((iv, i) => mallet(midi(r + 12 + iv), t + 0.42 + i * 0.03, { gain: 0.15, decay: 2.0, lp: 5200 }));
+    mallet(midi(r), t + 0.42, { gain: 0.16, decay: 2.4, lp: 1200, bright: 0.01 });
+    touch(t, 1400, 0.05); },
   tap() { if (!on || !init()) return; touch(ctx.currentTime, 3000, 0.035); },
 };
 window.HitoSound = S;

@@ -342,7 +342,7 @@ function cleared() {
     if (!r || stars > r.s) { DB.st[k] = Object.assign(r || {}, { s: stars }); }
     if (!r || !r.t || ms < r.t) { DB.st[k].t = ms; best = !!r; }
     if (first) { DB.tot = (DB.tot || 0) + 1; if (DB.tot % 5 === 0) { DB.hints = Math.min(99, DB.hints + 1); gain = 1; } }
-    if (first && clearedIn(G.l) === STAGES.levels[G.l].s.length) title = 'LEVEL ' + (G.l + 1) + ' COMPLETE';
+    if (first && clearedIn(G.l) === STAGES.levels[G.l].s.length) { title = 'LEVEL ' + (G.l + 1) + ' COMPLETE'; G.lvDone = true; }
     save(); pushStars();
   } else {
     const day = DD.days[G.date] = DD.days[G.date] || {}, r = day[G.tier];
@@ -360,14 +360,17 @@ function cleared() {
     <div class="cstars">${[0, 1, 2].map(i => `<span class="${i < stars ? 'on' : ''}" style="--d:${i * 170 + 380}ms"><b>★</b>${i < stars ? `<span class="sp">${spark}</span>` : ''}</span>`).join('')}</div>
     <div class="cline"><span>${esc(t('c.time'))}</span><b class="cnt" data-ms="${ms}">${fmt(0)}</b>${best ? `<em class="nb">${esc(t('c.newBest'))}</em>` : ''}</div>
     <div class="cline sub"><span>${esc(t('c.best'))}</span><b>${fmt(bestMs)}</b></div>
+    ${G.lvDone ? lvDoneHtml(G.l) : ''}
     ${gain ? `<div class="cgain">${esc(t('c.hintGain'))}</div>` : ''}
     ${G.mode === 'stage' && stars < 3 ? `<div class="cnote">${esc(t(stars === 1 ? 'c.n1' : 'c.n2'))}</div>` : ''}
     <div class="cact"><button class="btn ghost" id="cAgain">${esc(t('c.again'))}</button>${G.mode === 'daily' ? `<button class="btn ghost" id="cRank">${esc(t('rk.title'))}</button>` : `<button class="btn ghost" id="cList">${esc(t('c.list'))}</button>`}
     ${nxt ? `<button class="btn go" id="cNext"><i class="meter"></i><span>${esc(G.mode === 'daily' ? t('d.' + nxt) : t('c.next'))} ▶</span></button>` : `<button class="btn go" id="cHome">${esc(t('home'))}</button>`}</div></div>`;
   ov.hidden = false; requestAnimationFrame(() => ov.classList.add('on'));
+  if (G.lvDone) lvDoneRun(ov, G.l);
   // the time counts up to the result
   { const el = ov.querySelector('.cnt'), t0 = performance.now() + 250, dur = 650; const up = now => { const f = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - f, 3); el.textContent = fmt(Math.round(ms * e)); if (f < 1 && !ov.hidden) requestAnimationFrame(up); }; requestAnimationFrame(up); }
-  const go = () => { if (ov.hidden) return; closeClear(); if (G.mode === 'stage') { if (nxt) play(nxt[0], nxt[1]); } else playDaily(nxt); };
+  // into a new LEVEL: the intermission first (levelIntro), then the stage
+  const go = () => { if (ov.hidden) return; closeClear(); if (G.mode === 'stage') { if (nxt) { if (nxt[0] !== G.l) levelIntro(nxt[0], () => play(nxt[0], nxt[1])); else play(nxt[0], nxt[1]); } } else playDaily(nxt); };
   if ($('#cNext')) $('#cNext').onclick = go;
   if ($('#cHome')) $('#cHome').onclick = () => { closeClear(); goHome(); };
   $('#cAgain').onclick = () => { closeClear(); if (G.mode === 'stage') play(G.l, G.s); else playDaily(G.tier); };
@@ -375,8 +378,59 @@ function cleared() {
   if ($('#cRank')) $('#cRank').onclick = () => { closeClear(); openRank(G.tier); };
   ov.onclick = e => { if (e.target === ov) { clearTimeout(autoT); $('#cNext') && $('#cNext').classList.remove('run'); } };
   clearTimeout(autoT);
-  if (DB.auto && nxt && G.mode === 'stage' && stars === 3) { const b = $('#cNext'); requestAnimationFrame(() => b.classList.add('run')); autoT = setTimeout(go, 3000); }
+  if (DB.auto && nxt && G.mode === 'stage' && stars === 3 && !G.lvDone) { const b = $('#cNext'); requestAnimationFrame(() => b.classList.add('run')); autoT = setTimeout(go, 3000); }
 }
+// ---------------------------------------------------------------- LEVEL complete / the way into a new LEVEL
+// (2026-12-01 ユーザー「レベルが変わったら、次のステージに移ったとわかるような演出」)
+// LEVEL complete (the clear card of the stage that finishes a level): the level's twenty figures light up one by one in the level's
+// colours, the ★ total counts up, a rising chord. Then, on the way into the next level, an intermission in the new level's
+// colours: LEVEL n in large letters, its name, the colour journey of the level drawn as a ribbon, and the new rule if the level
+// brings one. A tap anywhere fast-forwards; the whole stays within ~2.5 s (3.3 s with a new rule).
+const RULES_OF = l => (STAGES.levels[l].r || 'p').replace('p', '').split('').filter(Boolean);
+function newRules(l) { const before = new Set(); for (let i = 0; i < l; i++) RULES_OF(i).forEach(r => before.add(r)); return RULES_OF(l).filter(r => !before.has(r)); }
+const jCss = (l, a = 1) => { const L = HB.journey(DB.theme, l); return [0, 16, 32, 48, 64].map(i => `rgba(${L[i].map(v => Math.round(v)).join(',')},${a})`); };
+function lvDoneHtml(l) {
+  const L = STAGES.levels[l], st = starsIn(l), max = L.s.length * 3, c = jCss(l);
+  return `<div class="clv" style="--j0:${c[0]};--j2:${c[2]};--j4:${c[4]}"><div class="clvg">${L.s.map((_, i) => `<span style="--i:${i}"><canvas></canvas></span>`).join('')}</div>
+    <div class="clvs"><b class="clvn" data-n="${st}">★ 0</b><small>/ ${max}</small></div></div>`;
+}
+function lvDoneRun(ov, l) {
+  const L = STAGES.levels[l], cells = [...ov.querySelectorAll('.clvg span')], n = ov.querySelector('.clvn'), st = +n.dataset.n, T0 = 650, STEP = 55;
+  let ff = false, timers = [];
+  const light = i => { const c = cells[i]; if (!c || c.classList.contains('on')) return; HB.thumb(c.querySelector('canvas'), HE.parse(L.s[i]), DB.theme, { ink: 1, lw: .05, pad: 5, level: l }); c.classList.add('on'); if (!ff && i % 2 === 0) SND.tap && SND.tap(); };
+  cells.forEach((_, i) => timers.push(setTimeout(() => light(i), T0 + i * STEP)));
+  const t0 = performance.now() + T0, dur = cells.length * STEP + 200;
+  const up = now => { if (ov.hidden) return; const f = ff ? 1 : Math.max(0, Math.min(1, (now - t0) / dur)); n.textContent = '★ ' + Math.round(st * (1 - Math.pow(1 - f, 2))); if (f < 1) requestAnimationFrame(up); else { n.parentNode.classList.add('done'); } };
+  requestAnimationFrame(up);
+  timers.push(setTimeout(() => { if (!ov.hidden && SND.lvDone) SND.lvDone(); hapt([12, 40, 12, 40, 30]); }, T0 + dur - 120));
+  // a tap on the card: everything at once
+  ov.querySelector('.cbox').addEventListener('pointerdown', () => { if (ff) return; ff = true; timers.forEach(clearTimeout); cells.forEach((_, i) => light(i)); ov.classList.add('ff'); }, { once: true });
+}
+function hapt(p) { if (DB.vib && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} }
+let lvxT = [];
+function levelIntro(l, done) {
+  let el = $('#lvx'); if (!el) { el = document.createElement('div'); el.id = 'lvx'; el.className = 'lvx'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  lvxT.forEach(clearTimeout); lvxT = [];
+  const c = jCss(l), nr = newRules(l), rs = RULES_OF(l), word = 'LEVEL';
+  el.style.cssText = `--j0:${c[0]};--j1:${c[1]};--j2:${c[2]};--j3:${c[3]};--j4:${c[4]}`;
+  el.innerHTML = `<div class="lvxbg"></div><div class="lvxin">
+    <div class="lvxw">${[...word].map((ch, i) => `<span style="--d:${80 + i * 35}ms">${ch}</span>`).join('')}</div>
+    <div class="lvxn">${String(l + 1).split('').map((ch, i) => `<span style="--d:${260 + i * 60}ms">${ch}</span>`).join('')}</div>
+    <svg class="lvxr" viewBox="0 0 300 40" aria-hidden="true"><defs><linearGradient id="lvxg" x1="0" x2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".25" stop-color="${c[1]}"/><stop offset=".5" stop-color="${c[2]}"/><stop offset=".75" stop-color="${c[3]}"/><stop offset="1" stop-color="${c[4]}"/></linearGradient></defs>
+      <path d="M10 26C60 8 104 34 150 20S236 6 290 18" pathLength="1"/><circle class="h" cx="290" cy="18" r="5"/></svg>
+    <div class="lvxname">${esc(t('lv.' + (l + 1)))}</div>
+    ${rs.length ? `<div class="lvxrule${nr.length ? ' new' : ''}">${nr.length ? `<em>${esc(t('lx.new'))}</em>` : `<em class="mix">${esc(t('lx.mix'))}</em>`}${(nr.length ? nr : rs).map(x => `<div class="lvxr1"><span class="rcic r${x}">${RULE_IC[x]}</span><span><b>${esc(t('rule.' + x))}</b>${nr.length ? `<small>${esc(t('rule.' + x + '.s'))}</small>` : ''}</span></div>`).join('')}</div>` : ''}
+    <div class="lvxskip">${esc(t('lx.skip'))}</div></div>`;
+  el.hidden = false; el.classList.remove('out', 'ff'); void el.offsetWidth; el.classList.add('on');
+  if (SND.level) SND.level(l); hapt([10, 50, 18]);
+  const hold = nr.length ? 3100 : 2250;
+  let ended = false;
+  const end = () => { if (ended) return; ended = true; lvxT.forEach(clearTimeout); el.classList.add('out'); done();
+    lvxT = [setTimeout(() => { el.classList.remove('on', 'out'); el.hidden = true; el.innerHTML = ''; }, 420)]; };
+  lvxT.push(setTimeout(end, hold));
+  el.onpointerdown = () => { if (ended) return; if (!el.classList.contains('ff')) { el.classList.add('ff'); lvxT.forEach(clearTimeout); lvxT = [setTimeout(end, nr.length ? 650 : 220)]; } else end(); };
+}
+window.__hitoLevelIntro = levelIntro;
 function closeClear() { clearTimeout(autoT); const ov = $('#clearOv'); ov.classList.remove('on'); ov.hidden = true; }
 
 // ---------------------------------------------------------------- controls
