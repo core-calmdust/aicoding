@@ -557,6 +557,18 @@ function startTA() {
 }
 function playTA(ta) { play({ key: 'ta', mode: 'ta', ta, P: ta.list[ta.i], title: t('ta') + ' ' + (ta.i + 1) + '/5', sub: t('taSub'), t0: ta.total }); }
 
+/* the game screen's layout (まいにち数独's layout()): wide screens put the board (a square of --bs) on the left with the bar above it
+   and the tools + keypad beside it; small screens stack bar / board / tools / keypad */
+function gameLayout() {
+  const vw = innerWidth, vh = innerHeight, hh = ($('.top') && $('.top').offsetHeight) || 58;
+  const wideBs = Math.min(vh - hh - 16 - 62, vw - 360 - 24 - 40, 760);
+  const compact = vw < 760 || wideBs < 400;
+  const was = document.body.classList.contains('compact'); document.body.classList.toggle('compact', compact);
+  const r = document.documentElement.style;
+  if (compact) { r.removeProperty('--bs'); } else r.setProperty('--bs', Math.max(360, Math.floor(wideBs)) + 'px');
+  r.setProperty('--hh', hh + 'px');
+  return was !== compact;
+}
 function play(o) {
   if (G) G.stop();
   G = new Game(o); showView('play'); G.start();
@@ -597,7 +609,7 @@ function Game(o) {
     const left = blanks.filter(v => cur[v] == null).length;
     $('#pLeft').textContent = t('left', { n: left });
     drawPad();
-    $('#tMemo').classList.toggle('on', memoOn);
+    $('#tMemo').classList.toggle('on', memoOn); $('#memoBadge').textContent = memoOn ? 'ON' : 'OFF';
     $('#tCheck').classList.toggle('on', !!checkOn);
     if (typeof keepVisible === 'function') requestAnimationFrame(keepVisible);
   }
@@ -612,8 +624,10 @@ function Game(o) {
       // v7 keypad (like まいにち数独's number row, but 0-9 and two rows for multi-digit answers): 1-5 ⌫ / 6-9 0 →.
       // With the digit guide on, a cell takes exactly as many digits as its answer has and moves on by itself.
       pad.className = 'pad keys' + (memoOn ? ' memo' : '') + (slotsOn() ? ' slots' : ''); pad.style.removeProperty('--tc');
-      const key = k => `<button type="button" class="tile k" data-k="${k}" aria-label="${k}">${glyph(k, 'ink')}</button>`;
-      pad.innerHTML = [1, 2, 3, 4, 5].map(key).join('') + `<button type="button" class="tile k fn" data-k="bs" aria-label="${esc(t('erase'))}">${SVG.back}</button>` + [6, 7, 8, 9, 0].map(key).join('') + `<button type="button" class="tile k fn" data-k="nx" aria-label="${esc(t('nextCell'))}">${lang === 'ar' ? SVG.l : SVG.next}</button>`;
+      // PC (beside the board, like まいにち数独's 3×3): 1 2 3 / 4 5 6 / 7 8 9 / ⌫ 0 →; phones (under the board): 1 2 3 4 5 ⌫ / 6 7 8 9 0 →
+      const key = k => `<button type="button" class="tile k key" data-k="${k}" aria-label="${k}"><span class="n">${k}</span></button>`;
+      const bs = `<button type="button" class="tile k key fn" data-k="bs" aria-label="${esc(t('erase'))}">${SVG.back}</button>`, nx = `<button type="button" class="tile k key fn" data-k="nx" aria-label="${esc(t('nextCell'))}">${lang === 'ar' ? SVG.l : SVG.next}</button>`;
+      pad.innerHTML = document.body.classList.contains('compact') ? [1, 2, 3, 4, 5].map(key).join('') + bs + [6, 7, 8, 9, 0].map(key).join('') + nx : [1, 2, 3, 4, 5, 6, 7, 8, 9].map(key).join('') + bs + key(0) + nx;
     }
   }
   // ---- state
@@ -828,19 +842,13 @@ function Game(o) {
   }
   // the clear: every number bounces in a wave, the board leans in like a camera push, a red-pencil hanamaru is drawn round it,
   // then the "well done" stamp lands; the result card follows
+  // the clear (v8): the board settles — the numbers bounce once in a wave and the sheet gets a soft gold edge (nothing is drawn over
+  // the numbers), a chime and confetti; then the result card, with the 「よくできました」 stamp on the card
   function clearShow(next) {
-    brd.classList.add('solved'); buzz([12, 40, 12]);
-    if (!LITE) brd.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.035) rotate(-.4deg)', offset: .45 }, { transform: 'scale(1)' }], { duration: 900, easing: 'cubic-bezier(.3,.7,.3,1)' });
-    const L = $('#fxl');
-    setTimeout(() => {
-      const w = brd.offsetWidth, h = brd.offsetHeight, sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      sv.setAttribute('class', 'hanamaru'); sv.setAttribute('viewBox', `0 0 ${w} ${h}`); sv.style.width = w + 'px'; sv.style.height = h + 'px';
-      const cx = w / 2, cy = h / 2, rx = w * .47, ry = h * .47; let d = '';
-      for (let i = 0; i <= 64; i++) { const a = -Math.PI * .6 + i / 64 * Math.PI * 2.15, k = 1 + .04 * Math.sin(i * .7); d += (i ? 'L' : 'M') + (cx + Math.cos(a) * rx * k).toFixed(1) + ' ' + (cy + Math.sin(a) * ry * k).toFixed(1); }
-      sv.innerHTML = `<path d="${d}" pathLength="1"/>`; L.appendChild(sv); SFX.pen();
-    }, 380);
-    setTimeout(() => { const st = document.createElement('div'); st.className = 'stamp'; st.innerHTML = `<span>${esc(t('stamp'))}</span>`; L.appendChild(st); SFX.stamp(); buzz(30); SFX.clear(); }, 1150);
-    setTimeout(next, 2100);
+    brd.classList.add('solved', 'glow'); buzz([12, 40, 12]); SFX.clear();
+    if (!LITE) brd.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.02)', offset: .4 }, { transform: 'scale(1)' }], { duration: 700, easing: 'cubic-bezier(.3,.7,.3,1)' });
+    setTimeout(() => confetti(80), 250);
+    setTimeout(next, 1150);
   }
   let coins0 = 0;
   function result() {
@@ -899,7 +907,9 @@ function Game(o) {
       $('#rHome').onclick = () => { closeDlg(); showView('home'); };
       $('#rAgain').onclick = () => { closeDlg(); startTA(); };
     }
+    stampCard();
   }
+  function stampCard() { const r = $('#dlg .res'); if (r && !r.querySelector('.rstamp')) { r.insertAdjacentHTML('afterbegin', `<span class="rstamp"><b>${esc(t('stamp'))}</b></span>`); setTimeout(() => { SFX.stamp(); buzz(25); }, 380); } }
   function gainHtml(g) {
     if (!g) return '';
     setTimeout(() => document.querySelectorAll('#dlg .coinpill b').forEach(b => { b.dataset.v = coins0; b.textContent = M.fmtN(coins0); }), 0);
@@ -933,8 +943,9 @@ function Game(o) {
   };
   function pressKey(k) { const b = document.querySelector(`#pad .tile[data-k="${k}"]`); if (!b) return; b.classList.remove('press'); void b.offsetWidth; b.classList.add('press'); setTimeout(() => b.classList.remove('press'), 120); }
   const onVis = () => { if (document.hidden && !done) store(); last = performance.now(); };
-  const onResize = () => { Z.s = 1; zApply(false); fitBoard(); };
+  const onResize = () => { const ch = gameLayout(); Z.s = 1; zApply(false); if (ch) drawPad(); fitBoard(); };
   this.start = () => {
+    gameLayout(); $('#kbHelp').textContent = t('kbHelp');
     brd.classList.remove('solved'); $('#fxl').innerHTML = ''; Z.s = 1; zApply(false); brd.addEventListener('click', onBoard);
     wrap.addEventListener('pointerdown', pd); addEventListener('pointermove', pm); addEventListener('pointerup', pu); addEventListener('pointercancel', pu);
     wrap.addEventListener('wheel', wh, { passive: false }); wrap.addEventListener('click', swallow, true); document.addEventListener('gesturestart', gs);
