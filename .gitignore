@@ -13,3 +13,7 @@ foxgeese/.fgdata/
 shogi/tools/nnue/libgfeed.*
 __pycache__/
 tafl/tools/.curate/
+
+# atlas-share Worker (local only)
+workers/atlas-share/.dev.vars
+workers/atlas-share/.wrangler/
