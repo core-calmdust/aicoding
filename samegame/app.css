@@ -1474,3 +1474,14 @@ body[data-screen="play"] #app{padding-bottom:0}
   body.phnav [data-sg="free"] #dFree .frow{margin-bottom:10px}
   body.phnav [data-sg="free"] #dFree .fopts .chipb{min-height:48px}
 }
+
+/* ===== デイリーアクション lives at the top of アクション (2026-12-01): one place for every action mode. デイリー = the daily
+   puzzle (+ calendar on PC) and free play; on phones アクション's chips are デイリー / モード / missions ===== */
+.hpanel.daily{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"p" "f"!important}
+#dBlitz[hidden]{display:none!important}
+.hpanel[data-p="action"]>#dBlitz{margin:14px 0 34px}
+@media (max-width:760px){ body.phnav .hpanel[data-p="action"]>#dBlitz{margin:0} }
+.note.gown{display:block;color:var(--text);font-weight:700}
+.note.gown svg{display:inline-block!important;width:17px;height:17px;vertical-align:-3px;margin-inline-end:5px}
+/* PC: the daily puzzle's play button kept "あそ / ぶ" on two lines at ~1280px — keep it on one */
+@media (min-width:761px){ .dlb .btn:first-child{white-space:nowrap;padding-inline:8px;gap:4px} }

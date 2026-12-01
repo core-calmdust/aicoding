@@ -208,7 +208,7 @@ function profCard() {
   const lv = Math.floor(Math.sqrt(DB.life / 50)) + 1;
   $('#profCard').innerHTML = `<button class="pic" id="pfEdit" aria-label="${esc(t('pf.edit'))}">${picHTML()}</button>
     <div class="pinfo"><b class="pname">${esc(DB.name || t('pf.guest'))}</b></div>
-    <div class="plc"><span class="plv">LV.${lv}</span><div class="pcoin">${A.ICON.coin}<b class="coinv">${fmt(DB.coin)}</b></div></div>
+    <div class="plc"><span class="plv">LV.${lv}</span><div class="pcoin" title="${esc(t('coin.own', { s: t('series') }))}">${A.ICON.coin}<b class="coinv">${fmt(DB.coin)}</b></div></div>
     <div class="pstreak"><b>${streak()}</b><span>${esc(t('pf.streak'))}</span></div>
     <div class="pextra"><div class="plvbar"><span>LV.${lv} → ${lv + 1}</span><span class="bar"><i style="width:${Math.min(100, (DB.life - 50 * (lv - 1) ** 2) / (50 * lv ** 2 - 50 * (lv - 1) ** 2) * 100)}%"></i></span></div>
       <ul class="pst"><li><span>${esc(t('ht.stage'))}</span><b>${Object.values(DB.st).filter(v => v).length}<small>/${ST_TOTAL}</small></b></li><li><span>${esc(t('m.h'))}</span><b>${Object.values(DB.act.mis).filter(v => v).length}<small>/30</small></b></li>
@@ -262,12 +262,12 @@ function sgState() {
   if (!PHONE.matches || $('#home').hidden) return null;
   let key, gs, def;
   if (homeTab === 'daily') {
-    const r = dlRec(today());
-    key = 'daily'; def = ['pe', 'p', 'ph'].some(k => r[k].left < 0) ? 'puzzle' : DACT.some(([, k]) => r[k].a < 3) ? 'act' : 'puzzle';
-    gs = [{ id: 'puzzle', lb: t('d.puzzle'), open: 1 }, { id: 'act', lb: t('d.act'), open: 1 }, { id: 'free', lb: t('f.title'), open: 1 }];
+    key = 'daily'; def = 'puzzle';
+    gs = [{ id: 'puzzle', lb: t('d.puzzle'), open: 1 }, { id: 'free', lb: t('f.title'), open: 1 }];
   } else if (homeTab === 'action') {
-    key = 'action'; def = 'modes';
-    gs = [{ id: 'modes', lb: t('sg.modes'), open: 1 }].concat(MIS_TIER.map((k, tier) => {
+    const r = dlRec(today());
+    key = 'action'; def = DACT.some(([, k]) => r[k].a < 3) ? 'act' : 'modes';
+    gs = [{ id: 'act', lb: t('ht.daily'), open: 1 }, { id: 'modes', lb: t('sg.modes'), open: 1 }].concat(MIS_TIER.map((k, tier) => {
       const list = MIS.filter(m => m.tier === tier), stars = list.reduce((a, m) => a + (DB.act.mis[m.id] || 0), 0);
       const prev = tier ? MIS.filter(m => m.tier === tier - 1 && DB.act.mis[m.id]).length : 10;
       return { id: 'm' + tier, lb: t(k), sub: '★' + stars, open: prev >= UNLOCK };
@@ -282,9 +282,9 @@ function sgState() {
 }
 function drawSG() {
   const bar = $('#sgbar'); if (!bar) return;
-  const S = sgState(), dp = $('.hpanel.daily');
+  const S = sgState();
   document.body.classList.toggle('has-sg', !!S);
-  if (S && S.key === 'daily') dp.dataset.sg = S.sel; else delete dp.dataset.sg;
+  $$('.hpanel.daily, .hpanel[data-p="action"]').forEach(p => { if (S && p.dataset.p === homeTab) p.dataset.sg = S.sel; else delete p.dataset.sg; });
   bar.hidden = !S;
   if (!S) { bar.innerHTML = ''; return; }
   bar.dataset.k = homeTab;
@@ -323,15 +323,9 @@ function renderDaily() {
         <span class="dbest"><span>${esc(t('d.best'))}</span><b>${played ? fmt(rr.s) : '—'}</b>${rr.md ? `<i class="medal m${rr.md}"></i>` : ''}</span></div>
         <div class="dlb"><button class="btn ${D.k === 'e' ? 'blue' : D.k === 'm' ? 'red' : 'dark'}" data-dl="${D.k}">${A.ICON.play}${esc(t(played ? 'd.again' : 'd.play'))}</button><button class="btn sm" data-rank="${D.key}">${A.ICON.rank}</button></div></div>`; }).join('')}</div>
     <p class="note">${esc(t('d.medals2'))}</p>`;
-  $('#dBlitz').innerHTML = `<div class="ptag blue">${esc(t('d.act'))}</div>
-    <p class="sub dasub">${esc(t('d.act.d')).replace(/(。|\. )/, '$1<br>')}（${esc(t('d.act.n'))}）</p>
-    <div class="dacts">${DACT.map(([m, k]) => { const rr = r[k], left = 3 - rr.a;
-      return `<div class="dact m-${m}"><span class="daic">${miniModeIcon(m)}</span><span class="dat"><b>${m === 'blitz' ? 'BLITZ' : esc(t('a.' + m))}</b><small class="dadesc">${esc(t('a.' + m + '.s'))}</small><span class="dbest"><span>${esc(t('d.best'))}</span><b>${rr.a ? fmt(rr.s) : '—'}</b></span></span>
-        <span class="dabtm"><span class="tries">${[0, 1, 2].map(i => `<i class="${i < rr.a ? 'used' : ''}"></i>`).join('')}<em>${esc(t('d.tries', { n: left }))}</em></span><button class="btn" data-da="${m}" ${left <= 0 ? 'disabled' : ''}>${A.ICON.play}${esc(t(left > 0 ? 'd.play' : 'd.done'))}</button><button class="btn sm" data-rank="${k}">${A.ICON.rank}</button><button class="btn sm qbtn" data-rule="${m}" aria-label="${esc(t('tu.rule'))}">?</button></span></div>`; }).join('')}</div>`;
   $$('[data-dl]').forEach(b => b.onclick = () => startDaily(b.dataset.dl));
   $$('[data-thrule]').forEach(b => b.onclick = e => { e.stopPropagation(); maybeThemeTip(b.dataset.thrule, true); });
-  $$('[data-da]').forEach(b => b.onclick = () => startDailyAct(b.dataset.da));
-  $$('[data-rank]', $('#home')).forEach(b => b.onclick = () => openRank(b.dataset.rank));
+  $$('[data-rank]', $('#dPuzzle')).forEach(b => b.onclick = () => openRank(b.dataset.rank));
   renderCal();
   renderFree();
 }
@@ -417,6 +411,17 @@ function renderTheme(th) {
   $$('.tile', el).forEach(b => b.onclick = () => startStage(th, +b.dataset.j));
   drawSG();
 }
+/* デイリーアクション: the daily boards of the action modes, at the top of アクション (2026-12-01; it used to sit in デイリー) */
+function renderDailyAct() {
+  const d = today(), r = dlRec(d);
+  $('#dBlitz').innerHTML = `<div class="ptag blue">${esc(t('d.act'))}</div>
+    <p class="sub dasub">${esc(t('d.act.d')).replace(/(。|\. )/, '$1<br>')}（${esc(t('d.act.n'))}）</p>
+    <div class="dacts">${DACT.map(([m, k]) => { const rr = r[k], left = 3 - rr.a;
+      return `<div class="dact m-${m}"><span class="daic">${miniModeIcon(m)}</span><span class="dat"><b>${m === 'blitz' ? 'BLITZ' : esc(t('a.' + m))}</b><small class="dadesc">${esc(t('a.' + m + '.s'))}</small><span class="dbest"><span>${esc(t('d.best'))}</span><b>${rr.a ? fmt(rr.s) : '—'}</b></span></span>
+        <span class="dabtm"><span class="tries">${[0, 1, 2].map(i => `<i class="${i < rr.a ? 'used' : ''}"></i>`).join('')}<em>${esc(t('d.tries', { n: left }))}</em></span><button class="btn" data-da="${m}" ${left <= 0 ? 'disabled' : ''}>${A.ICON.play}${esc(t(left > 0 ? 'd.play' : 'd.done'))}</button><button class="btn sm" data-rank="${k}">${A.ICON.rank}</button><button class="btn sm qbtn" data-rule="${m}" aria-label="${esc(t('tu.rule'))}">?</button></span></div>`; }).join('')}</div>`;
+  $$('[data-da]').forEach(b => b.onclick = () => startDailyAct(b.dataset.da));
+  $$('[data-rank]', $('#dBlitz')).forEach(b => b.onclick = () => openRank(b.dataset.rank));
+}
 function renderAction() {
   const el = $('#actPanel'), SG = sgState(), sgOn = id => !SG || SG.sel === id;
   let html = !sgOn('modes') ? '' : `<div class="acards">
@@ -424,7 +429,8 @@ function renderAction() {
     <div class="card acard blue"><div class="ptag yel">RISE</div><button class="qbtn qc" data-rule="rise">?</button><span class="amini mrise"><i></i><i></i><i></i></span><div class="abig rise"><i></i><i></i><i></i><i></i></div><h3>${esc(t('a.rise'))}</h3><p>${esc(t('a.rise.d'))}</p><div class="dbest"><span>${esc(t('d.best'))}</span><b>${DB.act.rise ? fmt(DB.act.rise) : '—'}</b></div><button class="btn big yel" id="aRise">${A.ICON.play}${esc(t('d.play'))}</button></div>
     ${NEW_MODES.map((m, i) => `<div class="card acard ${['grn', 'plum', 'teal'][i]}"><div class="ptag ${i === 1 ? 'yel' : ''}">${m.toUpperCase()}</div><button class="qbtn qc" data-rule="${m}">?</button><span class="amini">${miniModeIcon(m)}</span><div class="abig mic">${modeIcon(m)}</div><h3>${esc(t('a.' + m))}</h3><p>${esc(t('a.' + m + '.d'))}</p><div class="dbest"><span>${esc(t('d.best'))}</span><b>${DB.act[m] ? fmt(DB.act[m]) : '—'}</b></div><button class="btn big yel" data-am="${m}">${A.ICON.play}${esc(t('d.play'))}</button></div>`).join('')}
   </div>`;
-  if (!SG || SG.sel !== 'modes') html += `<div class="sechead"><h2>${esc(t('m.h'))}</h2><p>${esc(t('m.d'))}</p></div>`;
+  $('#dBlitz').hidden = !sgOn('act'); if (sgOn('act')) renderDailyAct();
+  if (!SG || /^m\d/.test(SG.sel)) html += `<div class="sechead"><h2>${esc(t('m.h'))}</h2><p>${esc(t('m.d'))}</p></div>`;
   for (let tier = 0; tier < 3; tier++) {
     if (!sgOn('m' + tier)) continue;
     const list = MIS.filter(m => m.tier === tier), stars = list.reduce((a, m) => a + (DB.act.mis[m.id] || 0), 0);
@@ -1127,10 +1133,10 @@ function openGacha(into) {
   const cnt = k => GPOOL.flat().filter(x => x.t === k).length + (k === 'b' ? 1 : 0);
   const own = { c: Object.keys(DB.own).length, s: Object.keys(DB.stamps || {}).length, b: DB.bgOwn.length };
   gb.innerHTML = `<div class="gmach"><div class="gpanel">${A.burst(16, 48, 36, 'var(--yel)')}<div class="gcaps">${[0, 1, 2, 3, 4].map(i => `<i style="--c:${A.BC[i]}"></i>`).join('')}</div><b class="gword">POP-CHA!</b></div>
-      <div class="gcoin">${A.ICON.coin}<b class="coinv">${fmt(DB.coin)}</b></div>
+      <div class="gcoin" title="${esc(t('coin.own', { s: t('series') }))}">${A.ICON.coin}<b class="coinv">${fmt(DB.coin)}</b></div>
       <div class="gbtns"><button class="btn big red" id="g1" ${DB.coin < G_COST ? 'disabled' : ''}>${esc(t('ga.one'))}<small>${A.ICON.coin}${G_COST}</small></button><button class="btn big blue" id="g10" ${DB.coin < G_COST10 ? 'disabled' : ''}>${esc(t('ga.ten'))}<small>${A.ICON.coin}${fmt(G_COST10)}</small></button></div>
       <div class="gkinds">${[['c', 'ga.kc'], ['s', 'ga.ks'], ['b', 'ga.kb']].map(([k, l]) => `<span><b>${esc(t(l))}</b>${own[k]} / ${cnt(k)}</span>`).join('')}</div>
-      <p class="note">${esc(t('ga.rate'))}</p><p class="note">${esc(t('ga.dup', { a: REFUND[0], b: REFUND[1], c: REFUND[2], d: REFUND[3], e: REFUND[4] }))}</p></div><div id="gaRes"></div>`;
+      <p class="note gown">${A.ICON.coin}${esc(t('coin.own', { s: t('series') }))}</p><p class="note">${esc(t('ga.rate'))}</p><p class="note">${esc(t('ga.dup', { a: REFUND[0], b: REFUND[1], c: REFUND[2], d: REFUND[3], e: REFUND[4] }))}</p></div><div id="gaRes"></div>`;
   $('#g1').onclick = () => pull(1); $('#g10').onclick = () => pull(10);
 }
 function pull(n) {
