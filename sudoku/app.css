@@ -669,6 +669,23 @@ html:is([lang=zh-TW]) body{--font:'PingFang TC','Microsoft JhengHei','Noto Sans 
   .top .homebtn{width:40px;height:40px;background:var(--chip);border-radius:12px}.top .homebtn svg{width:25px;height:25px;stroke-width:2.2}
 }
 @media (max-width:370px){.series{display:none}.top{gap:0}}
+/* header: the title never runs under the round buttons (2026-12-02 ロシア語・320px で重なり). Every header button taps as a
+   44×44 square (an invisible ::after, buttons spaced 44 px apart); on phones the title shrinks with the width (clamp) and,
+   if it still does not fit, wraps to two balanced lines inside the header instead of sliding under the buttons.
+   Checked by sudoku/tools/header-check.js (6 phone widths + PC × 14 languages, also すぴーど数独 and さんすうクロス). */
+.top .ib::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+.top .ib{margin-inline-start:8px}
+.brand{gap:2px}
+.logo{min-width:0;max-width:100%;text-align:start}
+.logo b{min-width:0}
+@media (max-width:520px){
+  .top{gap:0}
+  .top .ib,.top .homebtn{width:38px;height:38px}.top .homebtn svg{width:24px;height:24px}
+  .logo{font-size:clamp(14px,4.4vw,17px);gap:5px}.logo .mk{width:clamp(18px,5.6vw,22px);height:clamp(18px,5.6vw,22px)}
+  .logo b{white-space:normal;text-wrap:balance;line-height:1.08;overflow-wrap:anywhere}
+  .brand{line-height:1.05}
+  .series{overflow:hidden;text-overflow:ellipsis;max-width:100%}
+}
 @media (min-width:861px){
   .intro{grid-template-columns:300px 1fr;gap:22px}
   .intro dl{font-size:16px;gap:10px 14px}
