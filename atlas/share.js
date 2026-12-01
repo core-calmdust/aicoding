@@ -8,6 +8,10 @@
    Above them, a row of the social sites (X, LINE, Threads, Bluesky, Facebook, …: which ones depends on the language), each opening
    that site's post page with the text and the link (2026-12-01).
    Pictures inside SVG (avatars, prizes) are inlined as data URIs first, since an SVG drawn as an image loads nothing outside.
+   The link (2026-12-01, workers/atlas-share/): once CFG below holds the Worker's address and the Turnstile site key, the card
+   drawn here is also sent to the Worker, which keeps it 30 days and gives back a link whose preview is this very card
+   (…workers.dev/r/<game>/<id>). Until that answer comes, or when it fails (the free plan's 1,000 a day used up, no network),
+   the link stays the game's own page, atlas/s/<id>.html, with the game's picture. With CFG empty nothing is sent.
    Contract: AtlasShare.init(ctx) — ctx: { lang(), t(key), toast(s), avatar(size) → svg, name(), url(path) }
              AtlasShare.open(o) — o: { color, pic (an image URL), items ([svg, rarity label]), game, head, sub, tag, path }
              AtlasShare.btn() → the share button's HTML (a small pill, class .shbtn)   · AtlasShare.TX */
@@ -34,6 +38,8 @@
   const btn = () => `<button type="button" class="shbtn">${ICON}<span>${X('btn')}</span></button>`;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const FONT = '"Zen Maru Gothic","Noto Sans Devanagari","Noto Sans Arabic",system-ui,sans-serif';
+  // The share-card Worker (workers/atlas-share/README.md): its address and the Turnstile site key. Both empty = off.
+  const CFG = { api: 'https://atlas-share.boardgameatlas.workers.dev', sitekey: '0x4AAAAAAGbIvb3sJlR1Bw9X' };   // (2026-12-01: on; empty both to stop sending)
 
   // ---- pictures ----
   const load = src => new Promise((res, rej) => { const im = new Image(); im.decoding = 'async'; im.onload = () => res(im); im.onerror = rej; im.src = src; });
@@ -89,7 +95,7 @@
     if (av) { g.save(); g.beginPath(); g.arc(ax + 42, ay + 42, 42, 0, 7); g.closePath(); g.fillStyle = '#efe6d2'; g.fill(); g.clip(); g.drawImage(av, ax, ay, 84, 84); g.restore(); }
     g.fillStyle = '#2b2b33'; g.textAlign = 'left'; fit(g, nm, 260, 32, 700); g.fillText(nm, ax + (av ? 100 : 0), ay + 54);
     // the site
-    const brand = (C.t && C.t('title')) || '世界のボドゲ大百科', url = C.url(o.path || '').replace(/^https?:\/\//, '').replace(/#.*$/, '');
+    const brand = (C.t && C.t('title')) || '世界のボドゲ大百科', url = C.url('').replace(/^https?:\/\//, '').replace(/#.*$/, '');   // the site (the link itself may be a game's page, atlas/s/<id>.html)
     g.textAlign = 'right'; g.fillStyle = '#3b8a5f'; g.font = `900 30px ${FONT}`; g.fillText(brand, W - 84, H - 66); const bw = g.measureText(brand).width;
     g.textAlign = 'left'; g.fillStyle = '#a39a86'; fit(g, url, W - 84 - bw - 40 - 84, 22, 700); g.fillText(url, 84, H - 68);
     return cv;
@@ -126,7 +132,7 @@
   const snsRow = () => (SNSBY[L()] || SNSBY._).split(' ').map(k => { const [n, c, d] = SNS[k]; return `<a class="shsn" data-s="${k}" href="#" target="_blank" rel="noopener noreferrer" style="--c:${c}" title="${n}" aria-label="${n}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg></a>`; }).join('');
   // ---- the sheet ----
   let ov = null, blob = null, text = '', link = '';
-  const close = () => { if (ov) ov.classList.remove('on'); };
+  const close = () => { if (ov) ov.classList.remove('on'); seq++; };
   function sheet() {
     if (ov) return ov;
     ov = document.createElement('div'); ov.className = 'shov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); document.body.appendChild(ov);
@@ -134,17 +140,43 @@
     addEventListener('keydown', e => { if (e.key === 'Escape' && ov.classList.contains('on')) close(); });
     return ov;
   }
+  // ---- the card's own link (the Worker) ----
+  let seq = 0, tsP = null;
+  const tsLoad = () => tsP || (tsP = new Promise((res, rej) => { if (window.turnstile) return res(window.turnstile);
+    const sc = document.createElement('script'); sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; sc.async = true;
+    sc.onload = () => window.turnstile ? res(window.turnstile) : rej(); sc.onerror = () => { tsP = null; rej(); }; document.head.appendChild(sc); }));
+  // A Turnstile token: shown only if Cloudflare wants the player to tick a box (appearance interaction-only), in the sheet's last row.
+  const tsToken = box => tsLoad().then(ts => new Promise((res, rej) => { let id = null;
+    const done = f => v => { box.classList.remove('on'); try { if (id != null) ts.remove(id); } catch (e) {} f(v); };
+    id = ts.render(box, { sitekey: CFG.sitekey, action: 'share', appearance: 'interaction-only', language: L() === 'zh' ? 'zh-cn' : L() === 'zh-TW' ? 'zh-tw' : L(),
+      'before-interactive-callback': () => box.classList.add('on'), 'after-interactive-callback': () => box.classList.remove('on'),
+      callback: done(res), 'error-callback': done(rej), 'expired-callback': done(rej), 'timeout-callback': done(rej) }); }));
+  const jpg = (cv, q) => new Promise(r => cv.toBlob(r, 'image/jpeg', q));
+  async function send(cv, o, el, my) {
+    const box = el.querySelector('.shts'), m = /^#games\/([\w-]+)$/.exec(o.path || '');
+    let b = await jpg(cv, .86); if (b && b.size > 290 * 1024) b = await jpg(cv, .7); if (!b || b.size > 290 * 1024 || my !== seq) return null;
+    const tok = await tsToken(box); if (my !== seq) return null;
+    const brand = (C.t && C.t('title')) || '世界のボドゲ大百科';
+    const meta = { g: m ? m[1] : 'atlas', l: L(), t: `${o.game ? o.game + ' — ' : ''}${o.head || ''}`, d: [o.tag, o.sub, brand].filter(Boolean).join(' · '), n: (C.name && C.name()) || '' };
+    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 15000);
+    try {
+      const r = await fetch(CFG.api.replace(/\/$/, '') + '/up', { method: 'POST', body: b, signal: ac.signal, headers: { 'content-type': b.type, 'x-turnstile': tok, 'x-share-meta': encodeURIComponent(JSON.stringify(meta)) } });
+      if (!r.ok) return null; const d = await r.json(); return d && typeof d.url === 'string' && d.url.startsWith(CFG.api.replace(/\/$/, '') + '/r/') ? d.url : null;
+    } finally { clearTimeout(tm); }
+  }
   async function open(o) {
     const el = sheet(), file = () => new File([blob], 'boardgame-atlas.png', { type: 'image/png' });
     const brand = (C.t && C.t('title')) || '世界のボドゲ大百科';
     link = C.url(o.path || ''); text = `${o.game ? o.game + ' — ' : ''}${o.head}${o.sub ? ' (' + o.sub + ')' : ''} #${brand.replace(/[\s・]+/g, '')}`;
-    el.innerHTML = `<div class="shp"><div class="shh"><b>${esc(X('h'))}</b><button type="button" class="shx" aria-label="×">×</button></div><div class="shimg"><span class="shld"></span></div><div class="shsns" role="group" aria-label="${esc(X('sns'))}">${snsRow()}</div><div class="sha"></div></div>`;
+    el.innerHTML = `<div class="shp"><div class="shh"><b>${esc(X('h'))}</b><button type="button" class="shx" aria-label="×">×</button></div><div class="shimg"><span class="shld"></span></div><div class="shsns" role="group" aria-label="${esc(X('sns'))}">${snsRow()}</div><div class="sha"></div>${CFG.api && CFG.sitekey ? '<div class="shts"></div>' : ''}</div>`;
     el.querySelector('.shx').onclick = close;
-    el.querySelectorAll('.shsn').forEach(a => { a.href = SNSURL[a.dataset.s](text, link); a.onclick = () => {   // (the tab opens by the link itself; on a PC the picture goes to the clipboard too, once it is drawn)
+    const hrefs = () => el.querySelectorAll('.shsn').forEach(a => { a.href = SNSURL[a.dataset.s](text, link); });
+    hrefs(); el.querySelectorAll('.shsn').forEach(a => { a.onclick = () => {   // (the tab opens by the link itself; on a PC the picture goes to the clipboard too, once it is drawn)
       if (blob && window.ClipboardItem && navigator.clipboard && navigator.clipboard.write && !matchMedia('(pointer: coarse)').matches) navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(() => C.toast && C.toast(X('snsT')), () => {}); }; }); requestAnimationFrame(() => el.classList.add('on'));
-    blob = null;
+    blob = null; const my = ++seq;
     let cv; try { cv = await draw(o); } catch (e) { close(); return; }
     blob = await new Promise(r => cv.toBlob(r, 'image/png')); if (!blob) { close(); return; }
+    if (CFG.api && CFG.sitekey) send(cv, o, el, my).then(u => { if (u && my === seq) { link = u; hrefs(); } }, () => {});   // (the card's own link, when the Worker answers)
     const im = new Image(); im.alt = text; im.src = URL.createObjectURL(blob); el.querySelector('.shimg').replaceChildren(im);
     let canFiles = false; try { canFiles = !!(navigator.canShare && navigator.canShare({ files: [file()] })); } catch (e) {}
     const coarse = matchMedia('(pointer: coarse)').matches, canCopy = !!(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write);

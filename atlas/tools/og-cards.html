@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>og cards — the link preview pictures of atlas/s/&lt;id&gt;.html</title>
+<!-- (2026-12-01 ユーザー「共有するときにサムネ？画像？みたいなのを出すことはできないですか」)
+     Draws each game's link preview picture (1200×630, images/atlas/og/<id>.jpg) in the look of the share card (atlas/share.js draw()):
+     the game's colour, soft dots, a white card, the game's picture, its name, one line, what there is to play, and the site's name.
+     Open this page from a local server (python3 -m http.server at the repo root → /atlas/tools/og-cards.html), wait for the fonts,
+     then press 保存 under a card (or ⬇ すべて) and put the files in images/atlas/og/. tools/og-pages.py then writes atlas/s/<id>.html.
+     A new game: add it to shared/atlas.js (with its picture in images/atlas/<id>.webp), make its card here, run og-pages.py. -->
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700;900&display=swap" rel="stylesheet">
+<style>body{margin:16px;font:14px system-ui;background:#eee}#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:16px}
+figure{margin:0}canvas{width:100%;border-radius:8px;box-shadow:0 2px 8px #0002}figcaption{display:flex;gap:8px;align-items:center;margin-top:4px}</style>
+</head><body>
+<p><button id="all">⬇ すべて</button> <span id="st">…</span></p>
+<div id="cards"></div>
+<script src="../../shared/atlas.js"></script>
+<script src="../i18n.js"></script>
+<script src="../gamelist-i18n.js"></script>
+<script>
+(function () {
+  'use strict';
+  const W = 1200, H = 630, FONT = '"Zen Maru Gothic",system-ui,sans-serif', T = (window.ATLAS_I18N || {}).ja || {};
+  const CHIP = [['ai', 'tag.ai'], ['online', 'tag.online'], ['lessons', 'tag.lessons', 'ls', ''], ['puzzles', 'tag.puzzles', 'pz', '問'], ['daily', 'tag.daily'], ['openings', 'tag.openings'], ['historical', 'tag.historical']];
+  function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function fit(g, s, w, px, wt) { let n = px; do { g.font = `${wt} ${n}px ${FONT}`; if (g.measureText(s).width <= w) break; n -= 2; } while (n > 14); return n; }
+  const load = src => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
+  function chips(gm) {   // what there is to play, as the games list's tags name it (four at most)
+    const tags = gm.tags || [], tot = gm.total || {};
+    return CHIP.filter(c => tags.includes(c[0])).map(c => (T[c[1]] || c[0]) + (c[2] && tot[c[2]] ? ' ' + tot[c[2]] + c[3] : '')).slice(0, 4);
+  }
+  async function card(gm) {
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d'), col = gm.color || '#2fa36b';
+    // the backdrop: as the share card
+    const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, col); bg.addColorStop(1, '#fff3d6'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.globalAlpha = .12; g.fillStyle = '#fff'; for (let y = 20; y < H; y += 44) for (let x = (y / 44 % 2) * 22 + 10; x < W; x += 44) { g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); } g.globalAlpha = 1;
+    g.save(); g.shadowColor = 'rgba(0,0,0,.22)'; g.shadowBlur = 30; g.shadowOffsetY = 10; rr(g, 40, 40, W - 80, H - 80, 36); g.fillStyle = '#fffdf7'; g.fill(); g.restore();
+    rr(g, 40, 40, W - 80, H - 80, 36); g.lineWidth = 4; g.strokeStyle = '#fff'; g.stroke();
+    const MID = 282, tx = 500, tw = W - 84 - tx;
+    // the game's picture, left
+    const pic = await load('../../images/atlas/' + gm.id + '.webp').catch(() => load('../../' + gm.icon).catch(() => null));
+    if (pic) { const s = 380, r = Math.min(s / pic.width, s / pic.height), w = pic.width * r, h = pic.height * r; g.drawImage(pic, 80 + (s - w) / 2, MID - s / 2 + (s - h) / 2, w, h); }
+    // the words, right: the English name, the name, one line, the chips — one block centred on MID
+    const nm = gm.name || {}, ja = nm.ja || gm.id, en = nm.en && nm.en !== ja ? nm.en : '', tl = T['tl.' + gm.id] || '', cs = chips(gm);
+    g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+    const rows = [en && ['#7a6f5c', en, 30, 700, 14], ['#2b2b33', ja, 92, 900, 18], tl && ['#6b6658', tl, 34, 700, 30]].filter(Boolean);
+    // the chips wrap onto a second row when they don't fit
+    g.font = `900 26px ${FONT}`; const cw = cs.map(s => g.measureText(s).width + 40), lines = [[]]; let lw = 0;
+    cw.forEach((w, i) => { if (lw && lw + w > tw) { lines.push([]); lw = 0; } lines[lines.length - 1].push(i); lw += w + 12; });
+    const chipH = cs.length ? lines.length * 50 + (lines.length - 1) * 12 : 0;
+    let y = Math.round(MID - (rows.reduce((a, r) => a + r[2] + r[4], 0) + chipH) / 2);
+    rows.forEach(([c, t, px, wt, gap]) => { g.fillStyle = c; fit(g, t, tw, px, wt); g.fillText(t, tx, y + Math.round(px * .88)); y += px + gap; });
+    lines.forEach(ln => { let x = tx; ln.forEach(i => { rr(g, x, y, cw[i], 50, 25); g.fillStyle = col; g.globalAlpha = .16; g.fill(); g.globalAlpha = 1; g.lineWidth = 2.5; g.strokeStyle = col; g.stroke();
+      g.fillStyle = '#3d3a33'; g.font = `900 26px ${FONT}`; g.fillText(cs[i], x + 20, y + 34); x += cw[i] + 12; }); y += 62; });
+    // the site, as the share card's footer
+    const brand = T.title || '世界のボドゲ大百科';
+    g.textAlign = 'right'; g.fillStyle = '#3b8a5f'; g.font = `900 30px ${FONT}`; g.fillText(brand, W - 84, H - 66);
+    g.textAlign = 'left'; g.fillStyle = '#a39a86'; g.font = `700 22px ${FONT}`; g.fillText('core-calmdust.github.io/aicoding/atlas/', 84, H - 68);
+    return cv;
+  }
+  const save = (cv, id) => { const a = document.createElement('a'); a.href = cv.toDataURL('image/jpeg', .86); a.download = id + '.jpg'; a.click(); };
+  window.OG = { card, chips, games: () => window.Atlas.GAMES };
+  (async () => {
+    try { await Promise.all(['900 60px', '700 30px'].map(f => document.fonts.load(`${f} "Zen Maru Gothic"`, '将棋あア'))); } catch (e) {}
+    const box = document.getElementById('cards'), done = [];
+    for (const gm of Atlas.GAMES) { const cv = await card(gm), f = document.createElement('figure'), c = document.createElement('figcaption'), b = document.createElement('button');
+      b.textContent = '保存'; b.onclick = () => save(cv, gm.id); c.append(b, gm.id); f.append(cv, c); box.append(f); done.push([cv, gm.id]); }
+    document.getElementById('st').textContent = done.length + ' 枚'; document.getElementById('all').onclick = () => done.forEach(([cv, id]) => save(cv, id));
+    window.OG.ready = true;
+  })();
+})();
+</script>
+</body></html>

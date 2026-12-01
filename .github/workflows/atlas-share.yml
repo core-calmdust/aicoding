@@ -1,0 +1,48 @@
+# 世界のボドゲ大百科：結果ごとのシェア画像の Worker（workers/atlas-share/）を Cloudflare にデプロイする。
+# 必要な設定（GitHub のリポジトリ Settings → Secrets and variables → Actions）。そろうまでは何もしない。
+#   Secrets:   CLOUDFLARE_API_TOKEN（テンプレート「Edit Cloudflare Workers」）・CLOUDFLARE_ACCOUNT_ID・TURNSTILE_SECRET
+#   Variables: ATLAS_SHARE_KV_ID（Cloudflare で作った KV「atlas-share」の ID）
+name: atlas-share worker
+on:
+  push:
+    branches: [main]
+    paths: ['workers/atlas-share/**', '.github/workflows/atlas-share.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: atlas-share
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 設定がそろっているか
+        id: cfg
+        env:
+          T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          A: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          S: ${{ secrets.TURNSTILE_SECRET }}
+          K: ${{ vars.ATLAS_SHARE_KV_ID }}
+        run: |
+          if [ -n "$T" ] && [ -n "$A" ] && [ -n "$S" ] && [ -n "$K" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "::notice::Cloudflare の設定がまだないのでデプロイしません"; fi
+      - uses: actions/checkout@v4
+        if: steps.cfg.outputs.ok == '1'
+      - name: KV の ID を入れる
+        if: steps.cfg.outputs.ok == '1'
+        env:
+          K: ${{ vars.ATLAS_SHARE_KV_ID }}
+        run: |
+          [[ "$K" =~ ^[0-9a-f]{32}$ ]] || { echo "::error::ATLAS_SHARE_KV_ID は32文字の16進数"; exit 1; }
+          sed -i "s/REPLACE_WITH_KV_NAMESPACE_ID/$K/" workers/atlas-share/wrangler.toml
+      - uses: cloudflare/wrangler-action@v3
+        if: steps.cfg.outputs.ok == '1'
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: '4.170.0'
+          workingDirectory: workers/atlas-share
+          command: deploy
+          secrets: TURNSTILE_SECRET
+        env:
+          TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
