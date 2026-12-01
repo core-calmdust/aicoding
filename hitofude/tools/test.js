@@ -83,10 +83,11 @@ const grazeFree = P => { let md = Infinity; for (let i = 0; i < P.N; i++) for (l
   ok(Math.max(worst.e, worst.m, worst.h) < 200, `daily build time worst ${JSON.stringify(worst)} ms`);
   console.log(`  daily: ${made} built over ${DAYS} days · D avg e ${avg.e.toFixed(1)} m ${avg.m.toFixed(1)} h ${avg.h.toFixed(1)} · worst ms ${JSON.stringify(worst)} · deterministic ${same}`);
 }
-// ---- 5. the ink's colour themes (board.js PALETTES, 2026-12-02): every theme on every board — the 4 colours are far apart in hue
-//    (≥ 60° between neighbours on average; the stroke really changes colour), the line stays visible (light boards: the darker edge
-//    ≥ 3:1 against the board; night: the ink ≥ 3:1), no sudden jumps inside a stretch except at the turns, two stages in a row
-//    never share a theme, the three daily puzzles have three themes
+// ---- 5. the ink's colour themes (board.js PALETTES, 2026-12-02): every theme on every board — the whole line is one colour that
+//    glides through the theme's 4 colours with the progress. The 4 colours clearly differ (OKLab ΔE ≥ 0.1), the line stays visible
+//    all along the glide and the clear's run round the theme (light boards: the darker edge ≥ 4.5:1 against the board; night: the ink
+//    ≥ 4.5:1), the glide never passes through grey (OKLCH chroma ≥ 0.07) and has no jumps (neighbouring samples ΔE ≤ 0.08), two
+//    stages in a row never share a theme, the three daily puzzles have three themes
 {
   global.window = global.window || {}; window.HitofudeEngine = H; global.performance = global.performance || { now: () => 0 };
   require('../board.js'); const B = window.HitoBoard;
@@ -94,24 +95,30 @@ const grazeFree = P => { let md = Infinity; for (let i = 0; i < P.N; i++) for (l
   const lum = c => .2126 * lin(c[0]) + .7152 * lin(c[1]) + .0722 * lin(c[2]);
   const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
   const hex = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
-  const minC = {}; let minD = 9;
+  const lab = c => { const [r, g, b] = c.map(lin), l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b), s2 = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b);
+    return [.2104542553 * l + .793617785 * m - .0040720468 * s2, 1.9779984951 * l - 2.428592205 * m + .4505937099 * s2, .0259040371 * l + .7827717662 * m - .808675766 * s2]; };
+  const dE = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const minC = {}; let minD = 9, minChroma = 9, maxStep = 0;
   for (const th in B.THEMES) { const T = B.THEMES[th], bg = hex(T.bg); minC[th] = 99;
-    for (let k = 0; k < B.PALETTES.length; k++) { const L = B.journey(th, k);
-      L.forEach(c => { minC[th] = Math.min(minC[th], T.dark ? cr(c, bg) : cr(B.edgeOf(c), bg)); });
-      // the four colours as shown (the middle of each stretch) are clearly different from one another (OKLab ΔE ≥ 0.1)
-      const lab = c => { const [r, g, b] = c.map(lin), l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b), s2 = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b);
-        return [.2104542553 * l + .793617785 * m - .0040720468 * s2, 1.9779984951 * l - 2.428592205 * m + .4505937099 * s2, .0259040371 * l + .7827717662 * m - .808675766 * s2]; };
-      const mids = [8, 24, 40, 56].map(i => lab(L[i])); let dmin = 9; for (let i = 1; i < 4; i++) dmin = Math.min(dmin, Math.hypot(mids[i][0] - mids[i - 1][0], mids[i][1] - mids[i - 1][1], mids[i][2] - mids[i - 1][2]));
+    for (let k = 0; k < B.PALETTES.length; k++) { const L = B.journey(th, k), O = B.loop(th, k), S4 = B.stops(th, k).map(lab);
+      L.concat(O).forEach(c => { minC[th] = Math.min(minC[th], T.dark ? cr(c, bg) : cr(B.edgeOf(c), bg)); });
+      let dmin = 9; for (let i = 1; i < 4; i++) dmin = Math.min(dmin, dE(S4[i], S4[i - 1]));
       ok(dmin >= .1, `theme ${B.PALETTES[k].k} on ${th}: the four colours clearly differ (ΔE ${dmin.toFixed(3)})`);
       minD = Math.min(minD, dmin);
+      let cmin = 9, step = 0; [L, O].forEach(J => J.forEach((c, i) => { const q = lab(c); cmin = Math.min(cmin, Math.hypot(q[1], q[2])); if (i) step = Math.max(step, dE(q, lab(J[i - 1]))); }));
+      ok(cmin >= .07, `theme ${B.PALETTES[k].k} on ${th}: the glide never turns grey (chroma ≥ ${cmin.toFixed(3)})`);
+      ok(step <= .08, `theme ${B.PALETTES[k].k} on ${th}: the glide is smooth (largest step ΔE ${step.toFixed(3)})`);
+      minChroma = Math.min(minChroma, cmin); maxStep = Math.max(maxStep, step);
+      // the first and the last sample are the theme's first and last colour
+      ok(dE(lab(L[0]), S4[0]) < .005 && dE(lab(L[64]), S4[3]) < .005, `theme ${B.PALETTES[k].k} on ${th}: starts and ends on the theme's colours`);
     }
-    ok(minC[th] >= 3, `colour themes on ${th}: line ≥ 3:1 against the board (${minC[th].toFixed(2)})`);
+    ok(minC[th] >= 4.5, `colour themes on ${th}: line ≥ 4.5:1 against the board (${minC[th].toFixed(2)})`);
   }
   let same = 0; for (let g = 1; g < 480; g++) if (B.palOfStage(g) === B.palOfStage(g - 1)) same++;
   ok(same === 0, 'two stages in a row never share a colour theme');
   const used = new Set(); for (let g = 0; g < 480; g++) used.add(B.palOfStage(g)); ok(used.size === B.PALETTES.length, 'every colour theme is used by the stages');
   let dd = 0; for (let k = 0; k < 60; k++) { const d = '2026-12-' + String(1 + k % 28).padStart(2, '0') + k; const a = ['e', 'm', 'h'].map(t => B.palOfDaily(d, t)); if (new Set(a).size === 3) dd++; } ok(dd === 60, 'the three daily puzzles have three colour themes');
-  console.log('  colour themes: ' + B.PALETTES.length + ' · line contrast ' + Object.entries(minC).map(([k, v]) => k + ' ' + v.toFixed(2)).join(' · ') + ' · nearest two colours ΔE ' + minD.toFixed(3));
+  console.log('  colour themes: ' + B.PALETTES.length + ' · line contrast ' + Object.entries(minC).map(([k, v]) => k + ' ' + v.toFixed(2)).join(' · ') + ' · nearest two colours ΔE ' + minD.toFixed(3) + ' · glide chroma ≥ ' + minChroma.toFixed(3) + ' · largest step ΔE ' + maxStep.toFixed(3));
 }
 // ---- 4. hints from half-drawn positions
 {

@@ -406,7 +406,7 @@ let timerI = 0;
 function ensureBoard() {
   if (board) return board;
   board = HB.create($('#board'), {
-    theme: DB.theme, sound: SND, haptics: () => DB.vib, dye: /[?&]dye=whole\b/.test(location.search) ? 'whole' : 'trail',
+    theme: DB.theme, sound: SND, haptics: () => DB.vib,
     onStart: () => { if (G && !G.running && !G.done) startTimer(); hideTip(); },
     onMove: (st, ev) => { if (!G) return; if (ev.type === 'back' || ev.type === 'reset') { G.undos++; $('#cUndo').classList.remove('pulse'); } if (ev.type === 'line') $('#cUndo').classList.remove('pulse'); if (ev.type === 'miss') tip(t('g.miss')); saveCur(); updCtl(); },
     onDead: () => { if (!G) return; G.dead++; tip(t('g.dead')); $('#cUndo').classList.add('pulse'); },
@@ -433,7 +433,7 @@ function hideTip() { $('#pToast').classList.remove('on'); }
 // stage, so a new theme is noticed (2026-12-02 ユーザー「ステージによってテーマが変わる感じ」)
 function showPal(k) {
   const el = $('#pPal'); if (!el) return;
-  const c = HB.journey(DB.theme, k), sw = [0, 16, 32, 48].map(i => `rgb(${c[i].map(v => Math.round(v)).join(',')})`);
+  const c = HB.stops(DB.theme, k), sw = [0, 1, 2, 3].map(i => `rgb(${c[i].map(v => Math.round(v)).join(',')})`);
   el.innerHTML = `<i style="background:linear-gradient(90deg,${sw[0]} 0 25%,${sw[1]} 25% 50%,${sw[2]} 50% 75%,${sw[3]} 75%)"></i><span>${esc(t('pal.' + HB.PALETTES[k].k))}</span>`;
   el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
 }

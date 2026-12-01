@@ -9,19 +9,21 @@ canvas{display:block;width:240px;height:60px;background:#f6f8f7;border-radius:6p
 .ok{color:#1d8a4a;font-weight:700}.ng{color:#c33;font-weight:700}
 </style></head><body>
 <h1>ひとふでライン — 音テーマ（ステージの色テーマと対）</h1>
-<p>各テーマの「なぞり（12本）」「クリア」を鳴らせます。「検査」は音を出さずに描画して、1打のスペクトルの山が基音の整数倍だけか（非整数倍音＝濁りがないか）と、なぞり12本の音量（RMS）を測ります。</p>
-<p><button id="all">全テーマを順に鳴らす</button> <button id="check">検査</button> <span id="sum"></span></p>
-<table><thead><tr><th>#</th><th>テーマ</th><th>調・音階</th><th>試聴</th><th>1打のスペクトル</th><th>非整数の山</th><th>音量</th></tr></thead><tbody id="rows"></tbody></table>
+<p>各テーマの「なぞり（12本）」「クリア（テーマごとのテンション入りの和音）」「節目（色の変わり目のチャイム）」を鳴らせます。和音の検査は、スペクトルの山がどれかの和音の音の整数倍か、和音の音量（RMS）の幅が 0.3 dB 以内かを見ます。「検査」は音を出さずに描画して、1打のスペクトルの山が基音の整数倍だけか（非整数倍音＝濁りがないか）と、なぞり12本の音量（RMS）を測ります。</p>
+<p><button id="all">全テーマを順に鳴らす</button> <button id="chords">クリアの和音を順に鳴らす</button> <button id="check">検査</button> <span id="sum"></span></p>
+<table><thead><tr><th>#</th><th>テーマ</th><th>調・音階</th><th>クリアの和音</th><th>試聴</th><th>1打のスペクトル</th><th>非整数の山</th><th>音量</th><th>和音の非整数の山</th><th>和音の音量</th></tr></thead><tbody id="rows"></tbody></table>
 <script src="../sound.js?v=dev"></script>
 <script>
 const S = window.HitoSound, T = S.themes, NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 const scName = t => t.sc.join() === '0,2,4,7,9' ? 'メジャー・ペンタ' : t.sc.join() === '0,3,5,7,10' ? 'マイナー・ペンタ' : 'ミクソリディアン・ペンタ';
-document.getElementById('rows').innerHTML = T.map((t, i) => `<tr><td>${i}</td><td>${t.k}</td><td>${NAMES[t.root % 12]} ${scName(t)}</td><td><button data-p="${i}">なぞり</button> <button data-c="${i}">クリア</button></td><td><canvas id="sp${i}" width="480" height="120"></canvas></td><td id="h${i}">—</td><td id="l${i}">—</td></tr>`).join('');
+document.getElementById('rows').innerHTML = T.map((t, i) => `<tr><td>${i}</td><td>${t.k}</td><td>${NAMES[t.root % 12]} ${scName(t)}</td><td>${NAMES[t.root % 12]}${t.chord}</td><td><button data-p="${i}">なぞり</button> <button data-c="${i}">クリア</button> <button data-s="${i}">節目</button></td><td><canvas id="sp${i}" width="480" height="120"></canvas></td><td id="h${i}">—</td><td id="l${i}">—</td><td id="ch${i}">—</td><td id="cl${i}">—</td></tr>`).join('');
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function playStroke(i) { S.unlock(); S.setTheme(i); S.start(); for (let k = 0; k < 12; k++) { await wait(230); S.line(k, 12); } }
 async function playClear(i) { S.unlock(); S.setTheme(i); S.clear(12); }
 document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => playStroke(+b.dataset.p));
 document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => playClear(+b.dataset.c));
+document.querySelectorAll('[data-s]').forEach(b => b.onclick = async () => { S.unlock(); S.setTheme(+b.dataset.s); S.shift(1); await wait(700); S.shift(2); });
+document.getElementById('chords').onclick = async () => { for (let i = 0; i < T.length; i++) { playClear(i); await wait(1300); } };
 document.getElementById('all').onclick = async () => { for (let i = 0; i < T.length; i++) { await playStroke(i); await wait(400); playClear(i); await wait(1400); } };
 // a plain DFT magnitude over 0–8 kHz (enough for the partials that matter: up to the 4th harmonic of the highest note)
 function spectrum(x, sr, n = 16384) {
@@ -45,14 +47,21 @@ window.runCheck = async () => {
     for (let h = 1; h * n.f0 < 8000; h++) { const x = h * n.f0 / 8000 * 480; c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(x, 0, 1, 120); }
     const st = await S.render(i, 'stroke'); let e = 0; for (const v of st.data) e += v * v; const db = 10 * Math.log10(e / st.data.length + 1e-12);
     document.getElementById('h' + i).innerHTML = bad.length ? `<span class="ng">${bad.length}（${bad.slice(0, 3).map(p => p.f.toFixed(0) + 'Hz').join(', ')}）</span>` : '<span class="ok">0</span>';
-    res.push({ k: T[i].k, peaks: P.length, inharmonic: bad.length, db });
+    // the clear chord (and the chime): every peak a whole-number harmonic of one of its notes
+    let cbad = 0; for (const what of ['clear', 'chime']) { const c = await S.render(i, what), sp = spectrum(c.data.subarray(441 + (what === 'clear' ? 8000 : 4000)), c.sr), CP = peaks(sp.mag, sp.df);
+      cbad += CP.filter(p => !c.notes.some(f => { const r = p.f / f; return Math.round(r) >= 1 && Math.abs(r - Math.round(r)) * f <= sp.df * 2.5; })).length;
+      if (what === 'clear') { let e2 = 0; for (const v of c.data) e2 += v * v; var cdb = 10 * Math.log10(e2 / c.data.length + 1e-12); } }
+    document.getElementById('ch' + i).innerHTML = cbad ? `<span class="ng">${cbad}</span>` : '<span class="ok">0</span>';
+    res.push({ k: T[i].k, peaks: P.length, inharmonic: bad.length, db, chordBad: cbad, cdb });
+    worst = Math.max(worst, cbad);
     worst = Math.max(worst, bad.length);
   }
   const dbs = res.map(r => r.db), mean = dbs.reduce((a, b) => a + b, 0) / dbs.length;
   res.forEach((r, i) => { r.dev = r.db - mean; document.getElementById('l' + i).textContent = (r.dev >= 0 ? '+' : '') + r.dev.toFixed(1) + ' dB'; });
-  const spread = Math.max(...dbs) - Math.min(...dbs);
-  document.getElementById('sum').innerHTML = `非整数の山：${worst ? '<span class="ng">あり</span>' : '<span class="ok">なし</span>'}・音量の幅 ${spread.toFixed(1)} dB`;
-  return { res, spread };
+  const spread = Math.max(...dbs) - Math.min(...dbs), cdbs = res.map(r => r.cdb), cmean = cdbs.reduce((a, b) => a + b, 0) / cdbs.length, cspread = Math.max(...cdbs) - Math.min(...cdbs);
+  res.forEach((r, i) => { r.cdev = r.cdb - cmean; document.getElementById('cl' + i).textContent = (r.cdev >= 0 ? '+' : '') + r.cdev.toFixed(2) + ' dB'; });
+  document.getElementById('sum').innerHTML = `非整数の山：${worst ? '<span class="ng">あり</span>' : '<span class="ok">なし</span>'}・なぞりの音量の幅 ${spread.toFixed(2)} dB・和音の音量の幅 ${cspread.toFixed(2)} dB ${cspread <= 0.3 ? '<span class="ok">OK</span>' : '<span class="ng">NG</span>'}`;
+  return { res, spread, cspread };
 };
 document.getElementById('check').onclick = () => window.runCheck();
 </script>
