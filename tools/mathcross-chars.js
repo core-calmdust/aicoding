@@ -1,9 +1,9 @@
-/* さんすうクロス — render the characters to WebP (mathcross/chars/img/<id>.webp, 320px) and a contact sheet (claude/mathcross-chars-sheet.webp).
+/* さんすうクロス — render the characters to WebP (shared/chars/img/<id>.webp, 320px) and a contact sheet (claude/mathcross-chars-sheet.webp).
    node tools/mathcross-chars.js [id,id,…]   (needs playwright + sharp; three.js from atlas/vendor) */
 const fs = require('fs'), path = require('path');
 let chromium; try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/npm-tools/node_modules/playwright')); }
 let sharp; try { sharp = require('sharp'); } catch (e) { sharp = require('/opt/npm-tools/node_modules/sharp'); }
-const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'mathcross', 'chars', 'img'); fs.mkdirSync(OUT, { recursive: true });
+const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'shared', 'chars', 'img'); fs.mkdirSync(OUT, { recursive: true });
 const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.webp': 'image/webp', '.png': 'image/png', '.json': 'application/json' };
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -29,7 +29,7 @@ const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.webp': '
   }
   await browser.close();
   // contact sheet with rarity bands
-  const R = require(path.join(ROOT, 'mathcross', 'chars', 'roster.js'));
+  const R = require(path.join(ROOT, 'shared', 'chars', 'roster.js'));
   const list = R.filter(d => !/-b$/.test(d.id)).filter(d => fs.existsSync(path.join(OUT, d.id + '.webp'))).map((d, i) => Object.assign({ i }, d)).sort((a, b) => a.r - b.r || a.i - b.i), C = 10, cell = 180, rows = Math.ceil(list.length / C);
   const bg = ['#f3efe6', '#e6f0fb', '#f0e8fb', '#fff2d0', '#ffe6f4'];
   const comps = [];
