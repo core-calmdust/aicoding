@@ -39,13 +39,13 @@
 
   <!-- home -->
   <main id="home" class="view">
-    <div class="hgrid">
-      <section class="card daily" id="dailyCard"></section>
-      <section class="card stages" id="stageCard"></section>
-      <section class="card free" id="freeCard"></section>
-      <section class="card ta" id="taCard"></section>
-      <section class="card cal" id="calCard"></section>
-    </div>
+    <section class="card hero" id="hero"></section>
+    <nav class="htabs" id="htabs"></nav>
+    <div class="hpanel two" data-p="daily"><section class="card daily" id="dailyCard"></section><section class="card cal" id="calCard"></section></div>
+    <div class="hpanel two" data-p="book"><section class="card stages" id="stageCard"></section><section class="card mural-card" id="muralCard"></section></div>
+    <div class="hpanel two" data-p="free"><section class="card free" id="freeCard"></section><section class="card ta" id="taCard"></section></div>
+    <div class="hpanel" data-p="rec"><section class="card reccard" id="recCard"></section></div>
+    <div class="hpanel" data-p="me"><section class="card" id="meCard"></section></div>
   </main>
 
   <!-- play -->
@@ -56,7 +56,7 @@
       <button class="pb clock" id="pClock" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 3h5"/></svg><span id="pTime">0:00</span></button>
     </div>
     <div class="pwrap">
-      <div class="bwrap" id="bwrap"><div class="board" id="board" role="grid"></div><div class="pausecv" id="pauseCv" hidden><button type="button" id="pResume"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><span data-i18n="resume"></span></button></div></div>
+      <div class="bwrap" id="bwrap"><div class="bcam" id="bcam"><div class="board" id="board" role="grid"></div><div class="fxl" id="fxl"></div></div><div class="zoomc" id="zoomc"><button type="button" id="zOut" data-i18n-title="zoomOut"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><button type="button" id="zIn" data-i18n-title="zoomIn"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button><button type="button" id="zFit" data-i18n-title="zoomFit"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div><div class="pausecv" id="pauseCv" hidden><button type="button" id="pResume"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><span data-i18n="resume"></span></button></div></div>
       <div class="side" id="side">
         <div class="pinfo"><span id="pLeft"></span><span id="pMsg" class="pmsg"></span></div>
         <div class="tools" id="tools">
