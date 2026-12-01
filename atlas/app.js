@@ -328,6 +328,8 @@
     if (pr.p3 && pr.p3.n) tiles.push([t('rec.m.t3d'), t('rec.wins', { n: pr.p3.w + (pr.p3.sw || 0) }), pr.p3.best ? t('rec.bestLv', { n: pr.p3.best }) : '']);
     const achs = ACH.filter(a => a.gid === g.id).sort((a, b) => (b.done - a.done) || (a.done ? b.tier - a.tier : (b.have / b.need) - (a.have / a.need)));
     const ad = achs.filter(a => a.done).length;
+    // もうすぐ達成 (2026-12-01): the game's three nearest to done among those begun, one per series (3D盤で10勝 — not 10 · 50 · 100 together), above the full list
+    const nk = new Set(), near = achs.filter(a => !a.done && a.have > 0).sort((a, b) => (b.have / b.need) - (a.have / a.need)).filter(a => !nk.has(a.key) && nk.add(a.key)).slice(0, 3);
     // three tabs along the bottom: 戦績 (the games) · あそびの記録 (progress) · 実績 (achievements) — only those with something to show
     const tabs = [['rec', '🏆', t('rec.title'), versus], ['rt', '📈', t('bv.m.rated'), rtOn], ['play', '📊', t('rec.play'), tiles.length], ['ach', '🏅', t('tab.ach'), achs.length]].filter(x => x[3]);
     if (!tabs.some(x => x[0] === recTab)) recTab = tabs.length ? tabs[0][0] : 'rec';
@@ -347,7 +349,7 @@
       : `<div class="rempty card"><span>🏆</span><p>${esc(t('rec.none'))}</p></div>`;
     const body = recTab === 'rec' ? recHtml : recTab === 'rt' ? rtHtml(g, resChip, dt)
       : recTab === 'play' ? `<div class="rtiles">${tiles.map(([k, v, s2]) => `<div class="card rt"><small>${esc(k)}</small><b>${esc(String(v))}</b><span>${esc(String(s2 || ''))}</span></div>`).join('')}</div>`
-      : `<div class="rachs"><b>${ad}</b> / ${achs.length}<span class="bar"><i style="width:${achs.length ? ad / achs.length * 100 : 0}%;--c:var(--mint)"></i></span></div><div class="rach">${achs.map(achHtml).join('')}</div>`;
+      : `<div class="rachs"><b>${ad}</b> / ${achs.length}<span class="bar"><i style="width:${achs.length ? ad / achs.length * 100 : 0}%;--c:var(--mint)"></i></span></div>${near.length ? `<h4>${esc(t('ach.near'))}</h4><div class="rach rnear">${near.map(a => achHtml(a, 1)).join('')}</div><h4>${esc(t('ach.all'))}</h4>` : ''}<div class="rach">${achs.filter(a => !near.includes(a)).map(a => achHtml(a, 1)).join('')}</div>`;
     ov.innerHTML = `<div class="recp" style="--c:${g.color}">
       <div class="rhd">${g3(g)}<div class="rtt"><small>${esc(t('rec.title'))}</small><h3>${esc(gname(g))}</h3></div><button type="button" class="rx" aria-label="${esc(t('bv.close'))}">×</button></div>
       <div class="rbd">${body}</div>

@@ -2776,7 +2776,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   mo = new MutationObserver(sync); mo.observe(document.body, { childList: true }); sync(); window.__pgState = sync; })();
 </script>
 <script src="museum/mu-games.js?v=3"></script>
-<script src="app.js?v=537"></script>
+<script src="app.js?v=538"></script>
 <script src="../shared/praline-badge.js?v=9" data-portal defer></script>
 <script>/* the portal's offline cache (sw.js) */ if ('serviceWorker' in navigator) addEventListener('load', () => setTimeout(() => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => { if (r.active) r.active.postMessage({ type: 'warm', urls: performance.getEntriesByType('resource').map(x => x.name).filter(u => u.startsWith(location.origin) && /[?&]v=/.test(u)) }); }).catch(() => {}), 3000), { once: true });</script>
 </body>
