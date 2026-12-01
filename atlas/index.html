@@ -803,7 +803,7 @@ html.skdark .hub{box-shadow:0 6px 0 #c9b48a,0 18px 30px -16px rgba(0,0,0,.6)}
   .recent[hidden]{display:none}
   .rch{flex:none;margin:0;display:flex;align-items:center;gap:7px;font:700 14.5px var(--round);color:var(--ink2);white-space:nowrap}
   .rch svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;opacity:.65}
-  .rcl{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:8px;height:48px;overflow:hidden}   /* (as many whole chips as fit on one line; the rest wrap out of sight) */
+  .rcl{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:8px;height:54px;padding-block:3px;margin-block:-3px;overflow:hidden}   /* (as many whole chips as fit on one line; the rest wrap out of sight; 3px above and below so a hovered chip, lifted 2px, keeps its top line — 2026-12-01) */
   .rci{flex:none;display:flex;align-items:center;gap:6px;min-width:0;max-width:16em;height:48px;padding:3px 14px 3px 4px;border:2px solid var(--line);border-radius:99px;background:#fff;cursor:pointer;text-align:start;font:inherit;color:var(--ink);transition:transform .15s,border-color .15s}
   .rci:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--c) 45%,#fff)}
   .rci .art{flex:none;width:40px;height:40px;display:grid;place-items:center}
