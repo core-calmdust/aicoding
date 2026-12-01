@@ -398,3 +398,6 @@ body[data-theme=night] .segs button.on{color:#0d1017}
   .drule em{display:none}
   .achgrid{grid-template-columns:repeat(2,1fr)}
 }
+/* the progress light behind the board (board.js setTint): the colour of the ink's journey, brighter as the figure fills */
+.hf-tint{position:absolute;inset:-6%;pointer-events:none;opacity:0;transition:opacity .7s ease;will-change:opacity}
+@media (prefers-reduced-motion:reduce){.hf-tint{transition:none}}

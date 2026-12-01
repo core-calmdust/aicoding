@@ -48,8 +48,14 @@ const S = {
   set volume(v) { vol = v; if (out) out.gain.value = v; },
   unlock,
   start() { if (!on || !init()) return; const t = ctx.currentTime; mallet(midi(67), t, { gain: 0.2, decay: 0.6, bright: 0.06 }); touch(t, 1800, 0.04); },
-  line(k, n) { if (!on || !init()) return; const t = ctx.currentTime, m = noteOf(k, n); mallet(midi(m), t); touch(t, 2400 + (m - 72) * 60, 0.045); },
-  back(k, n) { if (!on || !init()) return; const t = ctx.currentTime, m = noteOf(k, n); mallet(midi(m - 12), t, { gain: 0.16, decay: 0.32, lp: 1600, bend: 0.94, bright: 0.02 }); },
+  // (2026-12-01) the sound follows the ink's journey: as the figure fills, the mallet opens up (brighter, a longer ring, more room)
+  // and past half way a soft octave below joins in — the same climb the colour makes
+  line(k, n) { if (!on || !init()) return; const t = ctx.currentTime, m = noteOf(k, n), p = n <= 1 ? 1 : k / (n - 1);
+    wet.gain.setTargetAtTime(0.18 + 0.12 * p, t, 0.08);
+    mallet(midi(m), t, { lp: 3600 + 3800 * p, bright: 0.08 + 0.1 * p, decay: 0.8 + 0.4 * p });
+    if (p > 0.5) mallet(midi(m - 12), t + 0.012, { gain: 0.12 * (p - 0.5) * 2, decay: 1 + 0.6 * p, lp: 2200, bright: 0.02 });
+    touch(t, 2400 + (m - 72) * 60, 0.045); },
+  back(k, n) { if (!on || !init()) return; const t = ctx.currentTime, m = noteOf(k, n); wet.gain.setTargetAtTime(0.18 + 0.12 * (n <= 1 ? 0 : k / (n - 1)), t, 0.08); mallet(midi(m - 12), t, { gain: 0.16, decay: 0.32, lp: 1600, bend: 0.94, bright: 0.02 }); },
   dead() { if (!on || !init()) return; const t = ctx.currentTime; mallet(midi(64), t, { gain: 0.15, decay: 0.5, lp: 1800 }); mallet(midi(60), t + 0.16, { gain: 0.15, decay: 0.7, lp: 1500 }); },
   hint() { if (!on || !init()) return; const t = ctx.currentTime; mallet(midi(84), t, { gain: 0.12, decay: 1.1 }); mallet(midi(91), t + 0.09, { gain: 0.08, decay: 1.2 }); },
   clear(n) {

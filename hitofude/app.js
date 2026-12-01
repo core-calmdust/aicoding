@@ -100,7 +100,7 @@ function renderLevels() {
       <span class="lvst">★ ${s}<small>/${n * 3}</small></span>${open ? '' : '<span class="lk"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>'}</button>`;
   }).join('');
   $$('#lvGrid .lv').forEach(b => { b.onclick = () => { const l = +b.dataset.l; if (!levelOpen(l)) { toastHome(t('h.locked', { n: l })); return; } openLevel(l); }; });
-  requestAnimationFrame(() => $$('#lvGrid .lv').forEach(b => { const l = +b.dataset.l, L = STAGES.levels[l]; const hand = L.s.filter(J => J.t), pick = hand.length ? hand.reduce((a, b2) => (b2.e.length > a.e.length ? b2 : a)) : L.s[L.s.length - 1]; HB.thumb(b.querySelector('canvas'), HE.parse(pick), DB.theme, { ink: clearedIn(l) / L.s.length, lw: .05 }); }));
+  requestAnimationFrame(() => $$('#lvGrid .lv').forEach(b => { const l = +b.dataset.l, L = STAGES.levels[l]; const hand = L.s.filter(J => J.t), pick = hand.length ? hand.reduce((a, b2) => (b2.e.length > a.e.length ? b2 : a)) : L.s[L.s.length - 1]; HB.thumb(b.querySelector('canvas'), HE.parse(pick), DB.theme, { ink: clearedIn(l) / L.s.length, lw: .05, level: l }); }));
 }
 let htT = 0;
 function toastHome(s) { const e = $('#homeToast'); e.textContent = s; e.classList.add('on'); clearTimeout(htT); htT = setTimeout(() => e.classList.remove('on'), 2200); }
@@ -247,7 +247,7 @@ function openLevel(l) {
   const g = $('#stGrid'); g.innerHTML = L.s.map((J, s) => { const r = rec(l, s), open = stageOpen(l, s);
     return `<button class="stt${r ? ' done' : ''}${open ? '' : ' lock'}${s === nextS ? ' next' : ''}${J.t ? ' hand' : ''}" data-s="${s}" style="--i:${s}"><canvas></canvas><span class="sno">${s + 1}</span><span class="sst">${r ? '★'.repeat(r.s) + '<em>' + '★'.repeat(3 - r.s) + '</em>' : ''}</span>${r && r.t ? `<span class="stm">${fmt(r.t)}</span>` : ''}${J.t ? `<span class="sname">${esc(t('shape.' + J.t))}</span>` : ''}</button>`; }).join('');
   $$('#stGrid .stt').forEach(b => { b.onclick = () => { const s = +b.dataset.s; if (!stageOpen(l, s)) { toastHome(t('h.slock')); return; } play(l, s); }; });
-  requestAnimationFrame(() => { $$('#stGrid .stt').forEach(b => { const s = +b.dataset.s; HB.thumb(b.querySelector('canvas'), HE.parse(L.s[s]), DB.theme, { ink: rec(l, s) ? 1 : 0, lw: .05 }); }); drawMap(l); });
+  requestAnimationFrame(() => { $$('#stGrid .stt').forEach(b => { const s = +b.dataset.s; HB.thumb(b.querySelector('canvas'), HE.parse(L.s[s]), DB.theme, { ink: rec(l, s) ? 1 : 0, lw: .05, level: l }); }); drawMap(l); });
 }
 function drawMap(l) {
   // one smooth stroke through the tile centres in order (rows snake left→right, right→left); inked to the last cleared stage
@@ -269,7 +269,7 @@ let timerI = 0;
 function ensureBoard() {
   if (board) return board;
   board = HB.create($('#board'), {
-    theme: DB.theme, sound: SND, haptics: () => DB.vib,
+    theme: DB.theme, sound: SND, haptics: () => DB.vib, dye: /[?&]dye=whole\b/.test(location.search) ? 'whole' : 'trail',
     onStart: () => { if (G && !G.running && !G.done) startTimer(); hideTip(); },
     onMove: (st, ev) => { if (!G) return; if (ev.type === 'back' || ev.type === 'reset') { G.undos++; $('#cUndo').classList.remove('pulse'); } if (ev.type === 'line') $('#cUndo').classList.remove('pulse'); if (ev.type === 'miss') tip(t('g.miss')); saveCur(); updCtl(); },
     onDead: () => { if (!G) return; G.dead++; tip(t('g.dead')); $('#cUndo').classList.add('pulse'); },
@@ -300,7 +300,7 @@ function setupPlay(P, head) {
   const r = []; if (P.rules.oneway) r.push('o'); if (P.rules.dbl) r.push('d'); if (P.rules.col) r.push('c');
   $('#pRule').innerHTML = r.map(x => `<span class="rtag r${x}">${RULE_IC[x]}${esc(t('rule.' + x + '.s'))}</span>`).join('');
   $('#pRule').hidden = !r.length;
-  G.bp = P; requestAnimationFrame(() => { if (G && G.bp === P) board.load(P); updCtl(); tick(); });
+  G.bp = P; board.setLevel(G.mode === 'stage' ? G.l : -1); requestAnimationFrame(() => { if (G && G.bp === P) board.load(P); updCtl(); tick(); });
   $('#pTime').textContent = '0:00';
   $('#cUndo').classList.remove('pulse');
   // a rule seen for the first time: a card that explains it
