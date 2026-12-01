@@ -512,6 +512,58 @@
   B.crystal = g => { vcRing(g, (a, phi) => new T.Color().setHSL(.52 + .12 * Math.sin(a * 2 + phi), .7, .82), { mat: { sheen: 0xffffff, sheenK: 1, rim: .6, glow: .1 } }); ring(g, M({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: .35, roughness: .6 }), .81, .012, .8); ring(g, M({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: .35, roughness: .6 }), .975, .012, .8); each(10, (a, i) => { const cr = mesh(new T.OctahedronGeometry(.5, 0), gemM(new T.Color().setHSL(.5 + i * .04, .75, .72).getHex(), { mat: { flatShading: true }, glow: .3, rim: .7 })); cr.scale.set(i % 2 ? .1 : .13, i % 2 ? .18 : .25, .08); cr.rotation.y = .5; const w = grp(cr); put(g, w, a, R0, .08); }); [[deg(68), .05], [deg(158), .045], [deg(-22), .05], [deg(248), .04], [deg(112), .03]].forEach(([a, sz]) => sparkleA(g, a, .97, sz)); };
   B.phoenix = g => { vcRing(g, a => new T.Color(0xff5a3a).lerp(new T.Color(0xffc040), (Math.sin(a * 2) + 1) / 2), { mat: { sheen: 0xfff0c0, sheenK: .8, glow: .1 } }); ring(g, goldFelt({ glow: .16 }), .805, .018, .8); const F = [[0xff7a3a, 0xe0502a], [0xffb03a, 0xff8020], [0xffe070, 0xffb040]]; each(18, (a, i) => { const [c, u] = F[i % 3], l = leaf(felt(c, u, { glow: .08 }), .15, .45); put(g, l, a, R0 + .02, .05, -.6); }); const cr = K.crown(goldFelt({ glow: .16 }), gemM(0xff4f3a), .5); cr.rotation.x = .1; cr.position.set(0, .82, .18); g.add(cr); [[deg(40), .055], [deg(140), .045], [deg(-30), .045], [deg(210), .04]].forEach(([a, sz]) => sparkleA(g, a, .97, sz)); };
 
+  /* ---------- 2026-12-01: the weekly event's limited frames (atlas/missions.js · ウィークリー: clear the week's three missions).
+     One a week in turn; each has seven of something round the ring — the seven days of the week. ---------- */
+  B.wkrainbow = g => {   // なないろウィーク: seven felt bands (one a day), a game piece on each
+    const C7 = [[0xff8f8f, 0xff6a80], [0xffb877, 0xff9450], [0xffe27a, 0xffbf40], [0x92e08a, 0x55bf78], [0x80cfff, 0x58a6f0], [0x9fa2ff, 0x7a78ea], [0xd4a0ff, 0xb07ae8]];
+    const c = i => PI / 2 - i * TAU / 7;
+    for (let i = 0; i < 7; i++) ring(g, felt(C7[i][0], C7[i][1]), R0, T0, SZ, TAU / 7 + .004, c(i) - TAU / 14 - .002);
+    const wt = soft(0xfffcf6, { under: 0xc9d6ff, uk: .5 }), bk = soft(0x2b2a33, { rough: .5, rim: .3, sheen: 0x9aa0c0, sheenK: .5 });
+    put(g, star(goldFelt({ glow: .2 }), .1), c(0), R0, .11);
+    const d = die(.19, 0xfffcf6, 0xff6f78, 5); put(g, d, c(1), R0 - .005, .08, .2); d.rotation.x = .2; d.rotation.y = .3;
+    putU(g, pawnP(soft(0xfffcf6, { under: 0x8a9ad8, uk: .6 }), .25), c(2), R0 - .03, .1);
+    blob(g, bk, [Math.cos(c(3)) * R0, Math.sin(c(3)) * R0, .08], [.085, .085, .05]);
+    const h = heart(felt(0xff6f86, 0xe0507a), .1); put(g, h, c(4), R0, .09, PI - c(4) + PI / 2);
+    const sp = K.shogiPiece('歩', 1, '#f6d690'); sp.geometry.center(); const sw = grp(sp); sw.scale.setScalar(.16); putU(g, sw, c(5), R0 - .01, .08, .2);
+    const rd = new T.Group(), p1 = K.puck(.5, .12, bk, .5), p2 = K.puck(.5, .12, wt, .5); p2.position.y = .12; rd.add(p1, p2); rd.rotation.x = PI / 2.4; const rw = grp(rd); rw.scale.setScalar(.19); put(g, rw, c(6), R0, .06);
+    [[deg(64), .045], [deg(165), .04], [deg(-15), .04], [deg(-115), .035]].forEach(([a, s]) => sparkleA(g, a, .975, s));
+  };
+  B.wkmoon = g => {      // つきよのウィーク: the moon's phases round a night ring, full moon on top
+    vcRing(g, a => new T.Color(0x2c3a78).lerp(new T.Color(0x5a4fae), (Math.sin(a + PI / 4) + 1) / 2), { mat: { sheen: 0xb8c8ff, sheenK: .7, rim: .4, glow: .04 } });
+    ring(g, goldFelt({ glow: .14 }), .806, .016, .8); ring(g, goldFelt({ glow: .14 }), .978, .013, .8);
+    const mm = () => felt(0xffe48a, 0xffb850, { glow: .14, sheen: 0xfff8d0, sheenK: .5 });
+    const c = i => PI / 2 - i * TAU / 7;
+    const full = new T.Group(); blob(full, mm(), [0, 0, 0], [.5, .5, .32]); full.scale.setScalar(.21); put(g, full, c(0), R0, .1);
+    [[1, 1.2], [2, .85], [3, .55], [4, .55], [5, .85], [6, 1.2]].forEach(([i, dd]) => {
+      const m = extr(crescentShape(dd, 1), mm(), .32, .16), w = grp(m), a = c(i);
+      w.scale.setScalar(.12); w.rotation.z = a + (i < 4 ? -PI / 2 : PI / 2); w.position.set(Math.cos(a) * R0, Math.sin(a) * R0, .09); g.add(w);
+    });
+    for (let i = 0; i < 7; i++) { const s = star(felt(0xfff3b0, 0xffd060, { glow: .16 }), .032, 4, .4); put(g, s, c(i) - TAU / 14, R0 + (i % 2 ? .02 : -.02), .08, i); }
+    for (let i = 0; i < 28; i++) dot(g, M({ color: 0xffffff, emissive: 0xfff6d0, emissiveIntensity: .9 }), i * 2.399, PI / 2 + ((i * 37) % 11 - 5) * .17, i % 5 ? .007 : .011);
+    [[deg(40), .045], [deg(140), .04], [deg(-60), .04], [deg(235), .035]].forEach(([a, s]) => sparkleA(g, a, .975, s));
+  };
+  B.wkmedal = g => {     // ウィークリーメダル: a laurel of seven leaves a side and a gold medal on a ribbon
+    ring(g, felt(0x4fc8b0, 0x2f9a98, { sheen: 0xd0fff0, sheenK: .4 }));
+    ring(g, goldFelt({ glow: .1 }), .806, .018, .8); ring(g, goldFelt({ glow: .1 }), .978, .015, .8);
+    const L = felt(0x2fa864, 0x1f7a50, { sheen: 0xc0ffd8, sheenK: .3 }), L2 = felt(0x56c06e, 0x2f9058);
+    [-1, 1].forEach(s => { for (let i = 0; i < 7; i++) { const a = PI / 2 + s * (.5 + i * .33); [-1, 1].forEach(k => { const l = leaf(i % 2 ? L : L2, .12, .5); put(g, l, a, R0 + k * .02, .05 + (k > 0) * .01, (k > 0 ? -.95 : -PI + .95) * -s + (s > 0 ? PI : 0)); }); } });
+    const md = new T.Group(), disc = K.puck(.5, .16, goldFelt({ glow: .12 }), .5); disc.rotation.x = PI / 2; md.add(disc);
+    const st = star(felt(0xfff6d0, 0xffd060, { glow: .2 }), .3, 5, .45); st.position.z = .14; md.add(st);
+    md.scale.setScalar(.23); md.position.set(0, .862, .16); g.add(md);
+    blob(g, goldFelt({ glow: .14 }), [0, -R0, .08], .035);
+    [[deg(30), .045], [deg(150), .045], [deg(-40), .04], [deg(220), .035]].forEach(([a, s]) => sparkleA(g, a, .975, s));
+  };
+  B.wkcalendar = g => {  // ウィークカレンダー: tiles 1 … 7 (the 6th blue, the 7th red, like a calendar's weekend) and a bow
+    ring(g, felt(0xffc9a0, 0xffa078));
+    ring(g, felt(0xff9ab0, 0xff7090), .806, .016, .8);
+    const fg = ['#5a6aa8', '#5a6aa8', '#5a6aa8', '#5a6aa8', '#5a6aa8', '#2f7fe0', '#e8455a'], bd = [0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xe6f2ff, 0xffe8ec];
+    const a0 = deg(150), step = -deg(240) / 6;
+    for (let i = 0; i < 7; i++) { const a = a0 + i * step, t = tile(i + 1, .19, bd[i], fg[i]); put(g, t, a, R0, .11, PI / 2 - a + (i % 2 ? .1 : -.1)); }
+    const b = bow(.8, 0xff7f9e, 0xff5f8a); b.position.set(0, .87, .14); g.add(b);
+    for (let i = 0; i < 6; i++) pearl(g, [Math.cos(a0 + (i + .5) * step) * R0, Math.sin(a0 + (i + .5) * step) * R0, .05], .028);
+    [[deg(60), .045], [deg(120), .04], [deg(-90), .04]].forEach(([a, s]) => sparkleA(g, a, .975, s));
+  };
+
   // keep every ornament inside the image (|x|, |y| ≤ LIM) and out of the avatar's middle (r ≥ IN):
   // each top-level child is nudged along its own radial direction (rings centred at 0 are left alone)
   const LIM = .985, IN = .74;
