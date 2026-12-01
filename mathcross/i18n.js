@@ -3,6 +3,7 @@
 'use strict';
 const L = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 const R = {
+  vibe: ['振動', 'Vibration', '振动', '震動', '진동', 'Vibración', 'Vibration', 'Vibração', 'Vibration', 'Вибрация', 'Titreşim', 'Getar', 'कंपन', 'الاهتزاز'],
   guest: ['ゲスト', 'Guest', '游客', '訪客', '게스트', 'Invitado', 'Invité', 'Visitante', 'Gast', 'Гость', 'Misafir', 'Tamu', 'अतिथि', 'ضيف'],
   'chd.times': ['×が入る。交わるマスで式から式へ', '× arrives: pass numbers across the crossings', '加入乘法，借交叉格从式到式', '加入乘法，藉交叉格從式到式', '× 등장, 교차하는 칸으로 식에서 식으로', 'Llega el ×: de cuenta en cuenta por los cruces', 'Le × arrive : d’un calcul à l’autre par les croisements', 'Chega o ×: de conta em conta pelos cruzamentos', 'Mit ×: über die Kreuzungen von Rechnung zu Rechnung', 'С ×: от примера к примеру через пересечения', '× ile: kesişimlerden işlemden işleme', 'Dengan ×: dari soal ke soal lewat persilangan', '× के साथ: मिलन-खानों से एक सवाल से दूसरे तक', 'مع ×: من عملية إلى أخرى عبر التقاطعات'],
   'chd.links': ['長い盤で、推理の連鎖をつなぐ', 'Long grids: a longer chain of reasoning', '长盘面，推理链更长', '長盤面，推理鏈更長', '긴 판에서 추리의 사슬을 이어가요', 'Tableros largos: una cadena más larga', 'Grilles longues : une chaîne plus longue', 'Grades longas: uma corrente mais longa', 'Lange Gitter: längere Schlussketten', 'Длинные поля: цепочки длиннее', 'Uzun ızgaralar: daha uzun zincir', 'Kisi panjang: rantai penalaran lebih panjang', 'लंबे ग्रिड: तर्क की लंबी कड़ी', 'شبكات طويلة: سلسلة استنتاج أطول'],

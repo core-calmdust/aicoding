@@ -14,7 +14,7 @@ const N = +(process.argv[2] || 1000);
 const pct = (a, b) => (100 * a / b).toFixed(1) + '%';
 const q = (a, p) => { const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
 let bad = 0;
-for (const diff of ['easy', 'normal', 'hard', 'order', 'expert']) {
+for (const diff of (process.env.LEVELS || 'easy,normal,hard,order,expert').split(',')) {
   const shapes = POOL.SHAPES[diff], D = E.DIFF[diff];
   let ok = 0, free = 0, multi = 0, strictN = 0;
   const ms = [], waves = [], starts = [], vari = [], kinds = {}, blanks = [];

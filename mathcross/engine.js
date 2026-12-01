@@ -180,7 +180,7 @@ const DIFF = {
   normal: { ops: [ADD, SUB, MUL],      w: [4, 3, 3],    max: 50,  mul: 9,  waves: 5, variety: 4, blank: [.45, .80], passes: 8 },
   hard:   { ops: [ADD, SUB, MUL, DIV], w: [3, 3, 3, 2], max: 99,  mul: 12, waves: 8, variety: 4, blank: [.48, .85], passes: 8 },
   order:  { ops: [ADD, SUB, MUL, DIV], w: [3, 3, 3, 2], max: 60,  mul: 9,  waves: 3, variety: 3, blank: [.36, .75], passes: 6 },   // two-operator equations, gentle (chapter 7)
-  expert: { ops: [ADD, SUB, MUL, DIV], w: [3, 3, 3, 2], max: 120, mul: 12, waves: 10, variety: 4, blank: [.50, .88], passes: 8 },
+  expert: { ops: [ADD, SUB, MUL, DIV], w: [3, 3, 3, 2], max: 120, mul: 12, waves: 10, variety: 4, blank: [.50, .88], passes: 12 },
 };
 const wpick = (R, a, w) => { let s = 0; for (const x of w) s += x; let r = R() * s; for (let k = 0; k < a.length; k++) { r -= w[k]; if (r < 0) return a[k]; } return a[a.length - 1]; };
 

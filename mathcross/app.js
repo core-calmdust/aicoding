@@ -10,7 +10,7 @@ const KEY = 'aicoding-mathcross', PZK = 'aicoding-mathcross-pz', DLK = 'aicoding
 const J = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 const W = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const S = Object.assign({ set: {}, dl: {}, free: { diff: 'easy', shape: 'auto' }, ta: {}, cur: {}, best: {} }, J(KEY) || {});
-S.set = Object.assign({ input: 'tile', mist: true, eqok: true, snd: true, skin: 'paper', lang: null }, S.set);
+S.set = Object.assign({ input: 'tile', mist: true, eqok: true, snd: true, vib: true, skin: 'paper', lang: null }, S.set);
 const save = () => W(KEY, S);
 const PZ = J(PZK) || {};   // 'chapter:i' → stars
 const savePz = () => W(PZK, PZ);
@@ -122,7 +122,7 @@ function Board(el, P, o) {
 
 /* ---------- puzzle sources ---------- */
 let DAILY = null, STAGES = null;
-const getJSON = (u, k) => fetch(u + '?v=1').then(r => r.json());
+const getJSON = (u, k) => fetch(u + '?v=3').then(r => r.json());
 async function dailyPuzzle(ds, lv) {
   try { DAILY = DAILY || await getJSON('daily.json'); const k = Math.round((Date.parse(ds + 'T00:00:00Z') - Date.parse(DAILY.from + 'T00:00:00Z')) / 864e5); if (k >= 0 && k < DAILY.days.length) return E.decode(DAILY.days[k][['e', 'm', 'h'].indexOf(lv)]); } catch (e) {}
   // beyond the file: the same recipe as tools/mathcross-build.js
@@ -177,7 +177,7 @@ function mascot(mood, sz) {
     <g class="mb"><path d="M55 8v14M48 15h14" stroke="#5b6abf" stroke-width="5" stroke-linecap="round"/>
     <rect x="18" y="22" width="74" height="74" rx="20" fill="#fffaf0" stroke="#5b6abf" stroke-width="4"/>
     <rect x="24" y="28" width="62" height="16" rx="8" fill="#fff" opacity=".7"/>
-    ${eyes}<ellipse cx="34" cy="62" rx="6" ry="3.6" fill="#f6a5a0" opacity=".7"/><ellipse cx="76" cy="62" rx="6" ry="3.6" fill="#f6a5a0" opacity=".7"/>${mouth}
+    <g class="eyes">${eyes}</g><ellipse cx="34" cy="62" rx="6" ry="3.6" fill="#f6a5a0" opacity=".7"/><ellipse cx="76" cy="62" rx="6" ry="3.6" fill="#f6a5a0" opacity=".7"/>${mouth}
     <g transform="translate(86 70) rotate(${think ? -50 : -30})"><rect x="-3" y="-20" width="6" height="26" rx="1.5" fill="#f2b630"/><path d="M-3 6l3 7 3-7z" fill="#e8c48e"/><rect x="-3" y="-24" width="6" height="5" rx="1.5" fill="#f08aa0"/></g>
     ${acc}</g></svg>`;
 }
@@ -214,7 +214,7 @@ function heroHtml() {
   return `<div class="hero-art">${mascot(all ? 'happy' : 'normal', 92)}</div>
     <div class="hero-main"><div class="bubble"><b>${esc(t('masc'))}</b><span>${esc(msg)}</span></div>
       <div class="hero-name"><b>${esc(nm || t('guest'))}</b><button type="button" class="pen" id="hName" aria-label="${esc(t('rankName'))}"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/></svg></button></div></div>
-    <div class="hstats"><div class="pstat"><small>${esc(t('st.streak'))}</small><b>🔥 ${st.streak}</b></div><div class="pstat"><small>${esc(t('st.stars'))}</small><b>★ ${st.stars}</b></div><div class="pstat"><small>${esc(t('st.solved'))}</small><b>${st.solved}</b></div></div>
+    <div class="hstats"><div class="pstat today3"><small>${esc(t('daily'))}</small><span>${['e', 'm', 'h'].map(l => `<i class="${D[l] ? 'on' : ''}">${medal(MED[l], !!D[l]).replace('class="md"', 'class="md" width="26" height="26"')}</i>`).join('')}</span></div><div class="pstat"><small>${esc(t('st.streak'))}</small><b>🔥 ${st.streak}</b></div><div class="pstat"><small>${esc(t('st.stars'))}</small><b>★ ${st.stars}</b></div><div class="pstat"><small>${esc(t('st.solved'))}</small><b>${st.solved}</b></div></div>
     <div class="hbtns"><button type="button" class="hb" id="hRank">${SVG.trophy}<span>${esc(t('ranking'))}</span></button><button type="button" class="hb pcOnly" id="hRec">${TAB_ICO.rec}<span>${esc(t('tab.rec'))}</span></button><button type="button" class="hb" id="hRules2">${TAB_ICO.book}<span>${esc(t('rules'))}</span></button></div>`;
 }
 function monthBadges(y, m) {
@@ -324,7 +324,7 @@ function openSettings() {
   const row = (k, lbl) => `<div class="setrow"><span>${esc(t(lbl))}</span><button type="button" class="tog${S.set[k] ? ' on' : ''}" data-k="${k}" aria-pressed="${!!S.set[k]}"></button></div>`;
   dialog(`<div class="dh"><h3>${esc(t('settings'))}</h3></div><div class="db">
     <div class="setrow"><span>${esc(t('input'))}</span><div class="seg" style="margin:0;flex:none"><button type="button" data-in="tile" class="${S.set.input === 'tile' ? 'on' : ''}">${esc(t('tiles'))}</button><button type="button" data-in="key" class="${S.set.input === 'key' ? 'on' : ''}">${esc(t('keypad'))}</button></div></div>
-    ${row('mist', 'setMist')}${row('eqok', 'setEqok')}${row('snd', 'sound')}
+    ${row('mist', 'setMist')}${row('eqok', 'setEqok')}${row('snd', 'sound')}${navigator.vibrate ? row('vib', 'vibe') : ''}
     <div class="setrow"><span>${esc(t('skin'))}</span><div class="seg" style="margin:0;flex:none"><button type="button" data-sk="paper" class="${S.set.skin !== 'night' ? 'on' : ''}">${esc(t('paper'))}</button><button type="button" data-sk="night" class="${S.set.skin === 'night' ? 'on' : ''}">${esc(t('night'))}</button></div></div>
     <div class="setrow" style="border:0;padding-bottom:0"><span>${esc(t('rankName'))}</span></div><div class="namein"><input id="nmIn" maxlength="12" value="${esc(playerName())}" placeholder="${esc(t('namePh'))}"><button class="btn" type="button" id="nmOk">${esc(t('ok'))}</button></div><p class="note">${esc(t('nameNote'))}</p>
     <div class="setrow" style="border:0;padding-bottom:0"><span>${esc(t('language'))}</span></div><div class="langs">${LANGS.map(l => `<button type="button" data-l="${l}" class="${l === lang ? 'on' : ''}">${LANG_NAME[l]}</button>`).join('')}</div>
@@ -349,7 +349,7 @@ function openRank(ds, lv0) {
     const r = tab === 's' ? await ON.topStars(50) : await ON.topDaily(ds, tab, 50);
     if (r.off) { body.innerHTML = `<p class="note">${esc(t('rkOff'))}</p>`; return; }
     const L = r.list || [];
-    body.innerHTML = `<p class="note">${tab === 's' ? esc(t('rkStars')) : esc(dateLabel(ds)) + ' · ' + esc(t('rkRule'))}</p>` + (L.length ? `<ol class="rk">${L.map((x, k) => `<li class="${x.uid === r.uid ? 'me' : ''}"><span class="no">${k + 1}</span><span class="av" style="background:${avColor(x.n)}">${esc(String(x.n || '?').slice(0, 1))}</span><span class="nm">${esc(x.n)}${x.uid === r.uid ? ' · ' + esc(t('you')) : ''}</span><span class="tm">${tab === 's' ? '★ ' + (x.s | 0) : esc(fmtT(x.t))}</span></li>`).join('')}</ol>` : `<p class="note">${esc(t('rkEmpty'))}</p>`);
+    body.innerHTML = `<p class="note">${tab === 's' ? esc(t('rkStars')) : esc(dateLabel(ds)) + ' · ' + esc(t('rkRule'))}</p>` + (L.length ? `<ol class="rk">${L.map((x, k) => `<li class="${x.uid === r.uid ? 'me' : ''}"><span class="no">${k < 3 ? medal(['#e3b043', '#a7b3c2', '#c48451'][k], true).replace('class="md"', 'class="md" width="28" height="28"') : k + 1}</span><span class="av" style="background:${avColor(x.n)}">${esc(String(x.n || '?').slice(0, 1))}</span><span class="nm">${esc(x.n)}${x.uid === r.uid ? ' · ' + esc(t('you')) : ''}</span><span class="tm">${tab === 's' ? '★ ' + (x.s | 0) : esc(fmtT(x.t))}</span></li>`).join('')}</ol>` : `<p class="note">${esc(t('rkEmpty'))}</p>`);
   };
   document.querySelectorAll('#rkTabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; show(); });
   show();
@@ -357,6 +357,7 @@ function openRank(ds, lv0) {
 
 /* ---------- stage map ---------- */
 function openStages(c0) {
+  if (!STAGES) { getJSON('stages.json').then(j => { STAGES = j; openStages(c0); }).catch(() => {}); return; }
   let c = c0 || 0;
   dialog(`<div class="dh"><h3>${esc(t('stages'))}</h3></div><div class="chtabs" id="stTabs"></div><div class="db" id="stBody"></div><div class="df"><button class="btn pri" type="button" data-x>${esc(t('close'))}</button></div>`, 'big');
   const show = () => {
@@ -365,7 +366,7 @@ function openStages(c0) {
     const [nc, ni] = nextStage();
     $('#stBody').innerHTML = `<div class="chbar"><span class="ci" style="background:${ch.color}">${c + 1}</span><div style="flex:1;min-width:0"><b>${esc(t('ch.' + ch.id))}</b><small>${esc(t('chd.' + ch.id))} · ${esc(DIFF_NAME(ch.diff))}</small><div class="prog"><i style="width:${x.clear / PL.PER * 100}%"></i></div></div><span class="chip">★ ${x.stars}</span></div>
       ${o ? '' : `<p class="note">🔒 ${esc(t('lockNote', { n: PL.NEED, c }))}</p>`}
-      <div class="stgrid">${Array.from({ length: PL.PER }, (_, i) => { const s = PZ[ch.id + ':' + i] || 0, op = stOpen(c, i); return `<button type="button" class="stb${op ? '' : ' lock'}${nc === c && ni === i && !s ? ' next' : ''}" data-i="${i}" ${op ? '' : 'disabled'}>${op ? i + 1 : '🔒'}<small>${'★'.repeat(s)}<i>${'★'.repeat(3 - s)}</i></small></button>`; }).join('')}</div>
+      <div class="stgrid">${Array.from({ length: PL.PER }, (_, i) => { const s = PZ[ch.id + ':' + i] || 0, op = stOpen(c, i), sh = STAGES && STAGES.chapters[c] ? E.decode(STAGES.chapters[c][i]).shape : null; return `<button type="button" class="stb${op ? '' : ' lock'}${s ? ' got' : ''}${nc === c && ni === i && !s ? ' next' : ''}" data-i="${i}" ${op ? '' : 'disabled'} style="--cc:${ch.color}">${sh && op ? `<span class="sth">${shapeSvg(sh, 26)}</span>` : ''}<b>${op ? i + 1 : '🔒'}</b><small>${'★'.repeat(s)}<i>${'★'.repeat(3 - s)}</i></small></button>`; }).join('')}</div>
       <p class="note">${esc(t('starNote'))}</p>`;
     document.querySelectorAll('#stTabs button').forEach(b => b.onclick = () => { c = +b.dataset.c; show(); });
     document.querySelectorAll('#stBody .stb').forEach(b => b.onclick = () => { if (b.disabled) return; closeDlg(); startStage(c, +b.dataset.i); });
@@ -789,7 +790,7 @@ function openRules() {
 
 /* ---------- boot ---------- */
 function boot() {
-  applyLang();
+  applyLang(); if (LITE) document.documentElement.classList.add('lite');
   const setTop = () => document.documentElement.style.setProperty('--toph', ($('.top').getBoundingClientRect().height | 0) + 'px'); setTop(); addEventListener('resize', setTop);
   $('#btnRules').onclick = openRules; $('#btnSet').onclick = openSettings;
   $('#logo').onclick = () => { closeDlg(); showView('home'); };
