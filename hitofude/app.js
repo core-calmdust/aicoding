@@ -304,7 +304,7 @@ function cleared() {
   ov.hidden = false; requestAnimationFrame(() => ov.classList.add('on'));
   // the time counts up to the result
   { const el = ov.querySelector('.cnt'), t0 = performance.now() + 250, dur = 650; const up = now => { const f = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - f, 3); el.textContent = fmt(Math.round(ms * e)); if (f < 1 && !ov.hidden) requestAnimationFrame(up); }; requestAnimationFrame(up); }
-  const go = () => { closeClear(); if (G.mode === 'stage') { if (nxt) play(nxt[0], nxt[1]); } else playDaily(nxt); };
+  const go = () => { if (ov.hidden) return; closeClear(); if (G.mode === 'stage') { if (nxt) play(nxt[0], nxt[1]); } else playDaily(nxt); };
   if ($('#cNext')) $('#cNext').onclick = go;
   if ($('#cHome')) $('#cHome').onclick = () => { closeClear(); goHome(); };
   $('#cAgain').onclick = () => { closeClear(); if (G.mode === 'stage') play(G.l, G.s); else playDaily(G.tier); };

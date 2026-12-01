@@ -81,7 +81,7 @@ const MODE = args.includes('--mode') ? args[args.indexOf('--mode') + 1] : 'human
     if (SHOTS && k === 0) for (let f = 0; f < 6; f++) { await p.waitForTimeout(160); await p.screenshot({ path: path.join(SHOTS, `g${f}.png`) }); }
     const st = await p.evaluate(() => ({ f: HitoApp.board.frames(), l: HitoApp.board.latency(), h: HitoApp.board.handlerLatency() }));
     fr.push(...st.f); lat.push(...st.l); hl.push(...st.h);
-    await p.waitForTimeout(1300); await p.evaluate(() => HitoApp.closeClear());
+    await p.waitForTimeout(2000); await p.evaluate(() => HitoApp.closeClear());
   }
   const q = (a, x) => { const s = a.slice().sort((u, v) => u - v); return s.length ? +s[Math.min(s.length - 1, Math.floor(s.length * x))].toFixed(1) : null; };
   const out = { mode: MODE, stages: picks.length, lines, misjudged: mis, missed, cleared, rewinds: `${backOk}/${backs}`, frame: { p50: q(fr, .5), p95: q(fr, .95), worst: q(fr, 1) }, latency: { toFrame50: q(lat, .5), toFrame95: q(lat, .95), handler50: q(hl, .5), handler95: q(hl, .95) }, errors: errs.slice(0, 5), bad: bad.slice(0, 12) };
