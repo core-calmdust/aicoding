@@ -991,6 +991,8 @@
     else $('gl').innerHTML = `<div style="position:absolute;inset:0;display:grid;place-items:center"><img src="${artSrc(g)}" alt="" style="width:min(70vw,420px)"></div>`;
     bvCard(g, id, push, flown);
     if (glOK && !back) prefetchAround(id);
+    // a game with lessons: lessons3d.js comes in idle time while its board is on show, so the レッスン tab opens at once (2026-12-01)
+    if (window.AtlasLessons && AtlasLessons.lite && AtlasLessons.has(id)) setTimeout(() => idle(() => AtlasLessons.lite && AtlasLessons.load().catch(() => {})), 2500);
   }
   /* ---------- the boards either side (‹ ›) are got ready behind the one on show (2026-11-13) ----------
      Once this board and its pictures are done and the view has settled: the neighbours' files load, their textures are drawn in the
@@ -2230,6 +2232,7 @@
   // lessons / openings on the 3D table (atlas/lessons3d.js, 2026-11-10): kind 'list' (lessons) | 'open' (定跡); key: which one (else the next one)
   function startLesson3D(kind, key) {
     if (!window.AtlasLessons) return startPlay('full', 'lesson', kind);
+    if (AtlasLessons.lite) { document.body.classList.add('lz-wait'); return AtlasLessons.load().then(() => startLesson3D(kind, key), () => startPlay('full', 'lesson', kind)).finally(() => document.body.classList.remove('lz-wait')); }   // (lessons3d.js loads on first use, 2026-12-01)
     if (renderPlace.close) renderPlace.close();
     if (pend3d) { pend3d.then(() => startLesson3D(kind, key)); return; }
     const g = bvGame; stopSession();
