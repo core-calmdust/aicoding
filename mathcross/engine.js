@@ -551,7 +551,7 @@ function hint(P, cur) {
   const g = P.given.map((x, v) => x != null ? x : cur[v] != null ? cur[v] : null);
   const s = chain(B, P.ops, g, coOf(P));
   const st = s.steps[0];
-  return st ? { v: st.v, x: st.x, eqs: st.eqs, depth: st.depth } : null;
+  return st ? { v: st.v, x: st.x, eqs: st.eqs, depth: st.depth, pair: !!st.pair } : null;
 }
 // check a full or partial entry list: per equation, true (holds) / false (filled and wrong) / null (not filled)
 function eqState(P, cur) {
