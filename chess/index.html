@@ -1031,13 +1031,14 @@ body.dock-open .dock-panel{padding:4px 18px 16px}
 .chat-form input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px rgba(201,169,97,.25)}
 .chat-form button{height:36px;min-width:64px;padding:0 14px}
 @media not all and (pointer: coarse){
-  /* the board area leaves room for the dock (46px bar + 62px chat strip) */
-  body:not(.no-online){--vh:calc(100dvh - 108px - var(--hb-h, 0px))}
+  /* the board area leaves room for the dock: its 46px bar (2026-12-01: folded, the dock is one line — the chat strip under it
+     is gone; new messages show as the unread count on the bar, ▲ / Enter / the count open the chat) */
+  body:not(.no-online){--vh:calc(100dvh - 46px - var(--hb-h, 0px))}
   body:not(.no-online) .dock{display:flex;flex-direction:column;position:fixed;left:0;right:0;bottom:0;z-index:40;background:linear-gradient(180deg,#1f1913,#0f0c09);border-top:1px solid var(--line);box-shadow:0 -10px 30px rgba(0,0,0,.45)}
-  .dock-panel{height:62px;overflow:hidden;transition:height .25s ease}
+  .dock-panel{height:0;overflow:hidden;transition:height .25s ease}
   body.dock-open .dock-panel{height:min(42vh,380px)}
   /* collapsed: compact chat strip — a few recent lines + input */
-  body:not(.dock-open) .dock-panel{display:block;padding:0 18px 8px}
+  body:not(.dock-open) .dock-panel{display:block;padding:0 18px}
   body:not(.dock-open) .dock-panel > section:not(.dk-chat){display:none}
   body:not(.dock-open) .dock-panel .dk-chat{flex-direction:row;align-items:stretch;gap:14px;height:100%;border-top:1px solid rgba(255,255,255,.05);padding-top:4px}
   body:not(.dock-open) .dk-chat h4{display:none}
@@ -1101,10 +1102,10 @@ body.dock-open .dock-panel{padding:4px 18px 16px}
   body:not(.no-online) .mtabs{height:calc(42px + env(safe-area-inset-bottom))}
   body.mtab-online .dock{bottom:max(calc(42px + env(safe-area-inset-bottom)), var(--kb, 0px))}
 }
-/* phone layout with a mouse (narrow / tall PC window): the online dock stays at the bottom (108px), so the page leaves room for it */
+/* phone layout with a mouse (narrow / tall PC window): the online dock stays at the bottom (46px), so the page leaves room for it */
 @media not all and (pointer: coarse){ @media not all and (hover: hover) and (pointer: fine) and (min-width: 1040px) and (min-aspect-ratio: 3/4){
   body:not(.no-online){--cell:min((100vw - 20px) / 8.5, (var(--vh) - 250px) / 9.7, 110px);--fw:calc(var(--cell) * 8.5);--fh:calc(var(--cell) * 9.7)}
-  body:not(.no-online) .app{padding-bottom:124px}
+  body:not(.no-online) .app{padding-bottom:62px}
 } }
 /* PC: header icon set (sound / language / home) one size larger; phones unchanged */
 @media (min-width: 900px) and (hover: hover) and (pointer: fine){
@@ -1615,7 +1616,7 @@ body.in-online .coach,body.in-online #btnMistakes{display:none!important}
 <script src="coach.js?v=6sq-ls-rv"></script>
 <script src="coach-i18n.js?v=3-i14"></script>
 <script src="../shared/luxintro.js?v=3"></script>
-<script src="app.js?v=20261127dr1"></script>
+<script src="app.js?v=20261201dk1"></script>
 <script src="rules.js?v=20261021rb"></script>
 <!-- World Board Game Atlas portal skin: chess/?skin=atlas — 3D luxury board, guide speech bubbles, portal look (all features kept) -->
 <script>
