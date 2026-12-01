@@ -26,7 +26,7 @@ const star = (x, y, R, r, n, rot) => { n = n || 5; const p = []; for (let i = 0;
 const poly = (x, y, R, n, rot) => { const p = []; for (let i = 0; i < n; i++) { const a = (rot || 0) + i / n * Math.PI * 2 - Math.PI / 2; p.push([x + Math.cos(a) * R, y + Math.sin(a) * R]); } return p; };
 const heartD = (x, y, s) => `M${x} ${y + 34 * s}C${x - 6 * s} ${y + 26 * s} ${x - 46 * s} ${y + 4 * s} ${x - 46 * s} ${y - 20 * s}C${x - 46 * s} ${y - 40 * s} ${x - 30 * s} ${y - 50 * s} ${x - 16 * s} ${y - 50 * s}C${x - 6 * s} ${y - 50 * s} ${x} ${y - 42 * s} ${x} ${y - 34 * s}C${x} ${y - 42 * s} ${x + 6 * s} ${y - 50 * s} ${x + 16 * s} ${y - 50 * s}C${x + 30 * s} ${y - 50 * s} ${x + 46 * s} ${y - 40 * s} ${x + 46 * s} ${y - 20 * s}C${x + 46 * s} ${y + 4 * s} ${x + 6 * s} ${y + 26 * s} ${x} ${y + 34 * s}z`;
 /* part: { m: primitive, c: colour key ('m' main, 's' shade, 'a' accent, 'l' light, 'w' white felt, or a hex), tex: felt texture, st: stitched edge } */
-const part = (m, c, o) => Object.assign({ m, c: c || 'm', tex: true, st: true }, o || {});
+const part = (m, c, o) => { const p = Object.assign({ m, c: c || 'm', tex: true, st: true }, o || {}); if (p.rot) { const m0 = m; p.m = f => `<g transform="rotate(${p.rot} 150 160)">${m0(f)}</g>`; } return p; };
 const deco = (m, c, o) => Object.assign({ m, c, tex: false, st: false, deco: true }, o || {});   // drawn on top, not part of the silhouette
 /* ---------------- the bodies ----------------
    Each returns { parts, face?: [x, y, s], noArms, feet: [[x, y]…], arms?: [[x, y, rot]…], ground }  (face etc. are found from the
@@ -64,7 +64,7 @@ B.clip = () => ({ parts: [part(SL('M120 236V92a30 30 0 0 1 60 0v138a20 20 0 0 1-
 B.pin = () => ({ parts: [part(EL(150, 112, 70, 56)), part(RR(120, 150, 60, 40, 14), 's'), part(P('M144 188h12l-6 66z'), '#c9ccd6', { tex: false, st: false })], face: [150, 112, 1] });
 B.chalk = () => ({ parts: [part(RR(104, 60, 92, 196, 40))], face: [150, 160, .95] });
 B.bag = () => ({ parts: [part(RR(66, 92, 168, 168, 40)), part(P('M66 132a84 60 0 0 1 168 0v36H66z'), 's')], strap: true, face: [150, 212, .95] });
-B.calc = () => ({ parts: [part(RR(76, 56, 148, 204, 22)), part(RR(94, 74, 112, 44, 8), '#e7f4e4', { tex: false })], keys: true, face: [150, 96, .62] });
+B.calc = () => ({ parts: [part(RR(76, 56, 148, 204, 22)), part(RR(90, 70, 120, 70, 10), '#e7f4e4', { tex: false })], keys: true, face: [150, 106, .84] });
 B.abacus = () => ({ parts: [part(RR(60, 72, 180, 174, 18), 's'), part(RR(80, 92, 140, 134, 8), 'l', { tex: false })], beads: true, face: [150, 160, .9] });
 B.clock = () => ({ parts: [part(CI(150, 160, 92)), part(CI(150, 160, 70), 'w', { tex: false }), part(CI(96, 74, 22), 'a'), part(CI(204, 74, 22), 'a')], clockHands: true, face: [150, 176, .9] });
 B.hourglass = () => ({ parts: [part(RR(80, 48, 140, 22, 11), 's'), part(RR(80, 236, 140, 22, 11), 's'), part(P('M96 70h108c0 50-38 64-38 90s38 40 38 76H96c0-36 38-50 38-76s-38-40-38-90z'), 'l')], sand: true, face: [150, 116, .78] });
@@ -81,7 +81,7 @@ B.hexagon = () => ({ parts: [part(RP(poly(150, 160, 96, 6, Math.PI / 6), 16))], 
 B.star = () => ({ parts: [part(RP(star(150, 166, 116, 56), 18))], face: [150, 176, .9] });
 B.heart = () => ({ parts: [part(P(heartD(150, 176, 1.9)))], face: [150, 156, 1] });
 B.moon = () => ({ parts: [part(P('M196 56a106 106 0 1 0 50 152a86 86 0 1 1-50-152z'))], face: [118, 168, .9] });
-B.donut = () => ({ parts: [part(P('M150 72a90 90 0 1 1 0 180a90 90 0 1 1 0-180zm0 64a26 26 0 1 0 0 52a26 26 0 1 0 0-52z'), '#f5d7a8'), part(P('M150 80a82 78 0 0 1 82 82c-6 10-16 4-22 12s-14 0-20 8-18-2-26 4a26 26 0 0 0-28-44c-10-8-24-6-34 0s-24 4-30-4a82 78 0 0 1 78-58z'), 'm')], sprinkle: true, face: [150, 104, .62] });
+B.donut = () => ({ parts: [part(P('M150 70c58 0 98 38 98 92s-40 92-98 92-98-38-98-92 40-92 98-92zm0 38c-16 0-28 8-28 18s12 18 28 18 28-8 28-18-12-18-28-18z'), '#f5d7a8'), part(P('M150 78c52 0 88 32 90 76-8 8-18 2-24 10s-16 2-22 8-16 0-24 4c-6-6-12-8-20-8s-14 2-20 8c-8-4-18 2-24-4s-14 0-22-8-16-2-24-10c2-44 38-76 90-76zm0 30c-16 0-28 8-28 18s12 18 28 18 28-8 28-18-12-18-28-18z'), 'm')], sprinkle: true, face: [150, 198, .92] });
 B.half = () => ({ parts: [part(P('M60 168a90 90 0 0 1 180 0z')), part(P('M60 176h180a90 90 0 0 1-180 0z'), 'a')], face: [150, 142, .92] });
 B.pi = () => ({ parts: [part(RR(56, 78, 188, 46, 23)), part(SL('M112 112v130', 46)), part(SL('M188 112v108q0 24 26 22', 46))], face: [150, 100, .62] });
 B.infinity = () => ({ parts: [part(SL('M150 160c-24-34-44-52-68-52a52 52 0 0 0 0 104c24 0 44-18 68-52s44-52 68-52a52 52 0 0 1 0 104c-24 0-44-18-68-52', 40))], face: [82, 160, .66] });
@@ -169,6 +169,49 @@ B.bolt = () => ({ parts: [part(RP([[170, 40], [86, 166], [146, 166], [124, 258],
 B.flag = () => ({ parts: [part(RR(76, 44, 16, 214, 8), 's'), part(P('M92 54c50-20 90 20 146 0v108c-56 20-96-20-146 0z'))], check: true, face: [166, 110, .82] });
 B.goggles = () => ({ parts: [part(RR(52, 120, 196, 106, 52)), part(CI(108, 170, 36), '#eaf6ff', { tex: false }), part(CI(192, 170, 36), '#eaf6ff', { tex: false })], face: [150, 214, .6] });
 B.wheel = () => ({ parts: [part(CI(150, 166, 92), 's'), part(CI(150, 166, 64)), part(CI(150, 166, 24), 'a')], face: [150, 168, .82] });
+/* ---- 42 more shapes (2026-12-02, to reach 170+ silhouettes) ---- */
+B.button = () => ({ parts: [part(CI(150, 160, 92)), part(CI(150, 160, 74), 'l', { tex: false })], holes4: true, face: [150, 172, .95] });
+B.thimble = () => ({ parts: [part(P('M96 250V130c0-50 24-76 54-76s54 26 54 76v120z')), part(RR(88, 230, 124, 26, 12), 's')], pits: true, face: [150, 176, .95] });
+B.bulb = () => ({ parts: [part(P('M150 40c52 0 84 38 84 82 0 34-22 52-30 76h-108c-8-24-30-42-30-76 0-44 32-82 84-82z')), part(RR(110, 196, 80, 46, 12), '#d9dde8'), part(RR(124, 238, 52, 20, 10), 's')], face: [150, 128, 1] });
+B.paperplane = () => ({ parts: [part(P('M40 168L258 70 196 236 150 194z')), part(P('M150 194l46 42 62-166z'), 's')], face: [150, 160, .8] });
+B.crane = () => ({ parts: [part(P('M150 96l70 70-70 70-70-70z')), part(P('M80 166l-46-90 86 70z'), 's'), part(P('M220 166l46-90-86 70z'), 's'), part(P('M150 96l-6-46 26 16z'), 'a')], face: [150, 172, .95] });
+B.speech = () => ({ parts: [part(P('M78 64h144c22 0 34 12 34 34v80c0 22-12 34-34 34h-74l-40 40v-40h-30c-22 0-34-12-34-34V98c0-22 12-34 34-34z'))], face: [150, 140, 1] });
+B.ticket = () => ({ parts: [part(P('M60 92h180v34a22 22 0 0 0 0 44v34H60v-34a22 22 0 0 0 0-44z'))], perf: true, face: [150, 152, 1] });
+B.tag = () => ({ parts: [part(P('M96 70h116l30 40v130H96z')), part(CI(214, 102, 10), '#ffffff', { tex: false })], string: true, face: [160, 172, 1] });
+B.key = () => ({ parts: [part(CI(150, 110, 66)), part(RR(132, 160, 36, 100, 12)), part(RR(160, 210, 34, 16, 6)), part(RR(160, 236, 26, 16, 6))], face: [150, 112, 1] });
+B.padlock = () => ({ parts: [part(SL('M106 130V100a44 44 0 0 1 88 0v30', 24), '#d9dde8'), part(RR(70, 124, 160, 130, 30))], keyhole: true, face: [150, 178, 1] });
+B.magnet = () => ({ parts: [part(SL('M96 220V140a54 54 0 0 1 108 0v80', 50)), part(RR(71, 206, 50, 40, 6), '#e3e6f0'), part(RR(179, 206, 50, 40, 6), '#e3e6f0')], face: [150, 92, .78] });
+B.battery = () => ({ parts: [part(RR(128, 42, 44, 22, 8), 's'), part(RR(86, 60, 128, 196, 26)), part(RR(86, 196, 128, 60, 26), 'a', { st: false }), part(P('M86 196h128v34a26 26 0 0 1-26 26h-76a26 26 0 0 1-26-26z'), 'a')], face: [150, 140, 1] });
+B.sun = () => ({ parts: [part(RP(star(150, 162, 112, 84, 12), 10), 'a'), part(CI(150, 162, 78))], face: [150, 166, 1] });
+B.rainbow = () => ({ parts: [part(P('M34 240a116 116 0 0 1 232 0h-30a86 86 0 0 0-172 0z'), '#ff9e9e'), part(P('M64 240a86 86 0 0 1 172 0h-24a62 62 0 0 0-124 0z'), '#ffe08a'), part(P('M88 240a62 62 0 0 1 124 0z'), '#9fd8f0'), part(CI(52, 242, 28), '#ffffff'), part(CI(248, 242, 28), '#ffffff')], face: [150, 212, .9] });
+B.snowflake = () => ({ parts: [part(SL('M150 50v220M55 105l190 110M55 215l190-110', 26)), part(CI(150, 160, 58))], face: [150, 162, .95] });
+B.shell = () => ({ parts: [part(P('M150 60c70 0 110 60 100 120-6 40-42 70-100 70S56 220 50 180C40 120 80 60 150 60z')), part(RR(118, 236, 64, 26, 10), 's')], ribs: true, face: [150, 170, .95] });
+B.tent = () => ({ parts: [part(RP([[150, 54], [250, 246], [50, 246]], 14)), part(P('M150 140l-30 106h60z'), 's')], face: [150, 168, .8] });
+B.umbrella = () => ({ parts: [part(P('M40 150a110 96 0 0 1 220 0c-18-10-36-10-55 0-18-10-37-10-55 0-18-10-37-10-55 0-18-10-37-10-55 0z')), part(SL('M150 150v86q0 22-22 18', 10), '#a89fc8', { tex: false })], face: [150, 112, 1] });
+B.boat = () => ({ parts: [part(P('M150 50v120h70z'), 'w'), part(P('M140 70v100H84z'), 'l'), part(P('M50 176h200l-30 70H80z'))], face: [150, 210, .82] });
+B.train = () => ({ parts: [part(RR(70, 80, 160, 150, 30)), part(RR(90, 100, 120, 60, 14), '#eaf6ff', { tex: false }), part(CI(110, 236, 18), 's'), part(CI(190, 236, 18), 's')], face: [150, 196, .82] });
+B.ufo = () => ({ parts: [part(P('M96 138a54 54 0 0 1 108 0z'), '#eaf6ff'), part(EL(150, 160, 106, 38)), part(EL(150, 196, 60, 16), 's')], lights: true, face: [150, 116, .62] });
+B.mug = () => ({ parts: [part(SL('M206 120c40 0 40 70 0 70', 18)), part(RR(80, 90, 128, 160, 26))], face: [144, 172, 1] });
+B.onigiri = () => ({ parts: [part(RP([[150, 56], [246, 236], [54, 236]], 36), 'w'), part(RR(116, 180, 68, 68, 6), '#5b5577')], face: [150, 160, .9] });
+B.pudding = () => ({ parts: [part(P('M82 250l18-130h100l18 130z')), part(P('M100 120c0-30 22-44 50-44s50 14 50 44c-18 10-28 0-50 6s-32 4-50-6z'), '#d9b08a'), part(CI(150, 62, 16), '#ff8f9a')], face: [150, 188, 1] });
+B.cupcake = () => ({ parts: [part(P('M78 168h144l-18 86H96z'), 'a'), part(P('M66 172c-10-50 30-90 84-96 54 6 94 46 84 96z')), part(CI(150, 70, 16), '#ff8f9a')], face: [150, 142, .9] });
+B.cookie = () => ({ parts: [part(P('M150 72a90 90 0 1 0 88 72c-16 6-34-8-30-24-18 4-34-12-28-30-14-4-24-12-30-18z'))], chips: true, face: [142, 174, 1] });
+B.macaron = () => ({ parts: [part(RR(66, 92, 168, 64, 32)), part(RR(72, 150, 156, 18, 6), 'w'), part(RR(66, 166, 168, 64, 32))], face: [150, 198, .86] });
+B.candy = () => ({ parts: [part(P('M80 160l-46-40v80z'), 'a'), part(P('M220 160l46-40v80z'), 'a'), part(EL(150, 160, 80, 62))], swirl: true, face: [150, 166, .95] });
+B.apple = () => ({ parts: [part(P('M150 96c-30-22-96-16-96 56 0 60 42 104 70 104 12 0 18-6 26-6s14 6 26 6c28 0 70-44 70-104 0-72-66-78-96-56z')), part(SL('M150 96c-2-20 4-34 14-42', 8), '#d9b08a', { tex: false })], face: [150, 174, 1] });
+B.acorn = () => ({ parts: [part(P('M90 140c0 70 30 110 60 116 30-6 60-46 60-116z')), part(P('M74 142c0-46 34-70 76-70s76 24 76 70z'), '#d9b08a'), part(RR(144, 50, 12, 26, 6), '#d9b08a')], face: [150, 190, .95] });
+B.mushroom = () => ({ parts: [part(RR(112, 160, 76, 96, 30), 'w'), part(P('M44 170c0-70 50-112 106-112s106 42 106 112z'))], dots: false, spots: true, face: [150, 206, .78] });
+B.cactus = () => ({ parts: [part(SL('M90 170v-40M210 150v-40', 34)), part(SL('M90 170q0 20 30 20M210 150q0 20-30 20', 30)), part(RR(112, 60, 76, 190, 38)), part(P('M96 230h108l-10 30H106z'), '#d9b08a')], face: [150, 150, .9] });
+B.pot = () => ({ parts: [part(P('M84 150h132l-18 104h-96z'), '#d9b08a'), part(RR(74, 136, 152, 28, 10), '#d9b08a'), part(EL(116, 96, 30, 18, -30), 'a'), part(EL(184, 96, 30, 18, 30), 'a'), part(SL('M150 140V90', 10), 'a')], face: [150, 198, .9] });
+B.cherry = () => ({ parts: [part(SL('M110 170c10-60 30-100 60-120M196 160c-6-50-16-80-26-110', 8), '#7cc47a', { tex: false }), part(CI(106, 196, 56)), part(CI(200, 186, 46))], face: [106, 200, .95] });
+B.snowman = () => ({ parts: [part(CI(150, 206, 62), 'w'), part(CI(150, 112, 52), 'w'), part(RR(96, 150, 108, 16, 8))], face: [150, 114, 1] });
+B.mitten = () => ({ parts: [part(P('M96 250V120c0-40 22-62 54-62s54 22 54 62v130z')), part(EL(214, 150, 22, 36, 25)), part(RR(88, 226, 124, 32, 14), 'w')], face: [150, 150, .95] });
+B.sock = () => ({ parts: [part(P('M110 50h80v110c40 10 62 40 56 70-6 26-36 30-60 20l-62-26c-20-8-14-30-14-50z')), part(RR(106, 50, 88, 30, 10), 'w')], face: [150, 130, .9] });
+B.pinwheel = () => ({ parts: [part(SL('M150 160v100', 10), '#c9a65a', { tex: false }), ...[0, 1, 2, 3].map(i => part(P('M150 160l0-90a46 46 0 0 1 46 46z'), ['m', 'a', 'l', 's'][i], { rot: i * 90 })), part(CI(150, 160, 40))], face: [150, 160, .8] });
+B.crownb = () => ({ parts: [part(P('M60 230l-8-130 50 44 48-80 48 80 50-44-8 130z')), part(RR(56, 214, 188, 36, 12), 's')], jewels: true, face: [150, 180, .9] });
+B.shield = () => ({ parts: [part(P('M150 46c40 18 70 22 96 22 0 110-30 160-96 192-66-32-96-82-96-192 26 0 56-4 96-22z'))], face: [150, 152, 1] });
+B.musicnote = () => ({ parts: [part(SL('M196 210V60l40 18', 24)), part(EL(150, 210, 64, 50, -20))], face: [148, 212, .9] });
+B.bucket = () => ({ parts: [part(SL('M82 120c0-80 136-80 136 0', 10), '#a89fc8', { tex: false }), part(P('M70 112h160l-18 140H88z')), part(RR(64, 104, 172, 22, 10), 's')], face: [150, 184, 1] });
 /* ---------------- the felt look ---------------- */
 const THREAD = '#fffaf2';
 function defs(Pk, C) {
@@ -296,12 +339,12 @@ function details(Pk, D, Bd, C, s) {
   if (Bd.ticks) h += [...Array(10).keys()].map(i => `<path d="M104 ${60 + i * 20}h${i % 2 ? 12 : 22}" stroke="${C.d}" stroke-width="3" stroke-linecap="round" opacity=".55"/>`).join('');
   if (Bd.arcTicks) h += [...Array(9).keys()].map(i => { const a = Math.PI + i / 8 * Math.PI, r1 = 92, r2 = i % 2 ? 82 : 76; return `<path d="M${f1(150 + Math.cos(a) * r1)} ${f1(236 + Math.sin(a) * r1)}L${f1(150 + Math.cos(a) * r2)} ${f1(236 + Math.sin(a) * r2)}" stroke="${C.d}" stroke-width="3" stroke-linecap="round" opacity=".55"/>`; }).join('');
   if (Bd.rings) h += [0, 1, 2, 3, 4].map(i => `<circle cx="88" cy="${90 + i * 36}" r="6" fill="#fff" opacity=".85"/>`).join('');
-  if (Bd.keys) h += [0, 1, 2].map(r => [0, 1, 2].map(c => `<rect x="${96 + c * 38}" y="${136 + r * 36}" width="30" height="26" rx="8" fill="#fff" opacity=".55"/>`).join('')).join('');
+  if (Bd.keys) h += [0, 1, 2].map(r => [0, 1, 2].map(c => `<rect x="${96 + c * 38}" y="${152 + r * 34}" width="30" height="26" rx="8" fill="#fff" opacity=".55"/>`).join('')).join('');
   if (Bd.beads) h += [0, 1, 2].map(r => `<path d="M80 ${118 + r * 40}h140" stroke="${C.d}" stroke-width="3" opacity=".5"/>` + [0, 1, 2, 3].map(c => `<ellipse cx="${100 + c * 32 + (r % 2) * 12}" cy="${118 + r * 40}" rx="13" ry="10" fill="${[C.a, '#ffd36b', '#9fd8f0'][r]}"/>`).join('')).join('');
   if (Bd.clockHands) h += `<path d="M150 166V112M150 166l34 18" stroke="${C.d}" stroke-width="6" stroke-linecap="round"/><circle cx="150" cy="166" r="7" fill="${C.d}"/>`;
   if (Bd.sand) h += `<path d="M116 236c8-22 24-30 34-30s26 8 34 30z" fill="#f2c98f"/>`;
   if (Bd.pips) h += [[116, 120], [184, 120], [150, 150]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="11" fill="#ff8fa8"/>`).join('');
-  if (Bd.sprinkle) h += [[96, 140, 20], [124, 96, -30], [190, 100, 40], [210, 150, -10], [170, 84, 70]].map(([x, y, r]) => `<rect x="${x - 7}" y="${y - 2.5}" width="14" height="5" rx="2.5" fill="${['#ff9eb8', '#8fd0ff', '#ffe08a', '#9fe0b4', '#c7a8ff'][(x + y) % 5]}" transform="rotate(${r} ${x} ${y})"/>`).join('');
+  if (Bd.sprinkle) h += [[92, 130, 20], [118, 96, -30], [186, 96, 40], [212, 136, -10], [154, 152, 70]].map(([x, y, r]) => `<rect x="${x - 7}" y="${y - 2.5}" width="14" height="5" rx="2.5" fill="${['#ff9eb8', '#8fd0ff', '#ffe08a', '#9fe0b4', '#c7a8ff'][(x + y) % 5]}" transform="rotate(${r} ${x} ${y})"/>`).join('');
   if (Bd.hole) h += `<path d="M112 146v66h52z" fill="#fff" opacity=".5"/>`;
   if (Bd.strap) h += thread('M106 130v-36a44 44 0 0 1 88 0v36', 3);
   if (Bd.cageLine) h += `<path d="M150 70c52 0 78 24 78 68v48c0 38-26 56-78 56s-78-18-78-56v-48c0-44 26-68 78-68z" fill="none" stroke="${C.d}" stroke-width="2.4" stroke-dasharray="8 6" opacity=".55"/><text x="88" y="104" font-family="SCFredoka" font-weight="700" font-size="20" fill="${C.d}" opacity=".7">${D.o && D.o.sum || 12}</text>`;
@@ -324,6 +367,17 @@ function details(Pk, D, Bd, C, s) {
   if (Bd.land) h += `<path d="M110 120c20-10 30 10 50 4s20 24 0 30-36-4-50-34zM172 178c14-6 30 4 26 18s-22 10-26-18z" fill="#9fdc9a" opacity=".9"/>`;
   if (Bd.paints) h += [[178, 102, '#ff8fa8'], [214, 130, '#8fd0ff'], [196, 168, '#ffe08a'], [148, 84, '#9fe0b4']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="13" fill="${c}"/>`).join('');
   if (Bd.dial) h += `<path d="M150 196l14-18" stroke="${C.d}" stroke-width="4" stroke-linecap="round"/>`;
+  if (Bd.holes4) h += [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => `<circle cx="${150 + a * 22}" cy="${118 + b * 14}" r="7" fill="${C.s}"/>`).join('') + `<path d="M128 104l44 28M172 104l-44 28" stroke="${THREAD}" stroke-width="3"/>`;
+  if (Bd.pits) h += [0, 1, 2, 3].map(r => [0, 1, 2, 3, 4].map(c => `<circle cx="${110 + c * 20 + (r % 2) * 10}" cy="${80 + r * 18}" r="3.4" fill="${C.s}" opacity=".7"/>`).join('')).join('');
+  if (Bd.perf) h += `<path d="M196 96v148" stroke="#fff" stroke-width="3" stroke-dasharray="4 6"/>`;
+  if (Bd.string) h += `<path d="M214 102c30-20 40-40 30-60" fill="none" stroke="#a89fc8" stroke-width="3"/>`;
+  if (Bd.keyhole) h += `<circle cx="150" cy="226" r="9" fill="${C.d}" opacity=".6"/><path d="M146 230h8l2 16h-12z" fill="${C.d}" opacity=".6"/>`;
+  if (Bd.ribs) h += [-50, -25, 0, 25, 50].map(dx => `<path d="M150 236L${150 + dx * 1.6} 76" stroke="#fff" stroke-width="3" opacity=".45"/>`).join('');
+  if (Bd.lights) h += [-70, -35, 0, 35, 70].map((dx, i) => `<circle cx="${150 + dx}" cy="166" r="7" fill="${['#ffe08a', '#ff9eb8', '#9fd8f0', '#ffe08a', '#ff9eb8'][i]}"/>`).join('');
+  if (Bd.chips) h += [[110, 120], [186, 140], [104, 214], [190, 214], [146, 98]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="8" fill="#8a5a3a" opacity=".8"/>`).join('');
+  if (Bd.swirl) h += `<path d="M110 150c20-30 60-30 80 0M106 176c24 26 64 26 88 0" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".6"/>`;
+  if (Bd.spots) h += [[100, 130, 14], [200, 120, 18], [150, 90, 12]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".9"/>`).join('');
+  if (Bd.jewels) h += [[102, 232, '#ff8fb6'], [150, 232, '#8fd0ff'], [198, 232, '#9fe0b4']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="8" fill="${c}"/>`).join('');
   if (Bd.check) h += [0, 1, 2, 3].map(i => [0, 1, 2].map(j => (i + j) % 2 ? '' : `<rect x="${104 + i * 30}" y="${62 + j * 30}" width="30" height="30" fill="#fff" opacity=".55"/>`).join('')).join('');
   return h;
 }
@@ -349,6 +403,7 @@ async function measure(maskSvg) {
 }
 /* ---------------- one character ---------------- */
 const RAR = ['N', 'R', 'SR', 'SSR', 'UR', 'SP'];
+const NOBULGE = new Set(['rainbow', 'calc', 'cube', 'donut', 'disk', 'rosette']);
 async function draw(D, opt) {
   opt = opt || {};
   const Pk = uid('c'), r = D.r | 0, o = D.o || {};
@@ -363,10 +418,14 @@ async function draw(D, opt) {
   const L = await measure(mask);
   let fx, fy, fs;
   if (Bd.face) [fx, fy, fs] = Bd.face; else { fx = L.cx; fy = L.cy; fs = Math.max(.6, Math.min(1.1, L.r / 44)); }
+  let bulge = false;
+  if (!Bd.glyph && !NOBULGE.has(D.b) && fs < .86) {   // a narrow body: a felt face patch (the body swells where the face is)
+    bulge = true; fs = Math.max(fs, .9); parts.push(part(EL(fx, fy + 3 * fs, 47 * fs, 41 * fs)));
+  }
   if (D.fs) fs *= D.fs;
   const ex = D.x || 'smile';
   // arms: the body's edges a little below the face
-  const ay = fy + 26 * fs, ed = L.edgeAt(ay) || [fx - 60, fx + 60];
+  const ay = fy + 26 * fs, ed0 = L.edgeAt(ay) || [fx - 60, fx + 60], ed = bulge ? [Math.min(ed0[0], fx - 44 * fs), Math.max(ed0[1], fx + 44 * fs)] : ed0;
   const arms = Bd.noArms ? [] : Bd.arms || [[ed[0] - 4, ay, -30], [ed[1] + 4, ay, 30]];
   const up = r >= 2 && r < 5 || D.pose === 'up';   // SR and up: one hand raised
   const topY = L.topAt(fx);
@@ -407,10 +466,11 @@ async function draw(D, opt) {
   if (r === 4) h += hat(Pk, 'halo', fx, (Bd.crest ? topY - 30 : topY) - 30, Math.max(.75, fs), C) + `<g opacity=".95">${[0, 1, 2, 3, 4, 5, 6].map(i => { const a = i / 7 * Math.PI * 2; return `<path d="${'M' + star(150 + Math.cos(a) * 128, 164 + Math.sin(a) * 44, 7, 3).map(q => q.map(f1).join(' ')).join('L')}z" fill="#ffd966"/>`; }).join('')}</g>`;
   // props: R one (held low), SR+ the main one held up + a second one
   const pk = D.p || (r >= 2 && r < 5 ? 'star' : '');
-  if (pk) { const [x, y] = up ? [arms[1][0] + 18, arms[1][1] - 40] : arms[1] ? [arms[1][0] + 10, arms[1][1] + 14] : [fx + 70, fy + 30]; h += prop(Pk, pk, x, y, 1, C); }
-  if (D.p2 && arms[0]) h += prop(Pk, D.p2, arms[0][0] - 8, arms[0][1] + 18, .9, C);
+  if (pk) { const [x, y] = up ? [arms[1][0] + 18, arms[1][1] - 40] : arms[1] ? [arms[1][0] + 10, arms[1][1] + 14] : [fx + 70, fy + 30]; h += prop(Pk, pk, x, y, 1.25, C); }
+  if (D.p2 && arms[0]) h += prop(Pk, D.p2, arms[0][0] - 10, arms[0][1] + 18, 1.1, C);
   if (r >= 2 && r < 5 || r === 4) h += `<g fill="#fff">${[[L.left - 6, L.top + 30, 6], [L.right + 8, L.top + 60, 5], [L.right - 4, L.bot - 24, 4]].map(([x, y, q]) => `<path d="M${f1(x)} ${f1(y - q * 2)}q${f1(q * .3)} ${f1(q * 1.7)} ${f1(q * 2)} ${f1(q * 2)}q${f1(-q * 1.7)} ${f1(q * .3)} ${f1(-q * 2)} ${f1(q * 2)}q${f1(-q * .3)} ${f1(-q * 1.7)} ${f1(-q * 2)} ${f1(-q * 2)}q${f1(q * 1.7)} ${f1(-q * .3)} ${f1(q * 2)} ${f1(-q * 2)}z"/>`).join('')}</g>`;
   if (r === 5) h += `<g>${felt(Pk, RP(star(L.right - 6, L.top + 18, 20, 9), 2), '#ffb36b')}<path d="M${f1(L.left - 18)} ${f1(fy)}h-26M${f1(L.left - 14)} ${f1(fy + 18)}h-36M${f1(L.left - 18)} ${f1(fy + 36)}h-22" stroke="#ffb36b" stroke-width="5" stroke-linecap="round" stroke-dasharray="8 5"/></g>`;   // SP: speed lines + an orange star
+  window.SC_LAST = { fs, pale, r: L.r, bulge };
   // view box: whole body, or the face close-up
   let vb = '0 0 300 300';
   if (opt.bust) { const w = Math.max(96, 118 * fs); vb = `${f1(fx - w / 2)} ${f1(fy - w * .52)} ${f1(w)} ${f1(w)}`; }

@@ -278,17 +278,51 @@ for n,ent in enumerate(SPN):
   d['x']=XT.get(trait,'smile')
   roster.append(d)
 # ---- 描き分け（tools/shared-chars/similar.js で似ていた組の片方を変える） ----
-FIX = dict(kakerun=dict(ears='bunny',pal='apri'), rappun=dict(hat='goggle',pal='lav'), keisan=dict(ears='antenna',pal='mint'), shikakun=dict(ears='bear',pal='pink'),
+FIX = dict(kirogu=dict(pal='red'), ringuu=dict(pal='sand'), hitomasu=dict(pal='sky'), ginme=dict(pal='lav'), surari=dict(pal='teal'), hanepen=dict(pal='rose'),
+  tegamin=dict(pal='apri'), kumomo=dict(pal='pink'), ando=dict(pal='coral'), konpa=dict(pal='mint'), eggu=dict(pal='lemon'), ringuru=dict(pal='sky'), irodori=dict(pal='apri'),
+  kiseki=dict(pal='pink'), dosei=dict(pal='sand'), hanami=dict(pal='pink'), tsumotsumo=dict(pal='mint'), zerokko=dict(pal='sky'), gyoro=dict(ears=None), kakerun=dict(ears='bunny',pal='apri'), rappun=dict(hat='goggle',pal='lav'), keisan=dict(ears='antenna',pal='mint'), shikakun=dict(ears='bear',pal='pink'),
   tsutsunori=dict(hat='beret',pal='lemon'), komarin=dict(hat='party',pal='pink'), wariwari=dict(ears='leaf',pal='teal'), emera=dict(pal='green'), shaape=dict(hat='cap'),
   gabyou=dict(ears='antenna',pal='sky'), yakko=dict(pal='red',hat='headband'), garigari=dict(ears='mouse',pal='sky'), guruguru=dict(ears='horn'), doume=dict(pal='choco'),
   zorome=dict(ears='cat'), haketto=dict(hat='straw'), hoshiwa=dict(ears='antenna',pal='lime'), pachiri=dict(hat='bow'), aibin=dict(hat='flower'), patan=dict(ears='bear'),
   kakukaku=dict(hat='beanie'), suisui=dict(hat='cap'), koonta=dict(ears='sprout'), takataka=dict(pal='apri'))
+# ---- 新しい体の形への置き換え（2026-12-02、体の形を170種以上に。id と並びはそのまま、名前は体に合わせて変えたものもある） ----
+REBODY = dict(maruten=('button',None,None), dotti=('thimble','ユビヌキ','Yubinuki'), pochi=('bulb','ピカリ','Pikari'), kamipeta=('paperplane','カミヒコ','Kamihiko'),
+  memomemo=('crane','ツルリ','Tsururi'), kakikomi=('speech','フキダシ','Fukidashi'), noton=('ticket','キップン','Kippun'), kouho=('tag','タグリ','Taguri'),
+  shirushi=('key','カギッコ','Kagikko'), sutanpi=('padlock','ジョーマエ','Joomae'), tsukihi=('sun','ポカポカ','Pokapoka'), nijimi=('rainbow','ニジイロ','Nijiiro'),
+  yaneyane=('tent','テントン','Tenton'), tsuyu=('umbrella','カサリ','Kasari'), amefuri=('snowflake','ユキノ','Yukino'), uroko=('shell','カイガラ','Kaigara'),
+  gyoro=('boat','フネッコ','Funekko'), ieru=('train','ガタゴト','Gatagoto'), mokumo=('ufo','ユーフォ','Yuufo'), ringuu=('cookie','サクサク','Sakusaku'),
+  mirukurin=('macaron',None,None), ponke=('mitten','ミトン','Miton'), mokomoko=('sock',None,None), karakara=('onigiri','オムスビ','Omusubi'),
+  omure=('pudding','プルン','Purun'), piyotama=('cupcake','カップケ','Kappuke'), popi=('cactus','サボテ','Sabote'), tsubomi=('pot',None,None),
+  wakaba=('acorn','コロドン','Korodon'), midori=('mushroom','キノコロ','Kinokoro'), tamarin=('cherry','チェリン','Cherin'), marimo=('snowman','ユキダル','Yukidaru'),
+  pukapuka=('pinwheel','カザグル','Kazaguru'), karanko=('musicnote','オンプ','Onpu'), okuri=('candy','アメダマ','Amedama'), hakohako=('mug','マグリ','Maguri'),
+  shikakun=('battery','ジュウデン','Juuden'), tsuntsun=('crownb','オウカン','Ookan'), tawaan=('shield','タテマル','Tatemaru'), komabito=('bucket','バケツン','Baketsun'),
+  kirogu=('apple','リンゴロ','Ringoro'), zusshi=('magnet','ピタット','Pitatto'))
+for d in roster:
+  rb=REBODY.get(d['id'])
+  if not rb: continue
+  d['b']=rb[0]; d.pop('o',None)
+  if rb[1]:
+    en=rb[2]; d['n']=dict(zip(LANGS,[rb[1],en,zh_of(en),zh_of(en).translate(ZHT),ko(en),en,en,en,en,ru(en),en,en,hi(en),ar(en)]))
 for d in roster:
   f=FIX.get(d['id'])
   if not f: continue
   for k in ('ears','hat'):
-    if k in f: d.pop('hat' if k=='ears' else 'ears', None) if False else None; d[k]=f[k]
+    if k in f:
+      if f[k] is None: d.pop(k, None)
+      else: d[k]=f[k]
   if 'pal' in f: d['c'][0],d['c'][1]=PAL[f['pal']]
+# ---- 図鑑の番号 k（表示の順）：体ごとに1体ずつ順に取って並べ、同じ体が続かないようにする（セーブの番号＝並びは変えない） ----
+from collections import OrderedDict
+q=OrderedDict()
+for i,d in enumerate(roster):
+  if d['r']==5: continue
+  q.setdefault(d['b'],[]).append(i)
+order=[]
+while any(q.values()):
+  for b in list(q):
+    if q[b]: order.append(q[b].pop(0))
+order+=[i for i,d in enumerate(roster) if d['r']==5]
+for k,i in enumerate(order): roster[i]['k']=k+1
 # ---- checks and output ----
 from collections import Counter
 ja=Counter(x['n']['ja'] for x in roster); en=Counter(x['n']['en'].lower() for x in roster)
