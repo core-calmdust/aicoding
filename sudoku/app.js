@@ -54,10 +54,10 @@ function load() {
   d.set = Object.assign({}, DEF_SET, d.set || {});
   d.daily = d.daily || {}; d.col = d.col || {}; d.vcol = d.vcol || {}; d.saves = d.saves || {}; d.ach = d.ach || {};
   d.play = d.play || 0;
-  d.prof = Object.assign({ name: '', icon: -1 }, d.prof || {});
+  d.prof = Object.assign({ name: '', icon: -1, ch: -1 }, d.prof || {});
   d.pts = d.pts || 0; d.ptsAll = d.ptsAll || 0;
   d.sc = Object.assign({ tot: 0, m: {} }, d.sc || {});
-  d.icons = d.icons || {};
+  d.icons = d.icons || {}; d.ch = d.ch || {}; d.sk = d.sk || {};
   d.rk = d.rk || {}; d.seenRule = d.seenRule || {};
   if (d.autoLeft == null) d.autoLeft = 3;
   d.homeTab = d.homeTab || 'daily'; d.mt = d.mt || 0;
@@ -76,21 +76,20 @@ function persist(now) {
   const w = () => { try { localStorage.setItem(STORE, JSON.stringify(DB)); } catch (e) {} schedulePush(); };
   if (now) w(); else saveT = setTimeout(w, 150);
 }
-/* coins / characters earned or spent in さんすうクロス (same site): it never writes this save; it keeps a small ledger that is
-   folded in here — on load, when this tab comes back, and when the other tab writes it */
+/* coins / characters / skins earned or spent in さんすうクロス・ひとふでライン (same site): they never write this save; they keep a
+   small ledger that is folded in here — on load, when this tab comes back, and when the other tab writes it (shared/chars/chars.js) */
 const LEDGER = 'atlas-sudoku-ledger';
+/* the shared character collection (shared/chars/, 2026-12): the old 500 + すぴーど数独's reward characters were retired for coins */
+const SC = window.SharedChars || null;
+const MIG = SC ? SC.migrate(DB) : null;   // paid now (once) → the renewal notice; the save is written below with the ledger
 function takeLedger() {
   let L = null; try { L = JSON.parse(localStorage.getItem(LEDGER) || 'null'); } catch (e) {}
   if (!L || typeof L !== 'object') return false;
   try { localStorage.removeItem(LEDGER); } catch (e) {}
-  const n = v => Math.max(0, Math.floor(+v || 0));
-  DB.pts = Math.max(0, DB.pts + n(L.earn) + n(L.refund) - n(L.spend)); DB.ptsAll += n(L.earn);
-  for (const id in (L.icons || {})) { const k = +id; if (k >= 0 && k < 500) DB.icons[k] = (DB.icons[k] || 0) + n(L.icons[id]); }
-  if (L.icon != null && DB.icons[+L.icon]) DB.prof.icon = +L.icon;
-  if (L.name && !DB.prof.name) DB.prof.name = String(L.name).replace(/[\u0000-\u001f<>]/g, '').slice(0, 12);
+  if (SC) { SC.migrate(DB); SC.applyLedger(DB, L); }
   persist(); return true;   // (deferred: this also runs while the script is still loading)
 }
-takeLedger();
+if (!takeLedger() && MIG) persist();   // (deferred: the script is still loading)
 
 /* ================= i18n ================= */
 let LANG = 'ja';
@@ -183,16 +182,21 @@ const lvChip = lv => `<span class="lvchip lv${lv}">${esc(t('lv.' + lv))}</span>`
 const LVCOL = { 1: '#f2a066', 2: '#76a2e2', 3: '#e3ad1f', 4: '#b468d6' };
 const rarChip = r => `<span class="rar ${r}">${r}</span>`;
 
-/* character icons (icons.js) with a graceful fallback */
-const IC = window.SudokuIcons || null;
-let uidSeq = 0;
-function iconSvg(id, opts = {}) {
-  if (IC && id >= 0 && id < (IC.COUNT_ALL || IC.COUNT)) return IC.svg(id, Object.assign({ uid: 'u' + (++uidSeq) }, opts));
-  return `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#ffe0ea"/><circle cx="50" cy="56" r="28" fill="#fff"/><circle cx="40" cy="54" r="3.5" fill="#43385a"/><circle cx="60" cy="54" r="3.5" fill="#43385a"/><path d="M45 63q5 4 10 0" stroke="#43385a" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="33" cy="62" rx="5" ry="3" fill="#ffb3c6"/><ellipse cx="67" cy="62" rx="5" ry="3" fill="#ffb3c6"/></svg>`;
-}
+/* character icons: the shared collection (shared/chars/chars.js); ids are its indexes. A facade with the old icons.js shape. */
+const IC = SC ? {
+  COUNT: SC.COUNT, COUNT_ALL: SC.COUNT, RARITIES: ['N', 'R', 'SR', 'SSR', 'UR'],
+  info: id => ({ id, rarity: SC.rarity(id), name: l => SC.name(id, l), title: l => SC.title(id, l), desc: l => SC.desc(id, l) }),
+  byRarity: r => SC.byRarity(r), pool: r => SC.pool(r),
+  silhouette: id => SC.silhouette(id),
+} : null;
+const NOICON = `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#ffe0ea"/><circle cx="50" cy="56" r="28" fill="#fff"/><circle cx="40" cy="54" r="3.5" fill="#43385a"/><circle cx="60" cy="54" r="3.5" fill="#43385a"/><path d="M45 63q5 4 10 0" stroke="#43385a" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="33" cy="62" rx="5" ry="3" fill="#ffb3c6"/><ellipse cx="67" cy="62" rx="5" ry="3" fill="#ffb3c6"/></svg>`;
+// opts.still = a small icon (the face close-up); otherwise the whole body
+function iconSvg(id, opts = {}) { return SC && SC.ok(id) ? SC.img(id, { bust: !!opts.still, lang: LANG, eager: !!opts.eager }) : NOICON; }
 const iconInfo = id => (IC && id >= 0 ? IC.info(id) : { id, rarity: 'N', name: () => '' });
 const iconName = id => { try { return iconInfo(id).name(LANG); } catch (e) { return ''; } };
+const myNum = () => SC && DB.prof.ch >= 0 && DB.ch[DB.prof.ch] ? SC.num(DB.prof.ch) : SC && SC.STARTERS.length ? SC.num(SC.STARTERS[0]) : 0;   // the ranking rows' i
 const avatar = (id, size = 36) => `<span class="av" style="width:${size}px;height:${size}px">${iconSvg(id, { still: true, size })}</span>`;
+const rkAvatar = (i, size) => avatar(SC ? SC.fromNum(i) : -1, size);   // a ranking row's number (also the old ones from before the renewal)
 
 /* ================= puzzles ================= */
 let PZ = null, PV = null;
@@ -458,7 +462,7 @@ function diffButtons(date, host) {
 let myRanks = { m: null, tot: null };
 function renderProfile() {
   const p = DB.prof, ym = thisMonth();
-  const ic = p.icon >= 0 ? p.icon : -1;
+  const ic = p.ch >= 0 && DB.ch[p.ch] ? p.ch : -1;
   const rk = myRanks.m ? '#' + fmtN(myRanks.m) : '—';
   $('#profCard').innerHTML = `<div class="prof">
     <button class="pav" id="pAv" title="${esc(t('zk.title'))}">${iconSvg(ic)}<i>${PENCIL}</i></button>
@@ -647,7 +651,7 @@ async function renderDailyExtra() {
     const [rows, mine] = await Promise.all([ON.topDaily(td, d, 3), ON.myDaily(td, d)]);
     if (d !== dxDiff || screen !== 'home') return;
     rows.sort((a, b) => a.t - b.t);
-    let h = rows.length ? '<ol class="mini">' + rows.map((r, k) => `<li class="${r.uid === ON.uid ? 'me' : ''}"><span class="no">${miniMedal(3 - k)}</span>${avatar(r.i, 30)}<span class="nm">${esc(r.n)}</span><span class="vl">${fmtTime(r.t)}</span></li>`).join('') + '</ol>' : `<p class="note">${esc(t('rk.empty'))}</p>`;
+    let h = rows.length ? '<ol class="mini">' + rows.map((r, k) => `<li class="${r.uid === ON.uid ? 'me' : ''}"><span class="no">${miniMedal(3 - k)}</span>${rkAvatar(r.i, 30)}<span class="nm">${esc(r.n)}</span><span class="vl">${fmtTime(r.t)}</span></li>`).join('') + '</ol>' : `<p class="note">${esc(t('rk.empty'))}</p>`;
     h += `<p class="note">${mine ? esc(t('dx.mine', { n: fmtN(mine.rank), t: fmtTime(mine.me.t) })) : esc(t('dx.notyet', { d: t('d.' + d) }))} <a href="#" id="dxMore">${esc(t('dx.more'))}</a></p>`;
     body(h);
     const m = $('#dxMore'); if (m) m.onclick = e => { e.preventDefault(); rkTab = 'daily'; rkDiff = d; rkDate = td; openRank(); };
@@ -780,7 +784,7 @@ function drawMap(ci, scrollToNext, focusK) {
     const [x, y] = pts[k];
     html += `<button class="node ${rec ? 'cleared' : ''} ${k === next ? 'next' : ''} ${k % 5 === 4 ? 'boss' : ''}" data-p="${k}" style="left:${(x / W * 100).toFixed(3)}%;top:${y.toFixed(1)}px" title="${esc(t('lv.' + lv))}"><span class="lvd" style="background:${LVCOL[lv]}"></span>${sv && !rec ? '<span class="ip"></span>' : ''}<span class="n">${k + 1}</span><span class="stars">${rec ? [1, 2, 3].map(q => STAR(q <= rec.s)).join('') : ''}</span></button>`;
   }
-  if (next >= 0) html += `<div class="mapme" style="left:${(pts[next][0] / W * 100).toFixed(3)}%;top:${pts[next][1].toFixed(1)}px">${avatar(DB.prof.icon, 44)}</div>`;
+  if (next >= 0) html += `<div class="mapme" style="left:${(pts[next][0] / W * 100).toFixed(3)}%;top:${pts[next][1].toFixed(1)}px">${avatar(DB.prof.ch, 44)}</div>`;
   host.innerHTML = html;
   host.querySelectorAll('.node').forEach(b => b.onclick = () => { SFX.tap(); go(cRoute(ci, +b.dataset.p)); });
   if (scrollToNext) {
@@ -1351,7 +1355,7 @@ let lastSubmit = null;
 async function submitOnline(rec) {
   lastSubmit = null;
   if (!ON || !ON.available || !DB.prof.name) return;
-  const me = { n: DB.prof.name, i: Math.max(0, DB.prof.icon) };
+  const me = { n: DB.prof.name, i: myNum() };
   const g = G;
   try {
     const jobs = [ON.putScore('month/' + thisMonth(), Object.assign({ s: monthScore() }, me)), ON.putScore('total', Object.assign({ s: DB.sc.tot }, me))];
@@ -1433,7 +1437,8 @@ function allRecords() {
   for (const k in DB.vcol) a.push(Object.assign({ kind: 'x', key: k }, DB.vcol[k]));
   return a;
 }
-const ownedCount = () => Object.keys(DB.icons).filter(id => +id < 500).length;   // gacha characters only (500+ are speed rewards)
+const ownedCount = () => SC ? SC.ownedCount(DB.ch) : 0;   // gacha characters only (SP = rewards)
+const bookSize = () => IC ? ['N', 'R', 'SR', 'SSR', 'UR'].reduce((a, r) => a + IC.byRarity(r).length, 0) : 0;
 function catalog() {
   const recs = allRecords(), dRecs = recs.filter(r => r.kind === 'd');
   const out = [];
@@ -1467,7 +1472,7 @@ function catalog() {
   add('chal', 'early', recs.some(r => r.hr >= 4 && r.hr < 7), 1, 'sun', t('a.early'), t('a.early.d'));
   add('chal', 'owl', recs.some(r => r.hr >= 0 && r.hr < 4), 1, 'moon', t('a.owl'), t('a.owl.d'));
   add('chal', 'tour', [...Array(NC).keys()].every(i => cCleared(i) > 0), 2, 'map', t('a.tour'), t('a.tour.d'));
-  const own = ownedCount(), hasUR = Object.keys(DB.icons).some(id => iconInfo(+id).rarity === 'UR');
+  const own = ownedCount(), hasUR = Object.keys(DB.ch).some(id => iconInfo(+id).rarity === 'UR');
   [[10, 1], [50, 2], [150, 3], [500, 4]].forEach(([n, ti]) => add('chal', 'ic' + n, own >= n, ti, 'face', t('a.ic', { n }), t('a.ic.d', { n }), [own, n]));
   add('chal', 'icUR', hasUR, 4, 'crown', t('a.icUR'), t('a.icUR.d'));
   const months = new Set(Object.keys(DB.daily).map(s => s.slice(0, 7)));
@@ -1551,7 +1556,7 @@ function openAch() {
       <div class="stat"><small>${esc(t('st.streak'))}</small><b>${sk.cur}</b><em>${esc(t('st.best', { n: sk.best }))}</em></div>
       <div class="stat"><small>${esc(t('st.perfect'))}</small><b>${recs.filter(r => !r.m && !r.h).length}</b></div>
       <div class="stat"><small>${esc(t('prof.total'))}</small><b>${fmtN(DB.sc.tot)}</b></div>
-      <div class="stat"><small>${esc(t('st.icons'))}</small><b>${ownedCount()}</b><em>/500</em></div>
+      <div class="stat"><small>${esc(t('st.icons'))}</small><b>${ownedCount()}</b><em>/${bookSize()}</em></div>
       <div class="stat"><small>${esc(t('st.time'))}</small><b>${fmtTime(DB.play)}</b></div>
     </div>`;
     h += `<table class="tbl"><tr><th></th><th>${esc(t('st.cnt'))}</th><th>${esc(t('st.bestT'))}</th><th>${esc(t('st.avgT'))}</th><th>${esc(t('st.perfect'))}</th></tr>`;
@@ -1565,15 +1570,10 @@ function openAch() {
 }
 
 /* ================= name / profile ================= */
-function starterIcons() {
-  if (!IC) return [];
-  const n = IC.byRarity('N'), seen = new Set(), out = [];
-  for (const id of n) { const sp = IC.info(id).species; if (!seen.has(sp)) { seen.add(sp); out.push(id); } if (out.length >= 6) break; }
-  return out;
-}
+function starterIcons() { return SC ? SC.STARTERS.slice() : []; }
 function openName(first) {
   const picks = first ? starterIcons() : [];
-  let pick = DB.prof.icon >= 0 ? DB.prof.icon : (picks[0] ?? -1);
+  let pick = DB.prof.ch >= 0 ? DB.prof.ch : (picks[0] ?? -1);
   $('#nameTitle').textContent = first ? t('nm.welcome') : t('prof.edit');
   $('#nameX').hidden = first;
   $('#mName').dataset.lock = first ? '1' : '';
@@ -1602,13 +1602,13 @@ function openName(first) {
     if (!v) return;
     DB.prof.name = v;
     if (first) {
-      if (pick >= 0) { DB.prof.icon = pick; DB.icons[pick] = (DB.icons[pick] || 0) + 1; }
+      if (pick >= 0) { DB.prof.ch = pick; DB.ch[pick] = (DB.ch[pick] || 0) + 1; }
       DB.pts += STARTER_PTS;
     }
     persist(true);
     $('#mName').dataset.lock = '';
     closeModals();
-    if (ON && ON.available) ON.profile({ n: v, i: Math.max(0, DB.prof.icon) }).catch(() => {});
+    if (ON && ON.available) ON.profile({ n: v, i: myNum() }).catch(() => {});
     if (first) { toast(`${COIN}<span><b>${esc(t('nm.gift'))}</b><small>${esc(t('nm.gift.d', { n: fmtN(STARTER_PTS) }))}</small></span>`); SFX.ach(); }
     if (screen === 'home') renderHome();
   };
@@ -1660,8 +1660,8 @@ async function renderRank() {
     if (!rows.length) { list.innerHTML = `<div class="rkmsg">${badge(1, 'podium')}${esc(t('rk.empty'))}</div>`; return; }
     const sub = r => rkTab === 'daily' ? `${esc(t('res.mist'))} ${r.m} · ${esc(t('res.hints'))} ${r.h}` : rkTab === 'col' && r.c != null ? `${r.c} · ★${r.st || 0}` : '';
     const medalNo = k => (k < 3 ? miniMedal(3 - k) : k + 1);
-    let h = '<ol class="rk">' + rows.map((r, k) => `<li class="${r.uid === ON.uid ? 'me' : ''}"><span class="no">${medalNo(k)}</span>${avatar(r.i, 36)}<span class="nm">${esc(r.n)}<small>${sub(r)}</small></span><span class="vl">${fmt(r)}</span></li>`).join('');
-    if (mine && !rows.some(r => r.uid === ON.uid)) h += `<li class="gap">⋮</li><li class="me"><span class="no">${fmtN(mine.rank)}</span>${avatar(mine.me.i, 36)}<span class="nm">${esc(mine.me.n)}<small>${sub(mine.me)}</small></span><span class="vl">${fmt(mine.me)}</span></li>`;
+    let h = '<ol class="rk">' + rows.map((r, k) => `<li class="${r.uid === ON.uid ? 'me' : ''}"><span class="no">${medalNo(k)}</span>${rkAvatar(r.i, 36)}<span class="nm">${esc(r.n)}<small>${sub(r)}</small></span><span class="vl">${fmt(r)}</span></li>`).join('');
+    if (mine && !rows.some(r => r.uid === ON.uid)) h += `<li class="gap">⋮</li><li class="me"><span class="no">${fmtN(mine.rank)}</span>${rkAvatar(mine.me.i, 36)}<span class="nm">${esc(mine.me.n)}<small>${sub(mine.me)}</small></span><span class="vl">${fmt(mine.me)}</span></li>`;
     h += '</ol>';
     if (!mine) h += `<p class="note" style="text-align:center">${esc(t('rk.notyet'))}</p>`;
     list.innerHTML = h;
@@ -1679,7 +1679,7 @@ function rollRarity(minSR) {
   for (const [r, p] of rates) { if (x < p) return r; x -= p; }
   return rates[rates.length - 1][0];
 }
-function rollIcon(minSR) { const r = rollRarity(minSR), ids = IC.byRarity(r); return ids[(Math.random() * ids.length) | 0]; }
+function rollIcon(minSR) { let r = rollRarity(minSR), ids = IC.pool(r); while (!ids.length && r !== 'N') { r = ['N', 'R', 'SR', 'SSR', 'UR'][['N', 'R', 'SR', 'SSR', 'UR'].indexOf(r) - 1]; ids = IC.pool(r); } return ids[(Math.random() * ids.length) | 0]; }
 const CAPC = { N: ['#d9d3e6', '#a7a1b8'], R: ['#bfe3ff', '#5fb0e8'], SR: ['#e8edf5', '#9aa6b8'], SSR: ['#ffe9a8', '#e09b12'], UR: ['#ffd1f0', '#b07ad6'] };
 function machineSvg() {
   return `<svg class="machine" id="mach" viewBox="0 0 190 220"><defs><radialGradient id="gglass" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#e9f2ff" stop-opacity=".55"/></radialGradient></defs>
@@ -1699,7 +1699,7 @@ function openGacha() {
     <p class="note" style="text-align:center">${esc(t('ga.ten.note'))}</p>
     <div class="rates">${r.map(([k, p]) => `<span>${rarChip(k)} ${(p * 100).toFixed(1)}%</span>`).join('')}</div>
     <p class="note" style="text-align:center">${esc(t('ga.note'))}</p>
-    <div style="display:flex;justify-content:center;margin-top:10px"><button class="btn ghost sm" id="gaZk">${esc(t('zk.title'))} (${ownedCount()}/500)</button></div>`;
+    <div style="display:flex;justify-content:center;margin-top:10px"><button class="btn ghost sm" id="gaZk">${esc(t('zk.title'))} (${ownedCount()}/${bookSize()})</button></div>`;
   $('#ga1').disabled = DB.pts < GACHA_COST; $('#ga10').disabled = DB.pts < GACHA10_COST;
   $('#ga1').onclick = () => pull(1); $('#ga10').onclick = () => pull(10);
   $('#gaZk').onclick = () => { closeModals(); setTimeout(openZukan, 60); };
@@ -1713,12 +1713,12 @@ function pull(n) {
   for (let k = 0; k < n; k++) res.push(rollIcon(false));
   if (n === 10 && !res.some(id => ['SR', 'SSR', 'UR'].includes(iconInfo(id).rarity))) res[9] = rollIcon(true);
   const out = res.map(id => {
-    const was = DB.icons[id] || 0; DB.icons[id] = was + 1;
+    const was = DB.ch[id] || 0; DB.ch[id] = was + 1;
     const r = iconInfo(id).rarity; let refund = 0;
     if (was) { refund = DUP_REFUND[r]; DB.pts += refund; }
     return { id, r, isNew: !was, refund };
   });
-  if (DB.prof.icon < 0) DB.prof.icon = out[0].id;
+  if (DB.prof.ch < 0) DB.prof.ch = out[0].id;
   const fresh = syncAch(true);
   persist(true);
   const order = ['N', 'R', 'SR', 'SSR', 'UR'];
@@ -1741,7 +1741,7 @@ function reveal(out, top, fresh) {
     setTimeout(() => {
       ov.innerHTML = `${rays}<div class="gcards ${out.length > 1 ? 'ten' : ''}">${out.map((o, k) => `<div class="gcard r-${o.r}" style="animation-delay:${k * .09}s"><div class="ic">${iconSvg(o.id, { still: out.length > 1 && o.r !== 'UR' })}</div>${rarChip(o.r)}<b>${esc(iconName(o.id))}</b>${o.isNew ? '<span class="new">NEW</span>' : `<span class="dup">${esc(t('ga.dup', { n: fmtN(o.refund) }))}</span>`}</div>`).join('')}</div><div class="gbtns" style="position:relative"><button class="btn ghost" id="grSet">${esc(t('ga.seticon'))}</button><button class="btn" id="grOk">OK</button></div>`;
       $('#grOk').onclick = closeReveal;
-      $('#grSet').onclick = () => { const best = out.reduce((a, o) => (['N', 'R', 'SR', 'SSR', 'UR'].indexOf(o.r) > ['N', 'R', 'SR', 'SSR', 'UR'].indexOf(a.r) ? o : a), out[0]); DB.prof.icon = best.id; persist(); if (ON && ON.available && DB.prof.name) ON.profile({ n: DB.prof.name, i: best.id }).catch(() => {}); toast(esc(t('zk.set.done')), 'msg'); closeReveal(); };
+      $('#grSet').onclick = () => { const best = out.reduce((a, o) => (['N', 'R', 'SR', 'SSR', 'UR'].indexOf(o.r) > ['N', 'R', 'SR', 'SSR', 'UR'].indexOf(a.r) ? o : a), out[0]); DB.prof.ch = best.id; persist(); if (ON && ON.available && DB.prof.name) ON.profile({ n: DB.prof.name, i: myNum() }).catch(() => {}); toast(esc(t('zk.set.done')), 'msg'); closeReveal(); };
       fresh.forEach(a => toast(`${badge(a.tier, a.icon)}<span><b>${esc(t('res.newach'))} ${esc(a.name)}</b><small>${esc(a.desc)}</small></span>`));
     }, 420);
   };
@@ -1751,8 +1751,30 @@ function reveal(out, top, fresh) {
 function closeReveal() {
   $('#greveal').className = 'greveal';
   $('#greveal').innerHTML = '';
-  if ($('#mGacha').classList.contains('on')) { $('#gaPts').textContent = fmtN(DB.pts); $('#ga1').disabled = DB.pts < GACHA_COST; $('#ga10').disabled = DB.pts < GACHA10_COST; const z = $('#gaZk'); if (z) z.textContent = `${t('zk.title')} (${ownedCount()}/500)`; }
+  if ($('#mGacha').classList.contains('on')) { $('#gaPts').textContent = fmtN(DB.pts); $('#ga1').disabled = DB.pts < GACHA_COST; $('#ga10').disabled = DB.pts < GACHA10_COST; const z = $('#gaZk'); if (z) z.textContent = `${t('zk.title')} (${ownedCount()}/${bookSize()})`; }
   if (screen === 'home') renderProfile();
+}
+
+/* ================= the renewal of the collection (2026-12): the old characters were paid back in coins, once ================= */
+function migNotice(m) {
+  if (!m || m.seen || !SC) return;
+  const T = (k, v) => (window.SharedCharsI18n ? SharedCharsI18n.t(k, LANG, v) : k);
+  let el = $('#mMig');
+  if (!el) { document.body.insertAdjacentHTML('beforeend', '<div class="modal" id="mMig"><div class="sheet"><div class="sb migbox" id="migBody"></div></div></div>'); el = $('#mMig'); }
+  const rows = ['UR', 'SSR', 'SR', 'R', 'N', 'SP'].filter(r => m.rows && m.rows[r]).map(r => `<div class="mrow">${r === 'SP' ? `<span class="rar SP">SP</span><small>${esc(T('mig.sp'))}</small>` : rarChip(r)}<span>${esc(T('mig.row', { r: '', n: fmtN(m.rows[r][0]) }).trim())}</span><b>${COIN}${fmtN(m.rows[r][1])}</b></div>`).join('');
+  const gift = m.gift >= 0 ? `<div class="mgift"><span class="ic">${iconSvg(m.gift, { eager: true })}</span><p>${esc(T(DB.prof.ch === m.gift ? 'mig.gift' : 'mig.gift2', { n: iconName(m.gift) }))}</p></div>` : '';
+  $('#migBody').innerHTML = `<div class="mhd"><div class="mbook">${SC.STARTERS.slice(0, 5).map((id, k) => `<span style="--k:${k}">${iconSvg(id, { eager: true })}</span>`).join('')}</div><h3>${esc(T('mig.title'))}</h3><p>${esc(T('mig.lead'))}</p></div>
+    <div class="mrows">${rows}<div class="mrow tot"><span>${esc(T('mig.total'))}</span><b id="migTot">${COIN}${fmtN(m.coins)}</b></div></div>${gift}
+    <button class="btn" id="migGet" style="width:100%;margin-top:12px">${COIN}${esc(T('mig.get'))}</button>`;
+  openModal('mMig');
+  $('#migGet').onclick = () => {
+    m.seen = 1; if (DB.mig2) DB.mig2.seen = 1; persist(true);
+    SFX.ach(); vib([20, 30, 20]);
+    const b = $('#migGet'); b.disabled = true; b.classList.add('got');
+    const tot = $('#migTot'); if (tot) tot.classList.add('pop');
+    if (screen === 'home') renderProfile();
+    setTimeout(() => { b.disabled = false; b.classList.remove('got'); b.innerHTML = esc(T('mig.done')); b.onclick = () => { closeModals(); setTimeout(openZukan, 80); }; }, 900);
+  };
 }
 
 /* ================= zukan (icon collection) ================= */
@@ -1762,19 +1784,19 @@ function openZukan() {
   if (!IC) return;
   $('#zkTabs').innerHTML = [['mine', 'zk.mine'], ['book', 'zk.book']].map(([k, l]) => `<button class="tab ${k === zkMode ? 'on' : ''}" data-k="${k}">${esc(t(l))}</button>`).join('');
   $$('#zkTabs .tab').forEach(b => b.onclick = () => { zkMode = b.dataset.k; SFX.tap(); openZukan(); });
-  let ids = zkRar === 'all' ? [...Array(IC.COUNT_ALL || IC.COUNT).keys()] : IC.byRarity(zkRar);
-  const total = ids.length, own = ids.filter(id => DB.icons[id]).length;
-  if (zkMode === 'mine') ids = ids.filter(id => DB.icons[id]).sort((x, y) => RORD.indexOf(iconInfo(x).rarity) - RORD.indexOf(iconInfo(y).rarity) || x - y);
-  if (zkSel < 0 || !DB.icons[zkSel]) zkSel = DB.prof.icon;
-  const det = zkSel >= 0 && DB.icons[zkSel] ? `<div class="zdet"><div class="ic">${iconSvg(zkSel)}</div><div style="min-width:0">${rarChip(iconInfo(zkSel).rarity)} <small>No.${String(zkSel + 1).padStart(3, '0')} · ×${DB.icons[zkSel]}</small><b>${esc(iconName(zkSel))}</b>${zkSel === DB.prof.icon ? `<span class="note">${esc(t('zk.current'))}</span>` : `<button class="btn sm" id="zkSet">${esc(t('zk.set'))}</button>`}</div></div>` : '';
+  let ids = zkRar === 'all' ? [...Array(IC.COUNT_ALL || IC.COUNT).keys()].filter(id => iconInfo(id).rarity !== 'SP' || DB.ch[id]) : IC.byRarity(zkRar);
+  const total = ids.length, own = ids.filter(id => DB.ch[id]).length;
+  if (zkMode === 'mine') ids = ids.filter(id => DB.ch[id]).sort((x, y) => RORD.indexOf(iconInfo(x).rarity) - RORD.indexOf(iconInfo(y).rarity) || x - y);
+  if (zkSel < 0 || !DB.ch[zkSel]) zkSel = DB.prof.ch;
+  const det = zkSel >= 0 && DB.ch[zkSel] ? `<div class="zdet"><div class="ic">${iconSvg(zkSel)}</div><div style="min-width:0">${rarChip(iconInfo(zkSel).rarity)} <small>No.${String(zkSel + 1).padStart(3, '0')} · ×${DB.ch[zkSel]}</small><b>${esc(iconName(zkSel))}</b>${SC && SC.title(zkSel, LANG) ? `<em class="zttl">${esc(SC.title(zkSel, LANG))}</em><p class="zdesc">${esc(SC.desc(zkSel, LANG))}</p>` : ''}${zkSel === DB.prof.ch ? `<span class="note">${esc(t('zk.current'))}</span>` : `<button class="btn sm" id="zkSet">${esc(t('zk.set'))}</button>`}</div></div>` : '';
   const chips = `<div class="chips">${['all', ...RORD.filter(r => r !== 'SP' || IC.byRarity('SP').length)].map(r => `<button data-r="${r}" class="${r === zkRar ? 'on' : ''}">${r === 'all' ? esc(t('zk.all')) : r}</button>`).join('')}</div>`;
   const top = `<div class="zk-top"><div class="bar"><i style="width:${own / total * 100}%"></i></div><b>${zkMode === 'mine' ? esc(t('zk.owned', { n: own, m: total })) : own + '/' + total}</b></div>`;
-  const grid = ids.length ? `<div class="zk">${ids.map(id => DB.icons[id] ? `<button data-id="${id}" class="${id === DB.prof.icon ? 'eq' : ''}" title="${esc(iconName(id))}">${iconSvg(id, { still: true })}${DB.icons[id] > 1 ? `<span class="cnt">×${DB.icons[id]}</span>` : ''}</button>` : `<button disabled title="No.${id + 1}">${IC.silhouette(id)}</button>`).join('')}</div>`
+  const grid = ids.length ? `<div class="zk">${ids.map(id => DB.ch[id] ? `<button data-id="${id}" class="${id === DB.prof.ch ? 'eq' : ''}" title="${esc(iconName(id))}">${iconSvg(id, { still: true })}${DB.ch[id] > 1 ? `<span class="cnt">×${DB.ch[id]}</span>` : ''}</button>` : `<button disabled title="No.${id + 1}">${IC.silhouette(id)}</button>`).join('')}</div>`
     : `<div class="rkmsg">${esc(t('zk.none'))}<br><button class="btn sm" id="zkGa" style="margin-top:10px">${esc(t('ga.btn'))}</button></div>`;
   $('#zkBody').innerHTML = det + (zkMode === 'book' ? `<p class="note" style="margin:0 0 8px">${esc(t('zk.booknote'))}${IC.byRarity('SP').length ? ' ' + esc(t('zk.spnote')) : ''}</p>` : '') + chips + top + grid;
   $$('#zkBody .chips [data-r]').forEach(b => b.onclick = () => { zkRar = b.dataset.r; SFX.tap(); openZukan(); });
   $$('#zkBody .zk button[data-id]').forEach(b => b.onclick = () => { zkSel = +b.dataset.id; SFX.tap(); openZukan(); $('#zkBody').scrollTop = 0; });
-  const set = $('#zkSet'); if (set) set.onclick = () => { DB.prof.icon = zkSel; persist(); SFX.pop(); if (ON && ON.available && DB.prof.name) ON.profile({ n: DB.prof.name, i: zkSel }).catch(() => {}); toast(esc(t('zk.set.done')), 'msg'); openZukan(); if (screen === 'home') renderProfile(); };
+  const set = $('#zkSet'); if (set) set.onclick = () => { DB.prof.ch = zkSel; persist(); SFX.pop(); if (ON && ON.available && DB.prof.name) ON.profile({ n: DB.prof.name, i: myNum() }).catch(() => {}); toast(esc(t('zk.set.done')), 'msg'); openZukan(); if (screen === 'home') renderProfile(); };
   const ga = $('#zkGa'); if (ga) ga.onclick = () => { closeModals(); setTimeout(openGacha, 60); };
   openModal('mZukan');
 }
@@ -1798,7 +1820,11 @@ function mergeDB(L, C) {
     out[key] = out[key] || {};
     for (const k in (o[key] || {})) { const a = out[key][k], b = o[key][k]; out[key][k] = !a ? b : Object.assign({}, a, { s: Math.max(a.s, b.s), sc: Math.max(a.sc || 0, b.sc || 0), t: Math.min(a.t, b.t) }); }
   }
-  out.icons = out.icons || {}; for (const id in (o.icons || {})) out.icons[id] = Math.max(out.icons[id] || 0, o.icons[id]);
+  // the old characters: retired once (mig2). The winner's mig2 travels with the winner's coins: if the winner was already paid,
+  // the other side's old characters are dropped; if not, they are joined and paid after the merge (SC.migrate in syncNow).
+  if (out.mig2) out.icons = {}; else { out.icons = out.icons || {}; for (const id in (o.icons || {})) out.icons[id] = Math.max(out.icons[id] || 0, o.icons[id]); }
+  out.ch = out.ch || {}; for (const id in (o.ch || {})) out.ch[id] = Math.max(out.ch[id] || 0, o.ch[id]);
+  out.sk = out.sk || {}; for (const id in (o.sk || {})) if (o.sk[id]) out.sk[id] = 1;
   out.ach = out.ach || {}; for (const id in (o.ach || {})) out.ach[id] = Math.max(out.ach[id] || 0, o.ach[id]);
   out.rk = Object.assign({}, o.rk || {}, out.rk || {});
   out.sc = out.sc || { tot: 0, m: {} }; const os = o.sc || { tot: 0, m: {} };
@@ -1820,6 +1846,7 @@ async function syncNow(quiet) {
       const cloud = JSON.parse(c.d);
       const merged = mergeDB(DB, cloud);
       DB = Object.assign(load(), merged);
+      if (SC) { const m = SC.migrate(DB); if (m) setTimeout(() => migNotice(m), 400); }
       DB.set = Object.assign({}, DEF_SET, DB.set || {});
       try { localStorage.setItem(STORE, JSON.stringify(DB)); } catch (e) {}
     }
@@ -1827,7 +1854,7 @@ async function syncNow(quiet) {
     await pushNow();
     if (!quiet) toast(esc(t('sync.done')), 'msg');
     applySettings(); if (screen === 'home') renderHome();
-    if (DB.prof.name) ON.profile({ n: DB.prof.name, i: Math.max(0, DB.prof.icon) }).catch(() => {});
+    if (DB.prof.name) ON.profile({ n: DB.prof.name, i: myNum() }).catch(() => {});
   } catch (e) { if (!quiet) toast(esc(t('sync.err')), 'msg'); if (DEBUG) console.warn(e); }
   syncing = false;
 }
@@ -1843,7 +1870,7 @@ async function googleLogin() {
     await syncNow();
     // re-submit scores under the (possibly new) account
     if (DB.prof.name) {
-      const me = { n: DB.prof.name, i: Math.max(0, DB.prof.icon) };
+      const me = { n: DB.prof.name, i: myNum() };
       await Promise.all([ON.putScore('month/' + thisMonth(), Object.assign({ s: monthScore() }, me)), ON.putScore('total', Object.assign({ s: DB.sc.tot }, me))]).catch(() => {});
     }
     openSettings();
@@ -2027,8 +2054,9 @@ const CORE = {
   MODE, BASE, ON, IC, BG, E, GACHA_COST, FIRST_SPEED,
   speedUrl: MODE === 'speed' ? './' : '../speed-sudoku/', speedUrlAbs: URL_SPEED, selfUrl: MODE === 'speed' ? '../sudoku/' : './',
   t, esc, fmtN, fmtTime, fmtDate, fmtMonth, locale, today, thisMonth, addDays, addMonths, persist, toast, confetti, SFX, vib,
-  medal, miniMedal, badge, STAR, COIN, CROWN, FLAME, avatar, iconSvg, iconName, iconInfo, rarChip,
+  medal, miniMedal, badge, STAR, COIN, CROWN, FLAME, avatar, rkAvatar, myNum, SC, iconSvg, iconName, iconInfo, rarChip,
   setScene, show, go, goHome, homeJump, openModal, closeModals, openName, openGacha, openZukan, curTod,
+  mergeDB, migNotice,   // (tests: tools/shared-chars-test.js)
   tutorial: k => { if (TUT) TUT.open(k, CORE); },
   refreshHome: () => { if (screen === 'home') renderHome(); },
 };
@@ -2045,8 +2073,9 @@ Promise.all([
   PZ = j; PV = v && v.sets && E.setVariant ? v : null;
   SPD = sp ? SPDX : null;
   syncAch(false); persist();
-  if (ON && ON.available && DB.prof.name) ON.profile({ n: DB.prof.name, i: Math.max(0, DB.prof.icon) }).catch(() => {});
+  if (ON && ON.available && DB.prof.name) ON.profile({ n: DB.prof.name, i: myNum() }).catch(() => {});
   route();
+  if (DB.mig2 && !DB.mig2.seen && DB.mig2.n) setTimeout(() => migNotice(DB.mig2), 700);
   if (ON && ON.available && !ON.mock) ON.init().then(() => { if (signedIn()) syncNow(true); }).catch(() => {});
 }).catch(err => { document.body.insertAdjacentHTML('beforeend', `<p style="position:fixed;inset:auto 0 20px;text-align:center;z-index:99">${esc(String(err))}</p>`); });
 })();
