@@ -572,7 +572,7 @@ body[data-theme=night] .stampcard .sc.big{background:linear-gradient(135deg,#3a3
 .greveal .cap{width:140px;height:140px;filter:drop-shadow(0 14px 18px rgba(0,0,0,.4));animation:capwob 1s ease-in-out .8s infinite}
 .greveal .cap.open{animation:capopen .46s ease-in forwards}
 @keyframes capdrop{from{transform:translateY(-60vh) rotate(-200deg)}}
-@keyframes capwob{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+@keyframes capwob{25%{transform:rotate(-8deg)}75%{transform:rotate(4deg)}}
 @keyframes capopen{40%{transform:scale(1.25)}to{transform:scale(2.2);opacity:0}}
 .greveal .tap{color:#fff;font-weight:800;opacity:.85}
 .gcards{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;max-width:720px;position:relative}
@@ -646,7 +646,8 @@ body[data-theme=night] .zk.mx button,body[data-theme=night] .gcard .ic,body[data
 .gbtn.free{position:relative;background:linear-gradient(135deg,#ff8fa8,#ff6f8e 50%,#e5533f);animation:freeBob 2.2s ease-in-out infinite}
 @keyframes freeBob{50%{transform:translateY(-2px)}}
 .gbtn .coin{width:16px;height:16px}
-.gfree{position:absolute;top:-10px;inset-inline-end:-8px;font-style:normal;font-size:12px;font-weight:900;color:#fff;background:linear-gradient(135deg,#ff7a6a,#ff4f8e);padding:3px 9px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.2);transform:rotate(8deg)}
+.gbtn.free{overflow:visible}
+.gfree{position:absolute;top:-17px;inset-inline-end:12px;white-space:nowrap;z-index:1;font-style:normal;font-size:12px;font-weight:900;color:#fff;background:linear-gradient(135deg,#ff7a6a,#ff4f8e);padding:3px 9px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.2);transform:rotate(8deg)}
 body[data-theme=night] .gbtn{color:#0d1017}body[data-theme=night] .gbtn.ten{color:#fff}
 .rar{display:inline-block;color:#fff}
 .btn.gach{position:relative;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border:none;box-shadow:0 3px 10px color-mix(in srgb,var(--acc) 40%,transparent)}
@@ -706,3 +707,14 @@ body.sskon[data-screen=home] .top .ib{box-shadow:0 2px 8px rgba(0,0,0,.12)}
 /* one gacha for characters and skins (2026-12-02): a skin's card */
 .gcard.skin .ic img{width:100%;height:100%;object-fit:cover;border-radius:10px;display:block}
 .gcard .try{margin-top:4px;border:0;border-radius:10px;padding:4px 8px;font-size:12px;font-weight:700;background:rgba(91,106,191,.12);color:inherit;cursor:pointer;font-family:inherit}
+/* modal close button (2026-12): sticky in the top corner, 44px target, never over the coin pill */
+.modal .mxbar{position:sticky;top:0;height:0;z-index:6;display:flex;justify-content:flex-end;pointer-events:none}
+.modal .mx{pointer-events:auto;width:44px;height:44px;margin:-14px -12px 0 0;border:0;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--card) 88%,transparent);color:var(--ink,#333);box-shadow:0 1px 6px rgba(0,0,0,.14);cursor:pointer}
+[dir=rtl] .modal .mx{margin:-14px 0 0 -12px}
+.modal .mx:active{transform:scale(.92)}
+#mBody>.ahd,#mBody>h3:first-child{padding-inline-end:40px}
+.greveal .grx{position:fixed;top:max(10px,env(safe-area-inset-top));inset-inline-end:10px;z-index:5;width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;background:rgba(255,255,255,.9);color:#3a3552;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}
+.mw{grid-template-columns:minmax(0,1fr)}.mw>.modal{min-width:0}
+@media (max-width:760px){.prof .pact{min-width:0;max-width:100%}}
+html,body{overflow-x:clip}
+@media (max-width:560px){.gacham .gbtns{gap:16px}}

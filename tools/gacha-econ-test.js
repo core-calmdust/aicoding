@@ -139,7 +139,9 @@ const state = page => page.evaluate(k => { const ks = []; for (let i = 0; i < lo
     const n0 = (await state(p)).s; const cnt0 = Object.values(n0.ch).reduce((a, v) => a + v, 0);
     await p.evaluate(() => { const b = document.querySelector('#ga10'); b.click(); b.click(); }); await p.waitForTimeout(2600); await p.mouse.click(10, 10); await p.waitForTimeout(900);
     st = await state(p); const cnt1 = Object.values(st.s.ch).reduce((a, v) => a + v, 0);
-    check(cnt1 - cnt0 === 10 && st.s.f10 && st.s.pts >= 6000, `free ten-pull: +10 characters, no spend (pts ${st.s.pts}), double tap pulls once`);
+    // one gacha for characters and skins: the ten prizes are characters plus skin cards (a skin owned already is not counted again in sk)
+    const sudCards = await p.evaluate(() => ({ n: document.querySelectorAll('#greveal .gcard').length, sk: document.querySelectorAll('#greveal .gcard.skin').length }));
+    check(sudCards.n === 10 && cnt1 - cnt0 + sudCards.sk === 10 && st.s.f10 && st.s.pts >= 6000, `free ten-pull: 10 prizes (+${cnt1 - cnt0} characters, ${sudCards.sk} skins), no spend (pts ${st.s.pts}), double tap pulls once`);
     await p.evaluate(() => { const b = document.querySelector('#grOk'); if (b) b.click(); }); await p.waitForTimeout(400);
     const ten = await p.evaluate(() => ({ free: document.querySelector('#ga10').classList.contains('free10'), txt: document.querySelector('#ga10 small').textContent }));
     check(!ten.free && /9,000|9000/.test(ten.txt), `then 9,000 (${JSON.stringify(ten)})`);

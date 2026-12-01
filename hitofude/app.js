@@ -554,9 +554,33 @@ function doHint() {
 function goHome() { stopTimer(); G = null; renderHome(); show('home'); }
 
 // ---------------------------------------------------------------- modal / settings
-function openModal(html, cls) { const w = $('#mw'); $('#mBody').innerHTML = html; $('#modal').className = 'modal ' + (cls || ''); w.hidden = false; requestAnimationFrame(() => w.classList.add('on')); }
-function closeModal() { const w = $('#mw'); w.classList.remove('on'); w.hidden = true; $('#mBody').innerHTML = ''; }
-$('#mw').addEventListener('click', e => { if (e.target.id === 'mw') closeModal(); });
+/* modals: a close button always in the top corner (stays put while the sheet scrolls), outside tap, Esc and the back
+   button / back swipe all close it. Opening pushes one history entry (copying the screen's own state, so the screen
+   history underneath is untouched); closing by a button takes it back off. A modal replaced by another keeps the entry. */
+let mHist = false, mSkipPop = false, mBackT = 0, mId = '';   // mId: our entry; history.state.mTop names the newest modal entry of any layer
+const xLabel = () => (window.SharedCharsI18n ? SharedCharsI18n.t('x', LANG) : '×');
+function openModal(html, cls) {
+  const w = $('#mw'); $('#mBody').innerHTML = html; $('#modal').className = 'modal ' + (cls || '');
+  let x = $('#mX'); if (!x) { x = document.createElement('div'); x.className = 'mxbar'; x.innerHTML = '<button type="button" class="mx" id="mX"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>'; $('#modal').prepend(x); x = $('#mX'); x.onclick = () => dismissModal(); }
+  x.setAttribute('aria-label', xLabel()); x.title = xLabel();
+  w.hidden = false; $('#modal').scrollTop = 0; requestAnimationFrame(() => w.classList.add('on'));
+  clearTimeout(mBackT);
+  if (!mHist) { try { mId = 'hf' + Date.now(); history.pushState(Object.assign({}, history.state, { hfModal: mId, mTop: mId }), ''); mHist = true; } catch (e) {} }
+}
+function closeModal(how) {
+  const w = $('#mw'); w.classList.remove('on'); w.hidden = true; $('#mBody').innerHTML = '';
+  if (how === 'pop') { mHist = false; return; }
+  clearTimeout(mBackT);
+  if (mHist) mBackT = setTimeout(() => { if ($('#mw').hidden && mHist) { mHist = false; if (history.state && history.state.mTop === mId) { mSkipPop = true; window.__mPend = (window.__mPend || 0) + 1; history.back(); } } }, 90);
+}
+function dismissModal() { closeModal(); try { renderProfile(); } catch (e) {} }
+addEventListener('popstate', e => {
+  if (mSkipPop) { mSkipPop = false; window.__mPend = Math.max(0, (window.__mPend || 0) - 1); e.stopImmediatePropagation(); return; }
+  if (!mHist || (history.state && history.state.hfModal === mId)) return;   // not our entry that went
+  mHist = false; if (!$('#mw').hidden) { e.stopImmediatePropagation(); closeModal('pop'); try { renderProfile(); } catch (er) {} }
+}, true);
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#mw').hidden && !document.querySelector('.greveal.on')) { e.preventDefault(); e.stopImmediatePropagation(); dismissModal(); } }, true);
+$('#mw').addEventListener('click', e => { if (e.target.id === 'mw') dismissModal(); });
 const THEME_KEYS = ['leaf', 'sakura', 'ocean', 'sumi', 'citrus', 'night'];
 const isPhone = () => matchMedia('(hover: none) and (pointer: coarse)').matches;
 function openSettings() {
@@ -661,6 +685,6 @@ async function boot() {
   else if (q.get('daily')) playDaily(q.get('daily'));
   document.body.classList.add('ready');
 }
-window.HitoApp = { closeClear, get LANG() { return LANG; }, t, get board() { return board; }, ensureBoard, get G() { return G; }, play, playDaily, openRules, show, E: HE, B: HB, SND, get theme() { return DB.theme; }, get DB() { return DB; } };
+window.HitoApp = { closeClear, get LANG() { return LANG; }, t, get board() { return board; }, ensureBoard, get G() { return G; }, play, playDaily, openRules, show, E: HE, B: HB, SND, get theme() { return DB.theme; }, get DB() { return DB; }, get M() { return M; } };
 boot();
 })();

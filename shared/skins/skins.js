@@ -155,8 +155,9 @@ html.lite .ssk-fx{display:none}
 .ssk-sheet{background:#fffaf2;color:#3a2d4d;border-radius:22px;max-width:640px;width:100%;max-height:calc(100dvh - 24px);overflow:auto;box-shadow:0 14px 40px rgba(40,30,70,.3);padding:18px 18px 16px;position:relative}
 .ssk-sheet h3{margin:0 0 4px;font-size:19px;text-align:center}
 .ssk-sheet .ssk-note{font-size:12.5px;color:#6b5f80;text-align:center;margin:0 0 10px;line-height:1.5}
-.ssk-x{position:absolute;top:10px;right:12px;width:36px;height:36px;border-radius:50%;border:0;background:#f1eadf;color:#3a2d4d;font-size:20px;cursor:pointer}
-[dir=rtl] .ssk-x{right:auto;left:12px}
+.ssk-wrap{position:relative;max-width:640px;width:100%;display:flex}
+.ssk-x{position:absolute;top:6px;inset-inline-end:6px;z-index:2;width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;background:#f1eadf;color:#3a2d4d;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.ssk-sheet h3{padding:0 44px}
 .ssk-tabs{display:flex;gap:6px;justify-content:center;margin:2px 0 12px}
 .ssk-tabs button{border:0;border-radius:999px;padding:8px 18px;font-weight:700;font-size:14px;background:#efe7f7;color:#5b4a7a;cursor:pointer}
 .ssk-tabs button.on{background:#7a62c9;color:#fff}
@@ -234,15 +235,37 @@ html.lite .ssk-fx{display:none}
   /* ---------------- the skin gacha ---------------- */
   const RATES = [['UR', .02], ['SSR', .08], ['SR', .3], ['R', .6]];
   function roll(minSR) { const rs = minSR ? RATES.filter(([r]) => r !== 'R') : RATES; let x = Math.random() * rs.reduce((a, [, p]) => a + p, 0); for (const [r, p] of rs) { if (x < p) { const P = pool(r); return P[Math.floor(Math.random() * P.length)]; } x -= p; } const P = pool('R'); return P[0]; }
-  let ov = null;
-  function close() { if (ov) { ov.remove(); ov = null; } }
-  function sheet(html, ctx) {
-    style(); close();
-    ov = document.createElement('div'); ov.className = 'ssk-ov'; ov.setAttribute('dir', ctx.lang === 'ar' ? 'rtl' : 'ltr');
-    ov.innerHTML = `<div class="ssk-sheet" role="dialog">${html}<button class="ssk-x" aria-label="close">×</button></div>`;
-    ov.addEventListener('click', e => { if (e.target === ov || e.target.classList.contains('ssk-x')) { close(); ctx.onClose && ctx.onClose(); } });
-    document.body.appendChild(ov); return ov;
+  let ov = null, ovCtx = null, hist = false, skipPop = false, backT = 0, myId = '', pushT = 0;
+  // a sheet: close button fixed in its corner (outside the scrolling part), outside tap, Esc and back close it
+  function close(how) {
+    if (ov) { ov.remove(); ov = null; }
+    if (how === 'pop') { hist = false; return; }
+    clearTimeout(backT);
+    clearTimeout(pushT);
+    if (hist) backT = setTimeout(() => { if (!ov && hist) { hist = false; if (history.state && history.state.mTop === myId) { skipPop = true; window.__mPend = (window.__mPend || 0) + 1; history.back(); } } }, 90);
   }
+  const dismiss = how => { const c = ovCtx; close(how); c && c.onClose && c.onClose(); };
+  function sheet(html, ctx) {
+    style(); if (ov) { ov.remove(); ov = null; } clearTimeout(backT); ovCtx = ctx;
+    ov = document.createElement('div'); ov.className = 'ssk-ov'; ov.setAttribute('dir', ctx.lang === 'ar' ? 'rtl' : 'ltr');
+    const xl = T('x', ctx.lang);
+    ov.innerHTML = `<div class="ssk-wrap"><div class="ssk-sheet" role="dialog" aria-modal="true">${html}</div><button type="button" class="ssk-x" aria-label="${esc(xl)}" title="${esc(xl)}"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>`;
+    ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('.ssk-x')) dismiss(); });
+    document.body.appendChild(ov);
+    // pushed a moment later: the game's own modal may have just asked the history to step back (closing itself)
+    if (!hist) { clearTimeout(pushT); const tryPush = () => { if (!ov || hist) return; if (window.__mPend > 0) { pushT = setTimeout(tryPush, 60); return; } try { myId = 'ssk' + Date.now(); history.pushState(Object.assign({}, history.state, { sskOv: myId, mTop: myId }), ''); hist = true; } catch (e) {} }; pushT = setTimeout(tryPush, 120); }
+    return ov;
+  }
+  addEventListener('popstate', e => {
+    if (skipPop) { skipPop = false; window.__mPend = Math.max(0, (window.__mPend || 0) - 1); e.stopImmediatePropagation(); return; }
+    if (!hist || (history.state && history.state.sskOv === myId)) return;
+    hist = false; if (ov) { e.stopImmediatePropagation(); dismiss('pop'); }
+  }, true);
+  addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (ov) { e.preventDefault(); e.stopImmediatePropagation(); dismiss(); return; }
+    const bar = document.querySelector('.ssk-try [data-b]'); if (bar) { e.preventDefault(); e.stopImmediatePropagation(); bar.click(); }
+  }, true);
   const coin = '<svg viewBox="0 0 24 24" width="14" height="14" style="vertical-align:-2px"><circle cx="12" cy="12" r="10" fill="#ffcf3f" stroke="#d08a10" stroke-width="1.2"/><path d="M12 7.2l1.4 2.9 3.2.5-2.3 2.2.5 3.2-2.8-1.5-2.8 1.5.5-3.2-2.3-2.2 3.2-.5z" fill="#fff"/></svg>';
   const fmt = n => Math.round(n).toLocaleString('en');
   function openGacha(ctx) {

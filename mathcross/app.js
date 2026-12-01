@@ -464,13 +464,33 @@ function pickDay(ds) {
 
 /* ---------- dialogs ---------- */
 let dlgClose = null;
+/* every dialog: a close button in the top corner (44px, outside the scrolling body), outside tap, Esc, and the back
+   button / back swipe (opening pushes one history entry; a dialog replaced by another keeps it) */
+let dHist = false, dSkipPop = false, dBackT = 0, dId = '';
+const X_SVG = '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
 function dialog(html, cls, onClose) {
   const ov = $('#ov'), d = $('#dlg'); d.className = 'dlg' + (cls ? ' ' + cls : ''); d.innerHTML = html; ov.hidden = false; dlgClose = onClose || null;
-  d.querySelectorAll('[data-x]').forEach(b => b.onclick = closeDlg);
+  if (!tourOn) { const xl = window.SharedCharsI18n ? SharedCharsI18n.t('x', lang) : '×'; d.insertAdjacentHTML('beforeend', `<button type="button" class="dx" aria-label="${esc(xl)}" title="${esc(xl)}">${X_SVG}</button>`); d.classList.add('hasx'); }
+  d.querySelectorAll('[data-x],.dx').forEach(b => b.onclick = closeDlg);
   ov.onclick = e => { if (e.target === ov) closeDlg(); };
+  clearTimeout(dBackT);
+  if (!dHist) { try { dId = 'mc' + Date.now(); history.pushState(Object.assign({}, history.state, { mcDlg: dId, mTop: dId }), ''); dHist = true; } catch (e) {} }
   return d;
 }
-function closeDlg() { const ov = $('#ov'); if (ov.hidden) return; ov.hidden = true; $('#dlg').innerHTML = ''; const f = dlgClose; dlgClose = null; if (f) f(); }
+function closeDlg(how) {
+  const ov = $('#ov'); if (ov.hidden) return; ov.hidden = true; $('#dlg').innerHTML = ''; const f = dlgClose; dlgClose = null;
+  if (how === 'pop') dHist = false;
+  else { clearTimeout(dBackT); if (dHist) dBackT = setTimeout(() => { if ($('#ov').hidden && dHist) { dHist = false; if (history.state && history.state.mTop === dId) { dSkipPop = true; window.__mPend = (window.__mPend || 0) + 1; history.back(); } } }, 90); }
+  if (f) f();
+}
+addEventListener('popstate', e => {
+  if (dSkipPop) { dSkipPop = false; window.__mPend = Math.max(0, (window.__mPend || 0) - 1); e.stopImmediatePropagation(); return; }
+  if (!dHist || (history.state && history.state.mcDlg === dId)) return;
+  if ($('#ov').hidden) { dHist = false; return; }
+  e.stopImmediatePropagation();
+  if (tourOn) { try { history.pushState(Object.assign({}, history.state, { mcDlg: dId, mTop: dId }), ''); } catch (er) {} return; }
+  dHist = false; closeDlg('pop');
+}, true);
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#ov').hidden && !tourOn) closeDlg(); });
 
 function openSettings() {

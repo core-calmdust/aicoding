@@ -188,7 +188,7 @@ function openGacha() {
   const W = wallet();
   openModal(`<div class="ahd"><h3>${esc(t('ga.title'))}</h3>${coinPill()}</div><div class="gacha-b"><div class="gstage">${machineSvg()}<div class="gside">
       <div class="gbtns"><button type="button" class="btn gbtn" id="ga1" ${W.pts < GE.COST ? 'disabled' : ''}><b>${esc(t('ga.one'))}</b><small>${COIN}${fmtN(GE.COST)}</small></button>${tenBtn(W)}</div>
-      <p class="anote">${esc(t('ga.tenNote'))}</p><div class="rates"><b>${esc(t('ga.rates'))}</b>${GE.RATES.map(([k, p]) => `<span>${rar(k)} ${(p * 100).toFixed(1)}%</span>`).join('')}</div>
+      <p class="anote">${SC ? SC.nw(esc(t('ga.tenNote'))) : esc(t('ga.tenNote'))}</p><div class="rates"><b>${esc(t('ga.rates'))}</b>${GE.RATES.map(([k, p]) => `<span>${rar(k)} ${(p * 100).toFixed(1)}%</span>`).join('')}</div>
       <p class="anote">${esc(t('ga.share'))}</p><button type="button" class="btn ghost sm" id="gaZk">${esc(t('zk.title'))} ${ownedBook().length}/${bookList().length}</button></div></div></div>
     <div class="mact"><button class="btn ghost" id="gaX">${esc(t('close'))}</button></div>`, 'gacham');
   $('#ga1').onclick = () => pull(1); $('#ga10').onclick = () => pull(10);
@@ -221,10 +221,14 @@ function pull(n) {
   setTimeout(() => reveal(out, top), 900);
 }
 const CAPC = { N: ['#eef3ef', '#b7c4bb'], R: ['#d4ecff', '#5fb0e8'], SR: ['#f1f4f9', '#9aa6b8'], SSR: ['#fff0b8', '#e09b12'], UR: ['#ffe0f5', '#b07ad6'] };
+/* the reveal of a pull: a close button in the corner; Esc and back close it too */
+const revealX = () => { const ov = $('#greveal'); if (!ov || ov.hidden || ov.querySelector('.grx')) return; const xl = window.SharedCharsI18n ? SharedCharsI18n.t('x', LANG()) : '×'; ov.insertAdjacentHTML('beforeend', `<button type="button" class="grx" aria-label="${esc(xl)}" title="${esc(xl)}"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>`); ov.querySelector('.grx').onclick = e => { e.stopPropagation(); closeReveal(); }; };
+addEventListener('keydown', e => { const ov = $('#greveal'); if (e.key === 'Escape' && ov && !ov.hidden && ov.classList.contains('on')) { e.preventDefault(); e.stopImmediatePropagation(); closeReveal(); } }, true);
+addEventListener('popstate', () => { const ov = $('#greveal'); if (ov && !ov.hidden && ov.classList.contains('on')) closeReveal(); }, true);
 function reveal(out, top) {
   let ov = $('#greveal'); if (!ov) { ov = document.createElement('div'); ov.id = 'greveal'; document.body.appendChild(ov); }
   const [c1, c2] = CAPC[top], rare = top === 'SSR' || top === 'UR';
-  ov.className = 'greveal on r-' + top; ov.hidden = false;
+  ov.className = 'greveal on r-' + top; ov.hidden = false; setTimeout(revealX, 0);
   const rays = rare ? `<svg class="rays" viewBox="-100 -100 200 200">${Array.from({ length: 18 }, (_, k) => { const a = k * Math.PI / 9; return `<path d="M0 0L${(Math.cos(a - .07) * 100).toFixed(1)} ${(Math.sin(a - .07) * 100).toFixed(1)}L${(Math.cos(a + .07) * 100).toFixed(1)} ${(Math.sin(a + .07) * 100).toFixed(1)}Z" fill="${top === 'UR' ? ['#ff9fd0', '#ffe27a', '#9fe6c4', '#9fcfff'][k % 4] : '#ffe27a'}" opacity=".5"/>`; }).join('')}</svg>` : '';
   // the capsule: a line is drawn round it (one stroke, the game's gesture), then it opens
   ov.innerHTML = `${rays}<div class="capwrap"><svg class="cap" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="${c2}" stroke="#2b3530" stroke-width="3"/><path d="M6 50a44 44 0 0 0 88 0z" fill="${c1}" stroke="#2b3530" stroke-width="3"/><path d="M6 50h88" stroke="#2b3530" stroke-width="3"/><ellipse cx="32" cy="28" rx="12" ry="6" fill="#fff" opacity=".7" transform="rotate(-30 32 28)"/><circle class="ring" cx="50" cy="50" r="48" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" pathLength="1"/></svg></div><div class="tap">${esc(t('ga.tap'))}</div>`;
@@ -235,7 +239,7 @@ function reveal(out, top) {
     if (rare) { if (SND.rare) SND.rare(); hap(top === 'UR' ? [40, 60, 40, 60, 80] : [30, 40, 30]); } else if (SND.pop) SND.pop();
     setTimeout(() => {
       ov.innerHTML = `${rays}<div class="gcards${out.length > 1 ? ' ten' : ''}">${out.map((o, k) => o.s ? `<div class="gcard r-${o.r} skin" style="animation-delay:${k * .09}s"><i class="tape"></i><div class="ic"><img src="${SSK.thumb(o.s)}" alt=""></div>${rar(o.r)}<b>${esc(SSK.name(o.s, LANG()))}</b><button type="button" class="try" data-try="${o.s}">${esc(skT('sk.try'))}</button>${o.isNew ? '<span class="new">NEW</span>' : `<span class="dup">${esc(t('ga.dup', { n: fmtN(o.refund) }))}</span>`}</div>` : `<div class="gcard r-${o.r}" style="animation-delay:${k * .09}s"><i class="tape"></i><div class="ic">${chImg(o.i)}</div>${rar(o.r)}<b>${esc(SC.name(o.i, LANG()))}</b><small class="ct">${esc(SC.title(o.i, LANG()))}</small>${o.isNew ? '<span class="new">NEW</span>' : `<span class="dup">${esc(t('ga.dup', { n: fmtN(o.refund) }))}</span>`}${(o.r === 'SSR' || o.r === 'UR') && out.length === 1 ? '<svg class="maru" viewBox="0 0 100 100"><path d="M50 8C20 6 6 30 8 54s26 40 50 38 36-22 34-46S70 4 40 10" fill="none" stroke="#e5533f" stroke-width="3.4" stroke-linecap="round" pathLength="1"/></svg>' : ''}</div>`).join('')}</div><div class="gbtns gr"><button type="button" class="btn ghost" id="grSet">${esc(t('ga.set'))}</button><button type="button" class="btn go" id="grOk">OK</button></div>`;
-      $('#grOk').onclick = closeReveal;
+      $('#grOk').onclick = closeReveal; revealX();
       const chs2 = out.filter(o => !o.s);
       $('#grSet').onclick = () => { const best = chs2.reduce((a, o) => RORD.indexOf(o.r) < RORD.indexOf(a.r) ? o : a, chs2[0]); SC.setIcon(best.i); closeReveal(); };
       if (!chs2.length) $('#grSet').hidden = true;
@@ -264,7 +268,7 @@ function openZukan() {
   $('#zkX').onclick = () => { closeModal(); C.renderProfile(); };
   const draw = () => {
     const own = ownedMap(), cur = myIcon();
-    $('#zkTabs').innerHTML = [['mine', t('zk.mine')], ['book', t('zk.book')], ...(SSK ? [['skin', skT('sk.tab.sk')]] : [])].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === zkMode ? 'on' : ''}">${esc(l)}</button>`).join('');
+    $('#zkTabs').innerHTML = [['mine', skT('zk.mine')], ['book', skT('zk.book')], ...(SSK ? [['skin', skT('sk.tab.sk')]] : [])].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === zkMode ? 'on' : ''}">${esc(l)}</button>`).join('');
     if (zkMode === 'skin' && SSK) { const ctx = skinCtx(); $('#zkBody').innerHTML = SSK.bookHtml(ctx); SSK.wireBook($('#zkBody'), ctx, draw); $$('#zkTabs button').forEach(b => b.onclick = () => { zkMode = b.dataset.k; draw(); }); return; }
     let ids = zkRar === 'all' ? RO.map((d, i) => i).filter(i => rarityOf(i) !== 'SP' || own[i]) : SC.byRarity(zkRar);
     const total = ids.filter(i => rarityOf(i) !== 'SP').length, have = ids.filter(i => own[i] && rarityOf(i) !== 'SP').length;

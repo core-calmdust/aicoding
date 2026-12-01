@@ -406,7 +406,7 @@ function openGacha() {
   const W = wallet(), own = owned().length;
   dialog(`<div class="dh"><h3>${esc(t('ga.title'))}</h3>${coinPill(true, W)}</div><div class="db gacha-b">
     <div class="gstage">${machineSvg()}<div class="gside"><div class="gbtns"><button type="button" class="btn gbtn" id="ga1" ${W.pts < GACHA_COST ? 'disabled' : ''}><b>${esc(t('ga.one'))}</b><small>${COIN}${fmtN(GACHA_COST)}</small></button>${tenBtn(W)}</div>
-      <p class="note">${esc(t('ga.tenNote'))}</p><div class="rates"><b>${esc(t('ga.rates'))}</b>${RATES.map(([k, p]) => `<span>${rar(k)} ${(p * 100).toFixed(1)}%</span>`).join('')}</div>
+      <p class="note">${SC.nw(esc(t('ga.tenNote')))}</p><div class="rates"><b>${esc(t('ga.rates'))}</b>${RATES.map(([k, p]) => `<span>${rar(k)} ${(p * 100).toFixed(1)}%</span>`).join('')}</div>
       <p class="note">${esc(t('coinShare'))}</p><button type="button" class="btn sm ghost" id="gaZk">${esc(t('zukan'))} ${own}/${RO.filter(d => d.r < 5).length}</button></div></div></div>
     <div class="df"><button class="btn" type="button" data-x>${esc(t('close'))}</button></div>`, 'big gacha-dlg', () => C.refresh());
   $('#ga1').onclick = () => pull(1); $('#ga10').onclick = () => pull(10);
@@ -436,9 +436,13 @@ function pull(n) {
   setTimeout(() => reveal(out, top), 900);
 }
 const CAPC = { N: ['#efe9f7', '#b9b1cc'], R: ['#d4ecff', '#5fb0e8'], SR: ['#f1f4f9', '#9aa6b8'], SSR: ['#fff0b8', '#e09b12'], UR: ['#ffe0f5', '#b07ad6'] };
+/* the reveal of a pull: a close button in the corner; Esc and back close it too */
+const revealX = () => { const ov = $('#greveal'); if (!ov || ov.hidden || ov.querySelector('.grx')) return; const xl = window.SharedCharsI18n ? SharedCharsI18n.t('x', C.lang()) : '×'; ov.insertAdjacentHTML('beforeend', `<button type="button" class="grx" aria-label="${esc(xl)}" title="${esc(xl)}"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>`); ov.querySelector('.grx').onclick = e => { e.stopPropagation(); closeReveal(); }; };
+addEventListener('keydown', e => { const ov = $('#greveal'); if (e.key === 'Escape' && ov && !ov.hidden && ov.classList.contains('on')) { e.preventDefault(); e.stopImmediatePropagation(); closeReveal(); } }, true);
+addEventListener('popstate', () => { const ov = $('#greveal'); if (ov && !ov.hidden && ov.classList.contains('on')) closeReveal(); }, true);
 function reveal(out, top) {
   const ov = $('#greveal'), [c1, c2] = CAPC[top], rare = top === 'SSR' || top === 'UR';
-  ov.className = 'greveal on r-' + top; ov.hidden = false;
+  ov.className = 'greveal on r-' + top; ov.hidden = false; setTimeout(revealX, 0);
   const rays = rare ? `<svg class="rays" viewBox="-100 -100 200 200">${Array.from({ length: 18 }, (_, k) => { const a = k * Math.PI / 9; return `<path d="M0 0L${(Math.cos(a - .07) * 100).toFixed(1)} ${(Math.sin(a - .07) * 100).toFixed(1)}L${(Math.cos(a + .07) * 100).toFixed(1)} ${(Math.sin(a + .07) * 100).toFixed(1)}Z" fill="${top === 'UR' ? ['#ff9fd0', '#ffe27a', '#9fe6c4', '#9fcfff'][k % 4] : '#ffe27a'}" opacity=".5"/>`; }).join('')}</svg>` : '';
   ov.innerHTML = `${rays}<div class="capwrap"><svg class="cap" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="${c2}" stroke="#2f2b45" stroke-width="3"/><path d="M6 50a44 44 0 0 0 88 0z" fill="${c1}" stroke="#2f2b45" stroke-width="3"/><path d="M6 50h88" stroke="#2f2b45" stroke-width="3"/><ellipse cx="32" cy="28" rx="12" ry="6" fill="#fff" opacity=".7" transform="rotate(-30 32 28)"/>${top === 'UR' ? '<circle cx="50" cy="50" r="47" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="4 6"><animateTransform attributeName="transform" type="rotate" from="0 50 50" to="360 50 50" dur="3s" repeatCount="indefinite"/></circle>' : ''}</svg></div><div class="tap">${esc(t('ga.tap'))}</div>`;
   let opened = false;
@@ -448,7 +452,7 @@ function reveal(out, top) {
     if (rare) { SFX.rare(); buzz(top === 'UR' ? [40, 60, 40, 60, 80] : [30, 40, 30]); C.confetti && C.confetti(top === 'UR' ? 200 : 110); } else SFX.pop();
     setTimeout(() => {
       ov.innerHTML = `${rays}<div class="gcards${out.length > 1 ? ' ten' : ''}">${out.map((o, k) => o.s ? `<div class="gcard r-${o.r} skin" style="animation-delay:${k * .09}s"><i class="tape"></i><div class="ic"><img src="${SSK.thumb(o.s)}" alt=""></div>${rar(o.r)}<b>${esc(SSK.name(o.s, C.lang()))}</b><button type="button" class="try" data-try="${o.s}">${esc(SharedCharsI18n.t('sk.try', C.lang()))}</button>${o.isNew ? '<span class="new">NEW</span>' : `<span class="dup">${esc(t('ga.dup', { n: fmtN(o.refund) }))}</span>`}</div>` : `<div class="gcard r-${o.r}" style="animation-delay:${k * .09}s"><i class="tape"></i><div class="ic">${chImg(o.id)}</div>${rar(o.r)}<b>${esc(chName(o.id))}</b><small class="ct">${esc(chTitle(o.id))}</small>${o.isNew ? '<span class="new">NEW</span>' : `<span class="dup">${esc(t('ga.dup', { n: fmtN(o.refund) }))}</span>`}${(o.r === 'SSR' || o.r === 'UR') && out.length === 1 ? '<svg class="maru" viewBox="0 0 100 100"><path d="M50 8C20 6 6 30 8 54s26 40 50 38 36-22 34-46S70 4 40 10" fill="none" stroke="#d0543d" stroke-width="3.4" stroke-linecap="round" pathLength="1"/></svg>' : ''}</div>`).join('')}</div><div class="gbtns gr"><button type="button" class="btn" id="grSet">${esc(t('ga.set'))}</button><button type="button" class="btn pri" id="grOk">OK</button></div>`;
-      $('#grOk').onclick = closeReveal;
+      $('#grOk').onclick = closeReveal; revealX();
       const chs2 = out.filter(o => !o.s);
       $('#grSet').onclick = () => { const best = chs2.reduce((a, o) => RORD.indexOf(o.r) < RORD.indexOf(a.r) ? o : a, chs2[0]); setIcon(best.id); SFX.good(); closeReveal(); };
       if (!chs2.length) $('#grSet').hidden = true;
@@ -475,7 +479,7 @@ function openZukan() {
   $('#zkGa').onclick = () => { closeDlg(); setTimeout(openGacha, 60); };
   const draw = () => {
     const cur = myIcon();
-    $('#zkTabs').innerHTML = [['mine', t('zk.mine')], ['book', t('zk.book')], ...(SSK ? [['skin', SharedCharsI18n.t('sk.tab.sk', C.lang())]] : [])].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === zkMode ? 'on' : ''}">${esc(l)}</button>`).join('');
+    $('#zkTabs').innerHTML = [['mine', SharedCharsI18n.t('zk.mine', C.lang())], ['book', SharedCharsI18n.t('zk.book', C.lang())], ...(SSK ? [['skin', SharedCharsI18n.t('sk.tab.sk', C.lang())]] : [])].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === zkMode ? 'on' : ''}">${esc(l)}</button>`).join('');
     let body = '';
     if (zkMode === 'skin' && SSK) { const ctx = skinCtx(); $('#zkBody').innerHTML = SSK.bookHtml(ctx); SSK.wireBook($('#zkBody'), ctx, draw); $$('#zkTabs button').forEach(b => b.onclick = () => { zkMode = b.dataset.k; SFX.tap(); draw(); }); return; }
     {
@@ -500,7 +504,7 @@ function openZukan() {
 }
 
 const ownedN = () => owned().length, bookN = () => RO.filter(d => d.r < 5).length;
-return { ownedN, bookN, migNote, openSkinGacha, openSkinPicker, applySkin, wallet, earn, addScore, dailyScore, puzzleScore, recordSolve, streakInfo, dayTier, monthMedals, monthScore, catalog, syncAch, announce, pending, claim, coinFly, bumpCoins,
+return { openGacha, openZukan, ownedN, bookN, migNote, openSkinGacha, openSkinPicker, applySkin, wallet, earn, addScore, dailyScore, puzzleScore, recordSolve, streakInfo, dayTier, monthMedals, monthScore, catalog, syncAch, announce, pending, claim, coinFly, bumpCoins,
   profileHtml, wireProfile, coinPill, freeTen, loadMyRank, checkMonthAwards, nearHtml, wireNear, openAch, openTitles, openGacha, openZukan, loginCheck, welcomeGift, badge, COIN, fmtN, iconSvg, iconFromNum, iconNum, myIcon, refreshDots, titleNow, GACHA_COST };
 };
 })();
