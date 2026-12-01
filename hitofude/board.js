@@ -446,6 +446,11 @@ function create(cv, opts = {}) {
         if (dyeFx) { const n = st.path.length, a = clamp((t - dyeFx.t0) / dyeFx.dur, 0, 1), pos = ease.inOut(a) * n, d = clamp((pos - (L.i || 0)) * 1.2, 0, 1);
           if (d > 0) { ctx.strokeStyle = rgb(L.ink ? L.col : dyeFx.col, d * (L.ink ? 0 : 1)); ctx.stroke(); } if (a < 1) busy = true; }
         strokePts(pts); ctx.strokeStyle = L.G.hl; ctx.lineWidth = w * .3; ctx.stroke();
+        // colour-change ink carries its glyph along the line (● for the first ink, ◆ for the second), so it never depends on hue alone
+        if (L.ink && L.p > .05) { const gl = g.len * L.p, n = Math.max(1, Math.floor(gl / (LW * 4.2))); ctx.fillStyle = 'rgba(255,255,255,.88)';
+          for (let j = 0; j < n; j++) { const q = pointAt(g, L.from, E, (j + .5) / n * L.p), r = w * .2; ctx.beginPath();
+            if (L.ink === 1) ctx.arc(q[0], q[1], r, 0, 7); else { ctx.moveTo(q[0], q[1] - r * 1.35); ctx.lineTo(q[0] + r * 1.1, q[1]); ctx.lineTo(q[0], q[1] + r * 1.35); ctx.lineTo(q[0] - r * 1.1, q[1]); ctx.closePath(); }
+            ctx.fill(); } }
         if (E.dir && L.p >= 1) chevrons(geo[k].mid, E, [255, 255, 255], .85);
       });
     });
