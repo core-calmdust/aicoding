@@ -732,7 +732,13 @@ html.skdark .hub{box-shadow:0 6px 0 #c9b48a,0 18px 30px -16px rgba(0,0,0,.6)}
 .gsearch input{flex:1;min-width:0;border:0;outline:none;background:none;font-size:14.5px;font-weight:700;height:100%}
 .gnone{text-align:center;font-weight:900;color:var(--ink2);padding:22px 0}
 .gnone[hidden]{display:none}
-@media (max-width:760px){.gfilter{flex-direction:column-reverse;align-items:stretch;gap:8px}.gsearch{width:auto;margin:0}.gfilter .cats{margin:0 -16px;padding:2px 16px 4px}}
+/* 並び替え (2026-12-01): 更新順 / よく遊ぶ / 名前順 beside the search, the same pill (app.js sortGames) */
+.gsearch.gsort{width:auto;padding:0;padding-inline:11px 8px;gap:4px;cursor:pointer;position:relative}
+.gsort select{appearance:none;-webkit-appearance:none;border:0;outline:none;background:none;font:inherit;font-size:14px;font-weight:800;color:var(--ink);height:100%;padding:0;padding-inline-end:18px;cursor:pointer}
+.gsort::after{content:'';position:absolute;inset-inline-end:11px;top:50%;width:6px;height:6px;margin-top:-5px;border:solid var(--ink2);border-width:0 2.2px 2.2px 0;transform:rotate(45deg);pointer-events:none}
+.gsort:focus-within{border-color:var(--sky)}
+@media (max-width:760px){.gfilter{flex-direction:column-reverse;align-items:stretch;gap:8px}.gsearch{width:auto;margin:0}.gfilter .cats{margin:0 -16px;padding:2px 16px 4px}
+  .gfilter{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'q s' 'c c'}.gfilter > .sgw,.gfilter > .cats{grid-area:c}.gfilter > .gsearch:not(.gsort){grid-area:q}.gfilter > .gsort{grid-area:s}}
 /* random tile */
 .ic.rnd .art .dieic{position:absolute;inset:0;filter:drop-shadow(0 8px 6px rgba(60,30,0,.18));transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
 .ic.rnd .art .dieic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:none;transition:none;transform:none}
@@ -2622,7 +2628,7 @@ html.bv-on:not(#_) .msbtn,html.rec-on:not(#_) .msbtn,html[data-pg=museum]:not(#_
     <h2 class="h" id="hUpd"></h2>
     <div class="updwrap"><div class="updrow" id="updRow"></div><button type="button" class="updnav prev" id="updPrev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button><button type="button" class="updnav next" id="updNext" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
     <h2 class="h" id="hIcons"></h2>
-    <div class="gfilter"><div class="chips cats" id="catChips"></div><label class="gsearch"><span id="gSearchIc"></span><input id="gSearch" type="search" autocomplete="off" enterkeyhint="search"></label></div>
+    <div class="gfilter"><div class="chips cats" id="catChips"></div><label class="gsearch"><span id="gSearchIc"></span><input id="gSearch" type="search" autocomplete="off" enterkeyhint="search"></label><label class="gsearch gsort"><span id="gSortIc"></span><select id="gSort"></select></label></div>
     <div class="igrid" id="iconGrid"></div>
     <p class="gnone" id="gNone" hidden></p>
   </section>
@@ -2632,7 +2638,7 @@ html.bv-on:not(#_) .msbtn,html.rec-on:not(#_) .msbtn,html[data-pg=museum]:not(#_
     <h2 class="h" id="hAll"></h2>
     <div class="card recent rcg" id="recentG" hidden></div>
     <div class="f10" id="f10" hidden></div>
-    <div class="gfilter"><div class="chips cats" id="catChips2"></div><label class="gsearch"><span id="gSearchIc2"></span><input id="gSearch2" type="search" autocomplete="off" enterkeyhint="search"></label></div>
+    <div class="gfilter"><div class="chips cats" id="catChips2"></div><label class="gsearch"><span id="gSearchIc2"></span><input id="gSearch2" type="search" autocomplete="off" enterkeyhint="search"></label><label class="gsearch gsort"><span id="gSortIc2"></span><select id="gSort2"></select></label></div>
     <div class="glist" id="allGames"></div>
     <p class="gnone" id="gNone2" hidden></p>
   </section>
@@ -2700,11 +2706,11 @@ html.bv-on:not(#_) .msbtn,html.rec-on:not(#_) .msbtn,html[data-pg=museum]:not(#_
 <script src="../shared/atlas.js?v=20261201nv"></script>
 <script src="../shared/atlas-firebase-config.js?v=ac1"></script>
 <script src="../shared/atlas-account.js?v=20261109ac2as1"></script>
-<script src="i18n/v.js?v=20261201fav"></script>
+<script src="i18n/v.js?v=20261201srt"></script>
 <script>/* the UI strings: only ja, en and the page language (atlas/i18n/<lang>.js, made from i18n.js by tools/i18n-split.js — 2026-11-10);
    when they were made from another version of i18n.js than FULL, the whole i18n.js loads instead. Edit i18n.js, bump FULL's ?v=, run the tool. */
 (function () {
-  var FULL = 'i18n.js?v=20261201fav', S = window.ATLAS_I18N_SPLIT, v = FULL.split('v=')[1], l = 'ja';
+  var FULL = 'i18n.js?v=20261201srt', S = window.ATLAS_I18N_SPLIT, v = FULL.split('v=')[1], l = 'ja';
   try { l = localStorage.getItem('aicoding-lang') || (function (x) { return /^zh-(tw|hk|mo|hant)/i.test(x) ? 'zh-TW' : String(x).slice(0, 2); })(navigator.language || 'ja'); } catch (e) {}
   if (!S || S.v !== v) { document.write('<script src="' + FULL + '"><\/script>'); return; }
   var L = ['ja', 'en']; if (S.langs.indexOf(l) >= 0 && L.indexOf(l) < 0) L.push(l);
@@ -2804,7 +2810,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   mo = new MutationObserver(sync); mo.observe(document.body, { childList: true }); sync(); window.__pgState = sync; })();
 </script>
 <script src="museum/mu-games.js?v=3"></script>
-<script src="app.js?v=542"></script>
+<script src="app.js?v=543"></script>
 <script src="../shared/praline-badge.js?v=9" data-portal defer></script>
 <script>/* the portal's offline cache (sw.js) */ if ('serviceWorker' in navigator) addEventListener('load', () => setTimeout(() => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => { if (r.active) r.active.postMessage({ type: 'warm', urls: performance.getEntriesByType('resource').map(x => x.name).filter(u => u.startsWith(location.origin) && /[?&]v=/.test(u)) }); }).catch(() => {}), 3000), { once: true });</script>
 </body>
