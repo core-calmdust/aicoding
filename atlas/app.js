@@ -3166,14 +3166,54 @@
     const lb = A_.claimLogin(W);
     const fresh = ACH.filter(a => a.done && !W.seen[a.id]);
     refresh();
+    // (2026-12-01) two or more presents at once, or the very first visit: one popup for all of them (it was a chain of popups);
+    // the first visit also asks the name here, once for every game (the games' own profile popup is then skipped: atlas-profile-asked)
+    if (W.name && !profAsked()) try { localStorage.setItem('atlas-profile-asked', 'portal'); } catch (e) {}   // (a name is already set here: the games don't ask for one again)
+    const first = !W.name && !profAsked(), n = (skinGot.length ? 1 : 0) + (lb ? 1 : 0) + (fresh.length ? 1 : 0);
+    if (first || n >= 2) { const got = skinGot; skinGot = []; return welcomePop(first, got, lb, fresh); }
     const rest = () => { if (lb) return loginPop(lb, () => { if (fresh.length) achSheet(fresh); }); if (fresh.length) achSheet(fresh); };
     if (skinGot.length) { const got = skinGot; skinGot = []; return giftPop(got, rest); }
     rest();
   }
+  const profAsked = () => { try { return !!localStorage.getItem('atlas-profile-asked'); } catch (e) { return true; } };
+  function welcomePop(first, gifts, lb, fresh) {
+    const SK = window.AtlasSkins, day = Math.floor(Date.parse(A_.ymd(Date.now())) / 864e5), gid = GUIDES[day % GUIDES.length], who = guideWho(gid);
+    const achAmt = fresh.reduce((s, a) => s + A_.TIER_COINS[a.tier], 0), amt = (lb ? lb.amt : 0) + achAmt, from = C.balance - amt;
+    const pos = lb ? ((lb.streak - 1) % 7) + 1 : 0, sk = gifts.length && SK;
+    if (amt) showCoins(from);   // the counter rises as the coins land
+    const say = first ? t('wl.say') : lb ? t('lb.say') : sk ? SK.t('giftSay', lang) : t('ach.got');
+    let done = false;
+    const fin = wear => {
+      if (done) return; done = true;
+      if (first) { const v = ($('wlName') && $('wlName').value || '').replace(/[\u0000-\u001f\u007f<>&"']/g, '').replace(/\s+/g, ' ').trim().slice(0, 16); if (v) setName(v); try { localStorage.setItem('atlas-profile-asked', String(Date.now())); } catch (e) {} }
+      if (fresh.length) { fresh.forEach(a => { W.seen[a.id] = 1; }); A_.save(W); }
+      const src = $('lbAmt') ? $('lbAmt').querySelector('i').getBoundingClientRect() : null;
+      $('ov').classList.remove('on'); sheetClose = null;
+      const after = () => { refresh(); render(page); if (wear) { dKind = 'skin'; go('dress'); } };
+      if (amt) { flyCoins(src, from, C.balance, after); confetti(90); } else { after(); if (gifts.length || first) confetti(60); }
+    };
+    openSheet(`<div class="lbp wl">
+        <div class="lb-sky"><span class="rays"></span><img class="lb-ch" src="../images/atlas/g-${gid}.webp?v=1" alt="">
+          <div class="lb-bub">${who ? `<b>${esc(who)}</b>` : ''}<span>${esc(say)}</span></div></div>
+        <h3>${esc(t(first ? 'wl.h' : 'wl.h2'))}</h3>
+        ${first ? `<label class="wl-nm"><span>${esc(t('wl.name'))}</span><input id="wlName" type="text" maxlength="16" autocomplete="nickname" enterkeyhint="done" placeholder="${esc(t('pf.name'))}"></label>` : ''}
+        <div class="wl-ls">
+          ${sk ? `<section class="wl-it"><h4>${esc(SK.t('giftH', lang))}</h4><div class="gift-sk">${gifts.map(id => { const s = SK.byId(id); return `<figure class="r${s.rar}"><img src="${SK.thumb(id)}" alt=""><span class="rar r${s.rar}">${ART.RAR[s.rar]}</span><figcaption>${esc(SK.name(s, lang))}</figcaption></figure>`; }).join('')}</div></section>` : ''}
+          ${lb ? `<section class="wl-it"><h4>${esc(t('login.h'))}<small>🔥 ${esc(t('login.day', { n: lb.streak }))}</small></h4><div class="lb-week">${[1, 2, 3, 4, 5, 6, 7].map(d => `<span class="${d < pos ? 'on' : d === pos ? 'on now' : ''}${d === 7 ? ' big' : ''}">${d === 7 ? '★' : d}</span>`).join('')}</div></section>` : ''}
+          ${fresh.length ? `<section class="wl-it"><h4>${esc(t('ach.got'))}<small>${esc(t('wl.ach', { n: fresh.length }))}</small></h4></section>` : ''}
+        </div>
+        ${amt ? `<div class="total" id="lbAmt"><i></i>+${amt.toLocaleString()}</div>` : ''}
+        <div class="gift-b">${sk ? `<button class="btn ghost" id="wlWear">${esc(SK.t('giftGo', lang))}</button>` : ''}<button class="btn sun big" id="wlTake">${esc(t(amt || gifts.length ? 'ach.take' : 'wl.go'))}</button></div></div>`, 'lbs wls', () => fin(0));
+    $('wlTake').onclick = () => fin(0); if ($('wlWear')) $('wlWear').onclick = () => fin(2);
+    if ($('wlName')) $('wlName').addEventListener('keydown', e => { if (e.key !== 'Escape') e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); $('wlName').blur(); } });
+    SFX.fanfare(250);
+    const burst = () => setTimeout(() => { if (!done) confetti(50); }, 420);
+    if (document.readyState === 'complete') burst(); else addEventListener('load', burst, { once: true });
+  }
   // the skins' present (2026-11-20): an Atlamo hands over the two skins
   function giftPop(ids, after) {
     const SK = window.AtlasSkins, T = k => esc(SK.t(k, lang)), day = Math.floor(Date.now() / 864e5), gid = GUIDES[day % GUIDES.length];
-    const info = window.Icons3D && Icons3D.MON_INFO && Icons3D.MON_INFO[gid], who = info ? (lang === 'ja' ? info.ja : info.en) : '';
+    const who = guideWho(gid);
     let done = false; const fin = wear => { if (done) return; done = true; $('ov').classList.remove('on'); sheetClose = null; if (wear) { dKind = 'skin'; go('dress'); } after && after(); };
     openSheet(`<div class="lbp gift">
         <div class="lb-sky"><span class="rays"></span><img class="lb-ch" src="../images/atlas/g-${gid}.webp?v=1" alt="">
@@ -3195,10 +3235,13 @@
   }
   // the guide characters take turns (one per day) handing over the bonus
   const GUIDES = ['shogi', 'knight', 'disc', 'tile', 'stone', 'dot', 'plop', 'gem', 'dice', 'owl', 'crab', 'gold'];
+  // the guide's name before icons3d.js has come in (it loads after the page: the first popup of the day can come sooner, 2026-12-01)
+  const GUIDE_NAME = { shogi: ['ショウギツネ', 'Shogitsune'], knight: ['ナイトン', 'Knighton'], disc: ['リバガメ', 'Flipturtle'], tile: ['スウボ', 'Numbot'], stone: ['ゴイシペン', 'Stoneguin'], dot: ['ハコピヨ', 'Boxchick'], plop: ['ポトンウサ', 'Plopbun'], gem: ['マンカラビ', 'Gembeetle'], dice: ['ダイスン', 'Dicepup'], owl: ['モリフク', 'Millowl'], crab: ['チェッカニ', 'Checkrab'], gold: ['キンダイスン', 'Goldpup'] };
+  const guideWho = gid => { const info = window.Icons3D && Icons3D.MON_INFO && Icons3D.MON_INFO[gid]; if (info) return lang === 'ja' ? info.ja : info.en; const n = GUIDE_NAME[gid]; return n ? n[lang === 'ja' ? 0 : 1] : ''; };
   const showCoins = n => { $('coinN').textContent = n.toLocaleString(); document.querySelectorAll('.coinM').forEach(e => { e.textContent = n.toLocaleString(); }); };
   function loginPop(lb, after) {
     const day = Math.floor(Date.parse(A_.ymd(Date.now())) / 864e5), gid = GUIDES[day % GUIDES.length];
-    const info = window.Icons3D && Icons3D.MON_INFO && Icons3D.MON_INFO[gid], who = info ? (lang === 'ja' ? info.ja : info.en) : '';
+    const who = guideWho(gid);
     const pos = ((lb.streak - 1) % 7) + 1, from = C.balance - lb.amt;
     showCoins(from);   // the counter rises as the coins land
     let taken = false;
