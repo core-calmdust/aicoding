@@ -280,6 +280,26 @@ html[data-skin=night] .tile{background:linear-gradient(#3a3f5c,#31354e);box-shad
   .logo{gap:6px}
   .logo b{font-size:17px}
 }
+/* header (2026-12-02 ロシア語などでタイトルがボタンの下に潜る・途中で切れる): like ひとふでライン, phones put the series link
+   beside the round buttons and the title on its own row below them, shown whole (it wraps instead of being clipped); the
+   title shrinks with the width (clamp). Every header button taps as a 44×44 square (an invisible ::after, 44 px apart).
+   Checked by sudoku/tools/header-check.js (6 phone widths + PC × 14 languages). */
+.top .ib{position:relative}
+.top .ib::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+@media (max-width:520px){
+  .top{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto;grid-template-rows:auto auto;align-items:center;column-gap:2px;row-gap:0;padding-top:max(4px,env(safe-area-inset-top));padding-bottom:6px}
+  .top .brand{display:contents}
+  .top .sp{display:none}
+  .top .series{grid-column:1;grid-row:1;align-self:center;min-width:0;overflow:hidden;text-overflow:ellipsis;padding-inline-end:4px}
+  .top .alpha{grid-row:1;grid-column:2}
+  .top .ib{grid-row:1;width:44px;height:44px}
+  .top .logo{grid-column:1/-1;grid-row:2;margin-top:5px;width:100%}
+  .logo .lt,.logo b,.logo small{overflow:visible}
+  .logo .lt{column-gap:8px}
+  .logo b{font-size:clamp(17px,5.4vw,20px);white-space:normal;text-wrap:balance;line-height:1.15}
+  .logo small{font-size:clamp(11.5px,3.4vw,12.5px);white-space:normal}
+  .logo .mk{width:28px;height:28px}
+}
 .tour .toolsdemo{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;pointer-events:none}
 .tour .toolsdemo .tl{min-height:56px}
 
