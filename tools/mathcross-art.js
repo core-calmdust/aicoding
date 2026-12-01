@@ -148,6 +148,71 @@ function scene(id) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 288" width="480" height="288"><defs>${DEFS}${defs}${more || ''}</defs>${body}<rect width="480" height="288" fill="#fff" filter="url(#grain)" opacity=".55"/></svg>`;
 }
 
+
+/* ---------------- the home background (v7): the schoolyard after school, a deep layered scene; day and night ---------------- */
+function bgScene(mode) {
+  const night = mode === 'night', eve = mode === 'eve';
+  const W = 1920, H = 1200, R = (() => { let a = 7; return () => (a = (a * 16807) % 2147483647) / 2147483647; })();
+  const C = night
+    ? { sky: ['#1b2142', '#2c3566', '#4a4f86'], sun: '#fdf3c8', far: '#2b3160', mid: '#323a6e', hill: '#2a3a5a', ground: '#2c3b4e', grass: '#24423e', grass2: '#1e3833', wall: '#5a5f88', wall2: '#4a4e76', roof: '#3a2f52', win: '#ffd77a', tree: '#1f3b3a', tree2: '#284a46', trunk: '#3a2c2a', chalk: '#c9d2ff', flag: ['#8c5bb5', '#5b6abf', '#c4573f', '#3f8f86', '#c99a2b'], cloud: '#3c4478', track: '#5a3b3b' }
+    : eve ? { sky: ['#6f7fc6', '#f3a07a', '#ffd9a0'], sun: '#ffb56b', far: '#b98aa6', mid: '#c48f86', hill: '#c9a26a', ground: '#e2b98a', grass: '#8aa65c', grass2: '#748f4c', wall: '#ffe6c8', wall2: '#f0c9a0', roof: '#b8473a', win: '#ffd77a', tree: '#6d9a4c', tree2: '#7fae58', trunk: '#7a4f36', chalk: '#fff4e0', flag: ['#e0604a', '#5b6abf', '#f0a04b', '#4f9fa8', '#b8577a'], cloud: '#ffd2b8', track: '#c9704e' }
+    : { sky: ['#9fd0f0', '#cfe8f4', '#fbeed2'], sun: '#ffe7a3', far: '#a9c7dc', mid: '#9cc3b8', hill: '#a7d08a', ground: '#e9d6a8', grass: '#8cc56c', grass2: '#76b45c', wall: '#fff4e0', wall2: '#efdcbc', roof: '#c9573f', win: '#9fc4e8', tree: '#6fae5a', tree2: '#86c46c', trunk: '#8a6244', chalk: '#ffffff', flag: ['#e0604a', '#5b6abf', '#f0a04b', '#4f9fa8', '#b8577a'], cloud: '#ffffff', track: '#d9825e' };
+  const stars = night ? Array.from({ length: 160 }, () => { const x = R() * W, y = R() * 560, r = .6 + R() * 1.6; return `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r.toFixed(1)}" fill="#fffaf0" opacity="${(.35 + R() * .6).toFixed(2)}"/>`; }).join('') : '';
+  const cloud = (x, y, s, o) => `<g transform="translate(${x} ${y}) scale(${s})" opacity="${o}" filter="url(#wc)"><ellipse cx="0" cy="0" rx="120" ry="34" fill="${C.cloud}"/><ellipse cx="-50" cy="-22" rx="60" ry="40" fill="${C.cloud}"/><ellipse cx="40" cy="-30" rx="70" ry="48" fill="${C.cloud}"/></g>`;
+  // the school: a long two-storey building with a clock tower whose face has numbers
+  const winRow = (x0, y, n, lit) => Array.from({ length: n }, (_, i) => { const on = night ? R() < lit : eve ? R() < lit * .5 : false; return `<rect x="${x0 + i * 62}" y="${y}" width="40" height="46" rx="3" fill="${on ? C.win : night ? '#2d3458' : C.win}" stroke="${INK}" stroke-width="2.4" opacity="${night && !on ? .9 : 1}"/><path d="M${x0 + i * 62 + 20} ${y}v46M${x0 + i * 62} ${y + 23}h40" stroke="${INK}" stroke-width="1.6" opacity=".55"/>${on ? `<rect x="${x0 + i * 62 - 10}" y="${y - 10}" width="60" height="66" fill="${C.win}" opacity=".12" filter="url(#soft)"/>` : ''}`; }).join('');
+  const school = `<g transform="translate(560 430)" filter="url(#ink)">
+    <rect x="0" y="80" width="800" height="230" fill="${C.wall}" stroke="${INK}" stroke-width="3"/>
+    <rect x="0" y="80" width="800" height="18" fill="${C.wall2}"/>
+    <path d="M-16 84L20 52h760l36 32z" fill="${C.roof}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+    ${winRow(28, 116, 6, .6)}${winRow(458, 116, 5, .5)}${winRow(28, 200, 6, .5)}${winRow(458, 200, 5, .7)}
+    <rect x="330" y="-40" width="140" height="350" fill="${C.wall}" stroke="${INK}" stroke-width="3"/>
+    <path d="M318 -36L400 -110 482 -36z" fill="${C.roof}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="400" cy="30" r="48" fill="${night ? '#fdf3c8' : '#fffdf6'}" stroke="${INK}" stroke-width="3.4"/>
+    ${[12, 3, 6, 9].map((n, i) => { const a = i * Math.PI / 2 - Math.PI / 2; return `<text x="${(400 + Math.cos(a) * 34).toFixed(1)}" y="${(30 + Math.sin(a) * 34 + 6).toFixed(1)}" font-family="Fredoka" font-weight="700" font-size="16" text-anchor="middle" fill="${INK}">${n}</text>`; }).join('')}
+    <path d="M400 30V2M400 30l18 10" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
+    <rect x="360" y="220" width="80" height="90" rx="4" fill="${night ? '#ffd77a' : '#8a6a4a'}" stroke="${INK}" stroke-width="3"/><path d="M400 220v90" stroke="${INK}" stroke-width="2.4"/>
+    <rect x="350" y="96" width="100" height="40" rx="5" fill="#2f5a4a" stroke="${INK}" stroke-width="2.6"/><text x="400" y="124" font-family="Fredoka" font-weight="700" font-size="22" text-anchor="middle" fill="#f3f3e6">1+2=3</text>
+  </g>`;
+  const tree = (x, y, s, c1, c2) => `<g transform="translate(${x} ${y}) scale(${s})" filter="url(#ink)"><path d="M-14 0q-6-120 4-200M14 0q10-110-2-200" fill="${C.trunk}" stroke="${INK}" stroke-width="3"/><path d="M-6 -150q-40-30-70-26M4 -170q40-26 70-14" stroke="${INK}" stroke-width="3" fill="none"/>
+    <g stroke="${INK}" stroke-width="3"><circle cx="-80" cy="-230" r="90" fill="${c1}"/><circle cx="70" cy="-240" r="96" fill="${c1}"/><circle cx="0" cy="-320" r="110" fill="${c2}"/><circle cx="-110" cy="-320" r="70" fill="${c2}"/><circle cx="110" cy="-330" r="74" fill="${c2}"/></g>
+    ${night ? '' : Array.from({ length: 14 }, () => `<circle cx="${(R() * 300 - 150).toFixed(0)}" cy="${(-180 - R() * 220).toFixed(0)}" r="${(4 + R() * 6).toFixed(1)}" fill="#fff" opacity=".35"/>`).join('')}</g>`;
+  const SYM = ['+', '−', '×', '÷', '='];
+  const bunting = (x0, y0, x1, y1, sag, n) => { let o = `<path d="M${x0} ${y0}Q${(x0 + x1) / 2} ${(y0 + y1) / 2 + sag} ${x1} ${y1}" stroke="${INK}" stroke-width="2.6" fill="none"/>`;
+    for (let i = 1; i < n; i++) { const tt = i / n, x = (1 - tt) * (1 - tt) * x0 + 2 * (1 - tt) * tt * (x0 + x1) / 2 + tt * tt * x1, y = (1 - tt) * (1 - tt) * y0 + 2 * (1 - tt) * tt * ((y0 + y1) / 2 + sag) + tt * tt * y1, c = C.flag[i % 5];
+      o += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><path d="M-26 0h52l-26 58z" fill="${c}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><text y="30" font-family="Fredoka" font-weight="700" font-size="26" text-anchor="middle" fill="#fff">${SYM[i % 5]}</text></g>`; }
+    return `<g filter="url(#ink)">${o}</g>`; };
+  // chalk hopscotch with numbers on the ground, and a running track
+  const hop = [[0, 0, 1], [0, -1, 2], [-.5, -2, 3], [.5, -2, 4], [0, -3, 5], [-.5, -4, 6], [.5, -4, 7], [0, -5, 8]].map(([cx, cy, n]) => { const x = 1460 + cx * 70 + cy * -12, y = 1080 + cy * 34; return `<path d="M${x - 34} ${y - 16}h68l6 32h-80z" fill="none" stroke="${C.chalk}" stroke-width="3" opacity=".85"/><text x="${x}" y="${y + 10}" font-family="Fredoka" font-weight="700" font-size="22" text-anchor="middle" fill="${C.chalk}" opacity=".9">${n}</text>`; }).join('');
+  const flowers = night ? Array.from({ length: 40 }, () => `<circle cx="${(R() * W).toFixed(0)}" cy="${(800 + R() * 380).toFixed(0)}" r="${(2 + R() * 2.5).toFixed(1)}" fill="#fff6a8" opacity="${(.5 + R() * .5).toFixed(2)}" filter="url(#glow)"/>`).join('')
+    : Array.from({ length: 60 }, () => { const x = R() * W, y = 1000 + R() * 200, c = ['#fff', '#f7b6c8', '#f6d36b'][Math.floor(R() * 3)]; return `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(3 + R() * 3).toFixed(1)}" fill="${c}" stroke="${INK}" stroke-width="1.2"/>`; }).join('');
+  const kids = [[300, 1000, 1.0, '#f08aa0'], [1640, 1010, .9, '#8fb8f0']].map(([x, y, sc, c]) => `<g transform="translate(${x} ${y}) scale(${sc})" filter="url(#ink)"><ellipse cx="0" cy="62" rx="44" ry="8" fill="#000" opacity=".15"/><rect x="-40" y="-40" width="80" height="96" rx="24" fill="#fffaf0" stroke="${INK}" stroke-width="3.4"/><path d="M0-40v-18M-9-49h18" stroke="${c}" stroke-width="7" stroke-linecap="round"/><circle cx="-14" cy="0" r="5" fill="${INK}"/><circle cx="14" cy="0" r="5" fill="${INK}"/><path d="M-9 16q9 8 18 0" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="-24" cy="14" rx="7" ry="4" fill="#f39a92" opacity=".6"/><ellipse cx="24" cy="14" rx="7" ry="4" fill="#f39a92" opacity=".6"/></g>`).join('');
+  const body = `
+    <rect width="${W}" height="${H}" fill="url(#bgsky)"/>
+    ${stars}
+    ${night ? `<circle cx="1500" cy="200" r="90" fill="${C.sun}" opacity=".18" filter="url(#soft)"/><circle cx="1500" cy="200" r="62" fill="${C.sun}" filter="url(#wc)"/><circle cx="1528" cy="186" r="56" fill="${C.sky[0]}"/>`
+      : eve ? `<circle cx="1560" cy="470" r="220" fill="${C.sun}" opacity=".4" filter="url(#soft)"/><circle cx="1560" cy="470" r="96" fill="#ff8f5a" filter="url(#wc)"/>`
+      : `<circle cx="1500" cy="210" r="160" fill="${C.sun}" opacity=".45" filter="url(#soft)"/><circle cx="1500" cy="210" r="82" fill="${C.sun}" filter="url(#wc)"/>`}
+    ${cloud(300, 180, 1.2, night ? .5 : .9)}${cloud(980, 120, .9, night ? .4 : .8)}${cloud(1720, 380, 1, night ? .35 : .7)}
+    <path d="M0 560 L120 500 220 530 340 470 460 520 600 480 760 540 900 500 1060 540 1200 490 1360 530 1500 480 1660 530 1800 500 1920 540 V760H0z" fill="${C.far}" filter="url(#wc)"/>
+    <path d="M0 640q240-90 520-30t560 10 520-40 320 20V820H0z" fill="${C.mid}" filter="url(#wc)"/>
+    <path d="M0 720q300-80 640-20t700 0 580-30V900H0z" fill="${C.hill}" filter="url(#wc)"/>
+    ${school}
+    <rect x="0" y="738" width="${W}" height="${H - 738}" fill="${C.ground}" filter="url(#wc)"/>
+    <ellipse cx="960" cy="1010" rx="760" ry="150" fill="none" stroke="${C.track}" stroke-width="40" opacity=".55" filter="url(#wc)"/>
+    <ellipse cx="960" cy="1010" rx="760" ry="150" fill="none" stroke="${C.chalk}" stroke-width="2.4" stroke-dasharray="14 12" opacity=".6"/>
+    ${hop}
+    <g filter="url(#ink)"><path d="M380 900q-20 40 20 70" fill="none" stroke="${C.chalk}" stroke-width="4" opacity=".7"/><text x="430" y="930" font-family="Fredoka" font-weight="700" font-size="40" fill="${C.chalk}" opacity=".75">3×4=12</text></g>
+    ${tree(150, 900, 1.25, C.tree, C.tree2)}${tree(1800, 880, 1.15, C.tree2, C.tree)}
+    ${bunting(-20, 120, 640, 210, 120, 9)}${bunting(1280, 210, 1960, 120, 120, 9)}
+    <path d="M0 1100q200-50 420-10t480 0 520-20 500 10V1200H0z" fill="${C.grass}" filter="url(#wc)"/>
+    <path d="M0 1150q260-40 520-10t560 0 840-10V1200H0z" fill="${C.grass2}" filter="url(#wc)"/>
+    ${flowers}${kids}
+    ${night ? `<rect width="${W}" height="${H}" fill="#0c1030" opacity=".18"/>` : ''}
+    <rect width="${W}" height="${H}" fill="#fff" filter="url(#grain)" opacity="${night ? .18 : .4}"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs>${DEFS}<linearGradient id="bgsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.sky[0]}"/><stop offset=".45" stop-color="${C.sky[1]}"/><stop offset="1" stop-color="${C.sky[2]}"/></linearGradient></defs>${body}</svg>`;
+}
+
 (async () => {
   const browser = await chromium.launch(), page = await browser.newPage({ deviceScaleFactor: 2 });
   async function render(svg, w, h, file, size) {
@@ -157,8 +222,11 @@ function scene(id) {
     const png = await page.screenshot({ omitBackground: true, clip: { x: 0, y: 0, width: w, height: h } });
     await sharp(png).resize(size[0], size[1]).webp({ quality: 86, alphaQuality: 90 }).toFile(path.join(OUT, file));
   }
-  for (const mood of ['normal', 'happy', 'think', 'wow', 'cheer', 'blink']) for (const se of ['spring', 'summer', 'autumn', 'winter']) await render(masc(mood, se), 256, 256, `masc-${mood}-${se}.webp`, [256, 256]);
-  for (const id of Object.keys(SCENES)) await render(scene(id), 480, 288, `ch-${id}.webp`, [480, 288]);
+  if (!process.argv.includes('--bg-only')) for (const mood of ['normal', 'happy', 'think', 'wow', 'cheer', 'blink']) for (const se of ['spring', 'summer', 'autumn', 'winter']) await render(masc(mood, se), 256, 256, `masc-${mood}-${se}.webp`, [256, 256]);
+  if (!process.argv.includes('--bg-only')) for (const id of Object.keys(SCENES)) await render(scene(id), 480, 288, `ch-${id}.webp`, [480, 288]);
+  await page.setViewportSize({ width: 1920, height: 1200 });
+  for (const mode of ['day', 'eve', 'night']) { await page.setContent(`<html><body style="margin:0"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&display=swap" rel="stylesheet">${bgScene(mode)}</body></html>`); await page.waitForTimeout(300);
+    const png = await page.screenshot({ clip: { x: 0, y: 0, width: 1920, height: 1200 } }); await sharp(png).resize(1920, 1200).webp({ quality: 78 }).toFile(path.join(OUT, `bg-${mode}.webp`)); }
   if (process.argv.includes('--svg')) { fs.writeFileSync('/tmp/masc.svg', masc('normal', 'winter')); fs.writeFileSync('/tmp/scene.svg', scene('times')); }
   await browser.close();
   const files = fs.readdirSync(OUT); console.log(files.length + ' files, ' + Math.round(files.reduce((a, f) => a + fs.statSync(path.join(OUT, f)).size, 0) / 1024) + ' KB');

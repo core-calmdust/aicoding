@@ -25,7 +25,7 @@ const fail = (where, what) => { fails.push(where + ': ' + what); };
     const where = `${tag}/${skin}/${lang}`;
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: mob, hasTouch: mob, serviceWorkers: 'block' });
     await ctx.route('**/*', route => { const u = new URL(route.request().url()); if (u.host !== 'local.test') return route.abort(); let p = decodeURIComponent(u.pathname); if (p.endsWith('/')) p += 'index.html'; const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f)) return route.fulfill({ status: 404, body: '' }); route.fulfill({ status: 200, body: fs.readFileSync(f), headers: { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' } }); });
-    await ctx.addInitScript(sk => { try { localStorage.setItem('aicoding-mathcross', JSON.stringify({ set: { skin: sk } })); localStorage.setItem('atlas-profile-asked', '1'); } catch (e) {} }, skin);
+    await ctx.addInitScript(sk => { try { localStorage.setItem('aicoding-mathcross', JSON.stringify({ set: { skin: sk }, login: { last: new Date().toLocaleDateString('sv'), n: 1 } })); localStorage.setItem('atlas-profile-asked', '1'); } catch (e) {} }, skin);
     const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (/debug/.test(m.text())) console.log(m.text()); });
     await page.goto(HOST + '/mathcross/?lang=' + lang); await page.waitForTimeout(700);
     // ---- home
@@ -65,11 +65,11 @@ const fail = (where, what) => { fails.push(where + ': ' + what); };
     for (const k in m.crs) if (m.crs[k] < 4.5) fail(where, `contrast ${k} ${m.crs[k].toFixed(2)}`);
     rows.push({ where, fs: m.fs, cell: m.cell, crs: Object.fromEntries(Object.entries(m.crs).map(([k, v]) => [k, +v.toFixed(1)])) });
     if (SHOTS && lang === 'ja') await page.screenshot({ path: path.join(SHOTS, `play-${tag}-${skin}.png`) });
-    // keypad mode: same checks for the keys
-    await page.evaluate(() => document.querySelector('#tMode').click()); await page.waitForTimeout(300);
+    // number-tile mode (a setting since v7): same checks for the tiles
+    await page.evaluate(() => { MathCross.S.set.input = 'tile'; MathCross.G.redraw(); }); await page.waitForTimeout(300);
     const k = await page.evaluate(() => { const r = e => e.getBoundingClientRect(); const b = r(document.querySelector('#board')), s = r(document.querySelector('#side')); return { small: [...document.querySelectorAll('#pad .tile')].filter(x => r(x).width < 44 || r(x).height < 44).length, low: [...document.querySelectorAll('#pad .tile')].filter(x => r(x).top < innerHeight * .55).length, ovl: !(b.bottom <= s.top + 1 || b.right <= s.left + 1 || s.right <= b.left + 1) }; });
-    if (k.small) fail(where, `keypad: ${k.small} keys < 44px`); if (mob && k.low) fail(where, 'keypad keys above the lower 45%'); if (k.ovl) fail(where, 'keypad: board overlaps');
-    await page.evaluate(() => document.querySelector('#tMode').click());
+    if (k.small) fail(where, `tiles: ${k.small} tiles < 44px`); if (mob && k.low) fail(where, 'tiles above the lower 45%'); if (k.ovl) fail(where, 'tiles: board overlaps');
+    await page.evaluate(() => { MathCross.S.set.input = 'key'; MathCross.G.redraw(); });
     // ---- rules tour
     await page.evaluate(() => MathCross.showView('home')); await page.evaluate(() => MathCross.openRules()); await page.waitForTimeout(500);
     for (let p = 0; p < 7; p++) {
@@ -86,26 +86,37 @@ const fail = (where, what) => { fails.push(where + ': ' + what); };
       const r = await page.evaluate(async () => {
         const out = {};
         await MathCross.startStage(0, 0); await new Promise(z => setTimeout(z, 400));
-        const G = MathCross.G, d = () => G.debug();
-        const v0 = d().blanks[0]; document.querySelector(`.c.num[data-v="${v0}"]`).click();
-        const x0 = d().P.ans[v0]; const tile = [...document.querySelectorAll('#pad .tile')].find(b => +b.dataset.x === x0); tile.click();
-        out.tilePut = d().cur[v0] === x0; if (!out.tilePut) console.log('tilePut debug', JSON.stringify({ v0, x0, cur: d().cur, sel: d().sel, input: MathCross.S.set.input, memo: document.querySelector('#tMemo').classList.contains('on') })); out.advanced = d().sel !== v0 || d().blanks.length === 1;
+        const G = MathCross.G, d = () => G.debug(), cell = v => document.querySelector(`.c.num[data-v="${v}"]`), key = ch => document.querySelector(`#pad .tile[data-k="${ch}"]`).click();
+        const sel = v => { cell(v).click(); if (d().sel !== v) cell(v).click(); };
+        const v0 = d().blanks[0], x0 = d().P.ans[v0];
+        sel(v0); out.slots = cell(v0).querySelectorAll('.slot').length === String(x0).length;
+        String(x0).split('').forEach(key); out.typed = d().cur[v0] === x0; out.advanced = d().sel !== v0 || d().blanks.length === 1;
         document.querySelector('#tUndo').click(); out.undo = d().cur[v0] == null;
-        document.querySelector('#tMemo').click(); document.querySelector(`.c.num[data-v="${v0}"]`).click(); if (d().sel !== v0) document.querySelector(`.c.num[data-v="${v0}"]`).click();
-        document.querySelector('#pad .tile').click(); out.memo = !!document.querySelector(`.c.num[data-v="${v0}"] .mm`); document.querySelector('#tMemo').click();
-        document.querySelector('#tMode').click(); document.querySelector(`.c.num[data-v="${v0}"]`).click(); if (d().sel !== v0) document.querySelector(`.c.num[data-v="${v0}"]`).click();
-        String(x0).split('').forEach(ch => document.querySelector(`#pad .tile[data-k="${ch}"]`).click()); out.keypad = d().cur[v0] === x0;
-        document.querySelector('#pad .tile[data-k="bs"]').click(); out.backspace = d().cur[v0] === (x0 >= 10 ? Math.floor(x0 / 10) : null);
-        document.querySelector('#tMode').click();
-        const wrong = x0 + 1; document.querySelector(`.c.num[data-v="${v0}"]`).click(); if (d().sel !== v0) document.querySelector(`.c.num[data-v="${v0}"]`).click(); document.querySelector('#tMode').click(); String(wrong).split('').forEach(ch => document.querySelector(`#pad .tile[data-k="${ch}"]`).click()); document.querySelector('#tMode').click();
-        out.redOn = document.querySelector(`.c.num[data-v="${v0}"]`).classList.contains('bad');
-        MathCross.S.set.mist = false; G.redraw(); out.redOff = !document.querySelector(`.c.num[data-v="${v0}"]`).classList.contains('bad'); MathCross.S.set.mist = true; G.redraw();
-        document.querySelector('#tErase').click(); out.erase = d().cur[v0] == null;
+        sel(v0); document.querySelector('#tMemo').click(); String(x0).split('').forEach(key); out.memo = !!cell(v0).querySelector('.mm'); document.querySelector('#tMemo').click();
+        sel(v0); String(x0).split('').forEach(key); sel(v0); key('bs'); out.backspace = d().cur[v0] == null;
+        const m0 = d().mist, wrong = String(x0 + 1).length === String(x0).length ? x0 + 1 : x0 - 1; sel(v0); String(wrong).split('').forEach(key);
+        out.mistake = d().mist === m0 + 1; out.redOn = cell(v0).classList.contains('bad');
+        MathCross.S.set.mist = false; G.redraw(); out.redOff = !cell(v0).classList.contains('bad'); document.querySelector('#tCheck').click(); out.check = cell(v0).classList.contains('bad'); MathCross.S.set.mist = true; G.redraw();
+        sel(v0); document.querySelector('#tErase').click(); out.erase = d().cur[v0] == null;
+        MathCross.S.set.input = 'tile'; G.redraw(); sel(v0); const tile = [...document.querySelectorAll('#pad .tile')].find(b => +b.dataset.x === x0); tile.click(); out.tilePut = d().cur[v0] === x0; document.querySelector('#tUndo').click(); MathCross.S.set.input = 'key'; G.redraw();
         const h0 = d().hints; document.querySelector('#tHint').click(); out.hint1 = !!document.querySelector('.hintc') && d().hints === h0 + 1;
         const hv = d().sel; document.querySelector('#tHint').click(); out.hint2 = d().cur[hv] === d().P.ans[hv];
-        G.solveAll(); await new Promise(z => setTimeout(z, 2600)); out.result = !document.querySelector('#ov').hidden;
         return out;
       });
+      // the PC keyboard: digits, Tab, arrows, Backspace, Ctrl+Z
+      const kb = await (async () => {
+        const o = {}; const d = () => page.evaluate(() => MathCross.G.debug());
+        await page.evaluate(() => { const P = MathCrossEngine.generate({ diff: 'hard', shape: 'four', seed: 'kb-test' }); MathCross.testPlay(P); }); await page.waitForTimeout(500);
+        let s0 = await d(); const v = s0.blanks.find(b => s0.cur[b] == null); await page.evaluate(v => { const c = document.querySelector(`.c.num[data-v="${v}"]`); c.click(); if (MathCross.G.debug().sel !== v) c.click(); }, v);
+        for (const ch of String(s0.P.ans[v])) await page.keyboard.press(ch);
+        let s1 = await d(); o.kbType = s1.cur[v] === s0.P.ans[v];
+        await page.keyboard.press('Control+z'); s1 = await d(); o.kbUndo = s1.cur[v] == null;
+        const a = s1.sel; await page.keyboard.press('Tab'); s1 = await d(); o.kbTab = s1.sel !== a;
+        const b2 = s1.sel; for (const k of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp']) await page.keyboard.press(k); s1 = await d(); o.kbArrows = s1.sel != null;
+        return o;
+      })();
+      Object.assign(r, kb);
+      r.result = await page.evaluate(async () => { await MathCross.startStage(0, 1).catch(() => {}); await new Promise(z => setTimeout(z, 300)); MathCross.G.solveAll(); await new Promise(z => setTimeout(z, 2600)); return !document.querySelector('#ov').hidden; });
       for (const kk in r) if (!r[kk]) fail(where, 'input check failed: ' + kk);
       rows.push({ where: where + ' input', ...r });
     }
