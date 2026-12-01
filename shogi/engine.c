@@ -1584,6 +1584,9 @@ static double qsearch2(double alpha, double beta, int ply, int pvNode, int qd) {
   if (!P[60]) tt2Store(0, best, best >= beta ? F_LOWER : best > alpha0 ? F_EXACT : F_UPPER, bestMove, ply, raw, pvNode);
   return best;
 }
+/* P[126]: parts of search2 switched off, to compare with another search stripped the same way (tools/match/yo-ours.sh OURABL, the same bits):
+   1 null move, 2 LMR, 4 the pruning in the move loop, 8 the static cut-off before the loop (RFP), 16 razoring, 64 singular extension, 128 IIR */
+#define ABL(b) (P[126] & (b))
 static double search2(int depth, double alpha, double beta, int ply, int pvNode, int cutNode) {
   pvLen[ply] = ply;
   if (depth <= 0) return qsearch2(alpha, beta, ply, pvNode, 0);
@@ -1628,11 +1631,11 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
   const int improving = !inChk && ply >= 2 && (evSt[ply - 2] > -INF + 1 ? rawEval > evSt[ply - 2] : ply >= 4 && evSt[ply - 4] > -INF + 1 ? rawEval > evSt[ply - 4] : 1);
   const int wasNull = sp > 0 && ckS[sp - 1] < 0;
   if (!pvNode && !inChk && !ex) {
-    if (P[114]) { if (!cutNode && eval < alpha - P[114] * depth) return qsearch2(alpha, beta, ply, 0, 0); }   /* (razoring at expected all-nodes, any depth) */
+    if (P[114] && !ABL(16)) { if (!cutNode && eval < alpha - P[114] * depth) return qsearch2(alpha, beta, ply, 0, 0); }   /* (razoring at expected all-nodes, any depth) */
     else
-    if (P[58] && depth <= 3 && eval + P[58] * depth < alpha) { double v = qsearch2(alpha, beta, ply, 0, 0); if (v < alpha) return v; }
-    if (!(P[113] && (ttPv || (ttm && !board[(ttm >> 7) & 127]))) && depth <= rfpDepth && eval - rfpMargin * (depth - (P[24] ? improving : 0)) >= beta && (beta < 0 ? -beta : beta) < MATE - MAXPLY) { ST(stRfp++); return eval; }
-    if (!wasNull && (P[112] ? cutNode && rawEval >= beta - 13 * depth - 47 * improving + P[112] : depth >= 3 && eval >= beta)) {   /* (P112: only at expected cut nodes, the static evaluation clearly above beta) */
+    if (P[58] && !ABL(16) && depth <= 3 && eval + P[58] * depth < alpha) { double v = qsearch2(alpha, beta, ply, 0, 0); if (v < alpha) return v; }
+    if (!ABL(8) && !(P[113] && (ttPv || (ttm && !board[(ttm >> 7) & 127]))) && depth <= rfpDepth && eval - rfpMargin * (depth - (P[24] ? improving : 0)) >= beta && (beta < 0 ? -beta : beta) < MATE - MAXPLY) { ST(stRfp++); return eval; }
+    if (!wasNull && !ABL(1) && (P[112] ? cutNode && rawEval >= beta - 13 * depth - 47 * improving + P[112] : depth >= 3 && eval >= beta)) {   /* (P112: only at expected cut nodes, the static evaluation clearly above beta) */
       int x = (int)((eval - beta) / 250); const int R = P[112] ? 6 + depth / 3 + (x > 0 ? x : 0) : P[65] ? 3 + depth / 5 + (x < 2 ? x : 2) : (P[52] ? P[52] : 4) + depth / 3 + (x < 3 ? x : 3);
       doNull(); ST(stNull++);
       double v = -search2(depth - 1 - R, -beta, -beta + 1, ply + 1, 0, !cutNode);
@@ -1641,7 +1644,7 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
       if (v >= beta && v < MATE - MAXPLY) { ST(stNullOk++); return v; }
     }
   }
-  if (P[53] && !ttm && !ex && depth >= P[53] && (pvNode || cutNode)) depth--;
+  if (P[53] && !ABL(128) && !ttm && !ex && depth >= P[53] && (pvNode || cutNode)) depth--;
   i32 *moves = moveBuf[ply], *scores = scoreBuf[ply], *qmoves = quietBuf[ply], *qscores = quietScore[ply], *tq = triedQ[ply];
   int tc[32], ntc = 0;
   double best = -INF; int bestMove = 0, legal = 0, nq = 0, mc = 0, skipQuiets = 0;
@@ -1661,7 +1664,7 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
      where a cut is expected anyway (P79). */
   const int ttCap = ttm && board[(ttm >> 7) & 127] != 0;
   int sgExt = 0;
-  if (P[75] && ttm && !ex && ply > 0 && depth >= P[75] + (ttPv ? 1 : 0) && ttD >= depth - 3 && (ttF == F_LOWER || ttF == F_EXACT) && (ttS < 0 ? -ttS : ttS) < MATE - MAXPLY && ply < rootDepth * 2) {
+  if (P[75] && !ABL(64) && ttm && !ex && ply > 0 && depth >= P[75] + (ttPv ? 1 : 0) && ttD >= depth - 3 && (ttF == F_LOWER || ttF == F_EXACT) && (ttS < 0 ? -ttS : ttS) < MATE - MAXPLY && ply < rootDepth * 2) {
     const double sb = ttS - (double)(P[76] ? P[76] : 56) * (1 + (ttPv && !pvNode ? 1.4 : 0)) * depth / 64;
     exclM[ply] = ttm;
     const double sv = search2((depth - 1) / 2, sb - 1, sb, ply, 0, cutNode);
@@ -1712,7 +1715,7 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
     /* pruning v2 (P91; search v6, 2026-11-20): at every node but the root, in check too; a move that gives check is judged
        with the captures (by the exchange), not exempt; the depth a quiet move is judged at is its reduced depth shifted by
        its history; past the move-count limit the remaining quiet moves are dropped. */
-    if (P[91] && ply > 0 && legal > 0 && best > -MATE + MAXPLY) {
+    if (P[91] && !ABL(4) && ply > 0 && legal > 0 && best > -MATE + MAXPLY) {
       const int di = depth < 63 ? depth : 63, mi = mc < 63 ? mc : 63;
       /* (fixed 2026-11-25) not in check: the move-count limit used to drop the quiet evasions too (at depth 1 after the first
          one or two), so a checked king often had no escape read; Stockfish / YaneuraOu skip the quiet stage only, and the
@@ -1741,7 +1744,7 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
       }
     } else
     /* pruning in the move loop: one legal move is in, the node is not a lost one */
-    if (ply > 0 && legal > 0 && !inChk && best > -MATE + MAXPLY) {
+    if (!ABL(4) && ply > 0 && legal > 0 && !inChk && best > -MATE + MAXPLY) {
       const int r0 = LMRT[depth < 63 ? depth : 63][mc < 63 ? mc : 63], ld0 = depth - 1 - r0, ld = ld0 < 0 ? 0 : ld0;
       if (quiet) {
         int skip = 0;
@@ -1776,9 +1779,12 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
       /* reductions v2 (search v6): in 1024ths of a ply, every move after the first one; much more at an expected cut node,
          less on the PV, by the move's history both ways — a negative reduction reads the move deeper (up to P92 plies);
          where the reduction would be large even a first move is read 1 or 2 plies shallower (P93). */
-      const int di = depth < 63 ? depth : 63, mi = legal < 63 ? legal : 63;
+      /* (P127, 2026-12-01) the move's number counts the moves pruned before it too, as YaneuraOu's moveCount does: with only the
+         moves actually searched (legal), a move reached after many pruned ones was reduced like an early move */
+      const int mn = P[127] ? legal + nPr : legal;
+      const int di = depth < 63 ? depth : 63, mi = mn < 63 ? mn : 63;
       int r = LMRX[di][mi]; if (!improving) r += r * P[86] / 100;
-      r += P[88] * 10 - legal * 64;
+      r += P[88] * 10 - mn * 64;
       if (pvNode) r -= 512;
       if (ttPv) r -= P[87] * 10 + (pvNode ? 1000 : 0) + (ttS > alpha ? 900 : 0) + (ttD >= depth ? 800 : 0);
       if (cutNode) r += P[89] * 10 + (ttm ? 0 : 900);
@@ -1788,6 +1794,7 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
       else if (capI >= 0) r -= capH[capI] / 8;
       if (givesChk) r -= P[94] * 10;
       if (!pvNode && !cutNode) r += r * 276 / (256 * depth + 268);
+      if (ABL(2)) r = 0;
       if (depth >= 2 && legal > 1) {
         const int lim = ply < rootDepth * 2 ? P[92] : 0, e = -r / 1024;
         int d = nd + (e < lim ? e : lim); if (d < 1) d = 1; d += pvNode; ST(stLmr += (d < nd));
