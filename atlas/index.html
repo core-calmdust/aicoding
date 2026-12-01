@@ -543,6 +543,9 @@ html.hand-on,html.hand-on body,html.hand-on body *{-webkit-user-select:none;user
 /* 結果のシェア (atlas/share.js, 2026-12-01): a quiet pill under the result's buttons, and the sheet with the share picture */
 .eshr{display:flex;justify-content:center;width:100%;margin-top:2px}
 #sheet .eshr{margin-top:8px}
+/* online: the two players' avatars (atlas/online3d.js profiles a) — the result card and the games' HUD pills, where the avatar takes the colour dot's place in a ring of that colour (2026-12-01) */
+.eopp{display:flex;align-items:center;justify-content:center;gap:8px;margin:2px 0 6px;min-width:0}.eopp .eav{display:inline-flex;flex:none}.eopp .eav svg{display:block}.eopp em{font-style:normal;font-family:Fredoka,sans-serif;font-weight:600;font-size:14px;color:#8a8070}.eopp b{font-weight:900;font-size:15px;max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hud .pav{display:inline-flex;flex:none;width:22px;height:22px;margin:-3px 1px;font-style:normal;border-radius:50%;box-shadow:0 0 0 2.5px var(--pc,transparent),0 0 0 3.5px rgba(0,0,0,.18)}.hud .pav svg{display:block;width:100%;height:100%}
 .shbtn{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:6px 12px;border-radius:99px;font:800 14px var(--round);color:var(--ink2);cursor:pointer}
 .shbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .shbtn:hover{background:rgba(0,0,0,.05)}
@@ -2741,7 +2744,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   }, 60);
 };</script>
 <script src="../shared/tapword.js?v=1"></script>
-<script src="lazy.js?v=613"></script>
+<script src="lazy.js?v=614"></script>
 <script src="puzzle-lines.js?v=2"></script>
 <script src="puzzles.js?v=76"></script>
 <script>/* lessons / openings on the 3D table (lessons3d.js, 1.5 MB): only when a lesson list or a lesson opens, or in idle time once a
@@ -2795,7 +2798,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   mo = new MutationObserver(sync); mo.observe(document.body, { childList: true }); sync(); window.__pgState = sync; })();
 </script>
 <script src="museum/mu-games.js?v=3"></script>
-<script src="app.js?v=539"></script>
+<script src="app.js?v=540"></script>
 <script src="../shared/praline-badge.js?v=9" data-portal defer></script>
 <script>/* the portal's offline cache (sw.js) */ if ('serviceWorker' in navigator) addEventListener('load', () => setTimeout(() => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => { if (r.active) r.active.postMessage({ type: 'warm', urls: performance.getEntriesByType('resource').map(x => x.name).filter(u => u.startsWith(location.origin) && /[?&]v=/.test(u)) }); }).catch(() => {}), 3000), { once: true });</script>
 </body>

@@ -423,7 +423,7 @@
     function hud() {
       if (stopped || !st) return;
       const pill = p => { const c = E.colOf(st, p), dueN = st.due[p];
-        return `<span class="crp ${st.turn === p && !over ? 'on' : ''}"><i style="background:${dotCol(c)}"></i><span class="nm">${esc(nameOf(p))}</span><b>${9 - st.pk[c]}</b>${st.queen.st === 'cov' && st.queen.by === p ? '<i class="q"></i>' : ''}${dueN ? `<small>⚠${dueN}</small>` : ''}</span>`; };
+        return `<span class="crp ${st.turn === p && !over ? 'on' : ''}">${online && M.av ? `<em class="pav" style="--pc:${dotCol(c)}">${M.av(p, 22)}</em>` : `<i style="background:${dotCol(c)}"></i>`}<span class="nm">${esc(nameOf(p))}</span><b>${9 - st.pk[c]}</b>${st.queen.st === 'cov' && st.queen.by === p ? '<i class="q"></i>' : ''}${dueN ? `<small>⚠${dueN}</small>` : ''}</span>`; };
       const sc = target ? `<span class="crm">${esc(tx('score', { a: st.score[me], b: st.score[1 - me] }))}</span>` : '';
       if (online) {   // the opponent left, you right; the shot's clock (server time) on the side to shoot
         const tm = !over && !trans ? M.toMove() : -1, left = M.left(), ck = q => q === tm ? `<em class="olck${left <= 10000 ? ' low' : ''}">${Math.ceil(left / 1000)}</em>` : '';
