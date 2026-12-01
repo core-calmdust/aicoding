@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Zen+Maru+Gothic:wght@500;700;900&family=Noto+Sans+Devanagari:wght@500;700&family=Noto+Sans+Arabic:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=4">
+<link rel="stylesheet" href="app.css?v=5">
 </head>
 <body>
 <div id="app">
@@ -39,12 +39,11 @@
 
   <!-- home -->
   <main id="home" class="view">
-    <section class="card hero" id="hero"></section>
     <nav class="htabs" id="htabs"></nav>
-    <div class="hpanel two" data-p="daily"><section class="card daily" id="dailyCard"></section><section class="card cal" id="calCard"></section></div>
-    <div class="hpanel two" data-p="book"><section class="card stages" id="stageCard"></section><section class="card mural-card" id="muralCard"></section></div>
+    <div class="hpanel" data-p="daily"><section class="card daily stage1" id="dailyCard"></section></div>
+    <div class="hpanel" data-p="book"><section class="card stages solo" id="stageCard"></section></div>
     <div class="hpanel two" data-p="free"><section class="card free" id="freeCard"></section><section class="card ta" id="taCard"></section></div>
-    <div class="hpanel" data-p="rec"><section class="card reccard" id="recCard"></section></div>
+    <div class="hpanel two" data-p="rec"><section class="card reccard" id="recCard"></section><section class="card cal" id="calCard"></section></div>
     <div class="hpanel" data-p="me"><section class="card" id="meCard"></section></div>
   </main>
 
@@ -81,7 +80,7 @@
 <script src="../sudoku/firebase-config.js?v=ac2"></script>
 <script src="../shared/onlinesec.js?v=2l14as1sh1"></script>
 <script src="online.js?v=1"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 <script src="../shared/atlas.js?v=20261202mx3"></script>
 <script src="../shared/atlas-firebase-config.js?v=ac2l14"></script>
 <script src="../shared/atlas-account.js?v=20261109ac2l14as1"></script>
