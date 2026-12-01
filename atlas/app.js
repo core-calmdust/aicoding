@@ -29,7 +29,7 @@
     if (W.av && W.av.skin && !SK.owned(W.av.skin, W)) { delete W.av.skin; A_.save(W); } };
   const skinSync = () => { skinGift(); const id = (W.av && W.av.skin) || ''; if (id !== skinOn && window.AtlasSkins) { skinOn = id; AtlasSkins.apply(id); } };
   skinSync();
-  function refresh() { skinSync(); P = A_.allProgress(); ACH = A_.achievements(P, W); C = A_.coins(W, ACH); if (window.AtlasMissions) { try { AtlasMissions.sync(); if (page === 'home' && $('wk') && !$('wk').hidden) renderWK(); } catch (e) {} if (window.Historia && !Historia.__ms) { const o = Historia.open; Historia.open = function () { AtlasMissions.page('historia'); return o.apply(this, arguments); }; Historia.__ms = 1; } } if (window.AtlasStamps) { try { AtlasStamps.sync(); if (page === 'home') renderSB(); } catch (e) {} } $('coinN').textContent = C.balance.toLocaleString(); document.querySelectorAll('.coinM').forEach(e => { e.textContent = C.balance.toLocaleString(); }); }
+  function refresh() { skinSync(); P = A_.allProgress(); ACH = A_.achievements(P, W); C = A_.coins(W, ACH); if (window.AtlasMissions) { try { AtlasMissions.sync(); if (page === 'home' && $('wk') && !$('wk').hidden) renderWK(); } catch (e) {} if (window.Historia && !Historia.__ms) { const o = Historia.open; Historia.open = function () { AtlasMissions.page('historia'); return o.apply(this, arguments); }; Historia.__ms = 1; } } if (window.AtlasStamps) { try { AtlasStamps.sync(); if (page === 'home') renderSB(); } catch (e) {} } if (window.AtlasFirst) { try { AtlasFirst.sync(); if (page === 'games') renderF10(); } catch (e) {} } $('coinN').textContent = C.balance.toLocaleString(); document.querySelectorAll('.coinM').forEach(e => { e.textContent = C.balance.toLocaleString(); }); }
 
   /* ---------- sound effects: synthesized with WebAudio (no files), one shared AudioContext ---------- */
   const SFX = (() => {
@@ -2816,18 +2816,23 @@
     $('nameIn').onchange = e => setName(e.target.value);
   }
   /* ---------- GAMES ---------- */
+  // a game's rules tour: on the 3D table where it has one (back → the list when fromList, else its board), otherwise its own page
+  const hasRulesTour = id => !!((window.AtlasRules && AtlasRules[id]) || (window.AtlasLazy && AtlasLazy.hasRules(id)));
+  function rulesGo(id, fromList) { if (hasRulesTour(id)) { openBoard(id).then(() => { if (glOK && window.AtlasRules && AtlasRules[id]) startRules(fromList); }); return; } const g = A_.GAMES.find(x => x.id === id); if (g) location.href = '../' + g.href + '?rules=1'; }
   function renderGames() {
     $('hAll').textContent = t('games.h');
     renderFilter({ chips: 'catChips2', q: 'gSearch2', ic: 'gSearchIc2' }, renderGamesList);
-    renderGamesList(); renderRecentIn($('recentG'));
+    renderGamesList(); renderRecentIn($('recentG')); renderF10();
   }
+  // はじめての10ゲーム (atlas/first10.js, 2026-12-01): the beginners' course on top of the ゲーム tab, until it is finished
+  function renderF10() { const el = $('f10'); if (!el) return; if (!window.AtlasFirst) { el.hidden = true; return; } AtlasFirst.card(el); }
   function renderGamesList() {
     const mus = visibleMu(), isMu = g => !!g.mu, list = visibleGames().concat(mus);
     // screenshot cards grouped by category (atlas/gamelist.js); the long description is in the board sheet a tap opens
     AtlasGameList.render($('allGames'), list, { t, esc, gname: g => isMu(g) ? muName(g) : gname(g), about: g => isMu(g) ? muDesc(g) : t('about.' + g.id), tl: g => isMu(g) ? muTl(g) : t('tl.' + g.id),
       hasRules: g => !isMu(g), shot: g => isMu(g) ? `../images/atlas/ex/${g.mu}.webp?v=3` : '', hasHist: g => !isMu(g),
       // the 3D rules tour on the table where the game has one; otherwise the 2D game opens straight on its own rules (shared/rulelink.js)
-      onRules: id => { if ((window.AtlasRules && AtlasRules[id]) || (window.AtlasLazy && AtlasLazy.hasRules(id))) { openBoard(id).then(() => { if (glOK && window.AtlasRules && AtlasRules[id]) startRules(true); }); return; } const g = A_.GAMES.find(x => x.id === id); if (g) location.href = '../' + g.href + '?rules=1'; }, onHistoria: id => Historia.open(id), art: g => isMu(g) ? muArt(g) : artImg(g), badge: g => isMu(g) ? MU_BADGE : A_.badges(g).slice(0, 1).map(badgeHtml).join(''),
+      onRules: id => rulesGo(id, true), onHistoria: id => Historia.open(id), art: g => isMu(g) ? muArt(g) : artImg(g), badge: g => isMu(g) ? MU_BADGE : A_.badges(g).slice(0, 1).map(badgeHtml).join(''),
       pct: g => isMu(g) ? 0 : achPct(g), tags: A_.TAGS, cats: A_.CATS });
     $('gNone2').hidden = !!list.length; $('gNone2').textContent = t('search.none');
     $('allGames').querySelectorAll('[data-open]').forEach(a => a.onclick = e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); if (a.dataset.open.startsWith('mu-')) openMu(a.dataset.open.slice(3)); else openBoard(a.dataset.open); });
@@ -3502,6 +3507,8 @@
   if (window.AtlasMissions) AtlasMissions.init(msCtx);
   // 旅のパスポート (atlas/stamps.js): the same ctx, and a way to the map (on the book's region)
   if (window.AtlasStamps) AtlasStamps.init(Object.assign({}, msCtx, { go: (k, r) => { if (r && window.AtlasMap && AtlasMap.region) AtlasMap.region(r); go(k); } }));
+  // はじめての10ゲーム (atlas/first10.js): the same ctx, and a game's rules tour
+  if (window.AtlasFirst) AtlasFirst.init(Object.assign({}, msCtx, { rules: id => rulesGo(id, false), hasRules: hasRulesTour }));
   { const dt = document.querySelector('#pg-dress .dtop');   // きせかえの上の段: a backing only while it is stuck under the header
     if (dt) { const chk = () => { const top = parseFloat(getComputedStyle(dt).top) || 0; dt.classList.toggle('stuck', dt.offsetParent !== null && dt.getBoundingClientRect().top <= top + .5 && scrollY > 4); };
       addEventListener('scroll', chk, { passive: true }); addEventListener('resize', chk); } }
