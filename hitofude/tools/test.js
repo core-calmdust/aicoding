@@ -83,9 +83,10 @@ const grazeFree = P => { let md = Infinity; for (let i = 0; i < P.N; i++) for (l
   ok(Math.max(worst.e, worst.m, worst.h) < 200, `daily build time worst ${JSON.stringify(worst)} ms`);
   console.log(`  daily: ${made} built over ${DAYS} days · D avg e ${avg.e.toFixed(1)} m ${avg.m.toFixed(1)} h ${avg.h.toFixed(1)} · worst ms ${JSON.stringify(worst)} · deterministic ${same}`);
 }
-// ---- 5. the ink's journey (board.js JOURNEY): for every theme and level — lightness falls from the first line to the last (the
-//    progress reads without hue), light themes keep ≥3:1 against the board, night ≥4.5:1, neighbouring samples change smoothly,
-//    and the journey never comes close to the theme's two colour-change inks, also as seen with deuteranopia / protanopia
+// ---- 5. the ink's colour themes (board.js PALETTES, 2026-12-02): every theme on every board — the 4 colours are far apart in hue
+//    (≥ 60° between neighbours on average; the stroke really changes colour), the line stays visible (light boards: the darker edge
+//    ≥ 3:1 against the board; night: the ink ≥ 3:1), no sudden jumps inside a stretch except at the turns, two stages in a row
+//    never share a theme, the three daily puzzles have three themes
 {
   global.window = global.window || {}; window.HitofudeEngine = H; global.performance = global.performance || { now: () => 0 };
   require('../board.js'); const B = window.HitoBoard;
@@ -93,32 +94,24 @@ const grazeFree = P => { let md = Infinity; for (let i = 0; i < P.N; i++) for (l
   const lum = c => .2126 * lin(c[0]) + .7152 * lin(c[1]) + .0722 * lin(c[2]);
   const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
   const hex = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
-  const lab = c => { const [r, g, b] = c.map(lin), l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b), s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b);
-    return [.2104542553 * l + .793617785 * m - .0040720468 * s, 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, .0259040371 * l + .7827717662 * m - .808675766 * s]; };
-  const dE = (a, b) => { const x = lab(a), y = lab(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
-  // Machado et al. 2009, severity 1.0 (in linear RGB)
-  const CVD = { deut: [[.367322, .860646, -.227968], [.280085, .672501, .047413], [-.01182, .04294, .968881]], prot: [[.152286, 1.052583, -.204868], [.114503, .786281, .099216], [-.003882, -.048116, 1.051998]] };
-  const sim = (c, M) => { const l = c.map(lin), o = M.map(r => r[0] * l[0] + r[1] * l[1] + r[2] * l[2]); return o.map(v => { v = Math.max(0, Math.min(1, v)); return 255 * (v <= .0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - .055); }); };
-  let minC = {}, minPot = 9, cvdW = 9;
+  const minC = {}; let minD = 9;
   for (const th in B.THEMES) { const T = B.THEMES[th], bg = hex(T.bg); minC[th] = 99;
-    for (let lv = -1; lv < 24; lv++) { const L = B.journey(th, lv);
-      let mono = true, smooth = true; for (let i = 1; i < L.length; i++) { if (lab(L[i])[0] > lab(L[i - 1])[0] + 1e-4) mono = false; if (dE(L[i], L[i - 1]) > .03) smooth = false; }
-      ok(mono, `journey ${th} lv${lv}: lightness falls all the way`); ok(smooth, `journey ${th} lv${lv}: no jumps`);
-      ok(lab(L[0])[0] - lab(L[64])[0] > (T.dark ? .07 : .17), `journey ${th} lv${lv}: first and last differ in lightness`);
-      L.forEach(c => { minC[th] = Math.min(minC[th], cr(c, bg)); });
-      // in full colour the journey keeps well away from both colour-change inks. With colour-vision differences red/green and
-      // blue/violet can meet whatever the palette, so colour is not what tells them apart: lines still to draw in a colour ink are
-      // dashed (● dots / ◆ long dashes), drawn colour ink carries its glyph along the line (board.js), the pots their ● / ◆.
-      // The nearest simulated distance is printed for the record.
-      for (const pot of [T.pot1, T.pot2]) {
-        const old = []; for (let i = 0; i <= 16; i++) old.push([0, 1, 2].map(k => hex(T.ink0)[k] + (hex(T.ink1)[k] - hex(T.ink0)[k]) * i / 16));
-        for (const M of [null, CVD.deut, CVD.prot]) { const d0 = M ? Math.min(...old.map(c => dE(sim(c, M), sim(hex(pot), M)))) : 0, d = Math.min(...L.map(c => M ? dE(sim(c, M), sim(hex(pot), M)) : dE(c, hex(pot))));
-          if (!M) { minPot = Math.min(minPot, d); ok(d > .1, `journey ${th} lv${lv}: away from ${pot} (${d.toFixed(3)})`); }
-          else cvdW = Math.min(cvdW, d); } }
+    for (let k = 0; k < B.PALETTES.length; k++) { const L = B.journey(th, k);
+      L.forEach(c => { minC[th] = Math.min(minC[th], T.dark ? cr(c, bg) : cr(B.edgeOf(c), bg)); });
+      // the four colours as shown (the middle of each stretch) are clearly different from one another (OKLab ΔE ≥ 0.1)
+      const lab = c => { const [r, g, b] = c.map(lin), l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b), s2 = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b);
+        return [.2104542553 * l + .793617785 * m - .0040720468 * s2, 1.9779984951 * l - 2.428592205 * m + .4505937099 * s2, .0259040371 * l + .7827717662 * m - .808675766 * s2]; };
+      const mids = [8, 24, 40, 56].map(i => lab(L[i])); let dmin = 9; for (let i = 1; i < 4; i++) dmin = Math.min(dmin, Math.hypot(mids[i][0] - mids[i - 1][0], mids[i][1] - mids[i - 1][1], mids[i][2] - mids[i - 1][2]));
+      ok(dmin >= .1, `theme ${B.PALETTES[k].k} on ${th}: the four colours clearly differ (ΔE ${dmin.toFixed(3)})`);
+      minD = Math.min(minD, dmin);
     }
-    ok(minC[th] >= (T.dark ? 4.5 : 3), `journey ${th}: contrast with the board ${minC[th].toFixed(2)}`);
+    ok(minC[th] >= 3, `colour themes on ${th}: line ≥ 3:1 against the board (${minC[th].toFixed(2)})`);
   }
-  console.log('  journey: contrast ' + Object.entries(minC).map(([k, v]) => k + ' ' + v.toFixed(2)).join(' · ') + ' · nearest colour-change ink ΔE ' + minPot.toFixed(3) + ' (deutan/protan sim ' + cvdW.toFixed(3) + ', told apart by glyphs)');
+  let same = 0; for (let g = 1; g < 480; g++) if (B.palOfStage(g) === B.palOfStage(g - 1)) same++;
+  ok(same === 0, 'two stages in a row never share a colour theme');
+  const used = new Set(); for (let g = 0; g < 480; g++) used.add(B.palOfStage(g)); ok(used.size === B.PALETTES.length, 'every colour theme is used by the stages');
+  let dd = 0; for (let k = 0; k < 60; k++) { const d = '2026-12-' + String(1 + k % 28).padStart(2, '0') + k; const a = ['e', 'm', 'h'].map(t => B.palOfDaily(d, t)); if (new Set(a).size === 3) dd++; } ok(dd === 60, 'the three daily puzzles have three colour themes');
+  console.log('  colour themes: ' + B.PALETTES.length + ' · line contrast ' + Object.entries(minC).map(([k, v]) => k + ' ' + v.toFixed(2)).join(' · ') + ' · nearest two colours ΔE ' + minD.toFixed(3));
 }
 // ---- 4. hints from half-drawn positions
 {

@@ -8,7 +8,7 @@
      GE.COST / GE.COST10                     price of one pull / ten pulls (ten = SR or better guaranteed)
      GE.DUP_REFUND[rarity]                   coins back for a duplicate
      GE.ACH_REW[tier]                        achievement reward (tier 1 bronze … 4 purple)
-     GE.rankRew(rank)                        monthly ranking reward (0 outside the top 50)
+     GE.rankRew(rank)                        (no longer an achievement since 2026-12-02 — kept to pay out the ones reached before)
      GE.COMPLETE_REW[rarity]                 catalogue reward for owning every character of a rarity
      GE.STAMP[k]                             daily stamp card, day k+1 of the 7-day round
      GE.streakBonus(days)                    % added to today's daily-puzzle coins (5% a day from day 2, max 50%)

@@ -26,6 +26,8 @@ fs.mkdirSync(out, { recursive: true });
     const marks = { 25: Math.round(plan.n * .25), 50: Math.round(plan.n * .5), 75: Math.round(plan.n * .75), 95: plan.n - 1 };
     for (let i = 0; i < plan.n - 1; i++) {
       await go(plan.segs[i][0], plan.segs[i][1], 0, 1);
+      // the ink turned to the theme's next colour: a frame of the flash
+      if (Math.floor((i + 1) / plan.n * 4 - 1e-9) > Math.floor(i / plan.n * 4 - 1e-9) && i + 1 < plan.n) { await p.waitForTimeout(90); await shot('turn' + Math.floor((i + 1) / plan.n * 4 - 1e-9)); }
       for (const k in marks) if (marks[k] === i + 1) { await p.waitForTimeout(700); await shot('p' + k); }
       if (i + 1 === marks[50]) {   // the finger half way along the next line, then two lines rewound and drawn again
         await go(plan.segs[i + 1][0], plan.segs[i + 1][1], 0, .5); await p.waitForTimeout(80); await shot('p50-half');
