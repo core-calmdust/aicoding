@@ -187,7 +187,7 @@ function catalog() {
   [[7, 1], [30, 2], [100, 3]].forEach(([n, ti]) => add('coll', 'login' + n, S.login.n >= n, ti, 'stamp', t('a.login', { n }), [S.login.n, n]));
   const months = new Set(Object.keys(S.dl).map(s => s.slice(0, 7)));
   for (const ym of [...months].sort()) { const mb = monthMedals(ym); for (const k of ['3', '7', 'all']) if (mb[k]) add('month', 'mo' + ym + ':' + k, true, mb[k] + (k === 'all' ? 1 : 0), k === 'all' ? 'cal' : k, fmtMonth(ym) + ' · ' + t('m.' + k)); }
-  for (const ym in S.rk) { const r = S.rk[ym]; if (!r || r > 50) continue; const tier = r === 1 ? 4 : r <= 3 ? 3 : r <= 10 ? 2 : 1; add('rank', 'rk' + ym, true, tier, 'podium', t('a.rk', { m: fmtMonth(ym), n: r === 1 ? 1 : r <= 3 ? 3 : r <= 10 ? 10 : 50 }), null, RANK_REW(r)); }
+  // (the monthly-ranking achievements were retired on 2026-12-02 — few players yet; retireRankAch pays what was still owed)
   return out;
 }
 function syncAch() { const fresh = []; for (const a of catalog()) if (a.got && !S.ach[a.id]) { S.ach[a.id] = a.tier; fresh.push(a); } if (fresh.length) save(); return fresh; }
@@ -198,8 +198,15 @@ function announce(fresh) {
 }
 function refreshDots() { const n = pending().length; document.body.classList.toggle('achnew', n > 0); $$('.achn').forEach(e => { e.textContent = n || ''; }); }
 
+/* (2026-12-02 ユーザー「ランキングに絡む実績はまだユーザーが少ないので無くして」) the monthly-ranking achievements are gone; one
+   reached and not yet claimed is paid now, once (nothing already paid is taken back) */
+(function retireRankAch() {
+  if (S.rkRetired) return; S.rkRetired = 1; let n = 0;
+  for (const ym in S.rk) { const r = S.rk[ym], id = 'rk' + ym; if (!r || r > 50 || S.claim[id]) continue; const c = RANK_REW(r); n += c; S.claim[id] = c; }
+  save(); if (n > 0) { earn(n); setTimeout(() => C.toastHtml(`${COIN}<span><b>${esc(t('coinGot', { n: fmtN(n) }))}</b></span>`, 'gold'), 1500); }
+})();
 /* ---------------- titles (称号): unlocked by achievements; the player picks one ---------------- */
-const TITLES = [['sprout', null], ['daily10', 'dc10'], ['streak7', 'sk7'], ['book50', 'st50'], ['perfect', 'perfect'], ['hard50', 'hc50'], ['expert', 'exp1'], ['speed', 'fast.hard'], ['collector', 'ic60'], ['lucky', 'rar.UR|ur'], ['streak30', 'sk30'], ['book200', 'st200'], ['champ', 'rank1'], ['doctor', 'dc365']];
+const TITLES = [['sprout', null], ['daily10', 'dc10'], ['streak7', 'sk7'], ['book50', 'st50'], ['perfect', 'perfect'], ['hard50', 'hc50'], ['expert', 'exp1'], ['speed', 'fast.hard'], ['collector', 'ic60'], ['lucky', 'rar.UR|ur'], ['streak30', 'sk30'], ['book200', 'st200'], ['doctor', 'dc365']];
 const hasUR = () => chIds('UR').some(id => MXC()[id] > 0);
 function titleOpen(k) { const [, a] = TITLES.find(x => x[0] === k) || []; if (!a) return true; if (a === 'rank1') return Object.values(S.rk).some(r => r === 1); if (a === 'rar.UR|ur') return hasUR(); return !!S.ach[a]; }
 function titleNow() { if (S.title && titleOpen(S.title)) return S.title; let best = 'sprout'; for (const [k] of TITLES) if (titleOpen(k)) best = k; return best; }
@@ -300,7 +307,7 @@ function openAch(tab) {
       let ym = thisMonth(); const ms = []; while (ym >= FIRST.slice(0, 7)) { ms.push(ym); ym = addMonths(ym, -1); }
       h += ms.map(m => { const mb = monthMedals(m); return `<div class="mrow"><div class="mn">${esc(fmtMonth(m))}<small>${mb.days}/${mb.nd} · ${esc(t('score'))} ${fmtN(monthScore(m))}</small></div><div class="mb">${[['3', 'm.3'], ['7', 'm.7'], ['all', 'm.all']].map(([k, l]) => `<span class="${mb[k] ? '' : 'lock'}">${badge(mb[k] ? mb[k] + (k === 'all' ? 1 : 0) : 1, k === 'all' ? 'cal' : k)}<small>${esc(t(l))}</small></span>`).join('')}</div></div>`; }).join('');
       h += `<p class="note">${esc(t('m.tier'))}</p>`;
-      h += `<h4>${esc(t('ach.rank'))}</h4>${by('rank').length ? `<div class="agrid">${by('rank').map(cell).join('')}</div>` : ''}<p class="note">${esc(t('ach.rankNote'))}</p>`;
+      // (no ranking section: the ranking achievements were retired on 2026-12-02)
       h += `<h4>${esc(t('ach.daily'))}</h4><div class="agrid">${by('daily').concat(by('month')).map(cell).join('')}</div>`;
     } else if (achTab === 'book') h += `<div class="agrid">${by('book').map(cell).join('')}</div>`;
     else if (achTab === 'chal') h += `<div class="agrid">${by('chal').map(cell).join('')}</div>`;

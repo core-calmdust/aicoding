@@ -1514,7 +1514,7 @@ function catalog() {
   [[7, 1], [30, 2], [100, 3]].forEach(([n, ti]) => add('chal', 'login' + n, DB.login.n >= n, ti, 'cal', t('ec.a.login', { n }), t('ec.a.login.d', { n }), [DB.login.n, n]));
   const months = new Set(Object.keys(DB.daily).map(s => s.slice(0, 7)));
   for (const ym of months) { const mb = monthBadges(ym); for (const k of ['3', '7', 'all']) if (mb[k]) add('month', 'mo' + ym + ':' + k, true, mb[k], k === 'all' ? 'cal' : k, t('a.m' + k, { m: fmtMonth(ym) }), t('a.m' + k + '.d'), null); }
-  for (const ym in DB.rk) { const r = DB.rk[ym]; if (!r) continue; const tier = r === 1 ? 4 : r <= 3 ? 3 : r <= 10 ? 2 : r <= 50 ? 1 : 0; if (tier) add('rank', 'rk' + ym, true, tier, 'podium', t('a.rk' + (r === 1 ? 1 : r <= 3 ? 3 : r <= 10 ? 10 : 50), { m: fmtMonth(ym) }), t('a.rk.d', { n: r }), null); }
+  // (the monthly-ranking achievements were retired on 2026-12-02 — few players yet; retireRankAch pays what was still owed)
   // coin rewards (shared table GE): the 160 per-collection goals use the lighter scale; month medals pay like さんすうクロス's
   // (a full month one step above its colour); rankings by place
   for (const a of out) a.coins = a.group === 'rank' ? GE.rankRew(DB.rk[a.id.slice(2)])
@@ -1563,6 +1563,14 @@ const pendingAch = () => (PZ ? catalog().filter(isReady) : []);
 // and the gacha buttons while the free ten-pull is unused
 function refreshDots() { if (MODE !== 'speed') achNew(pendingAch().length > 0); const g = freeTenOk(); $$('.gdot').forEach(e => { e.hidden = !g; }); }
 const ptsPill = (v = DB.pts) => `<span class="pts" title="${esc(t('pts.title'))}">${COIN}<b class="num" data-v="${v}">${fmtN(v)}</b></span>`;
+/* (2026-12-02 ユーザー「ランキングに絡む実績はまだユーザーが少ないので無くして」) the monthly-ranking achievements are gone; one
+   reached and not yet (fully) claimed is paid now, once — nothing already paid is taken back */
+function retireRankAch() {
+  if (DB.rkRetired) return; DB.rkRetired = 1; let n = 0;
+  for (const ym in DB.rk) { const r = DB.rk[ym], id = 'rk' + ym, c = r ? GE.rankRew(r) : 0; if (c > (DB.claim[id] || 0)) { n += c - (DB.claim[id] || 0); DB.claim[id] = c; } }
+  if (n > 0) { DB.pts += n; DB.ptsAll += n; setTimeout(() => toast(`${COIN}<span><b>${esc(t('ec.coinGot', { n: fmtN(n) }))}</b></span>`, 'gold'), 1500); }
+  persist(true);
+}
 function claimAch(ids, fromEl) {
   const list = catalog().filter(a => ids.includes(a.id) && isReady(a)); if (!list.length) return 0;
   let n = 0; for (const a of list) { n += a.coins - (DB.claim[a.id] || 0); DB.claim[a.id] = a.coins; }
@@ -1629,8 +1637,7 @@ function openAch() {
   if (achTab === 'daily') {
     const sk = streakInfo();
     h += `<div class="big">${badge(sk.cur >= 7 ? 3 : sk.cur >= 3 ? 2 : 1, 'flame', sk.cur ? '' : 'lock')}<div><b>${esc(t('streak', { n: sk.cur }))}</b><small>${esc(t('ach.streak.best', { n: sk.best }))}<br>${esc(t('ach.month.note'))}</small></div></div>`;
-    const rk = by('rank');
-    h += `<div class="agrp"><h4>${esc(t('ach.rank'))}</h4>${rk.length ? `<div class="agrid">${rk.map(cell).join('')}</div>` : `<p class="note" style="margin:0">${esc(t('ach.rank.none'))}</p>`}</div>`;
+    // (no ranking section: the ranking achievements were retired on 2026-12-02)
     h += `<div class="agrp"><h4>${esc(t('ach.monthly'))}</h4>`;
     let ym = thisMonth();
     const months = []; while (ym >= FIRST_DAY.slice(0, 7)) { months.push(ym); ym = addMonths(ym, -1); }
@@ -2190,6 +2197,7 @@ addEventListener('storage', e => {
 let lastDay = today();
 setInterval(() => { const td = today(); if (td !== lastDay) { lastDay = td; if (screen === 'home') { renderHome(); loginCheck(); } } applyTod(); }, 30000);
 
+setTimeout(() => { try { retireRankAch(); } catch (e) {} }, 800);
 if (DEBUG) window.__sudoku = { get G() { return G; }, DB: () => DB, catalog, setValue, mergeDB, addPts: n => { DB.pts += n; persist(); } };
 /* ================= shared core for speed.js / tutorial.js ================= */
 const CORE = {
