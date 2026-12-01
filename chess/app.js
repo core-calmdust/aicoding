@@ -3256,7 +3256,7 @@ document.addEventListener('click', e => {
 // ---- public chat: one room shared by everyone online in this game (latest Online.CHAT_N messages; no private messages)
 const chat = { list: [], seen: -1, unsub: null };
 const olCoarse = () => matchMedia('(pointer: coarse)').matches;
-function chatVisible() { return document.body.classList.contains('mtab-online') || !olCoarse(); }
+function chatVisible() { return document.body.classList.contains('mtab-online') || !olCoarse() && dock.open; }   // (PC: the folded dock shows no chat — 2026-12-01)
 function chatShown() { return dock.on && !document.body.classList.contains('no-online') && (!olCoarse() || document.body.classList.contains('mtab-online')); }
 function chatStart() {
   if (chat.unsub || !window.Online || !Online.uid) return;
