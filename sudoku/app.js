@@ -41,9 +41,11 @@ const VCOL = { x: ['#ffd9e6', '#e6dcff'], hyper: ['#d6ecff', '#e0fff1'], jigsaw:
 const URL_SELF = 'https://core-calmdust.github.io/aicoding/sudoku/';
 const URL_SPEED = 'https://core-calmdust.github.io/aicoding/speed-sudoku/';
 const FIRST_SPEED = '2026-10-21';
-const GACHA_COST = 2500, GACHA10_COST = 22500, STARTER_PTS = 2500;
-const RATES = [['UR', .005], ['SSR', .025], ['SR', .09], ['R', .28], ['N', .6]];
-const DUP_REFUND = { N: 200, R: 350, SR: 700, SSR: 1200, UR: 2500 };
+// prices, refunds and coin rewards: one shared file for まいにち数独・さんすうクロス・ひとふでライン (../shared/gacha-econ.js)
+const GE = window.AtlasGachaEcon;
+const GACHA_COST = GE.COST, GACHA10_COST = GE.COST10, STARTER_PTS = GE.STARTER;
+const RATES = GE.RATES;
+const DUP_REFUND = GE.DUP_REFUND;
 const DEBUG = new URLSearchParams(location.search).has('debug');
 
 /* ================= storage ================= */
@@ -59,6 +61,8 @@ function load() {
   d.sc = Object.assign({ tot: 0, m: {} }, d.sc || {});
   d.icons = d.icons || {}; d.ch = d.ch || {}; d.sk = d.sk || {};
   d.rk = d.rk || {}; d.seenRule = d.seenRule || {};
+  d.claim = d.claim || {};                               // achievement id → coins already paid for it (2026-12)
+  d.login = Object.assign({ last: '', n: 0 }, d.login || {});   // daily stamp card
   if (d.autoLeft == null) d.autoLeft = 3;
   d.homeTab = d.homeTab || 'daily'; d.mt = d.mt || 0;
   // game selector (まいにち数独 only): 'su' すうどく / 'sp' すぴーど — the old すぴーど tab becomes speed mode
@@ -87,7 +91,10 @@ function takeLedger() {
   if (!L || typeof L !== 'object') return false;
   try { localStorage.removeItem(LEDGER); } catch (e) {}
   if (SC) { SC.migrate(DB); SC.applyLedger(DB, L); }
-  persist(); return true;   // (deferred: this also runs while the script is still loading)
+  // write the save at once: the ledger is already gone, so a deferred write would leave a moment in which neither holds
+  // these coins (another tab reading the wallet then, or this tab closing, would lose them)
+  DB.mt = Date.now(); try { localStorage.setItem(STORE, JSON.stringify(DB)); } catch (e) {}
+  persist(); return true;   // (deferred: the cloud push; this also runs while the script is still loading)
 }
 if (!takeLedger() && MIG) persist();   // (deferred: the script is still loading)
 
@@ -449,6 +456,8 @@ function openHome() {
   if (!DB.prof.name) setTimeout(() => openName(true), 350);
   else if (MODE !== 'speed') checkMonthAwards();
   if (DB.prof.name && !DB.seenTut && TUT) { DB.seenTut = 1; persist(); setTimeout(() => openHelp(), 500); }
+  setTimeout(loginCheck, 700);   // today's stamp (waits while another sheet is open)
+  refreshDots();
 }
 function dailyStatus(date, d) { return { r: (DB.daily[date] || {})[d], sv: DB.saves['d/' + date + '/' + d] }; }
 function diffButtons(date, host) {
@@ -473,7 +482,7 @@ function renderProfile() {
       <div class="pstat"><small>${esc(t('prof.total'))}</small><b>${fmtN(MODE === 'speed' && SPD ? SPD.totalPts() : DB.sc.tot)}</b></div>
       <div class="pstat"><small>${esc(t('prof.rank'))}</small><b>${rk}</b>${myRanks.tot ? `<em>${esc(t('prof.totrank', { n: fmtN(myRanks.tot) }))}</em>` : ''}</div>
     </div>
-    <div class="pact"><span class="pts" title="${esc(t('pts.title'))}">${COIN}${fmtN(DB.pts)}</span><button class="btn sm" id="pGacha">${esc(t('ga.btn'))}</button><button class="btn sm ghost" id="pRank">${esc(t('rk.title'))}</button><button class="btn sm ghost pcx" id="pZk">${esc(t('zk.title'))}</button><button class="btn sm ghost pcx" id="pAch">${esc(t('ach.title'))}<i class="achdot"></i></button></div>
+    <div class="pact">${ptsPill()}<button class="btn sm" id="pGacha">${esc(t('ga.btn'))}<i class="gdot"${freeTenOk() ? '' : ' hidden'}></i></button><button class="btn sm ghost" id="pRank">${esc(t('rk.title'))}</button><button class="btn sm ghost pcx" id="pZk">${esc(t('zk.title'))}</button><button class="btn sm ghost pcx" id="pAch">${esc(t('ach.title'))}<i class="achdot"></i></button></div>
   </div>`;
   $('#pAv').onclick = () => { SFX.tap(); openZukan(); };
   $('#pEdit').onclick = () => { SFX.tap(); openName(false); };
@@ -637,10 +646,13 @@ async function renderDailyExtra() {
   const host = $('#dailyExtra'); if (!host) return;
   const goals = catalog().filter(a => !a.got && a.prog && a.prog[1] > 0 && a.group !== 'month' && a.group !== 'rank')
     .map(a => Object.assign({ r: Math.min(1, a.prog[0] / a.prog[1]) }, a)).sort((x, y) => y.r - x.r || x.prog[1] - y.prog[1]).slice(0, 3);
-  const goalsH = `<div class="dx"><h3>${badge(1, 'star').replace('<svg', '<svg style="width:22px;height:22px"')}${esc(t('dx.goals'))}</h3>${goals.map(a => `<div class="goal">${badge(a.tier, a.icon)}<div class="gt2"><b>${esc(a.name)}</b><div class="bar"><i style="width:${(a.r * 100).toFixed(1)}%"></i></div></div><small>${Math.min(a.prog[0], a.prog[1])}/${a.prog[1]}</small></div>`).join('')}</div>`;
+  const goalsH = `<div class="dx"><h3>${badge(1, 'star').replace('<svg', '<svg style="width:22px;height:22px"')}${esc(t('dx.goals'))}</h3>${goals.map(a => `<div class="goal">${badge(a.tier, a.icon)}<div class="gt2"><b>${esc(a.name)}</b><div class="bar"><i style="width:${(a.r * 100).toFixed(1)}%"></i></div></div><small>${Math.min(a.prog[0], a.prog[1])}/${a.prog[1]}<em class="grw">${COIN}${fmtN(a.coins)}</em></small></div>`).join('')}</div>`;
   const chips = `<div class="chips">${DIFFS.map(d => `<button data-d="${d}" class="${d === dxDiff ? 'on' : ''}">${esc(t('d.' + d))}</button>`).join('')}</div>`;
   const rankHead = `<h3>${badge(3, 'podium').replace('<svg', '<svg style="width:22px;height:22px"')}${esc(t('dx.rank'))}${chips}</h3>`;
-  host.innerHTML = `<div class="dx" id="dxRank">${rankHead}<div class="rkmsg" style="padding:10px">${esc(t('rk.loading'))}</div></div>` + goalsH;
+  const pend = pendingAch();
+  const claimH = pend.length ? `<button class="claimbar" id="dxClaim">${COIN}<span>${esc(t('ec.claimN', { n: pend.length }))}<small>+${fmtN(pend.reduce((x, a) => x + a.coins - (DB.claim[a.id] || 0), 0))}</small></span><b>${esc(t('ec.claimAll'))}</b></button>` : '';
+  host.innerHTML = `<div class="dx" id="dxRank">${rankHead}<div class="rkmsg" style="padding:10px">${esc(t('rk.loading'))}</div></div>` + claimH + goalsH;
+  const dc = $('#dxClaim'); if (dc) dc.onclick = () => { claimAch(pendingAch().map(a => a.id), dc); refreshDots(); setTimeout(renderDailyExtra, 900); };
   host.querySelectorAll('#dxRank [data-d]').forEach(b => b.onclick = () => { dxDiff = b.dataset.d; SFX.tap(); renderDailyExtra(); });
   const box = $('#dxRank');
   const body = html => { box.innerHTML = rankHead + html; box.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { dxDiff = b.dataset.d; SFX.tap(); renderDailyExtra(); }); };
@@ -1328,7 +1340,8 @@ function finish() {
     rec.late = G.date !== today();
     const day = DB.daily[G.date] = DB.daily[G.date] || {};
     const prevBest = bestTime(G.d);
-    if (!day[G.d]) { rec.sc = dailyScore(G.d, rec); earned = rec.sc; day[G.d] = rec; }
+    // first clear of the day: score (= coins) with the streak bonus (+5% a day from day 2, up to +50%; not for past days)
+    if (!day[G.d]) { day[G.d] = rec; rec.bn = rec.late ? 0 : GE.streakBonus(streakInfo().cur); rec.sc = Math.round(dailyScore(G.d, rec) * (1 + rec.bn / 100)); earned = rec.sc; }
     else if (rec.t < day[G.d].t) day[G.d].t = rec.t;
     newBest = prevBest != null && rec.t < prevBest;
   } else {
@@ -1372,7 +1385,7 @@ function showResult(rec, o) {
   if (kind === 'd') h += medal(DTIER[G.d], 'rm') + `<h3>${esc(t('res.medal.' + G.d))}</h3><div class="rs">${esc(fmtDate(G.date, { year: 'numeric', month: 'long', day: 'numeric' }))} · ${esc(t('d.' + G.d))}${rec.late ? ' · ' + esc(t('res.late')) : ''}</div>`;
   else h += `<div class="rstars">${[1, 2, 3].map(k => STAR(k <= o.stars)).join('')}</div><h3>${esc(t('res.clear'))}</h3><div class="rs">${esc(kind === 'c' ? cName(cOf(G.ti, G.pi)) : t('vt.' + G.spec.type))} #${kind === 'c' ? (G.pi >> 1) + 1 : G.pi + 1} · ${esc(t('lv.' + G.lv))}</div>`;
   h += `<div class="rgrid"><div><small>${esc(t('res.time'))}</small><b>${fmtTime(rec.t)}</b>${o.newBest ? `<span class="best">${esc(t('res.best'))}</span>` : ''}</div><div><small>${esc(t('res.mist'))}</small><b>${rec.m}</b></div><div><small>${esc(t('res.hints'))}</small><b>${rec.h}</b></div></div>`;
-  h += `<div class="rscore"><small>${esc(t('res.score'))}</small><span class="sc">+${fmtN(o.earned)}</span><span class="pt">${COIN}+${fmtN(o.earned)}</span></div>`;
+  h += `<div class="rscore"><small>${esc(t('res.score'))}</small><span class="sc">+${fmtN(o.earned)}</span><span class="pt">${COIN}+${fmtN(o.earned)}</span>${kind === 'd' && o.earned && rec.bn ? `<small class="rbonus">${FLAME}${esc(t('ec.streakBonus', { n: streakInfo().cur, p: rec.bn }))}</small>` : ''}</div>`;
   if (!rec.m && !rec.h) h += `<div class="rs" style="color:#e8603c;font-weight:700">✨ ${esc(t('res.perfect'))}</div>`;
   if (kind === 'd' && !rec.late && ON && ON.available && DB.prof.name) h += `<div class="rrank" id="resRank">${lastSubmit ? t('res.rank', { n: `<b>${fmtN(lastSubmit)}</b>` }) : esc(t('res.ranking'))}</div>`;
   if (o.fresh.length) h += `<div class="rnew">${o.fresh.slice(0, 5).map((a, k) => `<div class="na" style="animation-delay:${.3 + k * .12}s">${badge(a.tier, a.icon)}<span><b>${esc(t('res.newach'))} ${esc(a.name)}</b><small>${esc(a.desc)}</small></span></div>`).join('')}</div>`;
@@ -1389,7 +1402,7 @@ function showResult(rec, o) {
   }
   const backTo = kind === 'd' ? '' : kind === 'c' ? 't/' + (cOf(G.ti, G.pi) + 1) + '/m' : 'v/' + (G.si + 1);
   h += `<div class="ract"><button class="btn ghost" data-a="share"><svg viewBox="0 0 24 24"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg>${esc(t('share'))}</button>${next}</div>`;
-  h += `<div class="ract" style="margin-top:12px"><button class="btn ghost sm" data-a="back" data-to="${backTo}">${esc(kind === 'd' ? t('res.cal') : kind === 'c' ? t('res.map') : t('res.list'))}</button>${DB.pts >= GACHA_COST ? `<button class="btn ghost sm" data-a="gacha">${esc(t('ga.btn'))}</button>` : ''}<button class="btn ghost sm" data-a="view">${esc(t('res.view'))}</button></div>`;
+  h += `<div class="ract" style="margin-top:12px"><button class="btn ghost sm" data-a="back" data-to="${backTo}">${esc(kind === 'd' ? t('res.cal') : kind === 'c' ? t('res.map') : t('res.list'))}</button>${DB.pts >= GACHA_COST || freeTenOk() ? `<button class="btn ghost sm" data-a="gacha">${esc(t('ga.btn'))}</button>` : ''}<button class="btn ghost sm" data-a="view">${esc(t('res.view'))}</button></div>`;
   $('#resBody').innerHTML = h;
   $('#resBody').querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
     const a = b.dataset.a;
@@ -1446,7 +1459,7 @@ function catalog() {
   const dc = dRecs.length, hc = dRecs.filter(r => r.d === 'h').length, sk = streakInfo();
   [[10, 1], [50, 2], [100, 3], [365, 4]].forEach(([n, ti]) => add('daily', 'dc' + n, dc >= n, ti, String(n), t('a.dc', { n }), t('a.dc.d', { n }), [dc, n]));
   [[10, 1], [50, 2], [100, 3]].forEach(([n, ti]) => add('daily', 'hc' + n, hc >= n, ti, 'medals', t('a.hc', { n }), t('a.hc.d', { n }), [hc, n]));
-  [[30, 2], [100, 3], [365, 4]].forEach(([n, ti]) => add('daily', 'sk' + n, sk.best >= n, ti, 'flame', t('a.sk', { n }), t('a.sk.d', { n }), [sk.best, n]));
+  [[3, 1], [7, 1], [30, 2], [100, 3], [365, 4]].forEach(([n, ti]) => add('daily', 'sk' + n, sk.best >= n, ti, 'flame', t('a.sk', { n }), t('a.sk.d', { n }), [sk.best, n]));
   const triDays = Object.keys(DB.daily).filter(ds => DIFFS.every(d => DB.daily[ds][d])).length;
   [[1, 2], [10, 3]].forEach(([n, ti]) => add('daily', 'tri' + n, triDays >= n, ti, 'cal', t('a.tri', { n }), t('a.tri.d', { n }), [triDays, n]));
   const tot = totalCleared();
@@ -1475,9 +1488,15 @@ function catalog() {
   const own = ownedCount(), hasUR = Object.keys(DB.ch).some(id => iconInfo(+id).rarity === 'UR');
   [[10, 1], [50, 2], [150, 3], [500, 4]].forEach(([n, ti]) => add('chal', 'ic' + n, own >= n, ti, 'face', t('a.ic', { n }), t('a.ic.d', { n }), [own, n]));
   add('chal', 'icUR', hasUR, 4, 'crown', t('a.icUR'), t('a.icUR.d'));
+  [[7, 1], [30, 2], [100, 3]].forEach(([n, ti]) => add('chal', 'login' + n, DB.login.n >= n, ti, 'cal', t('ec.a.login', { n }), t('ec.a.login.d', { n }), [DB.login.n, n]));
   const months = new Set(Object.keys(DB.daily).map(s => s.slice(0, 7)));
   for (const ym of months) { const mb = monthBadges(ym); for (const k of ['3', '7', 'all']) if (mb[k]) add('month', 'mo' + ym + ':' + k, true, mb[k], k === 'all' ? 'cal' : k, t('a.m' + k, { m: fmtMonth(ym) }), t('a.m' + k + '.d'), null); }
   for (const ym in DB.rk) { const r = DB.rk[ym]; if (!r) continue; const tier = r === 1 ? 4 : r <= 3 ? 3 : r <= 10 ? 2 : r <= 50 ? 1 : 0; if (tier) add('rank', 'rk' + ym, true, tier, 'podium', t('a.rk' + (r === 1 ? 1 : r <= 3 ? 3 : r <= 10 ? 10 : 50), { m: fmtMonth(ym) }), t('a.rk.d', { n: r }), null); }
+  // coin rewards (shared table GE): the 160 per-collection goals use the lighter scale; month medals pay like さんすうクロス's
+  // (a full month one step above its colour); rankings by place
+  for (const a of out) a.coins = a.group === 'rank' ? GE.rankRew(DB.rk[a.id.slice(2)])
+    : a.group.startsWith('theme') ? GE.ACH_REW_SMALL[a.tier]
+    : a.group === 'month' ? GE.ACH_REW[Math.min(4, a.tier + (/:all$/.test(a.id) ? 1 : 0))] : GE.ACH_REW[a.tier];
   return out;
 }
 function syncAch(report) {
@@ -1510,14 +1529,80 @@ async function checkMonthAwards() {
 let achTab = 'daily';
 // achievement "new" badge: dots on the 実績 entries (profile card / マイページ) and on the マイページ tab
 function achNew(on) { document.body.classList.toggle('achnew', !!on); }
+
+/* ---- achievement coin rewards (2026-12, shared table GE): reached → 受け取る → coins fly to the purse ----
+   DB.claim[id] = coins already paid for that achievement (a month medal can later reach a better colour: then the
+   difference is claimable). Achievements reached before this existed are claimable too. */
+const isReady = a => a.got && a.coins > (DB.claim[a.id] || 0);
+const achTabOf = a => a.group === 'chal' ? 'chal' : a.group === 'col' || a.group === 'var' || a.group.startsWith('theme') ? 'col' : 'daily';
+const pendingAch = () => (PZ ? catalog().filter(isReady) : []);
+// red dots: 実績 (profile / マイページ) while rewards wait (まいにち数独 only — すぴーど's own achievements set it themselves),
+// and the gacha buttons while the free ten-pull is unused
+function refreshDots() { if (MODE !== 'speed') achNew(pendingAch().length > 0); const g = freeTenOk(); $$('.gdot').forEach(e => { e.hidden = !g; }); }
+const ptsPill = (v = DB.pts) => `<span class="pts" title="${esc(t('pts.title'))}">${COIN}<b class="num" data-v="${v}">${fmtN(v)}</b></span>`;
+function claimAch(ids, fromEl) {
+  const list = catalog().filter(a => ids.includes(a.id) && isReady(a)); if (!list.length) return 0;
+  let n = 0; for (const a of list) { n += a.coins - (DB.claim[a.id] || 0); DB.claim[a.id] = a.coins; }
+  DB.pts += n; DB.ptsAll += n; persist(true);
+  coinFly(fromEl, n);
+  toast(`${COIN}<span><b>${esc(t('ec.coinGot', { n: fmtN(n) }))}</b><small>${esc(list.length === 1 ? list[0].name : t('ec.claimAll'))}</small></span>`, 'gold');
+  return n;
+}
+/* coins fly from the button to the nearest visible purse (the one in the open sheet's header, else the profile card),
+   then its number counts up */
+function coinFly(from, n, done) {
+  SFX.pop(); vib([10, 30, 10]);
+  const to = $$('.pts').reverse().find(e => e.getBoundingClientRect().width > 0 && e.closest('.modal.on, #profCard')) || null;
+  if (!to || !from || !DB.set.motion) { bumpPts(); done && done(); return; }
+  const a = from.getBoundingClientRect(), b = to.getBoundingClientRect(), k = Math.min(14, 4 + Math.round(Math.log2(1 + n / 50)));
+  for (let i = 0; i < k; i++) {
+    const c = document.createElement('i'); c.className = 'flycoin'; c.innerHTML = COIN; document.body.appendChild(c);
+    const x0 = a.left + a.width / 2 + (Math.random() - .5) * a.width * .6, y0 = a.top + a.height / 2 + (Math.random() - .5) * 16;
+    const x1 = b.left + 16, y1 = b.top + b.height / 2, mx = (x0 + x1) / 2 + (Math.random() - .5) * 160, my = Math.min(y0, y1) - 70 - Math.random() * 80;
+    Object.assign(c.style, { left: x0 + 'px', top: y0 + 'px' });
+    const an = c.animate([{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 0 }, { transform: `translate(calc(-50% + ${mx - x0}px),calc(-50% + ${my - y0}px)) scale(1.15) rotate(180deg)`, opacity: 1, offset: .45 }, { transform: `translate(calc(-50% + ${x1 - x0}px),calc(-50% + ${y1 - y0}px)) scale(.7) rotate(360deg)`, opacity: .9 }], { duration: 620 + i * 45, easing: 'cubic-bezier(.3,.6,.3,1)' });
+    an.onfinish = () => { c.remove(); tone(1320 + i * 45, .07, 'sine', .04); if (i === k - 1) { bumpPts(); done && done(); } };
+  }
+}
+function bumpPts() {
+  const to = DB.pts;
+  $$('.pts').forEach(pill => { const el = pill.querySelector('b'); if (!el) { return; } const from = +(el.dataset.v || 0), t0 = performance.now();
+    pill.classList.remove('bump'); void pill.offsetWidth; pill.classList.add('bump');
+    const step = now => { const k = Math.min(1, (now - t0) / 700), v = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))); el.textContent = fmtN(v); if (k < 1) requestAnimationFrame(step); else el.dataset.v = to; };
+    requestAnimationFrame(step); });
+}
+
+/* ---- daily stamp card (login reward; same amounts as さんすうクロス, GE.STAMP). One card per game; this save is shared with
+   すぴーど数独, so the two count as one. ---- */
+function loginCheck() {
+  const td = today(); if (!DB.prof.name || DB.login.last === td || screen !== 'home') return false;
+  if ($('.modal.on') || $('#greveal').classList.contains('on')) { clearTimeout(loginCheck.t); loginCheck.t = setTimeout(loginCheck, 1500); return false; }
+  const k = DB.login.n % 7, coins = GE.STAMP[k];
+  // record and pay at once (closing the card any way never loses the stamp); the button plays the coin flight
+  DB.login = { last: td, n: DB.login.n + 1 }; DB.pts += coins; DB.ptsAll += coins; persist(true);
+  $('#stampBody').innerHTML = `<div class="stampcard">${GE.STAMP.map((c, i) => `<div class="sc${i < k ? ' done' : ''}${i === k ? ' now' : ''}${i === 6 ? ' big' : ''}"><small>${esc(t('ec.login.day', { n: i + 1 }))}</small><span class="sv">${COIN}${fmtN(c)}</span>${i <= k ? `<i class="hanko">${i === 6 ? '★' : '✓'}</i>` : ''}</div>`).join('')}</div>
+    <p class="note" style="text-align:center">${esc(t('ec.login.d'))}</p>`;
+  $('#stampPts').innerHTML = ptsPill(DB.pts - coins);
+  const ok = $('#stampOk'); ok.innerHTML = `${COIN}<span>${esc(t('ec.claim'))} +${fmtN(coins)}</span>`;
+  let paid = false;
+  ok.onclick = () => { if (paid) return; paid = true; coinFly(ok, coins, () => setTimeout(() => { closeModals(); renderProfile(); const fresh = syncAch(true); persist(); if (fresh.length) SFX.ach(); refreshDots(); }, 380)); };
+  openModal('mStamp');
+  setTimeout(() => { SFX.ach(); vib(20); }, 260);
+  return true;
+}
+
+/* ---- first ten-pull free, once per game (shared rule GE.free10). Recorded as DB.f10 and merged by the cloud sync, so it
+   can't be used again on another device after syncing; before using it a signed-in player syncs first. ---- */
+const freeTenOk = () => !!IC && GE.free10.available(DB);
 function openAch() {
-  achNew(false);
   const tabs = [['daily', 'ach.t.daily'], ['col', 'ach.t.col'], ['chal', 'ach.t.chal'], ['stats', 'ach.t.stats']];
-  $('#achTabs').innerHTML = tabs.map(([k, l]) => `<button class="tab ${k === achTab ? 'on' : ''}" data-k="${k}">${esc(t(l))}</button>`).join('');
+  const C = catalog(), by = g => C.filter(a => a.group === g), pend = C.filter(isReady);
+  $('#achTabs').innerHTML = tabs.map(([k, l]) => `<button class="tab ${k === achTab ? 'on' : ''}" data-k="${k}">${esc(t(l))}${pend.some(a => achTabOf(a) === k) ? '<i class="tdot"></i>' : ''}</button>`).join('');
   $$('#achTabs .tab').forEach(b => b.onclick = () => { achTab = b.dataset.k; openAch(); });
-  const C = catalog(), by = g => C.filter(a => a.group === g);
-  const cell = a => `<div class="ach ${a.got ? '' : 'lock'}">${badge(a.tier, a.icon)}<b>${esc(a.name)}</b><small>${esc(a.prog && !a.got ? `${Math.min(a.prog[0], a.prog[1])}/${a.prog[1]}` : a.desc)}</small></div>`;
-  let h = '';
+  // each cell shows its reward; a reached one that is not claimed yet glows and has its own 受け取る button
+  const rw = a => a.got && !isReady(a) ? `<span class="arw got">${esc(t('ec.got'))}</span>` : `<span class="arw">${COIN}${fmtN(a.coins)}</span>`;
+  const cell = a => `<div class="ach ${a.got ? '' : 'lock'}${isReady(a) ? ' ready' : ''}">${badge(a.tier, a.icon)}<b>${esc(a.name)}</b><small>${esc(a.prog && !a.got ? `${Math.min(a.prog[0], a.prog[1])}/${a.prog[1]}` : a.desc)}</small>${rw(a)}${isReady(a) ? `<button class="btn sm aclaim" data-claim="${esc(a.id)}">${esc(t('ec.claim'))}</button>` : ''}</div>`;
+  let h = pend.length ? `<button class="claimbar" id="achAll">${COIN}<span>${esc(t('ec.claimN', { n: pend.length }))}<small>+${fmtN(pend.reduce((x, a) => x + a.coins - (DB.claim[a.id] || 0), 0))}</small></span><b>${esc(t('ec.claimAll'))}</b></button>` : '';
   if (achTab === 'daily') {
     const sk = streakInfo();
     h += `<div class="big">${badge(sk.cur >= 7 ? 3 : sk.cur >= 3 ? 2 : 1, 'flame', sk.cur ? '' : 'lock')}<div><b>${esc(t('streak', { n: sk.cur }))}</b><small>${esc(t('ach.streak.best', { n: sk.best }))}<br>${esc(t('ach.month.note'))}</small></div></div>`;
@@ -1529,7 +1614,7 @@ function openAch() {
     for (const m of months) {
       const mb = monthBadges(m), [y, mo] = m.split('-').map(Number), nd = daysIn(y, mo);
       const cleared = [...Array(nd).keys()].filter(d => dayTier(m + '-' + pad2(d + 1))).length;
-      h += `<div class="mrow"><div class="mn">${esc(fmtMonth(m))}<small>${esc(t('ach.month.days', { n: cleared, m: nd }))} · ${esc(t('ach.month.score', { n: fmtN(monthScore(m)) }))}</small></div><div class="mb">${[['3', 'm.3'], ['7', 'm.7'], ['all', 'm.all']].map(([k, l]) => `<span class="mbadge ${mb[k] ? '' : 'lock'}" title="${esc(t('a.m' + k + '.d'))}">${badge(mb[k] || 1, k === 'all' ? nd : k)}<span>${esc(t(l))}</span></span>`).join('')}</div></div>`;
+      h += `<div class="mrow"><div class="mn">${esc(fmtMonth(m))}<small>${esc(t('ach.month.days', { n: cleared, m: nd }))} · ${esc(t('ach.month.score', { n: fmtN(monthScore(m)) }))}</small></div><div class="mb">${[['3', 'm.3'], ['7', 'm.7'], ['all', 'm.all']].map(([k, l]) => `<span class="mbadge ${mb[k] ? '' : 'lock'}${C.some(a => a.id === 'mo' + m + ':' + k && isReady(a)) ? ' ready' : ''}" title="${esc(t('a.m' + k + '.d'))}">${badge(mb[k] || 1, k === 'all' ? nd : k)}<span>${esc(t(l))}</span></span>`).join('')}</div></div>`;
     }
     h += `<p class="note">${esc(t('ach.month.tier'))}</p></div>`;
     h += `<div class="agrp"><h4>${esc(t('ach.lifetime'))}</h4><div class="agrid">${by('daily').map(cell).join('')}</div></div>`;
@@ -1540,7 +1625,7 @@ function openAch() {
     h += `<div class="agrp"><h4>${esc(t('ach.themes'))}</h4>`;
     for (const i of CORDER) {
       const a = by('theme' + i);
-      h += `<div class="trow"><div class="tp">${BG.svg(cKey(i), 160, 100)}</div><div class="tn"><b>${esc(cName(i))}</b><small>${cCleared(i)}/${CSZ} · ★${cStars(i)}/${CSZ * 3}</small></div><div class="mb">${a.map(x => `<span title="${esc(x.name + ' — ' + x.desc)}" class="${x.got ? '' : 'lock'}">${badge(x.tier, x.icon)}</span>`).join('')}</div></div>`;
+      h += `<div class="trow"><div class="tp">${BG.svg(cKey(i), 160, 100)}</div><div class="tn"><b>${esc(cName(i))}</b><small>${cCleared(i)}/${CSZ} · ★${cStars(i)}/${CSZ * 3}</small></div><div class="mb">${a.map(x => `<span title="${esc(x.name + ' — ' + x.desc + ' · ' + fmtN(x.coins))}" class="${x.got ? '' : 'lock'}${isReady(x) ? ' ready' : ''}">${badge(x.tier, x.icon)}</span>`).join('')}</div></div>`;
     }
     h += '</div>';
     if (PV) h += `<div class="agrp"><h4>${esc(t('var.title'))}</h4><div class="agrid">${by('var').map(cell).join('')}</div></div>`;
@@ -1566,7 +1651,11 @@ function openAch() {
     h += '</table>';
   }
   $('#achBody').innerHTML = h;
+  $('#achPts').innerHTML = ptsPill();
+  $$('#achBody [data-claim]').forEach(b => b.onclick = () => { claimAch([b.dataset.claim], b); openAch(); });
+  const all = $('#achAll'); if (all) all.onclick = () => { claimAch(catalog().filter(isReady).map(a => a.id), all); openAch(); };
   openModal('mAch');
+  refreshDots();
 }
 
 /* ================= name / profile ================= */
@@ -1609,7 +1698,7 @@ function openName(first) {
     $('#mName').dataset.lock = '';
     closeModals();
     if (ON && ON.available) ON.profile({ n: v, i: myNum() }).catch(() => {});
-    if (first) { toast(`${COIN}<span><b>${esc(t('nm.gift'))}</b><small>${esc(t('nm.gift.d', { n: fmtN(STARTER_PTS) }))}</small></span>`); SFX.ach(); }
+    if (first) { toast(`${COIN}<span><b>${esc(t('nm.gift'))}</b><small>${esc(t('nm.gift.d', { n: fmtN(STARTER_PTS) }))}</small></span>`); SFX.ach(); setTimeout(loginCheck, 1800); }
     if (screen === 'home') renderHome();
   };
   openModal('mName');
@@ -1695,20 +1784,34 @@ function openGacha() {
   if (!IC) { toast(esc(t('rk.err')), 'msg'); return; }
   const r = RATES.slice().reverse();
   $('#gaBody').innerHTML = `${machineSvg()}<div class="gbal">${COIN}<span id="gaPts">${fmtN(DB.pts)}</span></div>
-    <div class="gbtns"><button class="btn" id="ga1">${esc(t('ga.one'))}<small>${COIN}${fmtN(GACHA_COST)}</small></button><button class="btn" id="ga10" style="background:linear-gradient(135deg,#ff8fb6,#c38fff)">${esc(t('ga.ten'))}<small>${COIN}${fmtN(GACHA10_COST)}</small></button></div>
+    <div class="gbtns"><button class="btn" id="ga1">${esc(t('ga.one'))}<small>${COIN}${fmtN(GACHA_COST)}</small></button>${tenBtn()}</div>
     <p class="note" style="text-align:center">${esc(t('ga.ten.note'))}</p>
     <div class="rates">${r.map(([k, p]) => `<span>${rarChip(k)} ${(p * 100).toFixed(1)}%</span>`).join('')}</div>
     <p class="note" style="text-align:center">${esc(t('ga.note'))}</p>
     <div style="display:flex;justify-content:center;margin-top:10px"><button class="btn ghost sm" id="gaZk">${esc(t('zk.title'))} (${ownedCount()}/${bookSize()})</button></div>`;
-  $('#ga1').disabled = DB.pts < GACHA_COST; $('#ga10').disabled = DB.pts < GACHA10_COST;
-  $('#ga1').onclick = () => pull(1); $('#ga10').onclick = () => pull(10);
+  gaBtns();
   $('#gaZk').onclick = () => { closeModals(); setTimeout(openZukan, 60); };
   openModal('mGacha');
 }
-function pull(n) {
-  const cost = n === 10 ? GACHA10_COST : GACHA_COST;
-  if (DB.pts < cost) return;
-  DB.pts -= cost;
+// the ten-pull button: the free one (first time, once) stands out; otherwise the normal price
+const tenBtn = () => freeTenOk()
+  ? `<button class="btn free10" id="ga10"><span class="fr">${esc(t('ec.free10'))}</span><small>${esc(t('ec.free10s'))}</small><i class="ftag">${esc(t('ec.free'))}</i></button>`
+  : `<button class="btn" id="ga10" style="background:linear-gradient(135deg,#ff8fb6,#c38fff)">${esc(t('ga.ten'))}<small>${COIN}${fmtN(GACHA10_COST)}</small></button>`;
+function gaBtns() {
+  const g10 = $('#ga10'); if (!g10) return;
+  if (g10.classList.contains('free10') !== freeTenOk()) g10.outerHTML = tenBtn();
+  $('#ga1').disabled = DB.pts < GACHA_COST; $('#ga10').disabled = !freeTenOk() && DB.pts < GACHA10_COST;
+  $('#ga1').onclick = () => pull(1); $('#ga10').onclick = () => pull(10);
+}
+let pulling = false;
+async function pull(n) {
+  if (pulling) return;
+  let free = n === 10 && freeTenOk();
+  if (free && signedIn()) { pulling = true; try { await syncNow(true); } catch (e) {} pulling = false; free = freeTenOk(); }   // used on another device?
+  const cost = free ? 0 : n === 10 ? GACHA10_COST : GACHA_COST;
+  if (DB.pts < cost) { gaBtns(); return; }
+  if (free) GE.free10.use(DB);
+  DB.pts -= cost; pulling = true;   // until the reveal closes (a double tap must not pull — or pay — twice)
   const res = [];
   for (let k = 0; k < n; k++) res.push(rollIcon(false));
   if (n === 10 && !res.some(id => ['SR', 'SSR', 'UR'].includes(iconInfo(id).rarity))) res[9] = rollIcon(true);
@@ -1749,10 +1852,12 @@ function reveal(out, top, fresh) {
   setTimeout(open, top === 'UR' || top === 'SSR' ? 1600 : 1000);
 }
 function closeReveal() {
+  pulling = false;
   $('#greveal').className = 'greveal';
   $('#greveal').innerHTML = '';
-  if ($('#mGacha').classList.contains('on')) { $('#gaPts').textContent = fmtN(DB.pts); $('#ga1').disabled = DB.pts < GACHA_COST; $('#ga10').disabled = DB.pts < GACHA10_COST; const z = $('#gaZk'); if (z) z.textContent = `${t('zk.title')} (${ownedCount()}/${bookSize()})`; }
+  if ($('#mGacha').classList.contains('on')) { $('#gaPts').textContent = fmtN(DB.pts); gaBtns(); const z = $('#gaZk'); if (z) z.textContent = `${t('zk.title')} (${ownedCount()}/${bookSize()})`; }
   if (screen === 'home') renderProfile();
+  refreshDots();
 }
 
 /* ================= the renewal of the collection (2026-12): the old characters were paid back in coins, once ================= */
@@ -1827,6 +1932,10 @@ function mergeDB(L, C) {
   out.sk = out.sk || {}; for (const id in (o.sk || {})) if (o.sk[id]) out.sk[id] = 1;
   out.ach = out.ach || {}; for (const id in (o.ach || {})) out.ach[id] = Math.max(out.ach[id] || 0, o.ach[id]);
   out.rk = Object.assign({}, o.rk || {}, out.rk || {});
+  // coin rewards (2026-12): a claim / stamp / free ten-pull made on either device stays made
+  out.claim = out.claim || {}; for (const id in (o.claim || {})) out.claim[id] = Math.max(out.claim[id] || 0, o.claim[id]);
+  { const a = out.login || {}, b = o.login || {}; out.login = (b.n || 0) > (a.n || 0) || ((b.n || 0) === (a.n || 0) && (b.last || '') > (a.last || '')) ? b : a; }
+  { const f = GE.free10.merge(out, o); if (f) out.f10 = f; }
   out.sc = out.sc || { tot: 0, m: {} }; const os = o.sc || { tot: 0, m: {} };
   out.sc.tot = Math.max(out.sc.tot || 0, os.tot || 0); out.sc.m = out.sc.m || {};
   for (const ym in (os.m || {})) out.sc.m[ym] = Math.max(out.sc.m[ym] || 0, os.m[ym]);
@@ -1930,7 +2039,7 @@ function openHelp() {
   // ? on the すぴーど tab of the home screen (or in a speed game) opens the speed tutorial
   if (TUT) { TUT.open(MODE === 'speed' || screen === 'spd' || (screen === 'home' && gmode() === 'sp') ? 'speed' : 'daily', CORE); return; }
   const demo = `<svg viewBox="0 0 120 120"><rect x="38" y="38" width="44" height="44" rx="8" fill="#fff" stroke="var(--acc)" stroke-width="3"/>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => { const [x, y] = FPOS[d]; return `<circle cx="${60 + x * 38}" cy="${60 + y * 38}" r="14" fill="${d === 3 ? 'var(--acc)' : '#fff'}" stroke="#e6dcef"/><text x="${60 + x * 38}" y="${60 + y * 38}" dy=".36em" text-anchor="middle" font-family="Fredoka" font-weight="600" font-size="15" fill="${d === 3 ? '#fff' : 'var(--acc)'}">${d}</text>`; }).join('')}<path d="M60 60L90 30" stroke="var(--acc)" stroke-width="3" stroke-linecap="round" stroke-dasharray="4 5"/></svg>`;
-  $('#helpBody').innerHTML = t('help.html', { demo: `<div class="flickdemo">${demo}<p>${t('help.flick')}</p></div>` }) + t('help.more', { cost: fmtN(GACHA_COST) });
+  $('#helpBody').innerHTML = t('help.html', { demo: `<div class="flickdemo">${demo}<p>${t('help.flick')}</p></div>` }) + t('help.more', { cost: fmtN(GACHA_COST) }) + t('ec.help', { s7: fmtN(GE.STAMP[6]), c10: fmtN(GACHA10_COST) });
   openModal('mHelp');
 }
 
@@ -2042,12 +2151,17 @@ document.addEventListener('pointerdown', e => {
 });
 addEventListener('hashchange', route);
 addEventListener('pagehide', () => { if (G && screen === 'game') saveGame(); persist(true); pushNow(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) pushNow(); else { if (takeLedger() && screen === 'home' && PZ) renderHome(); if (signedIn()) syncNow(true); } });
-addEventListener('storage', e => { if (e.key === LEDGER && e.newValue && takeLedger() && screen === 'home' && PZ) renderHome(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pushNow(); else { if (takeLedger() && screen === 'home' && PZ) renderHome(); if (signedIn()) syncNow(true); if (PZ) loginCheck(); } });
+addEventListener('storage', e => {
+  if (e.key === LEDGER && e.newValue && takeLedger() && screen === 'home' && PZ) renderHome();
+  // まいにち数独 and すぴーど数独 open in two tabs share this save: take the other tab's newer save, so neither overwrites the
+  // other's coins (an unfinished board lives in G, not in DB, and is saved again from there)
+  if (e.key === STORE && e.newValue) { let o = null; try { o = JSON.parse(e.newValue); } catch (x) {} if (o && (o.mt || 0) > (DB.mt || 0)) { clearTimeout(saveT); DB = load(); if (screen === 'home' && PZ) renderHome(); if ($('#mGacha').classList.contains('on')) { $('#gaPts').textContent = fmtN(DB.pts); gaBtns(); } } }
+});
 let lastDay = today();
-setInterval(() => { const td = today(); if (td !== lastDay) { lastDay = td; if (screen === 'home') renderHome(); } applyTod(); }, 30000);
+setInterval(() => { const td = today(); if (td !== lastDay) { lastDay = td; if (screen === 'home') { renderHome(); loginCheck(); } } applyTod(); }, 30000);
 
-if (DEBUG) window.__sudoku = { get G() { return G; }, DB: () => DB, catalog, setValue, addPts: n => { DB.pts += n; persist(); } };
+if (DEBUG) window.__sudoku = { get G() { return G; }, DB: () => DB, catalog, setValue, mergeDB, addPts: n => { DB.pts += n; persist(); } };
 /* ================= shared core for speed.js / tutorial.js ================= */
 const CORE = {
   achNew, get DB() { return DB; }, get LANG() { return LANG; }, get screen() { return screen; },
@@ -2072,7 +2186,7 @@ Promise.all([
 ]).then(([j, v, sp]) => {
   PZ = j; PV = v && v.sets && E.setVariant ? v : null;
   SPD = sp ? SPDX : null;
-  syncAch(false); persist();
+  syncAch(false); persist(); refreshDots();
   if (ON && ON.available && DB.prof.name) ON.profile({ n: DB.prof.name, i: myNum() }).catch(() => {});
   route();
   if (DB.mig2 && !DB.mig2.seen && DB.mig2.n) setTimeout(() => migNotice(DB.mig2), 700);
