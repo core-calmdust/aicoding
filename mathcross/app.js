@@ -207,7 +207,7 @@ function Board(el, P, o) {
 
 /* ---------- puzzle sources ---------- */
 let DAILY = null, STAGES = null;
-const getJSON = (u, k) => fetch(u + '?v=5').then(r => r.json());
+const getJSON = (u, k) => fetch(u + '?v=6').then(r => r.json());
 async function dailyPuzzle(ds, lv) {
   try { DAILY = DAILY || await getJSON('daily.json'); const k = Math.round((Date.parse(ds + 'T00:00:00Z') - Date.parse(DAILY.from + 'T00:00:00Z')) / 864e5); if (k >= 0 && k < DAILY.days.length) return E.decode(DAILY.days[k][['e', 'm', 'h'].indexOf(lv)]); } catch (e) {}
   // beyond the file: the same recipe as tools/mathcross-build.js
@@ -560,7 +560,9 @@ function openStages(c0) {
 let G = null, M = null;
 function showView(v) { $('#home').hidden = v !== 'home'; $('#play').hidden = v !== 'play'; document.body.classList.toggle('playing', v === 'play'); if (v === 'home') { G && G.stop(); G = null; renderHome(); scrollTo(0, 0); } }
 async function startDaily(ds, lv) { const P = await dailyPuzzle(ds, lv); play({ key: `d:${ds}:${lv}`, mode: 'daily', ds, lv, P, title: t('daily') + ' · ' + t('lv.' + lv), sub: dateLabel(ds) }); }
-async function startStage(c, i) { if (!stOpen(c, i)) return; const P = await stagePuzzle(c, i); const ch = PL.CHAPTERS[c]; play({ key: `s:${c}:${i}`, mode: 'stage', c, i, P, title: t('stageN', { c: c + 1, n: i + 1 }), sub: t('ch.' + ch.id) + ' · ' + t('target', { t: fmtT(parTime(P)) }) }); }
+async function startStage(c, i) { if (!stOpen(c, i)) return; let P = await stagePuzzle(c, i);
+  // stages v2 (2026-12-02): a stage left half-solved before its puzzle was replaced is finished on the old puzzle (kept in the save)
+  { const sv = S.cur[`s:${c}:${i}`]; if (sv && sv.P && sv.P !== E.encode(P)) { try { const O = E.decode(sv.P); if (O.ans.length === sv.cur.length) P = O; } catch (e) {} } } const ch = PL.CHAPTERS[c]; play({ key: `s:${c}:${i}`, mode: 'stage', c, i, P, title: t('stageN', { c: c + 1, n: i + 1 }), sub: t('ch.' + ch.id) + ' · ' + t('target', { t: fmtT(parTime(P)) }) }); }
 function genFree(diff, shape) {
   const pool = PL.SHAPES[diff], sh = shape && shape !== 'auto' ? shape : (Math.random() < .25 ? null : pool[Math.floor(Math.random() * pool.length)]);
   for (let k = 0; k < 6; k++) { const p = E.generate({ diff, shape: sh || undefined }); if (p && p.meta.ok) return p; }
