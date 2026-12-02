@@ -505,14 +505,16 @@ function openZukan() {
       body = det + `<div class="zrew"><b>${esc(t('zk.rew'))}</b>${rew.map(a => `<span class="${a.got ? (S.claim[a.id] ? 'got' : 'ready') : ''}" title="${esc(a.name)}">${badge(a.tier, a.ic)}<small>${esc(a.name)}</small><em>${a.got && S.claim[a.id] ? '✓' : `${COIN}${fmtN(a.coins)}`}</em></span>`).join('')}</div>
         <div class="chips">${['all', ...RORD].map(r => `<button type="button" data-r="${r}" class="${r === zkRar ? 'on' : ''}">${r === 'all' ? esc(t('zk.all')) : r}</button>`).join('')}</div>
         <div class="zk-top"><div class="nbar"><i style="width:${own / total * 100}%"></i></div><b>${own}/${total}</b></div>
-        ${ids.length ? `<div class="zk mx">${ids.map(id => MXC()[id] > 0 ? `<button type="button" data-id="${id}" class="r-${rarityOf(id)}${'m:' + id === cur ? ' eq' : ''}${id === zkSel ? ' sel' : ''}" title="${esc(chName(id))}">${chImg(id)}${MXC()[id] > 1 ? `<span class="cnt">×${MXC()[id]}</span>` : ''}</button>` : `<button type="button" disabled class="sil">${chImg(id)}<span class="no">${SC.bookNo(CH[id].i)}</span></button>`).join('')}</div>` : `<p class="note" style="text-align:center">${esc(t('zk.none'))}</p>`}`;
+        ${ids.some(id => MXC()[id] > 0) ? `<p class="zk-hint">${esc(t('zk.tapHint'))}</p>` : ''}${ids.length ? `<div class="zk mx">${ids.map(id => MXC()[id] > 0 ? `<button type="button" data-id="${id}" class="r-${rarityOf(id)}${'m:' + id === cur ? ' eq' : ''}${id === zkSel ? ' sel' : ''}" title="${esc(chName(id))}">${chImg(id)}${MXC()[id] > 1 ? `<span class="cnt">×${MXC()[id]}</span>` : ''}</button>` : `<button type="button" disabled class="sil">${chImg(id)}<span class="no">${SC.bookNo(CH[id].i)}</span></button>`).join('')}</div>` : `<p class="note" style="text-align:center">${esc(t('zk.none'))}</p>`}`;
     }
     $('#zkBody').innerHTML = body;
     { const zi = $('#zkBody .zdet .ic'); if (zi && CH[zkSel]) { zi.style.cursor = 'pointer'; zi.onclick = () => talk(CH[zkSel].i, zi); } }
     $$('#zkTabs button').forEach(b => b.onclick = () => { zkMode = b.dataset.k; SFX.tap(); draw(); });
     $$('#zkBody .chips button').forEach(b => b.onclick = () => { zkRar = b.dataset.r; SFX.tap(); draw(); });
-    $$('#zkBody .zk button[data-id]').forEach(b => b.onclick = () => { zkSel = b.dataset.id; SFX.tap(); draw(); $('#zkBody').scrollTop = 0; });
-    const st = $('#zkSet'); if (st) st.onclick = () => { setIcon(zkSel); SFX.good(); draw(); C.refreshProfile(); };
+    /* tapping one of your characters makes it your icon right away (no extra 「アイコンにする」 press); a pop on the picture and a toast say it changed */
+    const useIcon = id => { const was = myIcon() === 'm:' + id; zkSel = id; if (!was) { setIcon(id); SFX.good(); C.refreshProfile(); } else SFX.tap(); draw(); $('#zkBody').scrollTop = 0; if (!was) { const zi = $('#zkBody .zdet .ic'), tile = $(`#zkBody .zk button[data-id="${id}"]`); [zi, tile].forEach(e => e && e.classList.add('just')); toast(t('zk.setDone')); } };
+    $$('#zkBody .zk button[data-id]').forEach(b => b.onclick = () => useIcon(b.dataset.id));
+    const st = $('#zkSet'); if (st) st.onclick = () => useIcon(zkSel);
   };
   draw();
 }
