@@ -816,12 +816,36 @@ body[data-floor=neon] .floor { box-shadow: inset 0 0 30px rgba(255, 79, 216, .35
 /* Ranking buttons carry their name next to the chart icon (2026-12-02) */
 .btn.rkb { gap: 6px; } .btn.rkb .rkl { font-size: 13px; letter-spacing: .02em; }
 body.phnav .dlb .btn.rkb .rkl { font-size: 11.5px; }
-/* PC: the profile column follows the page while you scroll, and the daily calendar grows to the height of the puzzle list (2026-12-02) */
+/* PC: the profile column follows the page while you scroll (2026-12-02) */
 @media (min-width: 861px) and (min-height: 780px) { #home .prof { position: sticky; top: 16px; } }
+/* month record under the calendar: medals of the month, days played / streak, searchlight best (2026-12-02).
+   PC: day cells stay near-square and the record box takes the rest of the column's height (no more tall stretched cells). */
+.calrec { margin-top: 10px; display: grid; gap: 7px; }
+.crh { font-size: 12px; font-weight: 900; letter-spacing: .08em; color: var(--mute); }
+.crm { display: flex; gap: 6px; }
+.crm > span { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 5px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; padding: 5px 2px; font: 800 15px/1 'Jost', sans-serif; }
+.crm > span.z { opacity: .45; } .crm .medal { width: 16px; height: 16px; flex: none; }
+.calrec .calsum { margin-top: 0; }
+.crsl { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; min-width: 0; }
+.crsl em { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); flex: none; }
+.crsl b { margin-inline-start: auto; font: 800 15px/1 'Jost', sans-serif; }
 @media (min-width: 861px) {
+  .dbox { grid-template-columns: minmax(0, 1fr) 316px; }
   #dCal { display: flex; flex-direction: column; }
-  #dCal .calg { flex: 1; grid-auto-rows: minmax(34px, 1fr); }
-  #dCal .calg > span { aspect-ratio: auto; justify-content: flex-start; padding-top: 5px; gap: 3px; }
+  #dCal .calw, #dCal .calg { gap: 4px; }
+  #dCal .calg > span { aspect-ratio: 1 / 1.15; font-size: 12px; } #dCal .calg .mds .medal { width: 8px; height: 8px; }
+  #dCal .calrec { flex: 1; align-content: center; gap: 12px; margin-top: 14px; padding: 12px 14px; border: 2.5px solid var(--ink); border-radius: 10px; background: #fff; box-shadow: var(--sh2); }
+  #dCal .crh { font-size: 13px; color: var(--ink); }
+  #dCal .crm > span { flex-direction: column; gap: 6px; padding: 10px 2px 9px; font-size: 19px; } #dCal .crm .medal { width: 24px; height: 24px; border-width: 2.5px; }
+  #dCal .calsum { font-size: 13px; }
+  #dCal .crsl { border-top: 2px dashed #d6cfc1; padding-top: 10px; }
+}
+/* narrow PC / tablet landscape: the three cells take the full width, the calendar goes under them with the record at its side */
+@media (min-width: 861px) and (max-width: 1099px) {
+  .dbox { grid-template-columns: minmax(0, 1fr); }
+  #dCal { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); column-gap: 18px; align-content: start; border-inline-start: 0; padding-inline-start: 0; border-top: 2px dashed #bfb8aa; padding-top: 14px; }
+  #dCal > .calh, #dCal > .calw, #dCal > .calg { grid-column: 1; }
+  #dCal > .calrec { grid-column: 2; grid-row: 1 / span 3; margin-top: 0; }
 }
 @media (max-width: 760px) {
   body.phnav .dlb .btn { gap: 4px; letter-spacing: 0; }

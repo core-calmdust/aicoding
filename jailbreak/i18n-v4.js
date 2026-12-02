@@ -223,3 +223,23 @@ add('zh-TW', {"sync.google": "使用Google登入", "sync.on": "已連結Google",
 add('id', {"sync.google": "Masuk dengan Google", "sync.on": "Tertaut ke Google", "sync.title": "Akun Google & sinkron cloud", "sync.desc": "Masuk dengan Google untuk menyinkronkan stage yang selesai, bintang, koin, dan napi antar perangkat.", "sync.on2": "Sinkron sebagai {e}. Progresmu disimpan otomatis.", "sync.now": "Sinkronkan", "sync.logout": "Keluar", "sync.logout.q": "Keluar? (Data di perangkat ini tetap disimpan)", "sync.done": "Tersinkron", "sync.err": "Gagal sinkron. Coba lagi nanti", "sync.out": "Sudah keluar", "sync.ing": "Menyinkronkan…", "sync.last": "Sinkron terakhir {t}"});
 add('tr', {"sync.google": "Google ile giriş yap", "sync.on": "Google'a bağlı", "sync.title": "Google hesabı ve bulut eşitleme", "sync.desc": "Geçtiğin bölümleri, yıldızları, jetonları ve mahkûmları cihazlar arasında eşitlemek için Google ile giriş yap.", "sync.on2": "{e} olarak eşitleniyor. İlerlemen otomatik kaydedilir.", "sync.now": "Şimdi eşitle", "sync.logout": "Çıkış yap", "sync.logout.q": "Çıkış yapılsın mı? (Bu cihazdaki veriler kalır)", "sync.done": "Eşitlendi", "sync.err": "Eşitlenemedi. Lütfen sonra tekrar dene", "sync.out": "Çıkış yapıldı", "sync.ing": "Eşitleniyor…", "sync.last": "Son eşitleme {t}"});
 })();
+
+/* 2026-12-02: the month record under the daily calendar (medals of the month, searchlight best) */
+(function () {
+const I = window.JB_I18N = window.JB_I18N || {};
+const add = (l, o) => { I[l] = Object.assign(I[l] || {}, o); };
+add('ja', { 'cal.rec': '月の記録', 'cal.slb': 'サーチライト ベスト' });
+add('en', { 'cal.rec': 'Month record', 'cal.slb': 'Searchlight best' });
+add('zh', { 'cal.rec': '月度记录', 'cal.slb': '探照灯最佳' });
+add('ko', { 'cal.rec': '월간 기록', 'cal.slb': '서치라이트 베스트' });
+add('es', { 'cal.rec': 'Récord del mes', 'cal.slb': 'Mejor reflector' });
+add('fr', { 'cal.rec': 'Bilan du mois', 'cal.slb': 'Meilleur projecteur' });
+add('pt', { 'cal.rec': 'Registro do mês', 'cal.slb': 'Melhor holofote' });
+add('de', { 'cal.rec': 'Monatsbilanz', 'cal.slb': 'Bester Scheinwerfer' });
+add('hi', { 'cal.rec': 'महीने का रिकॉर्ड', 'cal.slb': 'सर्चलाइट बेस्ट' });
+add('ar', { 'cal.rec': 'سجل الشهر', 'cal.slb': 'أفضل نتيجة للكشاف' });
+add('ru', { 'cal.rec': 'Итоги месяца', 'cal.slb': 'Лучший прожектор' });
+add('zh-TW', { 'cal.rec': '月度紀錄', 'cal.slb': '探照燈最佳' });
+add('id', { 'cal.rec': 'Catatan bulanan', 'cal.slb': 'Lampu sorot terbaik' });
+add('tr', { 'cal.rec': 'Aylık kayıt', 'cal.slb': 'Işıldak en iyi' });
+})();
