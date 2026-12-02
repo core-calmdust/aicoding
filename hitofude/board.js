@@ -157,7 +157,12 @@ function create(cv, opts = {}) {
   const steps = (n, d0, d1, top, k) => { const I = d => d <= d0 ? top : d >= d1 ? 0 : top * Math.exp(-k * (d - d0)) * (1 - ((d - d0) / (d1 - d0)) ** 3), r = [];
     for (let i = n - 1; i >= 0; i--) { const a = d0 + (d1 - d0) * i / n, b = d0 + (d1 - d0) * (i + 1) / n; r.push([b * 2, I(a) - I(b)]); } return r; };
   const HALO_Q = steps(14, .85, 3, .235, 1.5), hq = () => !!(opts.hq && opts.hq());
-  const styleOf = c => { const wh = mix(c, [255, 255, 255], .55); return { col: c, ink: rgb(c), sh: rgb(edgeOf(c), .2), rim: rgb(c, .1), rimW: rgb(c, .18), glow: rgb(c, .26), glow2: rgb(c, .09), hl: rgb(wh, .5), spec: 'rgba(255,255,255,.62)', edge: rgb(edgeOf(c)), core: rgb(mix(c, [255, 255, 255], .72)), neon: rgb(c, .13), neon2: rgb(c, .065), neon3: rgb(c, .04), halo: HALO.map(h => rgb(c, h[1])), haloQ: HALO_Q.map(h => rgb(c, +h[1].toFixed(4))) }; };
+  /* the glow's strength (2026-12-03 ユーザー「エフェクト感がまだ弱く感じます」): 1 = the close bleed alone (#4562); s1 = 1.6 (the
+     default); s2 = 2.2. It sets the close and the far layer of the glow, the brightness of the tube's core and the flash of the pen
+     and the newest line. GLOW_R: the close layer's reach (σ, in line widths); GLOW_FAR: the far layer's. (?glow=N: try another
+     strength without a build.) */
+  const GLOW = (typeof location !== 'undefined' && +((location.search.match(/[?&]glow=([\d.]+)/) || [])[1])) || 1.6, GLOW_R = .55, GLOW_FAR = 2.4;
+  const styleOf = c => { const wh = mix(c, [255, 255, 255], .55); return { col: c, ink: rgb(c), sh: rgb(edgeOf(c), .2), rim: rgb(c, .1), rimW: rgb(c, .18), glow: rgb(c, .26), glow2: rgb(c, .09), hl: rgb(wh, .5), spec: 'rgba(255,255,255,.62)', edge: rgb(edgeOf(c)), core: rgb(mix(c, [255, 255, 255], clamp(.72 + .06 * (GLOW - 1), .6, .9))), neon: rgb(c, .13), neon2: rgb(c, .065), neon3: rgb(c, .04), halo: HALO.map(h => rgb(c, h[1])), haloQ: HALO_Q.map(h => rgb(c, +h[1].toFixed(4))) }; };
   setColors();
   let P = null, st = null;
   let BB = [0, 0, 1, 1];   // the figure's box on screen (the clear's glint runs across it)
@@ -168,6 +173,7 @@ function create(cv, opts = {}) {
   let pen = null;          // { id, x, y, px, py (predicted) }
   let pre = null;          // live preview { k, lane, from, t, back }
   let preShow = 0;         // eased preview length
+  let lastFx = null;     // the newest line: a flash of light that fades (the glow)
   let raf = 0, lastAct = 0, frameT = [], lat = [], evTS = 0, hintFx = null, deadFx = null, dyeFx = null, cleared = false, frozen = false;
   const nodeFx = [];       // per node: { pop: t0 }
   const hap = ms => { if (opts.haptics && opts.haptics() && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} };
@@ -178,7 +184,7 @@ function create(cv, opts = {}) {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(Hh * dpr));
     placeLayers();
-    if (!P) { [gEl, iEl, bEl].forEach(c => c && c.getContext('2d').clearRect(0, 0, c.width, c.height)); return; }
+    if (!P) { [gEl, iEl, bEl, bEl2].forEach(c => c && c.getContext('2d').clearRect(0, 0, c.width, c.height)); return; }
     const xs = P.nodes.map(p => p[0]), ys = P.nodes.map(p => p[1]);
     (P.edges).forEach(E => { if (E.q) { const a = P.nodes[E.a], b = P.nodes[E.b]; for (let i = 0; i <= 8; i++) { const t = i / 8, x = (1 - t) * (1 - t) * a[0] + 2 * t * (1 - t) * E.q[0] + t * t * b[0], y = (1 - t) * (1 - t) * a[1] + 2 * t * (1 - t) * E.q[1] + t * t * b[1]; xs.push(x); ys.push(y); } } });
     const mx = Math.min(...xs), Mx = Math.max(...xs), my = Math.min(...ys), My = Math.max(...ys);
@@ -288,12 +294,16 @@ function create(cv, opts = {}) {
      glass (screen). Repainted with the ink layer only (a line settles or comes off, the colour moves on), never per frame. */
   let BS = .25, bEl = null, bBlur = '';   // 高画質: half the board's size each way (1/16 of the ink layer: sharper light, still small)
   if (!opts.mini && iEl) { bEl = document.createElement('canvas'); bEl.className = 'hb-layer hb-bloom'; bEl.setAttribute('aria-hidden', 'true'); cv.parentElement.insertBefore(bEl, iEl); }
+  // the far layer of the glow: a wide, faint haze (a quarter of the board each way: it is blurred a lot, so small is enough)
+  let bEl2 = null, bBlur2 = ''; const BS2 = .25;
+  if (bEl) { bEl2 = document.createElement('canvas'); bEl2.className = 'hb-layer hb-bloom'; bEl2.setAttribute('aria-hidden', 'true'); cv.parentElement.insertBefore(bEl2, bEl); }
   function placeLayers() {
     if (!gEl) return;
     if (bEl) { BS = .5;   // the glow's canvas: half the board each way (sharp enough for a close bleed)
  const bw = Math.max(1, Math.ceil(cv.offsetWidth * BS)), bh = Math.max(1, Math.ceil(cv.offsetHeight * BS));
       bEl.style.cssText = `position:absolute;pointer-events:none;display:block;margin:0;left:${cv.offsetLeft}px;top:${cv.offsetTop}px;width:${cv.offsetWidth}px;height:${cv.offsetHeight}px;mix-blend-mode:screen;opacity:.9`;
-      bBlur = ''; if (bEl.width !== bw || bEl.height !== bh) { bEl.width = bw; bEl.height = bh; } }
+      bBlur = ''; if (bEl.width !== bw || bEl.height !== bh) { bEl.width = bw; bEl.height = bh; }
+      if (bEl2) { bEl2.style.cssText = bEl.style.cssText; bBlur2 = ''; const w2 = Math.max(1, Math.ceil(cv.offsetWidth * BS2)), h2 = Math.max(1, Math.ceil(cv.offsetHeight * BS2)); if (bEl2.width !== w2 || bEl2.height !== h2) { bEl2.width = w2; bEl2.height = h2; } } }
     const css = `left:${cv.offsetLeft}px;top:${cv.offsetTop}px;width:${cv.offsetWidth}px;height:${cv.offsetHeight}px;border-radius:${getComputedStyle(cv).borderRadius}`;
     [gEl, iEl].forEach(c => { c.style.cssText = 'position:absolute;pointer-events:none;display:block;margin:0;' + css; if (c.width !== cv.width || c.height !== cv.height) { c.width = cv.width; c.height = cv.height; } });
     gKey = iKey = ''; iCol = null;
@@ -324,7 +334,7 @@ function create(cv, opts = {}) {
   function commit(k, fromT) {
     const i = st.path.length, from = st.head;
     const d0 = drawn();
-    HE.take(P, st, k); const m = st.path[i], L = lanes[k][m.pass - 1];
+    HE.take(P, st, k); const m = st.path[i], L = lanes[k][m.pass - 1]; lastFx = { m, t0: now() };
     L.from = from; setLane(L, i, m.ink); L.born = now(); L.a = { t0: now(), p0: clamp(fromT || 0, 0, 1), p1: 1, dur: 95 + (1 - (fromT || 0)) * 120, sheen: true };
     L.p = L.a.p0;
     // the mirror: its line is drawn at the same time, from the mirror pen
@@ -644,28 +654,32 @@ function create(cv, opts = {}) {
      ignored — that is what left flat discs), then laid over the board: added light on the dark boards (screen), a faint wash of
      the colour on the light ones (multiply). Repainted with the ink layer only (a line settles or comes off, the colour moves on).
      GLOW: the strength (1 = as chosen; 0 = off). GLOW_R: the reach of the blur, in line widths (σ). */
-  const GLOW = 1, GLOW_R = .55;
   function bloom(col) {
     if (!bEl) return; const g = bEl.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, bEl.width, bEl.height);
+    const g2 = bEl2 && bEl2.getContext('2d'); if (g2) { g2.setTransform(1, 0, 0, 1, 0, 0); g2.clearRect(0, 0, bEl2.width, bEl2.height); }
     const dk = T.dark, k = GLOW;
     const bl = Math.max(1, LW * GLOW_R * (hq() ? 1.15 : 1)).toFixed(1) + 'px'; if (bl !== bBlur) { bBlur = bl; bEl.style.filter = `blur(${bl})`; }
     bEl.style.mixBlendMode = dk ? 'screen' : 'multiply'; bEl.style.opacity = dk ? '1' : String(clamp(.45 * k, 0, 1));
+    if (bEl2) { const b2 = Math.max(2, LW * GLOW_FAR).toFixed(1) + 'px'; if (b2 !== bBlur2) { bBlur2 = b2; bEl2.style.filter = `blur(${b2})`; } bEl2.style.mixBlendMode = dk ? 'screen' : 'multiply'; bEl2.style.opacity = dk ? '1' : '.35'; }
     if (!P || k <= 0 || !st.path.length) return;
-    g.setTransform(BS, 0, 0, BS, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round';
-    if (dk) g.globalCompositeOperation = 'lighter';
     const main = new Path2D(), inks = {}; let any = false;
     st.path.forEach(m => { const add = (e, pass) => { const L = lanes[e][pass - 1], pts = geo[e].lanes[pass - 1].pts; if (m.ink) { const c = L.col.join(); (inks[c] || (inks[c] = { col: L.col, p: new Path2D() })); addPts(inks[c].p, pts); } else { addPts(main, pts); any = true; } };
       add(m.e, m.pass); if (m.e2 != null) add(m.e2, m.pass2); });
-    // the line, a little wider than the tube: blurred, it fades from the tube's edge over about one line width
-    const line = (p, c) => { g.strokeStyle = rgb(c, Math.min(1, (dk ? .7 : .55) * k)); g.lineWidth = LW * 2; g.stroke(p); };
-    if (any) line(main, col);
-    for (const key in inks) line(inks[key].p, inks[key].col);
-    // the points the line has passed, the same close bleed (the marked ones — ink, warp, key — in their own colour)
     const been = new Set(); if (st.start >= 0) been.add(st.start); st.path.forEach(m => { been.add(m.from); been.add(m.to); been.add(m.at); });
-    been.forEach(i => { if (i < 0 || !P.deg[i]) return; const [x, y] = X(P.nodes[i]), special = P.pot[i] || P.wp[i] >= 0 || P.key[i];
-      const pc = P.pot[i] ? (P.pot[i] === 1 ? C.pot1 : C.pot2) : P.wp[i] >= 0 ? VXC.warp[(P.wpI ? P.wpI[i] : 0) % 2] : P.key[i] ? VXC.key : col;
-      g.beginPath(); g.arc(x, y, NR * (special ? 1.9 : 1.35), 0, 7); g.fillStyle = rgb(pc, Math.min(1, (dk ? .6 : .5) * k)); g.fill(); });
-    g.globalCompositeOperation = 'source-over';
+    const ptCol = (i, col) => P.pot[i] ? (P.pot[i] === 1 ? C.pot1 : C.pot2) : P.wp[i] >= 0 ? VXC.warp[(P.wpI ? P.wpI[i] : 0) % 2] : P.key[i] ? VXC.key : col;
+    // two layers: the close bleed along the tube's edge (bEl), and a faint haze that spreads two or three line widths (bEl2)
+    [[g, BS, 0], [g2, BS2, 1]].forEach(([c2, bs, far]) => {
+      if (!c2) return; c2.setTransform(bs, 0, 0, bs, 0, 0); c2.lineCap = 'round'; c2.lineJoin = 'round'; if (dk) c2.globalCompositeOperation = 'lighter';
+      const line = (p, c) => { if (far) { c2.strokeStyle = rgb(c, Math.min(1, (dk ? .16 : .1) * k)); c2.lineWidth = LW * 3; }
+        else { c2.strokeStyle = rgb(c, Math.min(1, (dk ? .7 : .55) * k)); c2.lineWidth = LW * (2 + .25 * Math.max(0, k - 1)); } c2.stroke(p); };
+      if (any) line(main, col);
+      for (const key in inks) line(inks[key].p, inks[key].col);
+      // the points the line has passed (the marked ones — ink, warp, key — in their own colour)
+      been.forEach(i => { if (i < 0 || !P.deg[i]) return; const [x, y] = X(P.nodes[i]), special = P.pot[i] || P.wp[i] >= 0 || P.key[i];
+        c2.beginPath(); c2.arc(x, y, far ? NR * (special ? 3 : 2.4) : NR * (special ? 1.9 : 1.35) * (1 + .12 * Math.max(0, k - 1)), 0, 7);
+        c2.fillStyle = rgb(ptCol(i, col), Math.min(1, far ? (dk ? .16 : .1) * k : (dk ? .6 : .5) * k)); c2.fill(); });
+      c2.globalCompositeOperation = 'source-over';
+    });
   }
   const addPts = (p, pts) => { p.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) p.lineTo(pts[i][0], pts[i][1]); };
   // the ink, layer by layer, over a whole path at once: a shadow cast on the paper, the rim where it soaks in, a darker edge, the
@@ -687,7 +701,7 @@ function create(cv, opts = {}) {
       ctx.restore();
       ctx.strokeStyle = S.ink; ctx.lineWidth = w * .86; ctx.stroke(path);
       if (wet > 0) { ctx.strokeStyle = `rgba(255,255,255,${.3 * wet})`; ctx.stroke(path); }
-      ctx.strokeStyle = S.core; ctx.lineWidth = w * .36; ctx.stroke(path);
+      ctx.strokeStyle = S.core; ctx.lineWidth = w * (.36 + .05 * Math.max(0, GLOW - 1)); ctx.stroke(path);
       return;
     }
     ctx.strokeStyle = S.ink; ctx.lineWidth = w; ctx.stroke(path);
@@ -844,6 +858,12 @@ function create(cv, opts = {}) {
     if (ak !== allKey) { allKey = ak; allPath = new Path2D(); st.path.forEach(m => { if (!m.ink) addPts(allPath, geo[m.e].lanes[m.pass - 1].pts); if (m.e2 != null) addPts(allPath, geo[m.e2].lanes[m.pass2 - 1].pts); }); }
     // the sheen of fresh ink: a light running along the line just drawn
     sheen.forEach(s => { const L0 = clamp(s.f * 1.25 - .25, 0, 1), L1 = clamp(s.f * 1.25, 0, 1); if (L1 - L0 <= 0) return; const pts = tracePart(s.g, s.from, s.E, L0, L1); strokePts(pts); ctx.strokeStyle = rgb([255, 255, 255], .6 * (1 - s.f)); ctx.lineWidth = LW * .8; ctx.stroke(); });
+    // the newest line flashes and fades back to the steady glow over 0.9 s (only the last one; gone when it is taken back)
+    if (lastFx && lastFx.m !== st.path[st.path.length - 1]) lastFx = null;
+    if (lastFx && !lastFx.m.ink && GLOW > 0) { const a = 1 - (t - lastFx.t0) / 900;
+      if (a <= 0) lastFx = null; else { busy = true; const m = lastFx.m, p2 = new Path2D(); addPts(p2, geo[m.e].lanes[m.pass - 1].pts); if (m.e2 != null) addPts(p2, geo[m.e2].lanes[m.pass2 - 1].pts);
+        const e = a * a, kk = Math.min(GLOW, 2.4); ctx.save(); if (T.dark) ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = rgb(wc, .07 * kk * e); ctx.lineWidth = LW * 4.2; ctx.stroke(p2); ctx.strokeStyle = rgb(wc, .14 * kk * e); ctx.lineWidth = LW * 2.4; ctx.stroke(p2); ctx.restore(); } }
     // 3) the live line: ink along the chosen line up to the finger, and a light tether from the pen to the finger
     if (pre && pen && st.head >= 0) {
       const E = P.edges[pre.k], g = geo[pre.k].lanes[pre.lane] || geo[pre.k].mid, h = st.head;
@@ -893,6 +913,9 @@ function create(cv, opts = {}) {
       const R = NR * (2.15 + .18 * br) * (P.pot[st.head] ? 1.25 : 1);
       const gr = ctx.createRadialGradient(x, y, NR * .6, x, y, R * 1.3); gr.addColorStop(0, rgb(col, .3)); gr.addColorStop(.7, rgb(col, .08)); gr.addColorStop(1, rgb(col, 0));
       ctx.beginPath(); ctx.arc(x, y, R * 1.3, 0, 7); ctx.fillStyle = gr; ctx.fill();
+      // the pen's own light (the glow): stronger while the finger is down
+      if (GLOW > 1 && T.dark) { const R2 = NR * 3.6, g3 = ctx.createRadialGradient(x, y, 0, x, y, R2), a3 = (pen ? .2 : .12) * Math.min(GLOW, 2.4);
+        g3.addColorStop(0, rgb(col, a3)); g3.addColorStop(.4, rgb(col, a3 * .4)); g3.addColorStop(1, rgb(col, 0)); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.beginPath(); ctx.arc(x, y, R2, 0, 7); ctx.fillStyle = g3; ctx.fill(); ctx.restore(); }
       ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.strokeStyle = rgb(col, .5 + .2 * br); ctx.lineWidth = Math.max(1.5, LW * .32); ctx.stroke();
       ctx.beginPath(); ctx.arc(x, y, R * (1.28 + .08 * br), 0, 7); ctx.strokeStyle = rgb(col, .1 + .14 * br); ctx.lineWidth = 1; ctx.stroke();
       if (deadFx) { const a = clamp((t - deadFx.t0) / 2400, 0, 1); for (let j = 0; j < 3; j++) { const q = clamp(a * 3 - j, 0, 1); if (q <= 0 || q >= 1) continue; ctx.beginPath(); ctx.arc(x, y, R * (1 + q * 1.1), 0, 7); ctx.strokeStyle = rgb(mix(col, [255, 170, 60], .6), .5 * (1 - q)); ctx.lineWidth = LW * .4; ctx.stroke(); } }
