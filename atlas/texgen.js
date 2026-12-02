@@ -164,11 +164,17 @@
   /* ---------- textures already on the GPU (a board shown before its pictures were done): upload again ---------- */
   const dirty = new Set(); let raf = 0;
   function touched(c) { dirty.add(c); if (!raf) raf = requestAnimationFrame(flush); }
+  // (2026-12-02) every cached texture of that picture is marked, not only those in the room's scene at that moment: a board built
+  // or uploaded ahead (the neighbours' preUpload, a board waiting for its swap, a heavy machine where the pictures come late)
+  // kept the blank first upload for good — the shogi faces showed as solid black pieces on 今日の一問, on PC too
   function flush() {
-    raf = 0; const T = X(), sc = T && T._scene && T._scene(); if (!sc) { dirty.clear(); return; }
+    raf = 0; const T = X(); if (!T) { dirty.clear(); return; }
     let hit = false;
-    sc.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
-      for (const m of ms) for (const k in m) { const t = m[k]; if (t && t.isTexture && dirty.has(t.image)) { t.needsUpdate = true; hit = true; } } });
+    const mark = t => { if (t && t.isTexture && dirty.has(t.image)) { t.needsUpdate = true; hit = true; } };
+    const tc = T._texCache; if (tc) for (const k in tc) mark(tc[k]);
+    const sc = T._scene && T._scene();
+    if (sc) sc.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+      for (const m of ms) for (const k in m) mark(m[k]); });
     dirty.clear(); if (hit && T.kick) T.kick(200);
   }
 
