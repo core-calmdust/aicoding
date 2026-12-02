@@ -11,24 +11,29 @@
 //   … --bases "17,20,22,26;18,22,24,28" (several settings, one after another)      node tools/edax-anchor.js --table (all results so far)
 // --games: every position of every game (the side to move as X, who moved) for tools/phase-loss.js — where in the game the discs are lost.
 // (Edax is started once per move with -solve; its time is the search time it prints, ours the CPU time of think.)
+// --opp egaroucid: Egaroucid for Console as the opponent instead (EGAROUCID_DIR=~/Egaroucid/bin; one thread, no book, started once per move
+//   with -solve like Edax, its time the search time it prints). Its rows carry opp:'egaroucid' and --table lists them apart. GPL as well: runs here only.
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), cp = require('child_process'), os = require('os');
 const RV = path.join(__dirname, '..'), args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 if (args.includes('--table')) {   // every result so far (edax-anchor.jsonl), one table per Edax level: our time, our Elo against Edax, and whether a faster setting is at least as strong
   const rows = fs.readFileSync(opt('out', 'edax-anchor.jsonl'), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)), last = new Map();
-  for (const r of rows) last.set(r.level + '|' + r.base, r);
-  for (const level of [...new Set(rows.map(r => r.level))].sort((a, b) => a - b)) {
-    const rs = [...last.values()].filter(r => r.level === level).sort((a, b) => a.secOurs - b.secOurs); let best = -1e9;
-    console.log(`\nEdax レベル${level}（1局 約${(rs.reduce((t, r) => t + r.secEdax, 0) / rs.length).toFixed(1)}秒）に対して`);
-    console.log('| 自前の設定（深さ,読み切り,勝敗読み,終局まで） | 自前の時間（1局） | Edax 比 | 自前の Elo | 局数 | |');
+  for (const r of rows) last.set((r.opp || 'edax') + '|' + r.level + '|' + r.base, r);
+  for (const opp of ['edax', 'egaroucid']) for (const level of [...new Set(rows.filter(r => (r.opp || 'edax') === opp).map(r => r.level))].sort((a, b) => a - b)) {
+    const rs = [...last.values()].filter(r => (r.opp || 'edax') === opp && r.level === level).sort((a, b) => a.secOurs - b.secOurs), ON = opp === 'edax' ? 'Edax' : 'Egaroucid'; let best = -1e9;
+    console.log(`\n${ON} レベル${level}（1局 約${(rs.reduce((t, r) => t + r.secEdax, 0) / rs.length).toFixed(1)}秒）に対して`);
+    console.log(`| 自前の設定（深さ,読み切り,勝敗読み,終局まで） | 自前の時間（1局） | ${ON} 比 | 自前の Elo | 局数 | |`);
     console.log('|---|---|---|---|---|---|');
     for (const r of rs) { const e = -r.elo, front = e > best; if (front) best = e;
       console.log(`| ${r.base} | ${r.secOurs.toFixed(2)}秒 | ×${(r.secOurs / r.secEdax).toFixed(2)} | ${e >= 0 ? '+' : ''}${e} ± ${r.eloErr} | ${2 * r.n} | ${front ? '◎ ここまでで最強' : '（もっと速い設定のほうが強い）'} |`); }
   }
   process.exit(0);
 }
-const EDAX = process.env.EDAX; if (!EDAX || !fs.existsSync(EDAX)) { console.error('set EDAX to the Edax executable (its data/eval.dat beside it)'); process.exit(1); }
+const OPP = opt('opp', 'edax'), ONAME = OPP === 'egaroucid' ? 'Egaroucid' : 'Edax'; if (OPP !== 'edax' && OPP !== 'egaroucid') { console.error('--opp edax | egaroucid'); process.exit(1); }
+const EDAX = process.env.EDAX; if (OPP === 'edax' && (!EDAX || !fs.existsSync(EDAX))) { console.error('set EDAX to the Edax executable (its data/eval.dat beside it)'); process.exit(1); }
+const EGA = process.env.EGAROUCID_DIR, EGAEXE = EGA && ['Egaroucid_for_Console.out', 'Egaroucid_for_Console.exe'].map(f => path.join(EGA, f)).find(f => fs.existsSync(f));
+if (OPP === 'egaroucid' && !EGAEXE) { console.error('set EGAROUCID_DIR to the directory of Egaroucid_for_Console.out (its resources beside it)'); process.exit(1); }
 const BASES = { lv28: [13, 20, 22, 26], lv31: [20, 22, 24, 28], lv34: [25, 23, 25, 30] };
 if (opt('bases', '') && args[0] !== '--worker') {   // --bases "17,20,22,26;18,22,24,28": one run after another, same options otherwise
   const rest = args.filter((a, i) => a !== '--bases' && args[i - 1] !== '--bases' && a !== '--base' && args[i - 1] !== '--base');
@@ -62,7 +67,14 @@ if (args[0] === '--worker') {   // one process: its share of the openings for on
   let b = fs.readFileSync(WFILE ? path.resolve(WFILE) : path.join(RV, 'weights.bin.gz')); if (b[0] === 0x1f && b[1] === 0x8b) b = zlib.gunzipSync(b); b = new Uint8Array(b); E.setWeights(new Int16Array(b.buffer, 0, b.length >> 1), 30);   // (a v5 file says its own phases)
   if (MPCV) { const m = MPCV.split(',').map(Number); E.MPC.A = m[0]; E.MPC.B = m[1]; E.MPC.C = m[2]; }
   const level = +args[1], k = +args[2], d = fs.readFileSync(OPEN), tmp = path.join(os.tmpdir(), `edax-anchor-${process.pid}.obf`);
-  const edaxMove = (P, O) => {
+  const egaMove = (P, O) => {   // Egaroucid for Console: one table row per problem — | level | depth | move | score | hhh:mm:ss.mmm | nodes | nps |
+    let s = ''; for (let q = 0; q < 64; q++) s += (P >> BigInt(q)) & 1n ? 'X' : (O >> BigInt(q)) & 1n ? 'O' : '-';
+    fs.writeFileSync(tmp, s + ' X\n');
+    const o = cp.execFileSync(EGAEXE, ['-solve', tmp, '-l', String(level), '-nobook', '-t', '1'], { cwd: EGA, stdio: ['ignore', 'pipe', 'ignore'] }).toString();
+    const l = o.split('\n').filter(x => x.startsWith('|') && !x.includes('Level')).map(x => x.split('|').map(y => y.trim())), m = l.length === 1 && /^[a-h][1-8]$/i.test(l[0][3]) && l[0][5].match(/^(\d+):(\d+):(\d+)\.(\d+)$/); if (!m) throw new Error('egaroucid: ' + o);
+    return { move: (l[0][3].toLowerCase().charCodeAt(0) - 97) + 8 * (+l[0][3][1] - 1), sec: +m[1] * 3600 + +m[2] * 60 + +m[3] + +('0.' + m[4]) };
+  };
+  const edaxMove = OPP === 'egaroucid' ? egaMove : (P, O) => {
     let s = ''; for (let q = 0; q < 64; q++) s += (P >> BigInt(q)) & 1n ? 'X' : (O >> BigInt(q)) & 1n ? 'O' : '-';
     fs.writeFileSync(tmp, s + ' X;\n');
     const o = cp.execFileSync(EDAX, ['-solve', tmp, '-l', String(level), '-n', '1', '-book-usage', 'off'], { cwd: path.dirname(EDAX), stdio: ['ignore', 'pipe', 'ignore'] }).toString();
@@ -85,13 +97,13 @@ if (args[0] === '--worker') {   // one process: its share of the openings for on
   };
   for (let i = k; i < N && (i + 1) * 17 <= d.length; i += PROCS) {
     const P = d.readBigUInt64LE(i * 17), O = d.readBigUInt64LE(i * 17 + 8), a = game(P, O, true), c = game(P, O, false);
-    if (GAMES) for (const g of [a, c]) fs.appendFileSync(GAMES, JSON.stringify({ level, base: BNAME + TAG, i, edaxFirst: g === a, d: g.d, pos: g.log }) + '\n');
+    if (GAMES) for (const g of [a, c]) fs.appendFileSync(GAMES, JSON.stringify({ ...(OPP === 'edax' ? {} : { opp: OPP }), level, base: BNAME + TAG, i, edaxFirst: g === a, d: g.d, pos: g.log }) + '\n');
     process.stdout.write(JSON.stringify({ i, d1: a.d, d2: c.d, tE: a.tE + c.tE, tU: a.tU + c.tU }) + '\n');
   }
   try { fs.unlinkSync(tmp); } catch (e) {}
 } else (async () => {
   for (const level of LEVELS) {
-    const rs = []; console.error(`Edax level ${level} against ${BNAME}${TAG} (${N} openings × 2 games, ${PROCS} processes)`);
+    const rs = []; console.error(`${ONAME} level ${level} against ${BNAME}${TAG} (${N} openings × 2 games, ${PROCS} processes)`);
     await Promise.all([...Array(PROCS).keys()].map(k => new Promise((res, rej) => {
       const c = cp.spawn(process.execPath, [__filename, '--worker', String(level), String(k), ...args], { stdio: ['ignore', 'pipe', 'inherit'] }); let buf = '';
       c.stdout.on('data', x => { buf += x; let j; while ((j = buf.indexOf('\n')) >= 0) { rs.push(JSON.parse(buf.slice(0, j))); buf = buf.slice(j + 1); process.stderr.write(`\r${rs.length} / ${N}  `); } });
@@ -100,9 +112,9 @@ if (args[0] === '--worker') {   // one process: its share of the openings for on
     const n = rs.length; let sw = 0, sw2 = 0, sd = 0, tE = 0, tU = 0, ub = 0, uw = 0, dbl = 0, dwh = 0;   // ub / uw: our score with black / white (the openings have black to move)
     for (const r of rs) { ub += r.d2 < 0 ? 1 : r.d2 ? 0 : 0.5; uw += r.d1 < 0 ? 1 : r.d1 ? 0 : 0.5; dbl -= r.d2; dwh -= r.d1; const p = ((r.d1 > 0 ? 1 : r.d1 ? 0 : 0.5) + (r.d2 > 0 ? 1 : r.d2 ? 0 : 0.5)) / 2; sw += p; sw2 += p * p; sd += (r.d1 + r.d2) / 2; tE += r.tE; tU += r.tU; }
     const sc = sw / n, se = Math.sqrt((sw2 / n - sc * sc) / n), cl = Math.min(0.999, Math.max(0.001, sc)), elo = -400 * Math.log10(1 / cl - 1), dElo = se * 400 / (Math.LN10 * cl * (1 - cl));
-    const out = { level, base: BNAME + TAG, n, oursBlack: +(100 * ub / n).toFixed(1), oursWhite: +(100 * uw / n).toFixed(1), oursBlackDiscs: +(dbl / n).toFixed(2), oursWhiteDiscs: +(dwh / n).toFixed(2), score: +(100 * sc).toFixed(1), elo: Math.round(elo), eloErr: Math.round(dElo), discs: +(sd / n).toFixed(2), secEdax: +(tE / (2 * n)).toFixed(3), secOurs: +(tU / (2 * n)).toFixed(3) };
+    const out = { ...(OPP === 'edax' ? {} : { opp: OPP }), level, base: BNAME + TAG, n, oursBlack: +(100 * ub / n).toFixed(1), oursWhite: +(100 * uw / n).toFixed(1), oursBlackDiscs: +(dbl / n).toFixed(2), oursWhiteDiscs: +(dwh / n).toFixed(2), score: +(100 * sc).toFixed(1), elo: Math.round(elo), eloErr: Math.round(dElo), discs: +(sd / n).toFixed(2), secEdax: +(tE / (2 * n)).toFixed(3), secOurs: +(tU / (2 * n)).toFixed(3) };
     fs.appendFileSync(OUT, JSON.stringify(out) + '\n');
-    console.log(`\rEdax レベル${level} 対 ${BNAME}${TAG}: Edax の得点率 ${out.score}%  Elo ${elo >= 0 ? '+' : ''}${out.elo} ± ${out.eloErr}  平均石差 ${out.discs >= 0 ? '+' : ''}${out.discs}  考えた時間（1局）Edax ${out.secEdax} 秒 / 自前 ${out.secOurs} 秒（×${(out.secEdax / out.secOurs).toFixed(2)}）`);
+    console.log(`\r${ONAME} レベル${level} 対 ${BNAME}${TAG}: ${ONAME} の得点率 ${out.score}%  Elo ${elo >= 0 ? '+' : ''}${out.elo} ± ${out.eloErr}  平均石差 ${out.discs >= 0 ? '+' : ''}${out.discs}  考えた時間（1局）${ONAME} ${out.secEdax} 秒 / 自前 ${out.secOurs} 秒（×${(out.secEdax / out.secOurs).toFixed(2)}）`);
     console.log(`    自前の得点率：黒番 ${out.oursBlack}%（平均 ${out.oursBlackDiscs >= 0 ? '+' : ''}${out.oursBlackDiscs} 石）／白番 ${out.oursWhite}%（平均 ${out.oursWhiteDiscs >= 0 ? '+' : ''}${out.oursWhiteDiscs} 石）`);
   }
 })().catch(e => { console.error(e); process.exit(1); });

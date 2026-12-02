@@ -726,6 +726,18 @@ node tools/edax-anchor.js --table
 3. **読みの中で評価のずれを覚えて補正する**（チェスの correction history）。形ごとの誤差を対局中に学ぶ。
 4. 並べ替えを「次の手の予測」で行う（方策の出力）。浅い読みによる並べ替えの代わり。
 
+## 検証G：Egaroucid を相手にした対局（2026-12-03、道具を追加・計測はこれから）
+- `tools/edax-anchor.js` に `--opp egaroucid` を足した。相手が Egaroucid for Console になる（`EGAROUCID_DIR=~/Egaroucid/bin`）。条件は Edax のときと同じ：1スレッド・定石なし・1手ごとに起動（`-solve`）、時間は Egaroucid が表示する読みの時間、序盤は同じ `op10.bin`・先後入れ替え。結果は同じ `edax-anchor.jsonl` に `opp:'egaroucid'` つきで入り、`--table` は Edax と Egaroucid を別の表で出す。`--games` の記録・`phase-loss.js` も相手の名前を見分ける。
+- 作業機で確認：Egaroucid 7.8.2 レベル5 相手に4局が最後まで進み、手・時間・結果を読めた。Edax 相手の動作は変わらない。
+- 計測前の見立て（**推定**）：Egaroucid の公式ベンチマークでは、定石なし・同じレベルで Edax に 0.578（レベル15）・0.545（レベル21）＝ Elo で +30〜55（7.2 の数字。同じ時間の比較ではない）。ネットは Edax に +50〜90 なので、Egaroucid には 50〜58% の見込み。完全読みは Egaroucid の約2.8倍の時間がかかるので、終盤の長い設定ほど不利。
+- Mac で測ること（Edax のときと同じ設定を、まずレベル18 で）：
+```sh
+cd ~/Documents/GitHub/aicoding/reversi && git pull
+EGAROUCID_DIR=~/Egaroucid/bin node tools/edax-anchor.js --opp egaroucid --levels 18 --n 300 --bases "18,22,24,28;19,22,24,28"
+node tools/edax-anchor.js --table
+```
+- 見るところ：自前の Elo（＋なら自前が上）と、1局の時間の比（Egaroucid 比）。時間が大きく違うときは、時間が近くなる設定（深さ）で測り直す。
+
 ## 検証C：完全読み（2026-11-20：優先度を最優先に戻した。上の「大きなてこの計測」）
 - 完全読みを速くしても、読み切りを1マス早く始められるほどにはならない見込み（強さでは数 Elo）。検証A で「読み切りを早く始める設定が時間あたりで得」と出た場合だけ、次を行う。
 - `bench.html`（終盤：残り24マス 8局面）の1スレッド・10スレッドの時間を、変更の前後で比べる。作業機で候補になったのは「末端近く専用の小さな置換表」（作業機で −3〜4%、局面数は +5.7%）。Mac で試すときはブランチを用意する。
