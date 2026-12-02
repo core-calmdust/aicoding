@@ -341,7 +341,7 @@ static inline int extSum(u64 P, u64 O, int base) {
    b1 [NB][H], L2 [NB][H], b2 [NB], SK [NB][D], bs [NB], bias [60]. Without -DPNET the binary is the same as before; with it
    the tables stay loaded and are used until pn_set (and for anything that reads W: none in the search besides these). */
 #ifdef PNET
-static i16 *PN; static const signed char *PN8; static const float *PNL1, *PNB1, *PNL2, *PNB2, *PNSK, *PNBS, *PNBIAS; static int PN_D, PN_H, PN_NB, PN_ON; static float PN_IQ;
+static i16 *PN; static const signed char *PN8; static const float *PNL1, *PNB1, *PNL2, *PNB2, *PNSK, *PNBS, *PNBIAS; static int PN_D, PN_H, PN_NB, PN_ON, PN_NOEXT; static float PN_IQ;
 static int *PNBLOB;
 EXPORT(pn_alloc) void *pn_alloc(int bytes) {
   const u32 pages = (u32)(((unsigned long)bytes + 65535) >> 16), at = (u32)__builtin_wasm_memory_size(0);
@@ -350,54 +350,57 @@ EXPORT(pn_alloc) void *pn_alloc(int bytes) {
 }
 EXPORT(pn_set) int pn_set(int on) {
   if (!on || !PNBLOB || PNBLOB[0] != 0x504E4554) { PN_ON = 0; return 0; }
-  PN_D = PNBLOB[1]; PN_H = PNBLOB[2]; PN_NB = PNBLOB[3]; PN_IQ = 1.0f / (float)PNBLOB[4];
+  PN_D = PNBLOB[1]; PN_H = PNBLOB[2]; PN_NB = PNBLOB[3]; PN_IQ = 1.0f / (float)PNBLOB[4]; PN_NOEXT = PNBLOB[8];   /* [8] = 1: trained without the 4 extras (pnet.py --noext): no move generation in the evaluation */
+  if (PNBLOB[3] != 15 || PNBLOB[7] > 1) return 0;   /* (15 heads, one copy of the table: the shapes the fast paths know) */
   if (PN_D > 128 || (PN_D & 7) || PN_H > 64 || (PN_H & 3)) return 0;
   PN = (i16 *)(PNBLOB + 16); PN8 = PNBLOB[6] == 1 ? (const signed char *)PN : 0;   /* [6] = 1: rows of 8-bit values (half the memory to walk) */
   const float *f = PN8 ? (const float *)(PN8 + (((long)PNBLOB[5] * PN_D + 3) & ~3L)) : (const float *)(PN + (long)PNBLOB[5] * PN_D);
   PNL1 = f; f += PN_NB * PN_H * PN_D; PNB1 = f; f += PN_NB * PN_H; PNL2 = f; f += PN_NB * PN_H; PNB2 = f; f += PN_NB;
   PNSK = f; f += PN_NB * PN_D; PNBS = f; f += PN_NB; PNBIAS = f; PN_ON = 1; return 1;
 }
-/* D = 32, H = 16 with everything in locals (v128 arrays on the stack cost a store and a load per step: 3× slower) */
-#define PN_ROW(q) { if (PN8) { const signed char *r = PN8 + (long)(q) * 32; a0 = wasm_i16x8_add(a0, wasm_i16x8_load8x8(r)); a1 = wasm_i16x8_add(a1, wasm_i16x8_load8x8(r + 8)); a2 = wasm_i16x8_add(a2, wasm_i16x8_load8x8(r + 16)); a3 = wasm_i16x8_add(a3, wasm_i16x8_load8x8(r + 24)); } \
-  else { const v128_t *r = (const v128_t *)(PN + (long)(q) * 32); a0 = wasm_i16x8_add(a0, wasm_v128_load(r)); a1 = wasm_i16x8_add(a1, wasm_v128_load(r + 1)); a2 = wasm_i16x8_add(a2, wasm_v128_load(r + 2)); a3 = wasm_i16x8_add(a3, wasm_v128_load(r + 3)); } }
-static int pnEval32(const unsigned short *ix, u64 P, u64 O) {
-  const int ph = PHB[pc(P | O)] / PHASE_SIZE, b = ph >> 2;
-  v128_t a0 = wasm_i64x2_splat(0), a1 = a0, a2 = a0, a3 = a0;
-  for (int i = 0; i < NINST; i++) PN_ROW(I_OFF[i] + ix[i])
-  { const int mp = pc(genMoves(P, O)), mo = pc(genMoves(O, P)); const u64 e = ~(P | O); const int pp = pc(neighbours(O) & e), po = pc(neighbours(P) & e);
-    PN_ROW(EXT_OFF + mp) PN_ROW(EXT_OFF + 64 + mo) PN_ROW(EXT_OFF + 128 + pp) PN_ROW(EXT_OFF + 192 + po) }
-  const v128_t iq = wasm_f32x4_splat(PN_IQ), zero = wasm_f32x4_splat(0.0f), one = wasm_f32x4_splat(1.0f);
-  const float *sk = PNSK + b * 32; float x[32] __attribute__((aligned(16)));
-  v128_t ss = zero, s2 = zero;
-#define PN_CV(A, o) { const v128_t lo = wasm_f32x4_mul(wasm_f32x4_convert_i32x4(wasm_i32x4_extend_low_i16x8(A)), iq), hi = wasm_f32x4_mul(wasm_f32x4_convert_i32x4(wasm_i32x4_extend_high_i16x8(A)), iq); \
+/* The fast paths: one function per size and row width, every loop bound a constant, so that the accumulators stay in
+   locals (v128 arrays walked with a variable bound cost a store and a load per step in wasm: 3× slower). */
+#define PN_L8(q, k) wasm_i16x8_load8x8(PN8 + (q) + 8 * (k))
+#define PN_L16(q, k) wasm_v128_load(PN + (q) + 8 * (k))
+#define PN_FN(NAME, D, H, LD) \
+static int NAME(const unsigned short *ix, u64 P, u64 O) { \
+  const int ph = PHB[pc(P | O)] / PHASE_SIZE, b = ph >> 2; \
+  v128_t acc[D / 8]; \
+  for (int k = 0; k < D / 8; k++) acc[k] = wasm_i64x2_splat(0); \
+  for (int i = 0; i < NINST; i++) { const long q = (long)(I_OFF[i] + ix[i]) * D; for (int k = 0; k < D / 8; k++) acc[k] = wasm_i16x8_add(acc[k], LD(q, k)); } \
+  if (!PN_NOEXT) { const int mp = pc(genMoves(P, O)), mo = pc(genMoves(O, P)); const u64 e = ~(P | O); const int pp = pc(neighbours(O) & e), po = pc(neighbours(P) & e); \
+    const long q0 = (long)(EXT_OFF + mp) * D, q1 = (long)(EXT_OFF + 64 + mo) * D, q2 = (long)(EXT_OFF + 128 + pp) * D, q3 = (long)(EXT_OFF + 192 + po) * D; \
+    for (int k = 0; k < D / 8; k++) acc[k] = wasm_i16x8_add(wasm_i16x8_add(acc[k], wasm_i16x8_add(LD(q0, k), LD(q1, k))), wasm_i16x8_add(LD(q2, k), LD(q3, k))); } \
+  const v128_t iq = wasm_f32x4_splat(PN_IQ), zero = wasm_f32x4_splat(0.0f), one = wasm_f32x4_splat(1.0f); \
+  const float *sk = PNSK + b * D; float x[D] __attribute__((aligned(16))); \
+  v128_t ss = zero, s2 = zero; \
+  for (int k = 0; k < D / 8; k++) { \
+    const v128_t lo = wasm_f32x4_mul(wasm_f32x4_convert_i32x4(wasm_i32x4_extend_low_i16x8(acc[k])), iq), hi = wasm_f32x4_mul(wasm_f32x4_convert_i32x4(wasm_i32x4_extend_high_i16x8(acc[k])), iq); \
     const v128_t cl = wasm_f32x4_pmin(wasm_f32x4_pmax(lo, zero), one), ch = wasm_f32x4_pmin(wasm_f32x4_pmax(hi, zero), one); \
-    wasm_v128_store(x + (o), wasm_f32x4_mul(cl, cl)); wasm_v128_store(x + (o) + 4, wasm_f32x4_mul(ch, ch)); \
-    ss = wasm_f32x4_add(ss, wasm_f32x4_mul(lo, wasm_v128_load(sk + (o)))); s2 = wasm_f32x4_add(s2, wasm_f32x4_mul(hi, wasm_v128_load(sk + (o) + 4))); }
-  PN_CV(a0, 0) PN_CV(a1, 8) PN_CV(a2, 16) PN_CV(a3, 24)
-  ss = wasm_f32x4_add(ss, s2);
-  const float *w1 = PNL1 + (long)b * 16 * 32, *b1 = PNB1 + b * 16, *w2 = PNL2 + b * 16;
-  v128_t h0 = wasm_v128_load(b1), h1 = wasm_v128_load(b1 + 4), h2 = wasm_v128_load(b1 + 8), h3 = wasm_v128_load(b1 + 12);
-  v128_t g0 = zero, g1 = zero, g2 = zero, g3 = zero;   /* dense, two chains per vector (a branch per input mispredicts half the time: slower) */
-#define PN_COL(d, A, B, C, E) { const v128_t xs = wasm_v128_load32_splat(x + (d)); const float *c = w1 + (d) * 16; \
-    A = wasm_f32x4_add(A, wasm_f32x4_mul(xs, wasm_v128_load(c))); B = wasm_f32x4_add(B, wasm_f32x4_mul(xs, wasm_v128_load(c + 4))); \
-    C = wasm_f32x4_add(C, wasm_f32x4_mul(xs, wasm_v128_load(c + 8))); E = wasm_f32x4_add(E, wasm_f32x4_mul(xs, wasm_v128_load(c + 12))); }
-  for (int d = 0; d < 32; d += 2) { PN_COL(d, h0, h1, h2, h3) PN_COL(d + 1, g0, g1, g2, g3) }
-  h0 = wasm_f32x4_add(h0, g0); h1 = wasm_f32x4_add(h1, g1); h2 = wasm_f32x4_add(h2, g2); h3 = wasm_f32x4_add(h3, g3);
-#define PN_H(hv, o) wasm_f32x4_mul(wasm_f32x4_pmin(wasm_f32x4_pmax(hv, zero), one), wasm_v128_load(w2 + (o)))
-  ss = wasm_f32x4_add(ss, wasm_f32x4_add(wasm_f32x4_add(PN_H(h0, 0), PN_H(h1, 4)), wasm_f32x4_add(PN_H(h2, 8), PN_H(h3, 12))));
-  float v = wasm_f32x4_extract_lane(ss, 0) + wasm_f32x4_extract_lane(ss, 1) + wasm_f32x4_extract_lane(ss, 2) + wasm_f32x4_extract_lane(ss, 3) + PNBS[b] + PNB2[b];
-  v = (v * 16.0f + PNBIAS[ph]) * 100.0f;
-  if (v > 6400.0f) v = 6400.0f; else if (v < -6400.0f) v = -6400.0f;
-  return (int)(v >= 0.0f ? v + 0.5f : v - 0.5f);
+    wasm_v128_store(x + 8 * k, wasm_f32x4_mul(cl, cl)); wasm_v128_store(x + 8 * k + 4, wasm_f32x4_mul(ch, ch)); \
+    ss = wasm_f32x4_add(ss, wasm_f32x4_mul(lo, wasm_v128_load(sk + 8 * k))); s2 = wasm_f32x4_add(s2, wasm_f32x4_mul(hi, wasm_v128_load(sk + 8 * k + 4))); } \
+  ss = wasm_f32x4_add(ss, s2); \
+  const float *w1 = PNL1 + (long)b * H * D, *b1 = PNB1 + b * H, *w2 = PNL2 + b * H; \
+  v128_t hh[H / 4], gg[H / 4];   /* L1 by columns, dense, two chains per vector (a branch per input mispredicts half the time) */ \
+  for (int k = 0; k < H / 4; k++) { hh[k] = wasm_v128_load(b1 + 4 * k); gg[k] = zero; } \
+  for (int d = 0; d < D; d += 2) { const v128_t xa = wasm_v128_load32_splat(x + d), xb = wasm_v128_load32_splat(x + d + 1); const float *c = w1 + d * H; \
+    for (int k = 0; k < H / 4; k++) { hh[k] = wasm_f32x4_add(hh[k], wasm_f32x4_mul(xa, wasm_v128_load(c + 4 * k))); gg[k] = wasm_f32x4_add(gg[k], wasm_f32x4_mul(xb, wasm_v128_load(c + H + 4 * k))); } } \
+  for (int k = 0; k < H / 4; k++) ss = wasm_f32x4_add(ss, wasm_f32x4_mul(wasm_f32x4_pmin(wasm_f32x4_pmax(wasm_f32x4_add(hh[k], gg[k]), zero), one), wasm_v128_load(w2 + 4 * k))); \
+  float v = wasm_f32x4_extract_lane(ss, 0) + wasm_f32x4_extract_lane(ss, 1) + wasm_f32x4_extract_lane(ss, 2) + wasm_f32x4_extract_lane(ss, 3) + PNBS[b] + PNB2[b]; \
+  v = (v * 16.0f + PNBIAS[ph]) * 100.0f; \
+  if (v > 6400.0f) v = 6400.0f; else if (v < -6400.0f) v = -6400.0f; \
+  return (int)(v >= 0.0f ? v + 0.5f : v - 0.5f); \
 }
+PN_FN(pnEval32_8, 32, 16, PN_L8) PN_FN(pnEval32_16, 32, 16, PN_L16) PN_FN(pnEval64_8, 64, 32, PN_L8) PN_FN(pnEval64_16, 64, 32, PN_L16)
 static int pnEval(const unsigned short *ix, u64 P, u64 O) {
-  if (PN_D == 32 && PN_H == 16) return pnEval32(ix, P, O);
+  if (PN_D == 32 && PN_H == 16) return PN8 ? pnEval32_8(ix, P, O) : pnEval32_16(ix, P, O);
+  if (PN_D == 64 && PN_H == 32) return PN8 ? pnEval64_8(ix, P, O) : pnEval64_16(ix, P, O);
   const int D = PN_D, H = PN_H, nv = D >> 3, ph = PHB[pc(P | O)] / PHASE_SIZE, b = ph >> 2;
   v128_t acc[16];
   for (int k = 0; k < nv; k++) acc[k] = wasm_i64x2_splat(0);
   if (PN8) { for (int i = 0; i < NINST; i++) { const signed char *r = PN8 + (long)(I_OFF[i] + ix[i]) * D; for (int k = 0; k < nv; k++) acc[k] = wasm_i16x8_add(acc[k], wasm_i16x8_load8x8(r + 8 * k)); } }
   else for (int i = 0; i < NINST; i++) { const v128_t *r = (const v128_t *)(PN + (long)(I_OFF[i] + ix[i]) * D); for (int k = 0; k < nv; k++) acc[k] = wasm_i16x8_add(acc[k], wasm_v128_load(r + k)); }
-  { const int mp = pc(genMoves(P, O)), mo = pc(genMoves(O, P)); const u64 e = ~(P | O); const int pp = pc(neighbours(O) & e), po = pc(neighbours(P) & e);
+  if (!PN_NOEXT) { const int mp = pc(genMoves(P, O)), mo = pc(genMoves(O, P)); const u64 e = ~(P | O); const int pp = pc(neighbours(O) & e), po = pc(neighbours(P) & e);
     const int ex[4] = { EXT_OFF + mp, EXT_OFF + 64 + mo, EXT_OFF + 128 + pp, EXT_OFF + 192 + po };
     for (int j = 0; j < 4; j++) { if (PN8) { const signed char *r = PN8 + (long)ex[j] * D; for (int k = 0; k < nv; k++) acc[k] = wasm_i16x8_add(acc[k], wasm_i16x8_load8x8(r + 8 * k)); }
       else { const v128_t *r = (const v128_t *)(PN + (long)ex[j] * D); for (int k = 0; k < nv; k++) acc[k] = wasm_i16x8_add(acc[k], wasm_v128_load(r + k)); } } }
