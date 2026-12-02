@@ -480,7 +480,7 @@ const VIC = {
 const VCOL = { ord: ['#ffcf6b', '#e8892b'], two: ['#8fd3ff', '#3a7bd5'], mir: ['#c8b6ff', '#7b5cd6'], warp: ['#b7f0e3', '#14a38b'], gate: ['#ffe08a', '#c99a06'], str: ['#ffb3c2', '#e0466b'], hid: ['#d5dbe6', '#5b6577'], time: ['#ffc4a3', '#e5602a'] };
 function loadVar() {
   if (VAR || varLoading) return varLoading;
-  varLoading = fetch('variants.json?v=' + (window.HITO_VAR_V || 2)).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { VAR = j; return j; });
+  varLoading = fetch('variants.json?v=' + (window.HITO_VAR_V || 3)).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { VAR = j; return j; });
   return varLoading;
 }
 const vSet = k => VAR && VAR.sets.find(x => x.k === k);
@@ -532,7 +532,7 @@ function vChip() {
 }
 // time attack: the countdown ran out — the figure is wiped and the clock starts again at the next touch
 function timeUp() {
-  if (!G || G.done) return; stopTimer(); G.acc = 0; G.dead++; board.reset(); tip(t('v.timeup'), 2400); hapt([20, 60, 20]); if (SND.dead) SND.dead();
+  if (!G || G.done) return; stopTimer(); G.acc = 0; G.wait = true; G.dead++; board.reset(); tip(t('v.timeup'), 2400); hapt([20, 60, 20]); if (SND.dead) SND.dead();
   const e = $('#pTime'); if (e) { e.textContent = fmt(G.tl).replace(/\.\d$/, ''); e.classList.remove('cd'); }
 }
 // the first look at a rule: what it is in one line, and a small board to try it on (the real board, checked by the engine)
@@ -576,11 +576,17 @@ function ensureBoard() {
   });
   return board;
 }
-function startTimer() { if (!G) return; G.running = true; G.t0 = performance.now(); clearInterval(timerI); timerI = setInterval(tick, 100); tick(); }
-function stopTimer() { if (G && G.running) { G.acc += performance.now() - G.t0; G.running = false; } clearInterval(timerI); timerI = 0; }
+// the clock runs from the moment the puzzle opens (2026-12-02 ユーザー「ライン、時間計測は問題を開いた時からにして良い」; before, from
+// the first stroke): it stops while the page is hidden, on the pause button, and holds while a card (#mw, e.g. a new rule's) is
+// over the board. After a time attack's time-up it waits for the next touch (G.wait).
+function startTimer() { if (!G) return; G.running = true; G.held = false; G.wait = false; G.t0 = performance.now(); clearInterval(timerI); timerI = setInterval(tick, 100); tick(); }
+function stopTimer() { if (G && G.running) { G.acc += performance.now() - G.t0; G.running = false; } if (G) G.held = false; clearInterval(timerI); timerI = 0; }
 const elapsed = () => G ? G.acc + (G.running ? performance.now() - G.t0 : 0) + (G.pen || 0) : 0;
-function tick() { const e = $('#pTime'), ms = elapsed(); if (G && G.tl && !G.done) { const left = G.tl - ms; if (e) { e.textContent = fmt(Math.max(0, left) + 999).replace(/\.\d$/, ''); e.classList.toggle('cd', left < 5000); } if (left <= 0 && G.running) timeUp(); } else if (e) { e.textContent = fmt(ms).replace(/\.\d$/, ''); e.classList.remove('cd'); } const p = $('#pPar'); if (p && G) p.classList.toggle('over', G.par > 0 && ms > G.par); }
-document.addEventListener('visibilitychange', () => { if (!G || G.done) return; if (document.hidden) { if (G.running) { stopTimer(); G.autoPaused = true; } } else if (G.autoPaused && document.body.dataset.screen === 'play' && !G.paused) { G.autoPaused = false; if (board.state.head >= 0) startTimer(); } });
+function tick() {
+  if (G && !G.done && document.body.dataset.screen === 'play') { const card = !$('#mw').hidden, now = performance.now();
+    if (card && G.running) { G.acc += now - G.t0; G.running = false; G.held = true; } else if (!card && G.held) { G.held = false; G.running = true; G.t0 = now; } }
+  const e = $('#pTime'), ms = elapsed(); if (G && G.tl && !G.done) { const left = G.tl - ms; if (e) { e.textContent = fmt(Math.max(0, left) + 999).replace(/\.\d$/, ''); e.classList.toggle('cd', left < 5000); } if (left <= 0 && G.running) timeUp(); } else if (e) { e.textContent = fmt(ms).replace(/\.\d$/, ''); e.classList.remove('cd'); } const p = $('#pPar'); if (p && G) p.classList.toggle('over', G.par > 0 && ms > G.par); }
+document.addEventListener('visibilitychange', () => { if (!G || G.done) return; if (document.hidden) { if (G.running || G.held) { stopTimer(); G.autoPaused = true; } } else if (G.autoPaused && document.body.dataset.screen === 'play' && !G.paused) { G.autoPaused = false; startTimer(); } });
 function updCtl() {
   const st = board && board.state;
   $('#cUndo').disabled = !st || (st.head < 0);
@@ -608,7 +614,7 @@ function setupPlay(P, head) {
   const r = []; if (P.rules.oneway) r.push('o'); if (P.rules.dbl) r.push('d'); if (P.rules.col) r.push('c');
   $('#pRule').innerHTML = r.map(x => `<span class="rtag r${x}">${RULE_IC[x]}${esc(t('rule.' + x + '.s'))}</span>`).join('') + (G.mode === 'var' ? `<span class="rtag rv">${VIC[G.vk]}${esc(t('v.' + G.vk + '.s'))}</span><span class="rtag rv" id="vChip" hidden></span>` : '');
   $('#pRule').hidden = !r.length && G.mode !== 'var';
-  G.bp = P; board.setPalette(G.pal); if (SND.setTheme) SND.setTheme(G.pal); showPal(G.pal); requestAnimationFrame(() => { if (G && G.bp === P) { const st = restoreCur(P); board.load(P, st || undefined); if (st) startTimer(); } updCtl(); tick(); });
+  G.bp = P; board.setPalette(G.pal); if (SND.setTheme) SND.setTheme(G.pal); showPal(G.pal); requestAnimationFrame(() => { if (G && G.bp === P) { const st = restoreCur(P); board.load(P, st || undefined); startTimer(); } updCtl(); tick(); });
   $('#pTime').textContent = G.tl ? fmt(G.tl).replace(/\.\d$/, '') : '0:00'; requestAnimationFrame(vChip);
   $('#cUndo').classList.remove('pulse');
   // a rule seen for the first time: a card that explains it
@@ -914,7 +920,7 @@ function wire() {
   $('#cReset').onclick = () => { if (board) board.reset(); updCtl(); };
   $('#cHint').onclick = doHint;
   $('#pPause').onclick = () => { if (!G || G.done) return; G.paused = true; stopTimer(); $('#pauseOv').hidden = false; };
-  $('#pauseGo').onclick = () => { $('#pauseOv').hidden = true; if (!G) return; G.paused = false; if (board.state.head >= 0) startTimer(); };
+  $('#pauseGo').onclick = () => { $('#pauseOv').hidden = true; if (!G) return; G.paused = false; if (!G.wait) startTimer(); };
   document.addEventListener('keydown', e => {
     if (document.body.dataset.screen !== 'play' || !$('#mw').hidden || e.target.tagName === 'INPUT') return;
     if ((e.key === 'z' && (e.ctrlKey || e.metaKey)) || e.key === 'Backspace' || e.key === 'ArrowLeft') { e.preventDefault(); $('#cUndo').click(); }
@@ -949,7 +955,7 @@ function wire() {
 async function boot() {
   applyLang(); applyTheme(); wire();
   SND.on = DB.snd && (isPhone() || (() => { try { return localStorage.getItem('atlas-sfx') !== '0'; } catch (e) { return true; } })());
-  try { STAGES = await (await fetch('stages.json?v=' + (window.HITO_STAGES_V || 3))).json(); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
+  try { STAGES = await (await fetch('stages.json?v=' + (window.HITO_STAGES_V || 4))).json(); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
   { let a = 0; G0 = STAGES.levels.map(L => { const x = a; a += L.s.length; return x; }); }
   // the stages grew from 20 to 50 a level (2026-12-02): levels already open under the old rule (14 of the 20 before) stay open
   if (DB.op == null) { let op = 0; for (let l = 1; l < STAGES.levels.length; l++) { const prev = Object.keys(DB.st).filter(k => k.startsWith(l + '-')).length, here = Object.keys(DB.st).filter(k => k.startsWith((l + 1) + '-')).length; if (prev >= 14 || here > 0) op = l; else break; } DB.op = op; save(); }
