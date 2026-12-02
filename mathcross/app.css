@@ -685,7 +685,8 @@ body::before{z-index:1}
 .pft span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pfst{display:grid;grid-template-columns:repeat(3,minmax(96px,auto));gap:8px}
 .pfst>div{background:color-mix(in srgb,var(--card2) 85%,transparent);border:1px solid var(--line);border-radius:14px;padding:7px 12px;min-width:0}
-.pfst small{display:block;font-size:11.5px;color:var(--ink2);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+/* the stat labels are shown whole (2026-12-02: 「December score」 / 「Puntos de diciembre」 were cut with …): up to two balanced lines */
+.pfst small{display:block;font-size:11.5px;line-height:1.2;color:var(--ink2);font-weight:700;white-space:normal;text-wrap:balance;overflow-wrap:anywhere;max-width:124px}
 .pfst b{font:600 22px var(--num);white-space:nowrap}
 .pfact{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:440px}
 .pfcoins{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px 0 8px;border-radius:99px;background:linear-gradient(135deg,#fff6d6,#ffe6b0);border:1.5px solid #efcf7a;color:#9a5d12;font:700 18px var(--num);box-shadow:0 2px 0 #e4bd62}
@@ -926,7 +927,7 @@ html[data-skin=night] .stampcard .sc.big{background:linear-gradient(135deg,#3a30
   .stampcard{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px}
   .mrow .mb span{width:52px}
 }
-@media (max-width:380px){ .pfst small{max-width:90px} .btn.sm{padding:0 10px} }
+@media (max-width:380px){ .pfst small{max-width:none} .btn.sm{padding:0 10px} }
 html.lite .bgscene{filter:none}
 /* PC band: one row like まいにち数独 (stats shrink, buttons never wrap) */
 @media (min-width:901px){
