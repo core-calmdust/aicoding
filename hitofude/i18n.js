@@ -262,6 +262,10 @@ for (const l in MORE11) Object.assign(W[l], MORE11[l]);
 const MORE12 = {"ja": {"tab.home": "ホーム"}, "en": {"tab.home": "Home"}, "zh": {"tab.home": "主页"}, "zh-TW": {"tab.home": "首頁"}, "ko": {"tab.home": "홈"}, "es": {"tab.home": "Inicio"}, "fr": {"tab.home": "Accueil"}, "pt": {"tab.home": "Início"}, "de": {"tab.home": "Start"}, "ru": {"tab.home": "Главная"}, "tr": {"tab.home": "Ana sayfa"}, "id": {"tab.home": "Beranda"}, "hi": {"tab.home": "होम"}, "ar": {"tab.home": "الرئيسية"}};
 for (const l in MORE12) Object.assign(W[l], MORE12[l]);
 
+// (2026-12-02) the 変わり種 head, like さんすうクロス's
+const MORE13 = {"ja": {"v.sub": "{k}種類のルール・{n}問"}, "en": {"v.sub": "{k} rule twists · {n} puzzles"}, "zh": {"v.sub": "{k}种规则 · {n}题"}, "zh-TW": {"v.sub": "{k}種規則 · {n}題"}, "ko": {"v.sub": "규칙 {k}종 · {n}문제"}, "es": {"v.sub": "{k} reglas distintas · {n} retos"}, "fr": {"v.sub": "{k} règles · {n} grilles"}, "pt": {"v.sub": "{k} regras · {n} desafios"}, "de": {"v.sub": "{k} Regeln · {n} Rätsel"}, "ru": {"v.sub": "{k} правил · {n} задач"}, "tr": {"v.sub": "{k} kural · {n} bulmaca"}, "id": {"v.sub": "{k} aturan · {n} soal"}, "hi": {"v.sub": "{k} नियम · {n} पहेलियाँ"}, "ar": {"v.sub": "{k} قواعد · {n} لغزًا"}};
+for (const l in MORE13) Object.assign(W[l], MORE13[l]);
+
 for (const l in W) {
   (LV[l] || LV.en).forEach((s, i) => { W[l]['lv.' + (i + 1)] = s; });
   SHAPES.forEach((k, i) => { W[l]['shape.' + k] = (SH[l] || SH.en)[i]; });
