@@ -130,6 +130,12 @@ body.night .spic{filter:brightness(.82) saturate(.9)}
   #home .themes:not(.scats) .tcard .pg{font-size:11.5px}
   .themes:not(.scats) .tcard .tx .lv{display:none}
   .themes:not(.scats) .tcard .crown{width:20px;height:20px;top:3px;inset-inline-end:4px}
+  /* names: a little more room so 6–7 character names (ひだまりの森・いちについて・ケーキのおしろ) stay on one line, and longer
+     ones wrap into two even lines instead of leaving one character alone (2026-12-02) */
+  .scard .pic,.themes:not(.scats) .tcard .pic{width:52px}
+  .scard .tx,.themes:not(.scats) .tcard .tx{padding:6px 6px 6px 8px}
+  #home .scard .tx .nm,.scard .tx .nm,#home .themes:not(.scats) .tcard .tx .nm{font-size:13px;letter-spacing:-.01em;text-wrap:balance}
+  html[lang=ja] .scard .tx .nm,html[lang=ja] .themes:not(.scats) .tcard .tx .nm{word-break:keep-all;overflow-wrap:anywhere}
 }
 .sstages .sst{gap:2px;padding:6px 2px}
 .sst .kt{font-family:var(--num);font-size:clamp(9px,1.25vw,11.5px);font-weight:600;color:var(--ink2);white-space:nowrap}
