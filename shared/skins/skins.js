@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   const BASE = (() => { try { return new URL('./', document.currentScript.src).href; } catch (e) { return '../shared/skins/'; } })();
-  const V = 2;   // bump when the pictures are redrawn
+  const V = 3;   // bump when the pictures are redrawn (3: the characters with clear faces)
   const RAR = ['N', 'R', 'SR', 'SSR', 'UR'];
   // id: [rarity 1 R … 4 UR, tile?, page colour, dark?, moving part, [names in 14 languages]]
   const L = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];

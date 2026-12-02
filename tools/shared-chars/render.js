@@ -46,4 +46,6 @@ const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.arg
   for (let k = 0; k < all.length; k++) { const d = all[k], x = (k % S) * 104, y = Math.floor(k / S) * 72; const b = path.join(OUT, d.id + '-b.webp'); sc.push({ input: await sharp(b).resize(64, 64).png().toBuffer(), left: x + 2, top: y + 4 }, { input: await sharp(b).resize(32, 32).png().toBuffer(), left: x + 68, top: y + 20 }); }
   await sharp({ create: { width: S * 104, height: Math.ceil(all.length / S) * 72, channels: 4, background: '#fbf8f2' } }).composite(sc).webp({ quality: 82 }).toFile(path.join(ROOT, 'claude', 'shared-chars-small.webp'));
   console.log(all.length + ' characters on the sheets');
+  // the face rule: nothing over the eyes, mouth and cheeks of what was drawn (warns; tools/shared-chars-test.js fails on it)
+  if (!process.argv.includes('--sheet-only')) { const r = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'facecheck.js'), ...(only ? [only.join(',')] : [])], { encoding: 'utf8' }); console.log((r.stdout || '').trim()); }
 })();
