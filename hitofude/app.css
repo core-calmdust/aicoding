@@ -1,10 +1,6 @@
 /* ひとふでライン — clean white pages, the theme colour on the bars (ref: the user's sample), rounded cards with soft shadows */
 :root{--r:22px;--sh:0 0 0 1px rgba(20,40,30,.04),0 1px 2px rgba(20,40,30,.06),0 10px 26px -10px rgba(20,40,30,.2);--sh2:0 10px 40px rgba(20,40,30,.16)}
 body[data-theme=leaf]{--bar:#33b35d;--bar2:#239a4b;--acc:#2fbf63;--acc2:#0f9448;--bg:#f3f7f4;--board:#ffffff;--card:#ffffff;--text:#1d2a22;--mute:#69786f;--soft:#e7f4eb;--line:#e2e6e3}
-body[data-theme=sakura]{--bar:#ec6f93;--bar2:#d3537a;--acc:#ef7396;--acc2:#c9346a;--bg:#fbf3f5;--board:#fff7f8;--card:#ffffff;--text:#3a2229;--mute:#86666f;--soft:#fbe6ec;--line:#f1e1e5}
-body[data-theme=ocean]{--bar:#3a7bd5;--bar2:#2860b5;--acc:#3a7bd5;--acc2:#1c3f9e;--bg:#f1f5fc;--board:#f5f8ff;--card:#ffffff;--text:#1b2540;--mute:#5e6b88;--soft:#e3ecfa;--line:#dfe6f3}
-body[data-theme=sumi]{--bar:#3b3431;--bar2:#1f1a18;--acc:#3b3431;--acc2:#c8432b;--bg:#ede6d8;--board:#f4eee2;--card:#fbf7ef;--text:#2a2320;--mute:#7a6d60;--soft:#e9e0cf;--line:#e0d5c2}
-body[data-theme=citrus]{--bar:#f08a18;--bar2:#d96a10;--acc:#f39a1e;--acc2:#e8481f;--bg:#fbf7ec;--board:#fffcf3;--card:#ffffff;--text:#3a2a12;--mute:#857358;--soft:#fdf0d8;--line:#eee6d0}
 body[data-theme=night]{--bar:#1d2333;--bar2:#151a27;--acc:#46d9ad;--acc2:#7c9dff;--bg:#0d1017;--board:#11141d;--card:#181d2a;--text:#e6ebf5;--mute:#8d97ad;--soft:#212839;--line:#2a3040;--sh:0 1px 2px rgba(0,0,0,.3),0 6px 22px rgba(0,0,0,.35)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text)}
@@ -55,7 +51,7 @@ html[lang=ja] .series,html[lang^=zh] .series,html[lang=ko] .series{text-transfor
 /* hero: the next stage, drawn live by a ghost pen */
 .hero{display:grid;grid-template-columns:minmax(220px,340px) 1fr;gap:28px;align-items:center;padding:22px;position:relative;overflow:hidden;isolation:isolate}
 .hero::before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(90% 120% at 0% 0%,var(--soft),transparent 62%),radial-gradient(60% 90% at 100% 100%,color-mix(in srgb,var(--acc) 9%,transparent),transparent 70%)}
-.hdemo{position:relative;aspect-ratio:1.08;border-radius:20px;background:var(--board);box-shadow:inset 0 0 0 1.5px var(--line),0 1px 0 rgba(255,255,255,.8),0 10px 28px -14px rgba(20,40,30,.35);overflow:hidden}
+.hdemo{--board:var(--hfb);--mute:#a3aec2;position:relative;aspect-ratio:1.08;border-radius:20px;background:var(--hfb);background-image:radial-gradient(ellipse 80% 70% at 50% 45%,rgba(255,255,255,.05),transparent 70%);box-shadow:inset 0 0 0 1.5px var(--line),0 1px 0 rgba(255,255,255,.8),0 10px 28px -14px rgba(20,40,30,.35);overflow:hidden}
 .hdemo::before{content:'';position:absolute;inset:0;background-image:radial-gradient(circle,color-mix(in srgb,var(--line) 85%,transparent) 1.1px,transparent 1.3px);background-size:22px 22px;opacity:.55;pointer-events:none}
 .hdemo canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 .hdemo-tag{position:absolute;top:10px;inset-inline-start:12px;font-family:'Jost',sans-serif;font-size:12px;font-weight:600;letter-spacing:.12em;color:var(--mute);background:color-mix(in srgb,var(--board) 85%,transparent);padding:2px 8px;border-radius:999px}
@@ -147,7 +143,11 @@ html[lang=ja] .series,html[lang^=zh] .series,html[lang=ko] .series{text-transfor
 @keyframes nextPulse{50%{box-shadow:0 0 0 3px var(--acc),0 0 0 11px color-mix(in srgb,var(--acc) 8%,transparent),var(--sh)}}
 
 /* ---------- play */
-#play{height:100svh;display:flex;flex-direction:column;background:var(--board)}
+/* the neon board (2026-12-02 ユーザー「もっとネオンっぽい感じがいい」): the board is a dark glass panel in the colour of the stage's
+   scene (--hfb, set by app.js; it changes as the game goes on); the bars keep the page's colours */
+body{--hfb:#0a1712}
+#play{height:100svh;display:flex;flex-direction:column;background:var(--hfb);transition:background-color .8s}
+.pboard{--board:var(--hfb);--text:#e8edf6;--mute:#a3aec2;--card:color-mix(in srgb,var(--hfb),#fff 9%);--line:rgba(255,255,255,.14)}
 .pbar{background-image:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 60%);flex:none;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;background:var(--bar);color:#fff;padding:max(8px,env(safe-area-inset-top)) 12px 10px;border-radius:0 0 22px 22px;box-shadow:0 4px 16px color-mix(in srgb,var(--bar) 30%,transparent)}
 .pb{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:#fff}.pb svg{width:24px;height:24px;stroke-width:2.4}
 .pb:active{background:rgba(255,255,255,.16)}
@@ -162,7 +162,7 @@ html[lang=ja] .series,html[lang^=zh] .series,html[lang=ko] .series{text-transfor
 .pboard{flex:1;position:relative;min-height:0;margin:6px 8px}
 /* the board's paper (2026-12-02 「一級品の芸術作品のような美しさ」): a fine grain and the faintest vignette — a still background, painted
    once, under the canvas (nothing is redrawn for it while drawing) */
-.pboard{background-image:radial-gradient(ellipse 95% 90% at 50% 42%,transparent 58%,color-mix(in srgb,var(--text) 5%,transparent)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .45 0 0 0 0 .42 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+.pboard{border-radius:22px;background-color:var(--hfb);transition:background-color .8s;background-image:radial-gradient(ellipse 75% 65% at 50% 44%,rgba(255,255,255,.045),transparent 70%),radial-gradient(ellipse 100% 95% at 50% 45%,transparent 58%,rgba(0,0,0,.3)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .45 0 0 0 0 .42 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
 #board{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
 .ptoast{position:absolute;left:50%;bottom:8px;transform:translate(-50%,8px);max-width:min(92%,560px);background:color-mix(in srgb,var(--text) 88%,transparent);color:var(--board);padding:9px 16px;border-radius:14px;font-weight:700;font-size:15px;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:5}
 .ptoast.on{opacity:1;transform:translate(-50%,0)}
@@ -234,10 +234,6 @@ html[lang=ja] .series,html[lang^=zh] .series,html[lang=ko] .series{text-transfor
 .sw{width:50px;height:30px;border-radius:999px;background:var(--line);position:relative;flex:none;transition:background .2s}
 .sw i{position:absolute;top:3px;inset-inline-start:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:inset-inline-start .2s}
 .sw.on{background:var(--acc)}.sw.on i{inset-inline-start:23px}
-.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
-.th{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border-radius:14px;box-shadow:inset 0 0 0 1.5px var(--line);font-size:14px;font-weight:700}
-.th canvas{width:100%;aspect-ratio:1.5;border-radius:10px;display:block}
-.th.on{box-shadow:inset 0 0 0 3px var(--acc)}
 /* language: one row (言語 … 日本語 ›) that opens the list (the portal's style, in this game's colours) */
 .lrow{width:100%;text-align:start}
 .lrow .lval{display:inline-flex;align-items:center;gap:2px;min-width:0;color:var(--mute);font-weight:700}
@@ -282,7 +278,7 @@ body[data-theme=night] .rtabs button.on{color:#0d1017}
 
 /* ---------- the rule course's dialog (rules.js; the view's own rules are at the end of this file) */
 .hb-cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;border-radius:14px}
-:root{--rt-go-bg:linear-gradient(180deg,#5fd98a,#2fbf63);--rt-go-ink:#fff}
+body{--rt-go-bg:linear-gradient(180deg,color-mix(in srgb,var(--acc),#fff 22%),var(--acc));--rt-go-ink:#fff}
 
 /* ---------- phones */
 @media (max-width:760px){
@@ -524,7 +520,6 @@ svg.coin{stroke:none;flex:none}
 .tabs button.on{color:#fff}
 body[data-theme=night] .tabs button.on{color:#0d1017}
 .tabpill{top:6px;bottom:6px;border-radius:15px;background:var(--acc);box-shadow:0 3px 10px color-mix(in srgb,var(--acc) 40%,transparent)}
-body[data-theme=sumi] .tabpill{background:var(--bar)}
 @media (max-width:760px){
   :root{--tbH:calc(64px + env(safe-area-inset-bottom))}
   .hwrap{padding-bottom:calc(var(--tbH) + 20px)}
@@ -854,7 +849,7 @@ button.rtag.vhelp{cursor:pointer;border:0}
 .vtut .vth{display:flex;align-items:center;gap:12px}.vtut .vth .vic{position:static;width:44px;height:44px;box-shadow:0 3px 10px rgba(0,0,0,.18)}.vtut .vth .vic svg{width:24px;height:24px}
 .vtut .vth small{display:block;color:var(--mute);font-size:12.5px;font-weight:700;letter-spacing:.06em}.vtut .vth b{font-size:20px;font-weight:900}
 .vtl{margin:12px 0 10px;font-size:15px;line-height:1.6}
-.vtb{position:relative;height:min(240px,34vh);border-radius:16px;background:var(--board);box-shadow:inset 0 0 0 1.5px var(--line)}
+.vtb{position:relative;height:min(240px,34vh);border-radius:16px;background:#0b0d1c;box-shadow:inset 0 0 0 1.5px var(--line)}
 .vtb canvas{position:absolute;inset:0;width:100%;height:100%}
 .vtm{margin:10px 0 0;text-align:center;font-weight:700;color:var(--mute);min-height:1.5em}.vtm.ok{color:var(--acc2)}.vtm.ng{color:#e0663c}
 /* ---- 2026-12-02 ポータルの手直し（まいにち数独の基準）
@@ -898,7 +893,7 @@ button.rtag.vhelp{cursor:pointer;border:0}
 .rw .modal.rmodal{width:min(1100px,100%);height:min(740px,calc(100svh - 32px));max-height:none;padding:0;overflow:hidden;display:flex;border-radius:28px;background:var(--card)}
 #rulesBody{flex:1;min-width:0;display:flex}
 .hfr{--pad:clamp(22px,3vw,40px);flex:1;min-width:0;min-height:0;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"stage top" "stage copy" "stage nav";position:relative}
-.hfr-stage{grid-area:stage;position:relative;min-height:0;container-type:size;display:grid;place-items:center;background:var(--board);background-image:radial-gradient(ellipse 85% 75% at 50% 45%,color-mix(in srgb,var(--acc) 7%,transparent),transparent 70%),radial-gradient(ellipse 100% 100% at 50% 50%,transparent 62%,color-mix(in srgb,var(--text) 6%,transparent)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .45 0 0 0 0 .42 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");border-inline-end:1px solid var(--line)}
+.hfr-stage{grid-area:stage;position:relative;min-height:0;container-type:size;display:grid;place-items:center;--board:var(--hfb);--text:#e8edf6;--mute:#a3aec2;--line:rgba(255,255,255,.14);--card:color-mix(in srgb,var(--hfb),#fff 9%);background:var(--hfb);background-image:radial-gradient(ellipse 85% 75% at 50% 45%,color-mix(in srgb,var(--acc) 9%,transparent),transparent 70%),radial-gradient(ellipse 100% 100% at 50% 50%,transparent 62%,rgba(0,0,0,.3)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .45 0 0 0 0 .42 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");border-inline-end:1px solid var(--line)}
 .hfr-board{position:relative;width:min(100cqw - 64px,100cqh - 112px,620px);aspect-ratio:1;touch-action:none;user-select:none;-webkit-user-select:none}
 .hfr-board .hb-cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;background:transparent}
 .hfr-ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}

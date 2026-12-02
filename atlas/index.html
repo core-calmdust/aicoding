@@ -149,7 +149,7 @@ if (/^#[a-z]+\/[a-z0-9-]+/.test(location.hash) && !/^#museum\//.test(location.ha
 <script src="npc/roster.js?v=27"></script>
 <script src="art.js?v=25"></script>
 <script src="skins.js?v=30"></script>
-<script src="../shared/atlas-updates.js?v=73"></script>
+<script src="../shared/atlas-updates.js?v=74"></script>
 <script src="../shared/atlas.js?v=20261203sc2hf1mu"></script>
 <script src="../shared/atlas-firebase-config.js?v=ac1"></script>
 <script src="../shared/atlas-account.js?v=20261109ac2as1mu"></script>
@@ -267,6 +267,21 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
 <script src="museum/mu-games.js?v=3"></script>
 <script src="app.js?v=550"></script>
 <script src="../shared/praline-badge.js?v=9" data-portal defer></script>
+<script>/* (2026-12-02 user: after the phone reloaded the tab — low memory — the home came up broken, 「56 GAMES」 from a day before)
+   a page come back old (the browser's own copy of an earlier day) asks the server once for the page and, when its files' ?v differ
+   from the ones here, loads it again — once per newer page (sessionStorage), and not while a game is open (#<game>/…) */
+addEventListener('load', () => setTimeout(() => {
+  if (!navigator.onLine || !window.fetch) return;
+  fetch(location.pathname, { cache: 'no-cache', credentials: 'same-origin' }).then(r => r.ok ? r.text() : '').then(t => {
+    if (!t) return;
+    const mine = {}; document.querySelectorAll('script[src], link[rel=stylesheet][href]').forEach(e => { const u = e.getAttribute('src') || e.getAttribute('href'); const m = /^([^?#]+)\?v=([^&#]+)/.exec(u || ''); if (m) mine[m[1]] = m[2]; });
+    const rx = /<(?:script|link)\b[^>]*?\b(?:src|href)="([^"?#]+)\?v=([^"&#]+)"/g; let m, odd = '';
+    while ((m = rx.exec(t))) if (mine[m[1]] != null && mine[m[1]] !== m[2]) { odd = m[1] + '?v=' + m[2]; break; }
+    if (!odd || /^#[a-z]+\/[a-z0-9-]+/.test(location.hash)) return;
+    try { if (sessionStorage.getItem('atlas-stale') === odd) return; sessionStorage.setItem('atlas-stale', odd); } catch (e) { return; }
+    location.reload();
+  }).catch(() => {});
+}, 1500), { once: true });</script>
 <script>/* the portal's offline cache (sw.js) */ if ('serviceWorker' in navigator) addEventListener('load', () => setTimeout(() => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => { if (r.active) r.active.postMessage({ type: 'warm', urls: performance.getEntriesByType('resource').map(x => x.name).filter(u => u.startsWith(location.origin) && /[?&]v=/.test(u)) }); }).catch(() => {}), 3000), { once: true });</script>
 </body>
 </html>
