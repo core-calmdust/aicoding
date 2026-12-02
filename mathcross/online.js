@@ -2,10 +2,12 @@
    Uses ../sudoku/firebase-config.js. Data lives under mx/ (rules: sudoku/database.rules.json, the "mx" node):
      mx/d/<YYYY-MM-DD>/<e|m|h>/<uid> = { n: name ≤ 12, i: icon 0..999, t: ranked time ms (time + 30 s per hint), h: hints }  (write once)
      mx/s/<uid> = { n, i, s: stars in the stage book (0..600) }
+     mx/sync/<uid> = { d: this game's save as JSON, t } (Google sign-in, owner only)
    Until the rules are published the writes are refused: everything here turns that into { off: true } and the page shows
    "rankings are being prepared" — nothing breaks. ?mock=1 uses an in-browser mock (localStorage) with a few rivals. */
 (function () {
 'use strict';
+window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.indexOf('@'); if (i < 1) return e; const l = e.slice(0, i); return (l.length <= 2 ? l[0] : l.slice(0, 2)) + '***' + e.slice(i); });   // the linked account, partly hidden
 const CFG = window.FIREBASE_CONFIG || null;
 const MOCK = /[?&]mock=1/.test(location.search);
 const FB_VER = '10.12.2';
@@ -52,6 +54,8 @@ async function init() {
     if (window.OnlineSec) await OnlineSec.appCheck(firebase.app(), window.FIREBASE_APPCHECK_SITE_KEY, FB_VER);
     const auth = firebase.auth();
     const cur = await within(new Promise(res => { const off = auth.onAuthStateChanged(u => { off(); res(u); }); }), 8000, 'auth').catch(() => auth.currentUser);
+    // getRedirectResult can stall on some mobile browsers — don't let it block the rankings (the Google sign-in's redirect fallback)
+    try { await within(auth.getRedirectResult(), 3000, 'redirect'); } catch (e) {}
     const u = auth.currentUser || cur || (await within(auth.signInAnonymously(), 10000, 'signin')).user;
     uid = u.uid; db = firebaseDB(); return uid;
   })();
@@ -65,6 +69,7 @@ async function guard(fn) { try { return await fn(); } catch (e) { return { off: 
 window.MathCrossOnline = {
   get available() { return !!CFG || MOCK; },
   mock: MOCK,
+  init,
   // first clear of the day counts (write once); returns { ok } or { off }
   submitDaily: (date, lv, v) => guard(async () => {
     await init(); const path = `mx/d/${date}/${lv}/${uid}`;
@@ -79,5 +84,30 @@ window.MathCrossOnline = {
   topMonth: (ym, n = 50) => guard(async () => { await init(); return { list: await db.top(`mx/m/${ym}`, 's', n, false), uid }; }),
   myMonth: ym => guard(async () => { await init(); const me = await db.get(`mx/m/${ym}/${uid}`); if (!me) return { me: null }; return { me, rank: 1 + await db.better(`mx/m/${ym}`, 's', me.s, false) }; }),
   topStars: (n = 50) => guard(async () => { await init(); return { list: await db.top('mx/s', 's', n, false), uid }; }),
+  /* Google sign-in and cloud sync (2026-12-03, like まいにち数独): the same Firebase project and the same sign-in as まいにち数独
+     (one Google sign-in on this site serves both). This game's save goes to mx/sync/<uid> = { d: JSON ≤ 400 kB, t }. */
+  account() { if (MOCK) return null; try { const u = firebase.auth().currentUser; return u && !u.isAnonymous ? { email: maskMail(u.email), name: u.displayName || '' } : null; } catch (e) { return null; } },
+  // upgrades the anonymous account when possible; when the Google account already exists, this player's anonymous ranking
+  // entries (paths) are removed and the existing account is used
+  async google(paths) {
+    if (MOCK) throw new Error('mock');
+    await init();
+    const auth = firebase.auth(), prov = new firebase.auth.GoogleAuthProvider();
+    prov.setCustomParameters({ prompt: 'select_account' });
+    const u = auth.currentUser;
+    try { const r = u && u.isAnonymous ? await u.linkWithPopup(prov) : await auth.signInWithPopup(prov); uid = r.user.uid; return { uid, linked: true }; }
+    catch (e) {
+      if (e.code === 'auth/credential-already-in-use' || e.code === 'auth/email-already-in-use') {
+        const cred = e.credential || firebase.auth.GoogleAuthProvider.credentialFromError(e);
+        await Promise.all((paths || []).map(p => db.set(p + '/' + uid, null).catch(() => {})));
+        const r = await auth.signInWithCredential(cred); uid = r.user.uid; return { uid, linked: false };
+      }
+      if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') { await (u && u.isAnonymous ? u.linkWithRedirect(prov) : auth.signInWithRedirect(prov)); }
+      throw e;
+    }
+  },
+  async logout() { if (MOCK) return; await firebase.auth().signOut(); ready = null; uid = null; await init(); },
+  async pull() { await init(); return db.get('mx/sync/' + uid); },
+  async push(d) { await init(); return db.set('mx/sync/' + uid, { d, t: Date.now() }); },
 };
 })();

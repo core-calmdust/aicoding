@@ -13,9 +13,9 @@ const S = Object.assign({ set: {}, dl: {}, free: { diff: 'easy', shape: 'auto' }
 S.set = Object.assign({ input: 'key', slots: true, mist: true, eqok: true, same: true, snd: true, vib: true, bgm: true, skin: 'paper', lang: null }, S.set);
 // v7: typing digits is the default way in (the number tiles become a setting); older saves move over once
 if (!S.set.v7) { S.set.v7 = 1; S.set.input = 'key'; if (S.set.slots == null) S.set.slots = true; }
-const save = () => W(KEY, S);
+const save = () => { S.mt = Date.now(); W(KEY, S); schedPush(); };   // (S.mt: which side is newer when the cloud copy is merged)
 const PZ = J(PZK) || {};   // 'chapter:i' → stars
-const savePz = () => W(PZK, PZ);
+const savePz = () => { W(PZK, PZ); save(); };
 
 /* ---------- language ---------- */
 function detect() {
@@ -124,14 +124,21 @@ const SFX = (() => {
   };
   addEventListener('pointerdown', wake, true); addEventListener('touchend', wake, true); addEventListener('keydown', wake, true);
   const BELL = [[1, 1], [2.01, .35], [3.98, .12], [5.4, .05]];
+  const MX_LADDER = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24].map(k => 523.25 * Math.pow(2, k / 12));   // C5 D E G A C6 D E G A C7
   return {
     tap: () => knock(700, .035),
     put: () => knock(520, .05),
     lift: () => { knock(900, .03); voice(880, { dur: .08, vol: .015, glide: 1.4 }); },
     land: () => { knock(440, .07); voice(1760, { dur: .06, vol: .012, type: 'triangle' }); },
     eq: () => voice(988, { dur: .5, vol: .05, parts: BELL }),
-    // an equation coming true: a two-note bell that climbs with the combo (a major pentatonic)
-    eqc: n => { const sc = [523.3, 587.3, 659.3, 784, 880, 1046.5, 1174.7]; const f = sc[Math.min(6, n)]; voice(f, { dur: .55, vol: .045, parts: BELL }); voice(f * 1.5, { dur: .6, vol: .03, parts: BELL, d: .07 }); },
+    // an equation coming true: a two-note bell that climbs with the combo (a major pentatonic). (2026-12-03 ユーザー「連続正解の音程を
+    // もっと高いところまで」) The ladder now runs two octaves, C5 → C7 (11 steps; it used to stop at D6 on the 7th). Up high the bell
+    // gets softer and rounder so the top stays sweet: the volume tapers, the shimmer partial drops out and the lowpass closes a little.
+    eqc: n => {
+      const i = Math.max(0, Math.min(MX_LADDER.length - 1, n)), f = MX_LADDER[i], hi = Math.max(0, i - 5) / 5;   // 0 … 1 over the top octave
+      const parts = hi > 0 ? BELL.slice(0, 3) : BELL, lp = 6000 - hi * 1800, v = 1 - hi * .3;
+      voice(f, { dur: .55 + hi * .15, vol: .045 * v, parts, lp }); voice(f * 1.5, { dur: .6 + hi * .15, vol: .03 * v * (1 - hi * .35), parts, lp, d: .07 });
+    },
     no: () => voice(220, { dur: .22, vol: .045, type: 'triangle', glide: .8, lp: 1200 }),
     pen: () => { const c = ac(); if (!c) return; for (let k = 0; k < 10; k++) knock(1800 + k * 90, .006, k * .05); },
     stamp: () => { knock(180, .16); voice(90, { dur: .35, vol: .09, glide: .6, lp: 500 }); },
@@ -258,7 +265,7 @@ const scoreRef = P => Math.round((20 + P.meta.blanks * ({ easy: 7, normal: 10, h
 function dailyStreak(ds) {   // the common daily record ('aicoding-mathcross-daily': days, streak, best, last) — today's puzzles only
   const D = J(DLK) || { days: {}, streak: 0, best: 0 }; if (D.days[ds]) return;
   const y = ymd(new Date(Date.parse(ds + 'T00:00:00') - 864e5));
-  D.streak = D.last === y ? (D.streak || 0) + 1 : 1; D.best = Math.max(D.best || 0, D.streak); D.days[ds] = 1; D.last = ds; W(DLK, D);
+  D.streak = D.last === y ? (D.streak || 0) + 1 : 1; D.best = Math.max(D.best || 0, D.streak); D.days[ds] = 1; D.last = ds; W(DLK, D); schedPush();
 }
 const streakNow = () => { const D = J(DLK); if (!D || !D.last) return 0; const y = ymd(new Date(Date.now() - 864e5)); return D.last === today() || D.last === y ? D.streak : 0; };
 function playerName() {
@@ -376,10 +383,9 @@ function renderHome() {
   $('#dailyCard').innerHTML = `${RS ? '' : `<div class="offer"><span>${esc(t('firstTime'))}</span><button class="btn" id="hRules" type="button">${esc(t('seeRules'))}</button></div>`}
     <div class="dhead"><h2>${SVG.cal}${esc(t('dailyH'))}</h2></div>
     <div class="dsub"><b>${esc(dateLabel(ds))}</b><span class="chip fire">🔥 ${st ? esc(t('streak', { n: st })) : esc(t('startToday'))}</span></div>
-    <div class="lvrow big">${['e', 'm', 'h'].map(lv => { const r = D[lv]; return `<button class="lv ${lv}${r ? ' done' : ''}${lv === nextLv ? ' next' : ''}" type="button" data-lv="${lv}">${medal(MED[lv], !!r)}<b>${esc(t('lv.' + lv))}</b><small>${r ? esc(fmtT(r.t)) : esc(t('lvs.' + lv))}</small>${r && r.sc ? `<em class="lsc">+${M.fmtN(r.sc)}</em>` : ''}${r ? '<span class="tick">✓</span>' : ''}</button>`; }).join('')}</div>
-    ${all ? '' : `<button class="btn pri hero-go" id="hGo" type="button">${SVG.play}${esc(t('lv.' + nextLv))} ${esc(t('start'))}</button>`}
+    <div class="lvrow big">${['e', 'm', 'h'].map(lv => { const r = D[lv]; return `<button class="lv ${lv}${r ? ' done' : ''}${lv === nextLv ? ' next' : ''}" type="button" data-lv="${lv}">${medal(MED[lv], !!r)}<b>${esc(t('lv.' + lv))}</b><small>${r ? esc(fmtT(r.t)) : esc(t('lvs.' + lv))}</small>${r && r.sc ? `<em class="lsc">+${M.fmtN(r.sc)}</em>` : ''}${r ? '<span class="tick">✓</span>' : ''}${lv === nextLv ? `<span class="go">${SVG.play}${esc(t('start'))}</span>` : ''}</button>`; }).join('')}</div>
     <div class="lbl">${esc(t('boards'))}</div><div class="boards" id="boards">${['e', 'm', 'h'].map(lv => boardRow(ds, lv)).join('')}</div>
-    <p class="note">${esc(t('dailyNote'))}</p>`;
+    <p class="note dnote">${esc(t('dailyNote'))}</p>`;
   loadBoards(ds);
   // ---- デイリー: ranking + almost there + buttons
   $('#dailyMore').innerHTML = `<div class="mhead"><h3>${SVG.trophy}${esc(t('todayRank'))}</h3><div class="seg sm" id="rkSeg">${['e', 'm', 'h'].map(l => `<button type="button" data-l="${l}" class="${l === rkLv ? 'on' : ''}">${esc(t('lv.' + l))}</button>`).join('')}</div></div>
@@ -391,7 +397,7 @@ function renderHome() {
   const [nc, ni] = nextStage(), CH = PL.CHAPTERS[nc], cs = chStars(nc);
   const chCard = c => { const ch = PL.CHAPTERS[c], o = chOpen(c), x = chStars(c); return `<button class="chb art${o ? '' : ' lock'}" type="button" data-ch="${c}" style="--cc:${ch.color}">${chArt(ch.id)}<span class="cbadge">${o ? c + 1 : '🔒'}</span><span class="cn">${esc(t('ch.' + ch.id))}</span><span class="ctag">${esc(DIFF_NAME(ch.diff))}</span><span class="cs">★ ${x.stars}/${PL.PER * 3}<em>${x.clear}/${PL.PER}</em></span><span class="cp"><i style="width:${x.clear / PL.PER * 100}%"></i></span></button>`; };
   const GRP = [['grpEasy', [0, 1]], ['grpNormal', [2, 3]], ['grpHard', [4, 5]], ['grpTop', [6, 7]]];
-  $('#stageCard').innerHTML = `<h2>${SVG.book}${esc(t('stages'))}</h2><p class="sub">${esc(t('stagesSub', { n: PL.CHAPTERS.length * PL.PER }))}<span class="chip">★ ${totalStars()}</span></p>
+  $('#stageCard').innerHTML = `<h2>${SVG.book}${esc(t('stages'))}</h2><p class="sub">${esc(t('stagesSub', { n: PL.CHAPTERS.length * PL.PER }))}<span class="chip">★ ${totalStars()}</span></p>${ovProg(PL.CHAPTERS.reduce((a, _, c) => a + chStars(c).clear, 0), PL.CHAPTERS.length * PL.PER)}
     <div class="chbar banner">${chArt(CH.id, 'big')}<div class="bnr"><span class="ci">${nc + 1}</span><div style="flex:1;min-width:0"><b>${esc(t('ch.' + CH.id))}</b><small>${esc(t('chd.' + CH.id))}</small><div class="prog"><i style="width:${cs.clear / PL.PER * 100}%"></i></div></div></div></div>
     <div class="row" style="margin:0 0 12px"><button class="btn pri wide" id="hCont" type="button">${SVG.play}${esc(t('stageN', { c: nc + 1, n: ni + 1 }))}</button></div>
     ${GRP.map(([k, cs2]) => { const cl = cs2.reduce((a, c) => a + chStars(c).clear, 0); return `<div class="cgrp"><b>${esc(t(k))}</b><span>${cl}/${cs2.length * PL.PER}</span></div><div class="chgrid">${cs2.map(chCard).join('')}</div>`; }).join('')}
@@ -420,14 +426,13 @@ function renderHome() {
   // ---- 記録
   $('#recCard').innerHTML = recHtml();
   $('#achCard').innerHTML = achSummary();
-  $('#meCard').innerHTML = `<h2>${TAB_ICO.me}${esc(t('tab.me'))}</h2><div class="megrid">${[['gacha', '<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="M6 9h12M8 21h8l-1-6H9z"/></svg>', t('gacha')], ['zk', '<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>', window.SharedCharsI18n ? SharedCharsI18n.t('sk.dress', lang) : t('zukan')], ['ach', '<svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM10 13h4v3h-4zM8 18h8"/></svg>', t('ach')], ['rank', SVG.trophy, t('ranking')], ['title', '<svg viewBox="0 0 24 24"><path d="M4 7h16v10H4z"/><path d="M8 11h8"/></svg>', t('tt.label')], ['rules', TAB_ICO.book, t('rules')], ['set', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>', t('settings')], ['atlas', '<svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>', t('series')]].map(([k, ic, lb]) => `<button type="button" data-me="${k}">${ic}<span>${esc(lb)}</span>${k === 'ach' ? '<i class="achn"></i>' : ''}${k === 'gacha' && M.freeTen() ? '<i class="gdot"></i>' : ''}</button>`).join('')}</div>`;
+  $('#meCard').innerHTML = `<h2>${TAB_ICO.me}${esc(t('tab.me'))}</h2><div class="megrid">${[['gacha', '<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="M6 9h12M8 21h8l-1-6H9z"/></svg>', t('gacha')], ['zk', '<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>', window.SharedCharsI18n ? SharedCharsI18n.t('sk.dress', lang) : t('zukan')], ['ach', '<svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM10 13h4v3h-4zM8 18h8"/></svg>', t('ach')], ['rank', SVG.trophy, t('ranking')], ['title', '<svg viewBox="0 0 24 24"><path d="M4 7h16v10H4z"/><path d="M8 11h8"/></svg>', t('tt.label')], ['rules', TAB_ICO.book, t('rules')], ['set', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>', t('settings')], ['atlas', '<svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>', t('series')]].map(([k, ic, lb]) => `<button type="button" data-me="${k}">${ic}<span>${esc(lb)}</span>${k === 'ach' ? '<i class="achn"></i>' : ''}${k === 'gacha' && M.freeTen() ? '<i class="gdot"></i>' : ''}</button>`).join('')}</div>${syncBox('me')}`;
   renderCal();
   M.refreshDots();
   // events
   document.querySelectorAll('#htabs button').forEach(b => b.onclick = () => { homeTab = b.dataset.p; $('#home').dataset.mt = homeTab; SFX.tap(); document.querySelectorAll('#htabs button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.hpanel').forEach(p => p.classList.toggle('on', p.dataset.p === homeTab)); if (isPhone()) scrollTo({ top: 0 }); });
   $('#home').dataset.mt = homeTab; placeHome();
   document.querySelectorAll('#dailyCard .lv').forEach(b => b.onclick = () => startDaily(ds, b.dataset.lv));
-  const hg = $('#hGo'); if (hg) hg.onclick = () => startDaily(ds, nextLv);
   const hr = $('#hRules'); if (hr) hr.onclick = openRules;
   document.querySelectorAll('#rkSeg button').forEach(b => b.onclick = () => { rkLv = b.dataset.l; SFX.tap(); document.querySelectorAll('#rkSeg button').forEach(x => x.classList.toggle('on', x === b)); loadRkMini(ds); });
   $('#dmAch').onclick = () => M.openAch('daily'); $('#dmRank').onclick = () => openRank(ds, rkLv); $('#dmRules').onclick = openRules;
@@ -442,6 +447,7 @@ function renderHome() {
   $('#taGo').onclick = startTA;
   const rr = $('#recRank'); if (rr) rr.onclick = () => openRank(ds);
   document.querySelectorAll('#achCard [data-tt]').forEach(b => b.onclick = M.openTitles);
+  wireSync($('#syncMe'));
   document.querySelectorAll('#meCard [data-me]').forEach(b => b.onclick = () => { const k = b.dataset.me; SFX.tap(); if (k === 'rank') openRank(ds); else if (k === 'rules') openRules(); else if (k === 'set') openSettings(); else if (k === 'gacha') M.openGacha(); else if (k === 'zk') M.openZukan(); else if (k === 'ach') M.openAch(); else if (k === 'title') M.openTitles(); else location.href = $('.top a.home').href; });
 }
 /* phones (2026-12-02 ユーザー「カレンダーとかをマイページに」, like まいにち数独): the profile band shows only on the マイページ tab, and
@@ -567,6 +573,7 @@ function openSettings() {
     ${row('slots', 'setSlots')}${row('mist', 'setMist')}${row('eqok', 'setEqok')}${row('same', 'setSame')}${row('snd', 'sound')}${navigator.vibrate ? row('vib', 'vibe') : ''}${BGM.has ? row('bgm', 'bgmL') : ''}
     <div class="setrow"><span>${esc(t('skin'))}</span><div class="seg" style="margin:0;flex:none"><button type="button" data-sk="paper" class="${S.set.skin !== 'night' ? 'on' : ''}">${esc(t('paper'))}</button><button type="button" data-sk="night" class="${S.set.skin === 'night' ? 'on' : ''}">${esc(t('night'))}</button></div></div>
     ${window.SharedSkins ? `<div class="setrow"><span>${esc(SharedCharsI18n.t('sk.tab.sk', lang))}</span><button type="button" class="btn sm" id="sskPick">${esc(SharedCharsI18n.t('sk.picker', lang))}</button></div>` : ''}
+    ${syncBox('set')}
     <div class="setrow" style="border:0;padding-bottom:0"><span>${esc(t('rankName'))}</span></div><div class="namein"><input id="nmIn" maxlength="12" value="${esc(playerName())}" placeholder="${esc(t('namePh'))}"><button class="btn" type="button" id="nmOk">${esc(t('ok'))}</button></div><p class="note">${esc(t('nameNote'))}</p>
     <button type="button" class="setrow lrow" id="mLang" aria-haspopup="dialog"><span>${esc(t('language'))}</span><span class="lval"><b lang="${lang}">${LANG_NAME[lang]}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
   </div><div class="df"><button class="btn pri" type="button" data-x>${esc(t('close'))}</button></div>`, '', () => { renderHome(); if (G) { G.redraw(); } });
@@ -576,6 +583,7 @@ function openSettings() {
   d.querySelectorAll('[data-sk]').forEach(b => b.onclick = () => { S.set.skin = b.dataset.sk; save(); document.documentElement.dataset.skin = S.set.skin; applyTod(); d.querySelectorAll('[data-sk]').forEach(x => x.classList.toggle('on', x === b)); });
   $('#mLang').onclick = () => { SFX.tap(); langPick(l => { lang = l; S.set.lang = lang; save(); applyLang(); closeDlg(); openSettings(); }); };
   const skp = $('#sskPick'); if (skp) skp.onclick = () => { closeDlg(); setTimeout(M.openSkinPicker, 60); };
+  wireSync($('#syncBox'));
   $('#nmOk').onclick = () => { const v = $('#nmIn').value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); if (v) { S.name = v; save(); toast(t('saved')); M.welcomeGift(v); } };
 }
 
@@ -632,10 +640,12 @@ function openStages(c0, page) {
 
 /* ---------- 変わり種 (2026-12-02): cards like まいにち数独's variant collections; the rule is explained the first time ---------- */
 const VBADGE = { muldiv: '×÷', palette: '①②', sameans: '=N', opblank: '?', prime: 'p', big3: '999', holes: '◯', timed: '⏱' };
+/* the whole book's progress under a card's title (まいにち数独's collections show 「0 / 1000」 with a bar) */
+const ovProg = (n, of) => `<div class="ovp"><span class="bar"><i style="width:${of ? n / of * 100 : 0}%"></i></span><b>${n}<small> / ${of}</small></b></div>`;
 function renderVar() {
   const box = $('#varCard'); if (!box) return;
   const tot = V.LIST.reduce((a, v) => a + varN(v.id), 0), done = V.LIST.reduce((a, v) => a + varDone(v.id), 0), seen = S.vseen || {};
-  box.innerHTML = `<h2>${TAB_ICO.var}${esc(t('varH'))}</h2><p class="sub">${esc(t('varSub', { k: V.LIST.length, n: tot }))}<span class="chip">✓ ${done}/${tot}</span></p>
+  box.innerHTML = `<h2>${TAB_ICO.var}${esc(t('varH'))}</h2><p class="sub">${esc(t('varSub', { k: V.LIST.length, n: tot }))}</p>${ovProg(done, tot)}
     <div class="vgrid">${V.LIST.map(v => { const n = varN(v.id), d = varDone(v.id), smp = VIDX && VIDX[v.id] ? E.decode(VIDX[v.id].s.c).shape : E.SHAPES.ring[0]; return `<button type="button" class="vcard" data-v="${v.id}" style="--cc:${v.color}"><span class="vth">${shapeSvg(smp, 64)}<i class="vbg">${esc(VBADGE[v.id])}</i>${seen[v.id] ? '' : `<em class="vnew">${esc(t('varNew'))}</em>`}</span><b>${esc(t('vn.' + v.id))}</b><small>${esc(t('vd.' + v.id))}</small><span class="vp"><span class="bar"><i style="width:${d / n * 100}%"></i></span><span>${d}/${n}</span></span></button>`; }).join('')}</div>`;
   box.querySelectorAll('.vcard').forEach(b => b.onclick = () => { SFX.tap(); openVariant(b.dataset.v); });
   if (!VIDX) loadVIdx().then(renderVar).catch(() => {});
@@ -1168,6 +1178,90 @@ function openRules() { if (window.MathCrossRules) window.MathCrossRules.open(); 
 window.MathCrossApp = { E, t, esc, glyph, Board, SFX, buzz, dialog, closeDlg, renderHome, startDaily, startStage, today, RSK, LITE,
   lang: () => lang, setTour: v => { tourOn = !!v; }, tourOn: () => tourOn };
 
+/* ---------- Google sign-in + cloud sync (2026-12-03, like まいにち数独) ----------
+   One Google sign-in on this site serves まいにち数独 and this game (the same Firebase project). This game's own save — S, the stage
+   stars (PZ), the daily streak and "rules seen" — goes to mx/sync/<uid>; coins and characters live in まいにち数独's save (the
+   ledger), which まいにち数独 syncs itself. Merging keeps the best of both sides, so nothing earned on either device is lost
+   and a reward claimed on one device is not paid again on the other. */
+const GICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.4-1 7.2-2.7l-3.5-2.7c-1 .7-2.2 1-3.7 1-2.9 0-5.3-1.9-6.2-4.5H2.2v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.2a11 11 0 0 0 0 9.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3 .6 4.2 1.6l3.1-3.1A11 11 0 0 0 2.2 7.1l3.6 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg>';
+var pushT = 0, syncing = false;
+function syncable() { return !!(ON && ON.available && !ON.mock && ON.account); }
+function acct() { try { return syncable() ? ON.account() : null; } catch (e) { return null; } }
+function schedPush() { if (syncing || !acct()) return; clearTimeout(pushT); pushT = setTimeout(pushNow, 4000); }
+function blob() { return JSON.stringify({ v: 1, S, PZ, DL: J(DLK), RS: localStorage.getItem(RSK) === '1' ? 1 : 0 }); }
+async function pushNow() { clearTimeout(pushT); if (!acct()) return; try { await ON.push(blob()); } catch (e) {} }
+function mergeSave(L, C) {   // L: this device, C: the cloud copy → the merged save
+  const mx = (a, b) => Math.max(+a || 0, +b || 0), mn = (a, b) => !a ? b : !b ? a : Math.min(a, b);
+  const maxMap = (a, b) => { const o = Object.assign({}, a || {}); for (const k in (b || {})) o[k] = typeof b[k] === 'number' ? mx(o[k], b[k]) : (o[k] ?? b[k]); return o; };
+  const newer = (C.S.mt || 0) > (L.S.mt || 0), A = JSON.parse(JSON.stringify(newer ? C.S : L.S)), B = newer ? L.S : C.S;
+  A.set = L.S.set;   // settings stay per device (skin, input, sound)
+  A.dl = A.dl || {}; for (const d in (B.dl || {})) { const a = A.dl[d] = A.dl[d] || {}; for (const lv in B.dl[d]) { const x = a[lv], y = B.dl[d][lv]; if (!x) a[lv] = y; else if (y && y.t < x.t && !y.late) a[lv] = Object.assign({}, x, { t: y.t }); } }
+  for (const k of ['psc', 'claim', 'ach', 'st']) A[k] = maxMap(A[k], B[k]);
+  A.st.fast = maxMap((A.st || {}).fast, (B.st || {}).fast);
+  A.rk = Object.assign({}, B.rk || {}, A.rk || {});
+  A.vseen = Object.assign({}, B.vseen || {}, A.vseen || {});
+  A.cur = Object.assign({}, B.cur || {}, A.cur || {});
+  A.best = A.best || {}; for (const k in (B.best || {})) A.best[k] = mn(A.best[k], B.best[k]);
+  A.ta = A.ta || {}; A.ta.best = mn(A.ta.best, (B.ta || {}).best);
+  { const a = A.login || {}, b = B.login || {}; A.login = (b.n || 0) > (a.n || 0) || ((b.n || 0) === (a.n || 0) && (b.last || '') > (a.last || '')) ? b : a; }
+  { const a = A.sc || { tot: 0, m: {} }, b = B.sc || { tot: 0, m: {} }; A.sc = { tot: mx(a.tot, b.tot), m: maxMap(a.m, b.m) }; }
+  for (const k of ['pulls', 'coinsAll', 'nFree']) A[k] = mx(A[k], B[k]);
+  for (const k of ['gift', 'migSeen', 'mxcMoved', 'rkRetired']) if (B[k] && !A[k]) A[k] = B[k];
+  if (window.AtlasGachaEcon && AtlasGachaEcon.free10) { const f = AtlasGachaEcon.free10.merge(A, B); if (f) A.f10 = f; } else if (B.f10 && !A.f10) A.f10 = B.f10;
+  if (!A.name && B.name) A.name = B.name;
+  const P = maxMap(L.PZ, C.PZ);
+  const dl = L.DL || null, dc = C.DL || null; let D = dl || dc;
+  if (dl && dc) { D = (dc.last || '') > (dl.last || '') || (dc.last === dl.last && (dc.streak || 0) > (dl.streak || 0)) ? Object.assign({}, dc) : Object.assign({}, dl); D.days = Object.assign({}, dl.days || {}, dc.days || {}); D.best = mx(dl.best, dc.best); }
+  return { S: A, PZ: P, DL: D, RS: L.RS || C.RS ? 1 : 0 };
+}
+async function syncNow(quiet) {
+  if (!acct() || syncing) return; syncing = true;
+  try {
+    const c = await ON.pull();
+    if (c && c.d) {
+      const cloud = JSON.parse(c.d);
+      if (cloud && cloud.S) {
+        const m = mergeSave({ S, PZ, DL: J(DLK), RS: localStorage.getItem(RSK) === '1' ? 1 : 0 }, Object.assign({ PZ: {}, DL: null, RS: 0 }, cloud));
+        for (const k of Object.keys(S)) delete S[k]; Object.assign(S, m.S);
+        for (const k of Object.keys(PZ)) delete PZ[k]; Object.assign(PZ, m.PZ);
+        W(KEY, S); W(PZK, PZ); if (m.DL) W(DLK, m.DL); if (m.RS) try { localStorage.setItem(RSK, '1'); } catch (e) {}
+      }
+    }
+    syncing = false; await pushNow();
+    if (M) { M.syncAch(); M.pushMonth(); }
+    const nm = playerName(); if (nm && ON.putStars) ON.putStars({ n: nm, i: M ? M.iconNum(M.myIcon()) : 0, s: totalStars() });
+    if (!quiet) toast(t('sync.done'));
+    renderHomeIf();
+  } catch (e) { if (!quiet) toast(t('sync.err')); }
+  syncing = false;
+}
+function myRankPaths() {   // this player's anonymous ranking entries, removed when signing in to a Google account that already exists
+  const p = ['mx/s', ...Object.keys((S.sc || {}).m || {}).map(ym => 'mx/m/' + ym)];
+  for (const d in (S.dl || {})) for (const lv of ['e', 'm', 'h']) if (S.dl[d][lv] && !S.dl[d][lv].late) p.push(`mx/d/${d}/${lv}`);
+  return p;
+}
+async function googleLogin() {
+  try { await ON.google(myRankPaths()); await syncNow(); if (M) M.loadMyRank(); renderHomeIf(); if ($('#syncBox')) openSettings(); }
+  catch (e) { if (e && (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request')) return; toast(t('sync.err')); }
+}
+function syncBox(where) {   // where: 'set' (settings) or 'me' (the phone's マイページ)
+  if (!syncable()) return '';
+  const a = acct();
+  return `<div class="syncbox" id="${where === 'set' ? 'syncBox' : 'syncMe'}"><div class="sbh">${GICON}<b>${esc(t('sync.title'))}</b>${a ? `<span class="sbon">${esc(t('sync.on'))}</span>` : ''}</div>
+    <p class="note">${esc(a ? t('sync.on2', { e: a.email || a.name }) : t('sync.desc'))}</p>
+    ${a ? (where === 'set' ? `<div class="sbtns"><button type="button" class="btn sm" data-sy="now">${esc(t('sync.now'))}</button><button type="button" class="btn sm ghost" data-sy="out">${esc(t('sync.logout'))}</button></div>` : '')
+      : `<button type="button" class="btn googbtn" data-sy="in">${GICON}<span>${esc(t('sync.google'))}</span></button>`}</div>`;
+}
+function wireSync(host) {
+  if (!host) return;
+  host.querySelectorAll('[data-sy]').forEach(b => b.onclick = async () => {
+    SFX.tap(); const k = b.dataset.sy;
+    if (k === 'in') googleLogin();
+    else if (k === 'now') syncNow();
+    else if (k === 'out') { if (!confirm(t('sync.logout.q'))) return; await pushNow(); await ON.logout(); toast(t('sync.out')); closeDlg(); renderHomeIf(); }
+  });
+}
+
 /* ---------- boot ---------- */
 function applyTod() {   // the home scene follows the time of day on the paper skin (day / evening / night), like まいにち数独
   const h = new Date().getHours(); document.documentElement.dataset.tod = S.set.skin === 'night' || h >= 19 || h < 5 ? 'night' : h >= 16 ? 'eve' : 'day';
@@ -1184,6 +1278,8 @@ function boot() {
   M.syncAch();
   renderHome();
   setTimeout(() => { const nm = playerName(); if (nm && !S.gift) M.welcomeGift(nm); if (!M.migNote()) M.loginCheck(); M.loadMyRank(); M.checkMonthAwards(); }, 300);
+  if (syncable()) ON.init().then(() => { if (acct()) { syncNow(true); renderHomeIf(); } }).catch(() => {});
+  addEventListener('visibilitychange', () => { if (document.hidden) pushNow(); });
   addEventListener('storage', e => { if (e.key === 'mainichi-sudoku-v1' || (window.SharedChars && SharedChars.isLedgerKey(e.key))) { if (!$('#home').hidden && $('#ov').hidden) renderProfile(); } });
   window.MathCross = { get G() { return G; }, S, PZ, M, testPlay: P => play({ key: 'test', mode: 'free', P, title: t('free'), sub: '' }), startDaily, startStage, startFree, startTA, openRules, openRank, openStages, openSettings, showView };
 }
