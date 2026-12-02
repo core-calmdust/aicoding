@@ -635,16 +635,46 @@ function create(cv, opts = {}) {
     return gCv;
   }
   const pathOf = pts => { const p = new Path2D(); p.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) p.lineTo(pts[i][0], pts[i][1]); return p; };
+  /* the soft glow (2026-12-03 ユーザー「円の描写などは変えずに単純にソフトグローだけ追加したら」→「一旦g2で」): the board exactly as
+     drawn, plus a soft light round the drawn lines, the colour-change ink and the points, in their colours. Painted into the small
+     bloom canvas (a quarter of the board each way; half with 高画質) with the blur applied while painting — once per repaint of the
+     ink layer (a line settles or comes off, the colour moves on), never per frame — and stretched over the board. Dark boards: added
+     as light (screen). Light boards: a faint wash of the colour (multiply), never added light, so it does not turn muddy. Lines still
+     to draw get none; points not yet reached only a trace. GLOW sets the strength (1 = the chosen "g2"; .7 ≈ the weaker "g1"; 0 = off). */
+  const GLOW = 1;
+  let gTmp = null;   // the light is drawn sharp here, then blurred onto the bloom canvas in one copy (a blur on the strokes
+                     // themselves can be cut off at the path's box)
   function bloom(col) {
-    if (!bEl) return; const g = bEl.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, bEl.width, bEl.height);
-    if (!T.dark || !P || !st.path.length) return;
+    if (!bEl) return; const g0 = bEl.getContext('2d'); g0.setTransform(1, 0, 0, 1, 0, 0); g0.clearRect(0, 0, bEl.width, bEl.height);
+    if (!gTmp) gTmp = document.createElement('canvas'); if (gTmp.width !== bEl.width || gTmp.height !== bEl.height) { gTmp.width = bEl.width; gTmp.height = bEl.height; }
+    const g = gTmp.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, gTmp.width, gTmp.height);
+    const dk = T.dark, k = GLOW;
+    if (bBlur !== 'pre') { bBlur = 'pre'; bEl.style.filter = 'none'; }
+    bEl.style.mixBlendMode = dk ? 'screen' : 'multiply'; bEl.style.opacity = dk ? '1' : String(clamp(.5 * k, 0, 1));
+    if (!P || k <= 0) return;
+    g.setTransform(BS, 0, 0, BS, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round';
+    if (dk) g.globalCompositeOperation = 'lighter';
+    const main = new Path2D(), inks = {}; let any = false;
+    st.path.forEach(m => { const add = (e, pass) => { const L = lanes[e][pass - 1], pts = geo[e].lanes[pass - 1].pts; if (m.ink) { const c = L.col.join(); (inks[c] || (inks[c] = { col: L.col, p: new Path2D() })); addPts(inks[c].p, pts); } else { addPts(main, pts); any = true; } };
+      add(m.e, m.pass); if (m.e2 != null) add(m.e2, m.pass2); });
+    const line = (p, c) => {
+      if (dk) { if (hq()) { g.strokeStyle = rgb(c, .1 * k); g.lineWidth = LW * 11; g.stroke(p); }   // 高画質: a wide, faint aura round the whole figure
+        g.strokeStyle = rgb(c, .24 * k); g.lineWidth = LW * 6.5; g.stroke(p); g.strokeStyle = rgb(c, .42 * k); g.lineWidth = LW * 2.5; g.stroke(p); }
+      else { g.strokeStyle = rgb(c, .5); g.lineWidth = LW * 4.6; g.stroke(p); g.strokeStyle = rgb(c, .45); g.lineWidth = LW * 2; g.stroke(p); } };
+    if (any) line(main, col);
+    for (const key in inks) line(inks[key].p, inks[key].col);
+    // the points: reached ones glow in the line's colour, the marked ones (ink, warp, key) in theirs; the rest only a trace
+    const been = new Set(); if (st.start >= 0) been.add(st.start); st.path.forEach(m => { been.add(m.from); been.add(m.to); been.add(m.at); });
+    for (let i = 0; i < P.N; i++) {
+      if (!P.deg[i]) continue; const [x, y] = X(P.nodes[i]), lit = been.has(i), special = P.pot[i] || P.wp[i] >= 0 || P.key[i];
+      const pc = P.pot[i] ? (P.pot[i] === 1 ? C.pot1 : C.pot2) : P.wp[i] >= 0 ? VXC.warp[(P.wpI ? P.wpI[i] : 0) % 2] : P.key[i] ? (st.key ? null : VXC.key) : lit ? col : C.node;
+      if (!pc) continue;
+      const a = lit || special ? (dk ? .5 * k : .55) : (dk ? .08 * k : .06);
+      g.beginPath(); g.arc(x, y, NR * (special ? 3.6 : 2.7) * 1.2, 0, 7); g.fillStyle = rgb(pc, Math.min(1, a)); g.fill();
+    }
+    g.globalCompositeOperation = 'source-over';
     // the blur grows with the line (thin lines on a phone, thick on a big PC board)
-    const bl = Math.round(hq() ? clamp(LW * 2.2, 10, 30) : clamp(LW * 1.8, 8, 24)) + 'px'; if (bl !== bBlur) { bBlur = bl; bEl.style.filter = `blur(${bl})`; }
-    const p = new Path2D(); st.path.forEach(m => { if (!m.ink) addPts(p, geo[m.e].lanes[m.pass - 1].pts); if (m.e2 != null) addPts(p, geo[m.e2].lanes[m.pass2 - 1].pts); });
-    g.setTransform(BS, 0, 0, BS, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round'; g.globalCompositeOperation = 'lighter';
-    if (hq()) { g.strokeStyle = rgb(col, .12); g.lineWidth = LW * 11; g.stroke(p); }   // 高画質: a wide, faint aura round the whole figure
-    g.strokeStyle = rgb(col, .28); g.lineWidth = LW * 6; g.stroke(p);
-    g.strokeStyle = rgb(col, .5); g.lineWidth = LW * 2.6; g.stroke(p);
+    g0.filter = `blur(${(clamp(LW * (hq() ? 2.2 : 2), 7, hq() ? 30 : 24) * BS).toFixed(2)}px)`; g0.drawImage(gTmp, 0, 0); g0.filter = 'none';
   }
   const addPts = (p, pts) => { p.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) p.lineTo(pts[i][0], pts[i][1]); };
   // the ink, layer by layer, over a whole path at once: a shadow cast on the paper, the rim where it soaks in, a darker edge, the
