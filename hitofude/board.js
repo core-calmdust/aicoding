@@ -137,15 +137,18 @@ function create(cv, opts = {}) {
     const pad = opts.mini ? 22 : clamp(Math.min(W, Hh) * .085, 24, 64);
     sc = Math.min((W - pad * 2) / fw, (Hh - pad * 2) / fh);
     if (!isFinite(sc) || sc <= 0) sc = 1;
-    // small figures shouldn't fill a big screen edge to edge: the gap between the two closest points stays under a third of the board
-    if (md * sc > Math.min(W, Hh) * .36) sc = Math.min(W, Hh) * .36 / md;
+    // small figures shouldn't fill a phone edge to edge: the gap between the two closest points stays under a third of the board.
+    // A big board (PC, 2026-12-02 ユーザー「PCの小さい盤は大きく」) lets a small figure grow much further; the lines, dots and touch
+    // radii below grow with it (their upper limits scale with the board), so it does not look thin and stretched.
+    const big = !opts.mini && Math.min(W, Hh) >= 440, gapMax = big ? .7 : .36;
+    if (md * sc > Math.min(W, Hh) * gapMax) sc = Math.min(W, Hh) * gapMax / md;
     ox = (W - fw * sc) / 2 - mx * sc; oy = (Hh - fh * sc) / 2 - my * sc;
     unit = md * sc;
     const base = Math.min(W, Hh);
-    LW = clamp(Math.min(unit * .14, base * .025), opts.mini ? 4 : 5, opts.mini ? 8 : 12);
+    LW = clamp(Math.min(unit * .14, base * .025), opts.mini ? 4 : 5, opts.mini ? 8 : big ? Math.max(12, base * .017) : 12);
     NR = LW * 1.12;
-    SNAP = clamp(unit * .36, 13, 38);
-    START_R = clamp(unit * .48, 22, 46);
+    SNAP = clamp(unit * .36, 13, big ? Math.max(38, base * .055) : 38);
+    START_R = clamp(unit * .48, 22, big ? Math.max(46, base * .07) : 46);
     buildGeo();
   }
   const X = p => [p[0] * sc + ox, p[1] * sc + oy];
