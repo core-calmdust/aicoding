@@ -29,6 +29,16 @@
 
   const mk2d = (W, H) => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c.getContext('2d', { willReadFrequently: true }); };
   function local(lib) { let L = libLocal.get(lib); if (!L) { L = lib(X()); libLocal.set(lib, L); } return L; }
+  // (2026-12-02) a texture that could not be drawn (no memory: the worker's and then the page's own try both failed) is tried again a
+  // little later instead of staying blank — a blank face texture showed as a solid black piece (shogi on an iPhone under load)
+  function runOrRetry(job) {
+    try { runHere(job); return true; } catch (x) {
+      console.warn('[texgen] ' + job.name + ': ' + (x && x.message || x));
+      job.tries = (job.tries || 0) + 1;
+      if (job.tries <= 5) { setTimeout(() => { queue.push(job); pump(); }, 800 * Math.pow(2, job.tries - 1)); return false; }
+      return true;   // (given up: the job ends as before)
+    }
+  }
   function runHere(job) {
     const { c, c2, name, p } = job, g = c.getContext('2d'), img = g.createImageData(c.width, c.height), img2 = c2 ? c2.getContext('2d').createImageData(c2.width, c2.height) : null;
     local(job.lib)[name](img.data, c.width, c.height, p, img2 && img2.data, mk2d);
@@ -53,24 +63,35 @@
     let w; try { w = new Worker(SRC); } catch (e) { OK = false; return null; }
     w.busy = 0;
     w.onmessage = e => {
-      const m = e.data, job = running.get(m.id); running.delete(m.id); w.busy = 0;
+      const m = e.data, job = running.get(m.id); running.delete(m.id); w.busy = 0; w.job = null; clearTimeout(w.dog);
       if (job) {
-        if (m.err || !m.d) { console.warn('[texgen] ' + job.name + ': ' + (m.err || 'no data') + ' — drawn on the main thread'); try { runHere(job); } catch (x) { console.warn(x); } }
-        else { try { put(job, new ImageData(m.d, job.c.width, job.c.height), m.d2 ? new ImageData(m.d2, job.c2.width, job.c2.height) : null); } catch (x) { console.warn(x); } }
-        job.done();
+        let end = true;
+        if (m.err || !m.d) { console.warn('[texgen] ' + job.name + ': ' + (m.err || 'no data') + ' — drawn on the main thread'); end = runOrRetry(job); }
+        else { try { put(job, new ImageData(m.d, job.c.width, job.c.height), m.d2 ? new ImageData(m.d2, job.c2.width, job.c2.height) : null); } catch (x) { console.warn(x); end = runOrRetry(job); } }
+        if (end) job.done();
       }
       pump();
     };
-    w.onerror = e => { e.preventDefault && e.preventDefault(); };
+    w.onerror = e => { e.preventDefault && e.preventDefault(); lost(w); };
     const mk = X() && X().makeNoise; w.postMessage({ init: mk ? mk.toString() : '' });
     workers.push(w); return w;
+  }
+  // a worker that failed or went silent (its job longer than DOG ms — a phone short of memory can stall or lose it): drop it and
+  // draw its job here (or later); the pool makes a fresh worker for the next job
+  const DOG = 20000;
+  function lost(w) {
+    clearTimeout(w.dog); try { w.terminate(); } catch (e) {}
+    const i = workers.indexOf(w); if (i >= 0) workers.splice(i, 1);
+    const job = w.job && running.get(w.job.id); w.job = null;
+    if (job) { running.delete(job.id); if (runOrRetry(job)) job.done(); }
+    pump();
   }
   function pump() {
     while (queue.length) {
       let w = workers.find(x => !x.busy);
       if (!w && workers.length < POOL) w = spawn();
-      if (!w) { if (!OK) { while (queue.length) { const j = queue.shift(); try { runHere(j); } catch (x) { console.warn(x); } j.done(); } } return; }
-      const job = queue.shift(); w.busy = 1; running.set(job.id, job);
+      if (!w) { if (!OK) { while (queue.length) { const j = queue.shift(); if (runOrRetry(j)) j.done(); } } return; }
+      const job = queue.shift(); w.busy = 1; running.set(job.id, job); w.job = job; clearTimeout(w.dog); w.dog = setTimeout(() => lost(w), DOG);
       let src = libSrc.get(job.lib); if (!src) { src = job.lib.toString(); libSrc.set(job.lib, src); }
       w.postMessage({ id: job.id, src, name: job.name, p: job.p, W: job.c.width, H: job.c.height, W2: job.c2 ? job.c2.width : 0, H2: job.c2 ? job.c2.height : 0 });
     }
@@ -83,7 +104,10 @@
   const libHash = new WeakMap();
   function klKey(job) {
     let lh = libHash.get(job.lib); if (!lh) { let src = libSrc.get(job.lib); if (!src) { src = job.lib.toString(); libSrc.set(job.lib, src); } lh = fnv(src); libHash.set(job.lib, lh); }
-    let ps = ''; try { ps = JSON.stringify(job.p || {}); } catch (e) { return null; }
+    // (2026-12-02) a job that carries pixels (the shogi faces: the glyph's 256×296 RGBA) is never baked: no key — stringifying the
+    // array made a ~2.5 MB string per face (45 faces when a shogi board appears), a load of memory and seconds of work on a phone
+    const pv = job.p || {}; for (const k in pv) if (ArrayBuffer.isView(pv[k]) || pv[k] instanceof ArrayBuffer) return null;
+    let ps = ''; try { ps = JSON.stringify(pv); } catch (e) { return null; }
     return job.name + '-' + lh + fnv(ps) + '-' + job.c.width + 'x' + job.c.height + (job.c2 ? '-' + job.c2.width + 'x' + job.c2.height : '');
   }
   const KL_HERE = (() => { try { return new URL('img/tex/k/', document.currentScript.src).href; } catch (e) { return 'img/tex/k/'; } })();
