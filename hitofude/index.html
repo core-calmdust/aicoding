@@ -19,7 +19,7 @@
 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="../shared/fonts/gf-jost-wght-500-600-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-zen-maru-gothic-wght-500-700-900.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-devanagari-wght-500-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-arabic-wght-500-700.css?v=1" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=26">
+<link rel="stylesheet" href="app.css?v=27">
 </head>
 <body data-theme="night" data-screen="home">
 <div class="bgscene" aria-hidden="true"></div>
@@ -32,7 +32,6 @@
       </div>
       <span class="sp"></span>
       <div class="icons">
-        <button class="ib" id="btnRank" type="button" data-i18n-title="rk.title"></button>
         <button class="ib" id="btnHelp" type="button" data-i18n-title="h.rules"></button>
         <button class="ib" id="btnSet" type="button" data-i18n-title="s.title"></button>
         <a href="../" class="ib" id="homeLink" data-i18n-title="home"></a>
@@ -53,9 +52,9 @@
           <div class="hdemo"><canvas id="heroDemo"></canvas><span class="hdemo-tag" id="heroTag"></span></div>
           <div class="htext"><small id="heroCap"></small><h2 id="heroTitle"></h2><p class="hsub" id="heroSub"></p>
             <div class="hbtns"><button class="btn go big" id="heroGo" type="button"></button></div></div>
+          <div class="hside" id="heroSide"></div>
         </section>
-        <div class="sech"><h2 data-i18n="h.levels">ステージ</h2></div>
-        <div class="lvgrid" id="lvGrid"></div>
+        <section class="card stpanel" id="lvGrid"></section>
       </div>
       <div class="tabp" data-p="var" hidden><section class="varsec" id="varSec"></section></div>
       <div class="tabp" data-p="rec" hidden><div id="recP"></div></div>
@@ -90,7 +89,7 @@
 <div class="mw rw" id="rulesWrap" hidden><div class="modal rmodal"><div id="rulesBody"></div></div></div>
 
 <script src="engine.js?v=2"></script>
-<script src="i18n.js?v=9"></script>
+<script src="i18n.js?v=10"></script>
 <script src="sound.js?v=11"></script>
 <script src="board.js?v=18"></script>
 <script src="../sudoku/firebase-config.js?v=ac2"></script>
@@ -103,10 +102,13 @@
 <script src="skins.js?v=1"></script>
 <script src="../shared/gacha-econ.js?v=2"></script>
 <script src="meta.js?v=9"></script>
-<script src="app.js?v=27"></script>
+<script src="app.js?v=28"></script>
 <script src="../shared/tapword.js?v=1"></script>
 <script src="rules.js?v=3"></script>
 <script src="../shared/rulelink.js?v=1l14" data-btn="#btnHelp"></script>
 <script src="../shared/homeback.js?v=1"></script>
+<script src="../shared/atlas.js?v=20261203sc2hf1mu"></script>
+<script src="../shared/atlas-firebase-config.js?v=ac2l14"></script>
+<script src="../shared/atlas-account.js?v=20261202hf1"></script>
 </body>
 </html>
