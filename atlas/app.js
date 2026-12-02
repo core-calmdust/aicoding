@@ -20,6 +20,12 @@
 
   /* ---------- state ---------- */
   let W = A_.load(), P = A_.allProgress(), ACH = A_.achievements(P, W), C = A_.coins(W, ACH);
+  // 遊んだゲーム (2026-12-02 user): the museum's playable exhibits are games too — counted out of 58 (shared/atlas.js MUSEUM / muPlayed)
+  const ALL_N = () => A_.GAMES.length + (A_.MUSEUM ? A_.MUSEUM.length : 0);
+  const touchedN = () => A_.GAMES.filter(g => P[g.id] && P[g.id].touched).length + (A_.muPlayed ? A_.muPlayed(W) : 0);
+  // a game finished on a museum exhibit (atlas/museum/gallery.js) is a play of that exhibit: W.plays['mu-<id>'], kept in the same wallet
+  addEventListener('atlas-museum-played', e => { const d = e.detail || {}; if (!d.id || !(A_.MUSEUM || []).includes(d.id)) return;
+    W = A_.load(); A_.recordPlay(W, 'mu-' + d.id, Object.assign({}, d.res || {}, { solo: true })); try { refresh(); } catch (x) {} });
   if (W.name && A_.shareName) A_.shareName(W.name, true);   // the portal name is the player name in every game
   let skinOn = null;   // the worn portal skin (きせかえ → スキン): painted again whenever the saved wallet changes (another tab, the account sync)
   // (2026-11-20) skins released: 銀河鉄道 + 雪原 a present to everyone who lacks them (once — skinGot keeps the popup's list); a worn skin not owned goes back to the cream
@@ -410,7 +416,7 @@
     ['stoneW', 'gomoku', 4, 9, 54, 0], ['checker', 'morris', 15, 60, 58, -8], ['gzhelB', 'ugolki', 97, 92, 50, 0]];
   // title emblem: a compass seal (the "atlas") with ring lettering and a swallow-tail ribbon
   const TF = 'RocknRoll One';   // title face: characterful but stays legible (Dela Gothic crushed the dakuten)
-  function emblem(main, pre, n, mu = 0) {
+  function emblem(main, pre, n) {
     const ring = 'WORLD BOARD GAME ATLAS ✦ 世界のボドゲ大百科 ✦ WORLD BOARD GAME ATLAS ✦ 世界のボドゲ大百科 ✦ ';
     const cjk = /[\u3000-\u9fff\uac00-\ud7af]/.test(main);
     const big = cjk ? (main.length <= 5 ? 76 : Math.max(30, Math.round(380 / (main.length * .92)))) : 56;   // (Latin etc.: start large, fitTitle shrinks it to the ribbon)
@@ -433,7 +439,7 @@
       <path d="M86 172H554M86 238H554" stroke="#111" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>
       ${pre ? `<rect class="ttlPreBox" x="268" y="112" width="104" height="38" rx="6" fill="#111"/><text class="ttlPre" x="320" y="139" text-anchor="middle" font-family="'${TF}',sans-serif" font-size="22" letter-spacing="1" fill="#fff">${esc(pre)}</text>` : ''}
       <text class="ttlMain" x="320" y="${205 + big * .36}" text-anchor="middle" font-family="'${TF}','Zen Maru Gothic',sans-serif" font-size="${big}" fill="#111" letter-spacing="${Math.round(big * .05)}">${esc(main)}</text>
-      <g transform="translate(320 286)"><rect x="${mu ? -122 : -66}" y="-17" width="${mu ? 244 : 132}" height="34" rx="17" fill="#111"/><text y="8" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="22" fill="#fff">${n}<tspan font-family="Fredoka,sans-serif" font-weight="700" font-size="13" dx="6" letter-spacing="2">GAMES</tspan>${mu ? `<tspan dx="8" fill="#ffd65a">+${mu}</tspan><tspan font-family="Fredoka,sans-serif" font-weight="700" font-size="13" dx="6" letter-spacing="2" fill="#ffd65a">MUSEUM</tspan>` : ''}</text></g>
+      <g transform="translate(320 286)"><rect x="-66" y="-17" width="132" height="34" rx="17" fill="#111"/><text y="8" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="22" fill="#fff">${n}<tspan font-family="Fredoka,sans-serif" font-weight="700" font-size="13" dx="6" letter-spacing="2">GAMES</tspan></text></g>
       <!-- piece tips on the compass -->
       <g fill="#fff" stroke="#111" stroke-width="4">
         <g transform="translate(320 72) scale(.8)"><circle r="13"/><path d="M-12 30h24l-4-14h-16z"/></g>
@@ -468,7 +474,7 @@
     // the ring's turn and each piece's bob don't snap back to their start (a jolt), and a logo drawn while the window is
     // not in front / the hero is off screen starts paused (it used to turn on, unfocused, after such a redraw — 2026-11-11)
     const o = $('ttl').querySelector('.ttlRing'), ct = (() => { try { const a = o && o.getAnimations()[0]; return a ? a.currentTime : null; } catch (e) { return null; } })();
-    $('ttl').innerHTML = emblem(SPLIT ? SPLIT[1] : t('title'), SPLIT ? SPLIT[0] : '', A_.GAMES.length, Object.keys(window.ATLAS_MU || {}).length);   // (2026-12-01: 「52 GAMES + 6 MUSEUM」, the games and the museum's playable exhibits apart — the user's pick; it was one 58)
+    $('ttl').innerHTML = emblem(SPLIT ? SPLIT[1] : t('title'), SPLIT ? SPLIT[0] : '', ALL_N());   // (2026-12-02 user: one number again, the games and the museum's playable exhibits together — 「58 GAMES」; 12-01's 「52 GAMES +6 MUSEUM」 read as too much)
     { const r = $('ttl').querySelector('.ttlRing'); try { const a = r && r.getAnimations()[0]; if (a && ct != null) a.currentTime = ct; } catch (e) {} }
     svgSync();
     $('ttl').setAttribute('aria-label', t('title') + ' — World Board Game Atlas');
@@ -761,8 +767,7 @@
   function renderFilter(ids = { chips: 'catChips', q: 'gSearch', ic: 'gSearchIc', sort: 'gSort', sic: 'gSortIc' }, onChange = renderGrid) {
     const cats = CHIPS, C = $(ids.chips);
     C.innerHTML = cats.map(k => { const n = A_.GAMES.filter(g => inCat(g, k)).length + (k === 'all' || k === 'hist' ? MU_GAMES.length : 0);
-      // (「すべて」: the games and the museum's exhibits apart, 「52+6」, as on the hero, 2026-12-01)
-      const em = k === 'all' && MU_GAMES.length ? `${n - MU_GAMES.length}<small>+${MU_GAMES.length}</small>` : n;
+      const em = n;   // (「すべて」: the games and the museum's exhibits as one number, as on the hero — 2026-12-02)
       return `<button type="button" class="chip cat" data-k="${k}" aria-pressed="${gCat === k}">${esc(t('cat.' + k))} <em>${em}</em></button>`; }).join('')
       + '<span class="chsep" aria-hidden="true"></span>' + USES.map(k => `<button type="button" class="chip use" data-u="${k}" aria-pressed="${gUse === k}">${esc(t('tag.' + k))} <em>${A_.GAMES.filter(g => g.tags.includes(k)).length}</em></button>`).join('');
     C.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { gUse = gUse === b.dataset.u ? '' : b.dataset.u; try { localStorage.setItem('atlas-use', gUse); } catch (e) {}
@@ -2866,7 +2871,7 @@
   let pfOpen = false;
   // the numbers the home profile card and My Page (きせかえ) share
   function profStats() {
-    const touched = A_.GAMES.filter(g => P[g.id].touched).length, done = ACH.filter(a => a.done).length;
+    const touched = touchedN(), done = ACH.filter(a => a.done).length;
     const s = Math.max(1, W.login.streak || 1);
     return { touched, done, s, pos: ((s - 1) % 7) + 1, lv: 1 + Math.floor(done / 3) };
   }
@@ -2886,7 +2891,7 @@
     W.talks = (W.talks || 0) + 1; A_.save(W); refresh();   // (counted for the 「おしゃべり」 awards)
     const st = profStats(), tg = todayGame(), un = A_.GAMES.filter(g => !P[g.id].touched), fg = un.length ? un[Math.floor(Math.random() * un.length)] : null;
     AvTalk.open({ from, av: W.av, name: W.name || t('pf.player'), lang, lv: st.lv, streak: st.s, coins: C.balance, done: st.done, achTotal: ACH.length,
-      touched: st.touched, gamesTotal: A_.GAMES.length, today: { id: tg.id, name: gname(tg) }, fresh: fg ? { id: fg.id, name: gname(fg) } : null,
+      touched: st.touched, gamesTotal: ALL_N(), today: { id: tg.id, name: gname(tg) }, fresh: fg ? { id: fg.id, name: gname(fg) } : null,
       gameName: id => { const g = A_.GAMES.find(x => x.id === id); return g ? gname(g) : id; }, onDress, onPlay: id => openBoard(id) });
   }
   function renderProfile() {
@@ -2895,7 +2900,7 @@
     $('prof').innerHTML = `<div class="pfbg${ART.isDark && ART.isDark(W.av.bg) ? ' dk' : ''}" style="background:${ART.bgDataUri(W.av.bg)}" aria-hidden="true"></div><div class="pf-l"><div class="bgfill" style="background:${ART.bgDataUri(W.av.bg)}"></div><span class="nc-av"><button class="av${W.av.frame && W.av.frame !== 'f-none' ? ' framed' : ''}" id="avBtn" aria-label="${t('pf.edit')}">${ART.avatar(W.av, 104, { clear: true })}<span class="lv">Lv.${lv}</span></button><button type="button" class="nc-talk pf-talk" tabindex="-1">${esc(t('dress.talk'))}</button></span></div>
       <div class="pf-r"><input id="nameIn" maxlength="16" value="${esc(W.name)}" placeholder="${esc(t('pf.name'))}" aria-label="${esc(t('pf.name'))}">
       <button type="button" class="pf-sum" id="pfMore" aria-expanded="${pfOpen}" aria-controls="pfDet" aria-label="${esc(t('pf.more'))}"><span class="pfc"><i>¢</i><span class="coinM">${C.balance.toLocaleString()}</span></span><span class="pfs">🔥${s}</span><svg class="pfv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-      <div class="pf-det" id="pfDet"><div class="ptiles">${pTile('<i class="cn">¢</i>', `<span class="coinM">${C.balance.toLocaleString()}</span>`, null, t('pf.coins'), 'coin')}${pTile('🏆', done, ACH.length, t('pf.ach'))}${pTile('🎲', touched, A_.GAMES.length, t('pf.games'))}</div>
+      <div class="pf-det" id="pfDet"><div class="ptiles">${pTile('<i class="cn">¢</i>', `<span class="coinM">${C.balance.toLocaleString()}</span>`, null, t('pf.coins'), 'coin')}${pTile('🏆', done, ACH.length, t('pf.ach'))}${pTile('🎲', touched, ALL_N(), t('pf.games'))}</div>
       ${weekHtml('🔥 ' + esc(t('login.day', { n: s })), pos)}
       <div class="accw"></div></div></div>`;
     $('prof').classList.toggle('open', pfOpen);
@@ -3190,7 +3195,7 @@
       <div class="nc-side"><div class="nc-top"><input id="dpName" maxlength="16" value="${esc(W.name)}" placeholder="${esc(t('pf.name'))}" aria-label="${esc(t('pf.name'))}"><span class="coin nc-coin"><i>¢</i><span class="coinM">${C.balance.toLocaleString()}</span></span></div>
         <div class="nc-lv"><b>Lv.${lv}</b><span class="nc-lvb" role="img" aria-label="${nx}">${[0, 1, 2].map(i => `<i class="${i < got ? 'on' : ''}"></i>`).join('')}</span><small>${nx}</small></div>
         ${phone ? `<div class="dname">${worn}</div>` : ''}</div>
-      <div class="nc-tiles">${tile('🏆', `${done}<small>/${ACH.length}</small>`, t('pf.ach'), ' data-go="ach"', '<span class="nc-ar" aria-hidden="true">›</span>')}${tile('🎲', `${touched}<small>/${A_.GAMES.length}</small>`, t('pf.games'))}${tile('🔥', `${s}<small> ${esc(t('mp.d'))}</small>`, t('mp.streak'), ` data-wk aria-expanded="${ncWk}" aria-controls="ncWk"`, '<svg class="nc-v" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>')}${tile('🎀', `${W.owned.length}<small>/${ART.items.length}</small>`, t('g.coll'))}</div>
+      <div class="nc-tiles">${tile('🏆', `${done}<small>/${ACH.length}</small>`, t('pf.ach'), ' data-go="ach"', '<span class="nc-ar" aria-hidden="true">›</span>')}${tile('🎲', `${touched}<small>/${ALL_N()}</small>`, t('pf.games'))}${tile('🔥', `${s}<small> ${esc(t('mp.d'))}</small>`, t('mp.streak'), ` data-wk aria-expanded="${ncWk}" aria-controls="ncWk"`, '<svg class="nc-v" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>')}${tile('🎀', `${W.owned.length}<small>/${ART.items.length}</small>`, t('g.coll'))}</div>
       <div class="nc-wk" id="ncWk">${weekHtml(esc(t('login.h')), pos)}<div class="accw"></div></div>`;
     el.querySelector('.poke').onclick = () => pokeAvatar();
     el.querySelector('.nc-talk').onclick = () => talk(el.querySelector('.poke'), null);   // (talking from きせかえ: its 「きせかえ」 button just closes)
@@ -3394,7 +3399,7 @@
     try {
       const AC = window.AtlasAccount, st = AC && AC.state(); if (session || document.hidden || !st || !st.available || !st.ready || st.user || !window.AtlasMissions || !AtlasMissions.toast) return;
       if (localStorage.getItem('atlas-acc-nudge')) return;
-      const touched = A_.GAMES.filter(g => P[g.id] && P[g.id].touched).length, done = ACH.filter(a => a.done).length;
+      const touched = touchedN(), done = ACH.filter(a => a.done).length;
       if (touched < 3 && done < 5) return;
       localStorage.setItem('atlas-acc-nudge', String(Date.now()));
       AtlasMissions.toast({ pic: GLOGO, k: t('acc.in'), n: t('acc.nudge'), cls: 'acc', go: () => AtlasAccount.signIn() });
