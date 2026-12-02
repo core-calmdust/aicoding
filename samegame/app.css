@@ -1483,12 +1483,11 @@ body[data-screen="play"] #app{padding-bottom:0}
   body.phnav [data-sg="free"] #dFree .fopts .chipb{min-height:48px}
 }
 
-/* ===== デイリーアクション lives at the top of アクション (2026-12-01): one place for every action mode. デイリー = the daily
-   puzzle (+ calendar on PC) and free play; on phones アクション's chips are デイリー / モード / missions ===== */
-.hpanel.daily{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"p" "f"!important}
+/* ===== デイリーアクション: it sat at the top of アクション on 2026-12-01 and went back to デイリー on 2026-12-02 (between the daily
+   puzzle and free play; phone chips デイリーパズル / デイリーアクション / フリープレイ). The hidden rule below stays as a guard ===== */
 #dBlitz[hidden]{display:none!important}
-.hpanel[data-p="action"]>#dBlitz{margin:14px 0 34px}
-@media (max-width:760px){ body.phnav .hpanel[data-p="action"]>#dBlitz{margin:0} }
+/* 861–999px: the base two-column grid ("p c" / "b f") pushed フリープレイ off the right edge; stack the three cards */
+@media (min-width:861px) and (max-width:999px){ .hpanel.daily{grid-template-columns:minmax(0,1fr);grid-template-areas:"p" "b" "f"} }
 .note.gown{display:block;color:var(--text);font-weight:700}
 .note.gown svg{display:inline-block!important;width:17px;height:17px;vertical-align:-3px;margin-inline-end:5px}
 /* PC: the daily puzzle's play button kept "あそ / ぶ" on two lines at ~1280px — keep it on one */
@@ -1503,4 +1502,12 @@ body[data-screen="play"] #app{padding-bottom:0}
 }
 @media (max-width:360px){
   .skin{flex-direction:column;justify-content:center;text-align:center;gap:5px;padding:7px 5px}
+}
+/* PC 1000–1279px (main had this since the one-line あそぶ): the three daily tiles kept their min-content width and むずかしい slid
+   under the calendar. 1200–1279: let the tiles shrink. 1000–1199: the calendar goes under the tiles (like ≤999px), at most 440px wide */
+@media (min-width:1000px) and (max-width:1279px){ .dlvs{grid-template-columns:repeat(3,minmax(0,1fr))} .dlv{min-width:0} .dlb .btn:first-child{min-width:0;padding-inline:6px} .dlb .btn.sm{flex:none} }
+@media (min-width:1000px) and (max-width:1199px){
+  .dbox{grid-template-columns:minmax(0,1fr)}
+  .dbox #dCal{border-inline-start:0;border-top:2px dashed var(--mute);margin-top:18px;padding-top:18px}
+  .dbox #dCal>*{max-width:440px;margin-inline:auto}
 }

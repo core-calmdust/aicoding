@@ -5,7 +5,7 @@
 const I = window.JB_I18N = window.JB_I18N || {};
 const add = (l, o) => { I[l] = Object.assign(I[l] || {}, o); };
 add('ja', {
-  'title.doc': 'だつごくスライダー！ — ブロックをずらして脱獄するスライドパズル', title: 'だつごく', lg2: 'スライダー！',
+  'title.doc': 'だつごくスライダー！ — ブロックをずらして脱獄するスライドパズル', title: 'だつごく', lg2: 'SLIDER!',
   'u.cont': '続きから', 'u.start1': 'はじめる', 'u.super': '超上級', 'g.ns': '手数/最短', 'set.lang': '言語',
   'co.mix.h': '脱獄コース', 'co.mix.d': 'クラシックと特殊ルールのステージが混ざった本番コース。世界の刑務所を巡ろう。',
   'co.cls.h': 'クラシック', 'co.cls.d': 'ブロックをずらすだけ。昔ながらのルールでじっくり。',
@@ -61,7 +61,7 @@ add('en', {
   'tu.4': 'Three cells and a Searchlight run every day with rankings. Courses tour the world’s prisons, plus 10 rule modes: keys, plates, ice, guards, digging and more.',
 });
 add('zh', {
-  'title.doc': '越狱滑块！— 推动方块越狱的滑块谜题', title: '越狱', lg2: '滑块！',
+  'title.doc': '越狱滑块！— 推动方块越狱的滑块谜题', title: '越狱', lg2: 'SLIDER!',
   'u.cont': '继续', 'u.start1': '开始', 'u.super': '超高级', 'g.ns': '步数/最少', 'set.lang': '语言',
   'co.mix.h': '越狱路线', 'co.mix.d': '经典关卡与特殊规则关卡混合的正式路线。游历世界各地的监狱。',
   'co.cls.h': '经典', 'co.cls.d': '只需推动方块，用传统规则慢慢玩。',
@@ -89,7 +89,7 @@ add('zh', {
   'tu.4': '每天3个牢房和探照灯挑战排行榜。路线游历世界监狱，另有钥匙、压力板、冰面、看守、挖洞等10种规则模式。',
 });
 add('ko', {
-  'title.doc': '탈옥 슬라이더! — 블록을 밀어 탈옥하는 슬라이드 퍼즐', title: '탈옥', lg2: '슬라이더!',
+  'title.doc': '탈옥 슬라이더! — 블록을 밀어 탈옥하는 슬라이드 퍼즐', title: '탈옥', lg2: 'SLIDER!',
   'u.cont': '이어하기', 'u.start1': '시작', 'u.super': '초상급', 'g.ns': '수/최단', 'set.lang': '언어',
   'co.mix.h': '탈옥 코스', 'co.mix.d': '클래식과 특수 규칙 스테이지가 섞인 본 코스. 세계의 교도소를 돌아보자.',
   'co.cls.h': '클래식', 'co.cls.d': '블록만 미는 전통 규칙으로 차분하게.',
@@ -313,7 +313,7 @@ add('ru', {
   'tu.4': 'Каждый день — три камеры и «Прожектор» с рейтингом. Курсы по тюрьмам мира и 10 режимов с правилами: ключи, плиты, лёд, охрана, подкопы и другое.',
 });
 add('zh-TW', {
-  'title.doc': '越獄滑塊！— 推動方塊越獄的滑塊謎題', title: '越獄', lg2: '滑塊！',
+  'title.doc': '越獄滑塊！— 推動方塊越獄的滑塊謎題', title: '越獄', lg2: 'SLIDER!',
   'u.cont': '繼續', 'u.start1': '開始', 'u.super': '超高級', 'g.ns': '步數/最少', 'set.lang': '語言',
   'co.mix.h': '越獄路線', 'co.mix.d': '經典關卡與特殊規則關卡混合的正式路線。走遍世界各地的監獄。',
   'co.cls.h': '經典', 'co.cls.d': '只要推動方塊，用傳統規則慢慢玩。',

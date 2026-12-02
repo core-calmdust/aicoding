@@ -262,12 +262,12 @@ function sgState() {
   if (!PHONE.matches || $('#home').hidden) return null;
   let key, gs, def;
   if (homeTab === 'daily') {
-    key = 'daily'; def = 'puzzle';
-    gs = [{ id: 'puzzle', lb: t('d.puzzle'), open: 1 }, { id: 'free', lb: t('f.title'), open: 1 }];
-  } else if (homeTab === 'action') {
     const r = dlRec(today());
-    key = 'action'; def = DACT.some(([, k]) => r[k].a < 3) ? 'act' : 'modes';
-    gs = [{ id: 'act', lb: t('ht.daily'), open: 1 }, { id: 'modes', lb: t('sg.modes'), open: 1 }].concat(MIS_TIER.map((k, tier) => {
+    key = 'daily'; def = ['pe', 'p', 'ph'].some(k => r[k].left < 0) ? 'puzzle' : DACT.some(([, k]) => r[k].a < 3) ? 'act' : 'puzzle';
+    gs = [{ id: 'puzzle', lb: t('d.puzzle'), open: 1 }, { id: 'act', lb: t('d.act'), open: 1 }, { id: 'free', lb: t('f.title'), open: 1 }];
+  } else if (homeTab === 'action') {
+    key = 'action'; def = 'modes';
+    gs = [{ id: 'modes', lb: t('sg.modes'), open: 1 }].concat(MIS_TIER.map((k, tier) => {
       const list = MIS.filter(m => m.tier === tier), stars = list.reduce((a, m) => a + (DB.act.mis[m.id] || 0), 0);
       const prev = tier ? MIS.filter(m => m.tier === tier - 1 && DB.act.mis[m.id]).length : 10;
       return { id: 'm' + tier, lb: t(k), sub: '★' + stars, open: prev >= UNLOCK };
@@ -326,6 +326,7 @@ function renderDaily() {
   $$('[data-dl]').forEach(b => b.onclick = () => startDaily(b.dataset.dl));
   $$('[data-thrule]').forEach(b => b.onclick = e => { e.stopPropagation(); maybeThemeTip(b.dataset.thrule, true); });
   $$('[data-rank]', $('#dPuzzle')).forEach(b => b.onclick = () => openRank(b.dataset.rank));
+  renderDailyAct();
   renderCal();
   renderFree();
 }
@@ -411,7 +412,8 @@ function renderTheme(th) {
   $$('.tile', el).forEach(b => b.onclick = () => startStage(th, +b.dataset.j));
   drawSG();
 }
-/* デイリーアクション: the daily boards of the action modes, at the top of アクション (2026-12-01; it used to sit in デイリー) */
+/* デイリーアクション: the daily boards of the action modes, in デイリー between the daily puzzle and free play
+   (2026-12-01 it moved to the top of アクション; 2026-12-02 back to デイリー on request, so every daily board is in one tab) */
 function renderDailyAct() {
   const d = today(), r = dlRec(d);
   $('#dBlitz').innerHTML = `<div class="ptag blue">${esc(t('d.act'))}</div>
@@ -429,7 +431,6 @@ function renderAction() {
     <div class="card acard blue"><div class="ptag yel">RISE</div><button class="qbtn qc" data-rule="rise">?</button><span class="amini mrise"><i></i><i></i><i></i></span><div class="abig rise"><i></i><i></i><i></i><i></i></div><h3>${esc(t('a.rise'))}</h3><p>${esc(t('a.rise.d'))}</p><div class="dbest"><span>${esc(t('d.best'))}</span><b>${DB.act.rise ? fmt(DB.act.rise) : '—'}</b></div><button class="btn big yel" id="aRise">${A.ICON.play}${esc(t('d.play'))}</button></div>
     ${NEW_MODES.map((m, i) => `<div class="card acard ${['grn', 'plum', 'teal'][i]}"><div class="ptag ${i === 1 ? 'yel' : ''}">${m.toUpperCase()}</div><button class="qbtn qc" data-rule="${m}">?</button><span class="amini">${miniModeIcon(m)}</span><div class="abig mic">${modeIcon(m)}</div><h3>${esc(t('a.' + m))}</h3><p>${esc(t('a.' + m + '.d'))}</p><div class="dbest"><span>${esc(t('d.best'))}</span><b>${DB.act[m] ? fmt(DB.act[m]) : '—'}</b></div><button class="btn big yel" data-am="${m}">${A.ICON.play}${esc(t('d.play'))}</button></div>`).join('')}
   </div>`;
-  $('#dBlitz').hidden = !sgOn('act'); if (sgOn('act')) renderDailyAct();
   if (!SG || /^m\d/.test(SG.sel)) html += `<div class="sechead"><h2>${esc(t('m.h'))}</h2><p>${esc(t('m.d'))}</p></div>`;
   for (let tier = 0; tier < 3; tier++) {
     if (!sgOn('m' + tier)) continue;

@@ -268,16 +268,19 @@ let calOff = 0;
 function renderCal() {
   const base = new Date(); base.setDate(1); base.setMonth(base.getMonth() + calOff);
   const y = base.getFullYear(), m = base.getMonth(), first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate(), td = today();
-  let cells = '', gold = 0, played = 0;
+  let cells = '', played = 0, slBest = 0, slDays = 0; const mc = [0, 0, 0, 0];
   for (let i = 0; i < first; i++) cells += '<i></i>';
   for (let d = 1; d <= days; d++) {
     const k = `${y}-${pad(m + 1)}-${pad(d)}`, r = DB.dl[k], mds = r ? DIFFS.map(D => r[D.k] ? r[D.k].md : 0) : [0, 0, 0], md = Math.max(...mds), sl = !!(r && r.sl && r.sl.a);
-    if (dayGold(r)) gold++; if (dayPlayed(r)) played++;
+    if (dayPlayed(r)) played++; mds.forEach(v => { if (v) mc[v]++; }); if (sl) { slDays++; slBest = Math.max(slBest, r.sl.s || 0); }
     cells += `<span class="${k === td ? 'today' : ''} ${md ? 'has' : ''}"><b>${d}</b>${md ? `<span class="mds">${mds.map(v => `<i class="medal m${v}"></i>`).join('')}</span>` : ''}${sl ? '<em></em>' : ''}</span>`;
   }
   $('#dCal').innerHTML = `<div class="calh"><button class="ib sm" id="calP" aria-label="prev">${A.ICON.back}</button><b>${y}.${pad(m + 1)}</b><button class="ib sm flip" id="calN" aria-label="next" ${calOff >= 0 ? 'disabled' : ''}>${A.ICON.back}</button></div>
     <div class="calw">${[0, 1, 2, 3, 4, 5, 6].map(i => `<i>${esc(t('wd.' + i))}</i>`).join('')}</div><div class="calg">${cells}</div>
-    <div class="calsum"><span><i class="medal m3"></i>×${gold}</span><span>${esc(t('cal.played', { n: played }))}</span><span class="stk">${esc(t('cal.streak', { n: streak() }))}</span></div>`;
+    <div class="calrec"><div class="crh">${esc(t('cal.rec'))}</div>
+      <div class="crm">${[3, 2, 1].map(v => `<span class="${mc[v] ? '' : 'z'}"><i class="medal m${v}"></i><b>×${mc[v]}</b></span>`).join('')}</div>
+      <div class="calsum"><span>${esc(t('cal.played', { n: played }))}</span>${calOff === 0 ? `<span class="stk">${esc(t('cal.streak', { n: streak() }))}</span>` : ''}</div>
+      <div class="crsl"><em></em><span>${esc(t('cal.slb'))}</span><b>${slDays ? fmt(slBest) : '—'}</b></div></div>`;
   $('#calP').onclick = () => { calOff--; renderCal(); };
   $('#calN').onclick = () => { if (calOff < 0) { calOff++; renderCal(); } };
 }
