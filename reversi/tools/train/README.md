@@ -242,7 +242,7 @@ sh netz/round2.sh "/Volumes/Orico A 8TB/shogi_data/reversi_data"
 Multi-ProbCut の幅（浅い読みと深い読みの値のずれ）は評価ごとに違う。表の幅は `rvlabel mpc` で測って重みファイルに入れているが、ネットは wasm でしか動かないので同じ測り方を JS で用意した。
 ```sh
 cd ~/Documents/GitHub/aicoding/reversi
-node tools/pn-mpc.js "/Volumes/Orico A 8TB/shogi_data/reversi_data/pn_valid.bin17" --pnet tools/train/pn32.bin --n 1500 --depth 12     # 局面は rvtrain の17バイト形式
+node tools/pn-mpc.js "/Volumes/Orico A 8TB/shogi_data/reversi_data/sample/s_valid.bin" --pnet tools/train/pn32.bin --n 1500 --depth 12     # 局面は rvtrain の17バイト形式（手数ごとに均等に取った260万局面）
 ```
 最後の行の `--mpc A,B,C` を `edax-anchor.js`・`pn-match.js` に渡す。作業機（600局面・深さ12、同じ局面）では、表 397.74,-0.080,-4.090 に対しネット32次元 364.83,-3.684,-2.902（深さ7以上でずれが 1〜1.5割小さい＝その分強く切れる）。
 
