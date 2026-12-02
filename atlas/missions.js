@@ -484,7 +484,7 @@
      left showing (a tap still opens the missions); back when nothing is under it. Its place is read without the slide
      (offsetLeft / offsetTop), so the check doesn't flap. Only small targets count (a game card under it doesn't). */
   function tuckCheck() {
-    if (!btn || btn.hidden || document.hidden || !btn.offsetWidth) return;
+    if (!btn || btn.hidden || document.hidden || (window.AtlasVis && AtlasVis.held && AtlasVis.held()) || !btn.offsetWidth) return;   // (held: the page is covered by the character's talk)
     const x0 = btn.offsetLeft, y0 = btn.offsetTop, w = btn.offsetWidth, h = btn.offsetHeight;
     let hit = false;
     for (const [fx, fy] of [[.5, .5], [.2, .2], [.8, .2], [.2, .8], [.8, .8]]) {

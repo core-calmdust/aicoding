@@ -23,8 +23,13 @@
     return true;
   }
   let q = 0;
+  // hold(key, on): while something covers the whole page (the character's talk, 2026-12-02 perf) nothing is measured — the page
+  // under it doesn't move, and each read forced a layout of the whole page; on release everything is looked at again
+  const holds = new Set();
+  function hold(k, on) { if (on) holds.add(k); else if (holds.delete(k) && !holds.size) check(); }
   function run() {
     q = 0;
+    if (holds.size) return;
     items.forEach((it, el) => {
       const on = el.isConnected && seen(el, it);
       if (on !== it.v) { it.v = on; try { it.o.cb(el, on); } catch (e) { /* */ } }
@@ -48,7 +53,7 @@
       disconnect() { items.forEach((it, el) => { if (it.o === o) items.delete(el); }); },
     };
   }
-  window.AtlasVis = { observer, check, now: run };
+  window.AtlasVis = { observer, check, now: run, hold, held: () => holds.size > 0 };
 
   /* Lazy pictures the same way (2026-11-21). A <img loading="lazy"> that has not loaded yet — below the fold, or in a tab that
      is not shown — is watched by the browser's own lazy-load observer, and that has the same cost as an IntersectionObserver
