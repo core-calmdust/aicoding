@@ -22,6 +22,8 @@ const R = {
   'ec.a.login.d': ['スタンプを{n}個ためる', 'Collect {n} daily stamps', '累计收集{n}个每日印章', '累計收集{n}個每日印章', '매일 도장을 {n}개 모으기', 'Junta {n} sellos diarios', 'Collecter {n} tampons du jour', 'Junte {n} carimbos diários', '{n} Tagesstempel sammeln', 'Соберите {n} ежедневных печатей', '{n} günlük damga topla', 'Kumpulkan {n} stempel harian', '{n} रोज़ की मुहरें जमा करें', 'اجمع {n} ختمًا يوميًا'],
   'ec.free10': ['はじめての10連 無料！', 'First ×10 is free!', '首次10连免费！', '首次10連免費！', '첫 10연 무료!', '¡Tu primera ×10 gratis!', 'Premier ×10 offert !', 'Primeiro ×10 grátis!', 'Erster 10er gratis!', 'Первые ×10 бесплатно!', 'İlk 10’lu bedava!', '×10 pertama gratis!', 'पहला ×10 मुफ़्त!', 'أول ×10 مجانًا!'],
   'ec.free10s': ['1回だけ・SR以上1つ確定', 'Once only · SR or better guaranteed', '仅限1次・必出SR以上', '僅限1次・必出SR以上', '1회 한정・SR 이상 확정', 'Solo una vez · SR o mejor seguro', 'Une seule fois · SR ou mieux garanti', 'Só uma vez · SR ou melhor garantido', 'Nur einmal · SR oder besser sicher', 'Один раз · SR или выше гарантировано', 'Tek sefer · SR ve üstü garanti', 'Sekali saja · pasti SR ke atas', 'सिर्फ़ एक बार · SR या बेहतर पक्का', 'مرة واحدة · SR أو أفضل مضمونة'],
+  // the profile button that opens the characters + skins window (2026-12-02: renamed from キャラ図鑑)
+  'zk.btn': ['きせかえ', 'Customize', '装扮', '裝扮', '꾸미기', 'Personalizar', 'Personnaliser', 'Personalizar', 'Anpassen', 'Оформление', 'Özelleştir', 'Dandan', 'सजावट', 'تخصيص'],
   'ec.free': ['無料', 'FREE', '免费', '免費', '무료', 'GRATIS', 'OFFERT', 'GRÁTIS', 'GRATIS', 'ДАРОМ', 'BEDAVA', 'GRATIS', 'मुफ़्त', 'مجانًا'],
 };
 for (const k in R) L.forEach((l, i) => { I[l] = I[l] || {}; I[l][k] = R[k][i] != null ? R[k][i] : R[k][1]; });

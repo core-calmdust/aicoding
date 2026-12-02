@@ -207,7 +207,7 @@ let homeTab = null, calMonth = null, dxDiff = 60;
 const ensureData = () => !!DATA;
 function dGimmickRow(ds) {
   const all = SE.dailyGimmicks(ds, 90);
-  return `<div class="sgl">${all.map((g, k) => `<div class="sgline">${gic(g)}<span><b>${esc(t('g.' + g))}</b><small>${esc(t('g.' + g + '.d'))}</small></span><em>${DK.filter(d => SE.dailyGimmicks(ds, d).includes(g)).map(d => dsec(d, ds) + t('sp.sec')).join(' · ')}</em></div>`).join('')}</div>`;
+  return `<div class="sgl dg">${all.map((g, k) => `<div class="sgline">${gic(g)}<span><b>${esc(t('g.' + g))}</b><small>${esc(t('g.' + g + '.d'))}</small></span><em>${DK.filter(d => SE.dailyGimmicks(ds, d).includes(g)).map(d => dsec(d, ds) + t('sp.sec')).join(' · ')}</em></div>`).join('')}</div>`;
 }
 function todayCard(compact) {
   const td = C.today(), sk = streakInfo();

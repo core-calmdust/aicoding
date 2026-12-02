@@ -253,12 +253,12 @@ function renderDaily() {
     <div class="dlvs">${DIFFS.map(D => { const rec = dRec(d, D.k), P = E.decode(rec), rr = r[D.k], played = rr.md > 0, going = !played && !!rr.p;
       return `<div class="dlv lv-${D.k}"><div class="dic">${A.miniBoard(P, P.s0)}</div><div class="dlt"><b>${esc(t('dl.' + D.k))}${rr.md ? `<i class="medal m${rr.md}"></i>` : ''}</b>${ruleChip(rec.r)}<small>${esc(t('u.opt', { n: rec.o }))}</small>
         <span class="dbest"><span>${esc(t('d.best'))}</span><b>${played ? fmt(rr.s) : '—'}</b></span></div>
-        <div class="dlb"><button class="btn ${D.k === 'e' ? 'blue' : D.k === 'm' ? 'org' : 'dark'}" data-dl="${D.k}" ${played ? 'disabled' : ''}>${played ? '' : A.ICON.play}${esc(t(played ? 'd.done' : going ? 'd.resume' : 'd.play'))}</button><button class="btn sm" data-rank="${D.k}" aria-label="${esc(t('rk.title'))}">${A.ICON.rank}</button></div></div>`; }).join('')}</div>
+        <div class="dlb"><button class="btn ${D.k === 'e' ? 'blue' : D.k === 'm' ? 'org' : 'dark'}" data-dl="${D.k}" ${played ? 'disabled' : ''}>${played ? '' : A.ICON.play}${esc(t(played ? 'd.done' : going ? 'd.resume' : 'd.play'))}</button><button class="btn sm rkb" data-rank="${D.k}" aria-label="${esc(t('rk.title'))}">${A.ICON.rank}<span class="rkl">${esc(t('rk.title'))}</span></button></div></div>`; }).join('')}</div>
     <p class="note">${esc(t('d.medals'))}</p>`;
   const left = DSL_TRIES - r.sl.a;
   $('#dSearch').innerHTML = `<div class="ptag blue">${esc(t('d.sl'))}</div><div class="slrow"><span class="slic">${A.MI.sl}</span><div><h3>${esc(t('d.sl.h'))}</h3><p>${esc(t('d.sl.d', { s: SL_TIME }))}</p>
     <span class="dbest"><span>${esc(t('d.best'))}</span><b>${r.sl.a ? fmt(r.sl.s) : '—'}</b></span></div></div>
-    <div class="dabtm"><span class="tries">${[0, 1, 2].map(i => `<i class="${i < r.sl.a ? 'used' : ''}"></i>`).join('')}<em>${esc(t('d.tries', { n: Math.max(0, left) }))}</em></span><button class="btn org" id="dslPlay" ${left <= 0 ? 'disabled' : ''}>${A.ICON.play}${esc(t(left > 0 ? 'd.play' : 'd.done'))}</button><button class="btn sm" data-rank="sl" aria-label="${esc(t('rk.title'))}">${A.ICON.rank}</button><button class="btn sm qbtn" data-rule="sl">?</button></div>`;
+    <div class="dabtm"><span class="tries">${[0, 1, 2].map(i => `<i class="${i < r.sl.a ? 'used' : ''}"></i>`).join('')}<em>${esc(t('d.tries', { n: Math.max(0, left) }))}</em></span><button class="btn org" id="dslPlay" ${left <= 0 ? 'disabled' : ''}>${A.ICON.play}${esc(t(left > 0 ? 'd.play' : 'd.done'))}</button><button class="btn sm rkb" data-rank="sl" aria-label="${esc(t('rk.title'))}">${A.ICON.rank}<span class="rkl">${esc(t('rk.title'))}</span></button><button class="btn sm qbtn" data-rule="sl">?</button></div>`;
   $$('[data-dl]').forEach(b => { b.onclick = () => startDaily(b.dataset.dl); });
   $('#dslPlay').onclick = () => startSearch(true);
   $$('[data-rank]', $('#home')).forEach(b => { b.onclick = () => openRank(b.dataset.rank); });
