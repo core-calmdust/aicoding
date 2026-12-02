@@ -31,7 +31,11 @@ const fail = (where, what) => { fails.push(where + ': ' + what); };
     // ---- home
     const home = await page.evaluate(() => {
       const vw = document.documentElement.clientWidth, clipped = [];
+      // a corner badge (the red dot / count, position:absolute, sticking out on purpose) widens scrollWidth without cutting any text:
+      // set such badges aside while measuring (2026-12-02: 「ガチャ」 was reported as clipped only because of its red dot)
+      const badges = [...document.querySelectorAll('.gdot, .achn, .badge, .achdot')].filter(b => getComputedStyle(b).position === 'absolute'); badges.forEach(b => { b.dataset.lt = b.style.display; b.style.display = 'none'; });
       document.querySelectorAll('button, .chip, .lv b, .lv small, h2').forEach(el => { const cs = getComputedStyle(el); if (el.offsetParent && cs.whiteSpace === 'nowrap' && el.scrollWidth > el.clientWidth + 1) clipped.push((el.id || el.className) + ':' + el.textContent.trim().slice(0, 20)); });
+      badges.forEach(b => { b.style.display = b.dataset.lt; delete b.dataset.lt; });
       return { sw: document.documentElement.scrollWidth, vw, clipped };
     });
     if (home.sw > home.vw) fail(where, `home scrolls sideways (${home.sw} > ${home.vw})`);
