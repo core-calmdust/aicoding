@@ -312,7 +312,7 @@ function seasonScene() {
 }
 
 const TAB_ICO = {
-  daily: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15.5" r="2.2" fill="currentColor" stroke="none"/></svg>',
+  daily: '<svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>',   // the first tab is ホーム (2026-12-03)
   book: '<svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5M9 8h7M9 12h5"/></svg>',
   var: '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.4 5 5.4.6-4 3.7 1.1 5.4L12 14.5l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/><path d="M5 20.5h14"/></svg>',
   free: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><path d="M17.5 3.5v6M14.5 6.5h6M3.5 17.5h6"/></svg>',
@@ -375,7 +375,7 @@ function renderHome() {
   const tabs = ['daily', 'book', 'var', 'rec', 'me'];   // (2026-12-02: フリー merged into 問題集; 変わり種 where まいにち数独 has it)
   if (!homeTab || homeTab === 'free') homeTab = homeTab === 'free' ? 'book' : 'daily';
   if (!isPhone() && homeTab === 'me') homeTab = 'daily';
-  $('#htabs').innerHTML = tabs.map(k => `<button type="button" data-p="${k}" class="${k === homeTab ? 'on' : ''}${k === 'me' ? ' mob' : ''}">${TAB_ICO[k]}<span>${esc(t('tab.' + k))}</span>${k === 'me' || k === 'rec' ? '<i class="achn"></i>' : ''}</button>`).join('');
+  $('#htabs').innerHTML = tabs.map(k => `<button type="button" data-p="${k}" class="${k === homeTab ? 'on' : ''}${k === 'me' ? ' mob' : ''}">${TAB_ICO[k]}<span>${esc(t(k === 'daily' ? 'tab.home' : 'tab.' + k))}</span>${k === 'me' || k === 'rec' ? '<i class="achn"></i>' : ''}</button>`).join('');
   document.querySelectorAll('.hpanel').forEach(p => p.classList.toggle('on', p.dataset.p === homeTab));
   renderProfile();
   // ---- デイリー: today's card
@@ -403,6 +403,13 @@ function renderHome() {
     <div class="bkcont">${chArt(CH.id, 'big')}<div class="bci"><small>${esc(t('contH'))}</small><b><i>${nc + 1}</i>${esc(t('ch.' + CH.id))}</b><span>${esc(t('chd.' + CH.id))}</span><div class="prog"><i style="width:${cs.clear / PL.PER * 100}%"></i></div></div><button class="btn pri" id="hCont" type="button">${SVG.play}${esc(t('stageN', { c: nc + 1, n: ni + 1 }))}</button></div>
     <div class="bktiers">${GRP.map(([k, cs2, col]) => { const cl = cs2.reduce((a, c) => a + chStars(c).clear, 0); return `<div class="bktier" style="--tc:${col}"><div class="bth"><b>${esc(t(k))}</b><em>${cl}/${cs2.length * PL.PER}</em></div><div class="bkgrid">${cs2.map(chCard).join('')}</div></div>`; }).join('')}</div>
     <p class="note bknote">${esc(t('morePractice'))}</p>`;
+  // ---- ホーム (2026-12-03 ユーザー「今日の問題がスカスカ…ステージの続きをそちらに、ホームという名前に」): the 問題集 continue card on top
+  const doneAll = PL.CHAPTERS.reduce((a, _, c) => a + chStars(c).clear, 0), ofAll = PL.CHAPTERS.length * PL.PER;
+  $('#homeCont').innerHTML = `<button type="button" class="hcart" id="hmArt" aria-label="${esc(t('stageN', { c: nc + 1, n: ni + 1 }))}">${chArt(CH.id, 'big')}<span class="hcno">${esc(t('stageN', { c: nc + 1, n: ni + 1 }))}</span></button>
+    <div class="hci"><small>${SVG.book}${esc(t('contH'))}</small><b><i>${nc + 1}</i>${esc(t('ch.' + CH.id))}</b><span class="hcd">${esc(t('chd.' + CH.id))}</span>
+      <div class="hcbtns"><button class="btn pri" id="hmCont" type="button">${SVG.play}${esc(t('stageN', { c: nc + 1, n: ni + 1 }))}</button><button class="btn ghost" id="hmBook" type="button">${esc(t('hcAll'))}</button></div></div>
+    <div class="hcst"><div class="hcring" style="--p:${cs.clear / PL.PER * 100}"><b>${cs.clear}</b><small>/${PL.PER}</small></div><em>${esc(t('hcChap'))}</em>
+      <dl><div><dt>★</dt><dd>${totalStars()}</dd></div><div><dt>${esc(t('hcClear'))}</dt><dd>${doneAll}<small>/${ofAll}</small></dd></div></dl></div>`;
   $('#muralCard').innerHTML = `<h2>${SVG.book}${esc(t('rec.mosaic'))}</h2><p class="sub">${esc(t('rec.mosaicSub'))}</p>${muralHtml(true)}
     <div class="links"><button type="button" class="btn sm ghost" data-ach="book">${esc(t('ach'))}</button></div>`;
   // ---- フリー
@@ -435,6 +442,8 @@ function renderHome() {
   document.querySelectorAll('#rkSeg button').forEach(b => b.onclick = () => { rkLv = b.dataset.l; SFX.tap(); document.querySelectorAll('#rkSeg button').forEach(x => x.classList.toggle('on', x === b)); loadRkMini(ds); });
   $('#dmAch').onclick = () => M.openAch('daily'); $('#dmRank').onclick = () => openRank(ds, rkLv); $('#dmRules').onclick = openRules;
   $('#hCont').onclick = () => startStage(nc, ni);
+  $('#hmCont').onclick = $('#hmArt').onclick = () => startStage(nc, ni);
+  $('#hmBook').onclick = () => { const b = document.querySelector('#htabs button[data-p="book"]'); if (b) b.click(); scrollTo({ top: 0, behavior: 'smooth' }); };
   document.querySelectorAll('#stageCard .bkc').forEach(b => b.onclick = () => { SFX.tap(); openStages(+b.dataset.ch); });
   $('#fShTog').onclick = () => { shapeOpen = !shapeOpen; SFX.tap(); $('#fShape').hidden = !shapeOpen; $('#fShTog').classList.toggle('on', shapeOpen); $('#fShTog').setAttribute('aria-expanded', shapeOpen); };
   document.querySelectorAll('[data-ach]').forEach(b => b.onclick = () => M.openAch(b.dataset.ach));
@@ -1299,7 +1308,7 @@ function boot() {
   applyTod(); setInterval(applyTod, 60000);
   applyLang(); if (LITE) document.documentElement.classList.add('lite'); BGM.load();
   const setTop = () => document.documentElement.style.setProperty('--toph', ($('.top').getBoundingClientRect().height | 0) + 'px'); setTop(); addEventListener('resize', setTop);
-  $('#btnRules').onclick = openRules; $('#btnSet').onclick = openSettings;
+  $('#btnRules').onclick = openRules; $('#btnSet').onclick = openSettings; $('#btnAch').onclick = () => { SFX.tap(); M.openAch(); };
   $('#logo').onclick = () => { closeDlg(); showView('home'); };
   $('#pBack').onclick = () => showView('home');
   M = window.MathCrossMeta({ t, esc, S, save, SFX, buzz, toast, toastHtml, dialog, closeDlg, confetti, lang: () => lang, PL, get PZ() { return PZ; }, chStars, totalStars, playerName, mascot, ON, LITE,
