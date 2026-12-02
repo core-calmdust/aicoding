@@ -520,11 +520,11 @@ function renderProfile() {
     <div style="min-width:0"><div class="pn"><b>${esc(p.name || t('prof.guest'))}</b><button id="pEdit" title="${esc(t('prof.edit'))}">${PENCIL}</button></div>
       <div class="ptitle">${ic >= 0 ? rarChip(iconInfo(ic).rarity) + '<span>' + esc(iconName(ic)) + '</span>' : esc(t('prof.noicon'))}</div></div>
     <div class="pstats">
-      <div class="pstat"><small>${esc(t('prof.month', { m: fmtMonth(ym) }))}</small><b>${fmtN(MODE === 'speed' && SPD ? SPD.monthPts(ym) : monthScore(ym))}</b></div>
+      <div class="pstat"><small title="${esc(t('prof.month', { m: fmtMonth(ym) }))}">${esc(t('prof.month', { m: parseYmd(ym + '-01').toLocaleDateString(locale(), { month: 'long' }) }))}</small><b>${fmtN(MODE === 'speed' && SPD ? SPD.monthPts(ym) : monthScore(ym))}</b></div>
       <div class="pstat"><small>${esc(t('prof.total'))}</small><b>${fmtN(MODE === 'speed' && SPD ? SPD.totalPts() : DB.sc.tot)}</b></div>
       <div class="pstat"><small>${esc(t('prof.rank'))}</small><b>${rk}</b>${myRanks.tot ? `<em>${esc(t('prof.totrank', { n: fmtN(myRanks.tot) }))}</em>` : ''}</div>
     </div>
-    <div class="pact">${ptsPill()}<button class="btn sm" id="pGacha">${esc(t('ga.btn'))}<i class="gdot"${freeTenOk() ? '' : ' hidden'}></i></button><button class="btn sm ghost" id="pRank">${esc(t('rk.title'))}</button><button class="btn sm ghost pcx" id="pZk">${esc(t('zk.title'))}</button><button class="btn sm ghost pcx" id="pAch">${esc(t('ach.title'))}<i class="achdot"></i></button></div>
+    <div class="pact">${ptsPill()}<button class="btn sm" id="pGacha">${esc(t('ga.btn'))}<i class="gdot"${freeTenOk() ? '' : ' hidden'}></i></button><button class="btn sm ghost" id="pRank">${esc(t('rk.title'))}</button><button class="btn sm ghost pcx" id="pZk">${esc(t('zk.btn'))}</button><button class="btn sm ghost pcx" id="pAch">${esc(t('ach.title'))}<i class="achdot"></i></button></div>
   </div>`;
   $('#pAv').onclick = () => { SFX.tap(); if (ic >= 0 && window.SharedTalk) talk(ic, $('#pAv .ic, #pAv svg, #pAv img') || $('#pAv'), true); else openZukan(); };
   $('#pEdit').onclick = () => { SFX.tap(); openName(false); };
