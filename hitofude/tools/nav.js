@@ -5,7 +5,9 @@
    3 a stage half drawn → back → the same stage again: the lines are back (and gone after the clear)
    4 the clear → Next (the next stage replaces the entry) → back → the level
    5 an open dialog: back closes it, the screen stays · 6 the edge swipe (from x = 4) on a stage → the level; a short one springs back
-   7 a stroke that starts near the left edge on a point is never taken for the swipe: the line is drawn, the screen stays */
+   7 a stroke that starts near the left edge on a point is never taken for the swipe: the line is drawn, the screen stays
+   8 (2026-12-03 ユーザー「直して」) the clear card's automatic Next is waiting — back / Stages / home / a dialog: 4 s later the
+     screen has not changed and no stage has started */
 const path = require('path');
 const { chromium } = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright'));
 const base = (process.argv.slice(2).find(a => /^https?:/.test(a)) || 'http://localhost:8766/').replace(/\/?$/, '/');
@@ -58,6 +60,26 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
   ok(await scr() === 'play', '6 a short swipe springs back');
   await touch('touchStart', 4, 420); for (let x = 30; x <= 300; x += 30) { await touch('touchMove', x, 424); await wait(16); } await touch('touchEnd', 0, 0); await wait(800);
   ok(await scr() === 'level', '6 a long swipe → the level');
+  // 8 the automatic Next cancelled by leaving the clear card
+  {
+    const solveNow = () => p.evaluate(() => { const B = HitoApp.board, P = B.puzzle, r = HitofudeEngine.solve(P), pts = [B.localXY(r.start)].concat(r.path.map(m => B.localXY(m.to)));
+      B.synth('down', pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) for (let k = 1; k <= 4; k++) B.synth('move', pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k / 4, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k / 4); B.synth('up'); });
+    const cases = [['back', () => back()], ['stages', () => p.tap('#cList')], ['home', () => p.evaluate(() => HitoApp.show('home'))], ['dialog', () => p.evaluate(() => { const b = document.getElementById('btnSet'); if (b && b.offsetParent) b.click(); else history.back(); })]];
+    for (const [name, act] of cases) {
+      await p.goto(base + 'hitofude/', { waitUntil: 'networkidle' }); await wait(600);
+      await p.evaluate(() => { HitoApp.DB.auto = true; }); await p.tap('#tabs button[data-t="stages"]').catch(() => {}); await wait(300);
+      await p.evaluate(() => HitoApp.play(0, 2)); await wait(700);
+      await solveNow(); await p.waitForSelector('#clearOv.on', { timeout: 6000 }).catch(() => {}); await wait(300);
+      const armed = await p.evaluate(() => { const b = document.getElementById('cNext'); return !!(b && b.classList.contains('run')); });
+      const before = await p.evaluate(() => HitoApp.G && HitoApp.G.s);
+      await act(); await wait(400); const where = await scr();
+      await wait(4000);
+      const after = await p.evaluate(() => ({ scr: document.body.dataset.screen, s: HitoApp.G && HitoApp.G.s, ov: !document.getElementById('clearOv').hidden}));
+      ok(armed, `8 ${name}: the automatic Next was waiting`);
+      ok(after.scr === where, `8 ${name}: the screen stays (${where} → ${after.scr})`);
+      ok(!(after.scr === 'play' && after.s !== before), `8 ${name}: no stage started on its own (stage ${before} → ${after.s})`);
+    }
+  }
   // 7 a stroke from near the left edge
   await p.goto(base + 'hitofude/?stage=8-20', { waitUntil: 'networkidle' }); await wait(1000);   // a wide figure: a point close to the left edge
   const plan = await p.evaluate(() => { const B = HitoApp.board, P = B.puzzle, R = B.metrics.START_R; let best = -1, bx = 1e9; for (let v = 0; v < P.N; v++) { if (!P.deg[v]) continue; const [x] = B.nodeXY(v); if (x < bx) { bx = x; best = v; } }

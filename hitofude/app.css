@@ -229,7 +229,6 @@ body{--hfb:#0a1712}
 .modal h3{margin:0 0 14px;font-size:20px}
 .mact{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}.mact .btn{min-width:140px}
 .srow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-weight:700}
-.srow .svol{width:min(220px,55%);accent-color:var(--acc,#2fbf63);padding:0;border:0;background:none}
 .srow.col{flex-direction:column;align-items:stretch}
 .srow input{font:inherit;font-weight:500;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--board);color:var(--text);width:min(220px,55%)}
 .sw{width:50px;height:30px;border-radius:999px;background:var(--line);position:relative;flex:none;transition:background .2s}
