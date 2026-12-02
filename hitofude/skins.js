@@ -71,7 +71,8 @@ const t = (k, lg, v) => { let s = (TX[k] || [k])[li(lg)] || (TX[k] || [k])[1] ||
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // ---------------------------------------------------------- the list
-const STARTERS = ['base-green', 'base-cyan', 'base-pink', 'base-amber'];
+// the first one is what a player who never picked a skin wears (2026-12-02 ユーザー「ラインのデフォスキンはシアンにしましょう」)
+const STARTERS = ['base-cyan', 'base-green', 'base-pink', 'base-amber'];
 const MOT = Object.keys(M).filter(k => k !== 'base');
 const SK = {};   // id → { id, m, c, r, hue }
 STARTERS.forEach(id => { const c = id.slice(5); SK[id] = { id, m: 'base', c, r: 'N', hue: COL[c][0] }; });
