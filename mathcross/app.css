@@ -1647,7 +1647,7 @@ html[data-skin=night] .bktier .bth b{color:color-mix(in srgb,var(--tc) 75%,#fff)
   background:radial-gradient(circle,color-mix(in srgb,var(--cc) 22%,transparent) 1px,transparent 1.4px) 0 0/12px 12px,
     linear-gradient(150deg,color-mix(in srgb,var(--cc) 12%,#fffaf0),color-mix(in srgb,var(--cc) 34%,#f6ead3));
   border-bottom:1.5px solid color-mix(in srgb,var(--cc) 30%,var(--line))}
-.vkp .vka{width:auto;height:84%;max-width:88%;filter:drop-shadow(0 3px 4px color-mix(in srgb,var(--cc) 35%,transparent))}
+.vkp .vka{width:100%;height:100%;-webkit-mask-image:radial-gradient(ellipse 62% 68% at 50% 50%,#000 72%,transparent 100%);mask-image:radial-gradient(ellipse 62% 68% at 50% 50%,#000 72%,transparent 100%);filter:drop-shadow(0 3px 4px color-mix(in srgb,var(--cc) 35%,transparent))}
 .vkp .vka0 svg{width:64px;height:64px}.vkp .vka0 svg rect[fill="var(--accent)"]{fill:var(--cc)}
 .vka text{font-family:var(--num);font-weight:700;text-anchor:middle;dominant-baseline:central}
 .vka .gv{fill:#fffdf7;stroke:color-mix(in srgb,var(--cc) 40%,#fff);stroke-width:.6}
@@ -1726,3 +1726,6 @@ html[data-skin=night] .vkp{filter:brightness(.92) saturate(.95)}
   .rmed b{font-size:19px}
   .rbr{padding:7px 12px 7px 10px}.rbr span{font-size:13.5px}.rbr b{font-size:15.5px}
 }
+
+/* 変わり種 picture zoom (2026-12-03): the strip under the board that holds タイルぴったり's tiles */
+.vka .tlbg{fill:color-mix(in srgb,var(--cc) 14%,transparent)}

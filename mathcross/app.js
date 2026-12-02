@@ -694,8 +694,13 @@ function varArt(id) {
   const B = E.build(P.shape), U = 10, opb = ix.s.o ? ix.s.o.split(',').map(x => x.split('.').map(Number)) : [];
   const res = new Set(id === 'sameans' ? B.eqs.map(e => e.nodes[e.nodes.length - 1]) : []);
   const tiles = id === 'palette' && P.tiles ? P.tiles.slice().sort((a, b) => a - b) : null;
-  const fs = P.given.some(x => x != null && x >= 100) ? 4.3 : 5.6, W = B.W * U, H = B.H * U + (tiles ? U * 1.8 : 0);
-  let s = `<svg class="vka" viewBox="${-U * .3} ${-U * .3} ${W + U * .6} ${H + U * .6}" aria-hidden="true">`;
+  const fs = P.given.some(x => x != null && x >= 100) ? 4.3 : 5.6, W = B.W * U;
+  /* zoom in (2026-12-03): the picture shows a 9×5.4-cell window (the card's 5:3) over the busiest part of the board, so the numbers stay readable */
+  const CW = 9, CH = CW * 3 / 5, BH = tiles ? CH - 1.7 : CH, cnt = (r0, c0) => B.nodes.reduce((a, [r, c], v) => a + (r >= r0 && r < r0 + BH && c >= c0 && c < c0 + CW ? (P.given[v] != null ? 2 : 1) : 0), 0);
+  let r0 = 0, c0 = 0, best = -1;
+  for (let r = 0; r <= Math.max(0, B.H - Math.floor(BH)); r++) for (let c = 0; c <= Math.max(0, B.W - CW); c++) { const n = cnt(r, c); if (n > best) { best = n; r0 = r; c0 = c; } }
+  const vx = B.W < CW ? (B.W - CW) / 2 * U : c0 * U, vy = B.H < BH ? (B.H - BH) / 2 * U : r0 * U;
+  let s = `<svg class="vka" viewBox="${vx} ${vy} ${CW * U} ${CH * U}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">`;
   B.eqs.forEach((e, k) => e.cells.forEach(([r, c], j) => {
     if (j % 2 === 0) return;
     const x = c * U + U / 2, y = r * U + U / 2, eq = j === e.cells.length - 2, oi = (j - 1) / 2;
@@ -707,7 +712,8 @@ function varArt(id) {
     s += `<rect class="${g != null ? 'gv' : 'bl'}${res.has(v) ? ' rs' : ''}" x="${x}" y="${y}" width="${U * .86}" height="${U * .86}" rx="${U * .2}"/>`;
     if (g != null) s += `<text class="nm" x="${c * U + U / 2}" y="${r * U + U / 2}" font-size="${fs}">${g}</text>`;
   });
-  if (tiles) { const tw = U * .9, gap = U * .22, tw0 = tiles.length * tw + (tiles.length - 1) * gap, x0 = (W - tw0) / 2, y0 = B.H * U + U * .7;
+  if (tiles) { const k0 = Math.min(1, CW * U * .94 / (tiles.length * U * 1.12)), tw = U * .9 * k0, gap = U * .22 * k0, tw0 = tiles.length * tw + (tiles.length - 1) * gap, x0 = vx + (CW * U - tw0) / 2, y0 = vy + BH * U + U * .45;
+    s += `<rect class="tlbg" x="${vx}" y="${y0 - U * .3}" width="${CW * U}" height="${CH * U}"/>`;
     tiles.forEach((n, k) => { const x = x0 + k * (tw + gap); s += `<rect class="tl" x="${x}" y="${y0}" width="${tw}" height="${tw}" rx="${U * .2}"/><text class="tlt" x="${x + tw / 2}" y="${y0 + tw / 2}" font-size="${fs}">${n}</text>`; }); }
   return s + '</svg>';
 }
