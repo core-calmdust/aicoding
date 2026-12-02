@@ -1508,6 +1508,7 @@ html[data-skin=night] .googbtn{border-color:#fff!important;box-shadow:0 2px 0 rg
 .rk.rkw li{border-bottom:0;padding:9px 18px 9px 10px;border-radius:16px;background:var(--card2);gap:12px;min-height:58px}
 .rk.rkw li:nth-child(-n+3){background:color-mix(in srgb,#ffd979 18%,var(--card2))}
 .rk.rkw li.me{background:color-mix(in srgb,var(--accent) 15%,var(--card2));box-shadow:inset 0 0 0 2px var(--accent)}
+html[data-skin="night"] .rk.rkw li:nth-child(-n+3):not(.me){background:linear-gradient(90deg,rgba(255,200,90,.24),rgba(255,200,90,.06) 55%,rgba(255,200,90,0)) ,var(--card2);box-shadow:inset 0 0 0 1px rgba(255,210,120,.22)}
 .rk.rkw li.gap{background:none!important;box-shadow:none;justify-content:center;padding:0;min-height:0;color:var(--ink2)}
 .rk.rkw .no{width:36px;flex:none;font-size:16px}
 .rk.rkw .av{width:40px;height:40px;border-radius:12px}
