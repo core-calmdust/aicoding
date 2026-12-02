@@ -42,7 +42,7 @@
     { id: 'chess', cat: 'chess', store: ['aicoding-chess', 'chess-online-name'], href: 'chess/', color: '#5a6b8c', released: '2026-10-19', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'openings', 'mobile'], total: { pz: 445, ls: 20 },
       name: N('チェス', 'Chess', '国际象棋', '체스', 'Ajedrez', 'Échecs', 'Xadrez', 'Schach', 'शतरंज', 'الشطرنج', 'Шахматы', '西洋棋', 'Catur', 'Satranç') },
     { id: 'reversi', cat: 'line', store: ['reversi-emerald-', 'reversi-rated-v1', 'reversi-online-name'], href: 'reversi/', color: '#22aa74', released: '2026-10-17', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'openings', 'mobile'], total: { pz: 1000, ls: 9 },
-      name: N('リバーシ', 'Reversi', '黑白棋', '리버시', 'Reversi', 'Reversi', 'Reversi', 'Reversi', 'रिवर्सी', 'ريفيرسي', 'Реверси', '黑白棋', 'Reversi', 'Reversi') },
+      name: N('リバーシ V4', 'Reversi V4', '黑白棋 V4', '리버시 V4', 'Reversi V4', 'Reversi V4', 'Reversi V4', 'Reversi V4', 'रिवर्सी V4', 'ريفيرسي V4', 'Реверси V4', '黑白棋 V4', 'Reversi V4', 'Reversi V4') },
     { id: 'sudoku', cat: 'puzzle', store: ['mainichi-sudoku-v1'], href: 'sudoku/', color: '#ff8fc7', released: '2025-06-10', tags: ['daily', 'puzzles', 'variants', 'netrank', 'mobile'], total: { pz: 1300 },
       name: N('まいにち数独', 'Daily Sudoku', '每日数独', '매일 스도쿠', 'Sudoku Diario', 'Sudoku du jour', 'Sudoku Diário', 'Tägliches Sudoku', 'रोज़ का सुडोकू', 'سودوكو كل يوم', 'Судоку дня', '每日數獨', 'Sudoku Harian', 'Günlük Sudoku') },
     { id: 'speedsudoku', original: true, cat: 'puzzle', store: ['mainichi-sudoku-v1'], href: 'speed-sudoku/', color: '#ff7a3d', released: '2026-10-21', tags: ['daily', 'puzzles', 'variants', 'netrank', 'mobile'], total: { pz: 500 },
