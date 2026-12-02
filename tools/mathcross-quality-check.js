@@ -6,13 +6,16 @@
    · daily: per level, day after day (from --from, default 2026-12-03; earlier days are published and kept): neighbour rule, not basic
    · with --out: report.md (tables), chapters.csv, curve.png, similarity.png, and with --before also
      thumbs-first-before.png / thumbs-first-after.png (chapter 1 as small boards) and compare-first.png
+   · (2026-12-02) stages 26-100 of every chapter (mathcross/stages/<id>.json): neighbour rule, no basic puzzles, similarity within
+     any 25 in a row; and the 変わり種 files: the rule's audit (variants.js), neighbour rule, scores. With --vout DIR: variants.md,
+     a sheet of boards per variant (variant-<id>.png) and the counts.
    Exit 1 if anything fails. */
 const fs = require('fs'), path = require('path');
-const E = require('../mathcross/engine.js'), PL = require('../mathcross/pools.js'), Q = require('./mathcross-qlib.js');
+const E = require('../mathcross/engine.js'), PL = require('../mathcross/pools.js'), Q = require('./mathcross-qlib.js'), V = require('../mathcross/variants.js');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const ROOT = path.join(__dirname, '..');
 const STAGES = arg('--stages', path.join(ROOT, 'mathcross/stages.json')), DAILY = arg('--daily', path.join(ROOT, 'mathcross/daily.json'));
-const BEFORE = arg('--before', null), OUT = arg('--out', null), FROMD = arg('--from', '2026-12-03'), FAST = process.argv.includes('--fast');
+const VOUT = arg('--vout', null), BEFORE = arg('--before', null), OUT = arg('--out', null), FROMD = arg('--from', '2026-12-03'), FAST = process.argv.includes('--fast');
 const load = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 
 function chapters(file, unique) {
@@ -40,6 +43,31 @@ for (const lv of ['e', 'm', 'h']) {
   md += `| ${lv} | ${idx.length} | ${(sims.reduce((a, b) => a + b, 0) / sims.length).toFixed(3)} | ${Math.max(...sims).toFixed(3)} | ${same} | ${basic} | ${nu} | ${Math.round(fun.reduce((a, b) => a + b, 0) / fun.length)} | ${Math.min(...fun)} |\n`;
   if (same || basic || nu || over) { fail++; console.log(`[daily ${lv}] same ${same} basic ${basic} not unique ${nu} over-similar ${over}`); }
 }
+// stages 26-100 per chapter
+const MX = path.join(ROOT, 'mathcross'), more = [];
+md += '## 26〜100問目（章ごと、同じレベルの練習）\n\n| 章 | 問題数 | 隣の類似度 平均 | 最大 | 2軸以上同じ隣 | 初級すぎる | 25問内の最大類似度 | 盤の構造 | 面白さ 平均 | 違反 |\n|---|---|---|---|---|---|---|---|---|---|\n';
+for (const ch of PL.CHAPTERS) {
+  let L; try { L = load(path.join(MX, 'stages', ch.id + '.json')).list; } catch (e) { continue; }
+  const ms = L.map(x => Q.metrics(E.decode(x), { unique: false })), r = Q.sequenceReport(ms, { curve: false, window: 25 }), ex = ms.slice(PL.COURSE);
+  const basicMore = ex.filter(m => m.basic).length; if (basicMore) r.viol.push('basic in 26-100: ' + basicMore);
+  more.push({ id: ch.id, n: L.length, r });
+  md += `| ${ch.id} | ${L.length} | ${r.nbMean} | ${r.nbMax} | ${r.sameRuns} | ${basicMore} | ${r.pairMax} | ${new Set(ex.map(m => m.shape)).size} | ${Math.round(ex.reduce((a, m) => a + m.fun, 0) / ex.length)} | ${r.viol.length} |\n`;
+  if (r.viol.length) { fail += r.viol.length; console.log(`[${ch.id} 1-100] ` + r.viol.slice(0, 4).join(' / ')); }
+}
+// variants
+const vres = [];
+md += '\n## 変わり種\n\n| ルール | 問題数 | 一意でない（ルール込み） | 隣の類似度 平均 | 最大 | 2軸以上同じ隣 | 盤の構造 | ルールが必要な問題 | 面白さ 平均 |\n|---|---|---|---|---|---|---|---|---|\n';
+for (const v of V.LIST) {
+  let J; try { J = load(path.join(MX, 'variants', v.id + '.json')); } catch (e) { continue; }
+  const Ps = J.list.map(it => V.decode(it, v.id)), bad = FAST ? 0 : Ps.filter(P => V.audit(P) !== 'ok').length;
+  const ms = Ps.map(P => { const m = Q.metrics(P, { unique: false }); m.need = !E.chain(E.model(P), P.ops, P.given, {}).solved; return m; });
+  const r = Q.sequenceReport(ms, { curve: false, window: 25 });
+  vres.push({ v, Ps, ms, r, bad });
+  md += `| ${v.id} | ${Ps.length} | ${bad} | ${r.nbMean} | ${r.nbMax} | ${r.sameRuns} | ${r.shapes} | ${ms.filter(m => m.need).length} | ${r.funMean} |\n`;
+  if (bad || r.sameRuns) { fail += bad + r.sameRuns; console.log(`[variant ${v.id}] not unique ${bad}, same2 ${r.sameRuns}`); }
+}
+const nSt = more.reduce((a, x) => a + x.n, 0), nV = vres.reduce((a, x) => a + x.Ps.length, 0);
+md += `\n合計：ステージ ${nSt}（旧 200）＋変わり種 ${nV} ＝ ${nSt + nV}問\n`;
 console.log(md);
 
 // ---------- pictures ----------
@@ -87,4 +115,25 @@ async function pictures() {
   await shot(`<div style="display:flex;gap:0"><div style="width:50%">${thumbs(before[0], '変更前')}</div><div style="width:50%;border-left:3px solid #5b6abf">${thumbs(now[0], '変更後')}</div></div>`.replace(/width:180px/g, ''), 'compare-first.png', 1960, 800);
   await br.close();
 }
-pictures().then(() => { console.log(fail ? `FAIL: ${fail}` : 'all checks passed'); process.exit(fail ? 1 : 0); }).catch(e => { console.error(e); process.exit(2); });
+async function vpictures() {
+  if (!VOUT) return;
+  fs.mkdirSync(VOUT, { recursive: true }); fs.writeFileSync(path.join(VOUT, 'variants.md'), md);
+  let chromium; try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/npm-tools/node_modules/playwright')); }
+  const br = await chromium.launch(), pg = await br.newPage({ deviceScaleFactor: 2 });
+  const OPT = { '+': '+', '-': '−', '*': '×', '/': '÷' };
+  const board = P => {
+    const B = E.model(P), s = 12, cells = new Map();
+    B.eqs.forEach((e, k) => e.cells.forEach(([r, c], t) => { const key = r + ',' + c; if (t % 2 === 0) cells.set(key, { n: e.nodes[t / 2] }); else if (!cells.has(key)) { const ot = (t - 1) / 2, bl = P.opb && P.opb.some(([a, b]) => a === k && b === ot); cells.set(key, { o: t === 2 * e.n - 3 ? '=' : bl ? '?' : OPT[P.ops[k][ot]], bl }); } }));
+    let g = '';
+    for (const [key, x] of cells) { const [r, c] = key.split(',').map(Number), X = c * s, Y = r * s;
+      if (x.o) g += (x.bl ? `<rect x="${X + 1}" y="${Y + 1}" width="${s - 2}" height="${s - 2}" fill="#e8ebfa" stroke="#5b6abf" stroke-dasharray="2 1.5" stroke-width=".7"/>` : '') + `<text x="${X + s / 2}" y="${Y + s * .78}" font-size="${s * .75}" text-anchor="middle" fill="${x.bl ? '#d0543d' : '#5b6abf'}">${x.o}</text>`;
+      else { const v = P.given[x.n], blank = v == null; g += `<rect x="${X + .5}" y="${Y + .5}" width="${s - 1}" height="${s - 1}" rx="1.5" fill="${blank ? '#fff' : '#efe9dc'}" stroke="#2a2c3a" stroke-width=".8"/>${blank ? '' : `<text x="${X + s / 2}" y="${Y + s * .74}" font-size="${v >= 100 ? s * .42 : v >= 10 ? s * .55 : s * .7}" text-anchor="middle" font-weight="700">${v}</text>`}`; } }
+    return `<svg width="${B.W * s}" height="${B.H * s}">${g}</svg>`;
+  };
+  for (const x of vres) {
+    const html = `<!doctype html><meta charset=utf-8><style>body{margin:0;font:13px system-ui,sans-serif;background:#fbf8f1;color:#2a2c3a}h2{font-size:16px;margin:10px 14px}.g{display:flex;flex-wrap:wrap;gap:10px;padding:8px 14px}.c{background:#fff;border:1px solid #ddd5c4;border-radius:8px;padding:6px;width:200px}.c small{display:block;color:#666;font-size:10.5px;line-height:1.35}</style><h2>変わり種「${x.v.id}」 ${x.Ps.length}問（先頭16問）— 一意でない ${x.bad}・ルールが必要 ${x.ms.filter(m => m.need).length}</h2><div class="g">${x.Ps.slice(0, 16).map((P, i) => `<div class="c"><b>${i + 1}</b><div style="padding:4px 0">${board(P)}</div><small>${x.ms[i].shape} · ${x.ms[i].opKey} · 空欄${x.ms[i].blanks}${P.opb ? ' · 記号の空欄' + P.opb.length : ''}${P.rule === 'palette' ? '<br>タイル: ' + P.tiles.join(' ') : ''}${P.limit ? ' · 制限' + P.limit / 1000 + '秒' : ''}${x.ms[i].need ? ' · ルールが必要' : ''}</small></div>`).join('')}</div>`;
+    await pg.setViewportSize({ width: 1000, height: 700 }); await pg.setContent(html); await pg.screenshot({ path: path.join(VOUT, 'variant-' + x.v.id + '.png'), fullPage: true });
+  }
+  await br.close(); console.log('wrote variant sheets to', VOUT);
+}
+pictures().then(vpictures).then(() => { console.log(fail ? `FAIL: ${fail}` : 'all checks passed'); process.exit(fail ? 1 : 0); }).catch(e => { console.error(e); process.exit(2); });

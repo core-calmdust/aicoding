@@ -135,7 +135,7 @@ function sequenceReport(ms, opts) {
   const n = ms.length, nb = [], viol = [];
   for (let i = 1; i < n; i++) nb.push({ i, sim: sim(ms[i - 1], ms[i]), same: sameAxes(ms[i - 1], ms[i]) });
   let maxPair = 0, pairAt = null, sumPair = 0, cnt = 0;
-  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const s = sim(ms[i], ms[j]); sumPair += s; cnt++; if (s > maxPair) { maxPair = s; pairAt = [i, j]; } }
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n && (!opts.window || j - i < opts.window); j++) { const s = sim(ms[i], ms[j]); sumPair += s; cnt++; if (s > maxPair) { maxPair = s; pairAt = [i, j]; } }
   // basic puzzles: where, longest run
   let run = 0, longest = 0; const basicAt = [];
   ms.forEach((m, i) => { if (m.basic) { basicAt.push(i); run++; longest = Math.max(longest, run); } else run = 0; });

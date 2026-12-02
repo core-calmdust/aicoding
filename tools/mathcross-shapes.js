@@ -57,4 +57,25 @@ function variants(id) {
   for (let s = 0; s < 8; s++) { const t = E.transformShape(b, s); if (E.validShape(t)) m.set(key(t), t); }
   return [...m.values()];
 }
-module.exports = { trees, withTails, variants, readable, key };
+// boards with a hole (変わり種「穴あき盤」): grown at random inside size × size lattice points from a ring, equations may close loops;
+// kept when they span the whole square, leave its middle empty and have at least `loops` loops
+function holey(R, size, minEq, loops) {
+  for (let tries = 0; tries < 400; tries++) {
+    const eqs = [[0, 0, 'h', 3], [2, 0, 'h', 3], [0, 0, 'v', 3], [0, 2, 'v', 3]];
+    for (let g = 0; g < 600 && eqs.length < minEq + 3; g++) {
+      const nodes = new Set(); eqs.forEach(e => E.eqNodes(e).forEach(([i, j]) => nodes.add(i + ',' + j)));
+      const arr = [...nodes], [i, j] = arr[Math.floor(R() * arr.length)].split(',').map(Number), d = R() < .5 ? 'h' : 'v', pos = Math.floor(R() * 3);
+      const e = d === 'h' ? [i, j - pos, 'h', 3] : [i - pos, j, 'v', 3], cand = eqs.concat([e]);
+      if (!E.validShape(cand) || !readable(cand)) continue;
+      const b = E.bounds(cand); if (b.w > size || b.h > size) continue;
+      eqs.push(e);
+      if (eqs.length >= minEq) {
+        const n = E.normalize(eqs), B = E.build(n), b2 = E.bounds(n), cr = B.nodes.filter((_, v) => B.eqOf[v].length === 2).length;
+        const mid = Math.floor(size / 2), used = new Set(); n.forEach(x => E.eqNodes(x).forEach(([a, c]) => used.add(a + ',' + c)));
+        if (b2.w === size && b2.h === size && !used.has(mid + ',' + mid) && cr - (n.length - 1) >= loops) return n;
+      }
+    }
+  }
+  return null;
+}
+module.exports = { trees, withTails, variants, readable, key, holey };

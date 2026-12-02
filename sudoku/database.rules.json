@@ -200,7 +200,7 @@
         ],
         "$uid": {
           ".write": "auth != null && auth.uid === $uid",
-          ".validate": "newData.hasChildren(['n', 'i', 's']) && newData.child('n').isString() && newData.child('n').val().length >= 1 && newData.child('n').val().length <= 12 && newData.child('i').isNumber() && newData.child('i').val() >= 0 && newData.child('i').val() < 1000 && newData.child('s').isNumber() && newData.child('s').val() >= 0 && newData.child('s').val() <= 600"
+          ".validate": "newData.hasChildren(['n', 'i', 's']) && newData.child('n').isString() && newData.child('n').val().length >= 1 && newData.child('n').val().length <= 12 && newData.child('i').isNumber() && newData.child('i').val() >= 0 && newData.child('i').val() < 1000 && newData.child('s').isNumber() && newData.child('s').val() >= 0 && newData.child('s').val() <= 4000"
         }
       },
       "m": {
