@@ -230,3 +230,11 @@ node tools/edax-anchor.js --table
 - 今のところ 32次元・全結合16 の形だけ速い経路がある（ほかの大きさは動くが遅い）。
 - Multi-ProbCut の幅は表のものをそのまま使っている（ネット用の測り直しは未実施。`--mpc A,B,C` で渡せる）。
 
+### 形の改良の2巡目（2026-12-02）
+32次元のネットが Edax 相手に同じ時間で表を +49 Elo 上回ったので、評価1回の重さを変えずに精度が上がる形を探す。7通りを続けて学習する（1本 20〜30分）。
+```sh
+cd ~/Documents/GitHub/aicoding/reversi/tools/train && git pull && source ~/venv-reversi/bin/activate
+sh netz/round2.sh "/Volumes/Orico A 8TB/shogi_data/reversi_data"
+```
+最後に出る「summary」をそのまま送る。途中で止めても、同じコマンドで終わっていない分から再開する（やり直すときは `FORCE=1 sh …`）。
+

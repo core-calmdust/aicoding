@@ -5,6 +5,10 @@
 #   --residual: the network only learns a correction on top of the given tables (kept as they are).
 #   python3 pnet.py D H steps out [--residual] [--init out.pt] [--lr 1e-3] [--batch 16384] [--weights w.bin.gz] [--ref ref]
 #                  [--seq] [--train train.x] [--valid valid.x] [--device mps|cuda|cpu]
+#                  [--eg G] [--nb N] [--noext] [--qat QA]
+#   --eg G: the vectors' table in G copies, one per band of 60/G phases (more parameters, the same work per evaluation)
+#   --nb N: the fully connected part in N copies (default 15 = one per 4 phases);  --noext: without the 4 extras (mobility…)
+#   --qat QA: train with the vectors rounded to 8 bits (value × QA, clipped to ±127), as pnet-export.py --bits 8 stores them
 #   --seq: read train.x from the start in blocks of 64 batches, shuffled inside a block (a large file from rvx, which
 #          has the plies mixed; without it every batch is drawn at random from the whole file — fine when it fits in memory)
 # Needs train.x / valid.x (netz-conv.js) in the current folder; --ref ref: ref.x + ref.ref from netz-ref.js (Edax's values).
@@ -18,7 +22,7 @@ DEV=opt('device','mps' if torch.backends.mps.is_available() else 'cuda' if torch
 INIT,LR,BATCH,REF=opt('init',''),opt('lr',1e-3),opt('batch',16384),opt('ref','')
 WFILE=opt('weights',os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../weights.bin.gz'))
 torch.manual_seed(1); np.random.seed(1)
-PS=403718; NPH=60; EXT_OFF=403461; NB=15
+PS=403718; NPH=60; EXT_OFF=403461; NB=opt('nb',15); EG=opt('eg',1); NOEXT='--noext' in A; QAT=opt('qat',0)
 PATS=[('corner3x3',9,0,4),('corner2x5',10,19683,8),('edge2x',10,78732,4),('hv2',8,137781,4),('hv3',8,144342,4),('hv4',8,150903,4),('diag8',8,157464,2),('diag7',7,164025,4),('diag6',6,166212,4),('diag5',5,166941,4),('diag4',4,167184,4),('triangle',10,167265,4),('cornerBlock',10,226314,4),('diag8c',10,285363,4),('narrowTri',10,344412,4)]
 PHASE=np.minimum(NPH-1,np.arange(61)*NPH//61)
 OFF=np.array([off for n,l,off,ni in PATS for j in range(ni)]+[EXT_OFF+64*j for j in range(4)],dtype=np.int64)   # 66 columns
@@ -33,15 +37,20 @@ print('train',len(TR),'valid',len(VA),'device',DEV,flush=True)
 def feats(r):
     idx=np.concatenate([r['i'].astype(np.int64),r['e'].astype(np.int64)],axis=1)+OFF[None,:]
     return idx, PHASE[r['ply']].astype(np.int64)
+def nfeats(r):                                # the network's rows: the band's copy of the table; the extras left out with --noext
+    idx,ph=feats(r); idx=idx+(ph*EG//NPH)[:,None]*PS
+    return (idx[:,:62] if NOEXT else idx), ph
 def tab(r):                                   # the tables' value, in discs
     idx,ph=feats(r); return (w[ph[:,None],idx].sum(1)+w[ph,PS-1])/32.0
 class Net(torch.nn.Module):
     def __init__(s):
         super().__init__()
-        s.emb=torch.nn.Embedding(PS,D); torch.nn.init.normal_(s.emb.weight,0,0.05)
+        s.emb=torch.nn.Embedding(PS*EG,D); torch.nn.init.normal_(s.emb.weight,0,0.05)
         s.l1=torch.nn.Linear(D,H*NB); s.l2=torch.nn.Linear(H,NB); s.sk=torch.nn.Linear(D,NB); s.bias=torch.nn.Parameter(torch.zeros(NPH))
     def forward(s,idx,ph):
-        a=s.emb(idx).sum(1); x=torch.clamp(a,0,1)**2; b=ph//4; n=len(ph); ar=torch.arange(n,device=ph.device)
+        e=s.emb(idx)
+        if QAT: e=e+(torch.round(torch.clamp(e,-127/QAT,127/QAT)*QAT)/QAT-e).detach()
+        a=e.sum(1); x=torch.clamp(a,0,1)**2; b=ph*NB//NPH; n=len(ph); ar=torch.arange(n,device=ph.device)
         h=torch.clamp(s.l1(x).view(n,NB,H)[ar,b],0,1)
         return ((h*s.l2.weight[b]).sum(1)+s.l2.bias[b]+s.sk(a)[ar,b])*16+s.bias[ph]
 net=Net()
@@ -54,7 +63,7 @@ def pred(r):
     with torch.no_grad():
         out=[]
         for k in range(0,len(r),65536):
-            q=r[k:k+65536]; idx,ph=feats(q); p=net(T(idx),T(ph)).cpu().numpy()
+            q=r[k:k+65536]; idx,ph=nfeats(q); p=net(T(idx),T(ph)).cpu().numpy()
             out.append(p+tab(q) if RES else p)
         return np.concatenate(out)
 def rep(label,p,r):
@@ -78,9 +87,9 @@ for s in range(STEPS+1):
             a0=(s//64*64*BATCH)%max(1,len(TR)-64*BATCH); blk=np.array(TR[a0:a0+64*BATCH]); np.random.shuffle(blk)
         r=blk[(s%64)*BATCH:(s%64+1)*BATCH]
     else: r=TR[np.sort(np.random.randint(0,len(TR),BATCH))]
-    idx,ph=feats(r)
+    idx,ph=nfeats(r)
     y=T(r['t'].astype(np.float32)-(tab(r).astype(np.float32) if RES else 0))
     opt_.zero_grad(); loss=((net(T(idx),T(ph))-y)**2).mean(); loss.backward(); opt_.step(); sched.step()
     if s%4000==3999: torch.save(net.state_dict(),OUT+'.pt')
 torch.save(net.state_dict(),OUT+'.pt')
-print('parameters: embeddings %d x %d = %.1fM, the rest %d'%(PS,D,PS*D/1e6,sum(p.numel() for n_,p in net.named_parameters() if not n_.startswith('emb'))))
+print('parameters: embeddings %d x %d = %.1fM, the rest %d'%(PS*EG,D,PS*EG*D/1e6,sum(p.numel() for n_,p in net.named_parameters() if not n_.startswith('emb'))))
