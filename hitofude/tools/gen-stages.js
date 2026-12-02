@@ -1,91 +1,177 @@
 #!/usr/bin/env node
-/* ひとふでライン — builds hitofude/stages.json (24 LEVELs × 20 STAGEs).
-   Each level: hand-made figures (tools/shapes.js) and generated symmetric figures (engine.generate), every one solved by the
-   solver; the stages of a level are put in order of the difficulty score D (engine.metrics), and each level's band of D
-   sits above the one before (checked by tools/test.js).  node hitofude/tools/gen-stages.js [--stats] */
-const fs = require('fs'), path = require('path');
-const H = require('../engine.js'), SH = require('./shapes.js'), { build, check } = require('./shapelib.js');
-const shape = {}; SH.forEach(s => { shape[s.k] = build(s); });
-const STATS = process.argv.includes('--stats');
+/* ひとふでライン — builds hitofude/stages.json: 24 LEVELs × 50 STAGEs (2026-12-02: 480 → 1200, chosen by quality).
+   Candidates per level: the hand-made figures (shapes.js), the picture motifs (motifs.js, and "richer" versions of them with a
+   few extra lines), and generated symmetric figures (engine.generate); every one is solved and scored (tools/quality.js:
+   solutions, starts, traps and how far a wrong turn goes, the look, the rules' bite, the ★3 target time). Per level the best
+   are taken across the level's difficulty band (no duplicates, nothing alike in a row), then ordered so the level rises
+   with small dips (a saw-tooth: every few stages a harder one, then a breather).
+   node hitofude/tools/gen-stages.js            — analyse every level (2 workers, cached in /tmp/hito-gen) and write stages.json
+   node hitofude/tools/gen-stages.js --pick     — only the choice and the order from the cache
+   node hitofude/tools/gen-stages.js --level N  — (worker) the candidates of one level */
+const fs = require('fs'), path = require('path'), cp = require('child_process');
+const H = require('../engine.js'), SH = require('./shapes.js'), MO = require('./motifs.js'), Q = require('./quality.js'), { build, check } = require('./shapelib.js');
+const CACHE = process.env.HITO_CACHE || '/tmp/hito-gen';
+const PER = 50;
 
-// rule: 'p' plain, 'o' one-way, 'd' double, 'c' colour; hand: hand-made figures in this level (stage order follows D)
+// rule: 'p' plain, 'o' one-way, 'd' double, 'c' colour. cfgs: generator settings (the first is the main one); D: band of the
+// engine's difficulty D; E: lines (passes) a motif must have to join the level
 const LEVELS = [
-  { hand: ['tri', 'moon', 'origami', 'inf', 'cat', 'heart', 'envelope', 'star', 'fish', 'pyramid'], cfg: { w: 3, h: 3, len: [4, 7] }, D: [0, 1.6] },
-  { hand: ['house', 'nikolaus', 'hourglass', 'mushroom', 'glass', 'apple'], cfg: { w: 3, h: 4, len: [6, 10] }, D: [1.2, 2.6] },
-  { hand: ['fuji', 'crown', 'key', 'umbrella'], cfg: { w: 4, h: 4, len: [9, 13], maxX: 1 }, D: [2.0, 3.4] },
-  { hand: ['tree', 'sailboat', 'butterfly', 'rocket'], cfg: { w: 4, h: 5, len: [11, 15], maxX: 2 }, D: [2.8, 4.2] },
-  { hand: ['gift', 'box', 'flower', 'shuriken'], cfg: { w: 5, h: 5, len: [13, 17], maxX: 3 }, D: [3.6, 5.0] },
-  { hand: ['airplane', 'gem', 'starpent', 'hexagram'], cfg: { w: 5, h: 5, len: [15, 20], maxX: 4 }, D: [4.4, 6.0] },
-  { cfg: { w: 5, h: 6, len: [20, 26], maxX: 6, crossW: 1.2, knight: .5 }, D: [5.4, 7.0] },
-  { hand: ['shuriken'], cfg: { w: 6, h: 6, len: [26, 32], maxX: 9, crossW: 1.4, knight: .6 }, D: [6.6, 9.0] },
-  { rule: 'o', hand: ['house', 'star'], cfg: { w: 4, h: 4, len: [10, 14], oneway: 1, maxX: 2 }, D: [3.0, 5.6] },
-  { rule: 'o', hand: ['crown'], cfg: { w: 4, h: 5, len: [13, 17], oneway: 2, maxX: 3 }, D: [4.6, 6.6] },
-  { rule: 'o', hand: ['hexagram'], cfg: { w: 5, h: 5, len: [16, 21], oneway: 3, maxX: 4 }, D: [5.6, 7.6] },
-  { rule: 'd', cfg: { w: 4, h: 4, len: [10, 14], dbl: 1, maxX: 2 }, D: [3.0, 6.0] },
-  { rule: 'd', cfg: { w: 4, h: 5, len: [14, 18], dbl: 2, maxX: 3 }, D: [5.0, 7.2] },
-  { rule: 'd', cfg: { w: 5, h: 5, len: [17, 22], dbl: 2, maxX: 4 }, D: [6.0, 8.2] },
-  { rule: 'c', hand: ['fish', 'envelope'], cfg: { w: 4, h: 4, len: [10, 14], pots: 2, colEdges: 2, maxX: 2 }, D: [3.4, 7.0] },
-  { rule: 'c', hand: ['sailboat'], cfg: { w: 4, h: 5, len: [13, 17], pots: 2, colEdges: 3, maxX: 3 }, D: [5.6, 8.2] },
-  { rule: 'c', hand: ['butterfly'], cfg: { w: 5, h: 5, len: [16, 21], pots: 3, colEdges: 4, maxX: 4 }, D: [6.8, 9.2] },
-  { rule: 'od', cfg: { w: 5, h: 5, len: [16, 21], oneway: 2, dbl: 2, maxX: 4 }, D: [7.0, 9.6] },
-  { rule: 'dc', cfg: { w: 5, h: 5, len: [17, 22], dbl: 2, pots: 2, colEdges: 3, maxX: 4 }, D: [7.6, 10.2] },
-  { rule: 'oc', hand: ['starpent'], cfg: { w: 5, h: 5, len: [17, 22], oneway: 2, pots: 2, colEdges: 3, maxX: 4 }, D: [8.2, 10.8] },
-  { rule: 'odc', cfg: { w: 5, h: 6, len: [20, 26], oneway: 2, dbl: 2, pots: 2, colEdges: 3, maxX: 5 }, D: [9.4, 12.6] },
-  { rule: 'odc', cfg: { w: 6, h: 6, len: [24, 30], oneway: 3, dbl: 2, pots: 2, colEdges: 4, maxX: 6 }, D: [11.0, 14.5] },
-  { rule: 'od', cfg: { w: 6, h: 7, len: [28, 34], oneway: 4, dbl: 3, maxX: 8, crossW: 1.1 }, D: [12.0, 16.0] },
-  { rule: 'odc', cfg: { w: 6, h: 7, len: [30, 36], oneway: 4, dbl: 3, pots: 3, colEdges: 5, maxX: 9, crossW: 1.2 }, D: [13.0, 20.0] },
+  { hand: ['tri', 'moon', 'origami', 'inf', 'cat', 'heart', 'envelope', 'star', 'fish', 'pyramid'], cfgs: [{ w: 3, h: 3, len: [4, 7] }, { w: 4, h: 3, len: [5, 8] }, { w: 3, h: 4, len: [5, 8] }], D: [0, 1.8], E: [2, 7] },
+  { hand: ['house', 'nikolaus', 'hourglass', 'mushroom', 'glass', 'apple'], cfgs: [{ w: 3, h: 4, len: [6, 10] }, { w: 4, h: 4, len: [7, 10], maxX: 1 }], D: [1.2, 2.8], E: [6, 10] },
+  { hand: ['fuji', 'crown', 'key', 'umbrella'], cfgs: [{ w: 4, h: 4, len: [9, 13], maxX: 1 }, { w: 4, h: 5, len: [9, 13], maxX: 1 }], D: [2.0, 3.6], E: [9, 12] },
+  { hand: ['tree', 'sailboat', 'butterfly', 'rocket'], cfgs: [{ w: 4, h: 5, len: [11, 15], maxX: 2 }, { w: 5, h: 4, len: [11, 15], maxX: 2 }], D: [2.8, 4.4], E: [11, 13] },
+  { hand: ['gift', 'box', 'flower', 'shuriken'], cfgs: [{ w: 5, h: 5, len: [13, 17], maxX: 3 }], D: [3.6, 5.2], E: [13, 15] },
+  { hand: ['airplane', 'gem', 'starpent', 'hexagram'], cfgs: [{ w: 5, h: 5, len: [15, 20], maxX: 4 }], D: [4.4, 6.2], E: [15, 19] },
+  { cfgs: [{ w: 5, h: 6, len: [20, 26], maxX: 6, crossW: 1.2, knight: .5 }], D: [5.4, 7.2], E: [19, 24] },
+  { hand: ['shuriken'], cfgs: [{ w: 6, h: 6, len: [26, 32], maxX: 9, crossW: 1.4, knight: .6 }], D: [6.6, 9.2], E: [24, 34] },
+  { rule: 'o', hand: ['house', 'star'], cfgs: [{ w: 4, h: 4, len: [10, 14], oneway: 1, maxX: 2 }], D: [3.0, 5.6], E: [8, 13] },
+  { rule: 'o', hand: ['crown'], cfgs: [{ w: 4, h: 5, len: [13, 17], oneway: 2, maxX: 3 }], D: [4.6, 6.6], E: [12, 16] },
+  { rule: 'o', hand: ['hexagram'], cfgs: [{ w: 5, h: 5, len: [16, 21], oneway: 3, maxX: 4 }], D: [5.6, 7.6], E: [15, 20] },
+  { rule: 'd', cfgs: [{ w: 4, h: 4, len: [10, 14], dbl: 1, maxX: 2 }], D: [3.0, 6.0] },
+  { rule: 'd', cfgs: [{ w: 4, h: 5, len: [14, 18], dbl: 2, maxX: 3 }], D: [5.0, 7.2] },
+  { rule: 'd', cfgs: [{ w: 5, h: 5, len: [17, 22], dbl: 2, maxX: 4 }], D: [6.0, 8.2] },
+  { rule: 'c', hand: ['fish', 'envelope'], cfgs: [{ w: 4, h: 4, len: [10, 14], pots: 2, colEdges: 2, maxX: 2 }], D: [3.4, 7.0], E: [6, 12] },
+  { rule: 'c', hand: ['sailboat'], cfgs: [{ w: 4, h: 5, len: [13, 17], pots: 2, colEdges: 3, maxX: 3 }], D: [5.6, 8.2], E: [11, 16] },
+  { rule: 'c', hand: ['butterfly'], cfgs: [{ w: 5, h: 5, len: [16, 21], pots: 3, colEdges: 4, maxX: 4 }], D: [6.8, 9.2], E: [14, 20] },
+  { rule: 'od', cfgs: [{ w: 5, h: 5, len: [16, 21], oneway: 2, dbl: 2, maxX: 4 }], D: [7.0, 9.6] },
+  { rule: 'dc', cfgs: [{ w: 5, h: 5, len: [17, 22], dbl: 2, pots: 2, colEdges: 3, maxX: 4 }], D: [7.6, 10.2] },
+  { rule: 'oc', hand: ['starpent'], cfgs: [{ w: 5, h: 5, len: [17, 22], oneway: 2, pots: 2, colEdges: 3, maxX: 4 }], D: [8.2, 10.8], E: [14, 22] },
+  { rule: 'odc', cfgs: [{ w: 5, h: 6, len: [20, 26], oneway: 2, dbl: 2, pots: 2, colEdges: 3, maxX: 5 }], D: [9.4, 12.6] },
+  { rule: 'odc', cfgs: [{ w: 6, h: 6, len: [24, 30], oneway: 3, dbl: 2, pots: 2, colEdges: 4, maxX: 6 }], D: [11.0, 14.5] },
+  { rule: 'od', cfgs: [{ w: 6, h: 7, len: [28, 34], oneway: 4, dbl: 3, maxX: 8, crossW: 1.1 }], D: [12.0, 16.0] },
+  { rule: 'odc', cfgs: [{ w: 6, h: 7, len: [30, 36], oneway: 4, dbl: 3, pots: 3, colEdges: 5, maxX: 9, crossW: 1.2 }], D: [13.0, 20.0] },
 ];
-const PER = 20;
+// the lowest quality a stage may have (LEVEL 1–2 are first lessons: tiny figures can't hold traps)
+const MIN_SCORE = l => l === 0 ? 30 : l === 1 ? 40 : 50;
 
-function decorateHand(J, L, seed) {
-  // a hand-made figure in a rule level: one-way lines / dips along one of its solutions
-  const P = H.parse(J), R = H.rng(seed), s = H.solve(P); if (!s) throw new Error('hand ' + J.t);
-  const c = L.cfg;
-  H.decorate(R, P, s.path, { oneway: c.oneway || 0, pots: c.pots || 0, colEdges: c.colEdges || 0 });
+// ---------------------------------------------------------------- motifs (hand-made + motifs.js), and richer versions of them
+const SHAPE = {}; SH.forEach(s => { SHAPE[s.k] = build(s); });
+const MOTIF = {}; MO.forEach(s => { try { MOTIF[s.k] = build(s); } catch (e) {} });
+const okFig = (J, hand) => { const P = H.parse(J); return P.deg.filter(d => d & 1).length <= 2 && !check(J).length && Q.geomOk(P, hand) && Q.boardScale(P).mdPx >= 46 && !!H.solve(P, { budget: 200000 }); };
+// a few extra straight lines between the motif's points (still one stroke, every check passing): a harder version of the same picture
+function enrich(J, R, n) {
+  const P = H.parse(J), N = P.N, have = new Set(P.edges.map(E => Math.min(E.a, E.b) + ',' + Math.max(E.a, E.b)));
+  for (let t = 0; t < 120; t++) {
+    const add = [];
+    for (let i = 0; i < n; i++) { const a = R.int(N), b = R.int(N); if (a === b) { i--; continue; } const k = Math.min(a, b) + ',' + Math.max(a, b); if (have.has(k) || add.includes(k)) continue; add.push(k); }
+    const K = { n: J.n.map(p => p.slice()), e: J.e.map(r => r.slice()).concat(add.map(k => k.split(',').map(Number))), t: J.t };
+    if (okFig(K, true)) return K;
+  }
+  return null;
+}
+function motifPool() {
+  const out = [];
+  const R = H.rng(4242);
+  const all = Object.entries(MOTIF).map(([k, J]) => ({ k, J })).concat(Object.entries(SHAPE).map(([k, J]) => ({ k, J, old: true })));
+  all.forEach(({ k, J, old }) => {
+    if (okFig(J, true)) out.push({ J, k, base: true, old });
+    for (let n = 1; n <= 3; n++) for (let r = 0; r < 2; r++) { const K = enrich(J, R, n); if (K) out.push({ J: K, k, rich: n }); }
+  });
+  return out;
+}
+
+// ---------------------------------------------------------------- one level's candidates (worker)
+function decorateRule(J, L, seed) {
+  const P = H.parse(J), R = H.rng(seed), s = H.solve(P); if (!s) return null;
+  const c = L.cfgs[0]; H.decorate(R, P, s.path, { oneway: c.oneway || 0, pots: c.pots || 0, colEdges: c.colEdges || 0 });
   const out = H.pack(P); out.t = J.t; return out;
 }
-// shape variety: mirror figures stand up (axis vertical) or lie down (transposed); half-turn figures either way
 function transpose(J) { J.n = J.n.map(([x, y]) => [y, x]); return J; }
-
-const levels = [], seen = new Set();
-let seed = 1;
-LEVELS.forEach((L, li) => {
-  const pool = [];
-  (L.hand || []).forEach((k, i) => {
-    let J = JSON.parse(JSON.stringify(shape[k]));
-    if (L.rule) J = decorateHand(J, L, 9000 + li * 50 + i);
-    const P = H.parse(J); if (!H.solve(P)) throw new Error('unsolvable hand ' + k);
-    pool.push({ J, M: H.metrics(P), hand: true });
-  });
-  const need = PER - pool.length, cand = [];
-  for (let t = 0; t < 2600 && cand.length < need * 6; t++) {
+function workLevel(li) {
+  const L = LEVELS[li], cand = [], seen = new Set(), t0 = Date.now();
+  const push = (J, src) => {
+    const key = Q.canon(J); if (seen.has(key)) return; seen.add(key);
+    const P = H.parse(J); if (!H.solve(P, { budget: 300000 })) return;
+    const a = Q.analyze(P, { motif: !!J.t, seed: 17 }); if (!a.ok) return;
+    const M = H.metrics(P);
+    cand.push({ J, src, D: M.D, a: { ok: a.ok, E: a.E, sol: a.lsol, starts: a.starts, all: a.allPts, odd: a.odd, trapSteps: +a.trapSteps.toFixed(2), traps: +a.traps.toFixed(2), depth: +a.depth.toFixed(2), sym: a.sym, look: a.look, bite: a.bite, X: a.X, mdPx: a.mdPx, diff: a.diff, score: a.score, par: a.par, bot: a.bot, reach: a.reach, pClean: a.pClean, med: a.med } });
+  };
+  // the hand-made figures named for this level, then motifs whose size fits
+  (L.hand || []).forEach((k, i) => { let J = JSON.parse(JSON.stringify(SHAPE[k])); if (L.rule) J = decorateRule(J, L, 9000 + li * 50 + i); if (J) push(J, 'hand'); });
+  if (L.E && (!L.rule || /^[oc]+$/.test(L.rule))) {
+    motifPool().forEach((m, i) => { const P = H.parse(m.J); if (P.total < L.E[0] || P.total > L.E[1]) return; let J = JSON.parse(JSON.stringify(m.J)); if (L.rule) { J = decorateRule(J, L, 7000 + li * 300 + i); if (!J) return; } push(J, m.base ? 'motif' : 'rich'); });
+  }
+  // generated figures
+  let seed = 1, need = PER * 3.2;
+  for (let t = 0; t < 9000 && cand.filter(c => c.src === 'gen').length < need; t++) {
     const sym = t % 4 === 3 ? 'r' : 'm';
-    const cfg = Object.assign({ sym }, L.cfg, { D: L.D });
+    const cfg = Object.assign({ sym }, L.cfgs[t % L.cfgs.length], { D: L.D });
     const P = H.generate(li * 100000 + (seed++), cfg, 60); if (!P) continue;
     let J = H.pack(P); if (t % 3 === 2 && sym === 'm') J = transpose(J);
-    const key = JSON.stringify(J.e) + JSON.stringify(J.n); if (seen.has(key)) continue; seen.add(key);
-    cand.push({ J, M: P.M });
+    if (!Q.geomOk(H.parse(J))) continue;
+    push(J, 'gen');
   }
-  // spread over the band: sort by D, take evenly spaced ones
-  cand.sort((a, b) => a.M.D - b.M.D);
-  const pick = [];
-  for (let i = 0; i < need && cand.length; i++) { const j = Math.min(cand.length - 1, Math.round(i * (cand.length - 1) / Math.max(1, need - 1))); pick.push(cand.splice(j, 1)[0]); }
-  const all = pool.concat(pick);
-  if (all.length < PER) console.warn(`LEVEL ${li + 1}: only ${all.length}`);
-  // order: by D, but a hand-made figure opens the level and one closes it when there are two or more
-  // order: by D; from LEVEL 2 on the hand-made figures are spread through the level (not bunched at its start)
-  let seq;
-  if (li === 0) seq = all.sort((a, b) => a.M.D - b.M.D);
-  else {
-    const hd = all.filter(x => x.hand).sort((a, b) => a.M.D - b.M.D), gn = all.filter(x => !x.hand).sort((a, b) => a.M.D - b.M.D);
-    seq = new Array(all.length).fill(null);
-    hd.forEach((x, i) => { let p = Math.min(all.length - 1, Math.round((i + .5) * all.length / hd.length) - 1); while (seq[p]) p++; seq[p] = x; });
-    let j = 0; for (let i = 0; i < seq.length; i++) if (!seq[i]) seq[i] = gn[j++];
-  }
-  const st = seq.map(x => { const o = Object.assign({}, x.J); o.d = x.M.D; return o; });
-  levels.push({ r: L.rule || 'p', s: st });
-  if (STATS) { const Ds = all.map(x => x.M.D); console.log(`LEVEL ${String(li + 1).padStart(2)} ${(L.rule || 'p').padEnd(3)} n=${all.length} hand=${pool.length} D min ${Math.min(...Ds).toFixed(1)} med ${Ds.sort((a, b) => a - b)[Ds.length >> 1].toFixed(1)} max ${Math.max(...Ds).toFixed(1)}  cand ${cand.length + pick.length}`); }
-});
-const out = { v: 1, levels };
-fs.writeFileSync(path.join(__dirname, '..', 'stages.json'), JSON.stringify(out));
-console.log('stages.json:', levels.reduce((s, l) => s + l.s.length, 0), 'stages,', (fs.statSync(path.join(__dirname, '..', 'stages.json')).size / 1024).toFixed(1), 'KB');
+  fs.mkdirSync(CACHE, { recursive: true });
+  fs.writeFileSync(path.join(CACHE, 'lv' + li + '.json'), JSON.stringify(cand));
+  console.log(`LEVEL ${li + 1}: ${cand.length} candidates (${cand.filter(c => c.src !== 'gen').length} pictures) in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+}
+
+// ---------------------------------------------------------------- choose and order
+// the saw-tooth: the level rises overall, and in every run of five stages the third is a step up and the fourth a breather
+const SAW = [0, .35, 1, -.15, .6];
+function sawOrder(items, li) {
+  const n = items.length, sorted = items.slice().sort((a, b) => a.a.diff - b.a.diff);
+  const target = Array.from({ length: n }, (_, i) => ({ i, q: i / (n - 1) * .82 + (li === 0 && i < 8 ? 0 : SAW[i % 5] * .16) }));
+  target.sort((a, b) => a.q - b.q);
+  const out = new Array(n); target.forEach((t, r) => { out[t.i] = sorted[r]; });
+  return out;
+}
+function pick() {
+  const OLD = fs.existsSync(path.join(CACHE, 'old.json')) ? JSON.parse(fs.readFileSync(path.join(CACHE, 'old.json'))) : null; let keptOld = 0;
+  const levels = [], allR = [], usedCanon = new Set();   // the same figure never twice in the whole game
+  let report = [];
+  LEVELS.forEach((L, li) => {
+    const cand = JSON.parse(fs.readFileSync(path.join(CACHE, 'lv' + li + '.json')));
+    cand.forEach(c => { c.R = Q.raster(H.parse(c.J)); });
+    const good = cand.filter(c => c.a.ok && c.a.mdPx >= 44 && c.a.score >= MIN_SCORE(li) && (c.src !== 'gen' || (c.D >= L.D[0] && c.D <= L.D[1])));
+    const chosen = [];
+    // the analysis with the check's seed (tools/hitofude-quality-check.js recomputes it the same way): a candidate must still pass
+    const fin = c => { if (!c.fin) { const a = Q.analyze(H.parse(c.J), { motif: !!c.J.t, seed: 17 }); Object.assign(c.a, { par: a.par, bot: a.bot, reach: a.reach, diff: a.diff, score: a.score, pClean: a.pClean, med: a.med }); c.fin = 1; } return c.a.score >= MIN_SCORE(li) && c.a.reach >= .12 && c.a.reach <= .5; };
+    const alike = c => usedCanon.has(Q.canon(c.J)) || chosen.some(x => Q.likeness(c.R, x.R) >= .75) || (li > 0 && levels[li - 1].some(x => Q.likeness(c.R, x.R) >= .85)) || !fin(c);
+    // the stages already published (the 480 before 2026-12-02, /tmp/hito-gen/old.json = git show <before>:hitofude/stages.json):
+    // kept when they pass the quality floor and nothing alike is chosen; the low ones and the duplicates are replaced
+    if (OLD && OLD.levels[li]) OLD.levels[li].s.forEach(J0 => { const J = Object.assign({}, J0); delete J.d; delete J.tm; delete J.q; const P = H.parse(J);
+      const c = { J, src: J.t ? 'hand' : 'old', D: H.metrics(P).D, a: { ok: true, mdPx: Q.analyze(P, { seed: 17 }).mdPx }, R: Q.raster(P) };
+      if (c.a.mdPx >= 44 && !alike(c)) { chosen.push(c); keptOld++; } });
+    // pictures first (up to 16 a level), best first
+    good.filter(c => c.src !== 'gen').sort((a, b) => (b.src === 'hand') - (a.src === 'hand') || b.a.score - a.a.score).forEach(c => { if (chosen.filter(x => x.src !== 'gen' && x.src !== 'old').length < 16 && !alike(c)) chosen.push(c); });
+    // then generated ones, across the level's band of difficulty: ten slices, the best of each
+    const gen = good.filter(c => c.src === 'gen').sort((a, b) => a.a.diff - b.a.diff);
+    const slices = 10, per = Math.ceil((PER - chosen.length) / slices);
+    for (let s = 0; s < slices && chosen.length < PER; s++) {
+      const sl = gen.slice(Math.floor(s * gen.length / slices), Math.floor((s + 1) * gen.length / slices)).sort((a, b) => b.a.score - a.a.score);
+      let k = 0; for (const c of sl) { if (k >= per || chosen.length >= PER) break; if (!alike(c)) { chosen.push(c); k++; } }
+    }
+    // fill up if a slice ran short
+    gen.slice().sort((a, b) => b.a.score - a.a.score).forEach(c => { if (chosen.length < PER && !chosen.includes(c) && !alike(c)) chosen.push(c); });
+    if (chosen.length < PER) { console.warn(`LEVEL ${li + 1}: only ${chosen.length} (good ${good.length} of ${cand.length})`); cand.filter(c => c.a.ok && c.a.mdPx >= 44 && !chosen.includes(c)).sort((a, b) => b.a.score - a.a.score).forEach(c => { if (chosen.length < PER && !alike(c)) chosen.push(c); }); }
+    let seq = sawOrder(chosen, li);
+    // nothing alike next to each other (within two places)
+    const left = Q.spreadAlike(seq); if (left) console.warn(`LEVEL ${li + 1}: ${left} look-alikes left in a row`);
+    seq.forEach(c => usedCanon.add(Q.canon(c.J)));
+    levels.push(seq);
+    allR.push(...seq.map(c => c.R));
+    const sc = seq.map(c => c.a.score).sort((a, b) => a - b), Ds = seq.map(c => c.D).sort((a, b) => a - b);
+    report.push(`LEVEL ${String(li + 1).padStart(2)} ${(L.rule || 'p').padEnd(3)} cand ${String(cand.length).padStart(4)} good ${String(good.length).padStart(4)} pics ${seq.filter(c => c.src !== 'gen').length} score min ${sc[0]} med ${sc[sc.length >> 1]} · D med ${Ds[Ds.length >> 1].toFixed(1)} · par ${(Math.min(...seq.map(c => c.a.par)) / 10).toFixed(1)}–${(Math.max(...seq.map(c => c.a.par)) / 10).toFixed(1)} s`);
+  });
+  const out = { v: 2, levels: levels.map((seq, li) => ({ r: LEVELS[li].rule || 'p', s: seq.map(c => { const o = Object.assign({}, c.J); o.d = c.D; o.tm = c.a.par; o.q = c.a.score; return o; }) })) };
+  fs.writeFileSync(path.join(__dirname, '..', 'stages.json'), JSON.stringify(out));
+  // the analysis of every chosen stage, for the quality report and the check
+  fs.writeFileSync(path.join(CACHE, 'chosen.json'), JSON.stringify(levels.map(seq => seq.map(c => Object.assign({ src: c.src, t: c.J.t || null, D: c.D }, c.a)))));
+  console.log(report.join('\n'));
+  if (OLD) console.log('kept from the stages before:', keptOld, 'of', OLD.levels.reduce((a, L) => a + L.s.length, 0));
+  console.log('stages.json:', out.levels.reduce((s, l) => s + l.s.length, 0), 'stages,', (fs.statSync(path.join(__dirname, '..', 'stages.json')).size / 1024).toFixed(1), 'KB');
+}
+
+// ---------------------------------------------------------------- main
+const args = process.argv.slice(2);
+if (args.includes('--level')) workLevel(+args[args.indexOf('--level') + 1]);
+else if (args.includes('--pick')) pick();
+else {
+  const only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',').map(Number) : LEVELS.map((_, i) => i);
+  const todo = only.slice().sort((a, b) => (LEVELS[b].cfgs[0].len[1]) - (LEVELS[a].cfgs[0].len[1]));   // big ones first
+  let running = 0; const W = +(process.env.HITO_WORKERS || 2);
+  const next = () => { if (!todo.length) { if (!running) pick(); return; } const li = todo.shift(); running++; const p = cp.fork(__filename, ['--level', String(li)]); p.on('exit', () => { running--; next(); }); };
+  for (let i = 0; i < W; i++) next();
+}
+module.exports = { LEVELS, PER };

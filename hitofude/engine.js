@@ -26,62 +26,129 @@ function parse(J) {
   const nodes = J.n.map(p => [p[0], p[1]]);
   const edges = J.e.map(r => {
     const f = typeof r[2] === 'string' ? r[2] : '';
-    const E = { a: r[0], b: r[1], dir: f.includes('>') ? 1 : 0, cnt: f.includes('2') ? 2 : 1, col: f.includes('r') ? 1 : f.includes('b') ? 2 : 0, q: null };
+    const E = { a: r[0], b: r[1], dir: f.includes('>') ? 1 : 0, cnt: f.includes('2') ? 2 : 1, col: f.includes('r') ? 1 : f.includes('b') ? 2 : 0, q: null,
+      gate: f.includes('g') ? 1 : 0, hid: f.includes('h') ? 1 : 0, ord: 0 };
     if (f.includes('q')) E.q = [r[3], r[4]];
     return E;
   });
   const pot = nodes.map(() => 0);
   (J.p || []).forEach(([i, c]) => { pot[i] = c; });
-  return finish({ nodes, edges, pot, t: J.t || null, id: J.id || null });
+  // variant rules (変わり種): numbered lines (o), keys (k) for the locked lines, go-straight points (x), warp pairs (w),
+  // the mirror (mx: x ↔ mx − x), strokes (sk), a time limit (tl, s); the target time of ★3 (tm, tenths of a second)
+  (J.o || []).forEach(([k, n]) => { edges[k].ord = n; });
+  const X = { key: nodes.map(() => 0), str: nodes.map(() => 0), wp: nodes.map(() => -1) };
+  (J.k || []).forEach(v => { X.key[v] = 1; });
+  (J.x || []).forEach(v => { X.str[v] = 1; });
+  (J.w || []).forEach(([a, b]) => { X.wp[a] = b; X.wp[b] = a; });
+  return finish(Object.assign({ nodes, edges, pot, t: J.t || null, id: J.id || null, mx: J.mx != null ? J.mx : null, sk: J.sk || 1, tl: J.tl || 0, tm: J.tm || 0, vr: J.v || null }, X));
 }
 function pack(P) {
   const J = { n: P.nodes.map(p => [p[0], p[1]]), e: P.edges.map(E => {
-    let f = (E.dir ? '>' : '') + (E.cnt === 2 ? '2' : '') + (E.col === 1 ? 'r' : E.col === 2 ? 'b' : '') + (E.q ? 'q' : '');
+    let f = (E.dir ? '>' : '') + (E.cnt === 2 ? '2' : '') + (E.col === 1 ? 'r' : E.col === 2 ? 'b' : '') + (E.gate ? 'g' : '') + (E.hid ? 'h' : '') + (E.q ? 'q' : '');
     const r = [E.a, E.b]; if (f) r.push(f); if (E.q) r.push(E.q[0], E.q[1]); return r; }) };
   const p = []; P.pot.forEach((c, i) => { if (c) p.push([i, c]); }); if (p.length) J.p = p;
+  const o = []; P.edges.forEach((E, k) => { if (E.ord) o.push([k, E.ord]); }); if (o.length) J.o = o;
+  if (P.key && P.key.some(x => x)) J.k = P.key.map((x, i) => x ? i : -1).filter(i => i >= 0);
+  if (P.str && P.str.some(x => x)) J.x = P.str.map((x, i) => x ? i : -1).filter(i => i >= 0);
+  if (P.wp && P.wp.some(x => x >= 0)) { const w = []; P.wp.forEach((b, a) => { if (b > a) w.push([a, b]); }); J.w = w; }
+  if (P.mx != null) J.mx = P.mx;
+  if (P.sk > 1) J.sk = P.sk;
+  if (P.tl) J.tl = P.tl;
+  if (P.tm) J.tm = P.tm;
+  if (P.vr) J.v = P.vr;
   if (P.t) J.t = P.t;
   return J;
 }
 function finish(P) {
   const N = P.nodes.length;
+  if (!P.key) { P.key = P.nodes.map(() => 0); P.str = P.nodes.map(() => 0); P.wp = P.nodes.map(() => -1); }
+  if (P.sk == null) P.sk = 1;
   P.adj = P.nodes.map(() => []);
   P.edges.forEach((E, k) => { P.adj[E.a].push(k); if (E.b !== E.a) P.adj[E.b].push(k); });
   P.total = P.edges.reduce((s, E) => s + E.cnt, 0);
   P.deg = P.nodes.map((_, i) => P.adj[i].reduce((s, k) => s + P.edges[k].cnt, 0));
   P.rules = { oneway: P.edges.some(E => E.dir), dbl: P.edges.some(E => E.cnt === 2), col: P.pot.some(c => c) };
+  const R = P.rules;
+  R.ord = P.edges.some(E => E.ord); R.gate = P.edges.some(E => E.gate); R.hid = P.edges.some(E => E.hid);
+  R.str = P.str.some(x => x); R.warp = P.wp.some(x => x >= 0); R.mir = P.mx != null; R.two = P.sk > 1; R.time = !!P.tl;
+  R.vx = R.ord || R.gate || R.str || R.warp || R.mir || R.two;   // anything the plain search / pruning must know about
+  P.ordN = P.edges.reduce((m, E) => Math.max(m, E.ord || 0), 0);
+  if (R.mir) {   // the mirror image of every point and line (x ↔ mx − x)
+    const at = new Map(P.nodes.map((p, i) => [p[0] + ',' + p[1], i]));
+    P.mn = P.nodes.map(p => { const j = at.get((P.mx - p[0]) + ',' + p[1]); return j == null ? -1 : j; });
+    const ek = new Map(); P.edges.forEach((E, k) => { ek.set(Math.min(E.a, E.b) + ',' + Math.max(E.a, E.b) + (E.q ? ',' + E.q.join(',') : ''), k); });
+    P.me = P.edges.map(E => { const a = P.mn[E.a], b = P.mn[E.b]; if (a < 0 || b < 0) return -1; const q = E.q ? ',' + (P.mx - E.q[0]) + ',' + E.q[1] : ''; const j = ek.get(Math.min(a, b) + ',' + Math.max(a, b) + q); return j == null ? -1 : j; });
+  }
   P.N = N;
   return P;
 }
+// the direction of line k as it leaves point v (towards its far end, or its curve's control point) — integers
+function tanAt(P, k, v) { const E = P.edges[k], o = E.a === v ? E.b : E.a, A = P.nodes[v], T = E.q || P.nodes[o]; return [T[0] - A[0], T[1] - A[1]]; }
+// straight on through v: the line out leaves exactly opposite to where the line in arrived from
+function straightOn(P, kin, kout, v) { const a = tanAt(P, kin, v), b = tanAt(P, kout, v); return a[0] * b[1] - a[1] * b[0] === 0 && a[0] * b[0] + a[1] * b[1] < 0; }
 const other = (E, v) => E.a === v ? E.b : E.a;
 
 // ------------------------------------------------------------------ play state
 // st: { rem: remaining passes per edge, path: [{ e, from, to, ink }], head: node | -1, ink, start }
-function newState(P) { return { rem: P.edges.map(E => E.cnt), path: [], head: -1, ink: 0, start: -1 }; }
-function startAt(P, st, v) { st.head = v; st.start = v; st.ink = P.pot[v] || 0; }
+//   variants: ord (numbered lines drawn so far), key (the key picked up), lifts ([{ i: path length, v, h: head before }] —
+//   the later strokes of ふたふで), the mirror pen is always at P.mn[head]
+function newState(P) { return { rem: P.edges.map(E => E.cnt), path: [], head: -1, ink: 0, start: -1, ord: 0, key: 0, lifts: [] }; }
+function startAt(P, st, v) { st.head = v; st.start = v; st.ink = P.pot[v] || 0; st.key = P.key && P.key[v] ? 1 : 0; }
 function canTake(P, st, k, from) {
   const E = P.edges[k];
   if (st.rem[k] <= 0) return false;
   if (E.a !== from && E.b !== from) return false;
   if (E.dir && from !== E.a) return false;
   if (E.col && st.ink !== E.col) return false;
+  if (!P.rules.vx) return true;
+  if (E.ord && E.ord !== (st.ord || 0) + 1) return false;
+  if (E.gate && !st.key) return false;
+  if (P.rules.mir) { const m = P.me[k]; if (m < 0 || m === k || st.rem[m] <= 0) return false; }
+  if (P.str[from]) {   // arrived here along a line (not started or lifted here): go straight on
+    const lm = st.path[st.path.length - 1], lf = st.lifts && st.lifts[st.lifts.length - 1];
+    if (lm && lm.to === from && lm.at === from && !(lf && lf.i === st.path.length) && !straightOn(P, lm.e, k, from)) return false;
+  }
   return true;
 }
 function moves(P, st) { if (st.head < 0) return []; return P.adj[st.head].filter(k => canTake(P, st, k, st.head)); }
 function take(P, st, k) {
   const from = st.head, to = other(P.edges[k], from);
-  st.rem[k]--; st.path.push({ e: k, from, to, ink: st.ink, pass: P.edges[k].cnt - st.rem[k] });
-  st.head = to; if (P.pot[to]) st.ink = P.pot[to];
+  st.rem[k]--; const m = { e: k, from, to, ink: st.ink, pass: P.edges[k].cnt - st.rem[k] };
+  let at = to;
+  if (P.rules.vx) {
+    m.ord = st.ord || 0; m.key = st.key || 0;
+    if (P.edges[k].ord) st.ord = (st.ord || 0) + 1;
+    if (P.key[to]) st.key = 1;
+    if (P.rules.mir) { const j = P.me[k]; st.rem[j]--; m.e2 = j; m.pass2 = P.edges[j].cnt - st.rem[j]; }
+    if (P.wp[to] >= 0) at = P.wp[to];   // a warp point: the pen comes out at its twin
+  }
+  m.at = at; st.path.push(m);
+  st.head = at; if (P.pot[to]) st.ink = P.pot[to];
   return to;
 }
+// undo the last step: a line (returns the move) or, for ふたふで, the lift of the pen (returns { lift: true, v })
 function undo(P, st) {
+  const lf = st.lifts && st.lifts[st.lifts.length - 1];
+  if (lf && lf.i === st.path.length) { st.lifts.pop(); st.head = lf.h; st.ink = lf.ink || 0; st.key = lf.key || 0; return { lift: true, v: lf.v, to: lf.h }; }
   const m = st.path.pop(); if (!m) return null;
   st.rem[m.e]++; st.head = m.from; st.ink = m.ink;
-  if (!st.path.length) { /* back at the start: keep the start point (the pen still rests there) */ }
+  if (m.e2 != null) st.rem[m.e2]++;
+  if (m.ord != null) { st.ord = m.ord; st.key = m.key; }
   return m;
 }
+// ふたふで: lift the pen and start the next stroke at v (the stroke so far has at least one line)
+function canLift(P, st, v) {
+  if (P.sk <= 1 || st.head < 0 || !st.path.length) return false;
+  if ((st.lifts ? st.lifts.length : 0) + 1 >= P.sk) return false;
+  const lf = st.lifts[st.lifts.length - 1]; if (lf && lf.i === st.path.length) return false;
+  if (v === st.head) return false;
+  return P.adj[v].some(k => st.rem[k] > 0);
+}
+function lift(P, st, v) { st.lifts.push({ i: st.path.length, v, h: st.head, ink: st.ink, key: st.key }); st.head = v; st.ink = P.pot[v] || 0; if (P.key[v]) st.key = 1; }
+const strokesLeft = (P, st) => (P.sk || 1) - (st.lifts ? st.lifts.length : 0);   // including the one in hand
 const remaining = st => st.rem.reduce((s, x) => s + x, 0);
 const done = st => st.head >= 0 && remaining(st) === 0;
-function clone(st) { return { rem: st.rem.slice(), path: st.path.slice(), head: st.head, ink: st.ink, start: st.start }; }
+function clone(st) { return { rem: st.rem.slice(), path: st.path.slice(), head: st.head, ink: st.ink, start: st.start, ord: st.ord || 0, key: st.key || 0, lifts: (st.lifts || []).slice() }; }
 
 // ------------------------------------------------------------------ solver
 // necessary conditions on what is left: connected to the pen, and 0 odd points (or 2 with the pen on one of them)
@@ -99,27 +166,55 @@ function feasible(P, rem, cur) {
   for (let i = 0; i < N; i++) if (d[i] && !seen[i]) return false;
   return true;
 }
+// the same test for the variant rules (a necessary condition each time): warp twins and mirror pairs are folded into one point,
+// a mirror pair of lines counts once; with strokes left (ふたふで) up to 2 odd points per stroke and one piece per stroke
+function feasibleX(P, st) {
+  const N = P.N, rem = st.rem, rep = v => { if (P.rules.warp && P.wp[v] >= 0) v = Math.min(v, P.wp[v]); if (P.rules.mir && P.mn[v] >= 0) v = Math.min(v, P.mn[v]); return v; };
+  const d = new Int32Array(N); let any = false;
+  for (let k = 0; k < P.edges.length; k++) { const r = rem[k]; if (!r) continue; if (P.rules.mir && P.me[k] < k) continue; any = true; const E = P.edges[k]; d[rep(E.a)] += r; d[rep(E.b)] += r; }
+  if (!any) return true;
+  const cur = rep(st.head), sl = strokesLeft(P, st);
+  let odd = 0, curOdd = false; for (let i = 0; i < N; i++) if (d[i] & 1) { odd++; if (i === cur) curOdd = true; }
+  if (sl <= 1) { if (odd > 2 || (odd === 2 && !curOdd)) return false; if (!d[cur]) return false; }
+  else if (odd > 2 * sl) return false;
+  // pieces of what is left (over folded points)
+  const seen = new Uint8Array(N); let pieces = 0, curIn = false;
+  for (let s0 = 0; s0 < N; s0++) {
+    if (!d[s0] || seen[s0]) continue; pieces++; const stack = [s0]; seen[s0] = 1;
+    while (stack.length) { const v = stack.pop(); if (v === cur) curIn = true;
+      for (const u of (rep(v) === v ? [v].concat(P.wp[v] >= 0 && P.rules.warp ? [P.wp[v]] : []).concat(P.rules.mir && P.mn[v] >= 0 ? [P.mn[v]] : []) : [v]))
+        for (const k of P.adj[u]) if (rem[k]) { const w = rep(other(P.edges[k], u)); if (!seen[w]) { seen[w] = 1; stack.push(w); } } }
+  }
+  if (sl <= 1) return pieces === 1 && curIn;
+  return pieces <= sl;
+}
 // depth-first search with a table of dead states; budget = node visits (returns undefined when it runs out)
+// (variants: ふたふで may lift the pen — a step { lift: v } in the answer)
 function solveFrom(P, st0, budget = 400000) {
-  const st = clone(st0); st.path = [];
+  const st = clone(st0); st.path = st0.path.slice(); const base = st.path.length, lifts0 = st.lifts.length;
   const dead = new Set(); let steps = 0;
-  const key = () => st.head + ':' + st.ink + ':' + st.rem.join('');
-  const plain = !P.rules.oneway && !P.rules.col;
+  const vx = P.rules.vx;
+  const key = vx ? () => { const lm = st.path[st.path.length - 1]; return st.head + ':' + st.ink + ':' + st.ord + ':' + st.key + ':' + st.lifts.length + ':' + (P.str[st.head] && lm ? lm.e : '') + ':' + st.rem.join(''); }
+    : () => st.head + ':' + st.ink + ':' + st.rem.join('');
+  const plain = !P.rules.oneway && !P.rules.col && !vx;
+  const out = [];
   function go() {
     if (remaining(st) === 0) return true;
     if (++steps > budget) throw 0;
-    if (!feasible(P, st.rem, st.head)) return false;
+    if (vx ? !feasibleX(P, st) : !feasible(P, st.rem, st.head)) return false;
     const K = key(); if (dead.has(K)) return false;
     const ms = moves(P, st);
-    for (const k of ms) { take(P, st, k); if (go()) return true; undo(P, st); }
+    for (const k of ms) { take(P, st, k); out.push({ e: k, from: st.path[st.path.length - 1].from, to: st.path[st.path.length - 1].to }); if (go()) return true; out.pop(); undo(P, st); }
+    if (P.sk > 1) for (let v = 0; v < P.N; v++) if (canLift(P, st, v)) { lift(P, st, v); out.push({ lift: v }); if (go()) return true; out.pop(); undo(P, st); }
     if (!plain || dead.size < 200000) dead.add(K);
     return false;
   }
-  try { return go() ? st.path.map(m => ({ e: m.e, from: m.from, to: m.to })) : null; }
+  try { return go() ? out.slice() : null; }
   catch (e) { return undefined; }
 }
 // every point the stroke can start from (by the parity rule first, then searched)
 function startCandidates(P) {
+  if (P.rules.vx && (P.rules.warp || P.rules.mir || P.sk > 1 || P.rules.str || P.rules.gate || P.rules.ord)) return P.nodes.map((_, i) => i).filter(i => P.deg[i] > 0 && (!P.rules.mir || P.mn[i] >= 0));
   const odd = []; for (let i = 0; i < P.N; i++) if (P.deg[i] & 1) odd.push(i);
   if (odd.length === 2) return odd;
   if (odd.length === 0) return P.nodes.map((_, i) => i).filter(i => P.deg[i] > 0);
@@ -136,15 +231,15 @@ function solvableStarts(P, budget) {
 // hint: from the drawn path, the longest prefix that can still be finished, and its next line
 function hint(P, st) {
   if (st.head < 0) { const r = solve(P); return r ? { back: 0, start: r.start, next: r.path[0] } : null; }
-  const s = clone(st), stack = [];
-  for (let back = 0; back <= st.path.length; back++) {
+  const s = clone(st);
+  for (let back = 0; ; back++) {
     const r = solveFrom(P, s, 120000);
     if (r) return { back, start: s.start, next: r[0] || null };
-    if (!s.path.length) break;
+    if (!s.path.length && !(s.lifts && s.lifts.length)) break;
     undo(P, s);
   }
   // nothing from this start: begin again elsewhere
-  const r = solve(P); return r ? { back: st.path.length, restart: true, start: r.start, next: r.path[0] } : null;
+  const r = solve(P); return r ? { back: st.path.length + (st.lifts ? st.lifts.length : 0), restart: true, start: r.start, next: r.path[0] } : null;
 }
 
 // ------------------------------------------------------------------ geometry (integers)
@@ -433,7 +528,7 @@ function daily(date, tier) {
   return generate(seed, cfg, 600);
 }
 
-const api = { rng, hash, parse, pack, finish, newState, startAt, canTake, moves, take, undo, remaining, done, clone, other,
+const api = { rng, hash, parse, pack, finish, newState, startAt, canTake, moves, take, undo, remaining, done, clone, other, canLift, lift, strokesLeft, feasibleX, tanAt, straightOn,
   knightClear, feasible, solveFrom, solve, startCandidates, solvableStarts, hint, crossings, segCross, metrics, playouts, generate, genWalk, decorate, daily, DAILY, GEN_V, tooClose };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.HitofudeEngine = api;
