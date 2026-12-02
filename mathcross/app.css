@@ -298,6 +298,11 @@ html[data-skin=night] .tile{background:linear-gradient(#3a3f5c,#31354e);box-shad
 .top .ib{position:relative;width:38px;height:38px;margin-inline-start:8px}.top .ib svg{width:22px;height:22px}
 .top .ib::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
 @media (max-width:860px){.top .logo small{display:none}}
+/* マイページ on phones (2026-12-02): the profile band only on that tab; the calendar and the ranking / 「もうすぐ達成」 card sit there */
+@media (max-width:760px){
+  #home:not([data-mt=me]) #pfBand{display:none}
+  .hpanel[data-p="me"].on{display:flex;flex-direction:column;gap:12px}
+}
 @media (max-width:520px){.top .ib.home{width:40px;height:40px;background:color-mix(in srgb,var(--card) 92%,#fff);border-radius:12px}.top .ib.home svg{width:24px;height:24px;stroke-width:2.1}}
 @media (max-width:520px){
   .top .logo{font-size:clamp(14px,4.4vw,17px)}
@@ -1028,6 +1033,20 @@ body.tallpc:not(.compact) .tools{grid-template-columns:repeat(2,minmax(0,1fr));g
 body.tallpc:not(.compact) .pad.keys{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
 body.tallpc:not(.compact) .pad.keys .tile.key .n{font-size:clamp(28px,calc(var(--sh,240px) * .2),46px)}
 body.tallpc:not(.compact) .tl{padding:4px 2px}
+/* the type scale of まいにち数独 (2026-12-02 「文字が大きすぎて逆に視認性が悪い」): card headings 19 px, section headings 16 px,
+   level names 17 px, the start button 16 px, record figures 19–20 px, labels 12–13 px; the マイページ shortcuts as in 数独
+   (two columns, the icon beside the name) */
+.card h2,.daily7 .dhead h2{font-size:19px}
+.mhead h3{font-size:16px}
+.lvrow.big .lv b{font-size:17px}
+.hero-go{min-height:52px;font-size:16px}
+#recCard .pstat b{font-size:19px}
+.medrow b{font-size:17px}
+.rrow{font-size:14.5px}.rrow b{font-size:15px}
+.megrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.megrid button{flex-direction:row;justify-content:flex-start;gap:10px;min-height:0;padding:14px 12px;border-radius:18px;font-size:15px;text-align:start;line-height:1.25}
+.megrid svg{width:30px;height:30px;flex:none}
+@media (max-width:760px){.lvrow.big .lv b{font-size:16px}}
 /* zoom buttons sit on the board's corner (PC: on hover) */
 .zoomc{top:auto;bottom:10px;inset-inline-end:10px}
 .zoomc button{width:34px;height:34px;border:0;border-radius:10px;background:var(--chip);box-shadow:var(--chipsh)}
