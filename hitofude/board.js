@@ -290,7 +290,8 @@ function create(cv, opts = {}) {
   if (!opts.mini && iEl) { bEl = document.createElement('canvas'); bEl.className = 'hb-layer hb-bloom'; bEl.setAttribute('aria-hidden', 'true'); cv.parentElement.insertBefore(bEl, iEl); }
   function placeLayers() {
     if (!gEl) return;
-    if (bEl) { BS = hq() ? .5 : .25; const bw = Math.max(1, Math.ceil(cv.offsetWidth * BS)), bh = Math.max(1, Math.ceil(cv.offsetHeight * BS));
+    if (bEl) { BS = .5;   // the glow's canvas: half the board each way (sharp enough for a close bleed)
+ const bw = Math.max(1, Math.ceil(cv.offsetWidth * BS)), bh = Math.max(1, Math.ceil(cv.offsetHeight * BS));
       bEl.style.cssText = `position:absolute;pointer-events:none;display:block;margin:0;left:${cv.offsetLeft}px;top:${cv.offsetTop}px;width:${cv.offsetWidth}px;height:${cv.offsetHeight}px;mix-blend-mode:screen;opacity:.9`;
       bBlur = ''; if (bEl.width !== bw || bEl.height !== bh) { bEl.width = bw; bEl.height = bh; } }
     const css = `left:${cv.offsetLeft}px;top:${cv.offsetTop}px;width:${cv.offsetWidth}px;height:${cv.offsetHeight}px;border-radius:${getComputedStyle(cv).borderRadius}`;
@@ -635,46 +636,36 @@ function create(cv, opts = {}) {
     return gCv;
   }
   const pathOf = pts => { const p = new Path2D(); p.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) p.lineTo(pts[i][0], pts[i][1]); return p; };
-  /* the soft glow (2026-12-03 ユーザー「円の描写などは変えずに単純にソフトグローだけ追加したら」→「一旦g2で」): the board exactly as
-     drawn, plus a soft light round the drawn lines, the colour-change ink and the points, in their colours. Painted into the small
-     bloom canvas (a quarter of the board each way; half with 高画質) with the blur applied while painting — once per repaint of the
-     ink layer (a line settles or comes off, the colour moves on), never per frame — and stretched over the board. Dark boards: added
-     as light (screen). Light boards: a faint wash of the colour (multiply), never added light, so it does not turn muddy. Lines still
-     to draw get none; points not yet reached only a trace. GLOW sets the strength (1 = the chosen "g2"; .7 ≈ the weaker "g1"; 0 = off). */
-  const GLOW = 1;
-  let gTmp = null;   // the light is drawn sharp here, then blurred onto the bloom canvas in one copy (a blur on the strokes
-                     // themselves can be cut off at the path's box)
+  /* the soft glow (2026-12-03 ユーザー「円の描写などは変えずに単純にソフトグローだけ追加したら」→「一旦g2で」→ iPhone で「最初っから
+     丸が見えてたりして興醒め」「グローを入れたい理由はベクター感丸出しなのを減らすため」): not a show of light, only the edges of
+     what is drawn softened — a close, Gaussian bleed round the drawn lines (a little stronger, like the haze round a neon tube) and
+     the points they have passed. Points and lines not yet reached get none. The light is drawn sharp into a small canvas (half the
+     board each way) and blurred by the browser (CSS filter: a true Gaussian, also on iPhone Safari, where a canvas's own filter is
+     ignored — that is what left flat discs), then laid over the board: added light on the dark boards (screen), a faint wash of
+     the colour on the light ones (multiply). Repainted with the ink layer only (a line settles or comes off, the colour moves on).
+     GLOW: the strength (1 = as chosen; 0 = off). GLOW_R: the reach of the blur, in line widths (σ). */
+  const GLOW = 1, GLOW_R = .55;
   function bloom(col) {
-    if (!bEl) return; const g0 = bEl.getContext('2d'); g0.setTransform(1, 0, 0, 1, 0, 0); g0.clearRect(0, 0, bEl.width, bEl.height);
-    if (!gTmp) gTmp = document.createElement('canvas'); if (gTmp.width !== bEl.width || gTmp.height !== bEl.height) { gTmp.width = bEl.width; gTmp.height = bEl.height; }
-    const g = gTmp.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, gTmp.width, gTmp.height);
+    if (!bEl) return; const g = bEl.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, bEl.width, bEl.height);
     const dk = T.dark, k = GLOW;
-    if (bBlur !== 'pre') { bBlur = 'pre'; bEl.style.filter = 'none'; }
-    bEl.style.mixBlendMode = dk ? 'screen' : 'multiply'; bEl.style.opacity = dk ? '1' : String(clamp(.5 * k, 0, 1));
-    if (!P || k <= 0) return;
+    const bl = Math.max(1, LW * GLOW_R * (hq() ? 1.15 : 1)).toFixed(1) + 'px'; if (bl !== bBlur) { bBlur = bl; bEl.style.filter = `blur(${bl})`; }
+    bEl.style.mixBlendMode = dk ? 'screen' : 'multiply'; bEl.style.opacity = dk ? '1' : String(clamp(.45 * k, 0, 1));
+    if (!P || k <= 0 || !st.path.length) return;
     g.setTransform(BS, 0, 0, BS, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round';
     if (dk) g.globalCompositeOperation = 'lighter';
     const main = new Path2D(), inks = {}; let any = false;
     st.path.forEach(m => { const add = (e, pass) => { const L = lanes[e][pass - 1], pts = geo[e].lanes[pass - 1].pts; if (m.ink) { const c = L.col.join(); (inks[c] || (inks[c] = { col: L.col, p: new Path2D() })); addPts(inks[c].p, pts); } else { addPts(main, pts); any = true; } };
       add(m.e, m.pass); if (m.e2 != null) add(m.e2, m.pass2); });
-    const line = (p, c) => {
-      if (dk) { if (hq()) { g.strokeStyle = rgb(c, .1 * k); g.lineWidth = LW * 11; g.stroke(p); }   // 高画質: a wide, faint aura round the whole figure
-        g.strokeStyle = rgb(c, .24 * k); g.lineWidth = LW * 6.5; g.stroke(p); g.strokeStyle = rgb(c, .42 * k); g.lineWidth = LW * 2.5; g.stroke(p); }
-      else { g.strokeStyle = rgb(c, .5); g.lineWidth = LW * 4.6; g.stroke(p); g.strokeStyle = rgb(c, .45); g.lineWidth = LW * 2; g.stroke(p); } };
+    // the line, a little wider than the tube: blurred, it fades from the tube's edge over about one line width
+    const line = (p, c) => { g.strokeStyle = rgb(c, Math.min(1, (dk ? .7 : .55) * k)); g.lineWidth = LW * 2; g.stroke(p); };
     if (any) line(main, col);
     for (const key in inks) line(inks[key].p, inks[key].col);
-    // the points: reached ones glow in the line's colour, the marked ones (ink, warp, key) in theirs; the rest only a trace
+    // the points the line has passed, the same close bleed (the marked ones — ink, warp, key — in their own colour)
     const been = new Set(); if (st.start >= 0) been.add(st.start); st.path.forEach(m => { been.add(m.from); been.add(m.to); been.add(m.at); });
-    for (let i = 0; i < P.N; i++) {
-      if (!P.deg[i]) continue; const [x, y] = X(P.nodes[i]), lit = been.has(i), special = P.pot[i] || P.wp[i] >= 0 || P.key[i];
-      const pc = P.pot[i] ? (P.pot[i] === 1 ? C.pot1 : C.pot2) : P.wp[i] >= 0 ? VXC.warp[(P.wpI ? P.wpI[i] : 0) % 2] : P.key[i] ? (st.key ? null : VXC.key) : lit ? col : C.node;
-      if (!pc) continue;
-      const a = lit || special ? (dk ? .5 * k : .55) : (dk ? .08 * k : .06);
-      g.beginPath(); g.arc(x, y, NR * (special ? 3.6 : 2.7) * 1.2, 0, 7); g.fillStyle = rgb(pc, Math.min(1, a)); g.fill();
-    }
+    been.forEach(i => { if (i < 0 || !P.deg[i]) return; const [x, y] = X(P.nodes[i]), special = P.pot[i] || P.wp[i] >= 0 || P.key[i];
+      const pc = P.pot[i] ? (P.pot[i] === 1 ? C.pot1 : C.pot2) : P.wp[i] >= 0 ? VXC.warp[(P.wpI ? P.wpI[i] : 0) % 2] : P.key[i] ? VXC.key : col;
+      g.beginPath(); g.arc(x, y, NR * (special ? 1.9 : 1.35), 0, 7); g.fillStyle = rgb(pc, Math.min(1, (dk ? .6 : .5) * k)); g.fill(); });
     g.globalCompositeOperation = 'source-over';
-    // the blur grows with the line (thin lines on a phone, thick on a big PC board)
-    g0.filter = `blur(${(clamp(LW * (hq() ? 2.2 : 2), 7, hq() ? 30 : 24) * BS).toFixed(2)}px)`; g0.drawImage(gTmp, 0, 0); g0.filter = 'none';
   }
   const addPts = (p, pts) => { p.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) p.lineTo(pts[i][0], pts[i][1]); };
   // the ink, layer by layer, over a whole path at once: a shadow cast on the paper, the rim where it soaks in, a darker edge, the
