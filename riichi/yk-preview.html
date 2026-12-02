@@ -8,6 +8,7 @@
 <script>
 const Q = new URLSearchParams(location.search), BASE = Q.get('css') === 'prod' ? 'https://core-calmdust.github.io/aicoding/riichi/' : '';
 if (Q.get('lang')) try { localStorage.setItem('aicoding-lang', Q.get('lang')); } catch (e) {}
+if (Q.get('big')) document.write(`<style>.pstats{position:absolute!important;inset:auto!important;left:0;top:0;width:${Q.get('big').split('x')[0]}px;height:${Q.get('big').split('x')[1]}px;transform-origin:0 0;transform:scale(${Q.get('s') || .55})}</style>`);
 if (Q.has('lp')) document.documentElement.classList.add('lp');
 for (const f of ['app-classic.css', 'classic.css', 'atlas-skin.css']) document.write(`<link rel="stylesheet" href="${BASE}${f}?t=${Date.now()}">`);
 </script>
