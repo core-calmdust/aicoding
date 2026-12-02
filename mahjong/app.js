@@ -1371,7 +1371,7 @@ function renderStats() {
   const yTop = yAll.filter(x => x[1]).slice(0, 5);
   const yTopHtml = yTop.length ? `<div class="ps-yh">${yHd}</div>` + yTop.map(yRow).join('') : `<span class="ps-none">—</span>`;
   const yAllPage = `<div class="ps-yall"><div class="ps-yall-h"><h4>${esc(t('psYakuList'))}</h4><small>${esc(t('psYakuOf', { n: num(raw.hands) }))}</small></div>
-    ${YAKU_CAT.map(([lab, keys]) => { const rows = yAll.filter(x => keys.includes(x[0])); return rows.length ? `<section class="ps-ycat"><h5>${esc(t(lab))}</h5>
+    ${YAKU_CAT.map(([lab, keys]) => { const rows = yAll.filter(x => keys.includes(x[0])); return rows.length ? `<section class="ps-ycat" style="--n:${Math.ceil(rows.length / 2)}"><h5>${esc(t(lab))}</h5>
       <div class="ps-yks two"><div class="ps-yh">${yHd}</div><div class="ps-yh ps-yh2">${yHd}</div>${rows.map(yRow).join('')}</div></section>` : ''; }).join('')}</div>`;
   let chHtml = '';
   if (pl.kind === 'me' && tb && tb[0] === 'all') {

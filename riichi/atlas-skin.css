@@ -92,11 +92,50 @@ html.classic .ps-box::before,html.classic .ps-box::after,html.classic .ps-main::
 html.classic .ps-box :is(h4,h5,b,span,small,em,p,div){text-shadow:none!important}
 html.classic .ps-box :is(.ps-id b,h4,h5){color:var(--ink)!important;-webkit-text-fill-color:currentColor!important;background:none!important}
 html.classic .ps-box :is(small,.ps-note,.ps-empty){color:var(--ink2)!important}
-html.classic .ps-box :is(.ps-big>div,.ps-grid>div,.ps-sec,.ph-r,.ps-rbar,.ps-yk){background:#fff!important;border:2px solid var(--line)!important;border-radius:16px!important;box-shadow:none!important;color:var(--ink)!important}
+html.classic .ps-box :is(.ps-big>div,.ps-grid>div,.ps-sec,.ph-r,.ps-rbar){background:#fff!important;border:2px solid var(--line)!important;border-radius:16px!important;box-shadow:none!important;color:var(--ink)!important}
 html.classic .ps-box :is(.ps-big b,.ps-grid b,.ph-s,.ph-pl){color:var(--ink)!important;-webkit-text-fill-color:currentColor!important}
 html.classic .ps-box .ps-yt{background:#fff!important;border:2px solid var(--line)!important;border-radius:99px!important;color:var(--ink)!important;box-shadow:0 2px 0 var(--line)!important}
 html.classic .ps-box .ps-yk i{background:#f6efdd!important}
 html.classic .ps-box .ps-yk i u{background:var(--mint)!important}
+/* ---------------- 役一覧（2026-12-03 ユーザー「麻雀の役一覧が見づらすぎる」） ----------------
+   行が白い丸枠の箱で、文字は雀華の金と黒漆のときの白っぽい色のままだったため、ほとんど読めなかった。
+   行は枠なしで細い区切り線だけ。役名と回数は紺、0回の役は灰色の紺（細め）。翻ごとに白いカードにまとめ、見出しの前に色の印
+   （一翻＝ミント・二翻＝空色・三翻六翻＝黄・役満＝珊瑚）。PCは画面の高さに合わせて行の間を広げ、下の空きを埋める（--n＝カードの行数）。 */
+html.classic .pstats .ps-yall{gap:calc(var(--u)*1.4)}
+html.classic .pstats .ps-yall-h{border:0;padding:0 calc(var(--u)*.4)}
+html.classic .pstats .ps-yall-h h4{font-size:max(15px,calc(var(--u)*2.5));font-weight:900;letter-spacing:.06em}
+html.classic .pstats .ps-yall-h small{font-size:max(12px,calc(var(--u)*1.75));font-weight:700}
+html.classic .pstats .ps-ycat{background:#fff;border:2px solid var(--line);border-radius:18px;padding:calc(var(--u)*1.5) calc(var(--u)*2.2) calc(var(--u)*1.1)}
+html.classic .pstats .ps-ycat h5{margin:0 0 calc(var(--u)*.5);font-size:max(14px,calc(var(--u)*2.2));font-weight:900;letter-spacing:.06em;gap:.5em}
+html.classic .pstats .ps-ycat h5::before{content:"";flex:none;width:.62em;height:.62em;border-radius:50%;background:var(--k,var(--mint));box-shadow:0 0 0 3px color-mix(in srgb,var(--k,var(--mint)) 22%,transparent)}
+html.classic .pstats .ps-ycat h5::after{height:2px;border-radius:2px;background:var(--line)}
+html.classic .pstats .ps-ycat:nth-of-type(2){--k:var(--sky)}
+html.classic .pstats .ps-ycat:nth-of-type(3){--k:var(--sun)}
+html.classic .pstats .ps-ycat:nth-of-type(4){--k:var(--coral)}
+html.classic .pstats :is(.ps-yh,.ps-yk){padding:calc(var(--u)*.55) calc(var(--u)*.5)}
+html.classic .pstats .ps-yh{color:var(--ink2);font-size:max(11.5px,calc(var(--u)*1.6));font-weight:700;letter-spacing:.08em;border-bottom:2px solid var(--line)}
+html.classic .pstats .ps-yk{background:none;border:0;border-top:1px solid #f0e8d5;border-radius:0;color:var(--ink)}
+html.classic .pstats :is(.ps-yh,.ps-yh2)+.ps-yk{border-top:0}
+html.classic .pstats .ps-yks.two .ps-yh2+.ps-yk+.ps-yk{border-top:0}
+html.classic.lp .pstats .ps-yks.two .ps-yh2+.ps-yk+.ps-yk{border-top:1px solid #f0e8d5}
+html.classic .pstats .ps-yk span{color:var(--ink);font-weight:700;letter-spacing:.02em}
+html.classic .pstats .ps-yk b{color:var(--ink);font-weight:900}
+html.classic .pstats .ps-yk em{color:var(--ink2);font-weight:700}
+html.classic .pstats .ps-yk.zero :is(span,b,em){opacity:1;color:var(--ink2);font-weight:500}
+html.classic .pstats .ps-yk i{height:max(7px,calc(var(--u)*1.1))}
+@media (hover:hover){html.classic .pstats .ps-yk:hover{background:#fbf6ea}}
+html.classic .pstats .ps-yks.two{column-gap:calc(var(--u)*4);background:linear-gradient(var(--line),var(--line)) 50% 0/2px 100% no-repeat}
+html.classic.lp .pstats .ps-yks.two{background:none}
+/* スマホ（横向き）でも幅があれば2列（1列だと棒が長いだけで縦に倍スクロールする） */
+@container (min-width:600px){
+  html.classic.lp .pstats .ps-yks.two{grid-template-columns:1fr 1fr;column-gap:calc(var(--u)*3);background:linear-gradient(var(--line),var(--line)) 50% 0/2px 100% no-repeat}
+  html.classic.lp .pstats .ps-yks.two .ps-yh2{display:grid}
+  html.classic.lp .pstats .ps-yks.two .ps-yh2+.ps-yk+.ps-yk{border-top:0}
+  html.classic.lp .pstats .ps-ycat{padding:8px 12px 6px}
+}
+html.classic:not(.lp) .pstats .ps-yall{flex:1 0 auto}
+html.classic:not(.lp) .pstats .ps-ycat{flex:var(--n,1) 1 auto;display:flex;flex-direction:column}
+html.classic:not(.lp) .pstats .ps-ycat .ps-yks.two{flex:1 1 auto;grid-template-rows:min-content;align-content:stretch}
 /* the settings' volume rows */
 html.classic .st-v{background:#fff!important;border:2px solid var(--line)!important}
 html.classic .st-m{background:var(--ink)!important;color:#fff!important;border-radius:50%!important}
