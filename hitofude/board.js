@@ -170,7 +170,7 @@ function create(cv, opts = {}) {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(Hh * dpr));
     placeLayers();
-    if (!P) { [gEl, iEl].forEach(c => c && c.getContext('2d').clearRect(0, 0, c.width, c.height)); return; }
+    if (!P) { [gEl, iEl, bEl].forEach(c => c && c.getContext('2d').clearRect(0, 0, c.width, c.height)); return; }
     const xs = P.nodes.map(p => p[0]), ys = P.nodes.map(p => p[1]);
     (P.edges).forEach(E => { if (E.q) { const a = P.nodes[E.a], b = P.nodes[E.b]; for (let i = 0; i <= 8; i++) { const t = i / 8, x = (1 - t) * (1 - t) * a[0] + 2 * t * (1 - t) * E.q[0] + t * t * b[0], y = (1 - t) * (1 - t) * a[1] + 2 * t * (1 - t) * E.q[1] + t * t * b[1]; xs.push(x); ys.push(y); } } });
     const mx = Math.min(...xs), Mx = Math.max(...xs), my = Math.min(...ys), My = Math.max(...ys);
@@ -274,8 +274,18 @@ function create(cv, opts = {}) {
     c.style.cssText = 'position:absolute;pointer-events:none;display:block;margin:0'; cv.parentElement.insertBefore(c, cv); return c; });
   // (desynchronized, like the canvas on top: a repaint draws into the picture shown, it does not first copy all of it)
   [gEl, iEl].forEach(c => c && c.getContext('2d', { desynchronized: true, alpha: true }));
+  /* the bloom (2026-12-02 ユーザー「もっとグローな感じのエフェクト」→「2で試して」): a soft blurred light under the settled ink — the
+     drawn lines, wide and in the ink's colour, on a small canvas (a quarter of the board's size each way: 1/64 of the ink layer's
+     memory at 2× — about 60 KB on a phone), stretched over the board and blurred by the browser (CSS filter), added onto the dark
+     glass (screen). Repainted with the ink layer only (a line settles or comes off, the colour moves on), never per frame. */
+  const BS = .25;
+  let bEl = null, bBlur = '';
+  if (!opts.mini && iEl) { bEl = document.createElement('canvas'); bEl.className = 'hb-layer hb-bloom'; bEl.setAttribute('aria-hidden', 'true'); cv.parentElement.insertBefore(bEl, iEl); }
   function placeLayers() {
     if (!gEl) return;
+    if (bEl) { const bw = Math.max(1, Math.ceil(cv.offsetWidth * BS)), bh = Math.max(1, Math.ceil(cv.offsetHeight * BS));
+      bEl.style.cssText = `position:absolute;pointer-events:none;display:block;margin:0;left:${cv.offsetLeft}px;top:${cv.offsetTop}px;width:${cv.offsetWidth}px;height:${cv.offsetHeight}px;mix-blend-mode:screen;opacity:.9`;
+      bBlur = ''; if (bEl.width !== bw || bEl.height !== bh) { bEl.width = bw; bEl.height = bh; } }
     const css = `left:${cv.offsetLeft}px;top:${cv.offsetTop}px;width:${cv.offsetWidth}px;height:${cv.offsetHeight}px;border-radius:${getComputedStyle(cv).borderRadius}`;
     [gEl, iEl].forEach(c => { c.style.cssText = 'position:absolute;pointer-events:none;display:block;margin:0;' + css; if (c.width !== cv.width || c.height !== cv.height) { c.width = cv.width; c.height = cv.height; } });
     gKey = iKey = ''; iCol = null;
@@ -618,6 +628,16 @@ function create(cv, opts = {}) {
     return gCv;
   }
   const pathOf = pts => { const p = new Path2D(); p.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) p.lineTo(pts[i][0], pts[i][1]); return p; };
+  function bloom(col) {
+    if (!bEl) return; const g = bEl.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, bEl.width, bEl.height);
+    if (!T.dark || !P || !st.path.length) return;
+    // the blur grows with the line (thin lines on a phone, thick on a big PC board)
+    const bl = Math.round(clamp(LW * 1.5, 7, 20)) + 'px'; if (bl !== bBlur) { bBlur = bl; bEl.style.filter = `blur(${bl})`; }
+    const p = new Path2D(); st.path.forEach(m => { if (!m.ink) addPts(p, geo[m.e].lanes[m.pass - 1].pts); if (m.e2 != null) addPts(p, geo[m.e2].lanes[m.pass2 - 1].pts); });
+    g.setTransform(BS, 0, 0, BS, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round'; g.globalCompositeOperation = 'lighter';
+    g.strokeStyle = rgb(col, .28); g.lineWidth = LW * 6; g.stroke(p);
+    g.strokeStyle = rgb(col, .5); g.lineWidth = LW * 2.6; g.stroke(p);
+  }
   const addPts = (p, pts) => { p.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) p.lineTo(pts[i][0], pts[i][1]); };
   // the ink, layer by layer, over a whole path at once: a shadow cast on the paper, the rim where it soaks in, a darker edge, the
   // ink itself, then the glaze — a light band and a fine specular thread set a little up and to the left, so every line reads as
@@ -779,7 +799,8 @@ function create(cv, opts = {}) {
     if (!iEl) settled();
     else if (ik !== iKey || dc >= 6) { iKey = ik; iCol = wc; const g = iEl.getContext('2d'); ctx = g;
       try { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, iEl.width, iEl.height); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round';
-        settled(); for (let i = 0; i < P.N; i++) if (P.deg[i] && !(P.wp[i] >= 0 && !RM) && !(P.key[i] && st.key)) nodeAt(i, NS, false); } finally { ctx = ctx0; } }
+        settled(); for (let i = 0; i < P.N; i++) if (P.deg[i] && !(P.wp[i] >= 0 && !RM) && !(P.key[i] && st.key)) nodeAt(i, NS, false); } finally { ctx = ctx0; }
+      bloom(wc); }
     // a line just laid is wet: a light that dries off it
     wetL.forEach(({ g, E, L, wet }) => { strokePts(g.pts); ctx.strokeStyle = `rgba(255,255,255,${.3 * wet})`; ctx.lineWidth = E.cnt === 2 ? LW * 1.05 : LW * 1.42; ctx.stroke(); });
     one.forEach(({ g, E, L, wet }) => inkLane(g, E, L, WS, wet));
