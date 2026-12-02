@@ -161,7 +161,7 @@ function create(cv, opts = {}) {
      default); s2 = 2.2. It sets the close and the far layer of the glow, the brightness of the tube's core and the flash of the pen
      and the newest line. GLOW_R: the close layer's reach (σ, in line widths); GLOW_FAR: the far layer's. (?glow=N: try another
      strength without a build.) */
-  const GLOW = (typeof location !== 'undefined' && +((location.search.match(/[?&]glow=([\d.]+)/) || [])[1])) || 1.6, GLOW_R = .55, GLOW_FAR = 2.4;
+  const GLOW = (typeof location !== 'undefined' && +((location.search.match(/[?&]glow=([\d.]+)/) || [])[1])) || 1, GLOW_R = .55, GLOW_FAR = 2.4;
   const styleOf = c => { const wh = mix(c, [255, 255, 255], .55); return { col: c, ink: rgb(c), sh: rgb(edgeOf(c), .2), rim: rgb(c, .1), rimW: rgb(c, .18), glow: rgb(c, .26), glow2: rgb(c, .09), hl: rgb(wh, .5), spec: 'rgba(255,255,255,.62)', edge: rgb(edgeOf(c)), core: rgb(mix(c, [255, 255, 255], clamp(.72 + .06 * (GLOW - 1), .6, .9))), neon: rgb(c, .13), neon2: rgb(c, .065), neon3: rgb(c, .04), halo: HALO.map(h => rgb(c, h[1])), haloQ: HALO_Q.map(h => rgb(c, +h[1].toFixed(4))) }; };
   setColors();
   let P = null, st = null;
@@ -661,15 +661,30 @@ function create(cv, opts = {}) {
     const bl = Math.max(1, LW * GLOW_R * (hq() ? 1.15 : 1)).toFixed(1) + 'px'; if (bl !== bBlur) { bBlur = bl; bEl.style.filter = `blur(${bl})`; }
     bEl.style.mixBlendMode = dk ? 'screen' : 'multiply'; bEl.style.opacity = dk ? '1' : String(clamp(.45 * k, 0, 1));
     if (bEl2) { const b2 = Math.max(2, LW * GLOW_FAR).toFixed(1) + 'px'; if (b2 !== bBlur2) { bBlur2 = b2; bEl2.style.filter = `blur(${b2})`; } bEl2.style.mixBlendMode = dk ? 'screen' : 'multiply'; bEl2.style.opacity = dk ? '1' : '.35'; }
-    if (!P || k <= 0 || !st.path.length) return;
+    if (!P || k <= 0) return;
     const main = new Path2D(), inks = {}; let any = false;
     st.path.forEach(m => { const add = (e, pass) => { const L = lanes[e][pass - 1], pts = geo[e].lanes[pass - 1].pts; if (m.ink) { const c = L.col.join(); (inks[c] || (inks[c] = { col: L.col, p: new Path2D() })); addPts(inks[c].p, pts); } else { addPts(main, pts); any = true; } };
       add(m.e, m.pass); if (m.e2 != null) add(m.e2, m.pass2); });
     const been = new Set(); if (st.start >= 0) been.add(st.start); st.path.forEach(m => { been.add(m.from); been.add(m.to); been.add(m.at); });
-    const ptCol = (i, col) => P.pot[i] ? (P.pot[i] === 1 ? C.pot1 : C.pot2) : P.wp[i] >= 0 ? VXC.warp[(P.wpI ? P.wpI[i] : 0) % 2] : P.key[i] ? VXC.key : col;
+    /* (2026-12-03 ユーザー「最初から表示されているステージのオブジェクトにさっきみたいな丸にならないような感じでグローを」) the
+       lines and points not yet reached get the same close bleed, fainter than the drawn ones (so the drawn line still leads): the
+       whole board looks soft from the first moment. Only the close layer, a tube's width, the point's own size — no discs. */
+    const vis = new Set(); if (P.rules.hid) { if (st.head >= 0) vis.add(st.head); if (st.start >= 0) vis.add(st.start); st.path.forEach(m => { vis.add(m.from); vis.add(m.to); vis.add(m.at); }); (st.lifts || []).forEach(l => vis.add(l.v)); }
+    { g.setTransform(BS, 0, 0, BS, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round'; if (dk) g.globalCompositeOperation = 'lighter';
+      const tube = dk ? mix(C.line, [255, 255, 255], .3) : C.line, plain = new Path2D(), cols = {}; let n = 0;
+      P.edges.forEach((E, e) => { if (st.rem[e] <= 0 || (E.hid && !vis.has(E.a) && !vis.has(E.b))) return; const c = E.col ? (E.col === 1 ? C.pot1 : C.pot2) : null;
+        geo[e].lanes.forEach((gl, li) => { if (lanes[e][li].p >= 1) return; if (c) { const key = E.col; (cols[key] || (cols[key] = { c, p: new Path2D() })); addPts(cols[key].p, gl.pts); } else { addPts(plain, gl.pts); n++; } }); });
+      const a0 = (dk ? .3 : .25) * k;
+      if (n) { g.strokeStyle = rgb(tube, Math.min(1, a0)); g.lineWidth = LW * 1.5; g.stroke(plain); }
+      for (const key in cols) { g.strokeStyle = rgb(cols[key].c, Math.min(1, a0 * .8)); g.lineWidth = LW * 1.4; g.stroke(cols[key].p); }
+      for (let i = 0; i < P.N; i++) { if (!P.deg[i] || been.has(i)) continue; const [x, y] = X(P.nodes[i]), special = P.pot[i] || P.wp[i] >= 0 || P.key[i];
+        g.beginPath(); g.arc(x, y, NR * (special ? 1.7 : 1.15), 0, 7); g.fillStyle = rgb(special ? ptCol(i, C.node) : C.node, Math.min(1, (dk ? .32 : .26) * k)); g.fill(); }
+      g.globalCompositeOperation = 'source-over'; }
+    if (!st.path.length) return;
+    function ptCol(i, col) { return P.pot[i] ? (P.pot[i] === 1 ? C.pot1 : C.pot2) : P.wp[i] >= 0 ? VXC.warp[(P.wpI ? P.wpI[i] : 0) % 2] : P.key[i] ? VXC.key : col; }
     // two layers: the close bleed along the tube's edge (bEl), and a faint haze that spreads two or three line widths (bEl2)
     [[g, BS, 0], [g2, BS2, 1]].forEach(([c2, bs, far]) => {
-      if (!c2) return; c2.setTransform(bs, 0, 0, bs, 0, 0); c2.lineCap = 'round'; c2.lineJoin = 'round'; if (dk) c2.globalCompositeOperation = 'lighter';
+      if (!c2 || (far && k <= 1)) return;   // the far haze only above the chosen strength (GLOW > 1) c2.setTransform(bs, 0, 0, bs, 0, 0); c2.lineCap = 'round'; c2.lineJoin = 'round'; if (dk) c2.globalCompositeOperation = 'lighter';
       const line = (p, c) => { if (far) { c2.strokeStyle = rgb(c, Math.min(1, (dk ? .16 : .1) * k)); c2.lineWidth = LW * 3; }
         else { c2.strokeStyle = rgb(c, Math.min(1, (dk ? .7 : .55) * k)); c2.lineWidth = LW * (2 + .25 * Math.max(0, k - 1)); } c2.stroke(p); };
       if (any) line(main, col);
@@ -860,7 +875,7 @@ function create(cv, opts = {}) {
     sheen.forEach(s => { const L0 = clamp(s.f * 1.25 - .25, 0, 1), L1 = clamp(s.f * 1.25, 0, 1); if (L1 - L0 <= 0) return; const pts = tracePart(s.g, s.from, s.E, L0, L1); strokePts(pts); ctx.strokeStyle = rgb([255, 255, 255], .6 * (1 - s.f)); ctx.lineWidth = LW * .8; ctx.stroke(); });
     // the newest line flashes and fades back to the steady glow over 0.9 s (only the last one; gone when it is taken back)
     if (lastFx && lastFx.m !== st.path[st.path.length - 1]) lastFx = null;
-    if (lastFx && !lastFx.m.ink && GLOW > 0) { const a = 1 - (t - lastFx.t0) / 900;
+    if (lastFx && !lastFx.m.ink && GLOW > 1) { const a = 1 - (t - lastFx.t0) / 900;
       if (a <= 0) lastFx = null; else { busy = true; const m = lastFx.m, p2 = new Path2D(); addPts(p2, geo[m.e].lanes[m.pass - 1].pts); if (m.e2 != null) addPts(p2, geo[m.e2].lanes[m.pass2 - 1].pts);
         const e = a * a, kk = Math.min(GLOW, 2.4); ctx.save(); if (T.dark) ctx.globalCompositeOperation = 'lighter';
         ctx.strokeStyle = rgb(wc, .07 * kk * e); ctx.lineWidth = LW * 4.2; ctx.stroke(p2); ctx.strokeStyle = rgb(wc, .14 * kk * e); ctx.lineWidth = LW * 2.4; ctx.stroke(p2); ctx.restore(); } }
@@ -914,7 +929,7 @@ function create(cv, opts = {}) {
       const gr = ctx.createRadialGradient(x, y, NR * .6, x, y, R * 1.3); gr.addColorStop(0, rgb(col, .3)); gr.addColorStop(.7, rgb(col, .08)); gr.addColorStop(1, rgb(col, 0));
       ctx.beginPath(); ctx.arc(x, y, R * 1.3, 0, 7); ctx.fillStyle = gr; ctx.fill();
       // the pen's own light (the glow): stronger while the finger is down
-      if (GLOW > 1 && T.dark) { const R2 = NR * 3.6, g3 = ctx.createRadialGradient(x, y, 0, x, y, R2), a3 = (pen ? .2 : .12) * Math.min(GLOW, 2.4);
+      if (GLOW > 0 && T.dark) { const R2 = NR * 3.6, g3 = ctx.createRadialGradient(x, y, 0, x, y, R2), a3 = (pen ? .2 : .12) * Math.min(GLOW, 2.4);
         g3.addColorStop(0, rgb(col, a3)); g3.addColorStop(.4, rgb(col, a3 * .4)); g3.addColorStop(1, rgb(col, 0)); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.beginPath(); ctx.arc(x, y, R2, 0, 7); ctx.fillStyle = g3; ctx.fill(); ctx.restore(); }
       ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.strokeStyle = rgb(col, .5 + .2 * br); ctx.lineWidth = Math.max(1.5, LW * .32); ctx.stroke();
       ctx.beginPath(); ctx.arc(x, y, R * (1.28 + .08 * br), 0, 7); ctx.strokeStyle = rgb(col, .1 + .14 * br); ctx.lineWidth = 1; ctx.stroke();
