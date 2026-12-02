@@ -223,29 +223,6 @@ html[data-skin=night] .tile{background:linear-gradient(#3a3f5c,#31354e);box-shad
 .chtabs button i{font:700 14px var(--num);font-style:normal;color:#fff;width:24px;height:24px;border-radius:7px;display:grid;place-items:center}
 .chtabs button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--sheet))}
 .chtabs button.lock{opacity:.5}
-/* rules tour */
-.tour{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0}
-.tour .tp{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:6px 20px;overflow:hidden;transition:transform .28s ease,opacity .28s}
-.tour .tp h4{margin:0;font-size:22px;font-weight:900}
-.tour .tp p{margin:0;font-size:16.5px;line-height:1.62}
-.tour .task{font-weight:900;color:var(--accent2);font-size:18px}
-.tour .mini{flex:1;min-height:150px;display:grid;place-items:center}
-.tour .mini.intro-b{min-height:0;overflow:hidden}
-.tour .tfb{min-height:52px;text-align:center;font-weight:800;font-size:16px}
-.tour .tfb.ok{color:var(--ok)}.tour .tfb.ng{color:var(--red)}
-.tour .meter{height:5px;border-radius:99px;background:var(--line);overflow:hidden;margin:0 20px}
-.tour .meter i{display:block;height:100%;width:0;background:var(--ok)}
-.tour .meter.run i{width:100%;transition:width 1.8s linear}
-.tour .steps{display:flex;gap:6px;justify-content:center;padding:6px 0}
-.tour .steps i{width:8px;height:8px;border-radius:50%;background:var(--line)}
-.tour .steps i.on{background:var(--accent);width:22px;border-radius:99px}
-.intro{display:flex;gap:16px;align-items:center}
-.intro img,.intro .ico{width:96px;height:96px;flex:none;border-radius:20px}
-.ibox{display:grid;gap:10px;grid-template-columns:1fr;margin-top:8px}
-@media (min-width:760px){.ibox{grid-template-columns:repeat(3,1fr)}}
-.ibox div{background:var(--card2);border-radius:14px;padding:10px 12px;font-size:15px;line-height:1.55}
-.ibox b{display:block;font-size:15px;margin-bottom:2px}
-.tour .tp.last{align-items:center;justify-content:center;text-align:center}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;z-index:80;max-width:min(92vw,520px);padding:11px 20px;border-radius:99px;background:#3a3550;color:#fff;font-weight:800;font-size:14.5px;text-align:center;pointer-events:none;transition:opacity .2s,transform .2s}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 @media (max-width:520px){
@@ -256,7 +233,6 @@ html[data-skin=night] .tile{background:linear-gradient(#3a3f5c,#31354e);box-shad
   .card{padding:16px 14px 14px}
   .card h2{font-size:19px}
   .dlg .db{padding:4px 16px 12px}.dlg .dh{padding:14px 16px 6px}.dlg .df{padding:10px 16px 14px}
-  .tour .tp{padding:4px 16px}.tour .tp h4{font-size:17.5px}.tour .tp p{font-size:14px}.tour .task{font-size:15px}
   .ov{padding:0;align-items:end;justify-items:stretch}
   .dlg,.dlg.big{width:100%;max-height:100svh;border-radius:22px 22px 0 0}
   .dlg.big{height:100svh;border-radius:0}
@@ -310,8 +286,6 @@ html[data-skin=night] .tile{background:linear-gradient(#3a3f5c,#31354e);box-shad
   .top .logo .mk{width:clamp(18px,5.6vw,22px);height:clamp(18px,5.6vw,22px)}
 }
 @media (max-width:370px){.top .series{display:none}}
-.tour .toolsdemo{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;pointer-events:none}
-.tour .toolsdemo .tl{min-height:56px}
 
 /* ===== v2 (2026-12-01): まいにち数独-style home — hero card, tabs, panels; notebook & math-symbol backdrop ===== */
 body{background-color:var(--bg);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' font-family='Fredoka,sans-serif' font-weight='600' fill='%235b6abf' fill-opacity='.07'%3E%3Ctext x='18' y='42' font-size='30'%3E%2B%3C/text%3E%3Ctext x='120' y='30' font-size='22'%3E%C3%97%3C/text%3E%3Ctext x='170' y='110' font-size='28'%3E%3D%3C/text%3E%3Ctext x='60' y='120' font-size='20'%3E7%3C/text%3E%3Ctext x='24' y='190' font-size='26'%3E%C3%B7%3C/text%3E%3Ctext x='110' y='176' font-size='24'%3E%E2%88%92%3C/text%3E%3Ctext x='190' y='200' font-size='18'%3E3%3C/text%3E%3C/svg%3E"),repeating-linear-gradient(0deg,transparent 0 23px,rgba(91,106,191,.06) 23px 24px),repeating-linear-gradient(90deg,transparent 0 23px,rgba(91,106,191,.06) 23px 24px)}
@@ -1205,3 +1179,186 @@ html[data-skin=night] .zk.mx button,html[data-skin=night] .gcard .ic,html[data-s
 @media (max-width:760px){.vgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.vrule{flex-direction:column;align-items:center}.vrule .vth{width:120px}.vcard small{font-size:12px}}
 .chbar.banner.vban{display:flex;align-items:center;gap:0}.chbar.banner.vban .vth{aspect-ratio:1;height:84px;width:84px;border-bottom:0;border-radius:0}.chbar.banner.vban .bnr{flex:1;min-width:0}
 .c.op.opbl{position:relative}.c.op.opbl::after{content:"";position:absolute;inset:-9px -6px}
+
+/* ---- the rule course (rules.js, 2026-12-02): a school notebook — a graph-paper sheet with the real board on the left (PC),
+   the steps, the words and the task on the right; phones stack them. Colours from the skin's variables only. ---- */
+.dlg.big.mxrd{width:min(1180px,calc(100vw - 48px));height:min(800px,calc(100svh - 48px));max-height:none}
+.mxr{--mxok:#3a8a62;--pad:clamp(24px,2.6vw,40px);flex:1;min-width:0;min-height:0;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(400px,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"stage top" "stage copy" "stage nav";position:relative;color:var(--ink)}
+html[data-skin=night] .mxr{--mxok:#7fd0a0}
+.mxr svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* the desk and the sheet */
+.mxr-stage{grid-area:stage;position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;gap:14px;padding:30px 28px 22px;background:var(--card2);border-inline-end:1px solid var(--line)}
+.mxr-sheet{position:relative;flex:1;min-height:0;display:grid;place-items:center;border-radius:16px;background-color:var(--sheet);
+  background-image:linear-gradient(color-mix(in srgb,var(--accent) 15%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--accent) 15%,transparent) 1px,transparent 1px),linear-gradient(color-mix(in srgb,var(--accent) 7%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--accent) 7%,transparent) 1px,transparent 1px);
+  background-size:120px 120px,120px 120px,24px 24px,24px 24px;background-position:-1px -1px;box-shadow:0 0 0 1px var(--line),0 1px 0 color-mix(in srgb,#fff 40%,transparent) inset,0 22px 40px -26px rgba(40,30,10,.5);overflow:hidden}
+.mxr-bx{display:grid;place-items:center;min-width:0;min-height:0}
+.mxr-bx .board{transition:none}
+.mxr-tape{position:absolute;z-index:3;top:18px;inset-inline-start:46px;width:92px;height:24px;border-radius:2px;background:color-mix(in srgb,var(--accent) 22%,transparent);transform:rotate(-5deg);box-shadow:0 1px 2px rgba(0,0,0,.06);pointer-events:none}
+.mxr-pencil{position:absolute;z-index:3;top:16px;inset-inline-end:44px;width:150px;height:20px;transform:rotate(3deg);filter:drop-shadow(0 3px 3px rgba(40,30,10,.18));pointer-events:none;overflow:visible}
+.mxr-pencil *{stroke:none}
+.mxr-pencil .bd{fill:var(--gold)}.mxr-pencil .ln{stroke:color-mix(in srgb,var(--gold) 70%,#000);stroke-width:.8;opacity:.35}
+.mxr-pencil .wd{fill:color-mix(in srgb,var(--gold) 35%,var(--sheet))}.mxr-pencil .gr{fill:var(--ink)}
+.mxr-pencil .fr{fill:var(--silver)}.mxr-pencil .er{fill:color-mix(in srgb,var(--red) 55%,var(--sheet))}
+html[dir=rtl] .mxr-pencil{transform:rotate(-3deg) scaleX(-1)}
+/* the equations under the board: lines in the exercise book; green when they hold */
+.mxr-eqs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 10px;min-height:44px;direction:ltr}
+.mxr-eq{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:6px 14px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);font:600 18px/1 var(--num);color:var(--ink2);white-space:nowrap;transition:background-color .45s,border-color .45s,color .45s}
+.mxr-eq>svg{width:18px;height:18px;color:var(--accent);stroke-width:2.4;flex:none}
+.mxr-eq b{font-weight:600;letter-spacing:.02em}
+.mxr-eq .q{display:inline-block;width:.85em;height:.85em;vertical-align:-.08em;border-radius:3px;border:1.5px dashed color-mix(in srgb,var(--accent) 60%,transparent)}
+.mxr-eq em{display:none}
+.mxr-eq.ok{background:color-mix(in srgb,var(--mxok) 13%,var(--card));border-color:color-mix(in srgb,var(--mxok) 55%,transparent);color:var(--mxok)}
+.mxr-eq.ok>svg{color:var(--mxok)}
+.mxr-eq.ok em{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--mxok);animation:mxrPop .35s cubic-bezier(.2,1.5,.4,1)}
+.mxr-eq.ok em svg{width:14px;height:14px;color:var(--card);stroke-width:3.2}
+.mxr-sfoot{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 10px}
+.mxr-replay{position:relative;z-index:4;display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 15px;border-radius:999px;border:1.5px solid var(--line);background:color-mix(in srgb,var(--card) 92%,transparent);color:var(--ink2);font-size:14.5px;font-weight:800;cursor:pointer;white-space:nowrap;box-shadow:0 4px 12px -8px rgba(40,30,10,.4)}
+.mxr-replay svg{width:18px;height:18px}
+.mxr-replay:hover{color:var(--accent2);border-color:var(--accent)}
+/* the board's marks: a number written in pencil, equations going green, washes for the sums to look at */
+.mxrd .mxr .gl.wr path{stroke-dasharray:1 1;stroke-dashoffset:1;animation:mxrWrite .5s cubic-bezier(.45,.1,.3,1) calc(var(--i,0) * .3s) forwards}
+@keyframes mxrWrite{to{stroke-dashoffset:0}}
+.mxrd .mxr .c.mxr-h:not(.sel){background:color-mix(in srgb,var(--accent) 14%,var(--sheet))}
+.mxrd .mxr .c.mxr-v:not(.sel){background:color-mix(in srgb,var(--gold) 22%,var(--sheet))}
+.mxrd .mxr .c.op.mxr-pri{background:color-mix(in srgb,var(--gold) 30%,var(--sheet));color:var(--ink);border-color:color-mix(in srgb,var(--gold) 75%,transparent);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 45%,transparent)}
+.mxrd .mxr .c.num.mxr-pri{background:color-mix(in srgb,var(--gold) 20%,var(--sheet))}
+.mxrd .mxr .c.mxr-ok{animation:mxrOk .5s cubic-bezier(.3,1.5,.5,1) calc(var(--i,0) * 70ms) both}
+.mxrd .mxr .c.op.mxr-ok{background:color-mix(in srgb,var(--mxok) 18%,var(--sheet));color:var(--mxok);border-color:color-mix(in srgb,var(--mxok) 50%,transparent);box-shadow:none}
+.mxrd .mxr .c.num.mxr-ok{background:color-mix(in srgb,var(--mxok) 10%,var(--sheet));border-color:color-mix(in srgb,var(--mxok) 65%,var(--cellB))}
+@keyframes mxrOk{0%{transform:none}45%{transform:translateY(-3px) scale(1.06)}100%{transform:none}}
+.mxrd .mxr .gl.wr{color:var(--pencil)}
+.mxrd .mxr .c.num.bl.bad .gl{color:var(--red)}
+.mxr .mxr-mm{color:var(--accent2);animation:mxrFade .4s both}
+@keyframes mxrFade{from{opacity:0}}
+/* the top: rules, n / 7, the close button, the steps on a pencil line */
+.mxr-top{grid-area:top;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px;padding:22px var(--pad) 4px}
+.mxr-k{display:flex;align-items:baseline;gap:10px;min-width:0}
+.mxr-k b{font-size:15px;font-weight:900;color:var(--accent2);letter-spacing:.08em}
+.mxr-n{font:600 15px var(--num);color:var(--ink3)}
+.mxr-x{width:44px;height:44px;flex:none;border:0;border-radius:50%;display:grid;place-items:center;background:var(--card2);color:var(--ink);cursor:pointer}
+.mxr-x svg{width:19px;height:19px;stroke-width:2.4}
+.mxr-x:hover{background:color-mix(in srgb,var(--accent) 12%,var(--card2))}
+.mxr-steps{grid-column:1/-1;position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:center;height:48px}
+.mxr-track{position:absolute;top:50%;height:3px;margin-top:-1.5px;inset-inline:7.143%;background:repeating-linear-gradient(90deg,var(--line) 0 7px,transparent 7px 12px);border-radius:2px}
+.mxr-track b{position:absolute;top:0;bottom:0;inset-inline-start:0;width:calc(100% * var(--f,0));background:var(--accent);border-radius:2px;transition:width .5s cubic-bezier(.3,.7,.3,1)}
+.mxr-steps button{position:relative;justify-self:center;width:36px;height:36px;padding:0;border-radius:50%;border:2px solid var(--line);background:var(--card);color:var(--ink3);font:600 16px/1 var(--num);display:grid;place-items:center;cursor:pointer;transition:transform .25s,background-color .25s,border-color .25s,color .25s,box-shadow .25s}
+.mxr-steps button svg{width:17px;height:17px;stroke-width:2.2}
+.mxr-steps button.ok{border-color:var(--accent);color:var(--accent2);background:color-mix(in srgb,var(--accent) 12%,var(--card))}
+.mxr-steps button.cur{background:var(--accent);border-color:var(--accent);color:#fff;transform:scale(1.14);box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 18%,transparent)}
+/* the words */
+.mxr-copy{grid-area:copy;min-height:0;display:flex;flex-direction:column;justify-content:safe center;padding:10px var(--pad) 6px;overflow-y:auto;overscroll-behavior:contain}
+.mxr-ti{display:flex;align-items:center;gap:14px;margin:6px 0 12px;min-width:0}
+.mxr-no{flex:none;font:600 50px/1 var(--num);color:var(--accent);letter-spacing:-.02em;padding-bottom:4px;border-bottom:3px solid color-mix(in srgb,var(--accent) 30%,transparent)}
+.mxr-ti h2{margin:0;font-size:30px;line-height:1.25;font-weight:900;min-width:0}
+.mxr-ti h2 span{background:linear-gradient(transparent 60%,color-mix(in srgb,var(--sel) 75%,transparent) 0);-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 2px}
+.mxr-body{margin:0;font-size:17.5px;line-height:1.8}
+.mxr-q{display:flex;gap:12px;align-items:flex-start;margin-top:18px;padding:13px 16px;border-radius:14px;background:color-mix(in srgb,var(--accent) 8%,var(--card));border:1.5px dashed color-mix(in srgb,var(--accent) 45%,transparent);font-size:18px;font-weight:900;color:var(--accent2);line-height:1.5}
+.mxr-q svg{flex:none;width:24px;height:24px;margin-top:1px;stroke-width:1.9}
+.mxr-tk{padding:18px 0 0}
+.mxr-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:430px;direction:ltr}
+.mxr-tile{min-height:70px;border:0;border-radius:16px;padding:0;display:grid;place-items:center;background:var(--sheet);color:var(--ink);font:600 30px var(--num);cursor:pointer;box-shadow:0 4px 0 color-mix(in srgb,var(--line) 70%,var(--ink3)),0 0 0 1.5px var(--line) inset;transition:transform .12s cubic-bezier(.3,1.6,.5,1),box-shadow .12s,background-color .3s,opacity .3s}
+.mxr-tile .gl{height:.9em}.mxr-tile .gl path{stroke-width:2.1}
+@media (hover:hover){.mxr-tile:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 6px 0 color-mix(in srgb,var(--line) 70%,var(--ink3)),0 0 0 1.5px var(--accent) inset}}
+.mxr-tile:not(:disabled):active,.mxr-tile.press{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--line) 70%,var(--ink3)),0 0 0 1.5px var(--line) inset}
+.mxr-tile:disabled{cursor:default;opacity:.4}
+.mxr-tile.hit{opacity:1;color:var(--mxok);background:color-mix(in srgb,var(--mxok) 12%,var(--sheet));box-shadow:0 2px 0 color-mix(in srgb,var(--mxok) 45%,var(--line)),0 0 0 2px var(--mxok) inset}
+.mxr-fb{display:flex;align-items:flex-start;gap:8px;min-height:3.4em;padding-top:12px;font-size:16.5px;font-weight:800;line-height:1.5}
+.mxr-fb svg{flex:none;width:22px;height:22px;stroke-width:2.8;margin-top:1px}
+.mxr-fb.ok{color:var(--mxok)}.mxr-fb.ng{color:var(--red)}
+.mxr-fb>*{animation:mxrPop .3s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes mxrPop{0%{opacity:0;transform:scale(.6)}100%{opacity:1;transform:none}}
+/* the intro: the game's icon, a short lead, three sections with small line icons */
+.mxr-ti.intro{align-items:center}
+.mxr-ico{width:64px;height:64px;flex:none;border-radius:16px;box-shadow:0 6px 14px -10px rgba(40,30,10,.5)}
+.mxr-chip{display:inline-block;margin-top:6px;padding:3px 11px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-size:13.5px;font-weight:800;color:var(--ink2)}
+.mxr-body.lead{margin-bottom:12px}
+.mxr-sec{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:13px 0;border-top:1.5px dashed var(--line)}
+.mxr-sec>svg{width:26px;height:26px;margin-top:1px;color:var(--accent);stroke-width:1.8}
+.mxr-sec b{display:block;font-size:15.5px;font-weight:900;color:var(--accent2);letter-spacing:.03em}
+.mxr-sec p{margin:2px 0 0;font-size:16px;line-height:1.7}
+/* input and tools: four cards; the one the example is showing lights up */
+.mxr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mxr-grid .mxr-sec{border:1.5px solid var(--line);border-radius:16px;padding:13px 14px;background:var(--card);grid-template-columns:minmax(0,1fr);gap:6px;transition:border-color .3s,background-color .3s,transform .3s}
+.mxr-grid .mxr-sec>svg{width:28px;height:28px}
+.mxr-grid .mxr-sec p{font-size:15px;line-height:1.6}
+.mxr-grid .mxr-sec.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--card));transform:translateY(-2px)}
+/* the finish */
+.is-last .mxr-copy{justify-content:center}
+.mxr-fin{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
+.mxr-done{width:86px;height:86px;margin-bottom:6px}
+.mxr-done .c{fill:color-mix(in srgb,var(--mxok) 10%,transparent);stroke:var(--mxok);stroke-width:3.4;stroke-dasharray:1 1;stroke-dashoffset:1;animation:mxrWrite .8s cubic-bezier(.45,.1,.3,1) .2s forwards}
+.mxr-done .k{stroke:var(--mxok);stroke-width:5;stroke-dasharray:1 1;stroke-dashoffset:1;animation:mxrWrite .45s cubic-bezier(.45,.1,.3,1) .9s forwards}
+.mxr-fin h2{margin:4px 0 8px;font-size:30px;font-weight:900;line-height:1.3}
+.mxr-fin h2 span{background:linear-gradient(transparent 60%,color-mix(in srgb,var(--sel) 75%,transparent) 0);padding:0 2px}
+.mxr-go{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:20px}
+.mxr-go .btn{min-height:56px;padding:0 24px;font-size:17px;border-radius:16px}
+.mxr-go .btn svg{width:20px;height:20px}
+.mxr-go .btn.pri svg{fill:currentColor;stroke:none}
+/* the buttons: big, at the bottom; つぎへ fills while the course waits to move on after a right answer */
+.mxr-nav{grid-area:nav;display:flex;gap:12px;padding:14px var(--pad) 26px}
+.mxr-nav .btn{flex:1 1 0;min-width:0;min-height:56px;font-size:17px;border-radius:16px;position:relative;overflow:hidden}
+.mxr-nav .btn:disabled{opacity:.4;cursor:default}
+.mxr-nav .btn span{position:relative}
+.mxr-meter{position:absolute;inset:0;background:color-mix(in srgb,#fff 26%,transparent);transform:scaleX(0);transform-origin:left center;pointer-events:none}
+html[dir=rtl] .mxr-meter{transform-origin:right center}
+.mxr-next.run .mxr-meter{transform:scaleX(1);transition:transform 1.85s linear}
+/* a page coming in: from the side the course is heading to */
+.mxr .in{animation:mxrIn .38s cubic-bezier(.2,.8,.3,1) both}
+.mxr .mxr-sheet.in{animation-name:mxrInB}
+@keyframes mxrIn{0%{opacity:0;transform:translateX(var(--dx,22px))}100%{opacity:1;transform:none}}
+@keyframes mxrInB{0%{opacity:.4;transform:translateX(calc(var(--dx,22px) * .5)) scale(.985)}100%{opacity:1;transform:none}}
+/* PC, low windows: tighter */
+@media (min-width:861px) and (max-height:760px){
+  .mxr-top{padding-top:16px}.mxr-steps{height:44px}
+  .mxr-no{font-size:40px}.mxr-ti h2{font-size:26px}.mxr-ti{margin:2px 0 8px}
+  .mxr-body{font-size:16.5px;line-height:1.7}.mxr-q{margin-top:12px;font-size:17px;padding:11px 14px}
+  .mxr-tk{padding-top:12px}.mxr-tile{min-height:60px;font-size:27px}.mxr-fb{padding-top:8px;min-height:3.2em}
+  .mxr-nav{padding-top:10px;padding-bottom:18px}.mxr-nav .btn{min-height:52px}
+  .mxr-sec{padding:9px 0}.mxr-sec p{font-size:15px;line-height:1.6}.mxr-body.lead{margin-bottom:6px}
+  .mxr-stage{padding:26px 22px 16px}
+}
+/* phones and narrow windows: one column — the steps, the sheet with the board, the words, the tiles, the buttons */
+@media (max-width:860px){
+  .dlg.big.mxrd{width:min(760px,100%);height:min(900px,calc(100svh - 32px))}
+  .mxr{--pad:16px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) var(--txh,auto) auto auto;grid-template-areas:"top" "stage" "head" "task" "nav"}
+  .mxr-copy{display:contents}
+  .mxr-head{grid-area:head;min-height:0;overflow:hidden;padding:12px var(--pad) 0}
+  .mxr-tk{grid-area:task;padding:10px var(--pad) 0}
+  .mxr-top{padding:max(12px,env(safe-area-inset-top)) var(--pad) 2px}
+  .mxr-x{width:40px;height:40px}
+  .mxr-steps{height:42px}.mxr-steps button{width:30px;height:30px;font-size:14px}.mxr-steps button svg{width:15px;height:15px}
+  .mxr-steps button.cur{box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent)}
+  .mxr-stage{margin:4px 12px 0;padding:0;gap:0;border:0;background:none}
+  .mxr-sheet{border-radius:18px;background-size:96px 96px,96px 96px,16px 16px,16px 16px}
+  .mxr-eqs,.mxr-tape,.mxr-pencil{display:none}
+  .mxr-sfoot{display:contents}
+  .mxr-replay{position:absolute;top:8px;inset-inline-end:8px;width:38px;min-height:38px;padding:0;justify-content:center}.mxr-replay span{display:none}
+  .mxr-ti{gap:10px;margin:0 0 4px}
+  .mxr-no{font-size:26px;padding-bottom:2px;border-bottom-width:2px}
+  .mxr-ti h2{font-size:21px}
+  .mxr-body{font-size:15.5px;line-height:1.65}
+  .mxr-q{margin-top:10px;padding:9px 12px;font-size:15.5px;gap:9px;border-radius:12px}.mxr-q svg{width:20px;height:20px}
+  .mxr-tiles{max-width:none;gap:10px}
+  .mxr-tile{min-height:56px;font-size:26px;border-radius:14px}
+  .mxr-fb{min-height:3em;padding-top:8px;font-size:15px}.mxr-fb svg{width:20px;height:20px}
+  .mxr-nav{padding:8px var(--pad) max(14px,env(safe-area-inset-bottom));gap:10px}
+  .mxr-nav .btn{min-height:54px;font-size:16.5px}
+  /* the intro, the tools and the finish: a smaller sheet on top, the words scroll under it */
+  .mxr.is-read,.mxr.is-tools,.mxr.is-last{grid-template-rows:auto clamp(150px,30svh,300px) minmax(0,1fr) 0 auto}
+  .is-read .mxr-head,.is-tools .mxr-head,.is-last .mxr-head{overflow-y:auto;overscroll-behavior:contain;padding-top:14px;padding-bottom:10px}
+  .is-read .mxr-tk,.is-tools .mxr-tk,.is-last .mxr-tk{display:none}
+  .mxr-ico{width:52px;height:52px;border-radius:13px}
+  .mxr-sec{padding:10px 0}.mxr-sec p{font-size:15px;line-height:1.65}.mxr-sec b{font-size:14.5px}
+  .mxr-grid{gap:9px}.mxr-grid .mxr-sec{padding:10px 12px}.mxr-grid .mxr-sec p{font-size:14px;line-height:1.55}.mxr-grid .mxr-sec>svg{width:24px;height:24px}
+  .is-last .mxr-head{display:flex;flex-direction:column;justify-content:center}
+  .mxr-done{width:64px;height:64px}.mxr-fin h2{font-size:23px}
+  .mxr-go .btn{min-height:52px;padding:0 18px;font-size:16px}
+}
+@media (max-width:520px){ .dlg.big.mxrd{width:100%;height:100svh;border-radius:0} }
+@media (max-width:360px){
+  .mxr{--pad:14px}.mxr-ti h2{font-size:19.5px}.mxr-body{font-size:14.5px}.mxr-q{font-size:14.5px}
+  .mxr-steps button{width:27px;height:27px;font-size:13px}.mxr-tile{min-height:52px;font-size:24px}.mxr-nav .btn{font-size:15.5px}
+  .mxr-grid .mxr-sec p{font-size:13.5px}
+}
+.mxrd .mxr .c.num.bl.sel{background:var(--sel)}
+html[data-skin=night] .mxr .btn.pri,html[data-skin=night] .mxr-steps button.cur{color:var(--bg)}

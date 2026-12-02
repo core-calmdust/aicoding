@@ -1132,82 +1132,11 @@ function Game(o) {
   this.solveAll = () => { blanks.forEach(v => { cur[v] = P.ans[v]; }); draw(); checkDone(); };
 }
 
-/* ---------- rules tour (tutorial style: tasks, auto next with a meter, swipe, ← →) ---------- */
+/* ---------- rules course: its own view in rules.js (2026-12-02). app.js lends it the board, the words and the dialog ---------- */
 let tourOn = false;
-function tp(shape, ops, ans, givenMask) { const B = E.build(shape); return { v: 1, diff: 'easy', shape, W: B.W, H: B.H, ops, ans, given: ans.map((x, i) => givenMask[i] ? x : null), tiles: [], meta: {} }; }
-function openRules() {
-  tourOn = true;
-  const pages = [
-    { k: 'intro' },
-    { k: 'r1', P: tp([[0, 0, 'h', 3]], [['+']], [3, 4, 7], [1, 0, 1]), tiles: [2, 4, 5] },
-    { k: 'r2', P: null, tiles: [5, 6, 8] },
-    { k: 'r3', P: null, tiles: [7, 9, 21] },
-    { k: 'r4', P: tp([[0, 0, 'h', 4]], [['+', '*']], [2, 3, 4, 14], [1, 1, 1, 0]), tiles: [9, 14, 20], wrong: { 20: 'r4w' } },
-    { k: 'r5' },
-    { k: 'last' },
-  ];
-  // r2: plus shape — H(1,0): nodes (1,0)=4 (1,1)=? (1,2)=10 ; V(0,1): (0,1)=18 (1,1) (2,1)=12
-  { const B = E.build(E.SHAPES.plus[0]); const val = B.nodes.map(([r, c]) => ({ '2,0': 4, '2,2': 6, '2,4': 10, '0,2': 18, '4,2': 12 })[r + ',' + c]); const ops = B.eqs.map(e => e.dir === 'h' ? ['+'] : ['-']); pages[2].P = { v: 1, diff: 'easy', shape: E.SHAPES.plus[0], W: B.W, H: B.H, ops, ans: val, given: val.map((x, v) => B.nodes[v][0] === 2 && B.nodes[v][1] === 2 ? null : x), tiles: [], meta: {} }; }
-  // r3: ell — H(0,0): ? + 5 = 12 ; V(0,0): ? × 3 = ?
-  { const sh = E.SHAPES.ell[0], B = E.build(sh); const map = { '0,0': 7, '0,2': 5, '0,4': 12, '2,0': 3, '4,0': 21 }; const val = B.nodes.map(([r, c]) => map[r + ',' + c]); const ops = B.eqs.map(e => e.dir === 'h' ? ['+'] : ['*']); pages[3].P = { v: 1, diff: 'easy', shape: sh, W: B.W, H: B.H, ops, ans: val, given: val.map((x, v) => { const k = B.nodes[v].join(','); return k === '0,0' || k === '4,0' ? null : x; }), tiles: [], meta: {} }; }
-  let pg = 0, meter = 0, solved = false;
-  const d = dialog(`<div class="tour"><div class="dh"><h3>${esc(t('rules'))}</h3><span class="chip" id="tStep"></span></div><div class="tp" id="tPage"></div><div class="meter" id="tMeter"><i></i></div><div class="steps" id="tDots"></div><div class="df"><button class="btn" type="button" id="tPrev">${esc(t('prev'))}</button><button class="btn" type="button" data-x>${esc(t('close'))}</button><button class="btn pri" type="button" id="tNext">${esc(t('next'))}</button></div></div>`, 'big', () => { tourOn = false; clearTimeout(meter); });
-  function go(n, dir) {
-    if (n < 0 || n >= pages.length) return;
-    clearTimeout(meter); $('#tMeter').classList.remove('run'); pg = n; solved = false;
-    const p = pages[pg], box = $('#tPage');
-    box.style.transition = 'none'; box.style.transform = `translateX(${(dir || 1) * (lang === 'ar' ? -40 : 40)}px)`; box.style.opacity = '0';
-    requestAnimationFrame(() => { box.style.transition = ''; box.style.transform = ''; box.style.opacity = '1'; });
-    $('#tStep').textContent = (pg + 1) + ' / ' + pages.length;
-    $('#tDots').innerHTML = pages.map((_, k) => `<i class="${k === pg ? 'on' : ''}"></i>`).join('');
-    $('#tPrev').disabled = pg === 0; $('#tNext').hidden = pg === pages.length - 1;
-    if (p.k === 'intro') {
-      box.className = 'tp';
-      box.innerHTML = `<div class="intro"><img class="ico" src="../images/atlas/mathcross.webp" alt="" onerror="this.style.display='none'"><div><h4>${esc(t('title'))}</h4><p>${esc(t('r0'))}</p></div></div><div class="ibox"><div><b>✏️ ${esc(t('r0a'))}</b>${esc(t('r0ad'))}</div><div><b>🏆 ${esc(t('r0b'))}</b>${esc(t('r0bd'))}</div><div><b>🌏 ${esc(t('r0c'))}</b>${esc(t('r0cd'))}</div></div><div class="mini intro-b"><div class="board" id="tBoard"></div></div>`;
-      { const sh = E.SHAPES.ring[0], B = E.build(sh), map = { '0,0': 3, '0,2': 11, '0,4': 14, '2,0': 2, '4,0': 6, '4,2': 2, '4,4': 12, '2,4': 2 }, val = B.nodes.map(([r, c]) => map[r + ',' + c]);
-        const ops = B.eqs.map(e => e.dir === 'h' ? (e.cells[0][0] === 0 ? ['+'] : ['*']) : (e.cells[0][1] === 0 ? ['*'] : ['-']));
-        const P = { v: 1, diff: 'easy', shape: sh, W: B.W, H: B.H, ops, ans: val, given: val, tiles: [], meta: {} }, BD = Board($('#tBoard'), P, { max: 52 });
-        requestAnimationFrame(() => { const mi = $('#tPage .mini'), r = mi.getBoundingClientRect(); if (r.height < 110) { mi.style.display = 'none'; return; } BD.fit(Math.min(r.width, 420), r.height - 8); }); }
-      return;
-    }
-    if (p.k === 'r5') {
-      box.className = 'tp';
-      box.innerHTML = `<h4>${esc(t('r5'))}</h4><div class="ibox" style="grid-template-columns:1fr 1fr"><div><b>🔢 ${esc(t('tiles'))}</b>${esc(t('r5a'))}</div><div><b>⌨️ ${esc(t('keypad'))}</b>${esc(t('r5b'))}</div><div><b>✏️ ${esc(t('memo'))}</b>${esc(t('r5c'))}</div><div><b>💡 ${esc(t('hint'))}</b>${esc(t('r5d'))}</div></div><div class="toolsdemo" aria-hidden="true">${['#tUndo', '#tErase', '#tMemo', '#tHint'].map(id => { const b = document.querySelector(id); return b ? `<div class="tl">${b.querySelector('svg').outerHTML}<span>${esc(b.querySelector('span').textContent || '')}</span></div>` : ''; }).join('')}</div><div class="pad tiles" aria-hidden="true" style="grid-template-columns:repeat(5,1fr);margin-top:8px;pointer-events:none">${[3, 7, 12, 24, 48].map(x => `<span class="tile">${x}</span>`).join('')}</div>`;
-      return;
-    }
-    if (p.k === 'last') {
-      box.className = 'tp last'; try { localStorage.setItem(RSK, '1'); } catch (e) {}
-      box.innerHTML = `<h4>${esc(t('rLast'))}</h4><p>${esc(t('rLastD'))}<br>${esc(t('rLastD2'))}</p><div class="row" style="justify-content:center"><button class="btn pri" type="button" id="tGoD">${esc(t('daily'))}</button><button class="btn" type="button" id="tGoS">${esc(t('stages'))}</button></div>`;
-      $('#tGoD').onclick = () => { closeDlg(); renderHome(); startDaily(today(), 'e'); };
-      $('#tGoS').onclick = () => { closeDlg(); renderHome(); startStage(0, 0); };
-      return;
-    }
-    box.className = 'tp';
-    box.innerHTML = `<h4>${esc(t(p.k))}</h4><p>${esc(t(p.k + 'd'))}</p><p class="task">${esc(t(p.k + 't'))}</p><div class="mini"><div class="board" id="tBoard"></div></div><div class="pad tiles" id="tPad" style="grid-template-columns:repeat(3,1fr);max-width:300px;margin:0 auto;width:100%">${p.tiles.map(x => `<button type="button" class="tile" data-x="${x}" aria-label="${x}">${glyph(x, 'ink')}</button>`).join('')}</div><div class="tfb" id="tFb"></div>`;
-    const BD = Board($('#tBoard'), p.P, { max: 64 }), cur = p.P.given.map(() => null);
-    const blanks = []; p.P.given.forEach((x, v) => { if (x == null) blanks.push(v); });
-    let sel = blanks[0];
-    const paint = () => blanks.forEach(v => { BD.nodeEl[v].innerHTML = cur[v] == null ? '' : glyph(cur[v], 'pen'); BD.nodeEl[v].classList.toggle('sel', v === sel && !solved); });
-    const mini = $('#tPage .mini'); requestAnimationFrame(() => { const r = mini.getBoundingClientRect(); BD.fit(Math.min(r.width, 520), Math.max(140, r.height)); });
-    paint();
-    $('#tBoard').onclick = e => { const c = e.target.closest('.c.num.bl'); if (!c || solved) return; sel = +c.dataset.v; SFX.tap(); paint(); };
-    $('#tPad').onclick = e => {
-      const b = e.target.closest('.tile'); if (!b || solved || sel == null) return; const x = +b.dataset.x;
-      cur[sel] = x; SFX.put(); const fb = $('#tFb');
-      if (x !== p.P.ans[sel]) { fb.className = 'tfb ng'; fb.textContent = t((p.wrong && p.wrong[x]) || 'tryAgain'); SFX.no(); setTimeout(() => { if (cur[sel] === x) { cur[sel] = null; paint(); } }, 900); paint(); return; }
-      fb.textContent = ''; sel = blanks.find(v => cur[v] == null); paint();
-      if (sel === undefined) { solved = true; sel = null; paint(); fb.className = 'tfb ok'; fb.textContent = t('good') + ' ' + t(p.k + 'ok'); SFX.good(); $('#tBoard').classList.add('solved'); $('#tMeter').classList.add('run'); meter = setTimeout(() => go(pg + 1, 1), 1900); }
-    };
-  }
-  $('#tPrev').onclick = () => go(pg - 1, -1); $('#tNext').onclick = () => go(pg + 1, 1);
-  const onK = e => { if (!tourOn) { removeEventListener('keydown', onK); return; } if (e.key === 'ArrowRight') go(pg + (lang === 'ar' ? -1 : 1), 1); else if (e.key === 'ArrowLeft') go(pg + (lang === 'ar' ? 1 : -1), -1); else if (e.key === 'Escape') closeDlg(); };
-  addEventListener('keydown', onK);
-  // swipe (left = next, right = back; mirrored in Arabic). Not from the board or the buttons.
-  let sx = 0, sy = 0, st = 0, sOk = false;
-  d.addEventListener('touchstart', e => { const tt = e.touches[0]; sOk = !e.target.closest('.board,button'); sx = tt.clientX; sy = tt.clientY; st = Date.now(); }, { passive: true });
-  d.addEventListener('touchend', e => { if (!sOk) return; const tt = e.changedTouches[0], dx = tt.clientX - sx, dy = tt.clientY - sy; if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.6 || Date.now() - st > 900) return; const fwd = (dx < 0) !== (lang === 'ar'); if (fwd) { if (pg < pages.length - 1) go(pg + 1, 1); } else go(pg - 1, -1); }, { passive: true });
-  go(0, 1);
-}
+function openRules() { if (window.MathCrossRules) window.MathCrossRules.open(); }
+window.MathCrossApp = { E, t, esc, glyph, Board, SFX, buzz, dialog, closeDlg, renderHome, startDaily, startStage, today, RSK, LITE,
+  lang: () => lang, setTour: v => { tourOn = !!v; }, tourOn: () => tourOn };
 
 /* ---------- boot ---------- */
 function applyTod() {   // the home scene follows the time of day on the paper skin (day / evening / night), like まいにち数独
