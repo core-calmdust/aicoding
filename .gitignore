@@ -17,3 +17,10 @@ tafl/tools/.curate/
 # atlas-share Worker (local only)
 workers/atlas-share/.dev.vars
 workers/atlas-share/.wrangler/
+
+# 作業用の一時ファイル（誤コミット防止）
+*.whl
+wasmcheck-probe.txt
+/*.png
+!/favicon.png
+/t[0-9]*.html
