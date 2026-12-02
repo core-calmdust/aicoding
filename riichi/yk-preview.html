@@ -6,7 +6,7 @@
 <title>yaku list preview</title>
 <link href="../shared/fonts/gf-fredoka-wght-500-600-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-zen-maru-gothic-wght-500-700-900.css?v=1" rel="stylesheet">
 <script>
-const Q = new URLSearchParams(location.search), BASE = Q.get('css') === 'prod' ? 'https://core-calmdust.github.io/aicoding/riichi/' : '';
+const Q = new URLSearchParams(location.search); if (Q.get('lang')) try { localStorage.setItem('aicoding-lang', Q.get('lang')); } catch (e) {}, BASE = Q.get('css') === 'prod' ? 'https://core-calmdust.github.io/aicoding/riichi/' : '';
 if (Q.has('lp')) document.documentElement.classList.add('lp');
 for (const f of ['app-classic.css', 'classic.css', 'atlas-skin.css']) document.write(`<link rel="stylesheet" href="${BASE}${f}?t=${Date.now()}">`);
 </script>
