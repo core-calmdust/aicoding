@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ひとふでライン — 盤の見た目の試作（A ソフトグロー・B 筆・C フェルト）</title>
+<style>html,body{margin:0;background:#222}#wrap{position:relative;width:390px;height:440px;overflow:hidden}#board{position:absolute;inset:0;width:100%;height:100%;display:block}</style>
+</head><body>
+<!-- look.html?look=a|b|c&theme=leaf&paper=1&stage=19-5&prog=.5 (or &var=warp&s=3). For the comparison sheets (tools/lookshots.js). -->
+<div id="wrap"><canvas id="board"></canvas></div>
+<script src="../engine.js?v=dev"></script>
+<script src="../board.js?v=dev"></script>
+<script>
+(async () => {
+  const q = new URLSearchParams(location.search), HE = window.HitofudeEngine, HB = window.HitoBoard;
+  const paper = q.get('paper') === '1', theme = q.get('theme') || (paper ? 'leaf' : 'night');
+  document.getElementById('wrap').style.background = (paper ? HB.THEMES : HB.SCENES)[theme].bg;
+  let J, g = 0;
+  if (q.get('var')) { const V = await (await fetch('../variants.json')).json(); const S = V.sets.find(x => x.k === q.get('var')); J = S.s[+(q.get('s') || 0)]; g = 1200 + (+(q.get('s') || 0)); }
+  else { const S = await (await fetch('../stages.json')).json(); const [l, s] = (q.get('stage') || '19-5').split('-').map(Number); J = S.levels[l - 1].s[s - 1]; g = S.levels.slice(0, l - 1).reduce((a, L) => a + L.s.length, 0) + s - 1; }
+  const P = HE.parse(J), r = HE.solve(P), st = HE.newState(P), prog = +(q.get('prog') || .5);
+  HE.startAt(P, st, r.start); r.path.slice(0, Math.round(r.path.length * prog)).forEach(m => HE.take(P, st, m.e));
+  const B = HB.create(document.getElementById('board'), { theme, paper, look: q.get('look') || '', hq: () => q.get('hq') === '1' });
+  B.setPalette(q.get('pal') != null ? +q.get('pal') : HB.palOfStage(g)); B.load(P, st);
+  window.HB0 = B; setTimeout(() => { window.ready = true; }, 900);
+})();
+</script></body></html>

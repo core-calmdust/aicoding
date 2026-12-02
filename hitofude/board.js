@@ -131,12 +131,60 @@ function sprites() {
   };
   return SPR;
 }
+// ---------------------------------------------------------- the looks (試作 2026-12-03 ユーザー「丸やラインのベクター感を減らす（ブラー
+// かかってたりとか）」): A soft glow · B ink and brush · C felt and embroidery. Chosen with opts.look or ?look=a|b|c (none: the look
+// of today). Textures are small canvases made once and used as patterns; every blur is drawn into a cached layer (never per frame).
+let LTX = null;
+function lookTex() {
+  if (LTX) return LTX;
+  const mk = (n, f) => { const c = document.createElement('canvas'); c.width = c.height = n; f(c.getContext('2d'), n); return c; };
+  let s = 1234567; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  LTX = {
+    // paper grain: fine speckles and a few fibres (multiplied on the light boards, a faint light on the dark)
+    grain: mk(160, (g, n) => { for (let i = 0; i < 2600; i++) { const a = rnd() * .09; g.fillStyle = `rgba(60,50,40,${a})`; g.fillRect(rnd() * n, rnd() * n, 1 + rnd() * 1.4, 1 + rnd() * 1.4); }
+      g.lineWidth = .6; for (let i = 0; i < 60; i++) { const x = rnd() * n, y = rnd() * n, a = rnd() * 6.3, l = 4 + rnd() * 10; g.strokeStyle = `rgba(80,70,60,${.05 + rnd() * .06})`; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } }),
+    // dry brush: gaps in the ink (taken out of it), stretched speckles
+    dry: mk(96, (g, n) => { for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(0,0,0,${.25 + rnd() * .6})`; const w = .6 + rnd() * 2.6, h = .5 + rnd() * .9; g.fillRect(rnd() * n, rnd() * n, w, h); } }),
+    // felt: short soft fibres in every direction
+    felt: mk(128, (g, n) => { g.lineCap = 'round'; for (let i = 0; i < 1400; i++) { const x = rnd() * n, y = rnd() * n, a = rnd() * 6.3, l = 1.5 + rnd() * 4, lt = rnd() < .5; g.strokeStyle = lt ? `rgba(255,255,255,${.04 + rnd() * .07})` : `rgba(0,0,0,${.05 + rnd() * .08})`; g.lineWidth = .5 + rnd() * .7; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } }),
+    // a soft ball's light (A): a broad, soft highlight and a gentle darker rim, no hard edge
+    soft: mk(96, (g, n) => { const r = n / 2; g.translate(r, r); g.beginPath(); g.arc(0, 0, r, 0, 7); g.clip();
+      let gr = g.createRadialGradient(0, 0, r * .2, 0, 0, r); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.7, 'rgba(0,0,0,.04)'); gr.addColorStop(1, 'rgba(0,0,0,.22)'); g.fillStyle = gr; g.fillRect(-r, -r, 2 * r, 2 * r);
+      gr = g.createRadialGradient(-r * .28, -r * .32, 0, -r * .28, -r * .32, r * .8); gr.addColorStop(0, 'rgba(255,255,255,.7)'); gr.addColorStop(.45, 'rgba(255,255,255,.22)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(-r, -r, 2 * r, 2 * r);
+      gr = g.createRadialGradient(0, 0, 0, 0, 0, r * .55); gr.addColorStop(0, 'rgba(255,255,255,.28)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(-r, -r, 2 * r, 2 * r); }),
+    // a soft glow (A): white light, falling off smoothly (tinted by drawing it over the colour with 'lighter' / alpha)
+    halo: mk(96, (g, n) => { const r = n / 2, gr = g.createRadialGradient(r, r, 0, r, r, r); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(255,255,255,.45)'); gr.addColorStop(.7, 'rgba(255,255,255,.1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, n, n); }),
+  };
+  return LTX;
+}
+// a tinted copy of a white sprite (cached by colour)
+const tintCache = new Map();
+function tinted(img, col) {
+  const k = img.width + '|' + col.map(v => v | 0).join(','); let c = tintCache.get(k); if (c) return c;
+  c = document.createElement('canvas'); c.width = c.height = img.width; const g = c.getContext('2d'); g.drawImage(img, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = rgb(col); g.fillRect(0, 0, c.width, c.height);
+  if (tintCache.size > 40) tintCache.clear(); tintCache.set(k, c); return c;
+}
+// the yarn (C): the colour twisted — diagonal light and shadow strands and a little fuzz, as a pattern (cached by colour)
+const yarnCache = new Map();
+function yarnPat(ctx, col) {
+  const k = col.map(v => v | 0).join(','); let p = yarnCache.get(k); if (p) return p;
+  const n = 12, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d');
+  g.fillStyle = rgb(col); g.fillRect(0, 0, n, n);
+  const lt = mix(col, [255, 255, 255], .32), dk = mix(col, edgeOf(col), .55);
+  for (let o = -n; o < 2 * n; o += 6) { g.strokeStyle = rgb(lt, .75); g.lineWidth = 1.8; g.beginPath(); g.moveTo(o, 0); g.lineTo(o + n, n); g.stroke(); g.strokeStyle = rgb(dk, .55); g.lineWidth = 1.1; g.beginPath(); g.moveTo(o + 3.2, 0); g.lineTo(o + 3.2 + n, n); g.stroke(); }
+  p = ctx.createPattern(c, 'repeat'); if (yarnCache.size > 24) yarnCache.clear(); yarnCache.set(k, p); return p;
+}
+// smooth noise along a line (B: the brush's wobble), seeded per line
+const wob = (x, s) => Math.sin(x * 1.7 + s) * .5 + Math.sin(x * 3.3 + s * 2.3) * .3 + Math.sin(x * 7.1 + s * .7) * .2;
 const RMQ = { matches: false };   // effects follow the game's own settings, never the OS reduced-motion flag (claude/game-conventions.md)
 
 function create(cv, opts = {}) {
   const ctx0 = cv.getContext('2d', { desynchronized: true, alpha: true }) || cv.getContext('2d');
   let ctx = ctx0;
-  let tName = SCENES[opts.theme] ? opts.theme : 'leaf', T = SCENES[tName], C = {}, LV = opts.pal == null ? -1 : opts.pal, LUT = null, LOOP = null;
+  // (試作) the look, and paper boards (the light THEMES) for comparing the looks on a light board
+  const LOOK = String(opts.look || (typeof location !== 'undefined' && (location.search.match(/[?&]look=([abc])\b/) || [])[1]) || '').toLowerCase();
+  const SC = opts.paper ? THEMES : SCENES;
+  let tName = SC[opts.theme] ? opts.theme : 'leaf', T = SC[tName], C = {}, LV = opts.pal == null ? -1 : opts.pal, LUT = null, LOOP = null;
   const setColors = () => { C = {}; for (const k in T) if (typeof T[k] === 'string') C[k] = hex2rgb(T[k]); LUT = journey(tName, LV, true); LOOP = loop(tName, LV, true); styleKey = '';
     // the points take the stage's first colour (a little deeper on the light boards, so they stay clear on white)
     if (LV >= 0) { C.node = T.dark ? LUT[0] : mix(LUT[0], edgeOf(LUT[0]), .4); C.glow = C.node; } };
@@ -290,7 +338,7 @@ function create(cv, opts = {}) {
   if (!opts.mini && iEl) { bEl = document.createElement('canvas'); bEl.className = 'hb-layer hb-bloom'; bEl.setAttribute('aria-hidden', 'true'); cv.parentElement.insertBefore(bEl, iEl); }
   function placeLayers() {
     if (!gEl) return;
-    if (bEl) { BS = hq() ? .5 : .25; const bw = Math.max(1, Math.ceil(cv.offsetWidth * BS)), bh = Math.max(1, Math.ceil(cv.offsetHeight * BS));
+    if (bEl) { BS = hq() || LOOK === 'a' ? .5 : .25; const bw = Math.max(1, Math.ceil(cv.offsetWidth * BS)), bh = Math.max(1, Math.ceil(cv.offsetHeight * BS));
       bEl.style.cssText = `position:absolute;pointer-events:none;display:block;margin:0;left:${cv.offsetLeft}px;top:${cv.offsetTop}px;width:${cv.offsetWidth}px;height:${cv.offsetHeight}px;mix-blend-mode:screen;opacity:.9`;
       bBlur = ''; if (bEl.width !== bw || bEl.height !== bh) { bEl.width = bw; bEl.height = bh; } }
     const css = `left:${cv.offsetLeft}px;top:${cv.offsetTop}px;width:${cv.offsetWidth}px;height:${cv.offsetHeight}px;border-radius:${getComputedStyle(cv).borderRadius}`;
@@ -316,7 +364,7 @@ function create(cv, opts = {}) {
     layout(); kick();
   }
   function recolor() { if (P) { st.path.forEach((m, i) => { setLane(lanes[m.e][m.pass - 1], i, m.ink); if (m.e2 != null) setLane(lanes[m.e2][m.pass2 - 1], i, m.ink); }); inkTo(true); setTint(drawn() / P.total); } kick(); }
-  function setTheme(name) { if (!SCENES[name]) name = 'leaf'; if (name === tName && C.bg) return; tName = name; T = SCENES[tName]; setColors(); recolor(); }
+  function setTheme(name) { if (!SC[name]) name = 'leaf'; if (name === tName && C.bg) return; tName = name; T = SC[tName]; setColors(); recolor(); }
   function setPalette(k) { LV = k == null ? -1 : k; setColors(); recolor(); }
 
   // ---------------------------------------------------------- actions
@@ -606,6 +654,10 @@ function create(cv, opts = {}) {
     const g = gCv.getContext('2d'); ctx = g;
     try {
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, Hh); g.lineCap = 'round'; g.lineJoin = 'round';
+      // (試作) the board's surface: paper grain (B) or felt (C)
+      if (LOOK === 'b' || LOOK === 'c') { const X0 = lookTex(), img = LOOK === 'b' ? X0.grain : X0.felt; g.save(); g.globalAlpha = LOOK === 'b' ? (T.dark ? .5 : 1) : (T.dark ? .9 : .75);
+        g.fillStyle = g.createPattern(LOOK === 'b' && T.dark ? tinted(img, [255, 255, 255]) : img, 'repeat'); g.fillRect(0, 0, W, Hh); g.restore(); }
+      if (LOOK === 'a') g.filter = 'blur(' + (LW * .09).toFixed(2) + 'px)';   // the unlit tubes, softly out of focus (made once, kept)
       if (P.rules.mir) { const [ax, ay0] = X([P.mx / 2, Math.min(...P.nodes.map(q => q[1]))]), [, ay1] = X([P.mx / 2, Math.max(...P.nodes.map(q => q[1]))]); g.setLineDash([LW * .6, LW * 1.1]); g.beginPath(); g.moveTo(ax, ay0 - unit * .45); g.lineTo(ax, ay1 + unit * .45); g.strokeStyle = rgb(C.line); g.lineWidth = Math.max(1.5, LW * .32); g.stroke(); g.setLineDash([]); }
       // an unlit neon tube: two fine glass edges around a dim core (the board's own colour seen through the glass)
       const lip = T.dark ? mix(C.line, [255, 255, 255], .22) : mix(C.line, [70, 80, 76], .13), floor = T.dark ? mix(C.bg, C.line, .42) : mix(C.line, [255, 255, 255], .28);
@@ -621,6 +673,13 @@ function create(cv, opts = {}) {
           if (E.col === 2) dash = [LW * .1, LW * 1.25]; else if (E.col === 1) dash = [LW * 2.4, LW * 1.1];
           else if (E.gate && !st.key) { c = mix(C.line, VXC.lock, .45); dash = [LW * 1.2, LW * .9]; }
           const w = E.cnt === 2 ? LW * .78 : LW;
+          if (LOOK === 'b' && !dash && !E.col) {   // (試作) a soft pencil line with a little wobble
+            g.fillStyle = rgb(T.dark ? mix(C.line, [255, 255, 255], .25) : mix(C.line, [70, 70, 70], .25), .9); g.fill(ribbon(gl.pts, w * .5, k * 3.1 + 7, 0, 1, true)); return; }
+          if (LOOK === 'c' && !dash && !E.col) {   // (試作) a running stitch: thread dashes with a tiny shadow, through the felt
+            const th = T.dark ? mix(C.line, [255, 255, 255], .35) : mix(C.line, [90, 90, 90], .2); g.lineCap = 'round'; g.setLineDash([w * 1.05, w * .85]);
+            g.save(); g.translate(w * .06, w * .12); strokePts(gl.pts); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = w * .52; g.stroke(); g.restore();
+            strokePts(gl.pts); g.strokeStyle = rgb(th); g.lineWidth = w * .46; g.stroke();
+            strokePts(gl.pts); g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = w * .14; g.stroke(); g.setLineDash([]); return; }
           if (dash) g.setLineDash(dash);
           strokePts(gl.pts); g.strokeStyle = rgb(E.col ? c : lip); g.lineWidth = w; g.stroke();
           if (!E.col && T.dark && !dash) { strokePts(gl.pts); g.strokeStyle = rgb(floor); g.lineWidth = w * .56; g.stroke(); }
@@ -629,6 +688,7 @@ function create(cv, opts = {}) {
         });
         if (E.dir) chevrons(geo[k].mid, E, T.dark ? mix(C.arrow, [255, 255, 255], .3) : C.arrow, 1);
       });
+      g.filter = 'none';
       // the points' soft shadows on the paper (light boards); the beads themselves are painted on top
       if (!T.dark) { const S = sprites(); for (let i = 0; i < P.N; i++) { if (!P.deg[i] || P.str[i]) continue; const [x, y] = X(P.nodes[i]), r = NR * (P.pot[i] ? 1.62 : P.wp[i] >= 0 || P.key[i] ? 1.75 : 1); g.drawImage(S.shadow, x - r * 1.5, y - r * 1.25, r * 3, r * 3); } }
     } finally { ctx = ctx0; }
@@ -637,9 +697,13 @@ function create(cv, opts = {}) {
   const pathOf = pts => { const p = new Path2D(); p.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) p.lineTo(pts[i][0], pts[i][1]); return p; };
   function bloom(col) {
     if (!bEl) return; const g = bEl.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, bEl.width, bEl.height);
-    if (!T.dark || !P || !st.path.length) return;
+    if (LOOK === 'b' || LOOK === 'c') return;   // (試作) paper and felt do not glow
+    if (LOOK === 'a') { bEl.style.mixBlendMode = T.dark ? 'screen' : 'multiply'; bEl.style.opacity = T.dark ? '.95' : '.55'; bEl.style.filter = 'none'; bBlur = 'none'; }
+    if ((!T.dark && LOOK !== 'a') || !P || !st.path.length) return;
     // the blur grows with the line (thin lines on a phone, thick on a big PC board)
-    const bl = Math.round(hq() ? clamp(LW * 2.2, 10, 30) : clamp(LW * 1.8, 8, 24)) + 'px'; if (bl !== bBlur) { bBlur = bl; bEl.style.filter = `blur(${bl})`; }
+    const bl = Math.round(hq() ? clamp(LW * 2.2, 10, 30) : clamp(LW * 1.8, 8, 24)) + 'px'; if (LOOK !== 'a' && bl !== bBlur) { bBlur = bl; bEl.style.filter = `blur(${bl})`; }
+    // (試作 A) the blur drawn into the small bloom canvas itself (once per repaint of the ink layer): smooth light, no blocks
+    if (LOOK === 'a') g.filter = `blur(${(parseFloat(bl) * BS * 1.1).toFixed(1)}px)`;
     const p = new Path2D(); st.path.forEach(m => { if (!m.ink) addPts(p, geo[m.e].lanes[m.pass - 1].pts); if (m.e2 != null) addPts(p, geo[m.e2].lanes[m.pass2 - 1].pts); });
     g.setTransform(BS, 0, 0, BS, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round'; g.globalCompositeOperation = 'lighter';
     if (hq()) { g.strokeStyle = rgb(col, .12); g.lineWidth = LW * 11; g.stroke(p); }   // 高画質: a wide, faint aura round the whole figure
@@ -651,6 +715,8 @@ function create(cv, opts = {}) {
   // ink itself, then the glaze — a light band and a fine specular thread set a little up and to the left, so every line reads as
   // a glossy tube of colour. One path holds every line that is settled, so the cost does not grow with the number of lines.
   function inkPath(path, w, S, wet) {
+    if (LOOK === 'a') return inkSoft(path, w, S, wet);
+    if (LOOK === 'c') return inkYarn(path, w, S, wet);
     if (!T.dark) {
       ctx.save(); ctx.translate(0, w * .17); ctx.strokeStyle = S.sh; ctx.lineWidth = w * 1.12; ctx.stroke(path); ctx.restore();
       if (wet > 0) { ctx.strokeStyle = wet > .5 ? S.rimW : S.rim; ctx.lineWidth = w * (1.46 + .25 * wet); ctx.stroke(path); }
@@ -673,6 +739,85 @@ function create(cv, opts = {}) {
     if (wet > 0) { ctx.strokeStyle = `rgba(255,255,255,${.3 * wet})`; ctx.stroke(path); }
     ctx.save(); ctx.translate(-w * .07, -w * .14); ctx.strokeStyle = S.hl; ctx.lineWidth = w * .34; ctx.stroke(path); ctx.strokeStyle = S.spec; ctx.lineWidth = w * .1; ctx.stroke(path); ctx.restore();
   }
+  // (試作 A) soft glow: the light around the line, a softened edge (two steps), a soft core — no hard outline or white wire
+  function inkSoft(path, w, S, wet) {
+    const c = S.col;
+    if (T.dark) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; const H = hq() ? HALO_Q : HALO, HC = hq() ? S.haloQ : S.halo;
+      for (let i = 0; i < H.length; i++) { ctx.strokeStyle = HC[i]; ctx.lineWidth = w * H[i][0] * 1.15; ctx.stroke(path); } ctx.restore();
+      ctx.strokeStyle = rgb(c, .4); ctx.lineWidth = w * 1.1; ctx.stroke(path);
+      ctx.strokeStyle = S.ink; ctx.lineWidth = w * .88; ctx.stroke(path);
+      ctx.strokeStyle = rgb(mix(c, [255, 255, 255], .5), .55); ctx.lineWidth = w * .5; ctx.stroke(path);
+      ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = w * .2; ctx.stroke(path);
+    } else {
+      ctx.strokeStyle = rgb(edgeOf(c), .5); ctx.lineWidth = w * 1.24; ctx.stroke(path);
+      ctx.strokeStyle = S.edge; ctx.lineWidth = w * 1.08; ctx.stroke(path);
+      ctx.strokeStyle = S.ink; ctx.lineWidth = w * .9; ctx.stroke(path);
+      ctx.save(); ctx.translate(-w * .06, -w * .1); ctx.strokeStyle = 'rgba(255,255,255,.32)'; ctx.lineWidth = w * .38; ctx.stroke(path); ctx.restore();
+    }
+    if (wet > 0) { ctx.strokeStyle = `rgba(255,255,255,${.3 * wet})`; ctx.lineWidth = w * .9; ctx.stroke(path); }
+  }
+  // (試作 C) yarn / embroidery thread: a soft shadow on the felt, a darker edge of the colour, the twisted strands, a sheen on top
+  function inkYarn(path, w, S, wet) {
+    const c = S.col;
+    ctx.save(); ctx.translate(w * .1, w * .2); ctx.strokeStyle = 'rgba(0,0,0,.14)'; ctx.lineWidth = w * 1.45; ctx.stroke(path); ctx.strokeStyle = 'rgba(0,0,0,.26)'; ctx.lineWidth = w * 1.1; ctx.stroke(path); ctx.restore();
+    ctx.strokeStyle = T.dark ? rgb(mix(c, [0, 0, 0], .35)) : S.edge; ctx.lineWidth = w * 1.1; ctx.stroke(path);
+    ctx.strokeStyle = yarnPat(ctx, c); ctx.lineWidth = w * .9; ctx.stroke(path);
+    ctx.save(); ctx.translate(-w * .05, -w * .12); ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = w * .3; ctx.stroke(path); ctx.restore();
+    if (wet > 0) { ctx.strokeStyle = `rgba(255,255,255,${.25 * wet})`; ctx.lineWidth = w * .9; ctx.stroke(path); }
+  }
+  // (試作 B) a brush stroke along a lane: the width breathes, presses at the start and lifts at the end (u0..u1: the part drawn)
+  function ribbon(pts, w, seed, u0, u1, plain) {
+    const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const len = cum[cum.length - 1] || 1, stp = Math.max(1.5, w * .35), n = Math.max(2, Math.ceil(len / stp)), Lf = [], Rt = []; let j = 1;
+    for (let i = 0; i <= n; i++) {
+      const sl = len * i / n; while (j < pts.length - 1 && cum[j] < sl) j++;
+      const a = pts[j - 1], b = pts[j], seg = cum[j] - cum[j - 1] || 1, f = (sl - cum[j - 1]) / seg, x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f;
+      let nx = -(b[1] - a[1]), ny = b[0] - a[0]; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+      const u = u0 + (u1 - u0) * i / n, press = plain ? 1 : (1 + .14 * Math.exp(-u * 10)) * (u > .82 ? 1 - .3 * Math.pow((u - .82) / .18, 1.4) : 1);
+      const hw = w / 2 * (.86 + .14 * wob(sl / Math.max(4, w * 1.6), seed)) * press;
+      Lf.push([x + nx * hw, y + ny * hw]); Rt.push([x - nx * hw, y - ny * hw]);
+    }
+    const p = new Path2D(); p.moveTo(Lf[0][0], Lf[0][1]); for (const q of Lf) p.lineTo(q[0], q[1]); for (let i = Rt.length - 1; i >= 0; i--) p.lineTo(Rt[i][0], Rt[i][1]); p.closePath();
+    const e0 = pts[0], e1 = pts[pts.length - 1], r0 = Math.hypot(Lf[0][0] - Rt[0][0], Lf[0][1] - Rt[0][1]) / 2, r1 = Math.hypot(Lf[n][0] - Rt[n][0], Lf[n][1] - Rt[n][1]) / 2;
+    p.moveTo(e0[0] + r0, e0[1]); p.arc(e0[0], e0[1], r0, 0, 7); p.moveTo(e1[0] + r1, e1[1]); p.arc(e1[0], e1[1], r1, 0, 7);
+    return p;
+  }
+  // (試作 B) lanes of ink: the wash that bleeds into the paper, the darker rim where the ink pools (light boards), the colour, a
+  // lighter middle where the brush pressed less, and the dry gaps of the paper's tooth
+  function brushLanes(list, w, S) {
+    if (!list.length) return; const c = S.col, bleed = new Path2D(), body = new Path2D(), inner = new Path2D(), core = new Path2D();
+    list.forEach(o => { bleed.addPath(ribbon(o.pts, w * 1.45, o.seed, 0, o.u1)); body.addPath(ribbon(o.pts, w * 1.06, o.seed, 0, o.u1)); inner.addPath(ribbon(o.pts, w * .8, o.seed + 1.3, 0, o.u1)); core.addPath(ribbon(o.pts, w * .34, o.seed + 2.1, 0, o.u1)); });
+    ctx.fillStyle = rgb(c, T.dark ? .16 : .13); ctx.fill(bleed);
+    ctx.fillStyle = T.dark ? rgb(mix(c, [0, 0, 0], .2)) : S.edge; ctx.fill(body);
+    ctx.fillStyle = S.ink; ctx.fill(inner);
+    ctx.fillStyle = rgb(mix(c, [255, 255, 255], .3), .3); ctx.fill(core);
+    ctx.save(); ctx.clip(body); ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = .5; ctx.fillStyle = ctx.createPattern(lookTex().dry, 'repeat'); ctx.fill(body); ctx.restore();
+  }
+  // (試作) a point in the chosen look. lit: the line has reached it
+  function lookDot(x, y, r, col, lit, i) {
+    const X0 = lookTex();
+    if (LOOK === 'a') {
+      ctx.save(); if (T.dark) ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = lit ? (T.dark ? .55 : .35) : (T.dark ? .22 : .15); const R = r * (lit ? 3.4 : 2.6); ctx.drawImage(tinted(X0.halo, col), x - R, y - R, R * 2, R * 2); ctx.restore();
+      ctx.beginPath(); ctx.arc(x, y, r * 1.08, 0, 7); ctx.fillStyle = rgb(lit || !T.dark ? col : mix(col, C.bg, .45)); ctx.fill();
+      ctx.drawImage(X0.soft, x - r * 1.08, y - r * 1.08, r * 2.16, r * 2.16);
+    } else if (LOOK === 'b') {
+      const p = new Path2D(), q = new Path2D(), R = r * 1.2;
+      for (let k = 0; k <= 28; k++) { const a = k / 28 * Math.PI * 2, d = R * (1 + .1 * wob(a * 1.6, i * 2.7)), d2 = d * .76; k ? p.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d) : p.moveTo(x + Math.cos(a) * d, y + Math.sin(a) * d); k ? q.lineTo(x + Math.cos(a) * d2, y + Math.sin(a) * d2) : q.moveTo(x + Math.cos(a) * d2, y + Math.sin(a) * d2); }
+      ctx.fillStyle = rgb(col, .14); ctx.save(); ctx.translate(x, y); ctx.scale(1.3, 1.3); ctx.translate(-x, -y); ctx.fill(p); ctx.restore();
+      ctx.fillStyle = T.dark ? rgb(mix(col, [0, 0, 0], .25)) : rgb(edgeOf(col)); ctx.fill(p);
+      ctx.fillStyle = rgb(lit || !T.dark ? col : mix(col, C.bg, .4)); ctx.fill(q);
+      ctx.beginPath(); ctx.arc(x - R * .22, y - R * .25, R * .2, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fill();
+    } else {
+      const R = r * 1.25, body = lit || !T.dark ? col : mix(col, C.bg, .35);
+      ctx.beginPath(); ctx.arc(x + R * .1, y + R * .18, R * 1.04, 0, 7); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fillStyle = rgb(body); ctx.fill();
+      ctx.save(); ctx.clip(); ctx.fillStyle = ctx.createPattern(X0.felt, 'repeat'); ctx.fillRect(x - R, y - R, R * 2, R * 2); ctx.restore();
+      ctx.beginPath(); ctx.arc(x, y, R * .74, 0, 7); ctx.setLineDash([R * .22, R * .18]); ctx.strokeStyle = rgb(mix(body, [255, 255, 255], .45), .8); ctx.lineWidth = Math.max(1, R * .1); ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.strokeStyle = rgb(mix(body, edgeOf(body), .6)); ctx.lineWidth = Math.max(1, R * .12); ctx.stroke();
+      [[-1, 0], [1, 0]].forEach(([dx]) => { ctx.beginPath(); ctx.arc(x + dx * R * .28, y, R * .14, 0, 7); ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fill(); });
+    }
+  }
   // a neon point: a ring of light round a dark centre while the line has not reached it; once reached, lit through (a soft halo, the
   // ring and a white-hot centre). Plain arcs, no gradient (cheap enough to repaint with every point on a frame)
   const DOTH = [[2.4, .035], [2, .045], [1.65, .06], [1.35, .075], [1.12, .05]];   // a lit point's halo in small steps (no visible edge)
@@ -693,7 +838,8 @@ function create(cv, opts = {}) {
   // the second), so it never depends on hue alone
   function inkLane(g, E, L, WS, wet) {
     const pts = tracePart(g, L.from, E, 0, L.p), w = E.cnt === 2 ? LW * 1.05 : LW * 1.42;
-    inkPath(pathOf(pts), w, L.ink && L.S ? L.S : WS, wet);
+    if (LOOK === 'b') { const k = P.edges.indexOf(E), li = lanes[k].indexOf(L); if (pts.length > 1) brushLanes([{ pts, seed: k * 3.1 + li * .7, u1: L.p }], w, L.ink && L.S ? L.S : WS); }
+    else inkPath(pathOf(pts), w, L.ink && L.S ? L.S : WS, wet);
     if (L.ink && L.p > .05) { const d = new Path2D(); glyphs(d, g, E, L, w); ctx.fillStyle = 'rgba(255,255,255,.88)'; ctx.fill(d); }
   }
   function glyphs(d, g, E, L, w) {
@@ -728,7 +874,8 @@ function create(cv, opts = {}) {
       bead(x, y, R2, VXC.key);
       ctx.beginPath(); ctx.arc(x, y, R2, 0, 7); ctx.strokeStyle = ring; ctx.lineWidth = Math.max(1.5, R2 * .16); ctx.stroke();
       keyGlyph(x, y, R2 * .62, 'rgba(255,255,255,.97)'); ctx.globalAlpha = 1;
-    } else if (T.dark) neonDot(x, y, r, been.has(i) ? NS.wcA : C.node, been.has(i));
+    } else if (LOOK) { const lit = been.has(i); lookDot(x, y, r, lit ? (T.dark ? NS.wcA : mix(NS.wcA, edgeOf(NS.wcA), .28)) : C.node, lit, i); }
+    else if (T.dark) neonDot(x, y, r, been.has(i) ? NS.wcA : C.node, been.has(i));
     else bead(x, y, r, been.has(i) ? beenCol : nodeCol);
     return busy;
   }
@@ -796,11 +943,14 @@ function create(cv, opts = {}) {
     const beenCol = rgb(T.dark ? wc : mix(wc, edgeOf(wc), .28)), nodeCol = rgb(C.node), ring = rgb(T.dark ? [17, 20, 29] : [255, 255, 255], .9);
     const NS = { t, RM, been, beenCol, nodeCol, ring, wcA: wc };
     const settled = () => {
-      if (steady1) inkPath(steady1, LW * 1.42, WS, 0); if (steady2) inkPath(steady2, LW * 1.05, WS, 0);
+      if (LOOK === 'b') {   // (試作) brush strokes lane by lane (each from where it was begun)
+        const one1 = [], two1 = []; ids.forEach(id => { const k = id >> 2, li = id & 3, L = lanes[k][li], gl = geo[k].lanes[li], pts = L.from === P.edges[k].a ? gl.pts : gl.pts.slice().reverse(); (P.edges[k].cnt === 2 ? two1 : one1).push({ pts, seed: k * 3.1 + li * .7, u1: 1 }); });
+        brushLanes(one1, LW * 1.42, WS); brushLanes(two1, LW * 1.05, WS);
+      } else { if (steady1) inkPath(steady1, LW * 1.42, WS, 0); if (steady2) inkPath(steady2, LW * 1.05, WS, 0); }
       // colour-change ink: one path per ink and width, its glyphs in one more
       const grp = {}; inkIds.forEach(id => { const k = id >> 2, li = id & 3, E = P.edges[k], L = lanes[k][li], key = L.ink + (E.cnt === 2 ? 'd' : 's');
-        const G = grp[key] || (grp[key] = { L, w: E.cnt === 2 ? LW * 1.05 : LW * 1.42, path: new Path2D(), dots: new Path2D() }); addPts(G.path, geo[k].lanes[li].pts); glyphs(G.dots, geo[k].lanes[li], E, L, G.w); });
-      for (const key in grp) { const G = grp[key]; inkPath(G.path, G.w, G.L.S || WS, 0); ctx.fillStyle = 'rgba(255,255,255,.88)'; ctx.fill(G.dots); }
+        const G = grp[key] || (grp[key] = { L, w: E.cnt === 2 ? LW * 1.05 : LW * 1.42, path: new Path2D(), dots: new Path2D(), list: [] }); addPts(G.path, geo[k].lanes[li].pts); G.list.push({ pts: L.from === E.a ? geo[k].lanes[li].pts : geo[k].lanes[li].pts.slice().reverse(), seed: k * 3.1 + li * .7, u1: 1 }); glyphs(G.dots, geo[k].lanes[li], E, L, G.w); });
+      for (const key in grp) { const G = grp[key]; if (LOOK === 'b') brushLanes(G.list, G.w, G.L.S || WS); else inkPath(G.path, G.w, G.L.S || WS, 0); ctx.fillStyle = 'rgba(255,255,255,.88)'; ctx.fill(G.dots); }
       smarks.forEach(k => chevrons(geo[k].mid, P.edges[k], [255, 255, 255], .85));
     };
     // the layer is repainted when a line settles or comes off, the theme changes, or the colour has moved 6 steps (of 255) on
