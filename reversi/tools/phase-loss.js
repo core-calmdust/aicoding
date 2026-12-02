@@ -27,7 +27,7 @@ const band = e => { let b = 0; while (b < BANDS.length && e <= BANDS[b]) b++; re
 const NB = BANDS.length + 1, name = b => b === 0 ? `${BANDS[0] + 1}〜` : b === BANDS.length ? `〜${BANDS[b - 1]}` : `${BANDS[b] + 1}〜${BANDS[b - 1]}`;
 const byLevel = new Map();
 for (const g of games) {
-  const key = `Edax レベル${g.level} 対 ${g.base}`; if (!byLevel.has(key)) byLevel.set(key, { n: 0, S: [0, 1].map(() => Array.from({ length: NB }, () => ({ n: 0, loss: 0, big: 0 }))) });
+  const key = `${g.opp === "egaroucid" ? "Egaroucid" : "Edax"} レベル${g.level} 対 ${g.base}`; if (!byLevel.has(key)) byLevel.set(key, { n: 0, S: [0, 1].map(() => Array.from({ length: NB }, () => ({ n: 0, loss: 0, big: 0 }))) });
   const T = byLevel.get(key); T.n++;
   g.pos.forEach((p, k) => {
     const e = p[0].split('-').length - 1, v = uniq.get(p[0]), nx = g.pos[k + 1];
