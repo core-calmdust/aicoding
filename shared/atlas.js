@@ -240,6 +240,13 @@
   const daily = k => { const d = J(k) || {}; const live = d.last && daysSince(d.last) <= 1; return { days: Object.keys(d.days || {}).length, streak: live ? d.streak || 0 : 0, best: d.best || d.streak || 0 }; };
   const rated = k => { const s = J(k); if (!s) return null; return { n: s.n || 0, w: s.w || 0, r: Math.round(s.r || 0), placed: !!(s.pl && s.pl.done) || (s.n || 0) >= 3 }; };
   const rules = id => { try { return localStorage.getItem('aicoding-' + id + '-rules-seen') === '1'; } catch (e) { return false; } };
+  /* 博物館で遊べる所蔵品 (2026-12-02 ユーザー：ゲーム数は合算の「58 GAMES」、遊んだゲームにも数える). The same six as atlas/museum/mu-games.js
+     (ATLAS_MU), kept here too so a game page — which doesn't load the museum — counts the same as the portal. Played = its rules course
+     opened on the exhibit ('aicoding-museum-<id>-rules-seen', museum/rules.js; a two-sided exhibit's other game by its own key) or a game
+     finished on it (W.plays['mu-<id>'], atlas/app.js on the museum's 'atlas-museum-played'). */
+  const MUSEUM = ['senet', 'shosoin', 'sugoroku', 'ballinderry', 'liubo', 'goose'], MU_ALT = { goose: 'goose-ch' };
+  const muTouched = (id, W) => { const pl = (W && W.plays) || {}; return !!((pl['mu-' + id] && pl['mu-' + id].n > 0) || [id, MU_ALT[id]].some(k => { try { return !!k && localStorage.getItem('aicoding-museum-' + k + '-rules-seen') === '1'; } catch (e) { return false; } })); };
+  const muPlayed = W => MUSEUM.filter(id => muTouched(id, W)).length;
   const mergeDaily = (a, b) => ({ days: a.days + b.days, streak: Math.max(a.streak, b.streak), best: Math.max(a.best, b.best) });
 
   const READ = {
@@ -479,9 +486,12 @@
       if (r.jbe != null) steps(id, 'jbe', r.jbe, [[10, 0], [100, 1], [500, 2]]);                      // Jailbreak: escapes
       if (r.jbp != null) steps(id, 'jbp', r.jbp, [[10, 1], [100, 2]]);                                //   … in the fewest moves
     });
+    // (2026-12-02) the museum's playable exhibits count as games: 「遊んだゲーム」 is out of 58. Whoever had already played every game
+    // before that keeps 「全ゲームで遊ぶ」 (and its coins): looked at once ('atlas-ach-meta'.hw.gg58) and kept in .hw.ggAll.
+    const touched = GAMES.filter(g => P[g.id].touched).length + muPlayed(W), allN = GAMES.length + MUSEUM.length;
+    if (!HW.gg58) { HW.gg58 = 1; if (GAMES.every(g => P[g.id].touched)) HW.ggAll = 1; hwCh = true; }
+    ladder(null, 'gg', HW.ggAll ? Math.max(touched, allN) : touched, [1, 3, 5], allN, 'ggAll');
     if (hwCh) try { const m = JSON.parse(localStorage.getItem('atlas-ach-meta') || '{}') || {}; m.hw = HW; localStorage.setItem('atlas-ach-meta', JSON.stringify(m)); } catch (e) {}
-    const touched = GAMES.filter(g => P[g.id].touched).length;
-    ladder(null, 'gg', touched, [1, 3, 5], GAMES.length, 'ggAll');
     const owned = (W.owned || []).length;
     ladder(null, 'gi', owned, [10, 30, 60], META.art, 'giAll');
     ladder(null, 'gp', W.pulls || 0, [1, 10, 50, 100]); add(null, 'gp', 300, 3, W.pulls || 0, 300);
@@ -608,7 +618,7 @@
     };
     addEventListener('pagehide', back); document.addEventListener('visibilitychange', () => { if (document.hidden) back(); });
   })();
-  window.Atlas = { LANGS, GAMES, CATS, sfxOn, UPDATES, updText, TAGS, TIER_COINS, GACHA, SHOP_PRICE, badges, badgeText, updatedOn, news, byUpdate, recordPlay, shareName, lastUpdate, progress, allProgress, achievements, load, save, coins, claimLogin, pull, shop, buy, ymd, daysSince };
+  window.Atlas = { LANGS, GAMES, MUSEUM, muTouched, muPlayed, CATS, sfxOn, UPDATES, updText, TAGS, TIER_COINS, GACHA, SHOP_PRICE, badges, badgeText, updatedOn, news, byUpdate, recordPlay, shareName, lastUpdate, progress, allProgress, achievements, load, save, coins, claimLogin, pull, shop, buy, ymd, daysSince };
 })();
 
 /* =====================================================================

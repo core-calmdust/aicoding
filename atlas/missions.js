@@ -93,6 +93,8 @@
     const playM = id => { const r = P[id] || {}; return (r.dl ? r.dl.days : 0) + (r.rt ? r.rt.n : 0) + p3(id).n; };
     return {
       W, P, ids, p3, playM,
+      // (2026-12-02) the museum's playable exhibits count as games played (shared/atlas.js muPlayed): played = the games + those
+      muN: (window.Atlas && Atlas.muPlayed) ? Atlas.muPlayed(W) : 0, muAll: (window.Atlas && Atlas.MUSEUM) ? Atlas.MUSEUM.length : 0,
       touched: id => !!(P[id] && P[id].touched) || p3(id).n > 0,
       pz: ids.reduce((a, id) => a + ((P[id] && P[id].pz) || 0), 0),
       ls: ids.reduce((a, id) => a + ((P[id] && P[id].ls) || 0), 0),
@@ -126,7 +128,7 @@
     return [
       mk('s-map', page('map'), pg('map'), 1, 50, '🗺️'), mk('s-news', x.news, pg('news'), 1, 50, '🆕'), mk('s-gacha', page('gacha'), pg('gacha'), 1, 50, '🎁'), mk('s-dress', page('dress'), pg('dress'), 1, 50, '👕'),
       mk('s-reversi', fill(x.play, { g: gn('reversi') }), S.touched('reversi') ? 1 : 0, 1, 50, '⚫'), mk('s-shogi', fill(x.play, { g: gn('shogi') }), S.touched('shogi') ? 1 : 0, 1, 50, '☗'),
-      mk('s-chess', fill(x.play, { g: gn('chess') }), S.touched('chess') ? 1 : 0, 1, 50, '♞'), mk('s-games3', fill(x.games, { n: 3 }), S.ids.filter(S.touched).length, 3, 50, '🎲'),
+      mk('s-chess', fill(x.play, { g: gn('chess') }), S.touched('chess') ? 1 : 0, 1, 50, '♞'), mk('s-games3', fill(x.games, { n: 3 }), S.ids.filter(S.touched).length + S.muN, 3, 50, '🎲'),
       mk('s-rules', x.rules, pg('rules'), 1, 50, '📖'), mk('s-hist', x.historia, pg('historia'), 1, 50, '🏛️'), mk('s-pz', fill(x.pz, { n: 1 }), S.pz, 1, 50, '🧩'), mk('s-ls', fill(x.ls, { n: 1 }), S.ls, 1, 50, '🎓'),
       mk('s-win', fill(x.win, { n: 1 }), S.wins, 1, 50, '🏆'), mk('s-login', fill(x.login, { n: 3 }), S.login, 3, 50, '📅'), mk('s-pull', fill(x.pull, { n: 1 }), S.pulls, 1, 50, '🎰'),
       mk('s-boss', fill(x.beatS || x.beat, { g: gn('reversi'), n: 4 }), S.p3('reversi').best, 4, 50, '👑'),
@@ -164,7 +166,7 @@
     const lvR = id => meta[id] || (window.AtlasNPC && AtlasNPC.CEL && AtlasNPC.CEL[id]) || C.levels(id) || 0;   // (the top level that counts for the awards: reversi's 天上 levels are a benchmark)
     const lvd = S.ids.filter(id => lvR(id) > 0), push = (key, tx, have, need, coins, ic) => L.push(mk(id0 + key, tx, have, need, lgPay(coins, k), ic));
     // 1 · every game  (stage 1: play each; then: n achievements in each)
-    if (k === 1) push('all', x.allG, S.ids.filter(S.touched).length, S.ids.length, 3000, '🌏');
+    if (k === 1) push('all', x.allG, S.ids.filter(S.touched).length + S.muN, S.ids.length + S.muAll, 3000, '🌏');
     else {
       const per = id => S.ACH.filter(a => a.gid === id), cap = Math.min(...S.ids.map(id => per(id).length)), n = k2 => Math.min(3 * (k2 - 1), cap);
       if (n(k) > (k > 2 ? n(k - 1) : 0)) push('all', fill(x.allA, { n: n(k) }), S.ids.filter(id => per(id).filter(a => a.done).length >= n(k)).length, S.ids.length, 3000, '🌏');
