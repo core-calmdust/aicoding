@@ -376,10 +376,9 @@ function renderHome() {
   $('#dailyCard').innerHTML = `${RS ? '' : `<div class="offer"><span>${esc(t('firstTime'))}</span><button class="btn" id="hRules" type="button">${esc(t('seeRules'))}</button></div>`}
     <div class="dhead"><h2>${SVG.cal}${esc(t('dailyH'))}</h2></div>
     <div class="dsub"><b>${esc(dateLabel(ds))}</b><span class="chip fire">🔥 ${st ? esc(t('streak', { n: st })) : esc(t('startToday'))}</span></div>
-    <div class="lvrow big">${['e', 'm', 'h'].map(lv => { const r = D[lv]; return `<button class="lv ${lv}${r ? ' done' : ''}${lv === nextLv ? ' next' : ''}" type="button" data-lv="${lv}">${medal(MED[lv], !!r)}<b>${esc(t('lv.' + lv))}</b><small>${r ? esc(fmtT(r.t)) : esc(t('lvs.' + lv))}</small>${r && r.sc ? `<em class="lsc">+${M.fmtN(r.sc)}</em>` : ''}${r ? '<span class="tick">✓</span>' : ''}</button>`; }).join('')}</div>
-    ${all ? '' : `<button class="btn pri hero-go" id="hGo" type="button">${SVG.play}${esc(t('lv.' + nextLv))} ${esc(t('start'))}</button>`}
+    <div class="lvrow big">${['e', 'm', 'h'].map(lv => { const r = D[lv]; return `<button class="lv ${lv}${r ? ' done' : ''}${lv === nextLv ? ' next' : ''}" type="button" data-lv="${lv}">${medal(MED[lv], !!r)}<b>${esc(t('lv.' + lv))}</b><small>${r ? esc(fmtT(r.t)) : esc(t('lvs.' + lv))}</small>${r && r.sc ? `<em class="lsc">+${M.fmtN(r.sc)}</em>` : ''}${r ? '<span class="tick">✓</span>' : ''}${lv === nextLv ? `<span class="go">${SVG.play}${esc(t('start'))}</span>` : ''}</button>`; }).join('')}</div>
     <div class="lbl">${esc(t('boards'))}</div><div class="boards" id="boards">${['e', 'm', 'h'].map(lv => boardRow(ds, lv)).join('')}</div>
-    <p class="note">${esc(t('dailyNote'))}</p>`;
+    <p class="note dnote">${esc(t('dailyNote'))}</p>`;
   loadBoards(ds);
   // ---- デイリー: ranking + almost there + buttons
   $('#dailyMore').innerHTML = `<div class="mhead"><h3>${SVG.trophy}${esc(t('todayRank'))}</h3><div class="seg sm" id="rkSeg">${['e', 'm', 'h'].map(l => `<button type="button" data-l="${l}" class="${l === rkLv ? 'on' : ''}">${esc(t('lv.' + l))}</button>`).join('')}</div></div>
@@ -391,7 +390,7 @@ function renderHome() {
   const [nc, ni] = nextStage(), CH = PL.CHAPTERS[nc], cs = chStars(nc);
   const chCard = c => { const ch = PL.CHAPTERS[c], o = chOpen(c), x = chStars(c); return `<button class="chb art${o ? '' : ' lock'}" type="button" data-ch="${c}" style="--cc:${ch.color}">${chArt(ch.id)}<span class="cbadge">${o ? c + 1 : '🔒'}</span><span class="cn">${esc(t('ch.' + ch.id))}</span><span class="ctag">${esc(DIFF_NAME(ch.diff))}</span><span class="cs">★ ${x.stars}/${PL.PER * 3}<em>${x.clear}/${PL.PER}</em></span><span class="cp"><i style="width:${x.clear / PL.PER * 100}%"></i></span></button>`; };
   const GRP = [['grpEasy', [0, 1]], ['grpNormal', [2, 3]], ['grpHard', [4, 5]], ['grpTop', [6, 7]]];
-  $('#stageCard').innerHTML = `<h2>${SVG.book}${esc(t('stages'))}</h2><p class="sub">${esc(t('stagesSub', { n: PL.CHAPTERS.length * PL.PER }))}<span class="chip">★ ${totalStars()}</span></p>
+  $('#stageCard').innerHTML = `<h2>${SVG.book}${esc(t('stages'))}</h2><p class="sub">${esc(t('stagesSub', { n: PL.CHAPTERS.length * PL.PER }))}<span class="chip">★ ${totalStars()}</span></p>${ovProg(PL.CHAPTERS.reduce((a, _, c) => a + chStars(c).clear, 0), PL.CHAPTERS.length * PL.PER)}
     <div class="chbar banner">${chArt(CH.id, 'big')}<div class="bnr"><span class="ci">${nc + 1}</span><div style="flex:1;min-width:0"><b>${esc(t('ch.' + CH.id))}</b><small>${esc(t('chd.' + CH.id))}</small><div class="prog"><i style="width:${cs.clear / PL.PER * 100}%"></i></div></div></div></div>
     <div class="row" style="margin:0 0 12px"><button class="btn pri wide" id="hCont" type="button">${SVG.play}${esc(t('stageN', { c: nc + 1, n: ni + 1 }))}</button></div>
     ${GRP.map(([k, cs2]) => { const cl = cs2.reduce((a, c) => a + chStars(c).clear, 0); return `<div class="cgrp"><b>${esc(t(k))}</b><span>${cl}/${cs2.length * PL.PER}</span></div><div class="chgrid">${cs2.map(chCard).join('')}</div>`; }).join('')}
@@ -427,7 +426,6 @@ function renderHome() {
   document.querySelectorAll('#htabs button').forEach(b => b.onclick = () => { homeTab = b.dataset.p; $('#home').dataset.mt = homeTab; SFX.tap(); document.querySelectorAll('#htabs button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.hpanel').forEach(p => p.classList.toggle('on', p.dataset.p === homeTab)); if (isPhone()) scrollTo({ top: 0 }); });
   $('#home').dataset.mt = homeTab; placeHome();
   document.querySelectorAll('#dailyCard .lv').forEach(b => b.onclick = () => startDaily(ds, b.dataset.lv));
-  const hg = $('#hGo'); if (hg) hg.onclick = () => startDaily(ds, nextLv);
   const hr = $('#hRules'); if (hr) hr.onclick = openRules;
   document.querySelectorAll('#rkSeg button').forEach(b => b.onclick = () => { rkLv = b.dataset.l; SFX.tap(); document.querySelectorAll('#rkSeg button').forEach(x => x.classList.toggle('on', x === b)); loadRkMini(ds); });
   $('#dmAch').onclick = () => M.openAch('daily'); $('#dmRank').onclick = () => openRank(ds, rkLv); $('#dmRules').onclick = openRules;
@@ -632,10 +630,12 @@ function openStages(c0, page) {
 
 /* ---------- 変わり種 (2026-12-02): cards like まいにち数独's variant collections; the rule is explained the first time ---------- */
 const VBADGE = { muldiv: '×÷', palette: '①②', sameans: '=N', opblank: '?', prime: 'p', big3: '999', holes: '◯', timed: '⏱' };
+/* the whole book's progress under a card's title (まいにち数独's collections show 「0 / 1000」 with a bar) */
+const ovProg = (n, of) => `<div class="ovp"><span class="bar"><i style="width:${of ? n / of * 100 : 0}%"></i></span><b>${n}<small> / ${of}</small></b></div>`;
 function renderVar() {
   const box = $('#varCard'); if (!box) return;
   const tot = V.LIST.reduce((a, v) => a + varN(v.id), 0), done = V.LIST.reduce((a, v) => a + varDone(v.id), 0), seen = S.vseen || {};
-  box.innerHTML = `<h2>${TAB_ICO.var}${esc(t('varH'))}</h2><p class="sub">${esc(t('varSub', { k: V.LIST.length, n: tot }))}<span class="chip">✓ ${done}/${tot}</span></p>
+  box.innerHTML = `<h2>${TAB_ICO.var}${esc(t('varH'))}</h2><p class="sub">${esc(t('varSub', { k: V.LIST.length, n: tot }))}</p>${ovProg(done, tot)}
     <div class="vgrid">${V.LIST.map(v => { const n = varN(v.id), d = varDone(v.id), smp = VIDX && VIDX[v.id] ? E.decode(VIDX[v.id].s.c).shape : E.SHAPES.ring[0]; return `<button type="button" class="vcard" data-v="${v.id}" style="--cc:${v.color}"><span class="vth">${shapeSvg(smp, 64)}<i class="vbg">${esc(VBADGE[v.id])}</i>${seen[v.id] ? '' : `<em class="vnew">${esc(t('varNew'))}</em>`}</span><b>${esc(t('vn.' + v.id))}</b><small>${esc(t('vd.' + v.id))}</small><span class="vp"><span class="bar"><i style="width:${d / n * 100}%"></i></span><span>${d}/${n}</span></span></button>`; }).join('')}</div>`;
   box.querySelectorAll('.vcard').forEach(b => b.onclick = () => { SFX.tap(); openVariant(b.dataset.v); });
   if (!VIDX) loadVIdx().then(renderVar).catch(() => {});
