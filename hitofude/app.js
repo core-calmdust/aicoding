@@ -106,7 +106,14 @@ function closeOverlays() {
   const lx = $('#lvx'); if (lx && !lx.hidden) { lx.hidden = true; lx.classList.remove('on', 'out', 'ff'); }
   const sk = document.querySelector('.ssk-ov'); if (sk && window.SharedSkins) SharedSkins.close();
 }
-function show(id) { navNote(id); $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; if (id !== 'play') stopTimer(); window.scrollTo(0, 0); }
+/* the bottom tabs (phone) stay out, fixed to the window, on every screen but the stage being played (2026-12-02 ユーザー「下タブはステージ中以外
+   固定で出したままにしてください」). On a phone the bar hangs from the body: inside a screen, the screen's enter animation made the screen
+   its containing block, so after coming back home the bar sat at the end of the page, not the bottom of the window. On PC the tabs are
+   the row under the profile, at home only. */
+const narrowTabs = () => matchMedia('(max-width:760px)').matches;
+function moveTabs() { const tb = $('#tabs'); if (!tb) return; if (narrowTabs()) { if (tb.parentNode !== document.body) document.body.append(tb); } else if (tb.parentNode !== $('.hwrap')) $('#prof').after(tb); }
+addEventListener('resize', moveTabs);
+function show(id) { moveTabs(); navNote(id); $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; if (id !== 'play') stopTimer(); window.scrollTo(0, 0); }
 // the page's colours follow the skin worn (2026-12-02 ユーザー「ボタンカラーなどはスキンで変わるように（デフォは今のリーフでもいいけど）」):
 // the bars, the buttons and the soft fills take the hue of the skin's page colour (light skins: the leaf page; dark skins: the night
 // page); no skin, or a skin with almost no colour, keeps the leaf colours. The theme is no longer chosen in the settings.
@@ -116,21 +123,23 @@ function hexOklch(h) {
   const a = 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, b = .0259040371 * l + .7827717662 * m - .808675766 * s;
   return [.2104542553 * l + .793617785 * m - .0040720468 * s, Math.hypot(a, b), (Math.atan2(b, a) * 180 / Math.PI + 360) % 360];
 }
-const SKIN_VARS = ['--bar', '--bar2', '--acc', '--acc2', '--soft', '--bg'];
+const SKIN_VARS = ['--bar', '--bar2', '--acc', '--acc2', '--soft', '--bg', '--card', '--board', '--line', '--mute'];
+/* (2026-12-02 ユーザー「ゲーム中は完璧だけどポータル側との見た目の乖離が大きいのでポータルの雰囲気を合わせて欲しい」) the whole app is
+   the dark neon of the play screen: every skin gets the night paper in its own hue (the page colour's hue; no skin = the leaf's
+   green), the accent a bright tint of that hue. Before, only the dark skins were dark and the rest were white pages. */
 function skinVars(I) {
-  if (!I || !I.page) return null;
-  const [, C0, h0] = hexOklch(I.page); if (C0 < .01) return null;
-  const h = Math.round(h0), o = (L, C, hh = h) => `oklch(${L} ${C} ${Math.round(hh) % 360})`;
-  return I.dark ? { '--bar': o(.31, .06), '--bar2': o(.25, .05), '--acc': o(.8, .13), '--acc2': o(.76, .12, h + 50), '--soft': o(.27, .035), '--bg': o(.16, .018) }
-    : { '--bar': o(.64, .15), '--bar2': o(.55, .15), '--acc': o(.67, .16), '--acc2': o(.5, .15), '--soft': o(.95, .03), '--bg': o(.976, .012) };
+  let h = 152;
+  if (I && I.page) { const [, C0, h0] = hexOklch(I.page); if (C0 >= .01) h = Math.round(h0); }
+  const o = (L, C, hh = h) => `oklch(${L} ${C} ${Math.round(hh) % 360})`;
+  return { '--bar': o(.3, .05), '--bar2': o(.24, .04), '--acc': o(.8, .14), '--acc2': o(.76, .12, h + 50), '--soft': o(.26, .035), '--bg': o(.15, .02), '--card': o(.2, .022), '--board': o(.18, .02), '--line': o(.31, .03), '--mute': o(.72, .03) };
 }
 let themeKey = '';
 function applyTheme(I) {
   if (I === undefined) I = M && M.skinNow ? M.skinNow() : null;
-  const b = document.body, th = I && I.dark ? 'night' : 'leaf', v = skinVars(I), key = th + JSON.stringify(v || {});
+  const b = document.body, th = 'night', v = skinVars(I), key = th + JSON.stringify(v || {});
   if (key === themeKey) return; const flip = themeKey && DB.theme !== th; themeKey = key;
   DB.theme = th; b.dataset.theme = th;
-  SKIN_VARS.forEach(k => { if (v) b.style.setProperty(k, v[k]); else b.style.removeProperty(k); });
+  SKIN_VARS.forEach(k => b.style.setProperty(k, v[k]));
   const mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.content = getComputedStyle(b).getPropertyValue('--bar').trim() || '#33b35d';
   // light ↔ dark: the still pictures of the home and the level are drawn on the other paper
   if (flip && b.dataset.screen === 'home') renderHome();
@@ -935,7 +944,7 @@ function wire() {
   $('#btnHelp').onclick = () => openRules(0);
   $('#btnSet').onclick = openSettings;
   $('#btnRank').onclick = () => openRank('e');
-  $$('#tabs button').forEach(b => { b.onclick = () => setTab(b.dataset.t); });
+  $$('#tabs button').forEach(b => { b.onclick = () => { if (document.body.dataset.screen !== 'home') { setTab(b.dataset.t, true); renderHome(); show('home'); } setTab(b.dataset.t); }; });
   // every button answers the finger: a soft tick and (where the phone can) a tiny tap
   document.addEventListener('pointerdown', e => { const b = e.target.closest('button, a.ib'); if (!b || b.disabled || b.id === 'board') return; SND.tap(); if (DB.vib && navigator.vibrate) try { navigator.vibrate(4); } catch (er) {} }, { passive: true });
   $('#lvBack').onclick = () => appBack();
