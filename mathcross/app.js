@@ -354,14 +354,30 @@ function monthBadges(y, m) {
   const B = [[3, 'mb.3', best >= 3], [7, 'mb.7', best >= 7], [days, 'mb.m', all >= days]];
   return `<div class="mbadges">${B.map(([n, k, on]) => `<span class="mbadge${on ? ' on' : ''}"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="${on ? '#e3b043' : 'var(--line)'}"/><circle cx="20" cy="20" r="11.5" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.6"/><text x="20" y="25" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" font-family="Fredoka">${n}</text></svg><small>${esc(t(k))}</small></span>`).join('')}</div>`;
 }
+/* 記録 (2026-12-03 ユーザー「変わり種、記録も他のタブレベルの洗練されたUIに」): the four numbers that matter as big tiles across
+   the top, the rest as a quiet row under them; then the medals and per-level bests | the mural. 実績 is the cup in the top bar. */
+const RIC = {
+  streak: '<svg viewBox="0 0 24 24"><path d="M12 3c1 3.2 4.6 5.4 4.6 9.6A4.6 4.6 0 0 1 12 17.2a4.6 4.6 0 0 1-4.6-4.6c0-2 1-3.4 2-4.4.2 1.6 1 2.6 2 3 .4-3 0-5.6.6-8.2z"/><path d="M8 21h8"/></svg>',
+  stars: '<svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>',
+  solved: '<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/><path d="M13.5 7h7M3.5 17h7M15 6.8l1.6 1.6L19.5 5.5"/></svg>',
+  total: '<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>',
+};
 function recHtml() {
-  const st = STATS(), b = S.best || {};
-  const row = (lbl, v) => `<div class="rrow"><span>${esc(lbl)}</span><b>${v}</b></div>`;
+  const st = STATS();
+  const big = [['streak', '#e8743b', t('st.streak'), st.streak], ['stars', '#e3a51f', t('st.stars'), st.stars], ['solved', '#5b6abf', t('st.solved'), st.solved], ['total', '#4f9fa8', t('prof.total'), M.fmtN(S.sc.tot)]];
+  const sub = [[t('rec.days'), st.days], [t('rec.bestStreak'), st.best], [t('coins'), `<span class="cn">${M.COIN}${M.fmtN(M.wallet().pts)}</span>`], [t('zukan'), `${M.ownedN()}<em>/${M.bookN()}</em>`]];
   return `<h2>${TAB_ICO.rec}${esc(t('tab.rec'))}</h2>
-    <div class="rgrid"><div class="pstat"><small>${esc(t('st.streak'))}</small><b>${st.streak}</b></div><div class="pstat"><small>${esc(t('st.stars'))}</small><b>★ ${st.stars}</b></div><div class="pstat"><small>${esc(t('st.solved'))}</small><b>${st.solved}</b></div><div class="pstat"><small>${esc(t('rec.days'))}</small><b>${st.days}</b></div><div class="pstat"><small>${esc(t('rec.bestStreak'))}</small><b>${st.best}</b></div><div class="pstat"><small>${esc(t('prof.total'))}</small><b>${M.fmtN(S.sc.tot)}</b></div><div class="pstat"><small>${esc(t('coins'))}</small><b class="cn">${M.COIN}${M.fmtN(M.wallet().pts)}</b></div><div class="pstat"><small>${esc(t('zukan'))}</small><b>${M.ownedN()}<em>/${M.bookN()}</em></b></div></div>
-    <div class="lbl">${esc(t('rec.medals'))}</div><div class="medrow">${['e', 'm', 'h'].map(l => `<span>${medal(MED[l], true).replace('class="md"', 'class="md" width="34" height="34"')}<b>×${st.med[l]}</b><small>${esc(t('lv.' + l))}</small></span>`).join('')}</div>
-    <div class="lbl">${esc(t('rec.lv'))}</div>${['easy', 'normal', 'hard', 'order', 'expert'].map(d => row(DIFF_NAME(d), b[d] ? fmtT(b[d]) : '--:--')).join('')}${row(t('ta'), S.ta.best ? fmtT(S.ta.best) : '--:--')}
-    <div class="links"><button type="button" class="btn sm ghost" id="recRank">${SVG.trophy}${esc(t('ranking'))}</button></div>`;
+    <div class="rbig">${big.map(([k, c, lb, v]) => `<div class="rb" style="--rc:${c}"><span class="ri">${RIC[k]}</span><span class="rv"><small>${esc(lb)}</small><b>${v}</b></span></div>`).join('')}</div>
+    <div class="rsub">${sub.map(([lb, v]) => `<div><small>${esc(lb)}</small><b>${v}</b></div>`).join('')}</div>`;
+}
+const DCOL = { easy: '#6aa84f', normal: '#4f9fa8', hard: '#e3a51f', order: '#5b6abf', expert: '#b468d6' };
+function bestHtml() {
+  const st = STATS(), b = S.best || {};
+  const row = (lbl, v, c, ic) => `<div class="rbr${v ? '' : ' none'}" style="--dc:${c}"><i>${ic || ''}</i><span>${esc(lbl)}</span><b>${v ? esc(fmtT(v)) : '--:--'}</b></div>`;
+  return `<h2>${SVG.trophy}${esc(t('rec.medals'))}</h2>
+    <div class="rmed">${['e', 'm', 'h'].map(l => `<div class="${st.med[l] ? '' : 'none'}">${medal(MED[l], st.med[l] > 0).replace('class="md"', 'class="md" width="46" height="46"')}<b>×${st.med[l]}</b><small>${esc(t('lv.' + l))}</small></div>`).join('')}</div>
+    <h3 class="rh3">${SVG.clock}${esc(t('rec.lv'))}</h3>
+    <div class="rbl">${['easy', 'normal', 'hard', 'order', 'expert'].map(d => row(DIFF_NAME(d), b[d], DCOL[d])).join('')}${row(t('ta'), S.ta.best, '#d0543d', SVG.clock)}</div>`;
 }
 /* v7 home (まいにち数独's layout and fullness, user request 2026-12-01): profile band → tabs → two columns.
    デイリー: today's card (3 medals, today's boards) + ranking / almost there / buttons | the month calendar.
@@ -375,7 +391,7 @@ function renderHome() {
   const tabs = ['daily', 'book', 'var', 'rec', 'me'];   // (2026-12-02: フリー merged into 問題集; 変わり種 where まいにち数独 has it)
   if (!homeTab || homeTab === 'free') homeTab = homeTab === 'free' ? 'book' : 'daily';
   if (!isPhone() && homeTab === 'me') homeTab = 'daily';
-  $('#htabs').innerHTML = tabs.map(k => `<button type="button" data-p="${k}" class="${k === homeTab ? 'on' : ''}${k === 'me' ? ' mob' : ''}">${TAB_ICO[k]}<span>${esc(t(k === 'daily' ? 'tab.home' : 'tab.' + k))}</span>${k === 'me' || k === 'rec' ? '<i class="achn"></i>' : ''}</button>`).join('');
+  $('#htabs').innerHTML = tabs.map(k => `<button type="button" data-p="${k}" class="${k === homeTab ? 'on' : ''}${k === 'me' ? ' mob' : ''}">${TAB_ICO[k]}<span>${esc(t(k === 'daily' ? 'tab.home' : 'tab.' + k))}</span>${k === 'me' ? '<i class="achn"></i>' : ''}</button>`).join('');
   document.querySelectorAll('.hpanel').forEach(p => p.classList.toggle('on', p.dataset.p === homeTab));
   renderProfile();
   // ---- デイリー: today's card
@@ -391,7 +407,7 @@ function renderHome() {
   $('#dailyMore').innerHTML = `<div class="dmx"><div class="dmrk"><div class="mhead"><h3>${SVG.trophy}${esc(t('todayRank'))}</h3><div class="seg sm" id="rkSeg">${['e', 'm', 'h'].map(l => `<button type="button" data-l="${l}" class="${l === rkLv ? 'on' : ''}">${esc(t('lv.' + l))}</button>`).join('')}</div></div>
     <div id="rkMini" class="rkmini"><p class="note">${esc(t('loading'))}</p></div></div>
     <div class="dmnr"><div class="mhead"><h3>${M.badge(2, 'star', 'h')}${esc(t('near'))}</h3></div><div id="nearBox">${M.nearHtml(3)}</div></div></div>
-    <hr><div class="links"><button type="button" class="btn sm ghost" id="dmAch">${esc(t('ach'))}<i class="achn"></i></button><button type="button" class="btn sm ghost" id="dmRank">${esc(t('ranking'))}</button><button type="button" class="btn sm ghost" id="dmRules">${esc(t('rules'))}</button></div>`;
+    <hr><div class="links"><button type="button" class="btn sm ghost" id="dmRank">${esc(t('ranking'))}</button><button type="button" class="btn sm ghost" id="dmRules">${esc(t('rules'))}</button></div>`;
   M.wireNear($('#dailyMore')); loadRkMini(ds);
   // ---- 問題集 (2026-12-03, user request「問題集もスッキリ」): まいにち数独's コレクション — one wide card: title, overall bar,
   // つづきから (the one main action), then the four groups as coloured bands with picture cards. フリー / タイムアタック sit
@@ -410,8 +426,7 @@ function renderHome() {
       <div class="hcbtns"><button class="btn pri" id="hmCont" type="button">${SVG.play}${esc(t('stageN', { c: nc + 1, n: ni + 1 }))}</button><button class="btn ghost" id="hmBook" type="button">${esc(t('hcAll'))}</button></div></div>
     <div class="hcst"><div class="hcring" style="--p:${cs.clear / PL.PER * 100}"><b>${cs.clear}</b><small>/${PL.PER}</small></div><em>${esc(t('hcChap'))}</em>
       <dl><div><dt>★</dt><dd>${totalStars()}</dd></div><div><dt>${esc(t('hcClear'))}</dt><dd>${doneAll}<small>/${ofAll}</small></dd></div></dl></div>`;
-  $('#muralCard').innerHTML = `<h2>${SVG.book}${esc(t('rec.mosaic'))}</h2><p class="sub">${esc(t('rec.mosaicSub'))}</p>${muralHtml(true)}
-    <div class="links"><button type="button" class="btn sm ghost" data-ach="book">${esc(t('ach'))}</button></div>`;
+  $('#muralCard').innerHTML = `<h2>${SVG.book}${esc(t('rec.mosaic'))}</h2><p class="sub">${esc(t('rec.mosaicSub'))}</p>${muralHtml(true)}`;
   // ---- フリー
   const FD = ['easy', 'normal', 'hard', 'order', 'expert'];
   freeSel = freeSel || { diff: S.free.diff || 'easy', shape: S.free.shape || 'auto', size: S.free.size || 'm' };
@@ -430,7 +445,7 @@ function renderHome() {
     <div class="row"><button class="btn pri wide" id="taGo" type="button">${SVG.play}${esc(t('start'))}</button></div>`;
   // ---- 記録
   $('#recCard').innerHTML = recHtml();
-  $('#achCard').innerHTML = achSummary();
+  $('#bestCard').innerHTML = bestHtml();
   $('#meCard').innerHTML = `<h2>${TAB_ICO.me}${esc(t('tab.me'))}</h2><div class="megrid">${[['gacha', '<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="M6 9h12M8 21h8l-1-6H9z"/></svg>', t('gacha')], ['zk', '<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>', window.SharedCharsI18n ? SharedCharsI18n.t('sk.dress', lang) : t('zukan')], ['ach', '<svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM10 13h4v3h-4zM8 18h8"/></svg>', t('ach')], ['rank', SVG.trophy, t('ranking')], ['title', '<svg viewBox="0 0 24 24"><path d="M4 7h16v10H4z"/><path d="M8 11h8"/></svg>', t('tt.label')], ['rules', TAB_ICO.book, t('rules')], ['set', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>', t('settings')], ['atlas', '<svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>', t('series')]].map(([k, ic, lb]) => `<button type="button" data-me="${k}">${ic}<span>${esc(lb)}</span>${k === 'ach' ? '<i class="achn"></i>' : ''}${k === 'gacha' && M.freeTen() ? '<i class="gdot"></i>' : ''}</button>`).join('')}</div>${syncBox('me')}`;
   renderCal();
   M.refreshDots();
@@ -440,7 +455,7 @@ function renderHome() {
   document.querySelectorAll('#dailyCard .lv').forEach(b => b.onclick = () => startDaily(ds, b.dataset.lv));
   const hr = $('#hRules'); if (hr) hr.onclick = openRules;
   document.querySelectorAll('#rkSeg button').forEach(b => b.onclick = () => { rkLv = b.dataset.l; SFX.tap(); document.querySelectorAll('#rkSeg button').forEach(x => x.classList.toggle('on', x === b)); loadRkMini(ds); });
-  $('#dmAch').onclick = () => M.openAch('daily'); $('#dmRank').onclick = () => openRank(ds, rkLv); $('#dmRules').onclick = openRules;
+  $('#dmRank').onclick = () => openRank(ds, rkLv); $('#dmRules').onclick = openRules;
   $('#hCont').onclick = () => startStage(nc, ni);
   $('#hmCont').onclick = $('#hmArt').onclick = () => startStage(nc, ni);
   $('#hmBook').onclick = () => { const b = document.querySelector('#htabs button[data-p="book"]'); if (b) b.click(); scrollTo({ top: 0, behavior: 'smooth' }); };
@@ -453,8 +468,6 @@ function renderHome() {
   $('#fGo').onclick = () => { S.free = { diff: freeSel.diff, shape: freeSel.shape, size: freeSel.size }; save(); startFree(); };
   renderVar();
   $('#taGo').onclick = startTA;
-  const rr = $('#recRank'); if (rr) rr.onclick = () => openRank(ds);
-  document.querySelectorAll('#achCard [data-tt]').forEach(b => b.onclick = M.openTitles);
   wireSync($('#syncMe'));
   document.querySelectorAll('#meCard [data-me]').forEach(b => b.onclick = () => { const k = b.dataset.me; SFX.tap(); if (k === 'rank') openRank(ds); else if (k === 'rules') openRules(); else if (k === 'set') openSettings(); else if (k === 'gacha') M.openGacha(); else if (k === 'zk') M.openZukan(); else if (k === 'ach') M.openAch(); else if (k === 'title') M.openTitles(); else location.href = $('.top a.home').href; });
 }
@@ -493,14 +506,6 @@ async function loadRkMini(ds) {
   $('#rkMore').onclick = () => openRank(ds, lv);
 }
 const rkAv = x => `<span class="av">${M.iconFromNum(x.i | 0) || esc(String(x.n || '?').slice(0, 1))}</span>`;
-function achSummary() {
-  const all = M.catalog(), got = all.filter(a => a.got).length, ym = today().slice(0, 7), mb = M.monthMedals(ym), sk = M.streakInfo();
-  return `<h2>${M.badge(3, 'crown', 'h')}${esc(t('ach'))}</h2><p class="sub"><span class="chip">${got} / ${all.length}</span><span class="chip">${esc(t('tt.label'))}: ${esc(t('tt.' + M.titleNow()))}</span></p>
-    <div class="abig">${M.badge(sk.cur >= 7 ? 3 : sk.cur >= 3 ? 2 : 1, 'flame', sk.cur ? '' : 'lock')}<div><b>${esc(t('streak', { n: sk.cur }))}</b><small>${esc(t('rec.bestStreak'))} ${sk.best}</small></div></div>
-    <div class="lbl">${esc(t('ach.month'))}</div><div class="mbrow">${[['3', 'm.3'], ['7', 'm.7'], ['all', 'm.all']].map(([k, l]) => `<span class="${mb[k] ? '' : 'lock'}">${M.badge(mb[k] ? mb[k] + (k === 'all' ? 1 : 0) : 1, k === 'all' ? 'cal' : k)}<small>${esc(t(l))}</small></span>`).join('')}</div><p class="note">${esc(t('m.tier'))}</p>
-    <div class="lbl">${esc(t('near'))}</div>${M.nearHtml(4)}
-    <div class="links"><button type="button" class="btn sm" data-ach="daily">${esc(t('ach'))}<i class="achn"></i></button><button type="button" class="btn sm ghost" data-tt="1">${esc(t('titlePick'))}</button></div>`;
-}
 function renderCal() {
   const now = new Date(), first = new Date('2026-12-01T00:00:00');
   if (!calYM) calYM = [now.getFullYear(), now.getMonth()];
@@ -680,12 +685,40 @@ function openStages(c0, page) {
 const VBADGE = { muldiv: '×÷', palette: '①②', sameans: '=N', opblank: '?', prime: 'p', big3: '999', holes: '◯', timed: '⏱' };
 /* the whole book's progress under a card's title (まいにち数独's collections show 「0 / 1000」 with a bar) */
 const ovProg = (n, of) => `<div class="ovp"><span class="bar"><i style="width:${of ? n / of * 100 : 0}%"></i></span><b>${n}<small> / ${of}</small></b></div>`;
+/* the card picture: the rule's sample puzzle drawn as a real little board (givens, blanks, signs) on the rule's colour;
+   the rule's own mark shows on it (×÷ in colour, the result squares, the blank signs, the tiles under the board) */
+const OPSY = { '+': '+', '-': '−', '*': '×', '/': '÷' };
+function varArt(id) {
+  const ix = VIDX && VIDX[id]; if (!ix) return `<span class="vka0">${shapeSvg(E.SHAPES.ring[0], 64)}</span>`;
+  let P; try { P = E.decode(ix.s.c); } catch (e) { return ''; }
+  const B = E.build(P.shape), U = 10, opb = ix.s.o ? ix.s.o.split(',').map(x => x.split('.').map(Number)) : [];
+  const res = new Set(id === 'sameans' ? B.eqs.map(e => e.nodes[e.nodes.length - 1]) : []);
+  const tiles = id === 'palette' && P.tiles ? P.tiles.slice().sort((a, b) => a - b) : null;
+  const fs = P.given.some(x => x != null && x >= 100) ? 4.3 : 5.6, W = B.W * U, H = B.H * U + (tiles ? U * 1.8 : 0);
+  let s = `<svg class="vka" viewBox="${-U * .3} ${-U * .3} ${W + U * .6} ${H + U * .6}" aria-hidden="true">`;
+  B.eqs.forEach((e, k) => e.cells.forEach(([r, c], j) => {
+    if (j % 2 === 0) return;
+    const x = c * U + U / 2, y = r * U + U / 2, eq = j === e.cells.length - 2, oi = (j - 1) / 2;
+    if (!eq && opb.some(([a, q]) => a === k && q === oi)) s += `<circle class="ob" cx="${x}" cy="${y}" r="${U * .33}"/><text class="obt" x="${x}" y="${y}">?</text>`;
+    else s += `<text class="op${!eq && id === 'muldiv' ? ' hl' : ''}" x="${x}" y="${y}">${eq ? '=' : OPSY[P.ops[k][oi]] || ''}</text>`;
+  }));
+  B.nodes.forEach(([r, c], v) => {
+    const x = c * U + U * .07, y = r * U + U * .07, g = P.given[v];
+    s += `<rect class="${g != null ? 'gv' : 'bl'}${res.has(v) ? ' rs' : ''}" x="${x}" y="${y}" width="${U * .86}" height="${U * .86}" rx="${U * .2}"/>`;
+    if (g != null) s += `<text class="nm" x="${c * U + U / 2}" y="${r * U + U / 2}" font-size="${fs}">${g}</text>`;
+  });
+  if (tiles) { const tw = U * .9, gap = U * .22, tw0 = tiles.length * tw + (tiles.length - 1) * gap, x0 = (W - tw0) / 2, y0 = B.H * U + U * .7;
+    tiles.forEach((n, k) => { const x = x0 + k * (tw + gap); s += `<rect class="tl" x="${x}" y="${y0}" width="${tw}" height="${tw}" rx="${U * .2}"/><text class="tlt" x="${x + tw / 2}" y="${y0 + tw / 2}" font-size="${fs}">${n}</text>`; }); }
+  return s + '</svg>';
+}
 function renderVar() {
   const box = $('#varCard'); if (!box) return;
   const tot = V.LIST.reduce((a, v) => a + varN(v.id), 0), done = V.LIST.reduce((a, v) => a + varDone(v.id), 0), seen = S.vseen || {};
-  box.innerHTML = `<h2>${TAB_ICO.var}${esc(t('varH'))}</h2><p class="sub">${esc(t('varSub', { k: V.LIST.length, n: tot }))}</p>${ovProg(done, tot)}
-    <div class="vgrid">${V.LIST.map(v => { const n = varN(v.id), d = varDone(v.id), smp = VIDX && VIDX[v.id] ? E.decode(VIDX[v.id].s.c).shape : E.SHAPES.ring[0]; return `<button type="button" class="vcard" data-v="${v.id}" style="--cc:${v.color}"><span class="vth">${shapeSvg(smp, 64)}<i class="vbg">${esc(VBADGE[v.id])}</i>${seen[v.id] ? '' : `<em class="vnew">${esc(t('varNew'))}</em>`}</span><b>${esc(t('vn.' + v.id))}</b><small>${esc(t('vd.' + v.id))}</small><span class="vp"><span class="bar"><i style="width:${d / n * 100}%"></i></span><span>${d}/${n}</span></span></button>`; }).join('')}</div>`;
-  box.querySelectorAll('.vcard').forEach(b => b.onclick = () => { SFX.tap(); openVariant(b.dataset.v); });
+  const vStars = id => { let n = 0; for (let i = 0; i < varN(id); i++) n += PZ['v:' + id + ':' + i] || 0; return n; };
+  const allStars = V.LIST.reduce((a, v) => a + vStars(v.id), 0);
+  box.innerHTML = `<div class="bkhead"><h2>${TAB_ICO.var}${esc(t('varH'))}</h2><span class="bks">${esc(t('varSub', { k: V.LIST.length, n: tot }))}</span><span class="chip">★ ${allStars}</span></div>${ovProg(done, tot)}
+    <div class="vkg">${V.LIST.map(v => { const n = varN(v.id), d = varDone(v.id), sn = vStars(v.id); return `<button type="button" class="vk${d >= n ? ' full' : ''}" data-v="${v.id}" style="--cc:${v.color}"><span class="vkp">${varArt(v.id)}<i class="vbg">${esc(VBADGE[v.id])}</i>${seen[v.id] ? '' : `<em class="vnew">${esc(t('varNew'))}</em>`}</span><span class="tx"><b>${esc(t('vn.' + v.id))}</b><small>${esc(t('vd.' + v.id))}</small><span class="meta"><span>★ ${sn}<small>/${n * 3}</small></span><span>${d}<small>/${n}</small></span></span><span class="bar"><i style="width:${d / n * 100}%"></i></span></span></button>`; }).join('')}</div>`;
+  box.querySelectorAll('.vk').forEach(b => b.onclick = () => { SFX.tap(); openVariant(b.dataset.v); });
   if (!VIDX) loadVIdx().then(renderVar).catch(() => {});
 }
 function varRule(id, then) {
