@@ -1,6 +1,6 @@
 # ひとふでライン（hitofude/）仕様
 
-URL: https://core-calmdust.github.io/aicoding/hitofude/ ／ 2026-12-01 ALPHA 公開。大百科のパズル枠に単独で置く新作（ペグソリテール・さんすうクロスと同じ扱い）。カテゴリはパズル、「定番」タグなし（`daily puzzles variants netrank mobile`）。評価は `claude/hitofude-quality.md`。
+URL: https://core-calmdust.github.io/aicoding/hitofude/ ／ 2026-12-01 ALPHA 公開、2026-12-03 正式版（ユーザー指示。GAMES に official、トップページではさんすうクロスの後ろ・さめが〜めの前）。大百科のパズル枠に単独で置く新作（ペグソリテール・さんすうクロスと同じ扱い）。カテゴリはパズル、「定番」タグなし（`daily puzzles variants netrank mobile`）。評価は `claude/hitofude-quality.md`。
 
 ## 名前（2026-12-01 ユーザー決定）
 - 日本語は **「ひとふでライン」**（仮の名前「ひとふでがき」は使わない）。各言語は「一筆で線をつなぐ」趣旨の自然な名前：en One Stroke Line／zh 一笔画连线／zh-TW 一筆畫連線／ko 한붓그리기 라인／es Línea de un trazo／fr Ligne d’un seul trait／pt Linha de um traço／de Linie in einem Zug／ru Линия одним росчерком／tr Tek Çizgi／id Garis Satu Goresan／hi एक लकीर／ar بخطٍّ واحد。既存アプリの商標名は使わない。
