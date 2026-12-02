@@ -195,9 +195,9 @@ function Board(el, P, o) {
     el.appendChild(d); nodeEl[v] = d; cellAt[r * Wc + c] = d;
   });
   const nn = (Wc + 1) / 2, no = (Wc - 1) / 2, mn = (Hc + 1) / 2, mo = (Hc - 1) / 2, OR = .62;
-  function fit(w, h) {
+  function fit(w, h, mx) {
     const padF = .42, ux = w / (nn + OR * no + 2 * padF), uy = h / (mn + OR * mo + 2 * padF);
-    const u = Math.max(16, Math.min(o.max || 88, Math.floor(Math.min(ux, uy))));
+    const u = Math.max(16, Math.min(mx || o.max || 88, Math.floor(Math.min(ux, uy))));
     el.style.setProperty('--un', u + 'px'); el.style.setProperty('--uo', Math.round(u * OR) + 'px'); el.style.setProperty('--u', u + 'px');
     el.style.setProperty('--fn', Math.round(u * .54) + 'px'); el.style.setProperty('--fo', Math.round(u * .46) + 'px'); el.style.setProperty('--fm', Math.max(9, Math.round(u * .25)) + 'px'); el.style.setProperty('--bp', Math.round(u * padF) + 'px');
     return u;
@@ -581,15 +581,27 @@ function playTA(ta) { play({ key: 'ta', mode: 'ta', ta, P: ta.list[ta.i], title:
 
 /* the game screen's layout (まいにち数独's layout()): wide screens put the board (a square of --bs) on the left with the bar above it
    and the tools + keypad beside it; small screens stack bar / board / tools / keypad */
+/* the play area (2026-12-02 「画面に占めるゲーム画面の大きさ」): on PC the stage bar, the board and the tools / keypad panel are one
+   block sized from both the window's width and height. gameLayout() finds the room (LAY.aw × LAY.ah for the board, --sw for the
+   panel); the Game's fitBoard() then sizes the board's cells from that room (min of the width and height fits) with a cap that
+   grows with the screen (88–132 px, so a small board does not get giant cells), and writes the board's real size to --bw / --bh:
+   the bar spans the board's width right above it, the panel is exactly as tall as the board and its keys grow with it. */
+const LAY = { aw: 0, ah: 0, cap: 88 };
 function gameLayout() {
   const vw = innerWidth, vh = innerHeight, hh = ($('.top') && $('.top').offsetHeight) || 58;
-  const wideBs = Math.min(vh - hh - 16 - 62, vw - 360 - 24 - 40, 760);
-  const compact = vw < 760 || wideBs < 400;
-  const was = document.body.classList.contains('compact'); document.body.classList.toggle('compact', compact);
+  const kb = matchMedia('(hover:hover)').matches ? 52 : 0;
+  let ah = vh - hh - 32 - 46 - 12 - kb, sw = Math.round(Math.max(300, Math.min(420, ah * .46))), aw = vw - 40 - sw - 28;
+  const compact = vw < 760 || Math.min(ah, aw) < 380;
+  // a tall PC window (taller than ~wide): the panel goes under the board across its width (two rows of keys), not beside it
+  const tall = !compact && vh > vw * .9, sh = Math.round(Math.max(210, Math.min(300, vh * .16)));
+  if (tall) { ah = vh - hh - 32 - 46 - 12 - 14 - sh - kb; aw = vw - 40; }
+  const was = document.body.classList.contains('compact'), wasT = document.body.classList.contains('tallpc'); document.body.classList.toggle('compact', compact); document.body.classList.toggle('tallpc', tall);
   const r = document.documentElement.style;
-  if (compact) { r.removeProperty('--bs'); } else r.setProperty('--bs', Math.max(360, Math.floor(wideBs)) + 'px');
+  LAY.aw = aw; LAY.ah = ah; LAY.cap = Math.round(Math.max(88, Math.min(160, ah * .16)));
+  if (compact) { r.removeProperty('--bs'); r.removeProperty('--bw'); r.removeProperty('--bh'); r.removeProperty('--sw'); r.removeProperty('--sh'); }
+  else { r.setProperty('--bs', Math.max(360, Math.floor(Math.min(ah, aw, 760))) + 'px'); r.setProperty('--sw', sw + 'px'); r.setProperty('--sh', sh + 'px'); }
   r.setProperty('--hh', hh + 'px');
-  return was !== compact;
+  return was !== compact || wasT !== tall;
 }
 function play(o) {
   if (G) G.stop();
@@ -609,7 +621,16 @@ function Game(o) {
   const brd = $('#board'); const BD = Board(brd, P);
   $('#pTitle').textContent = o.title; $('#pSub').textContent = o.sub || '';
   // ---- drawing
-  function fitBoard() { const w = $('#bwrap'), r = w.getBoundingClientRect(); BD.fit(Math.max(120, r.width - 4), Math.max(120, r.height - 4)); }
+  function fitBoard() {
+    if (!document.body.classList.contains('compact')) {   // PC: the board decides the play area's size (see gameLayout)
+      brd.style.minWidth = brd.style.minHeight = ''; BD.fit(LAY.aw, LAY.ah, LAY.cap); const rs = document.documentElement.style;
+      // a small board stops at the cell cap; its sheet of paper still fills most of the room (cells centred on it)
+      const th = Math.min(LAY.ah, Math.max(brd.offsetHeight, Math.round(LAY.ah * .8))), tw = Math.min(LAY.aw, Math.max(brd.offsetWidth, Math.round(th * .92)));
+      brd.style.minHeight = th + 'px'; brd.style.minWidth = tw + 'px';
+      rs.setProperty('--bw', brd.offsetWidth + 'px'); rs.setProperty('--bh', brd.offsetHeight + 'px'); return;
+    }
+    brd.style.minWidth = brd.style.minHeight = ''; const w = $('#bwrap'), r = w.getBoundingClientRect(); BD.fit(Math.max(120, r.width - 4), Math.max(120, r.height - 4));
+  }
   function draw() {
     const es = E.eqState(P, cur), hlEq = new Set(sel != null ? B.eqOf[sel] : []);
     const sv_ = sel != null ? (cur[sel] != null ? cur[sel] : null) : null, slots = slotsOn();

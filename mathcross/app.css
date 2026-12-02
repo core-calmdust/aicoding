@@ -1002,6 +1002,32 @@ html[data-skin=night] .pad.keys .tile.key.fn svg{stroke:#c9d0ff}
 .kbhelp{font-size:11.5px;color:var(--ink3);line-height:1.6;text-align:center}
 body.compact .kbhelp{display:none}
 @media (hover:none){.kbhelp{display:none}}
+/* PC play area (2026-12-02 「画面に占めるゲーム画面の大きさ」): sized by gameLayout()/fitBoard() — the board's real size is --bw × --bh,
+   the bar sits right on top of it at the same width, the panel (--sw wide) is exactly as tall as the board: its tools row and the
+   keypad's four rows share that height, so the keys grow with the board; the keyboard help hangs under the panel. */
+body:not(.compact) .game{grid-template-columns:var(--bw,var(--bs)) var(--sw,360px);grid-template-areas:"bar ." "board side";grid-template-rows:auto var(--bh,var(--bs));gap:12px 28px;padding:16px 20px}
+body:not(.compact) .gbar{width:var(--bw,var(--bs));min-height:46px}
+body:not(.compact) .bwrap{width:var(--bw,var(--bs));height:var(--bh,var(--bs))}
+body:not(.compact) .board{justify-content:center;align-content:center;box-sizing:border-box}
+body:not(.compact) .side{align-self:stretch;height:var(--bh,auto);min-height:0;position:relative;gap:clamp(8px,calc(var(--bh,600px) * .018),14px)}
+body:not(.compact) .tools{flex:none}
+body:not(.compact) .tl{padding:clamp(8px,calc(var(--bh,600px) * .018),14px) 2px;font-size:clamp(12px,calc(var(--bh,600px) * .019),14.5px)}
+body:not(.compact) .tl svg{width:clamp(24px,calc(var(--bh,600px) * .042),34px);height:clamp(24px,calc(var(--bh,600px) * .042),34px)}
+body:not(.compact) .pad.keys{flex:1;min-height:0;grid-template-rows:repeat(4,minmax(0,1fr));gap:clamp(8px,calc(var(--bh,600px) * .016),14px)}
+body:not(.compact) .pad.keys .tile.key{aspect-ratio:auto;height:auto;min-height:0}
+body:not(.compact) .pad.keys .tile.key .n{font-size:clamp(28px,calc(var(--bh,600px) * .056),48px)}
+body:not(.compact) .pad.keys .tile.key.fn svg{width:clamp(26px,calc(var(--bh,600px) * .045),38px);height:clamp(26px,calc(var(--bh,600px) * .045),38px)}
+body:not(.compact) .pad.tiles{flex:1;min-height:0;align-content:start;overflow:auto}
+body:not(.compact) .kbhelp{position:absolute;top:calc(100% + 8px);inset-inline:0;line-height:1.45}
+@media (hover:hover){body:not(.compact) .game{padding-bottom:68px}}
+/* tall PC windows: bar, board, then the panel under the board at its width (tools on the left, the keys in two rows of six) */
+body.tallpc:not(.compact) .game{grid-template-columns:var(--bw,var(--bs));grid-template-areas:"bar" "board" "side";grid-template-rows:auto var(--bh,var(--bs)) var(--sh,240px);gap:12px 0}
+body.tallpc:not(.compact) .side{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,5fr);grid-template-rows:auto minmax(0,1fr);gap:10px 14px;height:var(--sh,240px);width:var(--bw)}
+body.tallpc:not(.compact) .pinfo{grid-column:1/-1}
+body.tallpc:not(.compact) .tools{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);align-self:stretch}
+body.tallpc:not(.compact) .pad.keys{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+body.tallpc:not(.compact) .pad.keys .tile.key .n{font-size:clamp(28px,calc(var(--sh,240px) * .2),46px)}
+body.tallpc:not(.compact) .tl{padding:4px 2px}
 /* zoom buttons sit on the board's corner (PC: on hover) */
 .zoomc{top:auto;bottom:10px;inset-inline-end:10px}
 .zoomc button{width:34px;height:34px;border:0;border-radius:10px;background:var(--chip);box-shadow:var(--chipsh)}
