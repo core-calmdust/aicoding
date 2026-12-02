@@ -3547,6 +3547,7 @@
     br.classList.add('noem'); fitWM(b, sm);
     for (let i = 0; i < 12 && over(); i++) { b.style.fontSize = parseFloat(getComputedStyle(b).fontSize) * .96 + 'px'; if (sm && sm.scrollWidth > sm.clientWidth) sm.style.fontSize = parseFloat(getComputedStyle(sm).fontSize) * .96 + 'px'; }
   };
+  let fbRaf = 0; const fitBrandSoon = () => { cancelAnimationFrame(fbRaf); fbRaf = requestAnimationFrame(() => { fbRaf = 0; fitBrand(); }); };
   if (document.fonts) document.fonts.ready.then(() => fitBrand()); addEventListener('resize', () => fitBrand());
   // Chinese face (see index.html html[lang^=zh]): the stylesheet is added the first time Chinese is picked (Google Fonts slices it by unicode-range)
   // (2026-12-01) Hindi and Arabic the same way (index.html adds theirs at once when the page opens in that language)
@@ -3565,7 +3566,7 @@
     if (lang === 'ja') $('wm').innerHTML = [...title].map(c => `<span>${esc(c)}</span>`).join('');
     { const KW = {"en": ["WORLD", "Board Game Atlas"], "es": ["ATLAS MUNDIAL", "Juegos de Mesa"], "fr": ["ATLAS MONDIAL", "Jeux de société"], "pt": ["ATLAS MUNDIAL", "Jogos de Tabuleiro"], "de": ["WELT", "Brettspiel-Atlas"], "id": ["ATLAS DUNIA", "Permainan Papan"], "tr": ["DÜNYA ATLASI", "Masa Oyunları"]}[lang]; if (KW) $('wm').innerHTML = `<i class="wk">${esc(KW[0])}</i>` + [...KW[1]].map(c => `<span>${esc(c)}</span>`).join(''); }   // Latin languages: a small ruled kicker over the shorter main title
     $('wmSub').textContent = t('sub');
-    fitBrand();
+    fitBrandSoon();   // (2026-12-03 perf: measured in the next frame, after the page is redrawn in the new language — one layout, not one per measurer)
     document.title = title + ' — ' + (lang === 'en' ? '世界のボドゲ大百科' : 'World Board Game Atlas');
     $('langSel').value = lang; $('langCode').textContent = lang === 'zh-TW' ? 'TW' : lang.toUpperCase();
     $('homeBtn').setAttribute('aria-label', t('tab.home')); $('footBack').textContent = t('back');

@@ -363,8 +363,8 @@
 .mscell .cn{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:900;color:#a07a48;white-space:nowrap}
 .mscell .cn i{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;background:#ffc928;color:#8a5a00;font-size:9px;font-style:normal}
 .mscell .cn em{font-style:normal;color:#b9a988;margin-right:2px}
-.mscell.can{border-color:#ffb21e;background:#fff7dc;box-shadow:0 3px 0 #f0c25a;cursor:pointer;animation:msGlow 1.6s ease-in-out infinite}.mscell.can .cn{color:#d17c00}
-@keyframes msGlow{0%,100%{box-shadow:0 3px 0 #f0c25a,0 0 0 0 rgba(255,178,30,.5)}50%{box-shadow:0 3px 0 #f0c25a,0 0 0 6px rgba(255,178,30,0)}}
+.mscell.can{border-color:#ffb21e;background:#fff7dc;box-shadow:0 3px 0 #f0c25a;cursor:pointer}/* (2026-12-03 perf) the breathing halo: a layer behind the cell that grows and fades (transform / opacity, on the compositor) — a box-shadow animation repainted every frame */.msgrid{isolation:isolate}.mscell.can::before{content:'';position:absolute;inset:-7px;border-radius:23px;background:rgba(255,178,30,.5);z-index:-1;pointer-events:none;transform:scale(.85);will-change:transform,opacity;animation:msGlow 1.6s ease-in-out infinite}.mscell.can .cn{color:#d17c00}
+@keyframes msGlow{0%,100%{transform:scale(.85);opacity:1}50%{transform:scale(1);opacity:0}}
 .mscell.got{background:#f2fbf6;border-color:#bfe8d2;box-shadow:0 3px 0 #bfe8d2}.mscell.got::after{content:'✓';position:absolute;inset:0;display:grid;place-items:center;font-size:52px;font-weight:900;color:rgba(30,163,108,.28);transform:rotate(-12deg)}
 .mscell.bg{animation:msBg .7s cubic-bezier(.3,1.5,.5,1) both}
 @keyframes msBg{0%{transform:scale(1)}40%{transform:scale(1.1);background:#fff3a8;border-color:#ffb21e;box-shadow:0 0 0 4px rgba(255,190,40,.55),0 0 22px 6px rgba(255,190,40,.6)}100%{transform:scale(1)}}
