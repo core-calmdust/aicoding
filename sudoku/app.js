@@ -474,12 +474,29 @@ function route() {
   if (p[0] === 'v' && PV && vset(+p[1] - 1)) return openVset(+p[1] - 1);
   openHome();
 }
+// the screens' hashes as visited, oldest first: a ← that goes to the screen before is history.back(), not one more entry — more entries
+// had the browser's back (iOS swipe, Android back) walk forward again through the game and the list just left
+// (2026-12-02 ユーザー「戻るボタンを押しても再度…に戻ってしまう（さらにもう一度クリックすると戻る）」)
+const curH = () => location.hash.replace(/^#/, '');
+const hStack = [curH()];
+let hRepl = false;
+addEventListener('hashchange', () => { const h = curH(); if (hRepl) { hRepl = false; hStack[hStack.length - 1] = h; } else if (hStack.length > 1 && hStack[hStack.length - 2] === h) hStack.pop(); else if (hStack[hStack.length - 1] !== h) hStack.push(h); });
 function go(h) {
   if (history.state && history.state.modal) {
     $$('.modal.on').forEach(m => m.classList.remove('on'));
-    history.replaceState(null, '', '#' + h); route(); return;
+    history.replaceState(null, '', '#' + h); hStack[hStack.length - 1] = h; route(); return;
   }
-  if (location.hash === '#' + h || (!h && !location.hash)) route(); else location.hash = h;
+  if (curH() === h) { route(); return; }
+  if (hStack.length > 1 && hStack[hStack.length - 2] === h && !(history.state && (history.state.tab || history.state.modal))) { history.back(); return; }
+  location.hash = h;
+}
+// a ← button: the screen before if that is where it goes, else this screen's entry becomes the parent (a game opened from home: its ← goes
+// to the stage list, and the browser's back from there to home, not into the game again)
+function goUp(h) {
+  if (curH() === h) { route(); return; }
+  if (history.state && (history.state.tab || history.state.modal)) { go(h); return; }
+  if (hStack.length > 1 && hStack[hStack.length - 2] === h) { history.back(); return; }
+  hRepl = true; location.replace('#' + h);
 }
 /* back to the home screen on a given tab (speed screens go to the すぴーど tab inside まいにち数独) */
 // speed screens pass 'daily' | 'col' | 'mix'; in まいにち数独 the course book / mix also switch the game selector to すぴーど
@@ -766,7 +783,7 @@ function openTheme(ci, stage) {
     const toMap = () => { SFX.tap(); go('t/' + (ci + 1) + '/m'); };
     $('#stGo').onclick = toMap; if ($('#stMap')) $('#stMap').onclick = toMap; $('#tlBan').onclick = toMap;
     const hb = $('#stHb'); if (hb) hb.onclick = () => { if (DB.set.homeBg === key) return; setHomeBg(key); hb.classList.add('on'); hb.textContent = t('hb.on'); };
-    $('#tlBack').onclick = () => go('');
+    $('#tlBack').onclick = () => goUp('');
     return;
   }
   // stage 2: map, scrolled to the current position
@@ -774,7 +791,7 @@ function openTheme(ci, stage) {
   $('#tlIntro').innerHTML = '';
   $('#tlBody').innerHTML = `<div class="mapwrap"><div class="map" id="map"></div></div>${legend}${st.k >= 0 ? `<div class="mapgo"><button class="btn xl" id="mapPlay"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>${esc(t('st.play', { n: st.k + 1 }))}</button></div>` : ''}`;
   const mp = $('#mapPlay'); if (mp) mp.onclick = () => { SFX.tap(); go(cRoute(ci, st.k)); };
-  $('#tlBack').onclick = () => go('t/' + (ci + 1));
+  $('#tlBack').onclick = () => goUp('t/' + (ci + 1));
   drawMap(ci, true, st.k);
 }
 /* intro start button: はじめる / つづきから */
@@ -897,7 +914,7 @@ let curVset = 0;
 function openVset(si) {
   $('#theme').classList.remove('ovw');
   curVset = si; show('theme');
-  $('#tlBack').onclick = () => go('');
+  $('#tlBack').onclick = () => goUp('');
   setScene('wonder', '', 'wonder');
   const s = vset(si), L = vsetLen(si), n = vsetCleared(si);
   $('#tlName').textContent = t('vt.' + s.type);
@@ -2179,7 +2196,7 @@ $('#tHint').onclick = onHint;
 { const tc = $('#tCheck'); if (tc) tc.onclick = () => { SFX.tap(); checkAnswers(false); }; }
 $('#gTime').onclick = () => setPaused(!paused);
 $('#gResume').onclick = () => setPaused(false);
-$('#gBack').onclick = () => { if (G && G.kind === 'c') go('t/' + (cOf(G.ti, G.pi) + 1) + '/m'); else if (G && G.kind === 'x') go('v/' + (G.si + 1)); else go(''); };
+$('#gBack').onclick = () => { if (G && G.kind === 'c') goUp('t/' + (cOf(G.ti, G.pi) + 1) + '/m'); else if (G && G.kind === 'x') goUp('v/' + (G.si + 1)); else goUp(''); };
 $$('#htabs > button').forEach(b => b.onclick = () => { SFX.tap(); setHomeTab(b.dataset.p); scrollTo({ top: 0 }); $('#home').scrollTop = 0; tabNav(); });
 /* back swipe / browser back on a home tab other than デイリー: back to デイリー first (one spare history entry while on another tab;
    pushed right on the tap so the browser doesn't skip it). Games, lists and dialogs already step back through the hash / modal history. */

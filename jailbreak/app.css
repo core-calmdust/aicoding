@@ -853,3 +853,9 @@ body.phnav .dlb .btn.rkb .rkl { font-size: 11.5px; }
   body.phnav .dlb .btn.rkb .rkl { font-size: 11px; }
 }
 @media (max-width: 380px) { body.phnav .dlb .btn { font-size: 12px; padding: 4px 3px; } body.phnav .dlb .btn.rkb .rkl { font-size: 10.5px; } }
+/* logo title in scripts Dela Gothic One lacks: a heavy font of that script, and the outline drawn behind the fill so thin strokes keep their orange */
+html[lang=ko] .lg1, html[lang=zh] .lg1, html[lang=hi] .lg1, html[lang=ar] .lg1 { paint-order: stroke fill; -webkit-text-stroke-width: 3px; letter-spacing: .01em; }
+html[lang=ko] .lg1 { font-family: 'Black Han Sans', var(--disp); font-weight: 400; }
+html[lang=zh] .lg1 { font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif; font-weight: 900; }
+html[lang=hi] .lg1 { font-family: 'Noto Sans Devanagari', sans-serif; font-weight: 700; line-height: 1.15; }
+html[lang=ar] .lg1 { font-family: 'Noto Sans Arabic', sans-serif; font-weight: 700; line-height: 1.2; }

@@ -1511,3 +1511,6 @@ body[data-screen="play"] #app{padding-bottom:0}
   .dbox #dCal{border-inline-start:0;border-top:2px dashed var(--mute);margin-top:18px;padding-top:18px}
   .dbox #dCal>*{max-width:440px;margin-inline:auto}
 }
+/* narrow phones: the swiss / wa / mid logo keeps its 30px skin size and ran under the top icons; shrink it with the other skins */
+@media (max-width:400px){body:is([data-skin="swiss"],[data-skin="wa"],[data-skin="mid"]) .lg1{font-size:24px}body:is([data-skin="swiss"],[data-skin="wa"],[data-skin="mid"]) .lg2{font-size:19px}}
+@media (max-width:350px){body:is([data-skin="swiss"],[data-skin="wa"],[data-skin="mid"]) .lg1{font-size:21px}body:is([data-skin="swiss"],[data-skin="wa"],[data-skin="mid"]) .lg2{font-size:17px;padding-left:6px;padding-right:6px}}
