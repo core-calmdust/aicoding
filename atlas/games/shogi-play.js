@@ -112,6 +112,7 @@
 .sghs .op .c{transform:none}
 .sghs button.c{cursor:pointer}.sghs button.c.on{background:#bdf0d2;border-color:#2fa864;box-shadow:0 2px 0 #1f7a46}
 .sghs .c i{position:absolute;right:-6px;top:-6px;min-width:17px;height:17px;border-radius:9px;background:#2a1a0e;color:#fff;font:800 11px/17px system-ui,sans-serif;font-style:normal;text-align:center;padding:0 3px}
+@media (max-width:819px){.sghs .lb{font-size:12px;padding:6px 10px}.sghs .c{min-width:40px;height:40px;padding:0 5px;border-radius:11px;box-shadow:0 3px 0 #8a6232;font-size:23px}.sghs button.c.on{box-shadow:0 3px 0 #1f7a46}.sghs .c i{right:-7px;top:-7px;min-width:20px;height:20px;border-radius:10px;font-size:12px;line-height:20px}}   /* (2026-12-02 ユーザー「スマホの詰将棋持ち駒アイコン、もう少し大きくて良い」) phones: 30 → 40 px, still inside the band at the top */
 @media (min-width:820px){.sghs{top:calc(16px + var(--sat,env(safe-area-inset-top)));gap:14px}.sghs .r{gap:12px}.sghs .lb{font-size:19px;padding:10px 16px;margin-inline-end:6px}
 .sghs .c{min-width:78px;height:86px;padding:0 8px;border-radius:18px;border-width:3px;box-shadow:0 5px 0 #8a6232;font-size:48px}
 .sghs .c i{right:-11px;top:-11px;min-width:32px;height:32px;border-radius:16px;font-size:18px;line-height:32px}}   /* PC: big enough to read at a glance (2026-11-12; larger again the same day) */
