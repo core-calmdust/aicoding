@@ -1940,7 +1940,8 @@ function loadWeights() { return weightsP || (weightsP = (async () => {
   return weights;
 })()); }
 // (also not on a mobile network, 2026-12-01: there the first move of the AI reads them, with a note — wl.note)
-{ const nc = navigator.connection, go = () => (window.requestIdleCallback ? requestIdleCallback(() => loadWeights(), { timeout: 2000 }) : setTimeout(loadWeights, 300));
+// (2026-12-02, memory) not after an open of the 3D page that failed on a phone (the reversi-open3d mark below): then the first move of the AI reads them
+{ const nc = navigator.connection, go = () => (window.RV_OPEN_FAILS ? 0 : window.requestIdleCallback ? requestIdleCallback(() => loadWeights(), { timeout: 2000 }) : setTimeout(loadWeights, 300));
   if (!(nc && (nc.saveData || nc.type === 'cellular' || /(^|-)2g|3g/.test(nc.effectiveType || '')))) { if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true }); } }
 
 let book = null;
@@ -1954,7 +1955,7 @@ function makeWorker(onmsg) {
   const post = w.postMessage.bind(w);
   let held = weightsDone ? null : [];
   w.postMessage = m => { if (held && m && m.type !== 'book') { held.push(m); loadWeights(); } else post(m); };
-  onWeights(wt => { if (wt) post(wMsg(wt)); const q = held; held = null; if (q) q.forEach(m => post(m)); });   // (one argument each: forEach would pass the index as the transfer list, and the message was dropped)
+  onWeights(wt => { if (wt) { const m = wMsg(wt); post(m, [m.gz || m.buffer]); } const q = held; held = null; if (q) q.forEach(m => post(m)); });   // (one argument each: forEach would pass the index as the transfer list, and the message was dropped)   // (the copy is handed over, not copied once more)
   if (book) w.postMessage({ type: 'book', book }); else bookReady.then(b => { if (b) w.postMessage({ type: 'book', book: b }); });
   return w;
 }
@@ -5996,6 +5997,20 @@ accRender();
 <script>
 (function () {
   if (!/[?&]skin=atlas\b/.test(location.search)) return;
+  // (2026-12-02) phones: an open that the browser cut off (out of memory: iPhone's own reload, then 「このページを開けません」)
+  // is noticed on the next load — a mark set now is still there, taken off once the page has stood a while or is left
+  // normally. One such failure: the light 3D (atlas-lite2, table3d.js: 1× pixels, small shadows and pictures; the AI's
+  // weights wait for the first move); two in a row: the 2D page. (window.RV_OPEN_FAILS: read by the engine loader below)
+  if (!matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const K = 'reversi-open3d'; let fails = 0;
+    try { const v = JSON.parse(localStorage.getItem(K) || 'null'); if (v && Date.now() - v.t < 120000) fails = v.n || 0; } catch (e) {}
+    window.RV_OPEN_FAILS = fails;
+    if (fails >= 2) { try { localStorage.removeItem(K); } catch (e) {} document.documentElement.classList.remove('atlas-skin'); if (window.AtlasLoading) AtlasLoading.hide(); return; }   // (= the 2D page, as when 3D cannot start: .catch below)
+    try { localStorage.setItem(K, JSON.stringify({ t: Date.now(), n: fails + 1 })); if (fails) localStorage.setItem('atlas-lite2', String(Date.now())); } catch (e) {}
+    const ok = () => { try { localStorage.removeItem(K); } catch (e) {} };
+    addEventListener('pagehide', ok);
+    setTimeout(ok, 15000);
+  }
   document.documentElement.classList.add('atlas-skin');
   const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '../atlas/skin/skin.css?v=102sk'; document.head.appendChild(css);
   const f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=RocknRoll+One&family=Zen+Maru+Gothic:wght@500;700;900&family=Fredoka:wght@600;700&display=swap'; document.head.appendChild(f);
