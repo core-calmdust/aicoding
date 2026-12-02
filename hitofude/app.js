@@ -620,7 +620,7 @@ let timerI = 0;
 function ensureBoard() {
   if (board) return board;
   board = HB.create($('#board'), {
-    theme: DB.theme, sound: SND, haptics: () => DB.vib,
+    theme: DB.theme, sound: SND, haptics: () => DB.vib, hq: hqOn,
     // the theme label over the board's top-left: its bottom edge + room for a node's glow (the figure stays below it)
     topGap: () => { const e = $('#pPal'); return e && e.childElementCount && e.offsetHeight ? e.offsetTop + e.offsetHeight + 22 : 0; },
     onStart: () => { if (G && !G.running && !G.done) startTimer(); hideTip(); },
@@ -898,18 +898,21 @@ function langPick(onPick) {
 }
 function closeLangPick() { const w = $('#lpk'); if (w) w.remove(); }
 const isPhone = () => matchMedia('(hover: none) and (pointer: coarse)').matches;
+// 高画質モード (2026-12-03): smoother light on the board; on by default on a PC, off on a phone (lighter there), a switch in the settings
+function hqOn() { return DB.hq != null ? !!DB.hq : !matchMedia('(hover: none) and (pointer: coarse)').matches; }
 function openSettings() {
   const sw = (k, on) => `<button class="sw${on ? ' on' : ''}" data-k="${k}" role="switch" aria-checked="${on}"><i></i></button>`;
   openModal(`<h3>${esc(t('s.title'))}</h3>
     ${M && M.hasSkins ? `<div class="srow"><span>${esc(M.hsT('title'))}</span><button type="button" class="btn ghost sm" id="sSkin">${esc(M.hsT('pick'))}</button></div>` : ''}
     ${isPhone() ? '' : `<div class="srow"><span>${esc(t('s.sound'))}</span>${sw('snd', DB.snd)}</div>`}
     <div class="srow"><span>${esc(t('s.vib'))}</span>${sw('vib', DB.vib)}</div>
+    <div class="srow"><span>${esc(t('s.hq'))}</span>${sw('hq', hqOn())}</div>
     <div class="srow"><span>${esc(t('s.auto'))}</span>${sw('auto', DB.auto)}</div>
     <div class="srow"><span>${esc(t('s.name'))}</span><input id="sName" maxlength="12" value="${esc(DB.name)}" placeholder="${esc(t('s.nameph'))}"></div>
     <button type="button" class="srow lrow" id="sLang" aria-haspopup="dialog"><span>${esc(t('s.lang'))}</span><span class="lval"><b lang="${LANG}">${LNAME[LANG]}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
     <div class="mact"><button class="btn go" id="sClose">${esc(t('close'))}</button></div>`, 'set');
   if ($('#sSkin')) $('#sSkin').onclick = () => M.openSkinPicker();
-  $$('.sw').forEach(b => { b.onclick = () => { const k = b.dataset.k; DB[k] = !DB[k]; save(); b.classList.toggle('on', DB[k]); b.setAttribute('aria-checked', DB[k]); if (k === 'snd') { SND.on = DB.snd; try { localStorage.setItem('atlas-sfx', DB.snd ? '1' : '0'); } catch (e) {} } if (k === 'vib' && DB.vib && navigator.vibrate) navigator.vibrate(12); }; });
+  $$('.sw').forEach(b => { b.onclick = () => { const k = b.dataset.k; DB[k] = k === 'hq' ? !hqOn() : !DB[k]; save(); if (k === 'hq' && board) board.resize(); b.classList.toggle('on', DB[k]); b.setAttribute('aria-checked', DB[k]); if (k === 'snd') { SND.on = DB.snd; try { localStorage.setItem('atlas-sfx', DB.snd ? '1' : '0'); } catch (e) {} } if (k === 'vib' && DB.vib && navigator.vibrate) navigator.vibrate(12); }; });
   $('#sLang').onclick = () => langPick(l => { LANG = l; try { localStorage.setItem('aicoding-lang', LANG); } catch (e) {} applyLang(); openSettings(); if (document.body.dataset.screen === 'home') renderHome(); else if (document.body.dataset.screen === 'level') { if (typeof curLevel === 'string') openVSet(curLevel.slice(2)); else openLevel(curLevel); } });
   const nm = $('#sName'); nm.onchange = () => { DB.name = nm.value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); save(); pushStars(); };
   $('#sClose').onclick = () => { nm.onchange(); closeModal(); };

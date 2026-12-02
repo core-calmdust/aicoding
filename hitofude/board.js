@@ -150,7 +150,14 @@ function create(cv, opts = {}) {
   function shownP(t) { if (!inkA) return inkP; const a = clamp((t - inkA.t0) / inkA.dur, 0, 1); inkP = inkA.p0 + (inkA.p1 - inkA.p0) * ease.out3(a); if (a >= 1) inkA = null; return inkP; }
   // every stroke style of a line colour, made once per colour (the whole line shares one set, so a frame builds at most one)
   const HALO = [[5.2, .02], [4.3, .025], [3.5, .03], [2.8, .04], [2.2, .05], [1.7, .07]];   // the line's halos: width (× the tube), light
-  const styleOf = c => { const wh = mix(c, [255, 255, 255], .55); return { col: c, ink: rgb(c), sh: rgb(edgeOf(c), .2), rim: rgb(c, .1), rimW: rgb(c, .18), glow: rgb(c, .26), glow2: rgb(c, .09), hl: rgb(wh, .5), spec: 'rgba(255,255,255,.62)', edge: rgb(edgeOf(c)), core: rgb(mix(c, [255, 255, 255], .72)), neon: rgb(c, .13), neon2: rgb(c, .065), neon3: rgb(c, .04), halo: HALO.map(h => rgb(c, h[1])) }; };
+  /* 高画質モード (2026-12-03 ユーザー「PC版はもっと滑らかなブラー感」「スマホもオプションで高画質モード…ON/OFF」; on by default on a PC,
+     off on a phone, a switch in the settings): the same light in fourteen finer steps along a smooth fall-off (no band to see even on
+     a big PC board, where each of the six steps is several pixels wide), finer steps round a lit point, and a sharper, wider bloom.
+     Steps (half-width d in tubes): the light holds .235 to d .85, then falls as e^(-1.5·(d-.85)) and fades out by d 3. */
+  const steps = (n, d0, d1, top, k) => { const I = d => d <= d0 ? top : d >= d1 ? 0 : top * Math.exp(-k * (d - d0)) * (1 - ((d - d0) / (d1 - d0)) ** 3), r = [];
+    for (let i = n - 1; i >= 0; i--) { const a = d0 + (d1 - d0) * i / n, b = d0 + (d1 - d0) * (i + 1) / n; r.push([b * 2, I(a) - I(b)]); } return r; };
+  const HALO_Q = steps(14, .85, 3, .235, 1.5), hq = () => !!(opts.hq && opts.hq());
+  const styleOf = c => { const wh = mix(c, [255, 255, 255], .55); return { col: c, ink: rgb(c), sh: rgb(edgeOf(c), .2), rim: rgb(c, .1), rimW: rgb(c, .18), glow: rgb(c, .26), glow2: rgb(c, .09), hl: rgb(wh, .5), spec: 'rgba(255,255,255,.62)', edge: rgb(edgeOf(c)), core: rgb(mix(c, [255, 255, 255], .72)), neon: rgb(c, .13), neon2: rgb(c, .065), neon3: rgb(c, .04), halo: HALO.map(h => rgb(c, h[1])), haloQ: HALO_Q.map(h => rgb(c, +h[1].toFixed(4))) }; };
   setColors();
   let P = null, st = null;
   let BB = [0, 0, 1, 1];   // the figure's box on screen (the clear's glint runs across it)
@@ -279,12 +286,11 @@ function create(cv, opts = {}) {
      drawn lines, wide and in the ink's colour, on a small canvas (a quarter of the board's size each way: 1/64 of the ink layer's
      memory at 2× — about 60 KB on a phone), stretched over the board and blurred by the browser (CSS filter), added onto the dark
      glass (screen). Repainted with the ink layer only (a line settles or comes off, the colour moves on), never per frame. */
-  const BS = .25;
-  let bEl = null, bBlur = '';
+  let BS = .25, bEl = null, bBlur = '';   // 高画質: half the board's size each way (1/16 of the ink layer: sharper light, still small)
   if (!opts.mini && iEl) { bEl = document.createElement('canvas'); bEl.className = 'hb-layer hb-bloom'; bEl.setAttribute('aria-hidden', 'true'); cv.parentElement.insertBefore(bEl, iEl); }
   function placeLayers() {
     if (!gEl) return;
-    if (bEl) { const bw = Math.max(1, Math.ceil(cv.offsetWidth * BS)), bh = Math.max(1, Math.ceil(cv.offsetHeight * BS));
+    if (bEl) { BS = hq() ? .5 : .25; const bw = Math.max(1, Math.ceil(cv.offsetWidth * BS)), bh = Math.max(1, Math.ceil(cv.offsetHeight * BS));
       bEl.style.cssText = `position:absolute;pointer-events:none;display:block;margin:0;left:${cv.offsetLeft}px;top:${cv.offsetTop}px;width:${cv.offsetWidth}px;height:${cv.offsetHeight}px;mix-blend-mode:screen;opacity:.9`;
       bBlur = ''; if (bEl.width !== bw || bEl.height !== bh) { bEl.width = bw; bEl.height = bh; } }
     const css = `left:${cv.offsetLeft}px;top:${cv.offsetTop}px;width:${cv.offsetWidth}px;height:${cv.offsetHeight}px;border-radius:${getComputedStyle(cv).borderRadius}`;
@@ -633,9 +639,10 @@ function create(cv, opts = {}) {
     if (!bEl) return; const g = bEl.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, bEl.width, bEl.height);
     if (!T.dark || !P || !st.path.length) return;
     // the blur grows with the line (thin lines on a phone, thick on a big PC board)
-    const bl = Math.round(clamp(LW * 1.8, 8, 24)) + 'px'; if (bl !== bBlur) { bBlur = bl; bEl.style.filter = `blur(${bl})`; }
+    const bl = Math.round(hq() ? clamp(LW * 2.2, 10, 30) : clamp(LW * 1.8, 8, 24)) + 'px'; if (bl !== bBlur) { bBlur = bl; bEl.style.filter = `blur(${bl})`; }
     const p = new Path2D(); st.path.forEach(m => { if (!m.ink) addPts(p, geo[m.e].lanes[m.pass - 1].pts); if (m.e2 != null) addPts(p, geo[m.e2].lanes[m.pass2 - 1].pts); });
     g.setTransform(BS, 0, 0, BS, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round'; g.globalCompositeOperation = 'lighter';
+    if (hq()) { g.strokeStyle = rgb(col, .12); g.lineWidth = LW * 11; g.stroke(p); }   // 高画質: a wide, faint aura round the whole figure
     g.strokeStyle = rgb(col, .28); g.lineWidth = LW * 6; g.stroke(p);
     g.strokeStyle = rgb(col, .5); g.lineWidth = LW * 2.6; g.stroke(p);
   }
@@ -654,7 +661,8 @@ function create(cv, opts = {}) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       // (2026-12-02 ユーザー「ボカシをブラーっぽく境界ないように」) six halos in small steps instead of three, so the light fades without a
       // visible edge (the same total light: .235 at the tube); the blurred bloom under the settled ink smooths what is left
-      for (let i = 0; i < HALO.length; i++) { ctx.strokeStyle = S.halo[i]; ctx.lineWidth = w * HALO[i][0]; ctx.stroke(path); }
+      const H = hq() ? HALO_Q : HALO, HC = hq() ? S.haloQ : S.halo;
+      for (let i = 0; i < H.length; i++) { ctx.strokeStyle = HC[i]; ctx.lineWidth = w * H[i][0]; ctx.stroke(path); }
       ctx.restore();
       ctx.strokeStyle = S.ink; ctx.lineWidth = w * .86; ctx.stroke(path);
       if (wet > 0) { ctx.strokeStyle = `rgba(255,255,255,${.3 * wet})`; ctx.stroke(path); }
@@ -668,8 +676,9 @@ function create(cv, opts = {}) {
   // a neon point: a ring of light round a dark centre while the line has not reached it; once reached, lit through (a soft halo, the
   // ring and a white-hot centre). Plain arcs, no gradient (cheap enough to repaint with every point on a frame)
   const DOTH = [[2.4, .035], [2, .045], [1.65, .06], [1.35, .075], [1.12, .05]];   // a lit point's halo in small steps (no visible edge)
+  const DOTH_Q = steps(9, .5, 1.3, .265, 1.6).map(([w, a]) => [w, +a.toFixed(4)]);   // 高画質: finer steps (radius × r, light)
   function neonDot(x, y, r, col, lit) {
-    if (lit) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (const [k, a] of DOTH) { ctx.beginPath(); ctx.arc(x, y, r * k, 0, 7); ctx.fillStyle = rgb(col, a); ctx.fill(); } ctx.restore(); }
+    if (lit) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (const [k, a] of (hq() ? DOTH_Q : DOTH)) { ctx.beginPath(); ctx.arc(x, y, r * k, 0, 7); ctx.fillStyle = rgb(col, a); ctx.fill(); } ctx.restore(); }
     ctx.beginPath(); ctx.arc(x, y, r * .98, 0, 7); ctx.fillStyle = lit ? rgb(col) : rgb(C.bg); ctx.fill();
     ctx.lineWidth = r * .34; ctx.strokeStyle = rgb(col, lit ? 1 : .8); ctx.stroke();
     ctx.beginPath(); ctx.arc(x, y, r * (lit ? .46 : .26), 0, 7); ctx.fillStyle = lit ? rgb(mix(col, [255, 255, 255], .78)) : rgb(col, .5); ctx.fill();
