@@ -282,7 +282,10 @@
       anim(620, q => { U().place(k, q); const e = q * q * (3 - 2 * q); yaw = y0 + (yawTo - y0) * e; g.rotation.y = yaw; }, () => { frame(); refreshMarks(); paintMap(true); if (o.onView) o.onView(); });
       later(frame, 30); paintCtl();
     }
-    function turnTo(y1, dur) { const y0 = yaw; anim(dur || 380, q => { yaw = y0 + (y1 - y0) * ease(q); g.rotation.y = yaw; }, () => { frame(); paintMap(true); }); }
+    // (2026-12-02 ユーザー「回して様子見するとガクガクとカメラの位置が変わったりする」) a turn keeps the camera where it is: before, the end
+    // of every turn framed the board again (frame(): its width depends on the angle) and measured it a few times, so the camera
+    // zoomed out in steps 1–4 s after the finger was lifted
+    function turnTo(y1, dur) { const y0 = yaw; anim(dur || 380, q => { yaw = y0 + (y1 - y0) * ease(q); g.rotation.y = yaw; }, () => { paintMap(true); kick(200); }); }
     function turn(d) {
       if (kindNow() !== 'stack') { setView('tower'); return; }
       SFX.tap(); turnTo(snapYaw(yaw + d * Q4));
