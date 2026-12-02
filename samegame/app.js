@@ -652,6 +652,8 @@ const WORDS_BY = {
 };
 const WORDS_POP = [[13, 'WHAAM!'], [9, 'BAM!'], [6, 'POW!'], [4, 'ZAP!'], [0, 'POP!']];
 const WORDS = WORDS_POP.slice();
+/* skin names: break opportunities at word joints, so on phones (2 columns, keep-all) 「ミッド／センチュリー」 never splits mid-word */
+const skinLbl = k => esc(t('skin.' + k)).replace(/・/g, '・<wbr>').replace(/([\u30a0-\u30ff])([A-Za-z])/g, '$1<wbr>$2').replace('ミッドセンチュリー', 'ミッド<wbr>センチュリー');
 function setWords() { const w = WORDS_BY[document.body.dataset.skin] || WORDS_POP; WORDS.splice(0, WORDS.length, ...w); }
 function play(x, y) {
   const v = G.board[x][y], ty = E.typ(v);
@@ -1186,7 +1188,7 @@ async function openRank(tab = 'p') {
 function openSettings() {
   const sw = (k, l) => `<label class="sw"><span>${esc(t(l))}</span><input type="checkbox" data-k="${k}" ${DB.set[k] ? 'checked' : ''}><i></i></label>`;
   const cur = document.body.dataset.skin;
-  const skinPick = `<h3 class="mh3">${esc(t('set.skin'))}</h3><div class="skins">${SKINS.map(k => `<button class="skin ${k === cur ? 'on' : ''}" data-skin="${k}"><span class="sw4" data-s="${k}"><i></i><i></i><i></i><i></i></span><b>${esc(t('skin.' + k))}</b></button>`).join('')}</div>`;
+  const skinPick = `<h3 class="mh3">${esc(t('set.skin'))}</h3><div class="skins">${SKINS.map(k => `<button class="skin ${k === cur ? 'on' : ''}" data-skin="${k}"><span class="sw4" data-s="${k}"><i></i><i></i><i></i><i></i></span><b>${skinLbl(k)}</b></button>`).join('')}</div>`;
   const body = modal(`<h2 class="mh">${esc(t('set.title'))}</h2>${sw('snd', 'set.snd')}<div class="sw lrow"><span>${esc(t('set.lang'))}</span><span id="langSlot"></span></div>${skinPick}${sw('anim', 'set.anim')}${sw('emb', 'set.emb')}${syncSection()}
     <div class="mbtns"><button class="btn" id="setTut">${esc(t('set.tut'))}</button><button class="btn" id="setReset">${esc(t('set.reset'))}</button></div>`);
   { const slot = $('#langSlot'), ls = $('#langSel'); if (slot && ls) { ls.value = lang; slot.append(ls.closest('.lsel') || ls); } }

@@ -7,6 +7,12 @@ const SE = window.SpeedEngine;
 let C = null, DATA = null;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+/* Japanese card names: <wbr> where the script changes (ひらがな／カタカナ／漢字, but not 漢字→送りがな) and after 、・,
+   so on phones (keep-all) a two-line name breaks between words: 「みえない／トリオ」, not 「みえな／いトリオ」 */
+const jwbr = s => { let out = '', prev = ''; for (const ch of s) { const c = ch.codePointAt(0);
+  const k = ch === 'ー' ? prev : c >= 0x3041 && c <= 0x309f ? 'h' : c >= 0x30a1 && c <= 0x30fa || c >= 0x30fd && c <= 0x30ff ? 'k' : c >= 0x4e00 && c <= 0x9fff ? 'c' : '';
+  if (prev && k && k !== prev && !(prev === 'c' && k === 'h') && !out.endsWith('>')) out += '<wbr>';
+  out += ch; if (ch === '、' || ch === '・') { out += '<wbr>'; prev = ''; } else prev = k; } return out; };
 const t = (k, p) => C.t(k, p);
 const DK = [30, 60, 90];                              // bronze / silver / gold slots (real seconds: dsec)
 const dsec = (d, ds) => SE.dsec(ds || C.today(), d);
@@ -280,7 +286,7 @@ function colCard(kind) {
     h += `<div class="stier" id="stier${tr}" data-sg="${tr}" style="--tc:${TIERCOL[tr]}"><div class="sth"><b>${esc(t('sp.tier.' + tr))}</b><small>${esc(t('sp.tier.' + tr + '.d'))}</small>${open ? `<em>${tierClears(tr)}/${tierLen(tr)}</em>` : `<em class="lk">${LOCK}${esc(t('sp.tier.lock', { t: t('sp.tier.' + (tr - 1)), n: need }))}</em>`}</div><div class="themes scats">`;
     for (const ci of tierCats(tr)) {
       const n = catClears(ci), c = DATA.cats[ci];
-      h += `<button class="tcard scard ${n === catLen(ci) ? 'full' : ''} ${open ? '' : 'locked'}" data-sc="${ci}">${catPic(ci)}<span class="crown">${C.CROWN}</span><div class="tx"><span class="nm">${esc(cname(ci))}</span><span class="lv">${c.kind === 'g' ? `<span class="gchip" style="--gc:${GCOL[c.g]}">${esc(t('g.' + c.g))}</span>` : `<span class="gchip std">${esc(c.kind === 'std' ? t('sp.std.' + [0, 0, 1, 1, 2][Math.min(4, tierCats(0).indexOf(ci))]) : t('sp.kind.' + (c.kind === 'combo' ? 'mix' : c.kind)))}</span>`}</span><span class="pg"><span class="bar"><i style="width:${n / catLen(ci) * 100}%"></i></span>${n}/${catLen(ci)}</span></div></button>`;
+      h += `<button class="tcard scard ${n === catLen(ci) ? 'full' : ''} ${open ? '' : 'locked'}" data-sc="${ci}">${catPic(ci)}<span class="crown">${C.CROWN}</span><div class="tx"><span class="nm">${jwbr(esc(cname(ci)))}</span><span class="lv">${c.kind === 'g' ? `<span class="gchip" style="--gc:${GCOL[c.g]}">${esc(t('g.' + c.g))}</span>` : `<span class="gchip std">${esc(c.kind === 'std' ? t('sp.std.' + [0, 0, 1, 1, 2][Math.min(4, tierCats(0).indexOf(ci))]) : t('sp.kind.' + (c.kind === 'combo' ? 'mix' : c.kind)))}</span>`}</span><span class="pg"><span class="bar"><i style="width:${n / catLen(ci) * 100}%"></i></span>${n}/${catLen(ci)}</span></div></button>`;
     }
     h += '</div></div>';
   }

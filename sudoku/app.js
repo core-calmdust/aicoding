@@ -13,6 +13,12 @@ let SPD = null;                                  // speed module, once its data 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+/* Japanese card names: <wbr> where the script changes (ひらがな／カタカナ／漢字, but not 漢字→送りがな) and after 、・,
+   so on phones (keep-all) a two-line name breaks between words: 「みえない／トリオ」, not 「みえな／いトリオ」 */
+const jwbr = s => { let out = '', prev = ''; for (const ch of s) { const c = ch.codePointAt(0);
+  const k = ch === 'ー' ? prev : c >= 0x3041 && c <= 0x309f ? 'h' : c >= 0x30a1 && c <= 0x30fa || c >= 0x30fd && c <= 0x30ff ? 'k' : c >= 0x4e00 && c <= 0x9fff ? 'c' : '';
+  if (prev && k && k !== prev && !(prev === 'c' && k === 'h') && !out.endsWith('>')) out += '<wbr>';
+  out += ch; if (ch === '、' || ch === '・') { out += '<wbr>'; prev = ''; } else prev = k; } return out; };
 const SUPPORTED = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 const STORE = 'mainichi-sudoku-v1';
 const FIRST_DAY = '2026-10-01';
@@ -646,7 +652,7 @@ function renderHome() {
   // grouped by difficulty like すぴーど's course book, with a sticky jump bar
   const card = i => {
     const n = cCleared(i), lvs = cLvs(i);
-    return `<button class="tcard ${n === CSZ ? 'full' : ''}" data-t="${i}"><div class="pic">${bgImg(cKey(i), 320, 200)}<span class="no">${CNO(i)}</span><span class="crown">${CROWN}</span></div><div class="tx"><span class="nm">${esc(cName(i))}</span><span class="lv">${lvs.map(lvChip).join('')}</span><span class="pg"><span class="bar"><i style="width:${n / CSZ * 100}%"></i></span>${n}/${CSZ}</span></div></button>`;
+    return `<button class="tcard ${n === CSZ ? 'full' : ''}" data-t="${i}"><div class="pic">${bgImg(cKey(i), 320, 200)}<span class="no">${CNO(i)}</span><span class="crown">${CROWN}</span></div><div class="tx"><span class="nm">${jwbr(esc(cName(i)))}</span><span class="lv">${lvs.map(lvChip).join('')}</span><span class="pg"><span class="bar"><i style="width:${n / CSZ * 100}%"></i></span>${n}/${CSZ}</span></div></button>`;
   };
   const groups = CTIERS.map(([lv, a, b]) => ({ lv, ids: CORDER.slice(a, b) })).map(g => Object.assign(g, { n: g.ids.reduce((x, i) => x + cCleared(i), 0), L: g.ids.length * CSZ }));
   const tc = $('#themes'); tc.className = 'ctiers';
@@ -667,7 +673,7 @@ function renderHome() {
     $('#varCount').textContent = vt + ' / ' + vl;
     $('#vsets').innerHTML = PV.sets.map((s, i) => {
       const n = vsetCleared(i), L = vsetLen(i);
-      return `<button class="tcard vcard ${n === L ? 'full' : ''}" data-v="${i}" style="--vc1:${VCOL[s.type][0]};--vc2:${VCOL[s.type][1]}"><div class="pic">${miniBoard(s.type)}<span class="crown">${CROWN}</span></div><div class="tx"><span class="nm">${esc(t('vt.' + s.type))}</span><span class="lv">${esc(t('vt.' + s.type + '.short'))}</span><span class="pg"><span class="bar"><i style="width:${n / L * 100}%"></i></span>${n}/${L}</span></div></button>`;
+      return `<button class="tcard vcard ${n === L ? 'full' : ''}" data-v="${i}" style="--vc1:${VCOL[s.type][0]};--vc2:${VCOL[s.type][1]}"><div class="pic">${miniBoard(s.type)}<span class="crown">${CROWN}</span></div><div class="tx"><span class="nm">${jwbr(esc(t('vt.' + s.type)))}</span><span class="lv">${esc(t('vt.' + s.type + '.short'))}</span><span class="pg"><span class="bar"><i style="width:${n / L * 100}%"></i></span>${n}/${L}</span></div></button>`;
     }).join('');
     $$('#vsets .tcard').forEach(b => b.onclick = () => { SFX.tap(); go('v/' + (+b.dataset.v + 1)); });
   }
