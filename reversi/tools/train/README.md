@@ -227,7 +227,7 @@ E=~/edax-reversi/bin/mEdax-armv8.5-a
 EDAX=$E node tools/edax-anchor.js --levels 18 --n 500 --bases "17,22,24,28;18,22,24,28" --pnet tools/train/pn32.bin
 node tools/edax-anchor.js --table
 ```
-- 今のところ 32次元・全結合16 の形だけ速い経路がある（ほかの大きさは動くが遅い）。
+- 速い経路があるのは 32次元・全結合16 と 64次元・全結合32（8ビット・16ビットとも）。ほかの大きさは動くが遅い。`pnet.py --noext` で学習したネットは `pnet-export.py … --noext` で書き出す（評価の中の着手生成を省く）。`--eg`・`--nb` を変えたネットはエンジンでは未対応。
 - Multi-ProbCut の幅は表のものをそのまま使っている（ネット用の測り直しは未実施。`--mpc A,B,C` で渡せる）。
 
 ### 形の改良の2巡目（2026-12-02）
