@@ -216,7 +216,9 @@ caffeinate -i python3 $N/pnet.py 64 32 40000 pn_r64 --residual --seq --train pn_
 - 40000 歩 × 16384 局面 ＝ 約6.5億局面ぶん（3億局面を約2周）。
 - 出力：`pn_*.pt`（ネット）、`pn_*.log`。ログの最後の数行（`tables` と最後の `step` の2行ずつ）を送る。
 
-### ネットをエンジンで動かす（試験ビルド `pn`、2026-12-02）
+### ネットをエンジンで動かす（2026-12-02 は試験ビルド `pn`。2026-12-03 から標準のエンジンがネットの塊を読む）
+> 2026-12-03 以降：試験ビルド `pn` は無い。塊は `--weights`（または `--pnet`）でそのまま渡せる。`pn-match.js` は `--a 塊 --b 表の重み`。下のコマンドは当時の記録。
+
 `engine.c` に `-DPNET` の試験ビルド（`tools/variants/engine_pn.wasm`）。表を読み込んだあとにネットの塊（blob）を渡すと、評価だけがネットに替わる（読みは同じ）。付けなければ公開中の wasm と同じバイナリ。
 ```sh
 cd ~/Documents/GitHub/aicoding/reversi && git pull && source ~/venv-reversi/bin/activate

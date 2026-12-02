@@ -36,8 +36,9 @@ if (opt('bases', '') && args[0] !== '--worker') {   // --bases "17,20,22,26;18,2
   process.exit(0);
 }
 const BNAME = opt('base', 'lv28'), bv = BASES[BNAME] || BNAME.split(',').map(Number);
-const PNET = opt('pnet', ''), MPCV = opt('mpc', '');   // --pnet blob: the evaluation is the pattern network (test build 'pn', tools/pn-load.js); --mpc A,B,C: Multi-ProbCut's sigma
-const TV = opt('t', ''), VAR = opt('variant', '') || (PNET ? 'pn' : ''), WFILE = opt('weights', ''), TAG = (TV ? ' t' + TV : '') + (VAR && !PNET ? ' ' + VAR : '') + (PNET ? ' ' + path.basename(PNET).replace(/\.bin$/, '') : '') + (MPCV ? ' mpc' + MPCV : '') + (WFILE ? ' ' + path.basename(WFILE).replace(/\.bin\.gz$/, '') : '');
+const WVER = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'weights.json'), 'utf8')).version | 0; } catch (e) { return 0; } })();
+const PNET = opt('pnet', ''), MPCV = opt('mpc', '');   // --pnet blob: a network's blob as the weights (tools/train/netz/pnet-export.py; the same as --weights for a .gz); --mpc A,B,C: Multi-ProbCut's sigma
+const TV = opt('t', ''), VAR = opt('variant', ''), WFILE = opt('weights', '') || PNET, TAG = (TV ? ' t' + TV : '') + (VAR ? ' ' + VAR : '') + (PNET ? ' ' + path.basename(PNET).replace(/\.bin$/, '') : '') + (MPCV ? ' mpc' + MPCV : '') + (WFILE && !PNET ? ' ' + path.basename(WFILE).replace(/\.bin\.gz$/, '') : '') + (!WFILE && WVER >= 6 ? ' v' + WVER : '');   // (the site's own weights: tagged from version 6 on, so the table keeps the older results apart)
 const LVN = /^L(\d+)$/.test(BNAME) ? +BNAME.slice(1) : 0;   // --base L30: the site's level 30 as it is (engine.js LEVELS: mix, extra solves, its own t), without the book
 const CFG = { depth: bv[0], exact: bv[1], wld: bv[2], end: bv[3], mpc: 1 };
 const LEVELS = opt('levels', '12,15,18,21').split(',').map(Number), N = +opt('n', 100), PROCS = +opt('procs', Math.max(1, os.cpus().length - 2));
@@ -58,8 +59,7 @@ if (args[0] === '--worker') {   // one process: its share of the openings for on
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rv-variant-')); fs.writeFileSync(path.join(dir, 'engine.js'), fs.readFileSync(path.join(RV, 'engine.js'), 'utf8').replace('let WX = null, WON = false;', 'let WX = null, WON = false; globalThis.__rvwx = () => WX;')); fs.copyFileSync(w, path.join(dir, 'engine.wasm'));
   }
   const E = require(path.join(dir, 'engine.js')); if (TV) E.MPC.t = +TV;
-  let b = zlib.gunzipSync(fs.readFileSync(WFILE ? path.resolve(WFILE) : path.join(RV, 'weights.bin.gz'))); b = new Uint8Array(b); E.setWeights(new Int16Array(b.buffer, 0, b.length >> 1), 30);   // (a v5 file says its own phases)
-  if (PNET) { const WX = globalThis.__rvwx(), pb = fs.readFileSync(path.resolve(PNET)), pp = WX.pn_alloc(pb.length); new Uint8Array(WX.memory.buffer, pp, pb.length).set(pb); if (!WX.pn_set(1)) throw new Error('not a pnet blob: ' + PNET); WX.clear_tt(); }
+  let b = fs.readFileSync(WFILE ? path.resolve(WFILE) : path.join(RV, 'weights.bin.gz')); if (b[0] === 0x1f && b[1] === 0x8b) b = zlib.gunzipSync(b); b = new Uint8Array(b); E.setWeights(new Int16Array(b.buffer, 0, b.length >> 1), 30);   // (a v5 file says its own phases)
   if (MPCV) { const m = MPCV.split(',').map(Number); E.MPC.A = m[0]; E.MPC.B = m[1]; E.MPC.C = m[2]; }
   const level = +args[1], k = +args[2], d = fs.readFileSync(OPEN), tmp = path.join(os.tmpdir(), `edax-anchor-${process.pid}.obf`);
   const edaxMove = (P, O) => {

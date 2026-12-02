@@ -1,1 +1,1 @@
-{"nphase": 60, "version": 5, "features": "patterns(set B)+mobility, one phase per ply", "source": "Trained on Egaroucid public training data (https://www.egaroucid.nyanyan.dev/)"}
+{"nphase": 60, "version": 6, "features": "a small network over the patterns (set B) and mobility: 32-value rows summed, 16 hidden units per 4 phases", "source": "Trained on Egaroucid public training data (https://www.egaroucid.nyanyan.dev/)"}

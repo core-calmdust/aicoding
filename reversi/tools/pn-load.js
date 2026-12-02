@@ -1,23 +1,16 @@
-// (test builds, -DPNET) an engine whose evaluation is the pattern network of tools/train/netz/pnet.py:
-//   const { E, WX } = require('./pn-load.js')(weightsFile, pnetBlob [, variant = 'pn'])
-// A copy of engine.js beside tools/variants/engine_<variant>.wasm in a directory of its own (engine.js loads the engine.wasm
-// next to it), the tables loaded as usual, then the blob (tools/train/netz/pnet-export.py) into the engine's memory.
-// pnetBlob = null: the same build with the tables (to compare like with like).
+// An engine of its own (a copy of engine.js + engine.wasm in a directory of its own: several can live in one process, each
+// with its own weights) — for tools that play two evaluations against each other (tools/pn-match.js) or need the wasm
+// exports (tools/pn-mpc.js):   const { E, WX } = require('./pn-load.js')(weightsFile [, variant])
+// weightsFile: tables (v4 / v5, .gz) or a network's blob (tools/train/netz/pnet-export.py; raw or .gz); default the site's
+// weights.bin.gz. variant: tools/variants/engine_<variant>.wasm instead of engine.wasm.
 const fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib');
-module.exports = function (wfile, blob, variant) {
+module.exports = function (wfile, variant) {
   const RV = path.join(__dirname, '..'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rv-pn-'));
   fs.writeFileSync(path.join(dir, 'engine.js'), fs.readFileSync(path.join(RV, 'engine.js'), 'utf8').replace('let WX = null, WON = false;', 'let WX = null, WON = false; globalThis.__rvwx = () => WX;'));
-  fs.copyFileSync(path.join(__dirname, 'variants', `engine_${variant || 'pn'}.wasm`), path.join(dir, 'engine.wasm'));
-  for (const f of ['book.bin']) if (fs.existsSync(path.join(RV, f))) fs.copyFileSync(path.join(RV, f), path.join(dir, f));
+  fs.copyFileSync(variant ? path.join(__dirname, 'variants', `engine_${variant}.wasm`) : path.join(RV, 'engine.wasm'), path.join(dir, 'engine.wasm'));
   const E = require(path.join(dir, 'engine.js')), WX = globalThis.__rvwx();
-  const buf = zlib.gunzipSync(fs.readFileSync(wfile || path.join(RV, 'weights.bin.gz')));
-  E.setWeights(new Int16Array(buf.buffer, buf.byteOffset, buf.length / 2), 60);
-  if (blob) {
-    const b = fs.readFileSync(blob), p = WX.pn_alloc(b.length);
-    if (!p) throw new Error('pn_alloc');
-    new Uint8Array(WX.memory.buffer, p, b.length).set(b);
-    if (!WX.pn_set(1)) throw new Error('pn_set: not a pnet blob');
-    WX.clear_tt();
-  }
+  let b = fs.readFileSync(wfile || path.join(RV, 'weights.bin.gz'));
+  if (b[0] === 0x1f && b[1] === 0x8b) b = zlib.gunzipSync(b);
+  E.setWeights(new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + (b.length & ~1))), 30);   // (a v5 file and a blob say what they are)
   return { E, WX };
 };
