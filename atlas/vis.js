@@ -14,6 +14,9 @@
   const items = new Map();   // el → { o, v, clips }
   const clipsOf = el => { const a = []; for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) { const s = getComputedStyle(p); if (/(auto|scroll|hidden|clip)/.test(s.overflowX + s.overflowY)) a.push(p); } return a; };
   function seen(el, it) {
+    // (2026-12-03 perf) an element in a page that isn't shown (section.pg without .on: display none) is not visible — no box to read
+    if (it.pg === undefined) it.pg = el.closest('section.pg');
+    if (it.pg && !it.pg.classList.contains('on')) return false;
     if (!el.getClientRects().length) return false;
     const m = it.o.m, r = el.getBoundingClientRect();
     let t = r.top - m, b = r.bottom + m, l = r.left - m, rt = r.right + m;
@@ -22,13 +25,13 @@
     for (const c of it.clips) { const q = c.getBoundingClientRect(); if (b <= q.top || t >= q.bottom || rt <= q.left || l >= q.right) return false; }
     return true;
   }
-  let q = 0;
+  let q = 0, lastRun = 0, scT = 0;
   // hold(key, on): while something covers the whole page (the character's talk, 2026-12-02 perf) nothing is measured — the page
   // under it doesn't move, and each read forced a layout of the whole page; on release everything is looked at again
   const holds = new Set();
   function hold(k, on) { if (on) holds.add(k); else if (holds.delete(k) && !holds.size) check(); }
   function run() {
-    q = 0;
+    q = 0; lastRun = performance.now();
     if (holds.size) return;
     items.forEach((it, el) => {
       const on = el.isConnected && seen(el, it);
@@ -37,14 +40,17 @@
     });
   }
   const check = () => { if (!q && items.size) q = requestAnimationFrame(run); };
-  addEventListener('scroll', check, { passive: true, capture: true });
+  // (2026-12-03 perf) scrolling: at most every 100 ms (and once at the end) — every frame read every watched box (lazy pictures
+  // wait 800px ahead, so nothing shows late)
+  const scr = () => { const d = performance.now() - lastRun; if (d >= 100) check(); else if (!scT) scT = setTimeout(() => { scT = 0; check(); }, 100 - d); };
+  addEventListener('scroll', scr, { passive: true, capture: true });
   addEventListener('resize', check); addEventListener('pageshow', check); addEventListener('focus', check);
   document.addEventListener('visibilitychange', check);
   // after an action (a sheet, a tab or a drawer opened by a tap, a transition's end): look again now and shortly after
   let late = 0; const acted = () => { check(); clearTimeout(late); late = setTimeout(check, 140); };
   ['click', 'pointerup', 'keyup', 'transitionend', 'animationend'].forEach(k => addEventListener(k, acted, { passive: true, capture: true }));
   let ro = null; const watchBody = () => { if (ro || !document.body || !window.ResizeObserver) return; ro = new ResizeObserver(check); ro.observe(document.body); };
-  setInterval(() => { if (!document.hidden && items.size) run(); }, 1000);
+  setInterval(() => { if (!document.hidden && items.size && performance.now() - lastRun > 1500) run(); }, 2000);   // (the net: every 2 s, when nothing else looked lately)
   function observer(cb, opt) {
     const o = { cb, m: (opt && opt.margin) || 0 };
     return {
