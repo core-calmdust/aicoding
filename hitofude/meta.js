@@ -143,29 +143,30 @@ function migNote() {
   return true;
 }
 
-/* ---------------- the shared skins (shared/skins, 2026-12-02): only the home background changes; boards and cards stay ---------------- */
-const SSK = window.SharedSkins || null;
-let SKP = null;   // a skin being tried on (from a gacha result or the picker)
-// the skin worn (or being tried on): its page colour also gives the page its colours (app.js applyTheme, through C.onSkin)
-function skinNow() { if (!SSK || !ok) return null; const W = SC.view(), id = SKP !== null ? SKP : (W.skin && W.sk[W.skin] ? W.skin : ''); return id ? SSK.info(id) : null; }
+/* ---------------- its own skins (hitofude/skins.js, HitoSkins; 2026-12-02 ユーザー「現状のスキンは非対応にして（他のゲームはそのまま）
+   こちら専用のスキンを用意しましょう（同じくガチャ形式で、初期スキンを数種類用意）」「数は同程度用意」): the shared skins are not used here.
+   4 starters everyone has + 100 from the gacha (R 40 / SR 36 / SSR 16 / UR 8), kept in this game's save (DB().hsk, worn: DB().hskin).
+   A skin colours the page (app.js skinVars, through C.onSkin) and puts its neon scene behind home, the stage map and the board. ---------------- */
+const SSK = window.HitoSkins || null;
+let SKP = null;   // a skin being tried on (from a gacha result)
+const skOwned = () => { const o = {}; if (!SSK) return o; SSK.starters.forEach(id => { o[id] = 1; }); const h = DB().hsk || {}; for (const id in h) if (h[id] && SSK.rarity(id)) o[id] = 1; return o; };
+const skWorn = () => { if (!SSK) return ''; const id = DB().hskin; return id && skOwned()[id] ? id : SSK.starters[0]; };
+function skinNow() { if (!SSK) return null; return SSK.info(SKP || skWorn()); }
 function applySkin() {
   const I = skinNow(); if (C.onSkin) C.onSkin(I);
-  const el = document.querySelector('.bgscene'); if (!el || !SSK || !ok) return;
-  el.classList.toggle('ssk', !!I); SSK.layer(el, I ? I.id : '');
-  document.body.classList.toggle('sskon', !!I); document.body.classList.toggle('sskd', !!(I && I.dark));
+  const el = document.querySelector('.bgscene'); if (!el || !SSK) return;
+  const art = !!(I && I.art); el.classList.toggle('hsk', art); SSK.layer(el, art ? I.id : '');
+  document.body.classList.toggle('hskon', art);
 }
 function skinCtx() {
-  return { lang: LANG(), cost: GE.COST, cost10: GE.COST10, dup: GE.DUP_REFUND, tabs: true,
-    pts: () => wallet().pts, pay: n => { if (wallet().pts < n) return false; SC.writeLedger(L => { L.spend = (L.spend | 0) + n; }); return true; },
-    refund: n => SC.writeLedger(L => { L.refund = (L.refund | 0) + n; }), owned: () => SC.view().sk, add: ids => SC.writeLedger(L => { L.sk = L.sk || {}; ids.forEach(id => { L.sk[id] = 1; }); }),
-    worn: () => SC.view().skin, wear: id => { SKP = null; SC.writeLedger(L => { L.skin = id || ''; }); if (SSK.mirror) SSK.mirror(id); applySkin(); },
-    preview: id => { SKP = id || ''; applySkin(); if (!id) SKP = null; }, onChange: () => bumpCoins(), onClose: () => { SKP = null; applySkin(); C.renderProfile(); }, toChars: () => openGacha() };
+  return { lang: LANG(), game: t('title'), openModal, closeModal, owned: skOwned, worn: skWorn,
+    wear: id => { SKP = null; if (id && skOwned()[id]) { DB().hskin = id; save(); } applySkin(); },
+    preview: id => { SKP = id || null; applySkin(); } };
 }
-const openSkinGacha = () => { if (SSK && ok) { closeModal(); SSK.openGacha(skinCtx()); } };
-const openSkinPicker = () => { if (SSK && ok) { closeModal(); SSK.openPicker(skinCtx()); } };
+const openSkinPicker = () => { if (SSK) { closeModal(); setTimeout(() => SSK.openPicker(skinCtx()), 60); } };
 const skT = k => window.SharedCharsI18n ? SharedCharsI18n.t(k, LANG()) : k;
+const hsT = k => SSK ? SSK.t(k, LANG(), { g: t('title') }) : k;
 applySkin();
-addEventListener('storage', e => { if (SC && (SC.isLedgerKey(e.key) || e.key === SC.SAVE)) applySkin(); });
 addEventListener('resize', () => { clearTimeout(applySkin.t); applySkin.t = setTimeout(applySkin, 200); });
 
 /* ---------------- the gacha ---------------- */
@@ -199,7 +200,7 @@ function openGacha() {
   openModal(`<div class="ahd"><h3>${esc(t('ga.title'))}</h3>${coinPill()}</div><div class="gacha-b"><div class="gstage">${machineSvg()}<div class="gside">
       <div class="gbtns"><button type="button" class="btn gbtn" id="ga1" ${W.pts < GE.COST ? 'disabled' : ''}><b>${esc(t('ga.one'))}</b><small>${COIN}${fmtN(GE.COST)}</small></button>${tenBtn(W)}</div>
       <p class="anote">${SC ? SC.nw(esc(t('ga.tenNote'))) : esc(t('ga.tenNote'))}</p><div class="rates"><b>${esc(t('ga.rates'))}</b>${GE.RATES.map(([k, p]) => `<span>${rar(k)} ${(p * 100).toFixed(1)}%</span>`).join('')}</div>
-      <p class="anote">${esc(t('ga.share'))}</p><button type="button" class="btn ghost sm" id="gaZk">${esc(t('zk.title'))} ${ownedBook().length}/${bookList().length}</button></div></div></div>`, 'gacham');
+      <p class="anote">${esc(t('ga.share'))}${SSK ? ' · ' + esc(hsT('ga')) : ''}</p><button type="button" class="btn ghost sm" id="gaZk">${esc(t('zk.title'))} ${ownedBook().length}/${bookList().length}</button></div></div></div>`, 'gacham');
   $('#ga1').onclick = () => pull(1); $('#ga10').onclick = () => pull(10);
   $('#gaZk').onclick = () => { closeModal(); setTimeout(openZukan, 60); };
 }
@@ -212,13 +213,14 @@ function pull(n) {
   pulling = true;
   if (free) { GE.free10.use(D); save(); }   // recorded before the roll: a second tap cannot use it twice
   // one gacha for characters and skins (2026-12-02, like the atlas): the rarity first, then any character or skin of it
-  const roll = minSR => SC.pickDown(rollRarity(minSR));
+  const roll = minSR => { const O = ['N', 'R', 'SR', 'SSR', 'UR']; for (let i = O.indexOf(rollRarity(minSR)); i >= 0; i--) { const r = O[i], ch = SC.pool(r), sk = SSK ? SSK.pool(r) : [], m = ch.length + sk.length; if (!m) continue; const k = (Math.random() * m) | 0; return k < ch.length ? { c: ch[k], r } : { s: sk[k - ch.length], r }; } return { c: SC.pool('N')[0], r: 'N' }; };
   const res = []; for (let k = 0; k < n; k++) res.push(roll(false));
   if (n === 10 && !res.some(x => ['SR', 'SSR', 'UR'].includes(x.r))) res[9] = roll(true);
-  const have = Object.assign({}, ownedMap()), haveSk = Object.assign({}, SC.view().sk || {}); let refund = 0;
+  const have = Object.assign({}, ownedMap()), haveSk = skOwned(); let refund = 0;
   const out = res.map(x => { if (x.s) { const was = haveSk[x.s] ? 1 : 0; haveSk[x.s] = 1; const rf = was ? GE.DUP_REFUND[x.r] : 0; refund += rf; return { s: x.s, r: x.r, isNew: !was, refund: rf }; }
     const i = x.c, was = have[i] || 0; have[i] = was + 1; const rf = was ? GE.DUP_REFUND[x.r] : 0; refund += rf; return { i, r: x.r, isNew: !was, refund: rf }; });
-  SC.writeLedger(L => { L.spend = (L.spend | 0) + cost; L.refund = (L.refund | 0) + refund; L.sk = L.sk || {}; out.forEach(o => { if (o.s) L.sk[o.s] = 1; }); });
+  SC.writeLedger(L => { L.spend = (L.spend | 0) + cost; L.refund = (L.refund | 0) + refund; });
+  D.hsk = D.hsk || {}; out.forEach(o => { if (o.s) D.hsk[o.s] = 1; });
   const chs = out.filter(o => !o.s);
   SC.grant(chs.map(o => o.i));
   if (chs.length && (myIcon() < 0 || !(SC.view().icon >= 0))) { const best = chs.reduce((a, o) => RORD.indexOf(o.r) < RORD.indexOf(a.r) ? o : a, chs[0]); SC.setIcon(best.i); }
@@ -246,7 +248,7 @@ function reveal(out, top) {
     ov.querySelector('.cap').classList.add('open');
     if (rare) { if (SND.rare) SND.rare(); hap(top === 'UR' ? [40, 60, 40, 60, 80] : [30, 40, 30]); } else if (SND.pop) SND.pop();
     setTimeout(() => {
-      ov.innerHTML = `${rays}<div class="gcards${out.length > 1 ? ' ten' : ''}">${out.map((o, k) => o.s ? `<div class="gcard r-${o.r} skin" style="animation-delay:${k * .09}s"><i class="tape"></i><div class="ic"><img src="${SSK.thumb(o.s)}" alt=""></div>${rar(o.r)}<b>${esc(SSK.name(o.s, LANG()))}</b><button type="button" class="try" data-try="${o.s}">${esc(skT('sk.try'))}</button>${o.isNew ? '<span class="new">NEW</span>' : `<span class="dup">${esc(t('ga.dup', { n: fmtN(o.refund) }))}</span>`}</div>` : `<div class="gcard r-${o.r}" style="animation-delay:${k * .09}s"><i class="tape"></i><div class="ic">${chImg(o.i)}</div>${rar(o.r)}<b>${esc(SC.name(o.i, LANG()))}</b><small class="ct">${esc(SC.title(o.i, LANG()))}</small>${o.isNew ? '<span class="new">NEW</span>' : `<span class="dup">${esc(t('ga.dup', { n: fmtN(o.refund) }))}</span>`}${(o.r === 'SSR' || o.r === 'UR') && out.length === 1 ? '<svg class="maru" viewBox="0 0 100 100"><path d="M50 8C20 6 6 30 8 54s26 40 50 38 36-22 34-46S70 4 40 10" fill="none" stroke="#e5533f" stroke-width="3.4" stroke-linecap="round" pathLength="1"/></svg>' : ''}</div>`).join('')}</div><div class="gbtns gr"><button type="button" class="btn ghost" id="grSet">${esc(t('ga.set'))}</button><button type="button" class="btn go" id="grOk">OK</button></div>`;
+      ov.innerHTML = `${rays}<div class="gcards${out.length > 1 ? ' ten' : ''}">${out.map((o, k) => o.s ? `<div class="gcard r-${o.r} skin" style="animation-delay:${k * .09}s"><i class="tape"></i><div class="ic"><img src="${SSK.thumb(o.s)}" alt=""></div>${rar(o.r)}<b>${esc(SSK.name(o.s, LANG()))}</b><button type="button" class="try" data-try="${o.s}">${esc(hsT('try'))}</button>${o.isNew ? '<span class="new">NEW</span>' : `<span class="dup">${esc(t('ga.dup', { n: fmtN(o.refund) }))}</span>`}</div>` : `<div class="gcard r-${o.r}" style="animation-delay:${k * .09}s"><i class="tape"></i><div class="ic">${chImg(o.i)}</div>${rar(o.r)}<b>${esc(SC.name(o.i, LANG()))}</b><small class="ct">${esc(SC.title(o.i, LANG()))}</small>${o.isNew ? '<span class="new">NEW</span>' : `<span class="dup">${esc(t('ga.dup', { n: fmtN(o.refund) }))}</span>`}${(o.r === 'SSR' || o.r === 'UR') && out.length === 1 ? '<svg class="maru" viewBox="0 0 100 100"><path d="M50 8C20 6 6 30 8 54s26 40 50 38 36-22 34-46S70 4 40 10" fill="none" stroke="#e5533f" stroke-width="3.4" stroke-linecap="round" pathLength="1"/></svg>' : ''}</div>`).join('')}</div><div class="gbtns gr"><button type="button" class="btn ghost" id="grSet">${esc(t('ga.set'))}</button><button type="button" class="btn go" id="grOk">OK</button></div>`;
       $('#grOk').onclick = closeReveal; revealX();
       $$('#greveal .gcard').forEach((c, k) => { const o = out[k]; if (o && !o.s) { c.style.cursor = 'pointer'; c.onclick = e => { if (e.target.closest('button')) return; e.stopPropagation(); talk(o.i, c.querySelector('.ic')); }; } });
       const chs2 = out.filter(o => !o.s);
@@ -276,7 +278,7 @@ function openZukan() {
   $('#zkGa').onclick = () => { closeModal(); setTimeout(openGacha, 60); };
   const draw = () => {
     const own = ownedMap(), cur = myIcon();
-    $('#zkTabs').innerHTML = [['mine', skT('zk.mine')], ['book', skT('zk.book')], ...(SSK ? [['skin', skT('sk.tab.sk')]] : [])].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === zkMode ? 'on' : ''}">${esc(l)}</button>`).join('');
+    $('#zkTabs').innerHTML = [['mine', skT('zk.mine')], ['book', skT('zk.book')], ...(SSK ? [['skin', hsT('title')]] : [])].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === zkMode ? 'on' : ''}">${esc(l)}</button>`).join('');
     if (zkMode === 'skin' && SSK) { const ctx = skinCtx(); $('#zkBody').innerHTML = SSK.bookHtml(ctx); SSK.wireBook($('#zkBody'), ctx, draw); $$('#zkTabs button').forEach(b => b.onclick = () => { zkMode = b.dataset.k; draw(); }); return; }
     let ids = zkRar === 'all' ? RO.map((d, i) => i).filter(i => rarityOf(i) !== 'SP' || own[i]) : SC.byRarity(zkRar);
     const total = ids.filter(i => rarityOf(i) !== 'SP').length, have = ids.filter(i => own[i] && rarityOf(i) !== 'SP').length;
@@ -304,6 +306,6 @@ function talk(i, from, withBook) {
   SharedTalk.open(i, { from, lang: LANG(), name: DB().name || '', coins: W.pts, streak: (DB().login && DB().login.n) || 0, sound: () => !!(SND && SND.on),
     actions: withBook ? [[skT('talk.book'), () => openZukan()]] : [] });
 }
-return { talk, ok, applySkin, skinNow, openSkinPicker, skT, hasSkins: !!SSK, dailyCoins, stageCoins, LEVEL_DONE, dayTier, monthMedals, extraAch, titleNow, openTitles, loginCheck, welcomeGift, migNote, openGacha, openZukan, freeTen, avatarHtml, rankAvatar, iconNum, myIcon, ownedBook, bookList };
+return { talk, ok, applySkin, skinNow, openSkinPicker, skT, hsT, hasSkins: !!SSK, dailyCoins, stageCoins, LEVEL_DONE, dayTier, monthMedals, extraAch, titleNow, openTitles, loginCheck, welcomeGift, migNote, openGacha, openZukan, freeTen, avatarHtml, rankAvatar, iconNum, myIcon, ownedBook, bookList };
 };
 })();

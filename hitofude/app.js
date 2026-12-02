@@ -104,13 +104,15 @@ function closeOverlays() {
   if (!$('#mw').hidden) closeModal();
   if (!$('#clearOv').hidden) closeClear();
   const lx = $('#lvx'); if (lx && !lx.hidden) { lx.hidden = true; lx.classList.remove('on', 'out', 'ff'); }
-  const sk = document.querySelector('.ssk-ov'); if (sk && window.SharedSkins) SharedSkins.close();
 }
 /* the bottom tabs (phone) stay out, fixed to the window, on every screen but the stage being played (2026-12-02 ユーザー「下タブはステージ中以外
    固定で出したままにしてください」). On a phone the bar hangs from the body: inside a screen, the screen's enter animation made the screen
    its containing block, so after coming back home the bar sat at the end of the page, not the bottom of the window. On PC the tabs are
    the row under the profile, at home only. */
 const narrowTabs = () => matchMedia('(max-width:760px)').matches;
+/* a real change of the window's size, not the phone's address bar sliding away while the page scrolls (2026-12-02 ユーザー「ライン、変わり種を
+   スクロールすると書き直しが発生」: iPhone Safari sends resize as its bars hide and show, and the home tab and the stage map were rebuilt each time) */
+function onRealResize(fn) { let w = innerWidth, h = innerHeight; addEventListener('resize', () => { if (innerWidth === w && Math.abs(innerHeight - h) < 160) return; w = innerWidth; h = innerHeight; fn(); }); }
 function moveTabs() { const tb = $('#tabs'); if (!tb) return; if (narrowTabs()) { if (tb.parentNode !== document.body) document.body.append(tb); } else if (tb.parentNode !== $('.hwrap')) $('#prof').after(tb); }
 addEventListener('resize', moveTabs);
 function show(id) { moveTabs(); navNote(id); $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; if (id !== 'play') stopTimer(); window.scrollTo(0, 0); }
@@ -129,7 +131,8 @@ const SKIN_VARS = ['--bar', '--bar2', '--acc', '--acc2', '--soft', '--bg', '--ca
    green), the accent a bright tint of that hue. Before, only the dark skins were dark and the rest were white pages. */
 function skinVars(I) {
   let h = 152;
-  if (I && I.page) { const [, C0, h0] = hexOklch(I.page); if (C0 >= .01) h = Math.round(h0); }
+  if (I && typeof I.hue === 'number') h = I.hue;   // this game's own skins (skins.js) give their hue
+  else if (I && I.page) { const [, C0, h0] = hexOklch(I.page); if (C0 >= .01) h = Math.round(h0); }
   const o = (L, C, hh = h) => `oklch(${L} ${C} ${Math.round(hh) % 360})`;
   return { '--bar': o(.3, .05), '--bar2': o(.24, .04), '--acc': o(.8, .14), '--acc2': o(.76, .12, h + 50), '--soft': o(.26, .035), '--bg': o(.15, .02), '--card': o(.2, .022), '--board': o(.18, .02), '--line': o(.31, .03), '--mute': o(.72, .03) };
 }
@@ -492,7 +495,7 @@ function drawMap(l, recs) {
   requestAnimationFrame(() => { ink.style.transition = 'stroke-dashoffset 1.1s cubic-bezier(.5,0,.2,1)'; ink.style.strokeDashoffset = 0; });
   svg.classList.toggle('none', k < 1);
 }
-addEventListener('resize', () => { if (document.body.dataset.screen === 'level') { snake(); if (typeof curLevel === 'string') { const k = curLevel.slice(2), S = vSet(k); if (S) drawMap(null, S.s.map((_, s) => vRec(k, s))); } else drawMap(curLevel); } if (document.body.dataset.screen === 'home') setTab(curTab, true); });
+onRealResize(() => { if (document.body.dataset.screen === 'level') { snake(); if (typeof curLevel === 'string') { const k = curLevel.slice(2), S = vSet(k); if (S) drawMap(null, S.s.map((_, s) => vRec(k, s))); } else drawMap(curLevel); } if (document.body.dataset.screen === 'home') setTab(curTab, true); });
 
 
 // ---------------------------------------------------------------- 変わり種 (variant sets, 2026-12-02 ユーザー「ひとふで：こちらも変わり種問題集が欲しい」)
@@ -883,7 +886,7 @@ const isPhone = () => matchMedia('(hover: none) and (pointer: coarse)').matches;
 function openSettings() {
   const sw = (k, on) => `<button class="sw${on ? ' on' : ''}" data-k="${k}" role="switch" aria-checked="${on}"><i></i></button>`;
   openModal(`<h3>${esc(t('s.title'))}</h3>
-    ${M && M.ok && M.hasSkins ? `<div class="srow"><span>${esc(M.skT('sk.tab.sk'))}</span><button type="button" class="btn ghost sm" id="sSkin">${esc(M.skT('sk.picker'))}</button></div>` : ''}
+    ${M && M.hasSkins ? `<div class="srow"><span>${esc(M.hsT('title'))}</span><button type="button" class="btn ghost sm" id="sSkin">${esc(M.hsT('pick'))}</button></div>` : ''}
     ${isPhone() ? '' : `<div class="srow"><span>${esc(t('s.sound'))}</span>${sw('snd', DB.snd)}</div>`}
     <div class="srow"><span>${esc(t('s.vib'))}</span>${sw('vib', DB.vib)}</div>
     <div class="srow"><span>${esc(t('s.auto'))}</span>${sw('auto', DB.auto)}</div>
