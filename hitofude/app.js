@@ -590,15 +590,18 @@ function renderVar() {
   const sec = $('#varSec'); if (!sec) return;
   if (!VAR) { loadVar().then(j => { if (j && curTab === 'var') renderVar(); }); return; }
   const tot = VAR.sets.reduce((a, S) => a + S.s.length, 0), done = VAR.sets.reduce((a, S) => a + vCleared(S.k), 0), cl = Object.keys(DB.st).length;
-  // one card like まいにち数独's 変わり種コレクション (the text sits on the card, readable on every skin)
-  sec.innerHTML = `<div class="card vpanel"><div class="vhead"><h2><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2"/><circle cx="17" cy="7.2" r="3.8"/><path d="M7.2 13.5 11 20.5H3.4z"/><path d="M14 14l6 6M20 14l-6 6"/></svg>${esc(t('v.title'))}</h2><span class="vcount"><span class="vbar"><i style="width:${(done / tot * 100).toFixed(1)}%"></i></span>${done} / ${tot}</span></div><p class="vlead">${esc(t('v.lead'))}</p>
+  // (2026-12-02 ユーザー「ラインの変わり種もさんすうと同じスタイルに」) さんすうクロス's 変わり種: the head (title, rules · puzzles, ★ chip),
+  // the whole bar, then picture cards (the set's figure large on its colour, the rule's mark, name, two lines, ★ and clears, a bar)
+  const allSt = VAR.sets.reduce((a, S) => a + vStars(S.k), 0);
+  sec.innerHTML = `<div class="card vpanel"><div class="vhead"><h2><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2"/><circle cx="17" cy="7.2" r="3.8"/><path d="M7.2 13.5 11 20.5H3.4z"/><path d="M14 14l6 6M20 14l-6 6"/></svg>${esc(t('v.title'))}</h2><span class="vsub">${esc(t('v.sub', { k: VAR.sets.length, n: tot }))}</span><span class="vchip">★ <b class="num">${allSt}</b></span></div>
+    <div class="stbar"><span class="lvpb"><i style="width:${(done / tot * 100).toFixed(1)}%"></i></span><b class="num">${done} / ${tot}</b></div>
     <div class="vgrid">${VAR.sets.map((S, i) => { const open = vOpen(S.k), n = vCleared(S.k), L = S.s.length, st = vStars(S.k), c = VCOL[S.k] || ['#ddd', '#888'];
       return `<button type="button" class="vcard${open ? '' : ' lock'}${n === L ? ' full' : ''}" data-k="${S.k}" style="--v1:${c[0]};--v2:${c[1]};--i:${i}" ${open ? '' : 'aria-disabled="true"'}>
-        <span class="vpic"><canvas></canvas><span class="vic">${VIC[S.k]}</span></span>
+        <span class="vpic"><canvas></canvas><span class="vic">${VIC[S.k]}</span>${open ? '' : '<span class="vlkp"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>'}</span>
         <span class="vtx"><b class="vnm">${esc(t('v.' + S.k))}</b><span class="vds">${esc(t('v.' + S.k + '.d'))}</span>
-        ${open ? `<span class="vpg"><span class="vbar"><i style="width:${(n / L * 100).toFixed(1)}%"></i></span><small>${n}/${L} · ★ ${st}</small></span>` : `<span class="vlk"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>${esc(t('v.lock', { n: Math.max(0, VOPEN[VKEYS.indexOf(S.k)] - cl) }))}</span>`}</span></button>`; }).join('')}</div></div>`;
+        ${open ? `<span class="vmeta num"><span>★ ${st}<small>/${L * 3}</small></span><span>${n}<small>/${L}</small></span></span><span class="vpg"><span class="vbar"><i style="width:${(n / L * 100).toFixed(1)}%"></i></span></span>` : `<span class="vlk">${esc(t('v.lock', { n: Math.max(0, VOPEN[VKEYS.indexOf(S.k)] - cl) }))}</span>`}</span></button>`; }).join('')}</div></div>`;
   $$('#varSec .vcard').forEach(b => { b.onclick = () => { const k = b.dataset.k; if (!vOpen(k)) { toastHome(t('v.lock', { n: Math.max(0, VOPEN[VKEYS.indexOf(k)] - cl) })); return; } SND.tap && SND.tap(); openVSet(k); }; });
-  requestAnimationFrame(() => $$('#varSec .vcard').forEach(b => { const S = vSet(b.dataset.k); const J = S.s[Math.min(S.s.length - 1, 4)]; HB.thumb(b.querySelector('canvas'), HE.parse(J), DB.theme, { ink: 1, fast: true, lw: .045, pal: HB.palOfStage(1200 + VKEYS.indexOf(S.k) * 60) }); }));
+  requestAnimationFrame(() => $$('#varSec .vcard').forEach(b => { const S = vSet(b.dataset.k); const J = S.s[Math.min(S.s.length - 1, 4)], cv = b.querySelector('canvas'), h = cv.getBoundingClientRect().height || 80; HB.thumb(cv, HE.parse(J), DB.theme, { ink: 1, fast: true, lw: .03, pad: h * .12, pal: HB.palOfStage(1200 + VKEYS.indexOf(S.k) * 60) }); }));
 }
 // a set: the same stage map as a level
 function openVSet(k) {

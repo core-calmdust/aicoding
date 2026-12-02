@@ -1186,3 +1186,36 @@ body.hskon::before{opacity:.12}
 .ib .hdot{display:none;position:absolute;top:5px;inset-inline-end:5px;width:9px;height:9px;border-radius:50%;background:#ef4b5a;box-shadow:0 0 0 2px var(--bar,var(--card))}
 .ib.dot .hdot{display:block}
 .tabp[data-p=daily]>.hero{margin-bottom:16px}
+
+/* 変わり種 like さんすうクロス's (2026-12-02): picture cards, 4 across on PC, 2 at 1100px and on phones */
+.vpanel .vhead{justify-content:flex-start;align-items:center;gap:10px}
+.vsub{color:var(--mute);font-size:14px;font-weight:700}
+.vchip{margin-inline-start:auto;display:inline-flex;align-items:center;gap:4px;padding:4px 12px;border-radius:99px;background:color-mix(in srgb,#f5c443 16%,var(--soft));color:#f5c443;font-weight:800;font-size:14px}.vchip b{color:var(--text)}
+.vpanel .stbar{margin:10px 0 16px}
+.vpanel .vgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.vpanel .vcard{flex-direction:column;align-items:stretch;gap:0;padding:0;overflow:hidden;border-radius:16px;background:color-mix(in srgb,var(--soft) 30%,var(--card));box-shadow:inset 0 0 0 1.5px var(--line)}
+.vpanel .vcard.full{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--v2) 70%,transparent)}
+@media (hover:hover){.vpanel .vcard:not(.lock):hover{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--v2) 60%,var(--line)),0 10px 22px -12px rgba(0,0,0,.6)}}
+.vpanel .vpic{width:auto;height:auto;aspect-ratio:5/3;border-radius:0;overflow:hidden;
+  background:radial-gradient(circle,color-mix(in srgb,var(--v1) 20%,transparent) 1px,transparent 1.4px) 0 0/12px 12px,
+    linear-gradient(150deg,color-mix(in srgb,var(--v1) 16%,var(--board)),color-mix(in srgb,var(--v2) 34%,var(--board)));
+  box-shadow:none;border-bottom:1.5px solid color-mix(in srgb,var(--v2) 35%,var(--line))}
+.vpanel .vpic canvas{inset:0;width:100%;height:100%;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--v1) 45%,transparent))}
+.vpanel .vic{inset-inline-end:auto;inset-inline-start:8px;bottom:8px;width:30px;height:30px;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.vpanel .vic svg{width:17px;height:17px}
+.vlkp{position:absolute;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--board) 45%,transparent)}.vlkp svg{width:30px;height:30px;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round}
+.vpanel .vcard.lock .vpic canvas{opacity:.45}
+.vpanel .vtx{gap:4px;padding:10px 12px 12px;flex:1}
+.vpanel .vnm{font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vpanel .vds{font-size:12.5px;line-height:1.38;min-height:2.76em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vmeta{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--mute);margin-top:auto}.vmeta small{font-size:11px;opacity:.75}
+.vpanel .vpg{margin-top:0}.vpanel .vpg .vbar{height:6px}
+.vpanel .vlk{margin-top:auto}
+@media (max-width:1100px){.vpanel .vgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){
+  .vpanel .vgrid{gap:10px}
+  .vsub{flex-basis:100%;order:3;font-size:12.5px}
+  .vpanel .vic{width:24px;height:24px;bottom:5px;inset-inline-start:5px}.vpanel .vic svg{width:14px;height:14px}
+  .vpanel .vtx{padding:8px 10px 10px;gap:3px}
+  .vpanel .vnm{font-size:13.5px}.vpanel .vds{font-size:11.5px}
+}
