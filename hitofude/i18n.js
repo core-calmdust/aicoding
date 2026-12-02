@@ -46,7 +46,7 @@ const W = {
     'g.miss': 'ペンは光っている点にあります。そこから続けよう', 'g.dead': '行き止まり！「戻す」で1本ずつ戻れます', 'g.first': '点を押して、そのまま線をなぞろう', 'g.pause': '一時停止', 'g.paused': '一時停止中', 'g.resume': 'つづける',
     'g.undo': '戻す', 'g.reset': 'やり直し', 'g.hint': 'ヒント', 'g.noHint': 'ヒントがもうありません（5ステージクリアごとに1つ増えます）', 'g.hintBack': '{n}本戻しました。ここから光る線へ', 'g.hintStart': '光る点から始めよう',
     'c.time': 'タイム', 'c.best': 'ベスト', 'c.newBest': '自己ベスト', 'c.hintGain': 'ヒント +1', 'c.n1': 'ヒントなしでクリアすると★★', 'c.n2': '行き止まりにならずに描ききると★★★', 'c.again': 'もう一度', 'c.list': '一覧', 'c.next': '次へ',
-    's.title': '設定', 's.theme': 'テーマ', 's.sound': '効果音', 's.vib': '振動（対応している端末）', 's.hq': '高画質モード', 's.auto': '★3つのとき自動で次へ', 's.name': 'ランキングの名前', 's.nameph': '12文字まで', 's.lang': '言語',
+    's.title': '設定', 's.theme': 'テーマ', 's.sound': '効果音', 's.bgm': 'BGM', 's.bgmvol': 'BGMの音量', 's.vib': '振動（対応している端末）', 's.hq': '高画質モード', 's.auto': '★3つのとき自動で次へ', 's.name': 'ランキングの名前', 's.nameph': '12文字まで', 's.lang': '言語',
     'th.leaf': 'リーフ', 'th.sakura': 'さくら', 'th.ocean': 'オーシャン', 'th.sumi': 'すみ', 'th.citrus': 'シトラス', 'th.night': 'ナイト',
   },
   en: {
@@ -60,7 +60,7 @@ const W = {
     'g.miss': 'Your pen is on the glowing dot — carry on from there', 'g.dead': 'Dead end! Undo steps back one line at a time', 'g.first': 'Press a dot and trace the lines without lifting', 'g.pause': 'Pause', 'g.paused': 'Paused', 'g.resume': 'Resume',
     'g.undo': 'Undo', 'g.reset': 'Restart', 'g.hint': 'Hint', 'g.noHint': 'No hints left (you get one for every 5 stages cleared)', 'g.hintBack': 'Went back {n} lines. Follow the glowing line from here', 'g.hintStart': 'Start from the glowing dot',
     'c.time': 'Time', 'c.best': 'Best', 'c.newBest': 'New best', 'c.hintGain': 'Hint +1', 'c.n1': 'Clear without hints for ★★', 'c.n2': 'Finish without hitting a dead end for ★★★', 'c.again': 'Again', 'c.list': 'Stages', 'c.next': 'Next',
-    's.title': 'Settings', 's.theme': 'Theme', 's.sound': 'Sound effects', 's.vib': 'Vibration (where supported)', 's.hq': 'High quality', 's.auto': 'Go on by itself after ★★★', 's.name': 'Name in the rankings', 's.nameph': 'Up to 12 characters', 's.lang': 'Language',
+    's.title': 'Settings', 's.theme': 'Theme', 's.sound': 'Sound effects', 's.bgm': 'Music', 's.bgmvol': 'Music volume', 's.vib': 'Vibration (where supported)', 's.hq': 'High quality', 's.auto': 'Go on by itself after ★★★', 's.name': 'Name in the rankings', 's.nameph': 'Up to 12 characters', 's.lang': 'Language',
     'th.leaf': 'Leaf', 'th.sakura': 'Sakura', 'th.ocean': 'Ocean', 'th.sumi': 'Sumi ink', 'th.citrus': 'Citrus', 'th.night': 'Night',
   },
   zh: {
@@ -74,7 +74,7 @@ const W = {
     'g.miss': '笔在发光的点上，请从那里继续', 'g.dead': '走不通了！用「撤销」可以一条条退回', 'g.first': '按住一个点，不松手沿线描下去', 'g.pause': '暂停', 'g.paused': '暂停中', 'g.resume': '继续',
     'g.undo': '撤销', 'g.reset': '重来', 'g.hint': '提示', 'g.noHint': '没有提示了（每通过5关增加1个）', 'g.hintBack': '退回了{n}条线，从这里沿发光的线走', 'g.hintStart': '从发光的点开始',
     'c.time': '用时', 'c.best': '最佳', 'c.newBest': '刷新纪录', 'c.hintGain': '提示 +1', 'c.n1': '不用提示通关可得★★', 'c.n2': '不走进死路一笔画完可得★★★', 'c.again': '再来一次', 'c.list': '关卡列表', 'c.next': '下一关',
-    's.title': '设置', 's.theme': '主题', 's.sound': '音效', 's.vib': '振动（支持的设备）', 's.hq': '高画质', 's.auto': '★★★时自动进入下一关', 's.name': '排行榜名字', 's.nameph': '最多12个字', 's.lang': '语言',
+    's.title': '设置', 's.theme': '主题', 's.sound': '音效', 's.bgm': '背景音乐', 's.bgmvol': '背景音乐音量', 's.vib': '振动（支持的设备）', 's.hq': '高画质', 's.auto': '★★★时自动进入下一关', 's.name': '排行榜名字', 's.nameph': '最多12个字', 's.lang': '语言',
     'th.leaf': '绿叶', 'th.sakura': '樱花', 'th.ocean': '海洋', 'th.sumi': '水墨', 'th.citrus': '柑橘', 'th.night': '夜晚',
   },
   'zh-TW': {
@@ -88,7 +88,7 @@ const W = {
     'g.miss': '筆在發光的點上，請從那裡繼續', 'g.dead': '走不通了！用「復原」可以一條條退回', 'g.first': '按住一個點，不放開沿線描下去', 'g.pause': '暫停', 'g.paused': '暫停中', 'g.resume': '繼續',
     'g.undo': '復原', 'g.reset': '重來', 'g.hint': '提示', 'g.noHint': '沒有提示了（每通過5關增加1個）', 'g.hintBack': '退回了{n}條線，從這裡沿發光的線走', 'g.hintStart': '從發光的點開始',
     'c.time': '用時', 'c.best': '最佳', 'c.newBest': '刷新紀錄', 'c.hintGain': '提示 +1', 'c.n1': '不用提示過關可得★★', 'c.n2': '不走進死路一筆畫完可得★★★', 'c.again': '再來一次', 'c.list': '關卡列表', 'c.next': '下一關',
-    's.title': '設定', 's.theme': '主題', 's.sound': '音效', 's.vib': '震動（支援的裝置）', 's.hq': '高畫質', 's.auto': '★★★時自動進入下一關', 's.name': '排行榜名字', 's.nameph': '最多12個字', 's.lang': '語言',
+    's.title': '設定', 's.theme': '主題', 's.sound': '音效', 's.bgm': '背景音樂', 's.bgmvol': '背景音樂音量', 's.vib': '震動（支援的裝置）', 's.hq': '高畫質', 's.auto': '★★★時自動進入下一關', 's.name': '排行榜名字', 's.nameph': '最多12個字', 's.lang': '語言',
     'th.leaf': '綠葉', 'th.sakura': '櫻花', 'th.ocean': '海洋', 'th.sumi': '水墨', 'th.citrus': '柑橘', 'th.night': '夜晚',
   },
   ko: {
@@ -102,7 +102,7 @@ const W = {
     'g.miss': '펜은 빛나는 점에 있어요. 거기서 이어 그리세요', 'g.dead': '막다른 길! 「되돌리기」로 한 줄씩 돌아갈 수 있어요', 'g.first': '점을 누른 채 그대로 선을 따라 그어 보세요', 'g.pause': '일시정지', 'g.paused': '일시정지 중', 'g.resume': '계속',
     'g.undo': '되돌리기', 'g.reset': '다시 하기', 'g.hint': '힌트', 'g.noHint': '힌트가 없어요(5스테이지를 깰 때마다 1개씩 늘어요)', 'g.hintBack': '{n}줄 되돌렸어요. 여기서 빛나는 선으로', 'g.hintStart': '빛나는 점에서 시작하세요',
     'c.time': '시간', 'c.best': '최고', 'c.newBest': '최고 기록', 'c.hintGain': '힌트 +1', 'c.n1': '힌트 없이 깨면 ★★', 'c.n2': '막다른 길 없이 끝까지 그리면 ★★★', 'c.again': '다시', 'c.list': '목록', 'c.next': '다음',
-    's.title': '설정', 's.theme': '테마', 's.sound': '효과음', 's.vib': '진동(지원 기기)', 's.hq': '고화질', 's.auto': '★★★이면 자동으로 다음으로', 's.name': '랭킹 이름', 's.nameph': '12자까지', 's.lang': '언어',
+    's.title': '설정', 's.theme': '테마', 's.sound': '효과음', 's.bgm': '배경음악', 's.bgmvol': '배경음악 볼륨', 's.vib': '진동(지원 기기)', 's.hq': '고화질', 's.auto': '★★★이면 자동으로 다음으로', 's.name': '랭킹 이름', 's.nameph': '12자까지', 's.lang': '언어',
     'th.leaf': '리프', 'th.sakura': '벚꽃', 'th.ocean': '오션', 'th.sumi': '먹', 'th.citrus': '시트러스', 'th.night': '나이트',
   },
   es: {
@@ -116,7 +116,7 @@ const W = {
     'g.miss': 'Tu pluma está en el punto que brilla: sigue desde ahí', 'g.dead': '¡Sin salida! Deshacer retrocede línea a línea', 'g.first': 'Pulsa un punto y recorre las líneas sin levantar el dedo', 'g.pause': 'Pausa', 'g.paused': 'En pausa', 'g.resume': 'Seguir',
     'g.undo': 'Deshacer', 'g.reset': 'Reiniciar', 'g.hint': 'Pista', 'g.noHint': 'No quedan pistas (ganas una cada 5 fases superadas)', 'g.hintBack': 'Retrocediste {n} líneas. Sigue la línea que brilla', 'g.hintStart': 'Empieza en el punto que brilla',
     'c.time': 'Tiempo', 'c.best': 'Mejor', 'c.newBest': 'Nuevo récord', 'c.hintGain': 'Pista +1', 'c.n1': 'Sin pistas consigues ★★', 'c.n2': 'Sin llegar a un callejón sin salida, ★★★', 'c.again': 'Otra vez', 'c.list': 'Fases', 'c.next': 'Siguiente',
-    's.title': 'Ajustes', 's.theme': 'Tema', 's.sound': 'Efectos de sonido', 's.vib': 'Vibración (si el dispositivo lo admite)', 's.hq': 'Alta calidad', 's.auto': 'Seguir solo tras ★★★', 's.name': 'Nombre en la clasificación', 's.nameph': 'Hasta 12 caracteres', 's.lang': 'Idioma',
+    's.title': 'Ajustes', 's.theme': 'Tema', 's.sound': 'Efectos de sonido', 's.bgm': 'Música', 's.bgmvol': 'Volumen de la música', 's.vib': 'Vibración (si el dispositivo lo admite)', 's.hq': 'Alta calidad', 's.auto': 'Seguir solo tras ★★★', 's.name': 'Nombre en la clasificación', 's.nameph': 'Hasta 12 caracteres', 's.lang': 'Idioma',
     'th.leaf': 'Hoja', 'th.sakura': 'Sakura', 'th.ocean': 'Océano', 'th.sumi': 'Tinta sumi', 'th.citrus': 'Cítrico', 'th.night': 'Noche',
   },
   fr: {
@@ -130,7 +130,7 @@ const W = {
     'g.miss': 'Votre plume est sur le point lumineux : reprenez de là', 'g.dead': 'Impasse ! Annuler recule d’une ligne à la fois', 'g.first': 'Appuyez sur un point et suivez les lignes sans lever le doigt', 'g.pause': 'Pause', 'g.paused': 'En pause', 'g.resume': 'Reprendre',
     'g.undo': 'Annuler', 'g.reset': 'Recommencer', 'g.hint': 'Indice', 'g.noHint': 'Plus d’indices (un de plus toutes les 5 étapes réussies)', 'g.hintBack': '{n} lignes annulées. Suivez la ligne lumineuse', 'g.hintStart': 'Partez du point lumineux',
     'c.time': 'Temps', 'c.best': 'Record', 'c.newBest': 'Nouveau record', 'c.hintGain': 'Indice +1', 'c.n1': 'Sans indice : ★★', 'c.n2': 'Sans tomber dans une impasse : ★★★', 'c.again': 'Rejouer', 'c.list': 'Étapes', 'c.next': 'Suivant',
-    's.title': 'Réglages', 's.theme': 'Thème', 's.sound': 'Effets sonores', 's.vib': 'Vibrations (si l’appareil le permet)', 's.hq': 'Haute qualité', 's.auto': 'Enchaîner seul après ★★★', 's.name': 'Nom au classement', 's.nameph': '12 caractères max.', 's.lang': 'Langue',
+    's.title': 'Réglages', 's.theme': 'Thème', 's.sound': 'Effets sonores', 's.bgm': 'Musique', 's.bgmvol': 'Volume de la musique', 's.vib': 'Vibrations (si l’appareil le permet)', 's.hq': 'Haute qualité', 's.auto': 'Enchaîner seul après ★★★', 's.name': 'Nom au classement', 's.nameph': '12 caractères max.', 's.lang': 'Langue',
     'th.leaf': 'Feuille', 'th.sakura': 'Sakura', 'th.ocean': 'Océan', 'th.sumi': 'Encre sumi', 'th.citrus': 'Agrumes', 'th.night': 'Nuit',
   },
   pt: {
@@ -144,7 +144,7 @@ const W = {
     'g.miss': 'Sua caneta está no ponto que brilha: continue de lá', 'g.dead': 'Sem saída! Desfazer volta uma linha por vez', 'g.first': 'Toque num ponto e trace as linhas sem levantar o dedo', 'g.pause': 'Pausar', 'g.paused': 'Pausado', 'g.resume': 'Continuar',
     'g.undo': 'Desfazer', 'g.reset': 'Recomeçar', 'g.hint': 'Dica', 'g.noHint': 'Sem dicas (ganhe uma a cada 5 fases)', 'g.hintBack': 'Voltou {n} linhas. Siga a linha que brilha', 'g.hintStart': 'Comece no ponto que brilha',
     'c.time': 'Tempo', 'c.best': 'Melhor', 'c.newBest': 'Novo recorde', 'c.hintGain': 'Dica +1', 'c.n1': 'Sem dicas você ganha ★★', 'c.n2': 'Sem cair num beco sem saída: ★★★', 'c.again': 'De novo', 'c.list': 'Fases', 'c.next': 'Próxima',
-    's.title': 'Configurações', 's.theme': 'Tema', 's.sound': 'Efeitos sonoros', 's.vib': 'Vibração (se o aparelho suportar)', 's.hq': 'Alta qualidade', 's.auto': 'Seguir sozinho após ★★★', 's.name': 'Nome no ranking', 's.nameph': 'Até 12 caracteres', 's.lang': 'Idioma',
+    's.title': 'Configurações', 's.theme': 'Tema', 's.sound': 'Efeitos sonoros', 's.bgm': 'Música', 's.bgmvol': 'Volume da música', 's.vib': 'Vibração (se o aparelho suportar)', 's.hq': 'Alta qualidade', 's.auto': 'Seguir sozinho após ★★★', 's.name': 'Nome no ranking', 's.nameph': 'Até 12 caracteres', 's.lang': 'Idioma',
     'th.leaf': 'Folha', 'th.sakura': 'Sakura', 'th.ocean': 'Oceano', 'th.sumi': 'Tinta sumi', 'th.citrus': 'Cítrico', 'th.night': 'Noite',
   },
   de: {
@@ -158,7 +158,7 @@ const W = {
     'g.miss': 'Dein Stift steht auf dem leuchtenden Punkt – mach dort weiter', 'g.dead': 'Sackgasse! Zurück nimmt eine Linie nach der anderen weg', 'g.first': 'Drück auf einen Punkt und zieh die Linien, ohne abzusetzen', 'g.pause': 'Pause', 'g.paused': 'Pausiert', 'g.resume': 'Weiter',
     'g.undo': 'Zurück', 'g.reset': 'Neu', 'g.hint': 'Tipp', 'g.noHint': 'Keine Tipps mehr (alle 5 geschafften Stufen gibt es einen)', 'g.hintBack': '{n} Linien zurück. Folge der leuchtenden Linie', 'g.hintStart': 'Beginne am leuchtenden Punkt',
     'c.time': 'Zeit', 'c.best': 'Bestzeit', 'c.newBest': 'Neue Bestzeit', 'c.hintGain': 'Tipp +1', 'c.n1': 'Ohne Tipp gibt es ★★', 'c.n2': 'Ohne Sackgasse durchziehen für ★★★', 'c.again': 'Nochmal', 'c.list': 'Stufen', 'c.next': 'Weiter',
-    's.title': 'Einstellungen', 's.theme': 'Design', 's.sound': 'Soundeffekte', 's.vib': 'Vibration (wenn unterstützt)', 's.hq': 'Hohe Qualität', 's.auto': 'Nach ★★★ automatisch weiter', 's.name': 'Name in der Rangliste', 's.nameph': 'Bis zu 12 Zeichen', 's.lang': 'Sprache',
+    's.title': 'Einstellungen', 's.theme': 'Design', 's.sound': 'Soundeffekte', 's.bgm': 'Musik', 's.bgmvol': 'Musiklautstärke', 's.vib': 'Vibration (wenn unterstützt)', 's.hq': 'Hohe Qualität', 's.auto': 'Nach ★★★ automatisch weiter', 's.name': 'Name in der Rangliste', 's.nameph': 'Bis zu 12 Zeichen', 's.lang': 'Sprache',
     'th.leaf': 'Blatt', 'th.sakura': 'Sakura', 'th.ocean': 'Ozean', 'th.sumi': 'Tusche', 'th.citrus': 'Zitrus', 'th.night': 'Nacht',
   },
   ru: {
@@ -172,7 +172,7 @@ const W = {
     'g.miss': 'Перо на светящейся точке — продолжайте оттуда', 'g.dead': 'Тупик! «Отменить» убирает по одной линии', 'g.first': 'Нажмите на точку и ведите по линиям, не отрывая пальца', 'g.pause': 'Пауза', 'g.paused': 'Пауза', 'g.resume': 'Продолжить',
     'g.undo': 'Отменить', 'g.reset': 'Заново', 'g.hint': 'Подсказка', 'g.noHint': 'Подсказки закончились (одна за каждые 5 пройденных этапов)', 'g.hintBack': 'Отменено линий: {n}. Ведите по светящейся линии', 'g.hintStart': 'Начните со светящейся точки',
     'c.time': 'Время', 'c.best': 'Лучшее', 'c.newBest': 'Новый рекорд', 'c.hintGain': 'Подсказка +1', 'c.n1': 'Без подсказок — ★★', 'c.n2': 'Без тупиков до конца — ★★★', 'c.again': 'Ещё раз', 'c.list': 'Этапы', 'c.next': 'Дальше',
-    's.title': 'Настройки', 's.theme': 'Тема', 's.sound': 'Звуковые эффекты', 's.vib': 'Вибрация (если поддерживается)', 's.hq': 'Высокое качество', 's.auto': 'Сразу дальше после ★★★', 's.name': 'Имя в рейтинге', 's.nameph': 'До 12 символов', 's.lang': 'Язык',
+    's.title': 'Настройки', 's.theme': 'Тема', 's.sound': 'Звуковые эффекты', 's.bgm': 'Музыка', 's.bgmvol': 'Громкость музыки', 's.vib': 'Вибрация (если поддерживается)', 's.hq': 'Высокое качество', 's.auto': 'Сразу дальше после ★★★', 's.name': 'Имя в рейтинге', 's.nameph': 'До 12 символов', 's.lang': 'Язык',
     'th.leaf': 'Лист', 'th.sakura': 'Сакура', 'th.ocean': 'Океан', 'th.sumi': 'Тушь', 'th.citrus': 'Цитрус', 'th.night': 'Ночь',
   },
   tr: {
@@ -186,7 +186,7 @@ const W = {
     'g.miss': 'Kalemin parlayan noktada; oradan devam et', 'g.dead': 'Çıkmaz! Geri al ile birer çizgi geri gidebilirsin', 'g.first': 'Bir noktaya bas ve parmağını kaldırmadan çizgileri izle', 'g.pause': 'Duraklat', 'g.paused': 'Duraklatıldı', 'g.resume': 'Devam',
     'g.undo': 'Geri al', 'g.reset': 'Baştan', 'g.hint': 'İpucu', 'g.noHint': 'İpucu kalmadı (her 5 bölümde bir tane eklenir)', 'g.hintBack': '{n} çizgi geri alındı. Parlayan çizgiyi izle', 'g.hintStart': 'Parlayan noktadan başla',
     'c.time': 'Süre', 'c.best': 'En iyi', 'c.newBest': 'Yeni rekor', 'c.hintGain': 'İpucu +1', 'c.n1': 'İpucusuz bitir: ★★', 'c.n2': 'Çıkmaza girmeden bitir: ★★★', 'c.again': 'Tekrar', 'c.list': 'Bölümler', 'c.next': 'Sonraki',
-    's.title': 'Ayarlar', 's.theme': 'Tema', 's.sound': 'Ses efektleri', 's.vib': 'Titreşim (destekleyen cihazlarda)', 's.hq': 'Yüksek kalite', 's.auto': '★★★ olunca kendiliğinden devam', 's.name': 'Sıralamadaki ad', 's.nameph': 'En fazla 12 karakter', 's.lang': 'Dil',
+    's.title': 'Ayarlar', 's.theme': 'Tema', 's.sound': 'Ses efektleri', 's.bgm': 'Müzik', 's.bgmvol': 'Müzik sesi', 's.vib': 'Titreşim (destekleyen cihazlarda)', 's.hq': 'Yüksek kalite', 's.auto': '★★★ olunca kendiliğinden devam', 's.name': 'Sıralamadaki ad', 's.nameph': 'En fazla 12 karakter', 's.lang': 'Dil',
     'th.leaf': 'Yaprak', 'th.sakura': 'Sakura', 'th.ocean': 'Okyanus', 'th.sumi': 'Çini mürekkebi', 'th.citrus': 'Narenciye', 'th.night': 'Gece',
   },
   id: {
@@ -200,7 +200,7 @@ const W = {
     'g.miss': 'Penamu ada di titik yang bersinar — lanjutkan dari sana', 'g.dead': 'Jalan buntu! Urungkan mundur satu garis demi satu', 'g.first': 'Tekan sebuah titik lalu telusuri garis tanpa mengangkat jari', 'g.pause': 'Jeda', 'g.paused': 'Dijeda', 'g.resume': 'Lanjut',
     'g.undo': 'Urungkan', 'g.reset': 'Ulangi', 'g.hint': 'Petunjuk', 'g.noHint': 'Petunjuk habis (bertambah satu setiap 5 tahap selesai)', 'g.hintBack': 'Mundur {n} garis. Ikuti garis yang bersinar', 'g.hintStart': 'Mulai dari titik yang bersinar',
     'c.time': 'Waktu', 'c.best': 'Terbaik', 'c.newBest': 'Rekor baru', 'c.hintGain': 'Petunjuk +1', 'c.n1': 'Tanpa petunjuk dapat ★★', 'c.n2': 'Tanpa masuk jalan buntu dapat ★★★', 'c.again': 'Lagi', 'c.list': 'Daftar', 'c.next': 'Berikutnya',
-    's.title': 'Pengaturan', 's.theme': 'Tema', 's.sound': 'Efek suara', 's.vib': 'Getaran (jika didukung)', 's.hq': 'Kualitas tinggi', 's.auto': 'Lanjut otomatis setelah ★★★', 's.name': 'Nama di peringkat', 's.nameph': 'Maks. 12 karakter', 's.lang': 'Bahasa',
+    's.title': 'Pengaturan', 's.theme': 'Tema', 's.sound': 'Efek suara', 's.bgm': 'Musik', 's.bgmvol': 'Volume musik', 's.vib': 'Getaran (jika didukung)', 's.hq': 'Kualitas tinggi', 's.auto': 'Lanjut otomatis setelah ★★★', 's.name': 'Nama di peringkat', 's.nameph': 'Maks. 12 karakter', 's.lang': 'Bahasa',
     'th.leaf': 'Daun', 'th.sakura': 'Sakura', 'th.ocean': 'Samudra', 'th.sumi': 'Tinta sumi', 'th.citrus': 'Jeruk', 'th.night': 'Malam',
   },
   hi: {
@@ -214,7 +214,7 @@ const W = {
     'g.miss': 'आपकी क़लम चमकते बिंदु पर है — वहीं से आगे बढ़ें', 'g.dead': 'रास्ता बंद! “पीछे” से एक-एक रेखा लौटा सकते हैं', 'g.first': 'किसी बिंदु को दबाएँ और उँगली उठाए बिना रेखाओं पर चलें', 'g.pause': 'रोकें', 'g.paused': 'रुका हुआ', 'g.resume': 'जारी रखें',
     'g.undo': 'पीछे', 'g.reset': 'फिर से', 'g.hint': 'संकेत', 'g.noHint': 'संकेत ख़त्म (हर 5 स्टेज पर एक मिलता है)', 'g.hintBack': '{n} रेखाएँ लौटाईं। अब चमकती रेखा पर चलें', 'g.hintStart': 'चमकते बिंदु से शुरू करें',
     'c.time': 'समय', 'c.best': 'सर्वश्रेष्ठ', 'c.newBest': 'नया रिकॉर्ड', 'c.hintGain': 'संकेत +1', 'c.n1': 'बिना संकेत पार करें तो ★★', 'c.n2': 'बिना रास्ता बंद हुए पूरा करें तो ★★★', 'c.again': 'फिर से', 'c.list': 'सूची', 'c.next': 'अगला',
-    's.title': 'सेटिंग्स', 's.theme': 'थीम', 's.sound': 'ध्वनि प्रभाव', 's.vib': 'कंपन (जहाँ समर्थित हो)', 's.hq': 'हाई क्वालिटी', 's.auto': '★★★ पर अपने-आप आगे', 's.name': 'रैंकिंग में नाम', 's.nameph': '12 अक्षरों तक', 's.lang': 'भाषा',
+    's.title': 'सेटिंग्स', 's.theme': 'थीम', 's.sound': 'ध्वनि प्रभाव', 's.bgm': 'संगीत', 's.bgmvol': 'संगीत की आवाज़', 's.vib': 'कंपन (जहाँ समर्थित हो)', 's.hq': 'हाई क्वालिटी', 's.auto': '★★★ पर अपने-आप आगे', 's.name': 'रैंकिंग में नाम', 's.nameph': '12 अक्षरों तक', 's.lang': 'भाषा',
     'th.leaf': 'पत्ता', 'th.sakura': 'साकुरा', 'th.ocean': 'सागर', 'th.sumi': 'सुमी स्याही', 'th.citrus': 'नींबू', 'th.night': 'रात',
   },
   ar: {
@@ -228,7 +228,7 @@ const W = {
     'g.miss': 'قلمك على النقطة المضيئة — تابِع من هناك', 'g.dead': 'طريق مسدود! «تراجع» يعيدك خطًا خطًا', 'g.first': 'اضغط نقطة وتتبّع الخطوط دون رفع إصبعك', 'g.pause': 'إيقاف مؤقت', 'g.paused': 'متوقف مؤقتًا', 'g.resume': 'متابعة',
     'g.undo': 'تراجع', 'g.reset': 'من جديد', 'g.hint': 'تلميح', 'g.noHint': 'لا تلميحات متبقية (تحصل على واحد كل 5 مراحل)', 'g.hintBack': 'تراجعتَ {n} خطوط. اتبع الخط المضيء', 'g.hintStart': 'ابدأ من النقطة المضيئة',
     'c.time': 'الوقت', 'c.best': 'الأفضل', 'c.newBest': 'رقم قياسي جديد', 'c.hintGain': 'تلميح +1', 'c.n1': 'دون تلميحات تنال ★★', 'c.n2': 'دون طريق مسدود حتى النهاية: ★★★', 'c.again': 'مرة أخرى', 'c.list': 'المراحل', 'c.next': 'التالي',
-    's.title': 'الإعدادات', 's.theme': 'السمة', 's.sound': 'المؤثرات الصوتية', 's.vib': 'الاهتزاز (إن كان مدعومًا)', 's.hq': 'جودة عالية', 's.auto': 'تابِع تلقائيًا بعد ★★★', 's.name': 'الاسم في الترتيب', 's.nameph': 'حتى 12 حرفًا', 's.lang': 'اللغة',
+    's.title': 'الإعدادات', 's.theme': 'السمة', 's.sound': 'المؤثرات الصوتية', 's.bgm': 'الموسيقى', 's.bgmvol': 'مستوى صوت الموسيقى', 's.vib': 'الاهتزاز (إن كان مدعومًا)', 's.hq': 'جودة عالية', 's.auto': 'تابِع تلقائيًا بعد ★★★', 's.name': 'الاسم في الترتيب', 's.nameph': 'حتى 12 حرفًا', 's.lang': 'اللغة',
     'th.leaf': 'ورقة', 'th.sakura': 'ساكورا', 'th.ocean': 'محيط', 'th.sumi': 'حبر سومي', 'th.citrus': 'حمضيات', 'th.night': 'ليل',
   },
 };

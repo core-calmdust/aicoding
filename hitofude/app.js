@@ -17,7 +17,7 @@ const t = (k, v) => { let s = (I[LANG] && I[LANG][k] != null ? I[LANG][k] : I.en
 
 // ---------------------------------------------------------------- save
 const KEY = 'aicoding-hitofude';
-const DEF = { v: 1, st: {}, vst: {}, vseen: {}, claim: {}, last: null, hints: 5, theme: 'leaf', snd: true, vib: true, auto: true, name: '', seenRule: {}, cur: null, tot: 0 };
+const DEF = { v: 1, st: {}, vst: {}, vseen: {}, claim: {}, last: null, hints: 5, theme: 'leaf', snd: true, bgm: true, bgmVol: 40, vib: true, auto: true, name: '', seenRule: {}, cur: null, tot: 0 };
 let DB = (() => { try { return Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return Object.assign({}, DEF); } })();
 if (!DB.vst) DB.vst = {}; if (!DB.vseen) DB.vseen = {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} };
@@ -128,7 +128,7 @@ addEventListener('resize', moveTabs);
   addEventListener('focusout', e => { if (!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target && e.target.tagName)) return;
     [80, 450].forEach(ms => setTimeout(() => { if (typing()) return; const y = scrollY; window.scrollTo(scrollX, y + 1); window.scrollTo(scrollX, y); fix(); }, ms)); });
 })();
-function show(id) { moveTabs(); navNote(id); $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; if (id !== 'play') stopTimer(); window.scrollTo(0, 0); }
+function show(id) { moveTabs(); navNote(id); $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; if (id !== 'play') { stopTimer(); if (SND.bgmMode) SND.bgmMode('idle'); } window.scrollTo(0, 0); }
 // the page's colours follow the skin worn (2026-12-02 ユーザー「ボタンカラーなどはスキンで変わるように（デフォは今のリーフでもいいけど）」):
 // the bars, the buttons and the soft fills take the hue of the skin's page colour (light skins: the leaf page; dark skins: the night
 // page); no skin, or a skin with almost no colour, keeps the leaf colours. The theme is no longer chosen in the settings.
@@ -669,7 +669,7 @@ function setupPlay(P, head) {
   $('#pRule').innerHTML = r.map(x => `<span class="rtag r${x}">${RULE_IC[x]}${esc(t('rule.' + x + '.s'))}</span>`).join('') + (G.mode === 'var' ? `<span class="rtag rv">${VIC[G.vk]}${esc(t('v.' + G.vk + '.s'))}</span><span class="rtag rv" id="vChip" hidden></span>` : '');
   $('#pRule').hidden = !r.length && G.mode !== 'var';
   const sc = HB.SCENES[G.scene] ? G.scene : 'leaf'; board.setTheme(sc); $('#play').style.setProperty('--hfb', HB.SCENES[sc].bg); document.body.style.setProperty('--hfb', HB.SCENES[sc].bg);
-  G.bp = P; board.setPalette(G.pal); if (SND.setTheme) SND.setTheme(G.pal, G.snd); showPal(G.pal); requestAnimationFrame(() => { if (G && G.bp === P) { const st = restoreCur(P); board.load(P, st || undefined); startTimer(); } updCtl(); tick(); });
+  G.bp = P; board.setPalette(G.pal); if (SND.setTheme) SND.setTheme(G.pal, G.snd); if (SND.bgmStage) SND.bgmStage(); showPal(G.pal); requestAnimationFrame(() => { if (G && G.bp === P) { const st = restoreCur(P); board.load(P, st || undefined); startTimer(); } updCtl(); tick(); });
   $('#pTime').textContent = G.tl ? fmt(G.tl).replace(/\.\d$/, '') : '0:00'; requestAnimationFrame(vChip);
   $('#cUndo').classList.remove('pulse');
   // a rule seen for the first time: a card that explains it
@@ -712,6 +712,7 @@ function ruleCard(rs) {
 // ---------------------------------------------------------------- clear
 let autoT = 0;
 function cleared() {
+  if (SND.bgmMode) SND.bgmMode('idle');   // the clear card: the music goes on, the pad only
   if (!G || G.done) return; stopTimer(); G.done = true; if (DB.cur && DB.cur.k === curKey()) { DB.cur = null; save(); }
   const ms = Math.round(elapsed());
   // ★1 clear · ★2 no hint · ★3 no hint, no dead end and within the stage's target time (2026-12-02 ユーザー「序盤の問題が☆を取り
@@ -905,6 +906,8 @@ function openSettings() {
   openModal(`<h3>${esc(t('s.title'))}</h3>
     ${M && M.hasSkins ? `<div class="srow"><span>${esc(M.hsT('title'))}</span><button type="button" class="btn ghost sm" id="sSkin">${esc(M.hsT('pick'))}</button></div>` : ''}
     ${isPhone() ? '' : `<div class="srow"><span>${esc(t('s.sound'))}</span>${sw('snd', DB.snd)}</div>`}
+    <div class="srow"><span>${esc(t('s.bgm'))}</span>${sw('bgm', DB.bgm)}</div>
+    <div class="srow"><span>${esc(t('s.bgmvol'))}</span><input type="range" id="sBgmVol" class="svol" min="0" max="100" step="5" value="${DB.bgmVol}" aria-label="${esc(t('s.bgmvol'))}"${DB.bgm ? '' : ' disabled'}></div>
     <div class="srow"><span>${esc(t('s.vib'))}</span>${sw('vib', DB.vib)}</div>
     <div class="srow"><span>${esc(t('s.hq'))}</span>${sw('hq', hqOn())}</div>
     <div class="srow"><span>${esc(t('s.auto'))}</span>${sw('auto', DB.auto)}</div>
@@ -912,7 +915,8 @@ function openSettings() {
     <button type="button" class="srow lrow" id="sLang" aria-haspopup="dialog"><span>${esc(t('s.lang'))}</span><span class="lval"><b lang="${LANG}">${LNAME[LANG]}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
     <div class="mact"><button class="btn go" id="sClose">${esc(t('close'))}</button></div>`, 'set');
   if ($('#sSkin')) $('#sSkin').onclick = () => M.openSkinPicker();
-  $$('.sw').forEach(b => { b.onclick = () => { const k = b.dataset.k; DB[k] = k === 'hq' ? !hqOn() : !DB[k]; save(); if (k === 'hq' && board) board.resize(); b.classList.toggle('on', DB[k]); b.setAttribute('aria-checked', DB[k]); if (k === 'snd') { SND.on = DB.snd; try { localStorage.setItem('atlas-sfx', DB.snd ? '1' : '0'); } catch (e) {} } if (k === 'vib' && DB.vib && navigator.vibrate) navigator.vibrate(12); }; });
+  $$('.sw').forEach(b => { b.onclick = () => { const k = b.dataset.k; DB[k] = k === 'hq' ? !hqOn() : !DB[k]; save(); if (k === 'hq' && board) board.resize(); b.classList.toggle('on', DB[k]); b.setAttribute('aria-checked', DB[k]); if (k === 'snd') { SND.on = DB.snd; try { localStorage.setItem('atlas-sfx', DB.snd ? '1' : '0'); } catch (e) {} } if (k === 'bgm') { SND.bgm = DB.bgm; $('#sBgmVol').disabled = !DB.bgm; } if (k === 'vib' && DB.vib && navigator.vibrate) navigator.vibrate(12); }; });
+  $('#sBgmVol').oninput = e => { DB.bgmVol = +e.target.value; SND.bgmVolume = DB.bgmVol / 100; }; $('#sBgmVol').onchange = () => save();
   $('#sLang').onclick = () => langPick(l => { LANG = l; try { localStorage.setItem('aicoding-lang', LANG); } catch (e) {} applyLang(); openSettings(); if (document.body.dataset.screen === 'home') renderHome(); else if (document.body.dataset.screen === 'level') { if (typeof curLevel === 'string') openVSet(curLevel.slice(2)); else openLevel(curLevel); } });
   const nm = $('#sName'); nm.onchange = () => { DB.name = nm.value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); save(); pushStars(); };
   $('#sClose').onclick = () => { nm.onchange(); closeModal(); };
@@ -973,8 +977,8 @@ function wire() {
   $('#cUndo').onclick = () => { if (board) board.undo(); updCtl(); };
   $('#cReset').onclick = () => { if (board) board.reset(); updCtl(); };
   $('#cHint').onclick = doHint;
-  $('#pPause').onclick = () => { if (!G || G.done) return; G.paused = true; stopTimer(); $('#pauseOv').hidden = false; };
-  $('#pauseGo').onclick = () => { $('#pauseOv').hidden = true; if (!G) return; G.paused = false; if (!G.wait) startTimer(); };
+  $('#pPause').onclick = () => { if (!G || G.done) return; G.paused = true; stopTimer(); if (SND.bgmMode) SND.bgmMode('idle'); $('#pauseOv').hidden = false; };
+  $('#pauseGo').onclick = () => { $('#pauseOv').hidden = true; if (!G) return; G.paused = false; if (SND.bgmMode && !G.done) SND.bgmMode('play'); if (!G.wait) startTimer(); };
   document.addEventListener('keydown', e => {
     if (document.body.dataset.screen !== 'play' || !$('#mw').hidden || e.target.tagName === 'INPUT') return;
     if ((e.key === 'z' && (e.ctrlKey || e.metaKey)) || e.key === 'Backspace' || e.key === 'ArrowLeft') { e.preventDefault(); $('#cUndo').click(); }
@@ -1008,6 +1012,7 @@ function wire() {
 }
 async function boot() {
   applyLang(); applyTheme(); wire();
+  SND.bgm = DB.bgm !== false; SND.bgmVolume = (DB.bgmVol != null ? DB.bgmVol : 40) / 100;
   SND.on = DB.snd && (isPhone() || (() => { try { return localStorage.getItem('atlas-sfx') !== '0'; } catch (e) { return true; } })());
   try { STAGES = await (await fetch('stages.json?v=' + (window.HITO_STAGES_V || 5))).json(); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
   { let a = 0; G0 = STAGES.levels.map(L => { const x = a; a += L.s.length; return x; }); }
