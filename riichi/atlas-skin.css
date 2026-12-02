@@ -116,7 +116,8 @@ html.classic .pstats :is(.ps-yh,.ps-yk){padding:calc(var(--u)*.55) calc(var(--u)
 html.classic .pstats .ps-yh{color:var(--ink2);font-size:max(11.5px,calc(var(--u)*1.6));font-weight:700;letter-spacing:.08em;border-bottom:2px solid var(--line)}
 html.classic .pstats .ps-yk{background:none;border:0;border-top:1px solid #f0e8d5;border-radius:0;color:var(--ink)}
 html.classic .pstats :is(.ps-yh,.ps-yh2)+.ps-yk{border-top:0}
-html.classic:not(.lp) .pstats .ps-yks.two .ps-yh2+.ps-yk+.ps-yk{border-top:0}
+html.classic .pstats .ps-yks.two .ps-yh2+.ps-yk+.ps-yk{border-top:0}
+html.classic.lp .pstats .ps-yks.two .ps-yh2+.ps-yk+.ps-yk{border-top:1px solid #f0e8d5}
 html.classic .pstats .ps-yk span{color:var(--ink);font-weight:700;letter-spacing:.02em}
 html.classic .pstats .ps-yk b{color:var(--ink);font-weight:900}
 html.classic .pstats .ps-yk em{color:var(--ink2);font-weight:700}
@@ -125,6 +126,13 @@ html.classic .pstats .ps-yk i{height:max(7px,calc(var(--u)*1.1))}
 @media (hover:hover){html.classic .pstats .ps-yk:hover{background:#fbf6ea}}
 html.classic .pstats .ps-yks.two{column-gap:calc(var(--u)*4);background:linear-gradient(var(--line),var(--line)) 50% 0/2px 100% no-repeat}
 html.classic.lp .pstats .ps-yks.two{background:none}
+/* スマホ（横向き）でも幅があれば2列（1列だと棒が長いだけで縦に倍スクロールする） */
+@container (min-width:600px){
+  html.classic.lp .pstats .ps-yks.two{grid-template-columns:1fr 1fr;column-gap:calc(var(--u)*3);background:linear-gradient(var(--line),var(--line)) 50% 0/2px 100% no-repeat}
+  html.classic.lp .pstats .ps-yks.two .ps-yh2{display:grid}
+  html.classic.lp .pstats .ps-yks.two .ps-yh2+.ps-yk+.ps-yk{border-top:0}
+  html.classic.lp .pstats .ps-ycat{padding:8px 12px 6px}
+}
 html.classic:not(.lp) .pstats .ps-yall{flex:1 0 auto}
 html.classic:not(.lp) .pstats .ps-ycat{flex:var(--n,1) 1 auto;display:flex;flex-direction:column}
 html.classic:not(.lp) .pstats .ps-ycat .ps-yks.two{flex:1 1 auto;grid-template-rows:min-content;align-content:stretch}
