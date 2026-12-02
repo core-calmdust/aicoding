@@ -2568,3 +2568,5 @@ html.bv-on:not(#_) .msbtn,html.rec-on:not(#_) .msbtn,html[data-pg=museum]:not(#_
 .ps-act.ps3row > .ps2d{background:#fff!important;color:var(--ink)!important;box-shadow:0 4px 0 var(--line)!important;border:2px solid var(--line)!important}
 .ps-act.ps3row > .ps2d.psw,.ps-act.ps3row.mxone > .ps2d{grid-column:1 / -1}
 .ps-act.ps3row > .mxgone{display:none!important}
+/* (2026-12-02, battery and heat) the pages behind the 3D view are covered: their looping animations (the dice icon, the profile bar's talk mark …) wait */
+html:has(#bv.on) .pg *,html:has(#bv.on) .pg *::before,html:has(#bv.on) .pg *::after{animation-play-state:paused!important}
