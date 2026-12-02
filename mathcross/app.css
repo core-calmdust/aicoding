@@ -1598,3 +1598,38 @@ html[data-skin=night] .bktier .bth b{color:color-mix(in srgb,var(--tc) 75%,#fff)
   .dmx>.dmrk{padding-inline-end:24px}
   .dmx>.dmnr{border-top:0;margin-top:0;padding-top:0;padding-inline-start:24px;border-inline-start:1.5px dashed var(--line);align-self:stretch}
 }
+
+/* ホーム (2026-12-03): the 問題集 continue card on top of the first tab, across both columns */
+.dgrid>.hcont{grid-column:1/-1}
+.hcont{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr) auto;gap:22px;align-items:center;padding:16px}
+.hcart{position:relative;display:block;border:0;padding:0;background:none;cursor:pointer;border-radius:16px;overflow:hidden;box-shadow:0 0 0 1.5px var(--line)}
+.hcart .chart.big{width:100%;height:auto;aspect-ratio:5/3;object-fit:cover;display:block}
+.hcart .hcno{position:absolute;left:10px;top:10px;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.88);color:#3a3f6a;font:800 12px var(--num);letter-spacing:.03em}
+.hci{min-width:0}
+.hci small{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:900;color:var(--accent);letter-spacing:.05em}
+.hci small svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+.hci b{display:flex;align-items:center;gap:10px;font-size:26px;font-weight:900;margin:6px 0 4px}
+.hci b i{font:700 16px var(--num);font-style:normal;min-width:30px;height:30px;padding:0 7px;border-radius:9px;background:var(--accent);color:#fff;display:inline-grid;place-items:center}
+.hci .hcd{display:block;font-size:14px;color:var(--ink2)}
+.hcbtns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.hcbtns .btn.pri{min-width:240px;min-height:54px;font-size:17px}
+.hcbtns .btn.pri svg{width:16px;height:16px;fill:currentColor}
+.hcbtns .btn.ghost{min-height:54px}
+.hcst{display:flex;flex-direction:column;align-items:center;gap:6px;padding-inline-start:22px;border-inline-start:1.5px dashed var(--line);min-width:190px}
+.hcring{--p:0;width:104px;height:104px;border-radius:50%;display:grid;place-content:center;text-align:center;background:radial-gradient(closest-side,var(--card) 80%,transparent 81% 100%),conic-gradient(var(--accent) calc(var(--p)*1%),color-mix(in srgb,var(--line) 70%,transparent) 0)}
+.hcring b{font:700 30px/1 var(--num)}.hcring small{font:600 13px var(--num);color:var(--ink3)}
+.hcst em{font-style:normal;font-size:12.5px;font-weight:800;color:var(--ink2)}
+.hcst dl{margin:6px 0 0;display:grid;gap:4px;width:100%}
+.hcst dl div{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.hcst dt{font-size:12.5px;font-weight:800;color:var(--ink2)}.hcst dl div:first-child dt{color:#e3a51f;font-size:15px}
+.hcst dd{margin:0;font:700 18px var(--num)}.hcst dd small{font-size:12px;color:var(--ink3)}
+@media (max-width:1000px){.hcont{grid-template-columns:minmax(0,220px) minmax(0,1fr)}.hcst{display:none}.hcbtns .btn.pri{min-width:0}}
+@media (max-width:760px){
+  .hcont{grid-template-columns:110px minmax(0,1fr);gap:12px;padding:12px}
+  .hci b{font-size:18px;margin:3px 0 2px}.hci b i{min-width:24px;height:24px;font-size:13px}
+  .hci .hcd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}
+  .hcart .hcno{display:none}
+  .hcbtns{grid-column:1/-1;margin-top:8px}.hcbtns .btn{flex:1;min-height:46px;font-size:15px}
+}
+/* 実績 is the cup in the top bar (2026-12-03), with the red count */
+.top .ib.ach .achn{top:-3px;inset-inline-end:-4px}

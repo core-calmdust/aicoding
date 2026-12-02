@@ -253,7 +253,7 @@ function profileHtml() {
       <button type="button" class="pft" id="pfTitle">${ic.startsWith('m:') ? rar(rarityOf(ic.slice(2))) : ''}<span>${esc(t('tt.' + tt))}</span></button></div>
     <div class="pfst"><div><small>${esc(t('prof.month', { m: fmtMon(ym) }))}</small><b>${fmtN(monthScore(ym))}</b></div><div><small>${esc(t('prof.total'))}</small><b>${fmtN(S.sc.tot)}</b></div><div><small>${esc(t('prof.rank'))}</small><b>${myRank ? '#' + fmtN(myRank) : '—'}</b></div></div>
     <div class="pfact">${coinPill(false, W)}
-      <button type="button" class="btn sm gacha" id="pfGacha">${esc(t('gacha'))}${freeTen() ? '<i class="gdot"></i>' : ''}</button><button type="button" class="btn sm ghost" id="pfRank">${esc(t('ranking'))}</button><button type="button" class="btn sm ghost pcx" id="pfZk">${esc((window.SharedCharsI18n ? SharedCharsI18n.t('sk.dress', C.lang()) : t('zukan')))}</button><button type="button" class="btn sm ghost pcx" id="pfAch">${esc(t('ach'))}<i class="achn">${np || ''}</i></button></div>
+      <button type="button" class="btn sm gacha" id="pfGacha">${esc(t('gacha'))}${freeTen() ? '<i class="gdot"></i>' : ''}</button><button type="button" class="btn sm ghost" id="pfRank">${esc(t('ranking'))}</button><button type="button" class="btn sm ghost pcx" id="pfZk">${esc((window.SharedCharsI18n ? SharedCharsI18n.t('sk.dress', C.lang()) : t('zukan')))}</button></div>
   </div>`;
 }
 function wireProfile(host) {
@@ -263,7 +263,7 @@ function wireProfile(host) {
   host.querySelector('#pfGacha').onclick = () => { SFX.tap(); openGacha(); };
   host.querySelector('#pfRank').onclick = () => { SFX.tap(); C.openRank(); };
   host.querySelector('#pfZk').onclick = () => { SFX.tap(); openZukan(); };
-  host.querySelector('#pfAch').onclick = () => { SFX.tap(); openAch(); };
+  { const pa = host.querySelector('#pfAch'); if (pa) pa.onclick = () => { SFX.tap(); openAch(); }; }
 }
 async function loadMyRank() {
   if (!C.ON || !C.ON.available || !C.ON.myMonth || !C.playerName()) return;
