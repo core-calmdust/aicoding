@@ -18,7 +18,8 @@ const THEMES = ['leaf', 'sakura', 'ocean', 'sumi', 'citrus', 'night'];
       const r = await p.evaluate(() => { const R = e => { const b = e.getBoundingClientRect(); return { l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), b: Math.round(b.bottom), w: Math.round(b.width) }; };
         const tabs = R(document.getElementById('tabs')), prof = R(document.getElementById('prof')), pane = [...document.querySelectorAll('.tabp')].find(x => !x.hidden);
         const cards = [...pane.querySelectorAll('.card,.lv,.dsec')].filter(e => e.getBoundingClientRect().width > 0).map(R);
-        const btns = [...document.querySelectorAll('#tabs button')].map(R), on = document.querySelector('#tabs button.on'), pill = document.querySelector('#tabs .tabpill');
+        const btns = [...document.querySelectorAll('#tabs button')].filter(e => getComputedStyle(e).display !== 'none').map(R),   // (マイページ is a phone-only tab)
+        on = document.querySelector('#tabs button.on'), pill = document.querySelector('#tabs .tabpill');
         return { tabs, prof, cards, btns, vw: innerWidth, vh: innerHeight, pill: pill && getComputedStyle(pill).display !== 'none' ? R(pill) : null, on: R(on), cardL: Math.min(...cards.map(c => c.l)), cardR: Math.max(...cards.map(c => c.r)), lastBottom: document.querySelector('.hwrap').scrollHeight }; });
       n++;
       const ws = r.btns.map(x => x.w), even = Math.max(...ws) - Math.min(...ws) <= 2;

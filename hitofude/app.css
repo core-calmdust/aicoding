@@ -525,6 +525,39 @@ body[data-theme=sumi] .tabpill{background:var(--bar)}
   .tabpill{display:none}
   .htoast{bottom:calc(var(--tbH) + 14px)}
 }
+/* マイページ (2026-12-02, まいにち数独 like): a phone-only tab. The profile band shows only there; the 今日の問題 tab keeps today's
+   card (the calendar, today's ranking and 「もうすぐ達成」 move into マイページ — renderMe()). */
+.tabs .mob{display:none}
+.tabs button .tdot{display:none;position:absolute;top:4px;inset-inline-end:calc(50% - 20px);width:9px;height:9px;border-radius:50%;background:#e5533f;box-shadow:0 0 0 2px var(--card)}
+.tabs button.dot .tdot{display:block}
+.mecard,.mecal,.mesec{margin-bottom:14px}
+.megrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.megrid button{position:relative;display:flex;align-items:center;gap:10px;min-width:0;padding:14px 12px;border-radius:18px;background:var(--soft);color:var(--text);font-weight:900;font-size:15px;text-align:start;line-height:1.25;box-shadow:0 2px 0 color-mix(in srgb,var(--line) 90%,transparent)}
+.megrid button:active{transform:translateY(2px)}
+.megrid button svg{width:34px;height:34px;flex:none}
+.megrid button b{min-width:0;overflow-wrap:anywhere}
+.megrid .gdot{top:8px;inset-inline-end:8px}
+.mesec .dsec:first-child{margin-top:0;padding-top:0;border-top:0}
+@media (max-width:760px){
+  .tabs button.mob{display:flex}
+  .hwrap:not([data-tab=me]) > .prof{display:none}
+  .hwrap[data-tab=me] > .prof{margin-bottom:14px}
+  #dailyP .dmain .dsec,#dailyP .dfoot,#dailyP .dcalc{display:none}
+}
+/* the type scale of まいにち数独 (2026-12-02 「文字が大きすぎて逆に視認性が悪い」): headings 16–19 px, figures 21–24 px, labels 12–13 px */
+.rtiles{gap:10px}
+.rtile{min-height:88px;padding:12px 8px;gap:3px}
+.rtile b{font-size:24px;line-height:1.1}.rtile b small{font-size:13px}
+.rtile>small{font-size:12.5px}
+.bigring{width:78px;height:78px}
+.dtop h3{font-size:19px}
+.dsech h4{font-size:16px}
+.prof .pname{font-size:20px}
+@media (max-width:760px){
+  .rtiles{grid-template-columns:repeat(3,minmax(0,1fr))}.rtile:first-child{grid-column:auto}
+  .rtile{min-height:76px;padding:10px 6px}.rtile b{font-size:21px}.rtile>small{font-size:12px}
+  .bigring{width:66px;height:66px}
+}
 
 /* ---- rewards, gacha, character book, stamps, titles (2026-12-02; the parts shared with さんすうクロス, adapted to the themes) */
 .achn{position:absolute;top:-6px;inset-inline-end:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#e0443a;color:#fff;font:700 11px/18px 'Jost',sans-serif;font-style:normal;display:none}

@@ -387,7 +387,8 @@ function renderHome() {
   renderCal();
   M.refreshDots();
   // events
-  document.querySelectorAll('#htabs button').forEach(b => b.onclick = () => { homeTab = b.dataset.p; SFX.tap(); document.querySelectorAll('#htabs button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.hpanel').forEach(p => p.classList.toggle('on', p.dataset.p === homeTab)); if (isPhone()) scrollTo({ top: 0 }); });
+  document.querySelectorAll('#htabs button').forEach(b => b.onclick = () => { homeTab = b.dataset.p; $('#home').dataset.mt = homeTab; SFX.tap(); document.querySelectorAll('#htabs button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.hpanel').forEach(p => p.classList.toggle('on', p.dataset.p === homeTab)); if (isPhone()) scrollTo({ top: 0 }); });
+  $('#home').dataset.mt = homeTab; placeHome();
   document.querySelectorAll('#dailyCard .lv').forEach(b => b.onclick = () => startDaily(ds, b.dataset.lv));
   const hg = $('#hGo'); if (hg) hg.onclick = () => startDaily(ds, nextLv);
   const hr = $('#hRules'); if (hr) hr.onclick = openRules;
@@ -404,6 +405,17 @@ function renderHome() {
   document.querySelectorAll('#achCard [data-tt]').forEach(b => b.onclick = M.openTitles);
   document.querySelectorAll('#meCard [data-me]').forEach(b => b.onclick = () => { const k = b.dataset.me; SFX.tap(); if (k === 'rank') openRank(ds); else if (k === 'rules') openRules(); else if (k === 'set') openSettings(); else if (k === 'gacha') M.openGacha(); else if (k === 'zk') M.openZukan(); else if (k === 'ach') M.openAch(); else if (k === 'title') M.openTitles(); else location.href = $('.top a.home').href; });
 }
+/* phones (2026-12-02 ユーザー「カレンダーとかをマイページに」, like まいにち数独): the profile band shows only on the マイページ tab, and
+   the month's calendar and today's ranking / 「もうすぐ達成」 card live there under the shortcuts; デイリー keeps today's card.
+   PC keeps the band on top and the two columns. placeHome() moves the two cards between the panels when the width crosses 760 px. */
+let homeNarrow = null;
+function placeHome() {
+  const n = isPhone(), cal = $('#calCard'), more = $('#dailyMore'), me = $('.hpanel[data-p="me"]'), cols = document.querySelectorAll('.hpanel[data-p="daily"] .hcol');
+  if (!cal || !more || !me || cols.length < 2) return;
+  if (n) { me.append(cal, more); } else { cols[0].append(more); cols[1].append(cal); }
+  homeNarrow = n;
+}
+addEventListener('resize', () => { if (homeNarrow !== null && homeNarrow !== isPhone()) { placeHome(); if (!isPhone() && homeTab === 'me') { homeTab = 'daily'; renderHome(); } } });
 function renderProfile() { const h = $('#pfBand'); if (!h) return; h.innerHTML = M.profileHtml(); M.wireProfile(h); M.refreshDots(); }
 function boardRow(ds, lv) {
   const P = dayBoard[ds + lv], r = (S.dl[ds] || {})[lv];
