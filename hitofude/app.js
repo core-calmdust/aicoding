@@ -507,7 +507,7 @@ const VIC = {
 const VCOL = { ord: ['#ffcf6b', '#e8892b'], two: ['#8fd3ff', '#3a7bd5'], mir: ['#c8b6ff', '#7b5cd6'], warp: ['#b7f0e3', '#14a38b'], gate: ['#ffe08a', '#c99a06'], str: ['#ffb3c2', '#e0466b'], hid: ['#d5dbe6', '#5b6577'], time: ['#ffc4a3', '#e5602a'] };
 function loadVar() {
   if (VAR || varLoading) return varLoading;
-  varLoading = fetch('variants.json?v=' + (window.HITO_VAR_V || 3)).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { VAR = j; return j; });
+  varLoading = fetch('variants.json?v=' + (window.HITO_VAR_V || 4)).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { VAR = j; return j; });
   return varLoading;
 }
 const vSet = k => VAR && VAR.sets.find(x => x.k === k);
@@ -641,7 +641,7 @@ function setupPlay(P, head) {
   const r = []; if (P.rules.oneway) r.push('o'); if (P.rules.dbl) r.push('d'); if (P.rules.col) r.push('c');
   $('#pRule').innerHTML = r.map(x => `<span class="rtag r${x}">${RULE_IC[x]}${esc(t('rule.' + x + '.s'))}</span>`).join('') + (G.mode === 'var' ? `<span class="rtag rv">${VIC[G.vk]}${esc(t('v.' + G.vk + '.s'))}</span><span class="rtag rv" id="vChip" hidden></span>` : '');
   $('#pRule').hidden = !r.length && G.mode !== 'var';
-  const sc = HB.SCENES[G.scene] ? G.scene : 'leaf'; board.setTheme(sc); $('#play').style.setProperty('--hfb', HB.SCENES[sc].bg);
+  const sc = HB.SCENES[G.scene] ? G.scene : 'leaf'; board.setTheme(sc); $('#play').style.setProperty('--hfb', HB.SCENES[sc].bg); document.body.style.setProperty('--hfb', HB.SCENES[sc].bg);
   G.bp = P; board.setPalette(G.pal); if (SND.setTheme) SND.setTheme(G.pal); showPal(G.pal); requestAnimationFrame(() => { if (G && G.bp === P) { const st = restoreCur(P); board.load(P, st || undefined); startTimer(); } updCtl(); tick(); });
   $('#pTime').textContent = G.tl ? fmt(G.tl).replace(/\.\d$/, '') : '0:00'; requestAnimationFrame(vChip);
   $('#cUndo').classList.remove('pulse');
@@ -979,7 +979,7 @@ function wire() {
 async function boot() {
   applyLang(); applyTheme(); wire();
   SND.on = DB.snd && (isPhone() || (() => { try { return localStorage.getItem('atlas-sfx') !== '0'; } catch (e) { return true; } })());
-  try { STAGES = await (await fetch('stages.json?v=' + (window.HITO_STAGES_V || 4))).json(); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
+  try { STAGES = await (await fetch('stages.json?v=' + (window.HITO_STAGES_V || 5))).json(); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
   { let a = 0; G0 = STAGES.levels.map(L => { const x = a; a += L.s.length; return x; }); }
   // the stages grew from 20 to 50 a level (2026-12-02): levels already open under the old rule (14 of the 20 before) stay open
   if (DB.op == null) { let op = 0; for (let l = 1; l < STAGES.levels.length; l++) { const prev = Object.keys(DB.st).filter(k => k.startsWith(l + '-')).length, here = Object.keys(DB.st).filter(k => k.startsWith((l + 1) + '-')).length; if (prev >= 14 || here > 0) op = l; else break; } DB.op = op; save(); }

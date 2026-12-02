@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* ひとふでライン — recompute the ★3 target time (tm) of every stage and variant puzzle with tools/quality.js's time model, and
    the time attack's limit (tl), without choosing the puzzles again (2026-12-02 ユーザー「ほし3の条件がきつすぎる」; again the same day
-   when the clock moved to the puzzle's opening: the target gained a reading allowance, quality.js readTime).
+   when the clock moved to the puzzle's opening; and again when that left the target too long — the allowance had counted the look twice).
    node hitofude/tools/retime.js [--write] [--json out.json]
    Prints min / median / max of the old and the new targets per level and per variant set. With --write, stages.json and
    variants.json get the new tm (and tl); nothing else in them changes. */
