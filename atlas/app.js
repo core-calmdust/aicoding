@@ -545,7 +545,10 @@
   // (none of this runs while a popup / confetti is up: building the table and compiling shaders is long main-thread work
   // that made the login-bonus confetti hitch)
   const fxBusy = () => CF.run || $('ov').classList.contains('on');
-  const boot = () => idle(() => {
+  // (2026-12-02, memory) phones and tablets: nothing of this on the home page — the room (its tatami, shelves, cards: ~30–40 MB of
+  // pictures) is built when the first board is opened (flyOpen / openBoard call initGL); the 3D core still loads in idle time
+  const HOME_GL = !matchMedia('(pointer: coarse)').matches;
+  const boot = () => HOME_GL && idle(() => {
     if (!glOK && fxBusy()) return setTimeout(boot, 700);
     if (!window.THREE && window.Atlas3DCore && !Atlas3DCore.ready) return Atlas3DCore().then(boot);   // (three.js and the table come after the page: atlas/index.html, 2026-12-01)
     if (!glOK) initGL(); if (!glOK) return;
@@ -1024,9 +1027,13 @@
   const tagged = (name, fn) => TG ? TG.group(name, fn) : fn();
   const texBusy = id => !!TG && TG.busy([id, 'room']);
   const texReady = id => { if (!TG) return Promise.resolve(); TG.prioritize([id, 'room']); return TG.idle([id, 'room']); };
+  let glFirst = false;
   function initGL() {
     if (glOK || !window.THREE) return glOK;
     try { tagged('room', () => Table3D.mount($('gl'))); glOK = true; } catch (e) { glOK = false; }
+    // (phones: the room is built here, at the first board — glFirst keeps the view hidden till its pictures are done, as a board's own
+    // are waited for: else the half-drawn room — black walls, a bare table — showed for a moment)
+    if (glOK && !HOME_GL && TG) { glFirst = true; TG.idle(['room']).then(() => { glFirst = false; }); }
     return glOK;
   }
   /* tap an icon → it flies to the centre spinning, then turns into the 3D board (≈0.8 s) */
@@ -1178,7 +1185,7 @@
       if (TG && !back) try { warm(id); } catch (e) {}   // (built now, so its textures are under way)
       if (!back && texBusy(id)) {   // its textures are still being drawn (opened right after the page loaded): show it when they are done
         const tok = ++show3dTok, gl = $('gl');
-        if (Table3D.swap) {   // (2026-11-12) the picture of the moment stays over the view meanwhile (it was hidden: the page's one colour showed)
+        if (Table3D.swap && !glFirst) {   // (2026-11-12) the picture of the moment stays over the view meanwhile (it was hidden: the page's one colour showed)
           gl.style.visibility = '';
           pend3d = new Promise(res => Table3D.swap(() => { if (tok === show3dTok) { pend3d = null; if (bvGame === g && $('bv').classList.contains('on')) show3d(); } res(); }, texReady(id), true));   // (no fade: the new board simply appears)
         } else {

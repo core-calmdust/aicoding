@@ -19,7 +19,10 @@
   'use strict';
   const SRC = (() => { try { return new URL('texgen-worker.js?v=1', document.currentScript.src).href; } catch (e) { return 'texgen-worker.js?v=1'; } })();
   let OK = typeof Worker === 'function' && typeof ImageData === 'function' && !/[?&]notexgen\b/.test(location.search);
-  const POOL = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1));
+  // (2026-12-02, memory) phones: at most 2 workers (each holds its own copy of the drawing code and its pixel buffers); and on every
+  // device the pool closes when it has had nothing to draw for a while (REST ms) — a fresh one is made for the next job
+  const POOL = Math.max(1, Math.min(matchMedia('(pointer: coarse)').matches ? 2 : 4, (navigator.hardwareConcurrency || 4) - 1));
+  const REST = 15000;
   const workers = [], queue = [], running = new Map();
   const pend = new WeakMap();   // canvas → Promise (filled)
   const G = new Map();          // group → Set<Promise>
@@ -86,7 +89,13 @@
     if (job) { running.delete(job.id); if (runOrRetry(job)) job.done(); }
     pump();
   }
+  let restT = 0;
+  function rest() {   // the pool, idle: closed after REST ms with no job (a worker busy or a job queued keeps it)
+    clearTimeout(restT);
+    restT = setTimeout(() => { if (queue.length || running.size) return; workers.splice(0).forEach(w => { clearTimeout(w.dog); try { w.terminate(); } catch (e) {} }); }, REST);
+  }
   function pump() {
+    rest();
     while (queue.length) {
       let w = workers.find(x => !x.busy);
       if (!w && workers.length < POOL) w = spawn();
