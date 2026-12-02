@@ -1950,7 +1950,7 @@ const bookReady = fetch('book.bin?v=3').then(r => r.ok ? r.arrayBuffer() : null)
 const wMsg = wt => wt.gz ? { type: 'weights', gz: wt.gz.slice(0), nphase: wt.nphase } : { type: 'weights', buffer: wt.buffer.slice(0), nphase: wt.nphase };
 function makeWorker(onmsg) {
   const w = new Worker('engine.js?v=79');
-  w.onmessage = onmsg;
+  w.onmessage = e => { if (e.data && e.data.type === 'weightsLoaded') dispatchEvent(new Event('rv-weights-in')); onmsg(e); };   // (rv-weights-in: the open mark of the 3D page below)
   // a search asked for before the weights have come waits for them (and starts them): it would play with the fallback evaluator
   const post = w.postMessage.bind(w);
   let held = weightsDone ? null : [];
@@ -6009,7 +6009,10 @@ accRender();
     try { localStorage.setItem(K, JSON.stringify({ t: Date.now(), n: fails + 1 })); if (fails) localStorage.setItem('atlas-lite2', String(Date.now())); } catch (e) {}
     const ok = () => { try { localStorage.removeItem(K); } catch (e) {} };
     addEventListener('pagehide', ok);
-    setTimeout(ok, 15000);
+    // (2026-12-02) taken off a while after the AI's weights are in (the most memory of the open: about 9–17 s on a phone),
+    // or after a minute when they are not read at once — before: after 15 s, so an open cut off later was not noticed
+    addEventListener('rv-weights-in', () => setTimeout(ok, 15000), { once: true });
+    setTimeout(ok, 60000);
   }
   document.documentElement.classList.add('atlas-skin');
   const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '../atlas/skin/skin.css?v=102sk'; document.head.appendChild(css);
