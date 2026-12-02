@@ -123,6 +123,17 @@ const grazeFree = P => { let md = Infinity; for (let i = 0; i < P.N; i++) for (l
     }
     ok(minC[th] >= 4.5, `colour themes on ${th}: line ≥ 4.5:1 against the board (${minC[th].toFixed(2)})`);
   }
+  // the neon scenes (2026-12-02): every colour of every theme glows clearly on every scene's dark glass, the unlit tubes and the
+  // points stay readable, and the scene turns every ten stages through all of them
+  const minS = {}; for (const sc in B.SCENES) { const T = B.SCENES[sc], bg = hex(T.bg); minS[sc] = 99;
+    for (let k = 0; k < B.PALETTES.length; k++) B.journey(sc, k, true).concat(B.loop(sc, k, true)).forEach(c => { minS[sc] = Math.min(minS[sc], cr(c, bg)); });
+    ok(T.dark && minS[sc] >= 4.5, `neon scene ${sc}: every ink ≥ 4.5:1 against the glass (${minS[sc].toFixed(2)})`);
+    ok(cr(hex(T.line).map(v => v + (255 - v) * .22), bg) >= 1.8, `neon scene ${sc}: the unlit tubes show`);
+    ok(cr(hex(T.arrow).map(v => v + (255 - v) * .3), bg) >= 3, `neon scene ${sc}: the arrows on the unlit tubes read`);
+    ok(cr(hex(T.pot1), bg) >= 4.5 && cr(hex(T.pot2), bg) >= 4.5, `neon scene ${sc}: the colour-change dots read`); }
+  const scs = []; for (let g = 0; g < 1680; g++) scs.push(B.sceneOf(g));
+  ok(scs.every((x, g) => x === scs[g - g % 10]) && new Set(scs).size === Object.keys(B.SCENES).length && scs.every((x, g) => g < 10 || x !== scs[g - 10]), 'the scene stays for ten stages, then turns, through every scene');
+  console.log('  neon scenes: ' + Object.entries(minS).map(([k, v]) => k + ' ' + v.toFixed(2)).join(' · '));
   let same = 0; for (let g = 1; g < 1680; g++) if (B.palOfStage(g) === B.palOfStage(g - 1)) same++;
   ok(same === 0, 'two stages in a row never share a colour theme');
   const used = new Set(); for (let g = 0; g < 1680; g++) used.add(B.palOfStage(g)); ok(used.size === B.PALETTES.length, 'every colour theme is used by the stages');

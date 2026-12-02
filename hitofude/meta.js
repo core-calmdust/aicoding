@@ -146,10 +146,12 @@ function migNote() {
 /* ---------------- the shared skins (shared/skins, 2026-12-02): only the home background changes; boards and cards stay ---------------- */
 const SSK = window.SharedSkins || null;
 let SKP = null;   // a skin being tried on (from a gacha result or the picker)
+// the skin worn (or being tried on): its page colour also gives the page its colours (app.js applyTheme, through C.onSkin)
+function skinNow() { if (!SSK || !ok) return null; const W = SC.view(), id = SKP !== null ? SKP : (W.skin && W.sk[W.skin] ? W.skin : ''); return id ? SSK.info(id) : null; }
 function applySkin() {
+  const I = skinNow(); if (C.onSkin) C.onSkin(I);
   const el = document.querySelector('.bgscene'); if (!el || !SSK || !ok) return;
-  const W = SC.view(), id = SKP !== null ? SKP : (W.skin && W.sk[W.skin] ? W.skin : ''), I = id ? SSK.info(id) : null;
-  el.classList.toggle('ssk', !!I); SSK.layer(el, I ? id : '');
+  el.classList.toggle('ssk', !!I); SSK.layer(el, I ? I.id : '');
   document.body.classList.toggle('sskon', !!I); document.body.classList.toggle('sskd', !!(I && I.dark));
 }
 function skinCtx() {
@@ -302,6 +304,6 @@ function talk(i, from, withBook) {
   SharedTalk.open(i, { from, lang: LANG(), name: DB().name || '', coins: W.pts, streak: (DB().login && DB().login.n) || 0, sound: () => !!(SND && SND.on),
     actions: withBook ? [[skT('talk.book'), () => openZukan()]] : [] });
 }
-return { talk, ok, applySkin, openSkinPicker, skT, hasSkins: !!SSK, dailyCoins, stageCoins, LEVEL_DONE, dayTier, monthMedals, extraAch, titleNow, openTitles, loginCheck, welcomeGift, migNote, openGacha, openZukan, freeTen, avatarHtml, rankAvatar, iconNum, myIcon, ownedBook, bookList };
+return { talk, ok, applySkin, skinNow, openSkinPicker, skT, hasSkins: !!SSK, dailyCoins, stageCoins, LEVEL_DONE, dayTier, monthMedals, extraAch, titleNow, openTitles, loginCheck, welcomeGift, migNote, openGacha, openZukan, freeTen, avatarHtml, rankAvatar, iconNum, myIcon, ownedBook, bookList };
 };
 })();

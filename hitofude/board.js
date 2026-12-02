@@ -60,8 +60,8 @@ function oklchAt(a, b, g, dark) {
   if (dark) L = Math.max(L, .64);   // the night board: the deep colours lifted just enough to glow, the vivid ones kept as they are
   return [L, C, h];
 }
-function journey(theme, pal) {
-  const S = palOf(theme, pal).s, dark = (THEMES[theme] || {}).dark, out = [];
+function journey(theme, pal, dk) {
+  const S = palOf(theme, pal).s, dark = dk != null ? dk : (THEMES[theme] || {}).dark, out = [];
   for (let i = 0; i <= 64; i++) {
     const x = i / 64 * ZONES, z = Math.min(ZONES - 1, Math.floor(x)), f = x - z, g = f * f * (3 - 2 * f);
     out.push(oklch2rgb(...oklchAt(S[z], S[z + 1], g, dark)));
@@ -69,10 +69,10 @@ function journey(theme, pal) {
   return out;
 }
 // the 4 colours of the theme as shown on this board (the swatch, the tests)
-const stops = (theme, pal) => { const dark = (THEMES[theme] || {}).dark; return palOf(theme, pal).s.map(c => oklch2rgb(...oklchAt(c, c, 0, dark))); };
+const stops = (theme, pal, dk) => { const dark = dk != null ? dk : (THEMES[theme] || {}).dark; return palOf(theme, pal).s.map(c => oklch2rgb(...oklchAt(c, c, 0, dark))); };
 // the clear: the line runs once round the theme (last colour → first → second → third → last), 65 samples
-function loop(theme, pal) {
-  const S = palOf(theme, pal).s, dark = (THEMES[theme] || {}).dark, R = [S[3], S[0], S[1], S[2], S[3]], out = [];
+function loop(theme, pal, dk) {
+  const S = palOf(theme, pal).s, dark = dk != null ? dk : (THEMES[theme] || {}).dark, R = [S[3], S[0], S[1], S[2], S[3]], out = [];
   for (let i = 0; i <= 64; i++) { const x = i / 64 * 4, z = Math.min(3, Math.floor(x)), f = x - z; out.push(oklch2rgb(...oklchAt(R[z], R[z + 1], f * f * (3 - 2 * f), dark))); }
   return out;
 }
@@ -97,6 +97,21 @@ const THEMES = {
   citrus: { bg: '#fffcf3', line: '#eee6d0', node: '#f39a1e', ink0: '#f08c0a', ink1: '#e8481f', glow: '#f39a1e', pot1: '#2e74ff', pot2: '#1f9e5a', arrow: '#d3c7a8', dark: false },
   night:  { bg: '#11141d', line: '#2a3040', node: '#62f0c4', ink0: '#5ff2c6', ink1: '#7c9dff', glow: '#62f0c4', pot1: '#ff6fae', pot2: '#ffb547', arrow: '#4a5268', dark: true },
 };
+// the boards' scenes (2026-12-02 ユーザー「もっとネオンっぽい感じがいい」「ステージで変化する形式にしたい」): every board is a dark glass
+// panel where the lines glow like neon tubes; the scene (its deep colour, the unlit tubes, the points) changes as the game goes on —
+// the app picks it from the stage (sceneOf). THEMES above stay for the still pictures and the pages (light or dark paper).
+const SCENES = {
+  leaf:   { bg: '#0a1712', line: '#2c4a3c', node: '#5ef2a0', ink0: '#5ef2a0', ink1: '#2fd27a', glow: '#5ef2a0', pot1: '#ff7a8a', pot2: '#7aa2ff', arrow: '#5f8a76', dark: true },
+  ocean:  { bg: '#08111f', line: '#29405f', node: '#5cc8ff', ink0: '#5cc8ff', ink1: '#7c9dff', glow: '#5cc8ff', pot1: '#ff8a5c', pot2: '#c07cff', arrow: '#58739c', dark: true },
+  sakura: { bg: '#180c17', line: '#4a2c45', node: '#ff8fc0', ink0: '#ff8fc0', ink1: '#d86bff', glow: '#ff8fc0', pot1: '#3ee0c8', pot2: '#8f9bff', arrow: '#8a5c80', dark: true },
+  citrus: { bg: '#150d05', line: '#4a3619', node: '#ffc04a', ink0: '#ffc04a', ink1: '#ff7a3a', glow: '#ffc04a', pot1: '#4aa8ff', pot2: '#46e08a', arrow: '#8a7244', dark: true },
+  night:  { bg: '#0b0d1c', line: '#30365a', node: '#62f0c4', ink0: '#5ff2c6', ink1: '#7c9dff', glow: '#62f0c4', pot1: '#ff6fae', pot2: '#ffb547', arrow: '#5a6290', dark: true },
+  sumi:   { bg: '#100f0e', line: '#3c3632', node: '#f2e6d0', ink0: '#f2e6d0', ink1: '#ff6b4a', glow: '#ff8a6a', pot1: '#ff6b4a', pot2: '#6aa8ff', arrow: '#746a62', dark: true },
+};
+const SCENE_KEYS = Object.keys(SCENES);
+// the scene of a stage (g: 0-based over all levels): the same for ten stages in a row, then the next one, so the board's look turns
+// a few times in every LEVEL, never at random
+const sceneOf = g => SCENE_KEYS[Math.floor(Math.max(0, g) / 10) % SCENE_KEYS.length];
 
 // ---------------------------------------------------------- the art (2026-12-02 ユーザー「エフェクトやゲーム画面を極めて美しく、まるで一級品の芸術作品のような美しさまで…ただし負荷は重くしない」)
 // Small pictures made once and stamped with drawImage (no gradient or blur is built per point per frame): the glaze on a bead (light
@@ -121,8 +136,8 @@ const RMQ = { matches: false };   // effects follow the game's own settings, nev
 function create(cv, opts = {}) {
   const ctx0 = cv.getContext('2d', { desynchronized: true, alpha: true }) || cv.getContext('2d');
   let ctx = ctx0;
-  let tName = THEMES[opts.theme] ? opts.theme : 'leaf', T = THEMES[tName], C = {}, LV = opts.pal == null ? -1 : opts.pal, LUT = null, LOOP = null;
-  const setColors = () => { C = {}; for (const k in T) if (typeof T[k] === 'string') C[k] = hex2rgb(T[k]); LUT = journey(tName, LV); LOOP = loop(tName, LV); styleKey = '';
+  let tName = SCENES[opts.theme] ? opts.theme : 'leaf', T = SCENES[tName], C = {}, LV = opts.pal == null ? -1 : opts.pal, LUT = null, LOOP = null;
+  const setColors = () => { C = {}; for (const k in T) if (typeof T[k] === 'string') C[k] = hex2rgb(T[k]); LUT = journey(tName, LV, true); LOOP = loop(tName, LV, true); styleKey = '';
     // the points take the stage's first colour (a little deeper on the light boards, so they stay clear on white)
     if (LV >= 0) { C.node = T.dark ? LUT[0] : mix(LUT[0], edgeOf(LUT[0]), .4); C.glow = C.node; } };
   const progCol = p => lutAt(LUT, p);
@@ -134,7 +149,7 @@ function create(cv, opts = {}) {
   function inkTo(snap) { const p1 = target(); if (snap) { inkP = p1; inkA = null; return; } const p0 = shownP(now()); if (Math.abs(p1 - p0) < 1e-6) return; inkA = { t0: now(), p0, p1, dur: clamp(220 + Math.abs(p1 - p0) * 400, 220, 380) }; }
   function shownP(t) { if (!inkA) return inkP; const a = clamp((t - inkA.t0) / inkA.dur, 0, 1); inkP = inkA.p0 + (inkA.p1 - inkA.p0) * ease.out3(a); if (a >= 1) inkA = null; return inkP; }
   // every stroke style of a line colour, made once per colour (the whole line shares one set, so a frame builds at most one)
-  const styleOf = c => { const wh = mix(c, [255, 255, 255], .55); return { col: c, ink: rgb(c), sh: rgb(edgeOf(c), .2), rim: rgb(c, .1), rimW: rgb(c, .18), glow: rgb(c, .26), glow2: rgb(c, .09), hl: rgb(wh, .5), spec: 'rgba(255,255,255,.62)', edge: rgb(edgeOf(c)) }; };
+  const styleOf = c => { const wh = mix(c, [255, 255, 255], .55); return { col: c, ink: rgb(c), sh: rgb(edgeOf(c), .2), rim: rgb(c, .1), rimW: rgb(c, .18), glow: rgb(c, .26), glow2: rgb(c, .09), hl: rgb(wh, .5), spec: 'rgba(255,255,255,.62)', edge: rgb(edgeOf(c)), core: rgb(mix(c, [255, 255, 255], .72)), neon: rgb(c, .13), neon2: rgb(c, .065), neon3: rgb(c, .04) }; };
   setColors();
   let P = null, st = null;
   let BB = [0, 0, 1, 1];   // the figure's box on screen (the clear's glint runs across it)
@@ -281,7 +296,7 @@ function create(cv, opts = {}) {
     layout(); kick();
   }
   function recolor() { if (P) { st.path.forEach((m, i) => { setLane(lanes[m.e][m.pass - 1], i, m.ink); if (m.e2 != null) setLane(lanes[m.e2][m.pass2 - 1], i, m.ink); }); inkTo(true); setTint(drawn() / P.total); } kick(); }
-  function setTheme(name) { tName = THEMES[name] ? name : 'leaf'; T = THEMES[tName]; setColors(); recolor(); }
+  function setTheme(name) { if (!SCENES[name]) name = 'leaf'; if (name === tName && C.bg) return; tName = name; T = SCENES[tName]; setColors(); recolor(); }
   function setPalette(k) { LV = k == null ? -1 : k; setColors(); recolor(); }
 
   // ---------------------------------------------------------- actions
@@ -572,7 +587,8 @@ function create(cv, opts = {}) {
     try {
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, Hh); g.lineCap = 'round'; g.lineJoin = 'round';
       if (P.rules.mir) { const [ax, ay0] = X([P.mx / 2, Math.min(...P.nodes.map(q => q[1]))]), [, ay1] = X([P.mx / 2, Math.max(...P.nodes.map(q => q[1]))]); g.setLineDash([LW * .6, LW * 1.1]); g.beginPath(); g.moveTo(ax, ay0 - unit * .45); g.lineTo(ax, ay1 + unit * .45); g.strokeStyle = rgb(C.line); g.lineWidth = Math.max(1.5, LW * .32); g.stroke(); g.setLineDash([]); }
-      const lip = T.dark ? mix(C.line, [255, 255, 255], .12) : mix(C.line, [70, 80, 76], .13), floor = T.dark ? C.line : mix(C.line, [255, 255, 255], .28);
+      // an unlit neon tube: two fine glass edges around a dim core (the board's own colour seen through the glass)
+      const lip = T.dark ? mix(C.line, [255, 255, 255], .22) : mix(C.line, [70, 80, 76], .13), floor = T.dark ? mix(C.bg, C.line, .42) : mix(C.line, [255, 255, 255], .28);
       P.edges.forEach((E, k) => {
         const hide = E.hid && !vis.has(E.a) && !vis.has(E.b);
         geo[k].lanes.forEach(gl => {
@@ -587,10 +603,11 @@ function create(cv, opts = {}) {
           const w = E.cnt === 2 ? LW * .78 : LW;
           if (dash) g.setLineDash(dash);
           strokePts(gl.pts); g.strokeStyle = rgb(E.col ? c : lip); g.lineWidth = w; g.stroke();
-          if (!E.col) { g.save(); g.translate(0, w * .1); strokePts(gl.pts); g.strokeStyle = rgb(dash ? c : floor); g.lineWidth = w * .7; g.stroke(); g.restore(); }
+          if (!E.col && T.dark && !dash) { strokePts(gl.pts); g.strokeStyle = rgb(floor); g.lineWidth = w * .56; g.stroke(); }
+          else if (!E.col) { g.save(); g.translate(0, w * .1); strokePts(gl.pts); g.strokeStyle = rgb(dash ? c : floor); g.lineWidth = w * .7; g.stroke(); g.restore(); }
           g.setLineDash([]);
         });
-        if (E.dir) chevrons(geo[k].mid, E, C.arrow, 1);
+        if (E.dir) chevrons(geo[k].mid, E, T.dark ? mix(C.arrow, [255, 255, 255], .3) : C.arrow, 1);
       });
       // the points' soft shadows on the paper (light boards); the beads themselves are painted on top
       if (!T.dark) { const S = sprites(); for (let i = 0; i < P.N; i++) { if (!P.deg[i] || P.str[i]) continue; const [x, y] = X(P.nodes[i]), r = NR * (P.pot[i] ? 1.62 : P.wp[i] >= 0 || P.key[i] ? 1.75 : 1); g.drawImage(S.shadow, x - r * 1.5, y - r * 1.25, r * 3, r * 3); } }
@@ -607,10 +624,28 @@ function create(cv, opts = {}) {
       ctx.save(); ctx.translate(0, w * .17); ctx.strokeStyle = S.sh; ctx.lineWidth = w * 1.12; ctx.stroke(path); ctx.restore();
       if (wet > 0) { ctx.strokeStyle = wet > .5 ? S.rimW : S.rim; ctx.lineWidth = w * (1.46 + .25 * wet); ctx.stroke(path); }
       ctx.strokeStyle = S.edge; ctx.lineWidth = w * 1.2; ctx.stroke(path);
-    } else { ctx.strokeStyle = S.glow2; ctx.lineWidth = w * 3.6; ctx.stroke(path); ctx.strokeStyle = S.glow; ctx.lineWidth = w * 2.1; ctx.stroke(path); }
+    } else {
+      // neon: three halos of light added onto the dark glass (wide and faint to close and brighter, a soft fall-off without a blur), the coloured tube, and a
+      // white-hot core down its middle; where two tubes meet, their light adds up as real neon does
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = S.neon3; ctx.lineWidth = w * 4.6; ctx.stroke(path); ctx.strokeStyle = S.neon2; ctx.lineWidth = w * 3.1; ctx.stroke(path); ctx.strokeStyle = S.neon; ctx.lineWidth = w * 1.9; ctx.stroke(path);
+      ctx.restore();
+      ctx.strokeStyle = S.ink; ctx.lineWidth = w * .86; ctx.stroke(path);
+      if (wet > 0) { ctx.strokeStyle = `rgba(255,255,255,${.3 * wet})`; ctx.stroke(path); }
+      ctx.strokeStyle = S.core; ctx.lineWidth = w * .36; ctx.stroke(path);
+      return;
+    }
     ctx.strokeStyle = S.ink; ctx.lineWidth = w; ctx.stroke(path);
     if (wet > 0) { ctx.strokeStyle = `rgba(255,255,255,${.3 * wet})`; ctx.stroke(path); }
     ctx.save(); ctx.translate(-w * .07, -w * .14); ctx.strokeStyle = S.hl; ctx.lineWidth = w * .34; ctx.stroke(path); ctx.strokeStyle = S.spec; ctx.lineWidth = w * .1; ctx.stroke(path); ctx.restore();
+  }
+  // a neon point: a ring of light round a dark centre while the line has not reached it; once reached, lit through (a soft halo, the
+  // ring and a white-hot centre). Plain arcs, no gradient (cheap enough to repaint with every point on a frame)
+  function neonDot(x, y, r, col, lit) {
+    if (lit) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.beginPath(); ctx.arc(x, y, r * 2.1, 0, 7); ctx.fillStyle = rgb(col, .1); ctx.fill(); ctx.beginPath(); ctx.arc(x, y, r * 1.45, 0, 7); ctx.fillStyle = rgb(col, .16); ctx.fill(); ctx.restore(); }
+    ctx.beginPath(); ctx.arc(x, y, r * .98, 0, 7); ctx.fillStyle = lit ? rgb(col) : rgb(C.bg); ctx.fill();
+    ctx.lineWidth = r * .34; ctx.strokeStyle = rgb(col, lit ? 1 : .8); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, r * (lit ? .46 : .26), 0, 7); ctx.fillStyle = lit ? rgb(mix(col, [255, 255, 255], .78)) : rgb(col, .5); ctx.fill();
   }
   // a glazed bead: its shadow (light boards), the colour, the glaze stamped on top
   function bead(x, y, r, col) {
@@ -657,7 +692,8 @@ function create(cv, opts = {}) {
       bead(x, y, R2, VXC.key);
       ctx.beginPath(); ctx.arc(x, y, R2, 0, 7); ctx.strokeStyle = ring; ctx.lineWidth = Math.max(1.5, R2 * .16); ctx.stroke();
       keyGlyph(x, y, R2 * .62, 'rgba(255,255,255,.97)'); ctx.globalAlpha = 1;
-    } else bead(x, y, r, been.has(i) ? beenCol : nodeCol);
+    } else if (T.dark) neonDot(x, y, r, been.has(i) ? NS.wcA : C.node, been.has(i));
+    else bead(x, y, r, been.has(i) ? beenCol : nodeCol);
     return busy;
   }
   let steadyKey = '', steady1 = null, steady2 = null, allKey = '', allPath = null;
@@ -722,7 +758,7 @@ function create(cv, opts = {}) {
     // points something is happening at are painted again on top (the pen's, the ends of a moving line, one that pops…)
     const been = new Set(); if (st.start >= 0) been.add(st.start); st.path.forEach(m => { been.add(m.from); been.add(m.to); been.add(m.at); });
     const beenCol = rgb(T.dark ? wc : mix(wc, edgeOf(wc), .28)), nodeCol = rgb(C.node), ring = rgb(T.dark ? [17, 20, 29] : [255, 255, 255], .9);
-    const NS = { t, RM, been, beenCol, nodeCol, ring };
+    const NS = { t, RM, been, beenCol, nodeCol, ring, wcA: wc };
     const settled = () => {
       if (steady1) inkPath(steady1, LW * 1.42, WS, 0); if (steady2) inkPath(steady2, LW * 1.05, WS, 0);
       // colour-change ink: one path per ink and width, its glyphs in one more
@@ -762,6 +798,7 @@ function create(cv, opts = {}) {
       } else {
         const col = st.ink ? inkCol(st.path.length, st.ink) : wc, w = (E.cnt === 2 ? LW * 1.05 : LW * 1.42) * .96;
         const pts = tracePart(g, h, E, 0, clamp(preShow, 0, 1)); strokePts(pts);
+        if (T.dark) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = rgb(col, .18); ctx.lineWidth = w * 2.2; ctx.stroke(); ctx.restore(); }
         ctx.strokeStyle = rgb(mix(col, [255, 255, 255], .18), .92); ctx.lineWidth = w; ctx.stroke();
         ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = w * .3; ctx.stroke();
         const tip = pts[pts.length - 1]; ctx.beginPath(); ctx.arc(tip[0], tip[1], LW * .82, 0, 7); ctx.fillStyle = rgb(mix(col, [255, 255, 255], .1)); ctx.fill();
@@ -849,14 +886,14 @@ function create(cv, opts = {}) {
         // a turn of colour: the whole line lights up in its new colour, a quick swell and fade (one path for all the lines)
         const g = Math.sin(Math.PI * clamp(a, 0, 1)) * (1 - a * .4) * (f.soft ? .6 : 1);
         ctx.save(); ctx.globalCompositeOperation = T.dark ? 'lighter' : 'source-over';
-        ctx.strokeStyle = rgb(mix(wc, [255, 255, 255], .3), .3 * g); ctx.lineWidth = LW * (1.5 + 2.6 * g); ctx.stroke(allPath);
+        ctx.strokeStyle = rgb(mix(wc, [255, 255, 255], .3), (T.dark ? .18 : .3) * g); ctx.lineWidth = LW * (1.5 + 2.6 * g); ctx.stroke(allPath);
         ctx.strokeStyle = rgb([255, 255, 255], .5 * g); ctx.lineWidth = LW * .45; ctx.stroke(allPath);
         ctx.restore();
       } else if (f.k === 'bloom') {
         // the whole figure glows once, then settles
         const g = Math.sin(Math.PI * clamp(a, 0, 1)) * (1 - a * .3);
         ctx.save(); ctx.globalCompositeOperation = T.dark ? 'lighter' : 'source-over';
-        ctx.strokeStyle = rgb(mix(wc, [255, 255, 255], .35), .26 * g); ctx.lineWidth = LW * (1.6 + 3.4 * g); ctx.stroke(allPath);
+        ctx.strokeStyle = rgb(mix(wc, [255, 255, 255], .35), (T.dark ? .14 : .26) * g); ctx.lineWidth = LW * (1.6 + 3.4 * g); ctx.stroke(allPath);
         ctx.strokeStyle = rgb([255, 255, 255], .5 * g); ctx.lineWidth = LW * .5; ctx.stroke(allPath);
         st.path.forEach(m => { if (!m.ink) return; const L = lanes[m.e][m.pass - 1], pp = pathOf(geo[m.e].lanes[m.pass - 1].pts); ctx.strokeStyle = rgb(mix(L.col, [255, 255, 255], .35), .26 * g); ctx.lineWidth = LW * (1.6 + 3.4 * g); ctx.stroke(pp); });
         ctx.restore();
@@ -934,5 +971,5 @@ function thumb(cv, P, theme, o = {}) {
     const vxc = P.wp && P.wp[i] >= 0 ? (wpI[i] % 2 ? '#14b8a6' : '#8b5cf6') : P.key && P.key[i] ? '#e0a100' : null;
     c.beginPath(); c.arc(x, y, lw * (P.pot[i] || vxc ? 1.6 : 1.05), 0, 7); c.fillStyle = vxc || (P.pot[i] ? (P.pot[i] === 1 ? T.pot1 : T.pot2) : T.node); c.fill(); });
 }
-window.HitoBoard = { create, THEMES, thumb, journey, stops, loop, PALETTES, palOfStage, palOfDaily, lutAt, edgeOf, ZONES };
+window.HitoBoard = { create, THEMES, SCENES, sceneOf, thumb, journey, stops, loop, PALETTES, palOfStage, palOfDaily, lutAt, edgeOf, ZONES };
 })();
