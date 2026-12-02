@@ -238,7 +238,9 @@ const chOpen = c => c === 0 || chStars(c - 1).clear >= PL.NEED;
 const stOpen = (c, i) => chOpen(c) && (i === 0 || (PZ[PL.CHAPTERS[c].id + ':' + (i - 1)] || 0) > 0);
 const nextStage = () => { for (const lim of [PL.COURSE, PL.PER]) for (let c = 0; c < PL.CHAPTERS.length; c++) { if (!chOpen(c)) break; for (let i = 0; i < lim; i++) if (!PZ[PL.CHAPTERS[c].id + ':' + i]) return [c, i]; } let c = 0; while (c + 1 < PL.CHAPTERS.length && chOpen(c + 1)) c++; return [c, PL.PER - 1]; };
 const totalStars = () => Object.values(PZ).reduce((a, v) => a + (+v || 0), 0);
-const parTime = P => Math.round((20 + P.meta.blanks * ({ easy: 7, normal: 10, hard: 13, order: 12, expert: 16 }[P.diff] || 10)) / 5) * 5000;
+// ★3 target: a focused player's time from the puzzle's chain (engine targetTime). The daily score keeps its own reference (scoreRef) so coins do not change
+const parMemo = new WeakMap(), parTime = P => { if (!parMemo.has(P)) { let t; try { t = E.targetTime(P); } catch (e) { t = scoreRef(P); } parMemo.set(P, t); } return parMemo.get(P); };
+const scoreRef = P => Math.round((20 + P.meta.blanks * ({ easy: 7, normal: 10, hard: 13, order: 12, expert: 16 }[P.diff] || 10)) / 5) * 5000;
 function dailyStreak(ds) {   // the common daily record ('aicoding-mathcross-daily': days, streak, best, last) — today's puzzles only
   const D = J(DLK) || { days: {}, streak: 0, best: 0 }; if (D.days[ds]) return;
   const y = ymd(new Date(Date.parse(ds + 'T00:00:00') - 864e5));
@@ -444,7 +446,7 @@ function boardRow(ds, lv) {
   const P = dayBoard[ds + lv], r = (S.dl[ds] || {})[lv];
   if (!P) return `<div class="brow ${lv}"><span class="bth"></span><span class="bt"><b>${esc(t('lv.' + lv))}</b><small>…</small></span></div>`;
   const ops = [...new Set(P.ops.flat())].sort().map(o => OPS[o] || o).join(' ');
-  return `<button type="button" class="brow ${lv}${r ? ' done' : ''}" data-lv="${lv}"><span class="bth">${shapeSvg(P.shape, 40)}</span><span class="bt"><b>${esc(t('lv.' + lv))}</b><small>${esc(t('blanksN', { n: P.meta.blanks }))} · ${esc(ops)}${P.meta.pairs ? ' · ' + esc(t('pairTag')) : ''}</small></span><em>${r ? '✓ ' + esc(fmtT(r.t)) : esc(DIFF_NAME(LV[lv]))}</em></button>`;
+  return `<button type="button" class="brow ${lv}${r ? ' done' : ''}" data-lv="${lv}"><span class="bth">${shapeSvg(P.shape, 40)}</span><span class="bt"><b>${esc(t('lv.' + lv))}</b><small>${esc(t('blanksN', { n: P.meta.blanks }))} · ${esc(ops)}${P.meta.pairs ? ' · ' + esc(t('pairTag')) : ''}</small></span>${r ? `<em>✓ ${esc(fmtT(r.t))}</em>` : ''}</button>`;
 }
 async function loadBoards(ds) {
   for (const lv of ['e', 'm', 'h']) if (!dayBoard[ds + lv]) { try { dayBoard[ds + lv] = await dailyPuzzle(ds, lv); } catch (e) { return; } }
@@ -1004,7 +1006,7 @@ function Game(o) {
     if (o.mode === 'daily') {
       const r = S.dl[o.ds] = S.dl[o.ds] || {}; const first = !r[o.lv], isToday = o.ds === today();
       let gain = null;
-      if (first) { r[o.lv] = { t: T, h: hints, m: mist, late: !isToday, hr: new Date().getHours() }; if (isToday) dailyStreak(o.ds); gain = M.dailyScore(o.lv, r[o.lv], parTime(P), M.streakInfo().cur); r[o.lv].sc = gain.total; save(); M.addScore(gain.total); }
+      if (first) { r[o.lv] = { t: T, h: hints, m: mist, late: !isToday, hr: new Date().getHours() }; if (isToday) dailyStreak(o.ds); gain = M.dailyScore(o.lv, r[o.lv], scoreRef(P), M.streakInfo().cur); r[o.lv].sc = gain.total; save(); M.addScore(gain.total); }
       else if (T < r[o.lv].t) { r[o.lv].t = T; save(); }
       M.recordSolve({ mode: 'daily', diff: LV[o.lv], t: T, h: hints, m: mist });
       const nm = playerName();

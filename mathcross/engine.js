@@ -616,7 +616,19 @@ function proveAll(P, cap) {
 // symbolic check: no unknown keeps a degree of freedom — every blank is the last unknown of some equation at some point of the chain
 const freeCells = P => { const s = chain(model(P), P.ops, P.given, coOf(P)); return s.val.map((x, v) => x == null ? v : -1).filter(v => v >= 0); };
 
+// the target time (ms) for ★3: a focused player's time, built from the chain a person follows (claude/mathcross-spec.md 「目標タイム」).
+// each step: think by its kind (+1s for a 2-digit answer, +1.5s more for 3 digits) + typing; each round: finding the next equation
+// (1s + 0.12s per equation on the board); blanks the chain cannot reach (a variant's own rule) 10s; blank operators 6s; 4s to read.
+const THINK = { calcAdd: 2, calcMul: 3, backAdd: 3, backMul: 4, order: 6, pair: 20 };
+function targetTime(P) {
+  const s = chain(model(P), P.ops, P.given, coOf(P)), eqs = model(P).eqs.length;
+  let T = 4, left = P.given.filter(x => x == null).length;
+  for (const st of s.steps) { const k = st.kinds.find(x => THINK[x]) || 'calcAdd', d = String(st.x).length; T += THINK[k] + (st.x >= 10 ? 1 : 0) + (st.x >= 100 ? 1.5 : 0) + 1 + 0.3 * (d - 1); left--; }
+  T += s.waves * (1 + 0.12 * eqs) + Math.max(0, left) * 10 + (P.opb ? P.opb.length * 6 : 0);
+  return Math.max(20, Math.ceil(T / 5) * 5) * 1000;
+}
+
 const OPS_TXT = { '+': '+', '-': '−', '*': '×', '/': '÷' };
-const api = { transformShape, normalize, bounds, eqNodes, KINDS, varietyOf, chain, stepProof, stepCount, proveAll, holdsZ, freeCells, mulberry32, hashStr, rngOf, shuffle, ap, lhs, inv, solveFor, holds, SHAPES, SHAPE_IDS, growShape, validShape, build, DIFF, makeAnswer, solve, generate, encode, decode, model, hint, eqState, countBrute, OPS_TXT };
+const api = { targetTime, transformShape, normalize, bounds, eqNodes, KINDS, varietyOf, chain, stepProof, stepCount, proveAll, holdsZ, freeCells, mulberry32, hashStr, rngOf, shuffle, ap, lhs, inv, solveFor, holds, SHAPES, SHAPE_IDS, growShape, validShape, build, DIFF, makeAnswer, solve, generate, encode, decode, model, hint, eqState, countBrute, OPS_TXT };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.MathCrossEngine = api;
 })(typeof window !== 'undefined' ? window : this);
