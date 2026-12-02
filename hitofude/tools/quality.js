@@ -209,13 +209,22 @@ function score(P, a, opt) {
 }
 
 // ---------------------------------------------------------------- the time model
-// seconds: look at the figure and find a start; per line: settle at the point + trace its length; per fork: think (more with traps)
-const TM = { look0: .55, lookE: .035, find2: .35, find0: .15, settle: .085, speed: 620, fork: .22, trap: .55, trapEach: .18, rule: .06 };
+// The bot: an expert at full speed (the first model's constants) — every line traced fast, the base thinking at every fork.
+const BOT = { look0: .55, lookE: .035, find2: .35, find0: .15, settle: .085, speed: 620, fork: .22, rule: .06 };
+// A focused first-time player (2026-12-02 ユーザー「ラインは逆にほし3の条件がきつすぎる」: 0:35.8 で★2、目標 0:06.5 だった。前のモデルは
+// なぞる速さ 620px/s・点で 0.085 秒・分かれ道 0.22 秒で、上手な人の手の速さだった). Seconds: look at the figure, count the lines at each
+// point and find the start (look0 + lookE per line, find2 with two odd points / find0 without, read per unit of rules); per line:
+// settle at the point + trace its length at a careful finger's speed; per fork: think (more where a fork holds a trap, more
+// with rules to keep in mind).
+const TM = { look0: 1.6, lookE: .11, find2: .9, find0: .4, read: 1.2, settle: .16, speed: 380, fork: .45, trap: 1.1, trapEach: .35, rule: .25 };
+// the target: the time under which this share of the population's clean runs (no dead end, no hint) fall — about the
+// median focused player makes it on a clean first run, and almost anyone on the second try (the way known)
+const SHARE = .6;
 function ruleLoad(P) { const R = P.rules; return (R.oneway ? .5 : 0) + (R.col ? .9 : 0) + (R.dbl ? .3 : 0) + (R.ord ? .7 : 0) + (R.gate ? .6 : 0) + (R.str ? .6 : 0) + (R.warp ? .6 : 0) + (R.mir ? .8 : 0) + (R.two ? .6 : 0) + (R.hid ? .5 : 0); }
 function botTime(P, a) {
   // the bot: every line at full speed, the base thinking at every fork, the look at the start (no wrong turns)
   const rl = ruleLoad(P), m = P.rules.mir ? .5 : 1;   // the mirror draws half the lines by itself
-  return TM.look0 + TM.lookE * a.E + (a.odd === 2 ? TM.find2 : TM.find0) + rl * .4 + a.E * m * TM.settle + a.len * m / TM.speed + a.dec * (TM.fork + rl * TM.rule);
+  return BOT.look0 + BOT.lookE * a.E + (a.odd === 2 ? BOT.find2 : BOT.find0) + rl * .4 + a.E * m * BOT.settle + a.len * m / BOT.speed + a.dec * (BOT.fork + rl * BOT.rule);
 }
 function timeModel(P, a, walks, bs, R) {
   const rl = ruleLoad(P), lenPer = a.len / Math.max(1, a.E);   // per line (a mirror move traces one of its two lines)
@@ -225,7 +234,7 @@ function timeModel(P, a, walks, bs, R) {
   const gauss = () => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
   for (let i = 0; i < NPL; i++) {
     const sp = Math.exp(gauss() * .3 - .05), th = Math.exp(gauss() * .45 + .1), ins = Math.min(.97, Math.max(.35, .72 + gauss() * .14));
-    const w = walks[i % walks.length]; let t = (TM.look0 + TM.lookE * a.E + (a.odd === 2 ? TM.find2 : TM.find0) + rl * .4) * th, dead = false;
+    const w = walks[i % walks.length]; let t = (TM.look0 + TM.lookE * a.E + (a.odd === 2 ? TM.find2 : TM.find0) + rl * TM.read) * th, dead = false;
     // a wrong start (two odd points and the player doesn't see it)
     if (a.odd === 2 && a.cand < a.allPts && R() > ins + .1) dead = true;
     for (const s of w.steps) {
@@ -235,19 +244,22 @@ function timeModel(P, a, walks, bs, R) {
         if (s.bad) { t += (TM.trap + TM.trapEach * s.bad) * th; const pWrong = (1 - ins) * s.bad / s.n; if (R() < pWrong) dead = true; }
       }
     }
-    times.push(t); if (!dead) clean++;
+    times.push({ t, dead }); if (!dead) clean++;
   }
-  const cleanT = times.slice().sort((x, y) => x - y);
+  const cleanT = times.filter(x => !x.dead).map(x => x.t).sort((x, y) => x - y), allT = times.map(x => x.t).sort((x, y) => x - y);
   const pClean = clean / NPL;
-  // the target: about a third of first tries earn ★3 → the time under which a share 0.34 / pClean of clean runs fall
-  const share = Math.min(.8, .34 / Math.max(.05, pClean));
-  let target = cleanT[Math.min(NPL - 1, Math.floor(share * NPL))];
+  const pick = (L, p) => L[Math.min(L.length - 1, Math.floor(p * L.length))];
+  let target = pick(cleanT.length ? cleanT : allT, SHARE);
   target = Math.max(target, bot * 1.05);
   const par = roundPar(target);
-  // reach: share of the population with a clean run within the target
-  const reach = pClean * (cleanT.filter(x => x <= par / 10).length / NPL);
-  return { bot: +bot.toFixed(2), par, pClean: +pClean.toFixed(2), reach: +reach.toFixed(2), med: +cleanT[NPL >> 1].toFixed(2) };
+  // reach: share of the population with a clean run within the target (first try); clean: share of clean runs within it
+  const within = cleanT.filter(x => x <= par / 10).length;
+  const reach = within / NPL, inClean = cleanT.length ? within / cleanT.length : 0;
+  return { bot: +bot.toFixed(2), par, pClean: +pClean.toFixed(2), reach: +reach.toFixed(2), inClean: +inClean.toFixed(2), med: +pick(allT, .5).toFixed(2) };
 }
+// the time attack's limit (variants 'time'): above the ★3 target so the countdown presses but a clean run that misses ★3 still
+// finishes — 1.25 × the target (or 2.1 × the bot) + 2 s, whole seconds
+function timeLimit(a) { return Math.ceil(Math.max(a.par / 10 * 1.25, a.bot * 2.1) + 2); }
 // rounded to what a player can aim at: small boards to the tenth of a second (under 5 s), 0.5 s under 15 s, 1 s under 40 s, 5 s under 2 min — in tenths of a second
 function roundPar(t) {
   const step = t < 5 ? .1 : t < 15 ? .5 : t < 40 ? 1 : t < 120 ? 5 : 10;
@@ -281,4 +293,4 @@ function spreadAlike(seq, lim = .5, win = 8) {
   return left;
 }
 
-module.exports = { spreadAlike, geomOk, tooClose, over, grazeFree, analyze, likeness, raster, canon, boardScale, edgeLen, timeModel, roundPar, symmetry, TM, botTime };
+module.exports = { spreadAlike, geomOk, tooClose, over, grazeFree, analyze, likeness, raster, canon, boardScale, edgeLen, timeModel, timeLimit, roundPar, symmetry, TM, BOT, SHARE, botTime };

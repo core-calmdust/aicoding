@@ -166,7 +166,7 @@ function setTab(k, quiet) {
   $$('.tabp').forEach(p => { p.hidden = p.dataset.p !== k; if (!p.hidden && !quiet) { p.classList.remove('in'); void p.offsetWidth; p.classList.add('in'); } });
   const b = $(`#tabs button[data-t="${k}"]`), pill = $('#tabs .tabpill');
   if (b && pill) { pill.style.width = b.offsetWidth + 'px'; pill.style.transform = `translateX(${b.offsetLeft}px)`; }
-  if (k === 'daily') renderDailyTab(); else if (k === 'rec') renderRecords(); else if (k === 'me') renderMe();
+  if (k === 'daily') renderDailyTab(); else if (k === 'rec') renderRecords(); else if (k === 'me') renderMe(); else if (k === 'var') renderVar();
 }
 function renderLevels() {
   const g = $('#lvGrid'); g.innerHTML = STAGES.levels.map((L, l) => {
@@ -174,11 +174,10 @@ function renderLevels() {
     const ic = [...(L.r || 'p')].filter(x => RULE_IC[x]).map(x => `<i class="ric r${x}" title="${esc(t('rule.' + x))}">${RULE_IC[x]}</i>`).join('');
     return `<button class="lv${open ? '' : ' lock'}${c === n ? ' full' : ''}" data-l="${l}" style="--i:${l}" ${open ? '' : 'aria-disabled="true"'}>
       <span class="lvart"><canvas class="lvcv"></canvas>${open ? `<svg class="lvring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5"/><circle class="v" cx="18" cy="18" r="15.5" style="stroke-dasharray:${(pct * 97.4).toFixed(1)} 97.4"/></svg>` : ''}</span>
-      <span class="lvtx"><span class="lvno">LEVEL ${l + 1}</span><b class="lvnm">${esc(t('lv.' + (l + 1)))}</b><span class="lvr">${ic}</span></span>
-      <span class="lvst">★ ${s}<small>/${n * 3}</small></span>${open ? '' : '<span class="lk"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>'}</button>`;
+      <span class="lvtx"><span class="lvno">LEVEL ${l + 1}</span><b class="lvnm">${esc(t('lv.' + (l + 1)))}</b><span class="lvr">${ic}${open && c ? `<span class="lvst">★ ${s}<small>/${n * 3}</small></span>` : ''}</span></span>
+      ${open ? '' : '<span class="lk"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>'}</button>`;
   }).join('');
   $$('#lvGrid .lv').forEach(b => { b.onclick = () => { const l = +b.dataset.l; if (!levelOpen(l)) { toastHome(t('h.locked', { n: l })); return; } openLevel(l); }; });
-  renderVar();
   requestAnimationFrame(() => $$('#lvGrid .lv').forEach(b => { const l = +b.dataset.l, L = STAGES.levels[l]; const hand = L.s.filter(J => J.t), pick = hand.length ? hand.reduce((a, b2) => (b2.e.length > a.e.length ? b2 : a)) : L.s[L.s.length - 1]; HB.thumb(b.querySelector('canvas'), HE.parse(pick), DB.theme, { ink: clearedIn(l) / L.s.length, lw: .05, pal: HB.palOfStage(gIdx(l, L.s.indexOf(pick))) }); }));
 }
 let htT = 0;
@@ -415,14 +414,24 @@ let curLevel = 0;
 function openLevel(l) {
   curLevel = l; show('level');
   const L = STAGES.levels[l];
-  $('#lvTitle').innerHTML = `<small>LEVEL ${l + 1} · ★ ${starsIn(l)}/${L.s.length * 3}</small><b>${esc(t('lv.' + (l + 1)))}</b>`;
+  $('#lvTitle').innerHTML = `<small>LEVEL ${l + 1} · ${clearedIn(l)}/${L.s.length} · ★ ${starsIn(l)}/${L.s.length * 3}</small><b>${esc(t('lv.' + (l + 1)))}</b>`;
   $('#lvInfo').innerHTML = (L.r && L.r !== 'p') ? [...L.r].map(x => `<span class="rtag r${x}">${RULE_IC[x]}${esc(t('rule.' + x))}</span>`).join('') : '';
   let nextS = L.s.findIndex((_, s) => !rec(l, s));
   const g = $('#stGrid'); g.innerHTML = L.s.map((J, s) => { const r = rec(l, s), open = stageOpen(l, s);
     return `<button class="stt${r ? ' done' : ''}${open ? '' : ' lock'}${s === nextS ? ' next' : ''}${J.t ? ' hand' : ''}" data-s="${s}" style="--i:${s}"><canvas></canvas><span class="sno">${s + 1}</span><span class="sst">${r ? '★'.repeat(r.s) + '<em>' + '★'.repeat(3 - r.s) + '</em>' : ''}</span>${r && r.t ? `<span class="stm">${fmt(r.t)}</span>` : ''}${J.t ? `<span class="sname">${esc(t('shape.' + J.t))}</span>` : ''}</button>`; }).join('');
   $$('#stGrid .stt').forEach(b => { b.onclick = () => { const s = +b.dataset.s; if (!stageOpen(l, s)) { toastHome(t('h.slock')); return; } play(l, s); }; });
-  requestAnimationFrame(() => { $$('#stGrid .stt').forEach(b => { const s = +b.dataset.s; HB.thumb(b.querySelector('canvas'), HE.parse(L.s[s]), DB.theme, { ink: rec(l, s) ? 1 : 0, lw: .05, pal: HB.palOfStage(gIdx(l, s)) }); }); drawMap(l); });
+  snake();
+  requestAnimationFrame(() => { $$('#stGrid .stt').forEach(b => { const s = +b.dataset.s; HB.thumb(b.querySelector('canvas'), HE.parse(L.s[s]), DB.theme, { ink: rec(l, s) ? 1 : 0, lw: .05, pal: HB.palOfStage(gIdx(l, s)) }); }); drawMap(l); toNext(); });
 }
+// rows snake (left→right, then right→left) so the stroke through the tiles runs along a row and turns down at its end, instead of
+// cutting back across the map; the reading order (the numbers, the tab order) stays 1, 2, 3 …
+function snake() {
+  const g = $('#stGrid'); if (!g) return; const tiles = $$('#stGrid .stt'); if (!tiles.length) return;
+  const cols = Math.max(1, getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length);
+  tiles.forEach((b, i) => { const r = Math.floor(i / cols), c = i % cols; b.style.gridRow = r + 1; b.style.gridColumn = (r % 2 ? cols - c : c + 1); });
+}
+// the next stage to play: in view when the map opens (50 tiles run far below the fold on a phone)
+function toNext() { const n = $('#stGrid .stt.next'); if (!n) return; const r = n.getBoundingClientRect(); if (r.bottom > innerHeight - 24 || r.top < 0) window.scrollTo(0, Math.max(0, scrollY + r.top - (innerHeight - r.height) / 2)); }
 function drawMap(l, recs) {
   // one smooth stroke through the tile centres in order (rows snake left→right, right→left); inked to the last cleared stage
   const map = $('#stMap'), svg = $('#stPath'), tiles = $$('#stGrid .stt'); if (!map || !tiles.length) return;
@@ -435,7 +444,7 @@ function drawMap(l, recs) {
   requestAnimationFrame(() => { ink.style.transition = 'stroke-dashoffset 1.1s cubic-bezier(.5,0,.2,1)'; ink.style.strokeDashoffset = 0; });
   svg.classList.toggle('none', k < 1);
 }
-addEventListener('resize', () => { if (document.body.dataset.screen === 'level') { if (typeof curLevel === 'string') { const k = curLevel.slice(2), S = vSet(k); if (S) drawMap(null, S.s.map((_, s) => vRec(k, s))); } else drawMap(curLevel); } if (document.body.dataset.screen === 'home') setTab(curTab, true); });
+addEventListener('resize', () => { if (document.body.dataset.screen === 'level') { snake(); if (typeof curLevel === 'string') { const k = curLevel.slice(2), S = vSet(k); if (S) drawMap(null, S.s.map((_, s) => vRec(k, s))); } else drawMap(curLevel); } if (document.body.dataset.screen === 'home') setTab(curTab, true); });
 
 
 // ---------------------------------------------------------------- 変わり種 (variant sets, 2026-12-02 ユーザー「ひとふで：こちらも変わり種問題集が欲しい」)
@@ -459,7 +468,7 @@ const VIC = {
 const VCOL = { ord: ['#ffcf6b', '#e8892b'], two: ['#8fd3ff', '#3a7bd5'], mir: ['#c8b6ff', '#7b5cd6'], warp: ['#b7f0e3', '#14a38b'], gate: ['#ffe08a', '#c99a06'], str: ['#ffb3c2', '#e0466b'], hid: ['#d5dbe6', '#5b6577'], time: ['#ffc4a3', '#e5602a'] };
 function loadVar() {
   if (VAR || varLoading) return varLoading;
-  varLoading = fetch('variants.json?v=' + (window.HITO_VAR_V || 1)).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { VAR = j; return j; });
+  varLoading = fetch('variants.json?v=' + (window.HITO_VAR_V || 2)).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { VAR = j; return j; });
   return varLoading;
 }
 const vSet = k => VAR && VAR.sets.find(x => x.k === k);
@@ -468,18 +477,19 @@ const vCleared = k => { const S = vSet(k); return S ? S.s.filter((_, s) => vRec(
 const vStars = k => { const S = vSet(k); return S ? S.s.reduce((a, _, s) => a + ((vRec(k, s) || {}).s || 0), 0) : 0; };
 const vOpen = k => Object.keys(DB.st).length >= VOPEN[VKEYS.indexOf(k)] || Object.keys(DB.vst).some(x => x.startsWith(k + '-'));
 function vStageOpen(k, s) { if (!vOpen(k)) return false; const S = vSet(k); const first = S.s.findIndex((_, i) => !vRec(k, i)); if (first < 0) return true; return s <= first + 2 || !!vRec(k, s); }
+// 2026-12-02 ユーザー「ライン変わり種：ステージの横にタブで移すようにしてください」: the sets have their own home tab next to ステージ
+// (まいにち数独 の 変わり種 tab), instead of a section under the 24 LEVEL cards
 function renderVar() {
-  const lg = $('#lvGrid'); if (!lg) return;
-  let sec = $('#varSec');
-  if (!sec) { sec = document.createElement('section'); sec.id = 'varSec'; sec.className = 'varsec'; lg.insertAdjacentElement('afterend', sec); }
-  if (!VAR) { sec.innerHTML = ''; loadVar().then(j => { if (j) renderVar(); }); return; }
+  const sec = $('#varSec'); if (!sec) return;
+  if (!VAR) { loadVar().then(j => { if (j && curTab === 'var') renderVar(); }); return; }
   const tot = VAR.sets.reduce((a, S) => a + S.s.length, 0), done = VAR.sets.reduce((a, S) => a + vCleared(S.k), 0), cl = Object.keys(DB.st).length;
-  sec.innerHTML = `<div class="sech vsech"><h2>${esc(t('v.title'))}</h2><span class="vcount"><span class="vbar"><i style="width:${(done / tot * 100).toFixed(1)}%"></i></span>${done} / ${tot}</span></div><p class="vlead">${esc(t('v.lead'))}</p>
+  // one card like まいにち数独's 変わり種コレクション (the text sits on the card, readable on every skin)
+  sec.innerHTML = `<div class="card vpanel"><div class="vhead"><h2><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2"/><circle cx="17" cy="7.2" r="3.8"/><path d="M7.2 13.5 11 20.5H3.4z"/><path d="M14 14l6 6M20 14l-6 6"/></svg>${esc(t('v.title'))}</h2><span class="vcount"><span class="vbar"><i style="width:${(done / tot * 100).toFixed(1)}%"></i></span>${done} / ${tot}</span></div><p class="vlead">${esc(t('v.lead'))}</p>
     <div class="vgrid">${VAR.sets.map((S, i) => { const open = vOpen(S.k), n = vCleared(S.k), L = S.s.length, st = vStars(S.k), c = VCOL[S.k] || ['#ddd', '#888'];
       return `<button type="button" class="vcard${open ? '' : ' lock'}${n === L ? ' full' : ''}" data-k="${S.k}" style="--v1:${c[0]};--v2:${c[1]};--i:${i}" ${open ? '' : 'aria-disabled="true"'}>
         <span class="vpic"><canvas></canvas><span class="vic">${VIC[S.k]}</span></span>
         <span class="vtx"><b class="vnm">${esc(t('v.' + S.k))}</b><span class="vds">${esc(t('v.' + S.k + '.d'))}</span>
-        ${open ? `<span class="vpg"><span class="vbar"><i style="width:${(n / L * 100).toFixed(1)}%"></i></span><small>${n}/${L} · ★ ${st}</small></span>` : `<span class="vlk"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>${esc(t('v.lock', { n: Math.max(0, VOPEN[VKEYS.indexOf(S.k)] - cl) }))}</span>`}</span></button>`; }).join('')}</div>`;
+        ${open ? `<span class="vpg"><span class="vbar"><i style="width:${(n / L * 100).toFixed(1)}%"></i></span><small>${n}/${L} · ★ ${st}</small></span>` : `<span class="vlk"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>${esc(t('v.lock', { n: Math.max(0, VOPEN[VKEYS.indexOf(S.k)] - cl) }))}</span>`}</span></button>`; }).join('')}</div></div>`;
   $$('#varSec .vcard').forEach(b => { b.onclick = () => { const k = b.dataset.k; if (!vOpen(k)) { toastHome(t('v.lock', { n: Math.max(0, VOPEN[VKEYS.indexOf(k)] - cl) })); return; } SND.tap && SND.tap(); openVSet(k); }; });
   requestAnimationFrame(() => $$('#varSec .vcard').forEach(b => { const S = vSet(b.dataset.k); const J = S.s[Math.min(S.s.length - 1, 4)]; HB.thumb(b.querySelector('canvas'), HE.parse(J), DB.theme, { ink: 1, fast: true, lw: .045, pal: HB.palOfStage(1200 + VKEYS.indexOf(S.k) * 60) }); }));
 }
@@ -487,14 +497,15 @@ function renderVar() {
 function openVSet(k) {
   const S = vSet(k); if (!S) { loadVar().then(j => { if (j && vSet(k)) openVSet(k); }); return; }
   curLevel = 'v:' + k; show('level');
-  $('#lvTitle').innerHTML = `<small>${esc(t('v.title'))} · ★ ${vStars(k)}/${S.s.length * 3}</small><b>${esc(t('v.' + k))}</b>`;
+  $('#lvTitle').innerHTML = `<small>${esc(t('v.title'))} · ${vCleared(k)}/${S.s.length} · ★ ${vStars(k)}/${S.s.length * 3}</small><b>${esc(t('v.' + k))}</b>`;
   $('#lvInfo').innerHTML = `<button type="button" class="rtag rv vhelp" id="vHelp">${VIC[k]}${esc(t('v.how'))}</button>`;
   $('#vHelp').onclick = () => vTutor(k);
   const nextS = S.s.findIndex((_, s) => !vRec(k, s));
   $('#stGrid').innerHTML = S.s.map((J, s) => { const r = vRec(k, s), open = vStageOpen(k, s);
     return `<button class="stt${r ? ' done' : ''}${open ? '' : ' lock'}${s === nextS ? ' next' : ''}" data-s="${s}" style="--i:${Math.min(s, 30)}"><canvas></canvas><span class="sno">${s + 1}</span><span class="sst">${r ? '★'.repeat(r.s) + '<em>' + '★'.repeat(3 - r.s) + '</em>' : ''}</span>${r && r.t ? `<span class="stm">${fmt(r.t)}</span>` : ''}</button>`; }).join('');
   $$('#stGrid .stt').forEach(b => { b.onclick = () => { const s = +b.dataset.s; if (!vStageOpen(k, s)) { toastHome(t('h.slock')); return; } playVar(k, s); }; });
-  requestAnimationFrame(() => { $$('#stGrid .stt').forEach(b => { const s = +b.dataset.s; HB.thumb(b.querySelector('canvas'), HE.parse(S.s[s]), DB.theme, { ink: vRec(k, s) ? 1 : 0, lw: .05, pal: HB.palOfStage(1200 + VKEYS.indexOf(k) * 60 + s) }); }); drawMap(null, S.s.map((_, s) => vRec(k, s))); });
+  snake();
+  requestAnimationFrame(() => { $$('#stGrid .stt').forEach(b => { const s = +b.dataset.s; HB.thumb(b.querySelector('canvas'), HE.parse(S.s[s]), DB.theme, { ink: vRec(k, s) ? 1 : 0, lw: .05, pal: HB.palOfStage(1200 + VKEYS.indexOf(k) * 60 + s) }); }); drawMap(null, S.s.map((_, s) => vRec(k, s))); toNext(); });
   if (!DB.vseen[k]) { DB.vseen[k] = 1; save(); setTimeout(() => vTutor(k), 380); }
 }
 function playVar(k, s) {
@@ -574,7 +585,7 @@ function hideTip() { $('#pToast').classList.remove('on'); }
 function showPal(k) {
   const el = $('#pPal'); if (!el) return;
   const c = HB.stops(DB.theme, k), sw = [0, 1, 2, 3].map(i => `rgb(${c[i].map(v => Math.round(v)).join(',')})`);
-  el.innerHTML = `<i style="background:linear-gradient(90deg,${sw[0]} 0 25%,${sw[1]} 25% 50%,${sw[2]} 50% 75%,${sw[3]} 75%)"></i><span>${esc(t('pal.' + HB.PALETTES[k].k))}</span>${G && G.mode === 'stage' && G.par ? `<b class="ppar" id="pPar" title="${esc(t('c.par'))}">★★★ ${fmt(G.par)}</b>` : ''}`;
+  el.innerHTML = `<i style="background:linear-gradient(90deg,${sw[0]} 0 25%,${sw[1]} 25% 50%,${sw[2]} 50% 75%,${sw[3]} 75%)"></i><span>${esc(t('pal.' + HB.PALETTES[k].k))}</span>${G && (G.mode === 'stage' || G.mode === 'var') && G.par ? `<b class="ppar" id="pPar" title="${esc(t('c.par'))}">★★★ ${fmt(G.par)}</b>` : ''}`;
   el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
 }
 function setupPlay(P, head) {
@@ -816,7 +827,7 @@ function openSettings() {
   if ($('#sSkin')) $('#sSkin').onclick = () => M.openSkinPicker();
   $$('.th').forEach(b => { HB.thumb(b.querySelector('canvas'), demo, b.dataset.t, { ink: .6, bg: true, lw: .05 }); b.onclick = () => { DB.theme = b.dataset.t; save(); applyTheme(); $$('.th').forEach(x => x.classList.toggle('on', x === b)); if (document.body.dataset.screen !== 'play') renderHome(); }; });
   $$('.sw').forEach(b => { b.onclick = () => { const k = b.dataset.k; DB[k] = !DB[k]; save(); b.classList.toggle('on', DB[k]); b.setAttribute('aria-checked', DB[k]); if (k === 'snd') { SND.on = DB.snd; try { localStorage.setItem('atlas-sfx', DB.snd ? '1' : '0'); } catch (e) {} } if (k === 'vib' && DB.vib && navigator.vibrate) navigator.vibrate(12); }; });
-  $$('.lg').forEach(b => { b.onclick = () => { LANG = b.dataset.l; try { localStorage.setItem('aicoding-lang', LANG); } catch (e) {} applyLang(); openSettings(); if (document.body.dataset.screen === 'home') renderHome(); else if (document.body.dataset.screen === 'level') openLevel(curLevel); }; });
+  $$('.lg').forEach(b => { b.onclick = () => { LANG = b.dataset.l; try { localStorage.setItem('aicoding-lang', LANG); } catch (e) {} applyLang(); openSettings(); if (document.body.dataset.screen === 'home') renderHome(); else if (document.body.dataset.screen === 'level') { if (typeof curLevel === 'string') openVSet(curLevel.slice(2)); else openLevel(curLevel); } }; });
   const nm = $('#sName'); nm.onchange = () => { DB.name = nm.value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); save(); pushStars(); };
   $('#sClose').onclick = () => { nm.onchange(); closeModal(); };
 }
@@ -912,7 +923,7 @@ function wire() {
 async function boot() {
   applyLang(); applyTheme(); wire();
   SND.on = DB.snd && (isPhone() || (() => { try { return localStorage.getItem('atlas-sfx') !== '0'; } catch (e) { return true; } })());
-  try { STAGES = await (await fetch('stages.json?v=' + (window.HITO_STAGES_V || 2))).json(); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
+  try { STAGES = await (await fetch('stages.json?v=' + (window.HITO_STAGES_V || 3))).json(); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
   { let a = 0; G0 = STAGES.levels.map(L => { const x = a; a += L.s.length; return x; }); }
   // the stages grew from 20 to 50 a level (2026-12-02): levels already open under the old rule (14 of the 20 before) stay open
   if (DB.op == null) { let op = 0; for (let l = 1; l < STAGES.levels.length; l++) { const prev = Object.keys(DB.st).filter(k => k.startsWith(l + '-')).length, here = Object.keys(DB.st).filter(k => k.startsWith((l + 1) + '-')).length; if (prev >= 14 || here > 0) op = l; else break; } DB.op = op; save(); }

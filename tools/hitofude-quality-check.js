@@ -7,8 +7,9 @@
            · geometry the eye and the finger need (no line over a point, angles ≥ 20°, nothing grazing a point, no line twice,
              two closest points ≥ 44 px on a 360×740 phone)
            · quality score ≥ the floor of its level (LEVEL 1: 30, LEVEL 2: 40, others and variants: 50)
-           · a ★3 target time that the bot (shortest tracing + the base thinking at every fork) makes, and that about a third
-             of a simulated population of first tries makes (reach 0.15–0.45)
+           · a ★3 target time that the bot (shortest tracing + the base thinking at every fork) makes, that at least half of a
+             simulated population's clean first runs make (a focused player's pace, 2026-12-02), and a population in which at
+             least 15% of first tries end with no dead end
            · no duplicates (the same figure anywhere), nothing alike (likeness ≥ 0.5 on a 24×24 picture of the lines, up to turning and mirroring) within two stages of each other
      curve · inside a level the difficulty rises overall (rank correlation ≥ 0.5) and is not monotonic (dips ≥ 4)
    Prints a table per level (score, difficulty, target times, reach) and exits 1 on any failure. */
@@ -36,7 +37,7 @@ function checkSet(name, list, floor, opt = {}) {
     ok(a.mdPx >= 44, id + ': closest points ' + a.mdPx + ' px on a phone');
     ok(a.score >= floor, id + ': quality ' + a.score + ' < ' + floor);
     if (opt.bite && a.bite != null) ok(a.bite < .85 || a.bite === 0, id + ': the rule hardly matters (bite ' + a.bite.toFixed(2) + ')');
-    if (!opt.noPar) { ok(J.tm > 0, id + ': no target time'); ok(a.bot * 10 <= J.tm + 1e-6, id + `: the bot misses the target (${a.bot.toFixed(1)} s > ${J.tm / 10} s)`); ok(Math.abs(a.par - J.tm) <= 10 || a.par >= J.tm, id + `: stored target ${J.tm / 10} s ≠ model ${a.par / 10} s`); ok(a.reach >= .12 && a.reach <= .5, id + ': first-try ★3 share ' + a.reach); }
+    if (!opt.noPar) { ok(J.tm > 0, id + ': no target time'); ok(a.bot * 10 <= J.tm + 1e-6, id + `: the bot misses the target (${a.bot.toFixed(1)} s > ${J.tm / 10} s)`); ok(Math.abs(a.par - J.tm) <= 10 || a.par >= J.tm, id + `: stored target ${J.tm / 10} s ≠ model ${a.par / 10} s`); ok(a.pClean >= .15, id + ': first tries without a dead end ' + a.pClean); ok(a.inClean >= .5, id + ': clean runs within the target ' + a.inClean); }
     res.push(a); R.push(Q.raster(P));
   });
   // duplicates and look-alikes in a row

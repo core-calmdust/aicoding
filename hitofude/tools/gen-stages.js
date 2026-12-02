@@ -126,7 +126,7 @@ function pick() {
     const good = cand.filter(c => c.a.ok && c.a.mdPx >= 44 && c.a.score >= MIN_SCORE(li) && (c.src !== 'gen' || (c.D >= L.D[0] && c.D <= L.D[1])));
     const chosen = [];
     // the analysis with the check's seed (tools/hitofude-quality-check.js recomputes it the same way): a candidate must still pass
-    const fin = c => { if (!c.fin) { const a = Q.analyze(H.parse(c.J), { motif: !!c.J.t, seed: 17 }); Object.assign(c.a, { par: a.par, bot: a.bot, reach: a.reach, diff: a.diff, score: a.score, pClean: a.pClean, med: a.med }); c.fin = 1; } return c.a.score >= MIN_SCORE(li) && c.a.reach >= .12 && c.a.reach <= .5; };
+    const fin = c => { if (!c.fin) { const a = Q.analyze(H.parse(c.J), { motif: !!c.J.t, seed: 17 }); Object.assign(c.a, { par: a.par, bot: a.bot, reach: a.reach, diff: a.diff, score: a.score, pClean: a.pClean, med: a.med }); c.fin = 1; } return c.a.score >= MIN_SCORE(li) && c.a.pClean >= .15; };
     const alike = c => usedCanon.has(Q.canon(c.J)) || chosen.some(x => Q.likeness(c.R, x.R) >= .75) || (li > 0 && levels[li - 1].some(x => Q.likeness(c.R, x.R) >= .85)) || !fin(c);
     // the stages already published (the 480 before 2026-12-02, /tmp/hito-gen/old.json = git show <before>:hitofude/stages.json):
     // kept when they pass the quality floor and nothing alike is chosen; the low ones and the duplicates are replaced
