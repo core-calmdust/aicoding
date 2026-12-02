@@ -246,3 +246,18 @@ node tools/pn-mpc.js "/Volumes/Orico A 8TB/shogi_data/reversi_data/sample/s_vali
 ```
 最後の行の `--mpc A,B,C` を `edax-anchor.js`・`pn-match.js` に渡す。作業機（600局面・深さ12、同じ局面）では、表 397.74,-0.080,-4.090 に対しネット32次元 364.83,-3.684,-2.902（深さ7以上でずれが 1〜1.5割小さい＝その分強く切れる）。
 
+### 公開版に入れるネットの学習（2026-12-03）
+形は 32次元・全結合16・8ビットで確定（計画書「A の結果その7」）。学習データを作り直してから（`rvx` が各ファイルを16か所から交互に読むようになった。前は各ファイルの末尾＝別の種類の対局が学習ファイルの最後に固まっていた）、2倍の長さで学習する。
+```sh
+cd ~/Documents/GitHub/aicoding/reversi/tools/train && git pull && source ~/venv-reversi/bin/activate
+cc -O3 -o rvx netz/rvx.c -lz
+D="/Volumes/Orico A 8TB/shogi_data/reversi_data"
+./rvx "$D/games90" "$D/pn_train.x" --every 4 && ./rvx "$D/games90" "$D/pn_valid.x" --every 400 --skip 1
+cd "$D" && N=~/Documents/GitHub/aicoding/reversi/tools/train/netz
+caffeinate -i python3 $N/pnet.py 32 16 80000 pn_final --qat 96 --seq --train pn_train.x --valid pn_valid.x --ref $N/ref 2>&1 | tee pn_final.log
+cd ~/Documents/GitHub/aicoding/reversi
+python3 tools/train/netz/pnet-export.py "$D/pn_final.pt" tools/train/pnfinal.bin --bits 8
+node tools/pn-mpc.js "$D/sample/s_valid.bin" --pnet tools/train/pnfinal.bin --n 1500 --depth 12
+```
+送るもの：`pn_final.log` の最後の3行と、`pn-mpc` の最後の行（`--mpc A,B,C`）。
+

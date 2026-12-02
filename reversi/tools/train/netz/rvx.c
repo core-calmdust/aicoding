@@ -19,13 +19,22 @@ int main(int argc, char **argv) {
   for (int p = 0; p < 60; p++) { char fn[1024]; snprintf(fn, sizeof fn, "%s/ply%02d.bin", argv[1], p); FILE *f = fopen(fn, "rb"); if (!f) continue;
     fseek(f, 0, SEEK_END); size[n] = ftell(f) / sizeof(Rec); fseek(f, 0, SEEK_SET); if (size[n] > big) big = size[n]; in[n++] = f; }
   if (!n || !out) { fprintf(stderr, "cannot open\n"); return 1; }
-  enum { CH = 8192 }; Rec *rb = malloc(CH * sizeof(Rec)); uint8_t *ob = malloc(CH * 130); uint32_t f[70]; long cnt[NF] = {0}; int alive = n;
+  /* Each ply file is read from SEG places in turn (its 16ths), not from the start to the end: the end of every file holds
+     games of another kind (the second data set), and read in order they all landed in the last part of out.x — the
+     training error rose there on every pass (2026-12-02). */
+  enum { CH = 8192, SEG = 16 }; Rec *rb = malloc(CH * sizeof(Rec)); uint8_t *ob = malloc(CH * 130); uint32_t f[70]; long cnt[NF] = {0};
+  static long cur[NF][SEG], end[NF][SEG]; int alive = n; long round = 0;
+  for (int k = 0; k < n; k++) for (int g = 0; g < SEG; g++) { cur[k][g] = size[k] * g / SEG; end[k][g] = size[k] * (g + 1) / SEG; }
   while (alive && (!maxn || total < maxn)) {
-    alive = 0;
+    alive = 0; const int g = (int)(round++ % SEG);
     for (int k = 0; k < n; k++) {                               // a chunk of each ply, in proportion to its size
       long want = (long)((double)CH * size[k] / big); if (want < 1) want = 1;
-      long got = fread(rb, sizeof(Rec), want, in[k]); if (got <= 0) continue;
-      alive = 1; long w = 0;
+      if (want > end[k][g] - cur[k][g]) want = end[k][g] - cur[k][g];
+      for (int h = 0; h < SEG; h++) if (cur[k][h] < end[k][h]) { alive = 1; break; }
+      if (want <= 0) continue;
+      fseek(in[k], cur[k][g] * (long)sizeof(Rec), SEEK_SET);
+      long got = fread(rb, sizeof(Rec), want, in[k]); if (got <= 0) { cur[k][g] = end[k][g]; continue; }
+      cur[k][g] += got; long w = 0;
       for (long i = 0; i < got; i++) {
         if ((cnt[k]++ % every) != skip) continue;
         const Rec *r = rb + i; uint8_t *o = ob + w * 130; rv_features(&m, r->P, r->O, f);
