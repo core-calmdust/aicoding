@@ -1587,3 +1587,14 @@ html[data-skin=night] .bktier .bth b{color:color-mix(in srgb,var(--tc) 75%,#fff)
 .zdet .ic.just,.zk.mx button.just{animation:zkJust .42s cubic-bezier(.3,1.6,.5,1)}
 .zk.mx button.just{box-shadow:0 0 0 3px var(--accent),0 0 0 7px color-mix(in srgb,var(--accent) 28%,transparent)}
 @media (prefers-reduced-motion:reduce){.zdet .ic.just,.zk.mx button.just{animation:none}}
+
+/* デイリー on PC (2026-12-03, ユーザー「ランキングが横長になってない」): like まいにち数独 — today's card | calendar on top (same height),
+   then 今日のランキング and もうすぐ達成 side by side in one card across both columns. Phones move the calendar and this card to マイページ. */
+.dgrid{align-items:stretch}
+.dgrid>.more7{grid-column:1/-1}
+.dmx>.dmnr{border-top:1.5px dashed var(--line);margin-top:14px;padding-top:14px}
+@media (min-width:1000px){
+  .dmx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+  .dmx>.dmrk{padding-inline-end:24px}
+  .dmx>.dmnr{border-top:0;margin-top:0;padding-top:0;padding-inline-start:24px;border-inline-start:1.5px dashed var(--line);align-self:stretch}
+}

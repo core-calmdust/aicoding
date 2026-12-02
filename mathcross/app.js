@@ -388,9 +388,9 @@ function renderHome() {
     <p class="note dnote">${esc(t('dailyNote'))}</p>`;
   loadBoards(ds);
   // ---- デイリー: ranking + almost there + buttons
-  $('#dailyMore').innerHTML = `<div class="mhead"><h3>${SVG.trophy}${esc(t('todayRank'))}</h3><div class="seg sm" id="rkSeg">${['e', 'm', 'h'].map(l => `<button type="button" data-l="${l}" class="${l === rkLv ? 'on' : ''}">${esc(t('lv.' + l))}</button>`).join('')}</div></div>
-    <div id="rkMini" class="rkmini"><p class="note">${esc(t('loading'))}</p></div>
-    <hr><div class="mhead"><h3>${M.badge(2, 'star', 'h')}${esc(t('near'))}</h3></div><div id="nearBox">${M.nearHtml(3)}</div>
+  $('#dailyMore').innerHTML = `<div class="dmx"><div class="dmrk"><div class="mhead"><h3>${SVG.trophy}${esc(t('todayRank'))}</h3><div class="seg sm" id="rkSeg">${['e', 'm', 'h'].map(l => `<button type="button" data-l="${l}" class="${l === rkLv ? 'on' : ''}">${esc(t('lv.' + l))}</button>`).join('')}</div></div>
+    <div id="rkMini" class="rkmini"><p class="note">${esc(t('loading'))}</p></div></div>
+    <div class="dmnr"><div class="mhead"><h3>${M.badge(2, 'star', 'h')}${esc(t('near'))}</h3></div><div id="nearBox">${M.nearHtml(3)}</div></div></div>
     <hr><div class="links"><button type="button" class="btn sm ghost" id="dmAch">${esc(t('ach'))}<i class="achn"></i></button><button type="button" class="btn sm ghost" id="dmRank">${esc(t('ranking'))}</button><button type="button" class="btn sm ghost" id="dmRules">${esc(t('rules'))}</button></div>`;
   M.wireNear($('#dailyMore')); loadRkMini(ds);
   // ---- 問題集 (2026-12-03, user request「問題集もスッキリ」): まいにち数独's コレクション — one wide card: title, overall bar,
@@ -454,9 +454,9 @@ function renderHome() {
    PC keeps the band on top and the two columns. placeHome() moves the two cards between the panels when the width crosses 760 px. */
 let homeNarrow = null;
 function placeHome() {
-  const n = isPhone(), cal = $('#calCard'), more = $('#dailyMore'), me = $('.hpanel[data-p="me"]'), cols = document.querySelectorAll('.hpanel[data-p="daily"] .hcol');
-  if (!cal || !more || !me || cols.length < 2) return;
-  if (n) { me.append(cal, more); } else { cols[0].append(more); cols[1].append(cal); }
+  const n = isPhone(), cal = $('#calCard'), more = $('#dailyMore'), me = $('.hpanel[data-p="me"]'), g = $('.hpanel[data-p="daily"] .dgrid');
+  if (!cal || !more || !me || !g) return;
+  if (n) { me.append(cal, more); } else g.append(cal, more);   // PC: today | calendar, then the ranking card across both columns
   homeNarrow = n;
 }
 addEventListener('resize', () => { if (homeNarrow !== null && homeNarrow !== isPhone()) { placeHome(); if (!isPhone() && homeTab === 'me') { homeTab = 'daily'; renderHome(); } } });
