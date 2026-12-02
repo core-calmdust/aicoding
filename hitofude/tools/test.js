@@ -26,6 +26,14 @@ const t0 = Date.now();
   const X = H.parse({ n: [[0, 0], [10, 0], [0, 10], [10, 10]], e: [[0, 1], [0, 2], [1, 3], [2, 3], [0, 3], [1, 2]] });   // K4: four odd points
   ok(!H.solve(X), 'K4 (four odd points) has no one-stroke solution');
   SH.forEach(s => { const e = check(build(s)); ok(!e.length, 'shape ' + s.k + ': ' + e.join('; ')); });
+  // variant rules (変わり種, 2026-12-02)
+  { const O = H.parse({ n: [[0, 0], [10, 0], [10, 10], [0, 10]], e: [[0, 1], [1, 2], [2, 3], [3, 0]], o: [[2, 1], [0, 2]] }), s = H.newState(O); H.startAt(O, s, 0);
+    ok(!H.canTake(O, s, 0, 0), 'numbered: ② not before ①'); H.take(O, s, 3); H.take(O, s, 2); ok(s.ord === 1, 'numbered: ① counted'); H.take(O, s, 1); ok(H.canTake(O, s, 0, 1), 'numbered: then ②'); H.undo(O, s); H.undo(O, s); ok(s.ord === 0, 'numbered: undo'); }
+  { const K = H.parse({ n: [[0, 0], [10, 0], [0, 10], [10, 10]], e: [[0, 1], [0, 2], [1, 3], [2, 3], [0, 3], [1, 2]], sk: 2 }); const r = H.solve(K); ok(r && r.path.filter(m => m.lift != null).length === 1, 'two strokes: K4 in two'); const s = H.newState(K); H.startAt(K, s, 0); ok(!H.canLift(K, s, 1), 'two strokes: no lift before a line'); H.take(K, s, 0); ok(H.canLift(K, s, 2), 'two strokes: lift after a line'); H.lift(K, s, 2); ok(!H.canLift(K, s, 3), 'two strokes: only two'); H.undo(K, s); ok(s.head === 1 && !s.lifts.length, 'two strokes: undo the lift'); }
+  { const M = H.parse({ n: [[0, 0], [10, 10], [0, 20], [20, 0], [20, 20]], e: [[0, 1], [1, 2], [2, 0], [3, 1], [1, 4], [4, 3]], mx: 20 }); ok(M.me.every(m => m >= 0), 'mirror: every line has its image'); const s = H.newState(M); H.startAt(M, s, 0); H.take(M, s, 0); ok(H.remaining(s) === 4, 'mirror: a move draws two lines'); ok(!!H.solve(M), 'mirror: solved'); }
+  { const Wp = H.parse({ n: [[0, 0], [10, 0], [5, 10], [30, 0], [40, 0], [35, 10]], e: [[0, 1], [1, 2], [2, 0], [3, 4], [4, 5], [5, 3]], w: [[1, 3]] }); const s = H.newState(Wp); H.startAt(Wp, s, 0); H.take(Wp, s, 0); ok(s.head === 3, 'warp: out at the twin'); H.undo(Wp, s); ok(s.head === 0, 'warp: undo'); ok(!!H.solve(Wp), 'warp: two figures solved'); ok(!H.solve(H.parse({ n: Wp.nodes, e: [[0, 1], [1, 2], [2, 0], [3, 4], [4, 5], [5, 3]] })), 'warp: not without it'); }
+  { const Gt = H.parse({ n: [[0, 0], [10, 0], [10, 10], [0, 10]], e: [[0, 1, 'g'], [1, 2], [2, 3], [3, 0]], k: [2] }); const s = H.newState(Gt); H.startAt(Gt, s, 0); ok(!H.canTake(Gt, s, 0, 0), 'lock: closed before the key'); H.take(Gt, s, 3); H.take(Gt, s, 2); ok(s.key === 1, 'lock: key'); H.take(Gt, s, 1); ok(H.canTake(Gt, s, 0, 1), 'lock: open after'); }
+  { const X2 = H.parse({ n: [[10, 10], [0, 10], [20, 10], [10, 0], [10, 20]], e: [[0, 1], [0, 2], [0, 3], [0, 4], [1, 3], [2, 4]], x: [0] }); const s = H.newState(X2); H.startAt(X2, s, 1); H.take(X2, s, 0); ok(H.canTake(X2, s, 1, 0) && !H.canTake(X2, s, 2, 0) && !H.canTake(X2, s, 3, 0), 'go straight: only straight on'); ok(!!H.solve(X2), 'go straight: solved'); }
 }
 // ---- 2. stages
 const tooClose = (P) => { for (let v = 0; v < P.N; v++) { const ks = P.adj[v]; for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) { const t = k => { const E = P.edges[k], o = E.a === v ? E.b : E.a, T = E.q || P.nodes[o]; return [T[0] - P.nodes[v][0], T[1] - P.nodes[v][1]]; }; const a = t(ks[i]), b = t(ks[j]); const ang = Math.acos(Math.max(-1, Math.min(1, (a[0] * b[0] + a[1] * b[1]) / Math.hypot(...a) / Math.hypot(...b)))) * 180 / Math.PI; if (ang < 20) return true; } } return false; };
@@ -33,7 +41,8 @@ const over = P => P.edges.some((E, k) => { if (E.q) return false; const A = P.no
 const grazeFree = P => { let md = Infinity; for (let i = 0; i < P.N; i++) for (let j = i + 1; j < P.N; j++) md = Math.min(md, Math.hypot(P.nodes[i][0] - P.nodes[j][0], P.nodes[i][1] - P.nodes[j][1]));
   return P.edges.every(E => { if (E.q) return true; const A = P.nodes[E.a], B = P.nodes[E.b], L = Math.hypot(B[0] - A[0], B[1] - A[1]); return P.nodes.every((Q, v) => { if (v === E.a || v === E.b) return true; const t = ((Q[0] - A[0]) * (B[0] - A[0]) + (Q[1] - A[1]) * (B[1] - A[1])) / L / L; if (t <= 0 || t >= 1) return true; return Math.abs((B[0] - A[0]) * (Q[1] - A[1]) - (B[1] - A[1]) * (Q[0] - A[0])) / L >= md * .5; }); }); };
 {
-  ok(S.levels.length === 24 && S.levels.every(L => L.s.length === 20), '24 levels × 20 stages');
+  ok(S.levels.length === 24 && S.levels.every(L => L.s.length === 50), '24 levels × 50 stages');
+  ok(S.levels.every(L => L.s.every(J => J.tm > 0)), 'every stage has a ★3 target time');
   const seen = new Set(); let n = 0, hand = 0;
   const med = S.levels.map((L, li) => {
     L.s.forEach((J, si) => {
@@ -114,17 +123,27 @@ const grazeFree = P => { let md = Infinity; for (let i = 0; i < P.N; i++) for (l
     }
     ok(minC[th] >= 4.5, `colour themes on ${th}: line ≥ 4.5:1 against the board (${minC[th].toFixed(2)})`);
   }
-  let same = 0; for (let g = 1; g < 480; g++) if (B.palOfStage(g) === B.palOfStage(g - 1)) same++;
+  let same = 0; for (let g = 1; g < 1680; g++) if (B.palOfStage(g) === B.palOfStage(g - 1)) same++;
   ok(same === 0, 'two stages in a row never share a colour theme');
-  const used = new Set(); for (let g = 0; g < 480; g++) used.add(B.palOfStage(g)); ok(used.size === B.PALETTES.length, 'every colour theme is used by the stages');
+  const used = new Set(); for (let g = 0; g < 1680; g++) used.add(B.palOfStage(g)); ok(used.size === B.PALETTES.length, 'every colour theme is used by the stages');
   let dd = 0; for (let k = 0; k < 60; k++) { const d = '2026-12-' + String(1 + k % 28).padStart(2, '0') + k; const a = ['e', 'm', 'h'].map(t => B.palOfDaily(d, t)); if (new Set(a).size === 3) dd++; } ok(dd === 60, 'the three daily puzzles have three colour themes');
   console.log('  colour themes: ' + B.PALETTES.length + ' · line contrast ' + Object.entries(minC).map(([k, v]) => k + ' ' + v.toFixed(2)).join(' · ') + ' · nearest two colours ΔE ' + minD.toFixed(3) + ' · glide chroma ≥ ' + minChroma.toFixed(3) + ' · largest step ΔE ' + maxStep.toFixed(3));
+}
+// ---- 6. 変わり種: every puzzle of variants.json is solved by the search with its rule; the tutorials' boards too
+{
+  const fs = require('fs'), pth = require('path'), VF = pth.join(__dirname, '..', 'variants.json');
+  if (fs.existsSync(VF)) { const V = JSON.parse(fs.readFileSync(VF)); let n = 0;
+    ok(V.sets.length === 8 && V.sets.every(S => S.s.length === 60), '8 variant sets × 60');
+    V.sets.forEach(S => S.s.forEach((J, i) => { n++; const P = H.parse(J); ok(!!H.solve(P, { budget: 400000 }), `variant ${S.k}-${i + 1}: solvable`); ok(J.tm > 0, `variant ${S.k}-${i + 1}: target time`); if (S.k === 'two') ok(!H.solve(H.parse(Object.assign({}, J, { sk: 1 })), { budget: 300000 }), `variant ${S.k}-${i + 1}: not in one stroke`); }));
+    console.log('  variants:', n); }
+  const app = fs.readFileSync(pth.join(__dirname, '..', 'app.js'), 'utf8'), m = app.match(/const VTUT = (\{[\s\S]*?\n\});/);
+  ok(!!m, 'the tutorials (VTUT) found'); if (m) { const VT = eval('(' + m[1] + ')'); for (const k in VT) ok(!!H.solve(H.parse(VT[k])), 'tutorial ' + k + ': solvable'); }
 }
 // ---- 4. hints from half-drawn positions
 {
   const R = H.rng(99); let tried = 0, good = 0;
   for (let i = 0; i < 120; i++) {
-    const L = S.levels[R.int(24)], J = L.s[R.int(20)], P = H.parse(J), st = H.newState(P);
+    const L = S.levels[R.int(24)], J = L.s[R.int(L.s.length)], P = H.parse(J), st = H.newState(P);
     H.startAt(P, st, R.int(P.N));
     const k = R.int(Math.max(1, P.total)); for (let j = 0; j < k; j++) { const ms = H.moves(P, st); if (!ms.length) break; H.take(P, st, ms[R.int(ms.length)]); }
     // follow hints to the end (as a player would: undo what the hint says, then its line)

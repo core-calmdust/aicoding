@@ -85,6 +85,9 @@ function edgeOf(c) {
 const zoneOf = p => Math.floor(clamp(p, 0, 1) * ZONES + 1e-9);
 const lutAt = (lut, p) => { const x = clamp(p, 0, 1) * 64, i = Math.min(63, Math.floor(x)); return mix(lut[i], lut[i + 1], x - i); };
 
+// the variant rules' marks (変わり種): neutral badges (white on the light boards, dark on the night board) with a dark glyph, so they
+// read on every colour theme; the key is gold, the warp pairs violet and teal (each pair one colour)
+const VXC = { key: [224, 161, 0], warp: [[139, 92, 246], [20, 184, 166]], lock: [96, 104, 120] };
 // themes: page colours live in CSS; these are the board's
 const THEMES = {
   leaf:   { bg: '#ffffff', line: '#e2e6e3', node: '#2fbf63', ink0: '#3bcf6e', ink1: '#0f9448', glow: '#2fbf63', pot1: '#ff7a59', pot2: '#4a7dff', arrow: '#b5bdb7', dark: false },
@@ -104,7 +107,9 @@ function create(cv, opts = {}) {
   const progCol = p => lutAt(LUT, p);
   // the colour of the whole line: the shown progress eases to the real one (lines drawn ÷ all lines) over 300 ms
   let inkP = 0, inkA = null, styleKey = '', S0 = null;
-  const target = () => P && st ? st.path.length / Math.max(1, P.total) : 0;
+  // progress = passes drawn ÷ all passes (a mirror move draws two)
+  const drawn = () => P && st ? P.total - HE.remaining(st) : 0;
+  const target = () => P && st ? drawn() / Math.max(1, P.total) : 0;
   function inkTo(snap) { const p1 = target(); if (snap) { inkP = p1; inkA = null; return; } const p0 = shownP(now()); if (Math.abs(p1 - p0) < 1e-6) return; inkA = { t0: now(), p0, p1, dur: clamp(220 + Math.abs(p1 - p0) * 400, 220, 380) }; }
   function shownP(t) { if (!inkA) return inkP; const a = clamp((t - inkA.t0) / inkA.dur, 0, 1); inkP = inkA.p0 + (inkA.p1 - inkA.p0) * ease.out3(a); if (a >= 1) inkA = null; return inkP; }
   // every stroke style of a line colour, made once per colour (the whole line shares one set, so a frame builds at most one)
@@ -229,37 +234,61 @@ function create(cv, opts = {}) {
 
   // ---------------------------------------------------------- load / state
   function load(p, s) {
-    P = p; st = s || HE.newState(P); cleared = false; frozen = false; fx.length = 0; hintFx = deadFx = dyeFx = null; pre = null; pen = null;
+    P = p; st = s || HE.newState(P); cleared = false;
+    if (P.rules && P.rules.warp && !P.wpI) { let n = 0; P.wpI = P.wp.map(() => -1); P.wp.forEach((b, a) => { if (b > a) { P.wpI[a] = P.wpI[b] = n++; } }); } frozen = false; fx.length = 0; hintFx = deadFx = dyeFx = null; pre = null; pen = null;
     lanes = P.edges.map(E => Array.from({ length: E.cnt }, () => ({ p: 0, from: E.a, col: C.ink0, a: null })));
-    st.path.forEach((m, i) => { const L = lanes[m.e][m.pass - 1]; L.p = 1; L.from = m.from; setLane(L, i, m.ink); });
+    st.path.forEach((m, i) => { const L = lanes[m.e][m.pass - 1]; L.p = 1; L.from = m.from; setLane(L, i, m.ink); if (m.e2 != null) { const L2 = lanes[m.e2][m.pass2 - 1]; L2.p = 1; L2.from = P.mn[m.from]; setLane(L2, i, m.ink); } });
     inkTo(true);   // a stroke restored (saved game, rules tour): its colour at once, no glide
     for (let i = 0; i < P.N; i++) nodeFx[i] = null;
-    setTint(st.path.length / P.total);
+    setTint(drawn() / P.total);
     layout(); kick();
   }
-  function recolor() { if (P) { st.path.forEach((m, i) => setLane(lanes[m.e][m.pass - 1], i, m.ink)); inkTo(true); setTint(st.path.length / P.total); } kick(); }
+  function recolor() { if (P) { st.path.forEach((m, i) => { setLane(lanes[m.e][m.pass - 1], i, m.ink); if (m.e2 != null) setLane(lanes[m.e2][m.pass2 - 1], i, m.ink); }); inkTo(true); setTint(drawn() / P.total); } kick(); }
   function setTheme(name) { tName = THEMES[name] ? name : 'leaf'; T = THEMES[tName]; setColors(); recolor(); }
   function setPalette(k) { LV = k == null ? -1 : k; setColors(); recolor(); }
 
   // ---------------------------------------------------------- actions
   function commit(k, fromT) {
     const i = st.path.length, from = st.head;
+    const d0 = drawn();
     HE.take(P, st, k); const m = st.path[i], L = lanes[k][m.pass - 1];
     L.from = from; setLane(L, i, m.ink); L.born = now(); L.a = { t0: now(), p0: clamp(fromT || 0, 0, 1), p1: 1, dur: 95 + (1 - (fromT || 0)) * 120, sheen: true };
     L.p = L.a.p0;
+    // the mirror: its line is drawn at the same time, from the mirror pen
+    if (m.e2 != null) { const L2 = lanes[m.e2][m.pass2 - 1]; L2.from = P.mn[from]; setLane(L2, i, m.ink); L2.born = now(); L2.a = { t0: now(), p0: 0, p1: 1, dur: L.a.dur + 40, sheen: true }; L2.p = 0; }
     inkTo();
-    arrive(m.to, i + 1);
-    if (opts.sound) opts.sound.line(i, P.total);
-    setTint((i + 1) / P.total);
+    const d1 = drawn();
+    arrive(m.to, d1);
+    if (m.e2 != null) arrive(HE.other(P.edges[m.e2], P.mn[from]), d1, true);
+    if (m.at !== m.to) warpFx(m.to, m.at);
+    if (opts.sound) opts.sound.line(d1 - 1, P.total);
+    setTint(d1 / P.total);
     // the line reached the next colour of the theme: the whole line flashes, a burst at the pen, a wide ring, a chime
-    if (zoneOf((i + 1) / P.total) > zoneOf(i / P.total) && i + 1 < P.total) zoneFlash(m.to, (i + 1) / P.total);
+    if (zoneOf(d1 / P.total) > zoneOf(d0 / P.total) && d1 < P.total) zoneFlash(m.at, d1 / P.total);
     hap(9);
     deadFx = null;
     if (opts.onMove) opts.onMove(st, { type: 'line', k });
     if (HE.done(st)) finish();
-    else if (!HE.moves(P, st).length) dead();
+    else if (!HE.moves(P, st).length) { if (HE.strokesLeft(P, st) > 1 && P.nodes.some((_, v) => HE.canLift(P, st, v))) { if (opts.onMove) opts.onMove(st, { type: 'stroke' }); } else dead(); }
   }
-  function arrive(v, step) {
+  // ふたふで: the pen lifts and the next stroke starts at v
+  function liftTo(v) {
+    HE.lift(P, st, v);
+    const [x, y] = X(P.nodes[v]);
+    fx.push({ k: 'ripple', x, y, t0: now(), dur: 620, col: progCol(target()), r0: NR, r1: NR + LW * 5, w: LW * .6 });
+    nodeFx[v] = { t0: now() }; hintFx = null; deadFx = null;
+    if (opts.sound) opts.sound.start(); hap([6, 30, 6]);
+    if (opts.onMove) opts.onMove(st, { type: 'lift' });
+  }
+  // a warp: a ring sinks into the point reached and rises from its twin
+  function warpFx(a, b) {
+    const [x, y] = X(P.nodes[a]), [x2, y2] = X(P.nodes[b]), col = VXC.warp[P.wpI ? P.wpI[a] % 2 : 0];
+    fx.push({ k: 'ripple', x, y, t0: now(), dur: 380, col, r0: NR * 3.2, r1: NR * .8, w: LW * .5, inward: true });
+    fx.push({ k: 'ripple', x: x2, y: y2, t0: now() + 120, dur: 560, col, r0: NR, r1: NR + LW * 5, w: LW * .6 });
+    fx.push({ k: 'flash', x: x2, y: y2, t0: now() + 100, dur: 420, col });
+    nodeFx[b] = { t0: now() + 100 };
+  }
+  function arrive(v, step, quiet) {
     const lm = st.path[st.path.length - 1], col = lm ? (lm.ink ? inkCol(0, lm.ink) : progCol(target())) : C.node, [x, y] = X(P.nodes[v]);
     // the ripples swell a little as the figure fills (and a third ring joins past half way)
     const pr = step / Math.max(1, P.total), k = 1 + .28 * pr;
@@ -277,14 +306,19 @@ function create(cv, opts = {}) {
     fx.push({ k: 'pulse', t0: now() + 60, dur: 640 });   // the whole line lights up as it takes the new colour
     fx.push({ k: 'ripple', x, y, t0: now() + 40, dur: 820, col, r0: NR * 1.5, r1: Math.max(unit * 1.6, LW * 11), w: LW * .9 });
     if (opts.sound && opts.sound.shift) opts.sound.shift(z);
-    setTint(p, T.dark ? .12 : .08); setTimeout(() => { if (!cleared && P) setTint(st.path.length / P.total); }, 420);
+    setTint(p, T.dark ? .12 : .08); setTimeout(() => { if (!cleared && P) setTint(drawn() / P.total); }, 420);
     hap([6, 30, 10]);
   }
   function back() {
     const m = HE.undo(P, st); if (!m) return null;
+    if (m.lift) {   // ふたふで: the second stroke's start taken back — the pen returns to where the first stroke ended
+      const [x, y] = X(P.nodes[st.head]); fx.push({ k: 'ripple', x, y, t0: now(), dur: 420, col: C.glow, r0: NR * 2, r1: NR, w: LW * .4, inward: true });
+      hap(5); deadFx = null; if (opts.onMove) opts.onMove(st, { type: 'back' }); return m;
+    }
     const L = lanes[m.e][m.pass - 1]; L.a = { t0: now(), p0: L.p, p1: 0, dur: 170 }; L.from = m.from; inkTo();
-    if (opts.sound) opts.sound.back(st.path.length, P.total);
-    hap(5); deadFx = null; cleared = false; dyeFx = null; setTint(st.path.length / P.total);
+    if (m.e2 != null) { const L2 = lanes[m.e2][m.pass2 - 1]; L2.a = { t0: now(), p0: L2.p, p1: 0, dur: 170 }; }
+    if (opts.sound) opts.sound.back(drawn(), P.total);
+    hap(5); deadFx = null; cleared = false; dyeFx = null; setTint(drawn() / P.total);
     const [x, y] = X(P.nodes[m.from]); fx.push({ k: 'ripple', x, y, t0: now(), dur: 360, col: C.line, r0: NR * 1.6, r1: NR, w: LW * .4, inward: true });
     if (opts.onMove) opts.onMove(st, { type: 'back' });
     return m;
@@ -294,9 +328,9 @@ function create(cv, opts = {}) {
     if (frozen && !cleared) return;
     // rewind every line, last first, in a quick cascade
     const n = st.path.length;
-    st.path.slice().reverse().forEach((m, j) => { const L = lanes[m.e][m.pass - 1]; L.a = { t0: now() + j * Math.min(45, 380 / Math.max(1, n)), p0: L.p, p1: 0, dur: fast ? 90 : 160 }; });
+    st.path.slice().reverse().forEach((m, j) => { const Ls = [lanes[m.e][m.pass - 1]]; if (m.e2 != null) Ls.push(lanes[m.e2][m.pass2 - 1]); Ls.forEach(L => { L.a = { t0: now() + j * Math.min(45, 380 / Math.max(1, n)), p0: L.p, p1: 0, dur: fast ? 90 : 160 }; }); });
     if (n && opts.sound) opts.sound.back(0, P.total);
-    const s = HE.newState(P); st.rem = s.rem; st.path = []; st.head = -1; st.start = -1; st.ink = 0;
+    const s = HE.newState(P); st.rem = s.rem; st.path = []; st.head = -1; st.start = -1; st.ink = 0; st.ord = 0; st.key = 0; st.lifts = [];
     cleared = false; frozen = false; deadFx = null; hintFx = null; pre = null; dyeFx = null; inkTo(); setTint(0);
     if (opts.onMove) opts.onMove(st, { type: 'reset' });
     kick();
@@ -340,6 +374,7 @@ function create(cv, opts = {}) {
     for (let i = 0; i < h.back; i++) back();
     if (h.restart) { reset(true); }
     if (st.head < 0 && h.start != null) hintFx = { t0: now(), start: h.start, next: h.next };
+    else if (h.next && h.next.lift != null) hintFx = { t0: now(), start: h.next.lift, lift: true };   // ふたふで: start the next stroke here
     else hintFx = { t0: now(), next: h.next };
     if (opts.sound) opts.sound.hint();
     kick();
@@ -372,7 +407,8 @@ function create(cv, opts = {}) {
       }
       const lm = st.path[st.path.length - 1];
       // (a double line with a pass left: going back along it is its second pass, not a rewind — Undo still rewinds it)
-      if (lm && !(st.rem[lm.e] > 0 && HE.canTake(P, st, lm.e, h))) {
+      const lf = st.lifts && st.lifts[st.lifts.length - 1];
+      if (lm && lm.at === lm.to && !(lf && lf.i === st.path.length) && !(st.rem[lm.e] > 0 && HE.canTake(P, st, lm.e, h))) {
         const E = P.edges[lm.e], g = geo[lm.e].lanes[lm.pass - 1], r = project(g, h, E, x, y);
         if (r.t > 0.001 && (!best || r.d - r.t * 2 < best.s)) best = { k: lm.e, lane: lm.pass - 1, t: r.t, d: r.d, s: r.d, back: true };
       }
@@ -397,6 +433,7 @@ function create(cv, opts = {}) {
     if (st.head >= 0 && st.path.length) {
       const [hx, hy] = X(P.nodes[st.head]);
       if (Math.hypot(x - hx, y - hy) > START_R * 1.25) {
+        if (v >= 0 && HE.canLift(P, st, v)) { liftTo(v); pen = { id: e.pointerId, x, y, lx: x, ly: y, px: x, py: y }; try { cv.setPointerCapture(e.pointerId); } catch (er) {} lastAct = now(); kick(); e.preventDefault(); return; }
         // not at the pen: show where it is
         fx.push({ k: 'ripple', x: hx, y: hy, t0: now(), dur: 620, col: C.glow, r0: NR * 1.2, r1: NR + LW * 5, w: LW * .5 });
         if (opts.onMove) opts.onMove(st, { type: 'miss' });
@@ -450,6 +487,33 @@ function create(cv, opts = {}) {
       ctx.strokeStyle = rgb(col, alpha); ctx.lineWidth = Math.max(1.6, LW * .34); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.restore();
     }
   }
+  function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  function keyGlyph(x, y, s, col) { ctx.save(); ctx.translate(x, y); ctx.rotate(-Math.PI / 4); ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.3, s * .24); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(-s * .45, 0, s * .36, 0, 7); ctx.moveTo(-s * .09, 0); ctx.lineTo(s * .9, 0); ctx.moveTo(s * .55, 0); ctx.lineTo(s * .55, s * .32); ctx.moveTo(s * .82, 0); ctx.lineTo(s * .82, s * .26); ctx.stroke(); ctx.restore(); }
+  function lockGlyph(x, y, s, col, open) { ctx.save(); ctx.translate(x, y); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = Math.max(1.2, s * .2);
+    ctx.beginPath(); if (open) { ctx.moveTo(-s * .36, -s * .1); ctx.lineTo(-s * .36, -s * .45); ctx.arc(0, -s * .45, s * .36, Math.PI, Math.PI * 1.8); } else { ctx.moveTo(-s * .36, -s * .1); ctx.lineTo(-s * .36, -s * .4); ctx.arc(0, -s * .4, s * .36, Math.PI, 0); ctx.lineTo(s * .36, -s * .1); } ctx.stroke();
+    rrect(-s * .55, -s * .12, s * 1.1, s * .78, s * .16); ctx.fill(); ctx.restore(); }
+  // the marks on the lines (numbers, locks) and the mirror pen
+  function vxMarks(t) {
+    const bg = T.dark ? [27, 32, 48] : [255, 255, 255], fg = T.dark ? [232, 236, 244] : [44, 52, 64], R2 = Math.max(9, LW * 1.35);
+    P.edges.forEach((E, k) => {
+      if (!E.ord && !E.gate) return;
+      const g = geo[k].mid, [x, y] = pointAt(g, E.a, E, .5), done2 = st.rem[k] <= 0;
+      if (E.ord) {
+        const nxt = !done2 && E.ord === (st.ord || 0) + 1, pulse = nxt ? .5 + .5 * Math.sin(t / 260) : 0;
+        if (nxt) { ctx.beginPath(); ctx.arc(x, y, R2 * (1.3 + .25 * pulse), 0, 7); ctx.strokeStyle = rgb(fg, .35 + .3 * pulse); ctx.lineWidth = Math.max(1.4, LW * .28); ctx.stroke(); }
+        ctx.beginPath(); ctx.arc(x, y, R2, 0, 7); ctx.fillStyle = done2 ? rgb(progCol(shownP(now()))) : rgb(bg); ctx.fill();
+        ctx.lineWidth = Math.max(1.5, R2 * .16); ctx.strokeStyle = done2 ? 'rgba(255,255,255,.9)' : rgb(fg); ctx.stroke();
+        ctx.fillStyle = done2 ? '#fff' : rgb(fg); ctx.font = `700 ${Math.round(R2 * 1.15)}px Jost, 'M PLUS Rounded 1c', sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(E.ord), x, y + R2 * .06);
+      } else if (E.gate && !done2) {
+        const open = !!st.key; ctx.globalAlpha = open ? .55 : 1;
+        ctx.beginPath(); ctx.arc(x, y, R2, 0, 7); ctx.fillStyle = rgb(bg); ctx.fill(); ctx.lineWidth = Math.max(1.5, R2 * .16); ctx.strokeStyle = rgb(open ? VXC.key : VXC.lock); ctx.stroke();
+        lockGlyph(x, y + R2 * .18, R2 * .9, rgb(open ? VXC.key : VXC.lock), open); ctx.globalAlpha = 1;
+      }
+    });
+    // the mirror pen: a dashed ring at the mirror image of the pen
+    if (P.rules.mir && st.head >= 0 && !cleared) { const mv = P.mn[st.head]; if (mv >= 0 && mv !== st.head) { const [x, y] = X(P.nodes[mv]); ctx.save(); ctx.setLineDash([LW * .5, LW * .45]); ctx.beginPath(); ctx.arc(x, y, NR * 2.15, 0, 7); ctx.strokeStyle = rgb(progCol(shownP(now())), .7); ctx.lineWidth = Math.max(1.5, LW * .3); ctx.stroke(); ctx.restore(); } }
+  }
   function draw(tNow) {
     const t = now();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -458,15 +522,26 @@ function create(cv, opts = {}) {
     let busy = !!pen;
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const deadA = deadFx ? clamp((t - deadFx.t0) / 300, 0, 1) : 0;
+    // points the pen has reached (hidden lines next to them show)
+    const vis = new Set(); if (P.rules.hid) { if (st.head >= 0) vis.add(st.head); if (st.start >= 0) vis.add(st.start); st.path.forEach(m => { vis.add(m.from); vis.add(m.to); vis.add(m.at); }); (st.lifts || []).forEach(l => vis.add(l.v)); }
+    // the mirror's axis (a faint dashed line)
+    if (P.rules.mir) { const [ax, ay0] = X([P.mx / 2, Math.min(...P.nodes.map(q => q[1]))]), [, ay1] = X([P.mx / 2, Math.max(...P.nodes.map(q => q[1]))]); ctx.save(); ctx.setLineDash([LW * .6, LW * 1.1]); ctx.beginPath(); ctx.moveTo(ax, ay0 - unit * .45); ctx.lineTo(ax, ay1 + unit * .45); ctx.strokeStyle = rgb(C.line); ctx.lineWidth = Math.max(1.5, LW * .32); ctx.stroke(); ctx.restore(); }
     // 1) lines still to draw
     P.edges.forEach((E, k) => {
+      const hide = E.hid && !vis.has(E.a) && !vis.has(E.b);
       geo[k].lanes.forEach((g, li) => {
         const L = lanes[k][li]; if (L.p >= 1 && !L.a) return;
+        if (hide) {   // a hidden line: only its two ends show (so the count of lines at a point can be read) until the pen reaches one
+          [[0, .2], [.8, 1]].forEach(([a0, a1]) => { strokePts(tracePart(g, E.a, E, a0, a1)); ctx.strokeStyle = rgb(C.line); ctx.lineWidth = LW; ctx.stroke(); });
+          const mid = pointAt(g, E.a, E, .5); ctx.fillStyle = rgb(C.line, .9); for (let j = -1; j <= 1; j++) { const q = pointAt(g, E.a, E, .5 + j * .09); ctx.beginPath(); ctx.arc(q[0], q[1], LW * .22, 0, 7); ctx.fill(); }
+          return;
+        }
         strokePts(g.pts);
         let c = E.col ? (E.col === 1 ? mix(C.line, C.pot1, .55) : mix(C.line, C.pot2, .55)) : C.line;
         if (deadFx && st.rem[k] > 0) { const w = .5 + .5 * Math.sin((t - deadFx.t0) / 260 - k * .7); c = mix(c, C.glow, .25 * deadA * w); }
         ctx.strokeStyle = rgb(c); ctx.lineWidth = E.cnt === 2 ? LW * .78 : LW;
         if (E.col === 2) ctx.setLineDash([LW * .1, LW * 1.25]); else if (E.col === 1) ctx.setLineDash([LW * 2.4, LW * 1.1]);
+        else if (E.gate && !st.key) { c = mix(C.line, VXC.lock, .45); ctx.setLineDash([LW * 1.2, LW * .9]); }
         ctx.stroke(); ctx.setLineDash([]);
       });
       if (E.dir) chevrons(geo[k].mid, E, C.arrow, 1);
@@ -559,10 +634,25 @@ function create(cv, opts = {}) {
         ctx.fillStyle = 'rgba(255,255,255,.95)';
         if (P.pot[i] === 1) { ctx.beginPath(); ctx.arc(x, y, R * .34, 0, 7); ctx.fill(); }
         else { ctx.beginPath(); ctx.moveTo(x, y - R * .46); ctx.lineTo(x + R * .4, y); ctx.lineTo(x, y + R * .46); ctx.lineTo(x - R * .4, y); ctx.closePath(); ctx.fill(); }
+      } else if (P.str[i]) {   // go straight: a rounded square with a cross
+        const q = r * 1.75; ctx.fillStyle = rgb(C.node); rrect(x - q, y - q, q * 2, q * 2, q * .42); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = Math.max(1.4, q * .26); ctx.beginPath(); ctx.moveTo(x - q * .55, y); ctx.lineTo(x + q * .55, y); ctx.moveTo(x, y - q * .55); ctx.lineTo(x, y + q * .55); ctx.stroke();
+      } else if (P.wp[i] >= 0) {   // a warp point: a ring with a spiral, its pair's colour
+        const wc2 = VXC.warp[(P.wpI ? P.wpI[i] : 0) % 2], R2 = r * 1.75, sp2 = t / 900;
+        ctx.beginPath(); ctx.arc(x, y, R2, 0, 7); ctx.fillStyle = rgb(wc2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x, y, R2, 0, 7); ctx.strokeStyle = rgb(T.dark ? [17, 20, 29] : [255, 255, 255], .9); ctx.lineWidth = Math.max(1.5, R2 * .16); ctx.stroke();
+        ctx.save(); ctx.translate(x, y); ctx.rotate(sp2); ctx.beginPath(); for (let j = 0; j <= 24; j++) { const a2 = j / 24 * Math.PI * 3, rr = R2 * .1 + R2 * .55 * j / 24; if (j) ctx.lineTo(Math.cos(a2) * rr, Math.sin(a2) * rr); else ctx.moveTo(Math.cos(a2) * rr, Math.sin(a2) * rr); }
+        ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = Math.max(1.2, R2 * .14); ctx.stroke(); ctx.restore(); busy = true;
+      } else if (P.key[i]) {   // the key: gold, a key glyph (faded once picked up)
+        const R2 = r * 1.75, got = st.key; ctx.globalAlpha = got ? .45 : 1;
+        ctx.beginPath(); ctx.arc(x, y, R2, 0, 7); ctx.fillStyle = rgb(VXC.key); ctx.fill();
+        ctx.beginPath(); ctx.arc(x, y, R2, 0, 7); ctx.strokeStyle = rgb(T.dark ? [17, 20, 29] : [255, 255, 255], .9); ctx.lineWidth = Math.max(1.5, R2 * .16); ctx.stroke();
+        keyGlyph(x, y, R2 * .62, 'rgba(255,255,255,.97)'); ctx.globalAlpha = 1;
       } else {
         ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = rgb(C.node); ctx.fill();
       }
     }
+    if (P.rules.vx) vxMarks(t);
     // the pen: a glowing ring round the point it rests on
     if (st.head >= 0 && !cleared) {
       const [x, y] = X(P.nodes[st.head]), col = st.ink ? (st.ink === 1 ? C.pot1 : C.pot2) : st.path.length ? wc : C.glow;
@@ -576,12 +666,12 @@ function create(cv, opts = {}) {
     // 5) hint: the start point (a dashed ring turning) and the next line (ink flowing along it)
     if (hintFx) {
       busy = true; const a = (t - hintFx.t0) / 1000;
-      if (hintFx.start != null && st.head < 0) { const [x, y] = X(P.nodes[hintFx.start]), R = NR * 2.8 + Math.sin(a * 4) * NR * .3; ctx.save(); ctx.translate(x, y); ctx.rotate(a * 1.4); ctx.setLineDash([LW * .9, LW * .7]); ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.strokeStyle = rgb(C.glow, .9); ctx.lineWidth = LW * .45; ctx.stroke(); ctx.restore(); ctx.setLineDash([]); }
+      if (hintFx.start != null && (st.head < 0 || hintFx.lift)) { const [x, y] = X(P.nodes[hintFx.start]), R = NR * 2.8 + Math.sin(a * 4) * NR * .3; ctx.save(); ctx.translate(x, y); ctx.rotate(a * 1.4); ctx.setLineDash([LW * .9, LW * .7]); ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.strokeStyle = rgb(C.glow, .9); ctx.lineWidth = LW * .45; ctx.stroke(); ctx.restore(); ctx.setLineDash([]); }
       const n = hintFx.next;
       if (n && (st.head === n.from || (st.head < 0 && hintFx.start === n.from)) && st.rem[n.e] > 0) {
         const E = P.edges[n.e], g = geo[n.e].lanes[E.cnt - st.rem[n.e]] || geo[n.e].mid, ph = (a * .9) % 1;
         for (let j = 0; j < 4; j++) { const q = (ph + j / 4) % 1, pp = pointAt(g, n.from, E, q); ctx.beginPath(); ctx.arc(pp[0], pp[1], LW * (.42 + .25 * Math.sin(q * Math.PI)), 0, 7); ctx.fillStyle = rgb(C.glow, .85 * Math.sin(q * Math.PI)); ctx.fill(); }
-      } else if (!(hintFx.start != null && st.head < 0)) hintFx = null;
+      } else if (!(hintFx.start != null && (st.head < 0 || (hintFx.lift && HE.canLift(P, st, hintFx.start))))) hintFx = null;
     }
     // 6) effects
     for (let i = fx.length - 1; i >= 0; i--) {
@@ -678,8 +768,14 @@ function thumb(cv, P, theme, o = {}) {
   const lut = journey(THEMES[theme] ? theme : 'leaf', o.pal);
   // the inked lines are one colour: the journey's colour at the part drawn (the whole line's colour, as on the board)
   const ic = rgb(lutAt(lut, clamp(o.ink || 0, 0, 1)));
-  P.edges.forEach((E, k) => { path(E); c.strokeStyle = inked.has(k) ? ic : (E.col ? (E.col === 1 ? T.pot1 : T.pot2) + '88' : T.line); c.lineWidth = inked.has(k) ? lw * 1.35 : lw; c.stroke(); });
-  P.nodes.forEach((p, i) => { if (!P.deg[i]) return; const [x, y] = X(p); c.beginPath(); c.arc(x, y, lw * (P.pot[i] ? 1.6 : 1.05), 0, 7); c.fillStyle = P.pot[i] ? (P.pot[i] === 1 ? T.pot1 : T.pot2) : T.node; c.fill(); });
+  P.edges.forEach((E, k) => { path(E); c.strokeStyle = inked.has(k) ? ic : (E.col ? (E.col === 1 ? T.pot1 : T.pot2) + '88' : T.line); c.lineWidth = inked.has(k) ? lw * 1.35 : lw; if (!inked.has(k) && (E.hid || E.gate)) c.setLineDash(E.hid ? [lw * .4, lw * 1.6] : [lw * 1.4, lw]); c.stroke(); c.setLineDash([]); });
+  // the variant marks, small: warp points in their pair's colour, the key gold, go-straight points square, numbered lines as dots
+  P.edges.forEach(E => { if (!E.ord) return; const a = X(P.nodes[E.a]), b = X(P.nodes[E.b]), q = E.q ? X(E.q) : null, m = q ? [(a[0] + 2 * q[0] + b[0]) / 4, (a[1] + 2 * q[1] + b[1]) / 4] : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; c.beginPath(); c.arc(m[0], m[1], lw * 1.5, 0, 7); c.fillStyle = T.dark ? '#e8ecf4' : '#2c3440'; c.fill(); });
+  let wn = 0; const wpI = P.wp ? P.wp.map(() => -1) : []; if (P.wp) P.wp.forEach((b2, a2) => { if (b2 > a2) { wpI[a2] = wpI[b2] = wn++; } });
+  P.nodes.forEach((p, i) => { if (!P.deg[i]) return; const [x, y] = X(p);
+    if (P.str && P.str[i]) { const q = lw * 1.7; c.fillStyle = T.node; c.fillRect(x - q, y - q, q * 2, q * 2); return; }
+    const vxc = P.wp && P.wp[i] >= 0 ? (wpI[i] % 2 ? '#14b8a6' : '#8b5cf6') : P.key && P.key[i] ? '#e0a100' : null;
+    c.beginPath(); c.arc(x, y, lw * (P.pot[i] || vxc ? 1.6 : 1.05), 0, 7); c.fillStyle = vxc || (P.pot[i] ? (P.pot[i] === 1 ? T.pot1 : T.pot2) : T.node); c.fill(); });
 }
 window.HitoBoard = { create, THEMES, thumb, journey, stops, loop, PALETTES, palOfStage, palOfDaily, lutAt, edgeOf, ZONES };
 })();
