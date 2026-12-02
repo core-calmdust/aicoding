@@ -1,7 +1,8 @@
 /* さんすうクロス — builds the puzzle files the page plays (v2 2026-12-02: quality selection, claude/mathcross-puzzle-quality.md)
    node tools/mathcross-build.js [days=400] [--keep YYYY-MM-DD] [--stages-only] [--daily-only]
      mathcross/daily.json  : { from: 'YYYY-MM-DD', days: [[easy, normal, hard], …] } (encoded puzzles, one triple a day)
-     mathcross/stages.json : { v: 2, chapters: [[25 encoded puzzles], …] } (claude/mathcross-spec.md, mathcross/pools.js)
+     mathcross/stages.json : { v: 2, chapters: [[25 encoded puzzles], …] } — the course (stages 1-25), kept for old pages
+     mathcross/stages/<chapter>.json : { v: 3, id, list: [100 encoded puzzles] } — stages 1-100, loaded per chapter (2026-12-02)
    Stages: for every chapter many candidates are made (shapes turned and mirrored, trees grown for chapter 1, different number
    ranges and operator mixes), scored by tools/mathcross-qlib.js, and 25 are picked in order along a difficulty curve that rises
    with "think a bit" bumps, never putting two puzzles in a row that share two of shape / operators / techniques.
@@ -40,20 +41,24 @@ const RECIPE = {
             tunes: [{}, { max: 90 }, { w: [3, 3, 3, 3] }, {}], need: m => m.waves >= 9 },
 };
 
-function candidates(ch) {
+function candidates(ch, more) {
   const R = RECIPE[ch.id], shapes = R.shapes(), out = [], seen = new Set(), rnd = E.rngOf('mx-cand:' + ch.id);
-  for (let n = 0; out.length < R.cand && n < R.cand * 4; n++) {
+  // the first R.cand candidates make the course (stages 1-25, the same as v2 of 2026-12-02); `more` adds candidates for 26-100
+  let n = 0;
+  for (; out.length < R.cand && n < R.cand * 4; n++) step(n);
+  for (const stop = out.length + (more || 0); out.length < stop && n < R.cand * 4 + (more || 0) * 4; n++) step(n);
+  return out;
+  function step(n) {
     const shape = shapes[Math.floor(rnd() * shapes.length)], tune = R.tunes[n % R.tunes.length];
     const p = E.generate({ diff: ch.diff, shape, seed: `mx-stage2:${ch.id}:${n}`, tune, rounds: 12 });
-    if (!p || (!p.meta.ok && !R.okAny) || !E.chain(E.model(p), p.ops, p.given, { pair: !!E.DIFF[ch.diff].pair }).solved) continue;
-    const m = Q.metrics(p, { unique: false }); if (R.need && !R.need(m)) continue;
-    if (seen.has(m.code)) continue; seen.add(m.code); m.P = p; out.push(m);
+    if (!p || (!p.meta.ok && !R.okAny) || !E.chain(E.model(p), p.ops, p.given, { pair: !!E.DIFF[ch.diff].pair }).solved) return;
+    const m = Q.metrics(p, { unique: false }); if (R.need && !R.need(m)) return;
+    if (seen.has(m.code)) return; seen.add(m.code); m.P = p; out.push(m);
   }
-  return out;
 }
 const q = (a, f) => { const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(f * s.length))]; };
 function pick(ch, cands) {
-  const L = Q.LIMIT, N = PL.PER, Ds = cands.filter(m => !m.basic).map(m => m.D);
+  const L = Q.LIMIT, N = PL.COURSE, Ds = cands.filter(m => !m.basic).map(m => m.D);
   const band = RECIPE[ch.id].band, lo = band ? band[0] : q(cands.map(m => m.D), .04), hi = band ? Math.min(band[1], q(Ds, .97)) : q(Ds, .85), span = hi - lo, funCut = q(cands.map(m => m.fun), .3);
   const target = i => { let t = lo + span * Math.pow(i / (N - 1), .95); if (i === 7 || i === 13 || i === 19) t += .12 * span + .7; if (i === 8 || i === 14 || i === 20) t -= .08 * span; return t; };
   const chosen = [], used = new Set();
@@ -82,10 +87,43 @@ function pick(ch, cands) {
   return chosen;
 }
 
+// stages 26-100 (2026-12-02 「問題数を爆増」): more practice at the chapter's level — three rounds that each rise from 40 % of the
+// band to its top with the same "think a bit" bumps; never too basic; the neighbour rule continues from stage 25
+function pickMore(ch, cands, course) {
+  const L = Q.LIMIT, N = PL.PER - PL.COURSE, band = RECIPE[ch.id].band, Ds = cands.filter(m => !m.basic).map(m => m.D);
+  const lo = band ? band[0] : q(cands.map(m => m.D), .04), hi = band ? Math.min(band[1], q(Ds, .97)) : q(Ds, .85), span = hi - lo, funCut = q(cands.map(m => m.fun), .3);
+  const target = j => { const c = j % 25; let t = lo + span * (.4 + .6 * c / 24); if (c === 7 || c === 13 || c === 19) t += .12 * span + .7; if (c === 8 || c === 14 || c === 20) t -= .08 * span; return t; };
+  const chosen = course.slice(), used = new Set(course.map(m => m.code));
+  for (let j = 0; j < N; j++) {
+    const prev = chosen[chosen.length - 1], win = chosen.slice(-25); let best = null;
+    for (const relax of [0, .04, .08, .14]) {
+      for (const m of cands) {
+        if (used.has(m.code) || m.bad || m.basic) continue;
+        if (m.fun < funCut - relax * 100 || m.low > .2 + relax) continue;
+        if (Q.sameAxes(prev, m) > L.sameAxes || Q.sim(prev, m) > L.neighbourSim + relax) continue;
+        let mx = 0; for (const c of win) mx = Math.max(mx, Q.sim(c, m)); if (mx > L.pairSim) continue;
+        const novel = (win.some(c => c.shape === m.shape) ? 0 : .3) + (win.some(c => c.techKey === m.techKey) ? 0 : .2);
+        const cost = Math.abs(m.D - target(j)) + 1.5 * Q.sim(prev, m) + 1.2 * Math.max(0, mx - .78) - .004 * m.fun + 2 * m.low - novel;
+        if (!best || cost < best.cost) best = { m, cost };
+      }
+      if (best) break;
+    }
+    if (!best) throw new Error(`chapter ${ch.id}: nothing fits stage ${PL.COURSE + j + 1}`);
+    if (!uniq(best.m.P)) { best.m.bad = true; j--; continue; }
+    best.m.unique = true; chosen.push(best.m); used.add(best.m.code);
+  }
+  return chosen.slice(PL.COURSE);
+}
 const t0 = Date.now(); let bad = 0;
 if (ONLY !== 'd') {
+  fs.mkdirSync(path.join(OUT, 'stages'), { recursive: true });
   const chapters = PL.CHAPTERS.map(ch => {
-    const cands = candidates(ch), list = pick(ch, cands), r = Q.sequenceReport(list);
+    const cands = candidates(ch, RECIPE[ch.id].cand * 3);
+    const list = pick(ch, cands.slice(0, RECIPE[ch.id].cand)), more = pickMore(ch, cands, list), r = Q.sequenceReport(list);
+    const r2 = Q.sequenceReport(list.concat(more), { curve: false, window: 25 });
+    console.log(`  26-${PL.PER}: neighbours mean ${r2.nbMean} max ${r2.nbMax}  basic ${r2.basic}  shapes ${r2.shapes}  fun ${r2.funMean}${r2.viol.length ? '\n  !! ' + r2.viol.join('\n  !! ') : ''}`);
+    bad += r2.viol.length;
+    fs.writeFileSync(path.join(OUT, 'stages', ch.id + '.json'), JSON.stringify({ v: 3, id: ch.id, list: list.concat(more).map(m => m.code) }));
     console.log(`chapter ${ch.id}: ${cands.length} candidates → 25  neighbours mean ${r.nbMean} max ${r.nbMax}  basic ${r.basic} (run ${r.basicRun})  techniques ${r.techKinds}  shapes ${r.shapes}  rho ${r.rho}  bumps ${r.bumps.join(',')}  fun ${r.funMean}${r.viol.length ? '\n  !! ' + r.viol.join('\n  !! ') : ''}`);
     bad += r.viol.length;
     return list.map(m => m.code);

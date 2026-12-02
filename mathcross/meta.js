@@ -170,7 +170,7 @@ function catalog() {
   const stc = Object.values(C.PZ).filter(v => v > 0).length, stars = C.totalStars();
   [[25, 1], [50, 2], [100, 3], [200, 4]].forEach(([n, ti]) => add('book', 'st' + n, stc >= n, ti, String(n), t('a.st', { n }), [stc, n]));
   [[100, 1], [300, 2], [600, 4]].forEach(([n, ti]) => add('book', 'stars' + n, stars >= n, ti, 'star', t('a.stars', { n }), [stars, n]));
-  PL.CHAPTERS.forEach((ch, c) => { const x = C.chStars(c); add('book', 'ch.' + ch.id, x.clear >= PL.PER, [1, 1, 2, 2, 3, 3, 3, 4][c], 'book', t('a.ch', { c: t('ch.' + ch.id) }), [x.clear, PL.PER]); });
+  PL.CHAPTERS.forEach((ch, c) => { const x = C.chStars(c); add('book', 'ch.' + ch.id, x.clear >= (PL.COURSE || PL.PER), [1, 1, 2, 2, 3, 3, 3, 4][c], 'book', t('a.ch', { c: t('ch.' + ch.id) }), [Math.min(x.clear, PL.COURSE || PL.PER), PL.COURSE || PL.PER]);   /* the course (stages 1-25) */ });
   const st = S.st;
   add('chal', 'first', st.solved >= 1, 1, 'check', t('a.first'));
   add('chal', 'perfect', st.perfect >= 1, 1, 'heart', t('a.perfect'));

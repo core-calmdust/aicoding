@@ -21,7 +21,8 @@ const CHAPTERS = [
   { id: 'order',  diff: 'order',  shapes: ['comb4', 'step4', 'ring4x'], color: '#b8902a' },
   { id: 'master', diff: 'expert', shapes: ['four', 'chain4'], color: '#3d3a4a' },
 ];
-const PER = 25, NEED = 15;   // stages per chapter; clears in a chapter that open the next one
-const api = { SHAPES, DAILY, CHAPTERS, PER, NEED };
+// stages per chapter (100 since 2026-12-02: 1-25 the course, 26-100 more practice at the same level); clears that open the next chapter
+const PER = 100, COURSE = 25, NEED = 15;
+const api = { SHAPES, DAILY, CHAPTERS, PER, COURSE, NEED };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.MathCrossPools = api;
 })(typeof window !== 'undefined' ? window : this);

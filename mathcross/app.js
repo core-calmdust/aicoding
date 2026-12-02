@@ -1,7 +1,7 @@
 /* さんすうクロス — the page (home, play, rules tour, rankings). claude/mathcross-spec.md */
 (function () {
 'use strict';
-const E = window.MathCrossEngine, PL = window.MathCrossPools, I18N = window.MATHCROSS_I18N, ON = window.MathCrossOnline;
+const E = window.MathCrossEngine, V = window.MathCrossVariants, PL = window.MathCrossPools, I18N = window.MATHCROSS_I18N, ON = window.MathCrossOnline;
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
@@ -179,11 +179,15 @@ function Board(el, P, o) {
   el.innerHTML = '';
   el.style.gridTemplateColumns = Array.from({ length: Wc }, (_, c) => c % 2 ? 'var(--uo)' : 'var(--un)').join(' ');
   el.style.gridTemplateRows = Array.from({ length: Hc }, (_, r) => r % 2 ? 'var(--uo)' : 'var(--un)').join(' ');
-  const cellAt = {}, nodeEl = [], eqCells = B.eqs.map(() => []);
+  const cellAt = {}, nodeEl = [], eqCells = B.eqs.map(() => []), opEl = P.opb ? {} : null;
   B.eqs.forEach((e, k) => e.cells.forEach(([r, c], tt) => {
     const key = r * Wc + c;
     if (tt % 2 === 0) { eqCells[k].push(key); return; }
-    const d = document.createElement('div'); const isEq = tt === e.cells.length - 2;
+    const d = document.createElement('div'); const isEq = tt === e.cells.length - 2, ot = (tt - 1) / 2;
+    if (!isEq && P.opb && P.opb.some(([a, b]) => a === k && b === ot)) {   // 「記号もあな」: a blank operator the player chooses
+      d.className = 'c op opbl'; d.dataset.ok = k + ':' + ot; d.setAttribute('role', 'button'); d.setAttribute('aria-label', '+ − × ÷'); d.innerHTML = '<span class="opq">?</span>';
+      d.style.gridArea = `${r + 1}/${c + 1}`; el.appendChild(d); cellAt[key] = d; eqCells[k].push(key); opEl[k + ':' + ot] = d; return;
+    }
     d.className = 'c op' + (isEq ? ' eq' : ''); d.innerHTML = glyph(isEq ? '=' : P.ops[k][(tt - 1) / 2], 'opg'); d.setAttribute('aria-label', isEq ? '=' : OPS[P.ops[k][(tt - 1) / 2]]);
     d.style.gridArea = `${r + 1}/${c + 1}`; el.appendChild(d); cellAt[key] = d; eqCells[k].push(key);
   }));
@@ -202,7 +206,7 @@ function Board(el, P, o) {
     el.style.setProperty('--fn', Math.round(u * .54) + 'px'); el.style.setProperty('--fo', Math.round(u * .46) + 'px'); el.style.setProperty('--fm', Math.max(9, Math.round(u * .25)) + 'px'); el.style.setProperty('--bp', Math.round(u * padF) + 'px');
     return u;
   }
-  return { B, el, nodeEl, cellAt, eqCells, fit };
+  return { B, el, nodeEl, cellAt, eqCells, fit, opEl };
 }
 
 /* ---------- puzzle sources ---------- */
@@ -215,13 +219,24 @@ async function dailyPuzzle(ds, lv) {
   for (let salt = 0; salt < 30; salt++) { const R = E.rngOf(`mx-daily:${ds}:${lv}:s${salt}`), shape = shapes[Math.floor(R() * shapes.length)]; const p = E.generate({ diff, shape, seed: `mx-daily:${ds}:${lv}:${salt}` }); if (p && p.meta.ok) return p; }
   return E.generate({ diff, seed: ds + lv });
 }
-async function stagePuzzle(c, i) { STAGES = STAGES || await getJSON('stages.json'); return E.decode(STAGES.chapters[c][i]); }
+// stages 1-100 per chapter (2026-12-02): mathcross/stages/<chapter>.json, loaded when the chapter is first needed
+const CHS = {};
+const loadCh = c => { const id = PL.CHAPTERS[c].id; return CHS[id] ? Promise.resolve(CHS[id]) : fetch('stages/' + id + '.json?v=1').then(r => r.json()).then(j => (CHS[id] = j.list)); };
+async function stagePuzzle(c, i) { return E.decode((await loadCh(c))[i]); }
+// 変わり種 (2026-12-02): mathcross/variants/<id>.json and the index (counts and a sample board per variant)
+const VL = {}; let VIDX = null;
+const loadVar = id => VL[id] ? Promise.resolve(VL[id]) : fetch('variants/' + id + '.json?v=1').then(r => r.json()).then(j => (VL[id] = j.list));
+let vidxTry = 0;
+const loadVIdx = () => VIDX ? Promise.resolve(VIDX) : vidxTry++ > 2 ? Promise.reject() : fetch('variants/index.json?v=1').then(r => r.json()).then(j => (VIDX = j));
+const varN = id => VIDX && VIDX[id] ? VIDX[id].n : 60;
+const varDone = id => { let n = 0; for (let i = 0; i < varN(id); i++) if (PZ['v:' + id + ':' + i]) n++; return n; };
+const varOpen = (id, i) => i === 0 || (PZ['v:' + id + ':' + (i - 1)] || 0) > 0;
 
 /* ---------- progress ---------- */
 const chStars = c => { let n = 0, cl = 0; for (let i = 0; i < PL.PER; i++) { const s = PZ[PL.CHAPTERS[c].id + ':' + i] || 0; n += s; if (s) cl++; } return { stars: n, clear: cl }; };
 const chOpen = c => c === 0 || chStars(c - 1).clear >= PL.NEED;
 const stOpen = (c, i) => chOpen(c) && (i === 0 || (PZ[PL.CHAPTERS[c].id + ':' + (i - 1)] || 0) > 0);
-const nextStage = () => { for (let c = 0; c < PL.CHAPTERS.length; c++) { if (!chOpen(c)) break; for (let i = 0; i < PL.PER; i++) if (!PZ[PL.CHAPTERS[c].id + ':' + i]) return [c, i]; } let c = 0; while (c + 1 < PL.CHAPTERS.length && chOpen(c + 1)) c++; return [c, PL.PER - 1]; };
+const nextStage = () => { for (const lim of [PL.COURSE, PL.PER]) for (let c = 0; c < PL.CHAPTERS.length; c++) { if (!chOpen(c)) break; for (let i = 0; i < lim; i++) if (!PZ[PL.CHAPTERS[c].id + ':' + i]) return [c, i]; } let c = 0; while (c + 1 < PL.CHAPTERS.length && chOpen(c + 1)) c++; return [c, PL.PER - 1]; };
 const totalStars = () => Object.values(PZ).reduce((a, v) => a + (+v || 0), 0);
 const parTime = P => Math.round((20 + P.meta.blanks * ({ easy: 7, normal: 10, hard: 13, order: 12, expert: 16 }[P.diff] || 10)) / 5) * 5000;
 function dailyStreak(ds) {   // the common daily record ('aicoding-mathcross-daily': days, streak, best, last) — today's puzzles only
@@ -276,6 +291,7 @@ function seasonScene() {
 const TAB_ICO = {
   daily: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15.5" r="2.2" fill="currentColor" stroke="none"/></svg>',
   book: '<svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5M9 8h7M9 12h5"/></svg>',
+  var: '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.4 5 5.4.6-4 3.7 1.1 5.4L12 14.5l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/><path d="M5 20.5h14"/></svg>',
   free: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><path d="M17.5 3.5v6M14.5 6.5h6M3.5 17.5h6"/></svg>',
   rec: '<svg viewBox="0 0 24 24"><rect x="9" y="7" width="6" height="14" rx="1.5"/><rect x="2.5" y="11" width="6" height="10" rx="1.5"/><rect x="15.5" y="13" width="6" height="8" rx="1.5"/><path d="M12 2.2l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2L9.1 4.3l2-.3z" fill="currentColor" stroke="none"/></svg>',
   me: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>',
@@ -287,7 +303,7 @@ const MURAL_C = { a: '#a9d1f2', b: '#86b8ea', c: '#f6d36b', d: '#f0a04b', e: '#7
 const MURAL_ORDER = (() => { const R = E.rngOf('mx-mural'), a = []; for (let i = 0; i < 200; i++) a.push(i); return E.shuffle(R, a); })();
 function muralHtml(big) {
   const done = new Map(); let k = 0;
-  PL.CHAPTERS.forEach(ch => { for (let i = 0; i < PL.PER; i++) { const s = PZ[ch.id + ':' + i] || 0; done.set(MURAL_ORDER[k++], s); } });
+  PL.CHAPTERS.forEach(ch => { for (let i = 0; i < PL.COURSE; i++) { const s = PZ[ch.id + ':' + i] || 0; done.set(MURAL_ORDER[k++], s); } });   // the course (stages 1-25 of each chapter)
   let cells = '';
   for (let i = 0; i < 200; i++) { const r = i / 20 | 0, c = i % 20, s = done.get(i) || 0; cells += `<i class="${s ? 'on' : ''}${s === 3 ? ' s3' : ''}" style="${s ? `--c:${MURAL_C[MURAL[r][c]]}` : ''}"></i>`; }
   const n = [...done.values()].filter(x => x > 0).length;
@@ -333,8 +349,8 @@ const dayBoard = {};   // today's puzzles (meta for the "today's boards" rows), 
 function renderHome() {
   const ds = today(), D = S.dl[ds] || {}, st = M.streakInfo().cur;
   const RS = localStorage.getItem(RSK) === '1';
-  const tabs = ['daily', 'book', 'free', 'rec', 'me'];
-  if (!homeTab) homeTab = 'daily';
+  const tabs = ['daily', 'book', 'var', 'rec', 'me'];   // (2026-12-02: フリー merged into 問題集; 変わり種 where まいにち数独 has it)
+  if (!homeTab || homeTab === 'free') homeTab = homeTab === 'free' ? 'book' : 'daily';
   if (!isPhone() && homeTab === 'me') homeTab = 'daily';
   $('#htabs').innerHTML = tabs.map(k => `<button type="button" data-p="${k}" class="${k === homeTab ? 'on' : ''}${k === 'me' ? ' mob' : ''}">${TAB_ICO[k]}<span>${esc(t('tab.' + k))}</span>${k === 'me' || k === 'rec' ? '<i class="achn"></i>' : ''}</button>`).join('');
   document.querySelectorAll('.hpanel').forEach(p => p.classList.toggle('on', p.dataset.p === homeTab));
@@ -357,22 +373,27 @@ function renderHome() {
   M.wireNear($('#dailyMore')); loadRkMini(ds);
   // ---- 問題集
   const [nc, ni] = nextStage(), CH = PL.CHAPTERS[nc], cs = chStars(nc);
-  $('#stageCard').innerHTML = `<h2>${SVG.book}${esc(t('stages'))}</h2><p class="sub">${esc(t('stagesSub', { n: PL.CHAPTERS.length * PL.PER }))}<span class="chip">★ ${totalStars()} / ${PL.CHAPTERS.length * PL.PER * 3}</span></p>
+  const chCard = c => { const ch = PL.CHAPTERS[c], o = chOpen(c), x = chStars(c); return `<button class="chb art${o ? '' : ' lock'}" type="button" data-ch="${c}" style="--cc:${ch.color}">${chArt(ch.id)}<span class="cbadge">${o ? c + 1 : '🔒'}</span><span class="cn">${esc(t('ch.' + ch.id))}</span><span class="ctag">${esc(DIFF_NAME(ch.diff))}</span><span class="cs">★ ${x.stars}/${PL.PER * 3}<em>${x.clear}/${PL.PER}</em></span><span class="cp"><i style="width:${x.clear / PL.PER * 100}%"></i></span></button>`; };
+  const GRP = [['grpEasy', [0, 1]], ['grpNormal', [2, 3]], ['grpHard', [4, 5]], ['grpTop', [6, 7]]];
+  $('#stageCard').innerHTML = `<h2>${SVG.book}${esc(t('stages'))}</h2><p class="sub">${esc(t('stagesSub', { n: PL.CHAPTERS.length * PL.PER }))}<span class="chip">★ ${totalStars()}</span></p>
     <div class="chbar banner">${chArt(CH.id, 'big')}<div class="bnr"><span class="ci">${nc + 1}</span><div style="flex:1;min-width:0"><b>${esc(t('ch.' + CH.id))}</b><small>${esc(t('chd.' + CH.id))}</small><div class="prog"><i style="width:${cs.clear / PL.PER * 100}%"></i></div></div></div></div>
     <div class="row" style="margin:0 0 12px"><button class="btn pri wide" id="hCont" type="button">${SVG.play}${esc(t('stageN', { c: nc + 1, n: ni + 1 }))}</button></div>
-    <div class="chgrid">${PL.CHAPTERS.map((ch, c) => { const o = chOpen(c), x = chStars(c); return `<button class="chb art${o ? '' : ' lock'}" type="button" data-ch="${c}" style="--cc:${ch.color}">${chArt(ch.id)}<span class="cbadge">${o ? c + 1 : '🔒'}</span><span class="cn">${esc(t('ch.' + ch.id))}</span><span class="cs">★ ${x.stars}/${PL.PER * 3}</span><span class="cp"><i style="width:${x.clear / PL.PER * 100}%"></i></span></button>`; }).join('')}</div>`;
+    ${GRP.map(([k, cs2]) => { const cl = cs2.reduce((a, c) => a + chStars(c).clear, 0); return `<div class="cgrp"><b>${esc(t(k))}</b><span>${cl}/${cs2.length * PL.PER}</span></div><div class="chgrid">${cs2.map(chCard).join('')}</div>`; }).join('')}
+    <p class="note">${esc(t('morePractice'))}</p>`;
   $('#muralCard').innerHTML = `<h2>${TAB_ICO.rec}${esc(t('rec.mosaic'))}</h2><p class="sub">${esc(t('rec.mosaicSub'))}</p>${muralHtml(true)}
     <div class="lbl">${esc(t('chStatsH'))}</div><div class="chst">${PL.CHAPTERS.map((ch, c) => { const x = chStars(c); return `<div class="chs${chOpen(c) ? '' : ' lock'}"><span class="ci">${c + 1}</span><span class="nm">${esc(t('ch.' + ch.id))}</span><span class="bar"><i style="width:${x.stars / (PL.PER * 3) * 100}%"></i></span><b>★${x.stars}</b></div>`; }).join('')}</div>
     <div class="links"><button type="button" class="btn sm ghost" data-ach="book">${esc(t('ach'))}</button></div>`;
   // ---- フリー
   const FD = ['easy', 'normal', 'hard', 'order', 'expert'];
-  freeSel = freeSel || { diff: S.free.diff || 'easy', shape: S.free.shape || 'auto' };
+  freeSel = freeSel || { diff: S.free.diff || 'easy', shape: S.free.shape || 'auto', size: S.free.size || 'm' };
   const pool = PL.SHAPES[freeSel.diff];
   if (freeSel.shape !== 'auto' && !pool.includes(freeSel.shape)) freeSel.shape = 'auto';
-  $('#freeCard').innerHTML = `<h2>${SVG.dice}${esc(t('free'))}</h2><p class="sub">${esc(t('freeSub'))}</p>
+  $('#freeCard').innerHTML = `<h2>${SVG.dice}${esc(t('freeH'))}</h2><p class="sub">${esc(t('freeSub'))}</p>
     <div class="seg" id="fDiff">${FD.map(d => `<button type="button" data-d="${d}" class="${freeSel.diff === d ? 'on' : ''}">${esc(DIFF_NAME(d))}</button>`).join('')}</div>
-    <div class="lbl">${esc(t('shape'))}</div>
-    <div class="shgrid" id="fShape"><button type="button" class="shb${freeSel.shape === 'auto' ? ' on' : ''}" data-s="auto">${esc(t('auto'))}</button>${pool.map(s => `<button type="button" class="shb${freeSel.shape === s ? ' on' : ''}" data-s="${s}" title="${esc(s)}">${shapeSvg(E.SHAPES[s][0])}</button>`).join('')}</div>
+    <div class="lbl">${esc(t('size'))}</div>
+    <div class="seg" id="fSize">${['s', 'm', 'l'].map(z => `<button type="button" data-z="${z}" class="${freeSel.shape === 'auto' && freeSel.size === z ? 'on' : ''}">${esc(t('sz.' + z))}</button>`).join('')}</div>
+    <div class="lbl">${esc(t('orShape'))}</div>
+    <div class="shgrid" id="fShape"><button type="button" class="shb${freeSel.shape === 'auto' && !freeSel.size ? ' on' : ''}" data-s="auto">${esc(t('auto'))}</button>${pool.map(s => `<button type="button" class="shb${freeSel.shape === s ? ' on' : ''}" data-s="${s}" title="${esc(s)}">${shapeSvg(E.SHAPES[s][0])}</button>`).join('')}</div>
     <div class="row"><button class="btn pri wide" id="fGo" type="button">${SVG.play}${esc(t('start'))}</button></div>`;
   const tb = S.ta.best;
   $('#taCard').innerHTML = `<h2>${SVG.clock}${esc(t('ta'))}</h2><p class="sub">${esc(t('taSub'))}</p>
@@ -398,8 +419,10 @@ function renderHome() {
   document.querySelectorAll('#stageCard .chb').forEach(b => b.onclick = () => openStages(+b.dataset.ch));
   document.querySelectorAll('[data-ach]').forEach(b => b.onclick = () => M.openAch(b.dataset.ach));
   document.querySelectorAll('#fDiff button').forEach(b => b.onclick = () => { freeSel.diff = b.dataset.d; SFX.tap(); renderHome(); });
-  document.querySelectorAll('#fShape .shb').forEach(b => b.onclick = () => { freeSel.shape = b.dataset.s; SFX.tap(); document.querySelectorAll('#fShape .shb').forEach(x => x.classList.toggle('on', x === b)); });
-  $('#fGo').onclick = () => { S.free = { diff: freeSel.diff, shape: freeSel.shape }; save(); startFree(); };
+  document.querySelectorAll('#fShape .shb').forEach(b => b.onclick = () => { freeSel.shape = b.dataset.s; freeSel.size = ''; SFX.tap(); renderHome(); });
+  document.querySelectorAll('#fSize button').forEach(b => b.onclick = () => { freeSel.size = b.dataset.z; freeSel.shape = 'auto'; SFX.tap(); renderHome(); });
+  $('#fGo').onclick = () => { S.free = { diff: freeSel.diff, shape: freeSel.shape, size: freeSel.size }; save(); startFree(); };
+  renderVar();
   $('#taGo').onclick = startTA;
   const rr = $('#recRank'); if (rr) rr.onclick = () => openRank(ds);
   document.querySelectorAll('#achCard [data-tt]').forEach(b => b.onclick = M.openTitles);
@@ -549,23 +572,70 @@ function openRank(ds, lv0) {
 }
 
 /* ---------- stage map ---------- */
-function openStages(c0) {
-  if (!STAGES) { getJSON('stages.json').then(j => { STAGES = j; openStages(c0); }).catch(() => {}); return; }
-  let c = c0 || 0;
+function openStages(c0, page) {
+  let c = c0 || 0, pg = page;
+  if (!CHS[PL.CHAPTERS[c].id]) { loadCh(c).then(() => openStages(c, page)).catch(() => {}); return; }
   dialog(`<div class="dh"><h3>${esc(t('stages'))}</h3></div><div class="chtabs" id="stTabs"></div><div class="db" id="stBody"></div><div class="df"><button class="btn pri" type="button" data-x>${esc(t('close'))}</button></div>`, 'big');
   const show = () => {
+    const list = CHS[PL.CHAPTERS[c].id];
+    if (!list) { loadCh(c).then(show).catch(() => {}); return; }
     $('#stTabs').innerHTML = PL.CHAPTERS.map((ch, k) => `<button type="button" data-c="${k}" class="${k === c ? 'on' : ''}${chOpen(k) ? '' : ' lock'}"><i style="background:${ch.color}">${chOpen(k) ? k + 1 : '🔒'}</i>${esc(t('ch.' + ch.id))}</button>`).join('');
     const ch = PL.CHAPTERS[c], o = chOpen(c), x = chStars(c);
     const [nc, ni] = nextStage();
+    // 100 stages in pages of 25 (the page with the next stage first)
+    const PG = 25, np = Math.ceil(PL.PER / PG);
+    if (pg == null) { let f = 0; while (f < PL.PER - 1 && PZ[ch.id + ':' + f]) f++; pg = Math.floor(f / PG); }
     $('#stBody').innerHTML = `<div class="chbar banner">${chArt(ch.id, 'big')}<div class="bnr"><span class="ci">${c + 1}</span><div style="flex:1;min-width:0"><b>${esc(t('ch.' + ch.id))}</b><small>${esc(t('chd.' + ch.id))} · ${esc(DIFF_NAME(ch.diff))}</small><div class="prog"><i style="width:${x.clear / PL.PER * 100}%"></i></div></div><span class="chip">★ ${x.stars}</span></div></div>
       ${o ? '' : `<p class="note">🔒 ${esc(t('lockNote', { n: PL.NEED, c }))}</p>`}
-      <div class="stgrid">${Array.from({ length: PL.PER }, (_, i) => { const s = PZ[ch.id + ':' + i] || 0, op = stOpen(c, i), sh = STAGES && STAGES.chapters[c] ? E.decode(STAGES.chapters[c][i]).shape : null; return `<button type="button" class="stb${op ? '' : ' lock'}${s ? ' got' : ''}${nc === c && ni === i && !s ? ' next' : ''}" data-i="${i}" ${op ? '' : 'disabled'} style="--cc:${ch.color}">${sh && op ? `<span class="sth">${shapeSvg(sh, 26)}</span>` : ''}<b>${op ? i + 1 : '🔒'}</b><small>${'★'.repeat(s)}<i>${'★'.repeat(3 - s)}</i></small></button>`; }).join('')}</div>
-      <p class="note">${esc(t('starNote'))}</p>`;
-    document.querySelectorAll('#stTabs button').forEach(b => b.onclick = () => { c = +b.dataset.c; show(); });
+      <div class="seg sm pgseg" id="stPg">${Array.from({ length: np }, (_, k) => { let n = 0; for (let i = k * PG; i < (k + 1) * PG; i++) if (PZ[ch.id + ':' + i]) n++; return `<button type="button" data-g="${k}" class="${k === pg ? 'on' : ''}">${esc(t('pageN', { a: k * PG + 1, b: (k + 1) * PG }))}<small>${n}/${PG}</small></button>`; }).join('')}</div>
+      <div class="stgrid">${Array.from({ length: PG }, (_, j) => { const i = pg * PG + j, s = PZ[ch.id + ':' + i] || 0, op = stOpen(c, i), sh = list[i] ? E.decode(list[i]).shape : null; return `<button type="button" class="stb${op ? '' : ' lock'}${s ? ' got' : ''}${nc === c && ni === i && !s ? ' next' : ''}" data-i="${i}" ${op ? '' : 'disabled'} style="--cc:${ch.color}">${sh && op ? `<span class="sth">${shapeSvg(sh, 26)}</span>` : ''}<b>${op ? i + 1 : '🔒'}</b><small>${'★'.repeat(s)}<i>${'★'.repeat(3 - s)}</i></small></button>`; }).join('')}</div>
+      <p class="note">${esc(t(pg ? 'morePractice' : 'starNote'))}</p>`;
+    document.querySelectorAll('#stTabs button').forEach(b => b.onclick = () => { c = +b.dataset.c; pg = null; show(); });
+    document.querySelectorAll('#stPg button').forEach(b => b.onclick = () => { pg = +b.dataset.g; SFX.tap(); show(); });
     document.querySelectorAll('#stBody .stb').forEach(b => b.onclick = () => { if (b.disabled) return; closeDlg(); startStage(c, +b.dataset.i); });
     const on = $('#stTabs .on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
   };
   show();
+}
+
+/* ---------- 変わり種 (2026-12-02): cards like まいにち数独's variant collections; the rule is explained the first time ---------- */
+const VBADGE = { muldiv: '×÷', palette: '①②', sameans: '=N', opblank: '?', prime: 'p', big3: '999', holes: '◯', timed: '⏱' };
+function renderVar() {
+  const box = $('#varCard'); if (!box) return;
+  const tot = V.LIST.reduce((a, v) => a + varN(v.id), 0), done = V.LIST.reduce((a, v) => a + varDone(v.id), 0), seen = S.vseen || {};
+  box.innerHTML = `<h2>${TAB_ICO.var}${esc(t('varH'))}</h2><p class="sub">${esc(t('varSub', { k: V.LIST.length, n: tot }))}<span class="chip">✓ ${done}/${tot}</span></p>
+    <div class="vgrid">${V.LIST.map(v => { const n = varN(v.id), d = varDone(v.id), smp = VIDX && VIDX[v.id] ? E.decode(VIDX[v.id].s.c).shape : E.SHAPES.ring[0]; return `<button type="button" class="vcard" data-v="${v.id}" style="--cc:${v.color}"><span class="vth">${shapeSvg(smp, 64)}<i class="vbg">${esc(VBADGE[v.id])}</i>${seen[v.id] ? '' : `<em class="vnew">${esc(t('varNew'))}</em>`}</span><b>${esc(t('vn.' + v.id))}</b><small>${esc(t('vd.' + v.id))}</small><span class="vp"><span class="bar"><i style="width:${d / n * 100}%"></i></span><span>${d}/${n}</span></span></button>`; }).join('')}</div>`;
+  box.querySelectorAll('.vcard').forEach(b => b.onclick = () => { SFX.tap(); openVariant(b.dataset.v); });
+  if (!VIDX) loadVIdx().then(renderVar).catch(() => {});
+}
+function varRule(id, then) {
+  const v = V.BY[id], smp = VIDX && VIDX[id] ? E.decode(VIDX[id].s.c).shape : E.SHAPES.ring[0];
+  dialog(`<div class="dh"><h3>${esc(t('vn.' + id))}</h3></div><div class="db"><div class="vrule" style="--cc:${v.color}"><span class="vth">${shapeSvg(smp, 88)}<i class="vbg">${esc(VBADGE[id])}</i></span><div><b>${esc(t('varRule'))}</b><p class="vd">${esc(t('vd.' + id))}</p><p>${esc(t('vr.' + id))}</p></div></div></div><div class="df"><button class="btn pri" type="button" id="vGo">${esc(t('varGo'))}</button></div>`);
+  $('#vGo').onclick = () => { S.vseen = S.vseen || {}; S.vseen[id] = 1; save(); closeDlg(); renderVar(); if (then) then(); };
+}
+function openVariant(id) { if (!(S.vseen || {})[id]) return varRule(id, () => openVarList(id)); openVarList(id); }
+function openVarList(id, page) {
+  if (!VL[id]) { loadVar(id).then(() => openVarList(id, page)).catch(() => {}); return; }
+  const v = V.BY[id], list = VL[id], N = list.length, PG = 25, np = Math.ceil(N / PG);
+  let pg = page; if (pg == null) { let f = 0; while (f < N - 1 && PZ['v:' + id + ':' + f]) f++; pg = Math.floor(f / PG); }
+  dialog(`<div class="dh"><h3>${esc(t('varH'))}</h3></div><div class="db" id="vBody"></div><div class="df"><button class="btn" type="button" id="vRule">${esc(t('varRule'))}</button><button class="btn pri" type="button" data-x>${esc(t('close'))}</button></div>`, 'big');
+  const show = () => {
+    const d = varDone(id);
+    $('#vBody').innerHTML = `<div class="chbar banner vban" style="--cc:${v.color}"><span class="vth">${shapeSvg(E.decode(list[0].c).shape, 64)}<i class="vbg">${esc(VBADGE[id])}</i></span><div class="bnr"><div style="flex:1;min-width:0"><b>${esc(t('vn.' + id))}</b><small>${esc(t('vd.' + id))}</small><div class="prog"><i style="width:${d / N * 100}%"></i></div></div><span class="chip">${d}/${N}</span></div></div>
+      ${np > 1 ? `<div class="seg sm pgseg" id="vPg">${Array.from({ length: np }, (_, k) => { let n = 0; const b = Math.min(N, (k + 1) * PG); for (let i = k * PG; i < b; i++) if (PZ['v:' + id + ':' + i]) n++; return `<button type="button" data-g="${k}" class="${k === pg ? 'on' : ''}">${esc(t('pageN', { a: k * PG + 1, b }))}<small>${n}/${b - k * PG}</small></button>`; }).join('')}</div>` : ''}
+      <div class="stgrid">${Array.from({ length: Math.min(PG, N - pg * PG) }, (_, j) => { const i = pg * PG + j, s = PZ['v:' + id + ':' + i] || 0, op = varOpen(id, i), sh = E.decode(list[i].c).shape; return `<button type="button" class="stb${op ? '' : ' lock'}${s ? ' got' : ''}" data-i="${i}" ${op ? '' : 'disabled'} style="--cc:${v.color}">${op ? `<span class="sth">${shapeSvg(sh, 26)}</span>` : ''}<b>${op ? i + 1 : '🔒'}</b><small>${'★'.repeat(s)}<i>${'★'.repeat(3 - s)}</i></small></button>`; }).join('')}</div>
+      <p class="note">${esc(t('starNote'))}</p>`;
+    document.querySelectorAll('#vPg button').forEach(b => b.onclick = () => { pg = +b.dataset.g; SFX.tap(); show(); });
+    document.querySelectorAll('#vBody .stb').forEach(b => b.onclick = () => { if (b.disabled) return; closeDlg(); startVar(id, +b.dataset.i); });
+  };
+  $('#vRule').onclick = () => varRule(id, () => openVarList(id, pg));
+  show();
+}
+async function startVar(id, i) {
+  if (!varOpen(id, i)) return;
+  const list = await loadVar(id); let P = V.decode(list[i], id);
+  const sv = S.cur['v:' + id + ':' + i]; if (sv && sv.P && sv.P !== E.encode(P)) delete S.cur['v:' + id + ':' + i];
+  play({ key: 'v:' + id + ':' + i, mode: 'var', vid: id, i, P, title: t('varN', { v: t('vn.' + id), n: i + 1 }), sub: t('vd.' + id) });
 }
 
 /* ---------- play ---------- */
@@ -575,16 +645,18 @@ async function startDaily(ds, lv) { const P = await dailyPuzzle(ds, lv); play({ 
 async function startStage(c, i) { if (!stOpen(c, i)) return; let P = await stagePuzzle(c, i);
   // stages v2 (2026-12-02): a stage left half-solved before its puzzle was replaced is finished on the old puzzle (kept in the save)
   { const sv = S.cur[`s:${c}:${i}`]; if (sv && sv.P && sv.P !== E.encode(P)) { try { const O = E.decode(sv.P); if (O.ans.length === sv.cur.length) P = O; } catch (e) {} } } const ch = PL.CHAPTERS[c]; play({ key: `s:${c}:${i}`, mode: 'stage', c, i, P, title: t('stageN', { c: c + 1, n: i + 1 }), sub: t('ch.' + ch.id) + ' · ' + t('target', { t: fmtT(parTime(P)) }) }); }
-function genFree(diff, shape) {
-  const pool = PL.SHAPES[diff], sh = shape && shape !== 'auto' ? shape : (Math.random() < .25 ? null : pool[Math.floor(Math.random() * pool.length)]);
-  for (let k = 0; k < 6; k++) { const p = E.generate({ diff, shape: sh || undefined }); if (p && p.meta.ok) return p; }
+function genFree(diff, shape, size) {
+  const pool = PL.SHAPES[diff], sh = shape && shape !== 'auto' ? shape : size ? null : (Math.random() < .25 ? null : pool[Math.floor(Math.random() * pool.length)]);
+  let last = null;
+  for (let k = 0; k < 6; k++) { const p = E.generate({ diff, shape: sh || undefined, size: sh ? undefined : size }); if (p && p.meta.ok) return p; if (p && E.chain(E.model(p), p.ops, p.given, { pair: !!E.DIFF[diff].pair }).solved) last = p; }
+  if (size && last) return last;   // a small board cannot reach the level's chain targets: keep the size the player chose (still one answer)
   return E.generate({ diff, shape: pool[0] });
 }
 function startFree(resume) {
   const sv = S.cur.f;
   if (resume !== false && sv && sv.P && !sv.done) return play({ key: 'f', mode: 'free', P: E.decode(sv.P), title: t('free') + ' · ' + DIFF_NAME(E.decode(sv.P).diff), sub: t('freeSub2') });
   toast(t('making'), 900);
-  setTimeout(() => { const P = genFree(S.free.diff, S.free.shape); delete S.cur.f; play({ key: 'f', mode: 'free', P, title: t('free') + ' · ' + DIFF_NAME(P.diff), sub: t('freeSub2') }); }, 30);
+  setTimeout(() => { const P = genFree(S.free.diff, S.free.shape, S.free.size); delete S.cur.f; play({ key: 'f', mode: 'free', P, title: t('free') + ' · ' + DIFF_NAME(P.diff), sub: t('freeSub2') }); }, 30);
 }
 function startTA() {
   const list = ['easy', 'easy', 'normal', 'normal', 'normal'].map((d, k) => E.generate({ diff: d, shape: (k < 2 ? ['ibeam', 'hbar', 'cup', 'zig', 'ring'] : ['ring', 'ibeam', 'zig', 'stairs', 'ladder'])[Math.floor(Math.random() * 5)] }));
@@ -631,7 +703,13 @@ function Game(o) {
   let mist = sv ? sv.mi || 0 : 0, buf = null, checkOn = 0;   // buf: the number being typed into a cell { v, s }
   const undo = [], redo = [];
   const LEN = v => String(P.ans[v]).length;
-  const slotsOn = () => S.set.input !== 'tile' && S.set.slots !== false;
+  // 変わり種 (2026-12-02): the tile tray is the rule in 「タイルぴったり」; blank operators (opc: 'k:t' → op) in 「記号もあな」
+  const tileMode = () => P.rule === 'palette' || S.set.input === 'tile';
+  let opc = sv && sv.opc ? Object.assign({}, sv.opc) : {}, opSel = null;
+  const ES = () => P.opb ? V.eqState(P, cur, opc) : E.eqState(P, cur);
+  const opAns = key => { const [k, t2] = key.split(':').map(Number); return P.ops[k][t2]; };
+  const opsLeft = () => P.opb ? P.opb.filter(([k, t2]) => !opc[k + ':' + t2]).length : 0;
+  const slotsOn = () => !tileMode() && S.set.slots !== false;
   const brd = $('#board'); const BD = Board(brd, P);
   $('#pTitle').textContent = o.title; $('#pSub').textContent = o.sub || '';
   // ---- drawing
@@ -646,7 +724,7 @@ function Game(o) {
     brd.style.minWidth = brd.style.minHeight = ''; const w = $('#bwrap'), r = w.getBoundingClientRect(); BD.fit(Math.max(120, r.width - 4), Math.max(120, r.height - 4));
   }
   function draw() {
-    const es = E.eqState(P, cur), hlEq = new Set(sel != null ? B.eqOf[sel] : []);
+    const es = ES(), hlEq = new Set(sel != null ? B.eqOf[sel] : []);
     const sv_ = sel != null ? (cur[sel] != null ? cur[sel] : null) : null, slots = slotsOn();
     B.nodes.forEach((_, v) => { const d = BD.nodeEl[v], x = P.given[v] != null ? P.given[v] : cur[v]; d.classList.toggle('same', S.set.same !== false && sv_ != null && x === sv_ && v !== sel); });
     blanks.forEach(v => {
@@ -659,11 +737,12 @@ function Game(o) {
       else if (memo[v] && memo[v].size) d.innerHTML = `<span class="mm">${[...memo[v]].sort((a, b) => a - b).slice(0, 4).map(m => `<span>${m}</span>`).join('')}</span>`;
       else d.innerHTML = slots ? `<span class="slots">${Array.from({ length: LEN(v) }, () => '<i class="slot"></i>').join('')}</span>` : '';
     });
+    if (BD.opEl) Object.keys(BD.opEl).forEach(key => { const d = BD.opEl[key], x = opc[key]; d.innerHTML = x ? glyph(x, 'opg pen') : '<span class="opq">?</span>'; d.classList.toggle('sel', key === opSel); d.classList.toggle('bad', !!((S.set.mist || checkOn) && x && x !== opAns(key))); });
     $('#pMistN').textContent = mist; $('#pMist').classList.toggle('z', !mist);
     Object.values(BD.cellAt).forEach(c => c.classList.remove('hl', 'ok', 'ng', 'hintc'));
     B.eqs.forEach((e, k) => BD.eqCells[k].forEach(key => { const c = BD.cellAt[key]; if (hlEq.has(k)) c.classList.add('hl'); if (c.classList.contains('op') && S.set.eqok) { if (es[k] === true) c.classList.add('ok'); else if (es[k] === false) c.classList.add('ng'); } }));
     if (hintAt) { hintAt.eqs.forEach(k => BD.eqCells[k].forEach(key => BD.cellAt[key].classList.add('hintc'))); }
-    const left = blanks.filter(v => cur[v] == null).length;
+    const left = blanks.filter(v => cur[v] == null).length + opsLeft();
     $('#pLeft').textContent = t('left', { n: left });
     drawPad();
     $('#tMemo').classList.toggle('on', memoOn); $('#memoBadge').textContent = memoOn ? 'ON' : 'OFF';
@@ -673,7 +752,7 @@ function Game(o) {
   function tileCounts() { const m = new Map(); P.tiles.forEach(x => m.set(x, (m.get(x) || 0) + 1)); blanks.forEach(v => { if (cur[v] != null && m.has(cur[v])) m.set(cur[v], m.get(cur[v]) - 1); }); return m; }
   function drawPad() {
     const pad = $('#pad');
-    if (S.set.input === 'tile') {
+    if (tileMode()) {
       const m = tileCounts(), vals = [...m.keys()].sort((a, b) => a - b), n = vals.length;
       pad.className = 'pad tiles' + (memoOn ? ' memo' : ''); pad.style.setProperty('--tc', Math.min(7, Math.max(5, Math.ceil(n / 3))));
       pad.innerHTML = vals.map(x => { const c = m.get(x), tot = P.tiles.filter(y => y === x).length; return `<button type="button" class="tile${c <= 0 && !memoOn ? ' used' : ''}${armed === x ? ' armed' : ''}" data-x="${x}" aria-label="${x}">${glyph(x, 'ink')}${tot > 1 ? `<span class="n">×${Math.max(0, c)}</span>` : ''}</button>`; }).join('');
@@ -688,8 +767,8 @@ function Game(o) {
     }
   }
   // ---- state
-  const store = () => { if (o.mode === 'ta') return; S.cur[o.key] = { P: E.encode(P), cur, memo: memo.map(s => s && s.size ? [...s] : null), t: el, h: hints, mi: mist, done }; save(); };
-  const snap = () => ({ cur: cur.slice(), memo: memo.map(s => s ? new Set(s) : null) });
+  const store = () => { if (o.mode === 'ta') return; S.cur[o.key] = { P: E.encode(P), cur, memo: memo.map(s => s && s.size ? [...s] : null), t: el, h: hints, mi: mist, done, opc: P.opb ? opc : undefined }; save(); };
+  const snap = () => ({ cur: cur.slice(), memo: memo.map(s => s ? new Set(s) : null), opc: Object.assign({}, opc) });
   const push = () => { undo.push(snap()); if (undo.length > 500) undo.shift(); redo.length = 0; };
   function nextBlank(from) {
     // first an empty cell of the equations through this one, then the next empty in reading order
@@ -703,11 +782,11 @@ function Game(o) {
     if (done || paused || v == null || P.given[v] != null) return;
     hintAt = null;
     if (memoOn && !(opts && opts.real)) { if (x == null) return; push(); memo[v] = memo[v] || new Set(); memo[v].has(x) ? memo[v].delete(x) : memo[v].add(x); SFX.tap(); store(); draw(); return; }
-    push(); const before = E.eqState(P, cur);
+    push(); const before = ES();
     cur[v] = x; if (x != null) memo[v] = null; checkOn = 0;
     if (x != null && x !== P.ans[v] && !(opts && opts.partial)) { mist++; if (S.set.mist) { SFX.no(); buzz([10, 30, 10]); } }
     // clear the memo of the same number around (only from the equations of this cell)
-    const after = E.eqState(P, cur);
+    const after = ES();
     const fresh = after.map((st, k) => st === true && before[k] !== true ? k : -1).filter(k => k >= 0);
     const fromEl = opts && opts.from;
     store(); draw();
@@ -718,9 +797,9 @@ function Game(o) {
     checkDone();
   }
   function checkDone() {
-    if (blanks.some(v => cur[v] == null)) { msg(''); return; }
-    const es = E.eqState(P, cur);
-    if (es.every(s => s === true)) finish();
+    if (blanks.some(v => cur[v] == null) || opsLeft()) { msg(''); return; }
+    const es = ES();
+    if (es.every(s => s === true)) { if (P.rule && V.ruleOk(P, cur) === false) { msg(t('ruleNg'), true); SFX.no(); return; } finish(); }
     else { msg(t('notYet'), true); SFX.no(); }
   }
   function msg(s, warn) { const m = $('#pMsg'); m.textContent = s || ''; m.classList.toggle('warn', !!warn); if (!s) hintCard(''); }
@@ -802,7 +881,7 @@ function Game(o) {
   function onCell(v) {
     if (done || paused) return;
     if (P.given[v] != null) return;
-    if (armed != null && S.set.input === 'tile') { const x = armed; if (!memoOn) armed = null; sel = v; put(v, x); if (!memoOn && cur[v] != null) { sel = nextBlank(v); } draw(); return; }
+    if (armed != null && tileMode()) { const x = armed; if (!memoOn) armed = null; sel = v; put(v, x); if (!memoOn && cur[v] != null) { sel = nextBlank(v); } draw(); return; }
     if (buf && buf.v !== v) commitBuf();
     sel = v; hintAt = hintAt && hintAt.v === v ? hintAt : null; if (!hintAt) hintCard(''); SFX.tap(); draw();   // (tapping the selected cell keeps it: a tile pressed next always lands)
   }
@@ -862,15 +941,18 @@ function Game(o) {
     for (let k = 1; k <= order.length; k++) { const v = order[(k0 - k + order.length * 2) % order.length]; if (cur[v] == null) return v; }
     return null;
   }
-  function doRedo() { if (done || !redo.length) return; undo.push(snap()); const u = redo.pop(); cur = u.cur; memo = u.memo; buf = null; hintAt = null; SFX.tap(); store(); draw(); }
+  function doRedo() { if (done || !redo.length) return; undo.push(snap()); const u = redo.pop(); cur = u.cur; memo = u.memo; if (u.opc) opc = u.opc; buf = null; hintAt = null; SFX.tap(); store(); draw(); }
   function check() { if (done || paused) return; const bad = blanks.filter(v => cur[v] != null && cur[v] !== P.ans[v]); checkOn = 1; SFX.tap(); draw(); msg(bad.length ? t('checkBad', { n: bad.length }) : t('checkOk'), !!bad.length); if (bad.length) bad.forEach(v => nudge(v)); }
   function erase() { if (sel == null || done) return; buf = null; if (cur[sel] != null) put(sel, null, { real: true }); else if (memo[sel] && memo[sel].size) { push(); memo[sel] = null; store(); draw(); } }
-  function doUndo() { if (done || !undo.length) return; redo.push(snap()); const u = undo.pop(); buf = null; cur = u.cur; memo = u.memo; hintAt = null; SFX.tap(); store(); draw(); msg(''); }
+  function doUndo() { if (done || !undo.length) return; redo.push(snap()); const u = undo.pop(); buf = null; cur = u.cur; memo = u.memo; if (u.opc) opc = u.opc; hintAt = null; SFX.tap(); store(); draw(); msg(''); }
   function hint() {
     if (done || paused) return;
     buf = null;
-    const h = E.hint(P, blanks.reduce((a, v) => (a[v] = cur[v], a), P.given.map(() => null)));
-    if (!h) return;
+    if (P.vid && V.BY[P.vid].noHint) return;
+    if (P.opb) { const wrongOp = P.opb.map(([k, t2]) => k + ':' + t2).find(key => !opc[key] || opc[key] !== opAns(key)); if (wrongOp && blanks.every(v => cur[v] != null) || wrongOp && opc[wrongOp]) { push(); opc[wrongOp] = opAns(wrongOp); hints++; opSel = wrongOp; msg(t('hintOp', { x: OPS[opAns(wrongOp)] })); store(); draw(); checkDone(); return; } }
+    const h = P.rule ? V.hint(P, cur, sel) : E.hint(P, blanks.reduce((a, v) => (a[v] = cur[v], a), P.given.map(() => null)));
+    if (!h) { if (P.opb) { const key = P.opb.map(([k, t2]) => k + ':' + t2).find(x => opc[x] !== opAns(x)); if (key) { push(); opc[key] = opAns(key); hints++; msg(t('hintOp', { x: OPS[opAns(key)] })); store(); draw(); checkDone(); } } return; }
+    if (h.rule) { hints++; sel = h.v; const keep = memoOn; memoOn = false; put(h.v, h.x, { real: true }); memoOn = keep; msg(t('hintRule', { x: h.x })); sel = nextBlank(h.v); store(); draw(); return; }
     hints++;
     if (h.wrong != null) { sel = h.wrong; hintAt = null; msg(t('hintWrong')); }
     else if (hintAt && hintAt.v === h.v) { sel = h.v; const keep = memoOn; memoOn = false; put(h.v, h.x, { real: true }); memoOn = keep; hintAt = null; msg(t('hintFill', { x: h.x })); sel = nextBlank(h.v); }
@@ -882,8 +964,16 @@ function Game(o) {
     const now = performance.now();
     if (!paused && !done && !document.hidden && last) el += now - last;
     last = now;
-    $('#pTime').textContent = fmtT((o.t0 || 0) + el);
+    $('#pTime').textContent = fmtT(P.limit ? Math.max(0, P.limit - el) : (o.t0 || 0) + el);
+    if (P.limit && !done && el >= P.limit) { timeUp(); return; }
     if (!done) tick = setTimeout(loop, 250);
+  }
+  // 「時間との勝負」: the clock counts down; at 0 the round ends (try again or back to the list)
+  function timeUp() {
+    done = true; sel = null; clearTimeout(tick); delete S.cur[o.key]; save(); draw(); SFX.no(); buzz([20, 40, 20]);
+    dialog(`<div class="dh"><h3>${esc(t('timeUp'))}</h3></div><div class="db"><div class="res">${mascot('think', 96)}<div class="big">0:00</div><p>${esc(t('timeUpD'))}</p></div></div><div class="df"><button class="btn" type="button" id="rList">${esc(t('toList'))}</button><button class="btn pri" type="button" id="rAgain">${esc(t('retry'))}</button></div>`);
+    $('#rList').onclick = () => { closeDlg(); showView('home'); openVarList(o.vid); };
+    $('#rAgain').onclick = () => { closeDlg(); startVar(o.vid, o.i); };
   }
   function setPause(p) { if (done) return; paused = p; $('#pauseCv').hidden = !p; last = performance.now(); store(); }
   // ---- finish
@@ -948,6 +1038,18 @@ function Game(o) {
       dialog(`<div class="dh"><h3>${esc(t('clear'))}</h3>${M.coinPill(true)}</div><div class="db"><div class="res">${mascot('cheer', 96)}<div class="stars">${'★'.repeat(st2)}<i>${'★'.repeat(3 - st2)}</i></div><div class="big">${esc(fmtT(T))}</div><p>${esc(t('stageN', { c: o.c + 1, n: o.i + 1 }))} · ${esc(t('target', { t: fmtT(par) }))}</p><p>${esc(t('hintsUsed', { n: hints }))} · ${esc(t('mistakes'))} ${mist}</p>${gainHtml(gain)}${unlocked && chStars(o.c).clear >= PL.NEED && o.c + 1 < PL.CHAPTERS.length ? `<p style="color:var(--accent2)">🔓 ${esc(t('chOpen', { c: t('ch.' + PL.CHAPTERS[o.c + 1].id) }))}</p>` : ''}<p class="note">${esc(t('starNote'))}</p></div></div><div class="df"><button class="btn" type="button" id="rList">${esc(t('toList'))}</button>${nx ? `<button class="btn pri" type="button" id="rNext">${esc(t('nextStage'))}</button>` : `<button class="btn pri" type="button" id="rHome">${esc(t('toHome'))}</button>`}</div>`);
       $('#rList').onclick = () => { closeDlg(); showView('home'); openStages(o.c); };
       if (nx) $('#rNext').onclick = () => { closeDlg(); startStage(nx[0], nx[1]); }; else $('#rHome').onclick = () => { closeDlg(); showView('home'); };
+    } else if (o.mode === 'var') {
+      const vd = ['easy', 'normal', 'hard', 'expert'][V.BY[o.vid].lv - 1], par = P.limit || parTime(P), id = 'v:' + o.vid + ':' + o.i, prev = PZ[id] || 0;
+      const st = 1 + (hints ? 0 : 1) + (!hints && T <= par ? 1 : 0), st2 = !hints && !mist ? st : Math.min(st, 2);
+      const sc = M.puzzleScore(vd, st2), prevSc = S.psc && S.psc[id] || 0, gain = sc > prevSc ? { score: sc - prevSc, total: sc - prevSc, bonus: 0 } : null;
+      S.psc = S.psc || {}; if (gain) { S.psc[id] = sc; M.addScore(gain.total); }
+      if (st2 > prev) { PZ[id] = st2; savePz(); }
+      M.recordSolve({ mode: 'stage', diff: vd, t: T, h: hints, m: mist });
+      const nm = playerName(); if (nm && ON && ON.available) ON.putStars({ n: nm, i: M.iconNum(M.myIcon()), s: totalStars() });
+      const nx = o.i + 1 < varN(o.vid) ? o.i + 1 : null;
+      dialog(`<div class="dh"><h3>${esc(t('clear'))}</h3>${M.coinPill(true)}</div><div class="db"><div class="res">${mascot('cheer', 96)}<div class="stars">${'★'.repeat(st2)}<i>${'★'.repeat(3 - st2)}</i></div><div class="big">${esc(fmtT(T))}</div><p>${esc(t('varN', { v: t('vn.' + o.vid), n: o.i + 1 }))} · ${esc(t('target', { t: fmtT(par) }))}</p><p>${esc(t('hintsUsed', { n: hints }))} · ${esc(t('mistakes'))} ${mist}</p>${gainHtml(gain)}<p class="note">${esc(t('starNote'))}</p></div></div><div class="df"><button class="btn" type="button" id="rList">${esc(t('toList'))}</button>${nx != null ? `<button class="btn pri" type="button" id="rNext">${esc(t('nextStage'))}</button>` : `<button class="btn pri" type="button" id="rHome">${esc(t('toHome'))}</button>`}</div>`);
+      $('#rList').onclick = () => { closeDlg(); showView('home'); openVarList(o.vid); };
+      if (nx != null) $('#rNext').onclick = () => { closeDlg(); startVar(o.vid, nx); }; else $('#rHome').onclick = () => { closeDlg(); showView('home'); };
     } else if (o.mode === 'free') {
       const k = P.diff, b = S.best[k], nb = !b || T < b; S.nFree = (S.nFree || 0) + 1; if (nb) S.best[k] = T; save();
       const fs = Math.round(M.puzzleScore(P.diff, 1) * .3), gain = o.key === 'test' ? null : { score: fs, total: fs, bonus: 0 }; if (gain) M.addScore(fs);
@@ -974,7 +1076,10 @@ function Game(o) {
     return `<div class="gain" id="gainBox"><span>${esc(t('scoreGot', { n: M.fmtN(g.total) }))}</span><span class="gc">${M.COIN}+${M.fmtN(g.total)}</span>${g.bonus ? `<small>${esc(t('streakBonus', { n: M.streakInfo().cur, p: g.bonus }))}</small>` : ''}</div>`;
   }
   // ---- wire
-  const onBoard = e => { const c = e.target.closest('.c.num.bl'); if (c) onCell(+c.dataset.v); };
+  const onBoard = e => { const ob = e.target.closest('.c.op.opbl'); if (ob) { cycleOp(ob.dataset.ok); return; } const c = e.target.closest('.c.num.bl'); if (c) { opSel = null; onCell(+c.dataset.v); } };
+  const OPCYC = [null, '+', '-', '*', '/'];
+  function setOp(key, x) { if (done || paused) return; push(); hintAt = null; checkOn = 0; if (x) opc[key] = x; else delete opc[key]; opSel = key; SFX.tap(); buzz(6); store(); draw(); checkDone(); }
+  function cycleOp(key) { if (!key) return; commitBuf && commitBuf(); setOp(key, OPCYC[(OPCYC.indexOf(opc[key] || null) + 1) % OPCYC.length]); }
   const onPad = e => { const b = e.target.closest('.tile'); if (!b) return; if (b.dataset.x != null) onTile(+b.dataset.x, b); else onKey(b.dataset.k); };
   const onKeyDown = e => {
     if (!$('#ov').hidden || $('#play').hidden) return;
@@ -985,8 +1090,9 @@ function Game(o) {
     if (mod || e.altKey) return;
     if (k === 'p' || k === 'P') { setPause(!paused); return; }
     if (paused || done) return;
+    if (opSel && /^[-+*/xX×÷]$/.test(k)) { e.preventDefault(); setOp(opSel, { x: '*', X: '*', '×': '*', '÷': '/' }[k] || k); return; }
     const dm = /^(?:Digit|Numpad)([0-9])$/.exec(e.code);
-    if (dm || /^[0-9]$/.test(k)) { e.preventDefault(); const d = dm ? dm[1] : k; if (S.set.input === 'tile' && !slotsOn()) onKey(d); else onKey(d); pressKey(d); return; }
+    if (dm || /^[0-9]$/.test(k)) { e.preventDefault(); const d = dm ? dm[1] : k; if (tileMode() && !slotsOn()) onKey(d); else onKey(d); pressKey(d); return; }
     if (k === 'Backspace') { e.preventDefault(); onKey('bs'); pressKey('bs'); return; }
     if (k === 'Delete') { erase(); return; }
     if (k === 'Tab') { e.preventDefault(); onKey(e.shiftKey ? 'pv' : 'nx'); return; }
@@ -1003,6 +1109,7 @@ function Game(o) {
   const onResize = () => { const ch = gameLayout(); Z.s = 1; zApply(false); if (ch) drawPad(); fitBoard(); };
   this.start = () => {
     gameLayout(); $('#kbHelp').textContent = t('kbHelp');
+    $('#tHint').hidden = !!(P.vid && V.BY[P.vid].noHint);
     brd.classList.remove('solved'); $('#fxl').innerHTML = ''; Z.s = 1; zApply(false); brd.addEventListener('click', onBoard);
     wrap.addEventListener('pointerdown', pd); addEventListener('pointermove', pm); addEventListener('pointerup', pu); addEventListener('pointercancel', pu);
     wrap.addEventListener('wheel', wh, { passive: false }); wrap.addEventListener('click', swallow, true); document.addEventListener('gesturestart', gs);
