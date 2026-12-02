@@ -400,6 +400,7 @@ GAMES に追加（store 含む）→ i18n.js に hist.<id>（歴史・雑学、1
 ## ゲーム名に「V2」「V4」を付けない（2026-12-01）
 - 「Reversi V4」「Checkers V2」「Backgammon V2」「Connect Four V2」の V◯ は内部の呼び名。プレイヤーに見える名前（ポータル・トップのカード、各ページの `<title>`・og:title・見出し・meta.title・共有タイトル・manifest の name）には付けない。
 - 更新情報（UPDATES）の文、コードのコメント、棋譜の書き出しの識別子（SGF の `PC[...]` など）は残してよい。
+- **例外：リバーシだけは「Reversi V4」と表示する（2026-12-03、ユーザーの指示で戻した）。** トップのカード・構造化データ、`reversi/` の `<title>`・og:title・見出し（`Reversi<small>V4</small>`）・meta.title（全言語）・共有タイトル・manifest の name、`shared/atlas.js` のゲーム名（全言語）。チェッカー・バックギャモン・コネクトフォーは付けないまま。
 
 ## スマホ下部の更新ティッカー（2026-12-01）
 - スマホ（幅760px以下）の更新ティッカー（.updline）は、文字が1周流れたら畳む（`app.js` updFold、`localStorage` atlas-upd-shown に最新の更新を記録）。畳んだあとは帯を消し、左下に小さな「NEW」ボタン（.ulpill、タップで更新一覧）だけを残す。まだ開いていない更新があるときは赤い点。新しい更新が出たら、帯をもう一度だけ出す。PCは帯のまま。
