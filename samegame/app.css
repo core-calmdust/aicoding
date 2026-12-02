@@ -35,7 +35,12 @@ svg{display:block}
 .ib.flip svg{transform:scaleX(-1)}
 .ib:disabled{opacity:.3;box-shadow:none}
 .snd .off{display:none}.snd.muted .on{display:none}.snd.muted .off{display:block}
-#langSel{height:40px;border:var(--line);box-shadow:var(--shadow-s);background:var(--card);font:inherit;font-weight:700;padding:0 6px}
+#langSel{height:40px;border:var(--line);box-shadow:var(--shadow-s);background:var(--card);font:inherit;font-weight:700;padding:0 6px;color:var(--text)}
+/* shared/langsel.js copies the select's look once as inline styles; keep its colours following the 配色 skin when it changes later */
+.lsel-btn{color:var(--text)!important;background:var(--card)!important}
+body[data-skin="mid"] .lsel-btn{border:0!important;border-radius:999px!important}
+body:not([data-skin="mid"]) .lsel-btn{border:var(--line)!important;border-radius:0!important}
+body[data-skin="night"] .lsel-btn{border-color:#000!important}body[data-skin="swiss"] .lsel-btn{border-width:1.5px!important}body[data-skin="wa"] .lsel-btn{border-width:2px!important}
 
 /* ---------- common pieces ---------- */
 .card{background:var(--card);border:var(--line);box-shadow:var(--shadow)}
@@ -581,6 +586,9 @@ body[data-skin="mid"] .dact{border:0;border-radius:18px}body[data-skin="mid"] .d
   .mwide .bk i{font-size:12px;top:-6px;left:-4px}
   .mwide .cgrid{grid-template-columns:repeat(12,1fr)}
   .mgacha #gaBody{display:grid;grid-template-columns:400px 1fr;gap:24px;align-items:start}
+  .modal.mgacha .mbox:has(#gaRes:empty){width:min(560px,100%)}
+  .mgacha #gaBody:has(#gaRes:empty){grid-template-columns:minmax(0,1fr)}
+  .mgacha #gaBody:has(#gaRes:empty) .gmach{max-width:440px;margin-inline:auto}
   .mgacha .gres{margin-top:0}
   .mgacha .bggrid{grid-column:1/-1;grid-template-columns:repeat(4,1fr)}
   .mgacha #gaBody>.note{grid-column:1/-1}

@@ -1058,7 +1058,7 @@ function toast(s) { const e = $('#toast'); e.textContent = s; e.classList.add('o
 
 /* ============================================================ MODALS ============================================================ */
 function modal(html, cls = '') {
-  { const ls = $('#langSel'), lh = $('#langHold'); if (ls && lh && ls.parentNode !== lh) lh.append(ls); }   // the picker lives in settings; park it before the body is replaced
+  { const ls = $('#langSel'), lh = $('#langHold'), lw = ls && (ls.closest('.lsel') || ls); if (lw && lh && lw.parentNode !== lh) lh.append(lw); }   // the picker lives in settings; park it before the body is replaced
   const m = $('#modal'); m.className = 'modal ' + cls; $('#modalBody').innerHTML = html; m.hidden = false;
   $('#modalBody').scrollTop = 0; setTimeout(navSync, 0);
   return $('#modalBody');
@@ -1189,7 +1189,7 @@ function openSettings() {
   const skinPick = `<h3 class="mh3">${esc(t('set.skin'))}</h3><div class="skins">${SKINS.map(k => `<button class="skin ${k === cur ? 'on' : ''}" data-skin="${k}"><span class="sw4" data-s="${k}"><i></i><i></i><i></i><i></i></span><b>${esc(t('skin.' + k))}</b></button>`).join('')}</div>`;
   const body = modal(`<h2 class="mh">${esc(t('set.title'))}</h2>${sw('snd', 'set.snd')}<div class="sw lrow"><span>${esc(t('set.lang'))}</span><span id="langSlot"></span></div>${skinPick}${sw('anim', 'set.anim')}${sw('emb', 'set.emb')}${syncSection()}
     <div class="mbtns"><button class="btn" id="setTut">${esc(t('set.tut'))}</button><button class="btn" id="setReset">${esc(t('set.reset'))}</button></div>`);
-  { const slot = $('#langSlot'), ls = $('#langSel'); if (slot && ls) { ls.value = lang; slot.append(ls); } }
+  { const slot = $('#langSlot'), ls = $('#langSel'); if (slot && ls) { ls.value = lang; slot.append(ls.closest('.lsel') || ls); } }
   $$('[data-k]', body).forEach(c => c.onchange = () => {
     DB.set[c.dataset.k] = c.checked ? 1 : 0;
     if (c.dataset.k === 'snd') { try { localStorage.setItem('atlas-sfx', DB.set.snd ? '1' : '0'); } catch (e) {} if (DB.set.snd) SND.coin(); }
