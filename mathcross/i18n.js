@@ -353,6 +353,8 @@ const R = {
   'sz.s': ['小', 'Small', '小', '小', '소', 'Pequeño', 'Petite', 'Pequeno', 'Klein', 'Малый', 'Küçük', 'Kecil', 'छोटा', 'صغير'],
   'sz.m': ['中', 'Medium', '中', '中', '중', 'Mediano', 'Moyenne', 'Médio', 'Mittel', 'Средний', 'Orta', 'Sedang', 'मध्यम', 'متوسط'],
   'sz.l': ['大', 'Large', '大', '大', '대', 'Grande', 'Grande', 'Grande', 'Groß', 'Большой', 'Büyük', 'Besar', 'बड़ा', 'كبير'],
+  contH: ['つづきから', 'Continue', '继续', '繼續', '이어서', 'Continuar', 'Continuer', 'Continuar', 'Weiterspielen', 'Продолжить', 'Devam et', 'Lanjutkan', 'जारी रखें', 'متابعة'],
+  pickShape: ['盤の形を選ぶ', 'Pick a board shape', '选择盘面形状', '選擇盤面形狀', '판 모양 고르기', 'Elegir la forma', 'Choisir une forme', 'Escolher a forma', 'Brettform wählen', 'Выбрать форму поля', 'Tahta biçimi seç', 'Pilih bentuk papan', 'बोर्ड का आकार चुनें', 'اختر شكل اللوحة'],
   orShape: ['または盤の形を選ぶ', 'or pick a shape', '或选择盘面形状', '或選擇盤面形狀', '또는 판 모양 선택', 'o elige una forma', 'ou choisissez une forme', 'ou escolha uma forma', 'oder eine Form wählen', 'или выбери форму', 'ya da biçim seç', 'atau pilih bentuk', 'या आकार चुनें', 'أو اختر شكلًا'],
   bookChap: ['章ごとのステージ', 'Stages by chapter', '按章节的关卡', '按章節的關卡', '장별 스테이지', 'Niveles por capítulo', 'Niveaux par chapitre', 'Fases por capítulo', 'Stufen nach Kapitel', 'Уровни по главам', 'Bölümlere göre aşamalar', 'Tahap per bab', 'अध्याय-वार स्तर', 'المراحل حسب الفصل'],
   freeH: ['自由に遊ぶ', 'Play freely', '自由游戏', '自由遊戲', '자유롭게 하기', 'Juego libre', 'Jeu libre', 'Jogo livre', 'Frei spielen', 'Свободная игра', 'Serbest oyna', 'Main bebas', 'खुलकर खेलें', 'العب بحرية'],

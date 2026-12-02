@@ -367,7 +367,7 @@ function recHtml() {
    デイリー: today's card (3 medals, today's boards) + ranking / almost there / buttons | the month calendar.
    問題集: next stage + chapters | the mural + stars by chapter. フリー: free play | time attack + records.
    記録: stats + per-level bests | month medals + achievements. Phones stack the columns and put the tabs at the bottom. */
-let rkLv = 'e';
+let rkLv = 'e', shapeOpen = false;
 const dayBoard = {};   // today's puzzles (meta for the "today's boards" rows), loaded once
 function renderHome() {
   const ds = today(), D = S.dl[ds] || {}, st = M.streakInfo().cur;
@@ -393,17 +393,17 @@ function renderHome() {
     <hr><div class="mhead"><h3>${M.badge(2, 'star', 'h')}${esc(t('near'))}</h3></div><div id="nearBox">${M.nearHtml(3)}</div>
     <hr><div class="links"><button type="button" class="btn sm ghost" id="dmAch">${esc(t('ach'))}<i class="achn"></i></button><button type="button" class="btn sm ghost" id="dmRank">${esc(t('ranking'))}</button><button type="button" class="btn sm ghost" id="dmRules">${esc(t('rules'))}</button></div>`;
   M.wireNear($('#dailyMore')); loadRkMini(ds);
-  // ---- 問題集
+  // ---- 問題集 (2026-12-03, user request「問題集もスッキリ」): まいにち数独's コレクション — one wide card: title, overall bar,
+  // つづきから (the one main action), then the four groups as coloured bands with picture cards. フリー / タイムアタック sit
+  // under it side by side; the mural moved to 記録 (フリーの記録 was the same as 記録's per-level bests, so it is gone).
   const [nc, ni] = nextStage(), CH = PL.CHAPTERS[nc], cs = chStars(nc);
-  const chCard = c => { const ch = PL.CHAPTERS[c], o = chOpen(c), x = chStars(c); return `<button class="chb art${o ? '' : ' lock'}" type="button" data-ch="${c}" style="--cc:${ch.color}">${chArt(ch.id)}<span class="cbadge">${o ? c + 1 : '🔒'}</span><span class="cn">${esc(t('ch.' + ch.id))}</span><span class="ctag">${esc(DIFF_NAME(ch.diff))}</span><span class="cs">★ ${x.stars}/${PL.PER * 3}<em>${x.clear}/${PL.PER}</em></span><span class="cp"><i style="width:${x.clear / PL.PER * 100}%"></i></span></button>`; };
-  const GRP = [['grpEasy', [0, 1]], ['grpNormal', [2, 3]], ['grpHard', [4, 5]], ['grpTop', [6, 7]]];
-  $('#stageCard').innerHTML = `<h2>${SVG.book}${esc(t('stages'))}</h2><p class="sub">${esc(t('stagesSub', { n: PL.CHAPTERS.length * PL.PER }))}<span class="chip">★ ${totalStars()}</span></p>${ovProg(PL.CHAPTERS.reduce((a, _, c) => a + chStars(c).clear, 0), PL.CHAPTERS.length * PL.PER)}
-    <div class="chbar banner">${chArt(CH.id, 'big')}<div class="bnr"><span class="ci">${nc + 1}</span><div style="flex:1;min-width:0"><b>${esc(t('ch.' + CH.id))}</b><small>${esc(t('chd.' + CH.id))}</small><div class="prog"><i style="width:${cs.clear / PL.PER * 100}%"></i></div></div></div></div>
-    <div class="row" style="margin:0 0 12px"><button class="btn pri wide" id="hCont" type="button">${SVG.play}${esc(t('stageN', { c: nc + 1, n: ni + 1 }))}</button></div>
-    ${GRP.map(([k, cs2]) => { const cl = cs2.reduce((a, c) => a + chStars(c).clear, 0); return `<div class="cgrp"><b>${esc(t(k))}</b><span>${cl}/${cs2.length * PL.PER}</span></div><div class="chgrid">${cs2.map(chCard).join('')}</div>`; }).join('')}
-    <p class="note">${esc(t('morePractice'))}</p>`;
-  $('#muralCard').innerHTML = `<h2>${TAB_ICO.rec}${esc(t('rec.mosaic'))}</h2><p class="sub">${esc(t('rec.mosaicSub'))}</p>${muralHtml(true)}
-    <div class="lbl">${esc(t('chStatsH'))}</div><div class="chst">${PL.CHAPTERS.map((ch, c) => { const x = chStars(c); return `<div class="chs${chOpen(c) ? '' : ' lock'}"><span class="ci">${c + 1}</span><span class="nm">${esc(t('ch.' + ch.id))}</span><span class="bar"><i style="width:${x.stars / (PL.PER * 3) * 100}%"></i></span><b>★${x.stars}</b></div>`; }).join('')}</div>
+  const chCard = c => { const ch = PL.CHAPTERS[c], o = chOpen(c), x = chStars(c); return `<button class="bkc${o ? '' : ' lock'}${c === nc ? ' cur' : ''}${x.clear >= PL.PER ? ' full' : ''}" type="button" data-ch="${c}"><span class="pic">${chArt(ch.id)}<span class="no">${o ? c + 1 : '🔒'}</span></span><span class="tx"><b>${esc(t('ch.' + ch.id))}</b><span class="meta"><span>★ ${x.stars}<small>/${PL.PER * 3}</small></span><span>${x.clear}<small>/${PL.PER}</small></span></span><span class="bar"><i style="width:${x.clear / PL.PER * 100}%"></i></span></span></button>`; };
+  const GRP = [['grpEasy', [0, 1], '#f2a066'], ['grpNormal', [2, 3], '#76a2e2'], ['grpHard', [4, 5], '#e3ad1f'], ['grpTop', [6, 7], '#b468d6']];
+  $('#stageCard').innerHTML = `<div class="bkhead"><h2>${SVG.book}${esc(t('stages'))}</h2><span class="bks">${esc(t('stagesSub', { n: PL.CHAPTERS.length * PL.PER }))}</span><span class="chip">★ ${totalStars()}</span></div>${ovProg(PL.CHAPTERS.reduce((a, _, c) => a + chStars(c).clear, 0), PL.CHAPTERS.length * PL.PER)}
+    <div class="bkcont">${chArt(CH.id, 'big')}<div class="bci"><small>${esc(t('contH'))}</small><b><i>${nc + 1}</i>${esc(t('ch.' + CH.id))}</b><span>${esc(t('chd.' + CH.id))}</span><div class="prog"><i style="width:${cs.clear / PL.PER * 100}%"></i></div></div><button class="btn pri" id="hCont" type="button">${SVG.play}${esc(t('stageN', { c: nc + 1, n: ni + 1 }))}</button></div>
+    <div class="bktiers">${GRP.map(([k, cs2, col]) => { const cl = cs2.reduce((a, c) => a + chStars(c).clear, 0); return `<div class="bktier" style="--tc:${col}"><div class="bth"><b>${esc(t(k))}</b><em>${cl}/${cs2.length * PL.PER}</em></div><div class="bkgrid">${cs2.map(chCard).join('')}</div></div>`; }).join('')}</div>
+    <p class="note bknote">${esc(t('morePractice'))}</p>`;
+  $('#muralCard').innerHTML = `<h2>${SVG.book}${esc(t('rec.mosaic'))}</h2><p class="sub">${esc(t('rec.mosaicSub'))}</p>${muralHtml(true)}
     <div class="links"><button type="button" class="btn sm ghost" data-ach="book">${esc(t('ach'))}</button></div>`;
   // ---- フリー
   const FD = ['easy', 'normal', 'hard', 'order', 'expert'];
@@ -414,15 +414,13 @@ function renderHome() {
     <div class="seg" id="fDiff">${FD.map(d => `<button type="button" data-d="${d}" class="${freeSel.diff === d ? 'on' : ''}">${esc(DIFF_NAME(d))}</button>`).join('')}</div>
     <div class="lbl">${esc(t('size'))}</div>
     <div class="seg" id="fSize">${['s', 'm', 'l'].map(z => `<button type="button" data-z="${z}" class="${freeSel.shape === 'auto' && freeSel.size === z ? 'on' : ''}">${esc(t('sz.' + z))}</button>`).join('')}</div>
-    <div class="lbl">${esc(t('orShape'))}</div>
-    <div class="shgrid" id="fShape"><button type="button" class="shb${freeSel.shape === 'auto' && !freeSel.size ? ' on' : ''}" data-s="auto">${esc(t('auto'))}</button>${pool.map(s => `<button type="button" class="shb${freeSel.shape === s ? ' on' : ''}" data-s="${s}" title="${esc(s)}">${shapeSvg(E.SHAPES[s][0])}</button>`).join('')}</div>
+    <button type="button" class="shtog${shapeOpen ? ' on' : ''}" id="fShTog" aria-expanded="${shapeOpen}"><span>${esc(t('pickShape'))}</span>${freeSel.shape !== 'auto' ? `<i>${shapeSvg(E.SHAPES[freeSel.shape][0])}</i>` : ''}<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="shgrid" id="fShape"${shapeOpen ? '' : ' hidden'}><button type="button" class="shb${freeSel.shape === 'auto' && !freeSel.size ? ' on' : ''}" data-s="auto">${esc(t('auto'))}</button>${pool.map(s => `<button type="button" class="shb${freeSel.shape === s ? ' on' : ''}" data-s="${s}" title="${esc(s)}">${shapeSvg(E.SHAPES[s][0])}</button>`).join('')}</div>
     <div class="row"><button class="btn pri wide" id="fGo" type="button">${SVG.play}${esc(t('start'))}</button></div>`;
   const tb = S.ta.best;
   $('#taCard').innerHTML = `<h2>${SVG.clock}${esc(t('ta'))}</h2><p class="sub">${esc(t('taSub'))}</p>
     <div class="tabig"><span class="stopw">${SVG.clock}</span><small>${esc(t('best'))}</small><b>${tb ? esc(fmtT(tb)) : '--:--'}</b></div>
     <div class="row"><button class="btn pri wide" id="taGo" type="button">${SVG.play}${esc(t('start'))}</button></div>`;
-  const b = S.best || {};
-  $('#freeRec').innerHTML = `<h2>${SVG.trophy}${esc(t('freeRec'))}</h2>${FD.map(d => `<div class="rrow"><span>${esc(DIFF_NAME(d))}</span><b>${b[d] ? fmtT(b[d]) : '--:--'}</b></div>`).join('')}<div class="rrow"><span>${esc(t('st.solved'))}</span><b>${S.st.free || 0}</b></div>`;
   // ---- 記録
   $('#recCard').innerHTML = recHtml();
   $('#achCard').innerHTML = achSummary();
@@ -437,7 +435,8 @@ function renderHome() {
   document.querySelectorAll('#rkSeg button').forEach(b => b.onclick = () => { rkLv = b.dataset.l; SFX.tap(); document.querySelectorAll('#rkSeg button').forEach(x => x.classList.toggle('on', x === b)); loadRkMini(ds); });
   $('#dmAch').onclick = () => M.openAch('daily'); $('#dmRank').onclick = () => openRank(ds, rkLv); $('#dmRules').onclick = openRules;
   $('#hCont').onclick = () => startStage(nc, ni);
-  document.querySelectorAll('#stageCard .chb').forEach(b => b.onclick = () => openStages(+b.dataset.ch));
+  document.querySelectorAll('#stageCard .bkc').forEach(b => b.onclick = () => { SFX.tap(); openStages(+b.dataset.ch); });
+  $('#fShTog').onclick = () => { shapeOpen = !shapeOpen; SFX.tap(); $('#fShape').hidden = !shapeOpen; $('#fShTog').classList.toggle('on', shapeOpen); $('#fShTog').setAttribute('aria-expanded', shapeOpen); };
   document.querySelectorAll('[data-ach]').forEach(b => b.onclick = () => M.openAch(b.dataset.ach));
   document.querySelectorAll('#fDiff button').forEach(b => b.onclick = () => { freeSel.diff = b.dataset.d; SFX.tap(); renderHome(); });
   document.querySelectorAll('#fShape .shb').forEach(b => b.onclick = () => { freeSel.shape = b.dataset.s; freeSel.size = ''; SFX.tap(); renderHome(); });
@@ -595,19 +594,49 @@ function openName() {
 const renderHomeIf = () => { if (!$('#home').hidden) renderHome(); };
 /* ---------- rankings ---------- */
 const avColor = n => { let h = 0; for (const ch of String(n)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return `hsl(${h % 360} 45% 55%)`; };
+/* まいにち数独's ranking (2026-12-03, user request「数独みたいにランキングを横長表示に」): a wide, tall sheet with three kinds
+   (デイリー / 月間スコア / ★問題集); デイリー steps through the days with the level chips, 月間 through the months; rows are
+   rounded bars with a sub-line, and your own row comes after a gap when you are outside the top 50. */
+const RK_FIRST = '2026-12-01';
+const addDay = (ds, n) => { const d = new Date(ds + 'T00:00:00'); d.setDate(d.getDate() + n); return ymd(d); };
+const addMon = (ym, n) => { const [y, m] = ym.split('-').map(Number), d = new Date(y, m - 1 + n, 1); return d.getFullYear() + '-' + pad2(d.getMonth() + 1); };
+const monLabel = ym => { try { return new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'long' }).format(new Date(ym + '-01T00:00:00')); } catch (e) { return ym; } };
+const NAV_L = '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>', NAV_R = '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
 function openRank(ds, lv0) {
-  let tab = lv0 || 'e';
-  dialog(`<div class="dh"><h3>${esc(t('ranking'))}</h3></div><div class="tabs" id="rkTabs">${['e', 'm', 'h'].map(l => `<button type="button" data-t="${l}">${esc(t('lv.' + l))}</button>`).join('')}<button type="button" data-t="mo">${esc(t('monthRank'))}</button><button type="button" data-t="s">★ ${esc(t('stages'))}</button></div><div class="db" id="rkBody"></div><div class="df"><button class="btn pri" type="button" data-x>${esc(t('close'))}</button></div>`, 'big');
+  let kind = lv0 === 'mo' ? 'mo' : lv0 === 's' ? 's' : 'd', lv = ['e', 'm', 'h'].includes(lv0) ? lv0 : rkLv || 'e', day = ds || today(), mon = (ds || today()).slice(0, 7), seq = 0;
+  if (day < RK_FIRST) day = RK_FIRST;
+  dialog(`<div class="dh"><h3>${SVG.trophy}${esc(t('ranking'))}</h3></div><div class="rktabs" id="rkTabs">${[['d', t('tab.daily')], ['mo', t('monthRank')], ['s', '★ ' + t('stages')]].map(([k, l]) => `<button type="button" data-k="${k}">${esc(l)}</button>`).join('')}</div><div class="db rkbody" id="rkBody"></div>`, 'big rkdlg');
+  const row = (x, no, me, val, sub) => `<li class="${me ? 'me' : ''}"><span class="no">${no}</span>${rkAv(x)}<span class="nm"><b>${esc(x.n)}${me ? ' · ' + esc(t('you')) : ''}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="tm">${val}</span></li>`;
   const show = async () => {
-    document.querySelectorAll('#rkTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
-    const body = $('#rkBody'); body.innerHTML = `<p class="note">${tab === 's' ? esc(t('rkStars')) : esc(dateLabel(ds))}</p><p class="note">${esc(t('loading'))}</p>`;
-    if (!ON || !ON.available) { body.innerHTML = `<p class="note">${esc(t('rkOff'))}</p>`; return; }
-    const ym = today().slice(0, 7), r = tab === 's' ? await ON.topStars(50) : tab === 'mo' ? await ON.topMonth(ym, 50) : await ON.topDaily(ds, tab, 50);
-    if (r.off) { body.innerHTML = `<p class="note">${esc(t('rkOff'))}</p>`; return; }
-    const L = r.list || [];
-    body.innerHTML = `<p class="note">${tab === 's' ? esc(t('rkStars')) : tab === 'mo' ? esc(t('ach.rankNote')) : esc(dateLabel(ds)) + ' · ' + esc(t('rkRule'))}</p>` + (L.length ? `<ol class="rk">${L.map((x, k) => `<li class="${x.uid === r.uid ? 'me' : ''}"><span class="no">${k < 3 ? medal(['#e3b043', '#a7b3c2', '#c48451'][k], true).replace('class="md"', 'class="md" width="28" height="28"') : k + 1}</span>${rkAv(x)}<span class="nm">${esc(x.n)}${x.uid === r.uid ? ' · ' + esc(t('you')) : ''}</span><span class="tm">${tab === 's' ? '★ ' + (x.s | 0) : tab === 'mo' ? M.fmtN(x.s | 0) : esc(fmtT(x.t))}</span></li>`).join('')}</ol>` : `<p class="note">${esc(t('rkEmpty'))}</p>`);
+    const my = ++seq;
+    document.querySelectorAll('#rkTabs button').forEach(b => b.classList.toggle('on', b.dataset.k === kind));
+    const td = today(), ym = td.slice(0, 7);
+    let ctl = '';
+    if (kind === 'd') ctl = `<div class="rkctl"><button type="button" class="nav" data-n="-1" ${day <= RK_FIRST ? 'disabled' : ''} aria-label="prev">${NAV_L}</button><b>${esc(dateLabel(day))}</b><button type="button" class="nav" data-n="1" ${day >= td ? 'disabled' : ''} aria-label="next">${NAV_R}</button></div><div class="rkchips">${['e', 'm', 'h'].map(l => `<button type="button" data-l="${l}" class="${l === lv ? 'on' : ''}">${esc(t('lv.' + l))}</button>`).join('')}</div>`;
+    if (kind === 'mo') ctl = `<div class="rkctl"><button type="button" class="nav" data-n="-1" ${mon <= RK_FIRST.slice(0, 7) ? 'disabled' : ''} aria-label="prev">${NAV_L}</button><b>${esc(monLabel(mon))}</b><button type="button" class="nav" data-n="1" ${mon >= ym ? 'disabled' : ''} aria-label="next">${NAV_R}</button></div>`;
+    const note = kind === 's' ? t('rkStars') : kind === 'mo' ? t('ach.rankNote') : t('rkRule');
+    const body = $('#rkBody'); if (!body) return;
+    body.innerHTML = ctl + `<p class="note rknote">${esc(note)}</p><div id="rkList"><p class="rkmsg">${esc(t('loading'))}</p></div>`;
+    body.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { const n = +b.dataset.n; SFX.tap(); if (kind === 'd') { const nd = addDay(day, n); if (nd >= RK_FIRST && nd <= td) day = nd; } else { const nm = addMon(mon, n); if (nm >= RK_FIRST.slice(0, 7) && nm <= ym) mon = nm; } show(); });
+    body.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { lv = b.dataset.l; SFX.tap(); show(); });
+    const list = () => $('#rkList');
+    if (!ON || !ON.available) { list().innerHTML = `<p class="rkmsg">${esc(t('rkOff'))}</p>`; return; }
+    const r = kind === 's' ? await ON.topStars(50) : kind === 'mo' ? await ON.topMonth(mon, 50) : await ON.topDaily(day, lv, 50);
+    if (my !== seq || !list()) return;
+    if (r.off) { list().innerHTML = `<p class="rkmsg">${esc(t('rkOff'))}</p>`; return; }
+    const L = r.list || [], val = x => kind === 's' ? '★ ' + (x.s | 0) : kind === 'mo' ? M.fmtN(x.s | 0) : esc(fmtT(x.t));
+    const sub = x => kind === 'd' && x.h ? t('hintsUsed', { n: x.h | 0 }) : '';
+    const no = k => k < 3 ? medal(['#e3b043', '#a7b3c2', '#c48451'][k], true).replace('class="md"', 'class="md" width="30" height="30"') : k + 1;
+    if (!L.length) { list().innerHTML = `<p class="rkmsg">${esc(t('rkEmpty'))}</p>`; return; }
+    let h = `<ol class="rk rkw">${L.map((x, k) => row(x, no(k), x.uid === r.uid, val(x), sub(x))).join('')}`;
+    if (kind !== 's' && !L.some(x => x.uid === r.uid)) {
+      const m = kind === 'mo' ? await ON.myMonth(mon) : await ON.myDaily(day, lv);
+      if (my !== seq || !list()) return;
+      if (m && m.me) h += `<li class="gap">⋮</li>` + row(m.me, M.fmtN(m.rank), true, val(m.me), sub(m.me));
+    }
+    list().innerHTML = h + '</ol>';
   };
-  document.querySelectorAll('#rkTabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; show(); });
+  document.querySelectorAll('#rkTabs button').forEach(b => b.onclick = () => { kind = b.dataset.k; SFX.tap(); show(); });
   show();
 }
 

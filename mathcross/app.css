@@ -1486,3 +1486,96 @@ html[data-skin=night] .logo b{background-image:linear-gradient(90deg,#a9b3ff,#c3
 .googbtn:active{transform:translateY(1px);box-shadow:0 1px 0 #dadce0!important}
 html[data-skin=night] .googbtn{border-color:#fff!important;box-shadow:0 2px 0 rgba(0,0,0,.35)!important}
 #meCard .syncbox{margin:14px 0 0}
+/* ranking (2026-12-03): まいにち数独's wide sheet — kinds as a segmented bar, day / month stepping, level chips, rounded rows */
+@media (min-width:521px){.dlg.rkdlg{width:min(1080px,94vw);height:min(86svh,820px)}}
+.rkdlg .dh h3{display:inline-flex;align-items:center;gap:8px}
+.rkdlg .dh h3 svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rktabs{display:flex;gap:4px;margin:4px 20px 10px;padding:4px;border-radius:14px;background:var(--card2);border:1px solid var(--line)}
+.rktabs button{flex:1;min-width:0;border:0;background:none;padding:10px 6px;border-radius:10px;font:inherit;font-weight:800;font-size:14.5px;color:var(--ink2);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rktabs button.on{background:var(--accent);color:#fff;box-shadow:0 3px 8px -3px color-mix(in srgb,var(--accent) 70%,transparent)}
+.rkbody{scrollbar-gutter:stable}
+.rkctl{display:flex;align-items:center;gap:8px;margin:2px 0 8px}
+.rkctl b{flex:1;text-align:center;font-weight:900;font-size:15.5px}
+.rkctl .nav{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--sheet);display:grid;place-items:center;cursor:pointer;color:var(--ink);padding:0}
+.rkctl .nav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.rkctl .nav:disabled{opacity:.3;cursor:default}
+.rkchips{display:flex;gap:6px;margin:0 0 8px}
+.rkchips button{border:1px solid var(--line);background:var(--sheet);border-radius:99px;padding:6px 16px;font:inherit;font-weight:800;font-size:13px;color:var(--ink2);cursor:pointer}
+.rkchips button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.rknote{margin:0 0 10px!important;font-size:12.5px!important}
+.rkmsg{text-align:center;color:var(--ink2);padding:48px 10px;font-weight:700;margin:0}
+.rk.rkw{display:flex;flex-direction:column;gap:7px}
+.rk.rkw li{border-bottom:0;padding:9px 18px 9px 10px;border-radius:16px;background:var(--card2);gap:12px;min-height:58px}
+.rk.rkw li:nth-child(-n+3){background:color-mix(in srgb,#ffd979 18%,var(--card2))}
+.rk.rkw li.me{background:color-mix(in srgb,var(--accent) 15%,var(--card2));box-shadow:inset 0 0 0 2px var(--accent)}
+.rk.rkw li.gap{background:none!important;box-shadow:none;justify-content:center;padding:0;min-height:0;color:var(--ink2)}
+.rk.rkw .no{width:36px;flex:none;font-size:16px}
+.rk.rkw .av{width:40px;height:40px;border-radius:12px}
+.rk.rkw .nm b{display:block;font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk.rkw .nm small{display:block;font-size:11.5px;color:var(--ink2);font-weight:700;margin-top:1px}
+.rk.rkw .tm{font-size:19px}
+@media (max-width:760px){.rktabs{margin:2px 16px 8px}.rktabs button{font-size:13px;padding:9px 4px}.rk.rkw li{padding:8px 14px 8px 8px;min-height:52px}.rk.rkw .av{width:34px;height:34px}.rk.rkw .tm{font-size:17px}}
+/* 問題集 (2026-12-03, user request「スッキリ」): まいにち数独's コレクション — one wide card (title · overall bar · つづきから ·
+   four coloured group bands with picture cards), then フリー | タイムアタック side by side */
+.hpanel[data-p="book"].on{display:flex;flex-direction:column;gap:18px}
+.book8 .bkhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.book8 .bkhead h2{margin:0}
+.book8 .bkhead .bks{color:var(--ink2);font-size:14px;font-weight:700}
+.book8 .bkhead .chip{margin-inline-start:auto}
+.bkcont{display:flex;align-items:center;gap:16px;margin:12px 0 18px;padding:10px 16px 10px 10px;border-radius:18px;background:color-mix(in srgb,var(--accent) 9%,var(--card2));border:1.5px solid color-mix(in srgb,var(--accent) 28%,var(--line))}
+.bkcont .chart.big{width:150px;height:auto;aspect-ratio:5/3;object-fit:cover;border-radius:12px;flex:none;display:block}
+.bkcont .bci{flex:1;min-width:0}
+.bkcont .bci small{display:block;font-size:12px;font-weight:800;color:var(--accent);letter-spacing:.04em}
+.bkcont .bci b{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:900;margin:2px 0 1px}
+.bkcont .bci b i{font:700 14px var(--num);font-style:normal;min-width:26px;height:26px;padding:0 6px;border-radius:8px;background:var(--accent);color:#fff;display:inline-grid;place-items:center}
+.bkcont .bci > span{display:block;font-size:13px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bkcont .bci .prog{max-width:360px}
+.bkcont .btn{flex:none;min-width:220px;min-height:52px;font-size:16px}
+.bkcont .btn svg{width:16px;height:16px;fill:currentColor}
+.bktiers{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 20px}
+.bktier .bth{display:flex;align-items:baseline;gap:8px;padding:7px 14px;border-radius:12px;margin-bottom:10px;background:color-mix(in srgb,var(--tc) 16%,var(--card2))}
+.bktier .bth b{font-size:14.5px;font-weight:900;color:color-mix(in srgb,var(--tc) 70%,var(--ink))}
+.bktier .bth em{margin-inline-start:auto;font:700 13px var(--num);font-style:normal;color:var(--ink2)}
+.bkgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.bkc{position:relative;display:flex;flex-direction:column;min-width:0;padding:0;border-radius:16px;overflow:hidden;border:1.5px solid var(--line);background:var(--sheet);cursor:pointer;text-align:start;color:var(--ink);font:inherit;transition:transform .15s,box-shadow .15s;box-shadow:0 3px 10px -6px rgba(60,40,10,.35)}
+.bkc:hover{transform:translateY(-2px);box-shadow:0 8px 18px -10px rgba(60,40,10,.45)}
+.bkc .pic{position:relative;display:block}
+.bkc .pic .chart{width:100%;height:auto;aspect-ratio:5/3;object-fit:cover;display:block}
+.bkc .pic .no{position:absolute;top:8px;inset-inline-start:8px;min-width:26px;height:26px;padding:0 6px;border-radius:9px;background:var(--accent);color:#fff;display:grid;place-items:center;font:700 13px var(--num);box-shadow:0 2px 4px rgba(0,0,0,.2)}
+.bkc .tx{display:flex;flex-direction:column;gap:4px;padding:9px 12px 11px}
+.bkc .tx b{font-size:14.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bkc .meta{display:flex;justify-content:space-between;font:700 12.5px var(--num);color:var(--ink2)}
+.bkc .meta small{font-size:11px;opacity:.75}
+.bkc .bar{display:block;height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.bkc .bar i{display:block;height:100%;background:var(--tc,var(--accent));border-radius:inherit}
+.bkc.cur{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%,transparent),0 6px 14px -8px rgba(60,40,10,.4)}
+.bkc.full .pic .no{background:#e3b043}
+.bkc.lock{cursor:pointer}
+.bkc.lock .pic .chart{filter:grayscale(.9);opacity:.45}
+.bkc.lock .tx{opacity:.55}
+.bkc.lock .pic .no{background:var(--ink3)}
+.bknote{margin:14px 0 0!important;text-align:center}
+.bkmore{align-items:stretch}
+.bkmore > .card{display:flex;flex-direction:column}
+.bkmore > .card .row:last-child{margin-top:auto;padding-top:6px}
+.shtog{display:flex;align-items:center;gap:8px;width:100%;margin:4px 0 8px;padding:8px 12px;border-radius:12px;border:1.5px dashed var(--line);background:none;font:inherit;font-weight:800;font-size:13.5px;color:var(--ink2);cursor:pointer;text-align:start}
+.shtog span{flex:1}
+.shtog i{width:28px;height:28px;display:grid}
+.shtog i svg{width:100%;height:100%}
+.shtog > svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.shtog.on > svg{transform:rotate(180deg)}
+.shtog.on{border-style:solid}
+#fShape{margin-bottom:10px}
+html[data-skin=night] .bkc{box-shadow:0 4px 12px -6px rgba(0,0,0,.6)}
+html[data-skin=night] .bktier .bth b{color:color-mix(in srgb,var(--tc) 75%,#fff)}
+@media (max-width:1000px){.bkcont .btn{min-width:0}}
+@media (max-width:760px){
+  .hpanel[data-p="book"].on{gap:12px}
+  .bktiers{grid-template-columns:minmax(0,1fr);gap:14px}
+  .bkcont{flex-wrap:wrap;gap:10px 12px;padding:10px}
+  .bkcont .chart.big{width:96px}
+  .bkcont .bci b{font-size:16px}
+  .bkcont .btn{flex:1 1 100%}
+  .bkc .tx{padding:8px 10px 10px}
+  .bkc .tx b{font-size:13.5px}
+}
