@@ -1859,7 +1859,12 @@
     tx(gm, gt); tx(lm, lt);
     pinPrograms();
     gm.forEach(m => { if (!lm.has(m)) m.dispose(); });
-    gt.forEach(t => { if (!lt.has(t) && t !== (scene && scene.environment)) t.dispose(); });
+    const gone = new Set();
+    gt.forEach(t => { if (!lt.has(t) && t !== (scene && scene.environment)) { t.dispose(); gone.add(t); } });
+    // (2026-12-02, memory) phones: the board's pictures leave the texture cache too, so their canvases can be let go — the GPU copy
+    // was all that the cache kept them for once the board is gone. Built again later, they come from the baked images (the browser's
+    // cache) or are drawn again in the workers. A texture another live board still uses (lt) stays.
+    if (COARSE && gone.size) for (const k in texCache) if (gone.has(texCache[k])) delete texCache[k];
   }
   // the last few showcase boards stay built (merged, uploaded): ‹ › back to one, or coming back from a table game, is instant
   const KEEP_N = COARSE ? 1 : 3, kept = [];   // [{ id, c, st }]   (phones: one, 2026-12-02 — each kept board holds its meshes and GPU pictures; a board left further back is built again, its pictures still drawn)
