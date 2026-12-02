@@ -102,5 +102,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ok  ' : '  NG  ') + m)
   ok(av, 'ranking rows with old numbers draw a shared character');
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await browser.close();
+  // F. nothing drawn over a face (eyes, mouth, cheeks): labels' letters, stitches, patterns, a second felt colour (tools/shared-chars/facecheck.js)
+  const fc = require('child_process').spawnSync(process.execPath, [require('path').join(__dirname, 'shared-chars', 'facecheck.js')], { encoding: 'utf8' });
+  ok(fc.status === 0, 'faces are clear of lines and letters: ' + ((fc.stdout || '').trim().split('\n').slice(-4).join(' / ')));
   console.log(fails ? fails + ' failed' : 'all passed'); process.exit(fails ? 1 : 0);
 })();

@@ -99,7 +99,7 @@ B.calendar = () => ({ parts: [part(RR(66, 82, 168, 170, 22), 'w'), part(P('M66 1
 B.stamp = () => ({ parts: [part(EL(150, 82, 40, 34)), part(RR(132, 104, 36, 60, 12), 's'), part(RR(70, 160, 160, 90, 26))], face: [150, 210, .9] });
 B.dot = () => ({ parts: [part(CI(150, 164, 62)), part(P('M150 64a100 100 0 1 1 0 200a100 100 0 1 1 0-200zm0 18a82 82 0 1 0 0 164a82 82 0 1 0 0-164z'), 's')], face: [150, 168, 1.02] });
 B.ink = () => ({ parts: [part(P('M150 60c44 0 80 30 84 74 22 6 30 30 14 42 10 18 0 44-28 40-14 26-56 34-82 20-30 14-70 4-78-26-26-6-34-36-12-50-6-46 40-100 102-100z')), part(CI(244, 110, 12)), part(CI(60, 120, 9)), part(EL(220, 252, 12, 8))], face: [150, 168, 1.05] });
-B.inkpot = () => ({ parts: [part(RR(124, 56, 52, 40, 10), 's'), part(P('M110 96h80c40 30 52 60 52 96 0 44-36 66-92 66s-92-22-92-66c0-36 12-66 52-96z')), part(RR(76, 168, 148, 46, 6), 'w', { tex: false })], label: true, face: [150, 190, .9] });
+B.inkpot = () => ({ parts: [part(RR(124, 56, 52, 40, 10), 's'), part(P('M110 96h80c40 30 52 60 52 96 0 44-36 66-92 66s-92-22-92-66c0-36 12-66 52-96z')), part(RR(82, 200, 136, 36, 6), 'w', { tex: false })], label: true, face: [150, 150, .95] });   // the label sits under the face (2026-12-02)
 B.nib = () => ({ parts: [part(P('M150 254c-6-36-62-80-62-140V64h124v50c0 60-56 104-62 140z')), part(CI(150, 140, 10), '#ffffff', { tex: false, st: false })], slit: true, face: [150, 104, .82] });
 B.brush = () => ({ parts: [part(RR(134, 28, 32, 98, 14), 's'), part(RR(118, 118, 64, 22, 8), '#d9c08a'), part(P('M104 140h92c26 40 16 92-46 120-62-28-72-80-46-120z'))], face: [150, 192, .92] });
 B.quill = () => ({ parts: [part(P('M210 36c34 64 6 150-58 196-10 6-24 4-30-6-24-38 28-150 88-190z')), part(SL('M128 222l-26 36', 7), '#8a7fa8', { tex: false, st: false })], face: [164, 134, .86] });
@@ -348,7 +348,7 @@ function details(Pk, D, Bd, C, s) {
   if (Bd.hole) h += `<path d="M112 146v66h52z" fill="#fff" opacity=".5"/>`;
   if (Bd.strap) h += thread('M106 130v-36a44 44 0 0 1 88 0v36', 3);
   if (Bd.cageLine) h += `<path d="M150 70c52 0 78 24 78 68v48c0 38-26 56-78 56s-78-18-78-56v-48c0-44 26-68 78-68z" fill="none" stroke="${C.d}" stroke-width="2.4" stroke-dasharray="8 6" opacity=".55"/><text x="88" y="104" font-family="SCFredoka" font-weight="700" font-size="20" fill="${C.d}" opacity=".7">${D.o && D.o.sum || 12}</text>`;
-  if (Bd.label) h += `<text x="150" y="202" font-family="SCFredoka" font-weight="700" font-size="22" fill="${C.d}" text-anchor="middle" opacity=".55">INK</text>`;
+  if (Bd.label) h += `<text x="150" y="226" font-family="SCFredoka" font-weight="700" font-size="20" fill="${C.d}" text-anchor="middle" opacity=".55">INK</text>`;
   if (Bd.slit) h += `<path d="M150 150v90" stroke="${C.d}" stroke-width="3" opacity=".5"/>`;
   if (Bd.yarn) h += [0, 1, 2, 3].map(i => `<path d="M${80 + i * 8} ${110 + i * 30}q70 ${-30 + i * 6} 140 ${10 + i * 8}" fill="none" stroke="#fff" stroke-width="3" opacity=".45"/>`).join('') + `<path d="M224 200q30 20 10 50" fill="none" stroke="${C.m}" stroke-width="7" stroke-linecap="round"/>`;
   if (Bd.spoolLines) h += [0, 1, 2, 3, 4, 5].map(i => `<path d="M92 ${100 + i * 22}h116" stroke="#fff" stroke-width="3" opacity=".4"/>`).join('');
@@ -424,6 +424,23 @@ async function draw(D, opt) {
   }
   if (D.fs) fs *= D.fs;
   const ex = D.x || 'smile';
+  /* the face's clear zone (2026-12-02, user: "lines on the face look like scribbles"): eyes, mouth and cheeks sit on plain felt.
+     Details, appliqué, patterns, labels' letters and inner stitches are cut away inside it (soft edge), and when the zone
+     crosses a second felt colour (a label band, a stripe) a patch of the face's own colour is laid under the face. */
+  const Z = { x: fx, y: fy - 3 * fs, rx: 58 * fs + 4, ry: 42 * fs + 4 };   // brows to cheeks, with a margin
+  const zoneColours = await (async () => {
+    const svgF = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="300" height="300">${parts.filter(p => !p.deco).map(p => p.m(colOf(C, p.c))).join('')}</svg>`;
+    const img = new Image(); img.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(svgF); await img.decode();
+    const N = 150, cv = document.createElement('canvas'); cv.width = cv.height = N; const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, N, N);
+    const a = cx.getImageData(0, 0, N, N).data, k = N / 300, cols = {}; let n = 0;
+    for (let y = Math.floor((Z.y - Z.ry) * k); y <= (Z.y + Z.ry) * k; y++) for (let x = Math.floor((Z.x - Z.rx) * k); x <= (Z.x + Z.rx) * k; x++) {
+      if (x < 0 || y < 0 || x >= N || y >= N) continue; const dx = (x / k - Z.x) / Z.rx, dy = (y / k - Z.y) / Z.ry; if (dx * dx + dy * dy > 1) continue;
+      const i = (y * N + x) * 4; if (a[i + 3] < 200) continue; n++; const key = [a[i] >> 3, a[i + 1] >> 3, a[i + 2] >> 3].join(','); if (!cols[key]) cols[key] = [0, '#' + [a[i], a[i + 1], a[i + 2]].map(v => v.toString(16).padStart(2, '0')).join('')]; cols[key][0]++;
+    }
+    const top = Object.values(cols).sort((p, q) => q[0] - p[0]);
+    const ci = (() => { const N2 = 150, x = Math.round(Z.x * k), y = Math.round((fy) * k); const i = (y * N2 + x) * 4; return '#' + [a[i], a[i + 1], a[i + 2]].map(v => v.toString(16).padStart(2, '0')).join(''); })();
+    return { mixed: top.length > 1 && n && (n - top[0][0]) / n > .03, centre: top.length ? top[0][1] : ci };
+  })();
   // arms: the body's edges a little below the face
   const ay = fy + 26 * fs, ed0 = L.edgeAt(ay) || [fx - 60, fx + 60], ed = bulge ? [Math.min(ed0[0], fx - 44 * fs), Math.max(ed0[1], fx + 44 * fs)] : ed0;
   const arms = Bd.noArms ? [] : Bd.arms || [[ed[0] - 4, ay, -30], [ed[1] + 4, ay, 30]];
@@ -446,19 +463,24 @@ async function draw(D, opt) {
   const clip = `<clipPath id="${Pk}cl">${bodyM.filter(p => p.tex).map(p => p.m('#000')).join('')}</clipPath>`;
   h += clip;
   h += `<g filter="url(#${Pk}ol)">${bodyM.map(p => p.m('#000')).join('')}</g>`;
-  h += bodyM.map(p => p.m(fillOf(p))).join('');
+  h += `<g data-l="fill">${bodyM.map(p => p.m(fillOf(p))).join('')}</g>`;
   h += `<g clip-path="url(#${Pk}cl)"><rect width="300" height="300" fill="url(#${Pk}kn)"/><rect width="300" height="300" fill="#fff" opacity=".42" filter="url(#${Pk}fz)"/><rect x="${f1(L.left)}" y="${f1(L.top)}" width="${f1(L.right - L.left)}" height="${f1(L.bot - L.top)}" fill="url(#${Pk}hl)"/></g>`;
-  h += bodyM.filter(p => p.st).map(p => `<g filter="url(#${Pk}st)">${p.m('#000')}</g>`).join('');
-  h += details(Pk, D, Bd, C, fs);
-  h += parts.filter(p => p.deco).map(p => felt(Pk, p.m, colOf(C, p.c))).join('');
-  // rarity patterns (felt appliqué)
+  h += `<defs><filter id="${Pk}zb" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${f1(2.5 * fs)}"/></filter><mask id="${Pk}fz0" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="300"><rect width="300" height="300" fill="#fff"/><ellipse cx="${f1(Z.x)}" cy="${f1(Z.y)}" rx="${f1(Z.rx)}" ry="${f1(Z.ry)}" fill="#000" filter="url(#${Pk}zb)"/></mask><mask id="${Pk}fz1" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="300"><ellipse cx="${f1(Z.x)}" cy="${f1(Z.y)}" rx="${f1(Z.rx)}" ry="${f1(Z.ry)}" fill="#fff" filter="url(#${Pk}zb)"/></mask></defs>`;
+  const ZM = opt.noClear ? '' : ` mask="url(#${Pk}fz0)"`;   // opt.noClear: the drawing before the rule (for the before/after sheet)
+  if (zoneColours.mixed && !opt.noClear) h += `<g data-l="patch" clip-path="url(#${Pk}cl)">${felt(Pk, EL(Z.x, Z.y, Z.rx + 3, Z.ry + 3), zoneColours.centre)}</g>`;   // a felt face plate of one colour
+  h += `<g data-l="st"${ZM}>` + bodyM.filter(p => p.st).map(p => `<g filter="url(#${Pk}st)">${p.m('#000')}</g>`).join('') + '</g>';
+  h += `<g data-l="det"${ZM}>${details(Pk, D, Bd, C, fs)}</g>`;
+  h += `<g data-l="deco"${ZM}>${parts.filter(p => p.deco).map(p => felt(Pk, p.m, colOf(C, p.c))).join('')}</g>`;
+  // rarity patterns (felt appliqué) — also kept off the face
+  h += `<g data-l="pat"${ZM}>`;
   if (D.pat === 'dots') h += `<g clip-path="url(#${Pk}cl)" opacity=".85">${[[0, 0], [1, 1], [2, 0], [0, 2], [2, 2], [1, 3], [3, 1], [3, 3]].map(([i, j]) => `<circle cx="${f1(L.left + 18 + i * 44 + (j % 2) * 10)}" cy="${f1(L.top + 30 + j * 40)}" r="6" fill="#fff"/>`).join('')}</g>`;
   if (D.pat === 'stars' || r >= 3 && r < 5) h += `<g clip-path="url(#${Pk}cl)">${[[.15, .25], [.82, .3], [.2, .78], [.8, .75]].map(([a, b]) => `<path d="${'M' + star(L.left + a * (L.right - L.left), L.top + b * (L.bot - L.top), 8, 3.6).map(q => q.map(f1).join(' ')).join('L')}z" fill="${r >= 3 ? '#ffd966' : '#fff'}" opacity=".9"/>`).join('')}</g>`;
   if (D.pat === 'stitch') h += `<g clip-path="url(#${Pk}cl)"><path d="M${f1(L.left)} ${f1(L.top + 40)}h300M${f1(L.left)} ${f1(L.bot - 40)}h300" stroke="#fff" stroke-width="3" stroke-dasharray="6 5" opacity=".75"/></g>`;
+  h += '</g>';
   // the crown of a crest kid: the number as a felt badge on top
   if (Bd.crest) { const cx = fx, cy = topY + 8; h += felt(Pk, RR(cx - 26, cy - 30, 52, 44, 14), C.a) + `<text x="${cx}" y="${cy + 6}" font-family="SCFredoka" font-weight="700" font-size="34" fill="#fff" text-anchor="middle">${Bd.crest}</text>`; }
   // ears, deco, hat
-  h += face(fx, fy, fs, ex, C.m);
+  h += `<g data-l="face">${face(fx, fy, fs, ex, C.m)}</g>`;
   if (D.deco && D.deco.includes('scarf')) h += felt(Pk, P(`M${f1(fx - 50 * fs)} ${f1(fy + 34 * fs)}q${f1(50 * fs)} ${f1(18 * fs)} ${f1(100 * fs)} 0v${f1(14 * fs)}q${f1(-50 * fs)} ${f1(18 * fs)} ${f1(-100 * fs)} 0z`), C.a) + felt(Pk, RR(fx + 20 * fs, fy + 40 * fs, 16 * fs, 34 * fs, 6 * fs), C.a);
   if (D.deco && D.deco.includes('bell')) h += felt(Pk, CI(fx, fy + 44 * fs, 10 * fs), `url(#${Pk}gold)`);
   const hk = D.hat || (r === 4 ? 'crown' : r === 3 ? 'tiara' : '');
@@ -470,7 +492,7 @@ async function draw(D, opt) {
   if (D.p2 && arms[0]) h += prop(Pk, D.p2, arms[0][0] - 10, arms[0][1] + 18, 1.1, C);
   if (r >= 2 && r < 5 || r === 4) h += `<g fill="#fff">${[[L.left - 6, L.top + 30, 6], [L.right + 8, L.top + 60, 5], [L.right - 4, L.bot - 24, 4]].map(([x, y, q]) => `<path d="M${f1(x)} ${f1(y - q * 2)}q${f1(q * .3)} ${f1(q * 1.7)} ${f1(q * 2)} ${f1(q * 2)}q${f1(-q * 1.7)} ${f1(q * .3)} ${f1(-q * 2)} ${f1(q * 2)}q${f1(-q * .3)} ${f1(-q * 1.7)} ${f1(-q * 2)} ${f1(-q * 2)}q${f1(q * 1.7)} ${f1(-q * .3)} ${f1(q * 2)} ${f1(-q * 2)}z"/>`).join('')}</g>`;
   if (r === 5) h += `<g>${felt(Pk, RP(star(L.right - 6, L.top + 18, 20, 9), 2), '#ffb36b')}<path d="M${f1(L.left - 18)} ${f1(fy)}h-26M${f1(L.left - 14)} ${f1(fy + 18)}h-36M${f1(L.left - 18)} ${f1(fy + 36)}h-22" stroke="#ffb36b" stroke-width="5" stroke-linecap="round" stroke-dasharray="8 5"/></g>`;   // SP: speed lines + an orange star
-  window.SC_LAST = { fs, pale, r: L.r, bulge };
+  window.SC_LAST = { fs, pale, r: L.r, bulge, zone: Z, patched: zoneColours.mixed };
   // view box: whole body, or the face close-up
   let vb = '0 0 300 300';
   if (opt.bust) { const w = Math.max(96, 118 * fs); vb = `${f1(fx - w / 2)} ${f1(fy - w * .52)} ${f1(w)} ${f1(w)}`; }
