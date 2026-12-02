@@ -32,6 +32,7 @@
       </div>
       <span class="sp"></span>
       <div class="icons">
+        <button class="ib" id="btnAch" type="button" data-i18n-title="a.title"><i class="hdot"></i></button>
         <button class="ib" id="btnHelp" type="button" data-i18n-title="h.rules"></button>
         <button class="ib" id="btnSet" type="button" data-i18n-title="s.title"></button>
         <a href="../" class="ib" id="homeLink" data-i18n-title="home"></a>
@@ -40,20 +41,22 @@
     <main class="hwrap">
       <section class="prof card" id="prof"></section>
       <nav class="tabs" id="tabs" role="tablist"><i class="tabpill"></i>
-        <button type="button" role="tab" data-t="daily"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span data-i18n="d.title">今日の問題</span></button>
+        <button type="button" role="tab" data-t="daily"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg><span data-i18n="tab.home">ホーム</span></button>
         <button type="button" role="tab" data-t="stages"><svg viewBox="0 0 24 24"><path d="M4 18 10 6l4 8 3-5 3 9"/></svg><span data-i18n="h.levels">ステージ</span></button>
         <button type="button" role="tab" data-t="var"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2"/><circle cx="17" cy="7.2" r="3.8"/><path d="M7.2 13.5 11 20.5H3.4z"/><path d="M14 14l6 6M20 14l-6 6"/></svg><span data-i18n="v.title">変わり種</span></button>
         <button type="button" role="tab" data-t="rec"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg><span data-i18n="r.title">記録</span></button>
         <button type="button" role="tab" data-t="me" class="mob"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg><span data-i18n="tab.me">マイページ</span><i class="tdot"></i></button>
       </nav>
-      <div class="tabp" data-p="daily" hidden><div id="dailyP"></div></div>
-      <div class="tabp" data-p="stages">
+      <div class="tabp" data-p="daily" hidden>
         <section class="hero card" id="hero">
           <div class="hdemo"><canvas id="heroDemo"></canvas><span class="hdemo-tag" id="heroTag"></span></div>
           <div class="htext"><small id="heroCap"></small><h2 id="heroTitle"></h2><p class="hsub" id="heroSub"></p>
             <div class="hbtns"><button class="btn go big" id="heroGo" type="button"></button></div></div>
           <div class="hside" id="heroSide"></div>
         </section>
+        <div id="dailyP"></div>
+      </div>
+      <div class="tabp" data-p="stages">
         <section class="card stpanel" id="lvGrid"></section>
       </div>
       <div class="tabp" data-p="var" hidden><section class="varsec" id="varSec"></section></div>

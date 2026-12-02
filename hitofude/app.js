@@ -198,7 +198,7 @@ function renderHome() {
   // build today's three puzzles while the page is idle (a phone needs a moment for the hard one)
   const idle = window.requestIdleCallback || (f => setTimeout(f, 400)), d = today();
   ['e', 'm', 'h'].forEach((k, i) => idle(() => { const key = d + ':' + k; if (!dailyCache[key]) dailyCache[key] = HE.daily(d, k); }, { timeout: 3000 + i * 1000 }));
-  if (!curTab) curTab = fresh ? 'stages' : (DB.tab || 'daily');
+  if (!curTab) curTab = DB.tab || 'daily';   // ホーム holds つづきから too, so a first visit starts there
   setTab(curTab, true);
 }
 // the pill follows its tab when the tab's size changes (web fonts arriving, language, window size)
@@ -402,6 +402,8 @@ function fitPact() {
 }
 addEventListener('resize', () => { clearTimeout(fitPact.t); fitPact.t = setTimeout(fitPact, 120); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitPact());
+// 実績 is a cup in the top bar (2026-12-02 ユーザー「実績はメニューバーにアイコン（カップの）に」), with the red dot while a reward waits
+function achDot() { const b = $('#btnAch'); if (b) b.classList.toggle('dot', pendingAch().length > 0); }
 // the profile band, like まいにち数独's: icon (a character from the shared book once you have one — tap for the book), name, title
 // (tap to choose), ★ total / cleared / ★ rank, then the coins and the gacha / ranking / book / achievements buttons in one line on PC
 function renderProfile() {
@@ -411,17 +413,17 @@ function renderProfile() {
   el.innerHTML = `<button type="button" class="pav" id="pAv" aria-label="${esc(t('zk.title'))}">${M ? M.avatarHtml() : LINE_AV}</button>
     <div class="pnm"><button class="pname" id="pName" type="button">${esc(DB.name || t('p.guest'))}<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button type="button" class="ptitle" id="pTitle">${esc(M ? t('tt.' + M.titleNow()) : 'LEVEL 1')}</button></div>
     <div class="pstats"><div><small>${esc(t('p.s'))}</small><b class="num">${tot}</b></div><div><small>${esc(t('p.c'))}</small><b class="num">${cl}<em>/${nStages()}</em></b></div><div><small>${esc(t('p.rank'))}</small><b class="num" id="pRank">—</b></div></div>
-    <div class="pact">${M && M.ok ? coinPill() + `<button class="btn sm gach" id="pGa" type="button">${esc(t('ga.btn'))}${free ? '<i class="gdot"></i>' : ''}</button>` : ''}<button class="btn ghost sm" id="pRk" type="button">${esc(t('rk.title'))}</button>${M && M.ok ? `<button class="btn ghost sm" id="pZk" type="button"><span class="lf">${esc(M.skT('sk.dress'))}</span><span class="ls">${esc(M.skT('sk.dress'))}</span></button>` : ''}<button class="btn ghost sm${np ? ' dot' : ''}" id="pAch" type="button"><span class="lf">${esc(t('a.title'))}</span><span class="ls">${esc(t('a.short'))}</span></button></div>`;
+    <div class="pact">${M && M.ok ? coinPill() + `<button class="btn sm gach" id="pGa" type="button">${esc(t('ga.btn'))}${free ? '<i class="gdot"></i>' : ''}</button>` : ''}<button class="btn ghost sm" id="pRk" type="button">${esc(t('rk.title'))}</button>${M && M.ok ? `<button class="btn ghost sm" id="pZk" type="button"><span class="lf">${esc(M.skT('sk.dress'))}</span><span class="ls">${esc(M.skT('sk.dress'))}</span></button>` : ''}</div>`;
+  achDot();
   fitPact();
   $('#pName').onclick = () => { const b = $('#pName'), inp = document.createElement('input'); inp.className = 'pnin'; inp.maxLength = 12; inp.value = DB.name; inp.placeholder = t('s.nameph'); b.replaceWith(inp); inp.focus();
     let fin = false; const end = () => { if (fin) return; fin = true; DB.name = inp.value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); save(); pushStars(); renderProfile(); }; inp.onblur = end; inp.onkeydown = e => { if (e.key === 'Enter') end(); }; };
   $('#pRk').onclick = () => openRank(curTab === 'daily' ? 'e' : 's');
-  $('#pAch').onclick = () => { DB.achSeen = doneA; save(); openAch(); };
   $('#pTitle').onclick = () => { if (M) M.openTitles(); };
   $('#pAv').onclick = () => { if (!(M && M.ok)) return; const i = M.myIcon(); if (i >= 0 && window.SharedTalk) M.talk(i, $('#pAv img') || $('#pAv'), true); else M.openZukan(); };
   if ($('#pGa')) $('#pGa').onclick = () => M.openGacha();
   if ($('#pZk')) $('#pZk').onclick = () => M.openZukan();
-  if (ON && ON.available && DB.name) ON.mine('hito/s', 's', false).then(m => { const e = $('#pRank'); if (e && m) { e.textContent = '#' + m.rank; if (!DB.bestRank || m.rank < DB.bestRank) { DB.bestRank = m.rank; save(); if (pendingAch().length) $('#pAch') && $('#pAch').classList.add('dot'); } } }).catch(() => {});
+  if (ON && ON.available && DB.name) ON.mine('hito/s', 's', false).then(m => { const e = $('#pRank'); if (e && m) { e.textContent = '#' + m.rank; if (!DB.bestRank || m.rank < DB.bestRank) { DB.bestRank = m.rank; save(); achDot(); } } }).catch(() => {});
 }
 // ---- today's puzzles: the three on the left with today's ranking and "almost there"; the month's calendar on the right
 let calMonth = null;
@@ -1038,8 +1040,9 @@ const IC = {
   rank: '<svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3v1a4 4 0 0 0 4 4M19 5h2v1a4 4 0 0 1-4 4M10 13h4v3h-4zM8 20h8"/></svg>',
 };
 function wire() {
-  [['btnHelp', 'help'], ['btnSet', 'gear'], ['homeLink', 'home'], ['lvBack', 'back'], ['pBack', 'back'], ['cUndo', 'undo'], ['cReset', 'reset'], ['cHint', 'hint'], ['pPause', 'pause'], ['btnRank', 'rank']].forEach(([id, k]) => { const e = document.getElementById(id); if (e) e.insertAdjacentHTML('afterbegin', IC[k]); });
+  [['btnAch', 'rank'], ['btnHelp', 'help'], ['btnSet', 'gear'], ['homeLink', 'home'], ['lvBack', 'back'], ['pBack', 'back'], ['cUndo', 'undo'], ['cReset', 'reset'], ['cHint', 'hint'], ['pPause', 'pause'], ['btnRank', 'rank']].forEach(([id, k]) => { const e = document.getElementById(id); if (e) e.insertAdjacentHTML('afterbegin', IC[k]); });
   $('#btnHelp').onclick = () => openRules(0);
+  $('#btnAch').onclick = () => { DB.achSeen = achList().filter(x => x.done).length; save(); openAch(); };
   $('#btnSet').onclick = openSettings;
   $$('#tabs button').forEach(b => { b.onclick = () => { if (document.body.dataset.screen !== 'home') { setTab(b.dataset.t, true); renderHome(); show('home'); } setTab(b.dataset.t); }; });
   // every button answers the finger: a soft tick and (where the phone can) a tiny tap
