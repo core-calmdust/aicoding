@@ -108,6 +108,16 @@ const SHAPES = {
   step4:    [[H(0, 0, 4), V(0, 3, 4), H(3, 3), V(0, 0)], 2],
 };
 const SHAPE_IDS = Object.keys(SHAPES);
+// a shape turned or mirrored (s = 0..7: bit 1 swap rows and columns, bit 2 flip rows, bit 4 flip columns). Equations still
+// read left to right and top to bottom, so the crossing cells change their roles (2026-12-02, stage variety)
+function transformShape(eqs, s) {
+  const out = eqs.map(e => {
+    const ps = eqNodes(e).map(([i, j]) => { let x = i, y = j; if (s & 1) [x, y] = [y, x]; if (s & 2) x = -x; if (s & 4) y = -y; return [x, y]; });
+    const h = ps.every(p => p[0] === ps[0][0]);
+    return h ? [ps[0][0], Math.min(...ps.map(p => p[1])), 'h', e[3]] : [Math.min(...ps.map(p => p[0])), ps[0][1], 'v', e[3]];
+  });
+  return normalize(out);
+}
 
 // a random shape grown from one equation (free play "おまかせ"), within maxW × maxH nodes
 function growShape(R, opt) {
@@ -491,7 +501,7 @@ function shapeFor(id, R, diff) {
   return growShape(R, { maxW: 7, maxH: 7, eqs: 4 + Math.floor(R() * 5), two });
 }
 function generate(o) {
-  const t0 = Date.now(), diff = o.diff || 'easy', D = DIFF[diff], CO = { pair: !!D.pair }, R = rngOf(o.seed != null ? o.seed : Math.floor(Math.random() * 2 ** 31));
+  const t0 = Date.now(), diff = o.diff || 'easy', D = o.tune ? Object.assign({}, DIFF[diff], o.tune) : DIFF[diff], CO = { pair: !!D.pair }, R = rngOf(o.seed != null ? o.seed : Math.floor(Math.random() * 2 ** 31));
   let bestP = null;
   for (let round = 0; round < (o.rounds || 40); round++) {
     const shape = shapeFor(o.shape, R, diff);
@@ -601,6 +611,6 @@ function proveAll(P, cap) {
 const freeCells = P => { const s = chain(model(P), P.ops, P.given, coOf(P)); return s.val.map((x, v) => x == null ? v : -1).filter(v => v >= 0); };
 
 const OPS_TXT = { '+': '+', '-': '−', '*': '×', '/': '÷' };
-const api = { KINDS, varietyOf, chain, stepProof, stepCount, proveAll, holdsZ, freeCells, mulberry32, hashStr, rngOf, shuffle, ap, lhs, inv, solveFor, holds, SHAPES, SHAPE_IDS, growShape, validShape, build, DIFF, makeAnswer, solve, generate, encode, decode, model, hint, eqState, countBrute, OPS_TXT };
+const api = { transformShape, normalize, bounds, eqNodes, KINDS, varietyOf, chain, stepProof, stepCount, proveAll, holdsZ, freeCells, mulberry32, hashStr, rngOf, shuffle, ap, lhs, inv, solveFor, holds, SHAPES, SHAPE_IDS, growShape, validShape, build, DIFF, makeAnswer, solve, generate, encode, decode, model, hint, eqState, countBrute, OPS_TXT };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.MathCrossEngine = api;
 })(typeof window !== 'undefined' ? window : this);
