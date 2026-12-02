@@ -64,9 +64,9 @@ const probe = () => {
       const ev = (t, X, Y) => cv.dispatchEvent(new PointerEvent(t, { pointerId: 1, clientX: X, clientY: Y, bubbles: true, pointerType: 'touch' })); ev('pointerdown', hx, hy); for (let i = 1; i <= 8; i++) ev('pointermove', hx + (x - hx) * i / 8, hy + (y - hy) * i / 8); ev('pointerup', x, y); });
     await p.waitForTimeout(2300); await run('clear');
     await p.evaluate(() => HitoApp.closeClear());
-    await p.evaluate(() => { HitoApp.show('home'); document.getElementById('btnSet').click(); }); await run('settings');
-    await p.evaluate(() => { document.getElementById('sClose').click(); document.getElementById('btnRank').click(); }); await p.waitForTimeout(600); await run('rank');
-    await p.evaluate(() => document.getElementById('rClose').click());
+    await p.evaluate(() => { HitoApp.show('home'); (document.getElementById('btnSet') || { click() {} }).click(); }); await run('settings');
+    await p.evaluate(() => { (document.getElementById('sClose') || { click() {} }).click(); const rk = document.getElementById('btnRank') || document.querySelector('[data-open=rank], #pRank, .rankbtn'); if (rk) rk.click();   /* (2026-12-03) the rankings button left the header (#4542) */ }); await p.waitForTimeout(600); await run('rank');
+    await p.evaluate(() => (document.getElementById('rClose') || { click() {} }).click());
     for (const pg of [0, 3, 6]) { await p.evaluate(n => { HitoApp.openRules(n); }, pg); await p.waitForTimeout(500); await run('rules' + pg); await p.evaluate(() => window.HitoRules && HitoRules.close()); }
     await ctx.close();
   }
