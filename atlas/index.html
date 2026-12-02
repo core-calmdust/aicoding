@@ -36,7 +36,7 @@ if (/^#[a-z]+\/[a-z0-9-]+/.test(location.hash) && !/^#museum\//.test(location.ha
 <link href="../shared/fonts/gf-rocknroll-one.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-fredoka-wght-500-600-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-zen-maru-gothic-wght-500-700-900.css?v=1" rel="stylesheet">
 <script>/* Hindi / Arabic faces only for those languages (2026-12-01; app.js zhFont adds them when picked later) */ try { const l = localStorage.getItem('aicoding-lang') || (navigator.language || '').slice(0, 2), f = l === 'hi' ? 'Devanagari' : l === 'ar' ? 'Arabic' : ''; if (f) document.write('<link id="zhf' + f + '" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+' + f + ':wght@500;700&display=swap">'); } catch (e) {}</script>
 <link rel="stylesheet" href="gamelist.css?v=13">
-<link rel="stylesheet" href="home.css?v=5">
+<link rel="stylesheet" href="home.css?v=6">
 </head>
 <body>
 <header>
@@ -150,7 +150,7 @@ if (/^#[a-z]+\/[a-z0-9-]+/.test(location.hash) && !/^#museum\//.test(location.ha
 <script src="art.js?v=25"></script>
 <script src="skins.js?v=30"></script>
 <script src="../shared/atlas-updates.js?v=77"></script>
-<script src="../shared/atlas.js?v=20261203sc2hf1mu"></script>
+<script src="../shared/atlas.js?v=20261203perf1"></script>
 <script src="../shared/atlas-firebase-config.js?v=ac1"></script>
 <script src="../shared/atlas-account.js?v=20261109ac2as1mu"></script>
 <script src="i18n/v.js?v=20261203"></script>
@@ -203,7 +203,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   }, 60);
 };</script>
 <script src="../shared/tapword.js?v=1"></script>
-<script src="lazy.js?v=619"></script>
+<script src="lazy.js?v=620"></script>
 <script src="puzzle-lines.js?v=2"></script>
 <script src="puzzles.js?v=76"></script>
 <script>/* lessons / openings on the 3D table (lessons3d.js, 1.5 MB): only when a lesson list or a lesson opens, or in idle time once a
@@ -221,7 +221,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
     has: function (id) { return IDS.indexOf(id) >= 0 || !!(window.Atlas3D && Atlas3D[id] && Atlas3D[id].lessons); } };
 })();
 </script>
-<script src="missions.js?v=15"></script>
+<script src="missions.js?v=16"></script>
 <script src="stamps.js?v=4"></script>
 <script src="first10.js?v=1"></script>
 <script src="share.js?v=7"></script>
@@ -242,7 +242,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
    after the page, or at once when the museum (or the stamp book's map) is wanted first: AtlasMuseumLoad() → Promise, AtlasMuseumLoad.ready
    once they have run ('atlas-museum'). A page opened straight on the museum (#museum, #map, #tree, #gallery …) loads them up front. */
 (function () {
-  var CSS = ['worldmap.css?v=22', 'museum.css?v=98'], JS = ['worldmap.js?v=46', 'museum.js?v=464'], p = null, now = /^#(museum|map|tree|gallery)\b/.test(location.hash);
+  var CSS = ['worldmap.css?v=22', 'museum.css?v=99'], JS = ['worldmap.js?v=46', 'museum.js?v=464'], p = null, now = /^#(museum|map|tree|gallery)\b/.test(location.hash);
   function css(h) { return new Promise(function (res) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; l.onload = l.onerror = function () { res(); }; document.body.appendChild(l); }); }
   function js(src) { return new Promise(function (res) { var s = document.createElement('script'); s.src = src; s.async = false; s.onload = s.onerror = function () { res(); }; document.body.appendChild(s); }); }
   var L = window.AtlasMuseumLoad = function () { return p || (p = Promise.all(CSS.map(css).concat(JS.map(js))).then(function () { L.ready = true; try { dispatchEvent(new Event('atlas-museum')); } catch (e) {} })); };
@@ -253,19 +253,22 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
 <script src="npc/npc.js?v=59"></script>
 <script src="avtalk.js?v=6"></script>
 <script>/* Page states as classes on <html> (2026-11-21) — html.cov-on: the 3D view / Historia / a sheet / a level sheet is open;
-   html.bv-on: the 3D view; html.rec-on: the records page; html.bv-playing: a game is in play; html.ul-on: the news line is there. The CSS used html:has(#bv.on,…) for these: with a
+   html.bv-on: the 3D view; html.rec-on: the records page; html.bv-playing: a game is in play; html.ul-on: the news line is there; html.mu-exv / html.mu-ov: a museum viewer is in the page / open. The CSS used html:has(#bv.on,…) for these: with a
    :has() on the root every class / hidden change anywhere re-styled the whole page (measured: 20,000 elements on the awards tab).
    (:not(#_) / :not([_]) in those rules only keep the old selectors' specificity.) */
 (function () { var de = document.documentElement, seen = new WeakSet(), mo;
   function sync() { var g = function (i) { return document.getElementById(i); }, bv = g('bv'), ov = g('ov'), hs = g('hist'), rc = g('recOv'), ul = g('updLine'), on = function (e) { return !!e && e.classList.contains('on'); };
     var sheet = false, c = document.body.children; for (var i = 0; i < c.length; i++) if (c[i].classList.contains('lvsheet')) { sheet = true; break; }
     de.classList.toggle('cov-on', on(bv) || on(hs) || on(ov) || sheet); de.classList.toggle('bv-on', on(bv)); de.classList.toggle('rec-on', on(rc)); de.classList.toggle('bv-playing', !!bv && bv.classList.contains('playing')); de.classList.toggle('ul-on', !!ul && !ul.hasAttribute('hidden'));
+    // (2026-12-03) the museum's viewers (.exv a piece, .ptv a painting — children of body): html.mu-exv while a piece viewer is in the page, html.mu-ov while either is open
+    var exv = false, muOn = false; for (var j = 0; j < c.length; j++) { var x = c[j], isE = x.classList.contains('exv'); if (!isE && !x.classList.contains('ptv')) continue; if (isE) exv = true; if (x.classList.contains('on')) muOn = true; if (!seen.has(x)) { seen.add(x); mo.observe(x, { attributes: true, attributeFilter: ['class'] }); } }
+    de.classList.toggle('mu-exv', exv); de.classList.toggle('mu-ov', muOn);
     [bv, ov, hs, rc].forEach(function (e) { if (e && !seen.has(e)) { seen.add(e); mo.observe(e, { attributes: true, attributeFilter: ['class'] }); } });
     if (ul && !seen.has(ul)) { seen.add(ul); mo.observe(ul, { attributes: true, attributeFilter: ['hidden'] }); } }
   mo = new MutationObserver(sync); mo.observe(document.body, { childList: true }); sync(); window.__pgState = sync; })();
 </script>
 <script src="museum/mu-games.js?v=3"></script>
-<script src="app.js?v=551"></script>
+<script src="app.js?v=552"></script>
 <script src="../shared/praline-badge.js?v=9" data-portal defer></script>
 <script>/* (2026-12-02 user: after the phone reloaded the tab — low memory — the home came up broken, 「56 GAMES」 from a day before)
    a page come back old (the browser's own copy of an earlier day) asks the server once for the page and, when its files' ?v differ
