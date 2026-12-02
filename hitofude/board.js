@@ -417,9 +417,10 @@ function create(cv, opts = {}) {
     cleared = true; frozen = true; pre = null;
     // the clear's chord is an arpeggio (sound.js arpTimes): the whole line steps once round the theme's colours on its notes — each
     // note one step on and a flash of the whole line — and lands on the last colour with the top note; then the figure glows.
-    // The chord starts 60 + 90 ms from now (the stroke's notes fade first, sound.js clear)
+    // The chord starts about 0.15 s from now — over the BGM on its next 16th, in its tempo (sound.js prepClear)
+    const lead = opts.sound && opts.sound.prepClear ? opts.sound.prepClear() : .15;
     const n = st.path.length, AT = (opts.sound && opts.sound.arpTimes ? opts.sound.arpTimes() : [0, .1, .2, .3, .4]).map(x => x * 1000);
-    const t0 = now() + 150, top = AT[AT.length - 1], dur = Math.max(top + 120, clamp(n * 34, 420, 900));
+    const t0 = now() + lead * 1000, top = AT[AT.length - 1], dur = Math.max(top + 120, clamp(n * 34, 420, 900));
     const RM = RMQ.matches;
     if (!RM) fx.push({ k: 'sweep', t0, dur: top + 120 });
     fx.push({ k: 'bloom', t0: t0 + top - 60, dur: 900 });
@@ -434,7 +435,7 @@ function create(cv, opts = {}) {
       for (let j = 0; j < m; j++) { const v = ids[Math.round(j * (ids.length - 1) / Math.max(1, m - 1))], [x, y] = X(P.nodes[v]); fx.push({ k: 'spark', x: x + NR * .6, y: y - NR * .6, t0: t0 + top + 300 + j * 95, dur: 620, s: LW * (2.4 + (j % 3) * .5), rot: j * .7 }); }
     }
     setTint(1, T.dark ? .14 : .1); setTimeout(() => { if (cleared) setTint(1, T.dark ? .05 : .04); }, dur + 900);
-    if (opts.sound) setTimeout(() => opts.sound.clear(P.total), 60);
+    if (opts.sound) opts.sound.clear(P.total);
     hap([14, 50, 22, 50, 40]);
     const P0 = P; setTimeout(() => { if (opts.onDone && P === P0 && cleared) opts.onDone(st); }, dur + 650);
     kick();
