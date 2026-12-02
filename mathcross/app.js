@@ -108,7 +108,21 @@ const SFX = (() => {
     n.buffer = b; const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f * 3; bp.Q.value = 2.5; const g = c.createGain(); g.gain.value = vol; n.connect(bp).connect(g).connect(bus); n.start(t0);
     voice(f, { dur: .09, vol: vol * .7, parts: [[1, 1], [2.76, .3]], d });
   }
-  document.addEventListener('visibilitychange', () => { if (C) { if (document.hidden) C.suspend(); else C.resume(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) away = true; if (C) { if (document.hidden) C.suspend(); else C.resume(); } });
+  /* (2026-12-02 ユーザー「ブラウザから別の画面を出して戻した後にサウンドがならなくなる」 — ひとふでと同じ) iPhone Safari can hand back a
+     context that says 'running' but no longer reaches the speakers once the page was hidden or lost focus (another tab, the tab list,
+     the share sheet). Its state can't tell, so the first touch after such an absence builds a fresh context inside the gesture and
+     plays a silent sample to open the output. Once per return. */
+  let away = false;
+  addEventListener('pagehide', () => { away = true; }); addEventListener('blur', () => { away = true; });
+  addEventListener('pageshow', e => { if (e.persisted) away = true; });
+  const wake = () => {
+    if (!away || !C || document.hidden || !S.set.snd) return; away = false;
+    const old = C; C = null; bus = null; try { if (old.state !== 'closed') old.close(); } catch (e) {}
+    const c = ac(); if (!c) return;
+    try { const b = c.createBuffer(1, 1, c.sampleRate), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } catch (e) {}
+  };
+  addEventListener('pointerdown', wake, true); addEventListener('touchend', wake, true); addEventListener('keydown', wake, true);
   const BELL = [[1, 1], [2.01, .35], [3.98, .12], [5.4, .05]];
   return {
     tap: () => knock(700, .035),

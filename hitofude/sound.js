@@ -82,6 +82,7 @@ function rebuild() {
   const old = ctx; ctx = null; out = wet = bus = null;
   try { if (old && old.state !== 'closed') old.close(); } catch (e) {}
   init(); if (ctx && ctx.resume) ctx.resume().catch(() => {}); stale = false;
+  try { const b = ctx.createBuffer(1, 1, ctx.sampleRate), src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start(0); } catch (e) {}
   setTimeout(() => { rebuilding = false; }, 300);
 }
 function revive(inGesture) {
@@ -92,14 +93,21 @@ function revive(inGesture) {
   Promise.resolve(p).catch(() => { if (inGesture && ctx === c) rebuild(); });
   if (inGesture) setTimeout(() => { if (ctx === c && c.state !== 'running' && !document.hidden && on) rebuild(); }, 400);
 }
-document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) { try { ctx.suspend(); } catch (e) {} } else revive(false); });
-addEventListener('pageshow', () => revive(false));
+/* (2026-12-02 ユーザー「ブラウザから別の画面を出して戻した後にサウンドがならなくなる」) iPhone Safari can hand back a context that says
+   'running' but is cut off from the speakers once the page has been hidden or has lost focus (another tab, the tab list, the share
+   sheet). Its state can't tell, so after any such absence the next touch builds a fresh context inside the gesture (with a silent
+   sample to open the output) — cheap, and only once per return. */
+let away = false;
+document.addEventListener('visibilitychange', () => { if (document.hidden) { away = true; if (ctx) { try { ctx.suspend(); } catch (e) {} } } else revive(false); });
+addEventListener('pagehide', () => { away = true; });
+addEventListener('blur', () => { away = true; });
+addEventListener('pageshow', e => { if (e.persisted) away = true; revive(false); });
 addEventListener('focus', () => revive(false));
 // every voice goes through a bus (to the output and the room); the clear fades the bus out first, so no note of the stroke is still
 // ringing when its chord comes (2026-12-02 ユーザー「最後の余韻が不協和っぽく耳に残る」)
 function newBus() { bus = ctx.createGain(); bus.gain.value = 1; bus.connect(out); bus.connect(wet); }
 function hush(sec) { if (!bus) return; const b = bus, t = ctx.currentTime; b.gain.cancelScheduledValues(t); b.gain.setValueAtTime(b.gain.value, t); b.gain.linearRampToValueAtTime(0, t + sec); setTimeout(() => { try { b.disconnect(); } catch (e) {} }, sec * 1000 + 200); newBus(); }
-function unlock() { if (ctx && (stale || ctx.state !== 'running') && on) { revive(true); return; } const c = init(); if (c && c.state !== 'running' && !document.hidden) c.resume(); }
+function unlock() { if (ctx && away && on && !document.hidden) { away = false; rebuild(); return; } if (ctx && (stale || ctx.state !== 'running') && on) { revive(true); return; } const c = init(); if (c && c.state !== 'running' && !document.hidden) c.resume(); }
 const midi = m => 440 * Math.pow(2, (m - 69) / 12);
 // one mallet strike
 function mallet(f, t, o = {}) {
