@@ -23,15 +23,19 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
   await p.goto(base + 'hitofude/', { waitUntil: 'networkidle' }); await p.waitForTimeout(700);
   const scr = () => p.evaluate(() => document.body.dataset.screen), wait = ms => p.waitForTimeout(ms);
   const back = async () => { await p.evaluate(() => history.back()); await wait(450); };
+  // (2026-12-03) the home opens on today's puzzle now (#4542): the stages tab first, then LEVEL 1 (a phone shows one group of levels)
+  const lv0 = async () => { await p.evaluate(() => { const b = document.querySelector('#tabs button[data-t="stages"]'); if (b && !b.classList.contains('on')) b.click(); }); await wait(350);
+    await p.evaluate(() => { const e = document.querySelector('#lvGrid .lv[data-l="0"]'); if (e && !e.getBoundingClientRect().height) { const c = [...document.querySelectorAll('[data-sg], .sgc button, .sgchips button')].find(x => /^0$|^b|^basic|きほん/.test(x.dataset.sg || x.dataset.g || x.textContent.trim())); if (c) c.click(); } }); await wait(300);
+    await p.tap('#lvGrid .lv[data-l="0"]'); };
   // 1
-  await p.tap('#lvGrid .lv[data-l="0"]'); await wait(400); ok(await scr() === 'level', '1 the level opens');
+  await lv0(); await wait(400); ok(await scr() === 'level', '1 the level opens');
   await p.tap('#stGrid .stt[data-s="1"]'); await wait(600); ok(await scr() === 'play', '1 the stage opens');
   await back(); ok(await scr() === 'level', '1 back → the level'); await back(); ok(await scr() === 'home', '1 back → home');
   // 2
   await p.tap('#tabs button[data-t="daily"]'); await wait(300); await p.tap('#dailyP .dcard[data-k="e"]'); await wait(600); ok(await scr() === 'play', '2 today’s puzzle'); await back(); ok(await scr() === 'home', '2 back → home');
   // 3
   await p.tap('#tabs button[data-t="stages"]'); await wait(300);
-  await p.tap('#lvGrid .lv[data-l="0"]'); await wait(400);
+  await lv0(); await wait(400);
   await p.tap('#stGrid .stt[data-s="1"]'); await wait(700);
   const two = await p.evaluate(() => { const B = HitoApp.board, P = B.puzzle, r = HitofudeEngine.solve(P), pts = [B.localXY(r.start)].concat(r.path.slice(0, 2).map(m => B.localXY(m.to)));
     B.synth('down', pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) for (let k = 1; k <= 4; k++) B.synth('move', pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k / 4, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k / 4); B.synth('up'); return B.state.path.length; });
@@ -54,7 +58,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
   await p.tap('#btnSet'); await wait(400); ok(await p.evaluate(() => !document.getElementById('mw').hidden), '5 settings open');
   await back(); ok(await p.evaluate(() => document.getElementById('mw').hidden), '5 back closes the dialog'); ok(await scr() === 'home', '5 …and the screen stays');
   // 6 the edge swipe
-  await p.tap('#lvGrid .lv[data-l="0"]'); await wait(400);
+  await lv0(); await wait(400);
   await p.tap('#stGrid .stt[data-s="0"]'); await wait(700);
   await touch('touchStart', 4, 420); for (let x = 20; x <= 60; x += 20) { await touch('touchMove', x, 422); await wait(16); } await touch('touchEnd', 0, 0); await wait(500);
   ok(await scr() === 'play', '6 a short swipe springs back');
