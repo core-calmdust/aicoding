@@ -361,8 +361,8 @@
       let g, y0;
       if (drop) {   // from the stand
         const h = hand[who].find(h => h.t === from - 80);
-        g = h ? h.g : mk((c ? 16 : 0) + from - 80);
-        if (h) { hand[who].splice(hand[who].indexOf(h), 1); if (h.badge) { board.remove(h.badge); } if (P.hand[c * 8 + h.t]) { const ng = mk((c ? 16 : 0) + h.t); ng.scale.setScalar(HS()); ng.position.copy(h.g.position); ng.position.y = KH; board.add(ng); hand[who].push({ t: h.t, g: ng, badge: null }); } }
+        g = h ? h.g : mk((c ? 16 : 0) + from - 80); g.visible = true;   // (詰将棋 on phones hides the hand pieces — the chips show them — so the one dropped must be shown again, 2026-12-02)
+        if (h) { hand[who].splice(hand[who].indexOf(h), 1); if (h.badge) { board.remove(h.badge); } if (P.hand[c * 8 + h.t]) { const ng = mk((c ? 16 : 0) + h.t); ng.scale.setScalar(HS()); ng.position.copy(h.g.position); ng.position.y = KH; if (PZ && tall) ng.visible = false; board.add(ng); hand[who].push({ t: h.t, g: ng, badge: null }); } }
         else { const [sx, sz] = slotXZ(who, from - 80); g.position.set(sx, KH, sz); board.add(g); }
         y0 = g.position.y;
       } else { g = pcs[from]; delete pcs[from]; y0 = g.position.y; }
