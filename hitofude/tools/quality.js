@@ -14,8 +14,8 @@
    The ★3 target time (2026-12-02 ユーザー「序盤の問題が☆を取りやすすぎる」): a model of a first-time player — the time to look at
    the figure and find a start, to trace each line (its length on a phone board), and to think at every fork (longer where a fork
    holds a trap) — run for a population of players (speed, thinking, insight); the target is set so that about a third of first
-   tries earn ★3 (no hint, no dead end, within the time). A bot that traces the shortest way with the base thinking time at every
-   fork must make it (checked). */
+   tries earn ★3 (no hint, no dead end, within the time), plus a reading allowance since the clock runs from the opening (readTime,
+   2026-12-02). A bot that traces the shortest way with the base thinking time at every fork must make it (checked). */
 'use strict';
 const H = require('../engine.js');
 
@@ -220,6 +220,15 @@ const TM = { look0: 1.6, lookE: .11, find2: .9, find0: .4, read: 1.2, settle: .1
 // the target: the time under which this share of the population's clean runs (no dead end, no hint) fall — about the
 // median focused player makes it on a clean first run, and almost anyone on the second try (the way known)
 const SHARE = .6;
+// The clock runs from the moment the puzzle opens (2026-12-02 ユーザー「ライン、時間計測は問題を開いた時からにして良い」; before, it
+// started with the first stroke). The model's time already holds the look at the figure, but the old clock never saw it, so a
+// player's ★3 was the target against their time minus their look. To keep ★3 as reachable as before, the target gets a reading
+// allowance: the screen coming in (UI 0.5 s) plus the look of a player who sits at the ★3 line — one σ slower at thinking than
+// the population's median (TH_READ = e^(0.1+0.45) ≈ 1.73): (1.6 s + 0.11 s a line + 0.9 s to find the start with two odd points,
+// 0.4 s without, + 1.2 s per unit of rules) × 1.73 — so it grows with the figure's size and its rules. With it the share of
+// first tries that earn ★3 stays where it was under the old clock (reach0 → reach, tools/retime.js).
+const UI = .5, TH_READ = Math.exp(.1 + .45);
+function readTime(P, a) { return UI + (TM.look0 + TM.lookE * a.E + (a.odd === 2 ? TM.find2 : TM.find0) + ruleLoad(P) * TM.read) * TH_READ; }
 function ruleLoad(P) { const R = P.rules; return (R.oneway ? .5 : 0) + (R.col ? .9 : 0) + (R.dbl ? .3 : 0) + (R.ord ? .7 : 0) + (R.gate ? .6 : 0) + (R.str ? .6 : 0) + (R.warp ? .6 : 0) + (R.mir ? .8 : 0) + (R.two ? .6 : 0) + (R.hid ? .5 : 0); }
 function botTime(P, a) {
   // the bot: every line at full speed, the base thinking at every fork, the look at the start (no wrong turns)
@@ -234,7 +243,7 @@ function timeModel(P, a, walks, bs, R) {
   const gauss = () => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
   for (let i = 0; i < NPL; i++) {
     const sp = Math.exp(gauss() * .3 - .05), th = Math.exp(gauss() * .45 + .1), ins = Math.min(.97, Math.max(.35, .72 + gauss() * .14));
-    const w = walks[i % walks.length]; let t = (TM.look0 + TM.lookE * a.E + (a.odd === 2 ? TM.find2 : TM.find0) + rl * TM.read) * th, dead = false;
+    const w = walks[i % walks.length]; const look = (TM.look0 + TM.lookE * a.E + (a.odd === 2 ? TM.find2 : TM.find0) + rl * TM.read) * th; let t = look, dead = false;
     // a wrong start (two odd points and the player doesn't see it)
     if (a.odd === 2 && a.cand < a.allPts && R() > ins + .1) dead = true;
     for (const s of w.steps) {
@@ -244,18 +253,21 @@ function timeModel(P, a, walks, bs, R) {
         if (s.bad) { t += (TM.trap + TM.trapEach * s.bad) * th; const pWrong = (1 - ins) * s.bad / s.n; if (R() < pWrong) dead = true; }
       }
     }
-    times.push({ t, dead }); if (!dead) clean++;
+    times.push({ t, dead, look }); if (!dead) clean++;
   }
   const cleanT = times.filter(x => !x.dead).map(x => x.t).sort((x, y) => x - y), allT = times.map(x => x.t).sort((x, y) => x - y);
   const pClean = clean / NPL;
   const pick = (L, p) => L[Math.min(L.length - 1, Math.floor(p * L.length))];
   let target = pick(cleanT.length ? cleanT : allT, SHARE);
   target = Math.max(target, bot * 1.05);
-  const par = roundPar(target);
-  // reach: share of the population with a clean run within the target (first try); clean: share of clean runs within it
-  const within = cleanT.filter(x => x <= par / 10).length;
+  const read = readTime(P, a), par = roundPar(target + read);
+  // reach: share of the population with a clean run within the target (first try; the clock from the opening, so the
+  // whole modelled time plus the screen coming in); clean: share of clean runs within it
+  const within = cleanT.filter(x => x + UI <= par / 10).length;
   const reach = within / NPL, inClean = cleanT.length ? within / cleanT.length : 0;
-  return { bot: +bot.toFixed(2), par, pClean: +pClean.toFixed(2), reach: +reach.toFixed(2), inClean: +inClean.toFixed(2), med: +pick(allT, .5).toFixed(2) };
+  // the same under the clock before (from the first stroke, so without the look) and the target before (no allowance)
+  const reach0 = times.filter(x => !x.dead && x.t - x.look <= roundPar(target) / 10).length / NPL;
+  return { bot: +bot.toFixed(2), par, read: +read.toFixed(2), reach0: +reach0.toFixed(2), pClean: +pClean.toFixed(2), reach: +reach.toFixed(2), inClean: +inClean.toFixed(2), med: +pick(allT, .5).toFixed(2) };
 }
 // the time attack's limit (variants 'time'): above the ★3 target so the countdown presses but a clean run that misses ★3 still
 // finishes — 1.25 × the target (or 2.1 × the bot) + 2 s, whole seconds
@@ -293,4 +305,4 @@ function spreadAlike(seq, lim = .5, win = 8) {
   return left;
 }
 
-module.exports = { spreadAlike, geomOk, tooClose, over, grazeFree, analyze, likeness, raster, canon, boardScale, edgeLen, timeModel, timeLimit, roundPar, symmetry, TM, BOT, SHARE, botTime };
+module.exports = { UI, readTime, spreadAlike, geomOk, tooClose, over, grazeFree, analyze, likeness, raster, canon, boardScale, edgeLen, timeModel, timeLimit, roundPar, symmetry, TM, BOT, SHARE, botTime };

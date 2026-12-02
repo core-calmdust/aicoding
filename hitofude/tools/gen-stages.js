@@ -7,7 +7,8 @@
    with small dips (a saw-tooth: every few stages a harder one, then a breather).
    node hitofude/tools/gen-stages.js            — analyse every level (2 workers, cached in /tmp/hito-gen) and write stages.json
    node hitofude/tools/gen-stages.js --pick     — only the choice and the order from the cache
-   node hitofude/tools/gen-stages.js --level N  — (worker) the candidates of one level */
+   node hitofude/tools/gen-stages.js --level N  — (worker) the candidates of one level
+   node hitofude/tools/gen-stages.js --pace 1,2,3 — rework the early levels in place: meatier stages every five (see pace()) */
 const fs = require('fs'), path = require('path'), cp = require('child_process');
 const H = require('../engine.js'), SH = require('./shapes.js'), MO = require('./motifs.js'), Q = require('./quality.js'), { build, check } = require('./shapelib.js');
 const CACHE = process.env.HITO_CACHE || '/tmp/hito-gen';
@@ -163,10 +164,92 @@ function pick() {
   console.log('stages.json:', out.levels.reduce((s, l) => s + l.s.length, 0), 'stages,', (fs.statSync(path.join(__dirname, '..', 'stages.json')).size / 1024).toFixed(1), 'KB');
 }
 
+// ---------------------------------------------------------------- the early levels' pace (2026-12-02 ユーザー「ひとふでの序盤の
+// 問題集が簡単すぎる問題のオンパレードなのでもう少し難易度の振れ幅が欲しい」)
+// LEVEL 1–3 of stages.json are reworked in place: the opening teaching stages stay where they are, the easiest of the rest (never a
+// hand-made figure) give way to new, meatier figures made with the next level's generator settings (and pictures of that size),
+// and the level is ordered in blocks of five — four that climb gently (the third a small step up) and a meaty one at the fifth,
+// the meaty ones climbing too. Every new figure passes the quality floor (`floor`, above the level's own), the geometry checks,
+// has forks with traps (one in four walks at least), is alike to nothing in this level or the ones around it and is not already in the game.
+//   node hitofude/tools/gen-stages.js --pace 1,2,3      (then node hitofude/tools/retime.js --write for the ★3 targets)
+const PACE = [
+  { keep: 6, drop: 20, thr: .5, cfgs: [{ w: 3, h: 4, len: [6, 10] }, { w: 4, h: 4, len: [7, 10], maxX: 1 }, { w: 4, h: 3, len: [6, 9] }], D: [1.2, 3.6], E: [6, 10], floor: 40, cap: 6 },
+  { keep: 0, drop: 12, thr: .7, cfgs: LEVELS[2].cfgs, D: [2.0, 4.2], E: [8, 13], floor: 45, cap: 8 },
+  { keep: 0, drop: 10, thr: .7, cfgs: LEVELS[3].cfgs, D: [2.8, 5.0], E: [10, 15], floor: 50, cap: 9.5 },
+];
+function pace(only) {
+  const file = path.join(__dirname, '..', 'stages.json'), S = JSON.parse(fs.readFileSync(file));
+  const an = J => { const P = H.parse(J); return { J, a: Q.analyze(P, { motif: !!J.t, seed: 17 }), R: Q.raster(P), D: H.metrics(P).D }; };
+  const used = new Set(); S.levels.forEach(L => L.s.forEach(J => used.add(Q.canon(J))));
+  let pool = null;
+  only.forEach(li => {
+    const C = PACE[li], L = S.levels[li], n = L.s.length, t0 = Date.now();
+    const cur = L.s.map(J => { const J0 = Object.assign({}, J); delete J0.d; delete J0.tm; delete J0.q; return Object.assign(an(J0), { old: J }); });
+    // the stages that give way: the easiest after the opening ones (never a hand-made figure)
+    const drop = new Set(cur.map((c, i) => ({ c, i })).filter(x => x.i >= C.keep && !x.c.J.t).sort((a, b) => a.c.a.diff - b.c.a.diff || a.c.a.score - b.c.a.score).slice(0, C.drop).map(x => x.c));
+    const kept = cur.filter(c => !drop.has(c));
+    const near = [li - 1, li + 1].filter(k => S.levels[k]).flatMap(k => S.levels[k].s.map(J => Q.raster(H.parse(J))));
+    const thr = kept.map(c => c.a.diff).sort((a, b) => a - b)[Math.floor(kept.length * C.thr)];   // new ones at least this hard (a share of what stays)
+    // candidates: generated with the next level's settings, and pictures (motifs and their richer versions) of that size
+    const cand = [], seen = new Set();
+    const push = (J, src) => {
+      const k = Q.canon(J); if (used.has(k) || seen.has(k)) return; seen.add(k);
+      const P = H.parse(J); if (P.total < C.E[0] || P.total > C.E[1] || !Q.geomOk(P, !!J.t) || !H.solve(P, { budget: 300000 })) return;
+      const c = an(J); c.src = src;
+      if (!c.a.ok || c.a.mdPx < 44 || c.a.score < C.floor || c.a.pClean < .2 || c.a.trapSteps < .25 || c.a.diff < thr || c.a.diff > C.cap) return;
+      cand.push(c);
+    };
+    pool = pool || motifPool();
+    pool.forEach(m => push(JSON.parse(JSON.stringify(m.J)), m.base ? 'motif' : 'rich'));
+    for (let t = 0; t < 6000 && cand.length < C.drop * 6; t++) {
+      const sym = t % 4 === 3 ? 'r' : 'm', cfg = Object.assign({ sym }, C.cfgs[t % C.cfgs.length], { D: C.D });
+      const P = H.generate(777000 + li * 100000 + t, cfg, 60); if (!P) continue;
+      let J = H.pack(P); if (t % 3 === 2 && sym === 'm') J = transpose(J);
+      push(J, 'gen');
+    }
+    // choose across the candidates' difficulty (five slices, the best of each), nothing alike to what stays or what is near
+    const chosen = [], alike = c => kept.concat(chosen).some(x => Q.likeness(c.R, x.R) >= .75) || near.some(r => Q.likeness(c.R, r) >= .85);
+    const byD = cand.slice().sort((a, b) => a.a.diff - b.a.diff), per = Math.ceil(C.drop / 5);
+    for (let s = 0; s < 5; s++) { const sl = byD.slice(Math.floor(s * byD.length / 5), Math.floor((s + 1) * byD.length / 5)).sort((a, b) => b.a.score - a.a.score); let k = 0; for (const c of sl) { if (k >= per || chosen.length >= C.drop) break; if (!alike(c)) { chosen.push(c); k++; } } }
+    byD.slice().sort((a, b) => b.a.score - a.a.score).forEach(c => { if (chosen.length < C.drop && !chosen.includes(c) && !alike(c)) chosen.push(c); });
+    if (chosen.length < C.drop) throw new Error(`LEVEL ${li + 1}: only ${chosen.length} new figures of ${cand.length} candidates`);
+    chosen.forEach(c => used.add(Q.canon(c.J)));
+    if (process.env.HITO_DEBUG) console.log(`  thr ${thr} · candidates ${byD.map(c => c.a.diff.toFixed(1)).join(' ')}\n  chosen ${chosen.map(c => c.a.diff.toFixed(1) + '/' + c.a.score + '/E' + c.a.E).join(' ')}`);
+    // the order: the opening stays; then blocks of five, the fifth a meaty one (the hardest of the level, climbing)
+    const fixed = cur.slice(0, C.keep), rest = kept.slice(C.keep).concat(chosen);
+    const slots = []; for (let i = C.keep; i < n; i++) slots.push(i % 5 === 4 ? 'M' : 'b');
+    const nM = slots.filter(x => x === 'M').length, sorted = rest.slice().sort((a, b) => a.a.diff - b.a.diff);
+    // the meaty ones climb from the level's upper 40 % to its hardest: for each, the one nearest its share of the level
+    const meaty = [], left0 = sorted.slice();
+    for (let k = nM - 1; k >= 0; k--) { const want = sorted[Math.round((.62 + .38 * k / (nM - 1)) * (sorted.length - 1))].a.diff;
+      let bj = 0; left0.forEach((c, j) => { if (Math.abs(c.a.diff - want) < Math.abs(left0[bj].a.diff - want)) bj = j; }); meaty.unshift(left0.splice(bj, 1)[0]); }
+    meaty.sort((a, b) => a.a.diff - b.a.diff);
+    const base = left0;
+    // the base climbs with a small saw (the third of a block a step up, the fourth eases off); a level opens on its two easiest
+    const SAWB = [-.25, 0, .7, .15], bpos = []; slots.forEach((x, k) => { if (x === 'b') bpos.push((C.keep + k) % 5); });
+    const tq = bpos.map((b, i) => ({ i, q: !C.keep && i < 2 ? i - 2 : i / (bpos.length - 1) + SAWB[b] * .1 })).sort((a, b) => a.q - b.q);
+    const bseq = new Array(base.length); tq.forEach((x, r) => { bseq[x.i] = base[r]; });
+    let bi = 0, mi = 0; const seq = fixed.slice(); slots.forEach(x => seq.push(x === 'M' ? meaty[mi++] : bseq[bi++]));
+    // nothing alike within two places: swap with one of the same kind (base / meaty) close by
+    const kind = i => i < C.keep ? 'f' : slots[i - C.keep];
+    const al = (i, j) => j >= 0 && j < n && Q.likeness(seq[i].R, seq[j].R) >= .5;
+    const clash = i => [-2, -1, 1, 2].some(d => al(i, i + d));
+    for (let pass = 0; pass < 6; pass++) for (let i = C.keep; i < n; i++) { if (!clash(i)) continue;
+      for (let d = 1; d <= 8; d++) { let done = false; for (const j of [i + d, i - d]) { if (j < C.keep || j >= n || kind(j) !== kind(i)) continue; [seq[i], seq[j]] = [seq[j], seq[i]];
+        if (!clash(i) && !clash(j) && ![-2, -1, 1, 2].some(e => (i + e >= 0 && i + e < n && clash(i + e)) || (j + e >= 0 && j + e < n && clash(j + e)))) { done = true; break; } [seq[i], seq[j]] = [seq[j], seq[i]]; } if (done) break; } }
+    let left = 0; for (let i = 0; i < n; i++) if (al(i, i + 1) || al(i, i + 2)) left++;
+    L.s = seq.map(c => c.old || Object.assign({}, c.J, { d: c.D, tm: c.a.par, q: c.a.score }));
+    console.log(`LEVEL ${li + 1}: ${cand.length} candidates, ${chosen.length} new (${chosen.filter(c => c.src !== 'gen').length} pictures) for the easiest ${drop.size} · meaty ${meaty.map(c => c.a.diff.toFixed(1)).join(' ')} · ${left} alike left · ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+    console.log('  diff ' + seq.map(c => c.a.diff.toFixed(1)).join(' '));
+  });
+  fs.writeFileSync(file, JSON.stringify(S));
+}
+
 // ---------------------------------------------------------------- main
 const args = process.argv.slice(2);
 if (args.includes('--level')) workLevel(+args[args.indexOf('--level') + 1]);
 else if (args.includes('--pick')) pick();
+else if (args.includes('--pace')) pace(args[args.indexOf('--pace') + 1].split(',').map(x => +x - 1));
 else {
   const only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',').map(Number) : LEVELS.map((_, i) => i);
   const todo = only.slice().sort((a, b) => (LEVELS[b].cfgs[0].len[1]) - (LEVELS[a].cfgs[0].len[1]));   // big ones first
