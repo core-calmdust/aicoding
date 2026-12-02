@@ -20,10 +20,17 @@ async function versioned(req) {
   }
   return r;
 }
+// (2026-12-02 user: after the phone reloaded the tab — low memory — the home came up broken, showing 「56 GAMES」 from a day before:
+//  a page that old, with the files of today, does not fit together.) A reloaded / restored tab may ask for the page "from the cache
+//  if there"; the browser's own copy can then be far older than its 10 minutes. So the page is taken from the network only when fresh:
+//  the navigation preload when its Date is recent, else a fetch that asks the server again (no-cache: a 304 when unchanged)
+const FRESH_MS = 15 * 60 * 1000;
+const fresh = r => { const d = Date.parse(r.headers.get('date') || ''); return !d || Date.now() - d < FRESH_MS; };
 async function page(e) {
   const req = e.request;
   try {
-    const r = (await e.preloadResponse) || await fetch(req);
+    let r = await Promise.resolve(e.preloadResponse).catch(() => null);
+    if (!r || !r.ok || !fresh(r)) r = await fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' });
     if (r.ok && r.type === 'basic') { const cl = r.clone(); cache().then(c => c.put(self.registration.scope, cl)).catch(() => {}); }
     return r;
   } catch (e) {
