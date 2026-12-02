@@ -519,6 +519,6 @@ function openZukan() {
 
 const ownedN = () => owned().length, bookN = () => RO.filter(d => d.r < 5).length;
 return { openGacha, openZukan, ownedN, bookN, migNote, openSkinGacha, openSkinPicker, applySkin, wallet, earn, addScore, dailyScore, puzzleScore, recordSolve, streakInfo, dayTier, monthMedals, monthScore, catalog, syncAch, announce, pending, claim, coinFly, bumpCoins,
-  profileHtml, wireProfile, coinPill, freeTen, loadMyRank, checkMonthAwards, nearHtml, wireNear, openAch, openTitles, openGacha, openZukan, loginCheck, welcomeGift, badge, COIN, fmtN, iconSvg, iconFromNum, iconNum, myIcon, refreshDots, titleNow, GACHA_COST };
+  profileHtml, wireProfile, pushMonth, coinPill, freeTen, loadMyRank, checkMonthAwards, nearHtml, wireNear, openAch, openTitles, openGacha, openZukan, loginCheck, welcomeGift, badge, COIN, fmtN, iconSvg, iconFromNum, iconNum, myIcon, refreshDots, titleNow, GACHA_COST };
 };
 })();

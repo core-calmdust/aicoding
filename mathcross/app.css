@@ -1472,3 +1472,17 @@ html[data-skin=night] .logo b{background-image:linear-gradient(90deg,#a9b3ff,#c3
   #stageCard .chb.art .cp{grid-column:2;grid-row:3;width:auto;margin:0;height:5px}
   #stageCard .chb.art:hover{transform:translateY(-1px);box-shadow:0 8px 16px -12px rgba(70,52,20,.35)}
 }
+/* Google連携 (2026-12-03): a card in settings and on the phone's マイページ, the same white Google button as まいにち数独 */
+.syncbox{margin:14px 0 4px;padding:14px 16px;border-radius:16px;background:var(--card2);border:1.5px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.syncbox .sbh{display:flex;align-items:center;gap:8px;font-size:15px}
+.syncbox .sbh svg{width:20px;height:20px;flex:none}
+.syncbox .sbh b{font-weight:900}
+.syncbox .sbon{margin-inline-start:auto;font-size:12px;font-weight:800;color:#fff;background:var(--ok);border-radius:99px;padding:2px 10px}
+.syncbox .note{margin:0;font-size:13px;line-height:1.6;color:var(--ink2)}
+.syncbox .sbtns{display:flex;gap:10px;flex-wrap:wrap}
+.syncbox .sbtns .btn{flex:1}
+.gbtn{background:#fff!important;color:#3c4043!important;border:1.5px solid #dadce0!important;box-shadow:0 2px 0 #dadce0,0 4px 12px rgba(0,0,0,.08)!important;font-weight:700;font-family:Roboto,Arial,var(--font);width:100%}
+.gbtn svg{width:20px;height:20px}
+.gbtn:active{transform:translateY(1px);box-shadow:0 1px 0 #dadce0!important}
+html[data-skin=night] .gbtn{border-color:#fff!important;box-shadow:0 2px 0 rgba(0,0,0,.35)!important}
+#meCard .syncbox{margin:14px 0 0}
