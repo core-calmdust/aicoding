@@ -132,9 +132,11 @@
     return canvasTex(key, w, h, (g) => { paintPx(g.canvas, 'wood', { seed: key.length * 31 + key.charCodeAt(0), A: hex(base), B: hex(dark), ringF: 9 * grain }); });
   }
   // flat-sawn tabletop: a log cut by a plane gives cathedral arches; sharp latewood lines, fibre streaks, pores
-  function woodTop(key, base, dark, W = 2048, H = 2048) {
+  // (2026-12-02, memory) phones: half the size like the other procedural textures (texScale) — 2048² was 16 MB of canvas, 16 MB of
+  // pixels while drawing and, as the page's floor (floorImage), 16 MB more as the decoded background; the fibres keep their look (ys)
+  function woodTop(key, base, dark, W = Math.round(2048 * texScale()), H = W) {
     return canvasTex(key, W, H, (g) => {
-      const N = makeNoise(77), A = hex(base), B = hex(dark), img = g.createImageData(W, H), d = img.data;
+      const N = makeNoise(77), A = hex(base), B = hex(dark), img = g.createImageData(W, H), d = img.data, ys = 2048 / H;
       const freq = 26;
       for (let y = 0; y < H; y++) {
         const v = y / H - .5;
@@ -146,9 +148,9 @@
           const r = Math.abs(v) * .35 + cath * .65 + wob;
           const f = (r * freq) % 1;
           const late = Math.exp(-Math.pow((f - .78) / .07, 2)) + .35 * Math.exp(-Math.pow((f - .78) / .2, 2));   // soft latewood band
-          const fibre = N(u * 5, y * .55, 2), fine = N(u * 40, y * 2.2, 1);
+          const fibre = N(u * 5, y * ys * .55, 2), fine = N(u * 40, y * ys * 2.2, 1);
           let t = .2 + late * .42 + (fibre - .5) * .32 + (fine - .5) * .12 + (N(u * 1.5, v * 1.5, 2) - .5) * .22;
-          if (late > .4 && N(u * 300, y * 1.4, 1) > .78) t += .14;                   // open pores in the latewood
+          if (late > .4 && N(u * 300, y * ys * 1.4, 1) > .78) t += .14;                   // open pores in the latewood
           t = Math.max(0, Math.min(1, t));
           const i = (y * W + x) * 4;
           d[i] = A[0] + (B[0] - A[0]) * t; d[i + 1] = A[1] + (B[1] - A[1]) * t; d[i + 2] = A[2] + (B[2] - A[2]) * t; d[i + 3] = 255;
