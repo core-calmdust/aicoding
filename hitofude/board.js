@@ -116,7 +116,7 @@ function sprites() {
   };
   return SPR;
 }
-const RMQ = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+const RMQ = { matches: false };   // effects follow the game's own settings, never the OS reduced-motion flag (claude/game-conventions.md)
 
 function create(cv, opts = {}) {
   const ctx0 = cv.getContext('2d', { desynchronized: true, alpha: true }) || cv.getContext('2d');

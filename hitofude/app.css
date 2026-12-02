@@ -405,7 +405,6 @@ body[data-theme=night] .segs button.on{color:#0d1017}
 }
 /* the progress light behind the board (board.js setTint): the colour of the ink's journey, brighter as the figure fills */
 .hf-tint{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .7s ease;will-change:opacity}
-@media (prefers-reduced-motion:reduce){.hf-tint{transition:none}}
 
 /* ---- LEVEL complete (in the clear card) and the intermission into a new LEVEL (app.js lvDoneRun / levelIntro) */
 .clv{margin:6px auto 4px;max-width:300px}
@@ -449,7 +448,6 @@ body[data-theme=night] .lvxbg{background:color-mix(in srgb,var(--j1) 8%,#0d1017)
 @keyframes lvxf{to{opacity:1}}
 @keyframes lvxu{to{opacity:1;transform:none}}
 @media (max-height:520px){.clv{max-width:none}.clvg{grid-template-columns:repeat(10,1fr);gap:3px;padding:5px}.lvxn{font-size:clamp(64px,22vmin,120px)}.lvxrule{margin-top:8px;padding:8px 12px}}
-@media (prefers-reduced-motion:reduce){.lvx *,.clvg span{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}}
 
 /* ---- achievements (2026-12-01 fix: the bar shared its class with the play bar — now .abar; locked medals grey; claims) */
 .medal.lock{background:radial-gradient(circle at 35% 30%,#fbfbfb,#d9dcdf);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--mc) 55%,transparent),inset 0 -3px 0 rgba(0,0,0,.06);color:#a4abb3;filter:none}
@@ -977,7 +975,6 @@ body[data-theme=night] .hfr-nav button.go,body[data-theme=night] .hfr-fin button
 .hfr .hfr-board.in{animation-name:hfrInB}
 @keyframes hfrIn{0%{opacity:0;transform:translateX(var(--dx,18px))}100%{opacity:1;transform:none}}
 @keyframes hfrInB{0%{opacity:0;transform:scale(.96)}100%{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.hfr *,.hfr *::after{animation-duration:.01s!important;animation-iteration-count:1!important;animation-delay:0s!important;transition:none!important}.hfr-hero .ink,.hfr-hero .gl{stroke-dashoffset:0}}
 /* phones and narrow windows: one column — the words (a fixed height), the stage, the task, the buttons */
 @media (max-width:760px){
   .rw{padding:8px}

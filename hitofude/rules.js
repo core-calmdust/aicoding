@@ -191,7 +191,6 @@ const PAGES = [
 const STORE = 'aicoding-hitofude-rules';
 const done = () => { try { return JSON.parse(localStorage.getItem(STORE) || '{}'); } catch (e) { return {}; } };
 const mark = id => { const d = done(); if (d[id]) return; d[id] = 1; try { localStorage.setItem(STORE, JSON.stringify(d)); } catch (e) {} };
-const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* ---------------------------------------------------------- the view (2026-12-02 ユーザー「ルールコースが現在ポータル他のテンプレに沿って作って
@@ -270,7 +269,7 @@ function render() {
     startBoard(P, my, !!d[P.id]);
   }
   // the page comes in from the side it is heading to (the dialog itself stays)
-  if (!RM()) [R.head, R.tk, R.board].forEach(el => { el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); });
+  [R.head, R.tk, R.board].forEach(el => { el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); });
   fitText();
 }
 function go(i) { if (i < 0 || i >= PAGES.length || i === page) return; dir = Math.sign(i - page) * (document.documentElement.lang === 'ar' ? -1 : 1); page = i; render(); }
