@@ -598,7 +598,7 @@ function playTA(ta) { play({ key: 'ta', mode: 'ta', ta, P: ta.list[ta.i], title:
 /* the play area (2026-12-02 「画面に占めるゲーム画面の大きさ」): on PC the stage bar, the board and the tools / keypad panel are one
    block sized from both the window's width and height. gameLayout() finds the room (LAY.aw × LAY.ah for the board, --sw for the
    panel); the Game's fitBoard() then sizes the board's cells from that room (min of the width and height fits) with a cap that
-   grows with the screen (88–132 px, so a small board does not get giant cells), and writes the board's real size to --bw / --bh:
+   is lifted (2026-12-02: small boards grow too; the digits, signs and borders are in proportion to the cell), and writes the board's real size to --bw / --bh:
    the bar spans the board's width right above it, the panel is exactly as tall as the board and its keys grow with it. */
 const LAY = { aw: 0, ah: 0, cap: 88 };
 function gameLayout() {
@@ -611,7 +611,7 @@ function gameLayout() {
   if (tall) { ah = vh - hh - 32 - 46 - 12 - 14 - sh - kb; aw = vw - 40; }
   const was = document.body.classList.contains('compact'), wasT = document.body.classList.contains('tallpc'); document.body.classList.toggle('compact', compact); document.body.classList.toggle('tallpc', tall);
   const r = document.documentElement.style;
-  LAY.aw = aw; LAY.ah = ah; LAY.cap = Math.round(Math.max(88, Math.min(160, ah * .16)));
+  LAY.aw = aw; LAY.ah = ah; LAY.cap = 400;   // (2026-12-02 ユーザー「PCの小さい盤は大きく」: no practical cap — a small board grows until the room is full; the type, lines and keys grow with it)
   if (compact) { r.removeProperty('--bs'); r.removeProperty('--bw'); r.removeProperty('--bh'); r.removeProperty('--sw'); r.removeProperty('--sh'); }
   else { r.setProperty('--bs', Math.max(360, Math.floor(Math.min(ah, aw, 760))) + 'px'); r.setProperty('--sw', sw + 'px'); r.setProperty('--sh', sh + 'px'); }
   r.setProperty('--hh', hh + 'px');

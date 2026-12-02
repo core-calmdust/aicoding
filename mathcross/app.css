@@ -1015,6 +1015,9 @@ body:not(.compact) .game{grid-template-columns:var(--bw,var(--bs)) var(--sw,360p
 body:not(.compact) .gbar{width:var(--bw,var(--bs));min-height:46px}
 body:not(.compact) .bwrap{width:var(--bw,var(--bs));height:var(--bh,var(--bs))}
 body:not(.compact) .board{justify-content:center;align-content:center;box-sizing:border-box}
+/* big cells (PC, small boards grow to fill the room): borders and the selection ring in proportion to the cell */
+body:not(.compact) .board .c.num{border-width:max(1.6px,calc(var(--u,40px) * .02))}
+body:not(.compact) .board .c.op{border-width:max(1px,calc(var(--u,40px) * .012))}
 body:not(.compact) .side{align-self:stretch;height:var(--bh,auto);min-height:0;position:relative;gap:clamp(8px,calc(var(--bh,600px) * .018),14px)}
 body:not(.compact) .tools{flex:none}
 body:not(.compact) .tl{padding:clamp(8px,calc(var(--bh,600px) * .018),14px) 2px;font-size:clamp(12px,calc(var(--bh,600px) * .019),14.5px)}
