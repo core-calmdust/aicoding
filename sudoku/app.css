@@ -1009,8 +1009,3 @@ body.night .stampcard .sv{color:#ffd28a}
 .sheet{position:relative}
 .greveal .grx{position:fixed;top:max(10px,env(safe-area-inset-top));inset-inline-end:10px;z-index:5;width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;background:rgba(255,255,255,.88);color:#3a3552;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}
 .greveal .grx svg{width:20px;height:20px}
-/* PC: the header lines up with the page content (main is at most 1180px wide and centred) instead of hugging the window
-   edges, so on wide screens the logo sits above the profile card and the buttons above the right edge (2026-12-02) */
-@media (min-width:861px){
-  .top{padding-left:max(10px,env(safe-area-inset-left),calc((100% - 1180px)/2 + 14px));padding-right:max(10px,env(safe-area-inset-right),calc((100% - 1180px)/2 + 14px))}
-}
