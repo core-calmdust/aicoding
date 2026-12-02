@@ -372,7 +372,9 @@ body[data-theme=night] .segs button.on{color:#0d1017}
 .rmsg.sm{margin:8px 0;font-size:14px;text-align:start}
 .soon1{display:flex;align-items:center;gap:10px;margin:8px 0}
 .soonb{flex:1;min-width:0}.soont{display:flex;justify-content:space-between;gap:8px;margin-bottom:5px}.soont b{font-size:15px}.soont span{color:var(--mute);font-size:14px}
-.pbar{display:block;height:8px;border-radius:9px;background:color-mix(in srgb,var(--line) 70%,var(--card));overflow:hidden}.pbar>i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#ffb36b,#ef6a8a 60%,#a477ff)}
+/* (2026-12-02) a progress bar in the reward lists — scoped away from the play screen's top bar (#play > .pbar), which shares the
+   class name: unscoped, this rule squashed the play bar to an 8 px empty strip on every screen size */
+:not(#play)>.pbar{display:block;height:8px;border-radius:9px;background:color-mix(in srgb,var(--line) 70%,var(--card));overflow:hidden}:not(#play)>.pbar>i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#ffb36b,#ef6a8a 60%,#a477ff)}
 .medal{--mc:#c98d4f;flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--mc) 40%,#fff),var(--mc));box-shadow:inset 0 -3px 0 rgba(0,0,0,.15),0 2px 6px rgba(0,0,0,.15);color:#fff;filter:saturate(.35) opacity(.7)}
 .medal svg{width:20px;height:20px;stroke-width:2.4}.medal.t1{--mc:#9fa9b8}.medal.t2{--mc:#e2b235}.medal.t3{--mc:#7fd3e8}
 .medal.done{filter:none}.medal.big{width:46px;height:46px}.medal.big svg{width:24px;height:24px}
