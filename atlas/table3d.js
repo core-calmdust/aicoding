@@ -2327,10 +2327,22 @@
   }
   const boTv = () => { let v = 0; for (const t of bo.texs) v += t.version; return v; };
   let roomGen = 0;   // bumped wherever the room / its light is rebuilt (the picture is taken again)
+  // a board that turns on the table (立体四目並べ: a drag turns the whole cube; its 立体 / 段ごと views move the levels — 2026-12-02 user:
+  // 盤を回したあとガクガクして見える): its shadow on the table is in the room's picture, which kept the shadow of the old angle under
+  // the turned cube until the picture was taken again — a jump after every turn. Its pose is part of the picture's key: while it
+  // turns, every frame is drawn whole (the shadow follows), and the picture is taken again once it holds still.
+  const BO_MOVES = { cube4: 1 };
+  function boMoveSig() {
+    const g = cur && BO_MOVES[cur.userData.gameId] && cur.children[0]; if (!g) return '';
+    let s = g.rotation.y * 7.3 + g.position.x + g.position.y * 2.3 + g.position.z * 3.7;
+    for (const c of g.children) { s += c.position.x * 1.7 + c.position.y * 2.9 + c.position.z * 4.1 + c.rotation.y * 6.1 + (c.visible ? 0 : 13);
+      for (const d of c.children) s += d.position.x * 1.3 + d.position.y * 3.1 + d.position.z * 5.3 + (d.visible ? 0 : 17); }
+    return s.toFixed(4);
+  }
   function boKey() {
     const e = cam.projectionMatrix.elements, b = scene.background;
     return [cam.position.x, cam.position.y, cam.position.z, cam.quaternion.x, cam.quaternion.y, cam.quaternion.z, cam.quaternion.w, yaw, e[0], e[5], e[8], e[9], e[10], e[14]].map(v => v.toFixed(5)).join()
-      + '|' + cw + 'x' + ch + '|' + pr + '|' + scene.children.length + '|' + R.toneMappingExposure.toFixed(4) + '|' + (b && b.isColor ? b.getHexString() : b ? 'o' : '') + '|' + roomGen + '|' + bright;
+      + '|' + cw + 'x' + ch + '|' + pr + '|' + scene.children.length + '|' + R.toneMappingExposure.toFixed(4) + '|' + (b && b.isColor ? b.getHexString() : b ? 'o' : '') + '|' + roomGen + '|' + bright + '|' + boMoveSig();
   }
   function boardPass(now) {
     const TT = T(), key = boKey(), sz = R.getDrawingBufferSize(new TT.Vector2()), w = sz.x, h = sz.y;
