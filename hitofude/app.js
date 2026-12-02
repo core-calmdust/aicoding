@@ -232,7 +232,7 @@ const pendingAch = () => achList().filter(a => owed(a) > 0);
 function coinFly(from, n) {
   const to = [...document.querySelectorAll('.coinpill')].reverse().find(e => e.getBoundingClientRect().width > 0);
   if (SND.coin) SND.coin(0); if (DB.vib && navigator.vibrate) try { navigator.vibrate([10, 30, 10]); } catch (e) {}
-  if (!to || !from || matchMedia('(prefers-reduced-motion: reduce)').matches) { bumpCoins(); return; }
+  if (!to || !from) { bumpCoins(); return; }
   const a = from.getBoundingClientRect(), b = to.getBoundingClientRect(), k = Math.min(14, 4 + Math.round(Math.log2(1 + n / 50)));
   for (let i = 0; i < k; i++) {
     const c = document.createElement('i'); c.className = 'flycoin'; c.innerHTML = COIN; document.body.appendChild(c);

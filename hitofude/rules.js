@@ -1,6 +1,7 @@
-/* ひとふでライン — the hands-on rules (shared/ruletour.js): what it is (Euler, the house of Nicholas, sand drawings),
-   trace the lines, each line once, where to start (the odd points), one-way lines, double lines, colour dips.
-   Every page's board is the real drawing board (board.js, mini), checked by the engine. Words in 14 languages below. */
+/* ひとふでライン — the rule course (its own view since 2026-12-02; before, shared/ruletour.js): what it is (Euler, the house of
+   Nicholas, sand drawings), trace the lines, each line once, where to start (the odd points), one-way lines, double lines, colour
+   dips, and the finish. Every page's board is the real drawing board (board.js, mini), checked by the engine; each one is first
+   shown by an example (a ghost fingertip drawing it), then handed over. Words in 14 languages below. */
 (function () {
 'use strict';
 const A = window.HitoApp, HE = A.E, HB = A.B, $ = s => document.querySelector(s);
@@ -147,6 +148,26 @@ const W = {
     ct: 'تغيير الحبر', cb: 'المرور بـ<b>نقطة ملوّنة</b> يغمس قلمك في حبرها. <b>الخط الملوّن (المتقطع)</b> لا يقبل إلا الحبر نفسه.', ck: 'اغمس القلم عند النقطة الملوّنة ثم اذهب إلى الخط الملوّن', cok: 'أتقنت الأحبار!', cng: 'الخط الملوّن يحتاج الحبر نفسه. حاول مجددًا' },
 };
 const w = k => (W[A.LANG] || W.en)[k] || W.en[k];
+// the course's own words (the dialog, the example, the finish), 14 languages
+const U = {
+  ja: { prev: '前へ', next: '次へ', close: '閉じる', again: 'もう一度', demo: 'お手本', turn: 'あなたの番', replay: 'お手本を見る', finT: '準備ができました！', finB: 'ルールはここまで。まずはステージ1から、ひと筆で描いてみましょう。', play: 'ステージで遊ぶ', step: 'ステップ', odd: '線が奇数本の点', hist: '歴史', winL: '勝ち方', cultL: '文化', originL: '発祥', playersL: '人数', timeL: '1問の目安' },
+  en: { prev: 'Back', next: 'Next', close: 'Close', again: 'Try again', demo: 'Example', turn: 'Your turn', replay: 'Watch the example', finT: 'You’re ready!', finB: 'That’s all the rules. Start with stage 1 and draw it in one stroke.', play: 'Play the stages', step: 'Step', odd: 'Points with an odd number of lines', hist: 'History', winL: 'How to win', cultL: 'Culture', originL: 'Origin', playersL: 'Players', timeL: 'Time per puzzle' },
+  zh: { prev: '上一步', next: '下一步', close: '关闭', again: '再试一次', demo: '示范', turn: '轮到你了', replay: '看示范', finT: '准备好了！', finB: '规则就是这些。先从第1关开始，一笔画下去吧。', play: '去闯关', step: '步骤', odd: '连着奇数条线的点', hist: '历史', winL: '胜利条件', cultL: '文化', originL: '起源', playersL: '人数', timeL: '每题时长' },
+  'zh-TW': { prev: '上一步', next: '下一步', close: '關閉', again: '再試一次', demo: '示範', turn: '輪到你了', replay: '看示範', finT: '準備好了！', finB: '規則就是這些。先從第1關開始，一筆畫下去吧。', play: '去闖關', step: '步驟', odd: '連著奇數條線的點', hist: '歷史', winL: '勝利條件', cultL: '文化', originL: '起源', playersL: '人數', timeL: '每題時間' },
+  ko: { prev: '이전', next: '다음', close: '닫기', again: '다시 하기', demo: '시범', turn: '내 차례', replay: '시범 보기', finT: '준비 완료!', finB: '규칙은 여기까지예요. 스테이지 1부터 한붓에 그려 보세요.', play: '스테이지 하러 가기', step: '단계', odd: '홀수 개의 선이 모이는 점', hist: '역사', winL: '승리 조건', cultL: '문화', originL: '기원', playersL: '인원', timeL: '한 문제 시간' },
+  es: { prev: 'Atrás', next: 'Siguiente', close: 'Cerrar', again: 'Otra vez', demo: 'Ejemplo', turn: 'Tu turno', replay: 'Ver el ejemplo', finT: '¡Listo!', finB: 'Esas son todas las reglas. Empieza por la fase 1 y dibújala de un trazo.', play: 'Jugar las fases', step: 'Paso', odd: 'Puntos con un número impar de líneas', hist: 'Historia', winL: 'Cómo ganar', cultL: 'Cultura', originL: 'Origen', playersL: 'Jugadores', timeL: 'Tiempo por reto' },
+  fr: { prev: 'Retour', next: 'Suivant', close: 'Fermer', again: 'Réessayer', demo: 'Exemple', turn: 'À vous', replay: 'Voir l’exemple', finT: 'Vous êtes prêt !', finB: 'Ce sont toutes les règles. Commencez par le niveau 1 et tracez-le d’un seul trait.', play: 'Jouer les niveaux', step: 'Étape', odd: 'Points au nombre impair de lignes', hist: 'Histoire', winL: 'Comment gagner', cultL: 'Culture', originL: 'Origine', playersL: 'Joueurs', timeL: 'Durée par défi' },
+  pt: { prev: 'Voltar', next: 'Próximo', close: 'Fechar', again: 'De novo', demo: 'Exemplo', turn: 'Sua vez', replay: 'Ver o exemplo', finT: 'Tudo pronto!', finB: 'Essas são todas as regras. Comece pela fase 1 e desenhe de um traço só.', play: 'Jogar as fases', step: 'Passo', odd: 'Pontos com número ímpar de linhas', hist: 'História', winL: 'Como vencer', cultL: 'Cultura', originL: 'Origem', playersL: 'Jogadores', timeL: 'Tempo por desafio' },
+  de: { prev: 'Zurück', next: 'Weiter', close: 'Schließen', again: 'Nochmal', demo: 'Vorführung', turn: 'Du bist dran', replay: 'Vorführung ansehen', finT: 'Bereit!', finB: 'Das sind alle Regeln. Fang mit Stufe 1 an und zeichne sie in einem Zug.', play: 'Zu den Stufen', step: 'Schritt', odd: 'Punkte mit ungerader Linienzahl', hist: 'Geschichte', winL: 'So gewinnt man', cultL: 'Kultur', originL: 'Herkunft', playersL: 'Spieler', timeL: 'Zeit pro Rätsel' },
+  ru: { prev: 'Назад', next: 'Далее', close: 'Закрыть', again: 'Ещё раз', demo: 'Пример', turn: 'Ваш ход', replay: 'Смотреть пример', finT: 'Всё готово!', finB: 'Это все правила. Начните с уровня 1 и нарисуйте его одним росчерком.', play: 'К уровням', step: 'Шаг', odd: 'Точки с нечётным числом линий', hist: 'История', winL: 'Как победить', cultL: 'Культура', originL: 'Происхождение', playersL: 'Игроки', timeL: 'Время на задачу' },
+  tr: { prev: 'Geri', next: 'İleri', close: 'Kapat', again: 'Tekrar dene', demo: 'Örnek', turn: 'Sıra sende', replay: 'Örneği izle', finT: 'Hazırsın!', finB: 'Kuralların hepsi bu kadar. 1. aşamadan başla ve tek çizgide çiz.', play: 'Aşamalara git', step: 'Adım', odd: 'Tek sayıda çizgi olan noktalar', hist: 'Tarih', winL: 'Nasıl kazanılır', cultL: 'Kültür', originL: 'Köken', playersL: 'Oyuncular', timeL: 'Bulmaca başına süre' },
+  id: { prev: 'Kembali', next: 'Lanjut', close: 'Tutup', again: 'Coba lagi', demo: 'Contoh', turn: 'Giliranmu', replay: 'Lihat contoh', finT: 'Kamu siap!', finB: 'Itulah semua aturannya. Mulailah dari tahap 1 dan gambar dalam satu goresan.', play: 'Main tahapnya', step: 'Langkah', odd: 'Titik dengan jumlah garis ganjil', hist: 'Sejarah', winL: 'Cara menang', cultL: 'Budaya', originL: 'Asal', playersL: 'Pemain', timeL: 'Waktu per teka-teki' },
+  hi: { prev: 'पीछे', next: 'आगे', close: 'बंद करें', again: 'फिर से', demo: 'उदाहरण', turn: 'आपकी बारी', replay: 'उदाहरण देखें', finT: 'आप तैयार हैं!', finB: 'नियम बस इतने ही हैं। स्टेज 1 से शुरू करें और उसे एक ही रेखा में बनाइए।', play: 'स्टेज खेलें', step: 'चरण', odd: 'विषम संख्या में रेखाओं वाले बिंदु', hist: 'इतिहास', winL: 'जीत कैसे', cultL: 'संस्कृति', originL: 'उद्गम', playersL: 'खिलाड़ी', timeL: 'प्रति पहेली समय' },
+  ar: { prev: 'السابق', next: 'التالي', close: 'إغلاق', again: 'أعد المحاولة', demo: 'مثال', turn: 'دورك', replay: 'شاهد المثال', finT: 'أنت جاهز!', finB: 'هذه كل القواعد. ابدأ بالمرحلة 1 وارسمها بخط واحد.', play: 'العب المراحل', step: 'الخطوة', odd: 'نقاط بعدد فردي من الخطوط', hist: 'التاريخ', winL: 'طريقة الفوز', cultL: 'الثقافة', originL: 'الأصل', playersL: 'اللاعبون', timeL: 'وقت اللغز' },
+};
+const u = k => (U[A.LANG] || U.en)[k] || U.en[k];
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const TW = x => window.TapWord ? TapWord.fix(x, A.LANG) : x;   // スマホ＝タップ、PC＝クリック
 // the boards of the pages (packed puzzles)
 const PZ = {
   draw: { n: [[50, 8], [8, 88], [92, 88]], e: [[0, 1], [1, 2], [2, 0]] },
@@ -156,44 +177,206 @@ const PZ = {
   double: { n: [[14, 80], [86, 80], [50, 18]], e: [[0, 1, '2'], [1, 2], [2, 0]] },
   color: { n: [[14, 14], [86, 14], [86, 86], [14, 86], [50, 50]], e: [[0, 1], [1, 2], [2, 3, 'r'], [3, 0], [0, 4], [4, 2]], p: [[1, 1]] },
 };
-let live = null;
-function mini(api, key, msgs) {
-  if (live) { live.destroy(); live = null; }
-  api.board.innerHTML = '<canvas class="hb-cv"></canvas>';
-  const cv = api.board.querySelector('canvas');
-  const P = HE.parse(PZ[key]);
-  let used = new Set();
-  const b = HB.create(cv, { mini: true, theme: A.theme, sound: A.SND, haptics: () => A.DB.vib,
-    onMove: (st, ev) => { if (ev.type === 'start' && msgs.start && st.start != null && P.deg[st.start] % 2 === 0 && P.deg.some(d => d & 1)) api.say(msgs.start, 'ng'); },
-    onDead: () => { if (!api.alive()) return; api.ng(msgs.ng, { reset: true, delay: 1900 }); },
-    onDone: () => { if (!api.alive()) return; api.ok(msgs.ok); } });
-  live = b;
-  requestAnimationFrame(() => b.load(P));
+// the pages: the intro, six hands-on boards, the finish
+const PAGES = [
+  { id: 'intro' },
+  { id: 'draw', t: 'dt', b: 'db', k: 'dk', ok: 'dok', ng: 'ong' },
+  { id: 'once', t: 'ot', b: 'ob', k: 'ok1', ok: 'ook', ng: 'ong' },
+  { id: 'start', t: 'st', b: 'sb', k: 'sk', ok: 'sok', ng: 'sng', start: 'sng', odd: true },
+  { id: 'oneway', t: 'wt', b: 'wb', k: 'wk', ok: 'wok', ng: 'wng' },
+  { id: 'double', t: 'bt', b: 'bb', k: 'bk', ok: 'bok', ng: 'bng' },
+  { id: 'color', t: 'ct', b: 'cb', k: 'ck', ok: 'cok', ng: 'cng' },
+  { id: '_finish' },
+];
+const STORE = 'aicoding-hitofude-rules';
+const done = () => { try { return JSON.parse(localStorage.getItem(STORE) || '{}'); } catch (e) { return {}; } };
+const mark = id => { const d = done(); if (d[id]) return; d[id] = 1; try { localStorage.setItem(STORE, JSON.stringify(d)); } catch (e) {} };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------------------------------------------------------- the view (2026-12-02 ユーザー「ルールコースが現在ポータル他のテンプレに沿って作って
+   ますが、こちらはこちらでデザイン性が良いルールコースに変更してほしい」)
+   ひとふでライン's own course, not shared/ruletour.js: a paper stage with the real board (board.js mini) on one side — on PC the left
+   half of the dialog, on phones between the text and the task — and the words on the other. The steps are a line of dots that fills
+   with the ink's colours as you go. Every board page first SHOWS the rule: a ghost fingertip draws the figure (the real board, driven
+   by board.synth, silent), on 「どこから始める？」 the count of lines at every point appears first and the odd points pulse; then the
+   board is handed over (「あなたの番」). A step already cleared starts at 「あなたの番」 (the example is one tap away). */
+let page = 0, gen = 0, live = null, built = false, dir = 1;
+const R = {};   // the parts of the view
+function build() {
+  const m = $('#rulesBody');
+  m.innerHTML = `<div class="hfr" dir="auto">
+    <div class="hfr-stage"><div class="hfr-board"></div><span class="hfr-mode"><i></i><b></b></span><button type="button" class="hfr-replay" hidden></button></div>
+    <header class="hfr-top"><div class="hfr-k"><span class="hfr-sl"></span><b class="hfr-n"></b><i class="hfr-of"></i></div>
+      <button type="button" class="hfr-x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <nav class="hfr-prog"><i class="hfr-track"></i><i class="hfr-fill"></i>${PAGES.map((p, i) => `<button type="button" data-go="${i}"><span>${p.id === '_finish' ? '★' : i + 1}</span></button>`).join('')}</nav></header>
+    <div class="hfr-copy"><div class="hfr-head"></div><div class="hfr-tk"></div></div>
+    <footer class="hfr-nav"><button type="button" class="hfr-prev"></button><button type="button" class="hfr-next go"></button></footer></div>`;
+  ['stage', 'board', 'mode', 'replay', 'top', 'sl', 'n', 'of', 'x', 'prog', 'fill', 'copy', 'head', 'tk', 'nav', 'prev', 'next'].forEach(k => R[k] = m.querySelector('.hfr-' + k));
+  R.root = m.querySelector('.hfr');
+  R.prog.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(+b.dataset.go); });
+  R.prev.onclick = () => go(page - 1); R.next.onclick = () => go(page + 1); R.x.onclick = () => close();
+  R.replay.onclick = () => { const P = PAGES[page]; if (live && P.k) runDemo(P, gen); };
+  // phones: a swipe on the words turns the page (never on the board)
+  let sx = null;
+  R.root.addEventListener('touchstart', e => { sx = e.target.closest('.hfr-stage, button') ? null : [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true });
+  R.root.addEventListener('touchend', e => { if (!sx) return; const dx = e.changedTouches[0].clientX - sx[0], dy = e.changedTouches[0].clientY - sx[1]; sx = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) go(page + ((dx < 0) !== (document.documentElement.lang === 'ar') ? 1 : -1)); }, { passive: true });
+  new ResizeObserver(() => { fitText(); place(); }).observe(R.root);
+  built = true;
 }
-let TOUR = null;
-function tour() {
-  if (TOUR) return TOUR;
-  const pg = (id, t, b, k, key, ok, ng, start) => ({ id, title: () => w(t), body: () => w(b), task: () => w(k), setup(api) { mini(api, key, { ok: w(ok), ng: w(ng || 'ong'), start: start ? w(start) : null }); } });
-  const pages = [
-    { id: 'intro', title: () => w('intro'), body: '', html: () => RuleTour.intro({ lang: A.LANG, img: '../images/atlas/hitofude.webp', origin: w('origin'), players: w('players'), time: w('time'), history: w('hist'), win: w('win'), culture: w('cult') }) },
-    pg('draw', 'dt', 'db', 'dk', 'draw', 'dok'),
-    pg('once', 'ot', 'ob', 'ok1', 'once', 'ook'),
-    pg('start', 'st', 'sb', 'sk', 'start', 'sok', 'sng', 'sng'),
-    pg('oneway', 'wt', 'wb', 'wk', 'oneway', 'wok', 'wng'),
-    pg('double', 'bt', 'bb', 'bk', 'double', 'bok', 'bng'),
-    pg('color', 'ct', 'cb', 'ck', 'color', 'cok', 'cng'),
-  ];
-  TOUR = RuleTour.create({ mount: '#rulesBody', store: 'aicoding-hitofude-rules', lang: () => A.LANG, pages,
-    close: () => close(), play: () => { close(); const G = A.G; if (!G && document.body.dataset.screen === 'home') { const b = document.getElementById('heroGo'); if (b) b.click(); } },
-    sound: k => { if (k === 'ok') A.SND.hint(); } });
-  return TOUR;
+// phones: the words above the board keep one height on every page (the tallest page's), so the board never jumps
+let fitW = 0;
+function fitText() {
+  if (!R.root || getComputedStyle(R.copy).display !== 'contents') { if (R.root) R.root.style.removeProperty('--txh'); fitW = 0; return; }
+  const w = R.head.clientWidth; if (!w || w === fitW) return; fitW = w;
+  const pr = document.createElement('div'); pr.className = 'hfr-head'; pr.style.cssText = `position:absolute;visibility:hidden;left:0;top:0;width:${w}px;height:auto`;
+  R.root.appendChild(pr); let mx = 0;
+  PAGES.forEach((P, i) => { if (!P.t) return; pr.innerHTML = headHtml(P, i); mx = Math.max(mx, pr.offsetHeight); });
+  pr.remove(); R.root.style.setProperty('--txh', mx + 'px');
 }
-function open(page) {
+const two = i => String(i).padStart(2, '0');
+function headHtml(P, i) { return `<div class="hfr-num" aria-hidden="true">${two(i + 1)}</div><h2>${TW(w(P.t))}</h2><div class="hfr-body">${TW(w(P.b))}</div>`; }
+const inkGrad = () => { const c = HB.stops(A.theme).map(v => `rgb(${v.map(x => Math.round(x)).join(',')})`); return `linear-gradient(90deg,${c.join(',')})`; };
+function render() {
+  const my = ++gen, P = PAGES[page], n = PAGES.length - 2, d = done();
+  stopBoard();
+  R.root.style.setProperty('--inkg', inkGrad());
+  R.root.className = 'hfr' + (P.id === 'intro' ? ' is-intro' : P.id === '_finish' ? ' is-fin' : ' is-board');
+  R.root.style.setProperty('--dx', (dir * 18) + 'px');
+  R.sl.textContent = u('step'); R.n.textContent = P.id === '_finish' ? '★' : page + 1; R.of.textContent = P.id !== '_finish' ? '/ ' + (n + 1) : '';
+  R.x.setAttribute('aria-label', u('close')); R.x.title = u('close');
+  R.prev.textContent = u('prev'); R.prev.disabled = page === 0;
+  R.next.textContent = u('next'); R.next.hidden = P.id === '_finish';
+  R.prog.style.setProperty('--f', page / (PAGES.length - 1));
+  R.prog.querySelectorAll('[data-go]').forEach((b, i) => { b.className = (i === page ? 'cur ' : '') + (d[PAGES[i].id] ? 'ok' : ''); b.setAttribute('aria-label', `${u('step')} ${i + 1}`); if (i === page) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
+  R.mode.hidden = !P.k; R.replay.hidden = true; R.replay.textContent = '↺ ' + u('replay');
+  R.tk.innerHTML = '';
+  if (P.id === 'intro') {
+    mark('intro');
+    R.head.innerHTML = `<h2>${esc(w('intro'))}</h2><div class="hfr-facts"><span><small>${esc(u('originL'))}</small>${esc(w('origin'))}</span><span><small>${esc(u('playersL'))}</small>${esc(w('players'))}</span><span><small>${esc(u('timeL'))}</small>${esc(w('time'))}</span></div>` +
+      [['hist', u('hist'), w('hist'), '<path d="M5 4h11l3 3v13H5z"/><path d="M9 10h6M9 14h6"/>'], ['win', u('winL'), TW(w('win')), '<path d="M4 18C8 6 13 6 20 16"/><circle cx="4" cy="18" r="2"/><circle cx="20" cy="16" r="2"/>'], ['cult', u('cultL'), w('cult'), '<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16"/>']]
+        .map(([c, h, b, ic]) => `<section class="hfr-sec ${c}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><b>${esc(h)}</b><p>${b}</p></section>`).join('');
+    R.board.innerHTML = heroSvg('house');
+  } else if (P.id === '_finish') {
+    mark('_finish');
+    R.head.innerHTML = `<h2>${esc(u('finT'))}</h2><div class="hfr-body"><p>${esc(u('finB'))}</p></div><div class="hfr-fin"><button type="button" class="go" data-act="play">${esc(u('play'))}</button><button type="button" data-act="close">${esc(u('close'))}</button></div>`;
+    R.head.querySelector('[data-act=play]').onclick = playNow; R.head.querySelector('[data-act=close]').onclick = () => close();
+    R.board.innerHTML = heroSvg('fin');
+  } else {
+    R.head.innerHTML = headHtml(P, page);
+    R.tk.innerHTML = `<div class="hfr-q"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l3.5-1 11-11-2.5-2.5-11 11z"/><path d="M14.5 6.5 17 9"/></svg><span>${TW(w(P.k))}</span></div><div class="hfr-fb" aria-live="polite"><span></span><button type="button" class="hfr-again" hidden>↺ ${esc(u('again'))}</button></div>`;
+    R.tk.querySelector('.hfr-again').onclick = () => { if (live) turn(P, my); };
+    startBoard(P, my, !!d[P.id]);
+  }
+  // the page comes in from the side it is heading to (the dialog itself stays)
+  [R.head, R.tk, R.board].forEach(el => { el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); });
+  fitText();
+}
+function go(i) { if (i < 0 || i >= PAGES.length || i === page) return; dir = Math.sign(i - page) * (document.documentElement.lang === 'ar' ? -1 : 1); page = i; render(); }
+function say(msg, cls) { const f = R.tk.querySelector('.hfr-fb'); if (!f) return; const s = f.firstElementChild; s.className = cls || ''; s.innerHTML = msg ? TW(msg) : ''; f.classList.toggle('on', !!msg); }
+function setMode(m) { R.mode.dataset.m = m; R.mode.querySelector('b').textContent = u(m); R.replay.hidden = m !== 'turn'; }
+
+// ---------------------------------------------------------- the board of a page
+// the sound and the buzz are muted while the example plays (the board calls the sound object it was given)
+let demoOn = false;
+const SND = new Proxy({}, { get: (_, k) => { const f = A.SND[k]; if (typeof f !== 'function') return f; return (...a) => (demoOn && k !== 'arpTimes') ? undefined : f.apply(A.SND, a); } });
+function stopBoard() { demoOn = false; if (live) { live.b.destroy(); live = null; } }
+function startBoard(P, my, cleared) {
+  R.board.innerHTML = '<canvas class="hb-cv"></canvas><svg class="hfr-ov" aria-hidden="true"></svg><i class="hfr-finger" aria-hidden="true"></i><div class="hfr-shield" hidden></div>';
+  const cv = R.board.querySelector('canvas');
+  const b = HB.create(cv, { mini: true, theme: A.theme, sound: SND, haptics: () => !demoOn && A.DB.vib,
+    onMove: (st, ev) => { if (demoOn || !live) return; if (ev.type === 'start') { say(''); if (P.start && st.start != null && live.P.deg[st.start] % 2 === 0 && live.P.deg.some(x => x & 1)) say(w(P.start), 'ng'); } },
+    onDead: () => { if (demoOn || gen !== my) return; say(w(P.ng), 'ng'); setTimeout(() => { if (gen === my && live) turn(P, my); }, 1900); },
+    onDone: () => { if (demoOn || gen !== my) return; mark(P.id); say(w(P.ok), 'ok'); A.SND.hint();
+      const bt = R.prog.querySelector(`[data-go="${page}"]`); if (bt) bt.classList.add('ok'); R.tk.querySelector('.hfr-again').hidden = false;
+      setTimeout(() => { if (gen === my) go(page + 1); }, 2200); } });
+  live = { b, P: HE.parse(PZ[P.id]), page: P };
+  R.board.querySelector('.hfr-shield').addEventListener('pointerdown', e => { e.preventDefault(); if (demoOn) { demoOn = false; turn(P, my); } });
+  requestAnimationFrame(() => { if (gen !== my) return; live.b.load(live.P); place();
+    if (cleared) turn(P, my); else runDemo(P, my); });
+}
+// hand the board over: a fresh figure, the task's words; on 「どこから始める？」 the odd points keep a soft ring
+function turn(P, my) {
+  if (gen !== my || !live) return;
+  demoOn = false; R.board.querySelector('.hfr-shield').hidden = true; finger(null);
+  live.P = HE.parse(PZ[P.id]); live.b.load(live.P); setMode('turn'); say(''); R.tk.querySelector('.hfr-again').hidden = true;
+  overlay(P.odd ? 'odd' : '');
+}
+// the example: the counts of lines (start page), then a ghost fingertip draws the answer along the real lines
+async function runDemo(P, my) {
+  if (gen !== my || !live) return;
+  const alive = () => gen === my && demoOn && live;
+  demoOn = true; setMode('demo'); say(''); R.board.querySelector('.hfr-shield').hidden = false;
+  live.P = HE.parse(PZ[P.id]); live.b.load(live.P); overlay(''); finger(null);
+  const b = live.b, Pz = live.P, sol = HE.solve(Pz); if (!sol) return turn(P, my);
+  await sleep(450); if (!alive()) return;
+  if (P.odd) { overlay('deg'); await sleep(1700); if (!alive()) return; overlay('odd'); await sleep(900); if (!alive()) return; }
+  const [sx, sy] = b.localXY(sol.start); finger([sx, sy], true); await sleep(380); if (!alive()) return;
+  b.synth('down', sx, sy); finger([sx, sy], false, true);
+  const side = R.board.clientWidth || 300, speed = side / 1150;   // px per ms: a calm, even hand
+  for (const m of sol.path) {
+    const pts = b.lanePts(m.e, m.from); let L = 0; const seg = []; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); L += d; }
+    const dur = Math.max(260, L / speed), t0 = performance.now();
+    await new Promise(res => { const f = () => { if (!alive()) return res(); const q = Math.min(1, (performance.now() - t0) / dur), e = q < .5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2;
+      let s = e * L, i = 0; while (i < seg.length - 1 && s > seg[i]) { s -= seg[i]; i++; } const f2 = seg[i] ? Math.min(1, s / seg[i]) : 1, x = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f2, y = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f2;
+      b.synth('move', x, y); finger([x, y], false, true); if (q < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+    if (!alive()) return; await sleep(110); if (!alive()) return;
+  }
+  b.synth('up'); finger(null);
+  await sleep(1900); if (!alive()) return;
+  turn(P, my);
+}
+// the fingertip (a soft disc over the board; transform only)
+function finger(p, appear, down) {
+  const f = R.board.querySelector('.hfr-finger'); if (!f) return;
+  if (!p) { f.classList.remove('on', 'dn'); return; }
+  f.style.transform = `translate(${p[0]}px,${p[1]}px)`; f.classList.add('on'); f.classList.toggle('dn', !!down);
+}
+// the marks over the board: 'deg' = every point's count of lines (odd ones warm), 'odd' = soft pulsing rings on the odd points
+let ovMode = '';
+function overlay(mode) { ovMode = mode; place(); }
+function place() {
+  const sv = R.board && R.board.querySelector('.hfr-ov'); if (!sv || !live) return;
+  const W = R.board.clientWidth, H = R.board.clientHeight, Pz = live.P, b = live.b; sv.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  if (!ovMode) { sv.innerHTML = ''; return; }
+  const { NR } = b.metrics; let h = '';
+  Pz.nodes.forEach((_, i) => { if (!Pz.deg[i]) return; const [x, y] = b.localXY(i), odd = Pz.deg[i] % 2 === 1;
+    if (odd) h += `<g class="odd" transform="translate(${x} ${y})"><circle r="${NR * 2.6}"/><circle class="p" r="${NR * 2.6}"/></g>`;
+    if (ovMode === 'deg') { const rB = Math.max(11, NR * 1.7), o = (NR * 2.6 + rB) * .74, dx = x < W / 2 ? -1 : 1, dy = y < H / 2 ? -1 : 1, bx = x + dx * o, by = y + dy * o;
+      h += `<g transform="translate(${bx} ${by})"><g class="deg${odd ? ' o' : ''}" style="--d:${i * 90}ms"><circle r="${rB}"/><text dy=".35em">${Pz.deg[i]}</text></g></g>`; } });
+  if (ovMode === 'odd' || ovMode === 'deg') h += `<foreignObject x="0" y="${H - 30}" width="${W}" height="30"><div xmlns="http://www.w3.org/1999/xhtml" class="hfr-leg"><i></i>${esc(u('odd'))}</div></foreignObject>`;
+  sv.innerHTML = h;
+}
+// the intro's and the finish's pictures: the ink draws itself (SVG stroke, CSS only)
+function heroSvg(kind) {
+  const c = HB.stops(A.theme).map(v => `rgb(${v.map(x => Math.round(x)).join(',')})`), grad = `<linearGradient id="hfrG" x1="0" y1="1" x2="1" y2="0">${c.map((x, i) => `<stop offset="${i / (c.length - 1)}" stop-color="${x}"/>`).join('')}</linearGradient>`;
+  if (kind === 'house') {
+    const N = [[50, 4], [10, 40], [90, 40], [10, 96], [90, 96]], E = PZ.start.e, d = 'M10 96L90 96L10 40L50 4L90 40L10 40L10 96L90 40L90 96';
+    return `<svg class="hfr-hero house" viewBox="-14 -14 128 128" aria-hidden="true"><defs>${grad}<radialGradient id="hfrB" cx=".35" cy=".3" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".4" stop-color="#fff" stop-opacity=".15"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></radialGradient></defs>
+      <g class="gd">${E.map(([a, b2]) => `<path d="M${N[a]}L${N[b2]}"/>`).join('')}</g><path class="ink" pathLength="1" d="${d}"/><path class="gl" pathLength="1" d="${d}"/>
+      ${N.map(([x, y], i) => `<g class="nd${i >= 3 ? ' odd' : ''}" transform="translate(${x} ${y})"><circle class="r" r="9"/><circle r="4.6"/><circle class="gz" r="4.6"/></g>`).join('')}</svg>`;
+  }
+  const d = 'M6 31C12 7 25 6 32 20S50 35 58 9';
+  return `<svg class="hfr-hero fin" viewBox="-4 -6 72 50" aria-hidden="true"><defs>${grad}</defs><path class="gd" d="${d}"/><path class="ink" pathLength="1" d="${d}"/><path class="gl" pathLength="1" d="${d}"/>
+    ${[[6, 31], [32, 20], [58, 9]].map(([x, y]) => `<circle class="nd" cx="${x}" cy="${y}" r="3.4"/>`).join('')}
+    ${[[14, 6, 0], [50, 30, 1], [60, -1, 2], [28, 36, 3], [-1, 14, 4]].map(([x, y, i]) => `<path class="sp" style="--d:${1.5 + i * .22}s" transform="translate(${x} ${y})" d="M0-3.2L.7-.7 3.2 0 .7.7 0 3.2-.7.7-3.2 0-.7-.7z"/>`).join('')}</svg>`;
+}
+function playNow() { close(); const G = A.G; if (!G && document.body.dataset.screen === 'home') { const b = document.getElementById('heroGo'); if (b) b.click(); } }
+
+function open(p) {
   const wrap = $('#rulesWrap'); wrap.hidden = false; requestAnimationFrame(() => wrap.classList.add('on'));
-  if (A.G && A.G.running) { /* the clock keeps running: the rules are part of the attempt */ }
-  const T = tour(); T.open(page != null ? page : 0);
+  if (!built) build();
+  dir = 1; page = Math.max(0, Math.min(PAGES.length - 1, p | 0)); render();
 }
-function close() { if (TOUR) TOUR.stop(); if (live) { live.destroy(); live = null; } const wrap = $('#rulesWrap'); wrap.classList.remove('on'); wrap.hidden = true; }
+function close() { gen++; stopBoard(); const wrap = $('#rulesWrap'); wrap.classList.remove('on'); wrap.hidden = true; }
+function visible() { const wr = $('#rulesWrap'); return wr && !wr.hidden; }
 $('#rulesWrap').addEventListener('click', e => { if (e.target.id === 'rulesWrap') close(); });
-window.HitoRules = { open, close };
+document.addEventListener('keydown', e => {
+  if (!visible() || e.altKey || e.ctrlKey || e.metaKey) return;
+  const rtl = document.documentElement.lang === 'ar';
+  if (e.key === 'Escape') { e.preventDefault(); close(); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); e.stopImmediatePropagation(); go(page + (rtl ? -1 : 1)); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopImmediatePropagation(); go(page + (rtl ? 1 : -1)); }
+}, true);
+window.HitoRules = { open, close, get page() { return page; } };
 })();
