@@ -809,6 +809,7 @@ function openModal(html, cls) {
   if (!mHist) { try { mId = 'hf' + Date.now(); history.pushState(Object.assign({}, history.state, { hfModal: mId, mTop: mId }), ''); mHist = true; } catch (e) {} }
 }
 function closeModal(how) {
+  closeLangPick();
   const w = $('#mw'); w.classList.remove('on'); w.hidden = true; $('#mBody').innerHTML = '';
   if (how === 'pop' || how === true) { mHist = false; return; }   // closed by the back button (also the screen history's popstate: closeModal(true))
   clearTimeout(mBackT);
@@ -820,8 +821,21 @@ addEventListener('popstate', e => {
   if (!mHist || (history.state && history.state.hfModal === mId)) return;   // not our entry that went
   mHist = false; if (!$('#mw').hidden) { e.stopImmediatePropagation(); closeModal('pop'); try { renderProfile(); } catch (er) {} }
 }, true);
-addEventListener('keydown', e => { if (e.key === 'Escape' && !(window.SharedTalk && SharedTalk.isOpen) && !$('#mw').hidden && !document.querySelector('.greveal.on')) { e.preventDefault(); e.stopImmediatePropagation(); dismissModal(); } }, true);
+addEventListener('keydown', e => { if (e.key === 'Escape' && $('#lpk')) { e.preventDefault(); e.stopImmediatePropagation(); closeLangPick(); return; } if (e.key === 'Escape' && !(window.SharedTalk && SharedTalk.isOpen) && !$('#mw').hidden && !document.querySelector('.greveal.on')) { e.preventDefault(); e.stopImmediatePropagation(); dismissModal(); } }, true);
 $('#mw').addEventListener('click', e => { if (e.target.id === 'mw') dismissModal(); });
+// the language list (the portal's style): a popup over the settings, two columns of cards, the native name over "JA · Japanese"
+const LEN = { ja: 'Japanese', en: 'English', zh: 'Chinese', 'zh-TW': 'Chinese', ko: 'Korean', es: 'Spanish', fr: 'French', pt: 'Portuguese', de: 'German', ru: 'Russian', tr: 'Turkish', id: 'Indonesian', hi: 'Hindi', ar: 'Arabic' };
+function langPick(onPick) {
+  closeLangPick();
+  const w = document.createElement('div'); w.className = 'lpk'; w.id = 'lpk';
+  w.innerHTML = `<div class="lpkc" role="dialog" aria-modal="true" aria-label="${esc(t('s.lang'))}"><div class="lpkh"><b>${esc(t('s.lang'))}</b><button type="button" class="lpkx" aria-label="${esc(xLabel())}" title="${esc(xLabel())}"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6 6 18" stroke-width="2.6"/></svg></button></div>
+    <div class="lpkg" role="listbox">${LANGS.map(l => `<button type="button" role="option" data-l="${l}" aria-selected="${l === LANG}"><b lang="${l}">${LNAME[l]}</b><small>${l === 'zh-TW' ? 'TW' : l.toUpperCase()} · ${LEN[l]}</small></button>`).join('')}</div></div>`;
+  document.body.append(w);
+  w.onclick = e => { if (e.target === w) closeLangPick(); };
+  w.querySelector('.lpkx').onclick = closeLangPick;
+  w.querySelectorAll('[data-l]').forEach(b => { b.onclick = () => { closeLangPick(); if (b.dataset.l !== LANG) onPick(b.dataset.l); }; });
+}
+function closeLangPick() { const w = $('#lpk'); if (w) w.remove(); }
 const THEME_KEYS = ['leaf', 'sakura', 'ocean', 'sumi', 'citrus', 'night'];
 const isPhone = () => matchMedia('(hover: none) and (pointer: coarse)').matches;
 function openSettings() {
@@ -833,13 +847,13 @@ function openSettings() {
     <div class="srow"><span>${esc(t('s.vib'))}</span>${sw('vib', DB.vib)}</div>
     <div class="srow"><span>${esc(t('s.auto'))}</span>${sw('auto', DB.auto)}</div>
     <div class="srow"><span>${esc(t('s.name'))}</span><input id="sName" maxlength="12" value="${esc(DB.name)}" placeholder="${esc(t('s.nameph'))}"></div>
-    <div class="srow col"><span>${esc(t('s.lang'))}</span><div class="langs">${LANGS.map(l => `<button class="lg${l === LANG ? ' on' : ''}" data-l="${l}" lang="${l}">${LNAME[l]}</button>`).join('')}</div></div>
+    <button type="button" class="srow lrow" id="sLang" aria-haspopup="dialog"><span>${esc(t('s.lang'))}</span><span class="lval"><b lang="${LANG}">${LNAME[LANG]}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
     <div class="mact"><button class="btn go" id="sClose">${esc(t('close'))}</button></div>`, 'set');
   const demo = HE.parse({ n: [[50, 4], [94, 37], [77, 91], [23, 91], [6, 37]], e: [[0, 2], [2, 4], [4, 1], [1, 3], [3, 0]] });
   if ($('#sSkin')) $('#sSkin').onclick = () => M.openSkinPicker();
   $$('.th').forEach(b => { HB.thumb(b.querySelector('canvas'), demo, b.dataset.t, { ink: .6, bg: true, lw: .05 }); b.onclick = () => { DB.theme = b.dataset.t; save(); applyTheme(); $$('.th').forEach(x => x.classList.toggle('on', x === b)); if (document.body.dataset.screen !== 'play') renderHome(); }; });
   $$('.sw').forEach(b => { b.onclick = () => { const k = b.dataset.k; DB[k] = !DB[k]; save(); b.classList.toggle('on', DB[k]); b.setAttribute('aria-checked', DB[k]); if (k === 'snd') { SND.on = DB.snd; try { localStorage.setItem('atlas-sfx', DB.snd ? '1' : '0'); } catch (e) {} } if (k === 'vib' && DB.vib && navigator.vibrate) navigator.vibrate(12); }; });
-  $$('.lg').forEach(b => { b.onclick = () => { LANG = b.dataset.l; try { localStorage.setItem('aicoding-lang', LANG); } catch (e) {} applyLang(); openSettings(); if (document.body.dataset.screen === 'home') renderHome(); else if (document.body.dataset.screen === 'level') { if (typeof curLevel === 'string') openVSet(curLevel.slice(2)); else openLevel(curLevel); } }; });
+  $('#sLang').onclick = () => langPick(l => { LANG = l; try { localStorage.setItem('aicoding-lang', LANG); } catch (e) {} applyLang(); openSettings(); if (document.body.dataset.screen === 'home') renderHome(); else if (document.body.dataset.screen === 'level') { if (typeof curLevel === 'string') openVSet(curLevel.slice(2)); else openLevel(curLevel); } });
   const nm = $('#sName'); nm.onchange = () => { DB.name = nm.value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); save(); pushStars(); };
   $('#sClose').onclick = () => { nm.onchange(); closeModal(); };
 }

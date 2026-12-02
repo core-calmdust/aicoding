@@ -238,9 +238,28 @@ html[lang=ja] .series,html[lang^=zh] .series,html[lang=ko] .series{text-transfor
 .th{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border-radius:14px;box-shadow:inset 0 0 0 1.5px var(--line);font-size:14px;font-weight:700}
 .th canvas{width:100%;aspect-ratio:1.5;border-radius:10px;display:block}
 .th.on{box-shadow:inset 0 0 0 3px var(--acc)}
-.langs{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:8px}
-.lg{padding:8px 10px;border-radius:10px;box-shadow:inset 0 0 0 1.5px var(--line);font-weight:500;text-align:start}
-.lg.on{box-shadow:inset 0 0 0 2.5px var(--acc);font-weight:700}
+/* language: one row (言語 … 日本語 ›) that opens the list (the portal's style, in this game's colours) */
+.lrow{width:100%;text-align:start}
+.lrow .lval{display:inline-flex;align-items:center;gap:2px;min-width:0;color:var(--mute);font-weight:700}
+.lrow .lval b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow .lval svg{width:20px;height:20px;flex:none;stroke-width:2.4}
+[dir=rtl] .lrow .lval svg{transform:scaleX(-1)}
+.lrow:active .lval{color:var(--acc)}
+.lpk{position:fixed;inset:0;z-index:70;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-items:center;padding:16px;background:rgba(10,20,15,.22);animation:lpkF .16s ease-out}
+.lpkc{width:min(372px,100%);max-height:calc(100svh - 32px);overflow:auto;overscroll-behavior:contain;background:var(--card);color:var(--text);border-radius:var(--r);box-shadow:var(--sh2),0 0 0 1px var(--line);padding:12px 14px 16px;animation:lpkIn .2s cubic-bezier(.2,.9,.3,1.15)}
+.lpkh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px 10px 6px}
+.lpkh>b{font-size:18px}
+.lpkx{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--text)}
+.lpkx:active{transform:scale(.92)}
+.lpkg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.lpkg button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--soft) 55%,var(--card));text-align:start;transition:background .12s,transform .1s}
+.lpkg button:hover{background:var(--soft)}
+.lpkg button:active{transform:scale(.97)}
+.lpkg button b{max-width:100%;font-size:16px;font-weight:700;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lpkg button small{font-family:'Jost',sans-serif;font-size:12px;font-weight:600;line-height:1.3;letter-spacing:.06em;color:var(--mute);white-space:nowrap}
+.lpkg button[aria-selected=true]{background:var(--soft);box-shadow:inset 0 0 0 2.5px var(--acc)}
+@keyframes lpkF{from{opacity:0}}
+@keyframes lpkIn{from{opacity:0;transform:translateY(8px) scale(.97)}}
 .rcard .rc1{display:flex;gap:14px;align-items:flex-start;margin-bottom:12px}
 .rcic{flex:none;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--soft);color:var(--acc2)}.rcic svg{width:30px;height:30px}
 .rcic.rc{color:#e8603c}

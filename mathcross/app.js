@@ -515,6 +515,7 @@ function dialog(html, cls, onClose) {
   return d;
 }
 function closeDlg(how) {
+  closeLangPick();
   const ov = $('#ov'); if (ov.hidden) return; ov.hidden = true; $('#dlg').innerHTML = ''; const f = dlgClose; dlgClose = null;
   if (how === 'pop') dHist = false;
   else { clearTimeout(dBackT); if (dHist) dBackT = setTimeout(() => { if ($('#ov').hidden && dHist) { dHist = false; if (history.state && history.state.mTop === dId) { dSkipPop = true; window.__mPend = (window.__mPend || 0) + 1; history.back(); } } }, 90); }
@@ -528,7 +529,22 @@ addEventListener('popstate', e => {
   if (tourOn) { try { history.pushState(Object.assign({}, history.state, { mcDlg: dId, mTop: dId }), ''); } catch (er) {} return; }
   dHist = false; closeDlg('pop');
 }, true);
-addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#ov').hidden && !tourOn) closeDlg(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && $('#lpk')) { closeLangPick(); return; } if (e.key === 'Escape' && !$('#ov').hidden && !tourOn) closeDlg(); });
+
+// the language list (the portal's style): a second layer over the settings, two columns of cards, the native name over "JA · Japanese"
+const LANG_EN = { ja: 'Japanese', en: 'English', zh: 'Chinese', 'zh-TW': 'Chinese', ko: 'Korean', es: 'Spanish', fr: 'French', pt: 'Portuguese', de: 'German', ru: 'Russian', tr: 'Turkish', id: 'Indonesian', hi: 'Hindi', ar: 'Arabic' };
+function langPick(onPick) {
+  closeLangPick();
+  const xl = window.SharedCharsI18n ? SharedCharsI18n.t('x', lang) : '×';
+  const w = document.createElement('div'); w.className = 'lpk'; w.id = 'lpk';
+  w.innerHTML = `<div class="lpkc" role="dialog" aria-modal="true" aria-label="${esc(t('language'))}"><div class="lpkh"><h3>${esc(t('language'))}</h3><button type="button" class="lpkx" aria-label="${esc(xl)}" title="${esc(xl)}">${X_SVG}</button></div>
+    <div class="lpkg" role="listbox">${LANGS.map(l => `<button type="button" role="option" data-l="${l}" aria-selected="${l === lang}"><b lang="${l}">${LANG_NAME[l]}</b><small>${l === 'zh-TW' ? 'TW' : l.toUpperCase()} · ${LANG_EN[l]}</small></button>`).join('')}</div></div>`;
+  document.body.append(w);
+  w.onclick = e => { if (e.target === w) closeLangPick(); };
+  w.querySelector('.lpkx').onclick = () => { SFX.tap(); closeLangPick(); };
+  w.querySelectorAll('[data-l]').forEach(b => { b.onclick = () => { SFX.tap(); closeLangPick(); if (b.dataset.l !== lang) onPick(b.dataset.l); }; });
+}
+function closeLangPick() { const w = $('#lpk'); if (w) w.remove(); }
 
 function openSettings() {
   const row = (k, lbl) => `<div class="setrow"><span>${esc(t(lbl))}</span><button type="button" class="tog${S.set[k] ? ' on' : ''}" data-k="${k}" aria-pressed="${!!S.set[k]}"></button></div>`;
@@ -538,13 +554,13 @@ function openSettings() {
     <div class="setrow"><span>${esc(t('skin'))}</span><div class="seg" style="margin:0;flex:none"><button type="button" data-sk="paper" class="${S.set.skin !== 'night' ? 'on' : ''}">${esc(t('paper'))}</button><button type="button" data-sk="night" class="${S.set.skin === 'night' ? 'on' : ''}">${esc(t('night'))}</button></div></div>
     ${window.SharedSkins ? `<div class="setrow"><span>${esc(SharedCharsI18n.t('sk.tab.sk', lang))}</span><button type="button" class="btn sm" id="sskPick">${esc(SharedCharsI18n.t('sk.picker', lang))}</button></div>` : ''}
     <div class="setrow" style="border:0;padding-bottom:0"><span>${esc(t('rankName'))}</span></div><div class="namein"><input id="nmIn" maxlength="12" value="${esc(playerName())}" placeholder="${esc(t('namePh'))}"><button class="btn" type="button" id="nmOk">${esc(t('ok'))}</button></div><p class="note">${esc(t('nameNote'))}</p>
-    <div class="setrow" style="border:0;padding-bottom:0"><span>${esc(t('language'))}</span></div><div class="langs">${LANGS.map(l => `<button type="button" data-l="${l}" class="${l === lang ? 'on' : ''}">${LANG_NAME[l]}</button>`).join('')}</div>
+    <button type="button" class="setrow lrow" id="mLang" aria-haspopup="dialog"><span>${esc(t('language'))}</span><span class="lval"><b lang="${lang}">${LANG_NAME[lang]}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
   </div><div class="df"><button class="btn pri" type="button" data-x>${esc(t('close'))}</button></div>`, '', () => { renderHome(); if (G) { G.redraw(); } });
   const d = $('#dlg');
   d.querySelectorAll('.tog').forEach(b => b.onclick = () => { S.set[b.dataset.k] = !S.set[b.dataset.k]; b.classList.toggle('on', S.set[b.dataset.k]); save(); SFX.tap(); if (b.dataset.k === 'bgm') S.set.bgm ? BGM.play() : BGM.stop(); if (G) G.redraw(); });
   d.querySelectorAll('[data-in]').forEach(b => b.onclick = () => { S.set.input = b.dataset.in; save(); d.querySelectorAll('[data-in]').forEach(x => x.classList.toggle('on', x === b)); if (G) G.redraw(); });
   d.querySelectorAll('[data-sk]').forEach(b => b.onclick = () => { S.set.skin = b.dataset.sk; save(); document.documentElement.dataset.skin = S.set.skin; applyTod(); d.querySelectorAll('[data-sk]').forEach(x => x.classList.toggle('on', x === b)); });
-  d.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { lang = b.dataset.l; S.set.lang = lang; save(); applyLang(); closeDlg(); openSettings(); });
+  $('#mLang').onclick = () => { SFX.tap(); langPick(l => { lang = l; S.set.lang = lang; save(); applyLang(); closeDlg(); openSettings(); }); };
   const skp = $('#sskPick'); if (skp) skp.onclick = () => { closeDlg(); setTimeout(M.openSkinPicker, 60); };
   $('#nmOk').onclick = () => { const v = $('#nmIn').value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); if (v) { S.name = v; save(); toast(t('saved')); M.welcomeGift(v); } };
 }

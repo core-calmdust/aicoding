@@ -423,6 +423,7 @@ function openModal(id) {
   try { history.pushState({ modal: id, mTop: 'su' + id }, ''); } catch (e) {}
 }
 function closeModals(viaHistory) {
+  closeLangPick();
   const on = $$('.modal.on');
   on.forEach(m => m.classList.remove('on'));
   if (!viaHistory && history.state && history.state.modal && !/^ssk|^hf|^mc/.test(history.state.mTop || '')) { modalPop = true; window.__mPend = (window.__mPend || 0) + 1; history.back(); }
@@ -432,7 +433,7 @@ function closeTop() { closeModals(); }
 addEventListener('popstate', () => {
   if (modalPop) { modalPop = false; window.__mPend = Math.max(0, (window.__mPend || 0) - 1); return; }
   if ($('#greveal').classList.contains('on')) closeReveal();
-  if ($('.modal.on')) { $$('.modal.on').forEach(m => m.classList.remove('on')); modalPopT = performance.now(); }
+  if ($('.modal.on')) { closeLangPick(); $$('.modal.on').forEach(m => m.classList.remove('on')); modalPopT = performance.now(); }
 });
 let modalPopT = 0;
 $$('.modal').forEach(m => {
@@ -2088,7 +2089,7 @@ function openSettings() {
   const items = [['clean', 'set.clean'], ['hl', 'set.hl'], ['timer', 'set.timer'], ['flick', 'set.flick'], ['sound', 'set.sound'], ['vib', 'set.vib'], ['motion', 'set.motion']];
   const tods = ['auto', 'day', 'eve', 'night'];
   const LN = { ja: '日本語', en: 'English', zh: '简体中文', 'zh-TW': '繁體中文', ko: '한국어', es: 'Español', fr: 'Français', pt: 'Português', de: 'Deutsch', ru: 'Русский', tr: 'Türkçe', id: 'Indonesian', hi: 'हिन्दी', ar: 'العربية' };
-  $('#setBody').innerHTML = `<label class="set langset"><span class="lbl"><b>${esc(t('set.lang'))}</b></span><select id="langSel" aria-label="Language">${Object.keys(LN).map(l => `<option value="${l}" ${l === LANG ? 'selected' : ''}>${LN[l]}</option>`).join('')}</select></label>`
+  $('#setBody').innerHTML = `<button class="set langset" id="sLang" aria-haspopup="dialog"><span class="lbl"><b>${esc(t('set.lang'))}</b></span><span class="lval"><b lang="${LANG}">${LN[LANG]}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>`
     + `<div class="set" style="flex-wrap:wrap"><span class="lbl"><b>${esc(t('set.tod'))}</b><small>${esc(t('set.tod.d'))}</small></span><span class="seg" id="todSeg">${tods.map(k => `<button data-k="${k}" class="${DB.set.tod === k ? 'on' : ''}">${esc(t('tod.' + k))}</button>`).join('')}</span></div>`
     + (SSK ? `<div class="set" style="flex-wrap:wrap"><span class="lbl"><b>${esc(SharedCharsI18n.t('sk.tab.sk', LANG))}</b><small>${esc(SharedCharsI18n.t('sk.note', LANG))}${skinWorn() ? ' — ' + esc(SSK.name(skinWorn(), LANG)) : ''}</small></span><button class="btn sm" id="skPick">${esc(SharedCharsI18n.t('sk.picker', LANG))}</button></div>` : '')
     + `<div class="set hbset"><span class="lbl"><b>${esc(t('hb.title'))}</b><small>${esc(t('hb.desc'))}${SPD ? ' ' + esc(t('hb.spdesc')) : ''}</small></span><div class="hbgrid">${hbList().map(k => { const ok = !k || hbOK(k), cur = DB.set[hbKey()] || '', on = cur === k && ok || (!k && cur && !hbOK(cur)); return `<button class="hbt ${on ? 'on' : ''} ${ok ? '' : 'lock'}" data-hb="${k}" ${ok ? '' : 'disabled'} title="${esc(bgName(k) + (ok ? '' : ' · ' + (isSpBg(k) ? SPD.bgCond(k) : t('hb.lock'))))}">${BG.svg(k || (MODE === 'speed' ? 'speedway' : 'daily'), 160, 100, k ? '' : 'm')}${ok ? '' : '<i>🔒</i>'}<span>${esc(bgName(k))}</span></button>`; }).join('')}</div></div>`
@@ -2099,14 +2100,27 @@ function openSettings() {
   $$('#setBody .hbt:not(.lock)').forEach(b => b.onclick = () => { setHomeBg(b.dataset.hb); $$('#setBody .hbt').forEach(x => x.classList.toggle('on', x === b)); if (screen === 'home') homeScene(); });
   wireSync();
   const skp = $('#skPick'); if (skp) skp.onclick = () => { closeModals(); setTimeout(() => SSK.openPicker(Object.assign(skinCtx(), { onClose: () => {} })), 60); };
-  $('#langSel').onchange = e => {
-    LANG = e.target.value; try { localStorage.setItem('aicoding-lang', LANG); } catch (_) {}
+  $('#sLang').onclick = () => { SFX.tap(); langPick(LN, l => {
+    LANG = l; try { localStorage.setItem('aicoding-lang', LANG); } catch (_) {}
     applyI18n(); route(); $('#mSet').classList.add('on'); openSettings(); // re-render the page underneath, keep the dialog open
-  };
+  }); };
   $('#setName').onclick = () => { closeModals(); setTimeout(() => openName(!DB.prof.name), 60); };
   $('#resetAll').onclick = () => { if (confirm(t('set.reset.q'))) { localStorage.removeItem(STORE); DB = load(); persist(true); closeModals(); go(''); } };
   openModal('mSet');
 }
+// the language list (the portal's style): a popup over the settings, two columns of cards, the native name over "JA · Japanese"
+const LEN = { ja: 'Japanese', en: 'English', zh: 'Chinese', 'zh-TW': 'Chinese', ko: 'Korean', es: 'Spanish', fr: 'French', pt: 'Portuguese', de: 'German', ru: 'Russian', tr: 'Turkish', id: 'Indonesian', hi: 'Hindi', ar: 'Arabic' };
+function langPick(LN, onPick) {
+  closeLangPick();
+  const w = document.createElement('div'); w.className = 'lpk'; w.id = 'lpk';
+  w.innerHTML = `<div class="lpkc" role="dialog" aria-modal="true" aria-label="${esc(t('set.lang'))}"><div class="lpkh"><b>${esc(t('set.lang'))}</b><button type="button" class="ib x lpkx" aria-label="${esc(t('close'))}" title="${esc(t('close'))}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="lpkg" role="listbox">${Object.keys(LN).map(l => `<button type="button" role="option" data-l="${l}" aria-selected="${l === LANG}"><b lang="${l}">${LN[l]}</b><small>${l === 'zh-TW' ? 'TW' : l.toUpperCase()} · ${LEN[l]}</small></button>`).join('')}</div></div>`;
+  document.body.append(w);
+  w.onclick = e => { if (e.target === w) closeLangPick(); };
+  w.querySelector('.lpkx').onclick = () => { SFX.tap(); closeLangPick(); };
+  w.querySelectorAll('[data-l]').forEach(b => { b.onclick = () => { SFX.tap(); closeLangPick(); if (b.dataset.l !== LANG) onPick(b.dataset.l); }; });
+}
+function closeLangPick() { const w = $('#lpk'); if (w) w.remove(); }
 function applySettings() { document.body.classList.toggle('still', !DB.set.motion); }
 let lastTod = null;
 function applyTod() {
@@ -2153,6 +2167,7 @@ addEventListener('resize', () => {
 
 /* ================= keyboard ================= */
 addEventListener('keydown', e => {
+  if ($('#lpk')) { if (e.key === 'Escape') closeLangPick(); return; }
   if ($('.modal.on')) { if (e.key === 'Escape' && !$('.modal.on').dataset.lock) closeModals(); return; }
   if ($('#greveal').classList.contains('on')) { if (e.key === 'Escape' || e.key === 'Enter') { const ok = $('#grOk'); if (ok) ok.click(); else $('#greveal').click(); } return; }
   if (screen === 'spd' && SPD) { if (!(e.target.closest && e.target.closest('select,input'))) SPD.key(e); return; }
