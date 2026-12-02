@@ -443,21 +443,25 @@ function checkTime() { if (Date.now() > deadline || (nodeMax && nodes >= nodeMax
 
 // transposition table (midgame)
 const TT_BITS = 20, TT_SIZE = 1 << TT_BITS, TT_MASK = TT_SIZE - 1;
-const T_K = new Int32Array(TT_SIZE * 4);
-const T_LO = new Int16Array(TT_SIZE), T_HI = new Int16Array(TT_SIZE);
-const T_D = new Int8Array(TT_SIZE).fill(-1), T_M = new Int8Array(TT_SIZE).fill(-1);
 // endgame table
 const ET_BITS = 19, ET_SIZE = 1 << ET_BITS, ET_MASK = ET_SIZE - 1;
-const E_K = new Int32Array(ET_SIZE * 4);
-const E_LO = new Int8Array(ET_SIZE), E_HI = new Int8Array(ET_SIZE);
-const E_V = new Uint8Array(ET_SIZE), E_M = new Int8Array(ET_SIZE).fill(-1);
+// (2026-12-02, memory) the JS search's tables (about 33 MB) are made the first time the JS search runs: with the WebAssembly
+// engine (the usual case) it never does — every engine worker held them unused (iPhone: 「このページを開けません」)
+let T_K = null, T_LO, T_HI, T_D, T_M, E_K, E_LO, E_HI, E_V, E_M;
+function jsTT() {
+  if (T_K) return;
+  T_K = new Int32Array(TT_SIZE * 4); T_LO = new Int16Array(TT_SIZE); T_HI = new Int16Array(TT_SIZE);
+  T_D = new Int8Array(TT_SIZE).fill(-1); T_M = new Int8Array(TT_SIZE).fill(-1);
+  E_K = new Int32Array(ET_SIZE * 4); E_LO = new Int8Array(ET_SIZE); E_HI = new Int8Array(ET_SIZE);
+  E_V = new Uint8Array(ET_SIZE); E_M = new Int8Array(ET_SIZE).fill(-1);
+}
 function hash(pl, ph, ol, oh) {
   let h = Math.imul(pl ^ 0x9E3779B9, 0x85EBCA6B) ^ Math.imul(ph + 0x7F4A7C15 | 0, 0xC2B2AE35)
         ^ Math.imul(ol ^ 0x165667B1, 0x27D4EB2F) ^ Math.imul(oh + 0x61C88647 | 0, 0x9E3779B1);
   h ^= h >>> 15; h = Math.imul(h, 0x2C1B3C6D); h ^= h >>> 12; h = Math.imul(h, 0x297A2D39); h ^= h >>> 15;
   return h;
 }
-function clearTT() { T_D.fill(-1); T_M.fill(-1); E_V.fill(0); E_M.fill(-1); if (WON) WX.clear_tt(); }
+function clearTT() { if (T_K) { T_D.fill(-1); T_M.fill(-1); E_V.fill(0); E_M.fill(-1); } if (WON) WX.clear_tt(); }
 
 // static square ordering values
 const SQV = new Int16Array([
@@ -835,11 +839,11 @@ function wasmIn() {
 }
 function wasmOut(v) { nodes = WX.get_nodes(); if (WX.get_aborted()) { aborted = true; throw ABORT; } return v; }
 function search(pl, ph, ol, oh, depth, alpha, beta, ply, passed) {
-  if (!WON || evaluate !== evalPattern) return searchJS(pl, ph, ol, oh, depth, alpha, beta, ply, passed);
+  if (!WON || evaluate !== evalPattern) return jsTT(), searchJS(pl, ph, ol, oh, depth, alpha, beta, ply, passed);
   wasmIn(); return wasmOut(WX.search(pl, ph, ol, oh, depth, alpha, beta, ply, passed ? 1 : 0));
 }
 function solve(pl, ph, ol, oh, alpha, beta, empties, ply, passed) {
-  if (!WON || evaluate !== evalPattern) return solveJS(pl, ph, ol, oh, alpha, beta, empties, ply, passed);
+  if (!WON || evaluate !== evalPattern) return jsTT(), solveJS(pl, ph, ol, oh, alpha, beta, empties, ply, passed);
   wasmIn(); return wasmOut(WX.solve_(pl, ph, ol, oh, alpha, beta, empties, ply, passed ? 1 : 0));
 }
 

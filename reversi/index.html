@@ -1948,7 +1948,7 @@ const bookReady = fetch('book.bin?v=3').then(r => r.ok ? r.arrayBuffer() : null)
 // the message that gives a worker the weights: the gzip file (the worker unpacks it, engine.js) or the unpacked weights
 const wMsg = wt => wt.gz ? { type: 'weights', gz: wt.gz.slice(0), nphase: wt.nphase } : { type: 'weights', buffer: wt.buffer.slice(0), nphase: wt.nphase };
 function makeWorker(onmsg) {
-  const w = new Worker('engine.js?v=78');
+  const w = new Worker('engine.js?v=79');
   w.onmessage = onmsg;
   // a search asked for before the weights have come waits for them (and starts them): it would play with the fallback evaluator
   const post = w.postMessage.bind(w);
@@ -1993,7 +1993,7 @@ let jobId = 0;
 // the helpers start from other root moves). Without the threads: one thread, or the root split below (4+ cores).
 const MT_CFG = { 25: { exact: 18, wld: 20 }, 26: { exact: 18, wld: 20 }, 27: { exact: 18, wld: 20 }, 28: { exact: 20, wld: 22 }, 29: { exact: 22, wld: 24 }, 30: { exact: 22, wld: 24 }, 31: { exact: 22, wld: 24 }, 32: { exact: 23, wld: 24, wtry: 27, xtry: 25 }, 33: { exact: 23, wld: 25, wtry: 28, xtry: 25 }, 34: { exact: 23, wld: 25, wtry: 28, xtry: 25 }, 35: { exact: 24, wld: 26, wtry: 29, xtry: 26 }, 36: { exact: 23, wld: 25, wtry: 32, xtry: 28 } };   // the helpers' settings (engine.js LEVELS)
 const MTP = window.MTEngine ? MTEngine.use({
-  wasm: 'engine_mt.wasm?v=18', lead: 'mt-worker.js?v=31', helper: 'mt-worker.js?v=31', slot: 2 << 20, initial: 1024, maximum: 16384,   // maximum = engine_mt.wasm's (1 GiB)
+  wasm: 'engine_mt.wasm?v=18', lead: 'mt-worker.js?v=32', helper: 'mt-worker.js?v=32', slot: 2 << 20, initial: 1024, maximum: 16384,   // maximum = engine_mt.wasm's (1 GiB)
   imports: mem => ({ env: { memory: mem, now: () => Date.now() } }),
   after: async (X, mem, ws) => {
     if (X.w_defer) X.w_defer(); X.init();   // (the tables in the shared memory, once; w_defer: the weights get memory of their size when they come — engine.c w_alloc)
@@ -6003,7 +6003,7 @@ accRender();
   if (window.AtlasLoading) { AtlasLoading.show(); setTimeout(() => AtlasLoading.hide(), 12000); }   // safety net
   // three.js r186 trial (2026-11-13): ?three=186 loads the new version (+ the r128 compatibility layer); otherwise r128 as before
   const T186 = !/[?&]three=128\b/.test(location.search);   // (r186 by default since 2026-11-13; ?three=128 = the old version)
-  (T186 ? load('../atlas/vendor/three-r186.min.js?v=1').then(() => load('../atlas/vendor/three-compat.js?v=15')) : (/[?&]three=128\b/.test(location.search) ? load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js') : load('../atlas/vendor/three-r186.min.js?v=1').then(() => load('../atlas/vendor/three-compat.js?v=15')))).then(() => load('../atlas/img/tex/baked.js?v=4')).then(() => load('../atlas/table3d.js?v=186')).then(() => load('../atlas/tables3d.js?v=146')).then(() => load('../atlas/skin/common.js?v=138')).then(() => load('../atlas/models/reversi.js?v=1')).then(() => load('../atlas/skin/reversi.js?v=24l15'))
+  (T186 ? load('../atlas/vendor/three-r186.min.js?v=1').then(() => load('../atlas/vendor/three-compat.js?v=15')) : (/[?&]three=128\b/.test(location.search) ? load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js') : load('../atlas/vendor/three-r186.min.js?v=1').then(() => load('../atlas/vendor/three-compat.js?v=15')))).then(() => load('../atlas/img/tex/baked.js?v=4')).then(() => load('../atlas/table3d.js?v=192')).then(() => load('../atlas/tables3d.js?v=146')).then(() => load('../atlas/skin/common.js?v=138')).then(() => load('../atlas/models/reversi.js?v=1')).then(() => load('../atlas/skin/reversi.js?v=24l15'))
     .catch(() => { document.documentElement.classList.remove('atlas-skin'); if (window.AtlasLoading) AtlasLoading.hide(); });
 })();
 </script>
