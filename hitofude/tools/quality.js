@@ -14,8 +14,8 @@
    The ★3 target time (2026-12-02 ユーザー「序盤の問題が☆を取りやすすぎる」): a model of a first-time player — the time to look at
    the figure and find a start, to trace each line (its length on a phone board), and to think at every fork (longer where a fork
    holds a trap) — run for a population of players (speed, thinking, insight); the target is set so that about a third of first
-   tries earn ★3 (no hint, no dead end, within the time), plus a reading allowance since the clock runs from the opening (readTime,
-   2026-12-02). A bot that traces the shortest way with the base thinking time at every fork must make it (checked). */
+   tries earn ★3 (no hint, no dead end, within the time); the clock runs from the opening, and the modelled time already holds
+   the look, so only the screen coming in is added (2026-12-02). A bot that traces the shortest way with the base thinking time at every fork must make it (checked). */
 'use strict';
 const H = require('../engine.js');
 
@@ -260,7 +260,9 @@ function timeModel(P, a, walks, bs, R) {
   const pick = (L, p) => L[Math.min(L.length - 1, Math.floor(p * L.length))];
   let target = pick(cleanT.length ? cleanT : allT, SHARE);
   target = Math.max(target, bot * 1.05);
-  const read = readTime(P, a), par = roundPar(target + read);
+  // the population's times already hold the look at the figure, so with the clock from the opening the target needs only the
+  // screen coming in (2026-12-02 ユーザー「時間が長くなり過ぎ…ある程度締めて」: the reading allowance on top counted the look twice)
+  const read = UI, par = roundPar(target + read);
   // reach: share of the population with a clean run within the target (first try; the clock from the opening, so the
   // whole modelled time plus the screen coming in); clean: share of clean runs within it
   const within = cleanT.filter(x => x + UI <= par / 10).length;
