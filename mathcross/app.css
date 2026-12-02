@@ -1481,8 +1481,8 @@ html[data-skin=night] .logo b{background-image:linear-gradient(90deg,#a9b3ff,#c3
 .syncbox .note{margin:0;font-size:13px;line-height:1.6;color:var(--ink2)}
 .syncbox .sbtns{display:flex;gap:10px;flex-wrap:wrap}
 .syncbox .sbtns .btn{flex:1}
-.gbtn{background:#fff!important;color:#3c4043!important;border:1.5px solid #dadce0!important;box-shadow:0 2px 0 #dadce0,0 4px 12px rgba(0,0,0,.08)!important;font-weight:700;font-family:Roboto,Arial,var(--font);width:100%}
-.gbtn svg{width:20px;height:20px}
-.gbtn:active{transform:translateY(1px);box-shadow:0 1px 0 #dadce0!important}
-html[data-skin=night] .gbtn{border-color:#fff!important;box-shadow:0 2px 0 rgba(0,0,0,.35)!important}
+.googbtn{background:#fff!important;color:#3c4043!important;border:1.5px solid #dadce0!important;box-shadow:0 2px 0 #dadce0,0 4px 12px rgba(0,0,0,.08)!important;font-weight:700;font-family:Roboto,Arial,var(--font);width:100%}
+.googbtn svg{width:20px;height:20px}
+.googbtn:active{transform:translateY(1px);box-shadow:0 1px 0 #dadce0!important}
+html[data-skin=night] .googbtn{border-color:#fff!important;box-shadow:0 2px 0 rgba(0,0,0,.35)!important}
 #meCard .syncbox{margin:14px 0 0}

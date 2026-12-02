@@ -1250,7 +1250,7 @@ function syncBox(where) {   // where: 'set' (settings) or 'me' (the phone's ãƒžã
   return `<div class="syncbox" id="${where === 'set' ? 'syncBox' : 'syncMe'}"><div class="sbh">${GICON}<b>${esc(t('sync.title'))}</b>${a ? `<span class="sbon">${esc(t('sync.on'))}</span>` : ''}</div>
     <p class="note">${esc(a ? t('sync.on2', { e: a.email || a.name }) : t('sync.desc'))}</p>
     ${a ? (where === 'set' ? `<div class="sbtns"><button type="button" class="btn sm" data-sy="now">${esc(t('sync.now'))}</button><button type="button" class="btn sm ghost" data-sy="out">${esc(t('sync.logout'))}</button></div>` : '')
-      : `<button type="button" class="btn gbtn" data-sy="in">${GICON}<span>${esc(t('sync.google'))}</span></button>`}</div>`;
+      : `<button type="button" class="btn googbtn" data-sy="in">${GICON}<span>${esc(t('sync.google'))}</span></button>`}</div>`;
 }
 function wireSync(host) {
   if (!host) return;
