@@ -182,7 +182,7 @@ function create(cv, opts = {}) {
   const ctx0 = cv.getContext('2d', { desynchronized: true, alpha: true }) || cv.getContext('2d');
   let ctx = ctx0;
   // (試作) the look, and paper boards (the light THEMES) for comparing the looks on a light board
-  const LOOK = String(opts.look || (typeof location !== 'undefined' && (location.search.match(/[?&]look=([abc])\b/) || [])[1]) || '').toLowerCase();
+  const LOOK = String(opts.look || (typeof location !== 'undefined' && (location.search.match(/[?&]look=(a|b|c|g1|g2)\b/) || [])[1]) || '').toLowerCase();
   const SC = opts.paper ? THEMES : SCENES;
   let tName = SC[opts.theme] ? opts.theme : 'leaf', T = SC[tName], C = {}, LV = opts.pal == null ? -1 : opts.pal, LUT = null, LOOP = null;
   const setColors = () => { C = {}; for (const k in T) if (typeof T[k] === 'string') C[k] = hex2rgb(T[k]); LUT = journey(tName, LV, true); LOOP = loop(tName, LV, true); styleKey = '';
@@ -697,6 +697,7 @@ function create(cv, opts = {}) {
   const pathOf = pts => { const p = new Path2D(); p.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) p.lineTo(pts[i][0], pts[i][1]); return p; };
   function bloom(col) {
     if (!bEl) return; const g = bEl.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, bEl.width, bEl.height);
+    if (LOOK === 'g1' || LOOK === 'g2') return softGlow(g, col);
     if (LOOK === 'b' || LOOK === 'c') return;   // (試作) paper and felt do not glow
     if (LOOK === 'a') { bEl.style.mixBlendMode = T.dark ? 'screen' : 'multiply'; bEl.style.opacity = T.dark ? '.95' : '.55'; bEl.style.filter = 'none'; bBlur = 'none'; }
     if ((!T.dark && LOOK !== 'a') || !P || !st.path.length) return;
@@ -709,6 +710,32 @@ function create(cv, opts = {}) {
     if (hq()) { g.strokeStyle = rgb(col, .12); g.lineWidth = LW * 11; g.stroke(p); }   // 高画質: a wide, faint aura round the whole figure
     g.strokeStyle = rgb(col, .28); g.lineWidth = LW * 6; g.stroke(p);
     g.strokeStyle = rgb(col, .5); g.lineWidth = LW * 2.6; g.stroke(p);
+  }
+  /* (試作 g1・g2 2026-12-03 ユーザー「円の描写などは変えずに単純にソフトグローだけ追加したら」) the board exactly as it is, plus a
+     soft light round the drawn lines, the colour-change ink and the points, in their colours: painted into the small bloom canvas
+     (a quarter of the board each way) with the blur applied while painting — once per repaint of the ink layer, never per frame —
+     and stretched over the board. Dark boards: added as light (screen). Light boards: a faint wash of the colour (multiply), not
+     light, so it never turns muddy. Lines still to draw get none; points not yet reached only a trace. g1 weak, g2 medium. */
+  function softGlow(g, col) {
+    const k = LOOK === 'g2' ? 1 : 0, dk = T.dark;
+    bEl.style.filter = 'none'; bBlur = 'none'; bEl.style.mixBlendMode = dk ? 'screen' : 'multiply'; bEl.style.opacity = dk ? '1' : (k ? '.5' : '.34');
+    if (!P) return;
+    g.setTransform(BS, 0, 0, BS, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round';
+    g.filter = `blur(${(clamp(LW * (k ? 2 : 1.8), 7, 24) * BS).toFixed(2)}px)`;
+    if (dk) g.globalCompositeOperation = 'lighter';
+    const main = new Path2D(), inks = {}; let any = false;
+    st.path.forEach(m => { const add = (e, pass) => { const L = lanes[e][pass - 1], pts = geo[e].lanes[pass - 1].pts; if (m.ink) { const c = L.col.join(); (inks[c] || (inks[c] = { col: L.col, p: new Path2D() })); addPts(inks[c].p, pts); } else { addPts(main, pts); any = true; } };
+      add(m.e, m.pass); if (m.e2 != null) add(m.e2, m.pass2); });
+    const line = (p, c) => { if (dk) { g.strokeStyle = rgb(c, k ? .24 : .17); g.lineWidth = LW * (k ? 6.5 : 5.5); g.stroke(p); g.strokeStyle = rgb(c, k ? .42 : .34); g.lineWidth = LW * 2.5; g.stroke(p); }
+      else { g.strokeStyle = rgb(c, k ? .5 : .38); g.lineWidth = LW * (k ? 4.6 : 3.6); g.stroke(p); g.strokeStyle = rgb(c, k ? .45 : .32); g.lineWidth = LW * 2; g.stroke(p); } };
+    if (any) line(main, col);
+    for (const key in inks) line(inks[key].p, inks[key].col);
+    // the points: reached ones glow in the line's colour; the rest only a trace of their own colour
+    const been = new Set(); if (st.start >= 0) been.add(st.start); st.path.forEach(m => { been.add(m.from); been.add(m.to); been.add(m.at); });
+    for (let i = 0; i < P.N; i++) { if (!P.deg[i]) continue; const [x, y] = X(P.nodes[i]), lit = been.has(i), pc = P.pot[i] ? (P.pot[i] === 1 ? C.pot1 : C.pot2) : P.wp[i] >= 0 ? VXC.warp[(P.wpI ? P.wpI[i] : 0) % 2] : P.key[i] ? VXC.key : lit ? col : C.node;
+      const special = P.pot[i] || P.wp[i] >= 0 || P.key[i], a = lit || special ? (dk ? (k ? .5 : .38) : (k ? .55 : .4)) : (dk ? .08 : .06);
+      g.beginPath(); g.arc(x, y, NR * (special ? 3.6 : 2.7) * (k ? 1.2 : 1), 0, 7); g.fillStyle = rgb(pc, a); g.fill(); }
+    g.filter = 'none'; g.globalCompositeOperation = 'source-over';
   }
   const addPts = (p, pts) => { p.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) p.lineTo(pts[i][0], pts[i][1]); };
   // the ink, layer by layer, over a whole path at once: a shadow cast on the paper, the rim where it soaks in, a darker edge, the
@@ -874,7 +901,7 @@ function create(cv, opts = {}) {
       bead(x, y, R2, VXC.key);
       ctx.beginPath(); ctx.arc(x, y, R2, 0, 7); ctx.strokeStyle = ring; ctx.lineWidth = Math.max(1.5, R2 * .16); ctx.stroke();
       keyGlyph(x, y, R2 * .62, 'rgba(255,255,255,.97)'); ctx.globalAlpha = 1;
-    } else if (LOOK) { const lit = been.has(i); lookDot(x, y, r, lit ? (T.dark ? NS.wcA : mix(NS.wcA, edgeOf(NS.wcA), .28)) : C.node, lit, i); }
+    } else if (LOOK === 'a' || LOOK === 'b' || LOOK === 'c') { const lit = been.has(i); lookDot(x, y, r, lit ? (T.dark ? NS.wcA : mix(NS.wcA, edgeOf(NS.wcA), .28)) : C.node, lit, i); }
     else if (T.dark) neonDot(x, y, r, been.has(i) ? NS.wcA : C.node, been.has(i));
     else bead(x, y, r, been.has(i) ? beenCol : nodeCol);
     return busy;
