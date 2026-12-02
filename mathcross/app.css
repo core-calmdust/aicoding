@@ -1447,3 +1447,28 @@ html[data-skin=night] .logo b{background-image:linear-gradient(90deg,#a9b3ff,#c3
   .vcard small{display:none}
   .vcard .vp{padding:0;gap:6px;font-size:11px}
 }
+/* PC: the rules as two columns of rows too (the big empty preview cards read sparse) */
+@media (min-width:761px){
+  .vgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .vcard{display:grid;grid-template-columns:84px minmax(0,1fr);grid-template-rows:auto auto auto;align-items:center;column-gap:14px;row-gap:3px;padding:8px 14px 8px 8px;border-radius:16px;min-height:100px}
+  .vcard .vth{grid-row:1/4;width:84px;height:84px;aspect-ratio:1;border-radius:12px;border:0;overflow:hidden}
+  .vcard .vth svg{width:60px;height:60px}
+  .vcard .vth .vbg{top:auto;bottom:4px;inset-inline-start:4px;height:20px;min-width:0;padding:0 5px;font-size:11px;border-radius:6px}
+  .vcard .vth .vnew{top:0;inset-inline-end:0;padding:1px 6px;font-size:9.5px;border-radius:0 0 0 8px}
+  .vcard b{padding:0;font-size:15.5px}
+  .vcard small{padding:0;min-height:0;font-size:12.5px}
+  .vcard .vp{padding:0;margin-top:4px}
+  .vcard:hover{transform:translateY(-1px);box-shadow:0 8px 16px -12px rgba(70,52,20,.35)}
+}
+/* PC: chapters as rows as well (thumbnail beside the name), so the eight chapters fit beside the next stage */
+@media (min-width:761px){
+  #stageCard .chgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  #stageCard .chb.art{display:grid;grid-template-columns:100px minmax(0,1fr);grid-template-rows:auto auto auto;align-items:center;column-gap:12px;row-gap:5px;padding:7px 14px 7px 7px;min-height:74px;border-radius:16px;text-align:start}
+  #stageCard .chb.art .chart{grid-row:1/4;grid-column:1;width:100px;height:60px;border-radius:11px}
+  #stageCard .chb .cbadge{top:10px;inset-inline-start:10px;min-width:20px;height:20px;border-radius:7px;font-size:12px}
+  #stageCard .chb.art .cn{grid-column:2;grid-row:1;padding:0;padding-inline-end:52px;text-align:start;font-size:14.5px;color:var(--ink);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #stageCard .chb.art .ctag{grid-column:2;grid-row:1;justify-self:end;margin:0;font-size:10.5px;padding:1px 7px}
+  #stageCard .chb.art .cs{grid-column:2;grid-row:2;width:auto;margin:0;font-size:12px}
+  #stageCard .chb.art .cp{grid-column:2;grid-row:3;width:auto;margin:0;height:5px}
+  #stageCard .chb.art:hover{transform:translateY(-1px);box-shadow:0 8px 16px -12px rgba(70,52,20,.35)}
+}
