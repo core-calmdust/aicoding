@@ -1030,7 +1030,7 @@ function floatTip(s) { const e = $('#gInfo'); if (e) { e.classList.remove('pulse
 
 /* ============================================================ MODALS ============================================================ */
 function modal(html, cls = '') {
-  { const ls = $('#langSel'), lh = $('#langHold'); if (ls && lh && ls.parentNode !== lh) lh.append(ls); }   // the picker lives in settings; park it before the body is replaced
+  { const ls = $('#langSel'), lh = $('#langHold'), lw = ls && (ls.closest('.lsel') || ls); if (lw && lh && lw.parentNode !== lh) lh.append(lw); }   // the picker lives in settings; park it before the body is replaced
   afterModal = null; const m = $('#modal'); m.className = 'modal ' + cls; $('#modalBody').innerHTML = html; m.hidden = false; $('#modalBody').scrollTop = 0; setPaused(true); setTimeout(navSync, 0);
   centerOnBoard();
   return $('#modalBody');
@@ -1209,7 +1209,7 @@ function openSettings() {
   const sw = (k, l) => `<label class="sw"><span>${esc(t(l))}</span><input type="checkbox" data-k="${k}" ${DB.set[k] ? 'checked' : ''}><i></i></label>`;
   const body = modal(`<h2 class="mh">${esc(t('set.title'))}</h2>${sw('snd', 'set.snd')}<div class="sw lrow"><span>${esc(t('set.lang'))}</span><span id="langSlot"></span></div>${sw('anim', 'set.anim')}${syncSection()}
     <div class="mbtns"><button class="btn" id="setTut">${esc(t('help'))}</button><button class="btn" id="setReset">${esc(t('set.reset'))}</button></div>`);
-  { const slot = $('#langSlot'), ls = $('#langSel'); if (slot && ls) { ls.value = lang; slot.append(ls); } }
+  { const slot = $('#langSlot'), ls = $('#langSel'); if (slot && ls) { ls.value = lang; slot.append(ls.closest('.lsel') || ls); } }
   $$('[data-k]', body).forEach(c => { c.onchange = () => { DB.set[c.dataset.k] = c.checked ? 1 : 0; if (c.dataset.k === 'snd') { try { localStorage.setItem('atlas-sfx', c.checked ? '1' : '0'); } catch (e) {} if (c.checked) SND.coin(); } save(); }; });
   $('#setTut').onclick = () => tutorial();
   const si = $('#syIn'); if (si) si.onclick = () => googleLogin();

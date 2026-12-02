@@ -287,10 +287,16 @@ body[data-theme=night] .rtabs button.on{color:#0d1017}
   .logo{font-size:23px}.tabs button svg{display:none}.icons{gap:4px}.ib{width:35px;height:35px}
   .dlab{font-size:14px}
 }
-/* PC: the play screen keeps the board big but the bars at a comfortable width */
+/* PC play area (2026-12-02 「画面に占めるゲーム画面の大きさ」): the bar, the board and the controls are one column (--pw wide) sized
+   from both the width and the height of the window (never wider than 1.3 × the free height, at most 1400 px), centred; the board is
+   a card that fills the free height (no taller than 1.1 × its width, for tall windows), the bar sits on it and the controls under
+   it at the same width. Checked by hitofude/tools/playfit.js. */
 @media (min-width:1040px){
-  .pbar{width:min(760px,100%);margin:0 auto;border-radius:0 0 24px 24px}
-  .pboard{margin:10px 24px}
+  #play{--pw:min(calc(100vw - 48px),calc((100svh - 196px) * 1.3),1400px);background:var(--bg);align-items:center;justify-content:center}
+  .pbar{width:var(--pw);margin:12px auto 0;border-radius:24px}
+  .prule{width:var(--pw);padding-inline:0}
+  .pboard{flex:1 1 auto;width:var(--pw);max-height:calc(var(--pw) * 1.1);margin:10px auto 0;background:var(--board);border-radius:24px;box-shadow:var(--sh);overflow:hidden}
+  .pctl{width:var(--pw);margin:10px auto max(12px,env(safe-area-inset-bottom))}
 }
 /* the rules tour in this game's light colours */
 .rw .rt{--muted:var(--mute);--accent:var(--acc2);--panel2:var(--soft);--rt-ok:#17985a;--rt-ng:#d9512f}
@@ -366,7 +372,9 @@ body[data-theme=night] .segs button.on{color:#0d1017}
 .rmsg.sm{margin:8px 0;font-size:14px;text-align:start}
 .soon1{display:flex;align-items:center;gap:10px;margin:8px 0}
 .soonb{flex:1;min-width:0}.soont{display:flex;justify-content:space-between;gap:8px;margin-bottom:5px}.soont b{font-size:15px}.soont span{color:var(--mute);font-size:14px}
-.pbar{display:block;height:8px;border-radius:9px;background:color-mix(in srgb,var(--line) 70%,var(--card));overflow:hidden}.pbar>i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#ffb36b,#ef6a8a 60%,#a477ff)}
+/* (2026-12-02) a progress bar in the reward lists — scoped away from the play screen's top bar (#play > .pbar), which shares the
+   class name: unscoped, this rule squashed the play bar to an 8 px empty strip on every screen size */
+:not(#play)>.pbar{display:block;height:8px;border-radius:9px;background:color-mix(in srgb,var(--line) 70%,var(--card));overflow:hidden}:not(#play)>.pbar>i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#ffb36b,#ef6a8a 60%,#a477ff)}
 .medal{--mc:#c98d4f;flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--mc) 40%,#fff),var(--mc));box-shadow:inset 0 -3px 0 rgba(0,0,0,.15),0 2px 6px rgba(0,0,0,.15);color:#fff;filter:saturate(.35) opacity(.7)}
 .medal svg{width:20px;height:20px;stroke-width:2.4}.medal.t1{--mc:#9fa9b8}.medal.t2{--mc:#e2b235}.medal.t3{--mc:#7fd3e8}
 .medal.done{filter:none}.medal.big{width:46px;height:46px}.medal.big svg{width:24px;height:24px}
@@ -518,6 +526,39 @@ body[data-theme=sumi] .tabpill{background:var(--bar)}
   .tabs button.on svg{transform:translateY(-1px) scale(1.1)}
   .tabpill{display:none}
   .htoast{bottom:calc(var(--tbH) + 14px)}
+}
+/* マイページ (2026-12-02, まいにち数独 like): a phone-only tab. The profile band shows only there; the 今日の問題 tab keeps today's
+   card (the calendar, today's ranking and 「もうすぐ達成」 move into マイページ — renderMe()). */
+.tabs .mob{display:none}
+.tabs button .tdot{display:none;position:absolute;top:4px;inset-inline-end:calc(50% - 20px);width:9px;height:9px;border-radius:50%;background:#e5533f;box-shadow:0 0 0 2px var(--card)}
+.tabs button.dot .tdot{display:block}
+.mecard,.mecal,.mesec{margin-bottom:14px}
+.megrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.megrid button{position:relative;display:flex;align-items:center;gap:10px;min-width:0;padding:14px 12px;border-radius:18px;background:var(--soft);color:var(--text);font-weight:900;font-size:15px;text-align:start;line-height:1.25;box-shadow:0 2px 0 color-mix(in srgb,var(--line) 90%,transparent)}
+.megrid button:active{transform:translateY(2px)}
+.megrid button svg{width:34px;height:34px;flex:none}
+.megrid button b{min-width:0;overflow-wrap:anywhere}
+.megrid .gdot{top:8px;inset-inline-end:8px}
+.mesec .dsec:first-child{margin-top:0;padding-top:0;border-top:0}
+@media (max-width:760px){
+  .tabs button.mob{display:flex}
+  .hwrap:not([data-tab=me]) > .prof{display:none}
+  .hwrap[data-tab=me] > .prof{margin-bottom:14px}
+  #dailyP .dmain .dsec,#dailyP .dfoot,#dailyP .dcalc{display:none}
+}
+/* the type scale of まいにち数独 (2026-12-02 「文字が大きすぎて逆に視認性が悪い」): headings 16–19 px, figures 21–24 px, labels 12–13 px */
+.rtiles{gap:10px}
+.rtile{min-height:88px;padding:12px 8px;gap:3px}
+.rtile b{font-size:24px;line-height:1.1}.rtile b small{font-size:13px}
+.rtile>small{font-size:12.5px}
+.bigring{width:78px;height:78px}
+.dtop h3{font-size:19px}
+.dsech h4{font-size:16px}
+.prof .pname{font-size:20px}
+@media (max-width:760px){
+  .rtiles{grid-template-columns:repeat(3,minmax(0,1fr))}.rtile:first-child{grid-column:auto}
+  .rtile{min-height:76px;padding:10px 6px}.rtile b{font-size:21px}.rtile>small{font-size:12px}
+  .bigring{width:66px;height:66px}
 }
 
 /* ---- rewards, gacha, character book, stamps, titles (2026-12-02; the parts shared with さんすうクロス, adapted to the themes) */
@@ -709,12 +750,27 @@ body.sskon[data-screen=home] .top .ib{box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .ppal i{width:34px;height:12px;border-radius:999px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 .ppal.in{animation:palIn .6s cubic-bezier(.2,1.4,.4,1) .15s both}
 @keyframes palIn{from{opacity:0;transform:translateY(-8px) scale(.9)}to{opacity:1;transform:none}}
-/* phones: the title sits under the round header buttons, never beneath them (2026-12-02 ユーザーのスクリーンショット) */
-@media (max-width:760px){
-  .top .brand{padding-top:2px}
-  .top .series{display:block;max-width:calc(100vw - 218px);line-height:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .top .logo{margin-top:6px}
+/* header = まいにち数独 (2026-12-02 ユーザー「上のヘッダもまいにち数独とかと同じサイズ感に」; replaces the two-row header of #4476):
+   one 54 px band (+ the top safe area) across the screen, a light translucent strip with a thin edge; the small series line,
+   under it the mark and the title at the sudoku logo's size (20 px, phones clamp 14–17 px, two balanced lines if a language
+   still does not fit), the round buttons on the right (38 px, each taps as a 44×44 square through an invisible ::after).
+   The band keeps its own text colours on every skin. Checked by sudoku/tools/header-check.js (--pages hitofude). */
+.top{max-width:none;margin:0;min-height:calc(54px + var(--sat,env(safe-area-inset-top)));padding:calc(var(--sat,env(safe-area-inset-top)) + 2px) max(10px,env(safe-area-inset-right)) 2px max(10px,env(safe-area-inset-left));gap:0;position:relative;z-index:5;background:linear-gradient(color-mix(in srgb,var(--card) 80%,transparent),color-mix(in srgb,var(--card) 64%,transparent));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.14);box-shadow:0 2px 14px rgba(90,60,120,.06)}
+.top .brand{flex:1 1 auto;gap:2px;padding:0;line-height:1.05;min-width:0}
+.top .series{display:block;font-size:10.5px;font-weight:500;letter-spacing:.06em;text-transform:none;line-height:1.2;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mute)}
+.top .logo{font-size:20px;gap:6px;margin:0;line-height:1.08;min-width:0;max-width:100%;text-align:start}
+.top .icons{position:static;gap:0;flex:none}
+.top .ib{position:relative;width:38px;height:38px;border-radius:12px;background:transparent;box-shadow:none;margin-inline-start:8px;color:var(--text)}.top .ib svg{width:22px;height:22px}
+.top .ib::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+body.sskon[data-screen=home] .top .series{color:var(--mute);text-shadow:none}
+body.sskon[data-screen=home] .top .logo{color:var(--text);text-shadow:none}
+body.sskon[data-screen=home] .top .ib{box-shadow:none}
+@media (max-width:520px){
+  .top .logo{font-size:clamp(14px,4.4vw,17px)}
+  .top .logo span{white-space:normal;text-wrap:balance;overflow-wrap:anywhere}
+  .top #homeLink{width:40px;height:40px;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.06)}.top #homeLink svg{width:24px;height:24px}
 }
+@media (max-width:370px){.top .series{display:none}.top .lgmark{display:none}}
 .pact .ls{display:none}.pact.short .lf{display:none}.pact.short .ls{display:inline}
 .pact.tight{gap:4px!important}.pact.tight .btn{padding-inline:8px!important;font-size:12.5px}.pact.tight .coinpill{padding-inline-end:9px}.pact.tight .coinpill b{font-size:14px}
 /* the clear card always fits the screen (2026-12-02 iPhone: the top of the LEVEL complete card was cut off): its height is capped
@@ -735,8 +791,6 @@ body.sskon[data-screen=home] .top .ib{box-shadow:0 2px 8px rgba(0,0,0,.12)}
 @media (max-height:600px){.cswash{display:none}.cline.sub{display:none}.ctitle{font-size:26px}.cstars{font-size:28px}}
 /* phones: the tabs live in the bottom bar, so the profile card needs its own gap above the first card (2026-12-02) */
 @media (max-width:760px){.hwrap>.prof{margin-bottom:14px}}
-@media (max-width:760px){.top .logo{font-size:clamp(20px,6.6vw,28px)}}
-@media (max-width:400px){.top .series{font-size:11px;letter-spacing:.02em;max-width:calc(100vw - 204px)}}
 /* one gacha for characters and skins (2026-12-02): a skin's card */
 .gcard.skin .ic img{width:100%;height:100%;object-fit:cover;border-radius:10px;display:block}
 .gcard .try{margin-top:4px;border:0;border-radius:10px;padding:4px 8px;font-size:12px;font-weight:700;background:rgba(91,106,191,.12);color:inherit;cursor:pointer;font-family:inherit}

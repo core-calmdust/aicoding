@@ -124,13 +124,38 @@ function renderHome() {
 function placePill() { const b = $(`#tabs button[data-t="${curTab}"]`), pill = $('#tabs .tabpill'); if (b && pill) { pill.style.width = b.offsetWidth + 'px'; pill.style.transform = `translateX(${b.offsetLeft}px)`; } }
 if (window.ResizeObserver) addEventListener('DOMContentLoaded', () => { const tb = document.getElementById('tabs'); if (tb) { const ro = new ResizeObserver(placePill); tb.querySelectorAll('button').forEach(x => ro.observe(x)); } });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => placePill());
+// phones (2026-12-02 ユーザー「カレンダーとかをマイページに」, like まいにち数独): a マイページ tab holds the profile, the shortcuts
+// (gacha, characters, rankings, achievements, settings, rules), the month's calendar, today's ranking and 「もうすぐ達成」; the
+// 今日の問題 tab keeps only today's card and the profile band is not shown above every tab. PC keeps the band and the two columns.
+const narrowHome = () => matchMedia('(max-width:760px)').matches;
+function renderMe() {
+  const box = $('#meP'); if (!box) return;
+  renderDailyTab();   // builds the calendar / ranking / 「もうすぐ達成」 parts, which move here
+  const free = M && M.ok && M.freeTen(), np = pendingAch().length;
+  const ic = { ga: '<svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="8" fill="#ffd0e0"/><circle cx="9" cy="8" r="2.4" fill="#ffcd4d"/><circle cx="14" cy="11" r="2.4" fill="#8fc4ff"/><rect x="7" y="17" width="10" height="5" rx="1.5" fill="#f07a8f"/></svg>',
+    zk: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="#c7a8ff"/><circle cx="12" cy="11" r="4.5" fill="#fff"/><circle cx="10.4" cy="10.6" r=".9" fill="#43385a"/><circle cx="13.6" cy="10.6" r=".9" fill="#43385a"/></svg>',
+    rk: '<svg viewBox="0 0 24 24"><rect x="9" y="6" width="6" height="15" rx="1.5" fill="#ffcd4d"/><rect x="2.5" y="11" width="6" height="10" rx="1.5" fill="#c9d3e0"/><rect x="15.5" y="13" width="6" height="8" rx="1.5" fill="#e09a62"/></svg>',
+    ach: '<svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z" fill="#ffcd4d"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4" stroke="#e8a20f" stroke-width="2" fill="none"/><path d="M10 13h4v3h-4zM8 18h8v2H8z" fill="#e8a20f"/></svg>',
+    set: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#cfe3ff"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="#5f86c9" stroke-width="2.2"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3" stroke="#5f86c9" stroke-width="2.2" stroke-linecap="round"/></svg>',
+    help: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#ffe3b3"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.5" fill="none" stroke="#d9891a" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2" fill="#d9891a"/></svg>' };
+  const items = (M && M.ok ? [['ga', t('ga.btn'), free], ['zk', t('zk.title'), 0]] : []).concat([['rk', t('rk.title'), 0], ['ach', t('a.title'), np], ['set', t('s.title'), 0], ['help', t('h.rules'), 0]]);
+  box.innerHTML = `<div class="card mecard"><div class="megrid">${items.map(([k, l, dot]) => `<button type="button" data-me="${k}">${ic[k]}<b>${esc(l)}</b>${dot ? '<i class="gdot"></i>' : ''}</button>`).join('')}</div></div><div class="card mecal" id="meCal"></div><div class="card mesec" id="meSec"></div>`;
+  const cal = $('#dCal'), secs = $$('#dailyP .dmain .dsec');
+  if (cal) { $('#meCal').replaceWith(cal); cal.classList.add('mecal'); }
+  secs.forEach(x => $('#meSec').appendChild(x)); if (!secs.length) $('#meSec').remove();
+  $$('#meP [data-me]').forEach(b => b.onclick = () => { const k = b.dataset.me; if (k === 'ga') M.openGacha(); else if (k === 'zk') M.openZukan(); else if (k === 'rk') openRank('e'); else if (k === 'ach') { DB.achSeen = achList().filter(a => a.done).length; save(); openAch(); } else if (k === 'set') openSettings(); else openRules(0); });
+}
+function meDot() { const b = $('#tabs button[data-t="me"]'); if (!b || !STAGES) return; b.classList.toggle('dot', !!(pendingAch().length || (M && M.ok && M.freeTen()))); }
+addEventListener('resize', () => { if (curTab === 'me' && !narrowHome() && document.body.dataset.screen === 'home') setTab('daily', true); });
 function setTab(k, quiet) {
+  if (k === 'me' && !narrowHome()) k = 'daily';
   curTab = k; if (DB.tab !== k) { DB.tab = k; save(); }
+  const hw = $('.hwrap'); if (hw) hw.dataset.tab = k; meDot();
   $$('#tabs button').forEach(b => { const on = b.dataset.t === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   $$('.tabp').forEach(p => { p.hidden = p.dataset.p !== k; if (!p.hidden && !quiet) { p.classList.remove('in'); void p.offsetWidth; p.classList.add('in'); } });
   const b = $(`#tabs button[data-t="${k}"]`), pill = $('#tabs .tabpill');
   if (b && pill) { pill.style.width = b.offsetWidth + 'px'; pill.style.transform = `translateX(${b.offsetLeft}px)`; }
-  if (k === 'daily') renderDailyTab(); else if (k === 'rec') renderRecords();
+  if (k === 'daily') renderDailyTab(); else if (k === 'rec') renderRecords(); else if (k === 'me') renderMe();
 }
 function renderLevels() {
   const g = $('#lvGrid'); g.innerHTML = STAGES.levels.map((L, l) => {

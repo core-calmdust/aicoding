@@ -1121,6 +1121,12 @@ function auto2d() {
 }
 // (after the deferred scripts — langsel.js turns #langSel into its button first)
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(auto2d, 0)); else setTimeout(auto2d, 0);
+// the 3D full version can fall back to the 2D page later (a script failed to load, or WebGL could not start — atlas-skin is then removed):
+// give that 2D page its gear too, or it is left with the bare Sound / language buttons
+if (document.documentElement.classList.contains('atlas-skin') && window.MutationObserver) {
+  new MutationObserver((_, ob) => { if (!document.documentElement.classList.contains('atlas-skin')) { ob.disconnect(); setTimeout(auto2d, 0); } })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+}
 // ---------------------------------------------------------------- 形勢 / コーチ / 棋譜 の境目ドラッグ (moved from atlas/skin/common.js, 2026-11-12)
 const CSS_SPLIT = `.side-in.a-split{position:relative}
 .a-split-h{position:absolute;left:12%;right:12%;height:14px;z-index:5;cursor:row-resize;touch-action:none}

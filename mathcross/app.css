@@ -280,26 +280,36 @@ html[data-skin=night] .tile{background:linear-gradient(#3a3f5c,#31354e);box-shad
   .logo{gap:6px}
   .logo b{font-size:17px}
 }
-/* header (2026-12-02 ロシア語などでタイトルがボタンの下に潜る・途中で切れる): like ひとふでライン, phones put the series link
-   beside the round buttons and the title on its own row below them, shown whole (it wraps instead of being clipped); the
-   title shrinks with the width (clamp). Every header button taps as a 44×44 square (an invisible ::after, 44 px apart).
-   Checked by sudoku/tools/header-check.js (6 phone widths + PC × 14 languages). */
-.top .ib{position:relative}
+/* header = まいにち数独 (2026-12-02 ユーザー「上のヘッダもまいにち数独とかと同じサイズ感に」): one 54 px band (+ the top safe
+   area), a light translucent strip with a thin edge; small series line with a small ALPHA beside it, the mark and the title
+   below it at the sudoku logo's size (20 px, phones clamp 14–17 px, two balanced lines if a language still does not fit),
+   the round buttons on the right (38 px, each taps as a 44×44 square through an invisible ::after, 46 px apart).
+   The subtitle only shows on wide screens. Checked by sudoku/tools/header-check.js. */
+.top{height:auto;min-height:calc(54px + var(--sat,env(safe-area-inset-top)));padding:calc(var(--sat,env(safe-area-inset-top)) + 2px) max(10px,env(safe-area-inset-right)) 2px max(10px,env(safe-area-inset-left));gap:0;background:linear-gradient(color-mix(in srgb,var(--card) 80%,transparent),color-mix(in srgb,var(--card) 64%,transparent));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.14);box-shadow:0 2px 14px rgba(90,60,120,.06)}
+.top .brand{line-height:1.05;gap:2px}
+.top .tbrow{display:flex;align-items:center;gap:6px;min-width:0}
+.top .series{font-size:10.5px;letter-spacing:.06em;line-height:1.2;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.top .alpha{font-size:8.5px;letter-spacing:.08em;padding:2px 5px;margin:0;flex:none}
+.top .logo{gap:6px;min-width:0;max-width:100%}
+.top .logo .mk{width:26px;height:26px}
+.top .logo .lt{overflow:visible;column-gap:8px}
+.top .logo b{font-size:20px;overflow:visible;line-height:1.08}
+.top .logo small{font-size:12px;overflow:visible}
+.top .ib{position:relative;width:38px;height:38px;margin-inline-start:8px}.top .ib svg{width:22px;height:22px}
 .top .ib::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
-@media (max-width:520px){
-  .top{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto;grid-template-rows:auto auto;align-items:center;column-gap:2px;row-gap:0;padding-top:max(4px,env(safe-area-inset-top));padding-bottom:6px}
-  .top .brand{display:contents}
-  .top .sp{display:none}
-  .top .series{grid-column:1;grid-row:1;align-self:center;min-width:0;overflow:hidden;text-overflow:ellipsis;padding-inline-end:4px}
-  .top .alpha{grid-row:1;grid-column:2}
-  .top .ib{grid-row:1;width:44px;height:44px}
-  .top .logo{grid-column:1/-1;grid-row:2;margin-top:5px;width:100%}
-  .logo .lt,.logo b,.logo small{overflow:visible}
-  .logo .lt{column-gap:8px}
-  .logo b{font-size:clamp(17px,5.4vw,20px);white-space:normal;text-wrap:balance;line-height:1.15}
-  .logo small{font-size:clamp(11.5px,3.4vw,12.5px);white-space:normal}
-  .logo .mk{width:28px;height:28px}
+@media (max-width:860px){.top .logo small{display:none}}
+/* マイページ on phones (2026-12-02): the profile band only on that tab; the calendar and the ranking / 「もうすぐ達成」 card sit there */
+@media (max-width:760px){
+  #home:not([data-mt=me]) #pfBand{display:none}
+  .hpanel[data-p="me"].on{display:flex;flex-direction:column;gap:12px}
 }
+@media (max-width:520px){.top .ib.home{width:40px;height:40px;background:color-mix(in srgb,var(--card) 92%,#fff);border-radius:12px}.top .ib.home svg{width:24px;height:24px;stroke-width:2.1}}
+@media (max-width:520px){
+  .top .logo{font-size:clamp(14px,4.4vw,17px)}
+  .top .logo b{font-size:clamp(14px,4.4vw,17px);white-space:normal;text-wrap:balance;overflow-wrap:anywhere}
+  .top .logo .mk{width:clamp(18px,5.6vw,22px);height:clamp(18px,5.6vw,22px)}
+}
+@media (max-width:370px){.top .series{display:none}}
 .tour .toolsdemo{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;pointer-events:none}
 .tour .toolsdemo .tl{min-height:56px}
 
@@ -651,15 +661,16 @@ html[data-skin=night] .bgscene{background-image:url(art/bg-night.webp?v=1)}
 body.playing .bgscene{filter:blur(6px) saturate(.8);opacity:.45;transform:scale(1.04)}
 body::before{z-index:1}
 #app{z-index:2}
-.top{background:color-mix(in srgb,var(--bg) 72%,transparent)}
-#home{max-width:1240px;padding-top:14px}
+/* home spacing = まいにち数独 (2026-12-02 「上部ボックス間がスカスカ」): one 14 px rhythm between band, tabs and columns
+   (no extra margins on top of #home's gap), same max width 1180, band as tall as the profile card (radius 24), columns 18 apart */
+#home{max-width:1180px;padding-top:16px}
 #home .card{background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .hpanel.on{display:block}
-.hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
-.hcol{display:flex;flex-direction:column;gap:16px;min-width:0}
-.htabs{margin:0 0 16px;top:calc(var(--toph,58px) + 6px)}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.hcol{display:flex;flex-direction:column;gap:18px;min-width:0}
+.htabs{margin:0;top:calc(var(--toph,58px) + 6px)}
 /* profile band */
-.pfband{position:relative;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:14px 18px;margin-bottom:14px}
+.pfband{position:relative;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);padding:14px 18px;margin-bottom:0}
 .pf{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:16px}
 .pfav{position:relative;width:76px;height:76px;border-radius:20px;border:3px solid #fff;background:linear-gradient(135deg,#fff3c2,#ffd9e0);box-shadow:0 6px 14px -6px rgba(70,52,20,.45);padding:0;overflow:visible;cursor:pointer;display:grid;place-items:center}
 .pfav>svg,.pfav>.masc{width:100%;height:100%;border-radius:17px;overflow:hidden;display:block}
@@ -674,7 +685,8 @@ body::before{z-index:1}
 .pft span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pfst{display:grid;grid-template-columns:repeat(3,minmax(96px,auto));gap:8px}
 .pfst>div{background:color-mix(in srgb,var(--card2) 85%,transparent);border:1px solid var(--line);border-radius:14px;padding:7px 12px;min-width:0}
-.pfst small{display:block;font-size:11.5px;color:var(--ink2);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+/* the stat labels are shown whole (2026-12-02: 「December score」 / 「Puntos de diciembre」 were cut with …): up to two balanced lines */
+.pfst small{display:block;font-size:11.5px;line-height:1.2;color:var(--ink2);font-weight:700;white-space:normal;text-wrap:balance;overflow-wrap:anywhere;max-width:124px}
 .pfst b{font:600 22px var(--num);white-space:nowrap}
 .pfact{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:440px}
 .pfcoins{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px 0 8px;border-radius:99px;background:linear-gradient(135deg,#fff6d6,#ffe6b0);border:1.5px solid #efcf7a;color:#9a5d12;font:700 18px var(--num);box-shadow:0 2px 0 #e4bd62}
@@ -905,7 +917,7 @@ html[data-skin=night] .stampcard .sc.big{background:linear-gradient(135deg,#3a30
 }
 @media (max-width:760px){
   .hgrid{grid-template-columns:minmax(0,1fr);gap:12px}.hcol{gap:12px}
-  .pfband{padding:12px;border-radius:18px;margin-bottom:12px}
+  .pfband{padding:14px;border-radius:22px;margin-bottom:0}
   .pfn b{font-size:19px}
   .pfst b{font-size:18px}.pfst>div{padding:6px 9px}.pfst small{font-size:10.5px}
   .pfact .pcx{display:none}
@@ -915,7 +927,7 @@ html[data-skin=night] .stampcard .sc.big{background:linear-gradient(135deg,#3a30
   .stampcard{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px}
   .mrow .mb span{width:52px}
 }
-@media (max-width:380px){ .pfst small{max-width:90px} .btn.sm{padding:0 10px} }
+@media (max-width:380px){ .pfst small{max-width:none} .btn.sm{padding:0 10px} }
 html.lite .bgscene{filter:none}
 /* PC band: one row like まいにち数独 (stats shrink, buttons never wrap) */
 @media (min-width:901px){
@@ -996,6 +1008,49 @@ html[data-skin=night] .pad.keys .tile.key.fn svg{stroke:#c9d0ff}
 .kbhelp{font-size:11.5px;color:var(--ink3);line-height:1.6;text-align:center}
 body.compact .kbhelp{display:none}
 @media (hover:none){.kbhelp{display:none}}
+/* PC play area (2026-12-02 「画面に占めるゲーム画面の大きさ」): sized by gameLayout()/fitBoard() — the board's real size is --bw × --bh,
+   the bar sits right on top of it at the same width, the panel (--sw wide) is exactly as tall as the board: its tools row and the
+   keypad's four rows share that height, so the keys grow with the board; the keyboard help hangs under the panel. */
+body:not(.compact) .game{grid-template-columns:var(--bw,var(--bs)) var(--sw,360px);grid-template-areas:"bar ." "board side";grid-template-rows:auto var(--bh,var(--bs));gap:12px 28px;padding:16px 20px}
+body:not(.compact) .gbar{width:var(--bw,var(--bs));min-height:46px}
+body:not(.compact) .bwrap{width:var(--bw,var(--bs));height:var(--bh,var(--bs))}
+body:not(.compact) .board{justify-content:center;align-content:center;box-sizing:border-box}
+/* big cells (PC, small boards grow to fill the room): borders and the selection ring in proportion to the cell */
+body:not(.compact) .board .c.num{border-width:max(1.6px,calc(var(--u,40px) * .02))}
+body:not(.compact) .board .c.op{border-width:max(1px,calc(var(--u,40px) * .012))}
+body:not(.compact) .side{align-self:stretch;height:var(--bh,auto);min-height:0;position:relative;gap:clamp(8px,calc(var(--bh,600px) * .018),14px)}
+body:not(.compact) .tools{flex:none}
+body:not(.compact) .tl{padding:clamp(8px,calc(var(--bh,600px) * .018),14px) 2px;font-size:clamp(12px,calc(var(--bh,600px) * .019),14.5px)}
+body:not(.compact) .tl svg{width:clamp(24px,calc(var(--bh,600px) * .042),34px);height:clamp(24px,calc(var(--bh,600px) * .042),34px)}
+body:not(.compact) .pad.keys{flex:1;min-height:0;grid-template-rows:repeat(4,minmax(0,1fr));gap:clamp(8px,calc(var(--bh,600px) * .016),14px)}
+body:not(.compact) .pad.keys .tile.key{aspect-ratio:auto;height:auto;min-height:0}
+body:not(.compact) .pad.keys .tile.key .n{font-size:clamp(28px,calc(var(--bh,600px) * .056),48px)}
+body:not(.compact) .pad.keys .tile.key.fn svg{width:clamp(26px,calc(var(--bh,600px) * .045),38px);height:clamp(26px,calc(var(--bh,600px) * .045),38px)}
+body:not(.compact) .pad.tiles{flex:1;min-height:0;align-content:start;overflow:auto}
+body:not(.compact) .kbhelp{position:absolute;top:calc(100% + 8px);inset-inline:0;line-height:1.45}
+@media (hover:hover){body:not(.compact) .game{padding-bottom:68px}}
+/* tall PC windows: bar, board, then the panel under the board at its width (tools on the left, the keys in two rows of six) */
+body.tallpc:not(.compact) .game{grid-template-columns:var(--bw,var(--bs));grid-template-areas:"bar" "board" "side";grid-template-rows:auto var(--bh,var(--bs)) var(--sh,240px);gap:12px 0}
+body.tallpc:not(.compact) .side{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,5fr);grid-template-rows:auto minmax(0,1fr);gap:10px 14px;height:var(--sh,240px);width:var(--bw)}
+body.tallpc:not(.compact) .pinfo{grid-column:1/-1}
+body.tallpc:not(.compact) .tools{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);align-self:stretch}
+body.tallpc:not(.compact) .pad.keys{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+body.tallpc:not(.compact) .pad.keys .tile.key .n{font-size:clamp(28px,calc(var(--sh,240px) * .2),46px)}
+body.tallpc:not(.compact) .tl{padding:4px 2px}
+/* the type scale of まいにち数独 (2026-12-02 「文字が大きすぎて逆に視認性が悪い」): card headings 19 px, section headings 16 px,
+   level names 17 px, the start button 16 px, record figures 19–20 px, labels 12–13 px; the マイページ shortcuts as in 数独
+   (two columns, the icon beside the name) */
+.card h2,.daily7 .dhead h2{font-size:19px}
+.mhead h3{font-size:16px}
+.lvrow.big .lv b{font-size:17px}
+.hero-go{min-height:52px;font-size:16px}
+#recCard .pstat b{font-size:19px}
+.medrow b{font-size:17px}
+.rrow{font-size:14.5px}.rrow b{font-size:15px}
+.megrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.megrid button{flex-direction:row;justify-content:flex-start;gap:10px;min-height:0;padding:14px 12px;border-radius:18px;font-size:15px;text-align:start;line-height:1.25}
+.megrid svg{width:30px;height:30px;flex:none}
+@media (max-width:760px){.lvrow.big .lv b{font-size:16px}}
 /* zoom buttons sit on the board's corner (PC: on hover) */
 .zoomc{top:auto;bottom:10px;inset-inline-end:10px}
 .zoomc button{width:34px;height:34px;border:0;border-radius:10px;background:var(--chip);box-shadow:var(--chipsh)}
@@ -1013,10 +1068,14 @@ html.lite body.playing .bgscene{filter:none}
 .dlg{border-radius:28px;border:0;box-shadow:0 20px 60px rgba(30,20,60,.35);animation:dpop .3s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes dpop{from{transform:scale(.94);opacity:0}}
 .res{position:relative}
-.rstamp{position:absolute;top:0;inset-inline-end:0;width:92px;height:92px;border-radius:50%;border:4px double var(--red2,#c94a3a);color:var(--red2,#c94a3a);display:grid;place-items:center;transform:rotate(-14deg);background:rgba(255,250,240,.6);animation:stampIn .42s cubic-bezier(.2,1.4,.4,1) .35s both;pointer-events:none}
-.rstamp b{font:900 13.5px/1.25 var(--font);white-space:nowrap;letter-spacing:.02em}
+/* the 「よくできました」 stamp (2026-12-02 文字が円からはみ出し・×に近い): the words sit in the middle of the circle and wrap onto
+   two balanced lines inside a 64 px square (stampCard() also shrinks the type until it fits, for any language); the stamp
+   sits a little in from the card's corner, clear of the coin pill and the close button. Its own keyframes (rstampIn) — the
+   old shared name stampIn also replaced the play-screen stamp's keyframes. */
+.rstamp{position:absolute;top:14px;inset-inline-end:18px;width:88px;height:88px;border-radius:50%;border:4px double var(--red2,#c94a3a);color:var(--red2,#c94a3a);display:grid;place-items:center;box-sizing:border-box;transform:rotate(-14deg);background:rgba(255,250,240,.6);animation:rstampIn .42s cubic-bezier(.2,1.4,.4,1) .35s both;pointer-events:none;z-index:2}
+.rstamp b{display:block;width:64px;font:900 13.5px/1.15 var(--font);text-align:center;white-space:normal;text-wrap:balance;overflow-wrap:anywhere;letter-spacing:.02em}
 html[data-skin=night] .rstamp{background:rgba(43,48,72,.6)}
-@keyframes stampIn{from{transform:scale(2.2) rotate(-30deg);opacity:0}}
+@keyframes rstampIn{from{transform:scale(2.2) rotate(-30deg);opacity:0}}
 .res .big{font:600 40px var(--num)}
 .pad.keys .tile.key .n{position:static;top:auto;inset-inline-end:auto;display:block}
 body.compact .gt small{display:none}
@@ -1104,3 +1163,42 @@ html[data-skin=night] .zk.mx button,html[data-skin=night] .gcard .ic,html[data-s
 .dlg.hasx .dh .coinpill{margin-inline-start:auto}
 .dlg.hasx>.db:first-child,.dlg.hasx>.res:first-child{padding-top:52px}
 .greveal .grx{position:fixed;top:max(10px,env(safe-area-inset-top));inset-inline-end:10px;z-index:5;width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;background:rgba(255,255,255,.9);color:#3a3552;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}
+
+/* ---- 問題集＋フリーの統合・変わり種 (2026-12-02, まいにち数独のコレクション画面の型) ---- */
+.cgrp{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:14px 0 8px;padding:6px 12px;border-radius:10px;background:color-mix(in srgb,var(--accent) 9%,var(--card2));font-size:13.5px}
+.cgrp b{font-weight:800;color:var(--accent2,var(--accent))}
+.cgrp span{font:700 12.5px var(--num);color:var(--ink2)}
+.stages .chgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.chb .ctag{display:inline-block;margin:0 8px;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:800;color:#fff;background:var(--cc)}
+.chb.art .cs{display:flex;justify-content:space-between;width:calc(100% - 16px);margin:0 8px;line-height:1.2;opacity:.85;font:700 12px var(--num)}
+.chb.art .cs em{font-style:normal;color:var(--ink2)}
+.pgseg{margin:4px 0 10px}
+.pgseg button{min-height:40px;padding:2px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;font-size:13px}
+.pgseg button small{font:600 11px var(--num);opacity:.75}
+.vgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:10px}
+.vcard{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:0 0 10px;border-radius:14px;border:1.5px solid var(--line);background:var(--sheet);cursor:pointer;overflow:hidden;text-align:start;min-width:0}
+.vcard:hover{border-color:var(--cc)}
+.vth{position:relative;display:grid;place-items:center;aspect-ratio:16/9;background:color-mix(in srgb,var(--cc) 16%,var(--card2));border-bottom:1.5px solid color-mix(in srgb,var(--cc) 30%,var(--line))}
+.vth svg rect[fill="var(--accent)"]{fill:var(--cc)}
+.vth .vbg{position:absolute;top:6px;inset-inline-start:6px;min-width:26px;height:26px;padding:0 6px;border-radius:8px;background:var(--cc);color:#fff;font:700 13px var(--num);font-style:normal;display:grid;place-items:center;box-shadow:0 2px 4px rgba(0,0,0,.18)}
+.vth .vnew{position:absolute;top:6px;inset-inline-end:6px;padding:1px 7px;border-radius:99px;background:var(--red,#d0543d);color:#fff;font-size:10.5px;font-weight:800;font-style:normal}
+.vcard b{padding:2px 10px 0;font-size:15px;font-weight:800;overflow-wrap:anywhere}
+.vcard small{padding:0 10px;color:var(--ink2);font-size:12.5px;line-height:1.35;min-height:2.7em;overflow-wrap:anywhere}
+.vcard .vp{display:flex;align-items:center;gap:8px;padding:0 10px;font:700 12px var(--num);color:var(--ink2)}
+.vcard .vp .bar{flex:1;height:5px;border-radius:9px;background:var(--line);overflow:hidden}
+.vcard .vp .bar i{display:block;height:100%;background:var(--cc)}
+.vrule{display:flex;gap:16px;align-items:flex-start}
+.vrule .vth{width:140px;flex:none;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--cc) 30%,var(--line))}
+.vrule b{display:block;font-size:13px;color:var(--ink2);margin-bottom:2px}
+.vrule .vd{font-size:17px;font-weight:800;margin:0 0 8px;color:var(--ink)}
+.vrule p{margin:0;font-size:15px;line-height:1.6}
+.vban .vth{width:96px;flex:none;border-radius:10px}
+.c.op.opbl{cursor:pointer;background:color-mix(in srgb,var(--accent) 10%,var(--sheet));border:1.5px dashed color-mix(in srgb,var(--accent) 55%,transparent)}
+.c.op.opbl .opq{font:700 calc(var(--fo,18px) * .9) var(--num);color:color-mix(in srgb,var(--accent) 60%,transparent)}
+.c.op.opbl.sel{box-shadow:inset 0 0 0 2.5px var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--sheet))}
+.c.op.opbl.bad{color:var(--red)}
+.c.op.opbl .gl.pen{color:var(--pen,#3b5bb5)}
+@media (max-width:1100px){.vgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:760px){.vgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.vrule{flex-direction:column;align-items:center}.vrule .vth{width:120px}.vcard small{font-size:12px}}
+.chbar.banner.vban{display:flex;align-items:center;gap:0}.chbar.banner.vban .vth{aspect-ratio:1;height:84px;width:84px;border-bottom:0;border-radius:0}.chbar.banner.vban .bnr{flex:1;min-width:0}
+.c.op.opbl{position:relative}.c.op.opbl::after{content:"";position:absolute;inset:-9px -6px}

@@ -36,7 +36,7 @@ const SH = {
 };
 const W = {
   ja: {
-    title: 'ひとふでライン', series: '世界のボドゲ大百科', home: 'ホーム', back: 'もどる', ok: 'OK', close: '閉じる',
+    'tab.me': 'マイページ', title: 'ひとふでライン', series: '世界のボドゲ大百科', home: 'ホーム', back: 'もどる', ok: 'OK', close: '閉じる',
     'h.rules': 'ルール', 'h.levels': 'ステージ', 'h.first': 'ようこそ！', 'h.start': 'はじめる', 'h.cont': 'つづきから', 'h.locked': 'LEVEL {n} を14ステージクリアすると開きます', 'h.slock': '前のステージをクリアすると開きます',
     'rule.o': '一方通行', 'rule.d': '二重線', 'rule.c': '色かえ',
     'rule.o.s': '矢印の向きにだけ', 'rule.d.s': '2回なぞる', 'rule.c.s': '色の点でペンの色が変わる',
@@ -50,7 +50,7 @@ const W = {
     'th.leaf': 'リーフ', 'th.sakura': 'さくら', 'th.ocean': 'オーシャン', 'th.sumi': 'すみ', 'th.citrus': 'シトラス', 'th.night': 'ナイト',
   },
   en: {
-    title: 'One Stroke Line', series: 'World Board Game Atlas', home: 'Home', back: 'Back', ok: 'OK', close: 'Close',
+    'tab.me': 'My page', title: 'One Stroke Line', series: 'World Board Game Atlas', home: 'Home', back: 'Back', ok: 'OK', close: 'Close',
     'h.rules': 'Rules', 'h.levels': 'Stages', 'h.first': 'Welcome!', 'h.start': 'Start', 'h.cont': 'Continue', 'h.locked': 'Clear 14 stages of LEVEL {n} to open this', 'h.slock': 'Clear the stage before to open this',
     'rule.o': 'One way', 'rule.d': 'Double lines', 'rule.c': 'Color dips',
     'rule.o.s': 'Only along the arrow', 'rule.d.s': 'Trace twice', 'rule.c.s': 'Colored dots change your ink',
@@ -64,7 +64,7 @@ const W = {
     'th.leaf': 'Leaf', 'th.sakura': 'Sakura', 'th.ocean': 'Ocean', 'th.sumi': 'Sumi ink', 'th.citrus': 'Citrus', 'th.night': 'Night',
   },
   zh: {
-    title: '一笔画连线', series: '世界桌游大全', home: '主页', back: '返回', ok: '好', close: '关闭',
+    'tab.me': '我的', title: '一笔画连线', series: '世界桌游大全', home: '主页', back: '返回', ok: '好', close: '关闭',
     'h.rules': '规则', 'h.levels': '关卡', 'h.first': '欢迎！', 'h.start': '开始', 'h.cont': '继续', 'h.locked': '通过 LEVEL {n} 的14关后开放', 'h.slock': '通过前一关后开放',
     'rule.o': '单行道', 'rule.d': '双线', 'rule.c': '换颜色',
     'rule.o.s': '只能沿箭头方向', 'rule.d.s': '描两遍', 'rule.c.s': '彩色点会改变笔的颜色',
@@ -78,7 +78,7 @@ const W = {
     'th.leaf': '绿叶', 'th.sakura': '樱花', 'th.ocean': '海洋', 'th.sumi': '水墨', 'th.citrus': '柑橘', 'th.night': '夜晚',
   },
   'zh-TW': {
-    title: '一筆畫連線', series: '世界桌遊大百科', home: '首頁', back: '返回', ok: '好', close: '關閉',
+    'tab.me': '我的', title: '一筆畫連線', series: '世界桌遊大百科', home: '首頁', back: '返回', ok: '好', close: '關閉',
     'h.rules': '規則', 'h.levels': '關卡', 'h.first': '歡迎！', 'h.start': '開始', 'h.cont': '繼續', 'h.locked': '通過 LEVEL {n} 的14關後開放', 'h.slock': '通過前一關後開放',
     'rule.o': '單行道', 'rule.d': '雙線', 'rule.c': '換顏色',
     'rule.o.s': '只能沿箭頭方向', 'rule.d.s': '描兩遍', 'rule.c.s': '彩色點會改變筆的顏色',
@@ -92,7 +92,7 @@ const W = {
     'th.leaf': '綠葉', 'th.sakura': '櫻花', 'th.ocean': '海洋', 'th.sumi': '水墨', 'th.citrus': '柑橘', 'th.night': '夜晚',
   },
   ko: {
-    title: '한붓그리기 라인', series: '세계의 보드게임 대전', home: '홈', back: '뒤로', ok: '확인', close: '닫기',
+    'tab.me': '마이페이지', title: '한붓그리기 라인', series: '세계의 보드게임 대전', home: '홈', back: '뒤로', ok: '확인', close: '닫기',
     'h.rules': '규칙', 'h.levels': '스테이지', 'h.first': '환영합니다!', 'h.start': '시작', 'h.cont': '이어서', 'h.locked': 'LEVEL {n}에서 14스테이지를 깨면 열려요', 'h.slock': '앞 스테이지를 깨면 열려요',
     'rule.o': '일방통행', 'rule.d': '이중선', 'rule.c': '색 바꾸기',
     'rule.o.s': '화살표 방향으로만', 'rule.d.s': '두 번 긋기', 'rule.c.s': '색 점에서 펜 색이 바뀜',
@@ -106,7 +106,7 @@ const W = {
     'th.leaf': '리프', 'th.sakura': '벚꽃', 'th.ocean': '오션', 'th.sumi': '먹', 'th.citrus': '시트러스', 'th.night': '나이트',
   },
   es: {
-    title: 'Línea de un trazo', series: 'Atlas Mundial de Juegos de Mesa', home: 'Inicio', back: 'Atrás', ok: 'OK', close: 'Cerrar',
+    'tab.me': 'Mi página', title: 'Línea de un trazo', series: 'Atlas Mundial de Juegos de Mesa', home: 'Inicio', back: 'Atrás', ok: 'OK', close: 'Cerrar',
     'h.rules': 'Reglas', 'h.levels': 'Fases', 'h.first': '¡Bienvenido!', 'h.start': 'Empezar', 'h.cont': 'Continuar', 'h.locked': 'Supera 14 fases del LEVEL {n} para abrirlo', 'h.slock': 'Supera la fase anterior para abrirla',
     'rule.o': 'Sentido único', 'rule.d': 'Líneas dobles', 'rule.c': 'Cambio de tinta',
     'rule.o.s': 'Solo en el sentido de la flecha', 'rule.d.s': 'Se trazan dos veces', 'rule.c.s': 'Los puntos de color cambian la tinta',
@@ -120,7 +120,7 @@ const W = {
     'th.leaf': 'Hoja', 'th.sakura': 'Sakura', 'th.ocean': 'Océano', 'th.sumi': 'Tinta sumi', 'th.citrus': 'Cítrico', 'th.night': 'Noche',
   },
   fr: {
-    title: 'Ligne d’un seul trait', series: 'Atlas mondial des jeux de société', home: 'Accueil', back: 'Retour', ok: 'OK', close: 'Fermer',
+    'tab.me': 'Mon espace', title: 'Ligne d’un seul trait', series: 'Atlas mondial des jeux de société', home: 'Accueil', back: 'Retour', ok: 'OK', close: 'Fermer',
     'h.rules': 'Règles', 'h.levels': 'Niveaux', 'h.first': 'Bienvenue !', 'h.start': 'Commencer', 'h.cont': 'Continuer', 'h.locked': 'Réussissez 14 étapes du LEVEL {n} pour l’ouvrir', 'h.slock': 'Réussissez l’étape précédente pour l’ouvrir',
     'rule.o': 'Sens unique', 'rule.d': 'Lignes doubles', 'rule.c': 'Changer d’encre',
     'rule.o.s': 'Seulement dans le sens de la flèche', 'rule.d.s': 'À tracer deux fois', 'rule.c.s': 'Les points colorés changent l’encre',
@@ -134,7 +134,7 @@ const W = {
     'th.leaf': 'Feuille', 'th.sakura': 'Sakura', 'th.ocean': 'Océan', 'th.sumi': 'Encre sumi', 'th.citrus': 'Agrumes', 'th.night': 'Nuit',
   },
   pt: {
-    title: 'Linha de um traço', series: 'Atlas Mundial de Jogos de Tabuleiro', home: 'Início', back: 'Voltar', ok: 'OK', close: 'Fechar',
+    'tab.me': 'Minha página', title: 'Linha de um traço', series: 'Atlas Mundial de Jogos de Tabuleiro', home: 'Início', back: 'Voltar', ok: 'OK', close: 'Fechar',
     'h.rules': 'Regras', 'h.levels': 'Fases', 'h.first': 'Boas-vindas!', 'h.start': 'Começar', 'h.cont': 'Continuar', 'h.locked': 'Passe 14 fases do LEVEL {n} para abrir', 'h.slock': 'Passe a fase anterior para abrir',
     'rule.o': 'Mão única', 'rule.d': 'Linhas duplas', 'rule.c': 'Troca de tinta',
     'rule.o.s': 'Só no sentido da seta', 'rule.d.s': 'Traçar duas vezes', 'rule.c.s': 'Pontos coloridos trocam a tinta',
@@ -148,7 +148,7 @@ const W = {
     'th.leaf': 'Folha', 'th.sakura': 'Sakura', 'th.ocean': 'Oceano', 'th.sumi': 'Tinta sumi', 'th.citrus': 'Cítrico', 'th.night': 'Noite',
   },
   de: {
-    title: 'Linie in einem Zug', series: 'Welt-Brettspielatlas', home: 'Start', back: 'Zurück', ok: 'OK', close: 'Schließen',
+    'tab.me': 'Mein Bereich', title: 'Linie in einem Zug', series: 'Welt-Brettspielatlas', home: 'Start', back: 'Zurück', ok: 'OK', close: 'Schließen',
     'h.rules': 'Regeln', 'h.levels': 'Stufen', 'h.first': 'Willkommen!', 'h.start': 'Los geht’s', 'h.cont': 'Weiter', 'h.locked': 'Schaffe 14 Stufen von LEVEL {n}, um das zu öffnen', 'h.slock': 'Schaffe zuerst die Stufe davor',
     'rule.o': 'Einbahnstraße', 'rule.d': 'Doppellinien', 'rule.c': 'Farbwechsel',
     'rule.o.s': 'Nur in Pfeilrichtung', 'rule.d.s': 'Zweimal ziehen', 'rule.c.s': 'Farbpunkte wechseln die Tinte',
@@ -162,7 +162,7 @@ const W = {
     'th.leaf': 'Blatt', 'th.sakura': 'Sakura', 'th.ocean': 'Ozean', 'th.sumi': 'Tusche', 'th.citrus': 'Zitrus', 'th.night': 'Nacht',
   },
   ru: {
-    title: 'Линия одним росчерком', series: 'Атлас настольных игр', home: 'Главная', back: 'Назад', ok: 'ОК', close: 'Закрыть',
+    'tab.me': 'Профиль', title: 'Линия одним росчерком', series: 'Атлас настольных игр', home: 'Главная', back: 'Назад', ok: 'ОК', close: 'Закрыть',
     'h.rules': 'Правила', 'h.levels': 'Этапы', 'h.first': 'Добро пожаловать!', 'h.start': 'Начать', 'h.cont': 'Продолжить', 'h.locked': 'Пройдите 14 этапов LEVEL {n}, чтобы открыть', 'h.slock': 'Сначала пройдите предыдущий этап',
     'rule.o': 'Одностороннее', 'rule.d': 'Двойные линии', 'rule.c': 'Смена чернил',
     'rule.o.s': 'Только по стрелке', 'rule.d.s': 'Провести дважды', 'rule.c.s': 'Цветные точки меняют чернила',
@@ -176,7 +176,7 @@ const W = {
     'th.leaf': 'Лист', 'th.sakura': 'Сакура', 'th.ocean': 'Океан', 'th.sumi': 'Тушь', 'th.citrus': 'Цитрус', 'th.night': 'Ночь',
   },
   tr: {
-    title: 'Tek Çizgi', series: 'Dünya Masa Oyunları Atlası', home: 'Ana sayfa', back: 'Geri', ok: 'Tamam', close: 'Kapat',
+    'tab.me': 'Sayfam', title: 'Tek Çizgi', series: 'Dünya Masa Oyunları Atlası', home: 'Ana sayfa', back: 'Geri', ok: 'Tamam', close: 'Kapat',
     'h.rules': 'Kurallar', 'h.levels': 'Bölümler', 'h.first': 'Hoş geldin!', 'h.start': 'Başla', 'h.cont': 'Devam et', 'h.locked': 'Açmak için LEVEL {n} içinde 14 bölüm geç', 'h.slock': 'Önce önceki bölümü geç',
     'rule.o': 'Tek yön', 'rule.d': 'Çift çizgi', 'rule.c': 'Renk değiştir',
     'rule.o.s': 'Yalnızca ok yönünde', 'rule.d.s': 'İki kez çiz', 'rule.c.s': 'Renkli noktalar mürekkebi değiştirir',
@@ -190,7 +190,7 @@ const W = {
     'th.leaf': 'Yaprak', 'th.sakura': 'Sakura', 'th.ocean': 'Okyanus', 'th.sumi': 'Çini mürekkebi', 'th.citrus': 'Narenciye', 'th.night': 'Gece',
   },
   id: {
-    title: 'Garis Satu Goresan', series: 'Atlas Permainan Papan Dunia', home: 'Beranda', back: 'Kembali', ok: 'OK', close: 'Tutup',
+    'tab.me': 'Halamanku', title: 'Garis Satu Goresan', series: 'Atlas Permainan Papan Dunia', home: 'Beranda', back: 'Kembali', ok: 'OK', close: 'Tutup',
     'h.rules': 'Aturan', 'h.levels': 'Tahap', 'h.first': 'Selamat datang!', 'h.start': 'Mulai', 'h.cont': 'Lanjutkan', 'h.locked': 'Selesaikan 14 tahap LEVEL {n} untuk membukanya', 'h.slock': 'Selesaikan tahap sebelumnya dulu',
     'rule.o': 'Satu arah', 'rule.d': 'Garis ganda', 'rule.c': 'Ganti warna',
     'rule.o.s': 'Hanya searah panah', 'rule.d.s': 'Digores dua kali', 'rule.c.s': 'Titik berwarna mengganti tinta',
@@ -204,7 +204,7 @@ const W = {
     'th.leaf': 'Daun', 'th.sakura': 'Sakura', 'th.ocean': 'Samudra', 'th.sumi': 'Tinta sumi', 'th.citrus': 'Jeruk', 'th.night': 'Malam',
   },
   hi: {
-    title: 'एक लकीर', series: 'विश्व बोर्ड गेम एटलस', home: 'होम', back: 'वापस', ok: 'ठीक', close: 'बंद करें',
+    'tab.me': 'मेरा पेज', title: 'एक लकीर', series: 'विश्व बोर्ड गेम एटलस', home: 'होम', back: 'वापस', ok: 'ठीक', close: 'बंद करें',
     'h.rules': 'नियम', 'h.levels': 'स्टेज', 'h.first': 'स्वागत है!', 'h.start': 'शुरू करें', 'h.cont': 'जारी रखें', 'h.locked': 'LEVEL {n} की 14 स्टेज पार करने पर खुलेगा', 'h.slock': 'पहले पिछली स्टेज पार करें',
     'rule.o': 'एकतरफ़ा', 'rule.d': 'दोहरी रेखा', 'rule.c': 'रंग बदलो',
     'rule.o.s': 'सिर्फ़ तीर की दिशा में', 'rule.d.s': 'दो बार खींचें', 'rule.c.s': 'रंगीन बिंदु स्याही बदलते हैं',
@@ -218,7 +218,7 @@ const W = {
     'th.leaf': 'पत्ता', 'th.sakura': 'साकुरा', 'th.ocean': 'सागर', 'th.sumi': 'सुमी स्याही', 'th.citrus': 'नींबू', 'th.night': 'रात',
   },
   ar: {
-    title: 'بخطٍّ واحد', series: 'أطلس ألعاب الطاولة', home: 'الرئيسية', back: 'رجوع', ok: 'حسنًا', close: 'إغلاق',
+    'tab.me': 'صفحتي', title: 'بخطٍّ واحد', series: 'أطلس ألعاب الطاولة', home: 'الرئيسية', back: 'رجوع', ok: 'حسنًا', close: 'إغلاق',
     'h.rules': 'القواعد', 'h.levels': 'المراحل', 'h.first': 'أهلًا بك!', 'h.start': 'ابدأ', 'h.cont': 'تابِع', 'h.locked': 'أكمل 14 مرحلة من LEVEL {n} لفتحه', 'h.slock': 'أكمل المرحلة السابقة أولًا',
     'rule.o': 'اتجاه واحد', 'rule.d': 'خطوط مزدوجة', 'rule.c': 'تغيير الحبر',
     'rule.o.s': 'في اتجاه السهم فقط', 'rule.d.s': 'يُرسم مرتين', 'rule.c.s': 'النقاط الملوّنة تغيّر الحبر',
