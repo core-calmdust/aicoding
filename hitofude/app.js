@@ -60,19 +60,29 @@ function nextStage(l, s) { if (s + 1 < STAGES.levels[l].s.length) return [l, s +
 // so the browser's back (iOS edge swipe, Android back button) comes back inside the game, never off the site; going back inside
 // the game (the ← buttons, the edge swipe below) is history.back(), and popstate shows the screen the entry names.
 const DEPTH = { home: 0, level: 1, play: 2 };
-let navPop = false, navIgnore = 0, appDepth = 0;
+let navPop = false, navIgnore = 0, appDepth = 0, navFix = null;
+// the depths of this game's own entries, oldest first (home → a level → a stage is [0, 1, 2]; the hero's ▶ straight to a stage, [0, 2])
+const navStack = [0];
 const navState = id => id === 'level' ? { scr: 'level', l: curLevel } : id === 'play' ? (G && G.mode === 'daily' ? { scr: 'play', d: G.tier } : G && G.mode === 'var' ? { scr: 'play', v: G.vk, s: G.s } : { scr: 'play', l: G ? G.l : 0, s: G ? G.s : 0 }) : { scr: 'home' };
 function navNote(id) {
   if (navPop) return;
   const d = DEPTH[id] || 0, st = navState(id);
-  try { if (d > appDepth) history.pushState(st, ''); else history.replaceState(st, ''); } catch (e) {}
+  // going up by a button (the clear card's 「ステージ一覧」, home): the deeper entries are taken off, not overwritten — overwriting left
+  // the stage's entry under the list, so the list's ← came back to the same list once (2026-12-02 ユーザー「はじめの一歩から戻るボタンを
+  // 押しても再度はじめの〜に戻ってしまう」). history.go() lands later: that popstate only puts this screen's state on the entry (or a new one over it: ▶ went home → stage, the list comes in between)
+  let n = 0; if (d < appDepth && !mHist) while (n < navStack.length - 1 && navStack[navStack.length - 1 - n] > d) n++;
+  try {
+    if (d > appDepth) { history.pushState(st, ''); navStack.push(d); }
+    else if (n) { navStack.length -= n; const add = navStack[navStack.length - 1] < d; if (add) navStack.push(d); navIgnore++; navFix = { st, add }; history.go(-n); }
+    else history.replaceState(st, '');
+  } catch (e) {}
   appDepth = d;
 }
 function appBack() { if (appDepth > 0 && history.state && history.state.scr && history.state.scr !== 'home') history.back(); else { renderHome(); show('home'); } }
 addEventListener('popstate', e => {
   // a dialog first: the shared ones (gacha, book, skins — shared code with its own history entry and close) are left to their own
   // handler; this game's own dialog is closed and the screen's entry put back — no screen change either way
-  if (navIgnore > 0) { navIgnore--; return; }   // the entry of a dialog closed by its own button
+  if (navIgnore > 0) { navIgnore--; if (navFix) { try { if (navFix.add) history.pushState(navFix.st, ''); else history.replaceState(navFix.st, ''); } catch (er) {} navFix = null; } return; }   // a go(-n) of navNote: the screen is already shown
   if (e.state && e.state.scr == null) return;   // not one of this game's entries
   if (document.querySelector('.ssk-ov, [data-hmodal]')) return;
   if (!$('#mw').hidden) { closeModal(true); return; }
@@ -87,6 +97,8 @@ addEventListener('popstate', e => {
     else { G = null; renderHome(); show('home'); }
   } finally { navPop = false; }
   appDepth = DEPTH[st.scr] || 0;
+  while (navStack.length > 1 && navStack[navStack.length - 1] > appDepth) navStack.pop();
+  if (navStack[navStack.length - 1] < appDepth) navStack.push(appDepth);
 });
 function closeOverlays() {
   if (!$('#mw').hidden) closeModal();
