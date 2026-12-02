@@ -149,7 +149,8 @@ function create(cv, opts = {}) {
   function inkTo(snap) { const p1 = target(); if (snap) { inkP = p1; inkA = null; return; } const p0 = shownP(now()); if (Math.abs(p1 - p0) < 1e-6) return; inkA = { t0: now(), p0, p1, dur: clamp(220 + Math.abs(p1 - p0) * 400, 220, 380) }; }
   function shownP(t) { if (!inkA) return inkP; const a = clamp((t - inkA.t0) / inkA.dur, 0, 1); inkP = inkA.p0 + (inkA.p1 - inkA.p0) * ease.out3(a); if (a >= 1) inkA = null; return inkP; }
   // every stroke style of a line colour, made once per colour (the whole line shares one set, so a frame builds at most one)
-  const styleOf = c => { const wh = mix(c, [255, 255, 255], .55); return { col: c, ink: rgb(c), sh: rgb(edgeOf(c), .2), rim: rgb(c, .1), rimW: rgb(c, .18), glow: rgb(c, .26), glow2: rgb(c, .09), hl: rgb(wh, .5), spec: 'rgba(255,255,255,.62)', edge: rgb(edgeOf(c)), core: rgb(mix(c, [255, 255, 255], .72)), neon: rgb(c, .13), neon2: rgb(c, .065), neon3: rgb(c, .04) }; };
+  const HALO = [[5.2, .02], [4.3, .025], [3.5, .03], [2.8, .04], [2.2, .05], [1.7, .07]];   // the line's halos: width (× the tube), light
+  const styleOf = c => { const wh = mix(c, [255, 255, 255], .55); return { col: c, ink: rgb(c), sh: rgb(edgeOf(c), .2), rim: rgb(c, .1), rimW: rgb(c, .18), glow: rgb(c, .26), glow2: rgb(c, .09), hl: rgb(wh, .5), spec: 'rgba(255,255,255,.62)', edge: rgb(edgeOf(c)), core: rgb(mix(c, [255, 255, 255], .72)), neon: rgb(c, .13), neon2: rgb(c, .065), neon3: rgb(c, .04), halo: HALO.map(h => rgb(c, h[1])) }; };
   setColors();
   let P = null, st = null;
   let BB = [0, 0, 1, 1];   // the figure's box on screen (the clear's glint runs across it)
@@ -632,7 +633,7 @@ function create(cv, opts = {}) {
     if (!bEl) return; const g = bEl.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, bEl.width, bEl.height);
     if (!T.dark || !P || !st.path.length) return;
     // the blur grows with the line (thin lines on a phone, thick on a big PC board)
-    const bl = Math.round(clamp(LW * 1.5, 7, 20)) + 'px'; if (bl !== bBlur) { bBlur = bl; bEl.style.filter = `blur(${bl})`; }
+    const bl = Math.round(clamp(LW * 1.8, 8, 24)) + 'px'; if (bl !== bBlur) { bBlur = bl; bEl.style.filter = `blur(${bl})`; }
     const p = new Path2D(); st.path.forEach(m => { if (!m.ink) addPts(p, geo[m.e].lanes[m.pass - 1].pts); if (m.e2 != null) addPts(p, geo[m.e2].lanes[m.pass2 - 1].pts); });
     g.setTransform(BS, 0, 0, BS, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round'; g.globalCompositeOperation = 'lighter';
     g.strokeStyle = rgb(col, .28); g.lineWidth = LW * 6; g.stroke(p);
@@ -651,7 +652,9 @@ function create(cv, opts = {}) {
       // neon: three halos of light added onto the dark glass (wide and faint to close and brighter, a soft fall-off without a blur), the coloured tube, and a
       // white-hot core down its middle; where two tubes meet, their light adds up as real neon does
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = S.neon3; ctx.lineWidth = w * 4.6; ctx.stroke(path); ctx.strokeStyle = S.neon2; ctx.lineWidth = w * 3.1; ctx.stroke(path); ctx.strokeStyle = S.neon; ctx.lineWidth = w * 1.9; ctx.stroke(path);
+      // (2026-12-02 ユーザー「ボカシをブラーっぽく境界ないように」) six halos in small steps instead of three, so the light fades without a
+      // visible edge (the same total light: .235 at the tube); the blurred bloom under the settled ink smooths what is left
+      for (let i = 0; i < HALO.length; i++) { ctx.strokeStyle = S.halo[i]; ctx.lineWidth = w * HALO[i][0]; ctx.stroke(path); }
       ctx.restore();
       ctx.strokeStyle = S.ink; ctx.lineWidth = w * .86; ctx.stroke(path);
       if (wet > 0) { ctx.strokeStyle = `rgba(255,255,255,${.3 * wet})`; ctx.stroke(path); }
@@ -664,8 +667,9 @@ function create(cv, opts = {}) {
   }
   // a neon point: a ring of light round a dark centre while the line has not reached it; once reached, lit through (a soft halo, the
   // ring and a white-hot centre). Plain arcs, no gradient (cheap enough to repaint with every point on a frame)
+  const DOTH = [[2.4, .035], [2, .045], [1.65, .06], [1.35, .075], [1.12, .05]];   // a lit point's halo in small steps (no visible edge)
   function neonDot(x, y, r, col, lit) {
-    if (lit) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.beginPath(); ctx.arc(x, y, r * 2.1, 0, 7); ctx.fillStyle = rgb(col, .1); ctx.fill(); ctx.beginPath(); ctx.arc(x, y, r * 1.45, 0, 7); ctx.fillStyle = rgb(col, .16); ctx.fill(); ctx.restore(); }
+    if (lit) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (const [k, a] of DOTH) { ctx.beginPath(); ctx.arc(x, y, r * k, 0, 7); ctx.fillStyle = rgb(col, a); ctx.fill(); } ctx.restore(); }
     ctx.beginPath(); ctx.arc(x, y, r * .98, 0, 7); ctx.fillStyle = lit ? rgb(col) : rgb(C.bg); ctx.fill();
     ctx.lineWidth = r * .34; ctx.strokeStyle = rgb(col, lit ? 1 : .8); ctx.stroke();
     ctx.beginPath(); ctx.arc(x, y, r * (lit ? .46 : .26), 0, 7); ctx.fillStyle = lit ? rgb(mix(col, [255, 255, 255], .78)) : rgb(col, .5); ctx.fill();
