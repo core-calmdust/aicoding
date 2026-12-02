@@ -107,7 +107,34 @@ function closeOverlays() {
   const sk = document.querySelector('.ssk-ov'); if (sk && window.SharedSkins) SharedSkins.close();
 }
 function show(id) { navNote(id); $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; if (id !== 'play') stopTimer(); window.scrollTo(0, 0); }
-function applyTheme() { document.body.dataset.theme = DB.theme; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.body).getPropertyValue('--bar').trim() || '#33b35d'; if (board) board.setTheme(DB.theme); }
+// the page's colours follow the skin worn (2026-12-02 ユーザー「ボタンカラーなどはスキンで変わるように（デフォは今のリーフでもいいけど）」):
+// the bars, the buttons and the soft fills take the hue of the skin's page colour (light skins: the leaf page; dark skins: the night
+// page); no skin, or a skin with almost no colour, keeps the leaf colours. The theme is no longer chosen in the settings.
+function hexOklch(h) {
+  const n = parseInt(String(h).replace('#', ''), 16), c = [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
+  const l = Math.cbrt(.4122214708 * c[0] + .5363325363 * c[1] + .0514459929 * c[2]), m = Math.cbrt(.2119034982 * c[0] + .6806995451 * c[1] + .1073969566 * c[2]), s = Math.cbrt(.0883024619 * c[0] + .2817188376 * c[1] + .6299787005 * c[2]);
+  const a = 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, b = .0259040371 * l + .7827717662 * m - .808675766 * s;
+  return [.2104542553 * l + .793617785 * m - .0040720468 * s, Math.hypot(a, b), (Math.atan2(b, a) * 180 / Math.PI + 360) % 360];
+}
+const SKIN_VARS = ['--bar', '--bar2', '--acc', '--acc2', '--soft', '--bg'];
+function skinVars(I) {
+  if (!I || !I.page) return null;
+  const [, C0, h0] = hexOklch(I.page); if (C0 < .01) return null;
+  const h = Math.round(h0), o = (L, C, hh = h) => `oklch(${L} ${C} ${Math.round(hh) % 360})`;
+  return I.dark ? { '--bar': o(.31, .06), '--bar2': o(.25, .05), '--acc': o(.8, .13), '--acc2': o(.76, .12, h + 50), '--soft': o(.27, .035), '--bg': o(.16, .018) }
+    : { '--bar': o(.64, .15), '--bar2': o(.55, .15), '--acc': o(.67, .16), '--acc2': o(.5, .15), '--soft': o(.95, .03), '--bg': o(.976, .012) };
+}
+let themeKey = '';
+function applyTheme(I) {
+  if (I === undefined) I = M && M.skinNow ? M.skinNow() : null;
+  const b = document.body, th = I && I.dark ? 'night' : 'leaf', v = skinVars(I), key = th + JSON.stringify(v || {});
+  if (key === themeKey) return; const flip = themeKey && DB.theme !== th; themeKey = key;
+  DB.theme = th; b.dataset.theme = th;
+  SKIN_VARS.forEach(k => { if (v) b.style.setProperty(k, v[k]); else b.style.removeProperty(k); });
+  const mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.content = getComputedStyle(b).getPropertyValue('--bar').trim() || '#33b35d';
+  // light ↔ dark: the still pictures of the home and the level are drawn on the other paper
+  if (flip && b.dataset.screen === 'home') renderHome();
+}
 function applyLang() {
   document.documentElement.lang = LANG; document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
   $$('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
@@ -134,7 +161,7 @@ function renderHome() {
   let DJ = J, tag = 'LEVEL ' + (cl + 1) + '-' + (cs + 1);
   if (P.total < 7) { for (let l = cl; l < Math.min(STAGES.levels.length, cl + 3) && DJ === J; l++) { const f = STAGES.levels[l].s.find(x => x.t && HE.parse(x).total >= 8); if (f) { DJ = f; tag = t('shape.' + f.t); } } }
   $('#heroTag').textContent = tag;
-  startDemo(DJ);
+  startDemo(DJ, HB.sceneOf(gIdx(cl, cs)));
   renderProfile();
   renderLevels();
   // build today's three puzzles while the page is idle (a phone needs a moment for the hard one)
@@ -394,10 +421,10 @@ function renderRecords() {
 }
 // the hero's live figure: a pen draws the next stage by itself, glows, rewinds and starts again (silent; it rests after a few rounds)
 let demoB = null, demoRun = 0, demoLoops = 0;
-function startDemo(J) {
+function startDemo(J, scene) {
   const cv = $('#heroDemo'); if (!cv) return;
   if (!demoB) demoB = HB.create(cv, { mini: true, theme: DB.theme, sound: null, haptics: () => false, onDone: () => { const id = demoRun; setTimeout(() => { if (id !== demoRun) return; demoB.reset(); setTimeout(() => { if (id === demoRun) demoLoop(id); }, 900); }, 1500); } });
-  demoB.setTheme(DB.theme);
+  demoB.setTheme(scene || 'leaf'); const hd = cv.closest('.hdemo'); if (hd) hd.style.setProperty('--hfb', HB.SCENES[scene || 'leaf'].bg);
   const id = ++demoRun; demoLoops = 0;
   requestAnimationFrame(() => { demoB.load(HE.parse(J)); setTimeout(() => { if (id === demoRun) demoLoop(id); }, 700); });
 }
@@ -522,7 +549,7 @@ function openVSet(k) {
 }
 function playVar(k, s) {
   const S = vSet(k); if (!S) return; const J = S.s[s], P = HE.parse(J);
-  G = { mode: 'var', vk: k, s, pal: HB.palOfStage(1200 + VKEYS.indexOf(k) * 60 + s), par: parOf(J), tl: J.tl ? J.tl * 1000 : 0, P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false };
+  G = { mode: 'var', vk: k, s, pal: HB.palOfStage(1200 + VKEYS.indexOf(k) * 60 + s), scene: HB.sceneOf(1200 + VKEYS.indexOf(k) * 60 + s), par: parOf(J), tl: J.tl ? J.tl * 1000 : 0, P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false };
   setupPlay(P, [t('v.' + k + '.s'), s + 1, t('v.title'), 'STAGE']);
 }
 // the variant's live line under the bar: ふたふで's stroke count
@@ -555,7 +582,7 @@ function vTutor(k) {
   if (vtB) { vtB.destroy(); vtB = null; }
   const cv = $('.vtb canvas'), P = HE.parse(VTUT[k]);
   const say = (m, cls) => { const e = $('#vtMsg'); if (e) { e.textContent = m; e.className = 'vtm ' + (cls || ''); } };
-  vtB = HB.create(cv, { mini: true, theme: DB.theme, sound: SND, haptics: () => DB.vib,
+  vtB = HB.create(cv, { mini: true, theme: 'night', sound: SND, haptics: () => DB.vib,
     onMove: (st, ev) => { if (ev.type === 'stroke') say(t('v.lift')); },
     onDead: () => { say(t('v.again'), 'ng'); setTimeout(() => { if (vtB && !vtB.cleared) vtB.reset(); }, 1500); },
     onDone: () => say(t('v.good'), 'ok') });
@@ -602,7 +629,7 @@ function hideTip() { $('#pToast').classList.remove('on'); }
 // stage, so a new theme is noticed (2026-12-02 ユーザー「ステージによってテーマが変わる感じ」)
 function showPal(k) {
   const el = $('#pPal'); if (!el) return;
-  const c = HB.stops(DB.theme, k), sw = [0, 1, 2, 3].map(i => `rgb(${c[i].map(v => Math.round(v)).join(',')})`);
+  const c = HB.stops(DB.theme, k, true), sw = [0, 1, 2, 3].map(i => `rgb(${c[i].map(v => Math.round(v)).join(',')})`);
   el.innerHTML = `<i style="background:linear-gradient(90deg,${sw[0]} 0 25%,${sw[1]} 25% 50%,${sw[2]} 50% 75%,${sw[3]} 75%)"></i><span>${esc(t('pal.' + HB.PALETTES[k].k))}</span>${G && (G.mode === 'stage' || G.mode === 'var') && G.par ? `<b class="ppar" id="pPar" title="${esc(t('c.par'))}">★★★ ${fmt(G.par)}</b>` : ''}`;
   el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
 }
@@ -614,6 +641,7 @@ function setupPlay(P, head) {
   const r = []; if (P.rules.oneway) r.push('o'); if (P.rules.dbl) r.push('d'); if (P.rules.col) r.push('c');
   $('#pRule').innerHTML = r.map(x => `<span class="rtag r${x}">${RULE_IC[x]}${esc(t('rule.' + x + '.s'))}</span>`).join('') + (G.mode === 'var' ? `<span class="rtag rv">${VIC[G.vk]}${esc(t('v.' + G.vk + '.s'))}</span><span class="rtag rv" id="vChip" hidden></span>` : '');
   $('#pRule').hidden = !r.length && G.mode !== 'var';
+  const sc = HB.SCENES[G.scene] ? G.scene : 'leaf'; board.setTheme(sc); $('#play').style.setProperty('--hfb', HB.SCENES[sc].bg);
   G.bp = P; board.setPalette(G.pal); if (SND.setTheme) SND.setTheme(G.pal); showPal(G.pal); requestAnimationFrame(() => { if (G && G.bp === P) { const st = restoreCur(P); board.load(P, st || undefined); startTimer(); } updCtl(); tick(); });
   $('#pTime').textContent = G.tl ? fmt(G.tl).replace(/\.\d$/, '') : '0:00'; requestAnimationFrame(vChip);
   $('#cUndo').classList.remove('pulse');
@@ -624,7 +652,7 @@ function setupPlay(P, head) {
 }
 function play(l, s) {
   const J = STAGES.levels[l].s[s], P = HE.parse(J);
-  G = { mode: 'stage', l, s, pal: HB.palOfStage(gIdx(l, s)), par: parOf(J), P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false };
+  G = { mode: 'stage', l, s, pal: HB.palOfStage(gIdx(l, s)), scene: HB.sceneOf(gIdx(l, s)), par: parOf(J), P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false };
   DB.last = [l, s]; save();
   setupPlay(P, [l + 1, s + 1]);
   if (J.t) setTimeout(() => tip(t('shape.' + J.t) || '', 1800), 400);
@@ -633,7 +661,7 @@ function playDaily(k) {
   const d = today(), key = d + ':' + k;
   const P = dailyCache[key] || (dailyCache[key] = HE.daily(d, k));
   if (!P) { toastHome('…'); return; }
-  G = { mode: 'daily', tier: k, date: d, pal: HB.palOfDaily(d, k), P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false, pen: 0 };
+  G = { mode: 'daily', tier: k, date: d, pal: HB.palOfDaily(d, k), scene: HB.sceneOf((HB.palOfDaily(d, k) + 'emh'.indexOf(k) * 2) * 10), P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false, pen: 0 };
   setupPlay(HE.parse(HE.pack(P)), [d.slice(5).replace('-', '/'), t('d.' + k), t('d.short'), t('d.tier')]);
 }
 // a stroke left half-way (back to the list or home, a swipe, the browser's back) is kept: coming back to the same puzzle puts the
@@ -842,12 +870,10 @@ function langPick(onPick) {
   w.querySelectorAll('[data-l]').forEach(b => { b.onclick = () => { closeLangPick(); if (b.dataset.l !== LANG) onPick(b.dataset.l); }; });
 }
 function closeLangPick() { const w = $('#lpk'); if (w) w.remove(); }
-const THEME_KEYS = ['leaf', 'sakura', 'ocean', 'sumi', 'citrus', 'night'];
 const isPhone = () => matchMedia('(hover: none) and (pointer: coarse)').matches;
 function openSettings() {
   const sw = (k, on) => `<button class="sw${on ? ' on' : ''}" data-k="${k}" role="switch" aria-checked="${on}"><i></i></button>`;
   openModal(`<h3>${esc(t('s.title'))}</h3>
-    <div class="srow col"><span>${esc(t('s.theme'))}</span><div class="themes">${THEME_KEYS.map(k => `<button class="th${DB.theme === k ? ' on' : ''}" data-t="${k}"><canvas></canvas><span>${esc(t('th.' + k))}</span></button>`).join('')}</div></div>
     ${M && M.ok && M.hasSkins ? `<div class="srow"><span>${esc(M.skT('sk.tab.sk'))}</span><button type="button" class="btn ghost sm" id="sSkin">${esc(M.skT('sk.picker'))}</button></div>` : ''}
     ${isPhone() ? '' : `<div class="srow"><span>${esc(t('s.sound'))}</span>${sw('snd', DB.snd)}</div>`}
     <div class="srow"><span>${esc(t('s.vib'))}</span>${sw('vib', DB.vib)}</div>
@@ -855,9 +881,7 @@ function openSettings() {
     <div class="srow"><span>${esc(t('s.name'))}</span><input id="sName" maxlength="12" value="${esc(DB.name)}" placeholder="${esc(t('s.nameph'))}"></div>
     <button type="button" class="srow lrow" id="sLang" aria-haspopup="dialog"><span>${esc(t('s.lang'))}</span><span class="lval"><b lang="${LANG}">${LNAME[LANG]}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
     <div class="mact"><button class="btn go" id="sClose">${esc(t('close'))}</button></div>`, 'set');
-  const demo = HE.parse({ n: [[50, 4], [94, 37], [77, 91], [23, 91], [6, 37]], e: [[0, 2], [2, 4], [4, 1], [1, 3], [3, 0]] });
   if ($('#sSkin')) $('#sSkin').onclick = () => M.openSkinPicker();
-  $$('.th').forEach(b => { HB.thumb(b.querySelector('canvas'), demo, b.dataset.t, { ink: .6, bg: true, lw: .05 }); b.onclick = () => { DB.theme = b.dataset.t; save(); applyTheme(); $$('.th').forEach(x => x.classList.toggle('on', x === b)); if (document.body.dataset.screen !== 'play') renderHome(); }; });
   $$('.sw').forEach(b => { b.onclick = () => { const k = b.dataset.k; DB[k] = !DB[k]; save(); b.classList.toggle('on', DB[k]); b.setAttribute('aria-checked', DB[k]); if (k === 'snd') { SND.on = DB.snd; try { localStorage.setItem('atlas-sfx', DB.snd ? '1' : '0'); } catch (e) {} } if (k === 'vib' && DB.vib && navigator.vibrate) navigator.vibrate(12); }; });
   $('#sLang').onclick = () => langPick(l => { LANG = l; try { localStorage.setItem('aicoding-lang', LANG); } catch (e) {} applyLang(); openSettings(); if (document.body.dataset.screen === 'home') renderHome(); else if (document.body.dataset.screen === 'level') { if (typeof curLevel === 'string') openVSet(curLevel.slice(2)); else openLevel(curLevel); } });
   const nm = $('#sName'); nm.onchange = () => { DB.name = nm.value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); save(); pushStars(); };
@@ -960,7 +984,7 @@ async function boot() {
   // the stages grew from 20 to 50 a level (2026-12-02): levels already open under the old rule (14 of the 20 before) stay open
   if (DB.op == null) { let op = 0; for (let l = 1; l < STAGES.levels.length; l++) { const prev = Object.keys(DB.st).filter(k => k.startsWith(l + '-')).length, here = Object.keys(DB.st).filter(k => k.startsWith((l + 1) + '-')).length; if (prev >= 14 || here > 0) op = l; else break; } DB.op = op; save(); }
   try { history.replaceState({ scr: 'home' }, ''); } catch (e) {}
-  if (window.HitoMetaInit) M = HitoMetaInit({ t, esc, save, SND, openModal, closeModal, toast: toastHome, COIN, fmtN, coinPill, coinFly, bumpCoins, earn, wallet, achList, medal, renderProfile, lineAvatar: () => LINE_AV, get DB() { return DB; }, get DD() { return DD; }, get LANG() { return LANG; } });
+  if (window.HitoMetaInit) M = HitoMetaInit({ t, esc, save, SND, openModal, closeModal, toast: toastHome, COIN, fmtN, coinPill, coinFly, bumpCoins, earn, wallet, achList, medal, renderProfile, lineAvatar: () => LINE_AV, onSkin: I => applyTheme(I), get DB() { return DB; }, get DD() { return DD; }, get LANG() { return LANG; } });
   renderHome(); show('home');
   // first visit of the day: the old book's notice or the welcome gift, then the stamp card (not when a link opens a puzzle)
   const q0 = new URLSearchParams(location.search);
@@ -971,6 +995,6 @@ async function boot() {
   else if (q.get('daily')) playDaily(q.get('daily'));
   document.body.classList.add('ready');
 }
-window.HitoApp = { playVar: (k, s) => loadVar().then(() => playVar(k, s)), closeClear, get LANG() { return LANG; }, t, get board() { return board; }, ensureBoard, get G() { return G; }, play, playDaily, openRules, show, E: HE, B: HB, SND, get theme() { return DB.theme; }, get DB() { return DB; }, get M() { return M; } };
+window.HitoApp = { playVar: (k, s) => loadVar().then(() => playVar(k, s)), closeClear, get LANG() { return LANG; }, t, get board() { return board; }, ensureBoard, get G() { return G; }, play, playDaily, openRules, show, E: HE, B: HB, SND, get theme() { return DB.theme; }, applyTheme, get DB() { return DB; }, get M() { return M; } };
 boot();
 })();
