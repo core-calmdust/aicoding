@@ -693,8 +693,8 @@
       b.onmouseleave = () => setTimeout(hide, 1200);
     });
   }
-  function check() {
-    if (document.hidden) return;
+  function check(force) {
+    if (document.hidden && force !== true) return;
     const done = doneIds(), seen = getSeen();
     if (!seen) { setSeen(done.map(a => a.id)); return; }          // first run on this device: just remember
     const S = new Set(seen), fresh = done.filter(a => !S.has(a.id));
@@ -705,7 +705,11 @@
     next();
   }
   window.AtlasAchievements = { check };
-  const start = () => { check(); setInterval(check, 2500); addEventListener('storage', e => { if (!e.key || e.key !== SEEN) setTimeout(check, 50); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(check, 300); }); };
+  // (2026-12-03 perf) the portal (QUIET) shows its own sheet: no 2.5 s poll there (1,600+ awards worked out each time) — it only
+  // remembers what is done when the page is left or put behind (check(true): also while hidden), so a game page opened next
+  // doesn't announce them again
+  const start = () => { check(); if (QUIET) { addEventListener('pagehide', () => check(true)); document.addEventListener('visibilitychange', () => { if (document.hidden) check(true); }); }
+    else setInterval(check, 2500); addEventListener('storage', e => { if (!e.key || e.key !== SEEN) setTimeout(check, 50); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(check, 300); }); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(start, 800)); else setTimeout(start, 800);
 })();
 

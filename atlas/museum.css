@@ -354,8 +354,8 @@ html.exv-open{overflow:hidden}
 .exhud button:hover{background:rgba(243,234,214,.18)!important}
 .exhud button:disabled{opacity:.35;cursor:default}
 /* the roll / pass chip that follows the dice in the Ur exhibit (atlas/games/ur.js .urdk): the HUD's quiet gold-outlined style, not the portal's coral */
-body:has(.exv) .urdk{padding:0 20px!important;min-height:0!important;height:38px;border:1px solid rgba(212,175,95,.7)!important;background:rgba(24,18,14,.82)!important;color:#f3e4bf!important;font-size:14.5px!important;font-weight:800!important;letter-spacing:.08em;box-shadow:0 6px 16px rgba(0,0,0,.35)!important;animation:none!important;backdrop-filter:blur(4px)}
-body:has(.exv) .urdk:hover{background:rgba(52,40,28,.9)!important}
+html.mu-exv:not(._) .urdk{padding:0 20px!important;min-height:0!important;height:38px;border:1px solid rgba(212,175,95,.7)!important;background:rgba(24,18,14,.82)!important;color:#f3e4bf!important;font-size:14.5px!important;font-weight:800!important;letter-spacing:.08em;box-shadow:0 6px 16px rgba(0,0,0,.35)!important;animation:none!important;backdrop-filter:blur(4px)}
+html.mu-exv:not(._) .urdk:hover{background:rgba(52,40,28,.9)!important}
 @media (max-width:819px){.exhud{left:10px;right:58px;transform:none;margin:0 auto;width:fit-content;max-width:none;gap:4px;padding:4px 5px;font-size:12.5px}.exhud .hs{padding:4px 8px;gap:4px}.exhud .hs b{font-size:13px}.exhud .hm{padding:0 3px}.exhud button{padding:0 12px!important}}   /* (phones: clear of the close button at the top right) */
 .exv-play .exspots,.exv-play .exhint{display:none!important}
 .exv-play .exbtns [data-k="spin"],.exv-play .exbtns [data-k="reset"],.exv-play .exbtns [data-k="flip"],.exv-play .exbtns [data-k="wide"]{display:none!important}
@@ -1010,15 +1010,16 @@ a.rdimg{text-decoration:none;color:inherit}
 .muwrap .rda > .rdback{justify-self:start;width:auto}
 .tra img.trex{border-radius:50%;object-fit:cover;aspect-ratio:1;box-shadow:0 0 0 2px #fff,0 1px 3px rgba(0,0,0,.25)}
 /* (2026-11-24 ユーザー: 絵を見ているときのポップアップが裏に出る) the stamp's note, the flying coins and the confetti rise above the open
-   painting / piece viewers (.ptv 150, .exv 120); while a viewer is open the note sits at the top, clear of the viewer's own buttons */
+   painting / piece viewers (.ptv 150, .exv 120); while a viewer is open the note sits at the top, clear of the viewer's own buttons
+   (html.mu-ov / html.mu-exv: set by atlas/index.html's page-state script — no body:has(), which re-styled the whole page, 2026-12-03) */
 .mutoast{z-index:2147482980}
-body:has(.ptv.on,.exv.on) .mutoast{bottom:auto;top:max(14px,env(safe-area-inset-top))}
-body:has(.ptv.on,.exv.on) #confetti{z-index:2147482970}
-body:has(.ptv.on,.exv.on) .flycoin{z-index:2147482975}
+html.mu-ov:not(._) .mutoast{bottom:auto;top:max(14px,env(safe-area-inset-top))}
+html.mu-ov:not(._) #confetti{z-index:2147482970}
+html.mu-ov:not(._) .flycoin{z-index:2147482975}
 @media (max-width:819px){
-  body:has(.ptv.on,.exv.on) .mutoast{left:12px;right:64px;max-width:none;transform:translateY(-10px)}
-  body:has(.ptv.on,.exv.on) .mutoast.on{transform:none}
-  body:has(.ptv.on,.exv.on) .mutoast b{font-size:13px}
+  html.mu-ov:not(._) .mutoast{left:12px;right:64px;max-width:none;transform:translateY(-10px)}
+  html.mu-ov:not(._) .mutoast.on{transform:none}
+  html.mu-ov:not(._) .mutoast b{font-size:13px}
 }
 /* the story's text: one centred column under the full-width title (the header and the back button keep the sheet's width) */
 .muwrap .rda > :not(.rdh):not(.rdback){max-width:820px;margin-inline:auto}

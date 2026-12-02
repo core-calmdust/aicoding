@@ -1,5 +1,6 @@
 # 世界のボドゲ大百科・ゲームのページの自動チェック（2026-12-01）。PR ごとに:
 #  1) ?v= の上げ忘れ（tools/check-v.js）: 中身が変わったのに、読んでいる側の ?v= が変わっていないファイルを見つける
+#  1b) html／body を起点にした :has() がないか（tools/check-root-has.js）: ページ全体のスタイル再計算になる
 #  2) ひと通り開けるか（tools/smoke.mjs）: ポータルと主なゲームのページをヘッドレスの Chrome で開き、ページのエラーを見る
 name: atlas checks
 on:
@@ -15,6 +16,8 @@ jobs:
         with: { fetch-depth: 0 }
       - name: ?v= の上げ忘れ
         run: node tools/check-v.js "origin/${{ github.base_ref }}"
+      - name: html／body を起点にした :has() がないか（ページ全体の再計算になる）
+        run: node tools/check-root-has.js atlas
   smoke:
     runs-on: ubuntu-latest
     steps:

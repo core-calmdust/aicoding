@@ -498,7 +498,9 @@
   let tkRaf = 0;
   function tuckWatch() {
     const q = () => { if (!tkRaf) tkRaf = requestAnimationFrame(() => { tkRaf = 0; tuckCheck(); }); };
-    addEventListener('scroll', q, { passive: true, capture: true }); addEventListener('resize', q);
+    // (2026-12-03 perf) while scrolling: once, after the scroll stops (it read five points of the page every frame — the top cost of a scroll)
+    let tkSc = 0; const qs = () => { clearTimeout(tkSc); tkSc = setTimeout(q, 150); };
+    addEventListener('scroll', qs, { passive: true, capture: true }); addEventListener('resize', q);
     setInterval(q, 1200);   // (the page also changes under it without a scroll: a tab, a card opening)
   }
   function sync() {
