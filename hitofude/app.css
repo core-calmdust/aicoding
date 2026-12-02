@@ -738,20 +738,9 @@ body[data-theme=night] .ccoin>b{color:#ffd36b}body[data-theme=night] .ccoin smal
 .drk li:has(.rav){grid-template-columns:22px 24px 1fr auto}.drk .rav{width:24px;height:24px;border-radius:7px}
 .zrew em .coin{width:14px;height:14px}.zrew span .medal{width:30px;height:30px}.zrew span .medal svg{width:16px;height:16px}
 .gbtn{min-width:0;padding:8px 10px;text-align:center}.gbtn b,.gbtn small{white-space:normal;line-height:1.25}
-/* ---- the shared skin (shared/skins): the home background only; boards, cards and the play screen stay as they are */
 .bgscene{position:fixed;inset:0;z-index:0;pointer-events:none;display:none}
-body[data-screen=home] .bgscene.ssk{display:block}
-body.sskon[data-screen=home]::before{opacity:.18}
-/* text that sits straight on the background stays readable: a soft halo on light skins, white on dark ones */
-body.sskon[data-screen=home] .top .series,body.sskon[data-screen=home] .logo,body.sskon[data-screen=home] .sech h2{text-shadow:0 1px 0 rgba(255,255,255,.8),0 0 12px rgba(255,255,255,.85)}
-body.sskd[data-screen=home] .top .series,body.sskd[data-screen=home] .logo,body.sskd[data-screen=home] .sech h2{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5),0 0 14px rgba(0,0,0,.45)}
-body.sskd[data-screen=home] .top .series{color:rgba(255,255,255,.85)}
 .gatabs{margin:0 auto 10px;max-width:320px}
 .gatabs button{display:flex;align-items:center;justify-content:center;flex-direction:row}
-/* the skin decides the colour of the text on it, not the theme (night theme on a light skin, a light theme on a night skin) */
-body.sskon:not(.sskd)[data-screen=home] .top .series,body.sskon:not(.sskd)[data-screen=home] .logo,body.sskon:not(.sskd)[data-screen=home] .sech h2{color:#1d2a22}
-body.sskon:not(.sskd)[data-screen=home] .top .series{color:#4a5a50}
-body.sskon[data-screen=home] .top .ib{box-shadow:0 2px 8px rgba(0,0,0,.12)}
 /* the stage's colour theme (board.js PALETTES): a chip in the board's corner, sliding in with each new stage */
 .ppal{position:absolute;top:8px;inset-inline-start:10px;z-index:4;display:flex;align-items:center;gap:7px;padding:4px 11px 4px 6px;border-radius:999px;background:color-mix(in srgb,var(--card) 82%,transparent);box-shadow:0 1px 4px rgba(0,0,0,.08);font-size:12.5px;font-weight:800;color:var(--mute);pointer-events:none;opacity:0}
 .ppal i{width:34px;height:12px;border-radius:999px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
@@ -772,9 +761,6 @@ body.sskon[data-screen=home] .top .ib{box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .top .icons{position:static;gap:0;flex:none}
 .top .ib{position:relative;width:38px;height:38px;border-radius:12px;background:transparent;box-shadow:none;margin-inline-start:8px;color:var(--text)}.top .ib svg{width:22px;height:22px}
 .top .ib::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
-body.sskon[data-screen=home] .top .series{color:var(--mute);text-shadow:none}
-body.sskon[data-screen=home] .top .logo{color:var(--text);text-shadow:none}
-body.sskon[data-screen=home] .top .ib{box-shadow:none}
 @media (max-width:520px){
   .top .logo{font-size:clamp(14px,4.4vw,17px)}
   .top .logo span{white-space:normal;text-wrap:balance;overflow-wrap:anywhere}
@@ -1057,13 +1043,35 @@ body{--nlit:color-mix(in srgb,var(--acc) 50%,#fff);--nedge:color-mix(in srgb,var
    雰囲気を合わせて欲しい」): every skin is the night paper in its own hue (app.js skinVars). A light skin's picture stays behind the
    home as a dim memory (the night shows through it), the header is dark glass with a hairline in the skin's colour, cards carry a
    faint edge of it, and the text that sits on the background is light on every skin. Static shadows only. */
-body.sskon:not(.sskd)[data-screen=home] .bgscene.ssk{opacity:.3}
-body.sskd[data-screen=home] .bgscene.ssk{opacity:.45}
 .top{background:color-mix(in srgb,var(--bg) 86%,transparent);border-bottom:1px solid var(--nedge);box-shadow:0 6px 24px -16px color-mix(in srgb,var(--acc) 60%,transparent)}
-body.sskon[data-screen=home] .top .series,body.sskon:not(.sskd)[data-screen=home] .top .series{color:var(--mute);text-shadow:none}
-body.sskon[data-screen=home] .top .logo,body.sskon:not(.sskd)[data-screen=home] .logo{color:var(--text);text-shadow:none}
-body.sskon[data-screen=home] .sech h2,body.sskon:not(.sskd)[data-screen=home] .sech h2{color:var(--text);text-shadow:0 1px 2px rgba(0,0,0,.6),0 0 14px rgba(0,0,0,.5)}
+.sech h2{color:var(--text);text-shadow:0 1px 2px rgba(0,0,0,.6),0 0 14px rgba(0,0,0,.5)}
 .top #homeLink{background:var(--card);box-shadow:inset 0 0 0 1px var(--nedge)}
 .card{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 16%,transparent),var(--sh)}
 /* the bottom tabs hang from the body on a phone (app.js moveTabs) and stay out on every screen but play */
 @media (max-width:760px){.lwrap{padding-bottom:calc(var(--tbH) + 24px)}}
+/* ---- this game's own skins (skins.js, 2026-12-02): the skin's neon scene sits behind home, the stage map and the board.
+   Home shows it clearly, the stage map a little less, the play screen faintly round the board (the board keeps its own paper).
+   One picture (an SVG data URL, drawn once per skin and screen shape) plus a few CSS-animated sparks on SSR / UR skins. */
+.bgscene.hsk{display:block;background:var(--bg)}
+.bgscene .hsk-art{position:absolute;inset:0;background-size:cover;background-position:50% 100%;background-repeat:no-repeat}
+body[data-screen=level] .bgscene.hsk{opacity:.75}
+body[data-screen=play] .bgscene.hsk{opacity:.55}
+body.hskon[data-screen=play] #play{background:color-mix(in srgb,var(--hfb) 40%,transparent)}
+/* the cards on a scene let it show through a little (no blur: a plain see-through fill costs nothing on a phone) */
+body.hskon .card,body.hskon .lv,body.hskon .stt,body.hskon .vcard{background:color-mix(in srgb,var(--card) 74%,transparent)}
+body.hskon::before{opacity:.12}
+.hsk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;margin:10px 0 4px;max-height:min(62vh,560px);overflow-y:auto;padding:2px 2px 6px}
+.hsk-pick{position:relative;display:flex;flex-direction:column;gap:6px;padding:6px;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);text-align:start;color:var(--text);cursor:pointer}
+.hsk-pick img{display:block;width:100%;aspect-ratio:16/10;border-radius:9px;object-fit:cover;background:#000}
+.hsk-pick.on{box-shadow:inset 0 0 0 2px var(--acc),0 0 16px -4px color-mix(in srgb,var(--acc) 70%,transparent)}
+.hsk-pick.lock{cursor:default;opacity:.55}
+.hsk-lk{display:block;width:100%;aspect-ratio:16/10;border-radius:9px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--line) 60%,transparent) 0 6px,transparent 6px 12px)}
+.hsk-nm{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:13px;line-height:1.3}
+.hsk-nm b{flex-basis:100%;font-weight:700;font-size:13.5px;overflow-wrap:anywhere}
+.hsk-nm em{font-style:normal;font-size:11.5px;padding:1px 7px;border-radius:999px;color:var(--nlit);box-shadow:inset 0 0 0 1px var(--nedge)}
+.hsk-st{font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--soft);color:var(--acc)}
+.hsk-try{position:fixed;z-index:60;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);padding:8px 10px;border-radius:16px;background:color-mix(in srgb,var(--card) 92%,transparent);box-shadow:inset 0 0 0 1px var(--nedge),0 10px 30px -10px rgba(0,0,0,.7);color:var(--text)}
+.hsk-try img{width:64px;aspect-ratio:16/10;border-radius:8px;object-fit:cover;flex:none}
+.hsk-try b{font-size:14px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hsk-try .btn{flex:none;white-space:nowrap}
+@media (max-width:760px){.hsk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hsk-try{bottom:calc(var(--tbH) + 12px)}}

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-/* ひとふでライン — the shared skins (2026-12-02: one gacha for characters and skins, like the atlas): the pull buttons stay on screen (4 sizes × ja/de/ar × leaf/night), a skin from a
-   ten-pull can be tried on and worn, it shows on the home only (not while playing), and the settings open the picker.
+/* ひとふでライン — its own skins (hitofude/skins.js, 2026-12-02; the shared skins are not used here): the pull buttons stay on screen (4 sizes × ja/de/ar × leaf/night),
+   a skin from a ten-pull can be tried on and worn (kept in this game's save, not the shared ledger), its scene shows on the home and faintly while playing,
+   the settings open the picker, and a new player wears the first starter.
    node hitofude/tools/skins.js (local server on 8766; screenshots in /home/claude/research/hitofude-skin) */
 const path = require('path');
 const { chromium } = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright'));
@@ -16,6 +17,8 @@ const inView = (r, vw, vh) => r && r.width > 0 && r.left >= -1 && r.top >= -1 &&
       localStorage.setItem('mainichi-sudoku-v1', JSON.stringify({ pts: 200000, prof: { name: 'Test' } })); }, [L, th]);
     await p.goto('http://localhost:' + (process.env.PORT || 8766) + '/hitofude/', { waitUntil: 'networkidle' }); await p.waitForTimeout(900);
     await p.evaluate(() => { const m = document.getElementById('mw'); if (m && !m.hidden) document.querySelector('#mw .btn.go') && document.querySelector('#mw .btn.go').click(); });
+    const st = await p.evaluate(() => ({ shared: !!window.SharedSkins, worn: HitoApp.M.skinNow() && HitoApp.M.skinNow().id, first: HitoSkins.starters[0] }));
+    if (st.shared || st.worn !== st.first) bad.push(`${nm} ${L} ${th}: start ${JSON.stringify(st)}`);
     await p.evaluate(() => document.getElementById('pGa').click()); await p.waitForTimeout(500);
     const vw = o.viewport.width, vh = o.viewport.height, R = sel => p.evaluate(s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width }; }, sel);
     // the gacha: both pull buttons on screen (scrolled into view inside the modal if needed — a phone may scroll)
@@ -36,19 +39,19 @@ const inView = (r, vw, vh) => r && r.width > 0 && r.left >= -1 && r.top >= -1 &&
     if (th === 'leaf') await p.screenshot({ path: `${out}/${nm}-${L}-3result.png` });
     await p.evaluate(() => document.querySelector('#greveal [data-try]').click()); await p.waitForTimeout(700);
     await p.screenshot({ path: `${out}/${nm}-${L}-${th}-4try.png` });
-    await p.evaluate(() => { const w = document.querySelector('.ssk-try [data-w]'); if (w) w.click(); }); await p.waitForTimeout(400);
-    const worn = await p.evaluate(() => ({ skin: SharedChars.view().skin, on: document.body.classList.contains('sskon'), bg: !!document.querySelector('.bgscene .ssk-bg') }));
-    if (!worn.skin || !worn.on || !worn.bg) bad.push(`${nm} ${L} ${th}: wearing failed ${JSON.stringify(worn)} tried ${tried}`);
+    await p.evaluate(() => { const w = document.querySelector('.hsk-try [data-w]'); if (w) w.click(); }); await p.waitForTimeout(400);
+    const worn = await p.evaluate(() => ({ skin: HitoApp.DB.hskin, own: !!(HitoApp.DB.hsk || {})[HitoApp.DB.hskin], ledger: SharedChars.view().skin || '', on: document.body.classList.contains('hskon'), bg: !!document.querySelector('.bgscene .hsk-art') }));
+    if (worn.skin !== tried || !worn.own || !worn.on || !worn.bg) bad.push(`${nm} ${L} ${th}: wearing failed ${JSON.stringify(worn)} tried ${tried}`);
     await p.screenshot({ path: `${out}/${nm}-${L}-${th}-5home.png` });
-    // the play screen keeps its own background
+    // the play screen shows the scene faintly round the board
     await p.evaluate(() => HitoApp.play(0, 0)); await p.waitForTimeout(700);
-    const playBg = await p.evaluate(() => getComputedStyle(document.querySelector('.bgscene')).display);
-    if (playBg !== 'none') bad.push(`${nm} ${L} ${th}: skin visible while playing`);
+    const playBg = await p.evaluate(() => { const e = document.querySelector('.bgscene'), c = getComputedStyle(e); return { d: c.display, o: +c.opacity }; });
+    if (playBg.d === 'none' || !(playBg.o > .3 && playBg.o < .8)) bad.push(`${nm} ${L} ${th}: scene while playing ${JSON.stringify(playBg)}`);
     await p.evaluate(() => document.getElementById('pBack').click()); await p.waitForTimeout(500);
     // settings → choose a skin
     await p.evaluate(() => document.getElementById('btnSet').click()); await p.waitForTimeout(400);
     const sb = await R('#sSkin'); if (!sb) bad.push(`${nm} ${L} ${th}: no skin row in settings`);
-    else { await p.evaluate(() => document.getElementById('sSkin').click()); await p.waitForTimeout(500); if (th === 'leaf') await p.screenshot({ path: `${out}/${nm}-${L}-6picker.png` }); if (!(await R('.ssk-grid'))) bad.push(`${nm} ${L} ${th}: picker did not open`); }
+    else { await p.evaluate(() => document.getElementById('sSkin').click()); await p.waitForTimeout(500); if (th === 'leaf') await p.screenshot({ path: `${out}/${nm}-${L}-6picker.png` }); if (!(await R('.hsk-grid'))) bad.push(`${nm} ${L} ${th}: picker did not open`); }
     if (errs.length) bad.push(`${nm} ${L} ${th}: errors ${errs.slice(0, 2)}`);
     n++; await ctx.close();
   }
