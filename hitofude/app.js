@@ -145,7 +145,7 @@ const SKIN_VARS = ['--bar', '--bar2', '--acc', '--acc2', '--soft', '--bg', '--ca
    the dark neon of the play screen: every skin gets the night paper in its own hue (the page colour's hue; no skin = the leaf's
    green), the accent a bright tint of that hue. Before, only the dark skins were dark and the rest were white pages. */
 function skinVars(I) {
-  let h = 152;
+  let h = 205;   // (no skin yet: シアン, the default starter)
   if (I && typeof I.hue === 'number') h = I.hue;   // this game's own skins (skins.js) give their hue
   else if (I && I.page) { const [, C0, h0] = hexOklch(I.page); if (C0 >= .01) h = Math.round(h0); }
   const o = (L, C, hh = h) => `oklch(${L} ${C} ${Math.round(hh) % 360})`;

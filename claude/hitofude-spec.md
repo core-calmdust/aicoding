@@ -249,4 +249,5 @@ URL: https://core-calmdust.github.io/aicoding/hitofude/ ／ 2026-12-01 ALPHA 公
 - 1つめのタブは「ホーム」（家のアイコン、`tab.home`）。上から つづきからのヒーロー（デモ・今の LEVEL のリング）→ 今日の3問＋カレンダー → ランキング＋もうすぐ達成。スマホはヒーローの下に今日の問題。
 - ステージのタブは一覧のパネルだけ（ヒーローはホームへ移した）。最初に開くタブは初回もホーム（保存の `tab` があればそれ）。
 - 実績はヘッダーのカップの丸ボタン `#btnAch`（ルールの左）。受け取れるごほうびがあるあいだ赤い点（`achDot()`）。プロフィールの帯の実績ボタンはやめた。マイページの実績はそのまま。
-- 大百科トップの SS（`images/hitofude.webp` 1200×900、`atlas/shots/hitofude.webp` 520×390）：PC・高画質モードで LEVEL 8 の 6面を4分の3ほど引いたところ（光る線が多く見えるように）。撮り直したら `index.html` の `?v=` と `atlas/gamelist.js` の `SHOT_V` を上げる。
+- 大百科トップの SS（`images/hitofude.webp` 1200×900、`atlas/shots/hitofude.webp` 520×390）：PC・高画質モード・シアンのスキンで LEVEL 8 の 6面を4分の3ほど引いたところ（光る線が多く見えるように）。撮り直したら `index.html` の `?v=` と `atlas/gamelist.js` の `SHOT_V` を上げる。
+- 最初のスキンはシアン（2026-12-02 ユーザー「ラインのデフォスキンはシアンにしましょう」）：`skins.js` の `STARTERS` の先頭が、スキンを選んだことのない人の着るもの。選んだことがある人（保存の `hskin`）はそのまま。スキンが読めるまでの色（`skinVars` の色相 205）と `theme-color` もシアン。
