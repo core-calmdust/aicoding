@@ -178,14 +178,17 @@ function create(cv, opts = {}) {
     // the smallest distance between two points, in figure units: sets line widths and snap radii
     let md = Infinity; for (let i = 0; i < P.N; i++) for (let j = i + 1; j < P.N; j++) md = Math.min(md, Math.hypot(P.nodes[i][0] - P.nodes[j][0], P.nodes[i][1] - P.nodes[j][1]));
     const pad = opts.mini ? 22 : clamp(Math.min(W, Hh) * .085, 24, 64);
-    sc = Math.min((W - pad * 2) / fw, (Hh - pad * 2) / fh);
+    // (2026-12-02 ユーザー「上の文字とパズルが時々被る」) opts.topGap(): the height (px) of the label over the board's top (the stage's
+    // theme and ★★★ time); the figure keeps clear of it — the top margin is at least that much, and the figure is centred below it
+    const pt = Math.max(pad, opts.topGap ? (+opts.topGap() || 0) : 0);
+    sc = Math.min((W - pad * 2) / fw, (Hh - pad - pt) / fh);
     if (!isFinite(sc) || sc <= 0) sc = 1;
     // small figures shouldn't fill a phone edge to edge: the gap between the two closest points stays under a third of the board.
     // A big board (PC, 2026-12-02 ユーザー「PCの小さい盤は大きく」) lets a small figure grow much further; the lines, dots and touch
     // radii below grow with it (their upper limits scale with the board), so it does not look thin and stretched.
     const big = !opts.mini && Math.min(W, Hh) >= 440, gapMax = big ? .7 : .36;
     if (md * sc > Math.min(W, Hh) * gapMax) sc = Math.min(W, Hh) * gapMax / md;
-    ox = (W - fw * sc) / 2 - mx * sc; oy = (Hh - fh * sc) / 2 - my * sc;
+    ox = (W - fw * sc) / 2 - mx * sc; oy = pt + (Hh - pad - pt - fh * sc) / 2 - my * sc;
     unit = md * sc;
     const base = Math.min(W, Hh);
     LW = clamp(Math.min(unit * .14, base * .025), opts.mini ? 4 : 5, opts.mini ? 8 : big ? Math.max(12, base * .017) : 12);
