@@ -1918,6 +1918,7 @@ function rvUnpack(buf) {
 }
 function loadWeights() { return weightsP || (weightsP = (async () => {
   try {
+    if (window.RV_OPEN_STEP) RV_OPEN_STEP('w-fetch');
     const res = await fetch('weights.bin.gz?v=6');
     if (!res.ok) throw new Error('no weights');
     let buf;
@@ -1935,6 +1936,7 @@ function loadWeights() { return weightsP || (weightsP = (async () => {
     if (gz && !('DecompressionStream' in window)) throw new Error('no DecompressionStream');
     const meta = await fetch('weights.json').then(r => r.json()).catch(() => ({ nphase: NPHASE_DEFAULT }));
     weights = gz ? { gz: buf, nphase: meta.nphase } : { buffer: buf, nphase: meta.nphase };
+    if (window.RV_OPEN_STEP) RV_OPEN_STEP('w-got');
   } catch (e) { console.warn('pattern weights unavailable, using fallback evaluator', e); }
   weightsDone = true; weightsWait.splice(0).forEach(cb => cb(weights));
   return weights;
@@ -5996,6 +5998,18 @@ accRender();
 <!-- World Board Game Atlas portal skin: reversi/?skin=atlas — 3D board, guide speech bubbles, portal look (all features kept) -->
 <script>
 (function () {
+  // (2026-12-03) ?diag: what the last opens of the 3D page on this device recorded (reversi-open3d-last: the opens that were cut
+  // off, with the step each one reached — written below), as text to copy. For an open that fails on a phone we cannot test on.
+  if (/[?&]diag\b/.test(location.search)) addEventListener('DOMContentLoaded', () => {
+    let last = [], cur = null; try { last = JSON.parse(localStorage.getItem('reversi-open3d-last') || '[]'); cur = JSON.parse(localStorage.getItem('reversi-open3d-log') || 'null'); } catch (e) {}
+    const line = g => `${new Date(g.t0).toLocaleString()}  ${g.fails ? g.fails + '回目の失敗のあと' : '通常'}${g.lite ? '・軽い3D' : ''}${g.ok ? '  → 開けた（' + g.ok + '）' : '  → 途中で切れた'}\n  ` + g.steps.map(x => x[0] + '@' + (x[1] / 1000).toFixed(1)).join(' ');
+    const txt = ['リバーシ フル機能の記録', navigator.userAgent, `画面 ${screen.width}×${screen.height} ×${devicePixelRatio}  コア ${navigator.hardwareConcurrency || '?'}  メモリ ${navigator.deviceMemory || '?'}`, '', '■ 途中で切れた回（新しい順）', ...(last.length ? last.slice().reverse().map(line) : ['（なし）']), '', '■ いちばん最近の回', cur ? line(cur) : '（なし）'].join('\n');
+    const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fffdf8;color:#222;overflow:auto;padding:16px;font:13px/1.6 ui-monospace,Menlo,monospace';
+    const pre = document.createElement('pre'); pre.style.cssText = 'white-space:pre-wrap;word-break:break-all;margin:0 0 14px;user-select:text;-webkit-user-select:text'; pre.textContent = txt;
+    const b = document.createElement('button'); b.textContent = 'コピー'; b.style.cssText = 'font:700 16px sans-serif;padding:10px 22px;margin-right:10px'; b.onclick = () => { try { navigator.clipboard.writeText(txt).then(() => { b.textContent = 'コピーしました'; }); } catch (e) {} };
+    const c = document.createElement('button'); c.textContent = '閉じる'; c.style.cssText = 'font:700 16px sans-serif;padding:10px 22px'; c.onclick = () => d.remove();
+    d.append(pre, b, c); document.body.appendChild(d);
+  });
   if (!/[?&]skin=atlas\b/.test(location.search)) return;
   // (2026-12-02) phones: an open that the browser cut off (out of memory: iPhone's own reload, then 「このページを開けません」)
   // is noticed on the next load — a mark set now is still there, taken off once the page has stood a while or is left
@@ -6005,10 +6019,23 @@ accRender();
     const K = 'reversi-open3d'; let fails = 0;
     try { const v = JSON.parse(localStorage.getItem(K) || 'null'); if (v && Date.now() - v.t < 120000) fails = v.n || 0; } catch (e) {}
     window.RV_OPEN_FAILS = fails;
-    if (fails >= 2) { try { localStorage.removeItem(K); } catch (e) {} document.documentElement.classList.remove('atlas-skin'); if (window.AtlasLoading) AtlasLoading.hide(); return; }   // (= the 2D page, as when 3D cannot start: .catch below)
+    // (2026-12-03) the steps of this open, written as they are reached (reversi-open3d-log); a log left without its end = an
+    // open that was cut off, kept for ?diag (reversi-open3d-last, the last five)
+    const LK = 'reversi-open3d-log', log = { t0: Date.now(), fails, lite: 0, ok: 0, steps: [] };
+    try { const pv = JSON.parse(localStorage.getItem(LK) || 'null'); if (pv && !pv.ok) { const a = JSON.parse(localStorage.getItem('reversi-open3d-last') || '[]'); a.push(pv); localStorage.setItem('reversi-open3d-last', JSON.stringify(a.slice(-5))); } } catch (e) {}
+    try { log.lite = fails || (+localStorage.getItem('atlas-lite2') && Date.now() - localStorage.getItem('atlas-lite2') < 864e5) ? 1 : 0; } catch (e) {}
+    const put = () => { try { localStorage.setItem(LK, JSON.stringify(log)); } catch (e) {} };
+    window.RV_OPEN_STEP = s => { if (log.steps.length < 60) { log.steps.push([String(s).slice(0, 80), Date.now() - log.t0]); put(); } };
+    RV_OPEN_STEP('start');
+    addEventListener('error', e => RV_OPEN_STEP('err:' + (e.message || (e.target && (e.target.src || e.target.href)) || '?')), true);
+    addEventListener('unhandledrejection', e => RV_OPEN_STEP('rej:' + (e.reason && e.reason.message || e.reason)));
+    addEventListener('webglcontextlost', () => RV_OPEN_STEP('gl-lost'), true);
+    addEventListener('rv-weights-in', () => RV_OPEN_STEP('w-in'));
+    new MutationObserver((m, ob) => { if (document.documentElement.classList.contains('atlas-ready')) { ob.disconnect(); RV_OPEN_STEP('ready'); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    if (fails >= 2) { RV_OPEN_STEP('2d'); log.ok = '2Dで'; put(); try { localStorage.removeItem(K); } catch (e) {} document.documentElement.classList.remove('atlas-skin'); if (window.AtlasLoading) AtlasLoading.hide(); return; }   // (= the 2D page, as when 3D cannot start: .catch below)
     try { localStorage.setItem(K, JSON.stringify({ t: Date.now(), n: fails + 1 })); if (fails) localStorage.setItem('atlas-lite2', String(Date.now())); } catch (e) {}
-    const ok = () => { try { localStorage.removeItem(K); } catch (e) {} };
-    addEventListener('pagehide', ok);
+    const ok = why => { try { localStorage.removeItem(K); } catch (e) {} if (!log.ok) { log.ok = typeof why === 'string' ? why : '時間'; RV_OPEN_STEP('end'); } };
+    addEventListener('pagehide', () => ok('離れた'));
     // (2026-12-02) taken off a while after the AI's weights are in (the most memory of the open: about 9–17 s on a phone),
     // or after a minute when they are not read at once — before: after 15 s, so an open cut off later was not noticed
     addEventListener('rv-weights-in', () => setTimeout(ok, 15000), { once: true });
@@ -6017,12 +6044,12 @@ accRender();
   document.documentElement.classList.add('atlas-skin');
   const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '../atlas/skin/skin.css?v=102sk'; document.head.appendChild(css);
   const f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=RocknRoll+One&family=Zen+Maru+Gothic:wght@500;700;900&family=Fredoka:wght@600;700&display=swap'; document.head.appendChild(f);
-  const load = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.body.appendChild(s); });
+  const load = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = () => { if (window.RV_OPEN_STEP) RV_OPEN_STEP(src.split('?')[0].split('/').slice(-2).join('/').replace(/\.(min\.)?js$/, '')); res(); }; s.onerror = rej; document.body.appendChild(s); });
   if (window.AtlasLoading) { AtlasLoading.show(); setTimeout(() => AtlasLoading.hide(), 12000); }   // safety net
   // three.js r186 trial (2026-11-13): ?three=186 loads the new version (+ the r128 compatibility layer); otherwise r128 as before
   const T186 = !/[?&]three=128\b/.test(location.search);   // (r186 by default since 2026-11-13; ?three=128 = the old version)
   (T186 ? load('../atlas/vendor/three-r186.min.js?v=1').then(() => load('../atlas/vendor/three-compat.js?v=15')) : (/[?&]three=128\b/.test(location.search) ? load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js') : load('../atlas/vendor/three-r186.min.js?v=1').then(() => load('../atlas/vendor/three-compat.js?v=15')))).then(() => load('../atlas/img/tex/baked.js?v=4')).then(() => load('../atlas/table3d.js?v=193')).then(() => load('../atlas/tables3d.js?v=146')).then(() => load('../atlas/skin/common.js?v=138')).then(() => load('../atlas/models/reversi.js?v=1')).then(() => load('../atlas/skin/reversi.js?v=24l15'))
-    .catch(() => { document.documentElement.classList.remove('atlas-skin'); if (window.AtlasLoading) AtlasLoading.hide(); });
+    .catch(e => { if (window.RV_OPEN_STEP) RV_OPEN_STEP('3d-fail:' + (e && (e.message || (e.target && e.target.src)) || '?')); document.documentElement.classList.remove('atlas-skin'); if (window.AtlasLoading) AtlasLoading.hide(); });
 })();
 </script>
 <!-- World Board Game Atlas: shared account sync -->
