@@ -396,6 +396,7 @@ body.night .sbig2{background:linear-gradient(135deg,#4a3824,#4a2a3e 60%,#283a5a)
 .sibling:hover{transform:translateY(-2px)}
 .sibling .sibi svg{width:44px;height:44px;display:block}
 .sibling span{display:flex;flex-direction:column;flex:1;min-width:0}
+.sibling .sibi{flex:none}
 .sibling b{font-size:15.5px;font-weight:900}
 .sibling small{font-size:12.5px;color:var(--ink2)}
 .sibling i{font-style:normal;font-size:24px;color:var(--ink3)}
