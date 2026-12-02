@@ -12,11 +12,6 @@ canvas{display:block;width:240px;height:60px;background:#f6f8f7;border-radius:6p
 <p>各テーマの「なぞり（12本）」「クリア（テーマごとのテンション入りの和音を低音から上へアルペジオで）」「節目（色の変わり目のチャイム）」を鳴らせます。和音の検査は、スペクトルの山がどれかの和音の音の整数倍か、和音の音量（RMS）の幅が 0.3 dB 以内かを見ます。「検査」は音を出さずに描画して、1打のスペクトルの山が基音の整数倍だけか（非整数倍音＝濁りがないか）と、なぞり12本の音量（RMS）を測ります。</p>
 <p><button id="all">全テーマを順に鳴らす</button> <button id="chords">クリアの和音を順に鳴らす</button> <button id="check">検査</button> <span id="sum"></span></p>
 <table><thead><tr><th>#</th><th>テーマ</th><th>調・音階</th><th>クリアの和音</th><th>試聴</th><th>1打のスペクトル</th><th>非整数の山</th><th>音量</th><th>和音の非整数の山</th><th>和音の音量</th></tr></thead><tbody id="rows"></tbody></table>
-<h2 style="font-size:18px;margin-top:28px">BGM（プレイ中ずっと流れる1本の曲）</h2>
-<p>テーマごとの曲（テンポ・コード進行 A/B・リズム）を試聴できます。「連続プレイ数」で層が変わります（1面目＝パッドだけ、2面目〜リズム、4面目〜ベース、8面目〜ベル）。「連続プレイのシミュレーション」は数秒ごとにステージ（テーマ）を切り替え、なぞりの音とクリアのアルペジオを重ねます（転調は ii–V をはさむ）。「BGM検査」は、パッドとベースの音が構成音の整数倍だけか、テーマ間の音量差、クリッピング（ピーク）を測ります。</p>
-<p>連続プレイ数 <input type="range" id="bgmStages" min="1" max="10" value="8"> <b id="bgmStagesV">8</b>（層：<span id="bgmLayer"></span>）
- <button id="bgmSim">連続プレイのシミュレーション（約70秒・BGMの音量は初期値の40%）</button> <button id="bgmStop">止める</button> <button id="bgmCheck">BGM検査</button> <span id="bgmSum"></span></p>
-<table><thead><tr><th>#</th><th>テーマ</th><th>テンポ</th><th>進行 A ／ B</th><th>試聴（16小節）</th><th>非整数の山</th><th>音量</th><th>ピーク</th></tr></thead><tbody id="bgmRows"></tbody></table>
 <script src="../sound.js?v=dev"></script>
 <script>
 const S = window.HitoSound, T = S.themes, NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
@@ -69,44 +64,5 @@ window.runCheck = async () => {
   return { res, spread, cspread };
 };
 document.getElementById('check').onclick = () => window.runCheck();
-// ---- the BGM
-const SONGS = S.songs, DEG = ['I', '♭II', 'II', '♭III', 'III', 'IV', '♯IV', 'V', '♭VI', 'VI', '♭VII', 'VII'];
-const progName = p => p.map(c => DEG[c[0]] + c[1].replace('maj', 'maj').replace('s9', '9sus4').replace('s13', '13sus4').replace('s7', '7sus4').replace('six9', '6/9').replace('s11', '(♯11)').replace(/^d13$/, '13')).join(' – ');
-document.getElementById('bgmRows').innerHTML = SONGS.map((g, i) => `<tr><td>${i}</td><td>${T[i].k}</td><td>${g.bpm}</td><td style="font-size:12px">${progName(g.A)}<br>${progName(g.B)}</td><td><button data-b="${i}">再生</button> <a id="bw${i}"></a></td><td id="bh${i}">—</td><td id="bl${i}">—</td><td id="bp${i}">—</td></tr>`).join('');
-const layerName = n => n >= 8 ? 'パッド＋リズム＋ベース＋ベル' : n >= 4 ? 'パッド＋リズム＋ベース' : n >= 2 ? 'パッド＋リズム' : 'パッドだけ';
-const stg = document.getElementById('bgmStages'); const showL = () => { document.getElementById('bgmStagesV').textContent = stg.value; document.getElementById('bgmLayer').textContent = layerName(+stg.value); }; stg.oninput = showL; showL();
-let AC = null, SRC = null;
-function playBuf(data, sr) { AC = AC || new AudioContext(); if (SRC) try { SRC.stop(); } catch (e) {} const b = AC.createBuffer(1, data.length, sr); b.copyToChannel(data, 0); SRC = AC.createBufferSource(); SRC.buffer = b; SRC.connect(AC.destination); SRC.start(); }
-function wav(data, sr) { const n = data.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
-  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
-  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, data[i])) * 32767, true); return new Blob([buf], { type: 'audio/wav' }); }
-// 16 bars of a theme at the chosen stage count, with a stroke (8 lines) and its clear over it
-window.themeClip = (i, stages) => { const bar = 240 / SONGS[i].bpm, secs = Math.min(40, bar * 16 + 1.5), ev = []; for (let k = 0; k < 8; k++) ev.push({ t: bar * 9 + k * 0.42, line: [k, 9] }); ev.push({ t: bar * 9 + 8 * 0.42, clear: 1 }); return S.renderBgm({ theme: i, secs, stages, ev }); };
-// continuous play: a stage every ~7 s (the themes as the stages give them), 8 lines and the clear, the clear card for 1.5 s, on
-window.simClip = (n = 10, vol = 0.4) => { const ev = [], per = 7; for (let g = 0; g < n; g++) { const t0 = 0.3 + g * per, th = (g * 3 + Math.floor(g / 10)) % 10; ev.push({ t: t0, stage: th }); for (let k = 0; k < 8; k++) ev.push({ t: t0 + 2.2 + k * 0.45, line: [k, 9] }); ev.push({ t: t0 + 2.2 + 8 * 0.45, clear: 1 }); ev.push({ t: t0 + 2.2 + 8 * 0.45 + 0.9, mode: 'idle' }); }
-  return S.renderBgm({ theme: 0, secs: n * per + 4, stages: 0, ev, vol }); };
-document.querySelectorAll('[data-b]').forEach(b => b.onclick = async () => { const i = +b.dataset.b, r = await themeClip(i, +stg.value); playBuf(r.data, r.sr); const a = document.getElementById('bw' + i); a.href = URL.createObjectURL(wav(r.data, r.sr)); a.download = `hitofude-bgm-${i}-${T[i].k}.wav`; a.textContent = 'wav'; });
-document.getElementById('bgmSim').onclick = async () => { const r = await simClip(); playBuf(r.data, r.sr); };
-document.getElementById('bgmStop').onclick = () => { if (SRC) try { SRC.stop(); } catch (e) {} };
-window.bgmCheck = async () => {
-  const out = []; let bad = 0, peak = 0;
-  for (let i = 0; i < SONGS.length; i++) {
-    // the tones: pad and bass on the first chord — every peak a whole-number harmonic of one of its notes
-    const r = await S.renderBgm({ theme: i, secs: 1.2, tonal: 1 }), sp = spectrum(r.data.subarray(22050), r.sr), P = peaks(sp.mag, sp.df, 0.003);
-    const nb = P.filter(p => !r.notes.some(f => { const q = p.f / f; return Math.round(q) >= 1 && Math.abs(q - Math.round(q)) * f <= sp.df * 2.5; })).length;
-    // loudness: 8 bars with every layer (RMS), and the peak of the clip with the stroke and its clear
-    const c = await themeClip(i, 8); let e = 0, pk = 0; for (const v of c.data) { e += v * v; pk = Math.max(pk, Math.abs(v)); }
-    const db = 10 * Math.log10(e / c.data.length + 1e-12); bad += nb; peak = Math.max(peak, pk);
-    document.getElementById('bh' + i).innerHTML = nb ? `<span class="ng">${nb}</span>` : '<span class="ok">0</span>'; document.getElementById('bp' + i).textContent = pk.toFixed(2);
-    out.push({ k: T[i].k, inharmonic: nb, db, peak: pk });
-  }
-  const m = out.reduce((a, r) => a + r.db, 0) / out.length, spread = Math.max(...out.map(r => r.db)) - Math.min(...out.map(r => r.db));
-  out.forEach((r, i) => { r.dev = r.db - m; document.getElementById('bl' + i).textContent = (r.dev >= 0 ? '+' : '') + r.dev.toFixed(2) + ' dB'; });
-  const sim = await simClip(10, 1); let sp2 = 0; for (const v of sim.data) sp2 = Math.max(sp2, Math.abs(v));
-  document.getElementById('bgmSum').innerHTML = `非整数の山 ${bad ? '<span class="ng">' + bad + '</span>' : '<span class="ok">0</span>'}・音量の幅 ${spread.toFixed(2)} dB・ピーク ${Math.max(peak, sp2).toFixed(2)} ${Math.max(peak, sp2) < 0.99 ? '<span class="ok">クリップなし</span>' : '<span class="ng">クリップ</span>'}`;
-  return { out, spread, peak, simPeak: sp2, bad };
-};
-document.getElementById('bgmCheck').onclick = () => window.bgmCheck();
-
 </script>
 </body></html>
