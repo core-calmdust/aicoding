@@ -81,7 +81,7 @@ function navNote(id) {
 }
 function appBack() { if (appDepth > 0 && history.state && history.state.scr && history.state.scr !== 'home') history.back(); else { renderHome(); show('home'); } }
 addEventListener('popstate', e => {
-  cancelAuto();
+  cancelAuto(); const wasHome = document.body.dataset.screen === 'home';
   // a dialog first: the shared ones (gacha, book, skins — shared code with its own history entry and close) are left to their own
   // handler; this game's own dialog is closed and the screen's entry put back — no screen change either way
   if (navIgnore > 0) { navIgnore--; if (navFix) { try { if (navFix.add) history.pushState(navFix.st, ''); else history.replaceState(navFix.st, ''); } catch (er) {} navFix = null; } return; }   // a go(-n) of navNote: the screen is already shown
@@ -96,12 +96,19 @@ addEventListener('popstate', e => {
     if (st.scr === 'level' && STAGES && typeof st.l === 'string' && VAR) openVSet(st.l.slice(2));
     else if (st.scr === 'level' && STAGES && STAGES.levels[st.l]) openLevel(st.l);
     else if (st.scr === 'play' && STAGES) { if (st.d) playDaily(st.d); else if (st.v && VAR) playVar(st.v, st.s | 0); else play(st.l | 0, st.s | 0); }
-    else { G = null; renderHome(); show('home'); }
+    else { G = null; renderHome(); show('home'); if (wasHome && !st.htab && curTab !== 'daily') setTab('daily'); }
   } finally { navPop = false; }
   appDepth = DEPTH[st.scr] || 0;
   while (navStack.length > 1 && navStack[navStack.length - 1] > appDepth) navStack.pop();
   if (navStack[navStack.length - 1] < appDepth) navStack.push(appDepth);
 });
+// home tabs (2026-12-02 ユーザー「左右スワイプで一つ前のページに戻る」): away from ホーム, one spare entry, pushed on the tap, so the back
+// swipe / back button comes to ホーム first, like まいにち数独; back on ホーム to it again takes the spare entry off
+function tabNav() {
+  if (document.body.dataset.screen !== 'home' || appDepth !== 0) return;
+  const spare = !!(history.state && history.state.htab), away = curTab !== 'daily';
+  try { if (away && !spare) history.pushState({ scr: 'home', htab: 1 }, ''); else if (!away && spare) { navIgnore++; history.back(); } } catch (e) {}
+}
 function closeOverlays() {
   if (!$('#mw').hidden) closeModal();
   if (!$('#clearOv').hidden) closeClear();
@@ -1047,7 +1054,7 @@ function wire() {
   $('#btnHelp').onclick = () => openRules(0);
   $('#btnAch').onclick = () => { DB.achSeen = achList().filter(x => x.done).length; save(); openAch(); };
   $('#btnSet').onclick = openSettings;
-  $$('#tabs button').forEach(b => { b.onclick = () => { if (document.body.dataset.screen !== 'home') { setTab(b.dataset.t, true); renderHome(); show('home'); } setTab(b.dataset.t); }; });
+  $$('#tabs button').forEach(b => { b.onclick = () => { if (document.body.dataset.screen !== 'home') { setTab(b.dataset.t, true); renderHome(); show('home'); } else { setTab(b.dataset.t); tabNav(); return; } setTab(b.dataset.t); }; });
   // every button answers the finger: a soft tick and (where the phone can) a tiny tap
   document.addEventListener('pointerdown', e => { const b = e.target.closest('button, a.ib'); if (!b || b.disabled || b.id === 'board') return; SND.tap(); if (DB.vib && navigator.vibrate) try { navigator.vibrate(4); } catch (er) {} }, { passive: true });
   $('#lvBack').onclick = () => appBack();
@@ -1082,11 +1089,19 @@ function wire() {
   addEventListener('touchmove', e => {
     if (!sw) return; const t0 = e.touches[0], dx = t0.clientX - sw.x0, dy = t0.clientY - sw.y0;
     if (board && board.penActive) { if (sw.on) swEnd(false); sw = null; return; }
-    if (!sw.on) { if (Math.abs(dy) > 12 && Math.abs(dy) > dx) { sw = null; return; } if (dx < 10) return; sw.on = true; sw.el.style.transition = 'none'; sw.el.style.boxShadow = '-10px 0 30px rgba(0,0,0,.18)'; }
+    if (!sw.on) { if (Math.abs(dy) > 12 && Math.abs(dy) > dx) { sw = null; return; } if (dx < 10) return; sw.on = true; sw.el.classList.remove('enter'); sw.el.style.transition = 'none'; sw.el.style.boxShadow = '-10px 0 30px rgba(0,0,0,.18)'; }
     e.preventDefault(); sw.dx = dx; sw.el.style.transform = `translateX(${Math.max(0, dx)}px)`;
   }, { passive: false, capture: true });
   const swUp = () => { if (!sw) return; if (!sw.on) { sw = null; return; } const v = sw.dx / Math.max(1, performance.now() - sw.t0); swEnd(sw.dx > innerWidth / 3 || (v > .6 && sw.dx > 50)); };
   addEventListener('touchend', swUp, { capture: true }); addEventListener('touchcancel', () => swEnd(false), { capture: true });
+  // PC: the trackpad's two-finger swipe to the right, the same step back (the screen slides with it); on ホーム's other tabs, back to ホーム
+  const openOv = () => !$('#mw').hidden || !$('#clearOv').hidden || document.querySelector('.ssk-ov, [data-hmodal]');
+  if (window.WheelBack) WheelBack.init({
+    skip: '.hfr-board',   // the board itself is fine: a stroke is a press and drag, never a two-finger swipe (and a stroke in progress blocks it)
+    can: () => { const scr = document.body.dataset.screen; if (openOv() || (board && board.penActive)) return false; return scr !== 'home' || curTab !== 'daily'; },
+    el: () => { const scr = document.body.dataset.screen, e = scr === 'home' ? null : document.getElementById(scr); if (e) e.classList.remove('enter'); return e; },   // the entrance's fill would hold the transform
+    back: () => { if (document.body.dataset.screen !== 'home') appBack(); else if (history.state && history.state.htab) history.back(); else setTab('daily'); },
+  });
 }
 async function boot() {
   applyLang(); applyTheme(); wire();
