@@ -769,8 +769,9 @@ function thumb(cv, P, theme, o = {}) {
   // the inked lines are one colour: the journey's colour at the part drawn (the whole line's colour, as on the board)
   const ic = rgb(lutAt(lut, clamp(o.ink || 0, 0, 1)));
   P.edges.forEach((E, k) => { path(E); c.strokeStyle = inked.has(k) ? ic : (E.col ? (E.col === 1 ? T.pot1 : T.pot2) + '88' : T.line); c.lineWidth = inked.has(k) ? lw * 1.35 : lw; if (!inked.has(k) && (E.hid || E.gate)) c.setLineDash(E.hid ? [lw * .4, lw * 1.6] : [lw * 1.4, lw]); c.stroke(); c.setLineDash([]); });
-  // the variant marks, small: warp points in their pair's colour, the key gold, go-straight points square, numbered lines as dots
-  P.edges.forEach(E => { if (!E.ord) return; const a = X(P.nodes[E.a]), b = X(P.nodes[E.b]), q = E.q ? X(E.q) : null, m = q ? [(a[0] + 2 * q[0] + b[0]) / 4, (a[1] + 2 * q[1] + b[1]) / 4] : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; c.beginPath(); c.arc(m[0], m[1], lw * 1.5, 0, 7); c.fillStyle = T.dark ? '#e8ecf4' : '#2c3440'; c.fill(); });
+  // the variant marks, small: warp points in their pair's colour, the key gold, go-straight points square, numbered lines as small
+  // rings like the board's number badges (filled dark dots read as extra points, 2026-12-02)
+  P.edges.forEach(E => { if (!E.ord) return; const a = X(P.nodes[E.a]), b = X(P.nodes[E.b]), q = E.q ? X(E.q) : null, m = q ? [(a[0] + 2 * q[0] + b[0]) / 4, (a[1] + 2 * q[1] + b[1]) / 4] : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; c.beginPath(); c.arc(m[0], m[1], lw * 1.35, 0, 7); c.fillStyle = T.dark ? '#1f2633' : '#fff'; c.fill(); c.lineWidth = Math.max(1, lw * .45); c.strokeStyle = T.dark ? '#e8ecf4' : '#2c3440'; c.stroke(); });
   let wn = 0; const wpI = P.wp ? P.wp.map(() => -1) : []; if (P.wp) P.wp.forEach((b2, a2) => { if (b2 > a2) { wpI[a2] = wpI[b2] = wn++; } });
   P.nodes.forEach((p, i) => { if (!P.deg[i]) return; const [x, y] = X(p);
     if (P.str && P.str[i]) { const q = lw * 1.7; c.fillStyle = T.node; c.fillRect(x - q, y - q, q * 2, q * 2); return; }

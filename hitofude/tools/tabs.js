@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* ひとふでライン — the home tabs line up with the profile band and the cards (PC), and sit as a bottom bar on phones.
-   node hitofude/tools/tabs.js [baseURL] [--shots dir] — 4 sizes × 6 themes × 3 tabs, landscape too. */
+   node hitofude/tools/tabs.js [baseURL] [--shots dir] — 4 sizes × 6 themes × 4 tabs (今日の問題・ステージ・変わり種・記録), landscape too. */
 const path = require('path'), fs = require('fs');
 const { chromium } = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright'));
 const args = process.argv.slice(2), base = (args.find(a => /^https?:/.test(a)) || 'http://localhost:8766/').replace(/\/?$/, '/'), shots = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : null;
@@ -13,7 +13,7 @@ const THEMES = ['leaf', 'sakura', 'ocean', 'sumi', 'citrus', 'night'];
     const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: mob ? 2 : 1, isMobile: mob, hasTouch: mob }), p = await ctx.newPage();
     await p.addInitScript(th => { if (!sessionStorage.getItem('i')) { sessionStorage.setItem('i', 1); localStorage.setItem('aicoding-hitofude', JSON.stringify({ theme: th })); } }, th);
     await p.goto(base + 'hitofude/', { waitUntil: 'networkidle' }); await p.addStyleTag({ content: '.tabpill{transition:none!important}' }); await p.waitForTimeout(500);
-    for (const tab of ['daily', 'stages', 'rec']) {
+    for (const tab of ['daily', 'stages', 'var', 'rec']) {
       await p.evaluate(k => document.querySelector(`#tabs button[data-t="${k}"]`).click(), tab); await p.waitForTimeout(800);
       const r = await p.evaluate(() => { const R = e => { const b = e.getBoundingClientRect(); return { l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), b: Math.round(b.bottom), w: Math.round(b.width) }; };
         const tabs = R(document.getElementById('tabs')), prof = R(document.getElementById('prof')), pane = [...document.querySelectorAll('.tabp')].find(x => !x.hidden);

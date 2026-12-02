@@ -19,7 +19,7 @@
 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="../shared/fonts/gf-jost-wght-500-600-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-zen-maru-gothic-wght-500-700-900.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-devanagari-wght-500-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-arabic-wght-500-700.css?v=1" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=15">
+<link rel="stylesheet" href="app.css?v=16">
 </head>
 <body data-theme="leaf" data-screen="home">
 <div class="bgscene" aria-hidden="true"></div>
@@ -43,6 +43,7 @@
       <nav class="tabs" id="tabs" role="tablist"><i class="tabpill"></i>
         <button type="button" role="tab" data-t="daily"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span data-i18n="d.title">今日の問題</span></button>
         <button type="button" role="tab" data-t="stages"><svg viewBox="0 0 24 24"><path d="M4 18 10 6l4 8 3-5 3 9"/></svg><span data-i18n="h.levels">ステージ</span></button>
+        <button type="button" role="tab" data-t="var"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2"/><circle cx="17" cy="7.2" r="3.8"/><path d="M7.2 13.5 11 20.5H3.4z"/><path d="M14 14l6 6M20 14l-6 6"/></svg><span data-i18n="v.title">変わり種</span></button>
         <button type="button" role="tab" data-t="rec"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg><span data-i18n="r.title">記録</span></button>
         <button type="button" role="tab" data-t="me" class="mob"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg><span data-i18n="tab.me">マイページ</span><i class="tdot"></i></button>
       </nav>
@@ -56,6 +57,7 @@
         <div class="sech"><h2 data-i18n="h.levels">ステージ</h2></div>
         <div class="lvgrid" id="lvGrid"></div>
       </div>
+      <div class="tabp" data-p="var" hidden><section class="varsec" id="varSec"></section></div>
       <div class="tabp" data-p="rec" hidden><div id="recP"></div></div>
       <div class="tabp" data-p="me" hidden><div id="meP"></div></div>
     </main>
@@ -90,7 +92,7 @@
 <script src="engine.js?v=2"></script>
 <script src="i18n.js?v=7"></script>
 <script src="sound.js?v=9"></script>
-<script src="board.js?v=9"></script>
+<script src="board.js?v=10"></script>
 <script src="../sudoku/firebase-config.js?v=ac2"></script>
 <script src="../shared/onlinesec.js?v=2l14as1sh1"></script>
 <script src="online.js?v=1"></script>
@@ -101,7 +103,7 @@
 <script src="../shared/skins/skins.js?v=7"></script>
 <script src="../shared/gacha-econ.js?v=2"></script>
 <script src="meta.js?v=7"></script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 <script src="../shared/ruletour.js?v=32tw"></script>
 <script src="rules.js?v=1"></script>
 <script src="../shared/rulelink.js?v=1l14" data-btn="#btnHelp"></script>

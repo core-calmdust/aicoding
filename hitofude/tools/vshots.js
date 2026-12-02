@@ -18,7 +18,7 @@ const KEYS = ['ord', 'two', 'mir', 'warp', 'gate', 'str', 'hid', 'time'];
     const errs = []; p.on('pageerror', e => errs.push(e.message));
     await p.addInitScript(s => { localStorage.setItem('aicoding-lang', 'ja'); localStorage.setItem('aicoding-hitofude', s); }, seed(theme, true));
     await p.goto(base + 'hitofude/', { waitUntil: 'networkidle' }); await p.waitForTimeout(600);
-    await p.evaluate(() => { const b2 = document.querySelector('#tabs button[data-t="stages"]'); if (b2) b2.click(); }); await p.waitForTimeout(900);
+    await p.evaluate(() => { const b2 = document.querySelector('#tabs button[data-t="var"]'); if (b2) b2.click(); }); await p.waitForTimeout(900);
     ok(await p.evaluate(() => document.querySelectorAll('#varSec .vcard').length) === 8, tag + ': 8 variant cards');
     await p.evaluate(() => document.querySelector('#varSec').scrollIntoView({ block: 'start' })); await p.waitForTimeout(500);
     await p.screenshot({ path: path.join(dir, `list-${tag}.png`) });
@@ -34,7 +34,7 @@ const KEYS = ['ord', 'two', 'mir', 'warp', 'gate', 'str', 'hid', 'time'];
         await p.waitForTimeout(700);
         await p.screenshot({ path: path.join(dir, `rule-${k}.png`) });
         await p.evaluate(() => history.back()); await p.waitForTimeout(400); await p.evaluate(() => history.back()); await p.waitForTimeout(500);
-        await p.evaluate(() => { const b2 = document.querySelector('#tabs button[data-t="stages"]'); if (b2) b2.click(); }); await p.waitForTimeout(300);
+        await p.evaluate(() => { const b2 = document.querySelector('#tabs button[data-t="var"]'); if (b2) b2.click(); }); await p.waitForTimeout(300);
       }
       // a normal stage: the ★3 target chip
       await p.evaluate(() => window.HitoApp.play(0, 2)); await p.waitForTimeout(900);
@@ -48,14 +48,14 @@ const KEYS = ['ord', 'two', 'mir', 'warp', 'gate', 'str', 'hid', 'time'];
   { const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }), p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
     await p.addInitScript(s => { localStorage.setItem('aicoding-lang', 'ja'); localStorage.setItem('aicoding-hitofude', s); }, seed('leaf', false));
     await p.goto(base + 'hitofude/', { waitUntil: 'networkidle' }); await p.waitForTimeout(600);
-    await p.evaluate(() => { const b2 = document.querySelector('#tabs button[data-t="stages"]'); if (b2) b2.click(); }); await p.waitForTimeout(900);
+    await p.evaluate(() => { const b2 = document.querySelector('#tabs button[data-t="var"]'); if (b2) b2.click(); }); await p.waitForTimeout(900);
     for (const k of ['two', 'mir', 'warp']) {
       await p.evaluate(k => document.querySelector(`#varSec .vcard[data-k="${k}"]`).click(), k); await p.waitForTimeout(1200);
       ok(await p.evaluate(() => !!document.querySelector('.vtut canvas')), k + ': the tutorial opens the first time');
       await p.screenshot({ path: path.join(dir, `tutorial-${k}.png`) });
       await p.evaluate(() => { const ov = document.querySelector('#vtOk'); if (ov) ov.click(); }); await p.waitForTimeout(400);
       await p.evaluate(() => history.back()); await p.waitForTimeout(500);
-      await p.evaluate(() => { const b2 = document.querySelector('#tabs button[data-t="stages"]'); if (b2) b2.click(); }); await p.waitForTimeout(300);
+      await p.evaluate(() => { const b2 = document.querySelector('#tabs button[data-t="var"]'); if (b2) b2.click(); }); await p.waitForTimeout(300);
     }
     ok(!errs.length, 'tutorial: page errors ' + errs.join(' | '));
     await ctx.close();

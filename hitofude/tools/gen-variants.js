@@ -149,7 +149,7 @@ const MAKE = {
   // time attack: a plain figure and a countdown (the limit: well above the ★3 target)
   time(R, t) {
     const P = plain(R, Math.min(1, t * .9 + .05)); if (!P) return null; const J = clonePack(P);
-    const a = Q.analyze(H.parse(J), { seed: 17 }); J.tl = Math.ceil(Math.max(a.par / 10 * 1.45, a.bot * 2.1) + 2);
+    const a = Q.analyze(H.parse(J), { seed: 17 }); J.tl = Q.timeLimit(a);
     return J;
   },
 };
@@ -174,10 +174,10 @@ function makeSet(k) {
     const key = Q.canon(J); if (seen.has(key)) continue; seen.add(key);
     const P = H.parse(J); if (!H.solve(P, { budget: 400000 })) continue;
     const a = Q.analyze(P, { seed: 17, motif: !!J.t });
-    if (!a.ok || a.mdPx < 44 || a.score < 50 || a.reach < .12 || a.reach > .5) continue;
+    if (!a.ok || a.mdPx < 44 || a.score < 50 || a.pClean < .15) continue;
     if (k !== 'hid' && k !== 'time' && k !== 'mir' && k !== 'warp' && a.bite != null && !(a.bite < .85 || a.bite === 0)) continue;
     if (k === 'two' && H.solve(H.parse(Object.assign({}, J, { sk: 1 })), { budget: 200000 })) continue;
-    J.tm = a.par; if (k === 'time') J.tl = Math.max(J.tl, Math.ceil(a.par / 10 * 1.3));
+    J.tm = a.par; if (k === 'time') J.tl = Q.timeLimit(a);
     cand.push({ J, a, R: Q.raster(P) });
   }
   // the best N, spread over difficulty (five slices), nothing alike

@@ -846,3 +846,37 @@ button.rtag.vhelp{cursor:pointer;border:0}
 .vtb{position:relative;height:min(240px,34vh);border-radius:16px;background:var(--board);box-shadow:inset 0 0 0 1.5px var(--line)}
 .vtb canvas{position:absolute;inset:0;width:100%;height:100%}
 .vtm{margin:10px 0 0;text-align:center;font-weight:700;color:var(--mute);min-height:1.5em}.vtm.ok{color:var(--acc2)}.vtm.ng{color:#e0663c}
+/* ---- 2026-12-02 ポータルの手直し（まいにち数独の基準）
+   LEVEL のカード：★の数を名前の下の行へ（右上の★の分だけ名前が狭まり「はじめの一／歩」と折り返していた） */
+.lvtx{padding-inline-end:0}.lv.lock .lvtx{padding-inline-end:24px}
+.lvr{align-items:center;flex-wrap:wrap;min-height:22px}
+.lvr .lvst{position:static;display:inline-flex;align-items:baseline;gap:1px;margin-inline-start:2px;line-height:22px}
+.lvr .ric+.lvst{margin-inline-start:6px}
+/* 変わり種はホームの自分のタブ（ステージの横）。タブの中では上の余白なし */
+.tabp[data-p=var] .varsec{margin-top:0}
+.vpanel{padding:18px 18px 20px}
+.vhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.vhead h2{display:flex;align-items:center;gap:8px;margin:0;font-size:19px;font-weight:900}
+.vhead h2 svg{width:22px;height:22px;fill:none;stroke:var(--acc);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vpanel .vlead{margin:6px 0 14px}
+.vpanel .vcard{box-shadow:inset 0 0 0 1.5px var(--line);animation-duration:.35s}
+.vpanel .vcard.full{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--v2) 60%,transparent)}
+.vpanel .vcard.lock{box-shadow:none;background:var(--soft)}
+@media (hover:hover){.vpanel .vcard:not(.lock):hover{box-shadow:inset 0 0 0 1.5px var(--line),0 10px 22px -12px rgba(20,40,30,.3)}}
+@media (max-width:760px){.vpanel{padding:14px 12px 16px}.vpanel .vgrid{gap:10px}}
+/* ステージマップ：手作り図形の名前が絵に重なっていた。名前のある面は絵を上に詰め、名前は★の上の段に */
+.stt.hand canvas{inset:20% 13% 25%;height:55%}
+.stt.hand.done canvas{inset:20% 15% 34%;height:46%;width:70%}
+.stt.hand.done .sname{bottom:25px}
+.vlk{text-wrap:balance;line-height:1.35}
+.lvi .rtag{white-space:nowrap}
+@media (max-width:380px){
+  /* five tabs in the bottom bar: the labels fit at 320 px (「今日の問題」「マイページ」) */
+  .tabs button{font-size:10.5px;letter-spacing:-.01em}
+  /* the stage tiles are ~90 px: the number and the best time must not run into each other, the name not into the figure */
+  .sno{font-size:15px;top:7px;inset-inline-start:8px}.stm{font-size:11px;top:8px;inset-inline-end:7px}
+  .stt.hand.done canvas{bottom:40%;top:24%;height:36%}
+  .stt.hand.done .sname{bottom:21px;font-size:11px}
+  .sst{font-size:13px;letter-spacing:1px;bottom:5px}
+}
+@media (max-width:380px){.dcard{padding-inline:5px}.dlab{font-size:13.5px;white-space:nowrap}}
