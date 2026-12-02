@@ -1111,7 +1111,9 @@ static long long stCat[3][4], stNdc[3][2];
 static double stF[8];
 static long long stTT[3][4], stQr[2][8]; static int stQSeen[256];   /* quiet cut-offs by the move's place among the quiet moves, depth 1-2 / 3+ */
 static long long stPr[3][6];   /* moves pruned by pruning v2's rules: [node type][- / capture futility / capture-check SEE / history / quiet futility / quiet SEE] */
-static long long stCN[5][2], stCNn[2];   /* expected cut nodes, depth 3+: moves searched by kind (table move, capture, losing capture, killer, other quiet) x (no cut, cut); nodes that searched a move, nodes that cut */
+static long long stCN[5][2], stCNn[2];
+static long long stRe[3][16][3];   /* reduced searches by node type and depth: searched, came back above alpha, searched again at full depth */
+static long long stLq[3][2][2], stLqc[3], stLqe[3];   /* quiet moves that raised alpha: [PV/cut/all][depth 1-2 / 3+][within the tight move-count limit / beyond]; of those beyond: in check, static eval above alpha */   /* expected cut nodes, depth 3+: moves searched by kind (table move, capture, losing capture, killer, other quiet) x (no cut, cut); nodes that searched a move, nodes that cut */
 static long long stQ0, stQ0c;   /* quiescence searches entered from the main search, and those in check */
 static long long stMv[3][16], stNd[3][16], stLr[3][16], stLd[3][16];   /* moves searched, nodes, reduced moves and their plies: by node type (PV / cut / all) and depth */
 static long long stQ, stProbe, stHit, stTTcut, stCut, stCut1, stCutTT, stCutIdx, stChkExt, stNull, stNullOk, stLmr, stLmrRe, stStore, stEvict, stRfp, stPv, stMoves;
@@ -1592,7 +1594,8 @@ static double qsearch2(double alpha, double beta, int ply, int pvNode, int qd) {
     if (raw <= -INF + 1) raw = evaluate();
     best = raw; if (CORR_P) best += corrGet(ply);
     if (hit && !P[61] && (ttS < 0 ? -ttS : ttS) < MATE - MAXPLY && (ttF == F_EXACT || (ttF == F_LOWER && ttS > best) || (ttF == F_UPPER && ttS < best))) best = ttS;
-    if (best >= beta) { if (!hit && !P[60]) tt2Store(0, best, F_LOWER, 0, ply, raw, 0); return best; }
+    if (best >= beta) { if (P[63] && best < MATE - MAXPLY && beta > -MATE + MAXPLY) best = (best + beta) / 2;   /* (P63) see search2's end */
+      if (!hit && !P[60]) tt2Store(0, best, F_LOWER, 0, ply, raw, 0); return best; }
     if (best > alpha) alpha = best;
   }
   i32 *moves = moveBuf[ply], *scores = scoreBuf[ply];
@@ -1627,6 +1630,10 @@ static double qsearch2(double alpha, double beta, int ply, int pvNode, int qd) {
       if (!legalAfter(m, 0)) { undoMove(); continue; }
     } else {
       int lg = evOK(&ev, m) ? evLegal(&ev, m) : 0; if (!lg) continue;
+      /* (P8, 2026-12-02) in check, once one evasion has been read and is not a mate: of the rest only the captures that do not
+         lose material (Stockfish / YaneuraOu). Reading every evasion — in shogi the interposing drops too — made the
+         quiescence search 2.5 further nodes an entry in the middle game against YaneuraOu's 0.6 (doc 0.65). */
+      if (P[8] && best > -MATE + MAXPLY) { if (!board[(m >> 7) & 127]) continue; if (see(m) < -74) continue; }
       doMove(m);
       if (lg == 2 && !legalAfter(m, 1)) { undoMove(); continue; }
     }
@@ -1652,6 +1659,7 @@ static double qsearch2(double alpha, double beta, int ply, int pvNode, int qd) {
       if (v > best) { best = v; if (v > alpha) { alpha = v; bestMove = m; if (v >= beta) break; } }
     }
   }
+  if (P[63] && best >= beta && best < MATE - MAXPLY && beta > -MATE + MAXPLY) best = (best + beta) / 2;
   if (!P[60]) tt2Store(0, best, best >= beta ? F_LOWER : best > alpha0 ? F_EXACT : F_UPPER, P[117] && best <= alpha0 ? 0 : bestMove, ply, raw, pvNode);
   return best;
 }
@@ -1702,14 +1710,14 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
   }
   double eval = rawEval;
   if (!inChk && hit && !P[61] && (ttS < 0 ? -ttS : ttS) < MATE - MAXPLY && (ttF == F_EXACT || (ttF == F_LOWER && ttS > eval) || (ttF == F_UPPER && ttS < eval))) eval = ttS;
-  const int improving = !inChk && ply >= 2 && (evSt[ply - 2] > -INF + 1 ? rawEval > evSt[ply - 2] : ply >= 4 && evSt[ply - 4] > -INF + 1 ? rawEval > evSt[ply - 4] : 1);
+  int improving = !inChk && ply >= 2 && (evSt[ply - 2] > -INF + 1 ? rawEval > evSt[ply - 2] : ply >= 4 && evSt[ply - 4] > -INF + 1 ? rawEval > evSt[ply - 4] : 1);
   cutCnt[ply + 2] = 0;
   const int wasNull = sp > 0 && ckS[sp - 1] < 0;
   if (!pvNode && !inChk && !ex) {
     if (P[114] && !ABL(16)) { if (!cutNode && eval < alpha - P[114] * depth) return qsearch2(alpha, beta, ply, 0, 0); }   /* (razoring at expected all-nodes, any depth) */
     else
     if (P[58] && !ABL(16) && depth <= 3 && eval + P[58] * depth < alpha) { double v = qsearch2(alpha, beta, ply, 0, 0); if (v < alpha) return v; }
-    if (!ABL(8) && !(P[113] && (ttPv || (ttm && !board[(ttm >> 7) & 127]))) && depth <= rfpDepth && eval - rfpMargin * (depth - (P[24] ? improving : 0)) >= beta && (beta < 0 ? -beta : beta) < MATE - MAXPLY) { ST(stRfp++); return eval; }
+    if (!ABL(8) && !(P[113] && (ttPv || (ttm && !board[(ttm >> 7) & 127]))) && depth <= rfpDepth && eval - rfpMargin * (depth - (P[24] ? improving : 0)) >= beta && (beta < 0 ? -beta : beta) < MATE - MAXPLY) { ST(stRfp++); return P[63] && eval < MATE - MAXPLY ? (2 * beta + eval) / 3 : eval; }
     if (!wasNull && !ABL(1) && (P[112] ? cutNode && rawEval >= beta - 13 * depth - 47 * improving + P[112] : depth >= 3 && eval >= beta)) {   /* (P112: only at expected cut nodes, the static evaluation clearly above beta) */
       int x = (int)((eval - beta) / 250); const int R = P[112] ? 6 + depth / 3 + (x > 0 ? x : 0) : P[65] ? 3 + depth / 5 + (x < 2 ? x : 2) : (P[52] ? P[52] : 4) + depth / 3 + (x < 3 ? x : 3);
       doNull(); ST(stNull++);
@@ -1750,6 +1758,9 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
     else if (sb >= beta && (sb < 0 ? -sb : sb) < MATE - MAXPLY) return sb;
     else if (P[79]) { if (ttS >= beta) sgExt = -P[79]; else if (cutNode) sgExt = -(P[79] > 1 ? P[79] - 1 : 1); }
   }
+  /* (P90, 2026-12-02) as Stockfish / YaneuraOu: for the move loop a static evaluation at or above beta counts as improving too
+     (a node that should cut: the move-count limit is doubled and the reductions are not enlarged there) */
+  if (P[90] && !inChk && rawEval >= beta) improving = 1;
   for (;;) {
     int m, sc = 0;
     if (stage == 0) { m = ttm; stage = 1; }
@@ -1876,9 +1887,10 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
         int d = nd + (e < lim ? e : lim); if (d < 1) d = 1; d += pvNode; ST(stLmr += (d < nd));
         ST(stLr[pvNode ? 0 : cutNode ? 1 : 2][depth < 15 ? depth : 15]++); ST(stLd[pvNode ? 0 : cutNode ? 1 : 2][depth < 15 ? depth : 15] += nd - d);
         v = -search2(d, -alpha - 1, -alpha, ply + 1, 0, 1);
+        ST(stRe[pvNode ? 0 : cutNode ? 1 : 2][depth < 15 ? depth : 15][0] += (d < nd)); ST(stRe[pvNode ? 0 : cutNode ? 1 : 2][depth < 15 ? depth : 15][1] += (d < nd && v > alpha));
         if (v > alpha) {
           nd += (d < nd && v > best + P[95]) - (v < best + P[96]);
-          if (nd > d) { ST(stLmrRe++); v = -search2(nd, -alpha - 1, -alpha, ply + 1, 0, !cutNode); }
+          if (nd > d) { ST(stLmrRe++); ST(stRe[pvNode ? 0 : cutNode ? 1 : 2][depth < 15 ? depth : 15][2]++); v = -search2(nd, -alpha - 1, -alpha, ply + 1, 0, !cutNode); }
           if (quiet) lmrB = P[97];
         }
         full = pvNode && v > alpha;
@@ -1916,6 +1928,9 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
     if (v > best) {
       best = v; bestMove = m;
       if (v > alpha) {
+#ifdef SEARCH_STATS
+        if (quiet && m != ttm && ply > 0) { const int t_ = pvNode ? 0 : cutNode ? 1 : 2, late_ = legal + nPr >= (3 + depth * depth) / (2 - improving); stLq[t_][depth >= 3][late_]++; if (late_) { stLqc[t_] += inChk; stLqe[t_] += !inChk && rawEval > alpha; } }
+#endif
         alpha = v;
         pvTable[ply * MAXPLY + ply] = m;
         for (int j = ply + 1; j < pvLen[ply + 1]; j++) pvTable[ply * MAXPLY + j] = pvTable[(ply + 1) * MAXPLY + j];
@@ -1966,6 +1981,10 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
   }
   /* (P117, 2026-12-02) a node where no move beat alpha has no best move: the "best" of moves that all failed low is noise, and stored
      as the table move it was searched first (and unreduced) at the next visit. Stockfish / YaneuraOu keep the entry's old move there. */
+  /* (P63, 2026-12-02) a value above beta is pulled towards beta (Stockfish / YaneuraOu: by the depth here, half-way in the
+     quiescence search, a third of the way at the static cut): with moves pruned below, how far above beta it came out means
+     little, and stored as a bound it cut later searches whose window lay higher */
+  if (P[63] && best >= beta && best < MATE - MAXPLY && beta > -MATE + MAXPLY && alpha > -MATE + MAXPLY) best = (best * depth + beta) / (depth + 1);
   if (!ex) tt2Store(depth, best, best >= beta ? F_LOWER : best > origAlpha ? F_EXACT : F_UPPER, P[117] && best <= origAlpha ? 0 : bestMove, ply, ttEv, ttPv);
   if (corrOn && !ex && !stopFlag && (best < 0 ? -best : best) < MATE - MAXPLY) {   /* a bound is used only on the side it bounds; a best move that wins material says nothing of the evaluation */
     const int bm = best > origAlpha ? bestMove : 0;

@@ -195,11 +195,12 @@ int main(int argc, char **argv) {
 #endif
 #ifdef SEARCH_STATS
   if (!strcmp(argv[2], "stat2")) {   /* usimatch <net> stat2 <nodes> <file of move lists>: moves searched a node, by node type and depth (to set beside the same count in another engine) */
-    int lim = atoi(argv[3]); FILE *f = fopen(argv[4], "r"); char ln[4096]; if (!f) return 1;
+    int lim = argv[3][0] == 'd' ? 0 : atoi(argv[3]), dlim = argv[3][0] == 'd' ? atoi(argv[3] + 1) : 0; FILE *f = fopen(argv[4], "r"); char ln[4096]; if (!f) return 1;   /* dN: to depth N */
     while (fgets(ln, sizeof ln, f)) {
       setStart(); nh = 0; char *p = ln, tok[16]; int q;
       while (sscanf(p, " %15s%n", tok, &q) == 1) { p += q; int m = fromUsi(tok); if (!m) break; hist[nh++] = m; play_move(m); }
-      tt_clear(); reset_search(); replay(); root_search(0, 0, lim);
+      tt_clear(); reset_search(); replay(); root_search(0, dlim, lim);
+      if (getenv("STATPV")) { char u[8]; toUsi(res[0], u); printf("move %s depth %d score %d nodes %u\n", u, res[1], (int)resScore, (unsigned)res[2]); }   /* STATPV=1: each position's move, depth and score */
     }
     const char *nm[3] = {"PV ", "cut", "all"};
     for (int t = 0; t < 3; t++) { long long n = 0, m = 0; for (int d = 0; d < 16; d++) { n += stNd[t][d]; m += stMv[t][d]; }
@@ -216,6 +217,8 @@ int main(int argc, char **argv) {
     { const char *kn[5] = {"table move", "capture", "losing capture", "killer", "other quiet"}; long long t = 0; for (int k = 0; k < 5; k++) t += stCN[k][0] + stCN[k][1];
       printf("expected cut nodes, depth 3+: %lld nodes, %.1f%% cut, %.2f moves a node |", stCNn[0], 100.0 * stCNn[1] / (stCNn[0] + 1), (double)t / (stCNn[0] + 1));
       for (int k = 0; k < 5; k++) printf(" %s: %lld tried, %.0f%% cut;", kn[k], stCN[k][0] + stCN[k][1], 100.0 * stCN[k][1] / (stCN[k][0] + stCN[k][1] + 1)); printf("\n"); }
+    for (int t = 0; t < 3; t++) { printf("%s reduced searches (above alpha %%, searched again %%):", nm[t]); for (int d = 1; d < 16; d += 2) { long long a = stRe[t][d][0] + (d < 15 ? stRe[t][d + 1][0] : 0), b = stRe[t][d][1] + (d < 15 ? stRe[t][d + 1][1] : 0), c = stRe[t][d][2] + (d < 15 ? stRe[t][d + 1][2] : 0); printf(" d%d-%d: %lld (%.1f, %.1f)", d, d + 1, a, 100.0 * b / (a + 1), 100.0 * c / (a + 1)); } printf("\n"); }
+    for (int t = 0; t < 3; t++) printf("%s quiet moves that raised alpha: depth 1-2 %lld, beyond the tight limit %.1f%%; depth 3+ %lld, beyond %.1f%% (of those beyond: in check %lld, static eval above alpha %lld)\n", nm[t], stLq[t][0][0] + stLq[t][0][1], 100.0 * stLq[t][0][1] / (stLq[t][0][0] + stLq[t][0][1] + 1), stLq[t][1][0] + stLq[t][1][1], 100.0 * stLq[t][1][1] / (stLq[t][1][0] + stLq[t][1][1] + 1), stLqc[t], stLqe[t]);
     printf("qsearch nodes %lld: entered from the main search %lld (in check %lld), so %.2f further nodes an entry\n", stQ, stQ0, stQ0c, stQ0 ? (double)(stQ - stQ0) / stQ0 : 0);
     return 0;
   }
