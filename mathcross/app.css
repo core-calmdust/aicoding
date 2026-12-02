@@ -1632,7 +1632,7 @@ html[data-skin=night] .bktier .bth b{color:color-mix(in srgb,var(--tc) 75%,#fff)
   .hcbtns{grid-column:1/-1;margin-top:8px}.hcbtns .btn{flex:1;min-height:46px;font-size:15px}
 }
 /* 実績 is the cup in the top bar (2026-12-03), with the red count */
-.top .ib.ach .achn{top:-3px;inset-inline-end:-4px}
+.top .ib.achb .achn{top:-3px;inset-inline-end:-4px}
 
 /* 変わり種 (2026-12-03 ユーザー「変わり種、記録も他のタブレベルの洗練されたUIに」): the 問題集's header and picture cards — each rule's
    sample puzzle drawn as a little board on the rule's colour, four across on PC */
