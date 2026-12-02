@@ -35,13 +35,23 @@
     const groups = cats.map(k => [k, list.filter(g => grp(g) === k)]).filter(([, a]) => a.length);
     // a category heading over every group, whatever the chip or search (counts are of the shown games); group: false turns them off
     const head = c.group !== false && groups.length > 0;
-    root.innerHTML = groups.map(([k, a]) => `<section class="glg">${head ? `<h3 class="glh"><span>${c.esc(c.t('cat.' + k))}</span><em>${a.length}</em></h3>` : ''}
+    const html = groups.map(([k, a]) => `<section class="glg">${head ? `<h3 class="glh"><span>${c.esc(c.t('cat.' + k))}</span><em>${a.length}</em></h3>` : ''}
       <div class="glgrid">${a.map(g => card(g, c)).join('')}</div></section>`).join('');
+    // (2026-12-03 perf) the same list again (coming back to the tab, a refresh with nothing new): the cards stay as they are,
+    // already fitted — it rebuilt ~60 cards and measured every name each time
+    if (root._glHtml === html && root._glCtx === fcCtx() && root.firstElementChild) return;
+    root._glHtml = html; root._glCtx = fcCtx();
+    root.innerHTML = html;
     // the footer buttons act on their own (the card's link is a sibling, so they never open it)
     root.querySelectorAll('[data-rules]').forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); c.onRules && c.onRules(b.dataset.rules); });
     root.querySelectorAll('[data-hist]').forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); if (window.Historia) (c.onHistoria ? c.onHistoria(b.dataset.hist) : Historia.open(b.dataset.hist)); });
     if (root.offsetParent) watchFit(root); else requestAnimationFrame(() => root.offsetParent && watchFit(root));
   }
+  // (2026-12-03 perf) what fitting found for a label (its step, its shortened text) is kept per text and place, for this window
+  // width and language: a list built again (a filter, a search, the language back) puts the same labels right without measuring
+  const FC = new Map(); let fcKey = '';
+  const fcCtx = () => innerWidth + '|' + document.documentElement.lang;   // (fonts arriving: fit(root, true) clears it)
+  const fcK = e => { const p = e.parentElement; return e.tagName + '.' + e.className.replace(/\bfit\d\b/g, '').trim() + '|' + (p ? p.className + ':' + p.childElementCount : '') + '|' + e.textContent; };
   // keep every name and tagline on one line: tighter letter-spacing, then a smaller size, then (last resort) the CSS ellipsis.
   // Reads all, then writes all (two passes per step), so it costs a few layouts per render / resize, not one per card.
   const FIT = ['fit1', 'fit2', 'fit3', 'fit4'];
@@ -57,13 +67,20 @@
     }
     return over;
   }
-  function fit(root) {
-    const els = [...root.querySelectorAll('.glc .n, .glc .tl, .glc .glb span')];
-    els.forEach(e => { e.classList.remove(...FIT); if (e.dataset.full) { e.textContent = e.dataset.full; e.removeAttribute('title'); delete e.dataset.full; } });
+  function fit(root, fresh) {
+    const ctx = fcCtx(); if (fresh || ctx !== fcKey) { FC.clear(); fcKey = ctx; }
+    const all = [...root.querySelectorAll('.glc .n, .glc .tl, .glc .glb span')];
+    all.forEach(e => { e.classList.remove(...FIT); if (e.dataset.full) { e.textContent = e.dataset.full; e.removeAttribute('title'); delete e.dataset.full; } });
+    const els = [];
+    all.forEach(e => { const k = e._fk = fcK(e), r = FC.get(k); if (!r) { els.push(e); return; }
+      if (r.cls) e.classList.add(r.cls); if (r.short != null) { e.dataset.full = e.title = e.textContent; e.textContent = r.short; } });
+    if (!els.length) return [];
+    if (!(root.clientWidth > 0)) return [];   // (not shown: nothing to measure, nothing kept)
     let over = steps(els.filter(cut));
     const sh = over.filter(e => PAREN.test(e.textContent));
     sh.forEach(e => { e.dataset.full = e.title = e.textContent; e.textContent = e.textContent.replace(PAREN, ''); e.classList.remove(...FIT); });
     if (sh.length) steps(sh.filter(cut));
+    els.forEach(e => FC.set(e._fk, { cls: FIT.find(k => e.classList.contains(k)) || '', short: e.dataset.full ? e.textContent : null }));
     return over.filter(cut);   // still cut (ellipsis)
   }
   let fitRoot = null, rzT = 0;
@@ -72,8 +89,8 @@
     fitRoot = root; fit(root);
     addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => fitRoot.isConnected && fit(fitRoot), 150); });
     if (document.fonts) {   // web fonts change the widths (the Arabic / Devanagari faces load only when a language first needs them)
-      if (document.fonts.ready) document.fonts.ready.then(() => fit(fitRoot));
-      document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', () => { clearTimeout(rzT); rzT = setTimeout(() => fitRoot.isConnected && fit(fitRoot), 50); });
+      if (document.fonts.ready) document.fonts.ready.then(() => fit(fitRoot, true));
+      document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', () => { clearTimeout(rzT); rzT = setTimeout(() => fitRoot.isConnected && fit(fitRoot, true), 50); });
     }
   }
   /* a game's name as a heading (the board sheet): always shown in full — step the size down to fit one line,
@@ -84,8 +101,11 @@
     el.classList.remove('tf2'); el.style.fontSize = '';
     const base = parseFloat(getComputedStyle(el).fontSize), min = Math.max(11, base * .48);   // (one line down to about half size: シャンチー（中国象棋） stays on one line on phones)
     if (!(el.clientWidth > 0)) return;
-    let f = base;
-    while (el.scrollWidth > el.clientWidth + 1 && f > min) { f = Math.max(min, f - Math.max(1, base * .05)); el.style.fontSize = f + 'px'; }
+    let f = base; const step = Math.max(1, base * .05), sw = el.scrollWidth, cw = el.clientWidth;
+    // (2026-12-03 perf) jump straight to the step where it should fit (the width follows the size), then step on as before if
+    // it still doesn't — the same size as stepping from the top, without a layout per step
+    if (sw > cw + 1 && f > min) { const k = Math.max(1, Math.ceil((base - base * (cw + 1) / sw) / step)); f = Math.max(min, base - k * step); el.style.fontSize = f + 'px'; }
+    while (el.scrollWidth > el.clientWidth + 1 && f > min) { f = Math.max(min, f - step); el.style.fontSize = f + 'px'; }
     if (el.scrollWidth > el.clientWidth + 1) { el.style.fontSize = Math.max(12, base * .78) + 'px'; el.classList.add('tf2'); }
   }
   let lastT = null;
@@ -97,9 +117,11 @@
   // small clamped labels (the home icon grid): a step or two smaller, then the name without its bracketed gloss — no "…"
   function fitLabels(els) {
     const over = e => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2;
-    [...els].forEach(e => {
-      e.style.fontSize = ''; if (e.dataset.full) { e.textContent = e.dataset.full; delete e.dataset.full; }
-      if (!e.offsetParent || !over(e)) return;
+    // (2026-12-03 perf) reset all, then read all once (one layout), and only the labels that overflow go step by step — it used to
+    // reset one, read it, reset the next … a layout per label
+    els = [...els];
+    els.forEach(e => { e.style.fontSize = ''; if (e.dataset.full) { e.textContent = e.dataset.full; delete e.dataset.full; } });
+    els.filter(e => e.offsetParent && over(e)).forEach(e => {
       const base = parseFloat(getComputedStyle(e).fontSize);
       for (let f = base - .5; f >= Math.max(8, base * .78) && over(e); f -= .5) e.style.fontSize = f + 'px';
       if (over(e) && PAREN.test(e.textContent)) { e.dataset.full = e.textContent; e.textContent = e.textContent.replace(PAREN, ''); e.style.fontSize = ''; if (over(e)) for (let f = base - .5; f >= Math.max(8, base * .78) && over(e); f -= .5) e.style.fontSize = f + 'px'; }

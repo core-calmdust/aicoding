@@ -708,10 +708,10 @@ body[data-theme=night] .btn.gach{color:#0d1017}
 .pavc .chimg{width:100%;height:100%;object-fit:contain;padding:3px}
 .ptitle{border:none;background:none;padding:0;text-align:start;cursor:pointer;text-decoration:underline dotted color-mix(in srgb,var(--mute) 60%,transparent);text-underline-offset:3px}
 .rav{flex:none;width:30px;height:30px;border-radius:9px;overflow:hidden;background:color-mix(in srgb,var(--soft) 80%,#fff)}.rav .chimg{width:100%;height:100%;object-fit:contain}
-.ccoin{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 8px;margin:10px auto 0;padding:8px 12px;border-radius:14px;background:color-mix(in srgb,#f6c443 14%,var(--card));max-width:340px}
+.ccoin{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 6px;margin:10px auto 0;padding:8px 12px;border-radius:14px;background:color-mix(in srgb,#f6c443 14%,var(--card));max-width:100%}
 .ccoin>.coin{width:24px;height:24px}.ccoin>b{font-size:18px;color:#a8700a}.ccoin small{font-size:12.5px;font-weight:800;color:#c4571f}
 body[data-theme=night] .ccoin>b{color:#ffd36b}body[data-theme=night] .ccoin small{color:#ffab7a}
-.ccoin .coinpill{margin-inline-start:auto;transform:scale(.88)}
+.ccoin .coinpill{padding:3px 10px 3px 4px;gap:5px}.ccoin .coinpill .coin{width:21px;height:21px}.ccoin .coinpill b{font-size:14px}
 .ttl button{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:800;color:var(--text);background:var(--card)}
 .ttl button svg{width:15px;height:15px}
 .hanko{display:grid;place-items:center;border-color:#e5533f;color:#e5533f;background:color-mix(in srgb,#e5533f 8%,transparent)}
@@ -775,7 +775,10 @@ body[data-theme=night] .ccoin>b{color:#ffd36b}body[data-theme=night] .ccoin smal
    get a more compact card (the twenty figures in two rows, smaller title and stars). */
 .clearov{padding-top:max(10px,env(safe-area-inset-top))}
 .cbox{max-height:calc(100vh - max(10px,env(safe-area-inset-top)) - 84px - env(safe-area-inset-bottom));max-height:calc(100dvh - max(10px,env(safe-area-inset-top)) - 84px - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.ccoin{flex-wrap:nowrap}.ccoin small{white-space:nowrap}
+/* the coin row: each part keeps to one line and a part that does not fit moves to the next line, never the label letter by letter
+   (2026-12-03 PC: 「コイン +242」 stacked as コイ/ン/+242 beside the streak bonus and the balance) */
+.ccoin>*{flex:none;white-space:nowrap}
+@media (min-width:761px) and (min-height:761px){.cbox{width:min(480px,100%)}}   /* PC: room for the whole coin row on one line */
 @media (max-height:760px){
   .cbox{padding:14px 16px 14px}
   .ctitle{font-size:32px}.ctitle.long{font-size:clamp(20px,6vw,24px)}
