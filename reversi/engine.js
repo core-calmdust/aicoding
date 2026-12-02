@@ -321,6 +321,7 @@ function phaseOf(discs) { // discs 4..64
   return ph < NPHASE ? ph : NPHASE - 1;
 }
 function evalPattern(pl, ph, ol, oh) {
+  if (NET && WON) return WX.evaluate(pl, ph, ol, oh);   // (the network: engine.c's own evaluation, the same value as in its search)
   const discs = pc(pl | ol) + pc(ph | oh);
   const base = phaseOf(discs) * PHASE_SIZE;
   IDX.fill(0);
@@ -329,6 +330,7 @@ function evalPattern(pl, ph, ol, oh) {
   x = ph; while (x) { q = 63 - Math.clz32(x & -x); x &= x - 1; for (j = SQ_START[q], e = SQ_START[q + 1]; j < e; j++) IDX[SQI[j]] += SQP[j]; }
   x = ol; while (x) { q = 31 - Math.clz32(x & -x); x &= x - 1; for (j = SQ_START[q], e = SQ_START[q + 1]; j < e; j++) IDX[SQI[j]] += 2 * SQP[j]; }
   x = oh; while (x) { q = 63 - Math.clz32(x & -x); x &= x - 1; for (j = SQ_START[q], e = SQ_START[q + 1]; j < e; j++) IDX[SQI[j]] += 2 * SQP[j]; }
+  if (NET) return netEval(IDX, 0, pl, ph, ol, oh);
   let s = W[base + PHASE_SIZE - 1];
   for (let i = 0; i < NINST; i++) s += W[base + I_OFF[i] + IDX[i]];
   if (USE_EXT) {
@@ -338,6 +340,39 @@ function evalPattern(pl, ph, ol, oh) {
   }
   // weights are in 1/32 disc units -> convert to 1/100 discs
   return ((s * 100) / 32) | 0;
+}
+// ---- (2026-12-03, weights version 6) the evaluation as a small network over the patterns (tools/train/netz/pnet.py; engine.c
+// pnEval has the layout and the sums): the weights file is the network's blob, W holds it (in the engine's memory when there
+// is one). This JS copy of the sums only runs without WebAssembly (the JS search); its float sums are in another order than
+// engine.c's, so a value can differ by a rounding (1/100 disc).
+let NET = null, NETV = null;
+function netViews() {
+  if (NETV && NETV.w === W) return NETV;
+  const o = W.byteOffset, n = NET, rowBytes = n.rows * n.D * n.bytes, f0 = 64 + ((rowBytes + 3) & ~3), fl = (W.byteLength - f0) >> 2;
+  const F = (o + f0) & 3 ? new Float32Array(W.buffer.slice(o + f0, o + f0 + 4 * fl)) : new Float32Array(W.buffer, o + f0, fl);
+  const R = n.bytes === 1 ? new Int8Array(W.buffer, o + 64, n.rows * n.D) : (o & 1 ? new Int16Array(W.buffer.slice(o + 64, o + 64 + rowBytes)) : new Int16Array(W.buffer, o + 64, n.rows * n.D));
+  const NB = n.NB, D = n.D, H = n.H; let q = 0;
+  const at = k => { const r = q; q += k; return r; };
+  NETV = { w: W, R, F, l1: at(NB * H * D), b1: at(NB * H), l2: at(NB * H), b2: at(NB), sk: at(NB * D), bs: at(NB), bias: at(60), acc: new Int32Array(D), a: new Float32Array(D), h: new Float32Array(H) };
+  return NETV;
+}
+function netEval(ix, i0, pl, ph, ol, oh) {
+  const v = netViews(), n = NET, D = n.D, H = n.H, R = v.R, F = v.F, acc = v.acc, a = v.a, hh = v.h;
+  const phs = phaseOf(pc(pl | ol) + pc(ph | oh)), b = phs >> 2;
+  acc.fill(0);
+  for (let i = 0; i < NINST; i++) { const o = (I_OFF[i] + ix[i0 + i]) * D; for (let d = 0; d < D; d++) acc[d] += R[o + d]; }
+  if (!n.noext) { extCounts(pl, ph, ol, oh, EXT_TMP, 0); for (let j = 0; j < 4; j++) { const o = EXT_TMP[j] * D; for (let d = 0; d < D; d++) acc[d] += R[o + d]; } }
+  const sk = v.sk + b * D, w1 = v.l1 + b * H * D, b1 = v.b1 + b * H, w2 = v.l2 + b * H, iq = 1 / n.QA;
+  let s = F[v.bs + b] + F[v.b2 + b];
+  for (let h = 0; h < H; h++) hh[h] = F[b1 + h];
+  for (let d = 0; d < D; d++) {
+    const x0 = acc[d] * iq; s += x0 * F[sk + d];
+    if (x0 > 0) { const c = x0 > 1 ? 1 : x0, x = c * c, o = w1 + d * H; for (let h = 0; h < H; h++) hh[h] += x * F[o + h]; }
+  }
+  for (let h = 0; h < H; h++) { const u = hh[h]; s += (u < 0 ? 0 : u > 1 ? 1 : u) * F[w2 + h]; }
+  s = (s * 16 + F[v.bias + phs]) * 100;
+  if (s > 6400) s = 6400; else if (s < -6400) s = -6400;
+  return (s >= 0 ? s + 0.5 : s - 0.5) | 0;
 }
 let evaluate = evalHand;
 // Multi-ProbCut's sigma for weights without a header (v1-v4); a v5 file carries its own (tools/train/rvlabel mpc)
@@ -409,23 +444,42 @@ function decodeV5Header(hdr, n, w) {   // the header's fields, the weights alrea
   return { w, nphase: nph, set, next, mpc: f32[0] > 0 ? { A: f32[0], B: f32[1], C: f32[2] } : null };
 }
 function setWeights(arr, nphase) {
+  if (arr.length > 64 && arr[0] === 0x4554 && arr[1] === 0x504E) return setWeightsNet(arr);   // 'PNET': a network's blob (version 6)
   if (arr.length > 16 && arr[0] === 0x5652 && arr[1] === 5) return setWeightsV5(decodeV5(arr, wasmTarget(arr.length - arr[2])));
   {
-    W = arr; NPHASE = nphase;
+    NET = null; W = arr; NPHASE = nphase;
     const per = arr.length / nphase;
     for (const k of ['A', 'B']) { const [v1, v2] = sizesOf(SETS[k]); if ((per === v1 || per === v2) && PATTERN_SET !== k) setupPatterns(SETS[k], k); }
     if (per === PS_V2) { USE_EXT = 4; PHASE_SIZE = PS_V2; }
     else if (per === PS_V1) { USE_EXT = 0; PHASE_SIZE = PS_V1; }
     else throw new Error('weights size mismatch: ' + per);
-    if (WINFO.version === 5) Object.assign(MPC, MPC_V4);   // (back from v5 weights in the same engine)
+    if (WINFO.version >= 5) Object.assign(MPC, MPC_V4);   // (back from v5 / v6 weights in the same engine)
     WINFO = { version: 4, nphase };
   }
   evaluate = evalPattern;
   if (typeof wasmWeights === 'function') wasmWeights();
 }
+function setWeightsNet(arr) {
+  const dv = new DataView(arr.buffer, arr.byteOffset, 64), h = k => dv.getInt32(4 * k, true), f = k => dv.getFloat32(4 * k, true);
+  const n = { D: h(1), H: h(2), NB: h(3), QA: h(4), rows: h(5), bytes: h(6) === 1 ? 1 : 2, noext: h(8) === 1 };
+  if (n.NB !== 15 || h(7) > 1 || n.D > 128 || n.D & 7 || n.H > 64 || n.H & 3) throw new Error('unknown network shape');
+  if (PATTERN_SET !== 'B') setupPatterns(SETS.B, 'B');
+  USE_EXT = 4; PHASE_SIZE = PS_V2; NPHASE = 60;
+  if (n.rows !== PHASE_SIZE) throw new Error('network size mismatch: ' + n.rows);
+  const t = wasmTarget(arr.length);   // (the blob goes where the tables go: straight into the engine's memory when it has its own)
+  if (t) { t.set(arr); W = t; } else W = arr;
+  NET = n; NETV = null;
+  const mpc = f(9) > 0 ? { A: f(9), B: f(10), C: f(11) } : null;
+  Object.assign(MPC, mpc || MPC_V4);
+  WINFO = { version: 6, nphase: 60, set: 'B', next: 4, net: { d: n.D, h: n.H, bits: 8 * n.bytes }, mpc };
+  evaluate = evalPattern;
+  if (typeof wasmWeights === 'function') wasmWeights();
+  // (the threads' shared memory: every thread was handed its own copy of the blob — keep only the engine's)
+  if (WON && WSH && W.buffer !== WX.memory.buffer) { W = new Int16Array(WX.memory.buffer, WSH, W.length); NETV = null; }
+}
 function setWeightsV5(d) {
   {
-    W = d.w; NPHASE = d.nphase;
+    NET = null; W = d.w; NPHASE = d.nphase;
     if (PATTERN_SET !== d.set) setupPatterns(SETS[d.set], d.set);
     USE_EXT = d.next; PHASE_SIZE = EXT_OFF + 64 * d.next + 1;
     if (W.length !== NPHASE * PHASE_SIZE) throw new Error('weights size mismatch: ' + W.length);
@@ -520,6 +574,7 @@ function evalAt(ply, pl, ph, ol, oh) {
   if (evaluate !== evalPattern) return evaluate(pl, ph, ol, oh);
   const discs = pc(pl | ol) + pc(ph | oh);
   const base = phaseOf(discs) * PHASE_SIZE, a0 = ply * NINST;
+  if (NET) return netEval(STA, a0, pl, ph, ol, oh);
   let s = W[base + PHASE_SIZE - 1];
   for (let i = 0; i < NINST; i++) s += W[base + I_OFF[i] + STA[a0 + i]];
   if (USE_EXT) {
@@ -808,7 +863,7 @@ let WX = null, WON = false;
 // copy — and the page has two such workers, too much for an iPhone with 4 GB (the page was closed: 「このページを開けません」).
 // Only the engine of one thread (engine.wasm: its memory grows only in w_alloc, so the view stays valid); the threads'
 // shared memory keeps the copy below.
-let WP = 0, WN = 0;
+let WP = 0, WN = 0, WSH = 0;   // (WSH: where the engine has the weights, shared memory included)
 function wfix() { if (WP && WX && W && W.buffer !== WX.memory.buffer) W = new Int16Array(WX.memory.buffer, WP, WN); }   // (the memory grew: a new view)
 function wasmTarget(n) {
   WP = 0;
@@ -825,12 +880,14 @@ function wasmWeights() {
   // (v5) engine.c keeps the weights in memory it grows to their size (w_alloc); before, a fixed table of w_max()
   const wp = WX.w_alloc ? WX.w_alloc(W.length) : W.length <= WX.w_max() ? WX.w_ptr() : 0;
   if (!wp) return;
-  if (!(WP && wp === WP && W.buffer === WX.memory.buffer && W.byteOffset === wp)) { WP = 0; new Int16Array(WX.memory.buffer, wp, W.length).set(W); }
+  if (!(WP && wp === WP && W.buffer === WX.memory.buffer && W.byteOffset === wp)) { WP = 0; if (!(W.buffer === WX.memory.buffer && W.byteOffset === wp)) new Int16Array(WX.memory.buffer, wp, W.length).set(W); }
+  WSH = wp;
   new Int32Array(WX.memory.buffer, WX.tab_ptr(0), NINST).set(I_OFF.subarray(0, NINST));
   new Int32Array(WX.memory.buffer, WX.tab_ptr(1), 65).set(SQ_START);
   new Int32Array(WX.memory.buffer, WX.tab_ptr(2), SQ_START[64]).set(SQI.subarray(0, SQ_START[64]));
   new Int32Array(WX.memory.buffer, WX.tab_ptr(3), SQ_START[64]).set(SQP.subarray(0, SQ_START[64]));
   WX.set_patterns(NINST, NPHASE, PHASE_SIZE, USE_EXT, EXT_OFF);
+  if (NET && !(WX.pn_set && WX.pn_set(1))) return;   // (an engine.wasm from before the network, e.g. from a cache: it would read the blob as tables — the JS search instead)
   WX.clear_tt(); WON = true;
 }
 function wasmIn() {

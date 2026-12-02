@@ -1,15 +1,17 @@
 #!/usr/bin/env node
-// (test builds) the pattern network against the tables, the same search settings on both sides:
-//   node tools/pn-match.js --pnet blob.bin [--cfg 12,20,22,26] [--cfgb 13,20,22,26 (the tables' side; default the same)] [--n 200] [--procs 2] [--weights w.bin.gz] [--mpc A,B,C (the network's side)]
+// Two evaluations against each other in the same engine (e.g. the pattern network against the tables it replaced):
+//   node tools/pn-match.js --a blob.bin|w.bin.gz --b w.bin.gz [--cfg 12,20,22,26] [--cfgb 13,20,22,26 (side b; default the same)] [--n 200] [--procs 2] [--mpc A,B,C (side a)]
+// --a default: the site's weights.bin.gz. Each side uses the Multi-ProbCut sigma its file carries.
 // Openings: 10 random plies from the start (seeded), each played twice with the colours swapped. Prints the network's score,
 // Elo, mean disc difference and both sides' thinking time.
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
-const PNET = opt('pnet', ''), bv = opt('cfg', '12,20,22,26').split(',').map(Number), N = +opt('n', 200), PROCS = +opt('procs', Math.max(1, os.cpus().length)), WFILE = opt('weights', ''), MPCV = opt('mpc', '');
+const PNET = opt('a', opt('pnet', '')), TABLE = opt('b', opt('weights', '')), bv = opt('cfg', '12,20,22,26').split(',').map(Number), N = +opt('n', 200), PROCS = +opt('procs', Math.max(1, os.cpus().length)), MPCV = opt('mpc', '');
 const CFG = { depth: bv[0], exact: bv[1], wld: bv[2], end: bv[3], mpc: 1 };
 const bb = opt('cfgb', bv.join(',')).split(',').map(Number), CFGB = { depth: bb[0], exact: bb[1], wld: bb[2], end: bb[3], mpc: 1 };   // --cfgb: the tables' side (to compare at the same time)
+if (!TABLE) { console.error('--b <weights file> is required'); process.exit(1); }
 if (args[0] === '--worker') {
-  const load = require('./pn-load.js'), A = load(WFILE || null, path.resolve(PNET)), B = load(WFILE || null, null);
+  const load = require('./pn-load.js'), A = load(PNET ? path.resolve(PNET) : null), B = load(path.resolve(TABLE));
   if (MPCV) { const m = MPCV.split(',').map(Number); A.E.MPC.A = m[0]; A.E.MPC.B = m[1]; A.E.MPC.C = m[2]; }
   const E = B.E, k = +args[1];
   const mv = (X, p, cfg) => { const c = []; for (let q = 0; q < 64; q++) c.push(((q < 32 ? p[0] >>> q : p[1] >>> (q - 32)) & 1) ? 1 : ((q < 32 ? p[2] >>> q : p[3] >>> (q - 32)) & 1) ? 2 : 0);
@@ -36,6 +38,6 @@ if (args[0] === '--worker') {
       const n = rs.length; let sw = 0, sw2 = 0, sd = 0, tA = 0, tB = 0;
       for (const r of rs) { const s = ((r.d1 > 0 ? 1 : r.d1 ? 0 : 0.5) + (r.d2 > 0 ? 1 : r.d2 ? 0 : 0.5)) / 2; sw += s; sw2 += s * s; sd += (r.d1 + r.d2) / 2; tA += r.tA / 2; tB += r.tB / 2; }
       const sc = sw / n, se = Math.sqrt((sw2 / n - sc * sc) / n), cl = Math.min(0.999, Math.max(0.001, sc)), elo = -400 * Math.log10(1 / cl - 1), dElo = se * 400 / (Math.LN10 * cl * (1 - cl));
-      console.log(`\rネット（${path.basename(PNET)}${MPCV ? ' mpc' + MPCV : ''}）対 表（${bb.join(',')}）、ネットの設定 ${bv.join(',')}、${n}序盤×2局：ネットの得点率 ${(100 * sc).toFixed(1)}%  Elo ${elo >= 0 ? '+' : ''}${Math.round(elo)} ± ${Math.round(dElo)}  平均石差 ${(sd / n).toFixed(2)}  時間（1局）ネット ${(tA / n).toFixed(2)}秒 / 表 ${(tB / n).toFixed(2)}秒（×${(tA / tB).toFixed(2)}）`);
+      console.log(`\r${path.basename(PNET || 'weights.bin.gz')}${MPCV ? ' mpc' + MPCV : ''}（${bv.join(',')}）対 ${path.basename(TABLE)}（${bb.join(',')}）、${n}序盤×2局：先の側の得点率 ${(100 * sc).toFixed(1)}%  Elo ${elo >= 0 ? '+' : ''}${Math.round(elo)} ± ${Math.round(dElo)}  平均石差 ${(sd / n).toFixed(2)}  時間（1局）${(tA / n).toFixed(2)}秒 / ${(tB / n).toFixed(2)}秒（×${(tA / tB).toFixed(2)}）`);
     }); }
 }

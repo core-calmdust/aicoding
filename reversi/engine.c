@@ -301,6 +301,7 @@ EXPORT(tab_ptr) int *tab_ptr(int k) { return k == 0 ? I_OFF : k == 1 ? SQ_START 
    PHB[discs]: the phase's offset in W (no division per evaluation). Built by set_patterns from the tables above. */
 static unsigned short DV[64][MAXI] __attribute__((aligned(16)));
 static int NIV = MAXI, PHB[65];
+static void pnDetect(void);
 EXPORT(set_patterns) void set_patterns(int ninst, int nphase, int phaseSize, int useExt, int extOff) {
   NINST = ninst; NPHASE = nphase; PHASE_SIZE = phaseSize; USE_EXT = useExt == 1 ? 4 : useExt; EXT_OFF = extOff;
   NIV = (ninst + 7) & ~7; if (NIV > MAXI) NIV = MAXI;
@@ -310,6 +311,7 @@ EXPORT(set_patterns) void set_patterns(int ninst, int nphase, int phaseSize, int
     for (int i = 0; i < MAXI; i++) DV[q][i] = t[i];
   }
   for (int d = 0; d <= 64; d++) { int ply = d - 4, ph = ply < 0 ? 0 : (ply * NPHASE / 61); PHB[d] = (ph < NPHASE ? ph : NPHASE - 1) * PHASE_SIZE; }
+  pnDetect();   /* (the weights just loaded: tables, or a network's blob) */
 }
 static inline int phaseOf(int discs) { int ply = discs - 4, ph = (ply * NPHASE / 61); return ph < NPHASE ? ph : NPHASE - 1; }
 static inline int extSum(u64 P, u64 O, int base) {
@@ -333,31 +335,28 @@ static inline int extSum(u64 P, u64 O, int base) {
 #else
 #define EV_OUT(s, P, O) ((s) * 100 / 32)
 #endif
-/* (a test build only, -DPNET; tools/train/netz/pnet.py, claude/reversi-mac-verification.md「次の大きなてこ」A) the evaluation as
-   a small network over the patterns instead of a sum of table values: every instance and extra adds a vector of D 16-bit
-   (or 8-bit) values (its row of the table PN, the float value × QA) into the accumulator; a = acc / QA; x = clamp(a, 0, 1)²;
-   h = clamp(L1[b]·x + b1, 0, 1); value = (L2[b]·h + b2 + SK[b]·a + bs) × 16 + bias[phase] discs, b = phase / 4.
-   The blob (pn_alloc, then pn_set): int32[16] magic 'PNET', D, H, NB, QA, rows, 0… (64 bytes: a row of D = 32 is one cache line); int16 rows × D; float32 L1 [NB][D][H] (by columns),
-   b1 [NB][H], L2 [NB][H], b2 [NB], SK [NB][D], bs [NB], bias [60]. Without -DPNET the binary is the same as before; with it
-   the tables stay loaded and are used until pn_set (and for anything that reads W: none in the search besides these). */
-#ifdef PNET
-static i16 *PN; static const signed char *PN8; static const float *PNL1, *PNB1, *PNL2, *PNB2, *PNSK, *PNBS, *PNBIAS; static int PN_D, PN_H, PN_NB, PN_ON, PN_NOEXT; static float PN_IQ;
-static int *PNBLOB;
-EXPORT(pn_alloc) void *pn_alloc(int bytes) {
-  const u32 pages = (u32)(((unsigned long)bytes + 65535) >> 16), at = (u32)__builtin_wasm_memory_size(0);
-  if (__builtin_wasm_memory_grow(0, pages) == (__SIZE_TYPE__)-1) return 0;
-  PN_ON = 0; PNBLOB = (int *)(at << 16); return PNBLOB;
-}
-EXPORT(pn_set) int pn_set(int on) {
-  if (!on || !PNBLOB || PNBLOB[0] != 0x504E4554) { PN_ON = 0; return 0; }
-  PN_D = PNBLOB[1]; PN_H = PNBLOB[2]; PN_NB = PNBLOB[3]; PN_IQ = 1.0f / (float)PNBLOB[4]; PN_NOEXT = PNBLOB[8];   /* [8] = 1: trained without the 4 extras (pnet.py --noext): no move generation in the evaluation */
-  if (PNBLOB[3] != 15 || PNBLOB[7] > 1) return 0;   /* (15 heads, one copy of the table: the shapes the fast paths know) */
-  if (PN_D > 128 || (PN_D & 7) || PN_H > 64 || (PN_H & 3)) return 0;
-  PN = (i16 *)(PNBLOB + 16); PN8 = PNBLOB[6] == 1 ? (const signed char *)PN : 0;   /* [6] = 1: rows of 8-bit values (half the memory to walk) */
-  const float *f = PN8 ? (const float *)(PN8 + (((long)PNBLOB[5] * PN_D + 3) & ~3L)) : (const float *)(PN + (long)PNBLOB[5] * PN_D);
+/* (2026-12-03) The evaluation as a small network over the patterns (tools/train/netz/pnet.py; claude/reversi-mac-verification.md
+   「次の大きなてこ」A: against Edax 4.7 at the same time +85 Elo, the tables +29), used when the weights are a network's blob
+   instead of tables — the blob is loaded where the tables go (w_alloc: the same memory for every thread), set_patterns sees
+   which it is. Every instance and extra adds its row of D values (8 or 16 bits: the float value × QA) into the accumulator;
+   a = acc / QA; x = clamp(a, 0, 1)²; h = clamp(L1[b]·x + b1, 0, 1); value = (L2[b]·h + b2 + SK[b]·a + bs) × 16 + bias[phase]
+   discs, b = phase / 4.
+   The blob: int32[16] 'PNET', D, H, NB (15), QA, rows, bytes per value, copies of the table (1), 1 = no extras, then three
+   float32 (Multi-ProbCut's sigma: A, B, C — read by engine.js), 0…  (64 bytes: a row of D = 32 values of 8 bits is half a
+   cache line); the rows × D values, padded to 4 bytes; float32 L1 [NB][D][H] (by columns), b1 [NB][H], L2 [NB][H], b2 [NB],
+   SK [NB][D], bs [NB], bias [60]. */
+static const i16 *PN; static const signed char *PN8; static const float *PNL1, *PNB1, *PNL2, *PNB2, *PNSK, *PNBS, *PNBIAS; static int PN_D, PN_H, PN_NB, PN_ON, PN_NOEXT; static float PN_IQ;
+static void pnDetect(void) {   /* (every thread of engine_mt.wasm writes the same values) */
+  const int *h = (const int *)W;
+  if (!W || WCAP < 64 || h[0] != 0x504E4554 || h[1] > 128 || (h[1] & 7) || h[2] > 64 || (h[2] & 3) || h[3] != 15 || h[7] > 1) { PN_ON = 0; return; }
+  PN_D = h[1]; PN_H = h[2]; PN_NB = h[3]; PN_IQ = 1.0f / (float)h[4]; PN_NOEXT = h[8];
+  PN = (const i16 *)(h + 16); PN8 = h[6] == 1 ? (const signed char *)PN : 0;
+  const float *f = PN8 ? (const float *)(PN8 + (((long)h[5] * PN_D + 3) & ~3L)) : (const float *)(PN + (long)h[5] * PN_D);
   PNL1 = f; f += PN_NB * PN_H * PN_D; PNB1 = f; f += PN_NB * PN_H; PNL2 = f; f += PN_NB * PN_H; PNB2 = f; f += PN_NB;
-  PNSK = f; f += PN_NB * PN_D; PNBS = f; f += PN_NB; PNBIAS = f; PN_ON = 1; return 1;
+  PNSK = f; f += PN_NB * PN_D; PNBS = f; f += PN_NB; PNBIAS = f; PN_ON = 1;
 }
+EXPORT(pn_set) int pn_set(int on) { if (on) pnDetect(); else PN_ON = 0; return PN_ON; }   /* (tools: the tables' evaluation is not there with a blob — only to check that it is one) */
+#ifdef __wasm_simd128__
 /* The fast paths: one function per size and row width, every loop bound a constant, so that the accumulators stay in
    locals (v128 arrays walked with a variable bound cost a store and a load per step in wasm: 3× slower). */
 #define PN_L8(q, k) wasm_i16x8_load8x8(PN8 + (q) + 8 * (k))
@@ -392,48 +391,36 @@ static int NAME(const unsigned short *ix, u64 P, u64 O) { \
   return (int)(v >= 0.0f ? v + 0.5f : v - 0.5f); \
 }
 PN_FN(pnEval32_8, 32, 16, PN_L8) PN_FN(pnEval32_16, 32, 16, PN_L16) PN_FN(pnEval64_8, 64, 32, PN_L8) PN_FN(pnEval64_16, 64, 32, PN_L16)
+#endif
+/* any size, and the builds without wasm's SIMD (the native tools): the same sums, one value at a time (a float sum in
+   another order: values can differ by a rounding, 1/100 disc) */
 static int pnEval(const unsigned short *ix, u64 P, u64 O) {
+#ifdef __wasm_simd128__
   if (PN_D == 32 && PN_H == 16) return PN8 ? pnEval32_8(ix, P, O) : pnEval32_16(ix, P, O);
   if (PN_D == 64 && PN_H == 32) return PN8 ? pnEval64_8(ix, P, O) : pnEval64_16(ix, P, O);
-  const int D = PN_D, H = PN_H, nv = D >> 3, ph = PHB[pc(P | O)] / PHASE_SIZE, b = ph >> 2;
-  v128_t acc[16];
-  for (int k = 0; k < nv; k++) acc[k] = wasm_i64x2_splat(0);
-  if (PN8) { for (int i = 0; i < NINST; i++) { const signed char *r = PN8 + (long)(I_OFF[i] + ix[i]) * D; for (int k = 0; k < nv; k++) acc[k] = wasm_i16x8_add(acc[k], wasm_i16x8_load8x8(r + 8 * k)); } }
-  else for (int i = 0; i < NINST; i++) { const v128_t *r = (const v128_t *)(PN + (long)(I_OFF[i] + ix[i]) * D); for (int k = 0; k < nv; k++) acc[k] = wasm_i16x8_add(acc[k], wasm_v128_load(r + k)); }
+#endif
+  const int D = PN_D, H = PN_H, ph = PHB[pc(P | O)] / PHASE_SIZE, b = ph >> 2;
+  int acc[128]; float a[128], x[128];
+  for (int d = 0; d < D; d++) acc[d] = 0;
+#define PN_ADD(q) { const long o = (long)(q) * D; if (PN8) for (int d = 0; d < D; d++) acc[d] += PN8[o + d]; else for (int d = 0; d < D; d++) acc[d] += PN[o + d]; }
+  for (int i = 0; i < NINST; i++) PN_ADD(I_OFF[i] + ix[i])
   if (!PN_NOEXT) { const int mp = pc(genMoves(P, O)), mo = pc(genMoves(O, P)); const u64 e = ~(P | O); const int pp = pc(neighbours(O) & e), po = pc(neighbours(P) & e);
-    const int ex[4] = { EXT_OFF + mp, EXT_OFF + 64 + mo, EXT_OFF + 128 + pp, EXT_OFF + 192 + po };
-    for (int j = 0; j < 4; j++) { if (PN8) { const signed char *r = PN8 + (long)ex[j] * D; for (int k = 0; k < nv; k++) acc[k] = wasm_i16x8_add(acc[k], wasm_i16x8_load8x8(r + 8 * k)); }
-      else { const v128_t *r = (const v128_t *)(PN + (long)ex[j] * D); for (int k = 0; k < nv; k++) acc[k] = wasm_i16x8_add(acc[k], wasm_v128_load(r + k)); } } }
-  float a[128] __attribute__((aligned(16))), x[128] __attribute__((aligned(16)));
-  const v128_t iq = wasm_f32x4_splat(PN_IQ), zero = wasm_f32x4_splat(0.0f), one = wasm_f32x4_splat(1.0f);
-  const float *sk = PNSK + b * D; v128_t ss = zero;
-  for (int k = 0; k < nv; k++) {
-    const v128_t lo = wasm_f32x4_mul(wasm_f32x4_convert_i32x4(wasm_i32x4_extend_low_i16x8(acc[k])), iq), hi = wasm_f32x4_mul(wasm_f32x4_convert_i32x4(wasm_i32x4_extend_high_i16x8(acc[k])), iq);
-    wasm_v128_store(a + 8 * k, lo); wasm_v128_store(a + 8 * k + 4, hi);
-    const v128_t cl = wasm_f32x4_min(wasm_f32x4_max(lo, zero), one), ch = wasm_f32x4_min(wasm_f32x4_max(hi, zero), one);
-    wasm_v128_store(x + 8 * k, wasm_f32x4_mul(cl, cl)); wasm_v128_store(x + 8 * k + 4, wasm_f32x4_mul(ch, ch));
-    ss = wasm_f32x4_add(ss, wasm_f32x4_add(wasm_f32x4_mul(lo, wasm_v128_load(sk + 8 * k)), wasm_f32x4_mul(hi, wasm_v128_load(sk + 8 * k + 4))));
-  }
-  float v = wasm_f32x4_extract_lane(ss, 0) + wasm_f32x4_extract_lane(ss, 1) + wasm_f32x4_extract_lane(ss, 2) + wasm_f32x4_extract_lane(ss, 3) + PNBS[b] + PNB2[b];
-  const float *w1 = PNL1 + (long)b * H * D, *b1 = PNB1 + b * H, *w2 = PNL2 + b * H;   /* L1 by columns [d][H]: an input at 0 (most of them) costs nothing */
-  const int hv = H >> 2; v128_t hh[16];
-  for (int k = 0; k < hv; k++) hh[k] = wasm_v128_load(b1 + 4 * k);
-  for (int d = 0; d < D; d++) if (x[d] > 0.0f) { const v128_t xs = wasm_f32x4_splat(x[d]); const float *c = w1 + d * H; for (int k = 0; k < hv; k++) hh[k] = wasm_f32x4_add(hh[k], wasm_f32x4_mul(xs, wasm_v128_load(c + 4 * k))); }
-  v128_t t = zero;
-  for (int k = 0; k < hv; k++) t = wasm_f32x4_add(t, wasm_f32x4_mul(wasm_f32x4_min(wasm_f32x4_max(hh[k], zero), one), wasm_v128_load(w2 + 4 * k)));
-  v += wasm_f32x4_extract_lane(t, 0) + wasm_f32x4_extract_lane(t, 1) + wasm_f32x4_extract_lane(t, 2) + wasm_f32x4_extract_lane(t, 3);
+    PN_ADD(EXT_OFF + mp) PN_ADD(EXT_OFF + 64 + mo) PN_ADD(EXT_OFF + 128 + pp) PN_ADD(EXT_OFF + 192 + po) }
+  const float *sk = PNSK + b * D, *w1 = PNL1 + (long)b * H * D, *b1 = PNB1 + b * H, *w2 = PNL2 + b * H;
+  float v = PNBS[b] + PNB2[b], hh[64];
+  for (int d = 0; d < D; d++) { a[d] = (float)acc[d] * PN_IQ; const float c = a[d] < 0.0f ? 0.0f : a[d] > 1.0f ? 1.0f : a[d]; x[d] = c * c; v += a[d] * sk[d]; }
+  for (int h = 0; h < H; h++) hh[h] = b1[h];
+  for (int d = 0; d < D; d++) if (x[d] > 0.0f) { const float *c = w1 + d * H; for (int h = 0; h < H; h++) hh[h] += x[d] * c[h]; }
+  for (int h = 0; h < H; h++) { const float u = hh[h] < 0.0f ? 0.0f : hh[h] > 1.0f ? 1.0f : hh[h]; v += u * w2[h]; }
   v = (v * 16.0f + PNBIAS[ph]) * 100.0f;
   if (v > 6400.0f) v = 6400.0f; else if (v < -6400.0f) v = -6400.0f;
   return (int)(v >= 0.0f ? v + 0.5f : v - 0.5f);
 }
-#endif
 static int evalFull(u64 P, u64 O) {   // = engine.js evalPattern
   int idx[MAXI]; for (int i = 0; i < NINST; i++) idx[i] = 0;
   for (u64 x = P; x; x &= x - 1) { int q = lsb(x); for (int j = SQ_START[q], e = SQ_START[q + 1]; j < e; j++) idx[SQI[j]] += SQP[j]; }
   for (u64 x = O; x; x &= x - 1) { int q = lsb(x); for (int j = SQ_START[q], e = SQ_START[q + 1]; j < e; j++) idx[SQI[j]] += 2 * SQP[j]; }
-#ifdef PNET
   if (PN_ON) { unsigned short ix[MAXI]; for (int i = 0; i < NINST; i++) ix[i] = (unsigned short)idx[i]; return pnEval(ix, P, O); }
-#endif
   int base = phaseOf(pc(P | O)) * PHASE_SIZE, s = W[base + PHASE_SIZE - 1];
   for (int i = 0; i < NINST; i++) s += W[base + I_OFF[i] + idx[i]];
   if (USE_EXT) s += extSum(P, O, base);
@@ -482,9 +469,7 @@ static void passIdx(int ply) {
   for (int i = 0; i < NIV; i++) { STA[c0 + i] = STB[a0 + i]; STB[c0 + i] = STA[a0 + i]; }
 }
 static int evalAt(int ply, u64 P, u64 O) {
-#ifdef PNET
   if (PN_ON) return pnEval(STA + ply * MAXI, P, O);
-#endif
   int base = PHB[pc(P | O)], a0 = ply * MAXI, s = W[base + PHASE_SIZE - 1];
   for (int i = 0; i < NINST; i++) s += W[base + I_OFF[i] + STA[a0 + i]];
   if (USE_EXT) s += extSum(P, O, base);
