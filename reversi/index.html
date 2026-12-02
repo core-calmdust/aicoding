@@ -1,6 +1,22 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
+<script>/* (2026-12-03) the steps of an open of the 3D page on a phone, from the very start of the page (reversi-open3d-log; shown by ?diag — see the loader at the end of the page) */
+if (/[?&]skin=atlas\b/.test(location.search) && !matchMedia('(hover: hover) and (pointer: fine)').matches) (function () {
+  var LK = 'reversi-open3d-log', log = { t0: Date.now(), fails: -1, lite: 0, ok: 0, from: /\/atlas\//.test(document.referrer) ? '大百科から' : document.referrer ? '別のページから' : '直接', steps: [] };
+  try { var pv = JSON.parse(localStorage.getItem(LK) || 'null'); if (pv && !pv.ok) { var a = JSON.parse(localStorage.getItem('reversi-open3d-last') || '[]'); a.push(pv); localStorage.setItem('reversi-open3d-last', JSON.stringify(a.slice(-5))); } } catch (e) {}
+  var put = function () { try { localStorage.setItem(LK, JSON.stringify(log)); } catch (e) {} };
+  window.RV_OPEN_LOG = { log: log, put: put };
+  window.RV_OPEN_STEP = function (s) { if (log.steps.length < 60) { log.steps.push([String(s).slice(0, 80), Date.now() - log.t0]); put(); } };
+  RV_OPEN_STEP('head');
+  addEventListener('DOMContentLoaded', function () { RV_OPEN_STEP('dom'); });
+  addEventListener('load', function () { RV_OPEN_STEP('load'); });
+  addEventListener('error', function (e) { RV_OPEN_STEP('err:' + (e.message || (e.target && (e.target.src || e.target.href)) || '?')); }, true);
+  addEventListener('unhandledrejection', function (e) { RV_OPEN_STEP('rej:' + (e.reason && e.reason.message || e.reason)); });
+  addEventListener('webglcontextlost', function () { RV_OPEN_STEP('gl-lost'); }, true);
+  addEventListener('pageshow', function (e) { if (e.persisted) RV_OPEN_STEP('back'); });
+})();
+</script>
 <script>/* portal skin: show "loading" until the 3D board is ready */ if (/[?&]skin=atlas\b/.test(location.search)) { document.documentElement.classList.add('atlas-skin'); document.write('<style>html.atlas-skin{background:#fff6e2}html.atlas-skin body{opacity:0}html.atlas-skin.atlas-ready body{opacity:1;transition:opacity .2s}.atlas-load{visibility:hidden}</style><link rel="stylesheet" href="../atlas/skin/loading.css?v=2l14"><script src="../atlas/skin/loading.js?v=4l14"><\/script><script>AtlasLoading.show()<\/script>'); }</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -6002,7 +6018,7 @@ accRender();
   // off, with the step each one reached — written below), as text to copy. For an open that fails on a phone we cannot test on.
   if (/[?&]diag\b/.test(location.search)) addEventListener('DOMContentLoaded', () => {
     let last = [], cur = null; try { last = JSON.parse(localStorage.getItem('reversi-open3d-last') || '[]'); cur = JSON.parse(localStorage.getItem('reversi-open3d-log') || 'null'); } catch (e) {}
-    const line = g => `${new Date(g.t0).toLocaleString()}  ${g.fails ? g.fails + '回目の失敗のあと' : '通常'}${g.lite ? '・軽い3D' : ''}${g.ok ? '  → 開けた（' + g.ok + '）' : '  → 途中で切れた'}\n  ` + g.steps.map(x => x[0] + '@' + (x[1] / 1000).toFixed(1)).join(' ');
+    const line = g => `${new Date(g.t0).toLocaleString()}  ${g.from || ''}  ${g.fails > 0 ? g.fails + '回目の失敗のあと' : g.fails < 0 ? '（最後のスクリプトまで届かず）' : '通常'}${g.lite ? '・軽い3D' : ''}${g.ok ? '  → 開けた（' + g.ok + '）' : '  → 途中で切れた'}\n  ` + g.steps.map(x => x[0] + '@' + (x[1] / 1000).toFixed(1)).join(' ');
     const txt = ['リバーシ フル機能の記録', navigator.userAgent, `画面 ${screen.width}×${screen.height} ×${devicePixelRatio}  コア ${navigator.hardwareConcurrency || '?'}  メモリ ${navigator.deviceMemory || '?'}`, '', '■ 途中で切れた回（新しい順）', ...(last.length ? last.slice().reverse().map(line) : ['（なし）']), '', '■ いちばん最近の回', cur ? line(cur) : '（なし）'].join('\n');
     const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fffdf8;color:#222;overflow:auto;padding:16px;font:13px/1.6 ui-monospace,Menlo,monospace';
     const pre = document.createElement('pre'); pre.style.cssText = 'white-space:pre-wrap;word-break:break-all;margin:0 0 14px;user-select:text;-webkit-user-select:text'; pre.textContent = txt;
@@ -6019,17 +6035,10 @@ accRender();
     const K = 'reversi-open3d'; let fails = 0;
     try { const v = JSON.parse(localStorage.getItem(K) || 'null'); if (v && Date.now() - v.t < 120000) fails = v.n || 0; } catch (e) {}
     window.RV_OPEN_FAILS = fails;
-    // (2026-12-03) the steps of this open, written as they are reached (reversi-open3d-log); a log left without its end = an
-    // open that was cut off, kept for ?diag (reversi-open3d-last, the last five)
-    const LK = 'reversi-open3d-log', log = { t0: Date.now(), fails, lite: 0, ok: 0, steps: [] };
-    try { const pv = JSON.parse(localStorage.getItem(LK) || 'null'); if (pv && !pv.ok) { const a = JSON.parse(localStorage.getItem('reversi-open3d-last') || '[]'); a.push(pv); localStorage.setItem('reversi-open3d-last', JSON.stringify(a.slice(-5))); } } catch (e) {}
+    // (2026-12-03) the steps of this open are written as they are reached (the recorder in <head>: reversi-open3d-log)
+    const { log, put } = window.RV_OPEN_LOG; log.fails = fails;
     try { log.lite = fails || (+localStorage.getItem('atlas-lite2') && Date.now() - localStorage.getItem('atlas-lite2') < 864e5) ? 1 : 0; } catch (e) {}
-    const put = () => { try { localStorage.setItem(LK, JSON.stringify(log)); } catch (e) {} };
-    window.RV_OPEN_STEP = s => { if (log.steps.length < 60) { log.steps.push([String(s).slice(0, 80), Date.now() - log.t0]); put(); } };
     RV_OPEN_STEP('start');
-    addEventListener('error', e => RV_OPEN_STEP('err:' + (e.message || (e.target && (e.target.src || e.target.href)) || '?')), true);
-    addEventListener('unhandledrejection', e => RV_OPEN_STEP('rej:' + (e.reason && e.reason.message || e.reason)));
-    addEventListener('webglcontextlost', () => RV_OPEN_STEP('gl-lost'), true);
     addEventListener('rv-weights-in', () => RV_OPEN_STEP('w-in'));
     new MutationObserver((m, ob) => { if (document.documentElement.classList.contains('atlas-ready')) { ob.disconnect(); RV_OPEN_STEP('ready'); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     if (fails >= 2) { RV_OPEN_STEP('2d'); log.ok = '2Dで'; put(); try { localStorage.removeItem(K); } catch (e) {} document.documentElement.classList.remove('atlas-skin'); if (window.AtlasLoading) AtlasLoading.hide(); return; }   // (= the 2D page, as when 3D cannot start: .catch below)
