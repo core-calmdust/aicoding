@@ -127,7 +127,7 @@ html.classic .pstats .ps-yks.two{column-gap:calc(var(--u)*4);background:linear-g
 html.classic.lp .pstats .ps-yks.two{background:none}
 html.classic:not(.lp) .pstats .ps-yall{flex:1 0 auto}
 html.classic:not(.lp) .pstats .ps-ycat{flex:var(--n,1) 1 auto;display:flex;flex-direction:column}
-html.classic:not(.lp) .pstats .ps-ycat .ps-yks.two{flex:1 1 auto;grid-template-rows:auto;grid-auto-rows:minmax(min-content,calc(var(--u)*5.4));align-content:start}
+html.classic:not(.lp) .pstats .ps-ycat .ps-yks.two{flex:1 1 auto;grid-template-rows:min-content;align-content:stretch}
 /* the settings' volume rows */
 html.classic .st-v{background:#fff!important;border:2px solid var(--line)!important}
 html.classic .st-m{background:var(--ink)!important;color:#fff!important;border-radius:50%!important}
