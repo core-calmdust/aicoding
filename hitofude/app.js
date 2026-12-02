@@ -128,7 +128,7 @@ addEventListener('resize', moveTabs);
   addEventListener('focusout', e => { if (!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target && e.target.tagName)) return;
     [80, 450].forEach(ms => setTimeout(() => { if (typing()) return; const y = scrollY; window.scrollTo(scrollX, y + 1); window.scrollTo(scrollX, y); fix(); }, ms)); });
 })();
-function show(id) { moveTabs(); navNote(id); $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; if (id !== 'play') stopTimer(); window.scrollTo(0, 0); }
+function show(id) { moveTabs(); navNote(id); $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; if (id !== 'play') stopTimer(); if (STAGES) renderSG(); window.scrollTo(0, 0); }
 // the page's colours follow the skin worn (2026-12-02 ユーザー「ボタンカラーなどはスキンで変わるように（デフォは今のリーフでもいいけど）」):
 // the bars, the buttons and the soft fills take the hue of the skin's page colour (light skins: the leaf page; dark skins: the night
 // page); no skin, or a skin with almost no colour, keeps the leaf colours. The theme is no longer chosen in the settings.
@@ -182,6 +182,10 @@ function renderHome() {
   $('#heroSub').innerHTML = `<span>${esc(t('h.lines', { n: P.total }))}</span>${P.rules.oneway || P.rules.dbl || P.rules.col ? ['o', 'd', 'c'].filter(x => (x === 'o' && P.rules.oneway) || (x === 'd' && P.rules.dbl) || (x === 'c' && P.rules.col)).map(x => `<i class="ric r${x}">${RULE_IC[x]}</i>`).join('') : ''}${J.t ? `<em>${esc(t('shape.' + J.t))}</em>` : ''}`;
   $('#heroGo').innerHTML = `${esc(fresh ? t('h.start') : t('h.cont'))} <span class="arw">▶</span>`;
   $('#heroGo').onclick = () => play(cl, cs);
+  // the hero's right side (PC): this LEVEL's progress and the whole count
+  { const hs = $('#heroSide'), c = clearedIn(cl), n = STAGES.levels[cl].s.length;
+    if (hs) hs.innerHTML = `<div class="hsr"><svg class="bigring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="v" cx="22" cy="22" r="19" style="stroke-dasharray:${(c / n * 119.4).toFixed(1)} 119.4"/></svg><b class="num">${c}</b><small class="num">/${n}</small></div>
+      <div class="hsl"><span>LEVEL ${cl + 1} ★</span><b class="num">${starsIn(cl)}<small>/${n * 3}</small></b></div><div class="hsl"><span>${esc(t('r.cleared'))}</span><b class="num">${Object.keys(DB.st).length}<small>/${nStages()}</small></b></div>`; }
   // the live figure: this stage, or — while the stages are tiny — a fuller hand-made figure from the levels just ahead
   let DJ = J, tag = 'LEVEL ' + (cl + 1) + '-' + (cs + 1);
   if (P.total < 7) { for (let l = cl; l < Math.min(STAGES.levels.length, cl + 3) && DJ === J; l++) { const f = STAGES.levels[l].s.find(x => x.t && HE.parse(x).total >= 8); if (f) { DJ = f; tag = t('shape.' + f.t); } } }
@@ -215,7 +219,7 @@ function renderMe() {
     help: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#ffe3b3"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.5" fill="none" stroke="#d9891a" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2" fill="#d9891a"/></svg>' };
   const items = (M && M.ok ? [['ga', t('ga.btn'), free], ['zk', M.skT('sk.dress'), 0]] : []).concat([['rk', t('rk.title'), 0], ['ach', t('a.title'), np], ['set', t('s.title'), 0], ['help', t('h.rules'), 0]]);
   box.innerHTML = `<div class="card mecard"><div class="megrid">${items.map(([k, l, dot]) => `<button type="button" data-me="${k}">${ic[k]}<b>${esc(l)}</b>${dot ? '<i class="gdot"></i>' : ''}</button>`).join('')}</div></div><div class="card mecal" id="meCal"></div><div class="card mesec" id="meSec"></div>`;
-  const cal = $('#dCal'), secs = $$('#dailyP .dmain .dsec');
+  const cal = $('#dCal'), secs = $$('#dailyP .dlow .dsec');
   if (cal) { $('#meCal').replaceWith(cal); cal.classList.add('mecal'); }
   secs.forEach(x => $('#meSec').appendChild(x)); if (!secs.length) $('#meSec').remove();
   $$('#meP [data-me]').forEach(b => b.onclick = () => { const k = b.dataset.me; if (k === 'ga') M.openGacha(); else if (k === 'zk') M.openZukan(); else if (k === 'rk') openRank('e'); else if (k === 'ach') { DB.achSeen = achList().filter(a => a.done).length; save(); openAch(); } else if (k === 'set') openSettings(); else openRules(0); });
@@ -231,19 +235,52 @@ function setTab(k, quiet) {
   const b = $(`#tabs button[data-t="${k}"]`), pill = $('#tabs .tabpill');
   if (b && pill) { pill.style.width = b.offsetWidth + 'px'; pill.style.transform = `translateX(${b.offsetLeft}px)`; }
   if (k === 'daily') renderDailyTab(); else if (k === 'rec') renderRecords(); else if (k === 'me') renderMe(); else if (k === 'var') renderVar();
+  if (STAGES) renderSG();
+}
+// ---- the stage list (2026-12-02, まいにち数独's コレクション): one panel with the overall bar, the five groups (by rule) with their
+// progress, and a card per LEVEL with its own bar. Phones: two columns, and a row of group chips fixed above the tab bar shows one group.
+const GROUPS = [['p', '#7fd6a0'], ['o', '#6fb4ff'], ['d', '#b79cff'], ['c', '#ff9a6b'], ['x', '#f1c75b']];
+const grpOf = L => { const r = L.r || 'p'; return r.length > 1 ? 'x' : r; };
+const grpName = g => t(g === 'p' ? 'g.p' : g === 'x' ? 'g.x' : 'rule.' + g);
+function grpList() {
+  return GROUPS.map(([g, col]) => { const ls = STAGES.levels.map((L, l) => l).filter(l => grpOf(STAGES.levels[l]) === g);
+    return { g, col, ls, n: ls.reduce((a, l) => a + clearedIn(l), 0), L: ls.reduce((a, l) => a + STAGES.levels[l].s.length, 0), open: ls.some(levelOpen) }; }).filter(x => x.ls.length);
+}
+function lvCard(l) {
+  const L = STAGES.levels[l], open = levelOpen(l), c = clearedIn(l), s = starsIn(l), n = L.s.length, pct = c / n;
+  const ic = [...(L.r || 'p')].filter(x => RULE_IC[x]).map(x => `<i class="ric r${x}" title="${esc(t('rule.' + x))}">${RULE_IC[x]}</i>`).join('');
+  return `<button class="lv${open ? '' : ' lock'}${c === n ? ' full' : ''}" data-l="${l}" style="--i:${l}" ${open ? '' : 'aria-disabled="true"'}>
+      <span class="lvart"><canvas class="lvcv"></canvas>${open ? `<svg class="lvring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5"/><circle class="v" cx="18" cy="18" r="15.5" style="stroke-dasharray:${(pct * 97.4).toFixed(1)} 97.4"/></svg>` : ''}</span>
+      <span class="lvtx"><span class="lvno">LEVEL ${l + 1}</span><b class="lvnm">${esc(t('lv.' + (l + 1)))}</b><span class="lvr">${ic}${open && c ? `<span class="lvst">★ ${s}<small>/${n * 3}</small></span>` : ''}</span>
+        <span class="lvpg"><span class="lvpb"><i style="width:${(pct * 100).toFixed(1)}%"></i></span><small class="num">${c}/${n}</small></span></span>
+      ${open ? '' : '<span class="lk"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>'}</button>`;
 }
 function renderLevels() {
-  const g = $('#lvGrid'); g.innerHTML = STAGES.levels.map((L, l) => {
-    const open = levelOpen(l), c = clearedIn(l), s = starsIn(l), n = L.s.length, pct = c / n;
-    const ic = [...(L.r || 'p')].filter(x => RULE_IC[x]).map(x => `<i class="ric r${x}" title="${esc(t('rule.' + x))}">${RULE_IC[x]}</i>`).join('');
-    return `<button class="lv${open ? '' : ' lock'}${c === n ? ' full' : ''}" data-l="${l}" style="--i:${l}" ${open ? '' : 'aria-disabled="true"'}>
-      <span class="lvart"><canvas class="lvcv"></canvas>${open ? `<svg class="lvring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5"/><circle class="v" cx="18" cy="18" r="15.5" style="stroke-dasharray:${(pct * 97.4).toFixed(1)} 97.4"/></svg>` : ''}</span>
-      <span class="lvtx"><span class="lvno">LEVEL ${l + 1}</span><b class="lvnm">${esc(t('lv.' + (l + 1)))}</b><span class="lvr">${ic}${open && c ? `<span class="lvst">★ ${s}<small>/${n * 3}</small></span>` : ''}</span></span>
-      ${open ? '' : '<span class="lk"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>'}</button>`;
-  }).join('');
+  const g = $('#lvGrid'), gs = grpList(), all = nStages(), done = Object.keys(DB.st).length;
+  g.innerHTML = `<div class="sth"><h2>${esc(t('h.levels'))}</h2><small>${esc(t('h.stcount', { l: STAGES.levels.length, n: STAGES.levels[0].s.length }))}</small></div>
+    <div class="stbar"><span class="lvpb"><i style="width:${(done / all * 100).toFixed(1)}%"></i></span><b class="num">${done} / ${all}</b></div>
+    <div class="stjump">${gs.map(x => `<button type="button" data-j="${x.g}" style="--tc:${x.col}" class="${x.n >= x.L ? 'done' : ''}${x.open ? '' : ' lkd'}"><b>${esc(grpName(x.g))}</b><small class="num">${x.n}/${x.L}</small></button>`).join('')}</div>
+    ${gs.map(x => `<section class="stg" data-sg="${x.g}" style="--tc:${x.col}"><div class="stgh"><b>${esc(grpName(x.g))}</b><span>${esc(t(x.g === 'p' || x.g === 'x' ? 'g.' + x.g + '.s' : 'rule.' + x.g + '.s'))}</span><small class="num">${x.n}/${x.L}</small></div>
+      <div class="lvgrid">${x.ls.map(lvCard).join('')}</div></section>`).join('')}`;
   $$('#lvGrid .lv').forEach(b => { b.onclick = () => { const l = +b.dataset.l; if (!levelOpen(l)) { toastHome(t('h.locked', { n: l })); return; } openLevel(l); }; });
+  $$('#lvGrid .stjump button').forEach(b => { b.onclick = () => { const e = $(`#lvGrid .stg[data-sg="${b.dataset.j}"]`); if (e) e.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }; });
   requestAnimationFrame(() => $$('#lvGrid .lv').forEach(b => { const l = +b.dataset.l, L = STAGES.levels[l]; const hand = L.s.filter(J => J.t), pick = hand.length ? hand.reduce((a, b2) => (b2.e.length > a.e.length ? b2 : a)) : L.s[L.s.length - 1]; HB.thumb(b.querySelector('canvas'), HE.parse(pick), DB.theme, { ink: clearedIn(l) / L.s.length, lw: .05, pal: HB.palOfStage(gIdx(l, L.s.indexOf(pick))) }); }));
+  renderSG();
 }
+// phones: the group chips above the tab bar (まいにち数独's row); the choice is kept in the save (DB.sg)
+function renderSG() {
+  let bar = $('#sgBar'); if (!bar) { document.body.insertAdjacentHTML('beforeend', '<nav class="sgbar" id="sgBar" hidden></nav>'); bar = $('#sgBar'); }
+  const on = narrowHome() && curTab === 'stages' && document.body.dataset.screen === 'home' && STAGES;
+  document.body.classList.toggle('has-sg', !!on); bar.hidden = !on;
+  const hw = $('.hwrap'); if (!on) { if (hw) delete hw.dataset.sg; return; }
+  const gs = grpList(); let sel = DB.sg;
+  if (!gs.some(x => x.g === sel)) sel = (gs.find(x => x.open && x.n < x.L) || gs[0]).g;
+  if (hw) hw.dataset.sg = sel;
+  bar.innerHTML = gs.map(x => `<button type="button" data-sg="${x.g}" style="--tc:${x.col}" class="${x.g === sel ? 'on' : ''}${x.n >= x.L ? ' done' : ''}${x.open ? '' : ' lkd'}" aria-pressed="${x.g === sel}"><b>${esc(grpName(x.g))}</b><small class="num">${x.n}/${x.L}</small></button>`).join('');
+  const cur = bar.querySelector('.on'); if (cur) bar.scrollLeft = Math.max(0, cur.offsetLeft - (bar.clientWidth - cur.offsetWidth) / 2);
+  bar.querySelectorAll('button').forEach(b => { b.onclick = () => { if (b.dataset.sg === sel) return; DB.sg = b.dataset.sg; save(); renderSG(); window.scrollTo(0, 0); }; });
+}
+addEventListener('resize', () => { if (STAGES) renderSG(); });
 let htT = 0;
 function toastHome(s) { const e = $('#homeToast'); e.textContent = s; e.classList.add('on'); clearTimeout(htT); htT = setTimeout(() => e.classList.remove('on'), 2200); }
 const ymd = d => { const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
@@ -396,7 +433,10 @@ function monthCal() {
   for (let i = 0; i < lead; i++) h += '<span class="dd blank"></span>';
   for (let d = 1; d <= days; d++) { const k = ymd(new Date(y, m, d)), r = DD.days[k] || {}, n = Object.keys(r).length, fut = new Date(y, m, d) > now;
     h += `<span class="dd${k === today() ? ' td' : ''}${fut ? ' fut' : ''}${n === 3 ? ' all' : ''}"><em>${d}</em><span class="ddots">${['e', 'm', 'h'].map(x => `<i class="${r[x] ? 'on' : ''}"></i>`).join('')}</span></span>`; }
-  return h + `</div><p class="mnote">${esc(t('cal.note'))}</p>`;
+  // この月の実績 (まいにち数独's row): 3 days / 7 days / the whole month in a row; the colour = the level kept up (bronze かんたん · silver ふつう · gold むずかしい)
+  const mm = M && M.monthMedals ? M.monthMedals(ymd(first).slice(0, 7)) : null;
+  const med = mm ? `<div class="mmed"><b>${esc(t('m.title'))}</b><div>${[['3', '3'], ['7', '7'], ['all', String(days)]].map(([k, n]) => `<span class="mm${mm[k] ? ' on t' + mm[k] : ''}" title="${esc(t('m.' + k))}"><i>${n}</i><small>${esc(t('m.' + k + 's'))}</small></span>`).join('')}</div></div>` : '';
+  return h + `</div>${med}<p class="mnote">${esc(t('cal.note'))}</p>`;
 }
 function renderDailyTab() {
   const d = today(), r0 = DD.days[d] || {}, tiers = ['e', 'm', 'h'];
@@ -408,12 +448,11 @@ function renderDailyTab() {
       <div class="dcards">${tiers.map((k, i) => { const r = r0[k]; return `<button class="dcard${r ? ' ok' : ''} t${i}" data-k="${k}" style="--i:${i}"><span class="dart"><canvas></canvas>${r ? '<span class="dchk">✓</span>' : ''}</span>
         <span class="dlab">${esc(t('d.' + k))}</span><span class="ddots">${[0, 1, 2].map(j => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</span><span class="dval">${r ? fmt(r.t) : esc(t('d.none'))}</span></button>`; }).join('')}</div>
       <div class="drules" id="dRules"></div>
-      <div class="dsec"><div class="dsech"><h4><svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3v1a4 4 0 0 0 4 4M19 5h2v1a4 4 0 0 1-4 4M10 13h4v3h-4zM8 20h8"/></svg>${esc(t('d.todayRank'))}</h4><span class="segs" id="dRkT">${tiers.map((k, i) => `<button type="button" data-k="${k}" class="${i === 0 ? 'on' : ''}">${esc(t('d.' + k))}</button>`).join('')}</span></div><div id="dRk" class="drk"></div></div>
+    </div><div class="card dcalc" id="dCal">${monthCal()}</div></div>
+    <div class="card dlow"><div class="dsec"><div class="dsech"><h4><svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3v1a4 4 0 0 0 4 4M19 5h2v1a4 4 0 0 1-4 4M10 13h4v3h-4zM8 20h8"/></svg>${esc(t('d.todayRank'))}</h4><span class="segs" id="dRkT">${tiers.map((k, i) => `<button type="button" data-k="${k}" class="${i === 0 ? 'on' : ''}">${esc(t('d.' + k))}</button>`).join('')}</span></div><div id="dRk" class="drk"></div></div>
       <div class="dsec"><div class="dsech"><h4><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M8.5 13 7 21l5-3 5 3-1.5-8"/></svg>${esc(t('a.soon'))}</h4></div>${soonHtml(3)}</div>
-      <div class="dfoot"><button class="btn ghost sm" id="dAch" type="button">${esc(t('a.title'))}</button><button class="btn ghost sm" id="dRank" type="button">${esc(t('rk.title'))}</button><button class="btn ghost sm" id="dHelp" type="button">${esc(t('h.rules'))}</button></div>
-    </div><div class="card dcalc" id="dCal">${monthCal()}</div></div>`;
+    </div>`;
   $$('#dailyP .dcard').forEach(b => { b.onclick = () => playDaily(b.dataset.k); });
-  $('#dRank').onclick = () => openRank('e'); $('#dAch').onclick = () => openAch(); $('#dHelp').onclick = () => openRules(0);
   $$('#dRkT button').forEach(b => { b.onclick = () => { $$('#dRkT button').forEach(x => x.classList.toggle('on', x === b)); miniRank(b.dataset.k); }; });
   const wireCal = () => { const p = $('#calPrev'), n = $('#calNext'); if (p) p.onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); $('#dCal').innerHTML = monthCal(); wireCal(); }; if (n) n.onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); $('#dCal').innerHTML = monthCal(); wireCal(); }; };
   wireCal(); miniRank('e');
@@ -448,7 +487,7 @@ function renderRecords() {
 let demoB = null, demoRun = 0, demoLoops = 0;
 function startDemo(J, scene) {
   const cv = $('#heroDemo'); if (!cv) return;
-  if (!demoB) demoB = HB.create(cv, { mini: true, theme: DB.theme, sound: null, haptics: () => false, onDone: () => { const id = demoRun; setTimeout(() => { if (id !== demoRun) return; demoB.reset(); setTimeout(() => { if (id === demoRun) demoLoop(id); }, 900); }, 1500); } });
+  if (!demoB) demoB = HB.create(cv, { mini: true, topGap: () => { const g = $('#heroTag'); return g && g.textContent ? g.offsetTop + g.offsetHeight + 14 : 0; }, theme: DB.theme, sound: null, haptics: () => false, onDone: () => { const id = demoRun; setTimeout(() => { if (id !== demoRun) return; demoB.reset(); setTimeout(() => { if (id === demoRun) demoLoop(id); }, 900); }, 1500); } });
   demoB.setTheme(scene || 'leaf'); const hd = cv.closest('.hdemo'); if (hd) hd.style.setProperty('--hfb', HB.SCENES[scene || 'leaf'].bg);
   const id = ++demoRun; demoLoops = 0;
   requestAnimationFrame(() => { demoB.load(HE.parse(J)); setTimeout(() => { if (id === demoRun) demoLoop(id); }, 700); });
@@ -910,13 +949,42 @@ function openSettings() {
     <div class="srow"><span>${esc(t('s.auto'))}</span>${sw('auto', DB.auto)}</div>
     <div class="srow"><span>${esc(t('s.name'))}</span><input id="sName" maxlength="12" value="${esc(DB.name)}" placeholder="${esc(t('s.nameph'))}"></div>
     <button type="button" class="srow lrow" id="sLang" aria-haspopup="dialog"><span>${esc(t('s.lang'))}</span><span class="lval"><b lang="${LANG}">${LNAME[LANG]}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
+    ${syncBox()}
     <div class="mact"><button class="btn go" id="sClose">${esc(t('close'))}</button></div>`, 'set');
+  wireSync();
   if ($('#sSkin')) $('#sSkin').onclick = () => M.openSkinPicker();
   $$('.sw').forEach(b => { b.onclick = () => { const k = b.dataset.k; DB[k] = k === 'hq' ? !hqOn() : !DB[k]; save(); if (k === 'hq' && board) board.resize(); b.classList.toggle('on', DB[k]); b.setAttribute('aria-checked', DB[k]); if (k === 'snd') { SND.on = DB.snd; try { localStorage.setItem('atlas-sfx', DB.snd ? '1' : '0'); } catch (e) {} } if (k === 'vib' && DB.vib && navigator.vibrate) navigator.vibrate(12); }; });
   $('#sLang').onclick = () => langPick(l => { LANG = l; try { localStorage.setItem('aicoding-lang', LANG); } catch (e) {} applyLang(); openSettings(); if (document.body.dataset.screen === 'home') renderHome(); else if (document.body.dataset.screen === 'level') { if (typeof curLevel === 'string') openVSet(curLevel.slice(2)); else openLevel(curLevel); } });
   const nm = $('#sName'); nm.onchange = () => { DB.name = nm.value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); save(); pushStars(); };
   $('#sClose').onclick = () => { nm.onchange(); closeModal(); };
 }
+
+// ---- Google連携 (2026-12-02, like まいにち数独): the shared Atlas account (shared/atlas-account.js) keeps this game's saves, the
+// characters and the coins in the cloud; one sign-in covers every game (and signs the rankings' Firebase in with the same Google user)
+const GLOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.4-1 7.2-2.7l-3.5-2.7c-1 .7-2.2 1-3.7 1-2.9 0-5.3-1.9-6.2-4.5H2.2v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.2a11 11 0 0 0 0 9.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3 .6 4.2 1.6l3.1-3.1A11 11 0 0 0 2.2 7.1l3.6 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg>';
+function syncBox() {
+  const A = window.AtlasAccount; if (!A) return '';
+  const st = A.state(); if (!st.available) return '';
+  const u = st.user;
+  return `<div class="ssync" id="sSync"><b>${esc(t('sync.title'))}</b><p>${esc(u ? t('sync.on', { e: u.email || u.name }) : t('gs.desc'))}</p>
+    ${u ? `<div class="sbtns"><button type="button" class="btn ghost sm" id="syNow"${st.syncing ? ' disabled' : ''}>${esc(t('sync.now'))}</button><button type="button" class="btn ghost sm" id="syOut">${esc(t('sync.logout'))}</button></div>`
+      : `<button type="button" class="btn gsign" id="syIn">${GLOGO}<span>${esc(t('sync.google'))}</span></button>`}</div>`;
+}
+function wireSync() {
+  const A = window.AtlasAccount; if (!A) return;
+  const a = $('#syIn'); if (a) a.onclick = async () => { a.disabled = true; await A.signIn(); const st = A.state(); if (st.user) { syncedReload(); pushStars(); toastHome(t('sync.done')); } else if (st.err) toastHome(t('sync.err')); redrawSync(); };
+  const b = $('#syNow'); if (b) b.onclick = async () => { b.disabled = true; await A.sync(); toastHome(t(A.state().err ? 'sync.err' : 'sync.done')); redrawSync(); };
+  const c = $('#syOut'); if (c) c.onclick = async () => { if (!confirm(t('sync.logout.q'))) return; await A.sync(); await A.signOut(); toastHome(t('sync.out')); redrawSync(); };
+}
+function redrawSync() { const e = $('#sSync'); if (e) { e.outerHTML = syncBox(); wireSync(); } }
+// the account wrote newer saves (another device): read them again, unless a stage is being played (then the next visit does)
+function syncedReload() {
+  if (document.body.dataset.screen === 'play') return;
+  try { DB = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); DD = JSON.parse(localStorage.getItem(DKEY) || '{}') || {}; } catch (e) { return; }
+  if (STAGES && document.body.dataset.screen === 'home') renderHome();
+}
+addEventListener('atlas-synced', syncedReload);
+(function hookAcc(n) { if (window.AtlasAccount && AtlasAccount.on) { AtlasAccount.on(() => redrawSync()); return; } if (n < 40) setTimeout(() => hookAcc(n + 1), 250); })(0);
 
 // ---------------------------------------------------------------- rankings (shared まいにち数独 Firebase, hito/)
 const ON = window.HitoOnline;
@@ -964,7 +1032,6 @@ function wire() {
   [['btnHelp', 'help'], ['btnSet', 'gear'], ['homeLink', 'home'], ['lvBack', 'back'], ['pBack', 'back'], ['cUndo', 'undo'], ['cReset', 'reset'], ['cHint', 'hint'], ['pPause', 'pause'], ['btnRank', 'rank']].forEach(([id, k]) => { const e = document.getElementById(id); if (e) e.insertAdjacentHTML('afterbegin', IC[k]); });
   $('#btnHelp').onclick = () => openRules(0);
   $('#btnSet').onclick = openSettings;
-  $('#btnRank').onclick = () => openRank('e');
   $$('#tabs button').forEach(b => { b.onclick = () => { if (document.body.dataset.screen !== 'home') { setTab(b.dataset.t, true); renderHome(); show('home'); } setTab(b.dataset.t); }; });
   // every button answers the finger: a soft tick and (where the phone can) a tiny tap
   document.addEventListener('pointerdown', e => { const b = e.target.closest('button, a.ib'); if (!b || b.disabled || b.id === 'board') return; SND.tap(); if (DB.vib && navigator.vibrate) try { navigator.vibrate(4); } catch (er) {} }, { passive: true });
