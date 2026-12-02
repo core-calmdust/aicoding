@@ -43,19 +43,64 @@ const CH = {
 };
 THEMES.forEach(t => { t.ch = CH[t.k].v; t.chord = CH[t.k].n; });
 let TH = THEMES[0];
+/* the patterns (2026-12-02 ユーザー「サウンドのパターンをすごく多くして欲しい。現在の延長線上の感じで」): on top of the stage's theme
+   (key, scale, its own chord), each stage picks — from its number, so neighbouring stages differ and a stage always sounds the same —
+   an instrument (the mallet's grain), a figure (how the lines' notes are played) and the clear's chord from a bank that fits the
+   theme's scale. 10 themes × 9 instruments × 8 figures × 7–8 chords: over 5,000 combinations. Everything stays as before: the same
+   pentatonic scales (no note that can clash), whole-number harmonics only, the climb to the top note on the last line, jazzy chords
+   in open voicings. Stage 1 (seed 0) and the rules tour (no seed) keep the theme's own sound.
+   An instrument: h2 / h2g — the second harmonic's wave and level; br — the 4th harmonic (the strike); h3 — a 3rd harmonic (whole
+   number, for the plucked and bell-like ones); atk — the attack; dec / lp — the lines' ring and brightness (× the stroke's own);
+   oct — an octave up for the lines in the lower keys (music box, celesta); trem — a vibraphone's slow tremolo (Hz); room — × the
+   reverb; db — a trim that evens the loudness (measured with tools/sound.html, the RMS of the 12-line stroke). */
+const INST = [
+  { k: 'kalimba' },
+  { k: 'marimba',   h2: 'sine',     h2g: .03, br: .16, atk: .004, dec: .7,  lp: .8,  db: 1.4 },
+  { k: 'musicbox',  h2: 'sine',     h2g: .02, br: .05, h3: .04, atk: .003, dec: 1.1, lp: 1.1, oct: 1, db: -1.2 },
+  { k: 'celesta',   h2: 'sine',     h2g: .05, br: .03, h3: .02, atk: .004, dec: 1.3, lp: 1,   oct: 1, db: -1.8 },
+  { k: 'vibes',     h2: 'sine',     h2g: .02, br: .04, atk: .008, dec: 1.5, lp: .9, trem: 5.5, room: 1.2, db: -0.6 },
+  { k: 'glass',     h2: 'sine',     h2g: .08, br: .0005, atk: .035, dec: 1.4, lp: .7, room: 1.35, db: -1.5 },
+  { k: 'pluck',     h2: 'triangle', h2g: .12, br: .08, h3: .05, atk: .002, dec: .55, lp: 1.2, room: .8, db: 2.4 },
+  { k: 'handbell',  h2: 'sine',     h2g: .03, br: .06, h3: .06, atk: .003, dec: 1.6, lp: 1,  room: 1.25, db: -1.9 },
+  { k: 'softkeys',  h2: 'triangle', h2g: .09, br: .04, h3: .03, atk: .006, dec: .9,  lp: .85, db: 0.4 },
+];
+// the figures: 0 climb (each line the next step up) · 1 wave (a step above, then below, the climb) · 2 grace (a quick lower note
+// before each) · 3 echo (a soft octave-up repeat) · 4 twin (a soft note two steps below, together) · 5 leap (every other line an
+// octave down) · 6 sparkle (a high ping on every third line) · 7 bass (a soft low root on every fourth line). The last line is always
+// the top note.
+const FIGS = ['climb', 'wave', 'grace', 'echo', 'twin', 'leap', 'sparkle', 'bass'];
+// the clear's chord bank for each scale (semitones above the bass; open voicings: only the root and the fifth below the octave)
+const BANK = {
+  maj: [{ n: 'maj9', v: [0, 7, 16, 23, 26] }, { n: '6/9', v: [0, 7, 16, 21, 26] }, { n: 'maj13', v: [0, 7, 16, 23, 26, 33] }, { n: 'maj7(♯11)', v: [0, 7, 16, 23, 30] },
+    { n: 'add9', v: [0, 7, 16, 19, 26] }, { n: 'maj9(♯11)', v: [0, 7, 16, 23, 26, 30] }, { n: 'maj7', v: [0, 7, 16, 23, 31] }, { n: '6/9(♯11)', v: [0, 7, 16, 21, 26, 30] }],
+  min: [{ n: '9sus4', v: [0, 7, 17, 22, 26] }, { n: '7sus4', v: [0, 7, 12, 17, 22] }, { n: '13sus4', v: [0, 7, 17, 22, 26, 33] }, { n: 'm11', v: [0, 7, 15, 17, 22, 26] },
+    { n: 'm7(11)', v: [0, 7, 15, 22, 29] }, { n: 'm9', v: [0, 7, 15, 22, 26] }, { n: 'm6/9', v: [0, 7, 15, 21, 26] }],
+  mixo: [{ n: '13', v: [0, 7, 16, 22, 26, 33] }, { n: '9', v: [0, 7, 16, 22, 26] }, { n: '7sus4', v: [0, 7, 12, 17, 22] }, { n: '13sus4', v: [0, 7, 17, 22, 26, 33] },
+    { n: '9sus4', v: [0, 7, 17, 22, 26] }, { n: '7(13)', v: [0, 7, 16, 22, 33] }, { n: '6/9', v: [0, 7, 16, 21, 26] }],
+};
+let IN = INST[0], FIG = 0, CHD = { n: TH.chord, v: TH.ch };
+// the bank for the current theme: its own chord first, then the others of its scale
+function bankOf() { const fam = TH.sc === MIN ? 'min' : TH.sc === MIXO ? 'mixo' : 'maj'; return [{ n: TH.chord, v: TH.ch }].concat(BANK[fam].filter(c => c.n !== TH.chord)); }
+function pick(seed) {
+  const B = bankOf();
+  if (seed && typeof seed === 'object') { IN = INST[seed.inst || 0] || INST[0]; FIG = (seed.fig || 0) % FIGS.length; CHD = B[(seed.chord || 0) % B.length]; return; }   // tools/sound.html
+  if (seed == null || !isFinite(seed)) { IN = INST[0]; FIG = 0; CHD = B[0]; return; }
+  const s = Math.abs(Math.floor(seed));
+  IN = INST[(s * 4 + Math.floor(s / 9)) % INST.length]; FIG = (s * 3 + Math.floor(s / 8)) % FIGS.length; CHD = B[(s * 5 + Math.floor(s / 7)) % B.length];
+}
 const bassOf = () => 48 + TH.root % 12;
 // the clear's chord as an arpeggio (2026-12-02 ユーザー「最後の和音の鳴らし方をもう少しアルペジオっぽく」): every note of the voicing,
 // from the bass up, 70–110 ms apart (the whole run 0.4–0.6 s), a touch of swing (±8 ms) and of touch (±1 dB), each note held
 // under the next like a pedalled harp, so they all die away together 0.9 s after the top note.
 // arpTimes(): the offsets (s) of the notes — board.js steps the clear's colours on them.
 const SWING = [0, .006, -.004, .007, -.005, .003, -.006], TOUCH = [0, -.8, .5, -.4, .7, -.6, .3];
-function arpTimes() { const n = TH.ch.length, d = Math.min(.11, Math.max(.07, .5 / Math.max(1, n - 1))); return TH.ch.map((_, i) => Math.max(0, i * d + (i && i < n - 1 ? SWING[i % SWING.length] : 0))); }
+function arpTimes() { const n = CHD.v.length, d = Math.min(.11, Math.max(.07, .5 / Math.max(1, n - 1))); return CHD.v.map((_, i) => Math.max(0, i * d + (i && i < n - 1 ? SWING[i % SWING.length] : 0))); }
 function chord(t, o = {}) {
-  const b = bassOf(), T = arpTimes(), top = T[T.length - 1], up = TH.ch.filter(iv => iv >= 12).length, g = (o.gain || 0.16) * Math.pow(10, (TH.ct || 0) / 20) * Math.sqrt(4 / up);
-  TH.ch.forEach((iv, i) => { const low = iv < 12, v = Math.pow(10, TOUCH[i % TOUCH.length] / 20);
+  const b = bassOf(), T = arpTimes(), top = T[T.length - 1], up = CHD.v.filter(iv => iv >= 12).length, g = (o.gain || 0.16) * Math.pow(10, (TH.ct || 0) / 20) * Math.sqrt(4 / up);
+  CHD.v.forEach((iv, i) => { const low = iv < 12, v = Math.pow(10, TOUCH[i % TOUCH.length] / 20);
     // held until the top note has rung 0.9 s (the low notes a little longer, so the bass doesn't drop out first)
-    mallet(midi(b + iv), t + T[i], low ? { gain: 0.085 * v, decay: top - T[i] + 1.0, lp: 2000, bright: 0, raw: true } : { gain: g * v, decay: top - T[i] + 0.9, lp: 3600, bright: 0.025, raw: true }); });
-  return TH.ch.map(iv => b + iv);
+    mallet(midi(b + iv), t + T[i], low ? { gain: 0.085 * v, decay: top - T[i] + 1.0, lp: 2000, bright: 0, raw: true, inst: true } : { gain: g * v, decay: top - T[i] + 0.9, lp: 3600, bright: 0.025, raw: true, inst: true }); });
+  return CHD.v.map(iv => b + iv);
 }
 // loudness: about −1 dB for every 3 semitones above C5, +1 dB below
 const lvl = () => Math.pow(10, (-(TH.root - 72) / 3 + (TH.trim || 0)) / 20);   // trim: measured with tools/sound.html (RMS of the 12-line stroke)
@@ -110,20 +155,29 @@ function hush(sec) { if (!bus) return; const b = bus, t = ctx.currentTime; b.gai
 function unlock() { if (ctx && away && on && !document.hidden) { away = false; rebuild(); return; } if (ctx && (stale || ctx.state !== 'running') && on) { revive(true); return; } const c = init(); if (c && c.state !== 'running' && !document.hidden) c.resume(); }
 const midi = m => 440 * Math.pow(2, (m - 69) / 12);
 // one mallet strike
+// o.inst: the stage's instrument sets the grain (the harmonics, the attack, a tremolo, its loudness trim)
 function mallet(f, t, o = {}) {
-  const g = ctx.createGain(), dry = (o.gain != null ? o.gain : 0.32) * (o.raw ? 1 : lvl()), dec = o.decay || 0.9;
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(dry, t + (o.atk || TH.atk || 0.006)); g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+  const I = o.inst ? IN : INST[0], g = ctx.createGain(), dry = (o.gain != null ? o.gain : 0.32) * (o.raw ? 1 : lvl()) * Math.pow(10, (I.db || 0) / 20), dec = o.decay || 0.9;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(dry, t + (o.atk || I.atk || TH.atk || 0.006)); g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
   const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = o.lp || 5200; lp.Q.value = 0.4;
   const o1 = ctx.createOscillator(); o1.type = 'sine'; o1.frequency.setValueAtTime(f, t);
   if (o.bend) o1.frequency.exponentialRampToValueAtTime(f * o.bend, t + dec * 0.7);
   // the bright partial, gone fast (slightly inharmonic like a real bar; o.pure leaves it out — only whole-number harmonics)
   const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.setValueAtTime(f * 4, t);   // (2026-12-02: always whole-number — no metallic, out-of-tune ring)
-  const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.0001, t); g2.gain.exponentialRampToValueAtTime(Math.max(0.0002, o.bright != null ? o.bright : TH.br), t + 0.003); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
-  const o3 = ctx.createOscillator(); o3.type = TH.h2; o3.frequency.setValueAtTime(f * 2, t);
-  const g3 = ctx.createGain(); g3.gain.setValueAtTime(0.0001, t); g3.gain.exponentialRampToValueAtTime(TH.h2g, t + 0.01); g3.gain.exponentialRampToValueAtTime(0.0001, t + dec * 0.45);
-  o1.connect(g); o2.connect(g2); g2.connect(g); o3.connect(g3); g3.connect(g); g.connect(lp); lp.connect(o.dry ? out : bus);
-  [o1, o2, o3].forEach(x => { x.start(t); x.stop(t + dec + 0.05); });
+  const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.0001, t); g2.gain.exponentialRampToValueAtTime(Math.max(0.0002, o.bright != null ? o.bright : brOf(I)), t + 0.003); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+  const o3 = ctx.createOscillator(); o3.type = I.h2 || TH.h2; o3.frequency.setValueAtTime(f * 2, t);
+  const g3 = ctx.createGain(); g3.gain.setValueAtTime(0.0001, t); g3.gain.exponentialRampToValueAtTime(I.h2g != null ? I.h2g : TH.h2g, t + 0.01); g3.gain.exponentialRampToValueAtTime(0.0001, t + dec * 0.45);
+  o1.connect(g); o2.connect(g2); g2.connect(g); o3.connect(g3); g3.connect(g);
+  const osc = [o1, o2, o3];
+  // the 3rd harmonic (plucked and bell-like grains): whole-number, gone in a third of the ring
+  if (I.h3 && f * 3 < 12000) { const o4 = ctx.createOscillator(); o4.type = 'sine'; o4.frequency.setValueAtTime(f * 3, t); const g4 = ctx.createGain(); g4.gain.setValueAtTime(0.0001, t); g4.gain.exponentialRampToValueAtTime(I.h3, t + 0.005); g4.gain.exponentialRampToValueAtTime(0.0001, t + dec * 0.33); o4.connect(g4); g4.connect(g); osc.push(o4); }
+  let end = g;
+  // the vibraphone's tremolo: the level swings ±18 % at a slow rate
+  if (I.trem) { const tg = ctx.createGain(); tg.gain.value = 0.82; const lf = ctx.createOscillator(); lf.frequency.value = I.trem; const lg = ctx.createGain(); lg.gain.value = 0.18; lf.connect(lg); lg.connect(tg.gain); g.connect(tg); end = tg; osc.push(lf); }
+  end.connect(lp); lp.connect(o.dry ? out : bus);
+  osc.forEach(x => { x.start(t); x.stop(t + dec + 0.05); });
 }
+const brOf = I => (I.br != null ? I.br : TH.br);
 // the soft touch of the pen: a short band of noise
 function touch(t, f = 2600, gain = 0.05) {
   const n = Math.floor(ctx.sampleRate * 0.04), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
@@ -132,40 +186,64 @@ function touch(t, f = 2600, gain = 0.05) {
   const g = ctx.createGain(); g.gain.value = gain; s.connect(bp); bp.connect(g); g.connect(out); s.start(t);
 }
 // the note for the k-th line of n (0-based): up the pentatonic over about two octaves, from C5
-function noteOf(k, n) { const steps = Math.min(12, Math.max(5, n)); const st = n <= 1 ? 0 : Math.round(k / (n - 1) * (steps - 1)); return TH.root + TH.sc[st % 5] + 12 * Math.floor(st / 5); }
+function stepOf(k, n) { const steps = Math.min(12, Math.max(5, n)); return n <= 1 ? 0 : Math.round(k / (n - 1) * (steps - 1)); }
+const noteAt = st => TH.root + TH.sc[st % 5] + 12 * Math.floor(st / 5);
+function noteOf(k, n) { return noteAt(stepOf(k, n)); }
+// the music box and the celesta play the lines an octave up in the lower keys (C5 and below stays where it is)
+const octUp = () => (IN.oct && TH.root <= 65 ? 12 : 0);
+const HI = 100;   // the highest note a figure adds (E7)
+/* the k-th line of n at time t, with the stage's instrument and figure (line() and tools/sound.html) */
+function strike(k, n, t) {
+  const p = n <= 1 ? 1 : k / (n - 1), last = k >= n - 1, st = stepOf(k, n), o = octUp(), I = IN, F = FIG;
+  let m = noteAt(st) + o, low = p > 0.5;
+  if (F === 1 && k > 0 && !last) m = noteAt(Math.max(0, st + (k % 2 ? 1 : -1))) + o;                        // wave
+  if (F === 5 && k % 2 && !last) { m -= 12; low = false; }                                                    // leap
+  const main = { lp: (3600 + 3800 * p) * (I.lp || 1), bright: brOf(I) * (0.8 + 0.9 * p), decay: (0.8 + 0.4 * p) * (I.dec || 1), inst: true };
+  let at = t;
+  if (F === 2 && st > 0) { mallet(midi(noteAt(st - 1) + o), t, { gain: 0.12, decay: 0.22, lp: 2600, bright: 0.01, inst: true }); at = t + 0.045; }   // grace
+  mallet(midi(m), at, main);
+  if (low) mallet(midi(m - 12), at + 0.012, { gain: 0.12 * (p - 0.5) * 2, decay: 1 + 0.6 * p, lp: 2200, bright: 0.02, inst: true });
+  if (F === 3) { const e = m + 12 <= HI ? m + 12 : m; mallet(midi(e), at + 0.14, { gain: 0.1, decay: 0.5 * (I.dec || 1), lp: 5200, bright: brOf(I) * 0.6, inst: true }); }   // echo
+  if (F === 4 && st >= 2) mallet(midi(noteAt(st - 2) + o), at + 0.006, { gain: 0.13, decay: (0.7 + 0.3 * p) * (I.dec || 1), lp: 3000, bright: 0.02, inst: true });   // twin
+  if (F === 6 && k % 3 === 2) { const s2 = m + 24 <= HI ? m + 24 : m + 12; if (s2 <= HI) mallet(midi(s2), at + 0.03, { gain: 0.055, decay: 0.4, lp: 9000, bright: 0.08, inst: true }); }   // sparkle
+  if (F === 7 && k % 4 === 0) mallet(midi(bassOf() + 12), at, { gain: 0.11, decay: 0.9, lp: 1400, bright: 0, inst: true });   // bass
+  return m;
+}
 // the chime of the z-th turn (1, 2, …): three of the chord's upper voices, an octave up, strummed
-function shiftNotes(z) { const up = TH.ch.filter(iv => iv >= 12), k = Math.min(Math.max(0, (z || 1) - 1), Math.max(0, up.length - 3)); return up.slice(k, k + 3).map(iv => bassOf() + 12 + iv); }
-function shiftAt(z, t) { shiftNotes(z).forEach((m, i) => mallet(midi(m), t + i * 0.045, { gain: 0.085 * Math.pow(10, (TH.ct || 0) / 20), decay: 0.8, bright: 0.08, lp: 6000, raw: true })); }
+function shiftNotes(z) { const up = CHD.v.filter(iv => iv >= 12), k = Math.min(Math.max(0, (z || 1) - 1), Math.max(0, up.length - 3)); return up.slice(k, k + 3).map(iv => bassOf() + 12 + iv); }
+function shiftAt(z, t) { shiftNotes(z).forEach((m, i) => mallet(midi(m), t + i * 0.045, { gain: 0.085 * Math.pow(10, (TH.ct || 0) / 20), decay: 0.8, bright: 0.08, lp: 6000, raw: true, inst: true })); }
 const S = {
   get on() { return on; }, set on(v) { on = !!v; if (ctx) (on ? ctx.resume() : ctx.suspend()); },
   set volume(v) { vol = v; if (out) out.gain.value = v; },
   unlock,
   // for tools/sound.html: render a theme without the speakers (OfflineAudioContext, no room): 'note' — one strike; 'stroke' — the 12
   // notes of a figure in order with their growing brightness; 'clear' — the chord. → Float32Array (mono, 44.1 kHz)
-  async render(k, what) {
-    const keep = [ctx, out, wet, bus, TH], sr = 44100; let notes = null; const off = new OfflineAudioContext(1, sr * (what === 'stroke' ? 4 : 2), sr);
+  async render(k, what, seed) {
+    const keep = [ctx, out, wet, bus, TH, IN, FIG, CHD], sr = 44100; let notes = null; const off = new OfflineAudioContext(1, sr * (what === 'stroke' ? 4 : 2), sr);
     try {
       ctx = off; out = off.createGain(); out.gain.value = 1; out.connect(off.destination); wet = off.createGain(); wet.gain.value = 0; wet.connect(out); newBus();
-      TH = THEMES[k % THEMES.length];
-      if (what === 'note') mallet(midi(TH.root + 12), 0.01, { decay: 0.9 });
-      else if (what === 'stroke') for (let i = 0; i < 12; i++) { const p = i / 11, m = noteOf(i, 12); mallet(midi(m), 0.01 + i * 0.25, { lp: 3600 + 3800 * p, bright: TH.br * (0.8 + 0.9 * p), decay: 0.8 + 0.4 * p }); if (p > .5) mallet(midi(m - 12), 0.022 + i * 0.25, { gain: 0.12 * (p - 0.5) * 2, decay: 1 + 0.6 * p, lp: 2200, bright: 0.02 }); }
+      TH = THEMES[k % THEMES.length]; pick(seed);
+      if (what === 'note') mallet(midi(TH.root + 12), 0.01, { decay: 0.9, inst: true });
+      else if (what === 'stroke') for (let i = 0; i < 12; i++) strike(i, 12, 0.01 + i * 0.25);
       else if (what === 'chime') { notes = shiftNotes(1); shiftAt(1, 0.01); }
       else notes = chord(0.01);
       const buf = await off.startRendering(); return { data: buf.getChannelData(0), f0: midi(TH.root + 12), sr, notes: notes && notes.map(midi) };
-    } finally { [ctx, out, wet, bus, TH] = keep; }
+    } finally { [ctx, out, wet, bus, TH, IN, FIG, CHD] = keep; }
   },
-  themes: THEMES, setTheme(k) { TH = THEMES[(k | 0) % THEMES.length] || THEMES[0]; }, get theme() { return THEMES.indexOf(TH); },
-  start() { if (!on || !init()) return; const t = ctx.currentTime; mallet(midi(TH.root - 5), t, { gain: 0.2, decay: 0.6, bright: 0.06 }); touch(t, 1800, 0.04); },
+  themes: THEMES, insts: INST, figs: FIGS, bank: BANK,
+  // the stage's theme (its colour theme's index) and, from the stage's number, its instrument, figure and chord
+  setTheme(k, seed) { TH = THEMES[(k | 0) % THEMES.length] || THEMES[0]; pick(seed); }, get theme() { return THEMES.indexOf(TH); },
+  get pattern() { return { theme: TH.k, inst: IN.k, fig: FIGS[FIG], chord: CHD.n }; },
+  start() { if (!on || !init()) return; const t = ctx.currentTime; mallet(midi(TH.root - 5), t, { gain: 0.2, decay: 0.6, bright: 0.06, inst: true }); touch(t, 1800, 0.04); },
   // (2026-12-01) the sound follows the ink's journey: as the figure fills, the mallet opens up (brighter, a longer ring, more room)
   // and past half way a soft octave below joins in — the same climb the colour makes
-  line(k, n) { if (!on || !init()) return; const t = ctx.currentTime, m = noteOf(k, n), p = n <= 1 ? 1 : k / (n - 1);
-    wet.gain.setTargetAtTime(0.18 + 0.12 * p, t, 0.08);
-    mallet(midi(m), t, { lp: 3600 + 3800 * p, bright: TH.br * (0.8 + 0.9 * p), decay: 0.8 + 0.4 * p });
-    if (p > 0.5) mallet(midi(m - 12), t + 0.012, { gain: 0.12 * (p - 0.5) * 2, decay: 1 + 0.6 * p, lp: 2200, bright: 0.02 });
+  line(k, n) { if (!on || !init()) return; const t = ctx.currentTime, p = n <= 1 ? 1 : k / (n - 1);
+    wet.gain.setTargetAtTime((0.18 + 0.12 * p) * (IN.room || 1), t, 0.08);
+    const m = strike(k, n, t);
     touch(t, 2400 + (m - 72) * 60, 0.045); },
-  back(k, n) { if (!on || !init()) return; const t = ctx.currentTime, m = noteOf(k, n); wet.gain.setTargetAtTime(0.18 + 0.12 * (n <= 1 ? 0 : k / (n - 1)), t, 0.08); mallet(midi(m - 12), t, { gain: 0.16, decay: 0.32, lp: 1600, bend: 0.94, bright: 0.02 }); },
+  back(k, n) { if (!on || !init()) return; const t = ctx.currentTime, m = noteOf(k, n); wet.gain.setTargetAtTime(0.18 + 0.12 * (n <= 1 ? 0 : k / (n - 1)), t, 0.08); mallet(midi(m - 12 + octUp()), t, { gain: 0.16, decay: 0.32, lp: 1600, bend: 0.94, bright: 0.02, inst: true }); },
   dead() { if (!on || !init()) return; const t = ctx.currentTime; mallet(midi(TH.root - 8 + (TH.minor ? -1 : 0)), t, { gain: 0.15, decay: 0.5, lp: 1800 }); mallet(midi(TH.root - 12), t + 0.16, { gain: 0.15, decay: 0.7, lp: 1500 }); },
-  hint() { if (!on || !init()) return; const t = ctx.currentTime; mallet(midi(TH.root + 12), t, { gain: 0.12, decay: 1.1 }); mallet(midi(TH.root + 19), t + 0.09, { gain: 0.08, decay: 1.2 }); },
+  hint() { if (!on || !init()) return; const t = ctx.currentTime; mallet(midi(TH.root + 12), t, { gain: 0.12, decay: 1.1, inst: true }); mallet(midi(TH.root + 19), t + 0.09, { gain: 0.08, decay: 1.2, inst: true }); },
   // the clear: the stroke's notes fade (0.08 s), then the theme's jazzy chord is strummed — open voicing, whole-number harmonics,
   // a soft low-pass, little room, and it dies away within about 0.9 s
   clear(n) {

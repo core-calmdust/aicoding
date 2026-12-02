@@ -245,7 +245,7 @@ body{--hfb:#0a1712}
 .lpkc{width:min(372px,100%);max-height:calc(100svh - 32px);overflow:auto;overscroll-behavior:contain;background:var(--card);color:var(--text);border-radius:var(--r);box-shadow:var(--sh2),0 0 0 1px var(--line);padding:12px 14px 16px;animation:lpkIn .2s cubic-bezier(.2,.9,.3,1.15)}
 .lpkh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px 10px 6px}
 .lpkh>b{font-size:18px}
-.lpkx{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--text)}
+.lpkx{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 18%,var(--card));color:var(--text);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 60%,transparent)}
 .lpkx:active{transform:scale(.92)}
 .lpkg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .lpkg button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--soft) 55%,var(--card));text-align:start;transition:background .12s,transform .1s}
@@ -525,6 +525,7 @@ body[data-theme=night] .tabs button.on{color:#0d1017}
   .hwrap{padding-bottom:calc(var(--tbH) + 20px)}
   .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0;height:var(--tbH);box-sizing:border-box;gap:2px;justify-content:space-around;border-radius:20px 20px 0 0;padding:6px max(6px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));background:var(--card);box-shadow:0 -4px 18px rgba(20,40,30,.13)}
   body[data-screen=play] .tabs{display:none}
+  .tabs{bottom:var(--vvb,0px)}
   .tabs button{flex:1 1 0;min-width:0;max-width:120px;flex-direction:column;gap:3px;padding:6px 2px;border-radius:14px;font-size:12px;line-height:1.15}
   .tabs button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
   .tabs button svg{display:block;width:22px;height:22px;transition:transform .15s}
@@ -738,7 +739,7 @@ body[data-theme=night] .ccoin>b{color:#ffd36b}body[data-theme=night] .ccoin smal
 .drk li:has(.rav){grid-template-columns:22px 24px 1fr auto}.drk .rav{width:24px;height:24px;border-radius:7px}
 .zrew em .coin{width:14px;height:14px}.zrew span .medal{width:30px;height:30px}.zrew span .medal svg{width:16px;height:16px}
 .gbtn{min-width:0;padding:8px 10px;text-align:center}.gbtn b,.gbtn small{white-space:normal;line-height:1.25}
-.bgscene{position:fixed;inset:0;z-index:0;pointer-events:none;display:none}
+.bgscene{position:fixed;inset:0;bottom:var(--vvb,0px);z-index:0;pointer-events:none;display:none}
 .gatabs{margin:0 auto 10px;max-width:320px}
 .gatabs button{display:flex;align-items:center;justify-content:center;flex-direction:row}
 /* the stage's colour theme (board.js PALETTES): a chip in the board's corner, sliding in with each new stage */
@@ -792,11 +793,15 @@ body[data-theme=night] .ccoin>b{color:#ffd36b}body[data-theme=night] .ccoin smal
 .gcard .try{margin-top:4px;border:0;border-radius:10px;padding:4px 8px;font-size:12px;font-weight:700;background:rgba(91,106,191,.12);color:inherit;cursor:pointer;font-family:inherit}
 /* modal close button (2026-12): sticky in the top corner, 44px target, never over the coin pill */
 .modal .mxbar{position:sticky;top:0;height:0;z-index:6;display:flex;justify-content:flex-end;pointer-events:none}
-.modal .mclose{pointer-events:auto;width:44px;height:44px;margin:-14px -12px 0 0;border:0;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--card) 88%,transparent);color:var(--ink,#333);box-shadow:0 1px 6px rgba(0,0,0,.14);cursor:pointer}
+/* the close button (2026-12-02 ユーザー「右上ばつ印が暗くて見づらいのと、アイコン化してほしい」): a round icon in the skin's colour —
+   a tinted disc with a ring and the × in the text colour, so it reads on light and dark skins alike */
+.modal .mclose{pointer-events:auto;width:44px;height:44px;margin:-14px -12px 0 0;border:0;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 18%,var(--card));color:var(--text);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 60%,transparent),0 2px 10px rgba(0,0,0,.22);cursor:pointer;transition:transform .12s,background .15s}
+.modal .mclose svg,.greveal .grx svg{width:22px;height:22px}
+@media (hover:hover){.modal .mclose:hover{background:color-mix(in srgb,var(--acc) 30%,var(--card))}}
 [dir=rtl] .modal .mclose{margin:-14px 0 0 -12px}
 .modal .mclose:active{transform:scale(.92)}
 #mBody>.ahd,#mBody>h3:first-child{padding-inline-end:40px}
-.greveal .grx{position:fixed;top:max(10px,env(safe-area-inset-top));inset-inline-end:10px;z-index:5;width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;background:rgba(255,255,255,.9);color:#3a3552;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}
+.greveal .grx{position:fixed;top:max(10px,env(safe-area-inset-top));inset-inline-end:10px;z-index:5;width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 18%,var(--card));color:var(--text);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 60%,transparent),0 2px 10px rgba(0,0,0,.3);cursor:pointer}
 .mw{grid-template-columns:minmax(0,1fr)}.mw>.modal{min-width:0}
 @media (max-width:760px){.prof .pact{min-width:0;max-width:100%}}
 html,body{overflow-x:clip}

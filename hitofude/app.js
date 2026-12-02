@@ -115,6 +115,19 @@ const narrowTabs = () => matchMedia('(max-width:760px)').matches;
 function onRealResize(fn) { let w = innerWidth, h = innerHeight; addEventListener('resize', () => { if (innerWidth === w && Math.abs(innerHeight - h) < 160) return; w = innerWidth; h = innerHeight; fn(); }); }
 function moveTabs() { const tb = $('#tabs'); if (!tb) return; if (narrowTabs()) { if (tb.parentNode !== document.body) document.body.append(tb); } else if (tb.parentNode !== $('.hwrap')) $('#prof').after(tb); }
 addEventListener('resize', moveTabs);
+// (2026-12-02 ユーザー「下タブが固定されない事がある」) iPhone Safari can leave its fixed layer short of the screen's bottom (after the
+// keyboard closes, or when its bars change size): the tab bar then floats with the page showing under it. When the visible area
+// reaches below the layout viewport, the bar (and the skin's backdrop) move down by the gap (--vvb); after typing, the page is
+// nudged by a pixel so Safari measures its viewport again. Not while zoomed in or typing (the keyboard moves the view on purpose).
+(function () {
+  const vv = window.visualViewport; if (!vv) return; let last = '';
+  const typing = () => { const a = document.activeElement; return !!a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable); };
+  const fix = () => { const gap = vv.scale > 1.01 || typing() ? 0 : Math.round(vv.offsetTop + vv.height - innerHeight), v = gap > 1 ? -gap + 'px' : '';
+    if (v === last) return; last = v; const de = document.documentElement; v ? de.style.setProperty('--vvb', v) : de.style.removeProperty('--vvb'); };
+  vv.addEventListener('resize', fix); vv.addEventListener('scroll', fix); addEventListener('scroll', fix, { passive: true }); addEventListener('pageshow', fix);
+  addEventListener('focusout', e => { if (!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target && e.target.tagName)) return;
+    [80, 450].forEach(ms => setTimeout(() => { if (typing()) return; const y = scrollY; window.scrollTo(scrollX, y + 1); window.scrollTo(scrollX, y); fix(); }, ms)); });
+})();
 function show(id) { moveTabs(); navNote(id); $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; if (id !== 'play') stopTimer(); window.scrollTo(0, 0); }
 // the page's colours follow the skin worn (2026-12-02 ユーザー「ボタンカラーなどはスキンで変わるように（デフォは今のリーフでもいいけど）」):
 // the bars, the buttons and the soft fills take the hue of the skin's page colour (light skins: the leaf page; dark skins: the night
@@ -561,7 +574,7 @@ function openVSet(k) {
 }
 function playVar(k, s) {
   const S = vSet(k); if (!S) return; const J = S.s[s], P = HE.parse(J);
-  G = { mode: 'var', vk: k, s, pal: HB.palOfStage(1200 + VKEYS.indexOf(k) * 60 + s), scene: HB.sceneOf(1200 + VKEYS.indexOf(k) * 60 + s), par: parOf(J), tl: J.tl ? J.tl * 1000 : 0, P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false };
+  G = { mode: 'var', vk: k, s, snd: 1200 + VKEYS.indexOf(k) * 60 + s, pal: HB.palOfStage(1200 + VKEYS.indexOf(k) * 60 + s), scene: HB.sceneOf(1200 + VKEYS.indexOf(k) * 60 + s), par: parOf(J), tl: J.tl ? J.tl * 1000 : 0, P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false };
   setupPlay(P, [t('v.' + k + '.s'), s + 1, t('v.title'), 'STAGE']);
 }
 // the variant's live line under the bar: ふたふで's stroke count
@@ -608,6 +621,8 @@ function ensureBoard() {
   if (board) return board;
   board = HB.create($('#board'), {
     theme: DB.theme, sound: SND, haptics: () => DB.vib,
+    // the theme label over the board's top-left: its bottom edge + room for a node's glow (the figure stays below it)
+    topGap: () => { const e = $('#pPal'); return e && e.childElementCount && e.offsetHeight ? e.offsetTop + e.offsetHeight + 22 : 0; },
     onStart: () => { if (G && !G.running && !G.done) startTimer(); hideTip(); },
     onMove: (st, ev) => { if (!G) return; if (ev.type === 'stroke') tip(t('v.lift')); if (ev.type === 'lift' || ev.type === 'back' || ev.type === 'reset') vChip(); if (ev.type === 'back' || ev.type === 'reset') { G.undos++; $('#cUndo').classList.remove('pulse'); } if (ev.type === 'line') $('#cUndo').classList.remove('pulse'); if (ev.type === 'miss') tip(t('g.miss')); saveCur(); updCtl(); },
     onDead: () => { if (!G) return; G.dead++; tip(t('g.dead')); $('#cUndo').classList.add('pulse'); },
@@ -654,7 +669,7 @@ function setupPlay(P, head) {
   $('#pRule').innerHTML = r.map(x => `<span class="rtag r${x}">${RULE_IC[x]}${esc(t('rule.' + x + '.s'))}</span>`).join('') + (G.mode === 'var' ? `<span class="rtag rv">${VIC[G.vk]}${esc(t('v.' + G.vk + '.s'))}</span><span class="rtag rv" id="vChip" hidden></span>` : '');
   $('#pRule').hidden = !r.length && G.mode !== 'var';
   const sc = HB.SCENES[G.scene] ? G.scene : 'leaf'; board.setTheme(sc); $('#play').style.setProperty('--hfb', HB.SCENES[sc].bg); document.body.style.setProperty('--hfb', HB.SCENES[sc].bg);
-  G.bp = P; board.setPalette(G.pal); if (SND.setTheme) SND.setTheme(G.pal); showPal(G.pal); requestAnimationFrame(() => { if (G && G.bp === P) { const st = restoreCur(P); board.load(P, st || undefined); startTimer(); } updCtl(); tick(); });
+  G.bp = P; board.setPalette(G.pal); if (SND.setTheme) SND.setTheme(G.pal, G.snd); showPal(G.pal); requestAnimationFrame(() => { if (G && G.bp === P) { const st = restoreCur(P); board.load(P, st || undefined); startTimer(); } updCtl(); tick(); });
   $('#pTime').textContent = G.tl ? fmt(G.tl).replace(/\.\d$/, '') : '0:00'; requestAnimationFrame(vChip);
   $('#cUndo').classList.remove('pulse');
   // a rule seen for the first time: a card that explains it
@@ -664,7 +679,7 @@ function setupPlay(P, head) {
 }
 function play(l, s) {
   const J = STAGES.levels[l].s[s], P = HE.parse(J);
-  G = { mode: 'stage', l, s, pal: HB.palOfStage(gIdx(l, s)), scene: HB.sceneOf(gIdx(l, s)), par: parOf(J), P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false };
+  G = { mode: 'stage', l, s, snd: gIdx(l, s), pal: HB.palOfStage(gIdx(l, s)), scene: HB.sceneOf(gIdx(l, s)), par: parOf(J), P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false };
   DB.last = [l, s]; save();
   setupPlay(P, [l + 1, s + 1]);
   if (J.t) setTimeout(() => tip(t('shape.' + J.t) || '', 1800), 400);
@@ -673,7 +688,7 @@ function playDaily(k) {
   const d = today(), key = d + ':' + k;
   const P = dailyCache[key] || (dailyCache[key] = HE.daily(d, k));
   if (!P) { toastHome('…'); return; }
-  G = { mode: 'daily', tier: k, date: d, pal: HB.palOfDaily(d, k), scene: HB.sceneOf((HB.palOfDaily(d, k) + 'emh'.indexOf(k) * 2) * 10), P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false, pen: 0 };
+  G = { mode: 'daily', tier: k, date: d, snd: [...(d + k)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 100003, 7), pal: HB.palOfDaily(d, k), scene: HB.sceneOf((HB.palOfDaily(d, k) + 'emh'.indexOf(k) * 2) * 10), P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false, pen: 0 };
   setupPlay(HE.parse(HE.pack(P)), [d.slice(5).replace('-', '/'), t('d.' + k), t('d.short'), t('d.tier')]);
 }
 // a stroke left half-way (back to the list or home, a swipe, the browser's back) is kept: coming back to the same puzzle puts the
