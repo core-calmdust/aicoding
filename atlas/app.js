@@ -1681,7 +1681,7 @@
   // kept per kind (s / u), so it goes on where it stopped and a redrawn card starts at the same angle (no jump).
   let rfxIO = null, rfxRaf = 0, rfxLast = 0; const rfxSeen = new Set(), rfxA = { s: 0, u: 0 };
   const rfxK = e => e.classList.contains('u') ? 'u' : 's';
-  const rfxOn = () => { if (document.hidden || !document.hasFocus() || $('bv').classList.contains('on')) return false;
+  const rfxOn = () => { if (document.hidden || !document.hasFocus() || $('bv').classList.contains('on') || (AtlasVis.held && AtlasVis.held())) return false;   // (held: covered by the character's talk)
     for (const e of rfxSeen) { if (!e.isConnected) { rfxSeen.delete(e); if (rfxIO) rfxIO.unobserve(e); } } return rfxSeen.size > 0; };
   function rfxStep(now) {
     rfxRaf = 0; if (!rfxOn()) { rfxLast = 0; return; }
@@ -2895,12 +2895,21 @@
   // the character flies up big and talks (atlas/avtalk.js); without it, straight to dress-up (the home card) / nothing (きせかえ)
   function talk(from, onDress) {
     if (!window.AvTalk) return onDress && onDress();
-    W.talks = (W.talks || 0) + 1; A_.save(W); refresh();   // (counted for the 「おしゃべり」 awards)
+    // (counted for the 「おしゃべり」 awards) — the save and the page's refresh (awards, coins, missions: a long task on phones) wait
+    // until the talk has closed, so the tap → the character flying up isn't held up by them (2026-12-02 perf)
+    W.talks = (W.talks || 0) + 1;
     const st = profStats(), tg = todayGame(), un = A_.GAMES.filter(g => !P[g.id].touched), fg = un.length ? un[Math.floor(Math.random() * un.length)] : null;
+    let saved = false; const commit = () => { if (saved) return; saved = true; removeEventListener('pagehide', commit); A_.save(W); refresh(); };
     AvTalk.open({ from, av: W.av, name: W.name || t('pf.player'), lang, lv: st.lv, streak: st.s, coins: C.balance, done: st.done, achTotal: ACH.length,
       touched: st.touched, gamesTotal: ALL_N(), today: { id: tg.id, name: gname(tg) }, fresh: fg ? { id: fg.id, name: gname(fg) } : null,
-      gameName: id => { const g = A_.GAMES.find(x => x.id === id); return g ? gname(g) : id; }, onDress, onPlay: id => openBoard(id) });
+      gameName: id => { const g = A_.GAMES.find(x => x.id === id); return g ? gname(g) : id; }, onDress, onPlay: id => openBoard(id), onClose: () => { commit(); rfxWake(); } });
+    if (!AvTalk.preload) commit();   // (an old avtalk.js without onClose)
+    else setTimeout(() => { if (!(AvTalk.isOpen && AvTalk.isOpen())) commit(); }, 3000);   // (the talk didn't open: no lines)
+    addEventListener('pagehide', commit);
   }
+  // the talk's lines are fetched ahead while the page is idle (the first tap on the character doesn't wait for the network)
+  let talkPre = '';
+  const talkPreload = () => { if (talkPre === lang || !window.AvTalk || !AvTalk.preload) return; talkPre = lang; AvTalk.preload(lang); };
   function renderProfile() {
     const { touched, done, s, pos, lv } = profStats();
     // profile card: big avatar on its own backdrop · name · three stat tiles · the login week as a row of coin stamps
@@ -2918,7 +2927,7 @@
       if (top >= 3) { el.insertAdjacentHTML('beforeend', `<i class="rfx ${top === 4 ? 'u' : 's'}"></i><i class="ntw"></i>`); rfxTrack(); } }
     $('pfMore').onclick = () => { pfOpen = !pfOpen; $('prof').classList.toggle('open', pfOpen); $('pfMore').setAttribute('aria-expanded', pfOpen); };   // phones: the one-line profile opens its stats · login week · Google sign-in
     $('avBtn').onclick = () => talk($('avBtn'), () => go('dress'));
-    $('prof').querySelector('.pf-talk').onclick = () => talk($('avBtn'), () => go('dress'));
+    $('prof').querySelector('.pf-talk').onclick = () => talk($('avBtn'), () => go('dress')); talkPreload();
     renderAcc();
     $('nameIn').onchange = e => setName(e.target.value);
   }
@@ -3205,7 +3214,7 @@
       <div class="nc-tiles">${tile('🏆', `${done}<small>/${ACH.length}</small>`, t('pf.ach'), ' data-go="ach"', '<span class="nc-ar" aria-hidden="true">›</span>')}${tile('🎲', `${touched}<small>/${ALL_N()}</small>`, t('pf.games'))}${tile('🔥', `${s}<small> ${esc(t('mp.d'))}</small>`, t('mp.streak'), ` data-wk aria-expanded="${ncWk}" aria-controls="ncWk"`, '<svg class="nc-v" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>')}${tile('🎀', `${W.owned.length}<small>/${ART.items.length}</small>`, t('g.coll'))}</div>
       <div class="nc-wk" id="ncWk">${weekHtml(esc(t('login.h')), pos)}<div class="accw"></div></div>`;
     el.querySelector('.poke').onclick = () => pokeAvatar();
-    el.querySelector('.nc-talk').onclick = () => talk(el.querySelector('.poke'), null);   // (talking from きせかえ: its 「きせかえ」 button just closes)
+    el.querySelector('.nc-talk').onclick = () => talk(el.querySelector('.poke'), null); talkPreload();   // (talking from きせかえ: its 「きせかえ」 button just closes)
     el.querySelector('[data-go=ach]').onclick = () => go('ach');
     el.querySelector('[data-wk]').onclick = e => { ncWk = !ncWk; el.classList.toggle('wk', ncWk); e.currentTarget.setAttribute('aria-expanded', ncWk); };
     $('dpName').onchange = e => setName(e.target.value);

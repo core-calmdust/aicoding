@@ -85,46 +85,72 @@
   }
   // ---- the stage
   const CSS = `
-#avTalk{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;font-family:inherit}
+#avTalk{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;font-family:inherit;contain:layout style paint}
 #avTalk .at-bd{position:absolute;inset:0;background:rgba(43,32,20,.38);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .35s}
-#avTalk.on .at-bd{opacity:1}
+#avTalk.at-on .at-bd{opacity:1}
 #avTalk .at-st{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;width:min(560px,calc(100vw - 32px));padding:0 0 8px}
 #avTalk .at-bub{position:relative;width:100%;box-sizing:border-box;min-height:96px;padding:18px 22px 16px;border-radius:26px;background:#fff;border:3px solid #f0e2c4;box-shadow:0 6px 0 #f0e2c4,0 18px 40px rgba(60,40,10,.18);color:#2b3044;font-size:17px;font-weight:700;line-height:1.75;cursor:pointer;opacity:0;transform:translateY(10px) scale(.96);transition:opacity .3s .15s,transform .35s .15s cubic-bezier(.3,1.5,.5,1)}
-#avTalk.on .at-bub{opacity:1;transform:none}
+#avTalk.at-on .at-bub{opacity:1;transform:none}
 #avTalk .at-bub::after{content:'';position:absolute;left:50%;bottom:-17px;margin-left:-14px;border:14px solid transparent;border-top-color:#fff;border-bottom:0;filter:drop-shadow(0 4px 0 #f0e2c4)}
 #avTalk .at-nm{position:absolute;top:-15px;left:20px;padding:3px 14px;border-radius:99px;background:#ffb627;color:#fff;font-size:13px;font-weight:900;letter-spacing:.04em;box-shadow:0 3px 0 #e09400;white-space:nowrap;max-width:calc(100% - 40px);overflow:hidden;text-overflow:ellipsis}
 #avTalk .at-tx{white-space:pre-line;min-height:1.75em}
+#avTalk .at-tx .cu.at-off{display:none}
 #avTalk .at-tx .cu{display:inline-block;width:.5em;animation:atBl .9s steps(2) infinite}
 @keyframes atBl{50%{opacity:0}}
 #avTalk .at-nx{position:absolute;right:16px;bottom:8px;font-size:11px;font-weight:700;color:#b9a77f;animation:atNx 1.2s ease-in-out infinite}
 @keyframes atNx{50%{transform:translateY(3px)}}
-#avTalk .at-pg{position:absolute;right:18px;top:10px;display:flex;gap:4px}#avTalk .at-pg i{width:6px;height:6px;border-radius:50%;background:#efe3c8}#avTalk .at-pg i.on{background:#ffb627}
+#avTalk .at-pg{position:absolute;right:18px;top:10px;display:flex;gap:4px}#avTalk .at-pg i{width:6px;height:6px;border-radius:50%;background:#efe3c8}#avTalk .at-pg i.at-on{background:#ffb627}
 #avTalk .at-ch{position:relative;width:min(260px,58vw);aspect-ratio:1;border-radius:50%;cursor:pointer;will-change:transform}
 #avTalk .at-ch .bg{position:absolute;inset:6%;border-radius:50%;box-shadow:0 0 0 6px #fff,0 0 0 9px #f0e2c4,0 14px 30px rgba(60,40,10,.25)}
-#avTalk .at-ch img.at-av{position:absolute;left:-2%;top:2%;width:104%;height:104%;object-fit:contain;transform-origin:50% 90%;animation:atIdle 2.6s ease-in-out infinite;filter:drop-shadow(0 8px 8px rgba(0,0,0,.18))}
+#avTalk .at-ch img.at-av{position:absolute;left:-2%;top:2%;width:104%;height:104%;object-fit:contain;transform-origin:50% 90%;animation:atIdle 2.6s ease-in-out infinite;filter:drop-shadow(0 8px 8px rgba(0,0,0,.18));will-change:transform}
 @keyframes atIdle{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-3.5%) scale(.985,1.015)}}
 #avTalk .at-ch.hop img.at-av{animation:atHop .5s cubic-bezier(.3,1.6,.5,1),atIdle 2.6s .5s ease-in-out infinite}
+#avTalk .at-ch.hop2 img.at-av{animation:atHop2 .5s cubic-bezier(.3,1.6,.5,1),atIdle 2.6s .5s ease-in-out infinite}
 @keyframes atHop{0%{transform:scale(1.06,.9)}40%{transform:translateY(-12%) scale(.94,1.08)}100%{transform:translateY(0) scale(1)}}
+@keyframes atHop2{0%{transform:scale(1.06,.9)}40%{transform:translateY(-12%) scale(.94,1.08)}100%{transform:translateY(0) scale(1)}}
 #avTalk .at-ch .at-fr{position:absolute;inset:2.2%;width:95.6%;height:95.6%;pointer-events:none;filter:drop-shadow(0 10px 16px rgba(60,40,10,.25))}
 #avTalk .at-ch.framed .bg{box-shadow:none}
 #avTalk .at-ch .sp{position:absolute;width:14px;height:14px;pointer-events:none;background:radial-gradient(circle,#fff 0 30%,transparent 32%),conic-gradient(from 45deg,transparent 0 10%,#ffd65a 10% 15%,transparent 15% 35%,#ffd65a 35% 40%,transparent 40% 60%,#ffd65a 60% 65%,transparent 65% 85%,#ffd65a 85% 90%,transparent 90%);border-radius:50%;animation:atSp 1.8s ease-in-out infinite}
 @keyframes atSp{0%,100%{opacity:0;transform:scale(.4) rotate(0)}50%{opacity:1;transform:scale(1) rotate(90deg)}}
 #avTalk .at-bt{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;min-height:46px;opacity:0;transform:translateY(8px);transition:opacity .25s,transform .3s;pointer-events:none}
-#avTalk .at-bt.on{opacity:1;transform:none;pointer-events:auto}
+#avTalk .at-bt.at-on{opacity:1;transform:none;pointer-events:auto}
 #avTalk .at-bt button{height:44px;padding:0 18px;border-radius:99px;border:2px solid #ead9b6;background:#fff;color:#2b3044;font:inherit;font-size:14px;font-weight:900;box-shadow:0 3px 0 #ead9b6;cursor:pointer}
 #avTalk .at-bt button.go{background:#ff5d5d;border-color:transparent;color:#fff;box-shadow:0 3px 0 #d93c3c}
 #avTalk .at-bt button:hover{transform:translateY(-1px)}
 #avTalk .at-x{position:absolute;top:max(14px,var(--sat,env(safe-area-inset-top)));right:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.85);color:#4a5068;font-size:22px;line-height:1;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+/* (2026-12-02 perf) the page behind is dimmed and blurred: its looping animations wait (as behind the 3D view), so nothing
+   under the blur changes each frame. (A class on <html>, set once — html:has(#avTalk.on) re-styled the whole page whenever a
+   class changed inside the talk.) Inside the talk the classes are at-on / at-off, not on / [hidden]: the page has rules like
+   html:has(#bv.on) and .x:has(> .y:not([hidden])), so every on / hidden switched anywhere re-checked them and re-styled the whole page. */
+html.at-talk body > :not(#avTalk) *,html.at-talk body > :not(#avTalk) *::before,html.at-talk body > :not(#avTalk) *::after{animation-play-state:paused!important}
 @media (max-height:620px){#avTalk .at-ch{width:min(190px,40vh)}#avTalk .at-bub{font-size:15.5px;min-height:80px;padding:14px 18px 14px}}
 @media (prefers-reduced-motion:reduce){#avTalk .at-ch img.at-av,#avTalk .at-ch .sp{animation:none!important}}
 html[dir=rtl] #avTalk .at-nm{left:auto;right:20px}html[dir=rtl] #avTalk .at-nx{right:auto;left:16px}html[dir=rtl] #avTalk .at-pg{right:auto;left:18px}`;
   let S = null;
+  // (2026-12-02 perf) while the talk covers the page, the page's own watchers that measure it (AtlasVis: the きせかえ cells, the rare
+  // cards' light; the missions button's tuck check) wait — their box reads forced a layout of the whole page between the letters
+  const hold = on => { if (!on) document.documentElement.classList.remove('at-talk'); try { if (window.AtlasVis && AtlasVis.hold) AtlasVis.hold('avtalk', on); } catch (e) {} };
+  // the lines (talk/<lang>.js, atlas/npc) are fetched ahead, when the page is idle, so the first tap doesn't wait for them
+  function preload(lang) {
+    lang = L(lang || document.documentElement.lang);
+    const go = () => { texts(lang).catch(() => {}); npc(lang); prestage(); };
+    if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1500);
+  }
+  // (2026-12-02 perf) the web font comes in pieces by character (unicode-range); a piece arriving re-lays out the whole page.
+  // Ask for every character of the conversation at once, before the typing starts, instead of piece by piece mid-line.
+  function glyphs(s) {
+    try { if (!document.fonts || !document.fonts.load) return; if (!s.font) { const cs = getComputedStyle(s.el._.bub); s.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; }
+      document.fonts.load(s.font, s.conv.lines.join('') + (s.conv.play ? s.conv.play.name : '')).catch(() => {}); } catch (e) {}
+  }
   function close() {
     const s = S; if (!s) return; S = null; clearTimeout(s.tm);
-    const el = s.el, ch = el.querySelector('.at-ch');
-    el.classList.remove('on');
-    try { const a = flip(ch, s.c.from, true); if (a) { a.onfinish = () => el.remove(); setTimeout(() => el.remove(), 600); return; } } catch (e) {}
-    setTimeout(() => el.remove(), 300);
+    const el = s.el, ch = el._.ch;
+    // (2026-12-02 perf) the page wakes (its animations, its watchers, the save and refresh) only once the talk is gone, so the
+    // fly-back isn't held up by a restyle of the whole page
+    let g = false; const gone = () => { if (g) return; g = true; if (!S) { show(el, false); try { el.getAnimations({ subtree: true }).forEach(x => { if (x.effect && x.effect.target === ch) x.cancel(); }); } catch (e) {} hold(false); } if (s.c.onClose) setTimeout(s.c.onClose, 60); };
+    let a = null; try { a = flip(ch, s.c.from, true); } catch (e) {}
+    el.classList.remove('at-on');
+    if (a) { a.onfinish = gone; setTimeout(gone, 600); } else setTimeout(gone, 300);
   }
   // fly the big character from / back to the small one on the card
   function flip(ch, from, back) {
@@ -136,59 +162,96 @@ html[dir=rtl] #avTalk .at-nm{left:auto;right:20px}html[dir=rtl] #avTalk .at-nx{r
       { duration: back ? 320 : 620, easing: back ? 'cubic-bezier(.5,0,.75,0)' : 'cubic-bezier(.2,.8,.3,1.15)', fill: 'both' });
   }
   function say(s) {
-    const tx = s.el.querySelector('.at-tx'), full = s.conv.lines[s.i] || '', ch = s.el.querySelector('.at-ch');
-    s.el.querySelectorAll('.at-pg i').forEach((x, k) => x.classList.toggle('on', k === s.i));
-    ch.classList.remove('hop'); void ch.offsetWidth; ch.classList.add('hop');
+    const full = s.conv.lines[s.i] || '', ch = s.el._.ch;
+    s.el._.pg.forEach((x, k) => x.classList.toggle('at-on', k === s.i));
+    // (2026-12-02 perf) the hop restarts by switching between two copies of its keyframes, not by reading offsetWidth (a forced
+    // style + layout of the whole page on every line, slow on phones)
+    const h2 = ch.classList.contains('hop'); ch.classList.toggle('hop', !h2); ch.classList.toggle('hop2', h2);
     s.typing = true; let n = 0; const chars = [...full];
+    // the typing writes one text node (no innerHTML per letter: that made new elements, a style pass and the page's
+    // MutationObservers run 30 times a second); the cursor is a span shown while typing
+    const tn = s.tn, cu = s.cu; tn.data = ''; cu.classList.remove('at-off');
     let said = 0; const cjk = /^(ja|zh|ko)/.test(s.c.lang);
-    const step = () => { if (S !== s) return; const n0 = n; n = Math.min(chars.length, n + (cjk ? 1 : 2)); if (chars.slice(n0, n).some(ch => !/[\s、。！？!?,.：:（）()「」『』—–・…~〜]/.test(ch)) && (said++ % (cjk ? 3 : 2) === 0)) blip(s.voice); tx.innerHTML = esc(chars.slice(0, n).join('')) + (n < chars.length ? '<span class="cu">▍</span>' : ''); if (n < chars.length) s.tm = setTimeout(step, 34); else done(s); };
+    const step = () => { if (S !== s) return; const n0 = n; n = Math.min(chars.length, n + (cjk ? 1 : 2)); if (chars.slice(n0, n).some(ch => !/[\s、。！？!?,.：:（）()「」『』—–・…~〜]/.test(ch)) && (said++ % (cjk ? 3 : 2) === 0)) blip(s.voice); tn.data = chars.slice(0, n).join(''); if (n >= chars.length) cu.classList.add('at-off'); if (n < chars.length) s.tm = setTimeout(step, 34); else done(s); };
     step(); remember(full.split('\n').pop());
   }
   function done(s) {
     s.typing = false;
     const last = s.i >= s.conv.lines.length - 1;
-    s.el.querySelector('.at-nx').style.visibility = last ? 'hidden' : '';
-    if (last) s.el.querySelector('.at-bt').classList.add('on');
+    s.el._.nx.style.visibility = last ? 'hidden' : '';
+    if (last) s.el._.bt.classList.add('at-on');
   }
   function next() {
     const s = S; if (!s) return;
-    if (s.typing) { clearTimeout(s.tm); s.el.querySelector('.at-tx').textContent = s.conv.lines[s.i]; done(s); return; }
+    if (s.typing) { clearTimeout(s.tm); s.tn.data = s.conv.lines[s.i]; s.cu.classList.add('at-off'); done(s); return; }
     if (s.i < s.conv.lines.length - 1) { s.i++; say(s); }
   }
+  // ---- the stage: built once (when the page is idle, or at the first tap) and kept in the page, shown and hidden (2026-12-02 perf).
+  // Putting elements into the page, or replacing an element's text, makes this page restyle all of itself (its :has() rules on
+  // <html> / <body>) — measured 1,100 elements, ~40 ms a time on a phone. So nothing is added or removed while talking: the texts
+  // are text nodes whose .data is set, the pictures' src and the parts' style.display change.
+  let STG = null;
+  const css = () => { if (!document.getElementById('avtalk-css')) { const st = document.createElement('style'); st.id = 'avtalk-css'; st.textContent = CSS; document.head.appendChild(st); } };
+  function stage() {
+    if (STG && STG.isConnected) return STG;
+    css();
+    const el = document.createElement('div'); el.id = 'avTalk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.style.display = 'none';
+    const sp = [[8, 14], [84, 10], [90, 62], [4, 70], [70, 88]].map(([x, y], k) => `<i class="sp" style="left:${x}%;top:${y}%;animation-delay:${k * .37}s"></i>`).join('');
+    el.innerHTML = `<div class="at-bd"></div><button type="button" class="at-x">×</button>
+      <div class="at-st"><div class="at-bub" tabindex="0"><span class="at-nm"> </span><span class="at-pg"><i></i><i></i><i></i><i></i><i></i></span><div class="at-tx"> <span class="cu">▍</span></div><span class="at-nx"> </span></div>
+      <div class="at-ch"><div class="bg"></div><img class="at-fr" alt="" style="display:none"><img class="at-av" alt="">${sp}</div>
+      <div class="at-bt"><button type="button" class="go" data-a="play"> </button><button type="button" data-a="more"> </button><button type="button" data-a="dress"> </button><button type="button" data-a="close"> </button></div></div>`;
+    const q = x => el.querySelector(x), tn = x => q(x).firstChild;
+    el._ = { nm: tn('.at-nm'), tx: tn('.at-tx'), cu: q('.cu'), nx: q('.at-nx'), nxT: tn('.at-nx'), pg: [...el.querySelectorAll('.at-pg i')], ch: q('.at-ch'), bg: q('.at-ch .bg'), fr: q('.at-fr'), av: q('.at-av'),
+      bt: q('.at-bt'), play: q('[data-a=play]'), playT: tn('[data-a=play]'), moreT: tn('[data-a=more]'), dressT: tn('[data-a=dress]'), closeT: tn('[data-a=close]'), x: q('.at-x'), bub: q('.at-bub') };
+    el._.tx.data = '';
+    q('.at-bd').onclick = () => close(); el._.x.onclick = () => close();
+    el._.bub.onclick = next; el._.ch.onclick = next;
+    el._.bt.onclick = e => {
+      const s = S, b = e.target.closest('button[data-a]'); if (!s || !b) return; const a = b.dataset.a, c = s.c;
+      if (a === 'more') { s.conv = compose(c, s.T, s.N); s.i = 0; dots(s); el._.bt.classList.remove('at-on'); playBtn(s); glyphs(s); say(s); return; }
+      const play = s.conv.play; close();
+      if (a === 'dress' && c.onDress) setTimeout(c.onDress, 200);
+      if (a === 'play' && play && c.onPlay) setTimeout(() => c.onPlay(play.id), 200);
+    };
+    el.addEventListener('keydown', e => { if (!S) return; if (e.key === 'Escape') close(); else if (e.key === 'Enter' || e.key === ' ') { if (e.target.tagName !== 'BUTTON') { e.preventDefault(); next(); } } });
+    document.body.appendChild(el);
+    return STG = el;
+  }
+  const show = (e, on) => { const v = on ? '' : 'none'; if (e.style.display !== v) e.style.display = v; };
+  const setT = (t, v) => { v = String(v == null ? '' : v); if (t.data !== v) t.data = v; };
+  function dots(s) { const P = s.el._.pg; P.forEach((x, k) => { show(x, k < s.conv.lines.length); x.classList.toggle('at-on', false); }); }
+  function playBtn(s) { const E = s.el._; show(E.play, !!s.conv.play); if (s.conv.play) setT(E.playT, fill(s.T.ui.play, { game: s.conv.play.name })); }
   async function open(c) {
     if (S) return;
-    if (!document.getElementById('avtalk-css')) { const st = document.createElement('style'); st.id = 'avtalk-css'; st.textContent = CSS; document.head.appendChild(st); }
     c.lang = L(c.lang || document.documentElement.lang);
     const [T, N] = await Promise.all([texts(c.lang), npc(c.lang)]);
     if (!T || S) return;
     const ART = window.AtlasArt, ic = (c.av && c.av.icon) || (ART && ART.DEFAULT_ICON), it = ART && ART.byId(ic);
     const nm = it ? (it.name[c.lang] || it.name.en || it.name.ja).replace(/[（(][^）)]*[）)]\s*$/, '') : '';
-    const el = document.createElement('div'); el.id = 'avTalk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', nm);
-    const s = S = { el, c, T, i: 0, conv: compose(c, T, N), voice: voiceOf(String(ic || '').replace(/^av-/, '').replace(/-\d+$/, '')) };
+    const el = stage(), E = el._;
+    el.setAttribute('aria-label', nm);
+    const s = S = { el, c, T, N, i: 0, conv: compose(c, T, N), voice: voiceOf(String(ic || '').replace(/^av-/, '').replace(/-\d+$/, '')), tn: E.tx, cu: E.cu };
     // (2026-12-01) the frame being worn goes round it too (behind the character, which stands out of the circle as on the dress-up card)
     const fr = ART && ART.frUrl && c.av && c.av.frame ? ART.frUrl(c.av.frame) : '';
-    const U = T.ui, sp = [[8, 14], [84, 10], [90, 62], [4, 70], [70, 88]].map(([x, y], k) => `<i class="sp" style="left:${x}%;top:${y}%;animation-delay:${k * .37}s"></i>`).join('');
-    el.innerHTML = `<div class="at-bd"></div><button type="button" class="at-x" aria-label="${esc(U.close)}">×</button>
-      <div class="at-st"><div class="at-bub" tabindex="0"><span class="at-nm">${esc(nm)}</span><span class="at-pg">${s.conv.lines.map(() => '<i></i>').join('')}</span><div class="at-tx"></div><span class="at-nx">${esc(U.tap)} ▼</span></div>
-      <div class="at-ch${fr ? ' framed' : ''}"><div class="bg" style="background:${ART ? ART.bgDataUri(c.av && c.av.bg) : '#fff'}"></div>${fr ? `<img class="at-fr" src="${fr}" alt="">` : ''}${ART ? `<img class="at-av" src="${ART.avUrl(ic)}" alt="">` : ''}${sp}</div>
-      <div class="at-bt">${s.conv.play ? `<button type="button" class="go" data-a="play">${esc(fill(U.play, { game: s.conv.play.name }))}</button>` : ''}<button type="button" data-a="more">${esc(U.more)}</button><button type="button" data-a="dress">${esc(U.dress)}</button><button type="button" data-a="close">${esc(U.close)}</button></div></div>`;
-    document.body.appendChild(el);
-    const ch = el.querySelector('.at-ch');
-    flip(ch, c.from, false);
-    requestAnimationFrame(() => el.classList.add('on'));
+    const U = T.ui;
+    setT(E.nm, nm); setT(E.nxT, U.tap + ' ▼'); setT(E.moreT, U.more); setT(E.dressT, U.dress); setT(E.closeT, U.close); E.x.setAttribute('aria-label', U.close);
+    E.ch.classList.toggle('framed', !!fr); E.bg.style.background = ART ? ART.bgDataUri(c.av && c.av.bg) : '#fff';
+    if (fr) { if (E.fr.getAttribute('src') !== fr) E.fr.src = fr; } show(E.fr, !!fr);
+    if (ART) { const u = ART.avUrl(ic); if (E.av.getAttribute('src') !== u) E.av.src = u; } show(E.av, !!ART);
+    E.tx.data = ''; E.cu.classList.remove('at-off'); E.nx.style.visibility = ''; E.bt.classList.remove('at-on'); E.ch.classList.remove('hop', 'hop2');
+    dots(s); playBtn(s);
+    show(el, true);
+    hold(true);
+    glyphs(s);
+    flip(E.ch, c.from, false);
+    requestAnimationFrame(() => { if (S === s) el.classList.add('at-on'); });
     pop(s.voice); setTimeout(() => { if (S === s) say(s); }, 380);
-    el.querySelector('.at-bd').onclick = () => close();
-    el.querySelector('.at-x').onclick = () => close();
-    el.querySelector('.at-bub').onclick = next; ch.onclick = next;
-    el.querySelector('.at-bt').onclick = e => {
-      const b = e.target.closest('button[data-a]'); if (!b) return; const a = b.dataset.a;
-      if (a === 'more') { s.conv = compose(c, T, N); s.i = 0; el.querySelector('.at-pg').innerHTML = s.conv.lines.map(() => '<i></i>').join(''); el.querySelector('.at-bt').classList.remove('on'); const pb = el.querySelector('[data-a=play]'); if (pb) pb.remove(); if (s.conv.play) el.querySelector('.at-bt').insertAdjacentHTML('afterbegin', `<button type="button" class="go" data-a="play">${esc(fill(U.play, { game: s.conv.play.name }))}</button>`); say(s); return; }
-      const play = s.conv.play; close();
-      if (a === 'dress' && c.onDress) setTimeout(c.onDress, 200);
-      if (a === 'play' && play && c.onPlay) setTimeout(() => c.onPlay(play.id), 200);
-    };
-    el.addEventListener('keydown', e => { if (e.key === 'Escape') close(); else if (e.key === 'Enter' || e.key === ' ') { if (e.target.tagName !== 'BUTTON') { e.preventDefault(); next(); } } });
-    el.querySelector('.at-bub').focus({ preventScroll: true });
+    setTimeout(() => { if (S === s) document.documentElement.classList.add('at-talk'); }, 200);   // (during the fly-up, before the typing: one restyle of the page, not in the tap's frame)
+    E.bub.focus({ preventScroll: true });
   }
-  window.AvTalk = { open, close, compose };
+  // the stage goes into the page ahead (idle), so its one restyle of the page doesn't fall on the tap
+  function prestage() { const go = () => { try { if (document.body) stage(); } catch (e) {} }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 5000 }); else setTimeout(go, 2000); }
+  const isOpen = () => !!S;
+  window.AvTalk = { open, close, compose, preload, isOpen };
 })();
