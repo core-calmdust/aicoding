@@ -216,3 +216,17 @@ caffeinate -i python3 $N/pnet.py 64 32 40000 pn_r64 --residual --seq --train pn_
 - 40000 歩 × 16384 局面 ＝ 約6.5億局面ぶん（3億局面を約2周）。
 - 出力：`pn_*.pt`（ネット）、`pn_*.log`。ログの最後の数行（`tables` と最後の `step` の2行ずつ）を送る。
 
+### ネットをエンジンで動かす（試験ビルド `pn`、2026-12-02）
+`engine.c` に `-DPNET` の試験ビルド（`tools/variants/engine_pn.wasm`）。表を読み込んだあとにネットの塊（blob）を渡すと、評価だけがネットに替わる（読みは同じ）。付けなければ公開中の wasm と同じバイナリ。
+```sh
+cd ~/Documents/GitHub/aicoding/reversi && git pull && source ~/venv-reversi/bin/activate
+D="/Volumes/Orico A 8TB/shogi_data/reversi_data"
+python3 tools/train/netz/pnet-export.py "$D/pn_32.pt" tools/train/pn32.bin --bits 16      # ネット → エンジン用の塊（26MB。--bits 8 なら 13MB）
+node tools/pn-match.js --pnet tools/train/pn32.bin --cfg 12,18,20,22 --n 200               # 表と同じ設定で対局（時間の比も出る。約2分）
+E=~/edax-reversi/bin/mEdax-armv8.5-a
+EDAX=$E node tools/edax-anchor.js --levels 18 --n 500 --bases "17,22,24,28;18,22,24,28" --pnet tools/train/pn32.bin
+node tools/edax-anchor.js --table
+```
+- 今のところ 32次元・全結合16 の形だけ速い経路がある（ほかの大きさは動くが遅い）。
+- Multi-ProbCut の幅は表のものをそのまま使っている（ネット用の測り直しは未実施。`--mpc A,B,C` で渡せる）。
+
