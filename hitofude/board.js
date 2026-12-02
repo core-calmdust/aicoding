@@ -98,8 +98,29 @@ const THEMES = {
   night:  { bg: '#11141d', line: '#2a3040', node: '#62f0c4', ink0: '#5ff2c6', ink1: '#7c9dff', glow: '#62f0c4', pot1: '#ff6fae', pot2: '#ffb547', arrow: '#4a5268', dark: true },
 };
 
+// ---------------------------------------------------------- the art (2026-12-02 ユーザー「エフェクトやゲーム画面を極めて美しく、まるで一級品の芸術作品のような美しさまで…ただし負荷は重くしない」)
+// Small pictures made once and stamped with drawImage (no gradient or blur is built per point per frame): the glaze on a bead (light
+// from the upper left, a darker rim lower right), the bead's soft shadow on the paper, and a four-pointed glint for the clear.
+let SPR = null;
+function sprites() {
+  if (SPR) return SPR;
+  const mk = (n, f) => { const c = document.createElement('canvas'); c.width = c.height = n; f(c.getContext('2d'), n / 2); return c; };
+  SPR = {
+    glaze: mk(96, (g, r) => { g.translate(r, r); g.beginPath(); g.arc(0, 0, r, 0, 7); g.clip();
+      let gr = g.createRadialGradient(-r * .25, -r * .3, r * .3, 0, 0, r * 1.02); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.62, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.2)'); g.fillStyle = gr; g.fillRect(-r, -r, 2 * r, 2 * r);
+      gr = g.createRadialGradient(-r * .36, -r * .42, 0, -r * .36, -r * .42, r * .66); gr.addColorStop(0, 'rgba(255,255,255,.8)'); gr.addColorStop(.35, 'rgba(255,255,255,.3)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(-r, -r, 2 * r, 2 * r);
+      g.beginPath(); g.arc(0, 0, r * .9, Math.PI * .15, Math.PI * .85); g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = r * .09; g.lineCap = 'round'; g.stroke(); }),
+    shadow: mk(64, (g, r) => { const gr = g.createRadialGradient(r, r, 0, r, r, r); gr.addColorStop(0, 'rgba(24,34,44,.28)'); gr.addColorStop(.45, 'rgba(24,34,44,.12)'); gr.addColorStop(1, 'rgba(24,34,44,0)'); g.fillStyle = gr; g.fillRect(0, 0, 2 * r, 2 * r); }),
+    star: mk(64, (g, r) => { g.translate(r, r); const gr = g.createRadialGradient(0, 0, 0, 0, 0, r * .55); gr.addColorStop(0, 'rgba(255,255,255,.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r * .55, 0, 7); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, R = i % 2 ? r * .12 : r * .98; g.lineTo(Math.cos(a) * R, Math.sin(a) * R); } g.closePath(); g.fill(); }),
+  };
+  return SPR;
+}
+const RMQ = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+
 function create(cv, opts = {}) {
-  const ctx = cv.getContext('2d', { desynchronized: true, alpha: true }) || cv.getContext('2d');
+  const ctx0 = cv.getContext('2d', { desynchronized: true, alpha: true }) || cv.getContext('2d');
+  let ctx = ctx0;
   let tName = THEMES[opts.theme] ? opts.theme : 'leaf', T = THEMES[tName], C = {}, LV = opts.pal == null ? -1 : opts.pal, LUT = null, LOOP = null;
   const setColors = () => { C = {}; for (const k in T) if (typeof T[k] === 'string') C[k] = hex2rgb(T[k]); LUT = journey(tName, LV); LOOP = loop(tName, LV); styleKey = '';
     // the points take the stage's first colour (a little deeper on the light boards, so they stay clear on white)
@@ -113,9 +134,10 @@ function create(cv, opts = {}) {
   function inkTo(snap) { const p1 = target(); if (snap) { inkP = p1; inkA = null; return; } const p0 = shownP(now()); if (Math.abs(p1 - p0) < 1e-6) return; inkA = { t0: now(), p0, p1, dur: clamp(220 + Math.abs(p1 - p0) * 400, 220, 380) }; }
   function shownP(t) { if (!inkA) return inkP; const a = clamp((t - inkA.t0) / inkA.dur, 0, 1); inkP = inkA.p0 + (inkA.p1 - inkA.p0) * ease.out3(a); if (a >= 1) inkA = null; return inkP; }
   // every stroke style of a line colour, made once per colour (the whole line shares one set, so a frame builds at most one)
-  const styleOf = c => { const wh = mix(c, [255, 255, 255], .55); return { col: c, ink: rgb(c), sh: rgb(c, .16), rim: rgb(c, .1), rimW: rgb(c, .18), glow: rgb(c, .22), hl: rgb(wh, .32), edge: rgb(edgeOf(c)) }; };
+  const styleOf = c => { const wh = mix(c, [255, 255, 255], .55); return { col: c, ink: rgb(c), sh: rgb(edgeOf(c), .2), rim: rgb(c, .1), rimW: rgb(c, .18), glow: rgb(c, .26), glow2: rgb(c, .09), hl: rgb(wh, .5), spec: 'rgba(255,255,255,.62)', edge: rgb(edgeOf(c)) }; };
   setColors();
   let P = null, st = null;
+  let BB = [0, 0, 1, 1];   // the figure's box on screen (the clear's glint runs across it)
   let W = 0, Hh = 0, dpr = 1, sc = 1, ox = 0, oy = 0, unit = 40, LW = 6, NR = 6, SNAP = 22, START_R = 28;
   let geo = [];            // per edge: lanes[] of { pts: [[x,y]…], cum: [], len }
   let lanes = [];          // per edge: per pass: { p, from, col, anim } (displayed fill 0..1)
@@ -132,7 +154,8 @@ function create(cv, opts = {}) {
     const r = cv.getBoundingClientRect(); W = r.width; Hh = r.height;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(Hh * dpr));
-    if (!P) return;
+    placeLayers();
+    if (!P) { [gEl, iEl].forEach(c => c && c.getContext('2d').clearRect(0, 0, c.width, c.height)); return; }
     const xs = P.nodes.map(p => p[0]), ys = P.nodes.map(p => p[1]);
     (P.edges).forEach(E => { if (E.q) { const a = P.nodes[E.a], b = P.nodes[E.b]; for (let i = 0; i <= 8; i++) { const t = i / 8, x = (1 - t) * (1 - t) * a[0] + 2 * t * (1 - t) * E.q[0] + t * t * b[0], y = (1 - t) * (1 - t) * a[1] + 2 * t * (1 - t) * E.q[1] + t * t * b[1]; xs.push(x); ys.push(y); } } });
     const mx = Math.min(...xs), Mx = Math.max(...xs), my = Math.min(...ys), My = Math.max(...ys);
@@ -155,6 +178,7 @@ function create(cv, opts = {}) {
     SNAP = clamp(unit * .36, 13, big ? Math.max(38, base * .055) : 38);
     START_R = clamp(unit * .48, 22, big ? Math.max(46, base * .07) : 46);
     buildGeo();
+    const px = P.nodes.map(X); BB = [Math.min(...px.map(q => q[0])), Math.min(...px.map(q => q[1])), Math.max(...px.map(q => q[0])), Math.max(...px.map(q => q[1]))];
   }
   const X = p => [p[0] * sc + ox, p[1] * sc + oy];
   function polyOf(E) {
@@ -225,6 +249,19 @@ function create(cv, opts = {}) {
   // nothing is repainted while the finger moves; a mask or a colour transition here cost frames on phones)
   let tint = null, tintI = 0, tintKey = '';
   if (!opts.mini && cv.parentElement) { tint = [0, 1].map(() => { const d = document.createElement('div'); d.className = 'hf-tint'; d.setAttribute('aria-hidden', 'true'); cv.parentElement.insertBefore(d, cv); return d; }); }
+  // two still layers under the canvas, each repainted only when what it shows changes (the browser stacks them; a frame does not
+  // copy them): the guides (grooves, arrows, the points' shadows) and the settled ink. The canvas on top holds only what moves.
+  let gEl = null, iEl = null;
+  if (cv.parentElement) [gEl, iEl] = [0, 1].map(() => { const c = document.createElement('canvas'); c.className = 'hb-layer'; c.setAttribute('aria-hidden', 'true');
+    c.style.cssText = 'position:absolute;pointer-events:none;display:block;margin:0'; cv.parentElement.insertBefore(c, cv); return c; });
+  // (desynchronized, like the canvas on top: a repaint draws into the picture shown, it does not first copy all of it)
+  [gEl, iEl].forEach(c => c && c.getContext('2d', { desynchronized: true, alpha: true }));
+  function placeLayers() {
+    if (!gEl) return;
+    const css = `left:${cv.offsetLeft}px;top:${cv.offsetTop}px;width:${cv.offsetWidth}px;height:${cv.offsetHeight}px;border-radius:${getComputedStyle(cv).borderRadius}`;
+    [gEl, iEl].forEach(c => { c.style.cssText = 'position:absolute;pointer-events:none;display:block;margin:0;' + css; if (c.width !== cv.width || c.height !== cv.height) { c.width = cv.width; c.height = cv.height; } });
+    gKey = iKey = ''; iCol = null;
+  }
   function setTint(p, boost) {
     if (!tint || !P) return; const c = progCol(p).map(v => Math.round(v)), a = (T.dark ? .2 : .13) * (st.path.length ? .35 + .65 * p : 0) + (boost || 0);
     const key = c.join();
@@ -296,14 +333,14 @@ function create(cv, opts = {}) {
     fx.push({ k: 'ripple', x, y, t0: now() + 85, dur: 640 + 140 * pr, col, r0: NR, r1: NR + Math.max(unit * .72, LW * 5.6) * k, w: LW * .3 });
     if (pr > .5) fx.push({ k: 'ripple', x, y, t0: now() + 170, dur: 720, col: mix(col, T.dark ? [255, 255, 255] : col, .3), r0: NR, r1: NR + Math.max(unit * .9, LW * 6.8) * k, w: LW * .2 * (pr - .5) * 2 });
     // a few drops of ink thrown off the point
-    const n = (opts.mini ? 3 : 5) + (pr > .66 && !opts.mini ? 2 : 0), a0 = Math.random() * Math.PI * 2;
+    const n = RMQ.matches ? 0 : (opts.mini ? 3 : 5) + (pr > .66 && !opts.mini ? 2 : 0), a0 = Math.random() * Math.PI * 2;
     for (let j = 0; j < n; j++) { const a = a0 + j * Math.PI * 2 / n + (Math.random() - .5) * .6, sp = LW * (2.6 + Math.random() * 1.6); fx.push({ k: 'drop', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t0: now(), dur: 300 + Math.random() * 120, r: LW * (.17 + Math.random() * .12), col }); }
     nodeFx[v] = { t0: now() };
   }
   function zoneFlash(v, p) {
     const [x, y] = X(P.nodes[v]), col = progCol(p), z = zoneOf(p);
     fx.push({ k: 'flash', x, y, t0: now(), dur: 520, col });
-    fx.push({ k: 'pulse', t0: now() + 60, dur: 640 });   // the whole line lights up as it takes the new colour
+    if (!RMQ.matches) fx.push({ k: 'pulse', t0: now() + 60, dur: 640 });   // the whole line lights up as it takes the new colour
     fx.push({ k: 'ripple', x, y, t0: now() + 40, dur: 820, col, r0: NR * 1.5, r1: Math.max(unit * 1.6, LW * 11), w: LW * .9 });
     if (opts.sound && opts.sound.shift) opts.sound.shift(z);
     setTint(p, T.dark ? .12 : .08); setTimeout(() => { if (!cleared && P) setTint(drawn() / P.total); }, 420);
@@ -348,11 +385,19 @@ function create(cv, opts = {}) {
     // The chord starts 60 + 90 ms from now (the stroke's notes fade first, sound.js clear)
     const n = st.path.length, AT = (opts.sound && opts.sound.arpTimes ? opts.sound.arpTimes() : [0, .1, .2, .3, .4]).map(x => x * 1000);
     const t0 = now() + 150, top = AT[AT.length - 1], dur = Math.max(top + 120, clamp(n * 34, 420, 900));
-    fx.push({ k: 'sweep', t0, dur: top + 120 });
+    const RM = RMQ.matches;
+    if (!RM) fx.push({ k: 'sweep', t0, dur: top + 120 });
     fx.push({ k: 'bloom', t0: t0 + top - 60, dur: 900 });
     dyeFx = { t0, dur: top + 140, steps: AT, col: progCol(1) };
-    AT.forEach((ms, i) => { if (i) fx.push({ k: 'pulse', t0: t0 + ms, dur: i === AT.length - 1 ? 520 : 300, soft: i < AT.length - 1 }); });
-    st.path.forEach((m, i) => { const [x, y] = X(P.nodes[m.to]); fx.push({ k: 'ripple', x, y, t0: t0 + top * (i + 1) / n, dur: 520, col: dyeFx.col, r0: NR, r1: NR + LW * 3.4, w: LW * .35 }); });
+    if (!RM) AT.forEach((ms, i) => { if (i) fx.push({ k: 'pulse', t0: t0 + ms, dur: i === AT.length - 1 ? 520 : 300, soft: i < AT.length - 1 }); });
+    // a ripple where the sweep passes each point (at most 16), then a band of light across the figure and a few glints
+    const every = Math.max(1, Math.ceil(n / 16));
+    if (!RM) st.path.forEach((m, i) => { if (i % every && i !== n - 1) return; const [x, y] = X(P.nodes[m.to]); fx.push({ k: 'ripple', x, y, t0: t0 + top * (i + 1) / n, dur: 520, col: dyeFx.col, r0: NR, r1: NR + LW * 3.4, w: LW * .35 }); });
+    if (!RM) {
+      fx.push({ k: 'glint', t0: t0 + top + 260, dur: 950 });
+      const ids = P.nodes.map((_, i) => i).filter(i => P.deg[i]).sort((a, b) => (P.nodes[a][0] + P.nodes[a][1]) - (P.nodes[b][0] + P.nodes[b][1])), m = Math.min(opts.mini ? 3 : 7, ids.length);
+      for (let j = 0; j < m; j++) { const v = ids[Math.round(j * (ids.length - 1) / Math.max(1, m - 1))], [x, y] = X(P.nodes[v]); fx.push({ k: 'spark', x: x + NR * .6, y: y - NR * .6, t0: t0 + top + 300 + j * 95, dur: 620, s: LW * (2.4 + (j % 3) * .5), rot: j * .7 }); }
+    }
     setTint(1, T.dark ? .14 : .1); setTimeout(() => { if (cleared) setTint(1, T.dark ? .05 : .04); }, dur + 900);
     if (opts.sound) setTimeout(() => opts.sound.clear(P.total), 60);
     hap([14, 50, 22, 50, 40]);
@@ -514,8 +559,110 @@ function create(cv, opts = {}) {
     // the mirror pen: a dashed ring at the mirror image of the pen
     if (P.rules.mir && st.head >= 0 && !cleared) { const mv = P.mn[st.head]; if (mv >= 0 && mv !== st.head) { const [x, y] = X(P.nodes[mv]); ctx.save(); ctx.setLineDash([LW * .5, LW * .45]); ctx.beginPath(); ctx.arc(x, y, NR * 2.15, 0, 7); ctx.strokeStyle = rgb(progCol(shownP(now())), .7); ctx.lineWidth = Math.max(1.5, LW * .3); ctx.stroke(); ctx.restore(); } }
   }
+  // the guide layer: every line still to draw, as a soft groove pressed into the paper (darker upper edge, lighter floor), the
+  // mirror's axis and the arrows. Drawn once into its own canvas and stamped each frame (it changes only with the layout, the
+  // theme, the key or a hidden line coming into view); the ink is painted over it, so a drawn line needs no hole in it.
+  let gCv = null, gKey = '', iKey = '', iCol = null;
+  function guideLayer(vis) {
+    const key = geoV + '|' + tName + '|' + LV + '|' + cv.width + 'x' + cv.height + '|' + (st.key ? 1 : 0) + '|' + (P.rules.hid ? [...vis].sort((a, b) => a - b).join(',') : '');
+    if (gCv && key === gKey) return gCv;
+    gKey = key; if (!gCv) gCv = gEl || document.createElement('canvas');
+    if (gCv.width !== cv.width || gCv.height !== cv.height) { gCv.width = cv.width; gCv.height = cv.height; }
+    const g = gCv.getContext('2d'); ctx = g;
+    try {
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, Hh); g.lineCap = 'round'; g.lineJoin = 'round';
+      if (P.rules.mir) { const [ax, ay0] = X([P.mx / 2, Math.min(...P.nodes.map(q => q[1]))]), [, ay1] = X([P.mx / 2, Math.max(...P.nodes.map(q => q[1]))]); g.setLineDash([LW * .6, LW * 1.1]); g.beginPath(); g.moveTo(ax, ay0 - unit * .45); g.lineTo(ax, ay1 + unit * .45); g.strokeStyle = rgb(C.line); g.lineWidth = Math.max(1.5, LW * .32); g.stroke(); g.setLineDash([]); }
+      const lip = T.dark ? mix(C.line, [255, 255, 255], .12) : mix(C.line, [70, 80, 76], .13), floor = T.dark ? C.line : mix(C.line, [255, 255, 255], .28);
+      P.edges.forEach((E, k) => {
+        const hide = E.hid && !vis.has(E.a) && !vis.has(E.b);
+        geo[k].lanes.forEach(gl => {
+          if (hide) {   // a hidden line: only its two ends show (so the count of lines at a point can be read) until the pen reaches one
+            [[0, .2], [.8, 1]].forEach(([a0, a1]) => { strokePts(tracePart(gl, E.a, E, a0, a1)); g.strokeStyle = rgb(C.line); g.lineWidth = LW; g.stroke(); });
+            g.fillStyle = rgb(C.line, .9); for (let j = -1; j <= 1; j++) { const q = pointAt(gl, E.a, E, .5 + j * .09); g.beginPath(); g.arc(q[0], q[1], LW * .22, 0, 7); g.fill(); }
+            return;
+          }
+          let c = E.col ? (E.col === 1 ? mix(C.line, C.pot1, .55) : mix(C.line, C.pot2, .55)) : C.line, dash = null;
+          if (E.col === 2) dash = [LW * .1, LW * 1.25]; else if (E.col === 1) dash = [LW * 2.4, LW * 1.1];
+          else if (E.gate && !st.key) { c = mix(C.line, VXC.lock, .45); dash = [LW * 1.2, LW * .9]; }
+          const w = E.cnt === 2 ? LW * .78 : LW;
+          if (dash) g.setLineDash(dash);
+          strokePts(gl.pts); g.strokeStyle = rgb(E.col ? c : lip); g.lineWidth = w; g.stroke();
+          if (!E.col) { g.save(); g.translate(0, w * .1); strokePts(gl.pts); g.strokeStyle = rgb(dash ? c : floor); g.lineWidth = w * .7; g.stroke(); g.restore(); }
+          g.setLineDash([]);
+        });
+        if (E.dir) chevrons(geo[k].mid, E, C.arrow, 1);
+      });
+      // the points' soft shadows on the paper (light boards); the beads themselves are painted on top
+      if (!T.dark) { const S = sprites(); for (let i = 0; i < P.N; i++) { if (!P.deg[i] || P.str[i]) continue; const [x, y] = X(P.nodes[i]), r = NR * (P.pot[i] ? 1.62 : P.wp[i] >= 0 || P.key[i] ? 1.75 : 1); g.drawImage(S.shadow, x - r * 1.5, y - r * 1.25, r * 3, r * 3); } }
+    } finally { ctx = ctx0; }
+    return gCv;
+  }
+  const pathOf = pts => { const p = new Path2D(); p.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) p.lineTo(pts[i][0], pts[i][1]); return p; };
+  const addPts = (p, pts) => { p.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) p.lineTo(pts[i][0], pts[i][1]); };
+  // the ink, layer by layer, over a whole path at once: a shadow cast on the paper, the rim where it soaks in, a darker edge, the
+  // ink itself, then the glaze — a light band and a fine specular thread set a little up and to the left, so every line reads as
+  // a glossy tube of colour. One path holds every line that is settled, so the cost does not grow with the number of lines.
+  function inkPath(path, w, S, wet) {
+    if (!T.dark) {
+      ctx.save(); ctx.translate(0, w * .17); ctx.strokeStyle = S.sh; ctx.lineWidth = w * 1.12; ctx.stroke(path); ctx.restore();
+      if (wet > 0) { ctx.strokeStyle = wet > .5 ? S.rimW : S.rim; ctx.lineWidth = w * (1.46 + .25 * wet); ctx.stroke(path); }
+      ctx.strokeStyle = S.edge; ctx.lineWidth = w * 1.2; ctx.stroke(path);
+    } else { ctx.strokeStyle = S.glow2; ctx.lineWidth = w * 3.6; ctx.stroke(path); ctx.strokeStyle = S.glow; ctx.lineWidth = w * 2.1; ctx.stroke(path); }
+    ctx.strokeStyle = S.ink; ctx.lineWidth = w; ctx.stroke(path);
+    if (wet > 0) { ctx.strokeStyle = `rgba(255,255,255,${.3 * wet})`; ctx.stroke(path); }
+    ctx.save(); ctx.translate(-w * .07, -w * .14); ctx.strokeStyle = S.hl; ctx.lineWidth = w * .34; ctx.stroke(path); ctx.strokeStyle = S.spec; ctx.lineWidth = w * .1; ctx.stroke(path); ctx.restore();
+  }
+  // a glazed bead: its shadow (light boards), the colour, the glaze stamped on top
+  function bead(x, y, r, col) {
+    const S = sprites();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = typeof col === 'string' ? col : rgb(col); ctx.fill();
+    ctx.drawImage(S.glaze, x - r, y - r, r * 2, r * 2);
+  }
+  // a line of ink (or the part of it drawn so far); colour-change ink carries its glyph along the line (● for the first ink, ◆ for
+  // the second), so it never depends on hue alone
+  function inkLane(g, E, L, WS, wet) {
+    const pts = tracePart(g, L.from, E, 0, L.p), w = E.cnt === 2 ? LW * 1.05 : LW * 1.42;
+    inkPath(pathOf(pts), w, L.ink && L.S ? L.S : WS, wet);
+    if (L.ink && L.p > .05) { const d = new Path2D(); glyphs(d, g, E, L, w); ctx.fillStyle = 'rgba(255,255,255,.88)'; ctx.fill(d); }
+  }
+  function glyphs(d, g, E, L, w) {
+    const gl = g.len * L.p, n = Math.max(1, Math.floor(gl / (LW * 4.2)));
+    for (let j = 0; j < n; j++) { const q = pointAt(g, L.from, E, (j + .5) / n * L.p), r = w * .2;
+      if (L.ink === 1) { d.moveTo(q[0] + r, q[1]); d.arc(q[0], q[1], r, 0, 7); } else { d.moveTo(q[0], q[1] - r * 1.35); d.lineTo(q[0] + r * 1.1, q[1]); d.lineTo(q[0], q[1] + r * 1.35); d.lineTo(q[0] - r * 1.1, q[1]); d.closePath(); } }
+  }
+  // one point; `live` lets it pop (on the canvas on top). Returns true while it moves.
+  function nodeAt(i, NS, live) {
+    const { t, RM, been, beenCol, nodeCol, ring } = NS; let busy = false;
+    const [x, y] = X(P.nodes[i]); let r = NR;
+    const nf = live && nodeFx[i]; if (nf) { const a = (t - nf.t0) / 420; if (a < 1) { if (!RM) r = NR * (1 + .55 * Math.sin(Math.PI * clamp(a, 0, 1)) * (1 - a * .4)); busy = true; } else nodeFx[i] = null; }
+    if (P.pot[i]) {
+      const pc = P.pot[i] === 1 ? C.pot1 : C.pot2, R = r * 1.62;
+      bead(x, y, R, pc);
+      ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.strokeStyle = ring; ctx.lineWidth = Math.max(1.5, R * .16); ctx.stroke();
+      // the glyph: a dot (1) or a diamond (2), so the two inks differ in shape too
+      ctx.fillStyle = 'rgba(255,255,255,.95)';
+      if (P.pot[i] === 1) { ctx.beginPath(); ctx.arc(x, y, R * .34, 0, 7); ctx.fill(); }
+      else { ctx.beginPath(); ctx.moveTo(x, y - R * .46); ctx.lineTo(x + R * .4, y); ctx.lineTo(x, y + R * .46); ctx.lineTo(x - R * .4, y); ctx.closePath(); ctx.fill(); }
+    } else if (P.str[i]) {   // go straight: a rounded square with a cross
+      const q = r * 1.75; ctx.fillStyle = been.has(i) ? beenCol : nodeCol; rrect(x - q, y - q, q * 2, q * 2, q * .42); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = Math.max(1.4, q * .26); ctx.beginPath(); ctx.moveTo(x - q * .55, y); ctx.lineTo(x + q * .55, y); ctx.moveTo(x, y - q * .55); ctx.lineTo(x, y + q * .55); ctx.stroke();
+    } else if (P.wp[i] >= 0) {   // a warp point: a ring with a spiral, its pair's colour
+      const wc2 = VXC.warp[(P.wpI ? P.wpI[i] : 0) % 2], R2 = r * 1.75, sp2 = RM ? 0 : t / 900;
+      bead(x, y, R2, wc2);
+      ctx.beginPath(); ctx.arc(x, y, R2, 0, 7); ctx.strokeStyle = ring; ctx.lineWidth = Math.max(1.5, R2 * .16); ctx.stroke();
+      ctx.save(); ctx.translate(x, y); ctx.rotate(sp2); ctx.beginPath(); for (let j = 0; j <= 24; j++) { const a2 = j / 24 * Math.PI * 3, rr = R2 * .1 + R2 * .55 * j / 24; if (j) ctx.lineTo(Math.cos(a2) * rr, Math.sin(a2) * rr); else ctx.moveTo(Math.cos(a2) * rr, Math.sin(a2) * rr); }
+      ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = Math.max(1.2, R2 * .14); ctx.stroke(); ctx.restore(); if (!RM) busy = true;
+    } else if (P.key[i]) {   // the key: gold, a key glyph (faded once picked up)
+      const R2 = r * 1.75, got = st.key; ctx.globalAlpha = got ? .45 : 1;
+      bead(x, y, R2, VXC.key);
+      ctx.beginPath(); ctx.arc(x, y, R2, 0, 7); ctx.strokeStyle = ring; ctx.lineWidth = Math.max(1.5, R2 * .16); ctx.stroke();
+      keyGlyph(x, y, R2 * .62, 'rgba(255,255,255,.97)'); ctx.globalAlpha = 1;
+    } else bead(x, y, r, been.has(i) ? beenCol : nodeCol);
+    return busy;
+  }
+  let steadyKey = '', steady1 = null, steady2 = null, allKey = '', allPath = null;
   function draw(tNow) {
-    const t = now();
+    const t = now(), RM = RMQ.matches;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, Hh);
     if (!P) return false;
@@ -524,29 +671,16 @@ function create(cv, opts = {}) {
     const deadA = deadFx ? clamp((t - deadFx.t0) / 300, 0, 1) : 0;
     // points the pen has reached (hidden lines next to them show)
     const vis = new Set(); if (P.rules.hid) { if (st.head >= 0) vis.add(st.head); if (st.start >= 0) vis.add(st.start); st.path.forEach(m => { vis.add(m.from); vis.add(m.to); vis.add(m.at); }); (st.lifts || []).forEach(l => vis.add(l.v)); }
-    // the mirror's axis (a faint dashed line)
-    if (P.rules.mir) { const [ax, ay0] = X([P.mx / 2, Math.min(...P.nodes.map(q => q[1]))]), [, ay1] = X([P.mx / 2, Math.max(...P.nodes.map(q => q[1]))]); ctx.save(); ctx.setLineDash([LW * .6, LW * 1.1]); ctx.beginPath(); ctx.moveTo(ax, ay0 - unit * .45); ctx.lineTo(ax, ay1 + unit * .45); ctx.strokeStyle = rgb(C.line); ctx.lineWidth = Math.max(1.5, LW * .32); ctx.stroke(); ctx.restore(); }
-    // 1) lines still to draw
-    P.edges.forEach((E, k) => {
-      const hide = E.hid && !vis.has(E.a) && !vis.has(E.b);
-      geo[k].lanes.forEach((g, li) => {
-        const L = lanes[k][li]; if (L.p >= 1 && !L.a) return;
-        if (hide) {   // a hidden line: only its two ends show (so the count of lines at a point can be read) until the pen reaches one
-          [[0, .2], [.8, 1]].forEach(([a0, a1]) => { strokePts(tracePart(g, E.a, E, a0, a1)); ctx.strokeStyle = rgb(C.line); ctx.lineWidth = LW; ctx.stroke(); });
-          const mid = pointAt(g, E.a, E, .5); ctx.fillStyle = rgb(C.line, .9); for (let j = -1; j <= 1; j++) { const q = pointAt(g, E.a, E, .5 + j * .09); ctx.beginPath(); ctx.arc(q[0], q[1], LW * .22, 0, 7); ctx.fill(); }
-          return;
-        }
-        strokePts(g.pts);
-        let c = E.col ? (E.col === 1 ? mix(C.line, C.pot1, .55) : mix(C.line, C.pot2, .55)) : C.line;
-        if (deadFx && st.rem[k] > 0) { const w = .5 + .5 * Math.sin((t - deadFx.t0) / 260 - k * .7); c = mix(c, C.glow, .25 * deadA * w); }
-        ctx.strokeStyle = rgb(c); ctx.lineWidth = E.cnt === 2 ? LW * .78 : LW;
-        if (E.col === 2) ctx.setLineDash([LW * .1, LW * 1.25]); else if (E.col === 1) ctx.setLineDash([LW * 2.4, LW * 1.1]);
-        else if (E.gate && !st.key) { c = mix(C.line, VXC.lock, .45); ctx.setLineDash([LW * 1.2, LW * .9]); }
-        ctx.stroke(); ctx.setLineDash([]);
-      });
-      if (E.dir) chevrons(geo[k].mid, E, C.arrow, 1);
-    });
-    if (deadFx) busy = busy || t - deadFx.t0 < 2600;
+    // 1) the lines still to draw (the cached guide layer)
+    const gl0 = guideLayer(vis); if (!gEl) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(gl0, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    // a dead end: a warm light runs along every line that is left
+    if (deadFx) {
+      busy = busy || t - deadFx.t0 < 2600;
+      const fade = clamp(1 - (t - deadFx.t0 - 1800) / 800, 0, 1), dp = new Path2D(); let any = false;
+      P.edges.forEach((E, k) => { if (st.rem[k] > 0 && !(E.hid && !vis.has(E.a) && !vis.has(E.b))) { addPts(dp, geo[k].mid.pts); any = true; } });
+      if (any && fade > 0) { ctx.strokeStyle = rgb(mix(C.glow, [255, 150, 60], .55), .16 * deadA * fade); ctx.lineWidth = LW * 1.5; ctx.stroke(dp);
+        if (!RM) { ctx.setLineDash([LW * 1.6, LW * 5]); ctx.lineDashOffset = -(t - deadFx.t0) / 14; ctx.strokeStyle = rgb([255, 190, 110], .55 * deadA * fade); ctx.lineWidth = LW * .55; ctx.stroke(dp); ctx.setLineDash([]); ctx.lineDashOffset = 0; } }
+    }
     // 2) the ink — one colour for the whole line: the progress shown (gliding to the real one), or during the clear the run once
     // round the theme
     const sp = shownP(t); if (inkA) busy = true;
@@ -556,10 +690,12 @@ function create(cv, opts = {}) {
       const S = dyeFx.steps, N = S.length - 1; let k = 0; while (k < N && e >= S[k + 1]) k++;
       const turn = k ? clamp((e - S[k]) / 90, 0, 1) : 1, a = N ? (k - 1 + ease.out3(turn)) / N : 1;
       wc = lutAt(LOOP, clamp(k ? a : 0, 0, 1)); } }
-    const wk = (wc[0] | 0) + ',' + (wc[1] | 0) + ',' + (wc[2] | 0);
+    // in steps of 3 (unseen): while the colour glides, the settled ink's layer is repainted a few times, not every frame
+    wc = wc.map(v => Math.round(v / 3) * 3);
+    const wk = wc[0] + ',' + wc[1] + ',' + wc[2];
     if (wk !== styleKey) { styleKey = wk; S0 = styleOf(wc); }
     const WS = S0;
-    const sheen = [];
+    const sheen = [], one = [], marks = [], ids = [], inkIds = [], wetL = [], smarks = [];
     P.edges.forEach((E, k) => {
       geo[k].lanes.forEach((g, li) => {
         const L = lanes[k][li];
@@ -569,32 +705,51 @@ function create(cv, opts = {}) {
           if (f >= 1) { L.p = L.a.p1; if (L.a.sheen && f >= 1) { L.a.sheenEnd = L.a.sheenEnd || t; if (t - L.a.sheenEnd > 260) L.a = null; else busy = true; } else L.a = null; } else busy = true;
         }
         if (L.p <= 0.001) return;
-        const pts = tracePart(g, L.from, E, 0, L.p);
-        const w = E.cnt === 2 ? LW * 1.05 : LW * 1.42;
-        // the line's colour: the whole line's (a colour-change ink keeps its own)
-        const LG = L.ink && L.S ? L.S : WS;
-        // fresh ink is wet and light, and settles to its colour
         const wet = L.born ? clamp(1 - (t - L.born) / 650, 0, 1) : 0; if (wet > 0) busy = true; else L.born = 0;
-        // soft shadow, the ink, and a wet highlight down its middle
-        if (!T.dark) { strokePts(pts.map(p => [p[0], p[1] + w * .14])); ctx.strokeStyle = LG.sh; ctx.lineWidth = w * 1.08; ctx.stroke();
-          // a soft rim where the ink soaks into the paper (wider while it is wet)
-          strokePts(pts); ctx.strokeStyle = wet > .5 ? LG.rimW : LG.rim; ctx.lineWidth = w * (1.42 + .25 * wet); ctx.stroke(); }
-        else { strokePts(pts); ctx.strokeStyle = LG.glow; ctx.lineWidth = w * 2.4; ctx.stroke(); }
-        // a darker edge of the line's own colour (light boards): lemon and mint stay clear on white
-        if (!T.dark) { strokePts(pts); ctx.strokeStyle = LG.edge; ctx.lineWidth = w * 1.2; ctx.stroke(); }
-        strokePts(pts); ctx.strokeStyle = LG.ink; ctx.lineWidth = w; ctx.stroke();
-        if (wet > 0) { ctx.strokeStyle = `rgba(255,255,255,${.28 * wet})`; ctx.stroke(); }
-        strokePts(pts); ctx.strokeStyle = LG.hl; ctx.lineWidth = w * .3; ctx.stroke();
-        // colour-change ink carries its glyph along the line (● for the first ink, ◆ for the second), so it never depends on hue alone
-        if (L.ink && L.p > .05) { const gl = g.len * L.p, n = Math.max(1, Math.floor(gl / (LW * 4.2))); ctx.fillStyle = 'rgba(255,255,255,.88)';
-          for (let j = 0; j < n; j++) { const q = pointAt(g, L.from, E, (j + .5) / n * L.p), r = w * .2; ctx.beginPath();
-            if (L.ink === 1) ctx.arc(q[0], q[1], r, 0, 7); else { ctx.moveTo(q[0], q[1] - r * 1.35); ctx.lineTo(q[0] + r * 1.1, q[1]); ctx.lineTo(q[0], q[1] + r * 1.35); ctx.lineTo(q[0] - r * 1.1, q[1]); ctx.closePath(); }
-            ctx.fill(); } }
-        if (E.dir && L.p >= 1) chevrons(geo[k].mid, E, [255, 255, 255], .85);
+        // settled lines (the still layer): those of the whole line's colour in one path (one per width), colour-change ink one by
+        // one; a line just laid is settled too, its wetness a light stroke on top. The lines still moving are painted every frame.
+        if (L.p >= 1 && !L.a) { (L.ink ? inkIds : ids).push(k * 4 + li); if (wet > 0) wetL.push({ g, E, L, wet }); if (E.dir) smarks.push(k); }
+        else { one.push({ g, E, L, wet }); if (E.dir && L.p >= 1) marks.push(k); }
       });
     });
+    const sk = geoV + '|' + ids.join(',');
+    if (sk !== steadyKey) {
+      steadyKey = sk; steady1 = new Path2D(); steady2 = new Path2D(); let n1 = 0, n2 = 0;
+      ids.forEach(id => { const k = id >> 2, li = id & 3, d = P.edges[k].cnt === 2; addPts(d ? steady2 : steady1, geo[k].lanes[li].pts); d ? n2++ : n1++; });
+      if (!n1) steady1 = null; if (!n2) steady2 = null;
+    }
+    // the points (step 4) take the line's colour once passed: with the still layer, every point is painted there too, and only the
+    // points something is happening at are painted again on top (the pen's, the ends of a moving line, one that pops…)
+    const been = new Set(); if (st.start >= 0) been.add(st.start); st.path.forEach(m => { been.add(m.from); been.add(m.to); been.add(m.at); });
+    const beenCol = rgb(T.dark ? wc : mix(wc, edgeOf(wc), .28)), nodeCol = rgb(C.node), ring = rgb(T.dark ? [17, 20, 29] : [255, 255, 255], .9);
+    const NS = { t, RM, been, beenCol, nodeCol, ring };
+    const settled = () => {
+      if (steady1) inkPath(steady1, LW * 1.42, WS, 0); if (steady2) inkPath(steady2, LW * 1.05, WS, 0);
+      // colour-change ink: one path per ink and width, its glyphs in one more
+      const grp = {}; inkIds.forEach(id => { const k = id >> 2, li = id & 3, E = P.edges[k], L = lanes[k][li], key = L.ink + (E.cnt === 2 ? 'd' : 's');
+        const G = grp[key] || (grp[key] = { L, w: E.cnt === 2 ? LW * 1.05 : LW * 1.42, path: new Path2D(), dots: new Path2D() }); addPts(G.path, geo[k].lanes[li].pts); glyphs(G.dots, geo[k].lanes[li], E, L, G.w); });
+      for (const key in grp) { const G = grp[key]; inkPath(G.path, G.w, G.L.S || WS, 0); ctx.fillStyle = 'rgba(255,255,255,.88)'; ctx.fill(G.dots); }
+      smarks.forEach(k => chevrons(geo[k].mid, P.edges[k], [255, 255, 255], .85));
+    };
+    // the layer is repainted when a line settles or comes off, the theme changes, or the colour has moved 6 steps (of 255) on
+    // while it glides (after a line, or the clear's run round the theme): the lines still moving, painted on top, carry the exact
+    // colour; the next line to settle brings the layer to it. (A point just reached is the pen's, painted on top until its line
+    // settles.)
+    const ik = sk + '|' + inkIds.join(',') + '|' + tName + '|' + LV + '|' + st.start + '|' + (st.key ? 1 : 0) + '|' + (RM ? 1 : 0);
+    const dc = iCol ? Math.max(...wc.map((v, j) => Math.abs(v - iCol[j]))) : 99;
+    if (!iEl) settled();
+    else if (ik !== iKey || dc >= 6) { iKey = ik; iCol = wc; const g = iEl.getContext('2d'); ctx = g;
+      try { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, iEl.width, iEl.height); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round';
+        settled(); for (let i = 0; i < P.N; i++) if (P.deg[i] && !(P.wp[i] >= 0 && !RM) && !(P.key[i] && st.key)) nodeAt(i, NS, false); } finally { ctx = ctx0; } }
+    // a line just laid is wet: a light that dries off it
+    wetL.forEach(({ g, E, L, wet }) => { strokePts(g.pts); ctx.strokeStyle = `rgba(255,255,255,${.3 * wet})`; ctx.lineWidth = E.cnt === 2 ? LW * 1.05 : LW * 1.42; ctx.stroke(); });
+    one.forEach(({ g, E, L, wet }) => inkLane(g, E, L, WS, wet));
+    marks.forEach(k => chevrons(geo[k].mid, P.edges[k], [255, 255, 255], .85));
+    // every drawn line in one path (the pulses, the bloom and the glint of the clear)
+    const ak = st.path.length + '|' + geoV;
+    if (ak !== allKey) { allKey = ak; allPath = new Path2D(); st.path.forEach(m => { if (!m.ink) addPts(allPath, geo[m.e].lanes[m.pass - 1].pts); if (m.e2 != null) addPts(allPath, geo[m.e2].lanes[m.pass2 - 1].pts); }); }
     // the sheen of fresh ink: a light running along the line just drawn
-    sheen.forEach(s => { const L0 = clamp(s.f * 1.25 - .25, 0, 1), L1 = clamp(s.f * 1.25, 0, 1); if (L1 - L0 <= 0) return; const pts = tracePart(s.g, s.from, s.E, L0, L1); strokePts(pts); ctx.strokeStyle = rgb([255, 255, 255], .55 * (1 - s.f)); ctx.lineWidth = LW * .9; ctx.stroke(); });
+    sheen.forEach(s => { const L0 = clamp(s.f * 1.25 - .25, 0, 1), L1 = clamp(s.f * 1.25, 0, 1); if (L1 - L0 <= 0) return; const pts = tracePart(s.g, s.from, s.E, L0, L1); strokePts(pts); ctx.strokeStyle = rgb([255, 255, 255], .6 * (1 - s.f)); ctx.lineWidth = LW * .8; ctx.stroke(); });
     // 3) the live line: ink along the chosen line up to the finger, and a light tether from the pen to the finger
     if (pre && pen && st.head >= 0) {
       const E = P.edges[pre.k], g = geo[pre.k].lanes[pre.lane] || geo[pre.k].mid, h = st.head;
@@ -605,111 +760,112 @@ function create(cv, opts = {}) {
         const pts = tracePart(g, HE.other(E, h), E, 1 - pre.t, 1); strokePts(pts); ctx.strokeStyle = rgb(C.line); ctx.lineWidth = LW * 1.5; ctx.stroke();
         strokePts(pts); ctx.strokeStyle = rgb(col, .35); ctx.lineWidth = LW * 1.2; ctx.stroke();
       } else {
-        const col = st.ink ? inkCol(st.path.length, st.ink) : wc;
+        const col = st.ink ? inkCol(st.path.length, st.ink) : wc, w = (E.cnt === 2 ? LW * 1.05 : LW * 1.42) * .96;
         const pts = tracePart(g, h, E, 0, clamp(preShow, 0, 1)); strokePts(pts);
-        ctx.strokeStyle = rgb(mix(col, [255, 255, 255], .18), .92); ctx.lineWidth = (E.cnt === 2 ? LW * 1.05 : LW * 1.42) * .96; ctx.stroke();
+        ctx.strokeStyle = rgb(mix(col, [255, 255, 255], .18), .92); ctx.lineWidth = w; ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = w * .3; ctx.stroke();
         const tip = pts[pts.length - 1]; ctx.beginPath(); ctx.arc(tip[0], tip[1], LW * .82, 0, 7); ctx.fillStyle = rgb(mix(col, [255, 255, 255], .1)); ctx.fill();
+        ctx.beginPath(); ctx.arc(tip[0] - LW * .22, tip[1] - LW * .26, LW * .26, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fill();
       }
     }
     if (pen && st.head >= 0) {
       const [hx, hy] = X(P.nodes[st.head]), col = st.ink ? inkCol(st.path.length, st.ink) : wc;
       const gx = pen.px, gy = pen.py;
-      const grd = ctx.createLinearGradient(hx, hy, gx, gy); grd.addColorStop(0, rgb(col, .55)); grd.addColorStop(1, rgb(col, .22));
+      const grd = ctx.createLinearGradient(hx, hy, gx, gy); grd.addColorStop(0, rgb(col, .55)); grd.addColorStop(1, rgb(col, .18));
       ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(gx, gy); ctx.strokeStyle = grd; ctx.lineWidth = LW * 1.05; ctx.stroke();
-      ctx.beginPath(); ctx.arc(gx, gy, LW * 1.25, 0, 7); ctx.fillStyle = rgb(col, .2); ctx.fill();
+      ctx.beginPath(); ctx.arc(gx, gy, LW * 1.25, 0, 7); ctx.fillStyle = rgb(col, .18); ctx.fill();
+      ctx.beginPath(); ctx.arc(gx, gy, LW * 1.25, 0, 7); ctx.strokeStyle = rgb(col, .3); ctx.lineWidth = 1; ctx.stroke();
     }
     // the pull-back of an unfinished stroke when the finger lifts
     for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; if (f.k !== 'pull') continue; const a = clamp((t - f.t0) / f.dur, 0, 1); if (a >= 1 || f.head !== st.head) { fx.splice(i, 1); continue; } busy = true;
       const E = P.edges[f.pre.k], g = geo[f.pre.k].lanes[f.pre.lane] || geo[f.pre.k].mid, pts = tracePart(g, f.head, E, 0, f.pre.t * (1 - ease.out3(a))); if (pts.length < 2) continue; strokePts(pts); ctx.strokeStyle = rgb(st.ink ? inkCol(0, st.ink) : wc, .7 * (1 - a)); ctx.lineWidth = LW * 1.3; ctx.stroke(); }
-    // 4) points
-    for (let i = 0; i < P.N; i++) {
-      if (!P.deg[i]) continue;
-      const [x, y] = X(P.nodes[i]); let r = NR;
-      const nf = nodeFx[i]; if (nf) { const a = (t - nf.t0) / 420; if (a < 1) { r = NR * (1 + .55 * Math.sin(Math.PI * clamp(a, 0, 1)) * (1 - a * .4)); busy = true; } else nodeFx[i] = null; }
-      if (P.pot[i]) {
-        const pc = P.pot[i] === 1 ? C.pot1 : C.pot2, R = r * 1.62;
-        ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fillStyle = rgb(pc); ctx.fill();
-        ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.strokeStyle = rgb(T.dark ? [17, 20, 29] : [255, 255, 255], .9); ctx.lineWidth = Math.max(1.5, R * .16); ctx.stroke();
-        // the glyph: a dot (1) or a diamond (2), so the two inks differ in shape too
-        ctx.fillStyle = 'rgba(255,255,255,.95)';
-        if (P.pot[i] === 1) { ctx.beginPath(); ctx.arc(x, y, R * .34, 0, 7); ctx.fill(); }
-        else { ctx.beginPath(); ctx.moveTo(x, y - R * .46); ctx.lineTo(x + R * .4, y); ctx.lineTo(x, y + R * .46); ctx.lineTo(x - R * .4, y); ctx.closePath(); ctx.fill(); }
-      } else if (P.str[i]) {   // go straight: a rounded square with a cross
-        const q = r * 1.75; ctx.fillStyle = rgb(C.node); rrect(x - q, y - q, q * 2, q * 2, q * .42); ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = Math.max(1.4, q * .26); ctx.beginPath(); ctx.moveTo(x - q * .55, y); ctx.lineTo(x + q * .55, y); ctx.moveTo(x, y - q * .55); ctx.lineTo(x, y + q * .55); ctx.stroke();
-      } else if (P.wp[i] >= 0) {   // a warp point: a ring with a spiral, its pair's colour
-        const wc2 = VXC.warp[(P.wpI ? P.wpI[i] : 0) % 2], R2 = r * 1.75, sp2 = t / 900;
-        ctx.beginPath(); ctx.arc(x, y, R2, 0, 7); ctx.fillStyle = rgb(wc2); ctx.fill();
-        ctx.beginPath(); ctx.arc(x, y, R2, 0, 7); ctx.strokeStyle = rgb(T.dark ? [17, 20, 29] : [255, 255, 255], .9); ctx.lineWidth = Math.max(1.5, R2 * .16); ctx.stroke();
-        ctx.save(); ctx.translate(x, y); ctx.rotate(sp2); ctx.beginPath(); for (let j = 0; j <= 24; j++) { const a2 = j / 24 * Math.PI * 3, rr = R2 * .1 + R2 * .55 * j / 24; if (j) ctx.lineTo(Math.cos(a2) * rr, Math.sin(a2) * rr); else ctx.moveTo(Math.cos(a2) * rr, Math.sin(a2) * rr); }
-        ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = Math.max(1.2, R2 * .14); ctx.stroke(); ctx.restore(); busy = true;
-      } else if (P.key[i]) {   // the key: gold, a key glyph (faded once picked up)
-        const R2 = r * 1.75, got = st.key; ctx.globalAlpha = got ? .45 : 1;
-        ctx.beginPath(); ctx.arc(x, y, R2, 0, 7); ctx.fillStyle = rgb(VXC.key); ctx.fill();
-        ctx.beginPath(); ctx.arc(x, y, R2, 0, 7); ctx.strokeStyle = rgb(T.dark ? [17, 20, 29] : [255, 255, 255], .9); ctx.lineWidth = Math.max(1.5, R2 * .16); ctx.stroke();
-        keyGlyph(x, y, R2 * .62, 'rgba(255,255,255,.97)'); ctx.globalAlpha = 1;
-      } else {
-        ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = rgb(C.node); ctx.fill();
-      }
+    // 4) points: glazed beads. A point the line has passed takes the line's colour (a little deeper on the light boards)
+    // (a dead end's light runs over the points: then every point is painted on top)
+    const act = iEl && !(deadFx && t - deadFx.t0 < 2600) ? new Set() : null;
+    if (act) {
+      if (st.head >= 0) act.add(st.head);
+      one.forEach(o => { act.add(o.E.a); act.add(o.E.b); }); wetL.forEach(o => { act.add(o.E.a); act.add(o.E.b); });
+      if (pre) { const E = P.edges[pre.k]; act.add(E.a); act.add(E.b); }
+      fx.forEach(f => { if (f.k === 'pull') { const E = P.edges[f.pre.k]; act.add(E.a); act.add(E.b); } });
+      for (let i = 0; i < P.N; i++) if (nodeFx[i] || (P.wp[i] >= 0 && !RM) || (P.key[i] && st.key)) act.add(i);
     }
+    for (let i = 0; i < P.N; i++) if (P.deg[i] && (!act || act.has(i)) && nodeAt(i, NS, true)) busy = true;
     if (P.rules.vx) vxMarks(t);
-    // the pen: a glowing ring round the point it rests on
+    // the pen: a soft halo, a ring, and a fine outer ring that breathes
     if (st.head >= 0 && !cleared) {
       const [x, y] = X(P.nodes[st.head]), col = st.ink ? (st.ink === 1 ? C.pot1 : C.pot2) : st.path.length ? wc : C.glow;
-      const idle = t - lastAct, br = idle < 5000 ? .5 + .5 * Math.sin(t / 380) : .5; if (idle < 5000) busy = true;
+      const idle = t - lastAct, br = idle < 5000 && !RM ? .5 + .5 * Math.sin(t / 380) : .5; if (idle < 5000 && !RM) busy = true;
       const R = NR * (2.15 + .18 * br) * (P.pot[st.head] ? 1.25 : 1);
-      const gr = ctx.createRadialGradient(x, y, NR * .6, x, y, R * 1.25); gr.addColorStop(0, rgb(col, .32)); gr.addColorStop(1, rgb(col, 0));
-      ctx.beginPath(); ctx.arc(x, y, R * 1.25, 0, 7); ctx.fillStyle = gr; ctx.fill();
-      ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.strokeStyle = rgb(col, .45 + .2 * br); ctx.lineWidth = Math.max(1.5, LW * .32); ctx.stroke();
+      const gr = ctx.createRadialGradient(x, y, NR * .6, x, y, R * 1.3); gr.addColorStop(0, rgb(col, .3)); gr.addColorStop(.7, rgb(col, .08)); gr.addColorStop(1, rgb(col, 0));
+      ctx.beginPath(); ctx.arc(x, y, R * 1.3, 0, 7); ctx.fillStyle = gr; ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.strokeStyle = rgb(col, .5 + .2 * br); ctx.lineWidth = Math.max(1.5, LW * .32); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, R * (1.28 + .08 * br), 0, 7); ctx.strokeStyle = rgb(col, .1 + .14 * br); ctx.lineWidth = 1; ctx.stroke();
       if (deadFx) { const a = clamp((t - deadFx.t0) / 2400, 0, 1); for (let j = 0; j < 3; j++) { const q = clamp(a * 3 - j, 0, 1); if (q <= 0 || q >= 1) continue; ctx.beginPath(); ctx.arc(x, y, R * (1 + q * 1.1), 0, 7); ctx.strokeStyle = rgb(mix(col, [255, 170, 60], .6), .5 * (1 - q)); ctx.lineWidth = LW * .4; ctx.stroke(); } }
     }
-    // 5) hint: the start point (a dashed ring turning) and the next line (ink flowing along it)
+    // 5) hint: a comet circling the start point, and a ghost brush drawing the next line again and again
     if (hintFx) {
       busy = true; const a = (t - hintFx.t0) / 1000;
-      if (hintFx.start != null && (st.head < 0 || hintFx.lift)) { const [x, y] = X(P.nodes[hintFx.start]), R = NR * 2.8 + Math.sin(a * 4) * NR * .3; ctx.save(); ctx.translate(x, y); ctx.rotate(a * 1.4); ctx.setLineDash([LW * .9, LW * .7]); ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.strokeStyle = rgb(C.glow, .9); ctx.lineWidth = LW * .45; ctx.stroke(); ctx.restore(); ctx.setLineDash([]); }
+      if (hintFx.start != null && (st.head < 0 || hintFx.lift)) { const [x, y] = X(P.nodes[hintFx.start]), R = NR * 2.7 + (RM ? 0 : Math.sin(a * 3) * NR * .2);
+        const hg = ctx.createRadialGradient(x, y, NR, x, y, R * 1.35); hg.addColorStop(0, rgb(C.glow, .22)); hg.addColorStop(1, rgb(C.glow, 0)); ctx.beginPath(); ctx.arc(x, y, R * 1.35, 0, 7); ctx.fillStyle = hg; ctx.fill();
+        ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.strokeStyle = rgb(C.glow, .22); ctx.lineWidth = LW * .3; ctx.stroke();
+        if (!RM) { const h0 = a * 3.2; ctx.beginPath(); ctx.arc(x, y, R, h0 - 1.7, h0); ctx.strokeStyle = rgb(C.glow, .9); ctx.lineWidth = LW * .45; ctx.stroke(); ctx.beginPath(); ctx.arc(x + Math.cos(h0) * R, y + Math.sin(h0) * R, LW * .42, 0, 7); ctx.fillStyle = rgb(mix(C.glow, [255, 255, 255], .5)); ctx.fill(); } }
       const n = hintFx.next;
       if (n && (st.head === n.from || (st.head < 0 && hintFx.start === n.from)) && st.rem[n.e] > 0) {
-        const E = P.edges[n.e], g = geo[n.e].lanes[E.cnt - st.rem[n.e]] || geo[n.e].mid, ph = (a * .9) % 1;
-        for (let j = 0; j < 4; j++) { const q = (ph + j / 4) % 1, pp = pointAt(g, n.from, E, q); ctx.beginPath(); ctx.arc(pp[0], pp[1], LW * (.42 + .25 * Math.sin(q * Math.PI)), 0, 7); ctx.fillStyle = rgb(C.glow, .85 * Math.sin(q * Math.PI)); ctx.fill(); }
+        const E = P.edges[n.e], g = geo[n.e].lanes[E.cnt - st.rem[n.e]] || geo[n.e].mid, q = RM ? .6 : (a % 1.5) / 1.5;
+        const grow = ease.inOut(clamp(q / .55, 0, 1)), fade = q > .75 ? 1 - (q - .75) / .25 : 1;
+        const pts = tracePart(g, n.from, E, 0, Math.max(.02, grow)); strokePts(pts);
+        ctx.strokeStyle = rgb(C.glow, .3 * fade); ctx.lineWidth = LW * 1.35; ctx.stroke();
+        ctx.strokeStyle = rgb(mix(C.glow, [255, 255, 255], .4), .55 * fade); ctx.lineWidth = LW * .4; ctx.stroke();
+        const tip = pts[pts.length - 1]; ctx.beginPath(); ctx.arc(tip[0], tip[1], LW * .6, 0, 7); ctx.fillStyle = rgb(mix(C.glow, [255, 255, 255], .45), .95 * fade); ctx.fill();
       } else if (!(hintFx.start != null && (st.head < 0 || (hintFx.lift && HE.canLift(P, st, hintFx.start))))) hintFx = null;
     }
     // 6) effects
     for (let i = fx.length - 1; i >= 0; i--) {
       const f = fx[i]; if (f.k === 'pull') continue;
       const a = (t - f.t0) / f.dur; if (a < 0) { busy = true; continue; } if (a >= 1) { fx.splice(i, 1); continue; } busy = true;
-      if (f.k === 'ripple') { const e = ease.out3(a), r = f.r0 + (f.r1 - f.r0) * e; ctx.beginPath(); ctx.arc(f.x, f.y, Math.max(.1, r), 0, 7); ctx.strokeStyle = rgb(f.col, (f.inward ? .5 : .55) * (1 - a)); ctx.lineWidth = Math.max(.5, f.w * (1 - a * .7)); ctx.stroke(); }
+      if (f.k === 'ripple') { const e = ease.out3(a), r = f.r0 + (f.r1 - f.r0) * e; ctx.beginPath(); ctx.arc(f.x, f.y, Math.max(.1, r), 0, 7); ctx.strokeStyle = rgb(f.col, (f.inward ? .5 : .55) * (1 - a) * (1 - a * .3)); ctx.lineWidth = Math.max(.5, f.w * (1 - a * .7)); ctx.stroke(); }
       else if (f.k === 'flash') {   // a burst of light in the new colour, quick in and out
         const e = Math.sin(Math.PI * Math.min(1, a * 1.4)), R = Math.max(unit * 1.3, LW * 9) * (.6 + .5 * ease.out3(a));
         ctx.save(); ctx.globalCompositeOperation = T.dark ? 'lighter' : 'source-over';
         const gr = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, R); gr.addColorStop(0, rgb(mix(f.col, [255, 255, 255], .55), .75 * e)); gr.addColorStop(.35, rgb(f.col, .35 * e)); gr.addColorStop(1, rgb(f.col, 0));
         ctx.beginPath(); ctx.arc(f.x, f.y, R, 0, 7); ctx.fillStyle = gr; ctx.fill(); ctx.restore(); }
-      else if (f.k === 'drop') { const e = ease.out3(a), x = f.x + f.vx * e * 3.2, y = f.y + f.vy * e * 3.2; ctx.beginPath(); ctx.arc(x, y, f.r * (1 - a * .6), 0, 7); ctx.fillStyle = rgb(f.col, .8 * (1 - a)); ctx.fill(); }
+      else if (f.k === 'drop') {   // a drop of ink flung off the point: a short streak that thins and slows
+        const e = ease.out3(a), e0 = ease.out3(Math.max(0, a - .12)), x = f.x + f.vx * e * 3.2, y = f.y + f.vy * e * 3.2, x0 = f.x + f.vx * e0 * 3.2, y0 = f.y + f.vy * e0 * 3.2;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x, y); ctx.strokeStyle = rgb(f.col, .85 * (1 - a)); ctx.lineWidth = f.r * 2 * (1 - a * .6); ctx.stroke(); }
+      else if (f.k === 'spark') {   // a four-pointed glint that opens and turns
+        const s = Math.sin(Math.PI * a) * f.s, S = sprites(); if (s < .5) continue;
+        ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot + a * .9); ctx.globalAlpha = Math.min(1, Math.sin(Math.PI * a) * 1.3); if (T.dark) ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(S.star, -s, -s, s * 2, s * 2); ctx.restore(); }
       else if (f.k === 'sweep') {
-        // a bright bead running the whole stroke in the order it was drawn
+        // a bright bead running the whole stroke in the order it was drawn, a comet's tail of light behind it
         const n = st.path.length, pos = ease.inOut(a) * n, seg = Math.min(n - 1, Math.floor(pos)), m = st.path[seg]; if (!m) continue;
         const E = P.edges[m.e], g = geo[m.e].lanes[m.pass - 1], q = pos - seg, p = pointAt(g, m.from, E, q);
         ctx.save(); ctx.globalCompositeOperation = T.dark ? 'lighter' : 'source-over';
-        const gr = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], LW * 4.2); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(.35, rgb(mix(wc, [255, 255, 255], .5), .55)); gr.addColorStop(1, 'rgba(255,255,255,0)');
+        for (let j = Math.max(0, seg - 2); j <= seg; j++) { const mm = st.path[j], EE = P.edges[mm.e], gg = geo[mm.e].lanes[mm.pass - 1], t1 = j < seg ? 1 : q; const pts = tracePart(gg, mm.from, EE, 0, t1); if (pts.length < 2) continue; const k3 = 1 - (seg - j + (1 - t1) * .5) / 3; strokePts(pts); ctx.strokeStyle = `rgba(255,255,255,${.5 * k3})`; ctx.lineWidth = LW * (.35 + .4 * k3); ctx.stroke(); }
+        const gr = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], LW * 4.2); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(.3, rgb(mix(wc, [255, 255, 255], .5), .55)); gr.addColorStop(1, 'rgba(255,255,255,0)');
         ctx.beginPath(); ctx.arc(p[0], p[1], LW * 4.2, 0, 7); ctx.fillStyle = gr; ctx.fill();
-        // the stretch just behind the bead glows white
-        for (let j = Math.max(0, seg - 2); j <= seg; j++) { const mm = st.path[j], EE = P.edges[mm.e], gg = geo[mm.e].lanes[mm.pass - 1], t1 = j < seg ? 1 : q; const pts = tracePart(gg, mm.from, EE, 0, t1); if (pts.length < 2) continue; strokePts(pts); ctx.strokeStyle = `rgba(255,255,255,${.45 * (1 - (seg - j) / 3)})`; ctx.lineWidth = LW * .7; ctx.stroke(); }
         ctx.restore();
       } else if (f.k === 'pulse') {
         // a turn of colour: the whole line lights up in its new colour, a quick swell and fade (one path for all the lines)
         const g = Math.sin(Math.PI * clamp(a, 0, 1)) * (1 - a * .4) * (f.soft ? .6 : 1);
-        ctx.save(); ctx.globalCompositeOperation = T.dark ? 'lighter' : 'source-over'; ctx.beginPath();
-        st.path.forEach(m => { if (m.ink) return; const pts = geo[m.e].lanes[m.pass - 1].pts; ctx.moveTo(pts[0][0], pts[0][1]); for (let j = 1; j < pts.length; j++) ctx.lineTo(pts[j][0], pts[j][1]); });
-        ctx.strokeStyle = rgb(mix(wc, [255, 255, 255], .3), .32 * g); ctx.lineWidth = LW * (1.5 + 2.6 * g); ctx.stroke();
-        ctx.strokeStyle = rgb([255, 255, 255], .55 * g); ctx.lineWidth = LW * .5; ctx.stroke();
+        ctx.save(); ctx.globalCompositeOperation = T.dark ? 'lighter' : 'source-over';
+        ctx.strokeStyle = rgb(mix(wc, [255, 255, 255], .3), .3 * g); ctx.lineWidth = LW * (1.5 + 2.6 * g); ctx.stroke(allPath);
+        ctx.strokeStyle = rgb([255, 255, 255], .5 * g); ctx.lineWidth = LW * .45; ctx.stroke(allPath);
         ctx.restore();
       } else if (f.k === 'bloom') {
         // the whole figure glows once, then settles
         const g = Math.sin(Math.PI * clamp(a, 0, 1)) * (1 - a * .3);
         ctx.save(); ctx.globalCompositeOperation = T.dark ? 'lighter' : 'source-over';
-        st.path.forEach(m => { const gg = geo[m.e].lanes[m.pass - 1], L = lanes[m.e][m.pass - 1]; strokePts(gg.pts);
-          ctx.strokeStyle = rgb(mix(L.ink ? L.col : wc, [255, 255, 255], .35), .28 * g); ctx.lineWidth = LW * (1.6 + 3.2 * g); ctx.stroke();
-          strokePts(gg.pts); ctx.strokeStyle = rgb([255, 255, 255], .5 * g); ctx.lineWidth = LW * .55; ctx.stroke(); });
+        ctx.strokeStyle = rgb(mix(wc, [255, 255, 255], .35), .26 * g); ctx.lineWidth = LW * (1.6 + 3.4 * g); ctx.stroke(allPath);
+        ctx.strokeStyle = rgb([255, 255, 255], .5 * g); ctx.lineWidth = LW * .5; ctx.stroke(allPath);
+        st.path.forEach(m => { if (!m.ink) return; const L = lanes[m.e][m.pass - 1], pp = pathOf(geo[m.e].lanes[m.pass - 1].pts); ctx.strokeStyle = rgb(mix(L.col, [255, 255, 255], .35), .26 * g); ctx.lineWidth = LW * (1.6 + 3.4 * g); ctx.stroke(pp); });
         ctx.restore();
+      } else if (f.k === 'glint') {
+        // the finish: a band of light slides across the lacquered figure, upper left to lower right (one stroke, one gradient)
+        const c = -.25 + 1.5 * ease.inOut(a), x0 = BB[0] - LW * 4, y0 = BB[1] - LW * 4, x1 = BB[2] + LW * 4, y1 = BB[3] + LW * 4;
+        const gr = ctx.createLinearGradient(x0, y0, x1, y1), A = T.dark ? .55 : .75;
+        gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(clamp(c - .14, 0, 1), 'rgba(255,255,255,0)'); gr.addColorStop(clamp(c, 0, 1), `rgba(255,255,255,${c >= 0 && c <= 1 ? A : 0})`); gr.addColorStop(clamp(c + .14, 0, 1), 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.save(); ctx.translate(-LW * .1, -LW * .14); ctx.strokeStyle = gr; ctx.lineWidth = LW * .6; ctx.stroke(allPath); ctx.restore();
       }
     }
     return busy || fx.length > 0;
@@ -738,7 +894,7 @@ function create(cv, opts = {}) {
     },
     localXY(i) { return X(P.nodes[i]); },
     lanePts(k, from) { const E = P.edges[k], g = geo[k].mid; return from === E.a ? g.pts.slice() : g.pts.slice().reverse(); },
-    destroy() { if (ro) ro.disconnect(); cancelAnimationFrame(raf); if (tint) tint.forEach(d => d.remove()); },
+    destroy() { if (ro) ro.disconnect(); cancelAnimationFrame(raf); if (tint) tint.forEach(d => d.remove()); if (gEl) { gEl.remove(); iEl.remove(); } },
   };
 }
 // a still picture of a figure (level cards, theme tiles): lines in the theme's grey, the first `ink` fraction of a solution inked
