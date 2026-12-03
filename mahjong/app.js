@@ -718,7 +718,7 @@ function renderHomeClassic(mi, en2) {
   $('#optLv').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; SND.pick(); DB.set.clv = Math.max(1, Math.min(10, DB.set.clv + +b.dataset.v)); save(); renderHome(); };
 }
 $('#pArt').addEventListener('click', e => { if (e.target.closest('#pImg')) homeSay(e); });
-dragOn($('#pArt'), e => e.target.closest('#pImg') && document.querySelector('#pImg img'), () => DB.sel);
+dragOn($('#pArt'), e => e.target.closest('#pImg') && document.querySelector('#pImg img'), () => DB.sel, () => homeO(null));
 $('#partner').addEventListener('click', e => { if (e.target.closest('#ppChg, #ppMore')) { SND.pick(); openChara(DB.sel); } });
 $('#btnStats').addEventListener('click', () => openStats(null));
 $('#btnRated').addEventListener('click', openRanked);
@@ -746,28 +746,40 @@ function uiPt(x, y) { return document.documentElement.classList.contains('rot') 
 // (2026-11-16, ユーザー「キャラ一覧画面のキャラが表示されている部分でも触れるように」) one routine for her picture on the home screen
 // and on the character screen: o = { c: the character, img, hit: whether the tap was on the picture, root: the screen, say: its bubble,
 // span(W, offL): the [left, right] the bubble must stay within }
-function charSay(e, o) {
-  const c = o.c; let txt = null, at = null;
-  const im = e && o.hit ? o.img : null;
-  // where she was touched: (ユーザー 2026-11-16) the touched place wobbles (jiggle.js, every language) — chest and hips 100% · the
-  // face and the hair around it 10% · arms, legs, the belly and everywhere else 30%; (ユーザー 2026-11-15) what she says
-  // (touch.js: about a hundred lines each, Japanese only)
-  if (im) { const r = uiRect(im), k = Math.max(r.width / 1080, r.height / 1920), w = 1080 * k, h = 1920 * k, [px, py] = uiPt(e.clientX, e.clientY);   // (the picture covers its box, held at the top, centred across)
-    const u = (px - r.left - (r.width - w) / 2) / w, v = (py - r.top) / h, zr = window.MJTouch && MJTouch.zoneAt ? MJTouch.zoneAt(c.id, u, v) : null, zn = zr ? zr[0] : null;
-    if (window.MJJiggle && !charDrag.just) MJJiggle.poke(im, u, v, jigAmp(zn), zr)   // (2026-11-16, ユーザー「ぷるんをどれも20％強く」: ×1.2; 2026-12-04「腰と胸の揺れ量を0.9に」: 胸・腰 1 → .9; 同日「さらに0.85倍」: .9 → .765; 「顔：0.7倍」: f .1 → .07; 「腰：0.8倍」: h .765 → .612; 「足：0.6倍」: l .3 → .18);
-    at = [px, py];   // (the bubble by the touched place, whichever line she says)
+function charSay(e, o, drag) {
+  if (!drag && charDrag.just) return;   // (the click that ends a drag: she has already been talking through it)
+  const c = o.c; let txt = null, at = null, mouth = null;
+  const im = drag ? o.img : e && o.hit ? o.img : null;
+  // where she was touched: (ユーザー 2026-11-16) the touched place wobbles (jiggle.js, every language) — the strength per place is JIG
+  // below; (ユーザー 2026-11-15) what she says (touch.js: about a hundred lines each, Japanese only)
+  if (im) { const r = uiRect(im), k = Math.max(r.width / 1080, r.height / 1920), w = 1080 * k, h = 1920 * k;   // (the picture covers its box, held at the top, centred across)
+    let u, v, zr;
+    if (drag) { u = drag.u; v = drag.v; zr = drag.z; }
+    else { const [px, py] = uiPt(e.clientX, e.clientY); u = (px - r.left - (r.width - w) / 2) / w; v = (py - r.top) / h; zr = window.MJTouch && MJTouch.zoneAt ? MJTouch.zoneAt(c.id, u, v) : null; }
+    const zn = zr ? zr[0] : null;
+    if (!drag && window.MJJiggle) MJJiggle.poke(im, u, v, jigAmp(zn), zr);
+    at = [r.left + (r.width - w) / 2 + u * w, r.top + v * h];   // (the bubble by the touched place, whichever line she says)
+    // (2026-12-04, ユーザー「ドラッグの間にセリフも（口から発するような感じで）」) while she is being pulled, the line comes out of her mouth:
+    // the bubble's pointed corner at her lips (touch.js, the 'm' place; else a little below the middle of her face)
+    if (drag) { const zs = (window.MJTouch && MJTouch.zones[c.id]) || [], lp = zs.find(z => z[0] === 'm'), fc = zs.find(z => z[0] === 'f');
+      const mu = lp || (fc && ['m', fc[1], fc[2] + fc[4] * .45]); if (mu) mouth = [r.left + (r.width - w) / 2 + mu[1] * w, r.top + mu[2] * h]; }
     if (window.MJTouch && I18N.lang === 'ja') txt = MJTouch.line(c.id, zn); }
   if (!txt) { const ks = Object.keys(c.lines || {}); if (!ks.length) return; txt = L(c.lines[ks[(Math.random() * ks.length) | 0]]); }
   SND.say();
-  const el = o.say; el.textContent = txt; el.hidden = false; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  const el = o.say; el.textContent = txt; el.hidden = false; el.classList.remove('on', 'mouth', 'ml'); void el.offsetWidth; el.classList.add('on');
   // the bubble comes up beside the place touched, kept inside the picture's column
   // (ユーザー 2026-11-16, phone: it covered the play settings — the touch point was read in the screen's frame, not the turned UI's)
-  if (at) { const root = o.root, hr = uiRect(root), z = hr.width / root.offsetWidth || 1, x = (at[0] - hr.left) / z, y = (at[1] - hr.top) / z, W = root.offsetWidth, H = root.offsetHeight;
+  const p = mouth || at;
+  if (p) { const root = o.root, hr = uiRect(root), z = hr.width / root.offsetWidth || 1, x = (p[0] - hr.left) / z, y = (p[1] - hr.top) / z, W = root.offsetWidth, H = root.offsetHeight;
     const offL = n => { let v = 0; while (n && n !== root) { v += n.offsetLeft; n = n.offsetParent; } return v; };
-    const [lo, hi] = o.span(W, offL);
-    el.style.left = Math.max(lo, Math.min(hi - el.offsetWidth, x + 24)) + 'px'; el.style.top = Math.max(70, Math.min(H * .7, y - el.offsetHeight - 14)) + 'px'; }
+    const [lo, hi] = o.span(W, offL), bw = el.offsetWidth, bh = el.offsetHeight;
+    if (mouth) {   // out of her mouth: to the right of it, the pointed bottom-left corner at her lips; no room on the right → to the left, mirrored
+      const left = x + 10 + bw <= hi || x - 10 - bw < lo; el.classList.add('mouth'); if (!left) el.classList.add('ml');
+      el.style.left = (left ? Math.max(lo, Math.min(hi - bw, x + 10)) : Math.max(lo, x - 10 - bw)) + 'px'; el.style.top = Math.max(60, y - bh - 4) + 'px'; }
+    else { el.style.left = Math.max(lo, Math.min(hi - bw, x + 24)) + 'px'; el.style.top = Math.max(70, Math.min(H * .7, y - bh - 14)) + 'px'; } }
   else el.style.left = el.style.top = '';
   clearTimeout(o.say._t); o.say._t = setTimeout(() => { el.classList.remove('on'); }, Math.max(2600, 1400 + txt.length * 90));
+  return txt;
 }
 // (2026-12-04, ユーザー「ドラッグでウニウニできるようにしたい」) press on her picture and drag: the touched place is pulled along with the
 // finger (jiggle.js grab), and springs back when let go; the same strength per place as a tap. A drag still ends with one of her lines,
@@ -776,7 +788,7 @@ const JIG = { c: .765, h: .612, l: .18, f: .07, k: .1, m: .1 }, jigAmp = zn => 1
 function picUV(im, e) { const r = uiRect(im), k = Math.max(r.width / 1080, r.height / 1920), w = 1080 * k, h = 1920 * k, [px, py] = uiPt(e.clientX, e.clientY);
   return [(px - r.left - (r.width - w) / 2) / w, (py - r.top) / h]; }
 const charDrag = { just: false };
-function dragOn(box, getImg, getId) {
+function dragOn(box, getImg, getId, getO) {
   let st = null;
   box.addEventListener('dragstart', e => { if (e.target.tagName === 'IMG') e.preventDefault(); });
   box.addEventListener('pointerdown', e => {
@@ -788,22 +800,29 @@ function dragOn(box, getImg, getId) {
     if (!st || e.pointerId !== st.id) return;
     if (!st.g) { if (Math.hypot(e.clientX - st.x, e.clientY - st.y) < 8 || !window.MJJiggle || !MJJiggle.grab) return;
       st.g = MJJiggle.grab(st.im, st.u, st.v, jigAmp(st.z && st.z[0]), st.z); if (!st.g) { st = null; return; }
+      // (2026-12-04) she talks while being pulled: a line at once, then another each time the last one has had its time
+      const talk = () => { if (!st || !st.g) return; const t = charSay(null, getO(), st); st.tk = setTimeout(talk, Math.max(2400, 1300 + (t || '').length * 85)); }; talk();
       try { box.setPointerCapture(e.pointerId); } catch (_) {} }
     const [u, v] = picUV(st.im, e); st.g.move(u, v); e.preventDefault();
   });
-  const end = e => { if (!st || e.pointerId !== st.id) return; if (st.g) { st.g.release(); charDrag.just = true; setTimeout(() => charDrag.just = false, 60); } st = null; };
+  const end = e => { if (!st || e.pointerId !== st.id) return; clearTimeout(st.tk); if (st.g) { st.g.release(); charDrag.just = true; setTimeout(() => charDrag.just = false, 60); } st = null; };
   box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
 }
-function homeSay(e) {
+function homeSay(e) { charSay(e, homeO(e)); }
+function homeO(e) {
   const home = $('#home');
-  charSay(e, { c: MJChars.get(DB.sel), img: document.querySelector('#pImg img'), hit: !!(e && e.target.closest('#pImg')), root: home, say: $('#aaSay'),
+  return ({ c: MJChars.get(DB.sel), img: document.querySelector('#pImg img'), hit: !!(e && e.target.closest('#pImg')), root: home, say: $('#aaSay'),
     span: (W, offL) => [W * .2, Math.min(W * .66, ...['#aaBanner', '.aa-play'].map(q => home.querySelector(q)).filter(n => n && n.offsetWidth).map(n => offL(n) - 12))] });
 }
 function charaSay(e) {
-  const c = MJChars.get(chView), art = $('#chArt'), im = art.querySelector('.aa-ch:not(.lock) img');
+  const c = MJChars.get(chView), im = $('#chArt').querySelector('.aa-ch:not(.lock) img');
   if (!c || !owns(c.id) || !im || !e.target.closest('.aa-ch')) return;
-  charSay(e, { c, img: im, hit: true, root: $('#chara'), say: $('#chSay'), span: (W, offL) => { const l = offL(art), info = $('#chInfo'), list = document.querySelector('#chara .ch-list, #chList');
-    return [Math.max(l + 10, list && list.offsetWidth ? offL(list) + list.offsetWidth + 12 : 0), Math.min(l + art.offsetWidth - 10, info && info.offsetWidth ? offL(info) - 14 : W)]; } });
+  charSay(e, charaO());
+}
+function charaO() {
+  const c = MJChars.get(chView), art = $('#chArt'), im = art.querySelector('.aa-ch:not(.lock) img');
+  return { c, img: im, hit: true, root: $('#chara'), say: $('#chSay'), span: (W, offL) => { const l = offL(art), info = $('#chInfo'), list = document.querySelector('#chara .ch-list, #chList');
+    return [Math.max(l + 10, list && list.offsetWidth ? offL(list) + list.offsetWidth + 12 : 0), Math.min(l + art.offsetWidth - 10, info && info.offsetWidth ? offL(info) - 14 : W)]; } };
 }
 // the room: specks of light drifting in the warm air (ユーザー 2026-11-14: not vector dots — real light). Pre-rendered soft sprites
 // drawn additively: a few large out-of-focus bokeh discs far in front, fine motes in the light that twinkle (the brightest
@@ -1287,7 +1306,7 @@ function renderChara() {
   };
 }
 addEventListener('resize', () => { if (!$('#chara').hidden) renderChara(); });
-dragOn($('#chArt'), e => { const c = MJChars.get(chView); return c && owns(c.id) && e.target.closest('.aa-ch') ? $('#chArt').querySelector('.aa-ch:not(.lock) img') : null; }, () => chView);
+dragOn($('#chArt'), e => { const c = MJChars.get(chView); return c && owns(c.id) && e.target.closest('.aa-ch') ? $('#chArt').querySelector('.aa-ch:not(.lock) img') : null; }, () => chView, charaO);
 $('#chArt').addEventListener('click', e => { if (e.target.closest('[data-a=gacha]')) { SND.pick(); openGacha(); } else if (e.target.closest('[data-a=rated]')) { SND.pick(); openRanked(); } else charaSay(e); });
 $('#chTabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; chTab = b.dataset.tab; SND.pick(); renderChara(); });
 // (ユーザー 2026-11-15: no 「許婚にする」 button) the character picked in the list becomes the 許婚 at once, when she is owned;

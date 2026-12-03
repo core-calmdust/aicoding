@@ -3206,3 +3206,7 @@ html.lp .lx-ft2 em{font-size:10.5px}
 @keyframes olEmo{0%{opacity:0;translate:0 8px}10%,85%{opacity:1;translate:0 0}100%{opacity:0;translate:0 -6px}}
 /* (2026-12-04) drag on her picture to pull it (jiggle.js grab): no browser scrolling or image dragging there */
 #pImg,#pImg img,#chArt .aa-ch,#chArt .aa-ch img{touch-action:none;-webkit-user-drag:none;user-select:none}
+/* (2026-12-04) a line while she is being pulled comes out of her mouth: the pointed corner at her lips, popping out from there */
+:is(#home,#chara).aaa .aa-say.mouth{transform-origin:0 100%;transform:scale(.35)}
+:is(#home,#chara).aaa .aa-say.mouth.ml{border-radius:16px 16px 4px 16px;transform-origin:100% 100%}
+:is(#home,#chara).aaa .aa-say.mouth.on{transform:none;transition:opacity .18s,transform .3s cubic-bezier(.3,1.6,.5,1)}
