@@ -738,6 +738,29 @@ node tools/edax-anchor.js --table
 ```
 - 見るところ：自前の Elo（＋なら自前が上）と、1局の時間の比（Egaroucid 比）。時間が大きく違うときは、時間が近くなる設定（深さ）で測り直す。
 
+## 検証H：Neural Reversi を相手にした対局（2026-12-03、道具を追加・計測はこれから）
+- Egaroucid は Mac では汎用版（SIMD なし）しかビルドできず（高速版は Intel の命令専用）、同じ時間の比較が Egaroucid の本来の力との比較にならない。Mac での Egaroucid の数字は参考にとどめる（検証G）。
+- Neural Reversi（https://github.com/natsutteatsuiyone/neural-reversi 、6.4.0、GPL v3）は Apple シリコン向けのビルドが公式にあり（ARM 用の高速化コードつき）、コマンドライン版に GTP の対局接続がある。**対局相手として動かすだけ**（コード・重みは本作に取り込まない）。
+- `tools/edax-anchor.js --opp neural`（`NEURAL=…/neural-reversi/target/release/cli`）。1スレッド・`--hash 256`（MB）。起動に数秒かかる（重みの展開）ので、Edax・Egaroucid と違って**1つのプロセスを立てたまま**全局を打つ（名前付きパイプで setboard → genmove）。時間は genmove の実時間。置換表を手から手へ引き継ぐ（本来の使い方）点が Edax・Egaroucid の計測と違う。結果は `opp:'neural'` つきで同じ jsonl に入り、`--table` は相手ごとの表。
+- 作業機で確認：Neural Reversi 6.4.0 をビルドし、レベル8 相手に 8局が最後まで進む（プロセスとパイプは終了時に片付く）。
+- Mac の準備（1回だけ。Rust が要る）：
+```sh
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y && source ~/.cargo/env
+cd ~ && git clone https://github.com/natsutteatsuiyone/neural-reversi.git && cd neural-reversi
+grep -o '"eval[^"]*zst"' crates/eval-weights/src/lib.rs        # 要る重みファイルの名前（下の2つと違っていたら、その名前で取る）
+curl -LO https://github.com/natsutteatsuiyone/neural-reversi-weights/releases/latest/download/eval-e6bbc4f6.zst
+curl -LO https://github.com/natsutteatsuiyone/neural-reversi-weights/releases/latest/download/eval_sm-e6bbc4f6.zst
+RUSTFLAGS="-C target-cpu=native" cargo build -p cli --release      # 数分。target/release/cli ができる
+```
+- 計測（まず時間の見当をつける短い回、そのあと時間の近いレベルで本番）：
+```sh
+cd ~/Documents/GitHub/aicoding/reversi && git pull
+N=~/neural-reversi/target/release/cli
+NEURAL=$N node tools/edax-anchor.js --opp neural --levels 10,14,18 --n 20 --base 18,22,24,28      # 各40局：Neural Reversi の1局の時間を見る
+node tools/edax-anchor.js --table
+```
+  自前の 18,22,24,28 は1局 約2.3秒。Neural Reversi の1局の時間がそれに近いレベルを選び、`--n 300 --bases "18,22,24,28;19,22,24,28;20,22,24,28"` で本番を回す。
+
 ## 検証C：完全読み（2026-11-20：優先度を最優先に戻した。上の「大きなてこの計測」）
 - 完全読みを速くしても、読み切りを1マス早く始められるほどにはならない見込み（強さでは数 Elo）。検証A で「読み切りを早く始める設定が時間あたりで得」と出た場合だけ、次を行う。
 - `bench.html`（終盤：残り24マス 8局面）の1スレッド・10スレッドの時間を、変更の前後で比べる。作業機で候補になったのは「末端近く専用の小さな置換表」（作業機で −3〜4%、局面数は +5.7%）。Mac で試すときはブランチを用意する。

@@ -155,6 +155,7 @@ E=~/edax-reversi/bin/mEdax-armv8.5-a
 for w in b30e4m b30e0m c60e0m; do EDAX=$E node tools/edax-anchor.js --levels 18 --n 150 --bases "17,20,22,26;18,22,24,28;20,22,24,28" --weights tools/train/w_$w.bin.gz; done
 node tools/edax-anchor.js --table
 EGAROUCID_DIR=~/Egaroucid/bin node tools/edax-anchor.js --opp egaroucid --levels 18 --n 300 --bases "18,22,24,28;19,22,24,28"   # 相手を Egaroucid for Console に（1スレッド・定石なし。結果は同じ表に Egaroucid の段として出る）
+NEURAL=~/neural-reversi/target/release/cli node tools/edax-anchor.js --opp neural --levels 10,14,18 --n 20 --base 18,22,24,28   # 相手を Neural Reversi（GTP）に。準備は claude/reversi-mac-verification.md 検証H
 ```
 見るところ：`--table` で、同じ時間のところの Elo が `w_b30e0m`／`w_c60e0m` のほうが今の評価・`w_b30e4m` より高いか。高ければ公開の評価を入れ替える（`weights.bin.gz`、MPC の幅、Praline の一致の約束の更新が要る）。
 
