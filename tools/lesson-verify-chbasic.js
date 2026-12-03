@@ -3,7 +3,7 @@
 // Called from tools/lesson-verify.js chessBasic (and lesson-facts.js chess).
 //  b_check  ① ok = the set of checking moves; exactly one check on the board ② (one answer) ③ 6 legal moves or more, the answer's piece
 //           (named by the 3D ask「{p}で…」= 追34) has 3 wrong moves or more, 追72 right ≤ 1/3 of the legal moves
-//  b_mate   ① ok = the set of mating moves, exactly one ③ 3 checks or more (追19: a mate in 1 with a choice), 追72
+//  b_mate (and mate1, 2026-12-04 担当A4)   ① ok = the set of mating moves, exactly one ③ 3 checks or more (追19: a mate in 1 with a choice), 追72
 //  b_escape ① best = the only move that loses nothing (the material search, 3 plies + captures) and the engine's best (2 node budgets,
 //           追4) ② every other move scores under 16 (2D problemPoints = 3D CHESS.points) and is 150 or more worse; the stored sc = every
 //           legal move, values from the engine ③ 3 legal moves or more; 追17 the marked pieces (own king, the checker): of the king's
@@ -26,8 +26,9 @@
 'use strict';
 const path = require('path'), fs = require('fs'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
-const DONE = new Set(['b_check', 'b_escape', 'b_mate', 'b_special', 'b_draw', 'capture', 'escape']);
+const DONE = new Set(['b_check', 'b_escape', 'b_mate', 'b_special', 'b_draw', 'capture', 'escape', 'mate1']);
 const MV = [0, 1, 3, 3, 5, 9, 0];
+const MT = sid => sid === 'b_mate' || sid === 'mate1';   // (2026-12-04 担当A4) 戦術「1手で詰ませる」mate1 = the b_mate checks (ok = the mating moves)
 function lib() {
   const E = require(path.join(ROOT, 'chess/engine.js'));
   const pos = f => E.Pos.fromFEN(f);
@@ -113,7 +114,7 @@ function verify(opt) {
         if (legal.length < 6) a(`③ ${legal.length} legal moves`);
         const own = legal.filter(u => Lb.pos(P.fen).b[E.sqOf(u.slice(0, 2))] % 8 === Lb.pos(P.fen).b[E.sqOf(ans.slice(0, 2))] % 8);
         if (own.length - own.filter(u => chk.includes(u)).length < 3) a(`③ 追34 the ${W.X.CH_PN[FA.pc]}'s wrong moves ${own.length - 1} (3 or more)`);
-      } else if (sid === 'b_mate') {
+      } else if (MT(sid)) {
         right = mate; d = chk.length - mate.length;
         if (JSON.stringify([...P.ok].sort()) !== JSON.stringify(mate.slice().sort())) a(`① ok ${P.ok} ≠ the mates ${mate}`);
         if (mate.length !== 1) a(`② ${mate.length} mates`);
@@ -274,11 +275,11 @@ function verify(opt) {
           if (/逃げ/.test(t.split('。')[0]) && kind(u) !== 'run') a(`⑦ ${u}: said to run, it ${kind(u)}s`);
           if (/合い駒|あいだに置いた/.test(t.split('。')[0]) && kind(u) !== 'block') a(`⑦ ${u}: said to block, it ${kind(u)}s`); }));
       }
-      if (sid === 'b_check' || sid === 'b_mate') {
+      if (sid === 'b_check' || MT(sid)) {
         let Rs = []; try { Rs = [...Array(12).keys()].map(off => W.X.chLsJa(sid, { pos: P.fen, ans, P }, j, W.mkV(off))); } catch (e) { a('⑦ chLsJa threw ' + e.message); }
         Rs.length && legal.filter(u => !right.includes(u)).forEach(u => [...new Set(Rs.map(R => R.ng(u)))].forEach(t => { const z = Lb.after(P.fen, u);
           if (sid === 'b_check' && z.inCheck()) a(`⑦ ${u} checks`);
-          if (sid === 'b_mate' && z.inCheck()) {
+          if (MT(sid) && z.inCheck()) {
             const L2 = z.legal(), to = E.sqOf(u.slice(2, 4)), kq = z.ksq[z.side];
             const take = L2.some(m => (m >> 7 & 127) === to), run = L2.some(m => (m & 127) === kq && (m >> 7 & 127) !== to), block = L2.some(m => (m & 127) !== kq && (m >> 7 & 127) !== to);
             if (/取られ/.test(t) && !take) a(`⑦ ${u}: said taken, the checker cannot be taken`);
@@ -286,10 +287,11 @@ function verify(opt) {
             if (/あいだに駒|はさまれ/.test(t) && !block) a(`⑦ ${u}: said blocked, nothing can come between`);
             if (!/取られ|逃げ道が残|逃げられ|逃げるマスがまだ|あいだに駒|はさまれ/.test(t)) a(`⑦ ${u}: the check that does not mate is not explained: ${t}`);
           }
-          if (sid === 'b_mate' && !z.inCheck() && !/チェックになっていない|王手がかから|ねらわれていない|王手にならない|自由なまま|ねらっていない/.test(t)) a(`⑦ ${u}: no check, the words: ${t}`);
+          if (MT(sid) && new RegExp((me ? '黒' : '白') + '[にはのが]').test(t)) a(`⑧ ${u}: the mover's colour named as the other side: ${t}`);   // (2026-12-04 担当A4: mate1 has black to move too)
+          if (MT(sid) && !z.inCheck() && !/チェックになっていない|王手がかから|ねらわれていない|王手にならない|自由なまま|ねらっていない/.test(t)) a(`⑦ ${u}: no check, the words: ${t}`);
           if (sid === 'b_check' && !/届かない|ねらわれていない|線が通らない|王手がかからない|ねらえない|安全なまま/.test(t)) a(`⑦ ${u}: the words: ${t}`); }));
       }
-      if (sid === 'b_mate') {   // ⑧ the hints and the praise (every wording) against the board
+      if (MT(sid)) {   // ⑧ the hints and the praise (every wording) against the board
         const z = Lb.after(P.fen, ans), kq = z.ksq[z.side], nb = []; for (const dd of [1, -1, 16, -16, 15, -15, 17, -17]) { const t = kq + dd; if (!(t & 0x88)) nb.push(t); }
         const own = t => z.b[t] && (z.b[t] & 8 ? 1 : 0) === z.side, smother = nb.every(own), pawnWall = nb.some(t => own(t) && (z.b[t] & 7) === 1);
         const zk = Lb.after(P.fen, ans); zk.b[kq] = 0; const allHit = nb.every(t => own(t) || zk.attacked(t, z.side ^ 1)), to = E.sqOf(ans.slice(2, 4)), near = nb.includes(to);
@@ -300,6 +302,7 @@ function verify(opt) {
           if (/自分のポーンでふさがって/.test(t) && !pawnWall) a(`⑧ said walled by its pawns, none next to the king: ${t}`);
           if (/まわりのマスは全部/.test(t) && !allHit) a(`⑧ said every square around is covered: ${t}`);
           if (/守られているから|守りがついて|守りがあるから/.test(t) && !(near && guarded)) a(`⑧ said next to the king and guarded: ${t}`);
+          if (new RegExp((me ? '黒' : '白') + '[にはのが]').test(t)) a(`⑧ the mover's colour named as the other side: ${t}`);
           if (/ナイト/.test(t) && FA.pc !== 'n') a(`⑧ a knight in the words, the answer moves a ${FA.pc}: ${t}`); });
       }
       if (right.length * 3 > legal.length) a(`追72 ${right.length} right of ${legal.length}`);
