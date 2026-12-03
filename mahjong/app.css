@@ -3249,3 +3249,15 @@ html.lp #chara.ch2 .ch-info .pprof{font-size:12.5px;line-height:1.6}
 html:not(.lp) #chara.ch2{container-type:size}
 html:not(.lp) #chara.ch2 .ch-panel,html:not(.lp) #chara.ch2 .ch-info{width:clamp(300px,calc((100cqw - 100cqh * .5625) / 2 - 58px),620px)}
 html:not(.lp) #chara.ch2 .ch-list{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
+/* 縦の拡大表示（2026-12-04）：スマホだけ。立ち絵の下に「拡大」、拡大中は右上に ✕ */
+#chArt .tv-go{position:absolute;left:50%;bottom:calc(14px + var(--sb,0px));translate:-50% 0;z-index:6;display:flex;align-items:center;gap:6px;padding:8px 16px 8px 12px;border-radius:999px;
+  border:1px solid rgba(255,236,190,.5);background:rgba(14,8,26,.6);color:#f6e7c4;font:600 15px/1 var(--serif,serif);letter-spacing:.14em;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#chArt .tv-go svg,#chArt .tv-x svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#chArt .tv-x{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:6;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,236,190,.5);background:rgba(14,8,26,.6);color:#f6e7c4;font-size:20px}
+html.tall #chara.aaa{width:var(--W);height:var(--H);transform:none}
+html.tall #chara.ch2{container-type:size}
+html.tall #chara.ch2 :is(.ch-panel,.ch-info,.ch-top,.ch-ptn){display:none!important}
+html.tall #chara.ch2 .ch-hero{left:50%;top:50%;bottom:auto;right:auto;height:auto;width:min(100cqw,100cqh * .5625);aspect-ratio:9/16;translate:-50% -50%}
+html.tall #chArt .tv-go,html:not(.tall) #chArt .tv-x{display:none}
+#chArt .tv-hint{display:none;position:absolute;left:50%;bottom:10px;translate:-50% 0;z-index:6;white-space:nowrap;padding:5px 12px;border-radius:999px;background:rgba(14,8,26,.65);color:#f6e7c4;font-size:12px;letter-spacing:.06em}
+@media (orientation:landscape){html.tall #chArt .tv-hint{display:block}}
