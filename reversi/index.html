@@ -1987,7 +1987,7 @@ function loadWeights() { return weightsP || (weightsP = (async () => {
   if (!(nc && (nc.saveData || nc.type === 'cellular' || /(^|-)2g|3g/.test(nc.effectiveType || '')))) { if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true }); } }
 
 let book = null;
-const bookReady = fetch('book.bin?v=3').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null).then(b => (book = b));   // (the opening book: tools/book-gen.js; each worker decodes it, engine.js decodeBook)
+const bookReady = fetch('book.bin?v=4').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null).then(b => (book = b));   // (the opening book: tools/book-gen.js; each worker decodes it, engine.js decodeBook)
 // the message that gives a worker the weights: the gzip file (the worker unpacks it, engine.js) or the unpacked weights
 // (2026-12-03) the gzip file goes as a Blob: a worker gets a reference, not its own 9.6 MB copy, and unpacks it a piece at a time (engine.js setWeightsGz)
 const wMsg = wt => wt.gz ? { type: 'weights', gz: wt.blob || (wt.blob = new Blob([wt.gz])), nphase: wt.nphase } : { type: 'weights', buffer: wt.buffer.slice(0), nphase: wt.nphase };
@@ -6093,7 +6093,7 @@ accRender();
 })();
 </script>
 <!-- World Board Game Atlas: shared account sync -->
-<script src="../shared/seqprac.js?v=3"></script><script src="opcourse.js?v=13"></script>
+<script src="../shared/seqprac.js?v=3"></script><script src="opcourse.js?v=14"></script>
 <script src="../shared/atlas.js?v=20261203rv4" defer></script>
 <script src="../shared/atlas-firebase-config.js?v=ac1l14" defer></script>
 <script src="../shared/atlas-account.js?v=20261109ac2l14as1mu" defer></script>
