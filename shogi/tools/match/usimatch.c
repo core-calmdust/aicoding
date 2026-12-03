@@ -195,6 +195,7 @@ int main(int argc, char **argv) {
 #endif
 #ifdef SEARCH_STATS
   if (!strcmp(argv[2], "stat2")) {   /* usimatch <net> stat2 <nodes> <file of move lists>: moves searched a node, by node type and depth (to set beside the same count in another engine) */
+    if (getenv("STATD")) stD1 = atoi(getenv("STATD")); if (getenv("STATD2")) stD2 = atoi(getenv("STATD2"));   /* the depths the expected-cut-node line covers */
     int lim = argv[3][0] == 'd' ? 0 : atoi(argv[3]), dlim = argv[3][0] == 'd' ? atoi(argv[3] + 1) : 0; FILE *f = fopen(argv[4], "r"); char ln[4096]; if (!f) return 1;   /* dN: to depth N */
     while (fgets(ln, sizeof ln, f)) {
       setStart(); nh = 0; char *p = ln, tok[16]; int q;

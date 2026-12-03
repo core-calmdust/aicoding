@@ -1112,6 +1112,7 @@ static double stF[8];
 static long long stTT[3][4], stQr[2][8]; static int stQSeen[256];   /* quiet cut-offs by the move's place among the quiet moves, depth 1-2 / 3+ */
 static long long stPr[3][6];   /* moves pruned by pruning v2's rules: [node type][- / capture futility / capture-check SEE / history / quiet futility / quiet SEE] */
 static long long stCN[5][2], stCNn[2];
+static int stD1 = 3, stD2 = 99;   /* the depths the expected-cut-node statistics cover (STATD, STATD2) */
 static long long stRe[3][16][3];   /* reduced searches by node type and depth: searched, came back above alpha, searched again at full depth */
 static long long stSg[8];   /* singular: tried, singular, extension 1/2/3, multi-cut, shallower */
 static long long stLq[3][2][2], stLqc[3], stLqe[3];   /* quiet moves that raised alpha: [PV/cut/all][depth 1-2 / 3+][within the tight move-count limit / beyond]; of those beyond: in check, static eval above alpha */   /* expected cut nodes, depth 3+: moves searched by kind (table move, capture, losing capture, killer, other quiet) x (no cut, cut); nodes that searched a move, nodes that cut */
@@ -1925,7 +1926,7 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
     if (quiet) { if (nq < 1000) tq[nq++] = m; } else if (capI >= 0 && ntc < 32) tc[ntc++] = capI;
     if (lmrB) contUpd(mKey(m), lmrB);   /* (the full-depth answer to a reduced search that looked good: P71) */
 #ifdef SEARCH_STATS
-    if (cutNode && depth >= 3 && !inChk && !ex) { const int k_ = m == ttm ? 0 : cap ? (sc < 0 ? 2 : 1) : (m == killers[ply * 2] || m == killers[ply * 2 + 1]) ? 3 : 4; stCN[k_][v >= beta]++; if (legal == 1) stCNn[0]++; if (v >= beta) stCNn[1]++; }
+    if (cutNode && depth >= stD1 && depth <= stD2 && !inChk && !ex) { const int k_ = m == ttm ? 0 : cap ? (sc < 0 ? 2 : 1) : (m == killers[ply * 2] || m == killers[ply * 2 + 1]) ? 3 : 4; stCN[k_][v >= beta]++; if (legal == 1) stCNn[0]++; if (v >= beta) stCNn[1]++; }
 #endif
     if (v > best) {
       best = v; bestMove = m;
@@ -2221,7 +2222,7 @@ EXPORT(root_search) int root_search(double timeMs, int maxDepth, int nodeLim) {
   if (!nRoot) { res[0] = 0; res[1] = 0; res[2] = 0; res[3] = 0; resScore = -MATE; return 0; }
   res[0] = rootM[0]; res[1] = 0; res[3] = 1; res[4] = rootM[0]; resScore = 0;
   double prevScore = 0;
-  int d0 = 1;
+  int d0 = 1, rootRecov = 0;
 #ifdef MT
   /* (2026-11-09) every thread iterates 1, 2, 3, … like the main one: the helpers' start a ply ahead (every other one) was slower
      to the main thread's depth in the measurement (MODEL_CARD.md). The root key: the position, its history length and the root
@@ -2240,6 +2241,25 @@ EXPORT(root_search) int root_search(double timeMs, int maxDepth, int nodeLim) {
     rootDepth = depth;
     double alpha = -INF, beta = INF, delta = P[27] ? P[27] : 60, score;
     if (depth >= 4) { alpha = prevScore - delta; beta = prevScore + delta; }
+    if (P[20]) {
+      /* (P20, 2026-12-03) the window as Stockfish / YaneuraOu keep it: narrow (P20 + score^2 / 11000) around the last score;
+         after a fail low the window moves below (beta = old alpha), after a fail high above, each time from the value the
+         search returned and a little wider; and after a fail high the search is repeated a ply shallower each time, the next
+         iterations too start shallower by half the count + 2, easing off 2 an iteration. */
+      delta = P[20] + prevScore * prevScore / 11000; if (delta > 400) delta = 400;
+      if (depth >= 2) { alpha = prevScore - delta; beta = prevScore + delta; } else { alpha = -INF; beta = INF; }
+      int fh = 0; rootRecov = rootRecov > 2 ? rootRecov - 2 : 0;
+      for (;;) {
+        int ad = depth - fh - rootRecov; if (ad < 1) ad = 1;
+        score = searchRoot(ad, alpha, beta);
+        if (stopFlag) break;
+        if (score <= alpha) { beta = alpha; alpha = score - delta; if (alpha < -INF) alpha = -INF; fh = 0; }
+        else if (score >= beta) { if (beta - delta > alpha) alpha = beta - delta; beta = score + delta; if (beta > INF) beta = INF; fh++; }
+        else break;
+        delta += 47 * delta / 128;
+      }
+      if (fh > 0) rootRecov = (fh + 1) / 2 + 2;
+    } else
     for (;;) {
       score = searchRoot(depth, alpha, beta);
       if (stopFlag) break;
