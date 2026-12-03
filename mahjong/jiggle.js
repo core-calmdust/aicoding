@@ -70,7 +70,7 @@ function stop() { cancelAnimationFrame(raf); raf = 0; hits = []; if (hostImg) ho
 // u, v: the touched point on the picture (0–1 of its own width and height); img: the <img> of the picture
 // z: the touched place's ellipse [kind, cx, cy, rx, ry] (touch.js) — the wobble stays inside it; none: a small spot round the point
 function poke(img, u, v, amp = 1, z, grab) {
-  if (!img || !img.complete || !img.naturalWidth || u < 0 || u > 1 || v < 0 || v > 1) return null;
+  if (!img || !img.complete || img.naturalWidth < 8 || u < 0 || u > 1 || v < 0 || v > 1) return null;
   if (!cv && !setup()) return null;
   const host = img.parentNode; if (cv.parentNode !== host) host.appendChild(cv);
   const dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(img.offsetWidth * dpr), H = Math.round(img.offsetHeight * dpr);
