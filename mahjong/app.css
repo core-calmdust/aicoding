@@ -3244,3 +3244,8 @@ html.lp #chara.ch2 .ch-info .pp-t,html.lp #chara.ch2 .ch-info .pp-f{font-size:12
 html.lp #chara.ch2 .ch-info .pskill b{font-size:16px}
 html.lp #chara.ch2 .ch-info .pskill span{font-size:12.5px;line-height:1.55}
 html.lp #chara.ch2 .ch-info .pprof{font-size:12.5px;line-height:1.6}
+/* (2026-12-04, ユーザー「PCだと逆にスペースが空いてしまうので自動的に調整するようにできないか」) PC では画面の横幅に合わせて自動で調整する：
+   立ち絵（高さいっぱい・9:16）の左右に残る幅を一覧と情報パネルで分け合う（それぞれ 300〜620px）。一覧は広がった分だけ列が増える（アイコン 84px 以上） */
+html:not(.lp) #chara.ch2{container-type:size}
+html:not(.lp) #chara.ch2 .ch-panel,html:not(.lp) #chara.ch2 .ch-info{width:clamp(300px,calc((100cqw - 100cqh * .5625) / 2 - 58px),620px)}
+html:not(.lp) #chara.ch2 .ch-list{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
