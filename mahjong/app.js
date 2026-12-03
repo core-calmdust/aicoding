@@ -134,6 +134,7 @@ const IC = {
   scope: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5M11 7v8M7 11h8"/></svg>',
   swap: '<svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>',
   lock: '<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14v3"/></svg>',
+  expand: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
   bolt: '<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
   coin: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5h4.5a2 2 0 0 1 0 4H9"/></svg>',
   stats: '<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
@@ -1032,9 +1033,13 @@ $('#gSnd').addEventListener('click', openSettings);
 if ($('#gRec')) { $('#gRec').innerHTML = IC.stats; $('#gRec').title = t('stats'); $('#gRec').setAttribute('aria-label', t('stats')); $('#gRec').addEventListener('click', () => { SND.pick(); openStats(null); }); }   // the gear: the same settings as the home screen's (ユーザー 2026-11-14)
 // phones always use the landscape layout; held upright, the whole UI is turned 90° (no reliance on the OS rotation)
 const PHONE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
+// (2026-12-04, ユーザー「スマホでキャラの縦画面拡大表示も出来るように（お触りも出来る）拡大ボタンを」) 縦の拡大表示：キャラ画面だけを
+// 横向きに回さず（縦持ちならそのまま縦で）、立ち絵だけを画面いっぱいに出す。回さないので uiPt / uiRect も素通しになり、触る・揺らすはそのまま使える
+let TALL = false;
+function setTall(on) { TALL = on; document.documentElement.classList.toggle('tall', on); fitRoot(); dispatchEvent(new Event('resize')); }
 function fitRoot() {
   const w = innerWidth, h = innerHeight, de = document.documentElement;
-  const rot = PHONE && h > w;
+  const rot = PHONE && h > w && !TALL;
   de.classList.toggle('lp', PHONE); de.classList.toggle('rot', rot);
   de.style.setProperty('--W', (rot ? h : w) + 'px'); de.style.setProperty('--H', (rot ? w : h) + 'px');
   // desktop: home and character screens are laid out at a 1280-wide landscape design size and scaled to fit
@@ -1240,7 +1245,7 @@ function openChara(id) {
   const chs = $('#chara'); chs.classList.remove('enter'); void chs.offsetWidth; chs.classList.add('enter');
   renderChara();
 }
-function closeChara() { $('#chara').hidden = true; $('#home').hidden = false; renderHome(); homeEnter(); }
+function closeChara() { if (TALL) setTall(false); $('#chara').hidden = true; $('#home').hidden = false; renderHome(); homeEnter(); }
 let chTab = 'all';
 let chPane = 'lead';   // (phone) the right panel's tab: 'lead' (her skill and story) / 'ptn' (the partner and her sisters)
 function renderChara() {
@@ -1269,6 +1274,7 @@ function renderChara() {
   if ($('#chArt').dataset.id !== c.id + (own ? '' : 'x')) {
     $('#chArt').dataset.id = c.id + (own ? '' : 'x');
     $('#chArt').innerHTML = `<i class="aa-aura"></i><div class="aa-ch ${own ? '' : 'lock'}"><img src="${own ? full : charImg(c, 'sil')}" alt="" draggable="false"></div>` +
+      (own && PHONE ? `<button class="tv-x" data-a="untall" aria-label="${esc(t('close'))}">✕</button><button class="tv-go" data-a="tall">${IC.expand}<span>${esc(t('tallView'))}</span></button><small class="tv-hint">${esc(t('tallHint'))}</small>` : '') +
       (own ? '' : c.reward != null ? `<div class="unlock"><i>${IC.lock}</i><b>？？？</b><span>${esc(t('mystery'))}<br>${esc(t('rkLocked', { r: rkName(MJRank.list[c.reward]) }))}</span><button class="go sm" data-a="rated">${esc(t('rated'))}</button></div>`
         : `<div class="unlock"><i>${IC.lock}</i><b>？？？</b><span>${esc(t('mystery'))}<br>${esc(t('lockedS', { r: c.rarity }))}</span><button class="go sm" data-a="gacha">${esc(t('toGacha'))}</button></div>`);
     $('#chBlur').src = own ? full : '';   // (a locked character: nothing of her shows, not even blurred behind)
@@ -1347,7 +1353,7 @@ function renderChara() {
 }
 addEventListener('resize', () => { if (!$('#chara').hidden) renderChara(); });
 dragOn($('#chArt'), e => { const c = MJChars.get(chView); return c && owns(c.id) && e.target.closest('.aa-ch') ? $('#chArt').querySelector('.aa-ch:not(.lock) img') : null; }, () => chView, charaO);
-$('#chArt').addEventListener('click', e => { if (e.target.closest('[data-a=gacha]')) { SND.pick(); openGacha(); } else if (e.target.closest('[data-a=rated]')) { SND.pick(); openRanked(); } else charaSay(e); });
+$('#chArt').addEventListener('click', e => { if (e.target.closest('[data-a=tall]')) { SND.pick(); setTall(true); return; } if (e.target.closest('[data-a=untall]')) { SND.pick(); setTall(false); return; } if (e.target.closest('[data-a=gacha]')) { SND.pick(); openGacha(); } else if (e.target.closest('[data-a=rated]')) { SND.pick(); openRanked(); } else charaSay(e); });
 $('#chTabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; chTab = b.dataset.tab; SND.pick(); renderChara(); });
 // (ユーザー 2026-11-15: no 「許婚にする」 button) the character picked in the list becomes the 許婚 at once, when she is owned;
 // one not owned yet is only looked at (the 許婚 stays who she was)
@@ -2568,7 +2574,7 @@ document.addEventListener('keydown', e => {
   }
   // home
   if (!$('#home').hidden) { if (k === 'Enter') { e.preventDefault(); $('#btnStart').click(); } return; }
-  if (!$('#chara').hidden) { if (k === 'Escape') { e.preventDefault(); $('#chBack').click(); } return; }
+  if (!$('#chara').hidden) { if (k === 'Escape') { e.preventDefault(); if (TALL) setTall(false); else $('#chBack').click(); } return; }
   if (!UIS || $('#game').hidden) return;
   // deal-time skill prompt
   const da = $('#dealAsk');

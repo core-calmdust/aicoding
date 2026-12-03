@@ -23,7 +23,7 @@ const CHECKS = {
     const R = require(path.join(ROOT, 'go/rules.js')), T = require(path.join(ROOT, 'go/tsumego.js')), L = J('go/lessons.json'), g = 'go', EX = { exact: true };
     const VP = (() => { const w = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'go/voice-pen-ja.js'), 'utf8'))(w); return w.I18N['ja@pen'] || {}; })();
     const LD = { live: 'live', kill: 'kill', nakade: 'kill', corner: null };
-    const GO_DUP = new Set(['atari']), GO_ALL = [];
+    const GO_DUP = new Set(['atari', 'connect']), GO_ALL = [];
     L.steps.forEach(st => { (st.problems || []).forEach((p, i) => GO_ALL.push({ t: `${st.id} problem ${i + 1}`, p, n: p.s.n, s: p.s.stones, turn: p.s.turn }));
       [st.diagram, ...(st.ramp || [])].forEach((r, i) => r && r.s && r.s.stones && GO_ALL.push({ t: `${st.id} ${i ? 'prep ' + i : 'diagram'}`, n: r.s.n, s: r.s.stones, turn: r.s.turn, prep: 1 })); });
     const goDiff = (a, o) => { const n = a.n; let best = 1e9; for (let k = 0; k < 8; k++) for (const c of [0, 1]) { if (!o.prep && c !== (a.turn !== o.turn ? 1 : 0)) continue; let d = 0;
@@ -240,7 +240,9 @@ const CHECKS = {
             // the blockade, not the count). 「ただ一つの受け」: only one move keeps the result (the others score below it).
             if (id === 'remove' && r === NO) bad(g, K, `${w}: the answer makes no mill`);
             if (id === 'blockade' && P.sc) { const v = new Map(P.sc).get(m); if (!(v > E.WINT)) bad(g, K, `${w}: the answer does not win (${v})`);
-              else if (r !== NO && after.cnt[o] + after.hand[o] < 3) bad(g, K, `${w}: the answer wins by taking, not by a blockade`); }
+              else if (r !== NO && after.cnt[o] + after.hand[o] < 3) bad(g, K, `${w}: the answer wins by taking, not by a blockade`);
+              // (2026-12-04 担当A2) the words: ls.blockade.why「その場で勝ち」only when the answer shuts the opponent in on this move; else P.wk = 'why2'「勝ちまで読み切れます」
+              if (m === P.best) { const shut = after.status() === -1; if (!shut && P.wk !== 'why2') bad(g, K, `${w}: the answer does not shut the opponent in now, but the words (ls.blockade.why) say so (set wk: why2)`); if (shut && P.wk) bad(g, K, `${w}: the answer wins now, the words should be ls.blockade.why`); } }
             if (id === 'defend' && P.sc) { const top = Math.max(...P.sc.map(e => e[1])), W = E.WINT; const n = P.sc.filter(([x, v]) => v >= top - 6 && !(top > W && v < top)).length; if (n !== 1) bad(g, K, `${w}: ${n} moves are as good as the answer (not the only defence)`); }
             if (id === 'tw_diag' && r !== NO) { const DG = [[0, 3, 6], [2, 5, 8], [21, 18, 15], [23, 20, 17]]; if (!DG.some(ml => ml.includes(t) && ml.every(q => after.b[q] === me))) bad(g, K, `${w}: the mill is not on a diagonal line`); }
           }); }); }); });
