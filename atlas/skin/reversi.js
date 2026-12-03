@@ -18,6 +18,7 @@
   const board = T3.MODELS.reversi(true), S = board.userData.S, Y = board.userData.top;
   window.RV_OPEN_STEP && RV_OPEN_STEP('sk:model');
   const skin = AtlasSkin.init({
+    lateStart: !matchMedia('(hover: hover) and (pointer: fine)').matches,   // (a phone: the game from the portal starts after the board is up — common.js autoStart)
     hold: true,   // 盤面反転: the 3D stones keep the board's own places — the table stays turned round while flipped
     margin: 0.16,   // canvas margin around the board (less = fewer pixels to draw; enough for the bezel and its shadow)
     board: boardDom,
@@ -29,10 +30,12 @@
       if (typeof openNew !== 'function' || typeof draft !== 'object' || !document.getElementById('btnStart')) return null;
       // the portal: straight to the puzzles / lessons / online match search (reversi/index.html AtlasDeep, 2026-11-12)
       if (/^(puzzle|lesson|online)$/.test(mode)) { if (!window.AtlasDeep) return null; const q = new URLSearchParams(location.search); return AtlasDeep(mode, q.get('sub'), q.get('tc')); }
+      window.RV_OPEN_STEP && RV_OPEN_STEP('gs');
       openNew(); draft.mode = mode === 'rated' || mode === 'pvp' ? mode : 'ai';
       if (lv >= 1 && lv <= 20) draft.level = lv;
       if (side === 1 || side === 2) draft.color = side;
       segSync(); document.getElementById('btnStart').click();
+      window.RV_OPEN_STEP && RV_OPEN_STEP('gs-ok');
       return true;
     },
   });

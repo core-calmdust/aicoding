@@ -571,6 +571,18 @@
   (function autoStart() {
     const q = new URLSearchParams(location.search), lv = +q.get('lv'), side = +q.get('side'), mode = q.get('mode') || 'ai';
     if ((!lv && !side && mode === 'ai') || !o.start) { ready(false); return; }
+    // (2026-12-03) o.lateStart (Reversi on a phone): the page comes up first, as it does without a game to start, and the game
+    // starts a moment after the board is shown — the page was closed by an iPhone 13 mini at the very moment the board came
+    // up when the game was started under the loading screen, and never when there was no game to start
+    if (o.lateStart) {
+      ready(false);
+      let n = 0; const late = () => {
+        if (!document.documentElement.classList.contains('atlas-ready') && ++n < 100) return setTimeout(late, 150);
+        setTimeout(() => { if (lv && window.ProSet && ProSet.suspend) ProSet.suspend(); let ok = null, k = 0; const st = () => { try { ok = o.start(lv, side, mode); } catch (e) { ok = true; } if (ok === null && ++k < 40) setTimeout(st, 150); }; st();
+          q.delete('lv'); q.delete('side'); q.delete('mode'); history.replaceState(null, '', location.pathname + '?' + q.toString() + location.hash); }, 1200);
+      };
+      late(); return;
+    }
     let tries = 0;
     const go = () => {
       if (lv && window.ProSet && ProSet.suspend) ProSet.suspend();   // (a level chosen on the portal: PRO customizations are off for this page only, kept saved)

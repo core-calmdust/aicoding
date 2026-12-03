@@ -9,6 +9,7 @@
 (function () {
   var to = new URLSearchParams(location.search).get('to') || '';
   var ok = /^[a-z0-9-]+\/\?skin=atlas(&[a-z0-9]+=[A-Za-z0-9%._:+~-]*)*$/.test(to);
+  try { sessionStorage.setItem('atlas-via-go', String(Date.now())); } catch (e) {}   // (the game's open record notes that it came this way)
   var go = function () { location.replace(ok ? '../' + to : './'); };
   addEventListener('pageshow', function (e) { if (e.persisted) { history.back(); return; } setTimeout(go, 350); });
 })();
