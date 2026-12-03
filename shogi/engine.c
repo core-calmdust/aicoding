@@ -1113,6 +1113,7 @@ static long long stTT[3][4], stQr[2][8]; static int stQSeen[256];   /* quiet cut
 static long long stPr[3][6];   /* moves pruned by pruning v2's rules: [node type][- / capture futility / capture-check SEE / history / quiet futility / quiet SEE] */
 static long long stCN[5][2], stCNn[2];
 static long long stRe[3][16][3];   /* reduced searches by node type and depth: searched, came back above alpha, searched again at full depth */
+static long long stSg[8];   /* singular: tried, singular, extension 1/2/3, multi-cut, shallower */
 static long long stLq[3][2][2], stLqc[3], stLqe[3];   /* quiet moves that raised alpha: [PV/cut/all][depth 1-2 / 3+][within the tight move-count limit / beyond]; of those beyond: in check, static eval above alpha */   /* expected cut nodes, depth 3+: moves searched by kind (table move, capture, losing capture, killer, other quiet) x (no cut, cut); nodes that searched a move, nodes that cut */
 static long long stQ0, stQ0c;   /* quiescence searches entered from the main search, and those in check */
 static long long stMv[3][16], stNd[3][16], stLr[3][16], stLd[3][16];   /* moves searched, nodes, reduced moves and their plies: by node type (PV / cut / all) and depth */
@@ -1754,8 +1755,9 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
     exclM[ply] = 0;
     if (stopFlag) return 0;
     pvLen[ply] = ply; pk->nb = 0; evSt[ply] = rawEval;   /* (the search above used this ply's buffers) */
-    if (sv < sb) { const int tq_ = !board[(ttm >> 7) & 127]; sgExt = 1 + (!pvNode && sv < sb - P[77] + (tq_ ? P[80] : 0)) + (!pvNode && P[78] && sv < sb - P[78] + (tq_ ? P[80] : 0)); }
-    else if (sb >= beta && (sb < 0 ? -sb : sb) < MATE - MAXPLY) return sb;
+    ST(stSg[0]++);
+    if (sv < sb) { const int tq_ = !board[(ttm >> 7) & 127]; sgExt = 1 + (!pvNode && sv < sb - P[77] + (tq_ ? P[80] : 0)) + (!pvNode && P[78] && sv < sb - P[78] + (tq_ ? P[80] : 0)); ST(stSg[1]++); ST(stSg[1 + sgExt]++); if (P[19]) depth++; }   /* (P19, 2026-12-03: as YaneuraOu, the node itself counts one deeper for the other moves' pruning and reductions) */
+    else if (sb >= beta && (sb < 0 ? -sb : sb) < MATE - MAXPLY) { ST(stSg[5]++); return sb; }
     else if (P[79]) { if (ttS >= beta) sgExt = -P[79]; else if (cutNode) sgExt = -(P[79] > 1 ? P[79] - 1 : 1); }
   }
   /* (P90, 2026-12-02) as Stockfish / YaneuraOu: for the move loop a static evaluation at or above beta counts as improving too
