@@ -13,7 +13,7 @@ void main(){
   for(int i=0;i<4;i++){ vec4 j=J[i]; if(j.w<=0.)continue;
     vec2 d=(uv-j.xy)*asp; float r=j.z; float f=exp(-dot(d,d)/(r*r));
     // (2026-11-16, ユーザー「該当するエリア以外はぷるんしないように」) only inside the touched place: its ellipse, soft at the edge
-    vec4 m=M[i]; vec2 e=(uv-m.xy)/m.zw; f*=1.-smoothstep(.8,1.3,length(e));   // (同日、ユーザー「エリアが狭い、広めに」: full to 80% of the ellipse, fading out to 130% — a little past its edge)
+    vec4 m=M[i]; vec2 e=(uv-m.xy)/m.zw; vec2 mk=D[i].z>0.?D[i].zw:vec2(.8,1.3); f*=1.-smoothstep(mk.x,mk.y,length(e));   // (同日、ユーザー「エリアが狭い、広めに」: full to 80% of the ellipse, fading out to 130% — a little past its edge)
     // K: x = radial (− pinch / + bulge), y = vertical bounce, z = sideways sway
     o+= -d/asp*f*K[i].x + vec2(K[i].z, K[i].y)*f*r;
     // (2026-12-04, ユーザー「ドラッグでウニウニ」) D: a grab — the flesh round the grabbed point follows the finger (xy, in picture units)
@@ -60,7 +60,7 @@ function draw(now) {
       if (h.held) { dx = h.dx; dy = h.dy; }
       else { const t = (now - h.rel) * SPD / 1000, e = Math.exp(-t * 4.2), c = Math.cos(2 * Math.PI * 4.4 * t); dx = h.dx * c * e; dy = h.dy * c * e; s = shape(t).map(v => v * .5); }
     } else s = shape((now - h.t0) * SPD / 1000);
-    const a = h.a * AMP; J.set([h.u, h.v, h.r, 1], i * 4); K.set([s[0] * a, s[1] * a, s[2] * a, 0], i * 4); M.set(h.m, i * 4); Dg.set([dx, dy, 0, 0], i * 4); });
+    const a = h.a * AMP; J.set([h.u, h.v, h.r, 1], i * 4); K.set([s[0] * a, s[1] * a, s[2] * a, 0], i * 4); M.set(h.m, i * 4); Dg.set([dx, dy, h.grab ? .35 : 0, h.grab ? .85 : 0], i * 4); });   // (2026-12-04, ユーザー「範囲の少し内側を対象に」: a grab moves fully only within 35% of the place, fading out by 85%)
   gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
   gl.uniform1i(loc.T, 0); gl.uniform2f(loc.S, W, H); gl.uniform2f(loc.I, img.naturalWidth || 1080, img.naturalHeight || 1920);
   gl.uniform4fv(loc.J, J); gl.uniform4fv(loc.K, K); gl.uniform4fv(loc.M, M); gl.uniform4fv(loc.D, Dg); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
