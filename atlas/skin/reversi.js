@@ -18,7 +18,6 @@
   const board = T3.MODELS.reversi(true), S = board.userData.S, Y = board.userData.top;
   window.RV_OPEN_STEP && RV_OPEN_STEP('sk:model');
   const skin = AtlasSkin.init({
-    lateStart: !matchMedia('(hover: hover) and (pointer: fine)').matches,   // (a phone: the game from the portal starts after the board is up — common.js autoStart)
     hold: true,   // 盤面反転: the 3D stones keep the board's own places — the table stays turned round while flipped
     margin: 0.16,   // canvas margin around the board (less = fewer pixels to draw; enough for the bezel and its shadow)
     board: boardDom,
