@@ -845,6 +845,9 @@
     if (matchMedia('(hover: hover) and (pointer: fine)').matches) { location.href = url; return; }
     leave3d();
     // (go.html: a small page in between — this page is gone before the game's page starts to load; it takes '<folder>/?skin=atlas…')
+    // (&pv=<this file's ?v>: a phone keeps a page it has fetched for about ten minutes under the same address — with the build in
+    // the address, a game opened from a new portal is fetched anew)
+    try { const pv = (/[?&]v=(\w+)/.exec((document.querySelector('script[src*="app.js?v="]') || {}).src || '') || [])[1]; if (pv && !/[?&]pv=/.test(url)) url += '&pv=' + pv; } catch (e) {}
     const m = /^\.\.\/([a-z0-9-]+\/\?skin=atlas(?:&[a-z0-9]+=[A-Za-z0-9%._:+~-]*)*)$/.exec(url);
     try { history.pushState(history.state, '', location.href); } catch (e) { location.href = url; return; }
     location.replace(m ? 'go.html?to=' + encodeURIComponent(m[1]) : url);
