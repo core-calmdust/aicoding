@@ -3229,7 +3229,8 @@ html.lp #chara.ch2 .ch-panel{width:var(--lw);left:14px}
 html.lp #chara.ch2 .ch-info{width:var(--iw);right:14px}
 html.lp #chara.ch2 .ch-hero{left:calc(14px + var(--lw) + (100% - 28px - var(--lw) - var(--iw)) / 2)}
 html.lp #chara.ch2 .pp-n{font-size:36px}
-#chara.ch2 .ch-hero .aa-ch img{-webkit-mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent);mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
+/* (2026-12-04, ユーザー「タップすると左右が暗くなる演出は不要」) 揺れの間だけ出すキャンバス .jig も絵と同じマスクに（古い左右24%のぼかしが残っていた） */
+#chara.ch2 .ch-hero .aa-ch :is(img,.jig){-webkit-mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent);mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent);-webkit-mask-composite:source-over;mask-composite:add}
 /* (2026-12-04, ユーザー「左パネルが横スクロールする形になってしまってるので、これは避けたい」、アイコンの大きさは他のスマホゲームの編成画面くらいがちょうど良い)
    上の content-visibility の仮の幅（96px）が列の最小幅になって一覧が横にはみ出していた。列は minmax(0,1fr)、仮の大きさは高さだけにし、長い名前は … で切る。
    アイコンは PC 4列（約80px）、スマホ横 3列（約70px） */
