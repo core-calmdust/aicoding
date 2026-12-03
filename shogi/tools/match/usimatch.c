@@ -201,6 +201,7 @@ int main(int argc, char **argv) {
     while (fgets(ln, sizeof ln, f)) {
       setStart(); nh = 0; char *p = ln, tok[16]; int q;
       while (sscanf(p, " %15s%n", tok, &q) == 1) { p += q; int m = fromUsi(tok); if (!m) break; hist[nh++] = m; play_move(m); }
+      if (getenv("OURQS")) { tt_clear(); reset_search(); replay(); nodes = 0; rootDepth = 1; double v_ = qsearch2(-INF, INF, 0, 1, 0); printf("qs %d nodes %u\n", (int)v_, (unsigned)nodes); continue; }   /* OURQS=1: the quiescence search's value of each position, full window */
       tt_clear(); reset_search(); replay(); root_search(0, dlim, lim);
       if (getenv("STATPV")) { char u[8]; toUsi(res[0], u); printf("move %s depth %d score %d nodes %u\n", u, res[1], (int)resScore, (unsigned)res[2]); }   /* STATPV=1: each position's move, depth and score */
     }

@@ -127,6 +127,15 @@ TABLES['v6b'] = [(n, k, V6_ADOPTED.get(k, d), min(lo, V6_ADOPTED.get(k, d)), max
 # node where every move failed low).
 TABLES['v8'] = TABLES['v6b'] + [('histBonus', 42, 200, 60, 500, 30), ('histMalusPct', 106, 300, 100, 900, 60), ('histMalusDecay', 107, 90, 60, 100, 4), ('histCountScale', 109, 256, 64, 1024, 60)]
 
+# (2026-12-04) search v9: the start Y2 — YaneuraOu's numbers and every switch that makes the foundation the same (history v9,
+# the root window, the light quiescence search, its singular extension), doc 0.69-0.71. The table: v6b's parameters at Y2's
+# values (the old history numbers are not read by history v9) plus the triple-extension margin, the quiet move's allowance
+# and the root window; V9_BASE: the rest of Y2, to pass as --base.
+Y2 = "85=1,91=1,92=2,55=1,110=1,113=1,115=2,75=6,76=59,77=2,78=70,80=170,19=1,79=2,86=43,88=90,87=200,89=330,93=520,95=50,96=8,97=600,98=2500,99=230,100=250,101=180,102=160,103=120,104=90,105=23,81=2000,9=5049,43=100,125=1,17=222,2=91,1=13,112=390,114=342,116=350,7=0,8=1,63=1,90=1,117=1,84=100,42=133,106=700,107=90,21=1,41=16,98=4136,81=3000,9=9554,20=12,79=3"
+_y2 = dict((int(k), int(v)) for k, v in (x.split('=') for x in Y2.split(',')))
+TABLES['v9'] = [(n, k, _y2.get(k, d), min(lo, _y2.get(k, d)), max(hi, _y2.get(k, d) * 2 if _y2.get(k, d) > hi else hi), st) for n, k, d, lo, hi, st in TABLES['v6b']] + [('sgTriple', 78, 70, 0, 250, 15), ('sgQuiet', 80, 170, 0, 400, 30), ('rootDelta', 20, 12, 5, 60, 3)]
+V9_BASE = ','.join(f'{k}={v}' for k, v in _y2.items() if k not in [t[1] for t in TABLES['v9']])
+
 PARAMS = TABLES['v4']
 
 THREADS = 1; THREADS_VS = 0      # (--threads-vs: the threads of the defaults' side in test, when not the same)
@@ -194,6 +203,8 @@ def main():
     ap.add_argument('--yo-nodes', type=int, default=40000)
     a = ap.parse_args()
     global PARAMS, THREADS, THREADS_VS; PARAMS = TABLES[a.table]; THREADS = a.threads; THREADS_VS = a.threads_vs
+    if a.base == 'v9': a.base = V9_BASE   # (search v9: the switches of the start Y2)
+    if getattr(a, 'set', None) == 'y2': a.set = Y2
     base = {int(x.split('=')[0]): int(x.split('=')[1]) for x in a.base.split(',') if x}
     site, um, kp = build(a.work)
     ops = [x for x in open(os.path.join(HERE, 'openings.txt')) if len(x) > 3]

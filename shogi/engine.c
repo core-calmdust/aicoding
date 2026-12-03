@@ -1945,7 +1945,8 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
     const int givesChk = inCheck();
     ST(stTT[pvNode ? 0 : cutNode ? 1 : 2][(depth >= 3 ? 2 : 0) + (ttm ? 1 : 0)] += (legal == 1)); ST(stNdc[pvNode ? 0 : cutNode ? 1 : 2][inChk ? 1 : 0] += (legal == 1)); ST(stCat[pvNode ? 0 : cutNode ? 1 : 2][inChk ? 0 : cap ? 1 : givesChk ? 2 : 3]++);
     int ext = !P[55] && givesChk && ply < rootDepth * 2 && (P[11] || seeAfterCheck(m) >= 0) ? 1 : 0;
-    if (m == ttm && sgExt) { if (sgExt > ext) ext = sgExt; else if (sgExt < 0 && !ext) ext = sgExt; }
+    if (m == ttm && sgExt) { const int se_ = sgExt - (P[19] && sgExt > 0);   /* (with P19 the node's depth already went up one: the table move's own extension is counted from the depth before, as in YaneuraOu — fixed 2026-12-04, it was a ply too deep) */
+      if (se_ > ext) ext = se_; else if (se_ < 0 && !ext) ext = se_; }
     int nd = depth - 1 + ext;
     double v = 0; int full = 0, lmrB = 0;
     if (P[85]) {
