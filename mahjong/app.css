@@ -3213,7 +3213,7 @@ html.lp .lx-ft2 em{font-size:10.5px}
 /* (2026-12-04, ユーザー「スマホもメモリ問題がありそう（キャラ画面で落ちることがある）」) キャラ一覧の 115 枚の枠が、それぞれ回る光の輪
    （SR 以上、::before が枠の 1.4 倍の合成レイヤー）と光沢の帯を常に動かしていて、iPhone では合成レイヤーのメモリが膨らむ。
    画面外のカードは描かない（content-visibility）、スマホでは選んでいるカード以外の輪と帯を止めて、常駐のレイヤーを作らない */
-#chList .chi{content-visibility:auto;contain-intrinsic-size:auto 96px auto 118px}
+#chList .chi{content-visibility:auto;contain-intrinsic-block-size:auto 118px;min-width:0}
 @media (pointer:coarse){
   #chList .chi:not(.on) .frame::before{animation:none!important;will-change:auto!important}
   #chList .chi:not(.on) .fx-sh,#chList .chi:not(.on) .fx-sh::before,#chList .chi:not(.on) .fx-sh::after{animation:none!important;will-change:auto!important}
@@ -3223,9 +3223,16 @@ html.lp .lx-ft2 em{font-size:10.5px}
 #chara.ch2 .ch-hero{left:50%;top:0;bottom:0;height:100%;translate:-50% 0}
 #chara.ch2 .ch-panel{width:372px;background:rgba(10,6,22,.55)}
 #chara.ch2 .ch-info{width:372px;right:34px;background:linear-gradient(270deg,rgba(8,5,18,.78),rgba(8,5,18,.5))}
-html.lp #chara.ch2 .ch-hero{left:42%}
-html.lp #chara.ch2 .ch-panel{width:232px;left:14px}
-html.lp #chara.ch2 .ch-list{grid-template-columns:repeat(3,1fr)}
-html.lp #chara.ch2 .ch-info{width:280px;right:14px}
+/* スマホ横（1000×560 の舞台を縮めて表示）：一覧 315（3列・アイコンは画面上で約65px）、立ち絵は高さいっぱい（幅 315）、情報パネルは残り（最大 440）、立ち絵は一覧と情報の間の真ん中 */
+html.lp #chara.ch2{--lw:315px;--iw:min(440px,calc(100% - 682px))}
+html.lp #chara.ch2 .ch-panel{width:var(--lw);left:14px}
+html.lp #chara.ch2 .ch-info{width:var(--iw);right:14px}
+html.lp #chara.ch2 .ch-hero{left:calc(14px + var(--lw) + (100% - 28px - var(--lw) - var(--iw)) / 2)}
 html.lp #chara.ch2 .pp-n{font-size:36px}
 #chara.ch2 .ch-hero .aa-ch img{-webkit-mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent);mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
+/* (2026-12-04, ユーザー「左パネルが横スクロールする形になってしまってるので、これは避けたい」、アイコンの大きさは他のスマホゲームの編成画面くらいがちょうど良い)
+   上の content-visibility の仮の幅（96px）が列の最小幅になって一覧が横にはみ出していた。列は minmax(0,1fr)、仮の大きさは高さだけにし、長い名前は … で切る。
+   アイコンは PC 4列（約80px）、スマホ横 3列（約70px） */
+#chara.ch2 .ch-list{grid-template-columns:repeat(4,minmax(0,1fr));overflow-x:hidden}
+html.lp #chara.ch2 .ch-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+#chList .chi span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
