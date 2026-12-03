@@ -13,6 +13,11 @@ if (/[?&]skin=atlas\b/.test(location.search) && !matchMedia('(hover: hover) and 
   RV_OPEN_STEP('head');
   addEventListener('DOMContentLoaded', function () { RV_OPEN_STEP('dom'); });
   addEventListener('load', function () { RV_OPEN_STEP('load'); });
+  try { var SWC = navigator.serviceWorker; if (SWC) {   // (the service worker: is one there, is a new one being installed)
+    var swst = function (tag) { SWC.getRegistration('./').then(function (r) { RV_OPEN_STEP(tag + ':' + (!r ? 'none' : (r.installing ? 'installing' : '') + (r.waiting ? 'waiting' : '') + (r.active ? 'active' : ''))); if (r && !r.__rv) { r.__rv = 1; r.addEventListener('updatefound', function () { RV_OPEN_STEP('sw-update'); }); } }).catch(function () {}); };
+    swst('sw'); addEventListener('load', function () { setTimeout(function () { swst('sw1'); }, 300); setTimeout(function () { swst('sw2'); }, 1500); setTimeout(function () { swst('sw3'); }, 6000); });
+    SWC.addEventListener('controllerchange', function () { RV_OPEN_STEP('sw-ctrl'); });
+  } } catch (e) {}
   addEventListener('error', function (e) { RV_OPEN_STEP('err:' + (e.message || (e.target && (e.target.src || e.target.href)) || '?')); }, true);
   addEventListener('unhandledrejection', function (e) { RV_OPEN_STEP('rej:' + (e.reason && e.reason.message || e.reason)); });
   addEventListener('webglcontextlost', function () { RV_OPEN_STEP('gl-lost'); }, true);
@@ -1788,7 +1793,15 @@ html:not(.atlas-skin) #lsListDesc{font-size:14px!important}
 <script src="firebase-config.js?v=ac1"></script>
 <script src="../shared/onlinesec.js?v=2l14as1sh1"></script>
 <script src="online.js?v=stale2fisas1tqsh1"></script>
-<script src="../shared/mtengine.js?v=15"></script><script src="../shared/proset.js?v=5t2svhxbf-sp2-pd1p"></script><script src="../shared/ponder.js?v=1"></script><script>MTEngine.init({ sw: 'sw.js' });</script>
+<script src="../shared/mtengine.js?v=15"></script><script src="../shared/proset.js?v=5t2svhxbf-sp2-pd1p"></script><script src="../shared/ponder.js?v=1"></script><script>
+// (2026-12-03) iPhone / iPad: no service worker (as chess and shogi: `light`), an installed one is removed. The records of an
+// iPhone 13 mini (?diag) showed the full page closed by the browser within a second of the window's load event — when
+// MTEngine registers sw.js — on the opens that came after a new sw.js, and opening on the browser's own reload right after;
+// chess and shogi, which have no worker on an iPhone, always opened. Without it the page is not kept for offline play there.
+const RV_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+MTEngine.init({ sw: 'sw.js', light: RV_IOS });
+if (RV_IOS && window.caches) addEventListener('load', () => setTimeout(() => { caches.keys().then(ks => ks.filter(k => /^reversi-v4-/.test(k)).forEach(k => caches.delete(k))).catch(() => {}); }, 20000));   // (the removed worker's offline copies, about 10 MB)
+</script>
 <script src="rbox.js?v=3-rc2"></script>
 <script src="../shared/coachkit.js?v=17l14"></script>
 <script src="../shared/record.js?v=17"></script>
