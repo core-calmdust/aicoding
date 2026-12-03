@@ -218,6 +218,7 @@ int main(int argc, char **argv) {
       printf("expected cut nodes, depth 3+: %lld nodes, %.1f%% cut, %.2f moves a node |", stCNn[0], 100.0 * stCNn[1] / (stCNn[0] + 1), (double)t / (stCNn[0] + 1));
       for (int k = 0; k < 5; k++) printf(" %s: %lld tried, %.0f%% cut;", kn[k], stCN[k][0] + stCN[k][1], 100.0 * stCN[k][1] / (stCN[k][0] + stCN[k][1] + 1)); printf("\n"); }
     for (int t = 0; t < 3; t++) { printf("%s reduced searches (above alpha %%, searched again %%):", nm[t]); for (int d = 1; d < 16; d += 2) { long long a = stRe[t][d][0] + (d < 15 ? stRe[t][d + 1][0] : 0), b = stRe[t][d][1] + (d < 15 ? stRe[t][d + 1][1] : 0), c = stRe[t][d][2] + (d < 15 ? stRe[t][d + 1][2] : 0); printf(" d%d-%d: %lld (%.1f, %.1f)", d, d + 1, a, 100.0 * b / (a + 1), 100.0 * c / (a + 1)); } printf("\n"); }
+    printf("singular: tried %lld, singular %lld (ext 1: %lld, 2: %lld, 3: %lld), multi-cut %lld\n", stSg[0], stSg[1], stSg[2], stSg[3], stSg[4], stSg[5]);
     for (int t = 0; t < 3; t++) printf("%s quiet moves that raised alpha: depth 1-2 %lld, beyond the tight limit %.1f%%; depth 3+ %lld, beyond %.1f%% (of those beyond: in check %lld, static eval above alpha %lld)\n", nm[t], stLq[t][0][0] + stLq[t][0][1], 100.0 * stLq[t][0][1] / (stLq[t][0][0] + stLq[t][0][1] + 1), stLq[t][1][0] + stLq[t][1][1], 100.0 * stLq[t][1][1] / (stLq[t][1][0] + stLq[t][1][1] + 1), stLqc[t], stLqe[t]);
     printf("qsearch nodes %lld: entered from the main search %lld (in check %lld), so %.2f further nodes an entry\n", stQ, stQ0, stQ0c, stQ0 ? (double)(stQ - stQ0) / stQ0 : 0);
     return 0;
