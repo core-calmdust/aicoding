@@ -134,7 +134,6 @@ const IC = {
   scope: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5M11 7v8M7 11h8"/></svg>',
   swap: '<svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>',
   lock: '<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14v3"/></svg>',
-  expand: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
   bolt: '<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
   coin: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5h4.5a2 2 0 0 1 0 4H9"/></svg>',
   stats: '<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
@@ -1244,61 +1243,6 @@ function openChara(id) {
 function closeChara() { $('#chara').hidden = true; $('#home').hidden = false; renderHome(); homeEnter(); }
 let chTab = 'all';
 let chPane = 'lead';   // (phone) the right panel's tab: 'lead' (her skill and story) / 'ptn' (the partner and her sisters)
-// ---- 鑑賞モード (2026-12-04, ユーザー「キャラクターをちゃんと見られるようなUIにしたい」): the whole picture on its own, nothing over it.
-// Pinch / wheel / double tap to zoom (1–4×), drag to move a zoomed picture, swipe (or ← →) for the next of her owned sisters-in-the-list,
-// one tap shows / hides the name and the buttons, ✕ / Esc closes. Only owned characters, in the order of the list on the left.
-function openViewer(id) {
-  const ids = [...$('#chList').children].map(b => b.dataset.id).filter(x => owns(x));
-  if (!ids.includes(id)) ids.unshift(id);
-  let i = ids.indexOf(id), sc = 1, tx = 0, ty = 0, ui = true;
-  const v = document.createElement('div'); v.id = 'viewer'; v.className = 'vw';
-  v.innerHTML = `<div class="vw-st"><img alt="" draggable="false"></div>
-    <div class="vw-top"><span class="vw-n"></span><button class="vw-x" aria-label="${esc(t('close'))}">✕</button></div>
-    <button class="vw-p" aria-label="prev">‹</button><button class="vw-nx" aria-label="next">›</button><small class="vw-h">${esc(t('viewerHint'))}</small>`;
-  document.body.appendChild(v);
-  const st = v.querySelector('.vw-st'), im = v.querySelector('img');
-  const fit = () => { const W = st.clientWidth, H = st.clientHeight, iw = im.naturalWidth || 1080, ih = im.naturalHeight || 1920, k = Math.min(W / iw, H / ih); return [iw * k, ih * k, W, H]; };
-  const clamp = () => { const [w, h, W, H] = fit(), mx = Math.max(0, (w * sc - W) / 2), my = Math.max(0, (h * sc - H) / 2); tx = Math.max(-mx, Math.min(mx, tx)); ty = Math.max(-my, Math.min(my, ty)); };
-  const put = (anim) => { clamp(); im.style.transition = anim ? 'transform .25s ease-out' : 'none'; im.style.transform = `translate(${tx}px,${ty}px) scale(${sc})`; };
-  const show = (k, dir) => {
-    i = (k + ids.length) % ids.length; const c = MJChars.get(ids[i]); sc = 1; tx = ty = 0;
-    im.style.transition = 'none'; im.style.opacity = '0'; im.style.transform = `translateX(${dir * 40}px)`;
-    im.onload = () => { requestAnimationFrame(() => { im.style.transition = 'opacity .25s, transform .25s ease-out'; im.style.opacity = '1'; im.style.transform = 'none'; }); };
-    im.src = charImg(c, 'full'); if (im.complete && im.naturalWidth) im.onload();
-    v.style.setProperty('--c', c.color);
-    v.querySelector('.vw-n').innerHTML = `<em class="r-${c.rarity}">${c.rarity}</em><b>${esc(L(c.name))}</b><small>${esc(L(c.title))}</small>`;
-    v.querySelector('.vw-p').hidden = v.querySelector('.vw-nx').hidden = ids.length < 2;
-  };
-  const zoomAt = (k, cx, cy) => { const r = st.getBoundingClientRect(), ox = cx - r.left - r.width / 2, oy = cy - r.top - r.height / 2, n = Math.max(1, Math.min(4, sc * k));
-    tx = ox - (ox - tx) * n / sc; ty = oy - (oy - ty) * n / sc; sc = n; if (sc === 1) tx = ty = 0; };
-  const close = () => { removeEventListener('keydown', key, true); v.classList.add('out'); setTimeout(() => v.remove(), 200); };
-  const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } else if (e.key === 'ArrowRight') { e.preventDefault(); show(i + 1, 1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); show(i - 1, -1); } };
-  addEventListener('keydown', key, true);
-  v.querySelector('.vw-x').onclick = e => { e.stopPropagation(); SND.pick(); close(); };
-  v.querySelector('.vw-p').onclick = e => { e.stopPropagation(); show(i - 1, -1); };
-  v.querySelector('.vw-nx').onclick = e => { e.stopPropagation(); show(i + 1, 1); };
-  st.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX, e.clientY); put(); }, { passive: false });
-  // pointers: one = pan (zoomed) or swipe (not zoomed); two = pinch; a short still tap toggles the name and buttons; two taps zoom
-  const P = new Map(); let g = null, lastTap = 0;
-  st.addEventListener('pointerdown', e => { st.setPointerCapture(e.pointerId); P.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (P.size === 1) g = { x0: e.clientX, y0: e.clientY, tx, ty, t0: performance.now(), moved: false };
-    if (P.size === 2) { const [a, b] = [...P.values()]; g = { pinch: Math.hypot(a.x - b.x, a.y - b.y), sc, tx, ty, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, moved: true }; } });
-  st.addEventListener('pointermove', e => { if (!P.has(e.pointerId) || !g) return; P.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (g.pinch && P.size >= 2) { const [a, b] = [...P.values()], d = Math.hypot(a.x - b.x, a.y - b.y); sc = g.sc; tx = g.tx; ty = g.ty; zoomAt(d / g.pinch, g.cx, g.cy); put(); return; }
-    const dx = e.clientX - g.x0, dy = e.clientY - g.y0; if (Math.hypot(dx, dy) > 8) g.moved = true;
-    if (sc > 1) { tx = g.tx + dx; ty = g.ty + dy; put(); } else if (g.moved && Math.abs(dx) > Math.abs(dy)) { im.style.transition = 'none'; im.style.transform = `translateX(${dx}px)`; } });
-  const up = e => { if (!P.has(e.pointerId)) return; P.delete(e.pointerId); if (!g) return;
-    if (P.size) { if (g.pinch) { const [a] = [...P.values()]; g = { x0: a.x, y0: a.y, tx, ty, t0: 0, moved: true }; } return; }
-    const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
-    if (!g.moved && performance.now() - g.t0 < 300) {
-      const now = performance.now();
-      if (now - lastTap < 300) { lastTap = 0; if (sc > 1) { sc = 1; tx = ty = 0; } else zoomAt(2.5, e.clientX, e.clientY); put(true); }
-      else { lastTap = now; setTimeout(() => { if (lastTap === now) { ui = !ui; v.classList.toggle('bare', !ui); } }, 310); }
-    } else if (sc === 1 && !g.pinch) { if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) && ids.length > 1) show(i + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); else put(true); }
-    g = null; };
-  st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
-  show(i, 0);
-}
 function renderChara() {
   const keepScroll = renderChara.last === chView ? $('#chInfo').scrollTop : 0; renderChara.last = chView;   // (the panel stays where it was scrolled while the same character is on)
   applyText();
@@ -1325,7 +1269,6 @@ function renderChara() {
   if ($('#chArt').dataset.id !== c.id + (own ? '' : 'x')) {
     $('#chArt').dataset.id = c.id + (own ? '' : 'x');
     $('#chArt').innerHTML = `<i class="aa-aura"></i><div class="aa-ch ${own ? '' : 'lock'}"><img src="${own ? full : charImg(c, 'sil')}" alt="" draggable="false"></div>` +
-      (own ? `<button class="vw-go" data-a="view" title="${esc(t('viewer'))}">${IC.expand}<span>${esc(t('viewer'))}</span></button>` : '') +
       (own ? '' : c.reward != null ? `<div class="unlock"><i>${IC.lock}</i><b>？？？</b><span>${esc(t('mystery'))}<br>${esc(t('rkLocked', { r: rkName(MJRank.list[c.reward]) }))}</span><button class="go sm" data-a="rated">${esc(t('rated'))}</button></div>`
         : `<div class="unlock"><i>${IC.lock}</i><b>？？？</b><span>${esc(t('mystery'))}<br>${esc(t('lockedS', { r: c.rarity }))}</span><button class="go sm" data-a="gacha">${esc(t('toGacha'))}</button></div>`);
     $('#chBlur').src = own ? full : '';   // (a locked character: nothing of her shows, not even blurred behind)
@@ -1404,7 +1347,7 @@ function renderChara() {
 }
 addEventListener('resize', () => { if (!$('#chara').hidden) renderChara(); });
 dragOn($('#chArt'), e => { const c = MJChars.get(chView); return c && owns(c.id) && e.target.closest('.aa-ch') ? $('#chArt').querySelector('.aa-ch:not(.lock) img') : null; }, () => chView, charaO);
-$('#chArt').addEventListener('click', e => { if (e.target.closest('[data-a=view]')) { SND.pick(); openViewer(chView); } else if (e.target.closest('[data-a=gacha]')) { SND.pick(); openGacha(); } else if (e.target.closest('[data-a=rated]')) { SND.pick(); openRanked(); } else charaSay(e); });
+$('#chArt').addEventListener('click', e => { if (e.target.closest('[data-a=gacha]')) { SND.pick(); openGacha(); } else if (e.target.closest('[data-a=rated]')) { SND.pick(); openRanked(); } else charaSay(e); });
 $('#chTabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; chTab = b.dataset.tab; SND.pick(); renderChara(); });
 // (ユーザー 2026-11-15: no 「許婚にする」 button) the character picked in the list becomes the 許婚 at once, when she is owned;
 // one not owned yet is only looked at (the 許婚 stays who she was)
