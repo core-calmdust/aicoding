@@ -400,13 +400,19 @@ function decodeV5(arr, out) {   // out: an Int16Array of the weights' length to 
 }
 // (2026-12-02) a v5 file as it came (gzip, 12.8 MB) unpacked a piece at a time straight into the weights (the engine's memory,
 // wasmTarget): no 48 MB copy in between. The size is the gzip trailer's (ISIZE). Anything unexpected: unpacked whole, setWeights.
+// (2026-12-03) gz may be a Blob (the page sends one: no copy of the file per worker), and a network's blob is unpacked the
+// same way, a piece at a time into the engine's memory. Before, each worker held a copy of the file (9.6 MB), a Blob of it,
+// the unpacked pieces and the joined 13 MB — on an iPhone 13 mini the full Reversi page, opened with a game to start (a second
+// worker), was closed for memory.
 async function setWeightsGz(gz, nphase) {
-  const unz = () => new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'));
-  const g = new Uint8Array(gz), L = g.length;
-  const size = L > 18 ? (g[L - 4] | g[L - 3] << 8 | g[L - 2] << 16 | g[L - 1] << 24) >>> 0 : 0;
+  const blob = typeof Blob === 'function' && gz instanceof Blob ? gz : new Blob([gz]);
+  const unz = () => blob.stream().pipeThrough(new DecompressionStream('gzip'));
+  const L = blob.size, g = L > 18 ? new Uint8Array(await blob.slice(L - 4).arrayBuffer()) : null;
+  const size = g ? (g[0] | g[1] << 8 | g[2] << 16 | g[3] << 24) >>> 0 : 0;
   const whole = async () => setWeights(new Int16Array(await new Response(unz()).arrayBuffer()), nphase);
   if (!size || size & 1) return whole();
   const rd = unz().getReader();
+  let net = null, nb = 0;   // (a network's blob: the bytes go straight to their place, nb = how many so far)
   let head = new Uint8Array(0), w = null, n = 0, H = 0, b = 0, hdr = null, odd = -1;
   for (;;) {
     const { done, value } = await rd.read();
@@ -416,6 +422,12 @@ async function setWeightsGz(gz, nphase) {
       const t = new Uint8Array(head.length + c.length); t.set(head); t.set(c, head.length); head = t;
       if (head.length < 32) continue;
       const h16 = new Int16Array(head.buffer.slice(0, 32));
+      if (h16[0] === 0x4554 && h16[1] === 0x504E) {   // 'PNET': the whole file is the blob (setWeightsNet reads its header in place)
+        const t = wasmTarget(size >> 1);
+        if (!t) { rd.cancel().catch(() => {}); return whole(); }
+        net = new Uint8Array(t.buffer, t.byteOffset, size); net.set(head.subarray(0, Math.min(size, head.length))); nb = Math.min(size, head.length); head = null; w = t;
+        continue;
+      }
       H = h16[2];
       if (h16[0] !== 0x5652 || h16[1] !== 5 || H < 16 || head.length < 2 * H) { if (h16[0] !== 0x5652 || h16[1] !== 5) { rd.cancel().catch(() => {}); return whole(); } continue; }
       hdr = new Int16Array(head.buffer.slice(0, 2 * H));
@@ -424,6 +436,7 @@ async function setWeightsGz(gz, nphase) {
       w = wasmTarget(n) || new Int16Array(n);
       c = head.subarray(2 * H); head = null;
     }
+    if (net) { const k = Math.min(c.length, size - nb); if (net.buffer !== WX.memory.buffer) net = new Uint8Array(WX.memory.buffer, WP, size); net.set(k < c.length ? c.subarray(0, k) : c, nb); nb += k; continue; }
     const planes = hdr[6] & 2;
     for (let k = 0; k < c.length; k++, b++) {
       const x = c[k];
@@ -431,6 +444,7 @@ async function setWeightsGz(gz, nphase) {
       else if (b & 1) { if ((b >> 1) < n) w[b >> 1] = odd | (x << 8); } else odd = x;
     }
   }
+  if (net) return nb === size ? setWeightsNet(new Int16Array(WX.memory.buffer, WP, size >> 1)) : whole();
   if (!w || b !== 2 * n) return whole();
   // the rest as decodeV5 (deltas between phases, quant) on the weights in place
   return setWeightsV5(decodeV5Header(hdr, n, w));
@@ -466,8 +480,9 @@ function setWeightsNet(arr) {
   if (PATTERN_SET !== 'B') setupPatterns(SETS.B, 'B');
   USE_EXT = 4; PHASE_SIZE = PS_V2; NPHASE = 60;
   if (n.rows !== PHASE_SIZE) throw new Error('network size mismatch: ' + n.rows);
-  const t = wasmTarget(arr.length);   // (the blob goes where the tables go: straight into the engine's memory when it has its own)
-  if (t) { t.set(arr); W = t; } else W = arr;
+  const here = !!(WP && WX && arr.buffer === WX.memory.buffer && arr.byteOffset === WP);   // (setWeightsGz unpacked it there already)
+  const t = here ? arr : wasmTarget(arr.length);   // (the blob goes where the tables go: straight into the engine's memory when it has its own)
+  if (t) { if (!here) t.set(arr); W = t; } else W = arr;
   NET = n; NETV = null;
   const mpc = f(9) > 0 ? { A: f(9), B: f(10), C: f(11) } : null;
   Object.assign(MPC, mpc || MPC_V4);
