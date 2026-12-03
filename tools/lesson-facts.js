@@ -23,7 +23,7 @@ const CHECKS = {
     const R = require(path.join(ROOT, 'go/rules.js')), T = require(path.join(ROOT, 'go/tsumego.js')), L = J('go/lessons.json'), g = 'go', EX = { exact: true };
     const VP = (() => { const w = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'go/voice-pen-ja.js'), 'utf8'))(w); return w.I18N['ja@pen'] || {}; })();
     const LD = { live: 'live', kill: 'kill', nakade: 'kill', corner: null };
-    const GO_DUP = new Set(['atari']), GO_ALL = [];
+    const GO_DUP = new Set(['atari', 'connect']), GO_ALL = [];
     L.steps.forEach(st => { (st.problems || []).forEach((p, i) => GO_ALL.push({ t: `${st.id} problem ${i + 1}`, p, n: p.s.n, s: p.s.stones, turn: p.s.turn }));
       [st.diagram, ...(st.ramp || [])].forEach((r, i) => r && r.s && r.s.stones && GO_ALL.push({ t: `${st.id} ${i ? 'prep ' + i : 'diagram'}`, n: r.s.n, s: r.s.stones, turn: r.s.turn, prep: 1 })); });
     const goDiff = (a, o) => { const n = a.n; let best = 1e9; for (let k = 0; k < 8; k++) for (const c of [0, 1]) { if (!o.prep && c !== (a.turn !== o.turn ? 1 : 0)) continue; let d = 0;
