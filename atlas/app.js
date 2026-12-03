@@ -850,6 +850,8 @@
     // the address, a game opened from a new portal is fetched anew)
     try { const pv = (/[?&]v=(\w+)/.exec((document.querySelector('script[src*="app.js?v="]') || {}).src || '') || [])[1]; if (pv && !/[?&]pv=/.test(url)) url += '&pv=' + pv; } catch (e) {}
     const m = /^\.\.\/([a-z0-9-]+\/\?skin=atlas(?:&[a-z0-9]+=[A-Za-z0-9%._:+~-]*)*)$/.exec(url);
+    // (if the browser still puts this page away instead of dropping it: its content goes too — it is loaded anew when shown again, pageshow below)
+    addEventListener('pagehide', e => { if (e.persisted) { try { document.body.replaceChildren(); } catch (er) {} } });
     try { history.pushState(history.state, '', location.href); } catch (e) { location.href = url; return; }
     location.replace(m ? 'go.html?to=' + encodeURIComponent(m[1]) : url);
   }
