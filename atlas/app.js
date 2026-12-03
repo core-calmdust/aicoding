@@ -828,10 +828,19 @@
     let m = {}; try { m = JSON.parse(localStorage.getItem('atlas-resume') || '{}') || {}; } catch (e) {}
     return A_.GAMES.filter(g => resumeOn(g)).sort((a, b) => m[String(b.href).replace(/\/$/, '').split('/').pop()] - m[String(a.href).replace(/\/$/, '').split('/').pop()]).map(g => g.id);
   }
+  // (2026-12-03) phones / tablets: before going to a game's full page (?skin=atlas), give back what this page's 3D holds on
+  // the graphics side. The browser keeps this page behind the next one (for 「戻る」), and on an iPhone 13 mini the full
+  // Reversi page was closed for memory the moment its board came up — while its own reload (this page gone) opened.
+  // Coming back, the page is loaded again (pageshow below).
+  function leave3d() {
+    if (matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    try { sessionStorage.setItem('atlas-left3d', '1'); } catch (e) {}
+    document.querySelectorAll('canvas').forEach(c => { try { const gl = c.getContext('webgl2') || c.getContext('webgl'), x = gl && gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) {} });
+  }
   function resumeGo(g) {
     try { SFX.tap && SFX.tap(); } catch (e) {}
     if (window.AtlasLoading) AtlasLoading.show(lang);
-    setTimeout(() => { location.href = '../' + g.href + '?skin=atlas'; }, 60);
+    setTimeout(() => { leave3d(); location.href = '../' + g.href + '?skin=atlas'; }, 60);
   }
   /* お気に入り (2026-12-01): a long press (a phone) or a right click (PC) on a game — the home's tiles, the 最近遊んだゲーム strip,
      the ゲーム tab's cards — pins it; the pinned games lead the strip and carry a 📌. Again: unpinned.
@@ -2119,7 +2128,7 @@
       if (!over) pref[g.id + ':mode'] = mode === 'online' ? 'rated' : mode; pref[g.id + ':lv'] = lv; pref[g.id + ':side'] = side; if (size) pref[g.id + ':size'] = size; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (e) {}
       if (window.AtlasLoading) AtlasLoading.show(lang);   // straight to the loading screen (no camera move behind it)
       const vq = bvVarEl(g) && bvVarEl(g).dataset.v && (mode === 'ai' || mode === 'pvp' || mode === 'rated' || mode === 'online') ? '&variant=' + encodeURIComponent(bvVarEl(g).dataset.v) : '';   // (種目: the full game's dialog opens with it chosen)
-      setTimeout(() => { location.href = '../' + g.href + '?skin=atlas' + vq + (mode !== 'ai' ? '&mode=' + mode + (sub ? '&sub=' + sub : '') + (tc ? '&tc=' + tc : '') + (mode === 'pvp' && ad.sideOpts ? '&side=' + side : '') : (lv ? '&lv=' + lv : '') + '&side=' + side + (size ? '&size=' + size : '')); }, 420);
+      setTimeout(() => { leave3d(); location.href = '../' + g.href + '?skin=atlas' + vq + (mode !== 'ai' ? '&mode=' + mode + (sub ? '&sub=' + sub : '') + (tc ? '&tc=' + tc : '') + (mode === 'pvp' && ad.sideOpts ? '&side=' + side : '') : (lv ? '&lv=' + lv : '') + '&side=' + side + (size ? '&size=' + size : '')); }, 420);
       return;
     }
     if (pend3d) { pend3d.then(() => startPlay(kind)); return; }   // the board isn't on the table yet
@@ -2422,8 +2431,11 @@
   window.__land = LAND;   // (the adapters: __land.on / __land.top())
   // back from a game (page restored from the back-forward cache): drop the loading screen and the "playing" state,
   // so the board viewer shows its info card again instead of a bare board with only the × button
+  try { sessionStorage.removeItem('atlas-left3d'); } catch (e) {}   // (a fresh load: nothing to restore)
   addEventListener('pageshow', e => {
     if (!e.persisted) return;
+    let left = false; try { left = sessionStorage.getItem('atlas-left3d') === '1'; sessionStorage.removeItem('atlas-left3d'); } catch (e) {}
+    if (left) { location.reload(); return; }   // (leave3d: this page's 3D was given back when it was left)
     if (window.AtlasLoading) AtlasLoading.hide();
     if (bvGame && $('bv').classList.contains('on')) { stopSession(); openBoard(bvGame.id); }
   });
@@ -2670,7 +2682,7 @@
     try { if (sessionStorage.getItem('atlas-landq-' + g.id)) return; sessionStorage.setItem('atlas-landq-' + g.id, '1'); } catch (e) {}
     openSheet(`<p style="font-size:15px;line-height:1.6;margin:0 0 14px">${esc(t('bv.landQ'))}</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn ghost" data-k>${esc(t('bv.landKeep'))}</button><button class="btn" data-f>${esc(t('bv.full'))} ▶</button></div>`);
     $('sheet').querySelector('[data-k]').onclick = closeSheet;
-    $('sheet').querySelector('[data-f]').onclick = () => { closeSheet(); location.href = '../' + g.href + '?skin=atlas'; };
+    $('sheet').querySelector('[data-f]').onclick = () => { closeSheet(); leave3d(); location.href = '../' + g.href + '?skin=atlas'; };
   }
   landMQ.addEventListener('change', () => setTimeout(landNudge, 400));
   function closeBoard() { if (renderPlace.close) renderPlace.close(); stopSession(); $('bv').classList.remove('on', 'playing'); document.body.style.overflow = ''; history.replaceState(history.state, '', '#' + page); render(page); }
