@@ -5098,7 +5098,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       if (this.p) return this.p;
       const tx = window.AtlasBgTexts ? AtlasBgTexts() : Promise.resolve({});
       const bg = window.AtlasBgExplain ? AtlasBgExplain() : Promise.resolve();   // (the rules and the commentary engine: atlas/puzzles.js loads them — the same files and cache keys as the table)
-      return (this.p = Promise.all([getJ('../backgammon/lessons.json?v=30261124a1'), getJ('../backgammon/openings.json?v=20261128rq3'), tx, bg, getJ('../backgammon/ramps.json?v=3').catch(() => null)])
+      return (this.p = Promise.all([getJ('../backgammon/lessons.json?v=30261204a3'), getJ('../backgammon/openings.json?v=20261128rq3'), tx, bg, getJ('../backgammon/ramps.json?v=3').catch(() => null)])
         .then(([ls, op, I, _, rp]) => { this.I = I || {}; this.data = { ls, op, rp }; return this; })
         .catch(e => { this.p = null; throw e; }));
     },
@@ -5173,7 +5173,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
           }
           const qv = Object.assign({}, N, P.qv || {}), C = window.AtlasBgChoice, tr = (k, v) => this.tx(k, lang, v);
           if (P.q === 'shots') qv.m = C && (P.qv || {}).ds ? C.shotsWhy(P, tr, qv) : this.tx('ls.why.shotsD', lang, { d: (P.qv || {}).d });   // (2026-11-24 担当A: the count from its parts)
-          const o = { pos: { bg: { pos, dice: null } }, kind: 'choice', P, ask: this.tx('ls.q.' + P.q, lang, qv), hintTx: P.q === 'take' ? this.tx('ls.takepoint.hint', lang) : P.q === 'double' ? this.tx('ls.racecube.hint', lang) : T('hint'), ans: [],
+          const o = { pos: { bg: { pos, dice: null } }, kind: 'choice', P, ask: this.tx('ls.q.' + P.q, lang, qv), hintTx: P.q === 'take' ? this.tx('ls.takepoint.hint', lang) : P.q === 'double' ? this.tx(s.id === 'racecube' ? 'ls.racecube.hint' : 'ls.cube.hint', lang) : T('hint'), ans: [],
             marks: (P.mk || []).map(([sd, pt, c]) => ({ pt: (sd ^ P.side) === 0 ? pt : 25 - pt, cls: c === 'ok' ? 'ok' : 'hl' })),
             choices: P.opts.map(o => { const [ok, on] = Array.isArray(o) ? o : [o]; return this.tx('ls.opt.' + ok, lang, Object.assign({}, qv, { n: on })) || ok; }), right: P.ans,
             why: this.tx('ls.why.' + (P.why || P.q), lang, qv) };
@@ -7365,7 +7365,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-morris-lessons', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([Promise.all(MMV.map(v => getJ(`../morris/lessons${v === 'nine' ? '' : '-' + v}.json?v=20261128-mr`))), Promise.all(['../morris/i18n.js?v=20261116-p61', '../morris/i18n_more.js?v=20261128-mr'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mrEng().catch(() => null)])
+      return (this.p = Promise.all([Promise.all(MMV.map(v => getJ(`../morris/lessons${v === 'nine' ? '' : '-' + v}.json?v=20261204-a2`))), Promise.all(['../morris/i18n.js?v=20261204-a2', '../morris/i18n_more.js?v=20261128-mr'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mrEng().catch(() => null)])
         .then(([L, T]) => { const w = {}; try { new Function('window', T)(w); } catch (e) { console.warn('[lessons3d] morris texts', e); } this.I = w.I18N || {};
           const steps = []; L.forEach((d, k) => d.steps.forEach(s => { if (s.problems && s.problems.length) steps.push(Object.assign({ v: MMV[k] }, s)); })); this.data = { steps }; return this; })
         .catch(e => { this.p = null; throw e; }));
@@ -7384,7 +7384,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
         probs: s.problems.map(P => { const me = P.s.side === 2 ? 2 : 1, ans = P.best != null ? P.best : P.ok[0], good = P.ok || [ans];
           const pts = [...new Set(good.map(m => s.id === 'b_reopen' || MF(m) !== MN && !P.ok ? MF(m) : MT(m)))];
           return { pos: { spec: { v: s.v, s: P.s }, me }, kind: 'best', P, me, ask: noCoord(T('goal')), ans, hintTx: noCoord(T('hint')), hint: pts,
-            why: '', good: () => noCoord(T('why', sp)), ng: () => noCoord(P.ok ? T('ng', sp) || T('why', sp) : T('why', sp)) }; }).map((o, i) => { if (lang === 'ja' && window.MorrisEngine) try { Object.assign(o, mrLsJa(window.MorrisEngine, s, o.P, i, k => TFM(k, lang), +key) || {}); } catch (e) { console.warn('[lessons3d] morris lesson', e); } return o; }),   // (2026-11-21 lesson loop: モリフク's question, hint, why / what yours misses)
+            why: '', good: () => noCoord(T(P.wk || 'why', sp)), ng: () => noCoord(P.ok ? T('ng', sp) || T('why', sp) : T(P.wk || 'why', sp)) }; }).map((o, i) => { if (lang === 'ja' && window.MorrisEngine) try { Object.assign(o, mrLsJa(window.MorrisEngine, s, o.P, i, k => TFM(k, lang), +key) || {}); } catch (e) { console.warn('[lessons3d] morris lesson', e); } return o; }),   // (2026-11-21 lesson loop: モリフク's question, hint, why / what yours misses)
         save: (pts, max) => { const pr = J(this.LKEY, {}), k = MMPRE(s.v) + s.id, o = pr[k] || { best: 0, clear: false }, pass = pts >= max * .75; pr[k] = { best: Math.max(o.best || 0, Math.round(pts / max * 100)), clear: o.clear || pass }; put(this.LKEY, pr); return pass; } };
     },
     points(P, m) {   // (= morris/index.html problemPoints)

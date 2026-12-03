@@ -4269,8 +4269,11 @@ function morris72(opt) {
     if (mine < -WINT && best >= -WINT) return 0; return Math.max(0, Math.round(20 * (1 - (sOfV(best) - sOfV(mine)) / 0.5))); };
   for (const [f, v] of [['lessons.json', 'nine'], ['lessons-six.json', 'six'], ['lessons-twelve.json', 'twelve']]) {
     const L = (opt && opt[v]) || JSON.parse(fs.readFileSync(path.join(ROOT, 'morris', f), 'utf8')), G = E.geom(v);
-    L.steps.forEach(st => { (st.problems || []).forEach((P, j) => { const ms = E.Pos.from(G, P.s).moves(), r = ms.filter(m => pts(P, m) >= 16).length;
-        if (r * 3 > ms.length) out.push({ step: `${v} ${st.id}`, q: j + 1, msg: `追72 ${r} of the ${ms.length} legal moves count as right (more than a third)` }); });
+    // (2026-12-04 担当A2, 評価の見直し) count the moves by where the piece goes (from → to): the piece to take after a mill is a second
+    // choice on the board, so one mill with 3 pieces to take was 3 "right moves" (sx_nofly 3 of 7 — a right step 1 of 5)
+    const key = m => E.mFrom(m) + '-' + E.mTo(m);
+    L.steps.forEach(st => { (st.problems || []).forEach((P, j) => { const ms = E.Pos.from(G, P.s).moves(), all = new Set(ms.map(key)), r = new Set(ms.filter(m => pts(P, m) >= 16).map(key)).size;
+        if (r * 3 > all.size) out.push({ step: `${v} ${st.id}`, q: j + 1, msg: `追72 ${r} of the ${all.size} moves (from → to) count as right (more than a third)` }); });
       (st.ramp || []).forEach((R, j) => { if (R.k !== 'try' || !R.ok || !R.s) return; const ms = E.Pos.from(G, R.s).moves();
         if (R.ok.length * 3 > ms.length) out.push({ step: `${v} ${st.id}`, q: 0, msg: `追72 warm-up ${j + 1}: ${R.ok.length} of the ${ms.length} legal moves are right` }); }); }); }
   return out;

@@ -1339,7 +1339,7 @@ body.in-online:not(.ol-over) #coachCard{display:none!important}
   </div>
 </div>
 
-<script src="i18n.js?v=20261107l14-p61-f82"></script>
+<script src="i18n.js?v=20261107l14-p61-f82-a2"></script>
 <script src="i18n_more.js?v=20261128-mr"></script>
 <script src="i18n_perfect.js?v=1"></script>
 <script src="i18n_coach.js?v=5sq-ls"></script>
@@ -2740,7 +2740,7 @@ function rtConfirm(after) {
 let LESSONS = null, lsVar = 'nine', pzVar = 'nine';
 const VSUF = v => v === 'nine' ? '' : '-' + v, VPRE = v => v === 'nine' ? '' : v + ':';
 const LSDATA = {}, PZDATA = {};
-function loadLs(v) { return LSDATA[v] || (LSDATA[v] = fetch(`lessons${VSUF(v)}.json?v=20261128mr`).then(r => r.json()).catch(() => null)); }
+function loadLs(v) { return LSDATA[v] || (LSDATA[v] = fetch(`lessons${VSUF(v)}.json?v=20261204a2`).then(r => r.json()).catch(() => null)); }
 function loadPz(v) { return PZDATA[v] || (PZDATA[v] = fetch(`puzzles${VSUF(v)}.json?v=20261104pzd`).then(r => r.json()).catch(() => null)); }
 const lessonsReady = loadLs('nine').then(d => (LESSONS = d));
 const lsKey = id => VPRE(lsVar) + id;
@@ -2971,7 +2971,7 @@ function lessonAnswer(m) {
   renderLessonCard();
   const best = P.best, lbl = pts === 20 ? 'fb.perfect' : pts >= 16 ? 'fb.good' : pts >= 10 ? 'fb.ng' : 'fb.bad';
   let fb = `<span class="pts ${pts >= 16 ? 'ok' : pts >= 10 ? 'mid' : 'ng'}">+${t('u.pt', { n: pts })}</span> <b class="${pts >= 16 ? 'ok' : 'ng'}">${t(lbl)}</b> `;
-  fb += lesson.virt ? t('op.why', { m: mvName(best) }) : t('ls.' + s.id + '.why', { m: mvName(best), x: mvName(m) });
+  fb += lesson.virt ? t('op.why', { m: mvName(best) }) : t('ls.' + s.id + '.' + (P.wk || 'why'), { m: mvName(best), x: mvName(m) });   // (P.wk: another why for this problem — 2026-12-04 blockade why2: the win is not on this move)
   const val = new Map(P.sc), fmt = v => valLabel(v).big + (valLabel(v).small ? ' ' + valLabel(v).small : '');
   fb += `<br><small style="color:var(--dim)">${t('fb.values', { a: fmt(val.has(m) ? val.get(m) : -WIN), b: fmt(val.get(best)) })}</small>`;
   $('#lsFb').innerHTML = fb;

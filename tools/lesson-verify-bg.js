@@ -74,10 +74,29 @@ module.exports = function (opt) {
           if (!x || /[{⟨]/.test(x)) bad(s.id, q, `追22 ${L}: button ${k + 1} has no explanation (${x})`); }); }
     }
   }
+  // (2026-12-04 担当A3) the cube questions (cube・racecube・takepoint: ダブル／テイク) — ① the answer is the engine's (pre-roll 2-ply, BG.cubeDecision,
+  //   money, centred cube) ② its equity beats the next choice by 0.05+ ⑧ the numbers said (p・g・l・nd・dt・tk) are the engine's now
+  //   ⑧ racecube: the lead (gap ÷ pips of the side on roll) agrees with the 8%／12% the step teaches. ③ by the game: take／pass is 2 choices, double 3.
+  let EN = null; try { EN = require(path.join(ROOT, 'backgammon/tools/load.js')).BG; } catch (e) { bad('cube', 0, 'the engine (backgammon/tools/load.js) does not load: ' + e.message); }
+  for (const s of EN ? LS.steps : []) s.problems.forEach((P, i) => {
+    if (P.kind !== 'choice' || (P.q !== 'double' && P.q !== 'take')) return;
+    const q = i + 1, p = dec(P.pos), d = P.q === 'take' ? 1 - P.side : P.side, v = EN.evalRoll(p, d, 2), c = EN.cubeDecision(v, { me: d, cube: 1, owner: -1, matchLen: 0 });
+    const ans = P.q === 'take' ? (c.take ? 'take' : 'pass') : !c.double ? 'nd' : c.take ? 'dt' : 'dp';
+    if (P.opts[P.ans] !== ans || P.why !== ans) bad(s.id, q, `①: the engine says ${ans}, stored ${P.opts[P.ans]} (why ${P.why})`);
+    if (P.opts.length !== (P.q === 'take' ? 2 : 3) || new Set(P.opts).size !== P.opts.length) bad(s.id, q, '③: the choices are not take/pass or nd/dt/dp');
+    const m = P.q === 'take' ? Math.abs(c.dt - c.dp) : ans === 'nd' ? c.nd - Math.min(c.dt, c.dp) : Math.min(Math.min(c.dt, c.dp) - c.nd, Math.abs(c.dt - c.dp));
+    if (m < 0.05) bad(s.id, q, `②: the next choice is only ${m.toFixed(3)} behind`);
+    const pc = x => String(Math.round(x * 100)), V = P.qv || {}, E = P.q === 'take' ? { p: pc(1 - v[0]), g: pc(v[3]), l: pc(v[1]) } : { p: pc(v[0]), g: pc(v[1]), l: pc(v[3]) };
+    for (const k in E) if (Math.abs(+E[k] - +V[k]) > 1) bad(s.id, q, `⑧: ${k} is ${E[k]}% now, the words say ${V[k]}%`);
+    const num = P.q === 'take' ? { tk: -c.dt } : { nd: c.nd, dt: c.dt }; for (const k in num) if (Math.abs(num[k] - +V[k]) > 0.01) bad(s.id, q, `⑧: ${k} is ${num[k].toFixed(3)} now, the words say ${V[k]}`);
+    if (s.id === 'racecube') { const a = EN.pips(p, d), b = EN.pips(p, 1 - d), r = (b - a) / a * 100, R = r < 8 ? (P.q === 'take' ? 'take' : 'nd') : r <= 12 ? (P.q === 'take' ? 'take' : 'dt') : (P.q === 'take' ? 'pass' : 'dp');
+      if (EN.contact(p)) bad(s.id, q, '④: not a race');
+      if (R !== ans) bad(s.id, q, `⑧: the lead ${r.toFixed(1)}% (${a} vs ${b}) says ${R} by the 8%/12% the step teaches, the answer is ${ans}`); }
+  });
   // ⑨ the 2D and the 3D judge by the same P.ans and both show the wrong button's words
   const app = fs.readFileSync(path.join(ROOT, 'backgammon/app.js'), 'utf8'), l3 = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8');
   if (!/C\.ng\(P, lesson\.choice/.test(app)) bad('2D', 0, '⑨/追22: backgammon/app.js does not show the wrong choice\'s words');
   if (!/AtlasBgChoice\.kind\(P, i\)/.test(l3) || !/C\.ng\(P, typeof u/.test(l3)) bad('3D', 0, '⑨/追22: atlas/lessons3d.js does not show the wrong choice\'s words');
   return F;
 };
-if (require.main === module) { const f = module.exports(); f.forEach(x => console.log(`NG backgammon ${x.step} q${x.q}: ${x.msg}`)); console.log(f.length ? `${f.length} NG` : 'OK backgammon (shots・race の①〜⑨・追22・追23・追40・追54)'); process.exit(f.length ? 1 : 0); }
+if (require.main === module) { const f = module.exports(); f.forEach(x => console.log(`NG backgammon ${x.step} q${x.q}: ${x.msg}`)); console.log(f.length ? `${f.length} NG` : 'OK backgammon (shots・race の①〜⑨・追22・追23・追40・追54、キューブの①②③⑧)'); process.exit(f.length ? 1 : 0); }
