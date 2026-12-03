@@ -1,7 +1,7 @@
 // Audit of the opening book with another program as the judge (Egaroucid for Console: its own large book where it has the
 // position, else its search). The judge is only run here, on the developer's machine; nothing of it goes into the site.
 // Guide: BOOK.md「定石の採点（book-audit.js）」.
-//   EGAROUCID_DIR=~/Egaroucid/bin node tools/book-audit.js [book.bin] [level 16] [--games 3000] [--margin 0.8] [--threads 2]
+//   EGAROUCID_DIR=~/Egaroucid/bin node tools/book-audit.js [book.bin] [level 16] [--games 3000] [--margin 0.8] [--threads 2] [--list 3]
 // Plays `games` games inside the book as the AI does (a random move within `margin` discs of the best, both sides), has the
 // judge value every listed move of every position on the way and the positions where the book ends, and prints: the mean
 // loss of a pick by side and ply, the loss per game by side, and the judge's value for black where the book ends.
@@ -42,6 +42,9 @@ const B={}; for(const [k,n] of nodes){ if(n.list.length<1) continue; const jv=m=
   const ls=n.cand.map(m=>best-jv(m)); b.n++; b.loss+=ls.reduce((a,c)=>a+c,0)/ls.length; b.worst+=Math.max(...ls); b.big+=Math.max(...ls)>=3; n.loss=new Map(n.cand.map((m,i)=>[m,ls[i]])); }
 console.log('side/ply        nodes  mean loss of a pick   mean worst pick   nodes with a pick losing >=3');
 for(const k of Object.keys(B).sort()){ const b=B[k]; console.log(k.padEnd(16),String(b.n).padStart(5),(b.loss/b.n).toFixed(2).padStart(12),(b.worst/b.n).toFixed(2).padStart(18),(100*b.big/b.n).toFixed(1).padStart(14)+'%'); }
+// --list 3: every visited node where a pick loses at least that many discs by the judge (the position, then each listed move: ours / the judge's value, B = from its book)
+if(ARGS.includes('--list')){ const TH=opt('list',3), sq=m=>'abcdefgh'[m&7]+((m>>3)+1); for(const [k,n] of nodes){ if(!n.loss||Math.max(...n.loss.values())<TH) continue;
+  console.log(`ply ${n.ply} ${k}  `+n.list.map(x=>`${sq(x.move)}${n.cand.includes(x.move)?'*':''} ${x.score.toFixed(2)}/${(-q.get(x.cs)).toFixed(0)}${src.get(x.cs)?'B':''}`).join('  ')); } }
 // per game: total loss by side, exit value for black
 let lb=0,lw=0,ev=0,ep=0; for(const g of games){ g.forEach(([k,m],i)=>{ const l=nodes.get(k).loss.get(m)||0; if(i%2) lw+=l; else lb+=l; }); const v=q.get(g.exit); ev+=g.exitPly%2?-v:v; ep+=g.exitPly; }
 console.log(`per game (${games.length} book games): black loses ${(lb/games.length).toFixed(2)} discs in the book, white ${(lw/games.length).toFixed(2)}; exit at ply ${(ep/games.length).toFixed(1)}, judge value at the exit for black ${(ev/games.length).toFixed(2)}`);
