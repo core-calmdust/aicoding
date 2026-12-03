@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>雀華 タッチ範囲エディタ</title>
+<style>
+:root{color-scheme:dark;--bg:#14101f;--pn:#1f1930;--ln:#3a3054;--tx:#eae4f5;--mu:#a99cc6;--ac:#f3c766}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif;height:100vh;display:grid;grid-template-columns:220px 1fr 300px;overflow:hidden}
+#list{border-right:1px solid var(--ln);overflow:auto;padding:8px}
+#list input[type=text],#q{width:100%;padding:6px 8px;margin-bottom:6px;background:var(--pn);border:1px solid var(--ln);color:var(--tx);border-radius:6px}
+#list label{display:block;font-size:12px;color:var(--mu);margin:4px 0}
+.ch{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:6px;cursor:pointer}
+.ch:hover{background:var(--pn)}.ch.on{background:#3b2f5c}
+.ch img{width:32px;height:32px;border-radius:50%;object-fit:cover}
+.ch b{font-weight:500}.ch small{color:var(--mu);margin-left:auto;font-size:11px}
+.ch .dot{width:7px;height:7px;border-radius:50%;background:var(--ac);flex:none}
+#stage{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#0c0914}
+#wrap{position:relative;height:calc(100vh - 20px);aspect-ratio:1080/1920}
+#wrap img{position:absolute;inset:0;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
+#wrap svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#side{border-left:1px solid var(--ln);overflow:auto;padding:12px;display:flex;flex-direction:column;gap:12px}
+h2{font-size:15px;margin:0}h3{font-size:12px;color:var(--mu);margin:0 0 4px;font-weight:500}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+button{background:var(--pn);color:var(--tx);border:1px solid var(--ln);border-radius:6px;padding:5px 9px;cursor:pointer;font:inherit;font-size:13px}
+button:hover{border-color:var(--ac)}button.pri{background:#5a4290;border-color:#7d63bd}
+button.on{border-color:var(--ac);color:var(--ac)}
+.k{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+#zl .z{display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:6px;cursor:pointer;font-size:13px}
+#zl .z.on{background:#3b2f5c}#zl .z span{flex:1}#zl .z code{color:var(--mu);font-size:11px}
+select{background:var(--pn);color:var(--tx);border:1px solid var(--ln);border-radius:6px;padding:3px}
+textarea{width:100%;height:150px;background:#0c0914;color:var(--tx);border:1px solid var(--ln);border-radius:6px;font:11px/1.4 ui-monospace,monospace;padding:6px}
+#hit{min-height:22px;font-weight:600}
+.help{font-size:12px;color:var(--mu);line-height:1.6}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#5a4290;padding:8px 16px;border-radius:8px;opacity:0;transition:.3s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="list">
+  <input id="q" type="text" placeholder="名前で検索">
+  <label><input type="checkbox" id="onlyNew"> 新しい44人だけ</label>
+  <label><input type="checkbox" id="onlyMod"> 変更したキャラだけ</label>
+  <div id="chars"></div>
+</div>
+<div id="stage"><div id="wrap"><img id="art" alt=""><svg id="svg" viewBox="0 0 1080 1920"></svg></div></div>
+<div id="side">
+  <div><h2 id="nm">—</h2><div class="help" id="sub"></div></div>
+  <div>
+    <h3>モード</h3>
+    <div class="btns"><button id="mEdit" class="on">編集</button><button id="mTest">触って確認</button></div>
+    <div id="hit" class="help"></div>
+  </div>
+  <div>
+    <h3>範囲を追加</h3>
+    <div class="btns" id="addBtns"></div>
+  </div>
+  <div>
+    <h3>この子の範囲（クリックで選択）</h3>
+    <div id="zl"></div>
+    <div class="btns" style="margin-top:6px">
+      <select id="kindSel"></select><button id="del">選んだ範囲を削除</button>
+    </div>
+  </div>
+  <div class="btns"><button id="undo">元に戻す</button><button id="reset">この子を最初の状態に</button></div>
+  <div>
+    <h3>書き出し（変更したキャラ全員分）</h3>
+    <div class="btns"><button id="copy" class="pri">コピー</button><button id="clearAll">変更をすべて破棄</button></div>
+    <textarea id="out" readonly></textarea>
+    <div class="help">「コピー」した内容を Claude に貼り付けて送れば、ゲームに反映します。変更はこのブラウザに自動保存されます。</div>
+  </div>
+  <div class="help">
+    <b>操作</b><br>
+    ・丸をドラッグ：移動<br>
+    ・右と下の四角：横・縦の大きさ（Shift で縦横同時）<br>
+    ・唇（白）は移動だけ<br>
+    ・矢印キー：選んだ丸を少しずつ移動（Shift で大きく）<br>
+    ・Delete：選んだ丸を削除　Ctrl+Z：元に戻す<br>
+    ・重なったところは 唇 → 手 → 顔 → 胸 → 腰 → 髪 → 脚 の順で優先されます
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="../chars.js"></script>
+<script src="../touch.js"></script>
+<script>
+'use strict';
+const KINDS = { m: ['唇', '#ffffff'], f: ['顔', '#ff4b4b'], k: ['髪', '#ffc400'], c: ['胸', '#ff3df5'], h: ['腰', '#2ea0ff'], t: ['手', '#36e03c'], l: ['脚', '#2ce6e6'] };
+const ORDER = { m: -1, t: 0, f: 1, c: 2, h: 3, k: 4, l: 5 };
+const LIP_R = [.035, .017];
+const NEW = 'chacha konoha tsumugi komugi akiho shiina juri honoka aoba chigusa wakana tokiwa yanagi satsuki mei rui kanna shizuku amane mizuki sumi misora sayo seira fuyuka hisame shirotae konayuki setsuka sakura kanon komomo suzuran hinagiku shino fujika kiri beni shuri zakuro himari suzu kanari kogane'.split(' ');
+const IMG = '../../images/mahjong/chara/';
+const KEY = 'janka-touch-editor-v1';
+const $ = s => document.querySelector(s);
+const r3 = v => Math.round(v * 1000) / 1000;
+const orig = {}; for (const id in MJTouch.zones) orig[id] = MJTouch.zones[id].map(z => z.slice());
+let edits = {}; try { edits = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+const hist = {};
+let cur = null, sel = -1, mode = 'edit';
+const zones = id => edits[id] || orig[id] || [];
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(edits)); } catch (e) {} renderOut(); };
+const same = id => JSON.stringify(edits[id]) === JSON.stringify(orig[id]);
+function touch(id) { if (!edits[id]) edits[id] = orig[id].map(z => z.slice()); (hist[id] = hist[id] || []).push(JSON.stringify(edits[id])); if (hist[id].length > 100) hist[id].shift(); }
+function commit() { if (cur && same(cur)) delete edits[cur]; save(); renderList(); renderSide(); }
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 1600); }
+
+// ---- list
+function renderList() {
+  const q = $('#q').value.trim(), on = $('#onlyNew').checked, om = $('#onlyMod').checked;
+  $('#chars').innerHTML = MJChars.list.filter(c => orig[c.id]).filter(c => (!q || c.name.ja.includes(q) || c.id.includes(q)) && (!on || NEW.includes(c.id)) && (!om || edits[c.id]))
+    .map(c => `<div class="ch ${c.id === cur ? 'on' : ''}" data-id="${c.id}"><img src="${IMG}${c.id}-face.webp" loading="lazy"><b>${c.name.ja}</b>${edits[c.id] ? '<i class="dot" title="変更あり"></i>' : ''}<small>${MJChars.families[c.family].name.ja.replace('の姉妹', '')}</small></div>`).join('');
+}
+$('#chars').addEventListener('click', e => { const d = e.target.closest('.ch'); if (d) pick(d.dataset.id); });
+['#q', '#onlyNew', '#onlyMod'].forEach(s => $(s).addEventListener('input', renderList));
+
+function pick(id) { cur = id; sel = -1; const c = MJChars.get(id); $('#art').src = IMG + id + '.webp'; $('#nm').textContent = c.name.ja; $('#sub').textContent = c.title.ja + '・' + c.rarity; renderList(); draw(); renderSide(); location.hash = id; }
+
+// ---- drawing
+const svg = $('#svg'), NS = 'http://www.w3.org/2000/svg';
+function el(t, a) { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); return e; }
+function draw() {
+  svg.innerHTML = '';
+  for (let x = 1; x < 20; x++) svg.appendChild(el('line', { x1: x * 54, y1: 0, x2: x * 54, y2: 1920, stroke: '#fff', 'stroke-opacity': x % 2 ? .07 : .15 }));
+  for (let y = 1; y < 20; y++) svg.appendChild(el('line', { x1: 0, y1: y * 96, x2: 1080, y2: y * 96, stroke: '#fff', 'stroke-opacity': y % 2 ? .07 : .15 }));
+  if (!cur) return;
+  zones(cur).forEach((z, i) => {
+    const [k, cx, cy, rx, ry] = z, col = KINDS[k][1], on = i === sel;
+    const g = el('g', { 'data-i': i, style: mode === 'edit' ? 'cursor:move' : '' });
+    g.appendChild(el('ellipse', { cx: cx * 1080, cy: cy * 1920, rx: rx * 1080, ry: ry * 1920, fill: col, 'fill-opacity': on ? .32 : .18, stroke: col, 'stroke-width': on ? 6 : 3 }));
+    const tx = el('text', { x: cx * 1080, y: cy * 1920 + 12, 'text-anchor': 'middle', 'font-size': 34, fill: '#000', stroke: '#fff', 'stroke-width': 5, 'paint-order': 'stroke', 'pointer-events': 'none' }); tx.textContent = KINDS[k][0]; g.appendChild(tx);
+    if (on && mode === 'edit' && k !== 'm') {
+      g.appendChild(el('rect', { x: (cx + rx) * 1080 - 14, y: cy * 1920 - 14, width: 28, height: 28, fill: '#fff', stroke: col, 'stroke-width': 4, 'data-h': 'x', style: 'cursor:ew-resize' }));
+      g.appendChild(el('rect', { x: cx * 1080 - 14, y: (cy + ry) * 1920 - 14, width: 28, height: 28, fill: '#fff', stroke: col, 'stroke-width': 4, 'data-h': 'y', style: 'cursor:ns-resize' }));
+      g.appendChild(el('rect', { x: (cx + rx) * 1080 - 14, y: (cy + ry) * 1920 - 14, width: 28, height: 28, fill: col, stroke: '#fff', 'stroke-width': 4, 'data-h': 'xy', style: 'cursor:nwse-resize' }));
+    }
+    svg.appendChild(g);
+  });
+  if (mode === 'test' && draw.mark) svg.appendChild(el('circle', { cx: draw.mark[0] * 1080, cy: draw.mark[1] * 1920, r: 12, fill: '#fff', stroke: '#000', 'stroke-width': 4 }));
+}
+function pt(e) { const r = svg.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; }
+function hitAt(u, v) { let best = -1; zones(cur).forEach((z, i) => { const dx = (u - z[1]) / z[3], dy = (v - z[2]) / z[4]; if (dx * dx + dy * dy <= 1 && (best < 0 || ORDER[z[0]] < ORDER[zones(cur)[best][0]])) best = i; }); return best; }
+
+let drag = null;
+svg.addEventListener('pointerdown', e => {
+  if (!cur) return;
+  const [u, v] = pt(e);
+  if (mode === 'test') { draw.mark = [u, v]; const i = hitAt(u, v); $('#hit').innerHTML = i < 0 ? 'どこにも当たらない（国・戦い・日々の台詞）' : `→ <span class="k" style="background:${KINDS[zones(cur)[i][0]][1]}"></span>${KINDS[zones(cur)[i][0]][0]}`; sel = i; draw(); renderSide(); return; }
+  const h = e.target.getAttribute('data-h'), g = e.target.closest('g[data-i]');
+  if (!g) { sel = -1; draw(); renderSide(); return; }
+  sel = +g.getAttribute('data-i'); touch(cur);
+  const z = zones(cur)[sel]; drag = { h, u, v, z0: z.slice() };
+  svg.setPointerCapture(e.pointerId); draw(); renderSide();
+});
+svg.addEventListener('pointermove', e => {
+  if (!drag) return; const [u, v] = pt(e), z = zones(cur)[sel], d = drag;
+  if (!d.h) { z[1] = r3(d.z0[1] + u - d.u); z[2] = r3(d.z0[2] + v - d.v); }
+  else {
+    const both = e.shiftKey && d.h !== 'xy';
+    if (d.h === 'x' || d.h === 'xy' || both) z[3] = r3(Math.max(.01, d.z0[3] + u - d.u));
+    if (d.h === 'y' || d.h === 'xy' || both) z[4] = r3(Math.max(.006, d.z0[4] + v - d.v));
+    if (both && d.h === 'x') z[4] = r3(Math.max(.006, d.z0[4] * z[3] / d.z0[3]));
+    if (both && d.h === 'y') z[3] = r3(Math.max(.01, d.z0[3] * z[4] / d.z0[4]));
+  }
+  draw(); renderZl();
+});
+svg.addEventListener('pointerup', () => { if (drag) { drag = null; commit(); } });
+
+// ---- side panel
+function renderZl() {
+  $('#zl').innerHTML = cur ? zones(cur).map((z, i) => `<div class="z ${i === sel ? 'on' : ''}" data-i="${i}"><i class="k" style="background:${KINDS[z[0]][1]}"></i><span>${KINDS[z[0]][0]}</span><code>${z.slice(1).map(v => v.toFixed(3)).join(' ')}</code></div>`).join('') : '';
+}
+function renderSide() {
+  renderZl();
+  const z = cur && sel >= 0 ? zones(cur)[sel] : null;
+  $('#kindSel').innerHTML = Object.entries(KINDS).filter(([k]) => k !== 'm').map(([k, [n]]) => `<option value="${k}" ${z && z[0] === k ? 'selected' : ''}>${n}</option>`).join('');
+  $('#kindSel').disabled = !z || z[0] === 'm'; $('#del').disabled = !z || z[0] === 'm';
+}
+$('#zl').addEventListener('click', e => { const d = e.target.closest('.z'); if (d) { sel = +d.dataset.i; draw(); renderSide(); } });
+$('#addBtns').innerHTML = Object.entries(KINDS).filter(([k]) => k !== 'm').map(([k, [n, c]]) => `<button data-k="${k}"><i class="k" style="background:${c}"></i>${n}</button>`).join('');
+$('#addBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !cur) return; touch(cur); const k = b.dataset.k, s = { f: [.1, .065], k: [.16, .045], c: [.11, .075], h: [.14, .09], t: [.06, .045], l: [.2, .12] }[k]; edits[cur].push([k, .5, .5, s[0], s[1]]); sel = edits[cur].length - 1; mode = 'edit'; setMode('edit'); commit(); draw(); toast('真ん中に追加しました。ドラッグで動かしてください'); });
+$('#kindSel').addEventListener('change', e => { if (sel < 0) return; touch(cur); edits[cur][sel][0] = e.target.value; commit(); draw(); });
+function delSel() { if (sel < 0 || zones(cur)[sel][0] === 'm') return; touch(cur); edits[cur].splice(sel, 1); sel = -1; commit(); draw(); }
+$('#del').addEventListener('click', delSel);
+function undo() { const h = hist[cur]; if (!h || !h.length) return; edits[cur] = JSON.parse(h.pop()); sel = -1; commit(); draw(); }
+$('#undo').addEventListener('click', undo);
+$('#reset').addEventListener('click', () => { if (!cur || !edits[cur]) return; touch(cur); delete edits[cur]; sel = -1; save(); renderList(); draw(); renderSide(); });
+$('#clearAll').addEventListener('click', () => { if (!Object.keys(edits).length || !confirm('変更をすべて破棄しますか？')) return; edits = {}; save(); renderList(); draw(); renderSide(); });
+function setMode(m) { mode = m; $('#mEdit').classList.toggle('on', m === 'edit'); $('#mTest').classList.toggle('on', m === 'test'); $('#hit').textContent = m === 'test' ? '絵をクリックすると、どの部位と判定されるか出ます' : ''; draw.mark = null; draw(); }
+$('#mEdit').onclick = () => setMode('edit'); $('#mTest').onclick = () => setMode('test');
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); return; }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && sel >= 0) { e.preventDefault(); delSel(); return; }
+  const mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (mv && sel >= 0 && cur) { e.preventDefault(); touch(cur); const z = edits[cur][sel], s = e.shiftKey ? .01 : .002; z[1] = r3(z[1] + mv[0] * s); z[2] = r3(z[2] + mv[1] * s); commit(); draw(); }
+});
+
+// ---- export: ZONES lines (without the lips) and the lips, for touch.js
+function renderOut() {
+  const ids = Object.keys(edits).filter(id => !same(id));
+  if (!ids.length) { $('#out').value = ''; return; }
+  const f = v => String(r3(v)).replace(/^0\./, '.');
+  const lines = ['// 雀華 タッチ範囲エディタの書き出し ' + new Date().toLocaleString('ja-JP')];
+  for (const id of ids) {
+    const zs = edits[id], lip = zs.find(z => z[0] === 'm');
+    lines.push(`ZONES ${id}:[${zs.filter(z => z[0] !== 'm').map(z => `['${z[0]}',${z.slice(1).map(f).join(',')}]`).join(',')}]`);
+    if (lip) lines.push(`LIPS ${id}:[${lip[1].toFixed(3)},${lip[2].toFixed(3)}]`);
+  }
+  $('#out').value = lines.join('\n');
+}
+$('#copy').addEventListener('click', async () => { renderOut(); const t = $('#out').value; if (!t) { toast('変更はまだありません'); return; } try { await navigator.clipboard.writeText(t); toast('コピーしました'); } catch (e) { $('#out').select(); document.execCommand('copy'); toast('コピーしました'); } });
+
+renderList(); renderOut();
+pick(location.hash.slice(1) && orig[location.hash.slice(1)] ? location.hash.slice(1) : NEW[0]);
+</script>
+</body>
+</html>
