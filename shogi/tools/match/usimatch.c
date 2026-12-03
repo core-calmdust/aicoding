@@ -135,6 +135,7 @@ static int ourSearch(double ms, int nodeLim) {
     return m;
   }
 #endif
+  if (getenv("FRESH")) { tt_clear(); reset_search(); }   /* FRESH=1: every move from an empty table and empty histories (a test of what is carried from move to move) */
   return root_search(ms, 0, nodeLim);
 }
 static int readUntil(const char *prefix, char *line, int sz) {
