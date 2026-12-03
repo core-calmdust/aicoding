@@ -2863,7 +2863,7 @@ function wireCloud() {
   if (o) o.onclick = async () => { SND.pick(); if (await confirmBox(t('cloudOffQ'))) JankaCloud.signOut(); };
   if (c) c.onclick = () => { SND.pick(); closeModal(); };
 }
-function openCloud() { SND.pick(); modal(cloudBody(JankaCloud.state()), 'small cloudbox'); wireCloud(); }
+function openCloud() { SND.pick(); JankaCloud.prepare && JankaCloud.prepare(); modal(cloudBody(JankaCloud.state()), 'small cloudbox'); wireCloud(); }
 function cloudInit() {
   if (!window.JankaCloud) return;
   JankaCloud.init({

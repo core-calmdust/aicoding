@@ -69,7 +69,7 @@
         if (user && user.isAnonymous) user = null; },
       signIn: async () => { await init(); const prov = new firebase.auth.GoogleAuthProvider();
         try { user = (await auth.signInWithPopup(prov)).user; }
-        catch (e) { if (/popup-blocked|operation-not-supported|popup-closed-by-browser/.test(e.code || '')) { await auth.signInWithRedirect(prov); return; } throw e; } },
+        catch (e) { if (/popup-blocked|operation-not-supported|popup-closed-by-browser/.test(e.code || '')) { LS.set('janka-cloud-redir', '1'); await auth.signInWithRedirect(prov); return; } throw e; } },
       signOut: async () => { await init(); await auth.signOut(); user = null; },
       get: async () => (await db.ref('janka/sync/' + user.uid).get()).val(),
       put: async v => db.ref('janka/sync/' + user.uid).set(v),
@@ -108,10 +108,14 @@
       O = o;
       if (!B) return;
       // 前に連携した端末だけ、開いた時にログインを戻して同期する（それ以外では Firebase を読み込まない）
-      if (meta().uid) ready = (async () => { try { await B.init(); await B.restore(); } catch (e) { err = why(e); } emit(); if (user) await sync(); })();
+      // (2026-12-04、ユーザー「スマホでデータ連携がうまくいかない」) ポップアップが止められてページ遷移でログインした直後も、ここで結果を受け取る
+      const redir = !!LS.get('janka-cloud-redir'); if (redir) LS.del('janka-cloud-redir');
+      if (meta().uid || redir) ready = (async () => { if (redir) { busy = true; emit(); } try { await B.init(); await B.restore(); } catch (e) { err = why(e); } busy = false; if (redir && !user) err = 'redir'; emit(); if (user) await sync(); })();
       addEventListener('visibilitychange', () => { if (document.hidden && user) sync({ quiet: true }); });
     },
     state, on(fn) { subs.push(fn); fn(state()); },
+    // 連携の箱を開いた時点で Firebase を読み込んでおく（ボタンを押してから読み込むと、待つ間にポップアップの許可が切れてスマホで止められる）
+    prepare() { if (B && !user) B.init().catch(() => {}); },
     async signIn() {
       if (!B) return; err = ''; busy = true; emit();
       try { await B.init(); await B.signIn(); } catch (e) { err = why(e); console.warn('JankaCloud', e); }
