@@ -498,3 +498,4 @@
 - タッチ範囲エディタ（2026-12-03、ユーザー「丸の範囲調整を自分でできるように」）：`mahjong/tools/touch-editor.html`（GitHub Pages で https://core-calmdust.github.io/aicoding/mahjong/tools/touch-editor.html ）。キャラを選ぶと絵に当たり判定の丸を重ねて表示し、ドラッグで移動・四角で大きさ変更・追加・削除・種類の変更、「触って確認」で実際の判定を確認。変更はブラウザに自動保存。「コピー」の書き出し（`ZONES id:[…]` と `LIPS id:[x,y]` の行）を `python3 mahjong/tools/apply-touch.py 書き出し.txt` で touch.js に反映（VER も上がる。index.html の touch.js?v= は手で上げる）
 - 2026-12-04：ユーザーがタッチ範囲エディタで全102人の当たり判定を調整（腰のなかったキャラへの追加を含む）。apply-touch.py で反映、touch.js VER 8
 - 胸・腰の揺れ量を0.9倍に（2026-12-04、ユーザー「腰と胸の揺れ量を0.9に」）：app.js の poke の強さ c・h を 1 → .9（実効 1.2×0.9×AMP0.9 ≈ 0.97）
+- 胸・腰の揺れ量をさらに0.85倍（2026-12-04）：c・h .9 → .765（実効 1.2×0.765×AMP0.9 ≈ 0.83）
