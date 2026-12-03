@@ -313,43 +313,43 @@
     {
      "s": {
       "n": 7,
-      "stones": ".................b.....bw......b.................",
+      "stones": "..bwb........................bw......b...........",
       "turn": 1
      },
      "ok": [
-      "E4"
+      "D6"
      ],
      "why": {
-      "ja": "白石のダメは<bdi>E4</bdi>だけ。そこに打てば取れます。",
-      "en": "The white stone’s only liberty is <bdi>E4</bdi>. Play there to capture it.",
-      "zh": "白子只剩<bdi>E4</bdi>一口气。下在那里就能提掉。",
-      "ko": "백돌의 수는 <bdi>E4</bdi>뿐. 거기에 두면 따낼 수 있습니다.",
-      "es": "La única libertad de la piedra blanca es <bdi>E4</bdi>. Juega ahí para capturarla.",
-      "fr": "La seule liberté de la pierre blanche est <bdi>E4</bdi>. Jouez-y pour la capturer.",
-      "pt": "A única liberdade da pedra branca é <bdi>E4</bdi>. Jogue ali para capturá-la.",
-      "de": "Die einzige Freiheit des weißen Steins ist <bdi>E4</bdi>. Spiele dort, um ihn zu schlagen.",
-      "hi": "सफ़ेद पत्थर की एकमात्र स्वतंत्रता <bdi>E4</bdi> है। वहाँ खेलकर उसे पकड़ें।",
-      "ar": "الحرية الوحيدة للحجر الأبيض هي <bdi>E4</bdi>. العب هناك لتأسره.",
-      "ru": "Единственная свобода белого камня — <bdi>E4</bdi>. Сходите туда, чтобы взять его.",
-      "zh-TW": "白子唯一的氣是 <bdi>E4</bdi>。下在那裡就能提掉它。",
-      "id": "Kebebasan satu-satunya batu putih adalah <bdi>E4</bdi>. Main di sana untuk menangkapnya.",
-      "tr": "Beyaz taşın tek özgürlüğü <bdi>E4</bdi>. Almak için oraya oyna."
+      "ja": "上辺の白石は、もともとダメが3つしかありません。左右をふさがれて、残るダメは<bdi>D6</bdi>だけ。そこに打てば取れます。",
+      "en": "A stone on the top edge starts with only three liberties. With both sides blocked, its last liberty is <bdi>D6</bdi>. Play there to capture it.",
+      "zh": "上边的白子本来就只有三口气。左右被堵住后，只剩<bdi>D6</bdi>一口气。下在那里就能提掉。",
+      "ko": "윗변의 백돌은 원래 수가 3개뿐입니다. 좌우가 막혀 남은 수는 <bdi>D6</bdi> 하나. 거기에 두면 따낼 수 있습니다.",
+      "es": "Una piedra en el borde superior empieza con solo tres libertades. Con ambos lados bloqueados, su última libertad es <bdi>D6</bdi>. Juega ahí para capturarla.",
+      "fr": "Une pierre sur le bord supérieur n’a que trois libertés au départ. Ses deux côtés bloqués, sa dernière liberté est <bdi>D6</bdi>. Jouez-y pour la capturer.",
+      "pt": "Uma pedra na borda de cima começa com apenas três liberdades. Com os dois lados bloqueados, a última liberdade é <bdi>D6</bdi>. Jogue ali para capturá-la.",
+      "de": "Ein Stein am oberen Rand hat von Anfang an nur drei Freiheiten. Beide Seiten sind zu, die letzte Freiheit ist <bdi>D6</bdi>. Spiele dort, um ihn zu schlagen.",
+      "hi": "ऊपरी किनारे के पत्थर की शुरू से ही केवल तीन स्वतंत्रताएँ होती हैं। दोनों ओर से घिरने पर उसकी आख़िरी स्वतंत्रता <bdi>D6</bdi> है। वहाँ खेलकर उसे पकड़ें।",
+      "ar": "للحجر على الحافة العليا ثلاث حريات فقط من البداية. بعد سدّ جانبيه تبقى حريته الأخيرة <bdi>D6</bdi>. العب هناك لتأسره.",
+      "ru": "У камня на верхнем краю изначально всего три свободы. Обе стороны закрыты, последняя свобода — <bdi>D6</bdi>. Сходите туда, чтобы взять его.",
+      "zh-TW": "上邊的白子本來就只有三口氣。左右被堵住後，只剩 <bdi>D6</bdi> 一口氣。下在那裡就能提掉它。",
+      "id": "Batu di tepi atas sejak awal hanya punya tiga kebebasan. Kedua sisinya tertutup, kebebasan terakhirnya <bdi>D6</bdi>. Main di sana untuk menangkapnya.",
+      "tr": "Üst kenardaki taşın baştan yalnızca üç özgürlüğü vardır. İki yanı kapanınca son özgürlüğü <bdi>D6</bdi> kalır. Almak için oraya oyna."
      },
      "ng": {
-      "ja": "白石のダメは残り1つ、<bdi>E4</bdi>です。ほかに打つと白に逃げられます。",
-      "en": "The white stone has one liberty left: <bdi>E4</bdi>. Anywhere else lets White run away.",
-      "zh": "白子只剩一口气：<bdi>E4</bdi>。下在别处，白棋就逃走了。",
-      "ko": "백돌의 수는 하나 남았습니다: <bdi>E4</bdi>. 다른 곳에 두면 백이 도망갑니다.",
-      "es": "A la piedra blanca le queda una libertad: <bdi>E4</bdi>. En cualquier otro sitio, Blanco escapa.",
-      "fr": "La pierre blanche n’a plus qu’une liberté : <bdi>E4</bdi>. Ailleurs, Blanc s’échappe.",
-      "pt": "A pedra branca tem uma liberdade: <bdi>E4</bdi>. Em qualquer outro lugar, o Branco foge.",
-      "de": "Der weiße Stein hat noch eine Freiheit: <bdi>E4</bdi>. Überall sonst läuft Weiß davon.",
-      "hi": "सफ़ेद पत्थर की एक स्वतंत्रता बची है: <bdi>E4</bdi>। कहीं और खेला तो सफ़ेद भाग जाएगा।",
-      "ar": "بقيت للحجر الأبيض حرية واحدة: <bdi>E4</bdi>. إن لعبت في أي مكان آخر يهرب الأبيض.",
-      "ru": "У белого камня осталась одна свобода: <bdi>E4</bdi>. Любой другой ход позволит белым уйти.",
-      "zh-TW": "白子只剩一口氣：<bdi>E4</bdi>。下在別處，白就會逃走。",
-      "id": "Batu putih tinggal satu kebebasan: <bdi>E4</bdi>. Di tempat lain, Putih bisa kabur.",
-      "tr": "Beyaz taşın tek özgürlüğü kaldı: <bdi>E4</bdi>. Başka her yer Beyaz'ın kaçmasına izin verir."
+      "ja": "下の白石はまだダメが2つ。上辺の白石はダメが<bdi>D6</bdi>の1つだけです。ほかに打つと、白に<bdi>D6</bdi>へ逃げられます。",
+      "en": "The lower white stone still has two liberties. The stone on the top edge has just one: <bdi>D6</bdi>. Anywhere else and White runs out to <bdi>D6</bdi>.",
+      "zh": "下面的白子还有两口气。上边的白子只剩<bdi>D6</bdi>一口气。下在别处，白棋就会长到<bdi>D6</bdi>逃走。",
+      "ko": "아래 백돌은 아직 수가 2개. 윗변의 백돌은 <bdi>D6</bdi> 하나뿐입니다. 다른 곳에 두면 백이 <bdi>D6</bdi>로 도망갑니다.",
+      "es": "La piedra blanca de abajo aún tiene dos libertades. La del borde superior solo tiene una: <bdi>D6</bdi>. En cualquier otro sitio, Blanco escapa por <bdi>D6</bdi>.",
+      "fr": "La pierre blanche du bas a encore deux libertés. Celle du bord supérieur n’en a qu’une : <bdi>D6</bdi>. Ailleurs, Blanc s’échappe par <bdi>D6</bdi>.",
+      "pt": "A pedra branca de baixo ainda tem duas liberdades. A da borda de cima tem só uma: <bdi>D6</bdi>. Em qualquer outro lugar, o Branco foge por <bdi>D6</bdi>.",
+      "de": "Der untere weiße Stein hat noch zwei Freiheiten. Der Stein am oberen Rand hat nur eine: <bdi>D6</bdi>. Überall sonst läuft Weiß nach <bdi>D6</bdi> davon.",
+      "hi": "नीचे वाले सफ़ेद पत्थर की अभी दो स्वतंत्रताएँ हैं। ऊपरी किनारे वाले की केवल एक है: <bdi>D6</bdi>। कहीं और खेला तो सफ़ेद <bdi>D6</bdi> से भाग जाएगा।",
+      "ar": "للحجر الأبيض السفلي حريتان بعد. أما حجر الحافة العليا فله حرية واحدة: <bdi>D6</bdi>. إن لعبت في أي مكان آخر يهرب الأبيض إلى <bdi>D6</bdi>.",
+      "ru": "У нижнего белого камня ещё две свободы. У камня на верхнем краю — только одна: <bdi>D6</bdi>. Любой другой ход — и белые уходят на <bdi>D6</bdi>.",
+      "zh-TW": "下面的白子還有兩口氣。上邊的白子只剩 <bdi>D6</bdi> 一口氣。下在別處，白就會長到 <bdi>D6</bdi> 逃走。",
+      "id": "Batu putih bawah masih punya dua kebebasan. Batu di tepi atas hanya satu: <bdi>D6</bdi>. Di tempat lain, Putih kabur ke <bdi>D6</bdi>.",
+      "tr": "Alttaki beyaz taşın hâlâ iki özgürlüğü var. Üst kenardakinin yalnızca bir: <bdi>D6</bdi>. Başka her yer Beyaz'ın <bdi>D6</bdi>'ya kaçmasına izin verir."
      }
     },
     {
