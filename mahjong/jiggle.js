@@ -94,7 +94,7 @@ function poke(img, u, v, amp = 1, z, grab) {
 // springs back, overshoots and wobbles to rest (about 1.1 s)
 function grab(img, u, v, amp = 1, z) {
   const h = poke(img, u, v, amp, z, true); if (!h) return null;
-  const k = Math.max(.12, Math.min(1, amp / .92)) * .6, lim = h.r * .28 * k / .6;   // (同日、ユーザー「流石に伸びすぎ」: .75 → .28 of the place, following the finger at 60%)
+  const k = Math.max(.12, Math.min(1, amp / .92)) * .45, lim = h.r * .18 * k / .45;   // (同日「もう少し控えめ」: .28 → .18, 60% → 45%)   // (同日、ユーザー「流石に伸びすぎ」: .75 → .28 of the place, following the finger at 60%)
   return {
     move(u2, v2) { if (!h.held) return; let dx = (u2 - u) * k, dy = (v2 - v) * k * 1920 / 1080; const d = Math.hypot(dx, dy);
       if (d > 1e-6) { const s = lim * Math.tanh(d / lim) / d; dx *= s; dy *= s; } h.dx = dx; h.dy = dy * 1080 / 1920; },
