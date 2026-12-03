@@ -66,7 +66,8 @@ open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write('<!DOCTYPE ht
 # character images
 chara = os.path.join(ROOT, 'images', 'mahjong', 'chara')
 for f in sorted(os.listdir(chara)):
-    if f.endswith('.webp'):
+    # (2026-12-03) -t (unused) and -silf (the page draws the top of -sil instead) stay out: the Artifact holds at most 512 files
+    if f.endswith('.webp') and not f.endswith(('-t.webp', '-silf.webp')):
         files[f'img/chara/{f}'] = os.path.join(chara, f)
 
 # the baked table textures (table3d.js reads them from JANKA_ASSETS + 'tex/')

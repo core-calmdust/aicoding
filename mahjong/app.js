@@ -410,6 +410,9 @@ function charImg(c, kind) {          // kind: 'full' | 'bust' | 'face' | 'thumb'
   if (c.art) {
     if (kind === 'full') return `${ASSETS}chara/${c.id}.webp`;
     if (kind === 'thumb') return `${ASSETS}chara/${c.id}-t.webp`;
+    // (2026-12-03) the small outline is the top of the full one (object-position: top in frame()): one file fewer per character —
+    // the Artifact holds at most 512 files, and 102 characters × 6 images did not fit
+    if (kind === 'silf') return `${ASSETS}chara/${c.id}-sil.webp`;
     return `${ASSETS}chara/${c.id}-${kind}.webp`;
   }
   const k = c.id + kind;
@@ -482,7 +485,7 @@ function classicImg(c) {
 }
 // rarity frame around a character image (N plain … UR rainbow, animated)
 function frame(c, kind, cls = '', extra = '') {
-  return `<span class="frame fr-${c.rarity} ${cls}" style="--c:${c.color}" ${extra}><img src="${charImg(c, kind)}" alt="" draggable="false"><i class="fx-sh"></i></span>`;
+  return `<span class="frame fr-${c.rarity} ${cls}" style="--c:${c.color}" ${extra}><img src="${charImg(c, kind)}" alt="" draggable="false"${kind === 'silf' ? ' style="object-position:50% 0"' : ''}><i class="fx-sh"></i></span>`;
 }
 // skill chip: icon + name + skill rarity
 // the home screen's name card: wide (the name, then her story and skill) when it fits under the menu — from the menu's left edge to
