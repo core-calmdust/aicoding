@@ -7,6 +7,8 @@ from rembg import new_session, remove
 D = os.path.join(os.path.dirname(__file__), '..', '..', 'images', 'mahjong', 'chara')
 S = new_session('isnet-anime')
 ids = sorted({f[:-5] for f in os.listdir(D) if f.endswith('.webp') and '-' not in f})
+import sys
+if len(sys.argv) > 1: ids = [i for i in ids if i in sys.argv[1:]]   # only these (python3 make-sil.py id id …)
 for i in ids:
     for src, dst, w in [(i + '.webp', i + '-sil.webp', 480)]:
         im = Image.open(os.path.join(D, src)).convert('RGB')
