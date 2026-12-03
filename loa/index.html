@@ -188,6 +188,9 @@ body.thinking .status .spin{display:block}@keyframes lo-spin{to{transform:rotate
 /* ---------- dialogs ---------- */
 .overlay{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(14,6,15,.68);backdrop-filter:blur(5px);opacity:0;pointer-events:none;transition:opacity .2s;padding:16px}
 .overlay.show{opacity:1;pointer-events:auto}
+/* (2026-12-03) a dialog that is not shown is not painted (it keeps its layout and fades as before): before, every hidden dialog was a full-screen layer with its own blur of the page — about 20 MB each on a phone at 3× (reversi: claude/game-conventions-addendum.md) */
+.overlay{visibility:hidden;transition:opacity .2s,visibility 0s linear .2s}
+.overlay.show{visibility:visible;transition:opacity .2s,visibility 0s}
 .modal{width:min(720px,100%);max-height:calc(100dvh - 32px);overflow-y:auto;background:linear-gradient(180deg,#3d2640,#281829);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 40px 80px rgba(0,0,0,.6)}
 .modal h2{margin:0 0 14px;font-size:21px;letter-spacing:.08em;font-family:var(--num)}
 .field{margin:0 0 14px}
