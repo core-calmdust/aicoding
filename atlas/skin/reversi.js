@@ -12,9 +12,11 @@
   'use strict';
   const THREE = window.THREE, T3 = window.Table3D;
   if (!THREE || !T3 || !window.AtlasSkin || typeof window.setDisc !== 'function') return;
+  window.RV_OPEN_STEP && RV_OPEN_STEP('sk:in');
   document.documentElement.classList.add('atlas-reversi');
   const boardDom = document.getElementById('board');
   const board = T3.MODELS.reversi(true), S = board.userData.S, Y = board.userData.top;
+  window.RV_OPEN_STEP && RV_OPEN_STEP('sk:model');
   const skin = AtlasSkin.init({
     hold: true,   // 盤面反転: the 3D stones keep the board's own places — the table stays turned round while flipped
     margin: 0.16,   // canvas margin around the board (less = fewer pixels to draw; enough for the bezel and its shadow)
@@ -34,9 +36,12 @@
       return true;
     },
   });
+  window.RV_OPEN_STEP && RV_OPEN_STEP('sk:init' + (skin ? '' : '-none'));
   if (!skin) return;
   T3.show('reversi', board, { still: true });
+  window.RV_OPEN_STEP && RV_OPEN_STEP('sk:show');
   skin.alignTo(S, Y);
+  window.RV_OPEN_STEP && RV_OPEN_STEP('sk:align');
   // デザイン: the game's own 2D boards (shown as the plain 2D page), and under them 「3D盤」 (six boards) / 「3D石」 (six disc sets)
   const V = skin.view ? skin.view({ key: 'atlas-reversi-view', cls: ['atlas-reversi'] }) : null;
 
@@ -120,4 +125,5 @@ html.atlas-skin #f3D .bdrow.pc3 button img{aspect-ratio:3/2;background:radial-gr
     document.head.appendChild(st);
   }
   addEventListener('storage', e => { if (e.key === 'atlas-reversi-look' && board.userData.setLook) { board.userData.setLook(T3.BOARDS.reversi.get()); paint3(); } if (e.key === 'atlas-reversi-pc3') { redisc(); paint3(); } });
+  window.RV_OPEN_STEP && RV_OPEN_STEP('sk:end');
 })();
