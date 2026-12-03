@@ -3210,3 +3210,34 @@ html.lp .lx-ft2 em{font-size:10.5px}
 :is(#home,#chara).aaa .aa-say.mouth{transform-origin:0 100%;transform:scale(.35)}
 :is(#home,#chara).aaa .aa-say.mouth.ml{border-radius:16px 16px 4px 16px;transform-origin:100% 100%}
 :is(#home,#chara).aaa .aa-say.mouth.on{transform:none;transition:opacity .18s,transform .3s cubic-bezier(.3,1.6,.5,1)}
+/* (2026-12-04, ユーザー「スマホもメモリ問題がありそう（キャラ画面で落ちることがある）」) キャラ一覧の 115 枚の枠が、それぞれ回る光の輪
+   （SR 以上、::before が枠の 1.4 倍の合成レイヤー）と光沢の帯を常に動かしていて、iPhone では合成レイヤーのメモリが膨らむ。
+   画面外のカードは描かない（content-visibility）、スマホでは選んでいるカード以外の輪と帯を止めて、常駐のレイヤーを作らない */
+#chList .chi{content-visibility:auto;contain-intrinsic-size:auto 96px auto 118px}
+@media (pointer:coarse){
+  #chList .chi:not(.on) .frame::before{animation:none!important;will-change:auto!important}
+  #chList .chi:not(.on) .fx-sh,#chList .chi:not(.on) .fx-sh::before,#chList .chi:not(.on) .fx-sh::after{animation:none!important;will-change:auto!important}
+}
+/* 鑑賞モード (2026-12-04) */
+#chArt .vw-go{position:absolute;left:12%;bottom:calc(8.4% + 14px);z-index:6;display:flex;align-items:center;gap:6px;padding:7px 12px 7px 9px;border-radius:999px;border:1px solid rgba(255,236,190,.45);
+  background:rgba(14,8,26,.55);color:#f6e7c4;font:600 13px/1 var(--serif,serif);letter-spacing:.12em;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#chArt .vw-go svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#chArt .vw-go:hover{background:rgba(40,24,64,.7)}
+.vw{position:fixed;inset:0;z-index:9000;background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--c,#888) 22%,#0b0614),#05030a 70%);animation:vwIn .22s ease-out both;touch-action:none;user-select:none}
+.vw.out{animation:vwOut .2s ease-in both}
+@keyframes vwIn{from{opacity:0}}@keyframes vwOut{to{opacity:0}}
+.vw-st{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
+.vw-st img{max-width:100%;max-height:100%;object-fit:contain;transform-origin:50% 50%;will-change:transform;pointer-events:none;-webkit-user-drag:none}
+.vw-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 24px;
+  background:linear-gradient(rgba(0,0,0,.55),transparent);transition:opacity .2s;pointer-events:none}
+.vw-n{display:flex;align-items:baseline;gap:8px;color:#f6e7c4;text-shadow:0 1px 4px #000}
+.vw-n b{font:700 20px/1.2 var(--serif,serif);letter-spacing:.1em}.vw-n small{font-size:12px;opacity:.8}
+.vw-n em{font-style:normal;font-size:11px;padding:2px 6px;border-radius:4px;border:1px solid currentColor}
+.vw-x,.vw-p,.vw-nx{pointer-events:auto;border:1px solid rgba(255,236,190,.4);background:rgba(10,6,20,.55);color:#f6e7c4;border-radius:999px;cursor:pointer}
+.vw-x{width:40px;height:40px;font-size:18px}
+.vw-p,.vw-nx{position:absolute;top:50%;width:44px;height:64px;margin-top:-32px;font-size:30px;line-height:1;transition:opacity .2s}
+.vw-p{left:10px}.vw-nx{right:10px}
+.vw-h{position:absolute;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));text-align:center;color:rgba(246,231,196,.85);text-shadow:0 1px 3px #000,0 0 8px #000;font-size:11px;letter-spacing:.06em;transition:opacity .2s;pointer-events:none}
+.vw.bare .vw-top,.vw.bare .vw-p,.vw.bare .vw-nx,.vw.bare .vw-h{opacity:0;pointer-events:none}
+.vw.bare .vw-x{pointer-events:none}
+@media (pointer:coarse){.vw-p,.vw-nx{display:none}}
