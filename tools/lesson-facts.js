@@ -23,6 +23,12 @@ const CHECKS = {
     const R = require(path.join(ROOT, 'go/rules.js')), T = require(path.join(ROOT, 'go/tsumego.js')), L = J('go/lessons.json'), g = 'go', EX = { exact: true };
     const VP = (() => { const w = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'go/voice-pen-ja.js'), 'utf8'))(w); return w.I18N['ja@pen'] || {}; })();
     const LD = { live: 'live', kill: 'kill', nakade: 'kill', corner: null };
+    const GO_DUP = new Set(['atari', 'connect']), GO_ALL = [];
+    L.steps.forEach(st => { (st.problems || []).forEach((p, i) => GO_ALL.push({ t: `${st.id} problem ${i + 1}`, p, n: p.s.n, s: p.s.stones, turn: p.s.turn }));
+      [st.diagram, ...(st.ramp || [])].forEach((r, i) => r && r.s && r.s.stones && GO_ALL.push({ t: `${st.id} ${i ? 'prep ' + i : 'diagram'}`, n: r.s.n, s: r.s.stones, turn: r.s.turn, prep: 1 })); });
+    const goDiff = (a, o) => { const n = a.n; let best = 1e9; for (let k = 0; k < 8; k++) for (const c of [0, 1]) { if (!o.prep && c !== (a.turn !== o.turn ? 1 : 0)) continue; let d = 0;
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let X = x, Y = y; if (k & 1) X = n - 1 - X; if (k & 2) Y = n - 1 - Y; if (k & 4) [X, Y] = [Y, X];
+        let v = o.s[y * n + x]; if (c) v = v === 'b' ? 'w' : v === 'w' ? 'b' : v; if (v !== a.stones[Y * n + X]) d++; } best = Math.min(best, d); } return best; };
     L.steps.forEach((st, si) => { const K = String(si);
       (st.problems || []).forEach((p, pi) => { const w = `problem ${pi + 1}`, n = p.s.n, pos = R.Pos.from(p.s);
         [...(p.ok || []), ...(p.good || []), ...(p.half || [])].forEach(m => { const i = R.parseCoord(m, n); if (i == null || i < 0 || !pos.tryPlay(i)) bad(g, K, `${w}: ${m} is not a legal move`); });
@@ -31,6 +37,15 @@ const CHECKS = {
         for (const f of ['why', 'ng']) for (const [, q, of] of String(VP[st.id + '/' + pi + '.' + f] || '').matchAll(/\[([A-HJ-T](?:1[0-9]|[1-9]))\](の[黒白]石)?/g)) {
           const i = R.parseCoord(q, n), want = of ? (of[1] === '黒' ? 1 : 2) : 0;
           if (i == null || pos.b[i] !== want) bad(g, K, `${w}: the 3D ${f} points at ${q}${of || ''}, but the board has ${i == null ? 'no such point' : ['an empty point', 'a black stone', 'a white stone'][pos.b[i]]} there`); }
+        // (2026-12-04 担当A1) 「アタリと石を取る」: the moves that capture right now are exactly the stored ok moves (②: no other capture)
+        if (st.id === 'atari') { const opp = p.s.turn === 1 ? 2 : 1, cnt = q => q.b.reduce((a, v) => a + (v === opp), 0), c0 = cnt(pos), hit = [];
+          for (let i = 0; i < n * n; i++) { const r = pos.b[i] === 0 && pos.tryPlay(i); const q = r && (r.pos || r); if (q && q.b && cnt(q) < c0) hit.push(R.coord(i, n)); }
+          if (hit.sort().join() !== (p.ok || []).slice().sort().join()) bad(g, K, `${w}: the capturing moves are ${hit.join(' ') || 'none'}, the answer says ${(p.ok || []).join(' ')}`); }
+        // (2026-12-04 担当A1) ⑤ in the verified steps (GO_DUP): no problem is the step's diagram / prep board or another go lesson problem
+        // (8 symmetries, colours swapped with the side to move) give or take one stone. The diagram and prep boards are left out: in the go
+        // lessons the worked example is problem 1 by design (2026-12-04 見直し)
+        if (GO_DUP.has(st.id)) for (const o of GO_ALL) { if (o.p === p || o.prep || o.n !== n) continue;
+          const d = goDiff(p.s, o); if (d <= 1) bad(g, K, `${w}: the same board as ${o.t} (${d} stone${d === 1 ? '' : 's'} apart)`); }
         if (!(st.id in LD)) return;
         const goal = LD[st.id] || (p.s.turn === 1 ? 'live' : 'kill'), G = p.s.turn === 1 ? 'b' : 'w', tc = goal === 'kill' ? (G === 'b' ? 'w' : 'b') : G, wall = goal === 'kill' ? G : (G === 'b' ? 'w' : 'b'), S = p.s.stones;
         const target = [], region = []; for (let i = 0; i < n * n; i++) if (S[i] === tc) target.push(i);
