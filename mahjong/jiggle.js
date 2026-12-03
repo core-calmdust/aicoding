@@ -60,7 +60,7 @@ function draw(now) {
       if (h.held) { dx = h.dx; dy = h.dy; }
       else { const t = (now - h.rel) * SPD / 1000, e = Math.exp(-t * 4.2), c = Math.cos(2 * Math.PI * 4.4 * t); dx = h.dx * c * e; dy = h.dy * c * e; s = shape(t).map(v => v * .5); }
     } else s = shape((now - h.t0) * SPD / 1000);
-    const a = h.a * AMP; J.set([h.u, h.v, h.r, 1], i * 4); K.set([s[0] * a, s[1] * a, s[2] * a, 0], i * 4); M.set(h.m, i * 4); Dg.set([dx, dy, h.grab ? .35 : 0, h.grab ? .85 : 0], i * 4); });   // (2026-12-04, ユーザー「範囲の少し内側を対象に」: a grab moves fully only within 35% of the place, fading out by 85%)
+    const a = h.a * AMP; J.set([h.u, h.v, h.r, 1], i * 4); K.set([s[0] * a, s[1] * a, s[2] * a, 0], i * 4); M.set(h.m, i * 4); Dg.set([dx, dy, h.grab ? .55 : 0, h.grab ? .97 : 0], i * 4); });   // (2026-12-04, ユーザー「範囲の少し内側を対象に」: a grab moves fully only within 35% of the place, fading out by 85%; 同日「もう少し広げる（はみ出ない程度）」: 55% → 97%)
   gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
   gl.uniform1i(loc.T, 0); gl.uniform2f(loc.S, W, H); gl.uniform2f(loc.I, img.naturalWidth || 1080, img.naturalHeight || 1920);
   gl.uniform4fv(loc.J, J); gl.uniform4fv(loc.K, K); gl.uniform4fv(loc.M, M); gl.uniform4fv(loc.D, Dg); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
