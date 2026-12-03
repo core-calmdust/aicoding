@@ -2575,5 +2575,20 @@
   try { if (sessionStorage.getItem('t3d-debug')) setTimeout(() => R && dbgToggle(true), 500); } catch (e) {}
   setInterval(() => { if (dbgOn && performance.now() - dbgT > 1000) { dbgFps = 0; dbgT = performance.now(); dbgPaint(); } }, 1000);   // (the loop sleeps when nothing moves: keep the numbers fresh)
 
-  window.Table3D = { live: setLive, isLive: () => live, refit: () => { cw = ch = 0; resize(); }, prefetch, preUpload, unprepare, swap, swapCancel, drawNow, placeOff: PLACE_OFF, fitRect, modelRect, _texT: texT, _texCache: texCache, _texFile: texFile, decoOn, boSet: on => { BO_OK = !!on; bo.key = ''; kick(400); }, debug: dbgToggle, TABLES, placeMon, setTable, table: () => tableStyle, setBright, bright: () => bright, turn, museum, setShift, quiet, setTimeOfDay, timeOfDayPick: todPick, share, lp, mergeStatic, _scene, lite: LITE, coarse: COARSE, texScale, _dbg, snap, fit, kick, align, reveal, planks, felt, setInset, cloth, wasDrag, prepare, canvasTex, wood, woodTop, makeNoise, RB, grid, tatami: () => tatamiTex(), stone, project, mount, show, play, pick, MODELS, M, mesh, bevelDisc, rvDisc, rvMats, disc, cellPos, contact, ok: () => !!R, renderer: () => R, floorImage };
+  // (2026-12-03) release(): everything the 3D holds is given back at once — the pictures' own canvases and bitmaps (emptied),
+  // the textures and shapes (disposed), the WebGL context (lost), every canvas of the page (emptied). For a page that is being
+  // left for good or put away on a phone (atlas/app.js goFull, atlas/skin/common.js): going to and fro between the portal and a
+  // game within seconds, what the pages left behind added up and an iPhone 13 mini closed the third page for memory. The page
+  // cannot draw after this; it is loaded anew if it is shown again.
+  function release() {
+    const seen = new Set();
+    const zero = im => { if (!im || seen.has(im)) return; seen.add(im); try { if (typeof im.close === 'function') im.close(); else if (im.getContext) { im.width = im.height = 0; } } catch (e) {} };
+    const tex = t => { if (t && t.isTexture) { zero(t.image); try { t.dispose(); } catch (e) {} } };
+    try { if (scene) { scene.traverse(o => { try { if (o.geometry) o.geometry.dispose(); } catch (e) {} const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; ms.forEach(m => { try { for (const k in m) tex(m[k]); m.dispose(); } catch (e) {} }); }); tex(scene.environment); tex(scene.background); } } catch (e) {}
+    try { for (const k in texCache) { const v = texCache[k]; tex(v && v.isTexture ? v : v && v.tex); } } catch (e) {}
+    try { if (R) { R.renderLists && R.renderLists.dispose(); R.dispose(); R.forceContextLoss(); } } catch (e) {}
+    try { document.querySelectorAll('canvas').forEach(c => { try { c.width = c.height = 0; } catch (e) {} }); } catch (e) {}
+  }
+
+  window.Table3D = { release, live: setLive, isLive: () => live, refit: () => { cw = ch = 0; resize(); }, prefetch, preUpload, unprepare, swap, swapCancel, drawNow, placeOff: PLACE_OFF, fitRect, modelRect, _texT: texT, _texCache: texCache, _texFile: texFile, decoOn, boSet: on => { BO_OK = !!on; bo.key = ''; kick(400); }, debug: dbgToggle, TABLES, placeMon, setTable, table: () => tableStyle, setBright, bright: () => bright, turn, museum, setShift, quiet, setTimeOfDay, timeOfDayPick: todPick, share, lp, mergeStatic, _scene, lite: LITE, coarse: COARSE, texScale, _dbg, snap, fit, kick, align, reveal, planks, felt, setInset, cloth, wasDrag, prepare, canvasTex, wood, woodTop, makeNoise, RB, grid, tatami: () => tatamiTex(), stone, project, mount, show, play, pick, MODELS, M, mesh, bevelDisc, rvDisc, rvMats, disc, cellPos, contact, ok: () => !!R, renderer: () => R, floorImage };
 })();
