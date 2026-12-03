@@ -21,6 +21,19 @@
     return { left: l, top: t, right: l + w, bottom: t + h, width: w, height: h, x: l, y: t };
   }
   const BASE = '../atlas/';
+  // (2026-12-03) phones / tablets: a full page that is left stays behind the next page (for 「戻る」), still holding its 3D and its
+  // engines — going back to the portal from Reversi on an iPhone 13 mini, the portal's 3D view was sometimes closed for memory.
+  // When the page is put away it gives back its 3D (the WebGL context) and tells the game (event atlas-leave: Reversi stops its
+  // engine workers); when it is shown again from there, it is loaded anew (the games keep the game in progress themselves).
+  if (!matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    let left = false;
+    addEventListener('pagehide', e => {
+      if (!e.persisted) return; left = true;
+      document.querySelectorAll('canvas').forEach(c => { try { const gl = c.getContext('webgl2') || c.getContext('webgl'), x = gl && gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (er) {} });
+      try { dispatchEvent(new Event('atlas-leave')); } catch (er) {}
+    });
+    addEventListener('pageshow', e => { if (e.persisted && left) location.reload(); });
+  }
   function init(o) {
     const T3 = window.Table3D;
     // the canvas lives next to the board and scrolls with it (no per-frame re-alignment while the page scrolls, so no flicker);
