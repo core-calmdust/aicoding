@@ -3,7 +3,7 @@
 <head>
 <script>/* (2026-12-03) the steps of an open of the 3D page on a phone, from the very start of the page (reversi-open3d-log; shown by ?diag — see the loader at the end of the page) */
 if (/[?&]skin=atlas\b/.test(location.search) && !matchMedia('(hover: hover) and (pointer: fine)').matches) (function () {
-  var LK = 'reversi-open3d-log', log = { t0: Date.now(), b: '1203n', fails: -1, lite: 0, ok: 0, from: /\/atlas\//.test(document.referrer) ? '大百科から' : document.referrer ? '別のページから' : '直接', steps: [] };
+  var LK = 'reversi-open3d-log', log = { t0: Date.now(), b: '1203p', fails: -1, lite: 0, ok: 0, from: /\/atlas\//.test(document.referrer) ? '大百科から' : document.referrer ? '別のページから' : '直接', steps: [] };
   try { var pv = JSON.parse(localStorage.getItem(LK) || 'null'); if (pv) { var a = JSON.parse(localStorage.getItem('reversi-open3d-hist') || '[]'); a.push(pv); localStorage.setItem('reversi-open3d-hist', JSON.stringify(a.slice(-8))); } } catch (e) {}   // (every open, also the ones that ended well: a page that reloads itself ends 'well')
   try { var nv = performance.getEntriesByType('navigation')[0]; log.env = { nav: nv ? nv.type : '?', iso: !!self.crossOriginIsolated, sab: typeof SharedArrayBuffer === 'function', sw: !!(navigator.serviceWorker && navigator.serviceWorker.controller), mt: localStorage.getItem('aicoding-mt'), coi: localStorage.getItem('aicoding-mt-coi:reversi'), q: location.search.slice(0, 60) }; } catch (e) {}
   var hb = setInterval(function () { log.hb = Date.now() - log.t0; put(); if (log.ok || log.hb > 90000) clearInterval(hb); }, 250);   // (how long the page lived: the last beat)
@@ -2150,17 +2150,7 @@ function analyze(cells, toMove, time, onProgress) {
   anaJob = { id: ++jobId, onProgress };
   const mp = mtPool();
   if (mp) { const j = anaJob; j.mt = 1; mp.run({ type: 'analyze', cells, toMove, opts: { time, exact: 18 } }, m => { if (anaJob === j) onProgress(m.list, false); }, 'ana').then(r => { if (anaJob !== j) return; anaJob = null; if (r) onProgress(r.list, true); }); return; }
-  // (2026-12-03) a phone's 3D page: the second engine worker (about 100 MB with its weights) is not started while the page is
-  // coming up — opened from the portal with a game to start, this analysis began at once and an iPhone 13 mini closed the page
-  // for memory as the board appeared; the same page without a game to start (one worker) opened. RV_ANA_HOLD: ms still to wait.
-  const j = anaJob; let held = false;
-  (function go() {
-    if (anaJob !== j) return;
-    const hold = !anaWorker && window.RV_ANA_HOLD ? RV_ANA_HOLD() : 0;
-    if (hold > 0) { if (!held && window.RV_OPEN_STEP) RV_OPEN_STEP('ana-hold'); held = true; setTimeout(go, hold); return; }
-    if (held && window.RV_OPEN_STEP) RV_OPEN_STEP('ana-go');
-    anaW().postMessage({ type: 'analyze', id: j.id, cells, toMove, opts: { time, exact: 18 } });
-  })();
+  anaW().postMessage({ type: 'analyze', id: anaJob.id, cells, toMove, opts: { time, exact: 18 } });
 }
 
 // ====================================================================== sound
@@ -6059,7 +6049,7 @@ accRender();
   if (/[?&]diag\b/.test(location.search)) addEventListener('DOMContentLoaded', () => {
     let last = [], cur = null; try { last = JSON.parse(localStorage.getItem('reversi-open3d-hist') || '[]').concat(JSON.parse(localStorage.getItem('reversi-open3d-last') || '[]')).sort((x, y) => x.t0 - y.t0); cur = JSON.parse(localStorage.getItem('reversi-open3d-log') || 'null'); last = last.filter((g, i) => (!i || last[i - 1].t0 !== g.t0) && !(cur && cur.t0 === g.t0)); } catch (e) {}   // (reversi-open3d-last: where an older copy of this page — one the phone still had — put the opens that were cut off)
     const line = g => `${new Date(g.t0).toLocaleString()}  ${g.from || ''}  ${g.fails > 0 ? g.fails + '回目の失敗のあと' : g.fails < 0 ? '（最後のスクリプトまで届かず）' : '通常'}${g.lite ? '・軽い3D' : ''}${g.b ? '  [' + g.b + (g.set ? ' ' + g.set : '') + ']' : ''}${g.ok ? '  → 終わり（' + g.ok + '）' : '  → 途中で切れた'}${g.hb ? '  最後の鼓動 ' + (g.hb / 1000).toFixed(1) + '秒' : ''}\n  ${g.env ? JSON.stringify(g.env) : ''}\n  ` + g.steps.map(x => x[0] + '@' + (x[1] / 1000).toFixed(1)).join(' ');
-    const txt = ['リバーシ フル機能の記録  [このページ 1203n]', navigator.userAgent, `画面 ${screen.width}×${screen.height} ×${devicePixelRatio}  コア ${navigator.hardwareConcurrency || '?'}  メモリ ${navigator.deviceMemory || '?'}`, '', '■ これまでの回（新しい順）', ...(last.length ? last.slice().reverse().map(line) : ['（なし）']), '', '■ いちばん最近の回', cur ? line(cur) : '（なし）'].join('\n');
+    const txt = ['リバーシ フル機能の記録  [このページ 1203p]', navigator.userAgent, `画面 ${screen.width}×${screen.height} ×${devicePixelRatio}  コア ${navigator.hardwareConcurrency || '?'}  メモリ ${navigator.deviceMemory || '?'}`, '', '■ これまでの回（新しい順）', ...(last.length ? last.slice().reverse().map(line) : ['（なし）']), '', '■ いちばん最近の回', cur ? line(cur) : '（なし）'].join('\n');
     const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fffdf8;color:#222;overflow:auto;padding:16px;font:13px/1.6 ui-monospace,Menlo,monospace';
     const pre = document.createElement('pre'); pre.style.cssText = 'white-space:pre-wrap;word-break:break-all;margin:0 0 14px;user-select:text;-webkit-user-select:text'; pre.textContent = txt;
     const b = document.createElement('button'); b.textContent = 'コピー'; b.style.cssText = 'font:700 16px sans-serif;padding:10px 22px;margin-right:10px'; b.onclick = () => { try { navigator.clipboard.writeText(txt).then(() => { b.textContent = 'コピーしました'; }); } catch (e) {} };
@@ -6082,7 +6072,6 @@ accRender();
     addEventListener('rv-weights-in', () => RV_OPEN_STEP('w-in'));
     let readyAt = 0;
     new MutationObserver((m, ob) => { if (document.documentElement.classList.contains('atlas-ready')) { ob.disconnect(); readyAt = performance.now(); RV_OPEN_STEP('ready'); let fr = 0; (function tick() { fr++; if (fr === 1 || fr === 10 || fr === 40 || fr === 120) RV_OPEN_STEP('f' + fr); if (fr < 120) requestAnimationFrame(tick); })(); /* f1, f10…: frames drawn after the board came up */ } }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-    window.RV_ANA_HOLD = () => readyAt ? Math.max(0, readyAt + 6000 - performance.now()) : performance.now() < 30000 ? 1000 : 0;   // (the first analysis: 6 s after the board is up; analyze() above)
     if (fails >= 2) { RV_OPEN_STEP('2d'); log.ok = '2Dで'; put(); try { localStorage.removeItem(K); } catch (e) {} document.documentElement.classList.remove('atlas-skin'); if (window.AtlasLoading) AtlasLoading.hide(); return; }   // (= the 2D page, as when 3D cannot start: .catch below)
     try { localStorage.setItem(K, JSON.stringify({ t: Date.now(), n: fails + 1 })); if (fails) localStorage.setItem('atlas-lite2', String(Date.now())); } catch (e) {}
     const ok = why => { try { localStorage.removeItem(K); } catch (e) {} if (!log.ok) { log.ok = typeof why === 'string' ? why : '時間'; RV_OPEN_STEP('end'); } };
@@ -6099,7 +6088,7 @@ accRender();
   if (window.AtlasLoading) { AtlasLoading.show(); setTimeout(() => AtlasLoading.hide(), 12000); }   // safety net
   // three.js r186 trial (2026-11-13): ?three=186 loads the new version (+ the r128 compatibility layer); otherwise r128 as before
   const T186 = !/[?&]three=128\b/.test(location.search);   // (r186 by default since 2026-11-13; ?three=128 = the old version)
-  (T186 ? load('../atlas/vendor/three-r186.min.js?v=1').then(() => load('../atlas/vendor/three-compat.js?v=15')) : (/[?&]three=128\b/.test(location.search) ? load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js') : load('../atlas/vendor/three-r186.min.js?v=1').then(() => load('../atlas/vendor/three-compat.js?v=15')))).then(() => load('../atlas/img/tex/baked.js?v=4')).then(() => load('../atlas/table3d.js?v=194')).then(() => load('../atlas/tables3d.js?v=146')).then(() => load('../atlas/skin/common.js?v=142')).then(() => load('../atlas/models/reversi.js?v=1')).then(() => load('../atlas/skin/reversi.js?v=24l17'))
+  (T186 ? load('../atlas/vendor/three-r186.min.js?v=1').then(() => load('../atlas/vendor/three-compat.js?v=15')) : (/[?&]three=128\b/.test(location.search) ? load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js') : load('../atlas/vendor/three-r186.min.js?v=1').then(() => load('../atlas/vendor/three-compat.js?v=15')))).then(() => load('../atlas/img/tex/baked.js?v=4')).then(() => load('../atlas/table3d.js?v=194')).then(() => load('../atlas/tables3d.js?v=146')).then(() => load('../atlas/skin/common.js?v=143')).then(() => load('../atlas/models/reversi.js?v=1')).then(() => load('../atlas/skin/reversi.js?v=24l18'))
     .catch(e => { if (window.RV_OPEN_STEP) RV_OPEN_STEP('3d-fail:' + (e && (e.message || (e.target && e.target.src)) || '?')); document.documentElement.classList.remove('atlas-skin'); if (window.AtlasLoading) AtlasLoading.hide(); });
 })();
 </script>
