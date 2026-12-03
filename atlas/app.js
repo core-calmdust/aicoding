@@ -836,6 +836,7 @@
     if (matchMedia('(hover: hover) and (pointer: fine)').matches) return;
     try { sessionStorage.setItem('atlas-left3d', '1'); } catch (e) {}
     document.querySelectorAll('canvas').forEach(c => { try { const gl = c.getContext('webgl2') || c.getContext('webgl'), x = gl && gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) {} });
+    try { if (window.Table3D && Table3D.release) Table3D.release(); } catch (e) {}   // (and the pictures, shapes and canvases: table3d.js release)
   }
   // (2026-12-03, later the same day) giving back the 3D was not enough: the page itself (about as large as a game's full page)
   // stayed behind the game. Phones / tablets now leave it for good: a copy of this history entry is pushed and the game's page

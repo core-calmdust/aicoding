@@ -12,7 +12,7 @@
   try { sessionStorage.setItem('atlas-via-go', String(Date.now())); } catch (e) {}   // (the game's open record notes that it came this way)
   var go = function () { location.replace(ok ? '../' + to : './'); };
   // (a full page was put away a moment ago — to and fro: a longer wait, so what it held is given back before the next one loads)
-  var wait = 350; try { var la = +sessionStorage.getItem('atlas-left-at'); if (la && Date.now() - la < 15000) wait = 1500; } catch (e) {}
+  var wait = 350; try { var la = +sessionStorage.getItem('atlas-left-at'), dt = Date.now() - la; if (la && dt < 20000) wait = Math.max(1500, 4000 - dt); } catch (e) {}   // (at least 4 s between leaving one full page and loading the next)
   addEventListener('pageshow', function (e) { if (e.persisted) { history.back(); return; } setTimeout(go, wait); });
 })();
 </script>
