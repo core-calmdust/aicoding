@@ -31,6 +31,11 @@
       if (!e.persisted) return; left = true;
       document.querySelectorAll('canvas').forEach(c => { try { const gl = c.getContext('webgl2') || c.getContext('webgl'), x = gl && gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (er) {} });
       try { dispatchEvent(new Event('atlas-leave')); } catch (er) {}
+      // (later the same day) and its whole content: going to and fro within a few seconds, the page put away was still there
+      // when the next one came up (an iPhone 13 mini closed the next page). It is loaded anew when shown again, so nothing of
+      // it is needed. The time is left for the portal's step page (go.html waits longer right after a page was put away).
+      try { sessionStorage.setItem('atlas-left-at', String(Date.now())); } catch (er) {}
+      try { document.body.replaceChildren(); } catch (er) {}
     });
     addEventListener('pageshow', e => { if (e.persisted && left) location.reload(); });
   }
