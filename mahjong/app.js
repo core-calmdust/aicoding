@@ -404,10 +404,50 @@ addEventListener("load", () => setTimeout(() => SND.preload(), 400));
 
 // ---------------------------------------------------------------- character art
 const ART = new Map();
+// (2026-12-04, ユーザー「キャラクター数はもっとはるかに増やす予定」) In the Artifact the pictures come as sheets of several characters
+// (tools/build-artifact.py, atlas-index.js): the Artifact holds at most 512 files. charImg answers at once — with the picture if it is
+// cut out already, else with a stand-in that names it — and the sheet is fetched, the picture cut out (canvas → blob: URL, kept), and
+// every stand-in on the page for it swapped. Pictures still to come with no stand-in in the page (new Image() to warm up) just get cut out.
+const ATL = { done: new Map(), want: new Map(), sheets: new Map() };
+const ATL_PH = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>') + '#jk-';
+function atlasImg(id, kind) {
+  kind = kind === 'silf' ? 'sil' : kind === 'thumb' ? 'face' : kind;
+  const key = id + '.' + kind, got = ATL.done.get(key);
+  if (got) return got;
+  const e = window.JANKA_ATLAS.k[key]; if (!e) return '';
+  if (!ATL.want.has(key)) { ATL.want.set(key, e); atlasLoad(e[0]); }
+  return ATL_PH + key;
+}
+function atlasLoad(fi) {   // one fetch of a sheet at a time; when it is in, everything waiting on it is cut out and the sheet let go
+  if (ATL.sheets.has(fi)) return;   // (a sheet decoded is up to 50 MB: it is not kept — asked for again later, it comes from the browser's cache)
+  ATL.sheets.set(fi, 1);
+  const im = new Image(); im.decoding = 'async';
+  im.onerror = () => { ATL.sheets.delete(fi); };
+  im.onload = async () => {
+    for (const [key, e] of [...ATL.want]) {
+      if (e[0] !== fi) continue;
+      const cv = document.createElement('canvas'); cv.width = e[3]; cv.height = e[4];
+      cv.getContext('2d').drawImage(im, e[1], e[2], e[3], e[4], 0, 0, e[3], e[4]);
+      const b = await new Promise(r => cv.toBlob(r, 'image/webp', .92));
+      if (b) { ATL.done.set(key, URL.createObjectURL(b)); ATL.want.delete(key); }
+    }
+    ATL.sheets.delete(fi); im.src = '';
+    atlasSwap();
+    if ([...ATL.want.values()].some(e => e[0] === fi)) atlasLoad(fi);   // (asked for while this one was being cut)
+  };
+  im.src = ASSETS + 'atlas/' + window.JANKA_ATLAS.f[fi];
+}
+// (a stand-in made before its picture was ready but put in the page only after: swapped as it arrives)
+if (window.JANKA_ATLAS && window.MutationObserver) { let q = 0; new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; atlasSwap(); }); }).observe(document.documentElement, { childList: true, subtree: true }); }
+function atlasSwap() {   // every stand-in in the page whose picture is ready: <img src> and style="background-image: url(…)"
+  for (const im of document.querySelectorAll('img[src^="data:image/svg+xml"]')) { const i = im.src.indexOf('#jk-'); if (i < 0) continue; const u = ATL.done.get(im.src.slice(i + 4)); if (u) im.src = u; }
+  for (const el of document.querySelectorAll('[style*="#jk-"]')) el.setAttribute('style', el.getAttribute('style').replace(/data:image\/svg\+xml,[^'")]*#jk-([\w.]+)/g, (m, k) => ATL.done.get(k) || m));
+}
 function charImg(c, kind) {          // kind: 'full' | 'bust' | 'face' | 'thumb' | 'sil' / 'silf' (the outline of a locked character, full / face: black on clear — tools/make-sil.py)
   if (c.img) return c.img;
   if (c.classic) return classicImg(c);
   if (c.art) {
+    if (window.JANKA_ATLAS) return atlasImg(c.id, kind);
     if (kind === 'full') return `${ASSETS}chara/${c.id}.webp`;
     if (kind === 'thumb') return `${ASSETS}chara/${c.id}-t.webp`;
     // (2026-12-03) the small outline is the top of the full one (object-position: top in frame()): one file fewer per character —
