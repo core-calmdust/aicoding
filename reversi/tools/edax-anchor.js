@@ -13,6 +13,10 @@
 // (Edax is started once per move with -solve; its time is the search time it prints, ours the CPU time of think.)
 // --opp egaroucid: Egaroucid for Console as the opponent instead (EGAROUCID_DIR=~/Egaroucid/bin; one thread, no book, started once per move
 //   with -solve like Edax, its time the search time it prints). Its rows carry opp:'egaroucid' and --table lists them apart. GPL as well: runs here only.
+// --opp neural: Neural Reversi's command-line program in GTP mode (NEURAL=~/neural-reversi/target/release/cli; https://github.com/natsutteatsuiyone/neural-reversi,
+//   GPL v3: an opponent here only, none of its code or weights goes into the site). One thread, --hash 256 (MB). It takes seconds to start (its
+//   weights), so each worker keeps ONE process for all its games and talks to it through two named pipes: setboard, genmove. Its time is the
+//   wall time of genmove; unlike Edax / Egaroucid here it keeps its hash table from move to move (as it does in normal play).
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), cp = require('child_process'), os = require('os');
 const RV = path.join(__dirname, '..'), args = process.argv.slice(2);
@@ -20,8 +24,8 @@ const opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i
 if (args.includes('--table')) {   // every result so far (edax-anchor.jsonl), one table per Edax level: our time, our Elo against Edax, and whether a faster setting is at least as strong
   const rows = fs.readFileSync(opt('out', 'edax-anchor.jsonl'), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)), last = new Map();
   for (const r of rows) last.set((r.opp || 'edax') + '|' + r.level + '|' + r.base, r);
-  for (const opp of ['edax', 'egaroucid']) for (const level of [...new Set(rows.filter(r => (r.opp || 'edax') === opp).map(r => r.level))].sort((a, b) => a - b)) {
-    const rs = [...last.values()].filter(r => (r.opp || 'edax') === opp && r.level === level).sort((a, b) => a.secOurs - b.secOurs), ON = opp === 'edax' ? 'Edax' : 'Egaroucid'; let best = -1e9;
+  for (const opp of ['edax', 'egaroucid', 'neural']) for (const level of [...new Set(rows.filter(r => (r.opp || 'edax') === opp).map(r => r.level))].sort((a, b) => a - b)) {
+    const rs = [...last.values()].filter(r => (r.opp || 'edax') === opp && r.level === level).sort((a, b) => a.secOurs - b.secOurs), ON = opp === 'edax' ? 'Edax' : opp === 'neural' ? 'Neural Reversi' : 'Egaroucid'; let best = -1e9;
     console.log(`\n${ON} レベル${level}（1局 約${(rs.reduce((t, r) => t + r.secEdax, 0) / rs.length).toFixed(1)}秒）に対して`);
     console.log(`| 自前の設定（深さ,読み切り,勝敗読み,終局まで） | 自前の時間（1局） | ${ON} 比 | 自前の Elo | 局数 | |`);
     console.log('|---|---|---|---|---|---|');
@@ -30,7 +34,8 @@ if (args.includes('--table')) {   // every result so far (edax-anchor.jsonl), on
   }
   process.exit(0);
 }
-const OPP = opt('opp', 'edax'), ONAME = OPP === 'egaroucid' ? 'Egaroucid' : 'Edax'; if (OPP !== 'edax' && OPP !== 'egaroucid') { console.error('--opp edax | egaroucid'); process.exit(1); }
+const OPP = opt('opp', 'edax'), ONAME = OPP === 'egaroucid' ? 'Egaroucid' : OPP === 'neural' ? 'Neural Reversi' : 'Edax'; if (!['edax', 'egaroucid', 'neural'].includes(OPP)) { console.error('--opp edax | egaroucid | neural'); process.exit(1); }
+const NEURAL = process.env.NEURAL; if (OPP === 'neural' && (!NEURAL || !fs.existsSync(NEURAL))) { console.error('set NEURAL to Neural Reversi\'s cli (…/neural-reversi/target/release/cli)'); process.exit(1); }
 const EDAX = process.env.EDAX; if (OPP === 'edax' && (!EDAX || !fs.existsSync(EDAX))) { console.error('set EDAX to the Edax executable (its data/eval.dat beside it)'); process.exit(1); }
 const EGA = process.env.EGAROUCID_DIR, EGAEXE = EGA && ['Egaroucid_for_Console.out', 'Egaroucid_for_Console.exe'].map(f => path.join(EGA, f)).find(f => fs.existsSync(f));
 if (OPP === 'egaroucid' && !EGAEXE) { console.error('set EGAROUCID_DIR to the directory of Egaroucid_for_Console.out (its resources beside it)'); process.exit(1); }
@@ -74,7 +79,26 @@ if (args[0] === '--worker') {   // one process: its share of the openings for on
     const l = o.split('\n').filter(x => x.startsWith('|') && !x.includes('Level')).map(x => x.split('|').map(y => y.trim())), m = l.length === 1 && /^[a-h][1-8]$/i.test(l[0][3]) && l[0][5].match(/^(\d+):(\d+):(\d+)\.(\d+)$/); if (!m) throw new Error('egaroucid: ' + o);
     return { move: (l[0][3].toLowerCase().charCodeAt(0) - 97) + 8 * (+l[0][3][1] - 1), sec: +m[1] * 3600 + +m[2] * 60 + +m[3] + +('0.' + m[4]) };
   };
-  const edaxMove = OPP === 'egaroucid' ? egaMove : (P, O) => {
+  // Neural Reversi: one GTP process for this worker, through two named pipes (blocking reads: this process does nothing else meanwhile)
+  let nr = null;
+  const nrOpen = () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rv-neural-')), fin = path.join(dir, 'in'), fout = path.join(dir, 'out');
+    cp.execFileSync('mkfifo', [fin, fout]);
+    const child = cp.spawn('sh', ['-c', 'exec "$0" gtp --level "$1" --threads 1 --hash-size "$2" < "$3" > "$4"', NEURAL, String(level), opt('hash', '256'), fin, fout], { stdio: 'ignore', cwd: path.dirname(NEURAL) });
+    const wfd = fs.openSync(fin, 'w'), rfd = fs.openSync(fout, 'r'), buf = Buffer.alloc(8192);   // (each open waits for the other end: the child opens them in this order)
+    const ask = cmd => { fs.writeSync(wfd, cmd + '\n'); let r = ''; for (;;) { const n = fs.readSync(rfd, buf, 0, buf.length, null); if (n <= 0) throw new Error('neural: closed after ' + cmd); r += buf.toString('utf8', 0, n); if (r.endsWith('\n\n')) break; } if (r[0] !== '=') throw new Error('neural: ' + cmd + ' → ' + r.trim()); return r.slice(1).trim(); };
+    const close = () => { try { fs.writeSync(wfd, 'quit\n'); } catch (e) {} try { fs.closeSync(wfd); fs.closeSync(rfd); } catch (e) {} try { child.kill(); } catch (e) {} try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) {} };
+    ask('name'); return { ask, close };
+  };
+  const nrMove = (P, O) => {
+    if (!nr) nr = nrOpen();
+    let s = ''; for (let q = 0; q < 64; q++) s += (P >> BigInt(q)) & 1n ? 'X' : (O >> BigInt(q)) & 1n ? 'O' : '-';
+    nr.ask('setboard ' + s + ' X');
+    const t0 = process.hrtime.bigint(), m = nr.ask('genmove b'), sec = Number(process.hrtime.bigint() - t0) / 1e9;
+    if (!/^[a-h][1-8]$/i.test(m)) throw new Error('neural: genmove → ' + m);
+    return { move: (m.toLowerCase().charCodeAt(0) - 97) + 8 * (+m[1] - 1), sec };
+  };
+  const edaxMove = OPP === 'neural' ? nrMove : OPP === 'egaroucid' ? egaMove : (P, O) => {
     let s = ''; for (let q = 0; q < 64; q++) s += (P >> BigInt(q)) & 1n ? 'X' : (O >> BigInt(q)) & 1n ? 'O' : '-';
     fs.writeFileSync(tmp, s + ' X;\n');
     const o = cp.execFileSync(EDAX, ['-solve', tmp, '-l', String(level), '-n', '1', '-book-usage', 'off'], { cwd: path.dirname(EDAX), stdio: ['ignore', 'pipe', 'ignore'] }).toString();
@@ -101,6 +125,7 @@ if (args[0] === '--worker') {   // one process: its share of the openings for on
     process.stdout.write(JSON.stringify({ i, d1: a.d, d2: c.d, tE: a.tE + c.tE, tU: a.tU + c.tU }) + '\n');
   }
   try { fs.unlinkSync(tmp); } catch (e) {}
+  if (nr) nr.close();
 } else (async () => {
   for (const level of LEVELS) {
     const rs = []; console.error(`${ONAME} level ${level} against ${BNAME}${TAG} (${N} openings × 2 games, ${PROCS} processes)`);
