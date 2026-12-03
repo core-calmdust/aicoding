@@ -4257,8 +4257,8 @@ function chessDrill(opt) {
   return out;
 }
 // 追72 (2026-11-25 担当A) morris: the moves that count as right (P.ok, or 16 points or more by morris/index.html problemPoints from P.sc)
-// and a warm-up try's ok are a third of the legal moves at most — every lesson of the three boards (nine・six・twelve). Not in the default
-// run yet: 2026-11-25 it finds 22 problems (six 6・twelve 5・nine 11), to be made again (`node tools/lesson-verify.js morris72`).
+// and a warm-up try's ok are a third of the legal moves at most — every lesson of the three boards (nine・six・twelve). 2026-11-25 it
+// found 22 problems (six 6・twelve 5・nine 11); all made again by 2026-12-04 (担当A2) and called from lesson-facts.js morris since.
 function morris72(opt) {
   const fs = require('fs'), E = require(path.join(ROOT, 'morris/engine.js')), out = [], WIN = E.WIN, WINT = E.WINT;
   const html = fs.readFileSync(path.join(ROOT, 'morris/index.html'), 'utf8');
