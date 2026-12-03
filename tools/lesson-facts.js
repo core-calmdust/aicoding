@@ -240,7 +240,9 @@ const CHECKS = {
             // the blockade, not the count). 「ただ一つの受け」: only one move keeps the result (the others score below it).
             if (id === 'remove' && r === NO) bad(g, K, `${w}: the answer makes no mill`);
             if (id === 'blockade' && P.sc) { const v = new Map(P.sc).get(m); if (!(v > E.WINT)) bad(g, K, `${w}: the answer does not win (${v})`);
-              else if (r !== NO && after.cnt[o] + after.hand[o] < 3) bad(g, K, `${w}: the answer wins by taking, not by a blockade`); }
+              else if (r !== NO && after.cnt[o] + after.hand[o] < 3) bad(g, K, `${w}: the answer wins by taking, not by a blockade`);
+              // (2026-12-04 担当A2) the words: ls.blockade.why「その場で勝ち」only when the answer shuts the opponent in on this move; else P.wk = 'why2'「勝ちまで読み切れます」
+              if (m === P.best) { const shut = after.status() === -1; if (!shut && P.wk !== 'why2') bad(g, K, `${w}: the answer does not shut the opponent in now, but the words (ls.blockade.why) say so (set wk: why2)`); if (shut && P.wk) bad(g, K, `${w}: the answer wins now, the words should be ls.blockade.why`); } }
             if (id === 'defend' && P.sc) { const top = Math.max(...P.sc.map(e => e[1])), W = E.WINT; const n = P.sc.filter(([x, v]) => v >= top - 6 && !(top > W && v < top)).length; if (n !== 1) bad(g, K, `${w}: ${n} moves are as good as the answer (not the only defence)`); }
             if (id === 'tw_diag' && r !== NO) { const DG = [[0, 3, 6], [2, 5, 8], [21, 18, 15], [23, 20, 17]]; if (!DG.some(ml => ml.includes(t) && ml.every(q => after.b[q] === me))) bad(g, K, `${w}: the mill is not on a diagonal line`); }
           }); }); }); });

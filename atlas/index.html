@@ -211,7 +211,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
    (keep it = the DATA keys at the end of lessons3d.js — lessons3d.js warns in the console when they differ), list / next / data wait for the
    file; AtlasLessons.load() → Promise of the real AtlasLessons. A game whose own adapter has lessons (Atlas3D[id].lessons) counts too. */
 (function () {
-  var SRC = 'lessons3d.js?v=395', p = null;
+  var SRC = 'lessons3d.js?v=396', p = null;
   var IDS = ['diamond', 'foxgeese', 'konane', 'ugolki', 'fanorona', 'agon', 'latrunculi', 'dots', 'morris', 'mancala', 'tafl', 'shogi', 'chess', 'reversi', 'gomoku', 'go', 'checkers', 'xiangqi', 'janggi', 'backgammon', 'hex', 'amazons', 'connect4'];
   function load() { return p || (p = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = SRC;
     s.onload = function () { var L = window.AtlasLessons; if (L && !L.lite) res(L); else { p = null; rej(new Error('lessons3d.js')); } };
