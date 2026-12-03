@@ -80,6 +80,11 @@ for f in sorted(os.listdir(snd)):
     if f.endswith('.mp3'):
         files[f'img/snd/{f}'] = os.path.join(snd, f)
 
+# the touch lines (touch.js loads touch/<family>.js next to the page; 2026-12-03: they were missing from the bundle)
+for f in sorted(os.listdir(os.path.join(HERE, 'touch'))):
+    if f.endswith('.js'):
+        files[f'touch/{f}'] = os.path.join(HERE, 'touch', f)
+
 # the tile sheets (tiles.js reads them from JANKA_ASSETS + 'tiles/' in the bundle)
 for f in ('shanghai-glyphs.png', 'shanghai-art.png'):
     files[f'img/tiles/{f}'] = os.path.join(ROOT, 'atlas', 'img', f)
