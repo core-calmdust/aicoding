@@ -718,6 +718,7 @@ function renderHomeClassic(mi, en2) {
   $('#optLv').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; SND.pick(); DB.set.clv = Math.max(1, Math.min(10, DB.set.clv + +b.dataset.v)); save(); renderHome(); };
 }
 $('#pArt').addEventListener('click', e => { if (e.target.closest('#pImg')) homeSay(e); });
+dragOn($('#pArt'), e => e.target.closest('#pImg') && document.querySelector('#pImg img'), () => DB.sel);
 $('#partner').addEventListener('click', e => { if (e.target.closest('#ppChg, #ppMore')) { SND.pick(); openChara(DB.sel); } });
 $('#btnStats').addEventListener('click', () => openStats(null));
 $('#btnRated').addEventListener('click', openRanked);
@@ -753,7 +754,7 @@ function charSay(e, o) {
   // (touch.js: about a hundred lines each, Japanese only)
   if (im) { const r = uiRect(im), k = Math.max(r.width / 1080, r.height / 1920), w = 1080 * k, h = 1920 * k, [px, py] = uiPt(e.clientX, e.clientY);   // (the picture covers its box, held at the top, centred across)
     const u = (px - r.left - (r.width - w) / 2) / w, v = (py - r.top) / h, zr = window.MJTouch && MJTouch.zoneAt ? MJTouch.zoneAt(c.id, u, v) : null, zn = zr ? zr[0] : null;
-    if (window.MJJiggle) MJJiggle.poke(im, u, v, 1.2 * ({ c: .765, h: .612, l: .18, f: .07, k: .1, m: .1 }[zn] ?? .3), zr)   // (2026-11-16, ユーザー「ぷるんをどれも20％強く」: ×1.2; 2026-12-04「腰と胸の揺れ量を0.9に」: 胸・腰 1 → .9; 同日「さらに0.85倍」: .9 → .765; 「顔：0.7倍」: f .1 → .07; 「腰：0.8倍」: h .765 → .612; 「足：0.6倍」: l .3 → .18);
+    if (window.MJJiggle && !charDrag.just) MJJiggle.poke(im, u, v, jigAmp(zn), zr)   // (2026-11-16, ユーザー「ぷるんをどれも20％強く」: ×1.2; 2026-12-04「腰と胸の揺れ量を0.9に」: 胸・腰 1 → .9; 同日「さらに0.85倍」: .9 → .765; 「顔：0.7倍」: f .1 → .07; 「腰：0.8倍」: h .765 → .612; 「足：0.6倍」: l .3 → .18);
     at = [px, py];   // (the bubble by the touched place, whichever line she says)
     if (window.MJTouch && I18N.lang === 'ja') txt = MJTouch.line(c.id, zn); }
   if (!txt) { const ks = Object.keys(c.lines || {}); if (!ks.length) return; txt = L(c.lines[ks[(Math.random() * ks.length) | 0]]); }
@@ -767,6 +768,31 @@ function charSay(e, o) {
     el.style.left = Math.max(lo, Math.min(hi - el.offsetWidth, x + 24)) + 'px'; el.style.top = Math.max(70, Math.min(H * .7, y - el.offsetHeight - 14)) + 'px'; }
   else el.style.left = el.style.top = '';
   clearTimeout(o.say._t); o.say._t = setTimeout(() => { el.classList.remove('on'); }, Math.max(2600, 1400 + txt.length * 90));
+}
+// (2026-12-04, ユーザー「ドラッグでウニウニできるようにしたい」) press on her picture and drag: the touched place is pulled along with the
+// finger (jiggle.js grab), and springs back when let go; the same strength per place as a tap. A drag still ends with one of her lines,
+// but without the tap's wobble on top
+const JIG = { c: .765, h: .612, l: .18, f: .07, k: .1, m: .1 }, jigAmp = zn => 1.2 * (JIG[zn] ?? .3);
+function picUV(im, e) { const r = uiRect(im), k = Math.max(r.width / 1080, r.height / 1920), w = 1080 * k, h = 1920 * k, [px, py] = uiPt(e.clientX, e.clientY);
+  return [(px - r.left - (r.width - w) / 2) / w, (py - r.top) / h]; }
+const charDrag = { just: false };
+function dragOn(box, getImg, getId) {
+  let st = null;
+  box.addEventListener('dragstart', e => { if (e.target.tagName === 'IMG') e.preventDefault(); });
+  box.addEventListener('pointerdown', e => {
+    const im = getImg(e), id = im && getId(); if (!im || !id || e.button > 0) return;
+    const [u, v] = picUV(im, e), z = window.MJTouch && MJTouch.zoneAt ? MJTouch.zoneAt(id, u, v) : null;
+    st = { im, u, v, z, x: e.clientX, y: e.clientY, g: null, id: e.pointerId };
+  });
+  box.addEventListener('pointermove', e => {
+    if (!st || e.pointerId !== st.id) return;
+    if (!st.g) { if (Math.hypot(e.clientX - st.x, e.clientY - st.y) < 8 || !window.MJJiggle || !MJJiggle.grab) return;
+      st.g = MJJiggle.grab(st.im, st.u, st.v, jigAmp(st.z && st.z[0]), st.z); if (!st.g) { st = null; return; }
+      try { box.setPointerCapture(e.pointerId); } catch (_) {} }
+    const [u, v] = picUV(st.im, e); st.g.move(u, v); e.preventDefault();
+  });
+  const end = e => { if (!st || e.pointerId !== st.id) return; if (st.g) { st.g.release(); charDrag.just = true; setTimeout(() => charDrag.just = false, 60); } st = null; };
+  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
 }
 function homeSay(e) {
   const home = $('#home');
@@ -1261,6 +1287,7 @@ function renderChara() {
   };
 }
 addEventListener('resize', () => { if (!$('#chara').hidden) renderChara(); });
+dragOn($('#chArt'), e => { const c = MJChars.get(chView); return c && owns(c.id) && e.target.closest('.aa-ch') ? $('#chArt').querySelector('.aa-ch:not(.lock) img') : null; }, () => chView);
 $('#chArt').addEventListener('click', e => { if (e.target.closest('[data-a=gacha]')) { SND.pick(); openGacha(); } else if (e.target.closest('[data-a=rated]')) { SND.pick(); openRanked(); } else charaSay(e); });
 $('#chTabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; chTab = b.dataset.tab; SND.pick(); renderChara(); });
 // (ユーザー 2026-11-15: no 「許婚にする」 button) the character picked in the list becomes the 許婚 at once, when she is owned;
