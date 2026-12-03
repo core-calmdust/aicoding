@@ -1982,15 +1982,16 @@ function loadWeights() { return weightsP || (weightsP = (async () => {
 let book = null;
 const bookReady = fetch('book.bin?v=3').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null).then(b => (book = b));   // (the opening book: tools/book-gen.js; each worker decodes it, engine.js decodeBook)
 // the message that gives a worker the weights: the gzip file (the worker unpacks it, engine.js) or the unpacked weights
-const wMsg = wt => wt.gz ? { type: 'weights', gz: wt.gz.slice(0), nphase: wt.nphase } : { type: 'weights', buffer: wt.buffer.slice(0), nphase: wt.nphase };
+// (2026-12-03) the gzip file goes as a Blob: a worker gets a reference, not its own 9.6 MB copy, and unpacks it a piece at a time (engine.js setWeightsGz)
+const wMsg = wt => wt.gz ? { type: 'weights', gz: wt.blob || (wt.blob = new Blob([wt.gz])), nphase: wt.nphase } : { type: 'weights', buffer: wt.buffer.slice(0), nphase: wt.nphase };
 function makeWorker(onmsg) {
-  const w = new Worker('engine.js?v=80');
+  const w = new Worker('engine.js?v=81');
   w.onmessage = e => { if (e.data && e.data.type === 'weightsLoaded') dispatchEvent(new Event('rv-weights-in')); onmsg(e); };   // (rv-weights-in: the open mark of the 3D page below)
   // a search asked for before the weights have come waits for them (and starts them): it would play with the fallback evaluator
   const post = w.postMessage.bind(w);
   let held = weightsDone ? null : [];
   w.postMessage = m => { if (held && m && m.type !== 'book') { held.push(m); loadWeights(); } else post(m); };
-  onWeights(wt => { if (wt) { const m = wMsg(wt); post(m, [m.gz || m.buffer]); } const q = held; held = null; if (q) q.forEach(m => post(m)); });   // (one argument each: forEach would pass the index as the transfer list, and the message was dropped)   // (the copy is handed over, not copied once more)
+  onWeights(wt => { if (wt) { const m = wMsg(wt); if (m.buffer) post(m, [m.buffer]); else post(m); } const q = held; held = null; if (q) q.forEach(m => post(m)); });   // (one argument each: forEach would pass the index as the transfer list, and the message was dropped)   // (the copy is handed over, not copied once more)
   if (book) w.postMessage({ type: 'book', book }); else bookReady.then(b => { if (b) w.postMessage({ type: 'book', book: b }); });
   return w;
 }
@@ -2029,7 +2030,7 @@ let jobId = 0;
 // the helpers start from other root moves). Without the threads: one thread, or the root split below (4+ cores).
 const MT_CFG = { 25: { exact: 18, wld: 20 }, 26: { exact: 18, wld: 20 }, 27: { exact: 18, wld: 20 }, 28: { exact: 20, wld: 22 }, 29: { exact: 22, wld: 24 }, 30: { exact: 22, wld: 24 }, 31: { exact: 22, wld: 24 }, 32: { exact: 23, wld: 24, wtry: 27, xtry: 25 }, 33: { exact: 23, wld: 25, wtry: 28, xtry: 25 }, 34: { exact: 23, wld: 25, wtry: 28, xtry: 25 }, 35: { exact: 24, wld: 26, wtry: 29, xtry: 26 }, 36: { exact: 23, wld: 25, wtry: 32, xtry: 28 } };   // the helpers' settings (engine.js LEVELS)
 const MTP = window.MTEngine ? MTEngine.use({
-  wasm: 'engine_mt.wasm?v=19', lead: 'mt-worker.js?v=33', helper: 'mt-worker.js?v=33', slot: 2 << 20, initial: 1024, maximum: 16384,   // maximum = engine_mt.wasm's (1 GiB)
+  wasm: 'engine_mt.wasm?v=19', lead: 'mt-worker.js?v=34', helper: 'mt-worker.js?v=34', slot: 2 << 20, initial: 1024, maximum: 16384,   // maximum = engine_mt.wasm's (1 GiB)
   imports: mem => ({ env: { memory: mem, now: () => Date.now() } }),
   after: async (X, mem, ws) => {
     if (X.w_defer) X.w_defer(); X.init();   // (the tables in the shared memory, once; w_defer: the weights get memory of their size when they come — engine.c w_alloc)
@@ -2042,7 +2043,7 @@ const MTP = window.MTEngine ? MTEngine.use({
 }) : null;
 const mtPool = prio => MTP && MTP.pool(prio);
 function cancelAI() { cancelPool(); if (MTP) MTP.cancel('ai'); if (aiJob) { aiWorker.terminate(); aiWorker = makeWorker(aiMsg); aiJob = null; } }
-function cancelAna() { if (anaJob) { if (anaJob.mt) MTP.cancel('ana'); else { anaWorker.terminate(); anaWorker = null; anaW(); } anaJob = null; } }
+function cancelAna() { if (anaJob) { if (anaJob.mt) MTP.cancel('ana'); else if (anaWorker) { anaWorker.terminate(); anaWorker = null; anaW(); } anaJob = null; } }   // (no worker yet: a phone's 3D page holds the first analysis — analyze)
 // the AI's move on the threads (levels 17–28); null: use the usual search
 // pc: the PRO settings (proCfg): threads only for a time limit, with its own thread count
 function mtThink(cells, toMove, level, onProgress, pc) {
@@ -2137,7 +2138,17 @@ function analyze(cells, toMove, time, onProgress) {
   anaJob = { id: ++jobId, onProgress };
   const mp = mtPool();
   if (mp) { const j = anaJob; j.mt = 1; mp.run({ type: 'analyze', cells, toMove, opts: { time, exact: 18 } }, m => { if (anaJob === j) onProgress(m.list, false); }, 'ana').then(r => { if (anaJob !== j) return; anaJob = null; if (r) onProgress(r.list, true); }); return; }
-  anaW().postMessage({ type: 'analyze', id: anaJob.id, cells, toMove, opts: { time, exact: 18 } });
+  // (2026-12-03) a phone's 3D page: the second engine worker (about 100 MB with its weights) is not started while the page is
+  // coming up — opened from the portal with a game to start, this analysis began at once and an iPhone 13 mini closed the page
+  // for memory as the board appeared; the same page without a game to start (one worker) opened. RV_ANA_HOLD: ms still to wait.
+  const j = anaJob; let held = false;
+  (function go() {
+    if (anaJob !== j) return;
+    const hold = !anaWorker && window.RV_ANA_HOLD ? RV_ANA_HOLD() : 0;
+    if (hold > 0) { if (!held && window.RV_OPEN_STEP) RV_OPEN_STEP('ana-hold'); held = true; setTimeout(go, hold); return; }
+    if (held && window.RV_OPEN_STEP) RV_OPEN_STEP('ana-go');
+    anaW().postMessage({ type: 'analyze', id: j.id, cells, toMove, opts: { time, exact: 18 } });
+  })();
 }
 
 // ====================================================================== sound
@@ -6057,7 +6068,9 @@ accRender();
     try { log.lite = fails || (+localStorage.getItem('atlas-lite2') && Date.now() - localStorage.getItem('atlas-lite2') < 864e5) ? 1 : 0; } catch (e) {}
     RV_OPEN_STEP('start');
     addEventListener('rv-weights-in', () => RV_OPEN_STEP('w-in'));
-    new MutationObserver((m, ob) => { if (document.documentElement.classList.contains('atlas-ready')) { ob.disconnect(); RV_OPEN_STEP('ready'); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    let readyAt = 0;
+    new MutationObserver((m, ob) => { if (document.documentElement.classList.contains('atlas-ready')) { ob.disconnect(); readyAt = performance.now(); RV_OPEN_STEP('ready'); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    window.RV_ANA_HOLD = () => readyAt ? Math.max(0, readyAt + 6000 - performance.now()) : performance.now() < 30000 ? 1000 : 0;   // (the first analysis: 6 s after the board is up; analyze() above)
     if (fails >= 2) { RV_OPEN_STEP('2d'); log.ok = '2Dで'; put(); try { localStorage.removeItem(K); } catch (e) {} document.documentElement.classList.remove('atlas-skin'); if (window.AtlasLoading) AtlasLoading.hide(); return; }   // (= the 2D page, as when 3D cannot start: .catch below)
     try { localStorage.setItem(K, JSON.stringify({ t: Date.now(), n: fails + 1 })); if (fails) localStorage.setItem('atlas-lite2', String(Date.now())); } catch (e) {}
     const ok = why => { try { localStorage.removeItem(K); } catch (e) {} if (!log.ok) { log.ok = typeof why === 'string' ? why : '時間'; RV_OPEN_STEP('end'); } };

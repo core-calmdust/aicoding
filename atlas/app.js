@@ -837,10 +837,22 @@
     try { sessionStorage.setItem('atlas-left3d', '1'); } catch (e) {}
     document.querySelectorAll('canvas').forEach(c => { try { const gl = c.getContext('webgl2') || c.getContext('webgl'), x = gl && gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) {} });
   }
+  // (2026-12-03, later the same day) giving back the 3D was not enough: the page itself (about as large as a game's full page)
+  // stayed behind the game. Phones / tablets now leave it for good: a copy of this history entry is pushed and the game's page
+  // takes the copy's place (location.replace), so the browser has no entry to keep this page for — 「戻る」 from the game comes
+  // back to the first entry and loads the portal anew. A computer goes on as before (location.href, the page kept).
+  function goFull(url) {
+    if (matchMedia('(hover: hover) and (pointer: fine)').matches) { location.href = url; return; }
+    leave3d();
+    // (go.html: a small page in between — this page is gone before the game's page starts to load; it takes '<folder>/?skin=atlas…')
+    const m = /^\.\.\/([a-z0-9-]+\/\?skin=atlas(?:&[a-z0-9]+=[A-Za-z0-9%._:+~-]*)*)$/.exec(url);
+    try { history.pushState(history.state, '', location.href); } catch (e) { location.href = url; return; }
+    location.replace(m ? 'go.html?to=' + encodeURIComponent(m[1]) : url);
+  }
   function resumeGo(g) {
     try { SFX.tap && SFX.tap(); } catch (e) {}
     if (window.AtlasLoading) AtlasLoading.show(lang);
-    setTimeout(() => { leave3d(); location.href = '../' + g.href + '?skin=atlas'; }, 60);
+    setTimeout(() => { goFull('../' + g.href + '?skin=atlas'); }, 60);
   }
   /* お気に入り (2026-12-01): a long press (a phone) or a right click (PC) on a game — the home's tiles, the 最近遊んだゲーム strip,
      the ゲーム tab's cards — pins it; the pinned games lead the strip and carry a 📌. Again: unpinned.
@@ -2128,7 +2140,7 @@
       if (!over) pref[g.id + ':mode'] = mode === 'online' ? 'rated' : mode; pref[g.id + ':lv'] = lv; pref[g.id + ':side'] = side; if (size) pref[g.id + ':size'] = size; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (e) {}
       if (window.AtlasLoading) AtlasLoading.show(lang);   // straight to the loading screen (no camera move behind it)
       const vq = bvVarEl(g) && bvVarEl(g).dataset.v && (mode === 'ai' || mode === 'pvp' || mode === 'rated' || mode === 'online') ? '&variant=' + encodeURIComponent(bvVarEl(g).dataset.v) : '';   // (種目: the full game's dialog opens with it chosen)
-      setTimeout(() => { leave3d(); location.href = '../' + g.href + '?skin=atlas' + vq + (mode !== 'ai' ? '&mode=' + mode + (sub ? '&sub=' + sub : '') + (tc ? '&tc=' + tc : '') + (mode === 'pvp' && ad.sideOpts ? '&side=' + side : '') : (lv ? '&lv=' + lv : '') + '&side=' + side + (size ? '&size=' + size : '')); }, 420);
+      setTimeout(() => { goFull('../' + g.href + '?skin=atlas' + vq + (mode !== 'ai' ? '&mode=' + mode + (sub ? '&sub=' + sub : '') + (tc ? '&tc=' + tc : '') + (mode === 'pvp' && ad.sideOpts ? '&side=' + side : '') : (lv ? '&lv=' + lv : '') + '&side=' + side + (size ? '&size=' + size : ''))); }, 420);
       return;
     }
     if (pend3d) { pend3d.then(() => startPlay(kind)); return; }   // the board isn't on the table yet
@@ -2682,7 +2694,7 @@
     try { if (sessionStorage.getItem('atlas-landq-' + g.id)) return; sessionStorage.setItem('atlas-landq-' + g.id, '1'); } catch (e) {}
     openSheet(`<p style="font-size:15px;line-height:1.6;margin:0 0 14px">${esc(t('bv.landQ'))}</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn ghost" data-k>${esc(t('bv.landKeep'))}</button><button class="btn" data-f>${esc(t('bv.full'))} ▶</button></div>`);
     $('sheet').querySelector('[data-k]').onclick = closeSheet;
-    $('sheet').querySelector('[data-f]').onclick = () => { closeSheet(); leave3d(); location.href = '../' + g.href + '?skin=atlas'; };
+    $('sheet').querySelector('[data-f]').onclick = () => { closeSheet(); goFull('../' + g.href + '?skin=atlas'); };
   }
   landMQ.addEventListener('change', () => setTimeout(landNudge, 400));
   function closeBoard() { if (renderPlace.close) renderPlace.close(); stopSession(); $('bv').classList.remove('on', 'playing'); document.body.style.overflow = ''; history.replaceState(history.state, '', '#' + page); render(page); }
