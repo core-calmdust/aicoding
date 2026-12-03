@@ -1326,6 +1326,73 @@ static float priorScore(int us, int m) {
 #define PRI_ON 0
 #define priorScore(us, m) 0
 #endif
+/* History v9 (P21, native builds, 2026-12-04): the history statistics kept the way Stockfish / YaneuraOu keep them, as one
+   system — the tables, their ranges and starting values, what is read for the ordering, for the pruning and for the
+   reductions, and every update. (Their numbers, our code.) The tables:
+     main      [side][from, to, promotion]            range 7183, starts at -5
+     low ply   [ply < 5][side][from, to, promotion]   range 7183, starts at 102 (reset at every root)
+     pair      [earlier move's piece, to][this move's piece, to], read 1, 2, 3, 4 and 6 plies back: one table for the odd
+               distances (the opponent's moves) and one for the even ones (contH[0], contH[1])   range 30000, starts at -586
+     pawns     [the pawns' places, 2048 buckets][side][piece, to]   range 8192, starts at -1338
+   ordering of quiet moves: 2 main + 2 pawns + the five pairs (+ 8 low ply / (1 + ply)); no killers, no counter move.
+   pruning: pair 1 + pair 2 + pawns.   reductions: (2252 main + 1126 pair 1 + 1093 pair 2) / 1024. */
+#ifdef NATIVE
+#define H9 P[21]
+#define H9_PB 2048
+static TLS i16 h9Main[2 * 88 * 81 * 2], h9Low[5][2 * 88 * 81 * 2], h9Pawn[H9_PB][2][CK];
+#define h9MainAt(us, m) h9Main[hIdx(us, m)]
+static TLS int h9Pk[NBUF + 8], h9St[NBUF + 8], h9Mc[NBUF + 8], h9Hit[NBUF + 8], h9Chk[NBUF + 8];   /* by ply: the pawns' bucket; the searched move's reduction statistic; its number; table hit; in check */
+static inline void h9g(i16 *e, int b, int lim) { if (b > lim) b = lim; if (b < -lim) b = -lim; int v = *e; v += b - v * (b < 0 ? -b : b) / lim; *e = (i16)v; }
+static void h9Clear(void) {
+  for (int i = 0; i < 2 * 88 * 81 * 2; i++) h9Main[i] = -5;
+  for (int p = 0; p < 5; p++) for (int i = 0; i < 2 * 88 * 81 * 2; i++) h9Low[p][i] = 102;
+  for (int b = 0; b < H9_PB; b++) for (int c = 0; c < 2; c++) for (int k = 0; k < CK; k++) h9Pawn[b][c][k] = -1338;
+  for (int t = 0; t < 2; t++) for (int i = 0; i < CK * CK; i++) contH[t][i] = -586;
+}
+static inline void h9SetPk(int ply) {
+  u32 kp = 0; for (int s_ = 0; s_ < 81; s_++) { const int p = board[s_]; if (p && typeOf(p) == FU) kp ^= (u32)ZB_L[s_ * 32 + p]; }
+  h9Pk[ply] = (int)((kp ^ (kp >> 13)) & (H9_PB - 1));
+}
+static inline i16 *h9c(int at, int i, int k) { return at >= i && ckS[at - i] >= 0 ? &contH[(i & 1) ^ 1][ckS[at - i] * CK + k] : 0; }
+static inline int h9cv(int i, int k) { const i16 *e = h9c(sp, i, k); return e ? *e : 0; }
+static inline int h9Order(int us, int m, int ply) {
+  const int k = mKey(m), h = hIdx(us, m);
+  int v = 2 * h9Main[h] + 2 * h9Pawn[h9Pk[ply]][us][k] + h9cv(1, k) + h9cv(2, k) + h9cv(3, k) + h9cv(4, k) + h9cv(6, k);
+  if (ply < 5) v += 8 * h9Low[ply][h] / (1 + ply);
+  return v;
+}
+static inline int h9Stat(int us, int m) { const int k = mKey(m); return (2252 * h9Main[hIdx(us, m)] + 1126 * h9cv(1, k) + 1093 * h9cv(2, k)) / 1024; }
+static inline int h9Prune(int us, int m, int ply) { const int k = mKey(m); return h9cv(1, k) + h9cv(2, k) + h9Pawn[h9Pk[ply]][us][k]; }
+/* the pair tables for the move with key k made from stack height at (the node's own moves: at = sp; the move that led here: sp - 1) */
+static void h9UpdCont(int at, int k, int b, int inChk) {
+  static const int off[5] = { 1, 2, 3, 4, 6 }, wt[5] = { 520, 390, 145, 251, 209 }, mul[6] = { 94, 103, 110, 106, 119, 126 };
+  int pos = 0;
+  for (int j = 0; j < 5; j++) {
+    const int i = off[j]; if (inChk && i > 2) break;
+    i16 *e = h9c(at, i, k); if (!e) continue;
+    if (*e > 0) pos++;
+    h9g(e, b * wt[j] * mul[pos] / 65536 + 73 * (i < 2), 30000);
+  }
+}
+static void h9UpdQuiet(int us, int m, int b, int ply, int inChk) {
+  const int k = mKey(m), h = hIdx(us, m);
+  h9g(&h9Main[h], b, 7183);
+  if (ply < 5) h9g(&h9Low[ply][h], b * 712 / 1024, 7183);
+  h9UpdCont(sp, k, b * 750 / 1024, inChk);
+  h9g(&h9Pawn[h9Pk[ply]][us][k], b * (b > -4 ? 1104 : 459) / 1024, 8192);
+}
+#else
+#define H9 0
+static int h9Pk[1], h9St[1], h9Mc[1], h9Hit[1], h9Chk[1];   /* (never used: H9 is 0) */
+#define h9MainAt(us, m) 0
+#define h9Clear() ((void)0)
+#define h9SetPk(ply) ((void)0)
+#define h9Order(us, m, ply) 0
+#define h9Stat(us, m) 0
+#define h9Prune(us, m, ply) 0
+#define h9UpdCont(at, k, b, c) ((void)0)
+#define h9UpdQuiet(us, m, b, ply, c) ((void)0)
+#endif
 static inline void contUpd(int k, int b) {   /* the continuation histories alone (k = mKey of the move, the board before it) */
   if (sp >= 1 && ckS[sp - 1] >= 0) gravS(&contH[0][ckS[sp - 1] * CK + k], b);
   if (sp >= 2 && ckS[sp - 2] >= 0) gravS(&contH[1][ckS[sp - 2] * CK + k], b);
@@ -1434,7 +1501,7 @@ static int repetition(int ply, double *out) {
   return 0;
 }
 static void orderMoves(i32 *moves, i32 *scores, int n, int ttm, int ply) {
-  int us = side, k0 = P[74] ? 0 : killers[ply * 2], k1 = P[74] ? 0 : killers[ply * 2 + 1];   /* (P74: no killers, the history alone) */
+  int us = side, k0 = P[74] || H9 ? 0 : killers[ply * 2], k1 = P[74] || H9 ? 0 : killers[ply * 2 + 1];   /* (P74: no killers, the history alone) */
   for (int i = 0; i < n; i++) {
     int m = moves[i];
     if (m == ttm) { scores[i] = 1 << 30; continue; }
@@ -1444,8 +1511,8 @@ static void orderMoves(i32 *moves, i32 *scores, int n, int ttm, int ply) {
     else if ((m >> 14) & 1) sc = 90000000 + VALUE[typeOf(board[f]) + 8] - VALUE[typeOf(board[f])];
     else if (m == k0) sc = 80000002;
     else if (m == k1) sc = 80000001;
-    else if (P[6] && sp > 0 && stMove[sp - 1] && m == counterMv[board[(stMove[sp - 1] >> 7) & 127] * 81 + ((stMove[sp - 1] >> 7) & 127)]) sc = 79000000;
-    else { sc = quietHist(us, m); if (P[41] && chkFast && givesCheckPre(m)) sc += P[41] * 1000; if (PRI_ON) sc += (int)(priorScore(us, m) * P[69]); }
+    else if (P[6] && !H9 && sp > 0 && stMove[sp - 1] && m == counterMv[board[(stMove[sp - 1] >> 7) & 127] * 81 + ((stMove[sp - 1] >> 7) & 127)]) sc = 79000000;
+    else { sc = H9 ? h9Order(us, m, ply) : quietHist(us, m); if (P[41] && chkFast && givesCheckPre(m)) sc += P[41] * 1000; if (PRI_ON) sc += (int)(priorScore(us, m) * P[69]); }
     scores[i] = sc;
   }
 }
@@ -1603,7 +1670,7 @@ static double qsearch2(double alpha, double beta, int ply, int pvNode, int qd) {
   i32 *moves = moveBuf[ply], *scores = scoreBuf[ply];
   EvMask ev; if (inChk) evMask(&ev);
   int n = inChk ? genEv(moves, 0, &ev) : gen(moves, 1);
-  if (inChk) orderMoves(moves, scores, n, ttm, ply); else order2Caps(moves, scores, n, ttm);
+  if (inChk) { if (H9) h9SetPk(ply); orderMoves(moves, scores, n, ttm, ply); } else order2Caps(moves, scores, n, ttm);
   int legal = 0, mcq = 0;
   PickBlocks *pk = &pkT[ply]; pk->nb = 0;
   for (int i = 0; i < n; i++) {
@@ -1682,14 +1749,20 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
   if (ply >= MAXPLY - 1) return evaluate();
   const int ex = exclM[ply];
   int hit = 0, ttm = 0, ttD = -1, ttF = 0, ttPv = pvNode; double ttS = 0, rawEval = -INF;
+  if (H9) { h9SetPk(ply); h9Chk[ply] = inChk; h9St[ply] = 0; h9Mc[ply] = 0; h9Hit[ply] = 0; }
   if (!ex) {
     TT2E *e = tt2Probe(&hit); ST(stProbe++); ST(stPv += pvNode);
+    if (H9) h9Hit[ply] = hit;
     if (hit) { ST(stHit++);
       ttm = e->move; ttD = e->depth; ttF = e->fl & 3; ttS = e->score; ttPv |= (e->fl >> 2) & 1;
       if (ttS > MATE - MAXPLY) ttS -= ply; else if (ttS < -MATE + MAXPLY) ttS += ply;
       /* (P110: the table cuts only with more depth for a fail high, and only where the node's expected kind agrees or depth > 4) */
       if (!pvNode && (P[110] ? ttD > depth - (ttS <= beta) && (cutNode == (ttS >= beta) || depth > 4) : ttD >= depth) && (ttF == F_EXACT || (ttF == F_LOWER && ttS >= beta) || (ttF == F_UPPER && ttS <= alpha))) {
         ST(stTTcut++);
+        if (H9) {   /* the table cut: its quiet move was good again; the quiet move that led here early at its node was not */
+          if (ttS >= beta && ttm && isPseudo(ttm) && !board[(ttm >> 7) & 127] && !((ttm >> 14) & 1)) { int b = 130 * depth - 71; h9UpdQuiet(side, ttm, b > 1043 ? 1043 : b, ply, inChk); }
+          if (ttS >= beta && ply > 0 && sp >= 1 && stMove[sp - 1] && !stCap[sp - 1] && ckS[sp - 1] >= 0 && h9Mc[ply - 1] <= 3) h9UpdCont(sp - 1, ckS[sp - 1], -2210, h9Chk[ply - 1]);
+        } else
         if (P[70] && ttS >= beta && ttm && !inChk && isPseudo(ttm) && !board[(ttm >> 7) & 127] && !((ttm >> 14) & 1)) { int b = (P[42] ? P[42] : 170) * depth - 80; histUpd(side, ttm, b > 1600 ? 1600 : b); }   /* (the table move cut: its history too) */
         return ttS;
       }
@@ -1705,6 +1778,16 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
   const int corrOn = CORR_P && !inChk;
   if (corrOn) rawEval += corrGet(ply);
   evSt[ply] = rawEval;
+#ifdef NATIVE
+  /* (history v9) the quiet move that led here is credited by what it did to the static evaluation, at every node: this is
+     what drives the main table of the moves that lose ground far below zero (YaneuraOu: -3700 on average for the late quiet
+     moves of all nodes, against -500 without it), and so what lets the pruning take them as a few plies shallower */
+  if (H9 && !inChk && !ex && ply >= 1 && sp >= 1 && stMove[sp - 1] && ckS[sp - 1] >= 0 && !stCap[sp - 1] && !h9Chk[ply - 1] && evSt[ply - 1] > -INF + 1) {
+    double d_ = -(evSt[ply - 1] + rawEval); const int df = (int)(d_ < -189 ? -189 : d_ > 194 ? 194 : d_) + 60, pm = stMove[sp - 1];
+    h9g(&h9Main[hIdx(side ^ 1, pm)], df * 11, 7183);
+    if (!hit && typeOf(board[(pm >> 7) & 127]) != FU && !((pm >> 14) & 1)) h9g(&h9Pawn[h9Pk[ply]][side ^ 1][ckS[sp - 1]], df * 13, 8192);
+  }
+#endif
   /* (P111: the quiet move that led here is credited by what it did to the static evaluation, before any search) */
   if (P[111] && !inChk && !ex && ply >= 1 && sp >= 1 && stMove[sp - 1] && ckS[sp - 1] >= 0 && !stCap[sp - 1] && !((stMove[sp - 1] >> 14) & 1) && evSt[ply - 1] > -INF + 1) {
     double d_ = -(evSt[ply - 1] + rawEval); int df = (int)(d_ < -190 ? -190 : d_ > 195 ? 195 : d_) + 60;
@@ -1799,8 +1882,8 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
 #ifdef SEARCH_STATS
     if (quiet && m != ttm) stQSeen[ply]++;
 #endif
-    int hv = 0;
-    if (quiet) hv = quietHist(us, m);
+    int hv = 0, hvp = 0;   /* for the reductions; for the pruning (history v9 reads different tables for the two) */
+    if (quiet) { if (H9) { hv = h9Stat(us, m); hvp = h9Prune(us, m, ply); } else hv = quietHist(us, m); }
     /* pruning v2 (P91; search v6, 2026-11-20): at every node but the root, in check too; a move that gives check is judged
        with the captures (by the exchange), not exempt; the depth a quiet move is judged at is its reduced depth shifted by
        its history; past the move-count limit the remaining quiet moves are dropped. */
@@ -1821,8 +1904,9 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
            Stockfish's stalemate exception"; YaneuraOu keeps it on purpose, so it is back. P[123] = 1: at every alpha) */
         if ((alpha >= 0 || P[123]) && m != ttm && see(m) < -(P[101] * depth + ch / 32)) { ST(stPr[pvNode ? 0 : cutNode ? 1 : 2][2]++); nPr++; continue; }
       } else if (!pvNode || mc > 1) {
-        if (P[98] && contHist(m) < -P[98] * depth) { ST(stPr[pvNode ? 0 : cutNode ? 1 : 2][3]++); nPr++; continue; }
-        ld += hv / (P[81] ? P[81] : 2000);
+        if (P[98] && (H9 ? hvp : contHist(m)) < -P[98] * depth) { ST(stPr[pvNode ? 0 : cutNode ? 1 : 2][3]++); nPr++; continue; }
+        if (H9) { const int d_ = depth < 16 ? depth : 16; ld += (hvp + 69 * h9MainAt(us, m) / 32) / ((P[81] ? P[81] : 3000) + 7 * (d_ - 8) * (d_ - 8)); }   /* (hIdx etc.: NATIVE only, H9 is 0 elsewhere) */
+        else ld += hv / (P[81] ? P[81] : 2000);
         const double fv = rawEval + P[102] + P[103] * ld + (rawEval > alpha ? P[104] : 0);
 #ifdef SEARCH_STATS
         if (!pvNode && !cutNode && depth >= 5 && depth <= 8 && !inChk) { double g_ = alpha - rawEval; stF[0]++; stF[1] += ld; stF[2] += (rawEval > alpha); stF[3] += g_ < -2000 ? -2000 : g_ > 2000 ? 2000 : g_; stF[4] += mc; stF[5] += depth - 1 - rb / 1024; }
@@ -1857,7 +1941,7 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
       doMove(m);
       if (!legalAfter(m, 0)) { undoMove(); continue; }
     }
-    legal++; ST(stMoves++); ST(stMv[pvNode ? 0 : cutNode ? 1 : 2][depth < 15 ? depth : 15]++); ST(stNd[pvNode ? 0 : cutNode ? 1 : 2][depth < 15 ? depth : 15] += (legal == 1));
+    legal++; if (H9) { h9Mc[ply] = legal + nPr; h9St[ply] = quiet ? hv : capI >= 0 ? capH[capI] + VALUE[typeOf(cap)] * 7 : 0; } ST(stMoves++); ST(stMv[pvNode ? 0 : cutNode ? 1 : 2][depth < 15 ? depth : 15]++); ST(stNd[pvNode ? 0 : cutNode ? 1 : 2][depth < 15 ? depth : 15] += (legal == 1));
     const int givesChk = inCheck();
     ST(stTT[pvNode ? 0 : cutNode ? 1 : 2][(depth >= 3 ? 2 : 0) + (ttm ? 1 : 0)] += (legal == 1)); ST(stNdc[pvNode ? 0 : cutNode ? 1 : 2][inChk ? 1 : 0] += (legal == 1)); ST(stCat[pvNode ? 0 : cutNode ? 1 : 2][inChk ? 0 : cap ? 1 : givesChk ? 2 : 3]++);
     int ext = !P[55] && givesChk && ply < rootDepth * 2 && (P[11] || seeAfterCheck(m) >= 0) ? 1 : 0;
@@ -1924,7 +2008,7 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
     undoMove();
     if (stopFlag) return 0;
     if (quiet) { if (nq < 1000) tq[nq++] = m; } else if (capI >= 0 && ntc < 32) tc[ntc++] = capI;
-    if (lmrB) contUpd(mKey(m), lmrB);   /* (the full-depth answer to a reduced search that looked good: P71) */
+    if (lmrB) { if (H9) h9UpdCont(sp, mKey(m), 1334, inChk); else contUpd(mKey(m), lmrB); }   /* (the full-depth answer to a reduced search that looked good: P71) */
 #ifdef SEARCH_STATS
     if (cutNode && depth >= stD1 && depth <= stD2 && !inChk && !ex) { const int k_ = m == ttm ? 0 : cap ? (sc < 0 ? 2 : 1) : (m == killers[ply * 2] || m == killers[ply * 2 + 1]) ? 3 : 4; stCN[k_][v >= beta]++; if (legal == 1) stCNn[0]++; if (v >= beta) stCNn[1]++; }
 #endif
@@ -1954,6 +2038,7 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
             for (int q_ = 0; q_ < n2; q_++) { int rec[2] = { qmoves[q_] | (qmoves[q_] == m ? 1 << 20 : 0), qscores[q_] };   /* the score it was ordered by; the array is in the order tried up to the cutting move */ fwrite(rec, 4, 2, priorF); }
           }
 #endif
+          if (H9) break;   /* (history v9 updates at the node's end, for every node with a best move) */
           int b = (P[42] ? P[42] : 170) * depth - 80; if (b > 1600) b = 1600;
           /* (P106: the tried quiet moves lose this percent of the bonus instead of 100; P107: each later one this percent of
              the one before; P109: the bonus grows with the number of moves tried before the cut: + bonus x count / P109) */
@@ -1971,12 +2056,40 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
     }
   }
   if (!legal) return ex ? alpha : inChk ? -MATE + ply : (best > -INF + 1 ? best : -MATE + ply);
-  if (P[108] && !ex && bestMove && best > origAlpha && best < beta && !board[(bestMove >> 7) & 127] && !((bestMove >> 14) & 1)) {   /* a quiet move raised alpha without a cut: its history too */
+  if (P[108] && !H9 && !ex && bestMove && best > origAlpha && best < beta && !board[(bestMove >> 7) & 127] && !((bestMove >> 14) & 1)) {   /* a quiet move raised alpha without a cut: its history too */
     int b = (P[42] ? P[42] : 170) * depth - 80; if (b > 1600) b = 1600; int mb = P[106] ? b * P[106] / 100 : b; if (mb > 3200) mb = 3200;
     histUpd(us, bestMove, b);
     for (int k = 0; k < nq; k++) if (tq[k] != bestMove) { histUpd(us, tq[k], -mb); if (P[107]) mb = mb * P[107] / 100; }
   }
-  if (P[73] && !ex && best <= origAlpha && sp >= 1 && stMove[sp - 1] && !stCap[sp - 1] && !((stMove[sp - 1] >> 14) & 1) && ckS[sp - 1] >= 0) {   /* the node failed low: the quiet move that led here was good */
+  if (H9 && !ex && !stopFlag) {
+    const int prevQ = ply > 0 && sp >= 1 && stMove[sp - 1] && !stCap[sp - 1] && ckS[sp - 1] >= 0;   /* a quiet move led here */
+    if (bestMove && best > origAlpha) {
+      int bonus = 133 * depth - 81; if (bonus > 1487) bonus = 1487; bonus += 364 * (bestMove == ttm) + (ply > 0 ? h9St[ply - 1] / 28 : 0);
+      int malus = 968 * depth - 235; if (malus > 2244) malus = 2244;
+      const int bcap = board[(bestMove >> 7) & 127], bq = !bcap && !((bestMove >> 14) & 1), bci = bcap && (bestMove & 127) <= 80 ? capIdx(bestMove) : -1;
+      if (nq + ntc > 1) bonus += bonus * (nq + ntc - 1) / 256;
+      if (bq) {
+        h9UpdQuiet(us, bestMove, bonus * 899 / 1024, ply, inChk);
+        int am = malus * 1159 / 1024;
+        for (int k = 0; k < nq; k++) if (tq[k] != bestMove) { am = am * 921 / 1024; h9UpdQuiet(us, tq[k], -am, ply, inChk); }
+      } else if (bci >= 0) gravS(&capH[bci], bonus * 1427 / 1024);
+      if (prevQ && h9Mc[ply - 1] == 1 + h9Hit[ply - 1]) h9UpdCont(sp - 1, ckS[sp - 1], -malus * 713 / 1024, h9Chk[ply - 1]);
+      for (int k = 0; k < ntc; k++) if (tc[k] != bci) gravS(&capH[tc[k]], -malus * 1489 / 1024);
+    } else if (best <= origAlpha && prevQ) {   /* the node failed low: the quiet move that led here was good */
+      int sc_ = -241 - h9St[ply - 1] / 98 + (59 * depth < 420 ? 59 * depth : 420) + 186 * (h9Mc[ply - 1] > 9)
+              + 142 * (!inChk && best <= rawEval - 106) + 159 * (!h9Chk[ply - 1] && best <= -evSt[ply - 1] - 68);
+      if (sc_ > 0) {
+        int sb_ = 150 * depth - 85; if (sb_ > 1337) sb_ = 1337; sb_ *= sc_;
+        const int pm = stMove[sp - 1], pk_ = ckS[sp - 1];
+        h9UpdCont(sp - 1, pk_, sb_ * 263 / 16384, h9Chk[ply - 1]);
+#ifdef NATIVE
+        h9g(&h9Main[hIdx(us ^ 1, pm)], sb_ * 215 / 32768, 7183);
+        if (typeOf(board[(pm >> 7) & 127]) != FU && !((pm >> 14) & 1)) h9g(&h9Pawn[h9Pk[ply]][us ^ 1][pk_], sb_ * 324 / 8192, 8192);
+#endif
+      }
+    }
+  }
+  if (P[73] && !H9 && !ex && best <= origAlpha && sp >= 1 && stMove[sp - 1] && !stCap[sp - 1] && !((stMove[sp - 1] >> 14) & 1) && ckS[sp - 1] >= 0) {   /* the node failed low: the quiet move that led here was good */
     int b = ((P[42] ? P[42] : 170) * depth - 80) * P[73] / 100; if (b > 1600) b = 1600; const int pm = stMove[sp - 1], pk_ = ckS[sp - 1];
     gravI(&history[hIdx(us ^ 1, pm)], b);
     if (sp >= 2 && ckS[sp - 2] >= 0) gravS(&contH[0][ckS[sp - 2] * CK + pk_], b);
@@ -2210,6 +2323,9 @@ EXPORT(root_search) int root_search(double timeMs, int maxDepth, int nodeLim) {
   ttAge = (ttAge + 1) & 31;
   memset(killers, 0, sizeof killers);
   if (!P[121]) for (int k = 0; k < (int)(sizeof history / 4); k++) history[k] >>= 2;
+#ifdef NATIVE
+  if (H9) for (int p_ = 0; p_ < 5; p_++) for (int k = 0; k < 2 * 88 * 81 * 2; k++) h9Low[p_][k] = 102;   /* (the low-ply table is of one root) */
+#endif
   if (!maxDepth) maxDepth = 40;
   static TLS i32 legal[1000];
   int nl = legalMoves(legal, 0);
@@ -2505,7 +2621,7 @@ EXPORT(init) void init(void) {
   for (int i = 0; i < 2 * 8 * 20; i++) { const unsigned long long r = rnd64(); ZHD_L[i] = (i32)r; ZHD_H[i] = (i32)(r >> 32); }
   { const unsigned long long r = rnd64(); ZSIDE_L = (i32)r; ZSIDE_H = (i32)(r >> 32); }
 }
-EXPORT(reset_search) void reset_search(void) { memset(history, 0, sizeof history); memset(killers, 0, sizeof killers); memset(contH, 0, sizeof contH); memset(contH4, 0, sizeof contH4);
+EXPORT(reset_search) void reset_search(void) { memset(history, 0, sizeof history); memset(killers, 0, sizeof killers); memset(contH, 0, sizeof contH); memset(contH4, 0, sizeof contH4); if (H9) h9Clear();
 #ifdef NATIVE
   memset(corrH, 0, sizeof corrH);
 #endif
