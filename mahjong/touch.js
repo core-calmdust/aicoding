@@ -152,6 +152,6 @@ function line(id, kind) {
   if (!bag || !bag.length) { bag = bags[key] = d[kind].map((_, i) => i); for (let i = bag.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [bag[i], bag[j]] = [bag[j], bag[i]]; } }
   return d[kind][bag.pop()];
 }
-const VER = 11;
+const VER = 12;
 root.MJTouch = { add, more, load, zone, zoneAt, line, data: DATA, zones: ZONES };
 })(window);
