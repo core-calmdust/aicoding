@@ -926,12 +926,12 @@ window.MUSEUM_MATCH_T = {
         "150": "黒の車が下がって、守りと攻めの両方にそなえます。最後の詰めに向けて、車をいちばんいい場所へ動かす準備です。",
         "152": "黒の車が4筋に入り、紅はもう守り切れません。ここで勝負が決まり、15歳の胡栄華の勝ちです。序盤の大胆な炮の捨て、中盤の馬と炮の連係、そして長い終盤を正確に勝ち切る力。三つがそろった一局でした。この大会で優勝した胡栄華は、1960年から1979年まで10回続けて全国チャンピオンになり、「十連覇」を成しとげます。"
       } },
-    "soei1790": { "t": "鬼宗英、名人に平手で勝つ", "w": "大橋宗英（六代）", "b": "大橋宗桂（九代）", "ev": "御城将棋（江戸城で年に一度の対局）", "d": "1790年（寛政2年）", "pl": "日本（江戸）", "lead": "「鬼宗英」と呼ばれた大橋宗英が、時の名人・九代大橋宗桂と御城将棋で指した平手の一局です。この年の二人は平手と香落ちを交互に指す手合で、この平手戦は「稀世の名局」と伝えられます。121手で宗英が勝ちました。",
+    "soei1790": { "t": "鬼宗英、名人に平手で勝つ", "w": "六代大橋宗英", "b": "九代大橋宗桂名人", "ev": "御城将棋（江戸城で年に一度の対局）", "d": "1790年（寛政2年）", "pl": "日本（江戸）", "lead": "「鬼宗英」と呼ばれた大橋宗英が、時の名人・九代大橋宗桂と御城将棋で指した平手の一局です。この年の二人は平手と香落ちを交互に指す手合で、この平手戦は「稀世の名局」と伝えられます。121手で宗英が勝ちました。",
       c: {
-        "0": "ミュゼフクです。御城将棋は、将棋の家元たちが年に一度、将軍の前で指す晴れ舞台でした。先手の大橋宗英は、その強さから「鬼宗英」と呼ばれた棋士で、のちに九世名人になります。後手の九代大橋宗桂は、前の年に名人になったばかり。名人と、次の名人になる人の勝負です。宗英は守りを固めてから攻める、いまの将棋に近い考え方を広めた人で、「近代将棋の祖」とも呼ばれています。1790年（寛政2年）は、将軍・徳川家斉のもとで、老中の松平定信が「寛政の改革」を進めていたころです。ぜいたくをいましめ、この年には本の出版の取り締まりも厳しくなりました。そんな時代でも、御城将棋は続いていました。御城将棋の日を11月17日と決めたのは八代将軍・吉宗だといわれ、いまの「将棋の日」はこの日にちなんでいます。",
+        "0": "ミュゼフクです。御城将棋は、将棋の家元たちが年に一度、将軍の前で指す晴れ舞台でした。先手の大橋宗英は、その強さから「鬼宗英」と呼ばれた棋士で、のちに九世名人になります。後手の九代大橋宗桂名人は、前の年に名人になったばかり。名人と、次の名人になる人の勝負です。宗英は守りを固めてから攻める、いまの将棋に近い考え方を広めた人で、「近代将棋の祖」とも呼ばれています。1790年（寛政2年）は、将軍・徳川家斉のもとで、老中の松平定信が「寛政の改革」を進めていたころです。ぜいたくをいましめ、この年には本の出版の取り締まりも厳しくなりました。そんな時代でも、御城将棋は続いていました。御城将棋の日を11月17日と決めたのは八代将軍・吉宗だといわれ、いまの「将棋の日」はこの日にちなんでいます。",
         "1": "▲7六歩。角の道をあける初手です。先手の宗英は、ここから右側の駒を使って攻める作戦を組み立てます。宗英は1756年、大橋分家の五代・宗順の子として生まれました。小さいころはよその家に預けられていましたが、「生まれつきの上手」と認められて家に戻され、跡をついだと伝わります。",
         "3": "▲2六歩。飛車の前の歩を伸ばします。飛車先の歩を早く伸ばして相手にプレッシャーをかけるのは、宗英が大事にした考え方の一つです。",
-        "4": "△4四歩。後手は角の道を止める歩を突きました。角どうしの交換をさけて、じっくり戦う構えです。後手の九代宗桂は1744年生まれ。12歳で初めて御城将棋に出て、叔父の伊藤看寿に勝ったといわれます。この前の年（1789年）、27年も空いていた名人の位を、46歳で受けつぎました。",
+        "4": "△4四歩。後手は角の道を止める歩を突きました。角どうしの交換をさけて、じっくり戦う構えです。後手の九代宗桂名人は1744年生まれ。12歳で初めて御城将棋に出て、叔父の伊藤看寿に勝ったといわれます。この前の年（1789年）、27年も空いていた名人の位を、46歳で受けつぎました。",
         "5": "▲4八銀。右の銀を上がり、攻めにも守りにも使えるようにします。",
         "7": "▲5六歩。まん中の歩を突いて、銀や金が前に出やすくします。",
         "9": "▲3六歩。3筋の歩も伸ばし、桂馬が跳ねる道を作ります。次の▲3七桂の準備です。",
@@ -939,7 +939,7 @@ window.MUSEUM_MATCH_T = {
         "12": "△3三角。角で2筋を守ります。もし守らないと、▲2四歩から先手の飛車が2筋を突破してきます。",
         "15": "▲5八金。金を玉に近づけて、守りを固めはじめます。",
         "17": "▲3七桂。桂馬を跳ねて、攻めの形が整いました。桂馬は4五や2五へ跳んで、相手の陣にせまります。宗英は若いころ（1779年）、「鳥刺し」という新しい作戦で勝ったことでも知られます。決まった形にしばられず、新しい指し方を工夫する人でした。",
-        "20": "△5二飛。後手は飛車をまん中の5筋へ動かしました。いまでいう「中飛車」です。まん中から先手の陣をゆさぶるねらいです。これで、居飛車の先手と振り飛車（中飛車）の後手がぶつかる「対抗形」になりました。九代宗桂は、振り飛車など新しい作戦をよく試した名人と伝わります。中飛車はいまも人気の作戦で、「ゴキゲン中飛車」などの名前で指されています。",
+        "20": "△5二飛。後手は飛車をまん中の5筋へ動かしました。いまでいう「中飛車」です。まん中から先手の陣をゆさぶるねらいです。これで、居飛車の先手と振り飛車（中飛車）の後手がぶつかる「対抗形」になりました。九代宗桂名人は、振り飛車など新しい作戦をよく試した名人と伝わります。中飛車はいまも人気の作戦で、「ゴキゲン中飛車」などの名前で指されています。",
         "22": "△5五歩。さっそく5筋の歩をぶつけてきました。中飛車らしく、まん中で戦いを始めます。飛車をまん中にすえ、5筋の歩をすぐにぶつけるのが中飛車の基本の動きです。いまの中飛車にも通じる、まっすぐな攻め方です。",
         "23": "▲同歩。先手は歩を取ります。取らないと、後手の歩が5六の歩を取ってきます。",
         "24": "△6四銀。後手は銀を前に出し、5五の歩を取り返すねらいです。",
@@ -1026,7 +1026,7 @@ window.MUSEUM_MATCH_T = {
         "118": "△同玉。後手は玉で金を取ります。後手の玉は、盤のまん中のほうへ引っぱり出されました。",
         "119": "▲7五銀。8六の銀が歩を取って王手。69手目に守りのために上がった銀が、最後は攻めに加わりました。",
         "120": "△6三玉。後手の玉は6三へ逃げます。",
-        "121": "▲6四銀。7五の銀が6四へ進んで王手。先手の持ち駒にはまだ金・銀・桂が残り、後手の玉は逃げきれないとみて、宗桂はここで負けを認めました。121手で宗英の勝ちです。まん中の戦いのあと、まず玉をしっかり囲い、それから2筋・3筋・4筋と攻め口を広げ、最後は飛車を切って一気に寄せる。宗英の「守ってから攻める」将棋がよく表れた、名人どうしの名局でした。"
+        "121": "▲6四銀。7五の銀が6四へ進んで王手。先手の持ち駒にはまだ金・銀・桂が残り、後手の玉は逃げきれないとみて、宗桂名人はここで負けを認めました。121手で宗英の勝ちです。まん中の戦いのあと、まず玉をしっかり囲い、それから2筋・3筋・4筋と攻め口を広げ、最後は飛車を切って一気に寄せる。宗英の「守ってから攻める」将棋がよく表れた、名人どうしの名局でした。"
       } },
     "soho1856": { "t": "棋聖・宗歩の「遠見の角」", "w": "天野宗歩七段", "b": "八代伊藤宗印", "ev": "御城将棋（江戸城で年に一度の対局）", "d": "1856年（安政3年）", "pl": "日本（江戸）", "lead": "「棋聖」と呼ばれた天野宗歩七段が、のちの名人・八代伊藤宗印と指した御城将棋の一局で、宗歩七段にとって最後の御城将棋になりました。33手目、自分の陣の隅に打った▲1八角は、将棋の歴史に残る名手として知られています。111手で宗歩七段の勝ちです。",
       c: {
@@ -6711,7 +6711,7 @@ window.MUSEUM_MATCH_T = {
         "150": "Black’s chariot drops back, ready for both defence and attack. It is getting the chariot ready for the best square for the final blow.",
         "152": "Black’s chariot enters file 4, and Red can no longer hold. The game is decided, and 15-year-old Hu Ronghua has won. A bold cannon sacrifice in the opening, teamwork of horse and cannon in the middlegame, and precise play through a long endgame — this game had all three. Hu won the tournament and went on to be national champion ten times in a row, from 1960 to 1979."
       } },
-    "soei1790": { "t": "Demon Sōei beats the Meijin in an even game", "w": "Ōhashi Sōei (VI)", "b": "Ōhashi Sōkei (IX)", "ev": "Oshiro Shogi (the yearly game at Edo Castle)", "d": "1790", "pl": "Japan (Edo)", "lead": "Ōhashi Sōei, nicknamed 'Demon Sōei', played this even game against the reigning Meijin, Ōhashi Sōkei IX, at the castle games. That year the two alternated even games and lance-handicap games, and this even game is remembered as a rare masterpiece. Sōei won in 121 moves.",
+    "soei1790": { "t": "Demon Sōei beats the Meijin in an even game", "w": "Ōhashi Sōei (VI)", "b": "Ōhashi Sōkei (IX), Meijin", "ev": "Oshiro Shogi (the yearly game at Edo Castle)", "d": "1790", "pl": "Japan (Edo)", "lead": "Ōhashi Sōei, nicknamed 'Demon Sōei', played this even game against the reigning Meijin, Ōhashi Sōkei IX, at the castle games. That year the two alternated even games and lance-handicap games, and this even game is remembered as a rare masterpiece. Sōei won in 121 moves.",
       c: {
         "0": "I'm Musowl. The castle games (Oshiro Shogi) were a great yearly event, where the shogi houses played before the Shōgun. Sente, Ōhashi Sōei, was so strong that people called him 'Demon Sōei'; he later became the ninth Meijin. Gote, Ōhashi Sōkei IX, had become Meijin only the year before. So this is the Meijin against the next Meijin. Sōei spread the idea of building a solid defence first and attacking after, close to how shogi is played today, and he is even called the father of modern shogi. 1790 was the time when Matsudaira Sadanobu, a senior minister under the shogun Tokugawa Ienari, was carrying out the \"Kansei Reforms\". People were told to stop spending on luxuries, and that year the rules on publishing books became stricter too. Even so, the castle games went on. The 8th shogun, Yoshimune, is said to have fixed the castle-shogi day on 17 November, and today's Shogi Day in Japan comes from it.",
         "1": "P-7f. The first move opens the bishop's diagonal. From here Sōei builds a plan to attack with his right-side pieces. Sōei was born in 1756, a son of Sōjun, the 5th head of the Ōhashi branch house. As a small child he was sent to live with another family, but it is said he was brought back home after being recognised as a born master, and he went on to inherit the house.",
@@ -12496,12 +12496,12 @@ window.MUSEUM_MATCH_T = {
         "150": "黑车退下来，攻守兼备。这是为最后的绝杀，把车调到最好位置的准备。",
         "152": "黑车进入4路，红方再也守不住了。胜负已定，15岁的胡荣华获胜。开局大胆弃炮，中局马炮配合，残局精准地赢到底——这盘棋三者兼备。胡荣华赢得了这届比赛，此后从1960年到1979年连续十次获得全国冠军，完成了“十连霸”。"
       } },
-    "soei1790": { "t": "鬼宗英平手战胜名人", "w": "大桥宗英（六代）", "b": "大桥宗桂（九代）", "ev": "御城将棋（每年一次在江户城举行的对局）", "d": "1790年（宽政2年）", "pl": "日本（江户）", "lead": "被称为「鬼宗英」的大桥宗英，在御城将棋中与当时的名人九代大桥宗桂下了这盘平手棋。那一年两人交替下平手和让香，这盘平手棋被誉为「稀世名局」。宗英在121手获胜。",
+    "soei1790": { "t": "鬼宗英平手战胜名人", "w": "六代大桥宗英", "b": "九代大桥宗桂名人", "ev": "御城将棋（每年一次在江户城举行的对局）", "d": "1790年（宽政2年）", "pl": "日本（江户）", "lead": "被称为「鬼宗英」的大桥宗英，在御城将棋中与当时的名人九代大桥宗桂下了这盘平手棋。那一年两人交替下平手和让香，这盘平手棋被誉为「稀世名局」。宗英在121手获胜。",
       c: {
-        "0": "我是Musowl。御城将棋是将棋家元们每年一次在将军面前对局的盛大场合。先手大桥宗英因为太强被称为「鬼宗英」，后来成为九世名人。后手九代大桥宗桂前一年刚刚成为名人。这是名人对未来名人的较量。宗英推广了先筑好防守再进攻、接近现代将棋的思路，也被称为「近代将棋之祖」。1790年（宽政二年），正是将军德川家齐手下的老中松平定信推行“宽政改革”的时候。他要求人们节俭，不许奢侈，这一年对出版书籍的管制也更严了。即便在这样的时代，御城将棋也照常举行。据说把御城将棋定在11月17日的是第八代将军吉宗，今天日本的“将棋日”就由此而来。",
+        "0": "我是Musowl。御城将棋是将棋家元们每年一次在将军面前对局的盛大场合。先手大桥宗英因为太强被称为「鬼宗英」，后来成为九世名人。后手九代大桥宗桂名人前一年刚刚成为名人。这是名人对未来名人的较量。宗英推广了先筑好防守再进攻、接近现代将棋的思路，也被称为「近代将棋之祖」。1790年（宽政二年），正是将军德川家齐手下的老中松平定信推行“宽政改革”的时候。他要求人们节俭，不许奢侈，这一年对出版书籍的管制也更严了。即便在这样的时代，御城将棋也照常举行。据说把御城将棋定在11月17日的是第八代将军吉宗，今天日本的“将棋日”就由此而来。",
         "1": "▲7六歩。打开角路的第一手。先手宗英从这里开始，计划用右边的棋子进攻。宗英1756年出生，是大桥分家第五代宗顺的儿子。据说他小时候被寄养在别人家，后来被认为是“天生的高手”，才被接回家，继承了家业。",
         "3": "▲2六歩。挺起飞车前面的步。早早挺进飞车先的步给对方施压，是宗英重视的想法之一。",
-        "4": "△4四歩。后手挺起挡住自己角路的步。避开角的交换，准备慢慢地下。后手九代宗桂生于1744年。据说他12岁第一次参加御城将棋，就赢了叔父伊藤看寿。这局棋的前一年（1789年），他以46岁的年纪，继承了空缺了27年的名人之位。",
+        "4": "△4四歩。后手挺起挡住自己角路的步。避开角的交换，准备慢慢地下。后手九代宗桂名人生于1744年。据说他12岁第一次参加御城将棋，就赢了叔父伊藤看寿。这局棋的前一年（1789年），他以46岁的年纪，继承了空缺了27年的名人之位。",
         "5": "▲4八银。抬起右边的银，让它既能进攻也能防守。",
         "7": "▲5六歩。挺起中央的步，让银和金更容易向前。",
         "9": "▲3六歩。也挺起3筋的步，给桂马开出跳跃的路，准备下一手▲3七桂。",
@@ -12509,7 +12509,7 @@ window.MUSEUM_MATCH_T = {
         "12": "△3三角。用角守住2筋。如果不守，先手会走▲2四歩，飞车从2筋突破。",
         "15": "▲5八金。把金靠近王，开始加固防守。",
         "17": "▲3七桂。跳起桂马，进攻的形状完成了。桂马可以跳到4五或2五，逼近对方阵地。宗英年轻时（1779年）还曾用一种叫“鸟刺”的新战术取胜。他不拘泥于固定的形状，喜欢创造新的下法。",
-        "20": "△5二飞。后手把飞车移到中央的5筋，就是现在说的「中飞车」，目的是从中央动摇先手的阵地。这样就成了先手居飞车对后手振飞车（中飞车）的“对抗形”。据说九代宗桂常常尝试振飞车等新战术。中飞车今天依然很受欢迎，以“快乐中飞车”等名字流行。",
+        "20": "△5二飞。后手把飞车移到中央的5筋，就是现在说的「中飞车」，目的是从中央动摇先手的阵地。这样就成了先手居飞车对后手振飞车（中飞车）的“对抗形”。据说九代宗桂名人常常尝试振飞车等新战术。中飞车今天依然很受欢迎，以“快乐中飞车”等名字流行。",
         "22": "△5五歩。立刻冲撞5筋的步。正像中飞车的风格，在中央开战。把飞车摆在中间，马上冲第5路的步，这是中飞车最基本的走法。这种直截了当的进攻，今天的中飞车里也还能看到。",
         "23": "▲同歩。先手吃掉步。如果不吃，后手的步会吃掉5六的步。",
         "24": "△6四银。后手把银向前，准备吃回5五的步。",
@@ -12596,7 +12596,7 @@ window.MUSEUM_MATCH_T = {
         "118": "△同玉。后手用王吃掉金。后手的王被拉向棋盘中央。",
         "119": "▲7五银，将军。8六的银吃步将军。第69手为了防守而上去的银，最后也加入了进攻。",
         "120": "△6三玉。后手的王逃到6三。",
-        "121": "▲6四银，将军。7五的银进到6四将军。先手手里还有金、银、桂，宗桂看出王已无法逃脱，于是在这里认输。宗英121手获胜。中央战斗之后先把王围好，然后把进攻扩展到2筋、3筋、4筋，最后弃飞车一口气收官。这是一盘充分展现宗英「先守后攻」风格的名人名局。"
+        "121": "▲6四银，将军。7五的银进到6四将军。先手手里还有金、银、桂，宗桂名人看出王已无法逃脱，于是在这里认输。宗英121手获胜。中央战斗之后先把王围好，然后把进攻扩展到2筋、3筋、4筋，最后弃飞车一口气收官。这是一盘充分展现宗英「先守后攻」风格的名人名局。"
       } },
     "soho1856": { "t": "棋圣宗步的「远见之角」", "w": "天野宗步七段", "b": "八代伊藤宗印", "ev": "御城将棋（每年一次在江户城举行的对局）", "d": "1856年（安政3年）", "pl": "日本（江户）", "lead": "被称为「棋圣」的天野宗步七段，与后来成为名人的八代伊藤宗印下了这盘御城将棋，这也是宗步七段最后一次御城将棋。第33手他把角打在自己阵地角落的▲1八角，作为将棋史上的名手流传至今。宗步七段111手获胜。",
       c: {
@@ -18281,12 +18281,12 @@ window.MUSEUM_MATCH_T = {
         "150": "黑車退下來，攻守兼備。這是為最後的絕殺，把車調到最好位置的準備。",
         "152": "黑車進入4路，紅方再也守不住了。勝負已定，15歲的胡榮華獲勝。開局大膽棄炮，中局馬炮配合，殘局精準地贏到底——這盤棋三者兼備。胡榮華贏得了這屆比賽，此後從1960年到1979年連續十次獲得全國冠軍，完成了「十連霸」。"
       } },
-    "soei1790": { "t": "鬼宗英平手戰勝名人", "w": "大橋宗英（六代）", "b": "大橋宗桂（九代）", "ev": "御城將棋（每年一次在江戶城舉行的對局）", "d": "1790年（寬政2年）", "pl": "日本（江戶）", "lead": "被稱為「鬼宗英」的大橋宗英，在御城將棋中與當時的名人九代大橋宗桂下了這盤平手棋。那一年兩人交替下平手和讓香，這盤平手棋被譽為「稀世名局」。宗英在121手獲勝。",
+    "soei1790": { "t": "鬼宗英平手戰勝名人", "w": "六代大橋宗英", "b": "九代大橋宗桂名人", "ev": "御城將棋（每年一次在江戶城舉行的對局）", "d": "1790年（寬政2年）", "pl": "日本（江戶）", "lead": "被稱為「鬼宗英」的大橋宗英，在御城將棋中與當時的名人九代大橋宗桂下了這盤平手棋。那一年兩人交替下平手和讓香，這盤平手棋被譽為「稀世名局」。宗英在121手獲勝。",
       c: {
-        "0": "我是Musowl。御城將棋是將棋家元們每年一次在將軍面前對局的盛大場合。先手大橋宗英因為太強被稱為「鬼宗英」，後來成為九世名人。後手九代大橋宗桂前一年剛剛成為名人。這是名人對未來名人的較量。宗英推廣了先築好防守再進攻、接近現代將棋的思路，也被稱為「近代將棋之祖」。1790年（寬政二年），正是將軍德川家齊手下的老中松平定信推行「寬政改革」的時候。他要求人們節儉，不許奢侈，這一年對出版書籍的管制也更嚴了。即便在這樣的時代，御城將棋也照常舉行。據說把御城將棋定在11月17日的是第八代將軍吉宗，今天日本的「將棋日」就由此而來。",
+        "0": "我是Musowl。御城將棋是將棋家元們每年一次在將軍面前對局的盛大場合。先手大橋宗英因為太強被稱為「鬼宗英」，後來成為九世名人。後手九代大橋宗桂名人前一年剛剛成為名人。這是名人對未來名人的較量。宗英推廣了先築好防守再進攻、接近現代將棋的思路，也被稱為「近代將棋之祖」。1790年（寬政二年），正是將軍德川家齊手下的老中松平定信推行「寬政改革」的時候。他要求人們節儉，不許奢侈，這一年對出版書籍的管制也更嚴了。即便在這樣的時代，御城將棋也照常舉行。據說把御城將棋定在11月17日的是第八代將軍吉宗，今天日本的「將棋日」就由此而來。",
         "1": "▲7六步。打開角路的第一手。先手宗英從這裡開始，計劃用右邊的棋子進攻。宗英1756年出生，是大橋分家第五代宗順的兒子。據說他小時候被寄養在別人家，後來被認為是「天生的高手」，才被接回家，繼承了家業。",
         "3": "▲2六步。挺起飛車前面的步。早早挺進飛車先的步給對方施壓，是宗英重視的想法之一。",
-        "4": "△4四步。後手挺起擋住自己角路的步。避開角的交換，準備慢慢地下。後手九代宗桂生於1744年。據說他12歲第一次參加御城將棋，就贏了叔父伊藤看壽。這局棋的前一年（1789年），他以46歲的年紀，繼承了空缺了27年的名人之位。",
+        "4": "△4四步。後手挺起擋住自己角路的步。避開角的交換，準備慢慢地下。後手九代宗桂名人生於1744年。據說他12歲第一次參加御城將棋，就贏了叔父伊藤看壽。這局棋的前一年（1789年），他以46歲的年紀，繼承了空缺了27年的名人之位。",
         "5": "▲4八銀。抬起右邊的銀，讓它既能進攻也能防守。",
         "7": "▲5六步。挺起中央的步，讓銀和金更容易向前。",
         "9": "▲3六步。也挺起3筋的步，給桂馬開出跳躍的路，準備下一手▲3七桂。",
@@ -18294,7 +18294,7 @@ window.MUSEUM_MATCH_T = {
         "12": "△3三角。用角守住2筋。如果不守，先手會走▲2四步，飛車從2筋突破。",
         "15": "▲5八金。把金靠近王，開始加固防守。",
         "17": "▲3七桂。跳起桂馬，進攻的形狀完成了。桂馬可以跳到4五或2五，逼近對方陣地。宗英年輕時（1779年）還曾用一種叫「鳥刺」的新戰術取勝。他不拘泥於固定的形狀，喜歡創造新的下法。",
-        "20": "△5二飛。後手把飛車移到中央的5筋，就是現在說的「中飛車」，目的是從中央動搖先手的陣地。這樣就成了先手居飛車對後手振飛車（中飛車）的「對抗形」。據說九代宗桂常常嘗試振飛車等新戰術。中飛車今天依然很受歡迎，以「快樂中飛車」等名字流行。",
+        "20": "△5二飛。後手把飛車移到中央的5筋，就是現在說的「中飛車」，目的是從中央動搖先手的陣地。這樣就成了先手居飛車對後手振飛車（中飛車）的「對抗形」。據說九代宗桂名人常常嘗試振飛車等新戰術。中飛車今天依然很受歡迎，以「快樂中飛車」等名字流行。",
         "22": "△5五步。立刻衝撞5筋的步。正像中飛車的風格，在中央開戰。把飛車擺在中間，馬上衝第5路的步，這是中飛車最基本的走法。這種直截了當的進攻，今天的中飛車裡也還能看到。",
         "23": "▲同步。先手吃掉步。如果不吃，後手的步會吃掉5六的步。",
         "24": "△6四銀。後手把銀向前，準備吃回5五的步。",
@@ -18381,7 +18381,7 @@ window.MUSEUM_MATCH_T = {
         "118": "△同玉。後手用王吃掉金。後手的王被拉向棋盤中央。",
         "119": "▲7五銀，將軍。8六的銀吃步將軍。第69手為了防守而上去的銀，最後也加入了進攻。",
         "120": "△6三玉。後手的王逃到6三。",
-        "121": "▲6四銀，將軍。7五的銀進到6四將軍。先手手裡還有金、銀、桂，宗桂看出王已無法逃脫，於是在這裡認輸。宗英121手獲勝。中央戰鬥之後先把王圍好，然後把進攻擴展到2筋、3筋、4筋，最後棄飛車一口氣收官。這是一盤充分展現宗英「先守後攻」風格的名人名局。"
+        "121": "▲6四銀，將軍。7五的銀進到6四將軍。先手手裡還有金、銀、桂，宗桂名人看出王已無法逃脫，於是在這裡認輸。宗英121手獲勝。中央戰鬥之後先把王圍好，然後把進攻擴展到2筋、3筋、4筋，最後棄飛車一口氣收官。這是一盤充分展現宗英「先守後攻」風格的名人名局。"
       } },
     "soho1856": { "t": "棋聖宗步的「遠見之角」", "w": "天野宗步七段", "b": "八代伊藤宗印", "ev": "御城將棋（每年一次在江戶城舉行的對局）", "d": "1856年（安政3年）", "pl": "日本（江戶）", "lead": "被稱為「棋聖」的天野宗步七段，與後來成為名人的八代伊藤宗印下了這盤御城將棋，這也是宗步七段最後一次御城將棋。第33手他把角打在自己陣地角落的▲1八角，作為將棋史上的名手流傳至今。宗步七段111手獲勝。",
       c: {
@@ -24066,12 +24066,12 @@ window.MUSEUM_MATCH_T = {
         "150": "흑의 차가 물러나 수비와 공격 모두에 대비합니다. 마지막 외통을 위해 차를 가장 좋은 자리로 옮길 준비입니다.",
         "152": "흑의 차가 4번 줄로 들어가자 홍은 더 이상 버틸 수 없습니다. 승부가 결정되어 15세 후룽화의 승리입니다. 초반의 대담한 포 버리기, 중반의 마와 포의 연계, 그리고 긴 종반을 정확하게 이겨 내는 힘. 세 가지가 모두 갖춰진 대국이었습니다. 이 대회에서 우승한 후룽화는 1960년부터 1979년까지 10번 연속 전국 챔피언이 되어 「10연패」를 이루었습니다."
       } },
-    "soei1790": { "t": "귀신 소에이, 평수로 명인을 꺾다", "w": "오하시 소에이(6대)", "b": "오하시 소케이(9대)", "ev": "오시로 쇼기(에도성에서 해마다 열린 대국)", "d": "1790년(간세이 2년)", "pl": "일본(에도)", "lead": "'귀신 소에이'로 불린 오하시 소에이가 오시로 쇼기에서 당시 명인인 9대 오하시 소케이와 둔 평수 대국입니다. 이해 두 사람은 평수와, 한쪽이 향차 한 장을 떼고 두는 대국을 번갈아 두었고, 이 평수 대국은 '보기 드문 명국'으로 전해집니다. 121수 만에 소에이가 이겼습니다.",
+    "soei1790": { "t": "귀신 소에이, 평수로 명인을 꺾다", "w": "6대 오하시 소에이", "b": "9대 오하시 소케이 명인", "ev": "오시로 쇼기(에도성에서 해마다 열린 대국)", "d": "1790년(간세이 2년)", "pl": "일본(에도)", "lead": "'귀신 소에이'로 불린 오하시 소에이가 오시로 쇼기에서 당시 명인인 9대 오하시 소케이와 둔 평수 대국입니다. 이해 두 사람은 평수와, 한쪽이 향차 한 장을 떼고 두는 대국을 번갈아 두었고, 이 평수 대국은 '보기 드문 명국'으로 전해집니다. 121수 만에 소에이가 이겼습니다.",
       c: {
-        "0": "Musowl이에요. 오시로 쇼기는 쇼기 가문들이 해마다 한 번 쇼군 앞에서 두는 큰 무대였습니다. 선수 오하시 소에이는 너무 강해서 '귀신 소에이'로 불렸고, 훗날 9세 명인이 됩니다. 후수 9대 오하시 소케이는 바로 전해에 명인이 되었습니다. 명인과 다음 명인의 승부인 셈이죠. 소에이는 수비를 먼저 굳히고 나서 공격하는, 지금의 쇼기에 가까운 생각을 널리 퍼뜨려 '근대 쇼기의 아버지'라고도 불립니다. 1790년(간세이 2년)은 쇼군 도쿠가와 이에나리 아래에서 로주 마쓰다이라 사다노부가 '간세이 개혁'을 펼치던 때입니다. 사치를 금하고, 이 해에는 책 출판 단속도 더 엄해졌습니다. 그런 시대에도 오시로 쇼기는 계속되었습니다. 오시로 쇼기 날을 11월 17일로 정한 사람은 8대 쇼군 요시무네라고 하며, 지금 일본의 '쇼기의 날'도 이 날에서 왔습니다.",
+        "0": "Musowl이에요. 오시로 쇼기는 쇼기 가문들이 해마다 한 번 쇼군 앞에서 두는 큰 무대였습니다. 선수 오하시 소에이는 너무 강해서 '귀신 소에이'로 불렸고, 훗날 9세 명인이 됩니다. 후수 9대 오하시 소케이 명인은 바로 전해에 명인이 되었습니다. 명인과 다음 명인의 승부인 셈이죠. 소에이는 수비를 먼저 굳히고 나서 공격하는, 지금의 쇼기에 가까운 생각을 널리 퍼뜨려 '근대 쇼기의 아버지'라고도 불립니다. 1790년(간세이 2년)은 쇼군 도쿠가와 이에나리 아래에서 로주 마쓰다이라 사다노부가 '간세이 개혁'을 펼치던 때입니다. 사치를 금하고, 이 해에는 책 출판 단속도 더 엄해졌습니다. 그런 시대에도 오시로 쇼기는 계속되었습니다. 오시로 쇼기 날을 11월 17일로 정한 사람은 8대 쇼군 요시무네라고 하며, 지금 일본의 '쇼기의 날'도 이 날에서 왔습니다.",
         "1": "▲7六歩. 각의 길을 여는 첫수입니다. 선수 소에이는 여기서부터 오른쪽 말로 공격하는 작전을 짭니다. 소에이는 1756년, 오하시 분가 5대 소준의 아들로 태어났습니다. 어릴 때는 다른 집에 맡겨졌지만 \"타고난 고수\"로 인정받아 집으로 돌아와 가문을 이었다고 전해집니다.",
         "3": "▲2六歩. 비차 앞의 보를 밉니다. 비차 앞 보를 일찍 밀어 상대를 압박하는 것은 소에이가 중요하게 여긴 생각 중 하나입니다.",
-        "4": "△4四歩. 후수는 자기 각의 길을 막는 보를 밀었습니다. 각 교환을 피하고 차분히 두려는 자세입니다. 후수 9대 소케이는 1744년생입니다. 12살에 처음 오시로 쇼기에 나가 숙부 이토 간주를 이겼다고 합니다. 이 대국 한 해 전(1789년), 27년 동안 비어 있던 명인 자리를 46살에 이어받았습니다.",
+        "4": "△4四歩. 후수는 자기 각의 길을 막는 보를 밀었습니다. 각 교환을 피하고 차분히 두려는 자세입니다. 후수 9대 소케이 명인은 1744년생입니다. 12살에 처음 오시로 쇼기에 나가 숙부 이토 간주를 이겼다고 합니다. 이 대국 한 해 전(1789년), 27년 동안 비어 있던 명인 자리를 46살에 이어받았습니다.",
         "5": "▲4八銀. 오른쪽 은을 올려 공격에도 수비에도 쓸 수 있게 합니다.",
         "7": "▲5六歩. 가운데 보를 밀어 은과 금이 앞으로 나오기 쉽게 합니다.",
         "9": "▲3六歩. 3줄 보도 밀어 계마가 뛸 길을 만듭니다. 다음 ▲3七桂의 준비입니다.",
@@ -24079,7 +24079,7 @@ window.MUSEUM_MATCH_T = {
         "12": "△3三角. 각으로 2줄을 지킵니다. 지키지 않으면 ▲2四歩로 선수의 비차가 2줄을 뚫고 들어옵니다.",
         "15": "▲5八金. 금을 왕에게 붙여 수비를 굳히기 시작합니다.",
         "17": "▲3七桂. 계마를 뛰어 올려 공격 모양이 갖추어졌습니다. 계마는 4五나 2五로 뛰어 상대 진영에 다가갑니다. 소에이는 젊은 시절(1779년) '도리사시(새 잡기)'라는 새 작전으로 이긴 것으로도 알려져 있습니다. 정해진 모양에 얽매이지 않고 새로운 수법을 궁리하는 사람이었습니다.",
-        "20": "△5二飛. 후수는 비차를 가운데 5줄로 옮겼습니다. 지금 말하는 '중비차'입니다. 가운데서 선수 진영을 흔들려는 것입니다. 이로써 거비차의 선수와 진비차(중비차)의 후수가 맞붙는 '대항형'이 되었습니다. 9대 소케이는 진비차 같은 새 작전을 자주 시도한 명인이었다고 전해집니다. 중비차는 지금도 인기 작전이어서 '고키겐 중비차' 같은 이름으로 두어집니다.",
+        "20": "△5二飛. 후수는 비차를 가운데 5줄로 옮겼습니다. 지금 말하는 '중비차'입니다. 가운데서 선수 진영을 흔들려는 것입니다. 이로써 거비차의 선수와 진비차(중비차)의 후수가 맞붙는 '대항형'이 되었습니다. 9대 소케이 명인은 진비차 같은 새 작전을 자주 시도한 명인이었다고 전해집니다. 중비차는 지금도 인기 작전이어서 '고키겐 중비차' 같은 이름으로 두어집니다.",
         "22": "△5五歩. 곧바로 5줄 보를 부딪쳐 왔습니다. 중비차답게 가운데서 싸움을 시작합니다. 비차를 가운데에 두고 곧바로 5줄 보를 부딪치는 것이 중비차의 기본 움직임입니다. 지금의 중비차에도 이어지는 곧은 공격법입니다.",
         "23": "▲同歩. 선수는 보를 잡습니다. 잡지 않으면 후수의 보가 5六의 보를 잡아 옵니다.",
         "24": "△6四銀. 후수는 은을 앞으로 내보내 5五의 보를 되찾으려 합니다.",
@@ -24166,7 +24166,7 @@ window.MUSEUM_MATCH_T = {
         "118": "△同玉. 후수는 왕으로 금을 잡습니다. 후수의 왕은 판 한가운데 쪽으로 끌려 나왔습니다.",
         "119": "▲7五銀, 장군. 8六의 은이 보를 잡으며 장군. 69수째에 수비를 위해 올라간 은이 마지막에는 공격에 가담했습니다.",
         "120": "△6三玉. 후수의 왕은 6三으로 피합니다.",
-        "121": "▲6四銀, 장군. 7五의 은이 6四로 나아가 장군. 선수의 손에는 아직 금·은·계마가 남아 있어, 왕이 도망칠 수 없다고 본 소케이는 여기서 패배를 인정했습니다. 121수로 소에이의 승리입니다. 가운데 싸움 뒤 먼저 왕을 단단히 감싸고, 이어서 2줄·3줄·4줄로 공격의 길을 넓히고, 마지막에는 비차를 버리며 단숨에 몰아붙였습니다. 소에이의 '지키고 나서 공격하는' 쇼기가 잘 드러난, 명인끼리의 명국이었습니다."
+        "121": "▲6四銀, 장군. 7五의 은이 6四로 나아가 장군. 선수의 손에는 아직 금·은·계마가 남아 있어, 왕이 도망칠 수 없다고 본 소케이 명인은 여기서 패배를 인정했습니다. 121수로 소에이의 승리입니다. 가운데 싸움 뒤 먼저 왕을 단단히 감싸고, 이어서 2줄·3줄·4줄로 공격의 길을 넓히고, 마지막에는 비차를 버리며 단숨에 몰아붙였습니다. 소에이의 '지키고 나서 공격하는' 쇼기가 잘 드러난, 명인끼리의 명국이었습니다."
       } },
     "soho1856": { "t": "기성 소호의 '멀리 보는 각'", "w": "아마노 소호 7단", "b": "8대 이토 소인", "ev": "오시로 쇼기(에도성에서 해마다 열린 대국)", "d": "1856년(안세이 3년)", "pl": "일본(에도)", "lead": "'기성'으로 불린 아마노 소호 7단이 훗날 명인이 되는 8대 이토 소인과 둔 오시로 쇼기 대국으로, 소호 7단의 마지막 오시로 쇼기가 되었습니다. 33수째 자기 진영 구석에 내린 ▲1八角은 쇼기 역사에 남는 명수로 알려져 있습니다. 111수 만에 소호 7단이 이깁니다.",
       c: {
@@ -29851,7 +29851,7 @@ window.MUSEUM_MATCH_T = {
         "150": "El carro negro retrocede, listo para defender y atacar. Prepara el carro para la mejor casilla del golpe final.",
         "152": "El carro negro entra en la columna 4 y Rojas ya no puede aguantar. La partida está decidida: gana Hu Ronghua, de 15 años. Un audaz sacrificio de cañón en la apertura, el trabajo en equipo de caballo y cañón en el medio juego y un juego preciso en un final largo: esta partida tuvo las tres cosas. Hu ganó el torneo y fue campeón nacional diez veces seguidas, de 1960 a 1979."
       } },
-    "soei1790": { "t": "El Demonio Sōei vence al Meijin sin ventaja", "w": "Ōhashi Sōei (VI)", "b": "Ōhashi Sōkei (IX)", "ev": "Oshiro Shogi (la partida anual en el castillo de Edo)", "d": "1790", "pl": "Japón (Edo)", "lead": "Ōhashi Sōei, apodado «el Demonio Sōei», jugó esta partida sin ventaja contra el Meijin de entonces, Ōhashi Sōkei IX, en las partidas del castillo. Ese año alternaban partidas sin ventaja y partidas con ventaja de lanza, y esta se recuerda como una obra maestra excepcional. Sōei ganó en 121 jugadas.",
+    "soei1790": { "t": "El Demonio Sōei vence al Meijin sin ventaja", "w": "Ōhashi Sōei (VI)", "b": "Ōhashi Sōkei (IX), Meijin", "ev": "Oshiro Shogi (la partida anual en el castillo de Edo)", "d": "1790", "pl": "Japón (Edo)", "lead": "Ōhashi Sōei, apodado «el Demonio Sōei», jugó esta partida sin ventaja contra el Meijin de entonces, Ōhashi Sōkei IX, en las partidas del castillo. Ese año alternaban partidas sin ventaja y partidas con ventaja de lanza, y esta se recuerda como una obra maestra excepcional. Sōei ganó en 121 jugadas.",
       c: {
         "0": "Soy Musowl. Las partidas del castillo (Oshiro Shogi) eran un gran acontecimiento anual en el que las casas de shogi jugaban ante el sogún. Sente, Ōhashi Sōei, era tan fuerte que lo llamaban «el Demonio Sōei»; más tarde fue el noveno Meijin. Gote, Ōhashi Sōkei IX, había llegado a Meijin solo el año anterior. Es el Meijin contra el siguiente Meijin. Sōei difundió la idea de construir primero una defensa sólida y atacar después, muy cercana al shogi actual, y por eso lo llaman el padre del shogi moderno. 1790 fue la época en que Matsudaira Sadanobu, alto ministro del shogún Tokugawa Ienari, llevaba a cabo las \"Reformas Kansei\". Se pedía no gastar en lujos, y ese año también se endurecieron las normas para publicar libros. Aun así, las partidas del castillo siguieron. Se dice que el 8.º shogún, Yoshimune, fijó el día del shogi del castillo el 17 de noviembre, y de ahí viene el actual Día del Shogi en Japón.",
         "1": "P-7f. La primera jugada abre la diagonal del alfil. Desde aquí Sōei arma un plan para atacar con sus piezas del lado derecho. Sōei nació en 1756, hijo de Sōjun, 5.º jefe de la rama secundaria de los Ōhashi. De pequeño lo enviaron a vivir con otra familia, pero se cuenta que lo trajeron de vuelta al ver que era un maestro nato, y acabó heredando la casa.",
@@ -35636,7 +35636,7 @@ window.MUSEUM_MATCH_T = {
         "150": "Le char noir recule, prêt à défendre comme à attaquer. Il prépare le char pour la meilleure case du coup final.",
         "152": "Le char noir entre sur la colonne 4, et Rouge ne peut plus tenir. La partie est jouée : Hu Ronghua, 15 ans, a gagné. Un sacrifice de canon audacieux dans l’ouverture, le travail d’équipe du cheval et du canon au milieu de partie, et une finale longue jouée avec précision : cette partie avait les trois. Hu gagna le tournoi et fut champion national dix fois de suite, de 1960 à 1979."
       } },
-    "soei1790": { "t": "Sōei le Démon bat le Meijin sans handicap", "w": "Ōhashi Sōei (VI)", "b": "Ōhashi Sōkei (IX)", "ev": "Oshiro Shogi (la partie annuelle au château d'Edo)", "d": "1790", "pl": "Japon (Edo)", "lead": "Ōhashi Sōei, surnommé « Sōei le Démon », a joué cette partie sans handicap contre le Meijin de l'époque, Ōhashi Sōkei IX, lors des parties du château. Cette année-là, ils alternaient parties sans handicap et parties avec handicap de lance, et celle-ci est restée comme un chef-d'œuvre rare. Sōei gagna en 121 coups.",
+    "soei1790": { "t": "Sōei le Démon bat le Meijin sans handicap", "w": "Ōhashi Sōei (VI)", "b": "Ōhashi Sōkei (IX), Meijin", "ev": "Oshiro Shogi (la partie annuelle au château d'Edo)", "d": "1790", "pl": "Japon (Edo)", "lead": "Ōhashi Sōei, surnommé « Sōei le Démon », a joué cette partie sans handicap contre le Meijin de l'époque, Ōhashi Sōkei IX, lors des parties du château. Cette année-là, ils alternaient parties sans handicap et parties avec handicap de lance, et celle-ci est restée comme un chef-d'œuvre rare. Sōei gagna en 121 coups.",
       c: {
         "0": "Je suis Musowl. Les parties du château (Oshiro Shogi) étaient un grand événement annuel où les maisons de shogi jouaient devant le shōgun. Sente, Ōhashi Sōei, était si fort qu'on l'appelait « Sōei le Démon » ; il devint plus tard le neuvième Meijin. Gote, Ōhashi Sōkei IX, était devenu Meijin l'année précédente. C'est donc le Meijin contre le futur Meijin. Sōei a répandu l'idée de bâtir d'abord une défense solide puis d'attaquer, proche du shogi d'aujourd'hui, et on l'appelle même le père du shogi moderne. 1790, c'est l'époque où Matsudaira Sadanobu, haut ministre du shogun Tokugawa Ienari, menait les « réformes Kansei ». On demandait d'éviter le luxe, et cette année-là les règles sur l'édition des livres devinrent aussi plus sévères. Malgré tout, les parties au château continuaient. On dit que le 8e shogun, Yoshimune, fixa le jour du shogi au château au 17 novembre ; la Journée du shogi au Japon vient de là.",
         "1": "P-7f. Le premier coup ouvre la diagonale du fou. À partir d'ici, Sōei prépare un plan d'attaque avec ses pièces de droite. Sōei est né en 1756, fils de Sōjun, 5e chef de la branche cadette des Ōhashi. Tout petit, il fut confié à une autre famille, mais on raconte qu'on le ramena chez lui quand on reconnut en lui un maître né, et il hérita de la maison.",
@@ -41421,7 +41421,7 @@ window.MUSEUM_MATCH_T = {
         "150": "A carruagem preta recua, pronta para defender e atacar. Prepara a carruagem para a melhor casa do golpe final.",
         "152": "A carruagem preta entra na coluna 4, e as Vermelhas já não conseguem resistir. A partida está decidida: vence Hu Ronghua, de 15 anos. Um sacrifício ousado de canhão na abertura, o trabalho em equipe de cavalo e canhão no meio-jogo e um final longo jogado com precisão: esta partida teve as três coisas. Hu venceu o torneio e foi campeão nacional dez vezes seguidas, de 1960 a 1979."
       } },
-    "soei1790": { "t": "O Demônio Sōei vence o Meijin sem vantagem", "w": "Ōhashi Sōei (VI)", "b": "Ōhashi Sōkei (IX)", "ev": "Oshiro Shogi (a partida anual no Castelo de Edo)", "d": "1790", "pl": "Japão (Edo)", "lead": "Ōhashi Sōei, apelidado de «Demônio Sōei», jogou esta partida sem vantagem contra o Meijin da época, Ōhashi Sōkei IX, nas partidas do castelo. Naquele ano eles alternavam partidas sem vantagem e partidas com vantagem de lança, e esta é lembrada como uma obra-prima rara. Sōei venceu em 121 lances.",
+    "soei1790": { "t": "O Demônio Sōei vence o Meijin sem vantagem", "w": "Ōhashi Sōei (VI)", "b": "Ōhashi Sōkei (IX), Meijin", "ev": "Oshiro Shogi (a partida anual no Castelo de Edo)", "d": "1790", "pl": "Japão (Edo)", "lead": "Ōhashi Sōei, apelidado de «Demônio Sōei», jogou esta partida sem vantagem contra o Meijin da época, Ōhashi Sōkei IX, nas partidas do castelo. Naquele ano eles alternavam partidas sem vantagem e partidas com vantagem de lança, e esta é lembrada como uma obra-prima rara. Sōei venceu em 121 lances.",
       c: {
         "0": "Eu sou o Musowl. As partidas do castelo (Oshiro Shogi) eram um grande evento anual em que as casas de shogi jogavam diante do xógum. Sente, Ōhashi Sōei, era tão forte que o chamavam de «Demônio Sōei»; mais tarde ele seria o nono Meijin. Gote, Ōhashi Sōkei IX, tinha se tornado Meijin no ano anterior. É o Meijin contra o próximo Meijin. Sōei espalhou a ideia de construir primeiro uma defesa sólida e atacar depois, bem parecida com o shogi de hoje, e por isso é chamado de pai do shogi moderno. 1790 foi a época em que Matsudaira Sadanobu, alto ministro do xogum Tokugawa Ienari, conduzia as \"Reformas Kansei\". Pedia-se que ninguém gastasse com luxos, e naquele ano as regras para publicar livros também ficaram mais duras. Mesmo assim, as partidas do castelo continuaram. Dizem que o 8.º xogum, Yoshimune, fixou o dia do shogi do castelo em 17 de novembro, e daí vem o atual Dia do Shogi no Japão.",
         "1": "P-7f. O primeiro lance abre a diagonal do bispo. A partir daqui, Sōei monta um plano para atacar com as peças do lado direito. Sōei nasceu em 1756, filho de Sōjun, 5.º chefe do ramo secundário dos Ōhashi. Bem pequeno, foi mandado morar com outra família, mas conta-se que o trouxeram de volta ao perceber que era um mestre nato, e ele acabou herdando a casa.",
@@ -47206,7 +47206,7 @@ window.MUSEUM_MATCH_T = {
         "150": "Der schwarze Wagen zieht zurück, bereit zur Verteidigung wie zum Angriff. Er bereitet den Wagen auf das beste Feld für den letzten Schlag vor.",
         "152": "Der schwarze Wagen dringt auf Linie 4 ein, und Rot kann nicht mehr halten. Die Partie ist entschieden: Der 15-jährige Hu Ronghua hat gewonnen. Ein kühnes Kanonenopfer in der Eröffnung, Zusammenspiel von Pferd und Kanone im Mittelspiel und ein langes, präzise gespieltes Endspiel – diese Partie hatte alles drei. Hu gewann das Turnier und wurde von 1960 bis 1979 zehnmal in Folge Landesmeister."
       } },
-    "soei1790": { "t": "Dämon Sōei schlägt den Meijin ohne Vorgabe", "w": "Ōhashi Sōei (VI.)", "b": "Ōhashi Sōkei (IX.)", "ev": "Oshiro Shogi (die jährliche Partie auf der Burg Edo)", "d": "1790", "pl": "Japan (Edo)", "lead": "Ōhashi Sōei, genannt „Dämon Sōei“, spielte diese Partie ohne Vorgabe gegen den damaligen Meijin Ōhashi Sōkei IX. bei den Burgpartien. In jenem Jahr wechselten sich Partien ohne Vorgabe und mit Lanzenvorgabe ab, und diese gilt als seltenes Meisterwerk. Sōei gewann nach 121 Zügen.",
+    "soei1790": { "t": "Dämon Sōei schlägt den Meijin ohne Vorgabe", "w": "Ōhashi Sōei (VI.)", "b": "Ōhashi Sōkei (IX.), Meijin", "ev": "Oshiro Shogi (die jährliche Partie auf der Burg Edo)", "d": "1790", "pl": "Japan (Edo)", "lead": "Ōhashi Sōei, genannt „Dämon Sōei“, spielte diese Partie ohne Vorgabe gegen den damaligen Meijin Ōhashi Sōkei IX. bei den Burgpartien. In jenem Jahr wechselten sich Partien ohne Vorgabe und mit Lanzenvorgabe ab, und diese gilt als seltenes Meisterwerk. Sōei gewann nach 121 Zügen.",
       c: {
         "0": "Ich bin Musowl. Die Burgpartien (Oshiro Shogi) waren ein großes jährliches Ereignis, bei dem die Shogi-Häuser vor dem Shōgun spielten. Sente, Ōhashi Sōei, war so stark, dass man ihn „Dämon Sōei“ nannte; später wurde er der neunte Meijin. Gote, Ōhashi Sōkei IX., war erst im Jahr davor Meijin geworden. Es spielt also der Meijin gegen den nächsten Meijin. Sōei verbreitete die Idee, erst eine feste Verteidigung zu bauen und dann anzugreifen, ganz nah am heutigen Shogi; darum nennt man ihn auch den Vater des modernen Shogi. 1790 war die Zeit, in der Matsudaira Sadanobu, ein hoher Minister unter dem Shogun Tokugawa Ienari, die „Kansei-Reformen\" durchführte. Luxus war unerwünscht, und in diesem Jahr wurden auch die Regeln für das Drucken von Büchern strenger. Trotzdem gingen die Burgpartien weiter. Der 8. Shogun Yoshimune soll den Tag des Burg-Shogi auf den 17. November gelegt haben; daher kommt Japans heutiger Shogi-Tag.",
         "1": "P-7f. Der erste Zug öffnet die Diagonale des Läufers. Von hier aus baut Sōei einen Plan, mit den Steinen der rechten Seite anzugreifen. Sōei wurde 1756 als Sohn von Sōjun geboren, dem 5. Oberhaupt des Ōhashi-Nebenhauses. Als kleines Kind kam er zu einer anderen Familie, doch man erzählt, er sei zurückgeholt worden, weil man ihn als geborenen Meister erkannte, und er erbte das Haus.",
@@ -52991,7 +52991,7 @@ window.MUSEUM_MATCH_T = {
         "150": "Чёрная колесница отступает, готовая и защищаться, и нападать. Она готовит колесницу к лучшему полю для решающего удара.",
         "152": "Чёрная колесница входит на 4-ю вертикаль, и красные больше не могут держаться. Исход решён: победил 15-летний Ху Жунхуа. Смелая жертва пушки в начале, совместная работа коня и пушки в середине и точная игра в долгом эндшпиле — в этой партии было всё три. Ху выиграл турнир и с 1960 по 1979 год десять раз подряд становился чемпионом страны."
       } },
-    "soei1790": { "t": "Демон Соэй побеждает Мэйдзина без форы", "w": "Охаси Соэй (VI)", "b": "Охаси Сокэй (IX)", "ev": "Осиро сёги (ежегодная партия в замке Эдо)", "d": "1790 год", "pl": "Япония (Эдо)", "lead": "Охаси Соэй по прозвищу «Демон Соэй» сыграл эту партию без форы против тогдашнего Мэйдзина Охаси Сокэя IX на замковых играх. В тот год они чередовали партии без форы и партии с форой копья, и эта партия вошла в историю как редкий шедевр. Соэй победил на 121-м ходу.",
+    "soei1790": { "t": "Демон Соэй побеждает Мэйдзина без форы", "w": "Охаси Соэй (VI)", "b": "Охаси Сокэй (IX), мэйдзин", "ev": "Осиро сёги (ежегодная партия в замке Эдо)", "d": "1790 год", "pl": "Япония (Эдо)", "lead": "Охаси Соэй по прозвищу «Демон Соэй» сыграл эту партию без форы против тогдашнего Мэйдзина Охаси Сокэя IX на замковых играх. В тот год они чередовали партии без форы и партии с форой копья, и эта партия вошла в историю как редкий шедевр. Соэй победил на 121-м ходу.",
       c: {
         "0": "Я Musowl. Замковые игры (Осиро сёги) были большим ежегодным событием, когда дома сёги играли перед сёгуном. Сэнтэ, Охаси Соэй, был так силён, что его прозвали «Демон Соэй»; позже он стал девятым Мэйдзином. Готэ, Охаси Сокэй IX, стал Мэйдзином лишь годом раньше. Это Мэйдзин против будущего Мэйдзина. Соэй распространил идею сначала строить крепкую защиту, а потом атаковать — очень близкую к сегодняшним сёги, — и его называют отцом современных сёги. 1790 год — время, когда Мацудайра Саданобу, старший советник при сёгуне Токугаве Иэнари, проводил «реформы Кансэй». Людям велели не тратиться на роскошь, а в этом году ужесточили и правила печати книг. И всё же игры в замке продолжались. Говорят, что день замковых сёги — 17 ноября — назначил 8-й сёгун Ёсимунэ; отсюда и нынешний День сёги в Японии.",
         "1": "P-7f. Первый ход открывает диагональ слона. Отсюда Соэй строит план атаки фигурами правого фланга. Соэй родился в 1756 году, сыном Содзюна, 5-го главы младшей ветви дома Охаси. Маленьким его отдали жить в другую семью, но, по преданию, вернули домой, увидев в нём прирождённого мастера, и он унаследовал дом.",
@@ -58776,7 +58776,7 @@ window.MUSEUM_MATCH_T = {
         "150": "Siyah araba geri çekilir, hem savunmaya hem saldırıya hazır. Son darbe için arabayı en iyi kareye hazırlıyor.",
         "152": "Siyah araba 4. hatta girer ve Kırmızı artık dayanamaz. Oyun bitti: 15 yaşındaki Hu Ronghua kazandı. Açılışta cesur bir top fedası, orta oyunda at ve topun takım çalışması ve uzun bir oyun sonunda hatasız oyun — bu oyunda üçü de vardı. Hu turnuvayı kazandı ve 1960’tan 1979’a kadar art arda on kez ulusal şampiyon oldu."
       } },
-    "soei1790": { "t": "Şeytan Sōei, Meijin'i avantajsız oyunda yener", "w": "Ōhashi Sōei (VI.)", "b": "Ōhashi Sōkei (IX.)", "ev": "Oshiro Shogi (Edo Şatosu'ndaki yıllık oyun)", "d": "1790", "pl": "Japonya (Edo)", "lead": "«Şeytan Sōei» lakaplı Ōhashi Sōei, bu avantajsız oyunu şato oyunlarında dönemin Meijin'i Ōhashi Sōkei IX'a karşı oynadı. O yıl ikisi avantajsız oyunlarla mızrak avantajlı oyunları sırayla oynuyordu ve bu oyun ender bir başyapıt olarak anılır. Sōei 121 hamlede kazandı.",
+    "soei1790": { "t": "Şeytan Sōei, Meijin'i avantajsız oyunda yener", "w": "Ōhashi Sōei (VI.)", "b": "Ōhashi Sōkei (IX.), Meijin", "ev": "Oshiro Shogi (Edo Şatosu'ndaki yıllık oyun)", "d": "1790", "pl": "Japonya (Edo)", "lead": "«Şeytan Sōei» lakaplı Ōhashi Sōei, bu avantajsız oyunu şato oyunlarında dönemin Meijin'i Ōhashi Sōkei IX'a karşı oynadı. O yıl ikisi avantajsız oyunlarla mızrak avantajlı oyunları sırayla oynuyordu ve bu oyun ender bir başyapıt olarak anılır. Sōei 121 hamlede kazandı.",
       c: {
         "0": "Ben Musowl. Şato oyunları (Oshiro Shogi), shogi ailelerinin şogunun önünde oynadığı büyük bir yıllık etkinlikti. Sente Ōhashi Sōei o kadar güçlüydü ki ona «Şeytan Sōei» denirdi; sonradan dokuzuncu Meijin oldu. Gote Ōhashi Sōkei IX ise Meijin olalı daha bir yıl olmuştu. Yani Meijin, bir sonraki Meijin'e karşı. Sōei, önce sağlam bir savunma kurup sonra saldırma fikrini yaydı; bu bugünkü shogiye çok yakındır ve ona modern shoginin babası da denir. 1790, Şogun Tokugawa Ienari'nin yüksek bakanı Matsudaira Sadanobu'nun \"Kansei Reformları\"nı yürüttüğü zamandı. İnsanlardan lükse para harcamamaları istendi ve o yıl kitap basma kuralları da sertleştirildi. Yine de kale oyunları sürdü. Kale shogisi gününü 17 Kasım olarak belirleyenin 8. şogun Yoshimune olduğu söylenir; Japonya'daki bugünkü Shogi Günü de buradan gelir.",
         "1": "P-7f. İlk hamle filin çaprazını açar. Sōei buradan sağ taraftaki taşlarıyla saldırı planı kurar. Sōei 1756'da, Ōhashi yan evinin 5. başı Sōjun'un oğlu olarak doğdu. Küçükken başka bir aileye verildi, ama doğuştan usta olduğu anlaşılınca eve geri getirildiği ve evin başına geçtiği anlatılır.",
@@ -64561,7 +64561,7 @@ window.MUSEUM_MATCH_T = {
         "150": "Kereta hitam mundur, siap bertahan sekaligus menyerang. Ia menyiapkan kereta ke petak terbaik untuk pukulan terakhir.",
         "152": "Kereta hitam masuk ke lajur 4, dan Merah tidak bisa bertahan lagi. Partai selesai: Hu Ronghua yang berusia 15 tahun menang. Korban meriam yang berani di pembukaan, kerja sama kuda dan meriam di babak tengah, dan permainan yang tepat di babak akhir yang panjang — partai ini punya ketiganya. Hu menjuarai turnamen itu dan menjadi juara nasional sepuluh kali berturut-turut, dari 1960 sampai 1979."
       } },
-    "soei1790": { "t": "Sōei si Iblis mengalahkan Meijin tanpa voor", "w": "Ōhashi Sōei (VI)", "b": "Ōhashi Sōkei (IX)", "ev": "Oshiro Shogi (permainan tahunan di Kastel Edo)", "d": "1790", "pl": "Jepang (Edo)", "lead": "Ōhashi Sōei, yang dijuluki «Sōei si Iblis», memainkan permainan tanpa voor ini melawan Meijin saat itu, Ōhashi Sōkei IX, dalam permainan kastel. Tahun itu mereka bergantian bermain tanpa voor dan dengan voor tombak, dan permainan ini dikenang sebagai mahakarya yang langka. Sōei menang dalam 121 langkah.",
+    "soei1790": { "t": "Sōei si Iblis mengalahkan Meijin tanpa voor", "w": "Ōhashi Sōei (VI)", "b": "Ōhashi Sōkei (IX), Meijin", "ev": "Oshiro Shogi (permainan tahunan di Kastel Edo)", "d": "1790", "pl": "Jepang (Edo)", "lead": "Ōhashi Sōei, yang dijuluki «Sōei si Iblis», memainkan permainan tanpa voor ini melawan Meijin saat itu, Ōhashi Sōkei IX, dalam permainan kastel. Tahun itu mereka bergantian bermain tanpa voor dan dengan voor tombak, dan permainan ini dikenang sebagai mahakarya yang langka. Sōei menang dalam 121 langkah.",
       c: {
         "0": "Aku Musowl. Permainan kastel (Oshiro Shogi) adalah acara tahunan besar ketika keluarga-keluarga shogi bermain di depan shogun. Sente, Ōhashi Sōei, begitu kuat sampai dijuluki «Sōei si Iblis»; kelak ia menjadi Meijin kesembilan. Gote, Ōhashi Sōkei IX, baru setahun sebelumnya menjadi Meijin. Jadi ini Meijin melawan Meijin berikutnya. Sōei menyebarkan gagasan membangun pertahanan kokoh dulu lalu menyerang, sangat mirip shogi masa kini, sehingga ia disebut bapak shogi modern. Tahun 1790 adalah masa ketika Matsudaira Sadanobu, menteri senior di bawah shogun Tokugawa Ienari, menjalankan \"Reformasi Kansei\". Orang diminta tidak berfoya-foya, dan tahun itu aturan menerbitkan buku juga diperketat. Meski begitu, permainan di kastel tetap berjalan. Konon shogun ke-8, Yoshimune, menetapkan hari shogi kastel pada 17 November, dan dari situlah Hari Shogi di Jepang sekarang berasal.",
         "1": "P-7f. Langkah pertama membuka diagonal gajah. Dari sini Sōei menyusun rencana menyerang dengan bidak-bidak sisi kanan. Sōei lahir pada 1756, putra Sōjun, kepala ke-5 cabang keluarga Ōhashi. Waktu kecil ia dititipkan ke keluarga lain, tetapi konon ia dibawa pulang setelah diakui sebagai master sejak lahir, lalu mewarisi keluarganya.",
@@ -70346,7 +70346,7 @@ window.MUSEUM_MATCH_T = {
         "150": "काला रथ पीछे हटता है, बचाव और हमले दोनों के लिए तैयार। वह आख़िरी वार के लिए रथ को सबसे अच्छी जगह पर ले जाने की तैयारी कर रहा है।",
         "152": "काला रथ कॉलम 4 में आता है, और लाल अब टिक नहीं सकता। बाज़ी तय हो गई: 15 साल के हू रोंगहुआ जीत गए। शुरुआत में तोप की साहसी कुर्बानी, मध्य खेल में घोड़े और तोप का तालमेल, और लंबे अंतिम खेल में सटीक खेल — इस बाज़ी में तीनों थे। हू ने टूर्नामेंट जीता और 1960 से 1979 तक लगातार दस बार राष्ट्रीय चैंपियन बने।"
       } },
-    "soei1790": { "t": "दानव सोएई ने बिना छूट के मेइजिन को हराया", "w": "ओहाशी सोएई (छठे)", "b": "ओहाशी सोकेई (नौवें)", "ev": "ओशिरो शोगी (एदो किले में हर साल होने वाला खेल)", "d": "1790", "pl": "जापान (एदो)", "lead": "«दानव सोएई» कहलाने वाले ओहाशी सोएई ने किले के खेलों में उस समय के मेइजिन ओहाशी सोकेई (नौवें) के ख़िलाफ़ यह बिना छूट वाला खेल खेला। उस साल दोनों बारी-बारी से बिना छूट और भाले की छूट वाले खेल खेलते थे, और यह खेल एक दुर्लभ उत्कृष्ट कृति के रूप में याद किया जाता है। सोएई 121 चालों में जीते।",
+    "soei1790": { "t": "दानव सोएई ने बिना छूट के मेइजिन को हराया", "w": "ओहाशी सोएई (छठे)", "b": "ओहाशी सोकेई (नौवें), मेइजिन", "ev": "ओशिरो शोगी (एदो किले में हर साल होने वाला खेल)", "d": "1790", "pl": "जापान (एदो)", "lead": "«दानव सोएई» कहलाने वाले ओहाशी सोएई ने किले के खेलों में उस समय के मेइजिन ओहाशी सोकेई (नौवें) के ख़िलाफ़ यह बिना छूट वाला खेल खेला। उस साल दोनों बारी-बारी से बिना छूट और भाले की छूट वाले खेल खेलते थे, और यह खेल एक दुर्लभ उत्कृष्ट कृति के रूप में याद किया जाता है। सोएई 121 चालों में जीते।",
       c: {
         "0": "मैं Musowl हूँ। किले के खेल (ओशिरो शोगी) हर साल का एक बड़ा आयोजन था, जिसमें शोगी घराने शोगुन के सामने खेलते थे। सेंते ओहाशी सोएई इतने ताकतवर थे कि लोग उन्हें «दानव सोएई» कहते थे; बाद में वे नौवें मेइजिन बने। गोते ओहाशी सोकेई (नौवें) एक साल पहले ही मेइजिन बने थे। यानी मेइजिन बनाम अगला मेइजिन। सोएई ने पहले मज़बूत बचाव बनाने और फिर हमला करने का विचार फैलाया, जो आज के शोगी के बहुत करीब है, इसलिए उन्हें आधुनिक शोगी का जनक भी कहा जाता है। 1790 वह समय था जब शोगुन तोकुगावा इएनारी के वरिष्ठ मंत्री मात्सुदाइरा सादानोबु \"कानसेई सुधार\" चला रहे थे। लोगों से ऐशो-आराम पर खर्च न करने को कहा गया, और उसी साल किताबें छापने के नियम भी सख़्त हुए। फिर भी किले की बाज़ियाँ चलती रहीं। कहा जाता है कि 8वें शोगुन योशिमुने ने किले की शोगी का दिन 17 नवंबर तय किया था; जापान का आज का \"शोगी दिवस\" इसी से आया है।",
         "1": "P-7f. पहली चाल ऊँट का तिरछा रास्ता खोलती है। यहाँ से सोएई दाईं ओर के मोहरों से हमला करने की योजना बनाते हैं। सोएई का जन्म 1756 में ओहाशी की उप-शाखा के 5वें मुखिया सोजुन के बेटे के रूप में हुआ। बचपन में उन्हें दूसरे परिवार के पास भेज दिया गया था, पर कहा जाता है कि जन्मजात उस्ताद पहचाने जाने पर उन्हें घर वापस लाया गया और उन्होंने घराना सँभाला।",
@@ -76131,7 +76131,7 @@ window.MUSEUM_MATCH_T = {
         "150": "تتراجع العربة السوداء، مستعدة للدفاع والهجوم معًا. إنها تجهّز العربة لأفضل مربع للضربة الأخيرة.",
         "152": "تدخل العربة السوداء العمود 4، ولا يعود الأحمر قادرًا على الصمود. حُسمت المباراة: فاز هو رونغهوا ابن الخامسة عشرة. تضحية جريئة بمدفع في الافتتاح، وتعاون الحصان والمدفع في وسط اللعب، ولعب دقيق في نهاية طويلة — كانت في هذه المباراة الثلاثة كلها. فاز هو بالبطولة وصار بطلًا وطنيًا عشر مرات متتالية من 1960 إلى 1979."
       } },
-    "soei1790": { "t": "سوئي الشيطان يهزم الميجين بلا أفضلية", "w": "أوهاشي سوئي (السادس)", "b": "أوهاشي سوكي (التاسع)", "ev": "أوشيرو شوغي (المباراة السنوية في قلعة إيدو)", "d": "1790", "pl": "اليابان (إيدو)", "lead": "لعب أوهاشي سوئي، الملقّب بـ«سوئي الشيطان»، هذه المباراة بلا أفضلية ضد ميجين ذلك الزمان أوهاشي سوكي التاسع في مباريات القلعة. في تلك السنة كانا يتناوبان بين مباريات بلا أفضلية ومباريات بأفضلية الرمح، وتُذكر هذه المباراة تحفةً نادرة. فاز سوئي في 121 نقلة.",
+    "soei1790": { "t": "سوئي الشيطان يهزم الميجين بلا أفضلية", "w": "أوهاشي سوئي (السادس)", "b": "أوهاشي سوكي (التاسع)، ميجين", "ev": "أوشيرو شوغي (المباراة السنوية في قلعة إيدو)", "d": "1790", "pl": "اليابان (إيدو)", "lead": "لعب أوهاشي سوئي، الملقّب بـ«سوئي الشيطان»، هذه المباراة بلا أفضلية ضد ميجين ذلك الزمان أوهاشي سوكي التاسع في مباريات القلعة. في تلك السنة كانا يتناوبان بين مباريات بلا أفضلية ومباريات بأفضلية الرمح، وتُذكر هذه المباراة تحفةً نادرة. فاز سوئي في 121 نقلة.",
       c: {
         "0": "أنا Musowl. كانت مباريات القلعة (أوشيرو شوغي) حدثًا سنويًا كبيرًا تلعب فيه بيوت الشوغي أمام الشوغون. السِّنتي أوهاشي سوئي كان قويًا جدًا حتى لُقّب «سوئي الشيطان»، وصار لاحقًا الميجين التاسع. والغوتي أوهاشي سوكي التاسع كان قد صار ميجين قبل سنة واحدة فقط. إنها مباراة الميجين ضد الميجين القادم. نشر سوئي فكرة بناء دفاع متين أولًا ثم الهجوم، وهي قريبة جدًا من شوغي اليوم، ولذلك يُسمّى أبا الشوغي الحديث. كان عام 1790 هو الزمن الذي كان فيه ماتسوديرا سادانوبو، كبير وزراء الشوغون توكوغاوا إييناري، ينفّذ \"إصلاحات كانسي\". طُلب من الناس ترك الإسراف، وفي ذلك العام شُدّدت أيضًا قواعد نشر الكتب. ومع ذلك استمرت مباريات القلعة. ويُقال إن الشوغون الثامن يوشيمونه هو من حدّد يوم شوغي القلعة في 17 نوفمبر، ومنه جاء \"يوم الشوغي\" في اليابان اليوم.",
         "1": "P-7f. تفتح النقلة الأولى قطر الفيل. من هنا يبني سوئي خطة للهجوم بقطع الجانب الأيمن. وُلد سوئي عام 1756 ابنًا لسوجون، الرئيس الخامس للفرع الثاني من بيت أوهاشي. أُرسل وهو صغير ليعيش عند عائلة أخرى، لكن يُروى أنه أُعيد إلى البيت حين عُرف أنه أستاذ بالفطرة، فورث البيت.",
