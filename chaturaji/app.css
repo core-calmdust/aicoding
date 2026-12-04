@@ -1,0 +1,374 @@
+/* チャトラジ — the 2D page (chaturaji/), built on the diamond page layout. Theme: a dusk room in a haveli — deep lac-red and
+   plum, saffron and gold. The board's looks follow html[data-bd] (board.js draws them). */
+:root{
+  --bg:#150d1e; --bg2:#21142d; --panel:#291b36; --panel2:#33233f; --line:#4c3963;
+  --text:#f7f0e6; --muted:#d7c8e2; --dim:#a591b8;
+  --accent:#f1c879; --accent2:#c9a6ff; --good:#86dcae; --red:#ff8072;
+  --wood1:#8a5532; --wood2:#5a321a; --wood3:#3a1e0e; --grain:rgba(255,220,180,.10); --hole:#1c0e06; --rim:#c99a5a;
+  --vh:100vh; --ttop:0px; --pad:clamp(12px, 2.4vmin, 32px); --gap:clamp(18px, 2.4vw, 36px); --sidew:360px;
+  --bs:min(calc(var(--vh) - var(--pad) * 2 - var(--ttop)), calc(100vw - var(--sidew) - var(--gap) - var(--pad) * 2), 980px);
+}
+@supports (height:100lvh){:root{--vh:100lvh}}
+html.hb-on{--vh:calc(100vh - var(--hb-h))}
+@supports (height:100lvh){html.hb-on{--vh:calc(100lvh - var(--hb-h))}}
+html[data-bd=maple]{--wood1:#e2bd84;--wood2:#c0905a;--wood3:#8a5e30;--grain:rgba(120,70,20,.12);--hole:#5b3818;--rim:#f3dcae}
+html[data-bd=stone]{--wood1:#d6d1c8;--wood2:#a29c92;--wood3:#6f6a62;--grain:rgba(60,55,50,.10);--hole:#2f2b27;--rim:#efe9de}
+html[data-bd=night]{--wood1:#3a2a55;--wood2:#22173a;--wood3:#120b20;--grain:rgba(200,170,255,.07);--hole:#07040d;--rim:#e2bd6a}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:radial-gradient(1100px 700px at 30% -10%, #3b2356 0%, transparent 62%), radial-gradient(900px 600px at 110% 110%, #3a1f2a 0%, transparent 60%), var(--bg);
+  color:var(--text);font-family:'Zen Kaku Gothic New','Noto Sans Devanagari','Noto Sans Arabic',system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
+.hidden{display:none!important}
+.app{height:var(--vh);display:grid;grid-template-columns:auto var(--sidew);grid-template-areas:"board side";gap:var(--gap);justify-content:center;align-items:center;padding:calc(var(--pad) + var(--ttop)) var(--pad) var(--pad)}
+/* ---------------------------------------------------------------- board */
+.board-area{grid-area:board;display:flex;justify-content:center;align-items:center}
+.frame{position:relative;width:var(--bs);height:var(--bs)}
+.board{position:absolute;inset:0;touch-action:none;user-select:none;-webkit-user-select:none}
+.board svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.board .hole{cursor:pointer}
+.board .peg{cursor:pointer}
+.board .peg.sel .mb{filter:drop-shadow(0 0 10px var(--accent)) brightness(1.12)}
+.board .dst{pointer-events:none}
+.board .dst circle{fill:rgba(241,200,121,.18);stroke:var(--accent);stroke-width:6;opacity:.95;animation:dstp 1.1s ease-in-out infinite}
+@keyframes dstp{50%{opacity:.45}}
+.board .goal{fill:none;stroke:var(--accent);stroke-width:5;stroke-dasharray:11 8;opacity:.9}
+.board .hintm{fill:rgba(127,224,255,.15);stroke:#7fe0ff;stroke-width:7;animation:dstp .8s ease-in-out infinite}
+.board .lastm{fill:none;stroke:rgba(255,255,255,.35);stroke-width:4}
+.toast{position:absolute;left:50%;bottom:6%;transform:translate(-50%,8px);background:rgba(20,10,30,.92);border:1px solid var(--line);color:var(--text);padding:9px 16px;border-radius:99px;font-size:14px;font-weight:700;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:10}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+/* ---------------------------------------------------------------- side */
+.side{grid-area:side;width:var(--sidew);height:var(--bs);position:relative;container-type:inline-size;min-height:0}
+.side-in{display:flex;flex-direction:column;gap:12px;height:100%;min-height:0;overflow-y:auto;scrollbar-width:thin}
+.side > .brand{position:absolute;left:0;right:0;bottom:calc(100% + 12px)}
+.brand{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.brand-l{display:flex;flex-direction:column;min-width:0}
+.brand a.series{font-size:12px;letter-spacing:.3em;color:var(--accent);opacity:.85;margin:0 0 3px 2px;text-decoration:none;white-space:nowrap}
+.brand h1{font-family:'Shippori Mincho B1',serif;font-weight:800;font-size:clamp(16px, 6.4cqw, 26px);letter-spacing:.06em;white-space:nowrap;overflow:hidden}
+.brand h1 small{font-family:'Cormorant Garamond',serif;font-size:14px;letter-spacing:.12em;color:var(--accent2);margin-left:8px;font-weight:600}
+.brand-r{display:flex;align-items:center;gap:8px;flex:none}
+.snd{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--muted)}
+.snd svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.st-goal,.st-msg{display:none!important}   /* (the status card: board name, pegs left, moves only — user 2026-11-11) */
+.snd .off-x{display:none}.snd.off .off-x{display:inline}.snd.off .on-w{display:none}
+#langSel{height:34px;border-radius:17px;border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:0 10px}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:14px;flex:none}
+.status-card .st-top{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted)}
+.st-board{font-weight:700;color:var(--text)}
+.st-mode{color:var(--accent2)}
+.st-main{display:flex;align-items:baseline;gap:8px;margin:6px 0 2px}
+.st-main b{font-family:'Cormorant Garamond',serif;font-size:58px;line-height:1;color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums}
+.st-unit{font-size:15px;color:var(--muted)}
+.st-moves{margin-inline-start:auto;font-size:13px;color:var(--dim)}
+.st-goal{font-size:13.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.st-goal i{width:14px;height:14px;border-radius:50%;border:2px dashed var(--accent);flex:none}
+.st-msg{font-size:13.5px;margin-top:6px;min-height:1.4em;color:var(--text)}
+.st-msg .ok{color:var(--good)}.st-msg .ng{color:var(--red)}
+.controls{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.btn{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:12px;background:rgba(0,0,0,.18);border:1px solid var(--line);font-size:12px;color:var(--muted);white-space:nowrap;transition:border-color .15s,color .15s}
+.btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.btn:hover:not(:disabled){border-color:var(--accent);color:var(--text)}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.on{color:var(--accent);border-color:var(--accent)}
+.puzzle-card{display:none}
+body.in-puzzle .puzzle-card{display:block}
+body.in-puzzle .daily-card,body.in-puzzle .rec-card{display:none}
+.puzzle-card .lh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--accent2)}
+.puzzle-card .lt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pz-quit{flex:none;display:flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--muted)}
+.pz-quit svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pz-quit:hover{color:var(--text);border-color:var(--accent)}
+.puzzle-card h3{font-family:'Shippori Mincho B1',serif;font-size:20px;margin:10px 0 6px;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px}
+.puzzle-card h3 small{font-family:inherit;font-size:12px;color:var(--accent);font-weight:700}
+.puzzle-card h3 small:empty{display:none}
+.pz-stars{margin-left:auto;font-size:13px;color:var(--accent);letter-spacing:2px}
+.pz-status{font-size:13.5px;color:var(--muted);line-height:1.6;min-height:3.2em}
+.pz-status .ok{color:var(--good);font-weight:700}.pz-status .ng{color:var(--red);font-weight:700}
+/* (the same buttons as 詰将棋: four icon buttons with a caption, then a wide 「次の問題 ›」) */
+.pz-actions{display:flex;gap:6px;margin-top:12px}
+.pz-actions button{border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.18);color:var(--muted)}
+.pz-actions button.ic{flex:0 0 50px;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0}
+.pz-actions button.ic svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pz-actions button.ic span{font-size:12px;font-weight:700;line-height:1;max-width:64px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pz-actions button.nx{flex:1;min-width:0;height:52px;display:flex;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:700;padding:0 8px;white-space:nowrap}
+.pz-actions button.nx svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.pz-actions button.nx span{overflow:hidden;text-overflow:ellipsis}
+.pz-actions button:hover:not(:disabled){border-color:var(--accent);color:var(--text)}
+.pz-actions button.go{background:var(--rt-go-bg,linear-gradient(180deg,#f1efe9,#9c988f));color:var(--rt-go-ink,#121212);border-color:transparent}
+.pz-actions button:disabled{opacity:.35;cursor:default}
+/* the title: back to this game's top (as chess / shogi) */
+.brand h1.to-board{cursor:pointer;transition:opacity .15s;-webkit-tap-highlight-color:transparent}
+.brand h1.to-board:hover{opacity:.78}
+.brand h1.to-board:focus-visible{outline:1px solid currentColor;outline-offset:4px;border-radius:4px}
+.daily-card{display:flex;align-items:center;gap:10px}
+.daily-easy{flex:none;height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);font-size:12.5px;font-weight:800;letter-spacing:.08em;color:var(--accent2)}
+.daily-easy:hover{border-color:var(--accent);color:var(--text)}
+.daily-easy.ok::after{content:' ✓';color:var(--good)}
+.daily-go{flex:1;min-width:0;display:flex;align-items:center;gap:12px;width:100%;text-align:start}
+.dg-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(180deg,#f3cf86,#cf9c4c);color:#3a2208;font-size:20px;flex:none}
+.dg-tx{display:flex;flex-direction:column;min-width:0;flex:1}
+.dg-tx b{font-size:15px}.dg-tx small{font-size:12.5px;color:var(--dim)}
+.dg-st{font-size:13px;color:var(--good);font-weight:700}
+.rec-h{font-size:13px;color:var(--muted);margin-bottom:8px}
+.rec-list{display:grid;gap:6px}
+.rec-row{display:flex;align-items:center;gap:10px;font-size:13.5px}
+.rec-row .nm{flex:1;min-width:0}
+.rec-row .bv{font-family:'Cormorant Garamond',serif;font-size:20px;color:var(--accent);min-width:2ch;text-align:end}
+.rec-row .pf{font-size:12px;color:var(--good);border:1px solid rgba(134,220,174,.5);border-radius:99px;padding:1px 7px}
+.rec-row svg{width:30px;height:30px;flex:none}
+/* ---------------------------------------------------------------- dialogs */
+.overlay{position:fixed;inset:0;height:100dvh;z-index:70;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,4,16,.62);backdrop-filter:blur(5px);opacity:0;pointer-events:none;transition:opacity .2s}
+.overlay.show{opacity:1;pointer-events:auto}
+.modal{width:min(560px,100%);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(180deg,#2e1f40,#1a1026);border:1px solid var(--line);border-radius:20px;padding:22px;transform:translateY(10px);transition:transform .2s}
+.overlay.show .modal{transform:none}
+.modal h2{font-family:'Shippori Mincho B1',serif;font-size:21px;letter-spacing:.1em;margin-bottom:16px}
+.field{margin-bottom:16px}
+.field > label{display:block;font-size:13px;color:var(--muted);margin-bottom:8px}
+.note{font-size:12.5px;color:var(--dim);margin-top:6px;line-height:1.5}
+.seg{display:flex;gap:6px;background:rgba(0,0,0,.2);border:1px solid var(--line);border-radius:12px;padding:4px}
+.seg button{flex:1;height:38px;border-radius:9px;font-size:13.5px;color:var(--muted);white-space:nowrap}
+.seg button.sel{background:linear-gradient(180deg,#f3cf86,#cf9c4c);color:#2a1806;font-weight:700}
+.ng-modal{width:min(980px,100%)}
+.ng-cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.ng-prev{aspect-ratio:1;max-width:300px;margin:0 auto;position:relative}
+.ng-prev svg{width:100%;height:100%}
+.ngt-gcards{display:grid;grid-template-columns:repeat(var(--ngt-cols,5),minmax(0,1fr));gap:10px}
+.ngt-gcard{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 8px;border-radius:14px;border:2px solid var(--line);background:rgba(0,0,0,.16);text-align:center}
+.ngt-gcard.sel{border-color:var(--accent);background:rgba(241,200,121,.1)}
+.ngt-gcard .gart{width:84px;height:84px}
+.ngt-gcard .gart svg{width:100%;height:100%}
+.ngt-gcard b{font-size:14px}
+.ngt-gcard p{font-size:12px;color:var(--dim);line-height:1.4}
+.dz-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.dz-row button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border-radius:12px;border:2px solid var(--line);background:rgba(0,0,0,.16);font-size:12.5px;color:var(--muted)}
+.dz-row button.sel{border-color:var(--accent);color:var(--text)}
+.dz-row button svg{width:64px;height:64px}
+.modal-actions{display:flex;gap:10px;margin-top:20px}
+.mbtn{flex:1;height:48px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.18);font-size:15px;font-weight:700;color:var(--muted);white-space:nowrap}
+.mbtn.go{background:var(--rt-go-bg,linear-gradient(180deg,#f1efe9,#9c988f));color:var(--rt-go-ink,#121212);border:0}
+.mbtn.ghost{background:none}
+.mbtn.sm{flex:none;height:36px;padding:0 14px;font-size:13px}
+.res-modal{text-align:center;width:min(460px,100%)}
+.res-badge{font-size:46px;line-height:1;margin-bottom:6px}
+.res-modal h2{margin-bottom:8px}
+.res-modal p{color:var(--muted);font-size:14.5px;line-height:1.6}
+/* (one fixed box for rules and puzzles, on every screen: the same size whatever the page shows — user 2026-11-11) */
+#puzzleOverlay .modal.pz-modal{width:min(1000px,100%)!important;height:min(880px,calc(100dvh - 32px))!important;max-height:calc(100dvh - 32px)!important;margin:0!important}
+.pz-modal,.rules-modal{padding:22px 22px 16px;overflow:hidden;display:flex;flex-direction:column}
+.overlay.instant,.overlay.instant .modal{transition:none!important}
+.ls-tabs{flex:none;margin-bottom:12px}
+.pz-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.pz-head h2{margin:0}
+.xbtn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);color:var(--muted)}
+.pz-view{flex:1;min-height:0;display:flex;flex-direction:column}
+.pz-view[hidden]{display:none!important}   /* (the rule tour's own CSS .modal:has(.rt) > :has(.rt){display:flex} beat it: the rules showed through the puzzles) */
+#puzzleOverlay .modal > .pz-view{flex:1 1 auto!important;min-height:0!important}   /* (the rule tour's .modal:has(.rt) > :not(:has(.rt)){flex:none} once the rules had been opened: the puzzle list could not scroll, the close button fell off the bottom) */
+#pzLevels{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#pzGridView #pzGrid{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.pz-view .modal-actions{flex:none;margin-top:auto;padding-top:12px}
+.pz-view .modal-actions .mbtn{flex:1}
+#rulesView #rulesBody{flex:1;min-height:0}
+/* the stage grid: square tiles, the board drawn inside (as the other games) */
+#pzGrid .pb-tile{aspect-ratio:1;padding:0;overflow:hidden;justify-content:flex-end;gap:0;position:relative}
+#pzGrid .pb-tile .th{position:absolute;inset:5px 5px 17px;display:grid;place-items:center;opacity:.92}
+#pzGrid .pb-tile .th svg{width:100%;height:100%}
+#pzGrid .pb-tile .n{position:absolute;top:3px;left:4px;z-index:1;font-size:12px;padding:0 4px;border-radius:5px;background:rgba(20,8,30,.8);color:#fff;line-height:1.45}
+#pzGrid .pb-tile .s, #pzGrid .pb-tile .nx{position:relative;z-index:1;height:16px;display:flex;align-items:center}
+#pzGrid .pb-tile.done .th{opacity:1}
+#pzGrid .pb-tile.lk .th{filter:grayscale(1) brightness(.6)}
+.pb-tile .th svg{width:100%;height:100%}
+.pbh-bd svg{width:100%;height:100%}
+/* ---------------------------------------------------------------- phones: one column, the menu under the title, the board full width */
+@media (max-width: 860px), (pointer: coarse) and (orientation: portrait){
+  html,body{overflow:auto;height:auto}
+  :root{--sidew:100%;--bs:min(calc(100vw - 10px), calc(var(--vh) - 210px), 680px)}
+  .app{display:flex;flex-direction:column;align-items:center;height:auto;min-height:var(--vh);padding:calc(10px + var(--sat,env(safe-area-inset-top))) 8px calc(16px + env(safe-area-inset-bottom));gap:10px}
+  .board-area{order:2}
+  .side{order:1;display:contents}
+  .side > .brand{position:static;width:100%;order:0;padding:0 4px}
+  .side-in{display:contents}
+  .controls{order:1;width:100%}
+  .status-card{order:3;width:100%}
+  .puzzle-card{order:3;width:100%}
+  .daily-card,.rec-card{order:4;width:100%}
+  .btn{font-size:12px;padding:8px 2px}
+  .ng-cols{grid-template-columns:1fr}
+  .ngt-gcards{--ngt-cols:3!important}
+  .ngt-gcard .gart{width:64px;height:64px}
+  .dz-row{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .dz-row button svg{width:48px;height:48px}
+  .st-main b{font-size:46px}
+}
+html[lang=ar] body{direction:rtl}
+.ngt-gcard .gart{width:min(120px,100%)!important;height:auto!important;aspect-ratio:1;margin:0 auto}
+.ngt-gcard{align-items:center!important;text-align:center!important}
+.ngt-gcard b,.ngt-gcard p{text-align:center!important}
+.dz-row .sw{width:84px;height:84px}.dz-row .sw svg{width:100%;height:100%}
+@media (max-width: 860px), (pointer: coarse) and (orientation: portrait){.dz-row .sw{width:60px;height:60px}}
+/* the new-game dialog's ゲーム tab: big board cards, as the other games (shared/nglux.js look) */
+#newOverlay #ngBoards{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#newOverlay #ngBoards .ngt-gcard{padding:12px 12px 14px;gap:6px}
+#newOverlay #ngBoards .ngt-gcard .gart{min-height:150px!important;padding:6px 0!important}
+#newOverlay #ngBoards .ngt-gcard .gart svg{width:150px!important;height:150px!important;max-width:100%!important;max-height:none!important}
+#newOverlay #ngBoards .ngt-gcard b{font-size:16px}
+@media (max-width: 600px){ #newOverlay #ngBoards{grid-template-columns:repeat(2,minmax(0,1fr))} #newOverlay #ngBoards .ngt-gcard .gart{min-height:110px} #newOverlay #ngBoards .ngt-gcard .gart svg{width:110px!important;height:110px!important} }
+/* ================================================================ チャトラジ */
+:root{--bg:#1c0f1a;--bg2:#2a1424;--panel:#2e1627;--panel2:#3a1d31;--line:#5e3350;--text:#f8efe2;--muted:#e3cfd8;--dim:#b598aa;--accent:#f2b84b;--accent2:#ffb38a}
+body{background:radial-gradient(1100px 700px at 28% -10%, #5a1f3c 0%, transparent 62%), radial-gradient(900px 600px at 110% 110%, #3d1d0c 0%, transparent 60%), var(--bg)}
+.modal{background:linear-gradient(180deg,#3a1a30,#1f0e1b)}
+.overlay{background:rgba(18,6,14,.62)}
+.controls{grid-template-columns:repeat(7,minmax(0,1fr))}
+/* players: one compact row per seat (colour disc, name, distance left, the turn marker) */
+.pl-card{padding:10px 12px}
+.pl-row{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:11px;font-size:14px;border:1px solid transparent;transition:background .2s,border-color .2s}
+.pl-row + .pl-row{margin-top:4px}
+.pl-row.on{background:rgba(242,200,107,.10);border-color:rgba(242,200,107,.45)}
+.pl-row .dk{width:20px;height:20px;border-radius:50%;flex:none;box-shadow:inset -3px -4px 6px rgba(0,0,0,.35),inset 3px 3px 5px rgba(255,255,255,.35),0 1px 3px rgba(0,0,0,.5)}
+.pl-row .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.pl-row .nm small{font-weight:500;color:var(--dim);margin-inline-start:6px;font-size:12.5px}
+.pl-row .lf{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pl-row .tm{width:8px;height:8px;border-radius:50%;background:var(--accent);opacity:0;flex:none}
+.pl-row.on .tm{opacity:1;animation:dstp 1.1s ease-in-out infinite}
+.pl-row .rk{font-size:12px;font-weight:800;color:var(--accent);min-width:2.2em;text-align:end}
+.st-line{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted);margin-top:8px;padding:0 4px}
+.st-line b{color:var(--text)}
+.st-msg2{font-size:14.5px;color:var(--text);min-height:1.5em;padding:6px 4px 0;font-weight:700}
+.rt-card{display:none;font-size:13.5px;color:var(--muted)}
+body.rated .rt-card{display:block}
+.rt-card b{font-family:'Cormorant Garamond',serif;font-size:30px;color:var(--accent)}
+/* board */
+.board .cell{cursor:pointer}
+.board .mb{transition:filter .15s}
+.board .pc.sel .mb{filter:drop-shadow(0 0 9px var(--accent)) brightness(1.15)}
+.board .pc.can .ring{opacity:.9}
+.board .ring{fill:none;stroke:var(--accent);stroke-width:2.6;opacity:0;pointer-events:none}
+.board .pc.can.mine .ring{animation:dstp 1.4s ease-in-out infinite}
+.board .dst circle{fill:rgba(242,200,107,.22);stroke:var(--accent);stroke-width:2.6}
+.board .hintp .ring{stroke:#7fe0ff!important;stroke-width:4!important;opacity:1!important;animation:dstp .8s ease-in-out infinite}
+.board .hinth{fill:rgba(127,224,255,.18);stroke:#7fe0ff;stroke-width:3.2;animation:dstp .8s ease-in-out infinite;pointer-events:none}
+.board .lastp{fill:none;stroke:rgba(255,255,255,.55);stroke-width:1.6;stroke-dasharray:3 3;pointer-events:none}
+.board .tgt{fill:none;stroke:var(--accent);stroke-width:2.4;stroke-dasharray:4 3;pointer-events:none}
+.board .star{fill:var(--accent);pointer-events:none}
+/* the ゲーム tab: four rule cards */
+#newOverlay #ngRules{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#newOverlay #ngRules .ngt-gcard .gart svg{width:130px!important;height:130px!important;max-width:100%!important}
+@media (max-width: 600px){ #newOverlay #ngRules{grid-template-columns:repeat(2,minmax(0,1fr))} #newOverlay #ngRules .ngt-gcard .gart svg{width:96px!important;height:96px!important} }
+.seg button:disabled{opacity:.3;cursor:default}
+.lvrow{display:flex;align-items:center;gap:12px}
+.lvrow input{flex:1;accent-color:var(--accent)}
+.lvrow b{min-width:7.5em;font-family:'Shippori Mincho B1',serif;font-size:16px;color:var(--accent);white-space:nowrap}
+.sw-row{display:flex;gap:8px;flex-wrap:wrap}
+.sw-row button{width:40px;height:40px;border-radius:50%;border:2px solid transparent;display:grid;place-items:center}
+.sw-row button.sel{border-color:var(--accent)}
+.sw-row button i{width:28px;height:28px;border-radius:50%;box-shadow:inset -4px -5px 8px rgba(0,0,0,.35),inset 3px 3px 6px rgba(255,255,255,.4)}
+.sw-row button:disabled{opacity:.25}
+.chk{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted);cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--accent)}
+.res-ranks{margin:12px auto 0;display:grid;gap:6px;max-width:300px;text-align:start}
+.res-ranks div{display:flex;align-items:center;gap:10px;font-size:14.5px;padding:5px 10px;border-radius:10px;background:rgba(255,255,255,.04)}
+.res-ranks div.me{background:rgba(242,200,107,.13);font-weight:700}
+.res-ranks i{width:16px;height:16px;border-radius:50%;flex:none}
+.res-ranks b{color:var(--accent);min-width:2.4em}
+.confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+.confetti i{position:absolute;top:-10px;width:8px;height:12px;border-radius:2px;animation:cf 1.6s ease-in forwards}
+@keyframes cf{to{transform:translateY(110vh) rotate(720deg);opacity:.2}}
+@media (max-width: 860px), (pointer: coarse) and (orientation: portrait){
+  .board-area{order:3}
+  .pl-card{order:2;width:100%}
+  .rt-card{order:4;width:100%}
+  .st-card{order:4;width:100%}
+  .puzzle-card{order:4}
+  .rec-card{order:5}
+  :root{--bs:min(calc(100vw - 10px), calc(var(--vh) - 250px), 680px)}
+}
+@media (max-width: 860px), (pointer: coarse) and (orientation: portrait){ .brand h1 small{display:none} }
+#newOverlay .ngt-gcard b{white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+@media (max-width: 380px){ .brand h1{font-size:21px!important;letter-spacing:.02em} }
+body.in-puzzle .pl-card{display:none}
+.pl-card.many{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.pl-card.many .pl-row + .pl-row{margin-top:0}
+@media (max-width: 860px), (pointer: coarse) and (orientation: portrait){ .pl-card.many{grid-template-columns:repeat(3,minmax(0,1fr))} .pl-card.many .pl-row{padding:5px 6px;gap:6px;font-size:12.5px} .pl-card.many .lf{font-size:12px} .pl-card.many .nm small{display:none} }
+/* lessons (2026-11-30) */
+#lessonCard{display:none}
+body.in-lesson #puzzleCard{display:none!important}
+body.in-lesson #lessonCard{display:block}
+.ls-dots{margin-left:auto;display:flex;gap:4px;align-items:center}
+.ls-dots i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--line);display:block}
+.ls-dots i.on{border-color:var(--accent)}
+.ls-dots i.ok{background:var(--good);border-color:var(--good)}.ls-dots i.ng{background:var(--red);border-color:var(--red)}
+.ls-text{min-height:5.2em}
+.ls-text b{color:var(--text)}
+.ls-path{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;opacity:.9;pointer-events:none}
+.ls-path.ok,.ls-end.ok{stroke:#4fd18b}.ls-path.ng,.ls-end.ng{stroke:#ff6b5e}
+.ls-end{fill:none;stroke-width:4;pointer-events:none}
+.ls-from{pointer-events:none}.ls-from.ok{fill:#4fd18b}.ls-from.ng{fill:#ff6b5e}
+.ls-ring{fill:none;stroke:#7fe0ff;stroke-width:3.5;stroke-dasharray:6 4;pointer-events:none;animation:lsring 1.4s linear infinite}
+@keyframes lsring{to{stroke-dashoffset:-20}}
+.ls-h{margin:0 0 4px}.ls-lead{color:var(--muted);font-size:13.5px;margin:0 0 10px;line-height:1.6}
+.ls-course{margin:14px 0 8px;font-size:13px;letter-spacing:.08em;color:var(--accent2)}
+#lsListView{overflow:auto}
+.ls-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}
+.ls-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.18);color:var(--text);text-align:start;min-width:0}
+.ls-item:hover{border-color:var(--accent)}
+.ls-item .no{flex:none;width:24px;font-weight:800;color:var(--accent)}
+.ls-item .th{flex:none;width:58px;height:58px}.ls-item .th svg{width:100%;height:100%}
+.ls-item .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.ls-item .tx b{font-size:14px}.ls-item .tx small{font-size:12px;color:var(--muted)}
+.ls-item .st{flex:none;font-size:12px;font-weight:700;color:var(--muted)}.ls-item .st.ok{color:var(--good)}
+
+/* ================================================================ チャトラジ: board, tray, players */
+.board .pc{cursor:pointer}
+.board .pc .ring{fill:none;stroke:var(--accent);stroke-width:5;opacity:0;pointer-events:none}
+.board .pc.can .ring{opacity:.85;animation:dstp 1.4s ease-in-out infinite}
+.board .pc.sel .ring{opacity:1;stroke-width:7;animation:none}
+.board .pc.sel .mb{filter:drop-shadow(0 0 12px var(--accent)) brightness(1.12)}
+.board .dst circle{fill:rgba(242,184,75,.85);stroke:#5a2a08;stroke-width:3;animation:none}
+.board .dst.cap circle{fill:rgba(242,184,75,.16);stroke:var(--accent);stroke-width:7;animation:dstp 1.1s ease-in-out infinite}
+.board .lastm{fill:rgba(255,236,170,.16);stroke:rgba(255,236,170,.6);stroke-width:3}
+.board .hinth{stroke-width:7}
+.board .hintp .ring{stroke:#7fe0ff!important;stroke-width:8!important}
+.board .tray-bg{fill:rgba(20,8,16,.38);stroke:rgba(255,230,180,.25);stroke-width:2}
+.board .dieg.used{opacity:.4}
+.board .dieg.lost{opacity:.3}
+.board .kinds.used{opacity:.35}
+.board .lostx{font-size:30px;font-weight:800;fill:#ff8a7a;text-anchor:middle;paint-order:stroke;stroke:#1c0f1a;stroke-width:6px;pointer-events:none}
+.board .tbtn{cursor:pointer}
+.board .tbtn circle{fill:url(#none);fill:#f2b84b;stroke:#fff3d0;stroke-width:4;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))}
+.board .tbtn path{fill:none;stroke:#3a1a08;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+.board .tbtn.roll circle{animation:trp 1.3s ease-in-out infinite}
+.board .tbtn.end circle{fill:#e9dccb}
+.board .tbtn:hover circle{fill:#ffd27a}
+@keyframes trp{50%{stroke:#f2b84b;stroke-width:9}}
+.board .ls-path{stroke-width:9}
+.board .ls-ring{stroke-width:7}
+.promo-box{position:absolute;z-index:12;width:220px;padding:10px;border-radius:14px;background:rgba(30,12,24,.96);border:1px solid var(--accent);box-shadow:0 12px 30px rgba(0,0,0,.5);display:none}
+.promo-box.on{display:block}
+.promo-box p{font-size:13px;color:var(--muted);margin-bottom:8px;text-align:center}
+.promo-box div{display:flex;gap:6px}
+.promo-box button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:10px;border:1px solid var(--line);font-size:12px;color:var(--text)}
+.promo-box button:hover{border-color:var(--accent)}
+.promo-box svg{width:46px;height:46px}
+.pl-row .pst{display:block;font-size:12px;font-weight:600;color:var(--dim);margin-top:1px}
+.pl-row .pst.out{color:#ff8a7a}.pl-row .pst.cmd{color:var(--accent2)}
+.pl-row.dead .dk{filter:grayscale(.7) brightness(.6)}
+.pl-row .tmk{width:6px;height:20px;border-radius:3px;flex:none}
+.pl-row .tmk.t0{background:linear-gradient(#2a2623 50%,#e0ac22 50%)}
+.pl-row .tmk.t1{background:linear-gradient(#2f7a43 50%,#c0301f 50%)}
+.sw-row button{width:auto;height:auto;border-radius:12px;padding:6px 10px;gap:6px;display:flex;align-items:center;border:2px solid var(--line)}
+.sw-row button span{font-size:13px;color:var(--muted)}
+.sw-row button i{width:22px;height:22px}
+.res-ranks div span{margin-inline-start:auto;color:var(--muted);font-size:13px}
+.res-ranks div b{min-width:1.6em}
+#newOverlay #ngRules .ngt-gcard .gart svg{width:120px!important;height:120px!important}
+.seg button{white-space:normal;line-height:1.2;min-height:38px;height:auto;padding:4px 6px}
+body.in-puzzle .st-card{display:none}
+/* (2026-12-04) PZBook の小さい文字をこのページでは12px以上に（quality.md 観点6：12px 未満の文字0） */
+.pb-st,.pb-tx small,.pb-prog,.pb-full,.pb-ring small,.pb-hs > small,.pb-sp,.pb-lk,.pb-tile .nx,.pb-sv-tx,.pbh-hero .pb-ring small,.pbh-hero .pb-cont small,.pbh-tabs button .ct,.pbh-prog,.pbh-chip{font-size:12px!important}
+@media (max-width: 640px){ .pbh-tabs button{font-size:12px!important} }
+/* (2026-12-04) スマホ：メニュー7つを4列に並べ、文字を12px以上に（縮めて詰めない）。長いレッスン名・パズル名は折り返す */
+@media (max-width: 640px){
+  .card.controls{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .card.controls .btn{min-width:0;width:auto}
+  .card.controls .btn span{font-size:12px!important;white-space:nowrap;letter-spacing:0}
+}
+#lsStep,#pzStep{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+.rt-steps button{font-size:12px!important}   /* (ルールツアーの段の番号：スマホでも12px) */
