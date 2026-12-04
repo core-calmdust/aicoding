@@ -75,6 +75,8 @@
       name: N('ヒット＆ブロー', 'Hit & Blow', '猜数字·猜颜色', '히트 앤 블로', 'Hit & Blow', 'Hit & Blow', 'Hit & Blow', 'Hit & Blow', 'हिट एंड ब्लो', 'هِت آند بلو', 'Быки и коровы', '猜數字·猜顏色', 'Hit & Blow', 'Hit & Blow') },
     { id: 'hitofude', cat: 'puzzle', store: ['aicoding-hitofude'], href: 'hitofude/', color: '#45b83f', released: '2026-12-01', official: '2026-12-03', tags: ['daily', 'puzzles', 'variants', 'netrank', 'mobile'], total: { pz: 1680 },   /* (2026-12-01: 一筆書きパズル。大百科のパズル枠に単独で置く新作、2D専用（3Dビューは飾りの盤）。claude/hitofude-spec.md) */
       name: N('ひとふでライン', 'One Stroke Line', '一笔画连线', '한붓그리기 라인', 'Línea de un trazo', 'Ligne d’un seul trait', 'Linha de um traço', 'Linie in einem Zug', 'एक लकीर', 'بخطٍّ واحد', 'Линия одним росчерком', '一筆畫連線', 'Garis Satu Goresan', 'Tek Çizgi') },
+    { id: 'mines', cat: 'puzzle', store: ['aicoding-mines'], href: 'mines/', color: '#7a9a5a', alpha: true, released: '2026-12-04', tags: ['daily', 'puzzles', 'lessons', 'netrank', 'mobile'], total: { pz: 600, ls: 8 },   /* (2026-12-04: 推理だけで解けるマインスイーパ型パズル。パズル枠に単独で置く2D専用の新作。claude/mines-spec.md) */
+      name: N('キノコスイーパー', 'Mushroom Sweeper', '蘑菇扫雷', '버섯 지뢰찾기', 'Buscasetas', 'Démineur des bois', 'Caça-Cogumelos', 'Pilzsucher', 'मशरूम स्वीपर', 'كاسحة الفطر', 'Грибной сапёр', '蘑菇踩地雷', 'Penyapu Jamur', 'Mantar Tarlası') },
     { id: 'cube4', cat: 'puzzle', store: ['aicoding-cube4'], href: 'atlas/#games/cube4', only3d: true, color: '#6a2c91', alpha: true, released: '2026-11-30', tags: ['classic', 'ai', 'rated', 'daily', 'lessons', 'puzzles', 'mobile'], total: { pz: 180, ls: 8 },   /* (3D専用 2026-11-30: 4×4×4 の立体四目並べ。「Qubic」は商標なので一般名) */
       name: N('立体四目並べ', '3D Four in a Row', '立体四子棋', '입체 사목', 'Cuatro en línea 3D', 'Quatre en ligne 3D', 'Quatro em linha 3D', 'Vier in einer Reihe 3D', '3D चार की कतार', 'أربعة في صف ثلاثية الأبعاد', 'Четыре в ряд 3D', '立體四子棋', 'Empat Berjajar 3D', '3B Dörtlü Dizi') },
     { id: 'hashi', cat: 'puzzle', store: ['aicoding-hashi'], href: 'hashi/', color: '#2b97a0', alpha: true, released: '2026-12-04', tags: ['daily', 'puzzles', 'variants', 'netrank', 'mobile'], total: { pz: 1200 },   /* (2026-12-04: 島と島を橋でつなぐ論理パズル。大百科のパズル枠に単独で置く新作、2D専用。claude/hashi-spec.md) */
@@ -278,6 +280,8 @@
       return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 360, dl: daily('aicoding-nobiru-daily'), ru: rules('nobiru') }; },
     hashi: () => { const D = J('aicoding-hashi') || {}, v = Object.values(D.st || {}).concat(Object.values(D.vst || {}));   // st: 'L-S' → { s, t } (20 × 50), vst: 変わり種 '<rule>-<n>' (5 × 40)
       return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 1200, dl: daily('aicoding-hashi-daily'), ru: rules('hashi') }; },
+    mines: () => { const D = J('aicoding-mines') || {}, v = Object.values(D.st || {});   // st: '章-面' → { s: stars 1-3, t: best ms } (20 × 30); les: lessons done; daily: aicoding-mines-daily
+      return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 600, ls: Object.keys(D.les || {}).length, dl: daily('aicoding-mines-daily'), ru: rules('mines') }; },
     hitblow: () => { const d = J('aicoding-hitblow-pz3d') || {}; let pz = 0, st = 0; for (const k in d) if (k[0] !== '_' && d[k] && typeof d[k] === 'object') for (const i in d[k]) { const v = +d[k][i] || 0; if (v > 0) { pz++; st += v; } }   // (問題集 10 sets × 50, 2026-11-18)
       return { pz, st, pzMax: 500, dl: daily('aicoding-hitblow-daily'), rt: rated('atlas-rated-hitblow'), ru: rules('hitblow') }; },
     // (2026-11-17 ユーザー：ルールを読んでも学んだ実績が出ない) the 3D-only games had no reader at all: their rules course was never counted
@@ -616,6 +620,7 @@
     const nb = J('aicoding-nobiru'); if (nb && typeof nb === 'object' && nb.name !== n12) { nb.name = n12; lsSet('aicoding-nobiru', JSON.stringify(nb)); }
     const hs = J('aicoding-hashi'); if (hs && typeof hs === 'object' && hs.name !== n12) { hs.name = n12; lsSet('aicoding-hashi', JSON.stringify(hs)); }
     const hf = J('aicoding-hitofude'); if (hf && typeof hf === 'object' && hf.name !== n12) { hf.name = n12; lsSet('aicoding-hitofude', JSON.stringify(hf)); }
+    const mw = J('aicoding-mines'); if (mw && typeof mw === 'object' && mw.name !== n12) { mw.name = n12; lsSet('aicoding-mines', JSON.stringify(mw)); }
   }
   // on a game page: take the portal name now; when the player renames themselves in this game, keep it for the portal too
   (function () {
