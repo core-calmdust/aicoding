@@ -1,7 +1,7 @@
 /* 花札（こいこい）UI strings, 14 languages */
 const I18N = {
 ja: {
-  'meta.title': '花札（こいこい） | 世界のボドゲ大百科', series: '世界のボドゲ大百科', title: '花札', sub: 'こいこい',
+  'meta.title': '花札 | 世界のボドゲ大百科', series: '世界のボドゲ大百科', title: '花札', sub: 'こいこい',
   'btn.new': '対局', 'btn.new.t': '新しい対局', 'btn.resign': '投了', 'btn.hint': 'ヒント', 'btn.hint.t': 'おすすめの手を見る', 'btn.rules': 'ルール', 'btn.rules.t': 'ルールを見る', 'btn.lesson': 'レッスン', 'btn.lesson.t': 'レッスンを開く',
   you: 'あなた', cpu: 'AI', oya: '親', ko: '子', month: '{n}月目', monthOf: '{n} / {m} 月', score: '得点', deck: '山札', field: '場', hand: '手札',
   'k.hikari': '光', 'k.tane': 'タネ', 'k.tan': '短冊', 'k.kasu': 'カス',
@@ -32,7 +32,7 @@ ja: {
   'credit.art': '札の絵：Louie Mantia、すけじょ（Wikimedia Commons「Hanafuda_*_Alt.svg」、CC BY-SA 4.0）をもとに描き直し。札の絵は CC BY-SA 4.0 です。',
 },
 en: {
-  'meta.title': 'Hanafuda (Koi-Koi) | World Board Game Atlas', series: 'World Board Game Atlas', title: 'Hanafuda', sub: 'Koi-Koi',
+  'meta.title': 'Hanafuda | World Board Game Atlas', series: 'World Board Game Atlas', title: 'Hanafuda', sub: 'Koi-Koi',
   'btn.new': 'New', 'btn.new.t': 'New game', 'btn.resign': 'Resign', 'btn.hint': 'Hint', 'btn.hint.t': 'Show a suggested move', 'btn.rules': 'Rules', 'btn.rules.t': 'Show the rules', 'btn.lesson': 'Lessons', 'btn.lesson.t': 'Open the lessons',
   you: 'You', cpu: 'AI', oya: 'Dealer', ko: 'Non-dealer', month: 'Month {n}', monthOf: 'Month {n} / {m}', score: 'Score', deck: 'Deck', field: 'Field', hand: 'Hand',
   'k.hikari': 'Bright', 'k.tane': 'Animal', 'k.tan': 'Ribbon', 'k.kasu': 'Chaff',

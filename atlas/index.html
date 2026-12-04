@@ -149,15 +149,15 @@ if (/^#[a-z]+\/[a-z0-9-]+/.test(location.hash) && !/^#museum\//.test(location.ha
 <script src="npc/roster.js?v=30"></script>
 <script src="art.js?v=26"></script>
 <script src="skins.js?v=30"></script>
-<script src="../shared/atlas-updates.js?v=80"></script>
-<script src="../shared/atlas.js?v=20261204gf4"></script>
+<script src="../shared/atlas-updates.js?v=82"></script>
+<script src="../shared/atlas.js?v=20261204nb1hf"></script>
 <script src="../shared/atlas-firebase-config.js?v=ac1"></script>
 <script src="../shared/atlas-account.js?v=20261109ac2as1mu"></script>
-<script src="i18n/v.js?v=20261204h2"></script>
+<script src="i18n/v.js?v=20261204nb1hf"></script>
 <script>/* the UI strings: only ja, en and the page language (atlas/i18n/<lang>.js, made from i18n.js by tools/i18n-split.js — 2026-11-10);
    when they were made from another version of i18n.js than FULL, the whole i18n.js loads instead. Edit i18n.js, bump FULL's ?v=, run the tool. */
 (function () {
-  var FULL = 'i18n.js?v=20261204h2', S = window.ATLAS_I18N_SPLIT, v = FULL.split('v=')[1], l = 'ja';
+  var FULL = 'i18n.js?v=20261204nb1hf', S = window.ATLAS_I18N_SPLIT, v = FULL.split('v=')[1], l = 'ja';
   try { l = localStorage.getItem('aicoding-lang') || (function (x) { return /^zh-(tw|hk|mo|hant)/i.test(x) ? 'zh-TW' : String(x).slice(0, 2); })(navigator.language || 'ja'); } catch (e) {}
   if (!S || S.v !== v) { document.write('<script src="' + FULL + '"><\/script>'); return; }
   var L = ['ja', 'en']; if (S.langs.indexOf(l) >= 0 && L.indexOf(l) < 0) L.push(l);
@@ -165,7 +165,7 @@ if (/^#[a-z]+\/[a-z0-9-]+/.test(location.hash) && !/^#museum\//.test(location.ha
   L.forEach(function (x) { document.write('<script src="i18n/' + x + '.js?v=' + v + '"><\/script>'); });
 })();
 </script>
-<script src="gamelist-i18n.js?v=20261204gf1"></script>
+<script src="gamelist-i18n.js?v=20261204nb1"></script>
 <script src="img/tex/baked.js?v=4"></script>
 <script>/* the 3D core (2026-12-01): three.js r187 (+ the r128 compatibility layer; ?three=128 loads the old version) — since 2026-12-04 the
    build of only what the site uses (vendor/three-r187-slim.min.js, made by tools/three-slim.js; ?three=full = the whole library), table3d.js, the card
@@ -204,7 +204,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   }, 60);
 };</script>
 <script src="../shared/tapword.js?v=1"></script>
-<script src="lazy.js?v=636"></script>
+<script src="lazy.js?v=638"></script>
 <script src="puzzle-lines.js?v=2"></script>
 <script src="puzzles.js?v=79"></script>
 <script>/* lessons / openings on the 3D table (lessons3d.js, 1.5 MB): only when a lesson list or a lesson opens, or in idle time once a
@@ -238,12 +238,12 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
 .rsg-ov.draw .rsg-flag{color:#b8862a!important}</style>
 <script src="../shared/resign.js?v=3"></script><script src="../shared/drawoffer.js?v=1"></script>
 <script src="../shared/tick.js?v=2"></script>
-<script src="gamelist.js?v=66"></script>
+<script src="gamelist.js?v=68"></script>
 <script>/* 博物館 (2026-12-01): museum.css / museum.js and the map (worldmap.css / .js), about 250 KB the home doesn't use — load in idle time
    after the page, or at once when the museum (or the stamp book's map) is wanted first: AtlasMuseumLoad() → Promise, AtlasMuseumLoad.ready
    once they have run ('atlas-museum'). A page opened straight on the museum (#museum, #map, #tree, #gallery …) loads them up front. */
 (function () {
-  var CSS = ['worldmap.css?v=22', 'museum.css?v=106'], JS = ['worldmap.js?v=48', 'museum.js?v=525'], p = null, now = /^#(museum|map|tree|gallery)\b/.test(location.hash);
+  var CSS = ['worldmap.css?v=22', 'museum.css?v=109'], JS = ['worldmap.js?v=48', 'museum.js?v=552'], p = null, now = /^#(museum|map|tree|gallery)\b/.test(location.hash);
   function css(h) { return new Promise(function (res) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; l.onload = l.onerror = function () { res(); }; document.body.appendChild(l); }); }
   function js(src) { return new Promise(function (res) { var s = document.createElement('script'); s.src = src; s.async = false; s.onload = s.onerror = function () { res(); }; document.body.appendChild(s); }); }
   var L = window.AtlasMuseumLoad = function () { return p || (p = Promise.all(CSS.map(css).concat(JS.map(js))).then(function () { L.ready = true; try { dispatchEvent(new Event('atlas-museum')); } catch (e) {} })); };
@@ -269,7 +269,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   mo = new MutationObserver(sync); mo.observe(document.body, { childList: true }); sync(); window.__pgState = sync; })();
 </script>
 <script src="museum/mu-games.js?v=3"></script>
-<script src="app.js?v=564"></script>
+<script src="app.js?v=567"></script>
 <script src="../shared/praline-badge.js?v=9" data-portal defer></script>
 <script>/* (2026-12-02 user: after the phone reloaded the tab — low memory — the home came up broken, 「56 GAMES」 from a day before)
    a page come back old (the browser's own copy of an earlier day) asks the server once for the page and, when its files' ?v differ

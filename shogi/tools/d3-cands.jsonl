@@ -1,0 +1,3 @@
+{"sfen":"l1s1k1snl/8n/2G1p+P1pp/4s1p2/pp6P/P4g1P1/1P1+pPbP2/2p2GSR1/L1B2K1NL b RPgn2p 75","ans":"R*5b","legal":97,"mover":6,"drop":true}
+{"sfen":"1n1g5/1r1s1G3/2plkp+B2/4b1p2/1p1p5/l1P1N1sP1/1P1PPP1n1/2G1KG2+p/1rL3SN1 b S2Pl4p 77","ans":"4b4c","legal":108,"mover":7,"drop":false}
+{"sfen":"1n1s5/7r1/2pl1+LK2/6pr1/1p1p4N/2P1N1bP1/lPSPP+lksg/6+n2/1g+b2G1+ps b 2Pg6p 151","ans":"4i3h","legal":43,"mover":7,"drop":false}

@@ -250,12 +250,20 @@ let prog = {}; try { prog = JSON.parse(localStorage.getItem(STORE) || '{}') || {
 const saveP = () => { try { localStorage.setItem(STORE, JSON.stringify(prog)); } catch (e) {} };
 let cat = 'months';
 const M = () => document.getElementById('lessonModal');
+// the rule row above the lists (こいこい・八八・花合わせ・おいちょかぶ); the added rules' lessons are in lessons-v.js
+const RULES = ['koikoi', 'hachi', 'hana', 'oicho'];
+let lrule = 'koikoi';
+function ruleRow() {
+  const cnt = r => r === 'koikoi' ? [PROBLEMS.filter(i => prog[i.id]).length, PROBLEMS.length] : [HFVLessons.passed(r), HFVLessons.count(r)];
+  return `<div class="seg hf-rtpick" role="tablist">${RULES.map(r => { const [a, b] = cnt(r); return `<button type="button" data-lrule="${r}" class="${r === lrule ? 'on' : ''}">${E(A.t('g.' + r))} <small>${a}/${b}</small></button>`; }).join('')}</div>`;
+}
 function list() {
+  if (lrule !== 'koikoi' && window.HFVLessons) { HFVLessons.list(lrule, `<h2>${E(t('h'))}</h2>` + ruleRow()); return; }
   const c = CATS.find(x => x.id === cat);
   const tabs = CATS.map(x => { const n = x.items.filter(i => prog[i.id]).length; return `<button type="button" data-cat="${x.id}" class="${x.id === cat ? 'on' : ''}">${E(t('c.' + x.id))} <small>${n}/${x.items.length}</small></button>`; }).join('');
   const n = c.items.filter(i => prog[i.id]).length;
   const all = [c.prep, ...c.items];
-  M().innerHTML = `<h2>${E(t('h'))}</h2><p class="muted">${E(t('lead'))}</p><div class="ng-tabs">${tabs}</div>
+  M().innerHTML = `<h2>${E(t('h'))}</h2>${window.HFVLessons ? ruleRow() : ''}<p class="muted">${E(t('lead'))}</p><div class="ng-tabs">${tabs}</div>
     <div class="ls-head"><b>${E(t('c.' + cat))}</b><span>${E(t('c.' + cat + '.d'))}</span><div class="ls-bar"><i style="width:${100 * n / c.items.length}%"></i></div></div>
     <div class="ls-grid">${all.map((it, i) => `<button type="button" class="ls-item" data-it="${it.id}"><div class="ls-thumb">${C.face(it.rows[it.rows.length - 1][1][0])}</div><div><small>${i ? 'STEP ' + i : E(t('prep'))} ・ ${E(t(prog[it.id] ? 'done' : 'todo'))}</small><b>${E(t(it.id + '.t'))}</b><p>${E(t(it.id + (i ? '.q' : '.b')))}</p></div></button>`).join('')}</div>
     <div class="modal-actions"><button type="button" class="mbtn" data-close>${E(A.t('close'))}</button></div>`;
@@ -284,6 +292,7 @@ function answer(ok, id) {
 }
 document.addEventListener('click', e => {
   const m = M(); if (!m || !m.contains(e.target)) return;
+  const lr = e.target.closest('[data-lrule]'); if (lr) { lrule = lr.dataset.lrule; list(); return; }
   const tab = e.target.closest('[data-cat]'); if (tab) { cat = tab.dataset.cat; list(); return; }
   const li = e.target.closest('[data-it]'); if (li) { item(li.dataset.it); return; }
   if (e.target.closest('[data-list]')) { list(); return; }
@@ -300,5 +309,5 @@ document.addEventListener('click', e => {
   const card = e.target.closest('.hf.tap'); if (card && it.kind !== 'koi') { const ok = +card.dataset.id === it.ans; card.classList.add(ok ? 'ok' : 'bad'); answer(ok, id); return; }
   const ch = e.target.closest('[data-a]'); if (ch && it.kind === 'koi') answer(ch.dataset.a === it.ans, id);
 });
-window.HFLessons = { open() { A.openOv('#lessonOverlay'); M().dataset.cur = ''; list(); }, PROBLEMS, koiState, CATS };
+window.HFLessons = { open(r) { lrule = RULES.includes(r) ? r : (A.curGame ? A.curGame() : 'koikoi'); A.openOv('#lessonOverlay'); M().dataset.cur = ''; M().dataset.vcur = ''; list(); }, PROBLEMS, koiState, CATS };
 })();
