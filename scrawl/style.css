@@ -157,7 +157,7 @@ body[data-screen=play] #sPlay{display:grid}
 .pg-head .chip{display:inline-flex;align-items:center;gap:4px;font-size:15px;color:var(--soft);--graphite:var(--soft)}
 .map{flex:1;min-height:0;width:100%;display:block;touch-action:manipulation;user-select:none}
 .msg{min-height:30px;padding:2px 14px 10px;font-family:var(--hand);font-size:16px;color:var(--soft);text-align:center;line-height:1.35}
-.pathbar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--card);border:1.5px solid var(--btnb);border-radius:14px;box-shadow:var(--shadow);font-size:15px;white-space:nowrap;z-index:3}
+.pathbar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--card);border:1.5px solid var(--btnb);border-radius:14px;box-shadow:var(--shadow);font-size:15px;white-space:nowrap;z-index:37}
 .map .room{cursor:default}
 .map .room.can{cursor:pointer}
 .map .reach{fill:var(--sel);opacity:.13}

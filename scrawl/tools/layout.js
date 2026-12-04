@@ -42,7 +42,7 @@ const probe = () => {
   const problems = []; let checks = 0;
   for (const [w, h, mob] of SIZES) for (const lang of LANGS) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, isMobile: !!mob, hasTouch: !!mob });
-    const p = await ctx.newPage(); p.on('pageerror', e => problems.push(`${w}×${h} ${lang}: JS ${e.message}`));
+    const p = await ctx.newPage(); p.setDefaultTimeout(90000); p.on('pageerror', e => problems.push(`${w}×${h} ${lang}: JS ${e.message}`));
     await p.addInitScript(l => { if (sessionStorage.getItem('lay')) return; sessionStorage.setItem('lay', 1); localStorage.clear(); localStorage.setItem('aicoding-lang', l); localStorage.setItem('scrawl-pref-v1', JSON.stringify({ speed: 'fast', sfx: 0, skin: 'paper' })); localStorage.setItem('scrawl-meta-v1', JSON.stringify({ tutorial: 1, runs: 3, wins: 1, ach: ['win1', 'ranger', 'alchemist'], seenMon: ['rat', 'orc', 'ratking'], seenRelic: ['clover'], best: { novice: 120 }, bestWin: { novice: 1 }, daily: { '2026-12-01': { g: 90, w: 0 } }, chapters: { cellar: { rank: 'A', g: 140 } } })); }, lang);
     await p.goto(base + 'scrawl/', { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => document.body.classList.contains('ready')); await p.waitForTimeout(500);
     const shot = async n => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${w}x${h}-${lang}-${n}.png`) }); };

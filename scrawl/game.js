@@ -162,7 +162,7 @@ function renderSetup() {
   // party
   h += `<div class="sec"><h3>${A.icon('party')}${esc(T('su.party'))}<small>${esc(T(SU.solo ? 'su.solo.d' : 'su.party.d'))}</small></h3>
     <div class="seg" id="suPm"><button class="${SU.solo ? 'on' : ''}" data-v="1" type="button">${esc(T('su.solo'))}</button><button class="${SU.solo ? '' : 'on'}" data-v="0" type="button">${esc(T('su.partyMode'))}</button></div>
-    <div class="grid g3" style="margin-top:10px">${D.CLASS_ORDER.map(classCard).join('')}</div></div>`;
+    <div class="grid g3" style="margin-top:10px">${D.CLASS_ORDER.map(classCard).join('')}</div><p class="note" id="suLock" hidden></p></div>`;
   if (!daily && !ch) {
     h += `<div class="sec"><h3>${A.icon('skull')}${esc(T('su.diff'))}</h3><div class="grid g5">${D.DIFFS.map((d, i) => `<button class="dc${SU.diff === i && !SU.custom ? ' on' : ''}" data-d="${i}" type="button"><b>${esc(T('diff.' + d.id))}</b><span class="skulls">${Array.from({ length: i + 1 }, () => A.icon('skull')).join('')}</span><small>${esc(T('diffd.' + d.id))}</small></button>`).join('')}</div>`;
     h += `<p class="note"><button class="lnk" id="suCust" type="button">${A.icon('gear')}${esc(T('su.custom'))}</button></p>`;
@@ -182,7 +182,7 @@ function renderSetup() {
   b.innerHTML = h;
   b.querySelectorAll('#suPm button').forEach(x => x.onclick = () => { SND.play('tick'); SU.solo = x.dataset.v === '1'; if (SU.solo) SU.party = SU.party.slice(0, 1); else if (SU.party.length < 2) { const o = D.CLASS_ORDER.find(c => !SU.party.includes(c) && unlocked(D.CLASSES[c].unlock)); SU.party.push(o); } renderSetup(); });
   b.querySelectorAll('.cc').forEach(x => x.onclick = () => {
-    const c = x.dataset.c; if (!unlocked(D.CLASSES[c].unlock)) { SND.play('deny'); return; }
+    const c = x.dataset.c; if (!unlocked(D.CLASSES[c].unlock)) { SND.play('deny'); x.classList.remove('shake'); void x.offsetWidth; x.classList.add('shake'); const n = $('#suLock'); if (n) { n.hidden = false; n.textContent = T('cls.' + c) + ' — ' + T('ach.' + D.CLASSES[c].unlock + '.d'); } return; }
     SND.play('tick');
     if (SU.solo) SU.party = [c];
     else { const k = SU.party.indexOf(c); if (k >= 0) { if (SU.party.length > 2) SU.party.splice(k, 1); } else { if (SU.party.length >= 3) SU.party.pop(); SU.party.push(c); } }
@@ -334,7 +334,7 @@ function onRoom(i) {
   else if (S.map.adj[last].includes(i) && (last === S.pos || !E.stops(S, last)) && pathCost(pathSel.concat([i])) <= steps) pathSel = pathSel.concat([i]);
   else if (R[i]) pathSel = R[i].slice();
   else { SND.play('deny'); say(T('msg.far')); return; }
-  SND.play('tick'); drawMap(); showPathBar();
+  SND.play('tick'); drawMap(); showPathBar(); if (tut) requestAnimationFrame(placeCoach);
   if (touch() === false && R[i] && pathSel[pathSel.length - 1] === i && tut) {}
 }
 function showPathBar() {
@@ -716,8 +716,8 @@ async function inkDrops(n) {
 
 /* ---------- modals ---------- */
 let modalEsc = null, modalResolve = null;
-function openModal(html, cls, onEsc) { setTimeout(guard, 0); const m = $('#modal'), b = $('#mbox'); b.className = 'mbox ' + (cls || ''); b.innerHTML = html; m.hidden = false; modalEsc = onEsc || null; const f = b.querySelector('.btn.go, .opt:not(:disabled), .btn'); if (f && !touch()) setTimeout(() => f.focus({ preventScroll: true }), 50); return b; }
-function closeModal() { $('#modal').hidden = true; $('#mbox').innerHTML = ''; modalEsc = null; }
+function openModal(html, cls, onEsc) { setTimeout(guard, 0); const m = $('#modal'), b = $('#mbox'); b.className = 'mbox ' + (cls || ''); b.innerHTML = html; m.hidden = false; modalEsc = onEsc || null; if (tut) setTimeout(placeCoach, 650); const f = b.querySelector('.btn.go, .opt:not(:disabled), .btn'); if (f && !touch()) setTimeout(() => f.focus({ preventScroll: true }), 50); return b; }
+function closeModal() { $('#modal').hidden = true; $('#mbox').innerHTML = ''; modalEsc = null; if (tut) requestAnimationFrame(placeCoach); }
 function confirmBox(title, body) {
   return new Promise(res => {
     const b = openModal(`<div class="mh"><h3>${esc(title)}</h3></div><div class="mbd"><p>${esc(body)}</p></div><div class="mf"><button class="btn" id="cfN" type="button">${esc(T('ui.no'))}</button><button class="btn go" id="cfY" type="button">${esc(T('ui.yes'))}</button></div>`, '', () => { closeModal(); res(false); });
@@ -919,16 +919,17 @@ function placeCoach() {
   if (!tut || $('#coach').hidden) return; const st = TUT_STEPS[tut.i]; if (!st) return;
   const b = $('#coachB'), el = st.hl ? $(st.hl) : null;
   if (el) el.classList.add('hl');
-  const bw = Math.min(360, innerWidth - 24), bh = b.offsetHeight;
-  let x = (innerWidth - bw) / 2, y = 70;
-  if (el) {
-    const r = el.getBoundingClientRect();
-    if (PC()) { // to the left of the side column, or above
-      x = Math.max(12, Math.min(innerWidth - bw - 12, r.left - bw - 20)); y = Math.max(64, Math.min(innerHeight - bh - 12, r.top + r.height / 2 - bh / 2));
-      if (r.left - bw - 20 < 12) { x = Math.max(12, Math.min(innerWidth - bw - 12, r.left + r.width / 2 - bw / 2)); y = r.top > bh + 80 ? r.top - bh - 14 : Math.min(innerHeight - bh - 12, r.bottom + 14); }
-    } else { y = r.top > bh + 70 ? r.top - bh - 12 : Math.min(innerHeight - bh - 8, r.bottom + 12); if (st.hl === '#map') y = Math.min(innerHeight - bh - 8, r.bottom - 10); }
-  }
-  b.style.width = bw + 'px'; b.style.left = x + 'px'; b.style.top = y + 'px';
+  const bw = Math.min(360, innerWidth - 24); b.style.width = bw + 'px'; const bh = b.offsetHeight, M = 10, top0 = PC() ? 64 : 54;
+  // try spots around the target and the screen edges; keep clear of the target, the path bar and the tray's main buttons
+  const avoid = [el, $('#pathBar'), $('#tfEnd'), $('#tfRoll'), $('#dice'), $('#acts'), $('#foe'), $('#modal').hidden ? null : $('#mbox')].filter(x => x && !x.hidden && x.offsetParent !== null).map(x => x.getBoundingClientRect()).filter(q => q.width > 0);
+  const r = el ? el.getBoundingClientRect() : { left: innerWidth / 2, right: innerWidth / 2, top: innerHeight / 2, bottom: innerHeight / 2, width: 0, height: 0 };
+  const cx = Math.max(M, Math.min(innerWidth - bw - M, r.left + r.width / 2 - bw / 2)), cy = Math.max(top0, Math.min(innerHeight - bh - M, r.top + r.height / 2 - bh / 2));
+  const cand = [[r.left - bw - 16, cy], [r.right + 16, cy], [cx, r.top - bh - 12], [cx, r.bottom + 12], [cx, top0], [cx, innerHeight - bh - M], [M, top0], [innerWidth - bw - M, top0]];
+  const hit = (x, y) => avoid.reduce((a, q) => a + Math.max(0, Math.min(x + bw, q.right) - Math.max(x, q.left)) * Math.max(0, Math.min(y + bh, q.bottom) - Math.max(y, q.top)), 0);
+  const hit2 = (x, y, q) => Math.max(0, Math.min(x + bw, q.right) - Math.max(x, q.left)) * Math.max(0, Math.min(y + bh, q.bottom) - Math.max(y, q.top)) > q.width * q.height * .25;
+  let best = null, bv = 1e18;
+  for (const [x0, y0] of cand) { const x = Math.max(M, Math.min(innerWidth - bw - M, x0)), y = Math.max(top0, Math.min(innerHeight - bh - M, y0)); const v = hit(x, y) * 10 + (el && hit2(x, y, r) ? 1e9 : 0) + Math.hypot(x + bw / 2 - (r.left + r.width / 2), y + bh / 2 - (r.top + r.height / 2)); if (v < bv) { bv = v; best = [x, y]; } }
+  b.style.left = best[0] + 'px'; b.style.top = best[1] + 'px';
 }
 function tutAllow(kind, v) {
   const st = TUT_STEPS[tut.i]; if (!st) return true;
