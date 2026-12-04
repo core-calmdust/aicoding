@@ -127,7 +127,7 @@ body.in-puzzle .daily-card,body.in-puzzle .rec-card{display:none}
 .note{font-size:12.5px;color:var(--dim);margin-top:6px;line-height:1.5}
 .seg{display:flex;gap:6px;background:rgba(0,0,0,.2);border:1px solid var(--line);border-radius:12px;padding:4px}
 .seg button{flex:1;height:38px;border-radius:9px;font-size:13.5px;color:var(--muted);white-space:nowrap}
-.seg button.sel{background:linear-gradient(180deg,#f3cf86,#cf9c4c);color:#2a1806;font-weight:700}
+.seg button.sel{background:var(--panel2);color:var(--text);font-weight:700;box-shadow:0 0 0 1px color-mix(in srgb,var(--text) 38%,transparent)}   /* (was a gold gradient: no yellow 3D buttons, 2026-12-05) */
 .ng-modal{width:min(980px,100%)}
 .ng-cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .ng-prev{aspect-ratio:1;max-width:300px;margin:0 auto;position:relative}
