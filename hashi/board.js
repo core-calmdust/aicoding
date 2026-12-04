@@ -164,6 +164,13 @@ function makeStrip(T, bw, dpr) {
 function create(cv, opts) {
   opts = opts || {};
   const g = cv.getContext('2d');
+  // the water lies on its own canvas under the board's (drawn when the size or the scene changes); a frame then only clears and
+  // draws the bridges and islands — no full-screen copy of the sea 60 times a second
+  const wcv = document.createElement('canvas'); wcv.className = 'hb-water'; wcv.setAttribute('aria-hidden', 'true');
+  const par = cv.parentNode; if (par) { if (getComputedStyle(par).position === 'static') par.style.position = 'relative'; par.insertBefore(wcv, cv); }
+  wcv.style.cssText = 'position:absolute;pointer-events:none;border-radius:inherit';
+  const placeW = () => { wcv.style.left = cv.offsetLeft + 'px'; wcv.style.top = cv.offsetTop + 'px'; wcv.style.width = cv.offsetWidth + 'px'; wcv.style.height = cv.offsetHeight + 'px'; };
+  if (getComputedStyle(cv).position === 'static') cv.style.position = 'relative';
   let T = SCENES[opts.theme] || SCENES.lagoon, P = null, st = null, sol = null;
   let W = 0, H = 0, dpr = 1, cell = 40, r = 16, bw = 10, ox = 0, oy = 0, tr = false;
   let water = null, strip = null, stripKey = '';
@@ -179,10 +186,11 @@ function create(cv, opts) {
   const gw = () => tr ? P.H : P.W, gh = () => tr ? P.W : P.H;
   function layout() {
     const R0 = cv.getBoundingClientRect(); W = R0.width; H = R0.height;
-    dpr = Math.min(window.devicePixelRatio || 1, opts.mini ? 2 : 2.5);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(H * dpr));
+    placeW(); wcv.width = cv.width; wcv.height = cv.height;
     if (!P || W < 24 || H < 24) return;
-    layout.n = (layout.n || 0) + 1;
+    layout.n = (layout.n || 0) + 1; layout.gen = layout.gen || 0;
     // turn the board a quarter when that fits the screen better (a tall board on a wide screen, a wide one on a phone)
     const top0 = opts.topGap ? (+opts.topGap() || 0) : 0, pad = opts.mini ? 10 : clamp(Math.min(W, H) * .03, 8, 26);
     const fit = t => Math.min((W - pad * 2) / (t ? P.H : P.W), (H - Math.max(pad, top0) - pad) / (t ? P.W : P.H));
@@ -196,13 +204,16 @@ function create(cv, opts) {
     r = cell * (W < 500 ? .42 : .4); bw = cell * .25;
     ox = (W - cell * gw()) / 2; oy = top + (H - top - pad - cell * gh()) / 2;
     // the water: the whole canvas
-    water = document.createElement('canvas'); water.width = cv.width; water.height = cv.height;
-    const wg = water.getContext('2d'); wg.scale(dpr, dpr); paintWater(wg, W, H, T, (P.N * 131 + P.W * 7 + P.H) | 0, { mini: opts.mini });
+    water = wcv;
+    const wg = water.getContext('2d'); wg.setTransform(1, 0, 0, 1, 0, 0); wg.scale(dpr, dpr); paintWater(wg, W, H, T, (P.N * 131 + P.W * 7 + P.H) | 0, { mini: opts.mini });
     // islands' reef glow goes into the water picture (it never changes)
     for (let k = 0; k < P.N; k++) { const [x, y] = xy(k); const C = colOf[T.name]; const rg = wg.createRadialGradient(x, y + r * .1, r * .7, x, y + r * .1, r * 1.9); rg.addColorStop(0, rgb(C.reef, .6)); rg.addColorStop(1, rgb(C.reef, 0)); wg.fillStyle = rg; wg.beginPath(); wg.arc(x, y + r * .1, r * 1.9, 0, 7); wg.fill(); }
     sprites = new Map();
     const sk = T.name + ':' + Math.round(bw * 4) + ':' + dpr; if (sk !== stripKey) { strip = { 1: makeStrip(T, bw, dpr), 2: makeStrip(T, bw * .7, dpr), 3: makeStrip(T, bw * .56, dpr) }; stripKey = sk; }
     draw();
+    // the finished look of every island, made while the page is idle (so an island reaching its number never waits for its picture)
+    const gen0 = ++layout.gen, warm = (k) => { if (layout.gen !== gen0 || !P || k >= P.N) return; sprite(k, 'ok'); (window.requestIdleCallback || setTimeout)(() => warm(k + 1)); };
+    (window.requestIdleCallback || setTimeout)(() => warm(0));
   }
   function xy(k) { const p = P.I[k], x = tr ? p.y : p.x, y = tr ? p.x : p.y; return [ox + (x + .5) * cell, oy + (y + .5) * cell]; }
 
@@ -251,7 +262,7 @@ function create(cv, opts) {
   function draw() {
     const t = now(); draw.n = (draw.n || 0) + 1;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (water) g.drawImage(water, 0, 0, W, H); else g.clearRect(0, 0, W, H);
+    g.clearRect(0, 0, W, H);
     if (!P) return;
     let busy = false;
     // bridges: the settled ones, then the ones being laid / taken away
@@ -266,6 +277,7 @@ function create(cv, opts) {
         if (f >= 1) anim.delete(e);
       } else if (st.br[e]) drawBridge(e, st.br[e], 1, null, 1, tint);
     }
+    draw.tb = now() - t;
     // the preview of a drag, the hint's ghost bridge
     if (pen && pen.e >= 0) { const v = HE.nextCount(P, st, pen.e), blk = v > 0 && HE.blocker(P, st, pen.e) >= 0; ghost(pen.e, v || st.br[pen.e], blk ? 'rgba(235,110,100,.95)' : v === 0 ? 'rgba(255,210,200,.9)' : 'rgba(255,250,235,.95)', t); busy = true; }
     if (hintFx && hintFx.e >= 0 && hintFx.kind === 'step') { ghost(hintFx.e, hintFx.v, 'rgba(255,214,110,.95)', t); busy = true; }
@@ -282,6 +294,7 @@ function create(cv, opts) {
       if (hintFx && hintFx.k === k) { const f = (t % 1200) / 1200; ring(x, y, r * (1.2 + .25 * f), 'rgba(255,214,110,' + (.9 * (1 - f)).toFixed(3) + ')', Math.max(2, r * .14)); ring(x, y, r * 1.16, 'rgba(255,214,110,.95)', Math.max(2, r * .1)); busy = true; }
       if (s0 === 'over') { const f = (t % 1000) / 1000; ring(x, y, r * 1.2, 'rgba(232,96,84,' + (.55 + .35 * Math.sin(f * 6.283)).toFixed(3) + ')', Math.max(2, r * .12)); busy = true; }
     }
+    draw.ti = now() - t;
     // ripples, sparkles, the clear's light
     for (let i = fx.length - 1; i >= 0; i--) { const F = fx[i], f = (t - F.t0) / F.dur; if (f >= 1) { fx.splice(i, 1); continue; } if (f >= 0) F.draw(f); busy = true; }
     if (clearFx && t - clearFx.t0 < clearFx.dur) busy = true;
@@ -411,7 +424,7 @@ function create(cv, opts) {
       const S = SND(); if (S && S.hint) S.hint(); kick(); },
     setTheme(k) { T = SCENES[k] || SCENES.lagoon; stripKey = ''; layout(); },
     setPalette() {}, resize: layout,
-    destroy() { if (ro) ro.disconnect(); cancelAnimationFrame(raf); cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerup', onUp); cv.removeEventListener('pointercancel', onCancel); P = null; },
+    destroy() { if (ro) ro.disconnect(); wcv.remove(); cancelAnimationFrame(raf); cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerup', onUp); cv.removeEventListener('pointercancel', onCancel); P = null; },
     // a programmatic move (the demo, the rules tour): lay or lift a bridge with the same animation and sound
     set(e, v, from) { return apply(e, v, from, 'auto'); },
     select(k) { sel = k; kick(); },
@@ -420,7 +433,7 @@ function create(cv, opts) {
     get state() { return st; }, get puzzle() { return P; }, get penActive() { return !!pen; }, get cleared() { return cleared; }, get turned() { return tr; },
     localXY: k => xy(k), nodeXY: k => { const R0 = cv.getBoundingClientRect(), [x, y] = xy(k); return [R0.left + x, R0.top + y]; },
     edgeXY: e => { const B = bridgeEnds(e), R0 = cv.getBoundingClientRect(); return [R0.left + (B.ax + B.bx) / 2, R0.top + (B.ay + B.by) / 2]; },
-    get metrics() { return { cell, r, bw, ox, oy, tr, layouts: layout.n | 0, draws: draw.n | 0, drawMs: draw.ms, raf, anim: [...anim.entries()] }; },
+    get metrics() { return { cell, r, bw, ox, oy, tr, layouts: layout.n | 0, draws: draw.n | 0, drawMs: draw.ms, tb: draw.tb, ti: draw.ti, raf, anim: [...anim.entries()] }; },
   };
 }
 
