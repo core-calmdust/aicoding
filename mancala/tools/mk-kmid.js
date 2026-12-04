@@ -7,7 +7,7 @@ const E = require(path.join(ROOT, 'mancala/engine.js'));
 const x = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(ROOT, 'mancala/engine_simd.wasm'))), { env: { now: () => performance.now() } }); E.setWasm(x.exports);
 const id = process.argv[2], R = /^n_/.test(id) ? 'basic' : /^e_/.test(id) ? 'easy' : 'kalah',   // (2026-12-04 担当A3: e_* under the Easy rules)
     // (2026-11-28 担当A: n_open・n_chain・n_end under the Normal rules)
-  NG = +(process.argv[3] || 300), OPEN = /^[kn]_open/.test(id), SEEDS = id === 'k_open6' ? 6 : 4;   // (k_open / k_open6: the opening lessons, 2026-11-26)
+  NG = +(process.argv[3] || 300), OPEN = /^[kne]_open/.test(id), SEEDS = id === 'k_open6' ? 6 : 4;   // (k_open / k_open6: the opening lessons, 2026-11-26)
 let rs = +(process.argv[4] || 7) >>> 0 || 7; const rnd = () => { rs ^= rs << 13; rs >>>= 0; rs ^= rs >>> 17; rs ^= rs << 5; rs >>>= 0; return rs / 4294967296; };
 const tr = (b, s, k) => E.trace(Int8Array.from(b), s, k, R), lg = (b, s) => E.legal(Int8Array.from(b), s, R);
 const an = (b, D) => { E.ttClear(); const r = E.analyze(b, 0, R, 1e9, D); r.V = r.list.slice().sort((p, q) => q.v - p.v); return r; };

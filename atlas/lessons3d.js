@@ -430,7 +430,7 @@
       k1: 'ここからは<b>浅い読みでは見つからない手</b>が正解。<br>どの手も、指してすぐには駒得にならないの。でも1つだけ、<b>相手がどう受けても次の一手で駒得できる手</b>があるコン。<br>相手の受けを1つずつ読んで、次に取れる駒が残るか確かめてね！',
       d1: '7手詰は、有段者の入り口っていわれるの。<b>捨て駒・逃げ道封鎖</b>を組み合わせるコン。<br>最後の詰み形を思いうかべて、逆から考えるのもおすすめ！<br>竜（龍）は縦横どこまでも＋斜め1マス、馬は斜めどこまでも＋縦横1マス動けるコン。',
       d2: '9手詰では、<b>持ち駒を使う順番</b>をまちがえると詰まなくなっちゃう。<br>一手ずつ、相手のいちばんの受けを考えながら進めよう！<br>竜（龍）は縦横どこまでも＋斜め1マス、馬は斜めどこまでも＋縦横1マス動けるコン。',
-      d3: 'さいごは<b>11手以上の詰み</b>と、<b>深く読まないと見えない静かな好手</b>のまぜこぜ。<br>ここまで来たきみなら、きっと大丈夫だコン！',
+      d3: 'さいごは<b>深く読まないと見えない一手</b>。指してすぐには駒得にならないけど、<b>相手がどう受けても次の一手で駒得</b>が残る手を探すの。<br>王手や駒取りのこともあれば、静かな手のこともあるコン。受けを1つずつ確かめてね！',
       rx: '最後はルールの確認！ <b>打ち歩詰め</b>は反則、<b>千日手</b>は引き分け、玉が敵陣に入れば<b>入玉宣言</b>もあるの。<br><b>駒落ち</b>は、強いほうが駒を減らして先に指すんだコン。',
     },
     ask: {
@@ -451,7 +451,7 @@
       k5: ['光っている手を見て！ 相手のどの駒とどの駒をねらえる？', '桂・銀・角で2つをねらう形がないか探してみて！', 'ヒントは光っている手だコン。取ったあとの反撃も読んでみよう！', '王手と同時に何かをねらえないかな？', '光っている手のあと、相手はぜんぶを守れるかな？'],
       k3: ['光っている手で受けられるの。相手はどこから詰ませにくる？', '相手の王手を1つずつ思いうかべてみて！', 'ヒントは光っている手。玉の逃げ道を広げる手もあるコン！', '相手が打ちたいマスに、先に駒を利かせられないかな？', '光っている受けのあと、まだ詰む王手は残るかな？'],
       k1: ['光っている駒がヒント。指したあと、相手の受けを1つずつ読んでみて！', '光っている駒を動かすと、相手は駒を守りきれなくなるの。', '光っている駒で、相手がどう受けても困る形を作ろう！', 'すぐ取れる駒はないコン。光っている駒で「次に取る」形を作って！', '光っている駒の一手のあと、相手のどの受けにも次の得が残るの。'],
-      d3: ['光っている手を見て！ 深く読むと良さがわかるコン。', 'はでな手ばかり探していないかな？', 'ヒントは光っている手。王手の連続で追ってみよう！', '光っている手のあと、玉の逃げ道はいくつ残る？', '最後の詰み形から逆に考えてみて！'],
+      d3: ['光っている駒を見て！ 深く読むと良さがわかるコン。', 'はでな手ばかり探していないかな？ 光っている駒がヒント。', '光っている駒を動かしたあと、相手の受けを1つずつ読んでみて！', '光っている駒で、相手がどう受けても困る形を作ろう！', '光っている駒で「次に取る」形を作って！'],
       tsume: ['光っているのが最初の王手だコン。玉はどこへ逃げる？', 'ヒントは光っている手！ 玉のまわりで空いているマスを数えてみて。', '光っている王手から始めよう。相手の受けを全部たしかめて！', '持ち駒をどこで使うかがカギかも？', '光っている手のあと、玉が取れる駒はあるかな？'],
       rx: ['問題の条件をもう一度読んでみて！ 光っているのが答えだよ。', '駒落ちでも、駒の働きを大事にするのは同じだコン！', 'ヒントは光っている手！ 反則にならないかもたしかめよう。', '光っている手を見て！ ルールどおりの手になってる？', 'ルールの中で、いちばん良い手はどれかな？', '光っている手が正解。どうしてOKなのか考えてみて！'],
     },
@@ -504,7 +504,7 @@
       if (gid === 'k5' && P.src === 'fork') { const ck = (P.tg || []).some(x => x[1] === 8);   // (2026-11-28 第2期 k5: a check fork or a fork of two pieces — tools/lesson-verify-shfork.js)
         q.hintTx = (ck ? ['光っている駒で王手をかけると、もう1つの駒もねらえるの。', '王手しながら、ほかの駒にも当たる場所があるコン。光っている駒を使って！', '光っている駒の王手で、玉といっしょにねらえる駒はどれかな？', '王手◯取りの形を、光っている駒で探してみて。', '光っている駒の王手で、玉ともう1つの駒を同時にねらおう！']
           : ['光っている駒で、相手の駒を2つ同時にねらえるの。', '光っている駒が届くマスで、相手の駒2つに当たる場所を探して！', '相手の駒が2つ並んでいるところに注目。光っている駒が効くコン。', '光っている駒で両取りをかけよう。どこに指す？', '光っている駒で、2つの駒にいっぺんに当たる場所は？'])[(i + o) % 5]; }
-      if (gid === 'k1' && P.src === 'deep') q.hintTx = (P.ex && P.ex[0] && String(P.accept[0])[1] === '*'   // (2026-11-28 第2期 k1: a drop lights the piece in hand)
+      if ((gid === 'k1' || gid === 'd3') && P.src === 'deep') q.hintTx = (P.ex && P.ex[0] && String(P.accept[0])[1] === '*'   // (2026-11-28 第2期 k1: a drop lights the piece in hand)
         ? ['光っている持ち駒がヒント。打ったあと、相手の受けを1つずつ読んでみて！', '光っている持ち駒を打つと、相手は駒を守りきれなくなるの。', '光っている持ち駒で、相手がどう受けても困る形を作ろう！', 'すぐ取れる駒はないコン。光っている持ち駒で「次に取る」形を作って！', '光っている持ち駒を打てば、受けがどれでも得が残るの。']
         : ['光っている駒がヒント。動かしたあと、相手の受けを1つずつ読んでみて！', '光っている駒を動かすと、相手は駒を守りきれなくなるの。', '光っている駒で、相手がどう受けても困る形を作ろう！', 'すぐ取れる駒はないコン。光っている駒で「次に取る」形を作って！', '光っている駒を動かせば、受けがどれでも得が残るの。'])[(i + o) % 5];
       q.own = true; try { Object.defineProperty(P, '__i', { value: g.problems.indexOf(P), configurable: true }); } catch (e) {}
@@ -1006,9 +1006,9 @@
     LKEY: 'shogi-kaya-lessons-v1', OKEY: 'shogi-kaya-open-v1', CATS: ['beg', 'mid', 'adv', 'sp', 'new', 'castle', 'handi'], data: null,
     load() {
       if (this.p) return this.p;
-      const voice = fetch('../shogi/voice-fox-ja.js?v=9').then(r => r.ok ? r.text() : '').then(t => { const w = {}; try { new Function('window', t)(w); } catch (e) {} this.V = ((w.I18N || {})['ja@fox']) || {}; }).catch(() => { this.V = {}; });   // (ショウギツネ's own lines, 3D, ja)
-      const rep = getJ('../shogi/lesson-replies.json?v=8').then(j => { SH_REP = j || {}; }).catch(() => {});   // (the opponent's answer to each move of the lesson problems: shogi/tools/lesson-replies.js)
-      return (this.p = Promise.all([voice, rep, getJ('../shogi/lessons.json?v=30261128k1'), getJ('../shogi/openings.json?v=20261204b11'),
+      const voice = fetch('../shogi/voice-fox-ja.js?v=10').then(r => r.ok ? r.text() : '').then(t => { const w = {}; try { new Function('window', t)(w); } catch (e) {} this.V = ((w.I18N || {})['ja@fox']) || {}; }).catch(() => { this.V = {}; });   // (ショウギツネ's own lines, 3D, ja)
+      const rep = getJ('../shogi/lesson-replies.json?v=9').then(j => { SH_REP = j || {}; }).catch(() => {});   // (the opponent's answer to each move of the lesson problems: shogi/tools/lesson-replies.js)
+      return (this.p = Promise.all([voice, rep, getJ('../shogi/lessons.json?v=30261204d3'), getJ('../shogi/openings.json?v=20261204b11'),
         ...['beg', 'mid', 'adv', 'sp', 'new', 'castle'].map(c => getJ(`../shogi/openings-${c}.json?v=20261204b11`).catch(() => ({ sets: [] })))])
         .then(([_, _r, ls, op, ...more]) => {
           const sets = op.sets.slice(); more.forEach((m, i) => (m.sets || []).forEach(s => { s.cat = s.cat || ['beg', 'mid', 'adv', 'sp', 'new', 'castle'][i]; if (!sets.some(x => x.id === s.id)) sets.push(s); }));
@@ -3599,7 +3599,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-go-lessons', OKEY: 'aicoding-go-open', data: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../go/lessons.json?v=30261204a1l'), getJ('../go/openings.json?v=34'), goRules(), fetch('../go/voice-pen-ja.js?v=18').then(r => r.ok ? r.text() : '').catch(() => '')]).then(([ls, op, , vp]) => { this.data = { ls, op };
+      return (this.p = Promise.all([getJ('../go/lessons.json?v=30261204a3v'), getJ('../go/openings.json?v=34'), goRules(), fetch('../go/voice-pen-ja.js?v=20').then(r => r.ok ? r.text() : '').catch(() => '')]).then(([ls, op, , vp]) => { this.data = { ls, op };
         try { const v = {}; new Function('window', vp)(v); this.V = ((v.I18N || {})['ja@pen']) || {}; } catch (e) { this.V = {}; }   // (ゴイシペン's own lines, 3D, ja)
         return this; }).catch(e => { this.p = null; throw e; }));
     },
@@ -5597,7 +5597,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-hex-lessons', OKEY: 'aicoding-hex-open', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../hex/lessons.json?v=30261123b'), getJ('../hex/openings.json?v=20261128f6'), fetch('../hex/i18n.js?v=20261124-p61').then(r => r.text()), hxEng().catch(() => null), getJ('../hex/ramps3d.json?v=3').catch(() => ({})), fetch('../hex/voice-pen-ja.js?v=4').then(r => r.ok ? r.text() : '').catch(() => '')])
+      return (this.p = Promise.all([getJ('../hex/lessons.json?v=30261123b'), getJ('../hex/openings.json?v=20261204f6r2'), fetch('../hex/i18n.js?v=20261124-p61').then(r => r.text()), hxEng().catch(() => null), getJ('../hex/ramps3d.json?v=3').catch(() => ({})), fetch('../hex/voice-pen-ja.js?v=4').then(r => r.ok ? r.text() : '').catch(() => '')])
         .then(([ls, op, tx, , rt, vp]) => { const w = {}; try { new Function('window', tx)(w); } catch (e) { console.warn('[lessons3d] hex texts', e); } this.I = w.I18N || {}; this.data = { ls, op }; this.RT = rt || {};
           try { const v = {}; new Function('window', vp)(v); this.V = ((v.I18N || {})['ja@pen']) || {}; } catch (e) { this.V = {}; }   // (ゴイシペン's own lines, 3D, ja)
           return this; })
@@ -7106,7 +7106,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-mancala-v1-lessons', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../mancala/lessons.json?v=20261204e3b1'), Promise.all(['../mancala/i18n.js?v=20261107l15', '../mancala/i18n-learn.js?v=20261126l15'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mcEng().catch(() => null)])
+      return (this.p = Promise.all([getJ('../mancala/lessons.json?v=20261204e3a3ob1'), Promise.all(['../mancala/i18n.js?v=20261107l15', '../mancala/i18n-learn.js?v=20261126l15'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mcEng().catch(() => null)])
         .then(([ls, T]) => { const w = {}; try { new Function('window', T)(w); } catch (e) { console.warn('[lessons3d] mancala texts', e); } this.I = w.I18N || {}; this.data = { ls }; return this; })
         .catch(e => { this.p = null; throw e; }));
     },
@@ -7386,7 +7386,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-morris-lessons', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([Promise.all(MMV.map(v => getJ(`../morris/lessons${v === 'nine' ? '' : '-' + v}.json?v=20261204-a2n`))), Promise.all(['../morris/i18n.js?v=20261204-a2', '../morris/i18n_more.js?v=20261128-mr'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mrEng().catch(() => null)])
+      return (this.p = Promise.all([Promise.all(MMV.map(v => getJ(`../morris/lessons${v === 'nine' ? '' : '-' + v}.json?v=20261204-a2o`))), Promise.all(['../morris/i18n.js?v=20261204-a2', '../morris/i18n_more.js?v=20261128-mr'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mrEng().catch(() => null)])
         .then(([L, T]) => { const w = {}; try { new Function('window', T)(w); } catch (e) { console.warn('[lessons3d] morris texts', e); } this.I = w.I18N || {};
           const steps = []; L.forEach((d, k) => d.steps.forEach(s => { if (s.problems && s.problems.length) steps.push(Object.assign({ v: MMV[k] }, s)); })); this.data = { steps }; return this; })
         .catch(e => { this.p = null; throw e; }));

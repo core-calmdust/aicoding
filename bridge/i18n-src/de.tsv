@@ -1,0 +1,666 @@
+meta.title	Kontrakt-Bridge | Weltatlas der Brettspiele
+title	Kontrakt-Bridge
+btn.new.t	Neues Spiel
+btn.resign.t	Dieses Spiel aufgeben
+btn.hint.t	Vorgeschlagenes Gebot oder Karte wählen
+btn.rules.t	Regeln lernen, indem man Karten spielt
+btn.lesson.t	Lektionen zu Reizung und Spiel
+btn.puzzle	Aufgaben
+btn.puzzle.t	Double-Dummy-Aufgaben
+btn.stats.t	Statistik
+btn.bid	Reizen
+btn.bidC	{c} reizen
+start	Spiel starten
+side.bidhelp	Reizhilfe
+side.aucS	Reizung
+side.scoreS	Wertung
+side.auc	Reizung
+side.score	Wertung
+side.ns	N–S
+side.ew	O–W
+seat.0	Süd
+seat.1	West
+seat.2	Nord
+seat.3	Ost
+partner	Partner
+nt	SA
+call.pass	Passe
+passout	Alle passen
+dealer	Teiler
+dealerS	T
+declS	Alleinspieler
+dummyS	Dummy
+vulS	Gef
+def	Verteidigung
+vul.both	Alle in Gefahr
+vul.ns	N–S in Gefahr
+vul.ew	O–W in Gefahr
+vul.none	Keiner in Gefahr
+board.no	Board {n}
+board.short	Board
+m.hcpMin	{a}+ FP
+m.hcpMax	bis {b} FP
+m.hcp	{a}–{b} FP
+m.len	{n}+ {s}
+m.lenMax	höchstens {n} {s}
+m.bal	ausgeglichen
+m.gf	partieforcierend
+m.forcing	forcierend (der Partner muss bieten)
+m.conv	konventionell
+m.none	Keine besondere Bedeutung
+msg.contract	Der Kontrakt ist {c} (Alleinspieler: {d})
+why.turn	{n} ist am Zug
+why.follow	Du hast {s}, also musst du {s} spielen (bedienen)
+res.passout	Alle passen — neu geben
+res.made	{c} erfüllt!
+res.over	{c} erfüllt mit {n} Überstich(en)
+res.down	{c} {n} down
+res.tricks	{n} Stiche
+res.other	Anderer Tisch
+res.honors	Honneurs {n} ({s})
+res.game	Partie für {s}
+res.rubber	Robber für {s} (Prämie {n})
+res.part4	100 Prämie für ein Teilergebnis im 4. Spiel
+r.next	Nächstes Board
+r.newGame	Neues Spiel
+ab.over	Spiel vorbei
+ab.boardEnd	Board vorbei
+ab.waitBid	{n} überlegt ein Gebot…
+ab.bid	Wähle eine Stufe (1–7) und eine Farbe, oder Passe / Kontra
+ab.took	{n} hat den Stich gewonnen
+ab.waitOther	Warte auf den anderen Tisch…
+ab.wait	{n} ist dran…
+ab.fromN	 (aus Nords Hand)
+ab.lead	Wähle die Karte zum Ausspielen
+ab.openLead	Wähle dein Eröffnungsausspiel
+ab.follow	Spiele ein {s}
+ab.void	Kein {s} — du darfst jede Karte spielen
+g.win	Deine Seite gewinnt!
+g.lose	Die Gegner gewinnen
+g.draw	Unentschieden
+pts	Pkt
+g.sum.rubber	Robber beendet ({n} Boards)
+g.sum.chicago	Chicago: vier Boards gespielt
+g.sum.dup	Turnier: {n} Boards (IMP)
+rec.score	{a} zu {b}
+rec.resign	Aufgegeben
+ck.boardEnd	Das Board ist vorbei.
+ck.tut	Im Tutorial erklärt die Sprechblase jeden Zug.
+ck.recBid	Das Gebot des Systems
+ck.early	So früh kein Vorschlag (zu viel Rechnerei). Der Tipp wählt eine sinnvolle Karte.
+ck.makeRec	Mit dieser Karte wird der Kontrakt in {p} % der Verteilungen erfüllt
+ck.setRec	Mit dieser Karte fällt der Kontrakt in {p} % der Verteilungen
+ck.make	Erfüllungsquote je Karte ({n} Verteilungen)
+ck.set	Fallquote je Karte ({n} Verteilungen)
+ck.evHelp	Die verdeckten Hände werden passend zu Reizung und Spiel immer wieder neu verteilt, und jede Verteilung wird double dummy gelöst.
+ck.hcp	FP
+ck.shape	♠-♥-♦-♣
+ck.bal	Ausgeglichen
+coach.off	Der Coach ist aus. Schalte oben rechts ein, um die Bedeutung jedes Gebots und das vorgeschlagene Gebot zu sehen, im Spiel die Erfüllungsquote jeder Karte.
+tip.open	Mit 12+ FP eröffnen. Mit einer fünfkartigen Oberfarbe (♠ ♥) diese eröffnen.
+tip.noOpen	Mit 11 FP oder weniger meist passen. Eine gute Sechserlänge kann schwach 2 eröffnen.
+tip.hcp	Zählen: A 4, K 3, D 2, B 1. Etwa 25 FP zusammen ergeben eine Partie (3SA, 4♥, 4♠).
+tip.major	Suche zuerst einen 8-Karten-Fit in Oberfarbe (♠ ♥); ohne ihn spiele SA.
+tip.game	Eine Partie bringt viel mehr als ein Teilkontrakt — reize sie, wenn möglich.
+tip.plan	Zähle zuerst sichere Stiche und Verlierer, dann mach einen Plan.
+tip.trumps	Im Farbkontrakt ist frühes Trumpfziehen der Grundplan.
+tip.finesse	Schneiden: mit A-D von der anderen Hand dazu spielen — der König sitzt vielleicht davor.
+tip.entries	Behalte einen Weg zum Dummy (einen Übergang).
+tip.lead	Spiele die Farbe des Partners aus, oder die Spitze einer starken Sequenz.
+tip.second	Zweite Hand spielt klein.
+tip.third	Dritte Hand spielt hoch, um den Stich zu gewinnen.
+tip.signal	Musst du nicht gewinnen, spiele klein und behalte die hohen Karten.
+tip.end1	Sieh dir die Wertung des Boards im Ergebnisfeld an.
+tip.end2	Übe Reizung und Spiel in den Lektionen und Aufgaben.
+auc.none	Noch keine Gebote.
+auc.s	Reizung
+mode.rubber	Robber-Bridge
+mode.chicago	Chicago
+mode.dup	Turnier
+mode.rubber.d	Die Seite, die zuerst zwei Partien gewinnt, holt den Robber. Der Klassiker für zu Hause und im Club.
+mode.chicago.d	Vier Boards bilden eine Runde, die Gefahrenlage in fester Reihenfolge. Kurz und knackig.
+mode.dup.d	Der Computer spielt dasselbe Blatt an einem anderen Tisch, die Differenz zählt in IMP. Kartenglück hebt sich auf.
+sc.contract	Kontrakt
+sc.ns	N–S
+sc.other	Anderer
+sc.boards	{n} / {m} Boards
+sc.we	WIR (N–S)
+sc.they	SIE (O–W)
+sc.total	Gesamt
+sc.chicago	Chicago: Board {n} von 4
+sc.rubber	Partien N–S {a} · O–W {b} (zwei Partien gewinnen den Robber)
+st.boards	Boards
+st.made	Erfüllt als Alleinspieler
+st.set	Geschlagen in Verteidigung
+st.slams	Erfüllte Schlemms
+st.avg	Durchschnitt (N–S)
+st.imps	IMP
+st.avgS	Ø
+st.byM	Nach Modus
+st.help	Ein Spiel = ein Robber, eine Chicago-Runde oder ein Turnier-Match.
+st.none	Noch keine Boards.
+lvd.1	Kennt gerade die Regeln; spielt manchmal die falsche Karte.
+lvd.2	Ein Anfänger, der nach Faustregeln spielt.
+lvd.3	Ein Fortgeschrittener, der die verdeckten Hände durchprobiert.
+lvd.4	Ein starker Spieler, der die Hände aus der Reizung liest.
+lvd.5	Stark: sucht die beste Karte per Double-Dummy-Analyse.
+lvd.6	Der Stärkste: findet die beste Karte ab den ersten Stichen.
+o.boards	Boards
+o.boards.h	Die Länge eines Matches
+o.honors	Honneurs
+o.honors.h	Prämie, wenn ein Spieler vier oder fünf der fünf höchsten Trümpfe hält
+o.system	Reizsystem
+o.system.h	Vom Computer und der Hilfe benutzt
+o.system.d	Standard-American-Stil (Fünferoberfarben, 1SA = 15–17, starkes 2♣, schwache Zweier, Stayman, Jacoby-Transfers, Blackwood) — das System, das die meisten Clubs und Kurse zuerst lehren.
+ol.h	Online-Spiel
+ol.d	Bald verfügbar. Bis dahin spielst du mit einem Computer-Partner gegen zwei Computer-Gegner.
+ng.abandonQ	Das laufende Spiel beenden und ein neues beginnen?
+set.coach.h	Bedeutung der Gebote, vorgeschlagenes Gebot und Karte zeigen
+bm.o2c	Starkes 2♣ (künstlich)
+bm.o2n	2SA-Eröffnung
+bm.o1n	1SA-Eröffnung
+bm.o1M	Eröffnung 1{s}
+bm.o1m	Eröffnung 1{s}
+bm.weak2	Schwaches 2 in {s}
+bm.pre4	Sperrgebot auf Vierer-Stufe in {s}
+bm.pre3	Sperrgebot auf Dreier-Stufe in {s}
+bm.opass	Zu schwach zum Eröffnen
+bm.xferH	Jacoby-Transfer (verlangt ♥)
+bm.xferS	Jacoby-Transfer (verlangt ♠)
+bm.stay	Stayman (fragt nach einer Viererober­farbe)
+bm.r6n	6SA (Kleinschlemm)
+bm.r4nq	4SA quantitativ (Schlemmeinladung)
+bm.r3n	3SA (Partie)
+bm.r2n	2SA (Partieeinladung)
+bm.rpass	Passe (zu schwach zum Antworten)
+bm.pos2c	Positive Antwort auf 2♣ ({s})
+bm.wait	2♦ (Warteantwort)
+bm.raiseG	Partie in {s}
+bm.raiseP	Hebung in {s} (zum Stören)
+bm.jac2n	Jacoby 2SA (stark, 4+ {s})
+bm.raise4w	Sprung auf vier {s} (schwach, langer Fit)
+bm.limit	Limit-Hebung in {s}
+bm.raise1	Einfache Hebung in {s}
+bm.new1	Antwort {s} (Einer-Stufe)
+bm.new2	Antwort {s} (Zweier-Stufe, 10+)
+bm.r1n	1SA-Antwort
+bm.r3nm	3SA-Antwort
+bm.r2nm	2SA-Antwort (partieforcierend)
+bm.stayH	Vier Herz
+bm.stayS	Vier Pik (keine vier Herz)
+bm.stayNo	Keine Viererober­farbe
+bm.xferDone	Transfer ausgeführt: {s}
+bm.acc3n	Angenommen: 3SA
+bm.decline	Einladung abgelehnt
+bm.acc6n	Angenommen: 6SA
+bm.c2n	2SA (22–24 ausgeglichen)
+bm.c3n	3SA (25+ ausgeglichen)
+bm.nat5	{s} (5+ Karten)
+bm.jacStrong	{s} (stark, Schlemmsuche)
+bm.jacMin	Partie in {s} (Minimum)
+bm.gtry	Partieversuch in {s}
+bm.min	Minimum: Passe
+bm.acceptG	Angenommen: Partie in {s}
+bm.inv2n	2SA (18–19, einladend)
+bm.jumpRe	Sprung-Wiedergebot in {s} (6+, stark)
+bm.reverse	Revers in {s} (17+)
+bm.new2o	Zweite Farbe: {s}
+bm.rebid6	{s} wiederholt (lange Farbe)
+bm.raise4o	Hebt Partners {s} zur Partie
+bm.jumpRaise	Sprunghebung von Partners {s}
+bm.raise1o	Hebt Partners {s} (Minimum)
+bm.new1o	{s} (zweite Farbe auf Einer-Stufe)
+bm.r1no	1SA-Wiedergebot (12–14 ausgeglichen)
+bm.r2no	2SA-Wiedergebot
+bm.support	Unterstützt Partners {s}
+bm.pass	Passe
+bm.inv3	Einladung: drei {s}
+bm.inv2s	2♠ (einladend)
+bm.choice	3SA (fünf {s}: Partner wählt)
+bm.signoff	Passe (Halt im Teilkontrakt)
+bm.ov3n	3SA-Gegenreizung
+bm.tox	Informationskontra (verlangt eine andere Farbe)
+bm.ovc	Gegenreizung in {s}
+bm.penNT	Strafkontra (1SA geht down)
+bm.ov1n	1SA-Gegenreizung
+bm.wjo	Schwache Sprung-Gegenreizung in {s}
+bm.advG	Partie in {s}
+bm.advJ	Sprung in {s} (9–11)
+bm.adv1n	1SA (Stopper in ihrer Farbe)
+bm.advC	{s} auf der billigsten Stufe
+bm.rdbl	Rekontra (wir haben die Punkte)
+bm.cueRaise	Cue-Bid (Limit-Hebung oder mehr in {s})
+bm.negx	Negatives Kontra (die andere Oberfarbe)
+bm.rNTs	SA (Stopper in ihrer Farbe)
+bm.penx	Strafkontra (sollte down gehen)
+bm.bwAns	Blackwood-Antwort ({n} Asse)
+bm.grand	Großschlemm
+bm.slam	Kleinschlemm
+bm.bwStop	Asse fehlen: Halt auf Fünfer-Stufe
+bm.balx	Wiederbelebungskontra
+bm.balc	Wiederbelebung in {s}
+bm.compete	Kampf in {s} (Gesetz der totalen Stiche)
+bm.nat6	{s} (6+ Farbe)
+bm.bw	Blackwood 4SA (fragt nach Assen)
+bm.game	Ein Partiekontrakt
+bm.part	Ein Teilkontrakt
+bm.forced	Muss etwas bieten
+bm.dblGen	Kontra
+bm.natGen	{s} (natürlich)
+ck.pickBid	Dieses Gebot wählen
+ck.notTurn	Vorschläge erscheinen, wenn du dran bist.
+pz.title	Double-Dummy-Aufgaben
+pz.lead	Alle vier Hände liegen offen. Spiele Nord und Süd und mache die verlangten Stiche; Ost–West verteidigen perfekt.
+pz.daily	Aufgabe des Tages
+pz.go	Spielen
+pz.goal	{n} von {k} Stichen
+pz.th.nt	Sans Atout
+pz.th.suit	Farbkontrakte
+pz.th.def	Verteidigung
+pz.th.end	Meister-Endspiele
+pz.thd.nt	Ohne Trumpf: Reihenfolge und Übergänge entscheiden.
+pz.thd.suit	Schnappen und Trumpfziehen bringen einen Stich mehr.
+pz.thd.def	Schlage den Kontrakt von Ost–West mit der Verteidigung von Nord–Süd.
+pz.thd.end	Endspiele mit sechs und sieben Karten: auch Squeezes und Endspiele mit Einwurf.
+pz.all	Alle Themen
+pz.count	{n} Aufgaben
+pz.goalS	Ziel
+pz.of	Endspiel mit {k} Karten
+pz.goalLong	Trumpf {tr} · {l} spielt aus. Nord–Süd müssen {n} der {k} Stiche machen.
+pz.goalDef	Trumpf {tr} · {l} spielt aus. Nord–Süd verteidigen: macht {n} der {k} Stiche, um zu schlagen.
+pz.prog	N–S {a} / Ziel {n}
+pz.hint	Tipp
+pz.retry	Nochmal
+pz.answer	Lösung
+pz.list	Liste
+pz.prev	Zurück
+pz.next	Nächste Aufgabe
+pz.quit	Aufgaben beenden
+pz.okBar	Gelöst! Weiter zur nächsten.
+pz.ngBar	Ziel verfehlt. Versuch es nochmal.
+pz.autoBar	Die Lösung wird abgespielt…
+pz.yourTurn	Wähle die Karte von {n}
+pz.hintMsg	Die leuchtenden Karten erreichen das Ziel
+pz.ok	Gelöst! Nord–Süd machten {n}
+pz.ansDone	Das ist die Lösung.
+pz.ng	N–S machten {a} (Ziel {n}). Nochmal!
+tu.name	Jesterkit
+tu.tab	Mitspiel-Tutorial
+tu.chap1	Das Spiel
+tu.chap2	Die Reizung
+tu.chap3	Das Spiel der Karten
+tu.chap4	Nach dem Board
+tu.step	{n} / {m}
+tu.next	Weiter
+tu.back	Zurück
+tu.done	Fertig
+tu.min	Einklappen
+tu.max	Öffnen
+tu.quit	Beenden
+tu.quitQ	Das Tutorial beenden?
+tu.quitDone	Tutorial geschlossen
+tu.watch	Schau den anderen zu, miau…
+tu.fast	Die restlichen Stiche im Schnelldurchlauf!
+tu.doCall	Reize mit den leuchtenden Tasten
+tu.doPlay	Tippe die leuchtende Karte zweimal an (oder Doppelklick), um sie zu spielen
+tu.ngNext	Erst auf Weiter drücken, miau
+tu.wrongCard	Hoppla — jetzt ist die leuchtende Karte dran
+tu.wrongCall	Nimm für dieses Gebot die leuchtenden Tasten, miau
+tu.hello.t	Willkommen beim Bridge!
+tu.hello.b	Hallo, ich bin <b>Jesterkit</b>, der Narrenkater. Spielen wir ein Board <b>Kontrakt-Bridge</b>, den Denksport für <b>vier Spieler</b> mit einem Spiel aus 52 Karten!
+tu.seats.t	Dein Partner sitzt gegenüber
+tu.seats.b	Du bist <b>Süd</b>. <b>Nord</b> gegenüber ist dein Partner — eine Seite (Nord–Süd). West und Ost links und rechts sind die andere (Ost–West).
+tu.hand.t	Deine Hand
+tu.hand.b	Jeder bekommt 13 Karten, nach Farben (♠ ♥ ♦ ♣) sortiert, die höchste zuerst.
+tu.trick.t	Stiche
+tu.trick.b	Jeder spielt reihum im Uhrzeigersinn eine Karte: vier Karten bilden <b>einen Stich</b>. Die <b>höchste Karte</b> (A > K > D … > 2) der ausgespielten Farbe gewinnt ihn.
+tu.follow.t	Bedienen
+tu.follow.b	Hast du die ausgespielte Farbe, <b>musst du sie spielen</b>. Nur ohne sie darfst du eine andere Farbe spielen.
+tu.trump.t	Trumpf
+tu.trump.b	Die <b>Trumpf</b>farbe ist besonders: Kannst du nicht bedienen, schlägt ein Trumpf (<b>Schnappen</b>) jede andere Farbe — auch ein kleiner!
+tu.flow.t	Der Ablauf eines Boards
+tu.flow.b	Zuerst die <b>Reizung</b>: Eine Seite verspricht, wie viele Stiche sie macht und welche Farbe Trumpf ist (<b>der Kontrakt</b>). Dann werden die 13 Stiche <b>gespielt</b>. 4♠ heißt: ♠ Trumpf und 6 + 4 = <b>10 Stiche</b>.
+tu.hcp.t	Punkte zählen
+tu.hcp.b	Stärke zählt man in <b>Figurenpunkten</b>: A 4, K 3, D 2, B 1. Deine Hand hat <b>17</b> und fünf Pik. Mit 12 oder mehr kannst du eröffnen!
+tu.box.t	Die Bietbox
+tu.box.b	Du reizt mit der Box unten: Die obere Reihe ist die <b>Stufe</b> (1–7: plus 6 ergibt die Stiche), die nächste die <b>Farbe</b>. Passe und Kontra (X) gibt es hier auch. Alle Gebote erscheinen in der Tabelle in der Mitte.
+tu.open.t	Eröffne 1♠
+tu.open.b	12+ Punkte und fünf Pik: reize <b>1♠</b>! Tippe 1, dann ♠, dann „1♠ reizen“.
+tu.wpass.t	West passt
+tu.wpass.b	West <b>passt</b> — zu schwach zum Bieten. Jetzt ist dein Partner dran!
+tu.raise.t	Partner bietet 2♠
+tu.raise.b	Nords <b>2♠</b> heißt „drei oder mehr Pik und 6–10 Punkte“. Die <b>Reizhilfe</b> rechts zeigt jederzeit, was ein Gebot bedeutet.
+tu.game.t	Auf zur Partie: 4♠
+tu.game.b	Deine 17 + Partners 6–10: etwa <b>25 zusammen</b>. Fünf Pik + drei oder mehr = ein <b>8-Karten-Fit</b>! Reize die Partie, <b>4♠</b>.
+tu.contract.t	Der Kontrakt steht!
+tu.contract.b	Drei Passe: <b>4♠</b>. Du hast Pik zuerst genannt, also bist du <b>Alleinspieler</b> und brauchst 10 Stiche. West links von dir macht das <b>Eröffnungsausspiel</b>.
+tu.lead.t	Der Dummy erscheint
+tu.lead.b	West spielt die <b>♥D</b> aus, und die Hand deines Partners wird aufgedeckt: das ist der <b>Dummy</b>. Du wählst und spielst <b>auch die Karten des Dummys</b>!
+tu.p1.t	Gewinne mit dem ♥A des Dummys
+tu.p1.b	Das <b>♥A</b> des Dummys ist das höchste Herz. Gewinne damit den ersten Stich — tippe die Karte im Dummy an.
+tu.p1b.t	Ein kleines Herz von dir
+tu.p1b.b	Herz wurde ausgespielt, also bedienst du mit Herz. Das Ass gewinnt schon, das kleinste, die <b>♥2</b>, reicht.
+tu.draw.t	Trumpf ziehen
+tu.draw.b	Behalten die Gegner Trümpfe (♠), können sie später deine Gewinner schnappen. Spiele also zuerst Pik und <b>ziehe</b> ihre Trümpfe.
+tu.p2.t	♠2 vom Dummy
+tu.p2.b	Spiele die <b>♠2</b> vom Dummy und gewinne mit einem hohen Pik in deiner Hand.
+tu.p2b.t	Gewinne mit der ♠D
+tu.p2b.b	Ost gab die ♠3. Deine <b>♠D</b> gewinnt (eure Seite hält ♠A und ♠K).
+tu.p3.t	Dann das ♠A
+tu.p3.b	Jetzt das <b>♠A</b>: Die Gegner haben noch Pik, ziehe noch einmal.
+tu.p3b.t	Der Dummy spielt die ♠6
+tu.p3b.b	Der Dummy muss Pik spielen. Behalte den ♠K für später — spiele die <b>♠6</b>.
+tu.gone.t	Keine Trümpfe mehr draußen
+tu.gone.b	West und Ost haben kein Pik mehr: Sie <b>können nicht mehr schnappen</b>. Deine Gewinner sind sicher!
+tu.entry.t	Zum Dummy hinüber
+tu.entry.b	Als Nächstes willst du Treff vom Dummy spielen. Spiele die <b>♠4</b> und gewinne mit dem <b>♠K</b> des Dummys — dann ist der Dummy am Ausspiel (ein <b>Übergang</b>).
+tu.p4b.t	Gewinne mit dem ♠K des Dummys
+tu.p4b.b	Nimm mit dem <b>♠K</b> des Dummys; der Dummy spielt als Nächstes aus!
+tu.fin.t	Was ist Schneiden?
+tu.fin.b	Du hast ♣A D. Hat Ost den ♣K, spiele Treff vom Dummy; gibt Ost klein, spiele die <b>D</b>. Der König sitzt <b>vor</b> deiner Dame, also gewinnt die Dame! Das ist <b>Schneiden</b>.
+tu.p5.t	♣2 vom Dummy
+tu.p5.b	Spiele die <b>♣2</b> vom Dummy und schau, was Ost gibt.
+tu.p5b.t	Schneide mit der ♣D!
+tu.p5b.b	Ost gab die kleine ♣5. Jetzt die <b>♣D</b>! Hat Ost den König, kann West sie nicht schlagen.
+tu.finOk.t	Der Schnitt hat geklappt!
+tu.finOk.b	West gab die ♣8 und <b>deine Dame gewann</b> — Ost hatte den König. Schau auf den Zähler: schon viele Stiche!
+tu.made.t	4♠ erfüllt!
+tu.made.b	Zehn Stiche: Der Kontrakt ist <b>erfüllt</b>! Mit weniger geht er <b>down</b>, und die Gegner schreiben.
+tu.score.t	Die Wertung
+tu.score.b	4♠ bringt 30 je Stich × 4 = <b>120</b>. 100 oder mehr ist eine <b>Partie</b> mit großer Prämie — deshalb strebt man die Partie an (3SA, 4♥, 4♠, 5♣, 5♦).
+tu.help.t	Reizhilfe und Tipps
+tu.help.b	Das Coach-Feld zeigt die Bedeutung jedes Gebots und das <b>vorgeschlagene Gebot</b>; im Spiel die Erfüllungsquote jeder Karte. <b>Tipp</b> wählt den Vorschlag.
+tu.learn.t	Besser werden
+tu.learn.b	<b>Lektionen</b> lehren Reizung und Spiel Schritt für Schritt, <b>Aufgaben</b> sind Double-Dummy-Probleme, <b>Regeln</b> wiederholt die Regeln.
+tu.end.t	Du bist bereit, miau!
+tu.end.b	Gut gemacht! Lass die <b>Reizhilfe</b> eingeschaltet, solange du lernst.<br>Und ruf mich, wenn du feststeckst.
+tu.pLead	Ausspiel
+tu.pWin	gewinnt
+tu.pLed	ausgespielte Farbe
+tu.pHave	vorhanden: Pflicht
+tu.pNone	keine: beliebig
+tu.pRuff	Schnappen gewinnt
+tu.pAuc	Reizung
+tu.pPlay	Spiel
+tu.p4s	Kontrakt
+tu.p10	10 Stiche machen
+tu.pNorth	vom Dummy
+tu.pSouth	du
+tu.pEast	Osts König
+tu.pTrick	Stichpunkte
+tu.pGame	Partieprämie
+tu.offer.h	Neu beim Bridge?
+tu.offer.p	Lerne, indem du mit Jesterkit ein Board am echten Tisch spielst (etwa 5 Minuten).
+tu.offer.1	Ein Spiel zu viert mit Partner
+tu.offer.2	Die Reizung mit der Bietbox
+tu.offer.3	Der Dummy und das Trumpfziehen
+tu.offer.4	Ein Schnitt und die Wertung
+tu.offer.no	Nicht mehr anzeigen
+tu.offer.later	Später
+tu.offer.go	Starten
+r.about	Vier Spieler in zwei Paaren reizen darum, wie viele Stiche sie machen, und versuchen dann, sie zu machen.
+r.facts	52 Karten, je 13|Partner sitzen sich gegenüber|Ein Board dauert etwa 7–10 Minuten
+r.origin	USA (1925)
+r.players	4 (2 gegen 2)
+r.time	Etwa 7–10 Minuten pro Board
+r.hist	Aus dem englischen Whist des 17.–18. Jahrhunderts entstanden Bridge-Whist und Auktions-Bridge; 1925 erfand Harold Vanderbilt auf einer Kreuzfahrt durch den Panamakanal das heutige Kontrakt-Bridge und fügte die Gefahrenlage hinzu.
+r.howwin	Die Alleinspielerseite versucht, den in der Reizung erstandenen Kontrakt (Trumpf und Stiche) zu erfüllen; die Verteidiger wollen das verhindern. Die Punkte summieren sich, und wer im Robber oder Match mehr hat, gewinnt.
+r.cult	Der Weltbridgeverband wurde 1958 gegründet und 1999 vom IOC als internationaler Sportverband anerkannt: ein Denksport, der weltweit in Clubs, Turnieren und online gespielt wird.
+r.ui.trick	Der Stich
+r.ui.hand	Deine Hand
+r.ui.trump	Trumpf: {s}
+r.ui.nt	Ohne Trumpf
+r.team.t	Partner sitzt gegenüber
+r.team.b	Vier Spieler bilden zwei Paare. Wer dir gegenübersitzt, ist dein Partner: Nord–Süd gegen Ost–West.
+r.team.task	Tippe deinen Partner an
+r.team.ok	Ja! Nord, dir gegenüber, ist auf deiner Seite.
+r.team.ng	Dein Partner sitzt dir gegenüber.
+r.follow.t	Bedienen
+r.follow.b	Hast du die ausgespielte Farbe, musst du sie spielen (bedienen). Nur ohne sie darfst du jede Karte spielen.
+r.follow.task	Karo wurde ausgespielt. Tippe eine spielbare Karte an
+r.follow.ok	Richtig! Du hast Karo, also spielst du Karo.
+r.follow.ng	Solange du Karo hast, musst du Karo spielen.
+r.win.t	Welche Karte gewinnt
+r.win.b	Ohne Trumpf gewinnt die höchste Karte der ausgespielten Farbe den Stich. Karten anderer Farben gewinnen nicht, egal wie hoch.
+r.win.task	Tippe die Karte an, die den Stich gewinnt
+r.win.ok	Richtig! Der ♣K ist das höchste Treff. Das ♦A ist eine andere Farbe und gewinnt nicht.
+r.win.ng	Treff wurde ausgespielt: Suche das höchste Treff.
+r.trump.t	Trumpf schlägt alles
+r.trump.b	Die Trumpffarbe ist besonders: Kannst du nicht bedienen, schlägt ein Trumpf (Schnappen) jede Karte einer anderen Farbe.
+r.trump.task	Pik ist Trumpf. Tippe die gewinnende Karte an
+r.trump.ok	Richtig! Selbst die kleine ♠2 schlägt das Ass, wenn Pik Trumpf ist.
+r.trump.ng	Ein Trumpf (♠) wurde gespielt.
+r.rank.t	Die Reihenfolge der Gebote
+r.rank.b	Jedes Gebot muss höher sein als das vorige. Auf derselben Stufe gilt ♣ < ♦ < ♥ < ♠ < SA.
+r.rank.q	Was ist nach 1♠ das niedrigste mögliche Gebot?
+r.rank.task	Wähle die Antwort
+r.rank.ok	Richtig! Auf der Einer-Stufe ist nur SA höher als Pik.
+r.rank.ng	Auf derselben Stufe: ♣ < ♦ < ♥ < ♠ < SA.
+r.tricks.t	Sechs plus die Stufe
+r.tricks.b	Zähle 6 zur Zahl des Gebots: So viele Stiche musst du machen. 4♠ braucht 10, eine Sieben alle 13.
+r.tricks.q	Wie viele Stiche braucht 3SA?
+r.tricks.task	Wähle die Antwort
+r.tricks.ok	Richtig! 6 + 3 = 9 Stiche.
+r.tricks.ng	Zähle die Stufe, 3, zu 6.
+r.lead.t	Alleinspieler und Ausspiel
+r.lead.b	Alleinspieler ist der Spieler der siegreichen Seite, der die Schlussfarbe zuerst genannt hat. Der Spieler links von ihm macht das Eröffnungsausspiel.
+r.lead.task	Nord ist Alleinspieler. Wer spielt zuerst aus?
+r.lead.ok	Richtig! Ost, links von Nord, spielt aus.
+r.lead.ng	Es ist der Spieler links vom Alleinspieler (Nord).
+r.dummy.t	Der Dummy
+r.dummy.b	Nach dem Eröffnungsausspiel legt der Partner des Alleinspielers seine ganze Hand offen hin: das ist der Dummy.
+r.dummy.q	Wer wählt die Karten, die der Dummy spielt?
+r.dummy.o0	Der Dummy
+r.dummy.o1	Der Alleinspieler
+r.dummy.o2	Die Gegner
+r.dummy.task	Wähle die Antwort
+r.dummy.ok	Richtig! Der Alleinspieler spielt beide Hände.
+r.dummy.ng	Der Dummy schaut nur zu; ein anderer wählt.
+r.hcp.t	Punkte zählen (FP)
+r.hcp.b	Zähle A 4, K 3, D 2, B 1 — 40 im Spiel. Mit 12 oder mehr kannst du eröffnen.
+r.hcp.q	Wie viele Punkte hat diese Hand?
+r.hcp.task	Wähle die Antwort
+r.hcp.ok	Richtig! A 4 + K 3 + D 2 + B 1 = 10.
+r.hcp.ng	Zähle nur Asse, Könige, Damen und Buben.
+r.game.t	Partie und Teilkontrakt
+r.game.b	Stiche zählen ♣ ♦ 20, ♥ ♠ 30, SA 40 dann 30. Ein Kontrakt mit 100 oder mehr ist eine Partie mit großer Prämie.
+r.game.q	Welcher Kontrakt ist eine Partie?
+r.game.task	Wähle die Antwort
+r.game.ok	Richtig! 3SA ist 40 + 30 + 30 = 100.
+r.game.ng	Zähle die Stichwerte zusammen und suche 100.
+r.down.t	Erfüllt oder down
+r.down.b	Machst du die versprochenen Stiche, ist der Kontrakt erfüllt; jeder fehlende Stich ist ein Down, und die Gegner schreiben.
+r.down.q	In 4♠ hast du nur 8 Stiche gemacht. Ergebnis?
+r.down.o0	Erfüllt
+r.down.o1	Einer down
+r.down.o2	Zwei down
+r.down.task	Wähle die Antwort
+r.down.ok	Richtig! 4♠ braucht 10, also zwei down.
+r.down.ng	4♠ braucht 10 Stiche.
+gl.lead	Die Wörter, die Bridgespieler jeden Tag benutzen.
+g.trick.n	Stich
+g.trick	Die vier gespielten Karten, eine pro Spieler. Die höchste gewinnt.
+g.follow.n	Bedienen
+g.follow	Die ausgespielte Farbe spielen — Pflicht, solange man sie hat.
+g.trump.n	Trumpf
+g.trump	Die im Kontrakt genannte Farbe; sie schlägt jede andere Farbe.
+g.ruff.n	Schnappen
+g.ruff	Einen Stich mit Trumpf gewinnen, wenn man nicht bedienen kann.
+g.contract.n	Kontrakt
+g.contract	Das letzte Gebot der Reizung: Trumpf und versprochene Stiche (6 + die Stufe).
+g.declarer.n	Alleinspieler
+g.declarer	Der Spieler der siegreichen Seite, der die Farbe zuerst genannt hat; spielt die eigene Hand und den Dummy.
+g.dummy.n	Dummy
+g.dummy	Der Partner des Alleinspielers, dessen Hand offen liegt und vom Alleinspieler gespielt wird.
+g.lead.n	Ausspiel
+g.lead	Die erste Karte eines Stichs. Die des ersten Stichs ist das Eröffnungsausspiel.
+g.hcp.n	FP (Figurenpunkte)
+g.hcp	Handstärke gezählt als A 4, K 3, D 2, B 1; 40 im Spiel.
+g.fit.n	Fit
+g.fit	Acht oder mehr Karten einer Farbe zusammen — eine gute Trumpffarbe.
+g.game.n	Partie
+g.game	Ein Kontrakt mit 100 oder mehr (3SA, 4♥, 4♠, 5♣, 5♦), mit großer Prämie.
+g.part.n	Teilkontrakt
+g.part	Ein Kontrakt unterhalb der Partie, nur mit kleiner Prämie.
+g.slam.n	Schlemm
+g.slam	Die Sechser-Stufe (12 Stiche) ist ein Kleinschlemm, die Siebener (alle 13) ein Großschlemm.
+g.vul.n	In Gefahr
+g.vul	Wenn Prämien und Strafen größer sind: im Robber nach einer gewonnenen Partie, im Turnier je nach Board.
+g.dbl.n	Kontra / Rekontra
+g.dbl	Eine Wette, dass der Kontrakt fällt (die Punkte steigen); oft auch eine Aufforderung an den Partner zu bieten (Informationskontra).
+g.finesse.n	Schneiden
+g.finesse	Mit einer kleineren Karte gewinnen wollen, in der Hoffnung, dass die höhere davor sitzt (A-D gegen den König).
+g.entry.n	Übergang
+g.entry	Ein Gewinner, der das Ausspiel zum Dummy (oder in die eigene Hand) bringt.
+g.stayman.n	Stayman
+g.stayman	2♣ auf 1SA, fragt nach einer Viererober­farbe.
+g.transfer.n	Jacoby-Transfer
+g.transfer	2♦ (5+ Herz) oder 2♥ (5+ Pik) auf 1SA, damit der 1SA-Eröffner Alleinspieler wird.
+g.blackwood.n	Blackwood
+g.blackwood	4SA, um vor einem Schlemm nach Partners Assen zu fragen.
+g.imp.n	IMP
+g.imp	Im Turnier die in eine Skala umgerechnete Differenz zweier Tische mit demselben Blatt.
+g.rubber.n	Robber
+g.rubber	Eine Runde, die das erste Paar mit zwei Partien gewinnt, mit Prämie.
+lcat.basic	Grundlagen
+lcat.bid	Reizung
+lcat.play	Spiel
+lcat.def	Verteidigung
+lcatd.basic	Stiche, Trumpf und Dummy — das Fundament.
+lcatd.bid	Vom Punktezählen zu Eröffnungen, Antworten und der Wahl des Kontrakts.
+lcatd.play	Das Handwerk des Alleinspielers: Schneiden, Trumpfziehen und Schnappen.
+lcatd.def	Der erste Schritt der Verteidiger: das Eröffnungsausspiel.
+lsn.lead	Schritt für Schritt mit Jesterkit, mit echten Karten. Jede Aufgabe ist ein neues Blatt.
+lsn.passed	{n} / {m} bestanden
+lsn.pass	Bestanden
+lsn.best	Beste {n}
+lsn.new	Neu
+lsn.idea	Die Idee
+lsn.example	Beispiel
+lsn.ok	Richtig, miau!
+lsn.ng	Knapp daneben!
+lsn.hint	Tipp {n}
+lsn.answer	Lösung zeigen
+lsn.start	Aufgaben lösen
+lsn.nextQ	Nächste Aufgabe
+lsn.result	Ergebnis ansehen
+lsn.retry	Nochmal
+lsn.back	Zurück zu den Lektionen
+lsn.list	Zurück zur Liste
+lsn.quit	Lektion beenden
+lsn.endOk	Bestanden! {n} von {m}. Du hast den Dreh raus, miau!
+lsn.endNg	{n} von {m}. Noch ein Versuch und du schaffst es, miau!
+lq.contract	Der Kontrakt ist {c}; Alleinspieler ist {d}
+lq.pts	Punkte zusammen
+lq.fit	Längster Fit
+lq.cards	 Karten
+lq.nofit	keiner (ausgeglichen)
+lq.play	Trumpf {tr}. {s} ist dran: tippe eine Karte (Ost und West sind verdeckt)
+lw.win	{s} wurde ausgespielt, also gewinnt das höchste {s}, {c}.
+lw.follow	Du hast {s}, also musst du {s} spielen.
+lw.trump	Ein Trumpf ({t}) wurde gespielt, also gewinnt der höchste Trumpf, {c}.
+lw.lead	{a}, links vom Alleinspieler ({d}), spielt aus.
+lw.dummy	{a}, Partner des Alleinspielers ({d}), ist der Dummy.
+lw.hcp	{d}: {n} Punkte.
+lw.slam	Mit {p} Punkten (33+) bist du im Schlemmbereich.
+lw.gameM	{p} Punkte und ein {s}-Fit: Partie in Oberfarbe, 4{s}.
+lw.gameN	{p} Punkte ohne Oberfarben-Fit: 3SA.
+lw.part	{p} Punkte reichen nicht für die Partie — bleib niedrig.
+lw.finesse	Mit A-D und dem König davor (Ost) klein ausspielen und die Dame geben.
+lw.draw	Ziehe die letzten gegnerischen Trümpfe, damit deine Gewinner nicht geschnappt werden.
+lw.ruff	Schnappe einen Verlierer einer Farbe, die dem Dummy fehlt, mit einem Trumpf des Dummys.
+lw.lead.pd	Spiele Partners Farbe aus, {s} (Standardkarte: {c}).
+lw.lead.long	Gegen SA spiele deine längste Farbe aus (Standardkarte: {c}).
+lw.lead.seq	Gegen eine Farbe die Spitze einer starken Sequenz ({c}).
+ls.trick.t	Stich-Grundlagen
+ls.trick.d	Bedienen und welche Karte gewinnt.
+ls.trick.k1	Zuerst die Stiche, miau! Jeder spielt reihum eine Karte; die <b>höchste Karte der ausgespielten Farbe</b> gewinnt.
+ls.trick.k2	Hast du die ausgespielte Farbe, <b>musst du sie spielen</b>. Das ist <b>Bedienen</b>.
+ls.trick.k3	Nur ohne sie darfst du eine andere Farbe spielen — und ohne Trumpf gewinnt die nicht.
+ls.trick.ex	Beispiel: Tippe die leuchtende Karte an.
+ls.trick.q	Tippe die gewinnende Karte oder eine spielbare Karte an!
+ls.trick.h1	Schau auf die Farbe der ersten Karte.
+ls.trick.h2	Welche ist die höchste dieser Farbe?
+ls.trump.t	Trumpf und Schnappen
+ls.trump.d	Ein Trumpf gewinnt, auch ein kleiner.
+ls.trump.k1	Die Farbe des Kontrakts ist <b>Trumpf</b>. Gespielt, wenn du nicht bedienen kannst (<b>Schnappen</b>), schlägt sie jede andere Farbe.
+ls.trump.k2	Eine Trumpf-♠2 schlägt sogar das ♥A. Zwischen Trümpfen gewinnt der höhere, miau.
+ls.trump.k3	Deshalb machen lange Trümpfe eine Seite stark — und die Reizung bestimmt sie.
+ls.trump.ex	Beispiel: Der leuchtende Trumpf gewinnt.
+ls.trump.q	Tippe die gewinnende Karte an!
+ls.trump.h1	Wurde ein Trumpf gespielt?
+ls.trump.h2	Bei zwei Trümpfen gewinnt der höhere, miau.
+ls.dummy.t	Alleinspieler und Dummy
+ls.dummy.d	Wer spielt aus, wer ist Dummy?
+ls.dummy.k1	Der Spieler der siegreichen Seite, der die Kontraktfarbe zuerst genannt hat, ist <b>Alleinspieler</b>.
+ls.dummy.k2	Der Spieler <b>links</b> vom Alleinspieler macht das <b>Eröffnungsausspiel</b>.
+ls.dummy.k3	Nach dem Ausspiel legt der <b>Partner</b> des Alleinspielers die Hand auf: der <b>Dummy</b>. Der Alleinspieler spielt die Karten des Dummys, miau.
+ls.dummy.ex	Beispiel: Tippe den leuchtenden Platz an.
+ls.dummy.q	Tippe den gefragten Platz an (lies oben)!
+ls.dummy.h1	Das Ausspiel ist links vom Alleinspieler; der Dummy sitzt gegenüber.
+ls.dummy.h2	Im Uhrzeigersinn ist der Platz nach dem Alleinspieler links von ihm.
+ls.hcp.t	Punkte zählen
+ls.hcp.d	A 4, K 3, D 2, B 1.
+ls.hcp.k1	Handstärke zählt man in <b>Figurenpunkten</b>, miau: <b>A 4, K 3, D 2, B 1</b>.
+ls.hcp.k2	40 im Spiel, 10 im Schnitt. Mit <b>12 oder mehr</b> kannst du eröffnen.
+ls.hcp.k3	Etwa <b>25</b> zusammen ergeben eine Partie, <b>33</b> einen Schlemm.
+ls.hcp.ex	Beispiel: Wie viele Punkte? Wähle die leuchtende Antwort.
+ls.hcp.q	Wie viele Punkte hat diese Hand?
+ls.hcp.h1	Zähle nur A, K, D und B, miau.
+ls.hcp.h2	A 4, K 3, D 2, B 1.
+ls.open.t	Eröffnungen
+ls.open.d	Das erste Gebot wählen.
+ls.open.k1	Das erste Gebot ist die <b>Eröffnung</b>. Du brauchst etwa <b>12 Punkte</b>.
+ls.open.k2	Mit <b>fünf oder mehr ♠ oder ♥</b> eröffne diese Farbe auf der Einer-Stufe (Fünferoberfarben).
+ls.open.k3	Mit 15–17 und <b>ausgeglichener</b> Hand (4-3-3-3, 4-4-3-2, 5-3-3-2) eröffne <b>1SA</b>.
+ls.open.k4	Sonst deine längere Unterfarbe (♣ oder ♦). Mit 11 oder weniger passe, miau.
+ls.open.ex	Beispiel: Reize mit den leuchtenden Tasten.
+ls.open.q	Du bist Teiler. Was ist deine Eröffnung?
+ls.open.h1	Zähle zuerst deine Punkte: 12 oder mehr?
+ls.open.h2	Dann eine Fünferoberfarbe, dann die 1SA-Form, miau.
+ls.respond.t	Antworten
+ls.respond.d	Auf Partners Eröffnung antworten.
+ls.respond.k1	Eröffnet der Partner, antworte mit <b>6 oder mehr</b> Punkten.
+ls.respond.k2	Mit <b>drei oder mehr</b> Karten in Partners Oberfarbe <b>hebe</b>: 6–10 auf zwei, 10–12 auf drei.
+ls.respond.k3	Mit einer Viererfarbe, die du auf der Einer-Stufe nennen kannst, nenne sie (forcierend).
+ls.respond.k4	Auf 1SA: <b>Stayman</b> (2♣) mit einer Viererober­farbe, ein <b>Transfer</b> (2♦ / 2♥) mit fünf, miau.
+ls.respond.ex	Beispiel: Antworte mit den leuchtenden Tasten.
+ls.respond.q	Dein Partner (Nord) hat eröffnet. Deine Antwort?
+ls.respond.h1	Zähle deine Punkte und deine Karten in Partners Farbe.
+ls.respond.h2	Mit Fit: heben. Ohne Fit: eine neue Farbe auf der Einer-Stufe oder SA, miau.
+ls.contract.t	Den Kontrakt wählen
+ls.contract.d	Wie hoch reizen, nach Punkten und Fit.
+ls.contract.k1	Zähle beide Hände zusammen, miau: <b>25</b> für die Partie, <b>33</b> für den Kleinschlemm.
+ls.contract.k2	Mit einem <b>8-Karten-Fit</b> in ♠ oder ♥ spiele 4♥ / 4♠; ohne ihn <b>3SA</b>.
+ls.contract.k3	Ohne die Punkte zählt es, niedrig zu bleiben (ein Teilkontrakt).
+ls.contract.ex	Beispiel: Wähle den leuchtenden Kontrakt.
+ls.contract.q	Welchen Kontrakt soll diese Seite spielen?
+ls.contract.h1	Zuerst die Punkte: 25 und 33 sind die Marken.
+ls.contract.h2	Ein Oberfarben-Fit ist besser als SA.
+ls.finesse.t	Das Schneiden
+ls.finesse.d	A-D gegen den König.
+ls.finesse.k1	Du hast A und D, die Gegner den K. Sitzt der K <b>davor</b> (spielt zuerst), gewinnt deine D, miau.
+ls.finesse.k2	So geht’s: <b>Spiele klein von der anderen Hand</b> (dem Dummy). Gibt der nächste Gegner klein, spiele die <b>D</b>.
+ls.finesse.k3	Hier sitzt der König <b>bei Ost</b>. Richtig ist nur die Karte, die die Double-Dummy-Analyse als beste beweist.
+ls.finesse.ex	Beispiel: Spiele die leuchtende Karte.
+ls.finesse.q	Welche Karte macht die meisten Stiche?
+ls.finesse.h1	Suche die Farbe mit A-D.
+ls.finesse.h2	Von Nord klein ausspielen; von Süd die D, wenn Ost klein gibt.
+ls.trumps.t	Trumpfziehen und Schnappen
+ls.trumps.d	Trümpfe ziehen oder im Dummy schnappen.
+ls.trumps.k1	Gegner mit Trümpfen können deine Gewinner schnappen. Spiele also zuerst Trumpf und <b>ziehe</b> sie.
+ls.trumps.k2	Ein Verlierer in einer Farbe, die dem Dummy fehlt, lässt sich aber mit einem Trumpf des Dummys <b>schnappen</b> und wird zum Gewinner.
+ls.trumps.k3	Was zuerst kommt, hängt ab. Hier ist die beste Double-Dummy-Karte richtig, miau.
+ls.trumps.ex	Beispiel: Spiele die leuchtende Karte.
+ls.trumps.q	Welche Karte macht die meisten Stiche?
+ls.trumps.h1	Haben die Gegner noch Trümpfe? Fehlt dem Dummy eine Farbe?
+ls.trumps.h2	Trümpfe draußen: ziehen. Chicane im Dummy: Schnappen vorbereiten.
+ls.lead.t	Das Eröffnungsausspiel
+ls.lead.d	Die erste Karte der Verteidiger.
+ls.lead.k1	Die erste Karte der Verteidiger ist das <b>Eröffnungsausspiel</b>. <b>Partners Farbe</b> kommt zuerst, miau.
+ls.lead.k2	Gegen SA spiele deine <b>längste Farbe</b> aus (die vierthöchste Karte).
+ls.lead.k3	Gegen eine Farbe ist die <b>Spitze einer starken Sequenz</b> wie K-D-B sicher.
+ls.lead.ex	Beispiel: Wähle die leuchtende Farbe.
+ls.lead.q	Osts Kontrakt. Welche Farbe spielst du aus?
+ls.lead.h1	Hat dein Partner (Nord) gereizt? Ist es SA?
+ls.lead.h2	Partners Farbe; gegen SA deine lange Farbe; gegen eine Farbe eine starke Sequenz.

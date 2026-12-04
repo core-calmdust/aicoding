@@ -1,0 +1,666 @@
+meta.title	콘트랙트 브리지 | 세계 보드게임 대백과
+title	콘트랙트 브리지
+btn.new.t	새 게임
+btn.resign.t	이 게임 기권
+btn.hint.t	추천 콜이나 카드 고르기
+btn.rules.t	카드를 움직이며 배우는 규칙
+btn.lesson.t	비딩과 플레이 레슨
+btn.puzzle	퍼즐
+btn.puzzle.t	더블 더미 문제
+btn.stats.t	통계
+btn.bid	비드
+btn.bidC	{c} 콜
+start	게임 시작
+side.bidhelp	비딩 도우미
+side.aucS	비딩
+side.scoreS	점수
+side.auc	옥션
+side.score	점수
+side.ns	남북
+side.ew	동서
+seat.0	사우스
+seat.1	웨스트
+seat.2	노스
+seat.3	이스트
+partner	파트너
+nt	NT
+call.pass	패스
+passout	올 패스
+dealer	딜러
+dealerS	D
+declS	디클레어러
+dummyS	더미
+vulS	벌
+def	디펜스
+vul.both	양측 벌너러블
+vul.ns	남북 벌너러블
+vul.ew	동서 벌너러블
+vul.none	양측 논벌
+board.no	보드 {n}
+board.short	보드
+m.hcpMin	{a}점 이상
+m.hcpMax	{b}점 이하
+m.hcp	{a}~{b}점
+m.len	{s} {n}장 이상
+m.lenMax	{s} {n}장 이하
+m.bal	밸런스
+m.gf	게임 포싱
+m.forcing	포싱(파트너는 패스할 수 없음)
+m.conv	약속된 비드
+m.none	특별한 의미 없음
+msg.contract	계약은 {c} (디클레어러: {d})
+why.turn	지금은 {n} 차례입니다
+why.follow	{s}를 가지고 있으니 {s}를 내야 합니다(팔로우)
+res.passout	올 패스 — 다시 배분
+res.made	{c} 메이크!
+res.over	{c} 메이크 ({n} 오버트릭)
+res.down	{c} {n} 다운
+res.tricks	{n}트릭
+res.other	다른 테이블
+res.honors	아너 {n}점 ({s})
+res.game	{s} 게임
+res.rubber	{s} 러버 획득 (보너스 {n})
+res.part4	4번째 딜의 파트스코어에 보너스 100
+r.next	다음 보드
+r.newGame	새 게임
+ab.over	게임 종료
+ab.boardEnd	보드 종료
+ab.waitBid	{n}이(가) 콜을 생각하는 중…
+ab.bid	레벨(1~7)과 스트레인, 또는 패스·더블을 고르세요
+ab.took	{n}이(가) 트릭을 가져갔습니다
+ab.waitOther	다른 테이블 결과를 기다리는 중…
+ab.wait	{n} 차례…
+ab.fromN	(노스의 핸드에서)
+ab.lead	리드할 카드를 고르세요
+ab.openLead	오프닝 리드를 고르세요
+ab.follow	{s}를 내세요
+ab.void	{s}가 없습니다 — 아무 카드나 낼 수 있어요
+g.win	우리 팀 승리!
+g.lose	상대 팀 승리
+g.draw	무승부
+pts	점
+g.sum.rubber	러버 종료 ({n}보드)
+g.sum.chicago	시카고: 4보드 종료
+g.sum.dup	듀플리케이트: {n}보드 (IMP)
+rec.score	{a} 대 {b}
+rec.resign	기권
+ck.boardEnd	보드가 끝났습니다.
+ck.tut	튜토리얼 중에는 말풍선이 한 수씩 설명합니다.
+ck.recBid	이 시스템의 추천 콜
+ck.early	초반에는 추천을 내지 않습니다(계산이 무거워서). 힌트로 무난한 카드를 고를 수 있어요.
+ck.makeRec	이 카드로 메이크되는 배분이 {p}%
+ck.setRec	이 카드로 다운시키는 배분이 {p}%
+ck.make	카드별 메이크 비율 ({n}가지 배분)
+ck.set	카드별 다운 비율 ({n}가지 배분)
+ck.evHelp	보이지 않는 핸드를 지금까지의 비딩과 플레이에 맞게 여러 번 다시 나눠, 각 배분을 더블 더미로 푼 비율입니다.
+ck.hcp	HCP
+ck.shape	♠-♥-♦-♣
+ck.bal	밸런스
+coach.off	코치가 꺼져 있습니다. 오른쪽 위 스위치를 켜면 콜의 의미와 추천 콜, 플레이 중에는 카드별 메이크 비율이 표시됩니다.
+tip.open	12점 이상이면 오프닝. 5장 이상의 메이저(♠♥)가 있으면 그 수트로.
+tip.noOpen	11점 이하면 보통 패스. 좋은 6장 수트면 위크 투도 있어요.
+tip.hcp	점수 계산: A4·K3·Q2·J1. 둘이 합쳐 25점이면 게임(3NT·4♥·4♠)이 목표.
+tip.major	먼저 메이저(♠♥)에서 8장 이상의 핏을 찾고, 없으면 NT.
+tip.game	파트스코어보다 게임이 훨씬 큰 점수 — 할 수 있으면 비드하세요.
+tip.plan	먼저 확실한 승리 트릭과 패배 트릭을 세고 계획을 세우세요.
+tip.trumps	트럼프가 있을 때는 상대의 트럼프를 일찍 뽑는 것이 기본.
+tip.finesse	피네스: AQ는 반대편 핸드에서 리드해 확인 — K가 앞에 있을지도.
+tip.entries	더미로 건너갈 수단(엔트리)을 남겨 두세요.
+tip.lead	파트너가 비드한 수트, 또는 강한 연속 카드의 톱을 리드.
+tip.second	세컨드 핸드는 로우.
+tip.third	서드 핸드는 하이로 트릭을 노립니다.
+tip.signal	이길 필요가 없으면 작은 카드를 내고 큰 카드는 아껴 두세요.
+tip.end1	결과 상자에서 이 보드의 점수를 확인하세요.
+tip.end2	레슨과 퍼즐로 비딩과 플레이를 연습할 수 있어요.
+auc.none	아직 콜이 없습니다.
+auc.s	옥션
+mode.rubber	러버 브리지
+mode.chicago	시카고
+mode.dup	듀플리케이트
+mode.rubber.d	먼저 2게임을 이긴 팀이 러버를 획득. 가정과 클럽의 고전적인 방식.
+mode.chicago.d	4보드가 한 세트, 벌너러빌리티는 정해진 순서. 짧게 즐겨요.
+mode.dup.d	컴퓨터가 다른 테이블에서 같은 딜을 플레이하고 점수 차를 IMP로 비교. 카드 운이 상쇄됩니다.
+sc.contract	계약
+sc.ns	남북
+sc.other	다른 테이블
+sc.boards	{n} / {m} 보드
+sc.we	우리(남북)
+sc.they	상대(동서)
+sc.total	합계
+sc.chicago	시카고: {n} / 4 보드
+sc.rubber	게임 수 남북 {a} · 동서 {b} (2게임으로 러버)
+st.boards	보드 수
+st.made	디클레어러 메이크율
+st.set	디펜스 다운율
+st.slams	슬램 성공
+st.avg	평균 점수(남북)
+st.imps	IMP 합계
+st.avgS	평균
+st.byM	모드별
+st.help	게임 = 러버 1회, 시카고 1세트, 듀플리케이트 1매치.
+st.none	아직 기록이 없습니다.
+lvd.1	규칙을 막 배운 사람. 가끔 잘못된 카드를 냅니다.
+lvd.2	경험칙으로 플레이하는 초보자.
+lvd.3	보이지 않는 핸드를 샘플링해 읽는 중급자.
+lvd.4	비딩에서 핸드를 추리하는 상급자.
+lvd.5	강함: 더블 더미 분석으로 최선의 카드를 찾습니다.
+lvd.6	최강: 초반 트릭부터 최선의 카드를 읽어 냅니다.
+o.boards	보드 수
+o.boards.h	1매치의 길이
+o.honors	아너
+o.honors.h	한 사람이 트럼프 상위 5장 중 4~5장을 가지면 보너스
+o.system	비딩 시스템
+o.system.h	컴퓨터와 도우미가 쓰는 시스템
+o.system.d	스탠더드 아메리칸 계열(5장 메이저, 1NT=15~17, 스트롱 2♣, 위크 투, 스테이맨, 자코비 트랜스퍼, 블랙우드) — 대부분의 클럽과 강좌가 처음 가르치는 시스템.
+ol.h	온라인 대전
+ol.d	준비 중입니다. 지금은 컴퓨터 파트너와 함께 컴퓨터 상대 2명과 겨룹니다.
+ng.abandonQ	지금 게임을 끝내고 새로 시작할까요?
+set.coach.h	콜의 의미, 추천 콜과 카드를 표시
+bm.o2c	스트롱 2♣ (인위적)
+bm.o2n	2NT 오프닝
+bm.o1n	1NT 오프닝
+bm.o1M	1{s} 오프닝
+bm.o1m	1{s} 오프닝
+bm.weak2	{s} 위크 투
+bm.pre4	{s} 4레벨 프리엠트
+bm.pre3	{s} 3레벨 프리엠트
+bm.opass	오프닝할 만큼 점수가 없음
+bm.xferH	자코비 트랜스퍼(♥를 불러 달라)
+bm.xferS	자코비 트랜스퍼(♠를 불러 달라)
+bm.stay	스테이맨(4장 메이저를 묻는다)
+bm.r6n	6NT (스몰 슬램)
+bm.r4nq	4NT 퀀티터티브 (슬램 초대)
+bm.r3n	3NT (게임)
+bm.r2n	2NT (게임 초대)
+bm.rpass	패스 (응답할 점수가 없음)
+bm.pos2c	2♣에 대한 적극적 응답 ({s})
+bm.wait	2♦ (대기)
+bm.raiseG	{s} 게임
+bm.raiseP	{s} 레이즈 (방해)
+bm.jac2n	자코비 2NT (강함, {s} 4장 이상)
+bm.raise4w	4{s}로 점프 (약하고 긴 핏)
+bm.limit	{s} 리밋 레이즈
+bm.raise1	{s} 싱글 레이즈
+bm.new1	{s} 응답 (1레벨)
+bm.new2	{s} 응답 (2레벨, 10점 이상)
+bm.r1n	1NT 응답
+bm.r3nm	3NT 응답
+bm.r2nm	2NT 응답 (게임 포싱)
+bm.stayH	하트 4장
+bm.stayS	스페이드 4장 (하트 4장 없음)
+bm.stayNo	4장 메이저 없음
+bm.xferDone	트랜스퍼 완료: {s}
+bm.acc3n	수락: 3NT
+bm.decline	초대 거절
+bm.acc6n	수락: 6NT
+bm.c2n	2NT (22~24 밸런스)
+bm.c3n	3NT (25점 이상 밸런스)
+bm.nat5	{s} (5장 이상)
+bm.jacStrong	{s} (강함, 슬램 탐색)
+bm.jacMin	{s} 게임 (미니멈)
+bm.gtry	{s} 게임 트라이
+bm.min	미니멈: 패스
+bm.acceptG	수락: {s} 게임
+bm.inv2n	2NT (18~19, 초대)
+bm.jumpRe	{s} 점프 리비드 (6장 이상, 강함)
+bm.reverse	{s} 리버스 (17점 이상)
+bm.new2o	두 번째 수트: {s}
+bm.rebid6	{s} 리비드 (긴 수트)
+bm.raise4o	파트너의 {s}를 게임까지 레이즈
+bm.jumpRaise	파트너의 {s} 점프 레이즈
+bm.raise1o	파트너의 {s} 레이즈 (미니멈)
+bm.new1o	{s} (1레벨 두 번째 수트)
+bm.r1no	1NT 리비드 (12~14 밸런스)
+bm.r2no	2NT 리비드
+bm.support	파트너의 {s} 서포트
+bm.pass	패스
+bm.inv3	초대: 3{s}
+bm.inv2s	2♠ (초대)
+bm.choice	3NT ({s} 5장: 파트너가 선택)
+bm.signoff	패스 (파트스코어에서 멈춤)
+bm.ov3n	3NT 오버콜
+bm.tox	테이크아웃 더블 (다른 수트를 불러 달라)
+bm.ovc	{s} 오버콜
+bm.penNT	페널티 더블 (1NT는 다운된다)
+bm.ov1n	1NT 오버콜
+bm.wjo	{s} 위크 점프 오버콜
+bm.advG	{s} 게임
+bm.advJ	{s} 점프 (9~11점)
+bm.adv1n	1NT (상대 수트에 스토퍼)
+bm.advC	가장 낮은 레벨로 {s}
+bm.rdbl	리더블 (우리가 점수가 많다)
+bm.cueRaise	큐비드 ({s} 리밋 레이즈 이상)
+bm.negx	네거티브 더블 (다른 메이저 보유)
+bm.rNTs	NT (상대 수트에 스토퍼)
+bm.penx	페널티 더블 (다운될 것)
+bm.bwAns	블랙우드 응답 (A {n}장)
+bm.grand	그랜드 슬램
+bm.slam	스몰 슬램
+bm.bwStop	A가 부족: 5레벨에서 멈춤
+bm.balx	밸런싱 더블
+bm.balc	밸런싱 {s}
+bm.compete	{s}로 경쟁 (토털 트릭의 법칙)
+bm.nat6	{s} (6장 이상 수트)
+bm.bw	블랙우드 4NT (A 수를 묻는다)
+bm.game	게임 계약
+bm.part	파트스코어 계약
+bm.forced	포싱이라 무언가 콜해야 함
+bm.dblGen	더블
+bm.natGen	{s} (자연스러운 비드)
+ck.pickBid	이 콜 선택
+ck.notTurn	당신 차례가 되면 추천이 표시됩니다.
+pz.title	더블 더미 문제
+pz.lead	네 핸드가 모두 공개되어 있습니다. 노스와 사우스를 조작해 목표 트릭을 가져오세요. 동서는 최선으로 막습니다.
+pz.daily	오늘의 문제
+pz.go	도전
+pz.goal	{k}트릭 중 {n}트릭
+pz.th.nt	노트럼프
+pz.th.suit	트럼프 계약
+pz.th.def	디펜스
+pz.th.end	명인의 종반
+pz.thd.nt	트럼프 없음: 플레이 순서와 엔트리가 열쇠.
+pz.thd.suit	러프와 트럼프 뽑기로 한 트릭을 더 짜낸다.
+pz.thd.def	남북의 디펜스로 동서의 계약을 다운시킨다.
+pz.thd.end	6~7장 종반: 스퀴즈와 엔드플레이도.
+pz.all	테마 목록
+pz.count	{n}문제
+pz.goalS	목표
+pz.of	{k}장 종반
+pz.goalLong	트럼프 {tr} · {l} 리드. 남북이 {k}트릭 중 {n}트릭을 가져가세요.
+pz.goalDef	트럼프 {tr} · {l} 리드. 남북은 디펜스: {k}트릭 중 {n}트릭을 가져가 다운시키세요.
+pz.prog	남북 {a} / 목표 {n}
+pz.hint	힌트
+pz.retry	다시
+pz.answer	정답
+pz.list	목록
+pz.prev	이전 문제
+pz.next	다음 문제
+pz.quit	퍼즐 그만하기
+pz.okBar	정답! 다음 문제로.
+pz.ngBar	목표에 못 미쳤어요. 다시 해 봐요.
+pz.autoBar	정답 수순을 재생 중…
+pz.yourTurn	{n}의 카드를 고르세요
+pz.hintMsg	빛나는 카드가 목표에 닿는 카드입니다
+pz.ok	정답! 남북 {n}트릭
+pz.ansDone	이것이 정답 수순입니다.
+pz.ng	남북 {a}트릭 (목표 {n}). 다시!
+tu.name	조커냥이
+tu.tab	실전 튜토리얼
+tu.chap1	어떤 게임?
+tu.chap2	옥션
+tu.chap3	플레이
+tu.chap4	보드 후
+tu.step	{n} / {m}
+tu.next	다음
+tu.back	이전
+tu.done	끝
+tu.min	접기
+tu.max	펼치기
+tu.quit	그만하기
+tu.quitQ	튜토리얼을 그만할까요?
+tu.quitDone	튜토리얼을 닫았습니다
+tu.watch	다른 사람 차례를 봐 주라냥…
+tu.fast	남은 트릭은 빨리 감기냥!
+tu.doCall	빛나는 버튼으로 콜하세요
+tu.doPlay	빛나는 카드를 두 번 탭(더블클릭)해서 내세요
+tu.ngNext	먼저 '다음'을 눌러 주라냥
+tu.wrongCard	앗, 지금은 빛나는 카드를 낼 차례냥
+tu.wrongCall	이번엔 빛나는 버튼으로 콜하라냥
+tu.hello.t	브리지의 세계에 어서 와!
+tu.hello.b	안녕, 나는 광대 고양이 <b>조커냥이</b>. 52장 한 벌로 <b>4명</b>이 즐기는 두뇌 스포츠, <b>콘트랙트 브리지</b>를 한 판 함께 해 보자!
+tu.seats.t	맞은편이 파트너
+tu.seats.b	너는 <b>사우스</b>. 맞은편 <b>노스</b>가 파트너로, 둘이 한 팀(남북)이야. 좌우의 웨스트와 이스트가 상대 팀(동서).
+tu.hand.t	너의 핸드
+tu.hand.b	13장씩 나눠 받고, 수트(♠♥♦♣)별로 강한 순서대로 정렬돼 있어.
+tu.trick.t	트릭
+tu.trick.b	시계 방향으로 한 장씩 내서 4장이 <b>1트릭</b>. 리드된 수트에서 <b>가장 강한 카드</b>(A＞K＞Q…＞2)가 가져가.
+tu.follow.t	같은 수트 내기(팔로우)
+tu.follow.b	리드된 수트를 가지고 있으면 <b>반드시 그 수트</b>를 내야 해. 없을 때만 다른 수트를 낼 수 있어.
+tu.trump.t	트럼프
+tu.trump.b	<b>트럼프</b> 수트는 특별해. 팔로우할 수 없을 때 트럼프를 내면(<b>러프</b>) 작은 카드라도 다른 수트를 이겨!
+tu.flow.t	한 보드의 흐름
+tu.flow.b	먼저 <b>옥션</b>으로 몇 트릭을 가져갈지와 트럼프를 약속해(<b>계약</b>). 그다음 13트릭을 <b>플레이</b>. 4♠는 '♠가 트럼프, 6+4=<b>10트릭</b>'이라는 약속이야.
+tu.hcp.t	점수 세기
+tu.hcp.b	강함은 <b>HCP</b>로 재: A4·K3·Q2·J1. 네 핸드는 <b>17점</b>에 스페이드 5장. 12점 이상이면 오프닝할 수 있어!
+tu.box.t	비딩 박스
+tu.box.b	아래 박스로 콜해. 윗줄이 <b>레벨</b>(1~7, 6을 더하면 트릭 수), 아랫줄이 <b>스트레인</b>. 패스와 더블(X)도 여기. 모든 콜은 가운데 표에 나와.
+tu.open.t	1♠ 오프닝
+tu.open.b	12점 이상에 스페이드 5장: <b>1♠</b>을 콜하자! 1을 누르고 ♠, 마지막으로 '1♠ 콜'.
+tu.wpass.t	웨스트는 패스
+tu.wpass.b	웨스트는 <b>패스</b> — 콜할 힘이 없어. 이제 파트너 차례!
+tu.raise.t	파트너의 2♠
+tu.raise.b	노스의 <b>2♠</b>는 '스페이드 3장 이상, 6~10점'이라는 뜻. 오른쪽 <b>비딩 도우미</b>에 콜의 의미가 언제든 나와.
+tu.game.t	게임을 노리자: 4♠
+tu.game.b	네 17점 + 파트너 6~10점: 둘이 <b>약 25점</b>. 스페이드 5장 + 3장 이상 = <b>8장 핏</b>! 게임 <b>4♠</b>을 콜하자.
+tu.contract.t	계약 결정!
+tu.contract.b	세 명이 패스해서 <b>4♠</b>. 스페이드를 먼저 말한 네가 <b>디클레어러</b>로 10트릭이 목표. 왼쪽 웨스트가 <b>오프닝 리드</b>를 해.
+tu.lead.t	더미 등장
+tu.lead.b	웨스트가 <b>♥Q</b>를 리드하면 파트너의 핸드가 전부 공개돼. 이게 <b>더미</b>. <b>더미의 카드도 네가</b> 골라서 내!
+tu.p1.t	더미의 ♥A로 이기기
+tu.p1.b	더미의 <b>♥A</b>는 가장 높은 하트. 이걸로 첫 트릭을 가져가자 — 더미의 카드를 탭해.
+tu.p1b.t	너는 작은 하트
+tu.p1b.b	하트가 리드됐으니 너도 하트를 팔로우. A가 이미 이기니까 가장 작은 <b>♥2</b>면 돼.
+tu.draw.t	트럼프 뽑기
+tu.draw.b	상대가 트럼프(♠)를 가지고 있으면 나중에 네 승리 카드를 러프해. 그러니 먼저 스페이드를 내서 상대 트럼프를 <b>뽑아</b> 버리자.
+tu.p2.t	더미에서 ♠2
+tu.p2.b	더미에서 <b>♠2</b>를 리드하고 네 큰 스페이드로 이기자.
+tu.p2b.t	♠Q로 이기기
+tu.p2b.b	이스트는 ♠3. 네 <b>♠Q</b>가 이겨(♠A와 ♠K는 우리 편이 가지고 있어).
+tu.p3.t	이어서 ♠A
+tu.p3.b	다음은 <b>♠A</b>. 상대에게 아직 스페이드가 있으니 한 번 더 뽑자.
+tu.p3b.t	더미는 ♠6
+tu.p3b.b	더미는 스페이드를 내야 해. ♠K는 나중에 쓰니까 <b>♠6</b>을 내자.
+tu.gone.t	트럼프가 모두 사라졌어
+tu.gone.b	웨스트도 이스트도 스페이드가 없어: 이제 <b>러프할 수 없어</b>. 네 승리 카드는 안전해!
+tu.entry.t	더미로 건너가기
+tu.entry.b	다음엔 더미에서 클럽을 리드하고 싶어. <b>♠4</b>를 내서 더미의 <b>♠K</b>로 이기면 더미가 리드해(이걸 <b>엔트리</b>라고 해).
+tu.p4b.t	더미의 ♠K로 이기기
+tu.p4b.b	더미의 <b>♠K</b>로 가져가고, 다음은 더미에서 리드!
+tu.fin.t	피네스가 뭐야?
+tu.fin.b	너는 ♣A Q를 가지고 있어. ♣K가 이스트에 있다면 더미에서 클럽을 리드하고, 이스트가 작은 카드를 내면 <b>Q</b>를 내. K가 Q의 <b>앞</b>에 있으니 Q가 이겨! 이게 <b>피네스</b>야.
+tu.p5.t	더미에서 ♣2
+tu.p5.b	더미에서 <b>♣2</b>를 리드하고 이스트가 뭘 내는지 보자.
+tu.p5b.t	♣Q로 피네스!
+tu.p5b.b	이스트가 작은 ♣5를 냈어. 지금 <b>♣Q</b>! K가 이스트에 있다면 웨스트는 이길 수 없어.
+tu.finOk.t	피네스 성공!
+tu.finOk.b	웨스트는 ♣8, <b>네 Q가 이겼어</b> — K는 이스트에 있었지. 카운터를 봐: 벌써 트릭을 많이 가져왔어!
+tu.made.t	4♠ 메이크!
+tu.made.b	10트릭: 계약 <b>메이크</b>! 모자라면 <b>다운</b>이고 상대가 점수를 얻어.
+tu.score.t	점수
+tu.score.b	4♠는 트릭당 30점×4=<b>120점</b>. 100점 이상은 <b>게임</b>이고 큰 보너스 — 그래서 게임(3NT·4♥·4♠·5♣·5♦)을 노리는 거야.
+tu.help.t	비딩 도우미와 힌트
+tu.help.b	코치 칸에 모든 콜의 의미와 <b>추천 콜</b>, 플레이 중엔 카드별 메이크율이 나와. <b>힌트</b> 버튼으로 추천을 고를 수 있어.
+tu.learn.t	더 잘하려면
+tu.learn.b	<b>레슨</b>은 비딩과 플레이를 한 걸음씩, <b>퍼즐</b>은 더블 더미 문제, <b>규칙</b>으로 룰을 복습해.
+tu.end.t	이제 놀 수 있다냥!
+tu.end.b	수고했어! 배우는 동안엔 <b>비딩 도우미</b>를 켜 두는 걸 추천해.<br>막히면 언제든 불러 줘.
+tu.pLead	리드
+tu.pWin	승리
+tu.pLed	리드된 수트
+tu.pHave	있으면 반드시
+tu.pNone	없으면 아무거나
+tu.pRuff	러프로 승리
+tu.pAuc	옥션
+tu.pPlay	플레이
+tu.p4s	계약
+tu.p10	10트릭
+tu.pNorth	더미에서
+tu.pSouth	너
+tu.pEast	이스트의 K
+tu.pTrick	트릭 점수
+tu.pGame	게임 보너스
+tu.offer.h	브리지가 처음이야?
+tu.offer.p	조커냥이와 함께 실제 테이블에서 1보드를 플레이하며 배워요(약 5분).
+tu.offer.1	파트너와 짝을 이루는 4인 게임
+tu.offer.2	비딩 박스로 옥션
+tu.offer.3	더미 사용법과 트럼프 뽑기
+tu.offer.4	피네스와 점수 계산
+tu.offer.no	다음부터 표시하지 않기
+tu.offer.later	나중에
+tu.offer.go	시작
+r.about	4명이 2명씩 짝을 이뤄, 옥션에서 몇 트릭을 가져갈지 경쟁하고 그만큼 가져오려는 카드 게임.
+r.facts	카드 52장, 13장씩|맞은편이 파트너|1보드 약 7~10분
+r.origin	미국 (1925년)
+r.players	4명 (2 대 2)
+r.time	1보드 약 7~10분
+r.hist	17~18세기 영국의 휘스트에서 브리지 휘스트, 옥션 브리지를 거쳐, 1925년 해럴드 밴더빌트가 파나마 운하 크루즈 중에 지금의 콘트랙트 브리지를 고안하고 벌너러빌리티를 더했다.
+r.howwin	디클레어러 쪽은 옥션에서 얻은 계약(트럼프와 트릭 수)을 이루려 하고, 디펜스 쪽은 막는다. 점수를 쌓아 러버나 매치에서 더 많이 얻은 팀이 승리.
+r.cult	1958년 세계브리지연맹이 설립되었고 1999년 IOC에서 국제경기연맹으로 인정받은 '마인드 스포츠'. 세계 곳곳의 클럽, 대회, 온라인에서 즐긴다.
+r.ui.trick	트릭
+r.ui.hand	너의 핸드
+r.ui.trump	트럼프: {s}
+r.ui.nt	노트럼프
+r.team.t	파트너는 맞은편
+r.team.b	4명이 두 팀으로 나뉩니다. 맞은편에 앉은 사람이 파트너: 남북 대 동서.
+r.team.task	파트너를 탭하세요
+r.team.ok	맞아요! 맞은편 노스가 같은 편입니다.
+r.team.ng	파트너는 맞은편에 앉아 있어요.
+r.follow.t	팔로우
+r.follow.b	리드된 수트를 가지고 있으면 반드시 그 수트를 냅니다(팔로우). 없을 때만 아무 카드나 낼 수 있어요.
+r.follow.task	다이아몬드가 리드됐습니다. 낼 수 있는 카드를 탭
+r.follow.ok	정답! 다이아몬드가 있으니 다이아몬드를 냅니다.
+r.follow.ng	다이아몬드가 있을 때는 다이아몬드를 내야 해요.
+r.win.t	이기는 카드
+r.win.b	트럼프가 없으면 리드된 수트에서 가장 높은 카드가 트릭을 가져갑니다. 다른 수트는 아무리 높아도 이길 수 없어요.
+r.win.task	트릭을 가져가는 카드를 탭
+r.win.ok	정답! ♣K가 가장 높은 클럽. ♦A는 다른 수트라 이길 수 없어요.
+r.win.ng	클럽이 리드됐어요: 가장 높은 클럽을 찾으세요.
+r.trump.t	트럼프가 최강
+r.trump.b	트럼프 수트는 특별해요: 팔로우할 수 없을 때 트럼프(러프)는 다른 수트의 어떤 카드도 이깁니다.
+r.trump.task	스페이드가 트럼프. 이기는 카드를 탭
+r.trump.ok	정답! 스페이드가 트럼프면 작은 ♠2도 A를 이깁니다.
+r.trump.ng	트럼프(♠)가 한 장 나왔어요.
+r.rank.t	비드의 순서
+r.rank.b	비드는 앞보다 높아야 합니다. 같은 레벨에서는 ♣＜♦＜♥＜♠＜NT 순서.
+r.rank.q	1♠ 다음에 할 수 있는 가장 낮은 비드는?
+r.rank.task	답을 고르세요
+r.rank.ok	정답! 1레벨에서 스페이드보다 위는 NT뿐.
+r.rank.ng	같은 레벨: ♣＜♦＜♥＜♠＜NT.
+r.tricks.t	6 + 레벨
+r.tricks.b	비드 숫자에 6을 더한 만큼 트릭을 가져와야 합니다. 4♠는 10트릭, 7레벨은 13트릭 전부.
+r.tricks.q	3NT는 몇 트릭이 필요해?
+r.tricks.task	답을 고르세요
+r.tricks.ok	정답! 6+3=9트릭.
+r.tricks.ng	6에 레벨 3을 더해 보세요.
+r.lead.t	디클레어러와 리드
+r.lead.b	이긴 팀에서 마지막 스트레인을 먼저 말한 사람이 디클레어러. 디클레어러의 왼쪽 사람이 오프닝 리드를 합니다.
+r.lead.task	노스가 디클레어러. 처음 내는 사람은?
+r.lead.ok	정답! 노스의 왼쪽인 이스트가 리드합니다.
+r.lead.ng	디클레어러(노스)의 왼쪽 사람이에요.
+r.dummy.t	더미
+r.dummy.b	오프닝 리드 후 디클레어러의 파트너는 핸드를 모두 펼쳐 놓습니다: 더미.
+r.dummy.q	더미의 카드를 고르는 사람은?
+r.dummy.o0	더미 본인
+r.dummy.o1	디클레어러
+r.dummy.o2	상대 팀
+r.dummy.task	답을 고르세요
+r.dummy.ok	정답! 디클레어러가 두 핸드를 플레이합니다.
+r.dummy.ng	더미는 보기만 해요. 고르는 건 다른 사람.
+r.hcp.t	점수 세기 (HCP)
+r.hcp.b	A4·K3·Q2·J1 — 한 벌에 40점. 12점 이상이면 오프닝할 수 있어요.
+r.hcp.q	이 핸드는 몇 점?
+r.hcp.task	답을 고르세요
+r.hcp.ok	정답! A4+K3+Q2+J1=10점.
+r.hcp.ng	A, K, Q, J만 세세요.
+r.game.t	게임과 파트스코어
+r.game.b	트릭 점수는 ♣♦ 20, ♥♠ 30, NT 첫 트릭 40·이후 30. 100점 이상인 계약이 게임이고 큰 보너스가 붙습니다.
+r.game.q	게임이 되는 계약은?
+r.game.task	답을 고르세요
+r.game.ok	정답! 3NT는 40+30+30=100.
+r.game.ng	트릭 점수를 더해 100이 되는 것을 찾으세요.
+r.down.t	메이크와 다운
+r.down.b	약속한 트릭을 가져오면 메이크. 모자란 만큼 다운이고 상대가 점수를 얻습니다.
+r.down.q	4♠에서 8트릭만 가져왔다면?
+r.down.o0	메이크
+r.down.o1	1 다운
+r.down.o2	2 다운
+r.down.task	답을 고르세요
+r.down.ok	정답! 4♠는 10트릭이 필요하니 2 다운.
+r.down.ng	4♠는 10트릭이 필요해요.
+gl.lead	브리지 플레이어가 매일 쓰는 말.
+g.trick.n	트릭
+g.trick	각자 한 장씩 낸 4장. 가장 높은 카드가 가져간다.
+g.follow.n	팔로우
+g.follow	리드된 수트를 내는 것 — 가지고 있으면 의무.
+g.trump.n	트럼프
+g.trump	계약에서 정한 수트. 다른 모든 수트를 이긴다.
+g.ruff.n	러프
+g.ruff	팔로우할 수 없을 때 트럼프로 트릭을 이기는 것.
+g.contract.n	계약 (콘트랙트)
+g.contract	옥션의 마지막 비드: 트럼프와 약속한 트릭 수(6+레벨).
+g.declarer.n	디클레어러
+g.declarer	이긴 팀에서 그 스트레인을 먼저 말한 사람. 자신과 더미의 핸드를 플레이한다.
+g.dummy.n	더미
+g.dummy	디클레어러의 파트너. 핸드를 펼쳐 놓고 플레이는 디클레어러가 한다.
+g.lead.n	리드
+g.lead	트릭의 첫 카드. 첫 트릭은 오프닝 리드.
+g.hcp.n	HCP (하이 카드 포인트)
+g.hcp	A4·K3·Q2·J1로 센 핸드의 강함. 한 벌에 40점.
+g.fit.n	핏
+g.fit	파트너와 합쳐 8장 이상인 수트 — 트럼프로 좋다.
+g.game.n	게임
+g.game	100점 이상인 계약(3NT·4♥·4♠·5♣·5♦). 큰 보너스.
+g.part.n	파트스코어
+g.part	게임에 못 미치는 계약. 작은 보너스만.
+g.slam.n	슬램
+g.slam	6레벨(12트릭)은 스몰 슬램, 7레벨(13트릭 전부)은 그랜드 슬램.
+g.vul.n	벌너러블
+g.vul	보너스와 페널티가 커지는 상태: 러버에서는 1게임을 딴 쪽, 듀플리케이트에서는 보드마다 정해져 있다.
+g.dbl.n	더블 / 리더블
+g.dbl	계약이 실패한다는 선언(점수가 커진다). 파트너에게 비드를 청하는 테이크아웃으로도 자주 쓴다.
+g.finesse.n	피네스
+g.finesse	높은 카드가 앞에 있기를 기대하며 낮은 카드로 이기려는 플레이(AQ로 K를 피함).
+g.entry.n	엔트리
+g.entry	더미(또는 자기 핸드)로 리드를 옮기는 승리 카드.
+g.stayman.n	스테이맨
+g.stayman	1NT에 대한 2♣. 4장 메이저가 있는지 묻는다.
+g.transfer.n	자코비 트랜스퍼
+g.transfer	1NT에 대한 2♦(하트 5장 이상)·2♥(스페이드 5장 이상). 1NT 쪽을 디클레어러로 만든다.
+g.blackwood.n	블랙우드
+g.blackwood	슬램 전에 4NT로 파트너의 A 수를 묻는다.
+g.imp.n	IMP
+g.imp	듀플리케이트에서 같은 딜의 두 테이블 점수 차를 환산한 점수.
+g.rubber.n	러버
+g.rubber	먼저 2게임을 이긴 팀이 이기는 한 세트. 보너스가 있다.
+lcat.basic	기초
+lcat.bid	비딩
+lcat.play	플레이
+lcat.def	디펜스
+lcatd.basic	트릭, 트럼프, 더미 — 기초 중의 기초.
+lcatd.bid	점수 세기부터 오프닝, 응답, 계약 고르기까지.
+lcatd.play	디클레어러의 기술: 피네스, 트럼프 뽑기와 러프.
+lcatd.def	디펜스의 첫걸음: 오프닝 리드.
+lsn.lead	조커냥이와 함께 실제 카드를 움직이며 한 걸음씩. 문제는 매번 새로 나눠집니다.
+lsn.passed	{n} / {m} 합격
+lsn.pass	합격
+lsn.best	최고 {n}
+lsn.new	새로움
+lsn.idea	생각하는 법
+lsn.example	예제
+lsn.ok	정답이다냥!
+lsn.ng	아쉬워!
+lsn.hint	힌트 {n}
+lsn.answer	정답 보기
+lsn.start	문제 도전
+lsn.nextQ	다음 문제
+lsn.result	결과 보기
+lsn.retry	다시
+lsn.back	레슨으로 돌아가기
+lsn.list	목록으로
+lsn.quit	레슨 그만하기
+lsn.endOk	합격! {m}문제 중 {n}문제 정답. 꽤 솜씨 좋다냥!
+lsn.endNg	{m}문제 중 {n}문제 정답. 한 번 더 하면 분명 된다냥!
+lq.contract	계약은 {c}, 디클레어러는 {d}
+lq.pts	둘의 합계
+lq.fit	가장 긴 핏
+lq.cards	장
+lq.nofit	없음 (밸런스)
+lq.play	트럼프 {tr}. {s} 차례: 카드를 탭(이스트·웨스트는 보이지 않음)
+lw.win	{s}가 리드됐으니 가장 높은 {s}인 {c}가 이긴다.
+lw.follow	{s}를 가지고 있으니 {s}를 내야 한다.
+lw.trump	트럼프({t})가 나왔으니 가장 높은 트럼프 {c}가 이긴다.
+lw.lead	디클레어러({d})의 왼쪽 {a}가 리드.
+lw.dummy	디클레어러({d})의 파트너 {a}가 더미.
+lw.hcp	{d}: {n}점.
+lw.slam	{p}점(33 이상)이면 슬램권.
+lw.gameM	{p}점과 {s} 핏: 메이저 게임 4{s}.
+lw.gameN	{p}점에 메이저 핏 없음: 3NT.
+lw.part	{p}점으로는 게임이 부족 — 낮게 멈추자.
+lw.finesse	AQ에 K가 앞(이스트)에 있으면, 낮은 카드를 리드하고 Q를 낸다.
+lw.draw	상대에게 남은 트럼프를 뽑으면 승리 카드가 러프당하지 않는다.
+lw.ruff	더미에 없는 수트의 패배 카드를 더미의 트럼프로 러프한다.
+lw.lead.pd	파트너가 비드한 {s}를 리드 (표준 카드: {c}).
+lw.lead.long	NT에는 가장 긴 수트를 리드 (표준 카드: {c}).
+lw.lead.seq	트럼프 계약에는 강한 연속 카드의 톱 ({c}).
+ls.trick.t	트릭 기초
+ls.trick.d	팔로우와 이기는 카드.
+ls.trick.k1	먼저 트릭이다냥! 시계 방향으로 한 장씩 내고, <b>리드된 수트에서 가장 높은 카드</b>가 이겨.
+ls.trick.k2	리드된 수트를 가지고 있으면 <b>반드시 내야 해</b>. 이게 <b>팔로우</b>.
+ls.trick.k3	없을 때만 다른 수트를 낼 수 있어 — 트럼프가 없으면 이길 수 없지.
+ls.trick.ex	예제: 빛나는 카드를 탭해 봐.
+ls.trick.q	이기는 카드, 또는 낼 수 있는 카드를 탭!
+ls.trick.h1	첫 카드의 수트를 봐.
+ls.trick.h2	그 수트에서 가장 높은 건?
+ls.trump.t	트럼프와 러프
+ls.trump.d	트럼프는 작아도 이긴다.
+ls.trump.k1	계약에서 정한 수트가 <b>트럼프</b>. 팔로우할 수 없을 때 내면(<b>러프</b>) 다른 모든 수트를 이겨.
+ls.trump.k2	트럼프 ♠2는 ♥A도 이겨. 트럼프끼리는 높은 쪽이 이긴다냥.
+ls.trump.k3	그래서 트럼프가 긴 팀이 강해 — 그걸 정하는 게 비딩이야.
+ls.trump.ex	예제: 빛나는 트럼프가 이겨.
+ls.trump.q	이기는 카드를 탭!
+ls.trump.h1	트럼프가 나왔는지 찾아봐.
+ls.trump.h2	트럼프가 두 장이면 높은 쪽이다냥.
+ls.dummy.t	디클레어러와 더미
+ls.dummy.d	누가 리드하고, 누가 더미?
+ls.dummy.k1	이긴 팀에서 계약 스트레인을 먼저 말한 사람이 <b>디클레어러</b>.
+ls.dummy.k2	디클레어러의 <b>왼쪽</b> 사람이 <b>오프닝 리드</b>를 해.
+ls.dummy.k3	리드 후 디클레어러의 <b>파트너</b>가 핸드를 펼쳐: <b>더미</b>. 더미의 카드는 디클레어러가 낸다냥.
+ls.dummy.ex	예제: 빛나는 자리를 탭해.
+ls.dummy.q	묻는 자리를 탭(위의 글을 읽어)!
+ls.dummy.h1	리드는 디클레어러의 왼쪽, 더미는 맞은편.
+ls.dummy.h2	시계 방향으로 디클레어러 다음 자리가 왼쪽이야.
+ls.hcp.t	점수 세기
+ls.hcp.d	A4·K3·Q2·J1.
+ls.hcp.k1	핸드의 강함은 <b>HCP</b>로 센다냥: <b>A4·K3·Q2·J1</b>.
+ls.hcp.k2	한 벌에 40점, 평균 10점. <b>12점 이상</b>이면 오프닝.
+ls.hcp.k3	파트너와 합쳐 <b>25점</b>이면 게임, <b>33점</b>이면 슬램이 기준.
+ls.hcp.ex	예제: 몇 점? 빛나는 답을 골라.
+ls.hcp.q	이 핸드는 몇 점?
+ls.hcp.h1	A·K·Q·J만 세라냥.
+ls.hcp.h2	A4·K3·Q2·J1.
+ls.open.t	오프닝 비드
+ls.open.d	첫 비드 정하기.
+ls.open.k1	처음 하는 비드가 <b>오프닝</b>. 약 <b>12점</b>이 필요해.
+ls.open.k2	<b>♠나 ♥가 5장 이상</b>이면 그 수트를 1레벨로(5장 메이저).
+ls.open.k3	15~17점에 <b>밸런스</b>(4-3-3-3, 4-4-3-2, 5-3-3-2)면 <b>1NT</b>.
+ls.open.k4	그 외엔 긴 마이너(♣나 ♦). 11점 이하면 패스다냥.
+ls.open.ex	예제: 빛나는 버튼으로 콜해 봐.
+ls.open.q	네가 딜러. 오프닝 콜은?
+ls.open.h1	먼저 점수를 세: 12점 이상?
+ls.open.h2	그다음 5장 메이저, 그다음 1NT 모양인지 봐라냥.
+ls.respond.t	응답
+ls.respond.d	파트너의 오프닝에 답하기.
+ls.respond.k1	파트너가 오프닝하면 <b>6점 이상</b>이면 응답해.
+ls.respond.k2	파트너의 메이저를 <b>3장 이상</b> 가지면 <b>레이즈</b>: 6~10점은 2, 10~12점은 3.
+ls.respond.k3	1레벨에서 말할 수 있는 4장 수트가 있으면 그걸 말해(포싱).
+ls.respond.k4	1NT에는 4장 메이저로 <b>스테이맨</b>(2♣), 5장이면 <b>트랜스퍼</b>(2♦·2♥)다냥.
+ls.respond.ex	예제: 빛나는 버튼으로 응답해 봐.
+ls.respond.q	파트너(노스)가 오프닝했어. 네 응답은?
+ls.respond.h1	점수를 세고 파트너 수트를 몇 장 가졌는지 봐.
+ls.respond.h2	핏이 있으면 레이즈, 없으면 1레벨 새 수트나 NT다냥.
+ls.contract.t	계약 고르기
+ls.contract.d	점수와 핏으로 얼마나 높이 비드할지.
+ls.contract.k1	두 핸드를 합쳐 생각하라냥: <b>25점</b>이면 게임, <b>33점</b>이면 스몰 슬램.
+ls.contract.k2	♠나 ♥에 <b>8장 핏</b>이 있으면 4♥·4♠, 없으면 <b>3NT</b>.
+ls.contract.k3	점수가 부족하면 낮게(파트스코어) 멈추는 게 중요해.
+ls.contract.ex	예제: 빛나는 계약을 골라.
+ls.contract.q	이 팀은 어떤 계약을?
+ls.contract.h1	먼저 점수: 25와 33이 기준.
+ls.contract.h2	메이저 핏이 있으면 NT보다 메이저.
+ls.finesse.t	피네스
+ls.finesse.d	AQ로 K를 상대하기.
+ls.finesse.k1	너는 A와 Q, 상대가 K. K가 <b>앞</b>(먼저 내는 쪽)에 있으면 Q로도 이긴다냥.
+ls.finesse.k2	방법: <b>반대편 핸드(더미)에서 작은 카드를 리드</b>. 다음 상대가 작은 카드면 <b>Q</b>.
+ls.finesse.k3	여기선 K가 <b>이스트에</b> 있어. 더블 더미 분석이 최선이라고 증명한 카드만 정답이야.
+ls.finesse.ex	예제: 빛나는 카드를 내 봐.
+ls.finesse.q	가장 많은 트릭을 가져오는 한 장은?
+ls.finesse.h1	AQ가 있는 수트를 찾아.
+ls.finesse.h2	노스에서는 작은 카드 리드, 사우스는 이스트가 작은 카드면 Q.
+ls.trumps.t	트럼프 뽑기와 러프
+ls.trumps.d	트럼프를 뽑거나 더미에서 러프.
+ls.trumps.k1	상대에게 트럼프가 있으면 네 승리 카드가 러프당해. 그래서 먼저 트럼프를 내서 <b>뽑아</b>.
+ls.trumps.k2	반대로 더미에 없는 수트의 패배 카드는 더미의 트럼프로 <b>러프</b>해서 승리로 바꿀 수 있어.
+ls.trumps.k3	무엇을 먼저 할지는 상황에 따라. 여기선 더블 더미 최선의 카드가 정답이다냥.
+ls.trumps.ex	예제: 빛나는 카드를 내 봐.
+ls.trumps.q	가장 많은 트릭을 가져오는 한 장은?
+ls.trumps.h1	상대에게 아직 트럼프가 있어? 더미에 없는 수트가 있어?
+ls.trumps.h2	트럼프가 남았으면 뽑고, 더미에 보이드가 있으면 러프 준비.
+ls.lead.t	오프닝 리드
+ls.lead.d	디펜스의 첫 카드.
+ls.lead.k1	디펜스의 첫 카드가 <b>오프닝 리드</b>. <b>파트너의 수트</b>가 첫 후보다냥.
+ls.lead.k2	NT에는 네 <b>가장 긴 수트</b>(네 번째로 높은 카드).
+ls.lead.k3	트럼프 계약에는 K-Q-J 같은 <b>강한 연속 카드의 톱</b>이 안전해.
+ls.lead.ex	예제: 빛나는 수트를 골라.
+ls.lead.q	이스트의 계약. 어느 수트를 리드할까?
+ls.lead.h1	파트너(노스)가 비드했어? NT야?
+ls.lead.h2	파트너의 수트, NT에는 긴 수트, 트럼프 계약엔 강한 연속 카드.

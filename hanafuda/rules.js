@@ -186,7 +186,7 @@ function koikoiPages() {
 function tourOf(c) {
   if (tours[c]) return tours[c];
   const el = document.createElement('div'); el.className = 'rt-course'; el.dataset.c = c; document.getElementById('rulesBody').appendChild(el);
-  tours[c] = RuleTour.create({ mount: el, store: storeOf(c), lang: () => A.LANG(), aspect: 1.25, sound: k => A.sfx(k),
+  tours[c] = RuleTour.create({ mount: el, store: storeOf(c), lang: () => A.LANG(), aspect: () => c !== 'koikoi' && innerHeight > innerWidth * 1.3 ? 'fill' : 1.25, /* portrait phones: the added rules' boards take all the free space */ sound: k => A.sfx(k),
     close: () => A.closeOv('#rulesOverlay'), play: () => { A.closeOv('#rulesOverlay'); if (c !== A.curGame()) A.newWith(c); },
     lessons: () => { A.closeOv('#rulesOverlay'); window.HFLessons && HFLessons.open(c); }, onMark: () => pick(),
     pages: c === 'koikoi' ? koikoiPages() : HFVRules.pages(c) });

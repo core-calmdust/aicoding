@@ -1,0 +1,666 @@
+meta.title	Bridge Kontrak | Atlas Permainan Papan Dunia
+title	Bridge Kontrak
+btn.new.t	Mulai permainan baru
+btn.resign.t	Menyerah di permainan ini
+btn.hint.t	Pilih tawaran atau kartu yang disarankan
+btn.rules.t	Aturan, dengan contoh kartu
+btn.lesson.t	Pelajaran menawar dan memainkan
+btn.puzzle	Teka-teki
+btn.puzzle.t	Teka-teki kartu terbuka (double dummy)
+btn.stats.t	Statistik
+btn.bid	Tawar
+btn.bidC	Tawar {c}
+start	Mulai
+side.bidhelp	Bantuan menawar
+side.aucS	Penawaran
+side.scoreS	Skor
+side.auc	Penawaran
+side.score	Skor
+side.ns	U-S
+side.ew	T-B
+seat.0	Selatan
+seat.1	Barat
+seat.2	Utara
+seat.3	Timur
+partner	pasangan
+nt	NT
+call.pass	Pas
+passout	Semua pas
+dealer	Pembagi
+dealerS	Pemb.
+declS	Deklarer
+dummyS	Dummy
+vulS	Vul
+def	Bertahan
+vul.both	Semua vulnerable
+vul.ns	U-S vulnerable
+vul.ew	T-B vulnerable
+vul.none	Tidak ada yang vulnerable
+board.no	Board {n}
+board.short	Board
+m.hcpMin	{a}+ HCP
+m.hcpMax	paling banyak {b} HCP
+m.hcp	{a}–{b} HCP
+m.len	{n}+ {s}
+m.lenMax	paling banyak {n} {s}
+m.bal	seimbang
+m.gf	memaksa ke game
+m.forcing	memaksa (pasangan harus menawar)
+m.conv	konvensional
+m.none	Tidak ada arti khusus
+msg.contract	Kontrak {c} (deklarer: {d})
+why.turn	Sekarang giliran {n}
+why.follow	Anda punya {s}, jadi harus mengikuti {s}
+res.passout	Semua pas — dibagi ulang
+res.made	{c} berhasil!
+res.over	{c} berhasil dengan {n} overtrick
+res.down	{c} kalah {n}
+res.tricks	Trik: {n}
+res.other	Meja lain
+res.honors	Honor {n} ({s})
+res.game	{s} membuat game
+res.rubber	Rubber untuk {s} (bonus {n})
+res.part4	Bonus partscore 100 di pembagian ke-4
+r.next	Board berikutnya
+r.newGame	Permainan baru
+ab.over	Permainan selesai
+ab.boardEnd	Board selesai
+ab.waitBid	{n} sedang berpikir…
+ab.bid	Pilih level (1–7) dan suit, atau Pas / Dobel
+ab.took	{n} mengambil trik
+ab.waitOther	Menunggu meja lain…
+ab.wait	Giliran {n}…
+ab.fromN	 (dari tangan Utara)
+ab.lead	Pilih kartu untuk lead
+ab.openLead	Pilih opening lead
+ab.follow	Mainkan {s}
+ab.void	Tidak ada {s} — boleh kartu apa saja
+g.win	Pasangan Anda menang!
+g.lose	Lawan menang
+g.draw	Seri
+pts	poin
+g.sum.rubber	Rubber selesai ({n} pembagian)
+g.sum.chicago	Chicago: empat pembagian selesai
+g.sum.dup	Pertandingan tim: {n} board (IMP)
+rec.score	{a}:{b}
+rec.resign	Menyerah
+ck.boardEnd	Board selesai.
+ck.tut	Di tutorial, pelatih menjelaskan setiap langkah.
+ck.recBid	Tawaran sesuai sistem
+ck.early	Belum ada saran sedini ini (terlalu banyak hitungan). Tombol Petunjuk memilih kartu yang masuk akal.
+ck.makeRec	Dengan kartu ini kontrak berhasil di {p}% sebaran
+ck.setRec	Dengan kartu ini kontrak dikalahkan di {p}% sebaran
+ck.make	Peluang berhasil per kartu ({n} sebaran)
+ck.set	Peluang mengalahkan per kartu ({n} sebaran)
+ck.evHelp	Tangan tersembunyi dibagi ulang berkali-kali sesuai penawaran dan permainan, lalu tiap sebaran diselesaikan dengan kartu terbuka.
+ck.hcp	HCP
+ck.shape	♠-♥-♦-♣
+ck.bal	Seimbang
+coach.off	Pelatih mati. Nyalakan sakelar kanan atas untuk melihat arti tiap tawaran dan tawaran yang disarankan, serta peluang tiap kartu saat bermain.
+tip.open	Dengan 12+ HCP, buka. Dengan mayor lima kartu (♠ ♥), buka suit itu.
+tip.noOpen	Dengan 11 HCP atau kurang biasanya pas. Enam kartu yang bagus boleh weak two.
+tip.hcp	Hitung A 4, K 3, Q 2, J 1. Sekitar 25 berdua adalah game (3NT, 4♥, 4♠).
+tip.major	Cari dulu fit 8 kartu di mayor (♠ ♥); jika tidak ada, main NT.
+tip.game	Game bernilai jauh lebih besar dari partscore — tawarlah jika bisa.
+tip.plan	Hitung dulu trik pasti dan trik kalah, lalu buat rencana.
+tip.trumps	Di kontrak suit, rencana utama: tarik truf lawan sedini mungkin.
+tip.finesse	Finesse: dengan A-Q, mainkan ke arahnya dari tangan lain — K mungkin di depan.
+tip.entries	Jaga jalan masuk ke dummy (entri).
+tip.lead	Lead suit pasangan, atau kartu teratas dari sekuens kuat.
+tip.second	Tangan kedua main kecil.
+tip.third	Tangan ketiga main tinggi untuk memenangkan trik.
+tip.signal	Jika tidak perlu menang, main kecil dan simpan kartu tinggi.
+tip.end1	Lihat catatan board di jendela hasil.
+tip.end2	Latih penawaran dan permainan di Pelajaran dan Teka-teki.
+auc.none	Belum ada tawaran.
+auc.s	Penawaran
+mode.rubber	Rubber
+mode.chicago	Chicago
+mode.dup	Tim (duplikat)
+mode.rubber.d	Pasangan yang pertama membuat dua game memenangkan rubber. Klasik di rumah dan klub.
+mode.chicago.d	Empat pembagian satu putaran, vulnerable dalam urutan tetap. Singkat dan seru.
+mode.dup.d	Komputer memainkan board yang sama di meja lain, selisihnya dihitung dalam IMP. Keberuntungan kartu disamakan.
+sc.contract	Kontrak
+sc.ns	U-S
+sc.other	Lain
+sc.boards	Board {n} / {m}
+sc.we	KAMI (U-S)
+sc.they	MEREKA (T-B)
+sc.total	Total
+sc.chicago	Chicago: pembagian {n} dari 4
+sc.rubber	Game U-S {a} · T-B {b} (dua game memenangkan rubber)
+st.boards	Board
+st.made	Berhasil sebagai deklarer
+st.set	Dikalahkan saat bertahan
+st.slams	Slam berhasil
+st.avg	Skor rata-rata (U-S)
+st.imps	IMP
+st.avgS	Rata2
+st.byM	Per mode
+st.help	Satu permainan = satu rubber, satu putaran Chicago, atau satu pertandingan.
+st.none	Belum ada board.
+lvd.1	Baru belajar aturan; kadang salah kartu.
+lvd.2	Pemula yang main dengan aturan sederhana.
+lvd.3	Menengah: memeriksa tangan tersembunyi.
+lvd.4	Kuat: membaca tangan dari penawaran.
+lvd.5	Pemain kuat: mencari kartu terbaik dengan analisis kartu terbuka.
+lvd.6	Terkuat: menemukan kartu terbaik sejak trik awal.
+o.boards	Board
+o.boards.h	Panjang pertandingan
+o.honors	Honor
+o.honors.h	Bonus jika satu pemain memegang empat atau lima dari lima truf tertinggi
+o.system	Sistem penawaran
+o.system.h	Dipakai komputer dan bantuan
+o.system.d	Gaya Standard American (mayor lima kartu, 1NT = 15–17, 2♣ kuat, weak two, Stayman, transfer Jacoby, Blackwood) — sistem awal di kebanyakan klub dan kursus.
+ol.h	Main online
+ol.d	Segera hadir. Untuk saat ini Anda bermain dengan pasangan komputer melawan dua lawan komputer.
+ng.abandonQ	Akhiri permainan ini dan mulai yang baru?
+set.coach.h	Tampilkan arti tawaran, tawaran dan kartu yang disarankan
+bm.o2c	2♣ kuat (artifisial)
+bm.o2n	Buka 2NT
+bm.o1n	Buka 1NT
+bm.o1M	Buka 1{s}
+bm.o1m	Buka 1{s}
+bm.weak2	Weak two {s}
+bm.pre4	Preempt {s} level 4
+bm.pre3	Preempt {s} level 3
+bm.opass	Belum cukup untuk membuka
+bm.xferH	Transfer Jacoby (minta ♥)
+bm.xferS	Transfer Jacoby (minta ♠)
+bm.stay	Stayman (tanya mayor empat kartu)
+bm.r6n	6NT (small slam)
+bm.r4nq	4NT kuantitatif (undangan slam)
+bm.r3n	3NT (game)
+bm.r2n	2NT (undangan game)
+bm.rpass	Pas (terlalu lemah untuk menjawab)
+bm.pos2c	Jawaban positif atas 2♣ ({s})
+bm.wait	2♦ (menunggu)
+bm.raiseG	Game di {s}
+bm.raiseP	Dukungan {s} (menghalangi)
+bm.jac2n	Jacoby 2NT (kuat, 4+ {s})
+bm.raise4w	Lompat ke 4{s} (lemah, fit panjang)
+bm.limit	Limit raise {s}
+bm.raise1	Dukungan sederhana {s}
+bm.new1	Jawab {s} (level 1)
+bm.new2	Jawab {s} (level 2, 10+)
+bm.r1n	Jawab 1NT
+bm.r3nm	Jawab 3NT
+bm.r2nm	Jawab 2NT (memaksa ke game)
+bm.stayH	Empat hati
+bm.stayS	Empat sekop (tanpa empat hati)
+bm.stayNo	Tidak ada mayor empat kartu
+bm.xferDone	Transfer selesai: {s}
+bm.acc3n	Terima: 3NT
+bm.decline	Menolak undangan
+bm.acc6n	Terima: 6NT
+bm.c2n	2NT (22–24 seimbang)
+bm.c3n	3NT (25+ seimbang)
+bm.nat5	{s} (5+ kartu)
+bm.jacStrong	{s} (kuat, mencari slam)
+bm.jacMin	Game di {s} (minimum)
+bm.gtry	Percobaan game di {s}
+bm.min	Minimum: pas
+bm.acceptG	Terima: game di {s}
+bm.inv2n	2NT (18–19, undangan)
+bm.jumpRe	Ulang {s} melompat (6+, kuat)
+bm.reverse	Reverse ke {s} (17+)
+bm.new2o	Suit kedua: {s}
+bm.rebid6	Ulang {s} (suit panjang)
+bm.raise4o	Naikkan {s} pasangan ke game
+bm.jumpRaise	Dukungan lompat untuk {s} pasangan
+bm.raise1o	Dukung {s} pasangan (minimum)
+bm.new1o	{s} (suit kedua di level 1)
+bm.r1no	Rebid 1NT (12–14 seimbang)
+bm.r2no	Rebid 2NT
+bm.support	Dukung {s} pasangan
+bm.pass	Pas
+bm.inv3	Undangan: 3{s}
+bm.inv2s	2♠ (undangan)
+bm.choice	3NT (lima {s}: pasangan memilih)
+bm.signoff	Pas (berhenti di partscore)
+bm.ov3n	Overcall 3NT
+bm.tox	Dobel takeout (minta suit lain)
+bm.ovc	Overcall {s}
+bm.penNT	Dobel penalti (1NT dikalahkan)
+bm.ov1n	Overcall 1NT
+bm.wjo	Weak jump overcall {s}
+bm.advG	Game di {s}
+bm.advJ	Lompat {s} (9–11)
+bm.adv1n	1NT (ada stopper di suit mereka)
+bm.advC	{s} di level terendah
+bm.rdbl	Redobel (poin di pihak kita)
+bm.cueRaise	Cue bid (limit raise {s} atau lebih)
+bm.negx	Dobel negatif (mayor lain)
+bm.rNTs	NT (ada stopper di suit mereka)
+bm.penx	Dobel penalti (harus kalah)
+bm.bwAns	Jawaban Blackwood ({n} as)
+bm.grand	Grand slam
+bm.slam	Small slam
+bm.bwStop	Kurang as: berhenti di level 5
+bm.balx	Dobel di posisi balancing
+bm.balc	Balancing {s}
+bm.compete	Bersaing di {s} (hukum total trik)
+bm.nat6	{s} (suit 6+)
+bm.bw	Blackwood 4NT (tanya as)
+bm.game	Kontrak game
+bm.part	Kontrak partscore
+bm.forced	Wajib menawar sesuatu
+bm.dblGen	Dobel
+bm.natGen	{s} (natural)
+ck.pickBid	Pilih tawaran ini
+ck.notTurn	Saran muncul saat giliran Anda.
+pz.title	Teka-teki kartu terbuka
+pz.lead	Keempat tangan terbuka. Mainkan Utara dan Selatan dan ambil trik yang diminta; Timur-Barat bertahan sempurna.
+pz.daily	Teka-teki harian
+pz.go	Main
+pz.goal	{n} dari {k} trik
+pz.th.nt	No-trump
+pz.th.suit	Kontrak suit
+pz.th.def	Bertahan
+pz.th.end	Endgame master
+pz.thd.nt	Tanpa truf: urutan main dan entri yang menentukan.
+pz.thd.suit	Ruff dan tarik truf memberi satu trik lagi.
+pz.thd.def	Kalahkan kontrak Timur-Barat dengan pertahanan Utara-Selatan.
+pz.thd.end	Akhir enam-tujuh kartu: squeeze dan endplay juga.
+pz.all	Semua tema
+pz.count	{n} teka-teki
+pz.goalS	Target
+pz.of	akhir {k} kartu
+pz.goalLong	Truf {tr} · lead {l}. Utara-Selatan harus mengambil {n} dari {k} trik.
+pz.goalDef	Truf {tr} · lead {l}. Utara-Selatan bertahan: ambil {n} dari {k} trik untuk mengalahkan.
+pz.prog	U-S {a} / target {n}
+pz.hint	Petunjuk
+pz.retry	Ulangi
+pz.answer	Jawaban
+pz.list	Daftar
+pz.prev	Sebelumnya
+pz.next	Teka-teki berikutnya
+pz.quit	Keluar teka-teki
+pz.okBar	Terpecahkan! Lanjut ke berikutnya.
+pz.ngBar	Target tidak tercapai. Coba lagi.
+pz.autoBar	Menampilkan jawaban…
+pz.yourTurn	Pilih kartu: {n}
+pz.hintMsg	Kartu yang menyala mencapai target
+pz.ok	Terpecahkan! Utara-Selatan mengambil {n}
+pz.ansDone	Itulah jawabannya.
+pz.ng	U-S mengambil {a} (target {n}). Coba lagi!
+tu.name	Jesterkit
+tu.tab	Tutorial sambil bermain
+tu.chap1	Tentang permainan
+tu.chap2	Penawaran
+tu.chap3	Permainan
+tu.chap4	Setelah board
+tu.step	{n} / {m}
+tu.next	Lanjut
+tu.back	Kembali
+tu.done	Selesai
+tu.min	Kecilkan
+tu.max	Buka
+tu.quit	Keluar
+tu.quitQ	Keluar dari tutorial?
+tu.quitDone	Tutorial ditutup
+tu.watch	Lihat yang lain bermain, meong…
+tu.fast	Trik sisanya dipercepat!
+tu.doCall	Tawar dengan tombol yang menyala
+tu.doPlay	Ketuk kartu yang menyala dua kali (atau klik ganda) untuk memainkannya
+tu.ngNext	Tekan Lanjut dulu, meong
+tu.wrongCard	Ups — sekarang giliran kartu yang menyala
+tu.wrongCall	Pakai tombol yang menyala untuk tawaran ini, meong
+tu.hello.t	Selamat datang di bridge!
+tu.hello.b	Hai, aku <b>Jesterkit</b>, kucing badut. Ayo main satu board <b>bridge kontrak</b> — olahraga otak untuk <b>empat pemain</b> dengan dek 52 kartu!
+tu.seats.t	Pasangan di seberang
+tu.seats.b	Anda <b>Selatan</b>. <b>Utara</b> di seberang adalah pasangan Anda, satu tim (Utara-Selatan). Barat dan Timur di kiri-kanan adalah tim lain (Timur-Barat).
+tu.hand.t	Tangan Anda
+tu.hand.b	Setiap pemain mendapat 13 kartu, diurutkan per suit (♠ ♥ ♦ ♣) dari tinggi ke rendah.
+tu.trick.t	Trik
+tu.trick.b	Setiap pemain memainkan satu kartu searah jarum jam: empat kartu jadi <b>satu trik</b>. <b>Kartu tertinggi</b> (A > K > Q … > 2) dari suit yang di-lead memenangkannya.
+tu.follow.t	Mengikuti suit
+tu.follow.b	Jika Anda punya suit yang di-lead, Anda <b>wajib memainkannya</b>. Hanya jika tidak punya, Anda boleh main suit lain.
+tu.trump.t	Truf
+tu.trump.b	Suit <b>truf</b> itu istimewa: saat tidak bisa mengikuti, truf (<b>ruff</b>) mengalahkan suit lain apa pun — walau kecil!
+tu.flow.t	Jalannya board
+tu.flow.b	Pertama <b>penawaran</b>: satu tim berjanji berapa trik yang akan diambil dan suit trufnya (<b>kontrak</b>). Lalu 13 trik <b>dimainkan</b>. 4♠ berarti truf ♠ dan 6 + 4 = <b>10 trik</b>.
+tu.hcp.t	Menghitung poin
+tu.hcp.b	Kekuatan diukur dengan <b>poin</b>: A 4, K 3, Q 2, J 1. Anda punya <b>17</b> dan lima sekop. Dengan 12 atau lebih Anda boleh membuka!
+tu.box.t	Kotak penawaran
+tu.box.b	Menawar dengan tombol di bawah: baris atas <b>level</b> (1–7: tambah 6 untuk jumlah trik), berikutnya <b>suit</b>. Pas dan dobel (X) juga di sini. Semua tawaran tampil di tabel tengah.
+tu.open.t	Buka 1♠
+tu.open.b	12+ poin dan lima sekop: tawar <b>1♠</b>! Tekan 1, lalu ♠, lalu "Tawar 1♠".
+tu.wpass.t	Barat pas
+tu.wpass.b	Barat <b>pas</b> — tidak cukup kuat untuk menawar. Sekarang giliran pasangan Anda!
+tu.raise.t	Pasangan menawar 2♠
+tu.raise.b	<b>2♠</b> dari Utara berarti "tiga sekop atau lebih dan 6–10 poin". <b>Bantuan menawar</b> di kanan selalu menunjukkan artinya.
+tu.game.t	Ke game: 4♠
+tu.game.b	17 Anda + 6–10 pasangan: <b>sekitar 25 berdua</b>. Lima sekop + tiga atau lebih = <b>fit 8 kartu</b>! Tawar game, <b>4♠</b>.
+tu.contract.t	Kontrak ditetapkan!
+tu.contract.b	Tiga pas: <b>4♠</b>. Anda yang pertama menyebut sekop, jadi Anda <b>deklarer</b> dan perlu 10 trik. Barat di kiri Anda melakukan <b>opening lead</b>.
+tu.lead.t	Dummy terbuka
+tu.lead.b	Barat lead <b>♥Q</b>, dan tangan pasangan Anda dibuka: itulah <b>dummy</b>. Kartu dummy <b>juga Anda yang pilih</b>!
+tu.p1.t	Menang dengan ♥A dummy
+tu.p1.b	<b>♥A</b> dummy adalah hati tertinggi. Menangkan trik pertama dengannya — ketuk kartu di dummy.
+tu.p1b.t	Hati kecil dari tangan
+tu.p1b.b	Hati di-lead, jadi Anda ikut hati. As sudah menang, yang terkecil cukup: <b>♥2</b>.
+tu.draw.t	Tarik truf
+tu.draw.b	Jika lawan masih punya truf (♠), nanti mereka bisa me-ruff kartu pemenang Anda. Jadi mainkan sekop dulu dan <b>tarik</b> truf mereka.
+tu.p2.t	♠2 dari dummy
+tu.p2.b	Mainkan <b>♠2</b> dari dummy dan menangkan dengan sekop tinggi dari tangan.
+tu.p2b.t	Menang dengan ♠Q
+tu.p2b.b	Timur main ♠3. <b>♠Q</b> Anda menang (tim Anda punya ♠A dan ♠K).
+tu.p3.t	Lalu ♠A
+tu.p3.b	Sekarang <b>♠A</b>: lawan masih punya sekop, tarik lagi.
+tu.p3b.t	Dummy main ♠6
+tu.p3b.b	Dummy harus ikut sekop. Simpan ♠K untuk nanti — mainkan <b>♠6</b>.
+tu.gone.t	Truf lawan habis
+tu.gone.b	Barat dan Timur tidak punya sekop lagi: mereka <b>tidak bisa me-ruff</b>. Kartu pemenang Anda aman!
+tu.entry.t	Masuk ke dummy
+tu.entry.b	Berikutnya kita perlu lead keriting dari dummy. Mainkan <b>♠4</b> dan menang dengan <b>♠K</b> dummy — giliran pindah ke dummy (itu <b>entri</b>).
+tu.p4b.t	Menang dengan ♠K dummy
+tu.p4b.b	Menang dengan <b>♠K</b> dummy; lead berikutnya dari dummy!
+tu.fin.t	Apa itu finesse?
+tu.fin.b	Anda punya ♣A Q. Jika ♣K di Timur, lead keriting dari dummy; saat Timur main kecil, pasang <b>Q</b>. K duduk <b>sebelum</b> Q, jadi Q menang! Inilah <b>finesse</b>.
+tu.p5.t	♣2 dari dummy
+tu.p5.b	Lead <b>♣2</b> dari dummy dan lihat apa yang dimainkan Timur.
+tu.p5b.t	Finesse dengan ♣Q!
+tu.p5b.b	Timur main ♣5 kecil. Sekarang <b>♣Q</b>! Jika K di Timur, Barat tidak bisa mengalahkannya.
+tu.finOk.t	Finesse berhasil!
+tu.finOk.b	Barat main ♣8 dan <b>Q Anda menang</b> — K ada di Timur. Lihat penghitung: sudah banyak trik!
+tu.made.t	4♠ berhasil!
+tu.made.b	Sepuluh trik: kontrak <b>berhasil</b>! Jika kurang, kontrak <b>kalah</b> (down) dan lawan yang mencetak skor.
+tu.score.t	Skor
+tu.score.b	4♠ bernilai 30 per trik × 4 = <b>120</b>. 100 atau lebih adalah <b>game</b> dengan bonus besar, karena itu pemain mengejar game (3NT, 4♥, 4♠, 5♣, 5♦).
+tu.help.t	Bantuan dan petunjuk
+tu.help.b	Jendela pelatih menunjukkan arti tiap tawaran dan <b>tawaran yang disarankan</b>, serta peluang tiap kartu saat bermain. <b>Petunjuk</b> memilih saran itu.
+tu.learn.t	Terus berkembang
+tu.learn.b	<b>Pelajaran</b> mengajarkan penawaran dan permainan langkah demi langkah, <b>Teka-teki</b> dengan kartu terbuka, dan <b>Aturan</b> mengulang aturan.
+tu.end.t	Kamu siap, meong!
+tu.end.b	Hebat! Selama belajar, biarkan <b>bantuan menawar</b> menyala.<br>Panggil aku kapan saja kalau bingung.
+tu.pLead	lead
+tu.pWin	menang
+tu.pLed	suit lead
+tu.pHave	punya — wajib
+tu.pNone	tidak punya — bebas
+tu.pRuff	truf menang
+tu.pAuc	penawaran
+tu.pPlay	permainan
+tu.p4s	kontrak
+tu.p10	ambil 10 trik
+tu.pNorth	dari dummy
+tu.pSouth	Anda
+tu.pEast	K Timur
+tu.pTrick	poin trik
+tu.pGame	bonus game
+tu.offer.h	Baru mengenal bridge?
+tu.offer.p	Belajar dengan memainkan satu board di meja sungguhan bersama Jesterkit (sekitar 5 menit).
+tu.offer.1	Permainan berempat dengan pasangan
+tu.offer.2	Menawar dengan kotak penawaran
+tu.offer.3	Dummy dan tarik truf
+tu.offer.4	Finesse dan skor
+tu.offer.no	Jangan tampilkan lagi
+tu.offer.later	Nanti
+tu.offer.go	Mulai
+r.about	Empat pemain dalam dua pasangan menawar berapa trik yang akan mereka ambil, lalu berusaha mengambilnya.
+r.facts	52 kartu, masing-masing 13|Pasangan duduk berhadapan|Satu board sekitar 7–10 menit
+r.origin	Amerika Serikat (1925)
+r.players	4 (2 lawan 2)
+r.time	Sekitar 7–10 menit per board
+r.hist	Dari whist Inggris abad 17–18 lahir bridge whist dan auction bridge; pada 1925 Harold Vanderbilt merancang bridge kontrak modern dalam pelayaran melalui Terusan Panama dan menambahkan vulnerable.
+r.howwin	Tim deklarer berusaha memenuhi kontrak (truf dan jumlah trik) yang dimenangkan dalam penawaran; pihak bertahan berusaha menggagalkannya. Skor dijumlahkan, dan tim dengan skor lebih tinggi di rubber atau pertandingan menang.
+r.cult	Federasi Bridge Dunia berdiri pada 1958 dan diakui IOC sebagai federasi olahraga internasional pada 1999: olahraga otak yang dimainkan di klub, turnamen, dan online di seluruh dunia.
+r.ui.trick	Trik
+r.ui.hand	Tangan Anda
+r.ui.trump	Truf: {s}
+r.ui.nt	Tanpa truf
+r.team.t	Pasangan di seberang
+r.team.b	Empat pemain membentuk dua pasangan. Yang duduk di seberang Anda adalah pasangan Anda: Utara-Selatan melawan Timur-Barat.
+r.team.task	Ketuk pasangan Anda
+r.team.ok	Ya! Utara di seberang setim dengan Anda.
+r.team.ng	Pasangan Anda duduk tepat di seberang.
+r.follow.t	Mengikuti suit
+r.follow.b	Jika Anda punya suit yang di-lead, Anda wajib memainkannya. Hanya jika tidak punya, Anda boleh main kartu apa saja.
+r.follow.task	Wajik di-lead. Ketuk kartu yang boleh dimainkan
+r.follow.ok	Benar! Anda punya wajik, jadi ikut wajik.
+r.follow.ng	Selama punya wajik, Anda harus ikut wajik.
+r.win.t	Kartu mana yang menang
+r.win.b	Tanpa truf, kartu tertinggi dari suit yang di-lead memenangkan trik. Suit lain tidak menang setinggi apa pun.
+r.win.task	Ketuk kartu yang memenangkan trik
+r.win.ok	Benar! ♣K adalah keriting tertinggi. ♦A suit lain dan tidak menang.
+r.win.ng	Keriting di-lead: cari keriting tertinggi.
+r.trump.t	Truf mengalahkan semua
+r.trump.b	Suit truf istimewa: saat tidak bisa mengikuti, truf mengalahkan kartu apa pun dari suit lain.
+r.trump.task	Sekop truf. Ketuk kartu yang menang
+r.trump.ok	Benar! ♠2 yang kecil pun mengalahkan as jika sekop truf.
+r.trump.ng	Satu truf (♠) dimainkan.
+r.rank.t	Urutan tawaran
+r.rank.b	Setiap tawaran harus lebih tinggi dari sebelumnya. Di level yang sama urutannya ♣ < ♦ < ♥ < ♠ < NT.
+r.rank.q	Tawaran terendah apa yang mungkin setelah 1♠?
+r.rank.task	Pilih jawaban
+r.rank.ok	Benar! Di level 1 hanya NT di atas sekop.
+r.rank.ng	Di level yang sama: ♣ < ♦ < ♥ < ♠ < NT.
+r.tricks.t	Enam plus level
+r.tricks.b	Tambahkan 6 ke angka tawaran — itulah trik yang harus diambil. 4♠ perlu 10, tawaran level 7 perlu semua 13.
+r.tricks.q	Berapa trik yang dibutuhkan 3NT?
+r.tricks.task	Pilih jawaban
+r.tricks.ok	Benar! 6 + 3 = 9 trik.
+r.tricks.ng	Tambahkan level (3) ke 6.
+r.lead.t	Deklarer dan opening lead
+r.lead.b	Deklarer adalah pemain tim pemenang yang pertama menyebut suit akhir. Pemain di kirinya melakukan opening lead.
+r.lead.task	Utara deklarer. Siapa yang lead pertama?
+r.lead.ok	Benar! Timur, di kiri Utara, yang lead.
+r.lead.ng	Pemain di kiri deklarer (Utara).
+r.dummy.t	Dummy
+r.dummy.b	Setelah opening lead, pasangan deklarer membuka semua kartunya: itulah dummy.
+r.dummy.q	Siapa yang memilih kartu dummy?
+r.dummy.o0	Dummy sendiri
+r.dummy.o1	Deklarer
+r.dummy.o2	Lawan
+r.dummy.task	Pilih jawaban
+r.dummy.ok	Benar! Deklarer memainkan kedua tangan.
+r.dummy.ng	Dummy hanya menonton; orang lain yang memilih.
+r.hcp.t	Menghitung poin
+r.hcp.b	Hitung A 4, K 3, Q 2, J 1 — total 40 di dek. Dengan 12 atau lebih Anda boleh membuka.
+r.hcp.q	Berapa poin di tangan ini?
+r.hcp.task	Pilih jawaban
+r.hcp.ok	Benar! A 4 + K 3 + Q 2 + J 1 = 10.
+r.hcp.ng	Hitung hanya as, raja, ratu, dan jack.
+r.game.t	Game dan partscore
+r.game.b	Trik bernilai ♣ ♦ 20, ♥ ♠ 30, NT 40 lalu 30. Kontrak bernilai 100 atau lebih adalah game dengan bonus besar.
+r.game.q	Kontrak mana yang game?
+r.game.task	Pilih jawaban
+r.game.ok	Benar! 3NT adalah 40 + 30 + 30 = 100.
+r.game.ng	Jumlahkan nilai trik dan cari 100.
+r.down.t	Berhasil atau kalah
+r.down.b	Ambil trik yang dijanjikan, kontrak berhasil; setiap trik yang kurang adalah "kalah satu" dan seterusnya, dan lawan mencetak skor.
+r.down.q	Di 4♠ Anda hanya mengambil 8 trik. Hasilnya?
+r.down.o0	Berhasil
+r.down.o1	Kalah satu
+r.down.o2	Kalah dua
+r.down.task	Pilih jawaban
+r.down.ok	Benar! 4♠ perlu 10, jadi kalah dua.
+r.down.ng	4♠ membutuhkan 10 trik.
+gl.lead	Kata-kata yang dipakai pemain bridge setiap hari.
+g.trick.n	Trik
+g.trick	Empat kartu yang dimainkan, satu dari tiap pemain. Yang tertinggi menang.
+g.follow.n	Mengikuti suit
+g.follow	Memainkan suit yang di-lead — wajib selama masih punya.
+g.trump.n	Truf
+g.trump	Suit yang disebut dalam kontrak; mengalahkan suit lain apa pun.
+g.ruff.n	Ruff
+g.ruff	Memenangkan trik dengan truf saat tidak bisa mengikuti.
+g.contract.n	Kontrak
+g.contract	Tawaran terakhir penawaran: truf dan trik yang dijanjikan (6 + level).
+g.declarer.n	Deklarer
+g.declarer	Pemain tim pemenang yang pertama menyebut suit; memainkan tangannya dan dummy.
+g.dummy.n	Dummy
+g.dummy	Pasangan deklarer; kartunya terbuka dan dimainkan oleh deklarer.
+g.lead.n	Lead
+g.lead	Kartu pertama sebuah trik. Di trik pertama disebut opening lead.
+g.hcp.n	HCP (poin honor)
+g.hcp	Kekuatan tangan: A 4, K 3, Q 2, J 1; total 40 di dek.
+g.fit.n	Fit
+g.fit	Delapan kartu atau lebih dari satu suit dalam satu tim — suit truf yang baik.
+g.game.n	Game
+g.game	Kontrak bernilai 100 atau lebih (3NT, 4♥, 4♠, 5♣, 5♦), dengan bonus besar.
+g.part.n	Partscore
+g.part	Kontrak di bawah game, hanya bonus kecil.
+g.slam.n	Slam
+g.slam	Level 6 (12 trik) small slam, level 7 (semua 13) grand slam.
+g.vul.n	Vulnerable
+g.vul	Saat bonus dan penalti lebih besar: di rubber setelah memenangkan game, di pertandingan sesuai nomor board.
+g.dbl.n	Dobel / Redobel
+g.dbl	Taruhan bahwa kontrak akan gagal (skor membesar); sering meminta pasangan menawar (dobel takeout).
+g.finesse.n	Finesse
+g.finesse	Mencoba menang dengan kartu lebih rendah, berharap kartu tinggi duduk di depan (A-Q melawan K).
+g.entry.n	Entri
+g.entry	Trik yang memindahkan giliran ke dummy (atau ke tangan sendiri).
+g.stayman.n	Stayman
+g.stayman	2♣ atas 1NT, menanyakan mayor empat kartu.
+g.transfer.n	Transfer Jacoby
+g.transfer	2♦ (5+ hati) atau 2♥ (5+ sekop) atas 1NT, agar pembuka 1NT menjadi deklarer.
+g.blackwood.n	Blackwood
+g.blackwood	4NT — menanyakan jumlah as pasangan sebelum slam.
+g.imp.n	IMP
+g.imp	Dalam pertandingan, selisih skor dua meja pada board yang sama yang dikonversi ke skala.
+g.rubber.n	Rubber
+g.rubber	Putaran yang dimenangkan tim yang pertama membuat dua game; dengan bonus.
+lcat.basic	Dasar
+lcat.bid	Penawaran
+lcat.play	Permainan
+lcat.def	Bertahan
+lcatd.basic	Trik, truf, dan dummy — fondasinya.
+lcatd.bid	Dari menghitung poin ke pembukaan, jawaban, dan memilih kontrak.
+lcatd.play	Teknik deklarer: finesse, tarik truf, dan ruff.
+lcatd.def	Langkah pertama bertahan: opening lead.
+lsn.lead	Selangkah demi selangkah bersama Jesterkit, dengan kartu sungguhan. Setiap soal pembagian baru.
+lsn.passed	Lulus {n} / {m}
+lsn.pass	Lulus
+lsn.best	Terbaik {n}
+lsn.new	Baru
+lsn.idea	Ide
+lsn.example	Contoh
+lsn.ok	Benar, meong!
+lsn.ng	Hampir!
+lsn.hint	Petunjuk {n}
+lsn.answer	Lihat jawaban
+lsn.start	Ke soal
+lsn.nextQ	Soal berikutnya
+lsn.result	Lihat hasil
+lsn.retry	Coba lagi
+lsn.back	Kembali ke pelajaran
+lsn.list	Kembali ke daftar
+lsn.quit	Keluar pelajaran
+lsn.endOk	Lulus! {n} dari {m}. Kamu berbakat, meong!
+lsn.endNg	{n} dari {m}. Sekali lagi pasti bisa, meong!
+lq.contract	Kontrak {c}; deklarer {d}
+lq.pts	Poin tim
+lq.fit	Fit terpanjang
+lq.cards	 kartu
+lq.nofit	tidak ada (seimbang)
+lq.play	Truf {tr}. Giliran: {s} — ketuk kartu (Timur dan Barat tersembunyi)
+lw.win	{s} di-lead, jadi {s} tertinggi, {c}, menang.
+lw.follow	Anda punya {s}, jadi harus ikut {s}.
+lw.trump	Truf ({t}) dimainkan, jadi truf tertinggi, {c}, menang.
+lw.lead	{a}, di kiri deklarer ({d}), melakukan opening lead.
+lw.dummy	{a}, pasangan deklarer ({d}), adalah dummy.
+lw.hcp	{d}: {n} poin.
+lw.slam	Dengan {p} poin (33+) Anda di wilayah slam.
+lw.gameM	{p} poin dan fit di {s}: game mayor, 4{s}.
+lw.gameN	{p} poin tanpa fit mayor: 3NT.
+lw.part	{p} poin tidak cukup untuk game — berhenti rendah.
+lw.finesse	Dengan A-Q dan K di depan (di Timur), main kecil dan pasang Q.
+lw.draw	Tarik truf terakhir lawan agar mereka tidak bisa me-ruff kartu pemenang Anda.
+lw.ruff	Ruff kartu kalah dari suit yang kosong di dummy dengan truf dummy.
+lw.lead.pd	Lead suit pasangan, {s} (kartu standar: {c}).
+lw.lead.long	Melawan NT, lead suit terpanjang (kartu standar: {c}).
+lw.lead.seq	Melawan kontrak suit, lead teratas sekuens kuat ({c}).
+ls.trick.t	Dasar trik
+ls.trick.d	Mengikuti suit dan kartu mana yang menang.
+ls.trick.k1	Trik dulu, meong! Semua main satu kartu searah jarum jam; <b>kartu tertinggi dari suit yang di-lead</b> menang.
+ls.trick.k2	Jika punya suit yang di-lead, Anda <b>wajib memainkannya</b>. Itu <b>mengikuti suit</b>.
+ls.trick.k3	Hanya jika tidak punya, Anda boleh buang suit lain — dan tanpa truf kartu itu tidak menang.
+ls.trick.ex	Contoh: ketuk kartu yang menyala.
+ls.trick.q	Ketuk kartu yang menang atau kartu yang boleh dimainkan!
+ls.trick.h1	Lihat suit kartu pertama.
+ls.trick.h2	Kartu mana yang tertinggi di suit itu?
+ls.trump.t	Truf dan ruff
+ls.trump.d	Truf menang, walau kecil.
+ls.trump.k1	Suit kontrak adalah <b>truf</b>. Dimainkan saat tidak bisa mengikuti (<b>ruff</b>), ia mengalahkan suit lain apa pun.
+ls.trump.k2	♠2 truf mengalahkan ♥A sekalipun. Di antara truf, yang tertinggi menang, meong.
+ls.trump.k3	Karena itu truf panjang membuat tim kuat — dan penawaran yang menentukannya.
+ls.trump.ex	Contoh: truf yang menyala menang.
+ls.trump.q	Ketuk kartu yang menang!
+ls.trump.h1	Apakah ada truf yang dimainkan?
+ls.trump.h2	Jika dua truf, yang tertinggi menang, meong.
+ls.dummy.t	Deklarer dan dummy
+ls.dummy.d	Siapa yang lead, siapa dummy?
+ls.dummy.k1	Pemain tim pemenang yang pertama menyebut suit kontrak adalah <b>deklarer</b>.
+ls.dummy.k2	Pemain di <b>kiri</b> deklarer melakukan <b>opening lead</b>.
+ls.dummy.k3	Setelah lead, <b>pasangan</b> deklarer membuka kartunya: itulah <b>dummy</b>. Deklarer yang memainkan kartunya, meong.
+ls.dummy.ex	Contoh: ketuk kursi yang menyala.
+ls.dummy.q	Ketuk kursi yang benar (baca di atas)!
+ls.dummy.h1	Lead dari kiri deklarer; dummy di seberangnya.
+ls.dummy.h2	Searah jarum jam, kursi setelah deklarer adalah kirinya.
+ls.hcp.t	Menghitung poin
+ls.hcp.d	A 4, K 3, Q 2, J 1.
+ls.hcp.k1	Kekuatan tangan dihitung dengan <b>poin</b>, meong: <b>A 4, K 3, Q 2, J 1</b>.
+ls.hcp.k2	Ada 40 di dek, rata-rata 10. Dengan <b>12 atau lebih</b> Anda boleh membuka.
+ls.hcp.k3	Sekitar <b>25</b> berdua untuk game, <b>33</b> untuk slam.
+ls.hcp.ex	Contoh: berapa poin? Pilih jawaban yang menyala.
+ls.hcp.q	Berapa poin di tangan ini?
+ls.hcp.h1	Hitung hanya A, K, Q, dan J, meong.
+ls.hcp.h2	A 4, K 3, Q 2, J 1.
+ls.open.t	Pembukaan
+ls.open.d	Memilih tawaran pertama.
+ls.open.k1	Tawaran pertama adalah <b>pembukaan</b>. Perlu sekitar <b>12 poin</b>.
+ls.open.k2	Dengan <b>lima atau lebih ♠ atau ♥</b>, buka suit itu di level 1 (mayor lima kartu).
+ls.open.k3	Dengan 15–17 dan tangan <b>seimbang</b> (4-3-3-3, 4-4-3-2, 5-3-3-2), buka <b>1NT</b>.
+ls.open.k4	Selain itu buka minor yang lebih panjang (♣ atau ♦). Dengan 11 atau kurang, pas, meong.
+ls.open.ex	Contoh: tawar dengan tombol yang menyala.
+ls.open.q	Anda pembagi. Apa pembukaan Anda?
+ls.open.h1	Hitung poin dulu: 12 atau lebih?
+ls.open.h2	Lalu mayor lima kartu, lalu bentuk 1NT, meong.
+ls.respond.t	Jawaban
+ls.respond.d	Menjawab pembukaan pasangan.
+ls.respond.k1	Saat pasangan membuka, jawab dengan <b>6 atau lebih</b> poin.
+ls.respond.k2	Dengan <b>tiga atau lebih</b> kartu di mayor pasangan, beri <b>dukungan</b>: 6–10 ke dua, 10–12 ke tiga.
+ls.respond.k3	Dengan empat kartu yang bisa disebut di level 1, sebut itu (memaksa).
+ls.respond.k4	Atas 1NT: <b>Stayman</b> (2♣) dengan mayor empat kartu, <b>transfer</b> (2♦ / 2♥) dengan lima kartu, meong.
+ls.respond.ex	Contoh: jawab dengan tombol yang menyala.
+ls.respond.q	Pasangan Anda (Utara) membuka. Jawaban Anda?
+ls.respond.h1	Hitung poin dan kartu di suit pasangan.
+ls.respond.h2	Ada fit, dukung. Tidak ada, suit baru di level 1 atau NT, meong.
+ls.contract.t	Memilih kontrak
+ls.contract.d	Seberapa tinggi, dari poin dan fit.
+ls.contract.k1	Jumlahkan kedua tangan, meong: <b>25</b> untuk game, <b>33</b> untuk small slam.
+ls.contract.k2	Dengan <b>fit 8 kartu</b> di ♠ atau ♥ main 4♥ / 4♠; tanpa itu, <b>3NT</b>.
+ls.contract.k3	Tanpa poin, berhenti rendah itu penting (partscore).
+ls.contract.ex	Contoh: pilih kontrak yang menyala.
+ls.contract.q	Kontrak apa yang harus dimainkan tim ini?
+ls.contract.h1	Poin dulu: patokannya 25 dan 33.
+ls.contract.h2	Fit mayor lebih baik dari NT.
+ls.finesse.t	Finesse
+ls.finesse.d	A-Q melawan K.
+ls.finesse.k1	Anda punya A dan Q, lawan punya K. Jika K <b>di depan</b> (main lebih dulu), Q Anda menang, meong.
+ls.finesse.k2	Caranya: <b>lead kecil dari tangan lain</b> (dummy). Jika lawan berikutnya main kecil, pasang <b>Q</b>.
+ls.finesse.k3	Di sini K <b>di Timur</b>. Hanya kartu yang dibuktikan terbaik oleh analisis kartu terbuka yang benar.
+ls.finesse.ex	Contoh: mainkan kartu yang menyala.
+ls.finesse.q	Kartu mana yang memberi trik terbanyak?
+ls.finesse.h1	Cari suit dengan A-Q.
+ls.finesse.h2	Dari Utara lead kecil; dari Selatan Q saat Timur main kecil.
+ls.trumps.t	Tarik truf dan ruff
+ls.trumps.d	Tarik truf, atau ruff di dummy.
+ls.trumps.k1	Lawan yang punya truf bisa me-ruff kartu pemenang Anda. Jadi main truf dulu dan <b>tarik</b>.
+ls.trumps.k2	Tapi kartu kalah dari suit yang kosong di dummy bisa di-<b>ruff</b> dengan truf dummy dan menjadi trik.
+ls.trumps.k3	Mana yang lebih dulu tergantung situasi. Di sini kartu terbaik analisis kartu terbuka yang benar, meong.
+ls.trumps.ex	Contoh: mainkan kartu yang menyala.
+ls.trumps.q	Kartu mana yang memberi trik terbanyak?
+ls.trumps.h1	Lawan masih punya truf? Dummy kosong di suatu suit?
+ls.trumps.h2	Truf masih ada, tarik. Dummy kosong, siapkan ruff.
+ls.lead.t	Opening lead
+ls.lead.d	Kartu pertama pertahanan.
+ls.lead.k1	Kartu pertama pertahanan adalah <b>opening lead</b>. <b>Suit pasangan</b> diutamakan, meong.
+ls.lead.k2	Melawan NT, lead <b>suit terpanjang</b> (keempat dari atas).
+ls.lead.k3	Melawan kontrak suit, <b>teratas dari sekuens kuat</b> seperti K-Q-J itu aman.
+ls.lead.ex	Contoh: pilih suit yang menyala.
+ls.lead.q	Kontrak Timur. Suit apa yang Anda lead?
+ls.lead.h1	Apakah pasangan (Utara) menawar? Apakah NT?
+ls.lead.h2	Suit pasangan; lawan NT suit panjang; lawan suit sekuens kuat.
