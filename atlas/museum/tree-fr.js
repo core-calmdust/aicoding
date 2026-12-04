@@ -28,6 +28,7 @@
     tafl: [null, "Scandinavie", "Les jeux nordiques d'un roi défendu contre des assaillants. Une hypothèse y voit l'influence du latrunculi romain. Ils s'effacèrent à mesure que les échecs se répandaient."],
     foxgeese: [null, "Islande et Angleterre", "Une chasse inégale d'un renard contre de nombreuses oies. Le halatafl des sagas en serait une forme ancienne, parente du tafl."],
     agon: [null, "Angleterre", "Publié à Londres en 1842 : menez vos pièces au centre d'un plateau hexagonal. Une pièce coincée est renvoyée au bord."],
+    chaturaji: [null, "Inde", "Chaturanga à quatre où les dés choisissent les pièces, décrit par al-Biruni vers 1030 ; les alliés sont face à face. On y a vu l'origine des échecs ; on le tient aujourd'hui pour une variante plus tardive."],
     chaturanga: ["Chaturanga", "Inde", "Le jeu indien des quatre corps d'armée : infanterie, cavalerie, éléphants et chars. La plupart des historiens y voient l'ancêtre commun des échecs, du xiangqi et du shogi."],
     shatranj: ["Shatranj", "Perse et Arabie", "Le chaturanga devint le shatranj en Perse et conquit le monde islamique, gagnant l'Europe par l'Espagne et l'Italie."],
     xiangqi: [null, "Chine", "Les échecs chinois de deux royaumes face à face de part et d'autre d'un fleuve. Ils apparaissent dans des récits du VIIIe siècle environ ; le canon fut ajouté sous les Song. Leur lien avec le chaturanga reste débattu."],

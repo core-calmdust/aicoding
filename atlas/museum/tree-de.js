@@ -28,6 +28,7 @@
     tafl: [null, 'Skandinavien', 'Die nordischen Spiele um einen König, der gegen Angreifer verteidigt wird. Eine Theorie sieht Einfluss der römischen Latrunculi. Mit der Ausbreitung des Schachs verschwanden sie.'],
     foxgeese: [null, 'Island & England', 'Eine ungleiche Jagd eines Fuchses gegen viele Gänse. Das Halatafl der Sagas gilt als frühe Form, verwandt mit Tafl.'],
     agon: [null, 'England', '1842 in London veröffentlicht: Zieh deine Steine zur Mitte eines sechseckigen Bretts. Ein eingeschlossener Stein wird an den Rand verbannt.'],
+    chaturaji: [null, "Indien", "Chaturanga zu viert, bei dem die Würfel die Figuren wählen, um 1030 von al-Biruni beschrieben; Partner sitzen sich gegenüber. Einst als Ursprung des Schachs gesehen, heute als spätere Variante."],
     chaturanga: ['Chaturanga', 'Indien', 'Das indische Spiel der vier Heeresteile: Fußvolk, Reiterei, Elefanten und Streitwagen. Die meisten Historiker sehen darin den gemeinsamen Vorfahren von Schach, Xiangqi und Shogi.'],
     shatranj: ['Schatrandsch', 'Persien & Arabien', 'Aus Chaturanga wurde in Persien Schatrandsch, das die islamische Welt eroberte und über Spanien und Italien nach Europa gelangte.'],
     xiangqi: [null, 'China', 'Chinas Schach zweier Reiche, die sich über einen Fluss gegenüberstehen. Es erscheint in Erzählungen aus etwa dem 8. Jahrhundert; die Kanone kam unter den Song hinzu. Seine Verbindung zu Chaturanga ist noch umstritten.'],

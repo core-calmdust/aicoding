@@ -740,7 +740,7 @@
         if (R() < .6) bn.push([x - sx, y + .1 * o, z - sz, .8 * o, .18 * o, .28 * o, a, C('#8a5a3a')]); }));
       place(lo ? 12 : 22, rIn + 1.4 * u, 22 * u, (x, z) => pathD(x, z) > .8 * u).forEach(([x, z]) => { const y = height(x, z), rr = (.35 + R() * .3) * u; fb.push([x, y + .03 * u, z, rr, .06 * u, rr, 0, C('#6b4a32')]); const cc = ['#ff6f91', '#ffd23f', '#ffffff', '#c86fff', '#ff8a3d'][(R() * 5) | 0];
         for (let k = 0; k < 14; k++) { const a = R() * 6.283, d2 = Math.sqrt(R()) * rr * .85; ff.push([x + Math.cos(a) * d2, y + .09 * u, z + Math.sin(a) * d2, .1 * o, .1 * o, .1 * o, R() * 3, C(R() < .25 ? '#5fae3f' : cc)]); } });
-      flank(lo ? 16 : 30, .7 * u, 1.3 * u).forEach(([x, z]) => hd.push([x, height(x, z), z, .2 * u, .4 * o, .55 * u, 0, C(['#3f8a30', '#4f9a38'][(R() * 2) | 0])]));
+      flank(0, .7 * u, 1.3 * u).forEach(([x, z]) => hd.push([x, height(x, z), z, .2 * u, .4 * o, .55 * u, 0, C(['#3f8a30', '#4f9a38'][(R() * 2) | 0])]));
       inst(G1('sCylT', () => new TT.CylinderGeometry(1, 1, 1, 10).translate(0, .5, 0)), STD('gsLampP', { color: lin('#3a3f46'), roughness: .5, metalness: .5 }), lp, true);
       inst(G1('sGlow', () => new TT.SphereGeometry(1, 8, 6)), new TT.MeshBasicMaterial({ color: lin('#fff4cf') }), lg, false);
       inst(G1('sBox0', () => new TT.BoxGeometry(1, 1, 1).translate(0, .5, 0)), STD('gsBench', { color: 0xffffff, roughness: .8 }), bn.concat(hd), true);
