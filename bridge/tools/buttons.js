@@ -7,7 +7,7 @@
    - 戻る系：レッスンの「一覧へ」、パズル盤の「一覧」、ルールの「前へ」、Esc、ブラウザの戻る（トップ → ブリッジ → 戻る）。 */
 const path = require('path');
 const { chromium } = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright'));
-const base = (process.argv[2] || 'http://localhost:8805/').replace(/\/?$/, '/');
+const base = (process.argv.slice(2).find(a => /^https?:/.test(a)) || 'http://localhost:8805/').replace(/\/?$/, '/');
 const snap = () => { const ov = [...document.querySelectorAll('.show, .toast, [class*=toast]')].map(o => o.id || o.className).join(','); return ov + '|' + document.body.className + '|' + document.body.innerHTML.length + '|' + (document.querySelector('.overlay.show .modal, .overlay.show') || document.body).innerHTML.replace(/\s+/g, '').length + '|' + location.href + '|' + (document.querySelector('#tutLayer') ? 1 : 0); };
 const list = scope => {
   const root = scope ? document.querySelector(scope) : document;
@@ -24,7 +24,7 @@ const list = scope => {
     await p.addInitScript(() => { if (sessionStorage.getItem('bt-init')) return; sessionStorage.setItem('bt-init', '1'); localStorage.clear(); localStorage.setItem('aicoding-lang', 'ja'); localStorage.setItem('aicoding-bridge-tut-hide', '1'); });
     const load = async () => { for (let k = 0; k < 4; k++) { await p.goto(base + 'bridge/?notut', { waitUntil: 'networkidle', timeout: 90000 }).catch(() => {}); if (await p.waitForFunction(() => window.BrApp && window.BrTut && window.BrPuzzles && window.BrLessons, null, { timeout: 30000 }).then(() => true, () => false)) return; } };
     await load();
-    const closeAll = () => p.evaluate(() => { document.querySelectorAll('.overlay.show').forEach(o => BrApp.closeOv('#' + o.id)); });
+    const closeAll = () => p.evaluate(() => { document.querySelectorAll('.overlay.show').forEach(o => BrApp.closeOv('#' + o.id)); document.querySelectorAll('.grc-ov.show').forEach(o => o.classList.remove('show')); });   // the record panel (shared/record.js) is not an .overlay
     const setup = async phase => {
       await closeAll();
       await p.evaluate(ph => { BrApp.unsched(); if (BrApp.D.cur && BrApp.D.cur.tut) BrTut.drop && BrTut.drop(); BrApp.newGame({ mode: 'rubber', lvl: 1 }); BrApp.unsched();
@@ -52,10 +52,11 @@ const list = scope => {
         else if (!(await p.evaluate(s => !!document.querySelector(s + '.show'), scope))) { return; }   // 閉じるボタン：オーバーレイが閉じたので次へ
       }
     };
-    for (const ph of ['auction', 'play']) { await setup(ph); await press(null, ph, /投了|^#btnResign/); }
+    const ONLY_BACKS = process.argv.includes('--backs');
+    if (!ONLY_BACKS) for (const ph of ['auction', 'play']) { await setup(ph); await press(null, ph, /投了|^#btnResign/); }
     // オーバーレイの中（タブ・切り替え。閉じるは最後に押されて閉じる）
     const opens = { '#newOverlay': () => document.getElementById('btnNew').click(), '#setOverlay': () => document.getElementById('btnSettings').click(), '#statsOverlay': () => document.getElementById('btnStats').click(), '#rulesOverlay': () => BrRules.open(0), '#lessonOverlay': () => BrLessons.open(), '#pzOverlay': () => BrPuzzles.open() };
-    for (const [sel, fn] of Object.entries(opens)) {
+    if (!ONLY_BACKS) for (const [sel, fn] of Object.entries(opens)) {
       await setup('auction'); await p.evaluate(fn); await p.waitForTimeout(400);
       if (!(await p.evaluate(s => !!document.querySelector(s + '.show'), sel))) { problems.push(`${tag}: ${sel} が開かない`); continue; }
       await press(sel, sel, /対局開始|^#btnStart|リセット|Reset|実戦チュートリアル|data-l|^#btnStatsReset/);
@@ -71,7 +72,7 @@ const list = scope => {
       BrPuzzles.play('nt', 0); await wait(600); const pl = document.getElementById('pzList'); if (!pl) out.push('パズル：一覧ボタンがない'); else { pl.click(); await wait(300); if (!document.querySelector('#pzOverlay.show')) out.push('パズル：一覧が開かない'); }
       BrApp.closeOv('#pzOverlay'); const q = document.getElementById('pzQuit'); if (q && q.offsetParent) { q.click(); await wait(300); if (document.body.classList.contains('pz-on') || (document.getElementById('puzzleCard') && !document.getElementById('puzzleCard').hidden)) out.push('パズル：やめても盤が戻らない'); }
       BrRules.open(3); await wait(400); const before = document.querySelector('#rulesOverlay').innerHTML.length; const prev = [...document.querySelectorAll('#rulesOverlay button')].find(b => /前へ/.test(b.textContent)); if (!prev) out.push('ルール：前へがない'); else { prev.click(); await wait(300); if (document.querySelector('#rulesOverlay').innerHTML.length === before) out.push('ルール：前へが反応しない'); }
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(300); if (document.querySelector('#rulesOverlay.show')) out.push('Esc でルールが閉じない');
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(300); if (document.querySelector('#rulesOverlay.show')) out.push('Esc でルールが閉じない（表示中：' + [...document.querySelectorAll('.show')].map(e => e.id || e.className).join(',') + '）');
       return out;
     });
     backs.forEach(x => problems.push(`${tag}: ${x}`));

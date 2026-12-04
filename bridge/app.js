@@ -554,8 +554,8 @@ function render() {
     let inner = '';
     const n = S.hands[s].length;
     if (shown(s) && n) {
-      if (s === 2) { const b = handBlock(2, Math.min(W * .62, 6 * small * 1.1), H * .25, small, true); inner = `<div class="br-hand n" style="width:${b.w.toFixed(0)}px;height:${b.hh.toFixed(0)}px;--cw:${small.toFixed(1)}px;--chh:${(small * 1.4).toFixed(1)}px">${b.h}</div>`; }
-      else { const b = handBlock(s, W * .26, H * .42, small * .92, false); inner = `<div class="br-hand ${s === 1 ? 'w' : 'e'}" style="width:${b.w.toFixed(0)}px;height:${b.hh.toFixed(0)}px;--cw:${(small * .92).toFixed(1)}px;--chh:${(small * .92 * 1.4).toFixed(1)}px">${b.h}</div>`; }
+      if (s === 2) { const b = handBlock(2, Math.min(W * (pc ? .62 : .56), 6 * small * 1.1), H * .25, small, true); inner = `<div class="br-hand n" style="width:${b.w.toFixed(0)}px;height:${b.hh.toFixed(0)}px;--cw:${small.toFixed(1)}px;--chh:${(small * 1.4).toFixed(1)}px">${b.h}</div>`; }
+      else { const b = handBlock(s, W * .26, H * (pc ? .42 : .34), small * .92, false); inner = `<div class="br-hand ${s === 1 ? 'w' : 'e'}" style="width:${b.w.toFixed(0)}px;height:${b.hh.toFixed(0)}px;--cw:${(small * .92).toFixed(1)}px;--chh:${(small * .92 * 1.4).toFixed(1)}px">${b.h}</div>`; }
     } else if (n) inner = `<div class="br-backs ${s === 2 ? 'n' : s === 1 ? 'w' : 'e'}" style="--cw:${(small * .62).toFixed(1)}px;--chh:${(small * .62 * 1.4).toFixed(1)}px">${backFan(s, n, small * .62, s !== 2)}</div>`;
     h += `<div class="br-seat s${s}${S.turn === s && S.phase !== 'end' && !U.trickShow ? ' act' : ''}" data-k="seat${s}">${plateHtml(s)}${inner}</div>`;
   }

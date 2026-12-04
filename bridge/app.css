@@ -318,6 +318,10 @@ html[data-back=tartan] .bk{background:repeating-linear-gradient(0deg,rgba(20,60,
 
 @media (max-width:760px){
   .au-cap{display:block}.br.auc-on .br-chip{display:none}
+  /* プレイ中のスマホ：コントラクトのチップは左上の角に小さく、西・東の名札は下げて北（ダミー）の札と重ねない */
+  .br:not(.auc-on) .br-seat.s1,.br:not(.auc-on) .br-seat.s3{top:30%}
+  .br .br-chip{top:calc(var(--rail,10px) + 4px);left:calc(var(--rail,10px) + 4px);bottom:auto!important;max-width:96px;padding:4px 7px;border-radius:11px}.br .br-chip .bc-c{font-size:17px}.br .br-chip .bc-d{font-size:11px}
+  .br .br-chip .bc-t{white-space:normal;font-size:12px;line-height:1.3}.br .br-chip .bc-t b{font-size:15px}
   .ng-games{grid-template-columns:1fr;gap:6px}
   .gtile{padding:8px 10px}.gtile svg{width:44px;height:36px}
   .ng-cols{grid-template-columns:1fr;gap:4px}
