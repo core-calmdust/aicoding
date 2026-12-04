@@ -57,6 +57,7 @@ for (const cat of CATS) {
     if (pr.length < 5 && (lineP[e.id] || []).length) g.lineProbs = lineP[e.id];   // (the 3D lessons fill up with these; the 2D practice keeps the game-based ones)
     if (e.kind) g.kind = e.kind; else if (e.side) g.side = e.side;
     if (e.few) g.few = 1;   // (2026-12-04 第3期・担当B1: = openings-ui.js hasPractice)
+    if (e.noPractice) g.noPractice = 1;   // (the study line only: lesson-verify.js shogiOpen expects no problems, 2026-12-04 第3期・担当B1)
     out.push(g);
     (index[cat] = index[cat] || []).push([e.id, pr.length >= (e.few ? 2 : 5) ? 1 : 0]);
     report.push(`${cat}\t${e.id}\t${steps.length} plies\t${pr.length} problems`);

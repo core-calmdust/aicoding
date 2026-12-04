@@ -2,7 +2,7 @@
 const T = (ja, en, zh, ko, es, fr, pt, de, hi, ar) => ({ ja, en, zh, ko, es, fr, pt, de, hi, ar });
 module.exports = [
 {
-  id: 'fujii', ord: 2, side: 'b',
+  id: 'fujii', ord: 2, side: 'b', noPractice: 1,   // (none of the Floodgate R3000+ problems passes ①②④⑤ and book.json has no position of the shape: the study line only, 2026-12-04 第3期・担当B1)
   label: T('藤井', 'Fujii', '藤井', '후지이', 'Fujii', 'Fujii', 'Fujii', 'Fujii', 'फ़ुजी', 'فوجي'),
   title: T('藤井システム', 'Fujii System', '藤井体系', '후지이 시스템', 'Sistema Fujii', 'Système Fujii', 'Sistema Fujii', 'Fujii-System', 'फ़ुजी सिस्टम', 'نظام فوجي'),
   short: T('玉を囲わず居玉のまま、穴熊が完成する前に端と桂で襲いかかる四間飛車', 'A Fourth-File Rook that leaves its king at home and strikes with edge pawn and knight before the opponent’s Anaguma is finished', '玉不入围、保持居玉，在对方穴熊完成前用边步和桂发动袭击的四间飞车', '왕을 감싸지 않은 채(이교쿠) 아나구마가 완성되기 전에 끝 보와 계마로 덮치는 시켄비샤', 'Una torre en 4.ª columna que deja el rey en casa y ataca con peón de borde y caballo antes de que se complete el Anaguma rival', 'Une tour en 4e colonne qui laisse le roi chez lui et frappe avec pion de bord et cavalier avant que l’Anaguma adverse ne soit fini', 'Uma torre na 4.ª coluna que deixa o rei em casa e ataca com peão de borda e cavalo antes que o Anaguma rival fique pronto', 'Ein Turm auf der 4. Linie, der den König zu Hause lässt und mit Randbauer und Springer zuschlägt, bevor das gegnerische Anaguma steht', 'चौथी पंक्ति का हाथी जो राजा को घर पर छोड़कर विरोधी का अनागुमा पूरा होने से पहले किनारे के प्यादे और घोड़े से वार करता है', 'رخ عمود رابع يترك الملك في مكانه ويضرب ببيدق الحافة والحصان قبل اكتمال أناغوما الخصم'),
