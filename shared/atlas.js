@@ -144,7 +144,7 @@
     { id: 'hex', cat: 'line', store: ['aicoding-hex', 'hex-online-name'], href: 'hex/', color: '#4f86e8', released: '2026-10-25', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'openings', 'variants', 'mobile'], total: { pz: 403, ls: 13 },
       name: N('ヘックス', 'Hex', '六贯棋', '헥스', 'Hex', 'Hex', 'Hex', 'Hex', 'हेक्स', 'هيكس', 'Гекс', '六貫棋', 'Hex', 'Hex') },
   ];
-  GAMES.forEach(g => { g.icon = 'images/icons/' + (g.id === 'speedsudoku' ? 'speed-sudoku' : g.id) + '.svg' + (g.id === 'hanafuda' || g.id === 'hearts' || g.id === 'guandan' ? '?v=2' : ''); });   // (?v: the 2026-11-28 recolour)
+  GAMES.forEach(g => { g.icon = 'images/icons/' + (g.id === 'speedsudoku' ? 'speed-sudoku' : g.id) + '.svg' + (g.id === 'hanafuda' || g.id === 'hearts' || g.id === 'guandan' || g.id === 'golf' ? '?v=2' : ''); });   // (?v: the 2026-11-28 recolour)
   // cat: home-grid category chip — chess (shogi/chess-like) · line (line-up & territory) · race (dice race & sowing) · hist (historical: ancient games recreated) · puzzle
   const CATS = ['chess', 'line', 'paper', 'race', 'hist', 'action', 'puzzle', 'deduce', 'card'];   // (deduce 推理・数あて: ヒット＆ブロー, 2026-11-16)
   // sound effects on/off for every page of the series (localStorage 'atlas-sfx': '0' = off)
