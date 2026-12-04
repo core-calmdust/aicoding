@@ -256,6 +256,8 @@ const CHECKS = {
     require('./lesson-verify.js').morris72().forEach(fa => bad(g, '-', `${fa.step} q${fa.q}: ${fa.msg}`));
     // (2026-12-04 第3期 担当A2) twelve: ①② at the engine's depths 9 and 10 for the lessons verified in 第3期 — tools/lesson-verify.js morrisTwelve
     require('./lesson-verify.js').morrisTwelve().forEach(fa => bad(g, '-', `${fa.step} q${fa.q}: ${fa.msg}`));
+    // (2026-12-04 第3期 担当A4（手伝い：担当A2）) six: ①〜⑧ on the solved database for the lessons verified in 第3期 — tools/lesson-verify-mmsix.js
+    require('./lesson-verify-mmsix.js').verify().forEach(fa => bad(g, '-', `${fa.step} q${fa.q}: ${fa.msg}`));
   },
   // (2026-11-22 lesson loop) the tafl lessons ('tafl', key = the step's index in tafl/lessons.json): every accepted / scored move is legal and
   // the best one is the top of the stored values (within 15); what the step's words say the answer does holds on the board (atlas/lessons3d.js
