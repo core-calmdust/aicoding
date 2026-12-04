@@ -26,7 +26,7 @@
   const CMAX = 50;                      // the full lofted shot's carry on level ground, calm, earth gravity
   const LOFT = 40 * Math.PI / 180;
   const PUTT_V = 90;                    // the full putt (cm/s)
-  const CANOPY = 12;                    // trees stand this high above their tile
+  const CANOPY = 8;                    // trees stand this high above their tile
   const BLDG = 3;                       // a building (a block, a machine, a dome) stands this many levels above its tile
   const PUSH = 26, CONV = 150;          // slope arrows / conveyors (cm/s²)
   const ITEMR = 1.7;                    // an item capsule's pick-up radius
@@ -132,7 +132,7 @@
     if (z < -1e8) z = 0;
     const cx = h.cup[0], cy = h.cup[1];
     const frames = o.frames ? [x, y, z] : null, events = o.fast ? null : [];
-    let t = 0, nextF = 1 / FPS, res = 'rest', tree = false, still = 0, lastWarp = null, lastBump = -1, tAir = 0, landed = 0;
+    let gapT = null, t = 0, nextF = 1 / FPS, res = 'rest', tree = false, still = 0, lastWarp = null, lastBump = -1, tAir = 0, landed = 0;
     const ev = (k, v, ex) => { if (events) events.push(Object.assign({ t, k, v: v || 0 }, ex || {})); };
     const out = r => { res = r; };
     for (let n = 0; t < TMAX; n++) {
@@ -143,7 +143,9 @@
         const nx = x + vx * DT, ny = y + vy * DT, nz = z + vz * DT;
         const nt = tileAt(h, nx, ny), gz = groundOf(nt, nx, ny);
         // into the trees: the canopy catches it (once), it drops
-        if (nt && nt.s.tree && nz < nt.lv * H + CANOPY && !tree && !ghost) { tree = true; vx *= .18; vy *= .18; vz = Math.min(vz, 0) * .3; ev('tree', Math.hypot(vx, vy) * 5); }
+        // (2026-12-04 ユーザー：林のタイルからウェッジが全く飛ばない — a ball played from under the trees was caught by its own tile's canopy
+        // at once: the canopy only catches a ball coming down into it from another tile — a rising ball finds its way out between the trunks)
+        if (nt && nt.s.tree && nt !== t0 && vz < 0 && nz < nt.lv * H + CANOPY && !tree && !ghost && nt !== gapT && !(LU && LU() < .35 && (gapT = nt))) { tree = true; vx *= .32; vy *= .32; vz = Math.min(vz, 0) * .3; ev('tree', Math.hypot(vx, vy) * 5); }   // (a gap in the leaves now and then; a lower canopy)
         if (gz < -1e8) {   // over a chasm / off the board: it falls; gone when it is well below the board
           x = nx; y = ny; z = nz; cur = nt;
           if (z < -3 * H) { out('ob'); break; }
