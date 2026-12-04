@@ -68,7 +68,7 @@ function nextStage(l, s) { if (s + 1 < STAGES.levels[l].s.length) return [l, s +
 // so the browser's back (iOS edge swipe, Android back button) comes back inside the game, never off the site; going back inside
 // the game (the ← buttons, the edge swipe below) is history.back(), and popstate shows the screen the entry names.
 const DEPTH = { home: 0, level: 1, play: 2 };
-let navPop = false, navIgnore = 0, appDepth = 0, navFix = null;
+let navPop = false, navIgnore = 0, navIgnoreT = 0, appDepth = 0, navFix = null;
 // the depths of this game's own entries, oldest first (home → a level → a stage is [0, 1, 2]; the hero's ▶ straight to a stage, [0, 2])
 const navStack = [0];
 const navState = id => id === 'level' ? { scr: 'level', l: curLevel } : id === 'play' ? (G && G.mode === 'daily' ? { scr: 'play', d: G.tier } : { scr: 'play', l: G ? G.l : 0, s: G ? G.s : 0 }) : { scr: 'home' };
@@ -81,12 +81,22 @@ function navNote(id) {
   let n = 0; if (d < appDepth && !mHist) while (n < navStack.length - 1 && navStack[navStack.length - 1 - n] > d) n++;
   try {
     if (d > appDepth) { history.pushState(st, ''); navStack.push(d); }
-    else if (n) { navStack.length -= n; const add = navStack[navStack.length - 1] < d; if (add) navStack.push(d); navIgnore++; navFix = { st, add }; history.go(-n); }
+    else if (n) { navStack.length -= n; const add = navStack[navStack.length - 1] < d; if (add) navStack.push(d); navIgnore++; clearTimeout(navIgnoreT); navIgnoreT = setTimeout(() => { navIgnore = 0; navFix = null; }, 900); navFix = { st, add }; history.go(-n); }
     else history.replaceState(st, '');
   } catch (e) {}
   appDepth = d;
 }
-function appBack() { if (appDepth > 0 && history.state && history.state.scr && history.state.scr !== 'home') history.back(); else { renderHome(); show('home'); } }
+// (2026-12-04 ユーザー「戻るボタンが反応しない」, iPhone) the ‹ buttons go back through the history (so the edge swipe and the
+// browser's back stay in step), but never depend on it: if the screen has not changed a moment later (a popstate that never came,
+// or one swallowed as a leftover of an earlier history.go), the screen is changed directly
+function backOr(fallback) {
+  const from = document.body.dataset.screen;
+  if (appDepth > 0 && history.state && history.state.scr && history.state.scr !== 'home') {
+    navIgnore = 0; navFix = null; history.back();
+    setTimeout(() => { if (document.body.dataset.screen === from) { navIgnore = 0; fallback(); } }, 380);
+  } else fallback();
+}
+function appBack() { backOr(() => { renderHome(); show('home'); }); }
 addEventListener('popstate', e => {
   cancelAuto(); const wasHome = document.body.dataset.screen === 'home';
   // a dialog first: the shared ones (gacha, book, skins — shared code with its own history entry and close) are left to their own
@@ -113,7 +123,7 @@ addEventListener('popstate', e => {
 function tabNav() {
   if (document.body.dataset.screen !== 'home' || appDepth !== 0) return;
   const spare = !!(history.state && history.state.htab), away = curTab !== 'daily';
-  try { if (away && !spare) history.pushState({ scr: 'home', htab: 1 }, ''); else if (!away && spare) { navIgnore++; history.back(); } } catch (e) {}
+  try { if (away && !spare) history.pushState({ scr: 'home', htab: 1 }, ''); else if (!away && spare) { navIgnore++; clearTimeout(navIgnoreT); navIgnoreT = setTimeout(() => { navIgnore = 0; }, 900); history.back(); } } catch (e) {}
 }
 function closeOverlays() {
   if (!$('#mw').hidden) closeModal();
@@ -205,6 +215,8 @@ function nextOpen() {
   let [cl, cs] = last; if (rec(cl, cs)) { const n = nextStage(cl, cs); if (n && stageOpen(n[0], n[1])) [cl, cs] = n; }
   return [cl, cs];
 }
+// the home's show room (not a stage): a 5 × 5 room with two blocks, filled by the character
+const SHOWROOM = { w: 5, h: 5, g: '......#..........#.......', s: 20, sol: 'UUUURRRRDDDDLUUULDLDDR' };
 function renderHome() {
   const [cl, cs] = nextOpen(), fresh = !Object.keys(DB.st).length, J = STAGES.levels[cl].s[cs];
   $('#heroCap').textContent = fresh ? t('h.first') : 'LEVEL ' + (cl + 1) + ' · STAGE ' + (cs + 1);
@@ -218,8 +230,11 @@ function renderHome() {
     if (hs) hs.innerHTML = `<div class="hsr"><svg class="bigring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="v" cx="22" cy="22" r="19" style="stroke-dasharray:${(c / n * 119.4).toFixed(1)} 119.4"/></svg><b class="num">${c}</b><small class="num">/${n}</small></div>
       <div class="hsl"><span>LEVEL ${cl + 1} ★</span><b class="num">${starsIn(cl)}<small>/${n * 3}</small></b></div><div class="hsl"><span>${esc(t('r.cleared'))}</span><b class="num">${Object.keys(DB.st).length}<small>/${nStages()}</small></b></div>`; }
   // the live room: this stage, or — while the stages are tiny — a fuller room a little ahead
-  let DJ = J, tag = 'LEVEL ' + (cl + 1) + '-' + (cs + 1), dl = cl;
-  if (P.total < 14) { const L0 = STAGES.levels[cl], k = L0.s.findIndex((x, i) => i > cs && HE.parse(x).total >= 14); if (k >= 0) { DJ = L0.s[k]; tag = 'LEVEL ' + (cl + 1) + '-' + (k + 1); } }
+  // the live room never shows the answer of a stage still to play (2026-12-04 review: it was the next stage's answer): the biggest
+  // room cleared lately (its answer is yours already), or — before any clear — a show room that is not a stage
+  let DJ = SHOWROOM, tag = t('h.demo'), dl = cl;
+  { let best = null; for (const k of Object.keys(DB.st).slice(-40)) { const [a, b2] = k.split('-').map(n => +n - 1), Q = STAGES.levels[a] && STAGES.levels[a].s[b2]; if (Q && (!best || Q.w * Q.h > best.J.w * best.J.h)) best = { J: Q, l: a, s: b2 }; }
+    if (best && best.J.w * best.J.h >= 12) { DJ = best.J; dl = best.l; tag = t('h.done', { s: (best.l + 1) + '-' + (best.s + 1) }); } }
   $('#heroTag').textContent = tag;
   startDemo(DJ, sceneOfLv(dl));
   renderProfile();
@@ -295,7 +310,7 @@ function renderLevels() {
       <div class="lvgrid">${x.ls.map(lvCard).join('')}</div></section>`).join('')}`;
   $$('#lvGrid .lv').forEach(b => { b.onclick = () => { const l = +b.dataset.l; if (!levelOpen(l)) { toastHome(t('h.locked', { n: l })); return; } openLevel(l); }; });
   $$('#lvGrid .stjump button').forEach(b => { b.onclick = () => { const e = $(`#lvGrid .stg[data-sg="${b.dataset.j}"]`); if (e) e.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }; });
-  requestAnimationFrame(() => $$('#lvGrid .lv').forEach(b => { const l = +b.dataset.l, L = STAGES.levels[l], pick = L.s[L.cover != null ? L.cover : L.s.length - 1]; if (!pick) return; HB.thumb(b.querySelector('canvas'), HE.parse(pick), sceneOfLv(l), { ink: levelOpen(l) ? Math.max(.08, clearedIn(l) / L.s.length) : 0, pad: 4 }); }));
+  requestAnimationFrame(() => $$('#lvGrid .lv').forEach(b => { const l = +b.dataset.l, L = STAGES.levels[l], pick = L.s[L.cover != null ? L.cover : L.s.length - 1]; if (!pick) return; HB.thumb(b.querySelector('canvas'), HE.parse(pick), sceneOfLv(l), { ink: levelOpen(l) ? Math.max(.08, clearedIn(l) / L.s.length) : 0, pad: Math.round(b.querySelector('canvas').offsetWidth * .15) }); }));
   renderSG();
 }
 // phones: the group chips above the tab bar (まいにち数独's row); the choice is kept in the save (DB.sg)
@@ -591,7 +606,9 @@ function ensureBoard() {
   board = HB.create($('#board'), {
     theme: 'sakura', sound: SND, haptics: () => DB.vib, skin: skinId,
     // the room's label over the board's top-left: its bottom edge (the room stays below it)
-    topGap: () => { const e = $('#pPal'); return e && e.childElementCount && e.offsetHeight ? e.offsetTop + e.offsetHeight + 4 : 0; },
+    // (a phone held sideways: the label is a column at the board's left and the room is laid out to its right — leftGap)
+    topGap: () => { const e = $('#pPal'); return sideways() ? 0 : e && e.childElementCount && e.offsetHeight ? e.offsetTop + e.offsetHeight + 4 : 0; },
+    leftGap: () => { const e = $('#pPal'); return sideways() && e && e.childElementCount && e.offsetWidth ? e.offsetLeft + e.offsetWidth + 6 : 0; },
     onStart: () => { if (G && !G.running && !G.done) startTimer(); hideTip(); },
     onMove: (st, ev) => { if (!G) return;
       if (ev.type === 'block') { const k = BLOCK_MSG[ev.why]; if (k) tip(t(k), 2200); return; }
@@ -629,7 +646,11 @@ function hideTip() { $('#pToast').classList.remove('on'); }
 function showPal(sc) {
   const el = $('#pPal'); if (!el) return;
   const S = HB.SCENES[sc] || HB.SCENES.sakura;
-  el.innerHTML = `<i style="background:linear-gradient(135deg,${S.rim} 0 50%,${S.floor} 50%)"></i><span>${esc(t('rm.' + sc))}</span><span class="pfill" id="pFill"><i></i><b class="num"></b></span>${G && G.mode === 'stage' && G.par ? `<b class="ppar" id="pPar" title="${esc(t('c.par'))}">★★★ ${fmt(G.par)}</b>` : ''}`;
+  const rs = G && G.P ? rulesOf(G.P) : [];
+  el.innerHTML = `<i style="background:linear-gradient(135deg,${S.rim} 0 50%,${S.floor} 50%)"></i><span class="prm">${esc(t('rm.' + sc))}</span><span class="pfill" id="pFill"><i></i><b class="num"></b></span>${G && G.mode === 'stage' && G.par ? `<b class="ppar" id="pPar" title="${esc(t('c.par'))}">★★★ ${fmt(G.par)}</b>` : ''}${rs.length ? `<span class="prl">${rs.map(x => `<button type="button" class="ric r${x}" data-rule="${x}" title="${esc(t('rule.' + x + '.s'))}" aria-label="${esc(t('rule.' + x))}">${RULE_IC[x]}</button>`).join('')}</span>` : ''}`;
+  // (2026-12-04 ユーザー「Tips で盤が小さくなるのを避けたい」) the rules of the room are small marks in this one line over the board (the
+  // board keeps its size whatever the rules): a tap says the rule in a short line, its first appearance still brings the rule card
+  el.querySelectorAll('[data-rule]').forEach(b => { b.onclick = e => { e.stopPropagation(); const x = b.dataset.rule; tip(t('rule.' + x) + ' · ' + t('rule.' + x + '.s'), 3200); }; });
   el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
 }
 function setupPlay(P, head) {
@@ -638,8 +659,7 @@ function setupPlay(P, head) {
   $('#pLvL').textContent = head[2] || 'LEVEL'; $('#pStL').textContent = head[3] || 'STAGE';
   // the rule line under the bar
   const r = rulesOf(P);
-  $('#pRule').innerHTML = r.map(x => `<span class="rtag r${x}">${RULE_IC[x]}${esc(t('rule.' + x + '.s'))}</span>`).join('');
-  $('#pRule').hidden = !r.length;
+  $('#pRule').innerHTML = ''; $('#pRule').hidden = true;   // the rules sit in the line over the board (showPal), not above it
   const sc = HB.SCENES[G.scene] ? G.scene : 'sakura'; board.setTheme(sc); $('#play').style.setProperty('--hfb', HB.SCENES[sc].bg); document.body.style.setProperty('--hfb', HB.SCENES[sc].bg);
   G.bp = P; board.setSkin(skinId()); if (SND.setTheme) SND.setTheme(G.pal, G.snd); showPal(sc);
   requestAnimationFrame(() => { if (G && G.bp === P) { const st = restoreCur(P); board.load(P, st || undefined); startTimer(); } updCtl(); tick(); });
@@ -650,28 +670,34 @@ function setupPlay(P, head) {
   if (fresh.length) { fresh.forEach(x => { DB.seenRule[x] = 1; }); save(); setTimeout(() => ruleCard(fresh), 350); }
   else if (G.mode === 'stage' && G.l === 0 && G.s === 0) setTimeout(() => tip(t('g.first'), 4200), 500);
 }
+// a phone held sideways: a tall room is shown lying down (turned a quarter), so its cells stay big (claude/nobiru-quality.md 1b)
+const sideways = () => matchMedia('(max-height:500px) and (orientation:landscape)').matches;
+const turnFor = J => sideways() && J.h > J.w ? HE.rotJ(J) : null;
 function play(l, s) {
-  const J = STAGES.levels[l].s[s], P = HE.parse(J);
-  G = { mode: 'stage', l, s, snd: gIdx(l, s), pal: HB.palOfStage(gIdx(l, s)), scene: sceneOfLv(l), par: parOf(J), P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false };
+  const J0 = STAGES.levels[l].s[s], rot = turnFor(J0), J = rot ? rot.J : J0, P = HE.parse(J);
+  G = { mode: 'stage', l, s, snd: gIdx(l, s), pal: HB.palOfStage(gIdx(l, s)), scene: sceneOfLv(l), par: parOf(J), P, rot, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false };
   DB.last = [l, s]; save();
   setupPlay(P, [l + 1, s + 1]);
 }
 // today's puzzles: three a day from daily.json (made and checked beforehand: one answer, and the right difficulty for its tier),
 // picked by the date — the same on every device
 let DAILY = null, dailyLoading = null;
-function loadDaily() { if (DAILY) return Promise.resolve(DAILY); if (!dailyLoading) dailyLoading = fetch('daily.json?v=' + (window.NOBI_DAILY_V || 1)).then(r => r.json()).then(j => (DAILY = j)).catch(() => null); return dailyLoading; }
+function loadDaily() { if (DAILY) return Promise.resolve(DAILY); if (!dailyLoading) dailyLoading = fetch('daily.json?v=' + (window.NOBI_DAILY_V || 2)).then(r => r.json()).then(j => (DAILY = j)).catch(() => null); return dailyLoading; }
 function dailyJ(d, k) {
   if (!DAILY) return null; const L = DAILY[k]; if (!L || !L.length) return null;
   const [y, m, dd] = d.split('-').map(Number), day = Math.round(Date.UTC(y, m - 1, dd) / 864e5);
-  return L[((day * 7 + 'emh'.indexOf(k) * 131) % L.length + L.length) % L.length];
+  // a step that shares no factor with the list's length walks through every puzzle before one comes again (2026-12-04 review:
+  // day × 7 over 357 puzzles used only 51 of them)
+  const n = L.length, gcd = (a, b) => b ? gcd(b, a % b) : a; let step = 137 + 'emh'.indexOf(k) * 12; while (gcd(step, n) !== 1) step++;
+  return L[((day * step + 'emh'.indexOf(k) * 131) % n + n) % n];
 }
 function dailyP(d, k) { const key = d + ':' + k; if (!dailyCache[key]) { const J = dailyJ(d, k); if (J) dailyCache[key] = HE.parse(J); } return dailyCache[key] || null; }
 async function playDaily(k) {
   const d = today(); await loadDaily();
-  const P = dailyP(d, k);
+  const J0 = dailyJ(d, k), rot = J0 ? turnFor(J0) : null, P = rot ? HE.parse(rot.J) : dailyP(d, k);
   if (!P) { toastHome('…'); return; }
   const di = HE.hashStr(d + k);
-  G = { mode: 'daily', tier: k, date: d, snd: di % 100003, pal: HB.palOfDaily(d, k), scene: HB.sceneOf(di % 8), P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false, pen: 0 };
+  G = { mode: 'daily', tier: k, date: d, snd: di % 100003, pal: HB.palOfDaily(d, k), scene: HB.sceneOf(di % 8), P, rot, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false, pen: 0 };
   setupPlay(P, [d.slice(5).replace('-', '/'), t('d.' + k), t('d.short'), t('d.tier')]);
 }
 // a body left half-way (back to the list or home, a swipe, the browser's back) is kept: coming back to the same puzzle puts the
@@ -680,10 +706,11 @@ const curKey = () => G ? (G.mode === 'daily' ? 'd:' + G.date + ':' + G.tier : 's
 function saveCur() {
   if (!G || G.done || !board || board.puzzle !== G.bp) return;
   const st = board.state; if (!st || st.path.length <= 1) { if (DB.cur && DB.cur.k === curKey()) { DB.cur = null; save(); } return; }
-  DB.cur = { k: curKey(), p: st.path.slice(), ms: Math.round(elapsed()) }; save();
+  DB.cur = { k: curKey(), p: G.rot ? st.path.map(G.rot.toOrig) : st.path.slice(), ms: Math.round(elapsed()) }; save();   // kept the room's own way up
 }
 function restoreCur(P) {
-  const c = DB.cur; if (!c || c.k !== curKey() || !Array.isArray(c.p)) return null;
+  const c0 = DB.cur; if (!c0 || c0.k !== curKey() || !Array.isArray(c0.p)) return null;
+  const c = G.rot ? Object.assign({}, c0, { p: c0.p.map(G.rot.toRot) }) : c0;
   try { const st = HE.newState(P); if (c.p[0] !== P.start) return null;
     for (let i = 1; i < c.p.length; i++) { if (st.path.length > i) { if (st.path[i] !== c.p[i]) return null; continue; } const h = st.path[st.path.length - 1]; if (!HE.isAdj(P, h, c.p[i])) return null; if (!HE.move(P, st, HE.dirOf(P, h, c.p[i]))) return null; }
     if (HE.solved(P, st)) return null;
@@ -743,7 +770,7 @@ function cleared() {
     ${G.mode === 'stage' && stars < 3 ? `<div class="cnote">${esc(t(stars === 1 ? 'c.n1' : G.dead ? 'c.n2' : 'c.n3', { t: fmt(G.par) }))}</div>` : ''}
     <div class="cact"><button class="btn ghost" id="cAgain">${esc(t('c.again'))}</button>${G.mode === 'daily' ? `<button class="btn ghost" id="cRank">${esc(t('rk.title'))}</button>` : `<button class="btn ghost" id="cList">${esc(t('c.list'))}</button>`}
     ${nxt ? `<button class="btn go" id="cNext"><i class="meter"></i><span>${esc(G.mode === 'daily' ? t('d.' + nxt) : t('c.next'))} ▶</span></button>` : `<button class="btn go" id="cHome">${esc(t('home'))}</button>`}</div></div>`;
-  ov.hidden = false; requestAnimationFrame(() => ov.classList.add('on'));
+  ov.hidden = false; requestAnimationFrame(() => { ov.classList.add('on'); liftRoom(); });
   if (coins) { earn(coins); setTimeout(() => { const c = $('#cCoin'); if (c && !ov.hidden) coinFly(c.querySelector('b'), coins); }, 900); }
   if (G.lvDone) lvDoneRun(ov, G.l);
   // the time counts up to the result
@@ -819,7 +846,20 @@ function levelIntro(l, done) {
   addEventListener('keydown', kd, true);
 }
 window.__nobiLevelIntro = levelIntro;
-function closeClear() { cancelAuto(); const ov = $('#clearOv'); ov.classList.remove('on'); ov.hidden = true; }
+function closeClear() { cancelAuto(); const ov = $('#clearOv'); ov.classList.remove('on'); ov.hidden = true; liftRoom(true); }
+// (2026-12-04 review) on a phone held upright the clear card sits over the lower half: the room's canvas (the light, Nyaroron's face) slides up and,
+// if it must, shrinks a little into the space above the card, so the finished room stays in view
+function liftRoom(off) {
+  const w = $('#board'); if (!w) return; w.style.transform = ''; w.style.transformOrigin = ''; if (off || !board || !board.puzzle || innerWidth > innerHeight || innerWidth >= 760) return;
+  const box = $('#clearOv .cbox'), bar = $('.pbar'); if (!box || !bar) return;
+  const m = board.metrics, P = board.puzzle, cv = $('#pBoardWrap').getBoundingClientRect(), fr = m.cs / 16 * 9;   // (the canvas fills the board, which never moves)
+  const top = cv.top + m.y0 - fr, bot = cv.top + m.y0 + m.cs * P.h + fr, room = bot - top, lim = Math.max(bar.getBoundingClientRect().bottom, ($('#pPal') || bar).getBoundingClientRect().bottom) + 4, bx = box.getBoundingClientRect(), tf = getComputedStyle(box).transform, mx = tf && tf !== 'none' ? new DOMMatrix(tf) : null,
+    card = bx.top - (mx ? mx.m42 + bx.height / mx.a * (1 - mx.a) / 2 : 0) - 8;   // (where the card ends up: it is still sliding in, lower and smaller)
+  if (bot <= card) return;
+  const k = Math.min(1, (card - lim) / room), cx = m.x0 + m.cs * P.w / 2, oy = m.y0 - fr;
+  const dy = k < 1 ? lim - top : Math.max(card - bot, lim - top);
+  w.style.transformOrigin = `${cx}px ${oy}px`; w.style.transform = `translateY(${Math.round(dy)}px) scale(${k.toFixed(3)})`;
+}
 
 // ---------------------------------------------------------------- controls
 function doHint() {
@@ -859,11 +899,12 @@ function closeModal(how) {
   const w = $('#mw'); w.classList.remove('on'); w.hidden = true; $('#mBody').innerHTML = '';
   if (how === 'pop' || how === true) { mHist = false; return; }   // closed by the back button (also the screen history's popstate: closeModal(true))
   clearTimeout(mBackT);
-  if (mHist) mBackT = setTimeout(() => { if ($('#mw').hidden && mHist) { mHist = false; if (history.state && history.state.mTop === mId) { mSkipPop = true; window.__mPend = (window.__mPend || 0) + 1; history.back(); } } }, 90);
+  if (mHist) mBackT = setTimeout(() => { if ($('#mw').hidden && mHist) { mHist = false; if (history.state && history.state.mTop === mId) { mSkipPop = Date.now(); window.__mPend = (window.__mPend || 0) + 1; history.back(); } } }, 90);
 }
 function dismissModal() { closeModal(); try { renderProfile(); } catch (e) {} }
 addEventListener('popstate', e => {
   cancelAuto();
+  if (mSkipPop && Date.now() - mSkipPop > 1500) mSkipPop = false;   // (our own back that never came: not the user's next one — backtabs patch)
   if (mSkipPop) { mSkipPop = false; window.__mPend = Math.max(0, (window.__mPend || 0) - 1); e.stopImmediatePropagation(); return; }
   if (!mHist || (history.state && history.state.hfModal === mId)) return;   // not our entry that went
   mHist = false; if (!$('#mw').hidden) { e.stopImmediatePropagation(); closeModal('pop'); try { renderProfile(); } catch (er) {} }
@@ -981,14 +1022,14 @@ function wire() {
   // every button answers the finger: a soft tick and (where the phone can) a tiny tap
   document.addEventListener('pointerdown', e => { const b = e.target.closest('button, a.ib'); if (!b || b.disabled || b.id === 'board') return; SND.tap(); if (DB.vib && navigator.vibrate) try { navigator.vibrate(4); } catch (er) {} }, { passive: true });
   $('#lvBack').onclick = () => appBack();
-  $('#pBack').onclick = () => { saveCur(); stopTimer(); if (appDepth > 0 && history.state && history.state.scr === 'play') { history.back(); return; } if (G && G.mode === 'stage') openLevel(G.l); else { renderHome(); show('home'); } G = null; };
+  $('#pBack').onclick = () => { saveCur(); stopTimer(); const G1 = G; backOr(() => { if (G1 && G1.mode === 'stage') openLevel(G1.l); else { renderHome(); show('home'); } G = null; }); };
   $('#cUndo').onclick = () => { if (board) board.undo(); updCtl(); };
   $('#cReset').onclick = () => { if (board) board.reset(); updCtl(); };
   $('#cHint').onclick = doHint;
   $('#pPause').onclick = () => { if (!G || G.done) return; G.paused = true; stopTimer(); $('#pauseOv').hidden = false; };
   $('#pauseGo').onclick = () => { $('#pauseOv').hidden = true; if (!G) return; G.paused = false; if (!G.wait) startTimer(); };
   document.addEventListener('keydown', e => {
-    if (document.body.dataset.screen !== 'play' || !$('#mw').hidden || e.target.tagName === 'INPUT') return;
+    if (document.body.dataset.screen !== 'play' || !$('#mw').hidden || !$('#rulesWrap').hidden || e.target.tagName === 'INPUT') return;
     const AK = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3, W: 0, D: 1, S: 2, A: 3 };
     if (AK[e.key] != null && !e.ctrlKey && !e.metaKey && !e.altKey && $('#clearOv').hidden) { e.preventDefault(); if (board && G && !G.done) { if (!G.running && !G.paused) startTimer(); board.go(AK[e.key]); } return; }
     if ((e.key === 'z' && (e.ctrlKey || e.metaKey)) || e.key === 'z' || e.key === 'Z' || e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); $('#cUndo').click(); }
@@ -1008,7 +1049,7 @@ function wire() {
     sw = null; };
   addEventListener('touchstart', e => {
     sw = null; if (e.touches.length !== 1) return; const t0 = e.touches[0], scr = document.body.dataset.screen;
-    if (scr === 'home' || t0.clientX > 20 || !$('#mw').hidden || !$('#clearOv').hidden || document.querySelector('.ssk-ov')) return;
+    if (scr === 'home' || t0.clientX > 20 || !$('#mw').hidden || !$('#clearOv').hidden || !$('#rulesWrap').hidden || document.querySelector('.ssk-ov')) return;
     sw = { x0: t0.clientX, y0: t0.clientY, el: document.getElementById(scr), on: false, t0: performance.now(), dx: 0 };
   }, { passive: true, capture: true });
   addEventListener('touchmove', e => {
@@ -1020,7 +1061,7 @@ function wire() {
   const swUp = () => { if (!sw) return; if (!sw.on) { sw = null; return; } const v = sw.dx / Math.max(1, performance.now() - sw.t0); swEnd(sw.dx > innerWidth / 3 || (v > .6 && sw.dx > 50)); };
   addEventListener('touchend', swUp, { capture: true }); addEventListener('touchcancel', () => swEnd(false), { capture: true });
   // PC: the trackpad's two-finger swipe to the right, the same step back (the screen slides with it); on ホーム's other tabs, back to ホーム
-  const openOv = () => !$('#mw').hidden || !$('#clearOv').hidden || document.querySelector('.ssk-ov, [data-hmodal]');
+  const openOv = () => !$('#mw').hidden || !$('#clearOv').hidden || !$('#rulesWrap').hidden || document.querySelector('.ssk-ov, [data-hmodal]');
   if (window.WheelBack) WheelBack.init({
     skip: '.hfr-board',   // the board itself is fine: a stroke is a press and drag, never a two-finger swipe (and a stroke in progress blocks it)
     can: () => { const scr = document.body.dataset.screen; if (openOv() || (board && board.penActive)) return false; return scr !== 'home' || curTab !== 'daily'; },
@@ -1031,7 +1072,7 @@ function wire() {
 async function boot() {
   applyLang(); applyTheme(); wire();
   SND.on = DB.snd && (isPhone() || (() => { try { return localStorage.getItem('atlas-sfx') !== '0'; } catch (e) { return true; } })());
-  try { STAGES = await (await fetch('stages.json?v=' + (window.NOBI_STAGES_V || 1))).json(); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
+  try { STAGES = await (await fetch('stages.json?v=' + (window.NOBI_STAGES_V || 2))).json(); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
   { let a = 0; G0 = STAGES.levels.map(L => { const x = a; a += L.s.length; return x; }); }
   try { history.replaceState({ scr: 'home' }, ''); } catch (e) {}
   if (window.NobiMetaInit) M = NobiMetaInit({ t, esc, save, SND, openModal, closeModal, toast: toastHome, COIN, fmtN, coinPill, coinFly, bumpCoins, earn, wallet, achList, medal, renderProfile, lineAvatar: () => nyAv(), onSkin: I => applyTheme(I), get DB() { return DB; }, get DD() { return DD; }, get LANG() { return LANG; } });

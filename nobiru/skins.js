@@ -95,7 +95,7 @@ function oklchRgb(L0, C0, h) {
   return 0x888888;
 }
 const hex = n => '#' + n.toString(16).padStart(6, '0');
-const PAGE_HUE = { white: 230, brown: 58 };
+const PAGE_HUE = { white: 230, brown: 25, yellow: 345, amber: 22 };   // (2026-12-04 review) no yellow buttons: the cream and amber characters dress the app in rose and coral
 function info(id) {
   const s = SK[id]; if (!s) return null;
   const [h, , C] = COL[s.c];
@@ -138,7 +138,7 @@ function look(id) {
     tori: (sg, x, y, tm, u, v) => md(u + Math.abs(v) * 1.4, 9) < 1.6 ? 'l' : 'b',
     dango: (sg, x, y, tm, u, v) => { const k = Math.floor(md(u, 48) / 16), c = [0xf5b8c8, 0xfbf3e4, 0xb8dca8][k]; return (md(u, 16) - 5) ** 2 + (v - 2.5) ** 2 < 3 ? 0xffffff : c; },
     hoshi: (sg, x, y, tm, u, v) => { const q = H(Math.floor(u), Math.round(v * 2), 5); return q % 29 === 0 ? (((q >> 8) + Math.floor((tm || 0) * 3)) % 4 === 0 ? 'b' : 'a') : q % 67 === 0 ? 'w' : 'b'; },
-    niji: (sg, x, y, tm, u, v) => rainbow((u * 2.2 + (tm || 0) * 50) % 360, Lb),
+    niji: (sg, x, y, tm, u, v) => rainbow((Math.floor(((u % 1e4) + 1e4) / 4) * 30 + Math.floor((tm || 0) * 3) * 30) % 360, Lb),   // bands of 4 pixels (pixel art, not a smooth gradient)
   };
   const TAIL = { nyoro: 'tip', pyon: 'pom', wafu: 'wag', mozo: 'none', kuma: 'pom', hebi: 'point', kaeru: 'none', kitsune: 'brush', ryu: 'point', densha: 'lamp', robo: 'plug', obake: 'wisp', tori: 'feather', dango: 'stick', hoshi: 'star', niji: 'point' };
   return (looks[id] = { id, kind: k, pal: P, pat: PAT[k] || PAT.nyoro, tail: TAIL[k] || 'tip', moving: s.r === 'SSR' || s.r === 'UR' });

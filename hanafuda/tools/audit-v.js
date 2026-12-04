@@ -43,6 +43,9 @@ const CHECK = () => {
   }
   document.querySelectorAll('#tableV .o-ctl').forEach(c => { if (!vis(c)) return; const r = c.getBoundingClientRect();
     document.querySelectorAll('#tableV .o-pile,#tableV .o-dealer').forEach(p => { const q = p.getBoundingClientRect(); if (Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 2 && Math.min(r.right, q.right) - Math.max(r.left, q.left) > 2) bad.push('controls over a pile'); }); });
+  // phone landscape: the table (board, piles, controls) fits one screen — no scrolling to play
+  if (innerWidth > innerHeight * 1.3 && innerHeight < 560 && !document.querySelector('.overlay.on')) { const t = [...document.querySelectorAll('#tableV,#table')].find(vis);
+    if (t && (t.scrollHeight > t.clientHeight + 1 || t.getBoundingClientRect().bottom > innerHeight + 1 || scrollY > 0)) bad.push('landscape: the table needs scrolling ' + [t.scrollHeight, t.clientHeight, Math.round(t.getBoundingClientRect().bottom), scrollY].join('/')); }
   for (const m of roots) { const r = m.getBoundingClientRect(); if (r.top < -1 || r.bottom > H + 1 || r.left < -1 || r.right > W + 1) bad.push('dialog out'); }
   document.querySelectorAll('.overlay.on .hfr .hf').forEach(c => { const w = c.getBoundingClientRect().width; if (w && w < 30) bad.push('card ' + Math.round(w) + 'px'); });
   return [...new Set(bad)];
