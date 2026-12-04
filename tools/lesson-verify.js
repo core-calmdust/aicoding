@@ -4259,6 +4259,8 @@ function chessDrill(opt) {
 // 追72 (2026-11-25 担当A) morris: the moves that count as right (P.ok, or 16 points or more by morris/index.html problemPoints from P.sc)
 // and a warm-up try's ok are a third of the legal moves at most — every lesson of the three boards (nine・six・twelve). 2026-11-25 it
 // found 22 problems (six 6・twelve 5・nine 11); all made again by 2026-12-04 (担当A2) and called from lesson-facts.js morris since.
+// ⑤ found 2026-12-04 by the check below, to be made again (担当A2, the next runs): node -e "require('./tools/lesson-verify.js').morris72({ all: 1 })"
+const PEND5 = new Set(['nine junction q2', 'nine mobility q3', 'nine fly q4', 'six sx_nofly q4', 'six sx_win q3', 'six sx_win q4', 'six mobility q1', 'six mobility q5', 'six blockade q5', 'six defend q3']);
 function morris72(opt) {
   const fs = require('fs'), E = require(path.join(ROOT, 'morris/engine.js')), out = [], WIN = E.WIN, WINT = E.WINT;
   const html = fs.readFileSync(path.join(ROOT, 'morris/index.html'), 'utf8');
@@ -4275,7 +4277,19 @@ function morris72(opt) {
     L.steps.forEach(st => { (st.problems || []).forEach((P, j) => { const ms = E.Pos.from(G, P.s).moves(), all = new Set(ms.map(key)), r = new Set(ms.filter(m => pts(P, m) >= 16).map(key)).size;
         if (r * 3 > all.size) out.push({ step: `${v} ${st.id}`, q: j + 1, msg: `追72 ${r} of the ${all.size} moves (from → to) count as right (more than a third)` }); });
       (st.ramp || []).forEach((R, j) => { if (R.k !== 'try' || !R.ok || !R.s) return; const ms = E.Pos.from(G, R.s).moves();
-        if (R.ok.length * 3 > ms.length) out.push({ step: `${v} ${st.id}`, q: 0, msg: `追72 warm-up ${j + 1}: ${R.ok.length} of the ${ms.length} legal moves are right` }); }); }); }
+        if (R.ok.length * 3 > ms.length) out.push({ step: `${v} ${st.id}`, q: 0, msg: `追72 warm-up ${j + 1}: ${R.ok.length} of the ${ms.length} legal moves are right` }); }); });
+    // (2026-12-04 担当A2) ⑤ no problem is the board of an earlier problem of the same board's lessons, or 1〜2 moves from it (fewer than
+    // 4 points differ), under the board's symmetries (rotations・reflections・the outer ↔ inner ring) and the colours swapped — twelve
+    // 「守りながら攻める」q1 was 「ミルを防ぐ」q5 and 「ただ一つの受け」q2 was 「ミルを防ぐ」q1, the very same boards
+    { const c = (G.size - 1) / 2, rr = [c, c > 2 ? 1 : 1], at = {}; G.pts.forEach(([x, y], i) => (at[x + ',' + y] = i));
+      const T = []; for (let r = 0; r < 4; r++) for (const fl of [0, 1]) for (const sw of [0, 1]) { const t = G.pts.map(([x, y]) => { let u = x - c, w = y - c; if (fl) u = -u; for (let k = 0; k < r; k++) [u, w] = [-w, u];
+        if (sw) { const ring = Math.max(Math.abs(u), Math.abs(w)); if (ring === c) { u /= c; w /= c; } else if (ring === 1) { u *= c; w *= c; } } return at[(u + c) + ',' + (w + c)]; }); if (t.every(k => k != null)) T.push(t); }
+      // (a near-empty board — 「序盤の好点」 with 2 or 3 pieces — is a new problem when 3 points differ: counted only with 4 pieces or
+      //  more in the same places and the hands 2 placements apart at most, as 1〜2 moves)
+      const seen = []; L.steps.forEach(st => (st.problems || []).forEach((P, j) => { const b = P.s.b, h = P.s.h || [0, 0]; let hit = null;
+        for (const o of seen) { if (Math.abs(o.h[0] + o.h[1] - h[0] - h[1]) > 2) continue; for (const t of T) for (const sw of [0, 1]) { let d = 0, sh = 0; for (let i = 0; i < b.length && d < 4; i++) { let x = +o.b[i]; if (sw && x) x = 3 - x; if (x !== +b[t[i]]) d++; else if (x) sh++; } if (d < 4 && sh >= 4) { hit = o.w; break; } } if (hit) break; }
+        if (hit && !(opt && opt.all) && PEND5.has(`${v} ${st.id} q${j + 1}`)) hit = null;   // (to be made again: PEND5)
+        if (hit) out.push({ step: `${v} ${st.id}`, q: j + 1, msg: `⑤ the board of ${hit} (fewer than 4 points differ, symmetries and colours counted)` }); else seen.push({ b, h, w: `${st.id} q${j + 1}` }); })); } }
   return out;
 }
 // (2026-11-26 第2期 担当A) nine men's morris b_place・b_mill・b_take・b_block — tools/lesson-verify-mmbasic.js
