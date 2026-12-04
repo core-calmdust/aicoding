@@ -7764,29 +7764,32 @@
      },
      "ok": [
       "E4",
+      "E3",
       "L3",
       "L11",
-      "F3"
+      "F3",
+      "F4"
      ],
      "half": [
       "D8",
-      "G10"
+      "G10",
+      "D3"
      ],
      "why": {
-      "ja": "白の小目<bdi>C4</bdi>をシマる（<bdi>E4</bdi>・<bdi>F3</bdi>）か、黒の星の三々（<bdi>L3</bdi>・<bdi>L11</bdi>）に入るのが大きな手です。",
-      "en": "Enclosing White’s 3-4 stone <bdi>C4</bdi> (<bdi>E4</bdi>, <bdi>F3</bdi>) or invading at the 3-3 point under a black hoshi (<bdi>L3</bdi>, <bdi>L11</bdi>) is the big move.",
-      "zh": "给白的小目<bdi>C4</bdi>守角（<bdi>E4</bdi>、<bdi>F3</bdi>），或点黑星位下的三三（<bdi>L3</bdi>、<bdi>L11</bdi>），是大棋。",
-      "ko": "백 소목 <bdi>C4</bdi>의 굳힘(<bdi>E4</bdi>, <bdi>F3</bdi>)이나 흑 화점 밑 삼삼 침입(<bdi>L3</bdi>, <bdi>L11</bdi>)이 큰 수입니다.",
-      "es": "Cerrar la piedra 3-4 de Blanco, <bdi>C4</bdi> (<bdi>E4</bdi>, <bdi>F3</bdi>), o invadir en el 3-3 bajo un hoshi negro (<bdi>L3</bdi>, <bdi>L11</bdi>), es la jugada grande.",
-      "fr": "Fermer le coin de la pierre 3-4 blanche <bdi>C4</bdi> (<bdi>E4</bdi>, <bdi>F3</bdi>) ou envahir au 3-3 sous un hoshi noir (<bdi>L3</bdi>, <bdi>L11</bdi>) est le grand coup.",
-      "pt": "Fechar o canto da pedra 3-4 do Branco, <bdi>C4</bdi> (<bdi>E4</bdi>, <bdi>F3</bdi>), ou invadir no 3-3 sob um hoshi preto (<bdi>L3</bdi>, <bdi>L11</bdi>), é a grande jogada.",
-      "de": "Den weißen 3-4-Stein <bdi>C4</bdi> mit einem Eckzug zu sichern (<bdi>E4</bdi>, <bdi>F3</bdi>) oder unter einem schwarzen Hoshi auf 3-3 einzudringen (<bdi>L3</bdi>, <bdi>L11</bdi>), ist der große Zug.",
-      "hi": "सफ़ेद के 3-4 पत्थर <bdi>C4</bdi> का कोना-घेराव (<bdi>E4</bdi>, <bdi>F3</bdi>), या काले होशी के नीचे 3-3 पर घुसना (<bdi>L3</bdi>, <bdi>L11</bdi>), बड़ी चाल है।",
-      "ar": "إغلاق زاوية حجر الأبيض 3-4 <bdi>C4</bdi> (<bdi>E4</bdi>، <bdi>F3</bdi>) أو الغزو عند 3-3 تحت هوشي أسود (<bdi>L3</bdi>، <bdi>L11</bdi>) هو النقلة الكبيرة.",
-      "ru": "Крупный ход — симари вокруг белого камня 3-4 <bdi>C4</bdi> (<bdi>E4</bdi>, <bdi>F3</bdi>) или вторжение в 3-3 под хоси чёрных (<bdi>L3</bdi>, <bdi>L11</bdi>).",
-      "zh-TW": "在白小目 <bdi>C4</bdi> 守角（<bdi>E4</bdi>、<bdi>F3</bdi>），或點黑星位下的三三（<bdi>L3</bdi>、<bdi>L11</bdi>）才是大棋。",
-      "id": "Menutup batu 3-4 Putih <bdi>C4</bdi> (<bdi>E4</bdi>, <bdi>F3</bdi>) atau menginvasi titik 3-3 di bawah hoshi hitam (<bdi>L3</bdi>, <bdi>L11</bdi>) adalah langkah besarnya.",
-      "tr": "Beyaz'ın 3-4 taşı <bdi>C4</bdi>'ü kapatmak (<bdi>E4</bdi>, <bdi>F3</bdi>) ya da siyah hoshinin altındaki 3-3 noktasına girmek (<bdi>L3</bdi>, <bdi>L11</bdi>) büyük hamledir."
+      "ja": "白の小目<bdi>C4</bdi>をシマる（<bdi>E4</bdi>・<bdi>E3</bdi>・<bdi>F3</bdi>・<bdi>F4</bdi>）か、黒の星の三々（<bdi>L3</bdi>・<bdi>L11</bdi>）に入るのが大きな手です。",
+      "en": "Enclosing White’s 3-4 stone <bdi>C4</bdi> (<bdi>E4</bdi>, <bdi>E3</bdi>, <bdi>F3</bdi>, <bdi>F4</bdi>) or invading at the 3-3 point under a black hoshi (<bdi>L3</bdi>, <bdi>L11</bdi>) is the big move.",
+      "zh": "给白的小目<bdi>C4</bdi>守角（<bdi>E4</bdi>、<bdi>E3</bdi>、<bdi>F3</bdi>、<bdi>F4</bdi>），或点黑星位下的三三（<bdi>L3</bdi>、<bdi>L11</bdi>），是大棋。",
+      "ko": "백 소목 <bdi>C4</bdi>의 굳힘(<bdi>E4</bdi>, <bdi>E3</bdi>, <bdi>F3</bdi>, <bdi>F4</bdi>)이나 흑 화점 밑 삼삼 침입(<bdi>L3</bdi>, <bdi>L11</bdi>)이 큰 수입니다.",
+      "es": "Cerrar la piedra 3-4 de Blanco, <bdi>C4</bdi> (<bdi>E4</bdi>, <bdi>E3</bdi>, <bdi>F3</bdi>, <bdi>F4</bdi>), o invadir en el 3-3 bajo un hoshi negro (<bdi>L3</bdi>, <bdi>L11</bdi>), es la jugada grande.",
+      "fr": "Fermer le coin de la pierre 3-4 blanche <bdi>C4</bdi> (<bdi>E4</bdi>, <bdi>E3</bdi>, <bdi>F3</bdi>, <bdi>F4</bdi>) ou envahir au 3-3 sous un hoshi noir (<bdi>L3</bdi>, <bdi>L11</bdi>) est le grand coup.",
+      "pt": "Fechar o canto da pedra 3-4 do Branco, <bdi>C4</bdi> (<bdi>E4</bdi>, <bdi>E3</bdi>, <bdi>F3</bdi>, <bdi>F4</bdi>), ou invadir no 3-3 sob um hoshi preto (<bdi>L3</bdi>, <bdi>L11</bdi>), é a grande jogada.",
+      "de": "Den weißen 3-4-Stein <bdi>C4</bdi> mit einem Eckzug zu sichern (<bdi>E4</bdi>, <bdi>E3</bdi>, <bdi>F3</bdi>, <bdi>F4</bdi>) oder unter einem schwarzen Hoshi auf 3-3 einzudringen (<bdi>L3</bdi>, <bdi>L11</bdi>), ist der große Zug.",
+      "hi": "सफ़ेद के 3-4 पत्थर <bdi>C4</bdi> का कोना-घेराव (<bdi>E4</bdi>, <bdi>E3</bdi>, <bdi>F3</bdi>, <bdi>F4</bdi>), या काले होशी के नीचे 3-3 पर घुसना (<bdi>L3</bdi>, <bdi>L11</bdi>), बड़ी चाल है।",
+      "ar": "إغلاق زاوية حجر الأبيض 3-4 <bdi>C4</bdi> (<bdi>E4</bdi>، <bdi>E3</bdi>، <bdi>F3</bdi>، <bdi>F4</bdi>) أو الغزو عند 3-3 تحت هوشي أسود (<bdi>L3</bdi>، <bdi>L11</bdi>) هو النقلة الكبيرة.",
+      "ru": "Крупный ход — симари вокруг белого камня 3-4 <bdi>C4</bdi> (<bdi>E4</bdi>, <bdi>E3</bdi>, <bdi>F3</bdi>, <bdi>F4</bdi>) или вторжение в 3-3 под хоси чёрных (<bdi>L3</bdi>, <bdi>L11</bdi>).",
+      "zh-TW": "在白小目 <bdi>C4</bdi> 守角（<bdi>E4</bdi>、<bdi>E3</bdi>、<bdi>F3</bdi>、<bdi>F4</bdi>），或點黑星位下的三三（<bdi>L3</bdi>、<bdi>L11</bdi>）才是大棋。",
+      "id": "Menutup batu 3-4 Putih <bdi>C4</bdi> (<bdi>E4</bdi>, <bdi>E3</bdi>, <bdi>F3</bdi>, <bdi>F4</bdi>) atau menginvasi titik 3-3 di bawah hoshi hitam (<bdi>L3</bdi>, <bdi>L11</bdi>) adalah langkah besarnya.",
+      "tr": "Beyaz'ın 3-4 taşı <bdi>C4</bdi>'ü kapatmak (<bdi>E4</bdi>, <bdi>E3</bdi>, <bdi>F3</bdi>, <bdi>F4</bdi>) ya da siyah hoshinin altındaki 3-3 noktasına girmek (<bdi>L3</bdi>, <bdi>L11</bdi>) büyük hamledir."
      },
      "ng": {
       "ja": "天元<bdi>G7</bdi>や辺の<bdi>D7</bdi>・<bdi>C10</bdi>は、隅の手より1目以上小さい手です。",
@@ -7808,144 +7811,93 @@
     {
      "s": {
       "n": 13,
-      "stones": ".......................w...........bw.....w..b..b................................w.....b................................w.....b..........................................",
-      "turn": 1
+      "stones": ".......................w...........bw.....w..b..b...................................b...................................w.....b..........................................",
+      "turn": 2
      },
      "ok": [
       "M9"
      ],
      "good": [
       "L10",
-      "C3"
-     ],
-     "why": {
-      "ja": "三々に入った白2子はまだ眼がありません。<bdi>M9</bdi>で右辺へのヒラキを止めるのが急場。攻めながら右辺の黒地も守れます。",
-      "en": "The two white stones that invaded at 3-3 have no eyes yet. <bdi>M9</bdi>, stopping their extension down the right side, is the urgent point — it attacks while protecting Black’s right side.",
-      "zh": "点三三的两颗白子还没有眼。阻止它们沿右边展开的<bdi>M9</bdi>是急所——既攻击，又守住黑的右边。",
-      "ko": "삼삼에 침입한 백 두 점은 아직 집이 없습니다. 오른쪽 변으로 벌리는 것을 막는 <bdi>M9</bdi>가 급한 곳 — 공격하면서 흑의 오른쪽 변도 지킵니다.",
-      "es": "Las dos piedras blancas que invadieron el 3-3 aún no tienen ojos. <bdi>M9</bdi>, que impide su extensión por el lado derecho, es el punto urgente: ataca y a la vez protege el lado derecho de Negro.",
-      "fr": "Les deux pierres blanches qui ont envahi au 3-3 n’ont pas encore d’yeux. <bdi>M9</bdi>, qui bloque leur extension le long du bord droit, est le point urgent : il attaque tout en protégeant le bord droit de Noir.",
-      "pt": "As duas pedras brancas que invadiram o 3-3 ainda não têm olhos. <bdi>M9</bdi>, que impede a extensão delas pelo lado direito, é o ponto urgente: ataca e ao mesmo tempo protege o lado direito do Preto.",
-      "de": "Die beiden weißen Steine, die auf 3-3 eingedrungen sind, haben noch keine Augen. <bdi>M9</bdi>, das ihre Erweiterung die rechte Seite hinunter stoppt, ist der dringende Punkt – es greift an und schützt zugleich die rechte Seite von Schwarz.",
-      "hi": "3-3 पर घुसे दोनों सफ़ेद पत्थरों की अभी आँखें नहीं हैं। <bdi>M9</bdi>, जो दाएँ किनारे पर उनका फैलाव रोकता है, ज़रूरी बिंदु है — यह हमला भी करता है और काले के दाएँ किनारे की रक्षा भी।",
-      "ar": "الحجران الأبيضان اللذان غزوا عند 3-3 ليست لهما عيون بعد. <bdi>M9</bdi>، التي توقف امتدادهما على الضلع الأيمن، هي النقطة العاجلة: تهاجم وتحمي الضلع الأيمن للأسود في آن.",
-      "ru": "У двух белых камней, вторгшихся в 3-3, ещё нет глаз. <bdi>M9</bdi>, не дающий им продлиться вниз по правой стороне, — срочная точка: атакует и одновременно защищает правую сторону чёрных.",
-      "zh-TW": "點三三的兩顆白子還沒有眼。阻止它們沿右邊往下拆的 <bdi>M9</bdi> 是急所——攻擊的同時也守住黑的右邊。",
-      "id": "Dua batu putih yang menginvasi 3-3 belum punya mata. <bdi>M9</bdi>, yang menghentikan perpanjangannya di sisi kanan, adalah titik mendesak — menyerang sambil melindungi sisi kanan Hitam.",
-      "tr": "3-3'e giren iki beyaz taşın henüz gözü yok. Sağ kenardan aşağı uzanmalarını durduran <bdi>M9</bdi> acil noktadır — Siyah'ın sağ kenarını korurken saldırır."
-     },
-     "ng": {
-      "ja": "下辺の大場<bdi>G4</bdi>などに回ると、白に<bdi>M9</bdi>方面へヒラかれて安定されます（2目以上の差）。",
-      "en": "Going to a big point like <bdi>G4</bdi> lets White extend toward <bdi>M9</bdi> and settle (two points or more).",
-      "zh": "去下<bdi>G4</bdi>之类的大场，白会往<bdi>M9</bdi>展开而安定（两目以上）。",
-      "ko": "<bdi>G4</bdi> 같은 큰 곳으로 가면 백이 <bdi>M9</bdi> 쪽으로 벌려 안정합니다 (두 집 이상).",
-      "es": "Ir a un punto grande como <bdi>G4</bdi> deja que Blanco se extienda hacia <bdi>M9</bdi> y se asiente (dos puntos o más).",
-      "fr": "Aller vers un grand point comme <bdi>G4</bdi> laisse Blanc s’étendre vers <bdi>M9</bdi> et s’installer (deux points ou plus).",
-      "pt": "Ir para um grande ponto como <bdi>G4</bdi> deixa o Branco estender rumo a <bdi>M9</bdi> e se assentar (dois pontos ou mais).",
-      "de": "Zu einem großen Punkt wie <bdi>G4</bdi> zu gehen, lässt Weiß Richtung <bdi>M9</bdi> erweitern und sich festsetzen (zwei Punkte oder mehr).",
-      "hi": "<bdi>G4</bdi> जैसे बड़े बिंदु पर जाने से सफ़ेद <bdi>M9</bdi> की ओर फैलकर जम जाता है (दो अंक या ज़्यादा)।",
-      "ar": "الذهاب إلى نقطة كبيرة مثل <bdi>G4</bdi> يسمح للأبيض بالامتداد نحو <bdi>M9</bdi> والاستقرار (نقطتان أو أكثر).",
-      "ru": "Уход на большой пункт вроде <bdi>G4</bdi> позволит белым продлиться к <bdi>M9</bdi> и устроиться (два очка или больше).",
-      "zh-TW": "去下 <bdi>G4</bdi> 這類大場，白就會往 <bdi>M9</bdi> 拆而安定（兩目以上）。",
-      "id": "Pergi ke titik besar seperti <bdi>G4</bdi> membiarkan Putih memperpanjang ke <bdi>M9</bdi> dan mapan (dua poin atau lebih).",
-      "tr": "<bdi>G4</bdi> gibi büyük bir noktaya gitmek Beyaz'ın <bdi>M9</bdi>'a uzanıp yerleşmesine izin verir (iki puan ya da daha fazla)."
-     }
-    },
-    {
-     "s": {
-      "n": 13,
-      "stones": ".......................w...........bw.....w..b..b................................w.....b................................w..b..b..........................................",
-      "turn": 2
-     },
-     "ok": [
-      "M9"
-     ],
-     "good": [
       "M8"
      ],
-     "half": [
-      "L3"
-     ],
      "why": {
-      "ja": "前の問題で黒が大場の<bdi>G4</bdi>に回った場面。白は自分から<bdi>M9</bdi>とヒラいて、三々の石を安定させるのが急場です。",
-      "en": "Black took the big point <bdi>G4</bdi> instead. Now White extends to <bdi>M9</bdi> to stabilise the 3-3 stones — the urgent point.",
-      "zh": "黑去占了大场<bdi>G4</bdi>。现在白展开到<bdi>M9</bdi>安定三三的棋子——这是急所。",
-      "ko": "흑이 큰 곳 <bdi>G4</bdi>를 두었습니다. 이제 백이 <bdi>M9</bdi>로 벌려 삼삼의 돌을 안정시킵니다 — 급한 곳입니다.",
-      "es": "Negro tomó el punto grande <bdi>G4</bdi>. Ahora Blanco se extiende a <bdi>M9</bdi> para estabilizar las piedras del 3-3: el punto urgente.",
-      "fr": "Noir a pris le grand point <bdi>G4</bdi>. Blanc s’étend maintenant en <bdi>M9</bdi> pour stabiliser les pierres du 3-3 : le point urgent.",
-      "pt": "O Preto pegou o grande ponto <bdi>G4</bdi>. Agora o Branco estende para <bdi>M9</bdi> para estabilizar as pedras do 3-3: o ponto urgente.",
-      "de": "Schwarz hat stattdessen den großen Punkt <bdi>G4</bdi> genommen. Jetzt erweitert Weiß nach <bdi>M9</bdi>, um die 3-3-Steine zu stabilisieren – der dringende Punkt.",
-      "hi": "काले ने इसके बजाय बड़ा बिंदु <bdi>G4</bdi> लिया। अब सफ़ेद 3-3 वाले पत्थरों को स्थिर करने के लिए <bdi>M9</bdi> तक फैलता है — यही ज़रूरी बिंदु है।",
-      "ar": "أخذ الأسود النقطة الكبيرة <bdi>G4</bdi> بدلًا من ذلك. الآن يمتد الأبيض إلى <bdi>M9</bdi> ليثبّت حجري 3-3: النقطة العاجلة.",
-      "ru": "Чёрные вместо этого заняли большой пункт <bdi>G4</bdi>. Теперь белые продлеваются на <bdi>M9</bdi>, укрепляя камни в 3-3, — это срочная точка.",
-      "zh-TW": "黑改下了大場 <bdi>G4</bdi>。現在白拆到 <bdi>M9</bdi>，安定三三的棋子——這是急所。",
-      "id": "Hitam malah mengambil titik besar <bdi>G4</bdi>. Sekarang Putih memperpanjang ke <bdi>M9</bdi> untuk menstabilkan batu 3-3 — titik mendesak.",
-      "tr": "Siyah bunun yerine büyük nokta <bdi>G4</bdi>'ü aldı. Şimdi Beyaz 3-3 taşlarını sağlamlaştırmak için <bdi>M9</bdi>'a uzanır — acil nokta."
+      "ja": "右上の三々に入った白2子（<bdi>L11</bdi>・<bdi>L12</bdi>）はまだ眼がありません。黒が中央の<bdi>G7</bdi>に回ったすきに、<bdi>M9</bdi>とヒラいて根拠を作るのが急場です。",
+      "en": "The two white stones that invaded the upper-right 3-3 (<bdi>L11</bdi>, <bdi>L12</bdi>) have no eyes yet. Black has turned to <bdi>G7</bdi> in the centre, so extending to <bdi>M9</bdi> to make a base is the urgent point.",
+      "zh": "点入右上三三的两颗白子（<bdi>L11</bdi>、<bdi>L12</bdi>）还没有眼。趁黑走了中央的<bdi>G7</bdi>，白在<bdi>M9</bdi>拆边建立根据地，这是急所。",
+      "ko": "오른쪽 위 삼삼에 들어간 백 두 점(<bdi>L11</bdi>, <bdi>L12</bdi>)은 아직 집이 없습니다. 흑이 중앙 <bdi>G7</bdi>로 간 틈에 <bdi>M9</bdi>로 벌려 근거를 만드는 것이 급한 곳입니다.",
+      "es": "Las dos piedras blancas que invadieron el 3-3 superior derecho (<bdi>L11</bdi>, <bdi>L12</bdi>) aún no tienen ojos. Negro se ha ido a <bdi>G7</bdi> en el centro, así que extenderse a <bdi>M9</bdi> para hacer una base es el punto urgente.",
+      "fr": "Les deux pierres blanches qui ont envahi le 3-3 en haut à droite (<bdi>L11</bdi>, <bdi>L12</bdi>) n’ont pas encore d’yeux. Noir est parti en <bdi>G7</bdi> au centre : s’étendre en <bdi>M9</bdi> pour se faire une base est le point urgent.",
+      "pt": "As duas pedras brancas que invadiram o 3-3 superior direito (<bdi>L11</bdi>, <bdi>L12</bdi>) ainda não têm olhos. O Preto foi para <bdi>G7</bdi> no centro, então estender para <bdi>M9</bdi> e fazer uma base é o ponto urgente.",
+      "de": "Die beiden weißen Steine, die rechts oben auf 3-3 eingedrungen sind (<bdi>L11</bdi>, <bdi>L12</bdi>), haben noch keine Augen. Schwarz hat in der Mitte <bdi>G7</bdi> gespielt – jetzt ist die Erweiterung nach <bdi>M9</bdi>, die eine Basis schafft, der dringende Punkt.",
+      "hi": "ऊपर-दाएँ 3-3 में घुसे सफ़ेद के दो पत्थरों (<bdi>L11</bdi>, <bdi>L12</bdi>) की अभी कोई आँख नहीं है। काला बीच में <bdi>G7</bdi> पर चला गया है, इसलिए <bdi>M9</bdi> तक फैलकर आधार बनाना ज़रूरी बिंदु है।",
+      "ar": "الحجران الأبيضان اللذان غزوا نقطة 3-3 في أعلى اليمين (<bdi>L11</bdi>، <bdi>L12</bdi>) لا عيون لهما بعد. ذهب الأسود إلى <bdi>G7</bdi> في الوسط، لذا فالامتداد إلى <bdi>M9</bdi> لصنع قاعدة هو النقطة العاجلة.",
+      "ru": "Два белых камня, вторгшихся в правый верхний 3-3 (<bdi>L11</bdi>, <bdi>L12</bdi>), ещё без глаз. Чёрные ушли в центр на <bdi>G7</bdi>, поэтому раскрытие на <bdi>M9</bdi>, дающее базу, — срочный пункт.",
+      "zh-TW": "點入右上三三的兩顆白子（<bdi>L11</bdi>、<bdi>L12</bdi>）還沒有眼。趁黑下了中央的 <bdi>G7</bdi>，白在 <bdi>M9</bdi> 拆邊建立根據地，這是急所。",
+      "id": "Dua batu putih yang menginvasi 3-3 kanan atas (<bdi>L11</bdi>, <bdi>L12</bdi>) belum punya mata. Hitam sudah pergi ke <bdi>G7</bdi> di tengah, jadi memanjang ke <bdi>M9</bdi> untuk membuat basis adalah titik mendesak.",
+      "tr": "Sağ üstteki 3-3 noktasına giren iki beyaz taşın (<bdi>L11</bdi>, <bdi>L12</bdi>) henüz gözü yok. Siyah ortada <bdi>G7</bdi>'ye gitti; <bdi>M9</bdi>'a açılıp bir üs kurmak acil noktadır."
      },
      "ng": {
-      "ja": "<bdi>G3</bdi>など下辺に打つと、黒に<bdi>M9</bdi>と止められ、白2子が苦しくなります（約3目の差）。",
-      "en": "Playing on the bottom side, e.g. <bdi>G3</bdi>, lets Black block at <bdi>M9</bdi>, and the two white stones are in trouble (about three points).",
-      "zh": "在下边下比如<bdi>G3</bdi>，黑会在<bdi>M9</bdi>挡住，两颗白子就麻烦了（约三目）。",
-      "ko": "아래 변, 예를 들어 <bdi>G3</bdi>에 두면 흑이 <bdi>M9</bdi>로 막아 백 두 점이 곤란해집니다 (약 세 집).",
-      "es": "Jugar en el lado inferior, p. ej. <bdi>G3</bdi>, deja que Negro bloquee en <bdi>M9</bdi>, y las dos piedras blancas están en apuros (unos tres puntos).",
-      "fr": "Jouer sur le bord du bas, par exemple <bdi>G3</bdi>, laisse Noir bloquer en <bdi>M9</bdi>, et les deux pierres blanches sont en difficulté (environ trois points).",
-      "pt": "Jogar no lado de baixo, por exemplo <bdi>G3</bdi>, deixa o Preto bloquear em <bdi>M9</bdi>, e as duas brancas ficam em apuros (cerca de três pontos).",
-      "de": "Auf der unteren Seite zu spielen, z. B. <bdi>G3</bdi>, lässt Schwarz auf <bdi>M9</bdi> blocken, und die beiden weißen Steine sind in Not (etwa drei Punkte).",
-      "hi": "नीचे के किनारे पर, जैसे <bdi>G3</bdi>, खेलने से काला <bdi>M9</bdi> पर रोक देता है, और दोनों सफ़ेद पत्थर मुश्किल में पड़ जाते हैं (लगभग तीन अंक)।",
-      "ar": "اللعب على الضلع السفلي، مثل <bdi>G3</bdi>، يسمح للأسود بالسدّ عند <bdi>M9</bdi>، فيقع الحجران الأبيضان في ورطة (نحو ثلاث نقاط).",
-      "ru": "Ход на нижней стороне, например <bdi>G3</bdi>, позволит чёрным заблокировать на <bdi>M9</bdi>, и два белых камня в беде (около трёх очков).",
-      "zh-TW": "下在下邊，例如 <bdi>G3</bdi>，黑就會在 <bdi>M9</bdi> 擋，兩顆白子就麻煩了（約三目）。",
-      "id": "Main di sisi bawah, misalnya <bdi>G3</bdi>, membiarkan Hitam memblok di <bdi>M9</bdi>, dan dua batu putih dalam masalah (sekitar tiga poin).",
-      "tr": "Alt kenarda, örneğin <bdi>G3</bdi>'e oynamak Siyah'ın <bdi>M9</bdi>'da kapatmasına izin verir ve iki beyaz taş başı derde girer (yaklaşık üç puan)."
+      "ja": "下辺の<bdi>G4</bdi>などの大場に回ると、黒に右辺を止められて白2子が攻められます（2目以上の差）。<bdi>L9</bdi>は離れすぎです。",
+      "en": "Turning to a big point such as <bdi>G4</bdi> on the bottom side lets Black block the right side and attack the two white stones (over two points). <bdi>L9</bdi> is too far away.",
+      "zh": "去下边<bdi>G4</bdi>等大场的话，黑会挡住右边，攻击白两子（差两目以上）。<bdi>L9</bdi>离得太远。",
+      "ko": "아래쪽 <bdi>G4</bdi> 같은 큰 곳으로 가면 흑이 오른쪽 변을 막고 백 두 점을 공격합니다(두 집 이상 차이). <bdi>L9</bdi>는 너무 멉니다.",
+      "es": "Irse a un punto grande como <bdi>G4</bdi> en el lado inferior deja que Negro bloquee el lado derecho y ataque las dos piedras blancas (más de dos puntos). <bdi>L9</bdi> queda demasiado lejos.",
+      "fr": "Partir sur un grand point comme <bdi>G4</bdi> en bas laisse Noir bloquer le bord droit et attaquer les deux pierres blanches (plus de deux points). <bdi>L9</bdi> est trop loin.",
+      "pt": "Ir para um ponto grande como <bdi>G4</bdi> no lado de baixo deixa o Preto bloquear o lado direito e atacar as duas pedras brancas (mais de dois pontos). <bdi>L9</bdi> fica longe demais.",
+      "de": "Ein großer Punkt wie <bdi>G4</bdi> an der unteren Seite lässt Schwarz die rechte Seite absperren und die beiden weißen Steine angreifen (über zwei Punkte). <bdi>L9</bdi> ist zu weit weg.",
+      "hi": "नीचे की ओर <bdi>G4</bdi> जैसे बड़े बिंदु पर जाने से काला दाईं ओर रोककर सफ़ेद के दो पत्थरों पर हमला करता है (दो अंक से ज़्यादा)। <bdi>L9</bdi> बहुत दूर है।",
+      "ar": "الذهاب إلى نقطة كبيرة مثل <bdi>G4</bdi> في الضلع السفلي يتيح للأسود سدّ الضلع الأيمن ومهاجمة الحجرين الأبيضين (أكثر من نقطتين). <bdi>L9</bdi> بعيدة جدًا.",
+      "ru": "Уход на крупный пункт вроде <bdi>G4</bdi> внизу даёт чёрным перекрыть правую сторону и атаковать два белых камня (больше двух очков). <bdi>L9</bdi> слишком далеко.",
+      "zh-TW": "去下邊 <bdi>G4</bdi> 等大場的話，黑會擋住右邊，攻擊白兩子（差兩目以上）。<bdi>L9</bdi> 離得太遠。",
+      "id": "Pergi ke titik besar seperti <bdi>G4</bdi> di sisi bawah membiarkan Hitam menutup sisi kanan dan menyerang dua batu putih (lebih dari dua poin). <bdi>L9</bdi> terlalu jauh.",
+      "tr": "Alt kenarda <bdi>G4</bdi> gibi büyük bir noktaya gitmek, Siyah'ın sağ kenarı kapatıp iki beyaz taşa saldırmasına izin verir (iki puandan fazla). <bdi>L9</bdi> fazla uzak."
      }
     },
     {
      "s": {
       "n": 13,
-      "stones": "..........................................w..b..b................................w.....b................................w..b..b............bw............w...............",
-      "turn": 2
+      "stones": ".......................w...........bw.....w.....b.......................................................................w..b..b..........................................",
+      "turn": 1
      },
      "ok": [
-      "M5"
-     ],
-     "good": [
-      "M6",
-      "L4"
+      "L10"
      ],
      "half": [
-      "L5"
+      "L9",
+      "M9"
      ],
      "why": {
-      "ja": "右下の三々に入った白2子（<bdi>L3</bdi>・<bdi>L2</bdi>）が不安定です。上辺の大場より先に、<bdi>M5</bdi>とヒラいて根拠を作るのが急場です。",
-      "en": "The two white stones that invaded the lower-right 3-3 point (<bdi>L3</bdi>, <bdi>L2</bdi>) are unsettled. Before any big point on the top, extend to <bdi>M5</bdi> to make a base.",
-      "zh": "点右下三三的两颗白子（<bdi>L3</bdi>、<bdi>L2</bdi>）还没安定。在上边下大场之前，先展开到<bdi>M5</bdi>建立根据地。",
-      "ko": "오른쪽 아래 삼삼에 침입한 백 두 점(<bdi>L3</bdi>, <bdi>L2</bdi>)은 아직 불안정합니다. 위쪽 큰 곳보다 먼저 <bdi>M5</bdi>로 벌려 근거를 만드세요.",
-      "es": "Las dos piedras blancas que invadieron el 3-3 de abajo a la derecha (<bdi>L3</bdi>, <bdi>L2</bdi>) no están asentadas. Antes de cualquier punto grande arriba, extiéndete a <bdi>M5</bdi> para hacer una base.",
-      "fr": "Les deux pierres blanches qui ont envahi le 3-3 en bas à droite (<bdi>L3</bdi>, <bdi>L2</bdi>) ne sont pas installées. Avant tout grand point en haut, étendez-vous en <bdi>M5</bdi> pour faire une base.",
-      "pt": "As duas pedras brancas que invadiram o 3-3 inferior direito (<bdi>L3</bdi>, <bdi>L2</bdi>) não estão assentadas. Antes de qualquer grande ponto em cima, estenda para <bdi>M5</bdi> e faça uma base.",
-      "de": "Die beiden weißen Steine, die rechts unten auf 3-3 eingedrungen sind (<bdi>L3</bdi>, <bdi>L2</bdi>), sind nicht gesichert. Vor jedem großen Punkt oben erweitere nach <bdi>M5</bdi>, um eine Basis zu bilden.",
-      "hi": "नीचे-दाएँ 3-3 पर घुसे दोनों सफ़ेद पत्थर (<bdi>L3</bdi>, <bdi>L2</bdi>) अभी जमे नहीं हैं। ऊपर किसी बड़े बिंदु से पहले <bdi>M5</bdi> तक फैलकर आधार बनाएँ।",
-      "ar": "الحجران الأبيضان اللذان غزوا 3-3 في الأسفل يمينًا (<bdi>L3</bdi>، <bdi>L2</bdi>) غير مستقرين. قبل أي نقطة كبيرة في الأعلى، امتد إلى <bdi>M5</bdi> لتصنع قاعدة.",
-      "ru": "Два белых камня, вторгшихся в правый нижний 3-3 (<bdi>L3</bdi>, <bdi>L2</bdi>), не устроены. Прежде любого большого пункта наверху продлитесь на <bdi>M5</bdi>, чтобы создать базу.",
-      "zh-TW": "點右下三三的兩顆白子（<bdi>L3</bdi>、<bdi>L2</bdi>）還不安定。在下上邊的大場之前，先拆到 <bdi>M5</bdi> 做根據地。",
-      "id": "Dua batu putih yang menginvasi titik 3-3 kanan bawah (<bdi>L3</bdi>, <bdi>L2</bdi>) belum mapan. Sebelum titik besar mana pun di atas, perpanjang ke <bdi>M5</bdi> untuk membuat basis.",
-      "tr": "Sağ alt 3-3 noktasına giren iki beyaz taş (<bdi>L3</bdi>, <bdi>L2</bdi>) yerleşmiş değil. Üstteki herhangi bir büyük noktadan önce üs kurmak için <bdi>M5</bdi>'e uzan."
+      "ja": "右上の三々の白2子（<bdi>L11</bdi>・<bdi>L12</bdi>）はまだ眼がありません。右辺に黒石が少ないこの形では、<bdi>L10</bdi>と下から押さえて右辺へのヒラキを止めるのが急場です。",
+      "en": "The two white stones at the upper-right 3-3 (<bdi>L11</bdi>, <bdi>L12</bdi>) have no eyes yet. With few black stones on the right side, blocking from below at <bdi>L10</bdi> to stop their extension down the right side is the urgent point.",
+      "zh": "右上三三的两颗白子（<bdi>L11</bdi>、<bdi>L12</bdi>）还没有眼。在右边黑子少的这个形状里，在<bdi>L10</bdi>从下面挡住，阻止白向右边拆开，这是急所。",
+      "ko": "오른쪽 위 삼삼의 백 두 점(<bdi>L11</bdi>, <bdi>L12</bdi>)은 아직 집이 없습니다. 오른쪽 변에 흑 돌이 적은 이 모양에서는 <bdi>L10</bdi>으로 아래에서 막아 오른쪽 변으로 벌리는 것을 막는 것이 급한 곳입니다.",
+      "es": "Las dos piedras blancas del 3-3 superior derecho (<bdi>L11</bdi>, <bdi>L12</bdi>) aún no tienen ojos. Con pocas piedras negras en el lado derecho, bloquear desde abajo en <bdi>L10</bdi> para impedir su extensión por el lado derecho es el punto urgente.",
+      "fr": "Les deux pierres blanches du 3-3 en haut à droite (<bdi>L11</bdi>, <bdi>L12</bdi>) n’ont pas encore d’yeux. Avec peu de pierres noires sur le bord droit, bloquer par le bas en <bdi>L10</bdi> pour empêcher leur extension le long du bord droit est le point urgent.",
+      "pt": "As duas pedras brancas no 3-3 superior direito (<bdi>L11</bdi>, <bdi>L12</bdi>) ainda não têm olhos. Com poucas pedras pretas no lado direito, bloquear por baixo em <bdi>L10</bdi> para impedir a extensão delas pelo lado direito é o ponto urgente.",
+      "de": "Die beiden weißen Steine auf 3-3 rechts oben (<bdi>L11</bdi>, <bdi>L12</bdi>) haben noch keine Augen. Mit wenigen schwarzen Steinen an der rechten Seite ist das Absperren von unten bei <bdi>L10</bdi>, das ihre Erweiterung die rechte Seite hinunter stoppt, der dringende Punkt.",
+      "hi": "ऊपर-दाएँ 3-3 के सफ़ेद के दो पत्थरों (<bdi>L11</bdi>, <bdi>L12</bdi>) की अभी कोई आँख नहीं है। दाईं ओर काले पत्थर कम होने पर <bdi>L10</bdi> से नीचे से रोककर उनका दाईं ओर फैलना रोकना ज़रूरी बिंदु है।",
+      "ar": "الحجران الأبيضان عند 3-3 في أعلى اليمين (<bdi>L11</bdi>، <bdi>L12</bdi>) لا عيون لهما بعد. ومع قلة الأحجار السوداء على الضلع الأيمن، فإن السدّ من الأسفل عند <bdi>L10</bdi> لإيقاف امتدادهما على الضلع الأيمن هو النقطة العاجلة.",
+      "ru": "Два белых камня в правом верхнем 3-3 (<bdi>L11</bdi>, <bdi>L12</bdi>) ещё без глаз. Когда на правой стороне мало чёрных камней, блок снизу на <bdi>L10</bdi>, останавливающий их раскрытие вниз по правой стороне, — срочный пункт.",
+      "zh-TW": "右上三三的兩顆白子（<bdi>L11</bdi>、<bdi>L12</bdi>）還沒有眼。在右邊黑子少的這個形狀裡，在 <bdi>L10</bdi> 從下面擋住，阻止白向右邊拆開，這是急所。",
+      "id": "Dua batu putih di 3-3 kanan atas (<bdi>L11</bdi>, <bdi>L12</bdi>) belum punya mata. Dengan sedikit batu hitam di sisi kanan, menutup dari bawah di <bdi>L10</bdi> untuk menghentikan perpanjangan mereka di sisi kanan adalah titik mendesak.",
+      "tr": "Sağ üstteki 3-3'teki iki beyaz taşın (<bdi>L11</bdi>, <bdi>L12</bdi>) henüz gözü yok. Sağ kenarda az siyah taş varken <bdi>L10</bdi> ile alttan kapatıp sağ kenara açılmalarını durdurmak acil noktadır."
      },
      "ng": {
-      "ja": "<bdi>F11</bdi>・<bdi>G11</bdi>などの上辺に回ると、黒に<bdi>M5</bdi>方面を止められて白2子が攻められます（2目以上の差）。<bdi>M4</bdi>は狭すぎます。",
-      "en": "Turning to the top side (<bdi>F11</bdi>, <bdi>G11</bdi>) lets Black block toward <bdi>M5</bdi> and attack the two stones (two points or more). <bdi>M4</bdi> is too narrow.",
-      "zh": "转向上边（<bdi>F11</bdi>、<bdi>G11</bdi>），黑会往<bdi>M5</bdi>挡住，攻击这两颗子（两目以上）。<bdi>M4</bdi>太窄。",
-      "ko": "위 변(<bdi>F11</bdi>, <bdi>G11</bdi>)으로 가면 흑이 <bdi>M5</bdi> 쪽을 막아 두 점을 공격합니다 (두 집 이상). <bdi>M4</bdi>는 너무 좁습니다.",
-      "es": "Ir al lado superior (<bdi>F11</bdi>, <bdi>G11</bdi>) deja que Negro bloquee hacia <bdi>M5</bdi> y ataque las dos piedras (dos puntos o más). <bdi>M4</bdi> es demasiado estrecho.",
-      "fr": "Se tourner vers le bord du haut (<bdi>F11</bdi>, <bdi>G11</bdi>) laisse Noir bloquer vers <bdi>M5</bdi> et attaquer les deux pierres (deux points ou plus). <bdi>M4</bdi> est trop étroit.",
-      "pt": "Ir para o lado de cima (<bdi>F11</bdi>, <bdi>G11</bdi>) deixa o Preto bloquear rumo a <bdi>M5</bdi> e atacar as duas pedras (dois pontos ou mais). <bdi>M4</bdi> é estreito demais.",
-      "de": "Sich der oberen Seite zuzuwenden (<bdi>F11</bdi>, <bdi>G11</bdi>), lässt Schwarz Richtung <bdi>M5</bdi> blocken und die beiden Steine angreifen (zwei Punkte oder mehr). <bdi>M4</bdi> ist zu eng.",
-      "hi": "ऊपर के किनारे (<bdi>F11</bdi>, <bdi>G11</bdi>) की ओर मुड़ने से काला <bdi>M5</bdi> की ओर रोककर दोनों पत्थरों पर हमला करता है (दो अंक या ज़्यादा)। <bdi>M4</bdi> बहुत तंग है।",
-      "ar": "الالتفات إلى الضلع العلوي (<bdi>F11</bdi>، <bdi>G11</bdi>) يسمح للأسود بالسدّ نحو <bdi>M5</bdi> ومهاجمة الحجرين (نقطتان أو أكثر). <bdi>M4</bdi> ضيّقة جدًا.",
-      "ru": "Переход на верхнюю сторону (<bdi>F11</bdi>, <bdi>G11</bdi>) позволит чёрным заблокировать к <bdi>M5</bdi> и атаковать два камня (два очка или больше). <bdi>M4</bdi> слишком узко.",
-      "zh-TW": "轉去上邊（<bdi>F11</bdi>、<bdi>G11</bdi>），黑就會往 <bdi>M5</bdi> 擋，攻擊這兩顆子（兩目以上）。<bdi>M4</bdi> 太窄。",
-      "id": "Beralih ke sisi atas (<bdi>F11</bdi>, <bdi>G11</bdi>) membiarkan Hitam memblok ke arah <bdi>M5</bdi> dan menyerang dua batu itu (dua poin atau lebih). <bdi>M4</bdi> terlalu sempit.",
-      "tr": "Üst kenara dönmek (<bdi>F11</bdi>, <bdi>G11</bdi>) Siyah'ın <bdi>M5</bdi>'e doğru kapatıp iki taşa saldırmasına izin verir (iki puan ya da daha fazla). <bdi>M4</bdi> çok dar."
+      "ja": "上辺の<bdi>G10</bdi>などの大場に回ると、白に<bdi>L10</bdi>と押さえられて三々の石が安定し、約3目以上の差がつきます。",
+      "en": "Turning to a big point such as <bdi>G10</bdi> lets White play <bdi>L10</bdi> and settle the 3-3 stones — a difference of about three points or more.",
+      "zh": "去上边<bdi>G10</bdi>等大场的话，白会在<bdi>L10</bdi>挡住，三三的棋子安定下来，差约三目以上。",
+      "ko": "위쪽 <bdi>G10</bdi> 같은 큰 곳으로 가면 백이 <bdi>L10</bdi>으로 막아 삼삼의 돌이 안정되고, 약 세 집 이상 차이가 납니다.",
+      "es": "Irse a un punto grande como <bdi>G10</bdi> deja que Blanco juegue <bdi>L10</bdi> y asiente las piedras del 3-3: una diferencia de unos tres puntos o más.",
+      "fr": "Partir sur un grand point comme <bdi>G10</bdi> laisse Blanc jouer <bdi>L10</bdi> et stabiliser les pierres du 3-3 : une différence d’environ trois points ou plus.",
+      "pt": "Ir para um ponto grande como <bdi>G10</bdi> deixa o Branco jogar <bdi>L10</bdi> e estabilizar as pedras do 3-3: uma diferença de cerca de três pontos ou mais.",
+      "de": "Ein großer Punkt wie <bdi>G10</bdi> lässt Weiß <bdi>L10</bdi> spielen und die 3-3-Steine stabilisieren – ein Unterschied von etwa drei Punkten oder mehr.",
+      "hi": "<bdi>G10</bdi> जैसे बड़े बिंदु पर जाने से सफ़ेद <bdi>L10</bdi> खेलकर 3-3 के पत्थरों को स्थिर कर लेता है — लगभग तीन अंक या उससे ज़्यादा का अंतर।",
+      "ar": "الذهاب إلى نقطة كبيرة مثل <bdi>G10</bdi> يتيح للأبيض أن يلعب <bdi>L10</bdi> ويثبّت أحجار 3-3 — فرق نحو ثلاث نقاط أو أكثر.",
+      "ru": "Уход на крупный пункт вроде <bdi>G10</bdi> позволяет белым сыграть <bdi>L10</bdi> и успокоить камни в 3-3 — разница около трёх очков или больше.",
+      "zh-TW": "去上邊 <bdi>G10</bdi> 等大場的話，白會在 <bdi>L10</bdi> 擋住，三三的棋子安定下來，差約三目以上。",
+      "id": "Pergi ke titik besar seperti <bdi>G10</bdi> membiarkan Putih bermain <bdi>L10</bdi> dan menstabilkan batu 3-3 — selisih sekitar tiga poin atau lebih.",
+      "tr": "<bdi>G10</bdi> gibi büyük bir noktaya gitmek Beyaz'ın <bdi>L10</bdi> oynayıp 3-3 taşlarını yerleştirmesine izin verir — yaklaşık üç puan ya da daha fazla fark."
      }
     },
     {
@@ -7957,23 +7909,25 @@
      "ok": [
       "L11",
       "L3",
-      "C5"
+      "C5",
+      "C8",
+      "K3"
      ],
      "why": {
-      "ja": "左辺の黒<bdi>C7</bdi>はまだ根拠がない石。<bdi>C5</bdi>で根拠を奪って攻めるか、黒の星の三々（<bdi>L11</bdi>・<bdi>L3</bdi>）に入るのが大きな手です。",
-      "en": "Black <bdi>C7</bdi> on the left has no base yet. Attacking it by taking its base with <bdi>C5</bdi>, or invading the 3-3 points under Black’s hoshi (<bdi>L11</bdi>, <bdi>L3</bdi>), is the big move.",
-      "zh": "左边的黑<bdi>C7</bdi>还没有根据地。用<bdi>C5</bdi>夺其根据地来攻击，或点黑星位下的三三（<bdi>L11</bdi>、<bdi>L3</bdi>），是大棋。",
-      "ko": "왼쪽의 흑 <bdi>C7</bdi>은 아직 근거가 없습니다. <bdi>C5</bdi>로 근거를 빼앗아 공격하거나 흑 화점 밑 삼삼(<bdi>L11</bdi>, <bdi>L3</bdi>)에 침입하는 것이 큰 수입니다.",
-      "es": "La negra <bdi>C7</bdi> de la izquierda aún no tiene base. Atacarla quitándole la base con <bdi>C5</bdi>, o invadir los 3-3 bajo los hoshi de Negro (<bdi>L11</bdi>, <bdi>L3</bdi>), es la jugada grande.",
-      "fr": "La pierre noire <bdi>C7</bdi> à gauche n’a pas encore de base. L’attaquer en lui prenant sa base avec <bdi>C5</bdi>, ou envahir les 3-3 sous les hoshi noirs (<bdi>L11</bdi>, <bdi>L3</bdi>), est le grand coup.",
-      "pt": "A preta <bdi>C7</bdi> à esquerda ainda não tem base. Atacá-la tirando sua base com <bdi>C5</bdi>, ou invadir os 3-3 sob os hoshi do Preto (<bdi>L11</bdi>, <bdi>L3</bdi>), é a grande jogada.",
-      "de": "Schwarz <bdi>C7</bdi> links hat noch keine Basis. Ihn anzugreifen, indem man ihm mit <bdi>C5</bdi> die Basis nimmt, oder auf die 3-3-Punkte unter den schwarzen Hoshi einzudringen (<bdi>L11</bdi>, <bdi>L3</bdi>), ist der große Zug.",
-      "hi": "बाईं ओर के काले <bdi>C7</bdi> का अभी कोई आधार नहीं है। <bdi>C5</bdi> से उसका आधार छीनकर हमला करना, या काले होशी के नीचे 3-3 पर घुसना (<bdi>L11</bdi>, <bdi>L3</bdi>), बड़ी चाल है।",
-      "ar": "الأسود <bdi>C7</bdi> على اليسار ليست له قاعدة بعد. مهاجمته بأخذ قاعدته بـ<bdi>C5</bdi>، أو الغزو عند نقاط 3-3 تحت هوشي الأسود (<bdi>L11</bdi>، <bdi>L3</bdi>)، هو النقلة الكبيرة.",
-      "ru": "У чёрного <bdi>C7</bdi> слева ещё нет базы. Крупный ход — атаковать его, отняв базу ходом <bdi>C5</bdi>, или вторгнуться в 3-3 под хоси чёрных (<bdi>L11</bdi>, <bdi>L3</bdi>).",
-      "zh-TW": "左邊的黑 <bdi>C7</bdi> 還沒有根據地。用 <bdi>C5</bdi> 奪走它的根據地來攻擊，或點黑星位下的三三（<bdi>L11</bdi>、<bdi>L3</bdi>），才是大棋。",
-      "id": "Hitam <bdi>C7</bdi> di kiri belum punya basis. Menyerangnya dengan merebut basisnya lewat <bdi>C5</bdi>, atau menginvasi titik 3-3 di bawah hoshi Hitam (<bdi>L11</bdi>, <bdi>L3</bdi>), adalah langkah besarnya.",
-      "tr": "Soldaki siyah <bdi>C7</bdi>'nin henüz üssü yok. <bdi>C5</bdi> ile üssünü alarak ona saldırmak ya da Siyah'ın hoshilerinin altındaki 3-3 noktalarına girmek (<bdi>L11</bdi>, <bdi>L3</bdi>) büyük hamledir."
+      "ja": "左辺の黒<bdi>C7</bdi>はまだ根拠がない石。<bdi>C5</bdi>・<bdi>C8</bdi>で根拠を奪って攻めるか、黒の星の隅（三々の<bdi>L11</bdi>・<bdi>L3</bdi>、<bdi>K3</bdi>）に入るのが大きな手です。",
+      "en": "Black <bdi>C7</bdi> on the left side has no base yet. Taking its base away with <bdi>C5</bdi> or <bdi>C8</bdi>, or invading a black hoshi corner (the 3-3 points <bdi>L11</bdi>, <bdi>L3</bdi>, or <bdi>K3</bdi>), is the big move.",
+      "zh": "左边的黑<bdi>C7</bdi>还是没有根据地的棋子。用<bdi>C5</bdi>或<bdi>C8</bdi>夺取根据地进行攻击，或者点入黑星位的角（三三的<bdi>L11</bdi>、<bdi>L3</bdi>，或<bdi>K3</bdi>），是大棋。",
+      "ko": "왼쪽 변의 흑 <bdi>C7</bdi>은 아직 근거가 없는 돌입니다. <bdi>C5</bdi>나 <bdi>C8</bdi>로 근거를 빼앗아 공격하거나, 흑 화점의 귀(삼삼 <bdi>L11</bdi>, <bdi>L3</bdi>, 또는 <bdi>K3</bdi>)에 들어가는 것이 큰 수입니다.",
+      "es": "La piedra negra <bdi>C7</bdi> del lado izquierdo aún no tiene base. Quitarle la base con <bdi>C5</bdi> o <bdi>C8</bdi>, o invadir una esquina de hoshi negro (los 3-3 <bdi>L11</bdi>, <bdi>L3</bdi>, o <bdi>K3</bdi>), es la jugada grande.",
+      "fr": "La pierre noire <bdi>C7</bdi> sur le bord gauche n’a pas encore de base. Lui retirer sa base avec <bdi>C5</bdi> ou <bdi>C8</bdi>, ou envahir un coin de hoshi noir (les 3-3 <bdi>L11</bdi>, <bdi>L3</bdi>, ou <bdi>K3</bdi>), est le grand coup.",
+      "pt": "A pedra preta <bdi>C7</bdi> no lado esquerdo ainda não tem base. Tirar a base dela com <bdi>C5</bdi> ou <bdi>C8</bdi>, ou invadir um canto de hoshi preto (os 3-3 <bdi>L11</bdi>, <bdi>L3</bdi>, ou <bdi>K3</bdi>), é a grande jogada.",
+      "de": "Der schwarze Stein <bdi>C7</bdi> an der linken Seite hat noch keine Basis. Ihm mit <bdi>C5</bdi> oder <bdi>C8</bdi> die Basis zu nehmen oder in eine schwarze Hoshi-Ecke einzudringen (die 3-3-Punkte <bdi>L11</bdi>, <bdi>L3</bdi> oder <bdi>K3</bdi>), ist der große Zug.",
+      "hi": "बाईं ओर के काले <bdi>C7</bdi> का अभी कोई आधार नहीं है। <bdi>C5</bdi> या <bdi>C8</bdi> से उसका आधार छीनना, या काले होशी के कोने में घुसना (3-3 बिंदु <bdi>L11</bdi>, <bdi>L3</bdi>, या <bdi>K3</bdi>), बड़ी चाल है।",
+      "ar": "الحجر الأسود <bdi>C7</bdi> على الضلع الأيسر بلا قاعدة بعد. انتزاع قاعدته بـ<bdi>C5</bdi> أو <bdi>C8</bdi>، أو غزو زاوية هوشي أسود (نقاط 3-3 <bdi>L11</bdi>، <bdi>L3</bdi>، أو <bdi>K3</bdi>)، هو النقلة الكبيرة.",
+      "ru": "Чёрный камень <bdi>C7</bdi> на левой стороне ещё без базы. Отнять у него базу ходом <bdi>C5</bdi> или <bdi>C8</bdi> либо вторгнуться в угол хоси чёрных (пункты 3-3 <bdi>L11</bdi>, <bdi>L3</bdi> или <bdi>K3</bdi>) — крупный ход.",
+      "zh-TW": "左邊的黑 <bdi>C7</bdi> 還是沒有根據地的棋子。用 <bdi>C5</bdi> 或 <bdi>C8</bdi> 奪取根據地進行攻擊，或者點入黑星位的角（三三的 <bdi>L11</bdi>、<bdi>L3</bdi>，或 <bdi>K3</bdi>），是大棋。",
+      "id": "Batu hitam <bdi>C7</bdi> di sisi kiri belum punya basis. Merebut basisnya dengan <bdi>C5</bdi> atau <bdi>C8</bdi>, atau menginvasi sudut hoshi hitam (titik 3-3 <bdi>L11</bdi>, <bdi>L3</bdi>, atau <bdi>K3</bdi>), adalah langkah besarnya.",
+      "tr": "Sol kenardaki siyah <bdi>C7</bdi> taşının henüz üssü yok. <bdi>C5</bdi> ya da <bdi>C8</bdi> ile üssünü elinden almak ya da siyah bir hoshi köşesine girmek (3-3 noktaları <bdi>L11</bdi>, <bdi>L3</bdi> ya da <bdi>K3</bdi>) büyük hamledir."
      },
      "ng": {
       "ja": "<bdi>F4</bdi>・<bdi>G10</bdi>などの辺の手は、弱い石への攻めや三々より1目以上小さい手です。",
