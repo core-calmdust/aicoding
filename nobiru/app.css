@@ -873,7 +873,7 @@ button.rtag.vhelp{cursor:pointer;border:0}
   /* five tabs in the bottom bar: the labels fit at 320 px (「今日の問題」「マイページ」) */
   .tabs button{font-size:10.5px;letter-spacing:-.01em}
   /* the stage tiles are ~90 px: the number and the best time must not run into each other, the name not into the figure */
-  .sno{font-size:15px;top:7px;inset-inline-start:8px}.stm{font-size:11px;top:8px;inset-inline-end:7px}
+  .sno{font-size:15px;top:7px;inset-inline-start:8px}.stm{font-size:12px;top:8px;inset-inline-end:6px}
   .stt.hand.done canvas{bottom:40%;top:24%;height:36%}
   .stt.hand.done .sname{bottom:21px;font-size:11px}
   .sst{font-size:13px;letter-spacing:1px;bottom:5px}
@@ -1275,3 +1275,12 @@ canvas.nb-cv{image-rendering:auto}
 .ptoast{max-width:min(96%,600px);word-break:keep-all;line-break:strict;text-wrap:balance}
 .htoast{max-width:min(92vw,560px);word-break:keep-all;line-break:strict;text-wrap:balance;white-space:normal;text-align:center}
 .rc1 p,.rcard p{word-break:keep-all;line-break:strict;text-wrap:pretty}
+/* (2026-12-04) a narrow phone (360): the room's label with four rule marks keeps inside the board (ko had the last mark cut) */
+@media (max-width:400px){
+  #play .ppal{gap:5px;padding:4px 8px 4px 5px}
+  #play .ppal>i{width:22px}
+  #play .ppal .pfill i{width:22px}
+  #play .ppal .ppar,#play .ppal .pfill,#play .ppal .prl{padding-inline-start:6px;margin-inline-start:0}
+  #play .ppal .prl{gap:3px}
+  #play .ppal .prl .ric{width:24px;height:24px}
+}
