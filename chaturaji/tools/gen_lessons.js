@@ -23,7 +23,9 @@ function cleanPawns(s) { for (let i = 0; i < 64; i++) { const v = s.b[i]; if (v 
 function out(s, ok, best, ring, lv) { return { b: Array.from(s.b), d: s.dice.slice(), me: ME, ok, best: { f: best.f, t: best.t, pr: best.pr | 0 }, ring: ring || [], lv: lv || 0 }; }
 const seen = new Set(); const key = s => Array.from(s.b).join(',') + s.dice.join(',');
 // one piece of yours of type tp; exactly one capture for it among the legal moves; the level = how many pieces stand around
+const usedDice = {};   // (per lesson: the throws already given, so the five differ)
 function pieceLesson(tp, lv) {
+  const U = usedDice[tp] = usedDice[tp] || new Set();
   for (let tries = 0; tries < 3000; tries++) {
     const s = blank(); const at = free(s); s.b[at] = E.PC(ME, tp);
     if (tp !== K) { const k = free(s, [at]); s.b[k] = E.PC(ME, K); }
@@ -32,12 +34,16 @@ function pieceLesson(tp, lv) {
     const nPcs = 2 + lv * 2;
     for (let n = 0; n < nPcs; n++) { const i = free(s); if (i < 0) break; const k = rnd() < .6 ? enemy() : rnd() < .5 ? ME : 1, t = pick([EL, HO, BO, PA, PA]); if (k === ME && t === tp) continue; s.b[i] = E.PC(k, t); }
     cleanPawns(s);
-    const d = DIE_OF[tp]; if (!finish(s, [d, d])) continue;
+    // (2026-12-04 review: five lessons in a row had the same doubles and one answer) the other die differs, so other pieces move
+    // too — and may take: those are the wrong answers; from the third problem on there may be two right captures
+    const d = DIE_OF[tp], d2 = pick([2, 3, 4, 5].filter(x => x !== d)), dd = rnd() < .5 ? [d, d2] : [d2, d]; if (!finish(s, dd)) continue;
     const ms = E.moves(s), mine = ms.filter(m => m.f === at), caps = mine.filter(m => s.b[m.t] && E.typeOf(s.b[m.t]) !== K);
-    if (caps.length !== 1 || mine.length < 2 || ms.some(m => m.f !== at && s.b[m.t])) continue;
+    if (caps.length < 1 || caps.length > (lv >= 2 ? 2 : 1) || mine.length < 2) continue;
+    if (tries < 2500 && (U.has(dd.join()) || lv >= 3 && caps.length < 2)) continue;
+    if (lv >= 1 && !ms.some(m => m.f !== at && s.b[m.t])) continue;   // (a capture by another piece as the trap)
     if (ms.some(m => s.b[m.t] && E.typeOf(s.b[m.t]) === K)) continue;
     const k2 = key(s); if (seen.has(k2)) continue; seen.add(k2);
-    return out(s, caps.map(u), caps[0], [at], lv);
+    U.add(dd.join()); return out(s, caps.map(u), caps[0], [at], lv);
   }
   throw new Error('piece lesson ' + tp);
 }

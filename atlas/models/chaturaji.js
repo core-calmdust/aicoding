@@ -39,7 +39,7 @@
   const lin = c => new (T().Color)(c).convertSRGBToLinear();
   const mats = {}, mat = (k, f) => mats[k] || (mats[k] = f());
   const geos = {}, geo = (k, f) => { if (geos[k]) return geos[k]; const g = f(); if (X.share) X.share(g); return (geos[k] = g); };
-  function phys(o) { const TT = T(), p = Object.assign({}, o); if (p.color !== undefined && typeof p.color !== 'object') p.color = lin(p.color); if (X.lite) { ['clearcoat', 'clearcoatRoughness', 'transmission', 'sheen', 'ior', 'thickness'].forEach(k => delete p[k]); return new TT.MeshStandardMaterial(p); } return new TT[p.clearcoat !== undefined || p.transmission !== undefined ? 'MeshPhysicalMaterial' : 'MeshStandardMaterial'](p); }
+  function phys(o) { const TT = T(), p = Object.assign({}, o); if (p.color !== undefined && typeof p.color !== 'object') p.color = lin(p.color); if (X.lite) { ['clearcoat', 'clearcoatRoughness', 'transmission', 'sheen', 'ior', 'thickness', 'iridescence', 'iridescenceIOR', 'specularIntensity'].forEach(k => delete p[k]); return new TT.MeshStandardMaterial(p); } return new TT[p.clearcoat !== undefined || p.transmission !== undefined ? 'MeshPhysicalMaterial' : 'MeshStandardMaterial'](p); }
   const rnd = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
   const pos = i => [(i & 7) - 3.5, 3.5 - (i >> 3)];
   const E = () => window.ChaturajiEngine;
@@ -85,6 +85,9 @@
       gr = g.createRadialGradient(C, C * .9, ppu, C, C, ppu * 6); gr.addColorStop(0, L.f0); gr.addColorStop(1, L.f1); g.fillStyle = gr; g.fillRect(px(-4), px(-4), 8 * ppu, 8 * ppu);
       if (L.side === 'wood') grain(px(-4), px(-4), 8 * ppu, 8 * ppu, look === 'sandal' ? .1 : .14, 1);
       if (look === 'marble') { g.save(); g.beginPath(); g.rect(px(-4), px(-4), 8 * ppu, 8 * ppu); g.clip(); for (let n = 0; n < 14; n++) { g.strokeStyle = `rgba(120,118,128,${.08 + r() * .18})`; g.lineWidth = 1 + r() * 3; g.beginPath(); let x = px(-4) + r() * 8 * ppu, y = px(-4); g.moveTo(x, y); while (y < px(4)) { x += (r() - .45) * ppu * .5; y += ppu * .25; g.lineTo(x, y); } g.stroke(); } g.restore(); }
+      if (L.cloth) { g.save(); g.beginPath(); g.rect(px(-4), px(-4), 8 * ppu, 8 * ppu); g.clip(); const t = Math.max(2, Math.round(ppu / 32)); for (let y = px(-4); y < px(4); y += t) { g.fillStyle = `rgba(${(y / t | 0) & 1 ? '255,170,120' : '60,0,0'},${.06 + r() * .05})`; g.fillRect(px(-4), y, 8 * ppu, t * .6); } for (let x = px(-4); x < px(4); x += t * 2) { g.fillStyle = `rgba(255,200,150,${.03 + r() * .04})`; g.fillRect(x, px(-4), t * .5, 8 * ppu); } for (let n = 0; n < 40; n++) { g.fillStyle = `rgba(255,190,140,${.04 + r() * .05})`; g.beginPath(); g.ellipse(px(-4) + r() * 8 * ppu, px(-4) + r() * 8 * ppu, ppu * (.3 + r()), ppu * (.1 + r() * .3), r() * 3, 0, 7); g.fill(); } g.restore(); }
+      if (L.stone) { g.save(); g.beginPath(); g.rect(px(-4), px(-4), 8 * ppu, 8 * ppu); g.clip(); for (let k = 0; k < 14; k++) { g.strokeStyle = `rgba(${r() < .5 ? '255,220,190' : '90,30,12'},${.05 + r() * .07})`; g.lineWidth = ppu * (.08 + r() * .3); g.beginPath(); const y0 = px(-4) + r() * 8 * ppu; for (let x = px(-4); x <= px(4); x += ppu * .3) g.lineTo(x, y0 + Math.sin(x / ppu * .8 + k) * ppu * .25); g.stroke(); } for (let n = 0; n < 2600; n++) { g.fillStyle = `rgba(${r() < .5 ? '60,20,8' : '255,226,196'},${.05 + r() * .1})`; g.fillRect(px(-4) + r() * 8 * ppu, px(-4) + r() * 8 * ppu, 1 + r() * 2.5, 1 + r() * 2.5); } g.restore(); }
+      if (L.silver) { g.save(); g.beginPath(); g.rect(px(-4), px(-4), 8 * ppu, 8 * ppu); g.clip(); for (let n = 0; n < 500; n++) { g.strokeStyle = `rgba(${r() < .5 ? '0,0,0' : '160,165,175'},${.04 + r() * .05})`; g.lineWidth = .6 + r(); const y = px(-4) + r() * 8 * ppu; g.beginPath(); g.moveTo(px(-4), y); g.lineTo(px(4), y + (r() - .5) * 3); g.stroke(); } g.restore(); }
       if (L.stone) for (let n = 0; n < 900; n++) { g.fillStyle = `rgba(${r() < .5 ? '70,24,10' : '255,214,186'},${.05 + r() * .07})`; g.fillRect(px(-4) + r() * 8 * ppu, px(-4) + r() * 8 * ppu, 1 + r() * 3, 1 + r() * 3); }
       if (look === 'bidri') { g.save(); g.globalAlpha = .07; for (let n = 0; n < 600; n++) { g.fillStyle = r() < .5 ? '#000' : '#888'; g.fillRect(px(-4) + r() * 8 * ppu, px(-4) + r() * 8 * ppu, 2, 2); } g.restore(); }
       // the ashtapada's marked squares: a cross in a circle (the four corners and the four in the middle)
@@ -103,10 +106,17 @@
     });
   }
   // the inlay's relief (lines and the band sunk a little)
-  function bumpTex() {
-    const ppu = SZ(LO() ? 40 : 64), Wd = Math.round(HALF * 2 * ppu), C = Wd / 2, px = v => C + v * ppu;
-    return X.canvasTex('chBump-' + ppu, Wd, Wd, (g) => {
-      g.fillStyle = '#909090'; g.fillRect(0, 0, Wd, Wd); g.strokeStyle = '#5a5a5a';
+  // (2026-12-04 review: cloth, sandstone and bidri read flat, like vector art) each look adds its own fine relief over the whole top:
+  // the cloth a woven grid of threads, the sandstone grains and bedding, the bidri the brushing of the metal
+  function bumpTex(look) {
+    const L = LOOK[look] || {}, ppu = SZ(LO() ? 40 : (L.cloth || L.stone || L.silver ? 96 : 64)), Wd = Math.round(HALF * 2 * ppu), C = Wd / 2, px = v => C + v * ppu;
+    return X.canvasTex('chBump-' + (L.cloth ? 'cloth' : L.stone ? 'stone' : L.silver ? 'bidri' : 'plain') + '-' + ppu, Wd, Wd, (g) => {
+      g.fillStyle = '#909090'; g.fillRect(0, 0, Wd, Wd);
+      const r = rnd(look.length * 31 + 3);
+      if (L.cloth) { const t = Math.max(2, Math.round(ppu / 32)); for (let y = 0; y < Wd; y += t) for (let x = 0; x < Wd; x += t * 2) { const o = (Math.floor(y / t) & 1) * t; g.fillStyle = '#a8a8a8'; g.fillRect(x + o, y, t, t - .5); g.fillStyle = '#7c7c7c'; g.fillRect(x + o + t, y, t, t - .5); } }
+      if (L.stone) { for (let n = 0; n < Wd * 12; n++) { const v = 100 + r() * 70 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(r() * Wd, r() * Wd, 1 + r() * 2.5, 1 + r() * 2.5); } g.globalAlpha = .25; for (let k = 0; k < 18; k++) { g.strokeStyle = r() < .5 ? '#6a6a6a' : '#b0b0b0'; g.lineWidth = 2 + r() * 6; g.beginPath(); const y0 = r() * Wd; for (let x = 0; x <= Wd; x += 20) g.lineTo(x, y0 + Math.sin(x / Wd * 7 + k) * 10); g.stroke(); } g.globalAlpha = 1; }
+      if (L.silver) { for (let n = 0; n < Wd * 1.2; n++) { const v = 128 + (r() - .5) * 60 | 0; g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = .6 + r(); const y = r() * Wd; g.beginPath(); g.moveTo(0, y); g.lineTo(Wd, y + (r() - .5) * 2); g.stroke(); } }
+      g.strokeStyle = '#5a5a5a';
       for (let k = -4; k <= 4; k++) { g.lineWidth = ppu * (Math.abs(k) === 4 ? .06 : .034); g.beginPath(); g.moveTo(px(-4), px(k)); g.lineTo(px(4), px(k)); g.moveTo(px(k), px(-4)); g.lineTo(px(k), px(4)); g.stroke(); }
       g.lineWidth = ppu * .05; g.strokeRect(px(-4.95), px(-4.95), 9.9 * ppu, 9.9 * ppu); g.strokeRect(px(-4.35), px(-4.35), 8.7 * ppu, 8.7 * ppu);
     });
@@ -123,7 +133,8 @@
     if (L.stone || look === 'marble') sideM.map = topTex(look);
     const slab = new TT.Mesh(slabG, sideM); slab.castShadow = true; slab.receiveShadow = true; g.add(slab);
     const topG = new TT.PlaneGeometry(H * 2 - .02, H * 2 - .02); topG.rotateX(-Math.PI / 2);
-    const topM = phys({ map: topTex(look), roughness: L.rough, clearcoat: L.cc, clearcoatRoughness: L.ccr, bumpMap: bumpTex(), bumpScale: L.cloth ? .01 : .02, envMapIntensity: 1, metalness: L.silver ? .25 : 0 });
+    const topM = phys({ map: topTex(look), roughness: L.rough, clearcoat: L.cc, clearcoatRoughness: L.ccr, bumpMap: bumpTex(look), bumpScale: L.cloth ? .035 : L.stone ? .03 : L.silver ? .012 : .02, envMapIntensity: 1, metalness: L.silver ? .25 : 0 });
+    if (L.silver && !X.lite && 'anisotropy' in topM) { try { topM.anisotropy = .75; topM.roughness = .38; } catch (e) {} }   // (bidri: brushed metal)
     if (L.cloth && !X.lite && 'sheen' in topM) { try { topM.sheen = .8; if (topM.sheenColor) topM.sheenColor.set(0xffc08a); topM.sheenRoughness = .5; } catch (e) {} }
     const top = new TT.Mesh(topG, topM); top.position.y = TH + .003; top.receiveShadow = true; g.add(top);
     // the rim: a half-round moulding (brass, gold, silver; sandstone a stone lip; cloth a gold braid)
@@ -153,7 +164,7 @@
   // the gem stones: onyx, jade, citrine, carnelian (veins, a soft glow)
   function gemTex(k) {
     return X.canvasTex('chGem' + k, SZ(256), SZ(256), (g, W, Hh) => {
-      Hh = Hh || W; const r = rnd(k * 41 + 7), base = ['#141214', '#2f8a58', '#e8a82a', '#b8341c'][k], vein = ['#4a4448', '#9be0b8', '#fff0b0', '#ff9a6a'][k];
+      Hh = Hh || W; const r = rnd(k * 41 + 7), base = ['#2a2628', '#57c084', '#ffd25a', '#e2583a'][k], vein = ['#4a4448', '#9be0b8', '#fff0b0', '#ff9a6a'][k];
       g.fillStyle = base; g.fillRect(0, 0, W, Hh);
       for (let n = 0; n < 26; n++) { g.strokeStyle = vein; g.globalAlpha = .08 + r() * .18; g.lineWidth = 1 + r() * 4; g.beginPath(); let x = r() * W, y = 0; g.moveTo(x, y); while (y < Hh) { x += (r() - .5) * 18; y += 10; g.lineTo(x, y); } g.stroke(); }
       g.globalAlpha = 1;
@@ -178,7 +189,9 @@
       }
       if (set === 'bone') { const c = new TT.Color(0xefe4cc).lerp(new TT.Color(STAIN[k]), k === 0 ? .92 : .72); const m = phys({ color: c.getHex(), roughness: .38, clearcoat: .5, clearcoatRoughness: .25, envMapIntensity: .9 }); if (!X.lite && 'sheen' in m) { try { m.sheen = .4; } catch (e) {} } return { body: m, trim: phys({ color: 0xf1e7d0, roughness: .4, clearcoat: .4 }), accent: m }; }
       if (set === 'brass') { const brass = phys({ color: 0xc9a04a, roughness: .26, metalness: 1, envMapIntensity: 1.5 }); const en = phys({ color: k === 0 ? 0x1c1c22 : COL[k], roughness: .15, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1 }); return { body: brass, trim: brass, accent: en }; }
-      if (set === 'gem') { const m = phys({ map: gemTex(k), color: 0xffffff, roughness: .08, clearcoat: 1, clearcoatRoughness: .02, envMapIntensity: 1.6 }); return { body: m, trim: phys({ color: 0xe0b84e, roughness: .25, metalness: 1, envMapIntensity: 1.5 }), accent: m }; }
+      if (set === 'gem') {   // (2026-12-04 review: read like the lac set) cut stone that light passes into: transmission, a refractive index, the army's colour deepening with thickness
+        const m = phys({ map: gemTex(k), color: 0xffffff, roughness: .02, metalness: 0, transmission: k === 0 ? .35 : .8, thickness: 1.1, ior: 1.6, clearcoat: 1, clearcoatRoughness: 0, envMapIntensity: 2.4, specularIntensity: 1, iridescence: .35, iridescenceIOR: 1.4, emissive: [0x1a1418, 0x0a3a1c, 0x4a3000, 0x3a0a04][k], emissiveIntensity: .5 });
+        if (m.attenuationColor) { m.attenuationColor.set([0x403a38, 0x1f8a4c, 0xe8a816, 0xb3261a][k]); m.attenuationDistance = .32; } return { body: m, trim: phys({ color: 0xe0b84e, roughness: .25, metalness: 1, envMapIntensity: 1.5 }), accent: m }; }
       if (set === 'meena') { const gold = phys({ color: 0xe6be5a, roughness: .2, metalness: 1, envMapIntensity: 1.6 }); const en = phys({ map: meenaTex(k), color: 0xffffff, roughness: .12, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1 }); return { body: en, trim: gold, accent: en }; }
       // silver
       const ag = phys({ color: 0xdfe2e8, roughness: .16, metalness: 1, envMapIntensity: 1.7 }); const gm = phys({ color: k === 0 ? 0x101014 : COL[k], roughness: .05, metalness: .1, clearcoat: 1, clearcoatRoughness: 0, envMapIntensity: 2.2 });
@@ -241,20 +254,20 @@
       add(lathe('chBoBase', FOOT.concat([[.2, .11], [0, .11]])), bodyM);
       const n0 = g.children.length;
       const hull = geo('chHull', () => { const sg = new TT.SphereGeometry(1, LO() ? 14 : 20, LO() ? 6 : 9, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); const p = sg.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i), y = p.getY(i); p.setY(i, y + Math.pow(Math.abs(z), 3) * .55); } sg.computeVertexNormals(); return sg; });
-      const hullM = mat('chHullM' + set + k, () => { const m = (set === 'lac' ? M.accent : bodyM).clone(); m.side = TT.DoubleSide; return m; }); const hm = add(hull, hullM, 0, .3, 0); hm.scale.set(.2, .18, .38);
+      const hullM = mat('chHullM' + set + k, () => { const m = (set === 'lac' ? M.accent : bodyM).clone(); m.side = TT.DoubleSide; return m; }); const hm = add(hull, hullM, 0, .28, 0); hm.scale.set(.165, .13, .47);   // (2026-12-04 review: long and low, so it reads as a boat)
       // the deck: a flat lid
-      const deck = add(geo('chDeck', () => { const c = new TT.CircleGeometry(1, LO() ? 14 : 20); c.rotateX(-Math.PI / 2); return c; }), set === 'lac' ? M.body : trimM, 0, .302, 0); deck.scale.set(.198, 1, .375);
+      const deck = add(geo('chDeck', () => { const c = new TT.CircleGeometry(1, LO() ? 14 : 20); c.rotateX(-Math.PI / 2); return c; }), set === 'lac' ? M.body : trimM, 0, .282, 0); deck.scale.set(.163, 1, .465);
       // the peacock prows: a neck curving up, a head with a crest, at both ends (mirrored)
       for (const s of [-1, 1]) {
-        const c = new TT.CatmullRomCurve3([new TT.Vector3(0, .3, s * .33), new TT.Vector3(0, .4, s * .42), new TT.Vector3(0, .54, s * .41), new TT.Vector3(0, .58, s * .35)]);
-        const nk = new TT.Mesh(geo('chProw' + s, () => { const tg = new TT.TubeGeometry(c, LO() ? 7 : 10, .035, LO() ? 5 : 7, false); const p = tg.attributes.position; for (let i = 0; i < p.count; i++) { const tt = Math.min(1, Math.max(0, (p.getY(i) - .3) / .28)); p.setX(i, p.getX(i) * (1.3 - tt * .5)); } tg.computeVertexNormals(); return tg; }), trimM); nk.castShadow = true; g.add(nk);
-        const hd = add(geo('chSphS', () => new TT.SphereGeometry(1, 8, 6)), trimM, 0, .595, s * .33); hd.scale.set(.036, .034, .05);
-        for (let f = -1; f <= 1; f += 2) { const cr = add(geo('chCrest', () => new TT.CylinderGeometry(.004, .004, .06, 4)), trimM, f * .012, .64, s * .33); cr.rotation.z = f * .3; add(geo('chCrestB', () => new TT.SphereGeometry(.011, 6, 4)), set === 'lac' || metalBody ? acc : M.accent, f * .021, .67, s * .33); }
+        const c = new TT.CatmullRomCurve3([new TT.Vector3(0, .28, s * .42), new TT.Vector3(0, .42, s * .53), new TT.Vector3(0, .62, s * .52), new TT.Vector3(0, .68, s * .45)]);
+        const nk = new TT.Mesh(geo('chProw' + s, () => { const tg = new TT.TubeGeometry(c, LO() ? 7 : 10, .035, LO() ? 5 : 7, false); const p = tg.attributes.position; for (let i = 0; i < p.count; i++) { const tt = Math.min(1, Math.max(0, (p.getY(i) - .28) / .4)); p.setX(i, p.getX(i) * (1.3 - tt * .5)); } tg.computeVertexNormals(); return tg; }), trimM); nk.castShadow = true; g.add(nk);
+        const hd = add(geo('chSphS', () => new TT.SphereGeometry(1, 8, 6)), trimM, 0, .695, s * .43); hd.scale.set(.036, .034, .05);
+        for (let f = -1; f <= 1; f += 2) { const cr = add(geo('chCrest', () => new TT.CylinderGeometry(.004, .004, .06, 4)), trimM, f * .012, .74, s * .43); cr.rotation.z = f * .3; add(geo('chCrestB', () => new TT.SphereGeometry(.011, 6, 4)), set === 'lac' || metalBody ? acc : M.accent, f * .021, .77, s * .43); }
       }
       // the pavilion (a canopy on four posts)
-      for (const [px, pz] of [[-.08, -.09], [.08, -.09], [-.08, .09], [.08, .09]]) add(geo('chPost', () => new TT.CylinderGeometry(.01, .01, .16, 6)), trimM, px, .38, pz);
-      const cano = add(lathe('chCanopy', [[0, .1], [.06, .09], [.11, .05], [.13, .01], [.12, 0], [0, 0]], LO() ? 10 : 18), set === 'lac' ? M.accent : metalBody ? acc : trimM, 0, .46, 0); cano.scale.set(1.15, 1.2, 1.3);
-      add(geo('chCanF', () => new TT.ConeGeometry(.018, .06, 8)), trimM, 0, .6, 0);
+      for (const [px, pz] of [[-.06, -.09], [.06, -.09], [-.06, .09], [.06, .09]]) add(geo('chPost', () => new TT.CylinderGeometry(.01, .01, .13, 6)), trimM, px, .345, pz);
+      const cano = add(lathe('chCanopy', [[0, .1], [.06, .09], [.11, .05], [.13, .01], [.12, 0], [0, 0]], LO() ? 10 : 18), set === 'lac' ? M.accent : metalBody ? acc : trimM, 0, .41, 0); cano.scale.set(.9, 1, 1.15);
+      add(geo('chCanF', () => new TT.ConeGeometry(.018, .06, 8)), trimM, 0, .53, 0);
       // (2026-12-04) the boat lies across its army's forward direction: seen from its own side it shows its long flank and both
       // peacock prows (bow-on, from the front, it read as a round pot)
       const across = new TT.Group(); across.rotation.y = Math.PI / 2; g.children.slice(n0).forEach(o => across.add(o)); g.add(across);

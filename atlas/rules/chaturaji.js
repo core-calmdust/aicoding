@@ -28,35 +28,35 @@
     { full: 1, last: true },
   ];
   const TXT = {
-    ja: { next: 'つぎへ', back: 'もどる', start: '対局してみる', again: 'もういちど', tap: '光っているところをタップ', own: '光っている赤い駒をタップしてね', nope: 'そこへは行けないわ〜', want: 'お題の手をさがしてね', s: [
-      { say: 'ケーン！ わたくし<b>マユラン</b>、インドの孔雀よ。今日は千年前の4人のチェス<b>チャトラジ</b>を教えるわ。羽根を広げて聞いてちょうだい。' },
-      { say: 'あなたは手前の<b>赤</b>。向かいの<b>緑</b>が味方で、左右の<b>黒</b>と<b>黄</b>が相手よ。<b>味方の王</b>（パラソルの駒）をタップしてみて。', done: 'そう、緑の王が相棒。2人で相手の王を追いつめるの。わたくしの羽根みたいに息ぴったりでね。' },
-      { say: '動かす駒は<b>サイコロ</b>が決めるの。2＝舟、3＝馬、4＝象、5＝王か歩兵。今は<b>3と4</b>。光っている<b>馬か象</b>を動かしてみて。', done: 'お上手！ 目1つで1回。光らない駒は、今は動けないのよ。' },
-      { say: '<b>王</b>は縦・横・斜めに<b>1マス</b>。チェックなんてないから、王も取ったり取られたりするの。王で<b>黒の歩兵</b>を取ってみて。', done: 'パクッ！ 歩兵は1点。点数は勝負の決め手にもなるわ。' },
-      { say: '<b>象</b>は縦か横にどこまでも走る力持ち。遠くの<b>黄の馬</b>を取ってみて。途中に駒があったら止まるから気をつけて。', done: 'ドドーン！ 象はいちばん強い駒よ。わたくしの次にね。' },
-      { say: '<b>馬</b>は2マス進んで1マス横へ<b>跳ぶ</b>の。前の歩兵の壁なんて関係なし。<b>黄の象</b>を取ってみて。', done: 'ぴょーん！ 囲まれても跳んで出られるのが馬のいいところ。' },
-      { say: '<b>舟</b>は斜めに<b>ちょうど2マス</b>跳ぶわ。間の駒は跳び越えてOK。<b>黒の馬</b>を取ってみて。', done: 'すいっ。舟の先には孔雀の頭がついているの。そう、わたくしの親せき。' },
-      { say: '<b>歩兵</b>は前へ1マス。でも取るのは<b>斜め前</b>だけよ。<b>黄の舟</b>を取ってみて。', done: 'お見事！ 歩兵が向こうの端に着くと、別の駒に生まれかわることもあるわ。' },
-      { say: '相手の<b>王を取る</b>と、その軍はもう動けないの。相手の王を<b>2つとも</b>取れば勝ち！ 4と2が出たわ。<b>黒の王</b>を取ってみて。', done: '黒はもう動けないわ。あとは黄の王だけ！ 勝利の羽根はもうすぐよ。' },
-      { say: 'とっておきの<b>舟の勝利</b>。4つの舟で<b>2×2の四角</b>を作ると、中の相手の舟がまとめて沈むの。光る四角を完成させて！', done: 'ヴリハンナウカ！ 黒と黄の舟が一度に沈んだわ。なんて華やか！' },
-      { say: '味方の王が取られたら、あなたの王を<b>味方の玉座</b>（王の最初のマス）へ。すると味方の軍も動かせるの。光る玉座へ王を進めて！', done: '即位おめでとう！ これで緑の軍もあなたの指揮よ。' },
-      { say: 'これで遊べるわ！ サイコロの目をよく見て、王を守り、相手の王を狙ってね。さあ、羽根を広げて出陣よ！' },
+    ja: { next: 'つぎへ', back: 'もどる', start: '対局してみる', again: 'もういちど', tap: '光っているところをタップ', own: '光っている赤い駒をタップしてね', nope: 'あれれ？ そこには行けないみたい…', want: 'お題の手をさがしてね', s: [
+      { say: 'ケーン！ あ、ちがった、こんにちは！ インドの孔雀の<b>マユラン</b>です。千年前の4人のチェス<b>チャトラジ</b>を教えるね。えーっと、メモはどこだっけ… あった、羽根の間に！' },
+      { say: 'きみは手前の<b>赤</b>。向かいの<b>緑</b>が味方で、左右の<b>黒</b>と<b>黄</b>が相手だよ。<b>味方の王</b>（日がさの駒）をタップしてみて。', done: 'そうそう、緑の王が相棒！ 2人で相手の王を追いかけるの。わたしも昔は… 何の話だっけ？' },
+      { say: '動かす駒は<b>サイコロ</b>が決めるよ。2＝舟、3＝馬、4＝象、5＝王か歩兵。今は<b>3と4</b>。光っている<b>馬か象</b>を動かしてみて。', done: 'じょうず！ 目1つで1回。光らない駒は、今はお昼寝中ってこと。' },
+      { say: '<b>王</b>は縦・横・斜めに<b>1マス</b>。チェックはないから、王もふつうに取られちゃう。王で<b>黒の歩兵</b>を取ってみて。', done: 'パクッ！ 歩兵は1点。点数で勝負が決まることもあるんだよ。…たぶん。いや、ほんとに。' },
+      { say: '<b>象</b>は縦か横にどこまでも走るよ。遠くの<b>黄の馬</b>を取ってみて。途中に駒があったら止まるからね。', done: 'ドドーン！ 象はいちばん強い駒。わたしも一度乗ろうとして、落っこちたっけ。' },
+      { say: '<b>馬</b>は2マス進んで1マス横へ<b>跳ぶ</b>の。前の壁なんて関係なし。<b>黄の象</b>を取ってみて。', done: 'ぴょーん！ 囲まれても跳んで出られるのが馬のいいところ。わたしは跳ぶと羽根が抜けるけど。' },
+      { say: '<b>舟</b>は斜めに<b>ちょうど2マス</b>跳ぶよ。間の駒は跳び越えてOK。<b>黒の馬</b>を取ってみて。', done: 'すいっ。舟の先に孔雀の頭がついてるでしょ？ あれ、わたしの親せき…かもしれない。' },
+      { say: '<b>歩兵</b>は前へ1マス。でも取るのは<b>斜め前</b>だけ。<b>黄の舟</b>を取ってみて。', done: 'おみごと！ 歩兵が向こうの端に着くと、別の駒に変身することもあるよ。' },
+      { say: '相手の<b>王を取る</b>と、その軍はもう動けないの。相手の王を<b>2つとも</b>取れば勝ち！ 4と2が出たよ。<b>黒の王</b>を取ってみて。', done: '黒はもう動けない！ あとは黄の王だけ。…あれ、わたし今どっちの味方だっけ？ 赤だった！' },
+      { say: 'とっておきの<b>舟の勝利</b>。4つの舟で<b>2×2の四角</b>を作ると、中の相手の舟がまとめて沈むよ。光る四角を完成させて！', done: 'ヴリハンナウカ！ 黒と黄の舟が一度に沈んだ。舌をかみそうな名前だけど、すごいでしょ？' },
+      { say: '味方の王が取られたら、きみの王を<b>味方の玉座</b>（王の最初のマス）へ。すると味方の軍も動かせるよ。光る玉座へ王を進めて！', done: '即位おめでとう！ これで緑の軍もきみの指揮。わたしにも王冠… あ、とさかがあったね。' },
+      { say: 'これで遊べるよ！ サイコロの目をよく見て、王を守って、相手の王をねらってね。じゃあ出発！ …えっと、出口はどっちだっけ？' },
     ] },
-    en: { next: 'Next', back: 'Back', start: 'Play a game', again: 'Again', tap: 'Tap what is glowing', own: 'Tap a glowing red piece', nope: 'Can’t go there, darling~', want: 'Find the move I asked for', s: [
-      { say: 'Kee-aw! I’m <b>Mayuran</b>, a peacock from India. Today I’ll teach you <b>Chaturaji</b>, a thousand-year-old chess for four. Spread your feathers and listen!' },
-      { say: 'You are <b>red</b>, in front of you. <b>Green</b>, opposite, is your partner; <b>black</b> and <b>yellow</b> at the sides are the enemy. Tap your <b>partner’s king</b> (the one with the parasol).', done: 'Yes, green’s king is your partner. Together you hunt the enemy kings — in step, like my feathers.' },
-      { say: 'The <b>dice</b> pick the piece: 2 = boat, 3 = horse, 4 = elephant, 5 = king or pawn. You threw <b>3 and 4</b>: move a glowing <b>horse or elephant</b>.', done: 'Lovely! One die, one move. Pieces that don’t glow can’t move right now.' },
-      { say: 'The <b>king</b> steps <b>one square</b> any way. No check here: kings take and get taken. Take the <b>black pawn</b> with your king.', done: 'Gulp! A pawn is 1 point — points can decide a game.' },
-      { say: 'The <b>elephant</b> runs straight as far as it likes. Take the far <b>yellow horse</b> — a piece in the way would stop it.', done: 'Boom! The elephant is the strongest piece. After me, of course.' },
+    en: { next: 'Next', back: 'Back', start: 'Play a game', again: 'Again', tap: 'Tap what is glowing', own: 'Tap a glowing red piece', nope: 'Oops? I don’t think it can go there…', want: 'Find the move I asked for', s: [
+      { say: 'Kee-aw! Oh — I mean, hello! I’m <b>Mayuran</b>, a peacock from India. Let me teach you <b>Chaturaji</b>, a thousand-year-old chess for four. Now where did I put my notes… ah, under a feather!' },
+      { say: 'You are <b>red</b>, in front. <b>Green</b>, opposite, is your partner; <b>black</b> and <b>yellow</b> at the sides are the enemy. Tap your <b>partner’s king</b> (the one with the parasol).', done: 'That’s it — green’s king is your buddy. Together you chase the enemy kings. I once chased… hmm, what was I saying?' },
+      { say: 'The <b>dice</b> pick the piece: 2 = boat, 3 = horse, 4 = elephant, 5 = king or pawn. You threw <b>3 and 4</b>: move a glowing <b>horse or elephant</b>.', done: 'Nice! One die, one move. Pieces that don’t glow are just having a nap.' },
+      { say: 'The <b>king</b> steps <b>one square</b> any way. No check here: kings get taken like anyone else. Take the <b>black pawn</b> with your king.', done: 'Gulp! A pawn is 1 point. Points can decide a game. Probably. No — really, they can.' },
+      { say: 'The <b>elephant</b> runs straight as far as it likes. Take the far <b>yellow horse</b> — a piece in the way would stop it.', done: 'Boom! The elephant is the strongest piece. I tried to ride one once and fell off.' },
       { say: 'The <b>horse</b> leaps two squares and one aside, over anything. Take the <b>yellow elephant</b>.', done: 'Boing! Boxed in or not, a horse just hops out.' },
-      { say: 'The <b>boat</b> jumps <b>exactly two squares</b> diagonally, over whatever sits between. Take the <b>black horse</b>.', done: 'Swish. The boat’s prow is a peacock’s head — family of mine, darling.' },
+      { say: 'The <b>boat</b> jumps <b>exactly two squares</b> diagonally, over whatever sits between. Take the <b>black horse</b>.', done: 'Swish. The boat’s prow is a peacock’s head — a relative of mine… maybe.' },
       { say: 'The <b>pawn</b> steps one square forward but takes only <b>diagonally forward</b>. Take the <b>yellow boat</b>.', done: 'Splendid! A pawn reaching the far edge may even become another piece.' },
       { say: 'Take an enemy <b>king</b> and that army stops moving. Take <b>both</b> enemy kings to win! You threw 4 and 2: take the <b>black king</b>.', done: 'Black is frozen. Only yellow’s king is left — victory feathers ahead!' },
       { say: 'My favourite: the <b>boat triumph</b>. Four boats in a <b>2×2 square</b> sink the enemy boats in it at once. Close the glowing square!', done: 'Vrihannauka! Black’s and yellow’s boats sink together. How glamorous!' },
       { say: 'If your partner’s king falls, step your king onto your <b>partner’s throne</b> (its king’s first square) and lead that army too. Go to the glowing throne!', done: 'Long live the king! Green’s army is yours to lead now.' },
       { say: 'You’re ready! Watch the dice, guard your king and go for theirs. Feathers out — to battle!' },
     ] },
-    zh: { next: '下一步', back: '返回', start: '开始对局', again: '再来一次', tap: '点击发光的地方', own: '点击发光的红子吧', nope: '那里去不了哦～', want: '找找题目要的那一步', s: [
+    zh: { next: '下一步', back: '返回', start: '开始对局', again: '再来一次', tap: '点击发光的地方', own: '点击发光的红子吧', nope: '咦？好像走不到那里…', want: '找找题目要的那一步', s: [
       { say: '咯咯！我是<b>孔雀兰兰</b>，来自印度的孔雀。今天教你千年前的四人象棋<b>恰图拉吉</b>。展开羽毛好好听吧。' },
       { say: '你是近端的<b>红方</b>。对面的<b>绿方</b>是盟友，左右的<b>黑方</b>和<b>黄方</b>是对手。点一下<b>盟友的王</b>（带华盖的棋子）。', done: '对，绿王就是你的搭档。两人一起围猎敌王，像我的羽毛一样整齐。' },
       { say: '走哪种子由<b>骰子</b>决定：2＝舟，3＝马，4＝象，5＝王或兵。现在是<b>3和4</b>，走一个发光的<b>马或象</b>。', done: '真棒！一个点数走一步。不发光的子现在不能动。' },
@@ -70,7 +70,7 @@
       { say: '盟友的王被吃时，把你的王走到<b>盟友的王座</b>（王的初始格），就能指挥盟友的军队。走向发光的王座！', done: '登基恭喜！绿军也归你指挥了。' },
       { say: '可以开玩了！看好骰子，护住自己的王，瞄准对方的王。展开羽毛，出征吧！' },
     ] },
-    'zh-TW': { next: '下一步', back: '返回', start: '開始對局', again: '再來一次', tap: '點擊發光的地方', own: '點擊發光的紅子吧', nope: '那裡去不了喔～', want: '找找題目要的那一步', s: [
+    'zh-TW': { next: '下一步', back: '返回', start: '開始對局', again: '再來一次', tap: '點擊發光的地方', own: '點擊發光的紅子吧', nope: '咦？好像走不到那裡…', want: '找找題目要的那一步', s: [
       { say: '咯咯！我是<b>孔雀蘭蘭</b>，來自印度的孔雀。今天教你千年前的四人象棋<b>恰圖拉吉</b>。展開羽毛好好聽吧。' },
       { say: '你是近端的<b>紅方</b>。對面的<b>綠方</b>是盟友，左右的<b>黑方</b>和<b>黃方</b>是對手。點一下<b>盟友的王</b>（帶華蓋的棋子）。', done: '對，綠王就是你的搭檔。兩人一起圍獵敵王，像我的羽毛一樣整齊。' },
       { say: '走哪種子由<b>骰子</b>決定：2＝舟，3＝馬，4＝象，5＝王或兵。現在是<b>3和4</b>，走一個發光的<b>馬或象</b>。', done: '真棒！一個點數走一步。不發光的子現在不能動。' },
@@ -84,7 +84,7 @@
       { say: '盟友的王被吃時，把你的王走到<b>盟友的王座</b>（王的初始格），就能指揮盟友的軍隊。走向發光的王座！', done: '登基恭喜！綠軍也歸你指揮了。' },
       { say: '可以開玩了！看好骰子，護住自己的王，瞄準對方的王。展開羽毛，出征吧！' },
     ] },
-    ko: { next: '다음', back: '뒤로', start: '대국해 보기', again: '다시', tap: '빛나는 곳을 탭', own: '빛나는 빨간 말을 탭해 줘', nope: '거긴 못 가요~', want: '말한 수를 찾아봐요', s: [
+    ko: { next: '다음', back: '뒤로', start: '대국해 보기', again: '다시', tap: '빛나는 곳을 탭', own: '빛나는 빨간 말을 탭해 줘', nope: '어라? 거긴 못 가는 것 같아…', want: '말한 수를 찾아봐요', s: [
       { say: '께엥! 저는 <b>마유란</b>, 인도의 공작이에요. 오늘은 천 년 전 4인 장기 <b>차투라지</b>를 알려 줄게요. 깃털을 펴고 들어 봐요.' },
       { say: '당신은 앞쪽의 <b>빨강</b>. 맞은편 <b>초록</b>이 아군, 좌우의 <b>검정</b>과 <b>노랑</b>이 상대예요. <b>아군의 왕</b>(양산 달린 말)을 탭해 봐요.', done: '맞아요, 초록 왕이 짝꿍. 둘이서 상대 왕을 몰아요. 제 깃털처럼 손발을 맞춰서.' },
       { say: '움직일 말은 <b>주사위</b>가 정해요. 2=배, 3=말, 4=코끼리, 5=왕이나 병. 지금은 <b>3과 4</b>. 빛나는 <b>말이나 코끼리</b>를 움직여 봐요.', done: '잘했어요! 눈 하나에 한 번. 빛나지 않는 말은 지금 못 움직여요.' },
@@ -98,7 +98,7 @@
       { say: '아군 왕이 잡혔다면, 내 왕을 <b>아군의 옥좌</b>(왕의 첫 칸)로. 그러면 아군 군도 움직일 수 있어요. 빛나는 옥좌로 가요!', done: '즉위 축하해요! 이제 초록 군도 당신의 지휘예요.' },
       { say: '이제 놀 수 있어요! 주사위를 잘 보고, 왕을 지키고, 상대 왕을 노려요. 깃털을 펴고 출전!' },
     ] },
-    es: { next: 'Siguiente', back: 'Atrás', start: 'Jugar', again: 'Otra vez', tap: 'Toca lo que brilla', own: 'Toca una pieza roja que brille', nope: 'Ahí no se puede, querido~', want: 'Busca la jugada que te pedí', s: [
+    es: { next: 'Siguiente', back: 'Atrás', start: 'Jugar', again: 'Otra vez', tap: 'Toca lo que brilla', own: 'Toca una pieza roja que brille', nope: '¿Eh? Creo que ahí no se puede…', want: 'Busca la jugada que te pedí', s: [
       { say: '¡Kiii-ao! Soy <b>Mayuran</b>, un pavo real de la India. Hoy te enseño el <b>chaturaji</b>, un ajedrez de cuatro de hace mil años. ¡Despliega las plumas y escucha!' },
       { say: 'Eres el <b>rojo</b>, delante de ti. El <b>verde</b>, enfrente, es tu pareja; <b>negro</b> y <b>amarillo</b> a los lados son rivales. Toca el <b>rey de tu pareja</b> (el de la sombrilla).', done: 'Sí, el rey verde es tu compañero. Juntos cazáis reyes, al compás, como mis plumas.' },
       { say: 'Los <b>dados</b> eligen la pieza: 2 = barco, 3 = caballo, 4 = elefante, 5 = rey o peón. Sacaste <b>3 y 4</b>: mueve un <b>caballo o elefante</b> que brille.', done: '¡Precioso! Un dado, una jugada. Lo que no brilla no puede moverse ahora.' },
@@ -112,7 +112,7 @@
       { say: 'Si cae el rey de tu pareja, lleva tu rey a su <b>trono</b> (la primera casilla de su rey) y guía también ese ejército. ¡Al trono que brilla!', done: '¡Viva el rey! Ahora también guías al ejército verde.' },
       { say: '¡Listo para jugar! Mira los dados, protege tu rey y ve por los suyos. ¡Plumas al viento, a la batalla!' },
     ] },
-    fr: { next: 'Suivant', back: 'Retour', start: 'Jouer', again: 'Encore', tap: 'Touche ce qui brille', own: 'Touche une pièce rouge qui brille', nope: 'Pas par là, mon cher~', want: 'Trouve le coup demandé', s: [
+    fr: { next: 'Suivant', back: 'Retour', start: 'Jouer', again: 'Encore', tap: 'Touche ce qui brille', own: 'Touche une pièce rouge qui brille', nope: 'Euh ? Je crois que ça ne va pas là…', want: 'Trouve le coup demandé', s: [
       { say: 'Kiii-ao ! Je suis <b>Mayuran</b>, un paon d’Inde. Aujourd’hui, le <b>chaturaji</b>, des échecs à quatre vieux de mille ans. Déploie tes plumes et écoute !' },
       { say: 'Tu es <b>rouge</b>, devant toi. Le <b>vert</b>, en face, est ton allié ; <b>noir</b> et <b>jaune</b> sur les côtés sont adverses. Touche le <b>roi allié</b> (celui au parasol).', done: 'Oui, le roi vert est ton partenaire. Ensemble, vous chassez les rois — en rythme, comme mes plumes.' },
       { say: 'Les <b>dés</b> choisissent la pièce : 2 = bateau, 3 = cheval, 4 = éléphant, 5 = roi ou pion. Tu as fait <b>3 et 4</b> : joue un <b>cheval ou un éléphant</b> qui brille.', done: 'Ravissant ! Un dé, un coup. Ce qui ne brille pas ne peut pas bouger maintenant.' },
@@ -126,7 +126,7 @@
       { say: 'Si le roi allié tombe, pose ton roi sur son <b>trône</b> (la première case de son roi) et mène aussi cette armée. Vers le trône qui brille !', done: 'Vive le roi ! Tu mènes maintenant l’armée verte.' },
       { say: 'Tu es prêt ! Surveille les dés, protège ton roi et vise les leurs. Plumes au vent, à la bataille !' },
     ] },
-    pt: { next: 'Próximo', back: 'Voltar', start: 'Jogar', again: 'De novo', tap: 'Toque no que brilha', own: 'Toque numa peça vermelha que brilha', nope: 'Aí não dá, querido~', want: 'Ache o lance que pedi', s: [
+    pt: { next: 'Próximo', back: 'Voltar', start: 'Jogar', again: 'De novo', tap: 'Toque no que brilha', own: 'Toque numa peça vermelha que brilha', nope: 'Ué? Acho que aí não dá…', want: 'Ache o lance que pedi', s: [
       { say: 'Kiii-ao! Sou <b>Mayuran</b>, um pavão da Índia. Hoje ensino o <b>chaturaji</b>, um xadrez para quatro de mil anos atrás. Abra as penas e escute!' },
       { say: 'Você é o <b>vermelho</b>, à sua frente. O <b>verde</b>, do outro lado, é parceiro; <b>preto</b> e <b>amarelo</b> nos lados são rivais. Toque no <b>rei parceiro</b> (o do guarda-sol).', done: 'Isso, o rei verde é seu parceiro. Juntos vocês caçam reis — no compasso, como minhas penas.' },
       { say: 'Os <b>dados</b> escolhem a peça: 2 = barco, 3 = cavalo, 4 = elefante, 5 = rei ou peão. Saiu <b>3 e 4</b>: mova um <b>cavalo ou elefante</b> que brilha.', done: 'Lindo! Um dado, um lance. O que não brilha não se move agora.' },
@@ -140,7 +140,7 @@
       { say: 'Se o rei parceiro cair, leve seu rei ao <b>trono</b> dele (a primeira casa do rei) e comande também esse exército. Ao trono que brilha!', done: 'Viva o rei! Agora o exército verde é seu.' },
       { say: 'Pronto para jogar! Olhe os dados, proteja seu rei e mire nos deles. Penas abertas, à batalha!' },
     ] },
-    de: { next: 'Weiter', back: 'Zurück', start: 'Spielen', again: 'Nochmal', tap: 'Tippe, was leuchtet', own: 'Tippe eine leuchtende rote Figur', nope: 'Da geht’s nicht hin, Schätzchen~', want: 'Such den gewünschten Zug', s: [
+    de: { next: 'Weiter', back: 'Zurück', start: 'Spielen', again: 'Nochmal', tap: 'Tippe, was leuchtet', own: 'Tippe eine leuchtende rote Figur', nope: 'Huch? Da kommt es wohl nicht hin…', want: 'Such den gewünschten Zug', s: [
       { say: 'Kiii-ao! Ich bin <b>Mayuran</b>, ein Pfau aus Indien. Heute zeige ich dir <b>Chaturaji</b>, ein tausend Jahre altes Schach zu viert. Fächer auf und hör zu!' },
       { say: 'Du bist <b>Rot</b>, vor dir. <b>Grün</b> gegenüber ist dein Partner, <b>Schwarz</b> und <b>Gelb</b> an den Seiten sind Gegner. Tippe den <b>König deines Partners</b> (mit dem Schirm).', done: 'Genau, Grüns König ist dein Partner. Gemeinsam jagt ihr Könige – im Takt wie meine Federn.' },
       { say: 'Die <b>Würfel</b> wählen die Figur: 2 = Boot, 3 = Pferd, 4 = Elefant, 5 = König oder Bauer. Du hast <b>3 und 4</b>: zieh ein leuchtendes <b>Pferd oder einen Elefanten</b>.', done: 'Herrlich! Ein Würfel, ein Zug. Was nicht leuchtet, darf gerade nicht ziehen.' },
@@ -154,7 +154,7 @@
       { say: 'Fällt der Partnerkönig, stell deinen König auf seinen <b>Thron</b> (das erste Feld seines Königs) und führe auch dieses Heer. Zum leuchtenden Thron!', done: 'Es lebe der König! Grüns Heer führst jetzt du.' },
       { say: 'Du bist bereit! Achte auf die Würfel, schütze deinen König und jag ihre. Federn auf – in die Schlacht!' },
     ] },
-    ru: { next: 'Дальше', back: 'Назад', start: 'Играть', again: 'Ещё раз', tap: 'Нажмите на светящееся', own: 'Нажмите светящуюся красную фигуру', nope: 'Туда нельзя, дорогуша~', want: 'Найдите нужный ход', s: [
+    ru: { next: 'Дальше', back: 'Назад', start: 'Играть', again: 'Ещё раз', tap: 'Нажмите на светящееся', own: 'Нажмите светящуюся красную фигуру', nope: 'Ой? Кажется, туда нельзя…', want: 'Найдите нужный ход', s: [
       { say: 'Кии-ау! Я <b>Маюран</b>, павлин из Индии. Сегодня научу вас <b>чатурадже</b> — шахматам на четверых тысячелетней давности. Распустите перья и слушайте!' },
       { say: 'Вы — <b>красные</b>, перед вами. <b>Зелёные</b> напротив — союзник, <b>чёрные</b> и <b>жёлтые</b> по бокам — враги. Нажмите на <b>короля союзника</b> (с зонтиком).', done: 'Да, зелёный король — ваш напарник. Вместе охотьтесь на королей — слаженно, как мои перья.' },
       { say: 'Фигуру выбирают <b>кости</b>: 2 = лодка, 3 = конь, 4 = слон, 5 = король или пешка. Выпало <b>3 и 4</b>: ходите светящимся <b>конём или слоном</b>.', done: 'Прелестно! Одна кость — один ход. Несветящиеся фигуры сейчас не ходят.' },
@@ -168,7 +168,7 @@
       { say: 'Если король союзника пал, поставьте своего короля на его <b>трон</b> (первую клетку его короля) и ведите и эту армию. К светящемуся трону!', done: 'Да здравствует король! Теперь зелёная армия ваша.' },
       { say: 'Вы готовы! Следите за костями, берегите короля и охотьтесь на чужих. Перья врозь — в бой!' },
     ] },
-    tr: { next: 'İleri', back: 'Geri', start: 'Oyna', again: 'Tekrar', tap: 'Parlayana dokun', own: 'Parlayan kırmızı bir taşa dokun', nope: 'Oraya gidilmez canım~', want: 'İstediğim hamleyi bul', s: [
+    tr: { next: 'İleri', back: 'Geri', start: 'Oyna', again: 'Tekrar', tap: 'Parlayana dokun', own: 'Parlayan kırmızı bir taşa dokun', nope: 'Ha? Oraya gidemiyor galiba…', want: 'İstediğim hamleyi bul', s: [
       { say: 'Kii-ao! Ben <b>Mayuran</b>, Hindistan’dan bir tavus kuşu. Bugün sana bin yıllık dört kişilik satranç <b>Çaturaci</b>’yi öğreteceğim. Tüylerini aç ve dinle!' },
       { say: 'Sen öndeki <b>kırmızısın</b>. Karşıdaki <b>yeşil</b> ortağın, yanlardaki <b>siyah</b> ve <b>sarı</b> rakip. <b>Ortağının şahına</b> (şemsiyeli taş) dokun.', done: 'Evet, yeşil şah senin ortağın. Birlikte şah avlarsınız; tüylerim gibi uyum içinde.' },
       { say: 'Taşı <b>zarlar</b> seçer: 2 = kayık, 3 = at, 4 = fil, 5 = şah ya da piyon. <b>3 ve 4</b> geldi: parlayan bir <b>at ya da fil</b> oyna.', done: 'Harika! Bir zar, bir hamle. Parlamayan taşlar şimdi oynayamaz.' },
@@ -182,7 +182,7 @@
       { say: 'Ortağının şahı düşerse, şahını onun <b>tahtına</b> (şahının ilk karesi) götür ve o orduyu da yönet. Parlayan tahta!', done: 'Yaşasın şah! Yeşil ordu artık senin.' },
       { say: 'Hazırsın! Zarlara dikkat et, şahını koru, onlarınkini hedefle. Tüyler açık, savaşa!' },
     ] },
-    id: { next: 'Lanjut', back: 'Kembali', start: 'Main', again: 'Lagi', tap: 'Ketuk yang menyala', own: 'Ketuk bidak merah yang menyala', nope: 'Ke sana tak bisa, Sayang~', want: 'Cari langkah yang kuminta', s: [
+    id: { next: 'Lanjut', back: 'Kembali', start: 'Main', again: 'Lagi', tap: 'Ketuk yang menyala', own: 'Ketuk bidak merah yang menyala', nope: 'Lho? Sepertinya tak bisa ke sana…', want: 'Cari langkah yang kuminta', s: [
       { say: 'Kiii-ao! Aku <b>Mayuran</b>, merak dari India. Hari ini kuajarkan <b>Chaturaji</b>, catur empat orang berusia seribu tahun. Kembangkan bulumu dan dengar!' },
       { say: 'Kamu <b>merah</b>, di depanmu. <b>Hijau</b> di seberang adalah kawan; <b>hitam</b> dan <b>kuning</b> di samping adalah lawan. Ketuk <b>raja kawanmu</b> (yang berpayung).', done: 'Ya, raja hijau rekanmu. Bersama kalian memburu raja, kompak seperti buluku.' },
       { say: '<b>Dadu</b> memilih bidak: 2 = perahu, 3 = kuda, 4 = gajah, 5 = raja atau pion. Keluar <b>3 dan 4</b>: gerakkan <b>kuda atau gajah</b> yang menyala.', done: 'Cantik! Satu dadu, satu langkah. Yang tak menyala belum bisa bergerak.' },
@@ -196,7 +196,7 @@
       { say: 'Bila raja kawan jatuh, bawa rajamu ke <b>takhtanya</b> (petak awal rajanya) dan pimpin juga pasukan itu. Ke takhta yang menyala!', done: 'Hidup raja! Pasukan hijau kini kamu pimpin.' },
       { say: 'Kamu siap! Perhatikan dadu, jaga rajamu, incar raja mereka. Kembangkan bulu, ayo berperang!' },
     ] },
-    hi: { next: 'आगे', back: 'पीछे', start: 'खेलें', again: 'फिर से', tap: 'चमकती जगह टैप करें', own: 'चमकता लाल मोहरा टैप करें', nope: 'वहाँ नहीं जा सकते, प्यारे~', want: 'कही गई चाल ढूँढें', s: [
+    hi: { next: 'आगे', back: 'पीछे', start: 'खेलें', again: 'फिर से', tap: 'चमकती जगह टैप करें', own: 'चमकता लाल मोहरा टैप करें', nope: 'अरे? शायद वहाँ नहीं जा सकते…', want: 'कही गई चाल ढूँढें', s: [
       { say: 'कीं-आओ! मैं <b>मयूरन</b>, भारत का मोर. आज सिखाऊँगी हज़ार साल पुरानी चार खिलाड़ियों वाली शतरंज <b>चतुराजी</b>. पंख फैलाकर सुनो!' },
       { say: 'आप सामने के <b>लाल</b> हैं. सामने का <b>हरा</b> साथी है, बगल के <b>काले</b> और <b>पीले</b> विरोधी. <b>साथी का राजा</b> (छत्र वाला मोहरा) टैप करें.', done: 'हाँ, हरा राजा आपका साथी. मिलकर राजाओं का शिकार करें — मेरे पंखों जैसी तालमेल से.' },
       { say: 'मोहरा <b>पासे</b> चुनते हैं: 2 = नाव, 3 = घोड़ा, 4 = हाथी, 5 = राजा या प्यादा. आए <b>3 और 4</b>: चमकता <b>घोड़ा या हाथी</b> चलें.', done: 'वाह! एक पासा, एक चाल. जो नहीं चमकता, वह अभी नहीं चल सकता.' },
@@ -210,7 +210,7 @@
       { say: 'साथी का राजा गिरे तो अपना राजा उसके <b>सिंहासन</b> (उसके राजा का पहला खाना) पर ले जाएँ और उस सेना की कमान भी लें. चमकते सिंहासन की ओर!', done: 'राजा अमर रहे! अब हरी सेना भी आपकी.' },
       { say: 'आप तैयार हैं! पासों पर नज़र, अपना राजा बचाओ, उनके राजा पकड़ो. पंख फैलाओ — रणभूमि की ओर!' },
     ] },
-    ar: { next: 'التالي', back: 'رجوع', start: 'العب', again: 'مرة أخرى', tap: 'اضغط ما يضيء', own: 'اضغط قطعة حمراء مضيئة', nope: 'لا يمكن الذهاب هناك يا عزيزي~', want: 'ابحث عن النقلة المطلوبة', s: [
+    ar: { next: 'التالي', back: 'رجوع', start: 'العب', again: 'مرة أخرى', tap: 'اضغط ما يضيء', own: 'اضغط قطعة حمراء مضيئة', nope: 'هاه؟ يبدو أنه لا يمكن الذهاب هناك…', want: 'ابحث عن النقلة المطلوبة', s: [
       { say: 'كيي-آو! أنا <b>مايوران</b>، طاووس من الهند. اليوم أعلّمك <b>تشاتوراجي</b>، شطرنج أربعة لاعبين عمره ألف عام. افرد ريشك واستمع!' },
       { say: 'أنت <b>الأحمر</b> أمامك. <b>الأخضر</b> المقابل شريكك، و<b>الأسود</b> و<b>الأصفر</b> على الجانبين خصمان. اضغط <b>ملك شريكك</b> (صاحب المظلة).', done: 'نعم، الملك الأخضر شريكك. معًا تصطادان الملوك بتناغم كريشي.' },
       { say: '<b>النرد</b> يختار القطعة: 2 = قارب، 3 = حصان، 4 = فيل، 5 = ملك أو جندي. رميت <b>3 و4</b>: حرّك <b>حصانًا أو فيلًا</b> مضيئًا.', done: 'رائع! نرد واحد، نقلة واحدة. ما لا يضيء لا يتحرك الآن.' },
