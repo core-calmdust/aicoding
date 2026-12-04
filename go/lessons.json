@@ -3992,266 +3992,266 @@
     {
      "s": {
       "n": 9,
-      "stones": "................................................w.....bbbw.....wwbw.......ww.....",
+      "stones": "........................................................bbbb.....bw.bww...bw.ww..",
       "turn": 1
      },
      "view": [
-      0,
-      3,
-      6,
-      8
-     ],
-     "ok": [
-      "B1"
-     ],
-     "line": [
-      "B1",
-      "A1",
-      "B1"
-     ],
-     "why": {
-      "ja": "<bdi>B1</bdi>に放り込むと、白は<bdi>A1</bdi>で取りますが、白3子はまだダメ1つ。<bdi>B1</bdi>に打ち返して3子を取れます。",
-      "en": "Throw in at <bdi>B1</bdi>. White captures at <bdi>A1</bdi>, but the three white stones still have one liberty, so Black retakes at <bdi>B1</bdi>.",
-      "zh": "在<bdi>B1</bdi>扑入。白在<bdi>A1</bdi>提子，但三颗白子仍只有一口气，黑在<bdi>B1</bdi>反提。",
-      "ko": "<bdi>B1</bdi>에 먹여치기. 백이 <bdi>A1</bdi>로 따내도 백 세 점은 여전히 수가 하나라 흑이 <bdi>B1</bdi>로 되따냅니다.",
-      "es": "Sacrifica en <bdi>B1</bdi>. Blanco captura en <bdi>A1</bdi>, pero las tres blancas siguen con una libertad, así que Negro recaptura en <bdi>B1</bdi>.",
-      "fr": "Sacrifiez en <bdi>B1</bdi>. Blanc capture en <bdi>A1</bdi>, mais les trois pierres blanches n’ont toujours qu’une liberté, et Noir reprend en <bdi>B1</bdi>.",
-      "pt": "Sacrifique em <bdi>B1</bdi>. O Branco captura em <bdi>A1</bdi>, mas as três brancas continuam com uma liberdade, então o Preto recaptura em <bdi>B1</bdi>.",
-      "de": "Wirf auf <bdi>B1</bdi> ein. Weiß schlägt auf <bdi>A1</bdi>, aber die drei weißen Steine haben immer noch eine Freiheit, also schlägt Schwarz auf <bdi>B1</bdi> zurück.",
-      "hi": "<bdi>B1</bdi> पर पत्थर डालें। सफ़ेद <bdi>A1</bdi> पर पकड़ता है, पर तीनों सफ़ेद पत्थरों की अब भी एक स्वतंत्रता है, इसलिए काला <bdi>B1</bdi> पर वापस पकड़ता है।",
-      "ar": "ارمِ عند <bdi>B1</bdi>. يأسر الأبيض عند <bdi>A1</bdi>، لكن الأحجار البيضاء الثلاثة تبقى لها حرية واحدة، فيسترجع الأسود عند <bdi>B1</bdi>.",
-      "ru": "Бросьте на <bdi>B1</bdi>. Белые берут на <bdi>A1</bdi>, но у трёх белых камней по-прежнему одна свобода, и чёрные берут обратно на <bdi>B1</bdi>.",
-      "zh-TW": "在 <bdi>B1</bdi> 撲入。白在 <bdi>A1</bdi> 提子，但三顆白子仍只有一口氣，黑在 <bdi>B1</bdi> 提回。",
-      "id": "Lempar di <bdi>B1</bdi>. Putih menangkap di <bdi>A1</bdi>, tetapi tiga batu putih tetap punya satu kebebasan, jadi Hitam merebut kembali di <bdi>B1</bdi>.",
-      "tr": "<bdi>B1</bdi>'e at. Beyaz <bdi>A1</bdi>'de alır ama üç beyaz taşın hâlâ tek özgürlüğü vardır; Siyah <bdi>B1</bdi>'de geri alır."
-     },
-     "ng": {
-      "ja": "<bdi>A1</bdi>からのアタリでは、白に<bdi>B1</bdi>で取られ、<bdi>C1</bdi>とつながって逃げられます。",
-      "en": "Atari at <bdi>A1</bdi> lets White capture at <bdi>B1</bdi> and connect to <bdi>C1</bdi>.",
-      "zh": "在<bdi>A1</bdi>打吃，白会在<bdi>B1</bdi>提子并连上<bdi>C1</bdi>。",
-      "ko": "<bdi>A1</bdi>으로 단수치면 백이 <bdi>B1</bdi>으로 따내고 <bdi>C1</bdi>과 이어집니다.",
-      "es": "El atari en <bdi>A1</bdi> deja que Blanco capture en <bdi>B1</bdi> y conecte con <bdi>C1</bdi>.",
-      "fr": "L’atari en <bdi>A1</bdi> laisse Blanc capturer en <bdi>B1</bdi> et se connecter à <bdi>C1</bdi>.",
-      "pt": "O atari em <bdi>A1</bdi> deixa o Branco capturar em <bdi>B1</bdi> e conectar a <bdi>C1</bdi>.",
-      "de": "Atari auf <bdi>A1</bdi> lässt Weiß auf <bdi>B1</bdi> schlagen und sich mit <bdi>C1</bdi> verbinden.",
-      "hi": "<bdi>A1</bdi> पर अटारी देने से सफ़ेद <bdi>B1</bdi> पर पकड़कर <bdi>C1</bdi> से जुड़ जाता है।",
-      "ar": "الأتاري عند <bdi>A1</bdi> يسمح للأبيض بالأسر عند <bdi>B1</bdi> والاتصال بـ<bdi>C1</bdi>.",
-      "ru": "Атари на <bdi>A1</bdi> позволяет белым взять на <bdi>B1</bdi> и соединиться с <bdi>C1</bdi>.",
-      "zh-TW": "在 <bdi>A1</bdi> 叫吃，白會在 <bdi>B1</bdi> 提子並和 <bdi>C1</bdi> 連上。",
-      "id": "Atari di <bdi>A1</bdi> membiarkan Putih menangkap di <bdi>B1</bdi> dan tersambung ke <bdi>C1</bdi>.",
-      "tr": "<bdi>A1</bdi>'de atari Beyaz'ın <bdi>B1</bdi>'de alıp <bdi>C1</bdi>'e bağlanmasına izin verir."
-     }
-    },
-    {
-     "s": {
-      "n": 9,
-      "stones": "..w..bb....wbbwb....wwww.........b...............................................",
-      "turn": 2
-     },
-     "view": [
-      0,
-      0,
-      8,
-      4
-     ],
-     "ok": [
-      "E9"
-     ],
-     "line": [
-      "E9",
-      "D9",
-      "E9"
-     ],
-     "why": {
-      "ja": "<bdi>E9</bdi>に放り込むのが手筋。黒が<bdi>D9</bdi>で取っても、黒3子のダメは<bdi>E9</bdi>だけ。打ち返して取れます。",
-      "en": "Throw in at <bdi>E9</bdi>. If Black takes at <bdi>D9</bdi>, the three black stones have only <bdi>E9</bdi> left, and White takes them back.",
-      "zh": "在<bdi>E9</bdi>扑入。若黑在<bdi>D9</bdi>提，三颗黑子只剩<bdi>E9</bdi>，白反提。",
-      "ko": "<bdi>E9</bdi>에 먹여치기. 흑이 <bdi>D9</bdi>로 따내면 흑 세 점은 <bdi>E9</bdi>만 남아 백이 되따냅니다.",
-      "es": "Sacrifica en <bdi>E9</bdi>. Si Negro toma en <bdi>D9</bdi>, a las tres negras solo les queda <bdi>E9</bdi>, y Blanco las recupera.",
-      "fr": "Sacrifiez en <bdi>E9</bdi>. Si Noir prend en <bdi>D9</bdi>, il ne reste que <bdi>E9</bdi> aux trois pierres noires, et Blanc les reprend.",
-      "pt": "Sacrifique em <bdi>E9</bdi>. Se o Preto tomar em <bdi>D9</bdi>, as três pretas só têm <bdi>E9</bdi>, e o Branco as recaptura.",
-      "de": "Wirf auf <bdi>E9</bdi> ein. Schlägt Schwarz auf <bdi>D9</bdi>, haben die drei schwarzen Steine nur noch <bdi>E9</bdi>, und Weiß schlägt zurück.",
-      "hi": "<bdi>E9</bdi> पर पत्थर डालें। अगर काला <bdi>D9</bdi> पर ले, तो तीनों काले पत्थरों के पास केवल <bdi>E9</bdi> बचता है, और सफ़ेद उन्हें वापस पकड़ लेता है।",
-      "ar": "ارمِ عند <bdi>E9</bdi>. إن أخذ الأسود عند <bdi>D9</bdi>، لا يبقى للأحجار السوداء الثلاثة إلا <bdi>E9</bdi>، فيسترجعها الأبيض.",
-      "ru": "Бросьте на <bdi>E9</bdi>. Если чёрные возьмут на <bdi>D9</bdi>, у трёх чёрных камней останется только <bdi>E9</bdi>, и белые заберут их обратно.",
-      "zh-TW": "在 <bdi>E9</bdi> 撲入。如果黑在 <bdi>D9</bdi> 提子，三顆黑子只剩 <bdi>E9</bdi>，白就提回。",
-      "id": "Lempar di <bdi>E9</bdi>. Jika Hitam mengambil di <bdi>D9</bdi>, tiga batu hitam tinggal punya <bdi>E9</bdi>, dan Putih merebutnya kembali.",
-      "tr": "<bdi>E9</bdi>'a at. Siyah <bdi>D9</bdi>'da alırsa üç siyah taşın yalnızca <bdi>E9</bdi>'u kalır ve Beyaz onları geri alır."
-     },
-     "ng": {
-      "ja": "<bdi>D9</bdi>からアタリすると、黒は<bdi>E9</bdi>とつないで<bdi>F9</bdi>側の黒石と連絡してしまいます。",
-      "en": "Atari at <bdi>D9</bdi> lets Black connect at <bdi>E9</bdi> to the stones at <bdi>F9</bdi>.",
-      "zh": "在<bdi>D9</bdi>打吃，黑会在<bdi>E9</bdi>连上<bdi>F9</bdi>的棋子。",
-      "ko": "<bdi>D9</bdi>로 단수치면 흑이 <bdi>E9</bdi>로 <bdi>F9</bdi>의 돌과 이어집니다.",
-      "es": "El atari en <bdi>D9</bdi> deja que Negro conecte en <bdi>E9</bdi> con las piedras de <bdi>F9</bdi>.",
-      "fr": "L’atari en <bdi>D9</bdi> laisse Noir se connecter en <bdi>E9</bdi> aux pierres de <bdi>F9</bdi>.",
-      "pt": "O atari em <bdi>D9</bdi> deixa o Preto conectar em <bdi>E9</bdi> às pedras de <bdi>F9</bdi>.",
-      "de": "Atari auf <bdi>D9</bdi> lässt Schwarz auf <bdi>E9</bdi> mit den Steinen auf <bdi>F9</bdi> verbinden.",
-      "hi": "<bdi>D9</bdi> पर अटारी देने से काला <bdi>E9</bdi> पर <bdi>F9</bdi> वाले पत्थरों से जुड़ जाता है।",
-      "ar": "الأتاري عند <bdi>D9</bdi> يسمح للأسود بالوصل عند <bdi>E9</bdi> بالأحجار في <bdi>F9</bdi>.",
-      "ru": "Атари на <bdi>D9</bdi> позволяет чёрным соединиться на <bdi>E9</bdi> с камнями на <bdi>F9</bdi>.",
-      "zh-TW": "在 <bdi>D9</bdi> 叫吃，黑會在 <bdi>E9</bdi> 和 <bdi>F9</bdi> 的棋子連上。",
-      "id": "Atari di <bdi>D9</bdi> membiarkan Hitam menyambung di <bdi>E9</bdi> ke batu di <bdi>F9</bdi>.",
-      "tr": "<bdi>D9</bdi>'da atari Siyah'ın <bdi>E9</bdi>'da <bdi>F9</bdi>'daki taşlara bağlanmasına izin verir."
-     }
-    },
-    {
-     "s": {
-      "n": 9,
-      "stones": "....................................................w...bbbbb....bwwwbw...bb..ww.",
-      "turn": 1
-     },
-     "view": [
-      0,
+      1,
       3,
       8,
       8
      ],
      "ok": [
-      "F1"
+      "E1"
      ],
      "line": [
-      "F1",
       "E1",
-      "F1"
+      "E2",
+      "E1"
      ],
      "why": {
-      "ja": "<bdi>F1</bdi>に放り込めば、白が<bdi>E1</bdi>で取っても白4子はダメ1つ。<bdi>F1</bdi>に打ち返して4子取りです。",
-      "en": "Throw in at <bdi>F1</bdi>. If White captures at <bdi>E1</bdi>, the four white stones have one liberty, and <bdi>F1</bdi> again captures four.",
-      "zh": "在<bdi>F1</bdi>扑入。若白在<bdi>E1</bdi>提，四颗白子只有一口气，<bdi>F1</bdi>再一举提掉四子。",
-      "ko": "<bdi>F1</bdi>에 먹여치기. 백이 <bdi>E1</bdi>로 따내면 백 네 점은 수가 하나라 다시 <bdi>F1</bdi>으로 네 점을 따냅니다.",
-      "es": "Sacrifica en <bdi>F1</bdi>. Si Blanco captura en <bdi>E1</bdi>, las cuatro blancas tienen una libertad, y <bdi>F1</bdi> captura otra vez cuatro.",
-      "fr": "Sacrifiez en <bdi>F1</bdi>. Si Blanc capture en <bdi>E1</bdi>, les quatre pierres blanches ont une liberté, et <bdi>F1</bdi> en reprend quatre.",
-      "pt": "Sacrifique em <bdi>F1</bdi>. Se o Branco capturar em <bdi>E1</bdi>, as quatro brancas têm uma liberdade, e <bdi>F1</bdi> captura quatro de novo.",
-      "de": "Wirf auf <bdi>F1</bdi> ein. Schlägt Weiß auf <bdi>E1</bdi>, haben die vier weißen Steine eine Freiheit, und <bdi>F1</bdi> schlägt gleich vier.",
-      "hi": "<bdi>F1</bdi> पर पत्थर डालें। अगर सफ़ेद <bdi>E1</bdi> पर पकड़े, तो चारों सफ़ेद पत्थरों की एक स्वतंत्रता रहती है, और <bdi>F1</bdi> फिर से चारों को पकड़ता है।",
-      "ar": "ارمِ عند <bdi>F1</bdi>. إن أسر الأبيض عند <bdi>E1</bdi>، تبقى للأحجار البيضاء الأربعة حرية واحدة، و<bdi>F1</bdi> يأسر الأربعة مجددًا.",
-      "ru": "Бросьте на <bdi>F1</bdi>. Если белые возьмут на <bdi>E1</bdi>, у четырёх белых камней одна свобода, и <bdi>F1</bdi> снова берёт четыре.",
-      "zh-TW": "在 <bdi>F1</bdi> 撲入。如果白在 <bdi>E1</bdi> 提子，四顆白子只有一口氣，<bdi>F1</bdi> 再提四子。",
-      "id": "Lempar di <bdi>F1</bdi>. Jika Putih menangkap di <bdi>E1</bdi>, empat batu putih punya satu kebebasan, dan <bdi>F1</bdi> lagi menangkap empat.",
-      "tr": "<bdi>F1</bdi>'e at. Beyaz <bdi>E1</bdi>'de alırsa dört beyaz taşın tek özgürlüğü kalır ve <bdi>F1</bdi> yeniden dört taş alır."
+      "ja": "<bdi>E1</bdi>に放り込むと、白は<bdi>E2</bdi>で取りますが、白3子のダメは<bdi>E1</bdi>だけ。打ち返して3子を取れます。",
+      "en": "Throw in at <bdi>E1</bdi>. If White captures at <bdi>E2</bdi>, the three white stones have only <bdi>E1</bdi> left, and Black takes them back.",
+      "zh": "在<bdi>E1</bdi>扑入。白即使在<bdi>E2</bdi>提子，白三子也只剩<bdi>E1</bdi>一口气，黑在<bdi>E1</bdi>反提。",
+      "ko": "<bdi>E1</bdi>에 먹여치기. 백이 <bdi>E2</bdi>에서 따내도 백 세 점은 수가 <bdi>E1</bdi> 하나뿐이라 흑이 <bdi>E1</bdi>에 다시 두어 되따냅니다.",
+      "es": "Sacrifica en <bdi>E1</bdi>. Si Blanco captura en <bdi>E2</bdi>, las tres blancas solo tienen <bdi>E1</bdi>, así que Negro las recaptura.",
+      "fr": "Sacrifiez en <bdi>E1</bdi>. Si Blanc capture en <bdi>E2</bdi>, les trois pierres blanches n’ont plus que <bdi>E1</bdi>, et Noir les reprend.",
+      "pt": "Sacrifique em <bdi>E1</bdi>. Se o Branco capturar em <bdi>E2</bdi>, as três brancas só têm <bdi>E1</bdi>, e o Preto recaptura.",
+      "de": "Wirf auf <bdi>E1</bdi> ein. Schlägt Weiß auf <bdi>E2</bdi>, haben die drei weißen Steine nur noch <bdi>E1</bdi>, und Schwarz schlägt zurück.",
+      "hi": "<bdi>E1</bdi> पर पत्थर डालें। सफ़ेद <bdi>E2</bdi> पर पकड़े, तब भी तीनों सफ़ेद पत्थरों की एक ही स्वतंत्रता <bdi>E1</bdi> बचती है, इसलिए काला <bdi>E1</bdi> पर वापस पकड़ता है।",
+      "ar": "ارمِ عند <bdi>E1</bdi>. إن أسر الأبيض عند <bdi>E2</bdi>، فلا يبقى للأحجار البيضاء الثلاثة إلا حرية واحدة هي <bdi>E1</bdi>، فيسترجعها الأسود.",
+      "ru": "Бросьте на <bdi>E1</bdi>. Если белые берут на <bdi>E2</bdi>, у трёх белых камней остаётся только <bdi>E1</bdi>, и чёрные берут обратно.",
+      "zh-TW": "在 <bdi>E1</bdi> 撲入。白即使在 <bdi>E2</bdi> 提子，白三子也只剩 <bdi>E1</bdi> 一口氣，黑在 <bdi>E1</bdi> 提回。",
+      "id": "Lempar di <bdi>E1</bdi>. Jika Putih menangkap di <bdi>E2</bdi>, tiga batu putih hanya punya <bdi>E1</bdi>, jadi Hitam merebut kembali di <bdi>E1</bdi>.",
+      "tr": "<bdi>E1</bdi> noktasına at. Beyaz <bdi>E2</bdi> noktasında alsa bile üç beyaz taşın tek özgürlüğü <bdi>E1</bdi> kalır; Siyah geri alır."
      },
      "ng": {
-      "ja": "<bdi>E1</bdi>からアタリすると、白は<bdi>F1</bdi>とつないで<bdi>G1</bdi>の白石と連絡します。",
-      "en": "Atari at <bdi>E1</bdi> lets White connect at <bdi>F1</bdi> to <bdi>G1</bdi>.",
-      "zh": "在<bdi>E1</bdi>打吃，白会在<bdi>F1</bdi>连上<bdi>G1</bdi>。",
-      "ko": "<bdi>E1</bdi>로 단수치면 백이 <bdi>F1</bdi>으로 <bdi>G1</bdi>과 이어집니다.",
-      "es": "El atari en <bdi>E1</bdi> deja que Blanco conecte en <bdi>F1</bdi> con <bdi>G1</bdi>.",
-      "fr": "L’atari en <bdi>E1</bdi> laisse Blanc se connecter en <bdi>F1</bdi> à <bdi>G1</bdi>.",
-      "pt": "O atari em <bdi>E1</bdi> deixa o Branco conectar em <bdi>F1</bdi> a <bdi>G1</bdi>.",
-      "de": "Atari auf <bdi>E1</bdi> lässt Weiß auf <bdi>F1</bdi> mit <bdi>G1</bdi> verbinden.",
-      "hi": "<bdi>E1</bdi> पर अटारी देने से सफ़ेद <bdi>F1</bdi> पर <bdi>G1</bdi> से जुड़ जाता है।",
-      "ar": "الأتاري عند <bdi>E1</bdi> يسمح للأبيض بالوصل عند <bdi>F1</bdi> بـ<bdi>G1</bdi>.",
-      "ru": "Атари на <bdi>E1</bdi> позволяет белым соединиться на <bdi>F1</bdi> с <bdi>G1</bdi>.",
-      "zh-TW": "在 <bdi>E1</bdi> 叫吃，白會在 <bdi>F1</bdi> 和 <bdi>G1</bdi> 連上。",
-      "id": "Atari di <bdi>E1</bdi> membiarkan Putih menyambung di <bdi>F1</bdi> ke <bdi>G1</bdi>.",
-      "tr": "<bdi>E1</bdi>'de atari Beyaz'ın <bdi>F1</bdi>'de <bdi>G1</bdi>'e bağlanmasına izin verir."
+      "ja": "<bdi>E2</bdi>からアタリすると、白は<bdi>E1</bdi>とつないで<bdi>F1</bdi>の白石と連絡します。",
+      "en": "Atari at <bdi>E2</bdi> lets White connect at <bdi>E1</bdi> to the stones at <bdi>F1</bdi>.",
+      "zh": "在<bdi>E2</bdi>打吃，白会在<bdi>E1</bdi>粘上，和<bdi>F1</bdi>的白子连上。",
+      "ko": "<bdi>E2</bdi>에 단수치면 백이 <bdi>E1</bdi>에 이어 <bdi>F1</bdi>의 백돌과 연결됩니다.",
+      "es": "El atari en <bdi>E2</bdi> deja que Blanco conecte en <bdi>E1</bdi> con las piedras de <bdi>F1</bdi>.",
+      "fr": "L’atari en <bdi>E2</bdi> laisse Blanc se connecter en <bdi>E1</bdi> aux pierres de <bdi>F1</bdi>.",
+      "pt": "O atari em <bdi>E2</bdi> deixa o Branco conectar em <bdi>E1</bdi> às pedras de <bdi>F1</bdi>.",
+      "de": "Atari auf <bdi>E2</bdi> lässt Weiß auf <bdi>E1</bdi> anschließen und sich mit <bdi>F1</bdi> verbinden.",
+      "hi": "<bdi>E2</bdi> पर अटारी देने से सफ़ेद <bdi>E1</bdi> पर जोड़कर <bdi>F1</bdi> से जुड़ जाता है।",
+      "ar": "الأتاري عند <bdi>E2</bdi> يسمح للأبيض بالوصل عند <bdi>E1</bdi> والاتصال بـ<bdi>F1</bdi>.",
+      "ru": "Атари на <bdi>E2</bdi> позволяет белым соединиться на <bdi>E1</bdi> с камнями на <bdi>F1</bdi>.",
+      "zh-TW": "在 <bdi>E2</bdi> 叫吃，白會在 <bdi>E1</bdi> 粘上，和 <bdi>F1</bdi> 的白子連上。",
+      "id": "Atari di <bdi>E2</bdi> membiarkan Putih menyambung di <bdi>E1</bdi> ke batu di <bdi>F1</bdi>.",
+      "tr": "<bdi>E2</bdi> noktasında atari, Beyaz'ın <bdi>E1</bdi> noktasında bağlanıp <bdi>F1</bdi> ile birleşmesine izin verir."
      }
     },
     {
      "s": {
       "n": 9,
-      "stones": ".....bb.......bwbb.....bwww.....b................................................",
+      "stones": "................b........bb......wwb......wb.......wb.......wbb......www.........",
       "turn": 2
      },
      "view": [
       2,
       0,
       8,
-      5
+      8
      ],
      "ok": [
-      "H9"
+      "J5"
      ],
      "line": [
-      "H9",
-      "J9",
-      "H9"
+      "J5",
+      "J4",
+      "J5"
      ],
      "why": {
-      "ja": "<bdi>H9</bdi>に放り込みます。黒が<bdi>J9</bdi>で取っても、黒3子はダメ1つ。<bdi>H9</bdi>で打ち返して取れます。",
-      "en": "Throw in at <bdi>H9</bdi>. If Black captures at <bdi>J9</bdi>, its three stones have one liberty, and White retakes at <bdi>H9</bdi>.",
-      "zh": "在<bdi>H9</bdi>扑入。若黑在<bdi>J9</bdi>提，三颗黑子只有一口气，白在<bdi>H9</bdi>反提。",
-      "ko": "<bdi>H9</bdi>에 먹여치기. 흑이 <bdi>J9</bdi>로 따내면 흑 세 점은 수가 하나라 백이 <bdi>H9</bdi>로 되따냅니다.",
-      "es": "Sacrifica en <bdi>H9</bdi>. Si Negro captura en <bdi>J9</bdi>, sus tres piedras tienen una libertad, y Blanco recaptura en <bdi>H9</bdi>.",
-      "fr": "Sacrifiez en <bdi>H9</bdi>. Si Noir capture en <bdi>J9</bdi>, ses trois pierres ont une liberté, et Blanc reprend en <bdi>H9</bdi>.",
-      "pt": "Sacrifique em <bdi>H9</bdi>. Se o Preto capturar em <bdi>J9</bdi>, suas três pedras têm uma liberdade, e o Branco recaptura em <bdi>H9</bdi>.",
-      "de": "Wirf auf <bdi>H9</bdi> ein. Schlägt Schwarz auf <bdi>J9</bdi>, haben seine drei Steine eine Freiheit, und Weiß schlägt auf <bdi>H9</bdi> zurück.",
-      "hi": "<bdi>H9</bdi> पर पत्थर डालें। अगर काला <bdi>J9</bdi> पर पकड़े, तो उसके तीनों पत्थरों की एक स्वतंत्रता रहती है, और सफ़ेद <bdi>H9</bdi> पर वापस पकड़ता है।",
-      "ar": "ارمِ عند <bdi>H9</bdi>. إن أسر الأسود عند <bdi>J9</bdi>، تبقى لأحجاره الثلاثة حرية واحدة، فيسترجع الأبيض عند <bdi>H9</bdi>.",
-      "ru": "Бросьте на <bdi>H9</bdi>. Если чёрные возьмут на <bdi>J9</bdi>, у трёх их камней одна свобода, и белые берут обратно на <bdi>H9</bdi>.",
-      "zh-TW": "在 <bdi>H9</bdi> 撲入。如果黑在 <bdi>J9</bdi> 提子，它的三顆子只有一口氣，白在 <bdi>H9</bdi> 提回。",
-      "id": "Lempar di <bdi>H9</bdi>. Jika Hitam menangkap di <bdi>J9</bdi>, tiga batunya punya satu kebebasan, dan Putih merebut kembali di <bdi>H9</bdi>.",
-      "tr": "<bdi>H9</bdi>'a at. Siyah <bdi>J9</bdi>'da alırsa üç taşının tek özgürlüğü kalır ve Beyaz <bdi>H9</bdi>'da geri alır."
+      "ja": "<bdi>J5</bdi>に放り込むと、黒は<bdi>J4</bdi>で取りますが、黒5子のダメは<bdi>J5</bdi>だけ。打ち返して5子を取れます。",
+      "en": "Throw in at <bdi>J5</bdi>. If Black captures at <bdi>J4</bdi>, the five black stones have only <bdi>J5</bdi> left, and White takes them back.",
+      "zh": "在<bdi>J5</bdi>扑入。黑即使在<bdi>J4</bdi>提子，黑五子也只剩<bdi>J5</bdi>一口气，白在<bdi>J5</bdi>反提。",
+      "ko": "<bdi>J5</bdi>에 먹여치기. 흑이 <bdi>J4</bdi>에서 따내도 흑 다섯 점은 수가 <bdi>J5</bdi> 하나뿐이라 백이 <bdi>J5</bdi>에 다시 두어 되따냅니다.",
+      "es": "Sacrifica en <bdi>J5</bdi>. Si Negro captura en <bdi>J4</bdi>, las cinco negras solo tienen <bdi>J5</bdi>, así que Blanco las recaptura.",
+      "fr": "Sacrifiez en <bdi>J5</bdi>. Si Noir capture en <bdi>J4</bdi>, les cinq pierres noires n’ont plus que <bdi>J5</bdi>, et Blanc les reprend.",
+      "pt": "Sacrifique em <bdi>J5</bdi>. Se o Preto capturar em <bdi>J4</bdi>, as cinco pretas só têm <bdi>J5</bdi>, e o Branco recaptura.",
+      "de": "Wirf auf <bdi>J5</bdi> ein. Schlägt Schwarz auf <bdi>J4</bdi>, haben die fünf schwarzen Steine nur noch <bdi>J5</bdi>, und Weiß schlägt zurück.",
+      "hi": "<bdi>J5</bdi> पर पत्थर डालें। काला <bdi>J4</bdi> पर पकड़े, तब भी पाँचों काला पत्थरों की एक ही स्वतंत्रता <bdi>J5</bdi> बचती है, इसलिए सफ़ेद <bdi>J5</bdi> पर वापस पकड़ता है।",
+      "ar": "ارمِ عند <bdi>J5</bdi>. إن أسر الأسود عند <bdi>J4</bdi>، فلا يبقى للأحجار السوداء الخمسة إلا حرية واحدة هي <bdi>J5</bdi>، فيسترجعها الأبيض.",
+      "ru": "Бросьте на <bdi>J5</bdi>. Если чёрные берут на <bdi>J4</bdi>, у пяти чёрных камней остаётся только <bdi>J5</bdi>, и белые берут обратно.",
+      "zh-TW": "在 <bdi>J5</bdi> 撲入。黑即使在 <bdi>J4</bdi> 提子，黑五子也只剩 <bdi>J5</bdi> 一口氣，白在 <bdi>J5</bdi> 提回。",
+      "id": "Lempar di <bdi>J5</bdi>. Jika Hitam menangkap di <bdi>J4</bdi>, lima batu hitam hanya punya <bdi>J5</bdi>, jadi Putih merebut kembali di <bdi>J5</bdi>.",
+      "tr": "<bdi>J5</bdi> noktasına at. Siyah <bdi>J4</bdi> noktasında alsa bile beş siyah taşın tek özgürlüğü <bdi>J5</bdi> kalır; Beyaz geri alır."
      },
      "ng": {
-      "ja": "<bdi>J9</bdi>からのアタリでは、黒に<bdi>H9</bdi>で取られて<bdi>G9</bdi>とつながられます。",
-      "en": "Atari at <bdi>J9</bdi> lets Black capture at <bdi>H9</bdi> and connect to <bdi>G9</bdi>.",
-      "zh": "在<bdi>J9</bdi>打吃，黑会在<bdi>H9</bdi>提子并连上<bdi>G9</bdi>。",
-      "ko": "<bdi>J9</bdi>로 단수치면 흑이 <bdi>H9</bdi>로 따내고 <bdi>G9</bdi>와 이어집니다.",
-      "es": "El atari en <bdi>J9</bdi> deja que Negro capture en <bdi>H9</bdi> y conecte con <bdi>G9</bdi>.",
-      "fr": "L’atari en <bdi>J9</bdi> laisse Noir capturer en <bdi>H9</bdi> et se connecter à <bdi>G9</bdi>.",
-      "pt": "O atari em <bdi>J9</bdi> deixa o Preto capturar em <bdi>H9</bdi> e conectar a <bdi>G9</bdi>.",
-      "de": "Atari auf <bdi>J9</bdi> lässt Schwarz auf <bdi>H9</bdi> schlagen und sich mit <bdi>G9</bdi> verbinden.",
-      "hi": "<bdi>J9</bdi> पर अटारी देने से काला <bdi>H9</bdi> पर पकड़कर <bdi>G9</bdi> से जुड़ जाता है।",
-      "ar": "الأتاري عند <bdi>J9</bdi> يسمح للأسود بالأسر عند <bdi>H9</bdi> والاتصال بـ<bdi>G9</bdi>.",
-      "ru": "Атари на <bdi>J9</bdi> позволяет чёрным взять на <bdi>H9</bdi> и соединиться с <bdi>G9</bdi>.",
-      "zh-TW": "在 <bdi>J9</bdi> 叫吃，黑會在 <bdi>H9</bdi> 提子並和 <bdi>G9</bdi> 連上。",
-      "id": "Atari di <bdi>J9</bdi> membiarkan Hitam menangkap di <bdi>H9</bdi> dan tersambung ke <bdi>G9</bdi>.",
-      "tr": "<bdi>J9</bdi>'da atari Siyah'ın <bdi>H9</bdi>'da alıp <bdi>G9</bdi>'a bağlanmasına izin verir."
+      "ja": "<bdi>J4</bdi>のアタリには、黒が<bdi>J5</bdi>とつないで<bdi>J6</bdi>の黒石と連絡してしまいます。",
+      "en": "Atari at <bdi>J4</bdi> lets Black connect at <bdi>J5</bdi> to the stones at <bdi>J6</bdi>.",
+      "zh": "在<bdi>J4</bdi>打吃，黑会在<bdi>J5</bdi>粘上，和<bdi>J6</bdi>的黑子连上。",
+      "ko": "<bdi>J4</bdi>에 단수치면 흑이 <bdi>J5</bdi>에 이어 <bdi>J6</bdi>의 흑돌과 연결됩니다.",
+      "es": "El atari en <bdi>J4</bdi> deja que Negro conecte en <bdi>J5</bdi> con las piedras de <bdi>J6</bdi>.",
+      "fr": "L’atari en <bdi>J4</bdi> laisse Noir se connecter en <bdi>J5</bdi> aux pierres de <bdi>J6</bdi>.",
+      "pt": "O atari em <bdi>J4</bdi> deixa o Preto conectar em <bdi>J5</bdi> às pedras de <bdi>J6</bdi>.",
+      "de": "Atari auf <bdi>J4</bdi> lässt Schwarz auf <bdi>J5</bdi> anschließen und sich mit <bdi>J6</bdi> verbinden.",
+      "hi": "<bdi>J4</bdi> पर अटारी देने से काला <bdi>J5</bdi> पर जोड़कर <bdi>J6</bdi> से जुड़ जाता है।",
+      "ar": "الأتاري عند <bdi>J4</bdi> يسمح للأسود بالوصل عند <bdi>J5</bdi> والاتصال بـ<bdi>J6</bdi>.",
+      "ru": "Атари на <bdi>J4</bdi> позволяет чёрным соединиться на <bdi>J5</bdi> с камнями на <bdi>J6</bdi>.",
+      "zh-TW": "在 <bdi>J4</bdi> 叫吃，黑會在 <bdi>J5</bdi> 粘上，和 <bdi>J6</bdi> 的黑子連上。",
+      "id": "Atari di <bdi>J4</bdi> membiarkan Hitam menyambung di <bdi>J5</bdi> ke batu di <bdi>J6</bdi>.",
+      "tr": "<bdi>J4</bdi> noktasında atari, Siyah'ın <bdi>J5</bdi> noktasında bağlanıp <bdi>J6</bdi> ile birleşmesine izin verir."
      }
     },
     {
      "s": {
       "n": 9,
-      "stones": "...............................................w.........bbbb....wbwwb....ww..b..",
+      "stones": "...............................................bbbbb....bwwwbw...bb..ww....bbww..",
       "turn": 1
      },
      "view": [
-      0,
+      1,
       3,
       8,
       8
      ],
      "ok": [
-      "E1"
+      "F2"
      ],
      "line": [
-      "E1",
-      "F1",
-      "E1"
+      "F2",
+      "E2",
+      "F2"
      ],
      "why": {
-      "ja": "<bdi>E1</bdi>に放り込むと、白が<bdi>F1</bdi>で取っても白3子のダメは<bdi>E1</bdi>だけ。打ち返して取れます。",
-      "en": "Throw in at <bdi>E1</bdi>. If White captures at <bdi>F1</bdi>, the three white stones have only <bdi>E1</bdi>, and Black retakes.",
-      "zh": "在<bdi>E1</bdi>扑入。若白在<bdi>F1</bdi>提，三颗白子只剩<bdi>E1</bdi>，黑反提。",
-      "ko": "<bdi>E1</bdi>에 먹여치기. 백이 <bdi>F1</bdi>으로 따내면 백 세 점은 <bdi>E1</bdi>만 남아 흑이 되따냅니다.",
-      "es": "Sacrifica en <bdi>E1</bdi>. Si Blanco captura en <bdi>F1</bdi>, a las tres blancas solo les queda <bdi>E1</bdi>, y Negro recaptura.",
-      "fr": "Sacrifiez en <bdi>E1</bdi>. Si Blanc capture en <bdi>F1</bdi>, il ne reste que <bdi>E1</bdi> aux trois pierres blanches, et Noir reprend.",
-      "pt": "Sacrifique em <bdi>E1</bdi>. Se o Branco capturar em <bdi>F1</bdi>, as três brancas só têm <bdi>E1</bdi>, e o Preto recaptura.",
-      "de": "Wirf auf <bdi>E1</bdi> ein. Schlägt Weiß auf <bdi>F1</bdi>, haben die drei weißen Steine nur <bdi>E1</bdi>, und Schwarz schlägt zurück.",
-      "hi": "<bdi>E1</bdi> पर पत्थर डालें। अगर सफ़ेद <bdi>F1</bdi> पर पकड़े, तो तीनों सफ़ेद पत्थरों के पास केवल <bdi>E1</bdi> रहता है, और काला वापस पकड़ता है।",
-      "ar": "ارمِ عند <bdi>E1</bdi>. إن أسر الأبيض عند <bdi>F1</bdi>، لا يبقى للأحجار البيضاء الثلاثة إلا <bdi>E1</bdi>، فيسترجع الأسود.",
-      "ru": "Бросьте на <bdi>E1</bdi>. Если белые возьмут на <bdi>F1</bdi>, у трёх белых камней останется только <bdi>E1</bdi>, и чёрные берут обратно.",
-      "zh-TW": "在 <bdi>E1</bdi> 撲入。如果白在 <bdi>F1</bdi> 提子，三顆白子只剩 <bdi>E1</bdi>，黑提回。",
-      "id": "Lempar di <bdi>E1</bdi>. Jika Putih menangkap di <bdi>F1</bdi>, tiga batu putih tinggal punya <bdi>E1</bdi>, dan Hitam merebut kembali.",
-      "tr": "<bdi>E1</bdi>'e at. Beyaz <bdi>F1</bdi>'de alırsa üç beyaz taşın yalnızca <bdi>E1</bdi>'i kalır ve Siyah geri alır."
+      "ja": "<bdi>F2</bdi>に放り込むと、白は<bdi>E2</bdi>で取りますが、白4子のダメは<bdi>F2</bdi>だけ。打ち返して4子を取れます。",
+      "en": "Throw in at <bdi>F2</bdi>. If White captures at <bdi>E2</bdi>, the four white stones have only <bdi>F2</bdi> left, and Black takes them back.",
+      "zh": "在<bdi>F2</bdi>扑入。白即使在<bdi>E2</bdi>提子，白四子也只剩<bdi>F2</bdi>一口气，黑在<bdi>F2</bdi>反提。",
+      "ko": "<bdi>F2</bdi>에 먹여치기. 백이 <bdi>E2</bdi>에서 따내도 백 네 점은 수가 <bdi>F2</bdi> 하나뿐이라 흑이 <bdi>F2</bdi>에 다시 두어 되따냅니다.",
+      "es": "Sacrifica en <bdi>F2</bdi>. Si Blanco captura en <bdi>E2</bdi>, las cuatro blancas solo tienen <bdi>F2</bdi>, así que Negro las recaptura.",
+      "fr": "Sacrifiez en <bdi>F2</bdi>. Si Blanc capture en <bdi>E2</bdi>, les quatre pierres blanches n’ont plus que <bdi>F2</bdi>, et Noir les reprend.",
+      "pt": "Sacrifique em <bdi>F2</bdi>. Se o Branco capturar em <bdi>E2</bdi>, as quatro brancas só têm <bdi>F2</bdi>, e o Preto recaptura.",
+      "de": "Wirf auf <bdi>F2</bdi> ein. Schlägt Weiß auf <bdi>E2</bdi>, haben die vier weißen Steine nur noch <bdi>F2</bdi>, und Schwarz schlägt zurück.",
+      "hi": "<bdi>F2</bdi> पर पत्थर डालें। सफ़ेद <bdi>E2</bdi> पर पकड़े, तब भी चारों सफ़ेद पत्थरों की एक ही स्वतंत्रता <bdi>F2</bdi> बचती है, इसलिए काला <bdi>F2</bdi> पर वापस पकड़ता है।",
+      "ar": "ارمِ عند <bdi>F2</bdi>. إن أسر الأبيض عند <bdi>E2</bdi>، فلا يبقى للأحجار البيضاء الأربعة إلا حرية واحدة هي <bdi>F2</bdi>، فيسترجعها الأسود.",
+      "ru": "Бросьте на <bdi>F2</bdi>. Если белые берут на <bdi>E2</bdi>, у четырёх белых камней остаётся только <bdi>F2</bdi>, и чёрные берут обратно.",
+      "zh-TW": "在 <bdi>F2</bdi> 撲入。白即使在 <bdi>E2</bdi> 提子，白四子也只剩 <bdi>F2</bdi> 一口氣，黑在 <bdi>F2</bdi> 提回。",
+      "id": "Lempar di <bdi>F2</bdi>. Jika Putih menangkap di <bdi>E2</bdi>, empat batu putih hanya punya <bdi>F2</bdi>, jadi Hitam merebut kembali di <bdi>F2</bdi>.",
+      "tr": "<bdi>F2</bdi> noktasına at. Beyaz <bdi>E2</bdi> noktasında alsa bile dört beyaz taşın tek özgürlüğü <bdi>F2</bdi> kalır; Siyah geri alır."
      },
      "ng": {
-      "ja": "<bdi>F1</bdi>からアタリすると、白は<bdi>E1</bdi>とつないで左の白石と連絡します。",
-      "en": "Atari at <bdi>F1</bdi> lets White connect at <bdi>E1</bdi> to the stones on the left.",
-      "zh": "在<bdi>F1</bdi>打吃，白会在<bdi>E1</bdi>连上左边的棋子。",
-      "ko": "<bdi>F1</bdi>으로 단수치면 백이 <bdi>E1</bdi>로 왼쪽 돌과 이어집니다.",
-      "es": "El atari en <bdi>F1</bdi> deja que Blanco conecte en <bdi>E1</bdi> con las piedras de la izquierda.",
-      "fr": "L’atari en <bdi>F1</bdi> laisse Blanc se connecter en <bdi>E1</bdi> aux pierres de gauche.",
-      "pt": "O atari em <bdi>F1</bdi> deixa o Branco conectar em <bdi>E1</bdi> às pedras da esquerda.",
-      "de": "Atari auf <bdi>F1</bdi> lässt Weiß auf <bdi>E1</bdi> mit den Steinen links verbinden.",
-      "hi": "<bdi>F1</bdi> पर अटारी देने से सफ़ेद <bdi>E1</bdi> पर बाईं ओर के पत्थरों से जुड़ जाता है।",
-      "ar": "الأتاري عند <bdi>F1</bdi> يسمح للأبيض بالوصل عند <bdi>E1</bdi> بالأحجار على اليسار.",
-      "ru": "Атари на <bdi>F1</bdi> позволяет белым соединиться на <bdi>E1</bdi> с камнями слева.",
-      "zh-TW": "在 <bdi>F1</bdi> 叫吃，白會在 <bdi>E1</bdi> 和左邊的棋子連上。",
-      "id": "Atari di <bdi>F1</bdi> membiarkan Putih menyambung di <bdi>E1</bdi> ke batu di kiri.",
-      "tr": "<bdi>F1</bdi>'de atari Beyaz'ın <bdi>E1</bdi>'de soldaki taşlara bağlanmasına izin verir."
+      "ja": "<bdi>E2</bdi>からのアタリでは、白に<bdi>F2</bdi>とつながれ、<bdi>G2</bdi>の白石と連絡されます。",
+      "en": "Atari at <bdi>E2</bdi> lets White connect at <bdi>F2</bdi> to the stones at <bdi>G2</bdi>.",
+      "zh": "在<bdi>E2</bdi>打吃，白会在<bdi>F2</bdi>粘上，和<bdi>G2</bdi>的白子连上。",
+      "ko": "<bdi>E2</bdi>에 단수치면 백이 <bdi>F2</bdi>에 이어 <bdi>G2</bdi>의 백돌과 연결됩니다.",
+      "es": "El atari en <bdi>E2</bdi> deja que Blanco conecte en <bdi>F2</bdi> con las piedras de <bdi>G2</bdi>.",
+      "fr": "L’atari en <bdi>E2</bdi> laisse Blanc se connecter en <bdi>F2</bdi> aux pierres de <bdi>G2</bdi>.",
+      "pt": "O atari em <bdi>E2</bdi> deixa o Branco conectar em <bdi>F2</bdi> às pedras de <bdi>G2</bdi>.",
+      "de": "Atari auf <bdi>E2</bdi> lässt Weiß auf <bdi>F2</bdi> anschließen und sich mit <bdi>G2</bdi> verbinden.",
+      "hi": "<bdi>E2</bdi> पर अटारी देने से सफ़ेद <bdi>F2</bdi> पर जोड़कर <bdi>G2</bdi> से जुड़ जाता है।",
+      "ar": "الأتاري عند <bdi>E2</bdi> يسمح للأبيض بالوصل عند <bdi>F2</bdi> والاتصال بـ<bdi>G2</bdi>.",
+      "ru": "Атари на <bdi>E2</bdi> позволяет белым соединиться на <bdi>F2</bdi> с камнями на <bdi>G2</bdi>.",
+      "zh-TW": "在 <bdi>E2</bdi> 叫吃，白會在 <bdi>F2</bdi> 粘上，和 <bdi>G2</bdi> 的白子連上。",
+      "id": "Atari di <bdi>E2</bdi> membiarkan Putih menyambung di <bdi>F2</bdi> ke batu di <bdi>G2</bdi>.",
+      "tr": "<bdi>E2</bdi> noktasında atari, Beyaz'ın <bdi>F2</bdi> noktasında bağlanıp <bdi>G2</bdi> ile birleşmesine izin verir."
+     }
+    },
+    {
+     "s": {
+      "n": 9,
+      "stones": "..................wwww.....bbbw.......ww.....bww......bb........b................",
+      "turn": 2
+     },
+     "view": [
+      0,
+      1,
+      6,
+      8
+     ],
+     "ok": [
+      "A5"
+     ],
+     "line": [
+      "A5",
+      "B5",
+      "A5"
+     ],
+     "why": {
+      "ja": "<bdi>A5</bdi>に放り込むと、黒は<bdi>B5</bdi>で取りますが、黒4子のダメは<bdi>A5</bdi>だけ。打ち返して4子を取れます。",
+      "en": "Throw in at <bdi>A5</bdi>. If Black captures at <bdi>B5</bdi>, the four black stones have only <bdi>A5</bdi> left, and White takes them back.",
+      "zh": "在<bdi>A5</bdi>扑入。黑即使在<bdi>B5</bdi>提子，黑四子也只剩<bdi>A5</bdi>一口气，白在<bdi>A5</bdi>反提。",
+      "ko": "<bdi>A5</bdi>에 먹여치기. 흑이 <bdi>B5</bdi>에서 따내도 흑 네 점은 수가 <bdi>A5</bdi> 하나뿐이라 백이 <bdi>A5</bdi>에 다시 두어 되따냅니다.",
+      "es": "Sacrifica en <bdi>A5</bdi>. Si Negro captura en <bdi>B5</bdi>, las cuatro negras solo tienen <bdi>A5</bdi>, así que Blanco las recaptura.",
+      "fr": "Sacrifiez en <bdi>A5</bdi>. Si Noir capture en <bdi>B5</bdi>, les quatre pierres noires n’ont plus que <bdi>A5</bdi>, et Blanc les reprend.",
+      "pt": "Sacrifique em <bdi>A5</bdi>. Se o Preto capturar em <bdi>B5</bdi>, as quatro pretas só têm <bdi>A5</bdi>, e o Branco recaptura.",
+      "de": "Wirf auf <bdi>A5</bdi> ein. Schlägt Schwarz auf <bdi>B5</bdi>, haben die vier schwarzen Steine nur noch <bdi>A5</bdi>, und Weiß schlägt zurück.",
+      "hi": "<bdi>A5</bdi> पर पत्थर डालें। काला <bdi>B5</bdi> पर पकड़े, तब भी चारों काला पत्थरों की एक ही स्वतंत्रता <bdi>A5</bdi> बचती है, इसलिए सफ़ेद <bdi>A5</bdi> पर वापस पकड़ता है।",
+      "ar": "ارمِ عند <bdi>A5</bdi>. إن أسر الأسود عند <bdi>B5</bdi>، فلا يبقى للأحجار السوداء الأربعة إلا حرية واحدة هي <bdi>A5</bdi>، فيسترجعها الأبيض.",
+      "ru": "Бросьте на <bdi>A5</bdi>. Если чёрные берут на <bdi>B5</bdi>, у четырёх чёрных камней остаётся только <bdi>A5</bdi>, и белые берут обратно.",
+      "zh-TW": "在 <bdi>A5</bdi> 撲入。黑即使在 <bdi>B5</bdi> 提子，黑四子也只剩 <bdi>A5</bdi> 一口氣，白在 <bdi>A5</bdi> 提回。",
+      "id": "Lempar di <bdi>A5</bdi>. Jika Hitam menangkap di <bdi>B5</bdi>, empat batu hitam hanya punya <bdi>A5</bdi>, jadi Putih merebut kembali di <bdi>A5</bdi>.",
+      "tr": "<bdi>A5</bdi> noktasına at. Siyah <bdi>B5</bdi> noktasında alsa bile dört siyah taşın tek özgürlüğü <bdi>A5</bdi> kalır; Beyaz geri alır."
+     },
+     "ng": {
+      "ja": "<bdi>B5</bdi>でアタリにしても、黒は<bdi>A5</bdi>につないで<bdi>A4</bdi>の黒石とつながります。",
+      "en": "Atari at <bdi>B5</bdi> lets Black connect at <bdi>A5</bdi> to the stones at <bdi>A4</bdi>.",
+      "zh": "在<bdi>B5</bdi>打吃，黑会在<bdi>A5</bdi>粘上，和<bdi>A4</bdi>的黑子连上。",
+      "ko": "<bdi>B5</bdi>에 단수치면 흑이 <bdi>A5</bdi>에 이어 <bdi>A4</bdi>의 흑돌과 연결됩니다.",
+      "es": "El atari en <bdi>B5</bdi> deja que Negro conecte en <bdi>A5</bdi> con las piedras de <bdi>A4</bdi>.",
+      "fr": "L’atari en <bdi>B5</bdi> laisse Noir se connecter en <bdi>A5</bdi> aux pierres de <bdi>A4</bdi>.",
+      "pt": "O atari em <bdi>B5</bdi> deixa o Preto conectar em <bdi>A5</bdi> às pedras de <bdi>A4</bdi>.",
+      "de": "Atari auf <bdi>B5</bdi> lässt Schwarz auf <bdi>A5</bdi> anschließen und sich mit <bdi>A4</bdi> verbinden.",
+      "hi": "<bdi>B5</bdi> पर अटारी देने से काला <bdi>A5</bdi> पर जोड़कर <bdi>A4</bdi> से जुड़ जाता है।",
+      "ar": "الأتاري عند <bdi>B5</bdi> يسمح للأسود بالوصل عند <bdi>A5</bdi> والاتصال بـ<bdi>A4</bdi>.",
+      "ru": "Атари на <bdi>B5</bdi> позволяет чёрным соединиться на <bdi>A5</bdi> с камнями на <bdi>A4</bdi>.",
+      "zh-TW": "在 <bdi>B5</bdi> 叫吃，黑會在 <bdi>A5</bdi> 粘上，和 <bdi>A4</bdi> 的黑子連上。",
+      "id": "Atari di <bdi>B5</bdi> membiarkan Hitam menyambung di <bdi>A5</bdi> ke batu di <bdi>A4</bdi>.",
+      "tr": "<bdi>B5</bdi> noktasında atari, Siyah'ın <bdi>A5</bdi> noktasında bağlanıp <bdi>A4</bdi> ile birleşmesine izin verir."
+     }
+    },
+    {
+     "s": {
+      "n": 9,
+      "stones": "..ww..wb..wwbwwwb....bbbwb......bbb..............................................",
+      "turn": 1
+     },
+     "view": [
+      0,
+      0,
+      8,
+      5
+     ],
+     "ok": [
+      "E9"
+     ],
+     "line": [
+      "E9",
+      "F9",
+      "E9"
+     ],
+     "why": {
+      "ja": "<bdi>E9</bdi>に放り込むと、白は<bdi>F9</bdi>で取りますが、白6子のダメは<bdi>E9</bdi>だけ。打ち返して6子を取れます。",
+      "en": "Throw in at <bdi>E9</bdi>. If White captures at <bdi>F9</bdi>, the six white stones have only <bdi>E9</bdi> left, and Black takes them back.",
+      "zh": "在<bdi>E9</bdi>扑入。白即使在<bdi>F9</bdi>提子，白六子也只剩<bdi>E9</bdi>一口气，黑在<bdi>E9</bdi>反提。",
+      "ko": "<bdi>E9</bdi>에 먹여치기. 백이 <bdi>F9</bdi>에서 따내도 백 여섯 점은 수가 <bdi>E9</bdi> 하나뿐이라 흑이 <bdi>E9</bdi>에 다시 두어 되따냅니다.",
+      "es": "Sacrifica en <bdi>E9</bdi>. Si Blanco captura en <bdi>F9</bdi>, las seis blancas solo tienen <bdi>E9</bdi>, así que Negro las recaptura.",
+      "fr": "Sacrifiez en <bdi>E9</bdi>. Si Blanc capture en <bdi>F9</bdi>, les six pierres blanches n’ont plus que <bdi>E9</bdi>, et Noir les reprend.",
+      "pt": "Sacrifique em <bdi>E9</bdi>. Se o Branco capturar em <bdi>F9</bdi>, as seis brancas só têm <bdi>E9</bdi>, e o Preto recaptura.",
+      "de": "Wirf auf <bdi>E9</bdi> ein. Schlägt Weiß auf <bdi>F9</bdi>, haben die sechs weißen Steine nur noch <bdi>E9</bdi>, und Schwarz schlägt zurück.",
+      "hi": "<bdi>E9</bdi> पर पत्थर डालें। सफ़ेद <bdi>F9</bdi> पर पकड़े, तब भी छहों सफ़ेद पत्थरों की एक ही स्वतंत्रता <bdi>E9</bdi> बचती है, इसलिए काला <bdi>E9</bdi> पर वापस पकड़ता है।",
+      "ar": "ارمِ عند <bdi>E9</bdi>. إن أسر الأبيض عند <bdi>F9</bdi>، فلا يبقى للأحجار البيضاء الستة إلا حرية واحدة هي <bdi>E9</bdi>، فيسترجعها الأسود.",
+      "ru": "Бросьте на <bdi>E9</bdi>. Если белые берут на <bdi>F9</bdi>, у шести белых камней остаётся только <bdi>E9</bdi>, и чёрные берут обратно.",
+      "zh-TW": "在 <bdi>E9</bdi> 撲入。白即使在 <bdi>F9</bdi> 提子，白六子也只剩 <bdi>E9</bdi> 一口氣，黑在 <bdi>E9</bdi> 提回。",
+      "id": "Lempar di <bdi>E9</bdi>. Jika Putih menangkap di <bdi>F9</bdi>, enam batu putih hanya punya <bdi>E9</bdi>, jadi Hitam merebut kembali di <bdi>E9</bdi>.",
+      "tr": "<bdi>E9</bdi> noktasına at. Beyaz <bdi>F9</bdi> noktasında alsa bile altı beyaz taşın tek özgürlüğü <bdi>E9</bdi> kalır; Siyah geri alır."
+     },
+     "ng": {
+      "ja": "<bdi>F9</bdi>からアタリをかけると、白は<bdi>E9</bdi>につないで<bdi>D9</bdi>の白石と連絡し、取れません。",
+      "en": "Atari at <bdi>F9</bdi> lets White connect at <bdi>E9</bdi> to the stones at <bdi>D9</bdi>.",
+      "zh": "在<bdi>F9</bdi>打吃，白会在<bdi>E9</bdi>粘上，和<bdi>D9</bdi>的白子连上。",
+      "ko": "<bdi>F9</bdi>에 단수치면 백이 <bdi>E9</bdi>에 이어 <bdi>D9</bdi>의 백돌과 연결됩니다.",
+      "es": "El atari en <bdi>F9</bdi> deja que Blanco conecte en <bdi>E9</bdi> con las piedras de <bdi>D9</bdi>.",
+      "fr": "L’atari en <bdi>F9</bdi> laisse Blanc se connecter en <bdi>E9</bdi> aux pierres de <bdi>D9</bdi>.",
+      "pt": "O atari em <bdi>F9</bdi> deixa o Branco conectar em <bdi>E9</bdi> às pedras de <bdi>D9</bdi>.",
+      "de": "Atari auf <bdi>F9</bdi> lässt Weiß auf <bdi>E9</bdi> anschließen und sich mit <bdi>D9</bdi> verbinden.",
+      "hi": "<bdi>F9</bdi> पर अटारी देने से सफ़ेद <bdi>E9</bdi> पर जोड़कर <bdi>D9</bdi> से जुड़ जाता है।",
+      "ar": "الأتاري عند <bdi>F9</bdi> يسمح للأبيض بالوصل عند <bdi>E9</bdi> والاتصال بـ<bdi>D9</bdi>.",
+      "ru": "Атари на <bdi>F9</bdi> позволяет белым соединиться на <bdi>E9</bdi> с камнями на <bdi>D9</bdi>.",
+      "zh-TW": "在 <bdi>F9</bdi> 叫吃，白會在 <bdi>E9</bdi> 粘上，和 <bdi>D9</bdi> 的白子連上。",
+      "id": "Atari di <bdi>F9</bdi> membiarkan Putih menyambung di <bdi>E9</bdi> ke batu di <bdi>D9</bdi>.",
+      "tr": "<bdi>F9</bdi> noktasında atari, Beyaz'ın <bdi>E9</bdi> noktasında bağlanıp <bdi>D9</bdi> ile birleşmesine izin verir."
      }
     }
    ],

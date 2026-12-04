@@ -756,6 +756,26 @@
       const fly = card(6, 1, true, X0 + 5.5 * gx, Z0 + cd + 1.6, 1.7); fly.rotation.set(-.35, .2, .12);
       return g;
     },
+    slither() {   // すうじループ (2026-12-04): a chunky night-glass tablet showing a 6×6 board — dots, numbers and the loop half drawn in
+      // neon (raised glossy tubes over a painted glow), teal bars at the top and bottom like the game's screen
+      const TT = T(), g = new TT.Group(), W = 7.2, D = 9.2, H = .5, N = 6;
+      const face = canvasTex('slTab', 512, 656, (c, w, h) => {
+        c.fillStyle = '#0b1820'; c.fillRect(0, 0, w, h);
+        c.fillStyle = '#1d3a48'; c.fillRect(0, 0, w, 96); c.fillRect(28, h - 92, w - 56, 64);
+        c.fillStyle = '#7fe0d0'; c.font = '600 22px Jost, Arial, sans-serif'; c.textAlign = 'center'; c.fillText('LEVEL', w * .38, 40); c.fillText('STAGE', w * .62, 40);
+        c.fillStyle = '#eef6f8'; c.font = '600 36px Jost, Arial, sans-serif'; c.fillText('4', w * .38, 82); c.fillText('7', w * .62, 82);
+        const u = 64, ox = (w - u * N) / 2, oy = 132, clue = '3.2.1..1.3.22.0..21.3.12...2.3..2.13';
+        c.fillStyle = '#8fb3c4'; for (let y = 0; y <= N; y++) for (let x = 0; x <= N; x++) { c.beginPath(); c.arc(ox + x * u, oy + y * u, 3.6, 0, 7); c.fill(); }
+        c.fillStyle = '#e8eff2'; c.font = '600 38px Jost, Arial, sans-serif'; c.textBaseline = 'middle';
+        for (let i = 0; i < N * N; i++) if (clue[i] !== '.') c.fillText(clue[i], ox + (i % N + .5) * u, oy + ((i / N | 0) + .55) * u);
+        const path = [[0, 0], [2, 0], [2, 1], [4, 1], [4, 0], [6, 0], [6, 3], [5, 3], [5, 5]];
+        c.lineCap = 'round'; c.lineJoin = 'round';
+        for (const [lw, col] of [[22, 'rgba(111,180,255,.18)'], [12, 'rgba(111,180,255,.45)'], [7, '#6fb4ff'], [2.4, '#e6f4ff']]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); path.forEach(([x, y], k) => (k ? c.lineTo : c.moveTo).call(c, ox + x * u, oy + y * u)); c.stroke(); }
+      });
+      const side = M({ color: 0x15262f, roughness: .3, clearcoat: .7 });
+      g.add(mesh(RB(W, H, D, .45, 3), [side, side, M({ map: face, roughness: .25, clearcoat: .8, bump: false }), side, side, side], 0, H / 2, 0));
+      return g;
+    },
     hitofude() {   // ひとふでライン: a chunky toy tablet showing the house of Nicholas half drawn — grey grooves, raised glossy green ink,
       // green dots and a glowing ring at the pen; green bars at the top and bottom (the game's screen); a green stylus beside it
       const TT = T(), g = new TT.Group(), W = 7.2, D = 9.2, H = .5;
