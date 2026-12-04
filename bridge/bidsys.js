@@ -59,7 +59,8 @@ const H = (lo, hi) => [lo, hi == null ? 37 : hi];
 function sh(o) { return Object.assign({ h: [0, 37], mn: [0, 0, 0, 0], mx: [13, 13, 13, 13] }, o); }
 const mn = (s, n, base) => { const a = (base || [0, 0, 0, 0]).slice(); a[s] = n; return a; };
 const mx = (s, n, base) => { const a = (base || [13, 13, 13, 13]).slice(); a[s] = n; return a; };
-const R = (c, t, show, k, v) => ({ c, t, sh: sh(show || {}), k, v: v || {} });
+// 条件が分布点（dp：サポートポイント、tp：長さの点）を使う規則は、見せる HCP の下限を分布点の分だけ下げる（説明と推論が実際の手と食い違わないように）
+const R = (c, t, show, k, v) => { const o = sh(show || {}); if (/\.(dp|tp)\b/.test(String(t)) && o.h[0] > 0) o.h = [Math.max(0, o.h[0] - 4), o.h[1]]; return { c, t, sh: o, k, v: v || {} }; };
 const P = (k, show) => R(PASS, () => true, show || {}, k || 'pass');
 
 /* ---------- openings ---------- */
@@ -71,11 +72,11 @@ function openings(pos) {
   L.push(R(bid(2, 4), f => f.bal && f.hcp >= 20 && f.hcp <= 21, { h: H(20, 21), bal: 1 }, 'o2n'));
   L.push(R(bid(1, 4), f => f.bal && f.hcp >= 15 && f.hcp <= 17, { h: H(15, 17), bal: 1 }, 'o1n'));
   // 1♠ / 1♥: 5+ cards (5–5: the higher, 6–5: the longer)
-  L.push(R(bid(1, 3), f => can(f) && f.hcp <= 21 && f.L[3] >= 5 && f.L[3] >= f.L[2], { h: H(11, 21), mn: mn(3, 5) }, 'o1M', { s: 3 }));
-  L.push(R(bid(1, 2), f => can(f) && f.hcp <= 21 && f.L[2] >= 5, { h: H(11, 21), mn: mn(2, 5) }, 'o1M', { s: 2 }));
+  L.push(R(bid(1, 3), f => can(f) && f.hcp <= 21 && f.L[3] >= 5 && f.L[3] >= f.L[2], { h: H(10, 21), mn: mn(3, 5) }, 'o1M', { s: 3 }));
+  L.push(R(bid(1, 2), f => can(f) && f.hcp <= 21 && f.L[2] >= 5, { h: H(10, 21), mn: mn(2, 5) }, 'o1M', { s: 2 }));
   // the minors: the longer; 4–4 → 1♦, 3–3 → 1♣
-  L.push(R(bid(1, 1), f => can(f) && f.hcp <= 21 && f.L[1] >= 3 && (f.L[1] > f.L[0] || (f.L[1] === 4 && f.L[0] === 4)), { h: H(11, 21), mn: mn(1, 3), mx: [13, 13, 4, 4] }, 'o1m', { s: 1 }));
-  L.push(R(bid(1, 0), f => can(f) && f.hcp <= 21, { h: H(11, 21), mn: mn(0, 2), mx: [13, 13, 4, 4] }, 'o1m', { s: 0 }));
+  L.push(R(bid(1, 1), f => can(f) && f.hcp <= 21 && f.L[1] >= 3 && (f.L[1] > f.L[0] || (f.L[1] === 4 && f.L[0] === 4)), { h: H(10, 21), mn: mn(1, 3), mx: [13, 13, 4, 4] }, 'o1m', { s: 1 }));
+  L.push(R(bid(1, 0), f => can(f) && f.hcp <= 21, { h: H(10, 21), mn: mn(0, 2), mx: [13, 13, 4, 4] }, 'o1m', { s: 0 }));
   // weak twos and preempts (not in 4th seat)
   if (pos < 3) {
     for (const s of [3, 2, 1]) L.push(R(bid(2, s), f => f.L[s] === 6 && f.hcp >= 5 && f.hcp <= 10 && f.good[s] && !(MAJ(s) ? f.L[5 - s] >= 4 : (f.L[2] >= 4 || f.L[3] >= 4)), { h: H(5, 10), mn: mn(s, 6), mx: mx(s, 6) }, 'weak2', { s }));
@@ -142,7 +143,7 @@ function respond(o, ctx) {
     if (M === 2) L.push(R(bid(1, 3), f => f.L[3] >= 4 && f.hcp >= 6, { h: H(6), mn: mn(3, 4), f: 1 }, 'new1', { s: 3 }));
     // two over one (10+)
     for (const s of [1, 0, 2].filter(x => x < M)) L.push(R(bid(2, s), f => f.hcp >= 10 && f.L[s] >= (s === 2 ? 5 : 4) && f.L[s] >= Math.max(...[0, 1, 2].filter(x => x < M).map(x => f.L[x])) && !(f.L[M] >= 3 && f.hcp <= 12 && false), { h: H(10), mn: mn(s, s === 2 ? 5 : 4), f: 1 }, 'new2', { s }));
-    L.push(R(bid(1, 4), f => f.hcp >= 6 && f.hcp <= 10, { h: H(6, 10), mx: mx(M, M === 3 ? 2 : 3) }, 'r1n'));
+    L.push(R(bid(1, 4), f => f.hcp >= 6 && f.hcp <= 10, { h: H(6, 10), mx: mx(M, 3) }, 'r1n'));
     L.push(P('rpass', { h: H(0, 5) }));
     return L;
   }
@@ -196,14 +197,14 @@ function rebid(o, r, ctx) {
   // after Jacoby 2NT
   if (r === bid(2, 4) && MAJ(os) && level(o) === 1) {
     L.push(R(bid(3, os), f => f.hcp >= 15, { h: H(15) }, 'jacStrong', { s: os }));
-    L.push(R(bid(4, os), () => true, { h: H(12, 14) }, 'jacMin', { s: os }));
+    L.push(R(bid(4, os), () => true, { h: H(10, 14) }, 'jacMin', { s: os }));
     return L;
   }
   if (level(o) !== 1 || os === 4) return null;
   // raises of opener's suit
   if (rs === os && rl === 2) {   // single raise: game try / game
     L.push(R(bid(4, os), f => MAJ(os) && f.tp >= 18, { h: H(18) }, 'raiseG', { s: os }));
-    L.push(R(bid(3, os), f => f.tp >= 16, { h: H(15, 17) }, 'gtry', { s: os }));
+    L.push(R(bid(3, os), f => f.tp >= 16, { h: H(15) }, 'gtry', { s: os }));
     L.push(R(bid(3, 4), f => !MAJ(os) && f.hcp >= 18 && f.bal, { h: H(18) }, 'r3n'));
     L.push(P('min', { h: H(11, 15) }));
     return L;
@@ -218,7 +219,7 @@ function rebid(o, r, ctx) {
   if (r === bid(1, 4)) {   // 1x – 1NT
     L.push(R(bid(3, 4), f => f.hcp >= 18 && f.semi, { h: H(18, 19) }, 'r3n'));
     L.push(R(bid(2, 4), f => f.hcp >= 18 && f.hcp <= 19 && f.bal, { h: H(18, 19), bal: 1 }, 'inv2n'));
-    L.push(R(bid(3, os), f => f.L[os] >= 6 && f.tp >= 16, { h: H(16, 18), mn: mn(os, 6) }, 'jumpRe', { s: os }));
+    L.push(R(bid(3, os), f => f.L[os] >= 6 && f.tp >= 16, { h: H(16), mn: mn(os, 6) }, 'jumpRe', { s: os }));
     for (const s of [3, 2, 1, 0]) if (s !== os) L.push(R(bid(s > os ? 2 : 2, s), f => f.L[s] >= 4 && f.hcp >= (s > os ? 17 : 11) && f.L[os] >= f.L[s] && !(s > os && level(bid(2, s)) === 2 && f.hcp < 17), { mn: mn(s, 4), h: H(s > os ? 17 : 11) }, s > os ? 'reverse' : 'new2o', { s }));
     L.push(R(bid(2, os), f => f.L[os] >= 6, { mn: mn(os, 6), h: H(11, 15) }, 'rebid6', { s: os }));
     L.push(P('min', { h: H(11, 14), bal: 1 }));
@@ -231,14 +232,14 @@ function rebid(o, r, ctx) {
     L.push(R(bid(2, ns), f => f.L[ns] >= 4 && f.dp <= 15, { h: H(11, 15), mn: mn(ns, 4) }, 'raise1o', { s: ns }));
     // a new suit at the one level
     for (const s of [2, 3]) if (s > ns && s !== os) L.push(R(bid(1, s), f => f.L[s] >= 4 && f.hcp <= 18 && !f.bal, { mn: mn(s, 4) }, 'new1o', { s }));
-    L.push(R(bid(1, 4), f => f.bal && f.hcp <= 14, { h: H(12, 14), bal: 1 }, 'r1no'));
+    L.push(R(bid(1, 4), f => f.bal && f.hcp <= 14, { h: H(10, 14), bal: 1 }, 'r1no'));
     L.push(R(bid(2, 4), f => f.bal && f.hcp >= 18 && f.hcp <= 19, { h: H(18, 19), bal: 1 }, 'r2no'));
     for (const s of [2, 3]) if (s > ns && s !== os) L.push(R(bid(1, s), f => f.L[s] >= 4 && f.hcp <= 18, { mn: mn(s, 4) }, 'new1o', { s }));
-    L.push(R(bid(3, os), f => f.L[os] >= 6 && f.tp >= 16, { h: H(16, 18), mn: mn(os, 6) }, 'jumpRe', { s: os }));
+    L.push(R(bid(3, os), f => f.L[os] >= 6 && f.tp >= 16, { h: H(16), mn: mn(os, 6) }, 'jumpRe', { s: os }));
     for (const s of [0, 1, 2, 3]) if (s !== os && s !== ns && s < os) L.push(R(bid(2, s), f => f.L[s] >= 4, { mn: mn(s, 4) }, 'new2o', { s }));
     for (const s of [1, 2, 3]) if (s !== os && s !== ns && s > os) L.push(R(bid(2, s), f => f.L[s] >= 4 && f.hcp >= 17, { mn: mn(s, 4), h: H(17), f: 1 }, 'reverse', { s }));
     L.push(R(bid(2, os), f => f.L[os] >= 6, { mn: mn(os, 6), h: H(11, 15) }, 'rebid6', { s: os }));
-    L.push(R(bid(1, 4), () => true, { h: H(12, 14) }, 'r1no'));
+    L.push(R(bid(1, 4), () => true, { h: H(10, 17) }, 'r1no'));
     L.push(R(bid(2, os), () => true, { mn: mn(os, 5) }, 'rebid6', { s: os }));
     return L;
   }
@@ -247,11 +248,11 @@ function rebid(o, r, ctx) {
     L.push(R(bid(2, os), f => f.L[os] >= 6, { mn: mn(os, 6) }, 'rebid6', { s: os }));
     if (MAJ(ns)) L.push(R(bid(3, ns), f => f.L[ns] >= 3, { mn: mn(ns, 3) }, 'support', { s: ns }));
     for (const s of [3, 2]) if (s !== os && s !== ns && bid(2, s) > r) L.push(R(bid(2, s), f => f.L[s] >= 4, { mn: mn(s, 4) }, 'new2o', { s }));
-    L.push(R(bid(3, 4), f => f.bal && f.hcp >= 15, { h: H(15, 17), bal: 1 }, 'r3n'));
-    L.push(R(bid(2, 4), f => f.bal || f.semi, { h: H(12, 14) }, 'r2no'));
+    L.push(R(bid(3, 4), f => f.bal && f.hcp >= 15, { h: H(15), bal: 1 }, 'r3n'));
+    L.push(R(bid(2, 4), f => f.bal || f.semi, { h: H(10, 17) }, 'r2no'));
     if (MIN(ns)) L.push(R(bid(3, ns), f => f.L[ns] >= 4, { mn: mn(ns, 4) }, 'support', { s: ns }));
     L.push(R(bid(2, os), f => f.L[os] >= 5, { mn: mn(os, 5) }, 'rebid6', { s: os }));
-    L.push(R(bid(2, 4), () => true, { h: H(12, 14) }, 'r2no'));
+    L.push(R(bid(2, 4), () => true, { h: H(10, 17) }, 'r2no'));
     return L;
   }
   if (r === bid(2, 4) && MIN(os)) { L.push(R(bid(3, 4), f => f.hcp <= 17, {}, 'r3n')); L.push(R(bid(3, 4), () => true, {}, 'r3n')); return L; }
@@ -323,7 +324,7 @@ function overcalls(ctx) {
     }
     if (lv === 1) L.push(R(bid(2, s), f => f.L[s] >= 6 && f.hcp >= 5 && f.hcp <= 10 && f.good[s], { h: H(5, 10), mn: mn(s, 6) }, 'wjo', { s }));
   }
-  L.push(R(DBL, f => toxOk(f) || f.hcp >= 17, { h: H(12), mx: mx(os, 2), cv: 'tox' }, 'tox'));
+  L.push(R(DBL, f => toxOk(f) || f.hcp >= 17, { h: H(12), mx: mx(os, 4), cv: 'tox' }, 'tox'));
   L.push(P('pass', { h: H(0, 16) }));
   return L;
 }
@@ -337,9 +338,9 @@ function advance(ctx, f) {
     if (ctx.rho && isBid(ctx.rho.c) && f.hcp <= 5) { L.push(P('pass')); return L; }
     L.push(R(bid(3, 4), g => g.hcp >= 13 && g.stop[os] && g.bal, { h: H(13), bal: 1 }, 'r3n'));
     if (MAJ(best)) L.push(R(bid(4, best), g => g.hcp >= 12 && g.L[best] >= 4, { h: H(12), mn: mn(best, 4) }, 'advG', { s: best }));
-    L.push(R(bid(level(cheap(best)) + 1, best), g => g.hcp >= 9 && g.hcp <= 11 && level(cheap(best)) + 1 <= 3, { h: H(9, 11), mn: mn(best, 4) }, 'advJ', { s: best }));
+    L.push(R(bid(level(cheap(best)) + 1, best), g => g.hcp >= 9 && g.hcp <= 11 && level(cheap(best)) + 1 <= 3, { h: H(9, 11), mn: mn(best, 3) }, 'advJ', { s: best }));
     L.push(R(bid(1, 4), g => level(lb) === 1 && g.hcp >= 6 && g.hcp <= 10 && g.stop[os] && g.L[best] <= 4, { h: H(6, 10) }, 'adv1n'));
-    L.push(R(cheap(best), () => true, { h: H(0, 8), mn: mn(best, 3) }, 'advC', { s: best }));
+    L.push(R(cheap(best), () => true, { h: H(0, 15), mn: mn(best, 3) }, 'advC', { s: best }));
     return L;
   }
   if (isBid(pc) && ctx.pdBids.length === 1 && !ctx.weOpened) {   // partner overcalled
@@ -461,7 +462,7 @@ function balance(ctx) {
   const L = [], ob = ctx.lb.bid, os = strainOf(ob), ol = level(ob);
   if (os < 4) {
     L.push(R(DBL, f => f.hcp >= 9 && f.L[os] <= 2 && [0, 1, 2, 3].every(s => s === os || f.L[s] >= 3), { h: H(9), mx: mx(os, 2), cv: 'tox' }, 'balx'));
-    for (const s of [3, 2, 1, 0]) if (s !== os) { const lv = bid(ol, s) > ob ? ol : ol + 1; if (lv <= 2) L.push(R(bid(lv, s), f => f.L[s] >= 5 && f.hcp >= 7, { h: H(7, 15), mn: mn(s, 5) }, 'balc', { s })); }
+    for (const s of [3, 2, 1, 0]) if (s !== os) { const lv = bid(ol, s) > ob ? ol : ol + 1; if (lv <= 2) L.push(R(bid(lv, s), f => f.L[s] >= 5 && f.hcp >= 7, { h: H(7), mn: mn(s, 5) }, 'balc', { s })); }
   }
   L.push(P('pass'));
   return L;

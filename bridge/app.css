@@ -279,7 +279,7 @@ html[data-back=tartan] .bk{background:repeating-linear-gradient(0deg,rgba(20,60,
 .tile{position:relative;padding:0;border:1.5px solid var(--line);border-radius:10px;background:none;cursor:pointer;overflow:hidden;color:var(--text);display:flex;flex-direction:column}
 .tile.sel{border-color:var(--accent);box-shadow:0 0 0 1px rgba(216,212,204,.6)}
 .tile .pv{height:40px;display:flex;align-items:center;justify-content:center;gap:4px}
-.tile small{font-size:10.5px;padding:3px 2px 4px;color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile small{font-size:11.5px;padding:3px 2px 4px;color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile.sel small{color:var(--accent)}
 .tile .mini-card{width:26px;height:36px;border-radius:3px;position:relative;--cw:26px}
 .tile .mini-card .bk,.tile .mini-card .fr{position:absolute;inset:0;border-radius:3px}
@@ -317,6 +317,7 @@ html[data-back=tartan] .bk{background:repeating-linear-gradient(0deg,rgba(20,60,
 .rt-board.felt-bg{box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 
 @media (max-width:760px){
+  .au-cap{display:block}.br.auc-on .br-chip{display:none}
   .ng-games{grid-template-columns:1fr;gap:6px}
   .gtile{padding:8px 10px}.gtile svg{width:44px;height:36px}
   .ng-cols{grid-template-columns:1fr;gap:4px}
@@ -563,7 +564,7 @@ html[data-court=antique] .fr.face .fc img{box-shadow:0 0 0 1px #222}
   .gcard .gart{flex:1 1 40px;min-height:40px}
   .gcard .garts{--cw:20px;--chh:28px}
   .gcard b{font-size:14.5px}
-  .ng-body .tiles small{font-size:9px;letter-spacing:0;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
+  .ng-body .tiles small{font-size:11px;letter-spacing:0;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
 }
 /* phone: no "all statistics" button in the record card (the Stats button in the toolbar opens the same) */
 @media not all and (hover:hover) and (pointer:fine) and (min-width:1040px) and (min-aspect-ratio:3/4){ #sStats{display:none} }
@@ -1594,7 +1595,7 @@ html[data-back=crimson] .bk{background:radial-gradient(circle at 50% 50%,rgba(22
 
 /* coach on/off switch (top right of the coach card) */
 .side .coach-card h3,.pk .side .coach-card h3{display:flex;align-items:center;gap:8px}
-.ck-sw{margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px;padding:3px 4px 3px 9px;border-radius:999px;border:1px solid rgba(236,232,222,.22);background:rgba(0,0,0,.25);color:rgba(236,232,222,.55);font:700 10px/1 'JetBrains Mono',monospace;letter-spacing:.08em;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ck-sw{margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px;padding:3px 4px 3px 9px;border-radius:999px;border:1px solid rgba(236,232,222,.22);background:rgba(0,0,0,.25);color:rgba(236,232,222,.55);font:700 11px/1 'JetBrains Mono',monospace;letter-spacing:.08em;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ck-sw b{font:inherit}
 .ck-sw i{position:relative;width:26px;height:15px;border-radius:999px;background:rgba(236,232,222,.18);transition:background .2s}
 .ck-sw i::after{content:'';position:absolute;left:2px;top:2px;width:11px;height:11px;border-radius:50%;background:#cfc9bb;transition:transform .2s}
@@ -2178,6 +2179,7 @@ html[data-felt=purple]{--felt1:#5a3a86;--felt2:#1f1037}
 .br-auc{border-collapse:separate;border-spacing:4px;background:linear-gradient(180deg,rgba(18,10,30,.92),rgba(8,4,14,.92));border:1px solid rgba(217,194,255,.22);border-radius:16px;padding:6px 8px 8px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .br-auc th{font:700 12.5px 'Zen Kaku Gothic New',sans-serif;color:rgba(240,232,214,.75);padding:3px 6px 5px;min-width:64px;border-bottom:1px solid rgba(255,255,255,.1)}
 .br-auc th.ns{color:#d9c2ff}.br-auc th.vul{color:#ff8f86}.br-auc th.dl::after{content:'D';margin-inline-start:4px;font:700 10px 'JetBrains Mono',monospace;background:#e3bf6a;color:#241805;border-radius:99px;padding:0 5px}
+.au-cap{display:none;margin-top:6px;text-align:center;font-size:12px;color:rgba(240,232,214,.82);background:rgba(8,4,14,.7);border-radius:99px;padding:3px 10px;width:max-content;margin-inline:auto}
 .br-auc td{text-align:center;height:30px;padding:0 6px;border-radius:9px;color:#f3efe6;background:rgba(255,255,255,.04)}
 .br-auc td.ns{background:rgba(180,138,232,.1)}
 .br-auc td.last{box-shadow:0 0 0 1.5px var(--hl);animation:bidIn .35s cubic-bezier(.2,.8,.25,1)}
@@ -2338,3 +2340,8 @@ html[data-felt=purple]{--felt1:#5a3a86;--felt2:#1f1037}
 .lq-stage .cd.pc,.lq-stage .cd{position:relative!important;left:auto!important;top:auto!important;display:inline-block;flex:none;width:var(--cw);height:var(--chh)}
 .lq-stage .ls-cards{gap:0}.lq-stage .ls-cards .cd + .cd{margin-left:calc(var(--cw)*-.16)}
 .lq-stage .ls-cards.tap .cd:hover{transform:translateY(-6px)}
+/* 横向きのスマホ（高さ 520px 以下）：卓は画面の高さに合わせ、操作バーとサイドは下へスクロール。
+   --sh（.stage の高さ）に頼ると、縦に伸びる .stage と卓の高さが互いに押し上げ合うので使わない */
+@media (orientation:landscape) and (max-height:520px) and (max-width:1100px){
+  .pk.br .board-wrap,.pk.br.auc-on .board-wrap{height:max(300px,calc(100svh - 16px))}
+}

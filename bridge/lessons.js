@@ -228,7 +228,10 @@ function renderShell() {
 // cur = { id, phase: 'talk' | 'ex' | 'test' | 'end', k (talk line), q (problem), n (problem no.), right, hint, chosen, done }
 const TALKS = { trick: 3, trump: 3, dummy: 3, hcp: 3, open: 4, respond: 4, contract: 3, finesse: 3, trumps: 3, lead: 3 };
 function start(id) { cur = { id, phase: 'talk', k: 1, n: 0, right: 0, hint: 0, chosen: null, done: false, sel: null, bidLv: 0 }; renderShell(); }
-function newQ() { cur.q = GEN[cur.id](); cur.hint = 0; cur.chosen = null; cur.done = false; cur.sel = null; cur.bidLv = 0; cur.miss = false; }
+// 似た問題が続かないように：直前2問と「答え」「筋（why の型）」が同じなら作り直す（最大12回）
+const qSig = q => (q.kind || '') + '|' + String(q.ans) + '|' + (q.type || '') + '|' + String(q.why || '').replace(/[0-9♠♥♦♣AKQJT]/g, '').slice(0, 24);
+function freshQ(id, recent) { let q = GEN[id](); for (let i = 0; i < 12 && recent.includes(qSig(q)); i++) q = GEN[id](); return q; }
+function newQ() { cur.recent = (cur.recent || []).slice(-2); cur.q = freshQ(cur.id, cur.recent); cur.recent.push(qSig(cur.q)); cur.hint = 0; cur.chosen = null; cur.done = false; cur.sel = null; cur.bidLv = 0; cur.miss = false; }
 function say() {
   const id = cur.id;
   if (cur.phase === 'talk') return t('ls.' + id + '.k' + cur.k);
@@ -359,5 +362,5 @@ document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') && $('#lsNext')) { e.preventDefault(); $('#lsNext').click(); }
   else if (e.key === 'ArrowLeft' && $('#lsPrev')) { e.preventDefault(); $('#lsPrev').click(); }
 });
-window.BrLessons = { open, GEN, ALL, CATS, NQ, PASSN, relang() { if (document.querySelector('#lessonOverlay.show')) renderShell(); } };
+window.BrLessons = { open, GEN, freshQ, qSig, ALL, CATS, NQ, PASSN, relang() { if (document.querySelector('#lessonOverlay.show')) renderShell(); } };
 })();

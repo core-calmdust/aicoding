@@ -491,7 +491,7 @@ function auctionHtml(small) {
   return `<table class="br-auc${small ? ' small' : ''}"><thead><tr>${head}</tr></thead><tbody>${rows.map(r => `<tr>${r.join('')}</tr>`).join('')}</tbody></table>`;
 }
 function centerHtml(W, H) {
-  if (S.phase === 'auction') return `<div class="br-mid" data-k="mid">${auctionHtml()}</div>`;
+  if (S.phase === 'auction') { const v = S.vul[0] && S.vul[1] ? t('vul.both') : S.vul[0] ? t('vul.ns') : S.vul[1] ? t('vul.ew') : t('vul.none'); return `<div class="br-mid" data-k="mid">${auctionHtml()}<div class="au-cap">${esc(t('board.no', { n: S.no }))} · ${esc(v)}</div></div>`; }
   if (PZ()) return '';
   if (U.res && !TUT()) return resHtml();
   if (U.res && TUT()) return tutResHtml();
@@ -559,7 +559,7 @@ function render() {
     h += `<div class="br-seat s${s}${S.turn === s && S.phase !== 'end' && !U.trickShow ? ' act' : ''}" data-k="seat${s}">${plateHtml(s)}${inner}</div>`;
   }
   h += `<div class="me-plate br-me" data-k="me" style="bottom:${Math.round(lay.ch + (pc ? 22 : 12))}px"><div class="br-seat s0${S.turn === 0 && S.phase !== 'end' && !U.trickShow ? ' act' : ''}">${plateHtml(0)}</div></div>`;
-  h += chipHtml();
+  h += chipHtml().replace('data-k="chip"', `data-k="chip" style="bottom:max(calc(var(--rail,20px) + ${pc ? 30 : 31}%),${Math.round(lay.ch + (pc ? 22 : 12) + (pc ? 52 : 42))}px)"`);
   h += trickHtml(lay.cw, W, H);
   h += centerHtml(W, H);
   // South's hand
@@ -723,7 +723,7 @@ function tipList(ph) {
     const f = BS.feat(S.hands[0]);
     if (!S.calls.some(x => BR.isBid(x.c))) out.push(t(f.hcp >= 12 ? 'tip.open' : 'tip.noOpen'));
     out.push(t('tip.hcp'), t('tip.major'), t('tip.game'));
-  } else if (ph === 'play') {
+  } else if (ph === 'play' && S.contract) {
     const ds = side(S.contract.decl) === 0;
     if (ds) { out.push(t('tip.plan')); if (BR.trumpOf(S) >= 0) out.push(t('tip.trumps')); out.push(t('tip.finesse'), t('tip.entries')); }
     else out.push(t('tip.lead'), t('tip.second'), t('tip.third'), t('tip.signal'));

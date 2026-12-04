@@ -56,5 +56,37 @@ for (let g = 0; g < games; g++) {
   }
   if (!G.over) { bad++; console.log('game did not end', G.R.mode); }
 }
+
+// B1 the bidding system on textbook hands (Standard American): [my hand (S), dealer, calls before me, expected]
+{
+  const fill = (mine, seat) => { const used = new Set(mine), rest = []; for (let c = 0; c < 52; c++) if (!used.has(c)) rest.push(c); const H = [[], [], [], []]; H[seat] = mine; let k = 0; for (let s = 0; s < 4; s++) if (s !== seat) H[s] = rest.slice(k * 13, k * 13 + 13), k++; return H; };
+  const T = [
+    ['AKJ54.K32.Q4.J32', 0, [], '1S'], ['KQ3.AJ4.KT92.Q83', 0, [], '1N'], ['AKQ4.AK5.AQ3.K92', 0, [], '2C'], ['AQ3.KJ5.KQ4.AJ32', 0, [], '2N'],
+    ['KQJ952.83.Q74.62', 0, [], '2S'], ['K83.Q752.AK94.J2', 0, [], '1D'], ['J832.Q75.K94.QJ2', 0, [], 'P'], ['KQJT987.6.84.932', 0, [], '3S'],
+    ['K752.Q843.J4.Q92', 2, ['1N', 'P'], '2C'], ['QJ852.K43.J4.932', 2, ['1N', 'P'], '2H'], ['Q4.KJ853.J42.932', 2, ['1N', 'P'], '2D'], ['K92.Q84.K942.Q92', 2, ['1N', 'P'], '3N'],
+    ['K92.Q843.J42.932', 2, ['1H', 'P'], '2H'], ['A92.KJ43.J42.932', 2, ['1H', 'P'], '2H'], ['KJ92.843.Q42.932', 2, ['1H', 'P'], '2H'], ['KJ92.84.Q942.932', 2, ['1H', 'P'], '1S'], ['AJ92.K843.Q42.A2', 2, ['1H', 'P'], '2N'], ['AJ92.K843.Q42.32', 2, ['1H', 'P'], '3H'], ['A92.K43.KQ42.932', 2, ['1H', 'P'], '2D'],
+    ['AQ93.KJ4.K42.A32', 2, ['1S', 'P'], '2N'], ['K92.43.QJ42.Q932', 2, ['1S', 'P'], '2S'], ['92.K43.QJ42.Q932', 2, ['1S', 'P'], '1N'],
+    ['AKJ93.K4.Q42.932', 1, ['1H'], '1S'], ['AQ93.4.KJ42.A932', 1, ['1H'], 'X'], ['KQ9.K4.AQ42.KJ32', 1, ['1H'], '1N'],
+  ];
+  for (const [h, dealer, pre, want] of T) {
+    const hands = fill(BR.parseHand(h), 0), S = BR.newBoard(hands, dealer, [false, false], 1);
+    pre.forEach(c => BR.call(S, S.turn, P(c)));
+    eq('bid ' + h + ' after ' + (pre.join(' ') || '—'), BR.callName(BS.choose(S, 0, 20).c), BR.callName(P(want)));
+  }
+}
+// B3 the shown meaning matches the hand that made the call (HCP range and suit lengths), 2,000 random deals
+{
+  const rng = BR.rng32(77); let n = 0, mis = 0;
+  for (let i = 0; i < 2000; i++) {
+    const d = BR.shuffled(rng), hands = [0, 1, 2, 3].map(k => d.slice(k * 13, k * 13 + 13)), S = BR.newBoard(hands, i % 4, [false, false], i + 1); let g = 0;
+    while (S.phase === 'auction' && g++ < 60) {
+      const s = S.turn, r = BS.choose(S, s, 20), f = BS.feat(S.hands[s]);
+      if (r.c !== BR.PASS) { n++; if (f.hcp < r.sh.h[0] || f.hcp > r.sh.h[1] || [0, 1, 2, 3].some(x => f.L[x] < r.sh.mn[x] || f.L[x] > r.sh.mx[x])) mis++; }
+      BR.call(S, s, r.c);
+    }
+  }
+  console.log(`B3: ${n} calls, ${mis} shown meanings that do not fit the hand (${(mis / n * 100).toFixed(2)}%)`);
+  eq('B3 meaning fits the hand (<= 0.2%)', mis / n <= .002, true);
+}
 console.log(`${ok} checks ok, ${bad} failed; ${games} games / ${boards} boards played out`);
 process.exit(bad ? 1 : 0);
