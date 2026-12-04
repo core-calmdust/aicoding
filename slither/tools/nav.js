@@ -57,6 +57,19 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
   ok(await p.evaluate(() => !JSON.parse(localStorage.getItem('aicoding-slither')).cur), '3 the kept marks are gone after the clear');
   await p.tap('#cNext'); await wait(900);
   ok(await p.evaluate(() => SlitherApp.G && SlitherApp.G.s) === 2, '4 Next → stage 3'); await back(); ok(await scr() === 'level', '4 back → the level');
+  // 4b paused, then back (the browser's, or the veil's own ‹): the level, and the veil is gone from the next stage (2026-12-04 レビュー)
+  await p.tap('#stGrid .stt[data-s="0"]'); await wait(800); await p.tap('#pPause'); await wait(300);
+  await back(); ok(await scr() === 'level', '4b paused + back → the level');
+  await p.tap('#stGrid .stt[data-s="0"]'); await wait(800);
+  ok(await p.evaluate(() => document.getElementById('pauseOv').hidden), '4b the pause veil does not stay over the next stage');
+  await p.tap('#pPause'); await wait(300); await p.tap('#pauseQuit'); await wait(600); ok(await scr() === 'level', '4b the veil’s ‹ → the level');
+  // 4c the automatic next into the next LEVEL (the last stage of LEVEL 1, ★3): the entry names the new stage, back is the new LEVEL's list
+  await p.evaluate(() => { SlitherApp.DB.auto = true; SlitherApp.play(0, 29); }); await wait(900);
+  await p.evaluate(() => { const B = SlitherApp.board, sol = SlitherEngine.solution(B.puzzle), es = []; sol.forEach((v, e) => { if (v) es.push(e); }); B.set(es.map(e => [e, 1])); });
+  await wait(12000);
+  ok(await p.evaluate(() => history.state && history.state.l === 1 && history.state.s === 0 && SlitherApp.G && SlitherApp.G.l === 1), '4c auto next → LEVEL 2-1 and the history entry says so');
+  await back(); ok(await p.evaluate(() => document.body.dataset.screen === 'level' && history.state && history.state.l === 1), '4c back → LEVEL 2’s list');
+  await p.evaluate(() => { SlitherApp.DB.auto = false; });
   // 5 dialogs
   await back(); ok(await scr() === 'home', '5 back → home');
   await p.tap('#btnSet'); await wait(450); ok(await p.evaluate(() => !document.getElementById('mw').hidden), '5 settings open');

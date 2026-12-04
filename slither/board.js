@@ -59,6 +59,11 @@ const palOf = (theme, pal) => PALETTES[pal != null && pal >= 0 ? pal % PALETTES.
 function oklchAt(a, b, g, dark) {
   let L = a[0] + (b[0] - a[0]) * g, C = a[1] + (b[1] - a[1]) * g, dh = ((b[2] - a[2] + 540) % 360) - 180, h = a[2] + dh * g;
   if (dark) L = Math.max(L, .64);   // the night board: the deep colours lifted just enough to glow, the vivid ones kept as they are
+  // (2026-12-04 レビュー「純黄・マゼンタ・黄緑など原色寄り」) every colour a little dusty: the chroma down by a third, and the yellows /
+  // yellow-greens (where a little chroma already looks loud) further, a shade darker — mineral pigments rather than neon. This is the
+  // one place every picture takes its colours from (the board, the clear, the hero, the thumbnails, the swatches)
+  const hh = ((h % 360) + 360) % 360, yel = hh > 70 && hh < 135 ? 1 - Math.abs(hh - 102) / 33 : 0;
+  C *= .66 - .2 * yel; if (yel) L = Math.min(L, .86 - .06 * yel);
   return [L, C, h];
 }
 function journey(theme, pal, dk) {
@@ -177,7 +182,7 @@ function create(cv, opts = {}) {
     cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(Hh * dpr));
     if (!P || W < 40 || Hh < 40) { u = 0; placeLayers(); return; }
     // a phone held sideways: a tall board turns a quarter (its columns become rows) so the cells use the long side, the margins thin
-    tr = !opts.mini && W > Hh * 1.15 && P.h > P.w;
+    tr = !opts.mini && W > Hh * 1.15 && P.h > P.w && innerWidth > innerHeight;   // (an upright phone's card hugs the board: never turned there)
     const side = !opts.mini && Hh < 460 && W > Hh;
     const pad = opts.mini ? 14 : side ? 6 : W < 420 ? 9 : clamp(Math.min(W, Hh) * .05, 14, 40);   // a narrow phone: thin margins, the cells as wide as can be
     const top = Math.max(pad, opts.topGap ? (+opts.topGap() || 0) : 0);
@@ -483,7 +488,7 @@ function create(cv, opts = {}) {
     // lines: a neon tube (the ink) with a bright core
     const core = mix(col, [255, 255, 255], .3);
     const drawSeg = (ax, ay, bx, by, w, st) => { c.strokeStyle = st; c.lineWidth = w; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); };
-    c.lineCap = 'round';
+    c.lineCap = 'round'; c.lineJoin = 'round';
     const segs = [];
     for (let e = 0; e < M.length; e++) {
       const an = eAnim.get(e);
@@ -503,9 +508,7 @@ function create(cv, opts = {}) {
     for (const s of segs) if (s[4]) { c.fillStyle = rgbS(core, .95); c.beginPath(); c.arc(s[2], s[3], lw * .62, 0, 7); c.fill(); }
     // points: small; a point on the loop is lit (part of the tube), a branch (3+ lines) is coral
     const FX = getFacts(), deg = FX.deg;
-    c.fillStyle = rgbS(col); c.beginPath();
-    for (let q = 0; q < G.nP; q++) { if (deg[q] && deg[q] <= 2) { const [x, y] = PX(q); c.moveTo(x + lw * .5, y); c.arc(x, y, lw * .5, 0, 7); } }
-    c.fill();
+    // (no lit disc on the loop's points: the tubes' round ends meet there, and a disc drawn over the core broke it into pieces)
     c.fillStyle = rgbS(CORAL); c.beginPath();
     for (let q = 0; q < G.nP; q++) { if (deg[q] > 2) { const [x, y] = PX(q); c.moveTo(x + LW * .95, y); c.arc(x, y, LW * .95, 0, 7); } }
     c.fill();
@@ -575,6 +578,9 @@ function create(cv, opts = {}) {
   function frames() { return frameT.slice(); }
   const ro = window.ResizeObserver ? new ResizeObserver(() => { layout(); kick(); }) : null; if (ro) ro.observe(cv);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { numKey = ''; kick(); });
+  // (2026-12-04 レビュー「ルールコースの数字の書体が Jost でない」) a canvas does not ask for a web font: Jost is fetched by name, and the
+  // numbers are drawn again when it lands (the rules course's small boards were often drawn before any Jost text was on the page)
+  if (document.fonts && document.fonts.load) document.fonts.load('600 20px "Jost"').then(() => { numKey = ''; stillKey = ''; kick(); }).catch(() => {});
   return {
     load, undo, reset, showHint, kick, frames, drawTimes: () => drawMs.slice(),
     clearHint() { hintFx = null; kick(); },
@@ -605,18 +611,29 @@ function create(cv, opts = {}) {
 
 // a still picture of a puzzle (level cards, tiles): points, the numbers, and (o.ink) the answer's loop in the theme colour
 function thumb(cv, P, theme, o = {}) {
-  const T = SCENES[theme] || THEMES[theme] || SCENES.night, c = cv.getContext('2d'), r = o.at ? null : cv.getBoundingClientRect(), d = o.at ? o.at.d : Math.min(window.devicePixelRatio || 1, 2);
+  // a light skin's pages (body[data-theme=leaf]): the little boards in ink on the paper; o.dark keeps the night look (the overlays)
+  const lite = o.dark == null ? !o.at && document.body && document.body.dataset.theme === 'leaf' : !o.dark;
+  const T = lite ? THEMES.sumi : SCENES[theme] || THEMES[theme] || SCENES.night, c = cv.getContext('2d'), r = o.at ? null : cv.getBoundingClientRect(), d = o.at ? o.at.d : Math.min(window.devicePixelRatio || 1, 2);
   const W = o.at ? o.at.w : o.w || r.width || 80, Hh = o.at ? o.at.h : o.h || r.height || 80;
   if (o.at) { c.setTransform(d, 0, 0, d, o.at.x * d, o.at.y * d); c.clearRect(0, 0, W, Hh); }
   else { cv.width = Math.round(W * d); cv.height = Math.round(Hh * d); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, Hh); }
-  const pad = o.pad != null ? o.pad : Math.min(W, Hh) * .1, u = Math.min((W - 2 * pad) / P.w, (Hh - 2 * pad) / P.h), ox = (W - u * P.w) / 2, oy = (Hh - u * P.h) / 2, G = P.G;
+  const pad = o.pad != null ? o.pad : Math.min(W, Hh) * .1, G = P.G;
+  let u = Math.min((W - 2 * pad) / P.w, (Hh - 2 * pad) / P.h), ox = (W - u * P.w) / 2, oy = (Hh - u * P.h) / 2;
+  // o.win = n (2026-12-04 レビュー「今日の問題のカード絵：数字が約4px・空の盤」): a small card shows a window n cells across — the part of
+  // the board with the most numbers, the numbers big enough to read; the rest of the board runs on under the card's soft edges
+  if (o.win && o.win < P.w) {
+    const n = o.win, m = Math.max(2, Math.round(n * Hh / W)); u = W / (n + .3);
+    let best = -1, bx = 0, by = 0;
+    for (let y = 0; y + m <= P.h; y++) for (let x = 0; x + n <= P.w; x++) { let k = 0; for (let yy = y; yy < y + m; yy++) for (let xx = x; xx < x + n; xx++) if (P.clue[yy * P.w + xx] >= 0) k++; if (k > best) { best = k; bx = x; by = y; } }
+    ox = W / 2 - (bx + n / 2) * u; oy = Hh / 2 - (by + Math.min(m, P.h) / 2) * u;
+  }
   const PX = q => [ox + (q % (P.w + 1)) * u, oy + Math.floor(q / (P.w + 1)) * u];
-  const dark = !!(SCENES[theme] || T.dark);
+  const dark = !lite && !!(SCENES[theme] || T.dark);
   const node = hex2rgb(T.node), lineC = hex2rgb(T.line);
   if (G.mask) { c.fillStyle = rgb(lineC, dark ? .35 : .5); for (let cc = 0; cc < G.nC; cc++) if (G.act[cc]) c.fillRect(ox + (cc % P.w) * u + .3, oy + Math.floor(cc / P.w) * u + .3, u - .6, u - .6); }
   const ink = o.ink ? (o.ink >= 1 ? HE.solution(P) : null) : null;
   if (ink) {
-    const col = o.col || lutAt(journey(SCENES[theme] ? theme : 'night', o.pal, true), clamp(o.ink, 0, 1));
+    const col = o.col || lutAt(journey(SCENES[theme] ? theme : 'night', o.pal, !lite), clamp(o.ink, 0, 1));
     c.lineCap = 'round'; c.strokeStyle = rgb(col); c.lineWidth = Math.max(1.4, u * .14); c.beginPath();
     for (let e = 0; e < G.nE; e++) if (ink[e]) { const a = PX(G.edgeP[e * 2]), b = PX(G.edgeP[e * 2 + 1]); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); }
     c.stroke();
@@ -625,6 +642,14 @@ function thumb(cv, P, theme, o = {}) {
   if (!o.noNums && u >= 5) {
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `600 ${Math.round(u * .6)}px ${NUMFONT}`; c.fillStyle = dark ? 'rgba(236,241,244,.9)' : 'rgba(30,36,40,.85)';
     for (let cc = 0; cc < G.nC; cc++) if (P.clue[cc] >= 0) c.fillText(String(P.clue[cc]), ox + (cc % P.w + .5) * u, oy + (Math.floor(cc / P.w) + .55) * u);
+  }
+  if (o.win && o.win < P.w && !o.at) {   // the soft edges: the board fades out towards the card's sides
+    c.save(); c.globalCompositeOperation = 'destination-out';
+    const f = Math.min(W, Hh) * .2;
+    for (const [x0, y0, x1, y1, rx, ry, rw, rh] of [[0, 0, f, 0, 0, 0, f, Hh], [W, 0, W - f, 0, W - f, 0, f, Hh], [0, 0, 0, f, 0, 0, W, f], [0, Hh, 0, Hh - f, 0, Hh - f, W, f]]) {
+      const g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(rx, ry, rw, rh);
+    }
+    c.restore();
   }
 }
 window.SlitherBoard = { create, THEMES, SCENES, sceneOf, thumb, journey, stops, loop, PALETTES, palOfStage, palOfDaily, lutAt, edgeOf, ZONES };

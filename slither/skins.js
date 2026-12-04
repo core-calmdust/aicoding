@@ -15,6 +15,7 @@ const L = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 
 const li = lg => Math.max(0, L.indexOf(lg));
 // the motifs: [rarity, names in the 14 languages]
 const M = {
+  lite: ['N', ['明るい紙', 'Light paper', '明亮纸', '明亮紙', '밝은 종이', 'Papel claro', 'Papier clair', 'Papel claro', 'Helles Papier', 'Светлая бумага', 'Açık kâğıt', 'Kertas terang', 'हल्का कागज़', 'ورق فاتح']],
   base: ['N', ['ベーシック', 'Basic', '基本', '基本', '베이직', 'Básico', 'Basique', 'Básico', 'Basis', 'Базовый', 'Temel', 'Dasar', 'बेसिक', 'أساسي']],
   paper: ['R', ['方眼ノート', 'Graph paper', '方格纸', '方格紙', '모눈 노트', 'Papel cuadriculado', 'Papier quadrillé', 'Papel quadriculado', 'Karopapier', 'Тетрадь в клетку', 'Kareli kâğıt', 'Kertas berpetak', 'ग्राफ़ पेपर', 'ورق مربعات']],
   seigaiha: ['R', ['青海波', 'Seigaiha waves', '青海波', '青海波', '세이가이하', 'Olas seigaiha', 'Vagues seigaiha', 'Ondas seigaiha', 'Seigaiha-Wellen', 'Волны сэйгайха', 'Seigaiha dalgaları', 'Ombak seigaiha', 'सेगाइहा लहरें', 'أمواج سيغايها']],
@@ -67,10 +68,12 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 
 // ---------------------------------------------------------- the list
 // the first one is what a player who never picked a skin wears (2026-12-02 ユーザー「ラインのデフォスキンはシアンにしましょう」)
-const STARTERS = ['base-cyan', 'base-green', 'base-pink', 'base-amber'];
-const MOT = Object.keys(M).filter(k => k !== 'base');
+// (2026-12-04 レビュー「スキンが全部暗い」) two light pages among the starters: the pages and the buttons on a light paper (the board
+// stays its dark glass panel, a slate on the paper)
+const STARTERS = ['base-cyan', 'base-green', 'base-pink', 'base-amber', 'lite-cyan', 'lite-amber'];
+const MOT = Object.keys(M).filter(k => k !== 'base' && k !== 'lite');
 const SK = {};   // id → { id, m, c, r, hue }
-STARTERS.forEach(id => { const c = id.slice(5); SK[id] = { id, m: 'base', c, r: 'N', hue: COL[c][0] }; });
+STARTERS.forEach(id => { const [m, c] = id.split('-'); SK[id] = { id, m, c, r: 'N', hue: COL[c][0] }; });
 // each motif in 4 of the 8 colours (start s, then +1, +3, +5 round the 8: four different ones, and every colour often enough)
 MOT.forEach((m, i) => { const s = (i * 3) % 8; [0, 1, 3, 5].forEach(o => { const c = CK[(s + o) % 8], id = m + '-' + c; SK[id] = { id, m, c, r: M[m][0], hue: COL[c][0] }; }); });
 const list = Object.keys(SK);
@@ -99,7 +102,8 @@ const cols = h => ({ a: oklchHex(.82, .16, h), b: oklchHex(.76, .15, (h + 48) % 
 function info(id) {
   const s = SK[id]; if (!s) return null;
   const c = cols(s.hue);
-  return { id, r: s.r, hue: s.hue, page: oklchHex(.16, .03, s.hue), dark: 1, art: s.m !== 'base', moving: s.r === 'SSR' || s.r === 'UR', acc: c.a };
+  const lite = s.m === 'lite';
+  return { id, r: s.r, hue: s.hue, page: lite ? oklchHex(.965, .012, s.hue) : oklchHex(.16, .03, s.hue), dark: lite ? 0 : 1, art: s.m !== 'base' && !lite, moving: s.r === 'SSR' || s.r === 'UR', acc: c.a };
 }
 
 // ---------------------------------------------------------- the art
@@ -250,7 +254,7 @@ const ART = {
 const DIM = { l: [1600, 1000], p: [900, 1600] };
 const cache = {};
 function svgOf(id, o, extra) {
-  const s = SK[id]; if (!s || s.m === 'base') return '';
+  const s = SK[id]; if (!s || s.m === 'base' || s.m === 'lite') return '';
   const [W, H] = DIM[o], c = cols(s.hue);
   const body = ART[s.m](W, H, rng(id + o), c) + (extra ? extra(W, H, c) : '');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice"><g fill="none" stroke-linecap="round" stroke-linejoin="round">${body}</g></svg>`;
@@ -263,7 +267,7 @@ function thumb(id) {
   if (thumbs[id]) return thumbs[id];
   const s = SK[id]; if (!s) return '';
   const I = info(id), c = cols(s.hue), [W, H] = DIM.l;
-  let body = s.m === 'base' ? `<path d="M${W * .2} ${H * .64}C${W * .36} ${H * .2} ${W * .5} ${H * .9} ${W * .8} ${H * .36}" stroke="${c.a}" stroke-width="40" opacity=".18"/><path d="M${W * .2} ${H * .64}C${W * .36} ${H * .2} ${W * .5} ${H * .9} ${W * .8} ${H * .36}" stroke="${c.a}" stroke-width="14"/>` + `<circle cx="${W * .2}" cy="${H * .64}" r="30" fill="${c.w}"/><circle cx="${W * .8}" cy="${H * .36}" r="30" fill="${c.w}"/>` : ART[s.m](W, H, rng(id + 'l'), c) + frozen(s.m, W, H, c);
+  let body = s.m === 'base' || s.m === 'lite' ? `<path d="M${W * .2} ${H * .64}C${W * .36} ${H * .2} ${W * .5} ${H * .9} ${W * .8} ${H * .36}" stroke="${c.a}" stroke-width="40" opacity=".18"/><path d="M${W * .2} ${H * .64}C${W * .36} ${H * .2} ${W * .5} ${H * .9} ${W * .8} ${H * .36}" stroke="${c.a}" stroke-width="14"/>` + `<circle cx="${W * .2}" cy="${H * .64}" r="30" fill="${c.w}"/><circle cx="${W * .8}" cy="${H * .36}" r="30" fill="${c.w}"/>` : ART[s.m](W, H, rng(id + 'l'), c) + frozen(s.m, W, H, c);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice"><rect width="${W}" height="${H}" fill="${I.page}"/><g fill="none" stroke-linecap="round" stroke-linejoin="round">${body}</g></svg>`;
   return (thumbs[id] = 'data:image/svg+xml,' + encodeURIComponent(svg));
 }
