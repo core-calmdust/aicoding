@@ -75,7 +75,7 @@ module.exports = [
   pat: 'bP77 wP33 bS38 bG78 wP85|wP84',
 },
 {
-  id: 'elmokyu', ord: 4, side: 'b',
+  id: 'elmokyu', ord: 4, side: 'b', noPractice: 1,   // (a surprise line rarely seen at Floodgate R3000+/R3500+: its few game problems fail ②④⑤ and the line problems are the shown line's own moves (追1) — the study line only, 2026-12-04 第3期・担当B1)
   label: T('エルモ', 'elmo', 'elmo', '에루모', 'elmo', 'elmo', 'elmo', 'elmo', 'elmo', 'elmo'),
   title: T('エルモ囲い急戦', 'elmo Castle Rapid Attack', 'elmo围急战', '에루모 성 급전', 'Ataque rápido con castillo elmo', 'Attaque rapide avec château elmo', 'Ataque rápido com castelo elmo', 'Schnellangriff mit elmo-Burg', 'elmo किले के साथ तेज़ हमला', 'الهجوم السريع بقلعة elmo'),
   short: T('ソフト発の「エルモ囲い」で玉を固め、振り飛車に急戦を仕掛ける', 'Castle in the engine-born “elmo castle” and launch a fast attack on Ranging Rook', '用软件发明的“elmo围”固守玉将，对振飞车发动急战', '소프트에서 나온 ‘에루모 성’으로 왕을 굳히고 후리비샤에 급전을 건다', 'Enroca en el «castillo elmo», nacido de un motor, y lanza un ataque rápido contra la torre desplazada', 'Roquer dans le « château elmo », né d’un moteur, et lancer une attaque rapide contre la tour mobile', 'Proteger o rei no “castelo elmo”, nascido de uma engine, e lançar um ataque rápido contra a torre móvel', 'Den König in der aus einer Engine stammenden „elmo-Burg“ sichern und den Schwenkturm schnell angreifen', 'इंजन से जन्मे “elmo किले” में राजा सुरक्षित कर घूमते हाथी पर तेज़ हमला', 'التحصن في «قلعة elmo» المولودة من محرك وشن هجوم سريع على الرخ المتنقل'),
