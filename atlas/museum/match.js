@@ -219,7 +219,11 @@
         41: { a: [['h3', 'g4']] }, 42: { a: [['g6', 'h5']], s: ['g1'] }, 43: { a: [['e2', 'g4'], ['e2', 'h5']] }, 44: { a: [['h5', 'h3'], ['b7', 'g2']], s: ['g2'] }, 45: { a: [['d3', 'h3']] }, 46: { a: [['h5', 'h3']], s: ['e3', 'g2'] } } },
     // (2026-12-04) Hideshi Tamenori v. Masayuki Komagata, July 1994: Komagata beats the "demon" Tamenori by 2 discs
     { id: 'komagata1994', kind: 'reversi', res: 'b', moves: 'f5 d6 c3 d3 c4 f4 f6 g5 e3 f3 g6 f7 h6 e2 g3 h4 g4 h3 f1 h2 g7 h5 h1 e7 h7 e6 f8 d2 f2 b5 c1 c2 b4 c5 b3 e1 d1 c6 e8 a4 d7 c7 b8 g1 g2 h8 g8 d8 c8 a8 b7 a7 b6 a3 a5 a6 - a2 b2 a1 b1',
-      mk: { 5: { s: ['f5', 'd6', 'c3', 'd3', 'c4'] }, 13: { s: ['h6'] }, 21: { s: ['g7', 'h8'] }, 23: { s: ['h1', 'h2', 'h3', 'h4', 'h5'] }, 40: { s: ['a4', 'b4', 'c4', 'd4', 'e4', 'f4'] }, 44: { s: ['g1', 'b2'] }, 45: { s: ['g2'] }, 46: { s: ['h8'] }, 49: { s: ['c8', 'a5'] }, 53: { s: ['b6', 'a5'] }, 54: { s: ['a3', 'a6'] }, 60: { s: ['a1'] }, 61: { s: ['b1'] } } }
+      mk: { 5: { s: ['f5', 'd6', 'c3', 'd3', 'c4'] }, 13: { s: ['h6'] }, 21: { s: ['g7', 'h8'] }, 23: { s: ['h1', 'h2', 'h3', 'h4', 'h5'] }, 40: { s: ['a4', 'b4', 'c4', 'd4', 'e4', 'f4'] }, 44: { s: ['g1', 'b2'] }, 45: { s: ['g2'] }, 46: { s: ['h8'] }, 49: { s: ['c8', 'a5'] }, 53: { s: ['b6', 'a5'] }, 54: { s: ['a3', 'a6'] }, 60: { s: ['a1'] }, 61: { s: ['b1'] } } },
+    // (2026-12-04) Habu Yoshiharu v. Katō Hifumi, 1989 (the 38th tournament, 1988 season): Habu's S*5b: The Legendary Move of the NHK Cup
+    { id: 'habu1989', kind: 'shogi', res: 's',
+      moves: '7g7f 8c8d 2g2f 8d8e 2f2e 4a3b 8h7g 3c3d 7i8h 2b7g+ 8h7g 3a2b 6i7h 2b3c 3i3h 7a6b 3h2g 7c7d 2g2f 1c1d 1g1f 6b7c 1f1e 1d1e 2f1e 1a1e 1i1e P*1f P*1h 3c4d 2e2d B*1i 2h2g 2c2d 2g2d S*2c 2d2f 4d3e 2f5f 5a4b 4i3i P*2h 5i4h 3e2d 5f1f 2a3c 2i1g 7c6d L*2g 2d1e 1f1e L*1d P*2d 1d1e 2d2c+ 1e1g+ 1h1g R*1h 2c3b 4b3b S*5b 3b4b 5b6a 2h2i+ P*2h 2i3i G*3b',
+      mk: { 17: { a: [['3h', '2g']] }, 23: { s: ['1e'] }, 32: { s: ['1i'], a: [['1i', '2h']] }, 39: { a: [['2f', '5f']] }, 43: { a: [['5i', '4h']] }, 49: { s: ['2g'] }, 53: { s: ['2d'] }, 59: { a: [['2c', '3b']] }, 61: { s: ['5b'], a: [['6a', '5b'], ['8b', '5b']] }, 64: { a: [['1h', '4h']] }, 67: { s: ['3b'] } } }
   ];
 
   /* ---------- the kinds ---------- */
