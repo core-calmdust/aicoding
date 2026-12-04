@@ -4261,8 +4261,8 @@ function chessDrill(opt) {
 // 追72 (2026-11-25 担当A) morris: the moves that count as right (P.ok, or 16 points or more by morris/index.html problemPoints from P.sc)
 // and a warm-up try's ok are a third of the legal moves at most — every lesson of the three boards (nine・six・twelve). 2026-11-25 it
 // found 22 problems (six 6・twelve 5・nine 11); all made again by 2026-12-04 (担当A2) and called from lesson-facts.js morris since.
-// ⑤ found 2026-12-04 by the check below, to be made again (担当A2, the next runs): node -e "require('./tools/lesson-verify.js').morris72({ all: 1 })"
-const PEND5 = new Set(['nine junction q2', 'nine mobility q3', 'nine fly q4', 'six sx_nofly q4', 'six sx_win q3', 'six sx_win q4', 'six mobility q1', 'six mobility q5', 'six blockade q5', 'six defend q3']);
+// ⑤ found 2026-12-04 by the check below (担当A2); PEND5 held the problems to be made again, now none: node -e "require('./tools/lesson-verify.js').morris72({ all: 1 })"
+const PEND5 = new Set([]);   // (2026-12-04 09:23 担当A2: all 10 made again — nine junction q2・mobility q3・fly q4／six sx_nofly q4・sx_win q3・mobility q1・q5・blockade q5・defend q3; six sx_win q4 passes once q3 is new)
 function morris72(opt) {
   const fs = require('fs'), E = require(path.join(ROOT, 'morris/engine.js')), out = [], WIN = E.WIN, WINT = E.WINT;
   const html = fs.readFileSync(path.join(ROOT, 'morris/index.html'), 'utf8');
