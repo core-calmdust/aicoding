@@ -106,7 +106,18 @@ URL: https://core-calmdust.github.io/aicoding/breakthrough/ ／ トップはア�
 - 画像：盤アイコン `atlas/img/boardic-breakthrough-<look>.webp`（tools/boardicon.html、512²）、盤サムネ `board-breakthrough-<look>.webp`（boardicon.html ?pcs=wood&el=42、640×480）、駒 `pc3-breakthrough-<set>.webp`（新設 tools/btpiece.html、640×428 el=25）。
 - 卓で遊ぶ：AI（Lv.1〜20、2D版と同じ engine.js をワーカーで。`{ type: 'think', start: null, moves, level, rule }`）・レート戦（`RTG.breakthrough`：2D版と同じ記録 `aicoding-breakthrough-rated`・RT_LV・5分＋3秒・予備選）・二人で対戦。手番（白＝先手／黒）、盤の大きさ（8×8 標準・7×7 考案時・6×6 小さい盤）。駒をタップ→光るマス（前・斜め前は青緑の点、取れる駒は赤い輪）。動きは少し浮いて滑り、取られた駒ははじき飛ばされて消える。勝った駒は光って跳ねる。待った・ヒント（Lv.14の手）・投了・時間切れ。
 - ルールコース（案内役：ガチャのアトラモ「ビショパカ」av/bishop-0、落ち着いた丁寧な口調で、うまくいったときだけ「パカ」）：10ステップ（あいさつ・ゴールの段をタップ・前へ1歩・斜め前へすり抜け・斜め前だけで取る・奥の段へ到達・自陣の手前の駒を取って止める・全部取って勝つ・盤の大きさ・対局へ）。課題は engine.js の合法手で判定、正解で解説ののち自動で次へ。14言語。
-- パズル・レッスンのタブ：一覧と進み具合は2D版の記録を出す。3D卓で解く（atlas/puzzles.js の BOOK・atlas/lessons3d.js の DATA）はまだ（2D版で遊ぶ）。
+- パズル・レッスンのタブ（2026-12-05）：3D卓で解く。記録は2D版と共通（`aicoding-breakthrough-puzzles` / `-lessons` / `-daily`、今日の一問も2D版と同じ選び方＝曜日ごとのテーマ `daily`）。
+  - パズル：`atlas/puzzles.js` の `BOOK.breakthrough`（kind `bt`、`breakthrough/puzzles.json`）。「N手で突破」は engine の厳密ソルバー（ワーカーの `duel` = duelGood・`duelReply`）で判定、「守り切れ」（`P.def`）は `replies`（duelReplies の need 0 が正解）→ 攻め側の最善の試み（Lv.16 の手）を見せて正解。途中で正誤を言わない詰めの共通ルール：手順を外した手は相手の最も粘る応手（赤）を指して、取られた／ふさがれた／ゴールされたを盤の事実で言う。ヒントは3段（考え方 → `P.look` の駒に金の輪 → 最初の一手を緑）。答え（目のボタン）は両者の手順を再生。
+  - 案内役はビショパカ（`atlas/games/breakthrough-pz.js` AtlasBtPz：hi・goal・goalDef・mid・wEsc/wTook/wLost/wLast/wOver/wDef・held・hint1/hintText/hintDef/hintDef2 ほか、14言語。ja は言い回しを複数）。パネルの定型（正解・連続正解・ヒント3段目・全問クリア）も `AtlasPuzzleLines.breakthrough` に同じ声で。答えボタンの名前（RVX.lb）を14言語に（前は5言語以外が英語）。
+  - レッスン：`atlas/lessons3d.js` の `DATA.breakthrough` → `atlas/ls-breakthrough.js`（`breakthrough/lessons.json` の8ステップ・各5問、正解と誤答の事実は2D版のまま＝エンジンで検証済み）。ja はビショパカの手書きの台詞（導入・問い・最後の問い・ヒント・正解の理由・誤答の種類 recap/nocap/lose/esc/escT/slow/turn/lost ごとの説明、どれも2〜4通り）。他の言語は2D版の文で、手は印の色の点（緑＝正解・赤＝あなたの手・金＝相手の応手）で示す。ヒントは `P.look` の駒に金の輪。
+  - ビショパカは丁寧語（です・ます）なので、lessons3d の「台詞を常体にする」変換（casualJa / varyJa）から外した（`POLITE`）。パネルの定型（正解・合格・不合格など）も丁寧語で（`VOICE.breakthrough`）。
+  - パズル・レッスンの局面のサムネイル：`AtlasMini.breakthrough`（ウォルナット盤に柘植と黒檀、黒番は盤を回す）。
+  - 黒番の局面では盤の枠の座標も回す（`board.userData.setFlip`、h…a・1…8 が上から）。前は白から見た座標のままだった。
+- ボス（2026-12-05、`atlas/npc/roster.js` LEVELS 20・7体、画像 `images/atlas/av/boss-breakthrough-<1-7>-<0-3>.webp` は `atlas/tools/bosses.html` で描画）：ススムリス（前にしか進めない子リス）・ジリオンワン（ゲームを作るソフトの商人＝最初に公開された Zillions of Games）・トロイカホー（7×7で考えた発明家）・ジャッジャニャ（2001年コンテストの審査員）・ネットホーク（ネット対戦の常連）・カベヤブリ（壁を正面から破る突撃隊長）・ヨミキリオン（盤を読み切る計算の王、UR）。称号とまめちしき（14言語、`npc/t/<lang>.js`）。まめちしきは出典の範囲の事実だけ（2000年・7×7・2001年の8×8コンテスト優勝・ポーンの動き・6×5 は後手必勝）。
+- フル機能版スキン（`?skin=atlas`、atlas/app.js FULL_SKIN）：ブレイクスルーは付けない。最近の3D専用の新作（チャトランガ四人制・ダイヤモンドゲーム）と同じ `mx: true`（あそぶ＝この3D卓、パズル・レッスンも3D卓）で、2D版は別ページとして残す。
+- 1280幅（2026-12-05 確認）：1280×720 でカード・対局（Lv.1 に勝つまで）・パズル・ボスの勝利表示に重なり・はみ出しなし。
+- パズル・レッスンの確認（playwright、2026-12-05）：1440×900 ja でテーマ w2・守り切れ（正解・誤答）・w3（誤答で赤の応手と説明）・ヒント3段・答え・手待ち・競走・交換を解く（記録 `aicoding-breakthrough-puzzles` に★3）。レッスンは ja の b_cap・s_wall（導入・問い・ヒント・誤答・正解・合格で `aicoding-breakthrough-lessons` に記録）、en の s_break（390×844、80点で合格）。1280×720 en・390×844 ar のパズル。コンソールエラーなし（firebase の AppCheck を除く）。
+- スマホ（390×844 のエミュレーション）でポータル全体の横幅が 405px になる（ホームの下のタブ `nav#tabs` の項目がはみ出す。ラトルンクロルムなど他のゲームでも同じ）。レッスン／パズルのパネル右端が 15px ほど欠ける。大百科共通の不具合で、この PR では直していない。
 - 確認（playwright）：PC 1440×900・1920×1080・スマホ 390×844 で1局を最後まで（AI Lv.1 に勝ち、実績・ミッションが出る）、ルールコース10ステップを全部正解で通す、Lv.5 を選んでもカードが閉じない（PC・スマホ）、アラビア語（RTL）・英語のカード。
 - 採点（大百科のチェス・チェッカー・ダイヤモンドの3D盤と並べて、厳しめ）：
 

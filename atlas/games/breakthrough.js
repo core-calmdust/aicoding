@@ -73,13 +73,16 @@
     css();
     const T3 = ctx.Table3D, TH = window.THREE, t = ctx.t, X = TX[ctx.lang] || TX.en, B3 = T3.breakthrough;
     const L = { you: t('p.you'), ai: t('p.ai'), turn: t('p.turn'), think: t('p.think'), win: t('res.win'), lose: t('res.lose') };
-    const N = SIZES.includes(+ctx.size) ? +ctx.size : 8, rule = RID[N], board = B3.board(N); T3.show('breakthrough', board);
+    const PZ = ctx.pz || null;   // PZ: a puzzle / lesson position driven by atlas/puzzles.js · atlas/lessons3d.js (no AI: ctx.pz.moved decides; 2026-12-05)
+    let START = PZ && PZ.spec ? PZ.spec : null;
+    const N = PZ ? 8 : SIZES.includes(+ctx.size) ? +ctx.size : 8, rule = RID[N], board = B3.board(N); T3.show('breakthrough', board);
     const U = board.userData, Y = U.top;
     const tall = innerHeight > innerWidth * 1.15;
     if (T3.fit) T3.fit(tall ? { w: U.W + .6, d: U.H + .8, y: Y + .2, pitch: 1.0 } : { w: U.W + .3, d: U.H + .5, y: Y + .2, pitch: 1.0 });
-    const pvp = ctx.mode === 'pvp';
-    const human = pvp ? 1 : ctx.side === 2 ? 2 : 1, flip = !pvp && human === 2;
+    const pvp = !PZ && ctx.mode === 'pvp';
+    let human = PZ ? (PZ.me === 2 ? 2 : 1) : pvp ? 1 : ctx.side === 2 ? 2 : 1, flip = !pvp && human === 2;
     const pname = c => X.n[c - 1];
+    if (U.setFlip) U.setFlip(flip);
     let E = null;
     const scr = i => { const r = (i / N) | 0, c = i % N; return flip ? [N - 1 - c, N - 1 - r] : [c, r]; };
     const xz = i => U.pt(...scr(i));
@@ -130,7 +133,7 @@
     }
 
     /* ---------- position ---------- */
-    function refresh() { pos = E.replay(null, moves).pos; }
+    function refresh() { pos = E.replay(START, moves).pos; }
     function hud(msg) {
       const num = c => pos ? pos.count(c) : 0;
       const side = c => `<span class="hs ${pos && pos.turn === c && !over ? 'on' : ''}"><i class="dk" style="${DK[c - 1]}"></i>${pvp ? pname(c) : c === human ? L.you : L.ai}<b>${num(c)}</b></span>`;
@@ -168,7 +171,7 @@
       if (victim) later(() => knock(victim.g, xz(f)), 150);
       travel(p.g, f, to, () => later(done, victim ? 260 : 30));
     }
-    function commit(m) { busy = true; play(m, () => { busy = false; next(); }); }
+    function commit(m) { busy = true; if (PZ) { const before = pos.clone(); pzOn = false; play(m, () => { busy = false; pzAfter(before); }); return; } play(m, () => { busy = false; next(); }); }
     function next() {
       if (stopped) return;
       const st = E.judge(pos);
@@ -215,6 +218,7 @@
       return r * N + c;
     }
     function onClick(e) {
+      if (PZ && !pzOn) return;
       if (over || busy || thinking || !pos || !myMove() || T3.wasDrag()) return;
       const i = cellOf(e); if (i < 0) { deselect(); return; }
       const me = pos.turn;
@@ -237,14 +241,83 @@
       refresh(); legal = pos.moves(); const wait = setup(); hud('');
       later(() => { busy = false; next(); }, wait + 200);
     }
+    /* ---------- puzzle / lesson mode (ctx.pz, 2026-12-05): a position from breakthrough/puzzles.json or lessons.json (8×8), no AI;
+       atlas/puzzles.js · atlas/lessons3d.js judge each move (ctx.pz.moved(m, info)) and play the replies (api.pz.play). The solver is
+       the game's own exact one (engine.js duelGood / duelReply / duelReplies — what breakthrough/app.js asks its worker), run in the
+       engine worker. Marks: points [square, 'ok'|'ng'|'hl'|'ring'] or a whole move { m, cls } (a ring where it starts, a disc where
+       it lands). ---------- */
+    let pzOn = false, pzJ = 0;
+    const pzMk = new TH.Group(); board.add(pzMk);
+    const PZC = { ok: 0x2fd17a, ng: 0xff3b30, hl: 0xffb21a, ring: 0xffc928 }, pzMat = {};
+    const pm = (k, op) => pzMat[k + op] || (pzMat[k + op] = basic(PZC[k] != null ? PZC[k] : PZC.hl, op));
+    const GEO2 = { cup: new TH.CircleGeometry(.42, 40) }; GEO2.cup.rotateX(-Math.PI / 2);
+    function pzState() { const st = E.judge(pos); return { over: !!st.over, winner: st.winner || 0, why: st.why || '', turn: pos.turn, n: moves.length }; }
+    function pzAfter(before) { const m = moves[moves.length - 1]; legal = pos.moves(); over = !!E.judge(pos).over; if (PZ.moved) PZ.moved(m, Object.assign({ before }, pzState())); }
+    function pzWait() { busy = false; over = !!(pos && E.judge(pos).over); legal = pos ? pos.moves() : []; pzOn = !PZ.lock && !over; showMarks(); hud(''); }
+    function pzLoad(spec, me, o) {
+      PZ.spec = spec || null; PZ.me = me === 2 ? 2 : 1; PZ.lock = !!(o && o.lock);
+      if (!E) return;   // (the engine is still loading: it starts from PZ)
+      timers.forEach(clearTimeout); timers.length = 0; jid++; pzJ++; pzOn = false; clear(pzMk); clear(mv); sel = null; clear(hl);
+      START = PZ.spec; human = PZ.me; flip = human === 2; if (U.setFlip) U.setFlip(flip); E.setRule(rule);
+      moves = []; over = false; busy = true; refresh(); legal = pos.moves(); const wait = setup(); hud('');
+      later(() => { pzWait(); if (PZ.ready) PZ.ready(); }, wait + 150);
+    }
+    function pzMark(list) {
+      clear(pzMk); if (list == null || !pos) return;
+      const L0 = typeof list === 'number' ? [[list, 'ring']] : list;
+      for (const e0 of L0) {
+        const e = Array.isArray(e0) && e0[0] && typeof e0[0] === 'object' ? { m: e0[0].m, cls: e0[1] } : e0;   // ([{ m }, cls]: the lessons' marks, atlas/lessons3d.js)
+        if (e && !Array.isArray(e) && e.m != null) {
+          if (e.m < 0) continue; const k = e.cls || 'ok';
+          mark(pzMk, GEO.ring, pm(k, .95), E.mFrom(e.m), .05); mark(pzMk, GEO2.cup, pm(k, .5), E.mTo(e.m), .012); mark(pzMk, GEO.ring, pm(k, .95), E.mTo(e.m), .05); continue;   // (the landing square ringed too: a capture's disc is under the taken pawn)
+        }
+        const [q, k] = Array.isArray(e) ? e : [e.at, e.cls]; if (!(q >= 0 && q < N * N)) continue;
+        if (k === 'ring') { mark(pzMk, GEO2.cup, pm('hl', .4), q, .012); mark(pzMk, GEO.ring, pm('ring', 1), q, .05); continue; }
+        mark(pzMk, GEO2.cup, pm(k, k === 'hl' ? .42 : .5), q, .012); if (k === 'ng') mark(pzMk, GEO.ring, pm('ng', .95), q, .05);
+      }
+      kick(400);
+    }
+    // the engine worker's exact solver (the 2D's requests): 'duel' = the first moves that win within n whatever the reply,
+    // 'duelReply' = the defender's most stubborn reply, 'replies' = every move with the attacker's fastest win after it (0 = none)
+    function pzAsk(msg) {
+      const j = ++pzJ;
+      return new Promise(res => {
+        if (!worker) worker = newWorker();
+        worker.onmessage = e => { const r = e.data; if (r.id === -j && r.type === 'result') res(r.error ? null : r); };
+        worker.onerror = () => { worker = null; res(null); };
+        worker.postMessage(Object.assign({ id: -j, start: START, rule }, msg));
+      });
+    }
+    const pzApi = {
+      load: (spec, me, o) => pzLoad(spec, me, o),
+      wait: pzWait,
+      play: m => new Promise(res => { if (!pos || !pos.moves().includes(m)) return res(false); pzOn = false; busy = true; clear(pzMk); clear(mv); sel = null; play(m, () => { busy = false; legal = pos.moves(); over = !!E.judge(pos).over; res(true); }); }),
+      undo(k = 1) { timers.forEach(clearTimeout); timers.length = 0; clear(mv); sel = null; moves.splice(Math.max(0, moves.length - k)); refresh(); legal = pos.moves(); over = false; rebuild(); clear(pzMk); showMarks(); },
+      moves: () => moves.slice(),
+      state: () => pos ? pzState() : {},
+      mark: pzMark,
+      pos: () => pos ? pos.clone() : null,
+      start: () => E ? E.replay(START, []).pos : null,
+      engine: () => E,
+      // the first moves that win within `left` own moves whatever the reply (engine duelGood: what breakthrough/app.js accepts)
+      good: (left, mvs) => pzAsk({ type: 'duel', moves: (mvs || moves).slice(), n: left }).then(r => r && r.list ? r.list.map(x => x.m) : []),
+      // the defender's most stubborn reply (engine duelReply), `left` = the attacker's moves left after it
+      reply: left => pzAsk({ type: 'duelReply', moves: moves.slice(), n: left }).then(r => r && r.move != null && r.move >= 0 ? r.move : null),
+      // every move of the side to move with the attacker's fastest forced win after it (0 = none within K: a defence that holds)
+      saves: (K, mvs) => pzAsk({ type: 'replies', moves: (mvs || moves).slice(), n: K }).then(r => r && r.list ? r.list : []),
+      // the engine's own move at a level (the attacker's best try after a defence that holds)
+      best: lv => pzAsk({ type: 'think', moves: moves.slice(), level: lv || 16 }).then(r => r && r.move != null && r.move >= 0 ? r.move : null),
+    };
+
     hud('');
-    loadEngine().then(e => { if (stopped) return; E = e; E.setRule(rule); if (!pvp) worker = newWorker(); begin(); }).catch(() => hud('⚠'));
+    loadEngine().then(e => { if (stopped) return; E = e; E.setRule(rule); if (PZ) { worker = newWorker(); pzLoad(PZ.spec, PZ.me, { lock: PZ.lock }); return; } if (!pvp) worker = newWorker(); begin(); }).catch(() => hud('⚠'));
 
     const dbg = {
       at: i => { const [x, z] = xz(i); return T3.project(x, z, Y); },
-      state: () => ({ moves: moves.length, turn: pos && pos.turn, human, pvp, over, busy, thinking, n: N, sel: sel ? sel.from : null, pieces: Object.keys(pcs).length }),
+      state: () => ({ moves: moves.length, turn: pos && pos.turn, human, pvp, over, busy, thinking, pzOn, n: N, sel: sel ? sel.from : null, pieces: Object.keys(pcs).length }),
       legal: () => legal.slice(),
-      play: m => { if (busy || over || thinking || !legal.includes(m)) return false; commit(m); return true; },
+      play: m => { if (busy || over || thinking || (PZ && !pzOn) || !legal.includes(m)) return false; commit(m); return true; },
+      pz: () => PZ ? pzApi : null,
     };
     window.Atlas3D.breakthrough._dbg = dbg;
     const myTurn = () => !!pos && !over && !busy && !thinking && (pvp || pos.turn === human);
@@ -257,7 +330,7 @@
       hud(L.lose); later(() => ctx.onEnd({ win: false, draw: false, level: ctx.level, score: r }), 200);
     }
     const api = {
-      human: human - 1, pz: null,
+      human: human - 1, pz: PZ ? pzApi : null,
       canUndo: () => myTurn() && moves.length >= undoN() && (pvp || moves.length - undoN() >= (human === 2 ? 1 : 0)),
       undo() { if (!api.canUndo()) return; timers.forEach(clearTimeout); timers.length = 0; jid++; deselect(); moves.splice(moves.length - undoN()); refresh(); rebuild(); ply++; busy = false; next(); },
       canHint: () => myTurn(),
@@ -286,7 +359,7 @@
         timers.forEach(clearTimeout); clearTimeout(toastT); if (toastEl) toastEl.remove();
         ctx.el.removeEventListener('click', onClick); removeEventListener('atlas-pieces', onPcs);
         if (worker) worker.terminate(); worker = null; if (hintW) hintW.terminate(); hintW = null;
-        Object.values(MAT).forEach(m => m.dispose()); Object.values(GEO).forEach(g => g.dispose());
+        Object.values(MAT).forEach(m => m.dispose()); Object.values(GEO).forEach(g => g.dispose()); Object.values(pzMat).forEach(m => m.dispose()); GEO2.cup.dispose();
         if (window.Atlas3D.breakthrough._dbg === dbg) delete window.Atlas3D.breakthrough._dbg;
       },
       _debug: dbg,

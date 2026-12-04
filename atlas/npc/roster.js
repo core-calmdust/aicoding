@@ -14,7 +14,7 @@
 (function () {
   'use strict';
   const A = window.AtlasNPC = window.AtlasNPC || {};
-  A.LEVELS = { chaturaji: 15, diamond: 20, chess: 33, shogi: 30, go: 37, reversi: 36, gomoku: 20, checkers: 20, xiangqi: 20, janggi: 23, tafl: 30, ur: 20, senet: 20, morris: 11,
+  A.LEVELS = { breakthrough: 20, chaturaji: 15, diamond: 20, chess: 33, shogi: 30, go: 37, reversi: 36, gomoku: 20, checkers: 20, xiangqi: 20, janggi: 23, tafl: 30, ur: 20, senet: 20, morris: 11,
     riichi: 10, gbmj: 20, connect4: 9, dots: 12, mancala: 11, backgammon: 10, hex: 20, fanorona: 20, ugolki: 28, agon: 28, konane: 26, latrunculi: 26, foxgeese: 20, patolli: 20, ludo: 20, carrom: 20, crokinole: 20, hockey: 20, botao: 20, alquerque: 20, amazons: 28, hitblow: 20, cube4: 12, golf: 20, sugoroku: 20, goose: 20, liubo: 20, domino: 20 };
   const N = s => { const p = s.split('|'), k = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'ru', 'hi', 'ar'], o = {}; k.forEach((l, i) => { o[l] = p[i] || p[1]; }); ['es', 'fr', 'pt', 'de', 'id', 'tr'].forEach(l => { o[l] = o.en; }); return o; };
   const b = (v, m, n) => ({ v, m, n: N(n) });
@@ -205,6 +205,15 @@
       b('knight', { a: 'horse', c: [0xf0e6d0, 0xfffaf0, 0xc0301f], hat: 'helmet', hc: [0xc9a040, 0xc0301f], held: 'sword', ex: ['horsemane', 'cape'], cape: 0xc0301f }, 'アシュヴァリエ|Ashvalier|骏马骑士|駿馬騎士|아슈발리에|Ашвальер|अश्वालियर|أشفالييه'),
       b('scholar', { a: 'owl', c: [0x8a6a48, 0xf4e6cc, 0x2f6b4a], hat: 'turban', hc: [0xfbfaf4, 0x2f6b4a], held: 'book', ex: ['glasses', 'longbeard'] }, 'ビルニクロウ|Birunowl|比鲁尼鸮|比魯尼鴞|비루니크로|Бирунаул|बिरूनउल|بيرونول'),
       b('king', { a: 'elephant', c: [0x8a8a96, 0xd8d8e0, 0xe0ac22], hat: 'bigcrown', hc: [0xffd65a, 0xc0301f], held: 'staff', ex: ['robe', 'cape', 'necklace'], rc: 0x7a2453, cape: 0xc0301f }, 'ジャンボラジャ|Jumboraja|象王大大|象王大大|점보라자|Джамбораджа|जंबोराजा|جامبوراجا'),
+    ],
+    breakthrough: [   // ブレイクスルー (2026-12-05): a pawn that only steps forward, the Zillions of Games software (where the game first appeared), the designer W. Dan Troyka (7×7, 2000), a judge of the 2001 8×8 Game Design Competition, online correspondence play, the wall-breaker, and the king of exact reading (the small boards solved by computer); the colours of the 2D page (copper #c25f37, brass #e9b07c)
+      b('sleepy', { a: 'squirrel', c: [0xc8864a, 0xfff0dc, 0xc25f37], hat: 'cap', hc: [0xc25f37, 0xffffff], held: 'piece' }, 'ススムリス|Stepsquirrel|前进松鼠|前進松鼠|스스무리스|Шагобелка|स्टेपगिलहरी|سنجاب الخطوة'),
+      b('merchant', { a: 'dog', c: [0xd8b088, 0xfff4e6, 0x2f6fd0], hat: 'tophat', hc: [0x2a2a38, 0xc25f37], held: 'disc', ex: ['mustache'] }, 'ジリオンワン|Zilliondog|千万汪|千萬汪|질리언멍|Зиллионпёс|ज़िलियनडॉग|زيليون دوغ'),
+      b('scholar', { a: 'owl', c: [0x9a7a5a, 0xf6e6cc, 0xc25f37], hat: 'mortar', hc: [0x2a2a38, 0xe9b07c], held: 'book', ex: ['glasses'] }, 'トロイカホー|Troykowl|特罗伊咕|特羅伊咕|트로이카호|Тройкосыч|ट्रॉयकाउल|ترويكاول'),
+      b('lady', { a: 'cat', c: [0xf4ede4, 0xffffff, 0x8a3a5a], hat: 'beret', hc: [0x8a3a5a], held: 'quill', ex: ['necklace'] }, 'ジャッジャニャ|Judgecat|评审喵|評審喵|저지냥|Судьякот|जजकैट|جادج كات'),
+      b('cool', { a: 'hawk', c: [0x7a5a40, 0xf4e6d0, 0x3a8ad8], hat: 'cap', hc: [0x3a8ad8, 0xffffff], held: 'piece', ex: ['scarf'], sc: 0x3a8ad8 }, 'ネットホーク|Nethawk|网鹰|網鷹|넷호크|Нетястреб|नेटहॉक|نت هوك'),
+      b('hothead', { a: 'bull', c: [0x8a5a3a, 0xf4e2c8, 0xc25f37], hat: 'helmet', hc: [0x6a6e78, 0xc25f37], held: 'shield', ex: ['armor'] }, 'カベヤブリ|Wallbuster|破墙牛|破牆牛|카베야부리|Стенолом|वॉलबस्टर|هادم الجدار'),
+      b('king', { a: 'lion', c: [0xe9b07c, 0xfff4e0, 0xc25f37], hat: 'crown', held: 'orb', ex: ['cape'], cape: 0xc25f37 }, 'ヨミキリオン|Solvelion|算尽狮王|算盡獅王|요미키리온|Решалев|सॉल्वलायन|ليث الحساب'),
     ],
     diamond: [   // ダイヤモンドゲーム (2026-11-30): hopping animals, Halma's Boston, the Pressman brothers' New York, Stern-Halma's star, the French super jumps, Shōwa Japan's Diamond Game, China's tiaoqi; the top boss is a marble with the board's star on its belly
       b('sleepy', { a: 'rabbit', c: [0xfaf4ee, 0xffffff, 0xd8433b], hat: 'cap', hc: [0xd8433b, 0xffffff], held: 'orb' }, 'ピョンハルマ|Hopalma|跳跳兔|跳跳兔|퐁할마|Хопальма|हॉपाल्मा|هوبالما'),
