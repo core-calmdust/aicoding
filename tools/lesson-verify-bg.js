@@ -96,7 +96,7 @@ module.exports = function (opt) {
   // (2026-12-04 担当A3) the play problems of the verified steps (PLAY_DONE): ① the stored answer is the engine's best play (2-ply on every
   //   legal play, as backgammon/tools/load.js) ② it beats the 2nd by 0.05+ ③ 3+ legal plays ⑧ the 2D tags (tag.off・hit・enter・make・prime・
   //   shots・safe) hold on the board after the answer.
-  const PLAY_DONE = ['enter', 'hit', 'bearoff'];
+  const PLAY_DONE = ['enter', 'hit', 'bearoff', 'prime', 'anchor', 'blitz'];
   for (const s of EN ? LS.steps.filter(s => PLAY_DONE.includes(s.id)) : []) s.problems.forEach((P, i) => {
     if (P.kind !== 'play') return;
     const q = i + 1, p = dec(P.pos), sd = P.side, o = 1 - sd, key = x => EN.key(x);
@@ -112,6 +112,13 @@ module.exports = function (opt) {
     const F = { off: a[sd * 26] - p[sd * 26], hit: a[o * 26 + 25] - p[o * 26 + 25], enter, prime, shots, safe: shots };
     for (const [t, n] of P.tags || []) { const ok = t === 'make' ? a[sd * 26 + n] >= 2 && p[sd * 26 + n] < 2 : F[t] === n; if (F[t] === undefined && t !== 'make') continue;
       if (!ok) bad(s.id, q, `⑧: the tag ${t} ${n} does not hold after ${P.plays[0][0]} (${t === 'make' ? 'point ' + n : F[t]})`); }
+    // ④ (2026-12-04 担当A3, a plain count): prime = the answer makes a point and the longest row grows to 3+; anchor = after the answer
+    //   the side holds a point in the opponent's home (19–24); blitz = the opponent is on the bar and the answer hits or makes a home point
+    const made = []; for (let k = 1; k <= 24; k++) if (a[sd * 26 + k] >= 2 && p[sd * 26 + k] < 2) made.push(k);
+    let run0 = 0, prime0 = 0; for (let k = 1; k <= 24; k++) { run0 = p[sd * 26 + k] >= 2 ? run0 + 1 : 0; prime0 = Math.max(prime0, run0); }
+    const T = { prime: made.length > 0 && prime > prime0 && prime >= 3, anchor: [19, 20, 21, 22, 23, 24].some(k => a[sd * 26 + k] >= 2),
+      blitz: p[o * 26 + 25] > 0 && (F.hit > 0 || made.some(k => k <= 6)) }[s.id];
+    if (T === false) bad(s.id, q, `④: the answer ${P.plays[0][0]} does not do what the step teaches`);
   });
   // ⑨ the 2D and the 3D judge by the same P.ans and both show the wrong button's words
   const app = fs.readFileSync(path.join(ROOT, 'backgammon/app.js'), 'utf8'), l3 = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8');
@@ -119,4 +126,4 @@ module.exports = function (opt) {
   if (!/AtlasBgChoice\.kind\(P, i\)/.test(l3) || !/C\.ng\(P, typeof u/.test(l3)) bad('3D', 0, '⑨/追22: atlas/lessons3d.js does not show the wrong choice\'s words');
   return F;
 };
-if (require.main === module) { const f = module.exports(); f.forEach(x => console.log(`NG backgammon ${x.step} q${x.q}: ${x.msg}`)); console.log(f.length ? `${f.length} NG` : 'OK backgammon (shots・race の①〜⑨・追22・追23・追40・追54、キューブの①②③⑧、手の問題 enter・hit・bearoff の①②③⑧)'); process.exit(f.length ? 1 : 0); }
+if (require.main === module) { const f = module.exports(); f.forEach(x => console.log(`NG backgammon ${x.step} q${x.q}: ${x.msg}`)); console.log(f.length ? `${f.length} NG` : 'OK backgammon (shots・race の①〜⑨・追22・追23・追40・追54、キューブの①②③⑧、手の問題 enter・hit・bearoff・prime・anchor・blitz の①②③④⑧)'); process.exit(f.length ? 1 : 0); }
