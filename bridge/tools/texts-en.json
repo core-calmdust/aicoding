@@ -9,7 +9,7 @@
 "btn.puzzle": "Puzzles",
 "btn.puzzle.t": "Double-dummy problems",
 "btn.stats.t": "Statistics",
-"btn.bid": "Bid",
+"btn.bid": "Call",
 "btn.bidC": "Call {c}",
 "start": "Start game",
 "side.bidhelp": "Bidding help",
@@ -249,5 +249,16 @@
 "bm.dblGen": "Double",
 "bm.natGen": "{s} (natural)",
 "ck.pickBid": "Pick this call",
-"ck.notTurn": "Suggestions appear on your turn."
+"ck.notTurn": "Suggestions appear on your turn.",
+"res.p.below": "Trick points",
+"res.p.belowL": "Trick points (below the line)",
+"res.p.over": "Overtricks",
+"res.p.insult": "Making a doubled contract",
+"res.p.slam": "Slam bonus",
+"res.p.game": "Game bonus",
+"res.p.part": "Part-score bonus",
+"res.p.under": "{n} down (to the defenders)",
+"res.p.honors": "Honours",
+"res.p.part4": "Part score on the 4th deal",
+"res.p.rubber": "Rubber bonus"
 }

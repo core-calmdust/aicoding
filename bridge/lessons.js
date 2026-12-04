@@ -19,7 +19,7 @@ let PR = {}; try { PR = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; }
 const saveP = () => { try { localStorage.setItem(STORE, JSON.stringify(PR)); } catch (e) {} };
 const CATS = [
   { id: 'basic', items: ['trick', 'trump', 'dummy'] },
-  { id: 'bid', items: ['hcp', 'open', 'respond', 'contract'] },
+  { id: 'bid', items: ['hcp', 'open', 'respond', 'contract', 'rebid', 'two', 'nt', 'overcall', 'blackwood'] },
   { id: 'play', items: ['finesse', 'trumps'] },
   { id: 'def', items: ['lead'] },
 ];
@@ -32,7 +32,7 @@ const ICO = {
   play: '<svg viewBox="0 0 24 24"><path d="M12 3C9.3 7 4 10 4 14a4 4 0 0 0 6.7 3c-.3 1.6-1 2.7-2.2 3.6h7c-1.2-.9-1.9-2-2.2-3.6A4 4 0 0 0 20 14c0-4-5.3-7-8-11z"/></svg>',
   def: '<svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/></svg>',
 };
-const PIC = { trick: 'AD KD 5D', trump: 'AH KH 2S', dummy: 'KS QH JD', hcp: 'AS KH QD JC', open: 'AS KS QS JS', respond: 'KH QH 9H', contract: 'AH KH QH JH', finesse: 'AC QC KC', trumps: 'AS KS 2H', lead: 'KS QS JS' };
+const PIC = { trick: 'AD KD 5D', trump: 'AH KH 2S', dummy: 'KS QH JD', hcp: 'AS KH QD JC', open: 'AS KS QS JS', respond: 'KH QH 9H', contract: 'AH KH QH JH', finesse: 'AC QC KC', trumps: 'AS KS 2H', lead: 'KS QS JS', rebid: 'AS QS 8D', two: 'AC KD AH', nt: 'KS QH AD', overcall: 'KH QS JD', blackwood: 'AS AH AD' };
 const C = BR.C, CS = BR.CS, SY = A.SY;
 const AVA = '../images/atlas/av/joker-0.webp', AVA2 = '../images/atlas/av/joker-1.webp';
 const progress = id => PR[id] || { best: 0, pass: false };
@@ -97,6 +97,83 @@ const GEN = {
       BR.call(S, 2, o); BR.call(S, 3, BR.PASS);
       const r = BS.choose(S, 0, 20);
       if (r.c === BR.PASS && Math.random() < .6) continue;
+      return { kind: 'bid', hand: hands[0], calls: S.calls.slice(), dealer: 2, ans: [r.c], why: A.callTxt(r.c) + ' — ' + A.meaning(Object.assign({ k: r.k, v: r.v }, r.sh)) };
+    }
+  },
+  // the opener's second call: after 1 of a suit and partner's answer (opponents silent)
+  rebid() {
+    const want = ['raise', 'nt', 'suit', 'any'][R(0, 3)];
+    for (let k = 0; k < 900; k++) {
+      const hands = deal(), S = BR.newBoard(hands, 0, [false, false], 1);
+      const o = BS.choose(S, 0, 20); if (!BR.isBid(o.c) || BR.level(o.c) !== 1 || BR.strainOf(o.c) === 4) continue;
+      BR.call(S, 0, o.c); BR.call(S, 1, BR.PASS);
+      const rr = BS.choose(S, 2, 20); if (!BR.isBid(rr.c)) continue;
+      BR.call(S, 2, rr.c); BR.call(S, 3, BR.PASS);
+      const r = BS.choose(S, 0, 20), st = BR.isBid(r.c) ? BR.strainOf(r.c) : -1;
+      const cls = st === BR.strainOf(rr.c) ? 'raise' : st === 4 ? 'nt' : st >= 0 ? 'suit' : 'pass';
+      if (want !== 'any' && cls !== want && k < 850) continue;
+      return { kind: 'bid', hand: hands[0], calls: S.calls.slice(), dealer: 0, ans: [r.c], why: A.callTxt(r.c) + ' — ' + A.meaning(Object.assign({ k: r.k, v: r.v }, r.sh)) };
+    }
+  },
+  // the strong 2♣ and the weak twos (and a hand that is just a one-bid, to compare)
+  two() {
+    const want = ['o2c', 'weak2', 'weak2', 'o2c', 'one'][R(0, 4)];
+    for (let k = 0; k < 4000; k++) {
+      let hands = deal();
+      if (want === 'o2c') {   // stack the honours into South's hand
+        const d = BR.shuffled(Math.random), hon = d.filter(c => BR.rank(c) >= 12).slice(0, R(8, 10)), rest = d.filter(c => !hon.includes(c));
+        const h0 = hon.concat(rest.slice(0, 13 - hon.length)), others = rest.slice(13 - hon.length);
+        hands = [h0, others.slice(0, 13), others.slice(13, 26), others.slice(26, 39)];
+      }
+      const S = BR.newBoard(hands, 0, [false, false], 1), r = BS.choose(S, 0, 20);
+      const cls = r.k === 'o2c' ? 'o2c' : r.k === 'weak2' ? 'weak2' : /^o1/.test(r.k) ? 'one' : 'x';
+      if (cls !== want && k < 3900) continue;
+      return { kind: 'bid', hand: hands[0], calls: [], dealer: 0, ans: [r.c], why: A.callTxt(r.c) + ' — ' + A.meaning(Object.assign({ k: r.k, v: r.v }, r.sh)) };
+    }
+  },
+  // partner opens 1NT: Stayman, Jacoby transfers, or the no-trump raises
+  nt() {
+    const want = ['stay', 'xfer', 'xfer', 'stay', 'nt'][R(0, 4)];
+    for (let k = 0; k < 3000; k++) {
+      const hands = deal(), S = BR.newBoard(hands, 2, [false, false], 1);
+      if (BS.choose(S, 2, 20).c !== BR.bid(1, 4)) continue;
+      BR.call(S, 2, BR.bid(1, 4)); BR.call(S, 3, BR.PASS);
+      const r = BS.choose(S, 0, 20);
+      const cls = r.k === 'stay' ? 'stay' : /^xfer/.test(r.k) ? 'xfer' : 'nt';
+      if (cls !== want && k < 2900) continue;
+      return { kind: 'bid', hand: hands[0], calls: S.calls.slice(), dealer: 2, ans: [r.c], why: A.callTxt(r.c) + ' — ' + A.meaning(Object.assign({ k: r.k, v: r.v }, r.sh)) };
+    }
+  },
+  // East opens: overcall, take-out double, 1NT, or pass
+  overcall() {
+    const want = ['ovc', 'tox', 'ovc', 'tox', 'pass', 'ov1n'][R(0, 5)];
+    for (let k = 0; k < 2000; k++) {
+      const hands = deal(), S = BR.newBoard(hands, 3, [false, false], 1);
+      const o = BS.choose(S, 3, 20); if (!BR.isBid(o.c) || BR.level(o.c) !== 1 || BR.strainOf(o.c) === 4) continue;
+      BR.call(S, 3, o.c);
+      const r = BS.choose(S, 0, 20);
+      const cls = r.c === BR.PASS ? 'pass' : r.k === 'tox' ? 'tox' : r.k === 'ov1n' ? 'ov1n' : r.k === 'ovc' ? 'ovc' : 'x';
+      if (cls !== want && k < 1950) continue;
+      return { kind: 'bid', hand: hands[0], calls: S.calls.slice(), dealer: 3, ans: [r.c], why: A.callTxt(r.c) + ' — ' + A.meaning(Object.assign({ k: r.k, v: r.v }, r.sh)) };
+    }
+  },
+  // answering Blackwood: partner (North) opened, you raised, partner asks 4NT — how many aces?
+  blackwood() {
+    const wantA = R(0, 3);   // how many aces South should hold (0–3), so the four answers come up evenly
+    for (let k = 0; k < 3000; k++) {
+      const hands = deal(), M = [2, 3][R(0, 1)];
+      // move aces in or out of South's hand to reach wantA (swapped with a same-rank-free card of another hand)
+      const isA = c => BR.rank(c) === 14;
+      for (let g = 0; g < 8 && hands[0].filter(isA).length !== wantA; g++) {
+        const have = hands[0].filter(isA).length, o = 1 + Math.floor(Math.random() * 3);
+        if (have < wantA) { const a = hands[o].find(isA), x = hands[0].find(c => !isA(c)); if (a != null && x != null) { hands[o][hands[o].indexOf(a)] = x; hands[0][hands[0].indexOf(x)] = a; } }
+        else { const a = hands[0].find(isA), x = hands[o].find(c => !isA(c)); if (a != null && x != null) { hands[0][hands[0].indexOf(a)] = x; hands[o][hands[o].indexOf(x)] = a; } }
+      }
+      const S = BR.newBoard(hands, 2, [false, false], 1);
+      S.calls.push({ s: 2, c: BR.bid(1, M) }, { s: 3, c: BR.PASS }); S.turn = 0;
+      const r1 = BS.choose(S, 0, 20); if (r1.k !== 'limit' && r1.k !== 'raise1' && r1.k !== 'jac2n') continue;
+      BR.call(S, 0, r1.c); BR.call(S, 1, BR.PASS); BR.call(S, 2, BR.bid(4, 4)); BR.call(S, 3, BR.PASS);
+      const r = BS.choose(S, 0, 20); if (r.k !== 'bwAns') continue;
       return { kind: 'bid', hand: hands[0], calls: S.calls.slice(), dealer: 2, ans: [r.c], why: A.callTxt(r.c) + ' — ' + A.meaning(Object.assign({ k: r.k, v: r.v }, r.sh)) };
     }
   },
@@ -226,8 +303,10 @@ function renderShell() {
 
 /* ---------------- a lesson: talk → example → problems ---------------- */
 // cur = { id, phase: 'talk' | 'ex' | 'test' | 'end', k (talk line), q (problem), n (problem no.), right, hint, chosen, done }
-const TALKS = { trick: 3, trump: 3, dummy: 3, hcp: 3, open: 4, respond: 4, contract: 3, finesse: 3, trumps: 3, lead: 3 };
-function start(id) { cur = { id, phase: 'talk', k: 1, n: 0, right: 0, hint: 0, chosen: null, done: false, sel: null, bidLv: 0 }; renderShell(); }
+const TALKS = { trick: 3, trump: 3, dummy: 3, hcp: 3, open: 4, respond: 4, contract: 3, finesse: 3, trumps: 3, lead: 3, rebid: 3, two: 3, nt: 3, overcall: 3, blackwood: 3 };
+// the browser's back button inside a lesson goes back to the list (not out of the lessons)
+addEventListener('popstate', () => { if (cur && document.querySelector('#lessonOverlay.show')) { cur = null; renderShell(); } });
+function start(id) { try { if (!(history.state && history.state.brLesson)) history.pushState({ brLesson: 1 }, ''); } catch (e) {} cur = { id, phase: 'talk', k: 1, n: 0, right: 0, hint: 0, chosen: null, done: false, sel: null, bidLv: 0 }; renderShell(); }
 // 似た問題が続かないように：直前2問と「答え」「筋（why の型）」が同じなら作り直す（最大12回）
 const qSig = q => (q.kind || '') + '|' + String(q.ans) + '|' + (q.type || '') + '|' + String(q.why || '').replace(/[0-9♠♥♦♣AKQJT]/g, '').slice(0, 24);
 function freshQ(id, recent) { let q = GEN[id](); for (let i = 0; i < 12 && recent.includes(qSig(q)); i++) q = GEN[id](); return q; }
@@ -272,7 +351,7 @@ function seatMap(o) {
   return `<div class="ls-seats">${pos.map(([x, y], s) => `<button type="button" class="ls-seat${o && o.decl === s ? ' decl' : ''}${cur && cur.done && cur.q && cur.q.ans && cur.q.ans[0] === s ? ' right' : ''}" data-s="${s}" style="left:${x}%;top:${y}%"><b>${BR.SEATL[s]}</b><small>${esc(s === 0 ? t('you') : A.SEATN(s))}${o && o.decl === s ? ' · ' + esc(t('declS')) : ''}</small></button>`).join('')}${o && o.ct ? `<span class="ls-ct">${A.ctHtml(o.ct)}</span>` : ''}</div>`;
 }
 const glowC = c => cur.q && (cur.phase === 'ex' || cur.hint >= 3 || cur.done) && cur.q.ans.includes(c);
-function cardsRow(cs, tap) { return `<div class="ls-cards${tap ? ' tap' : ''}">${cs.map(c => Cards.html(c, { cls: 'lc' + (glowC(c) ? ' glow' : '') + (cur.chosen === c ? (cur.wasRight ? ' right' : ' wrong') : '') })).join('')}</div>`; }
+function cardsRow(cs, tap) { return `<div class="ls-cards${tap ? ' tap' : ''}" style="--n:${cs.length}">${cs.map(c => Cards.html(c, { cls: 'lc' + (glowC(c) ? ' glow' : '') + (cur.chosen === c ? (cur.wasRight ? ' right' : ' wrong') : '') })).join('')}</div>`; }
 function stageHtml(q) {
   const ex = cur.phase === 'ex';
   if (q.kind === 'win') return `<div class="ls-trick">${q.trick.map((c, i) => `<span class="ls-tc">${Cards.html(c, { cls: 'lc' + (glowC(c) ? ' glow' : '') + (cur.chosen === c ? (cur.wasRight ? ' right' : ' wrong') : '') })}<em>${i === 0 ? esc(t('tu.pLead')) : ''}</em></span>`).join('')}</div><p class="ls-note">${esc(q.trump >= 0 ? t('r.ui.trump', { s: BR.SYM[q.trump] }) : t('r.ui.nt'))}</p>`;
@@ -307,11 +386,13 @@ function miniAuction(calls, dealer, ask) {
   return `<table class="br-auc small"><thead><tr>${order.map(s => `<th>${esc(A.SEATN(s))}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.join('')}</tr>`).join('')}</tbody></table>`;
 }
 // the bidding box of the lessons (all calls; the wanted one glows in the example and after the 3rd hint)
+// the calls that are legal after the auction of the question (X and XX are often not)
+function legalOf(q) { try { const S = BR.newBoard([[], [], [], []], q.dealer, [false, false], 1); (q.calls || []).forEach(x => BR.call(S, S.turn, x.c)); return new Set(BR.legalCalls(S, S.turn)); } catch (e) { return null; } }
 function lsBox(want) {
-  const lv = cur.bidLv, sel = cur.sel;
+  const lv = cur.bidLv, sel = cur.sel, LG = cur.q ? legalOf(cur.q) : null, dis = c => LG && !LG.has(c) ? ' disabled' : '';
   const g = c => want === c ? ' glow' : sel === c ? ' sel' : '';
   return `<div class="bbox ls-bbox"><div class="bb-row lv">${[1, 2, 3, 4, 5, 6, 7].map(l => `<button type="button" class="bb-lv${lv === l ? ' sel' : ''}${want != null && BR.isBid(want) && BR.level(want) === l && lv !== l ? ' glow' : ''}" data-lv="${l}">${l}</button>`).join('')}</div>` +
-    `<div class="bb-row ot"><button type="button" class="bb-o ps${g(BR.PASS)}" data-call="0">${esc(t('call.pass'))}</button><button type="button" class="bb-o x${g(BR.DBL)}" data-call="1">X</button><button type="button" class="bb-o xx${g(BR.RDBL)}" data-call="2">XX</button></div>` +
+    `<div class="bb-row ot"><button type="button" class="bb-o ps${g(BR.PASS)}" data-call="0">${esc(t('call.pass'))}</button><button type="button" class="bb-o x${g(BR.DBL)}" data-call="1"${dis(BR.DBL)}>X</button><button type="button" class="bb-o xx${g(BR.RDBL)}" data-call="2"${dis(BR.RDBL)}>XX</button></div>` +
     `<div class="bb-row st">${[0, 1, 2, 3, 4].map(s => { const c = lv ? BR.bid(lv, s) : -1; return `<button type="button" class="bb-st st${s}${c >= 0 ? g(c) : ''}" data-st="${s}"${lv ? '' : ' disabled'}>${s === 4 ? esc(t('nt')) : SY(s)}</button>`; }).join('')}</div>` +
     `<button type="button" class="abtn go bb-go" id="lsBid"${sel != null && !cur.done ? '' : ' disabled'}>${esc(sel != null ? t('btn.bidC', { c: A.callTxt(sel) }) : t('btn.bid'))}</button></div>`;
 }

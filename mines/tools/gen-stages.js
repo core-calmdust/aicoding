@@ -26,7 +26,7 @@ const S = require('./similar.js');
 // (2026-12-04 COMMON 追記「似た問題の連続」) every chapter has three board shapes — its own size, one taller and narrower, one wider
 // and shorter, with about the same density — so neighbours differ at a glance; the order then avoids stages alike (similar.js)
 const shapes = (w, h, n) => { const d = n / (w * h), sh = [[w, h, n]];
-  const a = [w - 1, h + 1], b = [Math.min(10, w + 1), h - 1]; if (b[0] === w) { b[0] = w; b[1] = h - 2; }
+  const a = [w - 1, Math.min(18, h + 1)], b = [Math.min(10, w + 1), h - 1];   // never taller than 18 rows (phones: 19 rows made the cells under 30 px on a 360 px screen) if (b[0] === w) { b[0] = w; b[1] = h - 2; }
   [a, b].forEach(([W, H]) => sh.push([W, H, Math.max(4, Math.round(W * H * d))])); return sh; };
 const out = { v: 2, chapters: [] };
 const seenM = new Set();

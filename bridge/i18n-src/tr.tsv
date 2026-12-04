@@ -319,7 +319,7 @@ tu.follow.b	Açılan renk elinizde varsa <b>onu oynamak zorundasınız</b>. Yaln
 tu.trump.t	Kozlar
 tu.trump.b	<b>Koz</b> rengi özeldir: renge uyamadığınızda bir koz (<b>kozlamak</b>) başka her rengi — küçük olsa bile — yener!
 tu.flow.t	Board nasıl ilerler
-tu.flow.b	Önce <b>deklarasyon</b>: bir eşlik kaç levé alacağını ve kozu söz verir (<b>kontrat</b>). Sonra 13 levé <b>oynanır</b>. 4♠, koz ♠ ve 6 + 4 = <b>10 levé</b> demektir.
+tu.flow.b	Önce <b>deklarasyon</b>: bir eşlik kaç levé alacağını ve kozu söz verir (<b>kontrat</b>). Sonra 13 levé <b>oynanır</b>. 4♠, koz ♠ ve 6 + 4 = <b>10 levé</b> demektir. İkiniz toplam 25 ile <b>oyunu</b> hedefleyebilirsiniz: büyük primli kontrat (3SA, 4♥, 4♠…).
 tu.hcp.t	Puan sayma
 tu.hcp.b	Güç <b>puanla</b> ölçülür: A 4, K 3, Q 2, J 1. Sizin <b>17</b> puanınız ve beş maçanız var. 12 ve üstüyle açabilirsiniz!
 tu.box.t	Deklarasyon kutusu
@@ -329,7 +329,7 @@ tu.open.b	12+ puan ve beş maça: <b>1♠</b> deklare edin! 1'e, sonra ♠'ye, s
 tu.wpass.t	Batı pas der
 tu.wpass.b	Batı <b>pas</b> der — deklare edecek gücü yok. Şimdi sıra eşinizde!
 tu.raise.t	Eş 2♠ dedi
-tu.raise.b	Kuzey'in <b>2♠</b> deklarasyonu "üç veya daha fazla maça ve 6–10 puan" demektir. Sağdaki <b>deklarasyon yardımcısı</b> anlamı her zaman gösterir.
+tu.raise.b	Kuzey'in <b>2♠</b> deklarasyonu «üç veya daha fazla maça ve 6–10 puan» demektir. <b>Deklarasyon yardımcısı</b> (bilgisayarda sağdaki panel, telefonda alttaki [Deklarasyon] sekmesi) anlamı her zaman gösterir.
 tu.game.t	Oyuna çıkın: 4♠
 tu.game.b	Sizin 17 + eşin 6–10'u: <b>toplam yaklaşık 25</b>. Beş maça + üç veya fazlası = <b>8 kartlık uyum</b>! Oyunu, <b>4♠</b>'yı deklare edin.
 tu.contract.t	Kontrat belli oldu!
@@ -366,10 +366,10 @@ tu.finOk.t	Empas tuttu!
 tu.finOk.b	Batı ♣8 verdi ve <b>kızınız aldı</b> — papaz Doğu'daydı. Sayaca bakın: zaten bir sürü levé!
 tu.made.t	4♠ yapıldı!
 tu.made.b	On levé: kontrat <b>yapıldı</b>! Daha az olsaydı kontrat <b>batık</b> olurdu ve puanı rakipler alırdı.
-tu.score.t	Puanlama
-tu.score.b	4♠, levé başına 30 × 4 = <b>120</b>. 100 ve üstü büyük primli bir <b>oyun</b>dur, bu yüzden oyuncular oyunu hedefler (3SA, 4♥, 4♠, 5♣, 5♦).
+tu.score.t	Puanlama (rober)
+tu.score.b	4♠'nın levé puanı 30 × 4 = <b>120</b>. Puan çizelgesinde <b>çizginin altına</b> yazılır; çizgi altı 100 ve üstü bir <b>oyun</b>dur. İki oyunu ilk alan <b>roberi</b> ve 700 primi (rakibin de bir oyunu varsa 500) kazanır. Fazla levé ve batık puanları <b>çizginin üstüne</b> yazılır.
 tu.help.t	Yardımcı ve ipuçları
-tu.help.b	Koç penceresi her deklarasyonun anlamını ve <b>önerilen deklarasyonu</b>, oyunda her kartın şansını gösterir. <b>İpucu</b> öneriyi seçer.
+tu.help.b	<b>Koç</b> (telefonda alttaki [Koç] sekmesi) her deklarasyonun anlamını ve <b>önerilen deklarasyonu</b>, oyunda her kartın yapma oranını gösterir. <b>İpucu</b> öneriyi seçer.
 tu.learn.t	Gelişmeye devam
 tu.learn.b	<b>Dersler</b> deklarasyonu ve oyunu adım adım öğretir, <b>Problemler</b> açık kartla, <b>Kurallar</b> ise kuralları tekrar eder.
 tu.end.t	Hazırsın, miyav!
@@ -387,8 +387,8 @@ tu.p10	10 levé al
 tu.pNorth	yalancıdan
 tu.pSouth	siz
 tu.pEast	Doğu'nun papazı
-tu.pTrick	levé puanı
-tu.pGame	oyun primi
+tu.pTrick	çizgi altı: levé puanı
+tu.pGame	iki oyun (100'er)
 tu.offer.h	Briçe yeni misiniz?
 tu.offer.p	Jesterkit ile gerçek masada bir board oynayarak öğrenin (yaklaşık 5 dakika).
 tu.offer.1	Eşli dört kişilik oyun
@@ -527,7 +527,7 @@ lcat.bid	Deklarasyon
 lcat.play	Oyun
 lcat.def	Savunma
 lcatd.basic	Levéler, kozlar ve yalancı — temel.
-lcatd.bid	Puan saymaktan açışlara, cevaplara ve kontrat seçimine.
+lcatd.bid	Puan saymaktan açışlara, cevaplara, tekrar deklarasyonlara, 1SA sonrasına, rekabete ve şlemlere.
 lcatd.play	Deklaran teknikleri: empas, koz çekme ve kozlama.
 lcatd.def	Savunmanın ilk adımı: atak.
 lsn.lead	Jesterkit ile gerçek kartlarla adım adım. Her soru yeni bir dağıtım.
@@ -664,3 +664,69 @@ ls.lead.ex	Örnek: parlayan rengi seçin.
 ls.lead.q	Doğu'nun kontratı. Hangi rengi açarsınız?
 ls.lead.h1	Eşiniz (Kuzey) deklarasyon yaptı mı? SA mı?
 ls.lead.h2	Eşin rengi; SA'ya karşı uzun renk; renge karşı güçlü sekans.
+res.p.below	Levé puanı
+res.p.belowL	Levé puanı (çizgi altı)
+res.p.over	Fazla levé
+res.p.insult	Kontrlu kontrat yapıldı
+res.p.slam	Şlem primi
+res.p.game	Oyun primi
+res.p.part	Kısmi skor primi
+res.p.under	{n} batık (savunmaya)
+res.p.honors	Onörler
+res.p.part4	4. dağıtımda kısmi skor
+res.p.rubber	Rober primi
+tu.chap5	Deklarasyon alıştırması
+tu.q1.t	Cevabını seç
+tu.q1.b	Eşin (Kuzey) <b>1♥</b> açtı, Doğu pas dedi. Bu elle ne dersin? Dördünden birini seç.
+tu.q1.ok	Doğru! Üç veya daha fazla kupa ve 6–10 puanla (bu elde 8) <b>2♥</b> desteği: tek deklarasyonla «kupada uyum var, gücüm bu kadar» dersin.
+tu.q1.ng	Az kaldı! Puanlarını (A 4, K 3, Q 2, J 1) ve eşinin rengi kupadaki kartlarını say. 6 ve üstüyle pas denmez.
+tu.q2.t	1SA açışı
+tu.q2.b	Şimdi dağıtan sensin. Bu elle ilk deklarasyonun ne?
+tu.q2.ok	Doğru! 15–17 puan ve <b>dengeli</b> elle (çok kısa renk yok) <b>1SA</b> aç: tek deklarasyon hem gücü hem dağılımı gösterir. Eşin Stayman (2♣) veya transferle cevap verebilir (derslerde çalış).
+tu.q2.ng	Az kaldı! Önce puanları say (bu elde 15). Çok kısa rengi olmayan 15–17'lik elin özel bir açışı var.
+tu.pRubber	rober primi
+ls.rebid.t	Açanın tekrar deklarasyonu
+ls.rebid.d	Eşinin cevabından sonraki ikinci deklarasyonun.
+ls.rebid.k1	Açıp cevap aldıktan sonra ikinci deklarasyonun <b>gücünü</b> ve <b>dağılımını</b> daha ayrıntılı anlatır.
+ls.rebid.k2	Eşinin renginden dört kartla <b>destek ver</b> (minimumda bir basamak, güçlüyse sıçrayarak). 12–14 dengeli elle <b>1SA</b>.
+ls.rebid.k3	Uzun rengi <b>tekrar et</b> (altılı gösterir) veya başka dörtlü renkle <b>yeni renk</b> söyle. Her deklarasyon «minimum mu güçlü mü» da söyler.
+ls.rebid.ex	Örnek: parlayan düğmelerle tekrar deklare et.
+ls.rebid.q	Sen açtın, eşin cevap verdi. İkinci deklarasyonun?
+ls.rebid.h1	Eşinin renginden kaç kartın var? Dört ise destek.
+ls.rebid.h2	Uyum yok mu? Dengeli → 1SA; değilse uzun rengi tekrarla veya başka dörtlü rengi göster.
+ls.two.t	Güçlü 2♣ ve zayıf ikiler
+ls.two.d	Çok güçlü eller ve uzun renkli zayıf eller için açışlar.
+ls.two.k1	<b>22 ve üstü</b> elle <b>2♣</b> aç: sinekle ilgisi olmayan yapay bir «güçlüyüm». Eşin zayıf olsa da cevap vermek zorunda (genelde 2♦).
+ls.two.k2	Tersine: <b>5–10 puan ve iyi altılı renkle</b> (♦ ♥ ♠) <b>ikinci seviyede</b> aç — <b>zayıf iki</b>. Rakiplerin deklarasyonunu da engeller.
+ls.two.k3	Arada (11–21) olağan <b>birinci seviye</b> açış vardır. Puanlarını say ve hangi aralıkta olduğuna bak.
+ls.two.ex	Örnek: parlayan düğmelerle aç.
+ls.two.q	Dağıtan sensin. Açışın?
+ls.two.h1	Say: 22 ve üstü mü? 5–10 mu? Arada mı?
+ls.two.h2	Zayıf iki iyi bir altılı renk ister — sinek olmaz (2♣ güçlü eller içindir).
+ls.nt.t	1SA sonrası: Stayman ve transferler
+ls.nt.d	Eşinin 1SA'sına (15–17) cevap vermek.
+ls.nt.k1	1SA «15–17, dengeli» der; toplamı hemen bilirsin, 25'e ulaşıp ulaşmadığına kolayca karar verirsin.
+ls.nt.k2	Dörtlü majör (♥ veya ♠) ve 8+ ile <b>2♣ = Stayman</b>: «dörtlü majörün var mı?». Beşli veya daha uzun majörle <b>transfer</b>: kupa için 2♦, maça için 2♥ — eşin rengini söyler.
+ls.nt.k3	Majör yok mu? Sadece puana bak: 0–7 pas, 8–9 2SA (davet), 10–15 3SA.
+ls.nt.ex	Örnek: parlayan düğmelerle cevap ver.
+ls.nt.q	Eşin (Kuzey) 1SA açtı. Cevabın?
+ls.nt.h1	Önce majörler: beş veya fazlası → transfer; dört → Stayman.
+ls.nt.h2	Transfer «bir alttaki renk»tir: kupa için 2♦, maça için 2♥.
+ls.overcall.t	Ofer ve bilgi kontrü
+ls.overcall.d	Rakipler açtıktan sonra deklarasyona girmek.
+ls.overcall.k1	Rakipler açsa bile <b>iyi bir beşli renk</b> ve 8+ ile <b>ofer</b> yapabilirsin — o rengi söyle. Birinci seviyede 8–16, ikincide 10+.
+ls.overcall.k2	Onların renginde kısa (iki veya daha az), <b>diğer üç renkte destek</b> ve 12+ mı? <b>Kontr (X)</b>. Ceza değil, bilgi kontrüdür: «eşim, en iyi rengini söyle».
+ls.overcall.k3	Onların renginde stoperle 15–18 dengeli: <b>1SA</b>. Hiçbiri değil mi? Zorlama, <b>pas</b> de.
+ls.overcall.ex	Örnek: parlayan düğmelerle deklare et.
+ls.overcall.q	Doğu açtı. Deklarasyonun?
+ls.overcall.h1	Onların renginden kaç kartın var? Kısaysa kontrü düşün.
+ls.overcall.h2	İyi beşli renk → ofer. Hiçbir şey → pas.
+ls.blackwood.t	Blackwood (as sormak)
+ls.blackwood.d	Şlemden önce eksik as olup olmadığını kontrol et.
+ls.blackwood.k1	İkiniz toplam <b>33 puan</b> civarındaysanız <b>şlem</b> (6. seviye, 12 levé) yakındır. Ama rakiplerde iki as varsa iki levé alırlar ve batarsınız.
+ls.blackwood.k2	Bu yüzden <b>4SA = Blackwood</b>: «kaç as?». Cevaplar: <b>5♣ = 0 veya 4, 5♦ = 1, 5♥ = 2, 5♠ = 3</b>.
+ls.blackwood.k3	Soran, iki as eksikse 5. seviyede durur. Cevaplayan sadece <b>kendi aslarını sayar</b>.
+ls.blackwood.ex	Örnek: parlayan düğmelerle cevap ver.
+ls.blackwood.q	Eşin 4SA (Blackwood) ile sordu. Cevabın?
+ls.blackwood.h1	Elindeki asları say.
+ls.blackwood.h2	0 veya 4 = 5♣, 1 = 5♦, 2 = 5♥, 3 = 5♠.

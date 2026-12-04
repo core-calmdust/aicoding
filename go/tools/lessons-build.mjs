@@ -6,7 +6,7 @@
 //   node lessons-build.mjs --show     also print every problem board
 import fs from 'fs';
 import path from 'path';
-const CAP3 = new Set(['direction', 'ladder', 'net', 'snapback']);
+const CAP3 = new Set(['direction', 'ladder', 'net', 'snapback', 'double', 'tesuji']);
 const FOUR = new Set(['net', 'urgent']);   // (2026-12-04 担当A1) ゲタは4問（5問目は作り直し3回で通らず外した、第3期の運用5）／(担当A3) シマリ・カカリと急場も4問（3問目の作り直しが3回とも⑤か②で通らず外した）
 import { specFromRows, specFromLists, solveFirst, legalSetup, show, pt, co, R, pv } from './lessons-lib.mjs';
 const DIR = path.dirname(new URL(import.meta.url).pathname);

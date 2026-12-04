@@ -59,7 +59,7 @@ const t0 = Date.now();
       n++; const id = `${ci + 1}-${si + 1}`;
       const P = E.parse(J);
       ok(!seen.has(J.m), 'duplicate board ' + id); seen.add(J.m);
-      ok(P.w <= 10, 'portrait (w ≤ 10) ' + id);
+      ok(P.w <= 10 && P.h <= 18, 'portrait, phone-sized (w ≤ 10, h ≤ 18) ' + id);
       ok(!P.mines[P.s] && P.num[P.s] === 0, 'start is a safe 0 ' + id);
       const st = E.newState(P); E.reveal(P, st, P.s); ok(st.opened / P.safe >= 0.14, `wide first opening ≥ 14 % ${id} (${st.opened}/${P.safe})`);
       if (C.g === 'b') ok(st.opened / P.safe <= 0.75 && E.solveFrom(P).clicks >= 3, `not settled by the first tap ${id}`);

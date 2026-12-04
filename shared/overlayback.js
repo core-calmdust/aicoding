@@ -14,8 +14,9 @@
   let swapTo = null, reshown = false, skip = 0, popping = null, lastPop = null, lastInput = 0, backT = 0, backId = '';
   const pushPend = () => { stack.slice().forEach(x => { if (!x.pend) return; delete x.pend; if (!shown(x.el)) { stack.splice(stack.indexOf(x), 1); return; } try { history.pushState(Object.assign({}, history.state, { ovBack: x.id, mTop: x.id }), ''); } catch (e) {} }); };
   ['pointerdown', 'keydown'].forEach(t => addEventListener(t, () => { lastInput = Date.now(); }, { capture: true, passive: true }));
-  const shown = el => el === PAGE ? pageOn() : el.classList.contains('show');
-  const LAYER = el => el.classList && (el.classList.contains('overlay') || el.classList.contains('rsg-ov') || el.classList.contains('grc-ov') || el.id === 'tutLayer');   // (rsg-ov: shared/resign.js's confirm)
+  const OB = el => !!(el.dataset && 'ovback' in el.dataset);   // a game's own layer that opts in: data-ovback, shown while .on / .show (its close button: data-ovback-close)
+  const shown = el => el === PAGE ? pageOn() : el.classList.contains('show') || (OB(el) && el.isConnected && el.classList.contains('on'));
+  const LAYER = el => el.classList && (el.classList.contains('overlay') || el.classList.contains('rsg-ov') || el.classList.contains('grc-ov') || el.id === 'tutLayer' || OB(el));   // (rsg-ov: shared/resign.js's confirm)
   // phones: the bottom tabs' full pages over the board — 戦績 (shared/record.js, body[data-it=rec]) and オンライン (body.mtab-online) —
   // count as one layer too: the back returns to the board's tab (the one that was chosen before), not off the game
   const PAGE = { page: 1 };
@@ -63,7 +64,7 @@
       try { if (to) to.click(); } catch (e) {}
       setTimeout(() => { popping = null; }, 60); return;
     }
-    const btn = [...el.querySelectorAll('[data-close], .close, .closeBtn, .close-btn, .modal-close, .x, .mclose, .ov-close, [data-rt-act="close"], #tutSkip, button[aria-label="閉じる"], button[aria-label="Close"]')].find(vis);
+    const btn = [...el.querySelectorAll('[data-close], .close, .closeBtn, .close-btn, .modal-close, .x, .mclose, .ov-close, [data-rt-act="close"], #tutSkip, [data-ovback-close], button[aria-label="閉じる"], button[aria-label="Close"]')].find(vis);
     try { if (btn) btn.click(); } catch (e) {}
     if (shown(el)) { try { (document.activeElement && document.activeElement !== document.documentElement ? document.activeElement : document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true })); } catch (e) {} }
     setTimeout(() => {
@@ -88,15 +89,16 @@
   }, true);
   const mo = new MutationObserver(recs => {
     for (const r of recs) {
+      if (r.type === 'childList') { if (stack.length) r.removedNodes.forEach(n => { if (stack.some(x => x.el === n)) closed(n); }); continue; }   // (a layer taken out of the page while open)
       const el = r.target;
       if (el === document.body) { const on = pageOn(); if (on !== pageWas) { pageWas = on; if (on) opened(PAGE); else closed(PAGE); } if (!on && B().dataset.it && B().dataset.it !== 'rec') retIt = B().dataset.it; continue; }
       if (!LAYER(el)) continue;
-      const was = (r.oldValue || '').split(/\s+/).includes('show'), now = shown(el);
+      const old = (r.oldValue || '').split(/\s+/), was = old.includes('show') || (OB(el) && old.includes('on')), now = shown(el);
       if (now && !was) opened(el); else if (!now && was) closed(el);
     }
   });
   const start = () => {
-    mo.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'data-it'], attributeOldValue: true });
+    mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'data-it'], attributeOldValue: true });
     document.querySelectorAll('.overlay.show, .rsg-ov.show, .grc-ov.show, #tutLayer.show').forEach(opened);
     pageWas = pageOn(); if (B().dataset.it && B().dataset.it !== 'rec') retIt = B().dataset.it;   // (one already open when the page came up)
   };

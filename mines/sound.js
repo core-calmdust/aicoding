@@ -1,8 +1,8 @@
 /* MineSound — the sounds of キノコスイーパー, made with Web Audio (no files, no music: effects only).
-   The forest at night: soft wooden mallets and plucked notes in a small mossy room (a short generated reverb), leaves and moss as
+   The forest by day: soft wooden mallets and plucked notes in a small mossy room (a short generated reverb), leaves and moss as
    filtered noise. Opening cells rings a pentatonic step for each ring of the cascade (a big opening climbs a run of notes); a flag
    is a little stake pushed into the moss with a flutter of cloth; a mushroom going off is a soft "poff" of spores (no explosion
-   noise), the clear an open major-ninth chord strummed upward with a shimmer of fireflies. Only whole-number harmonics in the
+   noise), the clear a breath of wind in the leaves, a wooden strum and a small bird's call. Only whole-number harmonics in the
    pitched sounds. Hidden page → suspended; the iPhone revive/rebuild of ひとふでライン's sound.js (same causes, same cure). */
 (function () {
 'use strict';
@@ -71,6 +71,12 @@ function noise(t, f, q, len, gain, f2, dest) {
   const s = ctx.createBufferSource(); s.buffer = b; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(f, t); if (f2) bp.frequency.exponentialRampToValueAtTime(f2, t + len); bp.Q.value = q;
   const g = ctx.createGain(); g.gain.value = gain; s.connect(bp); bp.connect(g); g.connect(dest || bus); s.start(t);
 }
+// a small bird's call: one pure tone gliding up (or down), a quick swell and fall — no harmonics, nothing metallic
+function chirp(t, f0, f1, len, gain) {
+  const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + len * 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(g); g.connect(bus); o.start(t); o.stop(t + len + 0.02);
+}
 // a soft low thump (a body under the sound: the stake, the poff)
 function thump(t, f, len, gain, bend) {
   const x = ctx.createOscillator(), g = ctx.createGain(); x.type = 'sine'; x.frequency.setValueAtTime(f, t); x.frequency.exponentialRampToValueAtTime(f * (bend || 0.5), t + len);
@@ -107,12 +113,14 @@ const S = {
   undo() { if (!ok()) return; const t = ctx.currentTime; [0, 2, 4].forEach((k, i) => mallet(midi(note(4 - k)), t + i * 0.05, { gain: 0.08, decay: 0.3, h2: 0.15, lp: 2600 })); noise(t, 1500, 0.9, 0.2, 0.04, 3000); },
   // giving up: the hidden mushrooms show one after another (small soft pops, falling)
   pop(k) { if (!ok()) return; k = k | 0; const t = ctx.currentTime; noise(t, 1600 - (k % 6) * 120, 2, 0.05, 0.05); mallet(midi(note(6 - (k % 7))), t, { gain: 0.06, decay: 0.2, h2: 0.3, lp: 2200 }); },
-  // the clear: the stroke of the open notes fades, then G maj9 strummed upward (root and fifth low; third, seventh, ninth above),
-  // fireflies twinkle on top
-  clear() { if (!ok()) return; hush(0.08); const t = ctx.currentTime + 0.09; wet.gain.setTargetAtTime(0.3, ctx.currentTime, 0.05);
-    const v = [43, 50, 59, 62, 66, 69, 74, 78];
-    v.forEach((m, i) => mallet(midi(m), t + i * 0.075, { gain: m < 52 ? 0.11 : 0.12, decay: 1.3 - i * 0.04 + 0.6, h2: m < 52 ? 0.05 : 0.14, bright: m < 52 ? 0 : 0.05, lp: m < 52 ? 1600 : 4200 }));
-    [86, 90, 93, 98].forEach((m, i) => mallet(midi(m), t + 0.62 + i * 0.11, { gain: 0.035, decay: 0.7, h2: 0.05, bright: 0.02, lp: 9000 })); },
+  // the clear (2026-12-04 森の雰囲気に): a breath of wind through the leaves, a warm wooden G-major strum low to high (no sparkle on
+  // top), two short calls of a small bird answering each other, and a soft wooden fifth to close — a clean tail of a little over a second
+  clear() { if (!ok()) return; hush(0.08); const t = ctx.currentTime + 0.09; wet.gain.setTargetAtTime(0.2, ctx.currentTime, 0.05);
+    noise(t, 900, 0.6, 0.9, 0.05, 2600); noise(t + 0.15, 3200, 0.8, 0.6, 0.02, 5200);
+    [43, 50, 55, 59, 62, 67].forEach((m, i) => mallet(midi(m), t + 0.06 + i * 0.08, { gain: m < 50 ? 0.1 : 0.11, decay: 1.05 - i * 0.04, h2: m < 50 ? 0.04 : 0.1, bright: 0, lp: m < 50 ? 1300 : 2600 }));
+    chirp(t + 0.62, 2700, 3500, 0.075, 0.03); chirp(t + 0.71, 3000, 3800, 0.07, 0.028);
+    chirp(t + 0.98, 3300, 2600, 0.12, 0.022);
+    mallet(midi(67), t + 0.9, { gain: 0.07, decay: 1.2, h2: 0.06, lp: 2200 }); mallet(midi(74), t + 0.9, { gain: 0.05, decay: 1.1, h2: 0.05, lp: 2400 }); },
   hint() { if (!ok()) return; const t = ctx.currentTime; mallet(midi(note(5)), t, { gain: 0.1, decay: 0.9, h2: 0.1 }); mallet(midi(note(7)), t + 0.09, { gain: 0.07, decay: 1, h2: 0.1 }); },
   // the chapter's last stage: its chord rings up and holds
   lvDone() { if (!ok()) return; const t = ctx.currentTime; [0, 7, 12, 16, 19, 23, 26].forEach((iv, i) => mallet(midi(55 + iv), t + i * 0.07, { gain: 0.14 - i * 0.008, decay: 1.4, lp: 4200, bright: 0.03 })); },

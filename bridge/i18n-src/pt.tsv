@@ -319,7 +319,7 @@ tu.follow.b	Se você tem o naipe de saída, <b>deve jogá-lo</b>. Só sem ele po
 tu.trump.t	Trunfos
 tu.trump.b	O naipe de <b>trunfo</b> é especial: quando não pode assistir, um trunfo (<b>um corte</b>) vence qualquer outro naipe — mesmo pequeno!
 tu.flow.t	Como corre uma mão
-tu.flow.b	Primeiro o <b>leilão</b>: uma dupla promete quantas vazas fará e qual naipe é trunfo (<b>o contrato</b>). Depois as 13 vazas são <b>jogadas</b>. 4♠ significa: trunfo ♠ e 6 + 4 = <b>10 vazas</b>.
+tu.flow.b	Primeiro o <b>leilão</b>: uma dupla promete quantas vazas fará e qual naipe é trunfo (<b>o contrato</b>). Depois as 13 vazas são <b>jogadas</b>. 4♠ significa: trunfo ♠ e 6 + 4 = <b>10 vazas</b>. Com 25 entre os dois, mirem a <b>partida</b>: um contrato com grande prêmio (3ST, 4♥, 4♠…).
 tu.hcp.t	Contar pontos
 tu.hcp.b	A força se conta em <b>PH</b>: A 4, R 3, D 2, V 1. Sua mão tem <b>17</b> e cinco espadas. Com 12 ou mais você pode abrir!
 tu.box.t	A caixa de leilão
@@ -329,7 +329,7 @@ tu.open.b	12+ pontos e cinco espadas: declare <b>1♠</b>! Toque em 1, depois �
 tu.wpass.t	Oeste passa
 tu.wpass.b	Oeste <b>passa</b> — fraco demais para falar. Agora é a vez do parceiro!
 tu.raise.t	O parceiro diz 2♠
-tu.raise.b	O <b>2♠</b> de Norte significa «três ou mais espadas e 6–10 pontos». A <b>ajuda de leilão</b> à direita sempre mostra o que um lance significa.
+tu.raise.b	O <b>2♠</b> de Norte significa «três ou mais espadas e 6–10 pontos». A <b>ajuda de leilão</b> (no computador, o painel à direita; no celular, a aba [Leilão] embaixo) sempre mostra o que cada lance significa.
 tu.game.t	Rumo à partida: 4♠
 tu.game.b	Seus 17 + os 6–10 do parceiro: cerca de <b>25 juntos</b>. Cinco espadas + três ou mais = um <b>fit de 8 cartas</b>! Declare a partida, <b>4♠</b>.
 tu.contract.t	Contrato definido!
@@ -366,10 +366,10 @@ tu.finOk.t	A finesse funcionou!
 tu.finOk.b	Oeste jogou o ♣8 e <b>sua dama ganhou</b> — Leste tinha o rei. Veja o contador: já são muitas vazas!
 tu.made.t	4♠ cumprido!
 tu.made.b	Dez vazas: o contrato está <b>cumprido</b>! Com menos, ele <b>cai</b> e os adversários pontuam.
-tu.score.t	O placar
-tu.score.b	4♠ vale 30 por vaza × 4 = <b>120</b>. 100 ou mais é uma <b>partida</b>, com grande prêmio — por isso se busca a partida (3ST, 4♥, 4♠, 5♣, 5♦).
+tu.score.t	A contagem (rubber)
+tu.score.b	As vazas de 4♠ valem 30 × 4 = <b>120</b>. Vão <b>abaixo da linha</b>; 100 ou mais abaixo da linha é uma <b>partida</b>. Quem vence duas partidas primeiro leva o <b>rubber</b> e um prêmio de 700 (500 se os adversários tiverem uma partida). Vazas extras e multas vão <b>acima da linha</b>.
 tu.help.t	Ajuda de leilão e dicas
-tu.help.b	A caixa do treinador mostra o que cada lance significa e o <b>lance sugerido</b>; no carteado, o cumprimento de cada carta. <b>Dica</b> escolhe a sugestão.
+tu.help.b	O <b>treinador</b> (no celular, a aba [Treinador] embaixo) mostra o que cada lance significa e o <b>lance sugerido</b>; no carteio, a chance de cumprir com cada carta. <b>Dica</b> escolhe a sugestão.
 tu.learn.t	Melhorar
 tu.learn.b	As <b>lições</b> ensinam leilão e carteado passo a passo, os <b>problemas</b> são de duplo morto e <b>Regras</b> revê o regulamento.
 tu.end.t	Pronto, miau!
@@ -387,8 +387,8 @@ tu.p10	fazer 10 vazas
 tu.pNorth	do morto
 tu.pSouth	você
 tu.pEast	o rei de Leste
-tu.pTrick	pontos de vazas
-tu.pGame	prêmio de partida
+tu.pTrick	abaixo da linha: vazas
+tu.pGame	duas partidas (100 cada)
 tu.offer.h	Novo no bridge?
 tu.offer.p	Aprenda jogando uma mão na mesa real com o Jesterkit (cerca de 5 minutos).
 tu.offer.1	Um jogo de quatro com parceiro
@@ -527,7 +527,7 @@ lcat.bid	Leilão
 lcat.play	Carteado
 lcat.def	Defesa
 lcatd.basic	Vazas, trunfos e morto — os alicerces.
-lcatd.bid	De contar pontos a aberturas, respostas e escolha do contrato.
+lcatd.bid	De contar pontos a aberturas, respostas, redeclarações, após 1ST, disputa e slams.
 lcatd.play	O ofício do declarante: finesse, tirar trunfos e cortar.
 lcatd.def	O primeiro passo da defesa: a saída.
 lsn.lead	Passo a passo com o Jesterkit, mexendo em cartas reais. Cada problema é uma distribuição nova.
@@ -664,3 +664,69 @@ ls.lead.ex	Exemplo: escolha o naipe que brilha.
 ls.lead.q	Contrato de Leste. De que naipe você sai?
 ls.lead.h1	Seu parceiro (Norte) falou? É ST?
 ls.lead.h2	O naipe do parceiro; contra ST seu naipe longo; contra naipe uma sequência forte.
+res.p.below	Pontos de vazas
+res.p.belowL	Vazas (abaixo da linha)
+res.p.over	Vazas extras
+res.p.insult	Contrato dobrado cumprido
+res.p.slam	Prêmio de slam
+res.p.game	Prêmio de partida
+res.p.part	Prêmio de parcial
+res.p.under	{n} de multa (para a defesa)
+res.p.honors	Honras
+res.p.part4	Parcial na 4.ª mão
+res.p.rubber	Prêmio de rubber
+tu.chap5	Treine o leilão
+tu.q1.t	Escolha sua resposta
+tu.q1.b	Seu parceiro (Norte) abre <b>1♥</b> e Leste passa. O que você declara com esta mão? Escolha uma das quatro.
+tu.q1.ok	Certo! Com três ou mais copas e 6–10 pontos (esta mão tem 8), apoie a <b>2♥</b>: um lance diz «temos fit em copas e esta é minha força».
+tu.q1.ng	Quase! Conte seus pontos (A 4, K 3, Q 2, J 1) e suas cartas no naipe do parceiro, copas. Com 6 ou mais não se passa.
+tu.q2.t	Abrir 1ST
+tu.q2.b	Agora você é o carteador. Qual é seu primeiro lance com esta mão?
+tu.q2.ok	Certo! Com 15–17 pontos e mão <b>equilibrada</b> (sem naipe muito curto), abra <b>1ST</b>: um lance mostra força e distribuição. O parceiro pode responder Stayman (2♣) ou transferência (pratique nas lições).
+tu.q2.ng	Quase! Conte primeiro os pontos (esta mão tem 15). Uma mão de 15–17 sem naipe muito curto tem uma abertura especial.
+tu.pRubber	prêmio de rubber
+ls.rebid.t	A redeclaração do abridor
+ls.rebid.d	Seu segundo lance, após a resposta do parceiro.
+ls.rebid.k1	Depois de abrir e ouvir a resposta, seu segundo lance conta mais sobre sua <b>força</b> e <b>distribuição</b>.
+ls.rebid.k2	Com quatro cartas no naipe do parceiro, <b>apoie</b> (um degrau se mínimo, salto se forte). Com 12–14 equilibrada, <b>1ST</b>.
+ls.rebid.k3	<b>Repita</b> um naipe longo (mostra seis) ou declare um <b>naipe novo</b> com outro naipe de quatro. Cada lance diz também «mínima ou forte».
+ls.rebid.ex	Exemplo: redeclare com os botões que brilham.
+ls.rebid.q	Você abriu e o parceiro respondeu. Seu segundo lance?
+ls.rebid.h1	Quantas do naipe do parceiro você tem? Quatro: apoie.
+ls.rebid.h2	Sem fit? Equilibrada → 1ST; senão repita o naipe longo ou mostre outro de quatro.
+ls.two.t	O 2♣ forte e os dois fracos
+ls.two.d	Aberturas para mãos muito fortes e para mãos fracas com um naipe longo.
+ls.two.k1	Com <b>22 ou mais</b>, abra <b>2♣</b>: um «sou forte» artificial, nada a ver com paus. O parceiro deve responder mesmo fraco (normalmente 2♦).
+ls.two.k2	Ao contrário: com <b>5–10 pontos e um bom naipe de seis</b> (♦ ♥ ♠), abra no <b>nível de dois</b>: um <b>dois fraco</b>. Também atrapalha os adversários.
+ls.two.k3	No meio (11–21) é a abertura comum no <b>nível de um</b>. Conte seus pontos e veja em que faixa está.
+ls.two.ex	Exemplo: abra com os botões que brilham.
+ls.two.q	Você é o carteador. Sua abertura?
+ls.two.h1	Conte: 22 ou mais? 5–10? No meio?
+ls.two.h2	O dois fraco exige um bom naipe de seis, e não paus (2♣ é para mãos fortes).
+ls.nt.t	Após 1ST: Stayman e transferências
+ls.nt.d	Como responder ao 1ST do parceiro (15–17).
+ls.nt.k1	1ST diz «15–17, equilibrada»: você sabe o total na hora e vê fácil se chegam a 25.
+ls.nt.k2	Com um nobre de quatro (♥ ou ♠) e 8+, declare <b>2♣ = Stayman</b>: «tem quatro de um nobre?». Com cinco ou mais num nobre, <b>transfira</b>: 2♦ para copas, 2♥ para espadas — o parceiro declara seu naipe.
+ls.nt.k3	Sem nobre? Decida só pelos pontos: 0–7 passe, 8–9 2ST (convite), 10–15 3ST.
+ls.nt.ex	Exemplo: responda com os botões que brilham.
+ls.nt.q	Seu parceiro (Norte) abriu 1ST. Sua resposta?
+ls.nt.h1	Primeiro os nobres: cinco ou mais → transferência; quatro → Stayman.
+ls.nt.h2	A transferência é «o naipe abaixo»: 2♦ para copas, 2♥ para espadas.
+ls.overcall.t	Intervenções e dobres informativos
+ls.overcall.d	Entrar no leilão depois que os adversários abrem.
+ls.overcall.k1	Mesmo depois da abertura deles, com um <b>bom naipe de cinco</b> e 8+ você pode <b>intervir</b> nesse naipe. No nível de um 8–16, no de dois 10+.
+ls.overcall.k2	Curto no naipe deles (dois ou menos), com <b>apoio nos outros três</b> e 12+? <b>Dobre (X)</b>. Não é punitivo: é informativo, «parceiro, diga seu melhor naipe».
+ls.overcall.k3	15–18 equilibrada com parada no naipe deles: <b>1ST</b>. Nada disso? <b>Passe</b>, sem forçar.
+ls.overcall.ex	Exemplo: declare com os botões que brilham.
+ls.overcall.q	Leste abriu. Seu lance?
+ls.overcall.h1	Quantas do naipe deles você tem? Se curto, pense no dobre.
+ls.overcall.h2	Bom naipe de cinco → intervenha. Nada → passe.
+ls.blackwood.t	Blackwood (perguntar ases)
+ls.blackwood.d	Antes de um slam, confira se não faltam ases.
+ls.blackwood.k1	Com cerca de <b>33 pontos</b> entre os dois, o <b>slam</b> (nível seis, 12 vazas) está perto. Mas se os adversários têm dois ases, fazem duas vazas e vocês caem.
+ls.blackwood.k2	Por isso declara-se <b>4ST = Blackwood</b>: «quantos ases?». Respostas: <b>5♣ = 0 ou 4, 5♦ = 1, 5♥ = 2, 5♠ = 3</b>.
+ls.blackwood.k3	Quem pergunta para no nível de cinco se faltam dois ases. Quem responde só <b>conta seus ases</b>.
+ls.blackwood.ex	Exemplo: responda com os botões que brilham.
+ls.blackwood.q	O parceiro perguntou com 4ST (Blackwood). Sua resposta?
+ls.blackwood.h1	Conte os ases da sua mão.
+ls.blackwood.h2	0 ou 4 = 5♣, 1 = 5♦, 2 = 5♥, 3 = 5♠.

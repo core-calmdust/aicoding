@@ -12,7 +12,8 @@ const SHOTS = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : nul
 const ALL = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 const LANGS = args.includes('--langs') ? ALL : args.includes('--lang') ? [args[args.indexOf('--lang') + 1]] : ['ja', 'en', 'de', 'ru', 'ar'];
 const SIZES0 = [[1920, 1080, 0], [1366, 768, 0], [390, 844, 1], [360, 740, 1], [844, 390, 1]], SIZES = args.includes('--size') ? SIZES0.filter(s => s[0] === +args[args.indexOf('--size') + 1]) : SIZES0;
-const SKINS = args.includes('--skins') ? ['moss', 'snow', 'autumn', 'cave', 'pet-sakura', 'glow-vio'] : ['moss', 'snow'];
+// --skins all: six of different materials; --skins every: all 35 (read from skins.js)
+const SKINS = args.includes('--skins') ? (args[args.indexOf('--skins') + 1] === 'every' ? (() => { global.window = {}; require('../skins.js'); return window.MineSkins.list; })() : ['moss', 'snow', 'autumn', 'cave', 'pet-sakura', 'glow-vio']) : ['moss', 'snow'];
 const probe = () => {
   const out = [], vw = innerWidth, vh = innerHeight, vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > 0.05; };
   const scr = document.body.dataset.screen, phone = vw < 760 || matchMedia('(pointer: coarse)').matches;
@@ -52,7 +53,7 @@ const probe = () => {
     const run = async tag => { await p.waitForTimeout(350); const r = await p.evaluate(probe); checks++; r.forEach(x => { const m = `${w}×${h} ${lang} ${tag}: ${x}`; if (!problems.includes(m)) { problems.push(m); console.log('  ' + m); } }); await shot(tag); };
     const skins = lang === 'ja' ? SKINS : ['moss'];
     for (const sk of skins) {
-      await p.evaluate(id => { const d = JSON.parse(localStorage.getItem('aicoding-mines')); d.hskin = id; localStorage.setItem('aicoding-mines', JSON.stringify(d)); }, sk);
+      await p.evaluate(id => { const d = JSON.parse(localStorage.getItem('aicoding-mines')); d.hskin = id; d.hsk = Object.assign(d.hsk || {}, { [id]: 1 }); localStorage.setItem('aicoding-mines', JSON.stringify(d)); }, sk);
       await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => document.body.classList.contains('ready'));
       for (const tab of ['daily', 'stages', 'ta', 'les', mob ? 'me' : 'rec']) { await p.evaluate(t => { MinesApp.show('home'); document.querySelector(`#tabs button[data-t="${t}"]`).click(); }, tab); await run(`home-${tab}-${sk}`); if (sk !== 'moss' && tab === 'daily') break; }
       await p.evaluate(() => MinesApp.play(4, 2)); await run('play-' + sk);

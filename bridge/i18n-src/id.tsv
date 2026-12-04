@@ -319,7 +319,7 @@ tu.follow.b	Jika Anda punya suit yang di-lead, Anda <b>wajib memainkannya</b>. H
 tu.trump.t	Truf
 tu.trump.b	Suit <b>truf</b> itu istimewa: saat tidak bisa mengikuti, truf (<b>ruff</b>) mengalahkan suit lain apa pun — walau kecil!
 tu.flow.t	Jalannya board
-tu.flow.b	Pertama <b>penawaran</b>: satu tim berjanji berapa trik yang akan diambil dan suit trufnya (<b>kontrak</b>). Lalu 13 trik <b>dimainkan</b>. 4♠ berarti truf ♠ dan 6 + 4 = <b>10 trik</b>.
+tu.flow.b	Pertama <b>penawaran</b>: satu tim berjanji berapa trik yang akan diambil dan suit trufnya (<b>kontrak</b>). Lalu 13 trik <b>dimainkan</b>. 4♠ berarti truf ♠ dan 6 + 4 = <b>10 trik</b>. Dengan 25 berdua, kalian bisa mengincar <b>game</b>: kontrak dengan bonus besar (3NT, 4♥, 4♠…).
 tu.hcp.t	Menghitung poin
 tu.hcp.b	Kekuatan diukur dengan <b>poin</b>: A 4, K 3, Q 2, J 1. Anda punya <b>17</b> dan lima sekop. Dengan 12 atau lebih Anda boleh membuka!
 tu.box.t	Kotak penawaran
@@ -329,7 +329,7 @@ tu.open.b	12+ poin dan lima sekop: tawar <b>1♠</b>! Tekan 1, lalu ♠, lalu "T
 tu.wpass.t	Barat pas
 tu.wpass.b	Barat <b>pas</b> — tidak cukup kuat untuk menawar. Sekarang giliran pasangan Anda!
 tu.raise.t	Pasangan menawar 2♠
-tu.raise.b	<b>2♠</b> dari Utara berarti "tiga sekop atau lebih dan 6–10 poin". <b>Bantuan menawar</b> di kanan selalu menunjukkan artinya.
+tu.raise.b	<b>2♠</b> dari Utara berarti «tiga sekop atau lebih dan 6–10 poin». <b>Bantuan menawar</b> (di komputer panel kanan, di ponsel tab [Penawaran] di bawah) selalu menunjukkan arti tawaran.
 tu.game.t	Ke game: 4♠
 tu.game.b	17 Anda + 6–10 pasangan: <b>sekitar 25 berdua</b>. Lima sekop + tiga atau lebih = <b>fit 8 kartu</b>! Tawar game, <b>4♠</b>.
 tu.contract.t	Kontrak ditetapkan!
@@ -366,10 +366,10 @@ tu.finOk.t	Finesse berhasil!
 tu.finOk.b	Barat main ♣8 dan <b>Q Anda menang</b> — K ada di Timur. Lihat penghitung: sudah banyak trik!
 tu.made.t	4♠ berhasil!
 tu.made.b	Sepuluh trik: kontrak <b>berhasil</b>! Jika kurang, kontrak <b>kalah</b> (down) dan lawan yang mencetak skor.
-tu.score.t	Skor
-tu.score.b	4♠ bernilai 30 per trik × 4 = <b>120</b>. 100 atau lebih adalah <b>game</b> dengan bonus besar, karena itu pemain mengejar game (3NT, 4♥, 4♠, 5♣, 5♦).
+tu.score.t	Skor (rubber)
+tu.score.b	Poin trik 4♠ adalah 30 × 4 = <b>120</b>. Ditulis <b>di bawah garis</b>; 100 atau lebih di bawah garis adalah satu <b>game</b>. Yang pertama memenangkan dua game menang <b>rubber</b> dan bonus 700 (500 jika lawan punya satu game). Overtrick dan down ditulis <b>di atas garis</b>.
 tu.help.t	Bantuan dan petunjuk
-tu.help.b	Jendela pelatih menunjukkan arti tiap tawaran dan <b>tawaran yang disarankan</b>, serta peluang tiap kartu saat bermain. <b>Petunjuk</b> memilih saran itu.
+tu.help.b	<b>Pelatih</b> (di ponsel tab [Pelatih] di bawah) menunjukkan arti setiap tawaran dan <b>tawaran yang disarankan</b>; saat bermain, peluang tiap kartu. <b>Petunjuk</b> memilih saran itu.
 tu.learn.t	Terus berkembang
 tu.learn.b	<b>Pelajaran</b> mengajarkan penawaran dan permainan langkah demi langkah, <b>Teka-teki</b> dengan kartu terbuka, dan <b>Aturan</b> mengulang aturan.
 tu.end.t	Kamu siap, meong!
@@ -387,8 +387,8 @@ tu.p10	ambil 10 trik
 tu.pNorth	dari dummy
 tu.pSouth	Anda
 tu.pEast	K Timur
-tu.pTrick	poin trik
-tu.pGame	bonus game
+tu.pTrick	di bawah garis: poin trik
+tu.pGame	dua game (masing-masing 100)
 tu.offer.h	Baru mengenal bridge?
 tu.offer.p	Belajar dengan memainkan satu board di meja sungguhan bersama Jesterkit (sekitar 5 menit).
 tu.offer.1	Permainan berempat dengan pasangan
@@ -527,7 +527,7 @@ lcat.bid	Penawaran
 lcat.play	Permainan
 lcat.def	Bertahan
 lcatd.basic	Trik, truf, dan dummy — fondasinya.
-lcatd.bid	Dari menghitung poin ke pembukaan, jawaban, dan memilih kontrak.
+lcatd.bid	Dari menghitung poin ke pembukaan, jawaban, rebid, setelah 1NT, bersaing, dan slam.
 lcatd.play	Teknik deklarer: finesse, tarik truf, dan ruff.
 lcatd.def	Langkah pertama bertahan: opening lead.
 lsn.lead	Selangkah demi selangkah bersama Jesterkit, dengan kartu sungguhan. Setiap soal pembagian baru.
@@ -664,3 +664,69 @@ ls.lead.ex	Contoh: pilih suit yang menyala.
 ls.lead.q	Kontrak Timur. Suit apa yang Anda lead?
 ls.lead.h1	Apakah pasangan (Utara) menawar? Apakah NT?
 ls.lead.h2	Suit pasangan; lawan NT suit panjang; lawan suit sekuens kuat.
+res.p.below	Poin trik
+res.p.belowL	Poin trik (di bawah garis)
+res.p.over	Overtrick
+res.p.insult	Kontrak yang didobel berhasil
+res.p.slam	Bonus slam
+res.p.game	Bonus game
+res.p.part	Bonus partscore
+res.p.under	Kalah {n} (untuk lawan)
+res.p.honors	Honor
+res.p.part4	Partscore di pembagian ke-4
+res.p.rubber	Bonus rubber
+tu.chap5	Latihan menawar
+tu.q1.t	Pilih jawabanmu
+tu.q1.b	Pasangan (Utara) membuka <b>1♥</b> dan Timur pas. Apa tawaranmu dengan tangan ini? Pilih satu dari empat.
+tu.q1.ok	Benar! Dengan tiga hati atau lebih dan 6–10 poin (tangan ini 8), dukung ke <b>2♥</b>: satu tawaran memberi tahu «ada fit hati, dan segini kekuatanku».
+tu.q1.ng	Hampir! Hitung poinmu (A 4, K 3, Q 2, J 1) dan kartumu di suit pasangan, hati. Dengan 6 atau lebih jangan pas.
+tu.q2.t	Membuka 1NT
+tu.q2.b	Sekarang kamu pembagi. Apa tawaran pertamamu dengan tangan ini?
+tu.q2.ok	Benar! Dengan 15–17 poin dan tangan <b>seimbang</b> (tanpa suit yang sangat pendek), buka <b>1NT</b>: satu tawaran menunjukkan kekuatan dan bentuk. Pasangan bisa menjawab dengan Stayman (2♣) atau transfer (latih di pelajaran).
+tu.q2.ng	Hampir! Hitung dulu poinnya (tangan ini 15). Tangan 15–17 tanpa suit yang sangat pendek punya pembukaan khusus.
+tu.pRubber	bonus rubber
+ls.rebid.t	Rebid pembuka
+ls.rebid.d	Tawaran keduamu setelah jawaban pasangan.
+ls.rebid.k1	Setelah membuka dan mendapat jawaban, tawaran kedua menjelaskan <b>kekuatan</b> dan <b>bentuk</b> lebih jauh.
+ls.rebid.k2	Dengan empat kartu di suit pasangan, <b>dukung</b> (satu tingkat jika minimum, lompat jika kuat). Seimbang 12–14: <b>1NT</b>.
+ls.rebid.k3	<b>Ulang</b> suit panjang (menunjukkan enam) atau tawar <b>suit baru</b> dengan suit empat lainnya. Tiap tawaran juga berkata «minimum atau kuat».
+ls.rebid.ex	Contoh: rebid dengan tombol yang menyala.
+ls.rebid.q	Kamu membuka dan pasangan menjawab. Tawaran keduamu?
+ls.rebid.h1	Berapa kartu di suit pasangan? Empat berarti dukung.
+ls.rebid.h2	Tidak ada fit? Seimbang → 1NT; jika tidak, ulang suit panjang atau tunjukkan suit empat lain.
+ls.two.t	2♣ kuat dan weak two
+ls.two.d	Pembukaan untuk tangan sangat kuat dan tangan lemah dengan suit panjang.
+ls.two.k1	Dengan <b>22 atau lebih</b>, buka <b>2♣</b>: tanda buatan «aku kuat», tidak terkait keriting. Pasangan wajib menjawab walau lemah (biasanya 2♦).
+ls.two.k2	Sebaliknya: dengan <b>5–10 poin dan suit enam yang bagus</b> (♦ ♥ ♠), buka di <b>level dua</b> — <b>weak two</b>. Ini juga mengganggu lawan.
+ls.two.k3	Di antaranya (11–21) adalah pembukaan biasa di <b>level satu</b>. Hitung poinmu dan lihat di rentang mana.
+ls.two.ex	Contoh: buka dengan tombol yang menyala.
+ls.two.q	Kamu pembagi. Pembukaanmu?
+ls.two.h1	Hitung: 22 atau lebih? 5–10? Di antaranya?
+ls.two.h2	Weak two butuh suit enam yang bagus — dan bukan keriting (2♣ untuk tangan kuat).
+ls.nt.t	Setelah 1NT: Stayman dan transfer
+ls.nt.d	Menjawab 1NT pasangan (15–17).
+ls.nt.k1	1NT berarti «15–17, seimbang», jadi total langsung diketahui — mudah menilai apakah mencapai 25.
+ls.nt.k2	Dengan mayor empat (♥ atau ♠) dan 8+, tawar <b>2♣ = Stayman</b>: «punya mayor empat?». Dengan lima atau lebih di mayor, <b>transfer</b>: 2♦ untuk hati, 2♥ untuk sekop — pasangan menyebut suitmu.
+ls.nt.k3	Tidak ada mayor? Putuskan dengan poin: 0–7 pas, 8–9 2NT (undangan), 10–15 3NT.
+ls.nt.ex	Contoh: jawab dengan tombol yang menyala.
+ls.nt.q	Pasangan (Utara) membuka 1NT. Jawabanmu?
+ls.nt.h1	Mayor dulu: lima atau lebih → transfer; empat → Stayman.
+ls.nt.h2	Transfer adalah «suit di bawahnya»: 2♦ untuk hati, 2♥ untuk sekop.
+ls.overcall.t	Overcall dan dobel takeout
+ls.overcall.d	Ikut menawar setelah lawan membuka.
+ls.overcall.k1	Walau lawan membuka, dengan <b>suit lima yang bagus</b> dan 8+ kamu bisa <b>overcall</b> — sebut suit itu. Di level satu 8–16, di level dua 10+.
+ls.overcall.k2	Pendek di suit mereka (dua atau kurang), <b>ada dukungan di tiga suit lain</b> dan 12+? <b>Dobel (X)</b>. Bukan untuk penalti: ini dobel takeout, «pasangan, sebut suit terbaikmu».
+ls.overcall.k3	15–18 seimbang dengan stopper di suit mereka: <b>1NT</b>. Tidak ada yang cocok? <b>Pas</b> saja.
+ls.overcall.ex	Contoh: tawar dengan tombol yang menyala.
+ls.overcall.q	Timur membuka. Tawaranmu?
+ls.overcall.h1	Berapa kartu di suit mereka? Jika pendek, pikirkan dobel.
+ls.overcall.h2	Suit lima bagus → overcall. Tidak ada → pas.
+ls.blackwood.t	Blackwood (menanyakan as)
+ls.blackwood.d	Sebelum slam, pastikan tidak kekurangan as.
+ls.blackwood.k1	Dengan sekitar <b>33 poin</b> berdua, <b>slam</b> (level enam, 12 trik) sudah dekat. Tapi jika lawan memegang dua as, mereka ambil dua trik dan kalian kalah.
+ls.blackwood.k2	Maka tawar <b>4NT = Blackwood</b>: «berapa as?». Jawaban: <b>5♣ = 0 atau 4, 5♦ = 1, 5♥ = 2, 5♠ = 3</b>.
+ls.blackwood.k3	Penanya berhenti di level lima jika kurang dua as. Penjawab cukup <b>menghitung as miliknya</b>.
+ls.blackwood.ex	Contoh: jawab dengan tombol yang menyala.
+ls.blackwood.q	Pasangan bertanya dengan 4NT (Blackwood). Jawabanmu?
+ls.blackwood.h1	Hitung as di tanganmu.
+ls.blackwood.h2	0 atau 4 = 5♣, 1 = 5♦, 2 = 5♥, 3 = 5♠.
