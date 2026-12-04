@@ -18,6 +18,7 @@
 //           b_escape a piece said to hang is taken by that piece for nothing, a move said to lose a piece loses material, a missed
 //           capture is a move that does not take the checker
 //  pin (2026-12-04 担当A4) see the pin branch: the one move that wins the most, a quiet B/R/Q move lining up two pieces (pin to the king or skewer)
+//  promote (2026-12-04 担当A4) see the promote branch: a pawn push that runs home whatever the other side does, the engine's best
 //  fork (2026-12-04 担当A4) see the fork branch: the one move that wins the most, a quiet fork of 2 pieces or more, the words by the pieces hit
 //  b_special (2026-11-26 担当A) castling / en passant / promotion: ① ok = the moves of the rule on the board (castles, en passant captures,
 //           queen promotions), exactly one; the answer loses nothing (material search) and the engine's best at 2 node budgets (追4)
@@ -28,7 +29,7 @@
 'use strict';
 const path = require('path'), fs = require('fs'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
-const DONE = new Set(['b_check', 'b_escape', 'b_mate', 'b_special', 'b_draw', 'capture', 'escape', 'mate1', 'fork', 'pin', 'mate2']);
+const DONE = new Set(['b_check', 'b_escape', 'b_mate', 'b_special', 'b_draw', 'capture', 'escape', 'mate1', 'fork', 'pin', 'mate2', 'promote']);
 const MV = [0, 1, 3, 3, 5, 9, 0];
 const MT = sid => sid === 'b_mate' || sid === 'mate1';   // (2026-12-04 担当A4) 戦術「1手で詰ませる」mate1 = the b_mate checks (ok = the mating moves)
 function lib() {
@@ -183,6 +184,37 @@ function verify(opt) {
         // ⑧ the question and the praise: no piece named that the answer does not move
         const T = []; for (let off = 0; off < 30; off++) { try { const R = W.X.chLsJa(sid, { pos: P.fen, ans, P }, j, W.mkV(off)); T.push(R.ask, R.hintTx, R.good(ans)); } catch (e) { break; } }
         new Set(T).forEach(t => { for (const [c, n] of Object.entries(W.X.CH_PN)) if (c !== FA.pc && c !== 'k' && t.includes(n)) a(`⑧ the ${n} named, the answer moves the ${W.X.CH_PN[FA.pc]}: ${t}`); if (!/詰|メイト|決着/.test(t) && T.indexOf(t) % 3 === 2) a(`⑧ the praise does not say mate: ${t}`); });
+      } else if (sid === 'promote') {
+        // (2026-12-04 担当A4) 戦術「ポーンを成らせる」promote. ① the engine's best at 2 node budgets, the next 150 or more worse (追4) ② every other
+        // move under 16 points, sc = every legal move ③ 8 legal moves or more, the 2D frames every own pawn that can move: 3 pawn moves or more
+        // ④ a one-square push (not a promotion, not a check) of the pawn nearest to promoting, that pawn's only move, after which it runs home
+        // pushed straight whatever the other side does (pawnRuns); every other own pawn 2 ranks behind or more ⑦⑧ the praise「止まらない／
+        // 間に合わない／先に奥の段」= it runs; a wrong pawn move said「まだ遠い／時間がかかりすぎる」leaves its pawn farther than the answer's;
+        // a wrong move said「追いつ／間に合っちゃう／止めに来／つかまっちゃう」lets the other side stop the answer's pawn (it no longer runs)
+        d = legal.length; right = [ans]; if (legal.length < 8) a(`③ ${legal.length} legal moves (8 or more)`);
+        const up = sq => me ? (sq >> 4) : 7 - (sq >> 4), pawns = []; for (let z = 0; z < 128; z++) if (!(z & 0x88) && (p.b[z] & 7) === 1 && ((p.b[z] & 8) ? 1 : 0) === me) pawns.push(z);
+        const fr = E.sqOf(ans.slice(0, 2)), left = up(E.sqOf(ans.slice(2, 4)));
+        if (FA.pc !== 'p' || ans.length > 4 || ans[0] !== ans[2] || Math.abs(+ans[3] - +ans[1]) !== 1 || Lb.after(P.fen, ans).inCheck()) a('④ the answer is not a one-square pawn push (no promotion, no check)');
+        if (legal.some(u => u !== ans && u.slice(0, 2) === ans.slice(0, 2))) a('④ the answer\'s pawn has another move');
+        if (pawns.some(z => z !== fr && up(z) < up(fr) + 2)) a('④ another own pawn is not 2 ranks behind the answer\'s');
+        if (legal.filter(u => pawns.includes(E.sqOf(u.slice(0, 2)))).length < 3) a('③ the framed pawns have fewer than 3 moves');
+        const runs = pawnRuns(Lb, P.fen, ans); if (!runs) a('④ the answer\'s pawn can be stopped (pushed straight)');
+        const sc = new Map(P.sc || []); if (!P.sc || P.sc.length !== legal.length || legal.some(u => !sc.has(u))) a('② sc is not every legal move');
+        if (P.best !== ans) a('① best');
+        if (!(opt && opt.fast)) for (const nodes of [2e5, 8e5]) { const R = eng(P.fen, nodes); if (!R.length || R[0].uci !== ans) a(`① 追4 the engine (${nodes} nodes) prefers ${R[0] && R[0].uci}`); else if (R[1] && R[0].v - R[1].v < 150) a(`② 追4 the next (${R[1].uci}) only ${R[0].v - R[1].v} worse (${nodes} nodes)`); }
+        if (P.sc) { legal.filter(u => u !== ans).forEach(u => { const pt = CHESS_points(P, u); if (pt >= 16) a(`② ${u} scores ${pt}`); }); if (CHESS_points(P, ans) !== 20) a('② the answer scores under 20'); }
+        let Rs = []; try { Rs = [...Array(12).keys()].map(off => W.X.chLsJa(sid, { pos: P.fen, ans, P }, j, W.mkV(off))); } catch (e) { a('⑦ chLsJa threw ' + e.message); }
+        const T = []; Rs.forEach(R => T.push(R.good(ans), R.hintTx));
+        new Set(T).forEach(t => { if (new RegExp((me ? '黒' : '白') + '[にはのが]').test(t)) a(`⑧ the mover's colour named as the other side: ${t}`);
+          if (/止まらない|間に合わない|先に奥の段|止められずに/.test(t) && !runs) a(`⑧ said the pawn cannot be stopped: ${t}`);
+          const mm = t.match(/あと(\d)マス|残り(\d)マス|あと(\d)歩/); if (mm && +(mm[1] || mm[2] || mm[3]) !== left) a(`⑧ ${left} squares left: ${t}`);
+          const m1 = t.match(/(\d)マス進めば成れる/); if (m1 && +m1[1] !== left + 1) a(`⑧ ${left + 1} squares to go: ${t}`); });
+        Rs.length && legal.filter(u => u !== ans).forEach(u => [...new Set(Rs.map(R => R.ng(u)))].forEach(t => { let known = 0;
+          if (/まだ遠い|時間がかかりすぎる|まだ距離がある/.test(t)) { known++; const f2 = E.sqOf(u.slice(0, 2)); if (!pawns.includes(f2) || f2 === fr || up(E.sqOf(u.slice(2, 4))) <= left) a(`⑦ ${u}: said its pawn is farther, it is not: ${t}`); }
+          if (/追いつ|間に合っちゃう|止めに来|つかまっちゃう|じゃまが間に合/.test(t)) { known++; const z = Lb.after(P.fen, u); if (!z.b[fr] || pawnRuns(Lb, P.fen, u, fr)) a(`⑦ ${u}: said the other side catches the pawn, it still runs: ${t}`); }
+          if (/止まったまま|進まない|縮まらない|ムダにし/.test(t)) { known++; if (pawns.includes(E.sqOf(u.slice(0, 2)))) a(`⑦ ${u}: said no pawn moves: ${t}`); }
+          if (/止められずに|先に奥の段/.test(t) && !runs) a(`⑧ ${u}: said the answer's pawn cannot be stopped: ${t}`);
+          if (!known) a(`⑦ ${u}: the words do not say what the move does: ${t}`); }));
       } else if (sid === 'mate2') {   // (2026-12-04 担当A4) ① ok = the first moves of a mate in 2, exactly one; no mate in 1 ③ 3 checks or more ⑥ legal moves
         right = Lb.m2set(P.fen); d = legal.length;
         if (JSON.stringify([...(P.ok || [])].sort()) !== JSON.stringify(right.slice().sort())) a(`① ok ${P.ok} ≠ the mates in 2 ${right}`);
@@ -422,7 +454,7 @@ function verify(opt) {
       if (d < prevD) a(`⑥ d ${d} after ${prevD}`); prevD = Math.max(prevD, d); if (firstD == null) firstD = d; lastD = d;
     });
     if (lastD <= firstD) add(sid, 0, `⑥ the last (d ${lastD}) not harder than the first (${firstD})`);
-    if (sid !== 'b_special' && kinds.size < 2) add(sid, 0, `追27 one kind of answer piece`);
+    if (sid !== 'b_special' && sid !== 'promote' && kinds.size < 2) add(sid, 0, `追27 one kind of answer piece`);
     if (sid === 'b_special' && ['castle-short', 'castle-long', 'ep', 'promo'].some(k => !kinds.has(k))) add(sid, 0, `④ the three rules (both castles, en passant, promotion): ${[...kinds]}`);
     if (sid === 'b_escape' && defs.size < 3) add(sid, 0, `④ the three ways (take / run / block): ${[...defs]}`);
     if (sid === 'pin' && defs.size < 2) add(sid, 0, `④ a pin and a skewer (the intro): ${[...defs]}`);
@@ -452,6 +484,19 @@ function pinLines(Lb, fen, u) {
     if (seen.length === 2) out.push({ fr: seen[0], bk: seen[1], frT: b[seen[0]] & 7, bkT: b[seen[1]] & 7, frMoves: z0.legal().filter(m => (m & 127) === seen[0]).length }); }
   return out;
 }
+// (2026-12-04 担当A4) 戦術「ポーンを成らせる」promote: after the move u (a pawn push), does that pawn reach the last rank whatever the
+// other side does, if it is pushed straight every move (the push must stay legal, the new queen must not stand attacked)? The words
+// 「もう止まらない／相手のじゃまは間に合わない」. sq0: the pawn to run when u is another move (a wrong move).
+function pawnRuns(Lb, fen, u, sq0) {
+  const { E } = Lb, q = Lb.after(fen, u), dir = q.side ? 16 : -16;   // (q.side = the defender; the attacker is the other side)
+  let sq = sq0 == null ? E.sqOf(u.slice(2, 4)) : sq0, nodes = 0;
+  function def(z, s) { if (++nodes > 3e5) return false; const R = z.legal(); if (!R.length) return false;
+    for (const r of R) { z.make(r); const ok = att(z, s); z.unmake(r); if (!ok) return false; } return true; }
+  function att(z, s) { if ((z.b[s] & 7) !== 1 || ((z.b[s] & 8) ? 1 : 0) !== z.side) return false;
+    const t = s + dir, m = z.legal().find(m => (m & 127) === s && ((m >> 7) & 127) === t && [0, 5].includes((m >> 14) & 7)); if (m == null) return false;
+    z.make(m); const done = (t >> 4) === 0 || (t >> 4) === 7, ok = done ? !z.attacked(t, z.side) : def(z, t); z.unmake(m); return ok; }
+  return def(q, sq);
+}
 function pinStuck(Lb, fen, u) { return pinLines(Lb, fen, u).some(L => L.bkT === 6 && L.frMoves === 0); }
-module.exports = { verify, lib, pool, words3d, hanging, pinLines, pinStuck, DONE };
+module.exports = { verify, lib, pool, words3d, hanging, pinLines, pinStuck, pawnRuns, DONE };
 if (require.main === module) { const f = verify({ fast: process.argv.includes('--fast') }); f.forEach(x => console.log(`NG ${x.step} q${x.q}: ${x.msg}`)); console.log(f.length ? `${f.length} NG` : 'OK'); }

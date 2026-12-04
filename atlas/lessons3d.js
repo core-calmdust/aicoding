@@ -1517,7 +1517,7 @@
         : ['{x}でポーンの道が開いた！ クイーンへの道がはっきり見えてきた。', '{x}でじゃま者がいなくなった！ ポーンが進めるピョン。'];
       rights = FA.pc === 'p' ? [`{m}なら、${rests[0]}`, `正しくは{m}、${rests[1 % rests.length]}`, `ここは{m}でポーンを前へ。${rests[2 % rests.length]}`, `{m}で進めれば、相手のじゃまより先に奥の段へ着ける。`, `{m}のポーンなら、だれにも止められずに成れるピョン。`] : ['{m}でポーンの道が開くんだ。', '{m}なら、ポーンが進む道が開けた。'];
       altGood = () => '{x}でもまだ戦える！ でも{m}なら、ポーンがもっと早く成れたピョン。';
-      xpart = (G, u) => !G ? [] : G.pc === 'p' && FA.pc === 'p' && chSq(u) !== chSq(ans) ? ['{x}のポーンは、成るまでまだ遠い。', '{x}のポーンだと、クイーンまで時間がかかりすぎる。', '{x}で進めるポーンは、奥の段までまだ距離があるから間に合わない。'] : G.pc !== 'p' ? ['{x}だとポーンが止まったまま。相手に守りを固める時間をあげちゃう。', '{x}ではポーンが進まない。そのあいだに相手が追いついちゃう。', '{x}では、クイーンへの道のりが縮まらない。', '{x}のあいだに、相手がポーンの前をふさいじゃう。', '{x}だと、ポーンを進めるチャンスを一手ムダにしちゃう。', '{x}はポーンと関係ない手だから、そのすきに相手が守りを固めちゃう。'] : ['{x}では相手のじゃまが間に合っちゃう。', '{x}だと、相手のキングが追いついちゃう。', '{x}のあと、相手に止めに来る時間をあげちゃうピョン。', '{x}だと、奥の段に着く前につかまっちゃう。'];
+      xpart = (G, u) => !G ? [] : G.pc === 'p' && FA.pc === 'p' && chSq(u) !== chSq(ans) ? ['{x}のポーンは、成るまでまだ遠い。', '{x}のポーンだと、クイーンまで時間がかかりすぎる。', '{x}で進めるポーンは、奥の段までまだ距離があるから間に合わない。'] : G.pc !== 'p' ? ['{x}だとポーンが止まったまま。そのあいだに相手のじゃまが間に合っちゃう。', '{x}ではポーンが進まない。そのあいだに相手が追いついちゃう。', '{x}では、クイーンへの道のりが縮まらない。', '{x}だとポーンが一手おくれて、相手が止めに来られる。', '{x}だと、ポーンを進めるチャンスを一手ムダにしちゃう。', '{x}だと、そのすきに相手のじゃまが間に合っちゃうピョン。'] : ['{x}では相手のじゃまが間に合っちゃう。', '{x}だと、相手のキングが追いついちゃう。', '{x}のあと、相手に止めに来る時間をあげちゃうピョン。', '{x}だと、奥の段に着く前につかまっちゃう。'];
     }
     if (!ask) ask = pick(A.map(t => t.replace('{p}', pA)));
     V.add(ask);
@@ -2193,7 +2193,7 @@
     load() {
       if (this.p) return this.p;
       const txt = u => fetch(u).then(r => r.text());
-      return (this.p = Promise.all([getJ('../chess/lessons.json?v=30261204m2'), getJ('../chess/openings.json?v=20261126o2'), txt('../chess/i18n.js?v=20261107pro2-i14-p61'), txt('../chess/i18n_basics.js?v=20261204m2'), txt('../chess/voice-knight-ja.js?v=5').catch(() => '')])
+      return (this.p = Promise.all([getJ('../chess/lessons.json?v=30261204pr1'), getJ('../chess/openings.json?v=20261126o2'), txt('../chess/i18n.js?v=20261107pro2-i14-p61'), txt('../chess/i18n_basics.js?v=20261204m2'), txt('../chess/voice-knight-ja.js?v=5').catch(() => '')])
         .then(([ls, op, a, b, vk]) => {
           const w = {}; try { new Function('window', a)(w); new Function('window', b)(w); } catch (e) { console.warn('[lessons3d] chess texts', e); }   // (a sandbox: the page's own I18N stays untouched)
           try { const v = {}; new Function('window', vk)(v); this.V = ((v.I18N || {})['ja@knight']) || {}; } catch (e) { this.V = {}; }   // (ナイトン's own lines, 3D, ja)
