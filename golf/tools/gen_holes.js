@@ -217,13 +217,11 @@ function generate(th, par, seed, g) {
     W(0, 12);
   }
   else if (th === 'haunt') {
-    // a graveyard by the manor: dead trees and crypts round it, a murky pond, cursed sigils that turn the ball back, a pair of haunted mirrors
+    // a graveyard by the manor: dead trees and crypts round it, a murky pond, cursed sigils that turn the ball back (mirror pairs were tried: a shortcut the par check always threw out)
     ring.forEach(o => { o.c = R() < .55 ? 'X' : 'H'; });
     sprinkle(core.filter(o => o.c === 'F' && notNear(o) && o.t > .2 && o.t < .85), 1 + (R() * 2 | 0) + (par === 5 ? 1 : 0), 'k');
     if (R() < .6) sprinkle(core.filter(o => o.c === 'R' && notNear(o)), 1 + (R() * 2 | 0), 'W');
     sprinkle(core.filter(o => o.c === 'R' && notNear(o) && o.t > .3), R() * 2 | 0, 'H');
-    if (par >= 4) { const a = core.filter(o => (o.c === 'F' || o.c === 'R') && notNear(o) && o.t > .12 && o.t < .42), b = core.filter(o => (o.c === 'F' || o.c === 'R') && notNear(o) && o.t > .58 && o.t < .88);
-      if (a.length && b.length && R() < .75) { const A = pick(a), B = pick(b); A.c = B.c = 'P'; A.ex = { w: 1 }; B.ex = { w: 1 }; A.dir = 2; B.dir = 2; } }
     sprinkle(core.filter(greenAdj), R() * 2 | 0, 'B');
     if (R() < .45) stepUp(rr(.5, .8));
     arrows('G', .5);
@@ -254,7 +252,7 @@ function generate(th, par, seed, g) {
     W(10, 40);
   } else if (th === 'toy') {
     // a play mat on the nursery floor: toy blocks round it, windmills (their sails sweep the middle of the tile), springs (bumpers), block steps
-    ring.forEach(o => { o.c = 'H'; });
+    ring.forEach(o => { o.c = R() < .55 ? 'H' : 'V'; });
     core.forEach(o => { if (o.c === 'R') o.c = 'F'; });
     const nm = par === 3 ? 1 : 1 + (R() < .6 ? 1 : 0);
     const cands = core.filter(o => notNear(o) && !o.ex && o.c === 'F' && o.t > .2 && o.t < .8).sort((a, b) => Math.abs(a.x - xc(a.t)) - Math.abs(b.x - xc(b.t)));

@@ -472,7 +472,7 @@
   // the aim guide: where a flick goes with no error (the first stretch of its path: the flight to the first landing, or the roll)
   function guide(h, x, y, shot) { const sim = simulate(h, x, y, shot, { frames: true }); return sim; }
 
-  const api = { CLUBS, LIE, luckOf, SKILLS, ITEMR, itemsOf, S, H, BR, CUPR, FLAT, G, DIRV, NB, SURF, CMAX, PUTT_V, CANOPY, BLDG, center, hexAt, prep, tileAt, ground, groundOf, simulate, value, launch,
+  const api = { MILLR, MILLW, CLUBS, LIE, luckOf, SKILLS, ITEMR, itemsOf, S, H, BR, CUPR, FLAT, G, DIRV, NB, SURF, CMAX, PUTT_V, CANOPY, BLDG, center, hexAt, prep, tileAt, ground, groundOf, simulate, value, launch,
     newMatch, startHole, apply, nextHole, nextTurn, total, winner, think, perform, wobble, handOf, guide, clone, rng, isPlay, plan };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.GolfEngine = api;
