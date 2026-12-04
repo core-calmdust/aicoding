@@ -913,7 +913,7 @@
     Object.assign(el, { board: q('.mxboard'), say: q('.mxtxt'), list: q('.mxlist'), pos: q('.mxpos'), mv: q('.mxmv'), rng: q('.mxrng'), nn: q('.mxnn'), ev: q('.mxev'), graph: q('.mxgraph') });
     el.say.addEventListener('scroll', fade, { passive: true });   // (a frosted band at the cut while the note has more below — 2026-12-04 ユーザー)
     evalOf(G).then(E => { if (cur === G) { graph(G, E); go(ply, false); } });
-    q('.mxback').onclick = () => { if (el.pushed) history.back(); else wall(); };
+    q('.mxback').onclick = () => { const s = history.state && history.state.mu; if (el.pushed && s && s.room === 'match' && s.game === G.id) history.back(); else { wall(); if (ctx && ctx.hist) ctx.hist({ room: 'match' }, true); } };   // (2026-12-04 ユーザー: 一覧ページなど別の所から戻ってきたとき、戻るで一覧ではなく名局選の一覧へ — history.back() only when the entry under us is this game's own)
     { const pb = q('.mxplay .amplay'), g = playG(G); if (pb && g) pb.onclick = () => { stop(); ctx.open(g.id, null); }; }
     // the moves: chess and xiangqi as numbered pairs; shogi and go one by one, numbered, in columns
     const lab = i => K.label(L.mv[i], i, L.recs[i], lang, L.st[0]);
