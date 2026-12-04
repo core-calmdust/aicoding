@@ -235,7 +235,12 @@
       if (items) for (let i = 0; i < items.length; i++) { const it = items[i]; if (!it || got.includes(i)) continue; if (Math.hypot(x - it[0], y - it[1]) < ITEMR + BR && z < groundOf(tileAt(h, it[0], it[1]), it[0], it[1]) + 4.5) { got.push(i); ev('item', 1, { i }); } }
       if (frames && t >= nextF) { frames.push(x, y, z); nextF += 1 / FPS; }
     }
-    if (frames) frames.push(x, y, z);
+    // (2026-12-04 ユーザー：カップインが一時停止するよう) into the cup: the ball runs on from where it reached the rim to the middle and
+    // drops below the surface in a few frames, instead of appearing at the middle at once and resting there
+    if (frames && res === 'cup' && frames.length >= 3) {
+      const n0 = frames.length - 3, ex = frames[n0], ey = frames[n0 + 1], ez = frames[n0 + 2], gz = groundOf(tileAt(h, cx, cy), cx, cy);
+      for (let i = 1; i <= 14; i++) { const k = i / 14, e2 = 1 - (1 - k) * (1 - k); frames.push(ex + (cx - ex) * Math.min(1, e2 * 1.4), ey + (cy - ey) * Math.min(1, e2 * 1.4), Math.min(ez, gz) - BR * 2.6 * k * k); }
+    } else if (frames) frames.push(x, y, z);
     return { end: [x, y], z, res, frames, events, tAir, landed, got };
   }
   // the outward normal of the wall between tile a (where the ball is) and b (the one it would enter), pointing back into a

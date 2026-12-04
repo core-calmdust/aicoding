@@ -26,7 +26,7 @@ function scan(src) {
 }
 // (追91) the 3D table's words after the defender's reply in a 詰め puzzle (atlas/puzzles.js <X>.mid, every language) must not judge
 // the move (「いい調子！」「Good!」): it is said after a right move only, so praise tells the player the move was right.
-const MID_DONE = ['HXX'];
+const MID_DONE = ['HXX', 'C4X'];   // (C4X: 2026-12-04 担当A4 — also the connect4 3D mate flow says the same words on and off the solution)
 const PRAISE = /いい調子|いいね|いい手|その調子|ナイス|上手|\b(good|nice|great|well done)\b|¡?bien\b|\bbien !|\bboa\b|\bgut\b|отлично|хорошо|güzel|\bbagus\b|बढ़िया|शाबाश|رائع|أحسنت|不错|不錯|很好|좋아|잘했/i;
 function mids(src) {
   const R = {};
@@ -43,6 +43,8 @@ function verify(opt = {}) {
     if (!bad.length) continue;
     if (MID_DONE.includes(X)) bad.forEach(x => out.push({ step: 'mid91', q: X, msg: 'the 3D mid line praises the move: ' + x })); else pending['3D ' + X + '.mid'] = bad.length;
   }
+  // (追91, C4X) the connect4 3D mate flow must not tell an on-track move from an off-track one by its words (pz.good / pz.yourMove only when on track)
+  if (/onTrack \? B\.tx\('pz\.good'/.test(atl) || /p\.off \? fill\(C4\.mid/.test(atl)) out.push({ step: 'mid91', q: 'C4X', msg: 'the connect4 3D mate flow says other words after a right move (pz.good / pz.yourMove) than after a wrong one' });
   const games = fs.readdirSync(ROOT).filter(d => fs.existsSync(path.join(ROOT, d, 'app.js')));
   for (const g of games) {
     const src = opt.src && opt.src[g] != null ? opt.src[g] : fs.readFileSync(path.join(ROOT, g, 'app.js'), 'utf8');

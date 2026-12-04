@@ -53,6 +53,40 @@ function connect4() {
       for (const r of U.legal(g2)) { E.loadMoves(mv2); const v = E.solveMove(r, false); if (!(v < 0)) add('endwin', j, `⑦ after the answer the reply ${r} does not lose (${v}) — the win is not forced`); }
     });
   }
+  // (追32・追45, 2026-12-04 担当A4) the shape each problem's answer makes is one the intro (2D and 3D) teaches, and the intro's tip is
+  // not wrong in every problem: diag = a new diagonal winning cell, open = two new playable winning cells on the row (both ends of a
+  // three), double / stack = two winning cells one above the other (the 「上下に重なった2つの勝ちマス」 of both intros), centre = the
+  // centre column (「迷ったら真ん中」).
+  const SHAPE = {
+    diag: (g, me, a) => U.newThreats(g, a, me).some(t => /[du]/.test(U.fourDirs(U.play(g, a, me), t.c, t.r, me).join(''))) || 'no new diagonal winning cell',
+    open: (g, me, a) => U.newThreats(g, a, me).filter(t => t.playable && U.fourDirs(U.play(g, a, me), t.c, t.r, me).includes('h')).length >= 2 || 'not two new playable winning cells on the row',
+    double: (g, me, a) => { const T = U.threats(U.play(g, a, me), me); return T.some(t => t.playable && T.some(u => u.c === t.c && u.r === t.r + 1)) || 'no two winning cells one above the other'; },
+    stack: (g, me, a) => { const T = U.threats(U.play(g, a, me), me); return T.some(t => T.some(u => u.c === t.c && u.r === t.r + 1)) || 'no two winning cells one above the other'; },
+    centre: (g, me, a) => a === 3 || 'the answer is not the centre column',
+  };
+  for (const st of L.steps) { const f = SHAPE[st.id]; if (f) st.problems.forEach((P, j) => { const r = f(U.grid(P.moves), U.toMove(P.moves), P.answer[0]); if (r !== true) add(st.id, j, `追32 ${r}`); }); }
+  // (追14, 2026-12-04 担当A4) the warm-ups (ramp) of the connect4 lessons: ① a try's right columns (ok) are exactly the solver's best
+  // columns (every legal column solved), and a parity try's hint names every move that makes a new winning cell (2D: the cells
+  // 「脅威を作れる手は a1・b3・d4」, 3D without coordinates: 「脅威を作れる手はNつ」, atlas/nocoord/connect4.json); ⑧ an explain's gold
+  // (dotted 'threat') marks are empty cells that complete a four for a player.
+  const NC = require(path.join(ROOT, 'atlas/nocoord/connect4.json')), KAN = { '2': 2, '3': 3, '4': 4 };
+  for (const st of L.steps) (st.ramp || []).forEach((R, j) => {
+    const w = `warm-up ${j + 1}`, g = U.grid(R.moves), me = U.toMove(R.moves);
+    if (R.k === 'explain') { const gs = [g].concat((R.marks || []).filter(m => m[2] === 'ok' && m[1] === g[m[0]].length).map(m => U.play(g, m[0], me)));   // (a green arrow: the move the words play)
+      const T = new Set(gs.flatMap(h => [1, 2].flatMap(p => U.threats(h, p).map(t => t.c * 8 + t.r))));
+      if (!R.seq) (R.marks || []).forEach(([c, r, k]) => { if (k === 'threat' && !T.has(c * 8 + r)) out.push({ step: st.id, q: w, msg: `⑧ the gold mark ${U.cellName(c, r)} is no winning cell` }); }); return; }
+    if (R.k !== 'try') return;
+    const leg = U.legal(g), sc = leg.map(c => { E.loadMoves(R.moves); return E.solveMove(c, false); }), top = Math.max(...sc);
+    const best = leg.filter((c, i) => sc[i] === top).sort().join(), ok = (R.ok || []).slice().sort().join();
+    if (/^best/.test(R.rule || 'best') && best !== ok) out.push({ step: st.id, q: w, msg: `① ok ${ok} but the solver's best columns are ${best} (${sc})` });
+    if (st.id === 'parity') {
+      const mk = leg.filter(c => U.newThreats(g, c, me).length).map(c => U.cellName(c, g[c].length)).sort();
+      const m2 = /脅威を作れる手は ?([a-g][1-6](?:[・と ]+[a-g][1-6])*)/.exec((R.h || {}).ja || '');
+      if (m2 && m2[1].match(/[a-g][1-6]/g).sort().join() !== mk.join()) out.push({ step: st.id, q: w, msg: `⑧ the 2D hint names ${m2[1]}, the moves that make a winning cell are ${mk}` });
+      const n3 = /脅威を作れる手は(\d)つ/.exec(((NC[`${st.id}/${j}/h`]) || {}).ja || '');
+      if (n3 && KAN[n3[1]] !== mk.length) out.push({ step: st.id, q: w, msg: `⑧ the 3D hint says ${n3[1]} moves make a threat, they are ${mk.length} (${mk})` });
+    }
+  });
   return out;
 }
 
@@ -4288,10 +4322,10 @@ function morris72(opt) {
     { const c = (G.size - 1) / 2, rr = [c, c > 2 ? 1 : 1], at = {}; G.pts.forEach(([x, y], i) => (at[x + ',' + y] = i));
       const T = []; for (let r = 0; r < 4; r++) for (const fl of [0, 1]) for (const sw of [0, 1]) { const t = G.pts.map(([x, y]) => { let u = x - c, w = y - c; if (fl) u = -u; for (let k = 0; k < r; k++) [u, w] = [-w, u];
         if (sw) { const ring = Math.max(Math.abs(u), Math.abs(w)); if (ring === c) { u /= c; w /= c; } else if (ring === 1) { u *= c; w *= c; } } return at[(u + c) + ',' + (w + c)]; }); if (t.every(k => k != null)) T.push(t); }
-      // (a near-empty board — 「序盤の好点」 with 2 or 3 pieces — is a new problem when 3 points differ: counted only with 4 pieces or
-      //  more in the same places and the hands 2 placements apart at most, as 1〜2 moves)
+      // (2026-12-04 13:10 担当A2, 見張り 12:50 の指示) any board — few pieces too — 2 points or fewer apart is the same problem or 1 move
+      //  from it (placing 1 point, moving 2); 3 points apart counts too when 4 pieces or more stand the same; the hands 2 placements apart at most
       const seen = []; L.steps.forEach(st => (st.problems || []).forEach((P, j) => { const b = P.s.b, h = P.s.h || [0, 0]; let hit = null;
-        for (const o of seen) { if (Math.abs(o.h[0] + o.h[1] - h[0] - h[1]) > 2) continue; for (const t of T) for (const sw of [0, 1]) { let d = 0, sh = 0; for (let i = 0; i < b.length && d < 4; i++) { let x = +o.b[i]; if (sw && x) x = 3 - x; if (x !== +b[t[i]]) d++; else if (x) sh++; } if (d < 4 && sh >= 4) { hit = o.w; break; } } if (hit) break; }
+        for (const o of seen) { if (Math.abs(o.h[0] + o.h[1] - h[0] - h[1]) > 2) continue; for (const t of T) for (const sw of [0, 1]) { let d = 0, sh = 0; for (let i = 0; i < b.length && d < 4; i++) { let x = +o.b[i]; if (sw && x) x = 3 - x; if (x !== +b[t[i]]) d++; else if (x) sh++; } if (d <= 2 || (d < 4 && sh >= 4)) { hit = o.w; break; } } if (hit) break; }
         if (hit && !(opt && opt.all) && PEND5.has(`${v} ${st.id} q${j + 1}`)) hit = null;   // (to be made again: PEND5)
         if (hit) out.push({ step: `${v} ${st.id}`, q: j + 1, msg: `⑤ the board of ${hit} (fewer than 4 points differ, symmetries and colours counted)` }); else seen.push({ b, h, w: `${st.id} q${j + 1}` }); })); } }
   return out;
