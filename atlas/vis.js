@@ -25,13 +25,17 @@
     for (const c of it.clips) { const q = c.getBoundingClientRect(); if (b <= q.top || t >= q.bottom || rt <= q.left || l >= q.right) return false; }
     return true;
   }
-  let q = 0, lastRun = 0, scT = 0;
+  // (2026-12-04 fix) the clock is Date.now(): shared/focusgate.js stands performance.now() still and holds requestAnimationFrame while
+  // the window is behind — the 2 s net then never ran, and a picture put in the page meanwhile (the home redrawn by a sync)
+  // waited blank in its data-lz until the window was clicked again
+  const now = () => Date.now();
+  let q = 0, qt = 0, lastRun = 0, scT = 0;
   // hold(key, on): while something covers the whole page (the character's talk, 2026-12-02 perf) nothing is measured — the page
   // under it doesn't move, and each read forced a layout of the whole page; on release everything is looked at again
   const holds = new Set();
   function hold(k, on) { if (on) holds.add(k); else if (holds.delete(k) && !holds.size) check(); }
   function run() {
-    q = 0; lastRun = performance.now();
+    q = 0; clearTimeout(qt); qt = 0; lastRun = now();
     if (holds.size) return;
     items.forEach((it, el) => {
       const on = el.isConnected && seen(el, it);
@@ -39,10 +43,11 @@
       if (!el.isConnected) items.delete(el);
     });
   }
-  const check = () => { if (!q && items.size) q = requestAnimationFrame(run); };
+  // (frozen by focusgate: a timer instead of the held frame, so pictures still come in while the window is behind)
+  const check = () => { if (!items.size) return; if (window.__focusGate && __focusGate.frozen) { if (!qt) qt = setTimeout(run, 30); return; } if (!q) q = requestAnimationFrame(run); };
   // (2026-12-03 perf) scrolling: at most every 100 ms (and once at the end) — every frame read every watched box (lazy pictures
   // wait 800px ahead, so nothing shows late)
-  const scr = () => { const d = performance.now() - lastRun; if (d >= 100) check(); else if (!scT) scT = setTimeout(() => { scT = 0; check(); }, 100 - d); };
+  const scr = () => { const d = now() - lastRun; if (d >= 100) check(); else if (!scT) scT = setTimeout(() => { scT = 0; check(); }, 100 - d); };
   addEventListener('scroll', scr, { passive: true, capture: true });
   addEventListener('resize', check); addEventListener('pageshow', check); addEventListener('focus', check);
   document.addEventListener('visibilitychange', check);
@@ -50,7 +55,7 @@
   let late = 0; const acted = () => { check(); clearTimeout(late); late = setTimeout(check, 140); };
   ['click', 'pointerup', 'keyup', 'transitionend', 'animationend'].forEach(k => addEventListener(k, acted, { passive: true, capture: true }));
   let ro = null; const watchBody = () => { if (ro || !document.body || !window.ResizeObserver) return; ro = new ResizeObserver(check); ro.observe(document.body); };
-  setInterval(() => { if (!document.hidden && items.size && performance.now() - lastRun > 1500) run(); }, 2000);   // (the net: every 2 s, when nothing else looked lately)
+  setInterval(() => { if (!document.hidden && items.size && now() - lastRun > 1500) run(); }, 2000);   // (the net: every 2 s, when nothing else looked lately)
   function observer(cb, opt) {
     const o = { cb, m: (opt && opt.margin) || 0 };
     return {

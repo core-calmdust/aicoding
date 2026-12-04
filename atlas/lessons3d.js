@@ -2729,7 +2729,7 @@
     LKEY: 'reversi-emerald-lessons', data: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../reversi/lessons.json?v=30261127x1'), getJ('../reversi/openings.json?v=20261107l14'), getJ('../reversi/opcourse-evals.json?v=2').catch(() => ({})), getJ('../reversi/warm3d.json?v=4').catch(() => ({})), getJ('../reversi/opcourse-probs.json?v=11').catch(() => ({}))])
+      return (this.p = Promise.all([getJ('../reversi/lessons.json?v=30261127x1'), getJ('../reversi/openings.json?v=20261107l14'), getJ('../reversi/opcourse-evals.json?v=2').catch(() => ({})), getJ('../reversi/warm3d.json?v=4').catch(() => ({})), getJ('../reversi/opcourse-probs.json?v=12').catch(() => ({}))])
         .then(([ls, op, ev, wt, opp]) => { this.WT = wt || {}; this.OPP = opp || {};
           const by = new Map(op.sets.map(x => [x.id, x])), steps = [];
           RV_TABS.forEach(id => { const st = by.get(id); if (st) st.lines.forEach(ln => steps.push({ set: st, ln })); });
@@ -7278,7 +7278,8 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       if (W.win && !G2.win) return pk(['{x}だと、まだ勝ちにならないの。', '{x}では勝負が決まらないんだ。', '{x}のあとも、相手はまだ戦えちゃう。', '{x}だと決めきれないの。相手にもう1手わたしちゃう。', '勝てる場面なのに、{x}では勝ちを逃しちゃう。']);
       if (c > 0 && W.oppNow === 0) return pk([`{x}だと相手のミルの点が${c > 1 ? c + 'つも' : ''}空いたまま。次の手でミルにされて、駒を取られちゃう。`, `{x}のあと、相手は${c > 1 ? c + 'か所の' : '空いた'}ミルの点に入れるの。そうしたら駒を1つ取られちゃうね。`, '{x}では相手の2つ並びがそのまま。次にそろえられて、駒を取られるんだ。', `{x}を指すと、相手にミルを作られる点が${c > 1 ? c + 'つ' : ''}残っちゃう。取られるのはきみの駒！`, '相手の2つ並びを放っておいたのが{x}の弱いところ。そろえられたら1つ取られちゃう。']);
       if (W.mill && !G2.mill) return pk(['{x}だとミルにならないから、相手の駒を取れないね。', '{x}では3つそろわないの。駒を取るチャンスを逃しちゃう。', '{x}だと線がそろわず、相手の駒は減らないんだ。', '{x}だと、相手の駒の数はそのまま。ミルを作れる場面だったの。', 'せっかくミルを作れるのに、{x}だとそろわないの。']);
-      if (W.mill && G2.mill && W.rmThreat && !G2.rmThreat) return pk(['{x}で取った駒は、相手の2つ並びとは関係ないの。相手のねらいが残っちゃう。', '{x}の取り方だと、相手の2つ並びが残って、次にミルを作られちゃう。', '{x}で取ったのは、ねらいのない駒。相手のミルの点はまだ生きているの。', '{x}だと、相手が作りかけのミルをそのまま進められちゃう。', '取る駒がずれちゃった。{x}では、相手の2つ並びが消えないんだ。']);
+      if (W.mill && G2.mill && W.rmThreat && !G2.rmThreat && c > 0) return pk([   // (2026-12-04 担当A2: only when the opponent keeps a mill point after it, 「ねらいが残る」)
+        '{x}で取った駒は、相手の2つ並びとは関係ないの。相手のねらいが残っちゃう。', '{x}の取り方だと、相手の2つ並びが残って、次にミルを作られちゃう。', '{x}で取ったのは、ねらいのない駒。相手のミルの点はまだ生きているの。', '{x}だと、相手が作りかけのミルをそのまま進められちゃう。', '取る駒がずれちゃった。{x}では、相手の2つ並びが消えないんだ。']);
       if (W.mill && G2.mill && W.rmBlock && !G2.rmBlock) return pk(['{x}で取った駒より、きみの線をふさいでいる駒を取ったほうが得だったね。', '{x}だと、きみの線をふさぐ相手の駒が残っちゃう。', '{x}の取り方では、きみの2つ並びがふさがれたままなの。', 'きみのねらいの線にじゃまな駒がいたのに、{x}ではそれが残るんだ。', '{x}だと、きみの次のミルの道がひらけないの。']);
       if (c > W.oppNow) return pk(['{x}のあと、相手にミルの点が残っちゃう。', '{x}だと、相手がそろえられる点ができちゃうの。', '{x}を指すと、相手のミルのねらいが生まれるんだ。', '{x}のすきに、相手は次のミルをねらえちゃう。', '{x}だと、相手の2つ並びの3つ目があいてしまうの。']);
       if (W.myNext >= 2 && nm < 2) return pk([`{x}だと、きみのミルの点は${nm ? '1つだけ' : 'できない'}。相手にふさがれて終わりなんだ。`, '{x}では両取りにならないの。相手は1手でしのげちゃう。', '{x}のあと、相手がふさぐ点は1つで足りちゃう。ねらいが2つあれば止められなかったのに。', '{x}だと、ねらいが2本立たないの。相手にかんたんに守られちゃう。', `ミルの点を2つ作れる場面なのに、{x}だと${nm ? '1つしか' : '1つも'}できないの。`]);
@@ -7374,7 +7375,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-morris-lessons', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([Promise.all(MMV.map(v => getJ(`../morris/lessons${v === 'nine' ? '' : '-' + v}.json?v=20261204-a2f`))), Promise.all(['../morris/i18n.js?v=20261204-a2', '../morris/i18n_more.js?v=20261128-mr'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mrEng().catch(() => null)])
+      return (this.p = Promise.all([Promise.all(MMV.map(v => getJ(`../morris/lessons${v === 'nine' ? '' : '-' + v}.json?v=20261204-a2g`))), Promise.all(['../morris/i18n.js?v=20261204-a2', '../morris/i18n_more.js?v=20261128-mr'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mrEng().catch(() => null)])
         .then(([L, T]) => { const w = {}; try { new Function('window', T)(w); } catch (e) { console.warn('[lessons3d] morris texts', e); } this.I = w.I18N || {};
           const steps = []; L.forEach((d, k) => d.steps.forEach(s => { if (s.problems && s.problems.length) steps.push(Object.assign({ v: MMV[k] }, s)); })); this.data = { steps }; return this; })
         .catch(e => { this.p = null; throw e; }));

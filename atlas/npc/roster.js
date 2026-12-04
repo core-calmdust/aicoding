@@ -369,13 +369,13 @@
     // its ball, a scorecard, the flagstick in the cup, a hex tile of the course, a caddie bag, a golf cart, and the top (UR): the Moon as
     // a golf ball in the champions' green jacket (Alan Shepard hit two golf balls on the Moon, Apollo 14, 1971). Bodies: sp-boss.js gfBody
     golf: [
-      b('sleepy', { gf: 'tee', c: [0xf2a8c0, 0xffffff, 0x2fa84f], hc: [0x2fa84f, 0xffffff] }, 'ティーピコ|Teepico|小球座|小球座|티피코|Типико|टीपिको|تيبيكو'),
-      b('scholar', { gf: 'card', c: [0x2f9a4a, 0xffffff, 0xd8283c], hc: [0x1f7a3a, 0xffffff] }, 'スコアリー|Scorely|记分卡卡|記分卡卡|스코어리|Скорли|स्कोरली|سكورلي'),
-      b('trickster', { gf: 'pin', c: [0xfbfbf8, 0xffffff, 0xe8303a] }, 'フラッピン|Flappin|旗杆飘飘|旗桿飄飄|플래핀|Флэппин|फ़्लैपिन|فلابين'),
-      b('hothead', { gf: 'hex', c: [0x3f9a3e, 0x8a5a38, 0xffd23a] }, 'ヘクシバ|Hexsod|六角草坪|六角草坪|헥시바|Хексод|हेक्सॉड|هيكسود'),
-      b('merchant', { gf: 'bag', c: [0x23407a, 0x9a5a30, 0xe8303a] }, 'バグディ|Bagaddy|球包仔|球包仔|배가디|Бэгадди|बैगैडी|باغادي'),
-      b('cool', { gf: 'cart', c: [0xf6f6f2, 0x2a3a5a, 0x1f8a3c] }, 'カートロン|Cartron|球车隆|球車隆|카트론|Картрон|कार्ट्रॉन|كارترون'),
-      b('king', { gf: 'moon', c: [0xe4e4e8, 0xffffff, 0xd8283c], hc: [0x1e6a3c, 0xffd65a], cape: 0x1e6a3c }, 'ルナディンプ|Lunadimple|月球酒窝|月球酒窩|루나딤플|Лунадимпл|लूनाडिम्पल|لوناديمبل'),
+      b('golf1', { gf: 'tee', c: [0xf2a8c0, 0xffffff, 0x2fa84f], hc: [0x2fa84f, 0xffffff] }, 'ティーピコ|Teepico|小球座|小球座|티피코|Типико|टीपिको|تيبيكو'),
+      b('golf2', { gf: 'card', c: [0x2f9a4a, 0xffffff, 0xd8283c], hc: [0x1f7a3a, 0xffffff] }, 'スコアリー|Scorely|记分卡卡|記分卡卡|스코어리|Скорли|स्कोरली|سكورلي'),
+      b('golf3', { gf: 'pin', c: [0xfbfbf8, 0xffffff, 0xe8303a] }, 'フラッピン|Flappin|旗杆飘飘|旗桿飄飄|플래핀|Флэппин|फ़्लैपिन|فلابين'),
+      b('golf4', { gf: 'hex', c: [0x3f9a3e, 0x8a5a38, 0xffd23a] }, 'ヘクシバ|Hexsod|六角草坪|六角草坪|헥시바|Хексод|हेक्सॉड|هيكسود'),
+      b('golf5', { gf: 'bag', c: [0x23407a, 0x9a5a30, 0xe8303a] }, 'バグディ|Bagaddy|球包仔|球包仔|배가디|Бэгадди|बैगैडी|باغادي'),
+      b('golf6', { gf: 'cart', c: [0xf6f6f2, 0x2a3a5a, 0x1f8a3c] }, 'カートロン|Cartron|球车隆|球車隆|카트론|Картрон|कार्ट्रॉन|كارترون'),
+      b('golf7', { gf: 'moon', c: [0xe4e4e8, 0xffffff, 0xd8283c], hc: [0x1e6a3c, 0xffd65a], cape: 0x1e6a3c }, 'ルナディンプ|Lunadimple|月球酒窝|月球酒窩|루나딤플|Лунадимпл|लूनाडिम्पल|لوناديمبل'),
     ],
     // 本双六 (2026-11-23, the museum's 木画紫檀双六局): Nara and Heian Japan — the deer of Nara, the envoys who brought the game from Tang China,
     // Sei Shōnagon (枕草子: 碁・双六 for idle hours), Emperor Shirakawa's dice he could not command, the Shōsōin's guards, the Tenpyō court.
