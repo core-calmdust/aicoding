@@ -90,7 +90,16 @@ function applyLang() {
   $('#bRules').setAttribute('aria-label', T('ui.rules')); $('#bOpt').setAttribute('aria-label', T('ui.settings')); $('#bHome').setAttribute('aria-label', T('ui.home'));
   $('#tLang').innerHTML = A.icon('globe') + esc(I.name(LANG));
 }
+function deskProps() {
+  // a sharpened pencil, an eraser and two dice lying on the desk (static picture, drawn once)
+  const pencil = `<svg class="prop pencil" viewBox="0 0 420 40" aria-hidden="true"><defs><linearGradient id="pw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2b866"/><stop offset=".45" stop-color="#c9963f"/><stop offset=".55" stop-color="#b78431"/><stop offset="1" stop-color="#8a5f22"/></linearGradient><linearGradient id="pm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e6df"/><stop offset=".5" stop-color="#a7a39b"/><stop offset="1" stop-color="#6e6a63"/></linearGradient><linearGradient id="pc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1dcb2"/><stop offset="1" stop-color="#c9a77a"/></linearGradient></defs>
+    <path d="M60 8H352V32H60Z" fill="url(#pw)"/><path d="M60 19.5H352" stroke="#7a5420" stroke-opacity=".35"/><path d="M60 8L12 20L60 32Z" fill="url(#pc)"/><path d="M12 20L28 16L28 24Z" fill="#2f3136"/><path d="M352 6H382V34H352Z" fill="url(#pm)"/><path d="M360 6V34M368 6V34M376 6V34" stroke="#5f5b55" stroke-opacity=".5"/><path d="M382 7H404Q410 7 410 13V27Q410 33 404 33H382Z" fill="#d79a92"/><path d="M60 8Q50 12 46 11M60 32Q50 28 46 29" stroke="#a88456" stroke-opacity=".5" fill="none"/></svg>`;
+  const eraser = `<svg class="prop eraser" viewBox="0 0 120 60" aria-hidden="true"><path d="M8 14L92 6L104 44L20 52Z" fill="#efe9e0"/><path d="M8 14L52 10L62 48L20 52Z" fill="#3f5f92" opacity=".85"/><path d="M20 52L104 44L106 50L22 58Z" fill="#c9c1b4"/><path d="M84 16L96 40" stroke="#c9bfb0" stroke-width="2"/></svg>`;
+  const die = (x, y, r, pips) => `<div class="prop dz" style="left:${x};top:${y};transform:rotate(${r}deg)">${A.face(pips)}</div>`;
+  const d = $('#desk'); d.insertAdjacentHTML('beforeend', pencil + eraser + die('6%', '72%', -14, 5) + die('9.5%', '79%', 22, 3));
+}
 function boot() {
+  deskProps();
   document.body.dataset.skin = pref.skin;
   $('#lgMark').innerHTML = `<svg viewBox="0 0 24 24">${A.stroke('M5 19L17 5L19 7L7 21L4 21Z', { w: 1.8, seed: 3 })}${A.stroke('M15 7L17 9', { w: 1.4, seed: 4 })}</svg>`;
   $('#bRules').innerHTML = A.icon('book'); $('#bOpt').innerHTML = A.icon('gear'); $('#bHome').innerHTML = A.icon('home');
@@ -244,7 +253,7 @@ function enterPlay(fresh) {
   if (fresh) { banner(T('ui.floorN', { n: S.floor + 1 }) + ' — ' + T('boss.' + S.bosses[S.floor])); SND.play('page'); }
   if (S.pending) showPending();
 }
-function placeFoe() { const fo = $('#foe'), want = PC() ? $('#sideScroll') : $('#paper'); if (fo.parentNode !== want) { if (PC()) want.insertBefore(fo, $('#heroes')); else want.appendChild(fo); } }
+function placeFoe() { const fo = $('#foe'), want = $('#sideScroll'); if (fo.parentNode !== want) want.insertBefore(fo, $('#heroes')); }
 function drawAll() { drawHead(); drawMap(); drawSide(); drawTray(); drawLog(); saveRun(); }
 function openKit() {
   const wk = f => (S.bossOv && S.bossOv.weak) || D.BOSSES[S.bosses[f]].weak;
@@ -380,19 +389,21 @@ function drawSide() {
   // foe
   const fo = $('#foe');
   if (S.combat) {
-    const M = S.combat.m; fo.hidden = false; fo.className = 'foe' + (M.boss ? ' boss' : '');
+    const M = S.combat.m; fo.hidden = false; fo.className = 'foe' + (M.boss ? ' boss' : ''); document.body.classList.add('fight');
     const traits = TRAITS.filter(([k]) => M[k]).map(([k, ic]) => `<span class="trait" data-tr="${k}">${A.icon(ic)}${esc(T('trait.' + k, { n: M[k] }))}</span>`).join('');
-    const hpB = (M.max <= 30 ? `<span class="boxes hp">${boxes(M.max, k => k < M.max - M.hp ? 'slash' : '', { seed: 5, c: 'var(--blood)' })}</span><span class="hpbig ph">${A.icon('heart')} ${M.hp}/${M.max}</span>` : `<span class="hpbig">${A.icon('heart')} ${M.hp} / ${M.max}</span>`);
-    fo.innerHTML = `<div class="art">${A.creature(artOf(M))}</div><div class="nm">${esc(nmMon(M))}<small>${M.boss ? 'BOSS' : 'T' + Math.min(3, M.tier) + (M.tier > 3 ? '+' : '')}</small></div><div class="row"><span class="atk">${A.icon('sword')}${M.atk + S.monatk + (M.summons || 0) + (M.brute && M.hp < M.max / 2 ? 2 : 0)}</span>${M.boss ? `<span class="weak">${A.icon('star')}${esc(T('ui.weak'))}: ${esc(T('act.' + M.weak))}</span>` : ''}</div><div class="row">${hpB}</div>${traits ? `<div class="row trs">${traits}</div>` : ''}${forecastHTML()}`;
+    const boxesRow = M.max <= 30 ? `<div class="row hpbx"><span class="boxes hp">${boxes(M.max, k => k < M.max - M.hp ? 'slash' : '', { seed: 5, c: 'var(--blood)' })}</span></div>` : '';
+    const atk = M.atk + S.monatk + (M.summons || 0) + (M.brute && M.hp < M.max / 2 ? 2 : 0);
+    fo.innerHTML = `<div class="art">${A.creature(artOf(M))}</div><div class="nm">${esc(nmMon(M))}<small>${M.boss ? 'BOSS' : 'T' + Math.min(3, M.tier) + (M.tier > 3 ? '+' : '')}</small></div><div class="row"><span class="atk">${A.icon('sword')}${atk}</span><span class="hpbig${M.max <= 30 ? ' ph' : ''}">${A.icon('heart')} ${M.hp}/${M.max}</span>${M.boss ? `<span class="weak">${A.icon('star')}${esc(T('ui.weak'))}: ${esc(T('act.' + M.weak))}</span>` : ''}</div>${boxesRow}${traits ? `<div class="row trs">${traits}</div>` : ''}${forecastHTML()}`;
     fo.querySelectorAll('.trait').forEach(t => t.onclick = () => say(T('traitd.' + t.dataset.tr, { n: M[t.dataset.tr] })));
-  } else fo.hidden = true;
+  } else { fo.hidden = true; document.body.classList.remove('fight'); }
   // heroes
   $('#heroes').innerHTML = S.heroes.map((H, i) => {
     const nx = D.XP_LV[H.lvl] || D.XP_LV[D.XP_LV.length - 1], pv = D.XP_LV[H.lvl - 1] || 0, span = Math.max(1, nx - pv), got = Math.min(span, H.xp - pv);
     const hpb = H.max <= 26 ? `<span class="boxes hp">${boxes(H.max, k => k >= H.hp ? 'x' : '', { seed: 40 + i * 50, c: 'var(--faint)' })}</span>` : `<span class="boxes hp">${boxes(26, k => k >= Math.round(H.hp / H.max * 26) ? 'x' : '', { seed: 40 + i * 50, c: 'var(--faint)' })}</span>`;
     return `<div class="hero${H.dead ? ' dead' : ''}" data-h="${i}"><span class="pt">${A.icon(CLS_ICON[H.cls], { w: 1.5 })}</span><div class="hn">${esc(T('cls.' + H.cls))}<small>${esc(T('ui.lv', { n: H.lvl }))}</small>${H.poison ? `<span class="poison">${A.icon('poison')}${esc(T('ui.poison'))}</span>` : ''}${S.solo ? '' : `<small class="ix">#${i + 1}</small>`}</div><div class="hpline">${hpb}<span class="hpbar"><i style="width:${Math.round(100 * H.hp / H.max)}%"></i></span><span class="num">${H.hp}/${H.max}</span></div><div class="hpline"><span class="boxes xp">${boxes(Math.min(span, 15), k => k < Math.round(got / span * Math.min(span, 15)) ? 'f' : '')}</span>${H.perks.map(p => `<span class="perkb" data-p="${p}">${esc(T('perk.' + p))}</span>`).join('')}</div></div>`;
   }).join('');
-  $('#heroes').querySelectorAll('.hero').forEach(el => el.onclick = () => { if (mode === 'potion') { const h = +el.dataset.h; if (!S.heroes[h].dead) usePotion(h); } });
+  $('#heroes').classList.toggle('party', !S.solo);
+  $('#heroes').querySelectorAll('.hero').forEach(el => { const h = +el.dataset.h; el.classList.toggle('act-on', !S.solo && S.phase === 'act' && h === actHero); el.classList.toggle('acted', !S.solo && S.phase === 'act' && !!S.acted[h]); el.onclick = () => { if (mode === 'potion') { if (!S.heroes[h].dead) usePotion(h); return; } if (!S.solo && S.phase === 'act' && !S.heroes[h].dead) { actHero = h; SND.play('tick'); drawSide(); drawActs(); } }; });
   $('#heroes').querySelectorAll('.perkb').forEach(el => el.onclick = e => { e.stopPropagation(); say(T('perk.' + el.dataset.p) + ': ' + T('perkd.' + el.dataset.p)); });
   // kit: relics + the three bosses
   $('#kit').innerHTML = S.bosses.slice(0, S.floors).map((b, f) => `<span class="bsm${f === S.floor ? ' cur' : ''}${f < S.floor ? ' done' : ''}" data-b="${b}">${A.creature(D.BOSSES[b].art)}${esc(T('ui.floorN', { n: f + 1 }))} ${A.icon('star')}${esc(T('act.' + ((S.bossOv && S.bossOv.weak) || D.BOSSES[b].weak)))}</span>`).join('') + S.relics.map(r => `<span class="rl" data-r="${r}" title="${esc(T('relic.' + r))}">${A.icon(RELIC_ICON[r])}</span>`).join('');
@@ -474,7 +485,7 @@ function drawActs() {
     if (!vis) return '';
     return `<button class="act${ok && sel.length ? ' ok' : ''}${wk ? ' wk' : ''}" data-k="${k}" type="button" ${ok ? '' : 'disabled'}>${A.icon(ACT_ICON[a])}<b>${who}${esc(T('act.' + a))}</b><span class="pv">${pv}</span><small>${esc(needText(a, h))}</small></button>`;
   }).join('');
-  box.querySelectorAll('.htabs button').forEach(b => b.onclick = () => { actHero = +b.dataset.h; SND.play('tick'); drawActs(); });
+  box.querySelectorAll('.htabs button').forEach(b => b.onclick = () => { actHero = +b.dataset.h; SND.play('tick'); drawActs(); drawSide(); });
   box.querySelectorAll('.act').forEach(b => { const { a, h } = list[+b.dataset.k]; b.onclick = () => onAct(a, h); b.onmouseenter = () => showTip(b, `<b>${esc(T('act.' + a))}</b><br>${esc(T('actd.' + a))}`); b.onmouseleave = hideTip; });
 }
 function drawFoot() {
