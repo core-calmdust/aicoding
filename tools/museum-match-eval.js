@@ -66,7 +66,7 @@ const xqW = (v, red) => { const s = red ? v : -v; if (Math.abs(s) > XQ.WINT) ret
 // go: go/engine_simd.wasm's PUCT search with the strong net (net_strong.bin.gz, b10c128), GO_VISITS playouts (default 160), the game's komi
 // (G.komi; 0 when none — most games are from before komi; the net takes the komi as an input). The root's win − loss, from the side to move.
 const GO_V = +process.env.GO_VISITS || 160;
-const GO_KOMI = { alphago2016: 7.5, nie1985: 5.5, rui2000: 5.5, cho1983: 5.5, ke2016: 7.5 };   // (the games' komi when the game itself does not say, from the rooms' texts: 7.5 under Chinese rules in 2016, 5.5 before)
+const GO_KOMI = { alphago2016: 7.5, nie1985: 5.5, rui2000: 5.5, cho1983: 5.5, ke2016: 7.5, meijin1963: 5, lc1990: 5.5 };   // (the games' komi when the game itself does not say, from the rooms' texts: 7.5 under Chinese rules in 2016, 5.5 before)
 let goX = null;
 function goEval(moves, n, komi) {   // moves: SGF points ('qd'; '': pass) → Black's chance
   if (!goX) {

@@ -1395,7 +1395,7 @@ html.mu-ov:not(._) .flycoin{z-index:2147482975}
 .mxx .mxbgdie{display:block;width:76%;height:76%;margin:12%;filter:drop-shadow(0 .05em .08em rgba(0,0,0,.5))}.mxx .mxbgdie svg{display:block;width:100%;height:100%}
 .mxx .mxbgd.w{fill:#fbf6ea;stroke:#8a6a3a;stroke-width:.3}.mxx .mxbgd.b{fill:#2a1d17;stroke:#000;stroke-width:.3}.mxx .mxbgdp.w{fill:#2a1d17}.mxx .mxbgdp.b{fill:#fbf6ea}
 .mxx .mxbgt.w{fill:#f1e8d4;stroke:#8a7a5c;stroke-width:.05}.mxx .mxbgt.b{fill:#2a1d17;stroke:#000;stroke-width:.05}
-.mxx .mxth.k-backgammon{background-color:#2b2f3b}
+.mxx .mxth.k-backgammon{background-color:#efe3c8}   /* (2026-12-04 ユーザー: 一覧の画像の背景はほかのゲームと同じ紙色に) */
 .mxx .mxboard.bgm .mxsq{stroke:#ffd25a;stroke-width:.09}.mxx .mxboard.bgm .mxar{stroke:rgba(255,214,90,.9)}.mxx .mxboard.bgm .mxah{fill:rgba(255,214,90,.9)}
 .mxx .mxlist.k-bg{grid-template-columns:minmax(0,1fr)}
 /* (2026-12-04 ユーザー: チップが2段になるとさがす欄が浮いて崩れる → さがす欄は「〜みましょう。」の右、選択肢（ゲームの種類のチップ）はその下に) */
@@ -1427,3 +1427,25 @@ html.mu-ov:not(._) .flycoin{z-index:2147482975}
 .mxx .mxhk{isolation:isolate}
 @media (max-width:819px){.mxx .mxhk{width:26px;height:30px;font-size:16.5px}}
 .mxx .mxwall[hidden],.mxx .mxview[hidden]{display:none!important}   /* (2026-12-04 ユーザー: 局を開くと一覧が残ってくっつく — the grid rule above beat the hidden attribute) */
+/* (2026-12-04 ユーザー: 所蔵品なども「〜眺めてみよう。」の右にさがす欄を置いてコンパクトに — 名局選と同じ並び)
+   the lead and the search box share the first row; the room's own chips, the guide card, the page arrows and the grid follow, full width */
+:is(.muroom[data-r=gallery].on,.ptx:not([hidden]),.rdx:not([hidden])):has(>.mupg.on){display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,340px);column-gap:24px;align-items:center}
+:is(.muroom[data-r=gallery],.ptx,.rdx):has(>.mupg.on)>*{grid-column:1/-1;min-width:0}
+:is(.muroom[data-r=gallery],.ptx,.rdx):has(>.mupg.on)>:is(.gxsub,.chlead){grid-column:1;grid-row:1;margin:0}
+:is(.muroom[data-r=gallery],.ptx,.rdx)>.mupg:not(.mupg-b).on{display:contents}
+:is(.muroom[data-r=gallery],.ptx,.rdx)>.mupg:not(.mupg-b)>.mupg-s{grid-column:2;grid-row:1;width:100%;max-width:none;margin:0}
+:is(.muroom[data-r=gallery],.ptx,.rdx)>.mupg:not(.mupg-b)>:is(.mupg-ex,.sgw){grid-column:1/-1;grid-row:2;padding-top:14px}
+:is(.muroom[data-r=gallery],.ptx,.rdx):has(>.mupg.on)>.gxguide{grid-row:3;margin:16px 0 0}
+:is(.muroom[data-r=gallery],.ptx,.rdx)>.mupg:not(.mupg-b)>.mupg-n{grid-column:1/-1;grid-row:4;justify-self:end;margin-top:10px}
+:is(.muroom[data-r=gallery],.ptx,.rdx):has(>.mupg.on)>:is(.gxgrid,.ptgrid,.rdlist){grid-row:5;margin-top:16px}
+:is(.muroom[data-r=gallery],.ptx,.rdx):has(>.mupg.on)>.mupg-b{grid-row:6}
+:is(.muroom[data-r=gallery],.ptx,.rdx):has(>.mupg.on)>.ptcredit{grid-row:7}
+@media (max-width:819px){
+  :is(.muroom[data-r=gallery].on,.ptx:not([hidden]),.rdx:not([hidden])):has(>.mupg.on){grid-template-columns:minmax(0,1fr)}
+  :is(.muroom[data-r=gallery],.ptx,.rdx)>.mupg:not(.mupg-b)>.mupg-s{grid-column:1;grid-row:2;margin-top:12px}
+  :is(.muroom[data-r=gallery],.ptx,.rdx)>.mupg:not(.mupg-b)>:is(.mupg-ex,.sgw){grid-row:3;padding-top:10px}
+  :is(.muroom[data-r=gallery],.ptx,.rdx):has(>.mupg.on)>.gxguide{margin-top:12px}
+  :is(.muroom[data-r=gallery],.ptx,.rdx):has(>.mupg.on)>:is(.gxgrid,.ptgrid,.rdlist){margin-top:12px}
+}
+/* (2026-12-04 名局選：バックギャモン) a long move (3-3 bar/22* 13/10 8/5* 8/5) on a narrow phone: the move's label goes under the guide's name instead of out of the card */
+.mxx .mxnh{flex-wrap:wrap;row-gap:4px}.mxx .mxmv{max-width:100%}
