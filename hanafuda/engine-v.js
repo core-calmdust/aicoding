@@ -14,7 +14,7 @@
 
   // ---------- options ----------
   const DEF = {
-    hachi: { months: 12, field: 'std', carry: true, teyaku: true, sage: true, toku: true },
+    hachi: { months: 12, field: 'std', carry: true, teyaku: true, teySum: false, sage: true, sagePen: 'nintendo', toku: true },
     hana: { months: 12, field: 'off', ameshima: 'yaku', fuke: false, kasuHand: false },
     oicho: { rounds: 12, tie: 'draw', special: true, shippin: 'any', maxBet: 5 },
   };
@@ -38,7 +38,9 @@
     // the next month: two or more of a kind → the same field again; both kinds → 大場 next (Nintendo「八八」)
     let next = 1;
     if (o.carry !== false && game === 'hachi') { if (nZ >= 2) next = big; else if (nZ && nO) next = 2; else if (nO >= 2) next = 2; }
+    // a field carried from last month: it applies when higher; when this month's own field is higher it waits for the next month
     if (carry && carry > mult) mult = carry;
+    else if (carry && carry < mult && o.carry !== false) next = Math.max(next, carry);
     return { mult, kind: mult >= big ? 'zeppa' : mult === 2 ? 'oba' : 'ko', next };
   }
 
@@ -158,7 +160,9 @@
       tey: [null, null, null], deki: [[], [], []], sage: null, seen: [] };
     s.hands.forEach(h => h.sort((a, b) => a - b));
     if (game === 'hachi' && o.teyaku) {
-      for (let p = 0; p < 3; p++) { const t = teyaku(s.hands[p]); if (t.list.length) s.tey[p] = t; }
+      // overlapping hand yaku: the higher one only (Nintendo「八八」); option teySum: add them up (BGA)
+      for (let p = 0; p < 3; p++) { const t = teyaku(s.hands[p]); if (!t.list.length) continue;
+        if (!o.teySum && t.list.length > 1) { const hi = t.list.reduce((a, y) => y.kan > a.kan ? y : a); s.tey[p] = { list: [hi], kan: hi.kan }; } else s.tey[p] = t; }
       const ss = s.tey.findIndex(t => t && t.list.some(y => y.id === 'shiso'));
       if (ss >= 0) { s.phase = 'over'; s.result = settleHachi(s, 'shiso'); }
     }
@@ -267,7 +271,7 @@
         if (k >= 16) toku = { p, id: 'sujiroku', kan: Math.min(20, 12 + 2 * (k - 16)) };
         else if (pts[p] >= 168) toku = { p, id: 'futahachi', kan: 10 + (pts[p] - 168) };
       }
-      if (!toku && pts.every(x => x === 88)) toku = { p: s.oya, id: 'sohachi', kan: 20 };
+      if (!toku && pts.every(x => x === 88)) toku = { p: s.oya, id: 'sohachi', kan: 10 };
     }
     // 手役
     if (!toku) for (let p = 0; p < 3; p++) {
@@ -284,6 +288,8 @@
     else if (how === 'beat') {   // the one who said 下げ pays the whole (for two players) alone; the third pays nothing
       winner = w; const sp = s.sage.p;
       for (const y of s.deki[w]) { const mon = Math.round(y.kan * 12 * M) * 2; pay[sp] -= mon; pay[w] += mon; lines.push({ p: w, id: y.id, kan: y.kan, mon, from: sp }); }
+      // Nintendo「八八」: the one who went on also pays half of the yaku they kept to each of the other two
+      if (s.o.sagePen !== 'bga') { const mon = Math.round(s.sage.kan / 2 * 12 * M); for (const q of others(sp)) { pay[sp] -= mon; pay[q] += mon; } lines.push({ p: sp, id: 'sagepen', kan: -s.sage.kan / 2, mon: -mon * 2 }); }
     } else if (toku) {
       winner = toku.p; take1(toku.p, toku.kan, toku.id, others(toku.p));
     } else {

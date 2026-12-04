@@ -1,5 +1,5 @@
 /* AI worker for the added rules (八八・花合わせ・おいちょかぶ): {id, s, lv, seed} -> {id, action, scores} */
-importScripts('engine.js?v=4', 'engine-v.js?v=1', 'ai-v.js?v=1');
+importScripts('engine.js?v=4', 'engine-v.js?v=2', 'ai-v.js?v=4');
 self.onmessage = e => {
   const { id, s, lv, seed } = e.data;
   try {

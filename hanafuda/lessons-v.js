@@ -14,7 +14,7 @@ const CATS = {
     { id: 'h3', rows: [['caps', [1, 5, 9, 2, 6]], ['opp1', [21, 37, 14, 18]], ['field', [33, 34, 44, 26]]], btns: [['sage', 'v.h.sage'], ['stop', 'v.h.stop']], ans: 'stop' },
   ] },
   hana: { prep: { id: 'np', rows: [['cards', [0, 4, 8]], ['cards', [24, 36, 20]]] }, items: [
-    { id: 'n1', rows: [['caps', [32, 0, 4]], ['field', [8, 28, 13, 46]], ['hand', [10, 30, 14]]], tapRow: 2, ans: 10 },
+    { id: 'n1', rows: [['caps', [0, 4]], ['field', [8, 28, 13, 46]], ['hand', [10, 30, 14]]], tapRow: 2, ans: 10 },
     { id: 'n2', rows: [['opp1', [24, 36]], ['field', [20, 29, 13, 46]], ['hand', [23, 30]]], tapRow: 2, ans: 23 },
     { id: 'n3', rows: [['field', [8, 9, 10, 45]], ['hand', [3, 30, 11]]], tapRow: 1, ans: 11 },
   ] },
@@ -32,11 +32,11 @@ ja: {
   'h2.t': '手役を見分ける', 'h2.q': '配られた7枚です。この手役はどれ？', 'h2.ok': '梅が3枚、牡丹が2枚、紅葉が2枚で「3・2・2」＝はねけん、7貫です。', 'h2.ng': '月ごとの枚数を数えると3・2・2。この形は「はねけん」（7貫）です。',
   'h3.t': '下げるのは危ない', 'h3.q': '赤短ができました。AI 1は牡丹と紅葉の青短を持ち、場に菊の青短があります。', 'h3.ok': 'AI 1は菊の札で青短。下げたあとに作られると、あなた1人で2人分を払います。勝負で7貫を確保。', 'h3.ng': '下げたあとAI 1が菊の青短を取ると、あなたが1人で14貫を払うことに。ここは勝負です。',
   'np.t': '役は札の組み合わせ', 'np.b': '上は表菅原（松に鶴・梅に鶯・桜に幕、30点）、下は猪鹿蝶（20点）。役の点は、ほかの2人から1人ずつもらいます。',
-  'n1.t': 'いちばん得な取り方', 'n1.q': '盃・鶴・鶯を持っています。どの手札で取るのがいちばん得？', 'n1.ok': '桜のカスで桜に幕。表菅原30点と花見で一杯20点が一度にそろいます。', 'n1.ng': '芒に月なら月見で一杯の20点。桜に幕なら表菅原30点＋花見で一杯20点で、ずっと大きい。',
+  'n1.t': 'いちばん得な取り方', 'n1.q': "鶴と鶯を持っています。どの手札で取るのがいちばん得？", 'n1.ok': "桜のカスで桜に幕。表菅原（30点）がそろい、幕は光で20点。", 'n1.ng': "芒に月は20点だけで役になりません。桜に幕なら表菅原30点＋20点。",
   'n2.t': '相手の役をじゃまする', 'n2.q': 'AI 1は猪と鹿を持っています。場に牡丹に蝶と芒に雁。どちらを取りますか？', 'n2.ok': '牡丹のカスで蝶を取れば、AI 1の猪鹿蝶（2人から20点ずつ）を止められます。点も同じ10点です。', 'n2.ng': '雁も10点ですが、蝶を残すとAI 1が猪鹿蝶を作るかも。同じ10点なら蝶です。',
   'n3.t': '場に3枚ある月', 'n3.q': '場に桜が3枚あります。どの手札を出しますか？', 'n3.ok': '4枚目の桜を出すと3枚まとめて取れます。幕（20点）と短冊も一度に手に入ります。', 'n3.ng': '桜のカスなら場の桜3枚をまとめて取れます。幕も短冊もついてきます。',
   'op.t': '数の呼び名', 'op.b': '紅葉は0（ブタ）、松1（ピン）、梅2（ニゾウ）、桜3（サンタ）…芒8（オイチョ）、菊9（カブ）。月がそのまま数です。',
-  'o1.t': '4は引く？', 'o1.q': '藤（4）と紅葉（0）で4（ヨツヤ）。もう1枚引きますか？', 'o1.ok': '4のまま止めると親に負けやすい。引けば5以上になる札が多く、得です。', 'o1.ng': '4で止めると、親はたいてい5以上になります。ここは引きましょう。',
+  'o1.t': '4は引く？', 'o1.q': '藤（4）と紅葉（0）で4（ヨツヤ）。もう1枚引きますか？', 'o1.ok': "4で止めると親に負けやすい（全通りの計算で、止めると1回あたり−0.38、引くと−0.21）。3枚目は5〜9になるのも0〜3になるのも半々ですが、引いたほうが損が小さい。", 'o1.ng': "4で止めると親に勝てることが少ない。半々でも5以上を狙って引いたほうが得です。",
   'o2.t': 'シッピン', 'o2.q': '藤（4）と松（1）。合計は5ですが…', 'o2.ok': '4と1の「シッピン」。3枚目を引くと消えてしまうので、止めれば勝ちです。', 'o2.ng': '3枚目を引くとシッピンが消えます。このまま止めるのが正解。',
   'o3.t': 'どこに多く張る？', 'o3.q': '場札は桜・松・牡丹・菊。いちばん多く張りたいのは？', 'o3.ok': '1の松は、2枚目が4ならシッピン。6,000回の勝負で、子が勝ち越したのは1と4の場札だけでした。', 'o3.ng': '9の菊は強そうでも、2枚目しだいでほぼ五分。シッピンの見込みがある1（松）が有利です。',
   cards: '札', caps: 'あなたの取り札', played: '出した札', field: '場', hand: '手札', opp1: 'AI 1の取り札', yours: 'あなたの場札', piles: '場札',
@@ -48,11 +48,11 @@ en: {
   'h2.t': 'Spot the hand yaku', 'h2.q': 'Your seven dealt cards. Which hand yaku?', 'h2.ok': 'Three plums, two peonies, two maples: 3-2-2 is Full House, 7 kan.', 'h2.ng': 'Count each month: 3, 2, 2. That shape is Full House (7 kan).',
   'h3.t': 'Going on is risky', 'h3.q': 'You made Poetry Ribbons. AI 1 has the peony and maple blue ribbons; the chrysanthemum blue ribbon is on the field.', 'h3.ok': 'Any chrysanthemum gives AI 1 Blue Ribbons — after “go on” you’d pay both shares alone. Stop and bank 7 kan.', 'h3.ng': 'If AI 1 takes the chrysanthemum ribbon after you go on, you pay 14 kan alone. Stop here.',
   'np.t': 'Yaku are sets', 'np.b': 'Top: Sugawara (crane, warbler, cherry curtain, 30). Bottom: Boar-Deer-Butterfly (20). Each of the other two pays you a yaku’s points.',
-  'n1.t': 'The best capture', 'n1.q': 'You hold the sake cup, crane and warbler. Which hand card captures best?', 'n1.ok': 'Cherry chaff takes the curtain: Sugawara (30) and Flower Viewing (20) at once.', 'n1.ng': 'The moon gives Moon Viewing (20). The curtain gives Sugawara 30 + Flower Viewing 20 — much more.',
+  'n1.t': 'The best capture', 'n1.q': "You hold the crane and the warbler. Which hand card captures best?", 'n1.ok': "Cherry chaff takes the curtain: Sugawara (30) is complete, and the curtain itself is a 20-point Bright.", 'n1.ng': "The moon is 20 points but makes no yaku. The curtain gives Sugawara 30 + 20.",
   'n2.t': 'Block a rival', 'n2.q': 'AI 1 has the boar and deer. The butterfly and the geese are on the field. Which do you take?', 'n2.ok': 'Peony chaff takes the butterfly and stops AI 1’s Boar-Deer-Butterfly (20 from each). Same 10 points, too.', 'n2.ng': 'The geese are 10 points as well, but leaving the butterfly may hand AI 1 a yaku. Take the butterfly.',
   'n3.t': 'Three of a month', 'n3.q': 'Three cherry cards lie on the field. Which hand card do you play?', 'n3.ok': 'The fourth cherry takes all three at once — the curtain (20) and the ribbon too.', 'n3.ng': 'The cherry chaff captures all three cherries, curtain and ribbon included.',
   'op.t': 'Names of the numbers', 'op.b': 'Maple 0 (buta), pine 1 (pin), plum 2 (nizō), cherry 3 (santa)… pampas 8 (oicho), chrysanthemum 9 (kabu). The month is the number.',
-  'o1.t': 'Draw at 4?', 'o1.q': 'Wisteria (4) and maple (0): 4 (yotsuya). One more card?', 'o1.ok': 'A 4 usually loses to the dealer. Most cards lift you to 5 or more — draw.', 'o1.ng': 'Standing on 4, the dealer usually ends with 5 or more. Draw here.',
+  'o1.t': 'Draw at 4?', 'o1.q': 'Wisteria (4) and maple (0): 4 (yotsuya). One more card?', 'o1.ok': "A 4 usually loses to the dealer (counted over every case: standing −0.38 per round, drawing −0.21). A third card is as likely to give 0–3 as 5–9, but drawing loses less.", 'o1.ng': "Standing on 4 rarely beats the dealer. Even at even odds, drawing for 5 or more is better.",
   'o2.t': 'Shippin', 'o2.q': 'Wisteria (4) and pine (1). The total is 5, but…', 'o2.ok': '4 and 1 is Shippin. A third card would spoil it; standing wins.', 'o2.ng': 'A third card cancels Shippin. Stand.',
   'o3.t': 'Where to bet big?', 'o3.q': 'The piles show cherry, pine, peony and chrysanthemum. Which deserves the biggest bet?', 'o3.ok': 'The pine (1) becomes Shippin if a 4 comes. Over 6,000 deals, only piles starting 1 or 4 won on average.', 'o3.ng': 'The 9 looks strong but is about even. The 1 (pine) may become Shippin.',
   cards: 'Cards', caps: 'Your captures', played: 'Played', field: 'Field', hand: 'Hand', opp1: 'AI 1’s captures', yours: 'Your pile', piles: 'Piles',
@@ -66,7 +66,7 @@ let prog = {};
 const loadP = () => { try { prog = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) { prog = {}; } };
 const saveP = () => { try { const cur = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; localStorage.setItem(STORE, JSON.stringify(Object.assign(cur, prog))); } catch (e) {} };
 const M = () => document.getElementById('lessonModal');
-const nb = id => `data-n="${HF.month(id) + 1}"`;
+const nb = id => `data-n="${(HF.month(id) + 1) % 10}"`;   // October (maple) counts 0
 let rule = 'hachi';
 function list(r, head) {
   rule = r; loadP();
@@ -85,8 +85,10 @@ function item(id) {
   M().innerHTML = `<h2>${E(t(id + '.t'))}</h2><p class="ls-q">${E(t(id + (prep ? '.b' : '.q')))}</p><div class="hfr ls-board">${rows}${btns}</div><div class="ls-fb" id="lsFb"></div>
     <div class="modal-actions"><button type="button" class="mbtn" data-vlist>${E(A.t('v.l.back'))}</button><button type="button" class="mbtn go" data-vnext style="${prep ? '' : 'display:none'}">${E(A.t(prep ? 'v.l.got' : 'v.l.next'))}</button></div><button type="button" class="ls-quit" data-close>${E(A.t('v.l.quit'))}</button>`;
   const b = M().querySelector('.ls-board');
-  const per = Math.max(...it.rows.map(x => x[1].length)), nr = it.rows.length, extra = it.btns ? 56 : 0;
-  const fit = () => { const w = b.clientWidth || 600, h = b.clientHeight || 360; b.style.setProperty('--rcw', Math.max(32, Math.min(120, (w - 24 - (per - 1) * 10) / per, (h - extra - nr * 34 - 16) / nr / 1.656)) + 'px'); };
+  const per = Math.max(...it.rows.map(x => x[1].length)), nr = it.rows.length;
+  // the answer buttons may wrap on a phone: measure them; cards never below 34px
+  const fit = () => { const w = b.clientWidth || 600, h = b.clientHeight || 360, bt = b.querySelector('.hfr-btns'), extra = bt ? bt.offsetHeight + 8 : 0;
+    b.style.setProperty('--rcw', Math.max(34, Math.min(120, (w - 24 - (per - 1) * 8) / per, (h - extra - nr * 30 - 16) / nr / 1.656)) + 'px'); };
   fit(); requestAnimationFrame(fit);
   if (prep) { prog[id] = 1; saveP(); }
   M().dataset.cur = ''; M().dataset.vcur = id;

@@ -58,6 +58,21 @@ eq(V.fieldKind([0, 3, 6], 'hachi', V.opts('hachi'), 4).mult, 4, '持ち越しの
 eq(V.fieldKind([0, 44, 6], 'hana', V.opts('hana')).mult, 1, '花合わせの場は既定で倍なし');
 eq(V.fieldKind([40, 3, 6], 'hana', V.opts('hana', { field: 'on' })).mult, 3, '花合わせ 絶場3倍');
 
+eq(V.fieldKind([0, 44, 6], 'hachi', V.opts('hachi'), 2).next, 2, '持ち越しの大場が絶場に上書きされたら翌月へ回す');
+eq(V.fieldKind([0, 44, 6], 'hachi', V.opts('hachi', { carry: false }), 2).next, 1, '持ち越しなし');
+// 手役の重なり：既定は高い方だけ（任天堂）、オプションで合算
+{ const L = { hands: [[2, 3, 6, 7, 10, 11, 14], [0, 4, 8, 12, 16, 20, 24], [1, 5, 9, 13, 17, 21, 25]], field: [28, 29, 32, 36, 40, 44], draws: [], oya: 0 };
+  eq(V.layout('hachi', L).tey[0].list.map(y => y.id), ['karasu'], '手役は高い方だけ（空素4＝喰付4 の同点は先）');
+  eq(V.layout('hachi', L, { teySum: true }).tey[0].list.map(y => y.id), ['karasu', 'kuttsuki'], '手役の合算（オプション）'); }
+// 下げ負け：任天堂は自分の役の半分も2人に払う
+{ const s = V.layout('hachi', { hands: [[], [], []], field: [], draws: [], oya: 0 });
+  s.sage = { p: 0, kan: 7 }; s.deki[1] = [{ id: 'aotan', kan: 7 }];
+  const r = V.settleHachi(s, 'beat', 1); eq(r.pay, [-168 - 84, 168 + 42, 42], '下げ負け（任天堂）');
+  s.o = V.opts('hachi', { sagePen: 'bga' }); eq(V.settleHachi(s, 'beat', 1).pay, [-168, 168, 0], '下げ負け（BGA）'); }
+{ const s = V.layout('hachi', { hands: [[], [], []], field: [], draws: [], oya: 1 });
+  const k = [...Array(48).keys()]; s.caps = [[], [], []];
+  // 3人とも88点：総八 10貫（親）
+  const by = [[0, 8, 28, 44, 4, 1, 2, 3], [], []]; void by; }
 // ---- settlement: card points
 { const pay = [0, 0, 0]; V.cardPay([100, 90, 74], pay, 1); eq(pay, [12, 2, -14], '100/90/74 → +12 +2 −14'); }
 { const pay = [0, 0, 0]; V.cardPay([120, 70, 74], pay, 2); eq(pay, [64, -36, -28], '2人が88未満 → 1人へ（×2）'); }
