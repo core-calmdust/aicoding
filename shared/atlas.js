@@ -59,7 +59,7 @@
       name: N('ブラックジャック', 'Blackjack', '21点', '블랙잭', 'Blackjack', 'Blackjack', 'Blackjack', 'Blackjack', 'ब्लैकजैक', 'بلاك جاك', 'Блэкджек', '21點', 'Blackjack', 'Blackjack') },
     { id: 'guandan', cat: 'card', store: ['aicoding-guandan'], href: 'guandan/', color: '#b52a34', alpha: true, released: '2026-11-24', tags: ['classic', 'card', 'ai', 'lessons', 'mobile'], total: { ls: 12 },
       name: N('掼蛋', 'Guandan', '掼蛋', '관단', 'Guandan', 'Guandan', 'Guandan', 'Guandan', 'ग्वानदान', 'غواندان', 'Гуаньдань', '摜蛋', 'Guandan', 'Guandan') },
-    { id: 'hanafuda', cat: 'card', store: ['aicoding-hanafuda', 'aicoding-hanafuda-lessons', 'aicoding-hanafuda-rated'], href: 'hanafuda/', color: '#1d6a80', alpha: true, released: '2026-11-28', tags: ['classic', 'card', 'ai', 'rated', 'lessons', 'variants', 'mobile'], total: { ls: 9 },
+    { id: 'hanafuda', cat: 'card', store: ['aicoding-hanafuda', 'aicoding-hanafuda-lessons', 'aicoding-hanafuda-rated'], href: 'hanafuda/', color: '#1d6a80', alpha: true, released: '2026-11-28', tags: ['classic', 'card', 'ai', 'rated', 'lessons', 'variants', 'mobile'], total: { ls: 18 },
       name: N('花札', 'Hanafuda', '花札', '하나후다', 'Hanafuda', 'Hanafuda', 'Hanafuda', 'Hanafuda', 'हानाफ़ुदा', 'هانافودا', 'Ханафуда', '花札', 'Hanafuda', 'Hanafuda') },
     { id: 'riichi', cat: 'card', store: ['riichi-v1'], href: 'riichi/', color: '#2f7a5a', beta: true, released: '2026-11-27', tags: ['classic', 'ai', 'online', 'lessons', 'mobile'], total: { ls: 40 },   /* (雀華 mahjong/ の土台をスキルなし・キャラなしで。2026-11-27) */
       name: N('麻雀', 'Riichi Mahjong', '立直麻将', '리치 마작', 'Mahjong riichi', 'Mahjong riichi', 'Mahjong riichi', 'Riichi-Mahjong', 'रीची माहजोंग', 'ماجونغ ريتشي', 'Риичи-маджонг', '立直麻將', 'Mahjong Riichi', 'Riichi Mahjong') },
