@@ -1517,7 +1517,7 @@
         : ['{x}でポーンの道が開いた！ クイーンへの道がはっきり見えてきた。', '{x}でじゃま者がいなくなった！ ポーンが進めるピョン。'];
       rights = FA.pc === 'p' ? [`{m}なら、${rests[0]}`, `正しくは{m}、${rests[1 % rests.length]}`, `ここは{m}でポーンを前へ。${rests[2 % rests.length]}`, `{m}で進めれば、相手のじゃまより先に奥の段へ着ける。`, `{m}のポーンなら、だれにも止められずに成れるピョン。`] : ['{m}でポーンの道が開くんだ。', '{m}なら、ポーンが進む道が開けた。'];
       altGood = () => '{x}でもまだ戦える！ でも{m}なら、ポーンがもっと早く成れたピョン。';
-      xpart = (G, u) => !G ? [] : G.pc === 'p' && FA.pc === 'p' && chSq(u) !== chSq(ans) ? ['{x}のポーンは、成るまでまだ遠い。', '{x}のポーンだと、クイーンまで時間がかかりすぎる。', '{x}で進めるポーンは、奥の段までまだ距離があるから間に合わない。'] : G.pc !== 'p' ? ['{x}だとポーンが止まったまま。相手に守りを固める時間をあげちゃう。', '{x}ではポーンが進まない。そのあいだに相手が追いついちゃう。', '{x}では、クイーンへの道のりが縮まらない。', '{x}のあいだに、相手がポーンの前をふさいじゃう。', '{x}だと、ポーンを進めるチャンスを一手ムダにしちゃう。', '{x}はポーンと関係ない手だから、そのすきに相手が守りを固めちゃう。'] : ['{x}では相手のじゃまが間に合っちゃう。', '{x}だと、相手のキングが追いついちゃう。', '{x}のあと、相手に止めに来る時間をあげちゃうピョン。', '{x}だと、奥の段に着く前につかまっちゃう。'];
+      xpart = (G, u) => !G ? [] : G.pc === 'p' && FA.pc === 'p' && chSq(u) !== chSq(ans) ? ['{x}のポーンは、成るまでまだ遠い。', '{x}のポーンだと、クイーンまで時間がかかりすぎる。', '{x}で進めるポーンは、奥の段までまだ距離があるから間に合わない。'] : G.pc !== 'p' ? ['{x}だとポーンが止まったまま。そのあいだに相手のじゃまが間に合っちゃう。', '{x}ではポーンが進まない。そのあいだに相手が追いついちゃう。', '{x}では、クイーンへの道のりが縮まらない。', '{x}だとポーンが一手おくれて、相手が止めに来られる。', '{x}だと、ポーンを進めるチャンスを一手ムダにしちゃう。', '{x}だと、そのすきに相手のじゃまが間に合っちゃうピョン。'] : ['{x}では相手のじゃまが間に合っちゃう。', '{x}だと、相手のキングが追いついちゃう。', '{x}のあと、相手に止めに来る時間をあげちゃうピョン。', '{x}だと、奥の段に着く前につかまっちゃう。'];
     }
     if (!ask) ask = pick(A.map(t => t.replace('{p}', pA)));
     V.add(ask);
@@ -2193,7 +2193,7 @@
     load() {
       if (this.p) return this.p;
       const txt = u => fetch(u).then(r => r.text());
-      return (this.p = Promise.all([getJ('../chess/lessons.json?v=30261204m2'), getJ('../chess/openings.json?v=20261126o2'), txt('../chess/i18n.js?v=20261107pro2-i14-p61'), txt('../chess/i18n_basics.js?v=20261204m2'), txt('../chess/voice-knight-ja.js?v=5').catch(() => '')])
+      return (this.p = Promise.all([getJ('../chess/lessons.json?v=30261204pr1'), getJ('../chess/openings.json?v=20261126o2'), txt('../chess/i18n.js?v=20261107pro2-i14-p61'), txt('../chess/i18n_basics.js?v=20261204m2'), txt('../chess/voice-knight-ja.js?v=5').catch(() => '')])
         .then(([ls, op, a, b, vk]) => {
           const w = {}; try { new Function('window', a)(w); new Function('window', b)(w); } catch (e) { console.warn('[lessons3d] chess texts', e); }   // (a sandbox: the page's own I18N stays untouched)
           try { const v = {}; new Function('window', vk)(v); this.V = ((v.I18N || {})['ja@knight']) || {}; } catch (e) { this.V = {}; }   // (ナイトン's own lines, 3D, ja)
@@ -7276,7 +7276,8 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     const wrongs = () => pos.moves().filter(x => !right(x));
     const alt = (u, pref) => { if (u != null && !right(u) && pos.moves().includes(u)) return u; const W = wrongs(); if (pref) for (const x of W.slice(0, 200)) { const Q = FF(x); if (Q && pref(Q)) return x; } return W[0]; };
     const hintTx = H.length ? pk(H) : '';
-    const deg = d => d >= 4 ? '交差点' : d === 3 ? '辺のまん中' : '角';
+    // (2026-12-04 担当A2) the kind of point by where it stands (twelve: a corner has 3 neighbours with the diagonal — not 「辺のまん中」)
+    const deg = (d, m) => { if (d >= 4) return '交差点'; if (m == null) return d === 3 ? '辺のまん中' : '角'; const c = (G.size - 1) / 2, [x, y] = G.pts[E.mTo(m)]; return x === c || y === c ? '辺のまん中' : '角'; };
     const V2 = u => V && V.has(u) ? V.get(u) : null;
     const lost = u => { const v = V2(u); return v != null && v < -E.WINT && vBest >= -E.WINT; }, missW = u => { const v = V2(u); return v != null && vBest > E.WINT && v <= E.WINT; };
     const loss = u => lost(u) ? pk(['最後まで進めると、負けにつながっちゃう。', 'このまま進むと、負けの形になるの。', '先まで読むと、きみが負ける流れなんだ。', 'その先は、負けにつながる道。', '読みきると、相手の勝ちになっちゃう。'])
@@ -7298,7 +7299,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       if (mm < W.myMob.n - 1) return pk([`{x}だと、きみの駒が動ける道が${mm}本に減って、閉じこめられやすくなるの。`, `{x}のあと、きみの駒の動ける道は${mm}本だけ。動かす時間に苦しくなるんだ。`, `{x}では、きみの駒がかたまって、動ける道が${mm}本しか残らないの。`, `{x}だと、きみの逃げ道が${mm}本まで減っちゃう。`, `{x}を指すと、きみの駒の動ける道が${mm}本になるの。閉じこめられる心配が出てくるね。`]);
       if (om > W.oppMob.n + 1) return pk([`{x}だと、相手の駒の動ける道が${om}本も残るの。`, `{x}のあと、相手はまだ${om}本の道で自由に動けちゃう。`, `{x}では相手の動きをしばれないね。道が${om}本あるんだ。`, `{x}だと、相手に${om}本の動ける道をわたしちゃう。`, `{x}では、相手の駒が${om}本の道を使えるの。`]);
       if (W.myNext > nm) return pk(['{x}だと、きみのねらいの線が1本少なくなるの。', '{x}のあと、ミルをねらえる点が1つ減っちゃう。', '{x}では、次にねらえるミルが少ないんだ。', '{x}を指すと、きみの攻めの線が1本へるの。', '{x}だと、次にそろえたい点が1つ足りないの。']);
-      if (W.place && G2.place && W.deg > G2.deg) { const d = deg(G2.deg), k = G2.deg; return pk([`{x}は${d}で、となりが${k}つしかないの。`, `{x}の${d}は、となりが${k}つだけ。あとで動きにくい点なんだ。`, `{x}だと、となりの点が${k}つで、線の集まりが少ないの。`, `{x}は${d}だから、出口が${k}つしかないね。`, `{x}は${d}だから、となりが${k}つしかなくて、閉じこめられやすいの。`]); }
+      if (W.place && G2.place && W.deg > G2.deg) { const d = deg(G2.deg, u), k = G2.deg; return pk([`{x}は${d}で、となりが${k}つしかないの。`, `{x}の${d}は、となりが${k}つだけ。あとで動きにくい点なんだ。`, `{x}だと、となりの点が${k}つで、線の集まりが少ないの。`, `{x}は${d}だから、出口が${k}つしかないね。`, `{x}は${d}だから、となりが${k}つしかなくて、閉じこめられやすいの。`]); }
       // (2026-12-04 担当A2) a wide gap (150 or more below the answer) is not called「少し・わずか」
       return lost(u) || missW(u) || (V2(u) != null && V2(u) < vBest - 150) ? pk(['{x}だと、相手に形を立てなおされて苦しくなるの。', '{x}のあと、相手に流れをわたしてしまうの。', '{x}では、相手の反撃がきびしくなるんだ。', '{x}だと、このあとの戦いで押しこまれちゃう。', '{x}を指すと、少しずつ苦しい形になっていくの。'])
         : pk(['{x}も悪くないけど、ねらいの線や動ける道で少し見劣りするの。', '{x}も一手だけど、くらべると少し働きが弱いの。', '{x}も考えられる手。でも、動ける道とねらいで少し損なんだ。', '{x}だと、ねらいの線の数で少し差がつくの。', '{x}でも戦えるけど、駒の働きがわずかに落ちるの。']);
@@ -7335,8 +7336,8 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     switch (id) {
       case 'b_place': case 'junction': {
         good = u => { const W = own(u); return fg(W.deg >= 4 ? pk(['{x}はとなりが4つの交差点。いちばん線が集まる場所だね。', '交差点はとなりが4つあるから、ミルにも守りにも使えるんだ。', '{x}から4方向へ線がのびているね。', '4つの点とつながる交差点を取れたね。動かす時間にも強い！', 'となりが4つ。盤でいちばん頼れる点だね。'])
-          : pk([`{x}は${deg(W.deg)}だけど、きみの駒と協力できる点なんだ。`, '{x}は先を見た好点。読みが深いね。', 'あとでミルにも守りにも使える場所だね。', 'きみの駒どうしがつながる、いい置き場所だね。', '相手にふさがれにくくて、あとで生きる点なんだ。'])); };
-        ng = u => { const v = alt(u, Q => Q.deg < FA.deg), Q = FF(v); const a = deg(Q.deg), b = deg(FA.deg), x = Q.deg, y = FA.deg;
+          : pk([`{x}は${deg(W.deg, u != null && right(u) ? u : A)}だけど、きみの駒と協力できる点なんだ。`, '{x}は先を見た好点。読みが深いね。', 'あとでミルにも守りにも使える場所だね。', 'きみの駒どうしがつながる、いい置き場所だね。', '相手にふさがれにくくて、あとで生きる点なんだ。'])); };
+        ng = u => { const v = alt(u, Q => Q.deg < FA.deg), Q = FF(v); const a = deg(Q.deg, v), b = deg(FA.deg, A), x = Q.deg, y = FA.deg;
           return f(FA.deg > Q.deg ? pk([`{x}は${a}で、となりは${x}つだけ。{m}は${b}だから、となりが${y}つもあるんだ。`, `{x}から出られる線は${x}本しかないの。{m}なら${y}本の線が集まっているから、ずっと動きやすいね。`, `{m}の点はとなりが${y}つ。{x}の${a}はとなりが${x}つだから、あとで閉じこめられやすいんだ。`, `{x}は${a}だから、駒を動かす道が${x}本だけ。{m}を選べば、${y}方向に動けたの。`, `となりの数をくらべてみよう。{x}は${x}つ、{m}は${y}つ。多いほど動ける道が残るから、{m}が強い点なんだ。`]) : why(Q, v) + tail(Q)); };
         break; }
       case 'b_mill': case 'b_move': case 'b_fly': case 'sx_nofly': case 'tw_diag': {
@@ -7384,7 +7385,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-morris-lessons', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([Promise.all(MMV.map(v => getJ(`../morris/lessons${v === 'nine' ? '' : '-' + v}.json?v=20261204-a2h`))), Promise.all(['../morris/i18n.js?v=20261204-a2', '../morris/i18n_more.js?v=20261128-mr'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mrEng().catch(() => null)])
+      return (this.p = Promise.all([Promise.all(MMV.map(v => getJ(`../morris/lessons${v === 'nine' ? '' : '-' + v}.json?v=20261204-a2i`))), Promise.all(['../morris/i18n.js?v=20261204-a2', '../morris/i18n_more.js?v=20261128-mr'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mrEng().catch(() => null)])
         .then(([L, T]) => { const w = {}; try { new Function('window', T)(w); } catch (e) { console.warn('[lessons3d] morris texts', e); } this.I = w.I18N || {};
           const steps = []; L.forEach((d, k) => d.steps.forEach(s => { if (s.problems && s.problems.length) steps.push(Object.assign({ v: MMV[k] }, s)); })); this.data = { steps }; return this; })
         .catch(e => { this.p = null; throw e; }));
