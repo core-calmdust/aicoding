@@ -113,7 +113,7 @@
     return w;
   }
   function choose(s, lv, seed) {
-    lv = Math.max(1, Math.min(8, lv | 0));
+    lv = Math.max(1, Math.min(s.g === 'hachi' ? 6 : 8, lv | 0));   // 八八: Lv.1〜6 (Lv.8 against Lv.6 could not be told apart: +4.3±4.5 文 per month)
     const r = HF.rng(seed >>> 0), A = V.actions(s), me = s.turn;
     if (A.length === 1) return { action: A[0], scores: [] };
     if (lv === 1 || r() < LV_EPS[lv] * (s.phase === 'sage' ? .5 : 1)) return { action: quick(s, r, LV_EPS[lv]), scores: [] };

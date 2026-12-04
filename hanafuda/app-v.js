@@ -8,7 +8,7 @@ const A = window.HFApp, HF = window.HF, V = window.HFV, AI = window.HFVAI, C = w
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const t = (k, v) => A.t(k, v), E = s => A.esc(s);
 const GAMES = ['hachi', 'hana', 'oicho'];
-const LVMAX = { hachi: 8, hana: 8, oicho: 3 };
+const LVMAX = { hachi: 6, hana: 8, oicho: 3 };
 const D = A.data(), set = A.set;
 D.mv = D.mv || {};
 set.vlv = Object.assign({ hachi: 5, hana: 5, oicho: 2 }, set.vlv || {});
@@ -19,7 +19,7 @@ const cur = () => game() ? D.mv[game()] : null;
 
 /* ---------------- worker ---------------- */
 let W = null, wid = 0; const wait = new Map();
-try { W = new Worker('worker-v.js?v=3'); W.onmessage = e => { const f = wait.get(e.data.id); if (f) { wait.delete(e.data.id); f(e.data); } }; } catch (e) { W = null; }
+try { W = new Worker('worker-v.js?v=4'); W.onmessage = e => { const f = wait.get(e.data.id); if (f) { wait.delete(e.data.id); f(e.data); } }; } catch (e) { W = null; }
 function think(s, lv) {
   const seed = (Math.random() * 1e9) | 0;
   const local = () => s.g === 'oicho' ? AI.oChoose(s, lv, seed) : AI.choose(s, lv, seed);
@@ -309,7 +309,8 @@ function fitV() {
       const bad = () => { const pl = tb.querySelector('.o-piles'), ct = tb.querySelector('.o-ctl'); if (tb.scrollHeight > tb.clientHeight + 1) return true;
         if (!pl || !ct) return false; const a = [...pl.children].reduce((b, x) => Math.max(b, x.getBoundingClientRect().bottom), 0); return a > ct.getBoundingClientRect().top + 1; };
       for (let i = 0; i < 14 && bad() && cw > 30; i++) { cw = Math.floor(cw * .94); put(cw); }
-    } else R.setProperty('--ow', Math.floor(Math.max(36, Math.min(((innerWidth - 44) / 2 - 16) / 3.3, 70))) + 'px');
+    } else if (innerWidth > innerHeight * 1.4 && innerHeight < 560) R.setProperty('--ow', Math.floor(Math.max(30, Math.min(((innerWidth - 44) / 4 - 24) / 3.4, (innerHeight - 120) / (1.656 * 1.8), 64))) + 'px');   // phone landscape: 4 piles in a row
+    else R.setProperty('--ow', Math.floor(Math.max(36, Math.min(((innerWidth - 44) / 2 - 16) / 3.3, 70))) + 'px');
     return;
   }
   if (pc) {
