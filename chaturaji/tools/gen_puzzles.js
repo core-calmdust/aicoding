@@ -54,7 +54,7 @@ function tryTake(s) {
   const k = keyOf(s); if (seen.has(k)) return;
   const all = judgeAll(s), N = all.length; if (N < 6) return;
   // king
-  if (out.king.length < WANT.king * 2) { const ok = all.filter(x => x.f.king); if (ok.length && ok.length / N <= .12) { const one = ok.some(x => x.p.ms.length === 1); const sol = ok.sort((a, b) => a.p.ms.length - b.p.ms.length)[0]; out.king.push({ P: spec(s, 'king', 0, sol.p.ms, ok.length, N), lvl: (one ? 0 : 2) + (ok.length / N < .04 ? 1 : 0) }); seen.add(k); return; } }
+  if (out.king.length < WANT.king * 2) { const ok = all.filter(x => x.f.king); if (ok.length && ok.length / N <= .12 && ok.every(x => x.p.ms.length === 2) && new Set(E.moves(s).filter(m => s.b[m.t]).map(m => m.f + '.' + m.t)).size >= 2) { const one = false; /* (2026-12-04 review: no 'take the king that stands there' in one move; at least two captures to choose from) */ const sol = ok.sort((a, b) => a.p.ms.length - b.p.ms.length)[0]; out.king.push({ P: spec(s, 'king', 0, sol.p.ms, ok.length, N), lvl: (one ? 0 : 2) + (ok.length / N < .04 ? 1 : 0) }); seen.add(k); return; } }
   // max
   if (out.max.length < WANT.max * 2) { const best = Math.max(...all.map(x => x.f.pts)); if (best >= 3) { const ok = all.filter(x => x.f.pts === best); const g = greedyPts(s); if (ok.length / N <= .1 && (g < best || ok.every(x => x.p.ms.length === 2) && rnd() < .25)) { const sol = ok.sort((a, b) => a.p.ms.length - b.p.ms.length)[0]; out.max.push({ P: spec(s, 'max', best, sol.p.ms, ok.length, N), lvl: (g < best ? 2 : 0) + (ok.length / N < .03 ? 1 : 0) }); seen.add(k); return; } } }
   // safe: only when the king is attacked now
@@ -89,14 +89,17 @@ function boatPuzzle() {
     const mine = corners.find(q => latt(q) === 3); let ok = true;
     corners.forEach(q => { if (q !== mine) s.b[E.sq(q[0], q[1])] = E.PC(latt(q), E.BO); });
     // your boat 1 or 2 jumps away
-    const two = rnd() < .5; let at = mine;
+    // (2026-12-04 review: forty of one shape, mostly 2-2) four shapes: one jump · two jumps (2-2) · your piece on the corner first ·
+    // an enemy piece on the corner, taken by the boat as it closes the square
+    const ty = rnd(), two = ty < .2, capt = !two && ty < .45; let at = mine;
     const jumps = two ? 2 : 1; const path = [];
     for (let j = 0; j < jumps; j++) { const opts = [[2, 2], [2, -2], [-2, 2], [-2, -2]].map(([dc, dr]) => [at[0] + dc, at[1] + dr]).filter(([c, r]) => c >= 0 && c < 8 && r >= 0 && r < 8 && !s.b[E.sq(c, r)] && !corners.some(q => q[0] === c && q[1] === r) && !path.some(q => q[0] === c && q[1] === r)); if (!opts.length) { ok = false; break; } at = opts[Math.floor(rnd() * opts.length)]; path.push(at); }
     if (!ok) continue;
     s.b[E.sq(at[0], at[1])] = E.PC(3, E.BO);
     // a blocker of yours on the fourth corner (one jump only): move it with the other die first
-    const block = !two && rnd() < .55;
+    const block = !two && !capt && rnd() < .55;
     if (block) s.b[E.sq(mine[0], mine[1])] = E.PC(3, rnd() < .5 ? E.HO : E.PA);
+    if (capt) s.b[E.sq(mine[0], mine[1])] = E.PC(rnd() < .5 ? 0 : 2, [E.EL, E.HO, E.PA][Math.floor(rnd() * 3)]);
     // kings and a few others, on free squares
     const free = () => { for (let n = 0; n < 200; n++) { const i = Math.floor(rnd() * 64); if (!s.b[i] && !corners.some(q => E.sq(q[0], q[1]) === i)) return i; } return -1; };
     for (let k = 0; k < 4; k++) { const i = free(); if (i < 0) { ok = false; break; } s.b[i] = E.PC(k, E.K); }
@@ -105,12 +108,12 @@ function boatPuzzle() {
     // pawns must not stand on their own far edge (they would want to promote)
     for (let i = 0; i < 64; i++) { const v = s.b[i]; if (v && E.typeOf(v) === E.PA && E.edgeOf(E.seatOf(v), i) >= 0) s.b[i] = 0; }
     const blockType = block ? E.typeOf(s.b[E.sq(mine[0], mine[1])]) : 0;
-    const d = two ? [2, 2] : block ? [2, blockType === E.HO ? 3 : 5].sort(() => rnd() - .5) : [2, [3, 4, 5][Math.floor(rnd() * 3)]];
+    const d = two ? [2, 2] : block ? [2, blockType === E.HO ? 3 : 5].sort(() => rnd() - .5) : [2, [3, 4, 5][Math.floor(rnd() * 3)]].sort(() => rnd() - .5);
     E.roll(s, d); if (s.ph !== 'move' || s.turn !== 3) continue;
     const k = keyOf(s); if (seen.has(k)) continue;
     const all = judgeAll(s), N = all.length, okp = all.filter(x => x.f.boat); if (!okp.length || okp.length / N > .25) continue;
     const sol = okp.sort((a, b) => a.p.ms.length - b.p.ms.length)[0]; seen.add(k);
-    return { P: spec(s, 'boat', 0, sol.p.ms, okp.length, N), lvl: (two ? 2 : block ? 3 : 0) + (okp.length / N < .05 ? 1 : 0) };
+    return { P: spec(s, 'boat', 0, sol.p.ms, okp.length, N), lvl: (two ? 2 : block ? 3 : capt ? 1 : 0) + (okp.length / N < .05 ? 1 : 0) };
   }
   return null;
 }
