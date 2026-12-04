@@ -2,6 +2,7 @@
 # 14 languages: ja en zh zh-TW ko es fr pt de ru tr id hi ar
 import json, re, os
 L = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar']
+LV_ORDER = [0, 1, 2, 7, 5, 9, 8, 12, 11, 16, 3, 6, 13, 14, 10, 17, 4, 15, 18, 19]
 LV = {
  'ja': ['はじめの一歩', '数字を読む', '角のかたち', 'まわり道', 'すきまの道', '広がる盤', '少ない手がかり', '内と外', 'ひろば', 'ぬりわけ', 'しずかな盤', '大きな輪', '色の連鎖', '迷宮', 'もしもの一手', '名人への道', '縦長の旅', '背理の道', '達人', 'ループの極み'],
  'en': ['First Steps', 'Reading Numbers', 'Corner Shapes', 'Detours', 'Narrow Paths', 'Wider Boards', 'Few Clues', 'Inside & Out', 'The Plaza', 'Two Colors', 'Quiet Boards', 'The Big Loop', 'Color Chains', 'Labyrinth', 'What If', 'Road to Mastery', 'Tall Journeys', 'By Contradiction', 'Expert', 'Loop Mastery'],
@@ -115,7 +116,8 @@ out = {l: {} for l in L}
 for k, v in K.items():
     for i, l in enumerate(L): out[l][k] = v[i]
 for l in L:
-    for i, n in enumerate(LV[l]): out[l]['lv.' + str(i + 1)] = n
+    # (2026-12-04) the LEVELs were set in a new order (tools/gen-stages.js): each keeps the name of the design it was made for
+    for i, n in enumerate(LV_ORDER): out[l]['lv.' + str(i + 1)] = LV[l][n]
     for i, k in enumerate(SHAPES): out[l]['shape.' + k] = SH[l][i]
 here = os.path.dirname(os.path.abspath(__file__))
 p = os.path.join(here, '..', 'i18n.js')

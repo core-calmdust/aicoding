@@ -11,32 +11,42 @@ const OUT = path.join(__dirname, '..');
 const CAND = process.env.SLW_CAND || '/tmp/slw/cand';
 fs.mkdirSync(CAND, { recursive: true });
 
-// the 20 LEVELs: [w, h, tier (the solver's highest technique allowed), grade wanted (min..max), D band hint, name key]
+// the 20 LEVELs (2026-12-04 レビュー: the median D climbs every LEVEL, no two LEVELs of the same design, the colours come in at
+// LEVEL 4 and supposing at 14). Each LEVEL draws from candidate pools of one size and one grade (the pools of the first design,
+// /tmp/slw/cand/L1…L20, and the new ones N…), inside a band of the pool's D order (win: from..to as fractions of the sorted pool).
 // tiers: 1 counting · 2 no small loop + corner patterns · 3 inside / outside colours · 4 supposing (trial)
+const POOLS = {   // the new pools (cand N6c …): [w, h, tier, grade]
+  N6c: { w: 6, h: 6, tier: 3, g: [3, 3] }, N9t: { w: 9, h: 9, tier: 4, g: [4, 4], sparse: 1 }, N10t: { w: 10, h: 10, tier: 4, g: [4, 4], sparse: 1 },
+  N911t: { w: 9, h: 11, tier: 4, g: [4, 4], sparse: 1 }, N1012t: { w: 10, h: 12, tier: 4, g: [4, 4], sparse: 1 },
+};
 const LEVELS = [
-  { w: 5, h: 5, tier: 2, g: [1, 2], intro: 4 },        // 1 はじめの一歩 (4 counting-only teaching stages first)
-  { w: 6, h: 6, tier: 2, g: [2, 2] },                  // 2
-  { w: 6, h: 6, tier: 2, g: [2, 2], sparse: 1 },       // 3
-  { w: 7, h: 7, tier: 2, g: [2, 2] },                  // 4
-  { w: 7, h: 7, tier: 2, g: [2, 2], sparse: 1 },       // 5
-  { w: 8, h: 8, tier: 2, g: [2, 2] },                  // 6
-  { w: 8, h: 8, tier: 2, g: [2, 2], sparse: 1 },       // 7
-  { w: 7, h: 7, tier: 3, g: [3, 3] },                  // 8 colours come in
-  { w: 9, h: 9, tier: 2, g: [2, 2] },                  // 9
-  { w: 8, h: 8, tier: 3, g: [3, 3] },                  // 10
-  { w: 9, h: 9, tier: 3, g: [2, 3], sparse: 1 },       // 11
-  { w: 10, h: 10, tier: 2, g: [2, 2] },                // 12
-  { w: 9, h: 9, tier: 3, g: [2, 3], pref: 3 },         // 13
-  { w: 10, h: 10, tier: 3, g: [2, 3], pref: 3 },       // 14
-  { w: 7, h: 7, tier: 4, g: [4, 4] },                  // 15 supposing comes in
-  { w: 10, h: 10, tier: 3, g: [2, 3], sparse: 1 },     // 16
-  { w: 9, h: 10, tier: 3, g: [2, 3], pref: 3, sparse: 1 }, // 17
-  { w: 8, h: 8, tier: 4, g: [3, 4], pref: 4 },         // 18
-  { w: 9, h: 11, tier: 3, g: [2, 3], pref: 3, sparse: 1 }, // 19
-  { w: 10, h: 12, tier: 3, g: [2, 3], pref: 3, sparse: 1 }, // 20
+  { w: 5, h: 5, g: 2, from: ['L1'], intro: 4 },                         // 1 はじめの一歩 (4 counting-only teaching stages first)
+  { w: 6, h: 6, g: 2, from: ['L2', 'L3'] },                             // 2
+  { w: 7, h: 7, g: 2, from: ['L4', 'L5'] },                             // 3
+  { w: 6, h: 6, g: 3, from: ['N6c'], r: 'c' },                          // 4 colours come in (a small board for the new idea)
+  { w: 8, h: 8, g: 2, from: ['L6', 'L7'] },                             // 5
+  { w: 7, h: 7, g: 3, from: ['L8'] },                                   // 6
+  { w: 9, h: 9, g: 2, from: ['L9', 'L11', 'L13'], gf: 2 },              // 7
+  { w: 8, h: 8, g: 3, from: ['L10'] },                                  // 8
+  { w: 10, h: 10, g: 2, from: ['L12', 'L14', 'L16'], gf: 2 },           // 9
+  { w: 9, h: 10, g: 3, from: ['L17'] },                                 // 10 (a mix of 2 and 3)
+  { w: 9, h: 11, g: 3, from: ['L19'] },                                 // 11 (a mix of 2 and 3)
+  { w: 9, h: 9, g: 3, from: ['L11', 'L13'], gf: 3 },                    // 12
+  { w: 10, h: 10, g: 3, from: ['L14', 'L16'], gf: 3 },                  // 13
+  { w: 7, h: 7, g: 4, from: ['L15'], r: 't' },                          // 14 supposing comes in (a small board)
+  { w: 10, h: 12, g: 3, from: ['L20'] },                                // 15
+  { w: 8, h: 8, g: 4, from: ['L18'] },                                  // 16
+  { w: 9, h: 9, g: 4, from: ['N9t'] },                                  // 17
+  { w: 10, h: 10, g: 4, from: ['N10t'] },                               // 18
+  { w: 9, h: 11, g: 4, from: ['N911t'] },                               // 19
+  { w: 10, h: 12, g: 4, from: ['N1012t'] },                             // 20
 ];
+// (the first design's specs, kept for `cand L<n>`: the pools above were made from them)
+const OLD = [[5, 5, 2, [1, 2]], [6, 6, 2, [2, 2]], [6, 6, 2, [2, 2], 1], [7, 7, 2, [2, 2]], [7, 7, 2, [2, 2], 1], [8, 8, 2, [2, 2]], [8, 8, 2, [2, 2], 1], [7, 7, 3, [3, 3]], [9, 9, 2, [2, 2]], [8, 8, 3, [3, 3]],
+  [9, 9, 3, [2, 3], 1], [10, 10, 2, [2, 2]], [9, 9, 3, [2, 3]], [10, 10, 3, [2, 3]], [7, 7, 4, [4, 4]], [10, 10, 3, [2, 3], 1], [9, 10, 3, [2, 3], 1], [8, 8, 4, [3, 4]], [9, 11, 3, [2, 3], 1], [10, 12, 3, [2, 3], 1]]
+  .map(([w, h, tier, g, sparse]) => ({ w, h, tier, g, sparse }));
 const PER = 30;
-const DAILY = { e: { w: 6, h: 6, tier: 2, g: [2, 2] }, m: { w: 8, h: 8, tier: 2, g: [2, 2], sparse: 1 }, h: { w: 10, h: 10, tier: 3, g: [2, 3], sparse: 1 } };
+const DAILY = { e: { w: 6, h: 6, tier: 2, g: [2, 2] }, m: { w: 8, h: 8, tier: 2, g: [2, 2], sparse: 1 }, h: { w: 10, h: 10, tier: 3, g: [3, 3], sparse: 1 } };   // (2026-12-04 レビュー: むずかしいは等級3が中心 — the pool's older grade-2 ones are only a reserve)
 const DAILY_N = { e: 120, m: 120, h: 60 };
 // variants: shaped boards (cells outside the shape are not part of the board), a time limit, very few numbers
 const SHAPES = require('./shapes.js');
@@ -46,6 +56,19 @@ const VARS = {
   few: { n: 30, w: 7, h: 7, tier: 4, g: [3, 4], sparse: 2 },
 };
 
+// the uniqueness check, independent of the tiered solver (as tools/uniq.js): a plain search with the counting rules; a search that
+// grows past 4000 branches is counted again with tier 2 (corner pairs, no small loop: both sound), which keeps 10×10 boards quick
+function uniqCount(P) {
+  const count = (tier, budget) => {
+    let found = 0, nodes = 0, over = false;
+    const rec = S0 => { if (found >= 2 || over) return; if (++nodes > budget) { over = true; return; }
+      const r = E.run(P, S0, tier); if (r === 'x') return; if (r === 'solved') { found++; return; }
+      let e = -1; for (let i = 0; i < S0.E.length; i++) if (S0.E[i] === 0) { e = i; break; }
+      for (const v of [1, 2]) { const T = E.cloneState(S0); T.E[e] = v; rec(T); } };
+    rec(E.newState(P)); return { n: over ? -1 : found };
+  };
+  const c = count(1, 4000); return c.n >= 0 ? c : count(2, 200000);
+}
 function oneCand(spec, R, mask) {
   const w = spec.w, h = spec.h;
   const sym = mask ? 0 : (R() < .75 ? 2 : (w === h && R() < .4 ? 4 : 1));
@@ -54,7 +77,7 @@ function oneCand(spec, R, mask) {
   if (!p) return null;
   if (p.g < spec.g[0] || p.g > spec.g[1]) return null;
   const P = E.parse(p);
-  const cnt = E.count(P, 2, 1);
+  const cnt = uniqCount(P);
   if (cnt.n !== 1) { console.error('NOT UNIQUE', JSON.stringify(p)); return null; }
   const m = E.metrics(P, p.st);
   return { w, h, c: p.c, s: p.s, g: p.g, D: m.D, fun: m.fun, cl: m.clues, n: m.n, e: m.e, sym };
@@ -89,10 +112,8 @@ function par(c) {
   return Math.round(s * 10);   // tenths
 }
 // similarity of two puzzles (same size): the share of cells whose number (or blank) agrees
-function sim(a, b) { if (a.w !== b.w || a.h !== b.h) return 0; let k = 0; for (let i = 0; i < a.c.length; i++) if (a.c[i] === b.c[i]) k++; return k / a.c.length; }
-// how alike two answers' loops are (same size): Jaccard of their line sets, also against the mirror / 180° turn of the other
-const loopSet = c => { if (c._ls) return c._ls; const P = E.parse(c), sol = E.solution(P), set = new Set(); sol.forEach((v, e) => { if (v) set.add(e); }); return (c._ls = set); };
-function simLoop(a, b) { if (a.w !== b.w || a.h !== b.h) return 0; const A = loopSet(a), B = loopSet(b); let k = 0; A.forEach(e => { if (B.has(e)) k++; }); return k / (A.size + B.size - k); }
+// how alike two puzzles are — their numbers and their answers' loops, also turned and mirrored (tools/sim.js)
+const SIMF = require('./sim.js'), sim = SIMF.clue, simLoop = SIMF.loop;
 const SIM = { clue: .72, loop: .5 };   // the limits for two stages in a row (tools/test.js checks the same)
 const tooAlike = (a, b) => a && b && (sim(a, b) > SIM.clue || simLoop(a, b) > SIM.loop);
 
@@ -137,8 +158,9 @@ if (cmd === 'cand') {
   const mult = +(process.env.SLW_MULT || 3);
   const jobs = [];
   if (!arg || arg === 'teach') jobs.push(() => candidates('teach', null, 6, 11));
-  LEVELS.forEach((L, i) => { if (!arg || arg === String(i + 1)) jobs.push(() => candidates('L' + (i + 1), L, Math.ceil(PER * mult), 1000 * (i + 1))); });
-  for (const k of 'emh') if (!arg || arg === 'daily-' + k) jobs.push(() => candidates('D' + k, DAILY[k], Math.ceil(DAILY_N[k] * 1.4), 50000 + k.charCodeAt(0)));
+  OLD.forEach((L, i) => { if (arg === String(i + 1)) jobs.push(() => candidates('L' + (i + 1), L, Math.ceil(PER * mult), 1000 * (i + 1))); });
+  Object.keys(POOLS).forEach((k, i) => { if (!arg || arg === k) jobs.push(() => candidates(k, POOLS[k], +process.env.SLW_WANT || 45, 90000 + i * 1000)); });
+  for (const k of 'emh') if (!arg || arg === 'daily-' + k) jobs.push(() => candidates('D' + k, DAILY[k], +process.env.SLW_WANT || Math.ceil(DAILY_N[k] * 1.4), 50000 + k.charCodeAt(0)));
   for (const k in VARS) if (!arg || arg === 'var-' + k) {
     const V = VARS[k];
     if (k === 'shape') jobs.push(() => candidates('Vshape', { tier: 3, g: [2, 3] }, Math.ceil(V.n * 2), 70000, R => SHAPES.pick(R)));
@@ -147,26 +169,51 @@ if (cmd === 'cand') {
   for (const j of jobs) j();
 } else if (cmd === 'pick') {
   const levels = [];
+  let prevMed = 0;
   LEVELS.forEach((L, i) => {
-    let cs = load('L' + (i + 1));
-    if (process.env.SLW_DEV) for (let j = i; cs.length < PER && j >= 0; j--) cs = cs.concat(load('L' + j));
+    // the pool: its candidates of the LEVEL's grade (or the grades the pool holds), in D order; the band moves up when the LEVEL
+    // before ended higher, so the medians climb
+    let cs = L.from.flatMap(load).filter(c => (L.gf ? c.g === L.gf : true) && c.fun >= 45);
+    const seen = new Set(); cs = cs.filter(c => !seen.has(c.c) && seen.add(c.c)).sort((a, b) => a.D - b.D);
+    const need = PER - (L.intro || 0);
+    // the band: the lowest stretch of the pool whose median is above the LEVEL before (by at least .15), a little wider than
+    // needed so that the most fun can be chosen inside it
+    const med = a => a[a.length >> 1].D, bw = n => Math.min(cs.length - n, Math.max(need, Math.round(need * 1.6)));
+    let from = 0; while (from + need < cs.length && med(cs.slice(from, from + bw(from))) <= prevMed + .15) from++;
+    const band = cs.slice(from, from + bw(from));
     let picked;
     if (i === 0) {
       const tc = load('teach').sort((a, b) => b.cl - a.cl).slice(0, L.intro);
-      picked = tc.concat(pickLevel(cs, PER - L.intro, 40, { keepStart: true }));
-    } else picked = pickLevel(cs, PER, i < 4 ? 45 : 50, { pref: L.pref });
-    picked = picked.map(c => c.fun0 != null ? Object.assign({}, c, { fun: c.fun0 }) : c);
+      picked = tc.concat(pickLevel(band, need, 40, { keepStart: true }));
+    } else picked = pickLevel(band, need, 45, {});
+    picked = picked.filter(Boolean).map(c => c.fun0 != null ? Object.assign({}, c, { fun: c.fun0 }) : c);
     if (picked.length < PER) console.error('LEVEL', i + 1, 'short', picked.length);
-    levels.push({ s: picked.map(c => slim(c)), g: L.g[1], w: L.w, h: L.h, r: i === 7 ? 'c' : i === 14 ? 't' : '' });
+    const D = picked.map(c => c.D).sort((a, b) => a - b); prevMed = D[D.length >> 1];
+    levels.push({ s: picked.map(c => slim(c)), g: L.g, w: L.w, h: L.h, r: L.r || '' });
   });
-  // within a group (by the highest technique), the levels' sets go in order of their median D, so each group climbs steadily
-  // (the slots — and the levels that bring a new technique, 8 and 15 — stay; only which set sits in which slot changes)
-  { const med = L => { const d = L.s.map(x => x.d).sort((a, b) => a - b); return d[d.length >> 1]; }, grp = L => (L.g >= 4 ? 't' : L.g >= 3 ? 'c' : 'p');
-    for (const g of ['p', 'c', 't']) { const idx = levels.map((L, i) => i).filter(i => grp(levels[i]) === g), sets = idx.map(i => levels[i]).sort((a, b) => med(a) - med(b));
-      idx.forEach((i, k) => { levels[i] = Object.assign({}, sets[k], { r: i === 7 ? 'c' : i === 14 ? 't' : '' }); }); } }
   fs.writeFileSync(path.join(OUT, 'stages.json'), JSON.stringify({ v: 1, levels }));
   const daily = {};
-  for (const k of 'emh') { const cs = load('D' + k).filter(c => c.fun >= 45).sort((a, b) => a.D - b.D); daily[k] = (cs.length > DAILY_N[k] ? cs.filter((_, i) => i % (cs.length / DAILY_N[k]) < 1).slice(0, DAILY_N[k]) : cs).map(c => slim(c)); console.log('daily', k, daily[k].length); }
+  for (const k of 'emh') {
+    let cs = load('D' + k).filter(c => c.fun >= 45); const seen = new Set(); cs = cs.filter(c => !seen.has(c.c) && seen.add(c.c));
+    // むずかしい: grade 3 (the colours) at its centre (2026-12-04 レビュー「60問中34問が等級2」) — grade-2 ones only to fill up, the hardest first
+    if (k === 'h') { const g3 = cs.filter(c => c.g >= 3), g2 = cs.filter(c => c.g < 3).sort((a, b) => b.D - a.D); cs = g3.length >= DAILY_N.h ? g3 : g3.concat(g2.slice(0, DAILY_N.h - g3.length)); }
+    cs.sort((a, b) => a.D - b.D);
+    let L = cs.length > DAILY_N[k] ? cs.filter((_, i) => i % (cs.length / DAILY_N[k]) < 1).slice(0, DAILY_N[k]) : cs;
+    // the days in a row (dailyIndex: day d plays index (d·step + off) mod n) never bring two alike puzzles: swap until none
+    const n = L.length, order = [];
+    for (let d = 0; d < n; d++) order.push(E.dailyIndex(new Date(Date.UTC(2026, 0, 1) + d * 864e5).toISOString().slice(0, 10), k, n));
+    for (let pass = 0; pass < 6; pass++) {
+      let bad = 0;
+      for (let d = 1; d < n; d++) {
+        const a = L[order[d - 1]], b = L[order[d]]; if (!tooAlike(a, b)) continue; bad++;
+        for (let t = 2; t < n; t++) { const d2 = (d + t) % n; if (d2 === 0) continue; const A = L.slice(); [A[order[d]], A[order[d2]]] = [A[order[d2]], A[order[d]]];
+          const ok = dd => !tooAlike(A[order[(dd - 1 + n) % n]], A[order[dd]]) && !tooAlike(A[order[dd]], A[order[(dd + 1) % n]]);
+          if (ok(d) && ok(d2)) { L = A; break; } }
+      }
+      if (!bad) break;
+    }
+    daily[k] = L.map(c => slim(c)); console.log('daily', k, daily[k].length, 'grade', JSON.stringify(daily[k].reduce((o, c) => (o[c.g] = (o[c.g] || 0) + 1, o), {})));
+  }
   fs.writeFileSync(path.join(OUT, 'daily.json'), JSON.stringify({ v: E.DAILY_V, ...daily }));
   const sets = [];
   for (const k in VARS) {

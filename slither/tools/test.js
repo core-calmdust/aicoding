@@ -64,30 +64,34 @@ VR.sets.forEach(S => { t('variant set ' + S.k, S.s.length === 30, S.s.length); S
 // ---- the difficulty curve
 {
   const med = a => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
-  const grp = L => (L.g >= 4 ? 't' : L.g >= 3 ? 'c' : 'p');
-  const by = {}; ST.levels.forEach((L, l) => { (by[grp(L)] = by[grp(L)] || []).push([l, med(L.s.map(x => x.d))]); });
-  for (const g in by) { const a = by[g]; for (let i = 1; i < a.length; i++) t(`median D rises within group ${g}: LEVEL ${a[i - 1][0] + 1} → ${a[i][0] + 1}`, a[i][1] >= a[i - 1][1] - .15, a[i - 1][1] + ' → ' + a[i][1]); }
+  // (2026-12-04 レビュー) the median D rises from every LEVEL to the next (no ups and downs), and no two LEVELs share a design (size + grade)
+  for (let l = 1; l < ST.levels.length; l++) { const a = med(ST.levels[l - 1].s.map(x => x.d)), b = med(ST.levels[l].s.map(x => x.d)); t(`median D rises: LEVEL ${l} → ${l + 1}`, b > a, a + ' → ' + b); }
+  { const ds = new Set(); ST.levels.forEach((L, l) => { const k = L.w + 'x' + L.h + ':' + L.g; t(`LEVEL ${l + 1} has its own design (${k})`, !ds.has(k)); ds.add(k); }); }
   const d1 = med(ST.levels[0].s.map(x => x.d)), dN = med(ST.levels[ST.levels.length - 1].s.map(x => x.d));
   t('last LEVEL well above the first', dN >= d1 * 2, d1 + ' → ' + dN);
   // only the first LEVEL's opening stages are counting-only (超初級は数問)
   let easy = 0; ST.levels.forEach(L => L.s.forEach(J => { if (J.g === 1) easy++; })); t('counting-only stages are few (≤ 6)', easy <= 6, easy);
   ST.levels.forEach((L, l) => L.s.forEach((J, s) => { if (!(l === 0 && s < 4)) t(`fun ${l + 1}-${s + 1} ≥ 45`, J.q >= 45, J.q); }));
-  // tiers per level as planned: colours from LEVEL 8, supposing from LEVEL 15
+  // tiers per level as planned: colours from LEVEL 4 (at most 90 stages before the first new technique), supposing from LEVEL 14
   ST.levels.forEach((L, l) => { const mx = Math.max(...L.s.map(x => x.g)); t(`LEVEL ${l + 1} uses no technique beyond its group`, mx <= L.g, mx + ' > ' + L.g); });
-  t('LEVEL 8 brings colours', ST.levels[7].r === 'c'); t('LEVEL 15 brings supposing', ST.levels[14].r === 't');
+  t('LEVEL 4 brings colours', ST.levels[3].r === 'c'); t('LEVEL 14 brings supposing', ST.levels[13].r === 't');
+  { const first = ST.levels.findIndex(L => L.s.some(x => x.g >= 3)); t('the first new technique within the first 90 stages', first >= 0 && first <= 3, first + 1); }
+  { const g3 = DL.h.filter(x => x.g >= 3).length; t('daily hard: grade 3 at its centre (≥ 80 %)', g3 >= DL.h.length * .8, g3 + '/' + DL.h.length); }
   const dd = ['e', 'm', 'h'].map(k => med(DL[k].map(x => x.d))); t('daily easy < normal < hard', dd[0] < dd[1] && dd[1] < dd[2], dd.join(' < '));
 }
 
 // ---- 似た問題が続かない (similarity): two stages in a row — the numbers (same cells, same digits) and the answer's loop (Jaccard)
 {
-  const simC = (a, b) => { if (a.w !== b.w || a.h !== b.h) return 0; let k = 0; for (let i = 0; i < a.c.length; i++) if (a.c[i] === b.c[i]) k++; return k / a.c.length; };
+  // (turned and mirrored too: tools/sim.js)
+  const SIM = require('./sim.js'), simC = (a, b) => SIM.clue(Object.assign({}, a), Object.assign({}, b)), simL = (a, b) => SIM.loop(Object.assign({}, a), Object.assign({}, b));
   const ls = J => { const s = new Set(); E.solDecode(J.s, E.parse(J).G.nE).forEach((v, e) => { if (v) s.add(e); }); return s; };
-  const simL = (a, b) => { if (a.w !== b.w || a.h !== b.h) return 0; const A = ls(a), B = ls(b); let k = 0; A.forEach(e => { if (B.has(e)) k++; }); return k / (A.size + B.size - k); };
   let worstC = 0, worstL = 0;
   const seq = (list, name) => list.forEach((J, i) => { if (!i) return; const c = simC(list[i - 1], J), l = simL(list[i - 1], J); worstC = Math.max(worstC, c); worstL = Math.max(worstL, l);
     t(`${name} ${i}→${i + 1} not too alike (numbers ${c.toFixed(2)} ≤ .72, loop ${l.toFixed(2)} ≤ .5)`, c <= .72 && l <= .5); });
   ST.levels.forEach((L, l) => seq(L.s, 'LEVEL ' + (l + 1)));
   VR.sets.forEach(S => seq(S.s, 'variant ' + S.k));
+  // today's puzzles, day after day (the order dailyIndex plays them)
+  ['e', 'm', 'h'].forEach(k => { const n = DL[k].length, d0 = Date.UTC(2026, 0, 1); seq(Array.from({ length: n + 1 }, (_, d) => DL[k][E.dailyIndex(new Date(d0 + d * 864e5).toISOString().slice(0, 10), k, n)]), 'daily ' + k + ' day'); });
   // the same loop never twice in a level
   ST.levels.forEach((L, l) => { const seen2 = new Set(); L.s.forEach((J, i) => { const k = [...ls(J)].join(','); t(`LEVEL ${l + 1} loop ${i + 1} unique`, !seen2.has(k)); seen2.add(k); }); });
   console.log(`similarity: worst numbers ${worstC.toFixed(2)}, worst loop ${worstL.toFixed(2)} (stages in a row)`);

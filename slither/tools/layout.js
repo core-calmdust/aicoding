@@ -12,7 +12,7 @@ const SHOTS = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : nul
 const ALL = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 const LANGS = args.includes('--langs') ? ALL : ['ja', 'en', 'de', 'ru', 'ar'];
 const SIZES = [[1920, 1080, 0], [1366, 768, 0], [390, 844, 1], [360, 740, 1], [844, 390, 1]].filter(s => !args.includes('--only') || args[args.indexOf('--only') + 1].split(',').includes(s[0] + 'x' + s[1]));   // --only 844x390,360x740: a part of the sizes (the machine is busy)
-const THEMES = ['base-cyan', 'base-amber', 'base-pink'];   // skins (the page hue); every board is the night glass
+const THEMES = ['base-cyan', 'base-amber', 'base-pink', 'lite-amber'];   // skins (the page hue); every board is the night glass
 const probe = () => {
   const out = [], vw = innerWidth, vh = innerHeight, vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > 0.05; };
   const scr = document.body.dataset.screen, phone = vw < 760 || matchMedia('(pointer: coarse)').matches;
