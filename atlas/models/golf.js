@@ -135,18 +135,52 @@
       const u = x / W, v = y / W, wu = u + Math.sin(v * 6.283 * 2) * .012, wv = v + Math.sin(u * 6.283 * 2 + 1) * .012;
       const [f1, f2] = cell(pts, N, ((wu % 1) + 1) % 1, ((wv % 1) + 1) % 1), edge = (f2 - f1) * N;
       const big = cell(pts2, N2, u, v), dep = Math.min(1, big[0] * N2 * 1.1);
-      const lite = Math.pow(Math.max(0, 1 - edge / .2), 2.6) * (.35 + .65 * Math.min(1, big[1] * N2 - big[0] * N2 + .3)), k = (y * W + x) * 4;
+      const lite = Math.pow(Math.max(0, 1 - edge / .2), 2.6) * (.35 + .65 * Math.min(1, big[1] * N2 - big[0] * N2 + .3)) * (bump ? 1 : .18), k = (y * W + x) * 4;
       if (bump) { const h = 128 + 70 * (Math.min(1, edge * 2.2) - .5) - 40 * dep; d[k] = d[k + 1] = d[k + 2] = h; d[k + 3] = 255; continue; }
       for (let q = 0; q < 3; q++) { const base = ca[q] * (1 - dep) + cb[q] * dep; d[k + q] = base + (cl[q] - base) * lite * (acid ? .45 : .42); }
       d[k + 3] = 255;
     }
     c.putImageData(im, 0, 0);
     if (bump) return;
-    for (let i = 0; i < 22; i++) { const x = R() * W, y = R() * W, r = W / 120 + R() * W / 70; const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
+    for (let i = 0; i < (acid ? 22 : 0); i++) { const x = R() * W, y = R() * W, r = W / 120 + R() * W / 70; const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
     if (acid) for (let i = 0; i < 40; i++) { const x = R() * W, y = R() * W; c.fillStyle = 'rgba(220,255,160,.5)'; c.beginPath(); c.arc(x, y, W / 160 + R() * W / 90, 0, 7); c.fill(); }
   }
   const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
   const waterBump = (code) => { const W = SZ(LO() ? 128 : 256); return X.canvasTex('gwb-' + code + '-' + W, W, W, c => waterPaint(c, W, '#808080', '#808080', code === 'L', true), 1); };
+  // (2026-12-04 ユーザー：もっとキラキラと、本当に水のように) the surface itself moves: rolling swells bend the normals (the sky and
+  // the sun slide over them), a fresnel sheen at grazing angles, and sun glints that twinkle where a wave faces the light
+  const WT = { value: 0 };
+  function waterize(m, acid) {
+    m.bumpMap = null; m.roughness = .05; m.metalness = .1; m.envMapIntensity = 1.4;
+    m.onBeforeCompile = sh => {
+      sh.uniforms.uWT = WT;
+      const uv = +(T().REVISION || 0) >= 151 ? 'vMapUv' : 'vUv';
+      sh.fragmentShader = 'uniform float uWT;\n' + sh.fragmentShader
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        vec2 wq = ${uv} * 9.0; float wt = uWT;
+        vec2 wg = vec2(0.0);
+        wg += vec2(.8, .6) * cos(dot(wq, vec2(.8, .6)) * 1.3 + wt * 1.6) * .55;
+        wg += vec2(-.5, .86) * cos(dot(wq, vec2(-.5, .86)) * 2.1 + wt * 2.1) * .35;
+        wg += vec2(.97, -.24) * cos(dot(wq, vec2(.97, -.24)) * 3.7 - wt * 2.7) * .22;
+        wg += vec2(-.3, -.95) * cos(dot(wq, vec2(-.3, -.95)) * 6.3 + wt * 3.4) * .14;
+        wg += vec2(.6, -.8) * cos(dot(wq, vec2(.6, -.8)) * 11.0 - wt * 4.1) * .08;
+        vec3 wn = normalize(mat3(viewMatrix) * vec3(-wg.x, 1.5, wg.y));
+        normal = normalize(mix(normal, wn, .9));
+        float wsh = dot(wg, vec2(.6, .8));`)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        { vec3 wv = normalize(vViewPosition); float ndv = clamp(dot(normal, wv), 0.0, 1.0), fr = pow(1.0 - ndv, 3.0);
+          vec3 sun = normalize(mat3(viewMatrix) * vec3(.35, .85, .4)), h = normalize(sun + wv);
+          float sp = pow(max(dot(normal, h), 0.0), 380.0);
+          vec2 gq2 = ${uv} * 30.0, gc = floor(gq2); float gr = fract(sin(dot(gc, vec2(12.9898, 78.233))) * 43758.5453);
+          vec2 go = vec2(fract(gr * 13.7), fract(gr * 71.3)) * .6 + .2; float gd = length(fract(gq2) - go);
+          float tw = .5 + .5 * sin(uWT * (3.0 + gr * 6.0) + gr * 40.0);
+          float gl = step(.84, gr) * pow(max(tw, 0.0), 8.0) * (1.0 - smoothstep(.0, .22, gd)) * (.5 + .5 * smoothstep(.0, .8, wsh));
+          vec3 skyC = ${acid ? 'vec3(.75, 1.0, .5)' : 'vec3(.78, .92, 1.0)'};
+          totalEmissiveRadiance += skyC * (fr * .5 + max(wsh, 0.0) * .3) + vec3(1.0) * (sp * 2.2 + gl * 2.6) - diffuseColor.rgb * max(-wsh, 0.0) * .22; }`);
+    };
+    m.customProgramCacheKey = () => 'gfwater' + (acid ? 'L' : 'W');
+    m.needsUpdate = true;
+  }
   // the sides: the layers of stacked tiles (a seam every level), the card's grain; one repeat = one level high
   function sideTex(th) {
     const P = THEME[th] || THEME.hills, W = SZ(LO() ? 128 : 256);
@@ -162,14 +196,14 @@
   function topMat(th, code) {
     const shiny = code === 'W' || code === 'L', metal = th === 'factory' && 'MKPCH'.includes(code);
     const grass = 'FTRGNX'.includes(code) && !(th === 'moon' && 'FRN'.includes(code)) && !(th === 'canyon' && code === 'Y');
-    const mt = STD('gt2-' + th + '-' + code, { map: topTex(th, code), bumpMap: grass ? turfBump(th, code) : shiny ? waterBump(code) : undefined, bumpScale: grass ? (code === 'G' ? .6 : 1.4) : shiny ? .8 : undefined, roughness: shiny ? .06 : metal ? .45 : code === 'G' ? .82 : code === 'A' ? .9 : .95, metalness: metal ? .55 : 0,
+    const mt = STD('gt2-' + th + '-' + code, { map: topTex(th, code), bumpMap: grass ? turfBump(th, code) : undefined, bumpScale: grass ? (code === 'G' ? .6 : 1.4) : undefined, roughness: shiny ? .06 : metal ? .45 : code === 'G' ? .82 : code === 'A' ? .9 : .95, metalness: metal ? .55 : 0,
       emissive: code === 'L' ? lin('#3dbf10') : undefined, emissiveIntensity: code === 'L' ? .45 : undefined, transparent: false });
-    if ((code === 'W' || code === 'L') && !FLOW.includes(mt)) FLOW.push(mt);
+    if ((code === 'W' || code === 'L') && !FLOW.includes(mt)) { FLOW.push(mt); waterize(mt, code === 'L'); }
     return mt;
   }
   // the moving water: every pond / acid pool's picture drifts along its current (atlas/games/golf.js calls flow(t) on a gentle frame loop)
   const FLOW = [], FLOWS = [];
-  function flow(t) { FLOW.forEach(m => { if (m.map) { m.map.offset.y = -(t * .05) % 1; m.map.offset.x = Math.sin(t * .4) * .015; if (m.bumpMap) { m.bumpMap.offset.y = -(t * .035) % 1; m.bumpMap.offset.x = Math.cos(t * .3) * .02; } } }); FLOWS.forEach(m => { if (m.parent) m.position.y = m.userData.y0 + Math.sin(t * .8) * .02; }); return FLOW.length > 0; }
+  function flow(t) { WT.value = t; FLOW.forEach(m => { if (m.map) { m.map.offset.y = -(t * .05) % 1; m.map.offset.x = Math.sin(t * .4) * .015; if (m.bumpMap) { m.bumpMap.offset.y = -(t * .035) % 1; m.bumpMap.offset.x = Math.cos(t * .3) * .02; } } }); FLOWS.forEach(m => { if (m.parent) m.position.y = m.userData.y0 + Math.sin(t * .8) * .02; }); return FLOW.length > 0; }
   const sideMat = th => STD('gs-' + th, { map: sideTex(th), roughness: .9, metalness: th === 'factory' ? .3 : 0 });
   // the fuzz over long grass: alpha-tested blades in a few shells
   function fuzzMat(th, code, k) {
