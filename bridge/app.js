@@ -402,7 +402,7 @@ function requestCoach() {
 
 /* ---------------- the table ---------------- */
 // positions on the felt (fractions): the trick cards of each seat
-const TP = { 0: [.5, .63], 1: [.36, .48], 2: [.5, .33], 3: [.64, .48] };
+const TP = { 0: [.5, .64], 1: [.37, .51], 2: [.5, .41], 3: [.63, .51] };
 function layoutHand(W, H, n, suits) {
   const gaps = Math.max(0, suits - 1);
   let cw = Math.min(W > 900 ? 100 : 84, H / 1.42);
@@ -553,7 +553,7 @@ function render() {
     let inner = '';
     const n = S.hands[s].length;
     if (shown(s) && n) {
-      if (s === 2) { const b = handBlock(2, Math.min(W * .62, 6 * small * 1.1), H * .3, small, true); inner = `<div class="br-hand n" style="width:${b.w.toFixed(0)}px;height:${b.hh.toFixed(0)}px;--cw:${small.toFixed(1)}px;--chh:${(small * 1.4).toFixed(1)}px">${b.h}</div>`; }
+      if (s === 2) { const b = handBlock(2, Math.min(W * .62, 6 * small * 1.1), H * .25, small, true); inner = `<div class="br-hand n" style="width:${b.w.toFixed(0)}px;height:${b.hh.toFixed(0)}px;--cw:${small.toFixed(1)}px;--chh:${(small * 1.4).toFixed(1)}px">${b.h}</div>`; }
       else { const b = handBlock(s, W * .26, H * .42, small * .92, false); inner = `<div class="br-hand ${s === 1 ? 'w' : 'e'}" style="width:${b.w.toFixed(0)}px;height:${b.hh.toFixed(0)}px;--cw:${(small * .92).toFixed(1)}px;--chh:${(small * .92 * 1.4).toFixed(1)}px">${b.h}</div>`; }
     } else if (n) inner = `<div class="br-backs ${s === 2 ? 'n' : s === 1 ? 'w' : 'e'}" style="--cw:${(small * .62).toFixed(1)}px;--chh:${(small * .62 * 1.4).toFixed(1)}px">${backFan(s, n, small * .62, s !== 2)}</div>`;
     h += `<div class="br-seat s${s}${S.turn === s && S.phase !== 'end' && !U.trickShow ? ' act' : ''}" data-k="seat${s}">${plateHtml(s)}${inner}</div>`;
