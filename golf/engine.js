@@ -132,7 +132,7 @@
     if (z < -1e8) z = 0;
     const cx = h.cup[0], cy = h.cup[1];
     const frames = o.frames ? [x, y, z] : null, events = o.fast ? null : [];
-    let gapT = null, t = 0, nextF = 1 / FPS, res = 'rest', tree = false, still = 0, lastWarp = null, lastBump = -1, tAir = 0, landed = 0;
+    let wallT = -1, wN = [0, 0], gapT = null, t = 0, nextF = 1 / FPS, res = 'rest', tree = false, still = 0, lastWarp = null, lastBump = -1, tAir = 0, landed = 0;
     const ev = (k, v, ex) => { if (events) events.push(Object.assign({ t, k, v: v || 0 }, ex || {})); };
     const out = r => { res = r; };
     for (let n = 0; t < TMAX; n++) {
@@ -185,6 +185,9 @@
         if (isFinite(gx) && isFinite(gy) && Math.abs(gx) < 5 && Math.abs(gy) < 5) { ax -= g * .72 * gx; ay -= g * .72 * gy; }
         const ar = arrowOf(cur); if (ar) { ax += DIRV[cur.dir][0] * PUSH * ar; ay += DIRV[cur.dir][1] * PUSH * ar; }
         if (s.conv && cur.dir >= 0) { ax += DIRV[cur.dir][0] * CONV; ay += DIRV[cur.dir][1] * CONV; }
+        // (2026-12-04 ユーザー：ベルトと壁でボールが引っかかる) pushed (belt, arrow) against a wall it just touched: the push into the wall is
+        // taken out, so the ball slides along the wall instead of bouncing on the spot
+        if (t - wallT < .15) { const dn = ax * wN[0] + ay * wN[1]; if (dn < 0) { ax -= dn * wN[0]; ay -= dn * wN[1]; } }
         let mu = s.mu * (cur && cur.s.tree ? 1.8 : 1) * (gm < 1 ? .75 + .25 * gm : 1);
         vx += ax * DT; vy += ay * DT;
         let sp = Math.hypot(vx, vy);
@@ -199,7 +202,8 @@
         if (gz < -1e8) { x = nx; y = ny; cur = nt; air = true; vz = 0; ev('edge', sp); }
         else if (gz - z > STEP) {   // a wall (a higher tile, a building): bounce back off the edge between the tiles
           const [ex, ey] = edgeNormal(cur, nt, x, y, nx, ny), d = vx * ex + vy * ey;
-          if (d < 0) { vx -= 1.5 * d * ex; vy -= 1.5 * d * ey; vx *= .8; vy *= .8; }
+          wallT = t; wN = [ex, ey];
+          if (d < 0) { vx -= (d > -12 ? 1.05 : 1.5) * d * ex; vy -= (d > -12 ? 1.05 : 1.5) * d * ey; vx *= .8; vy *= .8; }
           ev('wall', Math.abs(d));
         } else if (gz < z - STEP) { x = nx; y = ny; cur = nt; air = true; vz = 0; ev('drop', sp); }
         else {
