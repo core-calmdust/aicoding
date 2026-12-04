@@ -195,11 +195,11 @@ function create(cv, opts) {
     const top0 = opts.topGap ? (+opts.topGap() || 0) : 0, pad = opts.mini ? 10 : clamp(Math.min(W, H) * .03, 8, 26);
     const fit = t => Math.min((W - pad * 2) / (t ? P.H : P.W), (H - Math.max(pad, top0) - pad) / (t ? P.W : P.H));
     tr = opts.noTurn ? false : fit(true) > fit(false) * 1.04;
-    cell = Math.min(fit(tr), opts.mini ? 999 : W > 900 ? 92 : 80);
+    cell = Math.min(fit(tr), opts.mini ? (opts.passive ? 999 : 96) : W > 900 ? 92 : 80);
     let top = Math.max(pad, top0);
     // a wide, low screen (a phone on its side): the label over the board's corner needs no band of its own when the islands
     // start right of it — the board then takes the full height
-    if (top0 > pad && opts.topGapW) { const t2 = H => Math.min((W - pad * 2) / (tr ? P.H : P.W), (H - pad * 2) / (tr ? P.W : P.H)), c2 = Math.min(t2(H), opts.mini ? 999 : W > 900 ? 92 : 80);
+    if (top0 > pad && opts.topGapW) { const t2 = H => Math.min((W - pad * 2) / (tr ? P.H : P.W), (H - pad * 2) / (tr ? P.W : P.H)), c2 = Math.min(t2(H), opts.mini ? (opts.passive ? 999 : 96) : W > 900 ? 92 : 80);
       if (c2 > cell * 1.06 && (W - c2 * gw()) / 2 + c2 * .1 > (+opts.topGapW() || 0) + 6) { cell = c2; top = pad; } }
     r = cell * (W < 500 ? .42 : .4); bw = cell * .25;
     ox = (W - cell * gw()) / 2; oy = top + (H - top - pad - cell * gh()) / 2;

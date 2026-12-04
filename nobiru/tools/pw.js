@@ -1,4 +1,4 @@
-/* にょろのび — playwright helper for the tools: Chrome, and the repository served from disk through request routing
+/* のびのびニャロロン — playwright helper for the tools: Chrome, and the repository served from disk through request routing
    (http://nobi.test/<path> → the file; no server process needed). Other hosts (fonts, Firebase) are refused quickly. */
 'use strict';
 const path = require('path'), fs = require('fs');
