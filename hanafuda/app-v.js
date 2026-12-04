@@ -309,7 +309,11 @@ function fitV() {
       const bad = () => { const pl = tb.querySelector('.o-piles'), ct = tb.querySelector('.o-ctl'); if (tb.scrollHeight > tb.clientHeight + 1) return true;
         if (!pl || !ct) return false; const a = [...pl.children].reduce((b, x) => Math.max(b, x.getBoundingClientRect().bottom), 0); return a > ct.getBoundingClientRect().top + 1; };
       for (let i = 0; i < 14 && bad() && cw > 30; i++) { cw = Math.floor(cw * .94); put(cw); }
-    } else if (innerWidth > innerHeight * 1.4 && innerHeight < 560) R.setProperty('--ow', Math.floor(Math.max(30, Math.min(((innerWidth - 44) / 4 - 24) / 3.4, (innerHeight - 120) / (1.656 * 1.8), 64))) + 'px');   // phone landscape: 4 piles in a row
+    } else if (innerWidth > innerHeight * 1.3 && innerHeight < 560) {   // phone landscape: 4 piles in a row, everything in one screen
+      let cw = Math.floor(Math.min((tb.clientWidth - 40) / 4 / 3.4, (innerHeight - 120) / (1.656 * 1.8), 64));
+      const put = c => R.setProperty('--ow', c + 'px'); put(cw);
+      for (let i = 0; i < 16 && cw > 22 && (tb.scrollHeight > tb.clientHeight + 1 || tb.scrollWidth > tb.clientWidth + 1); i++) { cw = Math.floor(cw * .94); put(cw); }
+    }
     else R.setProperty('--ow', Math.floor(Math.max(36, Math.min(((innerWidth - 44) / 2 - 16) / 3.3, 70))) + 'px');
     return;
   }
@@ -334,10 +338,13 @@ function fitV() {
   } else {
     // phone landscape (844×390): the rivals sit side by side and the cards are sized from the height, so the field and your hand
     // fit under the status strip in one screen
-    const land = innerWidth > innerHeight * 1.4 && innerHeight < 560;
-    const cw = land ? Math.max(30, Math.floor(Math.min((innerHeight - 200) / (1.656 * 2.5), (innerWidth - 60) / 14, 60)))
+    const land = innerWidth > innerHeight * 1.3 && innerHeight < 560;
+    let cw = land ? Math.floor(Math.min((innerHeight - 100) / (1.656 * 2.6), (tb.clientWidth - 40) / 12, 64))
       : Math.max(36, Math.floor(Math.min((innerWidth - 36) / 7.6, 66)));
-    R.setProperty('--cw', cw + 'px'); R.setProperty('--kw', Math.floor(cw * .56) + 'px'); R.setProperty('--hw', cw + 'px');
+    const put = c => { R.setProperty('--cw', c + 'px'); R.setProperty('--kw', Math.floor(c * .56) + 'px'); R.setProperty('--hw', c + 'px'); };
+    put(cw);
+    // landscape: the table is one screen high — shrink until nothing overflows it
+    if (land) for (let i = 0; i < 16 && cw > 22 && (tb.scrollHeight > tb.clientHeight + 1 || tb.scrollWidth > tb.clientWidth + 1); i++) { cw = Math.floor(cw * .94); put(cw); }
   }
 }
 function render() {

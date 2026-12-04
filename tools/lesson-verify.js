@@ -4358,11 +4358,35 @@ function morris72(opt) {
         if (hit) out.push({ step: `${v} ${st.id}`, q: j + 1, msg: `⑤ the board of ${hit} (fewer than 4 points differ, symmetries and colours counted)` }); else seen.push({ b, h, w: `${st.id} q${j + 1}` }); })); } }
   return out;
 }
+// (2026-12-04 第3期 担当A2) twelve men's morris, the lessons verified in 第3期 (TW_DONE): ① the answer scores 20 and ② every other
+// (from → to) under 16 at the engine's two fixed depths 9 and 10 (morris/engine_simd.wasm root_values, twelve has no evalnet; the piece
+// to take is a second choice on the same (from → to)); ④ mill: the placing phase (2D ls.mill.hint「置けばミルになる点」) and the answer
+// makes a mill. node -e "console.log(require('./tools/lesson-verify.js').morrisTwelve())"
+const TW_DONE = new Set(['mill', 'junction']);
+function morrisTwelve(opt) {
+  const fs = require('fs'), W = path.join(ROOT, 'morris'), E = require(path.join(W, 'engine.js')), out = [], WIN = E.WIN, WINT = E.WINT;
+  const X = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(W, 'engine_simd.wasm'))), { env: { now: () => Date.now(), progress: () => {} } }).exports, mem = X.memory;
+  const G = E.geom('twelve'), a = [G.n, G.pieces, G.fly ? 1 : 0, G.mills.length]; for (const m of G.mills) a.push(...m); a.push(0);
+  const io = () => new Int32Array(mem.buffer, X.io_ptr(), 8192); io().set(a); X.set_geometry();
+  const rv = (spec, D) => { X.new_game(); io().set(E.setupIO('twelve', spec, [])); X.setup(); X.set_limit(0, 0); if (!X.root_values(D)) return null; const q = io(), M = new Map(); for (let k = 0; k < q[0]; k++) M.set(q[1 + 2 * k], q[2 + 2 * k]); return M; };
+  const sOfV = v => v > WINT ? 0.9 + 0.1 * Math.min(1, 6 / (WIN - v + 1)) : v < -WINT ? -(0.9 + 0.1 * Math.min(1, 6 / (WIN + v + 1))) : Math.tanh(v / 320) * 0.82;
+  const pts = (V, m) => { const best = Math.max(...V.values()), mine = V.has(m) ? V.get(m) : -WIN; if (mine >= best - 6 && !(best > WINT && mine < best)) return 20; if (best > WINT && mine > WINT) return 16;
+    if (best > WINT && mine <= WINT) return mine > -WINT && mine >= 150 ? 8 : mine > -60 ? 4 : 0; if (mine < -WINT && best >= -WINT) return 0; return Math.max(0, Math.round(20 * (1 - (sOfV(best) - sOfV(mine)) / 0.5))); };
+  const L = (opt && opt.twelve) || JSON.parse(fs.readFileSync(path.join(W, 'lessons-twelve.json'), 'utf8')), key = m => E.mFrom(m) + '-' + E.mTo(m);
+  L.steps.forEach(st => { if (!TW_DONE.has(st.id)) return; (st.problems || []).forEach((P, j) => { const pos = E.Pos.from(G, P.s), ms = pos.moves(), w = `twelve ${st.id}`, q = j + 1;
+    const ans = P.ok || [P.best], aK = new Set(ans.map(key)), V9 = rv(P.s, 9), V10 = rv(P.s, 10), per = {};
+    if (!V9 || !V10) { out.push({ step: w, q, msg: 'no engine values' }); return; }
+    for (const m of ms) { const p = Math.min(pts(V9, m), pts(V10, m)), k = key(m); per[k] = Math.max(per[k] || 0, p); }
+    for (const k of aK) if (per[k] !== 20) out.push({ step: w, q, msg: `① the answer ${k} scores ${per[k]} (not 20 at depth 9 and 10)` });
+    const ex = Object.keys(per).filter(k => !aK.has(k) && per[k] >= 16); if (ex.length) out.push({ step: w, q, msg: `② ${ex.length} other moves score 16 or more: ${ex.join(' ')}` });
+    if (st.id === 'mill') { if (!(pos.hand[pos.side] > 0)) out.push({ step: w, q, msg: '④ not the placing phase (ls.mill.hint 「置けば」)' }); if (ans.some(m => E.mRm(m) === E.NONE)) out.push({ step: w, q, msg: '④ the answer makes no mill' }); } }); });
+  return out;
+}
 // (2026-11-26 第2期 担当A) nine men's morris b_place・b_mill・b_take・b_block — tools/lesson-verify-mmbasic.js
 function morrisBasic(opt) { return require('./lesson-verify-mmbasic.js').verify(opt); }
 // (2026-11-26 第2期 担当A) chess b_check・b_escape・b_mate — tools/lesson-verify-chbasic.js
 function chessBasic(opt) { return require('./lesson-verify-chbasic.js').verify(opt); }
-const GAMES = { pz88, dupkey89, chessDrill, chessBasic, morrisBasic, morris72, near53, goOpen, open67, plural58, backgammon, gomokuOpen, bgOpen, chessOpen, xiangqiOpen, reversiOpen, ur, senet, patolli, foxgeese, konane, ugolki, fanorona, agon, latrunculi, latrunculiLs, stray, hex, connect4, mancala, gomoku, dots, amazons, reversi, checkers, tafl, xiangqi, shogi, shogiOpen, taflOpen, checkersOpen, openLines, janggi, hexOpen };
+const GAMES = { pz88, dupkey89, chessDrill, chessBasic, morrisBasic, morris72, morrisTwelve, near53, goOpen, open67, plural58, backgammon, gomokuOpen, bgOpen, chessOpen, xiangqiOpen, reversiOpen, ur, senet, patolli, foxgeese, konane, ugolki, fanorona, agon, latrunculi, latrunculiLs, stray, hex, connect4, mancala, gomoku, dots, amazons, reversi, checkers, tafl, xiangqi, shogi, shogiOpen, taflOpen, checkersOpen, openLines, janggi, hexOpen };
 module.exports = GAMES; Object.defineProperty(GAMES, '_gm', { value: { gmForbid, gmTrap } }); GAMES.mancalaWords = mancalaWords; Object.assign(GAMES, { chessOpenCtx, chessOpenProblem, chessOpenSet, chessOpenD }); Object.defineProperty(GAMES, '_hex', { value: { deep1: hxDeep1, ctx: hxCtx, near: hxNear, problem: hxProblem, d: hxD, pts: hxPts, kind: (sp, m) => { const X = hxX(); return X.HXA.kind(X.HXA.facts(sp, m)); } } }); Object.defineProperty(GAMES, '_mc', { value: { topic: mcTopic } }); Object.defineProperty(GAMES, '_ck', { value: { ckExact, ckPool, ckDist } });   // (_ck: for checkers/tools/eg_lessons.js)   // (not a game of the CLI: the words pass alone, for tests)
 Object.defineProperty(GAMES, '_xqStray', { value: xqStray42 });   // (the xiangqi 追42 check alone, with a broken pzwhy for tests)
 if (require.main === module) {

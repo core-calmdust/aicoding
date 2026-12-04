@@ -212,7 +212,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
    (keep it = the DATA keys at the end of lessons3d.js — lessons3d.js warns in the console when they differ), list / next / data wait for the
    file; AtlasLessons.load() → Promise of the real AtlasLessons. A game whose own adapter has lessons (Atlas3D[id].lessons) counts too. */
 (function () {
-  var SRC = 'lessons3d.js?v=450', p = null;
+  var SRC = 'lessons3d.js?v=451', p = null;
   var IDS = ['diamond', 'foxgeese', 'konane', 'ugolki', 'fanorona', 'agon', 'latrunculi', 'dots', 'morris', 'mancala', 'tafl', 'shogi', 'chess', 'reversi', 'gomoku', 'go', 'checkers', 'xiangqi', 'janggi', 'backgammon', 'hex', 'amazons', 'connect4'];
   function load() { return p || (p = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = SRC;
     s.onload = function () { var L = window.AtlasLessons; if (L && !L.lite) res(L); else { p = null; rej(new Error('lessons3d.js')); } };
@@ -238,7 +238,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
 .rsg-ov.draw .rsg-flag{color:#b8862a!important}</style>
 <script src="../shared/resign.js?v=3"></script><script src="../shared/drawoffer.js?v=1"></script>
 <script src="../shared/tick.js?v=2"></script>
-<script src="gamelist.js?v=72"></script>
+<script src="gamelist.js?v=73"></script>
 <script>/* 博物館 (2026-12-01): museum.css / museum.js and the map (worldmap.css / .js), about 250 KB the home doesn't use — load in idle time
    after the page, or at once when the museum (or the stamp book's map) is wanted first: AtlasMuseumLoad() → Promise, AtlasMuseumLoad.ready
    once they have run ('atlas-museum'). A page opened straight on the museum (#museum, #map, #tree, #gallery …) loads them up front. */
@@ -269,7 +269,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   mo = new MutationObserver(sync); mo.observe(document.body, { childList: true }); sync(); window.__pgState = sync; })();
 </script>
 <script src="museum/mu-games.js?v=3"></script>
-<script src="app.js?v=577"></script>
+<script src="app.js?v=578"></script>
 <script src="../shared/praline-badge.js?v=9" data-portal defer></script>
 <script>/* (2026-12-02 user: after the phone reloaded the tab — low memory — the home came up broken, 「56 GAMES」 from a day before)
    a page come back old (the browser's own copy of an earlier day) asks the server once for the page and, when its files' ?v differ

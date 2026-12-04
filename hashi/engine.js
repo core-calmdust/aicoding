@@ -103,10 +103,12 @@ function broken(P, D) {
   return false;
 }
 // a group joined by sure bridges whose islands all have their numbers, while other islands exist
-function closedGroup(P, lo) {
-  const C = comps(P, lo); if (C.n <= 1) return false;
-  const full = new Uint8Array(C.n).fill(1);
-  for (let k = 0; k < P.N; k++) { if (P.need[k] < 0) { full[C.comp[k]] = 0; continue; } let a = 0; for (const e of P.inc[k]) a += lo[e]; if (a !== P.need[k]) full[C.comp[k]] = 0; }
+// (with at) the size of the closed group that holds island 'at' (0 when that group is not closed)
+function closedGroup(P, lo, at) {
+  const C = comps(P, lo); if (C.n <= 1) return at == null ? false : 0;
+  const full = new Uint8Array(C.n).fill(1), size = new Int16Array(C.n);
+  for (let k = 0; k < P.N; k++) { size[C.comp[k]]++; if (P.need[k] < 0) { full[C.comp[k]] = 0; continue; } let a = 0; for (const e of P.inc[k]) a += lo[e]; if (a !== P.need[k]) full[C.comp[k]] = 0; }
+  if (at != null) return full[C.comp[at]] ? size[C.comp[at]] : 0;
   for (let c = 0; c < C.n; c++) if (full[c]) return true;
   return false;
 }
@@ -137,17 +139,20 @@ function passBounds(P, D, level) {
   return out;
 }
 // isolation: would this bridge (at its most) finish a group that is closed off? then not that many
-function passIsolate(P, D) {
+/* isolation: would this bridge (at its most) finish a group that is closed off? then not that many.
+   small (level 3, ひとりぼっち禁止): the group it would close has at most 3 islands — the 1–1, 2=2 and little triangles a person
+   sees at a glance; any bigger closed group is the network's reasoning (level 4, ひとつなぎ, with the single way out) */
+function passIsolate(P, D, big) {
   const { lo, hi } = D, out = [];
   for (let e = 0; e < P.E; e++) {
     if (hi[e] <= lo[e]) continue;
     // a loop in a no-loop puzzle
-    if (P.nl && lo[e] === 0) { const C = comps(P, lo); if (C.comp[P.edges[e].a] === C.comp[P.edges[e].b]) { hi[e] = 0; out.push({ e, lo: 0, hi: 0, t: 3, k: -1, loop: 1 }); continue; } }
+    if (!big && P.nl && lo[e] === 0) { const C = comps(P, lo); if (C.comp[P.edges[e].a] === C.comp[P.edges[e].b]) { hi[e] = 0; out.push({ e, lo: 0, hi: 0, t: 3, k: -1, loop: 1 }); continue; } }
     while (hi[e] > lo[e]) {
       const keep = lo[e]; lo[e] = hi[e];
-      const bad = closedGroup(P, lo); lo[e] = keep;
-      if (!bad) break;
-      hi[e]--; out.push({ e, lo: lo[e], hi: hi[e], t: 3, k: P.edges[e].a });
+      const sz = closedGroup(P, lo, P.edges[e].a); lo[e] = keep;
+      if (!sz || (!big && sz > 3)) break;
+      hi[e]--; out.push({ e, lo: lo[e], hi: hi[e], t: big && sz > 3 ? 4 : 3, k: P.edges[e].a });
     }
   }
   return out;
@@ -173,6 +178,7 @@ function propagate(P, D, maxT, log) {
     let ch = passBounds(P, D, Math.min(2, maxT));
     if (!ch.length && maxT >= 3) ch = passIsolate(P, D);
     if (!ch.length && maxT >= 4) ch = passLink(P, D);
+    if (!ch.length && maxT >= 4) ch = passIsolate(P, D, true);
     if (log) for (const c of ch) log.push(c);
     if (broken(P, D)) return false;
     if (!ch.length) return true;
@@ -209,6 +215,7 @@ function solveLogic(P, opt) {
     if (!ch.length && maxT >= 2) ch = passBounds(P, D, 2);
     if (!ch.length && maxT >= 3) ch = passIsolate(P, D);
     if (!ch.length && maxT >= 4) ch = passLink(P, D);
+    if (!ch.length && maxT >= 4) ch = passIsolate(P, D, true);
     if (!ch.length && maxT >= 5) ch = passTrial(P, D);
     if (!ch.length) break;
     const t = Math.max(...ch.map(c => c.t)); top = Math.max(top, t);
@@ -259,6 +266,7 @@ function hint(P, st, sol) {
     if (!ch.length) ch = passBounds(P, D, 2);
     if (!ch.length) ch = passIsolate(P, D);
     if (!ch.length) ch = passLink(P, D);
+    if (!ch.length) ch = passIsolate(P, D, true);
     if (!ch.length) ch = passTrial(P, D);
     if (!ch.length) break;
     const add = ch.filter(c => c.lo > st.br[c.e]).sort((a, b) => a.t - b.t)[0];
@@ -303,45 +311,81 @@ function metrics(P, L) {
    see each other (loops: the puzzle gets choices). Numbers = bridges. Keep it only if it has exactly one solution and a person can
    solve it with the levels asked for (and needs the top one). */
 const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1];
+/* shapes a board can take (cfg.mask): the islands stay inside it — a ring with an open middle, a diamond, a cross, an hourglass,
+   an L, two lobes; with cfg.sym the islands (and their numbers) are mirrored left↔right ('m') or turned a half round ('r') */
+const MASKS = {
+  ring: (x, y, W, H) => { const cx = (W - 1) / 2, cy = (H - 1) / 2; return Math.abs(x - cx) > W * .2 || Math.abs(y - cy) > H * .2; },
+  diamond: (x, y, W, H) => Math.abs(x - (W - 1) / 2) / ((W + 1) / 2) + Math.abs(y - (H - 1) / 2) / ((H + 1) / 2) <= 1.02,
+  cross: (x, y, W, H) => Math.abs(x - (W - 1) / 2) <= W * .22 || Math.abs(y - (H - 1) / 2) <= H * .22,
+  hourglass: (x, y, W, H) => { const t = Math.abs(y - (H - 1) / 2) / ((H - 1) / 2); return Math.abs(x - (W - 1) / 2) <= (W - 1) / 2 * (.3 + .7 * t) + .5; },
+  ell: (x, y, W, H) => x < W * .45 || y > H * .55,
+  lobes: (x, y, W, H) => { const r = Math.min(W, H) * .52; return Math.hypot(x - W * .28, y - H * .3) < r || Math.hypot(x - W * .72, y - H * .7) < r; },
+};
 function build(R, cfg) {
-  const W = cfg.w, H = cfg.h, cell = new Int8Array(W * H), isl = [], deg = [], br = new Map();   // cell: 0 empty, 1 island, 2 bridge
+  const W = cfg.w, H = cfg.h, cell = new Int8Array(W * H), isl = [], deg = [], br = new Map(), at = new Int16Array(W * H).fill(-1);   // cell: 0 empty, 1 island, 2 bridge
   const key = (a, b) => a < b ? a * 1000 + b : b * 1000 + a;
+  const M = cfg.mask ? MASKS[cfg.mask] : null, sym = cfg.sym || '';
+  const inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H && (!M || M(x, y, W, H));
   const free = (x, y) => x >= 0 && y >= 0 && x < W && y < H && cell[y * W + x] === 0;
-  const lonely = (x, y) => { for (let d = 0; d < 4; d++) { const u = x + DX[d], v = y + DY[d]; if (u >= 0 && v >= 0 && u < W && v < H && cell[v * W + u] === 1) return false; } return true; };
-  const add = (x, y) => { cell[y * W + x] = 1; isl.push([x, y]); deg.push(0); return isl.length - 1; };
+  const lonely = (x, y, skip) => { for (let d = 0; d < 4; d++) { const u = x + DX[d], v = y + DY[d]; if (u >= 0 && v >= 0 && u < W && v < H && cell[v * W + u] === 1 && at[v * W + u] !== skip) return false; } return true; };
+  const add = (x, y) => { cell[y * W + x] = 1; at[y * W + x] = isl.length; isl.push([x, y]); deg.push(0); return isl.length - 1; };
+  const mir = (x, y) => sym === 'm' ? [W - 1 - x, y] : sym === 'r' ? [W - 1 - x, H - 1 - y] : [x, y];
+  const mdir = d => sym === 'm' ? [2, 1, 0, 3][d] : sym === 'r' ? (d + 2) % 4 : d;
   const target = cfg.n[0] + R.int(cfg.n[1] - cfg.n[0] + 1), mb = cfg.mb || 2, maxDeg = mb * 4;
   const p2 = cfg.p2 != null ? cfg.p2 : .4;
   const cnt = () => { const r = R(); return mb === 3 ? (r < p2 * .45 ? 3 : r < p2 ? 2 : 1) : (r < p2 ? 2 : 1); };
-  add(R.int(W), R.int(H));
+  // the first island (and its mirror)
+  for (let t = 0; t < 200 && !isl.length; t++) { const x = R.int(W), y = R.int(H); if (!inside(x, y)) continue; const [mx, my] = mir(x, y); if (!inside(mx, my)) continue;
+    add(x, y); if (sym && (mx !== x || my !== y)) { if (Math.abs(mx - x) + Math.abs(my - y) < 2) { isl.length = 0; deg.length = 0; cell.fill(0); at.fill(-1); continue; } add(mx, my); } }
+  if (!isl.length) return null;
+  // a bridge from island a in direction d, length L: the cells it crosses and its far end, if free
+  const path = (a, d, L) => { const [x0, y0] = isl[a], cs = []; for (let s = 1; s < L; s++) { const x = x0 + DX[d] * s, y = y0 + DY[d] * s; if (!free(x, y)) return null; cs.push([x, y]); }
+    const x = x0 + DX[d] * L, y = y0 + DY[d] * L; if (!free(x, y) || !inside(x, y) || !lonely(x, y)) return null; return { cs, x, y }; };
+  const pickA = () => { if (!cfg.hub) return R.int(isl.length); let tot = 0; const w = deg.map(v => (v + 1) * (v + 1)); w.forEach(v => { tot += v; }); let r = R() * tot; for (let i = 0; i < w.length; i++) { r -= w[i]; if (r <= 0) return i; } return isl.length - 1; };
   let fails = 0;
   while (isl.length < target && fails < 4000) {
-    const a = R.int(isl.length), d = R.int(4), [x0, y0] = isl[a];
+    const a = pickA(), d = R.int(4);
     const maxL = Math.min(cfg.maxLen || 6, d % 2 ? H : W), L = 2 + R.int(Math.max(1, maxL - 1));
-    let ok = true;
-    for (let s = 1; s < L; s++) if (!free(x0 + DX[d] * s, y0 + DY[d] * s)) { ok = false; break; }
-    const x = x0 + DX[d] * L, y = y0 + DY[d] * L;
-    if (!ok || !free(x, y) || !lonely(x, y)) { fails++; continue; }
-    // the cells between must not run beside an island in a way that hides it: fine either way; mark the bridge
+    const p1 = path(a, d, L); if (!p1) { fails++; continue; }
     const c = Math.min(cnt(), maxDeg - deg[a]); if (c <= 0) { fails++; continue; }
-    for (let s = 1; s < L; s++) cell[(y0 + DY[d] * s) * W + x0 + DX[d] * s] = 2;
-    const b = add(x, y); br.set(key(a, b), [a, b, c]); deg[a] += c; deg[b] += c;
+    if (sym) {
+      const [mx, my] = mir(isl[a][0], isl[a][1]), a2 = at[my * W + mx]; if (a2 < 0) { fails++; continue; }
+      const [tx, ty] = mir(p1.x, p1.y);
+      if (tx === p1.x && ty === p1.y) { fails++; continue; }   // the new island on the axis: its mirror is itself (skip, keeps it simple)
+      // the two new paths must not touch each other
+      const own = new Set(p1.cs.map(q => q[0] + ',' + q[1]).concat([p1.x + ',' + p1.y]));
+      p1.cs.forEach(([x, y]) => { cell[y * W + x] = 2; }); const b = add(p1.x, p1.y);
+      const p2b = a2 === a ? null : path(a2, mdir(d), L);
+      if (!p2b || own.has(p2b.x + ',' + p2b.y) || p2b.cs.some(q => own.has(q[0] + ',' + q[1])) || Math.abs(p2b.x - p1.x) + Math.abs(p2b.y - p1.y) < 2 || maxDeg - deg[a2] < c) {
+        // undo the first half
+        p1.cs.forEach(([x, y]) => { cell[y * W + x] = 0; }); cell[p1.y * W + p1.x] = 0; at[p1.y * W + p1.x] = -1; isl.pop(); deg.pop(); fails++; continue; }
+      p2b.cs.forEach(([x, y]) => { cell[y * W + x] = 2; }); const b2 = add(p2b.x, p2b.y);
+      br.set(key(a, b), [a, b, c]); deg[a] += c; deg[b] += c; br.set(key(a2, b2), [a2, b2, c]); deg[a2] += c; deg[b2] += c;
+      continue;
+    }
+    p1.cs.forEach(([x, y]) => { cell[y * W + x] = 2; });
+    const b = add(p1.x, p1.y); br.set(key(a, b), [a, b, c]); deg[a] += c; deg[b] += c;
   }
   if (isl.length < cfg.n[0]) return null;
-  // extra bridges between islands that see each other over empty cells
+  // extra bridges between islands that see each other over empty cells (mirrored too on a symmetric board)
   const pe = cfg.extra != null ? cfg.extra : .35;
+  const extraAt = (a, d) => { const [x0, y0] = isl[a]; let s = 1; while (free(x0 + DX[d] * s, y0 + DY[d] * s)) s++;
+    const x = x0 + DX[d] * s, y = y0 + DY[d] * s; if (s < 2 || x < 0 || y < 0 || x >= W || y >= H || cell[y * W + x] !== 1) return null; return { b: at[y * W + x], s }; };
+  const mark = (a, d, s) => { const [x0, y0] = isl[a]; for (let k = 1; k < s; k++) cell[(y0 + DY[d] * k) * W + x0 + DX[d] * k] = 2; };
   for (let a = 0; a < isl.length; a++) for (let d = 0; d < 2; d++) {
-    const [x0, y0] = isl[a]; let s = 1;
-    while (free(x0 + DX[d] * s, y0 + DY[d] * s)) s++;
-    const x = x0 + DX[d] * s, y = y0 + DY[d] * s; if (s < 2 || x >= W || y >= H || cell[y * W + x] !== 1) continue;
-    const b = isl.findIndex(p => p[0] === x && p[1] === y); if (br.has(key(a, b)) || R() >= pe) continue;
-    const c = Math.min(cnt(), maxDeg - deg[a], maxDeg - deg[b]); if (c <= 0) continue;
-    for (let k = 1; k < s; k++) cell[(y0 + DY[d] * k) * W + x0 + DX[d] * k] = 2;
-    br.set(key(a, b), [a, b, c]); deg[a] += c; deg[b] += c;
+    const q = extraAt(a, d); if (!q || br.has(key(a, q.b)) || R() >= pe) continue;
+    const c = Math.min(cnt(), maxDeg - deg[a], maxDeg - deg[q.b]); if (c <= 0) continue;
+    if (sym) { const [mx, my] = mir(isl[a][0], isl[a][1]), [nx, ny] = mir(isl[q.b][0], isl[q.b][1]), a2 = at[my * W + mx], b2 = at[ny * W + nx];
+      if (key(a2, b2) !== key(a, q.b)) { const md = mdir(d) % 2 === 0 ? (isl[b2][0] > isl[a2][0] ? 0 : 2) : (isl[b2][1] > isl[a2][1] ? 1 : 3), q2 = extraAt(a2, md);
+        if (!q2 || q2.b !== b2 || br.has(key(a2, b2)) || maxDeg - deg[a2] < c || maxDeg - deg[b2] < c) continue;
+        mark(a, d, q.s); br.set(key(a, q.b), [a, q.b, c]); deg[a] += c; deg[q.b] += c; mark(a2, md, q2.s); br.set(key(a2, b2), [a2, b2, c]); deg[a2] += c; deg[b2] += c; continue; } }
+    mark(a, d, q.s); br.set(key(a, q.b), [a, q.b, c]); deg[a] += c; deg[q.b] += c;
   }
   if (deg.some(v => v > maxDeg)) return null;
-  // crop to the islands' box
-  const xs = isl.map(p => p[0]), ys = isl.map(p => p[1]), mx = Math.min(...xs), my = Math.min(...ys);
-  const w = Math.max(...xs) - mx + 1, h = Math.max(...ys) - my + 1;
+  // crop to the islands' box (a symmetric board keeps its symmetry: crop the same on both sides)
+  const xs = isl.map(p => p[0]), ys = isl.map(p => p[1]);
+  let mx = Math.min(...xs), my = Math.min(...ys), Mx = Math.max(...xs), My = Math.max(...ys);
+  const w = Mx - mx + 1, h = My - my + 1;
   if (w < (cfg.minW || cfg.w - 1) || h < (cfg.minH || cfg.h - 1)) return null;
   const J = { w, h, i: isl.map((p, k) => [p[0] - mx, p[1] - my, deg[k]]) };
   if (mb !== 2) J.mb = mb;
@@ -386,18 +430,23 @@ function generate(seed, cfg, tries) {
 
 // ------------------------------------------------------------------ daily (built on the device: same seed → same puzzle)
 // GEN_V names this generator; changing the generator changes future dailies only (the date is part of the seed).
-const GEN_V = 1;
+const GEN_V = 2;   // 2 (2026-12-04): the split of ひとりぼっち禁止 (small groups) and ひとつなぎ (big ones), the retries
 const DAILY = {
   e: { w: 7, h: 7, n: [12, 15], maxT: 3, p2: .38, extra: .3, maxLen: 5 },
   m: { w: 8, h: 10, n: [19, 23], maxT: 4, needT: 3, p2: .4, extra: .4, maxLen: 6 },
   h: { w: 9, h: 11, n: [24, 29], maxT: 5, needT: 4, p2: .42, extra: .45, maxLen: 6 },
 };
+// (2026-12-04 review: a hard one could not be built on 4–5 days a year) if a seed finds nothing, the next seed of the same day
+// (…:<tier>:1, :2 …) tries again; every device follows the same order, so the puzzle stays the same everywhere
 function daily(date, tier) {
-  const seed = hash('hashi:' + GEN_V + ':' + date + ':' + tier);
-  return generate(seed, DAILY[tier], 400);
+  for (let r = 0; r < 12; r++) {
+    const seed = hash('hashi:' + GEN_V + ':' + date + ':' + tier + (r ? ':' + r : ''));
+    const J = generate(seed, DAILY[tier], 400); if (J) return J;
+  }
+  return generate(hash('hashi:' + GEN_V + ':' + date + ':' + tier + ':easy'), Object.assign({}, DAILY[tier], { needT: 0 }), 2000);
 }
 
-const api = { rng, hash, parse, pack, newState, clone, other, blocker, sumAt, canSet, set, nextCount, undo, comps, hasLoop, done, islandState,
+const api = { MASKS, rng, hash, parse, pack, newState, clone, other, blocker, sumAt, canSet, set, nextCount, undo, comps, hasLoop, done, islandState,
   TNAME, initDom, broken, propagate, solveLogic, countSolutions, solve, fullCheck, hint, metrics, build, generate, hideSome, daily, DAILY, GEN_V };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.HashiEngine = api;

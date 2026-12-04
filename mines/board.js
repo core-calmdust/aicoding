@@ -1,5 +1,7 @@
-/* キノコスイーパー — the board (canvas). A forest floor at night: mossy tiles over dark soil; under some sleep the bomb mushrooms.
-   Drawing: every material is painted once into small sprites (noise, bevel, tufts of moss, glowing numbers, the flag, the mushroom)
+/* キノコスイーパー — the board (canvas). A forest floor in daylight, like a picture book: mossy cushions over warm earth inside a
+   wooden frame; under some sleep the bomb mushrooms. Nothing glows: numbers are inked in natural colours, the effects are leaves,
+   crumbs of earth, puffs of spores and a wash of sunlight (normal blending, never additive light).
+   Drawing: every material is painted once into small sprites (noise, bevel, tufts of moss, inked numbers, the flag, the mushroom)
    for the cell size and skin; a still buffer holds the board as it stands (redrawn only when something changes); the visible canvas
    copies the buffer and adds the moving things (tiles lifting off in the cascade, spores, the flag dropping in, the burst, the clear
    wave) only while they move — at rest nothing is drawn. Steady pulses (the start sprout, a hint's rings) are DOM elements animated
@@ -14,9 +16,10 @@
 const E = window.MinesEngine;
 // ---------------------------------------------------------------- palettes (a skin = a material set; skins.js adds the rest)
 const PAL = {
-  moss: { bg: '#0d1a17', rim: ['#24382f', '#14231e'], tile: ['#6f9a63', '#4c7a4c', '#2f5a3b'], speck: ['#9cc48a', '#22402c'], tuft: '#a9d08e', soil: ['#2a211b', '#1d1712'], grain: ['#4a3a2e', '#120d0a'], glow: '#9fe0b4', cap: ['#d36f8e', '#8c3557'], spot: '#f6e6cf', cloth: ['#f2c879', '#c98a3a'], wave: '#c8f5d8' },
+  moss: { bg: '#dfe3cc', rim: ['#b88a58', '#8a6238'], grainW: '#6e4b2a', tile: ['#a9c98a', '#85ad66', '#5f8a48'], speck: ['#cfe3a8', '#4f7a3c'], tuft: '#d3e8b0', soil: ['#dcc59b', '#cdb083'], grain: ['#a8855a', '#f2e4c6'], glow: '#c08a3e', cap: ['#c96b82', '#8e3f57'], spot: '#fbf1de', cloth: ['#f0c46e', '#c98a3a'], wave: '#fff4d6' },
 };
-const NUMC = ['', '#8fd8c8', '#b9da8a', '#f2a98e', '#b8a4ee', '#f0c77a', '#86cde6', '#ee9fc0', '#e9e4d6'];
+// numbers: inks of the forest — moss, lake, rust, violet, ochre, teal, berry, bark (muted, never primary), read on the light earth
+const NUMC = ['', '#2f6f4c', '#2f6584', '#a8472f', '#6a4c8a', '#93651f', '#2d7672', '#8a3b55', '#4a3f33'];
 const FONT = '"Jost","Zen Maru Gothic",system-ui,sans-serif';
 function rgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
 const mix = (a, b, k) => { const A = rgb(a), B = rgb(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * k)).join(',')})`; };
@@ -46,26 +49,26 @@ function sprites(cs, pal) {
     const nS = Math.round(cs * cs / 26);
     for (let k = 0; k < nS; k++) { const x = r() * cs, y = r() * cs, s = (.5 + r() * 1.3) * cs / 40; g.fillStyle = rgba(r() < .55 ? pal.speck[0] : pal.speck[1], .12 + r() * .22); g.beginPath(); g.arc(x, y, s, 0, 6.283); g.fill(); }
     // clumps: a few larger soft blobs of lighter moss
-    for (let k = 0; k < (sty === 'moss' || sty === 'glow' ? 5 : 2); k++) { const x = m + r() * (cs - 2 * m), y = m + r() * (cs * .6), s = cs * (.08 + r() * .1); const rg = g.createRadialGradient(x, y, 0, x, y, s); rg.addColorStop(0, rgba(pal.speck[0], .22)); rg.addColorStop(1, rgba(pal.speck[0], 0)); g.fillStyle = rg; g.fillRect(x - s, y - s, 2 * s, 2 * s); }
+    for (let k = 0; k < (sty === 'moss' || sty === 'fern' ? 5 : 2); k++) { const x = m + r() * (cs - 2 * m), y = m + r() * (cs * .6), s = cs * (.08 + r() * .1); const rg = g.createRadialGradient(x, y, 0, x, y, s); rg.addColorStop(0, rgba(pal.speck[0], .22)); rg.addColorStop(1, rgba(pal.speck[0], 0)); g.fillStyle = rg; g.fillRect(x - s, y - s, 2 * s, 2 * s); }
     decorate(g, sty, pal, cs, m, R, r, v);
     // the light from above (the top bevel) and the shade underneath
     const hl = g.createLinearGradient(0, m, 0, m + cs * .42); hl.addColorStop(0, 'rgba(255,255,240,.30)'); hl.addColorStop(1, 'rgba(255,255,240,0)'); g.fillStyle = hl; g.fillRect(0, 0, cs, cs);
-    const sh = g.createLinearGradient(0, cs * .62, 0, cs - m); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,10,5,.38)'); g.fillStyle = sh; g.fillRect(0, 0, cs, cs);
+    const sh = g.createLinearGradient(0, cs * .62, 0, cs - m); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(30,40,10,.3)'); g.fillStyle = sh; g.fillRect(0, 0, cs, cs);
     const sl = g.createLinearGradient(m, 0, cs - m, 0); sl.addColorStop(0, 'rgba(255,255,240,.08)'); sl.addColorStop(.25, 'rgba(255,255,240,0)'); sl.addColorStop(.8, 'rgba(0,0,0,0)'); sl.addColorStop(1, 'rgba(0,0,0,.16)'); g.fillStyle = sl; g.fillRect(0, 0, cs, cs);
     g.restore();
     // tufts of moss along the top edge (little arcs that stick out of the cushion)
     g.strokeStyle = rgba(pal.tuft, .55); g.lineCap = 'round'; g.lineWidth = Math.max(1, cs / 46);
-    for (let k = 0; k < (sty === 'moss' || sty === 'glow' ? 4 + v : 0); k++) { const x = m + R * .6 + r() * (cs - 2 * m - R * 1.2), y = m + 1 + r() * cs * .08, hgt = cs * (.035 + r() * .05), lean = (r() - .5) * cs * .05; g.beginPath(); g.moveTo(x, y + hgt * .6); g.quadraticCurveTo(x + lean * .4, y, x + lean, y - hgt * .4); g.stroke(); }
+    for (let k = 0; k < (sty === 'moss' || sty === 'fern' ? 4 + v : 0); k++) { const x = m + R * .6 + r() * (cs - 2 * m - R * 1.2), y = m + 1 + r() * cs * .08, hgt = cs * (.035 + r() * .05), lean = (r() - .5) * cs * .05; g.beginPath(); g.moveTo(x, y + hgt * .6); g.quadraticCurveTo(x + lean * .4, y, x + lean, y - hgt * .4); g.stroke(); }
     // the rim: a fine darker edge and a thin bright lip on top
-    rr(g, m + .5, m + .5, cs - 2 * m - 1, cs - 2 * m - 1, R); g.strokeStyle = 'rgba(8,20,12,.45)'; g.lineWidth = Math.max(1, cs / 60); g.stroke();
+    rr(g, m + .5, m + .5, cs - 2 * m - 1, cs - 2 * m - 1, R); g.strokeStyle = 'rgba(40,46,16,.42)'; g.lineWidth = Math.max(1, cs / 60); g.stroke();
     g.save(); rr(g, m + 1.5, m + 1.5, cs - 2 * m - 3, cs - 2 * m - 3, R * .9); g.clip(); g.strokeStyle = 'rgba(255,255,235,.18)'; g.lineWidth = Math.max(1, cs / 50); g.beginPath(); g.moveTo(m + R, m + 1.5); g.lineTo(cs - m - R, m + 1.5); g.stroke(); g.restore();
     S.tiles.push(c);
   }
   // the tile's shadow on the soil (one soft sprite, a little larger than the cell)
   { const pad = Math.round(cs * .22), c = canvasOf(cs + pad * 2, cs + pad * 2), g = c.getContext('2d');
-    g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = cs * .14; g.shadowOffsetY = cs * .06; g.fillStyle = 'rgba(0,0,0,.5)';
+    g.shadowColor = 'rgba(60,40,15,.42)'; g.shadowBlur = cs * .12; g.shadowOffsetY = cs * .06; g.fillStyle = 'rgba(60,40,15,.36)';
     rr(g, pad + m + 1, pad + m + 2, cs - 2 * m - 2, cs - 2 * m - 2, R); g.fill(); S.shadow = c; S.pad = pad; }
-  // the soil of an opened cell: dark earth with grain and a little scattered litter
+  // the soil of an opened cell: warm light earth with grain and a little scattered litter
   for (let v = 0; v < 4; v++) {
     const c = canvasOf(cs, cs), g = c.getContext('2d'), r = prng(901 + v * 77 + cs);
     const gr = g.createLinearGradient(0, 0, cs, cs); gr.addColorStop(0, pal.soil[0]); gr.addColorStop(1, pal.soil[1]); g.fillStyle = gr; g.fillRect(0, 0, cs, cs);
@@ -77,31 +80,49 @@ function sprites(cs, pal) {
     if (v === 2) { const x = cs * .2, y = cs * .78, rp = cs * .055; g.fillStyle = rgba(pal.grain[0], .9); g.beginPath(); g.ellipse(x, y, rp * 1.3, rp, 0, 0, 6.283); g.fill(); g.fillStyle = 'rgba(255,245,230,.22)'; g.beginPath(); g.ellipse(x - rp * .4, y - rp * .35, rp * .5, rp * .3, 0, 0, 6.283); g.fill(); }
     if (v === 3) { const x = cs * .8, y = cs * .8, rl = cs * .045; g.fillStyle = rgba(pal.tuft, .32); [0, 2.1, 4.2].forEach(a => { g.beginPath(); g.ellipse(x + Math.cos(a) * rl, y + Math.sin(a) * rl, rl, rl * .75, a, 0, 6.283); g.fill(); }); }
     // the faint grid of the cells: a soft groove at the right and bottom
-    g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(cs - Math.max(1, cs / 40), 0, Math.max(1, cs / 40), cs); g.fillRect(0, cs - Math.max(1, cs / 40), cs, Math.max(1, cs / 40));
-    g.fillStyle = 'rgba(255,240,220,.04)'; g.fillRect(0, 0, cs, Math.max(1, cs / 40)); g.fillRect(0, 0, Math.max(1, cs / 40), cs);
+    g.fillStyle = rgba(pal.grain[0], .38); g.fillRect(cs - Math.max(1, cs / 40), 0, Math.max(1, cs / 40), cs); g.fillRect(0, cs - Math.max(1, cs / 40), cs, Math.max(1, cs / 40));
+    g.fillStyle = 'rgba(255,250,235,.35)'; g.fillRect(0, 0, cs, Math.max(1, cs / 40)); g.fillRect(0, 0, Math.max(1, cs / 40), cs);
     S.soils.push(c);
   }
-  // the numbers: a soft glow behind, then the figure (a pale core so it reads on every skin)
+  // the numbers: inked into the earth — a pale lip below (pressed in), the figure in its ink, a faint darker edge; no glow
   for (let n = 1; n <= 8; n++) {
     const c = canvasOf(cs, cs), g = c.getContext('2d'), col = pal.nums ? pal.nums[n] : NUMC[n];
     g.font = `700 ${Math.round(cs * .6)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
     const y = cs * .53;
-    g.shadowColor = rgba(col, .85); g.shadowBlur = cs * .28; g.fillStyle = rgba(col, .75); g.fillText(n, cs / 2, y);
-    g.shadowBlur = cs * .08; g.fillStyle = col; g.fillText(n, cs / 2, y);
-    g.shadowBlur = 0; g.globalCompositeOperation = 'source-atop';
-    const hl = g.createLinearGradient(0, cs * .25, 0, cs * .8); hl.addColorStop(0, 'rgba(255,255,255,.35)'); hl.addColorStop(.5, 'rgba(255,255,255,0)'); g.fillStyle = hl; g.fillRect(0, 0, cs, cs);
+    g.fillStyle = 'rgba(255,248,230,.55)'; g.fillText(n, cs / 2, y + Math.max(1, cs * .025));
+    g.fillStyle = mix(col, '#1c140c', .35); g.fillText(n, cs / 2, y - Math.max(.5, cs * .01));
+    g.fillStyle = col; g.fillText(n, cs / 2, y);
     S.nums[n] = c;
   }
   S.flag = flagSprite(cs, pal); S.mush = mushSprite(cs, pal, false); S.mushHit = mushSprite(cs, pal, true); S.mushCalm = mushSprite(cs, pal, false, true);
-  S.glow = (() => { const s = Math.round(cs * .5), c = canvasOf(s * 2, s * 2), g = c.getContext('2d'), rg = g.createRadialGradient(s, s, 0, s, s, s); rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(.35, 'rgba(255,255,255,.45)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.fillRect(0, 0, 2 * s, 2 * s); return c; })();
-  S.spore = tint(S.glow, pal.wave); S.sporeCap = tint(S.glow, pal.cap[0]); S.sporeTuft = tint(S.glow, pal.tuft);
+  // the particles (normal blending): little leaves in the tile's greens, crumbs of earth, soft puffs of spores, a wash of sun
+  S.glow = (() => { const s = Math.round(cs * .5), c = canvasOf(s * 2, s * 2), g = c.getContext('2d'), rg = g.createRadialGradient(s, s, 0, s, s, s); rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(.45, 'rgba(255,255,255,.55)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.fillRect(0, 0, 2 * s, 2 * s); return c; })();
+  const leaf = col => { const s = Math.round(cs * .5), c = canvasOf(s * 2, s * 2), g = c.getContext('2d'); g.translate(s, s); g.rotate(-.6); const lg = g.createLinearGradient(0, -s * .4, 0, s * .4); lg.addColorStop(0, mix(col, '#ffffff', .25)); lg.addColorStop(1, mix(col, '#000000', .2)); g.fillStyle = lg; g.beginPath(); g.moveTo(-s * .9, 0); g.quadraticCurveTo(0, -s * .62, s * .9, 0); g.quadraticCurveTo(0, s * .62, -s * .9, 0); g.fill(); g.strokeStyle = mix(col, '#203018', .45); g.lineWidth = Math.max(1, s * .07); g.beginPath(); g.moveTo(-s * .95, 0); g.lineTo(s * .8, 0); g.stroke(); return c; };
+  S.spore = tint(S.glow, pal.wave); S.sporeCap = tint(S.glow, mix(pal.cap[0], '#fbf1de', .55)); S.sporeTuft = leaf(pal.tile[1]); S.leaf2 = leaf(pal.tuft); S.crumb = tint(S.glow, pal.grain[0]);
   SPR.set(key, S);
   return S;
 }
 // the material's own marks on a tile (drawn inside the tile's clip, before the light)
 function decorate(g, sty, pal, cs, m, R, r, v) {
   const u = cs / 100;
-  if (sty === 'pebble') {
+  if (sty === 'moss' || sty === 'fern') {
+    // (独立レビュー「こけの質感」) the cushion is made of tiny moss stars: many little sprigs (a stem and three or four short leaflets),
+    // light ones on top, darker ones lower down, so it reads as a living pile, not a flat speckled tile
+    const nS = sty === 'fern' ? 14 : 34;
+    for (let k = 0; k < nS; k++) {
+      const x = (8 + r() * 84) * u, y = (8 + r() * 84) * u, s0 = (2.2 + r() * 2.6) * u, up = y < 50 * u;
+      g.strokeStyle = rgba(up ? pal.speck[0] : pal.speck[1], up ? .55 : .4); g.lineWidth = Math.max(.7, .75 * u); g.lineCap = 'round';
+      const a0 = r() * 6.283, nl = 3 + (k % 2);
+      g.beginPath(); for (let j = 0; j < nl; j++) { const a = a0 + j * 6.283 / nl; g.moveTo(x, y); g.lineTo(x + Math.cos(a) * s0, y + Math.sin(a) * s0 * .8); } g.stroke();
+    }
+  } else if (sty === 'ice') {
+    // clear ice: a cool glaze, a diagonal sheen and fine frost ferns creeping in from a corner (no snow on it)
+    const sh = g.createLinearGradient(0, 0, cs, cs); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(.42, 'rgba(255,255,255,0)'); sh.addColorStop(.5, 'rgba(255,255,255,.32)'); sh.addColorStop(.58, 'rgba(255,255,255,0)'); g.fillStyle = sh; g.fillRect(0, 0, cs, cs);
+    g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = Math.max(.7, .8 * u); g.lineCap = 'round';
+    const cx = (v % 2 ? 84 : 16) * u, cy = (v > 1 ? 84 : 16) * u, dx = v % 2 ? -1 : 1, dy = v > 1 ? -1 : 1;
+    for (let k = 0; k < 3; k++) { const a = (.2 + k * .55) , L0 = (26 + r() * 16) * u, ex = cx + dx * Math.cos(a) * L0, ey = cy + dy * Math.sin(a) * L0; g.beginPath(); g.moveTo(cx, cy); g.lineTo(ex, ey);
+      for (let j = 1; j < 5; j++) { const f = j / 5, px = cx + (ex - cx) * f, py = cy + (ey - cy) * f, l = (5 - j) * 1.6 * u; g.moveTo(px, py); g.lineTo(px + dx * l * .3 - dy * l * .6, py + dy * l * .3 + dx * l * .6); g.moveTo(px, py); g.lineTo(px - dx * l * .6 + dy * l * .3, py + dy * l * .3 - dx * l * .2); } g.stroke(); }
+  } else if (sty === 'pebble') {
     // a smooth stone: a broad soft highlight and a few fine pores
     const hl = g.createRadialGradient(36 * u, 30 * u, 0, 36 * u, 30 * u, 46 * u); hl.addColorStop(0, 'rgba(255,255,250,.28)'); hl.addColorStop(1, 'rgba(255,255,250,0)'); g.fillStyle = hl; g.fillRect(0, 0, cs, cs);
     for (let k = 0; k < 7; k++) { g.fillStyle = rgba(pal.speck[1], .25); g.beginPath(); g.arc((15 + r() * 70) * u, (20 + r() * 65) * u, (.6 + r()) * u, 0, 6.283); g.fill(); }
@@ -139,9 +160,15 @@ function decorate(g, sty, pal, cs, m, R, r, v) {
     const cx = (40 + r() * 20) * u, cy = (35 + r() * 20) * u, pts = [[m, m], [cs / 2 + (r() - .5) * 20 * u, m], [cs - m, m], [cs - m, cs / 2 + (r() - .5) * 20 * u], [cs - m, cs - m], [cs / 2 + (r() - .5) * 20 * u, cs - m], [m, cs - m], [m, cs / 2 + (r() - .5) * 20 * u]];
     pts.forEach((p, k) => { const q = pts[(k + 1) % pts.length]; g.fillStyle = k % 3 === 0 ? 'rgba(255,255,255,.16)' : k % 3 === 1 ? 'rgba(0,0,20,.14)' : 'rgba(255,255,255,.05)'; g.beginPath(); g.moveTo(cx, cy); g.lineTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.closePath(); g.fill(); });
     g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = Math.max(.8, .8 * u); pts.forEach(p => { g.beginPath(); g.moveTo(cx, cy); g.lineTo(p[0], p[1]); g.stroke(); });
-  } else if (sty === 'glow') {
-    // glowing moss: a few luminous spores held in the cushion
-    for (let k = 0; k < 6; k++) { const x = (14 + r() * 72) * u, y = (14 + r() * 72) * u, s = (5 + r() * 6) * u, rg = g.createRadialGradient(x, y, 0, x, y, s); rg.addColorStop(0, rgba(pal.tuft, .9)); rg.addColorStop(.3, rgba(pal.tuft, .35)); rg.addColorStop(1, rgba(pal.tuft, 0)); g.fillStyle = rg; g.fillRect(x - s, y - s, s * 2, s * 2); }
+  } else if (sty === 'fern' || sty === 'glow') {
+    // a fern frond laid over the moss: a curved rib with little paired leaflets, lighter than the cushion
+    const x0 = (16 + r() * 14) * u, y0 = (80 - r() * 10) * u, a = -.9 - r() * .5, len = (62 + r() * 12) * u, bend = (r() < .5 ? -1 : 1) * .5;
+    g.save(); g.translate(x0, y0); g.rotate(a);
+    g.strokeStyle = mix(pal.tile[2], '#2a3a14', .25); g.lineWidth = Math.max(1, 1.6 * u); g.lineCap = 'round';
+    g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(len * .5, bend * 10 * u, len, bend * 4 * u); g.stroke();
+    for (let k = 1; k < 9; k++) { const f = k / 9, px = len * f, py = bend * 10 * u * 2 * f * (1 - f) + bend * 4 * u * f * f, l = (11 - k) * 1.35 * u;
+      [-1, 1].forEach(sd => { g.fillStyle = sd < 0 ? pal.speck[0] : mix(pal.tuft, pal.tile[1], .35); g.beginPath(); g.ellipse(px + l * .25, py + sd * l * .55, l * .6, l * .26, sd * .9, 0, 6.283); g.fill(); }); }
+    g.restore();
   }
 }
 function tint(src, col) { const c = canvasOf(src.width, src.height), g = c.getContext('2d'); g.drawImage(src, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return c; }
@@ -172,8 +199,7 @@ function mushSprite(cs, pal, hit, calm) {
   // the bomb mushroom: a round plump cap with pale spots, a short stem, a curled sprout like a fuse on top with a spark;
   // calm (after a clear): no spark, a soft glow — the forest is safe again
   const c = canvasOf(cs, cs), g = c.getContext('2d'), u = cs / 100;
-  if (hit) { const bg = g.createRadialGradient(50 * u, 55 * u, 0, 50 * u, 55 * u, 50 * u); bg.addColorStop(0, 'rgba(240,120,110,.55)'); bg.addColorStop(1, 'rgba(240,120,110,0)'); g.fillStyle = bg; g.fillRect(0, 0, cs, cs); }
-  if (calm) { const bg = g.createRadialGradient(50 * u, 55 * u, 0, 50 * u, 55 * u, 48 * u); bg.addColorStop(0, rgba(pal.glow, .35)); bg.addColorStop(1, rgba(pal.glow, 0)); g.fillStyle = bg; g.fillRect(0, 0, cs, cs); }
+  if (calm) { /* after the clear: a little sprig of clover at its foot instead of the fuse */ g.fillStyle = mix(pal.tile[1], '#ffffff', .1); [[24, 80], [30, 77], [27, 84]].forEach(([x, y]) => { g.beginPath(); g.arc(x * u, y * u, 3.6 * u, 0, 6.283); g.fill(); }); }
   // shadow
   g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(50 * u, 82 * u, 22 * u, 5 * u, 0, 0, 6.283); g.fill();
   // stem
@@ -194,9 +220,9 @@ function mushSprite(cs, pal, hit, calm) {
   if (hit) { g.fillStyle = 'rgba(60,25,30,.85)'; g.beginPath(); g.arc(44 * u, 69 * u, 2.4 * u, 0, 6.283); g.arc(56 * u, 69 * u, 2.4 * u, 0, 6.283); g.fill(); g.beginPath(); g.arc(50 * u, 75 * u, 2 * u, 0, 6.283); g.stroke(); }
   else { g.beginPath(); g.arc(44 * u, 68 * u, 2.6 * u, .2, Math.PI - .2); g.stroke(); g.beginPath(); g.arc(56 * u, 68 * u, 2.6 * u, .2, Math.PI - .2); g.stroke(); }
   if (!calm) {
-    // the fuse: a curled sprout with a spark
+    // the fuse: a curled sprout with a little spark (painted, not lit)
     g.strokeStyle = '#8bbf6a'; g.lineWidth = 2.6 * u; g.beginPath(); g.moveTo(50 * u, 21 * u); g.bezierCurveTo(50 * u, 12 * u, 58 * u, 12 * u, 60 * u, 8 * u); g.stroke();
-    const sp = g.createRadialGradient(61 * u, 7 * u, 0, 61 * u, 7 * u, 9 * u); sp.addColorStop(0, 'rgba(255,246,200,1)'); sp.addColorStop(.35, 'rgba(255,200,110,.9)'); sp.addColorStop(1, 'rgba(255,170,80,0)'); g.fillStyle = sp; g.fillRect(50 * u, 0, 22 * u, 18 * u);
+    const sp = g.createRadialGradient(61 * u, 7 * u, 0, 61 * u, 7 * u, 9 * u); sp.addColorStop(0, 'rgba(250,226,160,1)'); sp.addColorStop(.45, 'rgba(232,170,90,.85)'); sp.addColorStop(.7, 'rgba(232,170,90,0)'); g.fillStyle = sp; g.fillRect(50 * u, 0, 22 * u, 18 * u);
   }
   return c;
 }
@@ -223,8 +249,11 @@ function create(canvas, opts) {
   function layout() {
     const r = host.getBoundingClientRect(), W = Math.max(40, r.width), H = Math.max(40, r.height);
     if ((r.width < 60 || r.height < 60) && P) { clearTimeout(layout.t); layout.t = setTimeout(layout, 60); }   // not on screen yet (a screen still opening): measure again
-    const dpr = Math.min(window.devicePixelRatio || 1, opts.mini ? 2 : 2.5);
-    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    // the full device ratio (an iPhone's 3 too: a cap made the board soft there), and the canvas on whole device pixels: its size is
+    // a whole number of device px, its CSS size exactly that / dpr, and a sub-pixel offset of the host is taken back by a translate
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); canvas.style.width = canvas.width / dpr + 'px'; canvas.style.height = canvas.height / dpr + 'px';
+    { const fx = (r.left * dpr) % 1, fy = (r.top * dpr) % 1, sx = fx > .001 && fx < .999 ? -fx / dpr : 0, sy = fy > .001 && fy < .999 ? -fy / dpr : 0; canvas.style.transform = sx || sy ? `translate(${sx}px,${sy}px)` : ''; }
     buf.width = canvas.width; buf.height = canvas.height;
     if (!P) { L = null; return; }
     const top = opts.topGap ? opts.topGap() : 0;
@@ -247,11 +276,19 @@ function create(canvas, opts) {
     const g = bctx, d = L.dpr, cs = S.cs;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, buf.width, buf.height);
     const bx = Math.round(L.x0 * d), by = Math.round(L.y0 * d), bw = L.cols * cs, bh = L.rows * cs, pad = Math.round(L.pad * d * .62);
-    // the frame: a dark bed of the forest floor, a soft rim of roots, the inner shade
-    g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = cs * .5; g.shadowOffsetY = cs * .12;
+    // the frame: a tray of warm wood (grain lines, a lit top edge), a soft shadow under it on the page, the inner shade
+    g.save(); g.shadowColor = 'rgba(70,50,20,.35)'; g.shadowBlur = cs * .45; g.shadowOffsetY = cs * .14;
     const fr = g.createLinearGradient(0, by - pad, 0, by + bh + pad); fr.addColorStop(0, pal.rim[0]); fr.addColorStop(1, pal.rim[1]);
     g.fillStyle = fr; rr(g, bx - pad, by - pad, bw + pad * 2, bh + pad * 2, cs * .42); g.fill(); g.restore();
-    g.strokeStyle = 'rgba(255,255,230,.07)'; g.lineWidth = Math.max(1, d); rr(g, bx - pad + .5, by - pad + .5, bw + pad * 2 - 1, bh + pad * 2 - 1, cs * .42); g.stroke();
+    g.save(); rr(g, bx - pad, by - pad, bw + pad * 2, bh + pad * 2, cs * .42); g.clip();
+    { const rn = prng(77 + bw + bh), gw = pal.grainW || mix(pal.rim[1], '#000000', .3); g.strokeStyle = rgba(gw, .22); g.lineWidth = Math.max(1, d * .8);
+      for (let k = 0; k < 26; k++) { const yy = by - pad + rn() * (bh + pad * 2), xx = bx - pad + rn() * (bw + pad * 2), ln = cs * (1.5 + rn() * 4), wv = cs * (.04 + rn() * .08);
+        g.beginPath(); g.moveTo(xx, yy); g.bezierCurveTo(xx + ln * .33, yy - wv, xx + ln * .66, yy + wv, xx + ln, yy); g.stroke(); }
+      const vv = g.createLinearGradient(bx - pad, 0, bx + bw + pad, 0); vv.addColorStop(0, 'rgba(255,240,210,.1)'); vv.addColorStop(.5, 'rgba(255,240,210,0)'); vv.addColorStop(1, 'rgba(60,30,10,.1)'); g.fillStyle = vv; g.fillRect(bx - pad, by - pad, bw + pad * 2, bh + pad * 2); }
+    g.restore();
+    g.strokeStyle = 'rgba(255,244,215,.45)'; g.lineWidth = Math.max(1, d); rr(g, bx - pad + .5, by - pad + .5, bw + pad * 2 - 1, bh + pad * 2 - 1, cs * .42); g.stroke();
+    // the board sits a little into the wood: a dark seam all round the field
+    g.strokeStyle = rgba(pal.rim[1], .9); g.lineWidth = Math.max(1, d * 1.5); g.strokeRect(bx - d * .75, by - d * .75, bw + d * 1.5, bh + d * 1.5);
     // soil everywhere first (opened cells show it; closed tiles sit on it)
     for (let i = 0; i < P.N; i++) { const [c, r] = cellXY(i); g.drawImage(S.soils[(i * 7 + (i >> 2)) & 3], bx + c * cs, by + r * cs); }
     // the soil is darker where it meets closed tiles (they shade it): shadows first, then the tiles
@@ -266,19 +303,19 @@ function create(canvas, opts) {
       const v = ((i * 2654435761) >>> 28) & 3;
       if (i === press) { g.globalAlpha = .82; g.drawImage(S.tiles[v], x + cs * .03, y + cs * .05, cs * .94, cs * .94); g.globalAlpha = 1; }
       else g.drawImage(S.tiles[v], x, y);
-      if (i === hover && !st.flag[i]) { g.fillStyle = 'rgba(255,255,230,.10)'; rr(g, x + cs * .05, y + cs * .05, cs * .9, cs * .9, cs * .2); g.fill(); }
+      if (i === hover && !st.flag[i]) { g.fillStyle = 'rgba(255,252,225,.22)'; rr(g, x + cs * .05, y + cs * .05, cs * .9, cs * .9, cs * .2); g.fill(); }
       if (st.flag[i] && !flagHold.has(i)) g.drawImage(S.flag, x, y);
       if (showWrong && st.flag[i] && !P.mines[i]) drawCross(g, x, y, cs);
       if (showAll && P.mines[i] && !st.flag[i]) { g.globalAlpha = .92; g.drawImage(S.mush, x + cs * .08, y + cs * .06, cs * .84, cs * .84); g.globalAlpha = 1; }
     }
     // the inner shade at the frame's edge (depth)
-    const ish = g.createLinearGradient(0, by, 0, by + cs * .5); ish.addColorStop(0, 'rgba(0,0,0,.25)'); ish.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = ish; g.fillRect(bx, by, bw, cs * .5);
+    const ish = g.createLinearGradient(0, by, 0, by + cs * .5); ish.addColorStop(0, 'rgba(60,40,15,.2)'); ish.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = ish; g.fillRect(bx, by, bw, cs * .5);
     dirty = false;
   }
   const flagHold = new Set();
   let showWrong = false, showAll = false;
   const isOpen = i => st.open[i] || (P.mines[i] && (i === st.boom || cleared));
-  function drawCross(g, x, y, cs) { g.save(); g.strokeStyle = 'rgba(255,170,150,.95)'; g.lineWidth = cs * .09; g.lineCap = 'round'; g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = cs * .1; g.beginPath(); g.moveTo(x + cs * .25, y + cs * .25); g.lineTo(x + cs * .75, y + cs * .75); g.moveTo(x + cs * .75, y + cs * .25); g.lineTo(x + cs * .25, y + cs * .75); g.stroke(); g.restore(); }
+  function drawCross(g, x, y, cs) { g.save(); g.strokeStyle = 'rgba(150,48,32,.9)'; g.lineWidth = cs * .09; g.lineCap = 'round'; g.beginPath(); g.moveTo(x + cs * .25, y + cs * .25); g.lineTo(x + cs * .75, y + cs * .75); g.moveTo(x + cs * .75, y + cs * .25); g.lineTo(x + cs * .25, y + cs * .75); g.stroke(); g.restore(); }
   // ---- frames: only while something moves
   function frame() { if (!raf) raf = requestAnimationFrame(tick); }
   function tick(now) {
@@ -299,15 +336,16 @@ function create(canvas, opts) {
   }
   const add = (delay, dur, draw, end) => { anim.push({ t0: performance.now() + delay, dur, draw, end }); frame(); };
   let shake = null;
-  // ---- particles (spores, leaves, light): drawn as tinted glow sprites, additive
+  // ---- particles (leaves, crumbs of earth, puffs of spores): little sprites that tumble and fall, normal blending
   function burst(cx, cy, n, spr, o) {
     o = o || {}; const d = L.dpr, cs = S.cs, P0 = [];
     for (let k = 0; k < n; k++) { const a = Math.random() * 6.283, v = (o.v || 1) * (.4 + Math.random()) * cs * 1.6; P0.push({ x: cx * d, y: cy * d, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (o.up || .6) * cs, s: (o.s || .22) * cs * (.5 + Math.random() * .8) }); }
-    add(o.delay || 0, o.dur || 700, (g, f) => { g.save(); g.globalCompositeOperation = 'lighter'; const T = f * (o.dur || 700) / 1000;
-      P0.forEach(p => { const x = p.x + p.vx * T, y = p.y + p.vy * T + (o.g == null ? .9 : o.g) * cs * T * T, s = p.s * (1 - f * .4); g.globalAlpha = (1 - f) * (o.a || .8); g.drawImage(spr, x - s, y - s, s * 2, s * 2); });
+    P0.forEach(p => { p.r = Math.random() * 6.283; p.vr = (Math.random() - .5) * 8; });
+    add(o.delay || 0, o.dur || 700, (g, f) => { g.save(); const T = f * (o.dur || 700) / 1000;
+      P0.forEach(p => { const x = p.x + p.vx * T, y = p.y + p.vy * T + (o.g == null ? .9 : o.g) * cs * T * T, s = p.s * (1 - f * .3); g.globalAlpha = Math.min(1, (1 - f) * 1.6) * (o.a || .8); g.setTransform(1, 0, 0, 1, x, y); g.rotate(p.r + p.vr * T); g.drawImage(spr, -s, -s, s * 2, s * 2); });
       g.restore(); });
   }
-  // ---- the cascade: tiles lift off in rings from the tapped cell; the numbers come up with a little glow
+  // ---- the cascade: tiles lift off in rings from the tapped cell like leaves blown away; the numbers settle in
   function cascade(list) {
     if (!list.length) return;
     const maxD = list.reduce((m, o) => Math.max(m, o.d), 0), stepMs = Math.min(34, 620 / Math.max(1, maxD)), d = L.dpr, cs = S.cs, many = list.length > 60;
@@ -322,15 +360,15 @@ function create(canvas, opts) {
         g.save(); g.globalAlpha = 1 - k2; g.translate(x + cs / 2 + dx * k2, y + cs / 2 - cs * .25 * k2 - cs * .04 * up); g.rotate(rot * k2); g.scale(sc, sc);
         g.drawImage(S.tiles[v], -cs / 2, -cs / 2); g.restore();
       });
-      // the number rises in with a glow
+      // the number settles into the earth
       const n = P.num[i];
       add(delay + 150, 360, (g, f) => {
         const e = ease.back(f), s = .55 + .45 * e;
         if (n) { g.save(); g.globalAlpha = Math.min(1, f * 2.2); g.translate(x + cs / 2, y + cs / 2); g.scale(s, s); g.drawImage(S.nums[n], -cs / 2, -cs / 2); g.restore(); }
-        // the soil breathes light once
-        g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = (1 - f) * (n ? .25 : .16); g.drawImage(S.spore, x - cs * .25, y - cs * .25, cs * 1.5, cs * 1.5); g.restore();
+        // the earth settles: a faint ring of dust where the tile was
+        g.save(); g.globalAlpha = (1 - f) * .22; const rs = cs * (.4 + f * .5); g.drawImage(S.crumb, x + cs / 2 - rs, y + cs / 2 - rs, rs * 2, rs * 2); g.restore();
       }, () => { hold.delete(i); dirty = true; });
-      if (!many || k % 2 === 0) burst(rc.x + rc.s / 2, rc.y + rc.s / 2, many ? 1 : 2, k % 3 ? S.sporeTuft : S.spore, { delay: delay + 90, dur: 620, s: .16, up: .9, v: .5, a: .7 });
+      if (!many || k % 2 === 0) burst(rc.x + rc.s / 2, rc.y + rc.s / 2, many ? 1 : 2, k % 3 ? S.sporeTuft : k % 2 ? S.leaf2 : S.crumb, { delay: delay + 90, dur: 680, s: k % 3 ? .2 : .1, up: .9, v: .5, a: .9 });
       if (o.d !== lastD) { lastD = o.d; if (opts.sound && opts.sound.open) { const dd = o.d; setTimeout(() => { if (P) opts.sound.open(dd, maxD); }, delay); } }
     });
     if (opts.haptics && opts.haptics() && navigator.vibrate) try { navigator.vibrate(list.length > 6 ? [6, 30, 6] : 6); } catch (e) {}
@@ -341,7 +379,7 @@ function create(canvas, opts) {
     const rc = cellRect(i), d = L.dpr, cs = S.cs; flagHold.add(i); dirty = true;
     add(0, 380, (g, f) => { const e = ease.back(Math.min(1, f * 1.15)); g.save(); g.translate(rc.x * d + cs / 2, rc.y * d + cs * .85); g.scale(.6 + .4 * e, e); g.translate(-cs / 2, -cs * .85 + (1 - e) * -cs * .5); g.globalAlpha = Math.min(1, f * 3); g.drawImage(S.flag, 0, 0); g.restore(); },
       () => { flagHold.delete(i); dirty = true; });
-    burst(rc.x + rc.s * .45, rc.y + rc.s * .8, 4, S.sporeTuft, { delay: 120, dur: 420, s: .12, up: .3, v: .35, a: .6 });
+    burst(rc.x + rc.s * .45, rc.y + rc.s * .8, 4, S.crumb, { delay: 120, dur: 420, s: .08, up: .3, v: .35, a: .7 });
   }
   function flagOut(i) {
     const rc = cellRect(i), d = L.dpr, cs = S.cs; dirty = true;
@@ -403,7 +441,7 @@ function create(canvas, opts) {
     if (opts.onChange) opts.onChange({ type: st.flag[i] ? 'flag' : 'unflag', i });
     return true;
   }
-  function nudge(i) { const rc = cellRect(i), d = L.dpr, cs = S.cs; add(0, 260, (g, f) => { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = (1 - f) * .45; const s = cs * (.7 + f * .5); g.drawImage(S.spore, rc.x * d + cs / 2 - s, rc.y * d + cs / 2 - s, s * 2, s * 2); g.restore(); }); }
+  function nudge(i) { const rc = cellRect(i), d = L.dpr, cs = S.cs; add(0, 260, (g, f) => { g.save(); g.globalAlpha = (1 - f) * .35; const s = cs * (.7 + f * .5); g.drawImage(S.spore, rc.x * d + cs / 2 - s, rc.y * d + cs / 2 - s, s * 2, s * 2); g.restore(); }); }
   function pulseStart() { const e = ovl.querySelector('.mb-start'); if (e) { e.classList.remove('nudge'); void e.offsetWidth; e.classList.add('nudge'); } }
   function boom(i, before) {
     dead = true; st.boomPrev = before; hold.delete(i);
@@ -412,9 +450,9 @@ function create(canvas, opts) {
     // the tile flies off, the mushroom springs up, swells, and bursts in a cloud of spores; the board shudders
     add(0, 260, (g, f) => { g.save(); g.globalAlpha = 1 - f; g.translate(rc.x * d + cs / 2, rc.y * d + cs / 2 - f * cs * .5); g.rotate(f * .6); g.drawImage(S.tiles[v], -cs / 2, -cs / 2); g.restore(); });
     add(60, 520, (g, f) => { const s = f < .6 ? ease.back(f / .6) * 1.25 : 1.25 - .25 * ease.out((f - .6) / .4); g.save(); g.translate(rc.x * d + cs / 2, rc.y * d + cs / 2); g.scale(s, s); g.drawImage(S.mushHit, -cs / 2, -cs / 2); g.restore(); });
-    burst(rc.x + rc.s / 2, rc.y + rc.s * .35, 36, S.sporeCap, { delay: 420, dur: 1100, s: .34, up: .4, v: 1.1, g: .25, a: .75 });
-    burst(rc.x + rc.s / 2, rc.y + rc.s * .35, 14, S.spore, { delay: 430, dur: 900, s: .2, up: .8, v: .8, a: .6 });
-    add(420, 700, (g, f) => { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = (1 - f) * .55; const s = cs * (1 + f * 3.2); g.drawImage(S.sporeCap, rc.x * d + cs / 2 - s, rc.y * d + cs / 2 - s, s * 2, s * 2); g.restore(); });
+    burst(rc.x + rc.s / 2, rc.y + rc.s * .35, 30, S.sporeCap, { delay: 420, dur: 1200, s: .42, up: .4, v: 1, g: .15, a: .7 });
+    burst(rc.x + rc.s / 2, rc.y + rc.s * .35, 10, S.crumb, { delay: 430, dur: 800, s: .1, up: .9, v: .9, a: .8 });
+    add(420, 700, (g, f) => { g.save(); g.globalAlpha = (1 - f) * .4; const s = cs * (1 + f * 3.2); g.drawImage(S.sporeCap, rc.x * d + cs / 2 - s, rc.y * d + cs / 2 - s, s * 2, s * 2); g.restore(); });
     setTimeout(() => { shake = { t0: performance.now(), dur: 420, a: cs / d * .07 }; frame(); }, 420);
     if (opts.sound && opts.sound.boom) opts.sound.boom();
     if (opts.haptics && opts.haptics() && navigator.vibrate) try { navigator.vibrate([0, 420, 30, 40, 60]); } catch (e) {}
@@ -442,7 +480,7 @@ function create(canvas, opts) {
     if (!ms.length) { showAll = true; }
     frame();
   };
-  // ---- the clear: the last mushrooms get their flags, a wave of light runs out from the start, the mushrooms calm and glow
+  // ---- the clear: the last mushrooms get their flags, a wash of sunlight runs out from the start, leaves lift from the flags, the mushrooms sleep calmly
   function checkDone() {
     if (opts.lesson) { if (opts.onChange) opts.onChange({ type: 'check' }); return; }
     if (!E.solved(P, st)) return;
@@ -454,20 +492,20 @@ function create(canvas, opts) {
     const T0 = 520 + left.length * 45;
     const maxR = Math.hypot(L.cols, L.rows);
     add(T0, 1300, (g, f) => {
-      g.save(); g.globalCompositeOperation = 'lighter';
+      g.save();
       const R = f * (maxR + 3);
       for (let i = 0; i < P.N; i++) {
         const [c, r] = cellXY(i), dd = Math.hypot(c - sc, r - sr), k = 1 - Math.abs(dd - R) / 1.6;
         if (k <= 0) continue;
-        g.globalAlpha = k * .42; g.drawImage(S.spore, (L.x0 + c * L.cs) * d - cs * .3, (L.y0 + r * L.cs) * d - cs * .3, cs * 1.6, cs * 1.6);
+        g.globalAlpha = k * .5; g.drawImage(S.spore, (L.x0 + c * L.cs) * d - cs * .3, (L.y0 + r * L.cs) * d - cs * .3, cs * 1.6, cs * 1.6);
       }
       g.restore();
     });
-    // fireflies rise from the flags
-    for (let i = 0; i < P.N; i++) if (P.mines[i]) { const rc = cellRect(i), [c, r] = cellXY(i), dd = Math.hypot(c - sc, r - sr); burst(rc.x + rc.s / 2, rc.y + rc.s * .4, 3, S.spore, { delay: T0 + dd / (maxR + 3) * 1300, dur: 1400, s: .2, up: 1.1, v: .25, g: -.2, a: .9 }); }
+    // leaves lift from the flags and drift down
+    for (let i = 0; i < P.N; i++) if (P.mines[i]) { const rc = cellRect(i), [c, r] = cellXY(i), dd = Math.hypot(c - sc, r - sr); burst(rc.x + rc.s / 2, rc.y + rc.s * .4, 3, S.leaf2, { delay: T0 + dd / (maxR + 3) * 1300, dur: 1500, s: .22, up: 1.2, v: .35, g: .35, a: .95 }); }
     if (opts.sound && opts.sound.clear) setTimeout(() => { if (cleared) opts.sound.clear(); }, T0 - 80);
     if (opts.haptics && opts.haptics() && navigator.vibrate) setTimeout(() => { try { navigator.vibrate([14, 50, 22, 50, 40]); } catch (e) {} }, T0);
-    if (opts.onDone) setTimeout(() => { if (cleared && P) opts.onDone(); }, T0 + 900);
+    if (opts.onDone) setTimeout(() => { if (cleared && P) opts.onDone(); }, T0 + 1700);   // (独立レビュー「クリアカードが演出を隠す」) the card comes after the sunlight and the leaves have run their course
   }
   // ---- hint
   function clearHint() { if (hintH) { hintH = null; placeOverlays(); } }
@@ -539,9 +577,9 @@ function thumb(cv, P, pal, o) {
   o = o || {}; pal = Object.assign({ id: 'moss' }, PAL.moss, pal || {});
   const at = o.at; let g, W, H, d;
   if (at) { g = cv.getContext('2d'); d = at.d || 1; W = at.w * d; H = at.h * d; g.save(); g.translate(at.x * d, at.y * d); }
-  else { const r = cv.getBoundingClientRect(); d = Math.min(window.devicePixelRatio || 1, 2); W = Math.max(20, r.width) * d; H = Math.max(20, r.height) * d; cv.width = W; cv.height = H; g = cv.getContext('2d'); g.save(); }
+  else { const r = cv.getBoundingClientRect(); d = window.devicePixelRatio || 1; W = Math.round(Math.max(20, r.width) * d); H = Math.round(Math.max(20, r.height) * d); cv.width = W; cv.height = H; g = cv.getContext('2d'); g.save(); }
   const rot = P.h > P.w && W / H > 1.12, cols = rot ? P.h : P.w, rows = rot ? P.w : P.h;
-  const cs = Math.min(W / (cols + .6), H / (rows + .6)), x0 = (W - cs * cols) / 2, y0 = (H - cs * rows) / 2;
+  const cs0 = Math.min(W / (cols + .6), H / (rows + .6)), cs = cs0 >= 6 ? Math.floor(cs0) : cs0, x0 = Math.round((W - cs * cols) / 2), y0 = Math.round((H - cs * rows) / 2);   // whole device px per cell: no seams
   // which cells show opened: the start's opening, or a share of the board (by distance from the start), or all
   const open = new Uint8Array(P.N);
   if (o.mask) open.set(o.mask);

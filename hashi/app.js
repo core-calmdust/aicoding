@@ -283,7 +283,7 @@ function renderLevels() {
       <div class="lvgrid">${x.ls.map(lvCard).join('')}</div></section>`).join('')}`;
   $$('#lvGrid .lv').forEach(b => { b.onclick = () => { const l = +b.dataset.l; if (!levelOpen(l)) { toastHome(t('h.locked', { n: l })); return; } openLevel(l); }; });
   $$('#lvGrid .stjump button').forEach(b => { b.onclick = () => { const e = $(`#lvGrid .stg[data-sg="${b.dataset.j}"]`); if (e) e.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }; });
-  requestAnimationFrame(() => $$('#lvGrid .lv').forEach(b => { const l = +b.dataset.l, L = STAGES.levels[l], pick = L.s[Math.min(L.s.length - 1, 9)]; HB.thumb(b.querySelector('canvas'), HE.parse(pick), HB.sceneOf(gIdx(l, 9)), { ink: clearedIn(l) / L.s.length, num: false, pad: 5 }); }));
+  requestAnimationFrame(() => $$('#lvGrid .lv').forEach(b => { const l = +b.dataset.l, L = STAGES.levels[l], pick = L.s[Math.min(L.s.length - 1, 9)]; HB.thumb(b.querySelector('canvas'), HE.parse(pick), HB.sceneOf(gIdx(l, 9)), { ink: clearedIn(l) / L.s.length, num: false, pad: 3, minCell: 8 }); }));
   renderSG();
 }
 // phones: the group chips above the tab bar (まいにち数独's row); the choice is kept in the save (DB.sg)
@@ -479,7 +479,7 @@ function renderDailyTab() {
   wireCal(); miniRank('e');
   // the day's figures and their rules (built while idle, or now)
   const idle = window.requestIdleCallback || (f => setTimeout(f, 60)), rules = {};
-  tiers.forEach((k, i) => idle(() => { const key = d + ':' + k; if (!dailyCache[key]) dailyCache[key] = HE.daily(d, k); const J = dailyCache[key], cv = $(`#dailyP .dcard[data-k="${k}"] canvas`); if (!J || !cv) return; HB.thumb(cv, HE.parse(J), HB.SC_ORDER[HB.palOfDaily(d, k)], { ink: r0[k] ? 1 : 0, num: false, pad: 6 });
+  tiers.forEach((k, i) => idle(() => { const key = d + ':' + k; if (!dailyCache[key]) dailyCache[key] = HE.daily(d, k); const J = dailyCache[key], cv = $(`#dailyP .dcard[data-k="${k}"] canvas`); if (!J || !cv) return; HB.thumb(cv, HE.parse(J), HB.SC_ORDER[HB.palOfDaily(d, k)], { ink: r0[k] ? 1 : 0, num: false, pad: 6, minCell: 10 });
     { const x = 'flict'[Math.max(0, (J.k || 1) - 1)]; (rules[x] = rules[x] || []).push(t('d.' + k)); }
     if (i === 2 || k === 'h') { const el = $('#dRules'); if (el) el.innerHTML = Object.keys(rules).length ? `<h4>${esc(t('d.rules'))}</h4>` + Object.keys(rules).map(x => `<div class="drule"><i class="ric r${x}">${RULE_IC[x]}</i><div><b>${esc(t('rule.' + x))}</b><span>${esc(t('rule.' + x + '.s'))}</span></div><em>${rules[x].map(esc).join(' · ')}</em></div>`).join('') : ''; } }, { timeout: 500 + i * 250 }));
 }
@@ -607,7 +607,7 @@ function renderVar() {
         <span class="vtx"><b class="vnm">${esc(t('v.' + S.k))}</b><span class="vds">${esc(t('v.' + S.k + '.d'))}</span>
         ${open ? `<span class="vmeta num"><span>★ ${st}<small>/${L * 3}</small></span><span>${n}<small>/${L}</small></span></span><span class="vpg"><span class="vbar"><i style="width:${(n / L * 100).toFixed(1)}%"></i></span></span>` : `<span class="vlk">${esc(t('v.lock', { n: Math.max(0, VOPEN[VKEYS.indexOf(S.k)] - cl) }))}</span>`}</span></button>`; }).join('')}</div></div>`;
   $$('#varSec .vcard').forEach(b => { b.onclick = () => { const k = b.dataset.k; if (!vOpen(k)) { toastHome(t('v.lock', { n: Math.max(0, VOPEN[VKEYS.indexOf(k)] - cl) })); return; } SND.tap && SND.tap(); openVSet(k); }; });
-  requestAnimationFrame(() => $$('#varSec .vcard').forEach(b => { const S = vSet(b.dataset.k); const J = S.s[Math.min(S.s.length - 1, 4)], cv = b.querySelector('canvas'), h = cv.getBoundingClientRect().height || 80; HB.thumb(cv, HE.parse(J), HB.sceneOf(1000 + VKEYS.indexOf(S.k) * 40), { ink: 1, num: false, pad: h * .1 }); }));
+  requestAnimationFrame(() => $$('#varSec .vcard').forEach(b => { const S = vSet(b.dataset.k), vi = VKEYS.indexOf(S.k); const J = S.s[Math.min(S.s.length - 1, 9 + vi * 6)], cv = b.querySelector('canvas'), h = cv.getBoundingClientRect().height || 80; HB.thumb(cv, HE.parse(J), HB.sceneOf(1000 + VKEYS.indexOf(S.k) * 40), { ink: 1, num: false, pad: h * .1 }); }));
 }
 // a set: the same stage map as a level
 function openVSet(k) {
@@ -852,7 +852,7 @@ function lvDoneRun(ov, l) {
   const L = STAGES.levels[l], cells = [...ov.querySelectorAll('.clvg span')], n = ov.querySelector('.clvn'), st = +n.dataset.n, T0 = 650, STEP = Math.max(22, Math.round(1100 / Math.max(1, cells.length)));
   let ff = false, timers = [];
   // one canvas over the grid holds the twenty figures (one layer, not twenty); each is drawn into its cell when the cell lights up
-  const cv = ov.querySelector('.clvc'), gr = cv.parentNode.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+  const cv = ov.querySelector('.clvc'), gr = cv.parentNode.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 3);
   cv.width = Math.round(gr.width * dpr); cv.height = Math.round(gr.height * dpr);
   const boxes = cells.map(c => { const b = c.getBoundingClientRect(); return { x: b.left - gr.left + 2, y: b.top - gr.top + 2, w: b.width - 4, h: b.height - 4, d: dpr }; });
   const light = i => { const c = cells[i]; if (!c || c.classList.contains('on')) return; c.classList.add('on'); HB.thumb(cv, HE.parse(L.s[i]), HB.sceneOf(gIdx(l, i)), { ink: 1, num: false, pad: 3, at: boxes[i] }); if (!ff && i % 2 === 0) SND.tap && SND.tap(); };
@@ -1106,7 +1106,7 @@ function wire() {
 async function boot() {
   applyLang(); applyTheme(); wire();
   SND.on = DB.snd && (isPhone() || (() => { try { return localStorage.getItem('atlas-sfx') !== '0'; } catch (e) { return true; } })());
-  try { STAGES = await (await fetch('stages.json?v=' + (window.HASHI_STAGES_V || 1))).json(); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
+  try { STAGES = await (await fetch('stages.json?v=' + (window.HASHI_STAGES_V || 2))).json(); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
   { let a = 0; G0 = STAGES.levels.map(L => { const x = a; a += L.s.length; return x; }); }
   try { history.replaceState({ scr: 'home' }, ''); } catch (e) {}
   if (window.HashiMetaInit) M = HashiMetaInit({ t, esc, save, SND, openModal, closeModal, toast: toastHome, COIN, fmtN, coinPill, coinFly, bumpCoins, earn, wallet, achList, medal, renderProfile, lineAvatar: () => LINE_AV, onSkin: I => applyTheme(I), get DB() { return DB; }, get DD() { return DD; }, get LANG() { return LANG; } });
