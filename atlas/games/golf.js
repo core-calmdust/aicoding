@@ -39,7 +39,7 @@
       sd_power: 'Goes 1.5× as far', sd_spin: 'Stops dead where it lands', sd_calm: 'No wind on this shot', sd_magnet: 'A bigger cup', sd_ghost: 'Flies through trees and towers', sd_float: 'Skips across water', sd_guide: 'Shows the whole path',
       shot: 'Shot', putt: 'Putter', skill: 'Skill', noSkill: 'None', whole: 'Whole hole', near: 'Back to the ball', scene: 'Course view', table: 'Table', angle: 'View',
       hole: 'H{n}/{m}', par: 'PAR {p}', yd: '{d} cm', wind: 'Wind {v}', calm: 'Calm', strokes: '{n} shots', total: 'Total',
-      turn: "{p}'s turn", think: '{p} is lining up…', aim: 'Pull back to aim, let go to hit', skip: 'Tap to speed up',
+      turn: 'Turn: {p}', think: '{p} is lining up…', aim: 'Pull back to aim, let go to hit', skip: 'Tap to speed up',
       cup: 'In the cup!', ob: 'Out of bounds! 1 penalty stroke', water: 'Splash… 1 penalty stroke', acid: 'Into the acid… 1 penalty stroke', tree: 'Into the trees', got: 'Got the {s} skill!', use: 'Use {s}',
       giveUp: '{p} picks up after {n}', away: '{p} is away and plays first',
       r_ace: 'Hole in one!', r_alb: 'Albatross!', r_eagle: 'Eagle!', r_birdie: 'Birdie!', r_par: 'Par', r_bogey: 'Bogey', r_double: 'Double bogey', r_more: '+{n}',
