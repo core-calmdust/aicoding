@@ -17,6 +17,10 @@
 //   GPL v3: an opponent here only, none of its code or weights goes into the site). One thread, --hash 256 (MB). It takes seconds to start (its
 //   weights), so each worker keeps ONE process for all its games and talks to it through two named pipes: setboard, genmove. Its time is the
 //   wall time of genmove; unlike Edax / Egaroucid here it keeps its hash table from move to move (as it does in normal play).
+// --book book.bin: the games start from the initial position and our side plays with that opening book as the site does (the moves within
+//   --bm 0.3 discs of the book's best, picked at random with a seed per pair of games; then the search). The opponent plays without a book,
+//   so the variety comes from our book alone and games repeat: the line shows how many different games there were, and the ± counts each
+//   different game once. --n is the number of pairs (one game with each colour). --openings is not used. Rows carry the book's name in base.
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), cp = require('child_process'), os = require('os');
 const RV = path.join(__dirname, '..'), args = process.argv.slice(2);
@@ -48,7 +52,8 @@ if (opt('bases', '') && args[0] !== '--worker') {   // --bases "17,20,22,26;18,2
 const BNAME = opt('base', 'lv28'), bv = BASES[BNAME] || BNAME.split(',').map(Number);
 const WVER = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'weights.json'), 'utf8')).version | 0; } catch (e) { return 0; } })();
 const PNET = opt('pnet', ''), MPCV = opt('mpc', '');   // --pnet blob: a network's blob as the weights (tools/train/netz/pnet-export.py; the same as --weights for a .gz); --mpc A,B,C: Multi-ProbCut's sigma
-const TV = opt('t', ''), VAR = opt('variant', ''), WFILE = opt('weights', '') || PNET, TAG = (TV ? ' t' + TV : '') + (VAR ? ' ' + VAR : '') + (PNET ? ' ' + path.basename(PNET).replace(/\.bin$/, '') : '') + (MPCV ? ' mpc' + MPCV : '') + (WFILE && !PNET ? ' ' + path.basename(WFILE).replace(/\.bin\.gz$/, '') : '') + (!WFILE && WVER >= 6 ? ' v' + WVER : '');   // (the site's own weights: tagged from version 6 on, so the table keeps the older results apart)
+const BOOKF = opt('book', ''), BM = +opt('bm', 0.3);
+const TV = opt('t', ''), VAR = opt('variant', ''), WFILE = opt('weights', '') || PNET, TAG = (BOOKF ? ' book:' + path.basename(BOOKF).replace(/\.bin$/, '') + (BM !== 0.3 ? ' bm' + BM : '') : '') + (TV ? ' t' + TV : '') + (VAR ? ' ' + VAR : '') + (PNET ? ' ' + path.basename(PNET).replace(/\.bin$/, '') : '') + (MPCV ? ' mpc' + MPCV : '') + (WFILE && !PNET ? ' ' + path.basename(WFILE).replace(/\.bin\.gz$/, '') : '') + (!WFILE && WVER >= 6 ? ' v' + WVER : '');   // (the site's own weights: tagged from version 6 on, so the table keeps the older results apart)
 const LVN = /^L(\d+)$/.test(BNAME) ? +BNAME.slice(1) : 0;   // --base L30: the site's level 30 as it is (engine.js LEVELS: mix, extra solves, its own t), without the book
 const CFG = { depth: bv[0], exact: bv[1], wld: bv[2], end: bv[3], mpc: 1 };
 const LEVELS = opt('levels', '12,15,18,21').split(',').map(Number), N = +opt('n', 100), PROCS = +opt('procs', Math.max(1, os.cpus().length - 2));
@@ -71,7 +76,9 @@ if (args[0] === '--worker') {   // one process: its share of the openings for on
   const E = require(path.join(dir, 'engine.js')); if (TV) E.MPC.t = +TV;
   let b = fs.readFileSync(WFILE ? path.resolve(WFILE) : path.join(RV, 'weights.bin.gz')); if (b[0] === 0x1f && b[1] === 0x8b) b = zlib.gunzipSync(b); b = new Uint8Array(b); E.setWeights(new Int16Array(b.buffer, 0, b.length >> 1), 30);   // (a v5 file says its own phases)
   if (MPCV) { const m = MPCV.split(',').map(Number); E.MPC.A = m[0]; E.MPC.B = m[1]; E.MPC.C = m[2]; }
-  const level = +args[1], k = +args[2], d = fs.readFileSync(OPEN), tmp = path.join(os.tmpdir(), `edax-anchor-${process.pid}.obf`);
+  if (BOOKF) E.setBook(new Uint8Array(fs.readFileSync(path.resolve(BOOKF))));
+  let rnd = Math.random; const seed = n => { let a = (n * 2654435761 + 12345) >>> 0; rnd = () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  const level = +args[1], k = +args[2], d = BOOKF ? null : fs.readFileSync(OPEN), tmp = path.join(os.tmpdir(), `edax-anchor-${process.pid}.obf`);
   const egaMove = (P, O) => {   // Egaroucid for Console: one table row per problem — | level | depth | move | score | hhh:mm:ss.mmm | nodes | nps |
     let s = ''; for (let q = 0; q < 64; q++) s += (P >> BigInt(q)) & 1n ? 'X' : (O >> BigInt(q)) & 1n ? 'O' : '-';
     fs.writeFileSync(tmp, s + ' X\n');
@@ -106,23 +113,26 @@ if (args[0] === '--worker') {   // one process: its share of the openings for on
     return { move: (m[4].toLowerCase().charCodeAt(0) - 97) + 8 * (+m[4][1] - 1), sec: +m[1] * 60 + +m[2] + +('0.' + m[3]) };
   };
   const ourMove = (P, O) => { const c = []; for (let q = 0; q < 64; q++) c.push((P >> BigInt(q)) & 1n ? 1 : (O >> BigInt(q)) & 1n ? 2 : 0);
-    const t0 = process.cpuUsage(), t = E.think(c, 1, LVN ? { level: LVN, noBook: true, variety: false } : { cfg: CFG, noBook: true, variety: false, time: 0 }), u = process.cpuUsage(t0); return { move: t.move, sec: (u.user + u.system) / 1e6 }; };
+    const B = BOOKF ? { book: true, bookMargin: BM, random: rnd } : { noBook: true };
+    const t0 = process.cpuUsage(), t = E.think(c, 1, LVN ? { level: LVN, variety: false, ...B } : { cfg: CFG, variety: false, time: 0, ...B }), u = process.cpuUsage(t0); return { move: t.move, sec: (u.user + u.system) / 1e6, book: !!t.book }; };
   const game = (P, O, edaxFirst) => {   // the disc difference for Edax
-    let side = edaxFirst ? 0 : 1, passes = 0, tE = 0, tU = 0; const log = []; E.clearTT();
+    let side = edaxFirst ? 0 : 1, passes = 0, tE = 0, tU = 0, ply = 0, bookEnd = 0, seq = ''; const log = []; E.clearTT();
     while (passes < 2) {
       const ms = moves(P, O); if (!ms.length) { [P, O] = [O, P]; side ^= 1; passes++; continue; } passes = 0;
       let r; if (ms.length === 1) r = { move: ms[0], sec: 0 }; else if (side === 0) { r = edaxMove(P, O); tE += r.sec; } else { r = ourMove(P, O); tU += r.sec; }
       if (!ms.includes(r.move)) throw new Error('illegal move ' + r.move);
+      ply++; if (r.book) bookEnd = ply; seq += String.fromCharCode(48 + r.move);
       if (GAMES) { let t = ''; for (let q = 0; q < 64; q++) t += (P >> BigInt(q)) & 1n ? 'X' : (O >> BigInt(q)) & 1n ? 'O' : '-'; log.push([t, side, ms.length]); }
       const f = flips(r.move, P, O), nP = P | f | (1n << BigInt(r.move)); [P, O] = [O & ~f & M64, nP]; side ^= 1;
     }
     const p = pc(P), o = pc(O), em = 64 - p - o; let df = p - o; df = df > 0 ? df + em : df < 0 ? df - em : 0;
-    return { d: side === 0 ? df : -df, tE, tU, log };
+    return { d: side === 0 ? df : -df, tE, tU, log, seq, bookEnd };
   };
-  for (let i = k; i < N && (i + 1) * 17 <= d.length; i += PROCS) {
-    const P = d.readBigUInt64LE(i * 17), O = d.readBigUInt64LE(i * 17 + 8), a = game(P, O, true), c = game(P, O, false);
+  for (let i = k; i < N && (BOOKF || (i + 1) * 17 <= d.length); i += PROCS) {
+    const P = BOOKF ? 0x0000000810000000n : d.readBigUInt64LE(i * 17), O = BOOKF ? 0x0000001008000000n : d.readBigUInt64LE(i * 17 + 8);   // (the initial position: black to move)
+    if (BOOKF) seed(i); const a = game(P, O, true); if (BOOKF) seed(i); const c = game(P, O, false);
     if (GAMES) for (const g of [a, c]) fs.appendFileSync(GAMES, JSON.stringify({ ...(OPP === 'edax' ? {} : { opp: OPP }), level, base: BNAME + TAG, i, edaxFirst: g === a, d: g.d, pos: g.log }) + '\n');
-    process.stdout.write(JSON.stringify({ i, d1: a.d, d2: c.d, tE: a.tE + c.tE, tU: a.tU + c.tU }) + '\n');
+    process.stdout.write(JSON.stringify({ i, d1: a.d, d2: c.d, tE: a.tE + c.tE, tU: a.tU + c.tU, ...(BOOKF ? { s1: a.seq, s2: c.seq, b1: a.bookEnd, b2: c.bookEnd } : {}) }) + '\n');
   }
   try { fs.unlinkSync(tmp); } catch (e) {}
   if (nr) nr.close();
@@ -136,10 +146,17 @@ if (args[0] === '--worker') {   // one process: its share of the openings for on
     })));
     const n = rs.length; let sw = 0, sw2 = 0, sd = 0, tE = 0, tU = 0, ub = 0, uw = 0, dbl = 0, dwh = 0;   // ub / uw: our score with black / white (the openings have black to move)
     for (const r of rs) { ub += r.d2 < 0 ? 1 : r.d2 ? 0 : 0.5; uw += r.d1 < 0 ? 1 : r.d1 ? 0 : 0.5; dbl -= r.d2; dwh -= r.d1; const p = ((r.d1 > 0 ? 1 : r.d1 ? 0 : 0.5) + (r.d2 > 0 ? 1 : r.d2 ? 0 : 0.5)) / 2; sw += p; sw2 += p * p; sd += (r.d1 + r.d2) / 2; tE += r.tE; tU += r.tU; }
-    const sc = sw / n, se = Math.sqrt((sw2 / n - sc * sc) / n), cl = Math.min(0.999, Math.max(0.001, sc)), elo = -400 * Math.log10(1 / cl - 1), dElo = se * 400 / (Math.LN10 * cl * (1 - cl));
-    const out = { ...(OPP === 'edax' ? {} : { opp: OPP }), level, base: BNAME + TAG, n, oursBlack: +(100 * ub / n).toFixed(1), oursWhite: +(100 * uw / n).toFixed(1), oursBlackDiscs: +(dbl / n).toFixed(2), oursWhiteDiscs: +(dwh / n).toFixed(2), score: +(100 * sc).toFixed(1), elo: Math.round(elo), eloErr: Math.round(dElo), discs: +(sd / n).toFixed(2), secEdax: +(tE / (2 * n)).toFixed(3), secOurs: +(tU / (2 * n)).toFixed(3) };
+    let se = Math.sqrt((sw2 / n - (sw / n) * (sw / n)) / n), bk = null;
+    if (BOOKF) {   // the same game again adds nothing: each different game (by colour) counts once in the ±, weighted by how often it came up
+      const cl = new Map(); let be = 0; for (const r of rs) { for (const [key, dd] of [['w' + r.s1, r.d1], ['b' + r.s2, r.d2]]) { const c = cl.get(key) || { w: 0, p: dd > 0 ? 1 : dd ? 0 : 0.5 }; c.w++; cl.set(key, c); } be += r.b1 + r.b2; }
+      const tot = 2 * n, mean = sw / n; let v = 0; for (const c of cl.values()) v += c.w * c.w * (c.p - mean) * (c.p - mean);
+      se = Math.sqrt(v) / tot; bk = { distinct: cl.size, bookEnd: +(be / tot).toFixed(1) };
+    }
+    const sc = sw / n, cl = Math.min(0.999, Math.max(0.001, sc)), elo = -400 * Math.log10(1 / cl - 1), dElo = se * 400 / (Math.LN10 * cl * (1 - cl));
+    const out = { ...(OPP === 'edax' ? {} : { opp: OPP }), ...(bk || {}), level, base: BNAME + TAG, n, oursBlack: +(100 * ub / n).toFixed(1), oursWhite: +(100 * uw / n).toFixed(1), oursBlackDiscs: +(dbl / n).toFixed(2), oursWhiteDiscs: +(dwh / n).toFixed(2), score: +(100 * sc).toFixed(1), elo: Math.round(elo), eloErr: Math.round(dElo), discs: +(sd / n).toFixed(2), secEdax: +(tE / (2 * n)).toFixed(3), secOurs: +(tU / (2 * n)).toFixed(3) };
     fs.appendFileSync(OUT, JSON.stringify(out) + '\n');
     console.log(`\r${ONAME} レベル${level} 対 ${BNAME}${TAG}: ${ONAME} の得点率 ${out.score}%  Elo ${elo >= 0 ? '+' : ''}${out.elo} ± ${out.eloErr}  平均石差 ${out.discs >= 0 ? '+' : ''}${out.discs}  考えた時間（1局）${ONAME} ${out.secEdax} 秒 / 自前 ${out.secOurs} 秒（×${(out.secEdax / out.secOurs).toFixed(2)}）`);
+    if (bk) console.log(`    初期局面から・自前は定石あり：別々の棋譜 ${bk.distinct} / ${2 * n} 局、定石の最後の手 平均 ${bk.bookEnd} 手目（± は別々の棋譜を1回ずつ数えた値）`);
     console.log(`    自前の得点率：黒番 ${out.oursBlack}%（平均 ${out.oursBlackDiscs >= 0 ? '+' : ''}${out.oursBlackDiscs} 石）／白番 ${out.oursWhite}%（平均 ${out.oursWhiteDiscs >= 0 ? '+' : ''}${out.oursWhiteDiscs} 石）`);
   }
 })().catch(e => { console.error(e); process.exit(1); });
