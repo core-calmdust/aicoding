@@ -6,7 +6,7 @@
 //   node lessons-build.mjs --show     also print every problem board
 import fs from 'fs';
 import path from 'path';
-const CAP3 = new Set(['direction']);   // add ladder / geta / snapback when their problems are verified
+const CAP3 = new Set(['direction', 'ladder']);   // add geta / snapback when their problems are verified
 import { specFromRows, specFromLists, solveFirst, legalSetup, show, pt, co, R, pv } from './lessons-lib.mjs';
 const DIR = path.dirname(new URL(import.meta.url).pathname);
 const args = process.argv.slice(2);
@@ -59,10 +59,13 @@ for (const st of steps) {
       }
     }
     const pr = { k: k + 1, turn: spec.turn === 1 ? 'B' : 'W', ok: P.ok, good: P.good, half: P.half, checks: [] };
+    // (2026-12-04 担当A1) シチョウ: the ladder line is read with libsOnly (maxLibs 2 keeps it fast); the problem passes CAP3 when a full
+    // capture check (every first move, not libsOnly) reads with maxLibs >= 3
+    { const cc = (P.chk || []).filter(c => c.goal === 'capture' && !c.now && !c.region);
+      if (CAP3.has(st.id) && cc.length && !cc.some(c => (c.maxLibs || 2) >= 3 && !c.libsOnly)) errors.push(`${tag}: no capture check reads every first move with maxLibs 3 or more`); }
     for (const c of P.chk || []) {
       // (2026-12-04 担当A1, 見張り 09:50) the capture reader gives up when the target has more than maxLibs liberties (default 2), so a stone
       // that runs to 3 liberties counted as escaped although it could still be caught (取る方向 1問目). Steps verified in 第3期 read with >= 3.
-      if (CAP3.has(st.id) && c.goal === 'capture' && !c.now && !c.region && (c.maxLibs || 2) < 3) errors.push(`${tag}: capture check reads with maxLibs ${c.maxLibs || 2} (needs 3 or more)`);
       const r = solveFirst(spec, c.goal, c.tgt, c);
       if (c.region && c.goal !== 'connect' && c.goal !== 'cut') {   // the answer must work without relying on ko
         const rs = solveFirst(spec, c.goal, c.tgt, Object.assign({}, c, { strict: true }));
