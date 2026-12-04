@@ -670,6 +670,9 @@
   let EV = window.MATCH_EVAL || null, evP = null;
   function evalOf() { if (EV) return Promise.resolve(EV); return evP || (evP = new Promise(res => { const sc = document.createElement('script'); sc.src = 'museum/match-eval.js?v=' + EVAL_V; sc.onload = () => res(EV = window.MATCH_EVAL || {}); sc.onerror = () => res(EV = {}); document.head.appendChild(sc); })); }
   // the graph behind the slider: the first side's chance over the game (light above, dark below); 50% the middle line
+  // the note scrolls inside its half: a frosted band over the cut says there is more
+  function fade() { const t = el.say, w = t && t.parentNode; if (!w) return; w.classList.toggle('more', t.scrollHeight - t.clientHeight - t.scrollTop > 4); }
+  addEventListener('resize', () => fade(), { passive: true });
   function graph(G, E) { const e = E[G.id], svgE = el.graph; if (!svgE) return; el.graph.parentNode.classList.toggle('on', !!e); if (!e) { svgE.innerHTML = ''; return; }
     const n = e.w.length - 1 || 1, pts = e.w.map((w, i) => `${(i / n * 100).toFixed(2)},${(40 - w * .4).toFixed(2)}`);
     svgE.innerHTML = `<path class="mxg0" d="M0,40L${pts.join('L')}L100,40z"/><path class="mxg1" d="M${pts.join('L')}"/><line x1="0" y1="20" x2="100" y2="20" class="mxg2"/>`; }
@@ -692,7 +695,7 @@
           <div class="mxctl" dir="ltr">${btn('start', 'start')}${btn('prev', 'prev')}${btn('play', 'play')}${btn('next', 'next')}${btn('end', 'end')}</div>
           <div class="mxseek" dir="ltr"><span class="mxgw"><svg class="mxgraph" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"></svg><input type="range" class="mxrng" min="0" max="${n}" value="0" step="1" aria-label="${esc(u('moves'))}"></span><span class="mxpos" aria-live="polite"></span></div></div>
         <div class="mxside"><div class="mxnote"><div class="mxnh"><img src="${GUIDE}" alt="" class="mxowl"><b class="mxwho">${esc(u('guide'))}</b><span class="mxmv"></span></div><div class="mxev" hidden title="${esc(u('evby'))}"><i>${esc(u('ev'))}</i><span class="mxevb"><span></span></span><b></b></div>
-            <p class="mxtxt"></p>
+            <div class="mxnbox"><p class="mxtxt" tabindex="0"></p><span class="mxfade" aria-hidden="true"></span></div>
             <div class="mxnn"><button type="button" data-n="-1">${svg('prev')}<span>${esc(u('pnote'))}</span></button><button type="button" data-n="1"><span>${esc(u('nnote'))}</span>${svg('next')}</button></div></div>
           <div class="mxlog"><h4>${esc(u('moves'))}<span>${esc(u('plies').replace('{n}', n))}</span></h4><div class="mxlist k-${K.pair ? 'pair' : 'one'}" dir="ltr" role="list"></div></div></div></div>
       <section class="mxabout"><h4>${esc(u('about'))}</h4><p>${esc(x.lead || '')}</p>
@@ -700,6 +703,7 @@
       <p class="mxcredit">${esc(u('credit'))}</p>`;
     const q = s => el.view.querySelector(s);
     Object.assign(el, { board: q('.mxboard'), say: q('.mxtxt'), list: q('.mxlist'), pos: q('.mxpos'), mv: q('.mxmv'), rng: q('.mxrng'), nn: q('.mxnn'), ev: q('.mxev'), graph: q('.mxgraph') });
+    el.say.addEventListener('scroll', fade, { passive: true });   // (a frosted band at the cut while the note has more below — 2026-12-04 ユーザー)
     evalOf(G).then(E => { if (cur === G) { graph(G, E); go(ply, false); } });
     q('.mxback').onclick = () => { if (el.pushed) history.back(); else wall(); };
     { const pb = q('.mxplay .amplay'), g = playG(G); if (pb && g) pb.onclick = () => { stop(); ctx.open(g.id, null); }; }
@@ -724,7 +728,7 @@
     const G = cur; if (!G) return; const L = line(G), n = L.mv.length; p = Math.max(0, Math.min(n, p));
     const near = Math.abs(p - ply) === 1; ply = p; draw(anim && near);
     const K = L.K, r = p ? L.recs[p - 1] : null, x = note(G.id, p), st = L.st[p];
-    el.say.textContent = x != null ? x : u('quiet'); el.say.classList.toggle('quiet', x == null);
+    el.say.textContent = x != null ? x : u('quiet'); el.say.classList.toggle('quiet', x == null); el.say.scrollTop = 0; fade();
     const lb = p ? K.label(L.mv[p - 1], p - 1, r, lang, L.st[0]) : '';
     el.mv.innerHTML = p ? `<u class="mxdot ${r.side}"></u>${esc(u('move').replace('{n}', p))}<bdi dir="ltr">${esc(lb)}</bdi>` : esc(u('startpos'));
     { const E = EV && EV[G.id], w = E && E.w[p]; el.ev.hidden = w == null;   // (2026-11-27 ユーザー: 形勢評価) the first side's chance after this move
