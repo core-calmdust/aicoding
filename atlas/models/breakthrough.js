@@ -76,17 +76,18 @@
 
   /* ---------- the top: the frame band, the field, the coordinates ---------- */
   const tops = {};
-  function topTex(n, look) {
-    const key = look + n; if (tops[key]) return tops[key];
+  function topTex(n, look, fl) {   // fl: the board seen from Black's side (the coordinates turned with it)
+    const key = look + n + (fl ? 'f' : ''); if (tops[key]) return tops[key];
     const TT = T(), W = n + 2 * BW, ppu = SZ(LO() ? 110 : 150), Wp = Math.round(W * ppu), o = BW * ppu, F = n * ppu;
     const c = document.createElement('canvas'); c.width = c.height = Wp; const g = c.getContext('2d');
     const fromImg = !(look === 'maple' || look === 'lacquer');
-    const coords = () => {   // the files a… along the near edge, the ranks 1… up the left side (White's view), small and engraved
+    const coords = () => {   // the files a… along the near edge, the ranks 1… up the left side (the view of the side below), small and engraved
       g.font = `600 ${Math.round(ppu * .26)}px Georgia, 'Times New Roman', serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
       const ink = look === 'marble' || look === 'slate' || look === 'maple' || look === 'lacquer' ? 'rgba(232,214,170,.62)' : 'rgba(240,214,160,.55)';
       for (let i = 0; i < n; i++) {
-        g.fillStyle = 'rgba(0,0,0,.35)'; g.fillText('abcdefgh'[i], o + (i + .5) * ppu, Wp - o / 2 + 1.5); g.fillText(String(n - i), o / 2, o + (i + .5) * ppu + 1.5);
-        g.fillStyle = ink; g.fillText('abcdefgh'[i], o + (i + .5) * ppu, Wp - o / 2); g.fillText(String(n - i), o / 2, o + (i + .5) * ppu);
+        const f = 'abcdefgh'[fl ? n - 1 - i : i], r = String(fl ? i + 1 : n - i);
+        g.fillStyle = 'rgba(0,0,0,.35)'; g.fillText(f, o + (i + .5) * ppu, Wp - o / 2 + 1.5); g.fillText(r, o / 2, o + (i + .5) * ppu + 1.5);
+        g.fillStyle = ink; g.fillText(f, o + (i + .5) * ppu, Wp - o / 2); g.fillText(r, o / 2, o + (i + .5) * ppu);
       }
     };
     const finish = () => {
@@ -138,10 +139,12 @@
     look = LOOKS.includes(look) ? look : (X.BOARDS && X.BOARDS.breakthrough ? X.BOARDS.breakthrough.get() : 'walnut');
     const TT = T(), g = new TT.Group(), W = n + 2 * BW;
     const glossy = look === 'marble' || look === 'lacquer' || look === 'walnut' || look === 'maple';
-    const topM = mat('top' + look + n, () => phys(Object.assign({ map: topTex(n, look), color: '#ffffff', roughness: ROUGH[look], metalness: 0, envMapIntensity: glossy ? 1 : .6 }, glossy && look !== 'walnut' && look !== 'maple' ? { clearcoat: .7, clearcoatRoughness: .14 } : look === 'walnut' || look === 'maple' ? { clearcoat: .35, clearcoatRoughness: .3 } : {})));
+    const topOf = fl => mat('top' + look + n + (fl ? 'f' : ''), () => phys(Object.assign({ map: topTex(n, look, fl), color: '#ffffff', roughness: ROUGH[look], metalness: 0, envMapIntensity: glossy ? 1 : .6 }, glossy && look !== 'walnut' && look !== 'maple' ? { clearcoat: .7, clearcoatRoughness: .14 } : look === 'walnut' || look === 'maple' ? { clearcoat: .35, clearcoatRoughness: .3 } : {})));
+    const topM = topOf(false);
     const sideM = mat('side' + look, () => phys({ map: sideTex(look), color: look === 'marble' || look === 'slate' ? '#d8d8d8' : '#ffffff', roughness: Math.min(.8, ROUGH[look] + .05), envMapIntensity: .8 }));
     const slab = new TT.Mesh(slabGeo(n), [topM, sideM]); slab.castShadow = slab.receiveShadow = true; g.add(slab);
-    Object.assign(g.userData, { S: n, top: TH + .002, W, H: W, look, pt: (x, y) => [-n / 2 + x + .5, -n / 2 + y + .5], piece: col => piece(col) });
+    Object.assign(g.userData, { S: n, top: TH + .002, W, H: W, look, pt: (x, y) => [-n / 2 + x + .5, -n / 2 + y + .5], piece: col => piece(col),
+      setFlip: fl => { slab.material = [topOf(!!fl), sideM]; if (X.kick) X.kick(200); } });   // (playing Black: the coordinates as Black sees them)
     return g;
   }
 
