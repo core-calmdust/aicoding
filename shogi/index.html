@@ -1934,7 +1934,7 @@ html.atlas-skin #newOverlay #lvNote{display:none!important}   /* (the long note 
 <div class="mt-strip" id="mtStrip" role="button"></div>
 <nav class="mtabs" id="mtabs"><button data-t="game" class="sel" data-i18n="ol.tabGame"></button><button data-t="online"><span data-i18n="ol.title"></span> <em id="mtCount"></em> <em class="mt-chat" id="mtChat"></em></button></nav>
 
-<script src="i18n.js?v=20261128k1"></script>
+<script src="i18n.js?v=20261204b1"></script>
 <script src="rules-i18n.js?v=20261107l14"></script>
 <script src="../shared/placement.js?v=1l14"></script>
 <script src="../shared/export.js?v=9l14"></script>
@@ -1943,7 +1943,7 @@ html.atlas-skin #newOverlay #lvNote{display:none!important}   /* (the long note 
 <script src="strategy.js?v=20261107l14"></script>
 <script src="cpu-style.js?v=20261113pc"></script>
 <script src="lists-ui.js?v=20261113pc"></script>
-<script src="openings-ui.js?v=20261128sj"></script>
+<script src="openings-ui.js?v=20261204b1"></script>
 <script src="../shared/pzbook.js?v=10sk"></script>
 <script src="../shared/headerbar.js?v=66"></script>
 <script src="../shared/lessonkeys.js?v=3"></script>
@@ -4703,7 +4703,7 @@ function startTsume(si, k, dailyDate, dailyEasy) {
   loadProblem();
 }
 let OPEN = null;
-const openReady = fetch('openings.json?v=20261124ol1').then(r => r.json()).then(d => (OPEN = d)).catch(() => {});
+const openReady = fetch('openings.json?v=20261204b1').then(r => r.json()).then(d => (OPEN = d)).catch(() => {});
 const OSTORE = 'shogi-kaya-open-v1';
 let oprog = {};
 try { oprog = JSON.parse(localStorage.getItem(OSTORE) || '{}'); } catch (e) {}
@@ -4851,7 +4851,7 @@ function openOpeningChoice(oi) {
   $('#lessonIntroView').classList.add('li-open');
   $('#liBody').innerHTML = `<div class="op-lead">${intro.map(p => `<p>${p}</p>`).join('')}</div>` +
     `<div class="op-choice">${st ? `<button class="lesson-item" data-study="1"><span class="no">📖</span><span class="tx"><b>${t('op.study')}</b><small>${t('op.studyDesc', { n: st.steps.length })}</small></span></button>` : ''}` +
-    (prac ? `<button class="lesson-item" data-practice="1"><span class="no">✎</span><span class="tx"><b>${t('op.practice')}</b><small>${t(g.handi ? 'op.practiceDescH' : 'op.practiceDesc')}</small></span></button>` : '') + `</div>` + opStory(g);
+    (prac ? `<button class="lesson-item" data-practice="1"><span class="no">✎</span><span class="tx"><b>${t('op.practice')}</b><small>${t(g.handi ? 'op.practiceDescH' : 'op.practiceDesc', { n: Math.min(5, g.problems.length) })}</small></span></button>` : '') + `</div>` + opStory(g);
   $('#btnLessonStart').classList.add('hidden');
   lessonView('intro');
 }
@@ -6852,7 +6852,7 @@ if (window.Online && Online.available) setInterval(() => { if (dock.on) chatStar
 })();
 </script>
 <!-- World Board Game Atlas: shared account sync -->
-<script src="../shared/atlas.js?v=20261203rv4" defer></script>
+<script src="../shared/atlas.js?v=20261204gf1" defer></script>
 <script src="../shared/atlas-firebase-config.js?v=ac1l14" defer></script>
 <script src="../shared/atlas-account.js?v=20261109ac2l14as1mu" defer></script>
 <script src="../shared/infotabs.js?v=24" defer></script>

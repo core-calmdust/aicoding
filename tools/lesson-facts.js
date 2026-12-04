@@ -23,12 +23,16 @@ const CHECKS = {
     const R = require(path.join(ROOT, 'go/rules.js')), T = require(path.join(ROOT, 'go/tsumego.js')), L = J('go/lessons.json'), g = 'go', EX = { exact: true };
     const VP = (() => { const w = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'go/voice-pen-ja.js'), 'utf8'))(w); return w.I18N['ja@pen'] || {}; })();
     const LD = { live: 'live', kill: 'kill', nakade: 'kill', corner: null };
-    const GO_DUP = new Set(['atari', 'connect']), GO_ALL = [];
+    const GO_DUP = new Set(['atari', 'connect', 'direction']), GO_ALL = [];
     L.steps.forEach(st => { (st.problems || []).forEach((p, i) => GO_ALL.push({ t: `${st.id} problem ${i + 1}`, p, n: p.s.n, s: p.s.stones, turn: p.s.turn }));
       [st.diagram, ...(st.ramp || [])].forEach((r, i) => r && r.s && r.s.stones && GO_ALL.push({ t: `${st.id} ${i ? 'prep ' + i : 'diagram'}`, n: r.s.n, s: r.s.stones, turn: r.s.turn, prep: 1 })); });
-    const goDiff = (a, o) => { const n = a.n; let best = 1e9; for (let k = 0; k < 8; k++) for (const c of [0, 1]) { if (!o.prep && c !== (a.turn !== o.turn ? 1 : 0)) continue; let d = 0;
-      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let X = x, Y = y; if (k & 1) X = n - 1 - X; if (k & 2) Y = n - 1 - Y; if (k & 4) [X, Y] = [Y, X];
-        let v = o.s[y * n + x]; if (c) v = v === 'b' ? 'w' : v === 'w' ? 'b' : v; if (v !== a.stones[Y * n + X]) d++; } best = Math.min(best, d); } return best; };
+    // boards of different sizes (7路 / 9路) are laid corner to corner (4 corners): found 2026-12-04 — つなぐ・切る 2問目 (7路) = 取る方向 2問目 (9路) + 1 stone
+    const goDiff = (a, o) => { const n = a.n, m = o.n; let best = 1e9; for (let k = 0; k < 8; k++) for (const c of [0, 1]) { if (!o.prep && c !== (a.turn !== o.turn ? 1 : 0)) continue;
+      const tv = new Map(); for (let y = 0; y < m; y++) for (let x = 0; x < m; x++) { let v = o.s[y * m + x]; if (v === '.') continue; let X = x, Y = y; if (k & 1) X = m - 1 - X; if (k & 2) Y = m - 1 - Y; if (k & 4) [X, Y] = [Y, X];
+        if (c) v = v === 'b' ? 'w' : 'b'; tv.set(X + ',' + Y, v); }
+      const offs = m === n ? [0] : [0, n - m]; for (const ax of offs) for (const ay of offs) { let d = 0, hit = 0;
+        for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = a.stones[y * n + x], w = tv.get((x - ax) + ',' + (y - ay)); if (w) hit++; if ((w || '.') !== v) d++; }
+        best = Math.min(best, d + tv.size - hit); } } return best; };
     L.steps.forEach((st, si) => { const K = String(si);
       (st.problems || []).forEach((p, pi) => { const w = `problem ${pi + 1}`, n = p.s.n, pos = R.Pos.from(p.s);
         [...(p.ok || []), ...(p.good || []), ...(p.half || [])].forEach(m => { const i = R.parseCoord(m, n); if (i == null || i < 0 || !pos.tryPlay(i)) bad(g, K, `${w}: ${m} is not a legal move`); });
@@ -44,7 +48,7 @@ const CHECKS = {
         // (2026-12-04 担当A1) ⑤ in the verified steps (GO_DUP): no problem is the step's diagram / prep board or another go lesson problem
         // (8 symmetries, colours swapped with the side to move) give or take one stone. The diagram and prep boards are compared too (either
         // colour; 見張り 2026-12-04 08:55: ⑤ is not relaxed) — found: つなぐ・切る 1問目 = its diagram, 4問目 ≈ the atari / escape diagrams
-        if (GO_DUP.has(st.id)) for (const o of GO_ALL) { if (o.p === p || o.n !== n) continue;
+        if (GO_DUP.has(st.id)) for (const o of GO_ALL) { if (o.p === p) continue;
           const d = goDiff(p.s, o); if (d <= 1) bad(g, K, `${w}: the same board as ${o.t} (${d} stone${d === 1 ? '' : 's'} apart)`); }
         if (!(st.id in LD)) return;
         const goal = LD[st.id] || (p.s.turn === 1 ? 'live' : 'kill'), G = p.s.turn === 1 ? 'b' : 'w', tc = goal === 'kill' ? (G === 'b' ? 'w' : 'b') : G, wall = goal === 'kill' ? G : (G === 'b' ? 'w' : 'b'), S = p.s.stones;

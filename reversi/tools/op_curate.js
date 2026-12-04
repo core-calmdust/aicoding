@@ -23,7 +23,10 @@ for (const s of ST) { const key = s.ln.moves; if (!want.has(key) && !want.has(s.
   const parent = ST.filter(x => x.ln.moves.length < key.length && key.startsWith(x.ln.moves)).reduce((a, x) => !a || x.ln.moves.length > a.length ? x.ln.moves : a, '');
   const d0 = parent ? parent.length / 2 : 1, cand = [];
   // (④ at least 3 moves of the line first: a move off it at the 2nd move is another family)
-  for (let k = Math.max(d0, 3); k < s.mv.length; k++) { const pre = s.mv.slice(0, k).join(''), pos = X.rvAfter(pre), [cs, tm] = pos.split(':'), c = cs.split('').map(Number), me = +tm;
+  // (2026-12-04 担当B2, 第3期: a line whose own part is one move has every slip of its own into another named line — there, and only
+  // there, the slip may also come right after the line's end: the opponent leaves the named lines that go on from it (k = the line's length))
+  const kEnd = s.mv.length - d0 <= 1 || process.env.OP_END ? s.mv.length : s.mv.length - 1;
+  for (let k = Math.max(d0, 3); k <= kEnd; k++) { const pre = s.mv.slice(0, k).join(''), pos = X.rvAfter(pre), [cs, tm] = pos.split(':'), c = cs.split('').map(Number), me = +tm;
     const ev = EV[pre] || E(pos, 300), best = ev[0][1];
     for (const [m, v] of ev) { if (m === s.mv[k] || v < best - 8) continue;
       if (ST.some(o => o !== s && o.ln.moves.startsWith(pre + m))) continue;   // (④ a move into another named line is that line's study)

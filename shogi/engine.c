@@ -1750,14 +1750,14 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
   const int ex = exclM[ply];
   int hit = 0, ttm = 0, ttD = -1, ttF = 0, ttPv = pvNode; double ttS = 0, rawEval = -INF;
   if (H9) { h9SetPk(ply); h9Chk[ply] = inChk; h9St[ply] = 0; h9Mc[ply] = 0; h9Hit[ply] = 0; }
-  if (!ex) {
+  if (!ex || P[3]) {   /* (P3, 2026-12-04: the search with a move excluded reads the table too, as YaneuraOu — the entry's move, depth and evaluation; it never cuts on it and never stores) */
     TT2E *e = tt2Probe(&hit); ST(stProbe++); ST(stPv += pvNode);
     if (H9) h9Hit[ply] = hit;
     if (hit) { ST(stHit++);
       ttm = e->move; ttD = e->depth; ttF = e->fl & 3; ttS = e->score; ttPv |= (e->fl >> 2) & 1;
       if (ttS > MATE - MAXPLY) ttS -= ply; else if (ttS < -MATE + MAXPLY) ttS += ply;
       /* (P110: the table cuts only with more depth for a fail high, and only where the node's expected kind agrees or depth > 4) */
-      if (!pvNode && (P[110] ? ttD > depth - (ttS <= beta) && (cutNode == (ttS >= beta) || depth > 4) : ttD >= depth) && (ttF == F_EXACT || (ttF == F_LOWER && ttS >= beta) || (ttF == F_UPPER && ttS <= alpha))) {
+      if (!ex && !pvNode && (P[110] ? ttD > depth - (ttS <= beta) && (cutNode == (ttS >= beta) || depth > 4) : ttD >= depth) && (ttF == F_EXACT || (ttF == F_LOWER && ttS >= beta) || (ttF == F_UPPER && ttS <= alpha))) {
         ST(stTTcut++);
         if (H9) {   /* the table cut: its quiet move was good again; the quiet move that led here early at its node was not */
           if (ttS >= beta && ttm && isPseudo(ttm) && !board[(ttm >> 7) & 127] && !((ttm >> 14) & 1)) { int b = 130 * depth - 71; h9UpdQuiet(side, ttm, b > 1043 ? 1043 : b, ply, inChk); }

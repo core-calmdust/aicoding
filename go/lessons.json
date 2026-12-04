@@ -1594,100 +1594,100 @@
    "problems": [
     {
      "s": {
-      "n": 7,
-      "stones": "...............................b.....bw..........",
+      "n": 9,
+      "stones": "..........................................................b.b........w.......bb..",
       "turn": 1
      },
      "ok": [
-      "E2"
+      "H2"
      ],
      "line": [
+      "H2",
+      "F2",
       "E2",
-      "D1",
-      "E1",
-      "C1",
-      "B1"
+      "F3",
+      "F4"
      ],
      "why": {
-      "ja": "<bdi>E2</bdi>からアタリすると白は一線の<bdi>D1</bdi>へしか逃げられず、<bdi>E1</bdi>とアタリを続けて一線で取れます。",
-      "en": "Atari from <bdi>E2</bdi> forces White down to <bdi>D1</bdi> on the edge, and <bdi>E1</bdi> keeps it in atari until it is captured on the edge.",
-      "zh": "从<bdi>E2</bdi>打吃，白只能逃到边上的<bdi>D1</bdi>，再<bdi>E1</bdi>继续打吃，直到在边上提掉。",
-      "ko": "<bdi>E2</bdi>에서 단수치면 백은 가장자리의 <bdi>D1</bdi>로 내려갈 수밖에 없고, <bdi>E1</bdi>로 계속 단수쳐 가장자리에서 따냅니다.",
-      "es": "El atari desde <bdi>E2</bdi> obliga a Blanco a bajar a <bdi>D1</bdi> en el borde, y <bdi>E1</bdi> lo mantiene en atari hasta capturarlo en el borde.",
-      "fr": "L’atari depuis <bdi>E2</bdi> force Blanc à descendre en <bdi>D1</bdi> au bord, et <bdi>E1</bdi> le maintient en atari jusqu’à la capture au bord.",
-      "pt": "O atari a partir de <bdi>E2</bdi> força o Branco a descer para <bdi>D1</bdi> na borda, e <bdi>E1</bdi> o mantém em atari até ser capturado na borda.",
-      "de": "Atari von <bdi>E2</bdi> zwingt Weiß hinunter nach <bdi>D1</bdi> an den Rand, und <bdi>E1</bdi> hält ihn im Atari, bis er am Rand geschlagen wird.",
-      "hi": "<bdi>E2</bdi> से अटारी सफ़ेद को किनारे पर <bdi>D1</bdi> तक नीचे धकेलती है, और <bdi>E1</bdi> उसे अटारी में रखता है जब तक वह किनारे पर पकड़ा न जाए।",
-      "ar": "الأتاري من <bdi>E2</bdi> يجبر الأبيض على النزول إلى <bdi>D1</bdi> على الحافة، و<bdi>E1</bdi> يبقيه في أتاري حتى يُؤسر على الحافة.",
-      "ru": "Атари с <bdi>E2</bdi> загоняет белых на край, на <bdi>D1</bdi>, и <bdi>E1</bdi> держит их в атари, пока они не будут взяты на краю.",
-      "zh-TW": "從 <bdi>E2</bdi> 叫吃，把白逼到邊上的 <bdi>D1</bdi>，<bdi>E1</bdi> 再繼續叫吃，直到在邊上提掉。",
-      "id": "Atari dari <bdi>E2</bdi> memaksa Putih turun ke <bdi>D1</bdi> di tepi, dan <bdi>E1</bdi> mempertahankan atari sampai tertangkap di tepi.",
-      "tr": "<bdi>E2</bdi>'den atari Beyaz'ı kenardaki <bdi>D1</bdi>'e iter ve <bdi>E1</bdi> onu kenarda alınana kadar atari altında tutar."
+      "ja": "<bdi>H2</bdi>からアタリすると白は<bdi>F2</bdi>へ逃げますが、まわりは黒<bdi>E3</bdi>・<bdi>G3</bdi>・<bdi>F1</bdi>。<bdi>E2</bdi>で追えば<bdi>F3</bdi>へ逃げるしかなく、<bdi>F4</bdi>で取れます。",
+      "en": "Atari from <bdi>H2</bdi>: White runs to <bdi>F2</bdi>, among black <bdi>E3</bdi>, <bdi>G3</bdi> and <bdi>F1</bdi>. <bdi>E2</bdi> leaves only <bdi>F3</bdi>, and <bdi>F4</bdi> captures.",
+      "zh": "从<bdi>H2</bdi>打吃，白逃到<bdi>F2</bdi>，但周围是黑<bdi>E3</bdi>、<bdi>G3</bdi>、<bdi>F1</bdi>。再<bdi>E2</bdi>追，白只能逃到<bdi>F3</bdi>，<bdi>F4</bdi>就能提掉。",
+      "ko": "<bdi>H2</bdi>에서 단수치면 백은 <bdi>F2</bdi>로 도망가지만, 주위에는 흑 <bdi>E3</bdi>·<bdi>G3</bdi>·<bdi>F1</bdi>이 있습니다. <bdi>E2</bdi>로 쫓으면 <bdi>F3</bdi>로 갈 수밖에 없고, <bdi>F4</bdi>로 따냅니다.",
+      "es": "Atari desde <bdi>H2</bdi>: Blanco huye a <bdi>F2</bdi>, entre las piedras negras <bdi>E3</bdi>, <bdi>G3</bdi> y <bdi>F1</bdi>. <bdi>E2</bdi> solo le deja <bdi>F3</bdi>, y <bdi>F4</bdi> captura.",
+      "fr": "Atari depuis <bdi>H2</bdi> : Blanc s’enfuit en <bdi>F2</bdi>, entre les pierres noires <bdi>E3</bdi>, <bdi>G3</bdi> et <bdi>F1</bdi>. <bdi>E2</bdi> ne lui laisse que <bdi>F3</bdi>, et <bdi>F4</bdi> capture.",
+      "pt": "Atari a partir de <bdi>H2</bdi>: o Branco foge para <bdi>F2</bdi>, entre as pedras pretas <bdi>E3</bdi>, <bdi>G3</bdi> e <bdi>F1</bdi>. <bdi>E2</bdi> só lhe deixa <bdi>F3</bdi>, e <bdi>F4</bdi> captura.",
+      "de": "Atari von <bdi>H2</bdi>: Weiß flieht nach <bdi>F2</bdi>, zwischen die schwarzen Steine <bdi>E3</bdi>, <bdi>G3</bdi> und <bdi>F1</bdi>. <bdi>E2</bdi> lässt nur <bdi>F3</bdi>, und <bdi>F4</bdi> schlägt.",
+      "hi": "<bdi>H2</bdi> से अटारी: सफ़ेद <bdi>F2</bdi> पर भागता है, पर वहाँ काले <bdi>E3</bdi>, <bdi>G3</bdi> और <bdi>F1</bdi> हैं। <bdi>E2</bdi> के बाद उसके पास सिर्फ़ <bdi>F3</bdi> बचता है, और <bdi>F4</bdi> से पकड़ लेते हैं।",
+      "ar": "أتاري من <bdi>H2</bdi>: يهرب الأبيض إلى <bdi>F2</bdi> بين الأحجار السوداء <bdi>E3</bdi> و<bdi>G3</bdi> و<bdi>F1</bdi>. بعد <bdi>E2</bdi> لا يبقى له إلا <bdi>F3</bdi>، و<bdi>F4</bdi> يأسره.",
+      "ru": "Атари с <bdi>H2</bdi>: белые бегут на <bdi>F2</bdi>, между чёрными <bdi>E3</bdi>, <bdi>G3</bdi> и <bdi>F1</bdi>. После <bdi>E2</bdi> остаётся только <bdi>F3</bdi>, и <bdi>F4</bdi> снимает камни.",
+      "zh-TW": "從<bdi>H2</bdi>叫吃，白逃到<bdi>F2</bdi>，但周圍是黑<bdi>E3</bdi>、<bdi>G3</bdi>、<bdi>F1</bdi>。再<bdi>E2</bdi>追，白只能逃到<bdi>F3</bdi>，<bdi>F4</bdi>就能提掉。",
+      "id": "Atari dari <bdi>H2</bdi>: Putih lari ke <bdi>F2</bdi>, di antara batu hitam <bdi>E3</bdi>, <bdi>G3</bdi>, dan <bdi>F1</bdi>. <bdi>E2</bdi> hanya menyisakan <bdi>F3</bdi>, dan <bdi>F4</bdi> menangkapnya.",
+      "tr": "<bdi>H2</bdi>'den atari: Beyaz <bdi>F2</bdi>'ye kaçar ama etrafında siyah <bdi>E3</bdi>, <bdi>G3</bdi> ve <bdi>F1</bdi> vardır. <bdi>E2</bdi> ona yalnızca <bdi>F3</bdi>'ü bırakır ve <bdi>F4</bdi> yakalar."
      },
      "ng": {
-      "ja": "<bdi>D1</bdi>からアタリすると白は<bdi>E2</bdi>へ広い方に逃げてしまいます。",
-      "en": "Atari from <bdi>D1</bdi> lets White run out to <bdi>E2</bdi>, into open space.",
-      "zh": "从<bdi>D1</bdi>打吃，白会逃到<bdi>E2</bdi>，跑进空旷处。",
-      "ko": "<bdi>D1</bdi>에서 단수치면 백이 <bdi>E2</bdi>로 넓은 곳에 빠져나갑니다.",
-      "es": "El atari desde <bdi>D1</bdi> deja que Blanco salga a <bdi>E2</bdi>, hacia el espacio abierto.",
-      "fr": "L’atari depuis <bdi>D1</bdi> laisse Blanc sortir en <bdi>E2</bdi>, vers l’espace libre.",
-      "pt": "O atari a partir de <bdi>D1</bdi> deixa o Branco sair para <bdi>E2</bdi>, para o espaço aberto.",
-      "de": "Atari von <bdi>D1</bdi> lässt Weiß nach <bdi>E2</bdi> ins Offene laufen.",
-      "hi": "<bdi>D1</bdi> से अटारी देने पर सफ़ेद <bdi>E2</bdi> से खुली जगह में निकल जाता है।",
-      "ar": "الأتاري من <bdi>D1</bdi> يسمح للأبيض بالخروج إلى <bdi>E2</bdi> نحو المساحة المفتوحة.",
-      "ru": "Атари с <bdi>D1</bdi> позволяет белым убежать на <bdi>E2</bdi>, на простор.",
-      "zh-TW": "從 <bdi>D1</bdi> 叫吃，白就會逃到 <bdi>E2</bdi> 的空曠處。",
-      "id": "Atari dari <bdi>D1</bdi> membiarkan Putih lari ke <bdi>E2</bdi>, ke ruang terbuka.",
-      "tr": "<bdi>D1</bdi>'den atari Beyaz'ın <bdi>E2</bdi>'ye, açık alana kaçmasına izin verir."
+      "ja": "<bdi>F2</bdi>からアタリすると白は<bdi>H2</bdi>へ逃げ、ダメが3つ（<bdi>H1</bdi>・<bdi>H3</bdi>・<bdi>J2</bdi>）に増えます。黒石の多い方へ追い込みましょう。",
+      "en": "Atari from <bdi>F2</bdi> lets White run to <bdi>H2</bdi> with three liberties (<bdi>H1</bdi>, <bdi>H3</bdi>, <bdi>J2</bdi>). Drive it toward your stones.",
+      "zh": "从<bdi>F2</bdi>打吃，白逃到<bdi>H2</bdi>，气增加到三口（<bdi>H1</bdi>、<bdi>H3</bdi>、<bdi>J2</bdi>）。要往自己棋子多的一边赶。",
+      "ko": "<bdi>F2</bdi>에서 단수치면 백은 <bdi>H2</bdi>로 도망가 활로가 3개(<bdi>H1</bdi>·<bdi>H3</bdi>·<bdi>J2</bdi>)로 늘어납니다. 자기 돌이 많은 쪽으로 몰아 주세요.",
+      "es": "El atari desde <bdi>F2</bdi> deja que Blanco huya a <bdi>H2</bdi> con tres libertades (<bdi>H1</bdi>, <bdi>H3</bdi>, <bdi>J2</bdi>). Empújala hacia tus piedras.",
+      "fr": "L’atari depuis <bdi>F2</bdi> laisse Blanc fuir en <bdi>H2</bdi> avec trois libertés (<bdi>H1</bdi>, <bdi>H3</bdi>, <bdi>J2</bdi>). Poussez-la vers vos pierres.",
+      "pt": "O atari a partir de <bdi>F2</bdi> deixa o Branco fugir para <bdi>H2</bdi> com três liberdades (<bdi>H1</bdi>, <bdi>H3</bdi>, <bdi>J2</bdi>). Empurre-a para as suas pedras.",
+      "de": "Atari von <bdi>F2</bdi> lässt Weiß nach <bdi>H2</bdi> fliehen, mit drei Freiheiten (<bdi>H1</bdi>, <bdi>H3</bdi>, <bdi>J2</bdi>). Treib ihn zu deinen Steinen.",
+      "hi": "<bdi>F2</bdi> से अटारी देने पर सफ़ेद <bdi>H2</bdi> पर भाग जाता है और उसकी तीन स्वतंत्रताएँ (<bdi>H1</bdi>, <bdi>H3</bdi>, <bdi>J2</bdi>) हो जाती हैं। उसे अपने पत्थरों की ओर धकेलिए।",
+      "ar": "الأتاري من <bdi>F2</bdi> يترك الأبيض يهرب إلى <bdi>H2</bdi> بثلاث حريات (<bdi>H1</bdi> و<bdi>H3</bdi> و<bdi>J2</bdi>). ادفعه نحو أحجارك.",
+      "ru": "Атари с <bdi>F2</bdi> позволяет белым уйти на <bdi>H2</bdi> с тремя свободами (<bdi>H1</bdi>, <bdi>H3</bdi>, <bdi>J2</bdi>). Гоните камень к своим камням.",
+      "zh-TW": "從<bdi>F2</bdi>叫吃，白逃到<bdi>H2</bdi>，氣增加到三口（<bdi>H1</bdi>、<bdi>H3</bdi>、<bdi>J2</bdi>）。要往自己棋子多的一邊趕。",
+      "id": "Atari dari <bdi>F2</bdi> membuat Putih lari ke <bdi>H2</bdi> dengan tiga kebebasan (<bdi>H1</bdi>, <bdi>H3</bdi>, <bdi>J2</bdi>). Giring ke arah batumu.",
+      "tr": "<bdi>F2</bdi>'den atari, Beyaz'ın üç özgürlükle (<bdi>H1</bdi>, <bdi>H3</bdi>, <bdi>J2</bdi>) <bdi>H2</bdi>'ye kaçmasına izin verir. Taşı kendi taşlarına doğru sür."
      }
     },
     {
      "s": {
       "n": 9,
-      "stones": "........................................................w........bw..............",
+      "stones": "..............................................................w.....wbww.........",
       "turn": 2
      },
      "ok": [
-      "B2"
+      "G3"
      ],
      "line": [
-      "B2",
-      "C1",
-      "B1",
-      "D1",
-      "E1"
+      "G3",
+      "G1",
+      "F1",
+      "H1",
+      "J1"
      ],
      "why": {
-      "ja": "白<bdi>B2</bdi>なら黒は一線の<bdi>C1</bdi>へ逃げるしかなく、<bdi>B1</bdi>とアタリを続けて取れます。",
-      "en": "White <bdi>B2</bdi> leaves Black only <bdi>C1</bdi> on the edge; <bdi>B1</bdi> keeps up the atari and Black is captured.",
-      "zh": "白<bdi>B2</bdi>让黑只剩边上的<bdi>C1</bdi>；<bdi>B1</bdi>继续打吃，黑被提掉。",
-      "ko": "백 <bdi>B2</bdi>로 흑은 가장자리의 <bdi>C1</bdi>만 남습니다. <bdi>B1</bdi>로 계속 단수쳐 흑을 따냅니다.",
-      "es": "Blanco <bdi>B2</bdi> deja a Negro solo <bdi>C1</bdi> en el borde; <bdi>B1</bdi> mantiene el atari y Negro es capturado.",
-      "fr": "Blanc <bdi>B2</bdi> ne laisse à Noir que <bdi>C1</bdi> au bord ; <bdi>B1</bdi> maintient l’atari et Noir est capturé.",
-      "pt": "A branca <bdi>B2</bdi> deixa o Preto só com <bdi>C1</bdi> na borda; <bdi>B1</bdi> mantém o atari e o Preto é capturado.",
-      "de": "Weiß <bdi>B2</bdi> lässt Schwarz nur <bdi>C1</bdi> am Rand; <bdi>B1</bdi> setzt das Atari fort und Schwarz wird geschlagen.",
-      "hi": "सफ़ेद <bdi>B2</bdi> काले के पास किनारे पर केवल <bdi>C1</bdi> छोड़ता है; <bdi>B1</bdi> अटारी जारी रखता है और काला पकड़ा जाता है।",
-      "ar": "الأبيض <bdi>B2</bdi> لا يترك للأسود إلا <bdi>C1</bdi> على الحافة؛ و<bdi>B1</bdi> يواصل الأتاري فيُؤسر الأسود.",
-      "ru": "Белый <bdi>B2</bdi> оставляет чёрным только <bdi>C1</bdi> на краю; <bdi>B1</bdi> продолжает атари, и чёрные взяты.",
-      "zh-TW": "白 <bdi>B2</bdi> 讓黑只剩邊上的 <bdi>C1</bdi>；<bdi>B1</bdi> 繼續叫吃，黑被提掉。",
-      "id": "Putih <bdi>B2</bdi> hanya menyisakan <bdi>C1</bdi> di tepi bagi Hitam; <bdi>B1</bdi> melanjutkan atari dan Hitam tertangkap.",
-      "tr": "Beyaz <bdi>B2</bdi> Siyah'a kenarda yalnızca <bdi>C1</bdi>'i bırakır; <bdi>B1</bdi> atariyi sürdürür ve Siyah alınır."
+      "ja": "白<bdi>G3</bdi>なら黒は一線の<bdi>G1</bdi>へ逃げるしかなく、<bdi>F1</bdi>とアタリを続ければ、<bdi>H1</bdi>へ逃げても<bdi>J1</bdi>で取れます。",
+      "en": "White <bdi>G3</bdi> leaves Black only <bdi>G1</bdi> on the edge; <bdi>F1</bdi> keeps up the atari, and after <bdi>H1</bdi> White captures at <bdi>J1</bdi>.",
+      "zh": "白<bdi>G3</bdi>，黑只能逃到边上的<bdi>G1</bdi>；<bdi>F1</bdi>继续打吃，黑逃到<bdi>H1</bdi>也会被<bdi>J1</bdi>提掉。",
+      "ko": "백 <bdi>G3</bdi>이면 흑은 가장자리의 <bdi>G1</bdi>로만 도망갈 수 있고, <bdi>F1</bdi>로 계속 단수치면 <bdi>H1</bdi>로 도망가도 <bdi>J1</bdi>로 따냅니다.",
+      "es": "Blanco <bdi>G3</bdi> solo le deja a Negro <bdi>G1</bdi> en el borde; <bdi>F1</bdi> mantiene el atari y, tras <bdi>H1</bdi>, Blanco captura en <bdi>J1</bdi>.",
+      "fr": "Blanc <bdi>G3</bdi> ne laisse à Noir que <bdi>G1</bdi> au bord ; <bdi>F1</bdi> maintient l’atari et, après <bdi>H1</bdi>, Blanc capture en <bdi>J1</bdi>.",
+      "pt": "Branco <bdi>G3</bdi> só deixa ao Preto <bdi>G1</bdi> na borda; <bdi>F1</bdi> mantém o atari e, depois de <bdi>H1</bdi>, o Branco captura em <bdi>J1</bdi>.",
+      "de": "Weiß <bdi>G3</bdi> lässt Schwarz nur <bdi>G1</bdi> am Rand; <bdi>F1</bdi> hält das Atari, und nach <bdi>H1</bdi> schlägt Weiß auf <bdi>J1</bdi>.",
+      "hi": "सफ़ेद <bdi>G3</bdi> के बाद काले के पास किनारे पर सिर्फ़ <bdi>G1</bdi> बचता है; <bdi>F1</bdi> अटारी जारी रखता है, और <bdi>H1</bdi> के बाद सफ़ेद <bdi>J1</bdi> पर पकड़ लेता है।",
+      "ar": "الأبيض <bdi>G3</bdi> لا يترك للأسود إلا <bdi>G1</bdi> على الحافة؛ <bdi>F1</bdi> يواصل الأتاري، وبعد <bdi>H1</bdi> يأسر الأبيض في <bdi>J1</bdi>.",
+      "ru": "Белые <bdi>G3</bdi> оставляют чёрным только <bdi>G1</bdi> на краю; <bdi>F1</bdi> продолжает атари, и после <bdi>H1</bdi> белые снимают на <bdi>J1</bdi>.",
+      "zh-TW": "白<bdi>G3</bdi>，黑只能逃到邊上的<bdi>G1</bdi>；<bdi>F1</bdi>繼續叫吃，黑逃到<bdi>H1</bdi>也會被<bdi>J1</bdi>提掉。",
+      "id": "Putih <bdi>G3</bdi> hanya menyisakan <bdi>G1</bdi> di tepi bagi Hitam; <bdi>F1</bdi> terus memberi atari, dan setelah <bdi>H1</bdi> Putih menangkap di <bdi>J1</bdi>.",
+      "tr": "Beyaz <bdi>G3</bdi>, Siyah'a kenarda yalnızca <bdi>G1</bdi>'i bırakır; <bdi>F1</bdi> atariyi sürdürür ve <bdi>H1</bdi>'den sonra Beyaz <bdi>J1</bdi>'de yakalar."
      },
      "ng": {
-      "ja": "<bdi>C1</bdi>からアタリすると黒は<bdi>B2</bdi>と逃げ、ダメが3つになります。端の方へ追い込みましょう。",
-      "en": "Atari from <bdi>C1</bdi> lets Black run to <bdi>B2</bdi> with three liberties. Drive it toward the edge.",
-      "zh": "从<bdi>C1</bdi>打吃，黑逃到<bdi>B2</bdi>有三口气。要往边线赶。",
-      "ko": "<bdi>C1</bdi>에서 단수치면 흑이 <bdi>B2</bdi>로 도망쳐 수가 셋이 됩니다. 가장자리 쪽으로 모세요.",
-      "es": "El atari desde <bdi>C1</bdi> deja que Negro huya a <bdi>B2</bdi> con tres libertades. Empújalo hacia el borde.",
-      "fr": "L’atari depuis <bdi>C1</bdi> laisse Noir fuir en <bdi>B2</bdi> avec trois libertés. Poussez-le vers le bord.",
-      "pt": "O atari a partir de <bdi>C1</bdi> deixa o Preto fugir para <bdi>B2</bdi> com três liberdades. Empurre-o para a borda.",
-      "de": "Atari von <bdi>C1</bdi> lässt Schwarz nach <bdi>B2</bdi> mit drei Freiheiten laufen. Treibe ihn zum Rand.",
-      "hi": "<bdi>C1</bdi> से अटारी देने पर काला तीन स्वतंत्रताओं के साथ <bdi>B2</bdi> तक भाग जाता है। उसे किनारे की ओर धकेलें।",
-      "ar": "الأتاري من <bdi>C1</bdi> يسمح للأسود بالهروب إلى <bdi>B2</bdi> بثلاث حريات. ادفعه نحو الحافة.",
-      "ru": "Атари с <bdi>C1</bdi> позволяет чёрным уйти на <bdi>B2</bdi> с тремя свободами. Гоните к краю.",
-      "zh-TW": "從 <bdi>C1</bdi> 叫吃，黑就能逃到 <bdi>B2</bdi>，有三口氣。要往邊上趕。",
-      "id": "Atari dari <bdi>C1</bdi> membiarkan Hitam lari ke <bdi>B2</bdi> dengan tiga kebebasan. Giring ke tepi.",
-      "tr": "<bdi>C1</bdi>'den atari Siyah'ın üç özgürlükle <bdi>B2</bdi>'ye kaçmasına izin verir. Kenara doğru sür."
+      "ja": "<bdi>G1</bdi>からアタリすると黒は<bdi>G3</bdi>へ逃げ、ダメが3つ（<bdi>F3</bdi>・<bdi>G4</bdi>・<bdi>H3</bdi>）に増えます。一線の方へ追い込みましょう。",
+      "en": "Atari from <bdi>G1</bdi> lets Black run to <bdi>G3</bdi> with three liberties (<bdi>F3</bdi>, <bdi>G4</bdi>, <bdi>H3</bdi>). Drive it toward the edge.",
+      "zh": "从<bdi>G1</bdi>打吃，黑逃到<bdi>G3</bdi>，气增加到三口（<bdi>F3</bdi>、<bdi>G4</bdi>、<bdi>H3</bdi>）。要往边线的方向赶。",
+      "ko": "<bdi>G1</bdi>에서 단수치면 흑은 <bdi>G3</bdi>로 도망가 활로가 3개(<bdi>F3</bdi>·<bdi>G4</bdi>·<bdi>H3</bdi>)로 늘어납니다. 가장자리 쪽으로 몰아 주세요.",
+      "es": "El atari desde <bdi>G1</bdi> deja que Negro huya a <bdi>G3</bdi> con tres libertades (<bdi>F3</bdi>, <bdi>G4</bdi>, <bdi>H3</bdi>). Empújala hacia el borde.",
+      "fr": "L’atari depuis <bdi>G1</bdi> laisse Noir fuir en <bdi>G3</bdi> avec trois libertés (<bdi>F3</bdi>, <bdi>G4</bdi>, <bdi>H3</bdi>). Poussez-la vers le bord.",
+      "pt": "O atari a partir de <bdi>G1</bdi> deixa o Preto fugir para <bdi>G3</bdi> com três liberdades (<bdi>F3</bdi>, <bdi>G4</bdi>, <bdi>H3</bdi>). Empurre-a para a borda.",
+      "de": "Atari von <bdi>G1</bdi> lässt Schwarz nach <bdi>G3</bdi> fliehen, mit drei Freiheiten (<bdi>F3</bdi>, <bdi>G4</bdi>, <bdi>H3</bdi>). Treib ihn zum Rand.",
+      "hi": "<bdi>G1</bdi> से अटारी देने पर काला <bdi>G3</bdi> पर भाग जाता है और उसकी तीन स्वतंत्रताएँ (<bdi>F3</bdi>, <bdi>G4</bdi>, <bdi>H3</bdi>) हो जाती हैं। उसे किनारे की ओर धकेलिए।",
+      "ar": "الأتاري من <bdi>G1</bdi> يترك الأسود يهرب إلى <bdi>G3</bdi> بثلاث حريات (<bdi>F3</bdi> و<bdi>G4</bdi> و<bdi>H3</bdi>). ادفعه نحو الحافة.",
+      "ru": "Атари с <bdi>G1</bdi> позволяет чёрным уйти на <bdi>G3</bdi> с тремя свободами (<bdi>F3</bdi>, <bdi>G4</bdi>, <bdi>H3</bdi>). Гоните камень к краю.",
+      "zh-TW": "從<bdi>G1</bdi>叫吃，黑逃到<bdi>G3</bdi>，氣增加到三口（<bdi>F3</bdi>、<bdi>G4</bdi>、<bdi>H3</bdi>）。要往邊上的方向趕。",
+      "id": "Atari dari <bdi>G1</bdi> membuat Hitam lari ke <bdi>G3</bdi> dengan tiga kebebasan (<bdi>F3</bdi>, <bdi>G4</bdi>, <bdi>H3</bdi>). Giring ke arah tepi.",
+      "tr": "<bdi>G1</bdi>'den atari, Siyah'ın üç özgürlükle (<bdi>F3</bdi>, <bdi>G4</bdi>, <bdi>H3</bdi>) <bdi>G3</bdi>'e kaçmasına izin verir. Taşı kenara doğru sür."
      }
     },
     {
