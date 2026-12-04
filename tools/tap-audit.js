@@ -65,7 +65,7 @@ const PAGE_HELPERS = () => {
       const out = new Set(), W = innerWidth * innerHeight;
       const name = e => (e.id ? '#' + e.id : '') + '.' + String(e.className).split(' ')[0] + ':' + (e.innerText || '').trim().replace(/\s+/g, ' ').replace(/[0-9,|]/g, '').slice(0, 24);
       const real = e => !!(e.querySelector('button, a[href], input, canvas, [role=button], [role=dialog]') || (e.innerText || '').trim());   // (a background picture or an empty layer is not a dialog)
-      document.querySelectorAll('dialog[open], [role=dialog], .modal, .mw, .ov, .overlay, .sheet').forEach(e => { if (__ta.vis(e) && __ta.big(e) && real(e)) out.add(name(e)); });
+      document.querySelectorAll('dialog[open], [role=dialog], .modal, .mw, .ov, .overlay, .sheet').forEach(e => { if (__ta.vis(e) && __ta.big(e) && real(e) && getComputedStyle(e).pointerEvents !== 'none' && !(e.classList.contains('overlay') && !e.classList.contains('show'))) out.add(name(e)); });   // (a dialog fading out — the class already gone — is closed)
       const scan = (n, d) => { for (const e of n.children) { if (/^(SCRIPT|STYLE|LINK|svg)$/i.test(e.tagName)) continue; const s = getComputedStyle(e); if ((s.position === 'fixed' || s.position === 'absolute' && d === 0) && s.display !== 'none' && s.visibility !== 'hidden' && +s.opacity > .05 && s.pointerEvents !== 'none') { const r = e.getBoundingClientRect(); if (r.width * r.height > W * .5 && real(e)) out.add(name(e)); } else if (d < 2 && s.display !== 'none') scan(e, d + 1); } };
       scan(document.body, 0);
       return [...out].sort();
@@ -75,7 +75,7 @@ const PAGE_HELPERS = () => {
       const lab = [e.id, e.className && e.className.baseVal == null ? e.className : '', e.getAttribute('aria-label'), e.getAttribute('title'), e.getAttribute('data-i18n-title'), e.getAttribute('data-act'), e.getAttribute('data-k'), (e.textContent || '').trim().slice(0, 12)].join(' ');
       if (e.getAttribute('role') === 'tab' || e.closest('[role=tablist], .tabs, .mtabs, #mtabs, .tabbar, .btabs, .bnav, .bottom-tabs, .navtabs, nav.tabs, .ntabs, .gtabs, .atabs')) return 'tab';
       if (/(^|[\s_-])(close|mclose)([\s_-]|$)|閉じる|×|✕|✖|dismiss/i.test(lab) || /^(mX|close|btnClose|xBtn)$/i.test(e.id)) return 'close';
-      if (/盤面|to-board|toboard/i.test(lab)) return 'other';
+      if (/盤面|to-board|toboard|手戻る|手進む|undo|redo/i.test(lab)) return 'other';
       if (/back|戻る|もどる|‹|←|〈/i.test(lab)) return 'back';
       if (/home|ホーム/i.test(lab)) return 'home';
       return 'other';
