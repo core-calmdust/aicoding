@@ -1,4 +1,4 @@
-/* にょろのび — the stretchy characters (this game's own skins, 2026-12). The character you play is a skin: 4 starters everyone has
+/* のびのびニョロロン — the stretchy characters (this game's own skins, 2026-12). The character you play is a skin: 4 starters everyone has
    and 60 from the gacha (mixed with the shared characters, like ひとふでライン's own skins) — R 28 / SR 20 / SSR 8 / UR 4.
    A skin = a kind (16: cat-eared Nyoro, rabbit, dog, caterpillar, bear, snake, frog, fox, dragon, train, robot, ghost, chick,
    dango, starry, rainbow) × a colour. Everything is pixel art made in code: the head is a 16-pixel sprite (always upright, the eyes
@@ -14,7 +14,7 @@ const li = lg => Math.max(0, L.indexOf(lg));
 // names: ja, (Latin), zh, zh-TW, ko, ru, hi, ar
 const NM = (ja, la, zh, tw, ko, ru, hi, ar) => [ja, la, zh, tw, ko, la, la, la, la, ru, la, la, hi, ar];
 const KIND = {
-  nyoro: ['N', NM('ニャロン', 'Nyaron', '喵伦', '喵倫', '냐론', 'Нярон', 'न्यारोन', 'نيارون')],
+  nyoro: ['N', NM('ニョロロン', 'Nyororon', '妞罗隆', '妞羅隆', '뇨로론', 'Ньоророн', 'न्योरोरोन', 'نيورورون')],
   pyon: ['N', NM('ピョンロ', 'Pyonro', '蹦罗', '蹦羅', '뿅로', 'Пьонро', 'प्योनरो', 'بيونرو')],
   wafu: ['N', NM('ワフロ', 'Wafuro', '汪罗', '汪羅', '와후로', 'Вафуро', 'वाफ़ुरो', 'وافورو')],
   mozo: ['N', NM('モゾリン', 'Mozorin', '蠕蠕林', '蠕蠕林', '모조린', 'Мозорин', 'मोज़ोरिन', 'موزورين')],
