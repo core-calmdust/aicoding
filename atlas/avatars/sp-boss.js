@@ -353,6 +353,24 @@
       if (R1) { const f = flagPin(.5, c[1], L); f.position.set(.62, 2.2, -.5); g.add(f); }
       if (R2) { K.sq(g, L ? goldM() : fixed(0xd8dde6, { rough: .25 }), [0, .42, .64], [1.36, .1, .1], .4); }
       head = [1.5, .9, .1]; top = [0, 2.6, 0, 0];
+    } else if (k === 'greenmo') {
+      // グリンモ, the guide of フリックリンクス' rules course (2026-12-04 ユーザー「もっとゴルフっぽく、振り切って」): a living putting green — a mown
+      // dome with mowing stripes, a shaggy fringe, a bunker on its side, the cup and the flag on its head, golf balls for hands, tees for feet
+      const hc = V3(0, .92, 0), HR = [.98, .86, .92];
+      blob(g, pl(0x4fb84c, { rough: .8 }), [0, .92, 0], HR);
+      const st = mesh(new T.SphereGeometry(1, 48, 32), K.decal('gf-mow', 256, 128, (x, W, H) => { x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(170,240,150,.42)'; for (let i = 0; i < 20; i++) for (let j = 0; j < 10; j++) if ((i + j) % 2) x.fillRect(i * W / 20, j * H / 10, W / 20, H / 10); }));
+      st.scale.set(HR[0] * 1.006, HR[1] * 1.006, HR[2] * 1.006); st.position.copy(hc); noShadow(st); g.add(st);
+      const fr = pl(0x2f8a34, { rough: .9 }); put(g, tor(.86, .13, fr), [0, .3, 0], [Math.PI / 2, 0, 0]);
+      for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2; put(g, cone(.06, .24, fr, 6), [Math.sin(a) * .94, .36, Math.cos(a) * .9], [Math.cos(a) * .5, 0, -Math.sin(a) * .5]); }
+      blob(g, pl(0xefdca0, { rough: .95 }), [-.5, 1.42, .42], [.24, .08, .18], [.5, 0, .45]);   // the bunker
+      blob(g, pl(0x7ee07a, { rough: .6 }), [0, 1.74, 0], [.4, .05, .36]); put(g, cyl(.1, .1, .03, fixed(0x1e2420), 20), [.06, 1.78, -.04]);
+      const f = flagPin(.72, 0xe8303a, false); f.scale.setScalar(1.35); f.position.set(.06, 1.76, -.04); g.add(f);
+      const b0 = gBall(.1, false); b0.position.set(-.24, 1.83, .1); g.add(b0);
+      [-1, 1].forEach(s => { const b = gBall(.17, false); b.position.set(s * .98, .78, .28); g.add(b);
+        put(g, cyl(.17, .05, .14, pl(0xffc23a), 16), [s * .34, .07, .36]); });
+      eyes = face(g, ell(hc, HR), { er: .1, gap: .3, v: .12, mouth: 'open', mw: .1, by: .12, bx: .17 });
+      held = PROPS.putter(c, false); held.position.set(-1.0, .86, .4);
+      head = [1.2, .8, .1]; top = [0, 2.6, 0, 0];
     } else {
       // (UR) the Moon as a golf ball, dressed for the course: a crater-dimpled grey ball for the head, the space suit's neck ring;
       // SR the green jacket of the champions, SSR / UR a glass helmet, gold and a cape
