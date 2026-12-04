@@ -144,11 +144,13 @@
     pop.innerHTML = `<h4><i>${$('optBtn').innerHTML}</i>${esc(ot('t'))}</h4>`
       + row('snd', $('sfxBtn').innerHTML, ot('snd'), '', '<span class="osw"></span>', SFX.on)
       + (npcOk ? row('npc', $('npcBtn').innerHTML, N.LABEL[lang] || N.LABEL.en, '', '<span class="osw"></span>', N.on()) : '')
+      + (window.AtlasGameOpt || []).map((o, i) => row('g' + i, o.icon, o.label(lang), '', '<span class="osw"></span>', !!o.on())).join('')   // (a game's own switch while it is open — golf's table / scenery, 2026-12-04)
       + row('lang', OI.lang, ot('lang'), '', `<span class="oval">${esc(lname)} ›</span>`)
       + (fsOk() ? row('fs', fsEl() ? OI.fsOff : OI.fs, ot('fs'), matchMedia('(any-pointer: fine)').matches ? `<kbd>F</kbd>${esc(ot('key'))}` : '', '<span class="osw"></span>', !!fsEl()) : '');
     pop.setAttribute('aria-label', ot('t'));
     pop.querySelectorAll('[data-o]').forEach(b => b.onclick = e => {
       e.stopPropagation(); const k = b.dataset.o;
+      if (/^g\d+$/.test(k)) { const o = (window.AtlasGameOpt || [])[+k.slice(1)]; if (o) o.set(!o.on()); optPaint(); return; }
       if (k === 'snd') $('sfxBtn').click(); else if (k === 'npc') $('npcBtn').click(); else if (k === 'fs') fsToggle();
       else if (k === 'lang') { if (langSide()) { const on = $('langPop').hidden; openLang(on); if (on) langCascade(b); return; } optOpen(false); openLang(true); return; }
       optPaint();
@@ -331,7 +333,7 @@
     const resChip = r => `<span class="rres ${r}">${esc(t('rec.' + r))}</span>`;
     const dt = ts => { const d = new Date(ts); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
     const pr = P[g.id] || {}, tiles = [];
-    if (g.total.pz) tiles.push([t('pg.pz'), (pr.pz || 0).toLocaleString(), '/ ' + g.total.pz.toLocaleString()]);
+    if (g.total.pz) tiles.push([pzLbl(g), (pr.pz || 0).toLocaleString(), '/ ' + g.total.pz.toLocaleString()]);
     if (g.total.ls) tiles.push([t('pg.ls'), pr.ls || 0, '/ ' + g.total.ls]);
     if (pr.rt && pr.rt.n) tiles.push([t('pg.rt'), pr.rt.r != null ? pr.rt.r : pr.rt.n, pr.rt.r != null ? t('rec.games', { n: pr.rt.n }) : '']);
     if (pr.dl && pr.dl.days) tiles.push([t('pg.dl'), t('pg.days', { n: pr.dl.days }), pr.dl.best ? t('rec.bestRun', { n: pr.dl.best }) : '']);
@@ -1336,7 +1338,7 @@
   function bvCard(g, id, push, flown) {
     const ad = glOK && window.Atlas3D && Atlas3D[id], r = P[id];
     const rows = [];
-    if (g.total.pz) rows.push([t('pg.pz'), r.pz || 0, g.total.pz]);
+    if (g.total.pz) rows.push([pzLbl(g), r.pz || 0, g.total.pz]);
     if (g.total.ls) rows.push([t('pg.ls'), r.ls || 0, g.total.ls]);
     // shogi / chess on PC (2026-11-10): the tabs are 対戦 · レート戦 · パズル · レッスン — 二人で対戦 is the first choice of the 相手 list
     const MX = !!(ad && ad.table && (FULL_SKIN[id] || ad.mx) && !ad.stages && id !== 'peg');   // (adapter.mx, 2026-11-16: a 3D-only game laid out the same way — フチボウ)
@@ -1369,7 +1371,7 @@
       <div class="tags">${g.tags.filter(k => k !== 'mobile').map(tagHtml).join('')}</div>
       <p class="bvab">${esc(t('about.' + id))}</p>
       ${rows.length ? `<div class="pgl">${rows.map(([l, a, b]) => `<span>${l}</span><span class="bar" style="--c:${g.color}"><i style="width:${Math.min(100, a / b * 100)}%"></i></span><b>${Math.min(a, b)}/${b}</b>`).join('')}</div>` : ''}
-      </div><div class="R">${modes ? `<div class="mtab3${MX ? ' mtab4' : ''}" id="bvMode">${modes.map(m => `<button type="button" data-m="${m}" class="${m === mode ? 'on' : ''}">${MX ? (ad && ad.tabName && ad.tabName(m, lang)) || t(MX_LBL[m]) : STX ? esc(ad.modeName(m, lang)) : PZX ? (m === 'puzzle' ? t('pg.pz') : PEG_FREE[lang] || PEG_FREE.en) : (ad && ad.modeName && typeof ad.modeName(m, lang) === 'string' && ad.modeName(m, lang)) || t('bv.m.' + m)}</button>`).join('')}</div>` : ''}${ad ? `<div class="mbody" id="bvMBody">${OL3 ? `<div class="olrows" id="bvOlRow" hidden><div class="opts vopts rtonly"><span class="rtnow2" id="bvOl3Now"></span><button type="button" class="mxb mxic rtrec" id="bvOl3Rec" aria-label="${esc(t('bv.rtRec'))}" title="${esc(t('bv.rtRec'))}"><span class="hb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5.5a2.5 2.5 0 0 0 3 3.6M16 6h2.5a2.5 2.5 0 0 1-3 3.6"/><path d="M12 13v3.5M8.5 20h7M10 16.5h4l.5 3.5h-5z"/></svg></span></button></div><div class="opts olopp"><label>${t('bv.opp')}<select id="bvRtOpp"><option value="ai" ${rtOpp(id) === 'ai' ? 'selected' : ''}>AI</option><option value="online" ${rtOpp(id) === 'online' ? 'selected' : ''}${ol3Soon(id) ? ' disabled' : ''}>${esc(ol3Soon(id) ? SOON[lang] || SOON.en : t('bv.online'))}</option></select></label></div></div>` : ''}${modes ? `<div class="mnote" id="bvMNote"></div>` : ''}${ad.variants ? `<div class="opts vopts" id="bvVarRow"><label class="vrow">${esc(ad.variants.label(lang))}<button type="button" class="lvpick vpick" id="bvVar" data-v="${esc(vcur)}"></button></label><span class="rtnow2" id="bvRtNow" hidden></span></div>` : ''}${KF ? `<div class="opts rulerow kindrow">${ruleHtml}${sizeOnly}</div>` : MXR ? `<div class="opts vopts rulerow kindrow mxkind">${ruleHtml}${ad.aiOnly ? '' : '<span class="rtnow2" id="bvRtNow" hidden></span>'}</div>` : ''}<div class="opts" id="bvOpts">${ad.levels ? `<label>${t(MX ? 'bv.opp' : 'bv.level')}<select id="bvLv">${MX && !ad.noPvp ? `<option value="0" ${lv === 0 ? 'selected' : ''}>${esc(t('bv.m.pvp'))}</option>` : ''}${Array.from({ length: ad.levels }, (_, i) => `<option value="${i + 1}" ${i + 1 === lv ? 'selected' : ''}>Lv.${i + 1}${ad.levelInfo && lvNm(lvInfo(ad, id, i + 1, lang), i + 1, lang, ad.levels) ? ' ' + esc(lvNm(lvInfo(ad, id, i + 1, lang), i + 1, lang, ad.levels)) : ''}</option>`).join('')}</select></label>` : ''}
+      </div><div class="R">${modes ? `<div class="mtab3${MX ? ' mtab4' : ''}" id="bvMode">${modes.map(m => `<button type="button" data-m="${m}" class="${m === mode ? 'on' : ''}">${MX ? (ad && ad.tabName && ad.tabName(m, lang)) || (m === 'puzzle' ? pzLbl(g) : t(MX_LBL[m])) : STX ? esc(ad.modeName(m, lang)) : PZX ? (m === 'puzzle' ? t('pg.pz') : PEG_FREE[lang] || PEG_FREE.en) : (ad && ad.modeName && typeof ad.modeName(m, lang) === 'string' && ad.modeName(m, lang)) || t('bv.m.' + m)}</button>`).join('')}</div>` : ''}${ad ? `<div class="mbody" id="bvMBody">${OL3 ? `<div class="olrows" id="bvOlRow" hidden><div class="opts vopts rtonly"><span class="rtnow2" id="bvOl3Now"></span><button type="button" class="mxb mxic rtrec" id="bvOl3Rec" aria-label="${esc(t('bv.rtRec'))}" title="${esc(t('bv.rtRec'))}"><span class="hb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5.5a2.5 2.5 0 0 0 3 3.6M16 6h2.5a2.5 2.5 0 0 1-3 3.6"/><path d="M12 13v3.5M8.5 20h7M10 16.5h4l.5 3.5h-5z"/></svg></span></button></div><div class="opts olopp"><label>${t('bv.opp')}<select id="bvRtOpp"><option value="ai" ${rtOpp(id) === 'ai' ? 'selected' : ''}>AI</option><option value="online" ${rtOpp(id) === 'online' ? 'selected' : ''}${ol3Soon(id) ? ' disabled' : ''}>${esc(ol3Soon(id) ? SOON[lang] || SOON.en : t('bv.online'))}</option></select></label></div></div>` : ''}${modes ? `<div class="mnote" id="bvMNote"></div>` : ''}${ad.variants ? `<div class="opts vopts" id="bvVarRow"><label class="vrow">${esc(ad.variants.label(lang))}<button type="button" class="lvpick vpick" id="bvVar" data-v="${esc(vcur)}"></button></label><span class="rtnow2" id="bvRtNow" hidden></span></div>` : ''}${KF ? `<div class="opts rulerow kindrow">${ruleHtml}${sizeOnly}</div>` : MXR ? `<div class="opts vopts rulerow kindrow mxkind">${ruleHtml}${ad.aiOnly ? '' : '<span class="rtnow2" id="bvRtNow" hidden></span>'}</div>` : ''}<div class="opts" id="bvOpts">${ad.levels ? `<label>${t(MX ? 'bv.opp' : 'bv.level')}<select id="bvLv">${MX && !ad.noPvp ? `<option value="0" ${lv === 0 ? 'selected' : ''}>${esc(t('bv.m.pvp'))}</option>` : ''}${Array.from({ length: ad.levels }, (_, i) => `<option value="${i + 1}" ${i + 1 === lv ? 'selected' : ''}>Lv.${i + 1}${ad.levelInfo && lvNm(lvInfo(ad, id, i + 1, lang), i + 1, lang, ad.levels) ? ' ' + esc(lvNm(lvInfo(ad, id, i + 1, lang), i + 1, lang, ad.levels)) : ''}</option>`).join('')}</select></label>` : ''}
         ${ad.sides ? `<label>${t('bv.side')}<select id="bvSide"${ad.sideOpts ? ' data-pick="drop"' : ''}>${(ad.sideOpts ? ad.sideOpts(lang) : [[1, t('bv.first')], [2, t('bv.second')]]).map(([v, n]) => `<option value="${v}" ${side === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : ''}
         ${ad.sizes && !(ad.table && TCS[ad.clock]) && !ad.house && !RU && !KF ? sizeHtml : ''}${ad.house ? `<button type="button" class="hrb" id="bvHouse"><span>${esc(ad.house.label(lang))}</span><b></b><i aria-hidden="true">⚙</i></button>` : ''}</div>
         ${RU && !KF && !MXR ? `<div class="opts rulerow">${ruleHtml}</div>${!(ad.table && TCS[ad.clock]) ? `<div class="opts szrow">${sizeOnly}</div>` : ''}` : ''}
@@ -1778,6 +1780,8 @@
   // on the table when atlas/puzzles.js · lessons3d.js have them, otherwise when the full game has them (the tab opens the full game)
   const mxModes = (id, g, ad) => MX_MODES.filter(m => m === 'ai' || (m === 'rated' ? !!RTG[id] || !!(ad && ad.modes && ad.modes.includes('rated')) : m === 'puzzle' ? pz3dOf(id) || !!(g && g.total.pz) || !!(ad && ad.dailyHtml) : ls3dOf(id) || !!(g && g.total.ls) || !!(ad && ad.lessonHtml)));   // (ad.lessonHtml: a 3D-only game's own lessons — 立体四目並べ 2026-11-30)   // (each game gets レッスン on the table when atlas/lessons3d.js has it)
   const KIND = { ja: '種目', en: 'Game', zh: '棋种', 'zh-TW': '遊戲', ko: '종목', es: 'Variante', fr: 'Variante', pt: 'Variante', de: 'Variante', hi: 'खेल', ar: 'النوع', ru: 'Игра', id: 'Permainan', tr: 'Oyun' };   // (the 種目 row's name: shogi's own word)
+  // a game's own word for its puzzles (golf: コース — its holes played against par are not puzzles; shared/atlas.js pzName)
+  function pzLbl(g) { return (g && g.pzName && (g.pzName[lang] || g.pzName.en)) || t('pg.pz'); }
   const MX_LBL = { ai: 'bv.m.vs', rated: 'bv.m.rated', puzzle: 'pg.pz', lesson: 'pg.ls' };
   const OTC = { shogi: [{ id: 'fast', main: 300, byo: 30 }, { id: 'long', main: 600, byo: 30 }, { id: 'blitz', byo: 30 }, { id: 'fis', main: 300, inc: 10 }],
     reversi: [{ id: 'fast', main: 300, byo: 30 }, { id: 'long', main: 600, byo: 30 }, { id: 'blitz', byo: 30 }, { id: 'fis', main: 300, inc: 10 }],   // (reversi/online.js TC — the same four as shogi, 2026-11-13)
@@ -1944,7 +1948,7 @@
     const el = $('bvMxProg'), g = bvGame; if (!el || !g) return;
     const pz = m === 'puzzle', b = pz ? g.total.pz : m === 'lesson' ? g.total.ls : 0, r = P[g.id] || {}, a = Math.min(b, (pz ? r.pz : r.ls) || 0);
     el.hidden = !b || !matchMedia('(max-width: 819px)').matches; if (el.hidden) return;
-    el.innerHTML = `<span class="ps-ic" style="--c:${g.color}">${MXI[m]}</span><span class="mxpt"><b>${esc(t(pz ? 'pg.pz' : 'pg.ls'))}</b><span class="bar" style="--c:${g.color}"><i style="width:${Math.min(100, a / b * 100)}%"></i></span></span><em>${a.toLocaleString()}/${b.toLocaleString()}</em>`;
+    el.innerHTML = `<span class="ps-ic" style="--c:${g.color}">${MXI[m]}</span><span class="mxpt"><b>${esc(pz ? pzLbl(g) : t('pg.ls'))}</b><span class="bar" style="--c:${g.color}"><i style="width:${Math.min(100, a / b * 100)}%"></i></span></span><em>${a.toLocaleString()}/${b.toLocaleString()}</em>`;
   }
   const mx2d = (g, m) => '../' + g.href + (m === 'puzzle' ? '?mode=puzzle&sub=cont' : m === 'lesson' ? '?mode=lesson&sub=' + ($('bvLsK') ? $('bvLsK').value : 'list') : '');
   // the setting rows' names (種目 · 相手 · 時間 …) in one column as wide as the longest of them, the settings lined up on their right —
@@ -2074,7 +2078,7 @@
     const ps = document.createElement('div'); ps.className = 'psheet'; ps.id = 'bvPS';
     ps.innerHTML = `<div class="ps-in bvi" role="dialog" aria-label="${esc(t('ps.h'))}"><div class="ps-main"><div class="ps-h">${esc(t('ps.h'))}<button type="button" class="lvs-x" aria-label="${esc(t('bv.close'))}">✕</button></div>
       <div class="ps-sec"><div class="ps-t">${esc(t('ps.vs'))}</div><div class="ps-body"></div><div class="ps-act"></div></div>
-      ${$('bvMxProg') || SB || !FULL_SKIN[g.id] ? '' : g.total.pz ? row('puzzle', PZI, t('pg.pz'), r.pz || 0, g.total.pz) : ''}${$('bvMxProg') || SB || !FULL_SKIN[g.id] ? '' : g.total.ls ? row('lesson', LSI, t('pg.ls'), r.ls || 0, g.total.ls) : ''}</div><div class="ps-subv" hidden></div></div>`;
+      ${$('bvMxProg') || SB || !FULL_SKIN[g.id] ? '' : g.total.pz ? row('puzzle', PZI, pzLbl(g), r.pz || 0, g.total.pz) : ''}${$('bvMxProg') || SB || !FULL_SKIN[g.id] ? '' : g.total.ls ? row('lesson', LSI, t('pg.ls'), r.ls || 0, g.total.ls) : ''}</div><div class="ps-subv" hidden></div></div>`;
     $('bv').appendChild(ps);
     const body = ps.querySelector('.ps-body'), pa = ps.querySelector('.ps-act');
     ['bvMode', 'bvMBody', 'bvSzRow'].forEach(i => { if ($(i)) body.appendChild($(i)); });
@@ -2111,7 +2115,7 @@
       const daily = g.id === 'shogi' ? [['d1', '★', t('bv.pz.d1')], ['d2', '☆', t('bv.pz.d2')]] : g.id === 'gomoku' ? [] : [['d1', '★', t('bv.pz.dc')]];
       const ch = pz ? `<div class="ps-ch pz">${daily.map(([x, ic, lb]) => `<button type="button" class="mxb${pzDone(g.id, x) ? ' pzok' : ''}" data-pz="${x}"><i>${ic}</i>${esc(lb)}</button>`).join('')}<button type="button" class="mxb" data-pz="list"><i>▦</i>${esc(t('bv.pzList'))}</button></div>`
         : `<div class="ps-ch ls"><div class="mtab3 ps-lsk">${[['list', t('bv.ls')], ...(NO_OPEN3D[g.id] ? [] : [['open', t('bv.lsOp')]])].map(([x, lb]) => `<button type="button" data-lk="${x}" class="${x === lsk ? 'on' : ''}">${esc(lb)}</button>`).join('')}</div><button type="button" class="mxb" data-ll="1"><i>▦</i>${esc(t('bv.list'))}</button></div>`;
-      return `<div class="ps-h"><button type="button" class="ps-back" aria-label="${esc(t('bv.back'))}"><i class="ps-cv"></i><span>${esc(t('bv.back'))}</span></button><span class="ps-ttl">${esc(t(pz ? 'pg.pz' : 'pg.ls'))}</span><button type="button" class="lvs-x" aria-label="${esc(t('bv.close'))}">✕</button></div>
+      return `<div class="ps-h"><button type="button" class="ps-back" aria-label="${esc(t('bv.back'))}"><i class="ps-cv"></i><span>${esc(t('bv.back'))}</span></button><span class="ps-ttl">${esc(pz ? pzLbl(g) : t('pg.ls'))}</span><button type="button" class="lvs-x" aria-label="${esc(t('bv.close'))}">✕</button></div>
         <div class="ps-sec ps-sx"><div class="ps-prog"><span class="ps-ic" style="--c:${g.color}">${pz ? PZI : LSI}</span><span class="bar" style="--c:${g.color}"><i style="width:${Math.min(100, a / b * 100)}%"></i></span><em>${Math.min(a, b).toLocaleString()}/${b.toLocaleString()}</em></div>${ch}
         <div class="ps-act ps-act3">${here ? `<button type="button" class="btn big pk ps-go"><b>${esc(t('ps.go'))} ▶</b><small>${esc(t(pz ? 'bv.pzContSub' : 'bv.lsSub3d'))}</small></button>` : ''}<a class="btn ghost big2 pk ps-2d" href="${'../' + g.href + (pz ? '?mode=puzzle&sub=cont' : '?mode=lesson&sub=' + lsk)}"><b>${esc(t('bv.classic'))}</b><small>${esc(t('bv.classicSub'))}</small></a><button type="button" class="btn big2 pk ps-full"><b>${esc(t('bv.full'))}</b><small>${esc(t('bv.fullSub'))}</small></button></div></div>`;
     };

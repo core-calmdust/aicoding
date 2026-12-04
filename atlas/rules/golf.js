@@ -1,5 +1,5 @@
 /* =====================================================================
-   Flick Links — rules tour on the 3D table, told by Greenmo the mole (moles live under every golf course).
+   Flick Links — rules tour on the 3D table, told by Greenmo, a living putting green.
    Pages: hello → the pull (a first flick) → shot and putter (a putt into the cup, helped a little) → heights (a ramp up to a
    raised green; a step is a wall) → water and OB (watch: one penalty stroke, back where it was played from) → items and
    skills (hit the capsule) → par and the scorecard → how to play. Each page lays a small hole of its own (golf/engine.js data).
@@ -8,33 +8,33 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const GUIDE = '../images/atlas/av/mole-1.webp';
+  const GUIDE = '../images/atlas/av/greenmo-1.webp';
   const UI = {
     ja: { name: 'グリンモ', next: 'つぎへ', back: 'もどる', start: 'あそんでみる', again: 'もういちど', tapIt: '盤の上でやってみよう', watch: 'タップしてお手本', origin: 'オリジナル', players: '1〜2人', time: '1ホール 約2〜4分' },
     en: { name: 'Greenmo', next: 'Next', back: 'Back', start: "Let's play", again: 'Again', tapIt: 'Try it on the board', watch: 'Tap to watch', origin: 'Original', players: '1–2 players', time: 'about 2–4 min a hole' },
   };
   const HELLO = {
-    ja: 'やあ！ ゴルフ場の地下に住むモグラの<b>グリンモ</b>だよ。<b>フリックリンクス</b>は、六角形のタイルを並べたコースで遊ぶおはじきゴルフ。ボールを<b>少ない打数</b>でカップに入れよう！',
-    en: 'Hi! I’m <b>Greenmo</b>, the mole who lives under every golf course. <b>Flick Links</b> is flick golf on a course laid out in hexagonal tiles. Get the ball into the cup in <b>as few shots as you can</b>!',
+    ja: 'やあ！ コースのグリーンが生きて動き出した、<b>グリンモ</b>だよ。<b>フリックリンクス</b>は、六角形のタイルを並べたコースで遊ぶおはじきゴルフ。ボールを<b>少ない打数</b>でカップに入れよう！',
+    en: 'Hi! I’m <b>Greenmo</b>, a putting green who came to life. <b>Flick Links</b> is flick golf on a course laid out in hexagonal tiles. Get the ball into the cup in <b>as few shots as you can</b>!',
   };
   const VOICE = {
     ja: {
-      'pull.t': '引っぱって打つ', 'pull.b': '画面のどこかを押して、<b>打ちたい方向と反対へ引っぱる</b>。引くほど強く、離すと打つよ。点線が飛ぶ道すじ、白い輪が落ちる所。', 'pull.k': 'ボールを旗の方へ打ってみよう', 'pull.ok': 'ナイスショット！ 向きと強さが一度に決まるんだ', 'pull.ng': 'もう少し旗の方へ、しっかり引っぱってみて',
-      'putt.t': 'ショットとパター', 'putt.b': 'ボールのそばのボタンで打ち方を選ぶよ。<b>🏌 ショット</b>は高く飛んで、<b>⛳ パター</b>は転がるだけ。グリーンの上ならパターでカップをねらおう。', 'putt.k': 'パターでカップに入れよう', 'putt.ok': 'カップイン！ 強すぎるとカップのふちで弾かれるよ', 'putt.ng': 'おしい！ 線をカップに合わせて、やさしく',
+      'pull.t': '引っぱって打つ', 'pull.b': 'ボールを押して、<b>打ちたい方向と反対へ引っぱる</b>。引くほど強く、離すと打つよ。点線が飛ぶ道すじ、白い輪が落ちる所。', 'pull.k': 'ボールを旗の方へ打ってみよう', 'pull.ok': 'ナイスショット！ 向きと強さが一度に決まるんだ', 'pull.ng': 'もう少し旗の方へ、しっかり引っぱってみて',
+      'putt.t': 'クラブを選ぶ', 'putt.b': 'ボールのそばのボタンで<b>クラブ</b>を選ぶよ。<b>ドライバー</b>は一番遠くへ、<b>アイアン</b>はふつう、<b>ウェッジ</b>は高く上がってすぐ止まる。<b>パター</b>は転がすだけ。グリーンの上ならパターでカップをねらおう。', 'putt.k': 'パターでカップに入れよう', 'putt.ok': 'カップイン！ 強すぎるとカップのふちで弾かれるよ', 'putt.ng': 'おしい！ 線をカップに合わせて、やさしく',
       'height.t': '高さとスロープ', 'height.b': 'タイルには<b>高さ</b>があるよ。<b>スロープ</b>なら転がって登れるけど、段差は<b>壁</b>になって跳ね返される。高い所へはショットで乗せてもいい。', 'height.k': '上の段のグリーンにボールを乗せよう', 'height.ok': '上がれた！ 坂の上から転がすと、勢いがついて止まらないことも', 'height.ng': '段差に当たっちゃった。スロープを通るか、ショットで乗せよう',
-      'hazard.t': '池とOB', 'hazard.b': '<b>池</b>に落ちたり、コースの外や谷底（<b>OB</b>）へ出たりすると<b>1打罰</b>。ボールは打った場所に戻るよ。', 'hazard.k': 'お手本を見てみよう', 'hazard.ok': '池ポチャで1打罰。木立に入ると止まっちゃうから、そこも気をつけて',
+      'hazard.t': '池とOB', 'hazard.b': '<b>池</b>に落ちたり、コースの外や谷底（<b>OB</b>）へ出たりすると<b>1打罰</b>。ボールは打った場所に戻るよ。<b>バンカー</b>からはウェッジでないとほとんど飛ばないから気をつけて。', 'hazard.k': 'お手本を見てみよう', 'hazard.ok': '池ポチャで1打罰。木立に入ると止まっちゃうから、そこも気をつけて',
       'item.t': 'アイテムとスキル', 'item.b': '「アイテムあり」のルールでは、コースに<b>カプセル</b>が浮いている。ボールを当てると<b>スキル</b>が手に入るよ（2つまで）。飛距離アップ、ピタッと止まるスピン、木をすり抜けるゴーストなど。使う時はボールのそばのボタンで。', 'item.k': 'カプセルにボールを当てよう', 'item.ok': 'スキルをゲット！ ここぞという1打で使おう', 'item.ng': 'カプセルの上を通るように打ってみて',
       'par.t': 'パーとスコア', 'par.b': 'ホールごとに<b>パー</b>（基準の打数）が決まっているよ。パーより1打少なければバーディー、2打ならイーグル。<b>風</b>があるコースでは、右下の矢印の向きにショットが流される。', 'par.k': '', 'par.ok': '',
-      'end.t': 'あそびかた', 'end.b': '<b>対戦</b>はAIや二人でのストロークプレー。合計打数が少ない方が勝ち。<b>ステージ</b>では54ホールそれぞれでパー以下をめざして★を集めよう。コースは盤の選択で、草原・海辺・峡谷・街・工場・月面の6つ！',
+      'end.t': 'あそびかた', 'end.b': '<b>対戦</b>はAIや二人でのストロークプレー。合計打数が少ない方が勝ち。始める時に好きなコースを選べるよ。<b>コース</b>のタブでは、ホールごとにパー以下をめざして★を集めよう！',
     },
     en: {
-      'pull.t': 'Pull and hit', 'pull.b': 'Press anywhere and <b>pull away from where you want the ball to go</b>. The further you pull, the harder; let go to hit. The dots are its path, the white ring where it lands.', 'pull.k': 'Hit the ball towards the flag', 'pull.ok': 'Nice shot! Direction and strength in one move', 'pull.ng': 'A little more towards the flag — pull further',
-      'putt.t': 'Shot and putter', 'putt.b': 'The buttons by the ball pick the stroke: <b>🏌 Shot</b> flies high, <b>⛳ Putter</b> just rolls. On the green, putt for the cup.', 'putt.k': 'Putt it into the cup', 'putt.ok': 'In the cup! Too hard and the rim throws it out', 'putt.ng': 'So close! Line it up with the cup, gently',
+      'pull.t': 'Pull and hit', 'pull.b': 'Press the ball and <b>pull away from where you want the ball to go</b>. The further you pull, the harder; let go to hit. The dots are its path, the white ring where it lands.', 'pull.k': 'Hit the ball towards the flag', 'pull.ok': 'Nice shot! Direction and strength in one move', 'pull.ng': 'A little more towards the flag — pull further',
+      'putt.t': 'Pick a club', 'putt.b': 'The buttons by the ball pick the <b>club</b>: the <b>driver</b> goes furthest, the <b>iron</b> is the usual one, the <b>wedge</b> flies high and stops, the <b>putter</b> just rolls. On the green, putt for the cup.', 'putt.k': 'Putt it into the cup', 'putt.ok': 'In the cup! Too hard and the rim throws it out', 'putt.ng': 'So close! Line it up with the cup, gently',
       'height.t': 'Heights and ramps', 'height.b': 'Tiles have <b>heights</b>. A <b>ramp</b> rolls you up, but a step is a <b>wall</b> that bounces the ball back. You can also fly a shot up onto a higher tile.', 'height.k': 'Get the ball onto the raised green', 'height.ok': 'Up you go! Roll down a ramp and the ball may not stop', 'height.ng': 'That hit the step. Use the ramp, or fly it up there',
-      'hazard.t': 'Water and OB', 'hazard.b': 'Into <b>water</b>, or off the course or into a chasm (<b>out of bounds</b>): <b>one penalty stroke</b>, and the ball goes back where you played it from.', 'hazard.k': 'Watch the example', 'hazard.ok': 'Splash — one penalty stroke. Woods stop the ball too, so mind them',
+      'hazard.t': 'Water and OB', 'hazard.b': 'Into <b>water</b>, or off the course or into a chasm (<b>out of bounds</b>): <b>one penalty stroke</b>, and the ball goes back where you played it from. Out of a <b>bunker</b>, only the wedge really gets the ball going.', 'hazard.k': 'Watch the example', 'hazard.ok': 'Splash — one penalty stroke. Woods stop the ball too, so mind them',
       'item.t': 'Items and skills', 'item.b': 'With the <b>items</b> rule, <b>capsules</b> float over the course. Hit one with the ball to get a <b>skill</b> (two at most): more distance, a spin that stops dead, a ghost that flies through trees… Use them with the buttons by the ball.', 'item.k': 'Hit the capsule with the ball', 'item.ok': 'Skill get! Save it for the shot that counts', 'item.ng': 'Send the ball right over the capsule',
       'par.t': 'Par and the score', 'par.b': 'Each hole has a <b>par</b>, the number of shots it should take. One under is a birdie, two under an eagle. On courses with <b>wind</b>, shots drift the way the arrow at the bottom right points.', 'par.k': '', 'par.ok': '',
-      'end.t': 'How to play', 'end.b': '<b>Match</b> is stroke play against the AI or a friend: the fewer shots in total, the win. In <b>Stages</b>, play each of the 54 holes for par or better and collect stars. Pick the course in the board row: hills, seaside, canyon, city, factory or the moon!',
+      'end.t': 'How to play', 'end.b': '<b>Match</b> is stroke play against the AI or a friend: the fewer shots in total, the win — pick any course as you start. In the <b>Courses</b> tab, play each hole for par or better and collect stars!',
     },
   };
   if (window.GOLF_RULES_TX) Object.keys(window.GOLF_RULES_TX).forEach(l => { const o = window.GOLF_RULES_TX[l]; if (o.ui) UI[l] = o.ui; if (o.hello) HELLO[l] = o.hello; if (o.voice) VOICE[l] = o.voice; });
@@ -87,7 +87,7 @@
     const GEO = { dot: new TH.SphereGeometry(1, 8, 6), ring: new TH.TorusGeometry(1, .07, 6, 40), bar: new TH.BoxGeometry(1, 1, 1), cone: new TH.ConeGeometry(1, 2, 12) };
     GEO.ring.rotateX(Math.PI / 2); GEO.cone.rotateX(Math.PI / 2);
     function clearGuides() { while (gd.children.length) gd.remove(gd.children[0]); kick(80); }
-    const club = () => P().kind === 'putt' ? 'p' : 's';
+    const club = () => P().kind === 'putt' ? 'p' : 's';   // (the tour keeps to the iron and the putter)
     function guides(aim) {
       clearGuides(); if (!aims() || played || busy) return;
       const r = new TH.Mesh(GEO.ring, MAT.ring), w = W3(bx, by, E.ground(h, bx, by)); r.position.set(w[0], w[1] + .02 * U.K, w[2]); r.scale.setScalar(2.2 * U.K); gd.add(r);
@@ -218,12 +218,17 @@
     const pickCm = e => { const q = T3.pick(e, U.wy(E.ground(h, bx, by))); return q ? [q.x / U.K + U.cx, q.z / U.K + U.cy] : null; };
     const span = () => Math.min(innerWidth, innerHeight) * (mousey() ? .32 : .4);
     const elG = ctx.el;
-    function pd(e) {
-      if (stopped || busy || played) return;
-      if (P().kind === 'demo') { demo(); return; }
-      if (!aims()) return;
+    // (2026-12-04 ユーザー：セリフにドラッグ範囲が被ると打てない・ショットはボールからだけ) a press on the ball starts the pull, even where
+    // Greenmo's card lies over it (the card's buttons excepted) — listened to on the whole page
+    function pd(e) { if (stopped || busy || played) return; if (P().kind === 'demo') demo(); }
+    function pdBall(e) {
+      if (stopped || busy || played || P().kind === 'demo' || !aims() || !T3.project) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (e.target && e.target.closest && e.target.closest('button,a,input,select,label')) return;
+      const w = W3(bx, by, E.ground(h, bx, by)), p = T3.project(w[0], w[2], w[1]); if (!p || Math.hypot(e.clientX - p.x, e.clientY - p.y) > (mousey() ? 46 : 64)) return;
+      e.stopPropagation();
       const q = pickCm(e); if (!q) return; drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, q0: q }; aim = null;
-      try { elG.setPointerCapture(e.pointerId); } catch (er) {} document.documentElement.classList.add('hand-drag'); e.preventDefault();
+      document.documentElement.classList.add('hand-drag'); e.preventDefault();
     }
     function pm(e) {
       if (!drag || e.pointerId !== drag.id) return; const q = pickCm(e); if (!q) return;
@@ -232,11 +237,11 @@
       aim = { ang: Math.atan2(drag.q0[1] - q[1], drag.q0[0] - q[0]), pow: Math.max(.01, Math.min(1, (px - dead) / span())) }; guides(aim);
     }
     async function pu(e) {
-      if (!drag || e.pointerId !== drag.id) return; try { elG.releasePointerCapture(drag.id); } catch (er) {} drag = null; document.documentElement.classList.remove('hand-drag');
+      if (!drag || e.pointerId !== drag.id) return; drag = null; document.documentElement.classList.remove('hand-drag');
       if (!aim || aim.pow < .03) { aim = null; guides(); return; }
       const a = aim; aim = null; const sim = await shoot(assisted({ ang: a.ang, pow: a.pow, club: club() })); if (!stopped) judge(sim);
     }
-    elG.addEventListener('pointerdown', pd); elG.addEventListener('pointermove', pm); elG.addEventListener('pointerup', pu); elG.addEventListener('pointercancel', pu);
+    elG.addEventListener('pointerdown', pd); document.addEventListener('pointerdown', pdBall, true); addEventListener('pointermove', pm, true); addEventListener('pointerup', pu, true); addEventListener('pointercancel', pu, true);
     const prevTouch = elG.style.touchAction; elG.style.touchAction = 'none';
     $('[data-a=next]').onclick = () => { if (P().last) ctx.onStart(); else if (P().kind === 'demo' && !played) demo(); else go(step + 1); };
     $('[data-a=back]').onclick = () => { if ((!step || P().last) && ctx.onExit) ctx.onExit(); else if (step) go(step - 1); };
@@ -250,9 +255,9 @@
     say('…'); buttons();
     later(() => go(0), 300);
     const sess = {
-      stop() { stopped = true; clearInterval(typeT); timers.forEach(clearTimeout); elG.removeEventListener('pointerdown', pd); elG.removeEventListener('pointermove', pm); elG.removeEventListener('pointerup', pu); elG.removeEventListener('pointercancel', pu); elG.style.touchAction = prevTouch; document.removeEventListener('keydown', onKey, true); document.documentElement.classList.remove('hand-drag'); el.remove(); css.remove(); Object.values(MAT).forEach(m => m.dispose()); },
+      stop() { stopped = true; clearInterval(typeT); timers.forEach(clearTimeout); elG.removeEventListener('pointerdown', pd); document.removeEventListener('pointerdown', pdBall, true); removeEventListener('pointermove', pm, true); removeEventListener('pointerup', pu, true); removeEventListener('pointercancel', pu, true); elG.style.touchAction = prevTouch; document.removeEventListener('keydown', onKey, true); document.documentElement.classList.remove('hand-drag'); el.remove(); css.remove(); Object.values(MAT).forEach(m => m.dispose()); },
       panel: el,
-      _debug: { step: () => step, played: () => played, go, ball: () => [bx, by], h: () => h, shoot: async (ang, pow, c) => { const sim = await shoot(assisted({ ang, pow, club: c || club() })); judge(sim); return sim.res; } },
+      _debug: { ballPx: () => { const w = W3(bx, by, E.ground(h, bx, by)); return T3.project(w[0], w[2], w[1]); }, step: () => step, played: () => played, go, ball: () => [bx, by], h: () => h, shoot: async (ang, pow, c) => { const sim = await shoot(assisted({ ang, pow, club: c || club() })); judge(sim); return sim.res; } },
     };
     window.__rulesSess = sess;
     return sess;

@@ -1830,10 +1830,10 @@
   //   o.ek: the easing rate (default .06; a quick move in on a chosen piece ~.2)
   //   o.ease: move there smoothly (pan and zoom on the camera's own pace) instead of a cut — Ludo's focus on the seat to move (phones)
   let fitTo = null, fitCur = null, fitRelease = false;
-  const FIT_K = ['w', 'd', 'y', 'cx', 'cz', 'pitch'];
+  const FIT_K = ['w', 'd', 'y', 'cx', 'cz', 'pitch', 'fov'];   // (fov: a game's own lens in the play view — golf's stronger perspective, 2026-12-04; default 32)
   function fitStep(ez) {   // fitCur: the framing as drawn; it eases toward fitTo when fitTo.ease, else it is fitTo
     if (!fitTo) { fitCur = null; return false; }
-    const tv = k => k === 'pitch' ? (fitTo.pitch || 1.34) : (fitTo[k] || 0);
+    const tv = k => k === 'pitch' ? (fitTo.pitch || 1.34) : k === 'fov' ? (fitTo.fov || 32) : (fitTo[k] || 0);
     if (!fitCur || !fitTo.ease) { fitCur = {}; FIT_K.forEach(k => { fitCur[k] = tv(k); }); return false; }
     let mv = false;
     FIT_K.forEach(k => { const t = tv(k), d = t - fitCur[k]; if (Math.abs(d) > 1e-4) { fitCur[k] += d * ez(fitTo.ek || .06); mv = true; } else fitCur[k] = t; });
@@ -2270,6 +2270,7 @@
         R.render(scene, cam); lastDraw = now; dbgTick(now); return more();
       }
     }
+    { const F = fitCur || fitTo, fv = 32 + ((F && F.fov ? F.fov : 32) - 32) * camK; if (!orthoWant && Math.abs(cam.fov - fv) > .01) { cam.fov = fv; cam.updateProjectionMatrix(); } }
     const q = camPose(0), r2 = camPose(1), k = camK;
     const py = q[1] + (r2[1] - q[1]) * k, pz = q[2] + (r2[2] - q[2]) * k, d = Math.hypot(py, pz), a = Math.atan2(py, pz) + tilt;
     cam.position.set(0, d * Math.sin(a), d * Math.cos(a));
