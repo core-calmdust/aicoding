@@ -28,6 +28,7 @@
     tafl: [null, "İskandinavya", "Saldırganlara karşı bir kralın savunulduğu İskandinav oyunları. Bir görüş Roma latrunculi'sinin etkisini görür. Satranç yayıldıkça unutuldular."],
     foxgeese: [null, "İzlanda ve İngiltere", "Bir tilkinin çok sayıda kaza karşı eşitsiz avı. Sagalardaki halatafl, tafl'ın akrabası olan erken bir biçim sayılır."],
     agon: [null, "İngiltere", "1842'de Londra'da yayımlandı: taşlarını altıgen tahtanın merkezine yarıştır. Kıstırılan taş kenara gönderilir."],
+    chaturaji: [null, "Hindistan", "Taşları zarların seçtiği dört kişilik çaturanga; 1030 dolaylarında Bîrûnî anlattı, ortaklar karşılıklı oturur. Bir zamanlar satrancın kökeni sanıldı, bugün sonraki bir türev sayılır."],
     chaturanga: ["Çaturanga", "Hindistan", "Dört ordu kolunun Hint oyunu: piyade, süvari, filler ve savaş arabaları. Çoğu tarihçi onu satranç, xiangqi ve şogi'nin ortak atası sayar."],
     shatranj: ["Şatranç", "İran ve Arabistan", "Çaturanga İran'da şatranca dönüştü, İslam dünyasını sardı ve İspanya ile İtalya üzerinden Avrupa'ya ulaştı."],
     xiangqi: [null, "Çin", "Bir nehrin iki yakasında karşı karşıya duran iki krallığın Çin satrancı. 8. yüzyıl dolaylarına ait öykülerde geçer; top, Song döneminde eklendi. Çaturanga ile bağı hâlâ tartışmalıdır."],

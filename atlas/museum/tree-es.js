@@ -28,6 +28,7 @@
     tafl: [null, "Escandinavia", "Los juegos nórdicos de un rey defendido contra atacantes. Una hipótesis ve en ellos la influencia del latrunculi romano. Se desvanecieron al difundirse el ajedrez."],
     foxgeese: [null, "Islandia e Inglaterra", "Una caza desigual de un zorro contra muchas ocas. Se cree que el halatafl de las sagas es una forma temprana, pariente del tafl."],
     agon: [null, "Inglaterra", "Publicado en Londres en 1842: lleva tus piezas al centro de un tablero hexagonal. Una pieza atrapada es expulsada al borde."],
+    chaturaji: [null, "India", "Chaturanga para cuatro en el que los dados eligen las piezas, descrito por al-Biruni hacia 1030; los aliados se sientan enfrente. Se dijo que era el origen del ajedrez; hoy se cree una variante posterior."],
     chaturanga: ["Chaturanga", "India", "El juego indio de las cuatro divisiones del ejército: infantería, caballería, elefantes y carros. La mayoría de los historiadores lo ve como el antepasado común del ajedrez, el xiangqi y el shogi."],
     shatranj: ["Shatranj", "Persia y Arabia", "El chaturanga se convirtió en shatranj en Persia y recorrió el mundo islámico, llegando a Europa por España e Italia."],
     xiangqi: [null, "China", "El ajedrez chino de dos reinos separados por un río. Aparece en relatos de hacia el siglo VIII; el cañón se añadió con los Song. Su relación con el chaturanga sigue en debate."],
