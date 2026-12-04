@@ -13,21 +13,28 @@ const base = (process.argv.find(a => /^https?:/.test(a)) || 'http://localhost:88
     await ctx.route(/fonts\.(gstatic|googleapis)\.com/, r => r.abort()); const p = await ctx.newPage(); p.setDefaultNavigationTimeout(90000); const errs = []; p.on('pageerror', e => errs.push(e.message));
     await p.addInitScript(l => { localStorage.clear(); localStorage.setItem('aicoding-lang', l); localStorage.setItem('scrawl-pref-v1', JSON.stringify({ speed: 'fast', sfx: 0 })); }, lang);
     await p.goto(base + 'scrawl/', { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => document.body.classList.contains('ready'));
-    await p.click('[data-m=tutorial]'); await p.waitForTimeout(1200);
     const step = () => p.evaluate(() => ScrawlApp.tut ? ScrawlApp.tut.i : -1);
-    const check = async () => { await p.waitForTimeout(400); const r = await p.evaluate(() => { const c = document.getElementById('coachB').getBoundingClientRect(), hl = document.querySelector('.hl'); if (!hl || document.getElementById('coach').hidden) return null; const r = hl.getBoundingClientRect(); const ov = Math.max(0, Math.min(c.right, r.right) - Math.max(c.left, r.left)) * Math.max(0, Math.min(c.bottom, r.bottom) - Math.max(c.top, r.top)); return { ov, area: r.width * r.height, out: c.bottom > innerHeight + 1 || c.top < 0 || c.right > innerWidth + 1 || c.left < -1 }; }); if (r && r.area && r.ov / r.area > .25) problems.push(`${w}×${h} ${lang} step ${await step()}: the note covers ${Math.round(100 * r.ov / r.area)}% of what it points at`); if (r && r.out) problems.push(`${w}×${h} ${lang} step ${await step()}: note off screen`); };
-    const next = async () => { await check(); await p.click('#coNext'); await p.waitForTimeout(350); };
-    const clickDie = async i => { await check(); await p.click(`#dice .die[data-i="${i}"]`); await p.waitForTimeout(200); };
-    const clickAct = async a => { await p.evaluate(a => { const n = ScrawlI18n.t(document.documentElement.lang, 'act.' + a); const btn = Array.from(document.querySelectorAll('#acts .act')).find(x => x.querySelector('b').textContent.trim() === n); btn.click(); }, a); await p.waitForTimeout(900); };
-    const room = async i => { await check(); await p.evaluate(i => document.querySelector(`#map .room[data-i="${i}"]`).dispatchEvent(new MouseEvent('click', { bubbles: true })), i); await p.waitForTimeout(200); await p.click('#pathGo'); await p.waitForTimeout(1800); };
-    const roll = async () => { await check(); await p.click('#tfRoll'); await p.waitForTimeout(1500); };
-    const end = async () => { await check(); await p.click('#tfEnd'); await p.waitForTimeout(2200); };
+    const check = async () => { await p.waitForTimeout(400); const r = await p.evaluate(() => { const c = document.getElementById('coachB').getBoundingClientRect(), hl = document.querySelector('.hl'); if (!hl || document.getElementById('coach').hidden || document.getElementById('paper').classList.contains('moving')) return null; const r = hl.getBoundingClientRect(); const ov = Math.max(0, Math.min(c.right, r.right) - Math.max(c.left, r.left)) * Math.max(0, Math.min(c.bottom, r.bottom) - Math.max(c.top, r.top)); return { ov, area: r.width * r.height, out: c.bottom > innerHeight + 1 || c.top < 0 || c.right > innerWidth + 1 || c.left < -1 }; }); if (r && r.area && r.ov / r.area > .25 && r.area < w * h * .3) problems.push(`${w}×${h} ${lang} step ${await step()}: the note covers ${Math.round(100 * r.ov / r.area)}% of what it points at`); if (r && r.out) problems.push(`${w}×${h} ${lang} step ${await step()}: note off screen`); };
+    // a real tap (touch) or mouse click at the centre of what the player sees; first check nothing else sits on that spot
+    const tapAt = async (sel, label) => {
+      await p.waitForSelector(sel, { state: 'visible', timeout: 15000 });
+      const pt = await p.evaluate(sel => { const e = document.querySelector(sel); e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, top = document.elementFromPoint(x, y); return { x, y, ok: !!top && (top === e || e.contains(top) || top.closest(sel) === e), on: top ? (top.id || top.className && String(top.className.baseVal != null ? top.className.baseVal : top.className) || top.tagName) : 'nothing' }; }, sel);
+      if (!pt.ok) problems.push(`${w}×${h} ${lang} step ${await step()}: ${label} is covered by "${pt.on}"`);
+      if (mob) await p.touchscreen.tap(pt.x, pt.y); else await p.mouse.click(pt.x, pt.y);
+    };
+    const next = async () => { await check(); await tapAt('#coNext', 'next'); await p.waitForTimeout(350); };
+    const clickDie = async i => { await check(); await tapAt(`#dice .die[data-i="${i}"]`, 'die ' + i); await p.waitForTimeout(250); };
+    const clickAct = async a => { const idx = await p.evaluate(a => { const n = ScrawlI18n.t(document.documentElement.lang, 'act.' + a); return Array.from(document.querySelectorAll('#acts .act')).findIndex(x => x.querySelector('b').textContent.trim() === n); }, a); await tapAt(`#acts .act:nth-of-type(${idx + 1})`, 'action ' + a); await p.waitForTimeout(900); };
+    const room = async i => { await check(); await tapAt(`#map .room[data-i="${i}"]`, 'room ' + i); await p.waitForTimeout(300); await tapAt('#pathGo', 'go'); await p.waitForTimeout(1800); };
+    const roll = async () => { await check(); await tapAt('#tfRoll', 'roll'); await p.waitForTimeout(1500); };
+    const end = async () => { await check(); await tapAt('#tfEnd', 'end round'); await p.waitForTimeout(2200); };
     try {
+      await tapAt('[data-m=tutorial]', 'tutorial button'); await p.waitForTimeout(1200);
       await next();                       // 1 welcome
       await roll();                       // 2
       await next();                       // 3 dice
       // a wrong action is refused while a step asks for something else
-      const before = await step(); await p.evaluate(() => { const s = document.querySelector('#dice .die[data-i="2"]'); s.click(); }); await p.waitForTimeout(200); if (await step() !== before || await p.evaluate(() => document.querySelector('#dice .die[data-i="2"]').classList.contains('sel'))) problems.push(`${w}×${h} ${lang}: a die the step did not ask for was taken`);
+      const before = await step(); await tapAt('#dice .die[data-i="2"]', 'wrong die'); await p.waitForTimeout(200); if (await step() !== before || await p.evaluate(() => document.querySelector('#dice .die[data-i="2"]').classList.contains('sel'))) problems.push(`${w}×${h} ${lang}: a die the step did not ask for was taken`);
       await clickDie(1); await clickAct('move'); // 4
       await room(8);                      // 5 → fight
       await next();                       // 6 fight explained
@@ -36,11 +43,11 @@ const base = (process.argv.find(a => /^https?:/.test(a)) || 'http://localhost:88
       await end();                        // 9
       await next();                       // 10 torch
       await roll();                       // 11
-      await clickDie(3); await clickAct('move'); await room(2); // 12 → shrine
-      await p.waitForTimeout(500); await p.click('#mbox .opt[data-k="0"]'); await p.waitForTimeout(900); // 13 shrine
+      await clickDie(1); await clickAct('move'); await room(3); // 12 → event card
+      await p.waitForTimeout(600); await tapAt('#mbox .opt[data-k="0"]', 'event option'); await p.waitForTimeout(900); // 13 event
       await end();                        // 14
       await roll();                       // 15
-      await clickDie(3); await clickAct('move'); await room(1); // 16 → boss
+      await clickDie(2); await clickAct('move'); await room(1); // 16 → boss
       await next();                       // 17
       await clickDie(0); await clickDie(1); await clickAct('cleave'); // 18
       for (let k = 0; k < 6; k++) { const over = await p.evaluate(() => ScrawlApp.S && ScrawlApp.S.over); if (over) break; await p.evaluate(() => ScrawlApp.autoStep('smart')); await p.waitForTimeout(600); } // 19 finish

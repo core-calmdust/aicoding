@@ -142,7 +142,7 @@ const unlocked = id => !id || meta.ach.includes(id);
 function openSetup(kind, chapter) {
   const today = dateStr();
   SU = SU && SU.keep ? SU : { party: ['knight'], solo: true, diff: 1, custom: null, seed: rndSeed() };
-  SU.kind = kind; SU.chapter = chapter || null;
+  SU.kind = kind; SU.chapter = chapter || null; SU.tab = 'p';
   if (kind === 'daily') { SU.seed = E.dailySeed(today); SU.diff = 1; }
   document.body.dataset.screen = 'setup';
   $('#suTitle').textContent = kind === 'daily' ? T('m.daily') + ' — ' + today : kind === 'chapter' ? T('ch.' + chapter) : T('m.new');
@@ -168,27 +168,35 @@ function classCard(c) {
 function renderSetup() {
   const b = $('#suBody'), daily = SU.kind === 'daily', ch = SU.kind === 'chapter';
   let h = '';
+  // phones: the sheet is split into tabs (party · difficulty · bosses) so nothing needs a long scroll
+  SU.tab = SU.tab || 'p';
+  const tabs = [['p', 'su.party', 'party'], daily || ch ? null : ['d', 'su.diff', 'skull'], ['b', 'su.bosses', 'crown']].filter(Boolean);
+  if (!tabs.some(t => t[0] === SU.tab)) SU.tab = 'p';
+  b.dataset.tab = SU.tab;
+  h += `<div class="sutabs seg" role="tablist">${tabs.map(t => `<button type="button" role="tab" data-tab="${t[0]}" class="${SU.tab === t[0] ? 'on' : ''}" aria-selected="${SU.tab === t[0]}">${A.icon(t[2])}<span>${esc(T(t[1]))}</span></button>`).join('')}</div>`;
   // party
-  h += `<div class="sec"><h3>${A.icon('party')}${esc(T('su.party'))}<small>${esc(T(SU.solo ? 'su.solo.d' : 'su.party.d'))}</small></h3>
+  h += `<div class="sec" data-tab="p"><h3>${A.icon('party')}${esc(T('su.party'))}<small>${esc(T(SU.solo ? 'su.solo.d' : 'su.party.d'))}</small></h3>
     <div class="seg" id="suPm"><button class="${SU.solo ? 'on' : ''}" data-v="1" type="button">${esc(T('su.solo'))}</button><button class="${SU.solo ? '' : 'on'}" data-v="0" type="button">${esc(T('su.partyMode'))}</button></div>
-    <div class="grid g3" style="margin-top:10px">${D.CLASS_ORDER.map(classCard).join('')}</div><p class="note" id="suLock" hidden></p></div>`;
+    <div class="grid g3" style="margin-top:10px">${D.CLASS_ORDER.map(classCard).join('')}</div><p class="note" id="suLock" hidden></p>${meta.tutorial && !meta.partyTip ? `<div class="sutip" id="suTip">${A.icon('hint')}<p>${esc(T('tu.party'))}</p><button class="btn sm" id="suTipOk" type="button">OK</button></div>` : ''}</div>`;
   if (!daily && !ch) {
-    h += `<div class="sec"><h3>${A.icon('skull')}${esc(T('su.diff'))}</h3><div class="grid g5">${D.DIFFS.map((d, i) => `<button class="dc${SU.diff === i && !SU.custom ? ' on' : ''}" data-d="${i}" type="button"><b>${esc(T('diff.' + d.id))}</b><span class="skulls">${Array.from({ length: i + 1 }, () => A.icon('skull')).join('')}</span><small>${esc(T('diffd.' + d.id))}</small></button>`).join('')}</div>`;
+    h += `<div class="sec" data-tab="d"><h3>${A.icon('skull')}${esc(T('su.diff'))}</h3><div class="grid g5">${D.DIFFS.map((d, i) => `<button class="dc${SU.diff === i && !SU.custom ? ' on' : ''}" data-d="${i}" type="button"><b>${esc(T('diff.' + d.id))}</b><span class="skulls">${Array.from({ length: i + 1 }, () => A.icon('skull')).join('')}</span><small>${esc(T('diffd.' + d.id))}</small></button>`).join('')}</div>`;
     h += `<p class="note"><button class="lnk" id="suCust" type="button">${A.icon('gear')}${esc(T('su.custom'))}</button></p>`;
     if (SU.custom) {
       const c = SU.custom, seg = (k, vals, lab) => `<div class="seg" data-k="${k}">${vals.map(v => `<button type="button" data-v="${v}" class="${String(c[k]) === String(v) ? 'on' : ''}">${esc(lab(v))}</button>`).join('')}</div>`;
       h += `<div class="custom"><span>${esc(T('su.map'))}</span>${seg('map', ['S', 'M', 'L'], v => T('map.' + v))}<span>${esc(T('su.deck'))}</span>${seg('deck', ['mild', 'normal', 'harsh', 'cruel'], v => T('deck.' + v))}<span>${esc(T('su.boss'))}</span>${seg('boss', [.8, 1, 1.25, 1.5], v => '×' + v)}<span>${esc(T('su.torch'))}</span>${seg('torch', [11, 13, 15, 17], v => String(v))}</div>`;
     }
     h += `</div>`;
-    h += `<div class="sec"><h3>${A.icon('dice')}${esc(T('su.seed'))}</h3><div class="seedrow"><input id="suSeed" inputmode="numeric" value="${SU.seed}" aria-label="seed"><button class="btn sm" id="suRnd" type="button">${A.icon('reroll')}${esc(T('su.random'))}</button></div></div>`;
+    h += `<div class="sec" data-tab="d"><h3>${A.icon('dice')}${esc(T('su.seed'))}</h3><div class="seedrow"><input id="suSeed" inputmode="numeric" value="${SU.seed}" aria-label="seed"><button class="btn sm" id="suRnd" type="button">${A.icon('reroll')}${esc(T('su.random'))}</button></div></div>`;
   } else if (ch) {
     const C = D.CHAPTERS.find(c => c.id === SU.chapter);
-    h += `<div class="sec"><p class="note">${esc(T('chd.' + C.id))}</p><p class="note">${esc(T('diff.' + D.DIFFS[C.diff].id))} · ${C.twist.map(t => esc(T('twist.' + t))).join(' · ') || esc(T('twist.none'))}</p></div>`;
+    h += `<div class="sec" data-tab="b"><p class="note">${esc(T('chd.' + C.id))}</p><p class="note">${esc(T('diff.' + D.DIFFS[C.diff].id))} · ${C.twist.map(t => esc(T('twist.' + t))).join(' · ') || esc(T('twist.none'))}</p></div>`;
   } else {
-    h += `<div class="sec"><p class="note">${esc(T('su.daily.d'))}</p>${meta.daily[dateStr()] ? `<p class="note">${esc(T('su.daily.done', { n: meta.daily[dateStr()].g }))}</p>` : ''}</div>`;
+    h += `<div class="sec" data-tab="b"><p class="note">${esc(T('su.daily.d'))}</p>${meta.daily[dateStr()] ? `<p class="note">${esc(T('su.daily.done', { n: meta.daily[dateStr()].g }))} ${esc(T('su.daily.practice'))}</p>` : ''}</div>`;
   }
-  h += `<div class="sec"><h3>${A.icon('crown')}${esc(T('su.bosses'))}<small>${esc(T('su.bosses.d'))}</small></h3><div class="bossrow">${setupBosses().map(bossCard).join('')}</div></div>`;
+  h += `<div class="sec" data-tab="b"><h3>${A.icon('crown')}${esc(T('su.bosses'))}<small>${esc(T('su.bosses.d'))}</small></h3><div class="bossrow">${setupBosses().map(bossCard).join('')}</div></div>`;
   b.innerHTML = h;
+  const tk = $('#suTipOk'); if (tk) tk.onclick = () => { SND.play('page'); meta.partyTip = 1; saveMeta(); renderSetup(); };
+  b.querySelectorAll('.sutabs button').forEach(x => x.onclick = () => { SND.play('page'); SU.tab = x.dataset.tab; renderSetup(); b.scrollTop = 0; });
   b.querySelectorAll('#suPm button').forEach(x => x.onclick = () => { SND.play('tick'); SU.solo = x.dataset.v === '1'; if (SU.solo) SU.party = SU.party.slice(0, 1); else if (SU.party.length < 2) { const o = D.CLASS_ORDER.find(c => !SU.party.includes(c) && unlocked(D.CLASSES[c].unlock)); SU.party.push(o); } renderSetup(); });
   b.querySelectorAll('.cc').forEach(x => x.onclick = () => {
     const c = x.dataset.c; if (!unlocked(D.CLASSES[c].unlock)) { SND.play('deny'); x.classList.remove('shake'); void x.offsetWidth; x.classList.add('shake'); const n = $('#suLock'); if (n) { n.hidden = false; n.textContent = T('cls.' + c) + ' — ' + T('ach.' + D.CLASSES[c].unlock + '.d'); } return; }
@@ -208,7 +216,7 @@ function startRun() {
   if (SU.kind === 'chapter') { o.chapter = SU.chapter; delete o.seed; }
   else if (SU.custom) { const base = D.DIFFS[SU.diff]; o.diff = Object.assign({}, base, { id: base.id, map: SU.custom.map, deck: SU.custom.deck, boss: SU.custom.boss, torch: SU.custom.torch, custom: 1 }); }
   else o.diff = SU.diff;
-  if (SU.kind === 'daily') { o.mode = 'daily'; o.diff = 1; }
+  if (SU.kind === 'daily') { o.mode = 'daily'; o.diff = 1; o.bossUnl = []; }
   S = E.newRun(o); S.mode = SU.kind === 'daily' ? 'daily' : S.mode; S.date = SU.kind === 'daily' ? dateStr() : null;
   meta.runs++; saveMeta(); enterPlay(true);
 }
@@ -266,16 +274,17 @@ function openKit() {
 function drawHead() {
   const d = S.tutorial ? T('m.tutorial') : S.chapter ? T('ch.' + S.chapter) : S.mode === 'daily' ? T('m.daily') : T('diff.' + S.diff.id) + (S.diff.custom ? '*' : '');
   $('#barMid').innerHTML = PC() ? `<span>${esc(d)}</span>` : '';
-  $('#pgHead').innerHTML = `<span class="fl">${esc(T('ui.floorN', { n: S.floor + 1 }))}<small style="font-size:14px;color:var(--mute)"> / ${S.floors}</small></span><button class="chip" id="pgBoss" type="button" title="${esc(T('boss.' + S.bosses[S.floor]))}">${A.icon('crown')}${esc(T('boss.' + S.bosses[S.floor]))}</button><span class="chip" style="margin-inline-start:auto">${esc(T('ui.round', { n: S.round }))}</span>`;
+  $('#pgHead').innerHTML = `<span class="fl">${esc(T('ui.floorN', { n: S.floor + 1 }))}<small style="font-size:14px;color:var(--mute)"> / ${S.floors}</small></span><button class="chip" id="pgBoss" type="button" title="${esc(T('boss.' + S.bosses[S.floor]))}">${A.icon('crown')}<span class="nm">${esc(T('boss.' + S.bosses[S.floor]))}</span></button><span class="chip" style="margin-inline-start:auto">${esc(T('ui.round', { n: S.round }))}</span>`;
   $('#pgBoss').onclick = () => { SND.play('page'); openKit(); };
 }
 
 /* --- the map: graph paper, rooms pencilled as boxes, corridors as double lines, the trail drawn over them --- */
-const CELL = 100, MAR = 30;
+let CELL = 100, MAR = 30;
 let geo = null;
 function roomXY(n) { return [MAR + n.x * CELL + CELL / 2 + (n.jx - .5) * 12, MAR + n.y * CELL + CELL / 2 + (n.jy - .5) * 12]; }
 function roomR(n) { return n.type === 'lair' ? 30 : n.type === 'start' ? 22 : 21 + n.sz * 5; }
 function drawMap() {
+  { const sw = $('#map').getBoundingClientRect().width || innerWidth, tight = sw < 460 && S.map.W >= 5; CELL = tight ? 80 : 100; MAR = tight ? 22 : 30; } // small screens: rooms closer together so each room is drawn bigger
   const m = S.map, svg = $('#map'), W = MAR * 2 + m.W * CELL, H = MAR * 2 + m.H * CELL;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   geo = { W, H };
@@ -327,6 +336,7 @@ function drawMap() {
   h += `<g class="tok" id="tok" style="transform:translate(${tx}px,${ty}px)"><circle r="17" fill="var(--paper)" opacity=".9"/>${A.stroke(A.circ(0, 0, 16), { seed: 7, w: 2.2 })}<g transform="translate(-11 -12) scale(.92)">${A.ICONS.pawn.split(/(?=M)/).map((p, i) => A.stroke(p, { seed: 8 + i, w: 2, amp: .25 })).join('')}</g></g>`;
   svg.innerHTML = h;
   svg.querySelectorAll('.room').forEach(g => g.onclick = () => onRoom(+g.dataset.i));
+  if (tut) requestAnimationFrame(placeCoach);
 }
 function reachNow() { if (!moveAct) return {}; return E.reach(S, moveSteps()); }
 function moveSteps() { const v = S.dice[moveAct.idx[0]]; return moveAct.a === 'track' ? E.rawPower(S, 'track', moveAct.h, [v]) + (S.relics.includes('chalk') ? 1 : 0) + (S.relics.includes('compass') ? 1 : 0) : E.moveSteps(S, 'move', null, v); }
@@ -347,18 +357,18 @@ function onRoom(i) {
   if (touch() === false && R[i] && pathSel[pathSel.length - 1] === i && tut) {}
 }
 function showPathBar() {
-  const pb = $('#pathBar'); pb.hidden = mode !== 'move';
+  const pb = $('#pathBar'); pb.hidden = mode !== 'move'; $('#paper').classList.toggle('moving', mode === 'move');
   if (mode !== 'move') return;
   const steps = moveSteps(), c = pathCost(pathSel);
   $('#pathTxt').textContent = pathSel.length ? T('ui.steps', { n: c, m: steps }) : T(touch() ? 'msg.pickRoom.tap' : 'msg.pickRoom.click', { n: steps });
   $('#pathNo').textContent = T('ui.cancel'); $('#pathNo').onclick = () => { SND.play('ui'); cancelMode(); };
   $('#pathGo').innerHTML = A.icon('boot') + esc(T('ui.go')); $('#pathGo').disabled = !pathSel.length; $('#pathGo').onclick = goPath;
 }
-function cancelMode() { mode = null; moveAct = null; pathSel = []; $('#pathBar').hidden = true; drawMap(); drawTray(); }
+function cancelMode() { mode = null; moveAct = null; pathSel = []; $('#pathBar').hidden = true; $('#paper').classList.remove('moving'); drawMap(); drawTray(); }
 async function goPath() {
   if (!pathSel.length || busy) return;
   if (tut && !tutAllow('go')) return;
-  const a = moveAct, p = pathSel.slice(); mode = null; moveAct = null; pathSel = []; $('#pathBar').hidden = true;
+  const a = moveAct, p = pathSel.slice(); mode = null; moveAct = null; pathSel = []; $('#pathBar').hidden = true; $('#paper').classList.remove('moving');
   await doAct(a.a, a.h, a.idx, { path: p });
 }
 function roomTip(i) {
@@ -498,7 +508,7 @@ function drawFoot() {
   const left = S.solo ? 3 - S.acts : heroesActing().filter(h => !S.acted[h]).length + (S.moved ? 0 : 1), ones = S.dice.filter((v, i) => v === 1 && !S.used[i]).length;
   const fc = forecast();
   const fleeBtn = S.combat && !PC() ? `<button class="btn ic2" id="tfMove" type="button" aria-label="${esc(T('act.move'))}" ${E.canUse(S, 'move', null) && bestOption('move', null) ? '' : 'disabled'}>${A.icon('boot')}</button>` : '';
-  f.innerHTML = `<button class="btn ic2" id="tfHint" type="button" aria-label="${esc(T('ui.hint'))}">${A.icon('hint')}</button>${fleeBtn}<button class="btn go" id="tfEnd" type="button"><span>${esc(T('ui.end'))}</span><small>${esc(T('ui.left', { n: left }))}</small></button>`;
+  f.innerHTML = `<button class="btn ic2" id="tfHint" type="button" aria-label="${esc(T('ui.hint'))}" ${S.hintsLeft === 0 && !tut ? 'disabled' : ''}>${A.icon('hint')}<small>${S.hintsLeft == null ? 3 : S.hintsLeft}</small></button>${fleeBtn}<button class="btn go" id="tfEnd" type="button"><span>${esc(T('ui.end'))}</span><small>${esc(T('ui.left', { n: left }))}</small></button>`;
   $('#tfEnd').onclick = onEnd; $('#tfHint').onclick = onHint; if ($('#tfMove')) $('#tfMove').onclick = () => onAct('move', null);
   let fx = '';
   if (ones) fx += `${A.icon('blot')} ${esc(T('ui.blots', { n: ones }))}　`;
@@ -588,6 +598,7 @@ async function onEnd() {
 }
 function onHint() {
   if (busy || S.phase !== 'act') return;
+  if (!tut) { if (S.hintsLeft == null) S.hintsLeft = 3; if (S.hintsLeft <= 0) { SND.play('deny'); say(T('hint.none')); return; } S.hintsLeft--; S.hintsUsed = (S.hintsUsed || 0) + 1; drawFoot(); }
   const d = AI.decide(E.clone(Object.assign({}, S, { fx: [] })), 'smart');
   if (!d) return;
   SND.play('ui');
@@ -729,7 +740,7 @@ async function inkDrops(n) {
 /* ---------- modals ---------- */
 let modalEsc = null, modalResolve = null;
 function openModal(html, cls, onEsc) { setTimeout(guard, 0); const m = $('#modal'), b = $('#mbox'); b.className = 'mbox ' + (cls || ''); b.innerHTML = html; m.hidden = false; modalEsc = onEsc || null; if (tut) setTimeout(placeCoach, 650); const f = b.querySelector('.btn.go, .opt:not(:disabled), .btn'); if (f && !touch()) setTimeout(() => f.focus({ preventScroll: true }), 50); return b; }
-function closeModal() { $('#modal').hidden = true; $('#mbox').innerHTML = ''; modalEsc = null; if (tut) requestAnimationFrame(placeCoach); }
+function closeModal() { $('#modal').hidden = true; $('#mbox').innerHTML = ''; modalEsc = null; if (tut) requestAnimationFrame(placeCoach); setTimeout(guard, 0); }
 function confirmBox(title, body) {
   return new Promise(res => {
     const b = openModal(`<div class="mh"><h3>${esc(title)}</h3></div><div class="mbd"><p>${esc(body)}</p></div><div class="mf"><button class="btn" id="cfN" type="button">${esc(T('ui.no'))}</button><button class="btn go" id="cfY" type="button">${esc(T('ui.yes'))}</button></div>`, '', () => { closeModal(); res(false); });
@@ -769,7 +780,7 @@ function showPending() {
     const b = openModal(`<div class="mh"><h3>${esc(T('ev.' + P.id))}</h3><span class="kind">${esc(T('ui.event'))}</span></div><div class="mbd"><div class="cart"><div class="big">${A.icon(EVENT_ICON[P.id] || 'question', { w: 1.1 })}</div></div><p>${esc(T('evt.' + P.id))}</p><div class="opts">${opts}</div></div>`, 'card');
     b.querySelectorAll('.opt').forEach(o => o.onclick = async () => {
       if (busy) return; busy = true; b.querySelectorAll('.opt').forEach(x => x.disabled = true); SND.play('pencil', { dur: .15 });
-      E.choose(S, +o.dataset.k); await runFx(); busy = false; closeModal(); drawAll(); if (S.pending) showPending(); else if (S.over) showResults();
+      E.choose(S, +o.dataset.k); await runFx(); busy = false; closeModal(); drawAll(); tutEvent('eventDone'); if (S.pending) showPending(); else if (S.over) showResults();
     });
     return;
   }
@@ -813,7 +824,7 @@ function showResults() {
     meta.kills += S.stats.kills; meta.bosses += S.stats.bosses; meta.gems += S.stats.gems; meta.floors += S.stats.floorsDone;
     meta.maxLv = Math.max(meta.maxLv, ...S.heroes.map(h => h.lvl)); meta.dreadMax = Math.max(meta.dreadMax, S.dread);
     if (did) { meta.best[did] = Math.max(meta.best[did] || 0, G.total); if (win) meta.bestWin[did] = 1; }
-    if (S.mode === 'daily' && S.date) { const p = meta.daily[S.date]; if (!p || G.total > p.g) meta.daily[S.date] = { g: G.total, w: win ? 1 : 0 }; }
+    if (S.mode === 'daily' && S.date) { if (!meta.daily[S.date]) meta.daily[S.date] = { g: G.total, w: win ? 1 : 0 }; else S.practice = true; }
     if (S.chapter && win) { const p = meta.chapters[S.chapter]; const order = 'DCBAS'; if (!p || order.indexOf(rk) > order.indexOf(p.rank)) meta.chapters[S.chapter] = { rank: rk, g: G.total }; }
     const chk = (id, ok) => { if (ok && !meta.ach.includes(id)) { meta.ach.push(id); newly.push(id); } };
     chk('win1', meta.wins >= 1); chk('win3', meta.wins >= 3); chk('kills50', meta.kills >= 50); chk('boss3', meta.bosses >= 3); chk('gems20', meta.gems >= 20); chk('floors10', meta.floors >= 10);
@@ -893,24 +904,24 @@ const TUT_STEPS = [
   { k: 'tu.2', hl: '#tfRoll', allow: ['roll'], on: 'roll' },
   { k: 'tu.3', hl: '#dice', next: 'btn' },
   { k: 'tu.4', hl: '#dice .die[data-i="1"]', allow: ['die:1', 'act:move'], on: 'moveMode', sel: 1 },
-  { k: 'tu.5', hl: '#map', allow: ['room:8', 'go'], on: 'act:move' },
+  { k: 'tu.5', hl: '#map', rooms: [8], allow: ['room:8', 'go'], on: 'act:move' },
   { k: 'tu.6', hl: '#foe', next: 'btn' },
   { k: 'tu.7', hl: '#dice .die[data-i="2"]', allow: ['die:2', 'act:strike'], on: 'act:strike' },
   { k: 'tu.8', hl: '[data-tip=dread]', next: 'btn' },
   { k: 'tu.9', hl: '#tfEnd', allow: ['end'], on: 'end' },
   { k: 'tu.10', hl: '[data-tip=torch]', next: 'btn' },
   { k: 'tu.11', hl: '#tfRoll', allow: ['roll'], on: 'roll' },
-  { k: 'tu.12', hl: '#dice .die[data-i="3"]', allow: ['die:3', 'act:move', 'room:5', 'room:2', 'go'], on: 'pending:shrine' },
-  { k: 'tu.13', on: 'shrineDone' },
+  { k: 'tu.12', hl: '#dice .die[data-i="1"]', rooms: [3, 4, 7], allow: ['die:1', 'act:move', 'room:3', 'room:4', 'room:7', 'go'], on: 'pending:event' },
+  { k: 'tu.13', on: 'eventDone' },
   { k: 'tu.14', hl: '#tfEnd', allow: ['end'], on: 'end' },
   { k: 'tu.15', hl: '#tfRoll', allow: ['roll'], on: 'roll' },
-  { k: 'tu.16', hl: '#dice .die[data-i="3"]', allow: ['die:3', 'act:move', 'room:1', 'go'], on: 'act:move' },
+  { k: 'tu.16', hl: '#dice .die[data-i="2"]', rooms: [0, 1], allow: ['die:2', 'act:move', 'room:0', 'room:1', 'go'], on: 'act:move' },
   { k: 'tu.17', hl: '#foe', next: 'btn' },
   { k: 'tu.18', hl: '#acts', allow: ['die:0', 'die:1', 'act:cleave'], on: 'act:cleave' },
   { k: 'tu.19', hl: '#acts', allow: ['die', 'act', 'end', 'roll', 'room', 'go'], on: 'win' },
 ];
 function startTutorial() {
-  S = E.newRun({ seed: 4242, diff: 0, party: ['knight'], tutorial: true, floors: 1, fixedMap: TUT_MAP, script: [[2, 1, 6, 4, 1], [5, 3, 2, 6, 3], [6, 6, 3, 1, 5], [5, 4, 3, 2, 6], [6, 5, 4, 3, 2]], bosses: ['ratking'], bossOverride: { hp: 32, atk: 2, weak: 'cleave', swarm: 0, phase: {} }, monOverride: { 8: 'rat' } });
+  S = E.newRun({ seed: 4242, diff: 0, party: ['knight'], tutorial: true, floors: 1, fixedMap: TUT_MAP, script: [[2, 1, 6, 4, 1], [5, 3, 2, 6, 3], [6, 6, 2, 1, 5], [5, 4, 3, 2, 6], [6, 5, 4, 3, 2]], events: ['library', 'campsite', 'stash'], bosses: ['ratking'], bossOverride: { hp: 32, atk: 2, weak: 'cleave', swarm: 0, phase: {} }, monOverride: { 8: 'rat' } });
   S.mode = 'tutorial';
   tut = { i: 0 }; enterPlay(true); showCoach();
 }
@@ -933,14 +944,22 @@ function placeCoach() {
   if (el) el.classList.add('hl');
   const bw = Math.min(360, innerWidth - 24); b.style.width = bw + 'px'; const bh = b.offsetHeight, M = 10, top0 = PC() ? 64 : 54;
   // try spots around the target and the screen edges; keep clear of the target, the path bar and the tray's main buttons
-  const avoid = [el, $('#pathBar'), $('#tfEnd'), $('#tfRoll'), $('#dice'), $('#acts'), $('#foe'), $('#modal').hidden ? null : $('#mbox')].filter(x => x && !x.hidden && x.offsetParent !== null).map(x => x.getBoundingClientRect()).filter(q => q.width > 0);
-  const r = el ? el.getBoundingClientRect() : { left: innerWidth / 2, right: innerWidth / 2, top: innerHeight / 2, bottom: innerHeight / 2, width: 0, height: 0 };
+  // while the player picks a room, the tray is not needed: the note may sit on it, but never on the rooms it asks for
+  const moving = mode === 'move', svgR = $('#map').getBoundingClientRect(), sc = geo ? Math.min(svgR.width / geo.W, svgR.height / geo.H) : 1;
+  const roomRects = (st.rooms || []).filter(() => S && S.map).map(i => { const [x, y] = tokPos(i), rr = (roomR(S.map.nodes[i]) + 12) * sc; return { left: x - rr, right: x + rr, top: y - rr, bottom: y + rr, width: 2 * rr, height: 2 * rr }; });
+  const vis = x => x && !x.hidden && x.offsetParent !== null;
+  const avoid = [el && st.hl !== '#map' && !moving ? el : null, $('#pathBar'), moving ? null : $('#tfEnd'), moving ? null : $('#tfRoll'), moving ? null : $('#dice'), moving ? null : $('#acts'), moving ? null : $('#foe'), $('#modal').hidden ? null : $('#mbox')].filter(vis).map(x => x.getBoundingClientRect()).filter(q => q.width > 0);
+  let r = el && !moving ? el.getBoundingClientRect() : { left: innerWidth / 2, right: innerWidth / 2, top: innerHeight / 2, bottom: innerHeight / 2, width: 0, height: 0 };
+  if (moving && roomRects.length) { const u = roomRects.reduce((a, q) => ({ left: Math.min(a.left, q.left), right: Math.max(a.right, q.right), top: Math.min(a.top, q.top), bottom: Math.max(a.bottom, q.bottom) }), { left: 1e9, right: -1e9, top: 1e9, bottom: -1e9 }); r = Object.assign(u, { width: u.right - u.left, height: u.bottom - u.top }); }
   const cx = Math.max(M, Math.min(innerWidth - bw - M, r.left + r.width / 2 - bw / 2)), cy = Math.max(top0, Math.min(innerHeight - bh - M, r.top + r.height / 2 - bh / 2));
-  const cand = [[r.left - bw - 16, cy], [r.right + 16, cy], [cx, r.top - bh - 12], [cx, r.bottom + 12], [cx, top0], [cx, innerHeight - bh - M], [M, top0], [innerWidth - bw - M, top0]];
-  const hit = (x, y) => avoid.reduce((a, q) => a + Math.max(0, Math.min(x + bw, q.right) - Math.max(x, q.left)) * Math.max(0, Math.min(y + bh, q.bottom) - Math.max(y, q.top)), 0);
-  const hit2 = (x, y, q) => Math.max(0, Math.min(x + bw, q.right) - Math.max(x, q.left)) * Math.max(0, Math.min(y + bh, q.bottom) - Math.max(y, q.top)) > q.width * q.height * .25;
+  const cand = [[r.left - bw - 16, cy], [r.right + 16, cy], [cx, r.top - bh - 12], [cx, r.bottom + 12], [cx, top0], [cx, innerHeight - bh - M], [M, top0], [innerWidth - bw - M, top0], [M, innerHeight - bh - M], [innerWidth - bw - M, innerHeight - bh - M]];
+  for (let k = 1; k < 8; k++) cand.push([cx, top0 + (innerHeight - bh - M - top0) * k / 8]);
+  const ov = (x, y, q) => Math.max(0, Math.min(x + bw, q.right) - Math.max(x, q.left)) * Math.max(0, Math.min(y + bh, q.bottom) - Math.max(y, q.top));
+  const hit = (x, y) => avoid.reduce((a, q) => a + ov(x, y, q), 0);
+  const hitRooms = (x, y) => roomRects.reduce((a, q) => a + ov(x, y, q), 0);
+  const hit2 = (x, y, q) => ov(x, y, q) > q.width * q.height * .25;
   let best = null, bv = 1e18;
-  for (const [x0, y0] of cand) { const x = Math.max(M, Math.min(innerWidth - bw - M, x0)), y = Math.max(top0, Math.min(innerHeight - bh - M, y0)); const v = hit(x, y) * 10 + (el && hit2(x, y, r) ? 1e9 : 0) + Math.hypot(x + bw / 2 - (r.left + r.width / 2), y + bh / 2 - (r.top + r.height / 2)); if (v < bv) { bv = v; best = [x, y]; } }
+  for (const [x0, y0] of cand) { const x = Math.max(M, Math.min(innerWidth - bw - M, x0)), y = Math.max(top0, Math.min(innerHeight - bh - M, y0)); const v = hit(x, y) * 10 + hitRooms(x, y) * (moving ? 1e6 : 20) + (el && !moving && hit2(x, y, r) ? 1e9 : 0) + Math.hypot(x + bw / 2 - (r.left + r.width / 2), y + bh / 2 - (r.top + r.height / 2)); if (v < bv) { bv = v; best = [x, y]; } }
   b.style.left = best[0] + 'px'; b.style.top = best[1] + 'px';
   // a sheet the player must answer wins: if the note would sit on it, step aside until the sheet closes
   const mb = $('#modal').hidden ? null : $('#mbox').getBoundingClientRect();
@@ -992,8 +1011,13 @@ async function autoStep(pol) {
 /* ---------- browser back (iPhone edge swipe, Android back, PC back button) ----------
    While away from the title one extra history entry is kept. Going back closes a closable sheet first, then goes up one screen:
    play → title (the run is saved), setup → title (or the chapter list), lists → title. Choice cards that must be answered stay. */
-let guarded = false;
-function guard() { const away = document.body.dataset.screen !== 'title' || !$('#modal').hidden; if (away && !guarded) { try { history.pushState({ scrawl: 1 }, ''); guarded = true; } catch (e) {} } }
+let guarded = false, ignorePop = 0;
+function guard() {
+  const away = document.body.dataset.screen !== 'title' || !$('#modal').hidden;
+  if (away && !guarded) { try { history.pushState({ scrawl: 1 }, ''); guarded = true; } catch (e) {} }
+  // back on the title by the page's own buttons (×, ‹, the logo): drop the extra entry so the next browser back leaves at once
+  else if (!away && guarded) { guarded = false; ignorePop++; try { history.back(); } catch (e) { ignorePop = 0; } }
+}
 function goBack() {
   if (!$('#modal').hidden) { if (modalEsc) { modalEsc(); return true; } return false; }
   if (busy) return false;
@@ -1003,7 +1027,7 @@ function goBack() {
   if (sc === 'list') { SND.play('page'); showTitle(); return true; }
   return false;
 }
-window.addEventListener('popstate', () => { guarded = false; goBack(); guard(); });
+window.addEventListener('popstate', () => { if (ignorePop) { ignorePop--; return; } guarded = false; goBack(); guard(); });
 new MutationObserver(() => guard()).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] });
 
 /* ---------- start ---------- */

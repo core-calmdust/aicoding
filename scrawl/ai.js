@@ -235,31 +235,34 @@ const lowestIdx = S => { let b = 0, r = 9; S.heroes.forEach((h, i) => { if (!h.d
 function rankA(S, x) { const k = D.ACTIONS[x.a].kind; if (S.combat) return k === 'dmg' ? 0 : k === 'block' ? 1 : k === 'move' ? 3 : 2; return k === 'move' ? 0 : 1; }
 
 function naiveStep(S, rng) {
-  const low = living(S).find(h => h.hp <= Math.max(2, h.max * .2));
+  // a first-time player who reads the lit buttons: the biggest number on offer, a guard when it hurts, a potion when low,
+  // the nearest unexplored room, the lair when the torch runs low. No planning, no rerolls, no thought of the boss.
+  const low = living(S).find(h => h.hp <= Math.max(3, h.max * .35));
   if (low && S.potions > 0) return { type: 'potion', h: S.heroes.indexOf(low) };
   const free = S.dice.map((v, i) => i).filter(i => !S.used[i]).sort((a, b) => S.dice[b] - S.dice[a]);
   if (!free.length) return { type: 'end' };
   const hs = S.heroes.map((h, i) => i).filter(i => !S.heroes[i].dead && (S.solo ? S.acts < 3 : !S.acted[i]));
+  const best = (a, h) => { const o = E.diceOptions(S, a, h); if (!o.length) return null; let bi = null, bv = -1; o.forEach(idx => { const v = D.ACTIONS[a].kind === 'dmg' ? E.hitDamage(S, a, h, idx.map(i => S.dice[i])) : idx.reduce((x, i) => x + S.dice[i], 0); if (v > bv) { bv = v; bi = idx; } }); return { idx: bi, v: bv }; };
   if (S.combat) {
-    // hit with the biggest die (single-die skills if they happen to fit), sometimes guard with the next
-    for (const h of hs) {
-      const H = S.heroes[h], i = free[0];
-      for (const a of ['firebolt', 'smite', 'strike']) { if (D.CLASSES[H.cls].skills.includes(a) || a === 'strike') { if (E.canUse(S, a, h) && E.fits(E.need(S, a, h), [S.dice[i]])) return { type: 'act', a, h, idx: [i] }; } }
-    }
-    if (!S.moved && free.length && S.combat.boss === false && hpRatio(S) < .15 && S.prev >= 0) return { type: 'act', a: 'move', h: null, idx: [free[0]] };
+    const M = S.combat.m, inc = M.atk - S.armor - S.block;
+    let top = null;
+    for (const h of hs) for (const a of E.heroActs(S, h)) { if (D.ACTIONS[a].kind !== 'dmg' || !E.canUse(S, a, h)) continue; const b = best(a, h); if (b && (!top || b.v > top.v)) top = { a, h, idx: b.idx, v: b.v }; }
+    const T = E.front(S), hurt = T && inc >= 3 && T.hp / T.max < .6 && !S.fullBlock && S.block === 0;
+    if (hurt) for (const h of hs) { if (E.canUse(S, 'bulwark', h) && best('bulwark', h)) return { type: 'act', a: 'bulwark', h, idx: best('bulwark', h).idx }; if (E.canUse(S, 'guard', h)) { const g = free[free.length - 1]; if (top && top.idx.includes(g) && free.length < 2) break; return { type: 'act', a: 'guard', h, idx: [g] }; } }
+    if (top) return { type: 'act', a: top.a, h: top.h, idx: top.idx };
     return { type: 'end' };
   }
+  for (const h of hs) { const H = S.heroes[h]; if (H.cls === 'cleric' && H.hp < H.max - 3 && E.canUse(S, 'mend', h)) return { type: 'act', a: 'mend', h, idx: [free[0]], target: h }; }
   if (!S.moved) {
     const steps = E.moveSteps(S, 'move', null, S.dice[free[0]]), R = E.reach(S, steps);
-    // nearest room not yet done; the lair once most rooms are done or the torch is low
-    let best = null, bd = 1e9;
     const lairP = R[S.map.lair];
     if (lairP && (S.torch < 6 || rng() < .25)) return { type: 'act', a: 'move', h: null, idx: [free[0]], path: lairP };
-    for (const k in R) { const n = S.map.nodes[+k]; if (n.done && !n.mon) continue; if (n.type === 'lair') continue; const d = R[k].length + rng() * 1.5; if (d < bd) { bd = d; best = R[k]; } }
-    if (!best) { const { d } = E.dists(S, S.map.lair); let bk = null, bdd = 1e9; for (const k in R) if (d[+k] < bdd) { bdd = d[+k]; bk = k; } best = bk ? R[bk] : null; }
-    if (best) return { type: 'act', a: 'move', h: null, idx: [free[0]], path: best };
+    let bestP = null, bd = 1e9;
+    for (const k in R) { const n = S.map.nodes[+k]; if (n.done && !n.mon) continue; if (n.type === 'lair') continue; const d = R[k].length + rng() * 1.5; if (d < bd) { bd = d; bestP = R[k]; } }
+    if (!bestP) { const { d } = E.dists(S, S.map.lair); let bk = null, bdd = 1e9; for (const k in R) if (d[+k] < bdd) { bdd = d[+k]; bk = k; } bestP = bk ? R[bk] : null; }
+    if (bestP) return { type: 'act', a: 'move', h: null, idx: [free[0]], path: bestP };
   }
-  for (const h of hs) { const H = S.heroes[h]; if (H.cls === 'cleric' && H.hp < H.max - 3 && E.canUse(S, 'mend', h)) return { type: 'act', a: 'mend', h, idx: [free[0]], target: h }; }
+  for (const h of hs) { if (E.canUse(S, 'brew', h) && best('brew', h)) return { type: 'act', a: 'brew', h, idx: best('brew', h).idx }; }
   return { type: 'end' };
 }
 function randomStep(S, rng) {

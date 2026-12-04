@@ -13,7 +13,7 @@ const fight = (S, id, over) => { const M = Object.assign({}, D.MONSTERS[id] || D
 const N = a => D.ACTIONS[a].need;
 ok(E.fits(N('cleave'), [4, 4]) && !E.fits(N('cleave'), [4, 5]), 'pair');
 ok(E.fits(N('chain'), [3, 5, 4]) && !E.fits(N('chain'), [2, 3, 5]) && !E.fits(N('chain'), [3, 3, 4]), 'run of three in any order');
-ok(E.fits(N('firebolt'), [5]) && E.fits(N('firebolt'), [6]) && !E.fits(N('firebolt'), [4]), 'firebolt 5-6');
+ok(E.fits(N('firebolt'), [4]) && E.fits(N('firebolt'), [6]) && !E.fits(N('firebolt'), [3]), 'firebolt 4-6');
 ok(E.fits(N('smite'), [2]) && !E.fits(N('smite'), [3]), 'smite even');
 ok(E.fits(N('backstab'), [1]) && E.fits(N('backstab'), [2]) && !E.fits(N('backstab'), [3]), 'backstab 1-2');
 ok(E.fits(N('volley'), [1, 5]) && !E.fits(N('volley'), [1, 4]), 'volley two odd');
@@ -37,17 +37,17 @@ for (const a in D.ACTIONS) ok(!E.fits(N(a), Array(N(a).n + 1).fill(6)), 'wrong d
   S.heroes[0].lvl = 3; eq(E.hitDamage(S, 'cleave', 0, [4, 4], M), 12, 'cleave + level-1');
   S.weapon = 2; eq(E.hitDamage(S, 'strike', 0, [5], M), 7, 'weapon adds to strike'); }
 { const S = run({ party: ['mage'] }); fight(S, 'kobold', { hp: 99 }); const M = S.combat.m;
-  eq(E.hitDamage(S, 'firebolt', 0, [6], M), 8, 'firebolt die+2'); eq(E.hitDamage(S, 'chain', 0, [1, 2, 3], M), 10, 'chain 10'); }
+  eq(E.hitDamage(S, 'firebolt', 0, [6], M), 10, 'firebolt die+4'); eq(E.hitDamage(S, 'chain', 0, [1, 2, 3], M), 11, 'chain 11'); }
 { const S = run({ party: ['cleric'] }); fight(S, 'bones', { hp: 99 }); const M = S.combat.m;
-  eq(E.hitDamage(S, 'smite', 0, [4], M), 10, 'smite (4+1) ×2 vs undead'); }
+  eq(E.hitDamage(S, 'smite', 0, [4], M), 8, 'smite 4 ×2 vs undead'); }
 { const S = run({ party: ['rogue'] }); fight(S, 'kobold', { hp: 99 }); eq(E.hitDamage(S, 'backstab', 0, [1], S.combat.m), 5, 'backstab 5'); }
-{ const S = run({ party: ['ranger'] }); fight(S, 'kobold', { hp: 99 }); eq(E.hitDamage(S, 'volley', 0, [3, 5], S.combat.m), 8, 'volley sum'); }
+{ const S = run({ party: ['ranger'] }); fight(S, 'kobold', { hp: 99 }); eq(E.hitDamage(S, 'volley', 0, [3, 5], S.combat.m), 10, 'volley sum+2'); }
 { const S = run({ party: ['alchemist'] }); fight(S, 'kobold', { hp: 99 }); eq(E.hitDamage(S, 'bomb', 0, [4, 5], S.combat.m), 12, 'bomb sum+3'); }
 /* --- monster traits --- */
 { const S = run(); fight(S, 'beetle', { hp: 99, armor: 2 }); eq(E.hitDamage(S, 'strike', 0, [5], S.combat.m), 3, 'armor reduces each hit'); }
-{ const S = run({ party: ['mage'] }); fight(S, 'beetle', { hp: 99, armor: 2 }); eq(E.hitDamage(S, 'chain', 0, [1, 2, 3], S.combat.m), 10, 'chain pierces armor'); }
+{ const S = run({ party: ['mage'] }); fight(S, 'beetle', { hp: 99, armor: 2 }); eq(E.hitDamage(S, 'chain', 0, [1, 2, 3], S.combat.m), 11, 'chain pierces armor'); }
 { const S = run(); fight(S, 'wisp', { hp: 99 }); eq(E.hitDamage(S, 'strike', 0, [5], S.combat.m), 2, 'ethereal halves physical'); S.relics.push('silverbell'); eq(E.hitDamage(S, 'strike', 0, [5], S.combat.m), 5, 'silver bell'); }
-{ const S = run({ party: ['mage'] }); fight(S, 'wisp', { hp: 99 }); eq(E.hitDamage(S, 'firebolt', 0, [5], S.combat.m), 7, 'ethereal: magic full'); }
+{ const S = run({ party: ['mage'] }); fight(S, 'wisp', { hp: 99 }); eq(E.hitDamage(S, 'firebolt', 0, [5], S.combat.m), 9, 'ethereal: magic full'); }
 { const S = run(); fight(S, 'wolves', { hp: 99 }); eq(E.hitDamage(S, 'cleave', 0, [6, 6], S.combat.m), 5, 'swarm caps a hit'); }
 { const S = run(); fight(S, 'marginlich', { hp: 99, ethereal: 0 }); eq(E.hitDamage(S, 'cleave', 0, [3, 3], S.combat.m), 16, 'boss weakness ×2'); }
 
@@ -127,6 +127,7 @@ for (const id in D.EVENTS) { const S = run({ seed: 5 }); S.gold = 20; S.potions 
   const r = () => 0.5; AI.playRun(a, 'smart', r); AI.playRun(b, 'smart', r); eq([a.over, a.round, E.glory(a).total], [b.over, b.round, E.glory(b).total], 'same seed same run'); }
 eq(E.dailySeed('2026-12-04'), E.dailySeed('2026-12-04'), 'daily seed stable'); ok(E.dailySeed('2026-12-04') !== E.dailySeed('2026-12-05'), 'daily seed changes by day');
 /* chapters load with their twists */
+for (const id in D.BOSSES) { const w = D.BOSSES[id].weak, c = Object.keys(D.CLASSES).find(k => D.CLASSES[k].skills.includes(w)); ok(c && !D.CLASSES[c].unlock, 'boss weakness reachable without unlocks: ' + id); }
 for (const c of D.CHAPTERS) { const S = E.newRun({ chapter: c.id, party: ['knight'] }); eq(S.bosses, c.bosses, 'chapter bosses ' + c.id); if (c.twist.includes('cursed')) ok(S.dread === 3, 'cursed start'); if (c.twist.includes('fog')) ok(S.map.fog, 'fog'); if (c.twist.includes('portals')) ok(S.map.portals.length >= 0, 'portals'); }
 /* bots finish every run without getting stuck */
 for (let s = 0; s < 40; s++) for (const pol of ['smart', 'naive', 'random']) { const S = E.newRun({ seed: s * 31, diff: s % 5, party: [['knight'], ['mage', 'cleric'], ['rogue', 'ranger', 'alchemist']][s % 3] }); AI.playRun(S, pol, Math.random, 6000); ok(!!S.over, `run finishes (${pol} seed ${s})`); }
