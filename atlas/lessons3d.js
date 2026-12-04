@@ -1008,8 +1008,8 @@
       if (this.p) return this.p;
       const voice = fetch('../shogi/voice-fox-ja.js?v=9').then(r => r.ok ? r.text() : '').then(t => { const w = {}; try { new Function('window', t)(w); } catch (e) {} this.V = ((w.I18N || {})['ja@fox']) || {}; }).catch(() => { this.V = {}; });   // (ショウギツネ's own lines, 3D, ja)
       const rep = getJ('../shogi/lesson-replies.json?v=8').then(j => { SH_REP = j || {}; }).catch(() => {});   // (the opponent's answer to each move of the lesson problems: shogi/tools/lesson-replies.js)
-      return (this.p = Promise.all([voice, rep, getJ('../shogi/lessons.json?v=30261128k1'), getJ('../shogi/openings.json?v=20261204b5'),
-        ...['beg', 'mid', 'adv', 'sp', 'new', 'castle'].map(c => getJ(`../shogi/openings-${c}.json?v=20261204b5`).catch(() => ({ sets: [] })))])
+      return (this.p = Promise.all([voice, rep, getJ('../shogi/lessons.json?v=30261128k1'), getJ('../shogi/openings.json?v=20261204b6'),
+        ...['beg', 'mid', 'adv', 'sp', 'new', 'castle'].map(c => getJ(`../shogi/openings-${c}.json?v=20261204b6`).catch(() => ({ sets: [] })))])
         .then(([_, _r, ls, op, ...more]) => {
           const sets = op.sets.slice(); more.forEach((m, i) => (m.sets || []).forEach(s => { s.cat = s.cat || ['beg', 'mid', 'adv', 'sp', 'new', 'castle'][i]; if (!sets.some(x => x.id === s.id)) sets.push(s); }));
           sets.forEach(s => { if (!s.cat) s.cat = s.handi ? 'handi' : 'mid'; });
@@ -1517,7 +1517,7 @@
         : ['{x}でポーンの道が開いた！ クイーンへの道がはっきり見えてきた。', '{x}でじゃま者がいなくなった！ ポーンが進めるピョン。'];
       rights = FA.pc === 'p' ? [`{m}なら、${rests[0]}`, `正しくは{m}、${rests[1 % rests.length]}`, `ここは{m}でポーンを前へ。${rests[2 % rests.length]}`, `{m}で進めれば、相手のじゃまより先に奥の段へ着ける。`, `{m}のポーンなら、だれにも止められずに成れるピョン。`] : ['{m}でポーンの道が開くんだ。', '{m}なら、ポーンが進む道が開けた。'];
       altGood = () => '{x}でもまだ戦える！ でも{m}なら、ポーンがもっと早く成れたピョン。';
-      xpart = (G, u) => !G ? [] : G.pc === 'p' && FA.pc === 'p' && chSq(u) !== chSq(ans) ? ['{x}のポーンは、成るまでまだ遠い。', '{x}のポーンだと、クイーンまで時間がかかりすぎる。', '{x}で進めるポーンは、奥の段までまだ距離があるから間に合わない。'] : G.pc !== 'p' ? ['{x}だとポーンが止まったまま。相手に守りを固める時間をあげちゃう。', '{x}ではポーンが進まない。そのあいだに相手が追いついちゃう。', '{x}では、クイーンへの道のりが縮まらない。', '{x}のあいだに、相手がポーンの前をふさいじゃう。', '{x}だと、ポーンを進めるチャンスを一手ムダにしちゃう。', '{x}はポーンと関係ない手だから、そのすきに相手が守りを固めちゃう。'] : ['{x}では相手のじゃまが間に合っちゃう。', '{x}だと、相手のキングが追いついちゃう。', '{x}のあと、相手に止めに来る時間をあげちゃうピョン。', '{x}だと、奥の段に着く前につかまっちゃう。'];
+      xpart = (G, u) => !G ? [] : G.pc === 'p' && FA.pc === 'p' && chSq(u) !== chSq(ans) ? ['{x}のポーンは、成るまでまだ遠い。', '{x}のポーンだと、クイーンまで時間がかかりすぎる。', '{x}で進めるポーンは、奥の段までまだ距離があるから間に合わない。'] : G.pc !== 'p' ? ['{x}だとポーンが止まったまま。そのあいだに相手のじゃまが間に合っちゃう。', '{x}ではポーンが進まない。そのあいだに相手が追いついちゃう。', '{x}では、クイーンへの道のりが縮まらない。', '{x}だとポーンが一手おくれて、相手が止めに来られる。', '{x}だと、ポーンを進めるチャンスを一手ムダにしちゃう。', '{x}だと、そのすきに相手のじゃまが間に合っちゃうピョン。'] : ['{x}では相手のじゃまが間に合っちゃう。', '{x}だと、相手のキングが追いついちゃう。', '{x}のあと、相手に止めに来る時間をあげちゃうピョン。', '{x}だと、奥の段に着く前につかまっちゃう。'];
     }
     if (!ask) ask = pick(A.map(t => t.replace('{p}', pA)));
     V.add(ask);
@@ -2193,7 +2193,7 @@
     load() {
       if (this.p) return this.p;
       const txt = u => fetch(u).then(r => r.text());
-      return (this.p = Promise.all([getJ('../chess/lessons.json?v=30261204m2'), getJ('../chess/openings.json?v=20261126o2'), txt('../chess/i18n.js?v=20261107pro2-i14-p61'), txt('../chess/i18n_basics.js?v=20261204m2'), txt('../chess/voice-knight-ja.js?v=5').catch(() => '')])
+      return (this.p = Promise.all([getJ('../chess/lessons.json?v=30261204pr1'), getJ('../chess/openings.json?v=20261126o2'), txt('../chess/i18n.js?v=20261107pro2-i14-p61'), txt('../chess/i18n_basics.js?v=20261204m2'), txt('../chess/voice-knight-ja.js?v=5').catch(() => '')])
         .then(([ls, op, a, b, vk]) => {
           const w = {}; try { new Function('window', a)(w); new Function('window', b)(w); } catch (e) { console.warn('[lessons3d] chess texts', e); }   // (a sandbox: the page's own I18N stays untouched)
           try { const v = {}; new Function('window', vk)(v); this.V = ((v.I18N || {})['ja@knight']) || {}; } catch (e) { this.V = {}; }   // (ナイトン's own lines, 3D, ja)
@@ -3599,7 +3599,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-go-lessons', OKEY: 'aicoding-go-open', data: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../go/lessons.json?v=30261204a1h'), getJ('../go/openings.json?v=34'), goRules(), fetch('../go/voice-pen-ja.js?v=14').then(r => r.ok ? r.text() : '').catch(() => '')]).then(([ls, op, , vp]) => { this.data = { ls, op };
+      return (this.p = Promise.all([getJ('../go/lessons.json?v=30261204a1i'), getJ('../go/openings.json?v=34'), goRules(), fetch('../go/voice-pen-ja.js?v=15').then(r => r.ok ? r.text() : '').catch(() => '')]).then(([ls, op, , vp]) => { this.data = { ls, op };
         try { const v = {}; new Function('window', vp)(v); this.V = ((v.I18N || {})['ja@pen']) || {}; } catch (e) { this.V = {}; }   // (ゴイシペン's own lines, 3D, ja)
         return this; }).catch(e => { this.p = null; throw e; }));
     },
@@ -5115,7 +5115,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       if (this.p) return this.p;
       const tx = window.AtlasBgTexts ? AtlasBgTexts() : Promise.resolve({});
       const bg = window.AtlasBgExplain ? AtlasBgExplain() : Promise.resolve();   // (the rules and the commentary engine: atlas/puzzles.js loads them — the same files and cache keys as the table)
-      return (this.p = Promise.all([getJ('../backgammon/lessons.json?v=30261204a3d'), getJ('../backgammon/openings.json?v=20261128rq3'), tx, bg, getJ('../backgammon/ramps.json?v=3').catch(() => null)])
+      return (this.p = Promise.all([getJ('../backgammon/lessons.json?v=30261204a3e'), getJ('../backgammon/openings.json?v=20261128rq3'), tx, bg, getJ('../backgammon/ramps.json?v=3').catch(() => null)])
         .then(([ls, op, I, _, rp]) => { this.I = I || {}; this.data = { ls, op, rp }; return this; })
         .catch(e => { this.p = null; throw e; }));
     },
