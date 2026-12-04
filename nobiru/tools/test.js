@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* にょろのび — the rules, the solver, the hint and every stage / today's puzzle. node nobiru/tools/test.js
+/* のびのびニョロロン — the rules, the solver, the hint and every stage / today's puzzle. node nobiru/tools/test.js
    Exit code 1 on any failure. */
 'use strict';
 const fs = require('fs'), path = require('path');

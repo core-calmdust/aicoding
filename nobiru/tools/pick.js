@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* にょろのび — choose the stages from the candidates (/tmp/nobi-gen, tools/gen.js) and write stages.json and daily.json.
+/* のびのびニョロロン — choose the stages from the candidates (/tmp/nobi-gen, tools/gen.js) and write stages.json and daily.json.
    Per chapter: drop rooms below the chapter's fun line (engine funScore, about the 30th percentile), and the same room twice (also turned or mirrored);
    then 30 rooms spread over the chapter's difficulty (one per band of D, the best fun score in each band), ordered by D with a
    saw-tooth in every five (a small rest before the peak). The first stages of chapter 1 are the smallest rooms (they teach).

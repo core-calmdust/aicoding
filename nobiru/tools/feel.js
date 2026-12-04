@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* にょろのび — the touch, measured. node nobiru/tools/feel.js [--n 30]
+/* のびのびニョロロン — the touch, measured. node nobiru/tools/feel.js [--n 30]
    On a phone (390×844, touch), for stages spread over all chapters: drag the answer from the head with a human hand (the finger
    wobbles across the cell up to ±30 %, overshoots corners, sometimes moves fast in long strokes), then the same by swiping
    from anywhere (relative steps), then tap a body cell (rewind to it) and drag back along the neck (shrink). After every step the
