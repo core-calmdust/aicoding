@@ -1,4 +1,4 @@
-/* 花札の追加ルールのAI (hanafuda/ai-v.js) — 八八・花合わせ（Lv.1〜10）・おいちょかぶ（Lv.1〜3）
+/* 花札の追加ルールのAI (hanafuda/ai-v.js) — 八八・花合わせ（Lv.1〜8）・おいちょかぶ（Lv.1〜3）
    Matching games: determinized Monte Carlo. The cards it cannot see (the others' hands and the pack) are dealt at random
    into many "possible worlds"; every candidate move is played out in each world to the end of the month with a quick greedy
    policy, and the move with the best average result (its own points for the month) is chosen. The level sets the number of
@@ -11,8 +11,9 @@
   const V = root.HFV || (typeof require !== 'undefined' ? require('./engine-v.js') : null);
   const month = HF.month, CARDS = HF.CARDS;
 
-  const LV_M = [0, 0, 3, 6, 10, 16, 24, 36, 54, 80, 120];          // worlds per move (Lv.1 = the quick policy only)
-  const LV_EPS = [0, .45, .3, .22, .16, .1, .07, .05, .03, .02, .01];   // careless moves
+  // Lv.1〜8 (2026-12-04: was 1〜10; the top three steps could not be told apart — the levels now about double the worlds each step)
+  const LV_M = [0, 0, 3, 6, 12, 20, 36, 64, 120];          // worlds per move (Lv.1 = the quick policy only)
+  const LV_EPS = [0, .6, .3, .2, .13, .08, .05, .03, .01];   // careless moves
   const LV_O = [0, 0, 0, 240];                                      // おいちょかぶ (Lv.1〜3): completions per decision at Lv.3
 
   // sets that matter for the quick policy: [cards, weight]
@@ -36,22 +37,29 @@
   }
   // quick policy for one step (used in playouts and by Lv.1)
   function quick(s, r, eps) {
+    if (s.phase === 'sage') return 'stop';
+    const p = s.turn;
+    if (s.phase === 'play') {
+      const A = s.hands[p];   // (no copy: read only here)
+      if (A.length === 1) return A[0];
+      if (r() < eps) return A[Math.floor(r() * A.length)];
+      let best = A[0], bv = -1e9;
+      for (const c of A) {
+        const m = month(c); let n = 0, hi = -1, hv = -1; const same = [];
+        for (const f of s.field) if (month(f) === m) { n++; same.push(f); const v = V.cardPts(f); if (v > hv) { hv = v; hi = f; } }
+        let v;
+        if (n) { const got = n === 3 ? same : [same.reduce((a, b) => V.cardPts(b) > V.cardPts(a) ? b : a)]; got.push(c); v = 30 + gainOf(s, p, got); }
+        else v = -V.cardPts(c) - gainOf(s, p, [c]) * .5;   // throw away the cheapest card
+        v += r() * 0.5;
+        if (v > bv) { bv = v; best = c; }
+      }
+      return best;
+    }
     const A = V.actions(s);
     if (A.length === 1) return A[0];
-    if (s.phase === 'sage') return 'stop';
     if (r() < eps) return A[Math.floor(r() * A.length)];
-    const p = s.turn;
     if (s.phase === 'pickPlay' || s.phase === 'pickDraw') { let b = A[0], bv = -1e9; for (const f of A) { const v = gainOf(s, p, [f]); if (v > bv) { bv = v; b = f; } } return b; }
-    let best = A[0], bv = -1e9;
-    for (const c of A) {
-      const ms = V.matches(s.field, c);
-      let v;
-      if (ms.length) { const got = ms.length === 3 ? ms : [ms.reduce((a, b) => V.cardPts(b) > V.cardPts(a) ? b : a)]; v = 30 + gainOf(s, p, [c, ...got]); }
-      else v = -V.cardPts(c) - gainOf(s, p, [c]) * .5;   // throw away the cheapest card
-      v += r() * 0.5;
-      if (v > bv) { bv = v; best = c; }
-    }
-    return best;
+    return A[0];
   }
   function unseen(s, me) {
     const known = new Set([...s.hands[me], ...s.field, ...s.caps[0], ...s.caps[1], ...s.caps[2]]);
@@ -105,7 +113,7 @@
     return w;
   }
   function choose(s, lv, seed) {
-    lv = Math.max(1, Math.min(10, lv | 0));
+    lv = Math.max(1, Math.min(8, lv | 0));
     const r = HF.rng(seed >>> 0), A = V.actions(s), me = s.turn;
     if (A.length === 1) return { action: A[0], scores: [] };
     if (lv === 1 || r() < LV_EPS[lv] * (s.phase === 'sage' ? .5 : 1)) return { action: quick(s, r, LV_EPS[lv]), scores: [] };

@@ -479,3 +479,7 @@ html[data-back=red] .hf.back{background-color:#3e0c0b;background-image:image-set
   .o-piles{grid-template-columns:repeat(4,1fr)}
 }
 .g-btns{display:flex;flex-wrap:wrap;gap:6px}.g-btns .g-rules{margin-top:6px}.g-resume{border-color:var(--accent)!important;color:#ffd9c8}
+@media (max-width:520px){.hf-rtpick{flex-wrap:wrap;gap:4px}.hf-rtpick button{padding:5px 8px;font-size:13px;white-space:nowrap}}
+.hf-rtpick small.ok{font-size:12px}
+.hf-rtpick small{font-size:12px}
+@media (hover:hover) and (pointer:fine) and (min-width:1040px) and (min-aspect-ratio:3/4){.lesson-modal>h2{padding-inline-end:180px}}

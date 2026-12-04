@@ -8,7 +8,7 @@ const A = window.HFApp, HF = window.HF, V = window.HFV, AI = window.HFVAI, C = w
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const t = (k, v) => A.t(k, v), E = s => A.esc(s);
 const GAMES = ['hachi', 'hana', 'oicho'];
-const LVMAX = { hachi: 10, hana: 10, oicho: 3 };
+const LVMAX = { hachi: 8, hana: 8, oicho: 3 };
 const D = A.data(), set = A.set;
 D.mv = D.mv || {};
 set.vlv = Object.assign({ hachi: 5, hana: 5, oicho: 2 }, set.vlv || {});
@@ -19,7 +19,7 @@ const cur = () => game() ? D.mv[game()] : null;
 
 /* ---------------- worker ---------------- */
 let W = null, wid = 0; const wait = new Map();
-try { W = new Worker('worker-v.js?v=2'); W.onmessage = e => { const f = wait.get(e.data.id); if (f) { wait.delete(e.data.id); f(e.data); } }; } catch (e) { W = null; }
+try { W = new Worker('worker-v.js?v=3'); W.onmessage = e => { const f = wait.get(e.data.id); if (f) { wait.delete(e.data.id); f(e.data); } }; } catch (e) { W = null; }
 function think(s, lv) {
   const seed = (Math.random() * 1e9) | 0;
   const local = () => s.g === 'oicho' ? AI.oChoose(s, lv, seed) : AI.choose(s, lv, seed);
@@ -175,7 +175,7 @@ function showSage() {
   $('#sageBody').innerHTML = `<ul class="ylist">${d.map(y => `<li><span>${E(t('v.y.' + y.id))}</span><b>${E(t('v.kan', { n: y.kan }))}</b></li>`).join('')}</ul>` +
     `<p>${E(t('v.h.sageQ', { x: money('hachi', mon * 2) }))}</p><p class="adv" id="sageAdv"></p>`;
   A.openOv('#sageOverlay');
-  if (set.coach) think(s, 8).then(r => { const sc = r.scores && Object.fromEntries(r.scores.map(x => [x.a, x.v])); const el = $('#sageAdv'); if (el && sc && sc.sage !== undefined) el.textContent = t('v.h.sageAdv', { e: money('hachi', Math.round(sc.sage), true), s: money('hachi', Math.round(sc.stop), true) }); });
+  if (set.coach) think(s, 7).then(r => { const sc = r.scores && Object.fromEntries(r.scores.map(x => [x.a, x.v])); const el = $('#sageAdv'); if (el && sc && sc.sage !== undefined) el.textContent = t('v.h.sageAdv', { e: money('hachi', Math.round(sc.sage), true), s: money('hachi', Math.round(sc.stop), true) }); });
 }
 $('#btnSageStop').onclick = () => { A.closeOv('#sageOverlay'); act('stop'); };
 $('#btnSageGo').onclick = () => { A.closeOv('#sageOverlay'); act('sage'); };
@@ -256,7 +256,7 @@ async function coachThink() {
   const m = cur(); if (!m || m.g === 'oicho' || m.s.turn !== 0 || m.s.phase === 'over' || m.s.phase === 'sage') return;
   const key = gen + ':' + m.s.log.length; if (coachBest && coachBest.key === key) return;
   coachBest = { key, a: null };
-  const r = await think(m.s, 7);
+  const r = await think(m.s, 6);
   if (!coachBest || coachBest.key !== key) return;
   coachBest.a = r.action; renderSide();
 }
@@ -270,7 +270,7 @@ async function hint() {
     toast(t('v.o.hint', { a: t(r.action === 'draw' ? 'v.o.draw' : 'v.o.stand') })); return;
   }
   if (s.turn !== 0 || s.phase === 'over') { toast(t('hint.none')); return; }
-  const r = await think(s, 10);
+  const r = await think(s, 8);
   if (typeof r.action === 'number') { hintId = r.action; render(); toast(t('coach.best', { c: A.cardName(r.action) })); }
   else toast(t('coach.best', { c: t(r.action === 'sage' ? 'v.h.sage' : 'koi.stop') }));
 }
