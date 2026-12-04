@@ -310,7 +310,7 @@ function renderLevels() {
       <div class="lvgrid">${x.ls.map(lvCard).join('')}</div></section>`).join('')}`;
   $$('#lvGrid .lv').forEach(b => { b.onclick = () => { const l = +b.dataset.l; if (!levelOpen(l)) { toastHome(t('h.locked', { n: l })); return; } openLevel(l); }; });
   $$('#lvGrid .stjump button').forEach(b => { b.onclick = () => { const e = $(`#lvGrid .stg[data-sg="${b.dataset.j}"]`); if (e) e.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }; });
-  requestAnimationFrame(() => $$('#lvGrid .lv').forEach(b => { const l = +b.dataset.l, L = STAGES.levels[l], pick = L.s[L.cover != null ? L.cover : L.s.length - 1]; if (!pick) return; HB.thumb(b.querySelector('canvas'), HE.parse(pick), sceneOfLv(l), { ink: levelOpen(l) ? Math.max(.08, clearedIn(l) / L.s.length) : 0, pad: 4 }); }));
+  requestAnimationFrame(() => $$('#lvGrid .lv').forEach(b => { const l = +b.dataset.l, L = STAGES.levels[l], pick = L.s[L.cover != null ? L.cover : L.s.length - 1]; if (!pick) return; HB.thumb(b.querySelector('canvas'), HE.parse(pick), sceneOfLv(l), { ink: levelOpen(l) ? Math.max(.08, clearedIn(l) / L.s.length) : 0, pad: Math.round(b.querySelector('canvas').offsetWidth * .15) }); }));
   renderSG();
 }
 // phones: the group chips above the tab bar (まいにち数独's row); the choice is kept in the save (DB.sg)
@@ -606,7 +606,9 @@ function ensureBoard() {
   board = HB.create($('#board'), {
     theme: 'sakura', sound: SND, haptics: () => DB.vib, skin: skinId,
     // the room's label over the board's top-left: its bottom edge (the room stays below it)
-    topGap: () => { const e = $('#pPal'); return e && e.childElementCount && e.offsetHeight ? e.offsetTop + e.offsetHeight + 4 : 0; },
+    // (a phone held sideways: the label is a column at the board's left and the room is laid out to its right — leftGap)
+    topGap: () => { const e = $('#pPal'); return sideways() ? 0 : e && e.childElementCount && e.offsetHeight ? e.offsetTop + e.offsetHeight + 4 : 0; },
+    leftGap: () => { const e = $('#pPal'); return sideways() && e && e.childElementCount && e.offsetWidth ? e.offsetLeft + e.offsetWidth + 6 : 0; },
     onStart: () => { if (G && !G.running && !G.done) startTimer(); hideTip(); },
     onMove: (st, ev) => { if (!G) return;
       if (ev.type === 'block') { const k = BLOCK_MSG[ev.why]; if (k) tip(t(k), 2200); return; }
@@ -1027,7 +1029,7 @@ function wire() {
   $('#pPause').onclick = () => { if (!G || G.done) return; G.paused = true; stopTimer(); $('#pauseOv').hidden = false; };
   $('#pauseGo').onclick = () => { $('#pauseOv').hidden = true; if (!G) return; G.paused = false; if (!G.wait) startTimer(); };
   document.addEventListener('keydown', e => {
-    if (document.body.dataset.screen !== 'play' || !$('#mw').hidden || e.target.tagName === 'INPUT') return;
+    if (document.body.dataset.screen !== 'play' || !$('#mw').hidden || !$('#rulesWrap').hidden || e.target.tagName === 'INPUT') return;
     const AK = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3, W: 0, D: 1, S: 2, A: 3 };
     if (AK[e.key] != null && !e.ctrlKey && !e.metaKey && !e.altKey && $('#clearOv').hidden) { e.preventDefault(); if (board && G && !G.done) { if (!G.running && !G.paused) startTimer(); board.go(AK[e.key]); } return; }
     if ((e.key === 'z' && (e.ctrlKey || e.metaKey)) || e.key === 'z' || e.key === 'Z' || e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); $('#cUndo').click(); }

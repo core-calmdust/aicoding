@@ -54,16 +54,16 @@ function Painter(cv, o) {
   this.scene = SCENES.sakura; this.skin = '';
 }
 Painter.prototype.layout = function (P, box) {
-  // box: { W, H (device px), top (device px reserved above), pad, max (most device px a cell) }
+  // box: { W, H (device px), top (device px reserved above), left (reserved at the left), pad, max (most device px a cell) }
   this.P = P; const w = P.w, h = P.h;
   this.LW = w * R + MG * 2; this.LH = h * R + MG * 2;
-  const avW = box.W - box.pad * 2, avH = box.H - box.top - box.pad * 2;
+  const L0 = box.left || 0, avW = box.W - L0 - box.pad * 2, avH = box.H - box.top - box.pad * 2;   // (left: device px kept free at the left, a phone held sideways)
   let k = Math.min(avW / this.LW, avH / this.LH, (box.max || 1e9) / R);
   // whole device pixels per pixel; from 6 up, quarter steps (a pixel is then 6–7 device pixels: the 1-pixel difference cannot be
   // seen, and the cells keep 40 css px on a 360 px phone); only tiny pictures go below one
   k = k >= 6 ? Math.floor(k * 4) / 4 : k >= 1 ? Math.floor(k) : Math.max(.25, k);
   this.k = k; this.cs = k * R; this.rim = RIM * k; this.hgt = HG * k;
-  const ox = Math.round((box.W - this.LW * k) / 2), oy = Math.round(box.top + box.pad + (avH - this.LH * k) / 2);
+  const ox = Math.round(L0 + (box.W - L0 - this.LW * k) / 2), oy = Math.round(box.top + box.pad + (avH - this.LH * k) / 2);
   this.x0 = ox + MG * k; this.y0 = oy + MG * k;   // the grid's top-left corner (device px)
   for (const c of [this.low, this.shc, this.ov]) { c.width = this.LW; c.height = this.LH; }
   this.img = this.lx.createImageData(this.LW, this.LH); this.buf = new Uint32Array(this.img.data.buffer);
@@ -333,8 +333,8 @@ function create(cv, opts) {
   }
   function relayout() {
     if (!P) return; const { W, H } = size();
-    const top = (opts.topGap ? opts.topGap() : 0) * dpr;
-    pt.layout(P, { W, H, top, pad: (opts.mini ? 8 : (innerWidth < 500 ? 3 : 12)) * dpr, max: (opts.mini ? 64 : 92) * dpr });
+    const top = (opts.topGap ? opts.topGap() : 0) * dpr, left = (opts.leftGap ? opts.leftGap() : 0) * dpr;
+    pt.layout(P, { W, H, top, left, pad: (opts.mini ? 8 : (innerWidth < 500 ? 3 : 12)) * dpr, max: (opts.mini ? 64 : 92) * dpr });
     pt.scene = SCENES[api.theme] || SCENES.sakura; pt.skin = opts.skin ? opts.skin() : pt.skin;
     pt.paintStatic(); draw();
   }
@@ -566,9 +566,21 @@ function thumb(cv, P, theme, o) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   let W, H, target = cv;
   if (o.at) { W = Math.round(o.at.w * o.at.d); H = Math.round(o.at.h * o.at.d); target = document.createElement('canvas'); target.width = W; target.height = H; }
+  else if (o._big) { W = cv.width; H = cv.height; }
   else { const r = cv.getBoundingClientRect(); W = Math.max(20, Math.round(r.width * dpr)); H = Math.max(20, Math.round(r.height * dpr)); cv.width = W; cv.height = H; }
+  // (2026-12-04 review: a chapter's round icon showed a blur of floor colour) a picture smaller than one device pixel per art pixel is
+  // painted whole at one device pixel per pixel, then shrunk smoothly into place — the room's shape and the character stay readable
+  const pad = o._big ? 0 : Math.max(2, (o.pad != null ? o.pad : 6) * dpr), fitK = Math.min((W - pad * 2) / (P.w * R + MG * 2), (H - pad * 2) / (P.h * R + MG * 2));
+  if (fitK < 1 && !o._big) {
+    const big = document.createElement('canvas'); big.width = P.w * R + MG * 2; big.height = P.h * R + MG * 2;
+    thumb(big, P, theme, Object.assign({}, o, { at: null, _big: 1 }));
+    const g = target.getContext('2d'), dw = Math.round(big.width * fitK), dh = Math.round(big.height * fitK);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; if (!o.at) g.clearRect(0, 0, W, H); g.drawImage(big, Math.round((W - dw) / 2), Math.round((H - dh) / 2), dw, dh);
+    if (o.at) cv.getContext('2d').drawImage(target, Math.round(o.at.x * o.at.d), Math.round(o.at.y * o.at.d));
+    return;
+  }
   const pt = new Painter(target, {});
-  pt.layout(P, { W, H, top: 0, pad: Math.max(2, (o.pad != null ? o.pad : 6) * dpr) });
+  pt.layout(P, { W, H, top: 0, pad });
   pt.scene = SCENES[o.scene || theme] || SCENES.sakura; pt.skin = o.skin || (window.NobiThumbSkin || '');
   pt.paintStatic();
   let vp = [P.start], vl = 1;

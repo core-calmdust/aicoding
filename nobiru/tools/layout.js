@@ -32,7 +32,7 @@ const probe = () => {
   document.querySelectorAll('.rcard p, .hfr-body, .hfr-sec p, .cnote, .rmsg, .hfr-q').forEach(e => { if (!vis(e)) return; const fs = parseFloat(getComputedStyle(e).fontSize); if (fs < (phone ? 14 : 15) - .01) out.push(`body text ${fs}px: .${String(e.className).split(' ')[0]}`); });
   if (scr === 'play' && !document.querySelector('.mw:not([hidden])') && document.getElementById('clearOv').hidden) {
     const b = document.querySelector('.pbar').getBoundingClientRect(), c = document.querySelector('.pctl').getBoundingClientRect(), bd = document.getElementById('pBoardWrap').getBoundingClientRect();
-    if (bd.top < b.bottom - 1) out.push('board under the top bar'); const hit = (A, B2) => A.left < B2.right - 1 && A.right > B2.left + 1 && A.top < B2.bottom - 1 && A.bottom > B2.top + 1; if (hit(bd, c)) out.push('board under the controls');
+    if (b.width > b.height ? bd.top < b.bottom - 1 : bd.left < b.right - 1) out.push('board under the top bar');   /* (held sideways the bar is a column at the left) */ const hit = (A, B2) => A.left < B2.right - 1 && A.right > B2.left + 1 && A.top < B2.bottom - 1 && A.bottom > B2.top + 1; if (hit(bd, c)) out.push('board under the controls');
     if (c.bottom > vh + 1) out.push(`controls below the screen (${c.bottom} > ${vh})`);
     const side = c.height > c.width, free = vh - b.height - (side ? 0 : c.height); if (Math.min(bd.height, bd.width) < Math.min(free, vw) * .6 && bd.height < free * .6) out.push(`board small: ${bd.width}×${bd.height}`);
     const B = window.NobiApp && NobiApp.board; if (B && B.puzzle && phone && B.metrics.cs < 40 - .01) out.push(`cell ${B.metrics.cs.toFixed(1)} css px (< 40)`);

@@ -396,7 +396,7 @@ $('#rulesWrap').addEventListener('click', e => { if (e.target.id === 'rulesWrap'
 document.addEventListener('keydown', e => {
   if (!visible() || e.altKey || e.ctrlKey || e.metaKey) return;
   const rtl = document.documentElement.lang === 'ar';
-  if (e.key === 'Escape') { e.preventDefault(); close(); }
+  if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); }   // (only the rules close: not the play screen's Esc = back too)
   else if (e.key === 'ArrowRight') { e.preventDefault(); e.stopImmediatePropagation(); go(page + (rtl ? -1 : 1)); }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopImmediatePropagation(); go(page + (rtl ? 1 : -1)); }
 }, true);

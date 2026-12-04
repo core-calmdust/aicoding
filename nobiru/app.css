@@ -1249,11 +1249,16 @@ canvas.nb-cv{image-rendering:auto}
    the board takes the whole height (tall rooms are shown lying down, app.js turnFor) */
 @media (max-height:500px) and (orientation:landscape){
   #play{grid-template-columns:96px minmax(0,1fr) 72px!important;grid-template-rows:minmax(0,1fr)!important}
-  #play .pbar{grid-column:1!important;grid-row:1!important;flex-direction:column;justify-content:space-between;align-items:center;height:auto;margin:6px 0 6px max(6px,env(safe-area-inset-left));padding:8px 4px;border-radius:18px;width:auto}
+  #play .pbar{grid-column:1!important;grid-row:1!important;display:flex;flex-direction:column;justify-content:space-between;align-items:center;height:auto;margin:6px 0 6px max(6px,env(safe-area-inset-left));padding:8px 4px;border-radius:18px;width:auto}
   #play .pinfo{flex-direction:column;gap:4px}#play .pinfo i{width:28px;height:1.5px}
   #play .pright{flex-direction:column;gap:6px}
   #play .pboard{grid-column:2!important;grid-row:1!important;margin:6px 6px}
   #play .pctl{grid-column:3!important;grid-row:1!important}
+  #play .pinfo small{letter-spacing:.06em}
+  /* the room's label stands as a column at the board's left (the room is laid out to its right): the board keeps its whole height */
+  #play .ppal{flex-direction:column;align-items:flex-start;border-radius:16px;padding:8px 10px;gap:6px;width:150px;height:auto!important;box-sizing:border-box;top:8px}
+  #play .ppal>*{border-inline-start:0!important;padding-inline-start:0!important;margin-inline-start:0!important}
+  #play .ppal .prl{flex-wrap:wrap}
 }
 /* PC: the clear card stands to the right of the room (the room and the character's smile stay in view) */
 @media (min-width:1040px) and (min-aspect-ratio:4/3){

@@ -13,7 +13,8 @@ const W = require('./pw.js');
   const T = (c, n) => { if (c) ok++; else { bad.push(n); console.log('  ✗ ' + n, '@', pg.url()); } };
   const scr = () => pg.evaluate(() => document.body.dataset.screen);
   const modal = async () => { const r = await pg.evaluate(() => { const m = document.getElementById('mw'), rw = document.getElementById('rulesWrap'); if (!m || !rw) return 'away:' + location.href; return (!m.hidden || !rw.hidden || !!document.querySelector('.ssk-ov, #greveal.on')) ? 1 : 0; }); if (typeof r === 'string') { console.log('  (left the page: ' + r + ')'); return false; } return !!r; };
-  const tap = async sel => { const e = await pg.$(sel); if (!e) return false; const box = await e.boundingBox(); if (!box) return false; await pg.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2); await pg.waitForTimeout(650); return true; };
+  const tap = async sel => { await pg.evaluate(() => document.querySelectorAll('.atlas-ach').forEach(x => x.remove())).catch(() => {});   /* (the portal's achievement toast is a link over the header: shared code, not this game's button) */
+    const e = await pg.$(sel); if (!e) return false; const box = await e.boundingBox(); if (!box) return false; await pg.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2); await pg.waitForTimeout(650); return true; };
   const closeAll = async () => { for (let i = 0; i < 4; i++) { if (!(await modal())) return; await pg.keyboard.press('Escape'); await pg.waitForTimeout(350); } };
   await pg.goto(W.BASE + 'nobiru/?mock=1'); await pg.waitForFunction(() => document.body.classList.contains('ready')); await pg.waitForTimeout(800); await closeAll();
   console.log('section 1', await scr(), pg.url()); // 1. list → stage → ‹ → list → ‹ → home
