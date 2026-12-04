@@ -25,5 +25,35 @@ for (const pg of PAGES) {
   if (errs.length) { fail++; console.log(`::error::${pg || '/'}: ${errs.join(' | ')}`); } else console.log(`ok  ${pg || '/'}`);
   await p.close();
 }
+// (2026-12-04) ウィンドウを離れている間（フォーカスなし・凍結→復帰）にポータルが描き直されても、画面の絵が空のまま残らないこと。
+// shared/focusgate.js が requestAnimationFrame と performance.now() を止めている間も、atlas/vis.js の遅延画像は読み込まれる。
+{
+  const p = await b.newPage(); await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+  await p.setRequestInterception(true);
+  p.on('request', r => { const u = new URL(r.url()); if (u.host === host || /^(data|blob):/.test(r.url())) r.continue(); else r.abort(); });
+  const errs = [];
+  try {
+    await p.goto(ROOT + 'atlas/#home', { waitUntil: 'load', timeout: 90000 });
+    await new Promise(r => setTimeout(r, 4000));
+    const cdp = await p.target().createCDPSession();
+    await p.evaluate(() => { Document.prototype.hasFocus = function () { return false; }; dispatchEvent(new Event('blur')); });
+    await new Promise(r => setTimeout(r, 800));
+    await cdp.send('Page.setWebLifecycleState', { state: 'frozen' }); await new Promise(r => setTimeout(r, 1000)); await cdp.send('Page.setWebLifecycleState', { state: 'active' });
+    // the home redrawn while the window is behind (as a cloud sync does), and a new lazy picture put on the screen
+    await p.evaluate(() => { localStorage.setItem('smoke-refocus', String(Date.now())); dispatchEvent(new Event('atlas-synced'));
+      const i = document.createElement('img'); i.id = 'smokeLz'; i.loading = 'lazy'; i.alt = ''; i.width = 40; i.height = 40; i.src = '../images/atlas/reversi.webp?smoke=' + Date.now();
+      i.style.cssText = 'position:fixed;left:10px;top:120px;z-index:9'; document.body.appendChild(i); });
+    await new Promise(r => setTimeout(r, 4000));
+    const r = await p.evaluate(() => { const i = document.getElementById('smokeLz'); const frozen = !!(window.__focusGate && __focusGate.frozen);
+      const vis = e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.bottom > 0 && b.top < innerHeight; };
+      const blank = [...document.querySelectorAll('#pg-home img')].filter(vis).filter(e => !(e.complete && e.naturalWidth)).map(e => e.className || e.parentElement.className);
+      return { frozen, lz: !!(i && i.complete && i.naturalWidth), blank }; });
+    if (!r.frozen) errs.push('フォーカスを外した状態にできなかった（テストの前提）');
+    if (!r.lz) errs.push('フォーカスがないあいだに置いた遅延画像が読み込まれない');
+    if (r.blank.length) errs.push('画面の絵が空のまま: ' + r.blank.slice(0, 5).join(', '));
+  } catch (e) { errs.push('確認できない: ' + e.message); }
+  if (errs.length) { fail++; console.log(`::error::atlas/（フォーカスなしで描き直し）: ${errs.join(' | ')}`); } else console.log('ok  atlas/（フォーカスなしで描き直し）');
+  await p.close();
+}
 await b.close();
 process.exit(fail ? 1 : 0);
