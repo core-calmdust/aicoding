@@ -1697,6 +1697,16 @@ html.bv-pland .urtoast{top:calc(52px + var(--sat,env(safe-area-inset-top)));left
 @media (min-width:900px){.bvi .act .btn.big2{padding:18px 20px;font-size:18px}}
 .rgd-act .sfx{flex:none;width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:#fff;color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0;box-shadow:0 3px 0 var(--line)}
 .rgd-act .sfx svg{width:20px;height:20px}.rgd-act .sfx.off{color:var(--ink2);opacity:.7}
+/* ルールコース・レッスンの下の操作列（2026-12-04 リデザイン：2Dのルールコース shared/ruletour.js とそろえる）
+   ・ボタンは押しやすく（高さ46px以上、スマホ44px以上）・進み具合は点ではなく細い帯（いま＝太いコーラル、済み＝金）・吹き出しの字は大きめ */
+.rgd-act{padding:6px 8px 10px;gap:10px}
+.rgd-act .btn{min-height:46px;padding-top:0;padding-bottom:0}
+.rgd-act .sfx{width:46px;height:46px}
+.rgd-act .dots{gap:3px;align-items:center;min-width:0;padding:0 2px}
+.rgd-act .dots i{flex:1 1 0;min-width:4px;max-width:30px;width:auto;height:5px;border-radius:5px;background:var(--line);transition:height .25s,background .25s}
+.rgd-act .dots i.done{background:color-mix(in srgb,var(--sun) 80%,#fff)}
+.rgd-act .dots i.on{width:auto;height:9px;border-radius:9px;background:var(--coral);box-shadow:0 0 0 2px color-mix(in srgb,var(--coral) 22%,transparent)}
+@media (max-width:600px){.rgd .tx{font-size:15px;line-height:1.68}.rgd-act .btn{min-height:44px}.rgd-act .sfx{width:44px;height:44px}.rgd-act .dots i{width:auto;height:5px}.rgd-act .dots i.on{width:auto;height:8px}}
 .bvi .mtab3{display:flex;gap:4px;padding:4px;border-radius:99px;background:#f3ead6;margin-bottom:10px}
 .bvi .mtab3 button{flex:1;border:0;border-radius:99px;background:transparent;padding:9px 6px;font:900 14px var(--font);color:var(--ink2);cursor:pointer;white-space:nowrap}
 .bvi .mtab3 button.on{background:#fff;color:var(--ink);box-shadow:0 3px 0 var(--line)}
