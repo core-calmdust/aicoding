@@ -22,7 +22,11 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib'), ROOT =
 //      removals or more, the opponent has a line of 2 and an empty point after the step and the answer takes a piece of it
 //      (ls.remove.intro 1「ミルを作りかけている駒」, why「相手の脅威を消し」) ⑧ P.sc = the exact plies to the end (3D mrLsJa reads it)
 //      ⑦ モリフク's words for every wrong move: a claim that the opponent's mill point stays is true, a claim that it makes no mill is true.
-const SX_DONE = new Set(['sx_nofly', 'sx_win', 'defend', 'remove']);
+//   (2026-12-04 22:00 担当A4（手伝い：担当A2）) block（ミルを防ぐ）: ④ you have no reachable mill point (ls.block.intro「自分がミルを作れないときは」)
+//      and the opponent 1+ (the 2D silver rings, hint「銀色の点線」), the answer goes to one of them (why「ミルを作れる点をふさぎます」),
+//      makes no mill and leaves the opponent none ⑧ P.sc = the exact plies to the end ⑦ モリフク's words for every wrong move (as defend,
+//      and a claim of「勝ちきれる／勝ちまで読める」needs the answer to win, a claim of「負け」needs that move to lose).
+const SX_DONE = new Set(['sx_nofly', 'sx_win', 'defend', 'remove', 'block']);
 let PF = null;
 function db() { if (PF) return PF; PF = require(path.join(ROOT, 'morris/perfect.js')); PF.setDB(zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'morris/six.mdb.gz')))); return PF; }
 // the 16 symmetries of the six board (the square's 8 × outer ring ↔ inner ring)
@@ -87,6 +91,17 @@ function verify(opt) {
         V.forEach(e => { if (ok.has(e.m)) return; const t = Wd.ng(e.m), c2 = pos.clone(); c2.play(e.m);
           if (/空いたまま|ミルの点に入れる|2つ並びがそのまま|ミルを作られる点が|2つ並びを放って|ねらいが残|2つ並びが残|ミルの点はまだ生き|作りかけのミルをそのまま|2つ並びが消えない|ミルの点が残/.test(t) && !thrPts(G, c2, o).size) add(`⑦ ${pos.name(e.m)}: the words say the opponent's mill point stays, the board has none: ${t}`);
           if (/(?<!戻っても)ミルにならない|そろわない|そろわず/.test(t) && E.mRm(e.m) !== NO) add(`⑦ ${pos.name(e.m)} makes a mill, but the words say it does not: ${t}`); }); }
+      if (st.id === 'block') { const my = thrPts(G, pos, me), op = thrPts(G, pos, o), c = pos.clone(); c.play(P.best);
+        if (my.size || !op.size) add(`④ reachable mill points: yours ${my.size} (want 0), the opponent's ${op.size} (want 1+: the 2D silver rings)`);
+        if (!op.has(E.mTo(P.best))) add('④ the answer does not fill the opponent\'s mill point (ls.block.why「ふさぎます」)');
+        if (E.mRm(P.best) !== NO || thrPts(G, c, o).size) add(`④ the answer: a mill ${E.mRm(P.best) !== NO}, the opponent's mill points after ${thrPts(G, c, o).size} (want 0)`);
+        const S = new Map(P.sc || []); V.forEach(e => { const d = dtm(E, P6, G, P.s, e.m); if (S.get(e.m) !== d) add(`⑧ P.sc ${pos.name(e.m)} = ${S.get(e.m)}, the exact plies to the end give ${d}`); });
+        const Wd = W.mrLsJa(E, Object.assign({ v: 'six' }, st), P, j, k => k === 'ok' ? '緑の手' : '赤の手', 0);
+        V.forEach(e => { if (ok.has(e.m)) return; const t = Wd.ng(e.m), c2 = pos.clone(); c2.play(e.m);
+          if (/空いたまま|ミルの点に入れる|2つ並びがそのまま|ミルを作られる点が|2つ並びを放って|ねらいが残|2つ並びが残|ミルの点はまだ生き|作りかけのミルをそのまま|2つ並びが消えない|ミルの点が残/.test(t) && !thrPts(G, c2, o).size) add(`⑦ ${pos.name(e.m)}: the words say the opponent's mill point stays, the board has none: ${t}`);
+          if (/(?<!戻っても)ミルにならない|そろわない|そろわず/.test(t) && E.mRm(e.m) !== NO) add(`⑦ ${pos.name(e.m)} makes a mill, but the words say it does not: ${t}`);
+          if (/勝ちきれる|勝ちまで読め|勝ちの道/.test(t) && best.r <= 0) add(`⑦ ${pos.name(e.m)}: the words say the answer wins, the database ${lab(best)}: ${t}`);
+          if (/負け|相手の勝ち/.test(t) && e.r >= 0) add(`⑦ ${pos.name(e.m)}: the words say it loses, the database ${lab(e)}: ${t}`); }); }
       if (st.id === 'remove') { const A = P.best, rm = E.mRm(A);
         V.forEach(e => { if (e.m !== A && e.r > 0) add(`② another move ${pos.name(e.m)} wins too (${lab(e)})`); });
         if (rm === NO) add('④ the answer makes no mill'); else {
@@ -104,5 +119,5 @@ function verify(opt) {
     }); });
   return out;
 }
-module.exports = { verify, SX_DONE, syms };
+module.exports = { verify, SX_DONE, syms, dtm };
 if (require.main === module) { const r = verify(); r.forEach(f => console.log(f.step, 'q' + f.q, f.msg)); console.log(r.length ? r.length + ' failures' : 'OK'); }

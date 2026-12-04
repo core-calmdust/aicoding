@@ -418,7 +418,7 @@
   // more and more often (and noise σ 3 otherwise). Measured against Lv.14 (200 games): σ 1.3 −35 Elo, σ 2 −56, σ 3 −115, σ 4.5 −139,
   // random 25% −191, 50% −315, 75% −512; Lv.15 +42.
   const LEVELS = [null,
-    { rnd: .8, noise: 3 }, { rnd: .73, noise: 3 }, { rnd: .64, noise: 3 }, { rnd: .57, noise: 3 }, { rnd: .5, noise: 3 },
+    { rnd: .96, noise: 3 }, { rnd: .84, noise: 3 }, { rnd: .7, noise: 3 }, { rnd: .57, noise: 3 }, { rnd: .5, noise: 3 },
     { rnd: .4, noise: 3 }, { rnd: .31, noise: 3 }, { rnd: .22, noise: 3 }, { noise: 4.7 }, { noise: 3 },
     { noise: 2.4 }, { noise: 1.8 }, { noise: 1.1 }, {}, { look: 1, top: 8, ms: 2500 },
   ];

@@ -300,7 +300,8 @@ function finish() {
   const meLost = G.mode !== 'pvp' && !meWon && !d.draw;
   $('#resBadge').textContent = d.draw ? '🤝' : meLost ? '…' : '🏆';
   $('#resTitle').textContent = title;
-  $('#resSub').textContent = t('why.' + (d.why === 'kings' && !s.team ? 'last' : d.why || 'kings'));
+  const wk = d.why === 'kings' && !s.team ? 'last' : d.why || 'kings', wn = d.win < 0 ? '' : s.team ? t('c.' + d.win) + (/^(ja|zh)/.test(LANG) ? '・' : ' & ') + t('c.' + (d.win + 2)) : t('c.' + d.win);   // (2026-12-04 review: say who did it — the loser saw "took both enemy kings")
+  $('#resSub').textContent = t('why.' + wk, { w: wn });
   $('#resRanks').innerHTML = ranks;
   if (G.rated && !G.rated.done) {
     const o = rtLoad(), old = o.r, sc = d.draw ? .5 : meWon ? 1 : 0, pl = window.Placement && Placement.on(o) ? Placement.record(o, G.rated.or, sc) : null;
@@ -340,8 +341,8 @@ function renderNew() {
   // (2026-12-04) the Atlas 3D table's board and pieces (the same keys as atlas/tables3d.js: atlas-chaturaji-look / -pc3)
   const lg = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const b3 = lg('atlas-chaturaji-look') || 'sandal', p3 = lg('atlas-chaturaji-pc3') || 'lac';
-  $('#bd3Row').innerHTML = LOOK3.map(l => `<button data-v="${l}" class="${l === b3 ? 'sel' : ''}"><span class="sw"><img src="../atlas/img/boardic-chaturaji-${l}.webp?v=2" alt="" loading="lazy"></span>${esc(t('b3.' + l))}</button>`).join('');
-  $('#pc3Row').innerHTML = SET3.map(l => `<button data-v="${l}" class="${l === p3 ? 'sel' : ''}"><span class="sw"><img src="../atlas/img/pc3-chaturaji-${l}.webp?v=2" alt="" loading="lazy"></span>${esc(t('p3.' + l))}</button>`).join('');
+  $('#bd3Row').innerHTML = LOOK3.map(l => `<button data-v="${l}" class="${l === b3 ? 'sel' : ''}"><span class="sw"><img src="../atlas/img/boardic-chaturaji-${l}.webp?v=3" alt="" loading="lazy"></span>${esc(t('b3.' + l))}</button>`).join('');
+  $('#pc3Row').innerHTML = SET3.map(l => `<button data-v="${l}" class="${l === p3 ? 'sel' : ''}"><span class="sw"><img src="../atlas/img/pc3-chaturaji-${l}.webp?v=3" alt="" loading="lazy"></span>${esc(t('p3.' + l))}</button>`).join('');
   $('#bdRow').innerHTML = B.LOOKS.map(l => `<button data-v="${l}" class="${l === settings.bd ? 'sel' : ''}"><span class="sw">${B.svg(E.newGame('biruni'), { look: l, mini: true })}</span>${esc(t('bd.' + l))}</button>`).join('');
 }
 $('#ngRules').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; draft.rule = b.dataset.r; draft.promo = ''; draft.swap = E.RULES[draft.rule].o.swap; renderNew(); };
