@@ -1470,11 +1470,16 @@
     } else if (sid === 'fork') {
       const two = tgt.length >= 2, tw = two ? tw0 : '2つの駒';
       hints = two ? [`相手の${tw0}に注目！ その両方に届くマスはどこかな？`, `${pA}を使ってみて。${tw0}、両方に届くマスがあるピョン。`, `${tw0}、どちらにも届く場所を探そう！`, `${pA}の動きで、${tw0}を一度ににらめないかな？`] : [`${pA}で、2つの駒に同時に届くマスを探してみて！`, `${pA}の行き先から、相手の駒が2つ見えるマスはどこ？`];
-      goods = FA.check && two ? [`{x}はチェックしながら${t2}もねらう両取り！ キングを守っているあいだに、${t2}をいただける。`, `王手と${t2}取りの両取り！ {x}のあと、黒はキングを守るので精一杯ピョン。`, `{x}でキングと${t2}を同時ににらんだ！ ${t2}はもう助からない。`]
+      goods = FA.check && two ? [`{x}はチェックしながら${t2}もねらう両取り！ キングを守っているあいだに、${t2}をいただける。`, `王手と${t2}取りの両取り！ {x}のあと、${String(pos).split(' ')[1] === 'b' ? '白' : '黒'}はキングを守るので精一杯ピョン。`, `{x}でキングと${t2}を同時ににらんだ！ ${t2}はもう助からない。`]
         : [`{x}で${tw}を同時にねらった！ 相手は両方は守れないから、どちらかが取れるピョン。`, `${tw}にダブルアタック！ {x}のあと、どちらかは必ず取れる。`, `{x}のフォークで${tw}がピンチ。相手は1つしか助けられない。`];
       rights = [`{m}なら${tw}の両取り！`, `{m}に動けば、${tw}の両方に手が届いたんだ。`, `ここは{m}、${tw}のどちらにも届くマスだった。`, `{m}で両取りをかければ、相手はどちらかをあきらめるしかなかった。`, `正しくは{m}、そこから${tw}を一度ににらめるピョン。`];
       altGood = () => `{x}もいい手！ でも{m}なら${tw}の両取りで、もっと得できたピョン。`;
-      xpart = G => !G ? [] : G.hang ? [`{x}だと、その${N[G.pc]}が${G.hang}に取られちゃう。`, `{x}の${N[G.pc]}は、${G.hang}にただで取られる場所。`, `{x}で出た${N[G.pc]}は、${G.hang}のえじきピョン。`] : ['{x}ではねらえる駒が1つだけで、相手に守られちゃう。', '{x}だと1つの駒しかねらえない。それなら相手はかんたんに守れる。', '{x}のあと、相手は1つ守るだけですむ。両取りにならないピョン。', '{x}は、2つの駒に同時には届かない。', '{x}だと、ねらいが1つにしぼられて、相手は楽に守れる。'];
+      // (2026-12-04 担当A4: by how many pieces (not pawns, the king counts) the wrong move hits — 0, 1, or a fork that wins nothing)
+      xpart = G => { if (!G) return []; if (G.hang) return [`{x}だと、その${N[G.pc]}が${G.hang}に取られちゃう。`, `{x}の${N[G.pc]}は、${G.hang}にただで取られる場所。`, `{x}で出た${N[G.pc]}は、${G.hang}のえじきピョン。`];
+        const n = (G.hits || []).filter(x => x !== 'p').length;
+        return n >= 2 ? ['{x}も2つの駒をねらうけど、相手は1手で受けられて、駒得にならない。', '{x}の両取りは、相手にかわされて得にならないピョン。']
+          : n === 1 ? ['{x}ではねらえる駒が1つだけで、相手に守られちゃう。', '{x}だと1つの駒しかねらえない。それなら相手はかんたんに守れる。', '{x}のあと、相手は1つ守るだけですむ。両取りにならないピョン。', '{x}だと、ねらいが1つにしぼられて、相手は楽に守れる。']
+          : ['{x}は、2つの駒に同時には届かない。', '{x}だと、相手の駒をどれもねらえないピョン。', '{x}のあと、相手は自由に動ける。両取りにならない。', '{x}で動いた駒からは、相手の駒がどれもねらえない。', '{x}では、相手の駒をどれもねらえないから、相手は自由に動ける。']; };
     } else if (sid === 'pin') {
       const Lx = FA.line, fr = Lx ? N[Lx.fr] : '', bk = Lx ? N[Lx.bk] : '';
       hints = Lx ? [`相手の${fr}と${bk}が、一直線に並んでるね。その線に入れる駒はどれかな？`, `${pA}の線を使ってみて。${fr}の後ろに、何がいる？`, `${fr}の向こうに${bk}。その線を、${pA}でねらえないかな？`] : [`${pA}の長い線の先に、相手の駒が2つ並んでいないかな？`, `相手の駒の並びを、タテ・ヨコ・ナナメに見ていこう！`];
@@ -2176,7 +2181,7 @@
     load() {
       if (this.p) return this.p;
       const txt = u => fetch(u).then(r => r.text());
-      return (this.p = Promise.all([getJ('../chess/lessons.json?v=30261204m1'), getJ('../chess/openings.json?v=20261126o2'), txt('../chess/i18n.js?v=20261107pro2-i14-p61'), txt('../chess/i18n_basics.js?v=20261204m1'), txt('../chess/voice-knight-ja.js?v=5').catch(() => '')])
+      return (this.p = Promise.all([getJ('../chess/lessons.json?v=30261204f1'), getJ('../chess/openings.json?v=20261126o2'), txt('../chess/i18n.js?v=20261107pro2-i14-p61'), txt('../chess/i18n_basics.js?v=20261204m1'), txt('../chess/voice-knight-ja.js?v=5').catch(() => '')])
         .then(([ls, op, a, b, vk]) => {
           const w = {}; try { new Function('window', a)(w); new Function('window', b)(w); } catch (e) { console.warn('[lessons3d] chess texts', e); }   // (a sandbox: the page's own I18N stays untouched)
           try { const v = {}; new Function('window', vk)(v); this.V = ((v.I18N || {})['ja@knight']) || {}; } catch (e) { this.V = {}; }   // (ナイトン's own lines, 3D, ja)
