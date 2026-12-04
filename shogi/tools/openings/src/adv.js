@@ -122,7 +122,7 @@ module.exports = [
   pat: 'xB wR22 wK62|wK72|wK82', mirror: true,
 },
 {
-  id: 'kakushiken', ord: 7, side: 'b',
+  id: 'kakushiken', ord: 7, side: 'b', few: 1,   // (only 2 of the 27 Floodgate R3000+ problems pass ①〜⑤: the practice has 2, 2026-12-04 第3期・担当B1)
   label: T('角四間', 'B-ex 4th', '角四间', '각시켄', 'Alf. 4.ª', 'Fou 4e', 'Bisp. 4.ª', 'Läufer 4', 'ऊँट-4', 'فيل 4'),
   title: T('角交換四間飛車', 'Bishop-Exchange Fourth-File Rook', '换角四间飞车', '각교환 시켄비샤', 'Torre en 4.ª columna con cambio de alfiles', 'Tour en 4e colonne avec échange des fous', 'Torre na 4.ª coluna com troca de bispos', 'Turm auf der 4. Linie mit Läufertausch', 'ऊँट अदला-बदली वाला चौथी पंक्ति का हाथी', 'رخ العمود الرابع مع تبادل الفيلة'),
   short: T('角道を止めずに四間飛車に振り、角を交換して持ち駒の角で戦う', 'A Fourth-File Rook that keeps the bishop diagonal open, trades bishops and fights with the bishop in hand', '不堵角道振四间飞车，换角后用手中的角作战', '각길을 막지 않고 시켄비샤로 옮겨 각을 교환하고 손에 든 각으로 싸운다', 'Torre en 4.ª columna con la diagonal abierta: cambia alfiles y lucha con el alfil en mano', 'Tour en 4e colonne diagonale ouverte : échange des fous et combat avec le fou en main', 'Torre na 4.ª coluna com a diagonal aberta: troca bispos e luta com o bispo na mão', 'Turm auf der 4. Linie mit offener Diagonale: Läufertausch und Kampf mit dem Läufer in der Hand', 'खुले विकर्ण वाला चौथी पंक्ति का हाथी: ऊँट बदलकर हाथ के ऊँट से लड़ाई', 'رخ العمود الرابع بقطر مفتوح: يبادل الفيلة ويقاتل بالفيل في اليد'),
