@@ -10,7 +10,7 @@
    a mouse can also drag the canvas. */
 (function () {
   'use strict';
-  const V = 5;
+  const V = 6;
   /* ---------- the families (lanes), top to bottom ---------- */
   const FAM = [
     { k: 'race', c: '#c27a2c', i: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.4" fill="currentColor"/><circle cx="15" cy="15" r="1.4" fill="currentColor"/><circle cx="15" cy="9" r="1.4" fill="currentColor"/><circle cx="9" cy="15" r="1.4" fill="currentColor"/>' },
@@ -54,6 +54,7 @@
 
     ['chaturanga', 'war', 550, { c: 6, ca: 1 }],
     ['shatranj', 'war', 650, { c: 7 }],
+    ['chaturaji', 'war', 1030, { c: 11 }, 'g'],   // (2026-12-04) 4人制チャトランガ（アル＝ビールーニーの記録）
     ['xiangqi', 'war', 760, { c: 8, ca: 1 }, 'g'],
     ['makruk', 'war', 900, { k: 'unk' }],
     ['shogi', 'war', 1050, { c: 11 }, 'g'],
@@ -111,7 +112,7 @@
     ['tabula', 'backgammon', 1], ['nard', 'backgammon', 0], ['nard', 'sugoroku', 0], ['pachisi', 'ludo', 1],
     ['go', 'gomoku', 1], ['annexation', 'reversi', 1],
     ['latrunculi', 'tafl', 0], ['tafl', 'foxgeese', 0],
-    ['chaturanga', 'shatranj', 1], ['chaturanga', 'xiangqi', 0], ['chaturanga', 'makruk', 1], ['makruk', 'shogi', 0], ['xiangqi', 'shogi', 0],
+    ['chaturanga', 'shatranj', 1], ['chaturanga', 'chaturaji', 1], ['chaturanga', 'xiangqi', 0], ['chaturanga', 'makruk', 1], ['makruk', 'shogi', 0], ['xiangqi', 'shogi', 0],
     ['xiangqi', 'janggi', 1], ['shatranj', 'chess', 1],
     ['alquerque', 'checkers', 1], ['shatranj', 'checkers', 0], ['alquerque', 'fanorona', 1], ['halma', 'sternhalma', 1], ['halma', 'ugolki', 0],
     ['leaf', 'cards', 0], ['cards', 'ventiuna', 1], ['ventiuna', 'blackjack', 1], ['cards', 'poque', 1], ['poque', 'poker', 1],

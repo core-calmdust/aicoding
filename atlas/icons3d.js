@@ -505,6 +505,32 @@
       for (let k = 1; k < 8; k++) { const t = k / 8, x = from.px + (to.px - from.px) * t, z = from.pz + (to.pz - from.pz) * t, y = .2 + Math.sin(t * Math.PI) * .95; if (Math.abs(t - .45) < .09) continue; g.add(at(ball(.03, gold), x, TY + y, z)); }
       return g;
     },
+    chaturaji() {   // (2026-12-04) チャトラジ: a corner of the sandalwood ashtapada — the ebony-and-ivory inlay band, the crossed squares — the red king under its
+      // parasol in front, a green elephant and a yellow horse behind, a black boat at the side, two long bone dice lying on the board
+      const top = M({ map: X.canvasTex('icch1', 1024, 1024, (c, W) => {
+        const gr = c.createLinearGradient(0, 0, W, W); gr.addColorStop(0, '#e6c08a'); gr.addColorStop(1, '#c99a5e'); c.fillStyle = gr; c.fillRect(0, 0, W, W);
+        let sd = 9; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+        for (let k = 0; k < 220; k++) { const y = r() * W; c.strokeStyle = r() < .6 ? 'rgba(120,70,30,.16)' : 'rgba(255,235,200,.14)'; c.lineWidth = 1 + r() * 3; c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(W * .3, y + (r() - .5) * 30, W * .7, y + (r() - .5) * 30, W, y + (r() - .5) * 20); c.stroke(); }
+        const B = W * .1;   // the inlay band round the edge: ebony with ivory lozenges
+        c.fillStyle = '#2a1a12'; c.fillRect(0, 0, W, B); c.fillRect(0, W - B, W, B); c.fillRect(0, 0, B, W); c.fillRect(W - B, 0, B, W);
+        c.fillStyle = '#f3e6c8'; for (let i = 0; i < 12; i++) { const t = B + (i + .5) * (W - 2 * B) / 12, h = B * .32; for (const [x, y, v] of [[t, B / 2, 0], [t, W - B / 2, 0], [B / 2, t, 1], [W - B / 2, t, 1]]) { c.beginPath(); c.moveTo(x - (v ? h * .6 : h), y); c.lineTo(x, y - (v ? h : h * .6)); c.lineTo(x + (v ? h * .6 : h), y); c.lineTo(x, y + (v ? h : h * .6)); c.closePath(); c.fill(); } }
+        c.strokeStyle = '#d6a64a'; c.lineWidth = 8; c.strokeRect(B, B, W - 2 * B, W - 2 * B);
+        const n = 4, st = (W - 2 * B) / n; c.strokeStyle = '#4a2c14'; c.lineWidth = 7;
+        for (let i = 1; i < n; i++) { c.beginPath(); c.moveTo(B + i * st, B); c.lineTo(B + i * st, W - B); c.stroke(); c.beginPath(); c.moveTo(B, B + i * st); c.lineTo(W - B, B + i * st); c.stroke(); }
+        c.lineWidth = 6; for (const [x, y] of [[2, 1], [1, 2]]) { const x0 = B + x * st + st * .25, y0 = B + y * st + st * .25, d = st * .5; c.beginPath(); c.arc(x0 + d / 2, y0 + d / 2, d * .62, 0, 7); c.stroke(); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + d, y0 + d); c.moveTo(x0 + d, y0); c.lineTo(x0, y0 + d); c.stroke(); }
+      }), roughness: .45 });
+      // (the side: a rosewood grain drawn here — the shared wood texture is filled in later by texgen and would still be blank)
+      const side = M({ map: X.canvasTex('icchw2', 512, 256, (c, W, H) => { H = H || 256; const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#7a4222'); gr.addColorStop(1, '#4a2412'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
+        let sd = 4; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let k = 0; k < 90; k++) { const y = r() * H; c.strokeStyle = r() < .6 ? 'rgba(30,10,2,.28)' : 'rgba(220,150,90,.12)'; c.lineWidth = 1 + r() * 3; c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(W * .3, y + (r() - .5) * 16, W * .7, y + (r() - .5) * 16, W, y + (r() - .5) * 10); c.stroke(); } }), roughness: .5 });
+      const g = boardChunk(4, 3.6, top, side);
+      const D = X.chaturaji, TY = .5, st = (3.1 * .8) / 4, p = i => -3.1 * .4 + st * (i + .5);
+      // (turned a quarter-π for the icon: on screen cell (0, 0) is the left corner, (3, 3) the right, (3, 0) behind, (0, 3) in front)
+      const put = (k, t, set, i, j, ry, sc) => { const o = D.piece(k, t, set); o.scale.setScalar(sc || 1.35); g.add(at(o, p(i), TY, p(j), 0, ry || 0, 0)); };
+      put(2, 3, 'lac', .35, 2.65, Math.PI * .1, 1.3); put(1, 2, 'lac', 0, 0, Math.PI * .3, 1.3); put(0, 4, 'lac', 3, 3, Math.PI * 1.25, 1.3); put(3, 1, 'lac', 1.9, 1.1, Math.PI * .25, 1.55);
+      const d1 = D.die(), d2 = D.die(); d1.scale.setScalar(1.3); d2.scale.setScalar(1.3);
+      g.add(at(d1, p(1.45), TY + D.DW * 1.3 / 2, p(2.75), 0, .7, 0)); d1.rotation.x = D.FACE_ROT[5]; g.add(at(d2, p(1.95), TY + D.DW * 1.3 / 2, p(3.15), 0, .95, 0)); d2.rotation.x = D.FACE_ROT[3];
+      return g;
+    },
     foxgeese() {   // (2026-11-19: the meadow board and the cute pieces, the 2D / 3D defaults) the middle of the cross: a sunny grass board with cream paths and white stones, a round fox leaping over a round goose, two more geese waiting
       const top = M({ map: X.canvasTex('icfg2', 512, 512, (c, W) => {
         c.fillStyle = '#5fae3a'; c.fillRect(0, 0, W, W);
