@@ -237,17 +237,26 @@ function renderMe() {
     help: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#ffe3b3"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.5" fill="none" stroke="#d9891a" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2" fill="#d9891a"/></svg>' };
   const items = (M && M.ok ? [['ga', t('ga.btn'), free], ['zk', M.skT('sk.dress'), 0]] : []).concat([['rk', t('rk.title'), 0], ['ach', t('a.title'), np], ['set', t('s.title'), 0], ['help', t('h.rules'), 0]]);
   box.innerHTML = `<div class="card mecard"><div class="megrid">${items.map(([k, l, dot]) => `<button type="button" data-me="${k}">${ic[k]}<b>${esc(l)}</b>${dot ? '<i class="gdot"></i>' : ''}</button>`).join('')}</div></div><div class="card mecal" id="meCal"></div><div class="card mesec" id="meSec"></div>`;
+  fitWords('#meP .megrid button b');
   const cal = $('#dCal'), secs = $$('#dailyP .dlow .dsec');
   if (cal) { $('#meCal').replaceWith(cal); cal.classList.add('mecal'); }
   secs.forEach(x => $('#meSec').appendChild(x)); if (!secs.length) $('#meSec').remove();
   $$('#meP [data-me]').forEach(b => b.onclick = () => { const k = b.dataset.me; if (k === 'ga') M.openGacha(); else if (k === 'zk') M.openZukan(); else if (k === 'rk') openRank('e'); else if (k === 'ach') { DB.achSeen = achList().filter(a => a.done).length; save(); openAch(); } else if (k === 'set') openSettings(); else openRules(0); });
 }
+// (2026-12-04 re-review) a label never breaks inside a word (de 「Einstellunge／n」, en 「Achievement／s」 on a 360px phone): the
+// longest word is fitted by stepping the size down, never below 12px; still laid out later (a hidden tab) → tried again next frames
+function fitWords(sel, tries) {
+  const els = $$(sel); if (!els.length) return;
+  if (els.some(e => !e.clientWidth)) { if ((tries | 0) < 60) requestAnimationFrame(() => fitWords(sel, (tries | 0) + 1)); return; }
+  els.forEach(e => { e.style.fontSize = ''; let fs = parseFloat(getComputedStyle(e).fontSize) || 15; while (e.scrollWidth > e.clientWidth + .5 && fs > 12) { fs -= .5; e.style.fontSize = fs + 'px'; } });
+}
+addEventListener('resize', () => { if ($('#meP .megrid')) fitWords('#meP .megrid button b'); });
 function meDot() { const b = $('#tabs button[data-t="me"]'); if (!b || !STAGES) return; b.classList.toggle('dot', !!(pendingAch().length || (M && M.ok && M.freeTen()))); }
 addEventListener('resize', () => { if (curTab === 'me' && !narrowHome() && document.body.dataset.screen === 'home') setTab('daily', true); });
 function setTab(k, quiet) {
   if (k === 'me' && !narrowHome()) k = 'daily';
   curTab = k; if (DB.tab !== k) { DB.tab = k; save(); }
-  const hw = $('.hwrap'); if (hw) hw.dataset.tab = k; meDot();
+  const hw = $('.hwrap'); if (hw) hw.dataset.tab = k; meDot(); if (k === 'me') requestAnimationFrame(() => fitWords('#meP .megrid button b'));
   $$('#tabs button').forEach(b => { const on = b.dataset.t === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   $$('.tabp').forEach(p => { p.hidden = p.dataset.p !== k; if (!p.hidden && !quiet) { p.classList.remove('in'); void p.offsetWidth; p.classList.add('in'); } });
   const b = $(`#tabs button[data-t="${k}"]`), pill = $('#tabs .tabpill');
@@ -283,7 +292,7 @@ function renderLevels() {
       <div class="lvgrid">${x.ls.map(lvCard).join('')}</div></section>`).join('')}`;
   $$('#lvGrid .lv').forEach(b => { b.onclick = () => { const l = +b.dataset.l; if (!levelOpen(l)) { toastHome(t('h.locked', { n: l })); return; } openLevel(l); }; });
   $$('#lvGrid .stjump button').forEach(b => { b.onclick = () => { const e = $(`#lvGrid .stg[data-sg="${b.dataset.j}"]`); if (e) e.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }; });
-  requestAnimationFrame(() => $$('#lvGrid .lv').forEach(b => { const l = +b.dataset.l, L = STAGES.levels[l], pick = L.s[Math.min(L.s.length - 1, 9)]; HB.thumb(b.querySelector('canvas'), HE.parse(pick), HB.sceneOf(gIdx(l, 9)), { ink: clearedIn(l) / L.s.length, num: false, pad: 3, minCell: 8 }); }));
+  requestAnimationFrame(() => $$('#lvGrid .lv').forEach(b => { const l = +b.dataset.l, L = STAGES.levels[l], pick = L.s[Math.min(L.s.length - 1, 9)]; HB.thumb(b.querySelector('canvas'), HE.parse(pick), HB.sceneOf(gIdx(l, 9)), { ink: clearedIn(l) / L.s.length, num: false, pad: 3 }); }));
   renderSG();
 }
 // phones: the group chips above the tab bar (まいにち数独's row); the choice is kept in the save (DB.sg)
@@ -479,7 +488,7 @@ function renderDailyTab() {
   wireCal(); miniRank('e');
   // the day's figures and their rules (built while idle, or now)
   const idle = window.requestIdleCallback || (f => setTimeout(f, 60)), rules = {};
-  tiers.forEach((k, i) => idle(() => { const key = d + ':' + k; if (!dailyCache[key]) dailyCache[key] = HE.daily(d, k); const J = dailyCache[key], cv = $(`#dailyP .dcard[data-k="${k}"] canvas`); if (!J || !cv) return; HB.thumb(cv, HE.parse(J), HB.SC_ORDER[HB.palOfDaily(d, k)], { ink: r0[k] ? 1 : 0, num: false, pad: 6, minCell: 10 });
+  tiers.forEach((k, i) => idle(() => { const key = d + ':' + k; if (!dailyCache[key]) dailyCache[key] = HE.daily(d, k); const J = dailyCache[key], cv = $(`#dailyP .dcard[data-k="${k}"] canvas`); if (!J || !cv) return; HB.thumb(cv, HE.parse(J), HB.SC_ORDER[HB.palOfDaily(d, k)], { ink: r0[k] ? 1 : 0, num: false, pad: 6 });
     { const x = 'flict'[Math.max(0, (J.k || 1) - 1)]; (rules[x] = rules[x] || []).push(t('d.' + k)); }
     if (i === 2 || k === 'h') { const el = $('#dRules'); if (el) el.innerHTML = Object.keys(rules).length ? `<h4>${esc(t('d.rules'))}</h4>` + Object.keys(rules).map(x => `<div class="drule"><i class="ric r${x}">${RULE_IC[x]}</i><div><b>${esc(t('rule.' + x))}</b><span>${esc(t('rule.' + x + '.s'))}</span></div><em>${rules[x].map(esc).join(' · ')}</em></div>`).join('') : ''; } }, { timeout: 500 + i * 250 }));
 }
@@ -669,8 +678,9 @@ function ensureBoard() {
   board = HB.create($('#board'), {
     theme: DB.theme, sound: SND, haptics: () => DB.vib, hq: hqOn,
     // the theme label over the board's top-left: its bottom edge + room for a node's glow (the figure stays below it)
-    topGap: () => { const e = $('#pPal'); return e && e.childElementCount && e.offsetHeight ? e.offsetTop + e.offsetHeight + 10 : 0; },
-    topGapW: () => { const e = $('#pPal'); return e && e.offsetWidth ? e.offsetLeft + e.offsetWidth : 0; },
+    // (a phone on its side: the chip sits in the left column, off the sea — app.css)
+    topGap: () => { const e = $('#pPal'); return e && e.childElementCount && e.offsetHeight && !LAND_LOW.matches ? e.offsetTop + e.offsetHeight + 10 : 0; },
+    topGapW: () => { const e = $('#pPal'); return e && e.offsetWidth && !LAND_LOW.matches ? e.offsetLeft + e.offsetWidth : 0; },
     onMove: (st, ev) => { if (!G) return; if (ev.type !== 'blocked') hideTip(); if (ev.type === 'blocked') tip(t('g.blocked'), 1800); if (ev.type === 'back' || ev.type === 'reset') G.undos++;
       if (ev.type === 'add' && G.mode === 'stage' && G.l === 0 && G.s === 0 && !G.taught) { G.taught = 1; setTimeout(() => { if (G && !G.done) tip(t('g.first2'), 3600); }, 900); }
       saveCur(); updCtl(); },
@@ -702,6 +712,7 @@ function tip(s, ms = 2600) { const e = $('#pToast'); e.textContent = s; e.classL
 function hideTip() { $('#pToast').classList.remove('on'); }
 // the stage's colour theme: a small chip under the bar (a swatch of its four colours and its name); it slides in anew with each
 // stage, so a new theme is noticed (2026-12-02 ユーザー「ステージによってテーマが変わる感じ」)
+const LAND_LOW = matchMedia('(max-height:500px) and (orientation:landscape)');
 function showPal(k) {
   const el = $('#pPal'); if (!el) return;
   const c = HB.stops(DB.theme, k, true), sw = [0, 1, 2, 3].map(i => `rgb(${c[i].map(v => Math.round(v)).join(',')})`);
@@ -1106,7 +1117,7 @@ function wire() {
 async function boot() {
   applyLang(); applyTheme(); wire();
   SND.on = DB.snd && (isPhone() || (() => { try { return localStorage.getItem('atlas-sfx') !== '0'; } catch (e) { return true; } })());
-  try { STAGES = await (await fetch('stages.json?v=' + (window.HASHI_STAGES_V || 2))).json(); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
+  try { STAGES = await (await fetch('stages.json?v=' + (window.HASHI_STAGES_V || 3))).json(); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
   { let a = 0; G0 = STAGES.levels.map(L => { const x = a; a += L.s.length; return x; }); }
   try { history.replaceState({ scr: 'home' }, ''); } catch (e) {}
   if (window.HashiMetaInit) M = HashiMetaInit({ t, esc, save, SND, openModal, closeModal, toast: toastHome, COIN, fmtN, coinPill, coinFly, bumpCoins, earn, wallet, achList, medal, renderProfile, lineAvatar: () => LINE_AV, onSkin: I => applyTheme(I), get DB() { return DB; }, get DD() { return DD; }, get LANG() { return LANG; } });

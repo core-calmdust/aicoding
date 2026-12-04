@@ -144,7 +144,7 @@ function makeStrip(T, bw, dpr) {
   g.strokeStyle = rgb(C.post, .7); g.lineWidth = Math.max(.9, bw * .08); g.lineCap = 'round';
   [mid - bw * .3, mid + bw * .3].forEach(y => { g.beginPath(); g.moveTo(0, y); g.lineTo(L, y); g.stroke(); });
   for (let x = 0; x < L; x += pitch) {
-    const tone = R(), c0 = mix(mix(C.wood, C.wood2, tone * .5), [255, 240, 215], .12), hh = bw * (1.02 + (R() - .5) * .1), y0 = mid - hh / 2 + (R() - .5) * bw * .06, rot = (R() - .5) * .025;
+    const tone = R(), c0 = mix(mix(C.wood, C.wood2, tone * .5), [255, 240, 215], .12), hh = bw * (1.02 + (R() - .5) * .04), y0 = mid - hh / 2 + (R() - .5) * bw * .02, rot = (R() - .5) * .008;
     g.save(); g.translate(x + pw / 2, mid); g.rotate(rot); g.translate(-(x + pw / 2), -mid);
     g.fillStyle = 'rgba(40,20,10,.28)'; g.fillRect(x + .5, y0 + .9, pw, hh);
     g.fillStyle = rgb(c0); g.fillRect(x, y0, pw, hh);
@@ -203,8 +203,25 @@ function create(cv, opts) {
     // start right of it — the board then takes the full height
     if (top0 > pad && opts.topGapW) { const t2 = H => Math.min((W - pad * 2) / (tr ? P.H : P.W), (H - pad * 2) / (tr ? P.W : P.H)), c2 = Math.min(t2(H), opts.mini ? (opts.passive ? 999 : 96) : W > 900 ? 92 : 80);
       if (c2 > cell * 1.06 && (W - c2 * gw()) / 2 + c2 * .1 > (+opts.topGapW() || 0) + 6) { cell = c2; top = pad; } }
-    r = cell * (W < 500 ? .42 : .4); bw = cell * .25;
     ox = Math.round((W - cell * gw()) / 2); oy = Math.round(top + (H - top - bot - cell * gh()) / 2);
+    // a phone on its side (2026-12-04 re-review: the board took half the width, islands r≈11.6px): the islands themselves fill the
+    // height — the empty half cell round the grid and the band for the label go; the label keeps its corner by sliding the board
+    // sideways (or a few % smaller) until no island is under it
+    const low = !opts.mini && H < 520 && W > H * 1.4;
+    if (low) {
+      const lp = 5, capC = W > 900 ? 92 : 80, chW = opts.topGapW ? (+opts.topGapW() || 0) : 0, chH = top0;
+      const fitL = t => Math.min((W - lp * 2) / ((t ? P.H : P.W) - .1), (H - lp - Math.max(lp, bot)) / ((t ? P.W : P.H) - .1));
+      const tl = opts.noTurn ? false : fitL(true) > fitL(false) * 1.04, gW = tl ? P.H : P.W, gH = tl ? P.W : P.H;
+      const isl = k => { const p = P.I[k]; return tl ? [p.y, p.x] : [p.x, p.y]; };
+      const hits = (c, x0, y0) => { if (!(chW > 0 && chH > 0)) return false; const rr = c * .55; for (let k = 0; k < P.N; k++) { const [a, b] = isl(k), x = x0 + (a + .5) * c, y = y0 + (b + .5) * c; if (x - rr < chW + 4 && y - rr < chH) return true; } return false; };
+      let best = null;
+      for (let c = Math.min(fitL(tl), capC); c > cell * 1.02 && !best; c *= .97) {
+        const y0 = Math.round(lp + (H - lp - Math.max(lp, bot) - c * (gH - .1)) / 2 - c * .05), xc = (W - c * gW) / 2, xMax = W - lp - c * (gW - .05);
+        for (let x0 = xc; x0 <= Math.max(xc, xMax) + .5; x0 += Math.max(2, c * .25)) if (!hits(c, x0, y0)) { best = { c, x0: Math.round(x0), y0 }; break; }
+      }
+      if (best) { tr = tl; cell = best.c; ox = best.x0; oy = best.y0; }
+    }
+    r = cell * (W < 500 || low ? .42 : .4); bw = cell * .25;
     // the water: the whole canvas
     water = wcv;
     const wg = water.getContext('2d'); wg.setTransform(1, 0, 0, 1, 0, 0); wg.scale(dpr, dpr); paintWater(wg, W, H, T, (P.N * 131 + P.W * 7 + P.H) | 0, { mini: opts.mini });
@@ -223,10 +240,10 @@ function create(cv, opts) {
   function bridgeEnds(e) { const E = P.edges[e], a = xy(E.a), b = xy(E.b), dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, k = r * .78;
     return { ax: a[0] + ux * k, ay: a[1] + uy * k, bx: b[0] - ux * k, by: b[1] - uy * k, ux, uy, L: L - 2 * k }; }
   // a bridge of v planks rows, grown to fraction p from the end 'from' (an island), alpha a
-  function drawBridge(e, v, p, from, a, tint) {
+  function drawBridge(e, v, p, from, a, tint, sp) {
     if (v <= 0 || p <= 0) return;
     const B = bridgeEnds(e), E = P.edges[e], fromA = from == null || from === E.a;
-    const off = v === 1 ? [0] : v === 2 ? [-bw * .56, bw * .56] : [-bw * .7, 0, bw * .7], S = strip[Math.min(3, v)];
+    const k0 = sp == null ? 1 : sp, off = (v === 1 ? [0] : v === 2 ? [-bw * .56, bw * .56] : [-bw * .7, 0, bw * .7]).map(o => o * k0), S = strip[Math.min(3, v)];
     const len = B.L * clamp(p, 0, 1), sx = fromA ? B.ax : B.bx, sy = fromA ? B.ay : B.by, dir = fromA ? 1 : -1;
     const ang = Math.atan2(B.uy * dir, B.ux * dir);
     g.save(); g.globalAlpha = a == null ? 1 : a;
@@ -235,7 +252,7 @@ function create(cv, opts) {
     off.forEach(o => { const hh = S.H * .46; g.fillRect(0, o - hh / 2, len, hh); }); g.restore();
     g.translate(sx, sy); g.rotate(ang);
     const so = ((e * 97) % 600) | 0;
-    off.forEach((o, i) => { g.drawImage(S.c, (so + i * 211) * dpr, 0, Math.max(1, len * dpr), S.H * dpr, 0, o - S.H / 2, len, S.H); });
+    off.forEach((o, i) => { g.drawImage(S.c, so * dpr, 0, Math.max(1, len * dpr), S.H * dpr, 0, o - S.H / 2, len, S.H); });
     if (tint) { g.fillStyle = tint; off.forEach(o => { const hh = S.H * .62; g.fillRect(0, o - hh / 2, len, hh); }); }
     // posts at the two ends
     const C = colOf[T.name];
@@ -274,7 +291,9 @@ function create(cv, opts) {
       if (clearFx) { const f = clearFx.lit[e]; if (f != null) { const k = clamp((t - clearFx.t0 - f) / 380, 0, 1); if (k > 0 && k < 1) tint = `rgba(255,244,200,${(.5 * Math.sin(k * Math.PI)).toFixed(3)})`; } }
       if (A) {
         const f = clamp((t - A.t0) / A.dur, 0, 1); busy = busy || f < 1;
-        if (A.v1 > A.v0) { if (A.v0 > 0) drawBridge(e, A.v0, 1, null, 1 - ease.out2(f) * 0, tint); drawBridge(e, A.v1, ease.out3(f), A.from, A.v0 ? clamp(f * 3, 0, 1) : 1, tint); if (A.v0 && f < 1) { /* the row of the new count fades in over the old */ } }
+        // one more row (1→2, 2→3): the old row fades while the new rows slide apart from it — never two layers of planks on top of each other
+        // (2026-12-04 re-review: the single row showed under the two new ones, overlapping, on the rules course's large board)
+        if (A.v1 > A.v0) { if (A.v0 > 0) { const k = ease.out3(f); drawBridge(e, A.v0, 1, null, 1 - clamp(f * 2.2, 0, 1), tint); drawBridge(e, A.v1, 1, null, clamp(f * 2.2, 0, 1), tint, .35 + .65 * k); } else drawBridge(e, A.v1, ease.out3(f), A.from, 1, tint); }
         else { if (A.v1 > 0) drawBridge(e, A.v1, 1, null, 1, tint); drawBridge(e, A.v0, 1, null, 1 - ease.out2(f), tint); }
         if (f >= 1) anim.delete(e);
       } else if (st.br[e]) drawBridge(e, st.br[e], 1, null, 1, tint);
@@ -467,8 +486,18 @@ function thumb(cv, P, scene, o) {
   paintWater(g, w, h, T, P.N * 31 + 7, { mini: true });
   const pad = o.pad != null ? o.pad : Math.max(4, Math.min(w, h) * .07);
   const turn = (P.W > P.H) !== (w > h) && P.W !== P.H && !o.noTurn;
-  const GW = turn ? P.H : P.W, GH = turn ? P.W : P.H, cell = Math.max(o.minCell || 0, Math.min((w - pad * 2) / GW, (h - pad * 2) / GH)), ox = (w - cell * GW) / 2, oy = (h - cell * GH) / 2;   // minCell: a close-up (the middle of the sea, cut by the frame)
-  const xy = k => { const p = P.I[k], x = turn ? p.y : p.x, y = turn ? p.x : p.y; return [ox + (x + .5) * cell, oy + (y + .5) * cell]; };
+  // contain (2026-12-04 re-review: the edge islands were cut in half by the card's frame): the islands' own bounding box is centred and
+  // the whole of it — island pictures included — fits inside the frame; a round frame (the level cards) fits it inside the circle, a
+  // rounded square keeps the corners' islands clear of the curve. The sea fills what is left.
+  const gx = k => turn ? P.I[k].y : P.I[k].x, gy = k => turn ? P.I[k].x : P.I[k].y;
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let k = 0; k < P.N; k++) { x0 = Math.min(x0, gx(k)); x1 = Math.max(x1, gx(k)); y0 = Math.min(y0, gy(k)); y1 = Math.max(y1, gy(k)); }
+  const cx0 = (x0 + x1) / 2, cy0 = (y0 + y1) / 2, ext = .5;   // an island picture reaches about half a cell from its centre (the halo)
+  let rad = 0; if (!o.at) { try { rad = parseFloat(getComputedStyle(cv).borderTopLeftRadius) || 0; } catch (e) {} }
+  let cell;
+  if (rad >= Math.min(w, h) * .45) { let m = 0; for (let k = 0; k < P.N; k++) m = Math.max(m, Math.hypot(gx(k) - cx0, gy(k) - cy0)); cell = (Math.min(w, h) / 2 - pad) / (m + ext); }
+  else { const pc = pad + rad * .3; cell = Math.min((w - pc * 2) / (x1 - x0 + 2 * ext), (h - pc * 2) / (y1 - y0 + 2 * ext)); }
+  cell = Math.min(cell, Math.min(w, h) / 3);
+  const xy = k => [w / 2 + (gx(k) - cx0) * cell, h / 2 + (gy(k) - cy0) * cell];
   const C = colOf[T.name], r = cell * .38;
   if (!(cell > 1.5)) { g.restore(); return; }
   const sol = o.sol || (o.ink ? (P.sol || (P.sol = HE.solve(P))) : null), n = o.ink == null ? 1 : o.ink;
@@ -480,7 +509,7 @@ function thumb(cv, P, scene, o) {
     order.slice(0, m).forEach(e => { const E = P.edges[e], a = xy(E.a), b = xy(E.b), v = Math.min(2, sol[e]), dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), k = r * .78, len = L - 2 * k, S = ST[v];
       g.save(); g.translate(a[0] + dx / L * k, a[1] + dy / L * k); g.rotate(Math.atan2(dy, dx));
       g.fillStyle = 'rgba(8,36,48,.2)'; (v === 1 ? [0] : [-bw * .56, bw * .56]).forEach(o2 => g.fillRect(0, o2 - S.H * .23 + bw * .3, len, S.H * .46));
-      (v === 1 ? [0] : [-bw * .56, bw * .56]).forEach((o2, i) => g.drawImage(S.c, ((e * 97 + i * 211) % 600) * d, 0, Math.max(1, len * d), S.H * d, 0, o2 - S.H / 2, len, S.H));
+      (v === 1 ? [0] : [-bw * .56, bw * .56]).forEach((o2, i) => g.drawImage(S.c, ((e * 97) % 600) * d, 0, Math.max(1, len * d), S.H * d, 0, o2 - S.H / 2, len, S.H));
       g.restore(); });
   }
   for (let k = 0; k < P.N; k++) { const [x, y] = xy(k), showNum = r >= 7 && o.num !== false, stt = sol && n >= 1 ? 'ok' : '';

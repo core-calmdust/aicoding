@@ -544,7 +544,7 @@ body[data-theme=night] .tabs button.on{color:#0d1017}
 .megrid button{position:relative;display:flex;align-items:center;gap:10px;min-width:0;padding:14px 12px;border-radius:18px;background:var(--soft);color:var(--text);font-weight:900;font-size:15px;text-align:start;line-height:1.25;box-shadow:0 2px 0 color-mix(in srgb,var(--line) 90%,transparent)}
 .megrid button:active{transform:translateY(2px)}
 .megrid button svg{width:34px;height:34px;flex:none}
-.megrid button b{min-width:0;overflow-wrap:anywhere}
+.megrid button b{min-width:0;overflow-wrap:normal;word-break:keep-all;hyphens:manual}
 .megrid .gdot{top:8px;inset-inline-end:8px}
 .mesec .dsec:first-child{margin-top:0;padding-top:0;border-top:0}
 @media (max-width:760px){
@@ -1224,3 +1224,17 @@ body.sskon .lbar{margin-top:12px;border-radius:20px;background:var(--card);box-s
 .vcard.lock{opacity:.92}.vcard.lock .vpic{filter:saturate(.55) brightness(.82)}
 .vcard.lock .vlkp{background:rgba(10,40,50,.28)}
 .vcard.lock .vlkp svg{stroke:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+
+/* 2026-12-04 re-review: the stage number sits on its own little card above the picture, never on the picture's corner */
+.stt .sno{z-index:2;background:var(--card);padding:1px 7px 2px 4px;border-end-end-radius:10px;top:0;inset-inline-start:0;padding-top:6px;padding-inline-start:10px;line-height:1.1}
+@media (max-width:400px){.megrid button{gap:8px;padding:13px 10px}.megrid button svg{width:30px;height:30px}}
+.stpanel .lvst small,.stpanel .lvpg small,.lvpg small{font-size:12px}   /* 2026-12-04 re-review: never below 12px */
+/* 2026-12-04 re-review (the board took half the width on a phone on its side): the theme chip leaves the sea for the left column,
+   under the back button — a swatch over the ★★★ time, no name — and the board takes the whole height */
+@media (max-height:500px) and (orientation:landscape){
+  #play .ppal{position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 50px);inset-inline-start:calc(max(4px,env(safe-area-inset-left)) + 4px);width:58px;flex-direction:column;gap:3px;padding:6px 3px;border-radius:12px;background:rgba(255,255,255,.16);box-shadow:none;color:#f4fbfa}
+  #play .ppal span{display:none}
+  #play .ppal i{width:30px;height:9px}
+  #play .ppal .ppar{margin:0;padding:0;border:0;font-size:12px;line-height:1.15;white-space:normal;text-align:center;color:#ffe08a}
+}
+.stt .stm{font-size:12px}
