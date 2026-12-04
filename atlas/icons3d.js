@@ -1459,6 +1459,110 @@
       g0.add(at(card(M({ map: faceTex('kh', 'K', 1), roughness: .35 })), -.3, .15, .55, 0, .12, 0));
       return g0;
     },
+    hearts() {   // ハーツ (hearts/, 2026-12-05): the game's royal-blue felt (#2a5cbc → #0b1f58) with an ivory border; the black lady — the
+      // queen of spades, 13 points — standing big and leaning back, a plush red heart standing in front of her, and a fan of hearts
+      // (A♥ K♥ 9♥: the point cards nobody wants) lying at the left
+      const g0 = new T.Group();
+      const feltTex = X.canvasTex('ic-htf', 512, 512, (c, W) => {
+        const r = 40; c.beginPath(); c.moveTo(r, 0); c.arcTo(W, 0, W, W, r); c.arcTo(W, W, 0, W, r); c.arcTo(0, W, 0, 0, r); c.arcTo(0, 0, W, 0, r); c.closePath();
+        const gr = c.createRadialGradient(W * .5, W * .4, 20, W * .5, W * .5, W * .75); gr.addColorStop(0, '#3a72d4'); gr.addColorStop(1, '#0d2462'); c.fillStyle = gr; c.fill();
+        c.save(); c.clip(); let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+        for (let i = 0; i < 9000; i++) { const v = rnd(); c.fillStyle = v < .5 ? `rgba(6,16,48,${.05 + rnd() * .08})` : `rgba(160,190,255,${.03 + rnd() * .05})`; c.fillRect(rnd() * W, rnd() * W, 1 + rnd() * 2, 1 + rnd() * 2); }
+        c.globalAlpha = .05; c.strokeStyle = '#dfe8ff'; c.lineWidth = 1; for (let i = 0; i < W; i += 5) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, W); c.stroke(); }
+        c.restore();
+        c.strokeStyle = 'rgba(240,232,210,.8)'; c.lineWidth = 5; c.save(); c.translate(16, 16); c.scale((W - 32) / W, (W - 32) / W); c.stroke(); c.restore();
+      });
+      const top = mesh(new T.PlaneGeometry(3.86, 3.86), M({ map: feltTex, transparent: true, roughness: .9 })); top.rotation.x = -Math.PI / 2; top.position.y = .006; top.receiveShadow = true; g0.add(top);
+      const RED = '#c4202f', BLK = '#1d1e26';
+      const pipHeart = (c, x, y, s) => { c.save(); c.translate(x, y); c.scale(s, s); c.beginPath(); c.moveTo(0, 30); c.bezierCurveTo(-46, -2, -30, -40, 0, -16); c.bezierCurveTo(30, -40, 46, -2, 0, 30); c.fill(); c.restore(); };
+      const faceTex = (k, r, draw) => X.canvasTex('ic-ht' + k, 256, 352, (c, W, H) => {
+        c.fillStyle = '#fbf6ea'; c.fillRect(0, 0, W, H);
+        const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(150,130,90,.12)'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
+        draw(c, W, H);
+      });
+      const idx = (c, r, col, suitFn) => { c.fillStyle = col; c.font = 'bold 92px Georgia, serif'; c.textBaseline = 'top'; c.textAlign = 'center'; c.fillText(r, 46, 12); suitFn(c, 46, 140, 1); };
+      const heartFace = (k, r) => faceTex(k, r, (c, W, H) => { idx(c, r, RED, (c2, x, y) => { c2.fillStyle = RED; pipHeart(c2, x, y, .9); }); c.fillStyle = RED; pipHeart(c, W / 2 + 26, H * .62, 2.5); });
+      const spade = (c, x, y, s) => { c.save(); c.translate(x, y); c.scale(s, s); c.beginPath(); c.moveTo(0, -34); c.bezierCurveTo(30, -6, 46, 6, 26, 22); c.bezierCurveTo(14, 30, 4, 24, 2, 18); c.lineTo(10, 38); c.lineTo(-10, 38); c.lineTo(-2, 18); c.bezierCurveTo(-4, 24, -14, 30, -26, 22); c.bezierCurveTo(-46, 6, -30, -6, 0, -34); c.fill(); c.restore(); };
+      const qsTex = faceTex('qs', 'Q', (c, W, H) => {
+        idx(c, 'Q', BLK, (c2, x, y) => { c2.fillStyle = BLK; spade(c2, x, y, .9); });
+        // the black lady: a gold crown over the big spade
+        const cx = W / 2 + 26;
+        c.fillStyle = '#d9a63a'; c.beginPath(); c.moveTo(cx - 58, 150); c.lineTo(cx - 64, 92); c.lineTo(cx - 30, 120); c.lineTo(cx, 76); c.lineTo(cx + 30, 120); c.lineTo(cx + 64, 92); c.lineTo(cx + 58, 150); c.closePath(); c.fill();
+        c.fillStyle = '#b8862a'; c.fillRect(cx - 58, 140, 116, 12);
+        c.fillStyle = '#c4202f'; [[-64, 90], [0, 74], [64, 90]].forEach(([dx, y]) => { c.beginPath(); c.arc(cx + dx, y, 9, 0, 7); c.fill(); });
+        c.fillStyle = BLK; spade(c, cx, 250, 2.3);
+      });
+      const edge = C(0xf3ead6, { roughness: .4 });
+      const card = (mt, h = .12) => { const b = rbox(1.4, h, 1.96, .12, edge); const f = mesh(new T.PlaneGeometry(1.26, 1.82), mt); f.rotation.x = -Math.PI / 2; f.position.y = h + .004; return grp(b, f); };
+      const stand = (mt, h, lean, s, ry) => {
+        const inner = card(mt, h); inner.position.set(0, -h / 2, 0);
+        const tilt = new T.Group(); tilt.add(inner); tilt.rotation.x = Math.PI / 2 - lean;
+        const outer = new T.Group(); outer.add(tilt); outer.rotation.y = -Math.PI / 4 + (ry || 0); outer.scale.setScalar(s || 1);
+        outer.userData.up = 1.96 / 2 * Math.cos(lean) * (s || 1); return outer; };
+      // the fan of hearts at the left, each a little higher
+      [['9h', '9'], ['kh', 'K'], ['ah', 'A']].forEach(([k, r], i) => g0.add(at(card(M({ map: heartFace(k, r), roughness: .35 })), -1.15 + i * .38, i * .12, .3 + i * .05, 0, .5 - i * .28, 0)));
+      // the queen of spades standing at the back
+      const qs = stand(M({ map: qsTex, roughness: .35 }), .14, .34, 1.18, .05); qs.position.set(.55, qs.userData.up + .02, -.55); g0.add(qs);
+      // the plush heart: a fat bevelled heart standing up, turned to the corner-on camera
+      const hs = new T.Shape(); hs.moveTo(0, -.62); hs.bezierCurveTo(-.95, .02, -.62, .78, 0, .3); hs.bezierCurveTo(.62, .78, .95, .02, 0, -.62);
+      const hg = new T.ExtrudeGeometry(hs, { depth: .16, bevelEnabled: true, bevelThickness: .17, bevelSize: .14, bevelSegments: 8, curveSegments: 28 }); hg.translate(0, 0, -.08); hg.computeVertexNormals();
+      const heart = mesh(hg, C(0xd2232f, { roughness: .3, clearcoat: .6, clearcoatRoughness: .25 }));
+      const hw = new T.Group(); hw.add(heart); heart.rotation.x = -.12; hw.rotation.y = -Math.PI / 4 + .18; hw.position.set(.95, .78, .9); g0.add(hw);
+      return g0;
+    },
+    liarsdice() {   // ライアーダイス (liarsdice/, 2026-12-05): the game's green baize in a walnut frame; a stitched leather dice cup lies on
+      // its side, mouth toward the viewer, and its five bone dice have rolled out in front — three 5s and a 1 (the wild one) and a 3:
+      // “four fives” would be true
+      const g0 = new T.Group();
+      const baize = X.canvasTex('ic-ldbz', 512, 512, (c, W) => {
+        const gr = c.createRadialGradient(W * .5, W * .42, 20, W * .5, W * .5, W * .72); gr.addColorStop(0, '#3a7d52'); gr.addColorStop(1, '#173f28'); c.fillStyle = gr; c.fillRect(0, 0, W, W);
+        let sd = 5; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+        for (let i = 0; i < 14000; i++) { const v = rnd(); c.fillStyle = v < .5 ? `rgba(8,30,16,${.06 + rnd() * .1})` : `rgba(170,220,180,${.03 + rnd() * .05})`; c.fillRect(rnd() * W, rnd() * W, 1 + rnd() * 1.6, 1 + rnd() * 1.6); }
+      });
+      const top = mesh(new T.PlaneGeometry(3.3, 3.3), M({ map: baize, roughness: .95, bumpScale: .02 })); top.rotation.x = -Math.PI / 2; top.position.y = .004; top.receiveShadow = true; g0.add(top);
+      // leather: brown with a pebbled grain, darker creases, a stitched band near the mouth and the base (v runs base → mouth → inside)
+      const leather = X.canvasTex('ic-ldlt', 512, 512, (c, W, H) => {
+        c.fillStyle = '#5e321a'; c.fillRect(0, 0, W, H);   // (the lathe stretches u about 3× — the pebbles are drawn narrow so they come out round)
+        let sd = 3; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+        for (let i = 0; i < 9000; i++) { const x = rnd() * W, y = rnd() * H, r = 1.2 + rnd() * 2.6; c.fillStyle = rnd() < .55 ? `rgba(28,12,4,${.14 + rnd() * .2})` : `rgba(170,105,62,${.1 + rnd() * .14})`; c.beginPath(); c.ellipse(x, y, r * .4, r, 0, 0, 7); c.fill(); }
+        const band = y => { c.fillStyle = 'rgba(20,8,2,.45)'; c.fillRect(0, y - 12, W, 4); c.fillRect(0, y + 10, W, 4); c.fillStyle = '#efdcae'; for (let x = 2; x < W; x += 9) c.fillRect(x, y - 3, 5, 6); };
+        band(H * .14); band(H * .44);
+      });
+      const leatherM = M({ map: leather, roughness: .5, bumpScale: .03 });
+      const R0 = .62, R1 = .74, HH = 1.45, TK = .07, pts = [];
+      pts.push(new T.Vector2(0, 0)); pts.push(new T.Vector2(R0 - .06, 0)); pts.push(new T.Vector2(R0, .06));
+      for (let i = 1; i <= 8; i++) { const t = i / 8; pts.push(new T.Vector2(R0 + (R1 - R0) * t, .06 + (HH - .16) * t)); }
+      for (let i = 0; i <= 8; i++) { const a = -Math.PI / 2 + Math.PI * i / 8; pts.push(new T.Vector2(R1 - TK / 2 + Math.cos(a) * (TK / 2 + .03), HH - .06 + Math.sin(a) * .06)); }   // the rolled rim
+      pts.push(new T.Vector2(R1 - TK - .02, HH - .12)); pts.push(new T.Vector2(R0 - TK, .1)); pts.push(new T.Vector2(0, .1));
+      const cupG = new T.LatheGeometry(pts, 40);
+      const cup = mesh(cupG, leatherM);
+      const inside = mesh(new T.CircleGeometry(R0 - TK, 32), C(0x1c0f08, { roughness: .9 })); inside.rotation.x = -Math.PI / 2; inside.position.y = .102; cup.add(inside);
+      // lying on its side: the axis toward the viewer (local −x, +z), resting on the felt; tapered, so it tips a little
+      const tip = Math.atan2(R1 - R0, HH);
+      const lay = new T.Group(); cup.rotation.x = Math.PI / 2 - tip; cup.position.y = 0; lay.add(cup);
+      const turn = new T.Group(); turn.add(lay); turn.rotation.y = -Math.PI / 4 + .25; turn.position.set(.5, (R1 - .02) * 1.3, -.6); turn.scale.setScalar(1.3); lay.position.z = -HH * .55; g0.add(turn);
+      // bone dice: a warm ivory with fine pores, dark drilled pips
+      const bone = X.canvasTex('ic-ldbn', 256, 256, (c, W) => {
+        c.fillStyle = '#e4d3ac'; c.fillRect(0, 0, W, W);
+        let sd = 9; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+        for (let i = 0; i < 2200; i++) { c.fillStyle = rnd() < .6 ? `rgba(150,120,70,${.08 + rnd() * .14})` : `rgba(255,252,240,${.2 + rnd() * .2})`; c.fillRect(rnd() * W, rnd() * W, 1 + rnd() * 2, 1); }
+        c.strokeStyle = 'rgba(160,130,80,.12)'; c.lineWidth = 1; for (let i = 0; i < 18; i++) { const y = rnd() * W; c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(W * .3, y + rnd() * 8 - 4, W * .7, y + rnd() * 8 - 4, W, y + rnd() * 6 - 3); c.stroke(); }
+      }, true);
+      bone.wrapS = bone.wrapT = T.RepeatWrapping;
+      const boneM = M({ map: bone, roughness: .38, bumpScale: .008 }), pipM = C(0x1a120c, { roughness: .7 });
+      const P = { 1: [[0, 0]], 2: [[-.24, -.24], [.24, .24]], 3: [[-.26, -.26], [0, 0], [.26, .26]], 4: [[-.24, -.24], [.24, -.24], [-.24, .24], [.24, .24]], 5: [[-.26, -.26], [.26, -.26], [0, 0], [-.26, .26], [.26, .26]], 6: [[-.26, -.27], [.26, -.27], [-.26, 0], [.26, 0], [-.26, .27], [.26, .27]] };
+      const pipGeo = new T.SphereGeometry(1, 16, 10);
+      const boneDie = (faces) => {   // faces: [top, bottom, +z, −z, +x, −x]
+        const d = new T.Group(); d.add(at(rbox(1, 1, 1, .13, boneM, true), 0, -.5, 0));
+        const put = (n, ax, sg) => P[n].forEach(([u, v]) => { const p = mesh(pipGeo, pipM), r = n === 1 ? .16 : .105; p.scale.set(r, r, r); p.castShadow = false;
+          const o = .5 - .006; if (ax === 'y') { p.position.set(u, sg * o, v); p.scale.y = .012; } else if (ax === 'z') { p.position.set(u, v, sg * o); p.scale.z = .012; } else { p.position.set(sg * o, u, v); p.scale.x = .012; } d.add(p); });
+        put(faces[0], 'y', 1); put(faces[1], 'y', -1); put(faces[2], 'z', 1); put(faces[3], 'z', -1); put(faces[4], 'x', 1); put(faces[5], 'x', -1);
+        return d; };
+      const S = .56;
+      [[[5, 2, 3, 4, 6, 1], -.7, .35, .2], [[5, 2, 1, 6, 4, 3], .05, .85, -.5], [[1, 6, 2, 5, 3, 4], -.5, 1.3, .9], [[5, 2, 6, 1, 3, 4], .75, 1.3, .35], [[3, 4, 5, 2, 1, 6], -1.2, 1.05, -.3]].forEach(([f, x, z, ry]) => {
+        const d = boneDie(f); d.scale.setScalar(S); d.position.set(x, S, z); d.rotation.y = ry; g0.add(d); });
+      return g0;
+    },
     poker() {   // a luxury black felt square: toy chip stacks (red / black / white), pocket aces leaning on the chips, a dealer button
       const g0 = new T.Group();
       const faceTex = (k, r, su) => X.canvasTex('ic-pk' + k, 256, 352, (c, W, H) => {
@@ -2104,13 +2208,13 @@
   };
 
   // post-process: pieces onto the thick base; scenes without a board get a square plinth
-  const PLINTH = { random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0xf7f9f8, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0xe7a1bd, 3.9], hashi: [0xf4e3b8, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], blackjack: [0x0b3a3a, 3.9] };
+  const PLINTH = { random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0xf7f9f8, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0xe7a1bd, 3.9], hashi: [0xf4e3b8, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
   const FIX = {};
   Object.keys(ICONS).forEach(id => {
     FIX[id] = () => {
       const g = ICONS[id]();
       if (PLINTH[id]) {
-        const [col, size] = PLINTH[id], wrap = new T.Group(), pl = rbox(size, BASE_H, size, .34, id === 'mancala' ? M({ map: softWood('icpl', '#d39a5c', '#8a5a2a'), roughness: .5 }) : gloss(col), true);
+        const [col, size] = PLINTH[id], wrap = new T.Group(), pl = rbox(size, BASE_H, size, .34, id === 'mancala' ? M({ map: softWood('icpl', '#d39a5c', '#8a5a2a'), roughness: .5 }) : id === 'liarsdice' ? M({ map: X.wood('icpl-wal', '#6a4128', '#3a2214'), roughness: .42 }) : gloss(col), true);
         g.position.y = BASE_H; pl.userData.part = 'base'; wrap.add(pl, g); return wrap;
       }
       const lift = g.userData.lift || 0;

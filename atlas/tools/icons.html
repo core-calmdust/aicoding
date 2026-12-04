@@ -29,7 +29,7 @@
 <script>
 // (上海: the tile faces wait for their font — Noto Serif JP — before the scene is drawn)
 ((window.Table3D && Table3D.shanghai) ? Table3D.shanghai.ready() : Promise.resolve()).then(function () {
-  const id = new URLSearchParams(location.search).get('id') || 'reversi', S = 640;
+  const id = new URLSearchParams(location.search).get('id') || 'reversi', S = +new URLSearchParams(location.search).get('s') || 640;   // ?s=1920 with a software GPU
   const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   R.setPixelRatio(1); R.setSize(S, S); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
   R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.1;

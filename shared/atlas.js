@@ -59,6 +59,8 @@
       name: N('ブラックジャック', 'Blackjack', '21点', '블랙잭', 'Blackjack', 'Blackjack', 'Blackjack', 'Blackjack', 'ब्लैकजैक', 'بلاك جاك', 'Блэкджек', '21點', 'Blackjack', 'Blackjack') },
     { id: 'guandan', cat: 'card', store: ['aicoding-guandan'], href: 'guandan/', color: '#b52a34', alpha: true, released: '2026-11-24', tags: ['classic', 'card', 'ai', 'lessons', 'mobile'], total: { ls: 12 },
       name: N('掼蛋', 'Guandan', '掼蛋', '관단', 'Guandan', 'Guandan', 'Guandan', 'Guandan', 'ग्वानदान', 'غواندان', 'Гуаньдань', '摜蛋', 'Guandan', 'Guandan') },
+    { id: 'hearts', cat: 'card', store: ['aicoding-hearts', 'aicoding-hearts-lessons'], href: 'hearts/', color: '#2a5cbc', alpha: true, released: '2026-11-28', tags: ['classic', 'card', 'ai', 'lessons', 'variants', 'mobile'], total: { ls: 13 },
+      name: N("ハーツ", "Hearts", "红心大战", "하트", "Corazones", "Hearts", "Copas", "Hearts", "हार्ट्स", "القلوب", "Червы", "傷心小棧", "Hearts", "Hearts") },
     { id: 'bridge', cat: 'card', store: ['aicoding-bridge', 'aicoding-bridge-lessons', 'aicoding-bridge-pz'], href: 'bridge/', color: '#5b3f8c', alpha: true, released: '2026-12-04', tags: ['classic', 'card', 'ai', 'lessons', 'puzzles', 'variants', 'mobile'], total: { ls: 10, pz: 120 },
       name: N("コントラクトブリッジ", "Contract Bridge", "桥牌", "콘트랙트 브리지", "Bridge de contrato", "Bridge contrat", "Bridge de contrato", "Kontrakt-Bridge", "कॉन्ट्रैक्ट ब्रिज", "بريدج العقود", "Контрактный бридж", "橋牌", "Bridge Kontrak", "Kontrakt Briç") },
     { id: 'hanafuda', cat: 'card', store: ['aicoding-hanafuda', 'aicoding-hanafuda-lessons', 'aicoding-hanafuda-rated'], href: 'hanafuda/', color: '#1d6a80', alpha: true, released: '2026-11-28', tags: ['classic', 'card', 'ai', 'rated', 'lessons', 'variants', 'mobile'], total: { ls: 18 },
@@ -364,6 +366,10 @@
     guandan: () => {   // hands played, lessons passed
       const st = (J('aicoding-guandan') || {}).stats || {};
       return { hd: st.hands || 0, ls: cntClear(J('aicoding-guandan-lessons'), 'pass'), ru: rules('guandan') };
+    },
+    hearts: () => {   // hands played, lessons passed
+      const st = (J('aicoding-hearts') || {}).stats || {};
+      return { hd: st.hands || 0, ls: cntClear(J('aicoding-hearts-lessons'), 'pass'), ru: rules('hearts') };
     },
     bridge: () => {   // boards played, lessons passed, puzzles solved (any star)
       const d = J('aicoding-bridge') || {}, pz = (J('aicoding-bridge-pz') || {}).recs || {};
