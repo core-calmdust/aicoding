@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* のびのびニョロロン — layout check (playwright + Chrome; ひとふでライン's checker adapted). node nobiru/tools/layout.js [--shots dir] [--langs all]
+/* のびのびニャロロン — layout check (playwright + Chrome; ひとふでライン's checker adapted). node nobiru/tools/layout.js [--shots dir] [--langs all]
    Screens: home, a level, play (a rule stage), the clear card, settings, rankings (?mock=1), the rules tour (pages 1, 4, 7).
    Sizes: PC 1920×1080, 1366×768, phone 390×844, 360×740, phone sideways 844×390; skins (the app's colours, light and dark): 6 on home and play.
    Finds: anything wider than the window (horizontal overflow), text cut by its box (scrollWidth > clientWidth on

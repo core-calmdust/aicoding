@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* のびのびニョロロン — a quick look: home, a level, a stage half-filled, the clear card (PC and phone) → screenshots, page errors. */
+/* のびのびニャロロン — a quick look: home, a level, a stage half-filled, the clear card (PC and phone) → screenshots, page errors. */
 'use strict';
 const W = require('./pw.js'); const out = process.argv[2] || '/tmp/nobi/shots';
 (async () => {

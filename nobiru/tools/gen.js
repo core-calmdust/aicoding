@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* のびのびニョロロン — stage candidates. node nobiru/tools/gen.js <set> <count> [seed] → /tmp/nobi-gen/<set>.json
+/* のびのびニャロロン — stage candidates. node nobiru/tools/gen.js <set> <count> [seed] → /tmp/nobi-gen/<set>.json
    set = c1 … c12 (the chapters) or de / dm / dh (today's puzzles: easy / normal / hard).
    1. A random walk (Warnsdorff-leaning, with noise) through a w × h room; the cells it does not reach become walls (blocks).
       In warp chapters the walk sometimes steps into a pipe and comes out of its twin somewhere else.
