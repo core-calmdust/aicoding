@@ -1403,21 +1403,21 @@
         : G.pc === 'k' ? ['{x}に逃げると、そのあと駒を取られて損しちゃう。', '{x}へ逃げたら、ほかの駒がねらわれて損しちゃう。', '{x}のマスに逃げると、あとで駒を損する形になる。'] : ['{x}だと守りきれずに、駒を損しちゃう。', '{x}では、駒を1つ損する形になっちゃう。', '{x}の守り方だと、駒を1つ失っちゃう。'];
     } else if (sid === 'b_mate' || sid === 'mate1') {
       // (2026-11-26 第2期 担当A) the king's neighbours on the board: walled in by its own pieces (smothered) / its own pawns next to it
-      const kb = chBoard(pos), kw = String(pos).split(' ')[1] !== 'b', kq0 = kb.indexOf(kw ? 'k' : 'K'), nbr = [];
+      const kb = chBoard(pos), kw = String(pos).split(' ')[1] !== 'b', kq0 = kb.indexOf(kw ? 'k' : 'K'), nbr = [], OP = kw ? '黒' : '白';   // (2026-12-04 担当A4: mate1 has black to move too)
       for (let dr = -1; dr <= 1; dr++) for (let df = -1; df <= 1; df++) { const r = (kq0 >> 3) + dr, f = (kq0 & 7) + df; if ((dr || df) && r >= 0 && r < 8 && f >= 0 && f < 8) nbr.push(kb[r * 8 + f]); }
       const own = c => c && chW(c) !== kw, smother = kq0 >= 0 && nbr.every(own), pawnWall = nbr.some(c => own(c) && c.toLowerCase() === 'p');
       const why = G => G.pc === 'n' && !G.near && smother ? ['キングは自分の駒にかこまれて、逃げ場がひとつもないピョン。', '味方の駒が壁になって、キングは一歩も動けない。', 'ナイトのチェックは、あいだに駒を置いて止められないんだ。']
         : G.pc === 'n' && !G.near ? ['ナイトのチェックは、あいだに駒を置いて止められないんだ。', 'キングのまわりのマスは全部、きみの駒がにらんでる。', '逃げるマスも、防ぐ駒も、取る手もない。完全に詰んだ！']
         : G.near ? [`キングの目の前の${N[G.pc]}は守られているから、取ることもできない。`, `となりの${N[G.pc]}には味方の守りがついていて、キングは手を出せない。`, `${N[G.pc]}がキングにぴったりくっついた。守りがあるから取られないピョン。`]
-        : ['キングの逃げ道は全部ふさがって、あいだに置く駒もない！', '逃げるマスも、防ぐ駒も、取る手もない。完全に詰んだ！', 'キングのまわりのマスは全部、きみの駒がにらんでる。', 'チェックを止める方法が、黒にはひとつも残ってない。'];
+        : ['キングの逃げ道は全部ふさがって、あいだに置く駒もない！', '逃げるマスも、防ぐ駒も、取る手もない。完全に詰んだ！', 'キングのまわりのマスは全部、きみの駒がにらんでる。', `チェックを止める方法が、${OP}にはひとつも残ってない。`];
       hints = FA.pc === 'n' && smother ? ['キングは自分の駒にかこまれて動けないね。L字に跳ぶ駒の出番ピョン！', 'キングのまわりは味方の駒でいっぱい。飛びこえてチェックできる駒は？']
         : FA.pc === 'n' ? ['キングの逃げ道は、もうほかの駒がふさいでいるかも。L字に跳ぶ駒でチェックできないかな？', 'ナイトのチェックは、あいだに駒を置いて止められない。キングのまわりの8マスを数えてから探してみて！'] : FA.near ? [`${pA}をキングのすぐ近くへ。取られないマスはどこかな？ 味方の守りを使おう！`, `${pA}をキングにくっつけてみて。そのマス、味方が守ってる？`]
         : [pawnWall ? 'キングの前の段は、自分のポーンでふさがってない？ 奥の段をねらってみて！' : 'キングが逃げられるマスを、先に別の駒がふさいでいないかな？', `${pA}の長い線でチェックしたら、キングはどこへ逃げられる？`, 'キングのまわりの8マスを数えてみて。もう1つの駒が、どこをふさいでいるかな？'];
       const heads = ['{x}でチェックメイトの完成！ ', '{x}で詰み！ ', '{x}で勝負あり！ ', '{x}でゲームセット！ ', '決まった！ {x}のチェックで、もう逃げられない。'];
       goods = why(FA).flatMap((w, q) => heads.map((_, h) => heads[(h + q * 2) % heads.length] + w));
-      rights = ['{m}なら一発で詰みだった。逃げ場が残らない形ピョン。', '{m}が、逃げ場をなくす決め手。黒はもう受けられなかった。', '{m}を指せば、黒はもう何もできなかったんだ。', '{m}なら王手をかけたまま、キングの逃げ道がゼロになる。', '{m}なら、逃げても、取っても、合い駒しても防げない詰みだった。', '{m}を見つければ、キングの逃げるマスが1つも残らなかった。'];
+      rights = ['{m}なら一発で詰みだった。逃げ場が残らない形ピョン。', `{m}が、逃げ場をなくす決め手。${OP}はもう受けられなかった。`, `{m}を指せば、${OP}はもう何もできなかったんだ。`, '{m}なら王手をかけたまま、キングの逃げ道がゼロになる。', '{m}なら、逃げても、取っても、合い駒しても防げない詰みだった。', '{m}を見つければ、キングの逃げるマスが1つも残らなかった。'];
       altGood = u => val(u) != null && val(u) < (best || 0) ? '{x}でも勝ちは近い！ でも{m}なら、1手で詰んでたピョン。' : '{x}でも詰み！ 詰ませ方はひとつじゃないんだ。';
-      xpart = G => !G ? [] : !G.check ? ['{x}はチェックになっていないから、相手は自由に動けちゃう。', '{x}だと王手がかからず、黒に一手の余裕をあげちゃう。', '{x}のあと、黒のキングはねらわれていない。それじゃ詰みにならない。', '{x}では王手にならないピョン。黒は好きな手で守りを固められる。', '{x}だと黒のキングは自由なまま。詰みはまだ先になっちゃう。', '{x}はキングをねらっていない手。それじゃ黒にひと息つかせちゃう。'] : G.taken ? [`{x}だと、チェックした${N[G.pc]}を取られちゃう。`, `{x}のチェックは、${N[G.pc]}を取られて終わり。`]
+      xpart = G => !G ? [] : !G.check ? ['{x}はチェックになっていないから、相手は自由に動けちゃう。', `{x}だと王手がかからず、${OP}に一手の余裕をあげちゃう。`, `{x}のあと、${OP}のキングはねらわれていない。それじゃ詰みにならない。`, `{x}では王手にならないピョン。${OP}は好きな手で守りを固められる。`, `{x}だと${OP}のキングは自由なまま。詰みはまだ先になっちゃう。`, `{x}はキングをねらっていない手。それじゃ${OP}にひと息つかせちゃう。`] : G.taken ? [`{x}だと、チェックした${N[G.pc]}を取られちゃう。`, `{x}のチェックは、${N[G.pc]}を取られて終わり。`]
         : G.run ? ['{x}はチェックだけど、キングに逃げ道が残っちゃう。', '{x}の王手は、キングにすっと逃げられちゃう。', '{x}だと、キングの逃げるマスがまだ空いている。'] : ['{x}のチェックは、あいだに駒を置かれて防がれちゃう。', '{x}だと、あいだに駒をはさまれて止められちゃう。'];
     } else if (sid === 'b_special') {
       const kd = FA.castle ? 'castle' : FA.ep ? 'ep' : 'promo', long = FA.castle && (chSq(ans.slice(2, 4)) & 7) === 2;
@@ -2176,7 +2176,7 @@
     load() {
       if (this.p) return this.p;
       const txt = u => fetch(u).then(r => r.text());
-      return (this.p = Promise.all([getJ('../chess/lessons.json?v=30261127dr1'), getJ('../chess/openings.json?v=20261126o2'), txt('../chess/i18n.js?v=20261107pro2-i14-p61'), txt('../chess/i18n_basics.js?v=20261127dr1'), txt('../chess/voice-knight-ja.js?v=5').catch(() => '')])
+      return (this.p = Promise.all([getJ('../chess/lessons.json?v=30261204m1'), getJ('../chess/openings.json?v=20261126o2'), txt('../chess/i18n.js?v=20261107pro2-i14-p61'), txt('../chess/i18n_basics.js?v=20261204m1'), txt('../chess/voice-knight-ja.js?v=5').catch(() => '')])
         .then(([ls, op, a, b, vk]) => {
           const w = {}; try { new Function('window', a)(w); new Function('window', b)(w); } catch (e) { console.warn('[lessons3d] chess texts', e); }   // (a sandbox: the page's own I18N stays untouched)
           try { const v = {}; new Function('window', vk)(v); this.V = ((v.I18N || {})['ja@knight']) || {}; } catch (e) { this.V = {}; }   // (ナイトン's own lines, 3D, ja)
@@ -2721,7 +2721,7 @@
     LKEY: 'reversi-emerald-lessons', data: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../reversi/lessons.json?v=30261127x1'), getJ('../reversi/openings.json?v=20261107l14'), getJ('../reversi/opcourse-evals.json?v=2').catch(() => ({})), getJ('../reversi/warm3d.json?v=4').catch(() => ({})), getJ('../reversi/opcourse-probs.json?v=9').catch(() => ({}))])
+      return (this.p = Promise.all([getJ('../reversi/lessons.json?v=30261127x1'), getJ('../reversi/openings.json?v=20261107l14'), getJ('../reversi/opcourse-evals.json?v=2').catch(() => ({})), getJ('../reversi/warm3d.json?v=4').catch(() => ({})), getJ('../reversi/opcourse-probs.json?v=10').catch(() => ({}))])
         .then(([ls, op, ev, wt, opp]) => { this.WT = wt || {}; this.OPP = opp || {};
           const by = new Map(op.sets.map(x => [x.id, x])), steps = [];
           RV_TABS.forEach(id => { const st = by.get(id); if (st) st.lines.forEach(ln => steps.push({ set: st, ln })); });
@@ -3582,7 +3582,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-go-lessons', OKEY: 'aicoding-go-open', data: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../go/lessons.json?v=30261204a1c'), getJ('../go/openings.json?v=34'), goRules(), fetch('../go/voice-pen-ja.js?v=9').then(r => r.ok ? r.text() : '').catch(() => '')]).then(([ls, op, , vp]) => { this.data = { ls, op };
+      return (this.p = Promise.all([getJ('../go/lessons.json?v=30261204a1d'), getJ('../go/openings.json?v=34'), goRules(), fetch('../go/voice-pen-ja.js?v=10').then(r => r.ok ? r.text() : '').catch(() => '')]).then(([ls, op, , vp]) => { this.data = { ls, op };
         try { const v = {}; new Function('window', vp)(v); this.V = ((v.I18N || {})['ja@pen']) || {}; } catch (e) { this.V = {}; }   // (ゴイシペン's own lines, 3D, ja)
         return this; }).catch(e => { this.p = null; throw e; }));
     },
@@ -5098,7 +5098,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       if (this.p) return this.p;
       const tx = window.AtlasBgTexts ? AtlasBgTexts() : Promise.resolve({});
       const bg = window.AtlasBgExplain ? AtlasBgExplain() : Promise.resolve();   // (the rules and the commentary engine: atlas/puzzles.js loads them — the same files and cache keys as the table)
-      return (this.p = Promise.all([getJ('../backgammon/lessons.json?v=30261124a1'), getJ('../backgammon/openings.json?v=20261128rq3'), tx, bg, getJ('../backgammon/ramps.json?v=3').catch(() => null)])
+      return (this.p = Promise.all([getJ('../backgammon/lessons.json?v=30261204a3'), getJ('../backgammon/openings.json?v=20261128rq3'), tx, bg, getJ('../backgammon/ramps.json?v=3').catch(() => null)])
         .then(([ls, op, I, _, rp]) => { this.I = I || {}; this.data = { ls, op, rp }; return this; })
         .catch(e => { this.p = null; throw e; }));
     },
@@ -5173,7 +5173,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
           }
           const qv = Object.assign({}, N, P.qv || {}), C = window.AtlasBgChoice, tr = (k, v) => this.tx(k, lang, v);
           if (P.q === 'shots') qv.m = C && (P.qv || {}).ds ? C.shotsWhy(P, tr, qv) : this.tx('ls.why.shotsD', lang, { d: (P.qv || {}).d });   // (2026-11-24 担当A: the count from its parts)
-          const o = { pos: { bg: { pos, dice: null } }, kind: 'choice', P, ask: this.tx('ls.q.' + P.q, lang, qv), hintTx: P.q === 'take' ? this.tx('ls.takepoint.hint', lang) : P.q === 'double' ? this.tx('ls.racecube.hint', lang) : T('hint'), ans: [],
+          const o = { pos: { bg: { pos, dice: null } }, kind: 'choice', P, ask: this.tx('ls.q.' + P.q, lang, qv), hintTx: P.q === 'take' ? this.tx('ls.takepoint.hint', lang) : P.q === 'double' ? this.tx(s.id === 'racecube' ? 'ls.racecube.hint' : 'ls.cube.hint', lang) : T('hint'), ans: [],
             marks: (P.mk || []).map(([sd, pt, c]) => ({ pt: (sd ^ P.side) === 0 ? pt : 25 - pt, cls: c === 'ok' ? 'ok' : 'hl' })),
             choices: P.opts.map(o => { const [ok, on] = Array.isArray(o) ? o : [o]; return this.tx('ls.opt.' + ok, lang, Object.assign({}, qv, { n: on })) || ok; }), right: P.ans,
             why: this.tx('ls.why.' + (P.why || P.q), lang, qv) };
@@ -7365,7 +7365,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-morris-lessons', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([Promise.all(MMV.map(v => getJ(`../morris/lessons${v === 'nine' ? '' : '-' + v}.json?v=20261204-a2`))), Promise.all(['../morris/i18n.js?v=20261204-a2', '../morris/i18n_more.js?v=20261128-mr'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mrEng().catch(() => null)])
+      return (this.p = Promise.all([Promise.all(MMV.map(v => getJ(`../morris/lessons${v === 'nine' ? '' : '-' + v}.json?v=20261204-a2c`))), Promise.all(['../morris/i18n.js?v=20261204-a2', '../morris/i18n_more.js?v=20261128-mr'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mrEng().catch(() => null)])
         .then(([L, T]) => { const w = {}; try { new Function('window', T)(w); } catch (e) { console.warn('[lessons3d] morris texts', e); } this.I = w.I18N || {};
           const steps = []; L.forEach((d, k) => d.steps.forEach(s => { if (s.problems && s.problems.length) steps.push(Object.assign({ v: MMV[k] }, s)); })); this.data = { steps }; return this; })
         .catch(e => { this.p = null; throw e; }));

@@ -1163,43 +1163,43 @@
     {
      "s": {
       "n": 7,
-      "stones": "........................b.....w.w....wbw.........",
+      "stones": "..............................ww.....b.b.........",
       "turn": 1
      },
      "ok": [
-      "D3"
+      "D2"
      ],
      "why": {
-      "ja": "<bdi>D3</bdi>で黒2子がつながり、ダメの多い石になります。",
-      "en": "<bdi>D3</bdi> connects the two black stones into one group with plenty of liberties.",
-      "zh": "<bdi>D3</bdi>把两颗黑子连成一块，气很充足。",
-      "ko": "<bdi>D3</bdi>으로 흑 두 점이 한 덩어리가 되어 수가 넉넉해집니다.",
-      "es": "<bdi>D3</bdi> une las dos piedras negras en un solo grupo con muchas libertades.",
-      "fr": "<bdi>D3</bdi> réunit les deux pierres noires en un seul groupe aux libertés nombreuses.",
-      "pt": "<bdi>D3</bdi> une as duas pedras pretas num só grupo com muitas liberdades.",
-      "de": "<bdi>D3</bdi> verbindet die beiden schwarzen Steine zu einer Gruppe mit reichlich Freiheiten.",
-      "hi": "<bdi>D3</bdi> दोनों काले पत्थरों को भरपूर स्वतंत्रताओं वाले एक समूह में जोड़ता है।",
-      "ar": "<bdi>D3</bdi> يجمع الحجرين الأسودين في مجموعة واحدة ذات حريات وفيرة.",
-      "ru": "<bdi>D3</bdi> соединяет два чёрных камня в одну группу с множеством свобод.",
-      "zh-TW": "<bdi>D3</bdi> 把兩顆黑子連成一塊，氣很多。",
-      "id": "<bdi>D3</bdi> menyambung dua batu hitam menjadi satu kelompok dengan banyak kebebasan.",
-      "tr": "<bdi>D3</bdi> iki siyah taşı bol özgürlüklü tek bir grupta birleştirir."
+      "ja": "<bdi>D2</bdi>で黒2子が横につながり、ひとかたまりの石になります。",
+      "en": "<bdi>D2</bdi> connects the two black stones side by side into one group.",
+      "zh": "<bdi>D2</bdi>让两颗黑子横向连在一起，成为一块棋。",
+      "ko": "<bdi>D2</bdi>로 흑 두 점이 옆으로 이어져 한 덩어리가 됩니다.",
+      "es": "<bdi>D2</bdi> une las dos piedras negras de lado y forman un solo grupo.",
+      "fr": "<bdi>D2</bdi> relie côte à côte les deux pierres noires en un seul groupe.",
+      "pt": "<bdi>D2</bdi> liga lado a lado as duas pedras pretas num só grupo.",
+      "de": "<bdi>D2</bdi> verbindet die beiden schwarzen Steine nebeneinander zu einer Gruppe.",
+      "hi": "<bdi>D2</bdi> से दोनों काले पत्थर अगल-बगल जुड़कर एक समूह बन जाते हैं।",
+      "ar": "<bdi>D2</bdi> يصل الحجرين الأسودين جنبًا إلى جنب فيصيران مجموعة واحدة.",
+      "ru": "<bdi>D2</bdi> соединяет два чёрных камня бок о бок в одну группу.",
+      "zh-TW": "<bdi>D2</bdi> 讓兩顆黑子橫向連在一起，成為一塊棋。",
+      "id": "<bdi>D2</bdi> menyambung dua batu hitam berdampingan menjadi satu kelompok.",
+      "tr": "<bdi>D2</bdi> iki siyah taşı yan yana bağlayıp tek bir grup yapar."
      },
      "ng": {
-      "ja": "白に<bdi>D3</bdi>と切られると、黒<bdi>D2</bdi>は取られてしまいます。",
-      "en": "If White cuts at <bdi>D3</bdi>, black <bdi>D2</bdi> is lost.",
-      "zh": "如果白在<bdi>D3</bdi>切断，黑<bdi>D2</bdi>就没救了。",
-      "ko": "백이 <bdi>D3</bdi>으로 끊으면 흑 <bdi>D2</bdi>는 살릴 수 없습니다.",
-      "es": "Si Blanco corta en <bdi>D3</bdi>, la negra <bdi>D2</bdi> se pierde.",
-      "fr": "Si Blanc coupe en <bdi>D3</bdi>, la pierre noire <bdi>D2</bdi> est perdue.",
-      "pt": "Se o Branco cortar em <bdi>D3</bdi>, a preta <bdi>D2</bdi> está perdida.",
-      "de": "Schneidet Weiß auf <bdi>D3</bdi>, ist Schwarz <bdi>D2</bdi> verloren.",
-      "hi": "अगर सफ़ेद <bdi>D3</bdi> पर काटे, तो काला <bdi>D2</bdi> हाथ से निकल जाता है।",
-      "ar": "إذا قطع الأبيض عند <bdi>D3</bdi> يضيع الأسود <bdi>D2</bdi>.",
-      "ru": "Если белые разрежут на <bdi>D3</bdi>, чёрный <bdi>D2</bdi> пропал.",
-      "zh-TW": "如果白在 <bdi>D3</bdi> 切斷，黑 <bdi>D2</bdi> 就沒救了。",
-      "id": "Jika Putih memotong di <bdi>D3</bdi>, hitam <bdi>D2</bdi> hilang.",
-      "tr": "Beyaz <bdi>D3</bdi>'te keserse siyah <bdi>D2</bdi> kaybedilir."
+      "ja": "白に<bdi>D2</bdi>と切られると、黒は2つに分かれます。黒<bdi>C2</bdi>はダメ2つの弱い石です。",
+      "en": "If White cuts at <bdi>D2</bdi>, Black is split in two, and black <bdi>C2</bdi> is a weak stone with two liberties.",
+      "zh": "如果白在<bdi>D2</bdi>切断，黑棋就被分成两块，黑<bdi>C2</bdi>是只有两口气的弱子。",
+      "ko": "백이 <bdi>D2</bdi>에 끊으면 흑은 둘로 나뉘고, 흑 <bdi>C2</bdi>는 활로가 2개뿐인 약한 돌이 됩니다.",
+      "es": "Si Blanco corta en <bdi>D2</bdi>, Negro queda dividido en dos y la piedra negra <bdi>C2</bdi> es débil, con dos libertades.",
+      "fr": "Si Blanc coupe en <bdi>D2</bdi>, Noir est coupé en deux et la pierre noire <bdi>C2</bdi> est faible, avec deux libertés.",
+      "pt": "Se o Branco cortar em <bdi>D2</bdi>, o Preto fica dividido em dois e a pedra preta <bdi>C2</bdi> é fraca, com duas liberdades.",
+      "de": "Schneidet Weiß bei <bdi>D2</bdi>, ist Schwarz zweigeteilt, und der schwarze Stein <bdi>C2</bdi> ist schwach mit zwei Freiheiten.",
+      "hi": "अगर सफ़ेद <bdi>D2</bdi> पर काटे, तो काला दो हिस्सों में बँट जाता है, और काला <bdi>C2</bdi> दो लिबर्टी वाला कमज़ोर पत्थर है।",
+      "ar": "إذا قطع الأبيض عند <bdi>D2</bdi> انقسم الأسود إلى قسمين، وصار الحجر الأسود <bdi>C2</bdi> ضعيفًا له حريتان فقط.",
+      "ru": "Если белые разрежут в <bdi>D2</bdi>, чёрные разделены надвое, а чёрный камень <bdi>C2</bdi> слабый — у него два дамэ.",
+      "zh-TW": "如果白在 <bdi>D2</bdi> 切斷，黑棋就被分成兩塊，黑 <bdi>C2</bdi> 是只有兩口氣的弱子。",
+      "id": "Jika Putih memotong di <bdi>D2</bdi>, Hitam terbelah dua, dan batu hitam <bdi>C2</bdi> lemah dengan dua kebebasan.",
+      "tr": "Beyaz <bdi>D2</bdi>'den keserse Siyah ikiye bölünür ve siyah <bdi>C2</bdi> iki özgürlüklü zayıf bir taş olur."
      }
     },
     {
@@ -1289,43 +1289,43 @@
     {
      "s": {
       "n": 7,
-      "stones": ".......................wbw....bw.................",
+      "stones": ".................w.....wbw....wbw....w.w.........",
       "turn": 2
      },
      "ok": [
-      "D5"
+      "D2"
      ],
      "why": {
-      "ja": "切ってきた黒<bdi>D4</bdi>はアタリ。<bdi>D5</bdi>で取れば白はしっかりつながります（ポン抜き）。",
-      "en": "The cutting stone <bdi>D4</bdi> is in atari. Capture it at <bdi>D5</bdi> and White is firmly connected.",
-      "zh": "切断的那颗<bdi>D4</bdi>被打吃了。在<bdi>D5</bdi>提掉它，白棋就牢牢连上。",
-      "ko": "끊은 돌 <bdi>D4</bdi>는 단수입니다. <bdi>D5</bdi>로 따내면 백은 단단히 이어집니다.",
-      "es": "La piedra que corta, <bdi>D4</bdi>, está en atari. Captúrala en <bdi>D5</bdi> y Blanco queda bien conectado.",
-      "fr": "La pierre coupante <bdi>D4</bdi> est en atari. Capturez-la en <bdi>D5</bdi> et Blanc est solidement connecté.",
-      "pt": "A pedra cortante <bdi>D4</bdi> está em atari. Capture-a em <bdi>D5</bdi> e o Branco fica firmemente conectado.",
-      "de": "Der schneidende Stein <bdi>D4</bdi> steht im Atari. Schlage ihn mit <bdi>D5</bdi>, und Weiß ist fest verbunden.",
-      "hi": "काटने वाला पत्थर <bdi>D4</bdi> अटारी में है। उसे <bdi>D5</bdi> पर पकड़ें, और सफ़ेद मज़बूती से जुड़ जाता है।",
-      "ar": "الحجر القاطع <bdi>D4</bdi> في أتاري. اأسره عند <bdi>D5</bdi> فيصبح الأبيض متصلًا بإحكام.",
-      "ru": "Режущий камень <bdi>D4</bdi> в атари. Возьмите его на <bdi>D5</bdi>, и белые прочно соединены.",
-      "zh-TW": "切斷的棋子 <bdi>D4</bdi> 被叫吃。在 <bdi>D5</bdi> 提掉它，白就連得很牢。",
-      "id": "Batu pemotong <bdi>D4</bdi> dalam atari. Tangkap di <bdi>D5</bdi> dan Putih tersambung kokoh.",
-      "tr": "Kesen taş <bdi>D4</bdi> atarideki. Onu <bdi>D5</bdi>'te al, Beyaz sağlam bağlanır."
+      "ja": "白石のあいだに割りこんだ黒2子はアタリ。<bdi>D2</bdi>で取れば、その石で左右の白がひとつにつながります。",
+      "en": "The two black stones pushed in between the white stones are in atari. Capture them at <bdi>D2</bdi>: that stone joins the white stones on both sides into one group.",
+      "zh": "挤进白子之间的两颗黑子已被叫吃。在<bdi>D2</bdi>提掉它们，这颗子就把左右的白棋连成一块。",
+      "ko": "백돌 사이로 비집고 들어온 흑 두 점은 단수입니다. <bdi>D2</bdi>로 따내면 그 돌이 좌우의 백을 한 덩어리로 이어 줍니다.",
+      "es": "Las dos piedras negras metidas entre las blancas están en atari. Captúralas en <bdi>D2</bdi>: esa piedra une las blancas de ambos lados en un solo grupo.",
+      "fr": "Les deux pierres noires glissées entre les blanches sont en atari. Capturez-les en <bdi>D2</bdi> : cette pierre relie les blanches des deux côtés en un seul groupe.",
+      "pt": "As duas pedras pretas metidas entre as brancas estão em atari. Capture-as em <bdi>D2</bdi>: essa pedra junta as brancas dos dois lados num só grupo.",
+      "de": "Die beiden schwarzen Steine zwischen den weißen stehen im Atari. Schlage sie mit <bdi>D2</bdi>: Dieser Stein verbindet die weißen Steine beider Seiten zu einer Gruppe.",
+      "hi": "सफ़ेद पत्थरों के बीच घुसे दो काले पत्थर अटारी में हैं। <bdi>D2</bdi> पर उन्हें पकड़िए: वह पत्थर दोनों ओर के सफ़ेद पत्थरों को एक समूह में जोड़ देता है।",
+      "ar": "الحجران الأسودان اللذان دخلا بين الأحجار البيضاء في أتاري. التقطهما عند <bdi>D2</bdi>: هذا الحجر يصل الأحجار البيضاء على الجانبين في مجموعة واحدة.",
+      "ru": "Два чёрных камня, вклинившиеся между белыми, в атари. Снимите их ходом <bdi>D2</bdi>: этот камень соединяет белые камни с обеих сторон в одну группу.",
+      "zh-TW": "擠進白子之間的兩顆黑子已被叫吃。在 <bdi>D2</bdi> 提掉它們，這顆子就把左右的白棋連成一塊。",
+      "id": "Dua batu hitam yang menyusup di antara batu putih sedang atari. Tangkap di <bdi>D2</bdi>: batu itu menyambung batu putih di kedua sisi menjadi satu kelompok.",
+      "tr": "Beyaz taşların arasına giren iki siyah taş atarideki. <bdi>D2</bdi>'den alın: o taş iki yandaki beyazları tek grupta birleştirir."
      },
      "ng": {
-      "ja": "切った石を取るのが一番のつなぎ方。黒<bdi>D4</bdi>のダメは<bdi>D5</bdi>だけです。",
-      "en": "Capturing the cutting stone is the best way to connect. Black <bdi>D4</bdi> has only <bdi>D5</bdi> left.",
-      "zh": "提掉切断的棋子是最好的连接。黑<bdi>D4</bdi>只剩<bdi>D5</bdi>一口气。",
-      "ko": "끊은 돌을 따내는 것이 가장 좋은 연결입니다. 흑 <bdi>D4</bdi>는 <bdi>D5</bdi>만 남았습니다.",
-      "es": "Capturar la piedra que corta es la mejor manera de conectar. A Negro <bdi>D4</bdi> solo le queda <bdi>D5</bdi>.",
-      "fr": "Capturer la pierre coupante est la meilleure façon de connecter. Il ne reste que <bdi>D5</bdi> à Noir <bdi>D4</bdi>.",
-      "pt": "Capturar a pedra cortante é a melhor forma de conectar. A preta <bdi>D4</bdi> só tem <bdi>D5</bdi>.",
-      "de": "Den schneidenden Stein zu schlagen ist die beste Verbindung. Schwarz <bdi>D4</bdi> hat nur noch <bdi>D5</bdi>.",
-      "hi": "काटने वाले पत्थर को पकड़ना जोड़ने का सबसे अच्छा तरीका है। काले <bdi>D4</bdi> के पास केवल <bdi>D5</bdi> बचा है।",
-      "ar": "أسر الحجر القاطع هو أفضل طريقة للوصل. لم يبقَ للأسود <bdi>D4</bdi> إلا <bdi>D5</bdi>.",
-      "ru": "Взять режущий камень — лучший способ соединиться. У чёрного <bdi>D4</bdi> осталась только <bdi>D5</bdi>.",
-      "zh-TW": "提掉切斷的棋子是最好的連接方法。黑 <bdi>D4</bdi> 只剩 <bdi>D5</bdi>。",
-      "id": "Menangkap batu pemotong adalah cara terbaik untuk menyambung. Hitam <bdi>D4</bdi> tinggal punya <bdi>D5</bdi>.",
-      "tr": "Kesen taşı almak en iyi bağlanma yoludur. Siyah <bdi>D4</bdi>'ün yalnızca <bdi>D5</bdi>'i kaldı."
+      "ja": "切った石を取るのが一番のつなぎ方。黒2子のダメは<bdi>D2</bdi>だけです。",
+      "en": "Capturing the cutting stones is the best way to connect. The two black stones have only <bdi>D2</bdi> left.",
+      "zh": "提掉切断的棋子是最好的连接方法。两颗黑子只剩<bdi>D2</bdi>一口气。",
+      "ko": "끊은 돌을 따내는 것이 가장 좋은 연결입니다. 흑 두 점의 활로는 <bdi>D2</bdi>뿐입니다.",
+      "es": "Capturar las piedras que cortan es la mejor manera de conectar. A las dos piedras negras solo les queda <bdi>D2</bdi>.",
+      "fr": "Capturer les pierres coupantes est la meilleure façon de connecter. Il ne reste aux deux pierres noires que <bdi>D2</bdi>.",
+      "pt": "Capturar as pedras que cortam é a melhor forma de conectar. Às duas pedras pretas só resta <bdi>D2</bdi>.",
+      "de": "Die schneidenden Steine zu schlagen ist die beste Verbindung. Den beiden schwarzen Steinen bleibt nur <bdi>D2</bdi>.",
+      "hi": "काटने वाले पत्थर पकड़ना जुड़ने का सबसे अच्छा तरीका है। दोनों काले पत्थरों के पास बस <bdi>D2</bdi> बचा है।",
+      "ar": "التقاط الأحجار القاطعة أفضل طريقة للاتصال. لم يبقَ للحجرين الأسودين إلا <bdi>D2</bdi>.",
+      "ru": "Снять разрезающие камни — лучший способ соединиться. У двух чёрных камней осталось только <bdi>D2</bdi>.",
+      "zh-TW": "提掉切斷的棋子是最好的連接方法。兩顆黑子只剩 <bdi>D2</bdi> 一口氣。",
+      "id": "Menangkap batu pemotong adalah cara terbaik untuk menyambung. Dua batu hitam hanya punya <bdi>D2</bdi>.",
+      "tr": "Kesen taşları almak en iyi bağlantıdır. İki siyah taşın yalnızca <bdi>D2</bdi> özgürlüğü kaldı."
      }
     },
     {

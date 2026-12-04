@@ -175,7 +175,7 @@ if (/^#[a-z]+\/[a-z0-9-]+/.test(location.hash) && !/^#museum\//.test(location.ha
    The places other than the chabudai (tables3d.js, 640 KB) come after the core: with it when one is chosen, else in idle time;
    AtlasPlaces() → Promise, 'atlas-places' tells the page (2026-11-10). */
 (function () {
-  var CORE = (/[?&]three=128\b/.test(location.search) ? ['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'] : ['vendor/three-r186.min.js?v=1', 'vendor/three-compat.js?v=15'])
+  var CORE = (/[?&]three=128\b/.test(location.search) ? ['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'] : ['vendor/three-r187.min.js?v=1', 'vendor/three-compat.js?v=15'])
       .concat(['table3d.js?v=194', 'models/cardtables.js?v=4', 'icons3d.js?v=57', 'gacha3d.js?v=8']),
     PLACES = 'tables3d.js?v=173', k = 0, p = null, pp = null, now = /^#[a-z]+\/[a-z0-9-]+/.test(location.hash);
   try { k = +(localStorage.getItem('atlas-table') || 0) || 0; var m = /[?&]tbl=(\d+)/.exec(location.search); if (m) k = +m[1]; } catch (e) {}
@@ -205,13 +205,13 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
 <script src="../shared/tapword.js?v=1"></script>
 <script src="lazy.js?v=623"></script>
 <script src="puzzle-lines.js?v=2"></script>
-<script src="puzzles.js?v=76"></script>
+<script src="puzzles.js?v=77"></script>
 <script>/* lessons / openings on the 3D table (lessons3d.js, 1.5 MB): only when a lesson list or a lesson opens, or in idle time once a
    game's board is on show (2026-12-01; it was loaded up front). Until then AtlasLessons is this light stand-in: has() from the list below
    (keep it = the DATA keys at the end of lessons3d.js — lessons3d.js warns in the console when they differ), list / next / data wait for the
    file; AtlasLessons.load() → Promise of the real AtlasLessons. A game whose own adapter has lessons (Atlas3D[id].lessons) counts too. */
 (function () {
-  var SRC = 'lessons3d.js?v=397', p = null;
+  var SRC = 'lessons3d.js?v=403', p = null;
   var IDS = ['diamond', 'foxgeese', 'konane', 'ugolki', 'fanorona', 'agon', 'latrunculi', 'dots', 'morris', 'mancala', 'tafl', 'shogi', 'chess', 'reversi', 'gomoku', 'go', 'checkers', 'xiangqi', 'janggi', 'backgammon', 'hex', 'amazons', 'connect4'];
   function load() { return p || (p = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = SRC;
     s.onload = function () { var L = window.AtlasLessons; if (L && !L.lite) res(L); else { p = null; rej(new Error('lessons3d.js')); } };

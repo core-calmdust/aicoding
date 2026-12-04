@@ -53,7 +53,7 @@ function poolCheck(opt, ST, pool, add) {   // the verified lines: the 5 problems
     P0.forEach((P, j) => { const a = m => add(id, j, m), [cs, tm] = P.pos.split(':'), me = +tm, c = cs.split('').map(Number), lg = X.rvLegal(c, me), A = X.rvSq(P.best);
       // ④ the way there: the line's own moves, then a move off it, then the position
       const via = P.via.match(/../g); let k = 0; while (k < via.length && k < s.mv.length && via[k] === s.mv[k]) k++;
-      if (k !== P.k || k >= via.length || k >= s.mv.length) a('④ P.via does not leave the line where it says');
+      if (k !== P.k || k >= via.length || k > s.mv.length) a('④ P.via does not leave the line where it says');   // (2026-12-04 担当B2: k = the line's length — the opponent leaves the named lines right after its end, op_curate.js)
       { const pr = ST.find(x => x.ln.moves.length < id.length && id.startsWith(x.ln.moves) && !ST.some(y => y.ln.moves.length > x.ln.moves.length && y.ln.moves.length < id.length && id.startsWith(y.ln.moves))); if (k < (pr ? pr.mv.length : 1)) a('④ it leaves the line before the line\'s own part'); }
       if (X.rvAfter(P.via) !== P.pos) a('④ P.via does not reach the position (legal, no pass)');
       if (k < 3) a('④ it leaves the line before its 3rd move (another family)');
