@@ -61,7 +61,7 @@ function nextStage(l, s) { if (s + 1 < STAGES.levels[l].s.length) return [l, s +
 // so the browser's back (iOS edge swipe, Android back button) comes back inside the game, never off the site; going back inside
 // the game (the ← buttons, the edge swipe below) is history.back(), and popstate shows the screen the entry names.
 const DEPTH = { home: 0, level: 1, play: 2 };
-let navPop = false, navIgnore = 0, appDepth = 0, navFix = null;
+let navPop = false, navIgnore = 0, navIgnoreT = 0, appDepth = 0, navFix = null;
 // the depths of this game's own entries, oldest first (home → a level → a stage is [0, 1, 2]; the hero's ▶ straight to a stage, [0, 2])
 const navStack = [0];
 const navState = id => id === 'level' ? { scr: 'level', l: curLevel } : id === 'play' ? (G && G.mode === 'daily' ? { scr: 'play', d: G.tier } : G && G.mode === 'var' ? { scr: 'play', v: G.vk, s: G.s } : { scr: 'play', l: G ? G.l : 0, s: G ? G.s : 0 }) : { scr: 'home' };
@@ -74,16 +74,22 @@ function navNote(id) {
   let n = 0; if (d < appDepth && !mHist) while (n < navStack.length - 1 && navStack[navStack.length - 1 - n] > d) n++;
   try {
     if (d > appDepth) { history.pushState(st, ''); navStack.push(d); }
-    else if (n) { navStack.length -= n; const add = navStack[navStack.length - 1] < d; if (add) navStack.push(d); navIgnore++; navFix = { st, add }; history.go(-n); }
+    else if (n) { navStack.length -= n; const add = navStack[navStack.length - 1] < d; if (add) navStack.push(d); navIgnore++; navIgnoreT = Date.now(); navFix = { st, add }; history.go(-n); }
     else history.replaceState(st, '');
   } catch (e) {}
   appDepth = d;
 }
-function appBack() { if (appDepth > 0 && history.state && history.state.scr && history.state.scr !== 'home') history.back(); else { renderHome(); show('home'); } }
+function appBack() { if (appDepth > 0 && history.state && history.state.scr && history.state.scr !== 'home') histBack(() => { renderHome(); show('home'); }); else { renderHome(); show('home'); } }
+// (2026-12-04 ユーザー「戻るボタンが効かない」) the ← buttons go back through the history, and the popstate shows the screen. A back that
+// never shows anything new — a history move still on its way swallowed it, or it landed on a leftover entry of the same screen (a dialog's)
+// — left the button dead: after 650 ms on the same screen, the screen above is shown directly.
+function histBack(up) { const s0 = document.body.dataset.screen; clearTimeout(histBack.t); try { history.back(); } catch (e) { up(); return; } histBack.t = setTimeout(() => { if (document.body.dataset.screen === s0) up(); }, 650); }
 addEventListener('popstate', e => {
   cancelAuto(); const wasHome = document.body.dataset.screen === 'home';
   // a dialog first: the shared ones (gacha, book, skins — shared code with its own history entry and close) are left to their own
   // handler; this game's own dialog is closed and the screen's entry put back — no screen change either way
+  // (a move of our own that never came — Safari drops a history.go() that another one overtakes — must not eat the user's next back)
+  if (navIgnore > 0 && Date.now() - navIgnoreT > 1500) { navIgnore = 0; navFix = null; }
   if (navIgnore > 0) { navIgnore--; if (navFix) { try { if (navFix.add) history.pushState(navFix.st, ''); else history.replaceState(navFix.st, ''); } catch (er) {} navFix = null; } return; }   // a go(-n) of navNote: the screen is already shown
   if (e.state && e.state.scr == null) return;   // not one of this game's entries
   if (document.querySelector('.ssk-ov, [data-hmodal]')) return;
@@ -107,7 +113,7 @@ addEventListener('popstate', e => {
 function tabNav() {
   if (document.body.dataset.screen !== 'home' || appDepth !== 0) return;
   const spare = !!(history.state && history.state.htab), away = curTab !== 'daily';
-  try { if (away && !spare) history.pushState({ scr: 'home', htab: 1 }, ''); else if (!away && spare) { navIgnore++; history.back(); } } catch (e) {}
+  try { if (away && !spare) history.pushState({ scr: 'home', htab: 1 }, ''); else if (!away && spare) { navIgnore++; navIgnoreT = Date.now(); history.back(); } } catch (e) {}
 }
 function closeOverlays() {
   if (!$('#mw').hidden) closeModal();
@@ -933,11 +939,12 @@ function closeModal(how) {
   const w = $('#mw'); w.classList.remove('on'); w.hidden = true; $('#mBody').innerHTML = '';
   if (how === 'pop' || how === true) { mHist = false; return; }   // closed by the back button (also the screen history's popstate: closeModal(true))
   clearTimeout(mBackT);
-  if (mHist) mBackT = setTimeout(() => { if ($('#mw').hidden && mHist) { mHist = false; if (history.state && history.state.mTop === mId) { mSkipPop = true; window.__mPend = (window.__mPend || 0) + 1; history.back(); } } }, 90);
+  if (mHist) mBackT = setTimeout(() => { if ($('#mw').hidden && mHist) { mHist = false; if (history.state && history.state.mTop === mId) { mSkipPop = Date.now(); window.__mPend = (window.__mPend || 0) + 1; history.back(); } } }, 90);
 }
 function dismissModal() { closeModal(); try { renderProfile(); } catch (e) {} }
 addEventListener('popstate', e => {
   cancelAuto();
+  if (mSkipPop && Date.now() - mSkipPop > 1500) mSkipPop = false;   // (our own back that never came: not the user's next one)
   if (mSkipPop) { mSkipPop = false; window.__mPend = Math.max(0, (window.__mPend || 0) - 1); e.stopImmediatePropagation(); return; }
   if (!mHist || (history.state && history.state.hfModal === mId)) return;   // not our entry that went
   mHist = false; if (!$('#mw').hidden) { e.stopImmediatePropagation(); closeModal('pop'); try { renderProfile(); } catch (er) {} }
@@ -1058,7 +1065,7 @@ function wire() {
   // every button answers the finger: a soft tick and (where the phone can) a tiny tap
   document.addEventListener('pointerdown', e => { const b = e.target.closest('button, a.ib'); if (!b || b.disabled || b.id === 'board') return; SND.tap(); if (DB.vib && navigator.vibrate) try { navigator.vibrate(4); } catch (er) {} }, { passive: true });
   $('#lvBack').onclick = () => appBack();
-  $('#pBack').onclick = () => { saveCur(); stopTimer(); if (appDepth > 0 && history.state && history.state.scr === 'play') { history.back(); return; } if (G && G.mode === 'stage') openLevel(G.l); else { renderHome(); show('home'); } G = null; };
+  $('#pBack').onclick = () => { saveCur(); stopTimer(); const up = () => { if (G && G.mode === 'stage') openLevel(G.l); else { renderHome(); show('home'); } G = null; }; if (appDepth > 0 && history.state && history.state.scr === 'play') { histBack(up); return; } up(); };
   $('#cUndo').onclick = () => { if (board) board.undo(); updCtl(); };
   $('#cReset').onclick = () => { if (board) board.reset(); updCtl(); };
   $('#cHint').onclick = doHint;
@@ -1083,7 +1090,7 @@ function wire() {
     sw = null; };
   addEventListener('touchstart', e => {
     sw = null; if (e.touches.length !== 1) return; const t0 = e.touches[0], scr = document.body.dataset.screen;
-    if (scr === 'home' || t0.clientX > 20 || !$('#mw').hidden || !$('#clearOv').hidden || document.querySelector('.ssk-ov')) return;
+    if (scr === 'home' || t0.clientX > 20 || !$('#mw').hidden || !$('#clearOv').hidden || !$('#rulesWrap').hidden || document.querySelector('.ssk-ov')) return;
     sw = { x0: t0.clientX, y0: t0.clientY, el: document.getElementById(scr), on: false, t0: performance.now(), dx: 0 };
   }, { passive: true, capture: true });
   addEventListener('touchmove', e => {
@@ -1095,7 +1102,7 @@ function wire() {
   const swUp = () => { if (!sw) return; if (!sw.on) { sw = null; return; } const v = sw.dx / Math.max(1, performance.now() - sw.t0); swEnd(sw.dx > innerWidth / 3 || (v > .6 && sw.dx > 50)); };
   addEventListener('touchend', swUp, { capture: true }); addEventListener('touchcancel', () => swEnd(false), { capture: true });
   // PC: the trackpad's two-finger swipe to the right, the same step back (the screen slides with it); on ホーム's other tabs, back to ホーム
-  const openOv = () => !$('#mw').hidden || !$('#clearOv').hidden || document.querySelector('.ssk-ov, [data-hmodal]');
+  const openOv = () => !$('#mw').hidden || !$('#clearOv').hidden || !$('#rulesWrap').hidden || document.querySelector('.ssk-ov, [data-hmodal]');
   if (window.WheelBack) WheelBack.init({
     skip: '.hfr-board',   // the board itself is fine: a stroke is a press and drag, never a two-finger swipe (and a stroke in progress blocks it)
     can: () => { const scr = document.body.dataset.screen; if (openOv() || (board && board.penActive)) return false; return scr !== 'home' || curTab !== 'daily'; },
