@@ -368,7 +368,9 @@
       51: { a: [['b6', 'd4'], ['c6', 'd4']], s: ['d4'] } } },
     // (2026-12-04) Takuya Mimura v. Jonathan Cerf, 27 October 1980: The day Japan's winning run ended
     { id: 'cerf1980', kind: 'reversi', res: 'w', moves: 'f5 f6 e6 f4 e3 c5 c4 d3 f3 e2 d2 e7 g4 g5 f7 g3 h6 b4 b5 f2 c3 d6 c6 h5 d7 a6 a3 a4 b3 c7 h4 h3 c2 d8 h2 g6 e8 c8 d1 f1 e1 c1 h7 f8 b2 a1 b1 a2 a5 g2 g7 b6 h1 g1 b7 b8 a7 a8 - h8 g8',
-      mk: { 37: { s: ['e8', 'e1'] }, 39: { s: ['d1', 'h7'] }, 45: { s: ['b2'] }, 46: { s: ['a1'] }, 55: { s: ['b7', 'a7'] }, 58: { s: ['a8'] } } }
+      mk: { 37: { s: ['e8', 'e1'] }, 39: { s: ['d1', 'h7'] }, 45: { s: ['b2'] }, 46: { s: ['a1'] }, 55: { s: ['b7', 'a7'] }, 58: { s: ['a8'] } } },
+    // (2026-12-04) Hu Ronghua v. Zhao Ruquan, 12 February 1977: Hu Ronghua beats Hong Kong's Zhao Ruquan with Same-Direction Cannons
+    { id: 'hk1977', kind: 'xiangqi', res: 'r', moves: 'h2e2 h7e7 h0g2 h9g7 i0h0 i9i8 b0c2 c6c5 h0h4 i8d8 c3c4 d8d3 c0a2 d3c3 a0c0 b7c7 c2e1 c3c0 e1c0 c9a7 c0d2 b9d8 c4c5 a7c5 h4d4 d8b7 b2b6 g6g5 d4d5 a9c9 d2b3 g9i7 b6c6 c9b9 d5d7 c7c8 e2b2 g7f5 d7b7 b9b7 b2b7 e7g7 g0e2 g7g3 b7b9 e9e8 e3e4 e8f8 b9b5 f5g7 f0e1 g3a3 b5b8 c8c7 c6d6 f8e8 b3c5 a6a5 d6d3 a3c3 e4e5 e6e5 b8b5 g5g4 b5e5 e8d8 c5e4', mk: { 2: { s: ['e7'] }, 9: { s: ['h4'] }, 14: { a: [['c3', 'c2']] }, 17: { a: [['c0', 'c3']] }, 33: { a: [['c6', 'c9']] }, 35: { a: [['d7', 'c7'], ['d7', 'e7']] }, 37: { a: [['b2', 'b7']] }, 41: { s: ['b7'] }, 45: { a: [['b9', 'e9']] }, 57: { s: ['c5'] }, 67: { s: ['e4'] } } }
   ];
 
   /* ---------- the kinds ---------- */
