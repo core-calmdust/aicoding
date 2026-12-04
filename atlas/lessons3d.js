@@ -1008,8 +1008,8 @@
       if (this.p) return this.p;
       const voice = fetch('../shogi/voice-fox-ja.js?v=9').then(r => r.ok ? r.text() : '').then(t => { const w = {}; try { new Function('window', t)(w); } catch (e) {} this.V = ((w.I18N || {})['ja@fox']) || {}; }).catch(() => { this.V = {}; });   // (ショウギツネ's own lines, 3D, ja)
       const rep = getJ('../shogi/lesson-replies.json?v=8').then(j => { SH_REP = j || {}; }).catch(() => {});   // (the opponent's answer to each move of the lesson problems: shogi/tools/lesson-replies.js)
-      return (this.p = Promise.all([voice, rep, getJ('../shogi/lessons.json?v=30261128k1'), getJ('../shogi/openings.json?v=20261204b3'),
-        ...['beg', 'mid', 'adv', 'sp', 'new', 'castle'].map(c => getJ(`../shogi/openings-${c}.json?v=20261204b3`).catch(() => ({ sets: [] })))])
+      return (this.p = Promise.all([voice, rep, getJ('../shogi/lessons.json?v=30261128k1'), getJ('../shogi/openings.json?v=20261204b4'),
+        ...['beg', 'mid', 'adv', 'sp', 'new', 'castle'].map(c => getJ(`../shogi/openings-${c}.json?v=20261204b4`).catch(() => ({ sets: [] })))])
         .then(([_, _r, ls, op, ...more]) => {
           const sets = op.sets.slice(); more.forEach((m, i) => (m.sets || []).forEach(s => { s.cat = s.cat || ['beg', 'mid', 'adv', 'sp', 'new', 'castle'][i]; if (!sets.some(x => x.id === s.id)) sets.push(s); }));
           sets.forEach(s => { if (!s.cat) s.cat = s.handi ? 'handi' : 'mid'; });
@@ -1494,12 +1494,21 @@
         : G.line ? ['{x}も線の上に2つの駒をとらえるけど、相手は受けられて、駒得にならない。', '{x}の線は、相手にかわされて得にならないピョン。']
         : ['{x}では線の上に2つの駒が並ばないから、しばる力が出ない。', '{x}だと、相手の駒は一直線にならない。しばる力が出ないんだ。', '{x}で動いた駒の線には、相手の駒が2つ並ばない。', '{x}は、並んだ駒の線からはずれているピョン。', '{x}では、相手の駒をしばる線ができない。', '{x}だと、ピンも串刺しもかからないから、相手は楽になる。'];
     } else if (sid === 'mate2') {
+      // (2026-12-04 第3期 担当A4) ok = the one first move of the mate in 2 (tools/lesson-verify-chbasic.js); the other side by the side to move;
+      // a wrong check: the king walks out (G.run) or the check is met another way; a piece said to be taken is taken by that piece
+      const OP = String(pos).split(' ')[1] !== 'b' ? '黒' : '白';
       hints = FA.hang && !FA.check ? [`${pA}をわざと捨てる手もある。取ったら、どうなるかな？`, `${pA}をただであげちゃう手、ありかも？ 取ったあとのキングを見て。`] : FA.check ? [`まずはチェックから。${pA}で、キングの逃げ道をしぼってみて！`, `${pA}でチェックしたら、相手の応手はいくつ残る？ 数えてみよう！`] : ['静かな手で、逃げ道を先にふさぐのもありピョン。', 'すぐ王手しなくてもいい。キングの逃げ道を先に消せないかな？'];
-      const how = FA.check ? ['チェックで相手の手をしぼったのが決め手ピョン。', '王手で黒の選べる手を減らしたのがうまい！'] : FA.hang ? ['駒を捨てて、キングをおびき出した！', 'わざと駒を取らせる、大胆な一手！'] : ['逃げ道を先にふさいだのがうまい！', '静かな手で、逃げ場を先に消したのがえらい！'];
-      goods = [`{x}から入れば、相手がどう応じても次で詰み！ ${how[0]}`, `{x}が詰みへの入口！ 黒の受けは、もうどれも間に合わないピョン。`, `${how[1]} {x}のあと、黒に助かる手はない。`, `{x}で黒を追いこんだ！ ${how[0]}`, `いい入り方！ {x}で、2手目の詰みが見えた。`];
-      rights = ['{m}から入れば、2手で詰むんだ。', '{m}を指せば、黒の受けはどれも次で詰みだった。', '正しい入り方は{m}、そこから2手目で詰む。', 'ここは{m}、そのあと黒に逃げる手はなかった。', '{m}なら、黒はどう受けても2手目で詰んでいた。', '{m}で黒の受けをしぼれば、次の一手で詰み。'];
-      altGood = u => val(u) != null && val(u) < best ? '{x}でも詰みまで行ける！ でも{m}なら、もっと早く決まったピョン。' : '{x}からでも2手で詰む！ 入り方はひとつじゃないんだ。';
-      xpart = G => !G ? [] : G.check ? ['{x}はチェックだけど、キングに逃げられて詰まない。', '{x}の王手は、キングに逃げ道を与えちゃう。'] : G.hang ? [`{x}は${N[G.pc]}を取られるだけになっちゃう。`, `{x}だと${N[G.pc]}をただであげて終わり。`] : ['{x}だと相手に一手の余裕ができて、詰みをのがしちゃう。', '{x}は、黒に守りを固める時間をあげちゃう。', '{x}のあと、黒のキングに逃げ道ができちゃう。', '{x}では、2手目に詰ませる形が作れないピョン。', '{x}は、詰みまでの道すじからはずれちゃう。'];
+      const how = FA.check ? ['チェックで相手の手をしぼったのが決め手ピョン。', `王手で${OP}の選べる手を減らしたのがうまい！`, 'チェックをかけながら、キングの行き先をせばめたピョン。'] : FA.hang ? ['駒を捨てて、キングをおびき出した！', 'わざと駒を取らせる、大胆な一手！', '駒を1つあげても、詰みのほうがずっと大きい！'] : ['逃げ道を先にふさいだのがうまい！', '静かな手で、逃げ場を先に消したのがえらい！', '王手をかけない一手で、キングを閉じこめたピョン。'];
+      goods = [`{x}から入れば、${OP}がどう受けても次で詰み！ ${how[0]}`, `{x}が詰みへの入口！ ${OP}の受けは、もうどれも間に合わないピョン。`, `${how[1]} {x}のあと、${OP}に助かる手はない。`, `{x}で${OP}を追いこんだ！ ${how[2]}`, `いい入り方！ {x}で、2手目の詰みが見えた。`];
+      rights = ['{m}から入れば、2手で詰むんだ。', `{m}を指せば、${OP}の受けはどれも次で詰みだった。`, '正しい入り方は{m}、そこから2手目で詰む。', `ここは{m}、そのあと${OP}に助かる手はなかった。`, `{m}なら、${OP}はどう受けても2手目で詰んでいた。`, `{m}で${OP}の受けをしぼれば、次の一手で詰み。`];
+      altGood = () => '{x}からでも2手で詰む！ 入り方はひとつじゃないんだ。';
+      // (追35) P.esc[u] = a reply after which there is no mate in 1 (stored, tools/lesson-verify-chbasic.js checks it): the words name it
+      const escTx = u => { const r = P.esc && P.esc[u]; if (!r) return ''; const nb = chMove(chBoard(pos), u), f = chSq(r), t = chSq(r.slice(2, 4)), pc = (nb[f] || '').toLowerCase(), cp = (nb[t] || '').toLowerCase(), sq = r.slice(2, 4);
+        return pc === 'k' && !cp ? `${OP}のキングが${sq}へ逃げて、` : cp ? `${OP}が${N[pc]}で${sq}の${N[cp]}を取って、` : `${OP}が${N[pc]}を${sq}へ動かして、`; };
+      xpart = (G, u) => { if (!G) return []; const R = escTx(u);
+        if (G.check) return R ? [`{x}の王手だと、${R}詰みをのがれちゃう。`, `{x}でチェックしても、${R}詰みから逃げられちゃう。`] : G.run ? ['{x}はチェックだけど、キングに逃げられて詰まない。', '{x}の王手は、キングに逃げ道が残っちゃう。'] : ['{x}はチェックだけど、相手に受けられて詰みまでとどかない。'];
+        if (G.hang) return [`{x}だと、${N[G.pc]}を${G.hang}に取られちゃう。`, `{x}の${N[G.pc]}は、${G.hang}に取られて損するだけ。`];
+        return R ? [`{x}だと、${R}詰みをのがれちゃう。`, `{x}では、${R}2手目の詰みがなくなる。`] : ['{x}では、2手目に詰ませる形が作れないピョン。', '{x}は、詰みまでの道すじからはずれちゃう。']; };
     } else if (sid === 'promote') {
       const z = chSq(ans.slice(2, 4)), white = String(pos).split(' ')[1] !== 'b', left = FA.pc === 'p' ? (white ? 7 - (z >> 3) : z >> 3) : 0;
       const rests = !left ? ['これでクイーン誕生！', 'ついにクイーンに成れた！'] : [`成るまであと${left}マス！`, `奥の段まで、残り${left}マス！`, `クイーンまであと${left}歩！`];
@@ -2184,7 +2193,7 @@
     load() {
       if (this.p) return this.p;
       const txt = u => fetch(u).then(r => r.text());
-      return (this.p = Promise.all([getJ('../chess/lessons.json?v=30261204p1'), getJ('../chess/openings.json?v=20261126o2'), txt('../chess/i18n.js?v=20261107pro2-i14-p61'), txt('../chess/i18n_basics.js?v=20261204m1'), txt('../chess/voice-knight-ja.js?v=5').catch(() => '')])
+      return (this.p = Promise.all([getJ('../chess/lessons.json?v=30261204m2'), getJ('../chess/openings.json?v=20261126o2'), txt('../chess/i18n.js?v=20261107pro2-i14-p61'), txt('../chess/i18n_basics.js?v=20261204m2'), txt('../chess/voice-knight-ja.js?v=5').catch(() => '')])
         .then(([ls, op, a, b, vk]) => {
           const w = {}; try { new Function('window', a)(w); new Function('window', b)(w); } catch (e) { console.warn('[lessons3d] chess texts', e); }   // (a sandbox: the page's own I18N stays untouched)
           try { const v = {}; new Function('window', vk)(v); this.V = ((v.I18N || {})['ja@knight']) || {}; } catch (e) { this.V = {}; }   // (ナイトン's own lines, 3D, ja)
@@ -3590,7 +3599,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-go-lessons', OKEY: 'aicoding-go-open', data: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../go/lessons.json?v=30261204a1f'), getJ('../go/openings.json?v=34'), goRules(), fetch('../go/voice-pen-ja.js?v=12').then(r => r.ok ? r.text() : '').catch(() => '')]).then(([ls, op, , vp]) => { this.data = { ls, op };
+      return (this.p = Promise.all([getJ('../go/lessons.json?v=30261204a1g'), getJ('../go/openings.json?v=34'), goRules(), fetch('../go/voice-pen-ja.js?v=13').then(r => r.ok ? r.text() : '').catch(() => '')]).then(([ls, op, , vp]) => { this.data = { ls, op };
         try { const v = {}; new Function('window', vp)(v); this.V = ((v.I18N || {})['ja@pen']) || {}; } catch (e) { this.V = {}; }   // (ゴイシペン's own lines, 3D, ja)
         return this; }).catch(e => { this.p = null; throw e; }));
     },
@@ -7278,7 +7287,8 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       if (W.win && !G2.win) return pk(['{x}だと、まだ勝ちにならないの。', '{x}では勝負が決まらないんだ。', '{x}のあとも、相手はまだ戦えちゃう。', '{x}だと決めきれないの。相手にもう1手わたしちゃう。', '勝てる場面なのに、{x}では勝ちを逃しちゃう。']);
       if (c > 0 && W.oppNow === 0) return pk([`{x}だと相手のミルの点が${c > 1 ? c + 'つも' : ''}空いたまま。次の手でミルにされて、駒を取られちゃう。`, `{x}のあと、相手は${c > 1 ? c + 'か所の' : '空いた'}ミルの点に入れるの。そうしたら駒を1つ取られちゃうね。`, '{x}では相手の2つ並びがそのまま。次にそろえられて、駒を取られるんだ。', `{x}を指すと、相手にミルを作られる点が${c > 1 ? c + 'つ' : ''}残っちゃう。取られるのはきみの駒！`, '相手の2つ並びを放っておいたのが{x}の弱いところ。そろえられたら1つ取られちゃう。']);
       if (W.mill && !G2.mill) return pk(['{x}だとミルにならないから、相手の駒を取れないね。', '{x}では3つそろわないの。駒を取るチャンスを逃しちゃう。', '{x}だと線がそろわず、相手の駒は減らないんだ。', '{x}だと、相手の駒の数はそのまま。ミルを作れる場面だったの。', 'せっかくミルを作れるのに、{x}だとそろわないの。']);
-      if (W.mill && G2.mill && W.rmThreat && !G2.rmThreat) return pk(['{x}で取った駒は、相手の2つ並びとは関係ないの。相手のねらいが残っちゃう。', '{x}の取り方だと、相手の2つ並びが残って、次にミルを作られちゃう。', '{x}で取ったのは、ねらいのない駒。相手のミルの点はまだ生きているの。', '{x}だと、相手が作りかけのミルをそのまま進められちゃう。', '取る駒がずれちゃった。{x}では、相手の2つ並びが消えないんだ。']);
+      if (W.mill && G2.mill && W.rmThreat && !G2.rmThreat && c > 0) return pk([   // (2026-12-04 担当A2: only when the opponent keeps a mill point after it, 「ねらいが残る」)
+        '{x}で取った駒は、相手の2つ並びとは関係ないの。相手のねらいが残っちゃう。', '{x}の取り方だと、相手の2つ並びが残って、次にミルを作られちゃう。', '{x}で取ったのは、ねらいのない駒。相手のミルの点はまだ生きているの。', '{x}だと、相手が作りかけのミルをそのまま進められちゃう。', '取る駒がずれちゃった。{x}では、相手の2つ並びが消えないんだ。']);
       if (W.mill && G2.mill && W.rmBlock && !G2.rmBlock) return pk(['{x}で取った駒より、きみの線をふさいでいる駒を取ったほうが得だったね。', '{x}だと、きみの線をふさぐ相手の駒が残っちゃう。', '{x}の取り方では、きみの2つ並びがふさがれたままなの。', 'きみのねらいの線にじゃまな駒がいたのに、{x}ではそれが残るんだ。', '{x}だと、きみの次のミルの道がひらけないの。']);
       if (c > W.oppNow) return pk(['{x}のあと、相手にミルの点が残っちゃう。', '{x}だと、相手がそろえられる点ができちゃうの。', '{x}を指すと、相手のミルのねらいが生まれるんだ。', '{x}のすきに、相手は次のミルをねらえちゃう。', '{x}だと、相手の2つ並びの3つ目があいてしまうの。']);
       if (W.myNext >= 2 && nm < 2) return pk([`{x}だと、きみのミルの点は${nm ? '1つだけ' : 'できない'}。相手にふさがれて終わりなんだ。`, '{x}では両取りにならないの。相手は1手でしのげちゃう。', '{x}のあと、相手がふさぐ点は1つで足りちゃう。ねらいが2つあれば止められなかったのに。', '{x}だと、ねらいが2本立たないの。相手にかんたんに守られちゃう。', `ミルの点を2つ作れる場面なのに、{x}だと${nm ? '1つしか' : '1つも'}できないの。`]);
@@ -7374,7 +7384,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-morris-lessons', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([Promise.all(MMV.map(v => getJ(`../morris/lessons${v === 'nine' ? '' : '-' + v}.json?v=20261204-a2f`))), Promise.all(['../morris/i18n.js?v=20261204-a2', '../morris/i18n_more.js?v=20261128-mr'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mrEng().catch(() => null)])
+      return (this.p = Promise.all([Promise.all(MMV.map(v => getJ(`../morris/lessons${v === 'nine' ? '' : '-' + v}.json?v=20261204-a2g`))), Promise.all(['../morris/i18n.js?v=20261204-a2', '../morris/i18n_more.js?v=20261128-mr'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mrEng().catch(() => null)])
         .then(([L, T]) => { const w = {}; try { new Function('window', T)(w); } catch (e) { console.warn('[lessons3d] morris texts', e); } this.I = w.I18N || {};
           const steps = []; L.forEach((d, k) => d.steps.forEach(s => { if (s.problems && s.problems.length) steps.push(Object.assign({ v: MMV[k] }, s)); })); this.data = { steps }; return this; })
         .catch(e => { this.p = null; throw e; }));
