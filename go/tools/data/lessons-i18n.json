@@ -5266,5 +5266,61 @@
   "zh-TW": "如果白下 <bdi>E4</bdi>，兩顆白子就連起來了。因為 <bdi>D3</bdi> 有黑子，斷點只有 <bdi>E4</bdi>。",
   "id": "Jika Putih main <bdi>E4</bdi>, kedua batu putih tersambung. Karena ada batu hitam di <bdi>D3</bdi>, titik potongnya hanya <bdi>E4</bdi>.",
   "tr": "Beyaz <bdi>E4</bdi> oynarsa iki beyaz taş bağlanır. <bdi>D3</bdi> üzerinde siyah taş olduğundan tek kesme noktası <bdi>E4</bdi>."
+ },
+ "<bdi>D2</bdi> connects the two black stones side by side into one group.": {
+  "zh": "<bdi>D2</bdi>让两颗黑子横向连在一起，成为一块棋。",
+  "ko": "<bdi>D2</bdi>로 흑 두 점이 옆으로 이어져 한 덩어리가 됩니다.",
+  "es": "<bdi>D2</bdi> une las dos piedras negras de lado y forman un solo grupo.",
+  "fr": "<bdi>D2</bdi> relie côte à côte les deux pierres noires en un seul groupe.",
+  "pt": "<bdi>D2</bdi> liga lado a lado as duas pedras pretas num só grupo.",
+  "de": "<bdi>D2</bdi> verbindet die beiden schwarzen Steine nebeneinander zu einer Gruppe.",
+  "hi": "<bdi>D2</bdi> से दोनों काले पत्थर अगल-बगल जुड़कर एक समूह बन जाते हैं।",
+  "ar": "<bdi>D2</bdi> يصل الحجرين الأسودين جنبًا إلى جنب فيصيران مجموعة واحدة.",
+  "ru": "<bdi>D2</bdi> соединяет два чёрных камня бок о бок в одну группу.",
+  "zh-TW": "<bdi>D2</bdi> 讓兩顆黑子橫向連在一起，成為一塊棋。",
+  "id": "<bdi>D2</bdi> menyambung dua batu hitam berdampingan menjadi satu kelompok.",
+  "tr": "<bdi>D2</bdi> iki siyah taşı yan yana bağlayıp tek bir grup yapar."
+ },
+ "If White cuts at <bdi>D2</bdi>, Black is split in two, and black <bdi>C2</bdi> is a weak stone with two liberties.": {
+  "zh": "如果白在<bdi>D2</bdi>切断，黑棋就被分成两块，黑<bdi>C2</bdi>是只有两口气的弱子。",
+  "ko": "백이 <bdi>D2</bdi>에 끊으면 흑은 둘로 나뉘고, 흑 <bdi>C2</bdi>는 활로가 2개뿐인 약한 돌이 됩니다.",
+  "es": "Si Blanco corta en <bdi>D2</bdi>, Negro queda dividido en dos y la piedra negra <bdi>C2</bdi> es débil, con dos libertades.",
+  "fr": "Si Blanc coupe en <bdi>D2</bdi>, Noir est coupé en deux et la pierre noire <bdi>C2</bdi> est faible, avec deux libertés.",
+  "pt": "Se o Branco cortar em <bdi>D2</bdi>, o Preto fica dividido em dois e a pedra preta <bdi>C2</bdi> é fraca, com duas liberdades.",
+  "de": "Schneidet Weiß bei <bdi>D2</bdi>, ist Schwarz zweigeteilt, und der schwarze Stein <bdi>C2</bdi> ist schwach mit zwei Freiheiten.",
+  "hi": "अगर सफ़ेद <bdi>D2</bdi> पर काटे, तो काला दो हिस्सों में बँट जाता है, और काला <bdi>C2</bdi> दो लिबर्टी वाला कमज़ोर पत्थर है।",
+  "ar": "إذا قطع الأبيض عند <bdi>D2</bdi> انقسم الأسود إلى قسمين، وصار الحجر الأسود <bdi>C2</bdi> ضعيفًا له حريتان فقط.",
+  "ru": "Если белые разрежут в <bdi>D2</bdi>, чёрные разделены надвое, а чёрный камень <bdi>C2</bdi> слабый — у него два дамэ.",
+  "zh-TW": "如果白在 <bdi>D2</bdi> 切斷，黑棋就被分成兩塊，黑 <bdi>C2</bdi> 是只有兩口氣的弱子。",
+  "id": "Jika Putih memotong di <bdi>D2</bdi>, Hitam terbelah dua, dan batu hitam <bdi>C2</bdi> lemah dengan dua kebebasan.",
+  "tr": "Beyaz <bdi>D2</bdi>'den keserse Siyah ikiye bölünür ve siyah <bdi>C2</bdi> iki özgürlüklü zayıf bir taş olur."
+ },
+ "The two black stones pushed in between the white stones are in atari. Capture them at <bdi>D2</bdi>: that stone joins the white stones on both sides into one group.": {
+  "zh": "挤进白子之间的两颗黑子已被叫吃。在<bdi>D2</bdi>提掉它们，这颗子就把左右的白棋连成一块。",
+  "ko": "백돌 사이로 비집고 들어온 흑 두 점은 단수입니다. <bdi>D2</bdi>로 따내면 그 돌이 좌우의 백을 한 덩어리로 이어 줍니다.",
+  "es": "Las dos piedras negras metidas entre las blancas están en atari. Captúralas en <bdi>D2</bdi>: esa piedra une las blancas de ambos lados en un solo grupo.",
+  "fr": "Les deux pierres noires glissées entre les blanches sont en atari. Capturez-les en <bdi>D2</bdi> : cette pierre relie les blanches des deux côtés en un seul groupe.",
+  "pt": "As duas pedras pretas metidas entre as brancas estão em atari. Capture-as em <bdi>D2</bdi>: essa pedra junta as brancas dos dois lados num só grupo.",
+  "de": "Die beiden schwarzen Steine zwischen den weißen stehen im Atari. Schlage sie mit <bdi>D2</bdi>: Dieser Stein verbindet die weißen Steine beider Seiten zu einer Gruppe.",
+  "hi": "सफ़ेद पत्थरों के बीच घुसे दो काले पत्थर अटारी में हैं। <bdi>D2</bdi> पर उन्हें पकड़िए: वह पत्थर दोनों ओर के सफ़ेद पत्थरों को एक समूह में जोड़ देता है।",
+  "ar": "الحجران الأسودان اللذان دخلا بين الأحجار البيضاء في أتاري. التقطهما عند <bdi>D2</bdi>: هذا الحجر يصل الأحجار البيضاء على الجانبين في مجموعة واحدة.",
+  "ru": "Два чёрных камня, вклинившиеся между белыми, в атари. Снимите их ходом <bdi>D2</bdi>: этот камень соединяет белые камни с обеих сторон в одну группу.",
+  "zh-TW": "擠進白子之間的兩顆黑子已被叫吃。在 <bdi>D2</bdi> 提掉它們，這顆子就把左右的白棋連成一塊。",
+  "id": "Dua batu hitam yang menyusup di antara batu putih sedang atari. Tangkap di <bdi>D2</bdi>: batu itu menyambung batu putih di kedua sisi menjadi satu kelompok.",
+  "tr": "Beyaz taşların arasına giren iki siyah taş atarideki. <bdi>D2</bdi>'den alın: o taş iki yandaki beyazları tek grupta birleştirir."
+ },
+ "Capturing the cutting stones is the best way to connect. The two black stones have only <bdi>D2</bdi> left.": {
+  "zh": "提掉切断的棋子是最好的连接方法。两颗黑子只剩<bdi>D2</bdi>一口气。",
+  "ko": "끊은 돌을 따내는 것이 가장 좋은 연결입니다. 흑 두 점의 활로는 <bdi>D2</bdi>뿐입니다.",
+  "es": "Capturar las piedras que cortan es la mejor manera de conectar. A las dos piedras negras solo les queda <bdi>D2</bdi>.",
+  "fr": "Capturer les pierres coupantes est la meilleure façon de connecter. Il ne reste aux deux pierres noires que <bdi>D2</bdi>.",
+  "pt": "Capturar as pedras que cortam é a melhor forma de conectar. Às duas pedras pretas só resta <bdi>D2</bdi>.",
+  "de": "Die schneidenden Steine zu schlagen ist die beste Verbindung. Den beiden schwarzen Steinen bleibt nur <bdi>D2</bdi>.",
+  "hi": "काटने वाले पत्थर पकड़ना जुड़ने का सबसे अच्छा तरीका है। दोनों काले पत्थरों के पास बस <bdi>D2</bdi> बचा है।",
+  "ar": "التقاط الأحجار القاطعة أفضل طريقة للاتصال. لم يبقَ للحجرين الأسودين إلا <bdi>D2</bdi>.",
+  "ru": "Снять разрезающие камни — лучший способ соединиться. У двух чёрных камней осталось только <bdi>D2</bdi>.",
+  "zh-TW": "提掉切斷的棋子是最好的連接方法。兩顆黑子只剩 <bdi>D2</bdi> 一口氣。",
+  "id": "Menangkap batu pemotong adalah cara terbaik untuk menyambung. Dua batu hitam hanya punya <bdi>D2</bdi>.",
+  "tr": "Kesen taşları almak en iyi bağlantıdır. İki siyah taşın yalnızca <bdi>D2</bdi> özgürlüğü kaldı."
  }
 }

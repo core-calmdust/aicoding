@@ -567,6 +567,7 @@
 - three.js を r186 に切り替え（2026-11-13、全ゲーム・ポータル・麻雀・ウルの2Dサイコロ）：`atlas/vendor/three-r186.min.js` ＋ 互換層 `three-compat.js`。`?three=128` を付けると従来の r128。
   - 互換層は r128 のまま書かれたコードを動かすためのもの：色管理オフ、encoding ↔ colorSpace、光の強さ ×π、copyFramebufferToTexture の引数順、PCFSoft→PCF、opaque_fragment の展開、`THREE.__uvDefs`（onBeforeCompile で vUv を使うときに先頭へ付ける）。
   - 新しく onBeforeCompile を書くときは r186 の書き方（vMapUv 等・geometryNormal）で。
+- three.js を r187 に更新（2026-12-04）：読むファイルは `atlas/vendor/three-r187.min.js`（three@0.187.0 を esbuild で IIFE にしたもの。r186 と同じ作り方）＋ 互換層 `three-compat.js`（変更なし）。新しいページも `../atlas/vendor/three-r187.min.js?v=1` を読む（`three-r186.min.js` は作業中の別ブランチのために当面残すが、使わない）。r186→r187 の非互換（PMREM がキューブのレンダーターゲットに・`CubeUVReflectionMapping` 廃止・レンダーターゲットへの setViewport／setScissor がピクセル比を掛けない・`iridescenceThicknessRange` 非推奨）はこのサイトのコードに当たる箇所なし。互換層が置き換えるシェーダーの文字列・onBeforeCompile の置き換え元 45 個もすべて r187 にある。全3D画面（大百科の3D盤38種・ホーム・ガチャ・博物館・ゲームのページ）を r186 と撮り比べて、違いは動きのある部分（紙吹雪・波・浮遊）の時間ずれだけ。固定の場面（PMREM の映り込み・鏡面〜粗い金属・クリアコート・虹色・PCF の影・点光源）では最大 7/255 の差で、見た目は同じ。
 - 局面編集の駒メニュー：ボタンを大きめに、メニューは常に駒の上に（盤の最上段だけ下）。
 - スマホの不具合修正（2026-11-13）：新しい対局の箱の高さ固定・前面化・クレジット位置は PC（.ngt-pc）だけに（スマホで箱が巨大になりボタンに重なっていた）。上部ツール行のボタンは角丸の四角（円にならない）。3D卓でのプラリネのアイコンはスマホも右下。ポータルでゲーム中は全体を文字選択不可（Chrome のダブルタップで拡大鏡が出ないように）。
 - 3D卓の将棋（スマホ縦）：持ち駒の列は盤のモデルの実際の奥行き（縁を含む）の外に置く（盤の下に隠れて見えなかった）。
