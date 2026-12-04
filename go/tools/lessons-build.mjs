@@ -6,6 +6,7 @@
 //   node lessons-build.mjs --show     also print every problem board
 import fs from 'fs';
 import path from 'path';
+const CAP3 = new Set(['direction']);   // add ladder / geta / snapback when their problems are verified
 import { specFromRows, specFromLists, solveFirst, legalSetup, show, pt, co, R, pv } from './lessons-lib.mjs';
 const DIR = path.dirname(new URL(import.meta.url).pathname);
 const args = process.argv.slice(2);
@@ -59,6 +60,9 @@ for (const st of steps) {
     }
     const pr = { k: k + 1, turn: spec.turn === 1 ? 'B' : 'W', ok: P.ok, good: P.good, half: P.half, checks: [] };
     for (const c of P.chk || []) {
+      // (2026-12-04 担当A1, 見張り 09:50) the capture reader gives up when the target has more than maxLibs liberties (default 2), so a stone
+      // that runs to 3 liberties counted as escaped although it could still be caught (取る方向 1問目). Steps verified in 第3期 read with >= 3.
+      if (CAP3.has(st.id) && c.goal === 'capture' && !c.now && !c.region && (c.maxLibs || 2) < 3) errors.push(`${tag}: capture check reads with maxLibs ${c.maxLibs || 2} (needs 3 or more)`);
       const r = solveFirst(spec, c.goal, c.tgt, c);
       if (c.region && c.goal !== 'connect' && c.goal !== 'cut') {   // the answer must work without relying on ko
         const rs = solveFirst(spec, c.goal, c.tgt, Object.assign({}, c, { strict: true }));
