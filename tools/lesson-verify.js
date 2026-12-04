@@ -3105,6 +3105,8 @@ function shogiOpen(opt) {
       const B = CU.brd(P.sfen);
       for (const [w, k, b] of pool) { if (w === id && k === j) continue; const d = CU.dist(B, b); if (d <= 4) a(`⑤ ${d} squares from ${w} ${k + 1}`); }
       ans.set(A, (ans.get(A) || 0) + 1); if (ans.get(A) === 3) a(`⑤ the answer ${A} a third time`);
+      // 追1 (2026-12-04 第3期・担当B1): not the study line shown before the practice — a position 4 squares or less from one of its plies with that ply's move as the answer
+      if (s.study) { const q = new E.Position(); q.setSfen(s.study.start); for (const [u] of s.study.steps) { const dd = CU.dist(B, CU.brd(q.sfen())); if (dd <= 4 && u === A) { a(`追1 ${dd} squares from the study line, whose next move is the answer ${A}`); break; } q.doMove(q.fromUsi(u)); q.sp = 0; } }
       // ⑥
       const d = CU.dist(B, S0) + 20 * n2 / n1; if (d < prevD) a(`⑥ easier than the problem before (d ${d.toFixed(1)} after ${prevD.toFixed(1)})`); prevD = Math.max(prevD, d);
       // ⑦⑧ the words at every place in the lesson

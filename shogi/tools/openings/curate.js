@@ -43,6 +43,8 @@ for (const id of ids) {
   const others = []; sets.forEach(s => { if (s.id === id) return; (s.problems || []).concat(s.lineProbs || []).forEach((p, j) => others.push([`${s.id} ${j}`, brd(p.sfen)])); });
   L.grades.forEach(g => { g.problems.forEach((p, j) => others.push([`${g.id} q${j + 1}`, brd(p.sfen)])); (g.ramp || []).forEach((r, j) => r.sfen && others.push([`${g.id} ramp${j}`, brd(r.sfen)])); });
   const kept = [], why = {};
+  // 追1 (2026-12-04 第3期・担当B1): the study line's plies with their moves (a problem 4 squares or less from one, with the same answer, is the line again)
+  const KIF = require('./kif.js'), lineAt = []; { const q = new E.Position(); q.setSfen(e.start || START); for (const u of KIF.conv(e.line, e.start).usi) { lineAt.push([brd(q.sfen()), u]); q.doMove(q.fromUsi(u)); q.sp = 0; } }
   const pool = (raw[id] || []).map(P => { const C = P.cand || [], n1 = C[0][1], n2 = (C[1] || [0, 0])[1];
     const p = new E.Position(); p.setSfen(P.sfen); const a = match(p, C0), b = C1 && match(p, C1), strat = a && !b ? side : b && !a ? 1 - side : -1;
     // (the engine reads only the problems that pass the cheap checks first — the same result, faster)
@@ -55,6 +57,7 @@ for (const id of ids) {
     if (q.n1 < 12 || q.n2 > 0.6 * q.n1) { no('② not clearly the most played'); continue; }
     if (q.P.cand.length < 2) { no('③ one candidate'); continue; }
     if (q.strat !== q.mover) { no('④ not the strategy side to move'); continue; }
+    if (lineAt.some(([b, u]) => u === q.P.accept[0] && dist(q.B, b) <= 4)) { no('追1 the study line again'); continue; }
     if (others.some(([, b]) => dist(q.B, b) <= 4) || kept.some(k => dist(k.B, q.B) <= 4)) { no('⑤ a near twin'); continue; }
     if (kept.filter(k => k.P.accept[0] === q.P.accept[0]).length >= 2) { no('⑤ the same answer a third time'); continue; }
     if (q.loss() > 150) { no('① the engine: 150+ below its best'); continue; }
