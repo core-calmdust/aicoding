@@ -3048,7 +3048,9 @@ function shogi(opt) {
 // side and the name in the question, the percentages from the stored counts, and each claim about the board checked on the board
 // (swing names, the bishop's line opened / shut, captures, recaptures, king moves, edge pawns, a piece left to be taken: the opponent
 // wins material at once by SEE and the engine puts the move 100+ below the answer); ⑨ the 2D and the 3D score a freq problem alike.
-const SHO_DONE = new Set(['nakabisha', 'mukai', 'migishiken', 'sanken', 'koshikake', 'gokigen', 'chousoku', 'yoko85', 'direct', 'genshi', 'hayakuri', 'ishida', 'aifuri', 'ittezon', 'sodebisha', 'gangi', 'kaku48', 'aignew', 'kakubou']);
+const SHO_DONE = new Set(['nakabisha', 'mukai', 'migishiken', 'sanken', 'koshikake', 'gokigen', 'chousoku', 'yoko85', 'direct', 'genshi', 'hayakuri', 'ishida', 'aifuri', 'ittezon', 'sodebisha', 'gangi', 'kaku48', 'aignew', 'kakubou', 'yokofu']);
+// (2026-12-04 第3期・担当B1) the core sets of openings.json have no src entry: their pattern here (yokofu: Sente's rook has taken the side pawn on 3d)
+const SHO_CORE = { yokofu: { pat: 'bR34', side: 'b' } };
 let shoW = null;
 function shogiOpen(opt) {
   const fs = require('fs'), vm = require('vm');
@@ -3076,7 +3078,7 @@ function shogiOpen(opt) {
   const plain = t => String(t).replace(/<[^>]+>/g, '');
   const NM = { 1: '歩', 2: '香', 3: '桂', 4: '銀', 5: '角', 6: '飛車', 7: '金', 8: '玉' };
   for (const s of sets) { const id = s.id; if (!SHO_DONE.has(id)) continue; if (process.env.SHO_ONLY && !process.env.SHO_ONLY.split(',').includes(id)) continue;   // (SHO_ONLY=id,…: only those sets, for a quick run while making them)
-    const e = SRC[id], P0 = s.problems || [], side = e.side === 'w' ? 1 : 0, C0 = CU.compile(e.pat, false), C1 = e.mirror ? CU.compile(e.pat, true) : null;
+    const e = SRC[id] || SHO_CORE[id], P0 = s.problems || [], side = e.side === 'w' ? 1 : 0, C0 = CU.compile(e.pat, false), C1 = e.mirror ? CU.compile(e.pat, true) : null;
     if (P0.length < 5) add(id, -1, `③ ${P0.length} problems in the pool (5 are drawn)`);
     let prevD = -1; const ans = new Map(), nm = String(s.title.ja), VO = X.shOpVoice(id), hs = id.length * 3;
     const shPts = (P, u) => { const c = (P.cand || []).find(x => x[0] === u); return c ? Math.round(20 * c[1] / P.cand[0][1]) : 0; }; VO.pts = shPts;   // (= SHOGI.points freq, ⑨ above)
@@ -3103,6 +3105,8 @@ function shogiOpen(opt) {
       const B = CU.brd(P.sfen);
       for (const [w, k, b] of pool) { if (w === id && k === j) continue; const d = CU.dist(B, b); if (d <= 4) a(`⑤ ${d} squares from ${w} ${k + 1}`); }
       ans.set(A, (ans.get(A) || 0) + 1); if (ans.get(A) === 3) a(`⑤ the answer ${A} a third time`);
+      // 追1 (2026-12-04 第3期・担当B1): not the study line shown before the practice — a position 4 squares or less from one of its plies with that ply's move as the answer
+      if (s.study) { const q = new E.Position(); q.setSfen(s.study.start); for (const [u] of s.study.steps) { const dd = CU.dist(B, CU.brd(q.sfen())); if (dd <= 4 && u === A) { a(`追1 ${dd} squares from the study line, whose next move is the answer ${A}`); break; } q.doMove(q.fromUsi(u)); q.sp = 0; } }
       // ⑥
       const d = CU.dist(B, S0) + 20 * n2 / n1; if (d < prevD) a(`⑥ easier than the problem before (d ${d.toFixed(1)} after ${prevD.toFixed(1)})`); prevD = Math.max(prevD, d);
       // ⑦⑧ the words at every place in the lesson
