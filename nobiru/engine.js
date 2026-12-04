@@ -214,10 +214,22 @@ function funScore(P, A) {
   return Math.round(100 * (.2 * dec + .2 * trap + .16 * read + .16 * turn + .14 * Math.max(0, room) + .14 * traps));
 }
 
+/* ---------------------------------------------------------------- a quarter turn (phones held sideways show tall rooms lying down)
+   The room turned clockwise: (x, y) → (h − 1 − y, x); arrows and the answer's letters turn with it. → { J, toOrig(c'), toRot(c) } */
+function rotJ(J) {
+  const w = J.w, h = J.h, W = h, g = new Array(w * h), turn = { '^': '>', '>': 'v', v: '<', '<': '^' };
+  const toRot = c => { const x = c % w, y = (c / w) | 0; return x * W + (h - 1 - y); };
+  const toOrig = c => { const x2 = c % W, y2 = (c / W) | 0; return (h - 1 - x2) * w + y2; };
+  for (let c = 0; c < w * h; c++) { const ch = J.g[c]; g[toRot(c)] = turn[ch] || ch; }
+  const R = Object.assign({}, J, { w: W, h: w, g: g.join(''), s: toRot(J.s) });
+  if (J.sol) R.sol = [...J.sol].map(ch => DL[(DL.indexOf(ch) + 1) % 4]).join('');
+  return { J: R, toOrig, toRot };
+}
+
 /* ---------------------------------------------------------------- a seeded random (tools, the daily choice) */
 function rng(seed) { let a = seed >>> 0 || 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 
-const API = { DX, DY, DL, ARR, parse, newState, head, step, move, back, rewind, solved, legal, copy, viable, count, solve, letters, hint, analyze, funScore, dirOf, isAdj, rng, hashStr, solCells };
+const API = { rotJ, DX, DY, DL, ARR, parse, newState, head, step, move, back, rewind, solved, legal, copy, viable, count, solve, letters, hint, analyze, funScore, dirOf, isAdj, rng, hashStr, solCells };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.NobiEngine = API;
 })(typeof window !== 'undefined' ? window : globalThis);
