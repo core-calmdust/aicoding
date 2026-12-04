@@ -128,7 +128,8 @@ function mcTopic(id, b, A, E, R) {
     const c = ch([b, A]); if (c < 2 || L0.some(k => k !== A && ch([b, k]) >= c)) return `④ the gold pit's chain ${c} is not the only longest`; 
     // (2026-11-28 担当A) the 2D hint・intro「ストアに近い穴から順に」: 2+ pits give another turn now, and the gold pit is the one nearest the store
     const ex = L0.filter(k => { const t = tr(k); return t.extra && !t.over; }); if (ex.length < 2) return `④ ${ex.length} pit gives another turn now (no order to choose)`; if (A !== Math.max(...ex)) return `④ the gold pit ${A} is not the extra-turn pit nearest the store (${Math.max(...ex)})`; }
-  if (id === 'k_open' || id === 'k_open6' || id === 'n_open') { const tot = b.reduce((s, v) => s + v, 0), sd = id === 'k_open6' ? 6 : 4,   // (2026-11-28 担当A: n_open = the same two rules under the Normal rules, 2D ls.n_open.hint)
+  if (id === 'k_open' || id === 'k_open6' || id === 'n_open' || id === 'e_open') {   // (2026-12-04 担当A3: e_open = the same two rules under the Easy rules, 2D ls.e_open.hint・3D hints)
+ const tot = b.reduce((s, v) => s + v, 0), sd = id === 'k_open6' ? 6 : 4,   // (2026-11-28 担当A: n_open = the same two rules under the Normal rules, 2D ls.n_open.hint)
     ex = L0.filter(k => tr(k).extra && !tr(k).over);
     const oppEx = k => { const t = tr(k); if (t.extra || t.over) return 0; return E.legal(t.board, 1, R).filter(q => { const u = E.trace(t.board, 1, q, R); return u.extra && !u.over; }).length; };
     if (tot !== 12 * sd) return `④ not a ${sd}-seed board (${tot} seeds)`;
@@ -144,9 +145,15 @@ function mcTopic(id, b, A, E, R) {
     const ex = L0.filter(k => { const t = tr(k); return t.extra && !t.over; }); if (ex.length >= 2 && A !== Math.max(...ex)) return `④ the gold pit ${A} is not the extra-turn pit nearest the store (${Math.max(...ex)})`; }
   if (id === 'e_keep') { if (L0.some(k => opp(k) < opp(A))) return `④ another pit sends fewer seeds across than the gold pit (${opp(A)})`; if (L0.filter(k => opp(k) > 0).length < 2) return '④ fewer than 2 pits send seeds across'; }
   if (id === 'e_end' && onB > 22) return '④ too many seeds for an endgame read to the end';
+  // (2026-12-04 担当A3) e_block (2D ls.e_block.intro・hint, 3D intro・hints「相手のぴったりの穴に種を落とす」): the opponent has an exact pit now,
+  //   the gold pit gives no extra turn and leaves the opponent fewer exact pits than any other pit does
+  if (id === 'e_block') { const oex = bb => E.legal(Int8Array.from(bb), 1, R).filter(q => { const u = E.trace(Int8Array.from(bb), 1, q, R); return u.extra && !u.over; }).length;
+    const n0 = oex(b); if (!n0) return '④ the opponent has no exact pit now'; if (T.extra) return '④ the gold pit takes another turn (no block)';
+    const after = k => oex(Array.from(tr(k).board)), a = after(A); if (a >= n0) return `④ the gold pit leaves the opponent ${a} exact pits (${n0} now)`;
+    if (L0.some(k => k !== A && !tr(k).extra && after(k) <= a)) return '④ another pit takes away as many of the opponent\'s extra turns'; }
   return '';
 }
-const MC_DONE = new Set(['s_cap', 's_end', 'n_cap', 'n_defend', 'n_play', 'n_open', 'n_chain', 'n_end', 'sow', 'extra', 'capture', 'defend', 'chain', 'endgame', 'k_open', 'k_open6', 'k_combo', 'k_tempo', 'k_hoard', 'k_starve', 'k_count', 'e_chain', 'e_keep', 'e_end']);
+const MC_DONE = new Set(['s_relay', 's_defend', 's_chain', 'e_open', 'e_block', 's_cap', 's_end', 'n_cap', 'n_defend', 'n_play', 'n_open', 'n_chain', 'n_end', 'sow', 'extra', 'capture', 'defend', 'chain', 'endgame', 'k_open', 'k_open6', 'k_combo', 'k_tempo', 'k_hoard', 'k_starve', 'k_count', 'e_chain', 'e_keep', 'e_end']);
 function mancala(opt) {
   const E = require(path.join(ROOT, 'mancala/engine.js')), L = require(path.join(ROOT, 'mancala/lessons.json')), PZ = require(path.join(ROOT, 'mancala/puzzles.json'));
   const out = [], pend = [], only = opt && opt.only;
@@ -182,18 +189,19 @@ function mancala(opt) {
         for (const x of s.list) { const e = Math.abs(P.sc[x.m] - x.v); if (P.exact ? e > 1e-9 : e > 3) add(`① pit ${x.m}: stored ${P.sc[x.m]}, engine ${x.v.toFixed(1)}`); }
         const T = tr(b, 0, P.best);
         if (id === 'extra' && !T.extra) add('④ the gold pit does not end in the store');
+        if (id === 's_relay' && !(T.extra && T.relays > 0)) add('④ the gold pit does not relay into the store (title「リレーでもう一回」)');   // (2026-12-04 担当B1)
         if ((id === 'capture' || id === 'n_cap' || id === 's_cap') && !(T.cap > 0)) add('④ the gold pit does not capture');
-        if ((id === 'defend' || id === 'n_defend') && !(caps(b).length && !T.extra && !caps(Array.from(T.board)).length)) add('④ the gold pit does not take away the opponent\'s capture');
-        if (id === 'chain' || id === 'n_chain') {   // (2026-11-28 担当A: n_chain too — 2D ls.n_chain.goal「もう一回から始まる」・intro「連続手が長く続く」)
+        if ((id === 'defend' || id === 'n_defend' || id === 's_defend') && !(caps(b).length && !T.extra && !caps(Array.from(T.board)).length)) add('④ the gold pit does not take away the opponent\'s capture');
+        if (id === 'chain' || id === 'n_chain' || id === 's_chain') {   // (2026-11-28 担当A: n_chain too — 2D ls.n_chain.goal「もう一回から始まる」・intro「連続手が長く続く」)
           const c = chain(b, P.best); if (c < 2 || L0.some(k => k !== P.best && chain(b, k) >= c)) add(`④ the gold pit's chain ${c} is not the only longest`); }
         if ((id === 'endgame' || id === 'n_end' || id === 's_end') && !(P.exact && s.exact)) add('④ an endgame problem not solved exactly');
-        if (/^(k_(combo|tempo|hoard|starve|count)|n_open|n_chain|n_end|e_chain|e_keep|e_end)$/.test(id)) { const t = mcTopic(id, b, P.best, E, R); if (t) add(t); if ((id === 'k_count' || id === 'e_end') && !(P.exact && s.exact)) add('④ an endgame problem not solved exactly'); }
+        if (/^(k_(combo|tempo|hoard|starve|count)|n_open|n_chain|n_end|e_chain|e_keep|e_end|e_open|e_block)$/.test(id)) { const t = mcTopic(id, b, P.best, E, R); if (t) add(t); if ((id === 'k_count' || id === 'e_end') && !(P.exact && s.exact)) add('④ an endgame problem not solved exactly'); }
         const g = E.turnMaxFirst(Int8Array.from(b), 0, R), gm = Math.max(...g.filter(x => x !== null));
         d = V.filter(x => x.m !== P.best && x.v >= top - 6).length + (g[P.best] === gm ? 0 : 1);
       }
       if (d < prevD) add(`⑥ easier than the problem before (d ${d} after ${prevD})`); prevD = Math.max(prevD, d); if (firstD === null) firstD = d;
       if (j === st.problems.length - 1 && !(d > firstD)) add(`⑥ the last problem is no harder than the first (d ${d} vs ${firstD})`);
-      if (/^(k_open6?|n_open)$/.test(id) && j === st.problems.length - 1) { const exK = Q => E.legal(Int8Array.from(Q.b), 0, R).some(k => { const t = tr(Q.b, 0, k); return t.extra && !t.over; });   // (2026-11-26 担当A) both of the lesson's rules come up
+      if (/^(k_open6?|n_open|e_open)$/.test(id) && j === st.problems.length - 1) { const exK = Q => E.legal(Int8Array.from(Q.b), 0, R).some(k => { const t = tr(Q.b, 0, k); return t.extra && !t.over; });   // (2026-11-26 担当A) both of the lesson's rules come up
         const nx = st.problems.filter(exK).length; if (nx < 1 || nx > 4) add(`④ ${nx} of the 5 problems take another turn (both rules — another turn / no exact pit for the opponent — should come up)`); }
       const me = `${id} q${j + 1}`, S1 = succ(b), S2 = [].concat(...S1.map(succ));
       for (const [who, y] of pool) { if (who === me) continue;
@@ -2849,7 +2857,7 @@ function xqStray42(PZ, add, W0) {
 // capture, its value), the engine (depth 3: the answer on top, every other move 250 or more worse), the pool (lessons.json problems
 // and warm-ups of every step, tsume.json; mirrored too), the order (both the 2D and the 3D keep the pool's order) and ショウギツネ's
 // words for every legal move.
-const SH_DONE = new Set(['k20', 'k15', 'k12', 'k10', 'k8', 'k6', 'k5', 'k4', 'k3', 'k2', 'k1', 'd1', 'd2', 'rx']);   // (k1: tools/lesson-verify-shdeep.js; k5: tools/lesson-verify-shfork.js; k3: tools/lesson-verify-shdefend.js, k12: tools/lesson-verify-shevade.js, k10 and k8: tools/lesson-verify-shmate1.js, k6 and k4: tools/lesson-verify-shmate3.js, k2: tools/lesson-verify-shmate5.js, d1: tools/lesson-verify-shmate7.js)
+const SH_DONE = new Set(['k20', 'k15', 'k12', 'k10', 'k8', 'k6', 'k5', 'k4', 'k3', 'k2', 'k1', 'd1', 'd2', 'd3', 'rx']);   // (k1 and d3: tools/lesson-verify-shdeep.js; k5: tools/lesson-verify-shfork.js; k3: tools/lesson-verify-shdefend.js, k12: tools/lesson-verify-shevade.js, k10 and k8: tools/lesson-verify-shmate1.js, k6 and k4: tools/lesson-verify-shmate3.js, k2: tools/lesson-verify-shmate5.js, d1: tools/lesson-verify-shmate7.js)
 function shogi(opt) {
   const fs = require('fs'), vm = require('vm');
   const E = require(path.join(ROOT, 'shogi/engine.js')), L = (opt && opt.lessons) || JSON.parse(fs.readFileSync(path.join(ROOT, 'shogi/lessons.json'), 'utf8'));
@@ -2943,14 +2951,14 @@ function shogi(opt) {
       else if (!/取れない|取らない|駒得にならない|何も取れない|取っていない/.test(w)) a(`⑦ ${u}: takes nothing, the words do not say so 「${w}」`); }
     }
   }
-  for (const g of L.grades) { const id = g.id; if (!SH_DONE.has(id)) continue;
+  for (const g of L.grades) { const id = g.id; if (!SH_DONE.has(id)) continue; if (process.env.SH_ONLY && !process.env.SH_ONLY.split(',').includes(id)) continue;   // (SH_ONLY=id,…: only those steps, 2026-12-04 担当A4)
     let prevD = -1; const pairs = new Map(), movers = new Set();
     const probs = g.problems.map(P => ({ P, kind: 'best', why: '', ng: null }));
     try { X.shJaLesson(g, probs); } catch (e) { add(id, -1, '⑧ the 3D words fail: ' + e.message); continue; }
     if (id === 'k15') { freeX.g = g; if (g.trapNote) add(id, -1, '④ a trapNote but no trap problem'); if (/罠|わな|poison/i.test(JSON.stringify(g.prompt) + JSON.stringify(X.SHJ2.intro.k15 || ''))) add(id, -1, '④ the prompt / intro speaks of traps'); }
     g.problems.forEach((P, j) => { const a = m => add(id, j, m), p = pos(P.sfen), ms = p.legalMoves(true), U = m => p.toUsi(m);
       if (id === 'k15') { shFree(P, j, a, p, ms, U); return; }
-      if (id === 'k1' || id === 'k5' || id === 'k3' || id === 'k12' || id === 'k10' || id === 'k8' || id === 'k6' || id === 'k4' || id === 'k2' || id === 'd1' || id === 'd2' || id === 'rx') return;   // (tools/lesson-verify-shevade.js / lesson-verify-shmate1.js, below)
+      if (id === 'k1' || id === 'd3' || id === 'k5' || id === 'k3' || id === 'k12' || id === 'k10' || id === 'k8' || id === 'k6' || id === 'k4' || id === 'k2' || id === 'd1' || id === 'd2' || id === 'rx') return;   // (tools/lesson-verify-shevade.js / lesson-verify-shmate1.js, below)
       if (P.kind !== 'best' || P.mode !== 'material') { a('④ not a material problem'); return; }
       if (p.inCheck()) a('④ the mover is in check');
       if (ms.length < 3) a(`③ ${ms.length} legal moves`);
@@ -2997,7 +3005,7 @@ function shogi(opt) {
         if (c) { const x = NM[c.t]; if (!w.includes(x)) a(`⑦ ${u}: takes a ${x}, the words do not say so 「${w}」`); if (/取れない|取らない|駒得にならない|何も取れない|取っていない/.test(w)) a(`⑦ ${u}: it does take 「${w}」`); }
         else if (!/取れない|取らない|駒得にならない|何も取れない|取っていない/.test(w)) a(`⑦ ${u}: takes nothing, the words do not say so 「${w}」`); }
     });
-    if (id !== 'k1' && id !== 'k5' && id !== 'k3' && id !== 'k12' && id !== 'k10' && id !== 'k8' && id !== 'k6' && id !== 'k4' && id !== 'k2' && id !== 'd1' && id !== 'd2' && id !== 'rx' && (id === 'k15' ? freeX.movers : movers).size < 5) add(id, -1, `⑤ only ${(id === 'k15' ? freeX.movers : movers).size} kinds of piece take`);
+    if (id !== 'k1' && id !== 'd3' && id !== 'k5' && id !== 'k3' && id !== 'k12' && id !== 'k10' && id !== 'k8' && id !== 'k6' && id !== 'k4' && id !== 'k2' && id !== 'd1' && id !== 'd2' && id !== 'rx' && (id === 'k15' ? freeX.movers : movers).size < 5) add(id, -1, `⑤ only ${(id === 'k15' ? freeX.movers : movers).size} kinds of piece take`);
     // 追32 every kind of piece that can take in the problems and warm-ups (the moves the student has to read) has its move told in
     // the intro: the 3D (ショウギツネ's SHJ2.intro, the warm-ups) and the 2D (grade.intro.ja, the warm-ups) — the name and a move word
     // next to it; promoted pieces: 成 … 金と同じ, 馬, 龍. (k20: the 3D intro said only 「駒の動きは練習で見ていこう」 and the warm-ups showed the
@@ -3008,7 +3016,7 @@ function shogi(opt) {
     g.problems.forEach(P => scan(P.sfen)); (g.ramp || []).forEach(r => r.k === 'try' && scan(r.sfen));
     const rampTx = (g.ramp || []).map(r => ['t', 'body', 'g', 'h', 'y'].map(f => r[f] && r[f].ja || '').join(' ')).join(' ');
     const said = { '3D': plain(String((X.SHJ2.intro || {})[id] || '')) + ' ' + plain(rampTx), '2D': plain((g.intro && g.intro.ja || []).join(' ')) + ' ' + plain(rampTx) };
-    if (id === 'k1' || id === 'k5' || id === 'k3' || id === 'k12' || id === 'k10' || id === 'k8' || id === 'k6' || id === 'k4' || id === 'k2' || id === 'd1' || id === 'd2' || id === 'rx') { const g0 = L.grades.find(x => x.id === 'k20'), r0 = (g0.ramp || []).map(r => ['t', 'body', 'g', 'h', 'y'].map(f => r[f] && r[f].ja || '').join(' ')).join(' ');   // (k12: the moves were taught before the problems, in k20「駒の動きと価値」 — the lesson before; its intro and warm-ups count)
+    if (id === 'k1' || id === 'd3' || id === 'k5' || id === 'k3' || id === 'k12' || id === 'k10' || id === 'k8' || id === 'k6' || id === 'k4' || id === 'k2' || id === 'd1' || id === 'd2' || id === 'rx') { const g0 = L.grades.find(x => x.id === 'k20'), r0 = (g0.ramp || []).map(r => ['t', 'body', 'g', 'h', 'y'].map(f => r[f] && r[f].ja || '').join(' ')).join(' ');   // (k12: the moves were taught before the problems, in k20「駒の動きと価値」 — the lesson before; its intro and warm-ups count)
       said['3D'] += ' ' + plain(String((X.SHJ2.intro || {}).k20 || '')) + ' ' + plain(r0); said['2D'] += ' ' + plain((g0.intro && g0.intro.ja || []).join(' ')) + ' ' + plain(r0); }
     for (const [who, tx] of Object.entries(said)) for (const k of kinds) { const w = KW[k]; if (!w) continue;
       const ok = k >= 9 && k <= 12 ? w.every(x => tx.includes(x)) : new RegExp(w[0] + MW).test(tx);
@@ -3059,15 +3067,16 @@ function shogi(opt) {
         const miss = want.filter(u => !r.ok.includes(u)); if (miss.length && !(/成/.test(g0) && miss.every(u => !u.endsWith('+')) && r.ok.every(u => u.endsWith('+')))) a(`${miss} does what 「${g0}」 asks but is judged wrong`); }
     });
   }
-  if (SH_DONE.has('k1')) require('./lesson-verify-shdeep.js')({ ROOT, E, L, X, pool, brd, dist, add, src, app });
-  if (SH_DONE.has('k12')) require('./lesson-verify-shevade.js')({ ROOT, E, L, X, pool, brd, dist, add, src, app });
-  if (SH_DONE.has('k10') || SH_DONE.has('k8')) require('./lesson-verify-shmate1.js')({ ROOT, E, L, X, pool, brd, dist, add, src, app });
-  if (SH_DONE.has('k6')) require('./lesson-verify-shmate3.js')({ E, L, X, pool, brd, dist, add, src, app });
-  if (SH_DONE.has('k4')) require('./lesson-verify-shmate3.js')({ E, L, X, pool, brd, dist, add, src, app }, 'k4');
-  if (SH_DONE.has('k2')) require('./lesson-verify-shmate5.js')({ E, L, X, pool, brd, dist, add, src, app });
-  if (SH_DONE.has('d1')) require('./lesson-verify-shmate7.js')({ E, L, X, pool, brd, dist, add, src, app });
-  if (SH_DONE.has('d2')) require('./lesson-verify-shmate7.js')({ E, L, X, pool, brd, dist, add, src, app }, 'd2', 9);
-  if (SH_DONE.has('k3')) require('./lesson-verify-shdefend.js')({ ROOT, E, L, X, pool, brd, dist, add, src, app });   // (k3「詰めろを受ける」: the only move that leaves no mate within three)
+  const SHX = id => SH_DONE.has(id) && (!process.env.SH_ONLY || process.env.SH_ONLY.split(',').includes(id));
+  if ((SHX('k1') || SHX('d3'))) require('./lesson-verify-shdeep.js')({ ROOT, E, L, X, pool, brd, dist, add, src, app });
+  if (SHX('k12')) require('./lesson-verify-shevade.js')({ ROOT, E, L, X, pool, brd, dist, add, src, app });
+  if (SHX('k10') || SHX('k8')) require('./lesson-verify-shmate1.js')({ ROOT, E, L, X, pool, brd, dist, add, src, app });
+  if (SHX('k6')) require('./lesson-verify-shmate3.js')({ E, L, X, pool, brd, dist, add, src, app });
+  if (SHX('k4')) require('./lesson-verify-shmate3.js')({ E, L, X, pool, brd, dist, add, src, app }, 'k4');
+  if (SHX('k2')) require('./lesson-verify-shmate5.js')({ E, L, X, pool, brd, dist, add, src, app });
+  if (SHX('d1')) require('./lesson-verify-shmate7.js')({ E, L, X, pool, brd, dist, add, src, app });
+  if (SHX('d2')) require('./lesson-verify-shmate7.js')({ E, L, X, pool, brd, dist, add, src, app }, 'd2', 9);
+  if (SHX('k3')) require('./lesson-verify-shdefend.js')({ ROOT, E, L, X, pool, brd, dist, add, src, app });   // (k3「詰めろを受ける」: the only move that leaves no mate within three)
   if (SH_DONE.has('k5')) require('./lesson-verify-shfork.js')({ ROOT, E, L, X, pool, brd, dist, add, src, app });   // (k5「両取りと駒得の手筋」: the one fork that wins material — shogi/tools/fork-lib.js)
   if (SH_DONE.has('rx')) require('./lesson-verify-shrx.js')({ ROOT, E, L, X, pool, brd, dist, add, src, app });   // (rx: the rules step — the mates in one around uchifuzume, the entering king and the handicap problems)
   // 追72 (2026-11-25 担当A): the moves that count as right (16 points or more of 20) and a warm-up try's ok are a third of the legal moves at most

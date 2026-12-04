@@ -1,0 +1,666 @@
+meta.title	Bridge de contrato | Atlas Mundial de Jogos de Tabuleiro
+title	Bridge de contrato
+btn.new.t	Novo jogo
+btn.resign.t	Desistir deste jogo
+btn.hint.t	Escolher o lance ou a carta sugerida
+btn.rules.t	Aprenda as regras mexendo nas cartas
+btn.lesson.t	Lições de leilão e carteado
+btn.puzzle	Problemas
+btn.puzzle.t	Problemas de duplo morto
+btn.stats.t	Estatísticas
+btn.bid	Declarar
+btn.bidC	Declarar {c}
+start	Começar
+side.bidhelp	Ajuda de leilão
+side.aucS	Leilão
+side.scoreS	Placar
+side.auc	Leilão
+side.score	Placar
+side.ns	N–S
+side.ew	L–O
+seat.0	Sul
+seat.1	Oeste
+seat.2	Norte
+seat.3	Leste
+partner	parceiro
+nt	ST
+call.pass	Passo
+passout	Todos passam
+dealer	Carteador da mão
+dealerS	D
+declS	Declarante
+dummyS	Morto
+vulS	Vul
+def	Defesa
+vul.both	Todos vulneráveis
+vul.ns	N–S vulnerável
+vul.ew	L–O vulnerável
+vul.none	Ninguém vulnerável
+board.no	Mão {n}
+board.short	Mão
+m.hcpMin	{a}+ PH
+m.hcpMax	até {b} PH
+m.hcp	{a}–{b} PH
+m.len	{n}+ {s}
+m.lenMax	no máximo {n} {s}
+m.bal	equilibrada
+m.gf	forcing a partida
+m.forcing	forcing (o parceiro deve falar)
+m.conv	convencional
+m.none	Sem significado especial
+msg.contract	O contrato é {c} (declarante: {d})
+why.turn	É a vez de {n}
+why.follow	Você tem {s}, então deve jogar {s} (assistir)
+res.passout	Todos passam — nova distribuição
+res.made	{c} cumprido!
+res.over	{c} cumprido com {n} vaza(s) a mais
+res.down	{c} {n} abaixo
+res.tricks	{n} vazas
+res.other	Outra mesa
+res.honors	Honras {n} ({s})
+res.game	Partida para {s}
+res.rubber	Rubber para {s} (prêmio {n})
+res.part4	Prêmio de 100 por parcial na mão 4
+r.next	Próxima mão
+r.newGame	Novo jogo
+ab.over	Fim de jogo
+ab.boardEnd	Fim da mão
+ab.waitBid	{n} está pensando no lance…
+ab.bid	Escolha um nível (1–7) e um naipe, ou Passo / Dobro
+ab.took	{n} ganhou a vaza
+ab.waitOther	Aguardando a outra mesa…
+ab.wait	Vez de {n}…
+ab.fromN	 (da mão de Norte)
+ab.lead	Escolha a carta de saída
+ab.openLead	Escolha a saída inicial
+ab.follow	Jogue um {s}
+ab.void	Sem {s} — pode jogar qualquer carta
+g.win	Sua dupla vence!
+g.lose	Os adversários vencem
+g.draw	Empate
+pts	pts
+g.sum.rubber	Rubber encerrado ({n} mãos)
+g.sum.chicago	Chicago: quatro mãos jogadas
+g.sum.dup	Duplicado: {n} mãos (IMP)
+rec.score	{a} a {b}
+rec.resign	Desistência
+ck.boardEnd	A mão terminou.
+ck.tut	Durante o tutorial, o balão explica cada jogada.
+ck.recBid	O lance do sistema
+ck.early	Tão cedo não há sugestão (cálculo pesado demais). A dica escolhe uma carta sensata.
+ck.makeRec	Esta carta cumpre em {p}% das distribuições
+ck.setRec	Esta carta derruba em {p}% das distribuições
+ck.make	Cumprimento por carta ({n} distribuições)
+ck.set	Derrubada por carta ({n} distribuições)
+ck.evHelp	As mãos ocultas são redistribuídas muitas vezes de acordo com o leilão e o carteado, e cada distribuição é resolvida em duplo morto.
+ck.hcp	PH
+ck.shape	♠-♥-♦-♣
+ck.bal	Equilibrada
+coach.off	O treinador está desligado. Ative o botão no canto superior direito para ver o que cada lance significa e o lance sugerido, e durante o carteado o cumprimento de cada carta.
+tip.open	Com 12+ PH, abra. Com um naipe nobre de cinco cartas (♠ ♥), abra-o.
+tip.noOpen	Com 11 PH ou menos, em geral passe. Um bom naipe de seis pode abrir de dois fraco.
+tip.hcp	Conte: A 4, R 3, D 2, V 1. Cerca de 25 PH juntos dão partida (3ST, 4♥, 4♠).
+tip.major	Procure primeiro um fit de 8 cartas num nobre (♠ ♥); se não houver, jogue em ST.
+tip.game	Uma partida vale muito mais que um parcial — declare quando puder.
+tip.plan	Conte primeiro as vazas certas e as perdedoras, depois faça um plano.
+tip.trumps	Em contrato de naipe, tirar cedo os trunfos adversários é o plano básico.
+tip.finesse	Finesse: com A-D, saia da outra mão em direção a eles — o rei pode estar antes.
+tip.entries	Guarde um jeito de chegar ao morto (uma entrada).
+tip.lead	Saia no naipe do parceiro ou do topo de uma sequência forte.
+tip.second	Segunda mão joga baixo.
+tip.third	Terceira mão joga alto para ganhar a vaza.
+tip.signal	Quando não precisa ganhar, jogue carta pequena e guarde as altas.
+tip.end1	Veja o placar da mão na caixa de resultado.
+tip.end2	Treine leilão e carteado nas lições e nos problemas.
+auc.none	Ainda não há lances.
+auc.s	Leilão
+mode.rubber	Bridge rubber
+mode.chicago	Chicago
+mode.dup	Duplicado
+mode.rubber.d	A primeira dupla a ganhar duas partidas leva o rubber. O clássico de casa e do clube.
+mode.chicago.d	Quatro mãos formam uma série, com vulnerabilidade em ordem fixa. Curto e ágil.
+mode.dup.d	O computador joga a mesma mão em outra mesa e a diferença é contada em IMP. A sorte das cartas se anula.
+sc.contract	Contrato
+sc.ns	N–S
+sc.other	Outra
+sc.boards	{n} / {m} mãos
+sc.we	NÓS (N–S)
+sc.they	ELES (L–O)
+sc.total	Total
+sc.chicago	Chicago: mão {n} de 4
+sc.rubber	Partidas N–S {a} · L–O {b} (duas partidas vencem o rubber)
+st.boards	Mãos
+st.made	Cumpridos como declarante
+st.set	Derrubados na defesa
+st.slams	Slams cumpridos
+st.avg	Placar médio (N–S)
+st.imps	IMP
+st.avgS	Média
+st.byM	Por modo
+st.help	Um jogo = um rubber, uma série Chicago ou um match de duplicado.
+st.none	Ainda não há mãos.
+lvd.1	Acabou de aprender as regras; às vezes joga a carta errada.
+lvd.2	Iniciante que joga por regras práticas.
+lvd.3	Intermediário que amostra as mãos ocultas.
+lvd.4	Avançado que lê as mãos pelo leilão.
+lvd.5	Forte: procura a melhor carta com análise de duplo morto.
+lvd.6	O mais forte: acha a melhor carta desde as primeiras vazas.
+o.boards	Mãos
+o.boards.h	A duração de um match
+o.honors	Honras
+o.honors.h	Prêmio quando um jogador tem quatro ou cinco dos cinco maiores trunfos
+o.system	Sistema de leilão
+o.system.h	Usado pelo computador e pela ajuda
+o.system.d	Estilo Standard American (nobres de cinco, 1ST = 15–17, 2♣ forte, dois fracos, Stayman, transferências Jacoby, Blackwood) — o sistema que a maioria dos clubes e cursos ensina primeiro.
+ol.h	Jogo online
+ol.d	Em breve. Por enquanto, você joga com um parceiro computador contra dois adversários computador.
+ng.abandonQ	Encerrar o jogo atual e começar outro?
+set.coach.h	Mostrar o que cada lance significa, o lance e a carta sugeridos
+bm.o2c	2♣ forte (artificial)
+bm.o2n	Abertura de 2ST
+bm.o1n	Abertura de 1ST
+bm.o1M	Abertura de 1{s}
+bm.o1m	Abertura de 1{s}
+bm.weak2	Dois fraco em {s}
+bm.pre4	Bloqueio no nível quatro em {s}
+bm.pre3	Bloqueio no nível três em {s}
+bm.opass	Não dá para abrir
+bm.xferH	Transferência Jacoby (pede ♥)
+bm.xferS	Transferência Jacoby (pede ♠)
+bm.stay	Stayman (pergunta por nobre de quatro)
+bm.r6n	6ST (pequeno slam)
+bm.r4nq	4ST quantitativo (convite a slam)
+bm.r3n	3ST (partida)
+bm.r2n	2ST (convite à partida)
+bm.rpass	Passo (fraco demais para responder)
+bm.pos2c	Resposta positiva a 2♣ ({s})
+bm.wait	2♦ (espera)
+bm.raiseG	Partida em {s}
+bm.raiseP	Apoio em {s} (para atrapalhar)
+bm.jac2n	2ST Jacoby (forte, 4+ {s})
+bm.raise4w	Salto a quatro {s} (fraco, fit longo)
+bm.limit	Apoio limite em {s}
+bm.raise1	Apoio simples em {s}
+bm.new1	Resposta {s} (nível um)
+bm.new2	Resposta {s} (nível dois, 10+)
+bm.r1n	Resposta 1ST
+bm.r3nm	Resposta 3ST
+bm.r2nm	Resposta 2ST (forcing a partida)
+bm.stayH	Quatro copas
+bm.stayS	Quatro espadas (sem quatro copas)
+bm.stayNo	Sem nobre de quatro
+bm.xferDone	Completa a transferência: {s}
+bm.acc3n	Aceita: 3ST
+bm.decline	Recusa o convite
+bm.acc6n	Aceita: 6ST
+bm.c2n	2ST (22–24 equilibrada)
+bm.c3n	3ST (25+ equilibrada)
+bm.nat5	{s} (5+ cartas)
+bm.jacStrong	{s} (forte, procura slam)
+bm.jacMin	Partida em {s} (mínimo)
+bm.gtry	Tentativa de partida em {s}
+bm.min	Mínimo: passo
+bm.acceptG	Aceita: partida em {s}
+bm.inv2n	2ST (18–19, convite)
+bm.jumpRe	Repetição com salto em {s} (6+, forte)
+bm.reverse	Reverse em {s} (17+)
+bm.new2o	Segundo naipe: {s}
+bm.rebid6	Repete {s} (naipe longo)
+bm.raise4o	Apoia o {s} do parceiro até a partida
+bm.jumpRaise	Apoio com salto ao {s} do parceiro
+bm.raise1o	Apoia o {s} do parceiro (mínimo)
+bm.new1o	{s} (segundo naipe no nível um)
+bm.r1no	Redeclaração 1ST (12–14 equilibrada)
+bm.r2no	Redeclaração 2ST
+bm.support	Apoia o {s} do parceiro
+bm.pass	Passo
+bm.inv3	Convite: três {s}
+bm.inv2s	2♠ (convite)
+bm.choice	3ST (cinco {s}: o parceiro escolhe)
+bm.signoff	Passo (fica no parcial)
+bm.ov3n	Intervenção de 3ST
+bm.tox	Dobro informativo (pede outro naipe)
+bm.ovc	Intervenção em {s}
+bm.penNT	Dobro punitivo (1ST vai cair)
+bm.ov1n	Intervenção de 1ST
+bm.wjo	Intervenção fraca com salto em {s}
+bm.advG	Partida em {s}
+bm.advJ	Salto em {s} (9–11)
+bm.adv1n	1ST (parada no naipe deles)
+bm.advC	{s} no nível mais barato
+bm.rdbl	Redobro (nossa linha tem os pontos)
+bm.cueRaise	Cue-bid (apoio limite ou mais em {s})
+bm.negx	Dobro negativo (o outro nobre)
+bm.rNTs	ST (parada no naipe deles)
+bm.penx	Dobro punitivo (deve cair)
+bm.bwAns	Resposta Blackwood ({n} ases)
+bm.grand	Grand slam
+bm.slam	Pequeno slam
+bm.bwStop	Faltam ases: para no nível cinco
+bm.balx	Dobro de reabertura
+bm.balc	Reabertura em {s}
+bm.compete	Compete em {s} (lei das vazas totais)
+bm.nat6	{s} (naipe de 6+)
+bm.bw	Blackwood 4ST (pergunta ases)
+bm.game	Um contrato de partida
+bm.part	Um contrato parcial
+bm.forced	Obrigado a dizer algo
+bm.dblGen	Dobro
+bm.natGen	{s} (natural)
+ck.pickBid	Escolher este lance
+ck.notTurn	As sugestões aparecem na sua vez.
+pz.title	Problemas de duplo morto
+pz.lead	As quatro mãos estão à vista. Jogue Norte e Sul e faça as vazas pedidas; Leste–Oeste defendem perfeitamente.
+pz.daily	Problema do dia
+pz.go	Jogar
+pz.goal	{n} de {k} vazas
+pz.th.nt	Sem trunfo
+pz.th.suit	Contratos de naipe
+pz.th.def	Defesa
+pz.th.end	Finais de mestre
+pz.thd.nt	Sem trunfos: a ordem e as entradas decidem.
+pz.thd.suit	Cortes e tirar trunfos rendem uma vaza a mais.
+pz.thd.def	Derrube o contrato de Leste–Oeste com a defesa de Norte–Sul.
+pz.thd.end	Finais de seis e sete cartas: squeezes e jogadas de encerramento também.
+pz.all	Todos os temas
+pz.count	{n} problemas
+pz.goalS	Meta
+pz.of	final de {k} cartas
+pz.goalLong	Trunfo {tr} · {l} sai. Norte–Sul devem fazer {n} das {k} vazas.
+pz.goalDef	Trunfo {tr} · {l} sai. Norte–Sul defendem: façam {n} das {k} vazas para derrubar.
+pz.prog	N–S {a} / meta {n}
+pz.hint	Dica
+pz.retry	De novo
+pz.answer	Solução
+pz.list	Lista
+pz.prev	Anterior
+pz.next	Próximo problema
+pz.quit	Encerrar problemas
+pz.okBar	Resolvido! Vamos ao próximo.
+pz.ngBar	Não chegou à meta. Tente de novo.
+pz.autoBar	Mostrando a solução…
+pz.yourTurn	Escolha a carta de {n}
+pz.hintMsg	As cartas que brilham alcançam a meta
+pz.ok	Resolvido! Norte–Sul fizeram {n}
+pz.ansDone	Essa é a solução.
+pz.ng	N–S fizeram {a} (meta {n}). De novo!
+tu.name	Jesterkit
+tu.tab	Tutorial prático
+tu.chap1	O jogo
+tu.chap2	O leilão
+tu.chap3	O carteado
+tu.chap4	Depois da mão
+tu.step	{n} / {m}
+tu.next	Próximo
+tu.back	Voltar
+tu.done	Concluir
+tu.min	Recolher
+tu.max	Abrir
+tu.quit	Sair
+tu.quitQ	Sair do tutorial?
+tu.quitDone	Tutorial encerrado
+tu.watch	Veja a vez dos outros, miau…
+tu.fast	Avançando as vazas restantes!
+tu.doCall	Declare com os botões que brilham
+tu.doPlay	Toque duas vezes na carta que brilha (ou clique duplo) para jogá-la
+tu.ngNext	Primeiro toque em Próximo, miau
+tu.wrongCard	Opa — agora é a vez da carta que brilha
+tu.wrongCall	Use os botões que brilham para este lance, miau
+tu.hello.t	Bem-vindo ao bridge!
+tu.hello.b	Oi, eu sou o <b>Jesterkit</b>, o gato bobo da corte. Vamos jogar uma mão de <b>bridge de contrato</b>, o esporte da mente para <b>quatro jogadores</b> com um baralho de 52 cartas!
+tu.seats.t	Seu parceiro senta à frente
+tu.seats.b	Você é <b>Sul</b>. <b>Norte</b>, à sua frente, é seu parceiro: uma dupla (Norte–Sul). Oeste e Leste, dos lados, são a outra (Leste–Oeste).
+tu.hand.t	Sua mão
+tu.hand.b	Cada um recebe 13 cartas, ordenadas por naipe (♠ ♥ ♦ ♣), da maior para a menor.
+tu.trick.t	Vazas
+tu.trick.b	Cada jogador joga uma carta no sentido horário: quatro cartas formam <b>uma vaza</b>. A <b>carta mais alta</b> (A > R > D … > 2) do naipe de saída ganha.
+tu.follow.t	Assistir
+tu.follow.b	Se você tem o naipe de saída, <b>deve jogá-lo</b>. Só sem ele pode jogar outro naipe.
+tu.trump.t	Trunfos
+tu.trump.b	O naipe de <b>trunfo</b> é especial: quando não pode assistir, um trunfo (<b>um corte</b>) vence qualquer outro naipe — mesmo pequeno!
+tu.flow.t	Como corre uma mão
+tu.flow.b	Primeiro o <b>leilão</b>: uma dupla promete quantas vazas fará e qual naipe é trunfo (<b>o contrato</b>). Depois as 13 vazas são <b>jogadas</b>. 4♠ significa: trunfo ♠ e 6 + 4 = <b>10 vazas</b>.
+tu.hcp.t	Contar pontos
+tu.hcp.b	A força se conta em <b>PH</b>: A 4, R 3, D 2, V 1. Sua mão tem <b>17</b> e cinco espadas. Com 12 ou mais você pode abrir!
+tu.box.t	A caixa de leilão
+tu.box.b	Você declara com a caixa abaixo: a fileira de cima é o <b>nível</b> (1–7: some 6 para as vazas), a de baixo o <b>naipe</b>. Passo e Dobro (X) também ficam aqui. Todos os lances aparecem na tabela do centro.
+tu.open.t	Abra 1♠
+tu.open.b	12+ pontos e cinco espadas: declare <b>1♠</b>! Toque em 1, depois ♠ e depois «Declarar 1♠».
+tu.wpass.t	Oeste passa
+tu.wpass.b	Oeste <b>passa</b> — fraco demais para falar. Agora é a vez do parceiro!
+tu.raise.t	O parceiro diz 2♠
+tu.raise.b	O <b>2♠</b> de Norte significa «três ou mais espadas e 6–10 pontos». A <b>ajuda de leilão</b> à direita sempre mostra o que um lance significa.
+tu.game.t	Rumo à partida: 4♠
+tu.game.b	Seus 17 + os 6–10 do parceiro: cerca de <b>25 juntos</b>. Cinco espadas + três ou mais = um <b>fit de 8 cartas</b>! Declare a partida, <b>4♠</b>.
+tu.contract.t	Contrato definido!
+tu.contract.b	Três passos: <b>4♠</b>. Você citou espadas primeiro, então é o <b>declarante</b> e precisa de 10 vazas. Oeste, à sua esquerda, faz a <b>saída</b>.
+tu.lead.t	Chega o morto
+tu.lead.b	Oeste sai com a <b>♥D</b> e a mão do parceiro fica à vista: é o <b>morto</b>. Você escolhe e joga <b>também as cartas do morto</b>!
+tu.p1.t	Ganhe com o ♥A do morto
+tu.p1.b	O <b>♥A</b> do morto é a copa mais alta. Ganhe a primeira vaza com ele — toque na carta do morto.
+tu.p1b.t	Uma copa pequena sua
+tu.p1b.b	Saíram copas, então você assiste com copas. O ás já ganha, a menor, o <b>♥2</b>, basta.
+tu.draw.t	Tirar trunfos
+tu.draw.b	Se os adversários guardam trunfos (♠), podem cortar suas vencedoras depois. Então jogue espadas primeiro e <b>tire</b> os trunfos deles.
+tu.p2.t	♠2 do morto
+tu.p2.b	Saia com o <b>♠2</b> do morto e ganhe com uma espada alta da sua mão.
+tu.p2b.t	Ganhe com a ♠D
+tu.p2b.b	Leste jogou o ♠3. Sua <b>♠D</b> ganha (sua dupla tem ♠A e ♠R).
+tu.p3.t	Depois o ♠A
+tu.p3.b	Agora o <b>♠A</b>: os adversários ainda têm espadas, tire de novo.
+tu.p3b.t	O morto joga o ♠6
+tu.p3b.b	O morto precisa jogar espada. Guarde o ♠R para depois — jogue o <b>♠6</b>.
+tu.gone.t	Não há mais trunfos fora
+tu.gone.b	Oeste e Leste não têm mais espadas: <b>não podem mais cortar</b>. Suas vencedoras estão seguras!
+tu.entry.t	Passar ao morto
+tu.entry.b	Agora você quer sair de paus do morto. Jogue o <b>♠4</b> e ganhe com o <b>♠R</b> do morto — o morto fica com a vez (uma <b>entrada</b>).
+tu.p4b.t	Ganhe com o ♠R do morto
+tu.p4b.b	Ganhe com o <b>♠R</b> do morto; o morto sai em seguida!
+tu.fin.t	O que é uma finesse?
+tu.fin.b	Você tem ♣A D. Se Leste tem o ♣R, saia de paus do morto; quando Leste jogar baixo, jogue a <b>D</b>. O rei está <b>antes</b> da sua dama, então a dama ganha! Isso é uma <b>finesse</b>.
+tu.p5.t	♣2 do morto
+tu.p5.b	Saia com o <b>♣2</b> do morto e veja o que Leste joga.
+tu.p5b.t	Finesse com a ♣D!
+tu.p5b.b	Leste jogou o pequeno ♣5. Agora a <b>♣D</b>! Se Leste tem o rei, Oeste não consegue vencer.
+tu.finOk.t	A finesse funcionou!
+tu.finOk.b	Oeste jogou o ♣8 e <b>sua dama ganhou</b> — Leste tinha o rei. Veja o contador: já são muitas vazas!
+tu.made.t	4♠ cumprido!
+tu.made.b	Dez vazas: o contrato está <b>cumprido</b>! Com menos, ele <b>cai</b> e os adversários pontuam.
+tu.score.t	O placar
+tu.score.b	4♠ vale 30 por vaza × 4 = <b>120</b>. 100 ou mais é uma <b>partida</b>, com grande prêmio — por isso se busca a partida (3ST, 4♥, 4♠, 5♣, 5♦).
+tu.help.t	Ajuda de leilão e dicas
+tu.help.b	A caixa do treinador mostra o que cada lance significa e o <b>lance sugerido</b>; no carteado, o cumprimento de cada carta. <b>Dica</b> escolhe a sugestão.
+tu.learn.t	Melhorar
+tu.learn.b	As <b>lições</b> ensinam leilão e carteado passo a passo, os <b>problemas</b> são de duplo morto e <b>Regras</b> revê o regulamento.
+tu.end.t	Pronto, miau!
+tu.end.b	Muito bem! Deixe a <b>ajuda de leilão</b> ligada enquanto aprende.<br>E me chame quando travar.
+tu.pLead	saída
+tu.pWin	ganha
+tu.pLed	naipe de saída
+tu.pHave	se tiver: obrigatório
+tu.pNone	se não: qualquer
+tu.pRuff	o corte ganha
+tu.pAuc	leilão
+tu.pPlay	carteado
+tu.p4s	contrato
+tu.p10	fazer 10 vazas
+tu.pNorth	do morto
+tu.pSouth	você
+tu.pEast	o rei de Leste
+tu.pTrick	pontos de vazas
+tu.pGame	prêmio de partida
+tu.offer.h	Novo no bridge?
+tu.offer.p	Aprenda jogando uma mão na mesa real com o Jesterkit (cerca de 5 minutos).
+tu.offer.1	Um jogo de quatro com parceiro
+tu.offer.2	O leilão com a caixa de leilão
+tu.offer.3	O morto e tirar trunfos
+tu.offer.4	Uma finesse e o placar
+tu.offer.no	Não mostrar de novo
+tu.offer.later	Depois
+tu.offer.go	Começar
+r.about	Quatro jogadores em duas duplas disputam num leilão quantas vazas farão e depois tentam fazê-las.
+r.facts	52 cartas, 13 cada|Os parceiros sentam frente a frente|Uma mão leva uns 7–10 minutos
+r.origin	Estados Unidos (1925)
+r.players	4 (2 contra 2)
+r.time	Uns 7–10 minutos por mão
+r.hist	Do whist inglês dos séculos XVII–XVIII vieram o bridge-whist e o bridge leiloado; em 1925 Harold Vanderbilt criou o atual bridge de contrato num cruzeiro pelo canal do Panamá, acrescentando a vulnerabilidade.
+r.howwin	A dupla declarante tenta cumprir o contrato (trunfo e vazas) vencido no leilão; os defensores tentam impedir. Os pontos se somam e vence quem tiver mais no rubber ou no match.
+r.cult	A Federação Mundial de Bridge foi fundada em 1958 e reconhecida pelo COI como federação esportiva internacional em 1999: um esporte da mente jogado em clubes, torneios e online no mundo todo.
+r.ui.trick	A vaza
+r.ui.hand	Sua mão
+r.ui.trump	Trunfo: {s}
+r.ui.nt	Sem trunfo
+r.team.t	O parceiro senta à frente
+r.team.b	Quatro jogadores formam duas duplas. Quem senta à sua frente é seu parceiro: Norte–Sul contra Leste–Oeste.
+r.team.task	Toque no seu parceiro
+r.team.ok	Isso! Norte, à sua frente, joga com você.
+r.team.ng	Seu parceiro senta à sua frente.
+r.follow.t	Assistir
+r.follow.b	Se você tem o naipe de saída, deve jogá-lo (assistir). Só sem ele pode jogar qualquer carta.
+r.follow.task	Saíram ouros. Toque numa carta que você pode jogar
+r.follow.ok	Certo! Você tem ouros, então joga ouros.
+r.follow.ng	Enquanto tiver ouros, deve jogar ouros.
+r.win.t	Qual carta ganha
+r.win.b	Sem trunfos, a carta mais alta do naipe de saída ganha a vaza. Cartas de outros naipes não ganham, por mais altas que sejam.
+r.win.task	Toque na carta que ganha a vaza
+r.win.ok	Certo! O ♣R é o paus mais alto. O ♦A é de outro naipe e não ganha.
+r.win.ng	Saíram paus: procure o paus mais alto.
+r.trump.t	Trunfo vence tudo
+r.trump.b	O naipe de trunfo é especial: quando não pode assistir, um trunfo (um corte) vence qualquer carta de outro naipe.
+r.trump.task	Espadas são trunfo. Toque na carta vencedora
+r.trump.ok	Certo! Até o pequeno ♠2 vence o ás quando espadas são trunfo.
+r.trump.ng	Foi jogado um trunfo (♠).
+r.rank.t	A ordem dos lances
+r.rank.b	Cada lance deve ser mais alto que o anterior. No mesmo nível a ordem é ♣ < ♦ < ♥ < ♠ < ST.
+r.rank.q	Depois de 1♠, qual é o lance mais baixo possível?
+r.rank.task	Escolha a resposta
+r.rank.ok	Certo! No nível um só ST está acima de espadas.
+r.rank.ng	No mesmo nível: ♣ < ♦ < ♥ < ♠ < ST.
+r.tricks.t	Seis mais o nível
+r.tricks.b	Some 6 ao número do lance: são as vazas que você precisa fazer. 4♠ precisa de 10; um sete, de todas as 13.
+r.tricks.q	Quantas vazas 3ST precisa?
+r.tricks.task	Escolha a resposta
+r.tricks.ok	Certo! 6 + 3 = 9 vazas.
+r.tricks.ng	Some o nível, 3, a 6.
+r.lead.t	O declarante e a saída
+r.lead.b	O declarante é o jogador da dupla vencedora que citou primeiro o naipe final. O jogador à esquerda dele faz a saída.
+r.lead.task	Norte é o declarante. Quem sai?
+r.lead.ok	Certo! Leste, à esquerda de Norte, sai.
+r.lead.ng	É o jogador à esquerda do declarante (Norte).
+r.dummy.t	O morto
+r.dummy.b	Após a saída, o parceiro do declarante põe a mão inteira à vista: é o morto.
+r.dummy.q	Quem escolhe as cartas que o morto joga?
+r.dummy.o0	O morto
+r.dummy.o1	O declarante
+r.dummy.o2	Os adversários
+r.dummy.task	Escolha a resposta
+r.dummy.ok	Certo! O declarante joga as duas mãos.
+r.dummy.ng	O morto só observa; quem escolhe é outro.
+r.hcp.t	Contar pontos (PH)
+r.hcp.b	Conte A 4, R 3, D 2, V 1 — 40 no baralho. Com 12 ou mais você pode abrir.
+r.hcp.q	Quantos pontos tem esta mão?
+r.hcp.task	Escolha a resposta
+r.hcp.ok	Certo! A 4 + R 3 + D 2 + V 1 = 10.
+r.hcp.ng	Conte só ases, reis, damas e valetes.
+r.game.t	Partida e parcial
+r.game.b	As vazas valem ♣ ♦ 20, ♥ ♠ 30, ST 40 e depois 30. Um contrato de 100 ou mais é partida, com grande prêmio.
+r.game.q	Qual contrato é partida?
+r.game.task	Escolha a resposta
+r.game.ok	Certo! 3ST é 40 + 30 + 30 = 100.
+r.game.ng	Some os valores das vazas e procure 100.
+r.down.t	Cumprido ou abaixo
+r.down.b	Faça as vazas contratadas e o contrato está cumprido; cada vaza a menos é uma abaixo e os adversários pontuam.
+r.down.q	Em 4♠ você fez só 8 vazas. Resultado?
+r.down.o0	Cumprido
+r.down.o1	Uma abaixo
+r.down.o2	Duas abaixo
+r.down.task	Escolha a resposta
+r.down.ok	Certo! 4♠ precisa de 10, então duas abaixo.
+r.down.ng	4♠ precisa de 10 vazas.
+gl.lead	As palavras que os jogadores de bridge usam todo dia.
+g.trick.n	Vaza
+g.trick	As quatro cartas jogadas, uma por jogador. A mais alta ganha.
+g.follow.n	Assistir
+g.follow	Jogar o naipe de saída — obrigatório enquanto tiver.
+g.trump.n	Trunfo
+g.trump	O naipe citado no contrato; vence qualquer outro naipe.
+g.ruff.n	Corte
+g.ruff	Ganhar uma vaza com trunfo quando não pode assistir.
+g.contract.n	Contrato
+g.contract	O último lance do leilão: trunfo e vazas prometidas (6 + o nível).
+g.declarer.n	Declarante
+g.declarer	O jogador da dupla vencedora que citou primeiro o naipe; joga a própria mão e a do morto.
+g.dummy.n	Morto
+g.dummy	O parceiro do declarante, cuja mão fica à vista e é jogada pelo declarante.
+g.lead.n	Saída
+g.lead	A primeira carta de uma vaza. A da primeira vaza é a saída inicial.
+g.hcp.n	PH (pontos de honra)
+g.hcp	Força da mão contada A 4, R 3, D 2, V 1; 40 no baralho.
+g.fit.n	Fit
+g.fit	Oito ou mais cartas de um naipe entre os parceiros — um bom trunfo.
+g.game.n	Partida
+g.game	Um contrato de 100 ou mais (3ST, 4♥, 4♠, 5♣, 5♦), com grande prêmio.
+g.part.n	Parcial
+g.part	Um contrato abaixo da partida, só com prêmio pequeno.
+g.slam.n	Slam
+g.slam	O nível seis (12 vazas) é pequeno slam; o sete (todas as 13), grand slam.
+g.vul.n	Vulnerável
+g.vul	Quando prêmios e multas são maiores: no rubber após ganhar uma partida, no duplicado conforme a mão.
+g.dbl.n	Dobro / redobro
+g.dbl	Uma aposta de que o contrato vai cair (os pontos sobem); muitas vezes pede ao parceiro que fale (informativo).
+g.finesse.n	Finesse
+g.finesse	Tentar ganhar com carta menor esperando que a maior esteja antes (A-D contra o rei).
+g.entry.n	Entrada
+g.entry	Uma vencedora que leva a vez para o morto (ou para sua mão).
+g.stayman.n	Stayman
+g.stayman	2♣ sobre 1ST, pergunta por nobre de quatro.
+g.transfer.n	Transferência Jacoby
+g.transfer	2♦ (5+ copas) ou 2♥ (5+ espadas) sobre 1ST, para que quem abriu 1ST seja o declarante.
+g.blackwood.n	Blackwood
+g.blackwood	4ST para perguntar ao parceiro quantos ases tem antes de um slam.
+g.imp.n	IMP
+g.imp	No duplicado, a diferença de placar de duas mesas na mesma mão, convertida numa escala.
+g.rubber.n	Rubber
+g.rubber	Uma série vencida pela primeira dupla com duas partidas, com prêmio.
+lcat.basic	Básico
+lcat.bid	Leilão
+lcat.play	Carteado
+lcat.def	Defesa
+lcatd.basic	Vazas, trunfos e morto — os alicerces.
+lcatd.bid	De contar pontos a aberturas, respostas e escolha do contrato.
+lcatd.play	O ofício do declarante: finesse, tirar trunfos e cortar.
+lcatd.def	O primeiro passo da defesa: a saída.
+lsn.lead	Passo a passo com o Jesterkit, mexendo em cartas reais. Cada problema é uma distribuição nova.
+lsn.passed	{n} / {m} aprovadas
+lsn.pass	Aprovada
+lsn.best	Melhor {n}
+lsn.new	Nova
+lsn.idea	A ideia
+lsn.example	Exemplo
+lsn.ok	Certo, miau!
+lsn.ng	Quase!
+lsn.hint	Dica {n}
+lsn.answer	Ver resposta
+lsn.start	Tentar os problemas
+lsn.nextQ	Próximo problema
+lsn.result	Ver o resultado
+lsn.retry	De novo
+lsn.back	Voltar às lições
+lsn.list	Voltar à lista
+lsn.quit	Encerrar lição
+lsn.endOk	Aprovado! {n} de {m}. Você leva jeito, miau!
+lsn.endNg	{n} de {m}. Mais uma vez e você consegue, miau!
+lq.contract	O contrato é {c}; o declarante é {d}
+lq.pts	Pontos da dupla
+lq.fit	Fit mais longo
+lq.cards	 cartas
+lq.nofit	nenhum (equilibrada)
+lq.play	Trunfo {tr}. Vez de {s}: toque numa carta (Leste e Oeste estão ocultos)
+lw.win	Saiu {s}, então o {s} mais alto, {c}, ganha.
+lw.follow	Você tem {s}, então deve jogar {s}.
+lw.trump	Foi jogado trunfo ({t}), então o trunfo mais alto, {c}, ganha.
+lw.lead	{a}, à esquerda do declarante ({d}), sai.
+lw.dummy	{a}, parceiro do declarante ({d}), é o morto.
+lw.hcp	{d}: {n} pontos.
+lw.slam	Com {p} pontos (33+) você está na zona de slam.
+lw.gameM	{p} pontos e fit em {s}: partida no nobre, 4{s}.
+lw.gameN	{p} pontos sem fit nobre: 3ST.
+lw.part	{p} pontos não bastam para partida — pare baixo.
+lw.finesse	Com A-D e o rei antes (Leste), saia baixo e jogue a dama.
+lw.draw	Tire os últimos trunfos adversários para que não cortem suas vencedoras.
+lw.ruff	Corte uma perdedora de um naipe que falta ao morto com um trunfo do morto.
+lw.lead.pd	Saia no naipe do parceiro, {s} (carta padrão: {c}).
+lw.lead.long	Contra ST, saia do seu naipe mais longo (carta padrão: {c}).
+lw.lead.seq	Contra naipe, o topo de uma sequência forte ({c}).
+ls.trick.t	Vazas básicas
+ls.trick.d	Assistir e qual carta ganha.
+ls.trick.k1	Primeiro as vazas, miau! Cada um joga uma carta no sentido horário; a <b>carta mais alta do naipe de saída</b> ganha.
+ls.trick.k2	Se você tem o naipe de saída, <b>deve jogá-lo</b>. Isso é <b>assistir</b>.
+ls.trick.k3	Só sem ele pode jogar outro naipe — e sem trunfos ele não ganha.
+ls.trick.ex	Exemplo: toque na carta que brilha.
+ls.trick.q	Toque na carta vencedora, ou numa carta que pode jogar!
+ls.trick.h1	Veja o naipe da primeira carta.
+ls.trick.h2	Qual é a mais alta desse naipe?
+ls.trump.t	Trunfos e cortes
+ls.trump.d	Um trunfo ganha, mesmo pequeno.
+ls.trump.k1	O naipe do contrato é o <b>trunfo</b>. Jogado quando não pode assistir (um <b>corte</b>), vence qualquer outro naipe.
+ls.trump.k2	Um ♠2 de trunfo vence até o ♥A. Entre trunfos, o mais alto ganha, miau.
+ls.trump.k3	Por isso trunfos longos fazem uma dupla forte — e o leilão os decide.
+ls.trump.ex	Exemplo: o trunfo que brilha ganha.
+ls.trump.q	Toque na carta vencedora!
+ls.trump.h1	Foi jogado algum trunfo?
+ls.trump.h2	Com dois trunfos, o mais alto ganha, miau.
+ls.dummy.t	Declarante e morto
+ls.dummy.d	Quem sai, quem é o morto?
+ls.dummy.k1	O jogador da dupla vencedora que citou primeiro o naipe do contrato é o <b>declarante</b>.
+ls.dummy.k2	O jogador à <b>esquerda</b> do declarante faz a <b>saída</b>.
+ls.dummy.k3	Após a saída, o <b>parceiro</b> do declarante abre a mão: o <b>morto</b>. O declarante joga as cartas do morto, miau.
+ls.dummy.ex	Exemplo: toque no lugar que brilha.
+ls.dummy.q	Toque no lugar pedido (leia acima)!
+ls.dummy.h1	A saída é à esquerda do declarante; o morto senta à frente.
+ls.dummy.h2	No sentido horário, o lugar seguinte ao declarante é a esquerda dele.
+ls.hcp.t	Contar pontos
+ls.hcp.d	A 4, R 3, D 2, V 1.
+ls.hcp.k1	A força se conta em <b>PH</b>, miau: <b>A 4, R 3, D 2, V 1</b>.
+ls.hcp.k2	40 no baralho, 10 em média. Com <b>12 ou mais</b> você pode abrir.
+ls.hcp.k3	Cerca de <b>25</b> entre parceiros dão partida; <b>33</b>, slam.
+ls.hcp.ex	Exemplo: quantos pontos? Escolha a resposta que brilha.
+ls.hcp.q	Quantos pontos tem esta mão?
+ls.hcp.h1	Conte só A, R, D e V, miau.
+ls.hcp.h2	A 4, R 3, D 2, V 1.
+ls.open.t	Aberturas
+ls.open.d	Escolher o primeiro lance.
+ls.open.k1	O primeiro lance é a <b>abertura</b>. Você precisa de uns <b>12 pontos</b>.
+ls.open.k2	Com <b>cinco ou mais ♠ ou ♥</b>, abra esse naipe no nível um (nobres de cinco).
+ls.open.k3	Com 15–17 e mão <b>equilibrada</b> (4-3-3-3, 4-4-3-2, 5-3-3-2), abra <b>1ST</b>.
+ls.open.k4	Senão, seu menor mais longo (♣ ou ♦). Com 11 ou menos, passe, miau.
+ls.open.ex	Exemplo: declare com os botões que brilham.
+ls.open.q	Você distribui. Qual é sua abertura?
+ls.open.h1	Conte primeiro seus pontos: 12 ou mais?
+ls.open.h2	Depois um nobre de cinco, depois a forma de 1ST, miau.
+ls.respond.t	Respostas
+ls.respond.d	Responder à abertura do parceiro.
+ls.respond.k1	Quando o parceiro abre, responda com <b>6 ou mais</b> pontos.
+ls.respond.k2	Com <b>três ou mais</b> do nobre do parceiro, <b>apoie</b>: 6–10 a dois, 10–12 a três.
+ls.respond.k3	Com um naipe de quatro que dá para dizer no nível um, diga-o (forcing).
+ls.respond.k4	Sobre 1ST: <b>Stayman</b> (2♣) com nobre de quatro, <b>transferência</b> (2♦ / 2♥) com cinco, miau.
+ls.respond.ex	Exemplo: responda com os botões que brilham.
+ls.respond.q	Seu parceiro (Norte) abriu. Sua resposta?
+ls.respond.h1	Conte seus pontos e suas cartas no naipe do parceiro.
+ls.respond.h2	Com fit: apoie. Sem fit: um naipe novo no nível um, ou ST, miau.
+ls.contract.t	Escolher o contrato
+ls.contract.d	Até onde subir, por pontos e fit.
+ls.contract.k1	Some as duas mãos, miau: <b>25</b> para partida, <b>33</b> para pequeno slam.
+ls.contract.k2	Com <b>fit de 8 cartas</b> em ♠ ou ♥, jogue 4♥ / 4♠; senão, <b>3ST</b>.
+ls.contract.k3	Sem os pontos, parar baixo (um parcial) é importante.
+ls.contract.ex	Exemplo: escolha o contrato que brilha.
+ls.contract.q	Que contrato esta dupla deve jogar?
+ls.contract.h1	Primeiro os pontos: 25 e 33 são as marcas.
+ls.contract.h2	Um fit nobre é melhor que ST.
+ls.finesse.t	A finesse
+ls.finesse.d	A-D contra o rei.
+ls.finesse.k1	Você tem o A e a D; os adversários, o R. Se o R está <b>antes</b> (joga primeiro), sua D ganha, miau.
+ls.finesse.k2	Como: <b>saia baixo da outra mão</b> (o morto). Se o adversário seguinte jogar baixo, jogue a <b>D</b>.
+ls.finesse.k3	Aqui o rei está <b>com Leste</b>. Só vale a carta que a análise de duplo morto prova ser a melhor.
+ls.finesse.ex	Exemplo: jogue a carta que brilha.
+ls.finesse.q	Que carta faz mais vazas?
+ls.finesse.h1	Procure o naipe com A-D.
+ls.finesse.h2	De Norte, saia baixo; de Sul, a D quando Leste jogar baixo.
+ls.trumps.t	Tirar trunfos e cortar
+ls.trumps.d	Tire trunfos ou corte no morto.
+ls.trumps.k1	Adversários com trunfos podem cortar suas vencedoras. Então jogue trunfos primeiro e <b>tire-os</b>.
+ls.trumps.k2	Mas uma perdedora num naipe que falta ao morto pode ser <b>cortada</b> com trunfo do morto e virar vencedora.
+ls.trumps.k3	O que vem primeiro depende. Aqui vale a melhor carta de duplo morto, miau.
+ls.trumps.ex	Exemplo: jogue a carta que brilha.
+ls.trumps.q	Que carta faz mais vazas?
+ls.trumps.h1	Os adversários ainda têm trunfos? Falta algum naipe ao morto?
+ls.trumps.h2	Trunfos fora: tire-os. Falta no morto: prepare o corte.
+ls.lead.t	A saída
+ls.lead.d	A primeira carta da defesa.
+ls.lead.k1	A primeira carta da defesa é a <b>saída</b>. <b>O naipe do parceiro</b> vem primeiro, miau.
+ls.lead.k2	Contra ST, saia do seu <b>naipe mais longo</b> (a quarta mais alta).
+ls.lead.k3	Contra naipe, o <b>topo de uma sequência forte</b> como R-D-V é seguro.
+ls.lead.ex	Exemplo: escolha o naipe que brilha.
+ls.lead.q	Contrato de Leste. De que naipe você sai?
+ls.lead.h1	Seu parceiro (Norte) falou? É ST?
+ls.lead.h2	O naipe do parceiro; contra ST seu naipe longo; contra naipe uma sequência forte.

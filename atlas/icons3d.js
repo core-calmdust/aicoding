@@ -622,6 +622,20 @@
       const gold = C(0xf2b632, { roughness: .2, metalness: .3, clearcoat: 1 }); const big = mesh(new T.SphereGeometry(.46, 28, 18), gold); big.scale.y = .9; big.position.set(p(1), y0 + 2.2, p(2)); g.add(big);
       return g;
     },
+    slither() {   // すうじループ (2026-12-04): a night-glass tile with a 4×4 lattice of studs, the loop as glowing neon tubes (teal → violet)
+      // round three number tiles, and a "3" floating up
+      const g = new T.Group(), S = 1.02, P = (i, j) => [(i - 1.5) * S, (j - 1.5) * S];
+      g.add(at(rbox(3.9, .3, 3.9, .3, C(0x0e1c26, { roughness: .25, clearcoat: 1, clearcoatRoughness: .1 }), true), 0, 0, 0));
+      const stud = C(0x8fb3c4, { roughness: .3 });
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const [x, z] = P(i, j); g.add(at(mesh(new T.CylinderGeometry(.08, .08, .1, 14), stud), x, .33, z)); }
+      const tube = (a, b, col) => { const A = new T.Vector3(a[0], .4, a[1]), B = new T.Vector3(b[0], .4, b[1]), m = mesh(new T.CylinderGeometry(.11, .11, A.distanceTo(B) + .22, 16, 1), col); m.position.copy(A).add(B).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.clone().sub(A).normalize()); return m; };
+      const loop = [[0, 0], [2, 0], [2, 1], [3, 1], [3, 3], [1, 3], [1, 2], [0, 2], [0, 0]], cols = [0x5ff2c6, 0x5fd8e8, 0x6fb4ff, 0x8aa0ff, 0xa48cff, 0xc98cff, 0xb08cff, 0x7fd0ff];
+      for (let k = 0; k < loop.length - 1; k++) g.add(tube(P(...loop[k]), P(...loop[k + 1]), C(cols[k], { emissive: cols[k], emissiveIntensity: .28, roughness: .25 })));
+      const nt = (n, i, j) => { const t = numTile(n, .62, '#16303c', '#eef6f8'); const [x, z] = P(i + .5, j + .5); return at(t, x, .28, z); };
+      g.add(nt(3, 0, 0), nt(2, 1, 1), nt(3, 2, 2));
+      g.add(at(numTile(3, .95, '#3fb8c8', '#ffffff'), .55, 1.75, -.35, .35, .3, -.2));
+      return g;
+    },
     hitofude() {   // ひとふでライン: on a white tile, a triangle being traced in one stroke — two sides in fat glossy green ink (deepening
       // along the stroke), the third half filled with the ink still flowing under the pen's glowing ring, a grey groove ahead, round green dots
       const g = new T.Group(), Y = .05, R = 1.5;
@@ -1270,6 +1284,34 @@
       // a natural 9: the 9 of hearts and the king of spades, leaning on the gold stack
       g0.add(at(card(M({ map: faceTex('ks', 'K', 0), roughness: .35 })), -.85, 0, .35, 0, .55, 0));
       g0.add(at(card(M({ map: faceTex('9h', '9', 1), roughness: .35 })), -.3, .15, .55, 0, .12, 0));
+      return g0;
+    },
+    bridge() {   // コントラクトブリッジ (bridge/, 2026-12-04): a plum-purple felt (the game's table colour) with a gold border and the four
+      // compass seats N / E / S / W printed at the edges; the four aces fanned out (♣ ♦ ♥ ♠ — the four suits of the auction), and a gold
+      // contract token printed 4♠ (the commonest game contract) on the felt.
+      const g0 = new T.Group();
+      const feltTex = X.canvasTex('ic-brf', 512, 512, (c, W) => {
+        const r = 40; c.beginPath(); c.moveTo(r, 0); c.arcTo(W, 0, W, W, r); c.arcTo(W, W, 0, W, r); c.arcTo(0, W, 0, 0, r); c.arcTo(0, 0, W, 0, r); c.closePath();
+        const gr = c.createRadialGradient(W * .5, W * .4, 20, W * .5, W * .5, W * .75); gr.addColorStop(0, '#7a52b4'); gr.addColorStop(1, '#2a1550'); c.fillStyle = gr; c.fill();
+        c.strokeStyle = '#e3bf6a'; c.lineWidth = 6; c.save(); c.translate(16, 16); c.scale((W - 32) / W, (W - 32) / W); c.stroke(); c.restore();
+        c.fillStyle = 'rgba(243,226,180,.55)'; c.font = 'bold 40px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        [['N', W / 2, 46], ['S', W / 2, W - 46], ['W', 46, W / 2], ['E', W - 46, W / 2]].forEach(([s, x, y]) => c.fillText(s, x, y));
+      });
+      const top = mesh(new T.PlaneGeometry(3.86, 3.86), M({ map: feltTex, transparent: true, roughness: .85 })); top.rotation.x = -Math.PI / 2; top.position.y = .006; top.receiveShadow = true; g0.add(top);
+      const faceTex = (k, su) => X.canvasTex('ic-br' + k, 256, 352, (c, W, H) => {
+        c.fillStyle = '#fbf6ea'; c.fillRect(0, 0, W, H); const red = su === 1 || su === 2; c.fillStyle = red ? '#c0232e' : '#1f1f26';
+        c.font = 'bold 104px Georgia, serif'; c.textBaseline = 'top'; c.textAlign = 'center'; c.fillText('A', 50, 10);
+        c.font = '78px serif'; c.fillText('♠♥♦♣'[su], 50, 116);   // the corner index stays visible in the fan
+        c.font = '200px serif'; c.textBaseline = 'middle'; c.fillText('♠♥♦♣'[su], W / 2 + 30, H * .64);
+      });
+      const edge = C(0xf3ead6, { roughness: .4 });
+      const card = (mt) => { const b = rbox(1.4, .12, 1.96, .12, edge); const f = mesh(new T.PlaneGeometry(1.26, 1.82), mt); f.rotation.x = -Math.PI / 2; f.position.y = .125; return grp(b, f); };
+      // the four aces fanned out, each a little higher: clubs, diamonds, hearts, spades (the order of the suits in the auction)
+      [[3, 'c'], [2, 'd'], [1, 'h'], [0, 's']].forEach(([su, k], i) => g0.add(at(card(M({ map: faceTex(k, su), roughness: .35 })), -1.0 + i * .5, i * .125, .35 - i * .12, 0, .3 - i * .2, 0)));
+      // the contract token: a gold puck printed 4♠
+      const coin = puck(.66, .2, C(0xd9a441, { roughness: .28, metalness: .55 }), .3); g0.add(at(coin, 1.25, 0, 1.3));
+      const ctTex = X.canvasTex('ic-brct', 256, 256, (c, W) => { c.fillStyle = '#3a2008'; c.font = 'bold 120px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('4♠', W / 2, W / 2 + 6); });
+      const cf = mesh(new T.CircleGeometry(.6, 40), M({ map: ctTex, transparent: true, roughness: .35 })); g0.add(at(cf, 1.25, .205, 1.3, -Math.PI / 2, 0, -Math.PI / 4));
       return g0;
     },
     guandan() {   // a cinnabar (China red) felt with a gold border: a bomb (four 5s fanned out), the big joker on top and a gold ★ token (the wild card)
@@ -2061,7 +2103,7 @@
   };
 
   // post-process: pieces onto the thick base; scenes without a board get a square plinth
-  const PLINTH = { random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0xf7f9f8, 3.9], mines: [0x8a6440, 3.9], nobiru: [0xe7a1bd, 3.9], hashi: [0xf4e3b8, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], hanafuda: [0x17435a, 3.9], blackjack: [0x0b3a3a, 3.9] };
+  const PLINTH = { random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0xf7f9f8, 3.9], slither: [0x1a3442, 3.9], mines: [0x8a6440, 3.9], nobiru: [0xe7a1bd, 3.9], hashi: [0xf4e3b8, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], blackjack: [0x0b3a3a, 3.9] };
   const FIX = {};
   Object.keys(ICONS).forEach(id => {
     FIX[id] = () => {
