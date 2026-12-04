@@ -4386,11 +4386,52 @@ function morrisTwelve(opt) {
     if (st.id === 'mill') { if (!(pos.hand[pos.side] > 0)) out.push({ step: w, q, msg: '④ not the placing phase (ls.mill.hint 「置けば」)' }); if (ans.some(m => E.mRm(m) === E.NONE)) out.push({ step: w, q, msg: '④ the answer makes no mill' }); } }); });
   return out;
 }
+// (2026-12-04 第3期 担当A3（手伝い：担当A2）) six men's morris, the lessons verified in 第3期 (SX_DONE) by the solved database
+// (morris/six.mdb.gz read by morris/perfect.js; the engine's depth 9・10 values disagree with it in six): by (from → to)
+// ① the answer is a database win and the only best ② every other (from → to) is a draw or a loss (not 16 points: a slower win would be),
+// P.sc agrees with the database (win > WINT ⇔ win, loss < -WINT ⇔ loss, draw 0) and the answer's value is the exact plies to the end
+// (winner shortest, loser longest: 2D「N手で勝ち」) ④ blockade: the moving phase, the opponent 4+ pieces, the answer makes no mill and
+// leaves the opponent 2 steps or fewer (2D ls.blockade.why2「相手の逃げ道を少しずつ減らしていこう」) ⑥ legal (from → to) never down, the last
+// above the first ⑧ why2「勝ちまで読み切れます」= ① a win. node -e "console.log(require('./tools/lesson-verify.js').morrisSix())"
+const SX_DONE = new Set(['blockade']);
+function morrisSix(opt) {
+  const fs = require('fs'), zlib = require('zlib'), W = path.join(ROOT, 'morris'), E = require(path.join(W, 'engine.js')), PF = require(path.join(W, 'perfect.js')), out = [], WINT = E.WINT;
+  if (!PF.ready('six')) PF.setDB(zlib.gunzipSync(fs.readFileSync(path.join(W, 'six.mdb.gz'))));
+  const G = E.geom('six'), key = m => E.mFrom(m) + '-' + E.mTo(m), NO = E.NONE;
+  const dtm = (spec, m) => {   // exact plies to the end after m (the database's win / loss prunes the search)
+    const memo = new Map(), Wn = (p, d) => { if (d < 1) return false; const k = p.h1 + ':' + d + 'w'; if (memo.has(k)) return memo.get(k); let ok = false;
+        for (const e of PF.moveVals(p, [], p.moves())) { if (e.r <= 0) continue; p.play(e.m); const r = p.status() === -1 || Ls(p, d - 1); p.undo(e.m); if (r) { ok = true; break; } } memo.set(k, ok); return ok; },
+      Ls = (p, d) => { if (p.status() === -1) return true; if (d < 1) return false; const k = p.h1 + ':' + d + 'l'; if (memo.has(k)) return memo.get(k); let ok = true;
+        for (const x of p.moves()) { p.play(x); const r = p.status() !== -1 && Wn(p, d - 1); p.undo(x); if (!r) { ok = false; break; } } memo.set(k, ok); return ok; };
+    const pos = E.Pos.from(G, spec), v = PF.moveVals(pos, [pos.h1], [m])[0]; pos.play(m); if (pos.status() === -1) return E.WIN - 1; if (!v.r) return 0;
+    for (let d = 0; d <= 31; d++) if (v.r > 0 ? Ls(pos, d) : Wn(pos, d)) return v.r > 0 ? E.WIN - 1 - d : -(E.WIN - 1 - d); return null; };
+  const L = (opt && opt.six) || JSON.parse(fs.readFileSync(path.join(W, 'lessons-six.json'), 'utf8'));
+  L.steps.forEach(st => { if (!SX_DONE.has(st.id)) return; let prev = 0, first = 0;
+    st.problems.forEach((P, j) => { const w = `six ${st.id}`, q = j + 1, pos = E.Pos.from(G, P.s), ms = pos.moves(), me = pos.side, o = 3 - me, V = PF.moveVals(pos, [pos.h1], ms), per = {};
+      V.forEach(e => { const k = key(e.m), sc = e.r > 0 ? 1000 - e.z : e.r < 0 ? -1000 + e.z : 0; if (!per[k] || sc > per[k].sc) per[k] = { sc, r: e.r, z: e.z }; });
+      const a = key(P.best), A = per[a];
+      if (!A || A.r <= 0) out.push({ step: w, q, msg: `① the answer ${a} is not a win by the database (${A ? A.r : 'illegal'})` });
+      const ex = Object.keys(per).filter(k => k !== a && per[k].r > 0); if (ex.length) out.push({ step: w, q, msg: `② ${ex.length} other moves win too: ${ex.map(k => k + ' in ' + per[k].z).join(' ')}` });
+      const S = new Map(P.sc); V.forEach(e => { const v = S.get(e.m); if (v == null) { out.push({ step: w, q, msg: `⑧ ${pos.name(e.m)} has no P.sc value` }); return; }
+        const c = v > WINT ? 1 : v < -WINT ? -1 : v === 0 ? 0 : 9; if (c !== e.r) out.push({ step: w, q, msg: `⑧ P.sc ${pos.name(e.m)} = ${v}, the database says ${e.r > 0 ? 'win' : e.r < 0 ? 'loss' : 'draw'}` }); });
+      const d = dtm(P.s, P.best); if (S.get(P.best) !== d) out.push({ step: w, q, msg: `⑧ P.sc of the answer ${S.get(P.best)}, the exact plies to the end give ${d}` });
+      if (st.id === 'blockade') { const c = pos.clone(); c.play(P.best); const om = new Set(c.moves().map(key)).size;
+        if (pos.hand[me] || pos.hand[o] || pos.cnt[o] < 4) add4(`not the moving phase against 4+ pieces (the opponent ${pos.cnt[o]})`);
+        if (E.mRm(P.best) !== NO) add4('the answer makes a mill'); if (om > 2) add4(`the opponent keeps ${om} steps after the answer (want 2 or fewer)`);
+        if (P.wk === 'why2' ? false : om) add4('ls.blockade.why「その場で勝ち」but the opponent can still move'); }
+      function add4(msg) { out.push({ step: w, q, msg: '④ ' + msg }); }
+      const n = Object.keys(per).length; if (n < 3) out.push({ step: w, q, msg: `③ only ${n} legal moves` });
+      if (j && n < prev) out.push({ step: w, q, msg: `⑥ ${n} legal moves, below the previous ${prev}` }); if (!j) first = n; prev = n;
+      if (j === st.problems.length - 1 && !(n > first)) out.push({ step: w, q, msg: `⑥ the last ${n} legal moves are not above the first ${first}` }); }); });
+  return out;
+}
 // (2026-11-26 第2期 担当A) nine men's morris b_place・b_mill・b_take・b_block — tools/lesson-verify-mmbasic.js
+// (2026-12-04 第3期 担当A4) six men's morris on the solved database — tools/lesson-verify-mmsix.js
+function morrisSixDb(opt) { return require('./lesson-verify-mmsix.js').verify(opt); }
 function morrisBasic(opt) { return require('./lesson-verify-mmbasic.js').verify(opt); }
 // (2026-11-26 第2期 担当A) chess b_check・b_escape・b_mate — tools/lesson-verify-chbasic.js
 function chessBasic(opt) { return require('./lesson-verify-chbasic.js').verify(opt); }
-const GAMES = { pz88, dupkey89, chessDrill, chessBasic, morrisBasic, morris72, morrisTwelve, near53, goOpen, open67, plural58, backgammon, gomokuOpen, bgOpen, chessOpen, xiangqiOpen, reversiOpen, ur, senet, patolli, foxgeese, konane, ugolki, fanorona, agon, latrunculi, latrunculiLs, stray, hex, connect4, mancala, gomoku, dots, amazons, reversi, checkers, tafl, xiangqi, shogi, shogiOpen, taflOpen, checkersOpen, openLines, janggi, hexOpen };
+const GAMES = { pz88, dupkey89, chessDrill, chessBasic, morrisBasic, morris72, morrisTwelve, morrisSix, morrisSixDb, near53, goOpen, open67, plural58, backgammon, gomokuOpen, bgOpen, chessOpen, xiangqiOpen, reversiOpen, ur, senet, patolli, foxgeese, konane, ugolki, fanorona, agon, latrunculi, latrunculiLs, stray, hex, connect4, mancala, gomoku, dots, amazons, reversi, checkers, tafl, xiangqi, shogi, shogiOpen, taflOpen, checkersOpen, openLines, janggi, hexOpen };
 module.exports = GAMES; Object.defineProperty(GAMES, '_gm', { value: { gmForbid, gmTrap } }); GAMES.mancalaWords = mancalaWords; Object.assign(GAMES, { chessOpenCtx, chessOpenProblem, chessOpenSet, chessOpenD }); Object.defineProperty(GAMES, '_hex', { value: { deep1: hxDeep1, ctx: hxCtx, near: hxNear, problem: hxProblem, d: hxD, pts: hxPts, kind: (sp, m) => { const X = hxX(); return X.HXA.kind(X.HXA.facts(sp, m)); } } }); Object.defineProperty(GAMES, '_mc', { value: { topic: mcTopic } }); Object.defineProperty(GAMES, '_ck', { value: { ckExact, ckPool, ckDist } });   // (_ck: for checkers/tools/eg_lessons.js)   // (not a game of the CLI: the words pass alone, for tests)
 Object.defineProperty(GAMES, '_xqStray', { value: xqStray42 });   // (the xiangqi 追42 check alone, with a broken pzwhy for tests)
 if (require.main === module) {
