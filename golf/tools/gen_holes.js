@@ -21,6 +21,11 @@ const COURSES = [
   { id: 'snow', pars: [4, 3, 4, 5, 3, 4, 4, 3, 5], g: 1, wind: [8, 30], seed: 707 },
   { id: 'volcano', pars: [4, 4, 3, 5, 4, 3, 5, 4, 3], g: 1, wind: [0, 20], seed: 808 },
   { id: 'jungle', pars: [3, 4, 5, 4, 3, 4, 5, 3, 4], g: 1, wind: [0, 12], seed: 909 },
+  // (第2弾) the haunted manor, the reef (under the sea: water's drag on every flight, a lighter fall), the sky islands, the toy box
+  { id: 'haunt', pars: [4, 3, 4, 5, 3, 4, 3, 5, 4], g: 1, wind: [0, 10], seed: 1010 },
+  { id: 'reef', pars: [3, 4, 4, 5, 3, 4, 5, 3, 4], g: .7, drag: .9, wind: [0, 0], seed: 1111 },
+  { id: 'sky', pars: [4, 4, 3, 5, 4, 3, 4, 5, 3], g: 1, wind: [10, 40], seed: 1212 },
+  { id: 'toy', pars: [3, 4, 3, 4, 5, 3, 4, 4, 5], g: 1, wind: [0, 0], seed: 1313 },
 ];
 const LEN = { 3: [60, 86], 4: [145, 175], 5: [228, 262] };
 
@@ -31,7 +36,7 @@ const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a
 function generate(th, par, seed, g) {
   const R = rng(seed), rr = (a, b) => a + (b - a) * R(), pick = a => a[Math.floor(R() * a.length)];
   const gk = 1 / Math.sqrt(g);   // low gravity: longer holes
-  const L = rr(LEN[par][0], LEN[par][1]) * (g < 1 ? 1.45 : 1);
+  const L = rr(LEN[par][0], LEN[par][1]) * (th === 'reef' ? .9 : g < 1 ? 1.45 : 1);   // (the reef: water's drag shortens every flight)
   // the centre line: a dogleg one way or an S; the corridor's half width along it
   const dog = (R() < .5 ? -1 : 1) * rr(par === 3 ? 0 : 10, par === 3 ? 16 : 34), d0 = rr(.25, .5), d1 = d0 + rr(.15, .35);
   const s2 = par === 5 && R() < .5 ? -dog * rr(.6, 1.1) : 0;
@@ -211,6 +216,56 @@ function generate(th, par, seed, g) {
     arrows('G', .5);
     W(0, 12);
   }
+  else if (th === 'haunt') {
+    // a graveyard by the manor: dead trees and crypts round it, a murky pond, cursed sigils that turn the ball back, a pair of haunted mirrors
+    ring.forEach(o => { o.c = R() < .55 ? 'X' : 'H'; });
+    sprinkle(core.filter(o => o.c === 'F' && notNear(o) && o.t > .2 && o.t < .85), 1 + (R() * 2 | 0) + (par === 5 ? 1 : 0), 'k');
+    if (R() < .6) sprinkle(core.filter(o => o.c === 'R' && notNear(o)), 1 + (R() * 2 | 0), 'W');
+    sprinkle(core.filter(o => o.c === 'R' && notNear(o) && o.t > .3), R() * 2 | 0, 'H');
+    if (par >= 4) { const a = core.filter(o => (o.c === 'F' || o.c === 'R') && notNear(o) && o.t > .12 && o.t < .42), b = core.filter(o => (o.c === 'F' || o.c === 'R') && notNear(o) && o.t > .58 && o.t < .88);
+      if (a.length && b.length && R() < .75) { const A = pick(a), B = pick(b); A.c = B.c = 'P'; A.ex = { w: 1 }; B.ex = { w: 1 }; A.dir = 2; B.dir = 2; } }
+    sprinkle(core.filter(greenAdj), R() * 2 | 0, 'B');
+    if (R() < .45) stepUp(rr(.5, .8));
+    arrows('G', .5);
+    W(0, 10);
+  } else if (th === 'reef') {
+    // the sea floor: sand, seagrass, coral heads and kelp round it, a trench (the deep: a hazard), bubble vents that lift a ball
+    ring.forEach(o => { o.c = R() < .5 ? 'X' : 'Y'; if (o.c === 'Y') o.lv += 1; });
+    if (R() < .6) { const t0 = rr(.35, .65); band(t0, t0 + 10 / L).forEach(o => { if (!o.ex && o.c !== 'T' && o.c !== 'G') o.c = 'W'; }); }
+    sprinkle(core.filter(o => notNear(o) && !o.ex && o.c !== 'W' && o.t > .15 && o.t < .85), 1 + (R() * 3 | 0), 'b');
+    sprinkle(core.filter(o => o.c === 'R' && notNear(o)), 1 + (R() * 2 | 0), 'Y');
+    sprinkle(core.filter(greenAdj), R() * 2 | 0, 'B');
+    if (R() < .5) stepUp(rr(.4, .8));
+    arrows('G', .45);
+    W(0, 0);
+  } else if (th === 'sky') {
+    // islands in the sky: the corridor broken by gaps of open air, fans before them whose updraft carries a ball across
+    ring.forEach(o => { o.c = 'V'; });
+    const ng = par === 3 ? 1 : par === 4 ? 1 + (R() < .5 ? 1 : 0) : 2;
+    for (let k = 0; k < ng; k++) {
+      const t0 = ng === 1 ? rr(.35, .6) : k ? rr(.6, .75) : rr(.22, .4), gap = band(t0, t0 + rr(9, 16) / L);
+      gap.forEach(o => { if (!o.ex && o.c !== 'T' && o.c !== 'G') o.c = 'V'; });
+      const pre = core.filter(o => o.t > t0 - 22 / L && o.t < t0 - 3 / L && notNear(o) && !o.ex && o.c !== 'V').sort((a, b) => Math.abs(a.x - xc(a.t)) - Math.abs(b.x - xc(b.t)));
+      if (pre[0]) { pre[0].c = 'f'; pre[0].ex = { j: 1 }; }
+    }
+    sprinkle(core.filter(o => o.c === 'R' && notNear(o)), 1 + (R() * 2 | 0), 'V');
+    sprinkle(core.filter(greenAdj), R() * 2 | 0, 'B');
+    arrows('G', .5);
+    W(10, 40);
+  } else if (th === 'toy') {
+    // a play mat on the nursery floor: toy blocks round it, windmills (their sails sweep the middle of the tile), springs (bumpers), block steps
+    ring.forEach(o => { o.c = 'H'; });
+    core.forEach(o => { if (o.c === 'R') o.c = 'F'; });
+    const nm = par === 3 ? 1 : 1 + (R() < .6 ? 1 : 0);
+    const cands = core.filter(o => notNear(o) && !o.ex && o.c === 'F' && o.t > .2 && o.t < .8).sort((a, b) => Math.abs(a.x - xc(a.t)) - Math.abs(b.x - xc(b.t)));
+    for (let k = 0; k < nm && cands.length; k++) { const want = nm === 1 ? .5 : k ? .68 : .33, c = cands.slice(0, 8).sort((a, b) => Math.abs(a.t - want) - Math.abs(b.t - want))[0]; if (c) { c.c = 'w'; c.ex = { j: 1 }; cands.splice(cands.indexOf(c), 1); } }
+    sprinkle(core.filter(o => o.c === 'F' && notNear(o) && !o.ex), 1 + (R() * 2 | 0), 'K');
+    sprinkle(core.filter(o => o.c === 'F' && notNear(o) && !o.ex && o.t > .25), R() * 2 | 0, 'H');
+    sprinkle(core.filter(greenAdj), R() * 2 | 0, 'B');
+    if (R() < .6) stepUp(rr(.4, .8));
+    arrows('G', .45);
+    W(0, 0);
+  }
   // ramps keep their surface walkable; the tee / green as set
   ramps.forEach(o => { if (!['F', 'A', 'M', 'D', 'S', 'Y', 'N', 'R', 'I'].includes(o.c)) o.c = th === 'city' ? 'A' : th === 'factory' ? 'M' : th === 'moon' ? 'D' : 'F'; });
   // the green and the tee must be level tiles
@@ -277,13 +332,14 @@ function valueHole(h, iters, lvl) {
   for (let i = 0; i < iters; i++) { const n = pass(h, smp, lvl); h.V.t = n.t; h.V.g = n.g; }
   return h;
 }
-function strip(h) { const o = {}; ['id', 'th', 'par', 'vt', 'seed', 'g', 'wind', 't', 'tee', 'cup', 'V'].forEach(k => { if (h[k] !== undefined) o[k] = h[k]; }); return o; }
+function strip(h) { const o = {}; ['id', 'th', 'par', 'vt', 'seed', 'g', 'drag', 'wind', 't', 'tee', 'cup', 'V'].forEach(k => { if (h[k] !== undefined) o[k] = h[k]; }); return o; }
 
 /* ---------- a course: try seeds until each hole is fit ---------- */
 function buildHole(c, i) {
   const tp = c.pars[i];
   for (let a = 0; a < 40; a++) {
     const seed = c.seed * 1000 + i * 50 + a, h = generate(c.id, tp, seed, c.g);
+    if (h && c.drag) h.drag = c.drag;
     if (!h) continue;
     h.id = c.id + '-' + (i + 1);
     valueHole(h, 2, 13);
