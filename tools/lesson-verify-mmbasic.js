@@ -205,7 +205,7 @@ function verify(opt) {
   //  好点」) / counter: the moving phase, the answer fills the opponent's mill point(s) (none left) and leaves you a mill point (2D「次は自分が
   //  ミルを狙えます」) ⑦ junction: a wrong point named in the words (角・辺のまん中・交差点) is the board's / counter: every wrong move leaves the
   //  opponent a mill point (the words say so)
-  const DONE_SC = new Set(['mill', 'block', 'remove', 'fork', 'junction', 'counter', 'double', 'openmill', 'mobility']), SC6 = new Set(['junction', 'counter', 'double', 'openmill', 'mobility']), d6 = {};
+  const DONE_SC = new Set(['mill', 'block', 'remove', 'fork', 'junction', 'counter', 'double', 'openmill', 'mobility', 'blockade']), SC6 = new Set(['junction', 'counter', 'double', 'openmill', 'mobility', 'blockade']), d6 = {};
   const keyOf = {}; { let k = 0; L.steps.forEach(st => { if (st.problems && st.problems.length) keyOf[st.id] = k++; }); }
   L.steps.forEach(st => { if (!DONE_SC.has(st.id)) return; const id = st.id;
     st.problems.forEach((P, j) => { const q = j + 1, pos = E.Pos.from(G, P.s), ms = pos.moves(), me = pos.side, o = 3 - me, key = m => E.mFrom(m) + '-' + E.mTo(m);
@@ -234,6 +234,11 @@ function verify(opt) {
         if (!(pos.hand[me] >= 1 && pos.hand[me] <= 2) || my.size || op.size) add(id, q, `④ not the last placements with no mill point (hand ${pos.hand[me]}, yours ${my.size}, the opponent's ${op.size})`);
         if (E.mFrom(P.best) !== NO || E.mRm(P.best) !== NO || millPts(c, me).size || millPts(c, o).size) add(id, q, '④ the answer is not a quiet placement (a mill or a new mill point)');
         const dA = st2(c), more = ms.filter(m => m !== P.best).filter(m => { const c2 = pos.clone(); c2.play(m); return st2(c2) > dA; }); if (more.length > 2) add(id, q, `④ ${more.length} moves leave more steps than the answer (${more.map(m => pos.name(m)).join('・')})`); }
+      // (2026-12-04 16:30 担当A2) blockade（封じ込め）④ the moving phase, the opponent has 4+ pieces (cannot fly: intro「3枚になって飛べる相手は
+      //  封じ込められません」), the answer makes no mill and leaves the opponent no move (2D ls.blockade.why「その場で勝ち」); ①② as above
+      if (id === 'blockade') { const c = pos.clone(); c.play(P.best);
+        if (pos.hand[me] || pos.hand[o] || pos.cnt[o] < 4) add(id, q, `④ not the moving phase against 4+ pieces (the opponent ${pos.cnt[o]})`);
+        if (E.mRm(P.best) !== NO || c.moves().length) add(id, q, `④ the answer ${E.mRm(P.best) !== NO ? 'makes a mill' : 'leaves the opponent ' + c.moves().length + ' move(s)'}`); }
       // (2026-12-04 14:10 担当A2) double（往復ミル）④ the moving phase, the answer steps a piece of a closed mill into another mill and the
       //  opponent cannot step into the point it left (it can go back: 2D「次はまた元に戻ってミル」) / openmill（ミルを開く）④ the moving phase,
       //  the answer steps a piece out of your mill (no mill now) and the opponent cannot step into the point it left
@@ -266,5 +271,5 @@ function verify(opt) {
   return out;
 }
 function V20(V, m) { return ptsOf(ENG.E, V, m); }
-module.exports = { verify, DONE, engine, ptsOf, syms };
+module.exports = { verify, DONE, engine, ptsOf, syms, words3d };
 if (require.main === module) { const f = verify(); f.forEach(x => console.log(`NG ${x.step} q${x.q}: ${x.msg}`)); console.log(f.length ? `${f.length} NG` : 'OK morris basics ' + [...DONE].join('・')); process.exit(f.length ? 1 : 0); }
