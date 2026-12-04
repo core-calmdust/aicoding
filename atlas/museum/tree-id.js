@@ -28,6 +28,7 @@
     tafl: [null, 'Skandinavia', 'Permainan Nordik tentang raja yang dipertahankan dari para penyerang. Satu teori melihat pengaruh latrunculi Romawi. Permainan ini memudar seiring menyebarnya catur.'],
     foxgeese: [null, 'Islandia & Inggris', 'Perburuan tak seimbang antara satu rubah dan banyak angsa. Halatafl dalam saga dianggap sebagai bentuk awalnya, kerabat tafl.'],
     agon: [null, 'Inggris', 'Diterbitkan di London pada 1842: pacu bidakmu ke tengah papan heksagonal. Bidak yang terkepung dikirim keluar ke tepi.'],
+    chaturaji: [null, "India", "Chaturanga empat pemain yang bidaknya dipilih dadu, dicatat al-Biruni sekitar 1030; kawan duduk berhadapan. Pernah dianggap asal catur, kini dipandang sebagai varian yang lebih kemudian."],
     chaturanga: ['Chaturanga', 'India', 'Permainan India tentang empat divisi tentara: infanteri, kavaleri, gajah, dan kereta perang. Kebanyakan sejarawan melihatnya sebagai leluhur bersama catur, xiangqi, dan shogi.'],
     shatranj: ['Syatranj', 'Persia & Arab', 'Chaturanga menjadi syatranj di Persia dan menyapu dunia Islam, lalu mencapai Eropa melalui Spanyol dan Italia.'],
     xiangqi: [null, 'Tiongkok', 'Catur Tiongkok tentang dua kerajaan yang berhadapan di seberang sungai. Ia muncul dalam kisah sekitar abad ke-8; meriam ditambahkan pada masa Song. Kaitannya dengan chaturanga masih diperdebatkan.'],
