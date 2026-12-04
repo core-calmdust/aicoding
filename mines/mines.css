@@ -16,8 +16,8 @@ body{--hfb:#e6ead6;--ink:#2f2a1f;--wood:#a77b4f;--wood2:#7c5636;--ochre:#b9833a}
 .mb-ovl{position:absolute;inset:0;pointer-events:none;z-index:3}
 .mb-o{position:absolute;display:block}
 .mb-start{display:grid;place-items:center}
-.mb-start::before{content:'';position:absolute;inset:7%;border-radius:28%;border:2.5px dashed rgba(255,250,232,.95);box-shadow:0 0 0 1.5px rgba(70,90,40,.35);animation:mbPulse 1.8s ease-in-out infinite}
-.mb-start svg{position:relative;width:62%;height:62%;fill:none;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 0 rgba(40,50,20,.45))}
+.mb-start::before{content:'';position:absolute;inset:7%;border-radius:28%;border:2.5px dashed rgba(255,250,232,.95);box-shadow:0 0 0 1.5px rgba(60,80,35,.7),inset 0 0 0 1.5px rgba(60,80,35,.45);animation:mbPulse 1.8s ease-in-out infinite}
+.mb-start svg{position:relative;width:62%;height:62%;fill:none;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 1px rgba(40,55,20,.9)) drop-shadow(0 1px 0 rgba(40,50,20,.5))}
 .mb-start svg path{stroke:#fffbea;stroke-width:2.4}
 .mb-start svg path+path{fill:#cfe6a0;stroke:#fffbea;stroke-width:1.4}
 .mb-start{animation:mbSprout .9s cubic-bezier(.2,1.5,.4,1) both}
@@ -187,3 +187,12 @@ body{--hfb:#e6ead6;--ink:#2f2a1f;--wood:#a77b4f;--wood2:#7c5636;--ochre:#b9833a}
 .hfr-num{unicode-bidi:isolate;direction:ltr}
 /* RTL: the page number keeps its gap on the side of the title (the shell's margin was a physical right) */
 html[dir=rtl] .hfr-num{margin-right:0;margin-left:8px}
+/* today's board still being built (in the worker): three small leaves sway in the empty frame, quietly (no spinner, no glow) */
+.dart .dwait{display:none;position:absolute;inset:0;place-items:center;grid-auto-flow:column;gap:5px;justify-content:center;align-content:center}
+.dart.wait .dwait{display:grid}
+.dart.wait{background:color-mix(in srgb,var(--hfb) 70%,var(--card));border-radius:10px}
+.dwait b{width:9px;height:6px;border-radius:80% 0 80% 0;background:#7ea85a;opacity:.55;animation:dwLeaf 1.4s ease-in-out infinite}
+.dwait b:nth-child(2){animation-delay:.2s;background:#a9c98a}.dwait b:nth-child(3){animation-delay:.4s;background:#c79242}
+@keyframes dwLeaf{0%,100%{transform:translateY(0) rotate(-10deg);opacity:.35}50%{transform:translateY(-4px) rotate(14deg);opacity:.85}}
+/* the play board on a phone: edge to edge (the cells as big as the screen allows) */
+@media (max-width:519px){#play .pboard{margin:4px 0 4px}}

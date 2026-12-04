@@ -40,7 +40,7 @@ const dailyCache = {};
    Only without workers (or if the worker fails) is the board built on the page, as before. */
 const BKEY = 'aicoding-mines-dboards';   // today's boards (not the daily records, which are DKEY)
 let dWorker = null, dWait = {};
-function dailyStore(d, k, J) { try { const o = JSON.parse(localStorage.getItem(BKEY) || '{}'); Object.keys(o).forEach(x => { if (x !== d) delete o[x]; }); (o[d] = o[d] || {})[k] = J; localStorage.setItem(BKEY, JSON.stringify(o)); } catch (e) {} }
+function dailyStore(d, k, J) { try { const o = JSON.parse(localStorage.getItem(BKEY) || '{}'); const t0 = today(); Object.keys(o).forEach(x => { if (x < t0) delete o[x]; }); (o[d] = o[d] || {})[k] = J; localStorage.setItem(BKEY, JSON.stringify(o)); } catch (e) {} }
 function dailyKnown(d, k) {
   const key = d + ':' + k; if (dailyCache[key]) return dailyCache[key];
   try { const o = JSON.parse(localStorage.getItem(BKEY) || '{}'), J = o[d] && o[d][k]; if (J && J.v === HE.GEN_V) { const P = HE.parse(J); P.n = P.n || J.m.length / 2; return (dailyCache[key] = P); } } catch (e) {}
@@ -231,6 +231,9 @@ function renderHome() {
   // build today's three boards while the page is idle (a phone needs a moment for the hard one)
   const idle = window.requestIdleCallback || (f => setTimeout(f, 400)), d = today();
   ['e', 'm', 'h'].forEach((k, i) => idle(() => dailyGet(d, k, () => {}), { timeout: 1500 + i * 500 }));
+  // and tomorrow's, quietly afterwards (the worker takes them one by one), so the next day opens with its boards ready
+  { const tm = new Date(); tm.setDate(tm.getDate() + 1); const q = n => String(n).padStart(2, '0'), d2 = `${tm.getFullYear()}-${q(tm.getMonth() + 1)}-${q(tm.getDate())}`;
+    setTimeout(() => ['e', 'm', 'h'].forEach(k => idle(() => dailyGet(d2, k, () => {}), { timeout: 20000 })), 8000); }
   if (!curTab) curTab = DB.tab || 'daily';
   setTab(curTab, true);
 }
@@ -491,7 +494,7 @@ function renderDailyTab() {
   $('#dailyP').innerHTML = `<div class="dcols"><div class="card dmain">
       <div class="dtop"><h3><svg viewBox="0 0 24 24"><path d="M4 18 10 6l4 8 3-5 3 9"/></svg>${esc(t('d.title'))}</h3></div>
       <div class="dsub"><b>${esc(dateL)}</b><span class="dchip">${stk ? `<span class="flame sm"></span>${esc(t('d.streak', { n: stk }))}` : `<span class="flame sm"></span>${esc(t('d.start'))}`}</span></div>
-      <div class="dcards">${tiers.map((k, i) => { const r = r0[k]; return `<button class="dcard${r ? ' ok' : ''} t${i}" data-k="${k}" style="--i:${i}"><span class="dart"><canvas></canvas>${r ? '<span class="dchk">✓</span>' : ''}</span>
+      <div class="dcards">${tiers.map((k, i) => { const r = r0[k]; return `<button class="dcard${r ? ' ok' : ''} t${i}" data-k="${k}" style="--i:${i}"><span class="dart${dailyKnown(d, k) ? '' : ' wait'}"><canvas></canvas><i class="dwait" aria-hidden="true"><b></b><b></b><b></b></i>${r ? '<span class="dchk">✓</span>' : ''}</span>
         <span class="dlab">${esc(t('d.' + k))}</span><span class="ddots">${[0, 1, 2].map(j => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</span><span class="dval">${r ? fmt(r.t) : esc(t('d.none'))}</span></button>`; }).join('')}</div>
       <div class="drules" id="dRules"></div>
     </div><div class="card dcalc" id="dCal">${monthCal()}</div></div>
@@ -504,7 +507,7 @@ function renderDailyTab() {
   wireCal(); miniRank('e');
   // the day's figures and their rules (built while idle, or now)
   const idle = window.requestIdleCallback || (f => setTimeout(f, 60)), rules = {};
-  tiers.forEach((k, i) => idle(() => dailyGet(d, k, P => { const cv = $(`#dailyP .dcard[data-k="${k}"] canvas`); if (!P || !cv) return; HB.thumb(cv, P, pal(), { open: r0[k] ? 1 : 0 });
+  tiers.forEach((k, i) => idle(() => dailyGet(d, k, P => { const cv = $(`#dailyP .dcard[data-k="${k}"] canvas`); if (!P || !cv) return; HB.thumb(cv, P, pal(), { open: r0[k] ? 1 : 0 }); cv.parentNode.classList.remove('wait');
     rules[k] = P;
     if (Object.keys(rules).length === 3) { const el = $('#dRules'); if (el) el.innerHTML = `<h4>${esc(t('d.rules'))}</h4>` + tiers.map(x => { const Q = rules[x]; return `<div class="drule"><i class="ric t${Q.k}">${TECH_IC[Q.k]}</i><div><b>${esc(t('d.' + x))} · ${Q.w}×${Q.h}</b><span>${MUSH_IC}${Q.n} · ${esc(t('tech.' + Q.k))}</span></div></div>`; }).join(''); } }), { timeout: 500 + i * 250 }));
 }
@@ -704,8 +707,8 @@ function playDaily(k) {
 }
 // a board left half-way (back to the list or home, a swipe, the browser's back) is kept: coming back to the same board puts the opened
 // cells, the flags and the time back (one at a time; cleared when the board is solved). Time attack boards are not kept.
-// the key names the board's data too (stages.json v2 2026-12-04, the daily generator GEN_V): a game in progress on an old board is not put on a new one
-const curKey = () => G ? (G.mode === 'daily' ? 'd' + HE.GEN_V + ':' + G.date + ':' + G.tier : G.mode === 'ta' ? '' : 's2:' + G.l + '-' + G.s) : '';
+// the key names the board's data too (stages.json v3 2026-12-04, the daily generator GEN_V): a game in progress on an old board is not put on a new one
+const curKey = () => G ? (G.mode === 'daily' ? 'd' + HE.GEN_V + ':' + G.date + ':' + G.tier : G.mode === 'ta' ? '' : 's3:' + G.l + '-' + G.s) : '';
 const bits = a => { let s = ''; for (let i = 0; i < a.length; i += 5) { let v = 0; for (let k = 0; k < 5; k++) v |= (a[i + k] ? 1 : 0) << k; s += v.toString(32); } return s; };
 const unbits = (s, n) => { const a = new Uint8Array(n); for (let i = 0; i < s.length; i++) { const v = parseInt(s[i], 32); for (let k = 0; k < 5; k++) if (i * 5 + k < n) a[i * 5 + k] = (v >> k) & 1; } return a; };
 function saveCur() {
@@ -1097,7 +1100,7 @@ function wire() {
 async function boot() {
   applyLang(); applyTheme(); wire();
   SND.on = DB.snd && (isPhone() || (() => { try { return localStorage.getItem('atlas-sfx') !== '0'; } catch (e) { return true; } })());
-  try { STAGES = await (await fetch('stages.json?v=' + (window.MINES_STAGES_V || 2))).json(); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
+  try { STAGES = await (await fetch('stages.json?v=' + (window.MINES_STAGES_V || 3))).json(); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
   if (STAGES.chapters && !STAGES.levels) STAGES.levels = STAGES.chapters;
   { let a = 0; G0 = STAGES.levels.map(L => { const x = a; a += L.s.length; return x; }); }
   try { history.replaceState({ scr: 'home' }, ''); } catch (e) {}
