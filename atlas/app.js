@@ -1830,7 +1830,7 @@
      its ladder of level ratings, its placement — shared/placement.js — and Elo K), so a rated game here counts there too ---------- */
   const RTG = {
     chaturaji: { key: 'aicoding-chaturaji-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 1, tc: { id: 'rt' },   // (chaturaji/app.js RT_LV: the partnership game with stick dice, you + an AI partner against two AIs, no clock)
-      lv: [0, 600, 790, 930, 1025, 1070, 1095, 1115, 1135, 1150, 1165, 1178, 1190, 1200, 1208, 1215] },
+      lv: [0, 600, 675, 740, 800, 845, 885, 920, 960, 1005, 1045, 1085, 1125, 1160, 1195, 1225] },
     diamond: { key: 'aicoding-diamond-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 2, tc: { id: 'rt' },   // (diamond/app.js RT_LV: two players, the standard rules, no clock — as the 2D page's rated game)
       lv: [0, 520, 610, 700, 780, 860, 930, 1000, 1070, 1140, 1210, 1280, 1350, 1420, 1490, 1560, 1630, 1700, 1770, 1840, 1910] },
     shogi: { key: 'shogi-rated-v1', start: 900, flag: 'k', off: 1, from: 0, tc: { id: 'rt', main: 600, byo: 30 },
