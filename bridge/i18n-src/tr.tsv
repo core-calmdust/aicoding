@@ -1,0 +1,666 @@
+meta.title	Kontrakt Briç | Dünya Masa Oyunları Atlası
+title	Kontrakt Briç
+btn.new.t	Yeni oyun başlat
+btn.resign.t	Bu oyundan çekil
+btn.hint.t	Önerilen deklarasyonu veya kartı seç
+btn.rules.t	Kurallar, örnek kartlarla
+btn.lesson.t	Deklarasyon ve oyun dersleri
+btn.puzzle	Problemler
+btn.puzzle.t	Açık kart (double dummy) problemleri
+btn.stats.t	İstatistikler
+btn.bid	Deklare et
+btn.bidC	{c} deklare et
+start	Başla
+side.bidhelp	Deklarasyon yardımcısı
+side.aucS	Deklarasyon
+side.scoreS	Skor
+side.auc	Deklarasyon
+side.score	Skor
+side.ns	K-G
+side.ew	D-B
+seat.0	Güney
+seat.1	Batı
+seat.2	Kuzey
+seat.3	Doğu
+partner	eş
+nt	SA
+call.pass	Pas
+passout	Herkes pas
+dealer	Dağıtan
+dealerS	Dağ.
+declS	Deklaran
+dummyS	Yalancı
+vulS	Zon
+def	Savunma
+vul.both	Herkes zonda
+vul.ns	K-G zonda
+vul.ew	D-B zonda
+vul.none	Kimse zonda değil
+board.no	Board {n}
+board.short	Board
+m.hcpMin	{a}+ P
+m.hcpMax	en fazla {b} P
+m.hcp	{a}–{b} P
+m.len	{n}+ {s}
+m.lenMax	en fazla {n} {s}
+m.bal	dengeli
+m.gf	oyuna forsing
+m.forcing	forsing (eş bir şey söylemeli)
+m.conv	konvansiyonel
+m.none	Özel anlamı yok
+msg.contract	Kontrat {c} (deklaran: {d})
+why.turn	Sıra {n} oyuncusunda
+why.follow	{s} var, bu yüzden {s} oynamalısınız
+res.passout	Herkes pas — yeniden dağıt
+res.made	{c} yapıldı!
+res.over	{c} +{n} fazla levé ile yapıldı
+res.down	{c} {n} batık
+res.tricks	Levé: {n}
+res.other	Diğer masa
+res.honors	Onör {n} ({s})
+res.game	{s} oyun yaptı
+res.rubber	Rober {s} tarafının (prim {n})
+res.part4	4. dağıtımda kısmi skor primi 100
+r.next	Sonraki board
+r.newGame	Yeni oyun
+ab.over	Oyun bitti
+ab.boardEnd	Board bitti
+ab.waitBid	{n} düşünüyor…
+ab.bid	Bir seviye (1–7) ve renk seçin, ya da Pas / Kontr
+ab.took	{n} levéyi aldı
+ab.waitOther	Diğer masa bekleniyor…
+ab.wait	Sıra: {n}…
+ab.fromN	 (Kuzey'in elinden)
+ab.lead	Açılacak kartı seçin
+ab.openLead	Atak kartını seçin
+ab.follow	{s} oynayın
+ab.void	{s} yok — herhangi bir kart oynayabilirsiniz
+g.win	Sizin eşliğiniz kazandı!
+g.lose	Rakipler kazandı
+g.draw	Berabere
+pts	puan
+g.sum.rubber	Rober bitti ({n} dağıtım)
+g.sum.chicago	Chicago: dört dağıtım oynandı
+g.sum.dup	Takım maçı: {n} board (IMP)
+rec.score	{a}:{b}
+rec.resign	Çekildi
+ck.boardEnd	Board bitti.
+ck.tut	Eğitimde yardımcı her hamleyi açıklar.
+ck.recBid	Sisteme göre deklarasyon
+ck.early	Bu kadar erken ipucu yok (hesap çok fazla). İpucu düğmesi makul bir kart seçer.
+ck.makeRec	Bu kartla kontrat dağılımların %{p} kadarında yapılıyor
+ck.setRec	Bu kartla kontrat dağılımların %{p} kadarında batıyor
+ck.make	Karta göre yapma oranı ({n} dağılım)
+ck.set	Karta göre batırma oranı ({n} dağılım)
+ck.evHelp	Gizli eller deklarasyona ve oyuna uygun biçimde defalarca yeniden dağıtılır ve her biri açık kartla çözülür.
+ck.hcp	P
+ck.shape	♠-♥-♦-♣
+ck.bal	Dengeli
+coach.off	Koç kapalı. Her deklarasyonun anlamını ve önerilen deklarasyonu, oyunda da her kartın şansını görmek için sağ üstteki düğmeyi açın.
+tip.open	12+ puanla açın. Beşli majörünüz (♠ ♥) varsa onu açın.
+tip.noOpen	11 puan veya altında genelde pas. İyi bir altılı zayıf 2 açabilir.
+tip.hcp	Sayın: A 4, K 3, Q 2, J 1. Eşlik toplam 25 civarı oyun (3SA, 4♥, 4♠).
+tip.major	Önce majörde (♠ ♥) 8 kartlık uyum arayın; yoksa SA oynayın.
+tip.game	Oyun, kısmi skordan çok daha fazla puan getirir — mümkünse deklare edin.
+tip.plan	Önce kesin ve kaybeden levéleri sayın, sonra plan yapın.
+tip.trumps	Renk kontratında temel plan rakiplerin kozlarını erkenden çekmektir.
+tip.finesse	Empas: A-Q ile onlara doğru diğer elden oynayın — papaz önde olabilir.
+tip.entries	Yalancıya geçiş imkânını (giriş) koruyun.
+tip.lead	Eşinizin rengini veya güçlü bir sekansın en üstünü açın.
+tip.second	İkinci el küçük oynar.
+tip.third	Üçüncü el levéyi almak için büyük oynar.
+tip.signal	Almanız gerekmiyorsa küçük oynayın ve büyükleri saklayın.
+tip.end1	Board kaydını sonuç penceresinde görün.
+tip.end2	Deklarasyon ve oyunu derslerde ve problemlerde çalışın.
+auc.none	Henüz deklarasyon yok.
+auc.s	Deklarasyon
+mode.rubber	Rober
+mode.chicago	Chicago
+mode.dup	Takım (düplike)
+mode.rubber.d	İki oyunu ilk yapan eşlik roberi alır. Ev ve kulüplerin klasiği.
+mode.chicago.d	Dört dağıtımlık bir tur, zonlar sabit sırada. Kısa ve hareketli.
+mode.dup.d	Bilgisayar aynı board'u diğer masada oynar ve fark IMP ile puanlanır. Dağıtım şansı dengelenir.
+sc.contract	Kontrat
+sc.ns	K-G
+sc.other	Diğer
+sc.boards	Board {n} / {m}
+sc.we	BİZ (K-G)
+sc.they	ONLAR (D-B)
+sc.total	Toplam
+sc.chicago	Chicago: dağıtım {n} / 4
+sc.rubber	Oyunlar K-G {a} · D-B {b} (iki oyun roberi alır)
+st.boards	Board'lar
+st.made	Deklaran olarak yapılan
+st.set	Savunmada batırılan
+st.slams	Yapılan şlemler
+st.avg	Ortalama skor (K-G)
+st.imps	IMP
+st.avgS	Ort.
+st.byM	Moda göre
+st.help	Bir oyun = bir rober, bir Chicago turu veya bir maç.
+st.none	Henüz board yok.
+lvd.1	Kuralları yeni öğrendi; bazen yanlış kart oynar.
+lvd.2	Basit kurallarla oynayan acemi.
+lvd.3	Orta seviye: gizli elleri tarar.
+lvd.4	Güçlü: elleri deklarasyondan okur.
+lvd.5	Güçlü oyuncu: en iyi kartı açık kart analiziyle arar.
+lvd.6	En güçlü: ilk levélerden en iyi kartı bulur.
+o.boards	Board'lar
+o.boards.h	Maçın uzunluğu
+o.honors	Onörler
+o.honors.h	Bir oyuncu en yüksek beş kozdan dördünü veya beşini tutarsa prim
+o.system	Deklarasyon sistemi
+o.system.h	Bilgisayar ve yardımcı bunu kullanır
+o.system.d	Standard American tarzı (beşli majörler, 1SA = 15–17, güçlü 2♣, zayıf ikiler, Stayman, Jacoby transfer, Blackwood) — kulüplerin ve kursların çoğunun başladığı sistem.
+ol.h	Çevrimiçi oyun
+ol.d	Yakında. Şimdilik iki bilgisayar rakibe karşı bir bilgisayar eşle oynarsınız.
+ng.abandonQ	Mevcut oyun bitirilip yenisi başlatılsın mı?
+set.coach.h	Deklarasyon anlamlarını, önerilen deklarasyonu ve kartı göster
+bm.o2c	Güçlü 2♣ (yapay)
+bm.o2n	2SA açış
+bm.o1n	1SA açış
+bm.o1M	1{s} açış
+bm.o1m	1{s} açış
+bm.weak2	{s} zayıf 2
+bm.pre4	4. seviyede {s} preempt
+bm.pre3	3. seviyede {s} preempt
+bm.opass	Açış için yetersiz
+bm.xferH	Jacoby transfer (♥ ister)
+bm.xferS	Jacoby transfer (♠ ister)
+bm.stay	Stayman (dörtlü majör sorar)
+bm.r6n	6SA (küçük şlem)
+bm.r4nq	Kantitatif 4SA (şlem daveti)
+bm.r3n	3SA (oyun)
+bm.r2n	2SA (oyun daveti)
+bm.rpass	Pas (cevap için çok zayıf)
+bm.pos2c	2♣'a pozitif cevap ({s})
+bm.wait	2♦ (bekleme)
+bm.raiseG	{s} oyunu
+bm.raiseP	{s} desteği (engelleyici)
+bm.jac2n	Jacoby 2SA (güçlü, 4+ {s})
+bm.raise4w	4{s} sıçrama (zayıf, uzun uyum)
+bm.limit	{s} limit desteği
+bm.raise1	{s} basit desteği
+bm.new1	{s} cevabı (1. seviye)
+bm.new2	{s} cevabı (2. seviye, 10+)
+bm.r1n	1SA cevabı
+bm.r3nm	3SA cevabı
+bm.r2nm	2SA cevabı (oyuna forsing)
+bm.stayH	Dört kupa
+bm.stayS	Dört maça (dört kupa yok)
+bm.stayNo	Dörtlü majör yok
+bm.xferDone	Transfer tamamlandı: {s}
+bm.acc3n	Kabul: 3SA
+bm.decline	Daveti reddeder
+bm.acc6n	Kabul: 6SA
+bm.c2n	2SA (22–24 dengeli)
+bm.c3n	3SA (25+ dengeli)
+bm.nat5	{s} (5+ kart)
+bm.jacStrong	{s} (güçlü, şlem arıyor)
+bm.jacMin	{s} oyunu (minimum)
+bm.gtry	{s} oyun denemesi
+bm.min	Minimum: pas
+bm.acceptG	Kabul: {s} oyunu
+bm.inv2n	2SA (18–19, davet)
+bm.jumpRe	{s} sıçramalı tekrar (6+, güçlü)
+bm.reverse	{s} reverse (17+)
+bm.new2o	İkinci renk: {s}
+bm.rebid6	{s} tekrarı (uzun renk)
+bm.raise4o	Eşin {s} rengini oyuna yükseltir
+bm.jumpRaise	Eşin {s} rengine sıçramalı destek
+bm.raise1o	Eşin {s} rengine destek (minimum)
+bm.new1o	{s} (1. seviyede ikinci renk)
+bm.r1no	1SA tekrarı (12–14 dengeli)
+bm.r2no	2SA tekrarı
+bm.support	Eşin {s} rengine destek
+bm.pass	Pas
+bm.inv3	Davet: 3{s}
+bm.inv2s	2♠ (davet)
+bm.choice	3SA (beşli {s}: seçim eşte)
+bm.signoff	Pas (kısmi skorda durur)
+bm.ov3n	3SA ofer
+bm.tox	Bilgi kontrü (başka renk ister)
+bm.ovc	{s} ofer
+bm.penNT	Ceza kontrü (1SA batar)
+bm.ov1n	1SA ofer
+bm.wjo	Zayıf sıçramalı {s} ofer
+bm.advG	{s} oyunu
+bm.advJ	{s} sıçrama (9–11)
+bm.adv1n	1SA (onların renginde stoper)
+bm.advC	En düşük seviyede {s}
+bm.rdbl	Rekontr (puanlar bizde)
+bm.cueRaise	Kü-bid (limit veya üstü {s} desteği)
+bm.negx	Negatif kontr (diğer majör)
+bm.rNTs	SA (onların renginde stoper)
+bm.penx	Ceza kontrü (batmalı)
+bm.bwAns	Blackwood cevabı ({n} as)
+bm.grand	Büyük şlem
+bm.slam	Küçük şlem
+bm.bwStop	As eksik: 5. seviyede dur
+bm.balx	Balans pozisyonunda kontr
+bm.balc	Balans {s}
+bm.compete	{s} ile rekabet (toplam levé kanunu)
+bm.nat6	{s} (6+ renk)
+bm.bw	Blackwood 4SA (as sorar)
+bm.game	Oyun kontratı
+bm.part	Kısmi kontrat
+bm.forced	Bir şey söylemek zorunda
+bm.dblGen	Kontr
+bm.natGen	{s} (doğal)
+ck.pickBid	Bu deklarasyonu seç
+ck.notTurn	Öneriler sıranız geldiğinde görünür.
+pz.title	Açık kart problemleri
+pz.lead	Dört el de açık. Kuzey ve Güney'i oynayın ve gereken levéleri alın; Doğu-Batı kusursuz savunur.
+pz.daily	Günün problemi
+pz.go	Oyna
+pz.goal	{k} levéden {n}
+pz.th.nt	Sanzatu
+pz.th.suit	Renk kontratları
+pz.th.def	Savunma
+pz.th.end	Usta oyun sonları
+pz.thd.nt	Koz yok: oyun sırası ve girişler belirleyici.
+pz.thd.suit	Kozlama ve koz çekme bir levé daha getirir.
+pz.thd.def	Doğu-Batı kontratını Kuzey-Güney savunmasıyla batırın.
+pz.thd.end	Altı-yedi kartlık sonlar: skuiz ve el verme de var.
+pz.all	Tüm temalar
+pz.count	{n} problem
+pz.goalS	Hedef
+pz.of	{k} kartlık son
+pz.goalLong	Koz {tr} · atak {l}. Kuzey-Güney {k} levéden {n} almalı.
+pz.goalDef	Koz {tr} · atak {l}. Kuzey-Güney savunuyor: batırmak için {k} levéden {n} alın.
+pz.prog	K-G {a} / hedef {n}
+pz.hint	İpucu
+pz.retry	Tekrar
+pz.answer	Çözüm
+pz.list	Liste
+pz.prev	Önceki
+pz.next	Sonraki problem
+pz.quit	Problemlerden çık
+pz.okBar	Çözüldü! Sonrakine geç.
+pz.ngBar	Hedefe ulaşılamadı. Tekrar deneyin.
+pz.autoBar	Çözüm gösteriliyor…
+pz.yourTurn	Bir kart seçin: {n}
+pz.hintMsg	Parlayan kartlar hedefe ulaşır
+pz.ok	Çözüldü! Kuzey-Güney {n} aldı
+pz.ansDone	Çözüm bu.
+pz.ng	K-G {a} aldı (hedef {n}). Bir daha!
+tu.name	Jesterkit
+tu.tab	Oynayarak eğitim
+tu.chap1	Oyun hakkında
+tu.chap2	Deklarasyon
+tu.chap3	Oyun
+tu.chap4	Board'dan sonra
+tu.step	{n} / {m}
+tu.next	İleri
+tu.back	Geri
+tu.done	Bitti
+tu.min	Küçült
+tu.max	Aç
+tu.quit	Çık
+tu.quitQ	Eğitimden çıkılsın mı?
+tu.quitDone	Eğitim kapatıldı
+tu.watch	Diğerlerinin oynayışını izle, miyav…
+tu.fast	Kalan levéler hızlı ileri!
+tu.doCall	Parlayan düğmelerle deklare edin
+tu.doPlay	Oynamak için parlayan karta iki kez dokunun (veya çift tıklayın)
+tu.ngNext	Önce İleri'ye bas, miyav
+tu.wrongCard	Hop — şimdi sıra parlayan kartta
+tu.wrongCall	Bu deklarasyon için parlayan düğmeleri kullan, miyav
+tu.hello.t	Briçe hoş geldiniz!
+tu.hello.b	Merhaba, ben soytarı kedi <b>Jesterkit</b>. 52 kartlık desteyle <b>dört kişiyle</b> oynanan zihin sporu <b>kontrakt briçin</b> bir board'unu oynayalım!
+tu.seats.t	Eşiniz karşınızda
+tu.seats.b	Siz <b>Güney</b>siniz. Karşıdaki <b>Kuzey</b> eşinizdir, bir eşlik (Kuzey-Güney). Sol ve sağdaki Batı ve Doğu diğer eşliktir (Doğu-Batı).
+tu.hand.t	Eliniz
+tu.hand.b	Herkese 13 kart dağıtılır; renklere (♠ ♥ ♦ ♣) göre büyükten küçüğe sıralanır.
+tu.trick.t	Levéler
+tu.trick.b	Herkes saat yönünde bir kart oynar: dört kart <b>bir levé</b>. İlk oynanan rengin <b>en büyük kartı</b> (A > K > Q … > 2) levéyi alır.
+tu.follow.t	Renge uyma
+tu.follow.b	Açılan renk elinizde varsa <b>onu oynamak zorundasınız</b>. Yalnızca yoksa başka renk oynayabilirsiniz.
+tu.trump.t	Kozlar
+tu.trump.b	<b>Koz</b> rengi özeldir: renge uyamadığınızda bir koz (<b>kozlamak</b>) başka her rengi — küçük olsa bile — yener!
+tu.flow.t	Board nasıl ilerler
+tu.flow.b	Önce <b>deklarasyon</b>: bir eşlik kaç levé alacağını ve kozu söz verir (<b>kontrat</b>). Sonra 13 levé <b>oynanır</b>. 4♠, koz ♠ ve 6 + 4 = <b>10 levé</b> demektir.
+tu.hcp.t	Puan sayma
+tu.hcp.b	Güç <b>puanla</b> ölçülür: A 4, K 3, Q 2, J 1. Sizin <b>17</b> puanınız ve beş maçanız var. 12 ve üstüyle açabilirsiniz!
+tu.box.t	Deklarasyon kutusu
+tu.box.b	Alttaki düğmelerle deklare edin: üst sıra <b>seviye</b> (1–7: levé için 6 ekleyin), sonraki <b>renk</b>. Pas ve kontr (X) da burada. Tüm deklarasyonlar ortadaki tabloda görünür.
+tu.open.t	1♠ açın
+tu.open.b	12+ puan ve beş maça: <b>1♠</b> deklare edin! 1'e, sonra ♠'ye, sonra "1♠ deklare et"e basın.
+tu.wpass.t	Batı pas der
+tu.wpass.b	Batı <b>pas</b> der — deklare edecek gücü yok. Şimdi sıra eşinizde!
+tu.raise.t	Eş 2♠ dedi
+tu.raise.b	Kuzey'in <b>2♠</b> deklarasyonu "üç veya daha fazla maça ve 6–10 puan" demektir. Sağdaki <b>deklarasyon yardımcısı</b> anlamı her zaman gösterir.
+tu.game.t	Oyuna çıkın: 4♠
+tu.game.b	Sizin 17 + eşin 6–10'u: <b>toplam yaklaşık 25</b>. Beş maça + üç veya fazlası = <b>8 kartlık uyum</b>! Oyunu, <b>4♠</b>'yı deklare edin.
+tu.contract.t	Kontrat belli oldu!
+tu.contract.b	Üç pas: <b>4♠</b>. Maçayı ilk siz söylediniz, bu yüzden <b>deklaran</b> sizsiniz ve 10 levé gerek. Solunuzdaki Batı <b>atak</b> yapar.
+tu.lead.t	Yalancı açılır
+tu.lead.b	Batı <b>♥Q</b> atak yapar ve eşinizin eli açılır: bu <b>yalancı</b>dır. Yalancının kartlarını da <b>siz seçersiniz</b>!
+tu.p1.t	Yalancının ♥A'sıyla alın
+tu.p1.b	Yalancının <b>♥A</b>'sı en büyük kupa. İlk levéyi onunla alın — yalancıdaki karta dokunun.
+tu.p1b.t	Elden küçük kupa
+tu.p1b.b	Kupa açıldı, siz de kupa verirsiniz. As zaten alıyor, en küçüğü yeter: <b>♥2</b>.
+tu.draw.t	Kozları çekin
+tu.draw.b	Rakiplerde koz (♠) kalırsa, daha sonra kazanan kartlarınızı kozlayabilirler. Bu yüzden önce maça oynayıp kozlarını <b>çekin</b>.
+tu.p2.t	Yalancıdan ♠2
+tu.p2.b	Yalancıdan <b>♠2</b> oynayın ve elden büyük maçayla alın.
+tu.p2b.t	♠Q ile alın
+tu.p2b.b	Doğu ♠3 verdi. <b>♠Q</b>'nuz alır (♠A ve ♠K sizin eşlikte).
+tu.p3.t	Sonra ♠A
+tu.p3.b	Şimdi <b>♠A</b>: rakiplerin hâlâ maçası var, yine çekin.
+tu.p3b.t	Yalancı ♠6 verir
+tu.p3b.b	Yalancı maça vermeli. ♠K'yi sonraya saklayın — <b>♠6</b> oynayın.
+tu.gone.t	Rakiplerin kozu bitti
+tu.gone.b	Batı ve Doğu'da maça kalmadı: artık <b>kozlayamazlar</b>. Kazanan kartlarınız güvende!
+tu.entry.t	Yalancıya geçin
+tu.entry.b	Sonra yalancıdan sinek oynamamız gerek. <b>♠4</b> oynayıp yalancının <b>♠K</b>'siyle alın — sıra yalancıya geçer (buna <b>giriş</b> denir).
+tu.p4b.t	Yalancının ♠K'siyle alın
+tu.p4b.b	Yalancının <b>♠K</b>'siyle alın; sonraki atak yalancıdan!
+tu.fin.t	Empas nedir?
+tu.fin.b	Sizde ♣A Q var. ♣K Doğu'daysa, yalancıdan sinek oynayın; Doğu küçük verince <b>Q</b>'yu koyun. Papaz kızdan <b>önce</b> oturuyor, kız alır! Buna <b>empas</b> denir.
+tu.p5.t	Yalancıdan ♣2
+tu.p5.b	Yalancıdan <b>♣2</b> oynayın ve Doğu'nun ne vereceğine bakın.
+tu.p5b.t	♣Q ile empas!
+tu.p5b.b	Doğu küçük ♣5 verdi. Şimdi <b>♣Q</b>! Papaz Doğu'daysa Batı onu yenemez.
+tu.finOk.t	Empas tuttu!
+tu.finOk.b	Batı ♣8 verdi ve <b>kızınız aldı</b> — papaz Doğu'daydı. Sayaca bakın: zaten bir sürü levé!
+tu.made.t	4♠ yapıldı!
+tu.made.b	On levé: kontrat <b>yapıldı</b>! Daha az olsaydı kontrat <b>batık</b> olurdu ve puanı rakipler alırdı.
+tu.score.t	Puanlama
+tu.score.b	4♠, levé başına 30 × 4 = <b>120</b>. 100 ve üstü büyük primli bir <b>oyun</b>dur, bu yüzden oyuncular oyunu hedefler (3SA, 4♥, 4♠, 5♣, 5♦).
+tu.help.t	Yardımcı ve ipuçları
+tu.help.b	Koç penceresi her deklarasyonun anlamını ve <b>önerilen deklarasyonu</b>, oyunda her kartın şansını gösterir. <b>İpucu</b> öneriyi seçer.
+tu.learn.t	Gelişmeye devam
+tu.learn.b	<b>Dersler</b> deklarasyonu ve oyunu adım adım öğretir, <b>Problemler</b> açık kartla, <b>Kurallar</b> ise kuralları tekrar eder.
+tu.end.t	Hazırsın, miyav!
+tu.end.b	Harika! Öğrenirken <b>deklarasyon yardımcısını</b> açık tutun.<br>Takılırsanız beni çağırın.
+tu.pLead	atak
+tu.pWin	alır
+tu.pLed	açılan renk
+tu.pHave	var — zorunlu
+tu.pNone	yok — herhangi
+tu.pRuff	koz alır
+tu.pAuc	deklarasyon
+tu.pPlay	oyun
+tu.p4s	kontrat
+tu.p10	10 levé al
+tu.pNorth	yalancıdan
+tu.pSouth	siz
+tu.pEast	Doğu'nun papazı
+tu.pTrick	levé puanı
+tu.pGame	oyun primi
+tu.offer.h	Briçe yeni misiniz?
+tu.offer.p	Jesterkit ile gerçek masada bir board oynayarak öğrenin (yaklaşık 5 dakika).
+tu.offer.1	Eşli dört kişilik oyun
+tu.offer.2	Deklarasyon kutusuyla deklarasyon
+tu.offer.3	Yalancı ve koz çekme
+tu.offer.4	Empas ve puanlama
+tu.offer.no	Bir daha gösterme
+tu.offer.later	Sonra
+tu.offer.go	Başla
+r.about	İki eşlik halinde dört oyuncu kaç levé alacakları için deklarasyon yapar, sonra onları almaya çalışır.
+r.facts	52 kart, kişi başı 13|Eşler karşılıklı oturur|Bir board yaklaşık 7–10 dakika
+r.origin	ABD (1925)
+r.players	4 (2'ye 2)
+r.time	Board başına yaklaşık 7–10 dakika
+r.hist	17.–18. yüzyıl İngiliz vistinden briç vist ve auction briç doğdu; 1925'te Harold Vanderbilt bir Panama Kanalı gemi yolculuğunda modern kontrakt briçi tasarladı ve zon kavramını ekledi.
+r.howwin	Deklaran eşlik deklarasyonda kazandığı kontratı (koz ve levé sayısı) yapmaya çalışır; savunma bunu engeller. Puanlar toplanır ve roberde ya da maçta daha çok puan alan eşlik kazanır.
+r.cult	Dünya Briç Federasyonu 1958'de kuruldu ve 1999'da IOC tarafından uluslararası spor federasyonu olarak tanındı: dünya çapında kulüplerde, turnuvalarda ve çevrimiçi oynanan bir zihin sporu.
+r.ui.trick	Levé
+r.ui.hand	Eliniz
+r.ui.trump	Koz: {s}
+r.ui.nt	Kozsuz
+r.team.t	Eşiniz karşınızda
+r.team.b	Dört oyuncu iki eşlik oluşturur. Karşınızda oturan eşinizdir: Kuzey-Güney, Doğu-Batı'ya karşı.
+r.team.task	Eşinize dokunun
+r.team.ok	Evet! Karşıdaki Kuzey sizinle aynı takımda.
+r.team.ng	Eşiniz tam karşınızda oturur.
+r.follow.t	Renge uyma
+r.follow.b	Açılan renk elinizde varsa onu oynamalısınız. Yalnızca yoksa herhangi bir kart oynayabilirsiniz.
+r.follow.task	Karo açıldı. Oynayabileceğiniz bir karta dokunun
+r.follow.ok	Doğru! Karonuz var, bu yüzden karo verirsiniz.
+r.follow.ng	Karonuz olduğu sürece karo vermelisiniz.
+r.win.t	Hangi kart alır
+r.win.b	Kozsuz olarak, levéyi açılan rengin en büyük kartı alır. Başka renkler ne kadar büyük olsa da almaz.
+r.win.task	Levéyi alan karta dokunun
+r.win.ok	Doğru! ♣K en büyük sinek. ♦A başka renk, almaz.
+r.win.ng	Sinek açıldı: en büyük sineği bulun.
+r.trump.t	Koz hepsini yener
+r.trump.b	Koz rengi özeldir: renge uyamadığınızda bir koz başka renkteki her kartı yener.
+r.trump.task	Koz maça. Alan karta dokunun
+r.trump.ok	Doğru! Koz maça olunca küçük ♠2 bile bir ası yener.
+r.trump.ng	Bir koz (♠) oynandı.
+r.rank.t	Deklarasyon sırası
+r.rank.b	Her deklarasyon bir öncekinden yüksek olmalı. Aynı seviyede sıra ♣ < ♦ < ♥ < ♠ < SA.
+r.rank.q	1♠'den sonraki en düşük deklarasyon hangisi?
+r.rank.task	Bir cevap seçin
+r.rank.ok	Doğru! 1. seviyede maçanın üstünde yalnızca SA var.
+r.rank.ng	Aynı seviyede: ♣ < ♦ < ♥ < ♠ < SA.
+r.tricks.t	Altı artı seviye
+r.tricks.b	Deklarasyondaki sayıya 6 ekleyin — almanız gereken levé budur. 4♠ için 10, 7. seviye için 13'ü de gerekir.
+r.tricks.q	3SA için kaç levé gerekir?
+r.tricks.task	Bir cevap seçin
+r.tricks.ok	Doğru! 6 + 3 = 9 levé.
+r.tricks.ng	Seviyeyi (3) 6'ya ekleyin.
+r.lead.t	Deklaran ve atak
+r.lead.b	Deklaran, kazanan eşlikte son rengi ilk söyleyen oyuncudur. Onun solundaki oyuncu atak yapar.
+r.lead.task	Kuzey deklaran. İlk kim oynar?
+r.lead.ok	Doğru! Kuzey'in solundaki Doğu atak yapar.
+r.lead.ng	Deklaranın (Kuzey) solundaki oyuncu.
+r.dummy.t	Yalancı
+r.dummy.b	Ataktan sonra deklaranın eşi tüm kartlarını açar: buna yalancı denir.
+r.dummy.q	Yalancının oynayacağı kartları kim seçer?
+r.dummy.o0	Yalancının kendisi
+r.dummy.o1	Deklaran
+r.dummy.o2	Rakipler
+r.dummy.task	Bir cevap seçin
+r.dummy.ok	Doğru! Deklaran iki eli de oynar.
+r.dummy.ng	Yalancı sadece izler; seçen başkası.
+r.hcp.t	Puan sayma
+r.hcp.b	A 4, K 3, Q 2, J 1 sayın — destede toplam 40. 12 veya üstüyle açabilirsiniz.
+r.hcp.q	Bu elde kaç puan var?
+r.hcp.task	Bir cevap seçin
+r.hcp.ok	Doğru! A 4 + K 3 + Q 2 + J 1 = 10.
+r.hcp.ng	Yalnızca as, papaz, kız ve valeleri sayın.
+r.game.t	Oyun ve kısmi skor
+r.game.b	Levéler ♣ ♦ 20, ♥ ♠ 30, SA ilk 40 sonra 30 değerindedir. 100 veya üstü bir kontrat, büyük primli bir oyundur.
+r.game.q	Hangi kontrat oyundur?
+r.game.task	Bir cevap seçin
+r.game.ok	Doğru! 3SA, 40 + 30 + 30 = 100.
+r.game.ng	Levé değerlerini toplayıp 100'ü arayın.
+r.down.t	Yapıldı veya batık
+r.down.b	Söz verilen levéleri alırsanız kontrat yapılmıştır; her eksik levé "bir batık" vb. olur ve puanı rakipler alır.
+r.down.q	4♠'da yalnızca 8 levé aldınız. Sonuç?
+r.down.o0	Yapıldı
+r.down.o1	Bir batık
+r.down.o2	İki batık
+r.down.task	Bir cevap seçin
+r.down.ok	Doğru! 4♠ için 10 gerekir, yani iki batık.
+r.down.ng	4♠ için 10 levé gerekir.
+gl.lead	Briççilerin her gün kullandığı kelimeler.
+g.trick.n	Levé
+g.trick	Her oyuncudan birer olmak üzere oynanan dört kart. En büyüğü alır.
+g.follow.n	Renge uyma
+g.follow	Açılan rengi oynamak — varsa zorunludur.
+g.trump.n	Koz
+g.trump	Kontratta adı geçen renk; başka her rengi yener.
+g.ruff.n	Kozlama
+g.ruff	Renge uyamadığınızda levéyi kozla almak.
+g.contract.n	Kontrat
+g.contract	Deklarasyonun son sözü: koz ve söz verilen levé (6 + seviye).
+g.declarer.n	Deklaran
+g.declarer	Kazanan eşlikte rengi ilk söyleyen oyuncu; kendi elini ve yalancıyı oynar.
+g.dummy.n	Yalancı
+g.dummy	Deklaranın eşi; kartları açıkta durur ve deklaran oynar.
+g.lead.n	Atak
+g.lead	Bir levénin ilk kartı. İlk levédeki, açılış atağıdır.
+g.hcp.n	Onör puanı
+g.hcp	Elin gücü: A 4, K 3, Q 2, J 1; destede toplam 40.
+g.fit.n	Uyum (fit)
+g.fit	Eşlikte bir renkten sekiz veya daha fazla kart — iyi bir koz rengi.
+g.game.n	Oyun
+g.game	Değeri 100 veya üstü kontrat (3SA, 4♥, 4♠, 5♣, 5♦), büyük primli.
+g.part.n	Kısmi skor
+g.part	Oyunun altındaki kontrat, yalnızca küçük prim.
+g.slam.n	Şlem
+g.slam	6. seviye (12 levé) küçük şlem, 7. seviye (13'ün hepsi) büyük şlem.
+g.vul.n	Zonda
+g.vul	Prim ve cezaların büyüdüğü durum: roberde bir oyun kazanınca, maçta board numarasına göre.
+g.dbl.n	Kontr / Rekontr
+g.dbl	Kontratın yapılmayacağına bahis (puanlar büyür); çoğu zaman eşten deklarasyon ister (bilgi kontrü).
+g.finesse.n	Empas
+g.finesse	Büyük kart önde oturuyor umuduyla küçük kartla levé almayı denemek (papaza karşı A-Q).
+g.entry.n	Giriş
+g.entry	Sırayı yalancıya (veya kendi elinize) geçiren levé.
+g.stayman.n	Stayman
+g.stayman	1SA'ya 2♣; dörtlü majör sorar.
+g.transfer.n	Jacoby transfer
+g.transfer	1SA'ya 2♦ (5+ kupa) veya 2♥ (5+ maça), böylece 1SA açan deklaran olur.
+g.blackwood.n	Blackwood
+g.blackwood	4SA — şlemden önce eşe kaç as olduğunu sorar.
+g.imp.n	IMP
+g.imp	Maçlarda iki masanın aynı board'daki skor farkının ölçeğe çevrilmiş hâli.
+g.rubber.n	Rober
+g.rubber	İki oyunu ilk yapan eşliğin kazandığı tur; prim getirir.
+lcat.basic	Temeller
+lcat.bid	Deklarasyon
+lcat.play	Oyun
+lcat.def	Savunma
+lcatd.basic	Levéler, kozlar ve yalancı — temel.
+lcatd.bid	Puan saymaktan açışlara, cevaplara ve kontrat seçimine.
+lcatd.play	Deklaran teknikleri: empas, koz çekme ve kozlama.
+lcatd.def	Savunmanın ilk adımı: atak.
+lsn.lead	Jesterkit ile gerçek kartlarla adım adım. Her soru yeni bir dağıtım.
+lsn.passed	Geçilen {n} / {m}
+lsn.pass	Geçti
+lsn.best	En iyi {n}
+lsn.new	Yeni
+lsn.idea	Fikir
+lsn.example	Örnek
+lsn.ok	Doğru, miyav!
+lsn.ng	Az kaldı!
+lsn.hint	İpucu {n}
+lsn.answer	Cevabı göster
+lsn.start	Sorulara geç
+lsn.nextQ	Sonraki soru
+lsn.result	Sonucu gör
+lsn.retry	Tekrar dene
+lsn.back	Derslere dön
+lsn.list	Listeye dön
+lsn.quit	Dersten çık
+lsn.endOk	Geçtin! {m} sorudan {n}. Yeteneklisin, miyav!
+lsn.endNg	{m} sorudan {n}. Bir daha dene, olacak, miyav!
+lq.contract	Kontrat {c}; deklaran {d}
+lq.pts	Eşlik puanı
+lq.fit	En uzun uyum
+lq.cards	 kart
+lq.nofit	yok (dengeli)
+lq.play	Koz {tr}. Sıra: {s} — bir karta dokunun (Doğu ve Batı gizli)
+lw.win	{s} açıldı, bu yüzden en büyük {s} olan {c} alır.
+lw.follow	{s} var, bu yüzden {s} vermelisiniz.
+lw.trump	Bir koz ({t}) oynandı, bu yüzden en büyük koz olan {c} alır.
+lw.lead	Deklaranın ({d}) solundaki {a} atak yapar.
+lw.dummy	Deklaranın ({d}) eşi {a} yalancıdır.
+lw.hcp	{d}: {n} puan.
+lw.slam	{p} puanla (33+) şlem bölgesindesiniz.
+lw.gameM	{p} puan ve {s} uyumu: majör oyunu 4{s}.
+lw.gameN	Majör uyumu olmadan {p} puan: 3SA.
+lw.part	Oyun için {p} puan yetmez — düşük seviyede durun.
+lw.finesse	A-Q ve önde (Doğu'da) papaz varken küçük oynayıp kızı koyun.
+lw.draw	Rakiplerin son kozlarını çekin ki kazanan kartlarınızı kozlayamasınlar.
+lw.ruff	Yalancıda olmayan rengin kaybeden kartını yalancının kozuyla kozlayın.
+lw.lead.pd	Eşinizin rengini, {s}, açın (standart kart: {c}).
+lw.lead.long	SA'ya karşı en uzun renginizi açın (standart kart: {c}).
+lw.lead.seq	Renk kontratına karşı güçlü sekansın en üstünü açın ({c}).
+ls.trick.t	Levé temelleri
+ls.trick.d	Renge uyma ve hangi kartın aldığı.
+ls.trick.k1	Önce levéler, miyav! Herkes saat yönünde bir kart oynar; <b>açılan rengin en büyük kartı</b> alır.
+ls.trick.k2	Açılan renk varsa <b>onu oynamak zorundasınız</b>. Buna <b>renge uyma</b> denir.
+ls.trick.k3	Yalnızca yoksa başka renk verebilirsiniz — ve koz yoksa o kart almaz.
+ls.trick.ex	Örnek: parlayan karta dokunun.
+ls.trick.q	Alan karta veya oynayabileceğiniz karta dokunun!
+ls.trick.h1	İlk kartın rengine bakın.
+ls.trick.h2	O renkte en büyük kart hangisi?
+ls.trump.t	Kozlar ve kozlama
+ls.trump.d	Küçük de olsa koz alır.
+ls.trump.k1	Kontratın rengi <b>koz</b>dur. Renge uyamadığınızda oynanırsa (<b>kozlama</b>) başka her rengi yener.
+ls.trump.k2	Koz ♠2 bile ♥A'yı yener. Kozlar arasında büyük olan alır, miyav.
+ls.trump.k3	Bu yüzden uzun kozlar eşliği güçlü kılar — ve deklarasyon onları belirler.
+ls.trump.ex	Örnek: parlayan koz alır.
+ls.trump.q	Alan karta dokunun!
+ls.trump.h1	Koz oynandı mı?
+ls.trump.h2	İki koz varsa büyük olan alır, miyav.
+ls.dummy.t	Deklaran ve yalancı
+ls.dummy.d	Kim atak yapar, kim yalancı?
+ls.dummy.k1	Kazanan eşlikte kontratın rengini ilk söyleyen <b>deklaran</b>dır.
+ls.dummy.k2	Deklaranın <b>solundaki</b> oyuncu <b>atak</b> yapar.
+ls.dummy.k3	Ataktan sonra deklaranın <b>eşi</b> kartlarını açar: o <b>yalancı</b>dır. Deklaran onun kartlarını oynar, miyav.
+ls.dummy.ex	Örnek: parlayan yere dokunun.
+ls.dummy.q	Doğru yere dokunun (yukarıyı okuyun)!
+ls.dummy.h1	Atak deklaranın solundan; yalancı karşısında.
+ls.dummy.h2	Saat yönünde deklarandan sonraki yer onun solu.
+ls.hcp.t	Puan sayma
+ls.hcp.d	A 4, K 3, Q 2, J 1.
+ls.hcp.k1	Elin gücü <b>puanla</b> sayılır, miyav: <b>A 4, K 3, Q 2, J 1</b>.
+ls.hcp.k2	Destede 40 var, ortalama 10. <b>12 veya üstüyle</b> açabilirsiniz.
+ls.hcp.k3	Eşlikte yaklaşık <b>25</b> oyun, <b>33</b> şlem.
+ls.hcp.ex	Örnek: kaç puan? Parlayan cevabı seçin.
+ls.hcp.q	Bu elde kaç puan var?
+ls.hcp.h1	Sadece A, K, Q ve J'yi sayın, miyav.
+ls.hcp.h2	A 4, K 3, Q 2, J 1.
+ls.open.t	Açışlar
+ls.open.d	İlk deklarasyonu seçmek.
+ls.open.k1	İlk deklarasyon <b>açış</b>tır. Yaklaşık <b>12 puan</b> gerekir.
+ls.open.k2	<b>Beş veya daha fazla ♠ ya da ♥</b> varsa o rengi 1. seviyede açın (beşli majörler).
+ls.open.k3	15–17 ve <b>dengeli</b> (4-3-3-3, 4-4-3-2, 5-3-3-2) elle <b>1SA</b> açın.
+ls.open.k4	Aksi hâlde uzun minörü (♣ veya ♦) açın. 11 veya altıyla pas, miyav.
+ls.open.ex	Örnek: parlayan düğmelerle deklare edin.
+ls.open.q	Dağıtan sizsiniz. Açışınız?
+ls.open.h1	Önce puanları sayın: 12 veya üstü mü?
+ls.open.h2	Sonra beşli majöre, sonra 1SA dağılımına bakın, miyav.
+ls.respond.t	Cevaplar
+ls.respond.d	Eşin açışına cevap verme.
+ls.respond.k1	Eşiniz açtığında <b>6 veya üstü</b> puanla cevap verin.
+ls.respond.k2	Eşin majöründe <b>üç veya daha fazla</b> kartla <b>destek</b> verin: 6–10 ikiye, 10–12 üçe.
+ls.respond.k3	1. seviyede söyleyebileceğiniz bir dörtlü varsa onu söyleyin (forsing).
+ls.respond.k4	1SA'ya: dörtlü majörle <b>Stayman</b> (2♣), beşliyle <b>transfer</b> (2♦ / 2♥), miyav.
+ls.respond.ex	Örnek: parlayan düğmelerle cevap verin.
+ls.respond.q	Eşiniz (Kuzey) açtı. Cevabınız?
+ls.respond.h1	Puanlarınızı ve eşin rengindeki kartlarınızı sayın.
+ls.respond.h2	Uyum varsa destek. Yoksa 1. seviyede yeni renk veya SA, miyav.
+ls.contract.t	Kontrat seçimi
+ls.contract.d	Puana ve uyuma göre ne kadar yükseğe.
+ls.contract.k1	İki eli toplayın, miyav: <b>25</b> oyun, <b>33</b> küçük şlem.
+ls.contract.k2	♠ veya ♥'de <b>8 kartlık uyum</b> varsa 4♥ / 4♠; yoksa <b>3SA</b>.
+ls.contract.k3	Puan yoksa düşük seviyede durmak önemli (kısmi skor).
+ls.contract.ex	Örnek: parlayan kontratı seçin.
+ls.contract.q	Bu eşlik hangi kontratı oynamalı?
+ls.contract.h1	Önce puanlar: ölçüt 25 ve 33.
+ls.contract.h2	Majör uyumu SA'dan iyidir.
+ls.finesse.t	Empas
+ls.finesse.d	Papaza karşı A-Q.
+ls.finesse.k1	Sizde as ve kız, rakiplerde papaz var. Papaz <b>önde</b> (önce oynuyor) ise kızınız alır, miyav.
+ls.finesse.k2	Nasıl: <b>diğer elden küçük oynayın</b> (yalancıdan). Sonraki rakip küçük verirse <b>kızı</b> koyun.
+ls.finesse.k3	Burada papaz <b>Doğu'da</b>. Yalnızca açık kart analizinin en iyi kanıtladığı kart doğrudur.
+ls.finesse.ex	Örnek: parlayan kartı oynayın.
+ls.finesse.q	En çok levéyi hangi kart getirir?
+ls.finesse.h1	A-Q olan rengi bulun.
+ls.finesse.h2	Kuzey'den küçük oynayın; Güney'den Doğu küçük verince kız.
+ls.trumps.t	Koz çekme ve kozlama
+ls.trumps.d	Kozları çek veya yalancıda kozla.
+ls.trumps.k1	Kozu olan rakipler kazanan kartlarınızı kozlayabilir. Bu yüzden önce koz oynayıp onları <b>çekin</b>.
+ls.trumps.k2	Ama yalancıda olmayan rengin kaybeden kartını yalancının kozuyla <b>kozlayarak</b> levéye çevirebilirsiniz.
+ls.trumps.k3	Hangisinin önce geleceği duruma bağlı. Burada açık kart analizinin en iyi kartı doğrudur, miyav.
+ls.trumps.ex	Örnek: parlayan kartı oynayın.
+ls.trumps.q	En çok levéyi hangi kart getirir?
+ls.trumps.h1	Rakiplerde koz kaldı mı? Yalancının boş rengi var mı?
+ls.trumps.h2	Koz kaldıysa çekin. Yalancıda boş renk varsa kozlamayı hazırlayın.
+ls.lead.t	Atak
+ls.lead.d	Savunmanın ilk kartı.
+ls.lead.k1	Savunmanın ilk kartı <b>atak</b>tır. Önce <b>eşinizin rengi</b>, miyav.
+ls.lead.k2	SA'ya karşı <b>en uzun renginizi</b> açın (yukarıdan dördüncü).
+ls.lead.k3	Renk kontratına karşı K-Q-J gibi <b>güçlü bir sekansın en üstü</b> güvenlidir.
+ls.lead.ex	Örnek: parlayan rengi seçin.
+ls.lead.q	Doğu'nun kontratı. Hangi rengi açarsınız?
+ls.lead.h1	Eşiniz (Kuzey) deklarasyon yaptı mı? SA mı?
+ls.lead.h2	Eşin rengi; SA'ya karşı uzun renk; renge karşı güçlü sekans.
