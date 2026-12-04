@@ -35,9 +35,11 @@ function t(k, v) {
   if (v) x = String(x).replace(/\{(\w+)\}/g, (_, y) => v[y] !== undefined ? v[y] : ''); return x;
 }
 window.t = t;
+const SHORT = { es: { 'btn.stats': 'Datos', 'btn.lesson': 'Clases', 'btn.resign': 'Rendir' }, pt: { 'btn.stats': 'Dados', 'btn.puzzle': 'Enigmas' }, ru: { 'btn.stats': 'Итоги', 'btn.hint': 'Совет' }, tr: { 'btn.puzzle': 'Sorular' }, de: { 'btn.lesson': 'Lernen' } };
 function applyI18n() {
   document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : LANG; document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
-  $$('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
+  const narrow = innerWidth <= 480;   // phones: shorter words for the seven header buttons where the usual one is long
+  $$('[data-i18n]').forEach(e => { const k = e.dataset.i18n, sh = narrow && e.closest('.controls') && (SHORT[LANG] || {})[k]; e.textContent = sh || t(k); });
   $$('[data-i18n-title]').forEach(e => { e.title = t(e.dataset.i18nTitle); e.setAttribute('aria-label', e.title); });
   requestAnimationFrame(() => fitLabels());
   $('#langSel').value = LANG; document.title = t('meta.title');
@@ -521,17 +523,36 @@ function resHtml() {
     sub = `${SEATN(ct.decl)} · ${t('res.tricks', { n: S.won[ds] })} · ${t('side.ns')} ${ns > 0 ? '+' : ''}${ns}`;
     cls = (ds === 0) === (d >= 0) ? 'win' : 'lose';
   }
-  let extra = '';
+  // the score, line by line (Law 77): trick points, overtricks, the bonuses — or the undertricks for the defenders
+  let parts = '';
+  if (ct) {
+    const ds = side(ct.decl), p = BR.scoreParts(ct, S.won[ds], S.vul[ds]), rows = [], dup = G.R.mode === 'dup';
+    const who = k => t(k === 0 ? 'side.ns' : 'side.ew');
+    if (p.made) {
+      rows.push([t(dup ? 'res.p.below' : 'res.p.belowL'), p.below, ds]);
+      if (p.over) rows.push([t('res.p.over'), p.over, ds]);
+      if (p.insult) rows.push([t('res.p.insult'), p.insult, ds]);
+      if (p.slam) rows.push([t('res.p.slam'), p.slam, ds]);
+      if (dup && p.game) rows.push([t('res.p.game'), p.game, ds]);
+      if (dup && p.part) rows.push([t('res.p.part'), p.part, ds]);
+    } else rows.push([t('res.p.under', { n: p.need - p.tricks }), p.under, 1 - ds]);
+    if (!dup && R.honors) rows.push([t('res.p.honors'), R.honors.pts, side(R.honors.s)]);
+    if (!dup && R.gameBonus) rows.push([t('res.p.game'), R.gameBonus, R.game]);
+    if (!dup && R.part4 != null) rows.push([t('res.p.part4'), 100, R.part4]);
+    if (!dup && R.rubber) rows.push([t('res.p.rubber'), R.rubber.bonus, R.rubber.w]);
+    parts = `<table class="br-parts">${rows.map(([l, v, sd]) => `<tr><th>${esc(l)}</th><td class="${sd === 0 ? 'ns' : 'ew'}">${esc(who(sd))}</td><td>+${v}</td></tr>`).join('')}</table>`;
+  }
+  let extra = parts;
   if (G.R.mode === 'dup' && R.other) {
     const o = R.other;
-    extra = `<div class="hres-o"><span>${esc(t('res.other'))}</span><b>${ctHtml(o.contract)}${o.contract ? ' ' + esc(SEATN(o.contract.decl)) : ''}</b><em>${o.ns > 0 ? '+' : ''}${o.ns}</em><strong class="${R.imp > 0 ? 'pos' : R.imp < 0 ? 'neg' : ''}">${R.imp > 0 ? '+' : ''}${R.imp} IMP</strong></div>`;
+    extra += `<div class="hres-o"><span>${esc(t('res.other'))}</span><b>${ctHtml(o.contract)}${o.contract ? ' ' + esc(SEATN(o.contract.decl)) : ''}</b><em>${o.ns > 0 ? '+' : ''}${o.ns}</em><strong class="${R.imp > 0 ? 'pos' : R.imp < 0 ? 'neg' : ''}">${R.imp > 0 ? '+' : ''}${R.imp} IMP</strong></div>`;
   } else if (G.R.mode !== 'dup') {
     const bits = [];
     if (R.honors) bits.push(t('res.honors', { n: R.honors.pts, s: SEATN(R.honors.s) }));
     if (R.game != null) bits.push(t('res.game', { s: t(R.game === 0 ? 'side.ns' : 'side.ew') }));
     if (R.rubber) bits.push(t('res.rubber', { s: t(R.rubber.w === 0 ? 'side.ns' : 'side.ew'), n: R.rubber.bonus }));
     if (R.part4 != null) bits.push(t('res.part4'));
-    extra = `<div class="hres-o"><span>${esc(t('side.ns'))} ${G.total[0]}</span><span>${esc(t('side.ew'))} ${G.total[1]}</span></div>` + (bits.length ? `<p>${esc(bits.join(' · '))}</p>` : '');
+    extra += `<div class="hres-o"><span>${esc(t('side.ns'))} ${G.total[0]}</span><span>${esc(t('side.ew'))} ${G.total[1]}</span></div>` + (bits.length ? `<p>${esc(bits.join(' · '))}</p>` : '');
   }
   return `<div class="hres br-hres ${cls}" data-k="hres"><b class="hres-h">${esc(head)}</b>${sub ? `<p class="hres-s">${esc(sub)}</p>` : ''}${extra}` +
     `<div class="hres-b">${G.over ? `<button class="abtn go" id="hrNext">${esc(t('r.final'))}<kbd>Space</kbd></button>` : `<button class="abtn go" id="hrNext">${esc(t('r.next'))}<kbd>Space</kbd></button>`}</div></div>`;
@@ -766,11 +787,16 @@ let HB = null;
 function renderNums() {
   const game = `<span class="sg"><b>${esc(t('mode.' + G.R.mode))}</b><em>${esc('CPU ' + lvLabel(LV()))}</em></span>`;
   const stat = (lab, val, cls) => `<span class="ss${cls ? ' ' + cls : ''}"><small>${esc(lab)}</small><b>${val}</b></span>`;
-  const ct = S.contract && S.phase !== 'auction' ? ctHtml(S.contract) + ' ' + esc(BR.SEATL[S.contract.decl]) : '—';
+  const ct = S.contract && S.phase !== 'auction' ? ctHtml(S.contract) + ' ' + esc(BR.SEATL[S.contract.decl]) + (S.phase === 'play' && !PZ() ? ` · ${S.won[side(S.contract.decl)]}/${S.contract.level + 6}` : '') : '—';
   const sc = G.R.mode === 'dup' ? `${G.imps[0]}–${G.imps[1]}` : `${G.total[0]}–${G.total[1]}`;
   const stats = stat(t('board.short'), '#' + S.no) + stat(t('sc.contract'), ct) + stat(t('side.score'), sc, 'me');
   $('#infobar').innerHTML = game + stats;
-  const mg = `<b>${esc(t('title'))}</b><em>#${S.no} · ${S.contract && S.phase !== 'auction' ? esc(ctTxt(S.contract)) : esc(t('auc.s'))}</em>`;
+  // phones: the contract and the tricks live here (the chip on the felt is hidden there, it would cover the dummy)
+  let ms;
+  if (PZ()) { const P = U.puzzle.P; ms = `${esc(t('pz.goalS'))} ${S.won[0]}/${P.n}`; }
+  else if (S.contract && S.phase !== 'auction') { const ds = side(S.contract.decl); ms = `#${S.no} · ${esc(ctTxt(S.contract))} ${esc(BR.SEATL[S.contract.decl])} · ${S.won[ds]}/${S.contract.level + 6}`; }
+  else ms = `#${S.no} · ${esc(t('auc.s'))}`;
+  const mg = `<b>${esc(t('title'))}</b><em>${ms}</em>`;
   if ($('#mGame').innerHTML !== mg) $('#mGame').innerHTML = mg;
   if (HB && HB.on) HB.setInfo(game + `<span class="sdiv"></span>` + stats);
 }

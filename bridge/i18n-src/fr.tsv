@@ -321,7 +321,7 @@ tu.trump.b	La couleur d’<b>atout</b> est spéciale : quand vous ne pouvez pas 
 tu.flow.t	Le déroulement d’une donne
 tu.flow.b	D’abord les <b>enchères</b> : un camp promet combien de levées il fera et quelle couleur est atout (<b>le contrat</b>). Puis on <b>joue</b> les 13 levées. 4♠ veut dire : atout ♠ et 6 + 4 = <b>10 levées</b>.
 tu.hcp.t	Compter les points
-tu.hcp.b	La force se compte en <b>points H</b> : As 4, R 3, D 2, V 1. Votre main en a <b>17</b> avec cinq piques. Avec 12 ou plus, vous pouvez ouvrir !
+tu.hcp.b	La force se compte en <b>points d'honneur (H)</b> : A 4, R 3, D 2, V 1. Votre main a <b>17</b> points et cinq piques. Avec 12 ou plus, vous pouvez ouvrir ! Avec 25 à deux, visez la <b>manche</b> : un contrat avec une grosse prime (3SA, 4♥, 4♠…).
 tu.box.t	La boîte à enchères
 tu.box.b	Vous annoncez avec la boîte du bas : la rangée du haut est le <b>palier</b> (1–7 : ajoutez 6 pour les levées), la suivante la <b>dénomination</b>. Passe et Contre (X) sont là aussi. Toutes les enchères apparaissent dans le tableau du centre.
 tu.open.t	Ouvrez de 1♠
@@ -329,7 +329,7 @@ tu.open.b	12+ points et cinq piques : annoncez <b>1♠</b> ! Touchez 1, puis ♠
 tu.wpass.t	Ouest passe
 tu.wpass.b	Ouest <b>passe</b> — trop faible pour parler. À votre partenaire !
 tu.raise.t	Le partenaire dit 2♠
-tu.raise.b	Le <b>2♠</b> de Nord veut dire « trois piques ou plus et 6–10 points ». L’<b>aide aux enchères</b> à droite montre toujours le sens d’une enchère.
+tu.raise.b	Le <b>2♠</b> de Nord signifie « trois piques ou plus et 6–10 points ». L'<b>aide aux enchères</b> (sur ordinateur le panneau de droite, sur téléphone l'onglet [Enchères] en bas) montre toujours le sens d'une enchère.
 tu.game.t	Visez la manche : 4♠
 tu.game.b	Vos 17 + les 6–10 du partenaire : environ <b>25 à deux</b>. Cinq piques + trois ou plus = un <b>fit de 8 cartes</b> ! Annoncez la manche, <b>4♠</b>.
 tu.contract.t	Le contrat est fixé !
@@ -366,10 +366,10 @@ tu.finOk.t	L’impasse a réussi !
 tu.finOk.b	Ouest a joué le ♣8 et <b>votre Dame a gagné</b> — Est avait le Roi. Regardez le compteur : déjà beaucoup de levées !
 tu.made.t	4♠ réussi !
 tu.made.b	Dix levées : le contrat est <b>réussi</b> ! Avec moins, c’est la <b>chute</b>, et les adversaires marquent.
-tu.score.t	La marque
-tu.score.b	4♠ vaut 30 par levée × 4 = <b>120</b>. 100 ou plus fait une <b>manche</b>, avec une grosse prime — d’où l’intérêt de la manche (3SA, 4♥, 4♠, 5♣, 5♦).
+tu.score.t	La marque (partie libre)
+tu.score.b	Les levées de 4♠ valent 30 × 4 = <b>120</b>. Elles s'inscrivent <b>sous la ligne</b> ; 100 ou plus sous la ligne font une <b>manche</b>. La première équipe à deux manches gagne le <b>robre</b> et une prime de 700 (500 si l'adversaire a une manche). Levées de mieux et chutes vont <b>au-dessus de la ligne</b>.
 tu.help.t	Aide aux enchères et indices
-tu.help.b	L’encadré du coach montre le sens de chaque enchère et l’<b>enchère suggérée</b> ; pendant le jeu, la réussite de chaque carte. <b>Indice</b> choisit la suggestion.
+tu.help.b	Le <b>coach</b> (sur téléphone, l'onglet [Coach] en bas) montre le sens de chaque enchère et l'<b>enchère conseillée</b> ; pendant le jeu, le taux de réussite de chaque carte. <b>Indice</b> choisit la suggestion.
 tu.learn.t	Progresser
 tu.learn.b	Les <b>leçons</b> enseignent enchères et jeu pas à pas, les <b>problèmes</b> sont à quatre jeux, <b>Règles</b> récapitule le règlement.
 tu.end.t	Vous êtes prêt, miaou !
@@ -387,8 +387,8 @@ tu.p10	faire 10 levées
 tu.pNorth	du mort
 tu.pSouth	vous
 tu.pEast	le Roi d’Est
-tu.pTrick	points de levées
-tu.pGame	prime de manche
+tu.pTrick	sous la ligne : levées
+tu.pGame	deux manches (100 chacune)
 tu.offer.h	Nouveau au bridge ?
 tu.offer.p	Apprenez en jouant une donne sur la vraie table avec Jesterkit (environ 5 minutes).
 tu.offer.1	Un jeu à quatre avec un partenaire
@@ -527,7 +527,7 @@ lcat.bid	Enchères
 lcat.play	Jeu
 lcat.def	Défense
 lcatd.basic	Levées, atout et mort — les fondations.
-lcatd.bid	Du compte des points aux ouvertures, réponses et choix du contrat.
+lcatd.bid	Du compte des points aux ouvertures, réponses, redemandes, après 1SA, compétition et chelems.
 lcatd.play	Le métier du déclarant : impasse, tirage d’atouts et coupes.
 lcatd.def	Le premier pas des défenseurs : l’entame.
 lsn.lead	Pas à pas avec Jesterkit, en jouant de vraies cartes. Chaque problème est une nouvelle donne.
@@ -664,3 +664,69 @@ ls.lead.ex	Exemple : choisissez la couleur qui brille.
 ls.lead.q	Contrat d’Est. Dans quelle couleur entamez-vous ?
 ls.lead.h1	Votre partenaire (Nord) a-t-il parlé ? Est-ce SA ?
 ls.lead.h2	La couleur du partenaire ; contre SA votre longue ; contre une couleur une séquence forte.
+res.p.below	Points de levées
+res.p.belowL	Levées (sous la ligne)
+res.p.over	Levées de mieux
+res.p.insult	Contrat contré réussi
+res.p.slam	Prime de chelem
+res.p.game	Prime de manche
+res.p.part	Prime de partielle
+res.p.under	{n} de chute (pour la défense)
+res.p.honors	Honneurs
+res.p.part4	Partielle à la 4e donne
+res.p.rubber	Prime de robre
+tu.chap5	Entraînement aux enchères
+tu.q1.t	Choisissez votre réponse
+tu.q1.b	Votre partenaire (Nord) ouvre de <b>1♥</b> et Est passe. Que dites-vous avec cette main ? Choisissez parmi les quatre.
+tu.q1.ok	Bravo ! Avec trois cœurs ou plus et 6–10 points (cette main en a 8), soutenez à <b>2♥</b> : une seule enchère dit « fit à cœur, et voici ma force ».
+tu.q1.ng	Presque ! Comptez vos points (A 4, R 3, D 2, V 1) et vos cartes dans la couleur du partenaire, cœur. Avec 6 ou plus, on ne passe pas.
+tu.q2.t	Ouvrir de 1SA
+tu.q2.b	Cette fois, vous donnez. Quelle est votre première enchère avec cette main ?
+tu.q2.ok	Bravo ! Avec 15–17 points et une main <b>régulière</b> (pas de couleur très courte), ouvrez de <b>1SA</b> : une enchère montre force et forme. Le partenaire peut répondre Stayman (2♣) ou un transfert (entraînez-vous dans les leçons).
+tu.q2.ng	Presque ! Comptez d'abord les points (cette main en a 15). Une main de 15–17 sans couleur très courte a une ouverture spéciale.
+tu.pRubber	prime de robre
+ls.rebid.t	La redemande de l'ouvreur
+ls.rebid.d	Votre deuxième enchère, après la réponse du partenaire.
+ls.rebid.k1	Après l'ouverture et la réponse, votre deuxième enchère précise votre <b>force</b> et votre <b>forme</b>.
+ls.rebid.k2	Avec quatre cartes dans la couleur du partenaire, <b>soutenez</b> (d'un cran si minimum, en saut si fort). Avec 12–14 régulier, <b>1SA</b>.
+ls.rebid.k3	<b>Répétez</b> une longue (elle montre six cartes) ou annoncez une <b>nouvelle couleur</b> quatrième. Chaque enchère dit aussi « minimum ou fort ».
+ls.rebid.ex	Exemple : redemandez avec les boutons lumineux.
+ls.rebid.q	Vous avez ouvert et le partenaire a répondu. Votre deuxième enchère ?
+ls.rebid.h1	Combien de cartes dans la couleur du partenaire ? Quatre : soutenez.
+ls.rebid.h2	Pas de fit ? Régulier → 1SA ; sinon répétez une longue ou montrez une autre quatrième.
+ls.two.t	Le 2♣ fort et les deux faibles
+ls.two.d	Les ouvertures des mains très fortes et des mains faibles avec une longue.
+ls.two.k1	Avec <b>22 points ou plus</b>, ouvrez de <b>2♣</b> : un « je suis fort » artificiel, sans rapport avec les trèfles. Le partenaire doit répondre même faible (souvent 2♦).
+ls.two.k2	À l'inverse : avec <b>5–10 points et une bonne sixième</b> (♦ ♥ ♠), ouvrez au <b>palier de deux</b> : un <b>deux faible</b>. Il gêne aussi l'adversaire.
+ls.two.k3	Entre les deux (11–21), c'est l'ouverture habituelle au <b>palier de un</b>. Comptez vos points pour savoir où vous êtes.
+ls.two.ex	Exemple : ouvrez avec les boutons lumineux.
+ls.two.q	Vous donnez. Votre ouverture ?
+ls.two.h1	Comptez : 22 ou plus ? 5–10 ? Entre les deux ?
+ls.two.h2	Le deux faible demande une bonne sixième — pas à trèfle (2♣ est pour les mains fortes).
+ls.nt.t	Après 1SA : Stayman et transferts
+ls.nt.d	Répondre au 1SA du partenaire (15–17).
+ls.nt.k1	1SA dit « 15–17, régulier » : vous connaissez tout de suite le total, facile de voir si vous atteignez 25.
+ls.nt.k2	Avec une majeure quatrième (♥ ou ♠) et 8+, dites <b>2♣ = Stayman</b> : « as-tu une majeure quatrième ? ». Avec une majeure cinquième ou plus, <b>transférez</b> : 2♦ pour cœur, 2♥ pour pique — le partenaire nomme votre couleur.
+ls.nt.k3	Pas de majeure ? Décidez aux points : 0–7 passe, 8–9 2SA (proposition), 10–15 3SA.
+ls.nt.ex	Exemple : répondez avec les boutons lumineux.
+ls.nt.q	Votre partenaire (Nord) a ouvert de 1SA. Votre réponse ?
+ls.nt.h1	D'abord les majeures : cinq ou plus → transfert ; quatre → Stayman.
+ls.nt.h2	Le transfert est « la couleur juste en dessous » : 2♦ pour cœur, 2♥ pour pique.
+ls.overcall.t	Interventions et contres d'appel
+ls.overcall.d	Entrer dans les enchères après l'ouverture adverse.
+ls.overcall.k1	Même après leur ouverture, avec une <b>bonne cinquième</b> et 8+, vous pouvez <b>intervenir</b> dans cette couleur. Au palier de un 8–16, au palier de deux 10+.
+ls.overcall.k2	Court dans leur couleur (deux ou moins), avec <b>du soutien dans les trois autres</b> et 12+ ? <b>Contre (X)</b>. Ce n'est pas punitif : c'est un contre d'appel, « partenaire, nomme ta meilleure couleur ».
+ls.overcall.k3	15–18 régulier avec un arrêt dans leur couleur : <b>1SA</b>. Rien de tout cela ? <b>Passez</b> sans forcer.
+ls.overcall.ex	Exemple : enchérissez avec les boutons lumineux.
+ls.overcall.q	Est a ouvert. Votre enchère ?
+ls.overcall.h1	Combien de cartes dans leur couleur ? Court : pensez au contre.
+ls.overcall.h2	Bonne cinquième → intervenez. Rien → passez.
+ls.blackwood.t	Blackwood (demander les as)
+ls.blackwood.d	Avant un chelem, vérifiez qu'il ne manque pas d'as.
+ls.blackwood.k1	Avec environ <b>33 points</b> à deux, le <b>chelem</b> (palier de six, 12 levées) est proche. Mais si l'adversaire a deux as, il fait deux levées et vous chutez.
+ls.blackwood.k2	D'où <b>4SA = Blackwood</b> : « combien d'as ? ». Réponses : <b>5♣ = 0 ou 4, 5♦ = 1, 5♥ = 2, 5♠ = 3</b>.
+ls.blackwood.k3	Le demandeur s'arrête au palier de cinq s'il manque deux as. Le répondant <b>compte simplement ses as</b>.
+ls.blackwood.ex	Exemple : répondez avec les boutons lumineux.
+ls.blackwood.q	Le partenaire demande par 4SA (Blackwood). Votre réponse ?
+ls.blackwood.h1	Comptez les as de votre main.
+ls.blackwood.h2	0 ou 4 = 5♣, 1 = 5♦, 2 = 5♥, 3 = 5♠.

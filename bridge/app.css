@@ -320,6 +320,7 @@ html[data-back=tartan] .bk{background:repeating-linear-gradient(0deg,rgba(20,60,
   .au-cap{display:block}.br.auc-on .br-chip{display:none}
   /* プレイ中のスマホ：コントラクトのチップは左上の角に小さく、西・東の名札は下げて北（ダミー）の札と重ねない */
   .br:not(.auc-on) .br-seat.s1,.br:not(.auc-on) .br-seat.s3{top:30%}
+  .br .br-chip{display:none!important}   /* phones: the contract and the tricks are in the title line (#mGame) */
   .br .br-chip{top:calc(var(--rail,10px) + 4px);left:calc(var(--rail,10px) + 4px);bottom:auto!important;max-width:96px;padding:4px 7px;border-radius:11px}.br .br-chip .bc-c{font-size:17px}.br .br-chip .bc-d{font-size:11px}
   .br .br-chip .bc-t{white-space:normal;font-size:12px;line-height:1.3}.br .br-chip .bc-t b{font-size:15px}
   .ng-games{grid-template-columns:1fr;gap:6px}
@@ -2344,8 +2345,68 @@ html[data-felt=purple]{--felt1:#5a3a86;--felt2:#1f1037}
 .lq-stage .cd.pc,.lq-stage .cd{position:relative!important;left:auto!important;top:auto!important;display:inline-block;flex:none;width:var(--cw);height:var(--chh)}
 .lq-stage .ls-cards{gap:0}.lq-stage .ls-cards .cd + .cd{margin-left:calc(var(--cw)*-.16)}
 .lq-stage .ls-cards.tap .cd:hover{transform:translateY(-6px)}
-/* 横向きのスマホ（高さ 520px 以下）：卓は画面の高さに合わせ、操作バーとサイドは下へスクロール。
-   --sh（.stage の高さ）に頼ると、縦に伸びる .stage と卓の高さが互いに押し上げ合うので使わない */
-@media (orientation:landscape) and (max-height:520px) and (max-width:1100px){
-  .pk.br .board-wrap,.pk.br.auc-on .board-wrap{height:max(300px,calc(100svh - 16px))}
+/* 横向きのスマホ（高さ 560px 以下）：スクロールなしの1画面。ボタンは左右の細い列（左：ゲームのボタン、右：設定・ホームと下タブ）、
+   卓は画面の高さいっぱい、操作バー（ビッドボックス）は卓の右の列。サイドは下（タブで切り替え）。--sh に頼らない（.stage と押し上げ合うため） */
+@media (orientation:landscape) and (max-height:560px) and (max-width:1039px){
+  .pk.br .app{padding-left:calc(62px + env(safe-area-inset-left));padding-right:calc(62px + env(safe-area-inset-right))}
+  .pk.br .brand{position:fixed;top:0;right:0;width:calc(62px + env(safe-area-inset-right));padding:6px env(safe-area-inset-right) 0 0;z-index:21;justify-content:center;background:var(--bg2,#141416);border-left:1px solid var(--line,rgba(255,255,255,.1));height:132px;box-sizing:border-box}
+  .pk.br .brand-l{display:none}
+  .pk.br .brand-r{flex-direction:column;gap:5px}
+  .pk.br .controls{position:fixed;top:0;bottom:0;left:0;width:calc(62px + env(safe-area-inset-left));flex-direction:column;flex-wrap:nowrap;gap:4px;padding:6px 4px 6px calc(4px + env(safe-area-inset-left));z-index:21;background:var(--bg2,#141416);border-right:1px solid var(--line,rgba(255,255,255,.1));box-sizing:border-box;margin:0}
+  .pk.br .controls .btn{flex:1 1 0;min-height:0;width:100%;padding:2px;gap:1px;font-size:11px;border-radius:8px}
+  .pk.br .controls .btn svg{width:18px;height:18px}
+  .pk.br .m-tabs{top:132px;bottom:0;left:auto;right:0;width:calc(62px + env(safe-area-inset-right));flex-direction:column;border-top:0;border-left:1px solid var(--line,rgba(255,255,255,.1));padding:0 env(safe-area-inset-right) 0 0;box-sizing:border-box}
+  .pk.br .m-tabs button{font-size:11px;padding:4px 2px;min-height:0}
+  .pk.br .m-tabs svg{width:20px;height:20px}
+  .pk.br .m-tabs button span,.pk.br .controls .btn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .pk.br .stage{display:block;padding:4px;box-sizing:border-box}
+  .pk.br .pk-left{display:grid;grid-template-columns:minmax(0,1fr) 236px;height:calc(100vh - 8px);height:calc(100dvh - 8px);gap:6px;margin-bottom:8px}
+  .pk.br .board-wrap,.pk.br.auc-on .board-wrap{height:auto;min-height:0;grid-column:1;grid-row:1}
+  .pk.br .infobar{display:flex;position:fixed;top:8px;right:calc(72px + env(safe-area-inset-right));width:224px;z-index:5;flex-wrap:wrap;gap:2px 10px;justify-content:center;padding:4px 6px;font-size:12px}
+  .pk.br .infobar .sg{display:none}
+  .pk.br .actbar{padding-top:64px!important}
+  .pk.br .br-chip{display:none!important}
+  .pk.br .actbar{grid-column:2;grid-row:1;min-height:0;height:100%;flex-direction:column;flex-wrap:nowrap;justify-content:center;align-items:stretch;gap:8px;padding:8px;box-sizing:border-box}
+  .pk.br .actbar .ab-btns{flex-direction:column;width:100%}
+  .pk.br .actbar .ab-msg{font-size:13px}
+  .pk.br .bbox{grid-template-columns:1fr;grid-template-areas:"lv" "st" "ot" "go";gap:6px}
+  .pk.br .bb-row.lv{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .pk.br .bbox button{height:34px;font-size:15px}
+  .pk.br .side{padding-bottom:16px}
 }
+/* 狭いスマホ（480px 以下）：ヘッダーのボタンは7つ（パズルがある）。等幅にして左右の余白を詰め、文字が小さくなりすぎないようにする */
+@media (max-width:480px){
+  .pk.br .controls{gap:3px}
+  .pk.br .controls .btn{flex:1 1 0;min-width:0;padding-left:1px;padding-right:1px}
+  .pk.br .controls .btn span{letter-spacing:-.01em}
+}
+/* 小さすぎる文字をなくす（品質表 G2：11px 以上） */
+.pk.br .ss small{font-size:11px}
+.pk.br .plate .tg,.pk.br .br-seat .tg{font-size:11px}
+.pk.br .mc small{font-size:11px}
+.pk.br .infobar .ss small{font-size:11px}
+.pk.br .br-auc th.dl::after{font-size:11px}
+@media (max-width:760px){ .pk.br .series{font-size:11px} .pk.br .plate .tg,.pk.br .br-seat .tg{font-size:11px;padding:1px 6px} }
+/* チュートリアルのビッド問題（tutorial.js quizHtml） */
+.tq{margin-top:8px;display:flex;flex-direction:column;gap:8px}
+.tq-hand{display:flex;flex-wrap:wrap;gap:4px 12px;font:700 16px 'JetBrains Mono','Zen Kaku Gothic New',monospace;color:#f3efe6;background:rgba(255,255,255,.05);border-radius:10px;padding:6px 10px}
+.tq-hand .s1,.tq-hand .s2{color:#ff8f86}
+.tq-auc{display:flex;flex-wrap:wrap;gap:6px}.tq-auc span{display:flex;flex-direction:column;align-items:center;min-width:52px;padding:3px 6px;border-radius:8px;background:rgba(255,255,255,.05);font-weight:700}
+.tq-auc small{font-size:11px;font-weight:400;color:var(--muted)}
+.tq-opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tq-opts .mbtn{min-height:40px;font-size:16px;padding:4px}.tq-opts .mbtn.ok{border-color:#8fe3b8;background:rgba(143,227,184,.16)}.tq-opts .mbtn.ng{border-color:#ff8f86;background:rgba(255,143,134,.12)}
+.tq-fb{margin:0;font-size:14px;line-height:1.55}.tq-fb.ok{color:#bff0d6}.tq-fb.ng{color:#ffc2bc}
+/* 結果の箱：大きく、得点の内訳つき */
+.pk.br .br-hres{min-width:min(440px,86%);padding:18px 22px}
+.pk.br .br-hres .hres-h{font-size:26px}
+.br-parts{border-collapse:collapse;margin:8px auto 2px;font-size:14px;min-width:260px}
+.br-parts th{text-align:start;font-weight:400;color:rgba(240,232,214,.82);padding:3px 10px 3px 0}
+.br-parts td{padding:3px 0 3px 10px;font:700 14px 'JetBrains Mono','Zen Kaku Gothic New',monospace;text-align:end;white-space:nowrap}
+.br-parts td.ns{color:#d9c2ff}.br-parts td.ew{color:rgba(240,232,214,.7)}
+.br-parts tr+tr th,.br-parts tr+tr td{border-top:1px solid rgba(255,255,255,.08)}
+@media (max-width:760px){.pk.br .br-hres{min-width:0;width:90%;padding:12px 14px}.pk.br .br-hres .hres-h{font-size:20px}.br-parts{min-width:0;width:100%;font-size:13px}}
+/* レッスン：手札は1列に（スートの途中で折り返さない）。多いときは重ねて幅に収める */
+.ls-cards{flex-wrap:nowrap;gap:0;width:100%;max-width:calc(var(--cw) * var(--n,13) + 4px * (var(--n,13) - 1))}
+.ls-cards .cd{flex:none}
+.ls-cards .cd+.cd{margin-inline-start:min(4px,calc((100% - var(--cw) * var(--n,13)) / (var(--n,13) - 1)))}
+@media (max-width:760px){ .lt-top button{white-space:normal;line-height:1.2;font-size:13px;padding-left:4px;padding-right:4px} }

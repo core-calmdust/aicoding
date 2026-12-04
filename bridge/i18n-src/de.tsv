@@ -321,7 +321,7 @@ tu.trump.b	Die <b>Trumpf</b>farbe ist besonders: Kannst du nicht bedienen, schl�
 tu.flow.t	Der Ablauf eines Boards
 tu.flow.b	Zuerst die <b>Reizung</b>: Eine Seite verspricht, wie viele Stiche sie macht und welche Farbe Trumpf ist (<b>der Kontrakt</b>). Dann werden die 13 Stiche <b>gespielt</b>. 4♠ heißt: ♠ Trumpf und 6 + 4 = <b>10 Stiche</b>.
 tu.hcp.t	Punkte zählen
-tu.hcp.b	Stärke zählt man in <b>Figurenpunkten</b>: A 4, K 3, D 2, B 1. Deine Hand hat <b>17</b> und fünf Pik. Mit 12 oder mehr kannst du eröffnen!
+tu.hcp.b	Stärke zählt man in <b>Figurenpunkten (FP)</b>: A 4, K 3, D 2, B 1. Deine Hand hat <b>17</b> und fünf Pik. Mit 12 oder mehr kannst du eröffnen! Mit 25 zusammen könnt ihr ein <b>Vollspiel</b> anpeilen — einen Kontrakt mit großer Prämie (3SA, 4♥, 4♠ …).
 tu.box.t	Die Bietbox
 tu.box.b	Du reizt mit der Box unten: Die obere Reihe ist die <b>Stufe</b> (1–7: plus 6 ergibt die Stiche), die nächste die <b>Farbe</b>. Passe und Kontra (X) gibt es hier auch. Alle Gebote erscheinen in der Tabelle in der Mitte.
 tu.open.t	Eröffne 1♠
@@ -329,7 +329,7 @@ tu.open.b	12+ Punkte und fünf Pik: reize <b>1♠</b>! Tippe 1, dann ♠, dann �
 tu.wpass.t	West passt
 tu.wpass.b	West <b>passt</b> — zu schwach zum Bieten. Jetzt ist dein Partner dran!
 tu.raise.t	Partner bietet 2♠
-tu.raise.b	Nords <b>2♠</b> heißt „drei oder mehr Pik und 6–10 Punkte“. Die <b>Reizhilfe</b> rechts zeigt jederzeit, was ein Gebot bedeutet.
+tu.raise.b	Nords <b>2♠</b> heißt „drei oder mehr Pik und 6–10 Punkte“. Die <b>Reizhilfe</b> (am Computer rechts, am Handy der Reiter [Reizung] unten) zeigt immer, was ein Gebot bedeutet.
 tu.game.t	Auf zur Partie: 4♠
 tu.game.b	Deine 17 + Partners 6–10: etwa <b>25 zusammen</b>. Fünf Pik + drei oder mehr = ein <b>8-Karten-Fit</b>! Reize die Partie, <b>4♠</b>.
 tu.contract.t	Der Kontrakt steht!
@@ -366,10 +366,10 @@ tu.finOk.t	Der Schnitt hat geklappt!
 tu.finOk.b	West gab die ♣8 und <b>deine Dame gewann</b> — Ost hatte den König. Schau auf den Zähler: schon viele Stiche!
 tu.made.t	4♠ erfüllt!
 tu.made.b	Zehn Stiche: Der Kontrakt ist <b>erfüllt</b>! Mit weniger geht er <b>down</b>, und die Gegner schreiben.
-tu.score.t	Die Wertung
-tu.score.b	4♠ bringt 30 je Stich × 4 = <b>120</b>. 100 oder mehr ist eine <b>Partie</b> mit großer Prämie — deshalb strebt man die Partie an (3SA, 4♥, 4♠, 5♣, 5♦).
+tu.score.t	Die Wertung (Robber)
+tu.score.b	Die Stichpunkte von 4♠ sind 30 × 4 = <b>120</b>. Sie stehen <b>unter dem Strich</b>; 100 oder mehr darunter sind ein <b>Vollspiel</b>. Wer zuerst zwei Vollspiele hat, gewinnt den <b>Robber</b> und 700 Prämie (500, wenn die Gegner eins haben). Überstiche und Faller stehen <b>über dem Strich</b>.
 tu.help.t	Reizhilfe und Tipps
-tu.help.b	Das Coach-Feld zeigt die Bedeutung jedes Gebots und das <b>vorgeschlagene Gebot</b>; im Spiel die Erfüllungsquote jeder Karte. <b>Tipp</b> wählt den Vorschlag.
+tu.help.b	Der <b>Coach</b> (am Handy der Reiter [Coach] unten) zeigt, was jedes Gebot heißt, und das <b>empfohlene Gebot</b>; im Spiel die Erfüllungsquote jeder Karte. <b>Tipp</b> wählt die Empfehlung.
 tu.learn.t	Besser werden
 tu.learn.b	<b>Lektionen</b> lehren Reizung und Spiel Schritt für Schritt, <b>Aufgaben</b> sind Double-Dummy-Probleme, <b>Regeln</b> wiederholt die Regeln.
 tu.end.t	Du bist bereit, miau!
@@ -387,8 +387,8 @@ tu.p10	10 Stiche machen
 tu.pNorth	vom Dummy
 tu.pSouth	du
 tu.pEast	Osts König
-tu.pTrick	Stichpunkte
-tu.pGame	Partieprämie
+tu.pTrick	unter dem Strich: Stiche
+tu.pGame	zwei Vollspiele (je 100)
 tu.offer.h	Neu beim Bridge?
 tu.offer.p	Lerne, indem du mit Jesterkit ein Board am echten Tisch spielst (etwa 5 Minuten).
 tu.offer.1	Ein Spiel zu viert mit Partner
@@ -527,7 +527,7 @@ lcat.bid	Reizung
 lcat.play	Spiel
 lcat.def	Verteidigung
 lcatd.basic	Stiche, Trumpf und Dummy — das Fundament.
-lcatd.bid	Vom Punktezählen zu Eröffnungen, Antworten und der Wahl des Kontrakts.
+lcatd.bid	Vom Punktezählen zu Eröffnungen, Antworten, Wiedergeboten, nach 1SA, Gegenreizung und Schlemm.
 lcatd.play	Das Handwerk des Alleinspielers: Schneiden, Trumpfziehen und Schnappen.
 lcatd.def	Der erste Schritt der Verteidiger: das Eröffnungsausspiel.
 lsn.lead	Schritt für Schritt mit Jesterkit, mit echten Karten. Jede Aufgabe ist ein neues Blatt.
@@ -664,3 +664,69 @@ ls.lead.ex	Beispiel: Wähle die leuchtende Farbe.
 ls.lead.q	Osts Kontrakt. Welche Farbe spielst du aus?
 ls.lead.h1	Hat dein Partner (Nord) gereizt? Ist es SA?
 ls.lead.h2	Partners Farbe; gegen SA deine lange Farbe; gegen eine Farbe eine starke Sequenz.
+res.p.below	Stichpunkte
+res.p.belowL	Stichpunkte (unter dem Strich)
+res.p.over	Überstiche
+res.p.insult	Kontrierter Kontrakt erfüllt
+res.p.slam	Schlemmprämie
+res.p.game	Vollspielprämie
+res.p.part	Teilkontraktprämie
+res.p.under	{n} Faller (für die Gegner)
+res.p.honors	Honneurs
+res.p.part4	Teilkontrakt im 4. Spiel
+res.p.rubber	Robberprämie
+tu.chap5	Reizen üben
+tu.q1.t	Wähle deine Antwort
+tu.q1.b	Partner (Nord) eröffnet <b>1♥</b>, Ost passt. Was reizt du mit dieser Hand? Wähle eins von vieren.
+tu.q1.ok	Richtig! Mit drei oder mehr Herz und 6–10 Punkten (diese Hand hat 8) hebst du auf <b>2♥</b>: Ein Gebot sagt „Herz-Fit, und so stark bin ich“.
+tu.q1.ng	Fast! Zähle deine Punkte (A 4, K 3, D 2, B 1) und deine Karten in Partners Farbe Herz. Mit 6 oder mehr passt man nicht.
+tu.q2.t	1SA eröffnen
+tu.q2.b	Jetzt gibst du. Was ist dein erstes Gebot mit dieser Hand?
+tu.q2.ok	Richtig! Mit 15–17 Punkten und <b>ausgeglichener</b> Hand (keine sehr kurze Farbe) eröffnest du <b>1SA</b> — ein Gebot zeigt Stärke und Verteilung. Partner antwortet mit Stayman (2♣) oder Transfer (übe sie in den Lektionen).
+tu.q2.ng	Fast! Zähle zuerst die Punkte (diese Hand hat 15). Eine Hand mit 15–17 ohne sehr kurze Farbe hat eine eigene Eröffnung.
+tu.pRubber	Robberprämie
+ls.rebid.t	Das Wiedergebot des Eröffners
+ls.rebid.d	Dein zweites Gebot nach Partners Antwort.
+ls.rebid.k1	Nach Eröffnung und Antwort sagt dein zweites Gebot mehr über <b>Stärke</b> und <b>Verteilung</b>.
+ls.rebid.k2	Mit vier Karten in Partners Farbe <b>hebst</b> du (eine Stufe bei Minimum, Sprung wenn stark). Ausgeglichen mit 12–14: <b>1SA</b>.
+ls.rebid.k3	<b>Wiederhole</b> eine lange Farbe (zeigt sechs) oder reize eine <b>neue Farbe</b> mit weiterer Viererfarbe. Jedes Gebot sagt auch „Minimum oder stark“.
+ls.rebid.ex	Beispiel: Reize mit den leuchtenden Knöpfen wieder.
+ls.rebid.q	Du hast eröffnet, Partner hat geantwortet. Dein zweites Gebot?
+ls.rebid.h1	Wie viele Karten in Partners Farbe? Vier heißt heben.
+ls.rebid.h2	Kein Fit? Ausgeglichen → 1SA; sonst lange Farbe wiederholen oder andere Viererfarbe zeigen.
+ls.two.t	Starkes 2♣ und schwache Zweier
+ls.two.d	Eröffnungen für sehr starke Hände und für schwache Hände mit langer Farbe.
+ls.two.k1	Mit <b>22 oder mehr</b> eröffnest du <b>2♣</b>: ein künstliches „Ich bin stark“ ohne Bezug zu Treff. Partner muss auch schwach antworten (meist 2♦).
+ls.two.k2	Umgekehrt: Mit <b>5–10 Punkten und guter Sechserfarbe</b> (♦ ♥ ♠) eröffnest du auf <b>Zweierstufe</b> — ein <b>schwacher Zweier</b>. Er stört auch die Gegner.
+ls.two.k3	Dazwischen (11–21) ist es die übliche Eröffnung auf <b>Einerstufe</b>. Zähle die Punkte und sieh, in welchem Bereich du bist.
+ls.two.ex	Beispiel: Eröffne mit den leuchtenden Knöpfen.
+ls.two.q	Du gibst. Deine Eröffnung?
+ls.two.h1	Zähle: 22 oder mehr? 5–10? Dazwischen?
+ls.two.h2	Ein schwacher Zweier braucht eine gute Sechserfarbe — nicht Treff (2♣ ist für starke Hände).
+ls.nt.t	Nach 1SA: Stayman und Transfers
+ls.nt.d	Antworten auf Partners 1SA (15–17).
+ls.nt.k1	1SA heißt „15–17, ausgeglichen“: Du kennst sofort die Summe und siehst leicht, ob ihr 25 erreicht.
+ls.nt.k2	Mit Vierer-Oberfarbe (♥ oder ♠) und 8+ reizt du <b>2♣ = Stayman</b>: „Hast du vier in einer Oberfarbe?“. Mit fünf oder mehr in einer Oberfarbe: <b>Transfer</b> — 2♦ für Herz, 2♥ für Pik; Partner reizt dann deine Farbe.
+ls.nt.k3	Keine Oberfarbe? Nur nach Punkten: 0–7 passen, 8–9 2SA (Einladung), 10–15 3SA.
+ls.nt.ex	Beispiel: Antworte mit den leuchtenden Knöpfen.
+ls.nt.q	Partner (Nord) hat 1SA eröffnet. Deine Antwort?
+ls.nt.h1	Erst die Oberfarben: fünf oder mehr → Transfer; vier → Stayman.
+ls.nt.h2	Ein Transfer ist „die Farbe darunter“: 2♦ für Herz, 2♥ für Pik.
+ls.overcall.t	Gegenreizung und Informationskontra
+ls.overcall.d	Mitreizen, nachdem die Gegner eröffnet haben.
+ls.overcall.k1	Auch nach ihrer Eröffnung kannst du mit <b>guter Fünferfarbe</b> und 8+ <b>gegenreizen</b> — diese Farbe nennen. Auf Einerstufe 8–16, auf Zweierstufe 10+.
+ls.overcall.k2	Kurz in ihrer Farbe (zwei oder weniger), <b>Anschluss in allen drei anderen</b> und 12+? <b>Kontra (X)</b>. Das ist kein Strafkontra, sondern ein Informationskontra: „Partner, nenne deine beste Farbe“.
+ls.overcall.k3	15–18 ausgeglichen mit Stopper in ihrer Farbe: <b>1SA</b>. Nichts davon? <b>Passe</b> — nicht erzwingen.
+ls.overcall.ex	Beispiel: Reize mit den leuchtenden Knöpfen.
+ls.overcall.q	Ost hat eröffnet. Dein Gebot?
+ls.overcall.h1	Wie viele Karten in ihrer Farbe? Kurz → an Kontra denken.
+ls.overcall.h2	Gute Fünferfarbe → gegenreizen. Nichts → passen.
+ls.blackwood.t	Blackwood (Asse fragen)
+ls.blackwood.d	Vor einem Schlemm prüfen, ob Asse fehlen.
+ls.blackwood.k1	Mit etwa <b>33 Punkten</b> zusammen ist ein <b>Schlemm</b> (Sechserstufe, 12 Stiche) nah. Haben die Gegner aber zwei Asse, machen sie zwei Stiche und ihr fallt.
+ls.blackwood.k2	Darum <b>4SA = Blackwood</b>: „Wie viele Asse?“. Antworten: <b>5♣ = 0 oder 4, 5♦ = 1, 5♥ = 2, 5♠ = 3</b>.
+ls.blackwood.k3	Der Fragende bleibt auf Fünferstufe, wenn zwei Asse fehlen. Der Antwortende <b>zählt nur seine Asse</b>.
+ls.blackwood.ex	Beispiel: Antworte mit den leuchtenden Knöpfen.
+ls.blackwood.q	Partner fragt mit 4SA (Blackwood). Deine Antwort?
+ls.blackwood.h1	Zähle die Asse in deiner Hand.
+ls.blackwood.h2	0 oder 4 = 5♣, 1 = 5♦, 2 = 5♥, 3 = 5♠.
