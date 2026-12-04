@@ -1489,7 +1489,10 @@
         : [`{x}でピン！ ${fr}が動くと、後ろの${bk}が取られちゃう形。`, `{x}で${fr}をしばった！ 動けば後ろの${bk}がやられる。`];
       rights = !Lx ? ['{m}なら相手の駒を一直線にしばれた！', '{m}で、並んだ駒を線の上でねらえたんだ。'] : Lx.skewer ? [`{m}なら${fr}の後ろの${bk}まで取れる！`, `{m}で串刺しにすれば、${fr}がどいたあと${bk}が取れたんだ。`] : [`{m}なら${fr}が動けなくなる！`, `{m}で${fr}と${bk}を一直線にねらえば、${fr}はしばられたピョン。`, `ここは{m}、${fr}の後ろの${bk}まで線が通るんだ。`, `{m}に入れば、${fr}は後ろの${bk}を守るために動けない。`, `正しくは{m}、${fr}と${bk}をまとめて線の上にとらえる手。`];
       altGood = () => `{x}も悪くない！ でも{m}なら、線の上の${fr || '駒'}をしばれたピョン。`;
-      xpart = G => !G ? [] : G.hang ? [`{x}だと、その${N[G.pc]}が${G.hang}に取られちゃう。`, `{x}の${N[G.pc]}は、${G.hang}にただで取られる場所。`] : ['{x}では線の上に2つの駒が並ばないから、相手は自由に動ける。', '{x}だと、相手の駒は一直線にならない。しばる力が出ないんだ。', '{x}のあと、相手の駒はどれも自由に動けちゃう。', '{x}は、並んだ駒の線からはずれているピョン。', '{x}では、相手の駒をしばる線ができない。', '{x}だと、ピンも串刺しもかからないから、相手は楽になる。'];
+      // (2026-12-04 担当A4: a wrong move that also lines up two pieces is told it wins nothing; the「自由に動ける」lines only for a move with no line)
+      xpart = G => !G ? [] : G.hang ? [`{x}だと、その${N[G.pc]}が${G.hang}に取られちゃう。`, `{x}の${N[G.pc]}は、${G.hang}にただで取られる場所。`]
+        : G.line ? ['{x}も線の上に2つの駒をとらえるけど、相手は受けられて、駒得にならない。', '{x}の線は、相手にかわされて得にならないピョン。']
+        : ['{x}では線の上に2つの駒が並ばないから、しばる力が出ない。', '{x}だと、相手の駒は一直線にならない。しばる力が出ないんだ。', '{x}で動いた駒の線には、相手の駒が2つ並ばない。', '{x}は、並んだ駒の線からはずれているピョン。', '{x}では、相手の駒をしばる線ができない。', '{x}だと、ピンも串刺しもかからないから、相手は楽になる。'];
     } else if (sid === 'mate2') {
       hints = FA.hang && !FA.check ? [`${pA}をわざと捨てる手もある。取ったら、どうなるかな？`, `${pA}をただであげちゃう手、ありかも？ 取ったあとのキングを見て。`] : FA.check ? [`まずはチェックから。${pA}で、キングの逃げ道をしぼってみて！`, `${pA}でチェックしたら、相手の応手はいくつ残る？ 数えてみよう！`] : ['静かな手で、逃げ道を先にふさぐのもありピョン。', 'すぐ王手しなくてもいい。キングの逃げ道を先に消せないかな？'];
       const how = FA.check ? ['チェックで相手の手をしぼったのが決め手ピョン。', '王手で黒の選べる手を減らしたのがうまい！'] : FA.hang ? ['駒を捨てて、キングをおびき出した！', 'わざと駒を取らせる、大胆な一手！'] : ['逃げ道を先にふさいだのがうまい！', '静かな手で、逃げ場を先に消したのがえらい！'];
@@ -2181,7 +2184,7 @@
     load() {
       if (this.p) return this.p;
       const txt = u => fetch(u).then(r => r.text());
-      return (this.p = Promise.all([getJ('../chess/lessons.json?v=30261204f1'), getJ('../chess/openings.json?v=20261126o2'), txt('../chess/i18n.js?v=20261107pro2-i14-p61'), txt('../chess/i18n_basics.js?v=20261204m1'), txt('../chess/voice-knight-ja.js?v=5').catch(() => '')])
+      return (this.p = Promise.all([getJ('../chess/lessons.json?v=30261204p1'), getJ('../chess/openings.json?v=20261126o2'), txt('../chess/i18n.js?v=20261107pro2-i14-p61'), txt('../chess/i18n_basics.js?v=20261204m1'), txt('../chess/voice-knight-ja.js?v=5').catch(() => '')])
         .then(([ls, op, a, b, vk]) => {
           const w = {}; try { new Function('window', a)(w); new Function('window', b)(w); } catch (e) { console.warn('[lessons3d] chess texts', e); }   // (a sandbox: the page's own I18N stays untouched)
           try { const v = {}; new Function('window', vk)(v); this.V = ((v.I18N || {})['ja@knight']) || {}; } catch (e) { this.V = {}; }   // (ナイトン's own lines, 3D, ja)
