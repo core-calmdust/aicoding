@@ -223,7 +223,9 @@
     // (2026-12-04) Habu Yoshiharu v. Katō Hifumi, 1989 (the 38th tournament, 1988 season): Habu's S*5b: The Legendary Move of the NHK Cup
     { id: 'habu1989', kind: 'shogi', res: 's',
       moves: '7g7f 8c8d 2g2f 8d8e 2f2e 4a3b 8h7g 3c3d 7i8h 2b7g+ 8h7g 3a2b 6i7h 2b3c 3i3h 7a6b 3h2g 7c7d 2g2f 1c1d 1g1f 6b7c 1f1e 1d1e 2f1e 1a1e 1i1e P*1f P*1h 3c4d 2e2d B*1i 2h2g 2c2d 2g2d S*2c 2d2f 4d3e 2f5f 5a4b 4i3i P*2h 5i4h 3e2d 5f1f 2a3c 2i1g 7c6d L*2g 2d1e 1f1e L*1d P*2d 1d1e 2d2c+ 1e1g+ 1h1g R*1h 2c3b 4b3b S*5b 3b4b 5b6a 2h2i+ P*2h 2i3i G*3b',
-      mk: { 17: { a: [['3h', '2g']] }, 23: { s: ['1e'] }, 32: { s: ['1i'], a: [['1i', '2h']] }, 39: { a: [['2f', '5f']] }, 43: { a: [['5i', '4h']] }, 49: { s: ['2g'] }, 53: { s: ['2d'] }, 59: { a: [['2c', '3b']] }, 61: { s: ['5b'], a: [['6a', '5b'], ['8b', '5b']] }, 64: { a: [['1h', '4h']] }, 67: { s: ['3b'] } } }
+      mk: { 17: { a: [['3h', '2g']] }, 23: { s: ['1e'] }, 32: { s: ['1i'], a: [['1i', '2h']] }, 39: { a: [['2f', '5f']] }, 43: { a: [['5i', '4h']] }, 49: { s: ['2g'] }, 53: { s: ['2d'] }, 59: { a: [['2c', '3b']] }, 61: { s: ['5b'], a: [['6a', '5b'], ['8b', '5b']] }, 64: { a: [['1h', '4h']] }, 67: { s: ['3b'] } } },
+    // (2026-12-04) Tang Dan v. Nguyen Hoang Yen, 13 December 2013: Tang Dan hunts two horses at once
+    { id: 'tangdan2013', kind: 'xiangqi', res: 'r', moves: 'c3c4 c9e7 b2d2 g6g5 b0c2 h9g7 h2e2 i9i8 a0b0 i8d8 f0e1 g7f5 h0g2 d8d3 i0h0 b7d7 b0b5 c6c5 e2e6 f9e8 b5c5 f5g7 e6e4 d3c3 h0h7 c3c2 g0e2 b9a7 h7h6 a9b9 c5c7 d7d0 e0d0 b9b1 h6g6', mk: { 12: { s: ['f5'] }, 17: { a: [['b5', 'f5']] }, 19: { a: [['e6', 'e9']], s: ['e6'] }, 24: { a: [['c3', 'c2']] }, 25: { s: ['h7'] }, 31: { a: [['c7', 'd7'], ['c7', 'a7']] }, 32: { a: [['d7', 'd0']] }, 35: { a: [['g6', 'g7'], ['c7', 'a7']] } } }
   ];
 
   /* ---------- the kinds ---------- */
