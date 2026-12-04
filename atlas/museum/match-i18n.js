@@ -5018,7 +5018,7 @@ window.MUSEUM_MATCH_T = {
     "fukuchi2018": { "t": "11歳の世界チャンピオン", "w": "ピヤナット・アウンチュリー", "b": "福地啓介", "ev": "第42回世界選手権 決勝第3局", "d": "2018年10月", "pl": "チェコ（プラハ）", "lead": "2018年10月、チェコのプラハで開かれた第42回世界選手権の決勝は、日本の福地啓介とタイのピヤナット・アウンチュリーの3番勝負になりました。福地は小学5年生の11歳、ピヤナットは2016年の世界チャンピオンです。第1局は福地が35対29で勝ち、第2局は32対32の引き分け。この第3局は黒がピヤナット、白が福地です。終局まで読み切ると、40手目からしばらくは引き分けの形が続き、44手目に白が小さく損をしたあと、49手目の黒の一手で勝ち負けが入れかわりました。史上最年少の世界チャンピオンが生まれた一局を、一手ずつたどります。",
       c: {
         "0": "2018年10月、チェコの首都プラハ。第42回世界選手権の決勝は、日本の福地啓介とタイのピヤナット・アウンチュリーの3番勝負です。第1局は福地が35対29で勝ち、第2局は32対32の引き分けでした。福地は引き分け以上で優勝が決まり、ピヤナットは勝つしかありません。黒はピヤナット、白は福地。福地は小学5年生の11歳でした。",
-        "1": "黒はf5。e5を返します。これで白が打てるのは3か所になりました。この局の手順は、フランスの団体がまとめている棋譜データベースWTHORと、世界オセロ連盟（WOF）が公開している大会の棋譜ファイルの両方に、同じ形で残っています。2つが一致することを確かめてから並べています。",
+        "1": "黒はf5。e5を返します。これで白が打てるのは3か所になりました。この局の手順は、フランスの団体がまとめている棋譜データベースWTHORと、国際連盟（WOF）が公開している大会の棋譜ファイルの両方に、同じ形で残っています。2つが一致することを確かめてから並べています。",
         "2": "白はd6。d5を返します。黒の打てる場所は5か所。黒の石と縦に並ぶ「縦取り」です。",
         "3": "黒はc3。d4を返します。白の打てる場所は4か所です。",
         "4": "白はd3。d4を返します。これで黒が打てるのは6か所になりました。",
@@ -5037,7 +5037,7 @@ window.MUSEUM_MATCH_T = {
         "17": "黒はe8。e7・e6の2つを返します。下の辺に石を置く手です。白の打てる場所は13か所。",
         "18": "白はb5。c5・c4の2つを返します。黒の打てる場所は15か所です。この年の10月28日は、チェコスロバキアが生まれてからちょうど100年の記念日でした。大会が開かれたプラハは、その祝いの準備が進む秋でした。",
         "19": "黒はd2。d3を返します。これで白が打てるのは15か所になりました。",
-        "20": "白はe3。d4を返します。黒の打てる場所は13か所。世界オセロ連盟の記事によると、福地は5歳でオセロを始め、7歳だった2014年に全日本のジュニアの大会で優勝しています。",
+        "20": "白はe3。d4を返します。黒の打てる場所は13か所。国際連盟（WOF）の記事によると、福地は5歳でこのゲームを始め、7歳だった2014年に全日本のジュニアの大会で優勝しています。",
         "21": "黒はh5。g6を返します。右の辺に石を置く手です。白の打てる場所は15か所です。",
         "22": "白はe2。d3を返します。これで黒が打てるのは10か所になりました。",
         "23": "黒はb3。c4・d5の2つを返します。白の打てる場所は14か所。盤の左側で、黒が石を外へ広げ始めました。外側の石が増えると、相手に打つ場所を与えやすくなります。",
@@ -10317,7 +10317,7 @@ window.MUSEUM_MATCH_T = {
     "fukuchi2018": { "t": "The 11-year-old world champion", "w": "Piyanat Aunchulee", "b": "Keisuke Fukuchi", "ev": "42nd World Championship, final, game 3", "d": "October 2018", "pl": "Czech Republic (Prague)", "lead": "In October 2018 the final of the 42nd World Championship in Prague was a best-of-three match between Keisuke Fukuchi of Japan and Piyanat Aunchulee of Thailand. Fukuchi was an 11-year-old in fifth grade; Piyanat had been world champion in 2016. Fukuchi won game 1 35–29, and game 2 was drawn 32–32. In this third game Piyanat has Black and Fukuchi White. A full endgame solve shows the game balanced on a draw from move 40, a small slip by White on move 44, and then one Black move, move 49, that turned the result around. Follow the game in which the youngest world champion ever was crowned.",
       c: {
         "0": "Prague, the Czech capital, October 2018. The final of the 42nd World Championship is a best-of-three between Keisuke Fukuchi of Japan and Piyanat Aunchulee of Thailand. Fukuchi won game 1 35–29, and game 2 was a 32–32 draw. A draw or better now makes Fukuchi champion, so Piyanat must win. Piyanat has Black, Fukuchi White. Fukuchi was 11 years old and in fifth grade.",
-        "1": "Black plays f5, turning e5. White now has 3 places to play. The moves of this game are kept in two places: WTHOR, the game database run by the French federation, and the tournament file published by the World Othello Federation (WOF). They agree move for move.",
+        "1": "Black plays f5, turning e5. White now has 3 places to play. The moves of this game are kept in two places: WTHOR, the game database run by the French federation, and the tournament file published by the international federation (WOF). They agree move for move.",
         "2": "White plays d6, turning d5. That leaves Black with 5 moves. This is the perpendicular opening, with White's disc in line with Black's.",
         "3": "Black plays c3, turning d4. White has 4 moves.",
         "4": "White plays d3, turning d4. Black now has 6 places to play.",
@@ -15616,7 +15616,7 @@ window.MUSEUM_MATCH_T = {
     "fukuchi2018": { "t": "11岁的世界冠军", "w": "皮亚纳特·奥恩朱利", "b": "福地启介", "ev": "第42届世界锦标赛 决赛第3局", "d": "2018年10月", "pl": "捷克（布拉格）", "lead": "2018年10月，在捷克布拉格举行的第42届世界锦标赛决赛，是日本的福地启介与泰国的皮亚纳特·奥恩朱利之间的三局两胜制对决。福地是11岁的小学五年级学生，皮亚纳特则是2016年的世界冠军。第1局福地以35比29获胜，第2局32比32战平。这第3局由皮亚纳特执黑、福地执白。把残局完全算到底可以看出：从第40手起局面一直维持在和棋，第44手白方有一点小损失，接着黑方第49手的一着让胜负对调。让我们一手一手地回顾诞生史上最年轻世界冠军的这一局。",
       c: {
         "0": "2018年10月，捷克首都布拉格。第42届世界锦标赛决赛，是日本的福地启介与泰国的皮亚纳特·奥恩朱利的三局两胜制对决。第1局福地35比29获胜，第2局32比32和棋。福地只要和棋以上就能夺冠，皮亚纳特则必须取胜。黑方是皮亚纳特，白方是福地。福地当时11岁，是小学五年级学生。",
-        "1": "黑方下f5，翻转e5。现在白方可下的地方有3处。这一局的棋谱同时保存在法国协会整理的棋谱数据库WTHOR，以及世界黑白棋联合会（WOF）公开的比赛棋谱文件中。确认两者完全一致后才在这里排出。",
+        "1": "黑方下f5，翻转e5。现在白方可下的地方有3处。这一局的棋谱同时保存在法国协会整理的棋谱数据库WTHOR，以及国际联合会（WOF）公开的比赛棋谱文件中。确认两者完全一致后才在这里排出。",
         "2": "白方下d6，翻转d5。黑方剩下5处可下。白子与黑子纵向排成一线，这是“纵取”开局。",
         "3": "黑方下c3，翻转d4。白方有4处可下。",
         "4": "白方下d3，翻转d4。现在黑方可下的地方有6处。",
@@ -20915,7 +20915,7 @@ window.MUSEUM_MATCH_T = {
     "fukuchi2018": { "t": "11歲的世界冠軍", "w": "皮亞納特·奧恩朱利", "b": "福地啟介", "ev": "第42屆世界錦標賽 決賽第3局", "d": "2018年10月", "pl": "捷克（布拉格）", "lead": "2018年10月，在捷克布拉格舉行的第42屆世界錦標賽決賽，是日本的福地啟介與泰國的皮亞納特·奧恩朱利之間的三局兩勝制對決。福地是11歲的小學五年級學生，皮亞納特則是2016年的世界冠軍。第1局福地以35比29獲勝，第2局32比32戰平。這第3局由皮亞納特執黑、福地執白。把殘局完全算到底可以看出：從第40手起局面一直維持在和棋，第44手白方有一點小損失，接著黑方第49手的一著讓勝負對調。讓我們一手一手地回顧誕生史上最年輕世界冠軍的這一局。",
       c: {
         "0": "2018年10月，捷克首都布拉格。第42屆世界錦標賽決賽，是日本的福地啟介與泰國的皮亞納特·奧恩朱利的三局兩勝制對決。第1局福地35比29獲勝，第2局32比32和棋。福地只要和棋以上就能奪冠，皮亞納特則必須取勝。黑方是皮亞納特，白方是福地。福地當時11歲，是小學五年級學生。",
-        "1": "黑方下f5，翻轉e5。現在白方可下的地方有3處。這一局的棋譜同時保存在法國協會整理的棋譜數據庫WTHOR，以及世界黑白棋聯合會（WOF）公開的比賽棋譜文件中。確認兩者完全一致後才在這裡排出。",
+        "1": "黑方下f5，翻轉e5。現在白方可下的地方有3處。這一局的棋譜同時保存在法國協會整理的棋譜數據庫WTHOR，以及國際聯合會（WOF）公開的比賽棋譜文件中。確認兩者完全一致後才在這裡排出。",
         "2": "白方下d6，翻轉d5。黑方剩下5處可下。白子與黑子縱向排成一線，這是「縱取」開局。",
         "3": "黑方下c3，翻轉d4。白方有4處可下。",
         "4": "白方下d3，翻轉d4。現在黑方可下的地方有6處。",
@@ -26214,7 +26214,7 @@ window.MUSEUM_MATCH_T = {
     "fukuchi2018": { "t": "11살의 세계 챔피언", "w": "피야낫 아운출리", "b": "후쿠치 게이스케", "ev": "제42회 세계 선수권 결승 제3국", "d": "2018년 10월", "pl": "체코(프라하)", "lead": "2018년 10월, 체코 프라하에서 열린 제42회 세계 선수권 결승은 일본의 후쿠치 게이스케와 태국의 피야낫 아운출리의 3판 2선승제 승부였습니다. 후쿠치는 초등학교 5학년인 11살, 피야낫은 2016년 세계 챔피언입니다. 제1국은 후쿠치가 35 대 29로 이겼고, 제2국은 32 대 32 무승부였습니다. 이 제3국은 흑이 피야낫, 백이 후쿠치입니다. 끝까지 완전히 읽어 보면 40수째부터 무승부의 형태가 이어지다가, 44수째에 백이 조금 손해를 보고, 49수째 흑의 한 수로 승패가 뒤바뀌었습니다. 역사상 가장 어린 세계 챔피언이 탄생한 한 판을 한 수씩 따라가 봅니다.",
       c: {
         "0": "2018년 10월, 체코의 수도 프라하. 제42회 세계 선수권 결승은 일본의 후쿠치 게이스케와 태국의 피야낫 아운출리의 3판 2선승제입니다. 제1국은 후쿠치가 35 대 29로 이겼고, 제2국은 32 대 32 무승부였습니다. 후쿠치는 무승부 이상이면 우승이 정해지고, 피야낫은 이기는 수밖에 없습니다. 흑은 피야낫, 백은 후쿠치. 후쿠치는 초등학교 5학년, 11살이었습니다.",
-        "1": "흑은 f5. e5 하나를 뒤집습니다. 이제 백이 둘 수 있는 곳은 3곳이 되었습니다. 이 대국의 기보는 프랑스 협회가 정리한 기보 데이터베이스 WTHOR와 세계 오델로 연맹(WOF)이 공개한 대회 기보 파일 양쪽에 같은 모양으로 남아 있습니다. 두 기록이 일치하는 것을 확인한 뒤 늘어놓았습니다.",
+        "1": "흑은 f5. e5 하나를 뒤집습니다. 이제 백이 둘 수 있는 곳은 3곳이 되었습니다. 이 대국의 기보는 프랑스 협회가 정리한 기보 데이터베이스 WTHOR와 국제 연맹(WOF)이 공개한 대회 기보 파일 양쪽에 같은 모양으로 남아 있습니다. 두 기록이 일치하는 것을 확인한 뒤 늘어놓았습니다.",
         "2": "백은 d6. d5 하나를 뒤집습니다. 흑의 둘 곳은 5곳. 흑의 돌과 세로로 나란히 서는 '세로 잡기'입니다.",
         "3": "흑은 c3. d4 하나를 뒤집습니다. 백이 둘 수 있는 곳은 4곳입니다.",
         "4": "백은 d3. d4 하나를 뒤집습니다. 이제 흑이 둘 수 있는 곳은 6곳이 되었습니다.",
@@ -26233,7 +26233,7 @@ window.MUSEUM_MATCH_T = {
         "17": "흑은 e8. e7, e6 두 개를 뒤집습니다. 아래쪽 변에 돌을 놓는 수입니다. 백의 둘 곳은 13곳.",
         "18": "백은 b5. c5, c4 두 개를 뒤집습니다. 흑이 둘 수 있는 곳은 15곳입니다. 이해 10월 28일은 체코슬로바키아가 세워진 지 꼭 100년이 되는 날이었습니다. 대회가 열린 프라하는 그 기념일 준비가 한창인 가을이었습니다.",
         "19": "흑은 d2. d3 하나를 뒤집습니다. 이제 백이 둘 수 있는 곳은 15곳이 되었습니다.",
-        "20": "백은 e3. d4 하나를 뒤집습니다. 흑의 둘 곳은 13곳. WOF의 기사에 따르면 후쿠치는 5살에 오델로를 시작했고, 7살이던 2014년에 일본 주니어 대회에서 우승했습니다.",
+        "20": "백은 e3. d4 하나를 뒤집습니다. 흑의 둘 곳은 13곳. WOF의 기사에 따르면 후쿠치는 5살에 이 게임을 시작했고, 7살이던 2014년에 일본 주니어 대회에서 우승했습니다.",
         "21": "흑은 h5. g6 하나를 뒤집습니다. 오른쪽 변에 돌을 놓는 수입니다. 백이 둘 수 있는 곳은 15곳입니다.",
         "22": "백은 e2. d3 하나를 뒤집습니다. 이제 흑이 둘 수 있는 곳은 10곳이 되었습니다.",
         "23": "흑은 b3. c4, d5 두 개를 뒤집습니다. 백의 둘 곳은 14곳. 판의 왼쪽에서 흑이 돌을 바깥으로 넓히기 시작했습니다. 바깥쪽 돌이 늘어나면 상대에게 둘 곳을 내주기 쉬워집니다.",
@@ -31513,7 +31513,7 @@ window.MUSEUM_MATCH_T = {
     "fukuchi2018": { "t": "El campeón del mundo de 11 años", "w": "Piyanat Aunchulee", "b": "Keisuke Fukuchi", "ev": "42.º Campeonato del Mundo, final, 3.ª partida", "d": "octubre de 2018", "pl": "República Checa (Praga)", "lead": "En octubre de 2018, la final del 42.º Campeonato del Mundo, en Praga, fue un duelo al mejor de tres entre Keisuke Fukuchi, de Japón, y Piyanat Aunchulee, de Tailandia. Fukuchi tenía 11 años e iba a quinto de primaria; Piyanat había sido campeón del mundo en 2016. Fukuchi ganó la 1.ª partida por 35–29 y la 2.ª terminó en tablas, 32–32. En esta 3.ª partida Piyanat lleva negras y Fukuchi blancas. Resolviendo el final por completo se ve que desde la jugada 40 la partida se mantiene en tablas, que las blancas pierden un poco en la jugada 44 y que una sola jugada negra, la 49, da la vuelta al resultado. Sigamos jugada a jugada la partida que coronó al campeón del mundo más joven de la historia.",
       c: {
         "0": "Praga, capital checa, octubre de 2018. La final del 42.º Campeonato del Mundo enfrenta al mejor de tres a Keisuke Fukuchi, de Japón, y a Piyanat Aunchulee, de Tailandia. Fukuchi ganó la 1.ª partida por 35–29 y la 2.ª fue tablas, 32–32. A Fukuchi le basta con empatar para ser campeón; Piyanat tiene que ganar. Piyanat lleva negras y Fukuchi blancas. Fukuchi tenía 11 años e iba a quinto de primaria.",
-        "1": "Las negras juegan f5, voltean e5. Ahora las blancas tienen 3 casillas donde jugar. Las jugadas de esta partida se conservan en dos lugares: WTHOR, la base de datos de la federación francesa, y el archivo del torneo publicado por la Federación Mundial de Othello (WOF). Coinciden jugada por jugada.",
+        "1": "Las negras juegan f5, voltean e5. Ahora las blancas tienen 3 casillas donde jugar. Las jugadas de esta partida se conservan en dos lugares: WTHOR, la base de datos de la federación francesa, y el archivo del torneo publicado por la federación internacional (WOF). Coinciden jugada por jugada.",
         "2": "Las blancas juegan d6, voltean d5. A las negras les quedan 5 jugadas. Es la apertura perpendicular: la ficha blanca queda en línea con la negra.",
         "3": "Las negras juegan c3, voltean d4. Las blancas tienen 4 jugadas.",
         "4": "Las blancas juegan d3, voltean d4. Ahora las negras tienen 6 casillas donde jugar.",
@@ -36812,7 +36812,7 @@ window.MUSEUM_MATCH_T = {
     "fukuchi2018": { "t": "Le champion du monde de 11 ans", "w": "Piyanat Aunchulee", "b": "Keisuke Fukuchi", "ev": "42e Championnat du monde, finale, 3e partie", "d": "octobre 2018", "pl": "République tchèque (Prague)", "lead": "En octobre 2018, la finale du 42e Championnat du monde, à Prague, opposait au meilleur des trois parties le Japonais Keisuke Fukuchi et le Thaïlandais Piyanat Aunchulee. Fukuchi avait 11 ans et était en CM2 ; Piyanat avait été champion du monde en 2016. Fukuchi gagna la 1re partie 35–29, la 2e fut nulle 32–32. Dans cette 3e partie, Piyanat a Noir et Fukuchi Blanc. Une finale calculée jusqu'au bout montre une partie en équilibre sur la nulle dès le 40e coup, une petite perte de Blanc au 44e, puis un seul coup noir, le 49e, qui renverse le résultat. Suivons coup par coup la partie qui a sacré le plus jeune champion du monde de l'histoire.",
       c: {
         "0": "Prague, capitale tchèque, octobre 2018. La finale du 42e Championnat du monde se joue au meilleur des trois parties entre le Japonais Keisuke Fukuchi et le Thaïlandais Piyanat Aunchulee. Fukuchi a gagné la 1re partie 35–29, la 2e a été nulle 32–32. Une nulle suffit à Fukuchi pour être champion ; Piyanat doit gagner. Piyanat a Noir, Fukuchi Blanc. Fukuchi avait 11 ans et était en CM2.",
-        "1": "Noir joue f5, retourne e5. Blanc peut maintenant jouer sur 3 cases. Les coups de cette partie sont conservés à deux endroits : WTHOR, la base de parties de la Fédération française, et le fichier du tournoi publié par la Fédération mondiale d'Othello (WOF). Les deux concordent coup pour coup.",
+        "1": "Noir joue f5, retourne e5. Blanc peut maintenant jouer sur 3 cases. Les coups de cette partie sont conservés à deux endroits : WTHOR, la base de parties de la Fédération française, et le fichier du tournoi publié par la fédération internationale (WOF). Les deux concordent coup pour coup.",
         "2": "Blanc joue d6, retourne d5. Il reste 5 coups à Noir. C'est l'ouverture perpendiculaire : le pion blanc s'aligne sur le pion noir.",
         "3": "Noir joue c3, retourne d4. Blanc a 4 coups.",
         "4": "Blanc joue d3, retourne d4. Noir peut maintenant jouer sur 6 cases.",
@@ -42111,7 +42111,7 @@ window.MUSEUM_MATCH_T = {
     "fukuchi2018": { "t": "O campeão mundial de 11 anos", "w": "Piyanat Aunchulee", "b": "Keisuke Fukuchi", "ev": "42.º Campeonato Mundial, final, 3.ª partida", "d": "outubro de 2018", "pl": "República Tcheca (Praga)", "lead": "Em outubro de 2018, a final do 42.º Campeonato Mundial, em Praga, foi uma melhor de três entre Keisuke Fukuchi, do Japão, e Piyanat Aunchulee, da Tailândia. Fukuchi tinha 11 anos e cursava o quinto ano; Piyanat tinha sido campeão mundial em 2016. Fukuchi venceu a 1.ª partida por 35–29, e a 2.ª terminou empatada, 32–32. Nesta 3.ª partida Piyanat joga de pretas e Fukuchi de brancas. Calculando o final até o fim, vê-se a partida equilibrada no empate desde o lance 40, uma pequena perda das brancas no lance 44 e um único lance das pretas, o 49, que virou o resultado. Acompanhe lance a lance a partida que coroou o campeão mundial mais jovem da história.",
       c: {
         "0": "Praga, capital tcheca, outubro de 2018. A final do 42.º Campeonato Mundial é uma melhor de três entre Keisuke Fukuchi, do Japão, e Piyanat Aunchulee, da Tailândia. Fukuchi venceu a 1.ª partida por 35–29, e a 2.ª foi empate, 32–32. Um empate basta para Fukuchi ser campeão; Piyanat precisa vencer. Piyanat joga de pretas, Fukuchi de brancas. Fukuchi tinha 11 anos e cursava o quinto ano.",
-        "1": "As pretas jogam f5, viram e5. Agora as brancas têm 3 casas onde jogar. Os lances desta partida estão guardados em dois lugares: no WTHOR, a base de partidas da federação francesa, e no arquivo do torneio publicado pela Federação Mundial de Othello (WOF). Os dois coincidem lance a lance.",
+        "1": "As pretas jogam f5, viram e5. Agora as brancas têm 3 casas onde jogar. Os lances desta partida estão guardados em dois lugares: no WTHOR, a base de partidas da federação francesa, e no arquivo do torneio publicado pela federação internacional (WOF). Os dois coincidem lance a lance.",
         "2": "As brancas jogam d6, viram d5. Restam 5 lances para as pretas. É a abertura perpendicular: a peça branca fica alinhada com a preta.",
         "3": "As pretas jogam c3, viram d4. As brancas têm 4 lances.",
         "4": "As brancas jogam d3, viram d4. Agora as pretas têm 6 casas onde jogar.",
@@ -47410,7 +47410,7 @@ window.MUSEUM_MATCH_T = {
     "fukuchi2018": { "t": "Der elfjährige Weltmeister", "w": "Piyanat Aunchulee", "b": "Keisuke Fukuchi", "ev": "42. Weltmeisterschaft, Finale, 3. Partie", "d": "Oktober 2018", "pl": "Tschechien (Prag)", "lead": "Im Oktober 2018 war das Finale der 42. Weltmeisterschaft in Prag ein Duell über drei Partien zwischen Keisuke Fukuchi aus Japan und Piyanat Aunchulee aus Thailand. Fukuchi war elf Jahre alt und ging in die fünfte Klasse; Piyanat war 2016 Weltmeister geworden. Fukuchi gewann die 1. Partie 35:29, die 2. endete 32:32 remis. In dieser 3. Partie hat Piyanat Schwarz und Fukuchi Weiß. Rechnet man das Endspiel ganz durch, steht die Partie ab Zug 40 auf Remis, Weiß verliert in Zug 44 ein wenig, und dann dreht ein einziger schwarzer Zug, Zug 49, das Ergebnis. Verfolgen wir Zug um Zug die Partie, die den jüngsten Weltmeister aller Zeiten hervorbrachte.",
       c: {
         "0": "Prag, die tschechische Hauptstadt, im Oktober 2018. Das Finale der 42. Weltmeisterschaft geht über drei Partien zwischen Keisuke Fukuchi aus Japan und Piyanat Aunchulee aus Thailand. Fukuchi gewann die 1. Partie 35:29, die 2. endete 32:32. Fukuchi reicht ein Remis zum Titel, Piyanat muss gewinnen. Piyanat hat Schwarz, Fukuchi Weiß. Fukuchi war elf Jahre alt und ging in die fünfte Klasse.",
-        "1": "Schwarz spielt f5 und dreht e5 um. Weiß kann jetzt auf 3 Felder setzen. Die Züge dieser Partie sind an zwei Stellen überliefert: in WTHOR, der Partiedatenbank des französischen Verbands, und in der Turnierdatei der World Othello Federation (WOF). Beide stimmen Zug für Zug überein.",
+        "1": "Schwarz spielt f5 und dreht e5 um. Weiß kann jetzt auf 3 Felder setzen. Die Züge dieser Partie sind an zwei Stellen überliefert: in WTHOR, der Partiedatenbank des französischen Verbands, und in der Turnierdatei des internationalen Verbands (WOF). Beide stimmen Zug für Zug überein.",
         "2": "Weiß spielt d6 und dreht d5 um. Für Schwarz bleiben 5 Zugmöglichkeiten. Das ist die senkrechte Eröffnung: Der weiße Stein steht in einer Linie mit dem schwarzen.",
         "3": "Schwarz spielt c3 und dreht d4 um. Weiß hat 4 Zugmöglichkeiten.",
         "4": "Weiß spielt d3 und dreht d4 um. Schwarz kann jetzt auf 6 Felder setzen.",
@@ -52709,7 +52709,7 @@ window.MUSEUM_MATCH_T = {
     "fukuchi2018": { "t": "Одиннадцатилетний чемпион мира", "w": "Пиянат Аунчули", "b": "Кэйсукэ Фукути", "ev": "42-й чемпионат мира, финал, 3-я партия", "d": "октябрь 2018 года", "pl": "Чехия (Прага)", "lead": "В октябре 2018 года финал 42-го чемпионата мира в Праге был матчем до двух побед между японцем Кэйсукэ Фукути и таиландцем Пиянатом Аунчули. Фукути было 11 лет, он учился в пятом классе; Пиянат был чемпионом мира 2016 года. Первую партию Фукути выиграл 35:29, вторая закончилась вничью 32:32. В этой третьей партии у Пияната чёрные, у Фукути белые. Полный просчёт эндшпиля показывает, что с 40-го хода партия держалась на ничьей, на 44-м ходу белые немного проиграли, а затем один ход чёрных, 49-й, перевернул результат. Пройдём ход за ходом партию, в которой появился самый юный чемпион мира в истории.",
       c: {
         "0": "Прага, столица Чехии, октябрь 2018 года. Финал 42-го чемпионата мира — матч из трёх партий между японцем Кэйсукэ Фукути и таиландцем Пиянатом Аунчули. Первую партию Фукути выиграл 35:29, вторая закончилась вничью 32:32. Фукути для титула хватит ничьей, Пиянату нужна только победа. У Пияната чёрные, у Фукути белые. Фукути было 11 лет, он учился в пятом классе.",
-        "1": "Чёрные ходят f5, переворачивают e5. Теперь у белых 3 поля для хода. Ходы этой партии сохранились в двух местах: в WTHOR, базе партий французской федерации, и в файле турнира, опубликованном Всемирной федерацией отелло (WOF). Записи совпадают ход в ход.",
+        "1": "Чёрные ходят f5, переворачивают e5. Теперь у белых 3 поля для хода. Ходы этой партии сохранились в двух местах: в WTHOR, базе партий французской федерации, и в файле турнира, опубликованном международной федерацией (WOF). Записи совпадают ход в ход.",
         "2": "Белые ходят d6, переворачивают d5. Чёрные могут пойти на 5 полей. Это перпендикулярное начало: белая фишка стоит на одной линии с чёрной.",
         "3": "Чёрные ходят c3, переворачивают d4. У белых 4 хода.",
         "4": "Белые ходят d3, переворачивают d4. Теперь у чёрных 6 полей для хода.",
@@ -58008,7 +58008,7 @@ window.MUSEUM_MATCH_T = {
     "fukuchi2018": { "t": "11 yaşındaki dünya şampiyonu", "w": "Piyanat Aunchulee", "b": "Keisuke Fukuchi", "ev": "42. Dünya Şampiyonası, final, 3. oyun", "d": "Ekim 2018", "pl": "Çekya (Prag)", "lead": "Ekim 2018'de Prag'daki 42. Dünya Şampiyonası'nın finali, Japonyalı Keisuke Fukuchi ile Taylandlı Piyanat Aunchulee arasında üç oyunluk bir maçtı. Fukuchi 11 yaşında, beşinci sınıf öğrencisiydi; Piyanat 2016'nın dünya şampiyonuydu. Fukuchi 1. oyunu 35–29 kazandı, 2. oyun 32–32 berabere bitti. Bu 3. oyunda Piyanat siyah, Fukuchi beyaz oynuyor. Oyun sonu tamamen hesaplandığında, 40. hamleden itibaren oyunun beraberlikte dengede durduğu, beyazın 44. hamlede biraz kaybettiği ve ardından siyahın tek bir hamlesinin, 49. hamlenin, sonucu tersine çevirdiği görülüyor. Tarihin en genç dünya şampiyonunu çıkaran oyunu hamle hamle izleyelim.",
       c: {
         "0": "Çekya'nın başkenti Prag, Ekim 2018. 42. Dünya Şampiyonası'nın finali, Japonyalı Keisuke Fukuchi ile Taylandlı Piyanat Aunchulee arasında üç oyunluk bir maç. Fukuchi 1. oyunu 35–29 kazandı, 2. oyun 32–32 berabere bitti. Fukuchi'ye şampiyonluk için beraberlik yetiyor; Piyanat kazanmak zorunda. Piyanat siyah, Fukuchi beyaz. Fukuchi 11 yaşında, beşinci sınıf öğrencisiydi.",
-        "1": "Siyah f5 oynuyor, e5 taşını çeviriyor. Artık Beyazın oynayabileceği 3 kare var. Bu oyunun hamleleri iki yerde saklanıyor: Fransız federasyonunun oyun veritabanı WTHOR'da ve Dünya Othello Federasyonu'nun (WOF) yayımladığı turnuva dosyasında. İkisi hamle hamle örtüşüyor.",
+        "1": "Siyah f5 oynuyor, e5 taşını çeviriyor. Artık Beyazın oynayabileceği 3 kare var. Bu oyunun hamleleri iki yerde saklanıyor: Fransız federasyonunun oyun veritabanı WTHOR'da ve uluslararası federasyonun (WOF) yayımladığı turnuva dosyasında. İkisi hamle hamle örtüşüyor.",
         "2": "Beyaz d6 oynuyor, d5 taşını çeviriyor. Siyaha 5 hamle kalıyor. Bu dik açılış: beyaz taş siyahla aynı hizada duruyor.",
         "3": "Siyah c3 oynuyor, d4 taşını çeviriyor. Beyazın 4 hamlesi var.",
         "4": "Beyaz d3 oynuyor, d4 taşını çeviriyor. Artık Siyahın oynayabileceği 6 kare var.",
@@ -63307,7 +63307,7 @@ window.MUSEUM_MATCH_T = {
     "fukuchi2018": { "t": "Juara dunia berusia 11 tahun", "w": "Piyanat Aunchulee", "b": "Keisuke Fukuchi", "ev": "Kejuaraan Dunia ke-42, final, permainan ke-3", "d": "Oktober 2018", "pl": "Ceko (Praha)", "lead": "Pada Oktober 2018, final Kejuaraan Dunia ke-42 di Praha adalah laga tiga permainan antara Keisuke Fukuchi dari Jepang dan Piyanat Aunchulee dari Thailand. Fukuchi berusia 11 tahun dan duduk di kelas lima; Piyanat adalah juara dunia 2016. Fukuchi memenangi permainan ke-1 35–29, dan permainan ke-2 berakhir seri 32–32. Dalam permainan ke-3 ini Piyanat memegang hitam dan Fukuchi putih. Hitungan akhir permainan sampai habis menunjukkan permainan bertahan di posisi seri sejak langkah 40, Putih sedikit rugi di langkah 44, lalu satu langkah Hitam, langkah 49, membalik hasilnya. Mari ikuti langkah demi langkah permainan yang melahirkan juara dunia termuda sepanjang sejarah.",
       c: {
         "0": "Praha, ibu kota Ceko, Oktober 2018. Final Kejuaraan Dunia ke-42 adalah laga tiga permainan antara Keisuke Fukuchi dari Jepang dan Piyanat Aunchulee dari Thailand. Fukuchi memenangi permainan ke-1 35–29, dan permainan ke-2 seri 32–32. Fukuchi cukup bermain seri untuk menjadi juara; Piyanat harus menang. Piyanat memegang hitam, Fukuchi putih. Fukuchi berusia 11 tahun dan duduk di kelas lima.",
-        "1": "Hitam memainkan f5, membalik e5. Sekarang Putih bisa bermain di 3 petak. Langkah-langkah permainan ini tersimpan di dua tempat: WTHOR, basis data permainan federasi Prancis, dan berkas turnamen yang diterbitkan Federasi Othello Dunia (WOF). Keduanya cocok langkah demi langkah.",
+        "1": "Hitam memainkan f5, membalik e5. Sekarang Putih bisa bermain di 3 petak. Langkah-langkah permainan ini tersimpan di dua tempat: WTHOR, basis data permainan federasi Prancis, dan berkas turnamen yang diterbitkan federasi internasional (WOF). Keduanya cocok langkah demi langkah.",
         "2": "Putih memainkan d6, membalik d5. Hitam tinggal punya 5 langkah. Ini pembukaan tegak lurus: keping putih sejajar dengan keping hitam.",
         "3": "Hitam memainkan c3, membalik d4. Putih punya 4 langkah.",
         "4": "Putih memainkan d3, membalik d4. Sekarang Hitam bisa bermain di 6 petak.",
@@ -68606,7 +68606,7 @@ window.MUSEUM_MATCH_T = {
     "fukuchi2018": { "t": "11 साल का विश्व चैंपियन", "w": "पियानत आउनचुली", "b": "केइसुके फ़ुकुची", "ev": "42वीं विश्व चैंपियनशिप, फ़ाइनल, तीसरी बाज़ी", "d": "अक्टूबर 2018", "pl": "चेकिया (प्राग)", "lead": "अक्टूबर 2018 में प्राग में हुई 42वीं विश्व चैंपियनशिप का फ़ाइनल जापान के केइसुके फ़ुकुची और थाईलैंड के पियानत आउनचुली के बीच तीन बाज़ियों का मुक़ाबला था। फ़ुकुची 11 साल का था और पाँचवीं कक्षा में पढ़ता था; पियानत 2016 का विश्व चैंपियन था। पहली बाज़ी फ़ुकुची ने 35–29 से जीती, दूसरी 32–32 से बराबर रही। इस तीसरी बाज़ी में पियानत काले और फ़ुकुची सफ़ेद मोहरों से खेल रहा है। अंत तक पूरी गणना करने पर दिखता है कि 40वीं चाल से बाज़ी बराबरी पर टिकी रही, 44वीं चाल पर सफ़ेद ने थोड़ा खोया, और फिर काले की एक चाल, 49वीं, ने नतीजा पलट दिया। आइए, इतिहास के सबसे कम उम्र के विश्व चैंपियन को जन्म देने वाली बाज़ी को चाल-दर-चाल देखें।",
       c: {
         "0": "चेकिया की राजधानी प्राग, अक्टूबर 2018। 42वीं विश्व चैंपियनशिप का फ़ाइनल जापान के केइसुके फ़ुकुची और थाईलैंड के पियानत आउनचुली के बीच तीन बाज़ियों का मुक़ाबला है। पहली बाज़ी फ़ुकुची ने 35–29 से जीती, दूसरी 32–32 से बराबर रही। फ़ुकुची के लिए बराबरी भी ख़िताब के लिए काफ़ी है; पियानत को जीतना ही होगा। काला पियानत है, सफ़ेद फ़ुकुची। फ़ुकुची 11 साल का था और पाँचवीं कक्षा में पढ़ता था।",
-        "1": "काला f5 चलता है और e5 पलटता है। अब सफ़ेद 3 ख़ानों पर चल सकता है। इस बाज़ी की चालें दो जगह सुरक्षित हैं: फ़्रांसीसी संघ के बाज़ी-डेटाबेस WTHOR में, और विश्व ओथेलो संघ (WOF) की प्रकाशित टूर्नामेंट फ़ाइल में। दोनों चाल-दर-चाल मेल खाते हैं।",
+        "1": "काला f5 चलता है और e5 पलटता है। अब सफ़ेद 3 ख़ानों पर चल सकता है। इस बाज़ी की चालें दो जगह सुरक्षित हैं: फ़्रांसीसी संघ के बाज़ी-डेटाबेस WTHOR में, और अंतरराष्ट्रीय संघ (WOF) की प्रकाशित टूर्नामेंट फ़ाइल में। दोनों चाल-दर-चाल मेल खाते हैं।",
         "2": "सफ़ेद d6 चलता है और d5 पलटता है। काले के लिए 5 चालें बचती हैं। यह लंबवत शुरुआत है: सफ़ेद मोहरा काले के साथ एक सीध में है।",
         "3": "काला c3 चलता है और d4 पलटता है। सफ़ेद के पास 4 चालें हैं।",
         "4": "सफ़ेद d3 चलता है और d4 पलटता है। अब काला 6 ख़ानों पर चल सकता है।",
@@ -73905,7 +73905,7 @@ window.MUSEUM_MATCH_T = {
     "fukuchi2018": { "t": "بطل العالم ذو الأحد عشر عامًا", "w": "بياناث أونتشولي", "b": "كيسوكي فوكوتشي", "ev": "بطولة العالم الثانية والأربعون، النهائي، المباراة الثالثة", "d": "أكتوبر 2018", "pl": "التشيك (براغ)", "lead": "في أكتوبر 2018 كان نهائي بطولة العالم الثانية والأربعين في براغ مواجهة من ثلاث مباريات بين الياباني كيسوكي فوكوتشي والتايلاندي بياناث أونتشولي. كان فوكوتشي في الحادية عشرة من عمره وفي الصف الخامس، وكان بياناث بطل العالم لعام 2016. فاز فوكوتشي بالمباراة الأولى 35–29، وانتهت الثانية بالتعادل 32–32. في هذه المباراة الثالثة يلعب بياناث بالأسود وفوكوتشي بالأبيض. يُظهر حساب النهاية حتى آخرها أن المباراة بقيت على التعادل منذ النقلة 40، وأن الأبيض خسر قليلًا في النقلة 44، ثم قلبت نقلة واحدة للأسود، النقلة 49، النتيجة. لنتابع نقلة بعد نقلة المباراة التي أنجبت أصغر بطل للعالم في التاريخ.",
       c: {
         "0": "براغ، عاصمة التشيك، أكتوبر 2018. نهائي بطولة العالم الثانية والأربعين مواجهة من ثلاث مباريات بين الياباني كيسوكي فوكوتشي والتايلاندي بياناث أونتشولي. فاز فوكوتشي بالأولى 35–29، وانتهت الثانية بالتعادل 32–32. يكفي فوكوتشي التعادل ليصبح بطلًا، أما بياناث فلا بد له من الفوز. الأسود بياناث، والأبيض فوكوتشي. كان فوكوتشي في الحادية عشرة من عمره وفي الصف الخامس.",
-        "1": "يلعب الأسود f5 ويقلب e5. صار بإمكان الأبيض اللعب في 3 مربعات. نقلات هذه المباراة محفوظة في مكانين: قاعدة بيانات المباريات WTHOR التابعة للاتحاد الفرنسي، وملف البطولة الذي نشره الاتحاد العالمي للأوثيللو (WOF). وهما متطابقان نقلة بنقلة.",
+        "1": "يلعب الأسود f5 ويقلب e5. صار بإمكان الأبيض اللعب في 3 مربعات. نقلات هذه المباراة محفوظة في مكانين: قاعدة بيانات المباريات WTHOR التابعة للاتحاد الفرنسي، وملف البطولة الذي نشره الاتحاد الدولي (WOF). وهما متطابقان نقلة بنقلة.",
         "2": "يلعب الأبيض d6 ويقلب d5. يبقى للأسود 5 نقلات. هذه هي الافتتاحية العمودية: يقف حجر الأبيض على خط واحد مع حجر الأسود.",
         "3": "يلعب الأسود c3 ويقلب d4. لدى الأبيض 4 نقلات.",
         "4": "يلعب الأبيض d3 ويقلب d4. صار بإمكان الأسود اللعب في 6 مربعات.",
