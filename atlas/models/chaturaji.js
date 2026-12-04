@@ -239,6 +239,7 @@
       h = .82;
     } else {   // boat: a hull with peacock prows (mayurpankhi), a pavilion amidships
       add(lathe('chBoBase', FOOT.concat([[.2, .11], [0, .11]])), bodyM);
+      const n0 = g.children.length;
       const hull = geo('chHull', () => { const sg = new TT.SphereGeometry(1, LO() ? 14 : 20, LO() ? 6 : 9, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); const p = sg.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i), y = p.getY(i); p.setY(i, y + Math.pow(Math.abs(z), 3) * .55); } sg.computeVertexNormals(); return sg; });
       const hullM = mat('chHullM' + set + k, () => { const m = (set === 'lac' ? M.accent : bodyM).clone(); m.side = TT.DoubleSide; return m; }); const hm = add(hull, hullM, 0, .3, 0); hm.scale.set(.2, .18, .38);
       // the deck: a flat lid
@@ -254,6 +255,9 @@
       for (const [px, pz] of [[-.08, -.09], [.08, -.09], [-.08, .09], [.08, .09]]) add(geo('chPost', () => new TT.CylinderGeometry(.01, .01, .16, 6)), trimM, px, .38, pz);
       const cano = add(lathe('chCanopy', [[0, .1], [.06, .09], [.11, .05], [.13, .01], [.12, 0], [0, 0]], LO() ? 10 : 18), set === 'lac' ? M.accent : metalBody ? acc : trimM, 0, .46, 0); cano.scale.set(1.15, 1.2, 1.3);
       add(geo('chCanF', () => new TT.ConeGeometry(.018, .06, 8)), trimM, 0, .6, 0);
+      // (2026-12-04) the boat lies across its army's forward direction: seen from its own side it shows its long flank and both
+      // peacock prows (bow-on, from the front, it read as a round pot)
+      const across = new TT.Group(); across.rotation.y = Math.PI / 2; g.children.slice(n0).forEach(o => across.add(o)); g.add(across);
       h = .66;
     }
     return { g, h };

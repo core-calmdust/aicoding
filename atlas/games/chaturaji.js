@@ -13,7 +13,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const BASE = '../chaturaji/', VER = '?v=1';
+  const BASE = '../chaturaji/', VER = '?v=2';
   const SIZES = [1, 2, 3, 4], RULE_OF = { 1: 'biruni', 2: 'cube', 3: 'nodice', 4: 'ffa' };
   const I = () => window.CHT_I18N || {};
   const tr = (k, l, v) => { const o = I()[k]; let s = o ? (o[l] || o.en || o.ja) : k; if (v) s = s.replace(/\{(\w+)\}/g, (_, x) => v[x] !== undefined ? v[x] : ''); return s; };
@@ -35,7 +35,7 @@
     ar: ['لتعلّم التحريك', 'حين تتقن حماية الملك', 'لمن يقرأ احتمالات النرد', 'للأقوياء: يحسب رميات الخصم'],
   };
   // the AI's rating per level (claude/chaturaji-spec.md: a dice game — no ceiling level, a narrow ladder 500 → 1800)
-  const RATING = [0, 600, 790, 930, 1025, 1070, 1095, 1115, 1135, 1150, 1165, 1178, 1190, 1200, 1208, 1215];   // (= chaturaji/app.js RT_LV: fitted to the self-play ladder — dice keep the ladder narrow)
+  const RATING = [0, 600, 675, 740, 800, 845, 885, 920, 960, 1005, 1045, 1085, 1125, 1160, 1195, 1225];   // (= chaturaji/app.js RT_LV: fitted to the self-play ladder — dice keep the ladder narrow)
   function levelInfo(n, lang) { const b = n <= 3 ? 0 : n <= 7 ? 1 : n <= 11 ? 2 : 3; return { name: 'Lv.' + n, desc: (LVD[lang] || LVD.en)[b], rating: RATING[n] }; }
 
   /* ---------- sound: wood and bone ---------- */
