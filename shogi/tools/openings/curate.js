@@ -65,7 +65,7 @@ for (const id of ids) {
   }
   kept.sort((x, y) => x.d - y.d);
   console.log(id, `${kept.length} of ${pool.length} kept`, JSON.stringify(why));
-  if (kept.length < 5) { console.log(`  ${id}: fewer than 5 — left as it was`); continue; }
+  if (kept.length < (e.few ? 2 : 5)) { console.log(`  ${id}: fewer than ${e.few ? 2 : 5} — left as it was`); continue; }   // (few: the Floodgate games give fewer that pass, 2026-12-04 第3期・担当B1)
   out[id] = kept.map(q => q.P.sfen);
 }
 fs.writeFileSync(OUT, JSON.stringify(out, null, 1) + '\n');

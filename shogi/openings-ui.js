@@ -7,7 +7,7 @@
 'use strict';
 const CATS = ['beg', 'mid', 'adv', 'sp', 'new', 'castle', 'handi'];
 const FILES = { beg: 1, mid: 1, adv: 1, sp: 1, new: 1, castle: 1 };   // categories with an extra data file
-const VER = '20261204b6';
+const VER = '20261204b8';
 const ICON = { beg: '初', mid: '中', adv: '上', sp: '奇', new: '新', castle: '囲', handi: '駒' };
 const TXT = {
   ja: { 'k.furi': "振り飛車の囲い", 'k.ibi': "居飛車の囲い", 'k.aifuri': "相振りの囲い", 't.beg': '初級', 't.mid': '中級', 't.adv': '上級', 't.sp': '特殊', 't.new': '流行', 't.castle': '囲い', 't.handi': '駒落ち', studied: '解説済み', sente: "先手の戦法", gote: "後手の戦法", prog: '{n} / {m} 完了', beg: '初心者向け', mid: '中級者向け', adv: '上級者向け', sp: '特殊な戦法', new: '最近の流行', castle: '囲い', handi: '駒落ち',
@@ -74,7 +74,7 @@ async function findId(id) {
   return H.open().sets.findIndex(g => g.id === id);
 }
 const BOOK = '<svg class="lx-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4.2C6.6 3 4.4 2.6 1.8 2.9v9.4c2.6-.3 4.8.1 6.2 1.3 1.4-1.2 3.6-1.6 6.2-1.3V2.9C11.6 2.6 9.4 3 8 4.2zm0 0v9.4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
-const hasPractice = g => !!(g.problems && g.problems.length >= (g.few ? 3 : 5));   // (few: a checked set with only 3〜4 problems that pass, 2026-12-04 第3期・担当B1)
+const hasPractice = g => !!(g.problems && g.problems.length >= (g.few ? 2 : 5));   // (few: a checked set with only 2〜4 problems that pass, 2026-12-04 第3期・担当B1)
 const isDone = (id, prac) => { const pr = H.prog()[id]; return prac === false ? !!studied[id] : !!(pr && pr.pass); };
 // final position of the study line (cached) for the card's mini board
 const endSfen = {};
