@@ -4362,7 +4362,7 @@ function morris72(opt) {
 // (from → to) under 16 at the engine's two fixed depths 9 and 10 (morris/engine_simd.wasm root_values, twelve has no evalnet; the piece
 // to take is a second choice on the same (from → to)); ④ mill: the placing phase (2D ls.mill.hint「置けばミルになる点」) and the answer
 // makes a mill; tw_diag (20:15): the placing phase, a diagonal mill, no other mill (⑧). node -e "console.log(require('./tools/lesson-verify.js').morrisTwelve())"
-const TW_DONE = new Set(['mill', 'junction', 'tw_diag']);
+const TW_DONE = new Set(['mill', 'junction', 'tw_diag', 'tw_dblock']);
 function morrisTwelve(opt) {
   const fs = require('fs'), W = path.join(ROOT, 'morris'), E = require(path.join(W, 'engine.js')), out = [], WIN = E.WIN, WINT = E.WINT;
   const X = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(W, 'engine_simd.wasm'))), { env: { now: () => Date.now(), progress: () => {} } }).exports, mem = X.memory;
@@ -4383,6 +4383,15 @@ function morrisTwelve(opt) {
     if (st.id === 'tw_diag') { const DG = [[0, 3, 6], [2, 5, 8], [21, 18, 15], [23, 20, 17]]; if (!(pos.hand[pos.side] > 0)) out.push({ step: w, q, msg: '④ not the placing phase' });
       for (const m of ans) { const af = pos.clone(); af.play(m); if (!DG.some(d => d.includes(E.mTo(m)) && d.every(i => af.b[i] === pos.side))) out.push({ step: w, q, msg: `④ the answer ${key(m)} is not a diagonal mill` }); }
       const mk = new Set(ms.filter(m => E.mRm(m) !== E.NONE && !aK.has(key(m))).map(key)); if (mk.size) out.push({ step: w, q, msg: `⑧ other moves make a mill (ls.tw_diag.ng「ではミルになりません」): ${[...mk].join(' ')}` }); }
+    // (2026-12-04 21:15 担当A2) tw_dblock: the placing phase, the opponent has exactly one mill point and it is on a diagonal, the answer
+    // fills it (2D ls.tw_dblock.hint「相手が置けばミルになる点」・3D「相手のななめの2つ並び」), and the mover has no mill point of its own (⑧ ng「防げません」)
+    if (st.id === 'tw_dblock') { const DG = [[0, 3, 6], [2, 5, 8], [21, 18, 15], [23, 20, 17]], me = pos.side, op = 3 - me;
+      const mp = c => G.mills.filter(ml => ml.filter(i => pos.b[i] === c).length === 2 && ml.some(i => pos.b[i] === 0)).map(ml => [ml, ml.find(i => pos.b[i] === 0)]);
+      const oP = mp(op), oPts = new Set(oP.map(e => e[1])); if (!(pos.hand[me] > 0)) out.push({ step: w, q, msg: '④ not the placing phase' });
+      if (oPts.size !== 1) out.push({ step: w, q, msg: `④ the opponent has ${oPts.size} mill points (want 1)` });
+      else if (!oP.every(([ml]) => DG.some(d => d.every(i => ml.includes(i))))) out.push({ step: w, q, msg: '④ the opponent\'s mill point is not on a diagonal' });
+      if (mp(me).length) out.push({ step: w, q, msg: '⑧ the mover has a mill point of its own' });
+      for (const m of ans) if (!oPts.has(E.mTo(m))) out.push({ step: w, q, msg: `④ the answer ${key(m)} does not fill the opponent's mill point` }); }
     if (st.id === 'mill') { if (!(pos.hand[pos.side] > 0)) out.push({ step: w, q, msg: '④ not the placing phase (ls.mill.hint 「置けば」)' }); if (ans.some(m => E.mRm(m) === E.NONE)) out.push({ step: w, q, msg: '④ the answer makes no mill' }); } }); });
   return out;
 }
