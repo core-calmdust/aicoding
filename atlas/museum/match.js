@@ -624,8 +624,31 @@
         return o.join(''); },
       resx: st => st && st.over ? u('bg_pts').replace('{n}', st.over.pts) : '' };
   })();
+  // (2026-12-04 名局選：五目並べ・連珠) gomoku / renju on the 15 × 15 board: a stone is only put, none is ever taken. Points a1…o15 as the RIF
+  // and renju.net write them (a…o from Black's left, i included; 1 at the bottom; h8 the centre). Black (B) puts the first stone on h8.
+  // play checks the point (on the board, empty) and that no stone comes after a five in a row; renju's forbidden points for Black are
+  // not judged (the records are games that were played). The stones carry their numbers, as renju records are drawn.
+  const GOMOKU = (() => {
+    const N = 15, nm = (x, y) => String.fromCharCode(97 + x) + (y + 1);
+    const ix = p => { const m = /^([a-o])(1[0-5]|[1-9])$/.exec(String(p).toLowerCase()); if (!m) throw new Error('bad point: ' + p); return [m[1].charCodeAt(0) - 97, +m[2] - 1]; };
+    const five = (s, x, y, c) => [[1, 0], [0, 1], [1, 1], [1, -1]].some(([dx, dy]) => { let k = 1;
+      [1, -1].forEach(d => { let u = x + dx * d, v = y + dy * d; while (u >= 0 && v >= 0 && u < N && v < N && (s[nm(u, v)] || {}).c === c) { k++; u += dx * d; v += dy * d; } }); return k >= 5; });
+    function init() { return { n: N, s: {}, turn: 'B', id: 0, cap: { B: 0, W: 0 }, won: null }; }
+    function play(st, mv) {
+      if (st.won) throw new Error('a stone after the five in a row');
+      const [x, y] = ix(mv), p = nm(x, y);
+      if (st.s[p]) throw new Error('point taken: ' + mv);
+      if (!st.id && p !== 'h8') throw new Error('the first stone goes on the centre, h8: ' + mv);
+      const me = st.turn, s = Object.assign({}, st.s); s[p] = { c: me, id: st.id };
+      return { st: { n: N, s, turn: me === 'B' ? 'W' : 'B', id: st.id + 1, cap: st.cap, won: five(s, x, y, me) ? me : null }, to: p, side: me };
+    }
+    const label = (mv, i, r) => r.to;
+    const pieces = st => Object.entries(st.s).map(([p, v]) => ({ id: v.id, at: p, k: v.c }));
+    return { init, play, label, pieces, sides: ['B', 'W'], first: 'B', go: true, gomoku: true, n: N, LET: 'abcdefghijklmno', ix,
+      xy: p => { const [x, y] = ix(p); return [x, N - 1 - y]; } };
+  })();
   const CROWN = '<path d="M3 18 4.5 7l5 4.5L12 5l2.5 6.5 5-4.5L21 18z" class="mxcr"/><path d="M3.5 20.5h17" class="mxcb"/>';
-  const KINDS = { chess: CHESS, shogi: SHOGI, go: GO, xiangqi: XIANGQI, reversi: REVERSI, checkers: CHECKERS, backgammon: BACKGAMMON };
+  const KINDS = { chess: CHESS, shogi: SHOGI, go: GO, xiangqi: XIANGQI, reversi: REVERSI, checkers: CHECKERS, backgammon: BACKGAMMON, gomoku: GOMOKU };
 
   // every position of a game, worked out once (the record → states[0…n]; recs[i] = what move i did)
   const cache = {};
@@ -655,7 +678,7 @@
   /* the board: one SVG (lines, squares, marks) under a layer of pieces that slide (each piece keeps its element from move to move) */
   const PIMG = '../chess/pieces/cburnett/';
   function geom(G, K) {   // in board units: the playing area starts at (ox, oy); one cell = 1
-    if (K.go) { const n = G.size || 19; return { W: n + 1, H: n + 1, ox: 1, oy: 1, n, cell: 1, pt: true }; }
+    if (K.go) { const n = K.n || G.size || 19; return { W: n + 1, H: n + 1, ox: 1, oy: 1, n, cell: 1, pt: true }; }
     if (K === SHOGI) return { W: 10.7, H: 9.9, ox: 0.85, oy: 0.45, cell: 1 };   // (2026-11-27 ユーザー: 盤が右寄り — the same margin left and right)
     if (K === XIANGQI) return { W: 9.7, H: 10.9, ox: 0.85, oy: 0.95, cell: 1, pt: true };
     if (K === REVERSI) return { W: 9.2, H: 8.7, ox: 0.6, oy: 0.6, cell: 1 };   // (the letters along the top, the numbers on the left, as the records count)
@@ -668,8 +691,8 @@
     if (K.go) {
       const n = g.n; P.push(`<rect x="0" y="0" width="${g.W}" height="${g.H}" rx=".3" class="mxwood"/>`);
       for (let i = 0; i < n; i++) { P.push(`<line x1="1" y1="${1 + i}" x2="${n}" y2="${1 + i}"/><line x1="${1 + i}" y1="1" x2="${1 + i}" y2="${n}"/>`); }
-      const hs = n === 19 ? [3, 9, 15] : n === 13 ? [3, 6, 9] : [2, 4, 6]; hs.forEach(a => hs.forEach(b => { if (n !== 9 || (a + b) % 4 === 0 || (a === 4 && b === 4)) P.push(`<circle cx="${1 + a}" cy="${1 + b}" r=".12" class="mxhoshi"/>`); }));
-      for (let i = 0; i < n; i++) { const c = 'ABCDEFGHJKLMNOPQRST'[flip ? n - 1 - i : i], r = flip ? i + 1 : n - i;   // the coordinates the moves' list uses (D4, Q16)
+      const hs = n === 19 ? [3, 9, 15] : n === 15 ? [3, 7, 11] : n === 13 ? [3, 6, 9] : [2, 4, 6]; hs.forEach(a => hs.forEach(b => { if (n === 15 ? (a === 7) === (b === 7) : n !== 9 || (a + b) % 4 === 0 || (a === 4 && b === 4)) P.push(`<circle cx="${1 + a}" cy="${1 + b}" r=".12" class="mxhoshi"/>`); }));
+      for (let i = 0; i < n; i++) { const c = (K.LET || 'ABCDEFGHJKLMNOPQRST')[flip ? n - 1 - i : i], r = flip ? i + 1 : n - i;   // the coordinates the moves' list uses (D4, Q16)
         P.push(`<text x="${(1 + i) * 100}" y="${45}" class="mxgc" transform="scale(.01)">${c}</text><text x="${(1 + i) * 100}" y="${(n + .72) * 100}" class="mxgc" transform="scale(.01)">${c}</text><text x="${48}" y="${(1 + i + .15) * 100}" class="mxgc" transform="scale(.01)">${r}</text><text x="${(n + .52) * 100}" y="${(1 + i + .15) * 100}" class="mxgc" transform="scale(.01)">${r}</text>`); }
       return `<g class="mxgo">${P.join('')}</g>`;
     }
@@ -717,6 +740,7 @@
     return `<g class="mxch">${P.join('')}</g>`;
   }
   function pieceHTML(K, p, g) {
+    if (K.gomoku) return `<span class="mxst ${p.k === 'B' ? 'b' : 'w'}"><svg viewBox="0 0 100 100" aria-hidden="true"><text x="50" y="51">${p.id + 1}</text></svg></span>`;   // (the stone's number, as renju records are drawn)
     if (K.go) return `<span class="mxst ${p.k === 'B' ? 'b' : 'w'}"></span>`;
     if (K.bg) return K.html(p);
     if (K === REVERSI) return `<span class="mxrd${p.c === 'w' ? ' w' : ''}"><span class="mxrf b"></span><span class="mxrf w"></span></span>`;   // two faces; turning over = rotating the one element
@@ -731,7 +755,7 @@
     const G = cur, L = line(G), K = L.K, g = geom(G, K), st = L.st[ply], r = ply ? L.recs[ply - 1] : null, flip = G.orient === 'b' || G.orient === 'g';
     const box = el.board;
     if (box._g !== G.id) { box._g = G.id; box.innerHTML = `<svg class="mxbg" viewBox="0 0 ${g.W} ${g.H}" aria-hidden="true">${boardSVG(G, K, g, flip)}<g class="mxmk"></g></svg><div class="mxpcs"></div>`;
-      box.style.aspectRatio = `${g.W} / ${g.H}`; box._el = {}; box.classList.toggle('go', !!K.go); box.classList.toggle('sh', K === SHOGI); box.classList.toggle('ch', K === CHESS); box.classList.toggle('xq', K === XIANGQI); box.classList.toggle('mxrvb', K === REVERSI); box.classList.toggle('ck', K === CHECKERS); box.classList.toggle('bgm', !!K.bg); }
+      box.style.aspectRatio = `${g.W} / ${g.H}`; box._el = {}; box.classList.toggle('go', !!K.go); box.classList.toggle('sh', K === SHOGI); box.classList.toggle('ch', K === CHESS); box.classList.toggle('xq', K === XIANGQI); box.classList.toggle('mxrvb', K === REVERSI); box.classList.toggle('ck', K === CHECKERS); box.classList.toggle('bgm', !!K.bg); box.classList.toggle('gm', !!K.gomoku); }
     box.classList.toggle('still', !anim);
     const sz = (K.go ? 1 : 1) / g.W * 100, szh = 1 / g.H * 100;
     const lay = box.querySelector('.mxpcs'), seen = new Set();
@@ -887,7 +911,7 @@
     ctl.querySelector('[data-c=end]').disabled = ctl.querySelector('[data-c=next]').disabled = p >= n;
     if (p >= n) { MK(G.id, GAMES.length); if (timer) stop(); }
   }
-  function run() { const n = line(cur).mv.length; if (ply >= n) go(0, false); timer = setInterval(() => { if (!cur || ply >= line(cur).mv.length) return stop(); go(ply + 1, true); }, cur.kind === 'go' ? 1100 : 1700); playBtn(); }
+  function run() { const n = line(cur).mv.length; if (ply >= n) go(0, false); timer = setInterval(() => { if (!cur || ply >= line(cur).mv.length) return stop(); go(ply + 1, true); }, line(cur).K.go ? 1100 : 1700); playBtn(); }
   function stop() { if (timer) { clearInterval(timer); timer = null; } playBtn(); }
   function playBtn() { const b = el.view && el.view.querySelector('[data-c=play]'); if (!b) return; b.innerHTML = svg(timer ? 'pause' : 'play'); b.setAttribute('aria-label', u(timer ? 'pause' : 'play')); b.title = u(timer ? 'pause' : 'play'); b.setAttribute('aria-pressed', !!timer); }
   addEventListener('keydown', e => {

@@ -1,4 +1,4 @@
-// 博物館「名局選」の点検 (2026-11-27): every game's record is played through with the room's own rules (atlas/museum/match.js — a move
+// 博物館「名局選」の点検 (2026-11-27; 五目並べ・連珠 2026-12-04): every game's record is played through with the room's own rules (atlas/museum/match.js — a move
 // that cannot be played, a wrong capture or check mark, an ambiguous chess move stops it), and the texts are checked
 // (atlas/museum/match-i18n.js: each game has its title and the rest in all 14 languages, the notes' move numbers are inside the game,
 // every note in English is in each language too). Run: node tools/museum-match-check.js  (exit 1 on any problem)
@@ -16,6 +16,11 @@ for (const G of M.GAMES) {
   if (L.K.over && !L.K.over(L.st[n])) no(`${G.id}: the record stops before the game is over`);   // (reversi) the last move ends the game
   if (L.K.bg && L.st[n].over && G.res !== L.st[n].over.win) no(`${G.id}: res is ${G.res} but the game was won by ${L.st[n].over.win}`);   // (backgammon) the side that won
   if (L.K.disc) { const c = L.st[n].n, w = c.b > c.w ? 'b' : c.w > c.b ? 'w' : 'd'; if (G.res !== w) no(`${G.id}: res is ${G.res} but the discs say ${w} (${c.b}–${c.w})`); }
+  if (L.K.gomoku) {   // (2026-12-04 五目並べ・連珠) the record is played on the 15 × 15 board (h8 first, no stone on a taken point or after a five);
+    // res is b | w | d, and a five on the board at the end must be the winner's (a game may also end by resignation, with no five)
+    const f = L.st[n].won; if (!['b', 'w', 'd'].includes(G.res)) no(`${G.id}: res must be b, w or d (is ${G.res})`);
+    else if (f && G.res !== f.toLowerCase()) no(`${G.id}: res is ${G.res} but ${f === 'B' ? 'Black' : 'White'} has five in a row`);
+    Object.values(G.mk || {}).forEach(m => [...(m.s || []), ...(m.a || []).flat()].forEach(q => { try { L.K.ix(q); } catch (e) { no(`${G.id}: mark ${q} is off the board`); } })); }
   Object.keys(G.mk || {}).forEach(p => { if (+p < 0 || +p > n) no(`${G.id}: mk ${p} is past the end (${n} moves)`); });
   for (const l of LANGS) { const x = (T[l] || {})[G.id];
     if (!x) { no(`${G.id}: no text in ${l}`); continue; }
