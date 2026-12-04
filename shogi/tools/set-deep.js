@@ -12,7 +12,7 @@ const E0 = (() => { const k = require.resolve('../engine.js'), c = require.cache
 const WTS = (() => { const b = zlib.gunzipSync(fs.readFileSync(path.join(__dirname, '../weights.bin.gz'))); return new Int16Array(b.buffer, b.byteOffset, b.length / 2); })(); E.setWeights(WTS);
 const D = require('./deep-lib.js')(E), T = E.typeOf;
 const args = process.argv.slice(2), files = args.filter(a => !a.startsWith('--')), NWANT = +((args.find(a => a.startsWith('--n=')) || '--n=10').slice(4)), WRITE = args.includes('--write');
-const GID = (args.find(a => a.startsWith('--grade=')) || '--grade=k1').slice(8);   // (2026-12-04 担当A4: --grade=d3 → d3「静かな好手」: the answer is neither a check nor a capture, and k1 joins the pool for ⑤)
+const GID = (args.find(a => a.startsWith('--grade=')) || '--grade=k1').slice(8);   // (--loud: a check or a capture may be the answer too)   // (2026-12-04 担当A4: --grade=d3 → d3「静かな好手」: the answer is neither a check nor a capture, and k1 joins the pool for ⑤)
 const LP = path.join(__dirname, '../lessons.json'), L = JSON.parse(fs.readFileSync(LP, 'utf8'));
 const brd = sfen => { const a = []; for (const row of sfen.split(' ')[0].replace(/\+(.)/g, (_, c) => c === c.toUpperCase() ? '#' + c : '%' + c).split('/')) { for (let i = 0; i < row.length; i++) { const ch = row[i]; if (/\d/.test(ch)) for (let n = 0; n < +ch; n++) a.push('.'); else if (ch === '#' || ch === '%') a.push(ch + row[++i]); else a.push(ch); } } return a; };
 const dist = (a, b) => { let d1 = 0, d2 = 0; for (let i = 0; i < 81; i++) { if (a[i] !== b[i]) d1++; const r = (i / 9) | 0, c = i % 9; if (a[i] !== b[r * 9 + 8 - c]) d2++; } return Math.min(d1, d2); };
@@ -37,7 +37,7 @@ for (const c of cs) {
   const B0 = eng(E0, c.sfen, c.ans); if (!B0.ok) { console.error('plain', c.ans, B0.r5.slice(0, 2)); continue; }
   const B = brd(c.sfen); if (pool.some(b => dist(B, b) <= 6)) { console.error('near'); continue; }
   const p = pos(c.sfen), am = p.fromUsi(c.ans);
-  if (GID !== 'k1') { const cap = !E.isDrop(am) && p.board[E.mTo(am)]; p.doMove(am); const ck = p.inCheck(); p.undoMove(); if (cap || ck) { console.error('not quiet', c.ans); continue; } }
+  if (GID !== 'k1' && !args.includes('--loud')) { const cap = !E.isDrop(am) && p.board[E.mTo(am)]; p.doMove(am); const ck = p.inCheck(); p.undoMove(); if (cap || ck) { console.error('not quiet', c.ans); continue; } }
   if (D.val(p, am).v > 0.5) { console.error('the answer itself wins', c.ans); continue; }   // (「この手だけでは駒得にならない」)
   // the example: the opponent's toughest replies first (our material after the reply and our best move: deep-lib bestY, lowest first —
   // 「相手のいちばんの受け」), then the first after which a capture of ours (a piece worth 2.5 or more) wins +2.5 (the best such capture)
