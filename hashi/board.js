@@ -479,7 +479,15 @@ function thumb(cv, P, scene, o) {
   if (o.at) { d = o.at.d; g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, o.at.x * d, o.at.y * d); w = o.at.w; h = o.at.h; }
   else { const R0 = cv.getBoundingClientRect();
     // not laid out yet (a hidden tab, a card still animating in): try again on the next frames instead of drawing a stretched 300×150
-    if (!(R0.width > 2 && R0.height > 2)) { const n2 = (o._tries | 0) + 1; if (n2 < 40) requestAnimationFrame(() => thumb(cv, P, scene, Object.assign({}, o, { _tries: n2 }))); return; }
+    if (!(R0.width > 2 && R0.height > 2)) {
+      // a hidden tab can stay hidden for minutes: wait for the canvas to get a size (ResizeObserver) instead of giving up after 40 frames
+      // (2026-12-04 re-review: the stage tab's LEVEL cards stayed blank). The latest request wins (cv._thumbReq).
+      cv._thumbReq = [P, scene, o];
+      if (typeof ResizeObserver === 'function') {
+        if (!cv._thumbRO) { cv._thumbRO = new ResizeObserver(() => { const r = cv.getBoundingClientRect(); if (r.width > 2 && r.height > 2 && cv._thumbReq) { const q = cv._thumbReq; cv._thumbReq = null; cv._thumbRO.disconnect(); cv._thumbRO = null; thumb(cv, q[0], q[1], q[2]); } }); cv._thumbRO.observe(cv); }
+      } else { const n2 = (o._tries | 0) + 1; if (n2 < 40) requestAnimationFrame(() => thumb(cv, P, scene, Object.assign({}, o, { _tries: n2 }))); }
+      return; }
+    if (cv._thumbRO) { cv._thumbRO.disconnect(); cv._thumbRO = null; } cv._thumbReq = null;
     w = R0.width; h = R0.height; d = Math.min(window.devicePixelRatio || 1, 3); cv.width = Math.round(w * d); cv.height = Math.round(h * d); g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); }
   if (!(w > 2 && h > 2)) return;
   g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip();
