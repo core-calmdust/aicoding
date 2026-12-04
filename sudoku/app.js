@@ -420,18 +420,26 @@ function setHomeBg(k) { DB.set[hbKey()] = k; if (DB.set.skin) { DB.set.skin = ''
 function openModal(id) {
   const m = $('#' + id); if (m.classList.contains('on')) return;
   m.classList.add('on');
+  // (2026-12-04 ユーザー「戻るボタンが効かない」) a dialog opened while the last one's back is still on its way (the tutorial after the
+  // name card, a dialog that opens the next): its entry is pushed once that back has landed. Pushed at once, the late back took the
+  // new entry off instead — the dialog stayed with no entry, and the browser's back (the iPhone's edge swipe) then changed the screen
+  // under it, or left the game.
+  if (modalPop && Date.now() - modalPop < 1500) { pendOpen = id; setTimeout(() => { if (pendOpen === id) pushPend(); }, 1600); return; }
   try { history.pushState({ modal: id, mTop: 'su' + id }, ''); } catch (e) {}
 }
+let pendOpen = null;
+function pushPend() { const id = pendOpen; pendOpen = null; if (id && $('#' + id) && $('#' + id).classList.contains('on')) { try { history.pushState({ modal: id, mTop: 'su' + id }, ''); } catch (e) {} } }
 function closeModals(viaHistory) {
   closeLangPick();
   const on = $$('.modal.on');
   on.forEach(m => m.classList.remove('on'));
-  if (!viaHistory && history.state && history.state.modal && !/^ssk|^hf|^mc/.test(history.state.mTop || '')) { modalPop = true; window.__mPend = (window.__mPend || 0) + 1; history.back(); }
+  if (!viaHistory && history.state && history.state.modal && !/^ssk|^hf|^mc/.test(history.state.mTop || '')) { modalPop = Date.now(); window.__mPend = (window.__mPend || 0) + 1; history.back(); }
 }
-let modalPop = false;
+let modalPop = 0;
 function closeTop() { closeModals(); }
 addEventListener('popstate', () => {
-  if (modalPop) { modalPop = false; window.__mPend = Math.max(0, (window.__mPend || 0) - 1); return; }
+  if (modalPop && Date.now() - modalPop > 1500) modalPop = 0;   // (our own back that never came must not eat the user's next one)
+  if (modalPop) { modalPop = 0; window.__mPend = Math.max(0, (window.__mPend || 0) - 1); if (pendOpen) pushPend(); return; }
   if ($('#greveal').classList.contains('on')) closeReveal();
   if ($('.modal.on')) { closeLangPick(); $$('.modal.on').forEach(m => m.classList.remove('on')); modalPopT = performance.now(); }
 });
@@ -2216,14 +2224,15 @@ $$('#htabs > button').forEach(b => b.onclick = () => { SFX.tap(); setHomeTab(b.d
 /* back swipe / browser back on a home tab other than デイリー: back to デイリー first (one spare history entry while on another tab;
    pushed right on the tap so the browser doesn't skip it). Games, lists and dialogs already step back through the hash / modal history. */
 const curTab = () => (MODE === 'speed' ? DB.homeTabS : DB.homeTab) || 'daily';
-let tabPop = false;
+let tabPop = 0;
 function tabNav() {
   const spare = !!(history.state && history.state.tab), away = screen === 'home' && curTab() !== 'daily';
   if (away && !spare) { try { history.pushState({ tab: 1 }, ''); } catch (e) {} }
-  else if (!away && spare) { tabPop = true; history.back(); }
+  else if (!away && spare) { tabPop = Date.now(); history.back(); }
 }
 addEventListener('popstate', () => {
-  if (tabPop) { tabPop = false; return; }
+  if (tabPop && Date.now() - tabPop > 1500) tabPop = 0;
+  if (tabPop) { tabPop = 0; return; }
   if (modalPop || $('.modal.on') || screen !== 'home' || performance.now() - modalPopT < 100) return;   // that back closed a dialog
   if (curTab() !== 'daily' && !(history.state && history.state.tab)) { setHomeTab('daily'); scrollTo({ top: 0 }); $('#home').scrollTop = 0; }
 });

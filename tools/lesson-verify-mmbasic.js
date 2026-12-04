@@ -205,7 +205,7 @@ function verify(opt) {
   //  好点」) / counter: the moving phase, the answer fills the opponent's mill point(s) (none left) and leaves you a mill point (2D「次は自分が
   //  ミルを狙えます」) ⑦ junction: a wrong point named in the words (角・辺のまん中・交差点) is the board's / counter: every wrong move leaves the
   //  opponent a mill point (the words say so)
-  const DONE_SC = new Set(['mill', 'block', 'remove', 'fork', 'junction', 'counter', 'double', 'openmill', 'mobility', 'blockade', 'fly']), SC6 = new Set(['junction', 'counter', 'double', 'openmill', 'mobility', 'blockade', 'fly']), d6 = {};
+  const DONE_SC = new Set(['mill', 'block', 'remove', 'fork', 'junction', 'counter', 'double', 'openmill', 'mobility', 'blockade', 'fly', 'endgame']), SC6 = new Set(['junction', 'counter', 'double', 'openmill', 'mobility', 'blockade', 'fly', 'endgame']), d6 = {};
   const keyOf = {}; { let k = 0; L.steps.forEach(st => { if (st.problems && st.problems.length) keyOf[st.id] = k++; }); }
   L.steps.forEach(st => { if (!DONE_SC.has(st.id)) return; const id = st.id;
     st.problems.forEach((P, j) => { const q = j + 1, pos = E.Pos.from(G, P.s), ms = pos.moves(), me = pos.side, o = 3 - me, key = m => E.mFrom(m) + '-' + E.mTo(m);
@@ -248,6 +248,11 @@ function verify(opt) {
         if (pos.hand[me] || pos.hand[o] || !pos.flying(me)) add(id, q, '④ not the moving phase with your side flying (3 pieces)');
         if (my.size || op.size !== 1 || !op.has(E.mTo(P.best)) || E.mRm(P.best) !== NO) add(id, q, `④ the answer does not fill the opponent's only mill point (yours ${my.size}, theirs ${op.size}, a mill ${E.mRm(P.best) !== NO})`);
         if (after(P.best) || !millPts(c, me).size) add(id, q, `④ after the answer: the opponent's mill points ${after(P.best)} (want 0), yours ${millPts(c, me).size} (want 1+)`); }
+      // (2026-12-04 17:40 担当A2) endgame（飛ぶ相手を仕留める）④ the moving phase against 3 pieces (the opponent flies), the answer makes no
+      //  mill and leaves the opponent no mill point and you 2+ (intro「脅威を2つ同時に作る」・2D ls.endgame.why「飛んでも全部は止められません」)
+      if (id === 'endgame') { const c = pos.clone(); c.play(P.best);
+        if (pos.hand[me] || pos.hand[o] || pos.cnt[o] !== 3) add(id, q, `④ not the moving phase against 3 pieces (the opponent ${pos.cnt[o]})`);
+        if (E.mRm(P.best) !== NO || after(P.best) || millPts(c, me).size < 2) add(id, q, `④ the answer: a mill ${E.mRm(P.best) !== NO}, the opponent's mill points after ${after(P.best)} (want 0), yours ${millPts(c, me).size} (want 2+)`); }
       // (2026-12-04 14:10 担当A2) double（往復ミル）④ the moving phase, the answer steps a piece of a closed mill into another mill and the
       //  opponent cannot step into the point it left (it can go back: 2D「次はまた元に戻ってミル」) / openmill（ミルを開く）④ the moving phase,
       //  the answer steps a piece out of your mill (no mill now) and the opponent cannot step into the point it left
@@ -257,7 +262,7 @@ function verify(opt) {
           if (id === 'double' && E.mRm(P.best) === NO) add(id, q, '④ the answer closes no other mill');
           if (id === 'openmill' && E.mRm(P.best) !== NO) add(id, q, '④ the answer makes a mill (not an opening)');
           if (en) add(id, q, '④ the opponent can step into the point the answer left'); } }
-      if (id === 'remove' || id === 'fork' || id === 'counter' || id === 'double' || id === 'openmill' || id === 'fly') { const c = pos.clone(); c.play(P.best); const myA = millPts(c, me).size;
+      if (id === 'remove' || id === 'fork' || id === 'counter' || id === 'double' || id === 'openmill' || id === 'fly' || id === 'endgame') { const c = pos.clone(); c.play(P.best); const myA = millPts(c, me).size;
         if (ms.length < 3) add(id, q, `③ only ${ms.length} legal moves`);
         if (id === 'remove') { if (E.mRm(P.best) === NO) add(id, q, '④ the answer makes no mill');
           else { const r = E.mRm(P.best); if (!G.mills.some(ml => ml.includes(r) && ml.filter(i => i !== r).filter(i => pos.b[i] === o).length === 1 && ml.filter(i => i !== r).some(i => !pos.b[i]))) add(id, q, '④ the answer takes no piece of the opponent\'s pair'); }

@@ -372,3 +372,14 @@ body.in-puzzle .st-card{display:none}
 }
 #lsStep,#pzStep{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
 .rt-steps button{font-size:12px!important}   /* (ルールツアーの段の番号：スマホでも12px) */
+/* (2026-12-04) the Atlas 3D board / pieces in the design tab */
+.b3row .sw img{width:100%;height:100%;object-fit:contain;display:block}
+.play3d{display:inline-flex;align-items:center;justify-content:center;margin-top:10px;text-decoration:none;min-height:40px;padding:0 18px}
+.b3row{grid-template-columns:repeat(3,minmax(0,1fr))}
+.b3row .sw{display:block;width:100%;height:72px}
+/* (2026-12-04) スマホの対局設定：欄の見出しを12pxに、長い選択肢（成り）は1行ずつ縦に並べる */
+.modal .field > label,.modal .field label.chk span{font-size:12px!important}
+@media (max-width: 640px){ #segPromo{flex-direction:column;height:auto} #segPromo button{flex:none;width:100%} }
+/* (2026-12-04) 選択肢の文字は折り返さない：入りきらないときはボタンごと次の行へ（ドイツ語・アラビア語の長い選択肢） */
+.seg{flex-wrap:wrap}
+.seg button{flex:1 1 auto;padding:0 10px;white-space:nowrap}
