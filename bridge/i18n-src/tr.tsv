@@ -319,9 +319,9 @@ tu.follow.b	Açılan renk elinizde varsa <b>onu oynamak zorundasınız</b>. Yaln
 tu.trump.t	Kozlar
 tu.trump.b	<b>Koz</b> rengi özeldir: renge uyamadığınızda bir koz (<b>kozlamak</b>) başka her rengi — küçük olsa bile — yener!
 tu.flow.t	Board nasıl ilerler
-tu.flow.b	Önce <b>deklarasyon</b>: bir eşlik kaç levé alacağını ve kozu söz verir (<b>kontrat</b>). Sonra 13 levé <b>oynanır</b>. 4♠, koz ♠ ve 6 + 4 = <b>10 levé</b> demektir.
+tu.flow.b	Önce <b>deklarasyon</b>: bir eşlik kaç levé alacağını ve kozu söz verir (<b>kontrat</b>). Sonra 13 levé <b>oynanır</b>. 4♠, koz ♠ ve 6 + 4 = <b>10 levé</b> demektir. İkiniz toplam 25 ile <b>oyunu</b> hedefleyebilirsiniz: büyük primli kontrat (3SA, 4♥, 4♠…).
 tu.hcp.t	Puan sayma
-tu.hcp.b	Güç <b>puanla</b> ölçülür: A 4, K 3, Q 2, J 1. Elinde <b>17</b> puan ve beş maça var. 12 ve üstüyle açabilirsin! İkiniz toplam 25 ile <b>oyunu</b> hedefleyebilirsiniz: büyük primli kontrat (3SA, 4♥, 4♠…).
+tu.hcp.b	Güç <b>puanla</b> ölçülür: A 4, K 3, Q 2, J 1. Sizin <b>17</b> puanınız ve beş maçanız var. 12 ve üstüyle açabilirsiniz!
 tu.box.t	Deklarasyon kutusu
 tu.box.b	Alttaki düğmelerle deklare edin: üst sıra <b>seviye</b> (1–7: levé için 6 ekleyin), sonraki <b>renk</b>. Pas ve kontr (X) da burada. Tüm deklarasyonlar ortadaki tabloda görünür.
 tu.open.t	1♠ açın

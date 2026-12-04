@@ -319,9 +319,9 @@ tu.follow.b	Si vous avez la couleur entamée, vous <b>devez la jouer</b>. Seulem
 tu.trump.t	L’atout
 tu.trump.b	La couleur d’<b>atout</b> est spéciale : quand vous ne pouvez pas fournir, un atout (<b>une coupe</b>) bat toutes les autres couleurs — même un petit !
 tu.flow.t	Le déroulement d’une donne
-tu.flow.b	D’abord les <b>enchères</b> : un camp promet combien de levées il fera et quelle couleur est atout (<b>le contrat</b>). Puis on <b>joue</b> les 13 levées. 4♠ veut dire : atout ♠ et 6 + 4 = <b>10 levées</b>.
+tu.flow.b	D’abord les <b>enchères</b> : un camp promet combien de levées il fera et quelle couleur est atout (<b>le contrat</b>). Puis on <b>joue</b> les 13 levées. 4♠ veut dire : atout ♠ et 6 + 4 = <b>10 levées</b>. Avec 25 à deux, visez la <b>manche</b> : un contrat avec une grosse prime (3SA, 4♥, 4♠…).
 tu.hcp.t	Compter les points
-tu.hcp.b	La force se compte en <b>points d'honneur (H)</b> : A 4, R 3, D 2, V 1. Votre main a <b>17</b> points et cinq piques. Avec 12 ou plus, vous pouvez ouvrir ! Avec 25 à deux, visez la <b>manche</b> : un contrat avec une grosse prime (3SA, 4♥, 4♠…).
+tu.hcp.b	La force se compte en <b>points H</b> : As 4, R 3, D 2, V 1. Votre main en a <b>17</b> avec cinq piques. Avec 12 ou plus, vous pouvez ouvrir !
 tu.box.t	La boîte à enchères
 tu.box.b	Vous annoncez avec la boîte du bas : la rangée du haut est le <b>palier</b> (1–7 : ajoutez 6 pour les levées), la suivante la <b>dénomination</b>. Passe et Contre (X) sont là aussi. Toutes les enchères apparaissent dans le tableau du centre.
 tu.open.t	Ouvrez de 1♠

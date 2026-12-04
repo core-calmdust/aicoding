@@ -2412,3 +2412,4 @@ html[data-felt=purple]{--felt1:#5a3a86;--felt2:#1f1037}
 .ls-cards .cd>.in{width:var(--cw);height:var(--chh)}
 @media (max-width:760px){ .pk.br .lt-top button,.pk.br .ht .lt-top .lt-tut,.pk.br .lt-top .lt-tut{white-space:normal!important;text-overflow:clip!important;overflow:visible!important;line-height:1.2;font-size:13px;padding-left:4px;padding-right:4px} }
 @media (orientation:landscape) and (max-height:560px) and (max-width:1039px){ .pk.br .pkr-opt{white-space:nowrap;padding-left:10px;padding-right:10px} }
+.tp-pics.grid.g4{grid-template-columns:repeat(4,minmax(0,1fr))}

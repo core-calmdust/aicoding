@@ -319,9 +319,9 @@ tu.follow.b	Se você tem o naipe de saída, <b>deve jogá-lo</b>. Só sem ele po
 tu.trump.t	Trunfos
 tu.trump.b	O naipe de <b>trunfo</b> é especial: quando não pode assistir, um trunfo (<b>um corte</b>) vence qualquer outro naipe — mesmo pequeno!
 tu.flow.t	Como corre uma mão
-tu.flow.b	Primeiro o <b>leilão</b>: uma dupla promete quantas vazas fará e qual naipe é trunfo (<b>o contrato</b>). Depois as 13 vazas são <b>jogadas</b>. 4♠ significa: trunfo ♠ e 6 + 4 = <b>10 vazas</b>.
+tu.flow.b	Primeiro o <b>leilão</b>: uma dupla promete quantas vazas fará e qual naipe é trunfo (<b>o contrato</b>). Depois as 13 vazas são <b>jogadas</b>. 4♠ significa: trunfo ♠ e 6 + 4 = <b>10 vazas</b>. Com 25 entre os dois, mirem a <b>partida</b>: um contrato com grande prêmio (3ST, 4♥, 4♠…).
 tu.hcp.t	Contar pontos
-tu.hcp.b	A força é contada em <b>pontos (PH)</b>: A 4, K 3, Q 2, J 1. Sua mão tem <b>17</b> e cinco espadas. Com 12 ou mais você pode abrir! Com 25 entre os dois, mirem a <b>partida</b>: um contrato com grande prêmio (3ST, 4♥, 4♠…).
+tu.hcp.b	A força se conta em <b>PH</b>: A 4, R 3, D 2, V 1. Sua mão tem <b>17</b> e cinco espadas. Com 12 ou mais você pode abrir!
 tu.box.t	A caixa de leilão
 tu.box.b	Você declara com a caixa abaixo: a fileira de cima é o <b>nível</b> (1–7: some 6 para as vazas), a de baixo o <b>naipe</b>. Passo e Dobro (X) também ficam aqui. Todos os lances aparecem na tabela do centro.
 tu.open.t	Abra 1♠

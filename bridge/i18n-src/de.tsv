@@ -319,9 +319,9 @@ tu.follow.b	Hast du die ausgespielte Farbe, <b>musst du sie spielen</b>. Nur ohn
 tu.trump.t	Trumpf
 tu.trump.b	Die <b>Trumpf</b>farbe ist besonders: Kannst du nicht bedienen, schlägt ein Trumpf (<b>Schnappen</b>) jede andere Farbe — auch ein kleiner!
 tu.flow.t	Der Ablauf eines Boards
-tu.flow.b	Zuerst die <b>Reizung</b>: Eine Seite verspricht, wie viele Stiche sie macht und welche Farbe Trumpf ist (<b>der Kontrakt</b>). Dann werden die 13 Stiche <b>gespielt</b>. 4♠ heißt: ♠ Trumpf und 6 + 4 = <b>10 Stiche</b>.
+tu.flow.b	Zuerst die <b>Reizung</b>: Eine Seite verspricht, wie viele Stiche sie macht und welche Farbe Trumpf ist (<b>der Kontrakt</b>). Dann werden die 13 Stiche <b>gespielt</b>. 4♠ heißt: ♠ Trumpf und 6 + 4 = <b>10 Stiche</b>. Mit 25 zusammen könnt ihr ein <b>Vollspiel</b> anpeilen — einen Kontrakt mit großer Prämie (3SA, 4♥, 4♠ …).
 tu.hcp.t	Punkte zählen
-tu.hcp.b	Stärke zählt man in <b>Figurenpunkten (FP)</b>: A 4, K 3, D 2, B 1. Deine Hand hat <b>17</b> und fünf Pik. Mit 12 oder mehr kannst du eröffnen! Mit 25 zusammen könnt ihr ein <b>Vollspiel</b> anpeilen — einen Kontrakt mit großer Prämie (3SA, 4♥, 4♠ …).
+tu.hcp.b	Stärke zählt man in <b>Figurenpunkten</b>: A 4, K 3, D 2, B 1. Deine Hand hat <b>17</b> und fünf Pik. Mit 12 oder mehr kannst du eröffnen!
 tu.box.t	Die Bietbox
 tu.box.b	Du reizt mit der Box unten: Die obere Reihe ist die <b>Stufe</b> (1–7: plus 6 ergibt die Stiche), die nächste die <b>Farbe</b>. Passe und Kontra (X) gibt es hier auch. Alle Gebote erscheinen in der Tabelle in der Mitte.
 tu.open.t	Eröffne 1♠

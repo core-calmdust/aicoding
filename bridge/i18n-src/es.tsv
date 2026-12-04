@@ -319,9 +319,9 @@ tu.follow.b	Si tienes el palo que se sacó, <b>debes jugarlo</b>. Solo si no tie
 tu.trump.t	Triunfos
 tu.trump.b	El palo de <b>triunfo</b> es especial: si no puedes asistir, un triunfo (<b>un fallo</b>) gana a cualquier otro palo, ¡aunque sea pequeño!
 tu.flow.t	Cómo va una mano
-tu.flow.b	Primero la <b>subasta</b>: una pareja promete cuántas bazas hará y qué palo es triunfo (<b>el contrato</b>). Luego se <b>juegan</b> las 13 bazas. 4♠ significa: triunfo ♠ y 6 + 4 = <b>10 bazas</b>.
+tu.flow.b	Primero la <b>subasta</b>: una pareja promete cuántas bazas hará y qué palo es triunfo (<b>el contrato</b>). Luego se <b>juegan</b> las 13 bazas. 4♠ significa: triunfo ♠ y 6 + 4 = <b>10 bazas</b>. Con 25 entre los dos podéis ir a <b>manga</b>: un contrato con gran prima (3SA, 4♥, 4♠…).
 tu.hcp.t	Contar puntos
-tu.hcp.b	La fuerza se cuenta en <b>puntos (PH)</b>: A 4, K 3, Q 2, J 1. Tu mano tiene <b>17</b> y cinco picas. ¡Con 12 o más puedes abrir! Con 25 entre los dos podéis ir a <b>manga</b>: un contrato con gran prima (3SA, 4♥, 4♠…).
+tu.hcp.b	La fuerza se cuenta en <b>PH</b>: A 4, R 3, D 2, J 1. Tu mano tiene <b>17</b> y cinco picas. ¡Con 12 o más puedes abrir!
 tu.box.t	La caja de subasta
 tu.box.b	Declaras con la caja de abajo: la fila de arriba es el <b>nivel</b> (1–7: suma 6 para las bazas), la siguiente el <b>palo</b>. Paso y Doblo (X) también están aquí. Todas las voces aparecen en la tabla del centro.
 tu.open.t	Abre 1♠

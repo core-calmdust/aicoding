@@ -319,9 +319,9 @@ tu.follow.b	Jika Anda punya suit yang di-lead, Anda <b>wajib memainkannya</b>. H
 tu.trump.t	Truf
 tu.trump.b	Suit <b>truf</b> itu istimewa: saat tidak bisa mengikuti, truf (<b>ruff</b>) mengalahkan suit lain apa pun — walau kecil!
 tu.flow.t	Jalannya board
-tu.flow.b	Pertama <b>penawaran</b>: satu tim berjanji berapa trik yang akan diambil dan suit trufnya (<b>kontrak</b>). Lalu 13 trik <b>dimainkan</b>. 4♠ berarti truf ♠ dan 6 + 4 = <b>10 trik</b>.
+tu.flow.b	Pertama <b>penawaran</b>: satu tim berjanji berapa trik yang akan diambil dan suit trufnya (<b>kontrak</b>). Lalu 13 trik <b>dimainkan</b>. 4♠ berarti truf ♠ dan 6 + 4 = <b>10 trik</b>. Dengan 25 berdua, kalian bisa mengincar <b>game</b>: kontrak dengan bonus besar (3NT, 4♥, 4♠…).
 tu.hcp.t	Menghitung poin
-tu.hcp.b	Kekuatan dihitung dengan <b>poin (HCP)</b>: A 4, K 3, Q 2, J 1. Tanganmu <b>17</b> poin dan lima sekop. Dengan 12 atau lebih kamu boleh membuka! Dengan 25 berdua, kalian bisa mengincar <b>game</b>: kontrak dengan bonus besar (3NT, 4♥, 4♠…).
+tu.hcp.b	Kekuatan diukur dengan <b>poin</b>: A 4, K 3, Q 2, J 1. Anda punya <b>17</b> dan lima sekop. Dengan 12 atau lebih Anda boleh membuka!
 tu.box.t	Kotak penawaran
 tu.box.b	Menawar dengan tombol di bawah: baris atas <b>level</b> (1–7: tambah 6 untuk jumlah trik), berikutnya <b>suit</b>. Pas dan dobel (X) juga di sini. Semua tawaran tampil di tabel tengah.
 tu.open.t	Buka 1♠

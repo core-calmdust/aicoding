@@ -162,7 +162,7 @@ const PICS = {
   follow: () => `<div class="tp-pics grid">${row('7H', esc(T('tu.pLed')))}<span></span>${row('3H 9H', esc(T('tu.pHave')))}${row('QS 5C', esc(T('tu.pNone')))}</div>`,
   trump: () => `<div class="tp-pics flow">${row('AH', esc(T('tu.pLead')))}<b>›</b>${row('KH', '')}<b>›</b>${row('2S', esc(T('tu.pRuff')), 'win')}<b>›</b>${row('4H', '')}</div>`,
   flow: () => `<div class="tp-pics grid"><div class="tp-row"><span class="tp-big">1</span><small>${esc(T('tu.pAuc'))}</small></div><div class="tp-row"><span class="tp-big">2</span><small>${esc(T('tu.pPlay'))}</small></div><div class="tp-row"><span class="tp-big">4♠</span><small>${esc(T('tu.p4s'))}</small></div><div class="tp-row"><span class="tp-big">10</span><small>${esc(T('tu.p10'))}</small></div></div>`,
-  hcp: () => `<div class="tp-pics grid">${row('AS', 'A = 4')}${row('KH', 'K = 3')}${row('QD', 'Q = 2')}${row('JC', 'J = 1')}</div>`,
+  hcp: () => `<div class="tp-pics grid g4">${row('AS', 'A = 4')}${row('KH', 'K = 3')}${row('QD', 'Q = 2')}${row('JC', 'J = 1')}</div>`,
   finesse: () => `<div class="tp-pics grid">${row('2C', esc(T('tu.pNorth')))}<span></span>${row('AC QC', esc(T('tu.pSouth')))}${row('KC', esc(T('tu.pEast')), 'win')}</div>`,
   score: () => `<div class="tp-pics grid"><div class="tp-row"><span class="tp-big">120</span><small>${esc(T('tu.pTrick'))}</small></div><div class="tp-row"><span class="tp-big">2</span><small>${esc(T('tu.pGame'))}</small></div><div class="tp-row"><span class="tp-big">+700</span><small>${esc(T('tu.pRubber'))}</small></div></div>`,
 };
