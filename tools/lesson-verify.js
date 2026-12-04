@@ -146,7 +146,7 @@ function mcTopic(id, b, A, E, R) {
   if (id === 'e_end' && onB > 22) return '④ too many seeds for an endgame read to the end';
   return '';
 }
-const MC_DONE = new Set(['n_cap', 'n_defend', 'n_play', 'n_open', 'n_chain', 'n_end', 'sow', 'extra', 'capture', 'defend', 'chain', 'endgame', 'k_open', 'k_open6', 'k_combo', 'k_tempo', 'k_hoard', 'k_starve', 'k_count', 'e_chain', 'e_keep', 'e_end']);
+const MC_DONE = new Set(['s_cap', 's_end', 'n_cap', 'n_defend', 'n_play', 'n_open', 'n_chain', 'n_end', 'sow', 'extra', 'capture', 'defend', 'chain', 'endgame', 'k_open', 'k_open6', 'k_combo', 'k_tempo', 'k_hoard', 'k_starve', 'k_count', 'e_chain', 'e_keep', 'e_end']);
 function mancala(opt) {
   const E = require(path.join(ROOT, 'mancala/engine.js')), L = require(path.join(ROOT, 'mancala/lessons.json')), PZ = require(path.join(ROOT, 'mancala/puzzles.json'));
   const out = [], pend = [], only = opt && opt.only;
@@ -182,11 +182,11 @@ function mancala(opt) {
         for (const x of s.list) { const e = Math.abs(P.sc[x.m] - x.v); if (P.exact ? e > 1e-9 : e > 3) add(`① pit ${x.m}: stored ${P.sc[x.m]}, engine ${x.v.toFixed(1)}`); }
         const T = tr(b, 0, P.best);
         if (id === 'extra' && !T.extra) add('④ the gold pit does not end in the store');
-        if ((id === 'capture' || id === 'n_cap') && !(T.cap > 0)) add('④ the gold pit does not capture');
+        if ((id === 'capture' || id === 'n_cap' || id === 's_cap') && !(T.cap > 0)) add('④ the gold pit does not capture');
         if ((id === 'defend' || id === 'n_defend') && !(caps(b).length && !T.extra && !caps(Array.from(T.board)).length)) add('④ the gold pit does not take away the opponent\'s capture');
         if (id === 'chain' || id === 'n_chain') {   // (2026-11-28 担当A: n_chain too — 2D ls.n_chain.goal「もう一回から始まる」・intro「連続手が長く続く」)
           const c = chain(b, P.best); if (c < 2 || L0.some(k => k !== P.best && chain(b, k) >= c)) add(`④ the gold pit's chain ${c} is not the only longest`); }
-        if ((id === 'endgame' || id === 'n_end') && !(P.exact && s.exact)) add('④ an endgame problem not solved exactly');
+        if ((id === 'endgame' || id === 'n_end' || id === 's_end') && !(P.exact && s.exact)) add('④ an endgame problem not solved exactly');
         if (/^(k_(combo|tempo|hoard|starve|count)|n_open|n_chain|n_end|e_chain|e_keep|e_end)$/.test(id)) { const t = mcTopic(id, b, P.best, E, R); if (t) add(t); if ((id === 'k_count' || id === 'e_end') && !(P.exact && s.exact)) add('④ an endgame problem not solved exactly'); }
         const g = E.turnMaxFirst(Int8Array.from(b), 0, R), gm = Math.max(...g.filter(x => x !== null));
         d = V.filter(x => x.m !== P.best && x.v >= top - 6).length + (g[P.best] === gm ? 0 : 1);

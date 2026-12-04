@@ -36,7 +36,7 @@
     moon: { D: ['#aeadaa', '#9b9a97'], N: ['#7f7e7b', '#6f6e6b'], O: ['#a3a29f', '#8f8e8b'], E: ['#aeadaa'], G: ['#5ad7a8', '#49c495'], T: ['#5ad7a8', '#49c495'], V: ['#07070a'], F: ['#aeadaa', '#9b9a97'], R: ['#7f7e7b', '#6f6e6b'], B: ['#d8d2c2'], W: ['#3a6fd0', '#2a4fa0'], side: ['#77767a', '#5b5a5e'], lip: '#8e8d8a', sky: ['#04050c', '#0d1230'], ground: '#46464b', flag: '#ffd23f' },
     // (2026-12-04 コース拡充) the snow field, the volcano, the jungle
     snow: { F: ['#eef4fa', '#e2ecf5'], T: ['#eef4fa', '#e2ecf5'], Z: ['#ffffff', '#eef3f8'], X: ['#f4f8fb', '#e6eef5'], R: ['#ffffff', '#eef3f8'], I: ['#bfe8f6', '#8fd0ea'], G: ['#7fcf6a', '#8ed878'], B: ['#e6d8b8'], W: ['#4a9cc8', '#25679a'], V: ['#1a2430'], side: ['#dfe9f2', '#a9bccd'], lip: '#ffffff', sky: ['#7fbdf0', '#eaf4fb'], ground: '#f2f6fa', flag: '#e8323a' },
-    volcano: { F: ['#4c4642', '#403a36'], T: ['#5a524c', '#4c4540'], Y: ['#2f2b29', '#25211f'], R: ['#2f2b29', '#25211f'], Q: ['#ff6a1a', '#ffb020'], J: ['#3a3330', '#2c2624'], G: ['#6fbf4f', '#7ccb5a'], B: ['#9a8f84'], V: ['#120c0a'], X: ['#2f2b29', '#25211f'], side: ['#3a2c26', '#1f1714'], lip: '#5a4c42', sky: ['#4a3a44', '#f0a77e'], ground: '#2f2a28', flag: '#ffd23f' },
+    volcano: { F: ['#4c4642', '#403a36'], T: ['#5a524c', '#4c4540'], Y: ['#2f2b29', '#25211f'], R: ['#2f2b29', '#25211f'], Q: ['#ff4a10', '#ffb020'], J: ['#3a3330', '#2c2624'], G: ['#6fbf4f', '#7ccb5a'], B: ['#9a8f84'], V: ['#120c0a'], X: ['#2f2b29', '#25211f'], side: ['#3a2c26', '#1f1714'], lip: '#5a4c42', sky: ['#4a3a44', '#f0a77e'], ground: '#2f2a28', flag: '#ffd23f' },
     jungle: { F: ['#4fa83a', '#5cb744'], T: ['#4fa83a', '#5cb744'], R: ['#3b8a2a', '#2f7a22'], X: ['#2f7a22', '#25661c'], U: ['#3fb2c0', '#2a8aa0'], W: ['#2e9ab0', '#1e6f88'], G: ['#7fd25a', '#8fdc66'], B: ['#e0cf9a'], V: ['#1e140c'], side: ['#6b4a2e', '#4f341e'], lip: '#3f8a2a', sky: ['#8fd0c8', '#effae8'], ground: '#2f7a2a', flag: '#ff5b2e' },
   };
   // a top that is turf (painted blades, a bump map): not the snow field's snow, the volcano's ash, the Moon's dust, the canyon's rock
@@ -111,10 +111,13 @@
         const R = R0(31); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = W / 380;
         for (let i = 0; i < 18; i++) { let x = R() * W, y = R() * W; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 7; k++) { x += (R() - .5) * W / 7; y += (R() - .5) * W / 7; c.lineTo(x, y); } c.stroke(); }
         for (let i = 0; i < 30; i++) { const x = R() * W, y = R() * W, r = W / 30 + R() * W / 14, g2 = c.createRadialGradient(x, y, 0, x, y, r); g2.addColorStop(0, 'rgba(255,255,255,.35)'); g2.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g2; c.fillRect(x - r, y - r, r * 2, r * 2); }
-      } else if (code === 'Q') {   // lava: crusted plates of black rock over glowing cracks
-        const g = c.createLinearGradient(0, 0, W, W); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; c.fillRect(0, 0, W, W);
-        const R = R0(41); for (let i = 0; i < 34; i++) { const x = R() * W, y = R() * W, r = W / 18 + R() * W / 10; c.fillStyle = ['#2a1a14', '#3a2218', '#1f1410'][(R() * 3) | 0]; c.beginPath(); for (let k = 0; k < 7; k++) { const an = k / 7 * 6.283 + R() * .4, rr = r * (.7 + R() * .4); k ? c.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr) : c.moveTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); } c.closePath(); c.fill(); }
-        for (const oy of [-W, 0]) void oy;
+      } else if (code === 'Q') {   // (2026-12-04 ユーザー：もっと赤・オレンジの液状で脈動する溶岩) molten rock: swirls of red, orange and yellow, a few thin crusts
+        const im = c.createImageData(W, W), d = im.data, A = rgb('#c81e08'), B2 = rgb('#ff6a10'), Y = rgb('#ffd23a');
+        for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const P2 = 6.2832, u2 = x / W, v2 = y / W, w = .5 + .22 * Math.sin(P2 * (2 * u2 + .35 * Math.sin(P2 * (3 * v2 + .2 * Math.sin(P2 * 2 * u2))))) + .2 * Math.sin(P2 * (3 * v2 + .3 * Math.sin(P2 * (2 * u2 + v2)))) + .1 * Math.sin(P2 * (5 * u2 + 4 * v2)), k = (y * W + x) * 4;   // (periodic in u and v: no seams where the picture repeats)
+          const t1 = Math.min(1, Math.max(0, (w - .3) * 2.2)), t2 = Math.min(1, Math.max(0, (w - .62) * 4));
+          for (let q = 0; q < 3; q++) d[k + q] = A[q] + (B2[q] - A[q]) * t1 + (Y[q] - B2[q]) * t2; d[k + 3] = 255; }
+        c.putImageData(im, 0, 0);
+        const R = R0(41); c.globalAlpha = .55; for (let i = 0; i < 9; i++) { const x = R() * W, y = R() * W, r = W / 40 + R() * W / 26; c.fillStyle = '#3a140a'; c.beginPath(); for (let k = 0; k < 6; k++) { const an = k / 6 * 6.283 + R() * .5, rr = r * (.6 + R() * .5); k ? c.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr) : c.moveTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); } c.closePath(); c.fill(); } c.globalAlpha = 1;
       } else if (th === 'volcano' && 'FTYRXJ'.includes(code)) {   // ash (fine, grey-brown) on the fairway; basalt with columnar joints elsewhere
         noisePx(c, W, W, code === 'F' || code === 'T' ? 22 : 30, 23); const R = R0(code.charCodeAt(0) + 5);
         if (code === 'F' || code === 'T') { for (let i = 0; i < W * 2; i++) { c.fillStyle = R() < .5 ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.12)'; c.fillRect(R() * W, R() * W, 2, 2); } }
@@ -175,6 +178,23 @@
   // (2026-12-04 ユーザー：もっとキラキラと、本当に水のように) the surface itself moves: rolling swells bend the normals (the sky and
   // the sun slide over them), a fresnel sheen at grazing angles, and sun glints that twinkle where a wave faces the light
   const WT = { value: 0 };
+  // molten lava: the surface heaves slowly (its normals roll), and the glow pulses — brighter in the hot seams, in waves across the pool
+  function lavaize(m) {
+    m.roughness = .35; m.emissiveIntensity = 1.25;
+    m.onBeforeCompile = sh => {
+      sh.uniforms.uWT = WT;
+      const uv = +(T().REVISION || 0) >= 151 ? 'vMapUv' : 'vUv';
+      sh.fragmentShader = 'uniform float uWT;\n' + sh.fragmentShader
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        vec2 lq = ${uv} * 5.0; float lt = uWT * .6;
+        vec2 lg = vec2(cos(lq.x * 1.7 + lt) + cos(lq.y * 2.3 - lt * 1.3) * .6, sin(lq.y * 1.9 + lt * .8) + sin(lq.x * 2.9 - lt) * .5) * .5;
+        normal = normalize(mix(normal, normalize(mat3(viewMatrix) * vec3(-lg.x, 2.2, lg.y)), .6));`)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        { float pulse = .78 + .22 * sin(uWT * 2.2 + (${uv}.x + ${uv}.y) * 9.0) + .12 * sin(uWT * 3.7 - ${uv}.y * 14.0);
+          totalEmissiveRadiance *= pulse; totalEmissiveRadiance += vec3(1.0, .35, .05) * .18 * pulse; }`);
+    };
+    m.customProgramCacheKey = () => 'gflava'; m.needsUpdate = true;
+  }
   function waterize(m, acid) {
     m.bumpMap = null; m.roughness = .05; m.metalness = .1; m.envMapIntensity = 1.4;
     m.onBeforeCompile = sh => {
@@ -223,7 +243,7 @@
     const grass = isGrass(th, code);
     const mt = STD('gt2-' + th + '-' + code, { map: topTex(th, code), bumpMap: grass ? turfBump(th, code) : undefined, bumpScale: grass ? (code === 'G' ? .6 : 1.4) : undefined, roughness: shiny ? .06 : code === 'I' ? .12 : metal ? .45 : code === 'G' ? .82 : code === 'A' ? .9 : .95, metalness: metal ? .55 : 0,
       emissive: code === 'L' ? lin('#3dbf10') : code === 'Q' ? lin('#ffffff') : undefined, emissiveIntensity: code === 'L' ? .45 : code === 'Q' ? 1.1 : undefined, emissiveMap: code === 'Q' ? topTex(th, code) : undefined, transparent: false });
-    if (code === 'Q' && !FLOW.includes(mt)) FLOW.push(mt);   // (the lava creeps)
+    if (code === 'Q' && !FLOW.includes(mt)) { FLOW.push(mt); lavaize(mt); }   // (the lava creeps, heaves and glows)
     if ((code === 'W' || code === 'L' || code === 'U') && !FLOW.includes(mt)) { FLOW.push(mt); waterize(mt, code === 'L'); }
     return mt;
   }

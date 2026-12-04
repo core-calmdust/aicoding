@@ -12,10 +12,11 @@ const E0 = (() => { const k = require.resolve('../engine.js'), c = require.cache
 const WTS = (() => { const b = zlib.gunzipSync(fs.readFileSync(path.join(__dirname, '../weights.bin.gz'))); return new Int16Array(b.buffer, b.byteOffset, b.length / 2); })(); E.setWeights(WTS);
 const D = require('./deep-lib.js')(E), T = E.typeOf;
 const args = process.argv.slice(2), files = args.filter(a => !a.startsWith('--')), NWANT = +((args.find(a => a.startsWith('--n=')) || '--n=10').slice(4)), WRITE = args.includes('--write');
+const GID = (args.find(a => a.startsWith('--grade=')) || '--grade=k1').slice(8);   // (2026-12-04 担当A4: --grade=d3 → d3「静かな好手」: the answer is neither a check nor a capture, and k1 joins the pool for ⑤)
 const LP = path.join(__dirname, '../lessons.json'), L = JSON.parse(fs.readFileSync(LP, 'utf8'));
 const brd = sfen => { const a = []; for (const row of sfen.split(' ')[0].replace(/\+(.)/g, (_, c) => c === c.toUpperCase() ? '#' + c : '%' + c).split('/')) { for (let i = 0; i < row.length; i++) { const ch = row[i]; if (/\d/.test(ch)) for (let n = 0; n < +ch; n++) a.push('.'); else if (ch === '#' || ch === '%') a.push(ch + row[++i]); else a.push(ch); } } return a; };
 const dist = (a, b) => { let d1 = 0, d2 = 0; for (let i = 0; i < 81; i++) { if (a[i] !== b[i]) d1++; const r = (i / 9) | 0, c = i % 9; if (a[i] !== b[r * 9 + 8 - c]) d2++; } return Math.min(d1, d2); };
-const pool = []; L.grades.forEach(g => { if (g.id === 'k1') return; g.problems.forEach(q => pool.push(brd(q.sfen))); (g.ramp || []).forEach(r => r.sfen && pool.push(brd(r.sfen))); });
+const pool = []; L.grades.forEach(g => { if (g.id === GID) return; g.problems.forEach(q => pool.push(brd(q.sfen))); (g.ramp || []).forEach(r => r.sfen && pool.push(brd(r.sfen))); });
 { const TS = JSON.parse(fs.readFileSync(path.join(__dirname, '../tsume.json'), 'utf8')); (TS.sets || []).forEach(s => (s.problems || []).forEach(q => q.sfen && pool.push(brd(q.sfen)))); }
 const seen = new Set(), cs = [];
 for (const f of files) for (const ln of fs.readFileSync(f, 'utf8').split('\n')) { if (!ln.trim()) continue; const c = JSON.parse(ln); if (seen.has(c.sfen)) continue; seen.add(c.sfen); cs.push(c); }
@@ -36,6 +37,7 @@ for (const c of cs) {
   const B0 = eng(E0, c.sfen, c.ans); if (!B0.ok) { console.error('plain', c.ans, B0.r5.slice(0, 2)); continue; }
   const B = brd(c.sfen); if (pool.some(b => dist(B, b) <= 6)) { console.error('near'); continue; }
   const p = pos(c.sfen), am = p.fromUsi(c.ans);
+  if (GID !== 'k1') { const cap = !E.isDrop(am) && p.board[E.mTo(am)]; p.doMove(am); const ck = p.inCheck(); p.undoMove(); if (cap || ck) { console.error('not quiet', c.ans); continue; } }
   if (D.val(p, am).v > 0.5) { console.error('the answer itself wins', c.ans); continue; }   // (「この手だけでは駒得にならない」)
   // the example: the opponent's toughest replies first (our material after the reply and our best move: deep-lib bestY, lowest first —
   // 「相手のいちばんの受け」), then the first after which a capture of ours (a piece worth 2.5 or more) wins +2.5 (the best such capture)
@@ -57,13 +59,13 @@ const pick = [];
 for (const c of ok) { if (pick.some(q => dist(q.B, c.B) <= 6)) continue; if (pick.filter(q => q.mover === c.mover).length >= 3) continue; pick.push(c); if (pick.length >= NWANT) break; }
 for (const c of pick) console.log(JSON.stringify({ sfen: c.sfen, ans: c.ans, mover: c.mover, d: +c.d.toFixed(3), gap: c.cand[0][1] - c.cand[1][1], ex: c.ex }));
 if (WRITE) {
-  const g = L.grades.find(x => x.id === 'k1');
+  const g = L.grades.find(x => x.id === GID);
   g.problems = pick.map(c => { const p = pos(c.sfen), rep = {};
     for (const m of p.legalMoves(true)) { const u = p.toUsi(m); if (u === c.ans) continue; const r = D.v3(p, m, 0.96); if (r.ok) throw new Error('v3 ' + u);
       p.doMove(m); const rm = p.fromUsi(r.r), rt = E.isDrop(rm) || !p.board[E.mTo(rm)] ? 0 : T(p.board[E.mTo(rm)]); p.undoMove(); rep[u] = [r.r, rt, +r.v.toFixed(2)]; }
     return { kind: 'best', sfen: c.sfen, src: 'deep', mode: 'cp', pv: [c.ans, c.ex[0], c.ex[1]], accept: [c.ans], ex: c.ex, cand: c.cand, floor: c.cand[c.cand.length - 1][1] - 1, rep }; });
   const raw = fs.readFileSync(LP, 'utf8'); fs.writeFileSync(LP, JSON.stringify(L, null, raw.match(/^\{\n( +)/) ? raw.match(/^\{\n( +)/)[1].length : 0) + (raw.endsWith('\n') ? '\n' : ''));
-  const RP = path.join(__dirname, '../lesson-replies.json'), R = JSON.parse(fs.readFileSync(RP, 'utf8')); for (const k of Object.keys(R)) if (k.startsWith('k1/')) delete R[k];   // (k1 says the opponent's reply from P.rep)
+  const RP = path.join(__dirname, '../lesson-replies.json'), R = JSON.parse(fs.readFileSync(RP, 'utf8')); for (const k of Object.keys(R)) if (k.startsWith(GID + '/')) delete R[k];   // (k1 says the opponent's reply from P.rep)
   { const rw = fs.readFileSync(RP, 'utf8'); fs.writeFileSync(RP, JSON.stringify(R, null, rw.match(/^\{\n( +)/) ? rw.match(/^\{\n( +)/)[1].length : 0) + (rw.endsWith('\n') ? '\n' : '')); }
   console.error('written', g.problems.length);
 }
