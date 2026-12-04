@@ -425,6 +425,12 @@ function fitCards() {
       if (tb.scrollHeight <= tb.clientHeight + 1 && tb.scrollWidth <= tb.clientWidth + 1) break;
       cw = Math.floor(cw * 0.95); set(cw);
     }
+  } else if (innerWidth > innerHeight * 1.3 && innerHeight < 560) {
+    // phone landscape: the table is one screen high; start large and shrink until nothing overflows it
+    let cw = Math.floor(Math.min((innerHeight - 90) / (1.656 * 2.7), 72));
+    const set = c => { R.setProperty('--cw', c + 'px'); R.setProperty('--kw', Math.floor(c * 0.62) + 'px'); R.setProperty('--hw', c + 'px'); };
+    set(cw);
+    for (let i = 0; i < 16 && cw > 24 && (tb.scrollHeight > tb.clientHeight + 1 || tb.scrollWidth > tb.clientWidth + 1); i++) { cw = Math.floor(cw * .94); set(cw); }
   } else {
     const cw = Math.max(36, Math.floor(Math.min((innerWidth - 36) / 8.4, 64)));
     R.setProperty('--cw', cw + 'px'); R.setProperty('--kw', Math.floor(cw * 0.62) + 'px'); R.setProperty('--hw', cw + 'px');
