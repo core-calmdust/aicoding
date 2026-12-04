@@ -205,7 +205,8 @@ function verify(opt) {
   //  好点」) / counter: the moving phase, the answer fills the opponent's mill point(s) (none left) and leaves you a mill point (2D「次は自分が
   //  ミルを狙えます」) ⑦ junction: a wrong point named in the words (角・辺のまん中・交差点) is the board's / counter: every wrong move leaves the
   //  opponent a mill point (the words say so)
-  const DONE_SC = new Set(['mill', 'block', 'remove', 'fork', 'junction', 'counter', 'double', 'openmill', 'mobility', 'blockade', 'fly', 'endgame']), SC6 = new Set(['junction', 'counter', 'double', 'openmill', 'mobility', 'blockade', 'fly', 'endgame']), d6 = {};
+  //  (2026-12-04 18:30 担当A2) defend（ただ一つの受け）: ①②③⑤⑥⑦ as above by (from → to), ④ see below
+  const DONE_SC = new Set(['mill', 'block', 'remove', 'fork', 'junction', 'counter', 'double', 'openmill', 'mobility', 'blockade', 'fly', 'endgame', 'defend']), SC6 = new Set(['junction', 'counter', 'double', 'openmill', 'mobility', 'blockade', 'fly', 'endgame', 'defend']), d6 = {};
   const keyOf = {}; { let k = 0; L.steps.forEach(st => { if (st.problems && st.problems.length) keyOf[st.id] = k++; }); }
   L.steps.forEach(st => { if (!DONE_SC.has(st.id)) return; const id = st.id;
     st.problems.forEach((P, j) => { const q = j + 1, pos = E.Pos.from(G, P.s), ms = pos.moves(), me = pos.side, o = 3 - me, key = m => E.mFrom(m) + '-' + E.mTo(m);
@@ -253,6 +254,13 @@ function verify(opt) {
       if (id === 'endgame') { const c = pos.clone(); c.play(P.best);
         if (pos.hand[me] || pos.hand[o] || pos.cnt[o] !== 3) add(id, q, `④ not the moving phase against 3 pieces (the opponent ${pos.cnt[o]})`);
         if (E.mRm(P.best) !== NO || after(P.best) || millPts(c, me).size < 2) add(id, q, `④ the answer: a mill ${E.mRm(P.best) !== NO}, the opponent's mill points after ${after(P.best)} (want 0), yours ${millPts(c, me).size} (want 2+)`); }
+      // (2026-12-04 18:30 担当A2) defend（ただ一つの受け）④ the moving phase, both sides 4+ pieces (no flying), you have no mill point and the
+      //  opponent 1+ (the 2D hint「銀の丸は、相手が次にミルを作れる点です」shows them), the answer makes no mill and is the only move that holds:
+      //  every other (from → to) scores 8 or less at both depths (2D ls.defend.why「ほかの手では大きく損をします」)
+      if (id === 'defend') {
+        if (pos.hand[me] || pos.hand[o] || pos.cnt[me] < 4 || pos.cnt[o] < 4) add(id, q, `④ not the moving phase with 4+ pieces each (${pos.cnt[me]}・${pos.cnt[o]})`);
+        if (my.size || !op.size || E.mRm(P.best) !== NO) add(id, q, `④ mill points before: yours ${my.size} (want 0), the opponent's ${op.size} (want 1+), the answer a mill ${E.mRm(P.best) !== NO}`);
+        for (const D of [9, 10]) { const Vv = rv(P.s, D); if (Vv) ms.filter(other).forEach(m => { const p = ptsOf(E, Vv, m); if (p > 8 && p < 16) add(id, q, `④ ${pos.name(m)} scores ${p} at depth ${D} (not a big loss)`); }); } }
       // (2026-12-04 14:10 担当A2) double（往復ミル）④ the moving phase, the answer steps a piece of a closed mill into another mill and the
       //  opponent cannot step into the point it left (it can go back: 2D「次はまた元に戻ってミル」) / openmill（ミルを開く）④ the moving phase,
       //  the answer steps a piece out of your mill (no mill now) and the opponent cannot step into the point it left
@@ -262,7 +270,7 @@ function verify(opt) {
           if (id === 'double' && E.mRm(P.best) === NO) add(id, q, '④ the answer closes no other mill');
           if (id === 'openmill' && E.mRm(P.best) !== NO) add(id, q, '④ the answer makes a mill (not an opening)');
           if (en) add(id, q, '④ the opponent can step into the point the answer left'); } }
-      if (id === 'remove' || id === 'fork' || id === 'counter' || id === 'double' || id === 'openmill' || id === 'fly' || id === 'endgame') { const c = pos.clone(); c.play(P.best); const myA = millPts(c, me).size;
+      if (id === 'remove' || id === 'fork' || id === 'counter' || id === 'double' || id === 'openmill' || id === 'fly' || id === 'endgame' || id === 'defend') { const c = pos.clone(); c.play(P.best); const myA = millPts(c, me).size;
         if (ms.length < 3) add(id, q, `③ only ${ms.length} legal moves`);
         if (id === 'remove') { if (E.mRm(P.best) === NO) add(id, q, '④ the answer makes no mill');
           else { const r = E.mRm(P.best); if (!G.mills.some(ml => ml.includes(r) && ml.filter(i => i !== r).filter(i => pos.b[i] === o).length === 1 && ml.filter(i => i !== r).some(i => !pos.b[i]))) add(id, q, '④ the answer takes no piece of the opponent\'s pair'); }
