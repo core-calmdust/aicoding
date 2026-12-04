@@ -224,10 +224,12 @@
     let sceneOn = ls.get(SCK) !== '0', scen = null, scenTh = '';
     function scenery() {
       const sc = T3._scene && T3._scene(); if (!sc || !MG.scenery) return;
-      const sk = h.th + ':' + Math.round(Math.hypot(h._b.x1 - h._b.x0, h._b.y1 - h._b.y0) / 20);   // (the land is flat under the board: rebuilt for a bigger hole)
+      const sk = h.id;   // (the land is flat under the board: rebuilt for a bigger hole)
       if (scen && (scenTh !== sk || !sceneOn)) { sc.remove(scen); scen.traverse(o => { if (o.geometry && o.geometry.userData && !o.geometry.__shared) try { o.geometry.dispose(); } catch (e) {} }); scen = null; }
       if (sceneOn && !scen) {
-        const B = h._b; scen = MG.scenery(h.th, U.K, (B.x1 - B.x0) * U.K, (B.y1 - B.y0) * U.K); scenTh = sk;
+        const B = h._b, ya = holeYaw(), yc = Math.cos(ya), ys = Math.sin(ya); let hw = 0, hd = 0;   // (the course's half width / length as the land is laid out: along the hole)
+        h._list.forEach(o => { for (const [dx, dy] of [[-E.S, 0], [E.S, 0], [0, -E.S], [0, E.S]]) { const [lx, lz] = U.xz(o.x + dx, o.y + dy); hw = Math.max(hw, Math.abs(lx * yc + lz * ys)); hd = Math.max(hd, Math.abs(-lx * ys + lz * yc)); } });
+        scen = MG.scenery(h.th, U.K, (B.x1 - B.x0) * U.K, (B.y1 - B.y0) * U.K, { hw, hd }); scenTh = sk;
         sc.add(scen); scenAt();
       }
       if (T3.solo) T3.solo(sceneOn, (MG.THEME[h.th] || MG.THEME.hills).sky[1]);
@@ -548,7 +550,7 @@
 
     /* ---------- the AI ---------- */
     let worker = null, wid = 0; const pend = {};
-    try { worker = new Worker(new URL('../golf/worker.js?v=5', document.baseURI).href); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.shot || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
+    try { worker = new Worker(new URL('../golf/worker.js?v=6', document.baseURI).href); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.shot || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
     // wet[p]: how many of p's balls went into the water from the spot it plays from now (the AI then plays it safe)
     const wet = [{ k: '', n: 0 }, { k: '', n: 0 }];
     const wetOf = (p, b) => { const w = wet[p], k = h.id + ':' + Math.round(b.x) + ',' + Math.round(b.y); return w.k === k ? w.n : 0; };
@@ -838,7 +840,7 @@
         const sc = T3._scene && T3._scene(); if (scen && sc) sc.remove(scen); scen = null; if (T3.solo) T3.solo(false); if (T3.turn) T3.turn(null);
         Object.values(MAT).forEach(x => x.dispose());
       },
-      _debug: { scen: () => scen && scen.userData.dbg, intro: () => { whole = true; phase = 'wait'; frame('all'); }, cam: () => [camCur, camTo, whole, frameMode, panOff], m: () => m, h: () => h, phase: () => phase, shoot: s => { if (!myTurn()) return false; shoot(s); return true; }, sim: (s) => { const b = m.balls[m.turn]; return E.simulate(h, b.x, b.y, s, {}); } },
+      _debug: { scenObj: () => scen, scen: () => { if (!scen) return null; let tri = 0, ins = 0, dc = 0; scen.traverse(o => { if (!o.isMesh || !o.geometry) return; const gq = o.geometry, n = (gq.index ? gq.index.count : gq.attributes.position.count) / 3, c = o.isInstancedMesh ? o.count : 1; tri += n * c; ins += c; dc++; }); return Object.assign({ tri: Math.round(tri), ins, dc }, scen.userData.dbg); }, intro: () => { whole = true; phase = 'wait'; frame('all'); }, cam: () => [camCur, camTo, whole, frameMode, panOff], m: () => m, h: () => h, phase: () => phase, shoot: s => { if (!myTurn()) return false; shoot(s); return true; }, sim: (s) => { const b = m.balls[m.turn]; return E.simulate(h, b.x, b.y, s, {}); } },
     };
     window.__golfTable = api;
     return api;
