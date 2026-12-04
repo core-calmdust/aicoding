@@ -3048,9 +3048,9 @@ function shogi(opt) {
 // side and the name in the question, the percentages from the stored counts, and each claim about the board checked on the board
 // (swing names, the bishop's line opened / shut, captures, recaptures, king moves, edge pawns, a piece left to be taken: the opponent
 // wins material at once by SEE and the engine puts the move 100+ below the answer); ⑨ the 2D and the 3D score a freq problem alike.
-const SHO_DONE = new Set(['nakabisha', 'mukai', 'migishiken', 'sanken', 'koshikake', 'gokigen', 'chousoku', 'yoko85', 'direct', 'genshi', 'hayakuri', 'ishida', 'aifuri', 'ittezon', 'sodebisha', 'gangi', 'kaku48', 'aignew', 'kakubou', 'yokofu', 'kakugawari']);
+const SHO_DONE = new Set(['nakabisha', 'mukai', 'migishiken', 'sanken', 'koshikake', 'gokigen', 'chousoku', 'yoko85', 'direct', 'genshi', 'hayakuri', 'ishida', 'aifuri', 'ittezon', 'sodebisha', 'gangi', 'kaku48', 'aignew', 'kakubou', 'yokofu', 'kakugawari', 'aigakari']);
 // the core sets of openings.json have no src entry: their pattern for ④ here (2026-12-04 第3期・担当B1)
-const SHO_CORE = { yokofu: { side: 'b', pat: 'bR34' }, kakugawari: { side: '', pat: 'xB hbB hwB' } };   // (side '': both sides play it — ④ is the pattern only)
+const SHO_CORE = { yokofu: { side: 'b', pat: 'bR34' }, kakugawari: { side: '', pat: 'xB hbB hwB' }, aigakari: { side: '', pat: '!bP27 !wP83' } };   // (aigakari: both rook pawns pushed, 2026-12-04 10:34)   // (side '': both sides play it — ④ is the pattern only)
 let shoW = null;
 function shogiOpen(opt) {
   const fs = require('fs'), vm = require('vm');
