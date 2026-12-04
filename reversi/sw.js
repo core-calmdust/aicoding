@@ -2,7 +2,7 @@
 // Also makes the page cross-origin isolated for the multi-threaded search (shared/mt-sw.js: Document-Isolation-Policy, or
 // COOP / COEP when the option "マルチスレッド" asks for it). (pro/ has its own worker, pro/coi-sw.js, with the more specific scope.)
 importScripts('../shared/mt-sw.js?v=5');
-const CACHE = 'reversi-v4-171';
+const CACHE = 'reversi-v4-172';
 const CORE = ['./', 'index.html', 'i18n.js', 'engine.js', 'engine-wasm.js', 'online.js', 'rbox.js', 'firebase-config.js', '../shared/onlinesec.js', 'manifest.webmanifest', 'icon-192.png', '../shared/pzbook.js', '../shared/rulesoffer.js', '../shared/headerbar.js', '../shared/lessonkeys.js', '../shared/tick.js', '../shared/fischer.js', '../shared/ruletour.js', '../shared/resign.js', '../shared/mtengine.js', '../shared/proset.js', '../shared/praline-badge.js', 'mt-worker.js'];
 const DATA = ['weights.bin.gz', 'weights.json', 'book.bin', 'lessons.json', 'puzzles.json'];
 // (2026-12-01) the large data files are no longer fetched at install: the page fetches them itself (weights.bin.gz 12.8 MB, once

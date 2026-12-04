@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <script>/* portal skin: show "loading" until the 3D board is ready */ if (/[?&]skin=atlas\b/.test(location.search)) { document.documentElement.classList.add('atlas-skin'); document.write('<style>html.atlas-skin{background:#fff6e2}html.atlas-skin body{opacity:0}html.atlas-skin.atlas-ready body{opacity:1;transition:opacity .2s}.atlas-load{visibility:hidden}</style><link rel="stylesheet" href="../atlas/skin/loading.css?v=2l14"><script src="../atlas/skin/loading.js?v=4l14"><\/script><script>AtlasLoading.show()<\/script>'); }</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="stylesheet" href="../shared/gobtn.css?v=1">
 <script src="../shared/latinfs.js?v=1l14"></script>
 <script src="../shared/focusgate.js?v=5"></script>
 <script src="../shared/phonesnd.js?v=2l14"></script>
@@ -281,7 +282,7 @@ a.snd.home{text-decoration:none}
 .graph .cur{stroke:var(--accent);stroke-width:1}
 .graph .g1{fill:var(--gold2);fill-opacity:.45}.graph .g2{fill:var(--ruby2);fill-opacity:.38}
 .rules-offer{border-color:rgba(255,179,138,.5)!important;background:linear-gradient(90deg,rgba(232,148,106,.16),rgba(0,0,0,.15))!important}
-.rules-offer button{background:linear-gradient(180deg,#f6ab82,#c76c46)!important}
+
 /* shared rules tour / puzzle book (shared/*.js) in this page's copper accent */
 html .rt-steps button.cur{box-shadow:0 0 0 2px rgba(232,148,106,.6)}
 html :is(.rt-nav, .rt-finish) button.go, html .pb-cont, html .pbh-daily .go{background:linear-gradient(180deg,#f6ab82,#c76c46);box-shadow:none}
