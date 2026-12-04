@@ -6,7 +6,7 @@
    app.js calls Historia.sync(game, lang) when a board opens, and defers its stage framing to Historia.fit() while open. */
 (function () {
   'use strict';
-  const V = 32;                     // data version (bump when historia/*.json change)
+  const V = 33;                     // data version (bump when historia/*.json change)
   const BGM_SRC = 'historia/bgm.mp3', BGM_VOL = .28;
   const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];   // (a game without text in a language falls back to English)
   const UI = {
@@ -44,7 +44,7 @@
   };
   Object.keys(UIQ).forEach(l => { UI[l] = Object.assign(UI[l] || {}, UIQ[l]); });
   // the guide who narrates each game: the game's own Atlas Mon where it has one, else a plush avatar that suits it
-  const GUIDE = { hitofude: 'av/snail-0', shogi: 'm-shogi', chess: 'm-knight', reversi: 'm-disc', sudoku: 'm-tile', speedsudoku: 'av/tile-2', samegame: 'av/hippo-0', jailbreak: 'av/mole-0',
+  const GUIDE = { golf: 'av/mole-1', hitofude: 'av/snail-0', shogi: 'm-shogi', chess: 'm-knight', reversi: 'm-disc', sudoku: 'm-tile', speedsudoku: 'av/tile-2', samegame: 'av/hippo-0', jailbreak: 'av/mole-0',
     poker: 'av/joker-0', baccarat: 'av/joker-1', blackjack: 'av/joker-2', solitaire: 'av/ghost-0', checkers: 'm-crab', ugolki: 'av/daruma-0', agon: 'av/teddy-0', fanorona: 'av/monkey-0',
     alquerque: 'av/camel-0', xiangqi: 'av/ryuou-0', tafl: 'av/seal-0', go: 'av/goke-0', gomoku: 'm-stone', dots: 'm-dot', connect4: 'm-plop', mancala: 'm-gem',
     cube4: 'av/boss-cube4-1-0', backgammon: 'm-dice', morris: 'm-owl', hex: 'av/bee-0', ur: 'av/goat-0', konane: 'av/hermit-0', senet: 'av/camel-2', janggi: 'av/ryuou-0', ludo: 'av/monkey-1', carrom: 'av/otter-1', crokinole: 'av/beaver-1', hockey: 'av/seal-1', botao: 'av/disc-1', amazons: 'av/frog-0', peg: 'av/marble-2', shanghai: 'av/peacock-0', latrunculi: 'av/pawn-0', foxgeese: 'av/duck-0', guandan: 'av/redpanda-0', hanafuda: 'av/momiji-0', diamond: 'av/marble-0', breakthrough: 'av/pawn-1', domino: 'av/tile-1', patolli: 'm-dice', hitblow: 'av/owl-1', riichi: 'av/peacock-0', gbmj: 'av/chun-0' };
@@ -68,7 +68,7 @@
 
   /* ---------- entry button (in the board view, top-left of the 3D scene) ---------- */
   // the games that have a history (historia/s/<id>.json); a newer game without one shows no ヒストリア button
-  const IDS = new Set('hitofude cube4 agon alquerque baccarat backgammon blackjack checkers chess connect4 dots fanorona go gomoku hex jailbreak konane mancala morris poker reversi samegame shogi solitaire speedsudoku sudoku tafl ugolki ur xiangqi senet janggi ludo carrom crokinole hockey botao amazons peg shanghai latrunculi foxgeese patolli hitblow riichi gbmj guandan hanafuda diamond breakthrough domino'.split(' ')), has = id => IDS.has(id);
+  const IDS = new Set('golf hitofude cube4 agon alquerque baccarat backgammon blackjack checkers chess connect4 dots fanorona go gomoku hex jailbreak konane mancala morris poker reversi samegame shogi solitaire speedsudoku sudoku tafl ugolki ur xiangqi senet janggi ludo carrom crokinole hockey botao amazons peg shanghai latrunculi foxgeese patolli hitblow riichi gbmj guandan hanafuda diamond breakthrough domino'.split(' ')), has = id => IDS.has(id);
   function sync(g, l, c) {
     game = g; lang = LANGS.includes(l) ? l : 'en'; if (c) ctx = c;
     const b = $('bvHist'); if (!b) return;
@@ -1082,6 +1082,28 @@
         body += `<path class="gl" pathLength="1" style="--d:${dd + j * 260}ms;stroke:${col};stroke-width:8.5" d="M${X(A[0])} ${X(A[1])}L${X(B[0])} ${X(B[1])}"/>`; });
       s.n.forEach(p => out.push(`<circle class="cl" cx="${X(p[0])}" cy="${X(p[1])}" r="7.5" fill="#2fbf63"/>`));
       if (s.head != null) body += `<circle class="cl" style="--d:${dd + ink.length * 260}ms" cx="${X(s.n[s.head][0])}" cy="${X(s.n[s.head][1])}" r="17" fill="rgba(47,191,99,.14)" stroke="rgba(47,191,99,.55)" stroke-width="2.5"/>`;
+    } else if (T === 'golf') {   // table golf (2026-12-04): one hole of flat-top hex tiles, s.rows top (the green) → bottom (the tee), columns offset (odd ones half a tile down);
+      // tiles T tee | F fairway | R rough | G green | B bunker | W water | X trees; s.cup / s.ball = [col, row], s.arrows = [[c1, r1, c2, r2]] the planned shots
+      const rows = s.rows || [], nr = rows.length, nc = Math.max(0, ...rows.map(x => x.length)), a = 17, q3 = Math.sqrt(3), dep = 4;
+      W = PD * 2 + a * (1.5 * (nc - 1) + 2); H = PD * 2 + q3 * a * (nr + .5) + dep;
+      const C = (c, r) => [PD + a + 1.5 * a * c, PD + q3 * a / 2 + q3 * a * r + (c % 2 ? q3 * a / 2 : 0)];
+      const hp = (x, y, k = 1) => [0, 1, 2, 3, 4, 5].map(i => { const t = Math.PI / 3 * i; return (i ? 'L' : 'M') + (x + a * k * Math.cos(t)).toFixed(1) + ' ' + (y + a * k * Math.sin(t)).toFixed(1); }).join('') + 'z';
+      const TC = { T: ['#8fd96d', '#4d8a35'], F: ['#6cc24a', '#3f7a2c'], R: ['#4f9a3c', '#2f5f24'], G: ['#a6ea86', '#4d8a35'], B: ['#efd9a0', '#b39352'], W: ['#4aa8e0', '#2b6e9c'], X: ['#4f9a3c', '#2f5f24'] };
+      for (let r = 0; r < nr; r++) for (let c = 0; c < nc; c++) {
+        const k = rows[r][c]; if (!TC[k]) continue;
+        const [x, y] = C(c, r), [f, e] = TC[k], d = (nr - 1 - r) * 70 + c * 12;
+        let deco = '';
+        if (k === 'W') deco = [-1, 1].map(o => `<path d="M${(x - a * .42).toFixed(1)} ${(y + o * a * .22).toFixed(1)}q${(a * .21).toFixed(1)} ${(-a * .16).toFixed(1)} ${(a * .42).toFixed(1)} 0t${(a * .42).toFixed(1)} 0" fill="none" stroke="#d6f0ff" stroke-width="1.3" stroke-linecap="round" opacity=".8"/>`).join('');
+        else if (k === 'X') deco = [[-.3, .12, .34], [.28, -.1, .4], [.05, -.42, .28]].map(([u, v, rr]) => `<circle cx="${(x + u * a).toFixed(1)}" cy="${(y + v * a + 2).toFixed(1)}" r="${(rr * a).toFixed(1)}" fill="#1d4a1b" opacity=".35"/><circle cx="${(x + u * a).toFixed(1)}" cy="${(y + v * a).toFixed(1)}" r="${(rr * a).toFixed(1)}" fill="#2e7a2a"/>`).join('');
+        else if (k === 'T') deco = [-1, 1].map(o => `<circle cx="${(x + o * a * .32).toFixed(1)}" cy="${(y - a * .1).toFixed(1)}" r="2.2" fill="#ffffff" stroke="#3a6a2a" stroke-width=".8"/>`).join('');
+        else if (k === 'B') deco = `<path d="${hp(x, y, .62)}" fill="none" stroke="#d2b778" stroke-width="1" stroke-dasharray="2 2.5"/>`;
+        out.push(`<g class="cl" style="--d:${d}ms"><path d="${hp(x, y + dep)}" fill="${e}"/><path d="${hp(x, y)}" fill="${f}" stroke="${e}" stroke-width="1.1"/>${deco}</g>`);
+      }
+      if (s.cup) { const [x, y] = C(s.cup[0], s.cup[1]);
+        body += `<g class="pc" style="--d:${dd + 500}ms"><ellipse cx="${x}" cy="${y + 2}" rx="4.2" ry="2.8" fill="#16201a"/><path d="M${x} ${y + 2}V${y - a * 1.35}" stroke="#f4f1e8" stroke-width="1.8" stroke-linecap="round"/><path d="M${x + 1} ${y - a * 1.35}l${a * .9} ${a * .24}l${-a * .9} ${a * .24}z" fill="#e8304a"/></g>`; }
+      if (s.ball) { const [x, y] = C(s.ball[0], s.ball[1]); body += piece(x, y + 3, 'w', null, 4.6, null, dd + 700); }
+      (s.arrows || []).forEach(([c1, r1, c2, r2], i) => { const [x1, y1] = C(c1, r1), [x2, y2] = C(c2, r2);
+        body += `<path class="ar" pathLength="1" style="--d:${dd + 1000 + i * 350}ms" d="M${x1.toFixed(1)} ${(y1 - 6).toFixed(1)}Q${((x1 + x2) / 2 + 14).toFixed(1)} ${((y1 + y2) / 2).toFixed(1)} ${x2.toFixed(1)} ${(y2 + 8).toFixed(1)}" marker-end="url(#hsArr2)"/>`; });
     } else if (T === 'c4') {
       const n = s.w || 7, m = s.h || 6, S = 30; W = n * S + PD * 2; H = m * S + PD * 2;
       body += `<rect x="${PD - 6}" y="${PD - 6}" width="${n * S + 12}" height="${m * S + 12}" rx="10" fill="#2f6fd8"/>`;
