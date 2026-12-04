@@ -562,7 +562,7 @@
       else if (th === 'city') { out.copy(C('#7fb257')).lerp(C('#6fa24c'), fbm(N3, x / (3 * u), z / (3 * u), 2)); out.lerp(C('#cfc8b8'), sstep(60, 95, r)); out.lerp(C('#a9adb2'), sstep(120, 180, r)); }
       else if (th === 'factory') { out.copy(C('#9aa0a6')).lerp(C('#868c93'), fbm(N3, x / 9, z / 9, 2)); }
       else { out.copy(cA).lerp(cB, fbm(N3, x / 9, z / 9, 2)); }
-      out.lerp(haze, sstep(90, 300, r) * .75);
+      out.lerp(haze, sstep(90, 300, r) * (th === 'links' || th === 'moon' ? .5 : .75));
       return out;
     }
     // the polar mesh: rings closer near the board
@@ -720,12 +720,12 @@
     } else if (th === 'moon') {   // boulders, a base of domes and a mast
       const rk = []; flank(lo ? 100 : 220, 1 * u, 10 * u).concat(place(lo ? 100 : 220, rIn + 1.5 * u, 160)).concat(place(lo ? 100 : 200, rIn + 1.2 * u, 30 * u)).forEach(([x, z, r]) => { const kk = (.18 + Math.pow(R(), 3) * .9) * o; rk.push([x, height(x, z) + kk * .15, z, kk, kk * (.55 + R() * .25), kk * (.8 + R() * .4), R() * 6, hz(C('#8f8e8b'), r)]); });
       inst(G1('sRockO', () => new TT.IcosahedronGeometry(1, 0)), STD('gsRk', { color: 0xffffff, roughness: .95, flatShading: true }), rk, true);
-      const a = R() * 6.283, r = rIn + 24 * u, bx = Math.cos(a) * r, bz = Math.sin(a) * r, by = height(bx, bz), base = new TT.Group();
-      [[0, 0, 3], [5, 1, 2], [-4, 2, 2.2]].forEach(([ox, oz, rr]) => { const dm = new TT.Mesh(new TT.SphereGeometry(rr, 20, 10, 0, 6.283, 0, Math.PI / 2), STD('gsDm', { color: lin('#e8ecf0'), roughness: .3, metalness: .3 })); dm.position.set(ox, 0, oz); dm.castShadow = true; base.add(dm); });
+      const a = R() * 6.283, r = rIn + 14 * u, bx = Math.cos(a) * r, bz = Math.sin(a) * r, by = height(bx, bz), base = new TT.Group();
+      [[0, 0, 3], [5, 1, 2], [-4, 2, 2.2], [2, -5, 1.6], [-7, -3, 1.4]].forEach(([ox, oz, rr]) => { const dm = new TT.Mesh(new TT.SphereGeometry(rr, 20, 10, 0, 6.283, 0, Math.PI / 2), STD('gsDm', { color: lin('#e8ecf0'), roughness: .3, metalness: .3 })); dm.position.set(ox, 0, oz); dm.castShadow = true; base.add(dm); });
       const tube = new TT.Mesh(new TT.CylinderGeometry(.6, .6, 6, 10).rotateZ(Math.PI / 2), STD('gsTb', { color: lin('#c9ced4'), roughness: .4, metalness: .5 })); tube.position.set(1, .6, .5); base.add(tube);
       const mast = new TT.Mesh(new TT.CylinderGeometry(.12, .12, 8, 6), STD('gsMs', { color: lin('#d0d4d8'), roughness: .4, metalness: .6 })); mast.position.set(-6, 4, -2); base.add(mast);
       const dish = new TT.Mesh(new TT.SphereGeometry(1.4, 16, 8, 0, 6.283, 0, .9), STD('gsDs', { color: lin('#f2f4f6'), roughness: .3, side: TT.DoubleSide })); dish.position.set(-6, 8, -2); dish.rotation.x = -1; base.add(dish);
-      base.position.set(bx, by, bz); base.scale.setScalar(o); g.add(base);
+      base.position.set(bx, by, bz); base.scale.setScalar(o); base.userData.base = 1; g.add(base);
     }
     // ---------- (2026-12-04 ユーザー：全コース90点に) each course's own details near the board, where the eye rests ----------
     const ribbon = (pts, wd, colr, lift, rough) => { const P2 = [], N2 = [], I2 = []; for (let i = 0; i < pts.length; i++) { const [x, z] = pts[i], [x2, z2] = pts[Math.min(pts.length - 1, i + 1)], [x0, z0] = pts[Math.max(0, i - 1)], dx = x2 - x0, dz = z2 - z0, L = Math.hypot(dx, dz) || 1, nx = -dz / L * wd / 2, nz = dx / L * wd / 2;
@@ -837,6 +837,18 @@
       flank(lo ? 10 : 18, .8 * u, 3 * u).forEach(([x, z]) => { const y = height(x, z); if (R() < .5) { cr2.push([x, y, z, .45 * o, .35 * o, .45 * o, R() * 6, C(['#d9dde2', '#e8b04a', '#bfc4ca'][(R() * 3) | 0])]); } else { cr2.push([x, y, z, .05 * o, .9 * o, .05 * o, 0, C('#bfc4ca')]); bl.push([x, y + .95 * o, z, .1 * o, .1 * o, .1 * o, 0]); } });
       flank(lo ? 40 : 90, .4 * u, 3 * u).forEach(([x, z]) => { const kk = (.08 + Math.pow(R(), 2) * .3) * o; rk3.push([x, height(x, z) + kk * .1, z, kk, kk * .6, kk * .9, R() * 6, C(['#9a9996', '#8a8986', '#aaa9a6'][(R() * 3) | 0])]); });
       inst(G1('sBox0', () => null), STD('gsSolar2', {}), cr2, true); inst(G1('sGlow', () => new TT.SphereGeometry(1, 8, 6)), new TT.MeshBasicMaterial({ color: lin('#ff5a4a') }), bl, false); inst(G1('sRockO', () => null), STD('gsRk', {}), rk3, true); }
+    if (th === 'moon') {   // the base by night-side light: a ring of lit windows on each dome, beacons along a landing pad
+      const wnd = [], pad = [];
+      [[0, 0, 3], [5, 1, 2], [-4, 2, 2.2], [2, -5, 1.6], [-7, -3, 1.4]].forEach(([ox, oz, rr]) => { for (let k = 0; k < 10; k++) { const b = k / 10 * 6.283; wnd.push([ox + Math.cos(b) * rr * .93, rr * .35, oz + Math.sin(b) * rr * .93, .35, .22, .05, -b + Math.PI / 2]); } });
+      const base = g.children.find(c2 => c2.userData.base); if (base) { const im = new TT.InstancedMesh(new TT.BoxGeometry(1, 1, 1), new TT.MeshBasicMaterial({ color: lin('#ffd98a') }), wnd.length); wnd.forEach((L, i) => { q.setFromAxisAngle(up, L[6]); m4.compose(ps.set(L[0], L[1], L[2]), q, sc.set(L[3], L[4], L[5])); im.setMatrixAt(i, m4); }); base.add(im); }
+    }
+    if (th === 'links') {   // whitewashed cottages with slate roofs over the dunes, the old clubhouse
+      const ck = [], cr3 = [];
+      place(lo ? 5 : 9, rIn + 14 * u, 70 * u, (x, z) => seaOf(x, z) < .03 && fairAt(x, z).k < .05).forEach(([x, z, r]) => { const y = height(x, z), ry = R() * 6, L2 = (1.6 + R() * 1.2) * o * 2;
+        ck.push([x, y, z, L2, .9 * o * 2, 1 * o * 2, ry, hz(C(['#f4f1ea', '#ece6d8'][(R() * 2) | 0]), r)]); cr3.push([x, y + .9 * o * 2, z, L2 * 1.05, .7 * o * 2, 1.1 * o * 2 / 1.5, ry, hz(C('#4a5560'), r)]); });
+      inst(G1('sBox0', () => new TT.BoxGeometry(1, 1, 1).translate(0, .5, 0)), STD('gsCot', { color: 0xffffff, roughness: .9 }), ck, true);
+      inst(G1('sRoof', () => new TT.CylinderGeometry(1, 1, 1, 3).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2).translate(0, .5, 0)), STD('gsSlate', { color: 0xffffff, roughness: .7, flatShading: true }), cr3, true);
+    }
     g.userData.dbg = { fair: fair.length, rIn, u };
     void K;
     return g;

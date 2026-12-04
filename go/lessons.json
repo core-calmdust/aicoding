@@ -3611,50 +3611,52 @@
     {
      "s": {
       "n": 9,
-      "stones": ".............................b............w.......bw......ww.....................",
+      "stones": "......................................b.....................w.......bbw......www.",
       "turn": 2
      },
      "ok": [
-      "E5"
+      "E3"
      ],
      "line": [
-      "E5",
-      "E4",
-      "D4",
-      "F5",
-      "F6"
+      "E3",
+      "E2",
+      "D2",
+      "F3",
+      "F4",
+      "E1",
+      "D1"
      ],
      "why": {
-      "ja": "白<bdi>E5</bdi>のゲタ。黒が<bdi>F5</bdi>や<bdi>E4</bdi>に出ても、アタリで押し戻して取れます。",
-      "en": "The net at <bdi>E5</bdi>. Whether Black pushes out at <bdi>F5</bdi> or <bdi>E4</bdi>, White pushes back with atari and captures.",
-      "zh": "<bdi>E5</bdi>枷。不论黑在<bdi>F5</bdi>还是<bdi>E4</bdi>冲出，白都打吃挡回并吃掉。",
-      "ko": "<bdi>E5</bdi>로 장문. 흑이 <bdi>F5</bdi>로 나오든 <bdi>E4</bdi>로 나오든 백이 단수로 되밀어 잡습니다.",
-      "es": "La red en <bdi>E5</bdi>. Tanto si Negro empuja por <bdi>F5</bdi> como por <bdi>E4</bdi>, Blanco lo devuelve con atari y captura.",
-      "fr": "Le filet en <bdi>E5</bdi>. Que Noir pousse en <bdi>F5</bdi> ou en <bdi>E4</bdi>, Blanc le repousse par un atari et capture.",
-      "pt": "A rede em <bdi>E5</bdi>. Quer o Preto empurre em <bdi>F5</bdi> ou em <bdi>E4</bdi>, o Branco o empurra de volta com atari e captura.",
-      "de": "Das Netz auf <bdi>E5</bdi>. Ob Schwarz auf <bdi>F5</bdi> oder <bdi>E4</bdi> herausdrängt, Weiß drückt mit Atari zurück und schlägt.",
-      "hi": "<bdi>E5</bdi> पर जाल। काला <bdi>F5</bdi> से धकेले या <bdi>E4</bdi> से, सफ़ेद अटारी देकर उसे वापस धकेलता है और पकड़ लेता है।",
-      "ar": "الشبكة عند <bdi>E5</bdi>. سواء اندفع الأسود عند <bdi>F5</bdi> أو <bdi>E4</bdi>، يردّه الأبيض بأتاري ويأسر.",
-      "ru": "Сетка на <bdi>E5</bdi>. Вылезут ли чёрные на <bdi>F5</bdi> или <bdi>E4</bdi>, белые отталкивают их атари и берут.",
-      "zh-TW": "枷在 <bdi>E5</bdi>。黑不管從 <bdi>F5</bdi> 還是 <bdi>E4</bdi> 衝出，白都用叫吃擋回並吃掉。",
-      "id": "Jaring di <bdi>E5</bdi>. Entah Hitam mendorong keluar di <bdi>F5</bdi> atau <bdi>E4</bdi>, Putih mendorong balik dengan atari dan menangkap.",
-      "tr": "<bdi>E5</bdi>'te ağ. Siyah <bdi>F5</bdi>'ten de <bdi>E4</bdi>'ten de itse Beyaz atariyle geri iter ve alır."
+      "ja": "白<bdi>E3</bdi>のゲタ。黒2子の出口<bdi>F3</bdi>と<bdi>E2</bdi>の両方にとなりあう点で、どちらへ出てもアタリで押し戻して取れます。",
+      "en": "White <bdi>E3</bdi> is the net. It touches both exits of the two black stones, <bdi>F3</bdi> and <bdi>E2</bdi>, so whichever way Black pushes out, White pushes back with atari and captures.",
+      "zh": "白<bdi>E3</bdi>是枷。它同时挨着黑两子的出口<bdi>F3</bdi>和<bdi>E2</bdi>，黑往哪边冲，白都用叫吃挡回去吃掉。",
+      "ko": "백 <bdi>E3</bdi>이 장문입니다. 흑 두 점의 출구 <bdi>F3</bdi>과 <bdi>E2</bdi> 모두에 맞닿아 있어서, 흑이 어느 쪽으로 나와도 백이 단수로 되밀어 잡습니다.",
+      "es": "Blanco <bdi>E3</bdi> es la red. Toca las dos salidas de las dos piedras negras, <bdi>F3</bdi> y <bdi>E2</bdi>, así que salga Negro por donde salga, Blanco lo devuelve con atari y captura.",
+      "fr": "Blanc <bdi>E3</bdi> est le filet. Il touche les deux sorties des deux pierres noires, <bdi>F3</bdi> et <bdi>E2</bdi> : où que Noir sorte, Blanc le repousse par atari et capture.",
+      "pt": "Branco <bdi>E3</bdi> é a rede. Ele toca as duas saídas das duas pedras pretas, <bdi>F3</bdi> e <bdi>E2</bdi>; para onde quer que Preto saia, Branco o empurra de volta com atari e captura.",
+      "de": "Weiß <bdi>E3</bdi> ist das Netz. Es berührt beide Ausgänge der zwei schwarzen Steine, <bdi>F3</bdi> und <bdi>E2</bdi> – wohin Schwarz auch ausbricht, Weiß drängt mit Atari zurück und fängt.",
+      "hi": "सफ़ेद <bdi>E3</bdi> जाल है। यह दोनों काले पत्थरों के दोनों निकास <bdi>F3</bdi> और <bdi>E2</bdi> को छूता है, इसलिए काला किसी भी ओर निकले, सफ़ेद अटारी से वापस धकेलकर पकड़ लेता है।",
+      "ar": "الأبيض <bdi>E3</bdi> هو الشبكة. إنه يجاور مخرجَي الحجرين الأسودين <bdi>F3</bdi> و<bdi>E2</bdi> معًا، فأينما خرج الأسود يردّه الأبيض بأتاري ويأسره.",
+      "ru": "Белые <bdi>E3</bdi> — сетка. Камень касается обоих выходов двух чёрных камней, <bdi>F3</bdi> и <bdi>E2</bdi>, поэтому куда бы чёрные ни вышли, белые отталкивают их атари и захватывают.",
+      "zh-TW": "白<bdi>E3</bdi>是枷吃。它同時挨著黑兩子的出口<bdi>F3</bdi>和<bdi>E2</bdi>，黑往哪邊衝，白都用叫吃擋回去吃掉。",
+      "id": "Putih <bdi>E3</bdi> adalah jaring. Batu ini menyentuh kedua jalan keluar dua batu hitam, <bdi>F3</bdi> dan <bdi>E2</bdi>, jadi ke mana pun Hitam keluar, Putih mendorongnya kembali dengan atari dan menangkapnya.",
+      "tr": "Beyaz <bdi>E3</bdi> ağdır. İki siyah taşın iki çıkışına, <bdi>F3</bdi> ve <bdi>E2</bdi>'ye birden değer; Siyah hangi yöne çıkarsa çıksın Beyaz atariyle geri iter ve yakalar."
      },
      "ng": {
-      "ja": "アタリから追うと、<bdi>C6</bdi>の黒石の方へ逃げられます（シチョウ不成立）。ゲタで包みましょう。",
-      "en": "Chasing with atari lets Black run toward <bdi>C6</bdi> — the ladder fails. Use a net.",
-      "zh": "打吃追赶的话，黑会往<bdi>C6</bdi>逃——征子不成立。要用枷。",
-      "ko": "단수로 쫓으면 흑이 <bdi>C6</bdi> 쪽으로 도망쳐 축이 실패합니다. 장문을 쓰세요.",
-      "es": "Perseguir con atari deja a Negro huir hacia <bdi>C6</bdi>: la escalera falla. Usa una red.",
-      "fr": "Chasser par atari laisse Noir fuir vers <bdi>C6</bdi> : le shicho échoue. Utilisez un filet.",
-      "pt": "Perseguir com atari deixa o Preto fugir para <bdi>C6</bdi>: a escada falha. Use uma rede.",
-      "de": "Mit Atari zu jagen lässt Schwarz Richtung <bdi>C6</bdi> laufen – die Leiter scheitert. Nimm ein Netz.",
-      "hi": "अटारी से पीछा करने पर काला <bdi>C6</bdi> की ओर भाग जाता है — सीढ़ी नाकाम। जाल का इस्तेमाल करें।",
-      "ar": "المطاردة بالأتاري تسمح للأسود بالهروب نحو <bdi>C6</bdi>، فيفشل السلّم. استخدم شبكة.",
-      "ru": "Погоня атари позволяет чёрным бежать к <bdi>C6</bdi> — лестница не работает. Используйте сетку.",
-      "zh-TW": "用叫吃追，黑會往 <bdi>C6</bdi> 逃——征子不成立。改用枷吃。",
-      "id": "Mengejar dengan atari membiarkan Hitam lari ke <bdi>C6</bdi> — tangga gagal. Gunakan jaring.",
-      "tr": "Atariyle kovalamak Siyah'ın <bdi>C6</bdi>'ya kaçmasına izin verir — merdiven tutmaz. Ağ kullan."
+      "ja": "<bdi>F3</bdi>からアタリすると<bdi>E2</bdi>へ、<bdi>E2</bdi>からだと<bdi>F3</bdi>へ伸びられて、黒に逃げられます。",
+      "en": "Atari from <bdi>F3</bdi> lets Black extend to <bdi>E2</bdi>, and atari from <bdi>E2</bdi> lets it extend to <bdi>F3</bdi> — either way Black gets away.",
+      "zh": "从<bdi>F3</bdi>叫吃，黑就长到<bdi>E2</bdi>；从<bdi>E2</bdi>叫吃，黑就长到<bdi>F3</bdi>——不论哪边，黑都能逃掉。",
+      "ko": "<bdi>F3</bdi>에서 단수치면 흑은 <bdi>E2</bdi>로, <bdi>E2</bdi>에서 단수치면 <bdi>F3</bdi>로 뻗어서 도망칩니다.",
+      "es": "El atari desde <bdi>F3</bdi> deja que Negro se extienda a <bdi>E2</bdi>, y el atari desde <bdi>E2</bdi>, que se extienda a <bdi>F3</bdi>: de cualquier modo Negro escapa.",
+      "fr": "L’atari en <bdi>F3</bdi> laisse Noir prolonger en <bdi>E2</bdi>, et l’atari en <bdi>E2</bdi> le laisse prolonger en <bdi>F3</bdi> : dans les deux cas Noir s’échappe.",
+      "pt": "O atari de <bdi>F3</bdi> deixa Preto estender para <bdi>E2</bdi>, e o atari de <bdi>E2</bdi> deixa estender para <bdi>F3</bdi> — de qualquer forma Preto escapa.",
+      "de": "Atari von <bdi>F3</bdi> lässt Schwarz nach <bdi>E2</bdi> verlängern, Atari von <bdi>E2</bdi> nach <bdi>F3</bdi> – so oder so entkommt Schwarz.",
+      "hi": "<bdi>F3</bdi> से अटारी देने पर काला <bdi>E2</bdi> की ओर, और <bdi>E2</bdi> से देने पर <bdi>F3</bdi> की ओर बढ़ जाता है — दोनों तरह काला बच निकलता है।",
+      "ar": "الأتاري من <bdi>F3</bdi> يتيح للأسود أن يمتد إلى <bdi>E2</bdi>، والأتاري من <bdi>E2</bdi> يتيح له الامتداد إلى <bdi>F3</bdi>، وفي الحالتين يهرب الأسود.",
+      "ru": "Атари с <bdi>F3</bdi> позволяет чёрным вытянуться на <bdi>E2</bdi>, а атари с <bdi>E2</bdi> — на <bdi>F3</bdi>: в любом случае чёрные уходят.",
+      "zh-TW": "從<bdi>F3</bdi>叫吃，黑就長到<bdi>E2</bdi>；從<bdi>E2</bdi>叫吃，黑就長到<bdi>F3</bdi>——不論哪邊，黑都能逃掉。",
+      "id": "Atari dari <bdi>F3</bdi> membuat Hitam memanjang ke <bdi>E2</bdi>, dan atari dari <bdi>E2</bdi> membuatnya memanjang ke <bdi>F3</bdi> — bagaimanapun Hitam lolos.",
+      "tr": "<bdi>F3</bdi>'ten atari Siyah'ın <bdi>E2</bdi>'ye uzamasına, <bdi>E2</bdi>'den atari ise <bdi>F3</bdi>'e uzamasına izin verir — her iki durumda Siyah kaçar."
      }
     },
     {
@@ -3709,7 +3711,7 @@
     {
      "s": {
       "n": 9,
-      "stones": "...........ww......wb.......w............b.......................................",
+      "stones": "..ww......wbw......wb.............................b..............................",
       "turn": 2
      },
      "ok": [
@@ -3720,39 +3722,45 @@
       "D7",
       "E7",
       "C6",
-      "C5"
+      "C5",
+      "B6",
+      "A6",
+      "B5",
+      "B4",
+      "A5",
+      "A4"
      ],
      "why": {
-      "ja": "白<bdi>D6</bdi>がゲタ。黒が<bdi>D7</bdi>・<bdi>C6</bdi>どちらに出ても取れます。",
-      "en": "White <bdi>D6</bdi> is the net. Black is captured whether it pushes out at <bdi>D7</bdi> or <bdi>C6</bdi>.",
-      "zh": "白<bdi>D6</bdi>是枷。黑不论在<bdi>D7</bdi>还是<bdi>C6</bdi>冲出，都会被吃。",
-      "ko": "백 <bdi>D6</bdi>가 장문. 흑은 <bdi>D7</bdi>로 나오든 <bdi>C6</bdi>로 나오든 잡힙니다.",
-      "es": "Blanco <bdi>D6</bdi> es la red. Negro es capturado tanto si empuja por <bdi>D7</bdi> como por <bdi>C6</bdi>.",
-      "fr": "Blanc <bdi>D6</bdi> est le filet. Noir est capturé, qu’il pousse en <bdi>D7</bdi> ou en <bdi>C6</bdi>.",
-      "pt": "A branca <bdi>D6</bdi> é a rede. O Preto é capturado quer empurre em <bdi>D7</bdi>, quer em <bdi>C6</bdi>.",
-      "de": "Weiß <bdi>D6</bdi> ist das Netz. Schwarz wird geschlagen, ob er auf <bdi>D7</bdi> oder <bdi>C6</bdi> herausdrängt.",
-      "hi": "सफ़ेद <bdi>D6</bdi> जाल है। काला <bdi>D7</bdi> से धकेले या <bdi>C6</bdi> से, पकड़ा जाता है।",
-      "ar": "الأبيض <bdi>D6</bdi> هو الشبكة. يُؤسر الأسود سواء اندفع عند <bdi>D7</bdi> أو <bdi>C6</bdi>.",
-      "ru": "Белый <bdi>D6</bdi> — сетка. Чёрные взяты, вылезут ли они на <bdi>D7</bdi> или на <bdi>C6</bdi>.",
-      "zh-TW": "白 <bdi>D6</bdi> 是枷。黑不論從 <bdi>D7</bdi> 還是 <bdi>C6</bdi> 衝出都會被吃。",
-      "id": "Putih <bdi>D6</bdi> adalah jaringnya. Hitam tertangkap entah mendorong keluar di <bdi>D7</bdi> atau <bdi>C6</bdi>.",
-      "tr": "Beyaz <bdi>D6</bdi> ağdır. Siyah <bdi>D7</bdi>'den de <bdi>C6</bdi>'dan da itse alınır."
+      "ja": "白<bdi>D6</bdi>がゲタ。黒が<bdi>C6</bdi>へ出ても<bdi>D7</bdi>へ出ても、アタリが続いて逃げられません。",
+      "en": "White <bdi>D6</bdi> is the net. Whether Black pushes out at <bdi>C6</bdi> or <bdi>D7</bdi>, the ataris keep coming and it cannot escape.",
+      "zh": "白<bdi>D6</bdi>是枷。黑不论从<bdi>C6</bdi>还是<bdi>D7</bdi>冲出，叫吃接连而来，逃不掉。",
+      "ko": "백 <bdi>D6</bdi>이 장문입니다. 흑이 <bdi>C6</bdi>으로 나오든 <bdi>D7</bdi>로 나오든 단수가 이어져 도망칠 수 없습니다.",
+      "es": "Blanco <bdi>D6</bdi> es la red. Salga Negro por <bdi>C6</bdi> o por <bdi>D7</bdi>, los ataris siguen y no puede escapar.",
+      "fr": "Blanc <bdi>D6</bdi> est le filet. Que Noir sorte en <bdi>C6</bdi> ou en <bdi>D7</bdi>, les ataris s’enchaînent et il ne peut pas s’échapper.",
+      "pt": "Branco <bdi>D6</bdi> é a rede. Saia Preto por <bdi>C6</bdi> ou por <bdi>D7</bdi>, os ataris continuam e ele não escapa.",
+      "de": "Weiß <bdi>D6</bdi> ist das Netz. Ob Schwarz bei <bdi>C6</bdi> oder <bdi>D7</bdi> ausbricht – die Ataris gehen weiter, und es kann nicht entkommen.",
+      "hi": "सफ़ेद <bdi>D6</bdi> जाल है। काला <bdi>C6</bdi> पर निकले या <bdi>D7</bdi> पर, अटारी लगातार आती रहती है और वह बच नहीं सकता।",
+      "ar": "الأبيض <bdi>D6</bdi> هو الشبكة. سواء خرج الأسود إلى <bdi>C6</bdi> أو <bdi>D7</bdi>، تتوالى الأتاري ولا يستطيع الهرب.",
+      "ru": "Белые <bdi>D6</bdi> — сетка. Выйдут ли чёрные на <bdi>C6</bdi> или на <bdi>D7</bdi>, атари продолжаются, и уйти им не удастся.",
+      "zh-TW": "白<bdi>D6</bdi>是枷吃。黑不論從<bdi>C6</bdi>還是<bdi>D7</bdi>衝出，叫吃接連而來，逃不掉。",
+      "id": "Putih <bdi>D6</bdi> adalah jaring. Entah Hitam keluar di <bdi>C6</bdi> atau <bdi>D7</bdi>, atari terus datang dan ia tidak bisa lolos.",
+      "tr": "Beyaz <bdi>D6</bdi> ağdır. Siyah <bdi>C6</bdi>'dan da çıksa <bdi>D7</bdi>'den de çıksa atariler sürer ve kaçamaz."
      },
      "ng": {
-      "ja": "<bdi>D7</bdi>や<bdi>C6</bdi>からのアタリでは、黒に反対側へ伸びられてしまいます。",
-      "en": "Atari from <bdi>D7</bdi> or <bdi>C6</bdi> lets Black extend the other way.",
-      "zh": "从<bdi>D7</bdi>或<bdi>C6</bdi>打吃，黑会往另一边长出。",
-      "ko": "<bdi>D7</bdi>이나 <bdi>C6</bdi>에서 단수치면 흑이 반대쪽으로 뻗습니다.",
-      "es": "El atari desde <bdi>D7</bdi> o <bdi>C6</bdi> deja que Negro se extienda por el otro lado.",
-      "fr": "L’atari depuis <bdi>D7</bdi> ou <bdi>C6</bdi> laisse Noir se prolonger de l’autre côté.",
-      "pt": "O atari a partir de <bdi>D7</bdi> ou <bdi>C6</bdi> deixa o Preto estender para o outro lado.",
-      "de": "Atari von <bdi>D7</bdi> oder <bdi>C6</bdi> lässt Schwarz zur anderen Seite verlängern.",
-      "hi": "<bdi>D7</bdi> या <bdi>C6</bdi> से अटारी देने पर काला दूसरी तरफ़ बढ़ जाता है।",
-      "ar": "الأتاري من <bdi>D7</bdi> أو <bdi>C6</bdi> يسمح للأسود بالمدّ من الجهة الأخرى.",
-      "ru": "Атари с <bdi>D7</bdi> или <bdi>C6</bdi> позволяет чёрным продлить в другую сторону.",
-      "zh-TW": "從 <bdi>D7</bdi> 或 <bdi>C6</bdi> 叫吃，黑會往另一邊長出。",
-      "id": "Atari dari <bdi>D7</bdi> atau <bdi>C6</bdi> membiarkan Hitam memperpanjang ke arah lain.",
-      "tr": "<bdi>D7</bdi> ya da <bdi>C6</bdi>'dan atari Siyah'ın öbür yöne uzatmasına izin verir."
+      "ja": "<bdi>C6</bdi>や<bdi>D7</bdi>からのアタリでは、黒に反対側へ伸びられて逃げられます。",
+      "en": "Atari from <bdi>C6</bdi> or <bdi>D7</bdi> lets Black extend the other way and escape.",
+      "zh": "从<bdi>C6</bdi>或<bdi>D7</bdi>叫吃，黑会往另一边长出逃掉。",
+      "ko": "<bdi>C6</bdi>이나 <bdi>D7</bdi>에서 단수치면 흑이 반대쪽으로 뻗어 도망칩니다.",
+      "es": "El atari desde <bdi>C6</bdi> o <bdi>D7</bdi> deja que Negro se extienda hacia el otro lado y escape.",
+      "fr": "L’atari en <bdi>C6</bdi> ou <bdi>D7</bdi> laisse Noir prolonger de l’autre côté et s’échapper.",
+      "pt": "O atari de <bdi>C6</bdi> ou <bdi>D7</bdi> deixa Preto estender para o outro lado e escapar.",
+      "de": "Atari von <bdi>C6</bdi> oder <bdi>D7</bdi> lässt Schwarz zur anderen Seite verlängern und entkommen.",
+      "hi": "<bdi>C6</bdi> या <bdi>D7</bdi> से अटारी देने पर काला दूसरी ओर बढ़कर बच निकलता है।",
+      "ar": "الأتاري من <bdi>C6</bdi> أو <bdi>D7</bdi> يتيح للأسود أن يمتد في الاتجاه الآخر ويهرب.",
+      "ru": "Атари с <bdi>C6</bdi> или <bdi>D7</bdi> позволяет чёрным вытянуться в другую сторону и уйти.",
+      "zh-TW": "從<bdi>C6</bdi>或<bdi>D7</bdi>叫吃，黑會往另一邊長出逃掉。",
+      "id": "Atari dari <bdi>C6</bdi> atau <bdi>D7</bdi> membuat Hitam memanjang ke arah lain dan lolos.",
+      "tr": "<bdi>C6</bdi> ya da <bdi>D7</bdi>'den atari, Siyah'ın öbür yöne uzayıp kaçmasına izin verir."
      }
     },
     {

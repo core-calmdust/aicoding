@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<script src="../shared/latinfs.js?v=1l14"></script>
+<script src="../shared/focusgate.js?v=5"></script>
+<script src="../shared/phonesnd.js?v=2l14"></script>
+<meta name="theme-color" content="#16241f">
+<title>キノコスイーパー</title>
+<meta name="description" content="森の地面にかくれた「ばくだんキノコ」を、数字の手がかりだけで見つけ出す推理パズル。全ての盤面が当て推量なしで解けることを機械で確かめた600ステージ、今日の3問とランキング、タイムアタック、手筋を学べるレッスン。">
+<meta property="og:title" content="キノコスイーパー">
+<meta property="og:description" content="数字の手がかりだけで、かくれたキノコを見つけ出す推理パズル。運に頼らず全部推理で解ける600ステージと今日の問題。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://core-calmdust.github.io/aicoding/mines/">
+<meta property="og:image" content="https://core-calmdust.github.io/aicoding/images/mines.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2321372d'/%3E%3Cpath d='M14 38c0-13 8-21 18-21s18 8 18 21z' fill='%23d36f8e'/%3E%3Ccircle cx='25' cy='28' r='3.5' fill='%23f6e6cf'/%3E%3Ccircle cx='38' cy='25' r='3' fill='%23f6e6cf'/%3E%3Cpath d='M26 38h12l-1 12H27z' fill='%23efe2cc'/%3E%3C/svg%3E">
+
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="../shared/fonts/gf-jost-wght-500-600-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-zen-maru-gothic-wght-500-700-900.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-devanagari-wght-500-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-arabic-wght-500-700.css?v=1" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=1">
+<link rel="stylesheet" href="mines.css?v=1">
+</head>
+<body data-theme="night" data-screen="home">
+<div class="bgscene" aria-hidden="true"></div>
+<div class="forest" aria-hidden="true"><i></i><i></i><i></i></div>
+<div id="app">
+  <section class="screen" id="home">
+    <header class="top">
+      <div class="brand">
+        <a class="series" href="../atlas/" data-i18n="series">世界のボドゲ大百科</a>
+        <button class="logo" id="logo" type="button"><svg class="lgmark" viewBox="0 0 64 48" aria-hidden="true"><path class="cap" d="M8 30C8 14 19 6 32 6s24 8 24 24c-7 3-41 3-48 0z"/><circle class="sp" cx="22" cy="18" r="4"/><circle class="sp" cx="38" cy="14" r="3.2"/><circle class="sp" cx="45" cy="24" r="3"/><path class="st" d="M25 33h14l-1.5 11h-11z"/></svg><span data-i18n="title">キノコスイーパー</span></button>
+      </div>
+      <span class="sp"></span>
+      <div class="icons">
+        <button class="ib" id="btnAch" type="button" data-i18n-title="a.title"><i class="hdot"></i></button>
+        <button class="ib" id="btnHelp" type="button" data-i18n-title="h.rules"></button>
+        <button class="ib" id="btnSet" type="button" data-i18n-title="s.title"></button>
+        <a href="../" class="ib" id="homeLink" data-i18n-title="home"></a>
+      </div>
+    </header>
+    <main class="hwrap">
+      <section class="prof card" id="prof"></section>
+      <nav class="tabs" id="tabs" role="tablist"><i class="tabpill"></i>
+        <button type="button" role="tab" data-t="daily"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg><span data-i18n="tab.home">ホーム</span></button>
+        <button type="button" role="tab" data-t="stages"><svg viewBox="0 0 24 24"><path d="M4 18 10 6l4 8 3-5 3 9"/></svg><span data-i18n="h.levels">ステージ</span></button>
+        <button type="button" role="tab" data-t="ta"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4.5l3 2M9.5 3h5M18.5 6.5l1.5-1.5"/></svg><span data-i18n="ta.tab">タイムアタック</span></button>
+        <button type="button" role="tab" data-t="les"><svg viewBox="0 0 24 24"><path d="M4 6.5C6.5 5 9.5 5 12 6.8 14.5 5 17.5 5 20 6.5V19c-2.5-1.5-5.5-1.5-8 .3-2.5-1.8-5.5-1.8-8-.3z"/><path d="M12 6.8v12.5"/></svg><span data-i18n="les.tab">レッスン</span></button>
+        <button type="button" role="tab" data-t="rec" class="pc"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg><span data-i18n="r.title">記録</span></button>
+        <button type="button" role="tab" data-t="me" class="mob"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg><span data-i18n="tab.me">マイページ</span><i class="tdot"></i></button>
+      </nav>
+      <div class="tabp" data-p="daily" hidden>
+        <section class="hero card" id="hero">
+          <div class="hdemo"><canvas id="heroDemo"></canvas><span class="hdemo-tag" id="heroTag"></span></div>
+          <div class="htext"><small id="heroCap"></small><h2 id="heroTitle"></h2><p class="hsub" id="heroSub"></p>
+            <div class="hbtns"><button class="btn go big" id="heroGo" type="button"></button></div></div>
+          <div class="hside" id="heroSide"></div>
+        </section>
+        <div id="dailyP"></div>
+      </div>
+      <div class="tabp" data-p="stages">
+        <section class="card stpanel" id="lvGrid"></section>
+      </div>
+      <div class="tabp" data-p="ta" hidden><section id="taSec"></section></div>
+      <div class="tabp" data-p="les" hidden><section id="lesSec"></section></div>
+      <div class="tabp" data-p="rec" hidden><div id="recP"></div></div>
+      <div class="tabp" data-p="me" hidden><div id="meP"></div></div>
+    </main>
+    <div class="htoast" id="homeToast"></div>
+  </section>
+
+  <section class="screen" id="level" hidden>
+    <header class="lbar"><button class="ib flat" id="lvBack" type="button" data-i18n-title="back"></button><div class="lvt" id="lvTitle"></div><div class="lvi" id="lvInfo"></div></header>
+    <main class="lwrap"><div class="stmap" id="stMap"><svg class="stpath" id="stPath" aria-hidden="true"></svg><div class="stgrid" id="stGrid"></div></div></main>
+  </section>
+
+  <section class="screen" id="play" hidden>
+    <div class="pbar">
+      <button class="pb" id="pBack" type="button" data-i18n-title="back"></button>
+      <div class="pinfo"><div><small id="pLvL">CHAPTER</small><b id="pLv">1</b></div><i></i><div><small id="pStL">STAGE</small><b id="pSt">1</b></div><i></i><div class="pml" data-i18n-title="g.left"><small class="pmic"></small><b id="mLeft">0</b></div></div>
+      <div class="pright"><span class="ptw"><span class="ptime" id="pTime">0:00</span><small class="ppar2" id="pPar"></small></span><button class="pb" id="pPause" type="button" data-i18n-title="g.pause"></button></div>
+    </div>
+    <div class="pboard" id="pBoardWrap"><div class="ppal" id="pPal" aria-live="polite"></div><canvas id="board"></canvas><div class="ptoast" id="pToast" role="status"></div><div class="pfail" id="pFail" hidden></div></div>
+    <div class="pctl">
+      <button class="cb" id="cReset" type="button" data-i18n-title="g.reset"></button><i></i>
+      <button class="cb cflag" id="cFlag" type="button" data-i18n-title="g.flagMode" aria-pressed="false"><span class="fmk"></span></button><i></i>
+      <button class="cb" id="cHint" type="button" data-i18n-title="g.hint"><sup id="hintN">5</sup></button>
+    </div>
+    <div class="pauseov" id="pauseOv" hidden><div><b data-i18n="g.paused">一時停止中</b><button class="btn go big" id="pauseGo" type="button" data-i18n="g.resume">つづける</button></div></div>
+  </section>
+</div>
+<div class="clearov" id="clearOv" hidden></div>
+<div class="mw" id="mw" hidden><div class="modal" id="modal"><div id="mBody"></div></div></div>
+<div class="mw rw" id="rulesWrap" hidden><div class="modal rmodal"><div id="rulesBody"></div></div></div>
+
+<script src="engine.js?v=1"></script>
+<script src="i18n.js?v=1"></script>
+<script src="sound.js?v=1"></script>
+<script src="board.js?v=1"></script>
+<script src="../sudoku/firebase-config.js?v=ac2"></script>
+<script src="../shared/onlinesec.js?v=2l14as1sh1"></script>
+<script src="online.js?v=1"></script>
+<script src="../shared/chars/roster.js?v=3"></script>
+<script src="../shared/chars/i18n.js?v=5"></script>
+<script src="../shared/chars/chars.js?v=8"></script>
+<script src="../shared/chars/talk.js?v=1"></script>
+<script src="skins.js?v=1"></script>
+<script src="../shared/gacha-econ.js?v=2"></script>
+<script src="meta.js?v=1"></script>
+<script src="../shared/wheelback.js?v=1"></script>
+<script src="app.js?v=1"></script>
+<script src="../shared/tapword.js?v=1"></script>
+<script src="rules.js?v=1"></script>
+<script src="../shared/rulelink.js?v=1l14" data-btn="#btnHelp"></script>
+<script src="../shared/homeback.js?v=1"></script>
+<script src="../shared/atlas.js?v=20261204nb1hfmn"></script>
+<script src="../shared/atlas-firebase-config.js?v=ac2l14"></script>
+<script src="../shared/atlas-account.js?v=20261204mn1"></script>
+</body>
+</html>
