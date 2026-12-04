@@ -1,6 +1,6 @@
 // (2026-11-28 第2期 担当A) candidates for the chess tactics lessons「ただの駒を取る」capture・「狙われた駒を守る」escape — random sparse
 // boards that pass the strict checks of tools/lesson-verify-chbasic.js (one answer by the material search and the site's engine).
-// usage: node chess/tools/gen_tactic.js <capture|escape|fork|pin|mate2> <spec> [count] [seed]   spec: white pieces / black pieces, e.g. "Q,N,P,P/r,b,n,p,p"
+// usage: node chess/tools/gen_tactic.js <capture|escape|fork|pin|mate2|promote> <spec> [count] [seed]   spec: white pieces / black pieces, e.g. "Q,N,P,P/r,b,n,p,p"
 'use strict';
 const path = require('path');
 const V = require(path.join(__dirname, '../../tools/lesson-verify-chbasic.js'));
@@ -66,6 +66,16 @@ for (let it = 0; it < 3e6 && found.length < want; it++) {
     const G = FX(fen, ans); if (process.env.SAC === '1' && !G.taken) continue; if (process.env.SAC === '0' && G.taken) continue;
     if (process.env.PC && 'xpnbrqk'[p.b[E.sqOf(ans.slice(0, 2))] & 7] !== process.env.PC) continue;
     d = legal.length;
+  } else if (sid === 'promote') {   // (2026-12-04 担当A4) a one-square push of the own pawn nearest to promoting, that pawn's only move, after which
+    // it runs home pushed straight whatever the other side does (V.pawnRuns); after every move of another piece it does not
+    const own = []; for (let i = 0; i < 64; i++) if (b[i] === 'P') own.push(i); if (!own.length) continue;
+    const near = own.reduce((x, y) => (y >> 3) > (x >> 3) ? y : x), nm = 'abcdefgh'[near & 7] + ((near >> 3) + 1);
+    if (own.some(i => i !== near && (i >> 3) >= (near >> 3) - 1)) continue;   // (every other pawn 2 ranks behind or more: 「成るまでまだ遠い」)
+    const mv = legal.filter(u => u.slice(0, 2) === nm); if (mv.length !== 1 || mv[0].slice(0, 1) !== mv[0].slice(2, 3) || +mv[0][3] !== +mv[0][1] + 1) continue;
+    ans = mv[0]; if (!V.pawnRuns(Lb, fen, ans)) continue;
+    const sq = E.sqOf(nm); if (legal.some(u => !u.startsWith(nm) && Lb.after(fen, u).b[sq] && V.pawnRuns(Lb, fen, u, sq))) continue;
+    if (hgMe.length || legal.filter(u => own.some(i => u.slice(0, 2) === 'abcdefgh'[i & 7] + ((i >> 3) + 1))).length < 3) continue;   // (③ the 2D frames every own pawn: 3 pawn moves or more)
+    if (Lb.after(fen, ans).inCheck()) continue; d = legal.length;
   } else {
     if (hgOp.length || hgMe.length !== 1) continue; const s0 = hgMe[0]; if ((p.b[E.sqOf(s0)] & 7) === 1) continue;
     const own = legal.filter(u => u.slice(0, 2) === s0); if (own.length < 4) continue;
