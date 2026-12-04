@@ -1236,3 +1236,9 @@ canvas.nb-cv{image-rendering:auto}
 .hsk-try img{image-rendering:pixelated;object-fit:contain}
 .pav canvas,.pav img.npav{width:100%;height:100%;image-rendering:pixelated;display:block}
 @media (max-width:380px){body.nobi .tabs button{font-size:12px;letter-spacing:-.02em}}   /* 4 tabs (no 変わり種): room for 12 px */
+/* the room's rules: small marks inside the line over the board (they never take the board's height) */
+#play .ppal{max-width:calc(100% - 20px);pointer-events:auto;height:34px;box-sizing:border-box;flex-wrap:nowrap;white-space:nowrap}
+.ppal .prl{display:inline-flex;gap:4px;margin-inline-start:2px;padding-inline-start:8px;border-inline-start:1px solid color-mix(in srgb,var(--mute) 35%,transparent)}
+.ppal .prl .ric{display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:8px;background:rgba(255,255,255,.1);color:#f2e7c4;cursor:pointer}
+.ppal .prl .ric svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:440px){.ppal .prm{display:none}}

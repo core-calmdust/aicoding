@@ -11,7 +11,7 @@
 const fs = require('fs'), path = require('path');
 const E = require('../engine.js');
 const SETS = {
-  c1: { w: [3, 5], h: [4, 5], fill: [.7, .95], marks: [], blobs: [1, 3], blob: 2 },
+  c1: { w: [3, 6], h: [3, 6], fill: [.62, .95], marks: [], blobs: [0, 3], blob: 2 },
   c2: { w: [5, 6], h: [5, 7], fill: [.72, .93], marks: [], blobs: [2, 4], multi: 2 },
   c3: { w: [6, 7], h: [6, 8], fill: [.72, .92], marks: [], blobs: [3, 6], multi: 3 },
   c4: { w: [6, 7], h: [6, 7], fill: [.72, .93], marks: [], blobs: [2, 5], pipes: 1, multi: 2 },
@@ -114,6 +114,12 @@ function blocks(r, S) {
   const g = new Array(n).fill('.');
   const nb = ri(r, S.blobs[0], S.blobs[1]);
   for (let k = 0; k < nb; k++) { let c = Math.floor(r() * n); const sz = ri(r, 1, S.blob || 3); for (let t = 0; t < sz; t++) { g[c] = '#'; const d = Math.floor(r() * 4), x = c % w + E.DX[d], y = ((c / w) | 0) + E.DY[d]; if (x >= 0 && y >= 0 && x < w && y < h) c = y * w + x; } }
+  // (2026-12-04 ユーザー「似たようなステージが続く」) notches cut into the room's outline (walls joined to the frame, like the
+  // reference's bottom notch), so the rooms are not all plain rectangles
+  if (r() < (S.notch != null ? S.notch : .65)) { const nn = ri(r, 1, 3); for (let q = 0; q < nn; q++) { const side = ri(r, 0, 3), len = ri(r, 1, 2), dep = r() < .25 ? 2 : 1;
+    for (let t = 0; t < len; t++) for (let d = 0; d < dep; d++) { let x, y; const at = ri(r, 0, (side & 1 ? h : w) - 1);
+      if (side === 0) { x = Math.min(w - 1, at + t); y = d; } else if (side === 2) { x = Math.min(w - 1, at + t); y = h - 1 - d; } else if (side === 1) { x = w - 1 - d; y = Math.min(h - 1, at + t); } else { x = d; y = Math.min(h - 1, at + t); }
+      g[y * w + x] = '#'; } } }
   if (S.pipes) { for (let k = 0; k < S.pipes; k++) { const fl = g.map((x, i) => x === '.' ? i : -1).filter(i => i >= 0); const a = fl[Math.floor(r() * fl.length)], b = fl[Math.floor(r() * fl.length)]; if (a === b || Math.abs(a % w - b % w) + Math.abs(((a / w) | 0) - ((b / w) | 0)) < 3) return null; g[a] = g[b] = 'abc'[k]; } }
   const floor = g.filter(x => x !== '#').length; if (floor < n * S.fill[0] || floor > n * S.fill[1]) return null;
   const starts = g.map((x, i) => x === '.' ? i : -1).filter(i => i >= 0);

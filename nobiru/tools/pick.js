@@ -9,6 +9,8 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const E = require('../engine.js');
+const { sim } = require('./sim.js');
+const NEAR = 3, SIM_MAX = .6;   // (2026-12-04 ユーザー「似たようなステージが続く」) no two rooms this alike within 3 places
 const DIR = process.argv[2] || '/tmp/nobi-gen';
 const PER = 30;
 const CH = [   // the fun line of each chapter: about the 30th percentile of its candidates (tools/gen.js), so the duller third is never used
@@ -52,14 +54,28 @@ function choose(list, n, qmin) {
       const a0 = lo + (hi - lo) * b / n, a1 = lo + (hi - lo) * (b + 1) / n;
       let band = pool.filter(J => !used.has(J) && J.m.D >= a0 && (J.m.D < a1 || b === n - 1));
       if (!band.length) band = pool.filter(J => !used.has(J)).sort((x, y) => Math.abs(x.m.D - (a0 + a1) / 2) - Math.abs(y.m.D - (a0 + a1) / 2)).slice(0, 4);
-      band.sort((x, y) => y.q - x.q); used.add(band[0]); picked.push(band[0]);
+      // the most fun of the band, less what it shares with the rooms already chosen (a room like one chosen loses)
+      const score = J => J.q - 120 * Math.max(0, Math.max(0, ...picked.map(Q => sim(J, Q))) - .45);
+      band.sort((x, y) => score(y) - score(x)); used.add(band[0]); picked.push(band[0]);
     }
   }
   picked.forEach(J => seen.add(J._k));
   picked.sort((a, b) => a.m.D - b.m.D);
   // the saw-tooth: in each five, the 3rd and 4th swap (a rest before the peak)
   const out = []; for (let i = 0; i < picked.length; i += 5) { const g = picked.slice(i, i + 5); if (g.length === 5) out.push(g[0], g[1], g[3], g[2], g[4]); else out.push(...g); }
-  return out;
+  return spread(out);
+}
+// move alike rooms apart: while two rooms within NEAR places are SIM_MAX alike (or more), swap the later one with the nearest room
+// further on (by difficulty) that is not alike its new neighbours
+function spread(list, fixed = 0) {
+  const bad = (L, i) => { for (let j = Math.max(0, i - NEAR); j <= Math.min(L.length - 1, i + NEAR); j++) if (j !== i && sim(L[i], L[j]) >= SIM_MAX) return true; return false; };
+  for (let round = 0; round < 6; round++) { let moved = false;
+    for (let i = fixed; i < list.length; i++) { if (!bad(list, i)) continue;
+      const cand = []; for (let j = fixed; j < list.length; j++) if (j !== i && Math.abs(j - i) <= 8) cand.push(j);
+      cand.sort((a, b) => Math.abs(a - i) - Math.abs(b - i));
+      for (const j of cand) { [list[i], list[j]] = [list[j], list[i]]; if (!bad(list, i) && !bad(list, j)) { moved = true; break; } [list[i], list[j]] = [list[j], list[i]]; } }
+    if (!moved) break; }
+  return list;
 }
 const slim = J => { const o = { w: J.w, h: J.h, g: J.g, s: J.s, sol: J.sol, tm: parTime(J), d: +J.m.D.toFixed(2), q: J.q }; if (J.ns) o.ns = J.ns; return o; };
 const levels = [];
@@ -67,9 +83,9 @@ CH.forEach((C, i) => {
   let list = load(C.set);
   if (i === 0) { // chapter 1: the smallest rooms first, whatever their fun score (they teach)
     list.sort((a, b) => a.m.cells - b.m.cells);
-    const tiny = list.slice(0, 40).filter(J => !seen.has(canon(J))).slice(0, 5); tiny.forEach(J => { J._k = canon(J); seen.add(J._k); });
+    const tiny = []; for (const J of list.slice(0, 80)) { if (tiny.length >= 5) break; if (seen.has(canon(J)) || tiny.some(Q => sim(J, Q) >= .5)) continue; tiny.push(J); } tiny.forEach(J => { J._k = canon(J); seen.add(J._k); });
     const rest = choose(list.filter(J => !tiny.includes(J)), PER - tiny.length, C.q);
-    const st = tiny.concat(rest).map(slim);
+    const st = spread(tiny.concat(rest), 3).map(slim);
     levels.push({ g: C.g, r: '', s: st }); return;
   }
   const st = choose(list, PER, C.q).map(slim);

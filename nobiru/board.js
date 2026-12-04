@@ -12,7 +12,7 @@
 'use strict';
 const E = window.NobiEngine;
 const SKN = () => window.NobiSkins;
-const R = 16, MG = 8;   // pixels of a cell in the pixel canvas, and the margin round it (ears, tails)
+const R = 16, MG = 12;   // pixels of a cell in the pixel canvas, and the margin round it (the frame, ears, tails)
 const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
 // the rooms (soft colours; the reference pink is calmed down)
 const SCENES = {
@@ -35,134 +35,139 @@ const SNACK = [0xf08a8a, 0xf3b45a, 0xe86a8a, 0xa6d36a, 0xb48ae6, 0x7ac6e8, 0xf0c
 const rgbS = n => '#' + (n >>> 0).toString(16).padStart(6, '0');
 const lerp = (a, b, f) => a + (b - a) * f;
 
-/* ---------------------------------------------------------------- the painter (shared by the board, the thumbnails and portraits) */
+const HEX = s => parseInt(String(s).slice(1), 16);
+const RIM = 6, HG = 3;   // the frame's width and the height the blocks stand up, in pixels
+const abgr = (rgb, a = 255) => ((a << 24) | ((rgb & 255) << 16) | (rgb & 0xff00) | ((rgb >> 16) & 255)) >>> 0;
+const mixI = (a, b, f) => { const r = ((a >> 16) & 255) * (1 - f) + ((b >> 16) & 255) * f, g = ((a >> 8) & 255) * (1 - f) + ((b >> 8) & 255) * f, bl = (a & 255) * (1 - f) + (b & 255) * f; return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(bl); };
+// 3×5 pixel digits (the snacks' numbers)
+const DIG = ['111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001', '111100111001111', '111100111101111', '111001001001001', '111101111101111', '111101111001111'];
+/* ---------------------------------------------------------------- the painter (shared by the board, the thumbnails and portraits)
+   (2026-12-04 ユーザー「ステージもドット絵にしてほしい」) everything is pixel art at 16 pixels a cell — the room, the floor, the blocks,
+   their shadows, the marks, the snacks and the character — drawn into small canvases and scaled up by one whole number (k device
+   pixels per pixel), so no seam, gap or blurred edge can appear at any size or devicePixelRatio. */
 function Painter(cv, o) {
   this.cv = cv; this.o = o || {}; this.ctx = cv.getContext('2d');
   this.low = document.createElement('canvas'); this.lx = this.low.getContext('2d');
   this.st = document.createElement('canvas'); this.sx = this.st.getContext('2d');
   this.shc = document.createElement('canvas'); this.shx = this.shc.getContext('2d');
+  this.ov = document.createElement('canvas'); this.ovx = this.ov.getContext('2d');
   this.scene = SCENES.sakura; this.skin = '';
 }
 Painter.prototype.layout = function (P, box) {
-  // box: { W, H (device px), top (device px reserved above), pad }
+  // box: { W, H (device px), top (device px reserved above), pad, max (most device px a cell) }
   this.P = P; const w = P.w, h = P.h;
-  const pad = box.pad, avW = box.W - pad * 2, avH = box.H - box.top - pad * 2;
-  let cs = Math.min(avW / (w + .9), avH / (h + 1.05), box.max || 1e9);
-  const sc = cs / R; const snap = sc >= 2.5 ? Math.floor(sc * 2) / 2 : sc; cs = Math.max(8, Math.floor(snap * R));
-  this.cs = cs; this.k = cs / R;
-  this.rim = Math.round(cs * .42); this.hgt = Math.round(cs * .2);
-  this.x0 = Math.round((box.W - w * cs) / 2); this.y0 = Math.round(box.top + pad + (avH - h * cs - this.hgt) / 2 + this.rim * .3);
   this.LW = w * R + MG * 2; this.LH = h * R + MG * 2;
-  this.low.width = this.LW; this.low.height = this.LH; this.shc.width = this.LW; this.shc.height = this.LH;
+  const avW = box.W - box.pad * 2, avH = box.H - box.top - box.pad * 2;
+  let k = Math.min(avW / this.LW, avH / this.LH, (box.max || 1e9) / R);
+  k = k >= 1 ? Math.floor(k) : Math.max(.25, k);   // whole device pixels per pixel (only tiny pictures go below one)
+  this.k = k; this.cs = k * R; this.rim = RIM * k; this.hgt = HG * k;
+  const ox = Math.round((box.W - this.LW * k) / 2), oy = Math.round(box.top + box.pad + (avH - this.LH * k) / 2);
+  this.x0 = ox + MG * k; this.y0 = oy + MG * k;   // the grid's top-left corner (device px)
+  for (const c of [this.low, this.shc, this.ov]) { c.width = this.LW; c.height = this.LH; }
   this.img = this.lx.createImageData(this.LW, this.LH); this.buf = new Uint32Array(this.img.data.buffer);
   this.sim = this.shx.createImageData(this.LW, this.LH); this.sbuf = new Uint32Array(this.sim.data.buffer);
+  this.oim = this.ovx.createImageData(this.LW, this.LH); this.obuf = new Uint32Array(this.oim.data.buffer);
   this.mask = new Int16Array(this.LW * this.LH);
 };
 Painter.prototype.cellRect = function (c) { const P = this.P, x = c % P.w, y = (c / P.w) | 0; return [this.x0 + x * this.cs, this.y0 + y * this.cs]; };
-// ---- the room (drawn once into this.st)
-Painter.prototype.paintStatic = function () {
-  const P = this.P, S = this.scene, cs = this.cs, rim = this.rim, hg = this.hgt, x0 = this.x0, y0 = this.y0, W = P.w * cs, H = P.h * cs;
-  this.st.width = this.cv.width; this.st.height = this.cv.height;
-  const c = this.sx; c.clearRect(0, 0, this.st.width, this.st.height);
-  const rr = (x, y, w, h, r) => { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); };
-  if (!this.o.noRoom) {
-    // the frame: a raised tray with its front face and a soft shadow on the page
-    c.save(); c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = cs * .5; c.shadowOffsetY = cs * .18;
-    c.fillStyle = S.side; rr(x0 - rim, y0 - rim, W + rim * 2, H + rim * 2 + hg, rim * .7); c.fill(); c.restore();
-    c.fillStyle = S.rim; rr(x0 - rim, y0 - rim, W + rim * 2, H + rim * 2, rim * .7); c.fill();
-    // a light lip on the frame's top edge
-    c.save(); c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = Math.max(1, cs * .03); rr(x0 - rim + c.lineWidth, y0 - rim + c.lineWidth, W + rim * 2 - c.lineWidth * 2, H + rim * 2 - c.lineWidth * 2, rim * .6); c.stroke(); c.restore();
-    // the floor
-    c.fillStyle = S.floor; c.fillRect(x0, y0, W, H);
-    for (let i = 0; i < P.n; i++) { if (P.wall[i]) continue; const [x, y] = this.cellRect(i); if (((i % P.w) + ((i / P.w) | 0)) & 1) { c.fillStyle = S.floor2; c.fillRect(x, y, cs, cs); } }
-    // floor seams (very soft)
-    c.strokeStyle = 'rgba(255,255,255,.05)'; c.lineWidth = Math.max(1, cs * .02); c.beginPath();
-    for (let i = 0; i < P.n; i++) { if (P.wall[i]) continue; const [x, y] = this.cellRect(i); c.moveTo(x + 1, y + cs * .5); c.lineTo(x + 1, y + 1); c.lineTo(x + cs * .5, y + 1); } c.stroke();
-    // the shadows of the frame (top and left inner sides) and the blocks, falling to the lower right onto the floor: drawn small and
-    // scaled up smooth (a soft edge in every browser; canvas shadows and filters are not reliable on phones)
-    { const q = Math.max(2, Math.round(cs / 7)), sw = Math.ceil(this.st.width / q) + 2, shh = Math.ceil(this.st.height / q) + 2;
-      const sc = document.createElement('canvas'); sc.width = sw; sc.height = shh; const g = sc.getContext('2d');
-      const ox = cs * .17, oy = cs * .22; g.fillStyle = '#000';
-      g.fillRect(0, 0, sw, (y0 + oy) / q); g.fillRect(0, 0, (x0 + ox) / q, shh);
-      for (let i = 0; i < P.n; i++) if (P.wall[i]) { const [x, y] = this.cellRect(i); g.fillRect((x + ox) / q, (y - hg + oy) / q, cs / q, (cs + hg) / q); }
-      const sc2 = document.createElement('canvas'); sc2.width = Math.ceil(sw / 2); sc2.height = Math.ceil(shh / 2); const g2 = sc2.getContext('2d'); g2.imageSmoothingEnabled = true; g2.drawImage(sc, 0, 0, sc2.width, sc2.height);
-      c.save(); c.beginPath(); c.rect(x0, y0, W, H); c.clip(); c.globalAlpha = .5; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-      const tint = document.createElement('canvas'); tint.width = sc2.width; tint.height = sc2.height; const tg = tint.getContext('2d'); tg.drawImage(sc2, 0, 0); tg.globalCompositeOperation = 'source-in'; tg.fillStyle = S.sh.replace(/[\d.]+\)$/, '1)'); tg.fillRect(0, 0, tint.width, tint.height);
-      c.drawImage(tint, 0, 0, tint.width * q * 2, tint.height * q * 2); c.restore(); }
-    // the blocks: the front face (where the floor is below), then the top, lifted by the height
-    for (let i = 0; i < P.n; i++) if (P.wall[i]) { const [x, y] = this.cellRect(i), y2 = (i / P.w | 0) + 1; const below = y2 < P.h ? P.wall[i + P.w] : 1; if (!below) { c.fillStyle = S.side; c.fillRect(x, y + cs - hg, cs, hg); } }
-    c.fillStyle = S.rim; for (let i = 0; i < P.n; i++) if (P.wall[i]) { const [x, y] = this.cellRect(i); c.fillRect(x, y - hg, cs, cs); }
-    // the floor's edge line (light, like a lit lip round the room's floor) and the blocks' lit edges
-    c.strokeStyle = S.edge; c.lineWidth = Math.max(1.2, cs * .045); c.lineCap = 'round'; c.globalAlpha = .9; c.beginPath();
-    const isWall = (x, y) => x < 0 || y < 0 || x >= P.w || y >= P.h || P.wall[y * P.w + x];
-    const inset = cs * .09;
-    for (let i = 0; i < P.n; i++) { if (P.wall[i]) continue; const x = i % P.w, y = (i / P.w) | 0, [X, Y] = this.cellRect(i);
-      if (isWall(x, y - 1)) { c.moveTo(X, Y - inset - (y > 0 ? hg : 0)); c.lineTo(X + cs, Y - inset - (y > 0 ? hg : 0)); }
-      if (isWall(x - 1, y)) { const yy = y > 0 && isWall(x - 1, y) && x > 0 ? hg : 0; c.moveTo(X - inset, Y - yy); c.lineTo(X - inset, Y + cs - (x > 0 && isWall(x - 1, y) ? hg : 0)); }
-      if (isWall(x + 1, y)) { c.moveTo(X + cs + inset, Y - (x < P.w - 1 ? hg : 0)); c.lineTo(X + cs + inset, Y + cs - (x < P.w - 1 ? hg : 0)); }
-      if (isWall(x, y + 1)) { const yy = y < P.h - 1 ? hg : 0; c.moveTo(X, Y + cs + inset - yy); c.lineTo(X + cs, Y + cs + inset - yy); } }
-    c.stroke(); c.globalAlpha = 1;
-  }
-  // the marks on the floor
-  for (let i = 0; i < P.n; i++) { if (P.wall[i]) continue; this.paintMark(c, i, P); }
-  this.paintRugs(c);
-};
-Painter.prototype.paintMark = function (c, i, P) {
-  const cs = this.cs, [x, y] = this.cellRect(i), cx = x + cs / 2, cy = y + cs / 2, S = this.scene;
-  c.save(); c.translate(cx, cy); c.lineCap = 'round'; c.lineJoin = 'round';
-  if (P.arr[i] >= 0) {
-    c.rotate(P.arr[i] * Math.PI / 2); c.strokeStyle = S.mark; c.globalAlpha = .78; c.lineWidth = cs * .09;
-    for (const o of [-.16, .1]) { c.beginPath(); c.moveTo(-cs * .2, (o + .12) * cs); c.lineTo(0, (o - .08) * cs); c.lineTo(cs * .2, (o + .12) * cs); c.stroke(); }
-  } else if (P.str[i] === 1) {
-    c.strokeStyle = S.mark; c.globalAlpha = .72; c.lineWidth = cs * .07;
-    c.beginPath(); c.moveTo(-cs * .3, 0); c.lineTo(cs * .3, 0); c.moveTo(0, -cs * .3); c.lineTo(0, cs * .3); c.stroke();
-    c.fillStyle = S.mark; c.globalAlpha = .9; c.beginPath(); c.arc(0, 0, cs * .08, 0, 7); c.fill();
-    c.globalAlpha = .55; c.lineWidth = cs * .05; c.beginPath(); c.rect(-cs * .36, -cs * .36, cs * .72, cs * .72); c.stroke();
-  } else if (P.str[i] === 2) {
-    c.strokeStyle = S.mark; c.globalAlpha = .78; c.lineWidth = cs * .075;
-    for (let q = 0; q < 4; q++) { c.save(); c.rotate(q * Math.PI / 2); c.beginPath(); c.arc(-cs * .5, -cs * .5, cs * .32, 0, Math.PI / 2); c.stroke(); c.restore(); }
-  } else if (P.warp[i] >= 0) {
-    const k = this.pipeIdx(i), col = PIPE[k];
-    c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(cs * .05, cs * .08, cs * .42, cs * .4, 0, 0, 7); c.fill();
-    c.fillStyle = col; c.beginPath(); c.ellipse(0, 0, cs * .42, cs * .4, 0, 0, 7); c.fill();
-    c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(-cs * .06, -cs * .08, cs * .3, cs * .26, 0, 0, 7); c.fill();
-    c.fillStyle = '#1d1726'; c.beginPath(); c.ellipse(0, cs * .03, cs * .28, cs * .25, 0, 0, 7); c.fill();
-    c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = cs * .03; c.beginPath(); c.ellipse(0, cs * .03, cs * .2, cs * .17, 0, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
-  } else if (i === P.start && !this.o.noRoom) {
-    c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.ellipse(0, cs * .05, cs * .4, cs * .36, 0, 0, 7); c.fill();
-  }
-  c.restore();
-};
 Painter.prototype.pipeIdx = function (i) { const g = this.P.g[i]; return Math.max(0, 'abc'.indexOf(g)); };
-Painter.prototype.paintRugs = function (c) {
-  const P = this.P, cs = this.cs; if (!P.rules.zone) return;
-  for (let z = 0; z < P.zsize.length; z++) {
-    const col = RUG[z % RUG.length];
-    c.save(); c.fillStyle = col; c.globalAlpha = .62;
-    for (let i = 0; i < P.n; i++) if (P.zone[i] === z) { const [x, y] = this.cellRect(i); c.fillRect(x, y, cs, cs); }
-    // the weave: soft diagonal threads
-    c.globalAlpha = .16; c.strokeStyle = '#fff'; c.lineWidth = Math.max(1, cs * .03);
-    for (let i = 0; i < P.n; i++) if (P.zone[i] === z) { const [x, y] = this.cellRect(i); c.beginPath(); for (let k = 1; k < 4; k++) { c.moveTo(x + cs * k / 4, y + 2); c.lineTo(x + cs * k / 4, y + cs - 2); } c.stroke(); }
-    // the stitched edge round the rug
-    c.globalAlpha = .95; c.strokeStyle = '#fff'; c.setLineDash([cs * .1, cs * .08]); c.lineWidth = Math.max(1.2, cs * .045); c.beginPath();
-    const ins = cs * .1, isZ = (x, y) => x >= 0 && y >= 0 && x < P.w && y < P.h && P.zone[y * P.w + x] === z;
-    for (let i = 0; i < P.n; i++) { if (P.zone[i] !== z) continue; const x = i % P.w, y = (i / P.w) | 0, [X, Y] = this.cellRect(i);
-      if (!isZ(x, y - 1)) { c.moveTo(X + (isZ(x - 1, y) ? 0 : ins), Y + ins); c.lineTo(X + cs - (isZ(x + 1, y) ? 0 : ins), Y + ins); }
-      if (!isZ(x, y + 1)) { c.moveTo(X + (isZ(x - 1, y) ? 0 : ins), Y + cs - ins); c.lineTo(X + cs - (isZ(x + 1, y) ? 0 : ins), Y + cs - ins); }
-      if (!isZ(x - 1, y)) { c.moveTo(X + ins, Y + (isZ(x, y - 1) ? 0 : ins)); c.lineTo(X + ins, Y + cs - (isZ(x, y + 1) ? 0 : ins)); }
-      if (!isZ(x + 1, y)) { c.moveTo(X + cs - ins, Y + (isZ(x, y - 1) ? 0 : ins)); c.lineTo(X + cs - ins, Y + cs - (isZ(x, y + 1) ? 0 : ins)); } }
-    c.stroke(); c.restore();
+// ---- the room, once per layout, as pixels: a raised frame and blocks (top face lifted by HG, a front face below it, a lit top-left
+// edge, a light lip round the floor like the reference), the floor (two soft tones by cell), the shadows the blocks throw to the
+// lower right (a hard core and a dithered edge), the marks, the rugs, the pipes, the start cushion
+Painter.prototype.paintStatic = function () {
+  const P = this.P, S = this.scene, LW = this.LW, LH = this.LH, gw = P.w * R, gh = P.h * R;
+  const rim = HEX(S.rim), side = HEX(S.side), fl1 = HEX(S.floor), fl2 = HEX(S.floor2), edge = HEX(S.edge), mark = HEX(S.mark);
+  const shCol = mixI(fl1, 0x10060c, .62), outl = mixI(side, 0x000000, .45);
+  const noRoom = !!this.o.noRoom;
+  const solid = new Uint8Array(LW * LH), inF = new Uint8Array(LW * LH);
+  const fx0 = MG - RIM, fy0 = MG - RIM, fx1 = MG + gw + RIM - 1, fy1 = MG + gh + RIM - 1, rr = 4;
+  for (let y = 0; y < LH; y++) for (let x = 0; x < LW; x++) {
+    if (x < fx0 || x > fx1 || y < fy0 || y > fy1) continue;
+    // the frame's rounded corners (a pixel circle of radius rr)
+    const cx = x < fx0 + rr ? fx0 + rr : x > fx1 - rr ? fx1 - rr : x, cy = y < fy0 + rr ? fy0 + rr : y > fy1 - rr ? fy1 - rr : y;
+    if ((x - cx) ** 2 + (y - cy) ** 2 > rr * rr + 1) continue;
+    const k = y * LW + x; inF[k] = 1;
+    const gx = Math.floor((x - MG) / R), gy = Math.floor((y - MG) / R);
+    const inGrid = x >= MG && y >= MG && x < MG + gw && y < MG + gh;
+    solid[k] = noRoom ? 0 : (!inGrid || P.wall[gy * P.w + gx]) ? 1 : 0;
   }
+  const S0 = (x, y) => x >= 0 && y >= 0 && x < LW && y < LH && solid[y * LW + x] === 1;
+  const T = (x, y) => S0(x, y + HG);                       // the top face, lifted
+  const Fr = (x, y) => S0(x, y) && !T(x, y);               // the front face under it
+  const isFloor = (x, y) => x >= 0 && y >= 0 && x < LW && y < LH && inF[y * LW + x] && !solid[y * LW + x] && !T(x, y);
+  // the marks on the floor (into a colour layer over the floor tones)
+  const mk = new Int32Array(LW * LH).fill(-1);
+  const put = (x, y, c) => { if (x >= 0 && y >= 0 && x < LW && y < LH) mk[y * LW + x] = c; };
+  for (let i = 0; i < P.n; i++) { if (P.wall[i]) continue; const X = MG + (i % P.w) * R, Y = MG + ((i / P.w) | 0) * R; this.markPix(i, X, Y, put, { mark, fl1, rim }); }
+  this.rugPix(put, fl1);
+  // compose
+  const img = this.sx.createImageData(LW, LH), b = new Uint32Array(img.data.buffer);
+  for (let y = 0; y < LH; y++) for (let x = 0; x < LW; x++) {
+    const k = y * LW + x;
+    if (noRoom) continue;   // a portrait: the character alone
+    if (T(x, y)) {
+      let c = rim;
+      const exUp = !T(x, y - 1), exLf = !T(x - 1, y), exDn = !T(x, y + 1), exRt = !T(x + 1, y);
+      // the lip: the edge of the top that meets the floor is a light line all round the room (as in the reference); the outer
+      // edges: lit top-left, shaded bottom-right
+      const low = (dx, dy) => isFloor(x + dx, y + dy) || Fr(x + dx, y + dy);
+      if (low(0, 1) || low(0, -1) || low(1, 0) || low(-1, 0) || low(1, 1) || low(-1, 1) || low(1, -1) || low(-1, -1)) c = mixI(edge, rim, .2);
+      else if (exUp || exLf) c = mixI(rim, 0xffffff, .3); else if (exDn || exRt) c = mixI(rim, side, .45);
+      b[k] = abgr(c); continue;
+    }
+    if (Fr(x, y)) { b[k] = abgr(!S0(x, y + 1) ? mixI(side, 0x000000, .2) : side); continue; }
+    if (inF[k] && !solid[k]) {
+      const gx = Math.floor((x - MG) / R), gy = Math.floor((y - MG) / R);
+      let c = mk[k] >= 0 ? mk[k] : ((gx + gy) & 1 ? fl2 : fl1);
+      if (!noRoom) { // the shadow of the frame and the blocks: their lifted shape, moved 3 right and 2 down
+        if (T(x - 2, y - 2) || T(x - 1, y - 1)) c = mixI(c, shCol, .5); else if (T(x - 3, y - 3)) c = mixI(c, shCol, .25); }
+      b[k] = abgr(c); continue;
+    }
+    // outside the room: a dark outline round it and a pixel shadow below
+    if (!noRoom && (T(x, y + 1) || T(x, y - 1) || T(x - 1, y) || T(x + 1, y) || Fr(x, y - 1) || Fr(x - 1, y) || Fr(x + 1, y))) { b[k] = abgr(outl); continue; }
+    if (!noRoom && (S0(x - 2, y - 3) || S0(x - 1, y - 2))) b[k] = abgr(0x000000, 70);
+  }
+  this.stLow = document.createElement('canvas'); this.stLow.width = LW; this.stLow.height = LH; this.stLow.getContext('2d').putImageData(img, 0, 0);
+  this.isFloor = isFloor; const fm = this.floorMask = new Uint8Array(LW * LH); for (let y = 0; y < LH; y++) for (let x = 0; x < LW; x++) if (isFloor(x, y)) fm[y * LW + x] = 1;
 };
-// ---- snacks (pixel fruit with their number)
-const snackPix = {}, snackCv = {};
+// a cell's floor mark, in its 16×16 pixels
+Painter.prototype.markPix = function (i, X, Y, put, C) {
+  const P = this.P;
+  const rot = (d, x, y) => d === 0 ? [x, y] : d === 1 ? [15 - y, x] : d === 2 ? [15 - x, 15 - y] : [y, 15 - x];
+  if (P.arr[i] >= 0) { const d = P.arr[i];
+    for (const ay of [3, 8]) for (let r = 0; r < 4; r++) for (const t of [0, 1]) { for (const x of [7 - r, 8 + r]) { const [px, py] = rot(d, x, ay + r + t); put(X + px, Y + py, C.mark); } } }
+  else if (P.str[i] === 1) { for (let t = 3; t <= 12; t++) { put(X + 7, Y + t, C.mark); put(X + 8, Y + t, C.mark); put(X + t, Y + 7, C.mark); put(X + t, Y + 8, C.mark); }
+    for (const [a, b2] of [[3, 3], [12, 3], [3, 12], [12, 12]]) put(X + a, Y + b2, mixI(C.mark, C.fl1, .4)); }
+  else if (P.str[i] === 2) { // the corner floor: four corner brackets inside the cell and a dot (turn here)
+    for (const [cx, cy, sx, sy] of [[3, 3, 1, 1], [12, 3, -1, 1], [3, 12, 1, -1], [12, 12, -1, -1]]) for (let t = 0; t < 4; t++) { put(X + cx + sx * t, Y + cy, C.mark); put(X + cx, Y + cy + sy * t, C.mark); }
+    for (const [x, y] of [[7, 7], [8, 7], [7, 8], [8, 8]]) put(X + x, Y + y, mixI(C.mark, C.fl1, .35)); }
+  else if (P.warp[i] >= 0) { const col = HEX(PIPE[this.pipeIdx(i)]), hole = 0x1d1726;
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot((x + .5 - 8) / 1, (y + .5 - 8.3) / .92);
+      if (d < 4.6) put(X + x, Y + y, d < 2.2 && x < 8 && y < 8 ? mixI(hole, 0xffffff, .12) : hole); else if (d < 7) put(X + x, Y + y, (x < 7 && y < 7) ? mixI(col, 0xffffff, .35) : (y > 9 ? mixI(col, 0x000000, .2) : col)); } }
+  else if (i === P.start && !this.o.noRoom) { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (((x + .5 - 8) / 6.5) ** 2 + ((y + .5 - 8.6) / 5.5) ** 2 < 1) put(X + x, Y + y, mixI(C.fl1, 0xffffff, .14)); }
+};
+// rugs: the cells in the rug's colour with a fine weave, and a dashed white stitch two pixels inside the rug's edge
+Painter.prototype.rugPix = function (put, fl1) {
+  const P = this.P; if (!P.rules.zone) return;
+  const isZ = (x, y, z) => x >= 0 && y >= 0 && x < P.w && y < P.h && P.zone[y * P.w + x] === z;
+  for (let i = 0; i < P.n; i++) { const z = P.zone[i]; if (z < 0) continue; const col = mixI(fl1, HEX(RUG[z % RUG.length]), .7), gx = i % P.w, gy = (i / P.w) | 0, X = MG + gx * R, Y = MG + gy * R;
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      let c = (x & 3) === 1 ? mixI(col, 0xffffff, .1) : col;
+      const st = (y === 2 && !isZ(gx, gy - 1, z)) || (y === 13 && !isZ(gx, gy + 1, z)) || (x === 2 && !isZ(gx - 1, gy, z)) || (x === 13 && !isZ(gx + 1, gy, z));
+      const inside = (y >= 2 || isZ(gx, gy - 1, z)) && (y <= 13 || isZ(gx, gy + 1, z)) && (x >= 2 || isZ(gx - 1, gy, z)) && (x <= 13 || isZ(gx + 1, gy, z));
+      if (st && inside && ((X + x + Y + y) % 4 < 2)) c = 0xfdf6f2;
+      put(X + x, Y + y, c); } }
+};
+const snackPix = {};
 function snackSprite(k) {
   if (snackPix[k]) return snackPix[k];
   const col = SNACK[(k - 1) % SNACK.length], o = [];
-  const sh = SKN() ? SKN().mix : (a) => a;
-  const dark = sh(col, 0x3a2030, .45), light = sh(col, 0xffffff, .45);
-  for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) { const d = (x - 5.5) ** 2 + (y - 6.5) ** 2; if (d < 20) { let c = col; if (d > 13.5) c = dark; else if ((x - 3.5) ** 2 + (y - 4.5) ** 2 < 2.2) c = light; o.push([x + 2, y + 3, c]); } }
-  o.push([7, 1, 0x6a4a30], [7, 2, 0x6a4a30], [8, 1, 0x7cc46a], [9, 1, 0x7cc46a], [9, 0, 0x7cc46a], [10, 1, 0x5aa04a]);
+  const dark = mixI(col, 0x3a2030, .45), light = mixI(col, 0xffffff, .45);
+  for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) { const d = (x - 5.5) ** 2 + (y - 6.5) ** 2; if (d < 20) { let c = col; if (d > 13.5) c = dark; else if ((x - 3.5) ** 2 + (y - 4.5) ** 2 < 2.2) c = light; o.push([x + 1, y + 3, c]); } }
+  o.push([6, 1, 0x6a4a30], [6, 2, 0x6a4a30], [7, 1, 0x7cc46a], [8, 1, 0x7cc46a], [8, 0, 0x7cc46a], [9, 1, 0x5aa04a]);
+  // the number on a small badge at the top right
+  for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) { if ((x === 0 || x === 6) && (y === 0 || y === 6)) continue; o.push([9 + x, y, (x === 0 || x === 6 || y === 0 || y === 6) ? 0x4a2c40 : 0xfffaf6]); }
+  const dg = DIG[k % 10]; for (let y = 0; y < 5; y++) for (let x = 0; x < 3; x++) if (dg[y * 3 + x] === '1') o.push([11 + x, 1 + y, 0x4a2c40]);
   return (snackPix[k] = o);
 }
 // ---- the body (into the pixel canvas): vp = the cells shown, vlen = how far along (a fraction = the head part-way into the last).
@@ -174,7 +179,8 @@ Painter.prototype.paintBody = function (vp, vlen, fx) {
   if (!this.U || this.U.length !== mask.length) { this.U = new Float32Array(mask.length); this.V = new Float32Array(mask.length); this.ovr = new Int32Array(mask.length); }
   const U = this.U, V = this.V, ovr = this.ovr;
   mask.fill(0); buf.fill(0); sbuf.fill(0); ovr.fill(-1);
-  const S = SKN(), skin = this.skin || (S ? S.starters[0] : ''), lk = S ? S.look(skin) : null;
+  this.paintSnacks(vp, vlen);
+  const S = SKN(), skin = this.skin || (S ? S.starters[0] : ''), lk = S ? S.look(skin) : null, fm = this.floorMask;
   const n = Math.min(vp.length, Math.ceil(vlen - 1e-6)); if (!n) { this.lx.putImageData(this.img, 0, 0); this.shx.putImageData(this.sim, 0, 0); return null; }
   const full = Math.floor(vlen + 1e-6), f = vlen - full;
   const cx = c => MG + (c % P.w) * R, cy = c => MG + ((c / P.w) | 0) * R;
@@ -250,13 +256,13 @@ Painter.prototype.paintBody = function (vp, vlen, fx) {
     let c2 = shadeCache.get(key);
     if (c2 == null) { c2 = col; if (up || lf) c2 = mix(col, 0xffffff, .38); else if (dn1 || rt) c2 = mix(col, O, .3); else if (dn2) c2 = mix(col, O, .14); shadeCache.set(key, c2); }
     if (wave) { const g = wave(seg); if (g > 0) c2 = mix(c2, 0xffffff, g); }
-    buf[k] = abgr(c2); sbuf[k] = 0xff000000;
+    buf[k] = abgr(c2); const k2 = k + 2 * LW + 2; if (!fm || fm[k2]) sbuf[k2] = 0xff000000;
   }
   // the head
   if (headPx && S) {
     const face = (fx && fx.face) || 'n', ld = headDir >= 0 ? headDir : 2, lx2 = DX[ld], ly2 = DY[ld];
     const pix = S.head(skin, face, lx2, ly2, tm), bob = fx && fx.bob ? fx.bob : 0;
-    for (const [px, py, rgb] of pix) { const X = headPx[0] + px, Y = headPx[1] + py + bob; if (X < 0 || Y < 0 || X >= LW || Y >= LH) continue; buf[Y * LW + X] = abgr(rgb); sbuf[Y * LW + X] = 0xff000000; }
+    for (const [px, py, rgb] of pix) { const X = headPx[0] + px, Y = headPx[1] + py + bob; if (X < 0 || Y < 0 || X >= LW || Y >= LH) continue; buf[Y * LW + X] = abgr(rgb); const k2 = (Y + 2) * LW + X + 2; if (!fm || fm[k2]) sbuf[k2] = 0xff000000; }
   }
   this.lx.putImageData(this.img, 0, 0);
   this.shx.putImageData(this.sim, 0, 0);
@@ -281,39 +287,32 @@ Painter.prototype.paintTail = function (T, lk, cx, cy, set, ovr) {
   }
 };
 // ---- composite: the room, the snacks, the body's shadow, the body, the pipes' front lips, then the effects
+// ---- composite: the room, the body's pixel shadow, the snacks and the body, the pipes' front lips — all scaled by k, sharp
 Painter.prototype.composite = function (vp, vlen, fx) {
-  const c = this.ctx, P = this.P, cs = this.cs, k = this.k;
+  const c = this.ctx, k = this.k, X = this.x0 - MG * k, Y = this.y0 - MG * k, W = this.LW * k, H = this.LH * k;
   c.clearRect(0, 0, this.cv.width, this.cv.height);
-  c.drawImage(this.st, 0, 0);
-  // snacks not eaten yet
-  if (P.rules.food) { const eaten = new Set(vp.slice(0, Math.floor(vlen + .4))); for (let i = 0; i < P.n; i++) if (P.food[i] && !eaten.has(i)) this.paintSnack(c, i, P.food[i], fx); }
+  const sharp = k >= 1; c.imageSmoothingEnabled = !sharp;
+  if (this.stLow) c.drawImage(this.stLow, X, Y, W, H);
   const hp = this.paintBody(vp, vlen, fx);
-  const X = this.x0 - MG * k, Y = this.y0 - MG * k, W = this.LW * k, H = this.LH * k;
-  c.save(); c.globalAlpha = .3; c.imageSmoothingEnabled = true; c.drawImage(this.shc, X + cs * .1, Y + cs * .14, W, H); c.restore();
-  c.save(); c.imageSmoothingEnabled = false; c.drawImage(this.low, X, Y, W, H); c.restore();
-  // the pipes' front lips over the body (the body goes in)
-  if (P.rules.warp) { const inBody = new Set(vp.slice(0, Math.ceil(vlen))); for (let i = 0; i < P.n; i++) if (P.warp[i] >= 0 && inBody.has(i)) this.paintLip(c, i); }
+  c.save(); c.globalAlpha = .28; c.imageSmoothingEnabled = !sharp; c.drawImage(this.shc, X, Y, W, H); c.restore();
+  c.imageSmoothingEnabled = !sharp; c.drawImage(this.low, X, Y, W, H);
+  if (this.P.rules.warp) { this.paintLips(vp, vlen); c.drawImage(this.ov, X, Y, W, H); }
+  c.imageSmoothingEnabled = true;
   return hp;
 };
-Painter.prototype.paintSnack = function (c, i, k, fx) {
-  const cs = this.cs, s = this.k, [x, y] = this.cellRect(i), pix = snackSprite(k);
-  const bob = fx && fx.next === k ? Math.round(Math.sin((fx.t || 0) * 5) * 1) : 0;
-  c.save(); c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(x + cs * .54, y + cs * .86, cs * .3, cs * .09, 0, 0, 7); c.fill();
-  let sc = snackCv[k]; if (!sc) { sc = snackCv[k] = document.createElement('canvas'); sc.width = sc.height = 16; const g = sc.getContext('2d'); for (const [px, py, rgb] of pix) { g.fillStyle = rgbS(rgb); g.fillRect(px, py, 1, 1); } }
-  c.imageSmoothingEnabled = false; c.drawImage(sc, Math.round(x), Math.round(y + bob * s), cs, cs);
-  // the number
-  const r = cs * .17, bx = x + cs * .8, by = y + cs * .2;
-  c.fillStyle = fx && fx.next === k ? '#fff' : 'rgba(255,255,255,.88)'; c.strokeStyle = 'rgba(40,24,40,.55)'; c.lineWidth = Math.max(1, cs * .025);
-  c.beginPath(); c.arc(bx, by, r, 0, 7); c.fill(); c.stroke();
-  c.fillStyle = '#4a2c40'; c.font = `800 ${Math.round(r * 1.45)}px Jost, system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(k), bx, by + r * .08);
-  c.restore();
+// the snacks not eaten yet, into the body's pixels (under the body)
+Painter.prototype.paintSnacks = function (vp, vlen) {
+  const P = this.P; if (!P.rules.food) return; const LW = this.LW, buf = this.buf, eaten = new Set(vp.slice(0, Math.floor(vlen + .4)));
+  for (let i = 0; i < P.n; i++) { if (!P.food[i] || eaten.has(i)) continue; const X = MG + (i % P.w) * R, Y = MG + ((i / P.w) | 0) * R;
+    for (const [x, y, rgb] of snackSprite(P.food[i])) buf[(Y + y) * LW + X + x] = abgr(rgb);
+    for (let x = 3; x <= 11; x++) { const k = (Y + 15) * LW + X + x; if (!buf[k]) buf[k] = abgr(0x000000, 50); } }
 };
-Painter.prototype.paintLip = function (c, i) {
-  const cs = this.cs, [x, y] = this.cellRect(i), col = PIPE[this.pipeIdx(i)];
-  c.save(); c.translate(x + cs / 2, y + cs / 2); c.lineWidth = cs * .12; c.strokeStyle = col;
-  c.beginPath(); c.ellipse(0, cs * .02, cs * .35, cs * .32, 0, Math.PI * .05, Math.PI * .95); c.stroke();
-  c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = cs * .04; c.beginPath(); c.ellipse(0, cs * .02, cs * .35, cs * .32, 0, Math.PI * .25, Math.PI * .75); c.stroke();
-  c.restore();
+// the front half of a pipe's ring, over the body that goes into it
+Painter.prototype.paintLips = function (vp, vlen) {
+  const P = this.P, LW = this.LW, ob = this.obuf; ob.fill(0); const inBody = new Set(vp.slice(0, Math.ceil(vlen)));
+  for (let i = 0; i < P.n; i++) { if (P.warp[i] < 0 || !inBody.has(i)) continue; const col = HEX(PIPE[this.pipeIdx(i)]), X = MG + (i % P.w) * R, Y = MG + ((i / P.w) | 0) * R;
+    for (let y = 8; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x + .5 - 8, (y + .5 - 8.3) / .92); if (d >= 4.6 && d < 7) ob[(Y + y) * LW + X + x] = abgr(y > 11 ? mixI(col, 0x000000, .2) : col); else if (d >= 7 && d < 8) ob[(Y + y) * LW + X + x] = abgr(mixI(col, 0x000000, .5)); } }
+  this.ovx.putImageData(this.oim, 0, 0);
 };
 
 /* ---------------------------------------------------------------- the board */
@@ -374,30 +373,33 @@ function create(cv, opts) {
     if (!P) return; t = t || now();
     const t0 = performance.now(), F = fxState(t); const hp = pt.composite(vp, vlen, F);
     const c = pt.ctx, cs = pt.cs;
-    // hint: the next cell glows, and an arrow from the head
+    // the effects are drawn on the same pixel grid (k device pixels a pixel): squares, square rings, no smooth curves
+    const k = pt.k, snap = v => Math.round(v / k) * k;
+    const box = (x, y, w, h, lw) => { c.fillRect(snap(x), snap(y), snap(w), lw); c.fillRect(snap(x), snap(y + h) - lw, snap(w), lw); c.fillRect(snap(x), snap(y), lw, snap(h)); c.fillRect(snap(x + w) - lw, snap(y), lw, snap(h)); };
+    // hint: the next cell glows (or the cell to come back to), a pulsing pixel frame
     if (hintFx && t < hintFx.until) {
-      const a = .5 + .5 * Math.sin(t / 160);
-      if (hintFx.keep != null && st.path.length > hintFx.keep) { const [x, y] = pt.cellRect(st.path[hintFx.keep - 1]); c.save(); c.strokeStyle = `rgba(255,214,120,${.55 + .4 * a})`; c.lineWidth = cs * .09; c.beginPath(); c.roundRect ? c.roundRect(x + cs * .06, y + cs * .06, cs * .88, cs * .88, cs * .2) : c.rect(x, y, cs, cs); c.stroke(); c.restore(); }
-      else { const [x, y] = pt.cellRect(hintFx.next); c.save(); c.fillStyle = `rgba(255,236,170,${.25 + .3 * a})`; c.strokeStyle = `rgba(255,236,170,${.7 + .3 * a})`; c.lineWidth = cs * .07; c.beginPath(); c.roundRect ? c.roundRect(x + cs * .1, y + cs * .1, cs * .8, cs * .8, cs * .2) : c.rect(x, y, cs, cs); c.fill(); c.stroke(); c.restore(); }
+      const a = .5 + .5 * Math.sin(t / 160), back = hintFx.keep != null && st.path.length > hintFx.keep, [x, y] = pt.cellRect(back ? st.path[hintFx.keep - 1] : hintFx.next);
+      c.save(); if (!back) { c.fillStyle = `rgba(255,236,170,${.18 + .22 * a})`; c.fillRect(x + 2 * k, y + 2 * k, cs - 4 * k, cs - 4 * k); }
+      c.fillStyle = back ? `rgba(255,214,120,${.6 + .4 * a})` : `rgba(255,240,190,${.7 + .3 * a})`; box(x + k, y + k, cs - 2 * k, cs - 2 * k, 2 * k); c.restore();
     }
-    // dead end: warm rings round the head, the empty cells shimmer
+    // dead end: warm square rings round the head, the empty cells shimmer
     if (deadFx && t < deadFx && hp && hp.head) {
       const q = 1 - (deadFx - t) / 1500, [hx, hy] = headXY(hp);
-      c.save(); for (let k = 0; k < 3; k++) { const p = (q * 3 - k * .35); if (p < 0 || p > 1) continue; c.strokeStyle = `rgba(255,170,120,${.6 * (1 - p)})`; c.lineWidth = cs * .06; c.beginPath(); c.arc(hx, hy, cs * (.5 + p * .9), 0, 7); c.stroke(); }
-      c.fillStyle = `rgba(255,230,200,${.14 * Math.sin(q * Math.PI)})`; for (let i = 0; i < P.n; i++) if (!P.wall[i] && !st.vis[i]) { const [x, y] = pt.cellRect(i); c.fillRect(x + cs * .12, y + cs * .12, cs * .76, cs * .76); }
+      c.save(); for (let j = 0; j < 3; j++) { const p = (q * 3 - j * .35); if (p < 0 || p > 1) continue; c.fillStyle = `rgba(255,170,120,${.6 * (1 - p)})`; const r = cs * (.55 + p * .8); box(hx - r, hy - r, r * 2, r * 2, k); }
+      c.fillStyle = `rgba(255,230,200,${.14 * Math.sin(q * Math.PI)})`; for (let i = 0; i < P.n; i++) if (!P.wall[i] && !st.vis[i]) { const [x, y] = pt.cellRect(i); c.fillRect(x + 2 * k, y + 2 * k, cs - 4 * k, cs - 4 * k); }
       c.restore();
     }
-    // particles (pixel squares) and rings
+    // particles (pixel squares and pixel hearts) and square rings
     if (fx.length) {
       c.save();
       fx = fx.filter(p => t < p.t0 + p.life);
       for (const p of fx) {
         const q = (t - p.t0) / p.life;
-        if (p.ring) { c.strokeStyle = p.col; c.globalAlpha = (1 - q) * .8; c.lineWidth = cs * .05 * (1 - q) + 1; c.beginPath(); c.arc(p.x, p.y, cs * (p.r0 + q * p.r1), 0, 7); c.stroke(); continue; }
-        const x = p.x + p.vx * q * cs, y = p.y + (p.vy * q + p.g * q * q) * cs, s = Math.max(1, Math.round(pt.k * (p.s || 2)));
+        if (p.ring) { c.fillStyle = p.col; c.globalAlpha = (1 - q) * .8; const r = cs * (p.r0 + q * p.r1); box(p.x - r, p.y - r, r * 2, r * 2, k); continue; }
+        const x = snap(p.x + p.vx * q * cs), y = snap(p.y + (p.vy * q + p.g * q * q) * cs), sz = Math.max(1, Math.round(p.s || 2)) * k;
         c.globalAlpha = q < .7 ? 1 : (1 - q) / .3; c.fillStyle = p.col;
-        if (p.heart) { const u = Math.max(1, Math.round(pt.k)); [[1, 0], [3, 0], [0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [1, 2], [2, 2], [3, 2], [2, 3]].forEach(([a, b]) => c.fillRect(Math.round(x + (a - 2) * u), Math.round(y + (b - 2) * u), u, u)); }
-        else c.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), s, s);
+        if (p.heart) { [[1, 0], [3, 0], [0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [1, 2], [2, 2], [3, 2], [2, 3]].forEach(([a, b2]) => c.fillRect(x + (a - 2) * k, y + (b2 - 2) * k, k, k)); }
+        else c.fillRect(x, y, sz, sz);
       }
       c.restore();
     }
@@ -532,7 +534,7 @@ function create(cv, opts) {
   const onVis = () => { if (!document.hidden) kick(); }; document.addEventListener('visibilitychange', onVis);
   const api = {
     theme: opts.theme || 'sakura', penActive: false,
-    get state() { return st; }, get puzzle() { return P; }, get cleared() { return done; }, get metrics() { return { cs: pt.cs / dpr, x0: pt.x0 / dpr, y0: pt.y0 / dpr }; },
+    get state() { return st; }, get puzzle() { return P; }, get cleared() { return done; }, get metrics() { return { cs: pt.cs / dpr, x0: pt.x0 / dpr, y0: pt.y0 / dpr }; }, get k() { return pt.k; },
     load(Pz, st0) { P = Pz; st = st0 || E.newState(P); vp = st.path.slice(); vlen = vp.length; done = false; started = !!(st0 && st0.path.length > 1); face = 'n'; wave = null; fx = []; hintFx = null; deadFx = 0; bulge = null;
       dir = 2; for (let i = st.dirs.length - 1; i >= 0; i--) if (st.dirs[i] >= 0) { dir = st.dirs[i]; break; }
       relayout(); blinkSoon(); kick(); },

@@ -66,6 +66,19 @@ const med = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
 // the same kind of room gets harder from chapter to chapter (basics 1→3, one-way 5→6, mixed 10→12)
 [[0, 1], [1, 2], [4, 5], [9, 10], [10, 11]].forEach(([a, b]) => T(med(ST.levels[a].s.map(J => J.d)) < med(ST.levels[b].s.map(J => J.d)), `median D: LEVEL ${a + 1} < ${b + 1}`));
 T(maxW <= 8 && maxH <= 10, `rooms fit a phone (max ${maxW}×${maxH})`);
+// alike rooms not close together, and variety (claude/nobiru-quality.md E, F)
+{ const { sim } = require('./sim.js');
+  ST.levels.forEach((L, l) => {
+    let worst = 0, where = '';
+    for (let i = 0; i < L.s.length; i++) for (let j = i + 1; j <= Math.min(L.s.length - 1, i + 3); j++) { const v = sim(L.s[i], L.s[j]); if (v > worst) { worst = v; where = `${i + 1}/${j + 1}`; } }
+    T(worst < .6, `LEVEL ${l + 1}: alike rooms within 3 places (${worst.toFixed(2)} at ${where})`);
+    const adj = []; for (let i = 0; i + 1 < L.s.length; i++) adj.push(sim(L.s[i], L.s[i + 1])); adj.sort((x, y) => x - y);
+    T(adj[adj.length >> 1] <= .45, `LEVEL ${l + 1}: neighbours' likeness median ${adj[adj.length >> 1].toFixed(2)} ≤ .45`);
+    if (l < 3) { const sizes = new Set(L.s.map(J => J.w + 'x' + J.h)).size; T(sizes >= 5, `LEVEL ${l + 1}: ${sizes} room sizes (≥ 5)`);
+      const notch = L.s.filter(J => { for (let x = 0; x < J.w; x++) for (const y of [0, J.h - 1]) if (J.g[y * J.w + x] === '#') return true; for (let y = 0; y < J.h; y++) for (const x of [0, J.w - 1]) if (J.g[y * J.w + x] === '#') return true; return false; }).length;
+      T(notch >= L.s.length * .3, `LEVEL ${l + 1}: ${notch} rooms with a cut outline (≥ 30 %)`); }
+  });
+}
 // today's puzzles
 for (const k of ['e', 'm', 'h']) { T(DA[k] && DA[k].length >= 100, `daily ${k}: ${DA[k] ? DA[k].length : 0} puzzles`); (DA[k] || []).slice(0, 400).forEach((J, i) => checkStage(J, `daily ${k}${i}`)); }
 T(med(DA.e.map(J => J.d)) < med(DA.m.map(J => J.d)) && med(DA.m.map(J => J.d)) < med(DA.h.map(J => J.d)), 'daily: easy < normal < hard');
