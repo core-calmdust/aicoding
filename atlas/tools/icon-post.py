@@ -20,12 +20,19 @@ def post(src, S=320, Y=204, fade=14, PW=298):
     wr = int(np.argmax((np.array(im)[:, :, 3] > 8).sum(1)))
     # (2026-12-04) the solid plinth's corners exactly PW px apart: a tall piece or a long floor shadow made contain-fit shrink some
     # icons (golf 295, others 299–300 against the usual 298) — scale so the plinth is the same size in every icon
-    # (measured again after each resize: the anti-aliased corners do not scale exactly, so up to 4 passes from the fitted picture)
+    # (measured again after each resize: the anti-aliased corners do not scale exactly, so up to 8 passes from the fitted picture)
     base, kk = im, 1.0
-    for _ in range(4 if PW else 0):
+    for _ in range(8 if PW else 0):
         A0 = np.array(im)[:, :, 3] > 200; r0 = int(np.argmax(A0.sum(1))); c0 = np.where(A0[r0])[0]; pw = c0.max() - c0.min() + 1
         if pw == PW: break
         kk *= PW / pw; im = base.resize((round(base.size[0] * kk), round(base.size[1] * kk)), Image.LANCZOS)
+    if PW:   # (no exact hit: step the scale finely until the corners are PW apart)
+        A0 = np.array(im)[:, :, 3] > 200; r0 = int(np.argmax(A0.sum(1))); c0 = np.where(A0[r0])[0]; pw = c0.max() - c0.min() + 1
+        for j in range(1, 40):
+            if pw == PW: break
+            k4 = kk * (1 + .0008 * j * (1 if pw < PW else -1)); t = base.resize((round(base.size[0] * k4), round(base.size[1] * k4)), Image.LANCZOS)
+            A0 = np.array(t)[:, :, 3] > 200; r0 = int(np.argmax(A0.sum(1))); c0 = np.where(A0[r0])[0]
+            if c0.max() - c0.min() + 1 == PW: im = t; pw = PW
     w, h = im.size; wr = int(np.argmax((np.array(im)[:, :, 3] > 8).sum(1)))
     if wr > Y and not PW: k2 = Y / wr; im = im.resize((round(w * k2), round(h * k2)), Image.LANCZOS); w, h = im.size; wr = round(wr * k2)
     # placed by the plinth's corners (not by the picture's box, which also holds the floor shadow on the right: a picture wider than S
