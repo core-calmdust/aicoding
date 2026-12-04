@@ -1,0 +1,666 @@
+meta.title	Bridge de contrato | Atlas Mundial de Juegos de Mesa
+title	Bridge de contrato
+btn.new.t	Nueva partida
+btn.resign.t	Abandonar esta partida
+btn.hint.t	Elegir la voz o carta sugerida
+btn.rules.t	Aprende las reglas moviendo cartas
+btn.lesson.t	Lecciones de subasta y carteo
+btn.puzzle	Problemas
+btn.puzzle.t	Problemas a doble muerto
+btn.stats.t	Estadísticas
+btn.bid	Declarar
+btn.bidC	Declarar {c}
+start	Empezar
+side.bidhelp	Ayuda de subasta
+side.aucS	Subasta
+side.scoreS	Tanteo
+side.auc	Subasta
+side.score	Tanteo
+side.ns	N–S
+side.ew	E–O
+seat.0	Sur
+seat.1	Oeste
+seat.2	Norte
+seat.3	Este
+partner	compañero
+nt	SA
+call.pass	Paso
+passout	Todos pasan
+dealer	Dador
+dealerS	D
+declS	Carteador
+dummyS	Muerto
+vulS	Vul
+def	Defensa
+vul.both	Todos vulnerables
+vul.ns	N–S vulnerable
+vul.ew	E–O vulnerable
+vul.none	Nadie vulnerable
+board.no	Mano {n}
+board.short	Mano
+m.hcpMin	{a}+ PH
+m.hcpMax	hasta {b} PH
+m.hcp	{a}–{b} PH
+m.len	{n}+ {s}
+m.lenMax	como mucho {n} {s}
+m.bal	equilibrada
+m.gf	forcing a manga
+m.forcing	forcing (el compañero debe hablar)
+m.conv	convencional
+m.none	Sin significado especial
+msg.contract	El contrato es {c} (carteador: {d})
+why.turn	Es el turno de {n}
+why.follow	Tienes {s}, así que debes jugar {s} (asistir)
+res.passout	Todos pasan — se reparte otra vez
+res.made	¡{c} cumplido!
+res.over	{c} cumplido con {n} baza(s) extra
+res.down	{c} multa de {n}
+res.tricks	{n} bazas
+res.other	Otra mesa
+res.honors	Honores {n} ({s})
+res.game	Manga para {s}
+res.rubber	Rubber para {s} (premio {n})
+res.part4	Premio de 100 por un parcial en la mano 4
+r.next	Siguiente mano
+r.newGame	Nueva partida
+ab.over	Fin de la partida
+ab.boardEnd	Fin de la mano
+ab.waitBid	{n} piensa su voz…
+ab.bid	Elige un nivel (1–7) y un palo, o Paso / Doblo
+ab.took	{n} ganó la baza
+ab.waitOther	Esperando a la otra mesa…
+ab.wait	Juega {n}…
+ab.fromN	 (de la mano de Norte)
+ab.lead	Elige la carta de salida
+ab.openLead	Elige tu salida inicial
+ab.follow	Juega un {s}
+ab.void	Sin {s}: puedes jugar cualquier carta
+g.win	¡Gana tu pareja!
+g.lose	Ganan los rivales
+g.draw	Empate
+pts	pts
+g.sum.rubber	Rubber terminado ({n} manos)
+g.sum.chicago	Chicago: cuatro manos jugadas
+g.sum.dup	Duplicado: {n} manos (IMP)
+rec.score	{a} a {b}
+rec.resign	Abandono
+ck.boardEnd	La mano ha terminado.
+ck.tut	Durante el tutorial, el globo explica cada jugada.
+ck.recBid	La voz del sistema
+ck.early	Tan pronto no hay sugerencia (demasiado cálculo). La pista elige una carta sensata.
+ck.makeRec	Con esta carta se cumple en el {p}% de los repartos
+ck.setRec	Con esta carta se multa en el {p}% de los repartos
+ck.make	Cumplimiento por carta ({n} repartos)
+ck.set	Multa por carta ({n} repartos)
+ck.evHelp	Las manos ocultas se reparten muchas veces de acuerdo con la subasta y el carteo, y cada reparto se resuelve a doble muerto.
+ck.hcp	PH
+ck.shape	♠-♥-♦-♣
+ck.bal	Equilibrada
+coach.off	El entrenador está apagado. Activa el interruptor de arriba a la derecha para ver qué significa cada voz y la voz sugerida, y durante el carteo el cumplimiento de cada carta.
+tip.open	Con 12+ PH, abre. Con un palo mayor de cinco cartas (♠ ♥), ábrelo.
+tip.noOpen	Con 11 PH o menos, normalmente pasa. Un buen palo de seis puede abrir de dos débil.
+tip.hcp	Cuenta: A 4, R 3, D 2, J 1. Unos 25 PH entre los dos dan manga (3SA, 4♥, 4♠).
+tip.major	Busca primero un fit de 8 cartas en un mayor (♠ ♥); si no, juega a SA.
+tip.game	Una manga puntúa mucho más que un parcial: declárala cuando puedas.
+tip.plan	Cuenta primero tus ganadoras y perdedoras y haz un plan.
+tip.trumps	En contrato a palo, sacar pronto los triunfos rivales es el plan básico.
+tip.finesse	Impasse: con A-D, sal desde la otra mano hacia ella; el rey puede estar delante.
+tip.entries	Guarda una forma de llegar al muerto (una entrada).
+tip.lead	Sal del palo del compañero o de la cabeza de una secuencia fuerte.
+tip.second	Segundo en mano juega bajo.
+tip.third	Tercero en mano juega alto para ganar la baza.
+tip.signal	Si no necesitas ganar, juega una carta pequeña y guarda las altas.
+tip.end1	Mira el tanteo de la mano en el cuadro de resultado.
+tip.end2	Practica subasta y carteo en las lecciones y los problemas.
+auc.none	Aún no hay voces.
+auc.s	Subasta
+mode.rubber	Bridge rubber
+mode.chicago	Chicago
+mode.dup	Duplicado
+mode.rubber.d	La primera pareja que gana dos mangas gana el rubber. El clásico de casa y del club.
+mode.chicago.d	Cuatro manos forman una serie, con vulnerabilidad en orden fijo. Corto y ágil.
+mode.dup.d	El ordenador juega la misma mano en otra mesa y la diferencia se cuenta en IMP. La suerte del reparto se anula.
+sc.contract	Contrato
+sc.ns	N–S
+sc.other	Otra
+sc.boards	{n} / {m} manos
+sc.we	NOSOTROS (N–S)
+sc.they	ELLOS (E–O)
+sc.total	Total
+sc.chicago	Chicago: mano {n} de 4
+sc.rubber	Mangas N–S {a} · E–O {b} (dos mangas ganan el rubber)
+st.boards	Manos
+st.made	Cumplidos como carteador
+st.set	Multados en defensa
+st.slams	Slams cumplidos
+st.avg	Tanteo medio (N–S)
+st.imps	IMP
+st.avgS	Media
+st.byM	Por modo
+st.help	Una partida = un rubber, una serie Chicago o un match de duplicado.
+st.none	Aún no hay manos.
+lvd.1	Acaba de aprender las reglas; a veces juega la carta equivocada.
+lvd.2	Principiante que juega con reglas prácticas.
+lvd.3	Intermedio que muestrea las manos ocultas.
+lvd.4	Avanzado que deduce las manos por la subasta.
+lvd.5	Fuerte: busca la mejor carta con análisis a doble muerto.
+lvd.6	El más fuerte: calcula la mejor carta desde las primeras bazas.
+o.boards	Manos
+o.boards.h	La duración de un match
+o.honors	Honores
+o.honors.h	Premio cuando un jugador tiene cuatro o cinco de los cinco triunfos más altos
+o.system	Sistema de subasta
+o.system.h	El que usan el ordenador y la ayuda
+o.system.d	Estilo Standard American (mayores de cinco, 1SA = 15–17, 2♣ fuerte, dos débiles, Stayman, transferencias Jacoby, Blackwood): el sistema que enseñan primero casi todos los clubes y cursos.
+ol.h	Juego en línea
+ol.d	Próximamente. Por ahora juegas con un compañero ordenador contra dos rivales ordenador.
+ng.abandonQ	¿Terminar la partida actual y empezar otra?
+set.coach.h	Mostrar qué significa cada voz, la voz y la carta sugeridas
+bm.o2c	2♣ fuerte (artificial)
+bm.o2n	Apertura de 2SA
+bm.o1n	Apertura de 1SA
+bm.o1M	Apertura de 1{s}
+bm.o1m	Apertura de 1{s}
+bm.weak2	Dos débil en {s}
+bm.pre4	Barrage a nivel cuatro en {s}
+bm.pre3	Barrage a nivel tres en {s}
+bm.opass	No alcanza para abrir
+bm.xferH	Transferencia Jacoby (pide ♥)
+bm.xferS	Transferencia Jacoby (pide ♠)
+bm.stay	Stayman (pregunta por un mayor de cuatro)
+bm.r6n	6SA (pequeño slam)
+bm.r4nq	4SA cuantitativo (invitación a slam)
+bm.r3n	3SA (manga)
+bm.r2n	2SA (invitación a manga)
+bm.rpass	Paso (demasiado débil para responder)
+bm.pos2c	Respuesta positiva a 2♣ ({s})
+bm.wait	2♦ (espera)
+bm.raiseG	Manga en {s}
+bm.raiseP	Apoyo en {s} (para estorbar)
+bm.jac2n	2SA Jacoby (fuerte, 4+ {s})
+bm.raise4w	Salto a cuatro {s} (débil, fit largo)
+bm.limit	Apoyo límite en {s}
+bm.raise1	Apoyo simple en {s}
+bm.new1	Respuesta {s} (nivel uno)
+bm.new2	Respuesta {s} (nivel dos, 10+)
+bm.r1n	Respuesta 1SA
+bm.r3nm	Respuesta 3SA
+bm.r2nm	Respuesta 2SA (forcing a manga)
+bm.stayH	Cuatro corazones
+bm.stayS	Cuatro picas (sin cuatro corazones)
+bm.stayNo	Sin mayor de cuatro
+bm.xferDone	Completa la transferencia: {s}
+bm.acc3n	Acepta: 3SA
+bm.decline	Rechaza la invitación
+bm.acc6n	Acepta: 6SA
+bm.c2n	2SA (22–24 equilibrada)
+bm.c3n	3SA (25+ equilibrada)
+bm.nat5	{s} (5+ cartas)
+bm.jacStrong	{s} (fuerte, busca slam)
+bm.jacMin	Manga en {s} (mínimo)
+bm.gtry	Tentativa de manga en {s}
+bm.min	Mínimo: paso
+bm.acceptG	Acepta: manga en {s}
+bm.inv2n	2SA (18–19, invitación)
+bm.jumpRe	Repetición con salto en {s} (6+, fuerte)
+bm.reverse	Reverse en {s} (17+)
+bm.new2o	Segundo palo: {s}
+bm.rebid6	Repite {s} (palo largo)
+bm.raise4o	Apoya el {s} del compañero a manga
+bm.jumpRaise	Apoyo con salto del {s} del compañero
+bm.raise1o	Apoya el {s} del compañero (mínimo)
+bm.new1o	{s} (segundo palo a nivel uno)
+bm.r1no	Redeclaración 1SA (12–14 equilibrada)
+bm.r2no	Redeclaración 2SA
+bm.support	Apoya el {s} del compañero
+bm.pass	Paso
+bm.inv3	Invitación: tres {s}
+bm.inv2s	2♠ (invitación)
+bm.choice	3SA (cinco {s}: el compañero elige)
+bm.signoff	Paso (se queda en parcial)
+bm.ov3n	Intervención de 3SA
+bm.tox	Doblo informativo (pide otro palo)
+bm.ovc	Intervención en {s}
+bm.penNT	Doblo de castigo (1SA se multará)
+bm.ov1n	Intervención de 1SA
+bm.wjo	Intervención débil con salto en {s}
+bm.advG	Manga en {s}
+bm.advJ	Salto en {s} (9–11)
+bm.adv1n	1SA (parada en su palo)
+bm.advC	{s} al nivel más barato
+bm.rdbl	Redoblo (nuestra línea tiene los puntos)
+bm.cueRaise	Cue-bid (apoyo límite o más en {s})
+bm.negx	Doblo negativo (el otro mayor)
+bm.rNTs	SA (parada en su palo)
+bm.penx	Doblo de castigo (debería multarse)
+bm.bwAns	Respuesta Blackwood ({n} ases)
+bm.grand	Gran slam
+bm.slam	Pequeño slam
+bm.bwStop	Faltan ases: se para a nivel cinco
+bm.balx	Doblo de reapertura
+bm.balc	Reapertura en {s}
+bm.compete	Compite en {s} (ley de bazas totales)
+bm.nat6	{s} (palo de 6+)
+bm.bw	Blackwood 4SA (pregunta ases)
+bm.game	Un contrato de manga
+bm.part	Un contrato parcial
+bm.forced	Obligado a decir algo
+bm.dblGen	Doblo
+bm.natGen	{s} (natural)
+ck.pickBid	Elegir esta voz
+ck.notTurn	Las sugerencias aparecen en tu turno.
+pz.title	Problemas a doble muerto
+pz.lead	Las cuatro manos están a la vista. Juega Norte y Sur y gana las bazas objetivo; Este–Oeste defienden perfectamente.
+pz.daily	Problema del día
+pz.go	Jugar
+pz.goal	{n} de {k} bazas
+pz.th.nt	Sin triunfo
+pz.th.suit	Contratos a palo
+pz.th.def	Defensa
+pz.th.end	Finales de maestro
+pz.thd.nt	Sin triunfos: el orden y las entradas deciden.
+pz.thd.suit	Fallos y saque de triunfos para una baza más.
+pz.thd.def	Multa el contrato de Este–Oeste con la defensa de Norte–Sur.
+pz.thd.end	Finales de seis y siete cartas: también squeezes y desatascos.
+pz.all	Todos los temas
+pz.count	{n} problemas
+pz.goalS	Objetivo
+pz.of	final de {k} cartas
+pz.goalLong	Triunfo {tr} · sale {l}. Norte–Sur deben ganar {n} de las {k} bazas.
+pz.goalDef	Triunfo {tr} · sale {l}. Norte–Sur defienden: ganad {n} de las {k} bazas para multar.
+pz.prog	N–S {a} / objetivo {n}
+pz.hint	Pista
+pz.retry	Repetir
+pz.answer	Solución
+pz.list	Lista
+pz.prev	Anterior
+pz.next	Siguiente
+pz.quit	Salir de los problemas
+pz.okBar	¡Resuelto! Al siguiente.
+pz.ngBar	No se alcanzó el objetivo. Inténtalo de nuevo.
+pz.autoBar	Reproduciendo la solución…
+pz.yourTurn	Elige la carta de {n}
+pz.hintMsg	Las cartas que brillan alcanzan el objetivo
+pz.ok	¡Resuelto! Norte–Sur ganaron {n}
+pz.ansDone	Esa es la solución.
+pz.ng	N–S ganaron {a} (objetivo {n}). ¡Otra vez!
+tu.name	Jesterkit
+tu.tab	Tutorial práctico
+tu.chap1	El juego
+tu.chap2	La subasta
+tu.chap3	El carteo
+tu.chap4	Después de la mano
+tu.step	{n} / {m}
+tu.next	Siguiente
+tu.back	Atrás
+tu.done	Terminar
+tu.min	Plegar
+tu.max	Abrir
+tu.quit	Salir
+tu.quitQ	¿Salir del tutorial?
+tu.quitDone	Tutorial cerrado
+tu.watch	Mira los turnos de los demás, miau…
+tu.fast	¡Avanzo rápido las bazas que quedan!
+tu.doCall	Declara con los botones que brillan
+tu.doPlay	Toca dos veces la carta que brilla (o doble clic) para jugarla
+tu.ngNext	Primero pulsa Siguiente, miau
+tu.wrongCard	Uy, ahora toca la carta que brilla
+tu.wrongCall	Usa los botones que brillan para esta voz, miau
+tu.hello.t	¡Bienvenido al bridge!
+tu.hello.b	¡Hola, soy <b>Jesterkit</b>, el gato bufón! Juguemos una mano de <b>bridge de contrato</b>, el deporte mental para <b>cuatro jugadores</b> con una baraja de 52 cartas.
+tu.seats.t	Tu compañero se sienta enfrente
+tu.seats.b	Tú eres <b>Sur</b>. <b>Norte</b>, enfrente, es tu compañero: una pareja (Norte–Sur). Oeste y Este, a los lados, son la otra (Este–Oeste).
+tu.hand.t	Tu mano
+tu.hand.b	Cada uno recibe 13 cartas, ordenadas por palo (♠ ♥ ♦ ♣) de mayor a menor.
+tu.trick.t	Bazas
+tu.trick.b	Cada jugador echa una carta en sentido horario: cuatro cartas forman <b>una baza</b>. La <b>carta más alta</b> (A > R > D … > 2) del palo de salida la gana.
+tu.follow.t	Asistir
+tu.follow.b	Si tienes el palo que se sacó, <b>debes jugarlo</b>. Solo si no tienes puedes jugar otro palo.
+tu.trump.t	Triunfos
+tu.trump.b	El palo de <b>triunfo</b> es especial: si no puedes asistir, un triunfo (<b>un fallo</b>) gana a cualquier otro palo, ¡aunque sea pequeño!
+tu.flow.t	Cómo va una mano
+tu.flow.b	Primero la <b>subasta</b>: una pareja promete cuántas bazas hará y qué palo es triunfo (<b>el contrato</b>). Luego se <b>juegan</b> las 13 bazas. 4♠ significa: triunfo ♠ y 6 + 4 = <b>10 bazas</b>.
+tu.hcp.t	Contar puntos
+tu.hcp.b	La fuerza se cuenta en <b>PH</b>: A 4, R 3, D 2, J 1. Tu mano tiene <b>17</b> y cinco picas. ¡Con 12 o más puedes abrir!
+tu.box.t	La caja de subasta
+tu.box.b	Declaras con la caja de abajo: la fila de arriba es el <b>nivel</b> (1–7: suma 6 para las bazas), la siguiente el <b>palo</b>. Paso y Doblo (X) también están aquí. Todas las voces aparecen en la tabla del centro.
+tu.open.t	Abre 1♠
+tu.open.b	12+ puntos y cinco picas: ¡declara <b>1♠</b>! Pulsa 1, luego ♠ y luego «Declarar 1♠».
+tu.wpass.t	Oeste pasa
+tu.wpass.b	Oeste <b>pasa</b>: demasiado débil para hablar. ¡Ahora le toca a tu compañero!
+tu.raise.t	El compañero dice 2♠
+tu.raise.b	El <b>2♠</b> de Norte significa «tres o más picas y 6–10 puntos». La <b>ayuda de subasta</b> de la derecha siempre muestra qué significa una voz.
+tu.game.t	A por la manga: 4♠
+tu.game.b	Tus 17 + los 6–10 del compañero: unos <b>25 entre los dos</b>. Cinco picas + tres o más = ¡<b>fit de 8 cartas</b>! Declara la manga, <b>4♠</b>.
+tu.contract.t	¡Contrato fijado!
+tu.contract.b	Tres pasos: <b>4♠</b>. Tú nombraste las picas primero, así que eres el <b>carteador</b> y necesitas 10 bazas. Oeste, a tu izquierda, hace la <b>salida</b>.
+tu.lead.t	Aparece el muerto
+tu.lead.b	Oeste sale con la <b>♥D</b> y la mano del compañero se pone boca arriba: es el <b>muerto</b>. ¡Tú eliges y juegas <b>también las cartas del muerto</b>!
+tu.p1.t	Gana con el ♥A del muerto
+tu.p1.b	El <b>♥A</b> del muerto es el corazón más alto. Gana la primera baza con él: toca la carta del muerto.
+tu.p1b.t	Un corazón pequeño tuyo
+tu.p1b.b	Se salió a corazón, así que asistes a corazón. El as ya gana, así que el más pequeño, el <b>♥2</b>, sirve.
+tu.draw.t	Sacar triunfos
+tu.draw.b	Si los rivales guardan triunfos (♠), pueden fallar tus ganadoras más tarde. Así que juega picas primero y <b>saca</b> las suyas.
+tu.p2.t	♠2 desde el muerto
+tu.p2.b	Sal con el <b>♠2</b> desde el muerto y gana con una pica alta de tu mano.
+tu.p2b.t	Gana con la ♠D
+tu.p2b.b	Este jugó el ♠3. Tu <b>♠D</b> gana (tu pareja tiene ♠A y ♠R).
+tu.p3.t	Luego el ♠A
+tu.p3.b	Ahora el <b>♠A</b>: los rivales aún tienen picas, saca otra vez.
+tu.p3b.t	El muerto juega el ♠6
+tu.p3b.b	El muerto debe jugar pica. Guarda el ♠R para después: juega el <b>♠6</b>.
+tu.gone.t	No quedan triunfos fuera
+tu.gone.b	Oeste y Este ya no tienen picas: <b>no pueden fallar</b> más. ¡Tus ganadoras están a salvo!
+tu.entry.t	Pasar al muerto
+tu.entry.b	Ahora quieres salir de trébol desde el muerto. Juega el <b>♠4</b> y gánalo con el <b>♠R</b> del muerto: el muerto queda en la mano (una <b>entrada</b>).
+tu.p4b.t	Gana con el ♠R del muerto
+tu.p4b.b	Tómala con el <b>♠R</b> del muerto; ¡el muerto sale a continuación!
+tu.fin.t	¿Qué es un impasse?
+tu.fin.b	Tienes ♣A D. Si Este tiene el ♣R, sal de trébol desde el muerto; cuando Este juegue bajo, juega la <b>D</b>. El rey está <b>delante</b> de tu dama, ¡así que la dama gana! Eso es un <b>impasse</b>.
+tu.p5.t	♣2 desde el muerto
+tu.p5.b	Sal con el <b>♣2</b> desde el muerto y mira qué juega Este.
+tu.p5b.t	¡Impasse con la ♣D!
+tu.p5b.b	Este jugó el pequeño ♣5. ¡Ahora la <b>♣D</b>! Si Este tiene el rey, Oeste no puede superarla.
+tu.finOk.t	¡El impasse funcionó!
+tu.finOk.b	Oeste jugó el ♣8 y <b>tu dama ganó</b>: Este tenía el rey. Mira el contador: ¡ya tienes muchas bazas!
+tu.made.t	¡4♠ cumplido!
+tu.made.b	Diez bazas: el contrato está <b>cumplido</b>. Si haces menos, <b>multa</b>, y puntúan los rivales.
+tu.score.t	El tanteo
+tu.score.b	4♠ vale 30 por baza × 4 = <b>120</b>. 100 o más es una <b>manga</b>, con un gran premio: por eso se busca la manga (3SA, 4♥, 4♠, 5♣, 5♦).
+tu.help.t	Ayuda de subasta y pistas
+tu.help.b	El cuadro del entrenador muestra qué significa cada voz y la <b>voz sugerida</b>; durante el carteo, el cumplimiento de cada carta. <b>Pista</b> elige la sugerencia.
+tu.learn.t	Mejorar
+tu.learn.b	Las <b>lecciones</b> enseñan subasta y carteo paso a paso, los <b>problemas</b> son a doble muerto y <b>Reglas</b> repasa el reglamento.
+tu.end.t	¡Listo, miau!
+tu.end.b	¡Bien hecho! Mantén la <b>ayuda de subasta</b> activada mientras aprendes.<br>Y llámame cuando te atasques.
+tu.pLead	salida
+tu.pWin	gana
+tu.pLed	palo de salida
+tu.pHave	si lo tienes: obligado
+tu.pNone	si no: cualquiera
+tu.pRuff	el fallo gana
+tu.pAuc	subasta
+tu.pPlay	carteo
+tu.p4s	contrato
+tu.p10	ganar 10 bazas
+tu.pNorth	desde el muerto
+tu.pSouth	tú
+tu.pEast	el rey de Este
+tu.pTrick	puntos de bazas
+tu.pGame	premio de manga
+tu.offer.h	¿Nuevo en el bridge?
+tu.offer.p	Aprende jugando una mano en la mesa real con Jesterkit (unos 5 minutos).
+tu.offer.1	Un juego de cuatro con compañero
+tu.offer.2	La subasta con la caja de subasta
+tu.offer.3	El muerto y sacar triunfos
+tu.offer.4	Un impasse y el tanteo
+tu.offer.no	No volver a mostrar
+tu.offer.later	Más tarde
+tu.offer.go	Empezar
+r.about	Cuatro jugadores en dos parejas compiten en una subasta por cuántas bazas harán, y luego intentan hacerlas.
+r.facts	52 cartas, 13 cada uno|Los compañeros se sientan enfrente|Una mano dura unos 7–10 minutos
+r.origin	Estados Unidos (1925)
+r.players	4 (2 contra 2)
+r.time	Unos 7–10 minutos por mano
+r.hist	Del whist inglés de los siglos XVII–XVIII salieron el bridge-whist y el bridge de subasta; en 1925 Harold Vanderbilt ideó el actual bridge de contrato en un crucero por el canal de Panamá, añadiendo la vulnerabilidad.
+r.howwin	La pareja carteadora intenta cumplir el contrato (triunfo y bazas) ganado en la subasta; los defensores intentan impedirlo. Los puntos se suman y gana quien tenga más en el rubber o el match.
+r.cult	La Federación Mundial de Bridge se fundó en 1958 y el COI la reconoció como federación deportiva internacional en 1999: un deporte mental que se juega en clubes, torneos y en línea en todo el mundo.
+r.ui.trick	La baza
+r.ui.hand	Tu mano
+r.ui.trump	Triunfo: {s}
+r.ui.nt	Sin triunfo
+r.team.t	El compañero, enfrente
+r.team.b	Cuatro jugadores forman dos parejas. Quien se sienta enfrente es tu compañero: Norte–Sur contra Este–Oeste.
+r.team.task	Toca a tu compañero
+r.team.ok	¡Sí! Norte, enfrente, va contigo.
+r.team.ng	Tu compañero se sienta enfrente de ti.
+r.follow.t	Asistir
+r.follow.b	Si tienes el palo que se sacó, debes jugarlo (asistir). Solo si no tienes puedes jugar cualquier carta.
+r.follow.task	Se salió a diamante. Toca una carta que puedas jugar
+r.follow.ok	¡Bien! Tienes diamantes, así que juegas diamante.
+r.follow.ng	Mientras tengas diamantes debes jugar diamante.
+r.win.t	Qué carta gana
+r.win.b	Sin triunfos, la carta más alta del palo de salida gana la baza. Las cartas de otros palos no ganan, por altas que sean.
+r.win.task	Toca la carta que gana la baza
+r.win.ok	¡Bien! El ♣R es el trébol más alto. El ♦A es de otro palo y no gana.
+r.win.ng	Se salió a trébol: busca el trébol más alto.
+r.trump.t	El triunfo lo gana todo
+r.trump.b	El palo de triunfo es especial: si no puedes asistir, un triunfo (un fallo) gana a cualquier carta de otro palo.
+r.trump.task	Las picas son triunfo. Toca la carta ganadora
+r.trump.ok	¡Bien! Hasta el pequeño ♠2 gana al as si las picas son triunfo.
+r.trump.ng	Se jugó un triunfo (♠).
+r.rank.t	El orden de las voces
+r.rank.b	Cada voz debe ser más alta que la anterior. Al mismo nivel el orden es ♣ < ♦ < ♥ < ♠ < SA.
+r.rank.q	Tras 1♠, ¿cuál es la voz más baja que puedes decir?
+r.rank.task	Elige la respuesta
+r.rank.ok	¡Bien! A nivel uno solo SA está por encima de picas.
+r.rank.ng	Al mismo nivel: ♣ < ♦ < ♥ < ♠ < SA.
+r.tricks.t	Seis más el nivel
+r.tricks.b	Suma 6 al número de la voz: esas son las bazas que debes hacer. 4♠ necesita 10; un siete, las 13.
+r.tricks.q	¿Cuántas bazas necesita 3SA?
+r.tricks.task	Elige la respuesta
+r.tricks.ok	¡Bien! 6 + 3 = 9 bazas.
+r.tricks.ng	Suma el nivel, 3, a 6.
+r.lead.t	El carteador y la salida
+r.lead.b	El carteador es el jugador de la pareja ganadora que nombró primero el palo final. El jugador a su izquierda hace la salida.
+r.lead.task	Norte es el carteador. ¿Quién sale?
+r.lead.ok	¡Bien! Este, a la izquierda de Norte, sale.
+r.lead.ng	Es el jugador a la izquierda del carteador (Norte).
+r.dummy.t	El muerto
+r.dummy.b	Tras la salida, el compañero del carteador extiende toda su mano boca arriba: es el muerto.
+r.dummy.q	¿Quién elige las cartas que juega el muerto?
+r.dummy.o0	El muerto
+r.dummy.o1	El carteador
+r.dummy.o2	Los rivales
+r.dummy.task	Elige la respuesta
+r.dummy.ok	¡Bien! El carteador juega las dos manos.
+r.dummy.ng	El muerto solo mira; elige otro.
+r.hcp.t	Contar puntos (PH)
+r.hcp.b	Cuenta A 4, R 3, D 2, J 1: 40 en la baraja. Con 12 o más puedes abrir.
+r.hcp.q	¿Cuántos puntos tiene esta mano?
+r.hcp.task	Elige la respuesta
+r.hcp.ok	¡Bien! A 4 + R 3 + D 2 + J 1 = 10.
+r.hcp.ng	Cuenta solo ases, reyes, damas y jotas.
+r.game.t	Manga y parcial
+r.game.b	Las bazas valen ♣ ♦ 20, ♥ ♠ 30, SA 40 la primera y 30 las demás. Un contrato de 100 o más es manga, con un gran premio.
+r.game.q	¿Qué contrato es manga?
+r.game.task	Elige la respuesta
+r.game.ok	¡Bien! 3SA es 40 + 30 + 30 = 100.
+r.game.ng	Suma los valores de las bazas y busca 100.
+r.down.t	Cumplido o multa
+r.down.b	Si haces las bazas contratadas, cumples; cada baza que falte es una multa y puntúan los rivales.
+r.down.q	En 4♠ solo hiciste 8 bazas. ¿Resultado?
+r.down.o0	Cumplido
+r.down.o1	Multa de una
+r.down.o2	Multa de dos
+r.down.task	Elige la respuesta
+r.down.ok	¡Bien! 4♠ necesita 10, así que multa de dos.
+r.down.ng	4♠ necesita 10 bazas.
+gl.lead	Las palabras que los jugadores de bridge usan cada día.
+g.trick.n	Baza
+g.trick	Las cuatro cartas jugadas, una por jugador. Gana la más alta.
+g.follow.n	Asistir
+g.follow	Jugar el palo de salida: obligatorio mientras lo tengas.
+g.trump.n	Triunfo
+g.trump	El palo nombrado en el contrato; gana a cualquier otro palo.
+g.ruff.n	Fallo
+g.ruff	Ganar una baza con un triunfo cuando no puedes asistir.
+g.contract.n	Contrato
+g.contract	La última voz de la subasta: triunfo y bazas prometidas (6 + el nivel).
+g.declarer.n	Carteador
+g.declarer	El jugador de la pareja ganadora que nombró primero el palo; juega su mano y la del muerto.
+g.dummy.n	Muerto
+g.dummy	El compañero del carteador, cuya mano queda a la vista y la juega el carteador.
+g.lead.n	Salida
+g.lead	La primera carta de una baza. La de la primera baza es la salida inicial.
+g.hcp.n	PH (puntos de honor)
+g.hcp	Fuerza de la mano contada A 4, R 3, D 2, J 1; 40 en la baraja.
+g.fit.n	Fit
+g.fit	Ocho o más cartas de un palo entre los compañeros: un buen triunfo.
+g.game.n	Manga
+g.game	Un contrato de 100 o más (3SA, 4♥, 4♠, 5♣, 5♦), con un gran premio.
+g.part.n	Parcial
+g.part	Un contrato por debajo de la manga, con un premio pequeño.
+g.slam.n	Slam
+g.slam	El nivel seis (12 bazas) es pequeño slam; el siete (las 13) gran slam.
+g.vul.n	Vulnerable
+g.vul	Cuando premios y multas son mayores: en rubber tras ganar una manga, en duplicado según la mano.
+g.dbl.n	Doblo / redoblo
+g.dbl	Una apuesta a que el contrato fallará (los puntos suben); a menudo pide al compañero que hable (informativo).
+g.finesse.n	Impasse
+g.finesse	Ganar con una carta menor esperando que la mayor esté delante (A-D contra el rey).
+g.entry.n	Entrada
+g.entry	Una ganadora que pone la mano en el muerto (o en la tuya).
+g.stayman.n	Stayman
+g.stayman	2♣ sobre 1SA, pregunta por un mayor de cuatro.
+g.transfer.n	Transferencia Jacoby
+g.transfer	2♦ (5+ corazones) o 2♥ (5+ picas) sobre 1SA, para que el que abrió 1SA sea el carteador.
+g.blackwood.n	Blackwood
+g.blackwood	4SA para preguntar al compañero cuántos ases tiene antes de un slam.
+g.imp.n	IMP
+g.imp	En duplicado, la diferencia de tanteo de dos mesas en la misma mano, convertida a una escala.
+g.rubber.n	Rubber
+g.rubber	Una serie que gana la primera pareja con dos mangas, con premio.
+lcat.basic	Básico
+lcat.bid	Subasta
+lcat.play	Carteo
+lcat.def	Defensa
+lcatd.basic	Bazas, triunfos y muerto: los cimientos.
+lcatd.bid	De contar puntos a aperturas, respuestas y elegir el contrato.
+lcatd.play	El oficio del carteador: impasse, sacar triunfos y fallar.
+lcatd.def	El primer paso de la defensa: la salida.
+lsn.lead	Paso a paso con Jesterkit, moviendo cartas reales. Cada problema es un reparto nuevo.
+lsn.passed	{n} / {m} superadas
+lsn.pass	Superada
+lsn.best	Mejor {n}
+lsn.new	Nueva
+lsn.idea	La idea
+lsn.example	Ejemplo
+lsn.ok	¡Correcto, miau!
+lsn.ng	¡Casi!
+lsn.hint	Pista {n}
+lsn.answer	Ver solución
+lsn.start	Probar los problemas
+lsn.nextQ	Siguiente problema
+lsn.result	Ver el resultado
+lsn.retry	Otra vez
+lsn.back	Volver a las lecciones
+lsn.list	Volver a la lista
+lsn.quit	Salir de la lección
+lsn.endOk	¡Superada! {n} de {m}. Tienes mano, miau.
+lsn.endNg	{n} de {m}. Una vuelta más y lo tienes, miau.
+lq.contract	El contrato es {c}; el carteador es {d}
+lq.pts	Puntos entre los dos
+lq.fit	Fit más largo
+lq.cards	 cartas
+lq.nofit	ninguno (equilibrada)
+lq.play	Triunfo {tr}. Juega {s}: toca una carta (Este y Oeste están ocultos)
+lw.win	Se salió a {s}, así que el {s} más alto, {c}, gana.
+lw.follow	Tienes {s}, así que debes jugar {s}.
+lw.trump	Se jugó un triunfo ({t}), así que el triunfo más alto, {c}, gana.
+lw.lead	{a}, a la izquierda del carteador ({d}), sale.
+lw.dummy	{a}, compañero del carteador ({d}), es el muerto.
+lw.hcp	{d}: {n} puntos.
+lw.slam	Con {p} puntos (33+) estás en zona de slam.
+lw.gameM	{p} puntos y fit en {s}: manga en el mayor, 4{s}.
+lw.gameN	{p} puntos sin fit en mayor: 3SA.
+lw.part	{p} puntos no bastan para manga: para bajo.
+lw.finesse	Con A-D y el rey delante (Este), sal bajo y juega la dama.
+lw.draw	Saca los últimos triunfos rivales para que no fallen tus ganadoras.
+lw.ruff	Falla una perdedora de un palo que le falta al muerto con un triunfo del muerto.
+lw.lead.pd	Sal del palo del compañero, {s} (carta estándar: {c}).
+lw.lead.long	Contra SA, sal de tu palo más largo (carta estándar: {c}).
+lw.lead.seq	Contra un palo, la cabeza de una secuencia fuerte ({c}).
+ls.trick.t	Bazas básicas
+ls.trick.d	Asistir y qué carta gana.
+ls.trick.k1	¡Primero las bazas, miau! Cada uno echa una carta en sentido horario; la <b>carta más alta del palo de salida</b> gana.
+ls.trick.k2	Si tienes el palo de salida, <b>debes jugarlo</b>. Eso es <b>asistir</b>.
+ls.trick.k3	Solo sin él puedes jugar otro palo, y sin triunfos no puede ganar.
+ls.trick.ex	Ejemplo: toca la carta que brilla.
+ls.trick.q	¡Toca la carta ganadora, o una que puedas jugar!
+ls.trick.h1	Mira el palo de la primera carta.
+ls.trick.h2	¿Cuál es la más alta de ese palo?
+ls.trump.t	Triunfos y fallos
+ls.trump.d	Un triunfo gana, por pequeño que sea.
+ls.trump.k1	El palo del contrato es el <b>triunfo</b>. Jugado cuando no puedes asistir (un <b>fallo</b>), gana a cualquier otro palo.
+ls.trump.k2	Un ♠2 de triunfo gana incluso al ♥A. Entre triunfos gana el más alto, miau.
+ls.trump.k3	Por eso los triunfos largos hacen fuerte a una pareja, y la subasta los decide.
+ls.trump.ex	Ejemplo: gana el triunfo que brilla.
+ls.trump.q	¡Toca la carta ganadora!
+ls.trump.h1	¿Se jugó algún triunfo?
+ls.trump.h2	Con dos triunfos gana el más alto, miau.
+ls.dummy.t	Carteador y muerto
+ls.dummy.d	¿Quién sale y quién es el muerto?
+ls.dummy.k1	El jugador de la pareja ganadora que nombró primero el palo del contrato es el <b>carteador</b>.
+ls.dummy.k2	El jugador a la <b>izquierda</b> del carteador hace la <b>salida</b>.
+ls.dummy.k3	Tras la salida, el <b>compañero</b> del carteador extiende su mano: el <b>muerto</b>. El carteador juega las cartas del muerto, miau.
+ls.dummy.ex	Ejemplo: toca el asiento que brilla.
+ls.dummy.q	¡Toca el asiento que se pide (lee arriba)!
+ls.dummy.h1	La salida es a la izquierda del carteador; el muerto, enfrente.
+ls.dummy.h2	En sentido horario, el asiento siguiente al carteador es su izquierda.
+ls.hcp.t	Contar puntos
+ls.hcp.d	A 4, R 3, D 2, J 1.
+ls.hcp.k1	La fuerza se cuenta en <b>PH</b>, miau: <b>A 4, R 3, D 2, J 1</b>.
+ls.hcp.k2	40 en la baraja, 10 de media. Con <b>12 o más</b> puedes abrir.
+ls.hcp.k3	Unos <b>25</b> entre los compañeros son manga; <b>33</b>, slam.
+ls.hcp.ex	Ejemplo: ¿cuántos puntos? Elige la respuesta que brilla.
+ls.hcp.q	¿Cuántos puntos tiene esta mano?
+ls.hcp.h1	Cuenta solo A, R, D y J, miau.
+ls.hcp.h2	A 4, R 3, D 2, J 1.
+ls.open.t	Aperturas
+ls.open.d	Elegir la primera voz.
+ls.open.k1	La primera voz es la <b>apertura</b>. Necesitas unos <b>12 puntos</b>.
+ls.open.k2	Con <b>cinco o más ♠ o ♥</b>, abre ese palo a nivel uno (mayores de cinco).
+ls.open.k3	Con 15–17 y mano <b>equilibrada</b> (4-3-3-3, 4-4-3-2, 5-3-3-2), abre <b>1SA</b>.
+ls.open.k4	Si no, tu menor más largo (♣ o ♦). Con 11 o menos, paso, miau.
+ls.open.ex	Ejemplo: declara con los botones que brillan.
+ls.open.q	Eres el dador. ¿Cuál es tu apertura?
+ls.open.h1	Cuenta primero tus puntos: ¿12 o más?
+ls.open.h2	Luego un mayor de cinco, luego la forma de 1SA, miau.
+ls.respond.t	Responder
+ls.respond.d	Contestar a la apertura del compañero.
+ls.respond.k1	Cuando el compañero abre, responde con <b>6 o más</b> puntos.
+ls.respond.k2	Con <b>tres o más</b> del mayor del compañero, <b>apoya</b>: 6–10 a dos, 10–12 a tres.
+ls.respond.k3	Con un palo de cuatro que puedas decir a nivel uno, dilo (forcing).
+ls.respond.k4	Sobre 1SA: <b>Stayman</b> (2♣) con un mayor de cuatro, <b>transferencia</b> (2♦ / 2♥) con cinco, miau.
+ls.respond.ex	Ejemplo: responde con los botones que brillan.
+ls.respond.q	Tu compañero (Norte) abrió. ¿Tu respuesta?
+ls.respond.h1	Cuenta tus puntos y tus cartas en el palo del compañero.
+ls.respond.h2	Con fit: apoya. Sin fit: un palo nuevo a nivel uno, o SA, miau.
+ls.contract.t	Elegir el contrato
+ls.contract.d	A qué altura subir, según puntos y fit.
+ls.contract.k1	Suma las dos manos, miau: <b>25</b> para manga, <b>33</b> para pequeño slam.
+ls.contract.k2	Con <b>fit de 8 cartas</b> en ♠ o ♥, juega 4♥ / 4♠; si no, <b>3SA</b>.
+ls.contract.k3	Sin los puntos, quedarse bajo (un parcial) es importante.
+ls.contract.ex	Ejemplo: elige el contrato que brilla.
+ls.contract.q	¿Qué contrato debe jugar esta pareja?
+ls.contract.h1	Primero los puntos: 25 y 33 son las marcas.
+ls.contract.h2	Un fit en mayor es mejor que SA.
+ls.finesse.t	El impasse
+ls.finesse.d	A-D contra el rey.
+ls.finesse.k1	Tienes el A y la D; los rivales, el R. Si el R está <b>delante</b> (juega antes), tu D gana, miau.
+ls.finesse.k2	Cómo: <b>sal bajo desde la otra mano</b> (el muerto). Si el siguiente rival juega bajo, juega la <b>D</b>.
+ls.finesse.k3	Aquí el rey está <b>con Este</b>. Solo vale la carta que el análisis a doble muerto demuestra mejor.
+ls.finesse.ex	Ejemplo: juega la carta que brilla.
+ls.finesse.q	¿Qué carta hace más bazas?
+ls.finesse.h1	Busca el palo con A-D.
+ls.finesse.h2	Desde Norte, sal bajo; desde Sur, la D cuando Este juegue bajo.
+ls.trumps.t	Sacar triunfos y fallar
+ls.trumps.d	Saca triunfos o falla en el muerto.
+ls.trumps.k1	Los rivales con triunfos pueden fallar tus ganadoras. Así que juega triunfos primero y <b>sácalos</b>.
+ls.trumps.k2	Pero una perdedora de un palo que le falta al muerto se puede <b>fallar</b> con un triunfo del muerto y convertirse en ganadora.
+ls.trumps.k3	Qué va primero depende. Aquí vale la mejor carta a doble muerto, miau.
+ls.trumps.ex	Ejemplo: juega la carta que brilla.
+ls.trumps.q	¿Qué carta hace más bazas?
+ls.trumps.h1	¿Les quedan triunfos a los rivales? ¿Le falla algún palo al muerto?
+ls.trumps.h2	Triunfos fuera: sácalos. Fallo en el muerto: prepara el fallo.
+ls.lead.t	La salida
+ls.lead.d	La primera carta de la defensa.
+ls.lead.k1	La primera carta de la defensa es la <b>salida</b>. <b>El palo del compañero</b> va primero, miau.
+ls.lead.k2	Contra SA, sal de tu <b>palo más largo</b> (la cuarta más alta).
+ls.lead.k3	Contra un palo, la <b>cabeza de una secuencia fuerte</b> como R-D-J es segura.
+ls.lead.ex	Ejemplo: elige el palo que brilla.
+ls.lead.q	Contrato de Este. ¿De qué palo sales?
+ls.lead.h1	¿Habló tu compañero (Norte)? ¿Es SA?
+ls.lead.h2	El palo del compañero; contra SA tu palo largo; contra un palo una secuencia fuerte.

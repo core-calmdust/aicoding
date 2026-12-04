@@ -551,16 +551,18 @@ function closeDlg(how) {
   closeLangPick();
   const ov = $('#ov'); if (ov.hidden) return; ov.hidden = true; $('#dlg').innerHTML = ''; const f = dlgClose; dlgClose = null;
   if (how === 'pop') dHist = false;
-  else { clearTimeout(dBackT); if (dHist) dBackT = setTimeout(() => { if ($('#ov').hidden && dHist) { dHist = false; if (history.state && history.state.mTop === dId) { dSkipPop = true; window.__mPend = (window.__mPend || 0) + 1; history.back(); } } }, 90); }
+  else { clearTimeout(dBackT); if (dHist) dBackT = setTimeout(() => { if ($('#ov').hidden && dHist) { dHist = false; if (history.state && history.state.mTop === dId) { dSkipPop = Date.now(); window.__mPend = (window.__mPend || 0) + 1; history.back(); } } }, 90); }
   setTimeout(navSync, 200);   // closed over home with a game's entry under it: that comes off too
   if (f) f();
 }
 addEventListener('popstate', e => {
+  if (dSkipPop && Date.now() - dSkipPop > 1500) dSkipPop = false;   // (our own back that never came: not the user's next one)
   if (dSkipPop) { dSkipPop = false; window.__mPend = Math.max(0, (window.__mPend || 0) - 1); e.stopImmediatePropagation(); return; }
   if (!dHist || (history.state && history.state.mcDlg === dId)) return;
   if ($('#ov').hidden) { dHist = false; return; }
   e.stopImmediatePropagation();
-  if (tourOn) { try { history.pushState(Object.assign({}, history.state, { mcDlg: dId, mTop: dId }), ''); } catch (er) {} return; }
+  // (2026-12-04 ユーザー「戻るボタンが効かない」) the rules course too: the browser's back (the iPhone's edge swipe) closes it, as its ✕ does —
+  // it used to put its entry back and stay, so the back did nothing at all
   dHist = false; closeDlg('pop');
 }, true);
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('#lpk')) { closeLangPick(); return; } if (e.key === 'Escape' && !$('#ov').hidden && !tourOn) closeDlg(); });
@@ -765,7 +767,7 @@ function showView(v, fromPop) { $('#home').hidden = v !== 'home'; $('#play').hid
 /* back (2026-12-02 ユーザー「左右スワイプで一つ前のページに戻る仕組みを」): a game pushes one entry over home, so the browser's back, the back
    swipe (phones, PC trackpads) and the back button come home from it, never off the site; ← and home buttons take that entry off again.
    Away from デイリー, one spare entry (pushed on the tap, like まいにち数独) brings the back to デイリー first. Dialogs keep their own entries. */
-let playEntry = false, navSkip = 0;
+let playEntry = false, navSkip = 0, navSkipT = 0;
 function navView(v) {
   const s = history.state || {};
   try {
@@ -775,14 +777,15 @@ function navView(v) {
       else history.pushState({ mcScr: 'play' }, '');
       playEntry = true;
     } else if (playEntry) {
-      if (s.mcScr === 'play') { playEntry = false; navSkip++; history.back(); }
+      if (s.mcScr === 'play') { playEntry = false; navSkip++; navSkipT = Date.now(); history.back(); }
       else setTimeout(navSync, 200);   // a dialog over the game is closing: its back lands on the game's entry first
     }
   } catch (e) {}
 }
-function navSync() { if ($('#home').hidden || !$('#ov').hidden) return; const s = history.state; if (s && s.mcScr === 'play') { playEntry = false; navSkip++; history.back(); } }
-function tabNav() { if ($('#home').hidden || playEntry) return; const s = history.state || {}, spare = !!s.mcTab, away = homeTab !== 'daily'; try { if (away && !spare && !s.mcDlg) history.pushState({ mcTab: 1 }, ''); else if (!away && spare) { navSkip++; history.back(); } } catch (e) {} }
+function navSync() { if ($('#home').hidden || !$('#ov').hidden) return; const s = history.state; if (s && s.mcScr === 'play') { playEntry = false; navSkip++; navSkipT = Date.now(); history.back(); } }
+function tabNav() { if ($('#home').hidden || playEntry) return; const s = history.state || {}, spare = !!s.mcTab, away = homeTab !== 'daily'; try { if (away && !spare && !s.mcDlg) history.pushState({ mcTab: 1 }, ''); else if (!away && spare) { navSkip++; navSkipT = Date.now(); history.back(); } } catch (e) {} }
 addEventListener('popstate', e => {   // after the dialogs' own (which stop the event when it closed one)
+  if (navSkip && Date.now() - navSkipT > 1500) navSkip = 0;   // (our own back that never came must not eat the user's next one)
   if (navSkip) { navSkip--; return; }
   if (!$('#ov').hidden || tourOn) return;
   const s = e.state || {};

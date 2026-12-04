@@ -128,7 +128,8 @@ function mcTopic(id, b, A, E, R) {
     const c = ch([b, A]); if (c < 2 || L0.some(k => k !== A && ch([b, k]) >= c)) return `④ the gold pit's chain ${c} is not the only longest`; 
     // (2026-11-28 担当A) the 2D hint・intro「ストアに近い穴から順に」: 2+ pits give another turn now, and the gold pit is the one nearest the store
     const ex = L0.filter(k => { const t = tr(k); return t.extra && !t.over; }); if (ex.length < 2) return `④ ${ex.length} pit gives another turn now (no order to choose)`; if (A !== Math.max(...ex)) return `④ the gold pit ${A} is not the extra-turn pit nearest the store (${Math.max(...ex)})`; }
-  if (id === 'k_open' || id === 'k_open6' || id === 'n_open') { const tot = b.reduce((s, v) => s + v, 0), sd = id === 'k_open6' ? 6 : 4,   // (2026-11-28 担当A: n_open = the same two rules under the Normal rules, 2D ls.n_open.hint)
+  if (id === 'k_open' || id === 'k_open6' || id === 'n_open' || id === 'e_open') {   // (2026-12-04 担当A3: e_open = the same two rules under the Easy rules, 2D ls.e_open.hint・3D hints)
+ const tot = b.reduce((s, v) => s + v, 0), sd = id === 'k_open6' ? 6 : 4,   // (2026-11-28 担当A: n_open = the same two rules under the Normal rules, 2D ls.n_open.hint)
     ex = L0.filter(k => tr(k).extra && !tr(k).over);
     const oppEx = k => { const t = tr(k); if (t.extra || t.over) return 0; return E.legal(t.board, 1, R).filter(q => { const u = E.trace(t.board, 1, q, R); return u.extra && !u.over; }).length; };
     if (tot !== 12 * sd) return `④ not a ${sd}-seed board (${tot} seeds)`;
@@ -144,9 +145,15 @@ function mcTopic(id, b, A, E, R) {
     const ex = L0.filter(k => { const t = tr(k); return t.extra && !t.over; }); if (ex.length >= 2 && A !== Math.max(...ex)) return `④ the gold pit ${A} is not the extra-turn pit nearest the store (${Math.max(...ex)})`; }
   if (id === 'e_keep') { if (L0.some(k => opp(k) < opp(A))) return `④ another pit sends fewer seeds across than the gold pit (${opp(A)})`; if (L0.filter(k => opp(k) > 0).length < 2) return '④ fewer than 2 pits send seeds across'; }
   if (id === 'e_end' && onB > 22) return '④ too many seeds for an endgame read to the end';
+  // (2026-12-04 担当A3) e_block (2D ls.e_block.intro・hint, 3D intro・hints「相手のぴったりの穴に種を落とす」): the opponent has an exact pit now,
+  //   the gold pit gives no extra turn and leaves the opponent fewer exact pits than any other pit does
+  if (id === 'e_block') { const oex = bb => E.legal(Int8Array.from(bb), 1, R).filter(q => { const u = E.trace(Int8Array.from(bb), 1, q, R); return u.extra && !u.over; }).length;
+    const n0 = oex(b); if (!n0) return '④ the opponent has no exact pit now'; if (T.extra) return '④ the gold pit takes another turn (no block)';
+    const after = k => oex(Array.from(tr(k).board)), a = after(A); if (a >= n0) return `④ the gold pit leaves the opponent ${a} exact pits (${n0} now)`;
+    if (L0.some(k => k !== A && !tr(k).extra && after(k) <= a)) return '④ another pit takes away as many of the opponent\'s extra turns'; }
   return '';
 }
-const MC_DONE = new Set(['s_cap', 's_end', 'n_cap', 'n_defend', 'n_play', 'n_open', 'n_chain', 'n_end', 'sow', 'extra', 'capture', 'defend', 'chain', 'endgame', 'k_open', 'k_open6', 'k_combo', 'k_tempo', 'k_hoard', 'k_starve', 'k_count', 'e_chain', 'e_keep', 'e_end']);
+const MC_DONE = new Set(['s_relay', 's_defend', 's_chain', 'e_open', 'e_block', 's_cap', 's_end', 'n_cap', 'n_defend', 'n_play', 'n_open', 'n_chain', 'n_end', 'sow', 'extra', 'capture', 'defend', 'chain', 'endgame', 'k_open', 'k_open6', 'k_combo', 'k_tempo', 'k_hoard', 'k_starve', 'k_count', 'e_chain', 'e_keep', 'e_end']);
 function mancala(opt) {
   const E = require(path.join(ROOT, 'mancala/engine.js')), L = require(path.join(ROOT, 'mancala/lessons.json')), PZ = require(path.join(ROOT, 'mancala/puzzles.json'));
   const out = [], pend = [], only = opt && opt.only;
@@ -182,18 +189,19 @@ function mancala(opt) {
         for (const x of s.list) { const e = Math.abs(P.sc[x.m] - x.v); if (P.exact ? e > 1e-9 : e > 3) add(`① pit ${x.m}: stored ${P.sc[x.m]}, engine ${x.v.toFixed(1)}`); }
         const T = tr(b, 0, P.best);
         if (id === 'extra' && !T.extra) add('④ the gold pit does not end in the store');
+        if (id === 's_relay' && !(T.extra && T.relays > 0)) add('④ the gold pit does not relay into the store (title「リレーでもう一回」)');   // (2026-12-04 担当B1)
         if ((id === 'capture' || id === 'n_cap' || id === 's_cap') && !(T.cap > 0)) add('④ the gold pit does not capture');
-        if ((id === 'defend' || id === 'n_defend') && !(caps(b).length && !T.extra && !caps(Array.from(T.board)).length)) add('④ the gold pit does not take away the opponent\'s capture');
-        if (id === 'chain' || id === 'n_chain') {   // (2026-11-28 担当A: n_chain too — 2D ls.n_chain.goal「もう一回から始まる」・intro「連続手が長く続く」)
+        if ((id === 'defend' || id === 'n_defend' || id === 's_defend') && !(caps(b).length && !T.extra && !caps(Array.from(T.board)).length)) add('④ the gold pit does not take away the opponent\'s capture');
+        if (id === 'chain' || id === 'n_chain' || id === 's_chain') {   // (2026-11-28 担当A: n_chain too — 2D ls.n_chain.goal「もう一回から始まる」・intro「連続手が長く続く」)
           const c = chain(b, P.best); if (c < 2 || L0.some(k => k !== P.best && chain(b, k) >= c)) add(`④ the gold pit's chain ${c} is not the only longest`); }
         if ((id === 'endgame' || id === 'n_end' || id === 's_end') && !(P.exact && s.exact)) add('④ an endgame problem not solved exactly');
-        if (/^(k_(combo|tempo|hoard|starve|count)|n_open|n_chain|n_end|e_chain|e_keep|e_end)$/.test(id)) { const t = mcTopic(id, b, P.best, E, R); if (t) add(t); if ((id === 'k_count' || id === 'e_end') && !(P.exact && s.exact)) add('④ an endgame problem not solved exactly'); }
+        if (/^(k_(combo|tempo|hoard|starve|count)|n_open|n_chain|n_end|e_chain|e_keep|e_end|e_open|e_block)$/.test(id)) { const t = mcTopic(id, b, P.best, E, R); if (t) add(t); if ((id === 'k_count' || id === 'e_end') && !(P.exact && s.exact)) add('④ an endgame problem not solved exactly'); }
         const g = E.turnMaxFirst(Int8Array.from(b), 0, R), gm = Math.max(...g.filter(x => x !== null));
         d = V.filter(x => x.m !== P.best && x.v >= top - 6).length + (g[P.best] === gm ? 0 : 1);
       }
       if (d < prevD) add(`⑥ easier than the problem before (d ${d} after ${prevD})`); prevD = Math.max(prevD, d); if (firstD === null) firstD = d;
       if (j === st.problems.length - 1 && !(d > firstD)) add(`⑥ the last problem is no harder than the first (d ${d} vs ${firstD})`);
-      if (/^(k_open6?|n_open)$/.test(id) && j === st.problems.length - 1) { const exK = Q => E.legal(Int8Array.from(Q.b), 0, R).some(k => { const t = tr(Q.b, 0, k); return t.extra && !t.over; });   // (2026-11-26 担当A) both of the lesson's rules come up
+      if (/^(k_open6?|n_open|e_open)$/.test(id) && j === st.problems.length - 1) { const exK = Q => E.legal(Int8Array.from(Q.b), 0, R).some(k => { const t = tr(Q.b, 0, k); return t.extra && !t.over; });   // (2026-11-26 担当A) both of the lesson's rules come up
         const nx = st.problems.filter(exK).length; if (nx < 1 || nx > 4) add(`④ ${nx} of the 5 problems take another turn (both rules — another turn / no exact pit for the opponent — should come up)`); }
       const me = `${id} q${j + 1}`, S1 = succ(b), S2 = [].concat(...S1.map(succ));
       for (const [who, y] of pool) { if (who === me) continue;

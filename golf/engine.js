@@ -243,12 +243,12 @@
         if (cur && (cur.s.fan || cur.s.bub) && lastJump !== cur.i && Math.hypot(x - cur.x, y - cur.y) < 2.6) { vz = cur.s.fan ? 150 : 120; air = true; lastJump = cur.i; vx *= .9; vy *= .9; ev(cur.s.fan ? 'fan' : 'bubble', 1); }
         // the cursed sigil: the ball is turned back the way it came
         if (cur && cur.s.curse && lastJump !== cur.i && Math.hypot(x - cur.x, y - cur.y) < 2.6) { vx *= -.8; vy *= -.8; lastJump = cur.i; ev('curse', Math.hypot(vx, vy)); }
-        // the windmill: two sails (four arms) turning about the tile's middle; an arm meeting the ball strikes it aside
+        // the windmill: one sail pair (two arms) turning about the tile's middle; an arm meeting the ball strikes it aside
         if (cur && cur.s.mill) {
           const bx = x - cur.x, by = y - cur.y, rr = Math.hypot(bx, by);
-          if (rr > .8 && rr < MILLR) {
+          if (rr > 2.2 && rr < MILLR) {   // (the hub is a tunnel: the ball runs under it)
             const th = t * MILLW + cur.i * 1.3, phi = Math.atan2(by, bx);
-            for (let k = 0; k < 4; k++) { const a = th + k * Math.PI / 2, dA = Math.atan2(Math.sin(phi - a), Math.cos(phi - a));
+            for (let k = 0; k < 2; k++) { const a = th + k * Math.PI, dA = Math.atan2(Math.sin(phi - a), Math.cos(phi - a));
               if (Math.abs(dA) * rr < BR + .5) { const sg = dA >= 0 ? 1 : -1, nx = -Math.sin(a) * sg, ny = Math.cos(a) * sg, d = vx * nx + vy * ny, arm = MILLW * rr * (sg > 0 ? 1 : -1);
                 const rel = d - Math.max(0, arm); if (rel < 0) { vx -= 1.6 * rel * nx; vy -= 1.6 * rel * ny; }
                 x = cur.x + Math.cos(a + sg * (BR + .55) / rr) * rr; y = cur.y + Math.sin(a + sg * (BR + .55) / rr) * rr; ev('mill', Math.abs(rel)); break; } }

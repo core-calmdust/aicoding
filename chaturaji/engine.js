@@ -413,14 +413,18 @@
     return sum;
   }
   // the levels: noise (σ in pawns), lookahead (seats after mine), candidates looked at again, time (ms)
+  // (2026-12-04 2回目) one knob from the strongest down, spaced by self-play (claude/chaturaji-quality.md): Lv.15 reads the next seat's
+  // every throw; Lv.14 the evaluation as it is; Lv.9–13 the evaluation with growing noise (σ in pawns); Lv.1–8 a random plan
+  // more and more often (and noise σ 3 otherwise). Measured against Lv.14 (200 games): σ 1.3 −35 Elo, σ 2 −56, σ 3 −115, σ 4.5 −139,
+  // random 25% −191, 50% −315, 75% −512; Lv.15 +42.
   const LEVELS = [null,
-    { rnd: .7, noise: 4 }, { rnd: .45, noise: 3 }, { rnd: .25, noise: 2.5 }, { rnd: .12, noise: 2 }, { rnd: .05, noise: 1.5 },
-    { noise: 1.1 }, { noise: .75 }, { noise: .45 }, { noise: .25 }, { noise: .1 },
-    { noise: .05, look: 1, top: 4 }, { look: 1, top: 8 }, { look: 1, top: 14 }, { look: 2, top: 6 }, { look: 2, top: 12, ms: 2600 },
+    { rnd: .8, noise: 3 }, { rnd: .73, noise: 3 }, { rnd: .64, noise: 3 }, { rnd: .57, noise: 3 }, { rnd: .5, noise: 3 },
+    { rnd: .4, noise: 3 }, { rnd: .31, noise: 3 }, { rnd: .22, noise: 3 }, { noise: 4.7 }, { noise: 3 },
+    { noise: 2.4 }, { noise: 1.8 }, { noise: 1.1 }, {}, { look: 1, top: 8, ms: 2500 },
   ];
   const LV_MAX = LEVELS.length - 1;
   function think(s, lv, opt) {
-    opt = opt || {}; lv = Math.max(1, Math.min(LV_MAX, lv | 0)); const L = LEVELS[lv], me = s.turn, t0 = Date.now(), lim = opt.ms || L.ms || 1800;
+    opt = opt || {}; lv = Math.max(1, Math.min(LV_MAX, lv | 0)); const L = opt.L || LEVELS[lv], me = s.turn, t0 = Date.now(), lim = opt.ms || L.ms || 1800;
     if (s.done || s.ph !== 'move') return null;
     const rnd = opt.rnd || Math.random;
     let ps = plans(s, 2500);
@@ -429,12 +433,42 @@
     const gauss = () => { let u = 0; for (let i = 0; i < 4; i++) u += rnd(); return (u - 2) * 1.7; };
     const sc = ps.map(p => ({ p, v: evalMe(p.s) + (L.noise ? gauss() * L.noise : 0) + (p.ms.length ? 0 : -.02) }));
     sc.sort((a, b) => b.v - a.v);
+    if (L.roll) return rollPick(s, sc.slice(0, L.top), me, L, t0, lim, rnd, gauss);
     if (L.look) {
       const top = sc.slice(0, L.top);
       for (const x of top) { if (Date.now() - t0 > lim) break; const st = x.p.s.done ? x.p.s : passed(x.p.s); x.v = expectNext(st, me, L.look, t0, lim) + (L.noise ? gauss() * L.noise : 0); }
       top.sort((a, b) => b.v - a.v); return { plan: top[0].p.ms, v: top[0].v };
     }
     return { plan: sc[0].p.ms, v: sc[0].v };
+  }
+  // rollouts (Lv with L.roll): every candidate plan is played on for L.roll turns by a quick policy, again and again with the same
+  // throws for every candidate (common random numbers: the seeds of the k-th rollout are the same), round-robin until the time is up;
+  // the candidates are ranked by the mean evaluation at the end (+ a little of their own evaluation, which settles near-ties)
+  function quickPlan(c) {
+    for (let n = 0; n < 2; n++) {
+      if (c.done || c.ph !== 'move') return;
+      const ms = moves(c); if (!ms.length) break;
+      let best = null, bv = -1e9;
+      for (const m of ms) { const u = c.b[m.t]; let v = u ? W[typeOf(u)] * (c.ctrl[seatOf(u)] >= 0 ? 1 : .45) * 10 : 0; if (m.pr) v += W[m.pr] * 8; v += (m.f * 7 + m.t * 13 + c.nt * 5) % 11 * .01; if (v > bv) { bv = v; best = m; } }
+      if (bv <= 0 && n === 1) break;
+      apply(c, best); if (c.o.dice === 'none') return;
+    }
+    if (!c.done && c.ph === 'move') pass(c);
+  }
+  function rollout(s0, me, turns, seed) {
+    const c = clone(s0); c.seed = seed >>> 0 || 1;
+    for (let n = 0; n < turns && !c.done; n++) { if (c.ph === 'roll') roll(c); if (c.done) break; if (c.ph === 'move') quickPlan(c); }
+    return evaluate(c.done || c.ph !== 'move' ? c : passed(c), me);
+  }
+  function rollPick(s, top, me, L, t0, lim, rnd, gauss) {
+    const R = L.roll, st = top.map(x => ({ x, s0: x.p.s.done ? x.p.s : passed(x.p.s), sum: 0, n: 0, own: x.v }));
+    const seed0 = Math.floor(rnd() * 1e9) + 1;
+    for (let k = 0; k < (R.max || 4000); k++) {
+      for (const o of st) { o.sum += rollout(o.s0, me, R.turns, seed0 + k * 7919); o.n++; }
+      if (Date.now() - t0 > lim && k >= (R.min || 4)) break;
+    }
+    for (const o of st) o.v = o.sum / Math.max(1, o.n) + o.own * (R.own || .3) + (L.noise ? gauss() * L.noise : 0);
+    st.sort((a, b) => b.v - a.v); return { plan: st[0].x.p.ms, v: st[0].v, n: st[0].n };
   }
   function passed(s) { if (s.done || s.ph !== 'move') return s; const c = clone(s); pass(c); return c; }
   function simple(s, me) { let v = 0; for (let i = 0; i < 64; i++) { const w = s.b[i]; if (!w) continue; const k = seatOf(w), x = W[typeOf(w)] * (s.ctrl[k] >= 0 ? 1 : .45); v += (s.team ? team(k) === team(me) : k === me) ? x : -x; } if (s.done) v += evaluate(s, me); return v; }

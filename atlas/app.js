@@ -238,8 +238,8 @@
   }
 
   /* ---------- common renderers ---------- */
-  const R3 = new Set(['chaturaji', 'domino', 'peg', 'reversi', 'shogi', 'chess', 'gomoku', 'dots', 'connect4', 'mancala', 'backgammon', 'morris', 'sudoku', 'speedsudoku', 'checkers', 'samegame', 'go', 'hex', 'tafl', 'xiangqi', 'jailbreak', 'solitaire', 'poker', 'baccarat', 'blackjack', 'guandan', 'fanorona', 'alquerque', 'ur', 'ugolki', 'agon', 'konane', 'senet', 'janggi', 'ludo', 'carrom', 'crokinole', 'hockey', 'botao', 'hitblow', 'amazons', 'shanghai', 'latrunculi', 'foxgeese', 'patolli', 'riichi', 'hanafuda', 'breakthrough', 'gbmj', 'diamond', 'cube4', 'mathcross', 'hitofude', 'golf', 'mines', 'nobiru', 'hashi']);   // images/atlas/<id>.webp exists
-  const artSrc = g => R3.has(g.id) ? `../images/atlas/${g.id}.webp?v=${g.id === 'hitblow' ? 13 : g.id === 'cube4' ? 11 : g.id === 'foxgeese' ? 13 : g.id === 'latrunculi' ? 13 : g.id === 'patolli' ? 12 : g.id === 'mines' ? 11 : g.id === 'fanorona' || g.id === 'janggi' || g.id === 'morris' || g.id === 'peg' || g.id === 'shanghai' || g.id === 'guandan' ? 11 : 10}` : `../${g.icon}`;
+  const R3 = new Set(['bridge', 'chaturaji', 'domino', 'peg', 'reversi', 'shogi', 'chess', 'gomoku', 'dots', 'connect4', 'mancala', 'backgammon', 'morris', 'sudoku', 'speedsudoku', 'checkers', 'samegame', 'go', 'hex', 'tafl', 'xiangqi', 'jailbreak', 'solitaire', 'poker', 'baccarat', 'blackjack', 'guandan', 'fanorona', 'alquerque', 'ur', 'ugolki', 'agon', 'konane', 'senet', 'janggi', 'ludo', 'carrom', 'crokinole', 'hockey', 'botao', 'hitblow', 'amazons', 'shanghai', 'latrunculi', 'foxgeese', 'patolli', 'riichi', 'hanafuda', 'breakthrough', 'gbmj', 'diamond', 'cube4', 'mathcross', 'hitofude', 'golf', 'mines', 'nobiru', 'hashi']);   // images/atlas/<id>.webp exists
+  const artSrc = g => R3.has(g.id) ? `../images/atlas/${g.id}.webp?v=14`   /* (?v: also in historia.js artOf and table3d.js — bump together) */ : `../${g.icon}`;
   const artImg = (g, extra = '') => `<img src="${artSrc(g)}" alt="" loading="lazy" decoding="async"${R3.has(g.id) ? '' : ' class="flat"'}${extra}>`;
   const g3 = g => `<span class="g3" style="--c:${g.color}">${artImg(g)}</span>`;
   const gno = g => 'No.' + String(A_.GAMES.indexOf(g) + 1).padStart(2, '0');
@@ -791,7 +791,7 @@
   const SORT_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M4.5 15.5 8 19l3.5-3.5M16 19V5M12.5 8.5 16 5l3.5 3.5"/></svg>';
   // the random tile: an isometric die with "?" faces on a thick base, drawn like the 3D game icons
   // the ランダム tile: a 3D icon in two layers like the others (atlas/icons3d.js ICONS.random, ?part=base / top): the die bobs on its own
-  const RND_SVG = `<span class="dieic" aria-hidden="true"><img class="rb" src="../images/atlas/random-base.webp?v=1" alt="" decoding="async"><img class="cube" src="../images/atlas/random-die.webp?v=1" alt="" decoding="async"></span>`;
+  const RND_SVG = `<span class="dieic" aria-hidden="true"><img class="rb" src="../images/atlas/random-base.webp?v=2" alt="" decoding="async"><img class="cube" src="../images/atlas/random-die.webp?v=2" alt="" decoding="async"></span>`;
   /* 博物館の所蔵品で遊ぶゲーム (2026-11-23): not games of the portal's own list (no number, no achievements, no board sheet) — an icon on the home
      grid and a card in the game list's ヒストリカル group, each with the MUSEUM badge, that open the exhibit in the museum (#museum/<id>). */
   const MU_COL = { senet: '#8a6a3a', shosoin: '#7a2a22', sugoroku: '#6a3a22', ballinderry: '#5a4630', goose: '#2a2420', liubo: '#6a5a4c' };
@@ -1016,7 +1016,7 @@
   /* ---------- 3D board viewer ---------- */
   let glOK = false, bvGame = null, session = null;
   // card games are 2D only, like the puzzle games (no 3D table): the board card says so and Play opens the game
-  const CARD2D = { poker: true, blackjack: true, baccarat: true, guandan: true, solitaire: true, hanafuda: true };
+  const CARD2D = { bridge: true, poker: true, blackjack: true, baccarat: true, guandan: true, solitaire: true, hanafuda: true };
   const pref = (() => { try { return JSON.parse(localStorage.getItem('atlas-play') || '{}'); } catch (e) { return {}; } })();
   // reversi's AI ladder: 2026-11-11 its 25 levels became 28 (Lv.17–27 by depth, the strongest is Lv.28). The saved choice moves to
   // the new level of about the same strength (reversi/index.html LV_25TO28); 'reversi:lvV' 2 = the 25-level ladder (also when unset), 3 = 28.
@@ -1830,7 +1830,7 @@
      its ladder of level ratings, its placement — shared/placement.js — and Elo K), so a rated game here counts there too ---------- */
   const RTG = {
     chaturaji: { key: 'aicoding-chaturaji-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 1, tc: { id: 'rt' },   // (chaturaji/app.js RT_LV: the partnership game with stick dice, you + an AI partner against two AIs, no clock)
-      lv: [0, 600, 790, 930, 1025, 1070, 1095, 1115, 1135, 1150, 1165, 1178, 1190, 1200, 1208, 1215] },
+      lv: [0, 600, 675, 740, 800, 845, 885, 920, 960, 1005, 1045, 1085, 1125, 1160, 1195, 1225] },
     diamond: { key: 'aicoding-diamond-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 2, tc: { id: 'rt' },   // (diamond/app.js RT_LV: two players, the standard rules, no clock — as the 2D page's rated game)
       lv: [0, 520, 610, 700, 780, 860, 930, 1000, 1070, 1140, 1210, 1280, 1350, 1420, 1490, 1560, 1630, 1700, 1770, 1840, 1910] },
     shogi: { key: 'shogi-rated-v1', start: 900, flag: 'k', off: 1, from: 0, tc: { id: 'rt', main: 600, byo: 30 },
@@ -3715,6 +3715,9 @@
     let cur = history.state;
     addEventListener('popstate', () => { const s = history.state;
       if (s && (s.exv || s.ptv)) { cur = s; return; }
+      // (2026-12-04 ユーザー「戻るボタンが効かない」) the character's talk: the back closes it and the place is kept (it has no entry of its
+      // own: before, the back left the portal — or changed the page — with the talk still up)
+      if (window.AvTalk && AvTalk.isOpen()) { AvTalk.close(); try { history.pushState(cur, '', location.hash); } catch (e) {} return; }
       const sheet = $('bv').classList.contains('on') || $('ov').classList.contains('on') || document.querySelector('.lvsheet:not(.out), #recOv.on');
       // (2026-12-01) an entry with no state of ours: the # was changed by a link or by hand — read it (an open sheet closes first;
       // the # is read before, as closing a board rewrites it)
