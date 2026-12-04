@@ -3715,9 +3715,8 @@
     let cur = history.state;
     addEventListener('popstate', () => { const s = history.state;
       if (s && (s.exv || s.ptv)) { cur = s; return; }
-      // (2026-12-04 ユーザー「戻るボタンが効かない」) the character's talk: the back closes it and the place is kept (it has no entry of its
-      // own: before, the back left the portal — or changed the page — with the talk still up)
-      if (window.AvTalk && AvTalk.isOpen()) { AvTalk.close(); try { history.pushState(cur, '', location.hash); } catch (e) {} return; }
+      // (2026-12-04) a layer of ours (board, sheet, talk …) whose entry the back took off: it closes, nothing else moves
+      { const top = lyTop(); if (top && !(s && s.ly === top)) { lyClose(top); cur = s; return; } }
       const sheet = $('bv').classList.contains('on') || $('ov').classList.contains('on') || document.querySelector('.lvsheet:not(.out), #recOv.on');
       // (2026-12-01) an entry with no state of ours: the # was changed by a link or by hand — read it (an open sheet closes first;
       // the # is read before, as closing a board rewrites it)
@@ -3727,6 +3726,33 @@
       if (s.pg !== page) go(s.pg, false);
       if (s.pg === 'museum' && s.mu && window.AtlasMuseum && AtlasMuseum.restore) AtlasMuseum.restore(s.mu); });
     addEventListener('atlas-hist', () => { cur = history.state; });
+    /* (2026-12-04 ユーザー「戻るボタンが効かない」) the layers over a page — a game's board (#bv), the panels (#ov), the pick sheets
+       (.lvsheet), the record (#recOv), the character's talk — each get one history entry ({ …, ly }) when they open, so the back (the
+       iPhone's edge swipe) closes the one on top even when the page is the first entry (before, the portal was left with it open: the
+       board's # was only replaced, and "put the entry back" needs an entry to come back from). Closed any other way (✕, Esc, a tap
+       outside), the entry is taken off with a back — its popstate then finds the page as it is and changes nothing. */
+    const LY = [['bv', () => $('bv').classList.contains('on')], ['ov', () => $('ov').classList.contains('on')], ['rec', () => !!document.querySelector('#recOv.on')],
+      ['lv', () => !!document.querySelector('.lvsheet:not(.out)')], ['at', () => !!(window.AvTalk && AvTalk.isOpen())]];
+    const lyOn = [];   // open layers, oldest first
+    function lyTop() { return lyOn.length ? lyOn[lyOn.length - 1] : null; }
+    function lyClose(k) {
+      const i = lyOn.indexOf(k); if (i >= 0) lyOn.splice(i, 1);
+      if (k === 'at') { try { AvTalk.close(); } catch (e) {} return; }
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    }
+    function lySync() {
+      const st = history.state || {};
+      for (const [k, on] of LY) {
+        const o = on(), i = lyOn.indexOf(k);
+        if (o && i < 0) { lyOn.push(k); try { if (st.ly && !(LY.find(x => x[0] === st.ly) || [0, () => false])[1]()) history.replaceState(Object.assign({}, history.state, { ly: k }), '', location.href); else history.pushState(Object.assign({}, history.state, { ly: k }), '', location.href); } catch (e) {} }
+        else if (!o && i >= 0) { lyOn.splice(i, 1); if (history.state && history.state.ly === k) { try { history.back(); } catch (e) {} } }
+      }
+    }
+    let lyT = 0; const lyLater = () => { if (!lyT) lyT = setTimeout(() => { lyT = 0; lySync(); }, 0); };
+    const lyNode = n => n.nodeType === 1 && (n.id === 'avTalk' || n.id === 'recOv' || (n.classList && n.classList.contains('lvsheet')));
+    new MutationObserver(recs => { for (const r of recs) { const t = r.target; if ((r.type === 'childList' && ([...r.addedNodes].some(lyNode) || [...r.removedNodes].some(lyNode))) || t.id === 'bv' || t.id === 'ov' || t.id === 'recOv' || t.id === 'avTalk' || (t.classList && t.classList.contains('lvsheet'))) { lyLater(); return; } } })
+      .observe(document.body, { attributes: true, attributeFilter: ['class', 'style'], subtree: true, childList: true });
+    lySync();   // (a board opened by the address at load)
   })();
   welcome();
 })();

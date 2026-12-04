@@ -698,7 +698,11 @@
 .atlas-ach .c{flex:none;display:flex;align-items:center;gap:4px;font:700 15px 'Fredoka',sans-serif;color:#a66a00;background:#fff3c4;border-radius:99px;padding:4px 10px 4px 5px}
 .atlas-ach .c i{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3a8,#ffc928 45%,#e09a00)}
 [dir=rtl] .atlas-ach{right:auto;left:max(16px,env(safe-area-inset-left))}[dir=rtl] .atlas-ach .b{transform:translateX(-120%)}[dir=rtl] .atlas-ach .b.on{transform:none}
-@media (max-width:600px){.atlas-ach{right:50%;bottom:auto;top:max(10px,var(--sat,env(safe-area-inset-top)));transform:translateX(50%)}.atlas-ach .b{transform:translateY(-140%)}.atlas-ach .b.out{transform:translateY(-140%)}}`;
+@media (max-width:600px){.atlas-ach{right:50%;bottom:auto;top:max(10px,var(--sat,env(safe-area-inset-top)));transform:translateX(50%)}.atlas-ach .b{transform:translateY(-140%)}.atlas-ach .b.out{transform:translateY(-140%)}}
+/* (2026-12-04 ユーザー「戻るボタンが効かない」) on phones the toast lies over the header (‹ ホーム …): a tap goes through it to the button
+   under it, never to the portal; leaving, it never catches a tap */
+.atlas-ach .b.out{pointer-events:none}
+@media (max-width:600px),(pointer:coarse){.atlas-ach .b{pointer-events:none}}`;
     document.head.appendChild(st);
   }
   function chime() {   // a soft two-note chime; skipped silently where audio isn't allowed yet
