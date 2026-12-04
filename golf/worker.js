@@ -1,0 +1,7 @@
+/* Table golf AI worker: { id, hid (hole id), x, y, lv, seed, inv } → { id, shot } (the flick it means; its hand's error is added by the page) */
+importScripts('engine.js?v=1', 'holes.js?v=1');
+self.onmessage = e => {
+  const d = e.data || {};
+  try { const h = self.GolfHoles.holes[d.hid]; self.postMessage({ id: d.id, shot: GolfEngine.think(h, d.x, d.y, d.lv, d.seed, d.inv) }); }
+  catch (err) { self.postMessage({ id: d.id, err: String(err) }); }
+};
