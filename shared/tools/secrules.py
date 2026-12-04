@@ -46,7 +46,7 @@ MAX_SHARED = 4
 RULES_MAX = 256 * 1024
 # Host-only databases (2026-11-16): a project whose root has no game — only the nodes of the games that name it as their host.
 # name → the rules file to paste (written like the hosts' <game>/database.rules.json). 'flick' = connect4-multiplay re-used
-# for the flick games (carrom/, crokinole/, botao/, domino/; claude/online-security-setup.md 0.0).
+# for the flick games (carrom/, crokinole/, botao/, domino/, golf/; claude/online-security-setup.md 0.0).
 HOSTS = {'flick': 'shared/flick.database.rules.json'}
 
 # per game: first = field of the side that moves first; alt = strict alternation of moves; tckey = record field naming the
@@ -174,6 +174,12 @@ GAMES = {
     'botao': dict(host=('flick', 'botao'), first='b', alt=False, nt=True, tckey='tc', tcs={'m50': (0, 0, 0), 'g3': (0, 0, 0)},
                   legacy_byo=None, free=45000, imm=['tc', 'v', 'k'], draw=False, abandon=True, hist=True, moves_max=20000, bg=False,
                   variant=('v', ['m50', 'g3']), state=True),
+    # Table golf (2026-12-04, atlas/games/golf.js): stroke play, the ball farthest from the cup plays next — nt names the next writer.
+    # Every flick is a token with the resulting match state (s). v = tc = h3 (3 holes) / h9 (9 holes); the course and the holes come
+    # from the game id (both clients). Ties are possible: 'over' with 0.5 + 0.5. 45 s per flick.
+    'golf': dict(host=('konane', 'golf'), first='b', alt=False, nt=True, tckey='tc', tcs={'h3': (0, 0, 0), 'h9': (0, 0, 0)},
+                 legacy_byo=None, free=45000, imm=['tc', 'v', 'k'], draw=False, abandon=True, hist=True, moves_max=20000, bg=False,
+                 variant=('v', ['h3', 'h9']), state=True),
     # Dominoes (2026-12-01, atlas/games/domino.js + domino/mpgame.js): two players, hidden tiles dealt by mental poker
     # (domino/mpdeal.js). moves holds short tokens only; nt = the next writer (the deal and the draws need the other side's
     # message, the protocol names it). The long messages (encrypted decks, peels, keys) go to xs/<gid>/<i> — write-once, by a
