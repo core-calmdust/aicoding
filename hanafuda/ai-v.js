@@ -1,4 +1,4 @@
-/* 花札の追加ルールのAI (hanafuda/ai-v.js) — 八八・花合わせ（Lv.1〜10）・おいちょかぶ（Lv.1〜3）
+/* 花札の追加ルールのAI (hanafuda/ai-v.js) — 八八・花合わせ（Lv.1〜8）・おいちょかぶ（Lv.1〜3）
    Matching games: determinized Monte Carlo. The cards it cannot see (the others' hands and the pack) are dealt at random
    into many "possible worlds"; every candidate move is played out in each world to the end of the month with a quick greedy
    policy, and the move with the best average result (its own points for the month) is chosen. The level sets the number of
@@ -11,8 +11,9 @@
   const V = root.HFV || (typeof require !== 'undefined' ? require('./engine-v.js') : null);
   const month = HF.month, CARDS = HF.CARDS;
 
-  const LV_M = [0, 0, 3, 6, 10, 16, 24, 36, 54, 80, 120];          // worlds per move (Lv.1 = the quick policy only)
-  const LV_EPS = [0, .45, .3, .22, .16, .1, .07, .05, .03, .02, .01];   // careless moves
+  // Lv.1〜8 (2026-12-04: was 1〜10; the top three steps could not be told apart — the levels now about double the worlds each step)
+  const LV_M = [0, 0, 3, 6, 12, 20, 36, 64, 120];          // worlds per move (Lv.1 = the quick policy only)
+  const LV_EPS = [0, .6, .3, .2, .13, .08, .05, .03, .01];   // careless moves
   const LV_O = [0, 0, 0, 240];                                      // おいちょかぶ (Lv.1〜3): completions per decision at Lv.3
 
   // sets that matter for the quick policy: [cards, weight]
@@ -20,33 +21,45 @@
     hachi: [[V.LIGHTS.filter(c => c !== 40), 14], [V.AKA, 12], [V.AO, 12], [V.TANS9, 5]],
     hana: [[V.LIGHTS, 10], [V.AKA, 9], [V.AO, 9], [V.TANS9, 4], [V.SUGA, 7], [V.MKB, 6], [V.ISC, 6], [[8, 32], 6], [[28, 32], 6], [V.KUSA, 6]],
   };
+  // card → the sets it belongs to (for the quick policy)
+  const SETOF = {};
+  for (const g in SETS) { SETOF[g] = Array.from({ length: 48 }, () => []); for (const sw of SETS[g]) for (const c of sw[0]) SETOF[g][c].push(sw); }
+  const HAS = new Uint8Array(48);
   // how good is it for p to take these cards (points + closeness to a set)
   function gainOf(s, p, got) {
-    let v = 0; const caps = s.caps[p], sets = SETS[s.g];
+    let v = 0; const caps = s.caps[p], so = SETOF[s.g];
+    HAS.fill(0); for (const c of caps) HAS[c] = 1; for (const c of got) HAS[c] = 1;
     for (const c of got) {
       v += V.cardPts(c);
-      for (const [set, w] of sets) if (set.includes(c)) { const have = set.filter(x => caps.includes(x) || got.includes(x)).length; v += w * have / set.length; }
+      for (const [set, w] of so[c]) { let have = 0; for (const x of set) have += HAS[x]; v += w * have / set.length; }
     }
     return v;
   }
   // quick policy for one step (used in playouts and by Lv.1)
   function quick(s, r, eps) {
+    if (s.phase === 'sage') return 'stop';
+    const p = s.turn;
+    if (s.phase === 'play') {
+      const A = s.hands[p];   // (no copy: read only here)
+      if (A.length === 1) return A[0];
+      if (r() < eps) return A[Math.floor(r() * A.length)];
+      let best = A[0], bv = -1e9;
+      for (const c of A) {
+        const m = month(c); let n = 0, hi = -1, hv = -1; const same = [];
+        for (const f of s.field) if (month(f) === m) { n++; same.push(f); const v = V.cardPts(f); if (v > hv) { hv = v; hi = f; } }
+        let v;
+        if (n) { const got = n === 3 ? same : [same.reduce((a, b) => V.cardPts(b) > V.cardPts(a) ? b : a)]; got.push(c); v = 30 + gainOf(s, p, got); }
+        else v = -V.cardPts(c) - gainOf(s, p, [c]) * .5;   // throw away the cheapest card
+        v += r() * 0.5;
+        if (v > bv) { bv = v; best = c; }
+      }
+      return best;
+    }
     const A = V.actions(s);
     if (A.length === 1) return A[0];
-    if (s.phase === 'sage') return 'stop';
     if (r() < eps) return A[Math.floor(r() * A.length)];
-    const p = s.turn;
     if (s.phase === 'pickPlay' || s.phase === 'pickDraw') { let b = A[0], bv = -1e9; for (const f of A) { const v = gainOf(s, p, [f]); if (v > bv) { bv = v; b = f; } } return b; }
-    let best = A[0], bv = -1e9;
-    for (const c of A) {
-      const ms = V.matches(s.field, c);
-      let v;
-      if (ms.length) { const got = ms.length === 3 ? ms : [ms.reduce((a, b) => V.cardPts(b) > V.cardPts(a) ? b : a)]; v = 30 + gainOf(s, p, [c, ...got]); }
-      else v = -V.cardPts(c) - gainOf(s, p, [c]) * .5;   // throw away the cheapest card
-      v += r() * 0.5;
-      if (v > bv) { bv = v; best = c; }
-    }
-    return best;
+    return A[0];
   }
   function unseen(s, me) {
     const known = new Set([...s.hands[me], ...s.field, ...s.caps[0], ...s.caps[1], ...s.caps[2]]);
@@ -60,13 +73,47 @@
     w.deck = u.slice(k);
     return w;
   }
+  // the playout runs in place on its own copy (no copying or logging per step: about 4× faster than V.apply);
+  // it makes the same choices as V.apply + quick with the same random numbers (tools/test-variants.js checks this)
+  function takeIn(w, p, c, f) {
+    const m = month(c), same = w.field.filter(x => month(x) === m), got = same.length === 3 ? same : [f];
+    w.field = w.field.filter(x => got.indexOf(x) < 0); w.caps[p].push(c, ...got);
+  }
+  function placeIn(w, p, c, r) {
+    const ms = V.matches(w.field, c);
+    if (!ms.length) { w.field.push(c); return; }
+    if (ms.length === 2) { w.phase = 'pickPlay'; w.pending = c; const f = quick(w, r, .08); w.pending = null; takeIn(w, p, c, f); return; }
+    takeIn(w, p, c, ms[0]);
+  }
   function playout(w, r) {
+    for (let g = 0; g < 60 && w.phase !== 'over'; g++) {
+      const p = w.turn;
+      if (w.phase === 'sage') { w = V.apply(w, 'stop'); break; }
+      if (w.phase !== 'play') { w = V.apply(w, w.phase === 'draw' ? 'draw' : quick(w, r, .08)); continue; }
+      const c = quick(w, r, .08);
+      w.hands[p].splice(w.hands[p].indexOf(c), 1);
+      placeIn(w, p, c, r);
+      placeIn(w, p, w.deck.pop(), r);
+      w.phase = 'play';
+      if (w.g === 'hachi') {
+        const now = V.dekiyaku(w.caps[p]);
+        if (now.length > w.deki[p].length || now.some(y => !w.deki[p].some(z => z.id === y.id))) {
+          w.deki[p] = now;
+          w.phase = 'over'; w.result = V.settleHachi(w, w.sage && w.sage.p !== p ? 'beat' : 'deki', p); break;
+        }
+      }
+      w.turn = (p + 1) % 3;
+      if (!w.hands[0].length && !w.hands[1].length && !w.hands[2].length) { w.phase = 'over'; w.result = w.g === 'hachi' ? V.settleHachi(w, 'cards') : V.settleHana(w); }
+    }
+    return w;
+  }
+  function playoutRef(w, r) {   // the plain version (for the test)
     let g = 0;
     while (w.phase !== 'over' && g++ < 200) w = V.apply(w, w.phase === 'draw' ? 'draw' : quick(w, r, .08));
     return w;
   }
   function choose(s, lv, seed) {
-    lv = Math.max(1, Math.min(10, lv | 0));
+    lv = Math.max(1, Math.min(s.g === 'hachi' ? 6 : 8, lv | 0));   // 八八: Lv.1〜6 (Lv.8 against Lv.6 could not be told apart: +4.3±4.5 文 per month)
     const r = HF.rng(seed >>> 0), A = V.actions(s), me = s.turn;
     if (A.length === 1) return { action: A[0], scores: [] };
     if (lv === 1 || r() < LV_EPS[lv] * (s.phase === 'sage' ? .5 : 1)) return { action: quick(s, r, LV_EPS[lv]), scores: [] };
@@ -125,7 +172,7 @@
     void hid;
     return { draw: ev.draw / n, stand: ev.stand / n };
   }
-  // Lv.1: any pile, any bet, draws at 4〜6 by a coin toss. Lv.2: rule of thumb (draws at 5 and below, bets 2〜3).
+  // Lv.1: any pile, any bet, stands on 4〜5 and draws on 6 (and on 9・9). Lv.2: rule of thumb (draws at 5 and below, bets 2〜3).
   // Lv.3: bets big only on a pile that can become シッピン (a first card 1 or 4: the only piles that win on average,
   // measured over 6,000 deals) and small elsewhere; draws or stands by the counted chances.
   function oChoose(s, lv, seed) {
@@ -140,13 +187,14 @@
       return { action: { pile, bet } };
     }
     const cards = s.phase === 'draw' ? s.piles[s.cur].cards : s.dcards;
-    if (lv === 1) return { action: r() < .5 ? 'draw' : 'stand' };
+    // Lv.1 plays by feel the wrong way round: stands on a low 4–5 and draws on 6, and spoils a Shippin half the time
+    if (lv === 1) { const v = O.val(cards); return { action: O.special(cards, s.phase === 'dealer', s.o) ? (r() < .5 ? 'draw' : 'stand') : v >= 6 ? 'draw' : v === 9 ? 'stand' : 'stand' }; }
     if (lv === 2) return { action: O.special(cards, s.phase === 'dealer', s.o) ? 'stand' : O.val(cards) <= 5 ? 'draw' : 'stand' };
     const n = LV_O[lv];
     const ev = s.phase === 'draw' ? childEV(s, who, s.cur, n, r) : dealerEV(s, n, r);
     return { action: ev.draw > ev.stand ? 'draw' : 'stand', scores: ev };
   }
 
-  const API = { choose, oChoose, quick, LV_M };
+  const API = { choose, oChoose, quick, LV_M, playout, playoutRef };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.HFVAI = API;
 })(typeof self !== 'undefined' ? self : this);

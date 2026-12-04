@@ -81,20 +81,23 @@ const say = k => `<span class="hfg"><img src="${FACE}" alt="" width="40" height=
 function row(label, ids, cls, extra) {
   return `<div class="hfr-row"><b>${E(label)}</b><div class="hfr-cards">${ids.map(id => `<div class="hf ${cls || ''}" data-id="${id}" ${extra ? extra(id) : ''}>${C.face(id)}</div>`).join('')}</div></div>`;
 }
+// two short rows side by side (one line of cards)
+const pair = (l1, ids1, l2, ids2) => `<div class="hfr-pair">${row(l1, ids1)}${row(l2, ids2)}</div>`;
 function board(api, html) {
   const b = api.board;
   b.innerHTML = `<div class="hfr">${html}</div>`;
   const w = b.clientWidth || 400, h = b.clientHeight || 300;
-  // each block (a row of cards, or a row of piles) is one line of cards; piles add their frame and label
-  const blocks = [...b.querySelectorAll('.hfr > .hfr-row, .hfr > .hfr-piles')];
+  // each block (a row of cards, a pair of rows, or a row of piles) is one line of cards; piles add their frame and label
+  const blocks = [...b.querySelectorAll('.hfr > .hfr-row, .hfr > .hfr-piles, .hfr > .hfr-pair')];
   const rows = blocks.length || 1;
   let cw = 150;
   for (const bl of blocks) {
-    const n = bl.querySelectorAll('.hf').length || 1, piles = bl.classList.contains('hfr-piles') ? bl.children.length : 0;
-    cw = Math.min(cw, (w - 16 - (n - 1) * 10 - piles * 30) / n);
+    const n = bl.querySelectorAll('.hf').length || 1, piles = bl.classList.contains('hfr-piles') ? bl.children.length : 0, pairGap = bl.classList.contains('hfr-pair') ? 24 : 0;
+    cw = Math.min(cw, (w - 8 - pairGap - piles * 16 - Math.max(0, piles - 1) * 8 - (piles ? (n - piles) * 4 : (n - 1) * 8)) / n);
   }
-  const extra = (b.querySelector('.hfr-btns') ? 64 : 0) + (b.querySelector('.hfr-piles') ? 34 : 0);
-  cw = Math.max(30, Math.min(cw, (h - extra - rows * 34 - 16) / rows / 1.656));
+  // the buttons may wrap to two lines on a phone: measure them
+  const bt = b.querySelector('.hfr-btns'), extra = (bt ? bt.offsetHeight + 8 : 0) + (b.querySelector('.hfr-piles') ? 34 : 0);
+  cw = Math.max(32, Math.min(cw, (h - extra - rows * 30 - 16) / rows / 1.656));
   b.style.setProperty('--rcw', cw + 'px');
 }
 const btns = list => `<div class="hfr-btns">${list.map(([a, lab]) => `<button type="button" class="mbtn" data-a="${a}">${E(lab)}</button>`).join('')}</div>`;
@@ -107,7 +110,7 @@ const tapCard = (api, sel, good, okK, ngK, also) => {
 };
 const tapBtn = (api, good, okK, ngK) => { api.board.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === good) { b.classList.add('go'); api.ok(say(okK)); } else api.ng(say(ngK)); }; };
 // おいちょかぶ: the number on the card
-const nb = id => `data-n="${HF.month(id) + 1}"`;
+const nb = id => `data-n="${(HF.month(id) + 1) % 10}"`;   // October (maple) counts 0
 
 const PAGES = {
   hachi: [
@@ -115,7 +118,7 @@ const PAGES = {
     { id: 'hfield', setup(api) { board(api, row(r('field'), [44, 13, 22, 30, 38, 6]) + btns([['ko', T('v.f.ko')], ['oba', T('v.f.oba')], ['zeppa', T('v.f.zeppa')]])); tapBtn(api, 'zeppa', 'hfield.ok', 'hfield.ng'); } },
     { id: 'htey', setup(api) { board(api, row(r('hand'), [0, 1, 2, 12, 16, 20, 24]) + btns([['kuttsuki', T('v.y.kuttsuki')], ['sanbon', T('v.y.sanbon')], ['teshi', T('v.y.teshi')]])); tapBtn(api, 'sanbon', 'htey.ok', 'htey.ng'); } },
     { id: 'hdeki', setup(api) { board(api, row(r('caps'), [1, 5]) + row(r('field'), [9, 10, 30, 46]) + row(r('hand'), [11])); tapCard(api, '.hfr-row:nth-child(2) .hf', id => id === 9, 'hdeki.ok', 'hdeki.ng', [11]); } },
-    { id: 'hsage', setup(api) { board(api, row(r('caps'), [21, 33, 37]) + row(r('opp1'), [0, 8, 28]) + row(r('field'), [44, 14, 26]) + btns([['sage', T('v.h.sage')], ['stop', T('v.h.stop')]])); tapBtn(api, 'stop', 'hsage.ok', 'hsage.ng'); } },
+    { id: 'hsage', setup(api) { board(api, row(r('caps'), [21, 33, 37]) + pair(r('opp1'), [0, 8, 28], r('field'), [44]) + btns([['sage', T('v.h.sage')], ['stop', T('v.h.stop')]])); tapBtn(api, 'stop', 'hsage.ok', 'hsage.ng'); } },
     { id: 'hend', setup(api) { board(api, `<div class="hfr-btns col">${[[0, 100], [1, 90], [2, 74]].map(([p, n]) => `<button type="button" class="mbtn" data-a="${p}">${E(p === 0 ? r('you') : T('v.ai', { n: p }))}　${E(T('v.pt', { n }))}</button>`).join('')}</div>`); tapBtn(api, '2', 'hend.ok', 'hend.ng'); } },
   ],
   hana: [

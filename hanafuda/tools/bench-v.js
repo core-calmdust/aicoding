@@ -21,15 +21,21 @@ for (let k = 0; k < N; k++) {
     continue;
   }
   const seed = (r() * 1e9) | 0, oya = k % 3;
-  for (let seat = 0; seat < 3; seat++) {
-    let s = V.deal(g, seed, oya, V.opts(g));
+  // PAIRED=1: the same deal is played twice with the same move seeds — once with Lv A in the seat, once with Lv B —
+  // and the difference is counted (the luck of the deal cancels out, so far fewer months are needed)
+  const run = (seat, lvSeat) => {
+    let s = V.deal(g, seed, oya, V.opts(g)), i = 0;
     while (s.phase !== 'over') {
       if (s.phase === 'draw') { s = V.apply(s, 'draw'); continue; }
-      const lv = s.turn === seat ? A : B, t0 = Date.now();
-      const a = AI.choose(s, lv, (r() * 1e9) | 0).action; ms += Date.now() - t0; moves++;
+      const lv = s.turn === seat ? lvSeat : B, t0 = Date.now();
+      const a = AI.choose(s, lv, (seed ^ (++i * 2654435761)) >>> 0).action; ms += Date.now() - t0; moves++;
       s = V.apply(s, a);
     }
-    const x = s.result.pay[seat]; sum += x; sq += x * x; cnt++;
+    return s.result.pay[seat];
+  };
+  for (let seat = 0; seat < 3; seat++) {
+    const x = process.env.PAIRED ? run(seat, A) - run(seat, B) : run(seat, A);
+    sum += x; sq += x * x; cnt++;
   }
 }
 const m = sum / cnt, se = Math.sqrt((sq / cnt - m * m) / cnt);

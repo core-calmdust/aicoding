@@ -47,6 +47,7 @@ const ja = {
   'o.v.rounds': '回数', 'o.v.tie': '同じ数のとき', 'o.v.special': 'シッピン・クッピン・嵐', 'o.v.shippin': 'シッピンの形', 'o.v.maxBet': '張れる石',
   'v.std': '標準に戻す',
   'v.l.prep': '準備', 'v.l.done': '合格', 'v.l.todo': '未挑戦', 'v.l.back': '一覧へ戻る', 'v.l.got': 'わかった', 'v.l.next': '次の問題', 'v.l.quit': 'レッスンをやめる', 'v.l.ok': '正解！', 'v.l.ng': 'ちがいます',
+  'v.y.sagepen': "下げ負け（自分の役の半分）", 'o.v.teySum': "手役が重なったとき", 'v.o_tey.high': "高い方だけ（任天堂）", 'v.o_tey.sum': "足す（BGA）", 'o.v.sagePen': "下げたあと先を越されたら", 'v.o_pen.nintendo': "自分の役の半分も払う（任天堂）", 'v.o_pen.bga': "相手の役だけ（BGA）", 'v.resume': "続きから", 'v.offer': "はじめての方へ：{g}の遊び方を、実際の札で覚えるルールコースがあります。",
 };
 const en = {
   'g.hachi': 'Hachi-hachi', 'g.hachi.d': 'The big three-player hanafuda game: hand yaku at the deal, card-set yaku in play, then everyone settles against 88 card points. Brights on the field double the stakes.',
@@ -94,6 +95,7 @@ const en = {
   'o.v.rounds': 'Rounds', 'o.v.tie': 'On a tie', 'o.v.special': 'Shippin · Kuppin · Arashi', 'o.v.shippin': 'Shippin shape', 'o.v.maxBet': 'Stones per bet',
   'v.std': 'Back to standard',
   'v.l.prep': 'Warm-up', 'v.l.done': 'Passed', 'v.l.todo': 'Not tried', 'v.l.back': 'Back to the list', 'v.l.got': 'Got it', 'v.l.next': 'Next', 'v.l.quit': 'Quit the lesson', 'v.l.ok': 'Correct!', 'v.l.ng': 'Not that one',
+  'v.y.sagepen': "Lost after going on (half of own yaku)", 'o.v.teySum': "Overlapping hand yaku", 'v.o_tey.high': "Higher one only (Nintendo)", 'v.o_tey.sum': "Add them (BGA)", 'o.v.sagePen': "Beaten after going on", 'v.o_pen.nintendo': "Also pay half your yaku (Nintendo)", 'v.o_pen.bga': "Their yaku only (BGA)", 'v.resume': "Resume", 'v.offer': "New to {g}? A hands-on rules course teaches it with real cards.",
 };
 const KEYS = Object.keys(ja);
 const OTHER = {};
