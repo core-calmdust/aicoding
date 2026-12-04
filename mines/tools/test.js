@@ -50,7 +50,7 @@ const t0 = Date.now();
 {
   const S = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'stages.json'), 'utf8'));
   const CH = S.chapters; ok(CH.length === 20, 'chapters ' + CH.length);
-  const seen = new Set(); let n = 0, maxMs = 0;
+  const seen = new Set(); let n = 0, maxMs = 0; const SIM = require('./similar.js'), simAll = [];
   const gMed = {}; const groupOrder = [];
   CH.forEach((C, ci) => {
     ok(C.s.length === 30, `chapter ${ci + 1} has 30`);
@@ -61,7 +61,8 @@ const t0 = Date.now();
       ok(!seen.has(J.m), 'duplicate board ' + id); seen.add(J.m);
       ok(P.w <= 10, 'portrait (w ≤ 10) ' + id);
       ok(!P.mines[P.s] && P.num[P.s] === 0, 'start is a safe 0 ' + id);
-      const st = E.newState(P); E.reveal(P, st, P.s); ok(st.opened >= Math.max(8, Math.round(P.safe * 0.14)), `wide first opening ${id} (${st.opened})`);
+      const st = E.newState(P); E.reveal(P, st, P.s); ok(st.opened / P.safe >= 0.14, `wide first opening ≥ 14 % ${id} (${st.opened}/${P.safe})`);
+      if (C.g === 'b') ok(st.opened / P.safe <= 0.75 && E.solveFrom(P).clicks >= 3, `not settled by the first tap ${id}`);
       const a = Date.now(); const r = E.solveFrom(P); maxMs = Math.max(maxMs, Date.now() - a);
       ok(r.ok, 'solvable without guessing ' + id);
       ok(r.tech === J.k, `technique recorded ${id} (${r.tech} vs ${J.k})`);
@@ -72,6 +73,11 @@ const t0 = Date.now();
       if (C.g === 'n') ok(r.cnt[4] >= 1, 'count chapter uses the count ' + id);
       Ds.push(J.d);
     });
+    // the saw (独立レビュー 2026-12-04「のこぎり形が未実装」): each block of five ends on its hardest, the next block starts below that peak
+    for (let b = 0; b < 6; b++) { const blk = Ds.slice(b * 5, b * 5 + 5); ok(blk[4] >= Math.max(...blk), `saw: chapter ${ci + 1} block ${b + 1} ends on its peak`); if (b) ok(blk[0] < Ds[b * 5 - 1], `saw: chapter ${ci + 1} block ${b + 1} starts below the peak`); }
+    // variety (COMMON 追記「似た問題の連続」): three board shapes, no two neighbours alike (similar.js)
+    ok(new Set(C.s.map(J => J.w + 'x' + J.h)).size >= 3, `chapter ${ci + 1} has three board shapes`);
+    { const q = SIM.seqStats(C.s); ok(q.mean <= 0.45 && q.max <= 0.9, `chapter ${ci + 1} neighbours differ (mean ${q.mean.toFixed(2)}, max ${q.max.toFixed(2)})`); simAll.push(q.mean); }
     // the chapter rises: the last third harder than the first third (the saw keeps small dips)
     const third = k => Ds.slice(k * 10, k * 10 + 10).reduce((x, y) => x + y, 0) / 10;
     ok(third(2) > third(0), `chapter ${ci + 1} rises (${third(0).toFixed(1)} → ${third(2).toFixed(1)})`);
@@ -82,6 +88,9 @@ const t0 = Date.now();
   // inside each group of chapters, the median difficulty rises (allowing a small step back of 10 %)
   for (const g in gMed) { const m = gMed[g]; for (let i = 1; i < m.length; i++) ok(m[i] >= m[i - 1] * 0.9, `group ${g} chapter medians rise ${m.join(',')}`); }
   ok(n === 600, 'stages ' + n);
+  // the chapters do not step back: each chapter's median difficulty at least 90 % of the one before (独立レビュー「章12→13で後退」)
+  { const meds = CH.map(C => C.s.map(J => J.d).sort((x, y) => x - y)[15]); for (let i = 1; i < meds.length; i++) ok(meds[i] >= meds[i - 1] * 0.9, `chapter ${i + 1} no easier than ${i} (${meds[i - 1]} → ${meds[i]})`); }
+  console.log(`stages similarity: mean of neighbours ${(simAll.reduce((a, b) => a + b, 0) / simAll.length).toFixed(2)}`);
   const first = CH[0].s.slice(0, 5).map(J => J.d), last = CH[19].s.slice(-5).map(J => J.d);
   ok(Math.min(...last) > Math.max(...first) * 5, 'the last chapter is far harder than the first');
   console.log(`stages: ${n}, solver max ${maxMs} ms, group medians ${JSON.stringify(gMed)}`);

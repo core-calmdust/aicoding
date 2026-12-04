@@ -49,23 +49,30 @@ function fromGame(tech) {
 }
 const out = {};
 for (const [id, tech, wr, hr0, hidR, dens, fl, test] of SPEC) {
-  const list = [], seen = new Set();
+  const list = [], seen = new Set(), cand = [];
   const want = id[0] === 'b' ? 5 : 3;
-  for (let k = 0; k < 400000 && list.length < want; k++) {
+  // (self-check / 独立レビュー「レッスン盤の見づらさ」) the chain and count lessons were whole small games with many scattered hidden cells and
+  // up to eight numbers to read: now forty candidates are found and the three easiest to read are kept — few numbers to read, few
+  // hidden cells, the hidden cells in one patch
+  for (let k = 0; k < 400000 && list.length < want && cand.length < 40; k++) {
     const w = wr[0] + R.int(wr[1] - wr[0] + 1), h = hr0[0] + R.int(hr0[1] - hr0[0] + 1);
     const b = tech >= 3 ? fromGame(tech) : board(w, h, hidR, dens, fl); if (!b) continue;
     const t = [1, 2, 3, 4].find(x => E.step(b.P, b.K, { maxTech: x })); if (t !== tech) continue;
     const s = E.step(b.P, b.K, { maxTech: tech });
     b.f = E.forced(b.P, b.K, tech === 4); if (tech === 4) b.f = { safe: s.safe, mines: s.mines };
     const n = b.f.safe.length + b.f.mines.length; if (n < 1 || n > (tech === 1 ? 6 : 4)) continue;
-    if (tech >= 3) { k += 2000; }
+    if (tech >= 3) { k += 200; }
     b.row = [...Array(b.w)].map((_, x) => b.P.num[Math.min(b.h - 1, typeof hidR === 'number' ? hidR : 2) * b.w + x]).join('');
     b.big = s.from && s.from.some(i => b.P.num[i] >= 2);
     if (!test(b)) continue;
     const rows = []; for (let y = 0; y < b.h; y++) { let r = ''; for (let x = 0; x < b.w; x++) { const i = y * b.w + x; r += b.open[i] ? '.' : b.flag[i] ? 'F' : b.P.mines[i] ? '*' : '#'; } rows.push(r); }
     const key = rows.join('/'); if (seen.has(key)) continue; seen.add(key);
-    list.push({ r: rows, from: s.from, n: tech === 4 ? b.P.n : undefined });
+    const item = { r: rows, from: s.from, n: tech === 4 ? b.P.n : undefined };
+    if (tech < 3) { list.push(item); continue; }
+    let hid = 0, edge = 0; for (let i = 0; i < b.P.N; i++) if (!b.open[i] && !b.flag[i]) { hid++; edge += b.P.nb[i].filter(j => !b.open[j] && !b.flag[j]).length ? 0 : 1; }
+    cand.push([(s.from || []).length * 2 + hid + edge * 3, item]);
   }
+  if (cand.length) cand.sort((a, b) => a[0] - b[0]).slice(0, want).forEach(c => list.push(c[1]));
   if (list.length < want) throw new Error(id + ': ' + list.length);
   out[id] = { k: tech, b: list };
   console.log(id, tech, list.map(x => x.r.join('/')).join('  |  '));
