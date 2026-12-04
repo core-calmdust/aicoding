@@ -170,5 +170,9 @@
   "ln1g3nl/2k2r3/1ppspsgpp/3p2p2/p4pPP1/1PP1P2S1/PS1P1P2P/2K1G2R1/LN1G3NL b Bb 1",
   "ln5nl/1r2gkg2/3pppspp/ps4p2/1pp4PP/P1PP1PP2/1PS1PS3/2G1G2R1/LN2K2NL w Bb 1",
   "ln4knl/1r2g1g2/3pp1spp/1s4p2/Ppp2p1PP/2PPS1P2/1PS1P4/2GKG2R1/LN5NL w BPbp 1"
+ ],
+ "kakushiken": [
+  "lnsg1gsnl/2k2r3/1ppppp1pp/p5p2/7P1/P1P6/1P1PPPP1P/1SK4R1/LN1G1GSNL w Bb 1",
+  "lnsg1g1nl/2k2r3/1pppppspp/p5p2/7P1/P1P6/1P1PPPP1P/1SK1GS1R1/LN1G3NL w Bb 1"
  ]
 }

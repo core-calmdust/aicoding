@@ -24,8 +24,10 @@ module.exports = function shMateN({ E, L, X, pool, brd, dist, add, src, app }, G
   for (const x of ["if (F && !F.check) { p.pre = mv.slice(0, -1); return scored(p, 0, undefined, last); }", "if (mv.length === 1 && !onLine && p.P.ref[mv[0]]) { await sleep(120); await pz().play(p.P.ref[mv[0]]);", "let reply = onLine && sol[mv.length] ? sol[mv.length] : null;"])
     if (!src.includes(x)) add(GID, -1, '⑨ the 3D mate flow changed: ' + x.slice(0, 50));
   const nDrop = [0, 0], kinds = new Set(), shapes = new Map(); let prevD = -1, runs = 0, sacs = 0;
+  const MIX = g.problems.some(P => P.kind !== 'tsume'), nT = g.problems.filter(P => P.kind === 'tsume').length;   // (d3: 11手詰 and 静かな好手 in one lesson — the mates here, the quiet moves in tools/lesson-verify-shdeep.js)
   g.problems.forEach((P, j) => {
     const a = m => add(GID, j, m);
+    if (MIX && P.kind !== 'tsume') return;
     if (P.kind !== 'tsume' || P.n !== N || !P.sol || P.sol.length !== N) { a(`④ not a mate in ${N}`); return; }
     if (!P.u) a('⑨ P.u is not set: the 2D would answer with the engine\'s defence, not the stored line');
     const p = pos(P.sfen), ms = p.legalMoves(true), U = m => p.toUsi(m), ans = P.sol[0];

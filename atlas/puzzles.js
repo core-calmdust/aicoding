@@ -687,7 +687,7 @@
     tr: { hi: 'Ben Plopbun! Dört Bağlamaca bulmacalarıyla hesap gücünü geliştirelim.', mid: 'Rakip de bir pul attı. {n} hamle kaldı, sıradaki sütun hangisi?', out: '{n} hamlede dörtlü olmadı…', bl: 'Hay aksi, bu bir hata.' },
     id: { hi: 'Aku Plopbun! Ayo latih perhitungan dengan soal Connect Four.', mid: 'Lawan juga menjatuhkan satu keping. Sisa {n} langkah, kolom mana berikutnya?', out: 'Tidak ada empat dalam {n} langkah…', bl: 'Ups, itu langkah salah.' },
     hi: { hi: 'मैं प्लॉपबन हूँ! कनेक्ट फ़ोर पहेलियों से गणना मज़बूत करें।', mid: 'विरोधी ने भी एक गोटी गिराई। बची चालें: {n} — अगला कौन-सा कॉलम?', out: 'चार नहीं जुड़े — चालों की सीमा: {n}…', bl: 'उफ़, यह गलती है।' },
-    ar: { hi: 'أنا بلوب بن! لنقوِّ الحساب بألغاز أربعة في صف.', mid: 'أسقط الخصم قرصًا أيضًا. بقي {n} من النقلات، أيّ عمود بعد ذلك؟', out: 'لا أربعة — حدّ النقلات: {n}…', bl: 'عفوًا، هذه نقلة خاطئة.' },
+    ar: { hi: 'أنا بلوب بن! لنقوِّ الحساب بألغاز أربعة في صف.', mid: 'أسقط الخصم قرصًا أيضًا. عدد النقلات المتبقية: {n}. أيّ عمود بعد ذلك؟', out: 'لا أربعة — حدّ النقلات: {n}…', bl: 'عفوًا، هذه نقلة خاطئة.' },
   };
   /* ---------- amazons (2026-11-15): amazons/puzzles.json (themes of kind duel = immobilise the opponent in N, trap = box in the lit
      amazon in N, guard = keep yours free N times, read = read the ending out; all checked exactly by the engine — engine.js pzGood),

@@ -28,10 +28,10 @@
 
   /* ---------- the themes: colours of each surface (top), the sides, the props ---------- */
   const THEME = {
-    hills: { F: ['#5aa936', '#6abb43'], T: ['#5aa936', '#6abb43'], R: ['#3d8a2a', '#2f7422'], G: ['#86cc56', '#94d662'], B: ['#ead3a0'], W: ['#3b8fd6', '#1f5fae'], X: ['#3d8a2a', '#2f7422'], V: ['#2a1d14'], side: ['#7a5536', '#5f3f26'], lip: '#4f9a31', sky: ['#9fd2ff', '#e9f6ff'], ground: '#5d9b3c', flag: '#e8323a' },
-    links: { F: ['#78a848', '#86b653'], T: ['#78a848', '#86b653'], N: ['#c9b26a', '#b39a52'], R: ['#c9b26a', '#b39a52'], G: ['#95d066', '#a3d873'], B: ['#e8d29c'], W: ['#2b6fae', '#174c84'], X: ['#5c8a3a', '#4a7430'], V: ['#2a1d14'], side: ['#b08c5c', '#8d6c43'], lip: '#7aa046', sky: ['#a9c9e6', '#eef4f8'], ground: '#c4b27a', flag: '#f2c230' },
-    canyon: { F: ['#a9a653', '#b7b15e'], T: ['#a9a653', '#b7b15e'], R: ['#b58a55', '#a27645'], Y: ['#c46a3e', '#a8532f'], G: ['#8ccc5a', '#9ad566'], B: ['#e8be82'], W: ['#3a8fc0', '#1f6390'], X: ['#b58a55', '#a27645'], V: ['#1d120c'], side: ['#c0633a', '#8e4024'], lip: '#9a8a48', sky: ['#7fb6e8', '#ffe3bd'], ground: '#c27a4a', flag: '#2a7de1' },
-    city: { A: ['#43474e', '#383b41'], S: ['#bdb6aa', '#a9a296'], F: ['#62ad43', '#6fbb4c'], T: ['#62ad43', '#6fbb4c'], G: ['#8ad05a', '#97d866'], B: ['#e6cf9e'], W: ['#49a6e6', '#2a7cc4'], H: ['#8a8f98'], R: ['#4f8f35', '#447d2d'], V: ['#14161a'], side: ['#8d8a84', '#74716b'], lip: '#9a958c', sky: ['#8fc4f2', '#f3f7fb'], ground: '#77777a', flag: '#ff5b2e' },
+    hills: { F: ['#5aa936', '#6abb43'], T: ['#5aa936', '#6abb43'], R: ['#3d8a2a', '#2f7422'], G: ['#86cc56', '#94d662'], B: ['#ead3a0'], W: ['#38b4dc', '#1a6fb0'], X: ['#3d8a2a', '#2f7422'], V: ['#2a1d14'], side: ['#7a5536', '#5f3f26'], lip: '#4f9a31', sky: ['#9fd2ff', '#e9f6ff'], ground: '#5d9b3c', flag: '#e8323a' },
+    links: { F: ['#78a848', '#86b653'], T: ['#78a848', '#86b653'], N: ['#c9b26a', '#b39a52'], R: ['#c9b26a', '#b39a52'], G: ['#95d066', '#a3d873'], B: ['#e8d29c'], W: ['#2f86b8', '#175a8c'], X: ['#5c8a3a', '#4a7430'], V: ['#2a1d14'], side: ['#b08c5c', '#8d6c43'], lip: '#7aa046', sky: ['#a9c9e6', '#eef4f8'], ground: '#c4b27a', flag: '#f2c230' },
+    canyon: { F: ['#a9a653', '#b7b15e'], T: ['#a9a653', '#b7b15e'], R: ['#b58a55', '#a27645'], Y: ['#c46a3e', '#a8532f'], G: ['#8ccc5a', '#9ad566'], B: ['#e8be82'], W: ['#3ab0c4', '#1d7096'], X: ['#b58a55', '#a27645'], V: ['#1d120c'], side: ['#c0633a', '#8e4024'], lip: '#9a8a48', sky: ['#7fb6e8', '#ffe3bd'], ground: '#c27a4a', flag: '#2a7de1' },
+    city: { A: ['#43474e', '#383b41'], S: ['#bdb6aa', '#a9a296'], F: ['#62ad43', '#6fbb4c'], T: ['#62ad43', '#6fbb4c'], G: ['#8ad05a', '#97d866'], B: ['#e6cf9e'], W: ['#4cb8e8', '#2479c0'], H: ['#8a8f98'], R: ['#4f8f35', '#447d2d'], V: ['#14161a'], side: ['#8d8a84', '#74716b'], lip: '#9a958c', sky: ['#8fc4f2', '#f3f7fb'], ground: '#77777a', flag: '#ff5b2e' },
     factory: { M: ['#8b9299', '#727980'], C: ['#2e3236', '#23262a'], K: ['#8b9299', '#727980'], P: ['#8b9299', '#727980'], L: ['#7dff3c', '#3fd11a'], G: ['#3fbf5a', '#36ad4e'], T: ['#3fbf5a', '#36ad4e'], H: ['#5c6269'], F: ['#3fbf5a', '#36ad4e'], R: ['#4b8a3a', '#3f7a30'], B: ['#d9c08a'], V: ['#0e0f11'], W: ['#3aa0d0', '#1f6f9a'], side: ['#545a61', '#3d4247'], lip: '#9aa1a8', sky: ['#3a3f47', '#6c737c'], ground: '#4a4f55', flag: '#ffcc00' },
     moon: { D: ['#aeadaa', '#9b9a97'], N: ['#7f7e7b', '#6f6e6b'], O: ['#a3a29f', '#8f8e8b'], E: ['#aeadaa'], G: ['#5ad7a8', '#49c495'], T: ['#5ad7a8', '#49c495'], V: ['#07070a'], F: ['#aeadaa', '#9b9a97'], R: ['#7f7e7b', '#6f6e6b'], B: ['#d8d2c2'], W: ['#3a6fd0', '#2a4fa0'], side: ['#77767a', '#5b5a5e'], lip: '#8e8d8a', sky: ['#04050c', '#0d1230'], ground: '#46464b', flag: '#ffd23f' },
   };
@@ -99,13 +99,7 @@
         noisePx(c, W, W, 34, 5); c.strokeStyle = 'rgba(120,90,50,.16)'; c.lineWidth = W / 220;
         for (let i = -W; i < W * 2; i += W / 22) { c.beginPath(); for (let x = 0; x <= W; x += W / 32) { const y = i + Math.sin(x / W * 6.283 * 2) * W / 40; x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
       } else if (code === 'W' || code === 'L') {   // water / acid: depth, ripples, glints
-        const g = c.createLinearGradient(0, 0, W, W); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; c.fillRect(0, 0, W, W);
-        // (2026-12-04 ユーザー：水流を感じられるように) long current lines and broken ripples along one direction (v); flow() scrolls them
-        const R = R0(9), lc = code === 'L' ? 'rgba(230,255,180,' : 'rgba(255,255,255,';
-        for (let i = 0; i < 26; i++) { const x0 = R() * W, l = W * (.15 + R() * .35), y0 = R() * W, wv = W / 60 * (R() + .3); c.strokeStyle = lc + (.12 + R() * .2) + ')'; c.lineWidth = W / 400 + R() * W / 300;
-          for (const oy of [-W, 0]) { c.beginPath(); for (let k = 0; k <= 16; k++) { const y = y0 + oy + l * k / 16, x = x0 + Math.sin(y / W * 6.283 * 3 + i) * wv; k ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); } }
-        for (let i = 0; i < 70; i++) { const x = R() * W, y = R() * W, r = W / 60 + R() * W / 22; c.strokeStyle = lc + (.15 + R() * .2) + ')'; c.lineWidth = W / 320; c.beginPath(); c.ellipse(x, y, r * .35, r, 0, Math.PI * .6, Math.PI * 1.4); c.stroke(); }
-        if (code === 'L') { for (let i = 0; i < 40; i++) { const x = R() * W, y = R() * W; c.fillStyle = 'rgba(220,255,160,.5)'; c.beginPath(); c.arc(x, y, W / 160 + R() * W / 90, 0, 7); c.fill(); } }
+        waterPaint(c, W, a, b, code === 'L', false);
       } else if (code === 'A') {   // asphalt: aggregate
         noisePx(c, W, W, 30, 11); const R = R0(4); for (let i = 0; i < W * 3; i++) { c.fillStyle = R() < .5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.12)'; c.fillRect(R() * W, R() * W, 1.5, 1.5); }
       } else if (code === 'S') {   // pavers
@@ -125,6 +119,34 @@
       } else noisePx(c, W, W, 20, 17);
     }, 1);
   }
+  // (2026-12-04 ユーザー：水面をもっと水面っぽく綺麗に) clear water: a tileable web of caustic light (cellular F2−F1) over a soft
+  // two-tone depth, a few sun glints; bump = the same web as gentle swells (the light slides over them as flow() scrolls both)
+  function waterPaint(c, W, a, b, acid, bump) {
+    const R = R0(acid ? 23 : 21), N = 11, pts = [];
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) pts.push([(i + .15 + R() * .7) / N, (j + .15 + R() * .7) / N]);
+    const N2 = 4, pts2 = []; for (let j = 0; j < N2; j++) for (let i = 0; i < N2; i++) pts2.push([(i + R()) / N2, (j + R()) / N2]);
+    const ca = rgb(a), cb = rgb(b), cl = acid ? [235, 255, 190] : [225, 248, 255];
+    const im = c.createImageData(W, W), d = im.data;
+    const cell = (P, n, u, v) => { let f1 = 9, f2 = 9; const ci = Math.floor(u * n), cj = Math.floor(v * n);
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const ii = (ci + di + n) % n, jj = (cj + dj + n) % n, p = P[jj * n + ii];
+        let dx = p[0] + Math.floor((ci + di) / n) * 1 - u, dy = p[1] + Math.floor((cj + dj) / n) - v; const e = dx * dx + dy * dy; if (e < f1) { f2 = f1; f1 = e; } else if (e < f2) f2 = e; }
+      return [Math.sqrt(f1), Math.sqrt(f2)]; };
+    for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+      const u = x / W, v = y / W, wu = u + Math.sin(v * 6.283 * 2) * .012, wv = v + Math.sin(u * 6.283 * 2 + 1) * .012;
+      const [f1, f2] = cell(pts, N, ((wu % 1) + 1) % 1, ((wv % 1) + 1) % 1), edge = (f2 - f1) * N;
+      const big = cell(pts2, N2, u, v), dep = Math.min(1, big[0] * N2 * 1.1);
+      const lite = Math.pow(Math.max(0, 1 - edge / .2), 2.6) * (.35 + .65 * Math.min(1, big[1] * N2 - big[0] * N2 + .3)), k = (y * W + x) * 4;
+      if (bump) { const h = 128 + 70 * (Math.min(1, edge * 2.2) - .5) - 40 * dep; d[k] = d[k + 1] = d[k + 2] = h; d[k + 3] = 255; continue; }
+      for (let q = 0; q < 3; q++) { const base = ca[q] * (1 - dep) + cb[q] * dep; d[k + q] = base + (cl[q] - base) * lite * (acid ? .45 : .42); }
+      d[k + 3] = 255;
+    }
+    c.putImageData(im, 0, 0);
+    if (bump) return;
+    for (let i = 0; i < 22; i++) { const x = R() * W, y = R() * W, r = W / 120 + R() * W / 70; const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
+    if (acid) for (let i = 0; i < 40; i++) { const x = R() * W, y = R() * W; c.fillStyle = 'rgba(220,255,160,.5)'; c.beginPath(); c.arc(x, y, W / 160 + R() * W / 90, 0, 7); c.fill(); }
+  }
+  const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+  const waterBump = (code) => { const W = SZ(LO() ? 128 : 256); return X.canvasTex('gwb-' + code + '-' + W, W, W, c => waterPaint(c, W, '#808080', '#808080', code === 'L', true), 1); };
   // the sides: the layers of stacked tiles (a seam every level), the card's grain; one repeat = one level high
   function sideTex(th) {
     const P = THEME[th] || THEME.hills, W = SZ(LO() ? 128 : 256);
@@ -140,14 +162,14 @@
   function topMat(th, code) {
     const shiny = code === 'W' || code === 'L', metal = th === 'factory' && 'MKPCH'.includes(code);
     const grass = 'FTRGNX'.includes(code) && !(th === 'moon' && 'FRN'.includes(code)) && !(th === 'canyon' && code === 'Y');
-    const mt = STD('gt2-' + th + '-' + code, { map: topTex(th, code), bumpMap: grass ? turfBump(th, code) : undefined, bumpScale: grass ? (code === 'G' ? .6 : 1.4) : undefined, roughness: shiny ? .12 : metal ? .45 : code === 'G' ? .82 : code === 'A' ? .9 : .95, metalness: metal ? .55 : 0,
+    const mt = STD('gt2-' + th + '-' + code, { map: topTex(th, code), bumpMap: grass ? turfBump(th, code) : shiny ? waterBump(code) : undefined, bumpScale: grass ? (code === 'G' ? .6 : 1.4) : shiny ? .8 : undefined, roughness: shiny ? .06 : metal ? .45 : code === 'G' ? .82 : code === 'A' ? .9 : .95, metalness: metal ? .55 : 0,
       emissive: code === 'L' ? lin('#3dbf10') : undefined, emissiveIntensity: code === 'L' ? .45 : undefined, transparent: false });
     if ((code === 'W' || code === 'L') && !FLOW.includes(mt)) FLOW.push(mt);
     return mt;
   }
   // the moving water: every pond / acid pool's picture drifts along its current (atlas/games/golf.js calls flow(t) on a gentle frame loop)
   const FLOW = [], FLOWS = [];
-  function flow(t) { FLOW.forEach(m => { if (m.map) { m.map.offset.y = -(t * .05) % 1; m.map.offset.x = Math.sin(t * .4) * .015; } }); FLOWS.forEach(m => { if (m.parent) m.position.y = m.userData.y0 + Math.sin(t * .8) * .02; }); return FLOW.length > 0; }
+  function flow(t) { FLOW.forEach(m => { if (m.map) { m.map.offset.y = -(t * .05) % 1; m.map.offset.x = Math.sin(t * .4) * .015; if (m.bumpMap) { m.bumpMap.offset.y = -(t * .035) % 1; m.bumpMap.offset.x = Math.cos(t * .3) * .02; } } }); FLOWS.forEach(m => { if (m.parent) m.position.y = m.userData.y0 + Math.sin(t * .8) * .02; }); return FLOW.length > 0; }
   const sideMat = th => STD('gs-' + th, { map: sideTex(th), roughness: .9, metalness: th === 'factory' ? .3 : 0 });
   // the fuzz over long grass: alpha-tested blades in a few shells
   function fuzzMat(th, code, k) {
