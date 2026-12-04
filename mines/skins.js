@@ -114,13 +114,15 @@ function pal(id) {
   if (palCache[id]) return palCache[id];
   const s = SK[id] || SK.moss, h = s.hue, m0 = s.m === 'glow' ? 'fern' : s.m, m = m0 === 'snow' ? 'frost' : m0;
   const C = { moss: .09, pebble: .035, leaf: .1, petal: .07, frost: .03, crystal: .08, fern: .09 }[m];
+  // blues read stronger than other hues at the same chroma: a little less colour there, so no skin turns into a primary blue
+  const blue = h >= 200 && h <= 265 ? .72 : 1;
   const Lt = { moss: [.8, .7, .58], pebble: [.8, .7, .58], leaf: [.78, .68, .56], petal: [.88, .8, .69], frost: [.95, .88, .76], crystal: [.8, .69, .56], fern: [.76, .66, .54] }[m];
   const soilH = m === 'frost' ? 240 : m === 'crystal' ? 300 : m === 'petal' ? 40 : 75, soilC = m === 'frost' ? .018 : m === 'crystal' ? .02 : .045, soilL = m === 'frost' ? .89 : .85;
   const woodH = m === 'frost' ? 70 : m === 'crystal' ? 50 : 60;
   const P = {
     id, style: m0 === 'frost' ? 'ice' : m,
     bg: O(.93, .025, h), rim: [O(.7, .07, woodH), O(.54, .07, woodH - 5)], grainW: O(.4, .06, woodH - 5),
-    tile: [O(Lt[0], C, h), O(Lt[1], C * 1.05, h), O(Lt[2], C * .95, h)],
+    tile: [O(Lt[0], C * blue, h), O(Lt[1], C * 1.05 * blue, h), O(Lt[2], C * .95 * blue, h)],
     speck: [O(Math.min(.95, Lt[0] + .08), C * .9, h), O(Lt[2] - .12, C * .7, h)],
     tuft: O(Math.min(.94, Lt[0] + .1), C * 1.05, h + (m === 'moss' ? -12 : 0)),
     soil: [O(soilL, soilC, soilH), O(soilL - .05, soilC * 1.1, soilH)], grain: [O(.62, soilC * 1.2, soilH), O(.95, soilC * .5, soilH)],
