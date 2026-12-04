@@ -383,7 +383,7 @@ function drawSide() {
     const M = S.combat.m; fo.hidden = false; fo.className = 'foe' + (M.boss ? ' boss' : '');
     const traits = TRAITS.filter(([k]) => M[k]).map(([k, ic]) => `<span class="trait" data-tr="${k}">${A.icon(ic)}${esc(T('trait.' + k, { n: M[k] }))}</span>`).join('');
     const hpB = (M.max <= 30 ? `<span class="boxes hp">${boxes(M.max, k => k < M.max - M.hp ? 'slash' : '', { seed: 5, c: 'var(--blood)' })}</span><span class="hpbig ph">${A.icon('heart')} ${M.hp}/${M.max}</span>` : `<span class="hpbig">${A.icon('heart')} ${M.hp} / ${M.max}</span>`);
-    fo.innerHTML = `<div class="art">${A.creature(artOf(M))}</div><div class="nm">${esc(nmMon(M))}<small>${M.boss ? 'BOSS' : 'T' + Math.min(3, M.tier) + (M.tier > 3 ? '+' : '')}</small></div><div class="row"><span class="atk">${A.icon('sword')}${M.atk + S.monatk + (M.summons || 0) + (M.brute && M.hp < M.max / 2 ? 2 : 0)}</span>${M.boss ? `<span class="weak">${A.icon('star')}${esc(T('ui.weak'))}: ${esc(T('act.' + M.weak))}</span>` : ''}</div><div class="row">${hpB}</div><div class="row">${traits}</div>${forecastHTML()}`;
+    fo.innerHTML = `<div class="art">${A.creature(artOf(M))}</div><div class="nm">${esc(nmMon(M))}<small>${M.boss ? 'BOSS' : 'T' + Math.min(3, M.tier) + (M.tier > 3 ? '+' : '')}</small></div><div class="row"><span class="atk">${A.icon('sword')}${M.atk + S.monatk + (M.summons || 0) + (M.brute && M.hp < M.max / 2 ? 2 : 0)}</span>${M.boss ? `<span class="weak">${A.icon('star')}${esc(T('ui.weak'))}: ${esc(T('act.' + M.weak))}</span>` : ''}</div><div class="row">${hpB}</div>${traits ? `<div class="row trs">${traits}</div>` : ''}${forecastHTML()}`;
     fo.querySelectorAll('.trait').forEach(t => t.onclick = () => say(T('traitd.' + t.dataset.tr, { n: M[t.dataset.tr] })));
   } else fo.hidden = true;
   // heroes
@@ -716,7 +716,7 @@ async function inkDrops(n) {
 
 /* ---------- modals ---------- */
 let modalEsc = null, modalResolve = null;
-function openModal(html, cls, onEsc) { const m = $('#modal'), b = $('#mbox'); b.className = 'mbox ' + (cls || ''); b.innerHTML = html; m.hidden = false; modalEsc = onEsc || null; const f = b.querySelector('.btn.go, .opt:not(:disabled), .btn'); if (f && !touch()) setTimeout(() => f.focus({ preventScroll: true }), 50); return b; }
+function openModal(html, cls, onEsc) { setTimeout(guard, 0); const m = $('#modal'), b = $('#mbox'); b.className = 'mbox ' + (cls || ''); b.innerHTML = html; m.hidden = false; modalEsc = onEsc || null; const f = b.querySelector('.btn.go, .opt:not(:disabled), .btn'); if (f && !touch()) setTimeout(() => f.focus({ preventScroll: true }), 50); return b; }
 function closeModal() { $('#modal').hidden = true; $('#mbox').innerHTML = ''; modalEsc = null; }
 function confirmBox(title, body) {
   return new Promise(res => {
@@ -817,7 +817,7 @@ function showResults() {
   const b = openModal(`<div class="mh"><h3>${esc(T(win ? 'r.win' : 'r.lose'))}</h3><span class="kind">${esc(S.tutorial ? T('m.tutorial') : T('diff.' + S.diff.id))}</span></div><div class="mbd">
     ${S.tutorial ? `<p>${esc(T('tu.done'))}</p>` : `<div class="rank">${ring}${rk}</div><p style="text-align:center">${esc(T(win ? 'r.win.d' : 'r.lose.d', { f: S.floor + 1 }))}</p><div class="gl">${parts}<span class="t">${esc(T('gl.total'))}${G.mult !== 1 ? ` ×${G.mult}` : ''}</span><span class="t">${G.total}</span></div>`}
     ${newly.length ? `<div class="unl"><b>${esc(T('r.unlocked'))}</b><br>${newly.map(a => { const rel = Object.keys(D.RELICS).find(r => D.RELICS[r].lock === a); return esc(T('ach.' + a)) + ' → ' + esc(rel ? T('relic.' + rel) : T('cls.' + a)); }).join('<br>')}</div>` : ''}
-    </div><div class="mf"><button class="btn" id="rsT" type="button">${esc(T('r.title'))}</button><button class="btn go" id="rsA" type="button">${esc(T(S.tutorial ? 'r.first' : 'r.again'))}</button></div>`, '', () => {});
+    </div><div class="mf"><button class="btn" id="rsT" type="button">${esc(T('r.title'))}</button><button class="btn go" id="rsA" type="button">${esc(T(S.tutorial ? 'r.first' : 'r.again'))}</button></div>`, '', () => { S = null; closeModal(); showTitle(); });
   b.querySelector('#rsT').onclick = () => { S = null; showTitle(); };
   b.querySelector('#rsA').onclick = () => { if (S.tutorial) { SU = { party: ['knight'], solo: true, diff: 0, seed: rndSeed() }; S = null; closeModal(); openSetup('quick'); return; } const was = S; closeModal(); if (was.mode === 'daily') openSetup('daily'); else if (was.chapter) openSetup('chapter', was.chapter); else { SU = SU || { party: was.heroes.map(h => h.cls), solo: was.solo, diff: 1 }; SU.seed = rndSeed(); openSetup('quick'); } };
 }
@@ -973,7 +973,24 @@ async function autoStep(pol) {
   return '?';
 }
 
+/* ---------- browser back (iPhone edge swipe, Android back, PC back button) ----------
+   While away from the title one extra history entry is kept. Going back closes a closable sheet first, then goes up one screen:
+   play → title (the run is saved), setup → title (or the chapter list), lists → title. Choice cards that must be answered stay. */
+let guarded = false;
+function guard() { const away = document.body.dataset.screen !== 'title' || !$('#modal').hidden; if (away && !guarded) { try { history.pushState({ scrawl: 1 }, ''); guarded = true; } catch (e) {} } }
+function goBack() {
+  if (!$('#modal').hidden) { if (modalEsc) { modalEsc(); return true; } return false; }
+  if (busy) return false;
+  const sc = document.body.dataset.screen;
+  if (sc === 'play') { if (mode) { cancelMode(); return true; } saveRun(); stopCoach(); showTitle(); return true; }
+  if (sc === 'setup') { SND.play('page'); SU && SU.kind === 'chapter' ? openList('chapters') : showTitle(); return true; }
+  if (sc === 'list') { SND.play('page'); showTitle(); return true; }
+  return false;
+}
+window.addEventListener('popstate', () => { guarded = false; goBack(); guard(); });
+new MutationObserver(() => guard()).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] });
+
 /* ---------- start ---------- */
 I.load(LANG).then(boot);
-window.ScrawlApp = { autoStep, get S() { return S; }, set S(v) { S = v; }, drawAll, showTitle, openSetup, openList, openRules, openSettings, startTutorial, showResults, showPending, enterPlay, onRoll, onEnd, doAct, setLang: async l => { LANG = l; await I.load(l); applyLang(); refreshScreen(); }, meta, pref, get tut() { return tut; } };
+window.ScrawlApp = { autoStep, goBack, get S() { return S; }, set S(v) { S = v; }, drawAll, showTitle, openSetup, openList, openRules, openSettings, startTutorial, showResults, showPending, enterPlay, onRoll, onEnd, doAct, setLang: async l => { LANG = l; await I.load(l); applyLang(); refreshScreen(); }, meta, pref, get tut() { return tut; } };
 })();

@@ -1,5 +1,6 @@
 window.SCRAWL_L = window.SCRAWL_L || {}; window.SCRAWL_L.en = {
 "log.hurt": "{c} takes {n}", "log.hit": "{a}: {n} damage", "act.firstshot": "First shot", "act.riposte": "Riposte", "act.thorns": "Thorns",
+"ui.kit": "Bosses and relics", "ui.noRelic": "No relics yet.",
 "doc.title": "SCRAWL — a paper-and-dice dungeon RPG",
 "title.sub": "A paper-and-dice dungeon RPG",
 "title.lead": "Pencil your way through a dungeon on graph paper and decide what every die you roll is for. Monsters, events and treasure turn up as cards when you step into a room. Beat the bosses waiting at the bottom of three floors.",

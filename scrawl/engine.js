@@ -67,7 +67,9 @@ function startFloor(S, f) {
   S.pos = S.map.start; S.map.nodes[S.pos].done = true; S.map.nodes[S.pos].seen = true; reveal(S);
   // decks: events (mix by difficulty), loot, omens, monsters by tier
   const mix = DECK_MIX[S.diff.deck] || DECK_MIX.normal, ev = [];
-  for (const k of ['good', 'mixed', 'harsh']) { const ids = shuffle(S, Object.keys(EVENTS).filter(id => EVENTS[id].k === k)); for (let i = 0; i < mix[k]; i++) ev.push(ids[i % ids.length]); }
+  // events not met yet in this run come first, so a run rarely repeats a card
+  S.seenEv = S.seenEv || [];
+  for (const k of ['good', 'mixed', 'harsh']) { const sh = shuffle(S, Object.keys(EVENTS).filter(id => EVENTS[id].k === k)), ids = sh.filter(id => !S.seenEv.includes(id)).concat(sh.filter(id => S.seenEv.includes(id))); for (let i = 0; i < mix[k]; i++) ev.push(ids[i % ids.length]); }
   S.decks.event = shuffle(S, ev);
   S.decks.loot = shuffle(S, LOOT.map((x, i) => i));
   if (!S.decks.omen || !S.decks.omen.length) S.decks.omen = shuffle(S, Object.keys(OMENS));
@@ -86,7 +88,9 @@ function genMap(S, mp, sz) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) nodes.push({ i: y * W + x, x, y, type: 'empty', done: false, seen: false, mon: null, jx: rnd(S), jy: rnd(S), sz: rnd(S) });
   const edges = new Set(), key = (a, b) => a < b ? a + '-' + b : b + '-' + a;
   const nb = i => { const x = i % W, y = (i / W) | 0, r = []; if (x > 0) r.push(i - 1); if (x < W - 1) r.push(i + 1); if (y > 0) r.push(i - W); if (y < H - 1) r.push(i + W); return r; };
-  const start = (H - 1) * W + Math.floor(W / 2);
+  // the entrance: any cell on the edge (so no two dungeons start the same way); the lair is the farthest room from it
+  const edge = []; for (let i = 0; i < N; i++) { const x = i % W, y = (i / W) | 0; if (x === 0 || y === 0 || x === W - 1 || y === H - 1) edge.push(i); }
+  const start = edge[ri(S, edge.length)];
   // randomized Prim
   const inT = new Set([start]), front = nb(start).map(b => [start, b]);
   while (inT.size < N) {
@@ -99,9 +103,9 @@ function genMap(S, mp, sz) {
   shuffle(S, all).slice(0, Math.round(N * mp.loops)).forEach(k => edges.add(k));
   const flood = S.twist.includes('flood'), cost = {};
   for (const k of edges) { cost[k] = flood && rnd(S) < .28 ? 2 : 1; const [a, b] = k.split('-').map(Number); adj[a].push(b); adj[b].push(a); }
-  // the lair: the farthest room in the top row from the start (by corridor steps)
-  const dist = bfs(adj, start, N);
-  let lair = 0; for (let x = 0; x < W; x++) if (dist[x] > dist[lair]) lair = x;
+  // the lair: the farthest room from the start (by corridor steps); ties broken by straight-line distance
+  const dist = bfs(adj, start, N), sx = start % W, sy = (start / W) | 0;
+  let lair = 0, best = -1; for (let i = 0; i < N; i++) { const v = dist[i] * 10 + Math.hypot(i % W - sx, ((i / W) | 0) - sy); if (i !== start && v > best) { best = v; lair = i; } }
   nodes[start].type = 'start'; nodes[lair].type = 'lair';
   // contents
   const free = shuffle(S, nodes.map(n => n.i).filter(i => i !== start && i !== lair));
@@ -528,7 +532,7 @@ function drawOmen(S) {
 /* ---------- cards: events, loot ---------- */
 function drawEvent(S) {
   if (!S.decks.event.length) S.decks.event = shuffle(S, Object.keys(EVENTS).filter(k => EVENTS[k].k !== 'harsh'));
-  const id = S.decks.event.shift(); S.stats.events++;
+  const id = S.decks.event.shift(); S.stats.events++; S.seenEv = S.seenEv || []; if (!S.seenEv.includes(id)) S.seenEv.push(id);
   fx(S, { t: 'event', id });
   pend(S, { type: 'event', id });
 }

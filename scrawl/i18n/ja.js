@@ -1,5 +1,6 @@
 window.SCRAWL_L = window.SCRAWL_L || {}; window.SCRAWL_L.ja = {
 "log.hurt": "{c}に{n}ダメージ", "log.hit": "{a}で{n}ダメージ", "act.firstshot": "先制の一矢", "act.riposte": "反撃", "act.thorns": "棘",
+"ui.kit": "ボスと遺物", "ui.noRelic": "まだ遺物はない。",
 "doc.title": "鉛筆迷宮 SCRAWL — 紙とダイスのダンジョンRPG",
 "title.sub": "鉛筆迷宮 — 紙とダイスのダンジョンRPG",
 "title.lead": "方眼紙のダンジョンに鉛筆で道を描き、振ったダイスをどう使うかで進む。モンスターもイベントも宝も、部屋に入るとカードで現れる。3つの階の奥で待つボスを倒せ。",
