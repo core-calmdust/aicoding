@@ -15,7 +15,7 @@
   'use strict';
   const A = window.AtlasNPC = window.AtlasNPC || {};
   A.LEVELS = { diamond: 20, chess: 33, shogi: 30, go: 37, reversi: 36, gomoku: 20, checkers: 20, xiangqi: 20, janggi: 23, tafl: 30, ur: 20, senet: 20, morris: 11,
-    riichi: 10, gbmj: 20, connect4: 9, dots: 12, mancala: 11, backgammon: 10, hex: 20, fanorona: 20, ugolki: 28, agon: 28, konane: 26, latrunculi: 26, foxgeese: 20, patolli: 20, ludo: 20, carrom: 20, crokinole: 20, hockey: 20, botao: 20, alquerque: 20, amazons: 28, hitblow: 20, cube4: 12, sugoroku: 20, goose: 20, liubo: 20, domino: 20 };
+    riichi: 10, gbmj: 20, connect4: 9, dots: 12, mancala: 11, backgammon: 10, hex: 20, fanorona: 20, ugolki: 28, agon: 28, konane: 26, latrunculi: 26, foxgeese: 20, patolli: 20, ludo: 20, carrom: 20, crokinole: 20, hockey: 20, botao: 20, alquerque: 20, amazons: 28, hitblow: 20, cube4: 12, golf: 20, sugoroku: 20, goose: 20, liubo: 20, domino: 20 };
   const N = s => { const p = s.split('|'), k = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'ru', 'hi', 'ar'], o = {}; k.forEach((l, i) => { o[l] = p[i] || p[1]; }); ['es', 'fr', 'pt', 'de', 'id', 'tr'].forEach(l => { o[l] = o.en; }); return o; };
   const b = (v, m, n) => ({ v, m, n: N(n) });
   // colours: [body, belly / face, accent]
@@ -364,6 +364,20 @@
       b('cool', { a: 'fox', c: [0x8a6ad0, 0xf4eeff, 0x2f72f0], held: 'scroll', ex: ['cubecrown', 'scarf', 'glasses'], sc: 0x2f72f0 }, 'ツラヌキツネ|Piercefox|贯穿狐狐|貫穿狐狐|쓰라누키쓰네|Пронзилис|पियरसफ़ॉक्स|بيرسفوكس'),
       b('scholar', { a: 'koala', c: [0x9aa0a8, 0xeef0f2, 0x6a2c91], hat: 'mortar', hc: [0x2a2a38, 0x6a2c91], held: 'book', ex: ['cubebelly', 'glasses'] }, 'コアラビ|Corala|核心考拉|核心無尾熊|코아라비|Кораля|कोराला|كورالا'),
       b('king', { a: 'dragon', c: [0x7a4ad8, 0xf0eaff, 0x6a2c91], held: 'piece', ex: ['cubecage', 'cubecrown', 'cape'], cape: 0x6a2c91 }, 'テッセラゴン|Tesseragon|超立方龙宝|超立方龍寶|테세라곤|Тессерагон|टेसरागॉन|تيسيراغون'),
+    ],
+    // フリックリンクス (golf, 2026-12-04): the six hex-tile courses built into the bodies — a lamb whose fleece is golf balls, a caddie
+    // rabbit (caddie < French cadet) with a hex green on its belly, a gull of the windy seaside links with a flagstick on its head, a
+    // goat of the Red Canyon with the stacked rock tiles, a downtown cat with a dimpled golf-ball tummy, the beaver who built the
+    // Gearworks factory (a geared steel tile), and the top (UR): a shepherd dog who IS a golf ball — Alan Shepard (Apollo 14, 1971),
+    // who hit two golf balls on the Moon with a 6-iron head on a sampling tool
+    golf: [
+      b('sleepy', { a: 'sheep', c: [0xd8c4ae, 0xfff4e6, 0x2fa84f], hat: 'visor', hc: [0x2fa84f, 0xffffff], held: 'putter', ex: ['golfwool', 'scarf'], sc: 0x2fa84f }, 'ディンプメェ|Dimplamb|酒窝咩咩|酒窩咩咩|딤플메에|Димплэм|डिम्पलैम|ديمبلام'),
+      b('merchant', { a: 'rabbit', c: [0xf2e4ce, 0xfffaf2, 0x2a5a9a], hat: 'golfcap', hc: [0x2a5a9a, 0xffffff], held: 'club', ex: ['hexturf', 'scarf'], sc: 0xffffff }, 'キャディピョン|Caddybun|球童兔兔|球僮兔兔|캐디퐁|Кэддибан|कैडीबन|كاديبن'),
+      b('trickster', { a: 'bird', c: [0xc8d2de, 0xffffff, 0x2f86d8], beak: 0xffb43a, hat: 'visor', hc: [0x2f86d8, 0xffffff], held: 'golfball', ex: ['golfpin', 'hexturf', 'scarf'], turf: 'links', sc: 0x2f86d8, mouth: 'w' }, 'ガスティガル|Gustygull|疾风鸥鸥|疾風鷗鷗|거스티걸|Гастигалл|गस्टीगल|غاستيغال'),
+      b('hothead', { a: 'goat', c: [0xe0a070, 0xfff2e2, 0xc8402a], hat: 'bandana', hc: [0xc8402a], held: 'club', ex: ['hexstack', 'necklace'] }, 'キャニヤギ|Canyoat|峡谷羊羊|峽谷羊羊|캐니야기|Каньоут|कैन्योट|كانيوت'),
+      b('cool', { a: 'cat', c: [0x7a7e8c, 0xf2f2f6, 0xffc23a], hat: 'golfcap', hc: [0x23262e, 0xffc23a], held: 'club', ex: ['golfbelly', 'glasses', 'scarf'], sc: 0xffc23a }, 'ルーフィニャ|Rooflinx|屋顶喵喵|屋頂喵喵|루피냐|Руфлинкс|रूफ़लिंक्स|روفلينكس'),
+      b('scholar', { a: 'beaver', c: [0x9a6a48, 0xf4e2c8, 0xf0a020], hat: 'hardhat', hc: [0xf0b020], held: 'putter', ex: ['gearhex', 'glasses'] }, 'ギアビバー|Gearbeaver|齿轮狸狸|齒輪狸狸|기어비바|Гирбивер|गियरबीवर|غيربيفر'),
+      b('king', { a: 'dog', gf: 'astro', c: [0xc8904e, 0xfff4e6, 0x2a3a6a], hat: 'golfcap', hc: [0x2a3a6a, 0xffffff], held: 'club', cape: 0x2a3a6a }, 'シェパルーナ|Shepaluna|谢泊月汪|謝泊月汪|셰파루나|Шепалуна|शेपालूना|شيبالونا'),
     ],
     // 本双六 (2026-11-23, the museum's 木画紫檀双六局): Nara and Heian Japan — the deer of Nara, the envoys who brought the game from Tang China,
     // Sei Shōnagon (枕草子: 碁・双六 for idle hours), Emperor Shirakawa's dice he could not command, the Shōsōin's guards, the Tenpyō court.
