@@ -3712,8 +3712,12 @@
     // Every page (go), museum room and story is a history entry ({ pg, mu }), so back returns to where you were, step by step, and forward
     // goes again. Overlays with their own entries (an exhibit, a painting) close themselves; a board or sheet without one closes on back
     // and the place is kept (the entry is put back).
-    let cur = history.state;
+    let cur = history.state, lySkip = 0;
     addEventListener('popstate', () => { const s = history.state;
+      // (2026-12-05 ユーザー「難易度を選ぶとゲーム一覧に戻ってしまう」) the back that lySync itself makes to take off the entry of a layer
+      // closed another way (a level picked in the sheet, ✕, Esc) only removes that entry: before, its popstate saw the board still open and
+      // closed it too (Escape), so picking a level dropped the card back to the list
+      if (lySkip) { lySkip--; cur = s; return; }
       if (s && (s.exv || s.ptv)) { cur = s; return; }
       // (2026-12-04) a layer of ours (board, sheet, talk …) whose entry the back took off: it closes, nothing else moves
       { const top = lyTop(); if (top && !(s && s.ly === top)) { lyClose(top); cur = s; return; } }
@@ -3745,7 +3749,7 @@
       for (const [k, on] of LY) {
         const o = on(), i = lyOn.indexOf(k);
         if (o && i < 0) { lyOn.push(k); try { if (st.ly && !(LY.find(x => x[0] === st.ly) || [0, () => false])[1]()) history.replaceState(Object.assign({}, history.state, { ly: k }), '', location.href); else history.pushState(Object.assign({}, history.state, { ly: k }), '', location.href); } catch (e) {} }
-        else if (!o && i >= 0) { lyOn.splice(i, 1); if (history.state && history.state.ly === k) { try { history.back(); } catch (e) {} } }
+        else if (!o && i >= 0) { lyOn.splice(i, 1); if (history.state && history.state.ly === k) { try { lySkip++; history.back(); } catch (e) { lySkip = Math.max(0, lySkip - 1); } } }
       }
     }
     let lyT = 0; const lyLater = () => { if (!lyT) lyT = setTimeout(() => { lyT = 0; lySync(); }, 0); };
