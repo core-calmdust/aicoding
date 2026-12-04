@@ -1427,3 +1427,23 @@ html.mu-ov:not(._) .flycoin{z-index:2147482975}
 .mxx .mxhk{isolation:isolate}
 @media (max-width:819px){.mxx .mxhk{width:26px;height:30px;font-size:16.5px}}
 .mxx .mxwall[hidden],.mxx .mxview[hidden]{display:none!important}   /* (2026-12-04 ユーザー: 局を開くと一覧が残ってくっつく — the grid rule above beat the hidden attribute) */
+/* (2026-12-04 ユーザー: 所蔵品なども「〜眺めてみよう。」の右にさがす欄を置いてコンパクトに — 名局選と同じ並び)
+   the lead and the search box share the first row; the room's own chips, the guide card, the page arrows and the grid follow, full width */
+:is(.muroom[data-r=gallery].on,.ptx:not([hidden]),.rdx:not([hidden])):has(>.mupg.on){display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,340px);column-gap:24px;align-items:center}
+:is(.muroom[data-r=gallery],.ptx,.rdx):has(>.mupg.on)>*{grid-column:1/-1;min-width:0}
+:is(.muroom[data-r=gallery],.ptx,.rdx):has(>.mupg.on)>:is(.gxsub,.chlead){grid-column:1;grid-row:1;margin:0}
+:is(.muroom[data-r=gallery],.ptx,.rdx)>.mupg:not(.mupg-b).on{display:contents}
+:is(.muroom[data-r=gallery],.ptx,.rdx)>.mupg:not(.mupg-b)>.mupg-s{grid-column:2;grid-row:1;width:100%;max-width:none;margin:0}
+:is(.muroom[data-r=gallery],.ptx,.rdx)>.mupg:not(.mupg-b)>:is(.mupg-ex,.sgw){grid-column:1/-1;grid-row:2;padding-top:14px}
+:is(.muroom[data-r=gallery],.ptx,.rdx):has(>.mupg.on)>.gxguide{grid-row:3;margin:16px 0 0}
+:is(.muroom[data-r=gallery],.ptx,.rdx)>.mupg:not(.mupg-b)>.mupg-n{grid-column:1/-1;grid-row:4;justify-self:end;margin-top:10px}
+:is(.muroom[data-r=gallery],.ptx,.rdx):has(>.mupg.on)>:is(.gxgrid,.ptgrid,.rdlist){grid-row:5;margin-top:16px}
+:is(.muroom[data-r=gallery],.ptx,.rdx):has(>.mupg.on)>.mupg-b{grid-row:6}
+:is(.muroom[data-r=gallery],.ptx,.rdx):has(>.mupg.on)>.ptcredit{grid-row:7}
+@media (max-width:819px){
+  :is(.muroom[data-r=gallery].on,.ptx:not([hidden]),.rdx:not([hidden])):has(>.mupg.on){grid-template-columns:minmax(0,1fr)}
+  :is(.muroom[data-r=gallery],.ptx,.rdx)>.mupg:not(.mupg-b)>.mupg-s{grid-column:1;grid-row:2;margin-top:12px}
+  :is(.muroom[data-r=gallery],.ptx,.rdx)>.mupg:not(.mupg-b)>:is(.mupg-ex,.sgw){grid-row:3;padding-top:10px}
+  :is(.muroom[data-r=gallery],.ptx,.rdx):has(>.mupg.on)>.gxguide{margin-top:12px}
+  :is(.muroom[data-r=gallery],.ptx,.rdx):has(>.mupg.on)>:is(.gxgrid,.ptgrid,.rdlist){margin-top:12px}
+}
