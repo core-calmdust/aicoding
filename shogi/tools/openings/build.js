@@ -54,7 +54,7 @@ for (const cat of CATS) {
     const pr0 = cat === 'castle' || e.noPractice ? [] : (probs[e.id] || []);
     const pr = VER[e.id] ? VER[e.id].map(sf => { const q = pr0.find(x => x.sfen === sf); if (!q) throw new Error(`${e.id}: verified.json names a problem not in problems.json`); return q; }) : pr0;
     const g = { id: e.id, cat, ord: e.ord || k + 10, label: e.label, title: e.title, short: e.short, study: { start, steps, notes, intro }, problems: pr, story: e.story };
-    if (pr.length < 5 && (lineP[e.id] || []).length) g.lineProbs = lineP[e.id];   // (the 3D lessons fill up with these; the 2D practice keeps the game-based ones)
+    if (!e.noPractice && pr.length < 5 && (lineP[e.id] || []).length) g.lineProbs = lineP[e.id];   // (the 3D lessons fill up with these; the 2D practice keeps the game-based ones)
     if (e.kind) g.kind = e.kind; else if (e.side) g.side = e.side;
     if (e.few) g.few = 1;   // (2026-12-04 第3期・担当B1: = openings-ui.js hasPractice)
     if (e.noPractice) g.noPractice = 1;   // (the study line only: lesson-verify.js shogiOpen expects no problems, 2026-12-04 第3期・担当B1)

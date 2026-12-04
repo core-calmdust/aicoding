@@ -114,7 +114,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
       for (const k in a) if (a[k] && b[k]) o[k] = Object.assign({}, b[k], { s: Math.max(a[k].s || 0, b[k].s || 0), t: Math.min(a[k].t || 1e12, b[k].t || 1e12) });
       m[f] = o;
     }
-    for (const f of ['vseen', 'claim', 'seenRule', 'hsk']) if (older[f] || newer[f]) m[f] = Object.assign({}, older[f] || {}, newer[f] || {});
+    for (const f of ['vseen', 'claim', 'seenRule', 'hsk', 'les', 'seenTech']) if (older[f] || newer[f]) m[f] = Object.assign({}, older[f] || {}, newer[f] || {});
     for (const f of ['op', 'coinsAll', 'achSeen', 'tot']) if (typeof older[f] === 'number' || typeof newer[f] === 'number') m[f] = Math.max(older[f] || 0, newer[f] || 0);
     return m;
   }
@@ -122,7 +122,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
   function mergeValue(key, localS, remoteS, localT, remoteT) {
     if (localS == null) return remoteS; if (remoteS == null) return localS;
     const newerIsRemote = remoteT > localT;
-    if (key === 'aicoding-hitofude' || key === 'aicoding-hashi') { const x = J(localS), y = J(remoteS); if (x && y && typeof x === 'object' && typeof y === 'object') return JSON.stringify(mergeHito(newerIsRemote ? x : y, newerIsRemote ? y : x)); }
+    if (key === 'aicoding-hitofude' || key === 'aicoding-mines' || key === 'aicoding-hashi' || key === 'aicoding-nobiru') { const x = J(localS), y = J(remoteS); if (x && y && typeof x === 'object' && typeof y === 'object') return JSON.stringify(mergeHito(newerIsRemote ? x : y, newerIsRemote ? y : x)); }
     if (!MERGE.test(key) || IN_PROGRESS(key)) return newerIsRemote ? remoteS : localS;
     const a = J(localS), b = J(remoteS);
     if (a === undefined || b === undefined || typeof a !== 'object' || typeof b !== 'object') return newerIsRemote ? remoteS : localS;

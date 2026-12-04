@@ -59,7 +59,7 @@
       name: N('ブラックジャック', 'Blackjack', '21点', '블랙잭', 'Blackjack', 'Blackjack', 'Blackjack', 'Blackjack', 'ब्लैकजैक', 'بلاك جاك', 'Блэкджек', '21點', 'Blackjack', 'Blackjack') },
     { id: 'guandan', cat: 'card', store: ['aicoding-guandan'], href: 'guandan/', color: '#b52a34', alpha: true, released: '2026-11-24', tags: ['classic', 'card', 'ai', 'lessons', 'mobile'], total: { ls: 12 },
       name: N('掼蛋', 'Guandan', '掼蛋', '관단', 'Guandan', 'Guandan', 'Guandan', 'Guandan', 'ग्वानदान', 'غواندان', 'Гуаньдань', '摜蛋', 'Guandan', 'Guandan') },
-    { id: 'hanafuda', cat: 'card', store: ['aicoding-hanafuda', 'aicoding-hanafuda-lessons', 'aicoding-hanafuda-rated'], href: 'hanafuda/', color: '#1d6a80', alpha: true, released: '2026-11-28', tags: ['classic', 'card', 'ai', 'rated', 'lessons', 'variants', 'mobile'], total: { ls: 9 },
+    { id: 'hanafuda', cat: 'card', store: ['aicoding-hanafuda', 'aicoding-hanafuda-lessons', 'aicoding-hanafuda-rated'], href: 'hanafuda/', color: '#1d6a80', alpha: true, released: '2026-11-28', tags: ['classic', 'card', 'ai', 'rated', 'lessons', 'variants', 'mobile'], total: { ls: 18 },
       name: N('花札', 'Hanafuda', '花札', '하나후다', 'Hanafuda', 'Hanafuda', 'Hanafuda', 'Hanafuda', 'हानाफ़ुदा', 'هانافودا', 'Ханафуда', '花札', 'Hanafuda', 'Hanafuda') },
     { id: 'riichi', cat: 'card', store: ['riichi-v1'], href: 'riichi/', color: '#2f7a5a', beta: true, released: '2026-11-27', tags: ['classic', 'ai', 'online', 'lessons', 'mobile'], total: { ls: 40 },   /* (雀華 mahjong/ の土台をスキルなし・キャラなしで。2026-11-27) */
       name: N('麻雀', 'Riichi Mahjong', '立直麻将', '리치 마작', 'Mahjong riichi', 'Mahjong riichi', 'Mahjong riichi', 'Riichi-Mahjong', 'रीची माहजोंग', 'ماجونغ ريتشي', 'Риичи-маджонг', '立直麻將', 'Mahjong Riichi', 'Riichi Mahjong') },
@@ -75,10 +75,14 @@
       name: N('ヒット＆ブロー', 'Hit & Blow', '猜数字·猜颜色', '히트 앤 블로', 'Hit & Blow', 'Hit & Blow', 'Hit & Blow', 'Hit & Blow', 'हिट एंड ब्लो', 'هِت آند بلو', 'Быки и коровы', '猜數字·猜顏色', 'Hit & Blow', 'Hit & Blow') },
     { id: 'hitofude', cat: 'puzzle', store: ['aicoding-hitofude'], href: 'hitofude/', color: '#45b83f', released: '2026-12-01', official: '2026-12-03', tags: ['daily', 'puzzles', 'variants', 'netrank', 'mobile'], total: { pz: 1680 },   /* (2026-12-01: 一筆書きパズル。大百科のパズル枠に単独で置く新作、2D専用（3Dビューは飾りの盤）。claude/hitofude-spec.md) */
       name: N('ひとふでライン', 'One Stroke Line', '一笔画连线', '한붓그리기 라인', 'Línea de un trazo', 'Ligne d’un seul trait', 'Linha de um traço', 'Linie in einem Zug', 'एक लकीर', 'بخطٍّ واحد', 'Линия одним росчерком', '一筆畫連線', 'Garis Satu Goresan', 'Tek Çizgi') },
+    { id: 'mines', cat: 'puzzle', store: ['aicoding-mines'], href: 'mines/', color: '#7a9a5a', alpha: true, released: '2026-12-04', tags: ['daily', 'puzzles', 'lessons', 'netrank', 'mobile'], total: { pz: 600, ls: 8 },   /* (2026-12-04: 推理だけで解けるマインスイーパ型パズル。パズル枠に単独で置く2D専用の新作。claude/mines-spec.md) */
+      name: N('キノコスイーパー', 'Mushroom Sweeper', '蘑菇扫雷', '버섯 지뢰찾기', 'Buscasetas', 'Démineur des bois', 'Caça-Cogumelos', 'Pilzsucher', 'मशरूम स्वीपर', 'كاسحة الفطر', 'Грибной сапёр', '蘑菇踩地雷', 'Penyapu Jamur', 'Mantar Tarlası') },
     { id: 'cube4', cat: 'puzzle', store: ['aicoding-cube4'], href: 'atlas/#games/cube4', only3d: true, color: '#6a2c91', alpha: true, released: '2026-11-30', tags: ['classic', 'ai', 'rated', 'daily', 'lessons', 'puzzles', 'mobile'], total: { pz: 180, ls: 8 },   /* (3D専用 2026-11-30: 4×4×4 の立体四目並べ。「Qubic」は商標なので一般名) */
       name: N('立体四目並べ', '3D Four in a Row', '立体四子棋', '입체 사목', 'Cuatro en línea 3D', 'Quatre en ligne 3D', 'Quatro em linha 3D', 'Vier in einer Reihe 3D', '3D चार की कतार', 'أربعة في صف ثلاثية الأبعاد', 'Четыре в ряд 3D', '立體四子棋', 'Empat Berjajar 3D', '3B Dörtlü Dizi') },
     { id: 'hashi', cat: 'puzzle', store: ['aicoding-hashi'], href: 'hashi/', color: '#2b97a0', alpha: true, released: '2026-12-04', tags: ['daily', 'puzzles', 'variants', 'netrank', 'mobile'], total: { pz: 1200 },   /* (2026-12-04: 島と島を橋でつなぐ論理パズル。大百科のパズル枠に単独で置く新作、2D専用。claude/hashi-spec.md) */
       name: N('橋をかけろ', 'Island Bridges', '岛屿连桥', '섬 다리 잇기', 'Puentes entre islas', 'Ponts des îles', 'Pontes entre ilhas', 'Inselbrücken', 'द्वीपों के पुल', 'جسور الجزر', 'Мосты островов', '島嶼連橋', 'Jembatan Pulau', 'Ada Köprüleri') },
+    { id: 'nobiru', cat: 'puzzle', store: ['aicoding-nobiru'], href: 'nobiru/', color: '#e7a1bd', alpha: true, released: '2026-12-04', tags: ['daily', 'puzzles', 'netrank', 'mobile'], total: { pz: 360 },   /* (2026-12-04: のびるキャラで床をひと筆でうめるパズル。大百科のパズル枠に単独で置く新作、2D専用。claude/nobiru-spec.md) */
+      name: N('にょろのび', 'Nyoro Stretch', '伸伸妞罗', '뇨로 쭉쭉', 'Nyoro se estira', 'Nyoro s’étire', 'Nyoro estica', 'Nyoro streckt sich', 'न्योरो खिंचे', 'نيورو يتمدد', 'Ньоро тянется', '伸伸妞羅', 'Nyoro Memanjang', 'Uzayan Nyoro') },
     { id: 'mathcross', cat: 'puzzle', store: ['aicoding-mathcross'], href: 'mathcross/', color: '#5b6abf', released: '2026-12-01', official: '2026-12-03', tags: ['daily', 'puzzles', 'netrank', 'mobile'], total: { pz: 1280 },   /* (2026-12-02: 800 stages + 480 variants; 2026-12-01: 計算クロスワード。2D専用のパズル系ページ、ランキングはまいにち数独の Firebase。claude/mathcross-spec.md) */
       name: N('さんすうクロス', 'Math Crossword', '数学填字', '수학 크로스워드', 'Crucigrama matemático', 'Calculs croisés', 'Cruzadinha matemática', 'Rechenrätsel', 'गणित क्रॉसवर्ड', 'الكلمات المتقاطعة الرياضية', 'Математический кроссворд', '數學填字', 'TTS Matematika', 'İşlem Bulmacası') },   /* (names 2026-12-01 v2: each language's usual name for the genre) */
     { id: 'checkers', cat: 'chess', store: ['aicoding-checkers', 'checkers-online-name'], href: 'checkers/', color: '#8e2a3c', released: '2026-10-21', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'openings', 'mobile'], total: { pz: 500, ls: 13 },
@@ -272,8 +276,12 @@
     mathcross: () => { const pz = J('aicoding-mathcross-pz'); return { pz: cntPos(pz), st: starsOf(pz), pzMax: 1280, dl: daily('aicoding-mathcross-daily'), ru: rules('mathcross') }; },   // (stages 'chapter:i' and 変わり種 'v:id:i' → ★1-3; the daily record days/streak/best/last)
     hitofude: () => { const D = J('aicoding-hitofude') || {}, st = D.st || {}, v = Object.values(st).concat(Object.values(D.vst || {}));   // st: 'L-S' → { s: stars 1-3, t: best ms } (24 × 50), vst: 変わり種 '<rule>-<n>' (8 × 60); daily: aicoding-hitofude-daily
       return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 1680, dl: daily('aicoding-hitofude-daily'), ru: rules('hitofude') }; },
+    nobiru: () => { const D = J('aicoding-nobiru') || {}, v = Object.values(D.st || {});   // st: 'L-S' → { s, t } (12 × 30)
+      return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 360, dl: daily('aicoding-nobiru-daily'), ru: rules('nobiru') }; },
     hashi: () => { const D = J('aicoding-hashi') || {}, v = Object.values(D.st || {}).concat(Object.values(D.vst || {}));   // st: 'L-S' → { s, t } (20 × 50), vst: 変わり種 '<rule>-<n>' (5 × 40)
       return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 1200, dl: daily('aicoding-hashi-daily'), ru: rules('hashi') }; },
+    mines: () => { const D = J('aicoding-mines') || {}, v = Object.values(D.st || {});   // st: '章-面' → { s: stars 1-3, t: best ms } (20 × 30); les: lessons done; daily: aicoding-mines-daily
+      return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 600, ls: Object.keys(D.les || {}).length, dl: daily('aicoding-mines-daily'), ru: rules('mines') }; },
     hitblow: () => { const d = J('aicoding-hitblow-pz3d') || {}; let pz = 0, st = 0; for (const k in d) if (k[0] !== '_' && d[k] && typeof d[k] === 'object') for (const i in d[k]) { const v = +d[k][i] || 0; if (v > 0) { pz++; st += v; } }   // (問題集 10 sets × 50, 2026-11-18)
       return { pz, st, pzMax: 500, dl: daily('aicoding-hitblow-daily'), rt: rated('atlas-rated-hitblow'), ru: rules('hitblow') }; },
     // (2026-11-17 ユーザー：ルールを読んでも学んだ実績が出ない) the 3D-only games had no reader at all: their rules course was never counted
@@ -609,8 +617,10 @@
     const sd = J('mainichi-sudoku-v1'); if (sd && typeof sd === 'object') { sd.prof = sd.prof || {}; if (sd.prof.name !== n12) { sd.prof.name = n12; lsSet('mainichi-sudoku-v1', JSON.stringify(sd)); } }
     const sg = J('samegame-pop-v1'); if (sg && typeof sg === 'object' && sg.name !== n12) { sg.name = n12; lsSet('samegame-pop-v1', JSON.stringify(sg)); }
     const jb = J('jailbreak-slide-v1'); if (jb && typeof jb === 'object' && jb.name !== n12) { jb.name = n12; lsSet('jailbreak-slide-v1', JSON.stringify(jb)); }
+    const nb = J('aicoding-nobiru'); if (nb && typeof nb === 'object' && nb.name !== n12) { nb.name = n12; lsSet('aicoding-nobiru', JSON.stringify(nb)); }
     const hs = J('aicoding-hashi'); if (hs && typeof hs === 'object' && hs.name !== n12) { hs.name = n12; lsSet('aicoding-hashi', JSON.stringify(hs)); }
     const hf = J('aicoding-hitofude'); if (hf && typeof hf === 'object' && hf.name !== n12) { hf.name = n12; lsSet('aicoding-hitofude', JSON.stringify(hf)); }
+    const mw = J('aicoding-mines'); if (mw && typeof mw === 'object' && mw.name !== n12) { mw.name = n12; lsSet('aicoding-mines', JSON.stringify(mw)); }
   }
   // on a game page: take the portal name now; when the player renames themselves in this game, keep it for the portal too
   (function () {

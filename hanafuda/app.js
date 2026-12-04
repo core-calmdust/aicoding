@@ -12,8 +12,11 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 /* ---------------- storage ---------------- */
 function load() { try { return JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) { return {}; } }
 const D = load();
-D.set = Object.assign({ mode: 'ai', lv: 5, preset: 'nintendo', opts: {}, back: 'black', table: 'indigo', coach: 1, sound: true }, D.set || {});
+D.set = Object.assign({ mode: 'ai', lv: 5, preset: 'nintendo', opts: {}, back: 'black', table: 'indigo', coach: 1, sound: true, game: 'koikoi' }, D.set || {});
 const set = D.set;
+// the added rules (八八・花合わせ・おいちょかぶ) are played on their own table by app-v.js (window.HFVApp)
+const VAR = () => !!(window.HFVApp && HFVApp.active());
+const isVarGame = g => g === 'hachi' || g === 'hana' || g === 'oicho';
 function save() { try { localStorage.setItem(STORE, JSON.stringify(D.m && D.m.tut ? Object.assign({}, D, { m: saved ? JSON.parse(saved) : null }) : D)); } catch (e) {} }
 function rules() { return HF.opts(Object.assign({}, HF.PRESETS[set.preset] || {}, set.preset === 'custom' ? set.opts : {})); }
 
@@ -32,7 +35,8 @@ function applyI18n() {
   $$('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
   $$('[data-i18n-title]').forEach(e => { e.title = t(e.dataset.i18nTitle); e.setAttribute('aria-label', e.title); });
   $('#langSel').value = LANG; document.title = t('meta.title');
-  $('#brandTitle').textContent = t('title'); $('#brandSub').textContent = t('sub');
+  $('#brandTitle').textContent = t('title'); $('#brandSub').textContent = isVarGame(set.game) ? t('g.' + set.game) : t('sub');
+  if (window.HFVApp) HFVApp.relang();
   render();
 }
 $('#langSel').addEventListener('change', e => { LANG = e.target.value; try { localStorage.setItem('aicoding-lang', LANG); } catch (er) {} applyI18n(); if (window.HFRules) HFRules.relang(); });
@@ -70,6 +74,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // D.m = { o, months, k (0-based month index), scores:[me,cpu], oya, s (hand state), hist:[{winner,pts}], lv, over }
 let busy = false, pick = null, hintId = null, lastLogLen = 0, gen = 0;
 function startMatch() {
+  if (window.HFVApp) HFVApp.halt();
   const rated = set.mode === 'rated' && window.HFRated;
   if (rated && HFRated.gate(() => startMatch())) return;
   const o = rated ? HF.opts({ months: 6 }) : rules();
@@ -90,7 +95,7 @@ function deal() {
 
 /* ---------------- flow ---------------- */
 async function step() {
-  const m = D.m; if (!m || m.over) return;
+  const m = D.m; if (!m || m.over || VAR()) return;
   const s = m.s, my = gen;
   if (s.phase === 'over') return handOver();
   if (s.phase === 'draw') { if (s.turn === CPU && m.tut && window.HFTut) { while (HFTut.hold()) { await sleep(250); if (my !== gen) return; } } await sleep(420); if (my !== gen) return; await focused(); act('draw'); return; }
@@ -231,10 +236,16 @@ const OPTS = [
   ['noYaku', ['nogame', 'oyaken'], v => t('ny.' + v)],
   ['nextOya', ['winner', 'alternate'], v => t('no.' + v)],
 ];
-function openNew() { draft = JSON.parse(JSON.stringify(set)); if (!draft.opts || !Object.keys(draft.opts).length) draft.opts = Object.assign({}, rules()); ngTab = 'game'; renderNew(); openOv('#newOverlay'); }
+function openNew() { draft = JSON.parse(JSON.stringify(set)); if (draft.mode === 'rated') draft.game = 'koikoi'; draft.vlv = draft.vlv || {}; draft.vopts = draft.vopts || {}; if (!draft.opts || !Object.keys(draft.opts).length) draft.opts = Object.assign({}, rules()); ngTab = 'game'; renderNew(); openOv('#newOverlay'); }
 function draftRules() { return HF.opts(Object.assign({}, HF.PRESETS[draft.preset] || {}, draft.preset === 'custom' ? draft.opts : {})); }
 function seg(name, vals, label, cur) { return `<div class="seg" data-o="${name}">` + vals.map(v => `<button type="button" data-v='${JSON.stringify(v)}' class="${JSON.stringify(v) === JSON.stringify(cur) ? 'on' : ''}">${esc(label(v))}</button>`).join('') + '</div>'; }
 function dd(name, vals, label, cur) { return `<div class="dd" data-o="${name}"><button type="button">${esc(label(cur))}</button><ul>` + vals.map(v => `<li data-v='${JSON.stringify(v)}' class="${JSON.stringify(v) === JSON.stringify(cur) ? 'on' : ''}">${esc(label(v))}</li>`).join('') + '</ul></div>'; }
+// the four rules as cards (こいこい・八八・花合わせ・おいちょかぶ); rated games are こいこい only
+const GART = { koikoi: 0, hachi: 28, hana: 8, oicho: 32 }, GPL = { koikoi: 2, hachi: 3, hana: 3, oicho: 4 };
+function gameCards() {
+  const list = draft.mode === 'rated' ? ['koikoi'] : ['koikoi', 'hachi', 'hana', 'oicho'];
+  return `<div class="gcards ${list.length === 1 ? 'one' : ''}">` + list.map(g => `<div class="gcard ${draft.game === g || list.length === 1 ? 'on' : ''}" data-game="${g}" role="button" tabindex="0"><img src="${CARDS.artSrc(GART[g])}" alt=""><div><b>${esc(t('g.' + g))}<span class="gpl">${esc(t('v.players', { n: GPL[g] }))}</span></b><p>${esc(t('g.' + g + '.d'))}</p><button type="button" class="g-rules" data-rules="${g}">${esc(t('btn.rules'))}</button></div></div>`).join('') + '</div>';
+}
 function renderNew() {
   $('#ngTabs').innerHTML = ['game', 'rule', 'design'].filter(k => !(k === 'rule' && draft.mode === 'rated')).map(k => `<button type="button" data-tab="${k}" class="${k === ngTab ? 'on' : ''}">${esc(t('tab.' + k))}</button>`).join('');
   const r = draftRules();
@@ -242,9 +253,11 @@ function renderNew() {
   if (ngTab === 'game') {
     const R = window.HFRated;
     h = `<div class="ng-mode seg" data-o="mode">${['ai', 'rated'].map(k => `<button type="button" data-v='"${k}"' class="${draft.mode === k ? 'on' : ''}">${esc(R ? R.r(k) : k)}</button>`).join('')}</div>
-      <div class="gcard"><img src="${CARDS.artSrc(0)}" alt=""><div><b>${esc(t('g.koikoi'))}</b><p>${esc(t('g.koikoi.d'))}</p></div></div>` +
-      (draft.mode === 'rated' && R ? R.card() : `<div class="opt"><label>${esc(t('o.level'))}</label><div class="lv"><input type="range" min="1" max="20" value="${draft.lv}" id="ngLv"><b id="ngLvB">Lv.${draft.lv}</b></div></div>
+      ${gameCards()}` +
+      (draft.mode === 'rated' && R ? R.card() : isVarGame(draft.game) ? HFVApp.gameOpts(draft) : `<div class="opt"><label>${esc(t('o.level'))}</label><div class="lv"><input type="range" min="1" max="20" value="${draft.lv}" id="ngLv"><b id="ngLvB">Lv.${draft.lv}</b></div></div>
       <div class="opt"><label>${esc(t('o.months'))}</label>${seg('months', [12, 6, 3], v => t('mo.' + v), r.months)}</div>`);
+  } else if (ngTab === 'rule' && isVarGame(draft.game)) {
+    h = HFVApp.ruleOpts(draft);
   } else if (ngTab === 'rule') {
     h = `<div class="opt"><label>${esc(t('o.preset'))}</label>${seg('preset', ['nintendo', 'app', 'soft', 'custom'], v => t('p.' + v), draft.preset)}</div>`;
     for (const [k, vals, lab] of OPTS) {
@@ -260,15 +273,18 @@ function renderNew() {
   $('#ngBody').innerHTML = h;
 }
 $('#ngTabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { ngTab = b.dataset.tab; renderNew(); } });
-$('#ngBody').addEventListener('input', e => { if (e.target.id === 'ngLv') { draft.lv = +e.target.value; $('#ngLvB').textContent = 'Lv.' + draft.lv; } });
+$('#ngBody').addEventListener('input', e => { if (e.target.id === 'ngLv') { draft.lv = +e.target.value; $('#ngLvB').textContent = 'Lv.' + draft.lv; } if (e.target.id === 'ngVLv') { draft.vlv[draft.game] = +e.target.value; $('#ngVLvB').textContent = 'Lv.' + e.target.value; } });
 $('#ngBody').addEventListener('click', e => {
+  const rb = e.target.closest('[data-rules]'); if (rb) { closeOv('#newOverlay'); if (window.HFRules) HFRules.open(rb.dataset.rules, 1); return; }
+  const gc = e.target.closest('[data-game]'); if (gc) { draft.game = gc.dataset.game; renderNew(); return; }
+  if (isVarGame(draft.game) && window.HFVApp && HFVApp.dialogClick(e, draft)) { renderNew(); return; }
   const ddEl = e.target.closest('.dd');
   if (ddEl && e.target.closest('.dd>button')) { $$('.dd.open').forEach(x => x !== ddEl && x.classList.remove('open')); ddEl.classList.toggle('open'); return; }
   const li = e.target.closest('.dd li'), b = e.target.closest('.seg button');
   const tgt = li || b;
   if (tgt) {
     const k = tgt.closest('[data-o]').dataset.o, v = JSON.parse(tgt.dataset.v);
-    if (k === 'mode') { draft.mode = v; renderNew(); return; }
+    if (k === 'mode') { draft.mode = v; if (v === 'rated') draft.game = 'koikoi'; renderNew(); return; }
     if (k === 'preset') { draft.preset = v; if (v === 'custom') draft.opts = Object.assign({}, draftRules(), draft.opts); }
     else { if (draft.preset !== 'custom') { draft.opts = Object.assign({}, draftRules()); draft.preset = 'custom'; } draft.opts[k] = v; }
     renderNew(); return;
@@ -280,7 +296,9 @@ document.addEventListener('click', e => { if (!e.target.closest('.dd')) $$('.dd.
 $('#btnNewClose').onclick = () => closeOv('#newOverlay');
 $('#btnStart').onclick = () => {
   Object.assign(set, draft); document.documentElement.dataset.back = set.back; document.documentElement.dataset.table = set.table;
-  closeOv('#newOverlay'); save(); startMatch();
+  closeOv('#newOverlay');
+  if (isVarGame(set.game) && window.HFVApp) { gen++; busy = false; closeOv('#koiOverlay'); save(); HFVApp.start(set.game); applyI18n(); return; }
+  set.game = 'koikoi'; save(); startMatch(); applyI18n();
 };
 
 /* ---------------- coach ---------------- */
@@ -398,6 +416,7 @@ function fitCards() {
   }
 }
 function render() {
+  if (window.HFVApp && HFVApp.render()) return;
   fitCards();
   const m = D.m;
   if (!m) { $('#myHand').innerHTML = ''; $('#field').innerHTML = ''; $('#oppHand').innerHTML = ''; renderSide(); return; }
@@ -466,12 +485,14 @@ $('#field').addEventListener('click', e => { const c = e.target.closest('.hf'); 
 /* ---------------- menu ---------------- */
 $('#btnNew').onclick = openNew;
 $('#btnHint').onclick = async () => {
+  if (VAR()) { HFVApp.hint(); return; }
   const m = D.m; if (!m || m.s.turn !== ME || busy || m.s.phase === 'over' || m.rated) { toast(t('hint.none')); return; }
   const r = await think(m.s, 18);
   if (typeof r.action === 'number') { hintId = r.action; render(); $$(`.hf[data-id="${r.action}"]`).forEach(x => x.classList.add('hint')); toast(t('coach.best', { c: cardName(r.action) })); }
   else toast(t('coach.best', { c: t(r.action === 'koi' ? 'koi.go' : 'koi.stop') }));
 };
 $('#btnResign').onclick = () => {
+  if (VAR()) { HFVApp.resign(); return; }
   const m = D.m; if (!m || m.over) return;
   const go = () => { m.scores[CPU] = Math.max(m.scores[CPU], m.scores[ME] + 1); gen++; closeOv('#koiOverlay'); finishMatch(); };
   if (window.Resign) Resign.confirm({ lang: LANG }).then(ok => { if (ok) go(); }); else if (confirm(t('resignQ'))) go();
@@ -486,6 +507,7 @@ $('#mTabs').addEventListener('click', e => { const b = e.target.closest('[data-p
 /* ---------------- tutorial hooks ---------------- */
 let saved = null;
 function tutStart(layoutDef, script) {
+  if (window.HFVApp) HFVApp.halt();
   saved = D.m ? JSON.stringify(D.m) : null;
   closeOv('#resOverlay'); closeOv('#koiOverlay');
   const o = HF.opts({});
@@ -495,17 +517,25 @@ function tutStart(layoutDef, script) {
 function tutEnd() {
   gen++; busy = false; closeOv('#resOverlay'); closeOv('#koiOverlay');
   D.m = saved ? JSON.parse(saved) : null; saved = null;
-  save(); render(); if (D.m && !D.m.over && D.m.s && D.m.s.phase !== 'over') step(); else if (!D.m) startMatch();
+  save(); render(); if (VAR()) HFVApp.resume(); else if (D.m && !D.m.over && D.m.s && D.m.s.phase !== 'over') step(); else if (!D.m && !isVarGame(set.game)) startMatch();
 }
 /* ---------------- shared parts ---------------- */
-window.HFApp = { tutStart, tutEnd, state: () => D.m, render, t, esc, sfx, cardName, LANG: () => LANG, openOv, closeOv, toast, startMatch: () => openNew(), set, save };
-if (window.GameRecord) GameRecord.init({ game: 'hanafuda', lang: () => LANG, menu: '.controls' });
+const curGame = () => VAR() ? set.game : 'koikoi';
+window.HFApp = { tutStart, tutEnd, state: () => D.m, render, t, esc, sfx, cardName, LANG: () => LANG, openOv, closeOv, toast, startMatch: () => openNew(), set, save,
+  data: () => D, hb: () => HB, openNew, curGame, newWith: g => { openNew(); if (draft.mode === 'rated' && g !== 'koikoi') draft.mode = 'ai'; draft.game = g; ngTab = 'game'; renderNew(); }, isPC: () => matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1040px) and (min-aspect-ratio: 3/4)').matches };
+const VNAME = { koikoi: 'g.koikoi', hachi: 'g.hachi', hana: 'g.hana', oicho: 'g.oicho' };
+if (window.GameRecord) GameRecord.init({ game: 'hanafuda', lang: () => LANG, menu: '.controls',
+  variant: () => { const k = isVarGame(set.game) ? set.game : 'koikoi'; return { k, n: t(VNAME[k]) }; }, variants: () => ['koikoi', 'hachi', 'hana', 'oicho'],
+  variantName: k => t(VNAME[k] || 'g.koikoi'), defVariant: 'koikoi' });
 HB = window.HeaderBar ? HeaderBar.init({ order: ['#btnNew', '#btnResign', '#btnHint', '#btnRules', '#btnLesson'], lang: () => LANG }) : null;
 if (window.RulesOffer) RulesOffer.init({ game: 'hanafuda', lang: () => LANG, open: () => window.HFRules && HFRules.open(), watch: '#rulesOverlay' });
 
 applyI18n();
 requestAnimationFrame(() => fitCards());
+if (isVarGame(set.game)) { /* app-v.js (loaded next) takes over the table and resumes its own match */ }
+else {
 setTimeout(() => { if (window.HFTut && !D.m) HFTut.offer(); }, 600);
 if (!D.m) { startMatch(); D.firstVisit = 1; setTimeout(() => window.HFTut && HFTut.offer(), 700); }
 else if (D.m && !D.m.over && D.m.s) { if (D.m.s.phase === 'over') { /* finished hand: wait for the player */ render(); } else { gen++; step(); } }
+}
 })();

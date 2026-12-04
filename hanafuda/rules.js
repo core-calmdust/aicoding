@@ -172,16 +172,48 @@ const PAGES = [
     api.board.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'stop') api.ok(E(r('koi.ok'))); else api.ng(E(r('koi.ng'))); };
   } },
 ];
-let tour = null;
-function build() {
+// one RuleTour per rule (こいこい・八八・花合わせ・おいちょかぶ) with a switch row above (like mancala's 8 rules).
+// こいこい keeps its old store key; the added rules' pages come from rules-v.js (window.HFVRules).
+const COURSES = ['koikoi', 'hachi', 'hana', 'oicho'];
+const tours = {};
+let course = 'koikoi';
+const storeOf = c => c === 'koikoi' ? 'aicoding-hanafuda-rules' : 'aicoding-hanafuda-rules-' + c;
+function koikoiPages() {
   const pages = [{ id: 'intro', title: () => E(A.t('title')) + ` <small>${E(A.t('sub'))}</small>`, body: () => '', html: () => RuleTour.intro({ img: C.artSrc(44), origin: E(r('origin')), players: E(r('players')), time: E(r('time')), history: E(r('hist')), win: E(r('win')), culture: E(r('cult')), lang: A.LANG() }) }];
   PAGES.forEach(P => pages.push({ id: P.id, title: () => E(r(P.id + '.t')), body: () => E(r(P.id + '.b')), task: () => E(r(P.id + '.task')), setup: P.setup }));
-  tour = RuleTour.create({ mount: '#rulesBody', store: 'aicoding-hanafuda-rules', lang: () => A.LANG(), aspect: 1.25, sound: k => A.sfx(k),
-    close: () => A.closeOv('#rulesOverlay'), play: () => A.closeOv('#rulesOverlay'),
-    lessons: () => { A.closeOv('#rulesOverlay'); window.HFLessons && HFLessons.open(); }, pages });
+  return pages;
+}
+function tourOf(c) {
+  if (tours[c]) return tours[c];
+  const el = document.createElement('div'); el.className = 'rt-course'; el.dataset.c = c; document.getElementById('rulesBody').appendChild(el);
+  tours[c] = RuleTour.create({ mount: el, store: storeOf(c), lang: () => A.LANG(), aspect: 1.25, sound: k => A.sfx(k),
+    close: () => A.closeOv('#rulesOverlay'), play: () => { A.closeOv('#rulesOverlay'); if (c !== A.curGame()) A.newWith(c); },
+    lessons: () => { A.closeOv('#rulesOverlay'); window.HFLessons && HFLessons.open(c); }, onMark: () => pick(),
+    pages: c === 'koikoi' ? koikoiPages() : HFVRules.pages(c) });
+  return tours[c];
+}
+// the switch row (a ✓ when every page of that course is cleared)
+function pick() {
+  const body = document.getElementById('rulesBody');
+  let box = document.getElementById('hfRtPick');
+  if (!box) { box = document.createElement('div'); box.id = 'hfRtPick'; box.className = 'seg hf-rtpick'; box.setAttribute('role', 'tablist'); body.prepend(box);
+    box.onclick = e => { const b = e.target.closest('button[data-c]'); if (b && b.dataset.c !== course) show(b.dataset.c, 0); }; }
+  box.innerHTML = COURSES.map(c => { let done = {}; try { done = JSON.parse(localStorage.getItem(storeOf(c)) || '{}') || {}; } catch (e) {}
+    const ids = (c === 'koikoi' ? ['months', 'match', 'draw', 'kinds', 'yaku', 'koi'] : HFVRules.pages(c).slice(1).map(p => p.id));
+    const all = ids.every(id => done[id]);
+    return `<button type="button" role="tab" data-c="${c}" class="${c === course ? 'on' : ''}" aria-selected="${c === course}">${E(A.t('g.' + c))}${all ? '<small class="ok">✓</small>' : ''}</button>`; }).join('');
+}
+function show(c, i) {
+  const old = tours[course]; if (old && course !== c) old.stop();
+  course = c;
+  const tour = tourOf(c);
+  document.querySelectorAll('#rulesBody > .rt-course').forEach(el => { el.hidden = el.dataset.c !== c; });
+  pick();
+  tour.open(i || 0);
 }
 window.HFRules = {
-  open() { try { localStorage.setItem('aicoding-hanafuda-rules-seen', '1'); } catch (e) {} A.openOv('#rulesOverlay'); if (!tour) build(); tour.open(0); },
-  relang() { if (tour && tour.visible && tour.visible()) tour.render(); },
+  // c: the rule (default: the one being played); i: the page (the new-game dialog's rule buttons open page 1, after the intro)
+  open(c, i) { try { localStorage.setItem('aicoding-hanafuda-rules-seen', '1'); } catch (e) {} A.openOv('#rulesOverlay'); show(COURSES.includes(c) ? c : A.curGame(), i || 0); },
+  relang() { const tour = tours[course]; if (tour && tour.visible && tour.visible()) { pick(); tour.render(); } },
 };
 })();

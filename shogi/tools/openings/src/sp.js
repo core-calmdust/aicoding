@@ -2,7 +2,7 @@
 const T = (ja, en, zh, ko, es, fr, pt, de, hi, ar) => ({ ja, en, zh, ko, es, fr, pt, de, hi, ar });
 module.exports = [
 {
-  id: 'sujichigai', ord: 1, side: 'b',
+  id: 'sujichigai', ord: 1, side: 'b', noPractice: 1,   // (a surprise line rarely seen at Floodgate R3000+/R3500+: its few game problems fail ②④⑤ and the line problems are the shown line's own moves (追1) — the study line only, 2026-12-04 第3期・担当B1)
   label: T('筋違', 'Wrong-dg', '筋违', '스지치가이', 'Diag.', 'Diag.', 'Diag.', 'Diag.', 'तिरछा', 'قطري'),
   title: T('筋違い角', 'Wrong-Diagonal Bishop', '筋违角', '스지치가이카쿠(근위각)', 'Alfil de diagonal cambiada', 'Fou sur l’autre diagonale', 'Bispo de diagonal trocada', 'Läufer auf der falschen Diagonale', 'उलटे विकर्ण का ऊँट', 'فيل القطر المعاكس'),
   short: T('3手目に角を交換し、▲4五角と打って歩を取りにいく奇襲', 'Trade bishops on move 3 and drop B*4e to win a pawn — a surprise attack', '第3手换角，打▲4五角去吃步的奇袭', '3수째에 각을 교환하고 B*4e로 보를 따러 가는 기습', 'Cambiar alfiles en la jugada 3 y soltar B*4e para ganar un peón: una sorpresa', 'Échanger les fous au 3e coup et parachuter B*4e pour gagner un pion : une surprise', 'Trocar bispos no lance 3 e colocar B*4e para ganhar um peão: uma surpresa', 'Läufertausch im 3. Zug und B*4e, um einen Bauern zu gewinnen – ein Überraschungsangriff', 'तीसरी चाल में ऊँट बदलकर B*4e गिराना और प्यादा जीतना — चौंकाने वाला हमला', 'تبادل الفيلة في النقلة الثالثة وإسقاط B*4e لكسب بيدق: هجوم مفاجئ'),
@@ -26,7 +26,7 @@ module.exports = [
   pat: 'hwB bB45|bB34|bB56|bB67 bR28|bR68|bR88', mirror: true, maxPly: 20,
 },
 {
-  id: 'onigoroshi', ord: 2, side: 'b',
+  id: 'onigoroshi', ord: 2, side: 'b', noPractice: 1,   // (a surprise line rarely seen at Floodgate R3000+/R3500+: its few game problems fail ②④⑤ and the line problems are the shown line's own moves (追1) — the study line only, 2026-12-04 第3期・担当B1)
   label: T('鬼殺', 'Demon', '鬼杀', '오니고로시', 'Demonio', 'Démon', 'Demônio', 'Dämon', 'राक्षस', 'الشيطان'),
   title: T('鬼殺し', 'Demon Slayer (Onigoroshi)', '鬼杀', '오니고로시', 'Matademonios (Onigoroshi)', 'Tueur de démons (Onigoroshi)', 'Mata-demônios (Onigoroshi)', 'Dämonentöter (Onigoroshi)', 'राक्षस-संहारक (ओनिगोरोशी)', 'قاتل الشياطين (أونيغوروشي)'),
   short: T('3手目▲7七桂から桂を跳ね出す、ハメ手の代表的な奇襲', 'N-7g on move 3 and an early knight jump — the classic trap opening', '第3手▲7七桂跳出桂马，代表性的陷阱奇袭', '3수째 N-7g로 계마를 뛰어나가는, 함정수의 대표적인 기습', 'N-7g en la jugada 3 y salto temprano del caballo: la trampa clásica', 'N-7g au 3e coup et saut précoce du cavalier : le piège classique', 'N-7g no lance 3 e salto precoce do cavalo: a armadilha clássica', 'N-7g im 3. Zug und früher Springersprung – die klassische Fallen-Eröffnung', 'तीसरी चाल N-7g और जल्दी घोड़े की छलाँग — क्लासिक जाल ओपनिंग', 'N-7g في النقلة الثالثة وقفزة حصان مبكرة: افتتاح الفخ الكلاسيكي'),
@@ -51,7 +51,7 @@ module.exports = [
   pat: 'bN65 bR78', mirror: true,
 },
 {
-  id: 'ureshino', ord: 3, side: 'b',
+  id: 'ureshino', ord: 3, side: 'b', noPractice: 1,   // (a surprise line rarely seen at Floodgate R3000+/R3500+: its few game problems fail ②④⑤ and the line problems are the shown line's own moves (追1) — the study line only, 2026-12-04 第3期・担当B1)
   label: T('嬉野', 'Ureshino', '嬉野', '우레시노', 'Ureshino', 'Ureshino', 'Ureshino', 'Ureshino', 'उरेशिनो', 'أوريشينو'),
   title: T('嬉野流', 'Ureshino Style', '嬉野流', '우레시노류', 'Estilo Ureshino', 'Style Ureshino', 'Estilo Ureshino', 'Ureshino-Stil', 'उरेशिनो शैली', 'أسلوب أوريشينو'),
   short: T('初手▲6八銀から、左銀を斜めに繰り出して速攻する', 'Opens with S-6h and rushes the left silver out diagonally', '从第一手▲6八银开始，斜向派出左银速攻', '첫수 S-6h에서 왼쪽 은을 비스듬히 내보내 속공', 'Abre con S-6h y lanza la plata izquierda en diagonal', 'Ouvre par S-6h et lance l’argent gauche en diagonale', 'Abre com S-6h e lança a prata esquerda na diagonal', 'Beginnt mit S-6h und schickt das linke Silber diagonal nach vorn', 'S-6h से शुरुआत, बायाँ रजत तिरछा आगे भेजकर तेज़ हमला', 'يبدأ بـ S-6h ويدفع الفضة اليسرى قطريًا لهجوم سريع'),
@@ -75,7 +75,7 @@ module.exports = [
   pat: 'bB79 bK59 bP77 bS57|bS46|bS48', mirror: true,
 },
 {
-  id: 'kakutou', ord: 4, side: 'b',
+  id: 'kakutou', ord: 4, side: 'b', noPractice: 1,   // (a surprise line rarely seen at Floodgate R3000+/R3500+: its few game problems fail ②④⑤ and the line problems are the shown line's own moves (追1) — the study line only, 2026-12-04 第3期・担当B1)
   label: T('角頭', 'Bish.hd', '角头', '각두보', 'Cabeza', 'Tête', 'Cabeça', 'Kopf', 'सिर', 'الرأس'),
   title: T('角頭歩', 'Bishop’s Head Pawn', '角头步', '각두보(가쿠토후)', 'Peón de la cabeza del alfil', 'Pion de la tête du fou', 'Peão da cabeça do bispo', 'Läuferkopf-Bauer', 'ऊँट के सिर का प्यादा', 'بيدق رأس الفيل'),
   short: T('3手目▲8六歩と、守るべき角の頭の歩を突く大胆な奇襲', 'P-8f on move 3 — boldly pushing the very pawn that guards the bishop’s head', '第3手▲8六步，大胆挺出本该守护的角头之步的奇袭', '3수째 P-8f로 지켜야 할 각 머리의 보를 미는 대담한 기습', 'P-8f en la jugada 3: avanzar con audacia el peón que protege la cabeza del alfil', 'P-8f au 3e coup : pousser hardiment le pion qui protège la tête du fou', 'P-8f no lance 3: avançar com ousadia o peão que protege a cabeça do bispo', 'P-8f im 3. Zug – kühn genau den Bauern vorziehen, der den Läuferkopf schützt', 'तीसरी चाल P-8f — साहस से वही प्यादा बढ़ाना जो ऊँट के सिर की रक्षा करता है', 'P-8f في النقلة الثالثة: دفع البيدق الذي يحمي رأس الفيل بجرأة'),
@@ -99,7 +99,7 @@ module.exports = [
   pat: 'bP86 bP76 bR88', mirror: true,
 },
 {
-  id: 'tateishi', ord: 5, side: 'b',
+  id: 'tateishi', ord: 5, side: 'b', noPractice: 1,   // (a surprise line rarely seen at Floodgate R3000+/R3500+: its few game problems fail ②④⑤ and the line problems are the shown line's own moves (追1) — the study line only, 2026-12-04 第3期・担当B1)
   label: T('立石', 'Tateishi', '立石', '다테이시', 'Tateishi', 'Tateishi', 'Tateishi', 'Tateishi', 'ताते', 'تاتيشي'),
   title: T('立石流四間飛車', 'Tateishi Fourth-File Rook', '立石流四间飞车', '다테이시류 시켄비샤', 'Torre en 4.ª columna Tateishi', 'Tour en 4e colonne Tateishi', 'Torre na 4.ª coluna Tateishi', 'Tateishi-Turm auf der 4. Linie', 'ताते-इशी चौथी पंक्ति का हाथी', 'رخ العمود الرابع تاتيشي'),
   short: T('四間飛車から▲7五歩・▲6五歩と位を取り、飛車を7六へ回して石田流に組む', 'From Fourth-File Rook, grab space with P-7e and P-6e and bring the rook to 7f, Ishida-style', '从四间飞车出发，以▲7五步、▲6五步占位，把飞车转到7六组成石田流', '시켄비샤에서 P-7e·P-6e로 자리를 잡고 비차를 7f로 돌려 이시다류로 짠다', 'Desde la torre en 4.ª columna, ganar espacio con P-7e y P-6e y llevar la torre a 7f, al estilo Ishida', 'Depuis la tour en 4e colonne, prendre l’espace par P-7e et P-6e et amener la tour en 7f, façon Ishida', 'Da torre na 4.ª coluna, ganhar espaço com P-7e e P-6e e levar a torre a 7f, estilo Ishida', 'Aus dem Turm auf der 4. Linie mit P-7e und P-6e Raum gewinnen und den Turm nach 7f bringen – Ishida-Art', 'चौथी पंक्ति के हाथी से P-7e और P-6e से जगह लेकर हाथी को 7f पर लाना — इशिदा शैली', 'من رخ العمود الرابع، كسب المساحة بـ P-7e وP-6e ونقل الرخ إلى 7f على طريقة إيشيدا'),
