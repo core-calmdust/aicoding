@@ -17,6 +17,7 @@
 //           b_check does not check; in b_mate a check that does not mate is said taken / run from / blocked as the board allows; in
 //           b_escape a piece said to hang is taken by that piece for nothing, a move said to lose a piece loses material, a missed
 //           capture is a move that does not take the checker
+//  pin (2026-12-04 担当A4) see the pin branch: the one move that wins the most, a quiet B/R/Q move lining up two pieces (pin to the king or skewer)
 //  fork (2026-12-04 担当A4) see the fork branch: the one move that wins the most, a quiet fork of 2 pieces or more, the words by the pieces hit
 //  b_special (2026-11-26 担当A) castling / en passant / promotion: ① ok = the moves of the rule on the board (castles, en passant captures,
 //           queen promotions), exactly one; the answer loses nothing (material search) and the engine's best at 2 node budgets (追4)
@@ -27,7 +28,7 @@
 'use strict';
 const path = require('path'), fs = require('fs'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
-const DONE = new Set(['b_check', 'b_escape', 'b_mate', 'b_special', 'b_draw', 'capture', 'escape', 'mate1', 'fork']);
+const DONE = new Set(['b_check', 'b_escape', 'b_mate', 'b_special', 'b_draw', 'capture', 'escape', 'mate1', 'fork', 'pin']);
 const MV = [0, 1, 3, 3, 5, 9, 0];
 const MT = sid => sid === 'b_mate' || sid === 'mate1';   // (2026-12-04 担当A4) 戦術「1手で詰ませる」mate1 = the b_mate checks (ok = the mating moves)
 function lib() {
@@ -216,6 +217,48 @@ function verify(opt) {
           if (/1つだけ|1つの駒しか|1つ守るだけ|1つにしぼられ/.test(t)) { known++; if (n !== 1 || keep[u] > m0) a(`⑦ ${u}: said to hit one piece (hits ${n}, keeps ${keep[u] - m0}): ${t}`); }
           if (/同時には届かない|どれもねらえない|自由に動ける/.test(t)) { known++; if (n !== 0) a(`⑦ ${u}: said to hit nothing (hits ${n}): ${t}`); }
           if (!known) a(`⑦ ${u}: the words do not say what the move does: ${t}`); }));
+      } else if (sid === 'pin') {
+        // (2026-12-04 担当A4) 戦術「ピンと串刺し」pin. ① the one move that wins the most by the material search (3 plies + captures), 2 or more,
+        // every other move 2 less; the engine's best at 2 node budgets, the next 150 or more worse (追4) ② every other move under 16 points,
+        // sc = every legal move ③ 8 legal moves or more, the framed piece (2D gold frame) 3 moves or more ④ a quiet bishop / rook / queen move
+        // whose line (chLsF line) holds two enemy pieces, nothing hanging before; the lesson has a pin and a skewer (the intro) ⑦⑧ the praise:
+        // a pin to the king「動くことすらできない／一歩も動けない」= the front piece has no legal move; a skewer「<fr>がどいたら<bk>が取れる」=
+        // after every reply moving the front piece the answer's piece can take the back one; a wrong move said taken is taken for a loss,
+        // said to line up nothing has no line, said to line up two and win nothing has a line and keeps no more than now
+        d = legal.length; if (legal.length < 8) a(`③ ${legal.length} legal moves (8 or more)`);
+        const m0 = Lb.mat(p, me), keep = Object.fromEntries(legal.map(u => [u, Lb.keep(P.fen, u)])), to = u => E.sqOf(u.slice(2, 4));
+        const mx = Math.max(...legal.map(u => keep[u])); right = legal.filter(u => keep[u] === mx);
+        if (right.length !== 1 || right[0] !== ans) a(`① the moves that win the most ${right} (only ${ans} wanted)`);
+        if (mx < m0 + 2) a(`① the answer wins ${mx - m0} (2 or more)`);
+        legal.forEach(u => { if (u !== ans && keep[u] > mx - 2) a(`② ${u} keeps ${keep[u] - m0}, the answer ${mx - m0}`); });
+        if (p.b[to(ans)] || !'bqr'.includes(FA.pc)) a('④ the answer takes, or is not a bishop / rook / queen move');
+        const Lx = FA.line; if (!Lx) a('④ no line of two enemy pieces after the answer');
+        if (hanging(Lb, P.fen, me ^ 1).length || hanging(Lb, P.fen, me).length) a('④ a piece hangs before the pin');
+        if (legal.filter(u => u.slice(0, 2) === ans.slice(0, 2)).length < 3) a('③ the framed piece has fewer than 3 moves');
+        const sc = new Map(P.sc || []); if (!P.sc || P.sc.length !== legal.length || legal.some(u => !sc.has(u))) a('② sc is not every legal move');
+        if (!(opt && opt.fast)) for (const nodes of [2e5, 8e5]) { const R = eng(P.fen, nodes); if (!R.length || R[0].uci !== ans) a(`① 追4 the engine (${nodes} nodes) prefers ${R[0] && R[0].uci}`); else if (R[1] && R[0].v - R[1].v < 150) a(`② 追4 the next (${R[1].uci}) only ${R[0].v - R[1].v} worse (${nodes} nodes)`); }
+        if (P.sc) { legal.filter(u => u !== ans).forEach(u => { const pt = CHESS_points(P, u); if (pt >= 16) a(`② ${u} scores ${pt}`); }); if (CHESS_points(P, ans) !== 20) a('② the answer scores under 20'); }
+        if (Lx) {
+          defs.add(Lx.skewer ? 'skewer' : 'pin');
+          const PT = 'xpnbrqk', PL = pinLines(Lb, P.fen, ans).find(L => PT[L.frT] === Lx.fr && PT[L.bkT] === Lx.bk);
+          if (!PL) a('⑧ the line the words name is not on the board');
+          else if (!Lx.skewer && Lx.bk === 'k' && PL.frMoves) a(`⑧ said the ${W.X.CH_PN[Lx.fr]} cannot move at all, it has ${PL.frMoves} moves`);
+          else if (!Lx.skewer && Lx.bk !== 'k') a('④ a pin to a piece other than the king (the words say the back piece is taken: not checked)');
+          else if (Lx.skewer) { const z = Lb.after(P.fen, ans), at = to(ans); const bad = z.legal().filter(r => (r & 127) === PL.fr).some(r => { z.make(r); const ok2 = z.legal().some(m => (m & 127) === at && (m >> 7 & 127) === PL.bk); z.unmake(r); return !ok2; });
+            if (bad) a(`⑧ said the ${W.X.CH_PN[Lx.bk]} is taken after the ${W.X.CH_PN[Lx.fr]} moves, a reply saves it`); }
+        }
+        let Rs = []; try { Rs = [...Array(12).keys()].map(off => W.X.chLsJa(sid, { pos: P.fen, ans, P }, j, W.mkV(off))); } catch (e) { a('⑦ chLsJa threw ' + e.message); }
+        const T = []; Rs.forEach(R => T.push(R.good(ans), R.hintTx));
+        new Set(T).forEach(t => { if (new RegExp((me ? '黒' : '白') + '[にはのが]').test(t)) a(`⑧ the mover's colour named as the other side: ${t}`);
+          for (const [c, n] of Object.entries(W.X.CH_PN)) if (c !== 'p' && c !== FA.pc && Lx && c !== Lx.fr && c !== Lx.bk && t.includes(n)) a(`⑧ the ${n} named, not the answer's piece nor the line: ${t}`); });
+        const byOf = h => (Object.entries(W.X.CH_PN).find(([, v]) => v === h) || [])[0];
+        const lost = (u, by) => { const z = Lb.after(P.fen, u), sq = to(u); return z.legal().some(m => { if ((m >> 7 & 127) !== sq || 'xpnbrqk'[z.b[m & 127] & 7] !== by) return false;
+          const v = MV[z.b[sq] & 7], t = MV[z.b[m & 127] & 7]; z.make(m); const back = z.legal().some(m2 => (m2 >> 7 & 127) === sq); z.unmake(m); return !back || v > t; }); };
+        Rs.length && legal.filter(u => u !== ans).forEach(u => [...new Set(Rs.map(R => R.ng(u)))].forEach(t => { const G = W.X.chLsF(P.fen, u); let known = 0;
+          if (/に取られちゃう|ただで取られる/.test(t)) { known++; if (!lost(u, byOf(G.hang))) a(`⑦ ${u}: said taken by the ${G.hang} (for free or for less), it is not: ${t}`); }   // (the words do not say the game is lost: no material condition)
+          if (/得にならない/.test(t)) { known++; if (!G.line || keep[u] > m0) a(`⑦ ${u}: said a line that wins nothing (line ${!!G.line}, keeps ${keep[u] - m0}): ${t}`); }
+          if (/2つの駒が並ばない|一直線にならない|2つ並ばない|線からはずれ|しばる線ができない|ピンも串刺しもかからない/.test(t)) { known++; if (G.line) a(`⑦ ${u}: said no line, it lines up the ${G.line.fr} and ${G.line.bk}: ${t}`); }
+          if (!known) a(`⑦ ${u}: the words do not say what the move does: ${t}`); }));
       } else if (sid === 'capture' || sid === 'escape') {
         // (2026-11-28 担当A) the tactics「ただの駒を取る」capture /「狙われた駒を守る」escape. The material search (3 plies + captures) over every
         // legal move: capture ① the answer is the one move that wins the most, a capture, 2 pawns or more over every other move; escape ① the
@@ -351,6 +394,7 @@ function verify(opt) {
     if (sid !== 'b_special' && kinds.size < 2) add(sid, 0, `追27 one kind of answer piece`);
     if (sid === 'b_special' && ['castle-short', 'castle-long', 'ep', 'promo'].some(k => !kinds.has(k))) add(sid, 0, `④ the three rules (both castles, en passant, promotion): ${[...kinds]}`);
     if (sid === 'b_escape' && defs.size < 3) add(sid, 0, `④ the three ways (take / run / block): ${[...defs]}`);
+    if (sid === 'pin' && defs.size < 2) add(sid, 0, `④ a pin and a skewer (the intro): ${[...defs]}`);
     if (sid === 'fork' && defs.size < 2) add(sid, 0, `④ a check fork and a quiet one (the intro): ${[...defs]}`);
     if (sid === 'capture' && defs.size < 2) add(sid, 0, `④ a free piece and a defended bigger one (the intro): ${[...defs]}`);
   }
@@ -366,5 +410,16 @@ function hanging(Lb, fen, color) {
   const out = []; for (const [s, av] of atk) { const t = b[s] & 7; if (t === 6) continue; if (!pos.attacked(s, color) || av < PV[t]) out.push(E.sqName(s)); }
   return out.sort();
 }
-module.exports = { verify, lib, pool, words3d, hanging, DONE };
+// (2026-12-04 担当A4) 戦術「ピンと串刺し」pin: after the move u, the squares of the enemy pieces lined up from the moved piece (front, back)
+// along its lines, and whether a front piece pinned to its king has no legal move at all (the words「動くことすらできない」)
+function pinLines(Lb, fen, u) {
+  const { E } = Lb, z0 = Lb.after(fen, u), b = z0.b, to = E.sqOf(u.slice(2, 4)), pc = b[to] & 7, me = b[to] & 8, out = [];
+  const D = pc === 3 ? [17, 15, -17, -15] : pc === 4 ? [16, -16, 1, -1] : [17, 15, -17, -15, 16, -16, 1, -1];
+  if (![3, 4, 5].includes(pc)) return out;
+  for (const d of D) { const seen = []; for (let s = to + d; !(s & 0x88) && seen.length < 2; s += d) { if (!b[s]) continue; if ((b[s] & 8) === me) break; seen.push(s); }
+    if (seen.length === 2) out.push({ fr: seen[0], bk: seen[1], frT: b[seen[0]] & 7, bkT: b[seen[1]] & 7, frMoves: z0.legal().filter(m => (m & 127) === seen[0]).length }); }
+  return out;
+}
+function pinStuck(Lb, fen, u) { return pinLines(Lb, fen, u).some(L => L.bkT === 6 && L.frMoves === 0); }
+module.exports = { verify, lib, pool, words3d, hanging, pinLines, pinStuck, DONE };
 if (require.main === module) { const f = verify({ fast: process.argv.includes('--fast') }); f.forEach(x => console.log(`NG ${x.step} q${x.q}: ${x.msg}`)); console.log(f.length ? `${f.length} NG` : 'OK'); }
