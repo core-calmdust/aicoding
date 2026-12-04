@@ -14,8 +14,8 @@
   const L14 = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
   const TX = {
     ja: { title: 'フリックリンクス', rule: 'ルール', items: 'アイテムあり', pure: 'アイテムなし', holesL: 'ホール数', holesN: '{n}ホール',
-      c_hills: 'グリーンヒルズ', c_links: 'シーサイドリンクス', c_canyon: 'レッドキャニオン', c_city: 'ダウンタウン', c_factory: 'ギアワークス工場', c_moon: 'ルナベース',
-      d_hills: '池と木立の王道コース', d_links: '海風が吹く砂丘のコース', d_canyon: '段差と谷を越える岩山', d_city: 'ビルの谷間をぬう市街地', d_factory: 'ベルトとバンパーの工場', d_moon: '重力の小さい月面基地',
+      c_haunt: 'ホーンテッドマナー', c_reef: 'ディープリーフ', c_sky: 'スカイアイランド', c_toy: 'おもちゃ箱', c_snow: 'スノーピーク', c_volcano: 'ボルケーノ', c_jungle: 'ジャングルリバー', c_hills: 'グリーンヒルズ', c_links: 'シーサイドリンクス', c_canyon: 'レッドキャニオン', c_city: 'ダウンタウン', c_factory: 'ギアワークス工場', c_moon: 'ルナベース',
+      d_haunt: '呪いの紋章でボールが引き返す幽霊屋敷', d_reef: '水の抵抗と泡で浮き上がる海の底', d_sky: '上昇気流で空の島を渡る', d_toy: '回る風車をすり抜けるおもちゃ箱', d_snow: '氷はすべり、深雪は止まる雪山', d_volcano: '溶岩を間欠泉で飛び越える火山', d_jungle: '急流が球を運ぶ密林', d_hills: '池と木立の王道コース', d_links: '海風が吹く砂丘のコース', d_canyon: '段差と谷を越える岩山', d_city: 'ビルの谷間をぬう市街地', d_factory: 'ベルトとバンパーの工場', d_moon: '重力の小さい月面基地',
       s_power: 'パワー', s_spin: 'スピン', s_calm: '無風', s_magnet: 'マグネット', s_ghost: 'ゴースト', s_float: 'フロート', s_guide: '予知',
       sd_power: '1.5倍飛ぶ', sd_spin: '落ちた所でピタッと止まる', sd_calm: '風の影響を受けない', sd_magnet: 'カップが大きくなる', sd_ghost: '木やビルをすり抜ける', sd_float: '水の上をはねて渡る', sd_guide: '転がる先まで見える',
       shot: 'ショット', putt: 'パター', skill: 'スキル', noSkill: 'なし', whole: '全体を見る', near: 'ボールに寄る', scene: 'コースの景色', table: 'テーブル', angle: '視点',
@@ -33,8 +33,8 @@
       lv: ['入門：狙いが大きくぶれる', '初級：まっすぐカップを狙う', '中級：風や坂を読む', '上級：最短の道を正確に攻める'], who: ['はじめて', 'ルールを覚えた人', '慣れた人', '強い人'],
       you: 'あなた', p1: 'プレイヤー1', p2: 'プレイヤー2' },
     en: { title: 'Flick Links', rule: 'Rule', items: 'With items', pure: 'No items', holesL: 'Holes', holesN: '{n} holes',
-      c_hills: 'Green Hills', c_links: 'Seaside Links', c_canyon: 'Red Canyon', c_city: 'Downtown', c_factory: 'Gearworks Factory', c_moon: 'Lunar Base',
-      d_hills: 'The classic: ponds and woods', d_links: 'Dunes in a sea wind', d_canyon: 'Ledges and chasms in red rock', d_city: 'Down the streets between towers', d_factory: 'Belts and bumpers on the shop floor', d_moon: 'A moon base in low gravity',
+      c_haunt: 'Haunted Manor', c_reef: 'Deep Reef', c_sky: 'Sky Islands', c_toy: 'Toy Box', c_snow: 'Snow Peak', c_volcano: 'Volcano', c_jungle: 'Jungle River', c_hills: 'Green Hills', c_links: 'Seaside Links', c_canyon: 'Red Canyon', c_city: 'Downtown', c_factory: 'Gearworks Factory', c_moon: 'Lunar Base',
+      d_haunt: 'A haunted manor where cursed sigils turn the ball back', d_reef: 'The sea floor: water drags, bubbles lift', d_sky: 'Hop between islands in the sky on updrafts', d_toy: 'Slip past the turning windmills in the toy box', d_snow: 'Ice slides, deep snow stops', d_volcano: 'Geysers throw you over the lava', d_jungle: 'Rapids carry the ball through the jungle', d_hills: 'The classic: ponds and woods', d_links: 'Dunes in a sea wind', d_canyon: 'Ledges and chasms in red rock', d_city: 'Down the streets between towers', d_factory: 'Belts and bumpers on the shop floor', d_moon: 'A moon base in low gravity',
       s_power: 'Power', s_spin: 'Spin', s_calm: 'Calm', s_magnet: 'Magnet', s_ghost: 'Ghost', s_float: 'Float', s_guide: 'Foresight',
       sd_power: 'Goes 1.5× as far', sd_spin: 'Stops dead where it lands', sd_calm: 'No wind on this shot', sd_magnet: 'A bigger cup', sd_ghost: 'Flies through trees and towers', sd_float: 'Skips across water', sd_guide: 'Shows the whole path',
       shot: 'Shot', putt: 'Putter', skill: 'Skill', noSkill: 'None', whole: 'Whole hole', near: 'Back to the ball', scene: 'Course view', table: 'Table', angle: 'View',
@@ -56,7 +56,7 @@
   const tx = (lang, k, o) => { const D = TX[lang] || TX.en; let s = D[k] != null ? D[k] : TX.en[k] != null ? TX.en[k] : k; if (o && typeof s === 'string') for (const q in o) s = s.split('{' + q + '}').join(o[q]); return s; };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const COLOR = '#1f9d2f';
-  const COURSES = ['hills', 'links', 'canyon', 'city', 'factory', 'moon'];
+  const COURSES = ['hills', 'links', 'canyon', 'city', 'factory', 'moon', 'snow', 'volcano', 'jungle', 'haunt', 'reef', 'sky', 'toy'];
   const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, json: k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } } };
   const SKEY = 'aicoding-golf-stages';   // { <hole id>: best strokes }
   const H = () => window.GolfHoles, EN = () => window.GolfEngine;
@@ -98,15 +98,15 @@
     const c = document.createElement('style'); c.id = 'gfCss';
     c.textContent = `.hud .gfp{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;font-weight:800;font-size:13px;opacity:.62;white-space:nowrap}.hud .gfp.on{opacity:1;background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(0,0,0,.15)}.hud .gfp i{width:15px;height:15px;border-radius:50%;display:inline-block;flex:none;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.3)}.hud .gfp b{font-size:15px}.hud .gfp small{font-weight:700;opacity:.75}.hud .gfp.dn{opacity:.8}.hud .gfp.dn b::after{content:' ✓';color:${COLOR}}
 .hud .gfm{display:flex;flex-direction:column;align-items:center;min-width:0;font-weight:800;font-size:13px;line-height:1.25;max-width:46vw;text-align:center}.hud .gfm small{font-size:12px;font-weight:700;opacity:.75;white-space:nowrap}.hud .gfm span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}@media (max-width:560px){.hud .gfp small,.hud .gfp .nm{display:none}.hud .gfp{padding:4px 8px}.hud .gfm{max-width:52vw}.hud .gfm span{-webkit-line-clamp:1;white-space:nowrap;display:block;text-overflow:ellipsis}}
-.gftoast{position:fixed;left:50%;top:calc(78px + var(--sat,env(safe-area-inset-top)));transform:translateX(-50%);z-index:90;max-width:min(92vw,560px);padding:11px 22px;border-radius:22px;background:#fff;color:#1d2133;font-weight:900;font-size:17px;box-shadow:0 0 0 3px ${COLOR},0 10px 26px rgba(0,0,0,.35);pointer-events:none;text-align:center;line-height:1.45;white-space:pre-line;animation:gfin .25s ease-out}.gftoast.bad{color:#a8323a;box-shadow:0 0 0 3px #a8323a,0 10px 26px rgba(0,0,0,.35)}.gftoast.big{font-size:26px;padding:14px 30px}.gftoast.gold{color:#8a5a00;box-shadow:0 0 0 3px #f0b52a,0 10px 26px rgba(0,0,0,.35);background:linear-gradient(#fffaf0,#fff2cc)}
+.gftoast{position:fixed;left:50%;top:calc(78px + var(--sat,env(safe-area-inset-top)));transform:translateX(-50%);z-index:90;width:max-content;max-width:min(92vw,560px);padding:11px 22px;border-radius:22px;background:#fff;color:#1d2133;font-weight:900;font-size:17px;box-shadow:0 0 0 3px ${COLOR},0 10px 26px rgba(0,0,0,.35);pointer-events:none;text-align:center;line-height:1.45;white-space:pre-line;animation:gfin .25s ease-out}.gftoast.bad{color:#a8323a;box-shadow:0 0 0 3px #a8323a,0 10px 26px rgba(0,0,0,.35)}.gftoast.big{font-size:26px;padding:14px 30px}.gftoast.gold{color:#8a5a00;box-shadow:0 0 0 3px #f0b52a,0 10px 26px rgba(0,0,0,.35);background:linear-gradient(#fffaf0,#fff2cc)}
 @keyframes gfin{from{opacity:0;transform:translate(-50%,-8px) scale(.96)}}
 .gfpow{position:fixed;z-index:6;pointer-events:none;padding:4px 10px;border-radius:99px;background:rgba(20,22,34,.82);color:#fff;font-weight:900;font-size:14px;transform:translate(-50%,-150%);white-space:nowrap}
 .gfbtns{position:fixed;z-index:30;display:flex;gap:6px;transform:translate(-50%,0);pointer-events:auto}.gfbtns[hidden]{display:none}.gfbtns button{border:0;border-radius:99px;min-height:40px;padding:0 13px;font:inherit;font-weight:900;font-size:14px;cursor:pointer;background:rgba(255,255,255,.95);color:#24304a;box-shadow:0 3px 10px rgba(0,0,0,.25);display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.gfbtns button.on{background:${COLOR};color:#fff}.gfbtns button.sk{padding:0 10px}.gfbtns button.sk em{font-style:normal;font-size:17px}.gfbtns button.sk.on{background:#ff8a1f}.gfbtns{flex-wrap:wrap;justify-content:center;max-width:min(96vw,640px)}.gfclubs{display:inline-flex;border-radius:99px;background:rgba(255,255,255,.95);box-shadow:0 3px 10px rgba(0,0,0,.25);padding:3px;gap:2px}.gfclubs button{box-shadow:none!important;min-height:36px;padding:0 11px;font-size:13.5px;background:transparent}.gfclubs button.on{background:${COLOR}}.gfclubs button.bad:not(.on){color:#b0584a}@media (max-width:560px){.gfclubs button{padding:0 8px;font-size:12.5px}}
 .gfside{position:fixed;left:calc(16px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));z-index:40;display:flex;gap:10px}.gfside[hidden]{display:none}.gfside button{width:52px;height:52px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#2b3044;box-shadow:0 4px 14px rgba(0,0,0,.22);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.gfside button svg{width:26px;height:26px}.gfside button.on{background:${COLOR};color:#fff}
 .gfwind{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));z-index:39;width:96px;height:96px;border-radius:50%;background:rgba(255,255,255,.94);box-shadow:0 0 0 3px rgba(47,122,209,.25),0 4px 14px rgba(0,0,0,.22);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:900;font-size:16px;color:#24304a;pointer-events:none}.gfwind svg{width:52px;height:52px;transition:transform .4s}@media (max-width:560px){.gfwind{width:80px;height:80px;font-size:14px}.gfwind svg{width:42px;height:42px}}
 .gftip{position:fixed;z-index:60;transform:translate(-50%,-100%);pointer-events:none;background:#fff;color:#1d2133;border-radius:16px;padding:9px 14px 8px;box-shadow:0 0 0 3px #ff8a1f,0 8px 22px rgba(0,0,0,.3);display:flex;flex-direction:column;align-items:center;gap:2px;max-width:min(78vw,300px);text-align:center;animation:gftip .18s ease-out}.gftip[hidden]{display:none}.gftip b{font-size:17px;font-weight:900;display:flex;align-items:center;gap:6px}.gftip b em{font-style:normal;font-size:20px}.gftip span{font-size:15px;font-weight:800;line-height:1.35}.gftip small{font-size:12px;color:#6b7080;font-weight:700}@keyframes gftip{from{opacity:0;margin-top:6px}}
-.gfsel .gfcard-c{width:min(860px,100%)}.gfcs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}@media (max-width:620px){.gfcs{grid-template-columns:repeat(2,1fr);gap:8px}}.gfcs .gfc{display:flex;flex-direction:column;align-items:stretch;gap:3px;margin:0;padding:6px 6px 9px;border-radius:16px;border:0;background:#f1f4ea;color:#1d2133;box-shadow:inset 0 0 0 2px #e1e6d6;cursor:pointer;font:inherit;text-align:start}.gfcs .gfc img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:11px;background:#cde8c4;display:block}.gfcs .gfc b{font-size:16px;font-weight:900;padding:2px 4px 0}.gfcs .gfc small{font-size:12px;font-weight:700;color:#5d6475;padding:0 4px;line-height:1.3}.gfcs .gfc i{font-style:normal;font-size:12px;font-weight:900;color:${COLOR};padding:0 4px}.gfcs .gfc.on{background:#e4f6e2;box-shadow:inset 0 0 0 3px ${COLOR}}
-.gfsh0{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px}.gfsh0>span{font-weight:900;font-size:15px;margin-inline-end:4px}.gfsel .gfsh0 button{margin:0;display:inline-flex;align-items:baseline;gap:3px;padding:7px 12px;border-radius:99px;background:#f1f4ea;color:#24304a;box-shadow:inset 0 0 0 2px #e1e6d6;font-size:15px}.gfsel .gfsh0 button small{font-size:11px;opacity:.7}.gfsel .gfsh0 button.on{background:${COLOR};color:#fff;box-shadow:none}
+.gfsel .gfcard-c{width:min(860px,100%);padding:16px 16px 14px}.gfsel .gfcard-c h2{color:${COLOR};text-shadow:none;margin:0 0 10px;font-size:22px;text-align:center}.gfcs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}@media (max-width:620px){.gfcs{grid-template-columns:repeat(2,1fr);gap:8px}}.gfcs .gfc{display:flex;flex-direction:column;align-items:stretch;gap:3px;margin:0;padding:6px 6px 9px;border-radius:16px;border:0;background:#f1f4ea;color:#1d2133;box-shadow:inset 0 0 0 2px #e1e6d6;cursor:pointer;font:inherit;text-align:start}.gfcs .gfc img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:11px;background:#cde8c4;display:block}.gfcs .gfc b{font-size:16px;font-weight:900;padding:2px 4px 0}.gfcs .gfc small{font-size:12px;font-weight:700;color:#5d6475;padding:0 4px;line-height:1.3}.gfcs .gfc i{font-style:normal;font-size:12px;font-weight:900;color:${COLOR};padding:0 4px}.gfcs .gfc.on{background:#e4f6e2;box-shadow:inset 0 0 0 3px ${COLOR}}
+.gfsh0{display:flex;align-items:center;gap:10px;margin:0 0 10px}.gfsh0 select{flex:1;min-width:0;font:inherit;font-size:16px;font-weight:800;padding:9px 12px;border-radius:12px;border:0;background:#f1f4ea;color:#24304a;box-shadow:inset 0 0 0 2px #e1e6d6}.gfselft{position:sticky;bottom:-14px;margin:12px -16px -14px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(rgba(255,254,248,.85),#fffef8 30%);border-radius:0 0 22px 22px;z-index:2}.gfselft .gfgo{display:block;width:100%;margin:0}.gfsh0>span{font-weight:900;font-size:15px;margin-inline-end:4px}.gfsel .gfsh0 button{margin:0;display:inline-flex;align-items:baseline;gap:3px;padding:7px 12px;border-radius:99px;background:#f1f4ea;color:#24304a;box-shadow:inset 0 0 0 2px #e1e6d6;font-size:15px}.gfsel .gfsh0 button small{font-size:11px;opacity:.7}.gfsel .gfsh0 button.on{background:${COLOR};color:#fff;box-shadow:none}
 .gfsel .gfgo{min-width:min(320px,100%)}.gfwind[hidden]{display:none}
 .gfcard{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:rgba(10,14,12,.55);padding:14px}.gfcard-c{position:relative;background:#fffdf4;color:#1d2133;border-radius:22px;box-shadow:0 0 0 4px ${COLOR},0 22px 60px rgba(0,0,0,.5);padding:0 0 16px;width:min(680px,100%);max-height:100%;overflow:auto;animation:gfcIn .35s cubic-bezier(.2,1.3,.4,1)}@keyframes gfcIn{from{transform:translateY(18px) scale(.94);opacity:0}}
 .gfcard .hd{flex:none;height:auto;min-height:0;position:relative;display:flex;flex-direction:column;align-items:flex-start;padding:16px 84px 14px 20px;background:linear-gradient(135deg,${COLOR},#1f7a35);color:#fff;border-radius:18px 18px 0 0;overflow:hidden}.gfcard .hd:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 26px,rgba(255,255,255,0) 26px 52px)}.gfcard .hd:after{content:'⛳';position:absolute;right:16px;top:50%;transform:translateY(-50%) rotate(-8deg);font-size:46px;opacity:.9;filter:drop-shadow(0 3px 4px rgba(0,0,0,.3))}[dir=rtl] .gfcard .hd:after{right:auto;left:16px}[dir=rtl] .gfcard .hd{padding:16px 20px 14px 84px}@media (max-width:620px){.gfcard h2{font-size:21px}.gfcard .hd:after{font-size:36px}.gfcard .rs{gap:6px}.gfcard .rc{font-size:13px}}
@@ -134,7 +134,7 @@
   function stageData() { return ls.json(SKEY) || {}; }
   function stageSum() { const D = stageData(), G = H(); let a = 0, b = 0, s = 0; if (!G) return { a, b: 54, s }; G.courses.forEach(c => c.holes.forEach(id => { b++; const h = G.holes[id]; if (!h) return; const st = stars(D[id], h.par); if (st) a++; s += st; })); return { a, b, s }; }
   function dailyNext() { const D = stageData(), G = H(); if (!G) return null; for (const c of G.courses) for (const id of c.holes) { const h = G.holes[id]; if (h && !stars(D[id], h.par)) return id; } return G.courses[0].holes[0]; }
-  const shotImg = c => new URL('img/board-golf-' + c + '.webp?v=2', document.baseURI).href;
+  const shotImg = c => new URL('img/board-golf-' + c + '.webp?v=4', document.baseURI).href;
   function dailyHtml(lang) {
     css();
     const S = stageSum(), nx = dailyNext(), nxh = H() && nx ? H().holes[nx] : null;
@@ -233,7 +233,7 @@
     // (2026-12-04 全コース90点に) a landscape is lit as out of doors, whatever room the table stands in and whatever the hour: the room's
     // lamps and fills go dark while it shows, the key light (the one that casts the shadows) becomes the course's sun; all put back after
     const lit0 = new Map(), env0 = { on: false, v: null };
-    const SUN = { hills: [0xfff3dc, 1.8], links: [0xfff6e6, 1.65], canyon: [0xffe2b8, 1.8], city: [0xffffff, 1.6], factory: [0xf2f6ff, 1.2], moon: [0xffffff, 2.1] };
+    const SUN = { hills: [0xfff3dc, 1.8], links: [0xfff6e6, 1.65], canyon: [0xffe2b8, 1.8], city: [0xffffff, 1.6], factory: [0xf2f6ff, 1.2], moon: [0xffffff, 2.1], snow: [0xfff8ee, 1.6], volcano: [0xffd2a8, 1.6], jungle: [0xfff4dc, 1.7], haunt: [0xc8c0ff, 1.1], reef: [0x9fdcff, 1.2], sky: [0xfffaf0, 1.75], toy: [0xfff4e6, 1.5] };
     function outdoor(sc, th) {
       if (!th) { lit0.forEach((v, L) => { L.intensity = v[0]; L.color.copy(v[1]); L.position.copy(v[2]); }); lit0.clear(); if (env0.on) { sc.environment = env0.v; env0.on = false; } return; }
       if (!env0.on) { env0.v = sc.environment; env0.on = true; } sc.environment = null;   // (the room's reflections — a lamp-lit study at dusk — off too)
@@ -252,9 +252,9 @@
         scen = MG.scenery(h.th, U.K, (B.x1 - B.x0) * U.K, (B.y1 - B.y0) * U.K, { hw, hd }); scenTh = sk;
         sc.add(scen); scenAt();
         // (2026-12-04 全コース90点に) the air: a haze into the distance in the sky's own colour (none on the Moon), and each land's light
-        const P = MG.THEME[h.th] || MG.THEME.hills, FOG = { hills: [70, 330], links: [60, 300], canyon: [80, 360], city: [55, 300], factory: [40, 170] }[h.th];
+        const P = MG.THEME[h.th] || MG.THEME.hills, FOG = { hills: [70, 330], links: [60, 300], canyon: [80, 360], city: [55, 300], factory: [40, 170], snow: [70, 330], volcano: [60, 300], jungle: [50, 260], haunt: [40, 240], reef: [4, 70], sky: [90, 360], toy: [80, 300] }[h.th];
         sc.fog = FOG ? (TH.Fog ? new TH.Fog(new TH.Color(P.sky[1]).convertSRGBToLinear(), FOG[0], FOG[1]) : { isFog: true, name: '', color: new TH.Color(P.sky[1]).convertSRGBToLinear(), near: FOG[0], far: FOG[1], clone() { return this; }, toJSON() { return {}; } }) : null;   // (the slim three.js has no Fog class: the renderer only reads these fields)
-        const HL = { hills: [0xbfe3ff, 0x5a8a3a, .32], links: [0xd6e6f2, 0x9a8a5a, .3], canyon: [0xffd9b0, 0xb0603a, .34], city: [0xe6f0ff, 0x6a8a5a, .26], factory: [0xcfe0ff, 0x4a4f58, .22], moon: [0x9aa6c8, 0x202024, .12] }[h.th];
+        const HL = { hills: [0xbfe3ff, 0x5a8a3a, .32], links: [0xd6e6f2, 0x9a8a5a, .3], canyon: [0xffd9b0, 0xb0603a, .34], city: [0xe6f0ff, 0x6a8a5a, .26], factory: [0xcfe0ff, 0x4a4f58, .22], moon: [0x9aa6c8, 0x202024, .12], snow: [0xdcecff, 0xb8c8d8, .34], volcano: [0xffc8a0, 0x402018, .3], jungle: [0xd8f0d0, 0x3a6a2a, .32], haunt: [0x9a8ac8, 0x2a2430, .3], reef: [0x5ab0e0, 0x1a4a6a, .3], sky: [0xe0f0ff, 0xb0c8a0, .36], toy: [0xfff0e0, 0xc8a070, .4] }[h.th];
         if (HL) scen.add(new TH.HemisphereLight(HL[0], HL[1], HL[2] * 3.2));
         outdoor(sc, h.th);
       }
@@ -601,7 +601,7 @@
 
     /* ---------- the AI ---------- */
     let worker = null, wid = 0; const pend = {};
-    try { worker = new Worker(new URL('../golf/worker.js?v=10', document.baseURI).href); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.shot || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
+    try { worker = new Worker(new URL('../golf/worker.js?v=13', document.baseURI).href); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.shot || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
     // wet[p]: how many of p's balls went into the water from the spot it plays from now (the AI then plays it safe)
     const wet = [{ k: '', n: 0 }, { k: '', n: 0 }];
     const wetOf = (p, b) => { const w = wet[p], k = h.id + ':' + Math.round(b.x) + ',' + Math.round(b.y); return w.k === k ? w.n : 0; };
@@ -632,7 +632,7 @@
           if (stopped) return done();
           const now = performance.now(); el2 += Math.max(0, now - last) / 1000 * speedUp; last = now;
           const fi = Math.min(N - 1, Math.floor(el2 * 60)), x = F[fi * 3], y = F[fi * 3 + 1], z = F[fi * 3 + 2];
-          placeBall(p, x, y, Math.max(z, -8));
+          placeBall(p, x, y, Math.max(z, -8)); if (MG.mill) MG.mill(fi / 60);
           ball.userData.mesh.rotation.x += .2 * speedUp; ball.userData.sh.visible = z - E.ground(h, x, y) < 6;
           while (ev < sim.events.length && sim.events[ev].t <= el2) {
             const e = sim.events[ev++];
@@ -643,6 +643,8 @@
             else if (e.k === 'lip') SND.lip(); else if (e.k === 'bump') SND.bump(e.v); else if (e.k === 'warp') SND.warp();
             else if (e.k === 'item') { SND.item(); const g = itemsG[e.i]; if (g) { g.visible = false; const it = m.items[e.i]; if (it) burst(it[0], it[1], E.ground(h, it[0], it[1]) + 3, 0xffe36a, 18, 1.5); } }
             else if (e.k === 'spin') SND.skill();
+            else if (e.k === 'geyser' || e.k === 'fan' || e.k === 'bubble') { SND.warp(); burst(x, y, z, e.k === 'geyser' ? 0xffb060 : e.k === 'fan' ? 0xffffff : 0xd8f6ff, 14, 1.6); }
+            else if (e.k === 'curse') { SND.warp(); burst(x, y, z + 2, 0xb46bff, 16, 1.4); } else if (e.k === 'mill') SND.wall(e.v);
           }
           fx(now);
           if (now - lastFollow > 220) { lastFollow = now; followAt = [x, y]; frame('follow', .05); }
@@ -850,10 +852,12 @@
         const all = (G.courses.find(c => c.id === cid) || G.courses[0]).holes, nS = all.length - nHoles + 1;
         d.innerHTML = `<div class="gfcard-c" role="dialog" aria-modal="true"><h2>${esc(L('selT'))}</h2><div class="gfcs">`
           + G.courses.map(c => `<button type="button" class="gfc${c.id === cid ? ' on' : ''}" data-c="${c.id}"><img src="img/board-golf-${c.id}.webp?v=2" alt="" loading="lazy"><b>${esc(L('c_' + c.id))}</b><small>${esc(L('d_' + c.id))}</small><i>PAR ${c.holes.reduce((a, id) => a + parOf(id), 0)} · ${c.holes.length}H</i></button>`).join('') + '</div>'
-          + (nHoles < all.length ? `<div class="gfsh0"><span>${esc(L('startH'))}</span><button type="button" data-s="-1" class="${s0 < 0 ? 'on' : ''}">${esc(L('rnd'))}</button>` + Array.from({ length: nS }, (_, i) => `<button type="button" data-s="${i}" class="${s0 === i ? 'on' : ''}">${i + 1}<small>P${parOf(all[i])}</small></button>`).join('') + '</div>' : '')
-          + `<button type="button" class="gfgo">${esc(L('play'))} ▶</button></div>`;
+          // (2026-12-04 ユーザー：スマホで赤ボタンは位置固定、ホールはプルダウンで一列に) the start hole in one pull-down, the play button kept in view
+          + `<div class="gfselft">` + (nHoles < all.length ? `<div class="gfsh0"><span>${esc(L('startH'))}</span><select data-ss="1"><option value="-1"${s0 < 0 ? ' selected' : ''}>${esc(L('rnd'))}</option>` + Array.from({ length: nS }, (_, i) => `<option value="${i}"${s0 === i ? ' selected' : ''}>${i + 1} · PAR ${parOf(all[i])}</option>`).join('') + '</select></div>' : '')
+          + `<button type="button" class="gfgo">${esc(L('play'))} ▶</button></div></div>`;
       };
       paint();
+      d.addEventListener('change', e => { const sl = e.target.closest('[data-ss]'); if (!sl) return; s0 = +sl.value; setupCourse(cid, s0 < 0 ? 0 : s0); });
       d.addEventListener('click', e => {
         const c = e.target.closest('[data-c]'), sb = e.target.closest('[data-s]'), g = e.target.closest('.gfgo');
         if (c) { SND.click(); if (c.dataset.c !== cid) { cid = c.dataset.c; s0 = -1; setupCourse(cid, 0); } paint(); }

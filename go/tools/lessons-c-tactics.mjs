@@ -19,6 +19,7 @@ const Sg3 = [E9, E9, E9, E9, E9, '.......O.', '..XXXXX..', '..XOOOXO.', '..XX..O
 const ladder = (tgt, extra) => [{ goal: 'capture', tgt, depth: 14, libsOnly: true, pvDepth: 14 }, { goal: 'capture', tgt, depth: 8, maxLibs: 3 }];
 // 手筋の総合 5問目 keeps the old check until its own round (it fails maxLibs 3: E3・D2 capture too — 2026-12-04 担当A1)
 const ladder2 = tgt => [{ goal: 'capture', tgt, depth: 14, libsOnly: true, pvDepth: 14 }, { goal: 'capture', tgt, depth: 4, noOk: true }];
+const snap = tgt => [{ goal: 'capture', tgt, depth: 5, maxLibs: 3 }];   // (2026-12-04 担当A1) ウッテガエシ: every first move read with maxLibs 3
 const tac = (tgt, depth) => [{ goal: 'capture', tgt, depth }];
 export const steps = [
 // ------------------------------------------------------------------ 1
@@ -74,9 +75,7 @@ export const steps = [
     { rows: L(['C8', 'C7', 'F4'], ['B7', 'B8', 'C9', 'D8', 'D9']), turn: 2, ok: ['D6'], line: 'auto', chk: [{ goal: 'capture', tgt: ['C8', 'C7'], depth: 8, maxLibs: 3 }],
       why: { ja: '白<bdi>D6</bdi>がゲタ。黒が<bdi>C6</bdi>へ出ても<bdi>D7</bdi>へ出ても、アタリが続いて逃げられません。', en: 'White <bdi>D6</bdi> is the net. Whether Black pushes out at <bdi>C6</bdi> or <bdi>D7</bdi>, the ataris keep coming and it cannot escape.' },
       ng: { ja: '<bdi>C6</bdi>や<bdi>D7</bdi>からのアタリでは、黒に反対側へ伸びられて逃げられます。', en: 'Atari from <bdi>C6</bdi> or <bdi>D7</bdi> lets Black extend the other way and escape.' } },
-    { rows: T.flipV(T.transpose(Na)), turn: 1, ok: ['E5'], line: 'auto', chk: tac(['F4'], 6),
-      why: { ja: '<bdi>E5</bdi>のゲタ。白が<bdi>F5</bdi>・<bdi>E4</bdi>に出てもアタリが続き、逃げられません。', en: 'The net at <bdi>E5</bdi>. If White pushes out at <bdi>F5</bdi> or <bdi>E4</bdi>, the ataris keep coming.' },
-      ng: { ja: 'シチョウは<bdi>D7</bdi>の白石に当たって失敗します。ゲタならシチョウアタリに関係なく取れます。', en: 'A ladder would run into white <bdi>D7</bdi>. A net works regardless of ladder breakers.' } },
+    // (2026-12-04 担当A1) 旧5問目（見本・準備の盤を回して色を入れかえた形＝⑤）は作り直し3回で通る盤がなく外した（第3期の運用5：ゲタは4問）
   ] },
 // ------------------------------------------------------------------ 3
 { id: 'snapback', course: 'tactics',
@@ -88,22 +87,24 @@ export const steps = [
   goal: { ja: 'ウッテガエシで取ってください', en: 'Capture with a snapback' },
   hint: { ja: '取られてもいいから、相手のダメに打ち込んでみましょう。', en: 'Throw a stone into the opponent’s liberty, even though it can be captured.' },
   diagram: { rows: Sd, view: [0, 4, 5, 8], marks: [['B1', 'ok']] },
+  // (2026-12-04 担当A1) 5問とも作り直し：旧1・4問目＝見本・準備の盤、旧2・5問目＝同じ盤の反転・色違い（⑤）、旧2・3・5問目は maxLibs 3 で読むとほかの手でも取れた（②）。
+  // 放り込む点のとなりに相手の生きた石（つながれば逃げられる）を置き、ウッテガエシの点だけで取れる形。solveFirst maxLibs 3・深さ5と7で答えだけ。
   problems: [
-    { rows: Sd, view: [0, 3, 6, 8], turn: 1, ok: ['B1'], line: 'auto', chk: tac(['A2'], 3),
-      why: { ja: '<bdi>B1</bdi>に放り込むと、白は<bdi>A1</bdi>で取りますが、白3子はまだダメ1つ。<bdi>B1</bdi>に打ち返して3子を取れます。', en: 'Throw in at <bdi>B1</bdi>. White captures at <bdi>A1</bdi>, but the three white stones still have one liberty, so Black retakes at <bdi>B1</bdi>.' },
-      ng: { ja: '<bdi>A1</bdi>からのアタリでは、白に<bdi>B1</bdi>で取られ、<bdi>C1</bdi>とつながって逃げられます。', en: 'Atari at <bdi>A1</bdi> lets White capture at <bdi>B1</bdi> and connect to <bdi>C1</bdi>.' } },
-    { rows: T.flipV(T.swap(Sg)), view: [0, 0, 8, 4], turn: 2, ok: ['E9'], line: 'auto', chk: tac(['D8'], 3),
-      why: { ja: '<bdi>E9</bdi>に放り込むのが手筋。黒が<bdi>D9</bdi>で取っても、黒3子のダメは<bdi>E9</bdi>だけ。打ち返して取れます。', en: 'Throw in at <bdi>E9</bdi>. If Black takes at <bdi>D9</bdi>, the three black stones have only <bdi>E9</bdi> left, and White takes them back.' },
-      ng: { ja: '<bdi>D9</bdi>からアタリすると、黒は<bdi>E9</bdi>とつないで<bdi>F9</bdi>側の黒石と連絡してしまいます。', en: 'Atari at <bdi>D9</bdi> lets Black connect at <bdi>E9</bdi> to the stones at <bdi>F9</bdi>.' } },
-    { rows: Sg3, view: [0, 3, 8, 8], turn: 1, ok: ['F1'], line: 'auto', chk: tac(['D2'], 3),
-      why: { ja: '<bdi>F1</bdi>に放り込めば、白が<bdi>E1</bdi>で取っても白4子はダメ1つ。<bdi>F1</bdi>に打ち返して4子取りです。', en: 'Throw in at <bdi>F1</bdi>. If White captures at <bdi>E1</bdi>, the four white stones have one liberty, and <bdi>F1</bdi> again captures four.' },
-      ng: { ja: '<bdi>E1</bdi>からアタリすると、白は<bdi>F1</bdi>とつないで<bdi>G1</bdi>の白石と連絡します。', en: 'Atari at <bdi>E1</bdi> lets White connect at <bdi>F1</bdi> to <bdi>G1</bdi>.' } },
-    { rows: T.flipV(T.flipH(T.swap(Sd))), view: [2, 0, 8, 5], turn: 2, ok: ['H9'], line: 'auto', chk: tac(['H8'], 3),
-      why: { ja: '<bdi>H9</bdi>に放り込みます。黒が<bdi>J9</bdi>で取っても、黒3子はダメ1つ。<bdi>H9</bdi>で打ち返して取れます。', en: 'Throw in at <bdi>H9</bdi>. If Black captures at <bdi>J9</bdi>, its three stones have one liberty, and White retakes at <bdi>H9</bdi>.' },
-      ng: { ja: '<bdi>J9</bdi>からのアタリでは、黒に<bdi>H9</bdi>で取られて<bdi>G9</bdi>とつながられます。', en: 'Atari at <bdi>J9</bdi> lets Black capture at <bdi>H9</bdi> and connect to <bdi>G9</bdi>.' } },
-    { rows: T.flipH(Sg), view: [0, 3, 8, 8], turn: 1, ok: ['E1'], line: 'auto', chk: tac(['E2'], 3),
-      why: { ja: '<bdi>E1</bdi>に放り込むと、白が<bdi>F1</bdi>で取っても白3子のダメは<bdi>E1</bdi>だけ。打ち返して取れます。', en: 'Throw in at <bdi>E1</bdi>. If White captures at <bdi>F1</bdi>, the three white stones have only <bdi>E1</bdi>, and Black retakes.' },
-      ng: { ja: '<bdi>F1</bdi>からアタリすると、白は<bdi>E1</bdi>とつないで左の白石と連絡します。', en: 'Atari at <bdi>F1</bdi> lets White connect at <bdi>E1</bdi> to the stones on the left.' } },
+    { n: 9, ab: ['C1', 'C2', 'C3', 'D3', 'E3', 'F3', 'F2'], aw: ['D1', 'D2', 'F1', 'G1', 'G2', 'H2'], view: [1, 3, 8, 8], turn: 1, ok: ['E1'], line: 'auto', chk: snap(['D2']),
+      why: { ja: '<bdi>E1</bdi>に放り込むと、白は<bdi>E2</bdi>で取りますが、白3子のダメは<bdi>E1</bdi>だけ。打ち返して3子を取れます。', en: 'Throw in at <bdi>E1</bdi>. If White captures at <bdi>E2</bdi>, the three white stones have only <bdi>E1</bdi> left, and Black takes them back.' },
+      ng: { ja: '<bdi>E2</bdi>からアタリすると、白は<bdi>E1</bdi>とつないで<bdi>F1</bdi>の白石と連絡します。', en: 'Atari at <bdi>E2</bdi> lets White connect at <bdi>E1</bdi> to the stones at <bdi>F1</bdi>.' } },
+    { n: 9, ab: ['J3', 'H3', 'H4', 'H5', 'J6', 'J7', 'H7', 'H8'], aw: ['J2', 'H2', 'G2', 'G3', 'G4', 'G5', 'G6', 'H6'], view: [2, 0, 8, 8], turn: 2, ok: ['J5'], line: 'auto', chk: snap(['H4']),
+      why: { ja: '<bdi>J5</bdi>に放り込むと、黒は<bdi>J4</bdi>で取りますが、黒5子のダメは<bdi>J5</bdi>だけ。打ち返して5子を取れます。', en: 'Throw in at <bdi>J5</bdi>. If Black captures at <bdi>J4</bdi>, the five black stones have only <bdi>J5</bdi> left, and White takes them back.' },
+      ng: { ja: '<bdi>J4</bdi>のアタリには、黒が<bdi>J5</bdi>とつないで<bdi>J6</bdi>の黒石と連絡してしまいます。', en: 'Atari at <bdi>J4</bdi> lets Black connect at <bdi>J5</bdi> to the stones at <bdi>J6</bdi>.' } },
+    { n: 9, ab: ['G3', 'G4', 'F4', 'E4', 'D4', 'C4', 'C3', 'C2', 'D2', 'D1', 'E1'], aw: ['H2', 'G2', 'G1', 'F1', 'H3', 'F3', 'E3', 'D3'], view: [1, 3, 8, 8], turn: 1, ok: ['F2'], line: 'auto', chk: snap(['E3']),
+      why: { ja: '<bdi>F2</bdi>に放り込むと、白は<bdi>E2</bdi>で取りますが、白4子のダメは<bdi>F2</bdi>だけ。打ち返して4子を取れます。', en: 'Throw in at <bdi>F2</bdi>. If White captures at <bdi>E2</bdi>, the four white stones have only <bdi>F2</bdi> left, and Black takes them back.' },
+      ng: { ja: '<bdi>E2</bdi>からのアタリでは、白に<bdi>F2</bdi>とつながれ、<bdi>G2</bdi>の白石と連絡されます。', en: 'Atari at <bdi>E2</bdi> lets White connect at <bdi>F2</bdi> to the stones at <bdi>G2</bdi>.' } },
+    { n: 9, ab: ['A6', 'B6', 'C6', 'A4', 'A3', 'B3', 'B2'], aw: ['A7', 'B7', 'C7', 'D7', 'D6', 'D5', 'C5', 'C4', 'B4'], view: [0, 1, 6, 8], turn: 2, ok: ['A5'], line: 'auto', chk: snap(['B6']),
+      why: { ja: '<bdi>A5</bdi>に放り込むと、黒は<bdi>B5</bdi>で取りますが、黒4子のダメは<bdi>A5</bdi>だけ。打ち返して4子を取れます。', en: 'Throw in at <bdi>A5</bdi>. If Black captures at <bdi>B5</bdi>, the four black stones have only <bdi>A5</bdi> left, and White takes them back.' },
+      ng: { ja: '<bdi>B5</bdi>でアタリにしても、黒は<bdi>A5</bdi>につないで<bdi>A4</bdi>の黒石とつながります。', en: 'Atari at <bdi>B5</bdi> lets Black connect at <bdi>A5</bdi> to the stones at <bdi>A4</bdi>.' } },
+    { n: 9, ab: ['H9', 'H8', 'H7', 'H6', 'G6', 'F6', 'F7', 'E7', 'D7', 'D8'], aw: ['G9', 'G8', 'G7', 'F8', 'E8', 'D9', 'C9', 'C8', 'B8'], view: [0, 0, 8, 5], turn: 1, ok: ['E9'], line: 'auto', chk: snap(['F8']),
+      why: { ja: '<bdi>E9</bdi>に放り込むと、白は<bdi>F9</bdi>で取りますが、白6子のダメは<bdi>E9</bdi>だけ。打ち返して6子を取れます。', en: 'Throw in at <bdi>E9</bdi>. If White captures at <bdi>F9</bdi>, the six white stones have only <bdi>E9</bdi> left, and Black takes them back.' },
+      ng: { ja: '<bdi>F9</bdi>からアタリをかけると、白は<bdi>E9</bdi>につないで<bdi>D9</bdi>の白石と連絡し、取れません。', en: 'Atari at <bdi>F9</bdi> lets White connect at <bdi>E9</bdi> to the stones at <bdi>D9</bdi>.' } },
   ] },
 // ------------------------------------------------------------------ 4
 { id: 'double', course: 'tactics',

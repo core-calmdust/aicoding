@@ -1,5 +1,5 @@
 /* チャトラジ — AI worker. { id, cmd: 'think', s: engine state (toJSON), lv, ms? } → { id, plan: [{ f, t, d, pr }], v } */
-importScripts('engine.js?v=1');
+importScripts('engine.js?v=2');
 const E = self.ChaturajiEngine;
 onmessage = e => {
   const q = e.data;

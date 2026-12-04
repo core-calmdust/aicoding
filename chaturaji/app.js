@@ -18,7 +18,7 @@ const LV_TIER = { ja: ['入門', '初級', '中級', '上級', '最上級'], en:
 const lvName = n => 'Lv.' + n + ' ' + (LV_TIER[LANG] || LV_TIER.en)[Math.min(4, Math.floor((n - 1) * 5 / E.LV_MAX))];
 const AIW = () => LANG === 'ru' ? 'ИИ' : LANG === 'tr' ? 'YZ' : 'AI';
 // rated: the AI's rating per level (claude/chaturaji-spec.md: a dice game, so the ladder is narrow and has no ceiling level)
-const RT_LV = [0, 600, 790, 930, 1025, 1070, 1095, 1115, 1135, 1150, 1165, 1178, 1190, 1200, 1208, 1215];   // (2026-12-04: fitted to the self-play ladder, claude/chaturaji-quality.md; the same in atlas/games/chaturaji.js RATING)
+const RT_LV = [0, 600, 675, 740, 800, 845, 885, 920, 960, 1005, 1045, 1085, 1125, 1160, 1195, 1225];   // (2026-12-04: fitted to the self-play ladder, claude/chaturaji-quality.md; the same in atlas/games/chaturaji.js RATING)
 function rtLoad() { let o = null; try { o = JSON.parse(localStorage.getItem(RT_STORE) || 'null'); } catch (e) {} if (!o || typeof o.r !== 'number') o = { r: 1000, n: 0, w: 0, l: 0, d: 0, hist: [] }; if (!Array.isArray(o.hist)) o.hist = []; o.f = 2; return o; }
 function rtSave(o) { try { localStorage.setItem(RT_STORE, JSON.stringify(o)); } catch (e) {} }
 function rtPick() {
@@ -337,6 +337,11 @@ function renderNew() {
   $$('#segEm button').forEach(b => b.classList.toggle('sel', b.dataset.v === d.em)); $('#emNote').textContent = t('em.' + d.em + '.d');
   $('#chkSwap').checked = !!d.swap; $('#fSwap').classList.toggle('hidden', !R.team);
   $('#segCap').innerHTML = E.HOUSE.cap.map(c => `<button data-v="${c}" class="${c === d.cap ? 'sel' : ''}">${esc(t('cap.n', { n: c }))}</button>`).join('');
+  // (2026-12-04) the Atlas 3D table's board and pieces (the same keys as atlas/tables3d.js: atlas-chaturaji-look / -pc3)
+  const lg = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const b3 = lg('atlas-chaturaji-look') || 'sandal', p3 = lg('atlas-chaturaji-pc3') || 'lac';
+  $('#bd3Row').innerHTML = LOOK3.map(l => `<button data-v="${l}" class="${l === b3 ? 'sel' : ''}"><span class="sw"><img src="../atlas/img/boardic-chaturaji-${l}.webp?v=2" alt="" loading="lazy"></span>${esc(t('b3.' + l))}</button>`).join('');
+  $('#pc3Row').innerHTML = SET3.map(l => `<button data-v="${l}" class="${l === p3 ? 'sel' : ''}"><span class="sw"><img src="../atlas/img/pc3-chaturaji-${l}.webp?v=2" alt="" loading="lazy"></span>${esc(t('p3.' + l))}</button>`).join('');
   $('#bdRow').innerHTML = B.LOOKS.map(l => `<button data-v="${l}" class="${l === settings.bd ? 'sel' : ''}"><span class="sw">${B.svg(E.newGame('biruni'), { look: l, mini: true })}</span>${esc(t('bd.' + l))}</button>`).join('');
 }
 $('#ngRules').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; draft.rule = b.dataset.r; draft.promo = ''; draft.swap = E.RULES[draft.rule].o.swap; renderNew(); };
@@ -348,6 +353,8 @@ $('#segPromo').onclick = e => { const b = e.target.closest('button'); if (!b) re
 $('#segEm').onclick = e => { const b = e.target.closest('button'); if (!b) return; draft.em = b.dataset.v; renderNew(); };
 $('#chkSwap').onchange = e => { draft.swap = e.target.checked ? 1 : 0; };
 $('#segCap').onclick = e => { const b = e.target.closest('button'); if (!b) return; draft.cap = +b.dataset.v; renderNew(); };
+const LOOK3 = ['sandal', 'sadeli', 'marble', 'cloth', 'bidri', 'sandstone'], SET3 = ['lac', 'bone', 'brass', 'gem', 'meena', 'silver'];
+for (const [row, key] of [['#bd3Row', 'atlas-chaturaji-look'], ['#pc3Row', 'atlas-chaturaji-pc3']]) $(row).onclick = e => { const b = e.target.closest('button'); if (!b) return; try { localStorage.setItem(key, b.dataset.v); } catch (er) {} renderNew(); };
 $('#bdRow').onclick = e => { const b = e.target.closest('button'); if (!b) return; settings.bd = draft.bd = b.dataset.v; document.documentElement.dataset.bd = settings.bd; save(); if (G) build(); renderNew(); };
 $('#btnCancelNew').onclick = () => hide('#newOverlay');
 $('#btnStartNew').onclick = () => {

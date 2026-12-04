@@ -2502,7 +2502,7 @@
     {
      "s": {
       "n": 9,
-      "stones": "......................................................wwwwbbbb.wbbbwwwb.wb..w.bb.",
+      "stones": "........................................................wwwwbbb..wbbbwwb..wb..w.b",
       "turn": 1
      },
      "view": [
@@ -2512,213 +2512,160 @@
       8
      ],
      "ok": [
-      "F1"
-     ],
-     "line": [
-      "F1",
-      "D1",
-      "C1"
-     ],
-     "why": {
-      "ja": "黒のダメは<bdi>C1</bdi>・<bdi>D1</bdi>、白のダメは<bdi>D1</bdi>・<bdi>F1</bdi>。外ダメの<bdi>F1</bdi>を詰めれば、白は<bdi>D1</bdi>だけになり黒の勝ちです。",
-      "en": "Black has <bdi>C1</bdi> and <bdi>D1</bdi>; White has <bdi>D1</bdi> and <bdi>F1</bdi>. Filling the outside liberty <bdi>F1</bdi> leaves White with only <bdi>D1</bdi>, and Black wins.",
-      "zh": "黑有<bdi>C1</bdi>和<bdi>D1</bdi>；白有<bdi>D1</bdi>和<bdi>F1</bdi>。紧外气<bdi>F1</bdi>，白只剩<bdi>D1</bdi>，黑胜。",
-      "ko": "흑의 수는 <bdi>C1</bdi>과 <bdi>D1</bdi>, 백의 수는 <bdi>D1</bdi>과 <bdi>F1</bdi>. 바깥 수 <bdi>F1</bdi>을 메우면 백은 <bdi>D1</bdi>만 남아 흑이 이깁니다.",
-      "es": "Negro tiene <bdi>C1</bdi> y <bdi>D1</bdi>; Blanco tiene <bdi>D1</bdi> y <bdi>F1</bdi>. Llenar la exterior <bdi>F1</bdi> deja a Blanco solo con <bdi>D1</bdi>, y Negro gana.",
-      "fr": "Noir a <bdi>C1</bdi> et <bdi>D1</bdi> ; Blanc a <bdi>D1</bdi> et <bdi>F1</bdi>. Remplir la liberté extérieure <bdi>F1</bdi> ne laisse à Blanc que <bdi>D1</bdi>, et Noir gagne.",
-      "pt": "O Preto tem <bdi>C1</bdi> e <bdi>D1</bdi>; o Branco tem <bdi>D1</bdi> e <bdi>F1</bdi>. Preencher a externa <bdi>F1</bdi> deixa o Branco só com <bdi>D1</bdi>, e o Preto vence.",
-      "de": "Schwarz hat <bdi>C1</bdi> und <bdi>D1</bdi>; Weiß hat <bdi>D1</bdi> und <bdi>F1</bdi>. Füllt Schwarz die Außenfreiheit <bdi>F1</bdi>, bleibt Weiß nur <bdi>D1</bdi>, und Schwarz gewinnt.",
-      "hi": "काले के पास <bdi>C1</bdi> और <bdi>D1</bdi> हैं; सफ़ेद के पास <bdi>D1</bdi> और <bdi>F1</bdi>। बाहरी स्वतंत्रता <bdi>F1</bdi> भरने से सफ़ेद के पास केवल <bdi>D1</bdi> बचता है, और काला जीतता है।",
-      "ar": "للأسود <bdi>C1</bdi> و<bdi>D1</bdi>؛ وللأبيض <bdi>D1</bdi> و<bdi>F1</bdi>. ملء الحرية الخارجية <bdi>F1</bdi> لا يترك للأبيض إلا <bdi>D1</bdi>، فيفوز الأسود.",
-      "ru": "У чёрных <bdi>C1</bdi> и <bdi>D1</bdi>; у белых <bdi>D1</bdi> и <bdi>F1</bdi>. Заполнение внешней свободы <bdi>F1</bdi> оставляет белым только <bdi>D1</bdi>, и чёрные выигрывают.",
-      "zh-TW": "黑有 <bdi>C1</bdi> 和 <bdi>D1</bdi>；白有 <bdi>D1</bdi> 和 <bdi>F1</bdi>。緊白的外氣 <bdi>F1</bdi>，白只剩 <bdi>D1</bdi>，黑勝。",
-      "id": "Hitam punya <bdi>C1</bdi> dan <bdi>D1</bdi>; Putih punya <bdi>D1</bdi> dan <bdi>F1</bdi>. Mengisi kebebasan luar <bdi>F1</bdi> menyisakan Putih hanya <bdi>D1</bdi>, dan Hitam menang.",
-      "tr": "Siyah'ın <bdi>C1</bdi> ve <bdi>D1</bdi>'i, Beyaz'ın <bdi>D1</bdi> ve <bdi>F1</bdi>'i var. Dış özgürlük <bdi>F1</bdi>'i doldurmak Beyaz'a yalnızca <bdi>D1</bdi>'i bırakır ve Siyah kazanır."
-     },
-     "ng": {
-      "ja": "内ダメの<bdi>D1</bdi>を詰めると黒自身もアタリになり、白<bdi>C1</bdi>で取られます。",
-      "en": "Filling the shared liberty <bdi>D1</bdi> puts Black in atari too, and White captures at <bdi>C1</bdi>.",
-      "zh": "紧公气<bdi>D1</bdi>，黑也被打吃，白在<bdi>C1</bdi>提子。",
-      "ko": "공배 <bdi>D1</bdi>을 메우면 흑도 단수가 되어 백이 <bdi>C1</bdi>으로 따냅니다.",
-      "es": "Llenar la compartida <bdi>D1</bdi> pone también a Negro en atari, y Blanco captura en <bdi>C1</bdi>.",
-      "fr": "Remplir la liberté partagée <bdi>D1</bdi> met aussi Noir en atari, et Blanc capture en <bdi>C1</bdi>.",
-      "pt": "Preencher a compartilhada <bdi>D1</bdi> põe o Preto em atari também, e o Branco captura em <bdi>C1</bdi>.",
-      "de": "Die gemeinsame Freiheit <bdi>D1</bdi> zu füllen setzt auch Schwarz ins Atari, und Weiß schlägt auf <bdi>C1</bdi>.",
-      "hi": "साझा स्वतंत्रता <bdi>D1</bdi> भरने से काला भी अटारी में आ जाता है, और सफ़ेद <bdi>C1</bdi> पर पकड़ लेता है।",
-      "ar": "ملء الحرية المشتركة <bdi>D1</bdi> يضع الأسود في أتاري أيضًا، فيأسر الأبيض عند <bdi>C1</bdi>.",
-      "ru": "Заполнение общей свободы <bdi>D1</bdi> ставит в атари и чёрных, и белые берут на <bdi>C1</bdi>.",
-      "zh-TW": "緊公氣 <bdi>D1</bdi> 會讓黑自己也被叫吃，白在 <bdi>C1</bdi> 提子。",
-      "id": "Mengisi kebebasan bersama <bdi>D1</bdi> membuat Hitam juga terkena atari, dan Putih menangkap di <bdi>C1</bdi>.",
-      "tr": "Ortak özgürlük <bdi>D1</bdi>'i doldurmak Siyah'ı da atariye sokar ve Beyaz <bdi>C1</bdi>'de alır."
-     }
-    },
-    {
-     "s": {
-      "n": 9,
-      "stones": ".ww.b..wb.wbbbwwwb.wwwwbbbb......................................................",
-      "turn": 2
-     },
-     "view": [
-      0,
-      0,
-      8,
-      3
-     ],
-     "ok": [
-      "D9"
-     ],
-     "line": [
-      "D9",
-      "G9",
-      "F9"
-     ],
-     "why": {
-      "ja": "黒のダメは<bdi>D9</bdi>と内ダメ<bdi>F9</bdi>、白は<bdi>F9</bdi>と<bdi>G9</bdi>。白は外ダメ<bdi>D9</bdi>から詰めて勝ちます。",
-      "en": "Black has <bdi>D9</bdi> and the shared <bdi>F9</bdi>; White has <bdi>F9</bdi> and <bdi>G9</bdi>. White fills the outside liberty <bdi>D9</bdi> and wins.",
-      "zh": "黑有<bdi>D9</bdi>和公气<bdi>F9</bdi>；白有<bdi>F9</bdi>和<bdi>G9</bdi>。白紧外气<bdi>D9</bdi>获胜。",
-      "ko": "흑의 수는 <bdi>D9</bdi>와 공배 <bdi>F9</bdi>, 백의 수는 <bdi>F9</bdi>와 <bdi>G9</bdi>. 백이 바깥 수 <bdi>D9</bdi>를 메워 이깁니다.",
-      "es": "Negro tiene <bdi>D9</bdi> y la compartida <bdi>F9</bdi>; Blanco tiene <bdi>F9</bdi> y <bdi>G9</bdi>. Blanco llena la exterior <bdi>D9</bdi> y gana.",
-      "fr": "Noir a <bdi>D9</bdi> et la liberté partagée <bdi>F9</bdi> ; Blanc a <bdi>F9</bdi> et <bdi>G9</bdi>. Blanc remplit la liberté extérieure <bdi>D9</bdi> et gagne.",
-      "pt": "O Preto tem <bdi>D9</bdi> e a compartilhada <bdi>F9</bdi>; o Branco tem <bdi>F9</bdi> e <bdi>G9</bdi>. O Branco preenche a externa <bdi>D9</bdi> e vence.",
-      "de": "Schwarz hat <bdi>D9</bdi> und die gemeinsame <bdi>F9</bdi>; Weiß hat <bdi>F9</bdi> und <bdi>G9</bdi>. Weiß füllt die Außenfreiheit <bdi>D9</bdi> und gewinnt.",
-      "hi": "काले के पास <bdi>D9</bdi> और साझा <bdi>F9</bdi> हैं; सफ़ेद के पास <bdi>F9</bdi> और <bdi>G9</bdi>। सफ़ेद बाहरी स्वतंत्रता <bdi>D9</bdi> भरकर जीतता है।",
-      "ar": "للأسود <bdi>D9</bdi> والحرية المشتركة <bdi>F9</bdi>؛ وللأبيض <bdi>F9</bdi> و<bdi>G9</bdi>. يملأ الأبيض الحرية الخارجية <bdi>D9</bdi> ويفوز.",
-      "ru": "У чёрных <bdi>D9</bdi> и общая <bdi>F9</bdi>; у белых <bdi>F9</bdi> и <bdi>G9</bdi>. Белые заполняют внешнюю свободу <bdi>D9</bdi> и выигрывают.",
-      "zh-TW": "黑有 <bdi>D9</bdi> 和公氣 <bdi>F9</bdi>；白有 <bdi>F9</bdi> 和 <bdi>G9</bdi>。白緊外氣 <bdi>D9</bdi> 獲勝。",
-      "id": "Hitam punya <bdi>D9</bdi> dan <bdi>F9</bdi> bersama; Putih punya <bdi>F9</bdi> dan <bdi>G9</bdi>. Putih mengisi kebebasan luar <bdi>D9</bdi> dan menang.",
-      "tr": "Siyah'ın <bdi>D9</bdi>'u ve ortak <bdi>F9</bdi>'u, Beyaz'ın <bdi>F9</bdi> ve <bdi>G9</bdi>'u var. Beyaz dış özgürlük <bdi>D9</bdi>'u doldurur ve kazanır."
-     },
-     "ng": {
-      "ja": "<bdi>F9</bdi>（内ダメ）を詰めると白もアタリ。<bdi>G9</bdi>は自分のダメです。",
-      "en": "<bdi>F9</bdi> is shared — White would put itself in atari. <bdi>G9</bdi> is White’s own liberty.",
-      "zh": "<bdi>F9</bdi>是公气——白会自己被打吃。<bdi>G9</bdi>是白自己的气。",
-      "ko": "<bdi>F9</bdi>는 공배 — 백이 스스로 단수가 됩니다. <bdi>G9</bdi>는 백 자신의 수입니다.",
-      "es": "<bdi>F9</bdi> es compartida: Blanco se pondría en atari a sí mismo. <bdi>G9</bdi> es libertad propia de Blanco.",
-      "fr": "<bdi>F9</bdi> est partagée : Blanc se mettrait lui-même en atari. <bdi>G9</bdi> est une liberté propre à Blanc.",
-      "pt": "<bdi>F9</bdi> é compartilhada: o Branco se poria em atari. <bdi>G9</bdi> é liberdade do próprio Branco.",
-      "de": "<bdi>F9</bdi> ist gemeinsam – Weiß würde sich selbst ins Atari setzen. <bdi>G9</bdi> ist eine eigene Freiheit von Weiß.",
-      "hi": "<bdi>F9</bdi> साझा है — सफ़ेद ख़ुद को अटारी में डाल देगा। <bdi>G9</bdi> सफ़ेद की अपनी स्वतंत्रता है।",
-      "ar": "<bdi>F9</bdi> مشتركة؛ سيضع الأبيض نفسه في أتاري. <bdi>G9</bdi> حرية خاصة بالأبيض.",
-      "ru": "<bdi>F9</bdi> — общая: белые поставили бы себя в атари. <bdi>G9</bdi> — собственная свобода белых.",
-      "zh-TW": "<bdi>F9</bdi> 是公氣——白會讓自己被叫吃。<bdi>G9</bdi> 是白自己的氣。",
-      "id": "<bdi>F9</bdi> itu bersama — Putih akan membuat dirinya terkena atari. <bdi>G9</bdi> adalah kebebasan Putih sendiri.",
-      "tr": "<bdi>F9</bdi> ortaktır — Beyaz kendini atariye sokar. <bdi>G9</bdi> Beyaz'ın kendi özgürlüğüdür."
-     }
-    },
-    {
-     "s": {
-      "n": 9,
-      "stones": "......www......wbb......wb.......wb.......bww......bw.......bwb......bbb.........",
-      "turn": 1
-     },
-     "view": [
-      5,
-      0,
-      8,
-      8
-     ],
-     "ok": [
-      "J4"
-     ],
-     "line": [
-      "J4",
-      "J6",
-      "J7"
-     ],
-     "why": {
-      "ja": "黒のダメは<bdi>J7</bdi>・<bdi>J6</bdi>、白は<bdi>J6</bdi>・<bdi>J4</bdi>。外ダメの<bdi>J4</bdi>を詰めれば黒の一手勝ちです。",
-      "en": "Black has <bdi>J7</bdi> and <bdi>J6</bdi>; White has <bdi>J6</bdi> and <bdi>J4</bdi>. Fill the outside liberty <bdi>J4</bdi> and Black wins by one move.",
-      "zh": "黑有<bdi>J7</bdi>和<bdi>J6</bdi>；白有<bdi>J6</bdi>和<bdi>J4</bdi>。紧外气<bdi>J4</bdi>，黑快一气获胜。",
-      "ko": "흑의 수는 <bdi>J7</bdi>과 <bdi>J6</bdi>, 백의 수는 <bdi>J6</bdi>과 <bdi>J4</bdi>. 바깥 수 <bdi>J4</bdi>를 메우면 흑이 한 수 차로 이깁니다.",
-      "es": "Negro tiene <bdi>J7</bdi> y <bdi>J6</bdi>; Blanco tiene <bdi>J6</bdi> y <bdi>J4</bdi>. Llena la exterior <bdi>J4</bdi> y Negro gana por una jugada.",
-      "fr": "Noir a <bdi>J7</bdi> et <bdi>J6</bdi> ; Blanc a <bdi>J6</bdi> et <bdi>J4</bdi>. Remplissez la liberté extérieure <bdi>J4</bdi> et Noir gagne d’un coup.",
-      "pt": "O Preto tem <bdi>J7</bdi> e <bdi>J6</bdi>; o Branco tem <bdi>J6</bdi> e <bdi>J4</bdi>. Preencha a externa <bdi>J4</bdi> e o Preto vence por uma jogada.",
-      "de": "Schwarz hat <bdi>J7</bdi> und <bdi>J6</bdi>; Weiß hat <bdi>J6</bdi> und <bdi>J4</bdi>. Fülle die Außenfreiheit <bdi>J4</bdi>, und Schwarz gewinnt mit einem Zug Vorsprung.",
-      "hi": "काले के पास <bdi>J7</bdi> और <bdi>J6</bdi> हैं; सफ़ेद के पास <bdi>J6</bdi> और <bdi>J4</bdi>। बाहरी स्वतंत्रता <bdi>J4</bdi> भरें और काला एक चाल से जीतता है।",
-      "ar": "للأسود <bdi>J7</bdi> و<bdi>J6</bdi>؛ وللأبيض <bdi>J6</bdi> و<bdi>J4</bdi>. املأ الحرية الخارجية <bdi>J4</bdi> فيفوز الأسود بفارق نقلة.",
-      "ru": "У чёрных <bdi>J7</bdi> и <bdi>J6</bdi>; у белых <bdi>J6</bdi> и <bdi>J4</bdi>. Заполните внешнюю свободу <bdi>J4</bdi>, и чёрные выигрывают на один ход.",
-      "zh-TW": "黑有 <bdi>J7</bdi> 和 <bdi>J6</bdi>；白有 <bdi>J6</bdi> 和 <bdi>J4</bdi>。緊外氣 <bdi>J4</bdi>，黑快一氣獲勝。",
-      "id": "Hitam punya <bdi>J7</bdi> dan <bdi>J6</bdi>; Putih punya <bdi>J6</bdi> dan <bdi>J4</bdi>. Isi kebebasan luar <bdi>J4</bdi> dan Hitam menang satu langkah.",
-      "tr": "Siyah'ın <bdi>J7</bdi> ve <bdi>J6</bdi>'sı, Beyaz'ın <bdi>J6</bdi> ve <bdi>J4</bdi>'ü var. Dış özgürlük <bdi>J4</bdi>'ü doldur, Siyah bir hamle farkla kazanır."
-     },
-     "ng": {
-      "ja": "内ダメの<bdi>J6</bdi>や自分のダメ<bdi>J7</bdi>を詰めると、黒が先にアタリになります。",
-      "en": "Filling the shared <bdi>J6</bdi> or your own <bdi>J7</bdi> puts Black in atari first.",
-      "zh": "紧公气<bdi>J6</bdi>或自己的气<bdi>J7</bdi>，黑会先被打吃。",
-      "ko": "공배 <bdi>J6</bdi>이나 자기 수 <bdi>J7</bdi>을 메우면 흑이 먼저 단수가 됩니다.",
-      "es": "Llenar la compartida <bdi>J6</bdi> o tu propia <bdi>J7</bdi> pone a Negro en atari primero.",
-      "fr": "Remplir la liberté partagée <bdi>J6</bdi> ou votre propre <bdi>J7</bdi> met Noir en atari en premier.",
-      "pt": "Preencher a compartilhada <bdi>J6</bdi> ou a sua própria <bdi>J7</bdi> põe o Preto em atari primeiro.",
-      "de": "Die gemeinsame <bdi>J6</bdi> oder deine eigene <bdi>J7</bdi> zu füllen setzt Schwarz zuerst ins Atari.",
-      "hi": "साझा <bdi>J6</bdi> या अपनी <bdi>J7</bdi> भरने से काला पहले अटारी में आ जाता है।",
-      "ar": "ملء المشتركة <bdi>J6</bdi> أو حريتك <bdi>J7</bdi> يضع الأسود في أتاري أولًا.",
-      "ru": "Заполнение общей <bdi>J6</bdi> или своей <bdi>J7</bdi> первыми ставит в атари чёрных.",
-      "zh-TW": "先緊公氣 <bdi>J6</bdi> 或自己的 <bdi>J7</bdi>，黑會先被叫吃。",
-      "id": "Mengisi <bdi>J6</bdi> bersama atau <bdi>J7</bdi> milik sendiri membuat Hitam terkena atari lebih dulu.",
-      "tr": "Ortak <bdi>J6</bdi>'yı ya da kendi <bdi>J7</bdi>'ni doldurmak önce Siyah'ı atariye sokar."
-     }
-    },
-    {
-     "s": {
-      "n": 9,
-      "stones": ".......................................................bbbbwwww.bwwwbbbw..w..b..w",
-      "turn": 2
-     },
-     "view": [
-      0,
-      5,
-      8,
-      8
-     ],
-     "ok": [
-      "G1",
       "H1"
      ],
      "line": [
-      "G1",
-      "D1",
       "H1",
-      "B1",
-      "E1"
+      "E1",
+      "F1"
      ],
      "why": {
-      "ja": "白のダメは<bdi>B1</bdi>・<bdi>D1</bdi>・<bdi>E1</bdi>、黒は<bdi>E1</bdi>・<bdi>G1</bdi>・<bdi>H1</bdi>。<bdi>E1</bdi>は内ダメなので、黒の外ダメ<bdi>G1</bdi>・<bdi>H1</bdi>から詰めれば白が勝ちます。",
-      "en": "White has <bdi>B1</bdi>, <bdi>D1</bdi>, <bdi>E1</bdi>; Black has <bdi>E1</bdi>, <bdi>G1</bdi>, <bdi>H1</bdi>. <bdi>E1</bdi> is shared, so White fills Black’s outside liberties <bdi>G1</bdi> and <bdi>H1</bdi> first and wins.",
-      "zh": "白有<bdi>B1</bdi>、<bdi>D1</bdi>、<bdi>E1</bdi>；黑有<bdi>E1</bdi>、<bdi>G1</bdi>、<bdi>H1</bdi>。<bdi>E1</bdi>是公气，所以白先紧黑的外气<bdi>G1</bdi>和<bdi>H1</bdi>获胜。",
-      "ko": "백의 수는 <bdi>B1</bdi>, <bdi>D1</bdi>, <bdi>E1</bdi>, 흑의 수는 <bdi>E1</bdi>, <bdi>G1</bdi>, <bdi>H1</bdi>. <bdi>E1</bdi>은 공배이므로 백이 흑의 바깥 수 <bdi>G1</bdi>과 <bdi>H1</bdi>부터 메워 이깁니다.",
-      "es": "Blanco tiene <bdi>B1</bdi>, <bdi>D1</bdi>, <bdi>E1</bdi>; Negro tiene <bdi>E1</bdi>, <bdi>G1</bdi>, <bdi>H1</bdi>. <bdi>E1</bdi> es compartida, así que Blanco llena primero las exteriores de Negro, <bdi>G1</bdi> y <bdi>H1</bdi>, y gana.",
-      "fr": "Blanc a <bdi>B1</bdi>, <bdi>D1</bdi>, <bdi>E1</bdi> ; Noir a <bdi>E1</bdi>, <bdi>G1</bdi>, <bdi>H1</bdi>. <bdi>E1</bdi> est partagée, donc Blanc remplit d’abord les libertés extérieures de Noir, <bdi>G1</bdi> et <bdi>H1</bdi>, et gagne.",
-      "pt": "O Branco tem <bdi>B1</bdi>, <bdi>D1</bdi>, <bdi>E1</bdi>; o Preto tem <bdi>E1</bdi>, <bdi>G1</bdi>, <bdi>H1</bdi>. <bdi>E1</bdi> é compartilhada, então o Branco preenche primeiro as externas do Preto, <bdi>G1</bdi> e <bdi>H1</bdi>, e vence.",
-      "de": "Weiß hat <bdi>B1</bdi>, <bdi>D1</bdi>, <bdi>E1</bdi>; Schwarz hat <bdi>E1</bdi>, <bdi>G1</bdi>, <bdi>H1</bdi>. <bdi>E1</bdi> ist gemeinsam, also füllt Weiß zuerst die schwarzen Außenfreiheiten <bdi>G1</bdi> und <bdi>H1</bdi> und gewinnt.",
-      "hi": "सफ़ेद के पास <bdi>B1</bdi>, <bdi>D1</bdi>, <bdi>E1</bdi> हैं; काले के पास <bdi>E1</bdi>, <bdi>G1</bdi>, <bdi>H1</bdi>। <bdi>E1</bdi> साझा है, इसलिए सफ़ेद पहले काले की बाहरी स्वतंत्रताएँ <bdi>G1</bdi> और <bdi>H1</bdi> भरकर जीतता है।",
-      "ar": "للأبيض <bdi>B1</bdi> و<bdi>D1</bdi> و<bdi>E1</bdi>؛ وللأسود <bdi>E1</bdi> و<bdi>G1</bdi> و<bdi>H1</bdi>. <bdi>E1</bdi> مشتركة، لذا يملأ الأبيض أولًا حريتي الأسود الخارجيتين <bdi>G1</bdi> و<bdi>H1</bdi> ويفوز.",
-      "ru": "У белых <bdi>B1</bdi>, <bdi>D1</bdi>, <bdi>E1</bdi>; у чёрных <bdi>E1</bdi>, <bdi>G1</bdi>, <bdi>H1</bdi>. <bdi>E1</bdi> общая, поэтому белые сначала заполняют внешние свободы чёрных <bdi>G1</bdi> и <bdi>H1</bdi> и выигрывают.",
-      "zh-TW": "白有 <bdi>B1</bdi>、<bdi>D1</bdi>、<bdi>E1</bdi>；黑有 <bdi>E1</bdi>、<bdi>G1</bdi>、<bdi>H1</bdi>。<bdi>E1</bdi> 是公氣，所以白先緊黑的外氣 <bdi>G1</bdi> 和 <bdi>H1</bdi>，獲勝。",
-      "id": "Putih punya <bdi>B1</bdi>, <bdi>D1</bdi>, <bdi>E1</bdi>; Hitam punya <bdi>E1</bdi>, <bdi>G1</bdi>, <bdi>H1</bdi>. <bdi>E1</bdi> itu bersama, jadi Putih mengisi kebebasan luar Hitam <bdi>G1</bdi> dan <bdi>H1</bdi> lebih dulu dan menang.",
-      "tr": "Beyaz'ın <bdi>B1</bdi>, <bdi>D1</bdi>, <bdi>E1</bdi>'i; Siyah'ın <bdi>E1</bdi>, <bdi>G1</bdi>, <bdi>H1</bdi>'i var. <bdi>E1</bdi> ortak olduğundan Beyaz önce Siyah'ın dış özgürlükleri <bdi>G1</bdi> ve <bdi>H1</bdi>'i doldurur ve kazanır."
+      "ja": "黒のダメは<bdi>E1</bdi>・<bdi>F1</bdi>、白のダメは<bdi>F1</bdi>・<bdi>H1</bdi>。白だけのダメ<bdi>H1</bdi>を詰めれば、白は内ダメ<bdi>F1</bdi>だけになり黒の勝ちです。",
+      "en": "Black has <bdi>E1</bdi> and <bdi>F1</bdi>; White has <bdi>F1</bdi> and <bdi>H1</bdi>. Filling White’s outside liberty <bdi>H1</bdi> leaves White with only the shared <bdi>F1</bdi>, and Black wins.",
+      "zh": "黑有<bdi>E1</bdi>和<bdi>F1</bdi>两口气；白有<bdi>F1</bdi>和<bdi>H1</bdi>。紧白的外气<bdi>H1</bdi>，白只剩内气<bdi>F1</bdi>，黑胜。",
+      "ko": "흑의 수는 <bdi>E1</bdi>과 <bdi>F1</bdi>, 백의 수는 <bdi>F1</bdi>과 <bdi>H1</bdi>. 백의 바깥 수 <bdi>H1</bdi>을 메우면 백은 공배 수 <bdi>F1</bdi>만 남아 흑이 이깁니다.",
+      "es": "Negro tiene <bdi>E1</bdi> y <bdi>F1</bdi>; Blanco tiene <bdi>F1</bdi> y <bdi>H1</bdi>. Llenar la libertad exterior de Blanco <bdi>H1</bdi> deja a Blanco solo con la compartida <bdi>F1</bdi>, y Negro gana.",
+      "fr": "Noir a <bdi>E1</bdi> et <bdi>F1</bdi> ; Blanc a <bdi>F1</bdi> et <bdi>H1</bdi>. Remplir la liberté extérieure de Blanc <bdi>H1</bdi> ne laisse à Blanc que la liberté commune <bdi>F1</bdi>, et Noir gagne.",
+      "pt": "O preto tem <bdi>E1</bdi> e <bdi>F1</bdi>; o Branco tem <bdi>F1</bdi> e <bdi>H1</bdi>. Preencher a liberdade externa do Branco <bdi>H1</bdi> deixa o Branco só com a compartilhada <bdi>F1</bdi>, e o Preto vence.",
+      "de": "Schwarz hat <bdi>E1</bdi> und <bdi>F1</bdi>; Weiß hat <bdi>F1</bdi> und <bdi>H1</bdi>. Wird die Außenfreiheit von Weiß <bdi>H1</bdi> gefüllt, bleibt Weiß nur die gemeinsame <bdi>F1</bdi>, und Schwarz gewinnt.",
+      "hi": "काले के पास <bdi>E1</bdi> और <bdi>F1</bdi> हैं; सफ़ेद के पास <bdi>F1</bdi> और <bdi>H1</bdi>। सफ़ेद की बाहरी लिबर्टी <bdi>H1</bdi> भरने पर सफ़ेद के पास सिर्फ़ साझा <bdi>F1</bdi> बचती है, और काला जीतता है।",
+      "ar": "لدى الأسود <bdi>E1</bdi> و<bdi>F1</bdi>، ولدى الأبيض <bdi>F1</bdi> و<bdi>H1</bdi>. ملء الحرية الخارجية لـالأبيض <bdi>H1</bdi> يترك لـالأبيض الحرية المشتركة <bdi>F1</bdi> وحدها، فيفوز الأسود.",
+      "ru": "У чёрных свободы <bdi>E1</bdi> и <bdi>F1</bdi>, у белых — <bdi>F1</bdi> и <bdi>H1</bdi>. Если занять внешнюю свободу белых <bdi>H1</bdi>, у белых останется только общая <bdi>F1</bdi>, и чёрные выигрывают.",
+      "zh-TW": "黑有<bdi>E1</bdi>和<bdi>F1</bdi>兩口氣；白有<bdi>F1</bdi>和<bdi>H1</bdi>。緊白的外氣<bdi>H1</bdi>，白只剩內氣<bdi>F1</bdi>，黑勝。",
+      "id": "Hitam punya <bdi>E1</bdi> dan <bdi>F1</bdi>; Putih punya <bdi>F1</bdi> dan <bdi>H1</bdi>. Mengisi kebebasan luar Putih <bdi>H1</bdi> membuat Putih hanya punya kebebasan bersama <bdi>F1</bdi>, dan Hitam menang.",
+      "tr": "Siyah'ın nefesleri <bdi>E1</bdi> ve <bdi>F1</bdi>; Beyaz'ın <bdi>F1</bdi> ve <bdi>H1</bdi>. Beyaz'ın dış nefesi <bdi>H1</bdi> doldurulunca Beyaz'a yalnızca ortak <bdi>F1</bdi> kalır ve Siyah kazanır."
      },
      "ng": {
-      "ja": "<bdi>E1</bdi>は内ダメ、<bdi>B1</bdi>・<bdi>D1</bdi>は白自身のダメ。外ダメの<bdi>G1</bdi>か<bdi>H1</bdi>から詰めましょう。",
-      "en": "<bdi>E1</bdi> is shared and <bdi>B1</bdi>, <bdi>D1</bdi> are White’s own liberties. Start with the outside liberties <bdi>G1</bdi> or <bdi>H1</bdi>.",
-      "zh": "<bdi>E1</bdi>是公气，<bdi>B1</bdi>、<bdi>D1</bdi>是白自己的气。从外气<bdi>G1</bdi>或<bdi>H1</bdi>紧起。",
-      "ko": "<bdi>E1</bdi>은 공배이고 <bdi>B1</bdi>, <bdi>D1</bdi>은 백 자신의 수. 바깥 수 <bdi>G1</bdi>이나 <bdi>H1</bdi>부터 시작하세요.",
-      "es": "<bdi>E1</bdi> es compartida y <bdi>B1</bdi>, <bdi>D1</bdi> son libertades propias de Blanco. Empieza por las exteriores <bdi>G1</bdi> o <bdi>H1</bdi>.",
-      "fr": "<bdi>E1</bdi> est partagée et <bdi>B1</bdi>, <bdi>D1</bdi> sont des libertés propres à Blanc. Commencez par les libertés extérieures <bdi>G1</bdi> ou <bdi>H1</bdi>.",
-      "pt": "<bdi>E1</bdi> é compartilhada e <bdi>B1</bdi>, <bdi>D1</bdi> são liberdades do próprio Branco. Comece pelas externas <bdi>G1</bdi> ou <bdi>H1</bdi>.",
-      "de": "<bdi>E1</bdi> ist gemeinsam und <bdi>B1</bdi>, <bdi>D1</bdi> sind eigene Freiheiten von Weiß. Beginne mit den Außenfreiheiten <bdi>G1</bdi> oder <bdi>H1</bdi>.",
-      "hi": "<bdi>E1</bdi> साझा है और <bdi>B1</bdi>, <bdi>D1</bdi> सफ़ेद की अपनी स्वतंत्रताएँ हैं। बाहरी स्वतंत्रताओं <bdi>G1</bdi> या <bdi>H1</bdi> से शुरू करें।",
-      "ar": "<bdi>E1</bdi> مشتركة و<bdi>B1</bdi> و<bdi>D1</bdi> حريتان خاصتان بالأبيض. ابدأ بالحريتين الخارجيتين <bdi>G1</bdi> أو <bdi>H1</bdi>.",
-      "ru": "<bdi>E1</bdi> общая, а <bdi>B1</bdi>, <bdi>D1</bdi> — собственные свободы белых. Начните с внешних свобод <bdi>G1</bdi> или <bdi>H1</bdi>.",
-      "zh-TW": "<bdi>E1</bdi> 是公氣，<bdi>B1</bdi>、<bdi>D1</bdi> 是白自己的氣。從外氣 <bdi>G1</bdi> 或 <bdi>H1</bdi> 開始緊。",
-      "id": "<bdi>E1</bdi> itu bersama, sedangkan <bdi>B1</bdi>, <bdi>D1</bdi> kebebasan Putih sendiri. Mulailah dari kebebasan luar <bdi>G1</bdi> atau <bdi>H1</bdi>.",
-      "tr": "<bdi>E1</bdi> ortak; <bdi>B1</bdi> ve <bdi>D1</bdi> Beyaz'ın kendi özgürlükleri. Dış özgürlükler <bdi>G1</bdi> ya da <bdi>H1</bdi> ile başla."
+      "ja": "内ダメの<bdi>F1</bdi>を詰めると黒もアタリになり、白<bdi>E1</bdi>で取られます。<bdi>E1</bdi>は黒自身のダメです。",
+      "en": "Filling the shared <bdi>F1</bdi> puts Black in atari too, and White captures at <bdi>E1</bdi>. <bdi>E1</bdi> is Black’s own liberty.",
+      "zh": "紧内气<bdi>F1</bdi>，黑自己也被打吃，白在<bdi>E1</bdi>提子。<bdi>E1</bdi>是黑自己的气。",
+      "ko": "공배 수 <bdi>F1</bdi>를 메우면 흑도 단수가 되어 백이 <bdi>E1</bdi>에서 잡습니다. <bdi>E1</bdi>은 흑 자신의 수입니다.",
+      "es": "Llenar la compartida <bdi>F1</bdi> también deja a Negro en atari, y Blanco captura en <bdi>E1</bdi>. <bdi>E1</bdi> es una libertad propia de Negro.",
+      "fr": "Remplir la liberté commune <bdi>F1</bdi> met aussi Noir en atari, et Blanc capture en <bdi>E1</bdi>. <bdi>E1</bdi> est une liberté de Noir.",
+      "pt": "Preencher a compartilhada <bdi>F1</bdi> também deixa o Preto em atari, e o Branco captura em <bdi>E1</bdi>. <bdi>E1</bdi> é uma liberdade do Preto.",
+      "de": "Füllt Schwarz die gemeinsame <bdi>F1</bdi>, steht Schwarz selbst im Atari, und Weiß schlägt auf <bdi>E1</bdi>. <bdi>E1</bdi> ist eine eigene Freiheit von Schwarz.",
+      "hi": "साझा <bdi>F1</bdi> भरने से काला भी अटारी में आ जाता है, और सफ़ेद <bdi>E1</bdi> पर पकड़ लेता है। <bdi>E1</bdi> काले की अपनी लिबर्टी है।",
+      "ar": "ملء الحرية المشتركة <bdi>F1</bdi> يضع الأسود في أتاري أيضًا، فيأسر الأبيض عند <bdi>E1</bdi>. <bdi>E1</bdi> حرية خاصة بـالأسود.",
+      "ru": "Если занять общую <bdi>F1</bdi>, чёрные сами попадают в атари, и белые снимают на <bdi>E1</bdi>. <bdi>E1</bdi> — собственная свобода чёрных.",
+      "zh-TW": "緊內氣<bdi>F1</bdi>，黑自己也被叫吃，白在<bdi>E1</bdi>提子。<bdi>E1</bdi>是黑自己的氣。",
+      "id": "Mengisi kebebasan bersama <bdi>F1</bdi> membuat Hitam juga terkena atari, dan Putih menangkap di <bdi>E1</bdi>. <bdi>E1</bdi> adalah kebebasan Hitam sendiri.",
+      "tr": "Ortak <bdi>F1</bdi> doldurulursa Siyah da atariye düşer ve Beyaz <bdi>E1</bdi> noktasında alır. <bdi>E1</bdi>, Siyah'ın kendi nefesidir."
      }
     },
     {
      "s": {
       "n": 9,
-      "stones": "..b..w..b.wbbbwwwb.wwwwbbbb......................................................",
+      "stones": ".........www.......bw......bbw.......bw......wwb.......wb......bwb......bbb......",
+      "turn": 2
+     },
+     "view": [
+      0,
+      0,
+      3,
+      8
+     ],
+     "ok": [
+      "A7"
+     ],
+     "line": [
+      "A7",
+      "A3",
+      "A5"
+     ],
+     "why": {
+      "ja": "黒のダメは<bdi>A7</bdi>・<bdi>A5</bdi>、白のダメは<bdi>A5</bdi>・<bdi>A3</bdi>。黒だけのダメ<bdi>A7</bdi>を詰めれば、黒は内ダメ<bdi>A5</bdi>だけになり白の勝ちです。",
+      "en": "Black has <bdi>A7</bdi> and <bdi>A5</bdi>; White has <bdi>A5</bdi> and <bdi>A3</bdi>. Filling Black’s outside liberty <bdi>A7</bdi> leaves Black with only the shared <bdi>A5</bdi>, and White wins.",
+      "zh": "黑有<bdi>A7</bdi>和<bdi>A5</bdi>两口气；白有<bdi>A5</bdi>和<bdi>A3</bdi>。紧黑的外气<bdi>A7</bdi>，黑只剩内气<bdi>A5</bdi>，白胜。",
+      "ko": "흑의 수는 <bdi>A7</bdi>과 <bdi>A5</bdi>, 백의 수는 <bdi>A5</bdi>과 <bdi>A3</bdi>. 흑의 바깥 수 <bdi>A7</bdi>을 메우면 흑은 공배 수 <bdi>A5</bdi>만 남아 백이 이깁니다.",
+      "es": "Negro tiene <bdi>A7</bdi> y <bdi>A5</bdi>; Blanco tiene <bdi>A5</bdi> y <bdi>A3</bdi>. Llenar la libertad exterior de Negro <bdi>A7</bdi> deja a Negro solo con la compartida <bdi>A5</bdi>, y Blanco gana.",
+      "fr": "Noir a <bdi>A7</bdi> et <bdi>A5</bdi> ; Blanc a <bdi>A5</bdi> et <bdi>A3</bdi>. Remplir la liberté extérieure de Noir <bdi>A7</bdi> ne laisse à Noir que la liberté commune <bdi>A5</bdi>, et Blanc gagne.",
+      "pt": "O preto tem <bdi>A7</bdi> e <bdi>A5</bdi>; o Branco tem <bdi>A5</bdi> e <bdi>A3</bdi>. Preencher a liberdade externa do Preto <bdi>A7</bdi> deixa o Preto só com a compartilhada <bdi>A5</bdi>, e o Branco vence.",
+      "de": "Schwarz hat <bdi>A7</bdi> und <bdi>A5</bdi>; Weiß hat <bdi>A5</bdi> und <bdi>A3</bdi>. Wird die Außenfreiheit von Schwarz <bdi>A7</bdi> gefüllt, bleibt Schwarz nur die gemeinsame <bdi>A5</bdi>, und Weiß gewinnt.",
+      "hi": "काले के पास <bdi>A7</bdi> और <bdi>A5</bdi> हैं; सफ़ेद के पास <bdi>A5</bdi> और <bdi>A3</bdi>। काले की बाहरी लिबर्टी <bdi>A7</bdi> भरने पर काले के पास सिर्फ़ साझा <bdi>A5</bdi> बचती है, और सफ़ेद जीतता है।",
+      "ar": "لدى الأسود <bdi>A7</bdi> و<bdi>A5</bdi>، ولدى الأبيض <bdi>A5</bdi> و<bdi>A3</bdi>. ملء الحرية الخارجية لـالأسود <bdi>A7</bdi> يترك لـالأسود الحرية المشتركة <bdi>A5</bdi> وحدها، فيفوز الأبيض.",
+      "ru": "У чёрных свободы <bdi>A7</bdi> и <bdi>A5</bdi>, у белых — <bdi>A5</bdi> и <bdi>A3</bdi>. Если занять внешнюю свободу чёрных <bdi>A7</bdi>, у чёрных останется только общая <bdi>A5</bdi>, и белые выигрывают.",
+      "zh-TW": "黑有<bdi>A7</bdi>和<bdi>A5</bdi>兩口氣；白有<bdi>A5</bdi>和<bdi>A3</bdi>。緊黑的外氣<bdi>A7</bdi>，黑只剩內氣<bdi>A5</bdi>，白勝。",
+      "id": "Hitam punya <bdi>A7</bdi> dan <bdi>A5</bdi>; Putih punya <bdi>A5</bdi> dan <bdi>A3</bdi>. Mengisi kebebasan luar Hitam <bdi>A7</bdi> membuat Hitam hanya punya kebebasan bersama <bdi>A5</bdi>, dan Putih menang.",
+      "tr": "Siyah'ın nefesleri <bdi>A7</bdi> ve <bdi>A5</bdi>; Beyaz'ın <bdi>A5</bdi> ve <bdi>A3</bdi>. Siyah'ın dış nefesi <bdi>A7</bdi> doldurulunca Siyah'a yalnızca ortak <bdi>A5</bdi> kalır ve Beyaz kazanır."
+     },
+     "ng": {
+      "ja": "内ダメの<bdi>A5</bdi>を詰めると白もアタリになり、黒<bdi>A3</bdi>で取られます。<bdi>A3</bdi>は白自身のダメです。",
+      "en": "Filling the shared <bdi>A5</bdi> puts White in atari too, and Black captures at <bdi>A3</bdi>. <bdi>A3</bdi> is White’s own liberty.",
+      "zh": "紧内气<bdi>A5</bdi>，白自己也被打吃，黑在<bdi>A3</bdi>提子。<bdi>A3</bdi>是白自己的气。",
+      "ko": "공배 수 <bdi>A5</bdi>를 메우면 백도 단수가 되어 흑이 <bdi>A3</bdi>에서 잡습니다. <bdi>A3</bdi>은 백 자신의 수입니다.",
+      "es": "Llenar la compartida <bdi>A5</bdi> también deja a Blanco en atari, y Negro captura en <bdi>A3</bdi>. <bdi>A3</bdi> es una libertad propia de Blanco.",
+      "fr": "Remplir la liberté commune <bdi>A5</bdi> met aussi Blanc en atari, et Noir capture en <bdi>A3</bdi>. <bdi>A3</bdi> est une liberté de Blanc.",
+      "pt": "Preencher a compartilhada <bdi>A5</bdi> também deixa o Branco em atari, e o Preto captura em <bdi>A3</bdi>. <bdi>A3</bdi> é uma liberdade do Branco.",
+      "de": "Füllt Weiß die gemeinsame <bdi>A5</bdi>, steht Weiß selbst im Atari, und Schwarz schlägt auf <bdi>A3</bdi>. <bdi>A3</bdi> ist eine eigene Freiheit von Weiß.",
+      "hi": "साझा <bdi>A5</bdi> भरने से सफ़ेद भी अटारी में आ जाता है, और काला <bdi>A3</bdi> पर पकड़ लेता है। <bdi>A3</bdi> सफ़ेद की अपनी लिबर्टी है।",
+      "ar": "ملء الحرية المشتركة <bdi>A5</bdi> يضع الأبيض في أتاري أيضًا، فيأسر الأسود عند <bdi>A3</bdi>. <bdi>A3</bdi> حرية خاصة بـالأبيض.",
+      "ru": "Если занять общую <bdi>A5</bdi>, белые сами попадают в атари, и чёрные снимают на <bdi>A3</bdi>. <bdi>A3</bdi> — собственная свобода белых.",
+      "zh-TW": "緊內氣<bdi>A5</bdi>，白自己也被叫吃，黑在<bdi>A3</bdi>提子。<bdi>A3</bdi>是白自己的氣。",
+      "id": "Mengisi kebebasan bersama <bdi>A5</bdi> membuat Putih juga terkena atari, dan Hitam menangkap di <bdi>A3</bdi>. <bdi>A3</bdi> adalah kebebasan Putih sendiri.",
+      "tr": "Ortak <bdi>A5</bdi> doldurulursa Beyaz da atariye düşer ve Siyah <bdi>A3</bdi> noktasında alır. <bdi>A3</bdi>, Beyaz'ın kendi nefesidir."
+     }
+    },
+    {
+     "s": {
+      "n": 9,
+      "stones": "......www......wbb......wb.......wb.......wb.......bww......bw.......bw.......bbb",
       "turn": 1
+     },
+     "view": [
+      5,
+      0,
+      8,
+      8
+     ],
+     "ok": [
+      "J3",
+      "J2"
+     ],
+     "line": [
+      "J3",
+      "J7",
+      "J2",
+      "J6",
+      "J5"
+     ],
+     "why": {
+      "ja": "黒のダメは<bdi>J7</bdi>・<bdi>J6</bdi>・<bdi>J5</bdi>、白は<bdi>J5</bdi>・<bdi>J3</bdi>・<bdi>J2</bdi>で、<bdi>J5</bdi>が内ダメ。白だけのダメ<bdi>J3</bdi>・<bdi>J2</bdi>から詰めれば黒の一手勝ちです。",
+      "en": "Black has <bdi>J7</bdi>, <bdi>J6</bdi>, <bdi>J5</bdi>; White has <bdi>J5</bdi>, <bdi>J3</bdi>, <bdi>J2</bdi>, and <bdi>J5</bdi> is shared. Fill White’s outside liberties <bdi>J3</bdi> and <bdi>J2</bdi> first and Black wins by one move.",
+      "zh": "黑的气是<bdi>J7</bdi>、<bdi>J6</bdi>、<bdi>J5</bdi>，白的气是<bdi>J5</bdi>、<bdi>J3</bdi>、<bdi>J2</bdi>，<bdi>J5</bdi>是内气。先紧白的外气<bdi>J3</bdi>、<bdi>J2</bdi>，黑快一气胜。",
+      "ko": "흑의 수는 <bdi>J7</bdi>, <bdi>J6</bdi>, <bdi>J5</bdi>, 백은 <bdi>J5</bdi>, <bdi>J3</bdi>, <bdi>J2</bdi>이고 <bdi>J5</bdi>가 공배 수. 백의 바깥 수 <bdi>J3</bdi>·<bdi>J2</bdi>부터 메우면 흑이 한 수 차로 이깁니다.",
+      "es": "Negro tiene <bdi>J7</bdi>, <bdi>J6</bdi>, <bdi>J5</bdi>; Blanco tiene <bdi>J5</bdi>, <bdi>J3</bdi>, <bdi>J2</bdi>, y <bdi>J5</bdi> es compartida. Llena primero las exteriores de Blanco, <bdi>J3</bdi> y <bdi>J2</bdi>, y Negro gana por un movimiento.",
+      "fr": "Noir a <bdi>J7</bdi>, <bdi>J6</bdi>, <bdi>J5</bdi> ; Blanc a <bdi>J5</bdi>, <bdi>J3</bdi>, <bdi>J2</bdi>, et <bdi>J5</bdi> est commune. Remplis d’abord les libertés extérieures de Blanc, <bdi>J3</bdi> et <bdi>J2</bdi>, et Noir gagne d’un coup.",
+      "pt": "O preto tem <bdi>J7</bdi>, <bdi>J6</bdi>, <bdi>J5</bdi>; o Branco tem <bdi>J5</bdi>, <bdi>J3</bdi>, <bdi>J2</bdi>, e <bdi>J5</bdi> é compartilhada. Preencha primeiro as externas do Branco, <bdi>J3</bdi> e <bdi>J2</bdi>, e o Preto vence por um lance.",
+      "de": "Schwarz hat <bdi>J7</bdi>, <bdi>J6</bdi>, <bdi>J5</bdi>; Weiß hat <bdi>J5</bdi>, <bdi>J3</bdi>, <bdi>J2</bdi>, und <bdi>J5</bdi> ist gemeinsam. Fülle zuerst die Außenfreiheiten von Weiß, <bdi>J3</bdi> und <bdi>J2</bdi>, dann gewinnt Schwarz mit einem Zug Vorsprung.",
+      "hi": "काले के पास <bdi>J7</bdi>, <bdi>J6</bdi>, <bdi>J5</bdi> हैं; सफ़ेद के पास <bdi>J5</bdi>, <bdi>J3</bdi>, <bdi>J2</bdi>, और <bdi>J5</bdi> साझा है। पहले सफ़ेद की बाहरी लिबर्टी <bdi>J3</bdi> और <bdi>J2</bdi> भरें, तो काला एक चाल से जीतता है।",
+      "ar": "لدى الأسود <bdi>J7</bdi>، <bdi>J6</bdi>، <bdi>J5</bdi>، ولدى الأبيض <bdi>J5</bdi>، <bdi>J3</bdi>، <bdi>J2</bdi>، و<bdi>J5</bdi> مشتركة. املأ أولًا الحريتين الخارجيتين لـالأبيض <bdi>J3</bdi> و<bdi>J2</bdi>، فيفوز الأسود بفارق نقلة.",
+      "ru": "У чёрных свободы <bdi>J7</bdi>, <bdi>J6</bdi>, <bdi>J5</bdi>, у белых — <bdi>J5</bdi>, <bdi>J3</bdi>, <bdi>J2</bdi>, и <bdi>J5</bdi> общая. Сначала займите внешние свободы белых <bdi>J3</bdi> и <bdi>J2</bdi>, и чёрные выигрывают на один ход.",
+      "zh-TW": "黑的氣是<bdi>J7</bdi>、<bdi>J6</bdi>、<bdi>J5</bdi>，白的氣是<bdi>J5</bdi>、<bdi>J3</bdi>、<bdi>J2</bdi>，<bdi>J5</bdi>是內氣。先緊白的外氣<bdi>J3</bdi>、<bdi>J2</bdi>，黑快一氣勝。",
+      "id": "Hitam punya <bdi>J7</bdi>, <bdi>J6</bdi>, <bdi>J5</bdi>; Putih punya <bdi>J5</bdi>, <bdi>J3</bdi>, <bdi>J2</bdi>, dan <bdi>J5</bdi> adalah kebebasan bersama. Isi dulu kebebasan luar Putih, <bdi>J3</bdi> dan <bdi>J2</bdi>, maka Hitam menang selisih satu langkah.",
+      "tr": "Siyah'ın nefesleri <bdi>J7</bdi>, <bdi>J6</bdi>, <bdi>J5</bdi>; Beyaz'ın <bdi>J5</bdi>, <bdi>J3</bdi>, <bdi>J2</bdi>, ve <bdi>J5</bdi> ortak. Önce Beyaz'ın dış nefesleri <bdi>J3</bdi> ve <bdi>J2</bdi> doldurulursa Siyah bir hamle farkla kazanır."
+     },
+     "ng": {
+      "ja": "内ダメの<bdi>J5</bdi>を詰めると黒のダメも2つに減り、白に先に取られます。<bdi>J7</bdi>・<bdi>J6</bdi>は黒自身のダメです。",
+      "en": "Filling the shared <bdi>J5</bdi> cuts Black to two liberties as well, and White captures first. <bdi>J7</bdi> and <bdi>J6</bdi> are Black’s own liberties.",
+      "zh": "紧内气<bdi>J5</bdi>，黑的气也减到两口，白先提子。<bdi>J7</bdi>、<bdi>J6</bdi>是黑自己的气。",
+      "ko": "공배 수 <bdi>J5</bdi>를 메우면 흑의 수도 2개로 줄어 백이 먼저 잡습니다. <bdi>J7</bdi>·<bdi>J6</bdi>은 흑 자신의 수입니다.",
+      "es": "Llenar la compartida <bdi>J5</bdi> también deja a Negro con dos libertades, y Blanco captura primero. <bdi>J7</bdi> y <bdi>J6</bdi> son libertades propias de Negro.",
+      "fr": "Remplir la liberté commune <bdi>J5</bdi> réduit aussi Noir à deux libertés, et Blanc capture le premier. <bdi>J7</bdi> et <bdi>J6</bdi> sont des libertés de Noir.",
+      "pt": "Preencher a compartilhada <bdi>J5</bdi> também deixa o Preto com duas liberdades, e o Branco captura primeiro. <bdi>J7</bdi> e <bdi>J6</bdi> são liberdades do Preto.",
+      "de": "Füllt Schwarz die gemeinsame <bdi>J5</bdi>, hat Schwarz selbst nur noch zwei Freiheiten, und Weiß schlägt zuerst. <bdi>J7</bdi> und <bdi>J6</bdi> sind eigene Freiheiten von Schwarz.",
+      "hi": "साझा <bdi>J5</bdi> भरने से काले की लिबर्टी भी दो रह जाती हैं, और सफ़ेद पहले पकड़ लेता है। <bdi>J7</bdi> और <bdi>J6</bdi> काले की अपनी लिबर्टी हैं।",
+      "ar": "ملء الحرية المشتركة <bdi>J5</bdi> ينقص حريات الأسود أيضًا إلى اثنتين، فيأسر الأبيض أولًا. <bdi>J7</bdi> و<bdi>J6</bdi> حريتان خاصتان بـالأسود.",
+      "ru": "Если занять общую <bdi>J5</bdi>, у чёрных тоже останется две свободы, и белые снимут первыми. <bdi>J7</bdi> и <bdi>J6</bdi> — собственные свободы чёрных.",
+      "zh-TW": "緊內氣<bdi>J5</bdi>，黑的氣也減到兩口，白先提子。<bdi>J7</bdi>、<bdi>J6</bdi>是黑自己的氣。",
+      "id": "Mengisi kebebasan bersama <bdi>J5</bdi> juga membuat Hitam tinggal punya dua kebebasan, dan Putih menangkap lebih dulu. <bdi>J7</bdi> dan <bdi>J6</bdi> adalah kebebasan Hitam sendiri.",
+      "tr": "Ortak <bdi>J5</bdi> doldurulursa Siyah'ın nefesi de ikiye düşer ve Beyaz önce alır. <bdi>J7</bdi> ve <bdi>J6</bdi>, Siyah'ın kendi nefesleridir."
+     }
+    },
+    {
+     "s": {
+      "n": 9,
+      "stones": "w..b.w..bwbbbwwwwbwwwwbbbbb......................................................",
+      "turn": 2
      },
      "view": [
       0,
@@ -2727,47 +2674,103 @@
       3
      ],
      "ok": [
-      "G9",
-      "H9"
+      "B9",
+      "C9"
      ],
      "line": [
+      "C9",
       "G9",
-      "D9",
-      "H9",
       "B9",
+      "H9",
       "E9"
      ],
      "why": {
-      "ja": "外ダメの<bdi>G9</bdi>・<bdi>H9</bdi>から詰めれば、白は内ダメしか残らず黒が勝ちます。",
-      "en": "Fill the outside liberties <bdi>G9</bdi> and <bdi>H9</bdi> first; White is left with only the shared liberty and Black wins.",
-      "zh": "先紧外气<bdi>G9</bdi>和<bdi>H9</bdi>；白只剩公气，黑胜。",
-      "ko": "바깥 수 <bdi>G9</bdi>와 <bdi>H9</bdi>를 먼저 메우세요. 백은 공배만 남아 흑이 이깁니다.",
-      "es": "Llena primero las exteriores <bdi>G9</bdi> y <bdi>H9</bdi>; a Blanco solo le queda la compartida y Negro gana.",
-      "fr": "Remplissez d’abord les libertés extérieures <bdi>G9</bdi> et <bdi>H9</bdi> ; il ne reste à Blanc que la liberté partagée et Noir gagne.",
-      "pt": "Preencha primeiro as externas <bdi>G9</bdi> e <bdi>H9</bdi>; o Branco fica só com a compartilhada e o Preto vence.",
-      "de": "Fülle zuerst die Außenfreiheiten <bdi>G9</bdi> und <bdi>H9</bdi>; Weiß bleibt nur die gemeinsame Freiheit, und Schwarz gewinnt.",
-      "hi": "पहले बाहरी स्वतंत्रताएँ <bdi>G9</bdi> और <bdi>H9</bdi> भरें; सफ़ेद के पास केवल साझा स्वतंत्रता बचती है और काला जीतता है।",
-      "ar": "املأ الحريتين الخارجيتين <bdi>G9</bdi> و<bdi>H9</bdi> أولًا؛ فلا يبقى للأبيض إلا الحرية المشتركة ويفوز الأسود.",
-      "ru": "Сначала заполните внешние свободы <bdi>G9</bdi> и <bdi>H9</bdi>; у белых останется только общая свобода, и чёрные выиграют.",
-      "zh-TW": "先緊外氣 <bdi>G9</bdi> 和 <bdi>H9</bdi>；白只剩公氣，黑勝。",
-      "id": "Isi kebebasan luar <bdi>G9</bdi> dan <bdi>H9</bdi> lebih dulu; Putih tinggal punya kebebasan bersama dan Hitam menang.",
-      "tr": "Önce dış özgürlükler <bdi>G9</bdi> ve <bdi>H9</bdi>'u doldur; Beyaz'a yalnızca ortak özgürlük kalır ve Siyah kazanır."
+      "ja": "黒のダメは<bdi>B9</bdi>・<bdi>C9</bdi>・<bdi>E9</bdi>、白は<bdi>E9</bdi>・<bdi>G9</bdi>・<bdi>H9</bdi>で、<bdi>E9</bdi>が内ダメ。黒だけのダメ<bdi>B9</bdi>・<bdi>C9</bdi>から詰めれば白の一手勝ちです。",
+      "en": "Black has <bdi>B9</bdi>, <bdi>C9</bdi>, <bdi>E9</bdi>; White has <bdi>E9</bdi>, <bdi>G9</bdi>, <bdi>H9</bdi>, and <bdi>E9</bdi> is shared. Fill Black’s outside liberties <bdi>B9</bdi> and <bdi>C9</bdi> first and White wins by one move.",
+      "zh": "黑的气是<bdi>B9</bdi>、<bdi>C9</bdi>、<bdi>E9</bdi>，白的气是<bdi>E9</bdi>、<bdi>G9</bdi>、<bdi>H9</bdi>，<bdi>E9</bdi>是内气。先紧黑的外气<bdi>B9</bdi>、<bdi>C9</bdi>，白快一气胜。",
+      "ko": "흑의 수는 <bdi>B9</bdi>, <bdi>C9</bdi>, <bdi>E9</bdi>, 백은 <bdi>E9</bdi>, <bdi>G9</bdi>, <bdi>H9</bdi>이고 <bdi>E9</bdi>가 공배 수. 흑의 바깥 수 <bdi>B9</bdi>·<bdi>C9</bdi>부터 메우면 백이 한 수 차로 이깁니다.",
+      "es": "Negro tiene <bdi>B9</bdi>, <bdi>C9</bdi>, <bdi>E9</bdi>; Blanco tiene <bdi>E9</bdi>, <bdi>G9</bdi>, <bdi>H9</bdi>, y <bdi>E9</bdi> es compartida. Llena primero las exteriores de Negro, <bdi>B9</bdi> y <bdi>C9</bdi>, y Blanco gana por un movimiento.",
+      "fr": "Noir a <bdi>B9</bdi>, <bdi>C9</bdi>, <bdi>E9</bdi> ; Blanc a <bdi>E9</bdi>, <bdi>G9</bdi>, <bdi>H9</bdi>, et <bdi>E9</bdi> est commune. Remplis d’abord les libertés extérieures de Noir, <bdi>B9</bdi> et <bdi>C9</bdi>, et Blanc gagne d’un coup.",
+      "pt": "O preto tem <bdi>B9</bdi>, <bdi>C9</bdi>, <bdi>E9</bdi>; o Branco tem <bdi>E9</bdi>, <bdi>G9</bdi>, <bdi>H9</bdi>, e <bdi>E9</bdi> é compartilhada. Preencha primeiro as externas do Preto, <bdi>B9</bdi> e <bdi>C9</bdi>, e o Branco vence por um lance.",
+      "de": "Schwarz hat <bdi>B9</bdi>, <bdi>C9</bdi>, <bdi>E9</bdi>; Weiß hat <bdi>E9</bdi>, <bdi>G9</bdi>, <bdi>H9</bdi>, und <bdi>E9</bdi> ist gemeinsam. Fülle zuerst die Außenfreiheiten von Schwarz, <bdi>B9</bdi> und <bdi>C9</bdi>, dann gewinnt Weiß mit einem Zug Vorsprung.",
+      "hi": "काले के पास <bdi>B9</bdi>, <bdi>C9</bdi>, <bdi>E9</bdi> हैं; सफ़ेद के पास <bdi>E9</bdi>, <bdi>G9</bdi>, <bdi>H9</bdi>, और <bdi>E9</bdi> साझा है। पहले काले की बाहरी लिबर्टी <bdi>B9</bdi> और <bdi>C9</bdi> भरें, तो सफ़ेद एक चाल से जीतता है।",
+      "ar": "لدى الأسود <bdi>B9</bdi>، <bdi>C9</bdi>، <bdi>E9</bdi>، ولدى الأبيض <bdi>E9</bdi>، <bdi>G9</bdi>، <bdi>H9</bdi>، و<bdi>E9</bdi> مشتركة. املأ أولًا الحريتين الخارجيتين لـالأسود <bdi>B9</bdi> و<bdi>C9</bdi>، فيفوز الأبيض بفارق نقلة.",
+      "ru": "У чёрных свободы <bdi>B9</bdi>, <bdi>C9</bdi>, <bdi>E9</bdi>, у белых — <bdi>E9</bdi>, <bdi>G9</bdi>, <bdi>H9</bdi>, и <bdi>E9</bdi> общая. Сначала займите внешние свободы чёрных <bdi>B9</bdi> и <bdi>C9</bdi>, и белые выигрывают на один ход.",
+      "zh-TW": "黑的氣是<bdi>B9</bdi>、<bdi>C9</bdi>、<bdi>E9</bdi>，白的氣是<bdi>E9</bdi>、<bdi>G9</bdi>、<bdi>H9</bdi>，<bdi>E9</bdi>是內氣。先緊黑的外氣<bdi>B9</bdi>、<bdi>C9</bdi>，白快一氣勝。",
+      "id": "Hitam punya <bdi>B9</bdi>, <bdi>C9</bdi>, <bdi>E9</bdi>; Putih punya <bdi>E9</bdi>, <bdi>G9</bdi>, <bdi>H9</bdi>, dan <bdi>E9</bdi> adalah kebebasan bersama. Isi dulu kebebasan luar Hitam, <bdi>B9</bdi> dan <bdi>C9</bdi>, maka Putih menang selisih satu langkah.",
+      "tr": "Siyah'ın nefesleri <bdi>B9</bdi>, <bdi>C9</bdi>, <bdi>E9</bdi>; Beyaz'ın <bdi>E9</bdi>, <bdi>G9</bdi>, <bdi>H9</bdi>, ve <bdi>E9</bdi> ortak. Önce Siyah'ın dış nefesleri <bdi>B9</bdi> ve <bdi>C9</bdi> doldurulursa Beyaz bir hamle farkla kazanır."
      },
      "ng": {
-      "ja": "内ダメを先に詰めると自分のダメも減り、攻め合いに負けます。",
-      "en": "Filling a shared liberty first also costs you a liberty, and you lose the race.",
-      "zh": "先紧公气也会减少自己的气，对杀就输了。",
-      "ko": "공배를 먼저 메우면 자기 수도 줄어 수상전에서 집니다.",
-      "es": "Llenar primero una libertad compartida también te cuesta una libertad, y pierdes la carrera.",
-      "fr": "Remplir d’abord une liberté partagée vous coûte aussi une liberté, et vous perdez la course.",
-      "pt": "Preencher primeiro uma liberdade compartilhada também custa uma liberdade sua, e você perde a corrida.",
-      "de": "Zuerst eine gemeinsame Freiheit zu füllen kostet dich selbst eine Freiheit, und du verlierst das Rennen.",
-      "hi": "पहले साझा स्वतंत्रता भरने से आपकी भी एक स्वतंत्रता घटती है, और आप दौड़ हार जाते हैं।",
-      "ar": "ملء حرية مشتركة أولًا يكلّفك حرية أيضًا، فتخسر السباق.",
-      "ru": "Если сначала заполнить общую свободу, вы теряете и свою, и проигрываете сэмэай.",
-      "zh-TW": "先緊公氣也會損失自己的一口氣，對殺就輸了。",
-      "id": "Mengisi kebebasan bersama lebih dulu juga mengorbankan kebebasan Anda, dan Anda kalah balapan.",
-      "tr": "Önce ortak bir özgürlüğü doldurmak sana da bir özgürlüğe mal olur ve yarışı kaybedersin."
+      "ja": "内ダメの<bdi>E9</bdi>を詰めると白のダメも2つに減り、黒に先に取られます。<bdi>G9</bdi>・<bdi>H9</bdi>は白自身のダメです。",
+      "en": "Filling the shared <bdi>E9</bdi> cuts White to two liberties as well, and Black captures first. <bdi>G9</bdi> and <bdi>H9</bdi> are White’s own liberties.",
+      "zh": "紧内气<bdi>E9</bdi>，白的气也减到两口，黑先提子。<bdi>G9</bdi>、<bdi>H9</bdi>是白自己的气。",
+      "ko": "공배 수 <bdi>E9</bdi>를 메우면 백의 수도 2개로 줄어 흑이 먼저 잡습니다. <bdi>G9</bdi>·<bdi>H9</bdi>은 백 자신의 수입니다.",
+      "es": "Llenar la compartida <bdi>E9</bdi> también deja a Blanco con dos libertades, y Negro captura primero. <bdi>G9</bdi> y <bdi>H9</bdi> son libertades propias de Blanco.",
+      "fr": "Remplir la liberté commune <bdi>E9</bdi> réduit aussi Blanc à deux libertés, et Noir capture le premier. <bdi>G9</bdi> et <bdi>H9</bdi> sont des libertés de Blanc.",
+      "pt": "Preencher a compartilhada <bdi>E9</bdi> também deixa o Branco com duas liberdades, e o Preto captura primeiro. <bdi>G9</bdi> e <bdi>H9</bdi> são liberdades do Branco.",
+      "de": "Füllt Weiß die gemeinsame <bdi>E9</bdi>, hat Weiß selbst nur noch zwei Freiheiten, und Schwarz schlägt zuerst. <bdi>G9</bdi> und <bdi>H9</bdi> sind eigene Freiheiten von Weiß.",
+      "hi": "साझा <bdi>E9</bdi> भरने से सफ़ेद की लिबर्टी भी दो रह जाती हैं, और काला पहले पकड़ लेता है। <bdi>G9</bdi> और <bdi>H9</bdi> सफ़ेद की अपनी लिबर्टी हैं।",
+      "ar": "ملء الحرية المشتركة <bdi>E9</bdi> ينقص حريات الأبيض أيضًا إلى اثنتين، فيأسر الأسود أولًا. <bdi>G9</bdi> و<bdi>H9</bdi> حريتان خاصتان بـالأبيض.",
+      "ru": "Если занять общую <bdi>E9</bdi>, у белых тоже останется две свободы, и чёрные снимут первыми. <bdi>G9</bdi> и <bdi>H9</bdi> — собственные свободы белых.",
+      "zh-TW": "緊內氣<bdi>E9</bdi>，白的氣也減到兩口，黑先提子。<bdi>G9</bdi>、<bdi>H9</bdi>是白自己的氣。",
+      "id": "Mengisi kebebasan bersama <bdi>E9</bdi> juga membuat Putih tinggal punya dua kebebasan, dan Hitam menangkap lebih dulu. <bdi>G9</bdi> dan <bdi>H9</bdi> adalah kebebasan Putih sendiri.",
+      "tr": "Ortak <bdi>E9</bdi> doldurulursa Beyaz'ın nefesi de ikiye düşer ve Siyah önce alır. <bdi>G9</bdi> ve <bdi>H9</bdi>, Beyaz'ın kendi nefesleridir."
+     }
+    },
+    {
+     "s": {
+      "n": 9,
+      "stones": ".............................................wwwwbbbb.wbbbwwwb.wb.bww.b.ww.b.w.b.",
+      "turn": 1
+     },
+     "view": [
+      0,
+      4,
+      8,
+      8
+     ],
+     "ok": [
+      "G2",
+      "G1"
+     ],
+     "line": [
+      "G2",
+      "C1",
+      "G1",
+      "C2",
+      "E1"
+     ],
+     "why": {
+      "ja": "黒のダメは<bdi>C2</bdi>・<bdi>C1</bdi>・<bdi>E1</bdi>、白は<bdi>E1</bdi>・<bdi>G2</bdi>・<bdi>G1</bdi>。<bdi>E1</bdi>は内ダメなので、白だけのダメ<bdi>G2</bdi>・<bdi>G1</bdi>から詰めれば黒の勝ちです。石に囲まれた内側の空き点もダメに数えます。",
+      "en": "Black has <bdi>C2</bdi>, <bdi>C1</bdi>, <bdi>E1</bdi>; White has <bdi>E1</bdi>, <bdi>G2</bdi>, <bdi>G1</bdi>. <bdi>E1</bdi> is shared, so fill White’s outside liberties <bdi>G2</bdi> and <bdi>G1</bdi> first and Black wins. Empty points enclosed by a group count as its liberties too.",
+      "zh": "黑的气是<bdi>C2</bdi>、<bdi>C1</bdi>、<bdi>E1</bdi>，白的气是<bdi>E1</bdi>、<bdi>G2</bdi>、<bdi>G1</bdi>。<bdi>E1</bdi>是内气，所以先紧白的外气<bdi>G2</bdi>、<bdi>G1</bdi>，黑胜。被棋子围住的内侧空点也算气。",
+      "ko": "흑의 수는 <bdi>C2</bdi>, <bdi>C1</bdi>, <bdi>E1</bdi>, 백은 <bdi>E1</bdi>, <bdi>G2</bdi>, <bdi>G1</bdi>. <bdi>E1</bdi>은 공배 수이므로 백의 바깥 수 <bdi>G2</bdi>·<bdi>G1</bdi>부터 메우면 흑이 이깁니다. 돌에 둘러싸인 안쪽 빈 점도 수로 셉니다.",
+      "es": "Negro tiene <bdi>C2</bdi>, <bdi>C1</bdi>, <bdi>E1</bdi>; Blanco tiene <bdi>E1</bdi>, <bdi>G2</bdi>, <bdi>G1</bdi>. <bdi>E1</bdi> es compartida, así que llena primero las exteriores de Blanco, <bdi>G2</bdi> y <bdi>G1</bdi>, y Negro gana. Los puntos vacíos rodeados por un grupo también cuentan como sus libertades.",
+      "fr": "Noir a <bdi>C2</bdi>, <bdi>C1</bdi>, <bdi>E1</bdi> ; Blanc a <bdi>E1</bdi>, <bdi>G2</bdi>, <bdi>G1</bdi>. <bdi>E1</bdi> est commune : remplis d’abord les libertés extérieures de Blanc, <bdi>G2</bdi> et <bdi>G1</bdi>, et Noir gagne. Les points vides entourés par un groupe comptent aussi comme ses libertés.",
+      "pt": "O Preto tem <bdi>C2</bdi>, <bdi>C1</bdi>, <bdi>E1</bdi>; o Branco tem <bdi>E1</bdi>, <bdi>G2</bdi>, <bdi>G1</bdi>. <bdi>E1</bdi> é compartilhada, então preencha primeiro as externas do Branco, <bdi>G2</bdi> e <bdi>G1</bdi>, e o Preto vence. Pontos vazios cercados por um grupo também contam como liberdades dele.",
+      "de": "Schwarz hat <bdi>C2</bdi>, <bdi>C1</bdi>, <bdi>E1</bdi>; Weiß hat <bdi>E1</bdi>, <bdi>G2</bdi>, <bdi>G1</bdi>. <bdi>E1</bdi> ist gemeinsam, also fülle zuerst die Außenfreiheiten von Weiß, <bdi>G2</bdi> und <bdi>G1</bdi>, dann gewinnt Schwarz. Leere Punkte, die eine Gruppe umschließt, zählen auch als ihre Freiheiten.",
+      "hi": "काले के पास <bdi>C2</bdi>, <bdi>C1</bdi>, <bdi>E1</bdi> हैं; सफ़ेद के पास <bdi>E1</bdi>, <bdi>G2</bdi>, <bdi>G1</bdi>। <bdi>E1</bdi> साझा है, इसलिए पहले सफ़ेद की बाहरी लिबर्टी <bdi>G2</bdi> और <bdi>G1</bdi> भरें, तो काला जीतता है। समूह से घिरे अंदर के खाली बिंदु भी उसकी लिबर्टी गिने जाते हैं।",
+      "ar": "لدى الأسود <bdi>C2</bdi>، <bdi>C1</bdi>، <bdi>E1</bdi>، ولدى الأبيض <bdi>E1</bdi>، <bdi>G2</bdi>، <bdi>G1</bdi>. <bdi>E1</bdi> مشتركة، لذا املأ أولًا الحريتين الخارجيتين للأبيض <bdi>G2</bdi> و<bdi>G1</bdi> فيفوز الأسود. النقاط الفارغة التي تحيط بها المجموعة تُحسب من حرياتها أيضًا.",
+      "ru": "У чёрных свободы <bdi>C2</bdi>, <bdi>C1</bdi>, <bdi>E1</bdi>, у белых — <bdi>E1</bdi>, <bdi>G2</bdi>, <bdi>G1</bdi>. <bdi>E1</bdi> общая, поэтому сначала займите внешние свободы белых <bdi>G2</bdi> и <bdi>G1</bdi>, и чёрные выигрывают. Пустые пункты внутри группы тоже считаются её свободами.",
+      "zh-TW": "黑的氣是<bdi>C2</bdi>、<bdi>C1</bdi>、<bdi>E1</bdi>，白的氣是<bdi>E1</bdi>、<bdi>G2</bdi>、<bdi>G1</bdi>。<bdi>E1</bdi>是內氣，所以先緊白的外氣<bdi>G2</bdi>、<bdi>G1</bdi>，黑勝。被棋子圍住的內側空點也算氣。",
+      "id": "Hitam punya <bdi>C2</bdi>, <bdi>C1</bdi>, <bdi>E1</bdi>; Putih punya <bdi>E1</bdi>, <bdi>G2</bdi>, <bdi>G1</bdi>. <bdi>E1</bdi> adalah kebebasan bersama, jadi isi dulu kebebasan luar Putih, <bdi>G2</bdi> dan <bdi>G1</bdi>, maka Hitam menang. Titik kosong yang dikelilingi sebuah kelompok juga dihitung sebagai kebebasannya.",
+      "tr": "Siyah'ın nefesleri <bdi>C2</bdi>, <bdi>C1</bdi>, <bdi>E1</bdi>; Beyaz'ın <bdi>E1</bdi>, <bdi>G2</bdi>, <bdi>G1</bdi>. <bdi>E1</bdi> ortak olduğu için önce Beyaz'ın dış nefesleri <bdi>G2</bdi> ve <bdi>G1</bdi> doldurulursa Siyah kazanır. Bir grubun çevrelediği iç boş noktalar da onun nefesi sayılır."
+     },
+     "ng": {
+      "ja": "内ダメの<bdi>E1</bdi>を詰めると黒のダメも2つに減り、白に先に取られます。<bdi>C2</bdi>・<bdi>C1</bdi>は黒自身のダメです。",
+      "en": "Filling the shared <bdi>E1</bdi> cuts Black to two liberties as well, and White captures first. <bdi>C2</bdi> and <bdi>C1</bdi> are Black’s own liberties.",
+      "zh": "紧内气<bdi>E1</bdi>，黑的气也减到两口，白先提子。<bdi>C2</bdi>、<bdi>C1</bdi>是黑自己的气。",
+      "ko": "공배 수 <bdi>E1</bdi>를 메우면 흑의 수도 2개로 줄어 백이 먼저 잡습니다. <bdi>C2</bdi>·<bdi>C1</bdi>은 흑 자신의 수입니다.",
+      "es": "Llenar la compartida <bdi>E1</bdi> también deja a Negro con dos libertades, y Blanco captura primero. <bdi>C2</bdi> y <bdi>C1</bdi> son libertades propias de Negro.",
+      "fr": "Remplir la liberté commune <bdi>E1</bdi> réduit aussi Noir à deux libertés, et Blanc capture le premier. <bdi>C2</bdi> et <bdi>C1</bdi> sont des libertés de Noir.",
+      "pt": "Preencher a compartilhada <bdi>E1</bdi> também deixa o Preto com duas liberdades, e o Branco captura primeiro. <bdi>C2</bdi> e <bdi>C1</bdi> são liberdades do Preto.",
+      "de": "Füllt Schwarz die gemeinsame <bdi>E1</bdi>, hat Schwarz selbst nur noch zwei Freiheiten, und Weiß schlägt zuerst. <bdi>C2</bdi> und <bdi>C1</bdi> sind eigene Freiheiten von Schwarz.",
+      "hi": "साझा <bdi>E1</bdi> भरने से काले की लिबर्टी भी दो रह जाती हैं, और सफ़ेद पहले पकड़ लेता है। <bdi>C2</bdi> और <bdi>C1</bdi> काले की अपनी लिबर्टी हैं।",
+      "ar": "ملء الحرية المشتركة <bdi>E1</bdi> ينقص حريات الأسود أيضًا إلى اثنتين، فيأسر الأبيض أولًا. <bdi>C2</bdi> و<bdi>C1</bdi> حريتان خاصتان بـالأسود.",
+      "ru": "Если занять общую <bdi>E1</bdi>, у чёрных тоже останется две свободы, и белые снимут первыми. <bdi>C2</bdi> и <bdi>C1</bdi> — собственные свободы чёрных.",
+      "zh-TW": "緊內氣<bdi>E1</bdi>，黑的氣也減到兩口，白先提子。<bdi>C2</bdi>、<bdi>C1</bdi>是黑自己的氣。",
+      "id": "Mengisi kebebasan bersama <bdi>E1</bdi> juga membuat Hitam tinggal punya dua kebebasan, dan Putih menangkap lebih dulu. <bdi>C2</bdi> dan <bdi>C1</bdi> adalah kebebasan Hitam sendiri.",
+      "tr": "Ortak <bdi>E1</bdi> doldurulursa Siyah'ın nefesi de ikiye düşer ve Beyaz önce alır. <bdi>C2</bdi> ve <bdi>C1</bdi>, Siyah'ın kendi nefesleridir."
      }
     }
    ],
@@ -3762,55 +3765,6 @@
       "id": "Atari dari <bdi>C6</bdi> atau <bdi>D7</bdi> membuat Hitam memanjang ke arah lain dan lolos.",
       "tr": "<bdi>C6</bdi> ya da <bdi>D7</bdi>'den atari, Siyah'ın öbür yöne uzayıp kaçmasına izin verir."
      }
-    },
-    {
-     "s": {
-      "n": 9,
-      "stones": ".....................w....................b.......wb......bb.....................",
-      "turn": 1
-     },
-     "ok": [
-      "E5"
-     ],
-     "line": [
-      "E5",
-      "E4",
-      "D4",
-      "F5",
-      "F6"
-     ],
-     "why": {
-      "ja": "<bdi>E5</bdi>のゲタ。白が<bdi>F5</bdi>・<bdi>E4</bdi>に出てもアタリが続き、逃げられません。",
-      "en": "The net at <bdi>E5</bdi>. If White pushes out at <bdi>F5</bdi> or <bdi>E4</bdi>, the ataris keep coming.",
-      "zh": "<bdi>E5</bdi>枷。白若在<bdi>F5</bdi>或<bdi>E4</bdi>冲出，打吃会接连而来。",
-      "ko": "<bdi>E5</bdi>로 장문. 백이 <bdi>F5</bdi>나 <bdi>E4</bdi>로 나와도 단수가 계속 이어집니다.",
-      "es": "La red en <bdi>E5</bdi>. Si Blanco empuja por <bdi>F5</bdi> o <bdi>E4</bdi>, los ataris no paran.",
-      "fr": "Le filet en <bdi>E5</bdi>. Si Blanc pousse en <bdi>F5</bdi> ou <bdi>E4</bdi>, les ataris s’enchaînent.",
-      "pt": "A rede em <bdi>E5</bdi>. Se o Branco empurrar em <bdi>F5</bdi> ou <bdi>E4</bdi>, os ataris continuam vindo.",
-      "de": "Das Netz auf <bdi>E5</bdi>. Drängt Weiß auf <bdi>F5</bdi> oder <bdi>E4</bdi> heraus, folgt ein Atari aufs andere.",
-      "hi": "<bdi>E5</bdi> पर जाल। अगर सफ़ेद <bdi>F5</bdi> या <bdi>E4</bdi> से धकेले, तो अटारियाँ लगातार आती रहती हैं।",
-      "ar": "الشبكة عند <bdi>E5</bdi>. إن اندفع الأبيض عند <bdi>F5</bdi> أو <bdi>E4</bdi>، تتوالى الأتاريات.",
-      "ru": "Сетка на <bdi>E5</bdi>. Если белые вылезут на <bdi>F5</bdi> или <bdi>E4</bdi>, атари продолжаются.",
-      "zh-TW": "枷在 <bdi>E5</bdi>。白從 <bdi>F5</bdi> 或 <bdi>E4</bdi> 衝出，叫吃就會接連而來。",
-      "id": "Jaring di <bdi>E5</bdi>. Jika Putih mendorong keluar di <bdi>F5</bdi> atau <bdi>E4</bdi>, atari terus berdatangan.",
-      "tr": "<bdi>E5</bdi>'te ağ. Beyaz <bdi>F5</bdi> ya da <bdi>E4</bdi>'ten iterse atariler gelmeye devam eder."
-     },
-     "ng": {
-      "ja": "シチョウは<bdi>D7</bdi>の白石に当たって失敗します。ゲタならシチョウアタリに関係なく取れます。",
-      "en": "A ladder would run into white <bdi>D7</bdi>. A net works regardless of ladder breakers.",
-      "zh": "征子会撞上白<bdi>D7</bdi>。枷不受引征子影响。",
-      "ko": "축은 백 <bdi>D7</bdi>에 부딪힙니다. 장문은 축머리와 상관없이 통합니다.",
-      "es": "Una escalera chocaría con la blanca <bdi>D7</bdi>. La red funciona haya o no rompe-escaleras.",
-      "fr": "Un shicho buterait sur la pierre blanche <bdi>D7</bdi>. Le filet marche quels que soient les casse-shicho.",
-      "pt": "Uma escada esbarraria na branca <bdi>D7</bdi>. A rede funciona independentemente de quebra-escadas.",
-      "de": "Eine Leiter würde auf Weiß <bdi>D7</bdi> stoßen. Ein Netz funktioniert unabhängig von Leiterbrechern.",
-      "hi": "सीढ़ी सफ़ेद <bdi>D7</bdi> से टकरा जाएगी। जाल सीढ़ी तोड़ने वाले पत्थरों के बावजूद काम करता है।",
-      "ar": "السلّم سيصطدم بالأبيض <bdi>D7</bdi>. أما الشبكة فتنجح بغض النظر عن كواسر السلّم.",
-      "ru": "Лестница наткнулась бы на белый <bdi>D7</bdi>. Сетка работает независимо от ломателей.",
-      "zh-TW": "征子會撞上白 <bdi>D7</bdi>。枷吃則不受引征影響。",
-      "id": "Tangga akan menabrak putih <bdi>D7</bdi>. Jaring berhasil tanpa peduli pematah tangga.",
-      "tr": "Merdiven beyaz <bdi>D7</bdi>'ye çarpardı. Ağ, merdiven kırıcılardan bağımsız işler."
-     }
     }
    ],
    "ramp": [
@@ -4038,266 +3992,266 @@
     {
      "s": {
       "n": 9,
-      "stones": "................................................w.....bbbw.....wwbw.......ww.....",
+      "stones": "........................................................bbbb.....bw.bww...bw.ww..",
       "turn": 1
      },
      "view": [
-      0,
-      3,
-      6,
-      8
-     ],
-     "ok": [
-      "B1"
-     ],
-     "line": [
-      "B1",
-      "A1",
-      "B1"
-     ],
-     "why": {
-      "ja": "<bdi>B1</bdi>に放り込むと、白は<bdi>A1</bdi>で取りますが、白3子はまだダメ1つ。<bdi>B1</bdi>に打ち返して3子を取れます。",
-      "en": "Throw in at <bdi>B1</bdi>. White captures at <bdi>A1</bdi>, but the three white stones still have one liberty, so Black retakes at <bdi>B1</bdi>.",
-      "zh": "在<bdi>B1</bdi>扑入。白在<bdi>A1</bdi>提子，但三颗白子仍只有一口气，黑在<bdi>B1</bdi>反提。",
-      "ko": "<bdi>B1</bdi>에 먹여치기. 백이 <bdi>A1</bdi>로 따내도 백 세 점은 여전히 수가 하나라 흑이 <bdi>B1</bdi>로 되따냅니다.",
-      "es": "Sacrifica en <bdi>B1</bdi>. Blanco captura en <bdi>A1</bdi>, pero las tres blancas siguen con una libertad, así que Negro recaptura en <bdi>B1</bdi>.",
-      "fr": "Sacrifiez en <bdi>B1</bdi>. Blanc capture en <bdi>A1</bdi>, mais les trois pierres blanches n’ont toujours qu’une liberté, et Noir reprend en <bdi>B1</bdi>.",
-      "pt": "Sacrifique em <bdi>B1</bdi>. O Branco captura em <bdi>A1</bdi>, mas as três brancas continuam com uma liberdade, então o Preto recaptura em <bdi>B1</bdi>.",
-      "de": "Wirf auf <bdi>B1</bdi> ein. Weiß schlägt auf <bdi>A1</bdi>, aber die drei weißen Steine haben immer noch eine Freiheit, also schlägt Schwarz auf <bdi>B1</bdi> zurück.",
-      "hi": "<bdi>B1</bdi> पर पत्थर डालें। सफ़ेद <bdi>A1</bdi> पर पकड़ता है, पर तीनों सफ़ेद पत्थरों की अब भी एक स्वतंत्रता है, इसलिए काला <bdi>B1</bdi> पर वापस पकड़ता है।",
-      "ar": "ارمِ عند <bdi>B1</bdi>. يأسر الأبيض عند <bdi>A1</bdi>، لكن الأحجار البيضاء الثلاثة تبقى لها حرية واحدة، فيسترجع الأسود عند <bdi>B1</bdi>.",
-      "ru": "Бросьте на <bdi>B1</bdi>. Белые берут на <bdi>A1</bdi>, но у трёх белых камней по-прежнему одна свобода, и чёрные берут обратно на <bdi>B1</bdi>.",
-      "zh-TW": "在 <bdi>B1</bdi> 撲入。白在 <bdi>A1</bdi> 提子，但三顆白子仍只有一口氣，黑在 <bdi>B1</bdi> 提回。",
-      "id": "Lempar di <bdi>B1</bdi>. Putih menangkap di <bdi>A1</bdi>, tetapi tiga batu putih tetap punya satu kebebasan, jadi Hitam merebut kembali di <bdi>B1</bdi>.",
-      "tr": "<bdi>B1</bdi>'e at. Beyaz <bdi>A1</bdi>'de alır ama üç beyaz taşın hâlâ tek özgürlüğü vardır; Siyah <bdi>B1</bdi>'de geri alır."
-     },
-     "ng": {
-      "ja": "<bdi>A1</bdi>からのアタリでは、白に<bdi>B1</bdi>で取られ、<bdi>C1</bdi>とつながって逃げられます。",
-      "en": "Atari at <bdi>A1</bdi> lets White capture at <bdi>B1</bdi> and connect to <bdi>C1</bdi>.",
-      "zh": "在<bdi>A1</bdi>打吃，白会在<bdi>B1</bdi>提子并连上<bdi>C1</bdi>。",
-      "ko": "<bdi>A1</bdi>으로 단수치면 백이 <bdi>B1</bdi>으로 따내고 <bdi>C1</bdi>과 이어집니다.",
-      "es": "El atari en <bdi>A1</bdi> deja que Blanco capture en <bdi>B1</bdi> y conecte con <bdi>C1</bdi>.",
-      "fr": "L’atari en <bdi>A1</bdi> laisse Blanc capturer en <bdi>B1</bdi> et se connecter à <bdi>C1</bdi>.",
-      "pt": "O atari em <bdi>A1</bdi> deixa o Branco capturar em <bdi>B1</bdi> e conectar a <bdi>C1</bdi>.",
-      "de": "Atari auf <bdi>A1</bdi> lässt Weiß auf <bdi>B1</bdi> schlagen und sich mit <bdi>C1</bdi> verbinden.",
-      "hi": "<bdi>A1</bdi> पर अटारी देने से सफ़ेद <bdi>B1</bdi> पर पकड़कर <bdi>C1</bdi> से जुड़ जाता है।",
-      "ar": "الأتاري عند <bdi>A1</bdi> يسمح للأبيض بالأسر عند <bdi>B1</bdi> والاتصال بـ<bdi>C1</bdi>.",
-      "ru": "Атари на <bdi>A1</bdi> позволяет белым взять на <bdi>B1</bdi> и соединиться с <bdi>C1</bdi>.",
-      "zh-TW": "在 <bdi>A1</bdi> 叫吃，白會在 <bdi>B1</bdi> 提子並和 <bdi>C1</bdi> 連上。",
-      "id": "Atari di <bdi>A1</bdi> membiarkan Putih menangkap di <bdi>B1</bdi> dan tersambung ke <bdi>C1</bdi>.",
-      "tr": "<bdi>A1</bdi>'de atari Beyaz'ın <bdi>B1</bdi>'de alıp <bdi>C1</bdi>'e bağlanmasına izin verir."
-     }
-    },
-    {
-     "s": {
-      "n": 9,
-      "stones": "..w..bb....wbbwb....wwww.........b...............................................",
-      "turn": 2
-     },
-     "view": [
-      0,
-      0,
-      8,
-      4
-     ],
-     "ok": [
-      "E9"
-     ],
-     "line": [
-      "E9",
-      "D9",
-      "E9"
-     ],
-     "why": {
-      "ja": "<bdi>E9</bdi>に放り込むのが手筋。黒が<bdi>D9</bdi>で取っても、黒3子のダメは<bdi>E9</bdi>だけ。打ち返して取れます。",
-      "en": "Throw in at <bdi>E9</bdi>. If Black takes at <bdi>D9</bdi>, the three black stones have only <bdi>E9</bdi> left, and White takes them back.",
-      "zh": "在<bdi>E9</bdi>扑入。若黑在<bdi>D9</bdi>提，三颗黑子只剩<bdi>E9</bdi>，白反提。",
-      "ko": "<bdi>E9</bdi>에 먹여치기. 흑이 <bdi>D9</bdi>로 따내면 흑 세 점은 <bdi>E9</bdi>만 남아 백이 되따냅니다.",
-      "es": "Sacrifica en <bdi>E9</bdi>. Si Negro toma en <bdi>D9</bdi>, a las tres negras solo les queda <bdi>E9</bdi>, y Blanco las recupera.",
-      "fr": "Sacrifiez en <bdi>E9</bdi>. Si Noir prend en <bdi>D9</bdi>, il ne reste que <bdi>E9</bdi> aux trois pierres noires, et Blanc les reprend.",
-      "pt": "Sacrifique em <bdi>E9</bdi>. Se o Preto tomar em <bdi>D9</bdi>, as três pretas só têm <bdi>E9</bdi>, e o Branco as recaptura.",
-      "de": "Wirf auf <bdi>E9</bdi> ein. Schlägt Schwarz auf <bdi>D9</bdi>, haben die drei schwarzen Steine nur noch <bdi>E9</bdi>, und Weiß schlägt zurück.",
-      "hi": "<bdi>E9</bdi> पर पत्थर डालें। अगर काला <bdi>D9</bdi> पर ले, तो तीनों काले पत्थरों के पास केवल <bdi>E9</bdi> बचता है, और सफ़ेद उन्हें वापस पकड़ लेता है।",
-      "ar": "ارمِ عند <bdi>E9</bdi>. إن أخذ الأسود عند <bdi>D9</bdi>، لا يبقى للأحجار السوداء الثلاثة إلا <bdi>E9</bdi>، فيسترجعها الأبيض.",
-      "ru": "Бросьте на <bdi>E9</bdi>. Если чёрные возьмут на <bdi>D9</bdi>, у трёх чёрных камней останется только <bdi>E9</bdi>, и белые заберут их обратно.",
-      "zh-TW": "在 <bdi>E9</bdi> 撲入。如果黑在 <bdi>D9</bdi> 提子，三顆黑子只剩 <bdi>E9</bdi>，白就提回。",
-      "id": "Lempar di <bdi>E9</bdi>. Jika Hitam mengambil di <bdi>D9</bdi>, tiga batu hitam tinggal punya <bdi>E9</bdi>, dan Putih merebutnya kembali.",
-      "tr": "<bdi>E9</bdi>'a at. Siyah <bdi>D9</bdi>'da alırsa üç siyah taşın yalnızca <bdi>E9</bdi>'u kalır ve Beyaz onları geri alır."
-     },
-     "ng": {
-      "ja": "<bdi>D9</bdi>からアタリすると、黒は<bdi>E9</bdi>とつないで<bdi>F9</bdi>側の黒石と連絡してしまいます。",
-      "en": "Atari at <bdi>D9</bdi> lets Black connect at <bdi>E9</bdi> to the stones at <bdi>F9</bdi>.",
-      "zh": "在<bdi>D9</bdi>打吃，黑会在<bdi>E9</bdi>连上<bdi>F9</bdi>的棋子。",
-      "ko": "<bdi>D9</bdi>로 단수치면 흑이 <bdi>E9</bdi>로 <bdi>F9</bdi>의 돌과 이어집니다.",
-      "es": "El atari en <bdi>D9</bdi> deja que Negro conecte en <bdi>E9</bdi> con las piedras de <bdi>F9</bdi>.",
-      "fr": "L’atari en <bdi>D9</bdi> laisse Noir se connecter en <bdi>E9</bdi> aux pierres de <bdi>F9</bdi>.",
-      "pt": "O atari em <bdi>D9</bdi> deixa o Preto conectar em <bdi>E9</bdi> às pedras de <bdi>F9</bdi>.",
-      "de": "Atari auf <bdi>D9</bdi> lässt Schwarz auf <bdi>E9</bdi> mit den Steinen auf <bdi>F9</bdi> verbinden.",
-      "hi": "<bdi>D9</bdi> पर अटारी देने से काला <bdi>E9</bdi> पर <bdi>F9</bdi> वाले पत्थरों से जुड़ जाता है।",
-      "ar": "الأتاري عند <bdi>D9</bdi> يسمح للأسود بالوصل عند <bdi>E9</bdi> بالأحجار في <bdi>F9</bdi>.",
-      "ru": "Атари на <bdi>D9</bdi> позволяет чёрным соединиться на <bdi>E9</bdi> с камнями на <bdi>F9</bdi>.",
-      "zh-TW": "在 <bdi>D9</bdi> 叫吃，黑會在 <bdi>E9</bdi> 和 <bdi>F9</bdi> 的棋子連上。",
-      "id": "Atari di <bdi>D9</bdi> membiarkan Hitam menyambung di <bdi>E9</bdi> ke batu di <bdi>F9</bdi>.",
-      "tr": "<bdi>D9</bdi>'da atari Siyah'ın <bdi>E9</bdi>'da <bdi>F9</bdi>'daki taşlara bağlanmasına izin verir."
-     }
-    },
-    {
-     "s": {
-      "n": 9,
-      "stones": "....................................................w...bbbbb....bwwwbw...bb..ww.",
-      "turn": 1
-     },
-     "view": [
-      0,
+      1,
       3,
       8,
       8
      ],
      "ok": [
-      "F1"
+      "E1"
      ],
      "line": [
-      "F1",
       "E1",
-      "F1"
+      "E2",
+      "E1"
      ],
      "why": {
-      "ja": "<bdi>F1</bdi>に放り込めば、白が<bdi>E1</bdi>で取っても白4子はダメ1つ。<bdi>F1</bdi>に打ち返して4子取りです。",
-      "en": "Throw in at <bdi>F1</bdi>. If White captures at <bdi>E1</bdi>, the four white stones have one liberty, and <bdi>F1</bdi> again captures four.",
-      "zh": "在<bdi>F1</bdi>扑入。若白在<bdi>E1</bdi>提，四颗白子只有一口气，<bdi>F1</bdi>再一举提掉四子。",
-      "ko": "<bdi>F1</bdi>에 먹여치기. 백이 <bdi>E1</bdi>로 따내면 백 네 점은 수가 하나라 다시 <bdi>F1</bdi>으로 네 점을 따냅니다.",
-      "es": "Sacrifica en <bdi>F1</bdi>. Si Blanco captura en <bdi>E1</bdi>, las cuatro blancas tienen una libertad, y <bdi>F1</bdi> captura otra vez cuatro.",
-      "fr": "Sacrifiez en <bdi>F1</bdi>. Si Blanc capture en <bdi>E1</bdi>, les quatre pierres blanches ont une liberté, et <bdi>F1</bdi> en reprend quatre.",
-      "pt": "Sacrifique em <bdi>F1</bdi>. Se o Branco capturar em <bdi>E1</bdi>, as quatro brancas têm uma liberdade, e <bdi>F1</bdi> captura quatro de novo.",
-      "de": "Wirf auf <bdi>F1</bdi> ein. Schlägt Weiß auf <bdi>E1</bdi>, haben die vier weißen Steine eine Freiheit, und <bdi>F1</bdi> schlägt gleich vier.",
-      "hi": "<bdi>F1</bdi> पर पत्थर डालें। अगर सफ़ेद <bdi>E1</bdi> पर पकड़े, तो चारों सफ़ेद पत्थरों की एक स्वतंत्रता रहती है, और <bdi>F1</bdi> फिर से चारों को पकड़ता है।",
-      "ar": "ارمِ عند <bdi>F1</bdi>. إن أسر الأبيض عند <bdi>E1</bdi>، تبقى للأحجار البيضاء الأربعة حرية واحدة، و<bdi>F1</bdi> يأسر الأربعة مجددًا.",
-      "ru": "Бросьте на <bdi>F1</bdi>. Если белые возьмут на <bdi>E1</bdi>, у четырёх белых камней одна свобода, и <bdi>F1</bdi> снова берёт четыре.",
-      "zh-TW": "在 <bdi>F1</bdi> 撲入。如果白在 <bdi>E1</bdi> 提子，四顆白子只有一口氣，<bdi>F1</bdi> 再提四子。",
-      "id": "Lempar di <bdi>F1</bdi>. Jika Putih menangkap di <bdi>E1</bdi>, empat batu putih punya satu kebebasan, dan <bdi>F1</bdi> lagi menangkap empat.",
-      "tr": "<bdi>F1</bdi>'e at. Beyaz <bdi>E1</bdi>'de alırsa dört beyaz taşın tek özgürlüğü kalır ve <bdi>F1</bdi> yeniden dört taş alır."
+      "ja": "<bdi>E1</bdi>に放り込むと、白は<bdi>E2</bdi>で取りますが、白3子のダメは<bdi>E1</bdi>だけ。打ち返して3子を取れます。",
+      "en": "Throw in at <bdi>E1</bdi>. If White captures at <bdi>E2</bdi>, the three white stones have only <bdi>E1</bdi> left, and Black takes them back.",
+      "zh": "在<bdi>E1</bdi>扑入。白即使在<bdi>E2</bdi>提子，白三子也只剩<bdi>E1</bdi>一口气，黑在<bdi>E1</bdi>反提。",
+      "ko": "<bdi>E1</bdi>에 먹여치기. 백이 <bdi>E2</bdi>에서 따내도 백 세 점은 수가 <bdi>E1</bdi> 하나뿐이라 흑이 <bdi>E1</bdi>에 다시 두어 되따냅니다.",
+      "es": "Sacrifica en <bdi>E1</bdi>. Si Blanco captura en <bdi>E2</bdi>, las tres blancas solo tienen <bdi>E1</bdi>, así que Negro las recaptura.",
+      "fr": "Sacrifiez en <bdi>E1</bdi>. Si Blanc capture en <bdi>E2</bdi>, les trois pierres blanches n’ont plus que <bdi>E1</bdi>, et Noir les reprend.",
+      "pt": "Sacrifique em <bdi>E1</bdi>. Se o Branco capturar em <bdi>E2</bdi>, as três brancas só têm <bdi>E1</bdi>, e o Preto recaptura.",
+      "de": "Wirf auf <bdi>E1</bdi> ein. Schlägt Weiß auf <bdi>E2</bdi>, haben die drei weißen Steine nur noch <bdi>E1</bdi>, und Schwarz schlägt zurück.",
+      "hi": "<bdi>E1</bdi> पर पत्थर डालें। सफ़ेद <bdi>E2</bdi> पर पकड़े, तब भी तीनों सफ़ेद पत्थरों की एक ही स्वतंत्रता <bdi>E1</bdi> बचती है, इसलिए काला <bdi>E1</bdi> पर वापस पकड़ता है।",
+      "ar": "ارمِ عند <bdi>E1</bdi>. إن أسر الأبيض عند <bdi>E2</bdi>، فلا يبقى للأحجار البيضاء الثلاثة إلا حرية واحدة هي <bdi>E1</bdi>، فيسترجعها الأسود.",
+      "ru": "Бросьте на <bdi>E1</bdi>. Если белые берут на <bdi>E2</bdi>, у трёх белых камней остаётся только <bdi>E1</bdi>, и чёрные берут обратно.",
+      "zh-TW": "在 <bdi>E1</bdi> 撲入。白即使在 <bdi>E2</bdi> 提子，白三子也只剩 <bdi>E1</bdi> 一口氣，黑在 <bdi>E1</bdi> 提回。",
+      "id": "Lempar di <bdi>E1</bdi>. Jika Putih menangkap di <bdi>E2</bdi>, tiga batu putih hanya punya <bdi>E1</bdi>, jadi Hitam merebut kembali di <bdi>E1</bdi>.",
+      "tr": "<bdi>E1</bdi> noktasına at. Beyaz <bdi>E2</bdi> noktasında alsa bile üç beyaz taşın tek özgürlüğü <bdi>E1</bdi> kalır; Siyah geri alır."
      },
      "ng": {
-      "ja": "<bdi>E1</bdi>からアタリすると、白は<bdi>F1</bdi>とつないで<bdi>G1</bdi>の白石と連絡します。",
-      "en": "Atari at <bdi>E1</bdi> lets White connect at <bdi>F1</bdi> to <bdi>G1</bdi>.",
-      "zh": "在<bdi>E1</bdi>打吃，白会在<bdi>F1</bdi>连上<bdi>G1</bdi>。",
-      "ko": "<bdi>E1</bdi>로 단수치면 백이 <bdi>F1</bdi>으로 <bdi>G1</bdi>과 이어집니다.",
-      "es": "El atari en <bdi>E1</bdi> deja que Blanco conecte en <bdi>F1</bdi> con <bdi>G1</bdi>.",
-      "fr": "L’atari en <bdi>E1</bdi> laisse Blanc se connecter en <bdi>F1</bdi> à <bdi>G1</bdi>.",
-      "pt": "O atari em <bdi>E1</bdi> deixa o Branco conectar em <bdi>F1</bdi> a <bdi>G1</bdi>.",
-      "de": "Atari auf <bdi>E1</bdi> lässt Weiß auf <bdi>F1</bdi> mit <bdi>G1</bdi> verbinden.",
-      "hi": "<bdi>E1</bdi> पर अटारी देने से सफ़ेद <bdi>F1</bdi> पर <bdi>G1</bdi> से जुड़ जाता है।",
-      "ar": "الأتاري عند <bdi>E1</bdi> يسمح للأبيض بالوصل عند <bdi>F1</bdi> بـ<bdi>G1</bdi>.",
-      "ru": "Атари на <bdi>E1</bdi> позволяет белым соединиться на <bdi>F1</bdi> с <bdi>G1</bdi>.",
-      "zh-TW": "在 <bdi>E1</bdi> 叫吃，白會在 <bdi>F1</bdi> 和 <bdi>G1</bdi> 連上。",
-      "id": "Atari di <bdi>E1</bdi> membiarkan Putih menyambung di <bdi>F1</bdi> ke <bdi>G1</bdi>.",
-      "tr": "<bdi>E1</bdi>'de atari Beyaz'ın <bdi>F1</bdi>'de <bdi>G1</bdi>'e bağlanmasına izin verir."
+      "ja": "<bdi>E2</bdi>からアタリすると、白は<bdi>E1</bdi>とつないで<bdi>F1</bdi>の白石と連絡します。",
+      "en": "Atari at <bdi>E2</bdi> lets White connect at <bdi>E1</bdi> to the stones at <bdi>F1</bdi>.",
+      "zh": "在<bdi>E2</bdi>打吃，白会在<bdi>E1</bdi>粘上，和<bdi>F1</bdi>的白子连上。",
+      "ko": "<bdi>E2</bdi>에 단수치면 백이 <bdi>E1</bdi>에 이어 <bdi>F1</bdi>의 백돌과 연결됩니다.",
+      "es": "El atari en <bdi>E2</bdi> deja que Blanco conecte en <bdi>E1</bdi> con las piedras de <bdi>F1</bdi>.",
+      "fr": "L’atari en <bdi>E2</bdi> laisse Blanc se connecter en <bdi>E1</bdi> aux pierres de <bdi>F1</bdi>.",
+      "pt": "O atari em <bdi>E2</bdi> deixa o Branco conectar em <bdi>E1</bdi> às pedras de <bdi>F1</bdi>.",
+      "de": "Atari auf <bdi>E2</bdi> lässt Weiß auf <bdi>E1</bdi> anschließen und sich mit <bdi>F1</bdi> verbinden.",
+      "hi": "<bdi>E2</bdi> पर अटारी देने से सफ़ेद <bdi>E1</bdi> पर जोड़कर <bdi>F1</bdi> से जुड़ जाता है।",
+      "ar": "الأتاري عند <bdi>E2</bdi> يسمح للأبيض بالوصل عند <bdi>E1</bdi> والاتصال بـ<bdi>F1</bdi>.",
+      "ru": "Атари на <bdi>E2</bdi> позволяет белым соединиться на <bdi>E1</bdi> с камнями на <bdi>F1</bdi>.",
+      "zh-TW": "在 <bdi>E2</bdi> 叫吃，白會在 <bdi>E1</bdi> 粘上，和 <bdi>F1</bdi> 的白子連上。",
+      "id": "Atari di <bdi>E2</bdi> membiarkan Putih menyambung di <bdi>E1</bdi> ke batu di <bdi>F1</bdi>.",
+      "tr": "<bdi>E2</bdi> noktasında atari, Beyaz'ın <bdi>E1</bdi> noktasında bağlanıp <bdi>F1</bdi> ile birleşmesine izin verir."
      }
     },
     {
      "s": {
       "n": 9,
-      "stones": ".....bb.......bwbb.....bwww.....b................................................",
+      "stones": "................b........bb......wwb......wb.......wb.......wbb......www.........",
       "turn": 2
      },
      "view": [
       2,
       0,
       8,
-      5
+      8
      ],
      "ok": [
-      "H9"
+      "J5"
      ],
      "line": [
-      "H9",
-      "J9",
-      "H9"
+      "J5",
+      "J4",
+      "J5"
      ],
      "why": {
-      "ja": "<bdi>H9</bdi>に放り込みます。黒が<bdi>J9</bdi>で取っても、黒3子はダメ1つ。<bdi>H9</bdi>で打ち返して取れます。",
-      "en": "Throw in at <bdi>H9</bdi>. If Black captures at <bdi>J9</bdi>, its three stones have one liberty, and White retakes at <bdi>H9</bdi>.",
-      "zh": "在<bdi>H9</bdi>扑入。若黑在<bdi>J9</bdi>提，三颗黑子只有一口气，白在<bdi>H9</bdi>反提。",
-      "ko": "<bdi>H9</bdi>에 먹여치기. 흑이 <bdi>J9</bdi>로 따내면 흑 세 점은 수가 하나라 백이 <bdi>H9</bdi>로 되따냅니다.",
-      "es": "Sacrifica en <bdi>H9</bdi>. Si Negro captura en <bdi>J9</bdi>, sus tres piedras tienen una libertad, y Blanco recaptura en <bdi>H9</bdi>.",
-      "fr": "Sacrifiez en <bdi>H9</bdi>. Si Noir capture en <bdi>J9</bdi>, ses trois pierres ont une liberté, et Blanc reprend en <bdi>H9</bdi>.",
-      "pt": "Sacrifique em <bdi>H9</bdi>. Se o Preto capturar em <bdi>J9</bdi>, suas três pedras têm uma liberdade, e o Branco recaptura em <bdi>H9</bdi>.",
-      "de": "Wirf auf <bdi>H9</bdi> ein. Schlägt Schwarz auf <bdi>J9</bdi>, haben seine drei Steine eine Freiheit, und Weiß schlägt auf <bdi>H9</bdi> zurück.",
-      "hi": "<bdi>H9</bdi> पर पत्थर डालें। अगर काला <bdi>J9</bdi> पर पकड़े, तो उसके तीनों पत्थरों की एक स्वतंत्रता रहती है, और सफ़ेद <bdi>H9</bdi> पर वापस पकड़ता है।",
-      "ar": "ارمِ عند <bdi>H9</bdi>. إن أسر الأسود عند <bdi>J9</bdi>، تبقى لأحجاره الثلاثة حرية واحدة، فيسترجع الأبيض عند <bdi>H9</bdi>.",
-      "ru": "Бросьте на <bdi>H9</bdi>. Если чёрные возьмут на <bdi>J9</bdi>, у трёх их камней одна свобода, и белые берут обратно на <bdi>H9</bdi>.",
-      "zh-TW": "在 <bdi>H9</bdi> 撲入。如果黑在 <bdi>J9</bdi> 提子，它的三顆子只有一口氣，白在 <bdi>H9</bdi> 提回。",
-      "id": "Lempar di <bdi>H9</bdi>. Jika Hitam menangkap di <bdi>J9</bdi>, tiga batunya punya satu kebebasan, dan Putih merebut kembali di <bdi>H9</bdi>.",
-      "tr": "<bdi>H9</bdi>'a at. Siyah <bdi>J9</bdi>'da alırsa üç taşının tek özgürlüğü kalır ve Beyaz <bdi>H9</bdi>'da geri alır."
+      "ja": "<bdi>J5</bdi>に放り込むと、黒は<bdi>J4</bdi>で取りますが、黒5子のダメは<bdi>J5</bdi>だけ。打ち返して5子を取れます。",
+      "en": "Throw in at <bdi>J5</bdi>. If Black captures at <bdi>J4</bdi>, the five black stones have only <bdi>J5</bdi> left, and White takes them back.",
+      "zh": "在<bdi>J5</bdi>扑入。黑即使在<bdi>J4</bdi>提子，黑五子也只剩<bdi>J5</bdi>一口气，白在<bdi>J5</bdi>反提。",
+      "ko": "<bdi>J5</bdi>에 먹여치기. 흑이 <bdi>J4</bdi>에서 따내도 흑 다섯 점은 수가 <bdi>J5</bdi> 하나뿐이라 백이 <bdi>J5</bdi>에 다시 두어 되따냅니다.",
+      "es": "Sacrifica en <bdi>J5</bdi>. Si Negro captura en <bdi>J4</bdi>, las cinco negras solo tienen <bdi>J5</bdi>, así que Blanco las recaptura.",
+      "fr": "Sacrifiez en <bdi>J5</bdi>. Si Noir capture en <bdi>J4</bdi>, les cinq pierres noires n’ont plus que <bdi>J5</bdi>, et Blanc les reprend.",
+      "pt": "Sacrifique em <bdi>J5</bdi>. Se o Preto capturar em <bdi>J4</bdi>, as cinco pretas só têm <bdi>J5</bdi>, e o Branco recaptura.",
+      "de": "Wirf auf <bdi>J5</bdi> ein. Schlägt Schwarz auf <bdi>J4</bdi>, haben die fünf schwarzen Steine nur noch <bdi>J5</bdi>, und Weiß schlägt zurück.",
+      "hi": "<bdi>J5</bdi> पर पत्थर डालें। काला <bdi>J4</bdi> पर पकड़े, तब भी पाँचों काला पत्थरों की एक ही स्वतंत्रता <bdi>J5</bdi> बचती है, इसलिए सफ़ेद <bdi>J5</bdi> पर वापस पकड़ता है।",
+      "ar": "ارمِ عند <bdi>J5</bdi>. إن أسر الأسود عند <bdi>J4</bdi>، فلا يبقى للأحجار السوداء الخمسة إلا حرية واحدة هي <bdi>J5</bdi>، فيسترجعها الأبيض.",
+      "ru": "Бросьте на <bdi>J5</bdi>. Если чёрные берут на <bdi>J4</bdi>, у пяти чёрных камней остаётся только <bdi>J5</bdi>, и белые берут обратно.",
+      "zh-TW": "在 <bdi>J5</bdi> 撲入。黑即使在 <bdi>J4</bdi> 提子，黑五子也只剩 <bdi>J5</bdi> 一口氣，白在 <bdi>J5</bdi> 提回。",
+      "id": "Lempar di <bdi>J5</bdi>. Jika Hitam menangkap di <bdi>J4</bdi>, lima batu hitam hanya punya <bdi>J5</bdi>, jadi Putih merebut kembali di <bdi>J5</bdi>.",
+      "tr": "<bdi>J5</bdi> noktasına at. Siyah <bdi>J4</bdi> noktasında alsa bile beş siyah taşın tek özgürlüğü <bdi>J5</bdi> kalır; Beyaz geri alır."
      },
      "ng": {
-      "ja": "<bdi>J9</bdi>からのアタリでは、黒に<bdi>H9</bdi>で取られて<bdi>G9</bdi>とつながられます。",
-      "en": "Atari at <bdi>J9</bdi> lets Black capture at <bdi>H9</bdi> and connect to <bdi>G9</bdi>.",
-      "zh": "在<bdi>J9</bdi>打吃，黑会在<bdi>H9</bdi>提子并连上<bdi>G9</bdi>。",
-      "ko": "<bdi>J9</bdi>로 단수치면 흑이 <bdi>H9</bdi>로 따내고 <bdi>G9</bdi>와 이어집니다.",
-      "es": "El atari en <bdi>J9</bdi> deja que Negro capture en <bdi>H9</bdi> y conecte con <bdi>G9</bdi>.",
-      "fr": "L’atari en <bdi>J9</bdi> laisse Noir capturer en <bdi>H9</bdi> et se connecter à <bdi>G9</bdi>.",
-      "pt": "O atari em <bdi>J9</bdi> deixa o Preto capturar em <bdi>H9</bdi> e conectar a <bdi>G9</bdi>.",
-      "de": "Atari auf <bdi>J9</bdi> lässt Schwarz auf <bdi>H9</bdi> schlagen und sich mit <bdi>G9</bdi> verbinden.",
-      "hi": "<bdi>J9</bdi> पर अटारी देने से काला <bdi>H9</bdi> पर पकड़कर <bdi>G9</bdi> से जुड़ जाता है।",
-      "ar": "الأتاري عند <bdi>J9</bdi> يسمح للأسود بالأسر عند <bdi>H9</bdi> والاتصال بـ<bdi>G9</bdi>.",
-      "ru": "Атари на <bdi>J9</bdi> позволяет чёрным взять на <bdi>H9</bdi> и соединиться с <bdi>G9</bdi>.",
-      "zh-TW": "在 <bdi>J9</bdi> 叫吃，黑會在 <bdi>H9</bdi> 提子並和 <bdi>G9</bdi> 連上。",
-      "id": "Atari di <bdi>J9</bdi> membiarkan Hitam menangkap di <bdi>H9</bdi> dan tersambung ke <bdi>G9</bdi>.",
-      "tr": "<bdi>J9</bdi>'da atari Siyah'ın <bdi>H9</bdi>'da alıp <bdi>G9</bdi>'a bağlanmasına izin verir."
+      "ja": "<bdi>J4</bdi>のアタリには、黒が<bdi>J5</bdi>とつないで<bdi>J6</bdi>の黒石と連絡してしまいます。",
+      "en": "Atari at <bdi>J4</bdi> lets Black connect at <bdi>J5</bdi> to the stones at <bdi>J6</bdi>.",
+      "zh": "在<bdi>J4</bdi>打吃，黑会在<bdi>J5</bdi>粘上，和<bdi>J6</bdi>的黑子连上。",
+      "ko": "<bdi>J4</bdi>에 단수치면 흑이 <bdi>J5</bdi>에 이어 <bdi>J6</bdi>의 흑돌과 연결됩니다.",
+      "es": "El atari en <bdi>J4</bdi> deja que Negro conecte en <bdi>J5</bdi> con las piedras de <bdi>J6</bdi>.",
+      "fr": "L’atari en <bdi>J4</bdi> laisse Noir se connecter en <bdi>J5</bdi> aux pierres de <bdi>J6</bdi>.",
+      "pt": "O atari em <bdi>J4</bdi> deixa o Preto conectar em <bdi>J5</bdi> às pedras de <bdi>J6</bdi>.",
+      "de": "Atari auf <bdi>J4</bdi> lässt Schwarz auf <bdi>J5</bdi> anschließen und sich mit <bdi>J6</bdi> verbinden.",
+      "hi": "<bdi>J4</bdi> पर अटारी देने से काला <bdi>J5</bdi> पर जोड़कर <bdi>J6</bdi> से जुड़ जाता है।",
+      "ar": "الأتاري عند <bdi>J4</bdi> يسمح للأسود بالوصل عند <bdi>J5</bdi> والاتصال بـ<bdi>J6</bdi>.",
+      "ru": "Атари на <bdi>J4</bdi> позволяет чёрным соединиться на <bdi>J5</bdi> с камнями на <bdi>J6</bdi>.",
+      "zh-TW": "在 <bdi>J4</bdi> 叫吃，黑會在 <bdi>J5</bdi> 粘上，和 <bdi>J6</bdi> 的黑子連上。",
+      "id": "Atari di <bdi>J4</bdi> membiarkan Hitam menyambung di <bdi>J5</bdi> ke batu di <bdi>J6</bdi>.",
+      "tr": "<bdi>J4</bdi> noktasında atari, Siyah'ın <bdi>J5</bdi> noktasında bağlanıp <bdi>J6</bdi> ile birleşmesine izin verir."
      }
     },
     {
      "s": {
       "n": 9,
-      "stones": "...............................................w.........bbbb....wbwwb....ww..b..",
+      "stones": "...............................................bbbbb....bwwwbw...bb..ww....bbww..",
       "turn": 1
      },
      "view": [
-      0,
+      1,
       3,
       8,
       8
      ],
      "ok": [
-      "E1"
+      "F2"
      ],
      "line": [
-      "E1",
-      "F1",
-      "E1"
+      "F2",
+      "E2",
+      "F2"
      ],
      "why": {
-      "ja": "<bdi>E1</bdi>に放り込むと、白が<bdi>F1</bdi>で取っても白3子のダメは<bdi>E1</bdi>だけ。打ち返して取れます。",
-      "en": "Throw in at <bdi>E1</bdi>. If White captures at <bdi>F1</bdi>, the three white stones have only <bdi>E1</bdi>, and Black retakes.",
-      "zh": "在<bdi>E1</bdi>扑入。若白在<bdi>F1</bdi>提，三颗白子只剩<bdi>E1</bdi>，黑反提。",
-      "ko": "<bdi>E1</bdi>에 먹여치기. 백이 <bdi>F1</bdi>으로 따내면 백 세 점은 <bdi>E1</bdi>만 남아 흑이 되따냅니다.",
-      "es": "Sacrifica en <bdi>E1</bdi>. Si Blanco captura en <bdi>F1</bdi>, a las tres blancas solo les queda <bdi>E1</bdi>, y Negro recaptura.",
-      "fr": "Sacrifiez en <bdi>E1</bdi>. Si Blanc capture en <bdi>F1</bdi>, il ne reste que <bdi>E1</bdi> aux trois pierres blanches, et Noir reprend.",
-      "pt": "Sacrifique em <bdi>E1</bdi>. Se o Branco capturar em <bdi>F1</bdi>, as três brancas só têm <bdi>E1</bdi>, e o Preto recaptura.",
-      "de": "Wirf auf <bdi>E1</bdi> ein. Schlägt Weiß auf <bdi>F1</bdi>, haben die drei weißen Steine nur <bdi>E1</bdi>, und Schwarz schlägt zurück.",
-      "hi": "<bdi>E1</bdi> पर पत्थर डालें। अगर सफ़ेद <bdi>F1</bdi> पर पकड़े, तो तीनों सफ़ेद पत्थरों के पास केवल <bdi>E1</bdi> रहता है, और काला वापस पकड़ता है।",
-      "ar": "ارمِ عند <bdi>E1</bdi>. إن أسر الأبيض عند <bdi>F1</bdi>، لا يبقى للأحجار البيضاء الثلاثة إلا <bdi>E1</bdi>، فيسترجع الأسود.",
-      "ru": "Бросьте на <bdi>E1</bdi>. Если белые возьмут на <bdi>F1</bdi>, у трёх белых камней останется только <bdi>E1</bdi>, и чёрные берут обратно.",
-      "zh-TW": "在 <bdi>E1</bdi> 撲入。如果白在 <bdi>F1</bdi> 提子，三顆白子只剩 <bdi>E1</bdi>，黑提回。",
-      "id": "Lempar di <bdi>E1</bdi>. Jika Putih menangkap di <bdi>F1</bdi>, tiga batu putih tinggal punya <bdi>E1</bdi>, dan Hitam merebut kembali.",
-      "tr": "<bdi>E1</bdi>'e at. Beyaz <bdi>F1</bdi>'de alırsa üç beyaz taşın yalnızca <bdi>E1</bdi>'i kalır ve Siyah geri alır."
+      "ja": "<bdi>F2</bdi>に放り込むと、白は<bdi>E2</bdi>で取りますが、白4子のダメは<bdi>F2</bdi>だけ。打ち返して4子を取れます。",
+      "en": "Throw in at <bdi>F2</bdi>. If White captures at <bdi>E2</bdi>, the four white stones have only <bdi>F2</bdi> left, and Black takes them back.",
+      "zh": "在<bdi>F2</bdi>扑入。白即使在<bdi>E2</bdi>提子，白四子也只剩<bdi>F2</bdi>一口气，黑在<bdi>F2</bdi>反提。",
+      "ko": "<bdi>F2</bdi>에 먹여치기. 백이 <bdi>E2</bdi>에서 따내도 백 네 점은 수가 <bdi>F2</bdi> 하나뿐이라 흑이 <bdi>F2</bdi>에 다시 두어 되따냅니다.",
+      "es": "Sacrifica en <bdi>F2</bdi>. Si Blanco captura en <bdi>E2</bdi>, las cuatro blancas solo tienen <bdi>F2</bdi>, así que Negro las recaptura.",
+      "fr": "Sacrifiez en <bdi>F2</bdi>. Si Blanc capture en <bdi>E2</bdi>, les quatre pierres blanches n’ont plus que <bdi>F2</bdi>, et Noir les reprend.",
+      "pt": "Sacrifique em <bdi>F2</bdi>. Se o Branco capturar em <bdi>E2</bdi>, as quatro brancas só têm <bdi>F2</bdi>, e o Preto recaptura.",
+      "de": "Wirf auf <bdi>F2</bdi> ein. Schlägt Weiß auf <bdi>E2</bdi>, haben die vier weißen Steine nur noch <bdi>F2</bdi>, und Schwarz schlägt zurück.",
+      "hi": "<bdi>F2</bdi> पर पत्थर डालें। सफ़ेद <bdi>E2</bdi> पर पकड़े, तब भी चारों सफ़ेद पत्थरों की एक ही स्वतंत्रता <bdi>F2</bdi> बचती है, इसलिए काला <bdi>F2</bdi> पर वापस पकड़ता है।",
+      "ar": "ارمِ عند <bdi>F2</bdi>. إن أسر الأبيض عند <bdi>E2</bdi>، فلا يبقى للأحجار البيضاء الأربعة إلا حرية واحدة هي <bdi>F2</bdi>، فيسترجعها الأسود.",
+      "ru": "Бросьте на <bdi>F2</bdi>. Если белые берут на <bdi>E2</bdi>, у четырёх белых камней остаётся только <bdi>F2</bdi>, и чёрные берут обратно.",
+      "zh-TW": "在 <bdi>F2</bdi> 撲入。白即使在 <bdi>E2</bdi> 提子，白四子也只剩 <bdi>F2</bdi> 一口氣，黑在 <bdi>F2</bdi> 提回。",
+      "id": "Lempar di <bdi>F2</bdi>. Jika Putih menangkap di <bdi>E2</bdi>, empat batu putih hanya punya <bdi>F2</bdi>, jadi Hitam merebut kembali di <bdi>F2</bdi>.",
+      "tr": "<bdi>F2</bdi> noktasına at. Beyaz <bdi>E2</bdi> noktasında alsa bile dört beyaz taşın tek özgürlüğü <bdi>F2</bdi> kalır; Siyah geri alır."
      },
      "ng": {
-      "ja": "<bdi>F1</bdi>からアタリすると、白は<bdi>E1</bdi>とつないで左の白石と連絡します。",
-      "en": "Atari at <bdi>F1</bdi> lets White connect at <bdi>E1</bdi> to the stones on the left.",
-      "zh": "在<bdi>F1</bdi>打吃，白会在<bdi>E1</bdi>连上左边的棋子。",
-      "ko": "<bdi>F1</bdi>으로 단수치면 백이 <bdi>E1</bdi>로 왼쪽 돌과 이어집니다.",
-      "es": "El atari en <bdi>F1</bdi> deja que Blanco conecte en <bdi>E1</bdi> con las piedras de la izquierda.",
-      "fr": "L’atari en <bdi>F1</bdi> laisse Blanc se connecter en <bdi>E1</bdi> aux pierres de gauche.",
-      "pt": "O atari em <bdi>F1</bdi> deixa o Branco conectar em <bdi>E1</bdi> às pedras da esquerda.",
-      "de": "Atari auf <bdi>F1</bdi> lässt Weiß auf <bdi>E1</bdi> mit den Steinen links verbinden.",
-      "hi": "<bdi>F1</bdi> पर अटारी देने से सफ़ेद <bdi>E1</bdi> पर बाईं ओर के पत्थरों से जुड़ जाता है।",
-      "ar": "الأتاري عند <bdi>F1</bdi> يسمح للأبيض بالوصل عند <bdi>E1</bdi> بالأحجار على اليسار.",
-      "ru": "Атари на <bdi>F1</bdi> позволяет белым соединиться на <bdi>E1</bdi> с камнями слева.",
-      "zh-TW": "在 <bdi>F1</bdi> 叫吃，白會在 <bdi>E1</bdi> 和左邊的棋子連上。",
-      "id": "Atari di <bdi>F1</bdi> membiarkan Putih menyambung di <bdi>E1</bdi> ke batu di kiri.",
-      "tr": "<bdi>F1</bdi>'de atari Beyaz'ın <bdi>E1</bdi>'de soldaki taşlara bağlanmasına izin verir."
+      "ja": "<bdi>E2</bdi>からのアタリでは、白に<bdi>F2</bdi>とつながれ、<bdi>G2</bdi>の白石と連絡されます。",
+      "en": "Atari at <bdi>E2</bdi> lets White connect at <bdi>F2</bdi> to the stones at <bdi>G2</bdi>.",
+      "zh": "在<bdi>E2</bdi>打吃，白会在<bdi>F2</bdi>粘上，和<bdi>G2</bdi>的白子连上。",
+      "ko": "<bdi>E2</bdi>에 단수치면 백이 <bdi>F2</bdi>에 이어 <bdi>G2</bdi>의 백돌과 연결됩니다.",
+      "es": "El atari en <bdi>E2</bdi> deja que Blanco conecte en <bdi>F2</bdi> con las piedras de <bdi>G2</bdi>.",
+      "fr": "L’atari en <bdi>E2</bdi> laisse Blanc se connecter en <bdi>F2</bdi> aux pierres de <bdi>G2</bdi>.",
+      "pt": "O atari em <bdi>E2</bdi> deixa o Branco conectar em <bdi>F2</bdi> às pedras de <bdi>G2</bdi>.",
+      "de": "Atari auf <bdi>E2</bdi> lässt Weiß auf <bdi>F2</bdi> anschließen und sich mit <bdi>G2</bdi> verbinden.",
+      "hi": "<bdi>E2</bdi> पर अटारी देने से सफ़ेद <bdi>F2</bdi> पर जोड़कर <bdi>G2</bdi> से जुड़ जाता है।",
+      "ar": "الأتاري عند <bdi>E2</bdi> يسمح للأبيض بالوصل عند <bdi>F2</bdi> والاتصال بـ<bdi>G2</bdi>.",
+      "ru": "Атари на <bdi>E2</bdi> позволяет белым соединиться на <bdi>F2</bdi> с камнями на <bdi>G2</bdi>.",
+      "zh-TW": "在 <bdi>E2</bdi> 叫吃，白會在 <bdi>F2</bdi> 粘上，和 <bdi>G2</bdi> 的白子連上。",
+      "id": "Atari di <bdi>E2</bdi> membiarkan Putih menyambung di <bdi>F2</bdi> ke batu di <bdi>G2</bdi>.",
+      "tr": "<bdi>E2</bdi> noktasında atari, Beyaz'ın <bdi>F2</bdi> noktasında bağlanıp <bdi>G2</bdi> ile birleşmesine izin verir."
+     }
+    },
+    {
+     "s": {
+      "n": 9,
+      "stones": "..................wwww.....bbbw.......ww.....bww......bb........b................",
+      "turn": 2
+     },
+     "view": [
+      0,
+      1,
+      6,
+      8
+     ],
+     "ok": [
+      "A5"
+     ],
+     "line": [
+      "A5",
+      "B5",
+      "A5"
+     ],
+     "why": {
+      "ja": "<bdi>A5</bdi>に放り込むと、黒は<bdi>B5</bdi>で取りますが、黒4子のダメは<bdi>A5</bdi>だけ。打ち返して4子を取れます。",
+      "en": "Throw in at <bdi>A5</bdi>. If Black captures at <bdi>B5</bdi>, the four black stones have only <bdi>A5</bdi> left, and White takes them back.",
+      "zh": "在<bdi>A5</bdi>扑入。黑即使在<bdi>B5</bdi>提子，黑四子也只剩<bdi>A5</bdi>一口气，白在<bdi>A5</bdi>反提。",
+      "ko": "<bdi>A5</bdi>에 먹여치기. 흑이 <bdi>B5</bdi>에서 따내도 흑 네 점은 수가 <bdi>A5</bdi> 하나뿐이라 백이 <bdi>A5</bdi>에 다시 두어 되따냅니다.",
+      "es": "Sacrifica en <bdi>A5</bdi>. Si Negro captura en <bdi>B5</bdi>, las cuatro negras solo tienen <bdi>A5</bdi>, así que Blanco las recaptura.",
+      "fr": "Sacrifiez en <bdi>A5</bdi>. Si Noir capture en <bdi>B5</bdi>, les quatre pierres noires n’ont plus que <bdi>A5</bdi>, et Blanc les reprend.",
+      "pt": "Sacrifique em <bdi>A5</bdi>. Se o Preto capturar em <bdi>B5</bdi>, as quatro pretas só têm <bdi>A5</bdi>, e o Branco recaptura.",
+      "de": "Wirf auf <bdi>A5</bdi> ein. Schlägt Schwarz auf <bdi>B5</bdi>, haben die vier schwarzen Steine nur noch <bdi>A5</bdi>, und Weiß schlägt zurück.",
+      "hi": "<bdi>A5</bdi> पर पत्थर डालें। काला <bdi>B5</bdi> पर पकड़े, तब भी चारों काला पत्थरों की एक ही स्वतंत्रता <bdi>A5</bdi> बचती है, इसलिए सफ़ेद <bdi>A5</bdi> पर वापस पकड़ता है।",
+      "ar": "ارمِ عند <bdi>A5</bdi>. إن أسر الأسود عند <bdi>B5</bdi>، فلا يبقى للأحجار السوداء الأربعة إلا حرية واحدة هي <bdi>A5</bdi>، فيسترجعها الأبيض.",
+      "ru": "Бросьте на <bdi>A5</bdi>. Если чёрные берут на <bdi>B5</bdi>, у четырёх чёрных камней остаётся только <bdi>A5</bdi>, и белые берут обратно.",
+      "zh-TW": "在 <bdi>A5</bdi> 撲入。黑即使在 <bdi>B5</bdi> 提子，黑四子也只剩 <bdi>A5</bdi> 一口氣，白在 <bdi>A5</bdi> 提回。",
+      "id": "Lempar di <bdi>A5</bdi>. Jika Hitam menangkap di <bdi>B5</bdi>, empat batu hitam hanya punya <bdi>A5</bdi>, jadi Putih merebut kembali di <bdi>A5</bdi>.",
+      "tr": "<bdi>A5</bdi> noktasına at. Siyah <bdi>B5</bdi> noktasında alsa bile dört siyah taşın tek özgürlüğü <bdi>A5</bdi> kalır; Beyaz geri alır."
+     },
+     "ng": {
+      "ja": "<bdi>B5</bdi>でアタリにしても、黒は<bdi>A5</bdi>につないで<bdi>A4</bdi>の黒石とつながります。",
+      "en": "Atari at <bdi>B5</bdi> lets Black connect at <bdi>A5</bdi> to the stones at <bdi>A4</bdi>.",
+      "zh": "在<bdi>B5</bdi>打吃，黑会在<bdi>A5</bdi>粘上，和<bdi>A4</bdi>的黑子连上。",
+      "ko": "<bdi>B5</bdi>에 단수치면 흑이 <bdi>A5</bdi>에 이어 <bdi>A4</bdi>의 흑돌과 연결됩니다.",
+      "es": "El atari en <bdi>B5</bdi> deja que Negro conecte en <bdi>A5</bdi> con las piedras de <bdi>A4</bdi>.",
+      "fr": "L’atari en <bdi>B5</bdi> laisse Noir se connecter en <bdi>A5</bdi> aux pierres de <bdi>A4</bdi>.",
+      "pt": "O atari em <bdi>B5</bdi> deixa o Preto conectar em <bdi>A5</bdi> às pedras de <bdi>A4</bdi>.",
+      "de": "Atari auf <bdi>B5</bdi> lässt Schwarz auf <bdi>A5</bdi> anschließen und sich mit <bdi>A4</bdi> verbinden.",
+      "hi": "<bdi>B5</bdi> पर अटारी देने से काला <bdi>A5</bdi> पर जोड़कर <bdi>A4</bdi> से जुड़ जाता है।",
+      "ar": "الأتاري عند <bdi>B5</bdi> يسمح للأسود بالوصل عند <bdi>A5</bdi> والاتصال بـ<bdi>A4</bdi>.",
+      "ru": "Атари на <bdi>B5</bdi> позволяет чёрным соединиться на <bdi>A5</bdi> с камнями на <bdi>A4</bdi>.",
+      "zh-TW": "在 <bdi>B5</bdi> 叫吃，黑會在 <bdi>A5</bdi> 粘上，和 <bdi>A4</bdi> 的黑子連上。",
+      "id": "Atari di <bdi>B5</bdi> membiarkan Hitam menyambung di <bdi>A5</bdi> ke batu di <bdi>A4</bdi>.",
+      "tr": "<bdi>B5</bdi> noktasında atari, Siyah'ın <bdi>A5</bdi> noktasında bağlanıp <bdi>A4</bdi> ile birleşmesine izin verir."
+     }
+    },
+    {
+     "s": {
+      "n": 9,
+      "stones": "..ww..wb..wwbwwwb....bbbwb......bbb..............................................",
+      "turn": 1
+     },
+     "view": [
+      0,
+      0,
+      8,
+      5
+     ],
+     "ok": [
+      "E9"
+     ],
+     "line": [
+      "E9",
+      "F9",
+      "E9"
+     ],
+     "why": {
+      "ja": "<bdi>E9</bdi>に放り込むと、白は<bdi>F9</bdi>で取りますが、白6子のダメは<bdi>E9</bdi>だけ。打ち返して6子を取れます。",
+      "en": "Throw in at <bdi>E9</bdi>. If White captures at <bdi>F9</bdi>, the six white stones have only <bdi>E9</bdi> left, and Black takes them back.",
+      "zh": "在<bdi>E9</bdi>扑入。白即使在<bdi>F9</bdi>提子，白六子也只剩<bdi>E9</bdi>一口气，黑在<bdi>E9</bdi>反提。",
+      "ko": "<bdi>E9</bdi>에 먹여치기. 백이 <bdi>F9</bdi>에서 따내도 백 여섯 점은 수가 <bdi>E9</bdi> 하나뿐이라 흑이 <bdi>E9</bdi>에 다시 두어 되따냅니다.",
+      "es": "Sacrifica en <bdi>E9</bdi>. Si Blanco captura en <bdi>F9</bdi>, las seis blancas solo tienen <bdi>E9</bdi>, así que Negro las recaptura.",
+      "fr": "Sacrifiez en <bdi>E9</bdi>. Si Blanc capture en <bdi>F9</bdi>, les six pierres blanches n’ont plus que <bdi>E9</bdi>, et Noir les reprend.",
+      "pt": "Sacrifique em <bdi>E9</bdi>. Se o Branco capturar em <bdi>F9</bdi>, as seis brancas só têm <bdi>E9</bdi>, e o Preto recaptura.",
+      "de": "Wirf auf <bdi>E9</bdi> ein. Schlägt Weiß auf <bdi>F9</bdi>, haben die sechs weißen Steine nur noch <bdi>E9</bdi>, und Schwarz schlägt zurück.",
+      "hi": "<bdi>E9</bdi> पर पत्थर डालें। सफ़ेद <bdi>F9</bdi> पर पकड़े, तब भी छहों सफ़ेद पत्थरों की एक ही स्वतंत्रता <bdi>E9</bdi> बचती है, इसलिए काला <bdi>E9</bdi> पर वापस पकड़ता है।",
+      "ar": "ارمِ عند <bdi>E9</bdi>. إن أسر الأبيض عند <bdi>F9</bdi>، فلا يبقى للأحجار البيضاء الستة إلا حرية واحدة هي <bdi>E9</bdi>، فيسترجعها الأسود.",
+      "ru": "Бросьте на <bdi>E9</bdi>. Если белые берут на <bdi>F9</bdi>, у шести белых камней остаётся только <bdi>E9</bdi>, и чёрные берут обратно.",
+      "zh-TW": "在 <bdi>E9</bdi> 撲入。白即使在 <bdi>F9</bdi> 提子，白六子也只剩 <bdi>E9</bdi> 一口氣，黑在 <bdi>E9</bdi> 提回。",
+      "id": "Lempar di <bdi>E9</bdi>. Jika Putih menangkap di <bdi>F9</bdi>, enam batu putih hanya punya <bdi>E9</bdi>, jadi Hitam merebut kembali di <bdi>E9</bdi>.",
+      "tr": "<bdi>E9</bdi> noktasına at. Beyaz <bdi>F9</bdi> noktasında alsa bile altı beyaz taşın tek özgürlüğü <bdi>E9</bdi> kalır; Siyah geri alır."
+     },
+     "ng": {
+      "ja": "<bdi>F9</bdi>からアタリをかけると、白は<bdi>E9</bdi>につないで<bdi>D9</bdi>の白石と連絡し、取れません。",
+      "en": "Atari at <bdi>F9</bdi> lets White connect at <bdi>E9</bdi> to the stones at <bdi>D9</bdi>.",
+      "zh": "在<bdi>F9</bdi>打吃，白会在<bdi>E9</bdi>粘上，和<bdi>D9</bdi>的白子连上。",
+      "ko": "<bdi>F9</bdi>에 단수치면 백이 <bdi>E9</bdi>에 이어 <bdi>D9</bdi>의 백돌과 연결됩니다.",
+      "es": "El atari en <bdi>F9</bdi> deja que Blanco conecte en <bdi>E9</bdi> con las piedras de <bdi>D9</bdi>.",
+      "fr": "L’atari en <bdi>F9</bdi> laisse Blanc se connecter en <bdi>E9</bdi> aux pierres de <bdi>D9</bdi>.",
+      "pt": "O atari em <bdi>F9</bdi> deixa o Branco conectar em <bdi>E9</bdi> às pedras de <bdi>D9</bdi>.",
+      "de": "Atari auf <bdi>F9</bdi> lässt Weiß auf <bdi>E9</bdi> anschließen und sich mit <bdi>D9</bdi> verbinden.",
+      "hi": "<bdi>F9</bdi> पर अटारी देने से सफ़ेद <bdi>E9</bdi> पर जोड़कर <bdi>D9</bdi> से जुड़ जाता है।",
+      "ar": "الأتاري عند <bdi>F9</bdi> يسمح للأبيض بالوصل عند <bdi>E9</bdi> والاتصال بـ<bdi>D9</bdi>.",
+      "ru": "Атари на <bdi>F9</bdi> позволяет белым соединиться на <bdi>E9</bdi> с камнями на <bdi>D9</bdi>.",
+      "zh-TW": "在 <bdi>F9</bdi> 叫吃，白會在 <bdi>E9</bdi> 粘上，和 <bdi>D9</bdi> 的白子連上。",
+      "id": "Atari di <bdi>F9</bdi> membiarkan Putih menyambung di <bdi>E9</bdi> ke batu di <bdi>D9</bdi>.",
+      "tr": "<bdi>F9</bdi> noktasında atari, Beyaz'ın <bdi>E9</bdi> noktasında bağlanıp <bdi>D9</bdi> ile birleşmesine izin verir."
      }
     }
    ],
@@ -7810,29 +7764,32 @@
      },
      "ok": [
       "E4",
+      "E3",
       "L3",
       "L11",
-      "F3"
+      "F3",
+      "F4"
      ],
      "half": [
       "D8",
-      "G10"
+      "G10",
+      "D3"
      ],
      "why": {
-      "ja": "白の小目<bdi>C4</bdi>をシマる（<bdi>E4</bdi>・<bdi>F3</bdi>）か、黒の星の三々（<bdi>L3</bdi>・<bdi>L11</bdi>）に入るのが大きな手です。",
-      "en": "Enclosing White’s 3-4 stone <bdi>C4</bdi> (<bdi>E4</bdi>, <bdi>F3</bdi>) or invading at the 3-3 point under a black hoshi (<bdi>L3</bdi>, <bdi>L11</bdi>) is the big move.",
-      "zh": "给白的小目<bdi>C4</bdi>守角（<bdi>E4</bdi>、<bdi>F3</bdi>），或点黑星位下的三三（<bdi>L3</bdi>、<bdi>L11</bdi>），是大棋。",
-      "ko": "백 소목 <bdi>C4</bdi>의 굳힘(<bdi>E4</bdi>, <bdi>F3</bdi>)이나 흑 화점 밑 삼삼 침입(<bdi>L3</bdi>, <bdi>L11</bdi>)이 큰 수입니다.",
-      "es": "Cerrar la piedra 3-4 de Blanco, <bdi>C4</bdi> (<bdi>E4</bdi>, <bdi>F3</bdi>), o invadir en el 3-3 bajo un hoshi negro (<bdi>L3</bdi>, <bdi>L11</bdi>), es la jugada grande.",
-      "fr": "Fermer le coin de la pierre 3-4 blanche <bdi>C4</bdi> (<bdi>E4</bdi>, <bdi>F3</bdi>) ou envahir au 3-3 sous un hoshi noir (<bdi>L3</bdi>, <bdi>L11</bdi>) est le grand coup.",
-      "pt": "Fechar o canto da pedra 3-4 do Branco, <bdi>C4</bdi> (<bdi>E4</bdi>, <bdi>F3</bdi>), ou invadir no 3-3 sob um hoshi preto (<bdi>L3</bdi>, <bdi>L11</bdi>), é a grande jogada.",
-      "de": "Den weißen 3-4-Stein <bdi>C4</bdi> mit einem Eckzug zu sichern (<bdi>E4</bdi>, <bdi>F3</bdi>) oder unter einem schwarzen Hoshi auf 3-3 einzudringen (<bdi>L3</bdi>, <bdi>L11</bdi>), ist der große Zug.",
-      "hi": "सफ़ेद के 3-4 पत्थर <bdi>C4</bdi> का कोना-घेराव (<bdi>E4</bdi>, <bdi>F3</bdi>), या काले होशी के नीचे 3-3 पर घुसना (<bdi>L3</bdi>, <bdi>L11</bdi>), बड़ी चाल है।",
-      "ar": "إغلاق زاوية حجر الأبيض 3-4 <bdi>C4</bdi> (<bdi>E4</bdi>، <bdi>F3</bdi>) أو الغزو عند 3-3 تحت هوشي أسود (<bdi>L3</bdi>، <bdi>L11</bdi>) هو النقلة الكبيرة.",
-      "ru": "Крупный ход — симари вокруг белого камня 3-4 <bdi>C4</bdi> (<bdi>E4</bdi>, <bdi>F3</bdi>) или вторжение в 3-3 под хоси чёрных (<bdi>L3</bdi>, <bdi>L11</bdi>).",
-      "zh-TW": "在白小目 <bdi>C4</bdi> 守角（<bdi>E4</bdi>、<bdi>F3</bdi>），或點黑星位下的三三（<bdi>L3</bdi>、<bdi>L11</bdi>）才是大棋。",
-      "id": "Menutup batu 3-4 Putih <bdi>C4</bdi> (<bdi>E4</bdi>, <bdi>F3</bdi>) atau menginvasi titik 3-3 di bawah hoshi hitam (<bdi>L3</bdi>, <bdi>L11</bdi>) adalah langkah besarnya.",
-      "tr": "Beyaz'ın 3-4 taşı <bdi>C4</bdi>'ü kapatmak (<bdi>E4</bdi>, <bdi>F3</bdi>) ya da siyah hoshinin altındaki 3-3 noktasına girmek (<bdi>L3</bdi>, <bdi>L11</bdi>) büyük hamledir."
+      "ja": "白の小目<bdi>C4</bdi>をシマる（<bdi>E4</bdi>・<bdi>E3</bdi>・<bdi>F3</bdi>・<bdi>F4</bdi>）か、黒の星の三々（<bdi>L3</bdi>・<bdi>L11</bdi>）に入るのが大きな手です。",
+      "en": "Enclosing White’s 3-4 stone <bdi>C4</bdi> (<bdi>E4</bdi>, <bdi>E3</bdi>, <bdi>F3</bdi>, <bdi>F4</bdi>) or invading at the 3-3 point under a black hoshi (<bdi>L3</bdi>, <bdi>L11</bdi>) is the big move.",
+      "zh": "给白的小目<bdi>C4</bdi>守角（<bdi>E4</bdi>、<bdi>E3</bdi>、<bdi>F3</bdi>、<bdi>F4</bdi>），或点黑星位下的三三（<bdi>L3</bdi>、<bdi>L11</bdi>），是大棋。",
+      "ko": "백 소목 <bdi>C4</bdi>의 굳힘(<bdi>E4</bdi>, <bdi>E3</bdi>, <bdi>F3</bdi>, <bdi>F4</bdi>)이나 흑 화점 밑 삼삼 침입(<bdi>L3</bdi>, <bdi>L11</bdi>)이 큰 수입니다.",
+      "es": "Cerrar la piedra 3-4 de Blanco, <bdi>C4</bdi> (<bdi>E4</bdi>, <bdi>E3</bdi>, <bdi>F3</bdi>, <bdi>F4</bdi>), o invadir en el 3-3 bajo un hoshi negro (<bdi>L3</bdi>, <bdi>L11</bdi>), es la jugada grande.",
+      "fr": "Fermer le coin de la pierre 3-4 blanche <bdi>C4</bdi> (<bdi>E4</bdi>, <bdi>E3</bdi>, <bdi>F3</bdi>, <bdi>F4</bdi>) ou envahir au 3-3 sous un hoshi noir (<bdi>L3</bdi>, <bdi>L11</bdi>) est le grand coup.",
+      "pt": "Fechar o canto da pedra 3-4 do Branco, <bdi>C4</bdi> (<bdi>E4</bdi>, <bdi>E3</bdi>, <bdi>F3</bdi>, <bdi>F4</bdi>), ou invadir no 3-3 sob um hoshi preto (<bdi>L3</bdi>, <bdi>L11</bdi>), é a grande jogada.",
+      "de": "Den weißen 3-4-Stein <bdi>C4</bdi> mit einem Eckzug zu sichern (<bdi>E4</bdi>, <bdi>E3</bdi>, <bdi>F3</bdi>, <bdi>F4</bdi>) oder unter einem schwarzen Hoshi auf 3-3 einzudringen (<bdi>L3</bdi>, <bdi>L11</bdi>), ist der große Zug.",
+      "hi": "सफ़ेद के 3-4 पत्थर <bdi>C4</bdi> का कोना-घेराव (<bdi>E4</bdi>, <bdi>E3</bdi>, <bdi>F3</bdi>, <bdi>F4</bdi>), या काले होशी के नीचे 3-3 पर घुसना (<bdi>L3</bdi>, <bdi>L11</bdi>), बड़ी चाल है।",
+      "ar": "إغلاق زاوية حجر الأبيض 3-4 <bdi>C4</bdi> (<bdi>E4</bdi>، <bdi>E3</bdi>، <bdi>F3</bdi>، <bdi>F4</bdi>) أو الغزو عند 3-3 تحت هوشي أسود (<bdi>L3</bdi>، <bdi>L11</bdi>) هو النقلة الكبيرة.",
+      "ru": "Крупный ход — симари вокруг белого камня 3-4 <bdi>C4</bdi> (<bdi>E4</bdi>, <bdi>E3</bdi>, <bdi>F3</bdi>, <bdi>F4</bdi>) или вторжение в 3-3 под хоси чёрных (<bdi>L3</bdi>, <bdi>L11</bdi>).",
+      "zh-TW": "在白小目 <bdi>C4</bdi> 守角（<bdi>E4</bdi>、<bdi>E3</bdi>、<bdi>F3</bdi>、<bdi>F4</bdi>），或點黑星位下的三三（<bdi>L3</bdi>、<bdi>L11</bdi>）才是大棋。",
+      "id": "Menutup batu 3-4 Putih <bdi>C4</bdi> (<bdi>E4</bdi>, <bdi>E3</bdi>, <bdi>F3</bdi>, <bdi>F4</bdi>) atau menginvasi titik 3-3 di bawah hoshi hitam (<bdi>L3</bdi>, <bdi>L11</bdi>) adalah langkah besarnya.",
+      "tr": "Beyaz'ın 3-4 taşı <bdi>C4</bdi>'ü kapatmak (<bdi>E4</bdi>, <bdi>E3</bdi>, <bdi>F3</bdi>, <bdi>F4</bdi>) ya da siyah hoshinin altındaki 3-3 noktasına girmek (<bdi>L3</bdi>, <bdi>L11</bdi>) büyük hamledir."
      },
      "ng": {
       "ja": "天元<bdi>G7</bdi>や辺の<bdi>D7</bdi>・<bdi>C10</bdi>は、隅の手より1目以上小さい手です。",
@@ -7854,144 +7811,93 @@
     {
      "s": {
       "n": 13,
-      "stones": ".......................w...........bw.....w..b..b................................w.....b................................w.....b..........................................",
-      "turn": 1
+      "stones": ".......................w...........bw.....w..b..b...................................b...................................w.....b..........................................",
+      "turn": 2
      },
      "ok": [
       "M9"
      ],
      "good": [
       "L10",
-      "C3"
-     ],
-     "why": {
-      "ja": "三々に入った白2子はまだ眼がありません。<bdi>M9</bdi>で右辺へのヒラキを止めるのが急場。攻めながら右辺の黒地も守れます。",
-      "en": "The two white stones that invaded at 3-3 have no eyes yet. <bdi>M9</bdi>, stopping their extension down the right side, is the urgent point — it attacks while protecting Black’s right side.",
-      "zh": "点三三的两颗白子还没有眼。阻止它们沿右边展开的<bdi>M9</bdi>是急所——既攻击，又守住黑的右边。",
-      "ko": "삼삼에 침입한 백 두 점은 아직 집이 없습니다. 오른쪽 변으로 벌리는 것을 막는 <bdi>M9</bdi>가 급한 곳 — 공격하면서 흑의 오른쪽 변도 지킵니다.",
-      "es": "Las dos piedras blancas que invadieron el 3-3 aún no tienen ojos. <bdi>M9</bdi>, que impide su extensión por el lado derecho, es el punto urgente: ataca y a la vez protege el lado derecho de Negro.",
-      "fr": "Les deux pierres blanches qui ont envahi au 3-3 n’ont pas encore d’yeux. <bdi>M9</bdi>, qui bloque leur extension le long du bord droit, est le point urgent : il attaque tout en protégeant le bord droit de Noir.",
-      "pt": "As duas pedras brancas que invadiram o 3-3 ainda não têm olhos. <bdi>M9</bdi>, que impede a extensão delas pelo lado direito, é o ponto urgente: ataca e ao mesmo tempo protege o lado direito do Preto.",
-      "de": "Die beiden weißen Steine, die auf 3-3 eingedrungen sind, haben noch keine Augen. <bdi>M9</bdi>, das ihre Erweiterung die rechte Seite hinunter stoppt, ist der dringende Punkt – es greift an und schützt zugleich die rechte Seite von Schwarz.",
-      "hi": "3-3 पर घुसे दोनों सफ़ेद पत्थरों की अभी आँखें नहीं हैं। <bdi>M9</bdi>, जो दाएँ किनारे पर उनका फैलाव रोकता है, ज़रूरी बिंदु है — यह हमला भी करता है और काले के दाएँ किनारे की रक्षा भी।",
-      "ar": "الحجران الأبيضان اللذان غزوا عند 3-3 ليست لهما عيون بعد. <bdi>M9</bdi>، التي توقف امتدادهما على الضلع الأيمن، هي النقطة العاجلة: تهاجم وتحمي الضلع الأيمن للأسود في آن.",
-      "ru": "У двух белых камней, вторгшихся в 3-3, ещё нет глаз. <bdi>M9</bdi>, не дающий им продлиться вниз по правой стороне, — срочная точка: атакует и одновременно защищает правую сторону чёрных.",
-      "zh-TW": "點三三的兩顆白子還沒有眼。阻止它們沿右邊往下拆的 <bdi>M9</bdi> 是急所——攻擊的同時也守住黑的右邊。",
-      "id": "Dua batu putih yang menginvasi 3-3 belum punya mata. <bdi>M9</bdi>, yang menghentikan perpanjangannya di sisi kanan, adalah titik mendesak — menyerang sambil melindungi sisi kanan Hitam.",
-      "tr": "3-3'e giren iki beyaz taşın henüz gözü yok. Sağ kenardan aşağı uzanmalarını durduran <bdi>M9</bdi> acil noktadır — Siyah'ın sağ kenarını korurken saldırır."
-     },
-     "ng": {
-      "ja": "下辺の大場<bdi>G4</bdi>などに回ると、白に<bdi>M9</bdi>方面へヒラかれて安定されます（2目以上の差）。",
-      "en": "Going to a big point like <bdi>G4</bdi> lets White extend toward <bdi>M9</bdi> and settle (two points or more).",
-      "zh": "去下<bdi>G4</bdi>之类的大场，白会往<bdi>M9</bdi>展开而安定（两目以上）。",
-      "ko": "<bdi>G4</bdi> 같은 큰 곳으로 가면 백이 <bdi>M9</bdi> 쪽으로 벌려 안정합니다 (두 집 이상).",
-      "es": "Ir a un punto grande como <bdi>G4</bdi> deja que Blanco se extienda hacia <bdi>M9</bdi> y se asiente (dos puntos o más).",
-      "fr": "Aller vers un grand point comme <bdi>G4</bdi> laisse Blanc s’étendre vers <bdi>M9</bdi> et s’installer (deux points ou plus).",
-      "pt": "Ir para um grande ponto como <bdi>G4</bdi> deixa o Branco estender rumo a <bdi>M9</bdi> e se assentar (dois pontos ou mais).",
-      "de": "Zu einem großen Punkt wie <bdi>G4</bdi> zu gehen, lässt Weiß Richtung <bdi>M9</bdi> erweitern und sich festsetzen (zwei Punkte oder mehr).",
-      "hi": "<bdi>G4</bdi> जैसे बड़े बिंदु पर जाने से सफ़ेद <bdi>M9</bdi> की ओर फैलकर जम जाता है (दो अंक या ज़्यादा)।",
-      "ar": "الذهاب إلى نقطة كبيرة مثل <bdi>G4</bdi> يسمح للأبيض بالامتداد نحو <bdi>M9</bdi> والاستقرار (نقطتان أو أكثر).",
-      "ru": "Уход на большой пункт вроде <bdi>G4</bdi> позволит белым продлиться к <bdi>M9</bdi> и устроиться (два очка или больше).",
-      "zh-TW": "去下 <bdi>G4</bdi> 這類大場，白就會往 <bdi>M9</bdi> 拆而安定（兩目以上）。",
-      "id": "Pergi ke titik besar seperti <bdi>G4</bdi> membiarkan Putih memperpanjang ke <bdi>M9</bdi> dan mapan (dua poin atau lebih).",
-      "tr": "<bdi>G4</bdi> gibi büyük bir noktaya gitmek Beyaz'ın <bdi>M9</bdi>'a uzanıp yerleşmesine izin verir (iki puan ya da daha fazla)."
-     }
-    },
-    {
-     "s": {
-      "n": 13,
-      "stones": ".......................w...........bw.....w..b..b................................w.....b................................w..b..b..........................................",
-      "turn": 2
-     },
-     "ok": [
-      "M9"
-     ],
-     "good": [
       "M8"
      ],
-     "half": [
-      "L3"
-     ],
      "why": {
-      "ja": "前の問題で黒が大場の<bdi>G4</bdi>に回った場面。白は自分から<bdi>M9</bdi>とヒラいて、三々の石を安定させるのが急場です。",
-      "en": "Black took the big point <bdi>G4</bdi> instead. Now White extends to <bdi>M9</bdi> to stabilise the 3-3 stones — the urgent point.",
-      "zh": "黑去占了大场<bdi>G4</bdi>。现在白展开到<bdi>M9</bdi>安定三三的棋子——这是急所。",
-      "ko": "흑이 큰 곳 <bdi>G4</bdi>를 두었습니다. 이제 백이 <bdi>M9</bdi>로 벌려 삼삼의 돌을 안정시킵니다 — 급한 곳입니다.",
-      "es": "Negro tomó el punto grande <bdi>G4</bdi>. Ahora Blanco se extiende a <bdi>M9</bdi> para estabilizar las piedras del 3-3: el punto urgente.",
-      "fr": "Noir a pris le grand point <bdi>G4</bdi>. Blanc s’étend maintenant en <bdi>M9</bdi> pour stabiliser les pierres du 3-3 : le point urgent.",
-      "pt": "O Preto pegou o grande ponto <bdi>G4</bdi>. Agora o Branco estende para <bdi>M9</bdi> para estabilizar as pedras do 3-3: o ponto urgente.",
-      "de": "Schwarz hat stattdessen den großen Punkt <bdi>G4</bdi> genommen. Jetzt erweitert Weiß nach <bdi>M9</bdi>, um die 3-3-Steine zu stabilisieren – der dringende Punkt.",
-      "hi": "काले ने इसके बजाय बड़ा बिंदु <bdi>G4</bdi> लिया। अब सफ़ेद 3-3 वाले पत्थरों को स्थिर करने के लिए <bdi>M9</bdi> तक फैलता है — यही ज़रूरी बिंदु है।",
-      "ar": "أخذ الأسود النقطة الكبيرة <bdi>G4</bdi> بدلًا من ذلك. الآن يمتد الأبيض إلى <bdi>M9</bdi> ليثبّت حجري 3-3: النقطة العاجلة.",
-      "ru": "Чёрные вместо этого заняли большой пункт <bdi>G4</bdi>. Теперь белые продлеваются на <bdi>M9</bdi>, укрепляя камни в 3-3, — это срочная точка.",
-      "zh-TW": "黑改下了大場 <bdi>G4</bdi>。現在白拆到 <bdi>M9</bdi>，安定三三的棋子——這是急所。",
-      "id": "Hitam malah mengambil titik besar <bdi>G4</bdi>. Sekarang Putih memperpanjang ke <bdi>M9</bdi> untuk menstabilkan batu 3-3 — titik mendesak.",
-      "tr": "Siyah bunun yerine büyük nokta <bdi>G4</bdi>'ü aldı. Şimdi Beyaz 3-3 taşlarını sağlamlaştırmak için <bdi>M9</bdi>'a uzanır — acil nokta."
+      "ja": "右上の三々に入った白2子（<bdi>L11</bdi>・<bdi>L12</bdi>）はまだ眼がありません。黒が中央の<bdi>G7</bdi>に回ったすきに、<bdi>M9</bdi>とヒラいて根拠を作るのが急場です。",
+      "en": "The two white stones that invaded the upper-right 3-3 (<bdi>L11</bdi>, <bdi>L12</bdi>) have no eyes yet. Black has turned to <bdi>G7</bdi> in the centre, so extending to <bdi>M9</bdi> to make a base is the urgent point.",
+      "zh": "点入右上三三的两颗白子（<bdi>L11</bdi>、<bdi>L12</bdi>）还没有眼。趁黑走了中央的<bdi>G7</bdi>，白在<bdi>M9</bdi>拆边建立根据地，这是急所。",
+      "ko": "오른쪽 위 삼삼에 들어간 백 두 점(<bdi>L11</bdi>, <bdi>L12</bdi>)은 아직 집이 없습니다. 흑이 중앙 <bdi>G7</bdi>로 간 틈에 <bdi>M9</bdi>로 벌려 근거를 만드는 것이 급한 곳입니다.",
+      "es": "Las dos piedras blancas que invadieron el 3-3 superior derecho (<bdi>L11</bdi>, <bdi>L12</bdi>) aún no tienen ojos. Negro se ha ido a <bdi>G7</bdi> en el centro, así que extenderse a <bdi>M9</bdi> para hacer una base es el punto urgente.",
+      "fr": "Les deux pierres blanches qui ont envahi le 3-3 en haut à droite (<bdi>L11</bdi>, <bdi>L12</bdi>) n’ont pas encore d’yeux. Noir est parti en <bdi>G7</bdi> au centre : s’étendre en <bdi>M9</bdi> pour se faire une base est le point urgent.",
+      "pt": "As duas pedras brancas que invadiram o 3-3 superior direito (<bdi>L11</bdi>, <bdi>L12</bdi>) ainda não têm olhos. O Preto foi para <bdi>G7</bdi> no centro, então estender para <bdi>M9</bdi> e fazer uma base é o ponto urgente.",
+      "de": "Die beiden weißen Steine, die rechts oben auf 3-3 eingedrungen sind (<bdi>L11</bdi>, <bdi>L12</bdi>), haben noch keine Augen. Schwarz hat in der Mitte <bdi>G7</bdi> gespielt – jetzt ist die Erweiterung nach <bdi>M9</bdi>, die eine Basis schafft, der dringende Punkt.",
+      "hi": "ऊपर-दाएँ 3-3 में घुसे सफ़ेद के दो पत्थरों (<bdi>L11</bdi>, <bdi>L12</bdi>) की अभी कोई आँख नहीं है। काला बीच में <bdi>G7</bdi> पर चला गया है, इसलिए <bdi>M9</bdi> तक फैलकर आधार बनाना ज़रूरी बिंदु है।",
+      "ar": "الحجران الأبيضان اللذان غزوا نقطة 3-3 في أعلى اليمين (<bdi>L11</bdi>، <bdi>L12</bdi>) لا عيون لهما بعد. ذهب الأسود إلى <bdi>G7</bdi> في الوسط، لذا فالامتداد إلى <bdi>M9</bdi> لصنع قاعدة هو النقطة العاجلة.",
+      "ru": "Два белых камня, вторгшихся в правый верхний 3-3 (<bdi>L11</bdi>, <bdi>L12</bdi>), ещё без глаз. Чёрные ушли в центр на <bdi>G7</bdi>, поэтому раскрытие на <bdi>M9</bdi>, дающее базу, — срочный пункт.",
+      "zh-TW": "點入右上三三的兩顆白子（<bdi>L11</bdi>、<bdi>L12</bdi>）還沒有眼。趁黑下了中央的 <bdi>G7</bdi>，白在 <bdi>M9</bdi> 拆邊建立根據地，這是急所。",
+      "id": "Dua batu putih yang menginvasi 3-3 kanan atas (<bdi>L11</bdi>, <bdi>L12</bdi>) belum punya mata. Hitam sudah pergi ke <bdi>G7</bdi> di tengah, jadi memanjang ke <bdi>M9</bdi> untuk membuat basis adalah titik mendesak.",
+      "tr": "Sağ üstteki 3-3 noktasına giren iki beyaz taşın (<bdi>L11</bdi>, <bdi>L12</bdi>) henüz gözü yok. Siyah ortada <bdi>G7</bdi>'ye gitti; <bdi>M9</bdi>'a açılıp bir üs kurmak acil noktadır."
      },
      "ng": {
-      "ja": "<bdi>G3</bdi>など下辺に打つと、黒に<bdi>M9</bdi>と止められ、白2子が苦しくなります（約3目の差）。",
-      "en": "Playing on the bottom side, e.g. <bdi>G3</bdi>, lets Black block at <bdi>M9</bdi>, and the two white stones are in trouble (about three points).",
-      "zh": "在下边下比如<bdi>G3</bdi>，黑会在<bdi>M9</bdi>挡住，两颗白子就麻烦了（约三目）。",
-      "ko": "아래 변, 예를 들어 <bdi>G3</bdi>에 두면 흑이 <bdi>M9</bdi>로 막아 백 두 점이 곤란해집니다 (약 세 집).",
-      "es": "Jugar en el lado inferior, p. ej. <bdi>G3</bdi>, deja que Negro bloquee en <bdi>M9</bdi>, y las dos piedras blancas están en apuros (unos tres puntos).",
-      "fr": "Jouer sur le bord du bas, par exemple <bdi>G3</bdi>, laisse Noir bloquer en <bdi>M9</bdi>, et les deux pierres blanches sont en difficulté (environ trois points).",
-      "pt": "Jogar no lado de baixo, por exemplo <bdi>G3</bdi>, deixa o Preto bloquear em <bdi>M9</bdi>, e as duas brancas ficam em apuros (cerca de três pontos).",
-      "de": "Auf der unteren Seite zu spielen, z. B. <bdi>G3</bdi>, lässt Schwarz auf <bdi>M9</bdi> blocken, und die beiden weißen Steine sind in Not (etwa drei Punkte).",
-      "hi": "नीचे के किनारे पर, जैसे <bdi>G3</bdi>, खेलने से काला <bdi>M9</bdi> पर रोक देता है, और दोनों सफ़ेद पत्थर मुश्किल में पड़ जाते हैं (लगभग तीन अंक)।",
-      "ar": "اللعب على الضلع السفلي، مثل <bdi>G3</bdi>، يسمح للأسود بالسدّ عند <bdi>M9</bdi>، فيقع الحجران الأبيضان في ورطة (نحو ثلاث نقاط).",
-      "ru": "Ход на нижней стороне, например <bdi>G3</bdi>, позволит чёрным заблокировать на <bdi>M9</bdi>, и два белых камня в беде (около трёх очков).",
-      "zh-TW": "下在下邊，例如 <bdi>G3</bdi>，黑就會在 <bdi>M9</bdi> 擋，兩顆白子就麻煩了（約三目）。",
-      "id": "Main di sisi bawah, misalnya <bdi>G3</bdi>, membiarkan Hitam memblok di <bdi>M9</bdi>, dan dua batu putih dalam masalah (sekitar tiga poin).",
-      "tr": "Alt kenarda, örneğin <bdi>G3</bdi>'e oynamak Siyah'ın <bdi>M9</bdi>'da kapatmasına izin verir ve iki beyaz taş başı derde girer (yaklaşık üç puan)."
+      "ja": "下辺の<bdi>G4</bdi>などの大場に回ると、黒に右辺を止められて白2子が攻められます（2目以上の差）。<bdi>L9</bdi>は離れすぎです。",
+      "en": "Turning to a big point such as <bdi>G4</bdi> on the bottom side lets Black block the right side and attack the two white stones (over two points). <bdi>L9</bdi> is too far away.",
+      "zh": "去下边<bdi>G4</bdi>等大场的话，黑会挡住右边，攻击白两子（差两目以上）。<bdi>L9</bdi>离得太远。",
+      "ko": "아래쪽 <bdi>G4</bdi> 같은 큰 곳으로 가면 흑이 오른쪽 변을 막고 백 두 점을 공격합니다(두 집 이상 차이). <bdi>L9</bdi>는 너무 멉니다.",
+      "es": "Irse a un punto grande como <bdi>G4</bdi> en el lado inferior deja que Negro bloquee el lado derecho y ataque las dos piedras blancas (más de dos puntos). <bdi>L9</bdi> queda demasiado lejos.",
+      "fr": "Partir sur un grand point comme <bdi>G4</bdi> en bas laisse Noir bloquer le bord droit et attaquer les deux pierres blanches (plus de deux points). <bdi>L9</bdi> est trop loin.",
+      "pt": "Ir para um ponto grande como <bdi>G4</bdi> no lado de baixo deixa o Preto bloquear o lado direito e atacar as duas pedras brancas (mais de dois pontos). <bdi>L9</bdi> fica longe demais.",
+      "de": "Ein großer Punkt wie <bdi>G4</bdi> an der unteren Seite lässt Schwarz die rechte Seite absperren und die beiden weißen Steine angreifen (über zwei Punkte). <bdi>L9</bdi> ist zu weit weg.",
+      "hi": "नीचे की ओर <bdi>G4</bdi> जैसे बड़े बिंदु पर जाने से काला दाईं ओर रोककर सफ़ेद के दो पत्थरों पर हमला करता है (दो अंक से ज़्यादा)। <bdi>L9</bdi> बहुत दूर है।",
+      "ar": "الذهاب إلى نقطة كبيرة مثل <bdi>G4</bdi> في الضلع السفلي يتيح للأسود سدّ الضلع الأيمن ومهاجمة الحجرين الأبيضين (أكثر من نقطتين). <bdi>L9</bdi> بعيدة جدًا.",
+      "ru": "Уход на крупный пункт вроде <bdi>G4</bdi> внизу даёт чёрным перекрыть правую сторону и атаковать два белых камня (больше двух очков). <bdi>L9</bdi> слишком далеко.",
+      "zh-TW": "去下邊 <bdi>G4</bdi> 等大場的話，黑會擋住右邊，攻擊白兩子（差兩目以上）。<bdi>L9</bdi> 離得太遠。",
+      "id": "Pergi ke titik besar seperti <bdi>G4</bdi> di sisi bawah membiarkan Hitam menutup sisi kanan dan menyerang dua batu putih (lebih dari dua poin). <bdi>L9</bdi> terlalu jauh.",
+      "tr": "Alt kenarda <bdi>G4</bdi> gibi büyük bir noktaya gitmek, Siyah'ın sağ kenarı kapatıp iki beyaz taşa saldırmasına izin verir (iki puandan fazla). <bdi>L9</bdi> fazla uzak."
      }
     },
     {
      "s": {
       "n": 13,
-      "stones": "..........................................w..b..b................................w.....b................................w..b..b............bw............w...............",
-      "turn": 2
+      "stones": ".......................w...........bw.....w.....b.......................................................................w..b..b..........................................",
+      "turn": 1
      },
      "ok": [
-      "M5"
-     ],
-     "good": [
-      "M6",
-      "L4"
+      "L10"
      ],
      "half": [
-      "L5"
+      "L9",
+      "M9"
      ],
      "why": {
-      "ja": "右下の三々に入った白2子（<bdi>L3</bdi>・<bdi>L2</bdi>）が不安定です。上辺の大場より先に、<bdi>M5</bdi>とヒラいて根拠を作るのが急場です。",
-      "en": "The two white stones that invaded the lower-right 3-3 point (<bdi>L3</bdi>, <bdi>L2</bdi>) are unsettled. Before any big point on the top, extend to <bdi>M5</bdi> to make a base.",
-      "zh": "点右下三三的两颗白子（<bdi>L3</bdi>、<bdi>L2</bdi>）还没安定。在上边下大场之前，先展开到<bdi>M5</bdi>建立根据地。",
-      "ko": "오른쪽 아래 삼삼에 침입한 백 두 점(<bdi>L3</bdi>, <bdi>L2</bdi>)은 아직 불안정합니다. 위쪽 큰 곳보다 먼저 <bdi>M5</bdi>로 벌려 근거를 만드세요.",
-      "es": "Las dos piedras blancas que invadieron el 3-3 de abajo a la derecha (<bdi>L3</bdi>, <bdi>L2</bdi>) no están asentadas. Antes de cualquier punto grande arriba, extiéndete a <bdi>M5</bdi> para hacer una base.",
-      "fr": "Les deux pierres blanches qui ont envahi le 3-3 en bas à droite (<bdi>L3</bdi>, <bdi>L2</bdi>) ne sont pas installées. Avant tout grand point en haut, étendez-vous en <bdi>M5</bdi> pour faire une base.",
-      "pt": "As duas pedras brancas que invadiram o 3-3 inferior direito (<bdi>L3</bdi>, <bdi>L2</bdi>) não estão assentadas. Antes de qualquer grande ponto em cima, estenda para <bdi>M5</bdi> e faça uma base.",
-      "de": "Die beiden weißen Steine, die rechts unten auf 3-3 eingedrungen sind (<bdi>L3</bdi>, <bdi>L2</bdi>), sind nicht gesichert. Vor jedem großen Punkt oben erweitere nach <bdi>M5</bdi>, um eine Basis zu bilden.",
-      "hi": "नीचे-दाएँ 3-3 पर घुसे दोनों सफ़ेद पत्थर (<bdi>L3</bdi>, <bdi>L2</bdi>) अभी जमे नहीं हैं। ऊपर किसी बड़े बिंदु से पहले <bdi>M5</bdi> तक फैलकर आधार बनाएँ।",
-      "ar": "الحجران الأبيضان اللذان غزوا 3-3 في الأسفل يمينًا (<bdi>L3</bdi>، <bdi>L2</bdi>) غير مستقرين. قبل أي نقطة كبيرة في الأعلى، امتد إلى <bdi>M5</bdi> لتصنع قاعدة.",
-      "ru": "Два белых камня, вторгшихся в правый нижний 3-3 (<bdi>L3</bdi>, <bdi>L2</bdi>), не устроены. Прежде любого большого пункта наверху продлитесь на <bdi>M5</bdi>, чтобы создать базу.",
-      "zh-TW": "點右下三三的兩顆白子（<bdi>L3</bdi>、<bdi>L2</bdi>）還不安定。在下上邊的大場之前，先拆到 <bdi>M5</bdi> 做根據地。",
-      "id": "Dua batu putih yang menginvasi titik 3-3 kanan bawah (<bdi>L3</bdi>, <bdi>L2</bdi>) belum mapan. Sebelum titik besar mana pun di atas, perpanjang ke <bdi>M5</bdi> untuk membuat basis.",
-      "tr": "Sağ alt 3-3 noktasına giren iki beyaz taş (<bdi>L3</bdi>, <bdi>L2</bdi>) yerleşmiş değil. Üstteki herhangi bir büyük noktadan önce üs kurmak için <bdi>M5</bdi>'e uzan."
+      "ja": "右上の三々の白2子（<bdi>L11</bdi>・<bdi>L12</bdi>）はまだ眼がありません。右辺に黒石が少ないこの形では、<bdi>L10</bdi>と下から押さえて右辺へのヒラキを止めるのが急場です。",
+      "en": "The two white stones at the upper-right 3-3 (<bdi>L11</bdi>, <bdi>L12</bdi>) have no eyes yet. With few black stones on the right side, blocking from below at <bdi>L10</bdi> to stop their extension down the right side is the urgent point.",
+      "zh": "右上三三的两颗白子（<bdi>L11</bdi>、<bdi>L12</bdi>）还没有眼。在右边黑子少的这个形状里，在<bdi>L10</bdi>从下面挡住，阻止白向右边拆开，这是急所。",
+      "ko": "오른쪽 위 삼삼의 백 두 점(<bdi>L11</bdi>, <bdi>L12</bdi>)은 아직 집이 없습니다. 오른쪽 변에 흑 돌이 적은 이 모양에서는 <bdi>L10</bdi>으로 아래에서 막아 오른쪽 변으로 벌리는 것을 막는 것이 급한 곳입니다.",
+      "es": "Las dos piedras blancas del 3-3 superior derecho (<bdi>L11</bdi>, <bdi>L12</bdi>) aún no tienen ojos. Con pocas piedras negras en el lado derecho, bloquear desde abajo en <bdi>L10</bdi> para impedir su extensión por el lado derecho es el punto urgente.",
+      "fr": "Les deux pierres blanches du 3-3 en haut à droite (<bdi>L11</bdi>, <bdi>L12</bdi>) n’ont pas encore d’yeux. Avec peu de pierres noires sur le bord droit, bloquer par le bas en <bdi>L10</bdi> pour empêcher leur extension le long du bord droit est le point urgent.",
+      "pt": "As duas pedras brancas no 3-3 superior direito (<bdi>L11</bdi>, <bdi>L12</bdi>) ainda não têm olhos. Com poucas pedras pretas no lado direito, bloquear por baixo em <bdi>L10</bdi> para impedir a extensão delas pelo lado direito é o ponto urgente.",
+      "de": "Die beiden weißen Steine auf 3-3 rechts oben (<bdi>L11</bdi>, <bdi>L12</bdi>) haben noch keine Augen. Mit wenigen schwarzen Steinen an der rechten Seite ist das Absperren von unten bei <bdi>L10</bdi>, das ihre Erweiterung die rechte Seite hinunter stoppt, der dringende Punkt.",
+      "hi": "ऊपर-दाएँ 3-3 के सफ़ेद के दो पत्थरों (<bdi>L11</bdi>, <bdi>L12</bdi>) की अभी कोई आँख नहीं है। दाईं ओर काले पत्थर कम होने पर <bdi>L10</bdi> से नीचे से रोककर उनका दाईं ओर फैलना रोकना ज़रूरी बिंदु है।",
+      "ar": "الحجران الأبيضان عند 3-3 في أعلى اليمين (<bdi>L11</bdi>، <bdi>L12</bdi>) لا عيون لهما بعد. ومع قلة الأحجار السوداء على الضلع الأيمن، فإن السدّ من الأسفل عند <bdi>L10</bdi> لإيقاف امتدادهما على الضلع الأيمن هو النقطة العاجلة.",
+      "ru": "Два белых камня в правом верхнем 3-3 (<bdi>L11</bdi>, <bdi>L12</bdi>) ещё без глаз. Когда на правой стороне мало чёрных камней, блок снизу на <bdi>L10</bdi>, останавливающий их раскрытие вниз по правой стороне, — срочный пункт.",
+      "zh-TW": "右上三三的兩顆白子（<bdi>L11</bdi>、<bdi>L12</bdi>）還沒有眼。在右邊黑子少的這個形狀裡，在 <bdi>L10</bdi> 從下面擋住，阻止白向右邊拆開，這是急所。",
+      "id": "Dua batu putih di 3-3 kanan atas (<bdi>L11</bdi>, <bdi>L12</bdi>) belum punya mata. Dengan sedikit batu hitam di sisi kanan, menutup dari bawah di <bdi>L10</bdi> untuk menghentikan perpanjangan mereka di sisi kanan adalah titik mendesak.",
+      "tr": "Sağ üstteki 3-3'teki iki beyaz taşın (<bdi>L11</bdi>, <bdi>L12</bdi>) henüz gözü yok. Sağ kenarda az siyah taş varken <bdi>L10</bdi> ile alttan kapatıp sağ kenara açılmalarını durdurmak acil noktadır."
      },
      "ng": {
-      "ja": "<bdi>F11</bdi>・<bdi>G11</bdi>などの上辺に回ると、黒に<bdi>M5</bdi>方面を止められて白2子が攻められます（2目以上の差）。<bdi>M4</bdi>は狭すぎます。",
-      "en": "Turning to the top side (<bdi>F11</bdi>, <bdi>G11</bdi>) lets Black block toward <bdi>M5</bdi> and attack the two stones (two points or more). <bdi>M4</bdi> is too narrow.",
-      "zh": "转向上边（<bdi>F11</bdi>、<bdi>G11</bdi>），黑会往<bdi>M5</bdi>挡住，攻击这两颗子（两目以上）。<bdi>M4</bdi>太窄。",
-      "ko": "위 변(<bdi>F11</bdi>, <bdi>G11</bdi>)으로 가면 흑이 <bdi>M5</bdi> 쪽을 막아 두 점을 공격합니다 (두 집 이상). <bdi>M4</bdi>는 너무 좁습니다.",
-      "es": "Ir al lado superior (<bdi>F11</bdi>, <bdi>G11</bdi>) deja que Negro bloquee hacia <bdi>M5</bdi> y ataque las dos piedras (dos puntos o más). <bdi>M4</bdi> es demasiado estrecho.",
-      "fr": "Se tourner vers le bord du haut (<bdi>F11</bdi>, <bdi>G11</bdi>) laisse Noir bloquer vers <bdi>M5</bdi> et attaquer les deux pierres (deux points ou plus). <bdi>M4</bdi> est trop étroit.",
-      "pt": "Ir para o lado de cima (<bdi>F11</bdi>, <bdi>G11</bdi>) deixa o Preto bloquear rumo a <bdi>M5</bdi> e atacar as duas pedras (dois pontos ou mais). <bdi>M4</bdi> é estreito demais.",
-      "de": "Sich der oberen Seite zuzuwenden (<bdi>F11</bdi>, <bdi>G11</bdi>), lässt Schwarz Richtung <bdi>M5</bdi> blocken und die beiden Steine angreifen (zwei Punkte oder mehr). <bdi>M4</bdi> ist zu eng.",
-      "hi": "ऊपर के किनारे (<bdi>F11</bdi>, <bdi>G11</bdi>) की ओर मुड़ने से काला <bdi>M5</bdi> की ओर रोककर दोनों पत्थरों पर हमला करता है (दो अंक या ज़्यादा)। <bdi>M4</bdi> बहुत तंग है।",
-      "ar": "الالتفات إلى الضلع العلوي (<bdi>F11</bdi>، <bdi>G11</bdi>) يسمح للأسود بالسدّ نحو <bdi>M5</bdi> ومهاجمة الحجرين (نقطتان أو أكثر). <bdi>M4</bdi> ضيّقة جدًا.",
-      "ru": "Переход на верхнюю сторону (<bdi>F11</bdi>, <bdi>G11</bdi>) позволит чёрным заблокировать к <bdi>M5</bdi> и атаковать два камня (два очка или больше). <bdi>M4</bdi> слишком узко.",
-      "zh-TW": "轉去上邊（<bdi>F11</bdi>、<bdi>G11</bdi>），黑就會往 <bdi>M5</bdi> 擋，攻擊這兩顆子（兩目以上）。<bdi>M4</bdi> 太窄。",
-      "id": "Beralih ke sisi atas (<bdi>F11</bdi>, <bdi>G11</bdi>) membiarkan Hitam memblok ke arah <bdi>M5</bdi> dan menyerang dua batu itu (dua poin atau lebih). <bdi>M4</bdi> terlalu sempit.",
-      "tr": "Üst kenara dönmek (<bdi>F11</bdi>, <bdi>G11</bdi>) Siyah'ın <bdi>M5</bdi>'e doğru kapatıp iki taşa saldırmasına izin verir (iki puan ya da daha fazla). <bdi>M4</bdi> çok dar."
+      "ja": "上辺の<bdi>G10</bdi>などの大場に回ると、白に<bdi>L10</bdi>と押さえられて三々の石が安定し、約3目以上の差がつきます。",
+      "en": "Turning to a big point such as <bdi>G10</bdi> lets White play <bdi>L10</bdi> and settle the 3-3 stones — a difference of about three points or more.",
+      "zh": "去上边<bdi>G10</bdi>等大场的话，白会在<bdi>L10</bdi>挡住，三三的棋子安定下来，差约三目以上。",
+      "ko": "위쪽 <bdi>G10</bdi> 같은 큰 곳으로 가면 백이 <bdi>L10</bdi>으로 막아 삼삼의 돌이 안정되고, 약 세 집 이상 차이가 납니다.",
+      "es": "Irse a un punto grande como <bdi>G10</bdi> deja que Blanco juegue <bdi>L10</bdi> y asiente las piedras del 3-3: una diferencia de unos tres puntos o más.",
+      "fr": "Partir sur un grand point comme <bdi>G10</bdi> laisse Blanc jouer <bdi>L10</bdi> et stabiliser les pierres du 3-3 : une différence d’environ trois points ou plus.",
+      "pt": "Ir para um ponto grande como <bdi>G10</bdi> deixa o Branco jogar <bdi>L10</bdi> e estabilizar as pedras do 3-3: uma diferença de cerca de três pontos ou mais.",
+      "de": "Ein großer Punkt wie <bdi>G10</bdi> lässt Weiß <bdi>L10</bdi> spielen und die 3-3-Steine stabilisieren – ein Unterschied von etwa drei Punkten oder mehr.",
+      "hi": "<bdi>G10</bdi> जैसे बड़े बिंदु पर जाने से सफ़ेद <bdi>L10</bdi> खेलकर 3-3 के पत्थरों को स्थिर कर लेता है — लगभग तीन अंक या उससे ज़्यादा का अंतर।",
+      "ar": "الذهاب إلى نقطة كبيرة مثل <bdi>G10</bdi> يتيح للأبيض أن يلعب <bdi>L10</bdi> ويثبّت أحجار 3-3 — فرق نحو ثلاث نقاط أو أكثر.",
+      "ru": "Уход на крупный пункт вроде <bdi>G10</bdi> позволяет белым сыграть <bdi>L10</bdi> и успокоить камни в 3-3 — разница около трёх очков или больше.",
+      "zh-TW": "去上邊 <bdi>G10</bdi> 等大場的話，白會在 <bdi>L10</bdi> 擋住，三三的棋子安定下來，差約三目以上。",
+      "id": "Pergi ke titik besar seperti <bdi>G10</bdi> membiarkan Putih bermain <bdi>L10</bdi> dan menstabilkan batu 3-3 — selisih sekitar tiga poin atau lebih.",
+      "tr": "<bdi>G10</bdi> gibi büyük bir noktaya gitmek Beyaz'ın <bdi>L10</bdi> oynayıp 3-3 taşlarını yerleştirmesine izin verir — yaklaşık üç puan ya da daha fazla fark."
      }
     },
     {
@@ -8003,23 +7909,25 @@
      "ok": [
       "L11",
       "L3",
-      "C5"
+      "C5",
+      "C8",
+      "K3"
      ],
      "why": {
-      "ja": "左辺の黒<bdi>C7</bdi>はまだ根拠がない石。<bdi>C5</bdi>で根拠を奪って攻めるか、黒の星の三々（<bdi>L11</bdi>・<bdi>L3</bdi>）に入るのが大きな手です。",
-      "en": "Black <bdi>C7</bdi> on the left has no base yet. Attacking it by taking its base with <bdi>C5</bdi>, or invading the 3-3 points under Black’s hoshi (<bdi>L11</bdi>, <bdi>L3</bdi>), is the big move.",
-      "zh": "左边的黑<bdi>C7</bdi>还没有根据地。用<bdi>C5</bdi>夺其根据地来攻击，或点黑星位下的三三（<bdi>L11</bdi>、<bdi>L3</bdi>），是大棋。",
-      "ko": "왼쪽의 흑 <bdi>C7</bdi>은 아직 근거가 없습니다. <bdi>C5</bdi>로 근거를 빼앗아 공격하거나 흑 화점 밑 삼삼(<bdi>L11</bdi>, <bdi>L3</bdi>)에 침입하는 것이 큰 수입니다.",
-      "es": "La negra <bdi>C7</bdi> de la izquierda aún no tiene base. Atacarla quitándole la base con <bdi>C5</bdi>, o invadir los 3-3 bajo los hoshi de Negro (<bdi>L11</bdi>, <bdi>L3</bdi>), es la jugada grande.",
-      "fr": "La pierre noire <bdi>C7</bdi> à gauche n’a pas encore de base. L’attaquer en lui prenant sa base avec <bdi>C5</bdi>, ou envahir les 3-3 sous les hoshi noirs (<bdi>L11</bdi>, <bdi>L3</bdi>), est le grand coup.",
-      "pt": "A preta <bdi>C7</bdi> à esquerda ainda não tem base. Atacá-la tirando sua base com <bdi>C5</bdi>, ou invadir os 3-3 sob os hoshi do Preto (<bdi>L11</bdi>, <bdi>L3</bdi>), é a grande jogada.",
-      "de": "Schwarz <bdi>C7</bdi> links hat noch keine Basis. Ihn anzugreifen, indem man ihm mit <bdi>C5</bdi> die Basis nimmt, oder auf die 3-3-Punkte unter den schwarzen Hoshi einzudringen (<bdi>L11</bdi>, <bdi>L3</bdi>), ist der große Zug.",
-      "hi": "बाईं ओर के काले <bdi>C7</bdi> का अभी कोई आधार नहीं है। <bdi>C5</bdi> से उसका आधार छीनकर हमला करना, या काले होशी के नीचे 3-3 पर घुसना (<bdi>L11</bdi>, <bdi>L3</bdi>), बड़ी चाल है।",
-      "ar": "الأسود <bdi>C7</bdi> على اليسار ليست له قاعدة بعد. مهاجمته بأخذ قاعدته بـ<bdi>C5</bdi>، أو الغزو عند نقاط 3-3 تحت هوشي الأسود (<bdi>L11</bdi>، <bdi>L3</bdi>)، هو النقلة الكبيرة.",
-      "ru": "У чёрного <bdi>C7</bdi> слева ещё нет базы. Крупный ход — атаковать его, отняв базу ходом <bdi>C5</bdi>, или вторгнуться в 3-3 под хоси чёрных (<bdi>L11</bdi>, <bdi>L3</bdi>).",
-      "zh-TW": "左邊的黑 <bdi>C7</bdi> 還沒有根據地。用 <bdi>C5</bdi> 奪走它的根據地來攻擊，或點黑星位下的三三（<bdi>L11</bdi>、<bdi>L3</bdi>），才是大棋。",
-      "id": "Hitam <bdi>C7</bdi> di kiri belum punya basis. Menyerangnya dengan merebut basisnya lewat <bdi>C5</bdi>, atau menginvasi titik 3-3 di bawah hoshi Hitam (<bdi>L11</bdi>, <bdi>L3</bdi>), adalah langkah besarnya.",
-      "tr": "Soldaki siyah <bdi>C7</bdi>'nin henüz üssü yok. <bdi>C5</bdi> ile üssünü alarak ona saldırmak ya da Siyah'ın hoshilerinin altındaki 3-3 noktalarına girmek (<bdi>L11</bdi>, <bdi>L3</bdi>) büyük hamledir."
+      "ja": "左辺の黒<bdi>C7</bdi>はまだ根拠がない石。<bdi>C5</bdi>・<bdi>C8</bdi>で根拠を奪って攻めるか、黒の星の隅（三々の<bdi>L11</bdi>・<bdi>L3</bdi>、<bdi>K3</bdi>）に入るのが大きな手です。",
+      "en": "Black <bdi>C7</bdi> on the left side has no base yet. Taking its base away with <bdi>C5</bdi> or <bdi>C8</bdi>, or invading a black hoshi corner (the 3-3 points <bdi>L11</bdi>, <bdi>L3</bdi>, or <bdi>K3</bdi>), is the big move.",
+      "zh": "左边的黑<bdi>C7</bdi>还是没有根据地的棋子。用<bdi>C5</bdi>或<bdi>C8</bdi>夺取根据地进行攻击，或者点入黑星位的角（三三的<bdi>L11</bdi>、<bdi>L3</bdi>，或<bdi>K3</bdi>），是大棋。",
+      "ko": "왼쪽 변의 흑 <bdi>C7</bdi>은 아직 근거가 없는 돌입니다. <bdi>C5</bdi>나 <bdi>C8</bdi>로 근거를 빼앗아 공격하거나, 흑 화점의 귀(삼삼 <bdi>L11</bdi>, <bdi>L3</bdi>, 또는 <bdi>K3</bdi>)에 들어가는 것이 큰 수입니다.",
+      "es": "La piedra negra <bdi>C7</bdi> del lado izquierdo aún no tiene base. Quitarle la base con <bdi>C5</bdi> o <bdi>C8</bdi>, o invadir una esquina de hoshi negro (los 3-3 <bdi>L11</bdi>, <bdi>L3</bdi>, o <bdi>K3</bdi>), es la jugada grande.",
+      "fr": "La pierre noire <bdi>C7</bdi> sur le bord gauche n’a pas encore de base. Lui retirer sa base avec <bdi>C5</bdi> ou <bdi>C8</bdi>, ou envahir un coin de hoshi noir (les 3-3 <bdi>L11</bdi>, <bdi>L3</bdi>, ou <bdi>K3</bdi>), est le grand coup.",
+      "pt": "A pedra preta <bdi>C7</bdi> no lado esquerdo ainda não tem base. Tirar a base dela com <bdi>C5</bdi> ou <bdi>C8</bdi>, ou invadir um canto de hoshi preto (os 3-3 <bdi>L11</bdi>, <bdi>L3</bdi>, ou <bdi>K3</bdi>), é a grande jogada.",
+      "de": "Der schwarze Stein <bdi>C7</bdi> an der linken Seite hat noch keine Basis. Ihm mit <bdi>C5</bdi> oder <bdi>C8</bdi> die Basis zu nehmen oder in eine schwarze Hoshi-Ecke einzudringen (die 3-3-Punkte <bdi>L11</bdi>, <bdi>L3</bdi> oder <bdi>K3</bdi>), ist der große Zug.",
+      "hi": "बाईं ओर के काले <bdi>C7</bdi> का अभी कोई आधार नहीं है। <bdi>C5</bdi> या <bdi>C8</bdi> से उसका आधार छीनना, या काले होशी के कोने में घुसना (3-3 बिंदु <bdi>L11</bdi>, <bdi>L3</bdi>, या <bdi>K3</bdi>), बड़ी चाल है।",
+      "ar": "الحجر الأسود <bdi>C7</bdi> على الضلع الأيسر بلا قاعدة بعد. انتزاع قاعدته بـ<bdi>C5</bdi> أو <bdi>C8</bdi>، أو غزو زاوية هوشي أسود (نقاط 3-3 <bdi>L11</bdi>، <bdi>L3</bdi>، أو <bdi>K3</bdi>)، هو النقلة الكبيرة.",
+      "ru": "Чёрный камень <bdi>C7</bdi> на левой стороне ещё без базы. Отнять у него базу ходом <bdi>C5</bdi> или <bdi>C8</bdi> либо вторгнуться в угол хоси чёрных (пункты 3-3 <bdi>L11</bdi>, <bdi>L3</bdi> или <bdi>K3</bdi>) — крупный ход.",
+      "zh-TW": "左邊的黑 <bdi>C7</bdi> 還是沒有根據地的棋子。用 <bdi>C5</bdi> 或 <bdi>C8</bdi> 奪取根據地進行攻擊，或者點入黑星位的角（三三的 <bdi>L11</bdi>、<bdi>L3</bdi>，或 <bdi>K3</bdi>），是大棋。",
+      "id": "Batu hitam <bdi>C7</bdi> di sisi kiri belum punya basis. Merebut basisnya dengan <bdi>C5</bdi> atau <bdi>C8</bdi>, atau menginvasi sudut hoshi hitam (titik 3-3 <bdi>L11</bdi>, <bdi>L3</bdi>, atau <bdi>K3</bdi>), adalah langkah besarnya.",
+      "tr": "Sol kenardaki siyah <bdi>C7</bdi> taşının henüz üssü yok. <bdi>C5</bdi> ya da <bdi>C8</bdi> ile üssünü elinden almak ya da siyah bir hoshi köşesine girmek (3-3 noktaları <bdi>L11</bdi>, <bdi>L3</bdi> ya da <bdi>K3</bdi>) büyük hamledir."
      },
      "ng": {
       "ja": "<bdi>F4</bdi>・<bdi>G10</bdi>などの辺の手は、弱い石への攻めや三々より1目以上小さい手です。",

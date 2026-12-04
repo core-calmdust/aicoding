@@ -142,11 +142,11 @@ function closeRules() { if (TOUR) TOUR.stop(); hideOverlay('#rulesOverlay'); }
 function renderRules() { const tour = tourFor(); tour.open(tour.page); }
 $('#rulesClose').onclick = () => closeRules();
 
-// ====================================================================== lessons (20 points per problem, 75 to pass)
+// ====================================================================== lessons (20 points per problem, 75% to pass: 75 of 100, 60 of 80 for a 4-problem step)
 let LESSONS = null;
 // (2026-11-15) read when the lessons are first opened, not with the page (0.9MB)
 let lessonsP = null;
-const lessonsLoad = () => lessonsP || (lessonsP = fetch('lessons.json?v=20261204a1j').then(r => r.json()).then(d => (LESSONS = d)).catch(() => { lessonsP = null; return null; }));
+const lessonsLoad = () => lessonsP || (lessonsP = fetch('lessons.json?v=20261204a3v').then(r => r.json()).then(d => (LESSONS = d)).catch(() => { lessonsP = null; return null; }));
 const LS_STORE = STORE + '-lessons', PZ_STORE = STORE + '-puzzles';
 function lsProgress() { try { return JSON.parse(localStorage.getItem(LS_STORE) || '{}'); } catch (e) { return {}; } }
 function pzProgress() { try { return JSON.parse(localStorage.getItem(PZ_STORE) || '{}'); } catch (e) { return {}; } }
@@ -194,7 +194,7 @@ async function openLessons(v, course) {
     const r = pr[s.id];
     return `<button class="lx-card${r && r.clear ? ' clear' : ''}" data-i="${i}"><span class="lx-th">${lessonThumb(s)}</span><span class="lx-tx">` +
       `<span class="lx-top"><span class="lx-no">STEP ${stepNo(i)}</span>${lxSt(r)}</span><b class="lx-t">${stepTitle(s)}</b><small class="lx-sub">${LL(s.sub)}</small>` +
-      `<span class="lx-desc">${plainText(LL(s.intro))}</span>${lxBar(r ? r.best / 100 : 0, r && r.clear ? 'ok' : '')}</span></button>`;
+      `<span class="lx-desc">${plainText(LL(s.intro))}</span>${lxBar(r ? r.best / (s.problems.length * 20) : 0, r && r.clear ? 'ok' : '')}</span></button>`;
   }).join('');
   $('#lessonList').innerHTML = `<div class="lx">` +
     `<div class="lx-tabs">${courses.map(k => { const z = stat(k); return `<button data-course="${k}" class="${k === c ? 'sel' : ''}">${lsIcon(k)}<span class="nm">${LL(CI(k).title)}</span><span class="ct${z.ok === z.n ? ' ok' : ''}">${z.ok}/${z.n}</span></button>`; }).join('')}</div>` +
@@ -418,12 +418,12 @@ $('#lsNext').onclick = () => {
   const s = curStep();
   labelList = null;
   if (lesson.i + 1 < s.problems.length) { lesson.i++; loadLessonProblem(); return; }
-  const n = lesson.results.reduce((a, b) => a + b, 0), pass = n >= 75;
+  const n = lesson.results.reduce((a, b) => a + b, 0), need = s.problems.length * 15, pass = n >= need;
   const score = `<div class="ld-score ${pass ? 'ok' : 'ng'}">${t('u.pt', { n })}<small> / ${s.problems.length * 20}</small></div>` + lesson.results.map((x, k) => `${k + 1}: ${t('u.pt', { n: x })}`).join('　') + (pass ? '' : `<br>${t('ls.needPass')}`);
   if (lesson.virt) {
     const op = opProg(), old = op[s.id] || { best: 0, pass: false }; op[s.id] = { best: Math.max(old.best, n), pass: old.pass || pass };
     try { localStorage.setItem(OP_STORE, JSON.stringify(op)); } catch (e) {}
-    $('#ldTitle').textContent = t(pass ? 'op.pass' : n + 20 >= 75 ? 'ls.failed' : 'ls.failedFar');
+    $('#ldTitle').textContent = t(pass ? 'op.pass' : n + 20 >= need ? 'ls.failed' : 'ls.failedFar');
     $('#ldSub').innerHTML = score;
     $('#btnLessonNextStep').classList.add('hidden');
     showLessonView('lessonDoneView'); showOverlay('#lessonOverlay');
@@ -433,7 +433,7 @@ $('#lsNext').onclick = () => {
   const pr = lsProgress(), old = pr[s.id] || { best: 0, clear: false };
   pr[s.id] = { best: Math.max(old.best, n), clear: old.clear || pass };
   try { localStorage.setItem(LS_STORE, JSON.stringify(pr)); } catch (e) {}
-  $('#ldTitle').textContent = t(pass ? 'ls.passed' : n + 20 >= 75 ? 'ls.failed' : 'ls.failedFar');
+  $('#ldTitle').textContent = t(pass ? 'ls.passed' : n + 20 >= need ? 'ls.failed' : 'ls.failedFar');
   $('#ldSub').innerHTML = score;
   $('#btnLessonNextStep').classList.toggle('hidden', lesson.step + 1 >= LESSONS.steps.length);
   showLessonView('lessonDoneView'); showOverlay('#lessonOverlay');

@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Dev tool (2026-12-04, cjpiece = ChaturaJi): チャトラジ (atlas/models/chaturaji.js). ?set=lac → the five pieces of the four armies (atlas/img/pc3-chaturaji-<set>.webp);
+<!-- Dev tool (2026-12-04, cjpiece = ChaturaJi): チャトラジ (atlas/models/chaturaji.js). ?set=lac → the five pieces of the four armies; &cluster=1 the five of one army in two rows (the pc3 pictures) (atlas/img/pc3-chaturaji-<set>.webp);
      ?board=sandal → the board with the opening position (atlas/img/board-chaturaji-<look>.webp); &el= elevation (deg), &az= turn (deg),
      &w=&h= size → window.ICON (a PNG data URL), window.READY -->
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -23,6 +23,9 @@
     g = D.board(q.get('board'));
     if (!q.get('empty')) for (let k = 0; k < 4; k++) for (const [i, t] of E.START[k]) { const p = D.piece(k, t, set); const [x, z] = D.pos(i); p.position.set(x, D.TH, z); const [dc, dr] = E.FWD[k]; p.rotation.y = Math.atan2(dc, -dr); g.add(p); }
     if (q.get('dice')) { const d = D.die(); d.position.set(1.3, D.TH + D.DW / 2, 4.65); g.add(d); }
+  } else if (q.get('cluster')) {   // (2026-12-04) the piece-set picture: the five pieces of one army close together in two rows (king in the middle at the back)
+    const k = +(q.get('k') || 3);
+    [[3, -.62, -.28, .5], [1, 0, -.42, 0], [2, .62, -.28, -.5], [4, -.36, .42, .35], [5, .36, .42, -.2]].forEach(([t, x, z, ry]) => { const p = D.piece(k, t, set); p.position.set(x, 0, z); p.rotation.y = ry; g.add(p); });
   } else if (q.get('one')) { const p = D.piece(+(q.get('k') || 3), +q.get('one'), set); g.add(p); }
   else { const types = (q.get('types') || '1,2,3,4,5').split(',').map(Number), ks = (q.get('ks') || '3,0,1,2').split(',').map(Number);
     ks.forEach((k, r) => types.forEach((t, c) => { const p = D.piece(k, t, set); p.position.set((c - (types.length - 1) / 2) * .9, 0, (r - (ks.length - 1) / 2) * .9); p.rotation.y = q.get('rot') ? +q.get('rot') : 0; g.add(p); })); }

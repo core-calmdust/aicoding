@@ -59,6 +59,8 @@
       name: N('ブラックジャック', 'Blackjack', '21点', '블랙잭', 'Blackjack', 'Blackjack', 'Blackjack', 'Blackjack', 'ब्लैकजैक', 'بلاك جاك', 'Блэкджек', '21點', 'Blackjack', 'Blackjack') },
     { id: 'guandan', cat: 'card', store: ['aicoding-guandan'], href: 'guandan/', color: '#b52a34', alpha: true, released: '2026-11-24', tags: ['classic', 'card', 'ai', 'lessons', 'mobile'], total: { ls: 12 },
       name: N('掼蛋', 'Guandan', '掼蛋', '관단', 'Guandan', 'Guandan', 'Guandan', 'Guandan', 'ग्वानदान', 'غواندان', 'Гуаньдань', '摜蛋', 'Guandan', 'Guandan') },
+    { id: 'bridge', cat: 'card', store: ['aicoding-bridge', 'aicoding-bridge-lessons', 'aicoding-bridge-pz'], href: 'bridge/', color: '#5b3f8c', alpha: true, released: '2026-12-04', tags: ['classic', 'card', 'ai', 'lessons', 'puzzles', 'variants', 'mobile'], total: { ls: 10, pz: 120 },
+      name: N("コントラクトブリッジ", "Contract Bridge", "桥牌", "콘트랙트 브리지", "Bridge de contrato", "Bridge contrat", "Bridge de contrato", "Kontrakt-Bridge", "कॉन्ट्रैक्ट ब्रिज", "بريدج العقود", "Контрактный бридж", "橋牌", "Bridge Kontrak", "Kontrakt Briç") },
     { id: 'hanafuda', cat: 'card', store: ['aicoding-hanafuda', 'aicoding-hanafuda-lessons', 'aicoding-hanafuda-rated'], href: 'hanafuda/', color: '#1d6a80', alpha: true, released: '2026-11-28', tags: ['classic', 'card', 'ai', 'rated', 'lessons', 'variants', 'mobile'], total: { ls: 18 },
       name: N('花札', 'Hanafuda', '花札', '하나후다', 'Hanafuda', 'Hanafuda', 'Hanafuda', 'Hanafuda', 'हानाफ़ुदा', 'هانافودا', 'Ханафуда', '花札', 'Hanafuda', 'Hanafuda') },
     { id: 'riichi', cat: 'card', store: ['riichi-v1'], href: 'riichi/', color: '#2f7a5a', beta: true, released: '2026-11-27', tags: ['classic', 'ai', 'online', 'lessons', 'mobile'], total: { ls: 40 },   /* (雀華 mahjong/ の土台をスキルなし・キャラなしで。2026-11-27) */
@@ -75,6 +77,8 @@
       name: N('ヒット＆ブロー', 'Hit & Blow', '猜数字·猜颜色', '히트 앤 블로', 'Hit & Blow', 'Hit & Blow', 'Hit & Blow', 'Hit & Blow', 'हिट एंड ब्लो', 'هِت آند بلو', 'Быки и коровы', '猜數字·猜顏色', 'Hit & Blow', 'Hit & Blow') },
     { id: 'hitofude', cat: 'puzzle', store: ['aicoding-hitofude'], href: 'hitofude/', color: '#45b83f', released: '2026-12-01', official: '2026-12-03', tags: ['daily', 'puzzles', 'variants', 'netrank', 'mobile'], total: { pz: 1680 },   /* (2026-12-01: 一筆書きパズル。大百科のパズル枠に単独で置く新作、2D専用（3Dビューは飾りの盤）。claude/hitofude-spec.md) */
       name: N('ひとふでライン', 'One Stroke Line', '一笔画连线', '한붓그리기 라인', 'Línea de un trazo', 'Ligne d’un seul trait', 'Linha de um traço', 'Linie in einem Zug', 'एक लकीर', 'بخطٍّ واحد', 'Линия одним росчерком', '一筆畫連線', 'Garis Satu Goresan', 'Tek Çizgi') },
+    { id: 'slither', cat: 'puzzle', store: ['aicoding-slither'], href: 'slither/', color: '#3fb8c8', alpha: true, released: '2026-12-04', tags: ['daily', 'puzzles', 'variants', 'netrank', 'mobile'], total: { pz: 690 },   /* (2026-12-04: スリザーリンク型のループパズル。名前は仮（商標の確認：claude/slither-spec.md）。大百科のパズル枠に単独で置く新作、2D専用。claude/slither-spec.md) */
+      name: N('すうじループ', 'Number Loop', '数字环', '숫자 루프', 'Lazo de números', 'Boucle de chiffres', 'Laço de números', 'Zahlenschleife', 'अंक घेरा', 'حلقة الأرقام', 'Числовая петля', '數字環', 'Lingkar Angka', 'Sayı Döngüsü') },
     { id: 'mines', cat: 'puzzle', store: ['aicoding-mines'], href: 'mines/', color: '#7a9a5a', alpha: true, released: '2026-12-04', tags: ['daily', 'puzzles', 'lessons', 'netrank', 'mobile'], total: { pz: 600, ls: 8 },   /* (2026-12-04: 推理だけで解けるマインスイーパ型パズル。パズル枠に単独で置く2D専用の新作。claude/mines-spec.md) */
       name: N('キノコスイーパー', 'Mushroom Sweeper', '蘑菇扫雷', '버섯 지뢰찾기', 'Buscasetas', 'Démineur des bois', 'Caça-Cogumelos', 'Pilzsucher', 'मशरूम स्वीपर', 'كاسحة الفطر', 'Грибной сапёр', '蘑菇踩地雷', 'Penyapu Jamur', 'Mantar Tarlası') },
     { id: 'cube4', cat: 'puzzle', store: ['aicoding-cube4'], href: 'atlas/#games/cube4', only3d: true, color: '#6a2c91', alpha: true, released: '2026-11-30', tags: ['classic', 'ai', 'rated', 'daily', 'lessons', 'puzzles', 'mobile'], total: { pz: 180, ls: 8 },   /* (3D専用 2026-11-30: 4×4×4 の立体四目並べ。「Qubic」は商標なので一般名) */
@@ -141,7 +145,7 @@
       name: N('キャロム', 'Carrom', '克朗棋', '캐롬', 'Carrom', 'Carrom', 'Carrom', 'Carrom', 'कैरम', 'كيرم', 'Карром', '克朗棋', 'Karambol', 'Carrom') },
     { id: 'crokinole', cat: 'action', store: ['aicoding-crokinole'], href: 'atlas/#games/crokinole', only3d: true, color: '#b8742a', released: '2026-11-09', tags: ['classic', 'ai', 'mobile'], total: {},
       name: N('クロキノール', 'Crokinole', '克罗基诺', '크로키놀', 'Crokinole', 'Crokinole', 'Crokinole', 'Crokinole', 'क्रोकिनोल', 'كروكينول', 'Крокинол', '克羅基諾', 'Crokinole', 'Crokinole') },
-    { id: 'golf', original: true, cat: 'action', store: ['aicoding-golf-stages'], href: 'atlas/#games/golf', only3d: true, color: '#1f9d2f', alpha: true, released: '2026-12-04', tags: ['ai', 'rated', 'variants', 'mobile'], total: { pz: 54 }, pzName: N('コース', 'Courses', '球场挑战', '코스 도전', 'Recorridos', 'Parcours', 'Percursos', 'Platzrunden', 'कोर्स', 'الملاعب', 'Поля', '球場挑戰', 'Lapangan', 'Sahalar'),   /* (pzName 2026-12-04 ユーザー：ステージがパズル扱いの表記 → コース) */   /* (3D専用 2026-12-04: ヘックスタイルのフリックリンクス、6コース×9ホール) */
+    { id: 'golf', original: true, cat: 'action', store: ['aicoding-golf-stages'], href: 'atlas/#games/golf', only3d: true, color: '#1f9d2f', alpha: true, released: '2026-12-04', tags: ['ai', 'rated', 'variants', 'mobile'], total: { pz: 117 }, pzName: N('コース', 'Courses', '球场挑战', '코스 도전', 'Recorridos', 'Parcours', 'Percursos', 'Platzrunden', 'कोर्स', 'الملاعب', 'Поля', '球場挑戰', 'Lapangan', 'Sahalar'),   /* (pzName 2026-12-04 ユーザー：ステージがパズル扱いの表記 → コース) */   /* (3D専用 2026-12-04: ヘックスタイルのフリックリンクス、6コース×9ホール) */
       name: N('フリックリンクス', 'Flick Links', '弹指林克斯', '플릭 링크스', 'Flick Links', 'Flick Links', 'Flick Links', 'Flick Links', 'फ़्लिक लिंक्स', 'فليك لينكس', 'Флик-Линкс', '彈指林克斯', 'Flick Links', 'Flick Links') },
     { id: 'hockey', cat: 'action', store: ['aicoding-hockey'], href: 'atlas/#games/hockey', only3d: true, color: '#2f6fd0', released: '2026-11-09', official: '2026-11-10', tags: ['ai', 'mobile'], total: {},
       name: N('テーブルホッケー', 'Table Hockey', '桌上冰球', '테이블 하키', 'Hockey de mesa', 'Hockey de table', 'Hóquei de mesa', 'Tischhockey', 'टेबल हॉकी', 'هوكي الطاولة', 'Настольный хоккей', '桌上冰球', 'Hoki meja', 'Masa hokeyi') },
@@ -276,6 +280,8 @@
       const L = J('aicoding-cube4-lessons') || {}; let ls = 0; for (const k in L) if ((+L[k] || 0) >= 75) ls++;
       return { pz, st, pzMax: 180, ls, dl: daily('aicoding-cube4-daily'), rt: rated('atlas-rated-cube4'), ru: rules('cube4') }; },
     mathcross: () => { const pz = J('aicoding-mathcross-pz'); return { pz: cntPos(pz), st: starsOf(pz), pzMax: 1280, dl: daily('aicoding-mathcross-daily'), ru: rules('mathcross') }; },   // (stages 'chapter:i' and 変わり種 'v:id:i' → ★1-3; the daily record days/streak/best/last)
+    slither: () => { const D = J('aicoding-slither') || {}, v = Object.values(D.st || {}).concat(Object.values(D.vst || {}));   // st: 'L-S' → { s, t } (20 × 30), vst: 変わり種 '<set>-<n>' (3 × 30); daily: aicoding-slither-daily
+      return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 690, dl: daily('aicoding-slither-daily'), ru: rules('slither') }; },
     hitofude: () => { const D = J('aicoding-hitofude') || {}, st = D.st || {}, v = Object.values(st).concat(Object.values(D.vst || {}));   // st: 'L-S' → { s: stars 1-3, t: best ms } (24 × 50), vst: 変わり種 '<rule>-<n>' (8 × 60); daily: aicoding-hitofude-daily
       return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 1680, dl: daily('aicoding-hitofude-daily'), ru: rules('hitofude') }; },
     nobiru: () => { const D = J('aicoding-nobiru') || {}, v = Object.values(D.st || {});   // st: 'L-S' → { s, t } (12 × 30)
@@ -288,7 +294,7 @@
       return { pz, st, pzMax: 500, dl: daily('aicoding-hitblow-daily'), rt: rated('atlas-rated-hitblow'), ru: rules('hitblow') }; },
     // (2026-11-17 ユーザー：ルールを読んでも学んだ実績が出ない) the 3D-only games had no reader at all: their rules course was never counted
     golf: () => { const d = J('aicoding-golf-stages') || {}, H = (typeof window !== 'undefined' && window.GolfHoles) || null; let pz = 0, st = 0; for (const k in d) { const n = +d[k], p = H && H.holes[k] ? H.holes[k].par : 4; const s2 = n <= p - 2 ? 3 : n <= p - 1 ? 2 : n <= p ? 1 : 0; if (s2) { pz++; st += s2; } }
-      return { pz, st, pzMax: 54, rt: rated('atlas-rated-golf'), ru: rules('golf') }; },
+      return { pz, st, pzMax: 117, rt: rated('atlas-rated-golf'), ru: rules('golf') }; },
     carrom: () => ({ ru: rules('carrom') }), crokinole: () => ({ ru: rules('crokinole') }), hockey: () => ({ ru: rules('hockey') }), botao: () => ({ ru: rules('botao') }),   // (3D only, 2026-11-16: 今日の一問 EASY / HARD — a day counts when either is solved)
     peg: () => { const pz = J('aicoding-peg-pz'), g = (J('aicoding-peg') || {}).goal || {}, b = Object.values(g);   // goal: { board: { b: fewest left (no hint), pf } } (2026-11-14)
       return { pz: cntPos(pz), st: starsOf(pz), dl: daily('aicoding-peg-daily'), ru: rules('peg'), pg: { g3: b.filter(x => x.b <= 3).length, g1: b.filter(x => x.b === 1).length, pf: b.filter(x => x.pf).length } }; },
@@ -358,6 +364,10 @@
     guandan: () => {   // hands played, lessons passed
       const st = (J('aicoding-guandan') || {}).stats || {};
       return { hd: st.hands || 0, ls: cntClear(J('aicoding-guandan-lessons'), 'pass'), ru: rules('guandan') };
+    },
+    bridge: () => {   // boards played, lessons passed, puzzles solved (any star)
+      const d = J('aicoding-bridge') || {}, pz = (J('aicoding-bridge-pz') || {}).recs || {};
+      return { hd: (d.stats && d.stats.boards) || 0, ls: cntClear(J('aicoding-bridge-lessons'), 'pass'), pz: Object.values(pz).reduce((a, r) => a + (r || []).filter(x => x > 0).length, 0), ru: rules('bridge') };
     },
     poker: () => {   // hands played (all games), lessons passed
       const D = J('aicoding-poker') || {}, st = D.stats || {};
@@ -623,6 +633,7 @@
     const nb = J('aicoding-nobiru'); if (nb && typeof nb === 'object' && nb.name !== n12) { nb.name = n12; lsSet('aicoding-nobiru', JSON.stringify(nb)); }
     const hs = J('aicoding-hashi'); if (hs && typeof hs === 'object' && hs.name !== n12) { hs.name = n12; lsSet('aicoding-hashi', JSON.stringify(hs)); }
     const hf = J('aicoding-hitofude'); if (hf && typeof hf === 'object' && hf.name !== n12) { hf.name = n12; lsSet('aicoding-hitofude', JSON.stringify(hf)); }
+    const sl = J('aicoding-slither'); if (sl && typeof sl === 'object' && sl.name !== n12) { sl.name = n12; lsSet('aicoding-slither', JSON.stringify(sl)); }
     const mw = J('aicoding-mines'); if (mw && typeof mw === 'object' && mw.name !== n12) { mw.name = n12; lsSet('aicoding-mines', JSON.stringify(mw)); }
   }
   // on a game page: take the portal name now; when the player renames themselves in this game, keep it for the portal too

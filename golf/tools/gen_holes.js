@@ -17,6 +17,15 @@ const COURSES = [
   { id: 'city', pars: [4, 3, 4, 4, 5, 3, 4, 3, 5], g: 1, wind: [0, 18], seed: 404 },
   { id: 'factory', pars: [3, 4, 4, 3, 5, 4, 3, 4, 5], g: 1, wind: [0, 0], seed: 505 },
   { id: 'moon', pars: [4, 3, 5, 4, 3, 5, 4, 3, 4], g: .6, wind: [0, 0], seed: 606 },
+  // (2026-12-04 コース拡充: 18 courses, each its own play) the snow field, the volcano, the jungle
+  { id: 'snow', pars: [4, 3, 4, 5, 3, 4, 4, 3, 5], g: 1, wind: [8, 30], seed: 707 },
+  { id: 'volcano', pars: [4, 4, 3, 5, 4, 3, 5, 4, 3], g: 1, wind: [0, 20], seed: 808 },
+  { id: 'jungle', pars: [3, 4, 5, 4, 3, 4, 5, 3, 4], g: 1, wind: [0, 12], seed: 909 },
+  // (第2弾) the haunted manor, the reef (under the sea: water's drag on every flight, a lighter fall), the sky islands, the toy box
+  { id: 'haunt', pars: [4, 3, 4, 5, 3, 4, 3, 5, 4], g: 1, wind: [0, 10], seed: 1010 },
+  { id: 'reef', pars: [3, 4, 4, 5, 3, 4, 5, 3, 4], g: .7, drag: .9, wind: [0, 0], seed: 1111 },
+  { id: 'sky', pars: [4, 4, 3, 5, 4, 3, 4, 5, 3], g: 1, wind: [10, 40], seed: 1212 },
+  { id: 'toy', pars: [3, 4, 3, 4, 5, 3, 4, 4, 5], g: 1, wind: [0, 0], seed: 1313 },
 ];
 const LEN = { 3: [60, 86], 4: [145, 175], 5: [228, 262] };
 
@@ -27,7 +36,7 @@ const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a
 function generate(th, par, seed, g) {
   const R = rng(seed), rr = (a, b) => a + (b - a) * R(), pick = a => a[Math.floor(R() * a.length)];
   const gk = 1 / Math.sqrt(g);   // low gravity: longer holes
-  const L = rr(LEN[par][0], LEN[par][1]) * (g < 1 ? 1.45 : 1);
+  const L = rr(LEN[par][0], LEN[par][1]) * (th === 'reef' ? .9 : g < 1 ? 1.45 : 1);   // (the reef: water's drag shortens every flight)
   // the centre line: a dogleg one way or an S; the corridor's half width along it
   const dog = (R() < .5 ? -1 : 1) * rr(par === 3 ? 0 : 10, par === 3 ? 16 : 34), d0 = rr(.25, .5), d1 = d0 + rr(.15, .35);
   const s2 = par === 5 && R() < .5 ? -dog * rr(.6, 1.1) : 0;
@@ -160,8 +169,103 @@ function generate(th, par, seed, g) {
     arrows('G', .4);
     W(0, 0);
   }
+  else if (th === 'snow') {
+    // groomed fairways through deep snow; frozen ponds of ice that run a ball on and on; pines on snowbanks round it
+    ring.forEach(o => { o.c = R() < .6 ? 'X' : 'Z'; o.lv += 1; });
+    core.forEach(o => { if (o.c === 'R') o.c = 'Z'; });
+    // a frozen pond across the way (sometimes two), ice patches on the fairway
+    const n = par >= 4 ? 1 + (R() < .5 ? 1 : 0) : 1;
+    for (let k = 0; k < n; k++) { const t0 = rr(.25, .7); band(t0, t0 + rr(10, 20) / L).forEach(o => { if (!o.ex && o.c !== 'T' && o.c !== 'G') o.c = 'I'; }); }
+    sprinkle(core.filter(o => o.c === 'F' && notNear(o)), 1 + (R() * 3 | 0), 'I');
+    sprinkle(core.filter(greenAdj), R() * 2 | 0, 'Z');
+    if (R() < .35) sprinkle(core.filter(o => o.c === 'Z' && notNear(o)), 1, 'W');
+    if (par >= 4 && R() < .6) stepUp(rr(.4, .75));
+    arrows('G', .5);
+    W(8, 30);
+  } else if (th === 'volcano') {
+    // black ash and rock; rivers of lava across the way, geysers before them that throw a rolling ball over; walls of rock round it
+    ring.forEach(o => { o.c = R() < .4 ? 'Q' : 'Y'; if (o.c === 'Y') o.lv += 1 + (R() < .3 ? 1 : 0); });
+    core.forEach(o => { if (o.c === 'R') o.c = 'Y'; });
+    const nr = par === 3 ? 1 : par === 4 ? 1 + (R() < .5 ? 1 : 0) : 2;
+    for (let k = 0; k < nr; k++) {
+      const t0 = nr === 1 ? rr(.35, .6) : k ? rr(.6, .75) : rr(.25, .4), lava = band(t0, t0 + 11 / L);
+      lava.forEach(o => { if (!o.ex && o.c !== 'T' && o.c !== 'G') o.c = 'Q'; });
+      // a geyser on the centre line just before the lava, its jet along the hole (dir 2: up the board)
+      const pre = core.filter(o => o.t > t0 - 26 / L && o.t < t0 - 4 / L && notNear(o) && !o.ex && o.c !== 'Q').sort((a, b) => Math.abs(a.x - xc(a.t)) - Math.abs(b.x - xc(b.t)));
+      if (pre[0]) { pre[0].c = 'J'; pre[0].dir = 2; pre[0].ex = { j: 1 }; }
+    }
+    sprinkle(core.filter(o => o.c === 'Y' && notNear(o)), R() * 2 | 0, 'V');
+    sprinkle(core.filter(greenAdj), R() * 2 | 0, 'B');
+    if (par >= 4 && R() < .5) stepUp(rr(.7, .85));
+    arrows('G', .45);
+    W(0, 20);
+  } else if (th === 'jungle') {
+    // a river of rapids across the hole that carries the ball sideways (to a pool or on down), dense jungle round it, vines (woods) in the rough
+    const side = R() < .5 ? 0 : 3;   // (flow to +x or -x: DIRV 0 / 3)
+    ring.forEach(o => { o.c = R() < .8 ? 'X' : 'R'; });
+    core.forEach(o => { if (o.c === 'R' && R() < .35) o.c = 'X'; });
+    const nr = par === 3 ? 1 : par === 4 ? 1 : 1 + (R() < .6 ? 1 : 0);
+    for (let k = 0; k < nr; k++) {
+      const t0 = nr === 1 ? rr(.3, .6) : k ? rr(.6, .75) : rr(.2, .38), rv = band(t0, t0 + rr(14, 22) / L);
+      rv.forEach(o => { if (!o.ex && o.c !== 'T' && o.c !== 'G') { o.c = 'U'; o.dir = side; } });
+      // where the river runs out: a pool (water) at the downstream edge
+      const ends = rv.filter(o => o.c === 'U').sort((a, b) => (side === 0 ? b.x - a.x : a.x - b.x)); if (ends[0]) { ends[0].c = 'W'; ends[0].dir = -1; }
+    }
+    sprinkle(core.filter(greenAdj), R() * 2 | 0, 'B');
+    if (R() < .5) stepUp(rr(.55, .8));
+    arrows('G', .5);
+    W(0, 12);
+  }
+  else if (th === 'haunt') {
+    // a graveyard by the manor: dead trees and crypts round it, a murky pond, cursed sigils that turn the ball back (mirror pairs were tried: a shortcut the par check always threw out)
+    ring.forEach(o => { o.c = R() < .55 ? 'X' : 'H'; });
+    sprinkle(core.filter(o => o.c === 'F' && notNear(o) && o.t > .2 && o.t < .85), 1 + (R() * 2 | 0) + (par === 5 ? 1 : 0), 'k');
+    if (R() < .6) sprinkle(core.filter(o => o.c === 'R' && notNear(o)), 1 + (R() * 2 | 0), 'W');
+    sprinkle(core.filter(o => o.c === 'R' && notNear(o) && o.t > .3), R() * 2 | 0, 'H');
+    sprinkle(core.filter(greenAdj), R() * 2 | 0, 'B');
+    if (R() < .45) stepUp(rr(.5, .8));
+    arrows('G', .5);
+    W(0, 10);
+  } else if (th === 'reef') {
+    // the sea floor: sand, seagrass, coral heads and kelp round it, a trench (the deep: a hazard), bubble vents that lift a ball
+    ring.forEach(o => { o.c = R() < .5 ? 'X' : 'Y'; if (o.c === 'Y') o.lv += 1; });
+    if (R() < .6) { const t0 = rr(.35, .65); band(t0, t0 + 10 / L).forEach(o => { if (!o.ex && o.c !== 'T' && o.c !== 'G') o.c = 'W'; }); }
+    sprinkle(core.filter(o => notNear(o) && !o.ex && o.c !== 'W' && o.t > .15 && o.t < .85), 1 + (R() * 3 | 0), 'b');
+    sprinkle(core.filter(o => o.c === 'R' && notNear(o)), 1 + (R() * 2 | 0), 'Y');
+    sprinkle(core.filter(greenAdj), R() * 2 | 0, 'B');
+    if (R() < .5) stepUp(rr(.4, .8));
+    arrows('G', .45);
+    W(0, 0);
+  } else if (th === 'sky') {
+    // islands in the sky: the corridor broken by gaps of open air, fans before them whose updraft carries a ball across
+    ring.forEach(o => { o.c = 'V'; });
+    const ng = par === 3 ? 1 : par === 4 ? 1 + (R() < .5 ? 1 : 0) : 2;
+    for (let k = 0; k < ng; k++) {
+      const t0 = ng === 1 ? rr(.35, .6) : k ? rr(.6, .75) : rr(.22, .4), gap = band(t0, t0 + rr(9, 16) / L);
+      gap.forEach(o => { if (!o.ex && o.c !== 'T' && o.c !== 'G') o.c = 'V'; });
+      const pre = core.filter(o => o.t > t0 - 22 / L && o.t < t0 - 3 / L && notNear(o) && !o.ex && o.c !== 'V').sort((a, b) => Math.abs(a.x - xc(a.t)) - Math.abs(b.x - xc(b.t)));
+      if (pre[0]) { pre[0].c = 'f'; pre[0].ex = { j: 1 }; }
+    }
+    sprinkle(core.filter(o => o.c === 'R' && notNear(o)), 1 + (R() * 2 | 0), 'V');
+    sprinkle(core.filter(greenAdj), R() * 2 | 0, 'B');
+    arrows('G', .5);
+    W(10, 40);
+  } else if (th === 'toy') {
+    // a play mat on the nursery floor: toy blocks round it, windmills (their sails sweep the middle of the tile), springs (bumpers), block steps
+    ring.forEach(o => { o.c = R() < .55 ? 'H' : 'V'; });
+    core.forEach(o => { if (o.c === 'R') o.c = 'F'; });
+    const nm = par === 3 ? 1 : 1 + (R() < .6 ? 1 : 0);
+    const cands = core.filter(o => notNear(o) && !o.ex && o.c === 'F' && o.t > .2 && o.t < .8).sort((a, b) => Math.abs(a.x - xc(a.t)) - Math.abs(b.x - xc(b.t)));
+    for (let k = 0; k < nm && cands.length; k++) { const want = nm === 1 ? .5 : k ? .68 : .33, c = cands.slice(0, 8).sort((a, b) => Math.abs(a.t - want) - Math.abs(b.t - want))[0]; if (c) { c.c = 'w'; c.ex = { j: 1 }; cands.splice(cands.indexOf(c), 1); } }
+    sprinkle(core.filter(o => o.c === 'F' && notNear(o) && !o.ex), 1 + (R() * 2 | 0), 'K');
+    sprinkle(core.filter(o => o.c === 'F' && notNear(o) && !o.ex && o.t > .25), R() * 2 | 0, 'H');
+    sprinkle(core.filter(greenAdj), R() * 2 | 0, 'B');
+    if (R() < .6) stepUp(rr(.4, .8));
+    arrows('G', .45);
+    W(0, 0);
+  }
   // ramps keep their surface walkable; the tee / green as set
-  ramps.forEach(o => { if (!['F', 'A', 'M', 'D', 'S', 'Y', 'N', 'R'].includes(o.c)) o.c = th === 'city' ? 'A' : th === 'factory' ? 'M' : th === 'moon' ? 'D' : 'F'; });
+  ramps.forEach(o => { if (!['F', 'A', 'M', 'D', 'S', 'Y', 'N', 'R', 'I'].includes(o.c)) o.c = th === 'city' ? 'A' : th === 'factory' ? 'M' : th === 'moon' ? 'D' : 'F'; });
   // the green and the tee must be level tiles
   green.forEach(o => { if (o.ex && o.ex.u) { o.ex = null; o.dir = -1; } });
   const out = [];
@@ -226,13 +330,14 @@ function valueHole(h, iters, lvl) {
   for (let i = 0; i < iters; i++) { const n = pass(h, smp, lvl); h.V.t = n.t; h.V.g = n.g; }
   return h;
 }
-function strip(h) { const o = {}; ['id', 'th', 'par', 'vt', 'seed', 'g', 'wind', 't', 'tee', 'cup', 'V'].forEach(k => { if (h[k] !== undefined) o[k] = h[k]; }); return o; }
+function strip(h) { const o = {}; ['id', 'th', 'par', 'vt', 'seed', 'g', 'drag', 'wind', 't', 'tee', 'cup', 'V'].forEach(k => { if (h[k] !== undefined) o[k] = h[k]; }); return o; }
 
 /* ---------- a course: try seeds until each hole is fit ---------- */
 function buildHole(c, i) {
   const tp = c.pars[i];
   for (let a = 0; a < 40; a++) {
     const seed = c.seed * 1000 + i * 50 + a, h = generate(c.id, tp, seed, c.g);
+    if (h && c.drag) h.drag = c.drag;
     if (!h) continue;
     h.id = c.id + '-' + (i + 1);
     valueHole(h, 2, 13);

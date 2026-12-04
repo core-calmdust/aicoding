@@ -23,7 +23,7 @@ const CHECKS = {
     const R = require(path.join(ROOT, 'go/rules.js')), T = require(path.join(ROOT, 'go/tsumego.js')), L = J('go/lessons.json'), g = 'go', EX = { exact: true };
     const VP = (() => { const w = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'go/voice-pen-ja.js'), 'utf8'))(w); return w.I18N['ja@pen'] || {}; })();
     const LD = { live: 'live', kill: 'kill', nakade: 'kill', corner: null, eyes: null };
-    const GO_DUP = new Set(['atari', 'connect', 'direction', 'ladder', 'eyes']), GO_ALL = [];
+    const GO_DUP = new Set(['atari', 'connect', 'direction', 'ladder', 'eyes', 'net', 'semeai', 'snapback', 'urgent']), GO_ALL = [];
     L.steps.forEach(st => { (st.problems || []).forEach((p, i) => GO_ALL.push({ t: `${st.id} problem ${i + 1}`, p, n: p.s.n, s: p.s.stones, turn: p.s.turn }));
       [st.diagram, ...(st.ramp || [])].forEach((r, i) => r && r.s && r.s.stones && GO_ALL.push({ t: `${st.id} ${i ? 'prep ' + i : 'diagram'}`, n: r.s.n, s: r.s.stones, turn: r.s.turn, prep: 1 })); });
     // boards of different sizes (7路 / 9路) are laid corner to corner (4 corners): found 2026-12-04 — つなぐ・切る 2問目 (7路) = 取る方向 2問目 (9路) + 1 stone

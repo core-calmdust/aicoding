@@ -27,6 +27,7 @@
   const LOFT = 40 * Math.PI / 180;
   const PUTT_V = 90;                    // the full putt (cm/s)
   const CANOPY = 8;                    // trees stand this high above their tile
+  const MILLR = 5.2, MILLW = 2.4;          // the windmill's sail length (cm) and its turn (rad/s)
   const BLDG = 3;                       // a building (a block, a machine, a dome) stands this many levels above its tile
   const PUSH = 26, CONV = 150;          // slope arrows / conveyors (cm/s²)
   const ITEMR = 1.7;                    // an item capsule's pick-up radius
@@ -47,6 +48,14 @@
     M: { mu: 44, e: .45, f: .64 }, C: { mu: 46, e: .42, f: .6, conv: 1 }, K: { mu: 44, e: .45, f: .64, bump: 1 }, P: { mu: 44, e: .42, f: .6, warp: 1 },
     D: { mu: 100, e: .2, f: .42 }, O: { mu: 100, e: .2, f: .42, crater: 1 }, E: { mu: 100, e: .2, f: .42, bld: 1, dome: 1 },
     Y: { mu: 60, e: .45, f: .62 }, N: { mu: 115, e: .22, f: .4 },
+    // (2026-12-04 コース拡充) snow fields: ice (it slides on and on) and deep snow (it plugs where it lands); the volcano: lava (a hazard)
+    // and geysers (a vent that throws a rolling ball high, along its dir); the jungle: rapids (a river that carries the ball, no penalty)
+    I: { mu: 13, e: .32, f: .88, ice: 1 }, Z: { mu: 300, e: .04, f: .14 }, Q: { hz: 1, lava: 1, mu: 0, e: 0, f: 0 }, J: { mu: 70, e: .3, f: .5, jump: 1 },
+    U: { mu: 22, e: .3, f: .7, conv: 1, rap: 1 },
+    // (2026-12-04 コース拡充 第2弾) the sky islands: fans (an updraft that holds a ball in the air over them, a hop from the middle);
+    // the reef: bubble vents (a gentle lift) and water all round (drag on every flight, see h.drag); the haunted manor: a cursed floor
+    // (rolling over its sigil turns the ball back); the toy box: a windmill whose sails sweep round the middle of its tile
+    f: { mu: 60, e: .35, f: .55, fan: 1 }, b: { mu: 90, e: .25, f: .45, bub: 1 }, k: { mu: 70, e: .3, f: .5, curse: 1 }, w: { mu: 50, e: .4, f: .6, mill: 1 },
   };
   const isPlay = c => { const s = SURF[c]; return !!s && !s.void; };
 
@@ -132,7 +141,7 @@
     if (z < -1e8) z = 0;
     const cx = h.cup[0], cy = h.cup[1];
     const frames = o.frames ? [x, y, z] : null, events = o.fast ? null : [];
-    let wallT = -1, wN = [0, 0], gapT = null, t = 0, nextF = 1 / FPS, res = 'rest', tree = false, still = 0, lastWarp = null, lastBump = -1, tAir = 0, landed = 0;
+    let lastJump = -1, wallT = -1, wN = [0, 0], gapT = null, t = 0, nextF = 1 / FPS, res = 'rest', tree = false, still = 0, lastWarp = null, lastBump = -1, tAir = 0, landed = 0;
     const ev = (k, v, ex) => { if (events) events.push(Object.assign({ t, k, v: v || 0 }, ex || {})); };
     const out = r => { res = r; };
     for (let n = 0; t < TMAX; n++) {
@@ -140,6 +149,8 @@
       if (air) {
         tAir += DT;
         vx += W[0] * DT; vy += W[1] * DT; vz -= g * DT;
+        if (h.drag) { const k = 1 - h.drag * DT; vx *= k; vy *= k; vz *= 1 - h.drag * .6 * DT; }
+        { const ft = tileAt(h, x, y); if (ft && ft.s.fan && z < ft.lv * H + 46) vz += g * 1.55 * DT; }
         const nx = x + vx * DT, ny = y + vy * DT, nz = z + vz * DT;
         const nt = tileAt(h, nx, ny), gz = groundOf(nt, nx, ny);
         // into the trees: the canopy catches it (once), it drops
@@ -184,7 +195,7 @@
         const e = .3, gx = (groundOf(cur, x + e, y) - groundOf(cur, x - e, y)) / (2 * e), gy = (groundOf(cur, x, y + e) - groundOf(cur, x, y - e)) / (2 * e);
         if (isFinite(gx) && isFinite(gy) && Math.abs(gx) < 5 && Math.abs(gy) < 5) { ax -= g * .72 * gx; ay -= g * .72 * gy; }
         const ar = arrowOf(cur); if (ar) { ax += DIRV[cur.dir][0] * PUSH * ar; ay += DIRV[cur.dir][1] * PUSH * ar; }
-        if (s.conv && cur.dir >= 0) { ax += DIRV[cur.dir][0] * CONV; ay += DIRV[cur.dir][1] * CONV; }
+        if (s.conv && cur.dir >= 0) { const k = s.rap ? 1.5 : 1; ax += DIRV[cur.dir][0] * CONV * k; ay += DIRV[cur.dir][1] * CONV * k; }
         // (2026-12-04 ユーザー：ベルトと壁でボールが引っかかる) pushed (belt, arrow) against a wall it just touched: the push into the wall is
         // taken out, so the ball slides along the wall instead of bouncing on the spot
         if (t - wallT < .15) { const dn = ax * wN[0] + ay * wN[1]; if (dn < 0) { ax -= dn * wN[0]; ay -= dn * wN[1]; } }
@@ -228,6 +239,26 @@
             x = cur.x + nxx * R; y = cur.y + nyy * R; lastBump = cur.i; ev('bump', Math.hypot(vx, vy));
           } else if (bd >= R + .5) lastBump = -1;
         }
+        // a fan's hub / a bubble vent: a hop up (gentler than a geyser's), the way it was going
+        if (cur && (cur.s.fan || cur.s.bub) && lastJump !== cur.i && Math.hypot(x - cur.x, y - cur.y) < 2.6) { vz = cur.s.fan ? 150 : 120; air = true; lastJump = cur.i; vx *= .9; vy *= .9; ev(cur.s.fan ? 'fan' : 'bubble', 1); }
+        // the cursed sigil: the ball is turned back the way it came
+        if (cur && cur.s.curse && lastJump !== cur.i && Math.hypot(x - cur.x, y - cur.y) < 2.6) { vx *= -.8; vy *= -.8; lastJump = cur.i; ev('curse', Math.hypot(vx, vy)); }
+        // the windmill: one sail pair (two arms) turning about the tile's middle; an arm meeting the ball strikes it aside
+        if (cur && cur.s.mill) {
+          const bx = x - cur.x, by = y - cur.y, rr = Math.hypot(bx, by);
+          if (rr > 2.2 && rr < MILLR) {   // (the hub is a tunnel: the ball runs under it)
+            const th = t * MILLW + cur.i * 1.3, phi = Math.atan2(by, bx);
+            for (let k = 0; k < 2; k++) { const a = th + k * Math.PI, dA = Math.atan2(Math.sin(phi - a), Math.cos(phi - a));
+              if (Math.abs(dA) * rr < BR + .5) { const sg = dA >= 0 ? 1 : -1, nx = -Math.sin(a) * sg, ny = Math.cos(a) * sg, d = vx * nx + vy * ny, arm = MILLW * rr * (sg > 0 ? 1 : -1);
+                const rel = d - Math.max(0, arm); if (rel < 0) { vx -= 1.6 * rel * nx; vy -= 1.6 * rel * ny; }
+                x = cur.x + Math.cos(a + sg * (BR + .55) / rr) * rr; y = cur.y + Math.sin(a + sg * (BR + .55) / rr) * rr; ev('mill', Math.abs(rel)); break; } }
+          }
+        }
+        // a geyser: rolling over the vent (the middle of a J tile) throws the ball up, on along the tile's dir (or the way it was going)
+        if (cur && cur.s.jump && lastJump !== cur.i && Math.hypot(x - cur.x, y - cur.y) < 2.8) {
+          const sp2 = Math.max(Math.hypot(vx, vy), 55), d = cur.dir >= 0 ? DIRV[cur.dir] : [vx / (Math.hypot(vx, vy) || 1), vy / (Math.hypot(vx, vy) || 1)];
+          vx = d[0] * sp2 * .9; vy = d[1] * sp2 * .9; vz = 230; air = true; lastJump = cur.i; ev('geyser', sp2);
+        } else if (cur && !cur.s.jump && !cur.s.fan && !cur.s.bub && !cur.s.curse) lastJump = -1;
         // a warp pipe: rolling into the mouth (the middle of the tile) brings it out of its partner's, along that tile's dir
         if (cur && cur.s.warp && cur !== lastWarp) {
           if (Math.hypot(x - cur.x, y - cur.y) < 2.4) {
@@ -441,7 +472,7 @@
   // the aim guide: where a flick goes with no error (the first stretch of its path: the flight to the first landing, or the roll)
   function guide(h, x, y, shot) { const sim = simulate(h, x, y, shot, { frames: true }); return sim; }
 
-  const api = { CLUBS, LIE, luckOf, SKILLS, ITEMR, itemsOf, S, H, BR, CUPR, FLAT, G, DIRV, NB, SURF, CMAX, PUTT_V, CANOPY, BLDG, center, hexAt, prep, tileAt, ground, groundOf, simulate, value, launch,
+  const api = { MILLR, MILLW, CLUBS, LIE, luckOf, SKILLS, ITEMR, itemsOf, S, H, BR, CUPR, FLAT, G, DIRV, NB, SURF, CMAX, PUTT_V, CANOPY, BLDG, center, hexAt, prep, tileAt, ground, groundOf, simulate, value, launch,
     newMatch, startHole, apply, nextHole, nextTurn, total, winner, think, perform, wobble, handOf, guide, clone, rng, isPlay, plan };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.GolfEngine = api;
