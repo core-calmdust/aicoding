@@ -243,7 +243,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
    after the page, or at once when the museum (or the stamp book's map) is wanted first: AtlasMuseumLoad() → Promise, AtlasMuseumLoad.ready
    once they have run ('atlas-museum'). A page opened straight on the museum (#museum, #map, #tree, #gallery …) loads them up front. */
 (function () {
-  var CSS = ['worldmap.css?v=22', 'museum.css?v=106'], JS = ['worldmap.js?v=48', 'museum.js?v=523'], p = null, now = /^#(museum|map|tree|gallery)\b/.test(location.hash);
+  var CSS = ['worldmap.css?v=22', 'museum.css?v=106'], JS = ['worldmap.js?v=48', 'museum.js?v=524'], p = null, now = /^#(museum|map|tree|gallery)\b/.test(location.hash);
   function css(h) { return new Promise(function (res) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; l.onload = l.onerror = function () { res(); }; document.body.appendChild(l); }); }
   function js(src) { return new Promise(function (res) { var s = document.createElement('script'); s.src = src; s.async = false; s.onload = s.onerror = function () { res(); }; document.body.appendChild(s); }); }
   var L = window.AtlasMuseumLoad = function () { return p || (p = Promise.all(CSS.map(css).concat(JS.map(js))).then(function () { L.ready = true; try { dispatchEvent(new Event('atlas-museum')); } catch (e) {} })); };
