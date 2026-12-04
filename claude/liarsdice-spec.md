@@ -1,6 +1,7 @@
 # ライアーダイス（liarsdice/）仕様
 
-- 公開：2026-11-28（ALPHA）。2D専用のダイスゲーム（大百科の3D卓は今回は作らない）。トップページ `index.html` の GAMES に `alpha:true`（cat `card`、kind `DICE GAME`、key `lr`）。
+- 公開：2026-11-28（ALPHA）。2D専用のダイスゲーム（大百科の3D卓は今回は作らない）。
+- 大百科の3Dアイコン（2026-12-05）：`images/atlas/liarsdice.webp`（`atlas/icons3d.js` の `liarsdice()`：ウォールナットの土台（`PLINTH` の木目）に緑のラシャ、横倒しの革のダイスカップ（シボ・生成りのステッチ2本・巻いた縁・中は暗い）から骨のダイス5個（5・5・5・1・3＝ワイルド込みで「5が4個」）が転がり出た図）。採点：素材感4・陰影4・ベクター感の無さ4・視認性5・統一感4。大百科の一覧への登録は3D卓を作るときに行う（いまは画像だけ）。トップページ `index.html` の GAMES に `alpha:true`（cat `card`、kind `DICE GAME`、key `lr`）。
 - 画面の土台はポーカー／掼蛋と同じ（`app.css` の前半はその共通部分。後半の `ld-*` がこのゲームの卓）。
 
 ## ルール（実装：`engine.js`、テスト：`tools/test.js`）
