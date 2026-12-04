@@ -13,12 +13,12 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const BASE = '../chaturaji/', VER = '?v=2';
+  const BASE = '../chaturaji/', VER = '?v=3';
   const SIZES = [1, 2, 3, 4], RULE_OF = { 1: 'biruni', 2: 'cube', 3: 'nodice', 4: 'ffa' };
   const I = () => window.CHT_I18N || {};
   const tr = (k, l, v) => { const o = I()[k]; let s = o ? (o[l] || o.en || o.ja) : k; if (v) s = s.replace(/\{(\w+)\}/g, (_, x) => v[x] !== undefined ? v[x] : ''); return s; };
   const PL = { ja: 'ルール', en: 'Rules', zh: '规则', 'zh-TW': '規則', ko: '규칙', es: 'Reglas', fr: 'Règles', pt: 'Regras', de: 'Regeln', ru: 'Правила', tr: 'Kurallar', id: 'Aturan', hi: 'नियम', ar: 'القواعد' };
-  const sizeName = (z, l) => tr('rule.' + (RULE_OF[z] || 'biruni'), l);
+  const sizeName = (z, l) => tr('rule.s.' + (RULE_OF[z] || 'biruni'), l);   // (short: the card's rule row has room for four only so — 2026-12-04 review)
   const LVD = {
     ja: ['駒の動かし方を覚えるところから', '王を守ることを覚えた人に', 'サイコロの確率を読める人に', '強い人向け。相手の次の目まで読む'],
     en: ['For learning how the pieces move', 'Once you keep your king safe', 'For players who read the odds of the dice', 'For strong players: it reads the next throws'],
@@ -34,7 +34,7 @@
     hi: ['चलना सीखने के लिए', 'जब राजा बचाना आ जाए', 'पासों की संभावना पढ़ने वालों के लिए', 'मज़बूत खिलाड़ियों के लिए: विरोधी के पासे सोचता है'],
     ar: ['لتعلّم التحريك', 'حين تتقن حماية الملك', 'لمن يقرأ احتمالات النرد', 'للأقوياء: يحسب رميات الخصم'],
   };
-  // the AI's rating per level (claude/chaturaji-spec.md: a dice game — no ceiling level, a narrow ladder 500 → 1800)
+  // the AI's rating per level (claude/chaturaji-spec.md: a dice game — no ceiling level; fitted to the self-play ladder, Lv.1 600 → Lv.15 1225)
   const RATING = [0, 600, 675, 740, 800, 845, 885, 920, 960, 1005, 1045, 1085, 1125, 1160, 1195, 1225];   // (= chaturaji/app.js RT_LV: fitted to the self-play ladder — dice keep the ladder narrow)
   function levelInfo(n, lang) { const b = n <= 3 ? 0 : n <= 7 ? 1 : n <= 11 ? 2 : 3; return { name: 'Lv.' + n, desc: (LVD[lang] || LVD.en)[b], rating: RATING[n] }; }
 
@@ -76,13 +76,14 @@
 .chs b{font-weight:600;opacity:.8;font-size:12px}
 .chm{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:36vw}
 .chtoast{position:fixed;left:50%;bottom:calc(var(--tbclear,18px) + 64px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;max-width:min(92vw,560px);padding:10px 18px;border-radius:99px;background:#3a1a2c;color:#fff;font-weight:700;font-size:14px;text-align:center;box-shadow:0 10px 24px -10px rgba(0,0,0,.5);pointer-events:none}
-.chdock{position:fixed;z-index:60;display:flex;gap:8px;transform:translate(-50%,-50%);pointer-events:none}
+.chdv{position:fixed;z-index:84;transform:translate(-50%,0);display:flex;gap:4px;pointer-events:none}.chdv b{padding:2px 8px;border-radius:99px;background:#fbf3e0;color:#3a1a08;font-size:12px;font-weight:800;white-space:nowrap}.chdv b.u{opacity:.45;text-decoration:line-through}
+.chdock{position:fixed;z-index:85;display:flex;gap:8px;transform:translate(-50%,-50%);pointer-events:none}
 .chdock button{pointer-events:auto;display:flex;align-items:center;gap:6px;height:42px;padding:0 16px;border-radius:99px;border:2px solid #fff3d0;background:linear-gradient(180deg,#ffd27a,#e0a02e);color:#3a1a08;font-weight:800;font-size:14px;box-shadow:0 6px 16px -6px rgba(0,0,0,.6);white-space:nowrap;cursor:pointer}
 .chdock button.end{background:linear-gradient(180deg,#fbf3e6,#d8c8b2)}
 .chdock button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .chdock button.roll{animation:chpulse 1.3s ease-in-out infinite}
 @keyframes chpulse{50%{box-shadow:0 0 0 6px rgba(255,210,122,.35),0 6px 16px -6px rgba(0,0,0,.6)}}
-.chpromo{position:fixed;z-index:61;transform:translate(-50%,-110%);display:flex;gap:6px;padding:8px;border-radius:14px;background:rgba(30,12,24,.95);border:1px solid #f2b84b}
+.chpromo{position:fixed;z-index:86;transform:translate(-50%,-110%);display:flex;gap:6px;padding:8px;border-radius:14px;background:rgba(30,12,24,.95);border:1px solid #f2b84b}
 .chpromo button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 10px;border-radius:10px;border:1px solid #6a3a52;background:none;color:#fff;font-size:12px;font-weight:700;cursor:pointer}
 .chpromo button:hover{border-color:#f2b84b}
 .chpromo i{width:26px;height:26px;border-radius:50%;display:block}`;
@@ -180,16 +181,17 @@
     }
 
     /* ---------- the dice ---------- */
-    const dice = [D.die(), D.die()]; dice.forEach(d => { d.rotation.order = 'YXZ'; d.visible = false; G.add(d); });
+    const DS = 1.45, DH = D.DW * DS / 2 + .005;   // (2026-12-04 review: the long dice were small, their marks hard to read)
+    const dice = [D.die(), D.die()]; dice.forEach(d => { d.rotation.order = 'YXZ'; d.scale.setScalar(DS); d.visible = false; G.add(d); });
     // where the dice lie for army k: the frame beside its right half (seen from that army)
-    function trayXZ(k, n) { const lx = .75 + n * 1.35, lz = 4.62 + (n ? .06 : -.04), c = Math.cos(-Math.PI / 2 * k), s = Math.sin(-Math.PI / 2 * k); return [lx * c + lz * s, -lx * s + lz * c]; }
+    function trayXZ(k, n) { const lx = .55 + n * 1.75, lz = 4.66 + (n ? .04 : -.03), c = Math.cos(-Math.PI / 2 * k), s = Math.sin(-Math.PI / 2 * k); return [lx * c + lz * s, -lx * s + lz * c]; }
     function placeDice(k, vals, used) {
-      dice.forEach((d, n) => { const [x, z] = trayXZ(k, n); d.visible = !!vals; d.position.set(x, Y + D.DW / 2 + .005, z); d.rotation.y = -Math.PI / 2 * k + (n ? .07 : -.05); d.rotation.x = vals ? D.FACE_ROT[vals[n]] || 0 : 0; d.userData.body.material = used && used[n] ? dimM() : baseOf(d.userData.body.material); });
+      dice.forEach((d, n) => { const [x, z] = trayXZ(k, n); d.visible = !st || st.o.dice !== 'none'; d.position.set(x, Y + DH, z); d.rotation.y = -Math.PI / 2 * k + (n ? .07 : -.05); d.rotation.x = vals ? D.FACE_ROT[vals[n]] || 0 : 0; d.userData.body.material = used && used[n] ? dimM() : baseOf(d.userData.body.material); });
       kick(200);
     }
     let dimMat = null, dimBase = null; const baseOf = m => m === dimMat ? dimBase : m;
     const dimM = () => { if (dimMat) return dimMat; dimBase = baseOf(dice[0].userData.body.material); dimMat = dimBase.clone(); dimMat.color.set(0x8a7a66); return dimMat; };   // (no self-reference in userData: Material.clone copies it as JSON)
-    function diceUsed() { if (!st || !st.dice) return; dice.forEach((d, n) => { const b = d.userData.body; const base = baseOf(b.material); b.material = st.used[n] ? dimM() : base; b.children.forEach(c => c.material = b.material); }); kick(); }
+    function diceUsed() { if (!st || !st.dice) return; dice.forEach((d, n) => { const b = d.userData.body; const base = baseOf(b.material); b.material = st.used[n] ? dimM() : base; b.children.forEach(c => c.material = b.material); }); kick(); hud(); }
     async function rollAnim(k, vals) {
       SND.shake();
       const fr = dice.map((d, n) => { const [x, z] = trayXZ(k, n); return { x, z, y0: Y + 1.6 + n * .2, spin: (3 + Math.random() * 2) * Math.PI * 2 + (D.FACE_ROT[vals[n]] || 0), yaw: -Math.PI / 2 * k + (n ? .07 : -.05), w0: (Math.random() - .5) * 2 }; });
@@ -197,8 +199,8 @@
       let clacked = [0, 0];
       await anim(820, q => {
         dice.forEach((d, n) => { const f = fr[n], qq = Math.min(1, Math.max(0, (q - n * .06) / .94)), fall = qq < .62 ? qq / .62 : 1, b = qq >= .62 ? (qq - .62) / .38 : 0;
-          const yb = Y + D.DW / 2 + .005; let y = f.y0 + (yb - f.y0) * fall * fall; if (b) y = yb + Math.abs(Math.sin(b * Math.PI * 2)) * (1 - b) * .25;
-          d.position.set(f.x + (1 - qq) * .5 * Math.sin(f.w0), y, f.z + (1 - qq) * .4);
+          const yb = Y + DH; let y = f.y0 + (yb - f.y0) * fall * fall; if (b) y = yb + Math.abs(Math.sin(b * Math.PI * 2)) * (1 - b) * .25;
+          d.position.set(f.x - (1 - qq) * .45 * Math.sign(f.x) * (Math.abs(f.x) > 3 ? 1 : 0) + (1 - qq) * .3 * Math.sin(f.w0), y, f.z - (1 - qq) * .45 * Math.sign(f.z) * (Math.abs(f.z) > 3 ? 1 : 0));
           d.rotation.y = f.yaw + (1 - qq) * f.w0; d.rotation.x = f.spin * (1 - Math.pow(1 - qq, 2.4)) + (D.FACE_ROT[vals[n]] || 0) * 0;
           if (qq >= .62 && !clacked[n]) { clacked[n] = 1; SND.clack(n); }
           if (b > .48 && clacked[n] === 1) { clacked[n] = 2; SND.clack(n + 1); } });
@@ -216,7 +218,16 @@
       dock.onclick = e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); if (b.dataset.a === 'roll') userRoll(); else userPass(); };
       document.body.appendChild(dock); dockPos(); dockIv = setInterval(dockPos, 250);
     }
-    function dockPos() { if (!dock || !st) return; const k = st.turn, [x0, z0] = trayXZ(k, 0), [x1, z1] = trayXZ(k, 1); const p = project((x0 + x1) / 2 + (x1 - x0) * .02, (z0 + z1) / 2 + (z1 - z0) * .02, Y + .7); if (p) { dock.style.left = Math.max(70, Math.min(innerWidth - 70, p.x)) + 'px'; dock.style.top = Math.max(60, Math.min(innerHeight - 80, p.y)) + 'px'; } }
+    function dockPos() { if (!dock || !st) return; const k = st.turn, [x0, z0] = trayXZ(k, 0), [x1, z1] = trayXZ(k, 1); const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, ox = Math.abs(cx) > Math.abs(cz) ? Math.sign(cx) : 0, oz = ox ? 0 : Math.sign(cz), p = project(cx + ox * 1.25, cz + oz * 1.25, Y); /* (outside the frame, beside the dice — never over them) */ if (p) { dock.style.left = Math.max(70, Math.min(innerWidth - 70, p.x)) + 'px'; dock.style.top = Math.max(60, Math.min(innerHeight - 80, p.y)) + 'px'; } }
+    // the throw as a tag on the board beside the dice (2026-12-04 review: show the result on the board): 3＝馬 · 4＝象, a used die struck through
+    let tagEl = null, tagIv = 0;
+    function diceTag() {
+      const on = !stopped && !over && st && st.dice && st.o.dice !== 'none' && !PZ;
+      if (!on) { if (tagEl) tagEl.remove(); tagEl = null; clearInterval(tagIv); tagIv = 0; return; }
+      if (!tagEl) { tagEl = document.createElement('div'); tagEl.className = 'chdv'; document.body.appendChild(tagEl); tagIv = setInterval(tagPos, 250); }
+      tagEl.innerHTML = st.dice.map((v, n) => `<b class="${st.used[n] ? 'u' : ''}">${v}＝${esc(E.DIE[st.o.dice][v].map(tp => t('p.' + tp)).join('/'))}</b>`).join(''); tagPos();
+    }
+    function tagPos() { if (!tagEl || !st) return; const k = st.turn, [x0, z0] = trayXZ(k, 0), [x1, z1] = trayXZ(k, 1), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, ox = Math.abs(cx) > Math.abs(cz) ? Math.sign(cx) : 0, oz = ox ? 0 : Math.sign(cz), p = project(cx + ox * 1.25, cz + oz * 1.25, Y); if (p) { tagEl.style.left = Math.max(90, Math.min(innerWidth - 90, p.x)) + 'px'; tagEl.style.top = Math.max(60, Math.min(innerHeight - 120, p.y + (dock ? 30 : -14))) + 'px'; } }   /* (beside the dice, outside the frame; under the dock when it shows) */
     function dockHide() { clearInterval(dockIv); if (dock) dock.remove(); dock = null; }
     function promoPick(cand) {
       if (promoEl) promoEl.remove(); const p = project(...P(cand[0].t), Y + .8); if (!p) return commit(cand[0]);
@@ -232,7 +243,9 @@
     function hud() {
       if (stopped || !st || PZ) return;
       const pill = k => `<span class="chs ${st.turn === k && !over ? 'on' : ''}${st.ctrl[k] < 0 ? ' out' : ''}"><i style="background:${D.CSS[k]}"></i>${esc(seatName(k))}<b>${st.pts[k]}</b></span>`;
+      // the throw as a chip beside the message (2026-12-04 review: show the result on the board too): 3＝馬 · 4＝象, a used die struck through
       ctx.hud([0, 1].map(pill).join('') + `<span class="chm">${esc(msg)}</span>` + [2, 3].map(pill).join(''));
+      diceTag();
     }
     const say = m => { msg = m || ''; hud(); };
     function toast(m, ms) { if (toastEl) toastEl.remove(); clearTimeout(toastT); if (!m || stopped) return; toastEl = document.createElement('div'); toastEl.className = 'chtoast'; toastEl.textContent = m; document.body.appendChild(toastEl); const el = toastEl; toastT = setTimeout(() => { el.remove(); if (toastEl === el) toastEl = null; }, ms || 2400); }
@@ -261,13 +274,13 @@
       if (st.turn !== k || st.ph !== 'move') return endOfTurn();
       next();
     }
-    function endOfTurn() { later(() => { if (!over) { dice.forEach(d => d.visible = false); kick(); next(); } }, 420); }
+    function endOfTurn() { const my = tok; later(() => { if (!over && my === tok) { kick(); next(); } }, 420); }   // (the dice stay; the next army's tray takes them — a stale call after undo / a new position does nothing)
     function next() {
       if (stopped || over) return; onTurn(); marks();
       const k = st.turn;
       if (st.ph === 'roll') {
         if (human(k)) { say(pvp ? t('turn', { p: seatName(k) }) + ' · ' + t('msg.roll') : t('msg.roll')); placeDice(k, null); dockShow('roll'); return; }
-        say(t('turn', { p: seatName(k) })); later(() => aiRoll(), 380); return;
+        say(t('turn', { p: seatName(k) })); placeDice(k, null); later(() => aiRoll(), 380); return;
       }
       if (human(k)) { say(t('msg.pick')); dockShow('end'); return; }
       aiTurn();
@@ -303,7 +316,7 @@
       endOfTurn();
     }
     function finish(resigned) {
-      over = true; busy = false; sel = -1; lift(false); dockHide(); clearMarks(); if (ctx.onTurn) ctx.onTurn(-1);
+      over = true; busy = false; sel = -1; lift(false); diceTag(); dockHide(); clearMarks(); if (ctx.onTurn) ctx.onTurn(-1);
       const d = st.done || {}, teamGame = !!st.team;
       let won = false, wt = '';
       if (teamGame) { won = !d.draw && d.win === E.team(ME); wt = d.draw ? t('res.draw') : t('res.winner', { p: t('team.' + d.win) }); }
@@ -320,7 +333,7 @@
       if (stopped || over || busy || !st || pzLock) return;
       const p0 = T3.pick(ev, Y); if (!p0) return; const p = toLocal(p0);
       // the dice: tap to roll
-      if (st.ph === 'roll' && human(st.turn)) { const k = st.turn; for (let n = 0; n < 2; n++) { const [x, z] = trayXZ(k, n); if (Math.abs(p.x - x) < .9 && Math.abs(p.z - z) < .9) { userRoll(); return; } } }
+      if (st.ph === 'roll' && human(st.turn)) { const k = st.turn; for (let n = 0; n < 2; n++) { const [x, z] = trayXZ(k, n); if (Math.abs(p.x - x) < 1.1 && Math.abs(p.z - z) < 1.1) { userRoll(); return; } } }
       if (!canAct()) return;
       const c = Math.floor(p.x + 4), r = 7 - Math.floor(p.z + 4); if (c < 0 || c > 7 || r < 0 || r > 7) { if (sel >= 0) { sel = -1; lift(false); marks(); } return; }
       const i = r * 8 + c, ms = E.moves(st);
@@ -329,8 +342,13 @@
       if (sel >= 0) { sel = -1; lift(false); marks(); }
     }
     ctx.el.addEventListener('click', onClick);
-    const onKey = e => { if (e.key === 'Escape' && sel >= 0) { sel = -1; lift(false); marks(); } else if ((e.key === ' ' || e.key === 'Enter') && st && st.ph === 'roll' && human(st.turn) && !busy && !over && !PZ) { e.preventDefault(); userRoll(); } };
-    document.addEventListener('keydown', onKey);
+    // Esc: with a piece picked, only drop the pick (the portal's Esc would leave the table); in a game under way, the first Esc only
+    // warns — a second one within 2.5 s leaves (2026-12-04 review: one Esc closed the table and the game was gone)
+    let escAt = 0;
+    const onKey = e => { if (e.key === 'Escape' && (sel >= 0 || promoEl)) { e.preventDefault(); e.stopImmediatePropagation(); if (promoEl) { promoEl.remove(); promoEl = null; } sel = -1; lift(false); marks(); if (canAct()) dockShow('end'); return; }
+      if (e.key === 'Escape' && !PZ && st && !over && !st.done && hist.length && Date.now() - escAt > 2500) { e.preventDefault(); e.stopImmediatePropagation(); escAt = Date.now(); toast(t('msg.esc'), 2400); return; }
+      if ((e.key === ' ' || e.key === 'Enter') && st && st.ph === 'roll' && human(st.turn) && !busy && !over && !PZ) { e.preventDefault(); userRoll(); } };
+    document.addEventListener('keydown', onKey, true);   // (capture: before the portal's own Esc)
     const onRz = () => dockPos(); addEventListener('resize', onRz);
 
     /* ---------- begin ---------- */
@@ -357,7 +375,7 @@
       tok++; hist.length = k; st = replay(); sel = -1; hintM = null; lift(false); dockHide(); rebuild(); if (st.dice) placeDice(st.turn, st.dice, st.used); else dice.forEach(d => d.visible = false); marks(); next();
     }
     const api = {
-      stop() { stopped = true; tok++; timers.forEach(clearTimeout); cancelAnimationFrame(breath); dockHide(); if (promoEl) promoEl.remove(); ctx.el.removeEventListener('click', onClick); document.removeEventListener('keydown', onKey); removeEventListener('resize', onRz); if (toastEl) toastEl.remove(); Object.values(GEO).forEach(g => g.dispose()); },
+      stop() { stopped = true; tok++; timers.forEach(clearTimeout); cancelAnimationFrame(breath); dockHide(); if (tagEl) tagEl.remove(); clearInterval(tagIv); if (promoEl) promoEl.remove(); ctx.el.removeEventListener('click', onClick); document.removeEventListener('keydown', onKey, true); removeEventListener('resize', onRz); if (toastEl) toastEl.remove(); Object.values(GEO).forEach(g => g.dispose()); },
       get human() { return st ? human(st.turn) : true; },
       undo, canUndo: () => !busy && !over && !PZ && !rated && hist.some(h => h.m),
       hint: async () => { if (!canAct()) return; busy = true; const r = await ask({ cmd: 'think', s: E.toJSON(st), lv: E.LV_MAX, ms: 1200 }); busy = false; if (stopped) return; const m = r.plan && r.plan[0]; if (!m) return; hintM = { f: m.f, t: m.t }; marks(); toast(t('msg.hint')); },
@@ -378,7 +396,8 @@
         state: () => Object.assign(pzState(), { st: st && E.toJSON(st) }),
         engine: () => st,
       },
-      _debug: { st: () => st, busy: () => ({ busy, tok, stopped, over, pend: Object.keys(wcb).length, wk: !!wk, level }), commit: m => commit(m), roll: () => userRoll(), at: i => { const [x, z] = P(i); return project(x, z, Y); }, dice: () => { const [x, z] = trayXZ(st.turn, 0); return project(x, z, Y); } },
+      _debug: { pos: j => { tok++; st = E.fromJSON(j); hist.length = 0; sel = -1; hintM = null; over = false; lift(false); dockHide(); rebuild(); placeDice(st.turn, st.dice, st.used); hud(); next(); },   // (tests: chaturaji/tools/buttons3d.js)
+        st: () => st, busy: () => ({ busy, tok, stopped, over, pend: Object.keys(wcb).length, wk: !!wk, level }), commit: m => commit(m), roll: () => userRoll(), at: i => { const [x, z] = P(i); return project(x, z, Y); }, dice: () => { const [x, z] = trayXZ(st.turn, 0); return project(x, z, Y); } },
     };
     window.__chaturajiTable = api;
     begin();
@@ -400,8 +419,8 @@
   const loadLs = () => lsP || (lsP = Promise.all([fetch(BASE + 'lessons.json' + VER).then(r => r.json()), loadScript(BASE + 'board.js' + VER, () => !!window.ChtBoard), loadScript(BASE + 'lessons.js' + VER, () => !!window.ChtLessons)]).then(([d]) => (LSD = d)).catch(() => (LSD = { steps: [] })));
   // the guide's words around the puzzles and lessons (マユラン's voice, 14 languages)
   const GV = {
-    ja: { pz: 'パズル', ls: 'レッスン', book: '問題集', daily: '今日の一問', prog: '{a}/{b} 合格', list: '一覧', hint: 'ヒント', retry: 'やり直す', end: '手番を終える', next: '次へ', back: '一覧へ', ok: 'まあ、お見事！', miss: 'あら、目標には届かなかったわ。「やり直す」でもう一度どうぞ。', hi: 'ケーン！ サイコロの目は決まっているの。この番の1〜2手で目標を果たしてね。', h1: '2つの目で動ける駒を全部見て、1手目が2手目の道を開けないか考えてみて。', h2: '光っている駒から始めてみて。', h3: '光っている駒を、光るマスへ。', lsHi: 'わたくしと一緒に練習よ。説明のあと、5問のうち4問正解で合格！', lsPass: '{k}/5 正解で合格よ！ 羽根を広げてお祝いしましょう。', lsFail: '{k}/5 正解。4問で合格だから、もう一度いきましょう。', start: '問題へ', stage: '{t} · No.{n}' },
-    en: { pz: 'Puzzles', ls: 'Lessons', book: 'Puzzle book', daily: 'Today’s puzzle', prog: '{a}/{b} passed', list: 'List', hint: 'Hint', retry: 'Retry', end: 'End turn', next: 'Next', back: 'To the list', ok: 'Why, splendid!', miss: 'Oh, the goal wasn’t reached. Tap Retry and try again.', hi: 'Kee-aw! The dice are fixed. Reach the goal with this turn’s one or two moves.', h1: 'Look at every piece the two dice allow — does the first move open the way for the second?', h2: 'Start with the glowing piece.', h3: 'The glowing piece, to the glowing square.', lsHi: 'Practise with me! After the idea, get four of five right to pass.', lsPass: '{k}/5 — passed! Let’s fan our feathers.', lsFail: '{k}/5. Four to pass — once more, darling.', start: 'To the questions', stage: '{t} · No.{n}' },
+    ja: { pz: 'パズル', ls: 'レッスン', book: '問題集', daily: '今日の一問', prog: '{a}/{b} 合格', list: '一覧', hint: 'ヒント', retry: 'やり直す', end: '手番を終える', next: '次へ', back: '一覧へ', ok: 'やったね、おみごと！', miss: 'あれ？ 目標には届かなかったみたい。「やり直す」でもう一回いこう。', hi: 'ケーン！ サイコロの目はもう決まってるよ。この番の1〜2手で目標を果たしてね。…わたしは目を数えるのが苦手だけど。', h1: '2つの目で動ける駒を全部見て、1手目が2手目の道を開けないか考えてみて。', h2: '光っている駒から始めてみて。', h3: '光っている駒を、光るマスへ。', lsHi: 'いっしょに練習しよう！ 説明のあと、5問のうち4問正解で合格だよ。', lsPass: '{k}/5 正解で合格！ 羽根を広げてお祝い… あっ、羽根がからまった。', lsFail: '{k}/5 正解。4問で合格だから、もう一回いってみよう！', start: '問題へ', stage: '{t} · No.{n}' },
+    en: { pz: 'Puzzles', ls: 'Lessons', book: 'Puzzle book', daily: 'Today’s puzzle', prog: '{a}/{b} passed', list: 'List', hint: 'Hint', retry: 'Retry', end: 'End turn', next: 'Next', back: 'To the list', ok: 'Yay, well done!', miss: 'Oh, the goal wasn’t reached. Tap Retry and try again.', hi: 'Kee-aw! The dice are fixed. Reach the goal with this turn’s one or two moves.', h1: 'Look at every piece the two dice allow — does the first move open the way for the second?', h2: 'Start with the glowing piece.', h3: 'The glowing piece, to the glowing square.', lsHi: 'Practise with me! After the idea, get four of five right to pass.', lsPass: '{k}/5 — passed! Let’s fan our feathers… oops, mine got tangled.', lsFail: '{k}/5. Four to pass — let’s try once more!', start: 'To the questions', stage: '{t} · No.{n}' },
     zh: { pz: '谜题', ls: '课程', book: '题集', daily: '每日一题', prog: '{a}/{b} 合格', list: '列表', hint: '提示', retry: '重来', end: '结束回合', next: '下一题', back: '回列表', ok: '哎呀，漂亮！', miss: '哎呀，没达成目标。点「重来」再试一次吧。', hi: '咯咯！骰子点数已定。用本回合的1〜2步完成目标吧。', h1: '看看两个点数能走的所有子：第一步能给第二步开路吗？', h2: '从发光的子开始吧。', h3: '把发光的子走到发光的格子。', lsHi: '和我一起练习！讲解后5题答对4题合格。', lsPass: '{k}/5，合格！展开羽毛庆祝吧。', lsFail: '{k}/5。4题合格，再来一次吧。', start: '开始答题', stage: '{t} · No.{n}' },
     'zh-TW': { pz: '謎題', ls: '課程', book: '題集', daily: '每日一題', prog: '{a}/{b} 合格', list: '列表', hint: '提示', retry: '重來', end: '結束回合', next: '下一題', back: '回列表', ok: '哎呀，漂亮！', miss: '哎呀，沒達成目標。點「重來」再試一次吧。', hi: '咯咯！骰子點數已定。用本回合的1〜2步完成目標吧。', h1: '看看兩個點數能走的所有子：第一步能給第二步開路嗎？', h2: '從發光的子開始吧。', h3: '把發光的子走到發光的格子。', lsHi: '和我一起練習！講解後5題答對4題合格。', lsPass: '{k}/5，合格！展開羽毛慶祝吧。', lsFail: '{k}/5。4題合格，再來一次吧。', start: '開始答題', stage: '{t} · No.{n}' },
     ko: { pz: '퍼즐', ls: '레슨', book: '문제집', daily: '오늘의 문제', prog: '{a}/{b} 합격', list: '목록', hint: '힌트', retry: '다시', end: '턴 끝내기', next: '다음', back: '목록으로', ok: '어머, 훌륭해요!', miss: '어머, 목표에 닿지 못했어요. 「다시」로 한 번 더.', hi: '께엥! 주사위 눈은 정해져 있어요. 이번 턴의 1~2수로 목표를 이뤄요.', h1: '두 눈으로 움직일 말을 다 보고, 첫 수가 둘째 수의 길을 여는지 봐요.', h2: '빛나는 말부터 시작해요.', h3: '빛나는 말을 빛나는 칸으로.', lsHi: '저와 연습해요! 설명 뒤 5문제 중 4문제면 합격.', lsPass: '{k}/5 합격! 깃털을 펴고 축하해요.', lsFail: '{k}/5. 4문제면 합격이니 한 번 더 가요.', start: '문제로', stage: '{t} · No.{n}' },

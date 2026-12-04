@@ -17,7 +17,12 @@
 //      opponent's mill point — 0 in about 3.6 × 10⁷ random boards — so the problems may be in the placing phase.)
 // node -e "console.log(require('./tools/lesson-verify-mmsix.js').verify())"
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), ROOT = path.join(__dirname, '..');
-const SX_DONE = new Set(['sx_nofly', 'sx_win', 'defend']);
+//   (2026-12-04 22:00 担当A3（手伝い：担当A2）) remove（どの駒を取るか）: ② strict — no other move wins at all (a slower win is a win; the
+//      step is about which piece to take, so every other removal is a draw or a loss) ④ the answer closes a mill, its (from → to) has 3
+//      removals or more, the opponent has a line of 2 and an empty point after the step and the answer takes a piece of it
+//      (ls.remove.intro 1「ミルを作りかけている駒」, why「相手の脅威を消し」) ⑧ P.sc = the exact plies to the end (3D mrLsJa reads it)
+//      ⑦ モリフク's words for every wrong move: a claim that the opponent's mill point stays is true, a claim that it makes no mill is true.
+const SX_DONE = new Set(['sx_nofly', 'sx_win', 'defend', 'remove']);
 let PF = null;
 function db() { if (PF) return PF; PF = require(path.join(ROOT, 'morris/perfect.js')); PF.setDB(zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'morris/six.mdb.gz')))); return PF; }
 // the 16 symmetries of the six board (the square's 8 × outer ring ↔ inner ring)
@@ -80,6 +85,18 @@ function verify(opt) {
         const S = new Map(P.sc || []); V.forEach(e => { const d = dtm(E, P6, G, P.s, e.m); if (S.get(e.m) !== d) add(`⑧ P.sc ${pos.name(e.m)} = ${S.get(e.m)}, the exact plies to the end give ${d}`); });
         const Wd = W.mrLsJa(E, Object.assign({ v: 'six' }, st), P, j, k => k === 'ok' ? '緑の手' : '赤の手', 0);
         V.forEach(e => { if (ok.has(e.m)) return; const t = Wd.ng(e.m), c2 = pos.clone(); c2.play(e.m);
+          if (/空いたまま|ミルの点に入れる|2つ並びがそのまま|ミルを作られる点が|2つ並びを放って|ねらいが残|2つ並びが残|ミルの点はまだ生き|作りかけのミルをそのまま|2つ並びが消えない|ミルの点が残/.test(t) && !thrPts(G, c2, o).size) add(`⑦ ${pos.name(e.m)}: the words say the opponent's mill point stays, the board has none: ${t}`);
+          if (/(?<!戻っても)ミルにならない|そろわない|そろわず/.test(t) && E.mRm(e.m) !== NO) add(`⑦ ${pos.name(e.m)} makes a mill, but the words say it does not: ${t}`); }); }
+      if (st.id === 'remove') { const A = P.best, rm = E.mRm(A);
+        V.forEach(e => { if (e.m !== A && e.r > 0) add(`② another move ${pos.name(e.m)} wins too (${lab(e)})`); });
+        if (rm === NO) add('④ the answer makes no mill'); else {
+          const nRm = V.filter(e => E.mFrom(e.m) === E.mFrom(A) && E.mTo(e.m) === E.mTo(A)).length; if (nRm < 3) add(`④ only ${nRm} removals`);
+          const bb = Array.from(pos.b); bb[E.mFrom(A)] = 0; bb[E.mTo(A)] = me;
+          const th = l => l.filter(i => bb[i] === o).length === 2 && l.filter(i => !bb[i]).length === 1;
+          if (!G.mills.some(l => l.includes(rm) && th(l))) add('④ the answer does not take a piece of an opponent line of 2 (ls.remove.why「相手の脅威を消し」)'); }
+        const S = new Map(P.sc || []); V.forEach(e => { const d = dtm(E, P6, G, P.s, e.m); if (S.get(e.m) !== d) add(`⑧ P.sc ${pos.name(e.m)} = ${S.get(e.m)}, the exact plies to the end give ${d}`); });
+        const Wd = W.mrLsJa(E, Object.assign({ v: 'six' }, st), P, j, k => k === 'ok' ? '緑の手' : '赤の手', 0);
+        V.forEach(e => { if (e.m === A) return; const t = Wd.ng(e.m), c2 = pos.clone(); c2.play(e.m);
           if (/空いたまま|ミルの点に入れる|2つ並びがそのまま|ミルを作られる点が|2つ並びを放って|ねらいが残|2つ並びが残|ミルの点はまだ生き|作りかけのミルをそのまま|2つ並びが消えない|ミルの点が残/.test(t) && !thrPts(G, c2, o).size) add(`⑦ ${pos.name(e.m)}: the words say the opponent's mill point stays, the board has none: ${t}`);
           if (/(?<!戻っても)ミルにならない|そろわない|そろわず/.test(t) && E.mRm(e.m) !== NO) add(`⑦ ${pos.name(e.m)} makes a mill, but the words say it does not: ${t}`); }); }
       // ⑤

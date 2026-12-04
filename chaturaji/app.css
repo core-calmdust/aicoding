@@ -383,3 +383,18 @@ body.in-puzzle .st-card{display:none}
 /* (2026-12-04) 選択肢の文字は折り返さない：入りきらないときはボタンごと次の行へ（ドイツ語・アラビア語の長い選択肢） */
 .seg{flex-wrap:wrap}
 .seg button{flex:1 1 auto;padding:0 10px;white-space:nowrap}
+/* (2026-12-04 review) スマホ横向き（高さ520px以下）：縦積みだと盤が画面の外に出るので、盤を左・情報を右に1画面で並べる */
+@media (orientation: landscape) and (max-height: 520px){
+  html,body{overflow:hidden;height:100%}
+  :root{--sidew:clamp(240px, calc(100vw - var(--vh) - 12px), 380px);--bs:min(calc(var(--vh) - 16px), calc(100vw - var(--sidew) - 30px))}
+  .app{display:grid;grid-template-columns:auto var(--sidew);grid-template-areas:"board side";height:var(--vh);min-height:0;gap:10px;align-items:center;justify-content:center;
+    padding:8px calc(8px + env(safe-area-inset-right)) 8px calc(8px + env(safe-area-inset-left))}
+  .board-area{order:0}
+  .side{display:flex;flex-direction:column;gap:6px;width:var(--sidew);height:calc(var(--vh) - 16px);order:0}
+  .side > .brand{position:static;padding:0}
+  .side > .brand h1{font-size:20px!important}
+  .side-in{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0;overflow-y:auto}
+  .controls,.status-card,.puzzle-card,.daily-card,.rec-card{order:0;width:100%}
+  .card.controls{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+.rt-intro-facts span small,.rt-intro-facts span em,.rt-intro-facts span i,.rt-intro-facts span b{font-size:12px!important}   /* (ルールツアーの紹介の表：発祥・人数・1局の目安 を12pxに) */
