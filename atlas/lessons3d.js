@@ -7294,7 +7294,8 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       if (c > W.oppNow) return pk(['{x}のあと、相手にミルの点が残っちゃう。', '{x}だと、相手がそろえられる点ができちゃうの。', '{x}を指すと、相手のミルのねらいが生まれるんだ。', '{x}のすきに、相手は次のミルをねらえちゃう。', '{x}だと、相手の2つ並びの3つ目があいてしまうの。']);
       if (W.myNext >= 2 && nm < 2) return pk([`{x}だと、きみのミルの点は${nm ? '1つだけ' : 'できない'}。相手にふさがれて終わりなんだ。`, '{x}では両取りにならないの。相手は1手でしのげちゃう。', '{x}のあと、相手がふさぐ点は1つで足りちゃう。ねらいが2つあれば止められなかったのに。', '{x}だと、ねらいが2本立たないの。相手にかんたんに守られちゃう。', `ミルの点を2つ作れる場面なのに、{x}だと${nm ? '1つしか' : '1つも'}できないの。`]);
       if (W.oppMob.n === 0 && om > 0) return pk([`{x}だと、相手の駒にまだ逃げ道が${om}つ残るの。`, `{x}のあとも、相手はまだ${om}か所へ動けちゃう。`, `{x}では閉じこめきれないね。相手の逃げ道が${om}つあるんだ。`, `{x}だと、相手の駒が動ける道が${om}本残っちゃう。`, `相手を動けなくできるのに、{x}だと逃げ道が${om}つ残るの。`]);
-      if (G2.enter && !W.enter) return pk(['{x}で空けた点に、相手の駒が入ってこられるの。ミルを閉じなおせなくなっちゃう。', '{x}だと、空いた点に相手がとなりから入ってきちゃう。', '{x}で開くと、相手にすき間をふさがれるの。戻ってもミルにならないね。', '{x}のあと、相手はあいた点にすべりこめるんだ。', '{x}だと開いた口を相手にふさがれて、もう一度のミルが作れないの。']);
+      if (G2.enter && G2.opened && !W.enter) return pk(   // (2026-12-04 14:10 担当A2: only a piece that left your mill — a step out of no mill is no opening)
+        ['{x}で空けた点に、相手の駒が入ってこられるの。ミルを閉じなおせなくなっちゃう。', '{x}だと、空いた点に相手がとなりから入ってきちゃう。', '{x}で開くと、相手にすき間をふさがれるの。戻ってもミルにならないね。', '{x}のあと、相手はあいた点にすべりこめるんだ。', '{x}だと開いた口を相手にふさがれて、もう一度のミルが作れないの。']);
       if ((lost(u) || V2(u) != null && V2(u) < vBest - 150) && G2.reply().fork && !W.reply().fork) return pk(['{x}のあと、相手にミルの点を2つ同時に作られちゃう。片方しかふさげないね。', '{x}だと、相手に両取りの形を作られるの。', '{x}を指すと、相手は次にねらいを2つ作れちゃう。1手では守りきれないね。', '{x}のすきに、相手がミルの点を2つ並べてくるの。', '{x}だと、相手の両取りが待っているんだ。']);
       if (mm < W.myMob.n - 1) return pk([`{x}だと、きみの駒が動ける道が${mm}本に減って、閉じこめられやすくなるの。`, `{x}のあと、きみの駒の動ける道は${mm}本だけ。動かす時間に苦しくなるんだ。`, `{x}では、きみの駒がかたまって、動ける道が${mm}本しか残らないの。`, `{x}だと、きみの逃げ道が${mm}本まで減っちゃう。`, `{x}を指すと、きみの駒の動ける道が${mm}本になるの。閉じこめられる心配が出てくるね。`]);
       if (om > W.oppMob.n + 1) return pk([`{x}だと、相手の駒の動ける道が${om}本も残るの。`, `{x}のあと、相手はまだ${om}本の道で自由に動けちゃう。`, `{x}では相手の動きをしばれないね。道が${om}本あるんだ。`, `{x}だと、相手に${om}本の動ける道をわたしちゃう。`, `{x}では、相手の駒が${om}本の道を使えるの。`]);
@@ -7385,7 +7386,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-morris-lessons', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([Promise.all(MMV.map(v => getJ(`../morris/lessons${v === 'nine' ? '' : '-' + v}.json?v=20261204-a2i`))), Promise.all(['../morris/i18n.js?v=20261204-a2', '../morris/i18n_more.js?v=20261128-mr'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mrEng().catch(() => null)])
+      return (this.p = Promise.all([Promise.all(MMV.map(v => getJ(`../morris/lessons${v === 'nine' ? '' : '-' + v}.json?v=20261204-a2j`))), Promise.all(['../morris/i18n.js?v=20261204-a2', '../morris/i18n_more.js?v=20261128-mr'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mrEng().catch(() => null)])
         .then(([L, T]) => { const w = {}; try { new Function('window', T)(w); } catch (e) { console.warn('[lessons3d] morris texts', e); } this.I = w.I18N || {};
           const steps = []; L.forEach((d, k) => d.steps.forEach(s => { if (s.problems && s.problems.length) steps.push(Object.assign({ v: MMV[k] }, s)); })); this.data = { steps }; return this; })
         .catch(e => { this.p = null; throw e; }));

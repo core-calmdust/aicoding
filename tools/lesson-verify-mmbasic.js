@@ -205,7 +205,7 @@ function verify(opt) {
   //  好点」) / counter: the moving phase, the answer fills the opponent's mill point(s) (none left) and leaves you a mill point (2D「次は自分が
   //  ミルを狙えます」) ⑦ junction: a wrong point named in the words (角・辺のまん中・交差点) is the board's / counter: every wrong move leaves the
   //  opponent a mill point (the words say so)
-  const DONE_SC = new Set(['mill', 'block', 'remove', 'fork', 'junction', 'counter']), SC6 = new Set(['junction', 'counter']), d6 = {};
+  const DONE_SC = new Set(['mill', 'block', 'remove', 'fork', 'junction', 'counter', 'double', 'openmill']), SC6 = new Set(['junction', 'counter', 'double', 'openmill']), d6 = {};
   const keyOf = {}; { let k = 0; L.steps.forEach(st => { if (st.problems && st.problems.length) keyOf[st.id] = k++; }); }
   L.steps.forEach(st => { if (!DONE_SC.has(st.id)) return; const id = st.id;
     st.problems.forEach((P, j) => { const q = j + 1, pos = E.Pos.from(G, P.s), ms = pos.moves(), me = pos.side, o = 3 - me, key = m => E.mFrom(m) + '-' + E.mTo(m);
@@ -226,7 +226,16 @@ function verify(opt) {
         ms.filter(m => key(m) !== key(P.best)).forEach(m => { if (!after(m)) add(id, q, `⑦ ${pos.name(m)} also closes the opponent's mill point (the words say it stays open)`); }); }
       if (id === 'junction') { const Wd = W.mrLsJa(E, Object.assign({ v: 'nine' }, st), P, j, k => k === 'ok' ? '緑の手' : '赤の手', keyOf[id]), dn = n => n >= 4 ? '交差点' : n === 3 ? '辺のまん中' : '角';
         ms.filter(m => m !== P.best).forEach(m => { const t = Wd.ng(m), k = (t.match(/赤の手(?:は|の)(角|辺のまん中|交差点)/) || [])[1]; if (k && k !== dn(G.adj[E.mTo(m)].length)) add(id, q, `⑦ ${pos.name(m)} is a ${dn(G.adj[E.mTo(m)].length)}, the words say ${k}: ${t}`); }); }
-      if (id === 'remove' || id === 'fork' || id === 'counter') { const c = pos.clone(); c.play(P.best); const myA = millPts(c, me).size;
+      // (2026-12-04 14:10 担当A2) double（往復ミル）④ the moving phase, the answer steps a piece of a closed mill into another mill and the
+      //  opponent cannot step into the point it left (it can go back: 2D「次はまた元に戻ってミル」) / openmill（ミルを開く）④ the moving phase,
+      //  the answer steps a piece out of your mill (no mill now) and the opponent cannot step into the point it left
+      if (id === 'double' || id === 'openmill') { const f = E.mFrom(P.best), c = pos.clone(); c.play(P.best); const en = c.moves().some(x => E.mTo(x) === f);
+        if (pos.hand[me] || pos.hand[o] || f === NO) add(id, q, '④ not the moving phase');
+        else { if (!pos.inMill(f)) add(id, q, '④ the answer\'s piece is not in a closed mill');
+          if (id === 'double' && E.mRm(P.best) === NO) add(id, q, '④ the answer closes no other mill');
+          if (id === 'openmill' && E.mRm(P.best) !== NO) add(id, q, '④ the answer makes a mill (not an opening)');
+          if (en) add(id, q, '④ the opponent can step into the point the answer left'); } }
+      if (id === 'remove' || id === 'fork' || id === 'counter' || id === 'double' || id === 'openmill') { const c = pos.clone(); c.play(P.best); const myA = millPts(c, me).size;
         if (ms.length < 3) add(id, q, `③ only ${ms.length} legal moves`);
         if (id === 'remove') { if (E.mRm(P.best) === NO) add(id, q, '④ the answer makes no mill');
           else { const r = E.mRm(P.best); if (!G.mills.some(ml => ml.includes(r) && ml.filter(i => i !== r).filter(i => pos.b[i] === o).length === 1 && ml.filter(i => i !== r).some(i => !pos.b[i]))) add(id, q, '④ the answer takes no piece of the opponent\'s pair'); }
@@ -236,9 +245,11 @@ function verify(opt) {
         if (id === 'fork') { if (op.size || my.size) add(id, q, `④ mill points before: yours ${my.size}, the opponent's ${op.size} (want 0 and 0)`);
           if (E.mRm(P.best) !== NO || myA < 2 || after(P.best)) add(id, q, `④ the answer: a mill ${E.mRm(P.best) !== NO}, your mill points ${myA} (want 2+), the opponent's ${after(P.best)}`); }
         const Wd = W.mrLsJa(E, Object.assign({ v: 'nine' }, st), P, j, k => k === 'ok' ? '緑の手' : '赤の手', keyOf[id]);
-        ms.filter(m => m !== P.best).forEach(m => { const t = Wd.ng(m), c2 = pos.clone(); c2.play(m); const oa = millPts(c2, o).size, mn = millPts(c2, me).size;
+        ms.filter(m => m !== P.best && ptsOf(E, S, m) < 16).forEach(m => { const t = Wd.ng(m), c2 = pos.clone(); c2.play(m); const oa = millPts(c2, o).size, mn = millPts(c2, me).size;
           if (/空いたまま|ミルの点に入れる|2つ並びがそのまま|ミルを作られる点が|2つ並びを放って|ねらいが残|2つ並びが残|ミルの点はまだ生き|作りかけのミルをそのまま|2つ並びが消えない|ミルの点が残|ミルのねらいが生まれ|3つ目があいて|そろえられる点ができ/.test(t) && !oa) add(id, q, `⑦ ${pos.name(m)}: the words say the opponent has a mill point, but they have none: ${t}`);
           if (/(?<!戻っても)ミルにならない|そろわない|そろわず|減らないんだ|数はそのまま/.test(t) && E.mRm(m) !== NO) add(id, q, `⑦ ${pos.name(m)} makes a mill, but the words say it does not: ${t}`);
+          // (2026-12-04 14:10 担当A2) a wrong move called an opening the opponent steps into: the piece was in your mill and they can step there
+          if (/閉じなおせ|戻ってもミルにならない|で開くと|開いた口|入ってこられる|すべりこめる|となりから入って/.test(t) && E.mFrom(m) !== NO && (/閉じなおせ|戻ってもミル|で開くと|開いた口/.test(t) && !pos.inMill(E.mFrom(m)) || !c2.moves().some(y => E.mTo(y) === E.mFrom(m)))) add(id, q, `⑦ ${pos.name(m)}: the words say it opens your mill to the opponent, but it does not: ${t}`);
           const k1 = (t.match(/ミルの点は(1つだけ|できない)/) || [])[1]; if (k1 && (k1 === '1つだけ' ? mn !== 1 : mn !== 0)) add(id, q, `⑦ ${pos.name(m)}: the words say your mill points are「${k1}」, the board ${mn}: ${t}`); }); }
       if (id === 'mill') { if (E.mRm(P.best) === NO) add(id, q, '④ the answer makes no mill'); if (op.size) add(id, q, `④ the opponent has ${op.size} mill point(s)`);
         ms.filter(m => key(m) !== key(P.best) && E.mRm(m) !== NO && E.mTo(m) !== E.mTo(P.best)).forEach(m => { if (ptsOf(E, S, m) >= 16) add(id, q, `② another mill ${pos.name(m)} is as good`); }); }
