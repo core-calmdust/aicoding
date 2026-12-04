@@ -814,6 +814,30 @@
       pen.rotation.z = Math.PI / 2; pen.rotation.y = -.35; pen.position.set(W / 2 + 1.15, .16, .6); g.add(pen);
       return g;
     },
+    nobiru() {   // のびのびニャロロン (2026-12-04): a pink pixel room — a raised frame, a sunken floor in two tones, two blocks — and the yellow
+      // Nyaroron stretched through it as a row of soft cubes (lighter every other one), its head a bigger cube with two pointed ears on top,
+      // dark square eyes and pink cheeks; the rest of the floor still to fill
+      const TT = T(), g = new TT.Group(), C = 1.25, n = 5, fh = .62, fw = .55, W = n * C;
+      const rim = M({ color: 0xd77a9b, roughness: .55 }), fl1 = M({ color: 0xa7708a, roughness: .85 }), fl2 = M({ color: 0x9d6680, roughness: .85 });
+      const pos = i => [((i % n) - (n - 1) / 2) * C, (((i / n) | 0) - (n - 1) / 2) * C];
+      [[0, -(W + fw) / 2, W + fw * 2, fw], [0, (W + fw) / 2, W + fw * 2, fw], [-(W + fw) / 2, 0, fw, W], [(W + fw) / 2, 0, fw, W]].forEach(([x, z, w, d]) => g.add(mesh(RB(w, fh, d, .12), rim, x, fh / 2, z)));
+      for (let i = 0; i < n * n; i++) { const [x, z] = pos(i); g.add(mesh(new TT.BoxGeometry(C, .18, C), ((i % n) + ((i / n) | 0)) & 1 ? fl2 : fl1, x, .09, z)); }
+      [6, 17].forEach(i => { const [x, z] = pos(i); g.add(mesh(RB(C, fh, C, .1), rim, x, fh / 2, z)); });
+      // the body along the home's show room answer, 13 cells so far (tail at the bottom-left corner)
+      const DXY = { U: [0, -1], R: [1, 0], D: [0, 1], L: [-1, 0] }; let c = 20; const cells = [c];
+      for (const ch of 'UUUURRRRDDDD'.slice(0, 12)) { const d = DXY[ch]; c += d[0] + d[1] * n; cells.push(c); }
+      const b1 = M({ color: 0xf2c94c, roughness: .45, clearcoat: .4 }), b2 = M({ color: 0xf7d977, roughness: .45, clearcoat: .4 });
+      cells.slice(0, -1).forEach((i, k) => { const [x, z] = pos(i); g.add(mesh(RB(C * .84, .62, C * .84, .16), k & 1 ? b2 : b1, x, .18 + .31, z));
+        const j = cells[k + 1], [x2, z2] = pos(j); g.add(mesh(RB(Math.abs(x2 - x) + C * .5, .5, Math.abs(z2 - z) + C * .5, .12), b1, (x + x2) / 2, .18 + .27, (z + z2) / 2)); });
+      const [hx, hz] = pos(cells[cells.length - 1]), head = new TT.Group();
+      head.add(mesh(RB(C * .98, .8, C * .98, .16), b1, 0, .4, 0));
+      [-1, 1].forEach(s => { head.add(mesh(new TT.ConeGeometry(.2, .42, 4), b1, s * C * .3, .98, -C * .22)); head.add(mesh(new TT.ConeGeometry(.1, .22, 4), M({ color: 0xf2a3b4 }), s * C * .3, 1.0, -C * .19)); });
+      const eye = M({ color: 0x2f2a36, roughness: .3 }), cheek = M({ color: 0xf2a3b4, roughness: .6 });
+      [-1, 1].forEach(s => { head.add(mesh(new TT.BoxGeometry(.13, .04, .22), eye, s * .22, .81, .02)); head.add(mesh(new TT.BoxGeometry(.18, .03, .1), cheek, s * .38, .81, .22)); });
+      head.add(mesh(new TT.BoxGeometry(.2, .03, .06), eye, 0, .81, .28));
+      head.position.set(hx, .18, hz); g.add(head);
+      return g;
+    },
     jailbreak() {   // a steel-framed 6×6 cell: concrete floor, crates and lockers, the orange inmate sliding out through the gap, a gold key
       const TT = T(), g = new TT.Group(), N = 6, cs = 1.15, S = N * cs;
       const steel = M({ color: 0x3a3f4a, roughness: .35, metalness: .5 }), steel2 = M({ color: 0x5d6575, roughness: .3, metalness: .6 });
