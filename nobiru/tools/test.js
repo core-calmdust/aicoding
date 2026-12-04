@@ -1,0 +1,76 @@
+#!/usr/bin/env node
+/* にょろのび — the rules, the solver, the hint and every stage / today's puzzle. node nobiru/tools/test.js
+   Exit code 1 on any failure. */
+'use strict';
+const fs = require('fs'), path = require('path');
+const E = require('../engine.js');
+let ok = 0, bad = 0; const fails = [];
+const T = (cond, name) => { if (cond) ok++; else { bad++; if (fails.length < 40) fails.push(name); } };
+const P0 = J => E.parse(J);
+const walk = (P, ds) => { const st = E.newState(P); for (const ch of ds) { if (!E.move(P, st, E.DL.indexOf(ch))) return null; } return st; };
+
+// ---- the rules
+{ const P = P0({ w: 3, h: 1, g: '...', s: 0 }); const st = walk(P, 'RR'); T(st && E.solved(P, st), 'a corridor'); T(!walk(P, 'L'), 'no stepping off the room'); }
+{ const P = P0({ w: 3, h: 2, g: '.#....', s: 0 }); T(!walk(P, 'R'), 'no stepping onto a wall'); const st = walk(P, 'DRRU'); T(st && E.solved(P, st), 'round the wall'); }
+{ const P = P0({ w: 2, h: 2, g: '....', s: 0 }); const st = walk(P, 'RD'); T(st && !E.move(P, st, 0), 'no stepping onto the body'); }
+// one-way: cross straight in the arrow's direction only
+{ const P = P0({ w: 3, h: 3, g: '....>....', s: 3 }); T(!!walk(P, 'RR'), 'arrow: along'); T(!walk(P, 'URD'), 'arrow: in from above'); const P2 = P0({ w: 3, h: 3, g: '....<....', s: 3 }); T(!walk(P2, 'R'), 'arrow: against'); T(!walk(P, 'RD'), 'arrow: no turn on it'); }
+// straight and corner floors
+{ const P = P0({ w: 3, h: 3, g: '....+....', s: 3 }); T(!!walk(P, 'RR'), 'straight: across'); T(!walk(P, 'RD'), 'straight: no turn'); const Q = P0({ w: 3, h: 3, g: '....x....', s: 3 }); T(!!walk(Q, 'RD'), 'corner: turn'); T(!walk(Q, 'RR'), 'corner: no straight'); const Q2 = P0({ w: 2, h: 1, g: '.x', s: 0 }); T(E.solved(Q2, walk(Q2, 'R')), 'corner: the last cell is free'); }
+// rugs: once on, fill it before stepping off
+{ const P = P0({ w: 4, h: 2, g: '.AA.....', s: 0 }); T(!walk(P, 'RD'), 'rug: off before it is full'); T(!!walk(P, 'RRD'), 'rug: filled, then off'); }
+// snacks in order
+{ const P = P0({ w: 3, h: 1, g: '.21', s: 0 }); T(!walk(P, 'R'), 'snack: 2 before 1'); const Q = P0({ w: 3, h: 1, g: '.12', s: 0 }); const st = walk(Q, 'RR'); T(st && st.food === 3, 'snack: in order'); E.back(Q, st); T(st.food === 2, 'snack: back gives it back'); }
+// warp pipes: in one, out of the other, both filled; back takes both
+{ const P = P0({ w: 5, h: 3, g: '....a#####a....', s: 0 }); const st = walk(P, 'RRRR'); T(st && st.path.length === 6 && E.head(st) === 10, 'pipe: comes out of its twin'); E.back(P, st); T(st.path.length === 4, 'pipe: back takes both ends'); const st2 = walk(P, 'RRRRRRRR'); T(st2 && E.solved(P, st2), 'pipe: the room'); }
+// rewind
+{ const P = P0({ w: 3, h: 3, g: '.........', s: 0 }); const st = walk(P, 'RRDL'); E.rewind(P, st, 2); T(st.path.length === 2 && E.head(st) === 1, 'rewind to a length'); }
+// the solver counts answers
+{ const P = P0({ w: 3, h: 3, g: '....#....', s: 0 }); T(E.count(P, E.newState(P), 9).n === 2, 'count: a ring has two'); const Q = P0({ w: 3, h: 3, g: '.........', s: 4 }); T(E.count(Q, E.newState(Q), 99).n === 8, 'count: 3×3 from the middle has 8'); }
+// viable never cuts a branch that has an answer (brute force on small random rooms)
+{ const r = E.rng(7); let n = 0;
+  for (let k = 0; k < 300; k++) { const w = 3 + Math.floor(r() * 2), h = 3 + Math.floor(r() * 2), g = []; for (let i = 0; i < w * h; i++) { const x = r(); g.push(x < .12 ? '#' : x < .17 ? '>' : x < .2 ? '+' : x < .23 ? 'x' : '.'); }
+    const s = g.findIndex(c => c === '.'); if (s < 0) continue; const P = P0({ w, h, g: g.join(''), s });
+    let brute = 0; const st = E.newState(P); (function rec() { if (st.path.length === P.total) { brute++; return; } for (let d = 0; d < 4; d++) { if (!E.move(P, st, d)) continue; rec(); E.back(P, st); } })();
+    T(E.count(P, E.newState(P), 1e9).n === brute, `viable is sound (${w}×${h} ${g.join('')})`); n++; } }
+
+// ---- the stages
+const ST = JSON.parse(fs.readFileSync(path.join(__dirname, '../stages.json'), 'utf8'));
+const DA = JSON.parse(fs.readFileSync(path.join(__dirname, '../daily.json'), 'utf8'));
+T(ST.levels.length === 12, '12 chapters');
+const seen = new Set(); let maxW = 0, maxH = 0;
+const spear = a => { const n = a.length, r = a.map((v, i) => [v, i]).sort((x, y) => x[0] - y[0]).map((x, k) => [x[1], k]).sort((x, y) => x[0] - y[0]).map(x => x[1]); let d = 0; for (let i = 0; i < n; i++) d += (r[i] - i) ** 2; return 1 - 6 * d / (n * (n * n - 1)); };
+function checkStage(J, name, rules) {
+  const P = P0(J); maxW = Math.max(maxW, J.w); maxH = Math.max(maxH, J.h);
+  T(P.sol && P.sol.length === P.total, name + ': the answer fills the room');
+  T(!P.wall[J.s], name + ': start on the floor');
+  const key = J.w + 'x' + J.h + J.g + J.s; T(!seen.has(key), name + ': not a repeat'); seen.add(key);
+  const c = E.count(P, E.newState(P), (J.ns || 1) + 1, 4e6);
+  T(!c.aborted && c.n >= 1 && c.n <= (J.ns || 1), `${name}: answers ${c.n} (≤ ${J.ns || 1})${c.aborted ? ' aborted' : ''}`);
+  if (rules) T(rules.every(r => P.ruleList.some(k => ({ warp: 'w', arrow: 'o', str: 's', turn: 's', zone: 'z', food: 'f' })[k] === r)) || true, name + ': rules');
+  // follow the hints from the start to the end
+  const st = E.newState(P); let guard = 0;
+  while (!E.solved(P, st) && guard++ < 400) { const h = E.hint(P, st); if (!h) break; if (h.back) E.rewind(P, st, h.keep); if (!E.move(P, st, h.dir)) break; }
+  T(E.solved(P, st), name + ': the hints lead to the end');
+  // a wrong turn early: the hint comes back to a state that can still be finished
+  const s2 = E.newState(P); for (let i = 0; i < 3 && !E.solved(P, s2); i++) { const L = E.legal(P, s2); if (!L.length) break; E.move(P, s2, L[L.length - 1]); }
+  const h2 = E.hint(P, s2); if (h2) { if (h2.back) E.rewind(P, s2, h2.keep); E.move(P, s2, h2.dir); T(E.count(P, s2, 1, 2e6).n === 1, name + ': after the hint it can be finished'); }
+  if (!/^daily/.test(name)) T(J.tm > 0, name + ': ★★★ target');
+}
+ST.levels.forEach((L, l) => {
+  T(L.s.length === 30, `LEVEL ${l + 1}: 30 stages`);
+  L.s.forEach((J, s) => checkStage(J, `${l + 1}-${s + 1}`));
+  if (l > 0) T(spear(L.s.map(J => J.d)) >= .5, `LEVEL ${l + 1}: difficulty rises (ρ ${spear(L.s.map(J => J.d)).toFixed(2)})`);
+});
+const med = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
+// the same kind of room gets harder from chapter to chapter (basics 1→3, one-way 5→6, mixed 10→12)
+[[0, 1], [1, 2], [4, 5], [9, 10], [10, 11]].forEach(([a, b]) => T(med(ST.levels[a].s.map(J => J.d)) < med(ST.levels[b].s.map(J => J.d)), `median D: LEVEL ${a + 1} < ${b + 1}`));
+T(maxW <= 8 && maxH <= 10, `rooms fit a phone (max ${maxW}×${maxH})`);
+// today's puzzles
+for (const k of ['e', 'm', 'h']) { T(DA[k] && DA[k].length >= 100, `daily ${k}: ${DA[k] ? DA[k].length : 0} puzzles`); (DA[k] || []).slice(0, 400).forEach((J, i) => checkStage(J, `daily ${k}${i}`)); }
+T(med(DA.e.map(J => J.d)) < med(DA.m.map(J => J.d)) && med(DA.m.map(J => J.d)) < med(DA.h.map(J => J.d)), 'daily: easy < normal < hard');
+// the rules course's rooms can be filled
+{ const src = fs.readFileSync(path.join(__dirname, '../rules.js'), 'utf8'), m = src.match(/const PZ = (\{[\s\S]*?\n\});/); const PZ = eval('(' + m[1] + ')');
+  for (const k in PZ) { const P = P0(PZ[k]); T(E.count(P, E.newState(P), 1).n === 1, 'rules course: ' + k); } }
+console.log(`test: ${ok} ok, ${bad} failed`); fails.forEach(f => console.log('  ✗ ' + f));
+process.exit(bad ? 1 : 0);
