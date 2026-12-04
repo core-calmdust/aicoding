@@ -4118,8 +4118,10 @@ function near53(opt) { const src = require('fs').readFileSync(path.join(ROOT, 'a
     //  function) — go's in learn.js, morris・reversi's in index.html; reversi/opcourse.js (the openings course) is 担当B's. The key may be in ' or ".
     for (const g of (opt && opt.done80) || ['janggi', 'fanorona', 'konane', 'foxgeese', 'checkers', 'chess', 'go', 'hex', 'morris', 'reversi', 'tafl', 'xiangqi']) { const I80 = { konane: 'i18n-kn-more.js', foxgeese: 'i18n-fg-more.js' }[g] || 'i18n.js', A80 = { go: 'learn.js', morris: 'index.html', reversi: 'index.html' }[g] || 'app.js'; const app = (opt && opt.app80 && opt.app80[g]) || fs.readFileSync(path.join(ROOT, g, A80), 'utf8'), i18 = (opt && opt.i18n80 && opt.i18n80[g]) || fs.readFileSync(path.join(ROOT, g, I80), 'utf8');
       if (!/'ls\.failed'/.test(app)) out.push({ step: g + '/' + A80, q: 0, msg: '追82 the lesson end heading ls.failed not found (moved?)' });
-      const bare = [...app.matchAll(/t\(pass \? '[\w.]+' : ([^)]*)\)/g)].filter(m => !/^n \+ 20 >= 75 \? 'ls\.failed' : 'ls\.failedFar'$/.test(m[1].trim()));
-      if (/'ls\.failed'/.test(app) && !/n \+ 20 >= 75 \? 'ls\.failed' : 'ls\.failedFar'/.test(app)) out.push({ step: g + '/' + A80, q: 0, msg: '追82 the not-passed heading ls.failed is said whatever the points' });
+      const bare = [...app.matchAll(/t\(pass \? '[\w.]+' : ([^)]*)\)/g)].filter(m => !/^n \+ 20 >= (75|need) \? 'ls\.failed' : 'ls\.failedFar'$/.test(m[1].trim()));
+      // (2026-12-04 担当A1) go のゲタは4問：合格の線は問題数×15（need = s.problems.length * 15、5問で75・4問で60）。need を使うときはその定義がなければ不合格
+      if (/>= need \?/.test(app) && !/need = s\.problems\.length \* 15\b/.test(app)) out.push({ step: g + '/' + A80, q: 0, msg: '追82 the pass line need is not 15 points per problem' });
+      if (/'ls\.failed'/.test(app) && !/n \+ 20 >= (75|need) \? 'ls\.failed' : 'ls\.failedFar'/.test(app)) out.push({ step: g + '/' + A80, q: 0, msg: '追82 the not-passed heading ls.failed is said whatever the points' });
       bare.forEach(m => out.push({ step: g + '/' + A80, q: 0, msg: `追82 a lesson end heading not under n + 20 >= 75: ${m[0].slice(0, 60)}` }));
       const fa = [...i18.matchAll(/(["'])ls\.failedFar\1\s*:\s*(["'])((?:(?!\2).)*)\2/g)].map(m => [m[0], m[3]]); if (fa.length < 14) out.push({ step: g + '/' + I80, q: 0, msg: `追82 ls.failedFar in ${fa.length} of 14 languages` });
       fa.forEach(m => { if (NEARF.test(m[1])) out.push({ step: g + '/' + I80, q: 0, msg: `追82 ls.failedFar says it was close 「${m[1]}」` }); }); }
