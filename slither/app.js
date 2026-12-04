@@ -1053,7 +1053,8 @@ function wire() {
     else if ((e.key === 'Enter' || e.key === ' ') && !$('#clearOv').hidden && $('#cNext')) { e.preventDefault(); $('#cNext').click(); }
     else if (e.key === 'Escape') { if (!$('#clearOv').hidden) closeClear(); else $('#pBack').click(); }
   });
-  $('#logo').onclick = () => { if (document.body.dataset.screen !== 'home') goHome(); };
+  // the logo: elsewhere → home; on home → back to the home tab and the top, with a little bounce (it always answers)
+  $('#logo').onclick = () => { if (document.body.dataset.screen !== 'home') { goHome(); return; } const l = $('#logo'); l.classList.remove('bump'); void l.offsetWidth; l.classList.add('bump'); setTimeout(() => l.classList.remove('bump'), 700); if (curTab !== 'daily') setTab('daily'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   // the edge swipe (for the home-screen app, which has no browser back gesture): a finger that starts within 20 px of the left edge
   // and moves right drags the screen along; past a third of the width (or a quick flick) it goes back, otherwise it springs back.
   // Never a stroke on the board: if the touch started a line (the board's pen is down), the swipe is dropped.

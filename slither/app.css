@@ -1241,3 +1241,4 @@ body.hskon::before{opacity:.12}
 .lgmark circle{stroke-width:1.2}
 .lgmark circle:nth-of-type(4){animation-delay:1.05s}.lgmark circle:nth-of-type(5){animation-delay:1.3s}.lgmark circle:nth-of-type(6){animation-delay:1.55s}
 .lvart .lvcv{opacity:.95}
+#logo.bump .lgmark{animation:slBump .6s cubic-bezier(.3,1.6,.5,1)}@keyframes slBump{40%{transform:scale(1.25) rotate(-6deg)}}

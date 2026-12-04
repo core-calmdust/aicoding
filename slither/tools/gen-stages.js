@@ -30,10 +30,10 @@ const LEVELS = [
   { w: 10, h: 10, tier: 3, g: [2, 3], pref: 3 },       // 14
   { w: 7, h: 7, tier: 4, g: [4, 4] },                  // 15 supposing comes in
   { w: 10, h: 10, tier: 3, g: [2, 3], sparse: 1 },     // 16
-  { w: 10, h: 12, tier: 3, g: [2, 3], pref: 3 },       // 17
+  { w: 9, h: 10, tier: 3, g: [2, 3], pref: 3, sparse: 1 }, // 17
   { w: 8, h: 8, tier: 4, g: [3, 4], pref: 4 },         // 18
-  { w: 9, h: 11, tier: 4, g: [3, 4], pref: 4 },        // 19
-  { w: 10, h: 12, tier: 4, g: [3, 4], pref: 4 },       // 20
+  { w: 9, h: 11, tier: 3, g: [2, 3], pref: 3, sparse: 1 }, // 19
+  { w: 10, h: 12, tier: 3, g: [2, 3], pref: 3, sparse: 1 }, // 20
 ];
 const PER = 30;
 const DAILY = { e: { w: 6, h: 6, tier: 2, g: [2, 2] }, m: { w: 8, h: 8, tier: 2, g: [2, 2], sparse: 1 }, h: { w: 10, h: 10, tier: 3, g: [2, 3], sparse: 1 } };
@@ -66,7 +66,7 @@ function teach(R) {   // LEVEL 1 openers: counting only, many numbers, a loop th
 function candidates(key, spec, want, seed0, maskOf) {
   const file = path.join(CAND, key + '.jsonl');
   const have = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim().split('\n').filter(Boolean).length : 0;
-  let seed = seed0 + have * 7919 + 1, made = have, t0 = Date.now(), tries = 0;
+  let seed = seed0 + have * 7919 + 1 + (+process.env.SLW_SEED || 0) * 1000003, made = have, t0 = Date.now(), tries = 0;
   while (made < want) {
     const R = E.rng(E.hash(key + ':' + (seed++)));
     const mask = maskOf ? maskOf(R) : '';
@@ -90,6 +90,11 @@ function par(c) {
 }
 // similarity of two puzzles (same size): the share of cells whose number (or blank) agrees
 function sim(a, b) { if (a.w !== b.w || a.h !== b.h) return 0; let k = 0; for (let i = 0; i < a.c.length; i++) if (a.c[i] === b.c[i]) k++; return k / a.c.length; }
+// how alike two answers' loops are (same size): Jaccard of their line sets, also against the mirror / 180° turn of the other
+const loopSet = c => { if (c._ls) return c._ls; const P = E.parse(c), sol = E.solution(P), set = new Set(); sol.forEach((v, e) => { if (v) set.add(e); }); return (c._ls = set); };
+function simLoop(a, b) { if (a.w !== b.w || a.h !== b.h) return 0; const A = loopSet(a), B = loopSet(b); let k = 0; A.forEach(e => { if (B.has(e)) k++; }); return k / (A.size + B.size - k); }
+const SIM = { clue: .72, loop: .5 };   // the limits for two stages in a row (tools/test.js checks the same)
+const tooAlike = (a, b) => a && b && (sim(a, b) > SIM.clue || simLoop(a, b) > SIM.loop);
 
 // pick N from candidates: fun ≥ floor, D rising over the level with a saw-tooth (every 5th a little harder, then a breath)
 function pickLevel(cands, N, floor, opts = {}) {
@@ -104,7 +109,7 @@ function pickLevel(cands, N, floor, opts = {}) {
   for (let i = 0; i < N; i++) {
     const lo = Math.floor(i * pool.length / N), hi = Math.max(lo + 1, Math.floor((i + 1) * pool.length / N));
     let best = -1, bs = -1;
-    for (let j = lo; j < hi; j++) { if (used.has(j)) continue; const c = pool[j]; const s = c.fun - (out.length ? sim(out[out.length - 1], c) * 30 : 0); if (s > bs) { bs = s; best = j; } }
+    for (let j = lo; j < hi; j++) { if (used.has(j)) continue; const c = pool[j]; const prev = out[out.length - 1], s = c.fun - (prev ? sim(prev, c) * 30 + simLoop(prev, c) * 40 : 0); if (s > bs) { bs = s; best = j; } }
     if (best < 0) for (let j = 0; j < pool.length; j++) if (!used.has(j)) { best = j; break; }
     used.add(best); out.push(pool[best]);
   }
@@ -114,6 +119,14 @@ function pickLevel(cands, N, floor, opts = {}) {
     if (b === 0 && opts.keepStart) continue;
     const blk = out.slice(b, b + 5); const s = blk.slice().sort((x, y) => x.D - y.D);
     const order = [s[0], s[1], s[2], s[4], s[3]]; for (let k = 0; k < 5; k++) out[b + k] = order[k];
+  }
+  // no two in a row too alike: swap a stage with a later one of the same block of five (or the next block) until it fits
+  for (let i = 1; i < out.length; i++) {
+    if (!tooAlike(out[i - 1], out[i])) continue;
+    for (let j = i + 1; j < Math.min(out.length, i + 6); j++) {
+      const A = out.slice(); [A[i], A[j]] = [A[j], A[i]];
+      if (!tooAlike(A[i - 1], A[i]) && !tooAlike(A[i], A[i + 1]) && !tooAlike(A[j - 1], A[j]) && !tooAlike(A[j], A[j + 1])) { out.splice(0, out.length, ...A); break; }
+    }
   }
   return out;
 }
@@ -146,6 +159,11 @@ if (cmd === 'cand') {
     if (picked.length < PER) console.error('LEVEL', i + 1, 'short', picked.length);
     levels.push({ s: picked.map(c => slim(c)), g: L.g[1], w: L.w, h: L.h, r: i === 7 ? 'c' : i === 14 ? 't' : '' });
   });
+  // within a group (by the highest technique), the levels' sets go in order of their median D, so each group climbs steadily
+  // (the slots — and the levels that bring a new technique, 8 and 15 — stay; only which set sits in which slot changes)
+  { const med = L => { const d = L.s.map(x => x.d).sort((a, b) => a - b); return d[d.length >> 1]; }, grp = L => (L.g >= 4 ? 't' : L.g >= 3 ? 'c' : 'p');
+    for (const g of ['p', 'c', 't']) { const idx = levels.map((L, i) => i).filter(i => grp(levels[i]) === g), sets = idx.map(i => levels[i]).sort((a, b) => med(a) - med(b));
+      idx.forEach((i, k) => { levels[i] = Object.assign({}, sets[k], { r: i === 7 ? 'c' : i === 14 ? 't' : '' }); }); } }
   fs.writeFileSync(path.join(OUT, 'stages.json'), JSON.stringify({ v: 1, levels }));
   const daily = {};
   for (const k of 'emh') { const cs = load('D' + k).filter(c => c.fun >= 45).sort((a, b) => a.D - b.D); daily[k] = (cs.length > DAILY_N[k] ? cs.filter((_, i) => i % (cs.length / DAILY_N[k]) < 1).slice(0, DAILY_N[k]) : cs).map(c => slim(c)); console.log('daily', k, daily[k].length); }

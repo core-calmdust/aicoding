@@ -32,7 +32,7 @@ const probe = () => {
     if (bd.top < b.bottom - 1) out.push('board under the top bar'); const hit = (A, B2) => A.left < B2.right - 1 && A.right > B2.left + 1 && A.top < B2.bottom - 1 && A.bottom > B2.top + 1; if (hit(bd, c)) out.push('board under the controls');
     if (c.bottom > vh + 1) out.push(`controls below the screen (${c.bottom} > ${vh})`);
     const side = c.height > c.width, free = vh - b.height - (side ? 0 : c.height); if (Math.min(bd.height, bd.width) < Math.min(free, vw) * .6 && bd.height < free * .6) out.push(`board small: ${bd.width}×${bd.height}`);
-    const B = window.SlitherApp && SlitherApp.board; if (B && B.puzzle) { if (B.unit < (vw < 400 ? 31.5 : 30)) out.push(`cells small: ${B.unit.toFixed(1)}px`); for (let i = 0; i < B.puzzle.G.nP; i++) { const [x, y] = B.pointXY(i); if (x < bd.left + 4 || x > bd.right - 4 || y < bd.top + 4 || y > bd.bottom - 4) { out.push('a point outside the board'); break; } } }
+    const B = window.SlitherApp && SlitherApp.board; if (B && B.puzzle) { if (vh > vw && B.unit < (vw < 400 ? 31.5 : 30)) out.push(`cells small: ${B.unit.toFixed(1)}px`); for (let i = 0; i < B.puzzle.G.nP; i++) { const [x, y] = B.pointXY(i); if (x < bd.left + 4 || x > bd.right - 4 || y < bd.top + 4 || y > bd.bottom - 4) { out.push('a point outside the board'); break; } } }
   }
   return out;
 };

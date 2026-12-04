@@ -43,9 +43,10 @@ function checkPuzzle(J, name, opt = {}) {
   const c = E.count(P, 2, 1);
   t(name + ' exactly one answer (plain search)', c.n === 1, 'n=' + c.n);
   if (c.n === 1 && J.s) t(name + ' stored answer = the answer', E.solEncode(Uint8Array.from(c.sol, v => v === 1 ? 1 : 0)) === J.s);
-  const g = E.grade(P, 4);
-  t(name + ' solved by the tiers', g.tier > 0);
-  if (J.g) t(name + ' grade as stored', g.tier === J.g, g.tier + ' vs ' + J.g);
+  // the grade: solved with the stored tier, not with the one below (the same as grade(), two solves instead of up to four)
+  const gt = J.g || E.grade(P, 4).tier;
+  t(name + ' solved by the tiers', gt > 0 && E.solve(P, gt).status === 'solved');
+  if (J.g) t(name + ' grade as stored', J.g === 1 || E.solve(P, J.g - 1).status !== 'solved', 'solved below ' + J.g);
   // no 4s (a closed single cell), every number 0–3
   t(name + ' numbers 0–3', !/4/.test(J.c));
   return P;
@@ -75,6 +76,21 @@ VR.sets.forEach(S => { t('variant set ' + S.k, S.s.length === 30, S.s.length); S
   ST.levels.forEach((L, l) => { const mx = Math.max(...L.s.map(x => x.g)); t(`LEVEL ${l + 1} uses no technique beyond its group`, mx <= L.g, mx + ' > ' + L.g); });
   t('LEVEL 8 brings colours', ST.levels[7].r === 'c'); t('LEVEL 15 brings supposing', ST.levels[14].r === 't');
   const dd = ['e', 'm', 'h'].map(k => med(DL[k].map(x => x.d))); t('daily easy < normal < hard', dd[0] < dd[1] && dd[1] < dd[2], dd.join(' < '));
+}
+
+// ---- 似た問題が続かない (similarity): two stages in a row — the numbers (same cells, same digits) and the answer's loop (Jaccard)
+{
+  const simC = (a, b) => { if (a.w !== b.w || a.h !== b.h) return 0; let k = 0; for (let i = 0; i < a.c.length; i++) if (a.c[i] === b.c[i]) k++; return k / a.c.length; };
+  const ls = J => { const s = new Set(); E.solDecode(J.s, E.parse(J).G.nE).forEach((v, e) => { if (v) s.add(e); }); return s; };
+  const simL = (a, b) => { if (a.w !== b.w || a.h !== b.h) return 0; const A = ls(a), B = ls(b); let k = 0; A.forEach(e => { if (B.has(e)) k++; }); return k / (A.size + B.size - k); };
+  let worstC = 0, worstL = 0;
+  const seq = (list, name) => list.forEach((J, i) => { if (!i) return; const c = simC(list[i - 1], J), l = simL(list[i - 1], J); worstC = Math.max(worstC, c); worstL = Math.max(worstL, l);
+    t(`${name} ${i}→${i + 1} not too alike (numbers ${c.toFixed(2)} ≤ .72, loop ${l.toFixed(2)} ≤ .5)`, c <= .72 && l <= .5); });
+  ST.levels.forEach((L, l) => seq(L.s, 'LEVEL ' + (l + 1)));
+  VR.sets.forEach(S => seq(S.s, 'variant ' + S.k));
+  // the same loop never twice in a level
+  ST.levels.forEach((L, l) => { const seen2 = new Set(); L.s.forEach((J, i) => { const k = [...ls(J)].join(','); t(`LEVEL ${l + 1} loop ${i + 1} unique`, !seen2.has(k)); seen2.add(k); }); });
+  console.log(`similarity: worst numbers ${worstC.toFixed(2)}, worst loop ${worstL.toFixed(2)} (stages in a row)`);
 }
 
 // ---- hints: follow only the hints from an empty board

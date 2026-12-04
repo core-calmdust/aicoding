@@ -145,7 +145,7 @@ function create(cv, opts = {}) {
   const setColors = () => { C = {}; for (const k in T) if (typeof T[k] === 'string') C[k] = hex2rgb(T[k]); LUT = journey(tName, LV, true); LOOP = loop(tName, LV, true); };
   setColors();
   let W = 0, Hh = 0, dpr = 1, u = 40, ox = 0, oy = 0, LW = 5, DR = 3;
-  let raf = 0, frameT = [], drawMs = [], lastF = null, lastAct = 0;
+  let retryN = 0, raf = 0, frameT = [], drawMs = [], lastF = null, lastAct = 0;
   const fx = [];                     // effects: { k: kind, t0, dur, … }
   const eAnim = new Map();           // edge → { t0, from (0|1: which end it grows from), add (true) / remove (false), v (old value) }
   const cluePop = new Map();         // cell → t0 (a number just satisfied)
@@ -172,7 +172,7 @@ function create(cv, opts = {}) {
   // ---------------------------------------------------------------- layout
   function layout() {
     const r = cv.getBoundingClientRect(); W = r.width; Hh = r.height;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, opts.mini ? 2 : 3);   // iPhone (3×): the numbers and tubes crisp; redrawn only on change
     cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(Hh * dpr));
     if (!P || W < 40 || Hh < 40) { u = 0; placeLayers(); return; }
     const pad = opts.mini ? 14 : clamp(Math.min(W, Hh) * .05, 14, 40);
@@ -441,7 +441,9 @@ function create(cv, opts = {}) {
   }
   function draw(tNow) {
     const c = ctx; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, Hh);
-    if (!P || u < 4) return false;
+    if (P && u < 4) { layout(); if (u < 4) { if ((retryN = (retryN || 0) + 1) < 25) setTimeout(kick, 120); return false; } }
+    retryN = 0;
+    if (!P) return false;
     const G = P.G;
     let busy = false;
     const p = shownP(tNow); if (inkA) busy = true;
