@@ -47,6 +47,10 @@
     M: { mu: 44, e: .45, f: .64 }, C: { mu: 46, e: .42, f: .6, conv: 1 }, K: { mu: 44, e: .45, f: .64, bump: 1 }, P: { mu: 44, e: .42, f: .6, warp: 1 },
     D: { mu: 100, e: .2, f: .42 }, O: { mu: 100, e: .2, f: .42, crater: 1 }, E: { mu: 100, e: .2, f: .42, bld: 1, dome: 1 },
     Y: { mu: 60, e: .45, f: .62 }, N: { mu: 115, e: .22, f: .4 },
+    // (2026-12-04 コース拡充) snow fields: ice (it slides on and on) and deep snow (it plugs where it lands); the volcano: lava (a hazard)
+    // and geysers (a vent that throws a rolling ball high, along its dir); the jungle: rapids (a river that carries the ball, no penalty)
+    I: { mu: 13, e: .32, f: .88, ice: 1 }, Z: { mu: 300, e: .04, f: .14 }, Q: { hz: 1, lava: 1, mu: 0, e: 0, f: 0 }, J: { mu: 70, e: .3, f: .5, jump: 1 },
+    U: { mu: 22, e: .3, f: .7, conv: 1, rap: 1 },
   };
   const isPlay = c => { const s = SURF[c]; return !!s && !s.void; };
 
@@ -132,7 +136,7 @@
     if (z < -1e8) z = 0;
     const cx = h.cup[0], cy = h.cup[1];
     const frames = o.frames ? [x, y, z] : null, events = o.fast ? null : [];
-    let wallT = -1, wN = [0, 0], gapT = null, t = 0, nextF = 1 / FPS, res = 'rest', tree = false, still = 0, lastWarp = null, lastBump = -1, tAir = 0, landed = 0;
+    let lastJump = -1, wallT = -1, wN = [0, 0], gapT = null, t = 0, nextF = 1 / FPS, res = 'rest', tree = false, still = 0, lastWarp = null, lastBump = -1, tAir = 0, landed = 0;
     const ev = (k, v, ex) => { if (events) events.push(Object.assign({ t, k, v: v || 0 }, ex || {})); };
     const out = r => { res = r; };
     for (let n = 0; t < TMAX; n++) {
@@ -184,7 +188,7 @@
         const e = .3, gx = (groundOf(cur, x + e, y) - groundOf(cur, x - e, y)) / (2 * e), gy = (groundOf(cur, x, y + e) - groundOf(cur, x, y - e)) / (2 * e);
         if (isFinite(gx) && isFinite(gy) && Math.abs(gx) < 5 && Math.abs(gy) < 5) { ax -= g * .72 * gx; ay -= g * .72 * gy; }
         const ar = arrowOf(cur); if (ar) { ax += DIRV[cur.dir][0] * PUSH * ar; ay += DIRV[cur.dir][1] * PUSH * ar; }
-        if (s.conv && cur.dir >= 0) { ax += DIRV[cur.dir][0] * CONV; ay += DIRV[cur.dir][1] * CONV; }
+        if (s.conv && cur.dir >= 0) { const k = s.rap ? 1.5 : 1; ax += DIRV[cur.dir][0] * CONV * k; ay += DIRV[cur.dir][1] * CONV * k; }
         // (2026-12-04 ユーザー：ベルトと壁でボールが引っかかる) pushed (belt, arrow) against a wall it just touched: the push into the wall is
         // taken out, so the ball slides along the wall instead of bouncing on the spot
         if (t - wallT < .15) { const dn = ax * wN[0] + ay * wN[1]; if (dn < 0) { ax -= dn * wN[0]; ay -= dn * wN[1]; } }
@@ -228,6 +232,11 @@
             x = cur.x + nxx * R; y = cur.y + nyy * R; lastBump = cur.i; ev('bump', Math.hypot(vx, vy));
           } else if (bd >= R + .5) lastBump = -1;
         }
+        // a geyser: rolling over the vent (the middle of a J tile) throws the ball up, on along the tile's dir (or the way it was going)
+        if (cur && cur.s.jump && lastJump !== cur.i && Math.hypot(x - cur.x, y - cur.y) < 2.8) {
+          const sp2 = Math.max(Math.hypot(vx, vy), 55), d = cur.dir >= 0 ? DIRV[cur.dir] : [vx / (Math.hypot(vx, vy) || 1), vy / (Math.hypot(vx, vy) || 1)];
+          vx = d[0] * sp2 * .9; vy = d[1] * sp2 * .9; vz = 230; air = true; lastJump = cur.i; ev('geyser', sp2);
+        } else if (cur && !cur.s.jump) lastJump = -1;
         // a warp pipe: rolling into the mouth (the middle of the tile) brings it out of its partner's, along that tile's dir
         if (cur && cur.s.warp && cur !== lastWarp) {
           if (Math.hypot(x - cur.x, y - cur.y) < 2.4) {

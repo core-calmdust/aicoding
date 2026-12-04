@@ -136,9 +136,17 @@ function mcTopic(id, b, A, E, R) {
     // (2026-11-26 担当A) the lesson's two rules (intro and hint, 2D and 3D): an extra turn first; with none, leave the opponent no exact pit
     if (ex.length) { if (!ex.includes(A)) return '④ a pit gives another turn, the gold pit does not'; if (ex.length < 2) return '④ only one pit gives another turn (no choice to make)'; }
     else { if (oppEx(A)) return '④ the gold pit leaves the opponent an exact pit'; if (L0.filter(k => k !== A && oppEx(k)).length < 2) return '④ fewer than 2 other pits leave the opponent an exact pit'; } }
+  // (2026-12-04 担当A3) the Easy-rule lessons (no captures; 2D ls.e_*.intro・hint, 3D intro・hints)
+  //   e_chain: A gives another turn, its chain is the only longest; with 2+ extra-turn pits A is the one nearest the store
+  //   e_keep: A sends the fewest seeds across of all pits, and 2+ pits send seeds across   e_end: at most 22 seeds (read exactly)
+  if (id === 'e_chain') { const ch = k => { const t = E.trace(Int8Array.from(k[0]), 0, k[1], R); if (!t.extra || t.over) return 0; let m = 0; for (const q of E.legal(t.board, 0, R)) m = Math.max(m, ch([Array.from(t.board), q])); return 1 + m; };
+    const c = ch([b, A]); if (c < 1 || L0.some(k => k !== A && ch([b, k]) >= c)) return `④ the gold pit's chain ${c} is not the only longest`;
+    const ex = L0.filter(k => { const t = tr(k); return t.extra && !t.over; }); if (ex.length >= 2 && A !== Math.max(...ex)) return `④ the gold pit ${A} is not the extra-turn pit nearest the store (${Math.max(...ex)})`; }
+  if (id === 'e_keep') { if (L0.some(k => opp(k) < opp(A))) return `④ another pit sends fewer seeds across than the gold pit (${opp(A)})`; if (L0.filter(k => opp(k) > 0).length < 2) return '④ fewer than 2 pits send seeds across'; }
+  if (id === 'e_end' && onB > 22) return '④ too many seeds for an endgame read to the end';
   return '';
 }
-const MC_DONE = new Set(['n_cap', 'n_defend', 'n_play', 'n_open', 'n_chain', 'n_end', 'sow', 'extra', 'capture', 'defend', 'chain', 'endgame', 'k_open', 'k_open6', 'k_combo', 'k_tempo', 'k_hoard', 'k_starve', 'k_count']);
+const MC_DONE = new Set(['s_cap', 's_end', 'n_cap', 'n_defend', 'n_play', 'n_open', 'n_chain', 'n_end', 'sow', 'extra', 'capture', 'defend', 'chain', 'endgame', 'k_open', 'k_open6', 'k_combo', 'k_tempo', 'k_hoard', 'k_starve', 'k_count', 'e_chain', 'e_keep', 'e_end']);
 function mancala(opt) {
   const E = require(path.join(ROOT, 'mancala/engine.js')), L = require(path.join(ROOT, 'mancala/lessons.json')), PZ = require(path.join(ROOT, 'mancala/puzzles.json'));
   const out = [], pend = [], only = opt && opt.only;
@@ -174,12 +182,12 @@ function mancala(opt) {
         for (const x of s.list) { const e = Math.abs(P.sc[x.m] - x.v); if (P.exact ? e > 1e-9 : e > 3) add(`① pit ${x.m}: stored ${P.sc[x.m]}, engine ${x.v.toFixed(1)}`); }
         const T = tr(b, 0, P.best);
         if (id === 'extra' && !T.extra) add('④ the gold pit does not end in the store');
-        if ((id === 'capture' || id === 'n_cap') && !(T.cap > 0)) add('④ the gold pit does not capture');
+        if ((id === 'capture' || id === 'n_cap' || id === 's_cap') && !(T.cap > 0)) add('④ the gold pit does not capture');
         if ((id === 'defend' || id === 'n_defend') && !(caps(b).length && !T.extra && !caps(Array.from(T.board)).length)) add('④ the gold pit does not take away the opponent\'s capture');
         if (id === 'chain' || id === 'n_chain') {   // (2026-11-28 担当A: n_chain too — 2D ls.n_chain.goal「もう一回から始まる」・intro「連続手が長く続く」)
           const c = chain(b, P.best); if (c < 2 || L0.some(k => k !== P.best && chain(b, k) >= c)) add(`④ the gold pit's chain ${c} is not the only longest`); }
-        if ((id === 'endgame' || id === 'n_end') && !(P.exact && s.exact)) add('④ an endgame problem not solved exactly');
-        if (/^(k_(combo|tempo|hoard|starve|count)|n_open|n_chain|n_end)$/.test(id)) { const t = mcTopic(id, b, P.best, E, R); if (t) add(t); if (id === 'k_count' && !(P.exact && s.exact)) add('④ an endgame problem not solved exactly'); }
+        if ((id === 'endgame' || id === 'n_end' || id === 's_end') && !(P.exact && s.exact)) add('④ an endgame problem not solved exactly');
+        if (/^(k_(combo|tempo|hoard|starve|count)|n_open|n_chain|n_end|e_chain|e_keep|e_end)$/.test(id)) { const t = mcTopic(id, b, P.best, E, R); if (t) add(t); if ((id === 'k_count' || id === 'e_end') && !(P.exact && s.exact)) add('④ an endgame problem not solved exactly'); }
         const g = E.turnMaxFirst(Int8Array.from(b), 0, R), gm = Math.max(...g.filter(x => x !== null));
         d = V.filter(x => x.m !== P.best && x.v >= top - 6).length + (g[P.best] === gm ? 0 : 1);
       }
@@ -4118,8 +4126,10 @@ function near53(opt) { const src = require('fs').readFileSync(path.join(ROOT, 'a
     //  function) — go's in learn.js, morris・reversi's in index.html; reversi/opcourse.js (the openings course) is 担当B's. The key may be in ' or ".
     for (const g of (opt && opt.done80) || ['janggi', 'fanorona', 'konane', 'foxgeese', 'checkers', 'chess', 'go', 'hex', 'morris', 'reversi', 'tafl', 'xiangqi']) { const I80 = { konane: 'i18n-kn-more.js', foxgeese: 'i18n-fg-more.js' }[g] || 'i18n.js', A80 = { go: 'learn.js', morris: 'index.html', reversi: 'index.html' }[g] || 'app.js'; const app = (opt && opt.app80 && opt.app80[g]) || fs.readFileSync(path.join(ROOT, g, A80), 'utf8'), i18 = (opt && opt.i18n80 && opt.i18n80[g]) || fs.readFileSync(path.join(ROOT, g, I80), 'utf8');
       if (!/'ls\.failed'/.test(app)) out.push({ step: g + '/' + A80, q: 0, msg: '追82 the lesson end heading ls.failed not found (moved?)' });
-      const bare = [...app.matchAll(/t\(pass \? '[\w.]+' : ([^)]*)\)/g)].filter(m => !/^n \+ 20 >= 75 \? 'ls\.failed' : 'ls\.failedFar'$/.test(m[1].trim()));
-      if (/'ls\.failed'/.test(app) && !/n \+ 20 >= 75 \? 'ls\.failed' : 'ls\.failedFar'/.test(app)) out.push({ step: g + '/' + A80, q: 0, msg: '追82 the not-passed heading ls.failed is said whatever the points' });
+      const bare = [...app.matchAll(/t\(pass \? '[\w.]+' : ([^)]*)\)/g)].filter(m => !/^n \+ 20 >= (75|need) \? 'ls\.failed' : 'ls\.failedFar'$/.test(m[1].trim()));
+      // (2026-12-04 担当A1) go のゲタは4問：合格の線は問題数×15（need = s.problems.length * 15、5問で75・4問で60）。need を使うときはその定義がなければ不合格
+      if (/>= need \?/.test(app) && !/need = s\.problems\.length \* 15\b/.test(app)) out.push({ step: g + '/' + A80, q: 0, msg: '追82 the pass line need is not 15 points per problem' });
+      if (/'ls\.failed'/.test(app) && !/n \+ 20 >= (75|need) \? 'ls\.failed' : 'ls\.failedFar'/.test(app)) out.push({ step: g + '/' + A80, q: 0, msg: '追82 the not-passed heading ls.failed is said whatever the points' });
       bare.forEach(m => out.push({ step: g + '/' + A80, q: 0, msg: `追82 a lesson end heading not under n + 20 >= 75: ${m[0].slice(0, 60)}` }));
       const fa = [...i18.matchAll(/(["'])ls\.failedFar\1\s*:\s*(["'])((?:(?!\2).)*)\2/g)].map(m => [m[0], m[3]]); if (fa.length < 14) out.push({ step: g + '/' + I80, q: 0, msg: `追82 ls.failedFar in ${fa.length} of 14 languages` });
       fa.forEach(m => { if (NEARF.test(m[1])) out.push({ step: g + '/' + I80, q: 0, msg: `追82 ls.failedFar says it was close 「${m[1]}」` }); }); }
