@@ -11,6 +11,7 @@
     len: N('対局', 'Length', '局数', '대국', 'Duración', 'Durée', 'Duração', 'Länge', 'अवधि', 'المدة', 'Длина', '局數', 'Panjang', 'Süre'),
     hands: N('{n}局', '{n} hands', '{n}局', '{n}국', '{n} manos', '{n} donnes', '{n} mãos', '{n} Hände', '{n} हाथ', '{n} أيدٍ', '{n} раздач', '{n}局', '{n} ronde', '{n} el'),
     start: N('対局開始', 'Start', '开始对局', '대국 시작', 'Empezar', 'Commencer', 'Começar', 'Starten', 'शुरू करें', 'ابدأ', 'Начать', '開始對局', 'Mulai', 'Başla'),
+    cont: N('続きから', 'Continue', '继续', '이어서', 'Continuar', 'Continuer', 'Continuar', 'Weiter', 'जारी रखें', 'متابعة', 'Продолжить', '繼續', 'Lanjut', 'Devam'),   // (the レッスン tab's main button — 2026-12-05: it showed the key 「cont」)
     rulesC: N('ルールコース', 'Rules course', '规则课程', '규칙 코스', 'Curso de reglas', 'Cours des règles', 'Curso de regras', 'Regelkurs', 'नियम कोर्स', 'دورة القواعد', 'Курс правил', '規則課程', 'Kursus aturan', 'Kural kursu'),
     lessons: N('レッスン', 'Lessons', '课程', '레슨', 'Lecciones', 'Leçons', 'Lições', 'Lektionen', 'पाठ', 'الدروس', 'Уроки', '課程', 'Pelajaran', 'Dersler'),
     rate: N('レート', 'Rating', '等级分', '레이팅', 'Puntuación', 'Classement', 'Rating', 'Wertung', 'रेटिंग', 'التصنيف', 'Рейтинг', '等級分', 'Rating', 'Puan'),
@@ -50,7 +51,7 @@
   { const st = document.createElement('style'); st.textContent = '.gbfan{position:relative;display:flex;justify-content:center;align-items:center;height:100%;width:100%}.gbfan img{width:13%;margin:0 -1%;transform:translateY(var(--y)) rotate(var(--r));filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));border-radius:3px}'; document.head.appendChild(st); }
   // lessons: the rules course (g1–g14 with the tutorial and the fan list in among them) and the drills — gbmj/lesson-data.js, lesson-drills.js
   let lsP = null;
-  const lsLoad = () => lsP || (lsP = ['lesson-data.js?v=15', 'lesson-drills.js?v=19'].reduce((p, f) => p.then(() => new Promise((ok, ng) => { const sc = document.createElement('script'); sc.src = '../gbmj/' + f; sc.onload = ok; sc.onerror = ng; document.head.appendChild(sc); })), Promise.resolve()).catch(() => { lsP = null; }));
+  const lsLoad = () => lsP || (lsP = ['lesson-data.js?v=16', 'lesson-drills.js?v=20'].reduce((p, f) => p.then(() => new Promise((ok, ng) => { const sc = document.createElement('script'); sc.src = '../gbmj/' + f; sc.onload = ok; sc.onerror = ng; document.head.appendChild(sc); })), Promise.resolve()).catch(() => { lsP = null; }));
   const ZI = { E: 27, S: 28, W: 29, N: 30, P: 31, F: 32, C: 33 };
   function parse(str) { const out = []; let b = []; for (const ch of String(str || '').replace(/\s+/g, '')) { if (/\d/.test(ch)) b.push(+ch); else if ('mps'.includes(ch)) { const B = { m: 0, p: 9, s: 18 }[ch]; for (const n of b) out.push(B + n - 1); b = []; } else if (ZI[ch] != null) out.push(ZI[ch]); } return out; }
   const lsFan = ls => { const ty = parse(ls.stages && ls.stages[0] && ls.stages[0].pos.me); const pick = ty.filter((x, i) => i % 2 === 0).slice(0, 7); return pick.length ? fan(pick) : fan([0, 1, 2, 12, 13, 14, 24]); };

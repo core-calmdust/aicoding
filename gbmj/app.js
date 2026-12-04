@@ -280,7 +280,8 @@ function gbResumeAsk(mode) {
   let R = null; try { R = JSON.parse(localStorage.getItem(RES_KEY) || 'null'); } catch (e) {}
   if (!R || R.v !== 1 || R.mode !== mode || !(Date.now() - R.t < 7 * 864e5) || !(R.no < R.hands) || !Array.isArray(R.chars)) return Promise.resolve(null);
   const r = t('roundName', { w: t('wind' + (Math.floor(R.no / 4) % 4)), n: R.no % 4 + 1 });
-  return confirmBox(t('resumeTitle'), esc(t('resumeBody', { r })), t('resumeYes'), t('resumeNo')).then(ok => { if (!ok) gbResumeClear(); return ok ? R : null; });
+  $('#game').classList.add('gb-pre');   // （聞いているあいだは、まだ中身のない左上の箱・右上のボタンを出さない — 2026-12-05）
+  return confirmBox(t('resumeTitle'), esc(t('resumeBody', { r })), t('resumeYes'), t('resumeNo')).then(ok => { $('#game').classList.remove('gb-pre'); if (!ok) gbResumeClear(); return ok ? R : null; });
 }
 // 確認用（tools の検査スクリプトが GBApp.evHook を置いたときだけ）：出来事の前後で止めて撮る
 async function evHook(e, when) { const h = window.GBApp && GBApp.evHook; if (h) await h(e, when); }
@@ -647,6 +648,12 @@ function layoutHud() {
   const f1 = fit ? free : freeAt(top + 48);
   const hz = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hz')) || 1;   // 文字は --hz 倍なので幅も
   ck.style.width = fit ? Math.min(250 * hz, free) + 'px' : ck.classList.contains('open') ? 240 * hz + 'px' : Math.max(150 * hz, Math.min(240 * hz, f1)) + 'px';   // (2026-11-29「もう一回り小さく」：320/300/170 → 250/240/150)
+  // （たたんだ1行が折れるとき：まず見出しの「コーチ」を外し、それでも折れるなら幅を 240 まで広げる。ロシア語などで「コーチ／あと N 枚」が2行になっていた — 2026-12-05）
+  ck.classList.remove('nt');
+  if (!fit && !ck.classList.contains('open')) {
+    const h4 = ck.querySelector('h4'), one = () => h4.offsetHeight <= parseFloat(getComputedStyle(h4).fontSize) * 1.75;
+    if (h4 && !one()) { ck.classList.add('nt'); if (!one()) ck.style.width = 240 * hz + 'px'; }
+  }
 }
 addEventListener('resize', () => requestAnimationFrame(() => { layoutHud(); if (R0 && !$('#game').hidden) placeFlowers(); }));
 if (window.ResizeObserver) new ResizeObserver(() => { const r = $('#rbox'); if (r.offsetHeight) $('#game').style.setProperty('--rbh', r.offsetHeight + 'px'); }).observe($('#rbox'));
@@ -772,6 +779,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal').hidden
 GameRecord.init({ game: 'gbmj', lang: () => L() });
 if (window.Placement) Placement.setLang(() => L());
 renderHome();
+document.addEventListener('DOMContentLoaded', () => { if (!$('#home').hidden) renderHome(); });   // (lessons.js は app.js のあとに読むので、読み終えてから「レッスン」を有効に描き直す)
 MJTiles.ready().then(() => { MJTiles.reset(); if ($('#home').hidden === false) renderHome(); });
 // 大百科のカード（atlas/games/gbmj-card.js）から ?go=free|rated|tut|dex|stats|settings|lessons（&len=4|8|16 &lv=1..20）で開く。
 // riichi/ と同じく、大百科の幕（AtlasLoading）は卓か一覧が出てから上げ、対局をやめた・一覧を閉じたら大百科の国標麻将の3Dビューへ戻る

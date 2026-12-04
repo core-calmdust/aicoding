@@ -67,7 +67,7 @@
       name: N('花札', 'Hanafuda', '花札', '하나후다', 'Hanafuda', 'Hanafuda', 'Hanafuda', 'Hanafuda', 'हानाफ़ुदा', 'هانافودا', 'Ханафуда', '花札', 'Hanafuda', 'Hanafuda') },
     { id: 'riichi', cat: 'card', store: ['riichi-v1'], href: 'riichi/', color: '#2f7a5a', beta: true, released: '2026-11-27', tags: ['classic', 'ai', 'online', 'lessons', 'mobile'], total: { ls: 40 },   /* (雀華 mahjong/ の土台をスキルなし・キャラなしで。2026-11-27) */
       name: N('麻雀', 'Riichi Mahjong', '立直麻将', '리치 마작', 'Mahjong riichi', 'Mahjong riichi', 'Mahjong riichi', 'Riichi-Mahjong', 'रीची माहजोंग', 'ماجونغ ريتشي', 'Риичи-маджонг', '立直麻將', 'Mahjong Riichi', 'Riichi Mahjong') },
-    { id: 'gbmj', cat: 'card', store: ['gbmj-v1'], href: 'gbmj/', color: '#9b2d30', beta: true, released: '2026-11-29', tags: ['classic', 'ai', 'rated', 'lessons', 'mobile'], total: {},   /* (中国の公式ルール MCR 2006。2026-11-29 ユーザー「国標麻将をBETAとして出して」) */
+    { id: 'gbmj', cat: 'card', store: ['gbmj-v1'], href: 'gbmj/', color: '#9b2d30', beta: true, released: '2026-11-29', tags: ['classic', 'ai', 'rated', 'lessons', 'mobile'], total: { ls: 34 },   /* (中国の公式ルール MCR 2006。2026-11-29 ユーザー「国標麻将をBETAとして出して」。2026-12-05 レッスン34本：カードにレッスンのタブ) */
       name: N('国標麻将', 'Chinese Official Mahjong', '国标麻将', '국표마작', 'Mahjong Oficial Chino', 'Mahjong officiel chinois', 'Mahjong Oficial Chinês', 'Chinesisches Wettkampf-Mahjong', 'चीनी आधिकारिक माहजोंग', 'الماجونغ الصيني الرسمي', 'Китайский спортивный маджонг', '國標麻將', 'Mahjong Resmi Tiongkok', 'Çin Resmî Mahjongu') },
     { id: 'solitaire', cat: 'puzzle', store: ['aicoding-solitaire'], href: 'solitaire/', color: '#2f6b4f', released: '2026-10-28', tags: ['classic', 'card', 'daily', 'variants', 'mobile'], total: {},
       name: N('ソリティア', 'Solitaire', '纸牌接龙', '솔리테어', 'Solitario', 'Solitaire', 'Paciência', 'Solitär', 'सॉलिटेयर', 'سوليتير', 'Пасьянс', '接龍', 'Solitaire', 'Solitaire') },
@@ -364,7 +364,8 @@
     },
     gbmj: () => {   // rated games, the tutorial (国標麻将 gbmj/: gbmj-v1 — the set, the rating, the tutorial)
       const d = J('gbmj-v1') || {};
-      return { rt: (d.rate && d.rate.n) || 0, ls: d.tut && d.tut.done ? 1 : 0, ru: rules('gbmj') };
+      // (2026-12-05) ls = the drill lessons passed (gbmj-v1 .ls, the 34 of the レッスン tab; the rules course g1–g14 and the tutorial are the ルール sheet's)
+      return { rt: (d.rate && d.rate.n) || 0, ls: Object.keys(d.ls || {}).filter(k => !/^g\d+$/.test(k) && d.ls[k] && d.ls[k].pass).length, ru: rules('gbmj') };
     },
     guandan: () => {   // hands played, lessons passed
       const st = (J('aicoding-guandan') || {}).stats || {};
