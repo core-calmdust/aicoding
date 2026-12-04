@@ -297,3 +297,135 @@ html[data-back=red] .hf.back{background-color:#3e0c0b;background-image:image-set
 .rv-sum{font-weight:700;margin-bottom:8px}
 .rv-btns{margin-top:10px;display:flex;justify-content:flex-end}
 .rv-next{padding:5px 14px;font-size:14px;border-radius:9px;margin-inline-start:auto}
+
+/* ---------- added rules: 八八・花合わせ (3 seats) / おいちょかぶ (親と子) — app-v.js ---------- */
+.table[hidden]{display:none!important}
+.vtab{gap:10px}
+.v3{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}
+.v-who{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:14.5px;color:var(--muted);min-height:22px;line-height:22px;white-space:nowrap}
+.v-who>span{display:flex;align-items:center;gap:6px;min-width:0}
+.v-who em{font-style:normal;color:var(--text);font-variant-numeric:tabular-nums}
+.v-who .tag{font-style:normal;font-size:12px;border:1px solid var(--line);border-radius:6px;padding:0 6px;color:var(--gold);line-height:18px}
+.v-who .tag.sage{color:#ffb39c;border-color:#8a4a3a}
+.turn>.v-who>span::before,.v-opp.turn .v-who>span::before,.row.me.turn .v-who>span::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--good);flex:none}
+.v-opps{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.v-opp{min-width:0;padding:6px 10px 8px;border-radius:12px;background:rgba(0,0,0,.14);transition:background .25s}
+.v-opp.turn{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(127,214,164,.35)}
+.v-oppb{display:flex;align-items:flex-end;gap:12px;min-width:0}
+.v-oppb .caps{gap:8px}
+.v-opp .cap-grp{min-width:calc(var(--kw) * .8)}
+.vtab .mid{position:relative}
+.v-fieldtag{position:absolute;inset-inline-end:0;top:0;font-size:13px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:8px;padding:1px 8px;background:rgba(0,0,0,.25)}
+.v-fieldtag.hot{color:#1b1206;background:var(--gold);border-color:var(--gold)}
+.v-mine{display:flex;flex-direction:column;gap:4px;min-width:0}
+.vtab .row.me{align-items:flex-end}
+.hf.pop{animation:hfpop .42s cubic-bezier(.2,.8,.3,1.2)}
+@keyframes hfpop{0%{transform:translateY(-14px) scale(.9);opacity:.2}100%{transform:none;opacity:1}}
+.hf.secret::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(10,14,20,0) 55%,rgba(10,14,20,.55));pointer-events:none}
+.banner.wide{font-size:20px;max-width:min(640px,90%)}
+.banner b{color:var(--gold)}
+.v-rank{list-style:none;display:flex;flex-direction:column;gap:6px;margin:10px 0;font-size:18px}
+.v-rank li{display:flex;justify-content:space-between;padding:6px 10px;border-radius:9px;background:var(--panel)}
+.v-rank li.me{outline:1px solid var(--gold)}
+.v-tab{width:100%;border-collapse:collapse;margin:8px 0;font-size:15px;font-variant-numeric:tabular-nums}
+.v-tab th,.v-tab td{padding:4px 6px;text-align:end;border-bottom:1px solid rgba(255,255,255,.06);white-space:nowrap}
+.v-tab th:first-child,.v-tab td:first-child{text-align:start;color:var(--muted)}
+.v-tab .pay td{font-weight:700}.v-tab .up{color:var(--good)}.v-tab .dn{color:#ff8a7a}
+.v-tips p{font-size:14.5px;line-height:1.5;color:var(--text);margin-bottom:6px}
+.v-std{margin-top:14px;text-align:end}
+.gcards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+.gcards.one{grid-template-columns:1fr}
+.gcards .gcard{border-color:var(--line);cursor:pointer;align-items:flex-start;padding:10px 12px;gap:12px;position:relative}
+.gcards .gcard.on{border-color:var(--accent);background:#222d3b}
+.gcards .gcard img{width:56px}
+.gcards .gcard b{font-size:18px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gcards .gcard p{font-size:13.5px;line-height:1.5;margin-top:2px}
+.gpl{font:700 12px/1 "Zen Kaku Gothic New",sans-serif;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:3px 6px}
+.g-rules{margin-top:6px;padding:4px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-size:13px;font-weight:700}
+/* おいちょかぶ */
+.vo{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}
+.vtab{--ow:84px}
+.o-flow{list-style:none;display:flex;gap:4px;justify-content:center;counter-reset:of;flex-wrap:wrap}
+.o-flow li{counter-increment:of;font-size:13.5px;font-weight:700;color:var(--dim);padding:4px 12px 4px 10px;border-radius:999px;background:rgba(0,0,0,.2);white-space:nowrap}
+.o-flow li::before{content:counter(of);display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;margin-inline-end:6px;background:rgba(255,255,255,.08);font-size:12px}
+.o-flow li.done{color:var(--muted)}.o-flow li.done::before{content:'✓';background:#2f7d5a;color:#fff}
+.o-flow li.now{color:#1b1206;background:var(--gold)}.o-flow li.now::before{background:rgba(0,0,0,.18)}
+.o-dealer{display:flex;align-items:center;justify-content:center;gap:16px;padding:10px 14px;border-radius:14px;background:rgba(0,0,0,.18);position:relative;transition:box-shadow .25s}
+.o-dealer.now{box-shadow:inset 0 0 0 2px var(--gold)}
+.o-name{font:800 18px/1.3 "Shippori Mincho B1",serif;color:var(--text);white-space:nowrap}
+.o-cards{display:flex;gap:6px;justify-content:center;min-height:calc(var(--ow) * 1.656)}
+.vo .hf{width:var(--ow)}
+.o-cards .hf.third{transform:rotate(6deg) translateY(4px)}
+.o-deck{position:absolute;inset-inline-end:14px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--muted);font-weight:700;font-size:13px}
+.o-deck .hf{width:calc(var(--ow) * .55);box-shadow:2px 2px 0 #08080a,4px 4px 0 #111}
+.o-val{font-weight:800;font-size:16px;padding:3px 10px;border-radius:8px;background:rgba(10,14,20,.6);color:var(--text);white-space:nowrap}
+.o-val.sp{background:var(--gold);color:#1b1206}
+.o-piles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;flex:1;min-height:0}
+.o-pile{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 8px;border-radius:14px;border:2px solid rgba(255,255,255,.08);background:rgba(0,0,0,.14);color:var(--text);cursor:default;transition:border-color .2s,background .2s,transform .2s}
+.o-pile.pick{cursor:pointer;border-color:rgba(225,184,102,.55);animation:pulseb 1.4s ease-in-out infinite}
+.o-pile.pick:hover{background:rgba(225,184,102,.12);transform:translateY(-3px)}
+@keyframes pulseb{50%{border-color:rgba(225,184,102,.18)}}
+.o-pile.mine{border-color:#3df59a;background:rgba(61,245,154,.06)}
+.o-pile.now{box-shadow:0 0 0 3px rgba(225,184,102,.5)}
+.o-pile.empty{opacity:.55}
+.o-pile.win .o-out{color:var(--good)}.o-pile.lose .o-out{color:#ff8a7a}.o-pile.tie .o-out{color:var(--muted)}
+.o-pile .o-name{font-size:16px}
+.o-by{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;white-space:nowrap}
+.o-by.none{color:var(--dim);font-weight:500}
+.o-by b{color:var(--gold)}
+.stones{display:inline-flex}
+.stone{width:15px;height:15px;margin-inline-start:-5px;fill:#f1ece2;stroke:#5b5348;stroke-width:1.4}
+.stones .stone:first-child{margin-inline-start:0}
+.o-out{font-weight:800;font-size:16px;white-space:nowrap}
+.o-ctl{display:flex;align-items:center;justify-content:center;gap:12px;min-height:52px;flex-wrap:wrap}
+.o-ctl>span{font-weight:700;color:var(--gold)}
+.o-ctl .o-sum.up{color:var(--good)}.o-ctl .o-sum.dn{color:#ff8a7a}
+.o-ctl .mbtn{min-width:150px}
+.o-amt button{min-width:44px;font-weight:800}
+@media not all and (hover:hover) and (pointer:fine) and (min-width:1040px) and (min-aspect-ratio:3/4){
+  .v-opps{grid-template-columns:1fr;gap:6px}
+  .v-opp{padding:4px 8px 6px}
+  .v-oppb{gap:8px}
+  .v-oppb .caps{flex-wrap:nowrap;overflow:hidden}
+  .v-oppb .opp-hand .hf{width:calc(var(--kw) * .9)}
+  .v-who{font-size:13px}
+  .v-fieldtag{position:static;align-self:flex-start;flex:none}
+  .vtab .mid{flex-wrap:wrap;min-height:0}
+  .vtab .mid .field{flex:1 1 100%;order:3}
+  .vtab .mid .deck{flex-direction:row}
+  .vtab .mid .deck .hf{width:calc(var(--cw) * .7)}
+  .vtab .row.me{flex-direction:column;align-items:stretch}
+  .vo{gap:8px}
+  .o-flow li{font-size:11.5px;padding:3px 8px 3px 6px}
+  .o-flow li::before{width:15px;height:15px;font-size:10.5px;margin-inline-end:4px}
+  .o-dealer{gap:8px;padding:8px;flex-wrap:wrap}
+  .o-name{font-size:15px}
+  .o-piles{grid-template-columns:repeat(2,1fr);gap:8px}
+  .o-pile{padding:8px 4px;gap:5px}
+  .o-pile .o-name{font-size:14px}
+  .o-val{font-size:13px;padding:2px 7px}
+  .o-by,.o-out{font-size:12.5px}
+  .o-deck{position:static;transform:none;flex-direction:row}
+  .o-ctl{gap:8px}.o-ctl>span{width:100%;text-align:center;font-size:14px}
+  .o-ctl .mbtn{min-width:0;flex:1}
+  .gcards{grid-template-columns:1fr}
+  .banner.wide{font-size:16px}
+}
+.vo .hf[data-n]::before{content:attr(data-n);position:absolute;top:calc(var(--ow) * -.08);inset-inline-start:calc(var(--ow) * -.08);min-width:calc(var(--ow) * .34);height:calc(var(--ow) * .34);padding:0 4px;border-radius:999px;display:grid;place-items:center;background:#f6efe0;color:#1b1206;font:800 calc(var(--ow) * .21)/1 "Zen Kaku Gothic New",sans-serif;box-shadow:0 2px 5px rgba(0,0,0,.45);z-index:2}
+/* rule courses of the added rules (rules-v.js) */
+.hf-rtpick{justify-content:center;margin:0 0 10px;flex:none}
+.hf-rtpick button{font-weight:700;padding:6px 14px}
+.hf-rtpick small.ok{color:var(--good);margin-inline-start:4px}
+#rulesBody>.rt-course[hidden]{display:none!important}
+.hfg{float:inline-start;margin-inline-end:10px;margin-top:2px;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#fff3dc,#f0d6aa);box-shadow:0 2px 6px rgba(0,0,0,.35);overflow:hidden;display:grid;place-items:center}
+.hfg img{width:46px;height:46px;object-fit:cover;margin-top:6px}
+.rt-msg .hfg{width:30px;height:30px;margin-top:0}.rt-msg .hfg img{width:34px;height:34px;margin-top:4px}
+.hfr-btns.col{flex-direction:column;align-items:center}
+.hfr-btns.col .mbtn{min-width:240px}
+.hfr-piles{display:flex;gap:10px;justify-content:center;flex-wrap:nowrap}
+.hfr-pile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border-radius:12px;border:2px solid rgba(255,255,255,.12);background:rgba(0,0,0,.18);cursor:pointer;color:var(--text)}
+.hfr-pile:hover{border-color:rgba(225,184,102,.6)}
+.hfr-pile.ok{border-color:#3df59a}
+.hfr-pile b{font:800 15px/1.2 "Shippori Mincho B1",serif}
+.hfr-pile .hf{cursor:pointer}
+.hfr .hf.num::before,.hfr-pile .hf.num::before{content:attr(data-n);position:absolute;top:-7px;inset-inline-start:-7px;min-width:24px;height:24px;padding:0 4px;border-radius:999px;display:grid;place-items:center;background:#f6efe0;color:#1b1206;font:800 14px/1 "Zen Kaku Gothic New",sans-serif;box-shadow:0 2px 5px rgba(0,0,0,.45);z-index:2}
