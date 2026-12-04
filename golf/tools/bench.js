@@ -1,4 +1,4 @@
-// Table golf — how the AI levels score: each level plays the given holes alone (items off), several rounds; mean strokes vs par.
+// Flick Links — how the AI levels score: each level plays the given holes alone (items off), several rounds; mean strokes vs par.
 //   node golf/tools/bench.js [levels=1,5,10,15,20] [rounds=3] [holes=all|hills,city]
 'use strict';
 const E = require('../engine.js'), H = require('../holes.js');

@@ -1,5 +1,5 @@
 /* =====================================================================
-   Table golf on the 3D table — a hole built of hexagonal tiles (flat-top), as a board game laid out on the table:
+   Flick Links on the 3D table — a hole built of hexagonal tiles (flat-top), as a board game laid out on the table:
    each tile a thick card with a bevelled top and its edge showing, stacked one level per 2.4 cm (the sides show the seams of
    the stacked layers), ramps tilting up to the next level, craters dished in. The surfaces are painted for the touch of the
    real thing: fairways mown in a checked pattern with blades of grass, a longer rough with a few layers of fuzz, close-cut

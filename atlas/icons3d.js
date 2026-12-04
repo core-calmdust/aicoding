@@ -564,7 +564,7 @@
       const big = tile(6, 6, 1.8); big.rotation.set(1.0, -.78, 0); big.position.set(-.15, Y + .72, -.25); g.add(big);
       return g;
     },
-    golf() {   // テーブルゴルフ: a corner of hexagonal turf tiles (one raised a level, its layered edge showing), the flag in the cup, a big dimpled ball
+    golf() {   // フリックリンクス: a corner of hexagonal turf tiles (one raised a level, its layered edge showing), the flag in the cup, a big dimpled ball
       const top = M({ map: X.canvasTex('icgf', 512, 512, (c, W) => {
         c.fillStyle = '#3f8f2c'; c.fillRect(0, 0, W, W);
         const R = W / 6.2, hx = (x, y, f, s) => { c.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; c.lineTo(x + Math.cos(a) * R * .94, y + Math.sin(a) * R * .94); } c.closePath(); c.fillStyle = f; c.fill(); c.strokeStyle = s; c.lineWidth = 5; c.stroke(); };

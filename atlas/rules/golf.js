@@ -1,5 +1,5 @@
 /* =====================================================================
-   Table golf — rules tour on the 3D table, told by Greenmo the mole (moles live under every golf course).
+   Flick Links — rules tour on the 3D table, told by Greenmo the mole (moles live under every golf course).
    Pages: hello → the pull (a first flick) → shot and putter (a putt into the cup, helped a little) → heights (a ramp up to a
    raised green; a step is a wall) → water and OB (watch: one penalty stroke, back where it was played from) → items and
    skills (hit the capsule) → par and the scorecard → how to play. Each page lays a small hole of its own (golf/engine.js data).
@@ -14,8 +14,8 @@
     en: { name: 'Greenmo', next: 'Next', back: 'Back', start: "Let's play", again: 'Again', tapIt: 'Try it on the board', watch: 'Tap to watch', origin: 'Original', players: '1–2 players', time: 'about 2–4 min a hole' },
   };
   const HELLO = {
-    ja: 'やあ！ ゴルフ場の地下に住むモグラの<b>グリンモ</b>だよ。<b>テーブルゴルフ</b>は、六角形のタイルを並べたコースで遊ぶおはじきゴルフ。ボールを<b>少ない打数</b>でカップに入れよう！',
-    en: 'Hi! I’m <b>Greenmo</b>, the mole who lives under every golf course. <b>Table Golf</b> is flick golf on a course laid out in hexagonal tiles. Get the ball into the cup in <b>as few shots as you can</b>!',
+    ja: 'やあ！ ゴルフ場の地下に住むモグラの<b>グリンモ</b>だよ。<b>フリックリンクス</b>は、六角形のタイルを並べたコースで遊ぶおはじきゴルフ。ボールを<b>少ない打数</b>でカップに入れよう！',
+    en: 'Hi! I’m <b>Greenmo</b>, the mole who lives under every golf course. <b>Flick Links</b> is flick golf on a course laid out in hexagonal tiles. Get the ball into the cup in <b>as few shots as you can</b>!',
   };
   const VOICE = {
     ja: {
