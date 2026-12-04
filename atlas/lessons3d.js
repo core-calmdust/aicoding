@@ -7345,7 +7345,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
         const how = id === 'b_move' || id === 'sx_nofly' ? '1歩動かして' : id === 'b_fly' ? '飛んで' : '置いて', dg = id === 'tw_diag' ? 'ななめに' : '';
         good = () => fg(pk([`${how}${dg}3つ並んでミル！ 相手の駒を1つ取れたね。`, id === 'tw_diag' ? 'ななめの線も、ちゃんとミルになるんだ。見落とさなかったね。' : '2つ並んだ線の3つ目に入れたのがよかったね。', '線がぴったりそろったね。これで相手の駒が1つ減るんだ。', `${dg ? 'ななめの' : 'きみの'}2つ並びを見のがさなかったね。ミル完成！`, '3つそろった瞬間に、相手の駒を1つ取れるんだ。']));
         ng = u => { const v = alt(u, Q => !Q.mill), Q = FF(v);
-          return f(Q.mill ? why(Q, v) + tail(Q) : pk([`{x}だと3つ並ばないから、ミルにならないの。{m}なら、${how}${dg}3つそろうから。`, `{x}では線がそろわないね。{m}を選べば、${how}ミルになったんだ。`, `{x}の線には、きみの駒が足りないから、3つそろわないの。{m}は、きみの2つ並びの残りの1点なんだ。`, `{x}だと駒は並ばず、相手の駒も取れないの。{m}を選んで${how}いれば、ミルで1つ取れたね。`, `{m}が、きみの2つ並びの3つ目。{x}はその線から外れているから、そろわないの。`])); };
+          return f(Q.mill ? why(Q, v) + tail(Q) : pk([`{x}だと3つ並ばないから、ミルにならないの。{m}なら、${how}${dg}3つそろうから。`, `{x}では線がそろわないね。{m}を選べば、${how}ミルになったんだ。`, `{x}の線には、きみの駒が足りないから、3つそろわないの。{m}は、きみの2つ並びの残りの1点なんだ。`, `{x}だと駒は並ばず、相手の駒も取れないの。{m}を選んで${how}いれば、ミルで1つ取れたね。`, `{m}が、きみの2つ並びの3つ目に入る手。{x}では、その線に3つそろわないの。`])); };
         break; }
       case 'b_take': {
         good = () => fg(pk(['ミルを作りながら、相手の2つ並びもくずせたね。一石二鳥！', 'これで相手は次のミルを作れないんだ。', '相手のねらいの駒を取ったから、ひと安心だね。', '取る駒の選び方がばっちり。相手の作りかけのミルが消えたんだ。', 'ミルで取ったのが、相手のミルの材料だったね！']));
@@ -7386,7 +7386,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-morris-lessons', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([Promise.all(MMV.map(v => getJ(`../morris/lessons${v === 'nine' ? '' : '-' + v}.json?v=20261204-a2q`))), Promise.all(['../morris/i18n.js?v=20261204-a2', '../morris/i18n_more.js?v=20261128-mr'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mrEng().catch(() => null)])
+      return (this.p = Promise.all([Promise.all(MMV.map(v => getJ(`../morris/lessons${v === 'nine' ? '' : '-' + v}.json?v=20261204-a4t`))), Promise.all(['../morris/i18n.js?v=20261204-a2', '../morris/i18n_more.js?v=20261128-mr'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mrEng().catch(() => null)])
         .then(([L, T]) => { const w = {}; try { new Function('window', T)(w); } catch (e) { console.warn('[lessons3d] morris texts', e); } this.I = w.I18N || {};
           const steps = []; L.forEach((d, k) => d.steps.forEach(s => { if (s.problems && s.problems.length) steps.push(Object.assign({ v: MMV[k] }, s)); })); this.data = { steps }; return this; })
         .catch(e => { this.p = null; throw e; }));

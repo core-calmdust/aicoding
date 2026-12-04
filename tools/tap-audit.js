@@ -91,7 +91,7 @@ const PAGE_HELPERS = () => {
         if (e.closest('button, a[href], [role=button]') !== e && e.closest('button, a[href], [role=button]')) return;   // nested: take the outer one
         const top = document.elementFromPoint(cx, cy); let covered = !!top && top !== e && !e.contains(top) && !top.contains(e) && !(top.closest('label') && top.closest('label').contains(e));
         // covered by something one can see (an open dialog and its dimmed backdrop) is fine; covered by something invisible is the bug
-        let blocked = false; if (covered && __ta.seen(top, e) && !top.closest('.atlas-ach, .toast, [role=status]')) { covered = false; blocked = true; }   // (a toast must never take a tap meant for a button)
+        let blocked = false; if (covered && __ta.seen(top, e) && !top.closest('.atlas-ach, .msnf, .toast, [role=status]')) { covered = false; blocked = true; }   // (a toast must never take a tap meant for a button)
         const leaves = e.tagName === 'A' && (() => { try { const u = new URL(e.href, location.href); return u.pathname.split('/')[1] !== location.pathname.split('/')[1] || (u.pathname !== location.pathname && !u.hash); } catch (er) { return true; } })();
         e.setAttribute('data-ta', String(i));
         out.push({ i: i++, kind: __ta.kind(e), leaves, covered, blocked, cover: covered ? (top.tagName.toLowerCase() + (top.id ? '#' + top.id : '') + (typeof top.className === 'string' && top.className ? '.' + top.className.trim().split(/\s+/).slice(0, 3).join('.') : '')) : '',

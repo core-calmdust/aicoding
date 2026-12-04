@@ -3732,7 +3732,7 @@
        board's # was only replaced, and "put the entry back" needs an entry to come back from). Closed any other way (✕, Esc, a tap
        outside), the entry is taken off with a back — its popstate then finds the page as it is and changes nothing. */
     const LY = [['bv', () => $('bv').classList.contains('on')], ['ov', () => $('ov').classList.contains('on')], ['rec', () => !!document.querySelector('#recOv.on')],
-      ['lv', () => !!document.querySelector('.lvsheet:not(.out)')], ['at', () => !!(window.AvTalk && AvTalk.isOpen())]];
+      ['lv', () => !!document.querySelector('.lvsheet:not(.out)')], ['at', () => !!(window.AvTalk && AvTalk.isOpen())], ['opt', () => !!$('optPop') && !$('optPop').hidden]];
     const lyOn = [];   // open layers, oldest first
     function lyTop() { return lyOn.length ? lyOn[lyOn.length - 1] : null; }
     function lyClose(k) {
@@ -3750,8 +3750,8 @@
     }
     let lyT = 0; const lyLater = () => { if (!lyT) lyT = setTimeout(() => { lyT = 0; lySync(); }, 0); };
     const lyNode = n => n.nodeType === 1 && (n.id === 'avTalk' || n.id === 'recOv' || (n.classList && n.classList.contains('lvsheet')));
-    new MutationObserver(recs => { for (const r of recs) { const t = r.target; if ((r.type === 'childList' && ([...r.addedNodes].some(lyNode) || [...r.removedNodes].some(lyNode))) || t.id === 'bv' || t.id === 'ov' || t.id === 'recOv' || t.id === 'avTalk' || (t.classList && t.classList.contains('lvsheet'))) { lyLater(); return; } } })
-      .observe(document.body, { attributes: true, attributeFilter: ['class', 'style'], subtree: true, childList: true });
+    new MutationObserver(recs => { for (const r of recs) { const t = r.target; if ((r.type === 'childList' && ([...r.addedNodes].some(lyNode) || [...r.removedNodes].some(lyNode))) || t.id === 'bv' || t.id === 'ov' || t.id === 'recOv' || t.id === 'avTalk' || t.id === 'optPop' || (t.classList && t.classList.contains('lvsheet'))) { lyLater(); return; } } })
+      .observe(document.body, { attributes: true, attributeFilter: ['class', 'style', 'hidden'], subtree: true, childList: true });
     lySync();   // (a board opened by the address at load)
   })();
   welcome();

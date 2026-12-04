@@ -85,7 +85,7 @@ function sim(a, b) {
   const ha = hist(a), hb = hist(b); let dh = 0; for (let i = 0; i < 10; i++) dh += Math.abs(ha[i] - hb[i]);
   return (a.w === b.w && a.h === b.h ? 1.5 : 0) + (a.kind === b.kind ? 1.5 : 0) + (Math.abs(a.i.length - b.i.length) <= 2 ? 1 : 0) + (dh < .35 ? 1 : 0) + (a.k === b.k ? .5 : 0) + (Math.abs(a.d - b.d) < .15 ? .5 : 0);
 }
-{ let prevMed = 0, close = 0, pairs = 0, shaped = 0, all = 0; const nums = new Array(10).fill(0);
+{ let prevMed = 0, close = 0, pairs = 0, shaped = 0, all = 0, runs = 0, runs3 = 0; const nums = new Array(10).fill(0);
   S.levels.forEach((L, l) => {
     const sizes = new Set(L.s.map(J => J.w + 'x' + J.h)).size, kinds = new Set(L.s.map(J => (J.kind || 'std').split(':')[0])).size;
     if (l > 0) { ok(sizes >= 4, `L${l + 1}: board sizes ${sizes} (≥4)`); ok(kinds >= 5, `L${l + 1}: kinds of board ${kinds} (≥5)`); }
@@ -93,11 +93,17 @@ function sim(a, b) {
     const ks = L.s.map(J => J.k), link = ks.filter(k => k === 4).length / ks.length, trial = ks.filter(k => k === 5).length / ks.length;
     if (l >= 5 && l <= 9) ok(link >= .25, `L${l + 1}: boards that need ひとつなぎ ${(link * 100).toFixed(0)}% (≥25%)`);
     if (l >= 11) ok(trial >= .2 && trial <= .85, `L${l + 1}: boards that need もしも ${(trial * 100).toFixed(0)}% (20–85%)`);
-    const m = med(L.s.map(J => J.d)); ok(m >= prevMed * .98, `L${l + 1}: difficulty median ${m.toFixed(2)} not under the level before (${prevMed.toFixed(2)})`); prevMed = m;
+    // (2026-12-04 re-review) shapes in every level, a few boards with a 7 or 8 from LEVEL 4 up, never three of one size in a row
+    const masks = L.s.filter(J => /^mask/.test(J.kind || '')).length; if (l > 0) ok(masks >= 4, `L${l + 1}: shaped seas ${masks} (≥4)`);
+    const b7 = L.s.filter(J => Math.max(...J.i.map(p => p[2])) >= 7).length; if (l >= 9) ok(b7 >= 2, `L${l + 1}: boards with a 7 or 8: ${b7} (≥2)`);
+    L.s.forEach((J, s) => { if (s >= 2) { runs3++; const z = x => x.w + 'x' + x.h; if (z(J) === z(L.s[s - 1]) && z(J) === z(L.s[s - 2])) runs++; } });
+    const m = med(L.s.map(J => J.d)); ok(m > prevMed, `L${l + 1}: difficulty median ${m.toFixed(2)} not under the level before (${prevMed.toFixed(2)})`); prevMed = m;
   });
   ok(close / pairs <= .1, `neighbours alike (sim ≥ 4): ${(close / pairs * 100).toFixed(1)}% (≤10%)`);
+  ok(runs <= 4, `three of one size in a row: ${runs} places (≤4)`);
+  ok(nums[7] >= 60 && nums[8] >= 5, `islands of 7 / 8: ${nums[7]} / ${nums[8]} (≥60 / ≥5)`);
   ok(shaped / all >= .15, `shaped or mirrored boards: ${(shaped / all * 100).toFixed(0)}% (≥15%)`);
-  console.log(`likeness: neighbours alike ${(close / pairs * 100).toFixed(1)}%, shaped/mirrored ${(shaped / all * 100).toFixed(0)}%, numbers 1–8: ${nums.slice(1, 9).join(' ')}`); }
+  console.log(`likeness: neighbours alike ${(close / pairs * 100).toFixed(1)}%, three of one size in a row ${runs}, shaped/mirrored ${(shaped / all * 100).toFixed(0)}%, numbers 1–8: ${nums.slice(1, 9).join(' ')}`); }
 const G = Object.keys(gD).sort(); G.forEach((g, i) => { if (i) ok(med(gD[g]) > med(gD[G[i - 1]]), `group ${g} harder than ${G[i - 1]} (${med(gD[g])} vs ${med(gD[G[i - 1]])})`); });
 console.log('difficulty medians by group', G.map(g => g + ' ' + med(gD[g]).toFixed(2)).join(' · '));
 // ---- variants

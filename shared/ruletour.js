@@ -68,129 +68,223 @@ const IL = {
   tr: { hist: 'Tarih', win: 'Nasıl kazanılır', cult: 'Kültür', origin: 'Köken', players: 'Oyuncular', time: 'Süre' },
 };
 const CSS = `
-/* layout (common spec): step numbers on top, the page in the middle, Back / Close / Next fixed at the bottom of the dialog.
-   The dialog holding the tour becomes a fixed-height flex column; only the middle part scrolls when a page is long. */
+/* ===== RuleTour v2 (2026-12-04 リデザイン：スマホで操作しやすく) =====================================================
+   header: progress (count + segmented bar, every segment jumps to its page) and a × close button
+   middle: .rt-main — board pages: a text card (title, text, the task card at its foot) and the fixed-size board
+   footer: .rt-bar — Back (narrow) and Next (wide, primary; shows a time meter while it moves on by itself)
+   Colours come from variables (game skin: --text / --muted / --accent / --line; the Atlas skin sets its own below), so the
+   same tour looks at home in every game. Rules are written as ".rt:not(#_):not(#_) …" so the games' old per-id overrides of the
+   previous template (.rt-steps / .rt-nav sizes) cannot shrink the controls. */
 .modal:has(.rt){display:flex;flex-direction:column;overflow:hidden;height:min(900px, calc(100vh - 32px));height:min(900px, calc(100dvh - 32px));max-height:none}
 @media (max-width: 520px), (max-height: 560px){.modal:has(.rt){height:calc(100vh - 20px);height:calc(100dvh - 20px)}}
 .modal:has(.rt) > :has(.rt), .modal:has(.rt) > :has(.rt) > :has(.rt){flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 .modal:has(.rt) > :not(:has(.rt)){flex:none}
-.rt{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
-.rt{position:relative}.rt.rt-sliding{overflow:hidden;overflow-x:clip;overflow-y:visible}
-.rt-steps{flex:none}
+.rt{
+  --rt-ink:var(--text,#ece8df);--rt-sub:var(--muted,#aaa59b);--rt-acc:var(--accent,#e2c275);--rt-line:var(--line,rgba(255,255,255,.12));
+  --rt-card:rgba(255,255,255,.035);--rt-card-bd:rgba(255,255,255,.08);--rt-call:color-mix(in srgb,var(--rt-acc) 13%,rgba(0,0,0,.18));--rt-call-bd:color-mix(in srgb,var(--rt-acc) 42%,transparent);--rt-call-ink:var(--rt-ink);
+  --rt-ok:#8fe3b8;--rt-ng:#ff9b90;--rt-ok-bg:rgba(111,211,160,.13);--rt-ng-bg:rgba(255,120,105,.12);
+  --rt-btn:rgba(255,255,255,.06);--rt-btn-bd:rgba(255,255,255,.14);--rt-btn-ink:var(--rt-ink);
+  --rt-go:var(--rt-go-bg,linear-gradient(180deg,#f1efe9,#a6a297));--rt-go-ink2:var(--rt-go-ink,#121212);--rt-go-sh:0 6px 18px -10px rgba(0,0,0,.7);
+  --rt-meter:rgba(0,0,0,.55);--rt-r:18px;--rt-bw:min(320px, 86vw);
+  position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column
+}
+html.atlas-skin .rt{
+  --rt-ink:#2b3044;--rt-sub:#525a74;--rt-acc:#e0663f;--rt-line:#efe3c8;
+  --rt-card:linear-gradient(180deg,#fffdf8,#fff8ea);--rt-card-bd:#efe3c8;--rt-call:#fff4d6;--rt-call-bd:#f6d98a;--rt-call-ink:#4d3700;
+  --rt-ok:#23885a;--rt-ng:#c8413a;--rt-ok-bg:#e8f6ee;--rt-ng-bg:#fdeceb;
+  --rt-btn:#fffdf8;--rt-btn-bd:#e9dcbd;--rt-btn-ink:#3c4258;
+  --rt-go:var(--a-coral,#ff6b5e);--rt-go-ink2:#fff;--rt-go-sh:0 4px 0 var(--a-coral2,#d9483d);--rt-meter:rgba(255,255,255,.95)
+}
+.rt.rt-sliding{overflow:hidden;overflow-x:clip;overflow-y:visible}
+/* ---- header ---- */
+.rt:not(#_):not(#_) > .rt-hd{flex:none;display:flex;align-items:center;gap:10px;margin:-6px 0 8px;min-height:44px}
+.rt:not(#_):not(#_) .rt-count{flex:none;font:700 15px/1 ui-rounded,'SF Pro Rounded',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--rt-ink);letter-spacing:.02em;white-space:nowrap;min-width:2.6em}
+.rt:not(#_):not(#_) .rt-count small{font-size:12.5px;color:var(--rt-sub);font-weight:600;margin-inline-start:2px}
+.rt:not(#_):not(#_) .rt-seg{flex:1 1 auto;min-width:0;display:flex;gap:0;direction:ltr}
+html[lang=ar] .rt:not(#_):not(#_) .rt-seg{direction:rtl}
+.rt:not(#_):not(#_) .rt-seg button{flex:1 1 0;min-width:0;height:34px;padding:0;margin:0;border:0;background:none;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent;box-shadow:none;border-radius:0;transform:none}
+.rt:not(#_):not(#_) .rt-seg button::before{content:'';position:absolute;left:1.5px;right:1.5px;top:50%;height:5px;margin-top:-2.5px;border-radius:5px;background:var(--rt-line);transition:background .25s,height .25s,margin .25s}
+.rt:not(#_):not(#_) .rt-seg button.ok::before{background:color-mix(in srgb,var(--rt-acc) 55%,transparent)}
+.rt:not(#_):not(#_) .rt-seg button.cur::before{height:9px;margin-top:-4.5px;background:var(--rt-acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--rt-acc) 22%,transparent)}
+.rt:not(#_):not(#_) .rt-seg button:focus-visible{outline:2px solid var(--rt-acc);outline-offset:1px}
+.rt:not(#_):not(#_) .rt-x{flex:none;width:44px;height:44px;margin:0;padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid var(--rt-btn-bd);background:var(--rt-btn);color:var(--rt-btn-ink);cursor:pointer;box-shadow:none}
+.rt:not(#_):not(#_) .rt-x svg{width:18px;height:18px}
+/* ---- middle ---- */
 .rt-main{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;justify-content:safe center;padding:0 2px}
 .rt-main > *{flex:none}
-.rt > .rt-nav{flex:none;margin-top:0;padding-top:12px;border-top:1px solid var(--line,rgba(255,255,255,.1))}
-.rt{--rt-ok:#8fe3b8;--rt-ng:#ff9b90;--rt-bw:min(320px, 86vw)}
-.rt-steps{display:flex;gap:6px;justify-content:center;margin:-8px 0 8px;padding:4px 0;flex-wrap:wrap}   /* padding keeps the current step's ring inside .rt (never clipped while a page slides) */
-.rt-steps button{width:30px;height:30px;padding:0;border-radius:50%;border:1px solid var(--line,rgba(255,255,255,.15));background:rgba(0,0,0,.25);color:var(--muted,#9aa);font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;cursor:pointer}
-@media (max-height: 560px){.rt-steps{gap:4px;margin-bottom:2px}.rt-steps button{width:26px;height:26px;font-size:11px}.rt > .rt-nav{padding-top:6px}.rt-nav button{padding:7px 10px}}
-@media (max-width: 420px){.rt-steps{gap:3px;flex-wrap:nowrap}.rt-steps button{flex:0 1 26px;width:auto;height:auto;aspect-ratio:1;min-width:0;font-size:11px}}
-.rt-steps button.ok{border-color:rgba(111,211,160,.6);color:var(--rt-ok)}
-.rt-steps button.cur{background:var(--panel2,#1f2a2a);color:var(--accent,#e2c275);box-shadow:0 0 0 2px rgba(201,169,97,.55)}
-.rt h2.rt-title{margin:0 0 8px;font-size:19px;line-height:1.3;text-align:center}
-.rt-body{font-size:14px;line-height:1.75;color:var(--text,#eee)}
-.rt-body p{margin:0 0 8px}.rt-body b{color:var(--accent,#e2c275)}
+.rt:not(#_):not(#_) h2.rt-title{margin:0 0 8px;font-size:20px;line-height:1.32;font-weight:800;letter-spacing:.01em;color:var(--rt-ink);text-align:start}
+.rt:not(#_):not(#_) h2.rt-title::after{display:none}
+.rt:not(#_):not(#_) h2.rt-title small{font-size:max(12px, .66em)}
+.rt:not(#_):not(#_) .rt-body{font-size:15.5px;line-height:1.7;color:var(--rt-sub)}
+.rt:not(#_):not(#_) .rt-body p{margin:0 0 8px}
+.rt:not(#_):not(#_) .rt-body b{color:var(--rt-ink);font-weight:800;background:linear-gradient(transparent 62%,color-mix(in srgb,var(--rt-acc) 30%,transparent) 62%)}
+.rt-html{margin:10px 0}
 .rt-board{display:flex;justify-content:center;margin:10px auto 8px;max-width:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .rt-board > *{max-width:100%}
-.rt-task{font-size:14.5px;line-height:1.7;text-align:center}
-.rt-q{color:var(--text,#eee)}
-/* the ✓/✗ line and the 「もう一度」 button share one row that always keeps its space */
-.rt-fb{display:flex;align-items:flex-start;justify-content:center;gap:10px;margin-top:6px}
-.rt-msg{font-size:14px;line-height:1.5;min-height:3em;color:var(--muted,#9aa)}
-.rt-fb > .rt-msg{flex:0 1 auto;min-width:0}
-.rt-msg.is-empty{visibility:hidden}
-.rt-again.is-idle{display:none}
-.rt-msg.ok{color:var(--rt-ok)}.rt-msg.ng{color:var(--rt-ng)}
-.rt-msg.ok::before{content:'✓ '}.rt-msg.ng::before{content:'✗ '}
-.rt-again{flex:none;white-space:nowrap;font-size:12.5px;padding:5px 12px;border-radius:8px;border:1px solid var(--line,rgba(255,255,255,.15));background:rgba(0,0,0,.25);color:var(--muted,#9aa);cursor:pointer;font-family:inherit}
-/* phones: compact type so the page text fits without scrolling (common spec) */
-@media (max-width: 520px){.rt h2.rt-title{font-size:17.5px;margin:0 0 4px}.rt-body{font-size:14px;line-height:1.62}.rt-body p{margin:0 0 5px}.rt-task{font-size:14px;line-height:1.55}.rt-fb{margin-top:3px}.rt-msg{font-size:13.5px;line-height:1.45;min-height:2.9em}.rt-steps{margin-bottom:4px}}
-/* board pages (common spec): the mini board has ONE fixed size for a given window size — the same on every page and
-   before / after answering. layout() computes it from the space of .rt-main only (never from the page's text):
-   --rt-bw × --rt-bh is the board box; the game draws its board to fill it (an svg is stretched to the box, its viewBox
-   keeps the proportions). Long texts scroll inside .rt-text instead of shrinking the board.
-   .rt-col (phones upright): text (fixed height, scrolls) / board / task (fixed height) — the board never moves.
-   .rt-row (PC, phones sideways): text + task (.rt-side) on one side, the board on the other, as big as the height allows. */
+/* the task card: what to do, then ✓ / ✗ and 「もう一度」 inside the same card (the board never moves) */
+.rt:not(#_):not(#_) .rt-task{position:relative;margin:10px 0 0;padding:11px 14px 11px 12px;border-radius:14px;background:var(--rt-call);border:1.5px solid var(--rt-call-bd);color:var(--rt-call-ink);font-size:15.5px;line-height:1.5;font-weight:700;text-align:start;transition:background .3s,border-color .3s}
+.rt:not(#_):not(#_) .rt-task:not(:has(.rt-q)):has(.rt-msg.is-empty):has(.rt-again.is-idle):not(:has(.rt-extra)){display:none}
+.rt:not(#_):not(#_) .rt-q{display:flex;gap:9px;align-items:flex-start;color:inherit;padding:0;background:none;border:0;border-radius:0;font-weight:inherit}
+.rt:not(#_):not(#_) .rt-qi{flex:none;width:22px;height:22px;margin-top:1px;color:var(--rt-acc)}
+.rt:not(#_):not(#_) .rt-qi svg{width:100%;height:100%;display:block}
+.rt:not(#_):not(#_) .rt-qi .rp{transform-origin:12px 12px;animation:rtRing 2.4s ease-out infinite}
+@keyframes rtRing{0%{transform:scale(.55);opacity:.9}70%,100%{transform:scale(1.15);opacity:0}}
+.rt:not(#_):not(#_) .rt-fb{display:flex;align-items:center;gap:10px;margin:0;justify-content:space-between}
+.rt:not(#_):not(#_) .rt-fb:has(.rt-msg.is-empty):has(.rt-again.is-idle){display:none}
+.rt:not(#_):not(#_) .rt-msg{flex:1 1 auto;min-width:0;min-height:0;margin-top:8px;font-size:14.5px;line-height:1.5;font-weight:700;color:var(--rt-sub);display:flex;gap:7px;align-items:flex-start}
+.rt:not(#_):not(#_) .rt-msg.is-empty{display:none}
+.rt:not(#_):not(#_) .rt-msg::before{content:none}
+.rt:not(#_):not(#_) .rt-msg .rt-mi{flex:none;width:20px;height:20px;margin-top:1px}
+.rt:not(#_):not(#_) .rt-msg .rt-mi svg{width:100%;height:100%;display:block}
+.rt:not(#_):not(#_) .rt-msg.ok{color:var(--rt-ok)}.rt:not(#_):not(#_) .rt-msg.ng{color:var(--rt-ng)}
+.rt:not(#_):not(#_) .rt-task[data-st=ok]{background:var(--rt-ok-bg);border-color:color-mix(in srgb,var(--rt-ok) 55%,transparent)}
+.rt:not(#_):not(#_) .rt-task[data-st=ng]{background:var(--rt-ng-bg);border-color:color-mix(in srgb,var(--rt-ng) 50%,transparent);animation:rtNudge .36s cubic-bezier(.36,.07,.19,.97)}
+.rt:not(#_):not(#_) .rt-task[data-st=ok] .rt-qi,.rt:not(#_):not(#_) .rt-task[data-st=ng] .rt-qi{color:var(--rt-sub)}
+.rt:not(#_):not(#_) .rt-task[data-st] .rt-qi .rp{animation:none;opacity:0}
+@keyframes rtNudge{0%,100%{transform:none}25%{transform:translateX(-3px)}55%{transform:translateX(3px)}80%{transform:translateX(-1px)}}
+.rt:not(#_):not(#_) .rt-msg.ok .rt-mi .ck{stroke-dasharray:24;stroke-dashoffset:24;animation:rtDraw .42s .05s ease-out forwards}
+@keyframes rtDraw{to{stroke-dashoffset:0}}
+.rt:not(#_):not(#_) .rt-again{flex:none;align-self:flex-end;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;min-height:44px;margin:6px 0 -3px;padding:0 16px;border-radius:12px;border:1px solid var(--rt-btn-bd);background:var(--rt-btn);color:var(--rt-btn-ink);font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;box-shadow:none}
+.rt:not(#_):not(#_) .rt-again svg{width:16px;height:16px}
+.rt:not(#_):not(#_) .rt-again.is-idle{display:none}
+/* ---- board pages: one fixed board size per window (layout()); the text card scrolls by itself if a text is long ---- */
 .rt-main.has-board{display:grid;overflow:hidden;justify-content:stretch;align-content:stretch;gap:var(--rt-gap,8px)}
 .rt-main.has-board .rt-text{min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .rt-main.has-board .rt-text > :last-child{margin-bottom:0}
-.rt-main.has-board .rt-text.rt-more{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent)}
+.rt-main.has-board .rt-text.rt-more{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 22px),transparent)}
 .rt-main.has-board > .rt-board{width:var(--rt-bw);height:var(--rt-bh);max-width:none;margin:0;justify-self:center;align-self:center;align-items:center;overflow:visible}
 .rt-main.has-board > .rt-board > svg{width:100%;height:100%;max-width:none;max-height:none;display:block}
-.rt-main.has-board .rt-task{min-height:0}
-.rt-col .rt-main.has-board{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) var(--rt-bh) var(--rt-th)}
-.rt-col .rt-main.has-board > .rt-side{display:contents}
-.rt-col .rt-main.has-board .rt-text{grid-row:1}
+.rt:not(#_):not(#_) .rt-main.has-board > .rt-side{display:flex;flex-direction:column;min-height:0;min-width:0;padding:14px 14px 12px;border-radius:var(--rt-r);background:var(--rt-card);border:1px solid var(--rt-card-bd);box-shadow:none;align-self:stretch}
+.rt:not(#_):not(#_) .rt-main.has-board .rt-text{flex:1 1 auto}
+.rt:not(#_):not(#_) .rt-main.has-board .rt-task{flex:none}
+.rt-col .rt-main.has-board{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) var(--rt-bh)}
+.rt-col .rt-main.has-board > .rt-side{grid-row:1}
 .rt-col .rt-main.has-board > .rt-board{grid-row:2}
+.rt[data-rtv=b].rt-col .rt-main.has-board{grid-template-rows:var(--rt-bh) minmax(0,1fr)}
+.rt[data-rtv=b].rt-col .rt-main.has-board > .rt-side{grid-row:2}
+.rt[data-rtv=b].rt-col .rt-main.has-board > .rt-board{grid-row:1}
 .rt-wide .rt-main.has-board{overflow:visible}.rt-wide .rt-main.has-board > .rt-board{margin-inline:calc(-1 * var(--rt-bx,0px))}
-.rt-col .rt-main.has-board .rt-task{grid-row:3;overflow-y:auto;overscroll-behavior:contain}
 .rt-row .rt-main.has-board{grid-template-columns:minmax(0,1fr) var(--rt-bw);grid-template-rows:minmax(0,1fr);column-gap:var(--rt-cgap,24px)}
-.rt-row .rt-main.has-board > .rt-board{align-self:start}   /* top aligned with the page title */
-.rt-row .rt-main.has-board > .rt-side{display:flex;flex-direction:column;min-height:0;min-width:0;overflow-y:auto;overscroll-behavior:contain}
-.rt-row .rt-main.has-board .rt-text{flex:0 1 auto;min-height:min(84px, 40%)}
-.rt-row .rt-main.has-board .rt-task{flex:none;text-align:start;margin-top:8px}
-.rt-row .rt-main.has-board .rt-task .rt-fb{justify-content:flex-start}
-.rt-row .rt-main.has-board .rt-text > h2.rt-title{text-align:start}
-.rt-html{margin:10px 0}
-.rt-finish{display:flex;flex-direction:column;gap:10px;margin:14px auto 4px;max-width:340px}
-.rt-finish .rt-fin-ico{font-size:44px;text-align:center;line-height:1}
-/* last page (これで遊べます！): everything centred, vertically too, in every game */
+.rt-row .rt-main.has-board > .rt-board{align-self:center}
+.rt:not(#_):not(#_).rt-row .rt-main.has-board > .rt-side{padding:22px 24px 20px;justify-content:flex-start;align-self:center;max-height:100%}
+.rt:not(#_):not(#_).rt-row .rt-main.has-board .rt-text{flex:0 1 auto}
+.rt:not(#_):not(#_).rt-row .rt-main.has-board .rt-task{margin-top:16px}
+/* ---- read-only pages ---- */
+.rt:not(#_):not(#_) .rt-main:not(.has-board):not(.rt-finpage) > h2.rt-title{text-align:center}
+/* ---- last page ---- */
 .rt .rt-main.rt-finpage{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important}
-.rt .rt-main.rt-finpage > *, .rt .rt-main.rt-finpage .rt-text > *{margin-left:auto!important;margin-right:auto!important;text-align:center!important}
-.rt .rt-main.rt-finpage .rt-text{display:flex!important;flex-direction:column!important;align-items:center!important;width:100%!important;max-width:none!important}
-.rt .rt-main.rt-finpage .rt-body{max-width:640px}
-.rt .rt-main.rt-finpage .rt-finish{align-items:center;width:100%;margin-top:18px}
-.rt-nav{display:flex;gap:8px;justify-content:space-between;margin-top:14px}
-.rt-nav button,.rt-finish button{flex:1;padding:10px 12px;border-radius:10px;border:1px solid var(--line,rgba(255,255,255,.15));background:rgba(255,255,255,.05);color:var(--text,#eee);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
-/* the primary button (次へ): the site's light primary button, never a yellow / gold one (common rule). A game may tint it
-   with its theme: --rt-go-bg (background), --rt-go-ink (text). rulesoffer.js uses the same variables. */
-.rt-nav button.go,.rt-finish button.go{border:0;background:var(--rt-go-bg,linear-gradient(180deg,#f1efe9,#9c988f));color:var(--rt-go-ink,#121212);text-shadow:none}
-.rt-nav button:disabled{opacity:.35;cursor:default}
-@keyframes rtPop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
-.rt-msg.ok{animation:rtPop .3s cubic-bezier(.2,1.6,.4,1)}
-/* PC: big board and big text — size the mini board with var(--rt-bw) */
-@media (hover: hover) and (pointer: fine) and (min-width: 820px){
-  .rt{--rt-bw:clamp(340px, calc(100vh - 420px), 600px)}
-  .rt-steps button{width:36px;height:36px;font-size:14px}
-  .rt h2.rt-title{font-size:25px;margin-bottom:10px}
-  .rt-body{font-size:16.5px;line-height:1.8}
-  .rt-task{font-size:18px}
-  .rt-msg{font-size:16.5px}
-  .rt-again{font-size:14px;padding:7px 14px}
-  .rt-nav button,.rt-finish button{font-size:16px;padding:12px 14px}
-  .rt .rt-nav{justify-content:center}
-  .rt .rt-nav button{flex:0 1 220px;min-width:0}
-  .rt .rt-finish button{flex:none;width:220px;max-width:100%}
-}
+.rt .rt-main.rt-finpage > *{margin-left:auto!important;margin-right:auto!important;text-align:center!important}
+.rt:not(#_):not(#_) .rt-main.rt-finpage h2.rt-title{text-align:center;font-size:24px;margin-top:14px}
+.rt .rt-main.rt-finpage .rt-body{max-width:520px}
+.rt-fin-emb{width:96px;height:96px;color:var(--rt-acc)}
+.rt-fin-emb svg{width:100%;height:100%;display:block;overflow:visible}
+.rt-fin-emb .r0{fill:color-mix(in srgb,var(--rt-acc) 12%,transparent)}
+.rt-fin-emb .r1{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-dasharray:264;stroke-dashoffset:264;transform:rotate(-90deg);transform-origin:48px 48px;animation:rtDraw .8s .1s cubic-bezier(.4,0,.2,1) forwards}
+.rt-fin-emb .ck{fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;animation:rtDraw .4s .75s ease-out forwards}
+.rt-fin-emb .sp{fill:currentColor;opacity:0;transform-origin:48px 48px;animation:rtSpark .9s 1s ease-out forwards}
+@keyframes rtSpark{0%{opacity:0;transform:scale(.6)}40%{opacity:.7}100%{opacity:0;transform:scale(1.25)}}
+.rt-fin-meta{margin-top:2px;font-size:13.5px;font-weight:700;color:var(--rt-sub);letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.rt:not(#_):not(#_) .rt-finish{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin:20px auto 4px;width:min(320px,100%)}
+/* ---- footer ---- */
+.rt:not(#_):not(#_) > .rt-bar{flex:none;display:flex;gap:10px;margin:0;padding:12px 0 2px;border:0;position:relative;background:none;box-shadow:none}
+.rt:not(#_):not(#_) :is(.rt-bar, .rt-finish) button{flex:1 1 0;min-width:0;min-height:50px;height:auto;margin:0;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:14px;border:1px solid var(--rt-btn-bd);background:var(--rt-btn);color:var(--rt-btn-ink);font:inherit;font-size:16px;font-weight:800;letter-spacing:.02em;white-space:nowrap;cursor:pointer;box-shadow:none;text-shadow:none;transition:transform .12s,opacity .2s;-webkit-tap-highlight-color:transparent}
+.rt:not(#_):not(#_) .rt-bar button[data-rt-act=next]{flex:1.7 1 0}
+.rt:not(#_):not(#_) :is(.rt-bar, .rt-finish) button.go{border:0;background:var(--rt-go);color:var(--rt-go-ink2);box-shadow:var(--rt-go-sh)}
+.rt:not(#_):not(#_) :is(.rt-bar, .rt-finish) button:active:not(:disabled){transform:translateY(1px) scale(.985)}
+.rt:not(#_):not(#_) .rt-bar button:disabled{opacity:.32;cursor:default;box-shadow:none}
+.rt:not(#_):not(#_) .rt-bar button svg{width:18px;height:18px;flex:none}
+html[lang=ar] .rt:not(#_):not(#_) .rt-bar button svg{transform:scaleX(-1)}
+/* moving on by itself after a correct answer: the time left as a meter on Next (common rule of the Atlas) */
+.rt:not(#_):not(#_) .rt-bar button.rt-auto{position:relative;overflow:hidden;isolation:isolate}
+.rt:not(#_):not(#_) .rt-bar button.rt-auto::before{content:'';position:absolute;inset:0;z-index:-1;background:rgba(255,255,255,.22);transform-origin:left;animation:rtMeter var(--rt-t,1.8s) linear forwards}
+.rt:not(#_):not(#_) .rt-bar button.rt-auto::after{content:'';position:absolute;left:12px;right:12px;bottom:6px;height:4px;border-radius:4px;background:var(--rt-meter);transform-origin:left;animation:rtMeter var(--rt-t,1.8s) linear forwards}
+html[lang=ar] .rt:not(#_):not(#_) .rt-bar button.rt-auto::before,html[lang=ar] .rt:not(#_):not(#_) .rt-bar button.rt-auto::after{transform-origin:right}
+@keyframes rtMeter{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+/* ---- intro page ---- */
 .rt-intro{display:grid;gap:12px;text-align:start}
 .rt-intro-hero{display:flex;align-items:center;gap:16px}
-.rt-intro-hero img{flex:none;width:112px;height:112px;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+.rt-intro-hero img{flex:none;width:104px;height:104px;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.3))}
 .rt-intro-facts{display:flex;flex-wrap:wrap;gap:8px}
-.rt-intro-facts span{display:inline-flex;flex-direction:column;gap:1px;padding:7px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line,rgba(255,255,255,.12));font-size:14px;color:var(--text,#eee)}
-.rt-intro-facts small{font-size:11px;color:var(--muted,#9aa);letter-spacing:.04em}
-.rt-intro-sec{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:start;align-content:start;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid var(--line,rgba(255,255,255,.1))}
-.rt-intro-sec i{font-style:normal;font-size:22px;line-height:1.3;grid-row:span 2}
-.rt-intro-sec b{font-size:14px;color:var(--accent,#e2c275);letter-spacing:.04em}
-.rt-intro-sec p{margin:0;font-size:14px;line-height:1.75;color:var(--text,#eee)}
+.rt-intro-facts span{display:inline-flex;flex-direction:column;gap:2px;padding:7px 12px;border-radius:12px;background:var(--rt-card,rgba(255,255,255,.05));border:1px solid var(--rt-card-bd,rgba(255,255,255,.12));font-size:14.5px;font-weight:700;color:var(--rt-ink,#eee)}
+.rt-intro-facts small{font-size:12px;font-weight:600;color:var(--rt-sub,#9aa);letter-spacing:.04em}
+.rt-intro-sec{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:start;align-content:start;padding:13px 15px;border-radius:16px;background:var(--rt-card,rgba(255,255,255,.035));border:1px solid var(--rt-card-bd,rgba(255,255,255,.1))}
+.rt-intro-sec i{font-style:normal;width:26px;height:26px;grid-row:span 2;color:var(--rt-acc,#e2c275)}
+.rt-intro-sec i svg{width:100%;height:100%;display:block}
+.rt-intro-sec b{font-size:14.5px;color:var(--rt-ink,#eee);letter-spacing:.04em}
+.rt-intro-sec p{margin:0;font-size:15px;line-height:1.72;color:var(--rt-sub,#ccc)}
+.rt:not(#_):not(#_) .rt-intro-facts small{font-size:12px}   /* (floors for small print the games put in the pages: 12px at least) */
+.rt:not(#_):not(#_) .rt-main table :is(th, td){font-size:13px}
+html[lang=ar] .rt-intro{direction:rtl}
+html[lang=ar] .rt-body,html[lang=ar] .rt h2.rt-title,html[lang=ar] .rt-task,html[lang=ar] .rt > .rt-hd,html[lang=ar] .rt > .rt-bar,html[lang=ar] .rt-side,html[lang=ar] .rt-finpage{direction:rtl}
+/* ---- phones: a little tighter (still ≥ 15px text) ---- */
+@media (max-width: 520px){
+  .rt:not(#_):not(#_) h2.rt-title{font-size:18.5px;margin-bottom:5px}
+  .rt:not(#_):not(#_) .rt-body{font-size:15px;line-height:1.62}
+  .rt:not(#_):not(#_) .rt-body p{margin-bottom:3px}
+  .rt:not(#_):not(#_) .rt-task{font-size:15px;padding:8px 11px 8px 10px;margin-top:6px}
+  .rt:not(#_):not(#_) .rt-main.has-board > .rt-side{padding:9px 11px 9px;border-radius:16px}
+  .rt:not(#_):not(#_) .rt-msg{font-size:14px;margin-top:6px}
+  .rt:not(#_):not(#_) .rt-again{width:44px;padding:0;justify-content:center;border-radius:50%}   /* phones: ↺ alone (the message gets the width) */
+  .rt:not(#_):not(#_) .rt-again span{display:none}
+  .rt:not(#_):not(#_) .rt-again svg{width:19px;height:19px}
+}
+/* phones held sideways / short windows */
+@media (max-height: 560px){
+  .rt:not(#_):not(#_) > .rt-hd{margin:-8px 0 4px;min-height:44px}
+  .rt:not(#_):not(#_) > .rt-bar{padding-top:6px}
+  .rt:not(#_):not(#_) :is(.rt-bar, .rt-finish) button{min-height:44px;font-size:15px}
+  .rt:not(#_):not(#_).rt-row .rt-main.has-board > .rt-side{padding:10px 14px}
+  .rt:not(#_):not(#_).rt-row .rt-main.has-board .rt-task{margin-top:8px}
+  .rt:not(#_):not(#_) h2.rt-title{font-size:17.5px;margin-bottom:4px}
+  .rt:not(#_):not(#_) .rt-body{font-size:15px;line-height:1.55}
+  .rt:not(#_):not(#_) .rt-task{font-size:15px}
+  .rt-fin-emb{width:64px;height:64px}
+  .rt:not(#_):not(#_) .rt-finish{margin-top:10px}
+  /* side by side on a short screen: Back / Next sit under the text card, so the board gets the full height */
+  .rt:not(#_):not(#_).rt-row:has(> .rt-main.has-board) > .rt-bar{position:absolute;bottom:0;inset-inline-start:0;width:calc(100% - var(--rt-bw) - var(--rt-cgap,18px));padding:0}
+  .rt:not(#_):not(#_).rt-row > .rt-main.has-board > .rt-side{align-self:stretch;margin-bottom:54px}
+}
+/* PC: big text, the board as big as the height allows */
 @media (hover: hover) and (pointer: fine) and (min-width: 820px){
-  /* PC: use the width — a compact hero row, then history / how to win / culture side by side */
+  .rt{--rt-bw:clamp(340px, calc(100vh - 420px), 600px)}
+  .rt:not(#_):not(#_) .rt-count{font-size:17px}
+  .rt:not(#_):not(#_) h2.rt-title{font-size:26px;margin-bottom:12px}
+  .rt:not(#_):not(#_) .rt-body{font-size:17px;line-height:1.8}
+  .rt:not(#_):not(#_) .rt-task{font-size:17.5px;padding:14px 18px 14px 14px}
+  .rt:not(#_):not(#_) .rt-qi{width:24px;height:24px}
+  .rt:not(#_):not(#_) .rt-msg{font-size:16px}
+  .rt:not(#_):not(#_) > .rt-bar{justify-content:center}
+  .rt:not(#_):not(#_) .rt-bar button{flex:0 1 180px}
+  .rt:not(#_):not(#_) .rt-bar button[data-rt-act=next]{flex:0 1 260px}
+  .rt:not(#_):not(#_) .rt-seg{max-width:620px;margin-inline:auto}
   .rt-intro{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
   .rt-intro-hero{grid-column:1 / -1;justify-content:center;gap:22px}
-  .rt-intro-hero img{width:132px;height:132px}
+  .rt-intro-hero img{width:128px;height:128px}
   .rt-intro-facts span{font-size:16.5px;padding:9px 16px}.rt-intro-facts small{font-size:12.5px}
-  .rt-intro-sec{grid-template-columns:1fr;gap:6px;padding:16px 18px}
-  .rt-intro-sec i{grid-row:auto;font-size:28px;line-height:1}
+  .rt-intro-sec{grid-template-columns:1fr;gap:8px;padding:18px 20px}
+  .rt-intro-sec i{grid-row:auto;width:30px;height:30px}
   .rt-intro-sec b{font-size:17px}.rt-intro-sec p{font-size:16px;line-height:1.8}
 }
 @media (hover: hover) and (pointer: fine) and (min-width: 820px) and (max-height: 820px){
   .rt-intro{gap:12px}.rt-intro-hero img{width:92px;height:92px}
-  .rt-intro-sec{padding:12px 16px;gap:4px}.rt-intro-sec i{font-size:24px}.rt-intro-sec p{font-size:15.5px;line-height:1.7}
+  .rt-intro-sec{padding:12px 16px;gap:4px}.rt-intro-sec p{font-size:15.5px;line-height:1.7}
 }
-html[lang=ar] .rt-intro{direction:rtl}
-html[lang=ar] .rt-body,html[lang=ar] .rt h2.rt-title{direction:rtl;text-align:right}
-html[lang=ar] .rt-task{direction:rtl}
-html[lang=ar] .rt-row .rt-main.has-board .rt-task, html[lang=ar] .rt-row .rt-main.has-board .rt-text > h2.rt-title{text-align:right}
+@media (prefers-reduced-motion: reduce){.rt *, .rt *::before, .rt *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
 `;
+const IC = {
+  x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5L16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  task: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle class="rp" cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/></svg>',
+  ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" opacity=".16"/><path class="ck" d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  ng: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" opacity=".16"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg>',
+  info: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" opacity=".14"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="7.5" cy="12" r="1.6" fill="currentColor"/><circle cx="16.5" cy="12" r="1.6" fill="currentColor"/></svg>',
+  again: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.1-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M6.5 3.5v4h4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  fin: '<svg viewBox="0 0 96 96" aria-hidden="true"><circle class="r0" cx="48" cy="48" r="42"/><circle class="r1" cx="48" cy="48" r="42"/><path class="ck" d="M31 49.5l11.5 11.5L66 37.5"/><g class="sp"><circle cx="48" cy="1" r="2.4"/><circle cx="93" cy="34" r="2"/><circle cx="83" cy="86" r="2.4"/><circle cx="12" cy="85" r="2"/><circle cx="4" cy="32" r="2.4"/></g></svg>',
+  hist: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h10.5a2 2 0 0 1 2 2V19a1.5 1.5 0 0 1-1.5 1.5H7.5A2.5 2.5 0 0 1 5 18V4.5a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.5 8h6.5M8.5 11.5h6.5M8.5 15h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+  win: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 4h9v4.5a4.5 4.5 0 0 1-9 0z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M7.5 6H4.5a3 3 0 0 0 3 4M16.5 6h3a3 3 0 0 1-3 4M12 13v3.5M8.5 20h7M10 16.5h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  cult: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 12h17M12 3.5c2.6 2.3 3.8 5.2 3.8 8.5s-1.2 6.2-3.8 8.5c-2.6-2.3-3.8-5.2-3.8-8.5S9.4 5.8 12 3.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
+};
 function injectCss() { if (!document.getElementById('rtCss')) { const st = document.createElement('style'); st.id = 'rtCss'; st.textContent = CSS; document.head.appendChild(st); } }
 function create(o) {
   injectCss();
@@ -210,9 +304,13 @@ function create(o) {
     stop();
     const m = mount(); if (!m) return;
     const P = pages[tour.page], n = pages.length, done = get();
-    let h = `<div class="rt"><div class="rt-steps">${pages.map((x, j) => `<button type="button" data-rt="${j}" class="${j === tour.page ? 'cur' : ''} ${done[x.id] ? 'ok' : ''}" aria-label="${esc(tx('step', { n: j + 1 }))}">${x.finish ? '★' : j + 1}</button>`).join('')}</div><div class="rt-main${P.setup ? ' has-board' : ''}${P.finish ? ' rt-finpage' : ''}">`;
+    const v = o.variant || (() => { try { return localStorage.getItem('rt-variant'); } catch (e) { return null; } })() || 'a';
+    let h = `<div class="rt" data-rtv="${esc(v)}"><div class="rt-hd"><div class="rt-count" aria-live="polite">${tour.page + 1}<small>/ ${n}</small></div>` +
+      `<div class="rt-seg" role="tablist">${pages.map((x, j) => `<button type="button" role="tab" data-rt="${j}" class="${j === tour.page ? 'cur' : ''} ${done[x.id] ? 'ok' : ''}" aria-selected="${j === tour.page}" aria-label="${esc(tx('step', { n: j + 1 }))}"></button>`).join('')}</div>` +
+      `<button type="button" class="rt-x" data-rt-act="close" aria-label="${esc(tx('close'))}">${IC.x}</button></div><div class="rt-main${P.setup ? ' has-board' : ''}${P.finish ? ' rt-finpage' : ''}">`;
     if (P.finish) {
-      h += `<h2 class="rt-title">${esc(tx('finT'))}</h2><div class="rt-body"><p>${finLines(tx('finB'))}</p></div><div class="rt-finish"><div class="rt-fin-ico">🎉</div>` +
+      const pr = { done: pages.filter(x => !x.finish && done[x.id]).length };
+      h += `<div class="rt-fin-emb">${IC.fin}</div><h2 class="rt-title">${esc(tx('finT'))}</h2><div class="rt-body"><p>${finLines(tx('finB'))}</p></div><div class="rt-fin-meta">${Math.min(pr.done, n - 1)} / ${n - 1}</div><div class="rt-finish">` +
         (o.play ? `<button type="button" class="go" data-rt-act="play">${esc(tx('play'))}</button>` : '') +
         (o.lessons ? `<button type="button" class="go" data-rt-act="lessons">${esc(tx('lessons'))}</button>` : '') + `</div>`;
     } else {
@@ -220,7 +318,7 @@ function create(o) {
       // board pages: title / text in .rt-text (scrolls by itself), then the fixed-size board and the task (see layout())
       h += P.setup ? `<div class="rt-side"><div class="rt-text">${tx0}</div><div class="rt-task"></div></div><div class="rt-board"></div>` : tx0;
     }
-    h += `</div><div class="rt-nav"><button type="button" data-rt-act="prev" ${tour.page === 0 ? 'disabled' : ''}>${esc(tx('prev'))}</button><button type="button" data-rt-act="close">${esc(tx('close'))}</button><button type="button" class="go" data-rt-act="next" ${tour.page === n - 1 ? 'disabled' : ''}>${esc(tx('next'))}</button></div></div>`;
+    h += `</div><div class="rt-bar"><button type="button" data-rt-act="prev" ${tour.page === 0 ? 'disabled' : ''}>${IC.prev}<span>${esc(tx('prev'))}</span></button><button type="button" class="go" data-rt-act="next" ${tour.page === n - 1 ? 'disabled' : ''}><span>${esc(tx('next'))}</span>${IC.next}</button></div></div>`;
     m.innerHTML = h;
     if (!layout() && P.setup) {   // the dialog is not laid out yet (still hidden): draw again once it has its size
       const my = gen; let k = 0;
@@ -245,8 +343,10 @@ function create(o) {
       const q = val(P.task);
       // the ✓/✗ line and the 「もう一度」 button always keep their space (empty / hidden until used),
       // so a message never pushes the board around or makes it shrink
-      task.innerHTML = (q ? `<span class="rt-q">👉 ${q}</span>` : '') + st.extra + `<div class="rt-fb"><div class="rt-msg ${st.msg ? st.cls : 'is-empty'}" aria-live="polite">${TW(st.msg) || '&nbsp;'}</div>` +
-        `<button type="button" class="rt-again${st.done ? '' : ' is-idle'}" data-rt-act="again"${st.done ? '' : ' tabindex="-1" aria-hidden="true" disabled'}>↺ ${esc(tx('again'))}</button></div>`;
+      const mi = st.cls === 'ok' ? IC.ok : st.cls === 'ng' ? IC.ng : IC.info;
+      if (st.msg && (st.cls === 'ok' || st.cls === 'ng')) task.dataset.st = st.cls; else delete task.dataset.st;
+      task.innerHTML = (q ? `<div class="rt-q"><i class="rt-qi">${IC.task}</i><span>${q}</span></div>` : '') + (st.extra ? `<div class="rt-extra">${st.extra}</div>` : '') + `<div class="rt-fb"><div class="rt-msg ${st.msg ? st.cls : 'is-empty'}" aria-live="polite">${st.msg ? `<i class="rt-mi">${mi}</i><span>${TW(st.msg)}</span>` : ''}</div>` +
+        `<button type="button" class="rt-again${st.done ? '' : ' is-idle'}" data-rt-act="again" title="${esc(tx('again'))}" aria-label="${esc(tx('again'))}"${st.done ? '' : ' tabindex="-1" aria-hidden="true" disabled'}>${IC.again}<span>${esc(tx('again'))}</span></button></div>`;
     };
     board.innerHTML = '';
     const api = {
@@ -262,7 +362,12 @@ function create(o) {
         st.done = true; st.msg = msg || esc(tx('ok')); st.cls = 'ok'; mark(P.id); drawTask(); if (o.sound) o.sound('ok');
         if (opt.next !== false && o.autoNext !== false) api.next(opt.delay);
       },
-      next(delay) { api.timer(() => go(tour.page + 1), delay == null ? (o.nextDelay || 1800) : delay); },
+      next(delay) {
+        const ms = delay == null ? (o.nextDelay || 1800) : delay;
+        const nb = m.querySelector('.rt-bar [data-rt-act=next]');   // the time left, as a meter on Next
+        if (nb && !nb.disabled && ms > 300) { nb.style.setProperty('--rt-t', ms + 'ms'); nb.classList.remove('rt-auto'); void nb.offsetWidth; nb.classList.add('rt-auto'); }
+        api.timer(() => go(tour.page + 1), ms);
+      },
       done() { if (!alive()) return; st.done = true; mark(P.id); drawTask(); },
       ng(msg, opt) {
         if (!alive()) return; opt = opt || {};
@@ -303,10 +408,15 @@ function create(o) {
   function layout() {
     const m = mount(), rt = m && m.querySelector('.rt'), main = rt && rt.querySelector('.rt-main');
     if (!main) return false;
-    const b = box(main, val(o.aspect), textNeed);
+    let b = box2(main, val(o.aspect), textNeed);
     if (!b) return false;
-    rt.classList.toggle('rt-row', b.row); rt.classList.toggle('rt-col', !b.row); rt.classList.toggle('rt-wide', !!b.wide);
-    for (const k in b.vars) rt.style.setProperty(k, b.vars[k]);
+    for (let k2 = 0; k2 < 2; k2++) {   // (side by side on a short screen the buttons leave the flow: main grows, so measure once more)
+      const was = rt.classList.contains('rt-row');
+      rt.classList.toggle('rt-row', b.row); rt.classList.toggle('rt-col', !b.row); rt.classList.toggle('rt-wide', !!b.wide);
+      for (const k in b.vars) rt.style.setProperty(k, b.vars[k]);
+      if (was === b.row && k2) break;
+      const b2 = box2(main, val(o.aspect), textNeed); if (!b2 || (b2.row === b.row && b2.bw === b.bw && b2.bh === b.bh)) break; b = b2;
+    }
     more(main.querySelector('.rt-text'));
     return true;
   }
@@ -409,6 +519,38 @@ function create(o) {
 // The fixed board box for a rules page: main = the element between the step dots and the nav bar (its size must not
 // depend on the page's content), aspect = board width / height (default 1). Returns { row, bw, bh, vars } or null.
 const PCQ = '(hover: hover) and (pointer: fine) and (min-width: 820px)';
+function box2(main, aspect, need) {
+  const cs = getComputedStyle(main);
+  const W = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), H = main.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  if (W < 40 || H < 40) return null;
+  const fill = aspect === 'fill', ar = +aspect > 0 ? +aspect : 1, pc = matchMedia(PCQ).matches, short = innerHeight < 700;   // 'fill': the game draws into any box (phones: all the free space)
+  const fit = (w, h) => { w = Math.max(60, w); h = Math.max(60, h); return w / h > ar ? [h * ar, h] : [w, w / ar]; };
+  const tk = main.querySelector('.rt-task, .ru-task'), fs = tk ? parseFloat(getComputedStyle(tk).fontSize) || 15 : 15;   // same on every board page
+  // v2 (2026-12-04): the text card (.rt-side) holds the text and, at its foot, the task card; the board has its own row / column.
+  // th = the card's own padding + the task card (2 lines), tmin = the smallest room left for the title and text
+  const gap = pc ? 14 : 10, th = pc ? Math.max(120, Math.round(fs * 3.2 + 62)) : Math.round(fs * 3 + 45), tmin = pc ? 150 : short ? 56 : 84;
+  const cgap = pc ? 40 : 18, tw = pc ? 360 : 250;                                        // side by side: gap / smallest text column
+  // phones, upright: the board reaches a little past the text card on each side (out into the dialog's padding, never touching
+  // the screen's edge), so it is as big as the width allows
+  let bx = 0;
+  const dlg = main.closest('.modal') || main.parentElement;   // widths only (positions move while a page slides)
+  if (!pc) bx = Math.max(0, Math.min(16, Math.floor((dlg.clientWidth - main.clientWidth) / 2 - 8)));
+  const WB = W + 2 * bx;
+  // column: leave room for the tallest page text (need(width)), but keep the board at least ~88% of the width
+  let tcol = tmin;
+  if (need && !pc) { const nd = need(W - 24); if (nd > tmin) { const minB = Math.min(WB, Math.max(250, WB * .88)), cap0 = fit(WB, H - th - tmin - gap); tcol = Math.min(nd, Math.max(tmin, H - th - gap - Math.min(cap0[1], minB / ar, ar < 1 ? (H - th - gap) * .62 : 1e9))); } }   // (tall boards — セネト: the floor is on the height)
+  const col = fit(WB, H - th - tcol - gap);
+  const row = fit(Math.min(W - tw - cgap, W * .66), H);
+  const isRow = W - row[0] - cgap >= tw * .9 && row[0] * row[1] > col[0] * col[1] * 1.05;   // room for the text column
+  let [bw, bh] = isRow ? row : col;
+  if (isRow) bx = 0;
+  else if (!pc && fill) { const fh = H - th - tcol - gap; bw = WB; bh = Math.max(bh, Math.min(fh, bw * 1.25)); }
+  const cap = pc ? 640 : 560; if (Math.max(bw, bh) > cap) { const k = cap / Math.max(bw, bh); bw *= k; bh *= k; }
+  bw = Math.floor(bw); bh = Math.floor(bh);
+  if (bw <= W) bx = 0; else bx = Math.ceil((bw - W) / 2);
+  return { row: isRow, bw, bh, wide: bx > 0, vars: { '--rt-bx': bx + 'px', '--rt-bw': bw + 'px', '--rt-bh': bh + 'px', '--rt-th': th + 'px', '--rt-gap': gap + 'px', '--rt-cgap': cgap + 'px' } };
+}
+// the previous template's board box (kept for games with their own rules screen: dots/learn.js)
 function box(main, aspect, need) {
   const cs = getComputedStyle(main);
   const W = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), H = main.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
@@ -459,7 +601,7 @@ function intro(o) {
   const fact = (k, v) => v ? `<span><small>${T[k]}</small>${v}</span>` : '';
   const sec = (cls, ico, k, v) => v ? `<div class="rt-intro-sec ${cls}"><i>${ico}</i><b>${T[k]}</b><p>${v}</p></div>` : '';
   return `<div class="rt-intro"><div class="rt-intro-hero">${o.img ? `<img src="${o.img}" alt="">` : ''}<div class="rt-intro-facts">${fact('origin', o.origin)}${fact('players', o.players)}${fact('time', o.time)}</div></div>` +
-    sec('hist', '📜', 'hist', o.history) + sec('win', '🏆', 'win', o.win) + sec('cult', '🌏', 'cult', o.culture) + '</div>';
+    sec('hist', IC.hist, 'hist', o.history) + sec('win', IC.win, 'win', o.win) + sec('cult', IC.cult, 'cult', o.culture) + '</div>';
 }
 // redraw a small board without the flash (2026-11-19): the new SVG replaces the old one, but every <image> whose picture is
 // already shown is moved over from the old tree (so it does not load / decode again and blink for a frame)
@@ -481,5 +623,5 @@ function paint(host, html) {
   });
   host.replaceChildren(...tpl.content.childNodes);
 }
-window.RuleTour = { create, intro, box, more, svgPoint, PCQ, S, IL, paint };
+window.RuleTour = { create, intro, box, box2, more, svgPoint, PCQ, S, IL, paint };
 })();
