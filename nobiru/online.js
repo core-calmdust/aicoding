@@ -71,7 +71,7 @@ window.NobiOnline = {
     if (old && old.t <= v.t) return false;
     await db.set(path, { n: clean(v.n), i: v.i | 0, t: Math.max(1500, Math.round(v.t)) }); return true;
   },
-  async putStars(v) { await init(); await db.set(`nobi/s/${uid}`, { n: clean(v.n), i: v.i | 0, s: Math.max(0, Math.min(1440, v.s | 0)) }); },
+  async putStars(v) { await init(); await db.set(`nobi/s/${uid}`, { n: clean(v.n), i: v.i | 0, s: Math.max(0, Math.min(1080, v.s | 0)) }); },
   async top(path, n = 50, by = 't', asc = true) { await init(); return db.top(path, n, by, asc); },
   async mine(path, by = 't', asc = true) { await init(); const me = await db.get(`${path}/${uid}`); if (!me) return null; return { me, rank: 1 + await db.better(path, by, me[by], asc) }; },
   get mock() { return MOCK; },
