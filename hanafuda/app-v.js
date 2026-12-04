@@ -42,6 +42,8 @@ function money(g, x, sign) {
 const ROLE3 = (m, p) => { const d = (p - m.oya + 3) % 3; return d === 0 ? t('oya') : d === 1 ? t('v.doni') : t('v.biki'); };
 const fieldName = s => t('v.f.' + s.fkind) + (s.mult > 1 ? ' ×' + s.mult : '');
 function vopts(g) { return V.opts(g, set.vopts[g]); }
+// is the field multiplier in play for this match (八八: unless switched off; 花合わせ: only with the option)
+const fieldOn = m => m.g === 'hachi' ? m.o.field !== 'off' : m.g === 'hana' && m.o.field === 'on';
 
 /* ---------------- toast / banner (on the variant table) ---------------- */
 let toastT = 0;
@@ -342,7 +344,7 @@ function render3(m) {
     <div class="mid"><div class="deck"><div class="hf back"></div><span>${s.deck.length}</span></div>
       <div class="field" style="${A.isPC() ? `grid-template-columns:repeat(${Math.max(1, Math.min(+getComputedStyle($('#tableV')).getPropertyValue('--fcols') || 8, s.field.length))},var(--cw))` : ''}">${s.field.map(c => cardEl(c, (pickable.has(c) ? 'pickable ' : '') + (fresh.has(c) ? 'pop' : ''))).join('')}</div>
       <div class="drawn">${pend}</div>
-      <div class="v-fieldtag ${s.mult > 1 ? 'hot' : ''}">${E(fieldName(s))}</div></div>
+      ${fieldOn(m) ? `<div class="v-fieldtag ${s.mult > 1 ? 'hot' : ''}">${E(fieldName(s))}</div>` : ''}</div>
     <div class="row me ${s.turn === 0 && s.phase !== 'over' ? 'turn' : ''}"><div class="v-mine"><div class="v-who"><span>${E(nm(0))}<i class="tag">${E(ROLE3(m, 0))}</i>${s.sage && s.sage.p === 0 ? `<i class="tag sage">${E(t('v.h.sage'))}</i>` : ''}</span><em>${E(t('v.cardPtsN', { n: V.sumPts(s.caps[0]) }))}</em></div>
       <div class="hand my-hand">${s.hands[0].map(c => cardEl(c, (canPlay ? 'can ' : '') + (s.field.some(f => HF.month(f) === HF.month(c)) ? '' : 'dead ') + (hintId === c ? 'hint' : ''))).join('')}</div></div>
       <div class="caps">${capsHtml(g, s.caps[0], s.o)}</div></div>
@@ -407,7 +409,7 @@ function renderSide() {
   if (HB && HB.info) {
     if (!m) HB.info.innerHTML = '';
     else if (m.g === 'oicho') HB.info.innerHTML = `<span class="hb-chip">${E(t('v.o.roundOf', { n: m.k + 1, m: m.rounds }))}</span><span class="hb-chip">${E(t('oya'))}: <b>${E(nm(m.s.dealer))}</b></span><span class="hb-chip">${E(t('you'))} <b>${E(money('oicho', m.scores[0], true))}</b></span><span class="hb-chip">AI <b>Lv.${m.lv}</b></span>`;
-    else HB.info.innerHTML = `<span class="hb-chip">${E(t('monthOf', { n: m.k + 1, m: m.months }))}</span><span class="hb-chip">${E(t('v.f'))}: <b>${E(fieldName(m.s))}</b></span><span class="hb-chip">${E(t('you'))} <b>${E(money(m.g, m.scores[0], true))}</b></span><span class="hb-chip">AI <b>Lv.${m.lv}</b></span>`;
+    else HB.info.innerHTML = `<span class="hb-chip">${E(t('monthOf', { n: m.k + 1, m: m.months }))}</span>${fieldOn(m) ? `<span class="hb-chip">${E(t('v.f'))}: <b>${E(fieldName(m.s))}</b></span>` : ''}<span class="hb-chip">${E(t('you'))} <b>${E(money(m.g, m.scores[0], true))}</b></span><span class="hb-chip">AI <b>Lv.${m.lv}</b></span>`;
   }
   const head = m ? (m.g === 'oicho' ? t('v.o.roundOf', { n: m.k + 1, m: m.rounds }) : t('monthOf', { n: m.k + 1, m: m.months })) : '';
   const role = p => m.g === 'oicho' ? (p === m.s.dealer ? t('oya') : t('ko')) : ROLE3(m, p);
