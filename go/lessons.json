@@ -2502,7 +2502,7 @@
     {
      "s": {
       "n": 9,
-      "stones": "......................................................wwwwbbbb.wbbbwwwb.wb..w.bb.",
+      "stones": "........................................................wwwwbbb..wbbbwwb..wb..w.b",
       "turn": 1
      },
      "view": [
@@ -2512,213 +2512,160 @@
       8
      ],
      "ok": [
-      "F1"
-     ],
-     "line": [
-      "F1",
-      "D1",
-      "C1"
-     ],
-     "why": {
-      "ja": "黒のダメは<bdi>C1</bdi>・<bdi>D1</bdi>、白のダメは<bdi>D1</bdi>・<bdi>F1</bdi>。外ダメの<bdi>F1</bdi>を詰めれば、白は<bdi>D1</bdi>だけになり黒の勝ちです。",
-      "en": "Black has <bdi>C1</bdi> and <bdi>D1</bdi>; White has <bdi>D1</bdi> and <bdi>F1</bdi>. Filling the outside liberty <bdi>F1</bdi> leaves White with only <bdi>D1</bdi>, and Black wins.",
-      "zh": "黑有<bdi>C1</bdi>和<bdi>D1</bdi>；白有<bdi>D1</bdi>和<bdi>F1</bdi>。紧外气<bdi>F1</bdi>，白只剩<bdi>D1</bdi>，黑胜。",
-      "ko": "흑의 수는 <bdi>C1</bdi>과 <bdi>D1</bdi>, 백의 수는 <bdi>D1</bdi>과 <bdi>F1</bdi>. 바깥 수 <bdi>F1</bdi>을 메우면 백은 <bdi>D1</bdi>만 남아 흑이 이깁니다.",
-      "es": "Negro tiene <bdi>C1</bdi> y <bdi>D1</bdi>; Blanco tiene <bdi>D1</bdi> y <bdi>F1</bdi>. Llenar la exterior <bdi>F1</bdi> deja a Blanco solo con <bdi>D1</bdi>, y Negro gana.",
-      "fr": "Noir a <bdi>C1</bdi> et <bdi>D1</bdi> ; Blanc a <bdi>D1</bdi> et <bdi>F1</bdi>. Remplir la liberté extérieure <bdi>F1</bdi> ne laisse à Blanc que <bdi>D1</bdi>, et Noir gagne.",
-      "pt": "O Preto tem <bdi>C1</bdi> e <bdi>D1</bdi>; o Branco tem <bdi>D1</bdi> e <bdi>F1</bdi>. Preencher a externa <bdi>F1</bdi> deixa o Branco só com <bdi>D1</bdi>, e o Preto vence.",
-      "de": "Schwarz hat <bdi>C1</bdi> und <bdi>D1</bdi>; Weiß hat <bdi>D1</bdi> und <bdi>F1</bdi>. Füllt Schwarz die Außenfreiheit <bdi>F1</bdi>, bleibt Weiß nur <bdi>D1</bdi>, und Schwarz gewinnt.",
-      "hi": "काले के पास <bdi>C1</bdi> और <bdi>D1</bdi> हैं; सफ़ेद के पास <bdi>D1</bdi> और <bdi>F1</bdi>। बाहरी स्वतंत्रता <bdi>F1</bdi> भरने से सफ़ेद के पास केवल <bdi>D1</bdi> बचता है, और काला जीतता है।",
-      "ar": "للأسود <bdi>C1</bdi> و<bdi>D1</bdi>؛ وللأبيض <bdi>D1</bdi> و<bdi>F1</bdi>. ملء الحرية الخارجية <bdi>F1</bdi> لا يترك للأبيض إلا <bdi>D1</bdi>، فيفوز الأسود.",
-      "ru": "У чёрных <bdi>C1</bdi> и <bdi>D1</bdi>; у белых <bdi>D1</bdi> и <bdi>F1</bdi>. Заполнение внешней свободы <bdi>F1</bdi> оставляет белым только <bdi>D1</bdi>, и чёрные выигрывают.",
-      "zh-TW": "黑有 <bdi>C1</bdi> 和 <bdi>D1</bdi>；白有 <bdi>D1</bdi> 和 <bdi>F1</bdi>。緊白的外氣 <bdi>F1</bdi>，白只剩 <bdi>D1</bdi>，黑勝。",
-      "id": "Hitam punya <bdi>C1</bdi> dan <bdi>D1</bdi>; Putih punya <bdi>D1</bdi> dan <bdi>F1</bdi>. Mengisi kebebasan luar <bdi>F1</bdi> menyisakan Putih hanya <bdi>D1</bdi>, dan Hitam menang.",
-      "tr": "Siyah'ın <bdi>C1</bdi> ve <bdi>D1</bdi>'i, Beyaz'ın <bdi>D1</bdi> ve <bdi>F1</bdi>'i var. Dış özgürlük <bdi>F1</bdi>'i doldurmak Beyaz'a yalnızca <bdi>D1</bdi>'i bırakır ve Siyah kazanır."
-     },
-     "ng": {
-      "ja": "内ダメの<bdi>D1</bdi>を詰めると黒自身もアタリになり、白<bdi>C1</bdi>で取られます。",
-      "en": "Filling the shared liberty <bdi>D1</bdi> puts Black in atari too, and White captures at <bdi>C1</bdi>.",
-      "zh": "紧公气<bdi>D1</bdi>，黑也被打吃，白在<bdi>C1</bdi>提子。",
-      "ko": "공배 <bdi>D1</bdi>을 메우면 흑도 단수가 되어 백이 <bdi>C1</bdi>으로 따냅니다.",
-      "es": "Llenar la compartida <bdi>D1</bdi> pone también a Negro en atari, y Blanco captura en <bdi>C1</bdi>.",
-      "fr": "Remplir la liberté partagée <bdi>D1</bdi> met aussi Noir en atari, et Blanc capture en <bdi>C1</bdi>.",
-      "pt": "Preencher a compartilhada <bdi>D1</bdi> põe o Preto em atari também, e o Branco captura em <bdi>C1</bdi>.",
-      "de": "Die gemeinsame Freiheit <bdi>D1</bdi> zu füllen setzt auch Schwarz ins Atari, und Weiß schlägt auf <bdi>C1</bdi>.",
-      "hi": "साझा स्वतंत्रता <bdi>D1</bdi> भरने से काला भी अटारी में आ जाता है, और सफ़ेद <bdi>C1</bdi> पर पकड़ लेता है।",
-      "ar": "ملء الحرية المشتركة <bdi>D1</bdi> يضع الأسود في أتاري أيضًا، فيأسر الأبيض عند <bdi>C1</bdi>.",
-      "ru": "Заполнение общей свободы <bdi>D1</bdi> ставит в атари и чёрных, и белые берут на <bdi>C1</bdi>.",
-      "zh-TW": "緊公氣 <bdi>D1</bdi> 會讓黑自己也被叫吃，白在 <bdi>C1</bdi> 提子。",
-      "id": "Mengisi kebebasan bersama <bdi>D1</bdi> membuat Hitam juga terkena atari, dan Putih menangkap di <bdi>C1</bdi>.",
-      "tr": "Ortak özgürlük <bdi>D1</bdi>'i doldurmak Siyah'ı da atariye sokar ve Beyaz <bdi>C1</bdi>'de alır."
-     }
-    },
-    {
-     "s": {
-      "n": 9,
-      "stones": ".ww.b..wb.wbbbwwwb.wwwwbbbb......................................................",
-      "turn": 2
-     },
-     "view": [
-      0,
-      0,
-      8,
-      3
-     ],
-     "ok": [
-      "D9"
-     ],
-     "line": [
-      "D9",
-      "G9",
-      "F9"
-     ],
-     "why": {
-      "ja": "黒のダメは<bdi>D9</bdi>と内ダメ<bdi>F9</bdi>、白は<bdi>F9</bdi>と<bdi>G9</bdi>。白は外ダメ<bdi>D9</bdi>から詰めて勝ちます。",
-      "en": "Black has <bdi>D9</bdi> and the shared <bdi>F9</bdi>; White has <bdi>F9</bdi> and <bdi>G9</bdi>. White fills the outside liberty <bdi>D9</bdi> and wins.",
-      "zh": "黑有<bdi>D9</bdi>和公气<bdi>F9</bdi>；白有<bdi>F9</bdi>和<bdi>G9</bdi>。白紧外气<bdi>D9</bdi>获胜。",
-      "ko": "흑의 수는 <bdi>D9</bdi>와 공배 <bdi>F9</bdi>, 백의 수는 <bdi>F9</bdi>와 <bdi>G9</bdi>. 백이 바깥 수 <bdi>D9</bdi>를 메워 이깁니다.",
-      "es": "Negro tiene <bdi>D9</bdi> y la compartida <bdi>F9</bdi>; Blanco tiene <bdi>F9</bdi> y <bdi>G9</bdi>. Blanco llena la exterior <bdi>D9</bdi> y gana.",
-      "fr": "Noir a <bdi>D9</bdi> et la liberté partagée <bdi>F9</bdi> ; Blanc a <bdi>F9</bdi> et <bdi>G9</bdi>. Blanc remplit la liberté extérieure <bdi>D9</bdi> et gagne.",
-      "pt": "O Preto tem <bdi>D9</bdi> e a compartilhada <bdi>F9</bdi>; o Branco tem <bdi>F9</bdi> e <bdi>G9</bdi>. O Branco preenche a externa <bdi>D9</bdi> e vence.",
-      "de": "Schwarz hat <bdi>D9</bdi> und die gemeinsame <bdi>F9</bdi>; Weiß hat <bdi>F9</bdi> und <bdi>G9</bdi>. Weiß füllt die Außenfreiheit <bdi>D9</bdi> und gewinnt.",
-      "hi": "काले के पास <bdi>D9</bdi> और साझा <bdi>F9</bdi> हैं; सफ़ेद के पास <bdi>F9</bdi> और <bdi>G9</bdi>। सफ़ेद बाहरी स्वतंत्रता <bdi>D9</bdi> भरकर जीतता है।",
-      "ar": "للأسود <bdi>D9</bdi> والحرية المشتركة <bdi>F9</bdi>؛ وللأبيض <bdi>F9</bdi> و<bdi>G9</bdi>. يملأ الأبيض الحرية الخارجية <bdi>D9</bdi> ويفوز.",
-      "ru": "У чёрных <bdi>D9</bdi> и общая <bdi>F9</bdi>; у белых <bdi>F9</bdi> и <bdi>G9</bdi>. Белые заполняют внешнюю свободу <bdi>D9</bdi> и выигрывают.",
-      "zh-TW": "黑有 <bdi>D9</bdi> 和公氣 <bdi>F9</bdi>；白有 <bdi>F9</bdi> 和 <bdi>G9</bdi>。白緊外氣 <bdi>D9</bdi> 獲勝。",
-      "id": "Hitam punya <bdi>D9</bdi> dan <bdi>F9</bdi> bersama; Putih punya <bdi>F9</bdi> dan <bdi>G9</bdi>. Putih mengisi kebebasan luar <bdi>D9</bdi> dan menang.",
-      "tr": "Siyah'ın <bdi>D9</bdi>'u ve ortak <bdi>F9</bdi>'u, Beyaz'ın <bdi>F9</bdi> ve <bdi>G9</bdi>'u var. Beyaz dış özgürlük <bdi>D9</bdi>'u doldurur ve kazanır."
-     },
-     "ng": {
-      "ja": "<bdi>F9</bdi>（内ダメ）を詰めると白もアタリ。<bdi>G9</bdi>は自分のダメです。",
-      "en": "<bdi>F9</bdi> is shared — White would put itself in atari. <bdi>G9</bdi> is White’s own liberty.",
-      "zh": "<bdi>F9</bdi>是公气——白会自己被打吃。<bdi>G9</bdi>是白自己的气。",
-      "ko": "<bdi>F9</bdi>는 공배 — 백이 스스로 단수가 됩니다. <bdi>G9</bdi>는 백 자신의 수입니다.",
-      "es": "<bdi>F9</bdi> es compartida: Blanco se pondría en atari a sí mismo. <bdi>G9</bdi> es libertad propia de Blanco.",
-      "fr": "<bdi>F9</bdi> est partagée : Blanc se mettrait lui-même en atari. <bdi>G9</bdi> est une liberté propre à Blanc.",
-      "pt": "<bdi>F9</bdi> é compartilhada: o Branco se poria em atari. <bdi>G9</bdi> é liberdade do próprio Branco.",
-      "de": "<bdi>F9</bdi> ist gemeinsam – Weiß würde sich selbst ins Atari setzen. <bdi>G9</bdi> ist eine eigene Freiheit von Weiß.",
-      "hi": "<bdi>F9</bdi> साझा है — सफ़ेद ख़ुद को अटारी में डाल देगा। <bdi>G9</bdi> सफ़ेद की अपनी स्वतंत्रता है।",
-      "ar": "<bdi>F9</bdi> مشتركة؛ سيضع الأبيض نفسه في أتاري. <bdi>G9</bdi> حرية خاصة بالأبيض.",
-      "ru": "<bdi>F9</bdi> — общая: белые поставили бы себя в атари. <bdi>G9</bdi> — собственная свобода белых.",
-      "zh-TW": "<bdi>F9</bdi> 是公氣——白會讓自己被叫吃。<bdi>G9</bdi> 是白自己的氣。",
-      "id": "<bdi>F9</bdi> itu bersama — Putih akan membuat dirinya terkena atari. <bdi>G9</bdi> adalah kebebasan Putih sendiri.",
-      "tr": "<bdi>F9</bdi> ortaktır — Beyaz kendini atariye sokar. <bdi>G9</bdi> Beyaz'ın kendi özgürlüğüdür."
-     }
-    },
-    {
-     "s": {
-      "n": 9,
-      "stones": "......www......wbb......wb.......wb.......bww......bw.......bwb......bbb.........",
-      "turn": 1
-     },
-     "view": [
-      5,
-      0,
-      8,
-      8
-     ],
-     "ok": [
-      "J4"
-     ],
-     "line": [
-      "J4",
-      "J6",
-      "J7"
-     ],
-     "why": {
-      "ja": "黒のダメは<bdi>J7</bdi>・<bdi>J6</bdi>、白は<bdi>J6</bdi>・<bdi>J4</bdi>。外ダメの<bdi>J4</bdi>を詰めれば黒の一手勝ちです。",
-      "en": "Black has <bdi>J7</bdi> and <bdi>J6</bdi>; White has <bdi>J6</bdi> and <bdi>J4</bdi>. Fill the outside liberty <bdi>J4</bdi> and Black wins by one move.",
-      "zh": "黑有<bdi>J7</bdi>和<bdi>J6</bdi>；白有<bdi>J6</bdi>和<bdi>J4</bdi>。紧外气<bdi>J4</bdi>，黑快一气获胜。",
-      "ko": "흑의 수는 <bdi>J7</bdi>과 <bdi>J6</bdi>, 백의 수는 <bdi>J6</bdi>과 <bdi>J4</bdi>. 바깥 수 <bdi>J4</bdi>를 메우면 흑이 한 수 차로 이깁니다.",
-      "es": "Negro tiene <bdi>J7</bdi> y <bdi>J6</bdi>; Blanco tiene <bdi>J6</bdi> y <bdi>J4</bdi>. Llena la exterior <bdi>J4</bdi> y Negro gana por una jugada.",
-      "fr": "Noir a <bdi>J7</bdi> et <bdi>J6</bdi> ; Blanc a <bdi>J6</bdi> et <bdi>J4</bdi>. Remplissez la liberté extérieure <bdi>J4</bdi> et Noir gagne d’un coup.",
-      "pt": "O Preto tem <bdi>J7</bdi> e <bdi>J6</bdi>; o Branco tem <bdi>J6</bdi> e <bdi>J4</bdi>. Preencha a externa <bdi>J4</bdi> e o Preto vence por uma jogada.",
-      "de": "Schwarz hat <bdi>J7</bdi> und <bdi>J6</bdi>; Weiß hat <bdi>J6</bdi> und <bdi>J4</bdi>. Fülle die Außenfreiheit <bdi>J4</bdi>, und Schwarz gewinnt mit einem Zug Vorsprung.",
-      "hi": "काले के पास <bdi>J7</bdi> और <bdi>J6</bdi> हैं; सफ़ेद के पास <bdi>J6</bdi> और <bdi>J4</bdi>। बाहरी स्वतंत्रता <bdi>J4</bdi> भरें और काला एक चाल से जीतता है।",
-      "ar": "للأسود <bdi>J7</bdi> و<bdi>J6</bdi>؛ وللأبيض <bdi>J6</bdi> و<bdi>J4</bdi>. املأ الحرية الخارجية <bdi>J4</bdi> فيفوز الأسود بفارق نقلة.",
-      "ru": "У чёрных <bdi>J7</bdi> и <bdi>J6</bdi>; у белых <bdi>J6</bdi> и <bdi>J4</bdi>. Заполните внешнюю свободу <bdi>J4</bdi>, и чёрные выигрывают на один ход.",
-      "zh-TW": "黑有 <bdi>J7</bdi> 和 <bdi>J6</bdi>；白有 <bdi>J6</bdi> 和 <bdi>J4</bdi>。緊外氣 <bdi>J4</bdi>，黑快一氣獲勝。",
-      "id": "Hitam punya <bdi>J7</bdi> dan <bdi>J6</bdi>; Putih punya <bdi>J6</bdi> dan <bdi>J4</bdi>. Isi kebebasan luar <bdi>J4</bdi> dan Hitam menang satu langkah.",
-      "tr": "Siyah'ın <bdi>J7</bdi> ve <bdi>J6</bdi>'sı, Beyaz'ın <bdi>J6</bdi> ve <bdi>J4</bdi>'ü var. Dış özgürlük <bdi>J4</bdi>'ü doldur, Siyah bir hamle farkla kazanır."
-     },
-     "ng": {
-      "ja": "内ダメの<bdi>J6</bdi>や自分のダメ<bdi>J7</bdi>を詰めると、黒が先にアタリになります。",
-      "en": "Filling the shared <bdi>J6</bdi> or your own <bdi>J7</bdi> puts Black in atari first.",
-      "zh": "紧公气<bdi>J6</bdi>或自己的气<bdi>J7</bdi>，黑会先被打吃。",
-      "ko": "공배 <bdi>J6</bdi>이나 자기 수 <bdi>J7</bdi>을 메우면 흑이 먼저 단수가 됩니다.",
-      "es": "Llenar la compartida <bdi>J6</bdi> o tu propia <bdi>J7</bdi> pone a Negro en atari primero.",
-      "fr": "Remplir la liberté partagée <bdi>J6</bdi> ou votre propre <bdi>J7</bdi> met Noir en atari en premier.",
-      "pt": "Preencher a compartilhada <bdi>J6</bdi> ou a sua própria <bdi>J7</bdi> põe o Preto em atari primeiro.",
-      "de": "Die gemeinsame <bdi>J6</bdi> oder deine eigene <bdi>J7</bdi> zu füllen setzt Schwarz zuerst ins Atari.",
-      "hi": "साझा <bdi>J6</bdi> या अपनी <bdi>J7</bdi> भरने से काला पहले अटारी में आ जाता है।",
-      "ar": "ملء المشتركة <bdi>J6</bdi> أو حريتك <bdi>J7</bdi> يضع الأسود في أتاري أولًا.",
-      "ru": "Заполнение общей <bdi>J6</bdi> или своей <bdi>J7</bdi> первыми ставит в атари чёрных.",
-      "zh-TW": "先緊公氣 <bdi>J6</bdi> 或自己的 <bdi>J7</bdi>，黑會先被叫吃。",
-      "id": "Mengisi <bdi>J6</bdi> bersama atau <bdi>J7</bdi> milik sendiri membuat Hitam terkena atari lebih dulu.",
-      "tr": "Ortak <bdi>J6</bdi>'yı ya da kendi <bdi>J7</bdi>'ni doldurmak önce Siyah'ı atariye sokar."
-     }
-    },
-    {
-     "s": {
-      "n": 9,
-      "stones": ".......................................................bbbbwwww.bwwwbbbw..w..b..w",
-      "turn": 2
-     },
-     "view": [
-      0,
-      5,
-      8,
-      8
-     ],
-     "ok": [
-      "G1",
       "H1"
      ],
      "line": [
-      "G1",
-      "D1",
       "H1",
-      "B1",
-      "E1"
+      "E1",
+      "F1"
      ],
      "why": {
-      "ja": "白のダメは<bdi>B1</bdi>・<bdi>D1</bdi>・<bdi>E1</bdi>、黒は<bdi>E1</bdi>・<bdi>G1</bdi>・<bdi>H1</bdi>。<bdi>E1</bdi>は内ダメなので、黒の外ダメ<bdi>G1</bdi>・<bdi>H1</bdi>から詰めれば白が勝ちます。",
-      "en": "White has <bdi>B1</bdi>, <bdi>D1</bdi>, <bdi>E1</bdi>; Black has <bdi>E1</bdi>, <bdi>G1</bdi>, <bdi>H1</bdi>. <bdi>E1</bdi> is shared, so White fills Black’s outside liberties <bdi>G1</bdi> and <bdi>H1</bdi> first and wins.",
-      "zh": "白有<bdi>B1</bdi>、<bdi>D1</bdi>、<bdi>E1</bdi>；黑有<bdi>E1</bdi>、<bdi>G1</bdi>、<bdi>H1</bdi>。<bdi>E1</bdi>是公气，所以白先紧黑的外气<bdi>G1</bdi>和<bdi>H1</bdi>获胜。",
-      "ko": "백의 수는 <bdi>B1</bdi>, <bdi>D1</bdi>, <bdi>E1</bdi>, 흑의 수는 <bdi>E1</bdi>, <bdi>G1</bdi>, <bdi>H1</bdi>. <bdi>E1</bdi>은 공배이므로 백이 흑의 바깥 수 <bdi>G1</bdi>과 <bdi>H1</bdi>부터 메워 이깁니다.",
-      "es": "Blanco tiene <bdi>B1</bdi>, <bdi>D1</bdi>, <bdi>E1</bdi>; Negro tiene <bdi>E1</bdi>, <bdi>G1</bdi>, <bdi>H1</bdi>. <bdi>E1</bdi> es compartida, así que Blanco llena primero las exteriores de Negro, <bdi>G1</bdi> y <bdi>H1</bdi>, y gana.",
-      "fr": "Blanc a <bdi>B1</bdi>, <bdi>D1</bdi>, <bdi>E1</bdi> ; Noir a <bdi>E1</bdi>, <bdi>G1</bdi>, <bdi>H1</bdi>. <bdi>E1</bdi> est partagée, donc Blanc remplit d’abord les libertés extérieures de Noir, <bdi>G1</bdi> et <bdi>H1</bdi>, et gagne.",
-      "pt": "O Branco tem <bdi>B1</bdi>, <bdi>D1</bdi>, <bdi>E1</bdi>; o Preto tem <bdi>E1</bdi>, <bdi>G1</bdi>, <bdi>H1</bdi>. <bdi>E1</bdi> é compartilhada, então o Branco preenche primeiro as externas do Preto, <bdi>G1</bdi> e <bdi>H1</bdi>, e vence.",
-      "de": "Weiß hat <bdi>B1</bdi>, <bdi>D1</bdi>, <bdi>E1</bdi>; Schwarz hat <bdi>E1</bdi>, <bdi>G1</bdi>, <bdi>H1</bdi>. <bdi>E1</bdi> ist gemeinsam, also füllt Weiß zuerst die schwarzen Außenfreiheiten <bdi>G1</bdi> und <bdi>H1</bdi> und gewinnt.",
-      "hi": "सफ़ेद के पास <bdi>B1</bdi>, <bdi>D1</bdi>, <bdi>E1</bdi> हैं; काले के पास <bdi>E1</bdi>, <bdi>G1</bdi>, <bdi>H1</bdi>। <bdi>E1</bdi> साझा है, इसलिए सफ़ेद पहले काले की बाहरी स्वतंत्रताएँ <bdi>G1</bdi> और <bdi>H1</bdi> भरकर जीतता है।",
-      "ar": "للأبيض <bdi>B1</bdi> و<bdi>D1</bdi> و<bdi>E1</bdi>؛ وللأسود <bdi>E1</bdi> و<bdi>G1</bdi> و<bdi>H1</bdi>. <bdi>E1</bdi> مشتركة، لذا يملأ الأبيض أولًا حريتي الأسود الخارجيتين <bdi>G1</bdi> و<bdi>H1</bdi> ويفوز.",
-      "ru": "У белых <bdi>B1</bdi>, <bdi>D1</bdi>, <bdi>E1</bdi>; у чёрных <bdi>E1</bdi>, <bdi>G1</bdi>, <bdi>H1</bdi>. <bdi>E1</bdi> общая, поэтому белые сначала заполняют внешние свободы чёрных <bdi>G1</bdi> и <bdi>H1</bdi> и выигрывают.",
-      "zh-TW": "白有 <bdi>B1</bdi>、<bdi>D1</bdi>、<bdi>E1</bdi>；黑有 <bdi>E1</bdi>、<bdi>G1</bdi>、<bdi>H1</bdi>。<bdi>E1</bdi> 是公氣，所以白先緊黑的外氣 <bdi>G1</bdi> 和 <bdi>H1</bdi>，獲勝。",
-      "id": "Putih punya <bdi>B1</bdi>, <bdi>D1</bdi>, <bdi>E1</bdi>; Hitam punya <bdi>E1</bdi>, <bdi>G1</bdi>, <bdi>H1</bdi>. <bdi>E1</bdi> itu bersama, jadi Putih mengisi kebebasan luar Hitam <bdi>G1</bdi> dan <bdi>H1</bdi> lebih dulu dan menang.",
-      "tr": "Beyaz'ın <bdi>B1</bdi>, <bdi>D1</bdi>, <bdi>E1</bdi>'i; Siyah'ın <bdi>E1</bdi>, <bdi>G1</bdi>, <bdi>H1</bdi>'i var. <bdi>E1</bdi> ortak olduğundan Beyaz önce Siyah'ın dış özgürlükleri <bdi>G1</bdi> ve <bdi>H1</bdi>'i doldurur ve kazanır."
+      "ja": "黒のダメは<bdi>E1</bdi>・<bdi>F1</bdi>、白のダメは<bdi>F1</bdi>・<bdi>H1</bdi>。白だけのダメ<bdi>H1</bdi>を詰めれば、白は内ダメ<bdi>F1</bdi>だけになり黒の勝ちです。",
+      "en": "Black has <bdi>E1</bdi> and <bdi>F1</bdi>; White has <bdi>F1</bdi> and <bdi>H1</bdi>. Filling White’s outside liberty <bdi>H1</bdi> leaves White with only the shared <bdi>F1</bdi>, and Black wins.",
+      "zh": "黑有<bdi>E1</bdi>和<bdi>F1</bdi>两口气；白有<bdi>F1</bdi>和<bdi>H1</bdi>。紧白的外气<bdi>H1</bdi>，白只剩内气<bdi>F1</bdi>，黑胜。",
+      "ko": "흑의 수는 <bdi>E1</bdi>과 <bdi>F1</bdi>, 백의 수는 <bdi>F1</bdi>과 <bdi>H1</bdi>. 백의 바깥 수 <bdi>H1</bdi>을 메우면 백은 공배 수 <bdi>F1</bdi>만 남아 흑이 이깁니다.",
+      "es": "Negro tiene <bdi>E1</bdi> y <bdi>F1</bdi>; Blanco tiene <bdi>F1</bdi> y <bdi>H1</bdi>. Llenar la libertad exterior de Blanco <bdi>H1</bdi> deja a Blanco solo con la compartida <bdi>F1</bdi>, y Negro gana.",
+      "fr": "Noir a <bdi>E1</bdi> et <bdi>F1</bdi> ; Blanc a <bdi>F1</bdi> et <bdi>H1</bdi>. Remplir la liberté extérieure de Blanc <bdi>H1</bdi> ne laisse à Blanc que la liberté commune <bdi>F1</bdi>, et Noir gagne.",
+      "pt": "O preto tem <bdi>E1</bdi> e <bdi>F1</bdi>; o Branco tem <bdi>F1</bdi> e <bdi>H1</bdi>. Preencher a liberdade externa do Branco <bdi>H1</bdi> deixa o Branco só com a compartilhada <bdi>F1</bdi>, e o Preto vence.",
+      "de": "Schwarz hat <bdi>E1</bdi> und <bdi>F1</bdi>; Weiß hat <bdi>F1</bdi> und <bdi>H1</bdi>. Wird die Außenfreiheit von Weiß <bdi>H1</bdi> gefüllt, bleibt Weiß nur die gemeinsame <bdi>F1</bdi>, und Schwarz gewinnt.",
+      "hi": "काले के पास <bdi>E1</bdi> और <bdi>F1</bdi> हैं; सफ़ेद के पास <bdi>F1</bdi> और <bdi>H1</bdi>। सफ़ेद की बाहरी लिबर्टी <bdi>H1</bdi> भरने पर सफ़ेद के पास सिर्फ़ साझा <bdi>F1</bdi> बचती है, और काला जीतता है।",
+      "ar": "لدى الأسود <bdi>E1</bdi> و<bdi>F1</bdi>، ولدى الأبيض <bdi>F1</bdi> و<bdi>H1</bdi>. ملء الحرية الخارجية لـالأبيض <bdi>H1</bdi> يترك لـالأبيض الحرية المشتركة <bdi>F1</bdi> وحدها، فيفوز الأسود.",
+      "ru": "У чёрных свободы <bdi>E1</bdi> и <bdi>F1</bdi>, у белых — <bdi>F1</bdi> и <bdi>H1</bdi>. Если занять внешнюю свободу белых <bdi>H1</bdi>, у белых останется только общая <bdi>F1</bdi>, и чёрные выигрывают.",
+      "zh-TW": "黑有<bdi>E1</bdi>和<bdi>F1</bdi>兩口氣；白有<bdi>F1</bdi>和<bdi>H1</bdi>。緊白的外氣<bdi>H1</bdi>，白只剩內氣<bdi>F1</bdi>，黑勝。",
+      "id": "Hitam punya <bdi>E1</bdi> dan <bdi>F1</bdi>; Putih punya <bdi>F1</bdi> dan <bdi>H1</bdi>. Mengisi kebebasan luar Putih <bdi>H1</bdi> membuat Putih hanya punya kebebasan bersama <bdi>F1</bdi>, dan Hitam menang.",
+      "tr": "Siyah'ın nefesleri <bdi>E1</bdi> ve <bdi>F1</bdi>; Beyaz'ın <bdi>F1</bdi> ve <bdi>H1</bdi>. Beyaz'ın dış nefesi <bdi>H1</bdi> doldurulunca Beyaz'a yalnızca ortak <bdi>F1</bdi> kalır ve Siyah kazanır."
      },
      "ng": {
-      "ja": "<bdi>E1</bdi>は内ダメ、<bdi>B1</bdi>・<bdi>D1</bdi>は白自身のダメ。外ダメの<bdi>G1</bdi>か<bdi>H1</bdi>から詰めましょう。",
-      "en": "<bdi>E1</bdi> is shared and <bdi>B1</bdi>, <bdi>D1</bdi> are White’s own liberties. Start with the outside liberties <bdi>G1</bdi> or <bdi>H1</bdi>.",
-      "zh": "<bdi>E1</bdi>是公气，<bdi>B1</bdi>、<bdi>D1</bdi>是白自己的气。从外气<bdi>G1</bdi>或<bdi>H1</bdi>紧起。",
-      "ko": "<bdi>E1</bdi>은 공배이고 <bdi>B1</bdi>, <bdi>D1</bdi>은 백 자신의 수. 바깥 수 <bdi>G1</bdi>이나 <bdi>H1</bdi>부터 시작하세요.",
-      "es": "<bdi>E1</bdi> es compartida y <bdi>B1</bdi>, <bdi>D1</bdi> son libertades propias de Blanco. Empieza por las exteriores <bdi>G1</bdi> o <bdi>H1</bdi>.",
-      "fr": "<bdi>E1</bdi> est partagée et <bdi>B1</bdi>, <bdi>D1</bdi> sont des libertés propres à Blanc. Commencez par les libertés extérieures <bdi>G1</bdi> ou <bdi>H1</bdi>.",
-      "pt": "<bdi>E1</bdi> é compartilhada e <bdi>B1</bdi>, <bdi>D1</bdi> são liberdades do próprio Branco. Comece pelas externas <bdi>G1</bdi> ou <bdi>H1</bdi>.",
-      "de": "<bdi>E1</bdi> ist gemeinsam und <bdi>B1</bdi>, <bdi>D1</bdi> sind eigene Freiheiten von Weiß. Beginne mit den Außenfreiheiten <bdi>G1</bdi> oder <bdi>H1</bdi>.",
-      "hi": "<bdi>E1</bdi> साझा है और <bdi>B1</bdi>, <bdi>D1</bdi> सफ़ेद की अपनी स्वतंत्रताएँ हैं। बाहरी स्वतंत्रताओं <bdi>G1</bdi> या <bdi>H1</bdi> से शुरू करें।",
-      "ar": "<bdi>E1</bdi> مشتركة و<bdi>B1</bdi> و<bdi>D1</bdi> حريتان خاصتان بالأبيض. ابدأ بالحريتين الخارجيتين <bdi>G1</bdi> أو <bdi>H1</bdi>.",
-      "ru": "<bdi>E1</bdi> общая, а <bdi>B1</bdi>, <bdi>D1</bdi> — собственные свободы белых. Начните с внешних свобод <bdi>G1</bdi> или <bdi>H1</bdi>.",
-      "zh-TW": "<bdi>E1</bdi> 是公氣，<bdi>B1</bdi>、<bdi>D1</bdi> 是白自己的氣。從外氣 <bdi>G1</bdi> 或 <bdi>H1</bdi> 開始緊。",
-      "id": "<bdi>E1</bdi> itu bersama, sedangkan <bdi>B1</bdi>, <bdi>D1</bdi> kebebasan Putih sendiri. Mulailah dari kebebasan luar <bdi>G1</bdi> atau <bdi>H1</bdi>.",
-      "tr": "<bdi>E1</bdi> ortak; <bdi>B1</bdi> ve <bdi>D1</bdi> Beyaz'ın kendi özgürlükleri. Dış özgürlükler <bdi>G1</bdi> ya da <bdi>H1</bdi> ile başla."
+      "ja": "内ダメの<bdi>F1</bdi>を詰めると黒もアタリになり、白<bdi>E1</bdi>で取られます。<bdi>E1</bdi>は黒自身のダメです。",
+      "en": "Filling the shared <bdi>F1</bdi> puts Black in atari too, and White captures at <bdi>E1</bdi>. <bdi>E1</bdi> is Black’s own liberty.",
+      "zh": "紧内气<bdi>F1</bdi>，黑自己也被打吃，白在<bdi>E1</bdi>提子。<bdi>E1</bdi>是黑自己的气。",
+      "ko": "공배 수 <bdi>F1</bdi>를 메우면 흑도 단수가 되어 백이 <bdi>E1</bdi>에서 잡습니다. <bdi>E1</bdi>은 흑 자신의 수입니다.",
+      "es": "Llenar la compartida <bdi>F1</bdi> también deja a Negro en atari, y Blanco captura en <bdi>E1</bdi>. <bdi>E1</bdi> es una libertad propia de Negro.",
+      "fr": "Remplir la liberté commune <bdi>F1</bdi> met aussi Noir en atari, et Blanc capture en <bdi>E1</bdi>. <bdi>E1</bdi> est une liberté de Noir.",
+      "pt": "Preencher a compartilhada <bdi>F1</bdi> também deixa o Preto em atari, e o Branco captura em <bdi>E1</bdi>. <bdi>E1</bdi> é uma liberdade do Preto.",
+      "de": "Füllt Schwarz die gemeinsame <bdi>F1</bdi>, steht Schwarz selbst im Atari, und Weiß schlägt auf <bdi>E1</bdi>. <bdi>E1</bdi> ist eine eigene Freiheit von Schwarz.",
+      "hi": "साझा <bdi>F1</bdi> भरने से काला भी अटारी में आ जाता है, और सफ़ेद <bdi>E1</bdi> पर पकड़ लेता है। <bdi>E1</bdi> काले की अपनी लिबर्टी है।",
+      "ar": "ملء الحرية المشتركة <bdi>F1</bdi> يضع الأسود في أتاري أيضًا، فيأسر الأبيض عند <bdi>E1</bdi>. <bdi>E1</bdi> حرية خاصة بـالأسود.",
+      "ru": "Если занять общую <bdi>F1</bdi>, чёрные сами попадают в атари, и белые снимают на <bdi>E1</bdi>. <bdi>E1</bdi> — собственная свобода чёрных.",
+      "zh-TW": "緊內氣<bdi>F1</bdi>，黑自己也被叫吃，白在<bdi>E1</bdi>提子。<bdi>E1</bdi>是黑自己的氣。",
+      "id": "Mengisi kebebasan bersama <bdi>F1</bdi> membuat Hitam juga terkena atari, dan Putih menangkap di <bdi>E1</bdi>. <bdi>E1</bdi> adalah kebebasan Hitam sendiri.",
+      "tr": "Ortak <bdi>F1</bdi> doldurulursa Siyah da atariye düşer ve Beyaz <bdi>E1</bdi> noktasında alır. <bdi>E1</bdi>, Siyah'ın kendi nefesidir."
      }
     },
     {
      "s": {
       "n": 9,
-      "stones": "..b..w..b.wbbbwwwb.wwwwbbbb......................................................",
+      "stones": ".........www.......bw......bbw.......bw......wwb.......wb......bwb......bbb......",
+      "turn": 2
+     },
+     "view": [
+      0,
+      0,
+      3,
+      8
+     ],
+     "ok": [
+      "A7"
+     ],
+     "line": [
+      "A7",
+      "A3",
+      "A5"
+     ],
+     "why": {
+      "ja": "黒のダメは<bdi>A7</bdi>・<bdi>A5</bdi>、白のダメは<bdi>A5</bdi>・<bdi>A3</bdi>。黒だけのダメ<bdi>A7</bdi>を詰めれば、黒は内ダメ<bdi>A5</bdi>だけになり白の勝ちです。",
+      "en": "Black has <bdi>A7</bdi> and <bdi>A5</bdi>; White has <bdi>A5</bdi> and <bdi>A3</bdi>. Filling Black’s outside liberty <bdi>A7</bdi> leaves Black with only the shared <bdi>A5</bdi>, and White wins.",
+      "zh": "黑有<bdi>A7</bdi>和<bdi>A5</bdi>两口气；白有<bdi>A5</bdi>和<bdi>A3</bdi>。紧黑的外气<bdi>A7</bdi>，黑只剩内气<bdi>A5</bdi>，白胜。",
+      "ko": "흑의 수는 <bdi>A7</bdi>과 <bdi>A5</bdi>, 백의 수는 <bdi>A5</bdi>과 <bdi>A3</bdi>. 흑의 바깥 수 <bdi>A7</bdi>을 메우면 흑은 공배 수 <bdi>A5</bdi>만 남아 백이 이깁니다.",
+      "es": "Negro tiene <bdi>A7</bdi> y <bdi>A5</bdi>; Blanco tiene <bdi>A5</bdi> y <bdi>A3</bdi>. Llenar la libertad exterior de Negro <bdi>A7</bdi> deja a Negro solo con la compartida <bdi>A5</bdi>, y Blanco gana.",
+      "fr": "Noir a <bdi>A7</bdi> et <bdi>A5</bdi> ; Blanc a <bdi>A5</bdi> et <bdi>A3</bdi>. Remplir la liberté extérieure de Noir <bdi>A7</bdi> ne laisse à Noir que la liberté commune <bdi>A5</bdi>, et Blanc gagne.",
+      "pt": "O preto tem <bdi>A7</bdi> e <bdi>A5</bdi>; o Branco tem <bdi>A5</bdi> e <bdi>A3</bdi>. Preencher a liberdade externa do Preto <bdi>A7</bdi> deixa o Preto só com a compartilhada <bdi>A5</bdi>, e o Branco vence.",
+      "de": "Schwarz hat <bdi>A7</bdi> und <bdi>A5</bdi>; Weiß hat <bdi>A5</bdi> und <bdi>A3</bdi>. Wird die Außenfreiheit von Schwarz <bdi>A7</bdi> gefüllt, bleibt Schwarz nur die gemeinsame <bdi>A5</bdi>, und Weiß gewinnt.",
+      "hi": "काले के पास <bdi>A7</bdi> और <bdi>A5</bdi> हैं; सफ़ेद के पास <bdi>A5</bdi> और <bdi>A3</bdi>। काले की बाहरी लिबर्टी <bdi>A7</bdi> भरने पर काले के पास सिर्फ़ साझा <bdi>A5</bdi> बचती है, और सफ़ेद जीतता है।",
+      "ar": "لدى الأسود <bdi>A7</bdi> و<bdi>A5</bdi>، ولدى الأبيض <bdi>A5</bdi> و<bdi>A3</bdi>. ملء الحرية الخارجية لـالأسود <bdi>A7</bdi> يترك لـالأسود الحرية المشتركة <bdi>A5</bdi> وحدها، فيفوز الأبيض.",
+      "ru": "У чёрных свободы <bdi>A7</bdi> и <bdi>A5</bdi>, у белых — <bdi>A5</bdi> и <bdi>A3</bdi>. Если занять внешнюю свободу чёрных <bdi>A7</bdi>, у чёрных останется только общая <bdi>A5</bdi>, и белые выигрывают.",
+      "zh-TW": "黑有<bdi>A7</bdi>和<bdi>A5</bdi>兩口氣；白有<bdi>A5</bdi>和<bdi>A3</bdi>。緊黑的外氣<bdi>A7</bdi>，黑只剩內氣<bdi>A5</bdi>，白勝。",
+      "id": "Hitam punya <bdi>A7</bdi> dan <bdi>A5</bdi>; Putih punya <bdi>A5</bdi> dan <bdi>A3</bdi>. Mengisi kebebasan luar Hitam <bdi>A7</bdi> membuat Hitam hanya punya kebebasan bersama <bdi>A5</bdi>, dan Putih menang.",
+      "tr": "Siyah'ın nefesleri <bdi>A7</bdi> ve <bdi>A5</bdi>; Beyaz'ın <bdi>A5</bdi> ve <bdi>A3</bdi>. Siyah'ın dış nefesi <bdi>A7</bdi> doldurulunca Siyah'a yalnızca ortak <bdi>A5</bdi> kalır ve Beyaz kazanır."
+     },
+     "ng": {
+      "ja": "内ダメの<bdi>A5</bdi>を詰めると白もアタリになり、黒<bdi>A3</bdi>で取られます。<bdi>A3</bdi>は白自身のダメです。",
+      "en": "Filling the shared <bdi>A5</bdi> puts White in atari too, and Black captures at <bdi>A3</bdi>. <bdi>A3</bdi> is White’s own liberty.",
+      "zh": "紧内气<bdi>A5</bdi>，白自己也被打吃，黑在<bdi>A3</bdi>提子。<bdi>A3</bdi>是白自己的气。",
+      "ko": "공배 수 <bdi>A5</bdi>를 메우면 백도 단수가 되어 흑이 <bdi>A3</bdi>에서 잡습니다. <bdi>A3</bdi>은 백 자신의 수입니다.",
+      "es": "Llenar la compartida <bdi>A5</bdi> también deja a Blanco en atari, y Negro captura en <bdi>A3</bdi>. <bdi>A3</bdi> es una libertad propia de Blanco.",
+      "fr": "Remplir la liberté commune <bdi>A5</bdi> met aussi Blanc en atari, et Noir capture en <bdi>A3</bdi>. <bdi>A3</bdi> est une liberté de Blanc.",
+      "pt": "Preencher a compartilhada <bdi>A5</bdi> também deixa o Branco em atari, e o Preto captura em <bdi>A3</bdi>. <bdi>A3</bdi> é uma liberdade do Branco.",
+      "de": "Füllt Weiß die gemeinsame <bdi>A5</bdi>, steht Weiß selbst im Atari, und Schwarz schlägt auf <bdi>A3</bdi>. <bdi>A3</bdi> ist eine eigene Freiheit von Weiß.",
+      "hi": "साझा <bdi>A5</bdi> भरने से सफ़ेद भी अटारी में आ जाता है, और काला <bdi>A3</bdi> पर पकड़ लेता है। <bdi>A3</bdi> सफ़ेद की अपनी लिबर्टी है।",
+      "ar": "ملء الحرية المشتركة <bdi>A5</bdi> يضع الأبيض في أتاري أيضًا، فيأسر الأسود عند <bdi>A3</bdi>. <bdi>A3</bdi> حرية خاصة بـالأبيض.",
+      "ru": "Если занять общую <bdi>A5</bdi>, белые сами попадают в атари, и чёрные снимают на <bdi>A3</bdi>. <bdi>A3</bdi> — собственная свобода белых.",
+      "zh-TW": "緊內氣<bdi>A5</bdi>，白自己也被叫吃，黑在<bdi>A3</bdi>提子。<bdi>A3</bdi>是白自己的氣。",
+      "id": "Mengisi kebebasan bersama <bdi>A5</bdi> membuat Putih juga terkena atari, dan Hitam menangkap di <bdi>A3</bdi>. <bdi>A3</bdi> adalah kebebasan Putih sendiri.",
+      "tr": "Ortak <bdi>A5</bdi> doldurulursa Beyaz da atariye düşer ve Siyah <bdi>A3</bdi> noktasında alır. <bdi>A3</bdi>, Beyaz'ın kendi nefesidir."
+     }
+    },
+    {
+     "s": {
+      "n": 9,
+      "stones": "......www......wbb......wb.......wb.......wb.......bww......bw.......bw.......bbb",
       "turn": 1
+     },
+     "view": [
+      5,
+      0,
+      8,
+      8
+     ],
+     "ok": [
+      "J3",
+      "J2"
+     ],
+     "line": [
+      "J3",
+      "J7",
+      "J2",
+      "J6",
+      "J5"
+     ],
+     "why": {
+      "ja": "黒のダメは<bdi>J7</bdi>・<bdi>J6</bdi>・<bdi>J5</bdi>、白は<bdi>J5</bdi>・<bdi>J3</bdi>・<bdi>J2</bdi>で、<bdi>J5</bdi>が内ダメ。白だけのダメ<bdi>J3</bdi>・<bdi>J2</bdi>から詰めれば黒の一手勝ちです。",
+      "en": "Black has <bdi>J7</bdi>, <bdi>J6</bdi>, <bdi>J5</bdi>; White has <bdi>J5</bdi>, <bdi>J3</bdi>, <bdi>J2</bdi>, and <bdi>J5</bdi> is shared. Fill White’s outside liberties <bdi>J3</bdi> and <bdi>J2</bdi> first and Black wins by one move.",
+      "zh": "黑的气是<bdi>J7</bdi>、<bdi>J6</bdi>、<bdi>J5</bdi>，白的气是<bdi>J5</bdi>、<bdi>J3</bdi>、<bdi>J2</bdi>，<bdi>J5</bdi>是内气。先紧白的外气<bdi>J3</bdi>、<bdi>J2</bdi>，黑快一气胜。",
+      "ko": "흑의 수는 <bdi>J7</bdi>, <bdi>J6</bdi>, <bdi>J5</bdi>, 백은 <bdi>J5</bdi>, <bdi>J3</bdi>, <bdi>J2</bdi>이고 <bdi>J5</bdi>가 공배 수. 백의 바깥 수 <bdi>J3</bdi>·<bdi>J2</bdi>부터 메우면 흑이 한 수 차로 이깁니다.",
+      "es": "Negro tiene <bdi>J7</bdi>, <bdi>J6</bdi>, <bdi>J5</bdi>; Blanco tiene <bdi>J5</bdi>, <bdi>J3</bdi>, <bdi>J2</bdi>, y <bdi>J5</bdi> es compartida. Llena primero las exteriores de Blanco, <bdi>J3</bdi> y <bdi>J2</bdi>, y Negro gana por un movimiento.",
+      "fr": "Noir a <bdi>J7</bdi>, <bdi>J6</bdi>, <bdi>J5</bdi> ; Blanc a <bdi>J5</bdi>, <bdi>J3</bdi>, <bdi>J2</bdi>, et <bdi>J5</bdi> est commune. Remplis d’abord les libertés extérieures de Blanc, <bdi>J3</bdi> et <bdi>J2</bdi>, et Noir gagne d’un coup.",
+      "pt": "O preto tem <bdi>J7</bdi>, <bdi>J6</bdi>, <bdi>J5</bdi>; o Branco tem <bdi>J5</bdi>, <bdi>J3</bdi>, <bdi>J2</bdi>, e <bdi>J5</bdi> é compartilhada. Preencha primeiro as externas do Branco, <bdi>J3</bdi> e <bdi>J2</bdi>, e o Preto vence por um lance.",
+      "de": "Schwarz hat <bdi>J7</bdi>, <bdi>J6</bdi>, <bdi>J5</bdi>; Weiß hat <bdi>J5</bdi>, <bdi>J3</bdi>, <bdi>J2</bdi>, und <bdi>J5</bdi> ist gemeinsam. Fülle zuerst die Außenfreiheiten von Weiß, <bdi>J3</bdi> und <bdi>J2</bdi>, dann gewinnt Schwarz mit einem Zug Vorsprung.",
+      "hi": "काले के पास <bdi>J7</bdi>, <bdi>J6</bdi>, <bdi>J5</bdi> हैं; सफ़ेद के पास <bdi>J5</bdi>, <bdi>J3</bdi>, <bdi>J2</bdi>, और <bdi>J5</bdi> साझा है। पहले सफ़ेद की बाहरी लिबर्टी <bdi>J3</bdi> और <bdi>J2</bdi> भरें, तो काला एक चाल से जीतता है।",
+      "ar": "لدى الأسود <bdi>J7</bdi>، <bdi>J6</bdi>، <bdi>J5</bdi>، ولدى الأبيض <bdi>J5</bdi>، <bdi>J3</bdi>، <bdi>J2</bdi>، و<bdi>J5</bdi> مشتركة. املأ أولًا الحريتين الخارجيتين لـالأبيض <bdi>J3</bdi> و<bdi>J2</bdi>، فيفوز الأسود بفارق نقلة.",
+      "ru": "У чёрных свободы <bdi>J7</bdi>, <bdi>J6</bdi>, <bdi>J5</bdi>, у белых — <bdi>J5</bdi>, <bdi>J3</bdi>, <bdi>J2</bdi>, и <bdi>J5</bdi> общая. Сначала займите внешние свободы белых <bdi>J3</bdi> и <bdi>J2</bdi>, и чёрные выигрывают на один ход.",
+      "zh-TW": "黑的氣是<bdi>J7</bdi>、<bdi>J6</bdi>、<bdi>J5</bdi>，白的氣是<bdi>J5</bdi>、<bdi>J3</bdi>、<bdi>J2</bdi>，<bdi>J5</bdi>是內氣。先緊白的外氣<bdi>J3</bdi>、<bdi>J2</bdi>，黑快一氣勝。",
+      "id": "Hitam punya <bdi>J7</bdi>, <bdi>J6</bdi>, <bdi>J5</bdi>; Putih punya <bdi>J5</bdi>, <bdi>J3</bdi>, <bdi>J2</bdi>, dan <bdi>J5</bdi> adalah kebebasan bersama. Isi dulu kebebasan luar Putih, <bdi>J3</bdi> dan <bdi>J2</bdi>, maka Hitam menang selisih satu langkah.",
+      "tr": "Siyah'ın nefesleri <bdi>J7</bdi>, <bdi>J6</bdi>, <bdi>J5</bdi>; Beyaz'ın <bdi>J5</bdi>, <bdi>J3</bdi>, <bdi>J2</bdi>, ve <bdi>J5</bdi> ortak. Önce Beyaz'ın dış nefesleri <bdi>J3</bdi> ve <bdi>J2</bdi> doldurulursa Siyah bir hamle farkla kazanır."
+     },
+     "ng": {
+      "ja": "内ダメの<bdi>J5</bdi>を詰めると黒のダメも2つに減り、白に先に取られます。<bdi>J7</bdi>・<bdi>J6</bdi>は黒自身のダメです。",
+      "en": "Filling the shared <bdi>J5</bdi> cuts Black to two liberties as well, and White captures first. <bdi>J7</bdi> and <bdi>J6</bdi> are Black’s own liberties.",
+      "zh": "紧内气<bdi>J5</bdi>，黑的气也减到两口，白先提子。<bdi>J7</bdi>、<bdi>J6</bdi>是黑自己的气。",
+      "ko": "공배 수 <bdi>J5</bdi>를 메우면 흑의 수도 2개로 줄어 백이 먼저 잡습니다. <bdi>J7</bdi>·<bdi>J6</bdi>은 흑 자신의 수입니다.",
+      "es": "Llenar la compartida <bdi>J5</bdi> también deja a Negro con dos libertades, y Blanco captura primero. <bdi>J7</bdi> y <bdi>J6</bdi> son libertades propias de Negro.",
+      "fr": "Remplir la liberté commune <bdi>J5</bdi> réduit aussi Noir à deux libertés, et Blanc capture le premier. <bdi>J7</bdi> et <bdi>J6</bdi> sont des libertés de Noir.",
+      "pt": "Preencher a compartilhada <bdi>J5</bdi> também deixa o Preto com duas liberdades, e o Branco captura primeiro. <bdi>J7</bdi> e <bdi>J6</bdi> são liberdades do Preto.",
+      "de": "Füllt Schwarz die gemeinsame <bdi>J5</bdi>, hat Schwarz selbst nur noch zwei Freiheiten, und Weiß schlägt zuerst. <bdi>J7</bdi> und <bdi>J6</bdi> sind eigene Freiheiten von Schwarz.",
+      "hi": "साझा <bdi>J5</bdi> भरने से काले की लिबर्टी भी दो रह जाती हैं, और सफ़ेद पहले पकड़ लेता है। <bdi>J7</bdi> और <bdi>J6</bdi> काले की अपनी लिबर्टी हैं।",
+      "ar": "ملء الحرية المشتركة <bdi>J5</bdi> ينقص حريات الأسود أيضًا إلى اثنتين، فيأسر الأبيض أولًا. <bdi>J7</bdi> و<bdi>J6</bdi> حريتان خاصتان بـالأسود.",
+      "ru": "Если занять общую <bdi>J5</bdi>, у чёрных тоже останется две свободы, и белые снимут первыми. <bdi>J7</bdi> и <bdi>J6</bdi> — собственные свободы чёрных.",
+      "zh-TW": "緊內氣<bdi>J5</bdi>，黑的氣也減到兩口，白先提子。<bdi>J7</bdi>、<bdi>J6</bdi>是黑自己的氣。",
+      "id": "Mengisi kebebasan bersama <bdi>J5</bdi> juga membuat Hitam tinggal punya dua kebebasan, dan Putih menangkap lebih dulu. <bdi>J7</bdi> dan <bdi>J6</bdi> adalah kebebasan Hitam sendiri.",
+      "tr": "Ortak <bdi>J5</bdi> doldurulursa Siyah'ın nefesi de ikiye düşer ve Beyaz önce alır. <bdi>J7</bdi> ve <bdi>J6</bdi>, Siyah'ın kendi nefesleridir."
+     }
+    },
+    {
+     "s": {
+      "n": 9,
+      "stones": "w..b.w..bwbbbwwwwbwwwwbbbbb......................................................",
+      "turn": 2
      },
      "view": [
       0,
@@ -2727,47 +2674,103 @@
       3
      ],
      "ok": [
-      "G9",
-      "H9"
+      "B9",
+      "C9"
      ],
      "line": [
+      "C9",
       "G9",
-      "D9",
-      "H9",
       "B9",
+      "H9",
       "E9"
      ],
      "why": {
-      "ja": "外ダメの<bdi>G9</bdi>・<bdi>H9</bdi>から詰めれば、白は内ダメしか残らず黒が勝ちます。",
-      "en": "Fill the outside liberties <bdi>G9</bdi> and <bdi>H9</bdi> first; White is left with only the shared liberty and Black wins.",
-      "zh": "先紧外气<bdi>G9</bdi>和<bdi>H9</bdi>；白只剩公气，黑胜。",
-      "ko": "바깥 수 <bdi>G9</bdi>와 <bdi>H9</bdi>를 먼저 메우세요. 백은 공배만 남아 흑이 이깁니다.",
-      "es": "Llena primero las exteriores <bdi>G9</bdi> y <bdi>H9</bdi>; a Blanco solo le queda la compartida y Negro gana.",
-      "fr": "Remplissez d’abord les libertés extérieures <bdi>G9</bdi> et <bdi>H9</bdi> ; il ne reste à Blanc que la liberté partagée et Noir gagne.",
-      "pt": "Preencha primeiro as externas <bdi>G9</bdi> e <bdi>H9</bdi>; o Branco fica só com a compartilhada e o Preto vence.",
-      "de": "Fülle zuerst die Außenfreiheiten <bdi>G9</bdi> und <bdi>H9</bdi>; Weiß bleibt nur die gemeinsame Freiheit, und Schwarz gewinnt.",
-      "hi": "पहले बाहरी स्वतंत्रताएँ <bdi>G9</bdi> और <bdi>H9</bdi> भरें; सफ़ेद के पास केवल साझा स्वतंत्रता बचती है और काला जीतता है।",
-      "ar": "املأ الحريتين الخارجيتين <bdi>G9</bdi> و<bdi>H9</bdi> أولًا؛ فلا يبقى للأبيض إلا الحرية المشتركة ويفوز الأسود.",
-      "ru": "Сначала заполните внешние свободы <bdi>G9</bdi> и <bdi>H9</bdi>; у белых останется только общая свобода, и чёрные выиграют.",
-      "zh-TW": "先緊外氣 <bdi>G9</bdi> 和 <bdi>H9</bdi>；白只剩公氣，黑勝。",
-      "id": "Isi kebebasan luar <bdi>G9</bdi> dan <bdi>H9</bdi> lebih dulu; Putih tinggal punya kebebasan bersama dan Hitam menang.",
-      "tr": "Önce dış özgürlükler <bdi>G9</bdi> ve <bdi>H9</bdi>'u doldur; Beyaz'a yalnızca ortak özgürlük kalır ve Siyah kazanır."
+      "ja": "黒のダメは<bdi>B9</bdi>・<bdi>C9</bdi>・<bdi>E9</bdi>、白は<bdi>E9</bdi>・<bdi>G9</bdi>・<bdi>H9</bdi>で、<bdi>E9</bdi>が内ダメ。黒だけのダメ<bdi>B9</bdi>・<bdi>C9</bdi>から詰めれば白の一手勝ちです。",
+      "en": "Black has <bdi>B9</bdi>, <bdi>C9</bdi>, <bdi>E9</bdi>; White has <bdi>E9</bdi>, <bdi>G9</bdi>, <bdi>H9</bdi>, and <bdi>E9</bdi> is shared. Fill Black’s outside liberties <bdi>B9</bdi> and <bdi>C9</bdi> first and White wins by one move.",
+      "zh": "黑的气是<bdi>B9</bdi>、<bdi>C9</bdi>、<bdi>E9</bdi>，白的气是<bdi>E9</bdi>、<bdi>G9</bdi>、<bdi>H9</bdi>，<bdi>E9</bdi>是内气。先紧黑的外气<bdi>B9</bdi>、<bdi>C9</bdi>，白快一气胜。",
+      "ko": "흑의 수는 <bdi>B9</bdi>, <bdi>C9</bdi>, <bdi>E9</bdi>, 백은 <bdi>E9</bdi>, <bdi>G9</bdi>, <bdi>H9</bdi>이고 <bdi>E9</bdi>가 공배 수. 흑의 바깥 수 <bdi>B9</bdi>·<bdi>C9</bdi>부터 메우면 백이 한 수 차로 이깁니다.",
+      "es": "Negro tiene <bdi>B9</bdi>, <bdi>C9</bdi>, <bdi>E9</bdi>; Blanco tiene <bdi>E9</bdi>, <bdi>G9</bdi>, <bdi>H9</bdi>, y <bdi>E9</bdi> es compartida. Llena primero las exteriores de Negro, <bdi>B9</bdi> y <bdi>C9</bdi>, y Blanco gana por un movimiento.",
+      "fr": "Noir a <bdi>B9</bdi>, <bdi>C9</bdi>, <bdi>E9</bdi> ; Blanc a <bdi>E9</bdi>, <bdi>G9</bdi>, <bdi>H9</bdi>, et <bdi>E9</bdi> est commune. Remplis d’abord les libertés extérieures de Noir, <bdi>B9</bdi> et <bdi>C9</bdi>, et Blanc gagne d’un coup.",
+      "pt": "O preto tem <bdi>B9</bdi>, <bdi>C9</bdi>, <bdi>E9</bdi>; o Branco tem <bdi>E9</bdi>, <bdi>G9</bdi>, <bdi>H9</bdi>, e <bdi>E9</bdi> é compartilhada. Preencha primeiro as externas do Preto, <bdi>B9</bdi> e <bdi>C9</bdi>, e o Branco vence por um lance.",
+      "de": "Schwarz hat <bdi>B9</bdi>, <bdi>C9</bdi>, <bdi>E9</bdi>; Weiß hat <bdi>E9</bdi>, <bdi>G9</bdi>, <bdi>H9</bdi>, und <bdi>E9</bdi> ist gemeinsam. Fülle zuerst die Außenfreiheiten von Schwarz, <bdi>B9</bdi> und <bdi>C9</bdi>, dann gewinnt Weiß mit einem Zug Vorsprung.",
+      "hi": "काले के पास <bdi>B9</bdi>, <bdi>C9</bdi>, <bdi>E9</bdi> हैं; सफ़ेद के पास <bdi>E9</bdi>, <bdi>G9</bdi>, <bdi>H9</bdi>, और <bdi>E9</bdi> साझा है। पहले काले की बाहरी लिबर्टी <bdi>B9</bdi> और <bdi>C9</bdi> भरें, तो सफ़ेद एक चाल से जीतता है।",
+      "ar": "لدى الأسود <bdi>B9</bdi>، <bdi>C9</bdi>، <bdi>E9</bdi>، ولدى الأبيض <bdi>E9</bdi>، <bdi>G9</bdi>، <bdi>H9</bdi>، و<bdi>E9</bdi> مشتركة. املأ أولًا الحريتين الخارجيتين لـالأسود <bdi>B9</bdi> و<bdi>C9</bdi>، فيفوز الأبيض بفارق نقلة.",
+      "ru": "У чёрных свободы <bdi>B9</bdi>, <bdi>C9</bdi>, <bdi>E9</bdi>, у белых — <bdi>E9</bdi>, <bdi>G9</bdi>, <bdi>H9</bdi>, и <bdi>E9</bdi> общая. Сначала займите внешние свободы чёрных <bdi>B9</bdi> и <bdi>C9</bdi>, и белые выигрывают на один ход.",
+      "zh-TW": "黑的氣是<bdi>B9</bdi>、<bdi>C9</bdi>、<bdi>E9</bdi>，白的氣是<bdi>E9</bdi>、<bdi>G9</bdi>、<bdi>H9</bdi>，<bdi>E9</bdi>是內氣。先緊黑的外氣<bdi>B9</bdi>、<bdi>C9</bdi>，白快一氣勝。",
+      "id": "Hitam punya <bdi>B9</bdi>, <bdi>C9</bdi>, <bdi>E9</bdi>; Putih punya <bdi>E9</bdi>, <bdi>G9</bdi>, <bdi>H9</bdi>, dan <bdi>E9</bdi> adalah kebebasan bersama. Isi dulu kebebasan luar Hitam, <bdi>B9</bdi> dan <bdi>C9</bdi>, maka Putih menang selisih satu langkah.",
+      "tr": "Siyah'ın nefesleri <bdi>B9</bdi>, <bdi>C9</bdi>, <bdi>E9</bdi>; Beyaz'ın <bdi>E9</bdi>, <bdi>G9</bdi>, <bdi>H9</bdi>, ve <bdi>E9</bdi> ortak. Önce Siyah'ın dış nefesleri <bdi>B9</bdi> ve <bdi>C9</bdi> doldurulursa Beyaz bir hamle farkla kazanır."
      },
      "ng": {
-      "ja": "内ダメを先に詰めると自分のダメも減り、攻め合いに負けます。",
-      "en": "Filling a shared liberty first also costs you a liberty, and you lose the race.",
-      "zh": "先紧公气也会减少自己的气，对杀就输了。",
-      "ko": "공배를 먼저 메우면 자기 수도 줄어 수상전에서 집니다.",
-      "es": "Llenar primero una libertad compartida también te cuesta una libertad, y pierdes la carrera.",
-      "fr": "Remplir d’abord une liberté partagée vous coûte aussi une liberté, et vous perdez la course.",
-      "pt": "Preencher primeiro uma liberdade compartilhada também custa uma liberdade sua, e você perde a corrida.",
-      "de": "Zuerst eine gemeinsame Freiheit zu füllen kostet dich selbst eine Freiheit, und du verlierst das Rennen.",
-      "hi": "पहले साझा स्वतंत्रता भरने से आपकी भी एक स्वतंत्रता घटती है, और आप दौड़ हार जाते हैं।",
-      "ar": "ملء حرية مشتركة أولًا يكلّفك حرية أيضًا، فتخسر السباق.",
-      "ru": "Если сначала заполнить общую свободу, вы теряете и свою, и проигрываете сэмэай.",
-      "zh-TW": "先緊公氣也會損失自己的一口氣，對殺就輸了。",
-      "id": "Mengisi kebebasan bersama lebih dulu juga mengorbankan kebebasan Anda, dan Anda kalah balapan.",
-      "tr": "Önce ortak bir özgürlüğü doldurmak sana da bir özgürlüğe mal olur ve yarışı kaybedersin."
+      "ja": "内ダメの<bdi>E9</bdi>を詰めると白のダメも2つに減り、黒に先に取られます。<bdi>G9</bdi>・<bdi>H9</bdi>は白自身のダメです。",
+      "en": "Filling the shared <bdi>E9</bdi> cuts White to two liberties as well, and Black captures first. <bdi>G9</bdi> and <bdi>H9</bdi> are White’s own liberties.",
+      "zh": "紧内气<bdi>E9</bdi>，白的气也减到两口，黑先提子。<bdi>G9</bdi>、<bdi>H9</bdi>是白自己的气。",
+      "ko": "공배 수 <bdi>E9</bdi>를 메우면 백의 수도 2개로 줄어 흑이 먼저 잡습니다. <bdi>G9</bdi>·<bdi>H9</bdi>은 백 자신의 수입니다.",
+      "es": "Llenar la compartida <bdi>E9</bdi> también deja a Blanco con dos libertades, y Negro captura primero. <bdi>G9</bdi> y <bdi>H9</bdi> son libertades propias de Blanco.",
+      "fr": "Remplir la liberté commune <bdi>E9</bdi> réduit aussi Blanc à deux libertés, et Noir capture le premier. <bdi>G9</bdi> et <bdi>H9</bdi> sont des libertés de Blanc.",
+      "pt": "Preencher a compartilhada <bdi>E9</bdi> também deixa o Branco com duas liberdades, e o Preto captura primeiro. <bdi>G9</bdi> e <bdi>H9</bdi> são liberdades do Branco.",
+      "de": "Füllt Weiß die gemeinsame <bdi>E9</bdi>, hat Weiß selbst nur noch zwei Freiheiten, und Schwarz schlägt zuerst. <bdi>G9</bdi> und <bdi>H9</bdi> sind eigene Freiheiten von Weiß.",
+      "hi": "साझा <bdi>E9</bdi> भरने से सफ़ेद की लिबर्टी भी दो रह जाती हैं, और काला पहले पकड़ लेता है। <bdi>G9</bdi> और <bdi>H9</bdi> सफ़ेद की अपनी लिबर्टी हैं।",
+      "ar": "ملء الحرية المشتركة <bdi>E9</bdi> ينقص حريات الأبيض أيضًا إلى اثنتين، فيأسر الأسود أولًا. <bdi>G9</bdi> و<bdi>H9</bdi> حريتان خاصتان بـالأبيض.",
+      "ru": "Если занять общую <bdi>E9</bdi>, у белых тоже останется две свободы, и чёрные снимут первыми. <bdi>G9</bdi> и <bdi>H9</bdi> — собственные свободы белых.",
+      "zh-TW": "緊內氣<bdi>E9</bdi>，白的氣也減到兩口，黑先提子。<bdi>G9</bdi>、<bdi>H9</bdi>是白自己的氣。",
+      "id": "Mengisi kebebasan bersama <bdi>E9</bdi> juga membuat Putih tinggal punya dua kebebasan, dan Hitam menangkap lebih dulu. <bdi>G9</bdi> dan <bdi>H9</bdi> adalah kebebasan Putih sendiri.",
+      "tr": "Ortak <bdi>E9</bdi> doldurulursa Beyaz'ın nefesi de ikiye düşer ve Siyah önce alır. <bdi>G9</bdi> ve <bdi>H9</bdi>, Beyaz'ın kendi nefesleridir."
+     }
+    },
+    {
+     "s": {
+      "n": 9,
+      "stones": ".............................................wwwwbbbb.wbbbwwwb.wb.bww.b.ww.b.w.b.",
+      "turn": 1
+     },
+     "view": [
+      0,
+      4,
+      8,
+      8
+     ],
+     "ok": [
+      "G2",
+      "G1"
+     ],
+     "line": [
+      "G2",
+      "C1",
+      "G1",
+      "C2",
+      "E1"
+     ],
+     "why": {
+      "ja": "黒のダメは<bdi>C2</bdi>・<bdi>C1</bdi>・<bdi>E1</bdi>、白は<bdi>E1</bdi>・<bdi>G2</bdi>・<bdi>G1</bdi>。<bdi>E1</bdi>は内ダメなので、白だけのダメ<bdi>G2</bdi>・<bdi>G1</bdi>から詰めれば黒の勝ちです。石に囲まれた内側の空き点もダメに数えます。",
+      "en": "Black has <bdi>C2</bdi>, <bdi>C1</bdi>, <bdi>E1</bdi>; White has <bdi>E1</bdi>, <bdi>G2</bdi>, <bdi>G1</bdi>. <bdi>E1</bdi> is shared, so fill White’s outside liberties <bdi>G2</bdi> and <bdi>G1</bdi> first and Black wins. Empty points enclosed by a group count as its liberties too.",
+      "zh": "黑的气是<bdi>C2</bdi>、<bdi>C1</bdi>、<bdi>E1</bdi>，白的气是<bdi>E1</bdi>、<bdi>G2</bdi>、<bdi>G1</bdi>。<bdi>E1</bdi>是内气，所以先紧白的外气<bdi>G2</bdi>、<bdi>G1</bdi>，黑胜。被棋子围住的内侧空点也算气。",
+      "ko": "흑의 수는 <bdi>C2</bdi>, <bdi>C1</bdi>, <bdi>E1</bdi>, 백은 <bdi>E1</bdi>, <bdi>G2</bdi>, <bdi>G1</bdi>. <bdi>E1</bdi>은 공배 수이므로 백의 바깥 수 <bdi>G2</bdi>·<bdi>G1</bdi>부터 메우면 흑이 이깁니다. 돌에 둘러싸인 안쪽 빈 점도 수로 셉니다.",
+      "es": "Negro tiene <bdi>C2</bdi>, <bdi>C1</bdi>, <bdi>E1</bdi>; Blanco tiene <bdi>E1</bdi>, <bdi>G2</bdi>, <bdi>G1</bdi>. <bdi>E1</bdi> es compartida, así que llena primero las exteriores de Blanco, <bdi>G2</bdi> y <bdi>G1</bdi>, y Negro gana. Los puntos vacíos rodeados por un grupo también cuentan como sus libertades.",
+      "fr": "Noir a <bdi>C2</bdi>, <bdi>C1</bdi>, <bdi>E1</bdi> ; Blanc a <bdi>E1</bdi>, <bdi>G2</bdi>, <bdi>G1</bdi>. <bdi>E1</bdi> est commune : remplis d’abord les libertés extérieures de Blanc, <bdi>G2</bdi> et <bdi>G1</bdi>, et Noir gagne. Les points vides entourés par un groupe comptent aussi comme ses libertés.",
+      "pt": "O Preto tem <bdi>C2</bdi>, <bdi>C1</bdi>, <bdi>E1</bdi>; o Branco tem <bdi>E1</bdi>, <bdi>G2</bdi>, <bdi>G1</bdi>. <bdi>E1</bdi> é compartilhada, então preencha primeiro as externas do Branco, <bdi>G2</bdi> e <bdi>G1</bdi>, e o Preto vence. Pontos vazios cercados por um grupo também contam como liberdades dele.",
+      "de": "Schwarz hat <bdi>C2</bdi>, <bdi>C1</bdi>, <bdi>E1</bdi>; Weiß hat <bdi>E1</bdi>, <bdi>G2</bdi>, <bdi>G1</bdi>. <bdi>E1</bdi> ist gemeinsam, also fülle zuerst die Außenfreiheiten von Weiß, <bdi>G2</bdi> und <bdi>G1</bdi>, dann gewinnt Schwarz. Leere Punkte, die eine Gruppe umschließt, zählen auch als ihre Freiheiten.",
+      "hi": "काले के पास <bdi>C2</bdi>, <bdi>C1</bdi>, <bdi>E1</bdi> हैं; सफ़ेद के पास <bdi>E1</bdi>, <bdi>G2</bdi>, <bdi>G1</bdi>। <bdi>E1</bdi> साझा है, इसलिए पहले सफ़ेद की बाहरी लिबर्टी <bdi>G2</bdi> और <bdi>G1</bdi> भरें, तो काला जीतता है। समूह से घिरे अंदर के खाली बिंदु भी उसकी लिबर्टी गिने जाते हैं।",
+      "ar": "لدى الأسود <bdi>C2</bdi>، <bdi>C1</bdi>، <bdi>E1</bdi>، ولدى الأبيض <bdi>E1</bdi>، <bdi>G2</bdi>، <bdi>G1</bdi>. <bdi>E1</bdi> مشتركة، لذا املأ أولًا الحريتين الخارجيتين للأبيض <bdi>G2</bdi> و<bdi>G1</bdi> فيفوز الأسود. النقاط الفارغة التي تحيط بها المجموعة تُحسب من حرياتها أيضًا.",
+      "ru": "У чёрных свободы <bdi>C2</bdi>, <bdi>C1</bdi>, <bdi>E1</bdi>, у белых — <bdi>E1</bdi>, <bdi>G2</bdi>, <bdi>G1</bdi>. <bdi>E1</bdi> общая, поэтому сначала займите внешние свободы белых <bdi>G2</bdi> и <bdi>G1</bdi>, и чёрные выигрывают. Пустые пункты внутри группы тоже считаются её свободами.",
+      "zh-TW": "黑的氣是<bdi>C2</bdi>、<bdi>C1</bdi>、<bdi>E1</bdi>，白的氣是<bdi>E1</bdi>、<bdi>G2</bdi>、<bdi>G1</bdi>。<bdi>E1</bdi>是內氣，所以先緊白的外氣<bdi>G2</bdi>、<bdi>G1</bdi>，黑勝。被棋子圍住的內側空點也算氣。",
+      "id": "Hitam punya <bdi>C2</bdi>, <bdi>C1</bdi>, <bdi>E1</bdi>; Putih punya <bdi>E1</bdi>, <bdi>G2</bdi>, <bdi>G1</bdi>. <bdi>E1</bdi> adalah kebebasan bersama, jadi isi dulu kebebasan luar Putih, <bdi>G2</bdi> dan <bdi>G1</bdi>, maka Hitam menang. Titik kosong yang dikelilingi sebuah kelompok juga dihitung sebagai kebebasannya.",
+      "tr": "Siyah'ın nefesleri <bdi>C2</bdi>, <bdi>C1</bdi>, <bdi>E1</bdi>; Beyaz'ın <bdi>E1</bdi>, <bdi>G2</bdi>, <bdi>G1</bdi>. <bdi>E1</bdi> ortak olduğu için önce Beyaz'ın dış nefesleri <bdi>G2</bdi> ve <bdi>G1</bdi> doldurulursa Siyah kazanır. Bir grubun çevrelediği iç boş noktalar da onun nefesi sayılır."
+     },
+     "ng": {
+      "ja": "内ダメの<bdi>E1</bdi>を詰めると黒のダメも2つに減り、白に先に取られます。<bdi>C2</bdi>・<bdi>C1</bdi>は黒自身のダメです。",
+      "en": "Filling the shared <bdi>E1</bdi> cuts Black to two liberties as well, and White captures first. <bdi>C2</bdi> and <bdi>C1</bdi> are Black’s own liberties.",
+      "zh": "紧内气<bdi>E1</bdi>，黑的气也减到两口，白先提子。<bdi>C2</bdi>、<bdi>C1</bdi>是黑自己的气。",
+      "ko": "공배 수 <bdi>E1</bdi>를 메우면 흑의 수도 2개로 줄어 백이 먼저 잡습니다. <bdi>C2</bdi>·<bdi>C1</bdi>은 흑 자신의 수입니다.",
+      "es": "Llenar la compartida <bdi>E1</bdi> también deja a Negro con dos libertades, y Blanco captura primero. <bdi>C2</bdi> y <bdi>C1</bdi> son libertades propias de Negro.",
+      "fr": "Remplir la liberté commune <bdi>E1</bdi> réduit aussi Noir à deux libertés, et Blanc capture le premier. <bdi>C2</bdi> et <bdi>C1</bdi> sont des libertés de Noir.",
+      "pt": "Preencher a compartilhada <bdi>E1</bdi> também deixa o Preto com duas liberdades, e o Branco captura primeiro. <bdi>C2</bdi> e <bdi>C1</bdi> são liberdades do Preto.",
+      "de": "Füllt Schwarz die gemeinsame <bdi>E1</bdi>, hat Schwarz selbst nur noch zwei Freiheiten, und Weiß schlägt zuerst. <bdi>C2</bdi> und <bdi>C1</bdi> sind eigene Freiheiten von Schwarz.",
+      "hi": "साझा <bdi>E1</bdi> भरने से काले की लिबर्टी भी दो रह जाती हैं, और सफ़ेद पहले पकड़ लेता है। <bdi>C2</bdi> और <bdi>C1</bdi> काले की अपनी लिबर्टी हैं।",
+      "ar": "ملء الحرية المشتركة <bdi>E1</bdi> ينقص حريات الأسود أيضًا إلى اثنتين، فيأسر الأبيض أولًا. <bdi>C2</bdi> و<bdi>C1</bdi> حريتان خاصتان بـالأسود.",
+      "ru": "Если занять общую <bdi>E1</bdi>, у чёрных тоже останется две свободы, и белые снимут первыми. <bdi>C2</bdi> и <bdi>C1</bdi> — собственные свободы чёрных.",
+      "zh-TW": "緊內氣<bdi>E1</bdi>，黑的氣也減到兩口，白先提子。<bdi>C2</bdi>、<bdi>C1</bdi>是黑自己的氣。",
+      "id": "Mengisi kebebasan bersama <bdi>E1</bdi> juga membuat Hitam tinggal punya dua kebebasan, dan Putih menangkap lebih dulu. <bdi>C2</bdi> dan <bdi>C1</bdi> adalah kebebasan Hitam sendiri.",
+      "tr": "Ortak <bdi>E1</bdi> doldurulursa Siyah'ın nefesi de ikiye düşer ve Beyaz önce alır. <bdi>C2</bdi> ve <bdi>C1</bdi>, Siyah'ın kendi nefesleridir."
      }
     }
    ],

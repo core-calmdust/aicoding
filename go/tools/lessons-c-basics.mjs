@@ -6,7 +6,6 @@ export const course = {
   sub: { ja: 'アタリ・逃げる・つなぐ・眼・攻め合い', en: 'Atari, escaping, connecting, eyes, races' },
 };
 const E7 = '.......', E9 = '.........';
-const s2 = [E9, E9, E9, E9, E9, E9, '.XXXXOOOO', '.XOOOXXXO', '..O..X..O'];
 export const steps = [
 // ------------------------------------------------------------------ 1
 { id: 'atari', course: 'basics',
@@ -179,26 +178,28 @@ export const steps = [
   goal: { ja: '攻め合いに勝ってください', en: 'Win the capturing race' },
   hint: { ja: '相手だけのダメ（外ダメ）を探しましょう。', en: 'Find the liberties that belong only to the opponent.' },
   diagram: { rows: [E9, E9, E9, E9, E9, E9, 'OOOOXXXX.', 'OXXXOOOX.', 'OX..O.XX.'], view: [0, 5, 8, 8], marks: [['F1', 'ok'], ['D1', 'x'], ['C1', 'x']] },
+  // (2026-12-04 担当A1) 第3期の検証：旧5問は 1〜3問目が見本と同じ盤（回転・色の入れかえ）、5問目が4問目の色違いで⑤不合格 → 5問とも作り直し。
+  // どの問題も内ダメ1つ・外ダメ（1,1）→（2,2）、読み（region＝両方の石のダメ、深さ8）で勝てる最初の手＝答えだけ。
   problems: [
-    { rows: [E9, E9, E9, E9, E9, E9, 'OOOOXXXX.', 'OXXXOOOX.', 'OX..O.XX.'], view: [0, 5, 8, 8], turn: 1, ok: ['F1'], line: ['F1', 'D1', 'C1'],
-      chk: [{ goal: 'capture', tgt: ['E2'], depth: 6, region: ['C1', 'D1', 'F1'] }],
-      why: { ja: '黒のダメは<bdi>C1</bdi>・<bdi>D1</bdi>、白のダメは<bdi>D1</bdi>・<bdi>F1</bdi>。外ダメの<bdi>F1</bdi>を詰めれば、白は<bdi>D1</bdi>だけになり黒の勝ちです。', en: 'Black has <bdi>C1</bdi> and <bdi>D1</bdi>; White has <bdi>D1</bdi> and <bdi>F1</bdi>. Filling the outside liberty <bdi>F1</bdi> leaves White with only <bdi>D1</bdi>, and Black wins.' },
-      ng: { ja: '内ダメの<bdi>D1</bdi>を詰めると黒自身もアタリになり、白<bdi>C1</bdi>で取られます。', en: 'Filling the shared liberty <bdi>D1</bdi> puts Black in atari too, and White captures at <bdi>C1</bdi>.' } },
-    { rows: T.flipV(T.swap(T.flipH([E9, E9, E9, E9, E9, E9, 'OOOOXXXX.', 'OXXXOOOX.', 'OX..O.XX.']))), view: [0, 0, 8, 3], turn: 2, ok: ['D9'], line: ['D9', 'G9', 'F9'],
-      chk: [{ goal: 'capture', tgt: ['D8'], depth: 6, region: ['D9', 'F9', 'G9'] }],
-      why: { ja: '黒のダメは<bdi>D9</bdi>と内ダメ<bdi>F9</bdi>、白は<bdi>F9</bdi>と<bdi>G9</bdi>。白は外ダメ<bdi>D9</bdi>から詰めて勝ちます。', en: 'Black has <bdi>D9</bdi> and the shared <bdi>F9</bdi>; White has <bdi>F9</bdi> and <bdi>G9</bdi>. White fills the outside liberty <bdi>D9</bdi> and wins.' },
-      ng: { ja: '<bdi>F9</bdi>（内ダメ）を詰めると白もアタリ。<bdi>G9</bdi>は自分のダメです。', en: '<bdi>F9</bdi> is shared — White would put itself in atari. <bdi>G9</bdi> is White’s own liberty.' } },
-    { rows: T.transpose([E9, E9, E9, E9, E9, E9, 'OOOOXXXX.', 'OXXXOOOX.', 'OX..O.XX.']), view: [5, 0, 8, 8], turn: 1, ok: ['J4'], line: ['J4', 'J6', 'J7'],
-      chk: [{ goal: 'capture', tgt: ['H5'], depth: 6, region: ['J7', 'J6', 'J4'] }],
-      why: { ja: '黒のダメは<bdi>J7</bdi>・<bdi>J6</bdi>、白は<bdi>J6</bdi>・<bdi>J4</bdi>。外ダメの<bdi>J4</bdi>を詰めれば黒の一手勝ちです。', en: 'Black has <bdi>J7</bdi> and <bdi>J6</bdi>; White has <bdi>J6</bdi> and <bdi>J4</bdi>. Fill the outside liberty <bdi>J4</bdi> and Black wins by one move.' },
-      ng: { ja: '内ダメの<bdi>J6</bdi>や自分のダメ<bdi>J7</bdi>を詰めると、黒が先にアタリになります。', en: 'Filling the shared <bdi>J6</bdi> or your own <bdi>J7</bdi> puts Black in atari first.' } },
-    { rows: s2, view: [0, 5, 8, 8], turn: 2, ok: ['G1', 'H1'], line: ['G1', 'D1', 'H1', 'B1', 'E1'],
-      chk: [{ goal: 'capture', tgt: ['F2'], depth: 6, region: ['A1', 'B1', 'D1', 'E1', 'G1', 'H1'] }],
-      why: { ja: '白のダメは<bdi>B1</bdi>・<bdi>D1</bdi>・<bdi>E1</bdi>、黒は<bdi>E1</bdi>・<bdi>G1</bdi>・<bdi>H1</bdi>。<bdi>E1</bdi>は内ダメなので、黒の外ダメ<bdi>G1</bdi>・<bdi>H1</bdi>から詰めれば白が勝ちます。', en: 'White has <bdi>B1</bdi>, <bdi>D1</bdi>, <bdi>E1</bdi>; Black has <bdi>E1</bdi>, <bdi>G1</bdi>, <bdi>H1</bdi>. <bdi>E1</bdi> is shared, so White fills Black’s outside liberties <bdi>G1</bdi> and <bdi>H1</bdi> first and wins.' },
-      ng: { ja: '<bdi>E1</bdi>は内ダメ、<bdi>B1</bdi>・<bdi>D1</bdi>は白自身のダメ。外ダメの<bdi>G1</bdi>か<bdi>H1</bdi>から詰めましょう。', en: '<bdi>E1</bdi> is shared and <bdi>B1</bdi>, <bdi>D1</bdi> are White’s own liberties. Start with the outside liberties <bdi>G1</bdi> or <bdi>H1</bdi>.' } },
-    { rows: T.flipV(T.swap(s2)), view: [0, 0, 8, 3], turn: 1, ok: ['G9', 'H9'], line: ['G9', 'D9', 'H9', 'B9', 'E9'],
-      chk: [{ goal: 'capture', tgt: ['F8'], depth: 6, region: ['A9', 'B9', 'D9', 'E9', 'G9', 'H9'] }],
-      why: { ja: '外ダメの<bdi>G9</bdi>・<bdi>H9</bdi>から詰めれば、白は内ダメしか残らず黒が勝ちます。', en: 'Fill the outside liberties <bdi>G9</bdi> and <bdi>H9</bdi> first; White is left with only the shared liberty and Black wins.' },
-      ng: { ja: '内ダメを先に詰めると自分のダメも減り、攻め合いに負けます。', en: 'Filling a shared liberty first also costs you a liberty, and you lose the race.' } },
+    { rows: [E9, E9, E9, E9, E9, E9, '..OOOOXXX', '..OXXXOOX', '..OX..O.X'], view: [0, 5, 8, 8], turn: 1, ok: ['H1'], line: ['H1', 'E1', 'F1'],
+      chk: [{ goal: 'capture', tgt: ['G2'], depth: 8, region: ['E1', 'F1', 'H1'] }],
+      why: { ja: '黒のダメは<bdi>E1</bdi>・<bdi>F1</bdi>、白のダメは<bdi>F1</bdi>・<bdi>H1</bdi>。白だけのダメ<bdi>H1</bdi>を詰めれば、白は内ダメ<bdi>F1</bdi>だけになり黒の勝ちです。', en: 'Black has <bdi>E1</bdi> and <bdi>F1</bdi>; White has <bdi>F1</bdi> and <bdi>H1</bdi>. Filling White’s outside liberty <bdi>H1</bdi> leaves White with only the shared <bdi>F1</bdi>, and Black wins.' },
+      ng: { ja: '内ダメの<bdi>F1</bdi>を詰めると黒もアタリになり、白<bdi>E1</bdi>で取られます。<bdi>E1</bdi>は黒自身のダメです。', en: 'Filling the shared <bdi>F1</bdi> puts Black in atari too, and White captures at <bdi>E1</bdi>. <bdi>E1</bdi> is Black’s own liberty.' } },
+    { rows: T.flipH(T.transpose([E9, E9, E9, E9, E9, E9, '.OOOOXXXX', '.OXXXOOOX', '.O.X.O.XX'])), view: [0, 0, 3, 8], turn: 2, ok: ['A7'], line: ['A7', 'A3', 'A5'],
+      chk: [{ goal: 'capture', tgt: ['B6'], depth: 8, region: ['A7', 'A5', 'A3'] }],
+      why: { ja: '黒のダメは<bdi>A7</bdi>・<bdi>A5</bdi>、白のダメは<bdi>A5</bdi>・<bdi>A3</bdi>。黒だけのダメ<bdi>A7</bdi>を詰めれば、黒は内ダメ<bdi>A5</bdi>だけになり白の勝ちです。', en: 'Black has <bdi>A7</bdi> and <bdi>A5</bdi>; White has <bdi>A5</bdi> and <bdi>A3</bdi>. Filling Black’s outside liberty <bdi>A7</bdi> leaves Black with only the shared <bdi>A5</bdi>, and White wins.' },
+      ng: { ja: '内ダメの<bdi>A5</bdi>を詰めると白もアタリになり、黒<bdi>A3</bdi>で取られます。<bdi>A3</bdi>は白自身のダメです。', en: 'Filling the shared <bdi>A5</bdi> puts White in atari too, and Black captures at <bdi>A3</bdi>. <bdi>A3</bdi> is White’s own liberty.' } },
+    { rows: T.transpose([E9, E9, E9, E9, E9, E9, 'OOOOOXXXX', 'OXXXXOOOX', 'OX...O..X']), view: [5, 0, 8, 8], turn: 1, ok: ['J3', 'J2'], line: ['J3', 'J7', 'J2', 'J6', 'J5'],
+      chk: [{ goal: 'capture', tgt: ['H3'], depth: 8, region: ['J7', 'J6', 'J5', 'J3', 'J2'] }],
+      why: { ja: '黒のダメは<bdi>J7</bdi>・<bdi>J6</bdi>・<bdi>J5</bdi>、白は<bdi>J5</bdi>・<bdi>J3</bdi>・<bdi>J2</bdi>で、<bdi>J5</bdi>が内ダメ。白だけのダメ<bdi>J3</bdi>・<bdi>J2</bdi>から詰めれば黒の一手勝ちです。', en: 'Black has <bdi>J7</bdi>, <bdi>J6</bdi>, <bdi>J5</bdi>; White has <bdi>J5</bdi>, <bdi>J3</bdi>, <bdi>J2</bdi>, and <bdi>J5</bdi> is shared. Fill White’s outside liberties <bdi>J3</bdi> and <bdi>J2</bdi> first and Black wins by one move.' },
+      ng: { ja: '内ダメの<bdi>J5</bdi>を詰めると黒のダメも2つに減り、白に先に取られます。<bdi>J7</bdi>・<bdi>J6</bdi>は黒自身のダメです。', en: 'Filling the shared <bdi>J5</bdi> cuts Black to two liberties as well, and White captures first. <bdi>J7</bdi> and <bdi>J6</bdi> are Black’s own liberties.' } },
+    { rows: T.flipV([E9, E9, E9, E9, E9, E9, 'OOOOXXXXX', 'OXXXOOOOX', 'O..X.O..X']), view: [0, 0, 8, 3], turn: 2, ok: ['B9', 'C9'], line: ['C9', 'G9', 'B9', 'H9', 'E9'],
+      chk: [{ goal: 'capture', tgt: ['C8'], depth: 8, region: ['B9', 'C9', 'E9', 'G9', 'H9'] }],
+      why: { ja: '黒のダメは<bdi>B9</bdi>・<bdi>C9</bdi>・<bdi>E9</bdi>、白は<bdi>E9</bdi>・<bdi>G9</bdi>・<bdi>H9</bdi>で、<bdi>E9</bdi>が内ダメ。黒だけのダメ<bdi>B9</bdi>・<bdi>C9</bdi>から詰めれば白の一手勝ちです。', en: 'Black has <bdi>B9</bdi>, <bdi>C9</bdi>, <bdi>E9</bdi>; White has <bdi>E9</bdi>, <bdi>G9</bdi>, <bdi>H9</bdi>, and <bdi>E9</bdi> is shared. Fill Black’s outside liberties <bdi>B9</bdi> and <bdi>C9</bdi> first and White wins by one move.' },
+      ng: { ja: '内ダメの<bdi>E9</bdi>を詰めると白のダメも2つに減り、黒に先に取られます。<bdi>G9</bdi>・<bdi>H9</bdi>は白自身のダメです。', en: 'Filling the shared <bdi>E9</bdi> cuts White to two liberties as well, and Black captures first. <bdi>G9</bdi> and <bdi>H9</bdi> are White’s own liberties.' } },
+    { rows: [E9, E9, E9, E9, E9, 'OOOOXXXX.', 'OXXXOOOX.', 'OX.XOO.X.', 'OO.X.O.X.'], view: [0, 4, 8, 8], turn: 1, ok: ['G2', 'G1'], line: ['G2', 'C1', 'G1', 'C2', 'E1'],
+      chk: [{ goal: 'capture', tgt: ['E3'], depth: 8, region: ['C2', 'C1', 'E1', 'G2', 'G1'] }],
+      why: { ja: '黒のダメは<bdi>C2</bdi>・<bdi>C1</bdi>・<bdi>E1</bdi>、白は<bdi>E1</bdi>・<bdi>G2</bdi>・<bdi>G1</bdi>。<bdi>E1</bdi>は内ダメなので、白だけのダメ<bdi>G2</bdi>・<bdi>G1</bdi>から詰めれば黒の勝ちです。石に囲まれた内側の空き点もダメに数えます。', en: 'Black has <bdi>C2</bdi>, <bdi>C1</bdi>, <bdi>E1</bdi>; White has <bdi>E1</bdi>, <bdi>G2</bdi>, <bdi>G1</bdi>. <bdi>E1</bdi> is shared, so fill White’s outside liberties <bdi>G2</bdi> and <bdi>G1</bdi> first and Black wins. Empty points enclosed by a group count as its liberties too.' },
+      ng: { ja: '内ダメの<bdi>E1</bdi>を詰めると黒のダメも2つに減り、白に先に取られます。<bdi>C2</bdi>・<bdi>C1</bdi>は黒自身のダメです。', en: 'Filling the shared <bdi>E1</bdi> cuts Black to two liberties as well, and White captures first. <bdi>C2</bdi> and <bdi>C1</bdi> are Black’s own liberties.' } },
   ] },
 ];
