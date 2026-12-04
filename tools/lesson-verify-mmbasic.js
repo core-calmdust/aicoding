@@ -199,7 +199,13 @@ function verify(opt) {
   //  point (intro「相手に脅威がないとき」), you have none, the answer makes no mill and leaves you 2+ mill points, the opponent none
   //  ⑦ モリフク's words for every wrong move: a claim that the opponent's mill point stays / comes is true (they have one after it), a claim
   //  that it makes no mill is true, fork: the count of your mill points in the words (「1つだけ」「できない」) is the board's
-  const DONE_SC = new Set(['mill', 'block', 'remove', 'fork']);
+  //  (2026-12-04 12:15 担当A2) junction（序盤の好点）・counter（守りながら攻める）: ①② the same by (from → to) ③ 3+ legal moves ⑤ 4+ points from
+  //  every other nine board ⑥ the legal moves never go down, the last more than the first (one right move each) ④ junction: the placing phase,
+  //  4+ in your hand, no mill point on either side, the answer a placement on a point of 3+ neighbours that makes no mill (2D「多くの線に関わる
+  //  好点」) / counter: the moving phase, the answer fills the opponent's mill point(s) (none left) and leaves you a mill point (2D「次は自分が
+  //  ミルを狙えます」) ⑦ junction: a wrong point named in the words (角・辺のまん中・交差点) is the board's / counter: every wrong move leaves the
+  //  opponent a mill point (the words say so)
+  const DONE_SC = new Set(['mill', 'block', 'remove', 'fork', 'junction', 'counter']), SC6 = new Set(['junction', 'counter']), d6 = {};
   const keyOf = {}; { let k = 0; L.steps.forEach(st => { if (st.problems && st.problems.length) keyOf[st.id] = k++; }); }
   L.steps.forEach(st => { if (!DONE_SC.has(st.id)) return; const id = st.id;
     st.problems.forEach((P, j) => { const q = j + 1, pos = E.Pos.from(G, P.s), ms = pos.moves(), me = pos.side, o = 3 - me, key = m => E.mFrom(m) + '-' + E.mTo(m);
@@ -209,7 +215,18 @@ function verify(opt) {
         if (V20(Vv, P.best) < 20) add(id, q, `① ${pos.name(P.best)} scores ${V20(Vv, P.best)} at depth ${D}`);
         ms.filter(other).forEach(m => { const p = ptsOf(E, Vv, m); if (p >= 16) add(id, q, `② ${pos.name(m)} scores ${p} at depth ${D}`); }); }
       const S = new Map(P.sc); ms.filter(other).forEach(m => { const p = ptsOf(E, S, m); if (p >= 16) add(id, q, `② ${pos.name(m)} scores ${p} by P.sc`); });
-      if (id === 'remove' || id === 'fork') { const c = pos.clone(); c.play(P.best); const myA = millPts(c, me).size;
+      if (SC6.has(id)) { others.forEach(x => { if (x.w === `${id} q${q}`) return; const d = dist(P.s.b, x.b); if (d < 4) add(id, q, `⑤ ${d} points from ${x.w}`); });
+        const z = d6[id] || (d6[id] = { prev: 0, first: ms.length }); if (j && ms.length < z.prev) add(id, q, `⑥ ${ms.length} legal moves, below the previous ${z.prev}`); z.prev = ms.length;
+        if (j === st.problems.length - 1 && !(ms.length > z.first)) add(id, q, `⑥ the last ${ms.length} legal moves are not above the first ${z.first}`); }
+      if (id === 'junction') { const c = pos.clone(); c.play(P.best);
+        if (!(pos.hand[me] >= 4) || my.size || op.size) add(id, q, `④ not the early placing phase with no mill point (hand ${pos.hand[me]}, yours ${my.size}, the opponent's ${op.size})`);
+        if (E.mFrom(P.best) !== NO || E.mRm(P.best) !== NO || G.adj[E.mTo(P.best)].length < 3) add(id, q, '④ the answer is not a quiet placement on a point of 3+ neighbours'); }
+      if (id === 'counter') { const c = pos.clone(); c.play(P.best);
+        if (pos.hand[me] || pos.hand[o]) add(id, q, '④ not the moving phase'); if (!op.size || after(P.best) || !millPts(c, me).size) add(id, q, `④ the answer: the opponent's mill points ${op.size} → ${after(P.best)} (want 1+ → 0), yours after ${millPts(c, me).size} (want 1+)`);
+        ms.filter(m => key(m) !== key(P.best)).forEach(m => { if (!after(m)) add(id, q, `⑦ ${pos.name(m)} also closes the opponent's mill point (the words say it stays open)`); }); }
+      if (id === 'junction') { const Wd = W.mrLsJa(E, Object.assign({ v: 'nine' }, st), P, j, k => k === 'ok' ? '緑の手' : '赤の手', keyOf[id]), dn = n => n >= 4 ? '交差点' : n === 3 ? '辺のまん中' : '角';
+        ms.filter(m => m !== P.best).forEach(m => { const t = Wd.ng(m), k = (t.match(/赤の手(?:は|の)(角|辺のまん中|交差点)/) || [])[1]; if (k && k !== dn(G.adj[E.mTo(m)].length)) add(id, q, `⑦ ${pos.name(m)} is a ${dn(G.adj[E.mTo(m)].length)}, the words say ${k}: ${t}`); }); }
+      if (id === 'remove' || id === 'fork' || id === 'counter') { const c = pos.clone(); c.play(P.best); const myA = millPts(c, me).size;
         if (ms.length < 3) add(id, q, `③ only ${ms.length} legal moves`);
         if (id === 'remove') { if (E.mRm(P.best) === NO) add(id, q, '④ the answer makes no mill');
           else { const r = E.mRm(P.best); if (!G.mills.some(ml => ml.includes(r) && ml.filter(i => i !== r).filter(i => pos.b[i] === o).length === 1 && ml.filter(i => i !== r).some(i => !pos.b[i]))) add(id, q, '④ the answer takes no piece of the opponent\'s pair'); }

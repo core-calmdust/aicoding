@@ -59,13 +59,14 @@ export const steps = [
   hint: { ja: '相手の石の逃げ道2つを、同時にふさぐ点はどこ？', en: 'Which point closes both escape routes at once?' },
   diagram: { rows: Na, marks: [['E5', 'ok'], ['D5', 'x'], ['E4', 'x']] },
   problems: [
-    { rows: Nc, turn: 1, ok: ['D4'], line: ['D4', 'C4', 'C5', 'D3', 'E3'], chk: tac(['C3'], 6),
-      why: { ja: '<bdi>D4</bdi>がゲタ。白が<bdi>C4</bdi>や<bdi>D3</bdi>に出ても、すぐアタリで取れます。', en: '<bdi>D4</bdi> is the net. If White pushes out at <bdi>C4</bdi> or <bdi>D3</bdi>, Black gives atari again and captures.' },
-      ng: { ja: '<bdi>C4</bdi>や<bdi>D3</bdi>からアタリすると、白は反対側へ伸びて逃げてしまいます。', en: 'Atari at <bdi>C4</bdi> or <bdi>D3</bdi> lets White extend the other way and escape.' } },
+    // (2026-12-04 担当A1) 1問目を作り直し：旧1問目（Nc）は見本・準備の盤を平行移動しただけ（⑤）。端の近くのゲタ（maxLibs 3・深さ8で D3 だけ）
+    { rows: L(['B3', 'B2', 'C1'], ['C2']), turn: 1, ok: ['D3'], line: ['D3', 'C3', 'C4', 'D2', 'E2', 'D1', 'E1'], chk: [{ goal: 'capture', tgt: ['C2'], depth: 8, maxLibs: 3 }],
+      why: { ja: '<bdi>D3</bdi>がゲタ。白が<bdi>C3</bdi>に出れば<bdi>C4</bdi>、<bdi>D2</bdi>に出れば<bdi>E2</bdi>のアタリで押し戻して取れます。', en: '<bdi>D3</bdi> is the net. If White pushes out at <bdi>C3</bdi>, Black answers <bdi>C4</bdi>; at <bdi>D2</bdi>, Black answers <bdi>E2</bdi> — atari each time, and White is captured.' },
+      ng: { ja: '<bdi>C3</bdi>のアタリには<bdi>D2</bdi>、<bdi>D2</bdi>のアタリには<bdi>C3</bdi>と反対側へ伸びられて、白に逃げられます。', en: 'After atari at <bdi>C3</bdi> White extends to <bdi>D2</bdi>, and after atari at <bdi>D2</bdi> it extends to <bdi>C3</bdi> — either way White escapes.' } },
     { rows: T.flipH(T.swap(Na)), turn: 2, ok: ['E5'], line: 'auto', chk: tac(['F4'], 6),
       why: { ja: '白<bdi>E5</bdi>のゲタ。黒が<bdi>F5</bdi>や<bdi>E4</bdi>に出ても、アタリで押し戻して取れます。', en: 'The net at <bdi>E5</bdi>. Whether Black pushes out at <bdi>F5</bdi> or <bdi>E4</bdi>, White pushes back with atari and captures.' },
       ng: { ja: 'アタリから追うと、<bdi>C6</bdi>の黒石の方へ逃げられます（シチョウ不成立）。ゲタで包みましょう。', en: 'Chasing with atari lets Black run toward <bdi>C6</bdi> — the ladder fails. Use a net.' } },
-    { rows: Nb, turn: 1, ok: ['E6'], line: 'auto', chk: tac(['D4'], 6),
+    { rows: Nb, turn: 1, ok: ['E6'], line: 'auto', chk: [{ goal: 'capture', tgt: ['D4'], depth: 8, maxLibs: 3 }],
       why: { ja: '2子でもゲタは効きます。<bdi>E6</bdi>で白の出口<bdi>D6</bdi>・<bdi>E5</bdi>をまとめてふさぎます。', en: 'Nets work on two stones as well. <bdi>E6</bdi> closes both exits, <bdi>D6</bdi> and <bdi>E5</bdi>.' },
       ng: { ja: '<bdi>E5</bdi>や<bdi>D6</bdi>のアタリでは逃げられます。右上の<bdi>G6</bdi>があるのでシチョウも不成立です。', en: 'Atari at <bdi>E5</bdi> or <bdi>D6</bdi> lets White out, and <bdi>G6</bdi> breaks any ladder.' } },
     { rows: T.flipV(T.swap(Nc)), turn: 2, ok: ['D6'], line: 'auto', chk: tac(['C7'], 6),
