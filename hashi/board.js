@@ -119,6 +119,7 @@ function drawIsland(g, T, x, y, r, n, seed, state, o) {
     g.fillStyle = T.snow ? '#9fd3ef' : '#fff6e6'; for (let i = 0; i < 5; i++) { const b = i / 5 * 6.283; g.beginPath(); g.arc(fx + Math.cos(b) * fr, fy + Math.sin(b) * fr, fr * .78, 0, 7); g.fill(); }
     g.fillStyle = T.snow ? '#ffffff' : '#f3b44f'; g.beginPath(); g.arc(fx, fy, fr * .62, 0, 7); g.fill();
   }
+  if (o.noNum) return;
   // the number
   const big = Math.max(12.5, r * 1.06);
   g.font = `700 ${big}px Jost, 'Zen Maru Gothic', system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -143,7 +144,7 @@ function makeStrip(T, bw, dpr) {
   g.strokeStyle = rgb(C.post, .7); g.lineWidth = Math.max(.9, bw * .08); g.lineCap = 'round';
   [mid - bw * .3, mid + bw * .3].forEach(y => { g.beginPath(); g.moveTo(0, y); g.lineTo(L, y); g.stroke(); });
   for (let x = 0; x < L; x += pitch) {
-    const tone = R(), c0 = mix(mix(C.wood, C.wood2, tone * .5), [255, 240, 215], .12), hh = bw * (1.02 + (R() - .5) * .1), y0 = mid - hh / 2 + (R() - .5) * bw * .06, rot = (R() - .5) * .07;
+    const tone = R(), c0 = mix(mix(C.wood, C.wood2, tone * .5), [255, 240, 215], .12), hh = bw * (1.02 + (R() - .5) * .1), y0 = mid - hh / 2 + (R() - .5) * bw * .06, rot = (R() - .5) * .025;
     g.save(); g.translate(x + pw / 2, mid); g.rotate(rot); g.translate(-(x + pw / 2), -mid);
     g.fillStyle = 'rgba(40,20,10,.28)'; g.fillRect(x + .5, y0 + .9, pw, hh);
     g.fillStyle = rgb(c0); g.fillRect(x, y0, pw, hh);
@@ -186,14 +187,15 @@ function create(cv, opts) {
   const gw = () => tr ? P.H : P.W, gh = () => tr ? P.W : P.H;
   function layout() {
     const R0 = cv.getBoundingClientRect(); W = R0.width; H = R0.height;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, 3);
     cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(H * dpr));
     placeW(); wcv.width = cv.width; wcv.height = cv.height;
     if (!P || W < 24 || H < 24) return;
     layout.n = (layout.n || 0) + 1; layout.gen = layout.gen || 0;
     // turn the board a quarter when that fits the screen better (a tall board on a wide screen, a wide one on a phone)
-    const top0 = opts.topGap ? (+opts.topGap() || 0) : 0, pad = opts.mini ? 10 : clamp(Math.min(W, H) * .03, 8, 26);
-    const fit = t => Math.min((W - pad * 2) / (t ? P.H : P.W), (H - Math.max(pad, top0) - pad) / (t ? P.W : P.H));
+    const top0 = opts.topGap ? (+opts.topGap() || 0) : 0, pad = opts.mini ? Math.max(10, Math.min(W, H) * .05) : clamp(Math.min(W, H) * .03, 6, 26);
+    const bot = Math.max(pad, opts.botGap ? (+opts.botGap() || 0) : 0);
+    const fit = t => Math.min((W - pad * 2) / (t ? P.H : P.W), (H - Math.max(pad, top0) - bot) / (t ? P.W : P.H));
     tr = opts.noTurn ? false : fit(true) > fit(false) * 1.04;
     cell = Math.min(fit(tr), opts.mini ? (opts.passive ? 999 : 96) : W > 900 ? 92 : 80);
     let top = Math.max(pad, top0);
@@ -202,7 +204,7 @@ function create(cv, opts) {
     if (top0 > pad && opts.topGapW) { const t2 = H => Math.min((W - pad * 2) / (tr ? P.H : P.W), (H - pad * 2) / (tr ? P.W : P.H)), c2 = Math.min(t2(H), opts.mini ? (opts.passive ? 999 : 96) : W > 900 ? 92 : 80);
       if (c2 > cell * 1.06 && (W - c2 * gw()) / 2 + c2 * .1 > (+opts.topGapW() || 0) + 6) { cell = c2; top = pad; } }
     r = cell * (W < 500 ? .42 : .4); bw = cell * .25;
-    ox = (W - cell * gw()) / 2; oy = top + (H - top - pad - cell * gh()) / 2;
+    ox = Math.round((W - cell * gw()) / 2); oy = Math.round(top + (H - top - bot - cell * gh()) / 2);
     // the water: the whole canvas
     water = wcv;
     const wg = water.getContext('2d'); wg.setTransform(1, 0, 0, 1, 0, 0); wg.scale(dpr, dpr); paintWater(wg, W, H, T, (P.N * 131 + P.W * 7 + P.H) | 0, { mini: opts.mini });
@@ -224,7 +226,7 @@ function create(cv, opts) {
   function drawBridge(e, v, p, from, a, tint) {
     if (v <= 0 || p <= 0) return;
     const B = bridgeEnds(e), E = P.edges[e], fromA = from == null || from === E.a;
-    const off = v === 1 ? [0] : v === 2 ? [-bw * .5, bw * .5] : [-bw * .66, 0, bw * .66], S = strip[Math.min(3, v)];
+    const off = v === 1 ? [0] : v === 2 ? [-bw * .56, bw * .56] : [-bw * .7, 0, bw * .7], S = strip[Math.min(3, v)];
     const len = B.L * clamp(p, 0, 1), sx = fromA ? B.ax : B.bx, sy = fromA ? B.ay : B.by, dir = fromA ? 1 : -1;
     const ang = Math.atan2(B.uy * dir, B.ux * dir);
     g.save(); g.globalAlpha = a == null ? 1 : a;
@@ -279,7 +281,12 @@ function create(cv, opts) {
     }
     draw.tb = now() - t;
     // the preview of a drag, the hint's ghost bridge
-    if (pen && pen.e >= 0) { const v = HE.nextCount(P, st, pen.e), blk = v > 0 && HE.blocker(P, st, pen.e) >= 0; ghost(pen.e, v || st.br[pen.e], blk ? 'rgba(235,110,100,.95)' : v === 0 ? 'rgba(255,210,200,.9)' : 'rgba(255,250,235,.95)', t); busy = true; }
+    // a drag's preview: the bridge it will make, see-through (the next count), from the pressed island; red when it would cross a
+    // bridge; when the next count is none, the bridge there turns pale red (it will go)
+    if (pen && pen.e >= 0) { const v = HE.nextCount(P, st, pen.e), blk = v > 0 && HE.blocker(P, st, pen.e) >= 0, pulse = .5 + .12 * Math.sin(t / 140);
+      if (v === 0) drawBridge(pen.e, st.br[pen.e], 1, null, .9, `rgba(240,120,105,${(pulse * .8).toFixed(3)})`);
+      else drawBridge(pen.e, v, 1, pen.k, blk ? .55 : pulse, blk ? 'rgba(235,90,80,.75)' : 'rgba(255,255,245,.18)');
+      busy = true; }
     if (hintFx && hintFx.e >= 0 && hintFx.kind === 'step') { ghost(hintFx.e, hintFx.v, 'rgba(255,214,110,.95)', t); busy = true; }
     // islands
     for (let k = 0; k < P.N; k++) {
@@ -439,32 +446,47 @@ function create(cv, opts) {
 
 // ------------------------------------------------------------------ a small still picture (lists, cards): water, islands, bridges
 // opts: { sol: Int8Array (bridges to draw) | null, ink: 0..1 (how much of the solution to show), at: { x, y, w, h, d } (a box of a shared canvas), num }
+const THUMB_STRIPS = new Map(), THUMB_ISLES = new Map();
+// a small island's picture, shared by every thumbnail of the same scene and size (five outlines)
+function thumbIsle(T, r, d, st, v) {
+  const key = T.name + ':' + Math.round(r * 4) + ':' + d + ':' + st + ':' + v; let S = THUMB_ISLES.get(key); if (S) return S;
+  const w = Math.ceil(r * 4), c = document.createElement('canvas'); c.width = c.height = Math.ceil(w * d); const g = c.getContext('2d'); g.scale(d, d);
+  drawIsland(g, T, w / 2, w / 2, r, 0, v * 17 + 3, st, { noNum: true }); S = { c, w }; THUMB_ISLES.set(key, S);
+  if (THUMB_ISLES.size > 400) THUMB_ISLES.delete(THUMB_ISLES.keys().next().value); return S;
+}
 function thumb(cv, P, scene, o) {
   o = o || {}; const T = SCENES[scene] || SCENES.lagoon;
   let g, w, h, d;
   if (o.at) { d = o.at.d; g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, o.at.x * d, o.at.y * d); w = o.at.w; h = o.at.h; }
-  else { const R0 = cv.getBoundingClientRect(); w = R0.width || cv.width; h = R0.height || cv.height; d = Math.min(window.devicePixelRatio || 1, 2); cv.width = Math.round(w * d); cv.height = Math.round(h * d); g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); }
+  else { const R0 = cv.getBoundingClientRect();
+    // not laid out yet (a hidden tab, a card still animating in): try again on the next frames instead of drawing a stretched 300×150
+    if (!(R0.width > 2 && R0.height > 2)) { const n2 = (o._tries | 0) + 1; if (n2 < 40) requestAnimationFrame(() => thumb(cv, P, scene, Object.assign({}, o, { _tries: n2 }))); return; }
+    w = R0.width; h = R0.height; d = Math.min(window.devicePixelRatio || 1, 3); cv.width = Math.round(w * d); cv.height = Math.round(h * d); g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); }
   if (!(w > 2 && h > 2)) return;
   g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip();
   paintWater(g, w, h, T, P.N * 31 + 7, { mini: true });
   const pad = o.pad != null ? o.pad : Math.max(4, Math.min(w, h) * .07);
   const turn = (P.W > P.H) !== (w > h) && P.W !== P.H && !o.noTurn;
-  const GW = turn ? P.H : P.W, GH = turn ? P.W : P.H, cell = Math.min((w - pad * 2) / GW, (h - pad * 2) / GH), ox = (w - cell * GW) / 2, oy = (h - cell * GH) / 2;
+  const GW = turn ? P.H : P.W, GH = turn ? P.W : P.H, cell = Math.max(o.minCell || 0, Math.min((w - pad * 2) / GW, (h - pad * 2) / GH)), ox = (w - cell * GW) / 2, oy = (h - cell * GH) / 2;   // minCell: a close-up (the middle of the sea, cut by the frame)
   const xy = k => { const p = P.I[k], x = turn ? p.y : p.x, y = turn ? p.x : p.y; return [ox + (x + .5) * cell, oy + (y + .5) * cell]; };
   const C = colOf[T.name], r = cell * .38;
   if (!(cell > 1.5)) { g.restore(); return; }
   const sol = o.sol || (o.ink ? (P.sol || (P.sol = HE.solve(P))) : null), n = o.ink == null ? 1 : o.ink;
+  // bridges: the same wooden planks as the board (a strip made once per scene and size), islands: the same island pictures
   if (sol) {
-    const order = P.edges.map((_, e) => e).filter(e => sol[e] > 0), m = Math.round(order.length * n);
-    g.lineCap = 'butt';
-    order.slice(0, m).forEach(e => { const E = P.edges[e], a = xy(E.a), b = xy(E.b), v = sol[e], off = v === 1 ? [0] : v === 2 ? [-.15, .15] : [-.2, 0, .2];
-      const ux = b[0] - a[0], uy = b[1] - a[1], L = Math.hypot(ux, uy), nx = -uy / L, ny = ux / L;
-      off.forEach(of => { g.strokeStyle = rgb(C.wood2); g.lineWidth = Math.max(1.2, cell * (v === 1 ? .2 : .14)); g.beginPath(); g.moveTo(a[0] + nx * of * cell, a[1] + ny * of * cell); g.lineTo(b[0] + nx * of * cell, b[1] + ny * of * cell); g.stroke();
-        g.strokeStyle = rgb(C.wood); g.lineWidth = Math.max(.8, cell * (v === 1 ? .13 : .09)); g.beginPath(); g.moveTo(a[0] + nx * of * cell, a[1] + ny * of * cell); g.lineTo(b[0] + nx * of * cell, b[1] + ny * of * cell); g.stroke(); }); });
+    const order = P.edges.map((_, e) => e).filter(e => sol[e] > 0), m = Math.round(order.length * n), bw = cell * .25;
+    const sk = T.name + ':' + Math.round(bw * 4) + ':' + d; let ST = THUMB_STRIPS.get(sk);
+    if (!ST) { ST = { 1: makeStrip(T, bw, d), 2: makeStrip(T, bw * .7, d) }; THUMB_STRIPS.set(sk, ST); if (THUMB_STRIPS.size > 40) THUMB_STRIPS.delete(THUMB_STRIPS.keys().next().value); }
+    order.slice(0, m).forEach(e => { const E = P.edges[e], a = xy(E.a), b = xy(E.b), v = Math.min(2, sol[e]), dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), k = r * .78, len = L - 2 * k, S = ST[v];
+      g.save(); g.translate(a[0] + dx / L * k, a[1] + dy / L * k); g.rotate(Math.atan2(dy, dx));
+      g.fillStyle = 'rgba(8,36,48,.2)'; (v === 1 ? [0] : [-bw * .56, bw * .56]).forEach(o2 => g.fillRect(0, o2 - S.H * .23 + bw * .3, len, S.H * .46));
+      (v === 1 ? [0] : [-bw * .56, bw * .56]).forEach((o2, i) => g.drawImage(S.c, ((e * 97 + i * 211) % 600) * d, 0, Math.max(1, len * d), S.H * d, 0, o2 - S.H / 2, len, S.H));
+      g.restore(); });
   }
-  for (let k = 0; k < P.N; k++) { const [x, y] = xy(k);
-    if (r >= 7 && o.num !== false) drawIsland(g, T, x, y, r, P.I[k].n, k * 17 + 3, sol && n >= 1 ? 'ok' : '', {});
-    else { g.fillStyle = 'rgba(10,40,50,.25)'; g.beginPath(); g.arc(x + r * .1, y + r * .2, r, 0, 7); g.fill(); g.fillStyle = rgb(C.sand); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = rgb(C.grass); g.beginPath(); g.arc(x, y - r * .08, r * .72, 0, 7); g.fill(); } }
+  for (let k = 0; k < P.N; k++) { const [x, y] = xy(k), showNum = r >= 7 && o.num !== false, stt = sol && n >= 1 ? 'ok' : '';
+    if (showNum) drawIsland(g, T, x, y, r, P.I[k].n, k * 17 + 3, stt, {});
+    else if (r >= 2.2) { const S = thumbIsle(T, r, d, stt, k % 5); g.drawImage(S.c, x - S.w / 2, y - S.w / 2, S.w, S.w); }
+    else { g.fillStyle = rgb(C.sand); g.beginPath(); g.arc(x, y, Math.max(1.2, r), 0, 7); g.fill(); } }
   g.restore();
 }
 

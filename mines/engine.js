@@ -276,7 +276,7 @@ function hint(P, st) {
 // while it is stuck, a mushroom touching the explored area is moved into the unexplored part (repair), up to a limit, else a new draw
 function generate(o) {
   const w = o.w, h = o.h, N = w * h, n = o.n, R = rng(o.seed >>> 0), nb = nbrs(w, h);
-  const minOpen = o.minOpen != null ? o.minOpen : Math.max(8, Math.round((N - n) * 0.14));
+  const minOpen = o.minOpen != null ? o.minOpen : Math.max(8, Math.ceil((N - n) * 0.145));   // at least 14.5 % of the safe cells (rounded up: 13.5 % slipped through before)
   for (let attempt = 0; attempt < (o.tries || 60); attempt++) {
     // start: near the middle third, varied by the seed
     const sx = o.start ? o.start[0] : Math.floor(w * 0.25) + R.int(Math.max(1, Math.ceil(w * 0.5))), sy = o.start ? o.start[1] : Math.floor(h * 0.25) + R.int(Math.max(1, Math.ceil(h * 0.5)));
@@ -331,7 +331,7 @@ function parTime(P, r) {
 
 // ------------------------------------------------------------------ daily (built on the device: same seed → same board)
 // GEN_V names this generator; changing the generator changes future dailies only (the date is part of the seed).
-const GEN_V = 1;
+const GEN_V = 2;   // 2 (2026-12-04): the first opening at least 14.5 % (was rounded, 13.5 % passed)
 const DAILY = {
   e: { w: 8, h: 10, n: 12, need: r => r.cnt[2] >= 1 },
   m: { w: 9, h: 13, n: 22, need: r => r.cnt[2] >= 3 },

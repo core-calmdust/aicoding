@@ -1,4 +1,4 @@
-/* HashiSound — the sounds of ひとふでライン, made with Web Audio (no files).
+/* HashiSound — the sounds of 橋をかけろ (ひとふでライン's mallet and chords, plus the wood of the planks), made with Web Audio (no files).
    A soft mallet (kalimba-like: a sine with a quick inharmonic partial) through a small generated room reverb.
    Each line drawn rings the next step of a major pentatonic scale, climbing with the progress of the figure, so the last line
    lands on the top note; the clear is a rising arpeggio with a bell shimmer. Undo is the same note, muted and falling. */
@@ -185,6 +185,20 @@ function touch(t, f = 2600, gain = 0.05) {
   const s = ctx.createBufferSource(); s.buffer = b; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 1.2;
   const g = ctx.createGain(); g.gain.value = gain; s.connect(bp); bp.connect(g); g.connect(out); s.start(t);
 }
+/* 橋をかけろ: a plank set down on a wooden bridge — the knock of wood, built from its parts: a short noise burst rung through two
+   narrow resonances of a board (its body ~ 520–700 Hz and a higher mode ~ 1.3–1.6 kHz, a little different each plank), a low thump
+   that falls in pitch (the plank landing on the beams), and a tiny dry click on top. All under 0.12 s. */
+let WN = null;
+function wood(t, k, gain = 1) {
+  if (!WN || WN.sampleRate !== ctx.sampleRate) { const n = Math.floor(ctx.sampleRate * .12); WN = ctx.createBuffer(1, n, ctx.sampleRate); const d = WN.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; }
+  const j = ((k * 37) % 11) / 11, s = ctx.createBufferSource(); s.buffer = WN;
+  const env = ctx.createGain(); env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(.55 * gain, t + .002); env.gain.exponentialRampToValueAtTime(.001, t + .09);
+  [[520 + j * 180, 9, 1], [1300 + j * 300, 7, .55]].forEach(([f, q, a]) => { const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q; const g = ctx.createGain(); g.gain.value = a; s.connect(bp); bp.connect(g); g.connect(env); });
+  env.connect(bus || out); s.start(t); s.stop(t + .12);
+  const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(210 - j * 30, t); o.frequency.exponentialRampToValueAtTime(105, t + .06);
+  og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(.32 * gain, t + .003); og.gain.exponentialRampToValueAtTime(.001, t + .08); o.connect(og); og.connect(bus || out); o.start(t); o.stop(t + .1);
+  touch(t + .001, 5200, .018 * gain);
+}
 // the note for the k-th line of n (0-based): up the pentatonic over about two octaves, from C5
 function stepOf(k, n) { const steps = Math.min(12, Math.max(5, n)); return n <= 1 ? 0 : Math.round(k / (n - 1) * (steps - 1)); }
 const noteAt = st => TH.root + TH.sc[st % 5] + 12 * Math.floor(st / 5);
@@ -279,14 +293,12 @@ const S = {
   // bright two-note bell from the chord; a bridge that would cross another — a dull muted knock
   plank(k, n) { if (!on || !init()) return; const t = ctx.currentTime, p = n <= 1 ? 1 : Math.min(1, k / n);
     wet.gain.setTargetAtTime((0.16 + 0.12 * p) * (IN.room || 1), t, 0.08);
-    mallet(midi(TH.root - 12 + (TH.root < 66 ? 12 : 0)), t, { gain: 0.11, decay: 0.09, lp: 900, bright: 0, pure: true });
-    touch(t, 1500, 0.05); touch(t + 0.012, 4200, 0.02);
-    strike(Math.round(p * 11), 12, t + 0.03); },
+    wood(t, k); strike(Math.round(p * 11), 12, t + 0.035); },
   unplank(k, n) { if (!on || !init()) return; const t = ctx.currentTime, m = noteOf(Math.round((n <= 1 ? 0 : Math.min(1, k / n)) * 11), 12);
-    mallet(midi(m - 12 + octUp()), t, { gain: 0.12, decay: 0.26, lp: 1500, bend: 0.95, bright: 0.02, inst: true }); touch(t, 1100, 0.03); },
+    mallet(midi(m - 12 + octUp()), t, { gain: 0.12, decay: 0.26, lp: 1500, bend: 0.95, bright: 0.02, inst: true }); wood(t, k + 5, .45); },
   isle(c) { if (!on || !init()) return; const t = ctx.currentTime + 0.04, up = CHD.v.filter(iv => iv >= 12), a = up[(c || 0) % Math.max(1, up.length)] || 12;
     mallet(midi(TH.root + 12 + a), t, { gain: 0.07, decay: 0.9, bright: 0.12, lp: 7000, pure: true }); mallet(midi(TH.root + 24 + (a % 12)), t + 0.07, { gain: 0.045, decay: 1.1, bright: 0.1, lp: 8000, pure: true }); },
-  blocked() { if (!on || !init()) return; const t = ctx.currentTime; mallet(midi(TH.root - 17), t, { gain: 0.14, decay: 0.16, lp: 700 }); touch(t, 600, 0.06); },
+  blocked() { if (!on || !init()) return; const t = ctx.currentTime; mallet(midi(TH.root - 17), t, { gain: 0.14, decay: 0.16, lp: 700 }); wood(t, 3, .7); wood(t + .07, 8, .5); },
   touch() { if (!on || !init()) return; touch(ctx.currentTime, 2400, 0.03); },
 };
 window.HashiSound = S;

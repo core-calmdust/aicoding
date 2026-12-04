@@ -66,8 +66,27 @@ const med = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
 // the same kind of room gets harder from chapter to chapter (basics 1→3, one-way 5→6, mixed 10→12)
 [[0, 1], [1, 2], [4, 5], [9, 10], [10, 11]].forEach(([a, b]) => T(med(ST.levels[a].s.map(J => J.d)) < med(ST.levels[b].s.map(J => J.d)), `median D: LEVEL ${a + 1} < ${b + 1}`));
 T(maxW <= 8 && maxH <= 10, `rooms fit a phone (max ${maxW}×${maxH})`);
+// alike rooms not close together, and variety (claude/nobiru-quality.md E, F)
+{ const { sim } = require('./sim.js');
+  ST.levels.forEach((L, l) => {
+    let worst = 0, where = '';
+    for (let i = 0; i < L.s.length; i++) for (let j = i + 1; j <= Math.min(L.s.length - 1, i + 3); j++) { const v = sim(L.s[i], L.s[j]); if (v > worst) { worst = v; where = `${i + 1}/${j + 1}`; } }
+    T(worst < .6, `LEVEL ${l + 1}: alike rooms within 3 places (${worst.toFixed(2)} at ${where})`);
+    const adj = []; for (let i = 0; i + 1 < L.s.length; i++) adj.push(sim(L.s[i], L.s[i + 1])); adj.sort((x, y) => x - y);
+    T(adj[adj.length >> 1] <= .45, `LEVEL ${l + 1}: neighbours' likeness median ${adj[adj.length >> 1].toFixed(2)} ≤ .45`);
+    if (l < 3) { const sizes = new Set(L.s.map(J => J.w + 'x' + J.h)).size; T(sizes >= 5, `LEVEL ${l + 1}: ${sizes} room sizes (≥ 5)`);
+      const notch = L.s.filter(J => { for (let x = 0; x < J.w; x++) for (const y of [0, J.h - 1]) if (J.g[y * J.w + x] === '#') return true; for (let y = 0; y < J.h; y++) for (const x of [0, J.w - 1]) if (J.g[y * J.w + x] === '#') return true; return false; }).length;
+      T(notch >= L.s.length * .3, `LEVEL ${l + 1}: ${notch} rooms with a cut outline (≥ 30 %)`); }
+  });
+}
 // today's puzzles
 for (const k of ['e', 'm', 'h']) { T(DA[k] && DA[k].length >= 100, `daily ${k}: ${DA[k] ? DA[k].length : 0} puzzles`); (DA[k] || []).slice(0, 400).forEach((J, i) => checkStage(J, `daily ${k}${i}`)); }
+// (2026-12-04 review) the three tiers never overlap in difficulty, a lap takes 200 days or more, no room twice (turned or mirrored, the same start)
+{ const R = { e: [0, 8.5], m: [10, 19], h: [21, 99] }, key = J => { let best = null; for (let t = 0; t < 8; t++) { const W = t & 4 ? J.h : J.w, H = t & 4 ? J.w : J.h, g = new Array(W * H); let S = 0; for (let y = 0; y < J.h; y++) for (let x = 0; x < J.w; x++) { let X = x, Y = y; if (t & 1) X = J.w - 1 - X; if (t & 2) Y = J.h - 1 - Y; if (t & 4) [X, Y] = [Y, X]; const c = J.g[y * J.w + x]; g[Y * W + X] = c; if (y * J.w + x === J.s) S = Y * W + X; } const k = W + 'x' + H + ':' + S + ':' + g.join(''); if (best == null || k < best) best = k; } return best; };
+  const seen = new Map(); let dup = 0;
+  for (const k of ['e', 'm', 'h']) { const L = DA[k] || []; T(L.length >= 200, `daily ${k}: a lap of ${L.length} days (≥ 200)`); T(L.every(J => J.d >= R[k][0] && J.d <= R[k][1]), `daily ${k}: difficulty inside ${R[k][0]}–${R[k][1]}`);
+    L.forEach(J => { const q = key(J); if (seen.has(q)) dup++; seen.set(q, k); }); }
+  T(dup === 0, `daily: ${dup} rooms twice`); }
 T(med(DA.e.map(J => J.d)) < med(DA.m.map(J => J.d)) && med(DA.m.map(J => J.d)) < med(DA.h.map(J => J.d)), 'daily: easy < normal < hard');
 // the rules course's rooms can be filled
 { const src = fs.readFileSync(path.join(__dirname, '../rules.js'), 'utf8'), m = src.match(/const PZ = (\{[\s\S]*?\n\});/); const PZ = eval('(' + m[1] + ')');
