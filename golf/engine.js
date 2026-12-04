@@ -374,7 +374,12 @@
   function costOf(h, x, y, sim, v0, pen) {
     if (sim.res === 'cup') return 0;
     if (sim.res === 'water' || sim.res === 'ob') return (pen || 1) + v0;
-    return value(h, sim.end[0], sim.end[1]);
+    // (2026-12-04 ユーザー：最上級でも高いタイルを越せず打ち切りに) a flick that leaves the ball where it was (a wall in the way, the map's value
+    // there too hopeful) is a stroke thrown away: counted so, the AI lofts over the step instead of nudging the wall again
+    const v = value(h, sim.end[0], sim.end[1]);
+    if (Math.hypot(sim.end[0] - x, sim.end[1] - y) < 4) return Math.max(v, v0) + 1;
+    if (v >= v0 - .05 && Math.hypot(sim.end[0] - h.cup[0], sim.end[1] - h.cup[1]) > Math.hypot(x - h.cup[0], y - h.cup[1]) - 2) return v + .6;   // (no better and no nearer: as good as wasted)
+    return v;
   }
   // the levels: angles × powers looked at, how many of the best are re-checked against the hand's error, and how many samples
   function plan(lv) {
