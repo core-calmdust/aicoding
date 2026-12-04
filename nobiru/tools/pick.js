@@ -19,7 +19,9 @@ const CH = [   // the fun line of each chapter: about the 30th percentile of its
   { set: 'c9', g: 'f', q: 85 }, { set: 'c10', g: 'x', q: 70 }, { set: 'c11', g: 'x', q: 72 }, { set: 'c12', g: 'x', q: 70 },
 ];
 const RK = { warp: 'w', arrow: 'o', str: 's', turn: 's', zone: 'z', food: 'f' };
-const load = set => { let out = []; for (const f of fs.readdirSync(DIR)) if (f.startsWith(set + '-') && f.endsWith('.json')) out = out.concat(JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8'))); return out; };
+// at most 7 cells wide (a 360 px phone keeps 40 px cells, claude/nobiru-quality.md 1b)
+const MAXW = 7;
+const load = set => { let out = []; for (const f of fs.readdirSync(DIR)) if (f.startsWith(set + '-') && f.endsWith('.json')) out = out.concat(JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8'))); return out.filter(J => J.w <= MAXW); };
 // a room's key, the same for its 8 turns and mirrors
 function canon(J) {
   const keys = [];
@@ -55,7 +57,7 @@ function choose(list, n, qmin) {
       let band = pool.filter(J => !used.has(J) && J.m.D >= a0 && (J.m.D < a1 || b === n - 1));
       if (!band.length) band = pool.filter(J => !used.has(J)).sort((x, y) => Math.abs(x.m.D - (a0 + a1) / 2) - Math.abs(y.m.D - (a0 + a1) / 2)).slice(0, 4);
       // the most fun of the band, less what it shares with the rooms already chosen (a room like one chosen loses)
-      const score = J => J.q - 120 * Math.max(0, Math.max(0, ...picked.map(Q => sim(J, Q))) - .45);
+      const score = J => J.q - 120 * Math.max(0, Math.max(0, ...picked.map(Q => sim(J, Q))) - .45) - (J.ns ? 30 : 0);   // one answer first
       band.sort((x, y) => score(y) - score(x)); used.add(band[0]); picked.push(band[0]);
     }
   }
@@ -97,8 +99,10 @@ levels.forEach(L => { let b = 0; L.s.forEach((J, i) => { if (J.w * J.h > L.s[b].
 fs.writeFileSync(path.join(__dirname, '../stages.json'), JSON.stringify({ v: 1, levels }));
 // today's puzzles
 const daily = {};
+// the three tiers never overlap in difficulty (D): easy ≤ 8.5 < 10 ≤ normal ≤ 19 < 21 ≤ hard; the same room only once
+const DR = { e: [0, 8.5], m: [10, 19], h: [21, 99] };
 for (const [k, set, qmin] of [['e', 'de', 70], ['m', 'dm', 80], ['h', 'dh', 65]]) {
-  const list = load(set).filter(J => J.q >= qmin && !J.m.ab && !seen.has(canon(J)));
+  const list = load(set).filter(J => J.q >= qmin && !J.m.ab && J.m.D >= DR[k][0] && J.m.D <= DR[k][1] && !seen.has(canon(J)) && (seen.add(canon(J)), true));
   // a fixed shuffle (the same file gives the same days)
   const r = E.rng(E.hashStr('nobi-daily-' + k)); for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
   daily[k] = list.map(slim).map(J => { delete J.tm; return J; });

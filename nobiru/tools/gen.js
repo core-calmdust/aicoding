@@ -21,11 +21,11 @@ const SETS = {
   c8: { w: [6, 7], h: [7, 8], fill: [.86, .98], marks: ['str', 'turn'] },
   c9: { w: [6, 7], h: [6, 8], fill: [.86, .98], marks: ['food'] },
   c10: { w: [7, 7], h: [7, 8], fill: [.86, .98], marks: ['zone', 'food'] },
-  c11: { w: [7, 8], h: [8, 9], fill: [.86, .97], marks: ['arrow', 'str', 'turn'], warp: [0, 2] },
-  c12: { w: [7, 8], h: [8, 10], fill: [.86, .97], marks: ['arrow', 'str', 'turn', 'zone', 'food'], warp: [0, 2] },
+  c11: { w: [7, 7], h: [8, 9], fill: [.86, .97], marks: ['arrow', 'str', 'turn'], warp: [0, 2] },
+  c12: { w: [7, 7], h: [8, 10], fill: [.86, .97], marks: ['arrow', 'str', 'turn', 'zone', 'food'], warp: [0, 2] },
   de: { w: [5, 6], h: [6, 7], fill: [.74, .93], marks: [], blobs: [2, 4], multi: 2 },
   dm: { w: [6, 7], h: [7, 8], fill: [.82, .96], marks: ['arrow', 'str', 'turn'], warp: [0, 1] },
-  dh: { w: [7, 8], h: [8, 10], fill: [.84, .97], marks: ['arrow', 'str', 'turn', 'zone', 'food'], warp: [0, 2] },
+  dh: { w: [7, 7], h: [8, 10], fill: [.84, .97], marks: ['arrow', 'str', 'turn', 'zone', 'food'], warp: [0, 2] },
 };
 const ri = (r, a, b) => a + Math.floor(r() * (b - a + 1));
 

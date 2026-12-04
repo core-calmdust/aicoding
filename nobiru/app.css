@@ -163,7 +163,7 @@ body{--hfb:#0a1712}
 /* the board's paper (2026-12-02 「一級品の芸術作品のような美しさ」): a fine grain and the faintest vignette — a still background, painted
    once, under the canvas (nothing is redrawn for it while drawing) */
 .pboard{border-radius:22px;background-color:var(--hfb);transition:background-color .8s;background-image:radial-gradient(ellipse 75% 65% at 50% 44%,rgba(255,255,255,.045),transparent 70%),radial-gradient(ellipse 100% 95% at 50% 45%,transparent 58%,rgba(0,0,0,.3)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .45 0 0 0 0 .42 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
-#board{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+#board{position:absolute;inset:0;width:100%;height:100%;display:block;transition:transform .5s cubic-bezier(.3,1.2,.5,1);touch-action:none;user-select:none;-webkit-user-select:none}
 .ptoast{position:absolute;left:50%;bottom:8px;transform:translate(-50%,8px);max-width:min(92%,560px);background:color-mix(in srgb,var(--text) 88%,transparent);color:var(--board);padding:9px 16px;border-radius:14px;font-weight:700;font-size:15px;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:5}
 .ptoast.on{opacity:1;transform:translate(-50%,0)}
 .pctl{background-image:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 70%);flex:none;display:flex;align-items:center;justify-content:space-around;width:min(560px,calc(100% - 24px));margin:6px auto max(12px,env(safe-area-inset-bottom));background:var(--bar);border-radius:16px;padding:6px 8px;box-shadow:0 4px 16px color-mix(in srgb,var(--bar) 28%,transparent)}
@@ -1245,3 +1245,28 @@ canvas.nb-cv{image-rendering:auto}
 
 /* the title on one line (app.js fitTitle shrinks it to fit) */
 .top .logo span{white-space:nowrap!important;text-wrap:nowrap;overflow-wrap:normal}
+/* phones held sideways (2026-12-04 review: cells under 40 px): the top bar stands as a column on the left, the controls on the right,
+   the board takes the whole height (tall rooms are shown lying down, app.js turnFor) */
+@media (max-height:500px) and (orientation:landscape){
+  #play{grid-template-columns:96px minmax(0,1fr) 72px!important;grid-template-rows:minmax(0,1fr)!important}
+  #play .pbar{grid-column:1!important;grid-row:1!important;flex-direction:column;justify-content:space-between;align-items:center;height:auto;margin:6px 0 6px max(6px,env(safe-area-inset-left));padding:8px 4px;border-radius:18px;width:auto}
+  #play .pinfo{flex-direction:column;gap:4px}#play .pinfo i{width:28px;height:1.5px}
+  #play .pright{flex-direction:column;gap:6px}
+  #play .pboard{grid-column:2!important;grid-row:1!important;margin:6px 6px}
+  #play .pctl{grid-column:3!important;grid-row:1!important}
+}
+/* PC: the clear card stands to the right of the room (the room and the character's smile stay in view) */
+@media (min-width:1040px) and (min-aspect-ratio:4/3){
+  .clearov{place-items:center end;padding:24px max(28px,4vw) 24px 24px;background:linear-gradient(to right,transparent 45%,color-mix(in srgb,var(--board) 70%,transparent))}
+}
+/* (2026-12-04 review) the stage list on phones: no label under 12 px, chapter names break only between words (not 「はじめのへ／や」),
+   the group line wraps instead of being cut with …; toasts wide enough not to break words; rule cards keep words together */
+@media (max-width:760px){
+  .stpanel .lvno{font-size:12px}.lvpg small{font-size:12px}
+  .stpanel .lvnm{word-break:keep-all;overflow-wrap:normal;line-break:strict;text-wrap:balance;hyphens:auto}
+  .stgh span{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35}
+}
+.lvnm{word-break:keep-all;overflow-wrap:normal;line-break:strict;text-wrap:balance}
+.ptoast{max-width:min(96%,600px);word-break:keep-all;line-break:strict;text-wrap:balance}
+.htoast{max-width:min(92vw,560px);word-break:keep-all;line-break:strict;text-wrap:balance;white-space:normal;text-align:center}
+.rc1 p,.rcard p{word-break:keep-all;line-break:strict;text-wrap:pretty}

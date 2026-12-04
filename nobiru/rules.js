@@ -357,14 +357,40 @@ function heroPic(kind) {
   setTimeout(() => { if (!cv.isConnected) return; const J = kind === 'fin' ? { w: 4, h: 3, g: '............', s: 0, sol: 'RRRDLLLDRRR' } : { w: 4, h: 4, g: '.....#..........', s: 12, sol: 'UUURRRDDDLUL' }; HB.thumb(cv, HE.parse(J), kind === 'fin' ? 'mint' : 'sakura', { ink: 1, skin: A.skinId(), pad: 4 }); }, 30);
   return cv;
 }
-function playNow() { close(); const G = A.G; if (!G && document.body.dataset.screen === 'home') { const b = document.getElementById('heroGo'); if (b) b.click(); } }
+function playNow() { close(0, () => { const G = A.G; if (!G && document.body.dataset.screen === 'home') { const b = document.getElementById('heroGo'); if (b) b.click(); } }); }
 
 function open(p) {
-  const wrap = $('#rulesWrap'); wrap.hidden = false; requestAnimationFrame(() => wrap.classList.add('on'));
+  const wrap = $('#rulesWrap'); wrap.hidden = false; histOpen(); requestAnimationFrame(() => wrap.classList.add('on'));
   if (!built) build();
   dir = 1; page = Math.max(0, Math.min(PAGES.length - 1, p | 0)); render();
 }
-function close() { gen++; stopBoard(); const wrap = $('#rulesWrap'); wrap.classList.remove('on'); wrap.hidden = true; }
+// history (2026-12-04 ユーザー「戻るボタンが効かない」): the rules course is a layer with its own history entry, like the dialogs — the
+// browser's back (the iPhone's edge swipe) closes it and nothing else (before, the screen under it changed while it stayed open, or
+// the page was left from home); ✕ / the backdrop / Esc take the entry off again. then: what to do once the entry is gone (a screen
+// it opens is pushed on the right entry — a back still on its way would take that new entry off instead)
+let rHist = false, rId = '', rSkip = 0, rThen = null;
+function histOpen() {
+  if (rHist) return;
+  try {
+    rId = 'rl' + Date.now(); const st = history.state || {}, mw = document.getElementById('mw');
+    // opened from a dialog that has just closed (the result card's 「ルール」): its entry, still there, becomes the course's
+    if (st.hfModal && mw && mw.hidden) { const s2 = Object.assign({}, st, { hfRules: rId, mTop: rId }); delete s2.hfModal; history.replaceState(s2, ''); }
+    else history.pushState(Object.assign({}, st, { hfRules: rId, mTop: rId }), '');
+    rHist = true;
+  } catch (e) {}
+}
+function runThen() { const f = rThen; rThen = null; if (f) f(); }
+function close(how, then) {
+  gen++; stopBoard(); const wrap = $('#rulesWrap'); wrap.classList.remove('on'); wrap.hidden = true;
+  const had = rHist; rHist = false; rThen = typeof then === 'function' ? then : null;
+  if (how !== 'pop' && had && history.state && history.state.hfRules === rId) { rSkip = Date.now(); history.back(); setTimeout(runThen, 700); }
+  else runThen();
+}
+addEventListener('popstate', e => {
+  if (rSkip) { const t = rSkip; rSkip = 0; if (Date.now() - t < 1500) { e.stopImmediatePropagation(); runThen(); return; } }   // our own back (time-bounded: never left waiting)
+  if (!rHist || (history.state && history.state.hfRules === rId)) return;
+  if (visible()) { e.stopImmediatePropagation(); close('pop'); } else rHist = false;
+}, true);
 function visible() { const wr = $('#rulesWrap'); return wr && !wr.hidden; }
 $('#rulesWrap').addEventListener('click', e => { if (e.target.id === 'rulesWrap') close(); });
 document.addEventListener('keydown', e => {

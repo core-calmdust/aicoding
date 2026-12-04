@@ -81,6 +81,12 @@ T(maxW <= 8 && maxH <= 10, `rooms fit a phone (max ${maxW}×${maxH})`);
 }
 // today's puzzles
 for (const k of ['e', 'm', 'h']) { T(DA[k] && DA[k].length >= 100, `daily ${k}: ${DA[k] ? DA[k].length : 0} puzzles`); (DA[k] || []).slice(0, 400).forEach((J, i) => checkStage(J, `daily ${k}${i}`)); }
+// (2026-12-04 review) the three tiers never overlap in difficulty, a lap takes 200 days or more, no room twice (turned or mirrored, the same start)
+{ const R = { e: [0, 8.5], m: [10, 19], h: [21, 99] }, key = J => { let best = null; for (let t = 0; t < 8; t++) { const W = t & 4 ? J.h : J.w, H = t & 4 ? J.w : J.h, g = new Array(W * H); let S = 0; for (let y = 0; y < J.h; y++) for (let x = 0; x < J.w; x++) { let X = x, Y = y; if (t & 1) X = J.w - 1 - X; if (t & 2) Y = J.h - 1 - Y; if (t & 4) [X, Y] = [Y, X]; const c = J.g[y * J.w + x]; g[Y * W + X] = c; if (y * J.w + x === J.s) S = Y * W + X; } const k = W + 'x' + H + ':' + S + ':' + g.join(''); if (best == null || k < best) best = k; } return best; };
+  const seen = new Map(); let dup = 0;
+  for (const k of ['e', 'm', 'h']) { const L = DA[k] || []; T(L.length >= 200, `daily ${k}: a lap of ${L.length} days (≥ 200)`); T(L.every(J => J.d >= R[k][0] && J.d <= R[k][1]), `daily ${k}: difficulty inside ${R[k][0]}–${R[k][1]}`);
+    L.forEach(J => { const q = key(J); if (seen.has(q)) dup++; seen.set(q, k); }); }
+  T(dup === 0, `daily: ${dup} rooms twice`); }
 T(med(DA.e.map(J => J.d)) < med(DA.m.map(J => J.d)) && med(DA.m.map(J => J.d)) < med(DA.h.map(J => J.d)), 'daily: easy < normal < hard');
 // the rules course's rooms can be filled
 { const src = fs.readFileSync(path.join(__dirname, '../rules.js'), 'utf8'), m = src.match(/const PZ = (\{[\s\S]*?\n\});/); const PZ = eval('(' + m[1] + ')');

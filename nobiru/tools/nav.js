@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* のびのびニョロロン — every button answers (iPhone 390×844, DPR 3, touch taps). node nobiru/tools/nav.js
+/* のびのびニャロロン — every button answers (iPhone 390×844, DPR 3, touch taps). node nobiru/tools/nav.js
    The ways back: the ‹ of the stage list and of the play screen, the browser's back, from a stage reached through the list, the
    hero's ▶, today's puzzle, a ?stage= link. Then every button of the home, the play screen, the clear card and the dialogs:
    each must change something visible (a screen, a dialog, a tab, the body) and nothing may throw. Exit 1 on a failure. */
@@ -63,6 +63,14 @@ const W = require('./pw.js');
   T(await pg.evaluate(() => !document.getElementById('clearOv').hidden), 'the clear card');
   T(await tap('#cList'), 'tap 一覧'); T(await scr() === 'level', '一覧 → the stage list (got ' + await scr() + ')');
   T(await tap('#lvBack'), '‹ list after clear'); T(await scr() === 'home', '‹ → home after clear (got ' + await scr() + ')');
+  console.log('section 8', await scr(), pg.url()); // 8. the rules course: the browser's back (the iPhone's edge swipe) closes it and nothing else
+  await pg.goto(W.BASE + 'nobiru/?mock=1&stage=1-6'); await pg.waitForFunction(() => document.body.classList.contains('ready')); await pg.waitForTimeout(900); await closeAll();
+  await pg.evaluate(() => NobiApp.openRules(2)); await pg.waitForTimeout(500); T(await modal(), 'the rules course opens');
+  await pg.goBack(); await pg.waitForTimeout(800); T(!(await modal()), 'browser back closes the rules'); T(await scr() === 'play', 'browser back over the rules keeps the play screen (got ' + await scr() + ')');
+  await pg.evaluate(() => NobiApp.openRules(0)); await pg.waitForTimeout(500); await pg.keyboard.press('Escape'); await pg.waitForTimeout(900); T(!(await modal()) && await scr() === 'play', 'Esc closes the rules, the screen stays');
+  T(await tap('#pBack'), '‹ after the rules'); T(await scr() !== 'play', '‹ after the rules leaves the stage (got ' + await scr() + ')');
+  await pg.goto(W.BASE + 'nobiru/?mock=1'); await pg.waitForFunction(() => document.body.classList.contains('ready')); await pg.waitForTimeout(800); await closeAll();
+  const u0 = pg.url(); await pg.evaluate(() => NobiApp.openRules(0)); await pg.waitForTimeout(500); await pg.goBack(); await pg.waitForTimeout(800); T(pg.url() === u0 && !(await modal()) && await scr() === 'home', 'browser back over the rules at home stays in the game (at ' + pg.url() + ')');
   console.log(`nav: ${ok} ok, ${bad.length} failed, page errors ${errs.length}`); bad.forEach(x => console.log('  ✗ ' + x)); errs.slice(0, 5).forEach(x => console.log('  ERR ' + x));
   await b.close(); process.exit(bad.length || errs.length ? 1 : 0);
 })();

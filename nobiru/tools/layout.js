@@ -3,7 +3,7 @@
    Screens: home, a level, play (a rule stage), the clear card, settings, rankings (?mock=1), the rules tour (pages 1, 4, 7).
    Sizes: PC 1920×1080, 1366×768, phone 390×844, 360×740, phone sideways 844×390; skins (the app's colours, light and dark): 6 on home and play.
    Finds: anything wider than the window (horizontal overflow), text cut by its box (scrollWidth > clientWidth on
-   buttons / labels), buttons whose label wraps to two lines, text under 12 px (body text under 14 px on phones / 15 px on PC),
+   buttons / labels), buttons whose label wraps to two lines, text under 12 px (also the stage list's labels; a chapter's name broken inside a word; text cut with …), a cell under 40 css px on phones, the board not filling the height when held sideways, (body text under 14 px on phones / 15 px on PC),
    the play screen's bars overlapping the board, the board under 60 % of the free height, controls off screen. */
 const path = require('path'), fs = require('fs');
 const W = require('./pw.js');
@@ -25,6 +25,9 @@ const probe = () => {
     if (fs < 12 && (e.textContent || '').trim().length > 1 && !e.matches('sup')) out.push(`small text ${fs}px: ${name}`);
     if (e.matches('.btn, .rtabs button, .dt, .hfr-nav button') && (e.textContent || '').trim()) { const lh = parseFloat(cs.lineHeight) || fs * 1.3, inner = r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom); const sp = e.querySelector('span:not(.arw):not(.meter)'); const tr = (sp || e).getClientRects(); if (!e.matches('.dt') && tr.length && (sp ? sp.getBoundingClientRect().height : 0) > lh * 1.6) out.push(`label wraps: ${name}`); }
   });
+  // (2026-12-04 review) the stage list's small labels, a chapter's name broken inside a word, a chapter's line cut short with …
+  document.querySelectorAll('.stt .sno, .stt .sst, .stt .stm, .stjump b, .stjump small, .stgh b, .stgh span, .stgh small, .lvnm, .lvno, .ppal .prl').forEach(e => { if (!vis(e)) return; const cs = getComputedStyle(e), fs = parseFloat(cs.fontSize); if (fs < 12 - .01 && (e.textContent || '').trim()) out.push(`stage list text ${fs}px: .${String(e.className).split(' ')[0] || e.tagName}`); if (cs.textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth + 1) out.push(`cut with …: ${(e.textContent || '').trim().slice(0, 16)}`); });
+  document.querySelectorAll('.stjump b, .stgh b').forEach(e => { if (!vis(e)) return; const w = (e.textContent || '').trim(); if (!/[\u3000-\u9fff\uac00-\ud7af]/.test(w) && e.getClientRects().length && e.getBoundingClientRect().height > parseFloat(getComputedStyle(e).lineHeight || 16) * 1.6) { const words = w.split(/\s+/), r = document.createRange(); let cut = words.length === 1; if (!cut) { /* a word whose letters sit on two lines */ let i = 0; for (const x of words) { const tn = e.firstChild && e.firstChild.nodeType === 3 ? e.firstChild : null; if (!tn) break; const j = tn.data.indexOf(x, i); if (j < 0) break; r.setStart(tn, j); r.setEnd(tn, j + x.length); if (r.getClientRects().length > 1) { cut = true; break; } i = j + x.length; } } if (cut) out.push(`chapter name breaks inside a word: ${w}`); } });
   // body text sizes
   document.querySelectorAll('.rcard p, .hfr-body, .hfr-sec p, .cnote, .rmsg, .hfr-q').forEach(e => { if (!vis(e)) return; const fs = parseFloat(getComputedStyle(e).fontSize); if (fs < (phone ? 14 : 15) - .01) out.push(`body text ${fs}px: .${String(e.className).split(' ')[0]}`); });
   if (scr === 'play' && !document.querySelector('.mw:not([hidden])') && document.getElementById('clearOv').hidden) {
@@ -32,7 +35,9 @@ const probe = () => {
     if (bd.top < b.bottom - 1) out.push('board under the top bar'); const hit = (A, B2) => A.left < B2.right - 1 && A.right > B2.left + 1 && A.top < B2.bottom - 1 && A.bottom > B2.top + 1; if (hit(bd, c)) out.push('board under the controls');
     if (c.bottom > vh + 1) out.push(`controls below the screen (${c.bottom} > ${vh})`);
     const side = c.height > c.width, free = vh - b.height - (side ? 0 : c.height); if (Math.min(bd.height, bd.width) < Math.min(free, vw) * .6 && bd.height < free * .6) out.push(`board small: ${bd.width}×${bd.height}`);
-    const B = window.NobiApp && NobiApp.board; if (B && B.puzzle) { for (let i = 0; i < B.puzzle.n; i++) { if (B.puzzle.wall[i]) continue; const [x0, y0] = B.cellXY(i), cr = document.getElementById('board').getBoundingClientRect(), x = cr.left + x0, y = cr.top + y0; if (x < bd.left + 4 || x > bd.right - 4 || y < bd.top + 4 || y > bd.bottom - 4) { out.push('a cell outside the board'); break; } } }
+    const B = window.NobiApp && NobiApp.board; if (B && B.puzzle && phone && B.metrics.cs < 40 - .01) out.push(`cell ${B.metrics.cs.toFixed(1)} css px (< 40)`);
+    if (vw > vh && phone && B && B.puzzle) { const free = vh - (side ? 0 : c.height) - (b.height < vh * .5 ? b.height : 0); if (bd.height < free * .8) out.push(`sideways: board ${Math.round(bd.height)} of ${Math.round(free)} px high`); }
+    if (B && B.puzzle) { for (let i = 0; i < B.puzzle.n; i++) { if (B.puzzle.wall[i]) continue; const [x0, y0] = B.cellXY(i), cr = document.getElementById('board').getBoundingClientRect(), x = cr.left + x0, y = cr.top + y0; if (x < bd.left + 4 || x > bd.right - 4 || y < bd.top + 4 || y > bd.bottom - 4) { out.push('a cell outside the board'); break; } } }
   }
   return out;
 };
@@ -45,7 +50,7 @@ const probe = () => {
     await p.addInitScript(l => { if (sessionStorage.getItem('lay-init')) return; sessionStorage.setItem('lay-init', '1'); localStorage.setItem('aicoding-lang', l); localStorage.setItem('aicoding-nobiru', JSON.stringify({ seenRule: { w: 1, o: 1, s: 1, z: 1, f: 1 }, st: { '1-1': { s: 3, t: 4200 }, '1-2': { s: 2, t: 6100 } }, name: 'テスト' })); }, lang);
     await p.goto(base + 'nobiru/?mock=1', { waitUntil: 'networkidle' }); await p.waitForFunction(() => document.body.classList.contains('ready'));
     const themes = lang === 'ja' ? THEMES : ['leaf'];
-    const shot = async n => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${w}x${h}-${lang}-${n}.png`) }); };
+    const shot = async n => { if (SHOTS) try { await p.screenshot({ path: path.join(SHOTS, `${w}x${h}-${lang}-${n}.png`), timeout: 90000 }); } catch (e) { console.log(`  (no screenshot ${w}×${h} ${lang} ${n}: ${e.message.split('\n')[0]})`); } };   // (a loaded machine: a slow picture is not a layout problem)
     const run = async tag => { await p.waitForTimeout(450); const r = await p.evaluate(probe); checks++; r.forEach(x => { const m = `${w}×${h} ${lang} ${tag}: ${x}`; if (!problems.includes(m)) console.log('  ' + m); problems.push(m); }); await shot(tag); };
     for (const th of themes) {
       await p.evaluate(t => { const d = JSON.parse(localStorage.getItem('aicoding-nobiru')); d.hskin = t; d.hsk = { [t]: 1 }; localStorage.setItem('aicoding-nobiru', JSON.stringify(d)); }, th);

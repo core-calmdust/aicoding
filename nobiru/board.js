@@ -12,7 +12,7 @@
 'use strict';
 const E = window.NobiEngine;
 const SKN = () => window.NobiSkins;
-const R = 16, MG = 12;   // pixels of a cell in the pixel canvas, and the margin round it (the frame, ears, tails)
+const R = 16, MG = 10;   // pixels of a cell in the pixel canvas, and the margin round it (the frame, ears, tails)
 const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
 // the rooms (soft colours; the reference pink is calmed down)
 const SCENES = {
@@ -59,7 +59,9 @@ Painter.prototype.layout = function (P, box) {
   this.LW = w * R + MG * 2; this.LH = h * R + MG * 2;
   const avW = box.W - box.pad * 2, avH = box.H - box.top - box.pad * 2;
   let k = Math.min(avW / this.LW, avH / this.LH, (box.max || 1e9) / R);
-  k = k >= 1 ? Math.floor(k) : Math.max(.25, k);   // whole device pixels per pixel (only tiny pictures go below one)
+  // whole device pixels per pixel; from 6 up, quarter steps (a pixel is then 6–7 device pixels: the 1-pixel difference cannot be
+  // seen, and the cells keep 40 css px on a 360 px phone); only tiny pictures go below one
+  k = k >= 6 ? Math.floor(k * 4) / 4 : k >= 1 ? Math.floor(k) : Math.max(.25, k);
   this.k = k; this.cs = k * R; this.rim = RIM * k; this.hgt = HG * k;
   const ox = Math.round((box.W - this.LW * k) / 2), oy = Math.round(box.top + box.pad + (avH - this.LH * k) / 2);
   this.x0 = ox + MG * k; this.y0 = oy + MG * k;   // the grid's top-left corner (device px)
@@ -197,7 +199,7 @@ Painter.prototype.paintBody = function (vp, vlen, fx) {
     const c = vp[i], X = cx(c), Y = cy(c);
     const partial = i === full && f > 1e-3;
     const prev = i > 0 ? vp[i - 1] : -1, next = i + 1 < segs ? vp[i + 1] : -1;
-    const fat = bulge && Math.abs(bulge.at - i) < .6 ? 1.2 : 0, half = 5.6 + fat;
+    const fat = bulge && Math.abs(bulge.at - i) < .9 ? 2 * (1 - Math.abs(bulge.at - i) / .9) + .4 : 0, half = 5.6 + fat;
     const din = prev >= 0 && !isPipeStep(prev, c) ? dirTo(c, prev) : -1;   // the side the body comes in from
     const dout = !partial && next >= 0 && !isPipeStep(c, next) ? dirTo(c, next) : -1;
     const u0 = i * R;
@@ -332,7 +334,7 @@ function create(cv, opts) {
   function relayout() {
     if (!P) return; const { W, H } = size();
     const top = (opts.topGap ? opts.topGap() : 0) * dpr;
-    pt.layout(P, { W, H, top, pad: (opts.mini ? 10 : 18) * dpr, max: (opts.mini ? 64 : 92) * dpr * R / R });
+    pt.layout(P, { W, H, top, pad: (opts.mini ? 8 : (innerWidth < 500 ? 3 : 12)) * dpr, max: (opts.mini ? 64 : 92) * dpr });
     pt.scene = SCENES[api.theme] || SCENES.sakura; pt.skin = opts.skin ? opts.skin() : pt.skin;
     pt.paintStatic(); draw();
   }
@@ -341,7 +343,7 @@ function create(cv, opts) {
     let shake = 0; if (shakeT && t < shakeT) { const q = (shakeT - t) / 220; shake = Math.round(Math.sin(q * 20) * 1.4 * q); } else shakeT = 0;
     if (faceT && t > faceT) { face = done ? 'h' : 'n'; faceT = 0; }
     let f = face; if (f === 'n' && blinkAt && t > blinkAt && t < blinkAt + 140) f = 'b';
-    let b = null; if (bulge) { const q = (t - bulge.t0) / 55; b = { at: bulge.from - q }; if (b.at < -1) bulge = null; }
+    let b = null; if (bulge) { const q = (t - bulge.t0) / 75; b = { at: bulge.from - q }; if (b.at < -1) bulge = null; }
     const nextFood = P && P.rules.food ? st.food : 0;
     return { face: f, dir, shake, bulge: b, wave: wave ? (seg => { const q = (t - waveT) / 1000 * 26, d = (vp.length - 1 - seg) - q; return d > -3 && d < 0 ? .5 * (1 + d / 3) : d >= 0 && d < 1.2 ? .5 * (1 - d / 1.2) : 0; }) : null, t: tm, next: nextFood, bob: 0 };
   }
@@ -357,7 +359,7 @@ function create(cv, opts) {
     const c = cp();
     if (vlen > c + 1e-6 && c < vp.length) { const back = vlen - c; vlen = Math.max(c, vlen - dt * (1 + back * .5) / 55); if (vlen <= c + 1e-6) { vlen = c; vp = st.path.slice(); } }
     else { vp = st.path.slice(); const ahead = vp.length - vlen; if (ahead > 1e-6) { let sp = (1 + Math.max(0, ahead - 1) * .7) / 62; // pipe twins pass quickly
-        const i = Math.floor(vlen); if (i > 0 && i < vp.length && P.warp[vp[i - 1]] === vp[i] && !E.isAdj(P, vp[i - 1], vp[i])) sp *= 2.6;
+        const i = Math.floor(vlen); if (i > 0 && i < vp.length && P.warp[vp[i - 1]] === vp[i] && !E.isAdj(P, vp[i - 1], vp[i])) sp *= .33;   // through a pipe: a short pause (~190 ms) while it is sucked in and comes out
         vlen = Math.min(vp.length, vlen + dt * sp); } else vlen = vp.length; }
     draw(t);
     if (busy(t) || needsTwinkle()) schedule(t);
@@ -409,7 +411,7 @@ function create(cv, opts) {
   function cellXYdev(c) { const [x, y] = pt.cellRect(c); return [x + pt.cs / 2, y + pt.cs / 2]; }
   function puff(c, col, n, spread) {
     const [x, y] = cellXYdev(c), t = now();
-    for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, s = (spread || .5) * (.4 + Math.random() * .8); fx.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - .25, g: .5, col, t0: t, life: 300 + Math.random() * 260, s: 1 + Math.random() * 1.5 }); }
+    for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, s = (spread || .5) * (.4 + Math.random() * .8); fx.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - .25, g: .5, col, t0: t, life: 380 + Math.random() * 300, s: 1 + Math.random() * 2 }); }
   }
   function ring(c, col, r0, r1, life) { const [x, y] = cellXYdev(c); fx.push({ ring: 1, x, y, col, r0: r0 || .3, r1: r1 || .7, t0: now(), life: life || 420 }); }
   const hap = p => { if (opts.haptics && opts.haptics() && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} };
@@ -430,9 +432,9 @@ function create(cv, opts) {
     if (snd()) { if (warped && snd().warp) snd().warp(); else if (snd().line) snd().line(Math.min(k, n), Math.max(1, n)); }
     // through a pipe while a finger drags: the finger now steers from where it is (relative steps), not towards the old spot
     if (warped && pd && pd.mode === 'drag') { pd.mode = 'swipe'; pd.ox = pd.lx; pd.oy = pd.ly; }
-    if (warped) { ring(st.path[st.path.length - 2], PIPE[pt.pipeIdx(c)], .2, .5, 380); setTimeout(() => { if (!destroyed) ring(c, PIPE[pt.pipeIdx(c)], .2, .6, 420); }, 120); }
+    if (warped) { const a = st.path[st.path.length - 2]; ring(a, PIPE[pt.pipeIdx(c)], .15, .75, 520); puff(a, PIPE[pt.pipeIdx(c)], 8, .5); setTimeout(() => { if (!destroyed) { ring(c, PIPE[pt.pipeIdx(c)], .15, .85, 560); puff(c, '#ffffff', 8, .6); kick(); } }, 190); }
     const ate = P.food[warped ? st.path[st.path.length - 2] : c];
-    if (ate) { setTimeout(() => { if (destroyed) return; puff(c, rgbS(SNACK[(ate - 1) % SNACK.length]), 10, .7); face = 'e'; faceT = now() + 420; bulge = { from: st.path.length - 1, t0: now() }; if (snd() && snd().eat) snd().eat(ate); kick(); }, 60); }
+    if (ate) { setTimeout(() => { if (destroyed) return; puff(c, rgbS(SNACK[(ate - 1) % SNACK.length]), 16, .95); puff(c, '#fff6d8', 6, .6); ring(c, rgbS(SNACK[(ate - 1) % SNACK.length]), .2, .6, 460); face = 'e'; faceT = now() + 520; bulge = { from: st.path.length - 1, t0: now() }; if (snd() && snd().eat) snd().eat(ate); kick(); }, 60); }
     else if (!opts.mini || opts.sound) puff(c, 'rgba(255,255,255,.75)', 3, .32);
     hap(6);
     say({ type: 'line', cell: c });
@@ -461,8 +463,8 @@ function create(cv, opts) {
     for (let h = 0; h < 6; h++) setTimeout(() => { if (destroyed) return; const c = path[path.length - 1], [x, y] = cellXYdev(c); fx.push({ heart: 1, x: x + (Math.random() - .5) * pt.cs, y: y - pt.cs * .3, vx: (Math.random() - .5) * .8, vy: -1.2 - Math.random() * .6, g: .3, col: ['#ff9fb8', '#ffd36b', '#9fd8ff'][h % 3], t0: now(), life: 900 }); kick(); }, 300 + h * 140);
     ring(path[path.length - 1], 'rgba(255,255,255,.9)', .3, 1.4, 700);
     say({ type: 'clear' });
-    const dl = 260 + path.length * 1000 / 26;
-    setTimeout(() => { if (!destroyed && opts.onDone) opts.onDone(); }, Math.min(1500, Math.max(700, dl)));
+    const dl = 420 + path.length * 1000 / 26;   // the card comes when the light has run down to the tail
+    setTimeout(() => { if (!destroyed && opts.onDone) opts.onDone(); }, Math.min(3200, Math.max(900, dl)));
     kick();
   }
   function blinkSoon() { blinkAt = now() + 2600 + Math.random() * 3000; clearTimeout(blinkSoon.t); blinkSoon.t = setTimeout(() => { if (!destroyed && !raf) { kick(); blinkSoon(); } }, blinkAt - now() + 10); }
@@ -542,7 +544,9 @@ function create(cv, opts) {
     undo() { return back(1); },
     rewindTo: len => rewindTo(len, false),
     go,
-    showHint(h) { if (!h || !P) return; if (h.back) { hintFx = { keep: h.keep, until: now() + 4200 }; } else hintFx = { next: h.next, until: now() + 4200 }; ring(h.back ? st.path[h.keep - 1] : h.next, 'rgba(255,236,170,.9)', .3, .7, 600); if (snd() && snd().hint) snd().hint(); kick(); },
+    // a hint: if the body went wrong, it shrinks back to the last cell from which the room can still be filled (2026-12-04 review: before,
+    // only that cell was marked), then the next cell glows
+    showHint(h) { if (!h || !P) return; if (h.back) rewindTo(h.keep, false); hintFx = { next: h.next, until: now() + 4200 }; ring(h.next, 'rgba(255,236,170,.9)', .3, .7, 600); if (snd() && snd().hint) snd().hint(); kick(); },
     resize() { relayout(); },
     setTheme(k) { api.theme = SCENES[k] ? k : 'sakura'; if (P) relayout(); },
     setPalette() {},
