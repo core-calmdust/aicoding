@@ -243,30 +243,140 @@
     if (putter) K.sq(sh, hm, [.1, -.9, 0], [.26, .07, .1], .3); else { const hd = put(sh, mesh(new T.BoxGeometry(.24, .13, .04), hm), [.09, -.9, .01], [0, 0, .25]); put(sh, mesh(new T.BoxGeometry(.2, .006, .045), fixed(0x9aa2b0)), [.09, -.92, .012], [0, 0, .25]); }
     sh.rotation.z = -.38; g.add(sh); return g; };
   PROPS.club = club(false); PROPS.putter = club(true);
-  /* the top boss of フリックリンクス (UR): a shepherd dog who IS a golf ball — a big dimpled ball with the dog's ears and muzzle, an
-     astronaut's helmet ring at the bottom and a life-support pack on the back (Alan Shepard, Apollo 14, 6 Feb 1971: two balls on the Moon
-     with a 6-iron head on a sampling tool). R: the cap, SR: the flagstick, SSR / UR: gold, a cape and the stars */
-  function gfAstro(sp, tier) {
-    const m = sp.m, L = tier >= 3, g = new T.Group(), c = m.c;
-    const ballM = fixed(0xfcfcfa, { under: 0xdfe4ec, uk: .4, rough: .5 }), fur = pl(c[0]), dark = pl(shade(c[0], -.3)), suit = pl(0xf4f4f2, { rough: .7 }), acc = L ? goldM() : pl(c[2]);
-    const hc = V3(0, .98, 0), HR = [.86, .86, .82];
-    blob(g, ballM, [hc.x, hc.y, hc.z], HR);
-    dimples(g, [hc.x, hc.y, hc.z], HR, 150, { s: .06, zmin: -.35, skip: (x, y, z) => (z > .3 && Math.abs(x) < .62 && y > -.45 && y < .5) || y > .35 });
-    // the dog: tall ears in the shepherd's tan (pink inside), a tan cap of fur on the crown and a cream muzzle
-    [-1, 1].forEach(s => { put(g, cone(.27, .6, fur), [s * .48, 1.86, -.08], [-.12, 0, -s * .4], [1, 1, .5]); put(g, cone(.15, .38, pl(0xffc0cc)), [s * .46, 1.82, -.02], [-.12, 0, -s * .4], [1, 1, .35]); });
-    blob(g, fur, [0, 1.42, -.18], [.66, .42, .62]);
-    blob(g, pl(c[1]), [0, .8, .76], [.26, .17, .15]); blob(g, fixed(INK, { rough: .45 }), [0, .88, .9], [.08, .055, .05]);
-    // the helmet ring (the neck ring of the suit), the pack, white gloves and boots
-    put(g, tor(.6, .09, L ? goldM() : fixed(0xc8ced8, { rough: .3 })), [0, .2, 0], [Math.PI / 2, 0, 0]);
-    K.sq(g, suit, [0, .95, -.92], [.9, 1.0, .34], .3); [0, 1].forEach(i => blob(g, acc, [-.22 + i * .44, 1.25, -.75], [.08, .08, .04]));
-    [-1, 1].forEach(s => { blob(g, suit, [s * .84, .78, .22], [.18, .18, .18]); blob(g, suit, [s * .34, .08, .22], [.22, .12, .26]); blob(g, acc, [s * .34, .17, .22], [.22, .03, .26]); });
-    const eyes = face(g, ell(hc, HR), { er: .1, gap: .3, v: .2, eyes: 'bead', mouth: 'none', by: .12, bx: .17 });
-        // the 6-iron in the paw
-    const pr = PROPS.club(c, L); pr.position.set(-.84, .82, .3); g.add(pr);
-    if (tier >= 1) { const hg = new T.Group(); HATS.golfcap(hg, m.hc || [c[2], 0xffffff], L); hg.scale.setScalar(.86); hg.position.set(0, 1.78, -.02); g.add(hg); }
-    if (tier >= 2) { const f = flagPin(.95, L ? 0xff3d6e : 0xd8283c, L); f.position.set(.78, 1.2, -.3); f.rotation.z = -.15; g.add(f); }
-    if (L) { capeOn(g, pl(m.cape || c[2])); const n0 = g.children.length; for (let i = 0; i < 7; i++) { const a = Math.PI * (1.05 + i / 6 * .9); K.sparkle(g, [Math.cos(a) * 1.3, 1.95 - Math.sin(a) * .7, -.45 + Math.sin(a) * .2], .07 + (i % 3) * .025); } g.children.forEach((ch, i) => { if (i >= n0) ch.userData.fx = true; }); }
-    g.userData.head = [1.0, .8, .1]; g.userData.top = [0, 2.1, .1, 0];
+  /* フリックリンクス (golf/, 2026-12-04 ユーザー「ゴルフをモチーフにしたキャラに」): the bosses ARE golf things (like 麻雀's クジャクパイ) —
+     a tee with its ball (Lv.1–3), a scorecard (4–6), a flagstick in the cup (7–9), a hex tile of the course (10–12), a caddie bag
+     (13–15), a golf cart (16–18) and the Moon as a golf ball in the green jacket (UR, Alan Shepard 1971). R: + a hat or more kit,
+     SR: + the outfit, SSR / UR: gold and the stars. m.gf picks the body; m.c = [main, second, accent] */
+  const cylS = (c, r) => (u, v) => { const a = Math.asin(Math.max(-1, Math.min(1, u / r))); return { p: V3(c.x + Math.sin(a) * r, c.y + v, c.z + Math.cos(a) * r), n: V3(Math.sin(a), 0, Math.cos(a)) }; };
+  const flatS = (x0, y0, z0) => (u, v) => ({ p: V3(x0 + u, y0 + v, z0), n: V3(0, 0, 1) });
+  const gfBrows = (g, surf, gap, v) => [-1, 1].forEach(s => { const p = surf(s * gap, v), b = mesh(new T.SphereGeometry(1, 16, 10), fixed(INK)); b.scale.set(.1, .028, .02); b.position.copy(p.p).addScaledVector(p.n, .008); b.lookAt(b.position.clone().add(p.n)); b.rotateZ(-s * .32); g.add(b); });
+  const gfStars = (g, y, R = 1.3) => { const n0 = g.children.length; for (let i = 0; i < 7; i++) { const a = Math.PI * (1.05 + i / 6 * .9); K.sparkle(g, [Math.cos(a) * R, y - Math.sin(a) * .7, -.45 + Math.sin(a) * .2], .07 + (i % 3) * .025); } g.children.forEach((ch, i) => { if (i >= n0) ch.userData.fx = true; }); };
+  const gfHat = (g, kind, hc, L, p, s = .8, rz = 0) => { const hg = new T.Group(); HATS[kind](hg, hc, L); hg.scale.setScalar(s); hg.position.set(...p); hg.rotation.z = rz; g.add(hg); return hg; };
+  const ballMat = () => fixed(0xfcfcfa, { under: 0xdfe4ec, uk: .4, rough: .5 });
+  const hexCyl = (r, h, m) => { const o = cyl(r, r, h, m, 6); o.rotation.y = Math.PI / 6; return o; };
+  // the scorecard's face: a green header, the holes, par and the boss's own score (a birdie circled, a bogey boxed)
+  const cardTex = gold => K.decal('gfcard' + (gold ? 'g' : ''), 256, 200, (x, W, H) => { x.clearRect(0, 0, W, H);
+    const gc = gold ? '#c8962a' : '#1f8a3c', cols = 6, cw = W / cols, rh = H / 4;
+    x.fillStyle = gc; x.fillRect(0, 0, W, rh); x.strokeStyle = gc; x.lineWidth = 3; for (let i = 0; i <= cols; i++) { x.beginPath(); x.moveTo(i * cw, 0); x.lineTo(i * cw, H); x.stroke(); }
+    for (let j = 1; j <= 4; j++) { x.beginPath(); x.moveTo(0, j * rh); x.lineTo(W, j * rh); x.stroke(); }
+    x.font = 'bold 30px Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const par = [4, 3, 5, 4, 3, 4], sc = [3, 3, 6, 4, 2, ''];
+    for (let i = 0; i < cols; i++) { x.fillStyle = '#fff'; x.fillText(i + 1, (i + .5) * cw, rh * .5); x.fillStyle = '#556'; x.fillText(par[i], (i + .5) * cw, rh * 1.5); x.fillStyle = '#d8283c'; x.fillText(sc[i], (i + .5) * cw, rh * 2.5);
+      if (sc[i] !== '' && sc[i] < par[i]) { x.strokeStyle = '#d8283c'; x.lineWidth = 3; x.beginPath(); x.arc((i + .5) * cw, rh * 2.5, rh * .38, 0, 7); x.stroke(); }
+      if (sc[i] !== '' && sc[i] > par[i]) { x.strokeStyle = '#2a5a9a'; x.lineWidth = 3; x.strokeRect((i + .5) * cw - rh * .36, rh * 2.14, rh * .72, rh * .72); } }
+    x.strokeStyle = '#9aa'; x.lineWidth = 2; x.beginPath(); x.moveTo(cw * .4, rh * 3.6); x.lineTo(W - cw * .4, rh * 3.6); x.stroke(); });
+  const pencil = L => { const g = new T.Group(); put(g, cyl(.035, .035, .34, L ? goldM() : pl(0xffc83a), 6), [0, 0, 0]); put(g, cone(.035, .08, fixed(0xf0d8b0), 6), [0, -.21, 0], [Math.PI, 0, 0]); put(g, cyl(.036, .036, .05, fixed(0xff8fb0), 6), [0, .19, 0]); return g; };
+  const club2 = (kind, col, L) => { const g = new T.Group(); put(g, cyl(.022, .022, .8, fixed(0xc8ced8, { rough: .25 }), 8), [0, .4, 0]);
+    if (kind === 'wood') { blob(g, L ? goldM() : pl(col), [0, .8, 0], [.16, .26, .16]); put(g, tor(.13, .03, L ? goldM() : pl(0xffffff)), [0, .62, 0], [Math.PI / 2, 0, 0]); blob(g, L ? goldM() : pl(0xffffff), [0, 1.08, 0], .07); }   // (a head cover with a pompom)
+    else K.sq(g, L ? goldM() : fixed(0xd8dde6, { rough: .25 }), [.06, .84, 0], [.2, .1, .05], .3); return g; };
+  function gfBody(sp, tier) {
+    const m = sp.m, k = m.gf, L = tier >= 3, R2 = tier >= 2, R1 = tier >= 1, c = m.c, g = new T.Group(), rank = sp.rank || 0;
+    const A0 = L ? goldM() : pl(c[0]), A1 = pl(c[1]), AC = L ? goldM() : pl(c[2]);
+    let eyes, head = [1.3, .8, .1], top = [0, 2.1, .1, 0], held = null;
+    if (k === 'tee') {
+      // a wooden tee (the body) with a dimpled ball on it (the head)
+      put(g, cyl(.38, .16, .2, A0), [0, .98, 0]); put(g, cyl(.16, .06, .82, A0), [0, .47, 0]); blob(g, A0, [0, .06, 0], [.06, .06, .06]);
+      [-1, 1].forEach(s => { blob(g, A0, [s * .2, .07, .12], [.13, .07, .17]); blob(g, A0, [s * .42, .9, .05], [.09, .17, .09], [0, 0, s * .6]); });
+      const hc = V3(0, 1.6, 0), r = .58; blob(g, ballMat(), [0, 1.6, 0], r);
+      dimples(g, [0, 1.6, 0], [r, r, r], 90, { s: .05, zmin: -.3, skip: (x, y, z) => z > .3 && Math.abs(x) < .62 && y > -.62 && y < .42 });
+      eyes = face(g, ell(hc, [r, r, r]), { er: .085, gap: .2, v: -.02, mouth: 'smile', mw: .08, by: .1, bx: .12 });
+      if (R1) gfHat(g, 'visor', m.hc, L, [0, 1.92, -.02], .74);
+      if (R2) { put(g, tor(.3, .035, AC), [0, .82, 0], [Math.PI / 2, 0, 0]); [-1, 1].forEach(s => blob(g, AC, [s * .09, .88, .26], [.09, .06, .04], [0, 0, s * .3])); blob(g, AC, [0, .88, .28], .04); }
+      held = PROPS.putter(c, L); held.position.set(-.5, .86, .3); held.scale.setScalar(.8);
+      head = [1.0, .8, .1]; top = [0, 2.25, 0, 0];
+    } else if (k === 'card') {
+      // a scorecard on its feet, green back, the grid of holes below the face, a little golf pencil
+      const c0 = V3(0, 1.02, 0), S = [1.2, 1.66, .2]; K.sq(g, pl(0xfffaf0, { rough: .7 }), [0, 1.02, .02], S, .3); K.sq(g, A0, [0, 1.02, -.08], [1.16, 1.62, .1], .3);
+      const fz = .02 + S[2] / 2 + .004, front = K.sqs(V3(0, 1.02, .02), S, .3);
+      const gr = put(g, mesh(new T.PlaneGeometry(.96, .75), cardTex(L)), [0, .62, fz]); noShadow(gr);
+      [-1, 1].forEach(s => { blob(g, A0, [s * .64, 1.0, .02], [.1, .17, .1], [0, 0, s * .5]); blob(g, A0, [s * .3, .1, .04], [.17, .09, .2]); });
+      eyes = face(g, (u, v) => { const r = front(u, v + .4); r.p.z += .005; return r; }, { er: .09, gap: .24, v: 0, mouth: 'smile', mw: .08, by: .1, bx: .14 });
+      const pc = pencil(L); pc.position.set(-.7, .92, .2); pc.rotation.z = -.5; g.add(pc);
+      if (R1) gfHat(g, 'golfcap', m.hc, L, [0, 1.84, -.02], .78);
+      if (R2) { const p2 = pencil(L); p2.position.set(.5, 1.78, .1); p2.rotation.set(0, 0, 1.1); g.add(p2); K.sq(g, L ? goldM() : fixed(0xc8ced8, { rough: .3 }), [0, 1.86, .04], [.36, .12, .26], .4); }
+      head = [1.2, .7, .1]; top = [0, 2.1, .1, 0];
+    } else if (k === 'pin') {
+      // a flagstick standing in the cup: a white post with red bands, its flag up top, on a round putting green
+      const tf = pl(0x4cb24a, { rough: .8 }); put(g, cyl(.78, .84, .14, tf, 40), [0, .07, 0]); put(g, tor(.52, .05, fixed(0x1e2420)), [0, .15, 0], [Math.PI / 2, 0, 0]);
+      const W = pl(0xfbfbf8); put(g, cyl(.44, .48, 1.46, W, 40), [0, .88, 0]); blob(g, W, [0, 1.6, 0], [.44, .34, .44]);
+      [.38, .6].forEach(y => put(g, cyl(.49 - y * .03, .5 - y * .03, .11, AC, 40), [0, y, 0]));
+      const f = flagPin(.62, c[2], L); f.scale.setScalar(1.6); f.position.set(0, 1.84, -.08); g.add(f);
+      [-1, 1].forEach(s => blob(g, W, [s * .5, 1.0, .06], [.1, .18, .1], [0, 0, s * .5]));
+      eyes = face(g, cylS(V3(0, 1.22, 0), .45), { er: .09, gap: .2, v: 0, mouth: 'smile', mw: .07, by: .1, bx: .13 });
+      held = R1 ? PROPS.putter(c, L) : PROPS.golfball(c, L); held.position.set(-.62, .9, .3);
+      if (R1) [[.52, .2, .4], [-.3, .2, .62]].forEach(p => { const b = gBall(.09, L); b.position.set(...p); g.add(b); });
+      if (R2) { put(g, tor(.84, .05, AC), [0, .14, 0], [Math.PI / 2, 0, 0]); [0, 1, 2].forEach(i => blob(g, pl(0xffffff, { rough: .9 }), [.9 + i * .1, 1.9 + i * .18, -.2], [.18, .025, .025], [0, 0, .1])); }
+      head = [1.1, .7, .1]; top = [0, 2.9, 0, 0];
+    } else if (k === 'hex') {
+      // a hex tile of the course standing up: soil below, a block of turf with the face, a bunker and the green on top
+      const soil = pl(0x8a5a38, { rough: .8 }), rock = pl(0xc8603a, { rough: .8 }), side = pl(0x3f9a3e, { rough: .8 }), top_ = pl(0x6ed46a, { rough: .75 });
+      if (R2) { const rk = hexCyl(.84, .3, rock); rk.position.y = .15; g.add(rk); }
+      const y0 = R2 ? .3 : 0, hx = (r, h, mm, y) => { const o = hexCyl(r, h, mm); o.position.y = y; g.add(o); return o; };
+      hx(.8, .5, soil, y0 + .25); hx(.76, .86, side, y0 + .93); hx(.77, .06, top_, y0 + 1.37);
+      if (L) [y0 + .5, y0 + 1.36].forEach(y => { const t = hexCyl(.79, .03, goldM()); t.position.y = y; g.add(t); });
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; blob(g, top_, [Math.sin(a) * .64, y0 + 1.42, Math.cos(a) * .64], [.08, .05, .08]); }
+      blob(g, pl(0xefdca0, { rough: .9 }), [-.3, y0 + 1.4, .28], [.26, .05, .2]);   // the bunker
+      blob(g, pl(0x8ae684, { rough: .6 }), [.18, y0 + 1.41, -.12], [.32, .04, .3]); put(g, cyl(.05, .05, .02, fixed(0x1e2420), 16), [.2, y0 + 1.45, -.12]);
+      const f = flagPin(.6, c[2], L); f.position.set(.2, y0 + 1.42, -.12); g.add(f);
+      if (R1) [[-.5, -.36], [.5, .3]].forEach(([x0, z0]) => { put(g, cyl(.04, .05, .24, pl(0x8a5a38), 8), [x0, y0 + 1.52, z0]); blob(g, pl(0x2f8a3a), [x0, y0 + 1.76, z0], [.2, .22, .2]); });
+      if (R2) blob(g, pl(0x5ab8f0, { rough: .2 }), [-.36, y0 + 1.405, -.32], [.2, .02, .16]);
+      [-1, 1].forEach(s => { blob(g, soil, [s * .3, .06, .3], [.18, .08, .2]); blob(g, side, [s * .82, y0 + .95, .05], [.12, .2, .12], [0, 0, s * .5]); });
+      eyes = face(g, flatS(0, y0 + 1.0, .66 + .004), { er: .1, gap: .24, v: 0, mouth: 'smile', mw: .1, by: .11, bx: .15 }); gfBrows(g, flatS(0, y0 + 1.0, .668), .24, .19);
+      held = PROPS.club(c, L); held.position.set(-.86, y0 + .9, .3);
+      head = [1.4, .9, .1]; top = [0, y0 + 2.1, 0, 0];
+    } else if (k === 'bag') {
+      // a caddie bag: navy body, leather bottom, a band of the accent, the clubs sticking out of the top like hair
+      put(g, cyl(.5, .46, 1.46, A0, 40), [0, .92, 0]); put(g, cyl(.53, .53, .24, pl(c[1]), 40), [0, .18, 0]); put(g, tor(.5, .07, AC), [0, 1.65, 0], [Math.PI / 2, 0, 0]);
+      put(g, cyl(.512, .505, .1, pl(0xffffff), 40), [0, 1.42, 0]);
+      K.sq(g, pl(c[1]), [0, .58, .44], [.5, .4, .14], .35); put(g, mesh(new T.BoxGeometry(.4, .02, .02), fixed(0xc8ced8)), [0, .74, .52]);   // the pocket
+      put(g, tor(.62, .05, pl(c[1]), Math.PI * .8), [.38, 1.0, -.18], [0, Math.PI / 2, 1.2]);   // the strap
+      const cols = [c[2], 0xffffff, c[2]];
+      [[-.24, .08], [0, -.18], [.24, .08]].forEach(([x0, z0], i) => { const cl = club2('wood', cols[i], L); cl.position.set(x0, 1.16 + (z0 < 0) * .12, z0); cl.rotation.z = -x0 * .5; g.add(cl); });
+      if (R1) [[-.12, -.3], [.14, -.3], [-.32, -.14]].forEach(([x0, z0]) => { const cl = club2('iron', 0, L); cl.position.set(x0, 1.32, z0); cl.rotation.set(-.2, x0 * 3, -x0 * .4); g.add(cl); });
+      if (R2) { const tag = new T.Group(); put(tag, cyl(.006, .006, .2, fixed(0x9aa0b0), 4), [0, .1, 0]); K.sq(tag, L ? goldM() : pl(0xffd65a), [0, -.06, 0], [.2, .14, .03], .4); tag.position.set(.44, 1.25, .24); tag.rotation.z = .3; g.add(tag);
+        [0, 1].forEach(i => put(g, cyl(.505 - i * .005, .5 - i * .005, .04, AC, 40), [0, .42 + i * .12, 0])); }
+      [-1, 1].forEach(s => { blob(g, A0, [s * .56, 1.0, .08], [.1, .18, .1], [0, 0, s * .5]); blob(g, pl(c[1]), [s * .26, .06, .2], [.17, .08, .2]); });
+      eyes = face(g, cylS(V3(0, 1.13, 0), .49), { er: .09, gap: .21, v: 0, mouth: 'smile', mw: .08, by: .1, bx: .13 }); gfBrows(g, cylS(V3(0, 1.13, 0), .49), .21, .18);
+      head = [1.2, .8, .1]; top = [0, 2.4, 0, 0];
+    } else if (k === 'cart') {
+      // a golf cart: the body is the face, wheels for feet, a roof on four posts, a bag riding on the back
+      const S = [1.4, .92, 1.2], c0 = V3(0, .74, 0); K.sq(g, A0, [0, .74, 0], S, .34);
+      blob(g, pl(c[1]), [0, .32, .02], [.74, .12, .64]);
+      [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([a, b]) => { put(g, cyl(.21, .21, .16, fixed(0x23262e, { rough: .8 }), 24), [a * .68, .21, b * .36], [0, 0, Math.PI / 2]); put(g, cyl(.1, .1, .17, R2 ? (L ? goldM() : fixed(0xd8dde6, { rough: .25 })) : fixed(0x9aa0b0), 16), [a * .68, .21, b * .36], [0, 0, Math.PI / 2]); });
+      const post = L ? goldM() : fixed(0xc8ced8, { rough: .3 }); [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([a, b]) => put(g, cyl(.03, .03, 1.0, post, 8), [a * .6, 1.66, b * (b > 0 ? .34 : .5)], [b > 0 ? -.12 : 0, 0, 0]));
+      K.sq(g, AC, [0, 2.16, -.05], [1.5, .1, 1.32], .4);
+      const ws = M({ color: 0xcfe8ff, transparent: true, opacity: .32, roughness: .1, depthWrite: false }); const w = put(g, mesh(new T.PlaneGeometry(1.1, .82), ws), [0, 1.68, .36], [-.12, 0, 0]); noShadow(w);
+      put(g, cyl(.2, .2, .8, pl(c[1]), 24), [0, 1.48, -.42]); put(g, tor(.2, .04, pl(0xe8303a)), [0, 1.88, -.42], [Math.PI / 2, 0, 0]); [-.08, .08].forEach(x0 => { const cl = club2('wood', x0 < 0 ? 0xffffff : 0xe8303a, L); cl.position.set(x0, 1.3, -.42); cl.scale.setScalar(.7); g.add(cl); });
+      [-1, 1].forEach(s => blob(g, fixed(0xfff6c8, { glow: .3, rough: .2 }), [s * .52, .62, .6], [.09, .09, .04]));
+      const front = K.sqs(c0, S, .34);
+      eyes = face(g, (u, v) => { const r = front(u, v + .12); r.p.z += .003; return r; }, { er: .1, gap: .26, v: 0, mouth: 'smile', mw: .1, by: .1, bx: .16 }); gfBrows(g, front, .26, .32);
+      if (R1) { const f = flagPin(.5, c[1], L); f.position.set(.62, 2.2, -.5); g.add(f); }
+      if (R2) { K.sq(g, L ? goldM() : fixed(0xd8dde6, { rough: .25 }), [0, .42, .64], [1.36, .1, .1], .4); }
+      head = [1.5, .9, .1]; top = [0, 2.6, 0, 0];
+    } else {
+      // (UR) the Moon as a golf ball, dressed for the course: a crater-dimpled grey ball for the head, the space suit's neck ring;
+      // SR the green jacket of the champions, SSR / UR a glass helmet, gold and a cape
+      const hc = V3(0, 1.38, 0), r = .8, moon = fixed(0xe4e4e8, { under: 0xb8bcc8, uk: .45, rough: .7 });
+      blob(g, moon, [0, 1.38, 0], r);
+      dimples(g, [0, 1.38, 0], [r, r, r], 120, { s: .065, zmin: -.4, m: fixed(0xc4c6ce, { rough: .8 }), skip: (x, y, z) => z > .3 && Math.abs(x) < .6 && y > -.55 && y < .4 });
+      [[-.55, .45, .3, .16], [.5, .5, .25, .12], [.7, -.1, .2, .1], [.15, .78, -.1, .14]].forEach(([x0, y1, z0, rr]) => { const n = V3(x0, y1, z0).normalize(), p = n.clone().multiplyScalar(r * .99).add(hc); const t = put(g, tor(rr, rr * .22, fixed(0xcfd1d8, { rough: .8 })), [p.x, p.y, p.z]); t.lookAt(p.clone().add(n)); });
+      const suit = R2 ? pl(0x1e6a3c, { rough: .7 }) : pl(0xf4f4f2, { rough: .7 });
+      blob(g, suit, [0, .44, 0], [.52, .42, .46]); put(g, tor(.5, .08, L ? goldM() : fixed(0xc8ced8, { rough: .3 })), [0, .7, 0], [Math.PI / 2, 0, 0]);
+      [-1, 1].forEach(s => { blob(g, suit, [s * .5, .5, .1], [.13, .2, .13], [0, 0, s * .5]); blob(g, pl(0xf4f4f2), [s * .6, .32, .2], [.1, .1, .1]); blob(g, pl(0xe8e8ec), [s * .24, .08, .2], [.18, .1, .22]); });
+      if (R2) { [-1, 1].forEach(s => blob(g, pl(0x17542e), [s * .14, .5, .4], [.1, .26, .05], [0, 0, s * .35])); [.5, .32].forEach(y => blob(g, goldM(), [0, y, .46], .035)); blob(g, goldM(), [-.28, .62, .38], [.07, .07, .02]); }
+      else K.sq(g, pl(0xf4f4f2), [0, 1.2, -.86], [.8, .9, .3], .3);   // (the life-support pack)
+      eyes = face(g, ell(hc, [r, r, r]), { er: .1, gap: .28, v: .02, mouth: 'smile', mw: .1, by: .11, bx: .16 }); gfBrows(g, ell(hc, [r, r, r]), .28, .22);
+      held = PROPS.club(c, L); held.position.set(-.74, .62, .3);
+      if (R1) gfHat(g, 'golfcap', m.hc, L, [0, 2.0, -.04], .82);
+      if (R2) { const f = flagPin(1.5, c[2], L); f.position.set(.95, 0, .15); g.add(f); }
+      if (L) { const gm = M({ color: 0xdff0ff, transparent: true, opacity: .16, roughness: .05, depthWrite: false }); const b = blob(g, gm, [0, 1.45, 0], [1.0, 1.0, .98]); noShadow(b); capeOn(g, pl(m.cape || 0x1e6a3c)); }
+      head = [1.0, .8, .1]; top = [0, 2.5, 0, 0];
+    }
+    if (held) g.add(held);
+    if (L && k !== 'moon') { blob(g, goldM(), k === 'tee' ? [0, 1.02, .38] : [.36, k === 'cart' ? 1.0 : k === 'hex' ? 1.7 : 1.6, .5], [.08, .08, .04]); }
+    if (L) gfStars(g, top[1] - .2, k === 'cart' || k === 'hex' ? 1.5 : 1.3);
+    if (rank >= .55 && k === 'pin') gfBrows(g, cylS(V3(0, 1.22, 0), .45), .2, .17);
+    g.userData.head = head; g.userData.top = top;
     return alive(g, eyes);
   }
   /* ---------------- the creature ---------------- */
@@ -388,7 +498,7 @@
     if (sp.m.mj === 'neko') return mjNeko(sp, tier);
     if (sp.m.dmm) return dmMarble(sp, tier);
     if (sp.m.dm) return dmTileBody(sp, tier);
-    if (sp.m.gf === 'astro') return gfAstro(sp, tier);
+    if (sp.m.gf) return gfBody(sp, tier);
     const m = sp.m, A = AN[m.a] || AN.bear, L = tier >= 3, rank = sp.rank || 0;
     const g = new T.Group(), c = m.c || [0xffc890, 0xfff4e6, 0xff6b7a];
     const B = pl(c[0], { under: shade(c[0], -.1) }), cream = pl(c[1] || 0xfff4e6, { under: 0xffd6e4, uk: .35 }), acc = pl(c[2] || 0xff6b7a);
@@ -442,7 +552,7 @@
     // extras
     // N (tier 0) = the bare plush with its prop, R (1) = + the hat, SR (2) and up = + the outfit
     const OUTFIT = ['glasses', 'pinglasses', 'tilelace', 'monocle', 'cape', 'cape?', 'ruff', 'scarf', 'necklace', 'collar', 'belt', 'robe', 'armor'];
-    const X = (A.x || []).filter(x => !(x === 'spikes' && (m.ex || []).includes('sangenspine')) && !(x === 'wool' && (m.ex || []).includes('golfwool'))).concat((m.ex || []).filter(x => tier >= 2 || !OUTFIT.includes(x)));
+    const X = (A.x || []).filter(x => !(x === 'spikes' && (m.ex || []).includes('sangenspine'))).concat((m.ex || []).filter(x => tier >= 2 || !OUTFIT.includes(x)));
     X.forEach(x => {
       if (x === 'mane') for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; blob(g, pl(c[2] || 0xd8823a), [Math.cos(a) * .82, 1.45 + Math.sin(a) * .7, -.12], [.26, .26, .2]); }
       else if (x === 'horsemane') for (let i = 0; i < 5; i++) blob(g, acc, [0, 2.1 - i * .18, -.3 - i * .1], [.14, .16, .14]);
@@ -516,17 +626,6 @@
         const glow = fixed(0xffd23a, { rough: .2 }); glow.emissive && glow.emissive.set(0xffb020); if (glow.emissiveIntensity != null) glow.emissiveIntensity = .7;
         for (let q = 0; q < 4; q++) put(g, mesh(new T.SphereGeometry(.12, 12, 10), glow), [-.95 + q * .63, .1 + q * .5, .95]);
       }
-      // フリックリンクス (golf/, 2026-12-04): the courses on the body — a fleece of golf balls (golfwool), a hex tile of the course on the belly
-      // (hexturf: green, or the links' fescue with a pot bunker when m.turf = 'links'), the canyon's stacked rock tiles (hexstack), a dimpled
-      // golf-ball tummy (golfbelly), the factory's geared steel tile (gearhex), and a flagstick standing on the head (golfpin)
-      else if (x === 'golfwool') { for (let i = 0; i < 9; i++) { const a = i / 8 * Math.PI, b = gBall(.19, L); b.position.set(Math.cos(a) * .62, 1.86 + Math.sin(a) * .32, .02 + Math.sin(a) * .06); g.add(b); }
-        [[-.36, .78, .3], [.36, .78, .3], [-.48, .45, .16], [.48, .45, .16], [0, .9, .32]].forEach(p => { const b = gBall(.15, L); b.position.set(...p); g.add(b); }); }
-      else if (x === 'hexturf' || x === 'gearhex') { const h = hexTile(.3, x === 'gearhex' ? 'gear' : m.turf || 'green', c[2], L); h.position.set(0, .5, .52); h.rotation.x = -.2; g.add(h); }
-      else if (x === 'hexstack') { const rock = [0xc8603a, 0xd8784a, 0xe8956a];
-        [.26, .2, .14].forEach((r, i) => { put(g, cyl(r, r, .1, L && i === 2 ? goldM() : pl(rock[i], { rough: .7 }), 6), [0, .26 + i * .12, .5 - i * .02], [.35, 0, 0]); put(g, cyl(r + .004, r + .004, .015, fixed(shade(rock[i], -.2)), 6), [0, .21 + i * .12, .52 - i * .02], [.35, 0, 0]); });
-        const f = flagPin(.36, c[2], L); f.position.set(0, .56, .5); f.scale.setScalar(.8); g.add(f); }
-      else if (x === 'golfbelly') { const bc = [0, .48, .25], br = [.36, .35, .28]; blob(g, fixed(0xfcfcfa, { under: 0xdfe4ec, uk: .35, rough: .5 }), bc, br); dimples(g, bc, br, 70, { s: .045, zmin: .2 }); }
-      else if (x === 'golfpin') { const f = flagPin(.8, c[2], L); f.position.set(.3, 1.98, -.15); f.rotation.z = -.2; g.add(f); }
       else if (x === 'tenbouhorns') [-1, 1].forEach(s => { const h = new T.Group(); K.sq(h, fixed(0xf6f1e4, { rough: .35 }), [0, .22, 0], [.09, .46, .06], .3); blob(h, fixed(0xd8283c), [0, .3, .032], [.028, .028, .008]); h.position.set(s * .34, 2.02, -.1); h.rotation.set(-.3, 0, -s * .35); g.add(h); });
       else if (x === 'pinglasses') [-1, 1].forEach(s => { const p = surf(s * .28, eyeV); put(g, tor(.15, .024, fixed(0x2a477a)), [p.p.x, p.p.y, p.p.z + .05]); put(g, tor(.18, .012, fixed(0xd8283c)), [p.p.x, p.p.y, p.p.z + .045]); });   // (一筒's rings)
       else if (x === 'tilelace') { put(g, tor(.38, .025, L ? goldM() : pl(0xd8283c)), [0, .95, .03], [Math.PI / 2 - .2, 0, 0]);
