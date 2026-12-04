@@ -27,8 +27,8 @@
       card: 'スコアカード', next: '次のホールへ', holeN: 'ホール {n}', even: 'E',
       stages: 'コース', stageSub: '{a}/{b}ホールでパー以下 · ★{s}', stage: 'コース{c}・{n}番ホール', best: 'ベスト {n}打', noBest: '未挑戦', go: 'あそぶ', cont: '続きから', retry: 'もう一度', nextStage: '次のホール',
       clear: 'クリア！ {n}打（{d}）', fail: '{n}打（{d}）· パー以下で★', star3: '★★★ パーより2打少なく', star2: '★★ パーより1打少なく', star1: '★ パー以内',
-      cl_d: 'ドライバー', cl_s: 'アイアン', cl_w: 'ウェッジ', cl_p: 'パター', cd_d: '一番遠くへ。低く飛んでよく転がる（曲がりやすい）', cd_s: 'ふつうの距離。迷ったらこれ', cd_w: '高く上がってすぐ止まる。バンカーから出すならこれ', cd_p: '転がして打つ。グリーンの上で', rotL: '左に回す（Q）', rotR: '右に回す（E）', selT: 'コースをえらぶ', startH: 'スタートホール', rnd: 'おまかせ', play: 'このコースであそぶ', tipGet: 'ボールを当てると手に入る', howT: 'あそびかた', howM: ['ボールを押して、打ちたい方向と反対へ引っぱる（ほかの所をドラッグすると盤面が動く）', '引くほど強く打てる（ゲージの％）', '離すと打つ。ボールのそばのボタンでショット／パター・スキルを選ぶ', 'カップに少ない打数で入れよう'],
-      howTt: ['ボールを指で押して、打ちたい方向と反対へ引っぱる（ほかの所をなぞると盤面が動く）', '引くほど強く打てる（ゲージの％）', '指を離すと打つ。ボールのそばのボタンでショット／パター・スキルを選ぶ', 'カップに少ない打数で入れよう'],
+      cl_d: 'ドライバー', cl_s: 'アイアン', cl_w: 'ウェッジ', cl_p: 'パター', cd_d: '一番遠くへ。低く飛んでよく転がる（曲がりやすい）', cd_s: 'ふつうの距離。迷ったらこれ', cd_w: '高く上がってすぐ止まる。バンカーから出すならこれ', cd_p: '転がして打つ。グリーンの上で', rotL: '左に回す（Q）', rotR: '右に回す（E）', selT: 'コースをえらぶ', startH: 'スタートホール', rnd: 'おまかせ', play: 'このコースであそぶ', tipGet: 'ボールを当てると手に入る', howT: 'あそびかた', howM: ['ボールを押して、打ちたい方向と反対へ引っぱる（ほかの所のドラッグで回転、右ドラッグで移動）', '引くほど強く打てる（ゲージの％）', '離すと打つ。ボールのそばのボタンでショット／パター・スキルを選ぶ', 'カップに少ない打数で入れよう'],
+      howTt: ['ボールを指で押して、打ちたい方向と反対へ引っぱる（ほかの所をなぞると回転）', '引くほど強く打てる（ゲージの％）', '指を離すと打つ。ボールのそばのボタンでショット／パター・スキルを選ぶ', 'カップに少ない打数で入れよう'],
       never: 'もう表示しない', note: '「{r}」からいつでも見られます', ok: 'OK',
       lv: ['入門：狙いが大きくぶれる', '初級：まっすぐカップを狙う', '中級：風や坂を読む', '上級：最短の道を正確に攻める'], who: ['はじめて', 'ルールを覚えた人', '慣れた人', '強い人'],
       you: 'あなた', p1: 'プレイヤー1', p2: 'プレイヤー2' },
@@ -46,8 +46,8 @@
       card: 'Scorecard', next: 'Next hole', holeN: 'Hole {n}', even: 'E',
       stages: 'Courses', stageSub: 'Par or better on {a}/{b} · ★{s}', stage: 'Course {c} · Hole {n}', best: 'Best {n}', noBest: 'Not played', go: 'Play', cont: 'Continue', retry: 'Retry', nextStage: 'Next hole',
       clear: 'Clear! {n} shots ({d})', fail: '{n} shots ({d}) · par or better for ★', star3: '★★★ Two under par', star2: '★★ One under par', star1: '★ Par or better',
-      cl_d: 'Driver', cl_s: 'Iron', cl_w: 'Wedge', cl_p: 'Putter', cd_d: 'The longest: flies low and runs (and strays more)', cd_s: 'The usual distance — when in doubt', cd_w: 'Flies high and stops dead — the way out of a bunker', cd_p: 'Rolls the ball — for the green', rotL: 'Turn left (Q)', rotR: 'Turn right (E)', selT: 'Choose a course', startH: 'Starting hole', rnd: 'Random', play: 'Play this course', tipGet: 'Hit it with your ball to get it', howT: 'How to play', howM: ['Press the ball and pull away from where you want to hit (drag anywhere else to move the view)', 'The further you pull, the harder (the % gauge)', 'Let go to hit. The buttons by the ball pick shot / putter and skills', 'Hole out in as few shots as you can'],
-      howTt: ['Touch the ball and pull away from where you want to hit (slide anywhere else to move the view)', 'The further you pull, the harder (the % gauge)', 'Lift your finger to hit. The buttons by the ball pick shot / putter and skills', 'Hole out in as few shots as you can'],
+      cl_d: 'Driver', cl_s: 'Iron', cl_w: 'Wedge', cl_p: 'Putter', cd_d: 'The longest: flies low and runs (and strays more)', cd_s: 'The usual distance — when in doubt', cd_w: 'Flies high and stops dead — the way out of a bunker', cd_p: 'Rolls the ball — for the green', rotL: 'Turn left (Q)', rotR: 'Turn right (E)', selT: 'Choose a course', startH: 'Starting hole', rnd: 'Random', play: 'Play this course', tipGet: 'Hit it with your ball to get it', howT: 'How to play', howM: ['Press the ball and pull away from where you want to hit (drag elsewhere to turn the view, right-drag to move it)', 'The further you pull, the harder (the % gauge)', 'Let go to hit. The buttons by the ball pick shot / putter and skills', 'Hole out in as few shots as you can'],
+      howTt: ['Touch the ball and pull away from where you want to hit (slide elsewhere to turn the view)', 'The further you pull, the harder (the % gauge)', 'Lift your finger to hit. The buttons by the ball pick shot / putter and skills', 'Hole out in as few shots as you can'],
       never: "Don't show again", note: 'You can see this again under "{r}"', ok: 'OK',
       lv: ['Beginner: a shaky aim', 'Novice: aims straight at the cup', 'Intermediate: reads the wind and the slopes', 'Expert: takes the shortest way, precisely'], who: ['First game', 'Knows the rules', 'Regular player', 'Strong player'],
       you: 'You', p1: 'Player 1', p2: 'Player 2' },
@@ -224,9 +224,10 @@
     let sceneOn = ls.get(SCK) !== '0', scen = null, scenTh = '';
     function scenery() {
       const sc = T3._scene && T3._scene(); if (!sc || !MG.scenery) return;
-      if (scen && (scenTh !== h.th || !sceneOn)) { sc.remove(scen); scen.traverse(o => { if (o.geometry && o.geometry.userData && !o.geometry.__shared) try { o.geometry.dispose(); } catch (e) {} }); scen = null; }
+      const sk = h.th + ':' + Math.round(Math.hypot(h._b.x1 - h._b.x0, h._b.y1 - h._b.y0) / 20);   // (the land is flat under the board: rebuilt for a bigger hole)
+      if (scen && (scenTh !== sk || !sceneOn)) { sc.remove(scen); scen.traverse(o => { if (o.geometry && o.geometry.userData && !o.geometry.__shared) try { o.geometry.dispose(); } catch (e) {} }); scen = null; }
       if (sceneOn && !scen) {
-        const B = h._b; scen = MG.scenery(h.th, U.K, (B.x1 - B.x0) * U.K, (B.y1 - B.y0) * U.K); scenTh = h.th;
+        const B = h._b; scen = MG.scenery(h.th, U.K, (B.x1 - B.x0) * U.K, (B.y1 - B.y0) * U.K); scenTh = sk;
         sc.add(scen); scenAt();
       }
       if (T3.solo) T3.solo(sceneOn, (MG.THEME[h.th] || MG.THEME.hills).sky[1]);
@@ -336,10 +337,11 @@
       corners.forEach(([x, y]) => { const [lx, lz] = U.xz(x, y), wx = lx * c + lz * sn, wz = -lx * sn + lz * c; X0 = Math.min(X0, wx); X1 = Math.max(X1, wx); Z0 = Math.min(Z0, wz); Z1 = Math.max(Z1, wz); });
       if (!topView) Z1 += (Z1 - Z0) * .22;   // (the near side looms large in perspective: room for the ball and the buttons under it)
       // (2026-12-04 ユーザー：もっとパースを) the angled view looks through a wider lens from closer in; the top view stays flat-ish
-      const pitch = topView ? 1.32 : .74, fov = topView ? 34 : 50;
+      const intro = mode === 'all' && whole && phase !== 'aim' && sceneOn;   // (a hole's first look: low over the land, the course in its landscape)
+      const pitch = topView ? 1.32 : intro ? .3 : .74, fov = topView ? 34 : intro ? 44 : 50, im = intro ? 1.45 : 1;
       // (the table's frame takes d as seen from straight above: a tilted view shows the depth shortened by sin(pitch) — framed by that, the aim
       // view really closes in on the ball and the green ahead)
-      camGo({ w: (X1 - X0) * 1.04, d: (Z1 - Z0) * 1.04 * (topView ? 1 : Math.sin(pitch) * 1.08), y: U.wy(2), cx: (X0 + X1) / 2, cz: (Z0 + Z1) / 2, pitch, fov, yaw }, panning ? ['cx', 'cz'] : how === 'turn' ? ['yaw', 'cx', 'cz', 'w', 'd'] : null);
+      camGo({ w: (X1 - X0) * 1.04 * im, d: (Z1 - Z0) * 1.04 * im * (topView ? 1 : Math.sin(pitch) * 1.08), y: U.wy(2), cx: (X0 + X1) / 2, cz: (Z0 + Z1) / 2, pitch, fov, yaw }, panning ? ['cx', 'cz'] : how === 'turn' ? ['yaw', 'cx', 'cz', 'w', 'd'] : null);
       scenAt(); setTimeout(scenAt, 1200);
     }
     // the camera glides on a critically damped spring (2026-12-04 ユーザー：全体を見るでガクっとする — the old easing started at full
@@ -351,7 +353,8 @@
       if (snap) snap.forEach(k => { camCur[k] = tg[k]; camV[k] = 0; });
       if (!camRaf) { camLast = performance.now(); camRaf = requestAnimationFrame(camStep); }
     }
-    function fitNow() { if (T3.turn) T3.turn(camCur.yaw); const o = Object.assign({}, camCur); delete o.yaw; T3.fit(o); windShow(); placeBtns(); }
+    // (the land turns with the board — authored as seen from the tee at the hole's own angle, so only the player's turn moves it)
+    function fitNow() { if (T3.turn) T3.turn(camCur.yaw); if (scen && baseYaw) scen.rotation.y = camCur.yaw - baseYaw.a; const o = Object.assign({}, camCur); delete o.yaw; T3.fit(o); windShow(); placeBtns(); }
     function camStep(now) {
       camRaf = 0; if (stopped || !camTo) return;
       const dt = Math.min(.05, (now - camLast) / 1000); camLast = now;
@@ -465,14 +468,21 @@
     const ballPx = () => { const b = m.balls[Math.max(0, m.turn)]; if (!b || !T3.project) return null; const w = W3(b.x, b.y, b.z); return T3.project(w[0], w[2], w[1]); };
     const pickPlane = e => { const q = T3.pick(e, U.wy(2)); return q ? fromW(q.x, q.z) : null; };
     let pan = null;
+    // (2026-12-04 ユーザー：マウスドラッグで移動するとガクガク揺れる — the point under the finger was re-picked through a camera still moving)
+    // the slide is measured once at the press: board cm per screen px along x and y there, then follows the pointer with no feedback
+    function slide(e) {
+      const at = (dx, dy) => { const q = T3.pick({ clientX: e.clientX + dx, clientY: e.clientY + dy }, U.wy(2)); return q ? fromW(q.x, q.z) : null; };
+      const a = at(0, 0), ax = at(24, 0), ay = at(0, 24);
+      pan = { id: e.pointerId, sx: e.clientX, sy: e.clientY, a, J: a && ax && ay ? [(ax[0] - a[0]) / 24, (ax[1] - a[1]) / 24, (ay[0] - a[0]) / 24, (ay[1] - a[1]) / 24] : null, p0: panOff.slice(), moved: false };
+    }
     function pd(e) {
       if (cardEl || stopped) return;
-      if (e.pointerType === 'mouse' && e.button === 2) { pan = { id: e.pointerId, sx: e.clientX, sy: e.clientY, rot: true, lx: e.clientX, moved: false }; try { el.setPointerCapture(e.pointerId); } catch (er) {} e.preventDefault(); return; }
+      if (e.pointerType === 'mouse' && e.button === 2) { slide(e); pan.right = true; try { el.setPointerCapture(e.pointerId); } catch (er) {} e.preventDefault(); return; }
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (phase === 'anim') speedUp = 3;
       const bp = canAim() ? ballPx() : null, near = bp && Math.hypot(e.clientX - bp.x, e.clientY - bp.y) < (mousey() ? 46 : 64);
-      if (!near) {
-        const a = pickPlane(e); pan = { id: e.pointerId, sx: e.clientX, sy: e.clientY, a, moved: false };
+      if (!near) {   // (2026-12-04 ユーザー：移動より回転を軸に・右ドラッグで移動) a drag off the ball turns the course; the right button slides it
+        pan = { id: e.pointerId, sx: e.clientX, sy: e.clientY, rot: true, lx: e.clientX, moved: false };
         try { el.setPointerCapture(e.pointerId); } catch (er) {}
         e.preventDefault(); return;
       }
@@ -484,8 +494,8 @@
     function pm(e) {
       if (pan && e.pointerId === pan.id) {
         if (!pan.moved && Math.hypot(e.clientX - pan.sx, e.clientY - pan.sy) > 8) { pan.moved = true; tipHide(); document.documentElement.classList.add('hand-drag'); }
-        if (pan.moved && pan.rot) { userYaw += (e.clientX - pan.lx) * .008; pan.lx = e.clientX; frame('turn'); return; }
-        if (pan.moved && pan.a) { const q = pickPlane(e); if (q) { panOff[0] += pan.a[0] - q[0]; panOff[1] += pan.a[1] - q[1]; frame('pan'); setTimeout(placeBtns, 0); } }
+        if (pan.moved && pan.rot) { userYaw += (e.clientX - pan.lx) * .007; pan.lx = e.clientX; frame('turn'); return; }
+        if (pan.moved && pan.J) { const dx = e.clientX - pan.sx, dy = e.clientY - pan.sy, J = pan.J; panOff[0] = pan.p0[0] - (J[0] * dx + J[2] * dy); panOff[1] = pan.p0[1] - (J[1] * dx + J[3] * dy); frame('pan'); setTimeout(placeBtns, 0); }
         return;
       }
       if (!drag && e.pointerType === 'mouse') { hoverTip(e); return; }
@@ -501,7 +511,7 @@
       showGuides(aim);
     }
     function pu(e) {
-      if (pan && e.pointerId === pan.id) { try { el.releasePointerCapture(pan.id); } catch (er) {} const tap = !pan.moved && !pan.rot; pan = null; document.documentElement.classList.remove('hand-drag'); if (tap) tapTip(e); return; }
+      if (pan && e.pointerId === pan.id) { try { el.releasePointerCapture(pan.id); } catch (er) {} const tap = !pan.moved && !pan.right; pan = null; document.documentElement.classList.remove('hand-drag'); if (tap) tapTip(e); return; }
       if (!drag || e.pointerId !== drag.id) return;
       try { el.releasePointerCapture(drag.id); } catch (er) {}
       drag = null; document.documentElement.classList.remove('hand-drag'); powEl.hidden = true;
@@ -538,7 +548,7 @@
 
     /* ---------- the AI ---------- */
     let worker = null, wid = 0; const pend = {};
-    try { worker = new Worker(new URL('../golf/worker.js?v=3', document.baseURI).href); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.shot || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
+    try { worker = new Worker(new URL('../golf/worker.js?v=4', document.baseURI).href); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.shot || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
     // wet[p]: how many of p's balls went into the water from the spot it plays from now (the AI then plays it safe)
     const wet = [{ k: '', n: 0 }, { k: '', n: 0 }];
     const wetOf = (p, b) => { const w = wet[p], k = h.id + ':' + Math.round(b.x) + ',' + Math.round(b.y); return w.k === k ? w.n : 0; };
@@ -722,7 +732,7 @@
       makeBalls(); makeItems(); syncBalls(); scenery(); windShow();
       hud(); whole = true; frame('all', .06);
       toast(`${L('holeN', { n: m.hi + 1 })} · PAR ${h.par}` + (nP > 1 ? '\n' + names[m.turn] : ''));
-      later(() => { whole = false; next(); }, 1700);
+      later(() => { whole = false; next(); }, sceneOn ? 2600 : 1700);
     }
     function finish() {
       if (over) return; over = true; phase = 'over'; bb.hidden = true; clearGuides(); if (ctx.onTurn) ctx.onTurn(-1);
@@ -790,7 +800,7 @@
       ['pointerdown', 'pointermove', 'pointerup'].forEach(k => d.addEventListener(k, e => e.stopPropagation()));
       document.body.appendChild(d); cardEl = d;
     }
-    function beginHoleFirst() { whole = true; frame('all', .06); toast(`${L('c_' + h.th)} · ${L('holeN', { n: m.hi + 1 })} · PAR ${h.par}`); later(() => { whole = false; next(); }, 1700); }
+    function beginHoleFirst() { whole = true; frame('all', .06); toast(`${L('c_' + h.th)} · ${L('holeN', { n: m.hi + 1 })} · PAR ${h.par}`); later(() => { whole = false; next(); }, sceneOn ? 2600 : 1700); }
     if (online) {   // straight in (the flick's clock is running); a resumed game starts from the record
       fromRecord();
       M.on(() => { pump(); if (!over) hud(); });
@@ -828,7 +838,7 @@
         const sc = T3._scene && T3._scene(); if (scen && sc) sc.remove(scen); scen = null; if (T3.solo) T3.solo(false); if (T3.turn) T3.turn(null);
         Object.values(MAT).forEach(x => x.dispose());
       },
-      _debug: { cam: () => [camCur, camTo, whole, frameMode, panOff], m: () => m, h: () => h, phase: () => phase, shoot: s => { if (!myTurn()) return false; shoot(s); return true; }, sim: (s) => { const b = m.balls[m.turn]; return E.simulate(h, b.x, b.y, s, {}); } },
+      _debug: { scen: () => scen && scen.userData.dbg, intro: () => { whole = true; phase = 'wait'; frame('all'); }, cam: () => [camCur, camTo, whole, frameMode, panOff], m: () => m, h: () => h, phase: () => phase, shoot: s => { if (!myTurn()) return false; shoot(s); return true; }, sim: (s) => { const b = m.balls[m.turn]; return E.simulate(h, b.x, b.y, s, {}); } },
     };
     window.__golfTable = api;
     return api;

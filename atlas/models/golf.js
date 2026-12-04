@@ -60,10 +60,29 @@
     for (let i = 0; i < n; i++) { const x = R() * W, y = R() * W, ang = R() * 6.283, l = len * (.4 + R()); c.globalAlpha = .1 + R() * .14; c.strokeStyle = cols[(R() * 4) | 0]; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(ang) * l, y + Math.sin(ang) * l); c.stroke(); }
     c.globalAlpha = 1;
   }
+  // turf (2026-12-04 ユーザー：ヘックスの質感がツルツルしすぎ → リアル寄りに): a model-railway static-grass look — patchy tone at a few
+  // scales, a dense pile of short fibres in light and dark greens with a few straw ones, and the same pile as a bump map so the light
+  // catches it. kind: 'G' close-cut green · 'F' fairway / tee · 'R' rough (longer, darker, clumped)
+  function turfPaint(c, W, a, b, seed, kind, bw) {
+    const R = R0(seed), blob = (x, y, r, col) => { for (const ox of [-W, 0, W]) for (const oy of [-W, 0, W]) { const X2 = x + ox, Y2 = y + oy; if (X2 + r < 0 || X2 - r > W || Y2 + r < 0 || Y2 - r > W) continue; const g = c.createRadialGradient(X2, Y2, 0, X2, Y2, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(X2 - r, Y2 - r, r * 2, r * 2); } };
+    if (bw) { c.fillStyle = '#808080'; c.fillRect(0, 0, W, W); }
+    else for (let i = 0; i < 90; i++) blob(R() * W, R() * W, W * (.03 + R() * .12), R() < .5 ? 'rgba(255,255,190,.07)' : 'rgba(0,30,0,.09)');
+    const n = W * W / (kind === 'G' ? 5 : kind === 'R' ? 7 : 6), len = W / (kind === 'G' ? 260 : kind === 'R' ? 70 : 140);
+    const cols = bw ? ['#5a5a5a', '#9a9a9a', '#c8c8c8', '#ffffff'] : [hex(a, .72), hex(a, .86), hex(a, 1.12), hex(b, 1.24), hex(b, .95), kind === 'G' ? hex(a, 1.05) : '#b8b06a'];
+    c.lineCap = 'round';
+    for (let i = 0; i < n; i++) {
+      const x = R() * W, y = R() * W, ang = (kind === 'R' ? -1.57 : 0) + (R() - .5) * (kind === 'R' ? 1.6 : 6.28), l = len * (.35 + R() * .9), k = (R() * cols.length) | 0;
+      if (!bw && k === 5 && R() < .7) continue;   // (straw: only a few)
+      c.globalAlpha = bw ? .35 + R() * .5 : .28 + R() * .42; c.strokeStyle = cols[bw ? (R() * 4) | 0 : k]; c.lineWidth = Math.max(.7, W / (kind === 'G' ? 900 : 620)) * (.7 + R() * .6);
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(ang) * l, y + Math.sin(ang) * l); c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+  const turfBump = (th, code) => { const W = SZ(LO() ? 256 : 512), kind = code === 'G' ? 'G' : 'RNX'.includes(code) ? 'R' : 'F'; return X.canvasTex('gtb-' + kind + '-' + W, W, W, c => turfPaint(c, W, '#808080', '#808080', 91 + kind.charCodeAt(0), kind, true), 1); };
   // a top surface's picture for a code in a theme (world mapped: TS cm per repeat)
   function topTex(th, code) {
     const P = THEME[th] || THEME.hills, col = P[code] || P.F || ['#6a6a6a'], W = SZ(LO() ? 256 : 512);
-    return X.canvasTex('gf-' + th + '-' + code + '-' + W, W, W, (c) => {
+    return X.canvasTex('gf2-' + th + '-' + code + '-' + W, W, W, (c) => {
       const a = col[0], b = col[1] || col[0];
       c.fillStyle = a; c.fillRect(0, 0, W, W);
       const grass = 'FTRGNX'.includes(code) && !(th === 'moon' && 'FRN'.includes(code)) && !(th === 'canyon' && code === 'Y');
@@ -74,7 +93,7 @@
 
       }
       if (grass) {
-        felt(c, W, a, b, 7 + code.charCodeAt(0), code === 'R' || code === 'N' || code === 'X');
+        turfPaint(c, W, a, b, 7 + code.charCodeAt(0), code === 'G' ? 'G' : 'RNX'.includes(code) ? 'R' : 'F');
         if (code === 'N') { c.globalAlpha = .5; blades(c, W, W * 2, ['#d9c785', '#b49a58'], W / 60, 3); c.globalAlpha = 1; }
       } else if (code === 'B') {   // sand, raked
         noisePx(c, W, W, 34, 5); c.strokeStyle = 'rgba(120,90,50,.16)'; c.lineWidth = W / 220;
@@ -120,14 +139,15 @@
   const STD = (k, o) => mat(k, () => { const m = new (T().MeshStandardMaterial)(o); return m; });
   function topMat(th, code) {
     const shiny = code === 'W' || code === 'L', metal = th === 'factory' && 'MKPCH'.includes(code);
-    const mt = STD('gt-' + th + '-' + code, { map: topTex(th, code), roughness: shiny ? .12 : metal ? .45 : code === 'G' ? .82 : code === 'A' ? .9 : .95, metalness: metal ? .55 : 0,
+    const grass = 'FTRGNX'.includes(code) && !(th === 'moon' && 'FRN'.includes(code)) && !(th === 'canyon' && code === 'Y');
+    const mt = STD('gt2-' + th + '-' + code, { map: topTex(th, code), bumpMap: grass ? turfBump(th, code) : undefined, bumpScale: grass ? (code === 'G' ? .6 : 1.4) : undefined, roughness: shiny ? .12 : metal ? .45 : code === 'G' ? .82 : code === 'A' ? .9 : .95, metalness: metal ? .55 : 0,
       emissive: code === 'L' ? lin('#3dbf10') : undefined, emissiveIntensity: code === 'L' ? .45 : undefined, transparent: false });
     if ((code === 'W' || code === 'L') && !FLOW.includes(mt)) FLOW.push(mt);
     return mt;
   }
   // the moving water: every pond / acid pool's picture drifts along its current (atlas/games/golf.js calls flow(t) on a gentle frame loop)
-  const FLOW = [];
-  function flow(t) { FLOW.forEach(m => { if (m.map) { m.map.offset.y = -(t * .05) % 1; m.map.offset.x = Math.sin(t * .4) * .015; } }); return FLOW.length > 0; }
+  const FLOW = [], FLOWS = [];
+  function flow(t) { FLOW.forEach(m => { if (m.map) { m.map.offset.y = -(t * .05) % 1; m.map.offset.x = Math.sin(t * .4) * .015; } }); FLOWS.forEach(m => { if (m.parent) m.position.y = m.userData.y0 + Math.sin(t * .8) * .02; }); return FLOW.length > 0; }
   const sideMat = th => STD('gs-' + th, { map: sideTex(th), roughness: .9, metalness: th === 'factory' ? .3 : 0 });
   // the fuzz over long grass: alpha-tested blades in a few shells
   function fuzzMat(th, code, k) {
@@ -371,31 +391,204 @@
 
   /* ---------- the course scenery (the golf's own place instead of the room) ---------- */
   // a sky dome, the ground the tiles stand on, a horizon: built round the board (world units), the game shows / hides it
+  /* ---------- the course's surroundings (2026-12-04 ユーザー：コースの周辺を実際の景色のように、ポリゴン可) ----------
+     A real landscape around the table-top course, at the course's own scale (a tree ≈ the board's trees): rolling ground built as one
+     polar mesh (flat under the board, rising away from it), coloured per vertex (mown fairways with stripes, rough, sand, strata, regolith),
+     with the far distance fading into the sky's haze; and the things that make each place: other holes with their greens and flags,
+     woods of pines and broadleaves, dunes and the sea with a lighthouse, mesas and scrub, streets of houses, a works yard with tanks and
+     chimneys, craters and a lunar base. Instanced meshes throughout (one draw per kind). */
+  function vnoise(seed) {
+    const hs = (i, j) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(seed, 1442695041); h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+    const sm = t => t * t * (3 - 2 * t);
+    return (x, z) => { const i = Math.floor(x), j = Math.floor(z), fx = sm(x - i), fz = sm(z - j), a = hs(i, j), b = hs(i + 1, j), c = hs(i, j + 1), d = hs(i + 1, j + 1); return a + (b - a) * fx + (c - a) * fz + (a - b - c + d) * fx * fz; };
+  }
+  const fbm = (n, x, z, oc) => { let s = 0, a = .5, f = 1, t = 0; for (let i = 0; i < (oc || 4); i++) { s += a * n(x * f, z * f); t += a; a *= .5; f *= 2.03; } return s / t; };
+  const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   function scenery(th, K, w, d) {
-    const TT = T(), P = THEME[th] || THEME.hills, g = new TT.Group();
-    const W = SZ(512), sky = X.canvasTex('gsky-' + th, 8, W, (c) => { const gr = c.createLinearGradient(0, 0, 0, W); gr.addColorStop(0, P.sky[0]); gr.addColorStop(.55, P.sky[1]); gr.addColorStop(1, P.sky[1]); c.fillStyle = gr; c.fillRect(0, 0, 8, W); });
+    const TT = T(), P = THEME[th] || THEME.hills, g = new TT.Group(), lo = LO();
+    const u = K / .05;   // (the course's scale: sizes below are for K = .05 — a board tree ≈ .4 high)
+    const W = SZ(512), sky = X.canvasTex('gsky2-' + th, 8, W, (c) => { const gr = c.createLinearGradient(0, 0, 0, W); gr.addColorStop(0, P.sky[0]); gr.addColorStop(.62, P.sky[1]); gr.addColorStop(1, P.sky[1]); c.fillStyle = gr; c.fillRect(0, 0, 8, W); });
     const dome = new TT.Mesh(new TT.SphereGeometry(320, 32, 16, 0, Math.PI * 2, 0, Math.PI / 1.9), new TT.MeshBasicMaterial({ map: sky, side: TT.BackSide, depthWrite: false, fog: false }));
     dome.renderOrder = -5; g.add(dome);
     if (th === 'moon') {   // stars and the Earth
-      const n = 700, p = new Float32Array(n * 3), R = R0(5); for (let i = 0; i < n; i++) { const a = R() * 6.28, b = R() * 1.2 + .15, r = 300; p[i * 3] = Math.cos(a) * Math.cos(b) * r; p[i * 3 + 1] = Math.sin(b) * r; p[i * 3 + 2] = Math.sin(a) * Math.cos(b) * r; }
+      const n = 900, p = new Float32Array(n * 3), R = R0(5); for (let i = 0; i < n; i++) { const a = R() * 6.28, b = R() * 1.2 + .15, r = 300; p[i * 3] = Math.cos(a) * Math.cos(b) * r; p[i * 3 + 1] = Math.sin(b) * r; p[i * 3 + 2] = Math.sin(a) * Math.cos(b) * r; }
       const sg = new TT.BufferGeometry(); sg.setAttribute('position', new TT.BufferAttribute(p, 3)); g.add(new TT.Points(sg, new TT.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false })));
       const et = X.canvasTex('gearth', 256, 256, c => { const gr = c.createRadialGradient(100, 100, 10, 128, 128, 120); gr.addColorStop(0, '#9fd3ff'); gr.addColorStop(.7, '#2f6fc0'); gr.addColorStop(1, '#0b2a5a'); c.fillStyle = gr; c.beginPath(); c.arc(128, 128, 120, 0, 7); c.fill(); c.fillStyle = 'rgba(90,170,80,.85)'; [[90, 110, 30], [150, 90, 22], [140, 160, 28]].forEach(([x, y, r]) => { c.beginPath(); c.ellipse(x, y, r, r * .6, .5, 0, 7); c.fill(); }); c.fillStyle = 'rgba(255,255,255,.55)'; [[70, 80], [170, 140], [120, 190]].forEach(([x, y]) => { c.beginPath(); c.ellipse(x, y, 34, 7, -.3, 0, 7); c.fill(); }); });
       const earth = new TT.Mesh(new TT.CircleGeometry(22, 48), new TT.MeshBasicMaterial({ map: et, transparent: true, fog: false })); earth.position.set(-120, 150, -220); earth.lookAt(0, 0, 0); g.add(earth);
     }
-    const gt = X.canvasTex('ggr-' + th, SZ(512), SZ(512), c => { const s = SZ(512); c.fillStyle = P.ground; c.fillRect(0, 0, s, s); if (th === 'hills' || th === 'links') felt(c, s, P.ground, hex(P.ground, 1.06), 23, true); else noisePx(c, s, s, 30, 23); if (th === 'city') { c.strokeStyle = 'rgba(255,255,255,.12)'; c.lineWidth = 3; for (let i = 0; i < s; i += s / 8) { c.strokeRect(i, i % (s / 4), s / 8, s / 8); } } }, 1);
-    gt.repeat.set(40, 40);
-    const ground = new TT.Mesh(new TT.CircleGeometry(300, 64), new TT.MeshStandardMaterial({ map: gt, roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.position.y = -.002; ground.receiveShadow = true; g.add(ground);
-    // the horizon: hills / dunes / mesas / a skyline / factory walls / far craters, as a ring of silhouettes
-    const R = R0(th.length * 13), ring = new TT.Group(), hc = { hills: '#4f8f3a', links: '#b8a46c', canyon: '#b55c34', city: '#7d8794', factory: '#3a3f46', moon: '#6a6a6c' }[th];
-    for (let i = 0; i < (LO() ? 24 : 44); i++) {
-      const a = i / 44 * 6.28 + R() * .1, r = 130 + R() * 60;
-      let m;
-      if (th === 'city' || th === 'factory') { const hh = 10 + R() * (th === 'city' ? 50 : 22); m = new TT.Mesh(G1('hb', () => new TT.BoxGeometry(1, 1, 1)), STD('ghb-' + th, { color: lin(hc), roughness: .9 })); m.scale.set(10 + R() * 12, hh, 10 + R() * 12); m.position.set(Math.cos(a) * r, hh / 2, Math.sin(a) * r); }
-      else { const hh = (th === 'canyon' ? 18 : th === 'moon' ? 6 : 10) + R() * 18; m = new TT.Mesh(G1('hs', () => new TT.SphereGeometry(1, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2)), STD('ghs-' + th, { color: lin(hc), roughness: 1, flatShading: true })); m.scale.set(18 + R() * 20, hh, 18 + R() * 20); if (th === 'canyon') m.scale.y *= 1.4; m.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); }
-      ring.add(m);
+    const rIn = Math.hypot(w, d) / 2 + 1.2 * u, R = R0(th.length * 31 + 7), N1 = vnoise(th.length * 7 + 1), N2 = vnoise(th.length * 7 + 2), N3 = vnoise(th.length * 7 + 3);
+    const C = s => lin(s), haze = C(P.sky[1]);
+    // the landscape's features (world units)
+    const fair = [], craters = [], mesas = [];
+    if (th === 'hills' || th === 'links') for (let k = 0; k < 7; k++) {   // other holes: a curving fairway each, a green at its end
+      const a0 = k / 7 * 6.283 + R() * .5, r0 = rIn + 6 * u + R() * 30 * u, len = (30 + R() * 30) * u, ta = a0 + (R() < .5 ? 1 : -1) * (1.1 + R() * .5), bend = (R() - .5) * 24 * u;
+      const p0 = [Math.cos(a0) * r0, Math.sin(a0) * r0], p2 = [p0[0] + Math.cos(ta) * len, p0[1] + Math.sin(ta) * len], p1 = [(p0[0] + p2[0]) / 2 - Math.sin(ta) * bend, (p0[1] + p2[1]) / 2 + Math.cos(ta) * bend];
+      const pts = []; for (let i = 0; i <= 24; i++) { const t = i / 24, a = (1 - t) * (1 - t), b = 2 * t * (1 - t), c = t * t; pts.push([a * p0[0] + b * p1[0] + c * p2[0], a * p0[1] + b * p1[1] + c * p2[1]]); }
+      if (pts.some(p => Math.hypot(p[0], p[1]) < rIn + 3 * u)) continue;
+      fair.push({ pts, wd: (2.2 + R() * .8) * u, gr: p2, ang: ta });
     }
-    g.add(ring);
-    if (th === 'hills' || th === 'links') { const R2 = R0(8); for (let i = 0; i < (LO() ? 10 : 26); i++) { const tr = tree(R2, th); const a = R2() * 6.28, r = Math.max(w, d) * .6 + 8 + R2() * 40; tr.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); tr.scale.setScalar(.55 + R2() * .5); g.add(tr); } }
+    if (th === 'moon') for (let k = 0; k < 60; k++) { const a = R() * 6.283, r = rIn + 4 * u + Math.pow(R(), .7) * 260; craters.push([Math.cos(a) * r, Math.sin(a) * r, (2 + Math.pow(R(), 2.5) * 30) * (r < 60 ? u : 1)]); }
+    if (th === 'canyon') for (let k = 0; k < 16; k++) { const a = R() * 6.283, r = 55 + R() * 190; mesas.push([Math.cos(a) * r, Math.sin(a) * r, 10 + R() * 28, 10 + R() * 26]); }
+    const fairAt = (x, z) => { let best = 1e9, F = null; for (const f of fair) for (let i = 0; i < f.pts.length; i++) { const dd = Math.hypot(x - f.pts[i][0], z - f.pts[i][1]); if (dd < best) { best = dd; F = f; } } return F ? { k: sstep(F.wd + .8 * u, F.wd, best), f: F, gd: Math.hypot(x - F.gr[0], z - F.gr[1]) } : { k: 0, gd: 1e9 }; };
+    // (2026-12-04 ユーザー：ゴルフの景色は山の中よりリゾート地) the green course lies on a tropical coast: the sea on one side, a rocky shore
+    const seaOf = (x, z) => th === 'links' ? sstep(40, 110, -x * .75 - z * .66) : th === 'hills' ? sstep(30, 62, x * .62 - z * .78 + (fbm(N3, x / 25, z / 25, 3) - .5) * 40) : 0;
+    function height(x, z) {
+      const r = Math.hypot(x, z), e = sstep(rIn, rIn + (th === 'city' || th === 'factory' ? 1 : 14 * u), r);
+      if (th === 'city' || th === 'factory') return e * (sstep(190, 300, r) * 18 * fbm(N1, x / 60, z / 60, 3));
+      if (th === 'hills') { const fa = fairAt(x, z), sa = seaOf(x, z); return e * (((fbm(N1, x / (22 * u), z / (22 * u)) - .35) * 4 * u * (1 - .7 * fa.k) + sstep(140, 300, r) * (fbm(N2, x / 70, z / 70) * 38 - 4)) * (1 - sa) - sa * 4 * u); }
+      if (th === 'links') { const s = seaOf(x, z); return e * ((fbm(N1, x / (9 * u), z / (9 * u)) * 3.2 - 1) * u * (1 - .8 * fairAt(x, z).k) * (1 - s) - s * 4 + sstep(160, 300, r) * (1 - s) * fbm(N2, x / 60, z / 60) * 30); }
+      if (th === 'canyon') { let h = (fbm(N1, x / 30, z / 30) - .4) * 2 * u; for (const [mx, mz, mr, mh] of mesas) { const dd = Math.hypot(x - mx, z - mz) + (fbm(N3, x / 9, z / 9) - .5) * mr * .5; h = Math.max(h, mh * sstep(mr + 5, mr, dd)); } return e * h + sstep(190, 300, r) * fbm(N2, x / 50, z / 50) * 50; }
+      // moon: regolith and craters
+      let h = (fbm(N1, x / 24, z / 24) - .45) * 3 * u; for (const [cx, cz, cr] of craters) { const dd = Math.hypot(x - cx, z - cz) / cr; if (dd < 1.4) h += dd < 1 ? -cr * .22 * (1 - dd * dd) + cr * .1 * sstep(.6, 1, dd) : cr * .1 * (1 - sstep(1, 1.4, dd)); }
+      return e * h + sstep(200, 300, r) * fbm(N2, x / 60, z / 60) * 30;
+    }
+    // vertex colours
+    const cA = C(P.ground), cB = C(P.ground).multiplyScalar(.82), tmp = new TT.Color();
+    const COL = {
+      hills: { rough: C('#4f9a3a'), rough2: C('#3f8a32'), fair: C('#7fcd55'), fair2: C('#70bd49'), green: C('#93dc6a'), sand: C('#efe3bf'), far: C('#4f8f48') },
+      links: { rough: C('#b9a96c'), rough2: C('#9d9a55'), fair: C('#9cc25a'), fair2: C('#8db24e'), green: C('#a6d468'), sand: C('#e9dcae'), far: C('#a99d6a') },
+    }[th];
+    const t2 = new TT.Color();
+    function color(x, z, y, out) {
+      const r = Math.hypot(x, z);
+      if (COL) {
+        const fa = fairAt(x, z), nn = fbm(N3, x / (6 * u), z / (6 * u), 2);
+        out.copy(COL.rough).lerp(COL.rough2, nn);
+        if (th === 'hills') { const s = seaOf(x, z); if (s > .02) out.lerp(C('#6f6a5e'), sstep(.02, .25, s)); }   // (the rocky shore)
+        if (th === 'links') { const s = seaOf(x, z); if (y < .4 * u && s > .05) out.copy(COL.sand); out.lerp(C('#c9b98a'), sstep(1.4 * u, 3 * u, y) * .5); }
+        if (fa.k > 0) { const st = Math.floor((x * Math.cos(fa.f.ang) + z * Math.sin(fa.f.ang)) / (1.4 * u)) & 1; t2.copy(st ? COL.fair : COL.fair2); out.lerp(t2, fa.k); }
+        if (fa.gd < 2.6 * u) out.lerp(COL.green, sstep(2.6 * u, 2.2 * u, fa.gd));
+        out.lerp(COL.far, sstep(120, 220, r) * .6);
+      } else if (th === 'canyon') {
+        const band = Math.floor(y / 2.6 + fbm(N3, x / 40, z / 40) * 2) & 3; out.set(['#c9673a', '#b5562f', '#d98a52', '#a94a2a'][band]); if (y < 1.2) out.lerp(C('#d9a36a'), .6 * (1 - y / 1.2)); out.lerp(C('#e2b07a'), fbm(N1, x / 5, z / 5, 2) * .25);
+      } else if (th === 'moon') { out.copy(lin('#8c8b88')).multiplyScalar(.6 + fbm(N3, x / 7, z / 7, 2) * .35); }
+      else { out.copy(cA).lerp(cB, fbm(N3, x / 9, z / 9, 2)); }
+      out.lerp(haze, sstep(90, 300, r) * .75);
+      return out;
+    }
+    // the polar mesh: rings closer near the board
+    const NR = lo ? 54 : 96, NS = lo ? 96 : 180, pos = [], col = [], idx = [], rOf = i => i ? rIn * .5 + Math.pow(i / NR, 1.9) * (300 - rIn * .5) : 0;
+    for (let i = 0; i <= NR; i++) for (let j = 0; j < NS; j++) { const a = j / NS * 6.283, r = rOf(i), x = Math.cos(a) * r, z = Math.sin(a) * r, y = height(x, z); pos.push(x, y, z); color(x, z, y, tmp); col.push(tmp.r, tmp.g, tmp.b); }
+    for (let i = 0; i < NR; i++) for (let j = 0; j < NS; j++) { const a = i * NS + j, b = i * NS + (j + 1) % NS, c = a + NS, e = b + NS; idx.push(a, b, c, b, e, c); }
+    const tg = new TT.BufferGeometry(); tg.setAttribute('position', new TT.Float32BufferAttribute(pos, 3)); tg.setAttribute('color', new TT.Float32BufferAttribute(col, 3)); tg.setIndex(idx); tg.computeVertexNormals();
+    const nt = X.canvasTex('gscn-' + th, SZ(256), SZ(256), c => { const s = SZ(256); c.fillStyle = '#fff'; c.fillRect(0, 0, s, s); noisePx(c, s, s, 22, 41); }, 1);
+    { const uv = []; for (let k = 0; k < pos.length; k += 3) uv.push(pos[k] / (3 * u), pos[k + 2] / (3 * u)); tg.setAttribute('uv', new TT.Float32BufferAttribute(uv, 2)); }
+    const land = new TT.Mesh(tg, new TT.MeshStandardMaterial({ vertexColors: true, map: nt, roughness: 1, flatShading: th === 'canyon' || th === 'moon' }));
+    land.receiveShadow = true; g.add(land);
+    // instancing helpers
+    const o = u * .36;   // (things: a tree, a house at the board's own props' size)
+    const m4 = new TT.Matrix4(), q = new TT.Quaternion(), sc = new TT.Vector3(), ps = new TT.Vector3(), up = new TT.Vector3(0, 1, 0);
+    function inst(geo, mt, list, shadow) {   // list: [x, y, z, sx, sy, sz, rotY, colour?]
+      if (!list.length) return null; const im = new TT.InstancedMesh(geo, mt, list.length);
+      list.forEach((L, i) => { q.setFromAxisAngle(up, L[6] || 0); if (L[8]) q.multiply(new TT.Quaternion().setFromAxisAngle(new TT.Vector3(1, 0, 0), L[8])); ps.set(L[0], L[1], L[2]); sc.set(L[3], L[4], L[5]); m4.compose(ps, q, sc); im.setMatrixAt(i, m4); if (L[7]) im.setColorAt(i, L[7]); });
+      im.castShadow = !!shadow; im.receiveShadow = true; g.add(im); return im;
+    }
+    const hz = (c, r) => c.clone().lerp(haze, sstep(90, 300, r) * .7);
+    const place = (n, rMin, rMax, ok) => { const out = []; for (let t = 0; t < n * 6 && out.length < n; t++) { const a = R() * 6.283, r = rMin + Math.sqrt(R()) * (rMax - rMin), x = Math.cos(a) * r, z = Math.sin(a) * r; if (!ok || ok(x, z, r)) out.push([x, z, r]); } return out; };
+    if (th === 'hills' || th === 'links') {
+      // the sea: one polar sheet at sea level, coloured by the depth below it (surf at the edge, turquoise shallows, deep blue)
+      { const sl = -.6 * u, sp = [], sc2 = [], si = [], NSR = lo ? 40 : 70, NSS = lo ? 90 : 160, cc = new TT.Color(), turq = C(th === 'hills' ? '#35d0c4' : '#5fb7c9'), deep = C(th === 'hills' ? '#1667b0' : '#215f9a'), foam = C('#f4fbff');
+        for (let i = 0; i <= NSR; i++) for (let j = 0; j < NSS; j++) { const a = j / NSS * 6.283, r = 20 + Math.pow(i / NSR, 1.6) * 300, x = Math.cos(a) * r, z = Math.sin(a) * r, dp = sl - height(x, z);
+          sp.push(x, sl, z); cc.copy(turq).lerp(deep, sstep(.2 * u, 3 * u, dp)); if (dp < .25 * u) cc.lerp(foam, sstep(.25 * u, .04 * u, dp) * .85); cc.lerp(haze, sstep(120, 300, r) * .5); sc2.push(cc.r, cc.g, cc.b); }
+        for (let i = 0; i < NSR; i++) for (let j = 0; j < NSS; j++) { const a = i * NSS + j, b = i * NSS + (j + 1) % NSS, c = a + NSS, e = b + NSS; si.push(a, b, c, b, e, c); }
+        const sg = new TT.BufferGeometry(); sg.setAttribute('position', new TT.Float32BufferAttribute(sp, 3)); sg.setAttribute('color', new TT.Float32BufferAttribute(sc2, 3)); sg.setIndex(si); sg.computeVertexNormals();
+        const sea = new TT.Mesh(sg, new TT.MeshStandardMaterial({ vertexColors: true, roughness: .12, metalness: .05 })); sea.userData.y0 = 0; g.add(sea); FLOWS.push(sea); }
+      // clouds: puffs in a few banks high over the sea and the hills
+      { const cl = []; for (let k = 0; k < 14; k++) { const a = R() * 6.283, r = 170 + R() * 90, y = 45 + R() * 50, n = 4 + (R() * 4 | 0); for (let i = 0; i < n; i++) cl.push([Math.cos(a) * r + (R() - .5) * 26, y + R() * 5, Math.sin(a) * r + (R() - .5) * 26, 7 + R() * 9, 4 + R() * 4, 7 + R() * 9, R() * 6]); }
+        const cm = inst(G1('sCloud', () => new TT.IcosahedronGeometry(1, 2)), new TT.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .92, fog: false }), cl, false); if (cm) cm.receiveShadow = false; }
+      if (th === 'hills') {
+        // lush bushes (the resort's planting), in drifts along the rough and down to the shore; palms; rocks in the surf
+        const bu = [], pt = [], pc = [], rk = [];
+        place(lo ? 900 : 2600, rIn + .8 * u, 150, (x, z) => { const s0 = seaOf(x, z); return s0 < .35 && fairAt(x, z).k < .05 && fairAt(x, z).gd > 3.4 * u && (fbm(N2, x / (6 * u), z / (6 * u), 3) > .48 || (s0 > .02 && s0 < .3)); }).forEach(([x, z, r]) => {
+          const y = height(x, z), k = (.5 + R() * .8) * o; bu.push([x, y + k * .25, z, k * 1.3, k * .8, k * 1.3, R() * 6, hz(C(['#2f8a3a', '#3e9a3c', '#57ad42', '#2a7a34', '#6bbf4c'][(R() * 5) | 0]), r)]); });
+        place(lo ? 50 : 140, rIn + 2 * u, 120, (x, z) => { const s0 = seaOf(x, z); return s0 < .25 && fairAt(x, z).k < .05; }).forEach(([x, z, r]) => {
+          const y = height(x, z), hh = (5 + R() * 3) * o, lean = (R() - .5) * .5, ry = R() * 6.28;
+          pt.push([x, y, z, .22 * o, hh, .22 * o, ry, hz(C('#9a7a52'), r), lean]);
+          pc.push([x + Math.sin(lean) * hh * Math.sin(ry), y + hh * Math.cos(lean), z + Math.sin(lean) * hh * Math.cos(ry), 2.4 * o, 2.4 * o, 2.4 * o, R() * 6, hz(C(['#3f9a3a', '#4fae3f', '#2f8a34'][(R() * 3) | 0]), r)]); });
+        place(lo ? 60 : 160, 30, 160, (x, z) => { const s0 = seaOf(x, z); return s0 > .25 && s0 < .85; }).forEach(([x, z, r]) => { const y = height(x, z); rk.push([x, y + .4 * u, z, (.5 + R() * 1.4) * o * 2, (.6 + R() * 1.2) * o * 2, (.5 + R() * 1.4) * o * 2, R() * 6, hz(C(['#5f5a50', '#6f685a', '#4f4a42'][(R() * 3) | 0]), r)]); });
+        inst(G1('sBush', () => new TT.IcosahedronGeometry(1, 1)), STD('gsBush', { color: 0xffffff, roughness: .9, flatShading: true }), bu, true);
+        inst(G1('sPalm', () => new TT.CylinderGeometry(.7, 1, 1, 6).translate(0, .5, 0)), STD('gsPalm', { color: 0xffffff, roughness: .9 }), pt, true);
+        inst(G1('sFrond', () => { const P2 = [], I2 = []; for (let k = 0; k < 7; k++) { const a = k / 7 * 6.283, ca = Math.cos(a), sa = Math.sin(a), b = P2.length / 3;
+            for (let t = 0; t <= 4; t++) { const f = t / 4, rr = f * 1.6, y = .25 - f * f * .9, wd = Math.sin(Math.PI * Math.min(1, f * 1.1)) * .28 + .02; P2.push(ca * rr - sa * wd, y, sa * rr + ca * wd, ca * rr + sa * wd, y, sa * rr - ca * wd); }
+            for (let t = 0; t < 4; t++) { const q0 = b + t * 2; I2.push(q0, q0 + 2, q0 + 1, q0 + 1, q0 + 2, q0 + 3); } }
+          const fg2 = new TT.BufferGeometry(); fg2.setAttribute('position', new TT.Float32BufferAttribute(P2, 3)); fg2.setIndex(I2); fg2.computeVertexNormals(); return fg2; }), STD('gsFrond', { color: 0xffffff, roughness: .8, side: TT.DoubleSide }), pc, true);
+        inst(G1('sRock', () => new TT.DodecahedronGeometry(1, 0)), STD('gsRk', { color: 0xffffff, roughness: .95, flatShading: true }), rk, true);
+      }
+      // woods: pines and broadleaves, in clumps, off the fairways
+      const tr = [], tl = [], tp = [], nT = lo ? 500 : 1600;
+      place(th === 'hills' ? nT / 2 : nT, rIn + 2 * u, 200, (x, z, r) => fbm(N2, x / (14 * u), z / (14 * u), 3) > (th === 'links' ? .62 : .56) && seaOf(x, z) < .05 && fairAt(x, z).k < .05 && fairAt(x, z).gd > 5 * u && seaOf(x, z) < .05).forEach(([x, z, r]) => {
+        const y = height(x, z), s = (.8 + R() * .6) * o * (r > 120 ? 1.6 : 1), pine = R() < (th === 'links' ? .7 : .12);
+        const fc = hz(C(pine ? ['#2f6b3a', '#3a7a3f', '#2a5f35'][(R() * 3) | 0] : ['#4f9a38', '#5fae3f', '#3f8a30', '#79b64a'][(R() * 4) | 0]), r);
+        tr.push([x, y, z, s * .12, s * .5, s * .12, 0, hz(C('#6b4a2e'), r)]);
+        (pine ? tp : tl).push([x, y + s * (pine ? .3 : .55), z, s * (pine ? .26 : .34), s * (pine ? .7 : .34), s * (pine ? .26 : .34), R() * 6, fc]);
+      });
+      inst(G1('sTrunk', () => { const q2 = new TT.CylinderGeometry(.5, .7, 1, 6); q2.translate(0, .5, 0); return q2; }), STD('gsTr', { color: 0xffffff, roughness: .9 }), tr, false);
+      inst(G1('sPine', () => { const q2 = new TT.ConeGeometry(1, 2.2, 7); q2.translate(0, 1.1, 0); return q2; }), STD('gsPn', { color: 0xffffff, roughness: .85, flatShading: true }), tp, true);
+      inst(G1('sLeaf', () => new TT.IcosahedronGeometry(1, 1)), STD('gsLf', { color: 0xffffff, roughness: .85, flatShading: true }), tl, true);
+      // the other holes' greens: a flagstick and its flag, and bunkers beside the greens
+      const fl = [], fg = [], bk = [];
+      fair.forEach(f => { const [x, z] = f.gr, y = height(x, z); fl.push([x, y, z, .05 * o, 1.6 * o, .05 * o, 0]); fg.push([x + .3 * o, y + 1.35 * o, z, .6 * o, .4 * o, .05 * o, R() * 6, C(['#e23b3b', '#ffd23f', '#2f7ad1', '#ffffff'][(R() * 4) | 0])]);
+        for (let k = 0; k < 2; k++) { const a = R() * 6.283, bx = x + Math.cos(a) * 3.2 * u, bz = z + Math.sin(a) * 3.2 * u; bk.push([bx, height(bx, bz) + .02, bz, (1 + R() * .6) * u, .06 * u, (.7 + R() * .4) * u, R() * 6]); } });
+      inst(G1('sPole', () => new TT.CylinderGeometry(1, 1, 1, 5).translate(0, .5, 0)), STD('gsPole', { color: lin('#f4f4f4'), roughness: .4 }), fl, false);
+      inst(G1('sFlag', () => new TT.BoxGeometry(1, 1, 1)), STD('gsFlag', { color: 0xffffff, roughness: .6 }), fg, false);
+      inst(G1('sBunk', () => new TT.CylinderGeometry(1, 1.1, 1, 20)), STD('gsBunk', { color: lin('#eadcac'), roughness: 1 }), bk, false);
+      if (th === 'hills') {   // a clubhouse on a rise, and a cart path is suggested by its parked carts
+        const a = R() * 6.283, r = rIn + 26 * u, x = Math.cos(a) * r, z = Math.sin(a) * r, y = height(x, z), cl = new TT.Group();
+        const body = new TT.Mesh(new TT.BoxGeometry(9 * o, 2.4 * o, 5 * o), STD('gsCh', { color: lin('#f1e7d2'), roughness: .8 })); body.position.y = 1.2 * o; body.castShadow = true; cl.add(body);
+        const roof = new TT.Mesh(new TT.CylinderGeometry(1, 1, 1, 3).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2), STD('gsChR', { color: lin('#7a3b2e'), roughness: .6 })); roof.scale.set(10 * o, 1.6 * o / 1.5, 6 * o / 1.732); roof.position.y = 2.4 * o + .8 * o * .66; cl.add(roof);
+        cl.position.set(x, y, z); cl.rotation.y = -a + Math.PI / 2; g.add(cl);
+      } else {   // the beach, a lighthouse on the point
+        const lx = 95, lz = 70, ly = Math.max(0, height(lx, lz)), lh = new TT.Group();
+        const tw = new TT.Mesh(new TT.CylinderGeometry(.9, 1.4, 9, 16), STD('gsLh', { color: lin('#f6f2ea'), roughness: .6 })); tw.position.y = 4.5; lh.add(tw);
+        [2, 5].forEach(yy => { const b = new TT.Mesh(new TT.CylinderGeometry(1.25, 1.3, 1.2, 16), STD('gsLhR', { color: lin('#c8322c'), roughness: .5 })); b.position.y = yy; lh.add(b); });
+        const lt = new TT.Mesh(new TT.SphereGeometry(.8, 12, 8), new TT.MeshBasicMaterial({ color: 0xfff2b0 })); lt.position.y = 9.6; lh.add(lt);
+        lh.position.set(lx, ly, lz); lh.scale.setScalar(o); g.add(lh);
+      }
+    } else if (th === 'canyon') {   // scrub, boulders, saguaros on the desert floor
+      const sb = [], rk = [], ca = [];
+      place(lo ? 300 : 900, rIn + 1.5 * u, 180, (x, z) => height(x, z) < 2).forEach(([x, z, r]) => { const y = height(x, z), k = R();
+        if (k < .55) sb.push([x, y, z, (.25 + R() * .3) * o, (.18 + R() * .2) * o, (.25 + R() * .3) * o, R() * 6, hz(C(['#8a8f4a', '#9a9a58', '#6f7a3a'][(R() * 3) | 0]), r)]);
+        else if (k < .85) rk.push([x, y, z, (.3 + R() * .9) * o, (.25 + R() * .6) * o, (.3 + R() * .9) * o, R() * 6, hz(C(['#a9573a', '#8f4a32', '#c06a44'][(R() * 3) | 0]), r)]);
+        else ca.push([x, y, z, .12 * o, (.8 + R() * .7) * o, .12 * o, 0, hz(C('#5f8f3a'), r)]); });
+      inst(G1('sScrub', () => new TT.IcosahedronGeometry(1, 0)), STD('gsScr', { color: 0xffffff, roughness: 1, flatShading: true }), sb, false);
+      inst(G1('sRock', () => new TT.DodecahedronGeometry(1, 0)), STD('gsRk', { color: 0xffffff, roughness: .95, flatShading: true }), rk, true);
+      inst(G1('sCac', () => new TT.CylinderGeometry(1, 1, 1, 7).translate(0, .5, 0)), STD('gsCa', { color: 0xffffff, roughness: .8 }), ca, true);
+    } else if (th === 'city') {   // streets of houses on a grid, trees along them, a downtown skyline further off
+      const bd = [], rf = [], st = [], tl = [], blk = 2.4 * u;
+      const rMax = lo ? 40 : 62, gn = Math.ceil(rMax / blk); for (let gx = -gn; gx <= gn; gx++) for (let gz = -gn; gz <= gn; gz++) { const cx = gx * blk, cz = gz * blk, r = Math.hypot(cx, cz); if (r < rIn + blk * .7 || r > rMax) continue;
+        st.push([cx + blk / 2, .01, cz, .9 * o, .02, blk, 0, hz(C('#5b5f66'), r)]); st.push([cx, .012, cz + blk / 2, blk, .02, .9 * o, 0, hz(C('#5b5f66'), r)]);
+        for (const [ox, oz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { if (R() < .12) { tl.push([cx + ox * blk * .22, .4 * o, cz + oz * blk * .22, .45 * o, .45 * o, .45 * o, R() * 6, hz(C('#4f9a38'), r)]); continue; }
+          const hx = cx + ox * blk * .22, hzz = cz + oz * blk * .22, bw = (1.4 + R() * .4) * o, bdp = (1.1 + R() * .3) * o, bh = (1 + R() * .5) * o, ry = R() < .5 ? 0 : Math.PI / 2;
+          bd.push([hx, 0, hzz, bw, bh, bdp, ry, hz(C(['#f3ead8', '#e8d6bd', '#dfe6ea', '#f1dfd0', '#e6e0cf', '#d9e2cf'][(R() * 6) | 0]), r)]);
+          rf.push([hx, bh, hzz, bw * 1.12, (.6 + R() * .3) * o, bdp * 1.15, ry, hz(C(['#b8483a', '#3f6f9a', '#6b4a35', '#4f7a4a', '#8a5a9a', '#c9772e'][(R() * 6) | 0]), r)]); } }
+      inst(G1('sBox0', () => new TT.BoxGeometry(1, 1, 1).translate(0, .5, 0)), STD('gsHb', { color: 0xffffff, roughness: .85 }), bd, true);
+      inst(G1('sRoof', () => { const q2 = new TT.CylinderGeometry(1, 1, 1, 3, 1); q2.rotateZ(Math.PI / 2); q2.rotateX(-Math.PI / 2); q2.translate(0, .5, 0); q2.scale(1, 1 / 1.5, 1 / 1.732); return q2; }), STD('gsHr', { color: 0xffffff, roughness: .6 }), rf, true);
+      inst(G1('sBox1', () => new TT.BoxGeometry(1, 1, 1)), STD('gsSt', { color: 0xffffff, roughness: .95 }), st, false);
+      inst(G1('sLeaf', () => new TT.IcosahedronGeometry(1, 1)), STD('gsLf', { color: 0xffffff, roughness: .85, flatShading: true }), tl, true);
+      const sk = []; for (let k = 0; k < (lo ? 40 : 90); k++) { const a = R() * 6.283, r = 150 + R() * 110, hh = 12 + R() * 50; sk.push([Math.cos(a) * r, 0, Math.sin(a) * r, 8 + R() * 10, hh, 8 + R() * 10, R() * 3, hz(C(['#8e9aa6', '#a9b4c2', '#7d8794', '#9aa3ad'][(R() * 4) | 0]), r)]); }
+      inst(G1('sBox0', () => new TT.BoxGeometry(1, 1, 1).translate(0, .5, 0)), STD('gsSky', { color: 0xffffff, roughness: .5, metalness: .2 }), sk, false);
+    } else if (th === 'factory') {   // a works yard: containers, tanks, sheds with chimneys and their smoke
+      const ct = [], tk = [], sh = [], ch = [], sm = [];
+      place(lo ? 120 : 320, rIn + 2 * u, 140).forEach(([x, z, r]) => { const k = R();
+        if (k < .55) { const L = R() < .5 ? 2.4 : 1.2; for (let s = 0; s < 1 + (R() * 3 | 0); s++) ct.push([x, s * .55 * o, z, L * o, .55 * o, .5 * o, ((R() * 4) | 0) * Math.PI / 2, hz(C(['#c8322c', '#2f6fa8', '#e0a12a', '#3f8a4a', '#8a8f96'][(R() * 5) | 0]), r)]); }
+        else if (k < .8) tk.push([x, 0, z, (1 + R()) * o, (1.5 + R() * 2) * o, (1 + R()) * o, 0, hz(C('#c9ccd0'), r)]);
+        else { const sw = (4 + R() * 4) * o, sd = (3 + R() * 2) * o, shh = (1.6 + R()) * o; sh.push([x, 0, z, sw, shh, sd, R() * 3, hz(C(['#7d8794', '#9a8f7a', '#6d737c'][(R() * 3) | 0]), r)]); if (R() < .6) { const cy = (6 + R() * 6) * o; ch.push([x + sw * .3, 0, z, .35 * o, cy, .35 * o, 0, hz(C('#a2423a'), r)]); for (let s = 0; s < 5; s++) sm.push([x + sw * .3 + s * .5 * o, cy + s * .9 * o, z + s * .2 * o, (.6 + s * .35) * o, (.6 + s * .35) * o, (.6 + s * .35) * o, 0, hz(C('#d9d9d6'), r)]); } } });
+      inst(G1('sBox0', () => new TT.BoxGeometry(1, 1, 1).translate(0, .5, 0)), STD('gsCt', { color: 0xffffff, roughness: .6, metalness: .3 }), ct.concat(sh), true);
+      inst(G1('sTank', () => new TT.CylinderGeometry(1, 1, 1, 18).translate(0, .5, 0)), STD('gsTk', { color: 0xffffff, roughness: .35, metalness: .6 }), tk.concat(ch), true);
+      inst(G1('sPuff', () => new TT.IcosahedronGeometry(1, 1)), new TT.MeshStandardMaterial({ color: 0xffffff, roughness: 1, transparent: true, opacity: .55, depthWrite: false }), sm, false);
+      const sk = []; for (let k = 0; k < (lo ? 30 : 60); k++) { const a = R() * 6.283, r = 150 + R() * 110, hh = 8 + R() * 22; sk.push([Math.cos(a) * r, 0, Math.sin(a) * r, 14 + R() * 18, hh, 10 + R() * 14, R() * 3, hz(C('#4a4f58'), r)]); }
+      inst(G1('sBox0', () => new TT.BoxGeometry(1, 1, 1).translate(0, .5, 0)), STD('gsFar', { color: 0xffffff, roughness: .9 }), sk, false);
+    } else if (th === 'moon') {   // boulders, a base of domes and a mast
+      const rk = []; place(lo ? 200 : 600, rIn + 1.5 * u, 200).forEach(([x, z, r]) => rk.push([x, height(x, z), z, (.2 + Math.pow(R(), 3) * 1.6) * o, (.15 + Math.pow(R(), 3) * 1.1) * o, (.2 + Math.pow(R(), 3) * 1.6) * o, R() * 6, hz(C('#8f8e8b'), r)]));
+      inst(G1('sRock', () => new TT.DodecahedronGeometry(1, 0)), STD('gsRk', { color: 0xffffff, roughness: .95, flatShading: true }), rk, true);
+      const a = R() * 6.283, r = rIn + 24 * u, bx = Math.cos(a) * r, bz = Math.sin(a) * r, by = height(bx, bz), base = new TT.Group();
+      [[0, 0, 3], [5, 1, 2], [-4, 2, 2.2]].forEach(([ox, oz, rr]) => { const dm = new TT.Mesh(new TT.SphereGeometry(rr, 20, 10, 0, 6.283, 0, Math.PI / 2), STD('gsDm', { color: lin('#e8ecf0'), roughness: .3, metalness: .3 })); dm.position.set(ox, 0, oz); dm.castShadow = true; base.add(dm); });
+      const tube = new TT.Mesh(new TT.CylinderGeometry(.6, .6, 6, 10).rotateZ(Math.PI / 2), STD('gsTb', { color: lin('#c9ced4'), roughness: .4, metalness: .5 })); tube.position.set(1, .6, .5); base.add(tube);
+      const mast = new TT.Mesh(new TT.CylinderGeometry(.12, .12, 8, 6), STD('gsMs', { color: lin('#d0d4d8'), roughness: .4, metalness: .6 })); mast.position.set(-6, 4, -2); base.add(mast);
+      const dish = new TT.Mesh(new TT.SphereGeometry(1.4, 16, 8, 0, 6.283, 0, .9), STD('gsDs', { color: lin('#f2f4f6'), roughness: .3, side: TT.DoubleSide })); dish.position.set(-6, 8, -2); dish.rotation.x = -1; base.add(dish);
+      base.position.set(bx, by, bz); base.scale.setScalar(o); g.add(base);
+    }
+    g.userData.dbg = { fair: fair.length, rIn, u };
     void K;
     return g;
   }
