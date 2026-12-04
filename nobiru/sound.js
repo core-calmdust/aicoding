@@ -1,4 +1,4 @@
-/* NobiSound — the sounds of のびのびニョロロン (ひとふでライン's sound set: each cell the body grows rings the next step of the stage's scale,
+/* NobiSound — the sounds of のびのびニャロロン (ひとふでライン's sound set: each cell the body grows rings the next step of the stage's scale,
    the clear is the stage's jazzy chord; plus a bonk, a pipe's whoosh and a snack's munch), made with Web Audio (no files).
    A soft mallet (kalimba-like: a sine with a quick inharmonic partial) through a small generated room reverb.
    Each line drawn rings the next step of a major pentatonic scale, climbing with the progress of the figure, so the last line
@@ -275,7 +275,7 @@ const S = {
   shift(z) { if (!on || !init()) return; shiftAt(z, ctx.currentTime); },
   arpTimes, // the clear's note offsets (s), for the board's colour steps
   tap() { if (!on || !init()) return; touch(ctx.currentTime, 3000, 0.035); },
-  // のびのびニョロロン: a soft bonk (a wall, the body, a rule), a pipe (down and up again), a snack (a little two-note munch, higher each one)
+  // のびのびニャロロン: a soft bonk (a wall, the body, a rule), a pipe (down and up again), a snack (a little two-note munch, higher each one)
   bonk() { if (!on || !init()) return; const t = ctx.currentTime; mallet(midi(TH.root - 17), t, { gain: 0.13, decay: 0.18, lp: 900, bend: 0.9, bright: 0 }); touch(t, 700, 0.05); },
   warp() { if (!on || !init()) return; const t = ctx.currentTime; [0, 7, 12].forEach((iv, i) => mallet(midi(TH.root + 12 - iv), t + i * 0.035, { gain: 0.09, decay: 0.25, lp: 2400, bend: 0.97 }));
     [0, 7, 12, 19].forEach((iv, i) => mallet(midi(TH.root + iv), t + 0.16 + i * 0.035, { gain: 0.08 + i * 0.01, decay: 0.4, lp: 3200, bright: 0.05, inst: true })); },

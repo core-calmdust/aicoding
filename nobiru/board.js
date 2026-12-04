@@ -1,4 +1,4 @@
-/* のびのびニョロロン — the board: the room (a sunken floor in a raised frame, blocks that stand up from it and throw soft shadows to the
+/* のびのびニャロロン — the board: the room (a sunken floor in a raised frame, blocks that stand up from it and throw soft shadows to the
    lower right, the floor marks), the character (pixel art: a 16-pixel cell, drawn into a small canvas and scaled up sharp; the
    body is a tube with corners, the head an upright face whose eyes look where it goes), the stretching / shrinking animation,
    the touch (drag from the head, swipe anywhere, tap the body to rewind to that cell), the keys, and the effects.
