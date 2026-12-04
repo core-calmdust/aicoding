@@ -1,6 +1,6 @@
 // node hanafuda/tools/lesson-verify.js : checks every lesson problem against the engine / AI
 //  tap & pick problems: the answer is the unique best (same month / most cards / most points), every option is legal
-//  koi problems: AI Lv.20 (several seeds) prefers the answer by at least 1 point
+//  koi problems: the strongest AI (AI.LV_MAX, several seeds) prefers the answer by at least 1 point
 const HF = require('../engine.js'), AI = require('../ai.js');
 global.window = { HFApp: { LANG: () => 'ja', esc: s => s, t: s => s, openOv() {}, closeOv() {}, sfx() {} }, HF, HFCards: { face: () => '' } };
 global.document = { addEventListener() {}, getElementById() { return null; } };
@@ -30,7 +30,7 @@ for (const it of P) {
     const s = window.HFLessons.koiState(it);
     ok(HF.yaku(s.caps[0], s.o).total > 0 && HF.canKoi(s), it.id + ' a real koi decision');
     const tot = { stop: 0, koi: 0 }, N = 8;
-    for (let k = 0; k < N; k++) { const r = AI.choose(s, 20, 1000 + k * 77); r.scores.forEach(x => { tot[x.a] += x.v / N; }); }
+    for (let k = 0; k < N; k++) { const r = AI.choose(s, AI.LV_MAX, 1000 + k * 77); r.scores.forEach(x => { tot[x.a] += x.v / N; }); }
     const other = it.ans === 'stop' ? 'koi' : 'stop';
     console.log(' ', it.id, 'stop', tot.stop.toFixed(2), 'koi', tot.koi.toFixed(2));
     ok(tot[it.ans] - tot[other] >= 1, it.id + ' answer better by >= 1 point');

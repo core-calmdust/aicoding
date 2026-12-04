@@ -12,8 +12,29 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 /* ---------------- storage ---------------- */
 function load() { try { return JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) { return {}; } }
 const D = load();
+const hadSet = !!D.set;
 D.set = Object.assign({ mode: 'ai', lv: 5, preset: 'nintendo', opts: {}, back: 'black', table: 'indigo', coach: 1, sound: true, game: 'koikoi' }, D.set || {});
 const set = D.set;
+// 2026-12-05: the こいこい AI went from Lv.1–20 to Lv.1–10 (ai.js LV / LV_MIG: the old level → the new one of about the same strength).
+// Once: the chosen level, a match in progress (and its rated opponent) and the record's koi-koi games (key 'ai:N' / 'rated:N').
+if (D.lvV !== 2) {
+  const MIG = AI.LV_MIG, mg = n => MIG[Math.max(1, Math.min(20, Math.round(+n) || 1))];
+  if (hadSet) set.lv = mg(set.lv);
+  if (D.m && !D.m.tut && D.m.lv) { D.m.lv = mg(D.m.lv); if (D.m.rated) D.m.rated.lv = D.m.lv; }
+  try {
+    const RK = 'atlas-rec-hanafuda', a = JSON.parse(localStorage.getItem(RK) || 'null');
+    if (Array.isArray(a)) {
+      let ch = false;
+      for (const x of a) { const k = x && /^(ai|rated):(\d+)$/.exec(x.key || ''); if (k && (!x.v || x.v === 'koikoi')) { const n = mg(k[2]); x.key = k[1] + ':' + n; if (/^AI Lv\.\d+$/.test(x.opp || '')) x.opp = 'AI Lv.' + n; ch = true; } }
+      if (ch) localStorage.setItem(RK, JSON.stringify(a));
+    }
+    const QK = 'aicoding-hanafuda-rated', q = JSON.parse(localStorage.getItem(QK) || 'null');
+    if (q && Array.isArray(q.hist) && !q.lvV) { q.hist.forEach(h => { if (h && h.lv) h.lv = mg(h.lv); }); q.lvV = 2; localStorage.setItem(QK, JSON.stringify(q)); }
+  } catch (e) {}
+  D.lvV = 2;
+  try { localStorage.setItem(STORE, JSON.stringify(D)); } catch (e) {}
+}
+set.lv = Math.max(1, Math.min(AI.LV_MAX, Math.round(+set.lv) || 1));
 // the added rules (八八・花合わせ・おいちょかぶ) are played on their own table by app-v.js (window.HFVApp)
 const VAR = () => !!(window.HFVApp && HFVApp.active());
 const isVarGame = g => g === 'hachi' || g === 'hana' || g === 'oicho';
@@ -58,9 +79,28 @@ function sfx(k) {
   else if (k === 'ng') tone(a, n, 220, .3, .08, 'sine');
 }
 
+/* ---------------- AI level: a short description in five bands (Lv.1–2 / 3–4 / 5–6 / 7–8 / 9) ---------------- */
+const LVD = {
+  ja: ['はじめての人向け。取れる札をよく見逃し、こいこいを続けすぎます', '取れる札をときどき見逃します。こいこいは勢いまかせ', '取りこぼしは少なめ。こいこいは先を考えて決めはじめます', '先を読んで札を選びます。取り逃しはありません', 'いちばん強いAI。たくさんの局面を読み、相手の役もしっかり止めます'],
+  en: ['For first-timers: often misses captures and pushes koi-koi too far', 'Sometimes misses a capture; calls koi-koi on a whim', 'Rarely misses a capture; starts to think before koi-koi', 'Reads ahead to pick its cards; never misses a capture', 'The strongest: reads many deals ahead and blocks your sets'],
+  zh: ['适合新手：常漏掉能收的牌，こいこい叫得太多', '偶尔漏掉能收的牌，こいこい全凭气势', '很少漏收，こいこい开始会预先考虑', '会预读选牌，不会漏收', '最强AI：预读大量局面，牢牢堵住你的役'],
+  'zh-TW': ['適合新手：常漏掉能收的牌，こいこい喊得太多', '偶爾漏掉能收的牌，こいこい全憑氣勢', '很少漏收，こいこい開始會預先考慮', '會預讀選牌，不會漏收', '最強AI：預讀大量局面，牢牢擋住你的役'],
+  ko: ['처음인 분께: 가져올 수 있는 패를 자주 놓치고 코이코이를 너무 많이 합니다', '가져올 패를 가끔 놓칩니다. 코이코이는 기분 따라', '놓치는 일은 적습니다. 코이코이를 생각해서 정하기 시작합니다', '앞을 읽어 패를 고릅니다. 놓치는 패는 없습니다', '가장 강한 AI. 많은 국면을 읽고 당신의 역을 확실히 막습니다'],
+  es: ['Para principiantes: a menudo no ve capturas y abusa del koi-koi', 'A veces no ve una captura; canta koi-koi por impulso', 'Casi nunca deja una captura; empieza a pensar el koi-koi', 'Calcula para elegir carta; no deja capturas', 'La más fuerte: calcula muchas jugadas y bloquea tus combinaciones'],
+  fr: ['Pour débuter : rate souvent des prises et abuse du koi-koi', 'Rate parfois une prise ; annonce koi-koi au feeling', 'Rate rarement une prise ; commence à réfléchir au koi-koi', 'Calcule pour choisir ses cartes ; ne rate aucune prise', 'La plus forte : calcule beaucoup de donnes et bloque vos combinaisons'],
+  pt: ['Para iniciantes: perde capturas e abusa do koi-koi', 'Às vezes perde uma captura; pede koi-koi no impulso', 'Raramente perde captura; começa a pensar no koi-koi', 'Calcula para escolher cartas; não perde capturas', 'A mais forte: calcula muitas jogadas e bloqueia suas combinações'],
+  de: ['Für Einsteiger: übersieht oft Stiche und spielt zu oft Koi-koi', 'Übersieht manchmal einen Stich; Koi-koi nach Lust und Laune', 'Übersieht selten etwas; überlegt sich das Koi-koi', 'Rechnet voraus bei der Kartenwahl; übersieht keinen Stich', 'Die stärkste: rechnet viele Verläufe durch und blockt deine Kombinationen'],
+  ru: ['Для новичков: часто не видит взятки и злоупотребляет кои-кои', 'Иногда не видит взятку; кои-кои по наитию', 'Редко упускает взятку; начинает обдумывать кои-кои', 'Считает наперёд при выборе карт; взяток не упускает', 'Сильнейший: просчитывает много вариантов и мешает вашим комбинациям'],
+  tr: ['Yeni başlayanlar için: alımları sık kaçırır, koi-koi’yi abartır', 'Bazen bir alımı kaçırır; koi-koi’yi keyfine göre der', 'Nadiren alım kaçırır; koi-koi’yi düşünmeye başlar', 'Kart seçerken ileriyi hesaplar; alım kaçırmaz', 'En güçlüsü: pek çok olasılığı hesaplar, setlerini sıkı keser'],
+  id: ['Untuk pemula: sering melewatkan ambilan dan terlalu sering koi-koi', 'Kadang melewatkan ambilan; koi-koi asal semangat', 'Jarang melewatkan ambilan; mulai memikirkan koi-koi', 'Menghitung ke depan untuk memilih kartu; tak melewatkan ambilan', 'Terkuat: menghitung banyak kemungkinan dan menghadang set-mu'],
+  hi: ['नए खिलाड़ियों के लिए: अक्सर पकड़ चूकता है और कोई-कोई ज़्यादा करता है', 'कभी-कभी पकड़ चूकता है; कोई-कोई मनमर्ज़ी से', 'पकड़ कम ही चूकता है; कोई-कोई पर सोचने लगता है', 'आगे सोचकर पत्ते चुनता है; कोई पकड़ नहीं चूकता', 'सबसे मज़बूत: बहुत सी चालें आगे सोचता है और आपके सेट रोकता है'],
+  ar: ['للمبتدئين: يفوّت الأخذ كثيرًا ويبالغ في كوي-كوي', 'يفوّت الأخذ أحيانًا؛ يقول كوي-كوي بلا تفكير', 'نادرًا ما يفوّت الأخذ؛ يبدأ في التفكير قبل كوي-كوي', 'يحسب مسبقًا لاختيار الورقة؛ لا يفوّت أي أخذ', 'الأقوى: يحسب احتمالات كثيرة ويقطع عليك المجموعات'],
+};
+const lvDesc = lv => { const a = LVD[LANG] || LVD.en; return a[Math.min(4, Math.floor((Math.max(1, lv) - 1) / 2))]; };   // (Lv.9, the strongest, is the fifth band alone)
+
 /* ---------------- worker ---------------- */
 let W = null, wid = 0; const wait = new Map();
-try { W = new Worker('worker.js?v=5'); W.onmessage = e => { const f = wait.get(e.data.id); if (f) { wait.delete(e.data.id); f(e.data); } }; } catch (e) { W = null; }
+try { W = new Worker('worker.js?v=6'); W.onmessage = e => { const f = wait.get(e.data.id); if (f) { wait.delete(e.data.id); f(e.data); } }; } catch (e) { W = null; }
 function think(s, lv) {
   const seed = (Math.random() * 1e9) | 0;
   if (!W) return Promise.resolve(AI.choose(s, lv, seed));
@@ -180,7 +220,7 @@ async function showKoi() {
   $('#btnKoi').style.display = HF.canKoi(s) && !D.m.tut ? '' : 'none';
   openOv('#koiOverlay');
   if (set.coach && !D.m.tut) {
-    const r = await think(s, 16);
+    const r = await think(s, AI.COACH);
     const sc = Object.fromEntries(r.scores.map(x => [x.a, x.v]));
     const el = $('#koiAdv'); if (el && sc.koi !== undefined) el.textContent = t('coach.koiAdvice', { e: sc.koi.toFixed(1), s: sc.stop.toFixed(1) });
   }
@@ -261,7 +301,7 @@ function renderNew() {
     const R = window.HFRated;
     h = `<div class="ng-mode seg" data-o="mode">${['ai', 'rated'].map(k => `<button type="button" data-v='"${k}"' class="${draft.mode === k ? 'on' : ''}">${esc(R ? R.r(k) : k)}</button>`).join('')}</div>
       ${gameCards()}` +
-      (draft.mode === 'rated' && R ? R.card() : isVarGame(draft.game) ? HFVApp.gameOpts(draft) : `<div class="opt"><label>${esc(t('o.level'))}</label><div class="lv"><input type="range" min="1" max="20" value="${draft.lv}" id="ngLv"><b id="ngLvB">Lv.${draft.lv}</b></div></div>
+      (draft.mode === 'rated' && R ? R.card() : isVarGame(draft.game) ? HFVApp.gameOpts(draft) : `<div class="opt"><label>${esc(t('o.level'))}</label><div class="lvcol"><div class="lv"><input type="range" min="1" max="${AI.LV_MAX}" value="${draft.lv}" id="ngLv"><b id="ngLvB">Lv.${draft.lv}</b></div><p class="lvd" id="ngLvD">${esc(lvDesc(draft.lv))}</p></div></div>
       <div class="opt"><label>${esc(t('o.months'))}</label>${seg('months', [12, 6, 3], v => t('mo.' + v), r.months)}</div>`);
   } else if (ngTab === 'rule' && isVarGame(draft.game)) {
     h = HFVApp.ruleOpts(draft);
@@ -287,7 +327,7 @@ function renderNew() {
     bt.onclick = () => { closeOv('#newOverlay'); if (window.HFRules) HFRules.open(draft.game || 'koikoi', isVarGame(draft.game) ? 1 : 0); }; }
 }
 $('#ngTabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { ngTab = b.dataset.tab; renderNew(); } });
-$('#ngBody').addEventListener('input', e => { if (e.target.id === 'ngLv') { draft.lv = +e.target.value; $('#ngLvB').textContent = 'Lv.' + draft.lv; } if (e.target.id === 'ngVLv') { draft.vlv[draft.game] = +e.target.value; $('#ngVLvB').textContent = 'Lv.' + e.target.value; } });
+$('#ngBody').addEventListener('input', e => { if (e.target.id === 'ngLv') { draft.lv = +e.target.value; $('#ngLvB').textContent = 'Lv.' + draft.lv; $('#ngLvD').textContent = lvDesc(draft.lv); } if (e.target.id === 'ngVLv') { draft.vlv[draft.game] = +e.target.value; $('#ngVLvB').textContent = 'Lv.' + e.target.value; } });
 $('#ngBody').addEventListener('click', e => {
   const rs = e.target.closest('[data-resume]'); if (rs) { resumeGame(rs.dataset.resume); return; }
   const rb = e.target.closest('[data-rules]'); if (rb) { closeOv('#newOverlay'); if (window.HFRules) HFRules.open(rb.dataset.rules, 1); return; }
@@ -321,7 +361,7 @@ let coachBest = null, coachGen = -1;
 async function coachThink() {
   const m = D.m; if (!m || m.rated || m.s.turn !== ME || m.s.phase === 'koi') return;
   const key = gen + ':' + m.s.log.length; if (coachGen === key) return; coachGen = key;
-  const r = await think(m.s, 14);
+  const r = await think(m.s, AI.COACH);
   if (coachGen !== key) return;
   coachBest = { key, a: r.action }; renderCoach();
 }
@@ -508,7 +548,7 @@ $('#btnNew').onclick = openNew;
 $('#btnHint').onclick = async () => {
   if (VAR()) { HFVApp.hint(); return; }
   const m = D.m; if (!m || m.s.turn !== ME || busy || m.s.phase === 'over' || m.rated) { toast(t('hint.none')); return; }
-  const r = await think(m.s, 18);
+  const r = await think(m.s, AI.COACH);
   if (typeof r.action === 'number') { hintId = r.action; render(); $$(`.hf[data-id="${r.action}"]`).forEach(x => x.classList.add('hint')); toast(t('coach.best', { c: cardName(r.action) })); }
   else toast(t('coach.best', { c: t(r.action === 'koi' ? 'koi.go' : 'koi.stop') }));
 };

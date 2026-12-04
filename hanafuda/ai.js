@@ -1,4 +1,4 @@
-/* Hanafuda Koi-Koi AI (Lv.1-20). Own design:
+/* Hanafuda Koi-Koi AI (Lv.1-9, 2026-12-05; was Lv.1-20). Own design:
    - imperfect information: the opponent's hand and the deck order are unknown -> determinization
      (sample a world consistent with what this side has seen, weighted by the opponent's discards)
    - each candidate action is scored by playouts with a quick heuristic policy (expected point gain)
@@ -19,14 +19,48 @@
   [1, 5, 9, 21, 33, 37].forEach(i => { VAL[i] = 5; });
   VAL[ID.rainman] = 6;
 
+  // ---- levels (2026-12-05 ladder, Lv.1–9) ----
+  // Measured 2026-12-05 (claude/hanafuda-spec.md): on the old 20-level ladder the low levels (few sampled worlds + decision noise)
+  // were weaker than the quick heuristic alone, and Lv.14–20 differed by about 0.07 pts a month per level. The new ladder:
+  //  Lv.1–6  the quick heuristic with human-like faults: `miss` = chance to overlook each capture in the hand, `rand` = chance of
+  //          a careless (random) move, koi-koi by feel ('greedy': go on while 2+ cards are left); Lv.6 reads koi-koi only (kw worlds)
+  //  Lv.7–9  reading (determinized playouts), more sampled worlds per level, no noise; koi-koi read the same way ('smart')
+  // w = sampled worlds per decision (0 = no reading).
+  const LV = [null,
+    { w: 0, rand: 0.5, miss: 0.5, koi: 'greedy' },
+    { w: 0, rand: 0.3, miss: 0.5, koi: 'greedy' },
+    { w: 0, rand: 0, miss: 0.6, koi: 'greedy' },
+    { w: 0, rand: 0, miss: 0.45, koi: 'greedy' },
+    { w: 0, rand: 0, miss: 0.3, koi: 'greedy' },
+    { w: 0, rand: 0, miss: 0.25, koi: 'smart', kw: 40 },
+    { w: 40, koi: 'smart' },
+    { w: 120, koi: 'smart' },
+    { w: 1000, koi: 'smart' },
+  ];
+  const LV_MAX = LV.length - 1;
+  // the old Lv.1–20 → the new level of about the same strength (saved choice, a match in progress, the record); index = old level
+  const LV_MIG = [0, 2, 3, 4, 4, 5, 5, 5, 5, 6, 6, 7, 7, 7, 8, 8, 9, 9, 9, 9, 9];   // (both ladders measured against the old Lv.10 on the same deals: nearest)
+  // levels the coach / hints / review read with
+  const COACH = LV_MAX;
   function level(lv) {
+    lv = Math.max(1, Math.min(LV_MAX, lv | 0));
+    const x = LV[lv];
+    return {
+      lv, worlds: x.w ? 1 : 0, worlds2: x.w, kw: x.kw || 0, noise: 0, blunder: x.w ? 0 : 1, rand: x.rand || 0, miss: x.miss || 0,
+      koiMode: x.koi, koiSmart: x.koi === 'smart', infer: false, strong: false,
+      v2: true, reps: 2, pen: 1, exact: 0, budget: 20000, koiMul: 1, P: null,
+    };
+  }
+  // the old 20-level ladder (2026-11-28 v2), kept for the measurements: choose(s, lv, seed, { old: n })
+  function oldLevel(lv) {
     lv = Math.max(1, Math.min(20, lv | 0));
     return {
       lv,
       worlds: [0, 2, 3, 4, 6, 8, 10, 14, 18, 24, 30, 40, 52, 66, 84, 104, 130, 160, 200, 240, 300][lv],
       noise: Math.max(0, 1.6 - lv * 0.11),          // softmax temperature-ish
       blunder: Math.max(0, 0.30 - lv * 0.022),      // chance to play a quick-policy / random move
-      infer: lv >= 8,                                // use the opponent's discards to shape its hand
+      rand: lv <= 1 ? 0.5 : 0,
+      infer: lv >= 8,                                // (v1 only) use the opponent's discards to shape its hand
       koiSmart: lv >= 5,
       strong: false,                                 // quick2: measured -0.59±0.45/hand vs quick at Lv.12 (2026-11-28) — off
       // v2 (2026-11-28): the fast simulator (aisim.js); worlds2 = sampled worlds per decision (each action played out `reps` times in each).
@@ -99,8 +133,8 @@
   }
 
   // quick policy for playouts and for the weakest levels
-  function quick(s, r, eps) {
-    const acts = HF.actions(s);
+  function quick(s, r, eps, only) {
+    const acts = only || HF.actions(s);
     if (acts.length === 1) return acts[0];
     if (s.phase === 'koi') return quickKoi(s) ? 'koi' : 'stop';
     if (eps && r() < eps) return acts[Math.floor(r() * acts.length)];
@@ -243,12 +277,25 @@
   // choose an action for the side to move. returns {action, scores:[{a,v}]}
   // cfg (tests / benchmarks): overrides of the level table
   function choose(s, lv, seed, cfg) {
-    const L = Object.assign(level(lv), cfg || {});
+    const L = Object.assign(cfg && cfg.old ? oldLevel(cfg.old) : level(lv), cfg || {});
     const r = HF.rng(seed || (Date.now() & 0xffffff));
-    const acts = HF.actions(s);
+    let acts = HF.actions(s);
     if (acts.length === 1) return { action: acts[0], scores: [{ a: acts[0], v: 0 }] };
+    // human-like oversight (low levels): each capture in the hand goes unnoticed with probability L.miss
+    if (L.miss && s.phase === 'play') {
+      const seen = acts.filter(a => !HF.matches(s.field, a).length || r() >= L.miss);
+      if (seen.length) acts = seen;
+      if (acts.length === 1) return { action: acts[0], scores: [{ a: acts[0], v: 0 }] };
+    }
+    // koi-koi by feel (low levels): 'greedy' goes on while two or more cards are left, 'rule' = quickKoi (below)
+    if (s.phase === 'koi' && L.koiMode === 'greedy') {
+      const a = acts.indexOf('koi') >= 0 && s.hands[s.turn].length >= 2 ? 'koi' : 'stop';
+      return { action: a, scores: acts.map(x => ({ a: x, v: x === a ? 1 : 0 })) };
+    }
+    // koi-koi read with kw sampled worlds by a level that otherwise plays by the quick heuristic
+    if (s.phase === 'koi' && L.kw && !L.worlds) Object.assign(L, { worlds: 1, worlds2: L.kw, blunder: 0, rand: 0, koiSmart: true });
     if (L.worlds === 0 || r() < L.blunder) {
-      const a = L.lv <= 1 && r() < 0.5 ? acts[Math.floor(r() * acts.length)] : quick(s, r, 0);
+      const a = r() < (L.rand || 0) ? acts[Math.floor(r() * acts.length)] : quick(s, r, 0, acts);
       return { action: a, scores: acts.map(x => ({ a: x, v: x === a ? 1 : 0 })) };
     }
     let scores;
@@ -290,6 +337,6 @@
     return { action: best.a, scores: scores.slice().sort((a, b) => b.v - a.v) };
   }
 
-  const API = { choose, quick, quick2, level, pileValue, sampleWorld, worldWeight };
+  const API = { choose, quick, quick2, level, oldLevel, LV_MAX, LV_MIG, COACH, pileValue, sampleWorld, worldWeight };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.HFAI = API;
 })(typeof self !== 'undefined' ? self : this);
