@@ -28,7 +28,7 @@
 'use strict';
 const path = require('path'), fs = require('fs'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
-const DONE = new Set(['b_check', 'b_escape', 'b_mate', 'b_special', 'b_draw', 'capture', 'escape', 'mate1', 'fork', 'pin']);
+const DONE = new Set(['b_check', 'b_escape', 'b_mate', 'b_special', 'b_draw', 'capture', 'escape', 'mate1', 'fork', 'pin', 'mate2']);
 const MV = [0, 1, 3, 3, 5, 9, 0];
 const MT = sid => sid === 'b_mate' || sid === 'mate1';   // (2026-12-04 担当A4) 戦術「1手で詰ませる」mate1 = the b_mate checks (ok = the mating moves)
 function lib() {
@@ -54,7 +54,11 @@ function lib() {
   const dmin = (a, b) => Math.min(dist(a, b), dist(flip(a), b), dist(swap(a), b), dist(flip(swap(a)), b));
   // ⑤ the same board or 1〜2 moves apart: 2 squares or fewer, or 4 or fewer with the same pieces (two moves without a capture)
   const pcs = b => b.replace(/\./g, '').split('').sort().join(''), near = (a, b) => { const d = dmin(a, b); return d <= 2 || (d <= 4 && pcs(a) === pcs(b)) ? String(d) : 0; };   // (2026-11-27: a string, so the same board (0 squares) counts too)
-  return { E, pos, mat, ms, after, keep, brd, dist, dmin, near };
+  // (2026-12-04 担当A4) 戦術「2手で詰ませる」mate2: the moves that mate at once / the first moves after which every reply allows a mate in 1
+  const mates1 = q => q.legal().filter(m => { q.make(m); const r = !q.hasLegal() && q.inCheck(); q.unmake(m); return r; });
+  const m2set = fen => { const q = pos(fen); return q.legal().filter(m => { q.make(m); const R = q.legal(); let ok = R.length > 0;
+    for (const r of R) { q.make(r); const x = mates1(q).length > 0; q.unmake(r); if (!x) { ok = false; break; } } q.unmake(m); return ok; }).map(m => q.uci(m)); };
+  return { E, pos, mat, ms, after, keep, brd, dist, dmin, near, mates1, m2set };
 }
 // every other chess board (追1: the diagrams and warm-ups too)
 function pool(Lb, skip) {
@@ -179,6 +183,33 @@ function verify(opt) {
         // ⑧ the question and the praise: no piece named that the answer does not move
         const T = []; for (let off = 0; off < 30; off++) { try { const R = W.X.chLsJa(sid, { pos: P.fen, ans, P }, j, W.mkV(off)); T.push(R.ask, R.hintTx, R.good(ans)); } catch (e) { break; } }
         new Set(T).forEach(t => { for (const [c, n] of Object.entries(W.X.CH_PN)) if (c !== FA.pc && c !== 'k' && t.includes(n)) a(`⑧ the ${n} named, the answer moves the ${W.X.CH_PN[FA.pc]}: ${t}`); if (!/詰|メイト|決着/.test(t) && T.indexOf(t) % 3 === 2) a(`⑧ the praise does not say mate: ${t}`); });
+      } else if (sid === 'mate2') {   // (2026-12-04 担当A4) ① ok = the first moves of a mate in 2, exactly one; no mate in 1 ③ 3 checks or more ⑥ legal moves
+        right = Lb.m2set(P.fen); d = legal.length;
+        if (JSON.stringify([...(P.ok || [])].sort()) !== JSON.stringify(right.slice().sort())) a(`① ok ${P.ok} ≠ the mates in 2 ${right}`);
+        if (right.length !== 1) a(`② ${right.length} first moves mate in 2`);
+        if (mate.length) a(`④ a mate in 1 on the board: ${mate}`);
+        if (chk.length < 3) a(`③ ${chk.length} checks (3 or more)`);
+        if (Lb.after(P.fen, ans).legal().length < 2) a('③ one reply only');
+        defs.add(Lb.after(P.fen, ans).inCheck() ? 'check' : 'quiet');
+        // ⑦⑧ ナイトン's words (every wording) against the board
+        const T = [], NG = new Map(); let Rs = []; try { Rs = [...Array(12).keys()].map(off => W.X.chLsJa(sid, { pos: P.fen, ans, P }, j, W.mkV(off))); } catch (e) { a('⑦ chLsJa threw ' + e.message); }
+        for (let off = 0; off < 40 && Rs.length; off++) { const R = W.X.chLsJa(sid, { pos: P.fen, ans, P }, j, W.mkV(off)); T.push(R.hintTx, R.good(ans)); }
+        Rs.length && legal.filter(u => u !== ans).forEach(u => NG.set(u, [...new Set(Rs.map(R => R.ng(u)))]));
+        const mine = me ? '黒' : '白';
+        [...new Set(T)].forEach(t => { if (new RegExp(mine + '[にはのをが]').test(t)) a(`⑧ the mover's colour named as the other side: ${t}`);
+          if (/チェックで|王手で|チェックをかけながら/.test(t) && !Lb.after(P.fen, ans).inCheck()) a(`⑧ said to check, ${ans} does not: ${t}`);
+          if (/逃げ道を先にふさいだ|逃げ場を先に消した|閉じこめ/.test(t)) { const z0 = Lb.pos(P.fen); z0.makeNull(); const n0 = z0.legal().filter(m => (m & 127) === z0.ksq[z0.side]).length; const z1 = Lb.after(P.fen, ans); const n1 = z1.legal().filter(m => (m & 127) === z1.ksq[z1.side]).length; if (n1 >= n0) a(`⑧ said to take away the king's squares: ${n0} → ${n1}: ${t}`); }
+          if (/捨て|取らせる/.test(t) && !Lb.after(P.fen, ans).legal().some(m => (m >> 7 & 127) === E.sqOf(ans.slice(2, 4)))) a(`⑧ said a sacrifice, nothing can take: ${t}`); });
+        for (const [u, Ts] of NG) for (const t of Ts) { const z = Lb.after(P.fen, u), L2 = z.legal(), to = E.sqOf(u.slice(2, 4)), kq = z.ksq[z.side];
+          if (new RegExp(mine + '[にはのをが]').test(t)) a(`⑧ ${u}: the mover's colour named as the other side: ${t}`);
+          if (/チェック|王手/.test(t.split('。')[0]) && !z.inCheck()) a(`⑦ ${u}: said to check, it does not: ${t}`);
+          if (/キングに逃げ/.test(t) && !L2.some(m => (m & 127) === kq)) a(`⑦ ${u}: said the king walks out, it cannot: ${t}`);
+          if (/取られ/.test(t)) { const by = (Object.entries(W.X.CH_PN).find(([, v]) => t.includes(v + 'に')) || [])[0]; if (!L2.some(m => (m >> 7 & 127) === to && (!by || 'xpnbrqk'[z.b[m & 127] & 7] === by))) a(`⑦ ${u}: said taken${by ? ' by the ' + by : ''}, it cannot be: ${t}`); }
+          if (Lb.m2set(P.fen).includes(u)) a(`⑦ ${u} mates in 2 too`); }
+        // 追35: P.esc = every wrong move → a legal reply after which there is no mate in 1; the words name its square
+        legal.filter(u => u !== ans).forEach(u => { const r = (P.esc || {})[u], z = Lb.after(P.fen, u); if (!r) { a(`追35 ${u}: no escaping reply stored`); return; }
+          const m = z.fromUci(r); if (!m || !z.legal().includes(m)) { a(`追35 ${u}: ${r} is not legal`); return; } z.make(m); if (Lb.mates1(z).length) a(`追35 ${u}: after ${r} there is a mate in 1`);
+          for (const t of NG.get(u) || []) if (/のがれ|詰みが(消え|なくな)|詰みから逃げ/.test(t) && !t.includes(r.slice(2, 4))) a(`追35 ${u}: the words do not name ${r}: ${t}`); });
       } else if (sid === 'fork') {
         // (2026-12-04 担当A4) 戦術「フォーク（両取り）」fork. ① the answer is the one move that wins the most by the material search (3 plies +
         // captures), 2 or more, every other move 2 less; the engine's best at 2 node budgets, the next 150 or more worse (追4) ② every other
@@ -395,6 +426,7 @@ function verify(opt) {
     if (sid === 'b_special' && ['castle-short', 'castle-long', 'ep', 'promo'].some(k => !kinds.has(k))) add(sid, 0, `④ the three rules (both castles, en passant, promotion): ${[...kinds]}`);
     if (sid === 'b_escape' && defs.size < 3) add(sid, 0, `④ the three ways (take / run / block): ${[...defs]}`);
     if (sid === 'pin' && defs.size < 2) add(sid, 0, `④ a pin and a skewer (the intro): ${[...defs]}`);
+    if (sid === 'mate2' && defs.size < 2) add(sid, 0, `④ a check and a quiet first move (the intro): ${[...defs]}`);
     if (sid === 'fork' && defs.size < 2) add(sid, 0, `④ a check fork and a quiet one (the intro): ${[...defs]}`);
     if (sid === 'capture' && defs.size < 2) add(sid, 0, `④ a free piece and a defended bigger one (the intro): ${[...defs]}`);
   }
