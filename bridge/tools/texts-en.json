@@ -248,5 +248,6 @@
 "bm.forced": "Forced to bid something",
 "bm.dblGen": "Double",
 "bm.natGen": "{s} (natural)",
-"ck.pickBid": "Pick this call"
+"ck.pickBid": "Pick this call",
+"ck.notTurn": "Suggestions appear on your turn."
 }
