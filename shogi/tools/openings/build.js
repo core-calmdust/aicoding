@@ -26,7 +26,7 @@ if (furi) {
 // new sets take their problems from R3000+ games (the core six from R3500+)
 for (const [l, s] of Object.entries(core.credit || {})) if (!s.includes('R3000')) core.credit[l] = s.replace('R3500', /^(ja|zh)$/.test(l) ? 'R3000〜3500' : 'R3000–3500');
 const index = {};
-for (const g of core.sets) if (g.cat && g.cat !== 'handi') (index[g.cat] = index[g.cat] || []).push([g.id, g.problems && g.problems.length >= (g.few ? 3 : 5) ? 1 : 0]);   // (few: = openings-ui.js hasPractice)
+for (const g of core.sets) if (g.cat && g.cat !== 'handi') (index[g.cat] = index[g.cat] || []).push([g.id, g.problems && g.problems.length >= (g.few ? 2 : 5) ? 1 : 0]);   // (few: = openings-ui.js hasPractice)
 const ids = new Set(core.sets.map(g => g.id));
 const report = [];
 for (const cat of CATS) {
@@ -56,8 +56,10 @@ for (const cat of CATS) {
     const g = { id: e.id, cat, ord: e.ord || k + 10, label: e.label, title: e.title, short: e.short, study: { start, steps, notes, intro }, problems: pr, story: e.story };
     if (pr.length < 5 && (lineP[e.id] || []).length) g.lineProbs = lineP[e.id];   // (the 3D lessons fill up with these; the 2D practice keeps the game-based ones)
     if (e.kind) g.kind = e.kind; else if (e.side) g.side = e.side;
+    if (e.few) g.few = 1;   // (2026-12-04 第3期・担当B1: = openings-ui.js hasPractice)
+    if (e.noPractice) g.noPractice = 1;   // (the study line only: lesson-verify.js shogiOpen expects no problems, 2026-12-04 第3期・担当B1)
     out.push(g);
-    (index[cat] = index[cat] || []).push([e.id, pr.length >= 5 ? 1 : 0]);
+    (index[cat] = index[cat] || []).push([e.id, pr.length >= (e.few ? 2 : 5) ? 1 : 0]);
     report.push(`${cat}\t${e.id}\t${steps.length} plies\t${pr.length} problems`);
     if (process.env.SHOW && (process.env.SHOW === e.id || process.env.SHOW === 'all')) console.log(e.id, '\n' + show(r.sfen));
   });
