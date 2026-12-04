@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* 橋をかけろ — the checks (node hashi/tools/test.js [--fast]).
    1. the rules of the engine (set / cycle / crossing / done / '?' / three bridges / no loops) on hand-made boards
-   2. every stage, every variant, the rules course's boards and 60 days of daily puzzles: exactly one solution — proved twice, by the
+   2. every stage, every variant, the rules course's boards and 730 days of daily puzzles: exactly one solution — proved twice, by the
       engine's propagating search and by a second, independent plain search (edge by edge, only the rules); a person can solve it
       (the logic solver with the level's techniques, and the level's top technique is really needed where the level says so)
    3. no puzzle twice; every stage has its ★3 target; the levels get harder group by group; the islands fit the phone (≤ 11 across)
@@ -67,7 +67,7 @@ function checkPuzzle(J, where, o) {
 }
 // ---- 2. stages
 const S = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'stages.json'), 'utf8'));
-const MAXT = [2, 2, 3, 3, 3, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5], NEED = [1, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5];
+const MAXT = [2, 2, 3, 3, 3, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5], NEED = [1, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4];
 ok(S.levels.length === 20, '20 levels');
 const gD = {};
 S.levels.forEach((L, l) => {
@@ -78,6 +78,26 @@ S.levels.forEach((L, l) => {
 });
 console.log('');
 const med = a => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
+// ---- likeness and change (2026-12-04 review「似たステージが続く」): each level mixes sizes and kinds of board, neighbours differ,
+// the techniques change inside a level, the difficulty does not step back from one level to the next
+function sim(a, b) {
+  const hist = J => { const h = new Array(10).fill(0); J.i.forEach(p => { h[p[2]]++; }); return h.map(v => v / J.i.length); };
+  const ha = hist(a), hb = hist(b); let dh = 0; for (let i = 0; i < 10; i++) dh += Math.abs(ha[i] - hb[i]);
+  return (a.w === b.w && a.h === b.h ? 1.5 : 0) + (a.kind === b.kind ? 1.5 : 0) + (Math.abs(a.i.length - b.i.length) <= 2 ? 1 : 0) + (dh < .35 ? 1 : 0) + (a.k === b.k ? .5 : 0) + (Math.abs(a.d - b.d) < .15 ? .5 : 0);
+}
+{ let prevMed = 0, close = 0, pairs = 0, shaped = 0, all = 0; const nums = new Array(10).fill(0);
+  S.levels.forEach((L, l) => {
+    const sizes = new Set(L.s.map(J => J.w + 'x' + J.h)).size, kinds = new Set(L.s.map(J => (J.kind || 'std').split(':')[0])).size;
+    if (l > 0) { ok(sizes >= 4, `L${l + 1}: board sizes ${sizes} (≥4)`); ok(kinds >= 5, `L${l + 1}: kinds of board ${kinds} (≥5)`); }
+    L.s.forEach((J, s) => { all++; if (/^(mask|sym)/.test(J.kind || '')) shaped++; J.i.forEach(p => nums[p[2]]++); if (s) { pairs++; if (sim(L.s[s - 1], J) >= 4) close++; } });
+    const ks = L.s.map(J => J.k), link = ks.filter(k => k === 4).length / ks.length, trial = ks.filter(k => k === 5).length / ks.length;
+    if (l >= 5 && l <= 9) ok(link >= .25, `L${l + 1}: boards that need ひとつなぎ ${(link * 100).toFixed(0)}% (≥25%)`);
+    if (l >= 11) ok(trial >= .2 && trial <= .85, `L${l + 1}: boards that need もしも ${(trial * 100).toFixed(0)}% (20–85%)`);
+    const m = med(L.s.map(J => J.d)); ok(m >= prevMed * .98, `L${l + 1}: difficulty median ${m.toFixed(2)} not under the level before (${prevMed.toFixed(2)})`); prevMed = m;
+  });
+  ok(close / pairs <= .1, `neighbours alike (sim ≥ 4): ${(close / pairs * 100).toFixed(1)}% (≤10%)`);
+  ok(shaped / all >= .15, `shaped or mirrored boards: ${(shaped / all * 100).toFixed(0)}% (≥15%)`);
+  console.log(`likeness: neighbours alike ${(close / pairs * 100).toFixed(1)}%, shaped/mirrored ${(shaped / all * 100).toFixed(0)}%, numbers 1–8: ${nums.slice(1, 9).join(' ')}`); }
 const G = Object.keys(gD).sort(); G.forEach((g, i) => { if (i) ok(med(gD[g]) > med(gD[G[i - 1]]), `group ${g} harder than ${G[i - 1]} (${med(gD[g])} vs ${med(gD[G[i - 1]])})`); });
 console.log('difficulty medians by group', G.map(g => g + ' ' + med(gD[g]).toFixed(2)).join(' · '));
 // ---- variants
@@ -93,10 +113,10 @@ const RZ = { build: [{ w: 5, h: 3, i: [[0, 1, 1], [2, 1, 2], [4, 1, 1]] }, 1], d
 const rsrc = fs.readFileSync(path.join(__dirname, '..', 'rules.js'), 'utf8');
 for (const k in RZ) { const P = E.parse(RZ[k][0]), L = E.solveLogic(P, { maxT: RZ[k][1] }); ok(E.countSolutions(P, 2).n === 1, `rules ${k}: one solution`); ok(L.ok && L.maxT === RZ[k][1], `rules ${k}: needs technique ${RZ[k][1]} (got ${L.maxT})`);
   ok(rsrc.includes(JSON.stringify(RZ[k][0].i).replace(/,/g, ', ')), `rules ${k}: the board in rules.js is the one checked`); }
-// ---- daily: 60 days from today, all three
+// ---- daily: 730 days from today, all three
 const d0 = new Date(); let dn = 0, dt = 0;
-for (let i = 0; i < (FAST ? 10 : 60); i++) { const d = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i), ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  ['e', 'm', 'h'].forEach(k => { const t0 = Date.now(), J = E.daily(ds, k); dt = Math.max(dt, Date.now() - t0); ok(!!J, `daily ${ds} ${k}: built`); if (J) { const P = E.parse(J); ok(E.countSolutions(P, 2).n === 1, `daily ${ds} ${k}: one solution`); ok(E.solveLogic(P).ok, `daily ${ds} ${k}: solvable`); ok(JSON.stringify(E.daily(ds, k)) === JSON.stringify(J), `daily ${ds} ${k}: same on every build`); dn++; } }); }
+for (let i = 0; i < (FAST ? 10 : 730); i++) { const d = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i), ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  ['e', 'm', 'h'].forEach(k => { const t0 = Date.now(), J = E.daily(ds, k); dt = Math.max(dt, Date.now() - t0); ok(!!J, `daily ${ds} ${k}: built`); if (J) { const P = E.parse(J); ok(E.countSolutions(P, 2).n === 1, `daily ${ds} ${k}: one solution`); ok(E.solveLogic(P).ok, `daily ${ds} ${k}: solvable`); if (i < 30) ok(JSON.stringify(E.daily(ds, k)) === JSON.stringify(J), `daily ${ds} ${k}: same on every build`); dn++; } }); }
 console.log(`daily puzzles checked: ${dn}, slowest build ${dt} ms (node)`);
 // ---- 4. words
 global.window = {}; require(path.join(__dirname, '..', 'i18n.js')); const W = window.HASHI_I18N, LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];

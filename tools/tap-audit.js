@@ -55,7 +55,7 @@ const PAGE_HELPERS = () => {
       for (let n = top; n && n !== document.body && !n.contains(e); n = n.parentElement) {
         const s = getComputedStyle(n), bg = s.backgroundColor, m = bg.match(/rgba?\(([^)]+)\)/);
         const a = m ? (m[1].split(',')[3] == null ? 1 : +m[1].split(',')[3]) : 0;
-        if (+s.opacity < 0.05) continue;
+        if (+s.opacity < 0.05) { if (n.getAnimations && n.getAnimations().some(a => a.playState === 'running')) return true; continue; }   // (fading in: it will be seen — a slow machine can be seconds behind)
         if (a > 0.04 || (s.backgroundImage && s.backgroundImage !== 'none') || (s.backdropFilter && s.backdropFilter !== 'none') || (s.webkitBackdropFilter && s.webkitBackdropFilter !== 'none') || /^(CANVAS|IMG|SVG|VIDEO|svg)$/.test(n.tagName) || (n.childNodes.length && [...n.childNodes].some(t => t.nodeType === 3 && t.textContent.trim()))) return true;
       }
       return false;
@@ -73,7 +73,7 @@ const PAGE_HELPERS = () => {
     big(e) { const r = e.getBoundingClientRect(); return r.width >= 40 && r.height >= 24; },
     kind(e) {
       const lab = [e.id, e.className && e.className.baseVal == null ? e.className : '', e.getAttribute('aria-label'), e.getAttribute('title'), e.getAttribute('data-i18n-title'), e.getAttribute('data-act'), e.getAttribute('data-k'), (e.textContent || '').trim().slice(0, 12)].join(' ');
-      if (e.getAttribute('role') === 'tab' || e.closest('[role=tablist], .tabs, .mtabs, #mtabs, .tabbar, .btabs, .bnav, .bottom-tabs, .navtabs, nav.tabs, .ntabs, .gtabs, .atabs, .dock')) return 'tab';
+      if (e.getAttribute('role') === 'tab' || e.closest('[role=tablist], .tabs, .mtabs, #mtabs, .tabbar, .btabs, .bnav, .bottom-tabs, .navtabs, nav.tabs, .ntabs, .gtabs, .atabs')) return 'tab';
       if (/(^|[\s_-])(close|mclose)([\s_-]|$)|閉じる|×|✕|✖|dismiss/i.test(lab) || /^(mX|close|btnClose|xBtn)$/i.test(e.id)) return 'close';
       if (/盤面|to-board|toboard/i.test(lab)) return 'other';
       if (/back|戻る|もどる|‹|←|〈/i.test(lab)) return 'back';
@@ -91,7 +91,7 @@ const PAGE_HELPERS = () => {
         if (e.closest('button, a[href], [role=button]') !== e && e.closest('button, a[href], [role=button]')) return;   // nested: take the outer one
         const top = document.elementFromPoint(cx, cy); let covered = !!top && top !== e && !e.contains(top) && !top.contains(e) && !(top.closest('label') && top.closest('label').contains(e));
         // covered by something one can see (an open dialog and its dimmed backdrop) is fine; covered by something invisible is the bug
-        let blocked = false; if (covered && __ta.seen(top, e)) { covered = false; blocked = true; }
+        let blocked = false; if (covered && __ta.seen(top, e) && !top.closest('.atlas-ach, .toast, [role=status]')) { covered = false; blocked = true; }   // (a toast must never take a tap meant for a button)
         const leaves = e.tagName === 'A' && (() => { try { const u = new URL(e.href, location.href); return u.pathname.split('/')[1] !== location.pathname.split('/')[1] || (u.pathname !== location.pathname && !u.hash); } catch (er) { return true; } })();
         e.setAttribute('data-ta', String(i));
         out.push({ i: i++, kind: __ta.kind(e), leaves, covered, blocked, cover: covered ? (top.tagName.toLowerCase() + (top.id ? '#' + top.id : '') + (typeof top.className === 'string' && top.className ? '.' + top.className.trim().split(/\s+/).slice(0, 3).join('.') : '')) : '',
@@ -153,8 +153,11 @@ async function audit(browser, game, dev) {
     await page.goto(home, { timeout: 180000, waitUntil: 'domcontentloaded' }); await page.waitForLoadState('load', { timeout: 120000 }).catch(() => {});
   } catch (e) { res.errors.push('goto: ' + e.message.slice(0, 120)); await ctx.close(); return res; }
   await settle(2500);
-  let lastFwd = null;   // the fp before the last forward step that changed the screen
+  let lastFwd = null;
+  // an achievement toast (shared/atlas.js) over the header: the buttons under it must still take taps (checked by the COVERED test below)
+  const toast = () => page.evaluate(() => { if (!window.Atlas || !window.AtlasAchievements || !Atlas.achievements) return; const f = Atlas.achievements; try { localStorage.setItem('atlas-ach-seen', '[]'); Atlas.achievements = () => [{ id: 'ta-test', done: true, key: 'x', tier: 1 }]; AtlasAchievements.check(true); } finally { Atlas.achievements = f; } }).catch(() => {});   // the fp before the last forward step that changed the screen
   for (let step = 0; step < STEPS; step++) {
+    if (step === 2 || step === Math.floor(STEPS * .6)) { await toast(); await settle(1200); }
     if (!inGame()) { await page.goto(home, { timeout: 180000, waitUntil: 'domcontentloaded' }).catch(() => {}); await settle(1800); }
     const f0 = await fp();
     const cs = await page.evaluate(() => window.__ta ? __ta.list() : []).catch(() => []);
@@ -208,7 +211,7 @@ async function audit(browser, game, dev) {
     if (mode === 'fwd' && f1 !== f0) lastFwd = f0;
     // after a forward step that changed the screen: the browser's back (iOS edge swipe) must do something, inside the game
     if (mode === 'fwd' && f1 !== f0 && rnd() < 0.8) {
-      const ov0 = f0.split('|')[6], ov1 = f1.split('|')[6];
+      const ov0 = f0.split('|')[6] || '', ov1 = f1.split('|')[6] || '';
       const u0 = page.url();
       await page.goBack({ timeout: 8000 }).catch(() => {}); await settle(900);
       const f2 = await fp();
