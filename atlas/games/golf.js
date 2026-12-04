@@ -207,7 +207,7 @@
       const nb = MG.build(h);
       holeKids.forEach(c => { board.remove(c); c.traverse(o => { if (o.geometry && !o.geometry.__shared && o.geometry.userData && o.geometry.userData.own) o.geometry.dispose(); }); });
       holeKids = [...nb.children]; holeKids.forEach(c => board.add(c));
-      board.userData = nb.userData; U = board.userData; U.water = h._list.some(o => o.c === 'W' || o.c === 'L');
+      board.userData = nb.userData; U = board.userData; setTimeout(propsOf, 0); U.water = h._list.some(o => o.c === 'W' || o.c === 'L');
       if (ov.parent !== board) board.add(ov);
       kick(400);
     }
@@ -356,7 +356,28 @@
       if (!camRaf) { camLast = performance.now(); camRaf = requestAnimationFrame(camStep); }
     }
     // (the land turns with the board — authored as seen from the tee at the hole's own angle, so only the player's turn moves it)
-    function fitNow() { if (T3.turn) T3.turn(camCur.yaw); if (scen && baseYaw) scen.rotation.y = camCur.yaw - baseYaw.a; const o = Object.assign({}, camCur); delete o.yaw; T3.fit(o); windShow(); placeBtns(); }
+    // (2026-12-04 ユーザー：手前の建物・木で見えないときは半透明に) a prop (tree, building, machine, dome) that stands between the camera
+    // and the ball to play — or the cup — is drawn see-through; its box is known in board space, so the test is a few projections
+    let props = [], fadeT = 0;
+    const fadeMats = new Map();
+    function propsOf() {
+      props = []; board.updateMatrixWorld(true); const inv = new TH.Matrix4().copy(board.matrixWorld).invert();
+      board.traverse(o => { if (!o.userData || !o.userData.prop) return; const bx = new TH.Box3().setFromObject(o); if (bx.isEmpty()) return; bx.applyMatrix4(inv); props.push({ o, bx, faded: false }); });
+    }
+    function fadeOf(m) { let f = fadeMats.get(m); if (!f) { f = m.clone(); f.transparent = true; f.opacity = .28; f.depthWrite = false; fadeMats.set(m, f); } return f; }
+    function setFade(P, on) { if (P.faded === on) return; P.faded = on; P.o.traverse(x => { if (!x.isMesh) return; if (on) { x.userData.mat0 = x.material; x.material = Array.isArray(x.material) ? x.material.map(fadeOf) : fadeOf(x.material); x.castShadow = false; } else if (x.userData.mat0) { x.material = x.userData.mat0; x.castShadow = true; } }); }
+    function occlude() {
+      if (!T3.project || !props.length || !m || !h) return;
+      const tg = []; const b = m.balls[Math.max(0, m.turn)]; if (b && !b.done) tg.push(W3(b.x, b.y, b.z)); tg.push(W3(h.cup[0], h.cup[1], E.ground(h, h.cup[0], h.cup[1])));
+      const tp = tg.map(w => T3.project(w[0], w[2], w[1]));
+      let ch = false;
+      props.forEach(P => { const B = P.bx; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, yb = -1e9;
+        for (let k = 0; k < 8; k++) { const q = T3.project(k & 1 ? B.max.x : B.min.x, k & 4 ? B.max.z : B.min.z, k & 2 ? B.max.y : B.min.y); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); if (!(k & 2)) yb = Math.max(yb, q.y); }
+        const hit = tp.some(t => t.x > x0 - 6 && t.x < x1 + 6 && t.y > y0 - 6 && t.y < y1 + 4 && yb > t.y + 2);
+        if (hit !== P.faded) { setFade(P, hit); ch = true; } });
+      if (ch) kick(200);
+    }
+    function fitNow() { const now = performance.now(); if (now - fadeT > 120) { fadeT = now; setTimeout(occlude, 0); } if (T3.turn) T3.turn(camCur.yaw); if (scen && baseYaw) scen.rotation.y = camCur.yaw - baseYaw.a; const o = Object.assign({}, camCur); delete o.yaw; T3.fit(o); windShow(); placeBtns(); }
     function camStep(now) {
       camRaf = 0; if (stopped || !camTo) return;
       const dt = Math.min(.05, (now - camLast) / 1000); camLast = now;
@@ -550,7 +571,7 @@
 
     /* ---------- the AI ---------- */
     let worker = null, wid = 0; const pend = {};
-    try { worker = new Worker(new URL('../golf/worker.js?v=6', document.baseURI).href); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.shot || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
+    try { worker = new Worker(new URL('../golf/worker.js?v=8', document.baseURI).href); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.shot || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
     // wet[p]: how many of p's balls went into the water from the spot it plays from now (the AI then plays it safe)
     const wet = [{ k: '', n: 0 }, { k: '', n: 0 }];
     const wetOf = (p, b) => { const w = wet[p], k = h.id + ':' + Math.round(b.x) + ',' + Math.round(b.y); return w.k === k ? w.n : 0; };
@@ -686,7 +707,7 @@
       if (over || stopped) return;
       hintShot = null; clearGuides();
       const p = m.turn; if (p < 0) return;
-      onTurn(); whole = false; panOff = [0, 0]; side.innerHTML = sideHtml();
+      onTurn(); whole = false; panOff = [0, 0]; side.innerHTML = sideHtml(); setTimeout(occlude, 900);
       const b = m.balls[p], here = E.tileAt(h, b.x, b.y);
       club = clubFor(b); void here;
       frame('aim');

@@ -216,7 +216,52 @@
         11: { a: [['d3', 'h7']] }, 12: { s: ['c4'] }, 13: { s: ['c4'] }, 14: { a: [['b5', 'c4'], ['c8', 'b7']] }, 15: { a: [['d3', 'h7']] }, 16: { a: [['d6', 'h2']] }, 17: { s: ['g1'] }, 18: { s: ['g8'] }, 19: { a: [['c2', 'h7']] }, 20: { a: [['b7', 'g2']] },
         21: { a: [['b5', 'b4']], s: ['c3'] }, 22: { a: [['c8', 'c5']] }, 23: { a: [['g5', 'h7'], ['d3', 'h7']], s: ['h7'] }, 24: { a: [['c5', 'd4']] }, 25: { s: ['h7'] }, 26: { a: [['d6', 'h2'], ['g4', 'h2']], s: ['h2'] }, 27: { s: ['f4', 'g1'] }, 28: { s: ['d4'] }, 29: { s: ['d4', 'e3', 'f2', 'g1'] }, 30: { a: [['d4', 'c5']], s: ['c5'] },
         31: { a: [['e2', 'g4']] }, 32: { s: ['c5', 'g4', 'e5'] }, 33: { s: ['g4'] }, 34: { a: [['d4', 'g1']] }, 35: { s: ['h1'] }, 36: { s: ['g4'] }, 37: { s: ['f8'] }, 38: { a: [['c2', 'h7']], s: ['f5'] }, 39: { a: [['g6', 'h4']] }, 40: { a: [['f6', 'h6'], ['f6', 'g6']] },
-        41: { a: [['h3', 'g4']] }, 42: { a: [['g6', 'h5']], s: ['g1'] }, 43: { a: [['e2', 'g4'], ['e2', 'h5']] }, 44: { a: [['h5', 'h3'], ['b7', 'g2']], s: ['g2'] }, 45: { a: [['d3', 'h3']] }, 46: { a: [['h5', 'h3']], s: ['e3', 'g2'] } } }
+        41: { a: [['h3', 'g4']] }, 42: { a: [['g6', 'h5']], s: ['g1'] }, 43: { a: [['e2', 'g4'], ['e2', 'h5']] }, 44: { a: [['h5', 'h3'], ['b7', 'g2']], s: ['g2'] }, 45: { a: [['d3', 'h3']] }, 46: { a: [['h5', 'h3']], s: ['e3', 'g2'] } } },
+    // (2026-12-04) Hideshi Tamenori v. Masayuki Komagata, July 1994: Komagata beats the "demon" Tamenori by 2 discs
+    { id: 'komagata1994', kind: 'reversi', res: 'b', moves: 'f5 d6 c3 d3 c4 f4 f6 g5 e3 f3 g6 f7 h6 e2 g3 h4 g4 h3 f1 h2 g7 h5 h1 e7 h7 e6 f8 d2 f2 b5 c1 c2 b4 c5 b3 e1 d1 c6 e8 a4 d7 c7 b8 g1 g2 h8 g8 d8 c8 a8 b7 a7 b6 a3 a5 a6 - a2 b2 a1 b1',
+      mk: { 5: { s: ['f5', 'd6', 'c3', 'd3', 'c4'] }, 13: { s: ['h6'] }, 21: { s: ['g7', 'h8'] }, 23: { s: ['h1', 'h2', 'h3', 'h4', 'h5'] }, 40: { s: ['a4', 'b4', 'c4', 'd4', 'e4', 'f4'] }, 44: { s: ['g1', 'b2'] }, 45: { s: ['g2'] }, 46: { s: ['h8'] }, 49: { s: ['c8', 'a5'] }, 53: { s: ['b6', 'a5'] }, 54: { s: ['a3', 'a6'] }, 60: { s: ['a1'] }, 61: { s: ['b1'] } } },
+    // (2026-12-04) Habu Yoshiharu v. Katō Hifumi, 1989 (the 38th tournament, 1988 season): Habu's S*5b: The Legendary Move of the NHK Cup
+    { id: 'habu1989', kind: 'shogi', res: 's',
+      moves: '7g7f 8c8d 2g2f 8d8e 2f2e 4a3b 8h7g 3c3d 7i8h 2b7g+ 8h7g 3a2b 6i7h 2b3c 3i3h 7a6b 3h2g 7c7d 2g2f 1c1d 1g1f 6b7c 1f1e 1d1e 2f1e 1a1e 1i1e P*1f P*1h 3c4d 2e2d B*1i 2h2g 2c2d 2g2d S*2c 2d2f 4d3e 2f5f 5a4b 4i3i P*2h 5i4h 3e2d 5f1f 2a3c 2i1g 7c6d L*2g 2d1e 1f1e L*1d P*2d 1d1e 2d2c+ 1e1g+ 1h1g R*1h 2c3b 4b3b S*5b 3b4b 5b6a 2h2i+ P*2h 2i3i G*3b',
+      mk: { 17: { a: [['3h', '2g']] }, 23: { s: ['1e'] }, 32: { s: ['1i'], a: [['1i', '2h']] }, 39: { a: [['2f', '5f']] }, 43: { a: [['5i', '4h']] }, 49: { s: ['2g'] }, 53: { s: ['2d'] }, 59: { a: [['2c', '3b']] }, 61: { s: ['5b'], a: [['6a', '5b'], ['8b', '5b']] }, 64: { a: [['1h', '4h']] }, 67: { s: ['3b'] } } },
+    // (2026-12-04) Tang Dan v. Nguyen Hoang Yen, 13 December 2013: Tang Dan hunts two horses at once
+    { id: 'tangdan2013', kind: 'xiangqi', res: 'r', moves: 'c3c4 c9e7 b2d2 g6g5 b0c2 h9g7 h2e2 i9i8 a0b0 i8d8 f0e1 g7f5 h0g2 d8d3 i0h0 b7d7 b0b5 c6c5 e2e6 f9e8 b5c5 f5g7 e6e4 d3c3 h0h7 c3c2 g0e2 b9a7 h7h6 a9b9 c5c7 d7d0 e0d0 b9b1 h6g6', mk: { 12: { s: ['f5'] }, 17: { a: [['b5', 'f5']] }, 19: { a: [['e6', 'e9']], s: ['e6'] }, 24: { a: [['c3', 'c2']] }, 25: { s: ['h7'] }, 31: { a: [['c7', 'd7'], ['c7', 'a7']] }, 32: { a: [['d7', 'd0']] }, 35: { a: [['g6', 'g7'], ['c7', 'a7']] } } },
+    // (2026-12-04) James Wyllie v. Robert D. Yates, 1876: Game 50 decides it: 18-year-old Yates takes the crown
+    { id: 'ck1876wy', kind: 'checkers', res: 'w', moves: '10-14 22-18 12-16 25-22 8-12 24-19 7-10 30-25 3-7 28-24 16-20 22-17 11-15 18x11 7x16 26-22 9-13 22-18 13x22 18x9 6x13 25x18 10-14 18x9 5x14 19-15 16-19 23x16 12x19x28 15-11 1-6 29-25 6-10 27-23 10-15 25-22 20-24 23-19 14-18 19x10 18x25 10-7 25-30 7-3 30-25 3-7 25-22 7-10 22-18 32-27 28-32 27x20 18-23 20-16 32-28 16-12 23-19 12-8 19-16 10-7 28-24 8-3 24-19 31-27 16-20 7-10 19-24 27-23 24-28 10-15 20-24 15-18 28-32 18-22 32-27 23-18 24-19 18-14 27-24 14-9 19-23 9-5 24-27 5-1 27-31 1-5 23-19 5-9 19-23 9-14 31-27 14-10 27-24 3-8 24-19 8-12 19-24 21-17 24-27 17-14 27-31 14-9 23-26 22-25 13-17 10-14 17-21 25-30 26-22 14-10 31-27 9-5 27-23 5-1 2-6 10-15 6-9 1-6 9-13 6-9 22-26 11-7 26-22 15-19 23x16 12x19 22-18 7-3 13-17 9-13 17-22 13-17 18-23 17x26 23x16 26-23 16-12 23-19 4-8 3-7',
+      mk: { 1: { a: [['10', '14']] }, 2: { a: [['22', '18']] }, 3: { a: [['12', '16']] }, 4: { a: [['25', '22']] }, 5: { a: [['8', '12']] }, 6: { a: [['24', '19']] }, 7: { a: [['7', '10']] }, 8: { a: [['30', '25']] }, 9: { a: [['3', '7']] }, 10: { a: [['28', '24']] }, 11: { a: [['16', '20']] }, 12: { a: [['22', '17']] }, 13: { a: [['11', '15']] }, 14: { a: [['18', '11']] }, 15: { a: [['7', '16']] }, 16: { a: [['26', '22']] }, 17: { a: [['9', '13']] }, 18: { a: [['22', '18']] }, 19: { a: [['13', '22']] }, 20: { a: [['18', '9']] }, 21: { a: [['6', '13']] }, 22: { a: [['25', '18']] }, 23: { a: [['10', '14']] }, 24: { a: [['18', '9']] }, 25: { a: [['5', '14']] }, 26: { a: [['19', '15']] }, 27: { a: [['16', '19']], s: ['19'] }, 28: { a: [['23', '16']] }, 29: { a: [['12', '19'], ['19', '28']], s: ['28'] }, 30: { a: [['15', '11']], s: ['7', '8'] }, 31: { a: [['1', '6']] }, 32: { a: [['29', '25']] }, 33: { a: [['6', '10']] }, 34: { a: [['27', '23']] }, 35: { a: [['10', '15']] }, 36: { a: [['25', '22']] }, 37: { a: [['20', '24']] }, 38: { a: [['23', '19']] }, 39: { a: [['14', '18']] }, 40: { a: [['19', '10']] }, 41: { a: [['18', '25']] }, 42: { a: [['10', '7']] }, 43: { a: [['25', '30']], s: ['30'] }, 44: { a: [['7', '3']] }, 45: { a: [['30', '25']] }, 46: { a: [['3', '7']] }, 47: { a: [['25', '22']] }, 48: { a: [['7', '10']] }, 49: { a: [['22', '18']] }, 50: { a: [['32', '27']], s: ['24'] }, 51: { a: [['28', '32']] }, 52: { a: [['27', '20']] }, 53: { a: [['18', '23']], s: ['32', '28'] }, 54: { a: [['20', '16']] }, 55: { a: [['32', '28']] }, 56: { a: [['16', '12']] }, 57: { a: [['23', '19']] }, 58: { a: [['12', '8']] }, 59: { a: [['19', '16']] }, 60: { a: [['10', '7']] }, 61: { a: [['28', '24']] }, 62: { a: [['8', '3']] }, 63: { a: [['24', '19']] }, 64: { a: [['31', '27']] }, 65: { a: [['16', '20']] }, 66: { a: [['7', '10']] }, 67: { a: [['19', '24']] }, 68: { a: [['27', '23']] }, 69: { a: [['24', '28']] }, 70: { a: [['10', '15']] }, 71: { a: [['20', '24']] }, 72: { a: [['15', '18']] }, 73: { a: [['28', '32']] }, 74: { a: [['18', '22']] }, 75: { a: [['32', '27']] }, 76: { a: [['23', '18']] }, 77: { a: [['24', '19']] }, 78: { a: [['18', '14']] }, 79: { a: [['27', '24']] }, 80: { a: [['14', '9']] }, 81: { a: [['19', '23']] }, 82: { a: [['9', '5']] }, 83: { a: [['24', '27']] }, 84: { a: [['5', '1']] }, 85: { a: [['27', '31']] }, 86: { a: [['1', '5']] }, 87: { a: [['23', '19']] }, 88: { a: [['5', '9']] }, 89: { a: [['19', '23']] }, 90: { a: [['9', '14']] }, 91: { a: [['31', '27']] }, 92: { a: [['14', '10']] }, 93: { a: [['27', '24']], s: ['24'] }, 94: { a: [['3', '8']] }, 95: { a: [['24', '19']] }, 96: { a: [['8', '12']] }, 97: { a: [['19', '24']] }, 98: { a: [['21', '17']] }, 99: { a: [['24', '27']] }, 100: { a: [['17', '14']] }, 101: { a: [['27', '31']] }, 102: { a: [['14', '9']] }, 103: { a: [['23', '26']] }, 104: { a: [['22', '25']] }, 105: { a: [['13', '17']] }, 106: { a: [['10', '14']] }, 107: { a: [['17', '21']] }, 108: { a: [['25', '30']] }, 109: { a: [['26', '22']] }, 110: { a: [['14', '10']] }, 111: { a: [['31', '27']] }, 112: { a: [['9', '5']] }, 113: { a: [['27', '23']] }, 114: { a: [['5', '1']] }, 115: { a: [['2', '6']], s: ['2', '6'] }, 116: { a: [['10', '15']] }, 117: { a: [['6', '9']] }, 118: { a: [['1', '6']] }, 119: { a: [['9', '13']] }, 120: { a: [['6', '9']] }, 121: { a: [['22', '26']] }, 122: { a: [['11', '7']] }, 123: { a: [['26', '22']] }, 124: { a: [['15', '19']], s: ['19', '23'] }, 125: { a: [['23', '16']] }, 126: { a: [['12', '19']] }, 127: { a: [['22', '18']] }, 128: { a: [['7', '3']], s: ['3'] }, 129: { a: [['13', '17']] }, 130: { a: [['9', '13']] }, 131: { a: [['17', '22']] }, 132: { a: [['13', '17']] }, 133: { a: [['18', '23']], s: ['22'] }, 134: { a: [['17', '26']] }, 135: { a: [['23', '16']] }, 136: { a: [['26', '23']] }, 137: { a: [['16', '12']] }, 138: { a: [['23', '19']] }, 139: { a: [['4', '8']] }, 140: { a: [['3', '7']], s: ['7'] } } },
+    // (2026-12-04) Ossip Bernstein v. José Raúl Capablanca, 1914: Capablanca's Bolt from the Blue
+    { id: 'capa1914', kind: 'chess', res: 'b', moves: 'd4 d5 c4 e6 Nc3 Nf6 Nf3 Be7 Bg5 O-O e3 Nbd7 Rc1 b6 cxd5 exd5 Qa4 Bb7 Ba6 Bxa6 Qxa6 c5 Bxf6 Nxf6 dxc5 bxc5 O-O Qb6 Qe2 c4 Rfd1 Rfd8 Nd4 Bb4 b3 Rac8 bxc4 dxc4 Rc2 Bxc3 Rxc3 Nd5 Rc2 c3 Rdc1 Rc5 Nb3 Rc6 Nd4 Rc7 Nb5 Rc5 Nxc3 Nxc3 Rxc3 Rxc3 Rxc3 Qb2',
+      mk: { 0: { s: ['d1', 'd8'] }, 1: { s: ['e5', 'c5'] }, 2: { s: ['d5'] }, 3: { a: [['c4', 'd5']] }, 4: { a: [['e6', 'd5']] }, 5: { a: [['c3', 'd5']] }, 6: { a: [['f6', 'd5'], ['f6', 'e4']] }, 7: { s: ['f3'] }, 8: { s: ['e7'] }, 9: { a: [['g5', 'f6']], s: ['d5'] }, 10: { s: ['g8'] },
+        11: { a: [['f1', 'a6']] }, 12: { a: [['d7', 'c5'], ['d7', 'e5']] }, 13: { a: [['c1', 'c7']] }, 14: { a: [['c8', 'b7'], ['c8', 'a6']] }, 15: { s: ['d5'] }, 16: { s: ['d5', 'e6'] }, 17: { a: [['a4', 'a7'], ['a4', 'c6']] }, 18: { s: ['c6'] }, 19: { a: [['a6', 'b7']] }, 20: { s: ['a6'] },
+        21: { a: [['a6', 'a7']], s: ['c6'] }, 22: { s: ['c5', 'd5'] }, 23: { s: ['f6'] }, 24: { a: [['f6', 'd5']] }, 25: { s: ['c5'] }, 26: { s: ['c5', 'd5'] }, 27: { s: ['g1'] }, 28: { a: [['b6', 'a6'], ['b6', 'b2']] }, 29: { a: [['e2', 'b2']] }, 30: { s: ['c4', 'd5', 'd4', 'b2'] },
+        31: { a: [['d1', 'd5']] }, 32: { a: [['d8', 'd5']] }, 33: { s: ['d4'], a: [['d4', 'b5'], ['d4', 'c6'], ['d4', 'f5']] }, 34: { a: [['b4', 'c3']] }, 35: { a: [['b3', 'c4']] }, 36: { a: [['c8', 'c4']] }, 37: { s: ['c4'] }, 38: { s: ['c4'], a: [['c4', 'c1']] }, 39: { s: ['c2'] }, 40: { s: ['c3'] },
+        41: { a: [['c3', 'c4']] }, 42: { a: [['d5', 'c3']], s: ['e2', 'd1'] }, 43: { s: ['c4'] }, 44: { s: ['c3'], a: [['d5', 'c3']] }, 45: { a: [['c2', 'c3'], ['c1', 'c3']] }, 46: { a: [['c5', 'c3']] }, 47: { a: [['b3', 'c5']] }, 48: { s: ['c6'] }, 49: { a: [['d4', 'c6']] }, 50: { s: ['c7'] },
+        51: { a: [['b5', 'c7'], ['b5', 'c3']], s: ['h3'] }, 52: { a: [['c5', 'b5']], s: ['c3'] }, 53: { s: ['c3'] }, 54: { s: ['c3'] }, 55: { s: ['c3'] }, 56: { s: ['c3'] }, 57: { s: ['c3', 'g1', 'd1'] }, 58: { a: [['b2', 'e2'], ['b2', 'c3'], ['d8', 'd1']], s: ['b2'] } } },
+    // (2026-12-04) Michele Borassi v. Tamaki Miyaoka, November 2008: Back from 22–38: Italy's first world champion
+    { id: 'borassi2008', kind: 'reversi', res: 'b', moves: 'f5 f6 e6 f4 g6 d6 e3 f3 g4 d3 g3 e7 f2 h6 c6 c5 e2 c7 f7 g5 h5 d2 h7 e1 c1 d1 f1 g2 e8 h4 c4 c3 g7 d7 d8 c8 c2 f8 b3 a3 b4 b5 b6 a5 h1 g1 h2 h3 a7 h8 g8 b2 a6 a8 a4 b7 b8 b1 a1 - a2',
+      mk: { 5: { s: ['f5', 'f6', 'e6', 'f4', 'g6'] }, 14: { s: ['h6'] }, 23: { s: ['h7', 'h8'] }, 28: { s: ['g2', 'h1'] }, 38: { s: ['f8', 'e8', 'd8', 'c8'] }, 45: { s: ['h1', 'g2'] }, 48: { s: ['h3'] }, 50: { s: ['h8', 'h7', 'h6', 'h5'] }, 51: { s: ['g8', 'a6'] }, 52: { s: ['b2', 'a6', 'a1'] }, 56: { s: ['b7'] }, 57: { s: ['b8', 'c8', 'd8', 'e8', 'f8'] }, 59: { s: ['a1', 'b1', 'c1', 'd1', 'e1', 'f1', 'g1'] }, 61: { s: ['a2'] } } },
+    // (2026-12-04) Rui Naiwei 9-dan v. Lee Changho 9-dan, 4 January 2000: Rui Naiwei Beats Lee Changho — the Kuksu Challenger Decider
+    { id: 'rui2000', kind: 'go', size: 19, res: 'B+R',
+      moves: 'pd dp qp dc fq cn kq nc qg pm po pj de dh gd ee ef fe dd ec cc fc ff ge cb df dg cf cg be ce bf bg bd cd eg bi ci bh qc pc qd pe qe qf pb ob qb oc ne nf me of lg fg eh fh nb ni nj mi nn np mj lj lk oj li ok oi oh pi pk qk ql rj rk qj pl rl rm sk kj nl qm lh nh rh kk ll kl lm kn mp mo no lp km jm jl nk mk mm fi gi gh ei mn ln ml mq im jn jk jj ij ik il ii hj ji fj di jh ih ig jg hi if hg kh jf kf je kg mf ke kd jd ie ld kc lc lb le mc id',
+      mk: {1: {'s':['pd']},2: {'s':['dp']},3: {'s':['qp']},5: {'s':['fq']},6: {'s':['cn']},7: {'s':['kq']},8: {'s':['nc']},9: {'s':['qg']},10: {'s':['pm']},11: {'s':['po']},12: {'s':['pj']},13: {'s':['de']},14: {'s':['dh']},15: {'s':['gd']},16: {'s':['ee']},17: {'s':['ef']},19: {'s':['dd']},21: {'s':['cc']},23: {'s':['ff']},25: {'s':['cb']},26: {'s':['df']},27: {'s':['dg','df']},31: {'s':['ce']},34: {'s':['bd']},36: {'s':['eg','ef','ff']},37: {'s':['bi']},39: {'s':['bh']},40: {'s':['qc','pd']},41: {'s':['pc']},45: {'s':['qf']},47: {'s':['ob']},49: {'s':['oc','nc']},50: {'s':['ne']},51: {'s':['nf']},54: {'s':['lg']},55: {'s':['fg']},57: {'s':['fh']},58: {'s':['nb']},59: {'s':['ni','ne','me','lg','pj']},60: {'s':['nj']},62: {'s':['nn']},63: {'s':['np']},65: {'s':['lj']},67: {'s':['oj','nj','mj']},68: {'s':['li','lj']},69: {'s':['ok']},71: {'s':['oh']},73: {'s':['pk','pj','pm']},77: {'s':['rk']},81: {'s':['rm']},82: {'s':['sk']},83: {'s':['kj']},86: {'s':['lh']},87: {'s':['nh']},89: {'s':['kk']},93: {'s':['kn']},94: {'s':['mp']},97: {'s':['lp']},98: {'s':['km']},101: {'s':['nk','nj','mj']},103: {'s':['mm','ml','ln']},104: {'s':['fi']},106: {'s':['gh','ef','ff','fg','fh']},107: {'s':['ei']},109: {'s':['ln','ml']},110: {'s':['ml','ol','nm']},111: {'s':['mq','mm','nm']},112: {'s':['im']},114: {'s':['jk','lj','kj','kk','kl']},117: {'s':['ik']},119: {'s':['ii']},121: {'s':['ji']},124: {'s':['jh']},127: {'s':['jg']},128: {'s':['hi','ii','ih','ji','gi']},129: {'s':['if']},131: {'s':['kh','jh']},133: {'s':['kf']},137: {'s':['ke']},139: {'s':['jd']},141: {'s':['ld']},143: {'s':['lc']},145: {'s':['le']},146: {'s':['mc']},147: {'s':['id','jf','je','ie','nj','mj','mk','lk','ml','ll','nl','lm','km']}} },
+    // (2026-12-04) PONANZA (computer) v. Satō Amahiko, April 1, 2017: First Move G-3h: The Meijin Falls to a Computer
+    { id: 'denou2017', kind: 'shogi', res: 's',
+      moves: '4i3h 8c8d 6i7h 4a3b 2g2f 8d8e 2f2e 7a7b 5i5h 1c1d 3i4h 7c7d 2e2d 2c2d 2h2d 7b7c 2d2h P*2c 3g3f 8e8f 8g8f 8b8f P*8g 8f3f 4h3g 3f3e 3g4f 3e8e 2i3g 7c6d 7g7f 5a5b 9g9f 9c9d 7i6h 3c3d 8h2b+ 3a2b 6g6f 8e8d 6h6g 7d7e 7f7e 9d9e 9f9e P*9g 6f6e 6d7c 9i9g B*9h 2h2i P*8h 7e7d 7c7d 8i7g 9h8i+ B*6f 8d8b P*7e P*7f 7e7d 7f7g+ 7h7g 8i9h 6f5e 8b8d S*7e 8d8c 5e9a+ 9h8g 9a5e',
+      mk: { 1: { a: [['4i', '3h']] }, 3: { a: [['6i', '7h']] }, 24: { a: [['8f', '3f']] }, 31: { s: ['7f'] }, 47: { a: [['6f', '6e']], s: ['6d'] }, 49: { a: [['9i', '9g']] }, 50: { s: ['9h'], a: [['9h', '8i']] }, 51: { a: [['2h', '2i']] }, 53: { a: [['7e', '7d']], s: ['7c'] }, 55: { a: [['8i', '7g']] }, 57: { s: ['6f'], a: [['6f', '8d']] }, 65: { a: [['5e', '8b']] }, 69: { a: [['5e', '9a']] }, 71: { a: [['9a', '5e']] } } },
+    // (2026-12-04) Luigi Villa v. Jeff Westheimer, July 1979: 22–22: Villa's double hits and a five-point prime
+    { id: 'villa1979', kind: 'backgammon', res: 'w', first: 'b',
+      moves: ['43: 13/9 13/10', '52: 13/8 13/11', '61: 13/7 8/7', '43: 13/9 8/5', '61: 24/18 10/9', '52: 6/1* 9/7*', '32: 25/22 25/23', '65: 11/5 7/2*', 'D', 'T', '52: 25/23* 23/18', '53: 25/20 6/3*', '33: 25/22* 13/10 8/5* 8/5', '42: 25/21 25/23', '31: 13/10 22/21', '41: 8/4* 8/7*', '55:', '31: 7/4 23/22', '61: 25/24*', '41: 25/21 13/12', '52: 25/18', '41: 12/7*', '65:', '33: 24/21 13/7 8/5', '52: 25/23 6/1*', '52: 25/23 22/17', '43: 6/2* 6/3', '32: 25/23* 17/14', '61: 25/24 23/17', '52: 14/9 6/4', '43: 17/10', '43: 21/14', '41: 10/6 24/23', '11: 23/22* 5/3 4/3', '52: 25/23 6/1', 'D', 'P'],
+      mk: {1:{'a':[['12','16'],['12','15']]},2:{'a':[['13','8'],['13','11']]},3:{'a':[['12','18'],['17','18']]},4:{'a':[['13','9'],['8','5']]},5:{'a':[['1','7'],['15','16']]},6:{'a':[['6','1'],['9','7']],'s':['1','7']},7:{'a':[['bar:b','3'],['bar:b','2']]},8:{'a':[['11','5'],['7','2']],'s':['2']},11:{'a':[['bar:b','7']],'s':['2']},12:{'a':[['bar:w','20'],['6','3']],'s':['3']},13:{'a':[['bar:b','3'],['12','15'],['17','20'],['17','20']],'s':['3','20']},14:{'a':[['bar:w','21'],['bar:w','23']]},15:{'a':[['12','15'],['3','4']]},16:{'a':[['8','4'],['8','7']],'s':['4','7']},18:{'a':[['7','4'],['23','22']]},19:{'a':[['bar:b','1']],'s':['1']},20:{'a':[['bar:w','21'],['13','12']]},21:{'a':[['bar:b','7']]},22:{'a':[['12','7']],'s':['7']},24:{'a':[['24','21'],['13','7'],['8','5']]},25:{'a':[['bar:b','2'],['19','24']],'s':['24']},26:{'a':[['bar:w','23'],['22','17']]},27:{'a':[['19','23'],['19','22']],'s':['23']},28:{'a':[['bar:w','23'],['17','14']],'s':['23']},29:{'a':[['bar:b','1'],['2','8']]},30:{'a':[['14','9'],['6','4']]},31:{'a':[['8','15']]},32:{'a':[['21','14']]},33:{'a':[['15','19'],['1','2']]},34:{'a':[['23','22'],['5','3'],['4','3']],'s':['22']},35:{'a':[['bar:b','2'],['19','24']]}} },
+    // (2026-12-04) Magnus Carlsen v. Sipke Ernst, 24 January 2004: Carlsen at 13: A Storm of Sacrifices
+    { id: 'carlsen2004', kind: 'chess', res: 'w', moves: 'e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6 h4 h6 Nf3 Nd7 h5 Bh7 Bd3 Bxd3 Qxd3 e6 Bf4 Ngf6 O-O-O Be7 Ne4 Qa5 Kb1 O-O Nxf6+ Nxf6 Ne5 Rad8 Qe2 c5 Ng6 fxg6 Qxe6+ Kh8 hxg6 Ng8 Bxh6 gxh6 Rxh6+ Nxh6 Qxe7 Nf7 gxf7 Kg7 Rd3 Rd6 Rg3+ Rg6 Qe5+ Kxf7 Qf5+ Rf6 Qd7#',
+      mk: { 0: { s: ['e1', 'e8'] }, 1: { s: ['e4'] }, 2: { a: [['d7', 'd5']] }, 3: { s: ['d4', 'e4'] }, 4: { a: [['d5', 'e4']] }, 5: { a: [['c3', 'e4']] }, 6: { s: ['e4'] }, 7: { s: ['e4'] }, 8: { a: [['f5', 'e4']] }, 9: { a: [['g3', 'f5']] }, 10: { a: [['g6', 'c2']] },
+        11: { a: [['h4', 'h5']] }, 12: { a: [['g6', 'h7']] }, 13: { a: [['f3', 'e5']] }, 14: { s: ['e5'] }, 15: { a: [['h5', 'g6']] }, 16: { s: ['h7'] }, 17: { a: [['d3', 'h7']] }, 18: { s: ['d3'] }, 19: { s: ['d3'] }, 20: { s: ['c6', 'e6'] },
+        21: { a: [['f4', 'c7']] }, 22: { s: ['f6'] }, 23: { s: ['c1', 'd1'] }, 24: { s: ['e7'] }, 25: { a: [['e4', 'f6']] }, 26: { a: [['a5', 'a2']] }, 27: { s: ['b1', 'a2'] }, 28: { s: ['g8', 'h6', 'h5'] }, 29: { s: ['f6'] }, 30: { s: ['f6'] },
+        31: { a: [['e5', 'f7'], ['e5', 'g6']] }, 32: { a: [['d8', 'd4']] }, 33: { s: ['e2'] }, 34: { a: [['c5', 'd4']] }, 35: { a: [['f7', 'g6']], s: ['g6', 'e6'] }, 36: { a: [['e2', 'e6']] }, 37: { a: [['e6', 'e7'], ['e6', 'g8']] }, 38: { s: ['h8'] }, 39: { s: ['g6'] }, 40: { a: [['g8', 'h6'], ['g8', 'e7']] },
+        41: { s: ['h6'] }, 42: { s: ['h6'] }, 43: { a: [['h6', 'h7']], s: ['h8'] }, 44: { s: ['h6'] }, 45: { a: [['e7', 'h7']], s: ['h7'] }, 46: { a: [['f7', 'h6']], s: ['h7'] }, 47: { a: [['f7', 'f8']] }, 48: { a: [['g7', 'f7']] }, 49: { a: [['d3', 'g3']] }, 50: { a: [['d6', 'g6']] },
+        51: { a: [['g3', 'g7']] }, 52: { s: ['g6'] }, 53: { a: [['e5', 'g7']] }, 54: { s: ['f7'] }, 55: { a: [['f5', 'f7']] }, 56: { s: ['f8', 'f6'] }, 57: { a: [['d7', 'f7']], s: ['f7', 'f8', 'f6', 'e8', 'e6', 'g8', 'g6'] } } },
+    // (2026-12-04) Inspur Tiansuo (computer) v. Liu Dahua, 9 August 2006: The computer Tiansuo beats the 'Eastern Computer' Liu Dahua
+    { id: 'tiansuo2006', kind: 'xiangqi', res: 'r', moves: 'h2e2 h9g7 h0g2 i9h9 i0h0 b9c7 c3c4 g6g5 h0h6 h7i7 h6g6 i7i8 b0c2 d9e8 b2a2 a9b9 a0b0 i8g8 g6f6 g7h5 a2a6 g5g4 f6f5 g8g3 g2e1 h5g7 f5f3 g9e7 b0b6 b7a7 b6b9 c7b9 a6a4 g3g1 a4g4 h9h5 c2d4 b9c7 d4c6 g7f5 e2f2 f5h6 g4g7 c7b9 g7a7 b9a7 c6a7 c9a7 f3g3 g1h1 g3g6 e6e5 f2b2 h6i8 e1g2 h5h6 g2f4', mk: { 9: { s: ['h6'] }, 11: { a: [['b7', 'g7']] }, 18: { a: [['g8', 'g6']] }, 20: { a: [['g8', 'g3'], ['h5', 'g3']] }, 24: { a: [['g3', 'g0']], s: ['g3'] }, 31: { a: [['b6', 'b9']] }, 35: { s: ['g4'] }, 39: { a: [['c6', 'a7'], ['c6', 'e7']], s: ['c6'] }, 44: { a: [['g7', 'a7']] }, 57: { s: ['f4'] } } }
   ];
 
   /* ---------- the kinds ---------- */
@@ -513,8 +558,130 @@
     return { init, play, label, pieces, cols: 8, rows: 8, sides: ['b', 'w'], first: 'b', pair: true, up: true, num, rc,
       xy: (s, flip) => { const [r, c] = rc(s); return flip ? [7 - c, 7 - r] : [c, r]; } };
   })();
+  // backgammon (2026-12-04 名局選：バックギャモン): one game of a match. Each side counts the points 24…1 from its own side (bar = 25, off = 0), as the
+  // records write them. A turn: '52: 13/8 13/11' (the roll, then each checker's way; 'bar/22*/18', '6/off', '8/3*(2)'; '*' = a hit, written on every hit),
+  // '65:' (no move can be played — play checks there is none), '-' (closed out: on the bar against a closed board, so no roll), 'D' (double), 'T' (take),
+  // 'P' (pass: the double is declined and the game ends), 'R' (resigns a single game). play checks the dice are used as the rules want (as many as
+  // can be, the larger when only one can), that the hits are marked, that the cube is turned only by the side that may, and that the game ends where
+  // it says. White (w) sits at the bottom with its home board on the right; checkers keep their ids (the bar, the tray), the cube and the dice are pieces too.
+  const BACKGAMMON = (() => {
+    const opp = c => c === 'w' ? 'b' : 'w', W = 15.2, H = 12, M = .35, TX = 14.05;   // board units: 12 points + the bar (13) between frames, the tray on the right
+    function init(G) { const P = { w: [], b: [] }; let id = 0;
+      for (const c of ['w', 'b']) { for (let i = 0; i <= 25; i++) P[c][i] = []; [[24, 2], [13, 5], [8, 3], [6, 5]].forEach(([p, n]) => { for (let k = 0; k < n; k++) P[c][p].push(id++); }); }
+      return { P, turn: G.first || 'w', cube: 1, owner: null, offer: null, dice: null, ds: null, over: null, crawford: !!G.crawford }; }
+    const cnt = (P, c) => P[c].map(a => a.length);
+    // every legal way to play a roll, as the final positions (own and other counts from the mover's side) that use the most dice (the larger die when only one)
+    function finals(own, oth, dice) {
+      const out = new Map(); let best = 0, bestHi = 0;
+      const step = (o, t, d) => {   // one die from each possible point: [o2, t2] list
+        const r = [], home = () => o.slice(7, 26).every(x => !x);
+        for (let s = 25; s >= 1; s--) { if (!o[s] || (o[25] && s !== 25)) continue; const to = s - d;
+          if (to >= 1) { if (t[25 - to] >= 2) continue; const o2 = o.slice(), t2 = t.slice(); o2[s]--; o2[to]++; if (t2[25 - to] === 1) { t2[25 - to] = 0; t2[25]++; } r.push([o2, t2]); }
+          else if (home() && (to === 0 || o.slice(s + 1, 7).every(x => !x))) { const o2 = o.slice(); o2[s]--; o2[0]++; r.push([o2, t.slice()]); } }
+        return r; };
+      const go = (o, t, left, used, hi) => { const nx = left.length ? step(o, t, left[0]) : [];
+        if (!nx.length) { const k = o.join() + '|' + t.join(); if (used > best || (used === best && hi > bestHi)) { best = used; bestHi = hi; out.clear(); } if (used === best && hi === bestHi) out.set(k, 1); return; }
+        nx.forEach(([o2, t2]) => go(o2, t2, left.slice(1), used + 1, Math.max(hi, left[0]))); };
+      const [a, b] = dice; if (a === b) go(own, oth, [a, a, a, a], 0, 0); else { go(own, oth, [a, b], 0, 0); go(own, oth, [b, a], 0, 0); }
+      return { keys: out, used: best }; }
+    const pip = (P, c) => P[c].reduce((s, a, i) => s + a.length * i, 0);
+    function play(st, mv) {
+      const m = String(mv).trim(), me = st.turn, you = opp(me);
+      if (st.over) throw new Error('the game is already over: ' + mv);
+      const base = { st: Object.assign({}, st, { dice: null, ds: null }), side: me, moves: [] };
+      if (m === 'D') { if (st.offer) throw new Error('a double is already on the table'); if (st.owner && st.owner !== me) throw new Error('the cube is not this side\'s to turn'); if (st.crawford) throw new Error('no doubling in the Crawford game');
+        return Object.assign(base, { kind: 'D', st: Object.assign(base.st, { offer: me, turn: you }) }); }
+      if (m === 'T' || m === 'P') { if (!st.offer || st.offer === me) throw new Error('no double to answer: ' + mv);
+        if (m === 'T') return Object.assign(base, { kind: 'T', st: Object.assign(base.st, { offer: null, cube: st.cube * 2, owner: me, turn: you }) });
+        return Object.assign(base, { kind: 'P', st: Object.assign(base.st, { over: { win: you, pts: st.cube, how: 'pass' } }) }); }
+      if (st.offer) throw new Error('the double must be answered first: ' + mv);
+      if (m === 'R') return Object.assign(base, { kind: 'R', st: Object.assign(base.st, { over: { win: you, pts: st.cube, how: 'resign' } }) });
+      const own = cnt(st.P, me), oth = cnt(st.P, you);
+      if (m === '-') { if (!own[25] || ![19, 20, 21, 22, 23, 24].every(p => oth[25 - p] >= 2)) throw new Error('not closed out'); return Object.assign(base, { kind: 'X', st: Object.assign(base.st, { turn: you }) }); }
+      const r = m.match(/^([1-6])([1-6]):\s*(.*)$/); if (!r) throw new Error('bad turn: ' + mv);
+      const dice = [+r[1], +r[2]], F = finals(own, oth, dice), P = { w: st.P.w.map(a => a.slice()), b: st.P.b.map(a => a.slice()) }, moves = [], hits = [];
+      (r[3] ? r[3].trim().split(/\s+/) : []).forEach(tok => {
+        const t = tok.match(/^([^()]+)(?:\((\d)\))?$/); if (!t) throw new Error('bad move: ' + tok);
+        const parts = t[1].split('/').map(x => { const h = /\*$/.test(x), v = x.replace('*', ''); const n = v === 'bar' ? 25 : v === 'off' ? 0 : +v; if (!(n >= 0 && n <= 25) || v === '') throw new Error('bad point: ' + tok); return { n, h }; });
+        if (parts.length < 2) throw new Error('bad move: ' + tok);
+        for (let k = 0; k < (+t[2] || 1); k++) for (let j = 1; j < parts.length; j++) { const a = parts[j - 1].n, b = parts[j].n, y = parts[j].h;
+          if (b >= a) throw new Error('a checker moves backwards: ' + tok); if (!P[me][a].length) throw new Error('no checker on ' + a + ': ' + tok);
+          const id = P[me][a].pop(), q = 25 - b, there = b ? P[you][q].length : 0;
+          if (b && there >= 2) throw new Error('the point is made: ' + tok);
+          if (there === 1 && !y) throw new Error('a hit is not marked: ' + tok); if (y && there !== 1) throw new Error('no blot to hit: ' + tok);
+          if (there === 1) { const h = P[you][q].pop(); P[you][25].push(h); hits.push({ id: h, at: b }); }
+          P[me][b].push(id); moves.push([a, b]); } });
+      const key = cnt(P, me).join() + '|' + cnt(P, you).join();
+      if (!F.keys.has(key)) throw new Error(F.used ? `not a legal way to play ${dice.join('-')} (${F.used} ${F.used > 1 ? 'dice' : 'die'} must be used): ` + mv : 'no move can be played with ' + dice.join('-') + ', but one is written: ' + mv);
+      let over = null; if (P[me][0].length === 15) { const lost = P[you][0].length ? 1 : P[you].slice(19, 26).some(a => a.length) ? 3 : 2; over = { win: me, pts: st.cube * lost, how: ['', 'single', 'gammon', 'backgammon'][lost] }; }
+      return { st: { P, turn: you, cube: st.cube, owner: st.owner, offer: null, dice, ds: me, over, crawford: st.crawford }, side: me, kind: 'M', dice, moves, hits, dance: !moves.length }; }
+    // where things sit (board units, w at the bottom; flip = seen from b: the board turned upside down, the homes stay on the right)
+    const colX = p => p <= 6 ? M + 13 - p : p <= 12 ? M + 12 - p : p <= 18 ? M + p - 13 : M + p - 11;   // w's numbering; the bar column is M+6…M+7
+    const xy = (at, flip) => { const a = String(at).split(':'); let x, y;
+      if (/^\d+$/.test(a[0])) { const p = +a[0], top = p > 12; x = colX(p) + .5; y = top ? M + .5 : H - M - .5; }   // a point (for the marks): its first checker's place
+      else if (a[0] === 'p') { const p = +a[1], k = +a[2], n = +a[3], top = p > 12, s = n > 5 ? 4 / (n - 1) : 1; x = colX(p) + .5; y = top ? M + .5 + k * s : H - M - .5 - k * s; }
+      else if (a[0] === 'bar') { const c = a[1], k = +(a[2] || 0), n = +(a[3] || 1), s = n > 4 ? 3.2 / (n - 1) : .95; x = M + 6.5; y = c === 'w' ? H / 2 - 1.05 - k * s : H / 2 + 1.05 + k * s; }
+      else if (a[0] === 'off') { const c = a[1], k = +(a[2] || 0); x = TX; y = c === 'w' ? H - M - .2 - k * .33 : M + .2 + k * .33; }
+      else if (a[0] === 'cube') { x = M + 6.5; y = a[1] === 'w' ? H - M - .62 : a[1] === 'b' ? M + .62 : H / 2; if (a[1] === 'o') { x = M + (a[2] === 'w' ? 2.5 : 9.5); } }
+      else if (a[0] === 'die') { const c = a[1], i = +a[2]; x = M + (c === 'w' ? 9 : 2.5) + i * 1.05; y = H / 2; }
+      else throw new Error('bad place: ' + at);
+      return flip ? [x, H - y] : [x, y]; };
+    function pieces(st) {
+      const o = [];
+      for (const c of ['w', 'b']) { const P = st.P[c];
+        for (let i = 1; i <= 24; i++) { const p = c === 'w' ? i : 25 - i, n = P[i].length; P[i].forEach((id, k) => o.push({ id, at: `p:${p}:${k}:${n}`, k: c, c })); }
+        P[25].forEach((id, k) => o.push({ id, at: `bar:${c}:${k}:${P[25].length}`, k: c, c }));
+        P[0].forEach((id, k) => o.push({ id, at: `off:${c}:${k}`, k: c + 'o', c, off: true })); }
+      const cv = st.offer ? st.cube * 2 : st.cube;
+      o.push({ id: 900, at: st.offer ? `cube:o:${st.offer}` : `cube:${st.owner || 'c'}`, k: 'q' + cv, cube: cv > 1 ? cv : 64 });
+      if (st.dice) st.dice.forEach((d, i) => o.push({ id: 901 + i, at: `die:${st.ds}:${i}`, k: 'd' + d + st.ds, die: d, c: st.ds }));
+      return o; }
+    const PIPS = { 1: [[5, 5]], 2: [[2.6, 2.6], [7.4, 7.4]], 3: [[2.6, 2.6], [5, 5], [7.4, 7.4]], 4: [[2.6, 2.6], [7.4, 2.6], [2.6, 7.4], [7.4, 7.4]], 5: [[2.6, 2.6], [7.4, 2.6], [5, 5], [2.6, 7.4], [7.4, 7.4]], 6: [[2.6, 2.4], [7.4, 2.4], [2.6, 5], [7.4, 5], [2.6, 7.6], [7.4, 7.6]] };
+    const dieSVG = (d, c) => `<svg viewBox="0 0 10 10" aria-hidden="true"><rect x=".4" y=".4" width="9.2" height="9.2" rx="1.8" class="mxbgd ${c}"/>${PIPS[d].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1" class="mxbgdp ${c}"/>`).join('')}</svg>`;
+    const html = p => p.die ? `<span class="mxbgdie">${dieSVG(p.die, p.c)}</span>` : p.cube ? `<span class="mxbgq"><b>${p.cube}</b></span>` : `<span class="mxbgc ${p.c}${p.off ? ' off' : ''}"></span>`;
+    const tpiece = (p, x, y) => p.die || p.cube ? '' : p.off ? `<rect x="${x - .42}" y="${y - .13}" width=".84" height=".26" rx=".06" class="mxbgt ${p.c}"/>` : `<circle cx="${x}" cy="${y}" r=".44" class="mxbgt ${p.c}"/>`;
+    function boardSVG(flip) {   // walnut frame, green felt, ivory and red points, the bar, the tray; the point numbers as the bottom player counts them
+      const P = [`<rect x="0" y="0" width="${W}" height="${H}" rx=".3" class="mxbgf"/><rect x="${M}" y="${M}" width="6" height="${H - 2 * M}" class="mxbgl"/><rect x="${M + 7}" y="${M}" width="6" height="${H - 2 * M}" class="mxbgl"/>`,
+        `<rect x="${TX - .55}" y="${M}" width="1.1" height="${(H - 2 * M) / 2 - .1}" rx=".1" class="mxbgtr"/><rect x="${TX - .55}" y="${H / 2 + .1}" width="1.1" height="${(H - 2 * M) / 2 - .1}" rx=".1" class="mxbgtr"/>`];
+      for (let p = 1; p <= 24; p++) { const x = colX(p), top = (p > 12) !== !!flip, y0 = top ? M : H - M, y1 = top ? M + 4.8 : H - M - 4.8;
+        P.push(`<path d="M${x + .04} ${y0}L${x + .5} ${y1}L${x + .96} ${y0}z" class="${p % 2 ? 'mxbgp1' : 'mxbgp2'}"/>`);
+        P.push(`<text x="${(x + .5) * 100}" y="${(top ? M - .08 : H - .06) * 100}" class="mxbgn" transform="scale(.01)">${flip ? 25 - p : p}</text>`); }
+      return `<g class="mxbg">${P.join('')}</g>`; }
+    return { init, play, pieces, xy, html, tpiece, boardSVG, pip, sides: ['w', 'b'], first: 'w', pt: true, bg: true, W, H,
+      over: st => !!st.over,
+      label: (mv, i, r, lang, st0, st1) => r.kind === 'D' ? u('bg_double') : r.kind === 'T' ? u('bg_take') : r.kind === 'P' ? u('bg_drop') : r.kind === 'R' ? u('bg_resign') : r.kind === 'X' ? u('bg_closed')
+        : r.dice.join('-') + ' ' + (r.dance ? u('bg_dance') : String(mv).replace(/^\d\d:\s*/, '').replace(/\b0\b/g, 'off').replace(/\b25\//g, 'bar/')),
+      plate: (st, c) => { const o = []; o.push(`<span class="mxcap">${esc(u('bg_pip').replace('{n}', pip(st.P, c)))}</span>`);
+        if (st.P[c][25].length) o.push(`<span class="mxcap">${esc(u('bg_bar').replace('{n}', st.P[c][25].length))}</span>`);
+        if (st.P[c][0].length) o.push(`<span class="mxcap">${esc(u('bg_off').replace('{n}', st.P[c][0].length))}</span>`);
+        return o.join(''); },
+      resx: st => st && st.over ? u('bg_pts').replace('{n}', st.over.pts) : '' };
+  })();
+  // (2026-12-04 名局選：五目並べ・連珠) gomoku / renju on the 15 × 15 board: a stone is only put, none is ever taken. Points a1…o15 as the RIF
+  // and renju.net write them (a…o from Black's left, i included; 1 at the bottom; h8 the centre). Black (B) puts the first stone on h8.
+  // play checks the point (on the board, empty) and that no stone comes after a five in a row; renju's forbidden points for Black are
+  // not judged (the records are games that were played). The stones carry their numbers, as renju records are drawn.
+  const GOMOKU = (() => {
+    const N = 15, nm = (x, y) => String.fromCharCode(97 + x) + (y + 1);
+    const ix = p => { const m = /^([a-o])(1[0-5]|[1-9])$/.exec(String(p).toLowerCase()); if (!m) throw new Error('bad point: ' + p); return [m[1].charCodeAt(0) - 97, +m[2] - 1]; };
+    const five = (s, x, y, c) => [[1, 0], [0, 1], [1, 1], [1, -1]].some(([dx, dy]) => { let k = 1;
+      [1, -1].forEach(d => { let u = x + dx * d, v = y + dy * d; while (u >= 0 && v >= 0 && u < N && v < N && (s[nm(u, v)] || {}).c === c) { k++; u += dx * d; v += dy * d; } }); return k >= 5; });
+    function init() { return { n: N, s: {}, turn: 'B', id: 0, cap: { B: 0, W: 0 }, won: null }; }
+    function play(st, mv) {
+      if (st.won) throw new Error('a stone after the five in a row');
+      const [x, y] = ix(mv), p = nm(x, y);
+      if (st.s[p]) throw new Error('point taken: ' + mv);
+      if (!st.id && p !== 'h8') throw new Error('the first stone goes on the centre, h8: ' + mv);
+      const me = st.turn, s = Object.assign({}, st.s); s[p] = { c: me, id: st.id };
+      return { st: { n: N, s, turn: me === 'B' ? 'W' : 'B', id: st.id + 1, cap: st.cap, won: five(s, x, y, me) ? me : null }, to: p, side: me };
+    }
+    const label = (mv, i, r) => r.to;
+    const pieces = st => Object.entries(st.s).map(([p, v]) => ({ id: v.id, at: p, k: v.c }));
+    return { init, play, label, pieces, sides: ['B', 'W'], first: 'B', go: true, gomoku: true, n: N, LET: 'abcdefghijklmno', ix,
+      xy: p => { const [x, y] = ix(p); return [x, N - 1 - y]; } };
+  })();
   const CROWN = '<path d="M3 18 4.5 7l5 4.5L12 5l2.5 6.5 5-4.5L21 18z" class="mxcr"/><path d="M3.5 20.5h17" class="mxcb"/>';
-  const KINDS = { chess: CHESS, shogi: SHOGI, go: GO, xiangqi: XIANGQI, reversi: REVERSI, checkers: CHECKERS };
+  const KINDS = { chess: CHESS, shogi: SHOGI, go: GO, xiangqi: XIANGQI, reversi: REVERSI, checkers: CHECKERS, backgammon: BACKGAMMON, gomoku: GOMOKU };
 
   // every position of a game, worked out once (the record → states[0…n]; recs[i] = what move i did)
   const cache = {};
@@ -544,11 +711,12 @@
   /* the board: one SVG (lines, squares, marks) under a layer of pieces that slide (each piece keeps its element from move to move) */
   const PIMG = '../chess/pieces/cburnett/';
   function geom(G, K) {   // in board units: the playing area starts at (ox, oy); one cell = 1
-    if (K.go) { const n = G.size || 19; return { W: n + 1, H: n + 1, ox: 1, oy: 1, n, cell: 1, pt: true }; }
+    if (K.go) { const n = K.n || G.size || 19; return { W: n + 1, H: n + 1, ox: 1, oy: 1, n, cell: 1, pt: true }; }
     if (K === SHOGI) return { W: 10.7, H: 9.9, ox: 0.85, oy: 0.45, cell: 1 };   // (2026-11-27 ユーザー: 盤が右寄り — the same margin left and right)
     if (K === XIANGQI) return { W: 9.7, H: 10.9, ox: 0.85, oy: 0.95, cell: 1, pt: true };
     if (K === REVERSI) return { W: 9.2, H: 8.7, ox: 0.6, oy: 0.6, cell: 1 };   // (the letters along the top, the numbers on the left, as the records count)
-    if (K === CHECKERS) return { W: 8.5, H: 8.5, ox: 0.25, oy: 0.25, cell: 1 };   // (the numbers 1…32 sit in the dark squares, so no letters round the edge)
+    if (K === CHECKERS) return { W: 8.5, H: 8.5, ox: 0.25, oy: 0.25, cell: 1 };
+    if (K.bg) return { W: K.W, H: K.H, ox: 0, oy: 0, cell: 1 };   // (backgammon: the kind places everything in board units itself)   // (the numbers 1…32 sit in the dark squares, so no letters round the edge)
     return { W: 9.2, H: 8.7, ox: 0.6, oy: 0.1, cell: 1 };   // (left: the ranks; right: the same width empty, so the squares stand in the middle)
   }
   function boardSVG(G, K, g, flip) {
@@ -556,8 +724,8 @@
     if (K.go) {
       const n = g.n; P.push(`<rect x="0" y="0" width="${g.W}" height="${g.H}" rx=".3" class="mxwood"/>`);
       for (let i = 0; i < n; i++) { P.push(`<line x1="1" y1="${1 + i}" x2="${n}" y2="${1 + i}"/><line x1="${1 + i}" y1="1" x2="${1 + i}" y2="${n}"/>`); }
-      const hs = n === 19 ? [3, 9, 15] : n === 13 ? [3, 6, 9] : [2, 4, 6]; hs.forEach(a => hs.forEach(b => { if (n !== 9 || (a + b) % 4 === 0 || (a === 4 && b === 4)) P.push(`<circle cx="${1 + a}" cy="${1 + b}" r=".12" class="mxhoshi"/>`); }));
-      for (let i = 0; i < n; i++) { const c = 'ABCDEFGHJKLMNOPQRST'[flip ? n - 1 - i : i], r = flip ? i + 1 : n - i;   // the coordinates the moves' list uses (D4, Q16)
+      const hs = n === 19 ? [3, 9, 15] : n === 15 ? [3, 7, 11] : n === 13 ? [3, 6, 9] : [2, 4, 6]; hs.forEach(a => hs.forEach(b => { if (n === 15 ? (a === 7) === (b === 7) : n !== 9 || (a + b) % 4 === 0 || (a === 4 && b === 4)) P.push(`<circle cx="${1 + a}" cy="${1 + b}" r=".12" class="mxhoshi"/>`); }));
+      for (let i = 0; i < n; i++) { const c = (K.LET || 'ABCDEFGHJKLMNOPQRST')[flip ? n - 1 - i : i], r = flip ? i + 1 : n - i;   // the coordinates the moves' list uses (D4, Q16)
         P.push(`<text x="${(1 + i) * 100}" y="${45}" class="mxgc" transform="scale(.01)">${c}</text><text x="${(1 + i) * 100}" y="${(n + .72) * 100}" class="mxgc" transform="scale(.01)">${c}</text><text x="${48}" y="${(1 + i + .15) * 100}" class="mxgc" transform="scale(.01)">${r}</text><text x="${(n + .52) * 100}" y="${(1 + i + .15) * 100}" class="mxgc" transform="scale(.01)">${r}</text>`); }
       return `<g class="mxgo">${P.join('')}</g>`;
     }
@@ -593,6 +761,7 @@
       for (let i = 0; i < 8; i++) P.push(`<text x="${(X + i + .5) * 100}" y="${(Y - .24) * 100}" class="mxcoord" transform="scale(.01)">${'abcdefgh'[flip ? 7 - i : i]}</text><text x="${(X - .32) * 100}" y="${(Y + i + .62) * 100}" class="mxcoord" transform="scale(.01)">${flip ? 8 - i : i + 1}</text>`);
       return `<g class="mxrv">${P.join('')}</g>`;
     }
+    if (K.bg) return K.boardSVG(flip);
     if (K === CHECKERS) {   // (2026-11-27 名局選：チェッカー) the site's checkers: a wine-red frame with a brass line, ivory and green squares, the PDN numbers in the dark ones
       P.push(`<rect x="0" y="0" width="${g.W}" height="${g.H}" rx=".22" class="mxckf"/><rect x="${g.ox - .05}" y="${g.oy - .05}" width="8.1" height="8.1" class="mxckr"/>`);
       for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const dk = (r + c) % 2 === 1; P.push(`<rect x="${g.ox + c}" y="${g.oy + r}" width="1" height="1" class="${dk ? 'mxckd' : 'mxckl'}"/>`);
@@ -604,7 +773,9 @@
     return `<g class="mxch">${P.join('')}</g>`;
   }
   function pieceHTML(K, p, g) {
+    if (K.gomoku) return `<span class="mxst ${p.k === 'B' ? 'b' : 'w'}"><svg viewBox="0 0 100 100" aria-hidden="true"><text x="50" y="51">${p.id + 1}</text></svg></span>`;   // (the stone's number, as renju records are drawn)
     if (K.go) return `<span class="mxst ${p.k === 'B' ? 'b' : 'w'}"></span>`;
+    if (K.bg) return K.html(p);
     if (K === REVERSI) return `<span class="mxrd${p.c === 'w' ? ' w' : ''}"><span class="mxrf b"></span><span class="mxrf w"></span></span>`;   // two faces; turning over = rotating the one element
     if (K === XIANGQI) return `<span class="mxxp${p.red ? ' r' : ''}"><b>${p.glyph}</b></span>`;
     if (K === CHECKERS) return `<span class="mxcm ${p.k[0]}${p.king ? ' k' : ''}">${p.king ? `<svg viewBox="0 0 24 24" aria-hidden="true">${CROWN}</svg>` : ''}</span>`;
@@ -617,7 +788,7 @@
     const G = cur, L = line(G), K = L.K, g = geom(G, K), st = L.st[ply], r = ply ? L.recs[ply - 1] : null, flip = G.orient === 'b' || G.orient === 'g';
     const box = el.board;
     if (box._g !== G.id) { box._g = G.id; box.innerHTML = `<svg class="mxbg" viewBox="0 0 ${g.W} ${g.H}" aria-hidden="true">${boardSVG(G, K, g, flip)}<g class="mxmk"></g></svg><div class="mxpcs"></div>`;
-      box.style.aspectRatio = `${g.W} / ${g.H}`; box._el = {}; box.classList.toggle('go', !!K.go); box.classList.toggle('sh', K === SHOGI); box.classList.toggle('ch', K === CHESS); box.classList.toggle('xq', K === XIANGQI); box.classList.toggle('mxrvb', K === REVERSI); box.classList.toggle('ck', K === CHECKERS); }
+      box.style.aspectRatio = `${g.W} / ${g.H}`; box._el = {}; box.classList.toggle('go', !!K.go); box.classList.toggle('sh', K === SHOGI); box.classList.toggle('ch', K === CHESS); box.classList.toggle('xq', K === XIANGQI); box.classList.toggle('mxrvb', K === REVERSI); box.classList.toggle('ck', K === CHECKERS); box.classList.toggle('bgm', !!K.bg); box.classList.toggle('gm', !!K.gomoku); }
     box.classList.toggle('still', !anim);
     const sz = (K.go ? 1 : 1) / g.W * 100, szh = 1 / g.H * 100;
     const lay = box.querySelector('.mxpcs'), seen = new Set();
@@ -647,11 +818,12 @@
       if (K.go) P.push(`<circle cx="${cx}" cy="${cy}" r=".47" class="${p.k === 'B' ? 'mxtb' : 'mxtw'}"/>`);
       else if (K.disc) P.push(`<circle cx="${cx}" cy="${cy}" r=".4" class="${p.c === 'b' ? 'mxtb' : 'mxtw'}"/>`);
       else if (K === XIANGQI) P.push(`<g transform="translate(${cx} ${cy})"><circle r=".45" class="mxxt${p.red ? ' r' : ''}"/><text y="19" transform="scale(.01)" class="mxxg${p.red ? ' r' : ''}">${p.glyph}</text></g>`);
+      else if (K.bg) P.push(K.tpiece(p, cx, cy));
       else if (K === CHECKERS) P.push(`<g transform="translate(${cx} ${cy})"><circle r=".4" class="mxct ${p.k[0]}"/>${p.king ? `<g transform="translate(-.25 -.26) scale(.021)">${CROWN}</g>` : ''}</g>`);
       else if (K === SHOGI) P.push(`<g transform="translate(${cx} ${cy})${p.up ? '' : ' rotate(180)'}"><path d="M0 -.44 .32 -.3 .4 .42H-.4L-.32 -.3z" class="mxtk"/><text y="20" transform="scale(.01)" class="mxtg${p.red ? ' pr' : ''}">${p.glyph}</text></g>`);
       else P.push(`<image href="${PIMG}${p.k}.svg" x="${cx - .5}" y="${cy - .5}" width="1" height="1"/>`); });
     // (2026-11-27 ユーザー: 一覧の画像はどのゲームでも同じ大きさ、盤を大きく、数字は省いてよい) the playing area only, no letters or numbers
-    const n = g.n || 0, box = K.go ? [.45, .45, n + .1, n + .1] : K === SHOGI ? [g.ox - .2, g.oy - .2, 9.4, 9.4] : K === XIANGQI ? [g.ox - .62, g.oy - .62, 9.24, 10.24] : K === CHECKERS ? [g.ox - .12, g.oy - .12, 8.24, 8.24] : K.disc ? [g.ox - .16, g.oy - .16, 8.32, 8.32] : [g.ox, g.oy, 8, 8];
+    const n = g.n || 0, box = K.bg ? [0, 0, K.W, K.H] : K.go ? [.45, .45, n + .1, n + .1] : K === SHOGI ? [g.ox - .2, g.oy - .2, 9.4, 9.4] : K === XIANGQI ? [g.ox - .62, g.oy - .62, 9.24, 10.24] : K === CHECKERS ? [g.ox - .12, g.oy - .12, 8.24, 8.24] : K.disc ? [g.ox - .16, g.oy - .16, 8.32, 8.32] : [g.ox, g.oy, 8, 8];
     return `<svg viewBox="${box.map(v => +v.toFixed(2)).join(' ')}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${boardSVG(G, K, g, flip).replace(/<text[^>]*>[^<]*<\/text>/g, '')}${P.join('')}</svg>`;
   }
   function wall() {
@@ -682,6 +854,7 @@
     if (K.go) return st.cap[side] ? `<span class="mxcap"><u class="mxdot ${side === 'B' ? 'W' : 'B'}"></u>${esc(u('caps'))} ${st.cap[side]}</span>` : '';
     if (K === SHOGI) { const c = {}; K.hands(st)[side].forEach(x => c[x.t] = (c[x.t] || 0) + 1); const e = Object.entries(c);
       return e.length ? `<span class="mxcap"><em>${esc(u('hand'))}</em>${e.map(([t, n]) => `<span class="mxhk">${K.KAN[t]}${n > 1 ? `<sub>${n}</sub>` : ''}</span>`).join('')}</span>` : ''; }
+    if (K.bg) return K.plate(st, side);   // (backgammon) the pip count, the checkers on the bar and those borne off
     if (K === CHECKERS) return st.cap[side] ? `<span class="mxcap"><u class="mxdot ${side === 'b' ? 'w' : 'b'}"></u>${esc(u('taken'))} ${st.cap[side]}</span>` : '';
     // chess, xiangqi: the other side's pieces this side has taken
     const now = new Set(K.pieces(st).map(p => p.id)), gone = K.pieces(L.st[0]).filter(p => !now.has(p.id) && p.k[0] !== side[0]);
@@ -707,7 +880,7 @@
     el.pushed = !!(user && ctx && ctx.hist); if (el.pushed) ctx.hist({ room: 'match', game: id });
     stop(); cur = G; ply = 0; const L = line(G), x = gt(G.id), n = L.mv.length, K = L.K;
     el.wall.hidden = true; el.view.hidden = false; host.querySelector('.mxx').classList.add('on');
-    const fin = L.st[n], res = G.res && (G.kind === 'go' ? G.res : u('res_' + G.res) + (K.disc ? ` ${fin.n.b}–${fin.n.w}` : '')), flip = G.orient === 'b' || G.orient === 'g';
+    const fin = L.st[n], res = G.res && (G.kind === 'go' ? G.res : u('res_' + G.res) + (K.disc ? ` ${fin.n.b}–${fin.n.w}` : '') + (K.bg ? K.resx(fin) : '')), flip = G.orient === 'b' || G.orient === 'g';
     const [s0, s1] = K.sides, fp = flip !== !!K.up, nm = s => s === s0 ? x.w : x.b, plate = (s, pos) => `<div class="mxpl ${pos}" data-s="${s}"><u class="mxdot ${s}"></u><b>${esc(nm(s))}</b><span class="mxside-n">${esc(u('side_' + s))}</span><span class="mxpx"></span></div>`;
     const btn = (c, k) => `<button type="button" data-c="${c}"${c === 'play' ? ' class="pl"' : ''} aria-label="${esc(u(k))}" title="${esc(u(k))}">${svg(c)}</button>`;
     el.view.innerHTML = `<div class="mxhd"><button type="button" class="mxback" aria-label="${esc(u('back'))}" title="${esc(u('back'))}">${svg('back')}</button>
@@ -719,7 +892,7 @@
         <div class="mxside"><div class="mxnote"><div class="mxnh"><img src="${GUIDE}" alt="" class="mxowl"><b class="mxwho">${esc(u('guide'))}</b><span class="mxmv"></span></div><div class="mxev" hidden title="${esc(u('evby'))}"><i>${esc(u('ev'))}</i><span class="mxevb"><span></span></span><b></b></div>
             <div class="mxnbox"><p class="mxtxt" tabindex="0"></p><span class="mxfade" aria-hidden="true"></span></div>
             <div class="mxnn"><button type="button" data-n="-1">${svg('prev')}<span>${esc(u('pnote'))}</span></button><button type="button" data-n="1"><span>${esc(u('nnote'))}</span>${svg('next')}</button></div></div>
-          <div class="mxlog"><h4>${esc(u('moves'))}<span>${esc(u('plies').replace('{n}', n))}</span></h4><div class="mxlist k-${K.pair ? 'pair' : 'one'}" dir="ltr" role="list"></div></div></div></div>
+          <div class="mxlog"><h4>${esc(u('moves'))}<span>${esc(u('plies').replace('{n}', n))}</span></h4><div class="mxlist k-${K.pair ? 'pair' : 'one'}${K.bg ? ' k-bg' : ''}" dir="ltr" role="list"></div></div></div></div>
       <section class="mxabout"><h4>${esc(u('about'))}</h4><p>${esc(x.lead || '')}</p>
         <dl><div><dt>${esc(u('r_event'))}</dt><dd>${esc(x.ev || '—')}</dd></div><div><dt>${esc(u('r_dp'))}</dt><dd>${esc(x.d)} · ${esc(x.pl)}</dd></div>${res ? `<div><dt>${esc(u('result'))}</dt><dd>${esc(res)}</dd></div>` : ''}</dl>${gameBtn(G)}</section>
       <p class="mxcredit">${esc(u('credit'))}</p>`;
@@ -771,7 +944,7 @@
     ctl.querySelector('[data-c=end]').disabled = ctl.querySelector('[data-c=next]').disabled = p >= n;
     if (p >= n) { MK(G.id, GAMES.length); if (timer) stop(); }
   }
-  function run() { const n = line(cur).mv.length; if (ply >= n) go(0, false); timer = setInterval(() => { if (!cur || ply >= line(cur).mv.length) return stop(); go(ply + 1, true); }, cur.kind === 'go' ? 1100 : 1700); playBtn(); }
+  function run() { const n = line(cur).mv.length; if (ply >= n) go(0, false); timer = setInterval(() => { if (!cur || ply >= line(cur).mv.length) return stop(); go(ply + 1, true); }, line(cur).K.go ? 1100 : 1700); playBtn(); }
   function stop() { if (timer) { clearInterval(timer); timer = null; } playBtn(); }
   function playBtn() { const b = el.view && el.view.querySelector('[data-c=play]'); if (!b) return; b.innerHTML = svg(timer ? 'pause' : 'play'); b.setAttribute('aria-label', u(timer ? 'pause' : 'play')); b.title = u(timer ? 'pause' : 'play'); b.setAttribute('aria-pressed', !!timer); }
   addEventListener('keydown', e => {
