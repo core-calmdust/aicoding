@@ -4362,7 +4362,7 @@ function morris72(opt) {
 // (from → to) under 16 at the engine's two fixed depths 9 and 10 (morris/engine_simd.wasm root_values, twelve has no evalnet; the piece
 // to take is a second choice on the same (from → to)); ④ mill: the placing phase (2D ls.mill.hint「置けばミルになる点」) and the answer
 // makes a mill; tw_diag (20:15): the placing phase, a diagonal mill, no other mill (⑧). node -e "console.log(require('./tools/lesson-verify.js').morrisTwelve())"
-const TW_DONE = new Set(['mill', 'junction', 'tw_diag', 'tw_dblock']);
+const TW_DONE = new Set(['mill', 'junction', 'tw_diag', 'tw_dblock', 'block']);
 function morrisTwelve(opt) {
   const fs = require('fs'), W = path.join(ROOT, 'morris'), E = require(path.join(W, 'engine.js')), out = [], WIN = E.WIN, WINT = E.WINT;
   const X = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(W, 'engine_simd.wasm'))), { env: { now: () => Date.now(), progress: () => {} } }).exports, mem = X.memory;
@@ -4372,7 +4372,7 @@ function morrisTwelve(opt) {
   const sOfV = v => v > WINT ? 0.9 + 0.1 * Math.min(1, 6 / (WIN - v + 1)) : v < -WINT ? -(0.9 + 0.1 * Math.min(1, 6 / (WIN + v + 1))) : Math.tanh(v / 320) * 0.82;
   const pts = (V, m) => { const best = Math.max(...V.values()), mine = V.has(m) ? V.get(m) : -WIN; if (mine >= best - 6 && !(best > WINT && mine < best)) return 20; if (best > WINT && mine > WINT) return 16;
     if (best > WINT && mine <= WINT) return mine > -WINT && mine >= 150 ? 8 : mine > -60 ? 4 : 0; if (mine < -WINT && best >= -WINT) return 0; return Math.max(0, Math.round(20 * (1 - (sOfV(best) - sOfV(mine)) / 0.5))); };
-  const L = (opt && opt.twelve) || JSON.parse(fs.readFileSync(path.join(W, 'lessons-twelve.json'), 'utf8')), key = m => E.mFrom(m) + '-' + E.mTo(m);
+  const L = (opt && opt.twelve) || JSON.parse(fs.readFileSync(path.join(W, 'lessons-twelve.json'), 'utf8')), key = m => E.mFrom(m) + '-' + E.mTo(m), d6 = {};
   L.steps.forEach(st => { if (!TW_DONE.has(st.id)) return; (st.problems || []).forEach((P, j) => { const pos = E.Pos.from(G, P.s), ms = pos.moves(), w = `twelve ${st.id}`, q = j + 1;
     const ans = P.ok || [P.best], aK = new Set(ans.map(key)), V9 = rv(P.s, 9), V10 = rv(P.s, 10), per = {};
     if (!V9 || !V10) { out.push({ step: w, q, msg: 'no engine values' }); return; }
@@ -4392,6 +4392,18 @@ function morrisTwelve(opt) {
       else if (!oP.every(([ml]) => DG.some(d => d.every(i => ml.includes(i))))) out.push({ step: w, q, msg: '④ the opponent\'s mill point is not on a diagonal' });
       if (mp(me).length) out.push({ step: w, q, msg: '⑧ the mover has a mill point of its own' });
       for (const m of ans) if (!oPts.has(E.mTo(m))) out.push({ step: w, q, msg: `④ the answer ${key(m)} does not fill the opponent's mill point` }); }
+    // (2026-12-04 22:40 担当A2) block（ミルを防ぐ）: ② by the stored P.sc too (the 2D / 3D score); ④ the opponent has exactly one mill point
+    //  (a move that closes a mill: 2D ls.block.hint「銀色の点線は、相手が次にミルを作れる点」), you have none (intro「自分がミルを作れないときは」),
+    //  the answer leaves the opponent none (ls.block.why「ふさぎます」) ⑦ every other (from → to) leaves it open (3D「相手のミルの点が空いたまま」)
+    //  ⑥ the legal (from → to) never go down, the last above the first
+    if (st.id === 'block') { const me = pos.side, op = 3 - me, mpt = (p, c) => { const x = p.clone(); x.side = c; return new Set(x.moves().filter(m => E.mRm(m) !== E.NONE).map(m => E.mTo(m))); };
+      const after = m => { const c = pos.clone(); c.play(m); return mpt(c, op).size; }, oP = mpt(pos, op), S = new Map(P.sc);
+      if (oP.size !== 1) out.push({ step: w, q, msg: `④ the opponent has ${oP.size} mill points (want 1)` }); if (mpt(pos, me).size) out.push({ step: w, q, msg: '④ the mover can make a mill' });
+      for (const m of ans) if (after(m)) out.push({ step: w, q, msg: `④ the answer ${key(m)} leaves the opponent a mill point` });
+      const cl = [...new Set(ms.filter(m => !aK.has(key(m)) && !after(m)).map(key))]; if (cl.length) out.push({ step: w, q, msg: `⑦ ${cl.join(' ')} also close the opponent's mill point (the words say it stays open)` });
+      const sb = [...new Set(ms.filter(m => !aK.has(key(m)) && P.sc && pts(S, m) >= 16).map(key))]; if (sb.length) out.push({ step: w, q, msg: `② by P.sc: ${sb.join(' ')} score 16 or more` });
+      const n6 = new Set(ms.map(key)).size, z = (d6.block = d6.block || { prev: 0, first: n6 }); if (j && n6 < z.prev) out.push({ step: w, q, msg: `⑥ ${n6} legal moves, below the previous ${z.prev}` }); z.prev = n6;
+      if (j === st.problems.length - 1 && !(n6 > z.first)) out.push({ step: w, q, msg: `⑥ the last ${n6} legal moves are not above the first ${z.first}` }); }
     if (st.id === 'mill') { if (!(pos.hand[pos.side] > 0)) out.push({ step: w, q, msg: '④ not the placing phase (ls.mill.hint 「置けば」)' }); if (ans.some(m => E.mRm(m) === E.NONE)) out.push({ step: w, q, msg: '④ the answer makes no mill' }); } }); });
   return out;
 }
