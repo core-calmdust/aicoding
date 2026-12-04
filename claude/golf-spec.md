@@ -81,12 +81,12 @@ URL：https://core-calmdust.github.io/aicoding/atlas/#games/golf
 - セリフ（2026-12-04 ユーザー「お堅い」）：7体それぞれ専用の口調 `voice.golf1`〜`golf7`（`atlas/npc/t/<lang>.js`、14言語、各13行：greet2・lead2・even・behind2・losing・gain・slip・win・lose・draw）。ティーピコ＝語尾「ピコ」、スコアリー＝数えるの大好き、フラッピン＝パタパタいたずら、ヘクシバ＝熱血の芝、バグディ＝商売上手なキャディ、カートロン＝クールな「ブロロン」、ルナディンプ＝月から来た陽気な王者。
 - ルールの案内役グリンモ：体そのものが生きたパッティンググリーン（芝目のドーム、ふちの芝、カップと旗、ゴルフボールの手、ティーの足）。画像 `images/atlas/av/greenmo-1.webp`（`gfBody` の `gf: 'greenmo'`）。ヒストリアは差し替え済み。グリーン設定はやめる。
 
-## ヒストリア（2026-12-04）
-- `atlas/historia/s/golf.json`・`atlas/historia/<lang>/golf.json`（14言語）。案内役はグリンモ（`av/mole-1`）。ゲーム名は本文でほぼ出さず、ゴルフの歴史が中心。
-- 章：つかみ（1ラウンド18ホール）／起源（地図：リース1744→セント・アンドルーズ1764→プレストウィック1860→神戸1903→パインハースト1910年代末→ルックアウト山1927）／年表／盤の図／小さなゴルフの仲間（ヒマラヤ・シスル・ドゥー・トム・サム・ゴルフ・Thinking Man's Golf・Doshboardgolf）／数字／知ってた？／おわり。
+## ヒストリア（2026-12-04、同日に組み直し）
+- `atlas/historia/s/golf.json`・`atlas/historia/<lang>/golf.json`（14言語）。案内役はグリンモ（`av/mole-1`）。ユーザーの指摘（ゴルフの説明が多い）を受け、**卓上・盤上・画面のゴルフゲームの歴史**を軸にし、実在のゴルフ史は短く。ゲーム名は本文でほぼ出さない。
+- 章：つかみ（ヘックスのとなりは6マス）／起源（地図：セント・アンドルーズ1764→パース郡1876 クロキノール→ルックアウト山1927 ミニゴルフ→ボルチモア1961 ヘックス盤→セントポール1966 3M→京都1984 ファミコン『ゴルフ』）／年表／盤の図（ヘックスの1ホール。要素とミニゴルフの仕掛け、引っぱって離す操作）／盤と画面のゴルフ（トム・サム・ゴルフ、Thinking Man's Golf、ファミコン『ゴルフ』、カードのゴルフ、Desert Golfing、Doshboardgolf）／数字／どこから来た？（ヘックス・引っぱって離す・段差と池・パー・クラブ・ゲージ）／おわり。
 - 図は historia.js の `golf` 型：平らな頂点のヘックスで1ホール（`rows` 上＝グリーン→下＝ティー、列ずらし。T ティー・F フェアウェイ・R ラフ・G グリーン・B バンカー・W 水・X 木立、`cup`・`ball`＝[列,行]、`arrows`）。
 - 地図（`atlas/mapdata.js` の `golf`、発祥＝セント・アンドルーズ）。トップの「今日のゲーム」用に `hist.golf`（i18n.js）。
-- 出典：St Andrews Links「18ホール250周年」（1764年10月4日、22→18）／Wikipedia「History of golf」（1457年の禁令、1744年リースの規則、1903年神戸）・「St Andrews Ladies' Putting Club」・「Par (score)」（1870年、A. H. Doleman）・「The Open Championship」（1860年、8人）・「Garnet Carter」（1927年の特許）・「Kobe Golf Club」／Guinness World Records「Oldest miniature golf course」（1867年）／NCpedia・NC文化資源局ブログ（Thistle Dhu、1916〜19年）／Smithsonian（1930年8月に約2万5000か所）／National Geographic（ミニゴルフの歴史）／Golf Monthly（カップ4.25インチ、1891年、マッセルバラ）／Noble Knight（3M Thinking Man's Golf 1966）／Dice Tower（Doshboardgolf 2015、ヘックス・12方向）。
+- 出典：St Andrews Links（1764年の18ホール）／Wikipedia「Par (score)」（1870年）・「Garnet Carter」（1927年）・「Hex map」（1961年 Gettysburg 第2版）・「Golf (1984 video game)」（パワーと正確さのバーを初めて使ったゴルフのビデオゲーム）・「Golf (card game)」（9回の配り＝9ホール）・「Desert Golfing」（2014年、指でなぞる、10,001ホール目で終わる）・「Angry Birds」（2009年、タッチ操作のパチンコ）／クロキノールのヒストリア（1876年の盤）／NCpedia（Thistle Dhu のコンクリートの小山・噴水）／Noble Knight（3M Thinking Man's Golf 1966、クラブごとの表）／Dice Tower（Doshboardgolf 2015、ヘックス・12方向）。
 
 ## 未対応（今後）
 - なし（2026-12-04 時点）。

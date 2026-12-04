@@ -42,7 +42,7 @@ const ROSTER = {
   snow: [['yukino', '雪乃', 'Yukino', 'SSR'], ['mashiro', '真白', 'Mashiro', 'SR'], ['hyouka', '氷華', 'Hyouka', 'SR'], ['koyuki', '小雪', 'Koyuki', 'R'], ['hakuro', '白露', 'Hakuro', 'R'], ['rikka', '六花', 'Rikka', 'N'],
     ['kasumi', '霞', 'Kasumi', 'SSR', 16], ['hatsuyuki', '初雪', 'Hatsuyuki', 'SR', 6], ['ginka', '銀華', 'Ginka', 'UR', 26], ['shirayuri', '白百合', 'Shirayuri', 'SSR', 22],
     // (2026-12-03) 部屋着・湯浴みの姉妹
-    ['fuyuka', '冬華', 'Fuyuka', 'SR'], ['hisame', '氷雨', 'Hisame', 'R'], ['shirotae', '白妙', 'Shirotae', 'SSR'], ['konayuki', '粉雪', 'Konayuki', 'N'], ['setsuka', '雪華', 'Setsuka', 'R']],
+    ['fuyuka', '冬華', 'Fuyuka', 'SR'], ['hisame', '氷雨', 'Hisame', 'UR'], ['shirotae', '白妙', 'Shirotae', 'SSR'], ['konayuki', '粉雪', 'Konayuki', 'N'], ['setsuka', '雪華', 'Setsuka', 'R']],
   peach: [['momoka', '桃華', 'Momoka', 'SSR'], ['sakurako', '桜子', 'Sakurako', 'SR'], ['botan', '牡丹', 'Botan', 'SR'], ['nadeshiko', '撫子', 'Nadeshiko', 'R'], ['shakuyaku', '芍薬', 'Shakuyaku', 'R'], ['haruka', '春香', 'Haruka', 'N'],
     ['karin', '花梨', 'Karin', 'SR', 4], ['mio', '美桜', 'Mio', 'SSR', 14], ['natsume', '夏芽', 'Natsume', 'SR', 8], ['renge', '蓮華', 'Renge', 'UR', 28],
     // (2026-12-03) 部屋着・湯浴みの姉妹

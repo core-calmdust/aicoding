@@ -3048,9 +3048,9 @@ function shogi(opt) {
 // side and the name in the question, the percentages from the stored counts, and each claim about the board checked on the board
 // (swing names, the bishop's line opened / shut, captures, recaptures, king moves, edge pawns, a piece left to be taken: the opponent
 // wins material at once by SEE and the engine puts the move 100+ below the answer); ⑨ the 2D and the 3D score a freq problem alike.
-const SHO_DONE = new Set(['nakabisha', 'mukai', 'migishiken', 'sanken', 'koshikake', 'gokigen', 'chousoku', 'yoko85', 'direct', 'genshi', 'hayakuri', 'ishida', 'aifuri', 'ittezon', 'sodebisha', 'gangi', 'kaku48', 'aignew', 'kakubou', 'yokofu', 'kakugawari', 'aigakari', 'ibisha']);
+const SHO_DONE = new Set(['nakabisha', 'mukai', 'migishiken', 'sanken', 'koshikake', 'gokigen', 'chousoku', 'yoko85', 'direct', 'genshi', 'hayakuri', 'ishida', 'aifuri', 'ittezon', 'sodebisha', 'gangi', 'kaku48', 'aignew', 'kakubou', 'yokofu', 'kakugawari', 'aigakari', 'ibisha', 'yagura', 'furi']);
 // the core sets of openings.json have no src entry: their pattern for ④ here (2026-12-04 第3期・担当B1)
-const SHO_CORE = { yokofu: { side: 'b', pat: 'bR34' }, kakugawari: { side: '', pat: 'xB hbB hwB' }, aigakari: { side: '', pat: '!bP27 !wP83' }, ibisha: { side: '', pat: 'bR28|bR26|bR25|bR24 wR82|wR84|wR85|wR86', noSwing: 1 } };   // (ibisha: both rooks on their own file, and the answer keeps them there, 2026-12-04 11:34)   // (aigakari: both rook pawns pushed, 2026-12-04 10:34)   // (side '': both sides play it — ④ is the pattern only)
+const SHO_CORE = { furi: { side: 'b', pat: 'bR68 wR82|wR84|wR85|wR86', keepR: 1 }, yagura: { side: 'b', pat: 'bS77 bP76 bR28 !hbB !hwB wR82|wR84|wR85|wR86', noSwing: 1 }, yokofu: { side: 'b', pat: 'bR34' }, kakugawari: { side: '', pat: 'xB hbB hwB' }, aigakari: { side: '', pat: '!bP27 !wP83' }, ibisha: { side: '', pat: 'bR28|bR26|bR25|bR24 wR82|wR84|wR85|wR86', noSwing: 1 } };   // (ibisha: both rooks on their own file, and the answer keeps them there, 2026-12-04 11:34)   // (aigakari: both rook pawns pushed, 2026-12-04 10:34)   // (side '': both sides play it — ④ is the pattern only)
 let shoW = null;
 function shogiOpen(opt) {
   const fs = require('fs'), vm = require('vm');
@@ -3100,7 +3100,7 @@ function shogiOpen(opt) {
       // ④
       const m0 = CU.match(p, C0), m1 = C1 && CU.match(p, C1), strat = m0 && !m1 ? side : m1 && !m0 ? 1 - side : -1;
       if (e.side === '') { if (!m0) a(`④ the pattern of 『${nm}』 does not hold`); } else if (strat < 0) a(`④ the pattern of 『${nm}』 does not hold (or holds both ways)`); else if (strat !== p.side) a('④ the mover is not the strategy side');
-      if (p.inCheck()) a('④ the mover is in check'); if (e.noSwing) { const fr = p.board[E.makeSq(+A[0], A.charCodeAt(1) - 96)]; if (/^[1-9][a-i]/.test(A) && fr && E.typeOf(fr) === 6 && A[0] !== A[2] && !(p.side === 0 ? +A[2] <= 4 : +A[2] >= 6)) a(`④ the answer ${A} swings the rook (no longer 『${nm}』)`); }   // (ibisha 2026-12-04 11:34)
+      if (p.inCheck()) a('④ the mover is in check'); if (e.noSwing) { const fr = p.board[E.makeSq(+A[0], A.charCodeAt(1) - 96)]; if (/^[1-9][a-i]/.test(A) && fr && E.typeOf(fr) === 6 && A[0] !== A[2] && !(p.side === 0 ? +A[2] <= 4 : +A[2] >= 6)) a(`④ the answer ${A} swings the rook (no longer 『${nm}』)`); }   if (e.keepR) { const fr = p.board[E.makeSq(+A[0], A.charCodeAt(1) - 96)]; if (/^[1-9][a-i]/.test(A) && fr && E.typeOf(fr) === 6 && A[0] !== A[2]) a(`④ the answer ${A} moves the rook off its file (no longer 『${nm}』)`); }   // (furi: the ranging rook stays on the 6th file, 2026-12-04 12:40)   // (ibisha 2026-12-04 11:34)
       // ⑤
       const B = CU.brd(P.sfen);
       for (const [w, k, b] of pool) { if (w === id && k === j) continue; const d = CU.dist(B, b); if (d <= 4) a(`⑤ ${d} squares from ${w} ${k + 1}`); }

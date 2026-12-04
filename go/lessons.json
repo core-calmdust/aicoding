@@ -2066,85 +2066,85 @@
     {
      "s": {
       "n": 7,
-      "stones": "............................wwwwww.bbb.bw..b.bbw.",
+      "stones": "............................wwwwww.bb.bbw..bb.bw.",
       "turn": 1
      },
      "ok": [
-      "D2"
+      "C2"
      ],
      "why": {
-      "ja": "<bdi>D2</bdi>でつなげば、<bdi>A1</bdi>と<bdi>C1</bdi>の二眼ができて生きです。",
-      "en": "<bdi>D2</bdi> connects everything, and <bdi>A1</bdi> and <bdi>C1</bdi> are two real eyes: alive.",
-      "zh": "<bdi>D2</bdi>把全部连上，<bdi>A1</bdi>和<bdi>C1</bdi>是两只真眼：活了。",
-      "ko": "<bdi>D2</bdi>로 모두 이어지고 <bdi>A1</bdi>과 <bdi>C1</bdi>이 진짜 두 집: 삶입니다.",
-      "es": "<bdi>D2</bdi> lo conecta todo, y <bdi>A1</bdi> y <bdi>C1</bdi> son dos ojos reales: vivo.",
-      "fr": "<bdi>D2</bdi> connecte tout, et <bdi>A1</bdi> et <bdi>C1</bdi> sont deux vrais yeux : vivant.",
-      "pt": "<bdi>D2</bdi> conecta tudo, e <bdi>A1</bdi> e <bdi>C1</bdi> são dois olhos reais: vivo.",
-      "de": "<bdi>D2</bdi> verbindet alles, und <bdi>A1</bdi> und <bdi>C1</bdi> sind zwei echte Augen: lebendig.",
-      "hi": "<bdi>D2</bdi> सब कुछ जोड़ता है, और <bdi>A1</bdi> व <bdi>C1</bdi> दो असली आँखें हैं: ज़िंदा।",
-      "ar": "<bdi>D2</bdi> يصل كل شيء، و<bdi>A1</bdi> و<bdi>C1</bdi> عينان حقيقيتان: حيّة.",
-      "ru": "<bdi>D2</bdi> соединяет всё, а <bdi>A1</bdi> и <bdi>C1</bdi> — два настоящих глаза: группа жива.",
-      "zh-TW": "<bdi>D2</bdi> 把全部連起來，<bdi>A1</bdi> 和 <bdi>C1</bdi> 是兩隻真眼：活了。",
-      "id": "<bdi>D2</bdi> menyambung semuanya, dan <bdi>A1</bdi> serta <bdi>C1</bdi> adalah dua mata asli: hidup.",
-      "tr": "<bdi>D2</bdi> her şeyi bağlar; <bdi>A1</bdi> ve <bdi>C1</bdi> iki gerçek gözdür: yaşıyor."
+      "ja": "<bdi>C2</bdi>でつなげば黒石が全部つながり、<bdi>A1</bdi>と<bdi>D1</bdi>の二眼ができて生きです。",
+      "en": "<bdi>C2</bdi> connects all the black stones, and <bdi>A1</bdi> and <bdi>D1</bdi> are two real eyes: alive.",
+      "zh": "<bdi>C2</bdi>把黑子全部连上，<bdi>A1</bdi>和<bdi>D1</bdi>是两只真眼：活了。",
+      "ko": "<bdi>C2</bdi>로 흑돌이 모두 이어지고 <bdi>A1</bdi>과 <bdi>D1</bdi>이 진짜 두 집: 삶입니다.",
+      "es": "<bdi>C2</bdi> conecta todas las piedras negras, y <bdi>A1</bdi> y <bdi>D1</bdi> son dos ojos reales: vivo.",
+      "fr": "<bdi>C2</bdi> connecte toutes les pierres noires, et <bdi>A1</bdi> et <bdi>D1</bdi> sont deux vrais yeux : vivant.",
+      "pt": "<bdi>C2</bdi> conecta todas as pedras pretas, e <bdi>A1</bdi> e <bdi>D1</bdi> são dois olhos reais: vivo.",
+      "de": "<bdi>C2</bdi> verbindet alle schwarzen Steine, und <bdi>A1</bdi> und <bdi>D1</bdi> sind zwei echte Augen: lebendig.",
+      "hi": "<bdi>C2</bdi> सभी काले पत्थरों को जोड़ता है, और <bdi>A1</bdi> व <bdi>D1</bdi> दो असली आँखें हैं: ज़िंदा।",
+      "ar": "<bdi>C2</bdi> يصل كل الأحجار السوداء، و<bdi>A1</bdi> و<bdi>D1</bdi> عينان حقيقيتان: حيّة.",
+      "ru": "<bdi>C2</bdi> соединяет все чёрные камни, а <bdi>A1</bdi> и <bdi>D1</bdi> — два настоящих глаза: группа жива.",
+      "zh-TW": "<bdi>C2</bdi> 把黑子全部連起來，<bdi>A1</bdi> 和 <bdi>D1</bdi> 是兩隻真眼：活了。",
+      "id": "<bdi>C2</bdi> menyambung semua batu hitam, dan <bdi>A1</bdi> serta <bdi>D1</bdi> adalah dua mata asli: hidup.",
+      "tr": "<bdi>C2</bdi> tüm siyah taşları bağlar; <bdi>A1</bdi> ve <bdi>D1</bdi> iki gerçek gözdür: yaşıyor."
      },
      "ng": {
-      "ja": "白に<bdi>D2</bdi>と打たれると右側の黒石がアタリになり、<bdi>C1</bdi>は眼になりません。",
-      "en": "If White takes <bdi>D2</bdi>, the black stones on the right are in atari and <bdi>C1</bdi> never becomes an eye.",
-      "zh": "如果白占<bdi>D2</bdi>，右边的黑子被打吃，<bdi>C1</bdi>永远成不了眼。",
-      "ko": "백이 <bdi>D2</bdi>를 차지하면 오른쪽 흑돌이 단수가 되고 <bdi>C1</bdi>은 집이 될 수 없습니다.",
-      "es": "Si Blanco toma <bdi>D2</bdi>, las piedras negras de la derecha quedan en atari y <bdi>C1</bdi> nunca llega a ser un ojo.",
-      "fr": "Si Blanc prend <bdi>D2</bdi>, les pierres noires de droite sont en atari et <bdi>C1</bdi> ne devient jamais un œil.",
-      "pt": "Se o Branco pegar <bdi>D2</bdi>, as pedras pretas da direita ficam em atari e <bdi>C1</bdi> nunca vira olho.",
-      "de": "Nimmt Weiß <bdi>D2</bdi>, stehen die schwarzen Steine rechts im Atari und <bdi>C1</bdi> wird nie ein Auge.",
-      "hi": "अगर सफ़ेद <bdi>D2</bdi> ले ले, तो दाईं ओर के काले पत्थर अटारी में आ जाते हैं और <bdi>C1</bdi> कभी आँख नहीं बनता।",
-      "ar": "إذا أخذ الأبيض <bdi>D2</bdi> تصبح الأحجار السوداء على اليمين في أتاري ولا يصير <bdi>C1</bdi> عينًا أبدًا.",
-      "ru": "Если белые займут <bdi>D2</bdi>, чёрные камни справа окажутся в атари, и <bdi>C1</bdi> так и не станет глазом.",
-      "zh-TW": "如果白占了 <bdi>D2</bdi>，右邊的黑子被叫吃，<bdi>C1</bdi> 就做不成眼。",
-      "id": "Jika Putih mengambil <bdi>D2</bdi>, batu hitam di kanan terkena atari dan <bdi>C1</bdi> tak pernah jadi mata.",
-      "tr": "Beyaz <bdi>D2</bdi>'yi alırsa sağdaki siyah taşlar atariye düşer ve <bdi>C1</bdi> asla göz olmaz."
+      "ja": "白に<bdi>C2</bdi>と打たれると右側の黒石（<bdi>D2</bdi>・<bdi>E2</bdi>・<bdi>E1</bdi>）がアタリになり、<bdi>D1</bdi>は眼になりません。",
+      "en": "If White takes <bdi>C2</bdi>, the black stones on the right (<bdi>D2</bdi>, <bdi>E2</bdi>, <bdi>E1</bdi>) are in atari and <bdi>D1</bdi> never becomes an eye.",
+      "zh": "如果白占了<bdi>C2</bdi>，右边的黑子（<bdi>D2</bdi>、<bdi>E2</bdi>、<bdi>E1</bdi>）被打吃，<bdi>D1</bdi>就成不了眼。",
+      "ko": "백이 <bdi>C2</bdi>를 차지하면 오른쪽 흑돌(<bdi>D2</bdi>, <bdi>E2</bdi>, <bdi>E1</bdi>)이 단수가 되어 <bdi>D1</bdi>은 집이 되지 못합니다.",
+      "es": "Si Blanco toma <bdi>C2</bdi>, las piedras negras de la derecha (<bdi>D2</bdi>, <bdi>E2</bdi>, <bdi>E1</bdi>) quedan en atari y <bdi>D1</bdi> nunca llega a ser un ojo.",
+      "fr": "Si Blanc prend <bdi>C2</bdi>, les pierres noires de droite (<bdi>D2</bdi>, <bdi>E2</bdi>, <bdi>E1</bdi>) sont en atari et <bdi>D1</bdi> ne devient jamais un œil.",
+      "pt": "Se o Branco pegar <bdi>C2</bdi>, as pedras pretas da direita (<bdi>D2</bdi>, <bdi>E2</bdi>, <bdi>E1</bdi>) ficam em atari e <bdi>D1</bdi> nunca vira um olho.",
+      "de": "Nimmt Weiß <bdi>C2</bdi>, stehen die schwarzen Steine rechts (<bdi>D2</bdi>, <bdi>E2</bdi>, <bdi>E1</bdi>) im Atari, und <bdi>D1</bdi> wird nie ein Auge.",
+      "hi": "अगर सफ़ेद <bdi>C2</bdi> ले ले, तो दाईं ओर के काले पत्थर (<bdi>D2</bdi>, <bdi>E2</bdi>, <bdi>E1</bdi>) अटारी में आ जाते हैं और <bdi>D1</bdi> कभी आँख नहीं बनती।",
+      "ar": "إن أخذ الأبيض <bdi>C2</bdi> صارت الأحجار السوداء على اليمين (<bdi>D2</bdi> و<bdi>E2</bdi> و<bdi>E1</bdi>) في أتاري، ولا تصبح <bdi>D1</bdi> عينًا أبدًا.",
+      "ru": "Если белые займут <bdi>C2</bdi>, чёрные камни справа (<bdi>D2</bdi>, <bdi>E2</bdi>, <bdi>E1</bdi>) окажутся в атари, и <bdi>D1</bdi> так и не станет глазом.",
+      "zh-TW": "如果白占了 <bdi>C2</bdi>，右邊的黑子（<bdi>D2</bdi>、<bdi>E2</bdi>、<bdi>E1</bdi>）被叫吃，<bdi>D1</bdi> 就成不了眼。",
+      "id": "Jika Putih mengambil <bdi>C2</bdi>, batu hitam di kanan (<bdi>D2</bdi>, <bdi>E2</bdi>, <bdi>E1</bdi>) terkena atari dan <bdi>D1</bdi> tidak pernah menjadi mata.",
+      "tr": "Beyaz <bdi>C2</bdi>'yi alırsa sağdaki siyah taşlar (<bdi>D2</bdi>, <bdi>E2</bdi>, <bdi>E1</bdi>) atariye düşer ve <bdi>D1</bdi> asla göz olmaz."
      }
     },
     {
      "s": {
       "n": 7,
-      "stones": ".............................wwwwww.wb.bbb.wbb.b.",
+      "stones": "............................wwwwwwwbb.bbbw.bb.b.w",
       "turn": 2
      },
      "ok": [
-      "D2"
+      "C2"
      ],
      "why": {
-      "ja": "白<bdi>D2</bdi>で黒<bdi>C2</bdi>・<bdi>C1</bdi>・<bdi>D1</bdi>がアタリになり、<bdi>E1</bdi>は欠け眼に。黒は眼が1つしかできません。",
-      "en": "White <bdi>D2</bdi> puts the black stones on the left in atari, and <bdi>E1</bdi> becomes a false eye. Black can only make one eye.",
-      "zh": "白<bdi>D2</bdi>打吃左边的黑子，<bdi>E1</bdi>成了假眼。黑只能做出一只眼。",
-      "ko": "백 <bdi>D2</bdi>로 왼쪽 흑돌이 단수가 되고 <bdi>E1</bdi>은 옥집이 됩니다. 흑은 한 집밖에 못 만듭니다.",
-      "es": "Blanco <bdi>D2</bdi> pone en atari a las piedras negras de la izquierda, y <bdi>E1</bdi> se vuelve un ojo falso. Negro solo puede hacer un ojo.",
-      "fr": "Blanc <bdi>D2</bdi> met en atari les pierres noires de gauche, et <bdi>E1</bdi> devient un faux œil. Noir ne peut faire qu’un œil.",
-      "pt": "A branca <bdi>D2</bdi> põe em atari as pedras pretas da esquerda, e <bdi>E1</bdi> vira um olho falso. O Preto só consegue fazer um olho.",
-      "de": "Weiß <bdi>D2</bdi> setzt die schwarzen Steine links ins Atari, und <bdi>E1</bdi> wird ein falsches Auge. Schwarz kann nur ein Auge machen.",
-      "hi": "सफ़ेद <bdi>D2</bdi> बाईं ओर के काले पत्थरों को अटारी में डालता है, और <bdi>E1</bdi> नकली आँख बन जाती है। काला केवल एक आँख बना सकता है।",
-      "ar": "الأبيض <bdi>D2</bdi> يضع الأحجار السوداء على اليسار في أتاري، ويصبح <bdi>E1</bdi> عينًا زائفة. لا يستطيع الأسود صنع إلا عين واحدة.",
-      "ru": "Белый <bdi>D2</bdi> ставит чёрные камни слева в атари, и <bdi>E1</bdi> становится ложным глазом. У чёрных может быть только один глаз.",
-      "zh-TW": "白 <bdi>D2</bdi> 叫吃左邊的黑子，<bdi>E1</bdi> 成了假眼。黑只能做出一隻眼。",
-      "id": "Putih <bdi>D2</bdi> memberi atari pada batu hitam di kiri, dan <bdi>E1</bdi> menjadi mata palsu. Hitam hanya bisa membuat satu mata.",
-      "tr": "Beyaz <bdi>D2</bdi> soldaki siyah taşları atariye sokar ve <bdi>E1</bdi> sahte göz olur. Siyah yalnızca bir göz yapabilir."
+      "ja": "白<bdi>C2</bdi>で黒は左右に切れて、<bdi>D1</bdi>は欠け眼に。黒は<bdi>A1</bdi>の眼1つしかできません。",
+      "en": "White <bdi>C2</bdi> splits Black in two, and <bdi>D1</bdi> becomes a false eye. Black only has one eye, at <bdi>A1</bdi>.",
+      "zh": "白<bdi>C2</bdi>把黑棋切成两块，<bdi>D1</bdi>成了假眼。黑只有<bdi>A1</bdi>一只眼。",
+      "ko": "백 <bdi>C2</bdi>로 흑이 둘로 끊기고 <bdi>D1</bdi>은 옥집이 됩니다. 흑은 <bdi>A1</bdi>의 한 집뿐입니다.",
+      "es": "Blanco <bdi>C2</bdi> corta a Negro en dos, y <bdi>D1</bdi> se vuelve un ojo falso. Negro solo tiene un ojo, en <bdi>A1</bdi>.",
+      "fr": "Blanc <bdi>C2</bdi> coupe Noir en deux, et <bdi>D1</bdi> devient un faux œil. Noir n’a qu’un œil, en <bdi>A1</bdi>.",
+      "pt": "A branca <bdi>C2</bdi> corta o Preto em dois, e <bdi>D1</bdi> vira um olho falso. O Preto só tem um olho, em <bdi>A1</bdi>.",
+      "de": "Weiß <bdi>C2</bdi> trennt Schwarz in zwei Teile, und <bdi>D1</bdi> wird ein falsches Auge. Schwarz hat nur ein Auge, auf <bdi>A1</bdi>.",
+      "hi": "सफ़ेद <bdi>C2</bdi> काले को दो हिस्सों में काट देता है, और <bdi>D1</bdi> नकली आँख बन जाती है। काले के पास केवल एक आँख है, <bdi>A1</bdi> पर।",
+      "ar": "الأبيض <bdi>C2</bdi> يقطع الأسود إلى قسمين، ويصبح <bdi>D1</bdi> عينًا زائفة. ليس للأسود إلا عين واحدة في <bdi>A1</bdi>.",
+      "ru": "Белый <bdi>C2</bdi> разрезает чёрных надвое, и <bdi>D1</bdi> становится ложным глазом. У чёрных только один глаз — <bdi>A1</bdi>.",
+      "zh-TW": "白 <bdi>C2</bdi> 把黑棋切成兩塊，<bdi>D1</bdi> 成了假眼。黑只有 <bdi>A1</bdi> 一隻眼。",
+      "id": "Putih <bdi>C2</bdi> memotong Hitam menjadi dua, dan <bdi>D1</bdi> menjadi mata palsu. Hitam hanya punya satu mata, di <bdi>A1</bdi>.",
+      "tr": "Beyaz <bdi>C2</bdi> Siyah'ı ikiye böler ve <bdi>D1</bdi> sahte göz olur. Siyah'ın yalnızca bir gözü var: <bdi>A1</bdi>."
      },
      "ng": {
-      "ja": "黒に<bdi>D2</bdi>と打たれると<bdi>E1</bdi>と<bdi>G1</bdi>の二眼で生きてしまいます。",
-      "en": "If Black plays <bdi>D2</bdi>, <bdi>E1</bdi> and <bdi>G1</bdi> are two eyes and Black lives.",
-      "zh": "如果黑下<bdi>D2</bdi>，<bdi>E1</bdi>和<bdi>G1</bdi>是两只眼，黑活了。",
-      "ko": "흑이 <bdi>D2</bdi>에 두면 <bdi>E1</bdi>과 <bdi>G1</bdi>이 두 집이 되어 흑이 삽니다.",
-      "es": "Si Negro juega <bdi>D2</bdi>, <bdi>E1</bdi> y <bdi>G1</bdi> son dos ojos y Negro vive.",
-      "fr": "Si Noir joue <bdi>D2</bdi>, <bdi>E1</bdi> et <bdi>G1</bdi> sont deux yeux et Noir vit.",
-      "pt": "Se o Preto jogar <bdi>D2</bdi>, <bdi>E1</bdi> e <bdi>G1</bdi> são dois olhos e o Preto vive.",
-      "de": "Spielt Schwarz <bdi>D2</bdi>, sind <bdi>E1</bdi> und <bdi>G1</bdi> zwei Augen und Schwarz lebt.",
-      "hi": "अगर काला <bdi>D2</bdi> खेले, तो <bdi>E1</bdi> और <bdi>G1</bdi> दो आँखें हैं और काला ज़िंदा है।",
-      "ar": "إذا لعب الأسود <bdi>D2</bdi> يكون <bdi>E1</bdi> و<bdi>G1</bdi> عينين ويعيش الأسود.",
-      "ru": "Если чёрные сыграют <bdi>D2</bdi>, <bdi>E1</bdi> и <bdi>G1</bdi> — два глаза, и чёрные живут.",
-      "zh-TW": "如果黑下 <bdi>D2</bdi>，<bdi>E1</bdi> 和 <bdi>G1</bdi> 就是兩隻眼，黑活了。",
-      "id": "Jika Hitam main <bdi>D2</bdi>, <bdi>E1</bdi> dan <bdi>G1</bdi> menjadi dua mata dan Hitam hidup.",
-      "tr": "Siyah <bdi>D2</bdi> oynarsa <bdi>E1</bdi> ve <bdi>G1</bdi> iki göz olur ve Siyah yaşar."
+      "ja": "黒に<bdi>C2</bdi>と打たれると全部つながって、<bdi>A1</bdi>と<bdi>D1</bdi>の二眼で生きてしまいます。",
+      "en": "If Black plays <bdi>C2</bdi>, everything connects and <bdi>A1</bdi> and <bdi>D1</bdi> are two eyes: Black lives.",
+      "zh": "如果黑下<bdi>C2</bdi>，全部连上，<bdi>A1</bdi>和<bdi>D1</bdi>两只眼，黑就活了。",
+      "ko": "흑이 <bdi>C2</bdi>에 두면 모두 이어져 <bdi>A1</bdi>과 <bdi>D1</bdi>의 두 집으로 삽니다.",
+      "es": "Si Negro juega <bdi>C2</bdi>, todo se conecta y <bdi>A1</bdi> y <bdi>D1</bdi> son dos ojos: Negro vive.",
+      "fr": "Si Noir joue <bdi>C2</bdi>, tout se connecte et <bdi>A1</bdi> et <bdi>D1</bdi> sont deux yeux : Noir vit.",
+      "pt": "Se o Preto jogar <bdi>C2</bdi>, tudo se conecta e <bdi>A1</bdi> e <bdi>D1</bdi> são dois olhos: o Preto vive.",
+      "de": "Spielt Schwarz <bdi>C2</bdi>, hängt alles zusammen, und <bdi>A1</bdi> und <bdi>D1</bdi> sind zwei Augen: Schwarz lebt.",
+      "hi": "अगर काला <bdi>C2</bdi> खेले, तो सब जुड़ जाता है और <bdi>A1</bdi> व <bdi>D1</bdi> दो आँखें बनती हैं: काला ज़िंदा।",
+      "ar": "إن لعب الأسود <bdi>C2</bdi> اتصل كل شيء، وصارت <bdi>A1</bdi> و<bdi>D1</bdi> عينين: يحيا الأسود.",
+      "ru": "Если чёрные сыграют <bdi>C2</bdi>, всё соединится, и <bdi>A1</bdi> и <bdi>D1</bdi> станут двумя глазами: чёрные живы.",
+      "zh-TW": "如果黑下 <bdi>C2</bdi>，全部連起來，<bdi>A1</bdi> 和 <bdi>D1</bdi> 兩隻眼，黑就活了。",
+      "id": "Jika Hitam bermain di <bdi>C2</bdi>, semuanya tersambung dan <bdi>A1</bdi> serta <bdi>D1</bdi> menjadi dua mata: Hitam hidup.",
+      "tr": "Siyah <bdi>C2</bdi>'ye oynarsa her şey bağlanır; <bdi>A1</bdi> ve <bdi>D1</bdi> iki göz olur: Siyah yaşar."
      }
     },
     {
@@ -3560,50 +3560,52 @@
     {
      "s": {
       "n": 9,
-      "stones": ".........................................w....b........bw........bb..............",
+      "stones": ".......................................................b........bw........b......",
       "turn": 1
      },
      "ok": [
-      "D4"
+      "D3"
      ],
      "line": [
-      "D4",
-      "C4",
-      "C5",
       "D3",
-      "E3"
+      "C3",
+      "C4",
+      "D2",
+      "E2",
+      "D1",
+      "E1"
      ],
      "why": {
-      "ja": "<bdi>D4</bdi>がゲタ。白が<bdi>C4</bdi>や<bdi>D3</bdi>に出ても、すぐアタリで取れます。",
-      "en": "<bdi>D4</bdi> is the net. If White pushes out at <bdi>C4</bdi> or <bdi>D3</bdi>, Black gives atari again and captures.",
-      "zh": "<bdi>D4</bdi>是枷。白在<bdi>C4</bdi>或<bdi>D3</bdi>冲出，黑再打吃就能吃掉。",
-      "ko": "<bdi>D4</bdi>가 장문. 백이 <bdi>C4</bdi>나 <bdi>D3</bdi>으로 밀고 나오면 흑이 다시 단수쳐 잡습니다.",
-      "es": "<bdi>D4</bdi> es la red. Si Blanco empuja por <bdi>C4</bdi> o <bdi>D3</bdi>, Negro vuelve a dar atari y captura.",
-      "fr": "<bdi>D4</bdi> est le filet. Si Blanc pousse en <bdi>C4</bdi> ou <bdi>D3</bdi>, Noir redonne atari et capture.",
-      "pt": "<bdi>D4</bdi> é a rede. Se o Branco empurrar em <bdi>C4</bdi> ou <bdi>D3</bdi>, o Preto dá atari de novo e captura.",
-      "de": "<bdi>D4</bdi> ist das Netz. Drängt Weiß auf <bdi>C4</bdi> oder <bdi>D3</bdi> heraus, gibt Schwarz erneut Atari und schlägt.",
-      "hi": "<bdi>D4</bdi> जाल है। अगर सफ़ेद <bdi>C4</bdi> या <bdi>D3</bdi> से बाहर धकेले, तो काला फिर अटारी देकर पकड़ लेता है।",
-      "ar": "<bdi>D4</bdi> هي الشبكة. إن اندفع الأبيض عند <bdi>C4</bdi> أو <bdi>D3</bdi>، يعطي الأسود أتاري مجددًا ويأسر.",
-      "ru": "<bdi>D4</bdi> — сетка. Если белые вылезут на <bdi>C4</bdi> или <bdi>D3</bdi>, чёрные снова ставят атари и берут.",
-      "zh-TW": "<bdi>D4</bdi> 是枷。白從 <bdi>C4</bdi> 或 <bdi>D3</bdi> 衝出，黑再叫吃就能吃掉。",
-      "id": "<bdi>D4</bdi> adalah jaringnya. Jika Putih mendorong keluar di <bdi>C4</bdi> atau <bdi>D3</bdi>, Hitam memberi atari lagi dan menangkap.",
-      "tr": "<bdi>D4</bdi> ağdır. Beyaz <bdi>C4</bdi> ya da <bdi>D3</bdi>'ten dışarı iterse Siyah yine atari verir ve alır."
+      "ja": "<bdi>D3</bdi>がゲタ。白が<bdi>C3</bdi>に出れば<bdi>C4</bdi>、<bdi>D2</bdi>に出れば<bdi>E2</bdi>のアタリで押し戻して取れます。",
+      "en": "<bdi>D3</bdi> is the net. If White pushes out at <bdi>C3</bdi>, Black answers <bdi>C4</bdi>; at <bdi>D2</bdi>, Black answers <bdi>E2</bdi> — atari each time, and White is captured.",
+      "zh": "<bdi>D3</bdi>是枷。白从<bdi>C3</bdi>出来就下<bdi>C4</bdi>，从<bdi>D2</bdi>出来就下<bdi>E2</bdi>，每次都是叫吃，白被吃掉。",
+      "ko": "<bdi>D3</bdi>가 장문입니다. 백이 <bdi>C3</bdi>로 나오면 <bdi>C4</bdi>, <bdi>D2</bdi>로 나오면 <bdi>E2</bdi>로 단수를 쳐서 잡습니다.",
+      "es": "<bdi>D3</bdi> es la red. Si Blanco sale por <bdi>C3</bdi>, Negro responde <bdi>C4</bdi>; si sale por <bdi>D2</bdi>, Negro responde <bdi>E2</bdi>: atari cada vez, y Blanco es capturado.",
+      "fr": "<bdi>D3</bdi> est le filet. Si Blanc sort en <bdi>C3</bdi>, Noir répond <bdi>C4</bdi> ; en <bdi>D2</bdi>, Noir répond <bdi>E2</bdi> — atari à chaque fois, et Blanc est pris.",
+      "pt": "<bdi>D3</bdi> é a rede. Se Branco sair em <bdi>C3</bdi>, Preto responde <bdi>C4</bdi>; em <bdi>D2</bdi>, Preto responde <bdi>E2</bdi> — atari a cada vez, e Branco é capturado.",
+      "de": "<bdi>D3</bdi> ist das Netz. Drängt Weiß bei <bdi>C3</bdi> hinaus, antwortet Schwarz mit <bdi>C4</bdi>; bei <bdi>D2</bdi> mit <bdi>E2</bdi> — jedes Mal Atari, und Weiß wird gefangen.",
+      "hi": "<bdi>D3</bdi> जाल है। सफ़ेद <bdi>C3</bdi> पर निकले तो काला <bdi>C4</bdi>, <bdi>D2</bdi> पर निकले तो <bdi>E2</bdi> खेलता है — हर बार अटारी, और सफ़ेद पकड़ा जाता है।",
+      "ar": "<bdi>D3</bdi> هي الشبكة. إن خرج الأبيض إلى <bdi>C3</bdi> يرد الأسود <bdi>C4</bdi>، وإن خرج إلى <bdi>D2</bdi> يرد <bdi>E2</bdi> — أتاري في كل مرة، ويُؤسر الأبيض.",
+      "ru": "<bdi>D3</bdi> — сетка. Если белые выходят на <bdi>C3</bdi>, чёрные отвечают <bdi>C4</bdi>; на <bdi>D2</bdi> — отвечают <bdi>E2</bdi>: каждый раз атари, и белые пойманы.",
+      "zh-TW": "<bdi>D3</bdi>是枷吃。白從<bdi>C3</bdi>出來就下<bdi>C4</bdi>，從<bdi>D2</bdi>出來就下<bdi>E2</bdi>，每次都是叫吃，白被吃掉。",
+      "id": "<bdi>D3</bdi> adalah jaring. Jika Putih keluar di <bdi>C3</bdi>, Hitam menjawab <bdi>C4</bdi>; di <bdi>D2</bdi>, Hitam menjawab <bdi>E2</bdi> — atari setiap kali, dan Putih tertangkap.",
+      "tr": "<bdi>D3</bdi> ağdır. Beyaz <bdi>C3</bdi> noktasından çıkarsa Siyah <bdi>C4</bdi>, <bdi>D2</bdi> noktasından çıkarsa <bdi>E2</bdi> oynar — her seferinde atari, ve Beyaz yakalanır."
      },
      "ng": {
-      "ja": "<bdi>C4</bdi>や<bdi>D3</bdi>からアタリすると、白は反対側へ伸びて逃げてしまいます。",
-      "en": "Atari at <bdi>C4</bdi> or <bdi>D3</bdi> lets White extend the other way and escape.",
-      "zh": "在<bdi>C4</bdi>或<bdi>D3</bdi>打吃，白会往另一边长出逃走。",
-      "ko": "<bdi>C4</bdi>나 <bdi>D3</bdi>으로 단수치면 백이 반대쪽으로 뻗어 도망칩니다.",
-      "es": "El atari en <bdi>C4</bdi> o <bdi>D3</bdi> deja que Blanco se extienda por el otro lado y escape.",
-      "fr": "L’atari en <bdi>C4</bdi> ou <bdi>D3</bdi> laisse Blanc se prolonger de l’autre côté et s’échapper.",
-      "pt": "O atari em <bdi>C4</bdi> ou <bdi>D3</bdi> deixa o Branco estender para o outro lado e escapar.",
-      "de": "Atari auf <bdi>C4</bdi> oder <bdi>D3</bdi> lässt Weiß zur anderen Seite verlängern und entkommen.",
-      "hi": "<bdi>C4</bdi> या <bdi>D3</bdi> पर अटारी देने से सफ़ेद दूसरी तरफ़ बढ़कर निकल जाता है।",
-      "ar": "الأتاري عند <bdi>C4</bdi> أو <bdi>D3</bdi> يسمح للأبيض بالمدّ من الجهة الأخرى والهروب.",
-      "ru": "Атари на <bdi>C4</bdi> или <bdi>D3</bdi> позволяет белым продлить в другую сторону и уйти.",
-      "zh-TW": "在 <bdi>C4</bdi> 或 <bdi>D3</bdi> 叫吃，白會往另一邊長出逃走。",
-      "id": "Atari di <bdi>C4</bdi> atau <bdi>D3</bdi> membiarkan Putih memperpanjang ke arah lain dan lolos.",
-      "tr": "<bdi>C4</bdi> ya da <bdi>D3</bdi>'te atari Beyaz'ın öbür yöne uzatıp kaçmasına izin verir."
+      "ja": "<bdi>C3</bdi>のアタリには<bdi>D2</bdi>、<bdi>D2</bdi>のアタリには<bdi>C3</bdi>と反対側へ伸びられて、白に逃げられます。",
+      "en": "After atari at <bdi>C3</bdi> White extends to <bdi>D2</bdi>, and after atari at <bdi>D2</bdi> it extends to <bdi>C3</bdi> — either way White escapes.",
+      "zh": "在<bdi>C3</bdi>叫吃，白就长到<bdi>D2</bdi>；在<bdi>D2</bdi>叫吃，白就长到<bdi>C3</bdi>——无论哪边白都能逃走。",
+      "ko": "<bdi>C3</bdi>로 단수하면 <bdi>D2</bdi>, <bdi>D2</bdi>로 단수하면 <bdi>C3</bdi>로 반대쪽에 뻗어서 백이 도망갑니다.",
+      "es": "Tras el atari en <bdi>C3</bdi>, Blanco se extiende a <bdi>D2</bdi>, y tras el atari en <bdi>D2</bdi> se extiende a <bdi>C3</bdi>: de cualquier modo Blanco escapa.",
+      "fr": "Après l’atari en <bdi>C3</bdi>, Blanc s’étend en <bdi>D2</bdi>, et après l’atari en <bdi>D2</bdi>, il s’étend en <bdi>C3</bdi> — dans les deux cas Blanc s’échappe.",
+      "pt": "Depois do atari em <bdi>C3</bdi>, Branco estende para <bdi>D2</bdi>, e depois do atari em <bdi>D2</bdi>, estende para <bdi>C3</bdi> — de qualquer forma Branco escapa.",
+      "de": "Nach Atari bei <bdi>C3</bdi> streckt Weiß sich nach <bdi>D2</bdi>, nach Atari bei <bdi>D2</bdi> nach <bdi>C3</bdi> — so oder so entkommt Weiß.",
+      "hi": "<bdi>C3</bdi> पर अटारी के बाद सफ़ेद <bdi>D2</bdi> तक बढ़ता है, और <bdi>D2</bdi> पर अटारी के बाद <bdi>C3</bdi> तक — दोनों तरह सफ़ेद बच निकलता है।",
+      "ar": "بعد الأتاري في <bdi>C3</bdi> يمتد الأبيض إلى <bdi>D2</bdi>، وبعد الأتاري في <bdi>D2</bdi> يمتد إلى <bdi>C3</bdi> — وفي الحالتين يهرب الأبيض.",
+      "ru": "После атари на <bdi>C3</bdi> белые вытягиваются на <bdi>D2</bdi>, а после атари на <bdi>D2</bdi> — на <bdi>C3</bdi>: в любом случае белые убегают.",
+      "zh-TW": "在<bdi>C3</bdi>叫吃，白就長到<bdi>D2</bdi>；在<bdi>D2</bdi>叫吃，白就長到<bdi>C3</bdi>——無論哪邊白都能逃走。",
+      "id": "Setelah atari di <bdi>C3</bdi> Putih memanjang ke <bdi>D2</bdi>, dan setelah atari di <bdi>D2</bdi> memanjang ke <bdi>C3</bdi> — bagaimanapun Putih lolos.",
+      "tr": "<bdi>C3</bdi> atarisinden sonra Beyaz <bdi>D2</bdi> noktasına uzanır, <bdi>D2</bdi> atarisinden sonra da <bdi>C3</bdi> noktasına — her iki durumda Beyaz kaçar."
      }
     },
     {

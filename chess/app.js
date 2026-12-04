@@ -1368,7 +1368,7 @@ function rtConfirm(after) {
 
 // ====================================================================== lessons (20 points per problem, 75 to pass)
 let LESSONS = null;
-const lessonsReady = fetch('lessons.json?v=20261204m2').then(r => r.json()).then(d => (LESSONS = d)).catch(() => null);
+const lessonsReady = fetch('lessons.json?v=20261204pr1').then(r => r.json()).then(d => (LESSONS = d)).catch(() => null);
 const LS_STORE = STORE + '-lessons', PZ_STORE = STORE + '-puzzles';
 function lsProgress() { try { return JSON.parse(localStorage.getItem(LS_STORE) || '{}'); } catch (e) { return {}; } }
 function pzProgress() { try { return JSON.parse(localStorage.getItem(PZ_STORE) || '{}'); } catch (e) { return {}; } }
@@ -1720,7 +1720,8 @@ $('#lsHint').onclick = () => {
   if (s.id === 'escape') for (const q of hanging(pos, me)) lessonMarks.push({ at: q, cls: 'hang' });
   if (s.id === 'mate1' || s.id === 'mate2') lessonMarks.push({ at: pos.ksq[op], cls: 'hang' });
   if (s.id === 'fork' || s.id === 'pin') { const P = lessonProblem(); lessonMarks.push({ at: mFrom(P._best), cls: 'ok' }); }
-  if (s.id === 'promote' || s.id === 'b_special') { const P = lessonProblem(); lessonMarks.push({ at: mFrom(P._best), cls: 'ok' }); }
+  if (s.id === 'b_special') { const P = lessonProblem(); lessonMarks.push({ at: mFrom(P._best), cls: 'ok' }); }
+  if (s.id === 'promote') for (const q of new Set(pos.legal().map(mFrom))) if ((pos.b[q] & 7) === 1) lessonMarks.push({ at: q, cls: 'ok' });   // (2026-12-04 担当A4: every own pawn that can move — which one runs home)
   if (s.id === 'b_check' || s.id === 'b_mate' || s.id === 'b_draw') lessonMarks.push({ at: pos.ksq[op], cls: 'hang' });
   if (s.id === 'b_escape') { lessonMarks.push({ at: pos.ksq[me], cls: 'hang' }); for (let q = 0; q < 128; q++) { if (q & 0x88) { q += 7; continue; } const p = pos.b[q]; if (!p || (p >> 3) !== op) continue; const b2 = pos.b.slice(); for (let z = 0; z < 128; z++) if (!(z & 0x88) && z !== q && pos.b[z] && (pos.b[z] >> 3) === op && (pos.b[z] & 7) !== 6) pos.b[z] = 0; const a = pos.attacked(pos.ksq[me], op); pos.b.set(b2); if (a) lessonMarks.push({ at: q, cls: 'ng' }); } }
   renderFx();
