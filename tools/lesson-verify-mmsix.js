@@ -22,7 +22,13 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib'), ROOT =
 //      removals or more, the opponent has a line of 2 and an empty point after the step and the answer takes a piece of it
 //      (ls.remove.intro 1「ミルを作りかけている駒」, why「相手の脅威を消し」) ⑧ P.sc = the exact plies to the end (3D mrLsJa reads it)
 //      ⑦ モリフク's words for every wrong move: a claim that the opponent's mill point stays is true, a claim that it makes no mill is true.
-const SX_DONE = new Set(['sx_nofly', 'sx_win', 'defend', 'remove']);
+//   (2026-12-04 22:40 担当A3（手伝い：担当A2）) mobility（動ける形を残す）: ② strict — every other move has a worse result (win > draw >
+//      loss), not only a slower one ④ the side places its last piece (the moving phase comes next, 2D intro「置くフェーズの最後の数手」), no
+//      move makes a mill, the opponent has no reachable mill point before or after the answer (not a block problem), and the answer alone
+//      gives the largest (your steps to empty neighbours − the opponent's) after it, yours 2 or more (hint「自分と相手の駒はそれぞれいくつ
+//      動けそう？」, why「動ける形を保てます」) ⑧ P.sc = the exact plies to the end (2D values, 3D mrLsJa) ⑦ モリフク's words for every wrong
+//      move: the numbers of steps it names are the board's, a claim that the opponent's mill point stays is true.
+const SX_DONE = new Set(['sx_nofly', 'sx_win', 'defend', 'remove', 'mobility']);
 let PF = null;
 function db() { if (PF) return PF; PF = require(path.join(ROOT, 'morris/perfect.js')); PF.setDB(zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'morris/six.mdb.gz')))); return PF; }
 // the 16 symmetries of the six board (the square's 8 × outer ring ↔ inner ring)
@@ -99,6 +105,22 @@ function verify(opt) {
         V.forEach(e => { if (e.m === A) return; const t = Wd.ng(e.m), c2 = pos.clone(); c2.play(e.m);
           if (/空いたまま|ミルの点に入れる|2つ並びがそのまま|ミルを作られる点が|2つ並びを放って|ねらいが残|2つ並びが残|ミルの点はまだ生き|作りかけのミルをそのまま|2つ並びが消えない|ミルの点が残/.test(t) && !thrPts(G, c2, o).size) add(`⑦ ${pos.name(e.m)}: the words say the opponent's mill point stays, the board has none: ${t}`);
           if (/(?<!戻っても)ミルにならない|そろわない|そろわず/.test(t) && E.mRm(e.m) !== NO) add(`⑦ ${pos.name(e.m)} makes a mill, but the words say it does not: ${t}`); }); }
+      if (st.id === 'mobility') { const mob = (q, p) => { let n = 0; for (let i = 0; i < 16; i++) if (q.b[i] === p) n += G.adj[i].filter(k => !q.b[k]).length; return n; };
+        const A = P.best, ba = V.find(e => e.m === A);
+        V.forEach(e => { if (e.m !== A && ba && e.r >= ba.r) add(`② another move ${pos.name(e.m)} has the same result (${lab(e)})`); });
+        if (pos.hand[me] !== 1 || pos.hand[o] !== 0) add(`④ hands ${pos.hand[1]}/${pos.hand[2]}: not the side's last placement`);
+        if (mills.length) add('④ a move makes a mill (not a mobility problem)');
+        if (thrPts(G, pos, o).size) add('④ the opponent has a reachable mill point (a block problem)');
+        const sc = m => { const c = pos.clone(); c.play(m); return { d: mob(c, me) - mob(c, o), my: mob(c, me), th: thrPts(G, c, o).size }; }, a = sc(A);
+        if (a.my < 2 || a.th) add(`④ after the answer: your steps ${a.my} (want 2+), the opponent's mill points ${a.th} (want 0)`);
+        V.forEach(e => { if (e.m !== A && sc(e.m).d >= a.d) add(`④ ${pos.name(e.m)} leaves (yours − theirs) ${sc(e.m).d}, the answer ${a.d}`); });
+        const S = new Map(P.sc || []); V.forEach(e => { const d = dtm(E, P6, G, P.s, e.m); if (S.get(e.m) !== d) add(`⑧ P.sc ${pos.name(e.m)} = ${S.get(e.m)}, the exact plies to the end give ${d}`); });
+        const Wd = W.mrLsJa(E, Object.assign({ v: 'six' }, st), P, j, k => k === 'ok' ? '緑の手' : '赤の手', 0);
+        V.forEach(e => { if (e.m === A) return; const t = Wd.ng(e.m), c2 = pos.clone(); c2.play(e.m);
+          const nm = t.match(/きみの(?:駒が|駒の|逃げ道が)[^0-9]*?(\d+)本/), no = t.match(/相手の駒の動ける道が(\d+)本|相手はまだ(\d+)本の道|道が(\d+)本あるんだ|相手に(\d+)本の|相手の駒が(\d+)本の道/);
+          if (nm && +nm[1] !== mob(c2, me)) add(`⑦ ${pos.name(e.m)}: the words say your steps ${nm[1]}, the board ${mob(c2, me)}: ${t}`);
+          if (no) { const k = +no.slice(1).find(x => x); if (k !== mob(c2, o)) add(`⑦ ${pos.name(e.m)}: the words say the opponent's steps ${k}, the board ${mob(c2, o)}: ${t}`); }
+          if (/空いたまま|ミルの点に入れる|2つ並びがそのまま|ミルを作られる点が|2つ並びを放って|ねらいが残|2つ並びが残|ミルの点はまだ生き|作りかけのミルをそのまま|2つ並びが消えない|ミルの点が残/.test(t) && !thrPts(G, c2, o).size) add(`⑦ ${pos.name(e.m)}: the words say the opponent's mill point stays, the board has none: ${t}`); }); }
       // ⑤
       for (const [lb, b] of all) { if (lb === st.id + ' q' + q) continue; const d = dist(P.s.b, b); if (d < 3) add(`⑤ ${d} points from ${lb}`); }
     }); });
