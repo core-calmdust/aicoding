@@ -20,7 +20,7 @@
   const BASE = 1.1;        // the bottom card's thickness (cm): the ground of level 0 is this far above the table
   const GAP = .18;         // the seam between tiles
   const TS = 26;           // a top texture spans this many cm
-  const LOOKS = ['hills', 'links', 'canyon', 'city', 'factory', 'moon'];
+  const LOOKS = ['hills', 'links', 'canyon', 'city', 'factory', 'moon', 'snow', 'volcano', 'jungle'];
   const lin = c => new (T().Color)(c).convertSRGBToLinear();
   const mats = {}, mat = (k, f) => mats[k] || (mats[k] = f());
   const share = g => { if (X.share) X.share(g); return g; };
@@ -34,7 +34,13 @@
     city: { A: ['#43474e', '#383b41'], S: ['#bdb6aa', '#a9a296'], F: ['#62ad43', '#6fbb4c'], T: ['#62ad43', '#6fbb4c'], G: ['#8ad05a', '#97d866'], B: ['#e6cf9e'], W: ['#4cb8e8', '#2479c0'], H: ['#8a8f98'], R: ['#4f8f35', '#447d2d'], V: ['#14161a'], side: ['#8d8a84', '#74716b'], lip: '#9a958c', sky: ['#8fc4f2', '#f3f7fb'], ground: '#77777a', flag: '#ff5b2e' },
     factory: { M: ['#8b9299', '#727980'], C: ['#2e3236', '#23262a'], K: ['#8b9299', '#727980'], P: ['#8b9299', '#727980'], L: ['#7dff3c', '#3fd11a'], G: ['#3fbf5a', '#36ad4e'], T: ['#3fbf5a', '#36ad4e'], H: ['#5c6269'], F: ['#3fbf5a', '#36ad4e'], R: ['#4b8a3a', '#3f7a30'], B: ['#d9c08a'], V: ['#0e0f11'], W: ['#3aa0d0', '#1f6f9a'], side: ['#545a61', '#3d4247'], lip: '#9aa1a8', sky: ['#3a3f47', '#6c737c'], ground: '#4a4f55', flag: '#ffcc00' },
     moon: { D: ['#aeadaa', '#9b9a97'], N: ['#7f7e7b', '#6f6e6b'], O: ['#a3a29f', '#8f8e8b'], E: ['#aeadaa'], G: ['#5ad7a8', '#49c495'], T: ['#5ad7a8', '#49c495'], V: ['#07070a'], F: ['#aeadaa', '#9b9a97'], R: ['#7f7e7b', '#6f6e6b'], B: ['#d8d2c2'], W: ['#3a6fd0', '#2a4fa0'], side: ['#77767a', '#5b5a5e'], lip: '#8e8d8a', sky: ['#04050c', '#0d1230'], ground: '#46464b', flag: '#ffd23f' },
+    // (2026-12-04 コース拡充) the snow field, the volcano, the jungle
+    snow: { F: ['#eef4fa', '#e2ecf5'], T: ['#eef4fa', '#e2ecf5'], Z: ['#ffffff', '#eef3f8'], X: ['#f4f8fb', '#e6eef5'], R: ['#ffffff', '#eef3f8'], I: ['#bfe8f6', '#8fd0ea'], G: ['#7fcf6a', '#8ed878'], B: ['#e6d8b8'], W: ['#4a9cc8', '#25679a'], V: ['#1a2430'], side: ['#dfe9f2', '#a9bccd'], lip: '#ffffff', sky: ['#7fbdf0', '#eaf4fb'], ground: '#f2f6fa', flag: '#e8323a' },
+    volcano: { F: ['#4c4642', '#403a36'], T: ['#5a524c', '#4c4540'], Y: ['#2f2b29', '#25211f'], R: ['#2f2b29', '#25211f'], Q: ['#ff4a10', '#ffb020'], J: ['#3a3330', '#2c2624'], G: ['#6fbf4f', '#7ccb5a'], B: ['#9a8f84'], V: ['#120c0a'], X: ['#2f2b29', '#25211f'], side: ['#3a2c26', '#1f1714'], lip: '#5a4c42', sky: ['#4a3a44', '#f0a77e'], ground: '#2f2a28', flag: '#ffd23f' },
+    jungle: { F: ['#4fa83a', '#5cb744'], T: ['#4fa83a', '#5cb744'], R: ['#3b8a2a', '#2f7a22'], X: ['#2f7a22', '#25661c'], U: ['#3fb2c0', '#2a8aa0'], W: ['#2e9ab0', '#1e6f88'], G: ['#7fd25a', '#8fdc66'], B: ['#e0cf9a'], V: ['#1e140c'], side: ['#6b4a2e', '#4f341e'], lip: '#3f8a2a', sky: ['#8fd0c8', '#effae8'], ground: '#2f7a2a', flag: '#ff5b2e' },
   };
+  // a top that is turf (painted blades, a bump map): not the snow field's snow, the volcano's ash, the Moon's dust, the canyon's rock
+  const isGrass = (th, code) => 'FTRGNX'.includes(code) && !(th === 'moon' && 'FRN'.includes(code)) && !(th === 'canyon' && code === 'Y') && !(th === 'snow' && code !== 'G') && !(th === 'volcano' && code !== 'G');
   const themeOf = h => THEME[h.th] || THEME.hills;
 
   /* ---------- textures ---------- */
@@ -85,8 +91,8 @@
     return X.canvasTex('gf2-' + th + '-' + code + '-' + W, W, W, (c) => {
       const a = col[0], b = col[1] || col[0];
       c.fillStyle = a; c.fillRect(0, 0, W, W);
-      const grass = 'FTRGNX'.includes(code) && !(th === 'moon' && 'FRN'.includes(code)) && !(th === 'canyon' && code === 'Y');
-      if (code === 'F' || code === 'T') {   // a checked mowing pattern (soft-edged squares, as on the printed tiles), then blades
+      const grass = isGrass(th, code);
+      if ((code === 'F' || code === 'T') && grass) {   // a checked mowing pattern (soft-edged squares, as on the printed tiles), then blades
         // (2026-12-04 ユーザー：芝のタイルに謎の四角形 — the world-mapped mowing checks cut across the hexes: gone; a plain felt in two tones)
         const g = c.createLinearGradient(0, 0, W, W); g.addColorStop(0, a); g.addColorStop(.5, hex(b, 1.02)); g.addColorStop(1, a); c.globalAlpha = .5; c.fillStyle = g; c.fillRect(0, 0, W, W); c.globalAlpha = 1;
       } else if (code === 'G') {   // close-cut: faint stripes
@@ -95,10 +101,32 @@
       if (grass) {
         turfPaint(c, W, a, b, 7 + code.charCodeAt(0), code === 'G' ? 'G' : 'RNX'.includes(code) ? 'R' : 'F');
         if (code === 'N') { c.globalAlpha = .5; blades(c, W, W * 2, ['#d9c785', '#b49a58'], W / 60, 3); c.globalAlpha = 1; }
+      } else if (th === 'snow' && 'FTZXR'.includes(code)) {   // snow: groomed corduroy on the fairway / tee, soft drifts and glitter elsewhere
+        noisePx(c, W, W, 10, 21); const R = R0(code.charCodeAt(0));
+        if (code === 'F' || code === 'T') { c.fillStyle = 'rgba(120,150,180,.13)'; for (let j = 0; j < 64; j++) c.fillRect(0, j * W / 64, W, W / 160); }
+        else for (let i = 0; i < 26; i++) { const x = R() * W, y = R() * W, r = W / 10 + R() * W / 6, g = c.createRadialGradient(x, y - r * .3, r * .1, x, y, r); g.addColorStop(0, 'rgba(255,255,255,.5)'); g.addColorStop(.7, 'rgba(160,190,220,.10)'); g.addColorStop(1, 'rgba(160,190,220,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
+        for (let i = 0; i < W * 1.2; i++) { c.fillStyle = R() < .5 ? 'rgba(255,255,255,.9)' : 'rgba(170,215,255,.6)'; c.fillRect(R() * W, R() * W, 1.2, 1.2); }
+      } else if (code === 'I') {   // ice: pale and clear, with cracks and frost
+        const g = c.createLinearGradient(0, 0, W, W); g.addColorStop(0, a); g.addColorStop(.5, b); g.addColorStop(1, a); c.fillStyle = g; c.fillRect(0, 0, W, W);
+        const R = R0(31); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = W / 380;
+        for (let i = 0; i < 18; i++) { let x = R() * W, y = R() * W; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 7; k++) { x += (R() - .5) * W / 7; y += (R() - .5) * W / 7; c.lineTo(x, y); } c.stroke(); }
+        for (let i = 0; i < 30; i++) { const x = R() * W, y = R() * W, r = W / 30 + R() * W / 14, g2 = c.createRadialGradient(x, y, 0, x, y, r); g2.addColorStop(0, 'rgba(255,255,255,.35)'); g2.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g2; c.fillRect(x - r, y - r, r * 2, r * 2); }
+      } else if (code === 'Q') {   // (2026-12-04 ユーザー：もっと赤・オレンジの液状で脈動する溶岩) molten rock: swirls of red, orange and yellow, a few thin crusts
+        const im = c.createImageData(W, W), d = im.data, A = rgb('#c81e08'), B2 = rgb('#ff6a10'), Y = rgb('#ffd23a');
+        for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const P2 = 6.2832, u2 = x / W, v2 = y / W, w = .5 + .22 * Math.sin(P2 * (2 * u2 + .35 * Math.sin(P2 * (3 * v2 + .2 * Math.sin(P2 * 2 * u2))))) + .2 * Math.sin(P2 * (3 * v2 + .3 * Math.sin(P2 * (2 * u2 + v2)))) + .1 * Math.sin(P2 * (5 * u2 + 4 * v2)), k = (y * W + x) * 4;   // (periodic in u and v: no seams where the picture repeats)
+          const t1 = Math.min(1, Math.max(0, (w - .3) * 2.2)), t2 = Math.min(1, Math.max(0, (w - .62) * 4));
+          for (let q = 0; q < 3; q++) d[k + q] = A[q] + (B2[q] - A[q]) * t1 + (Y[q] - B2[q]) * t2; d[k + 3] = 255; }
+        c.putImageData(im, 0, 0);
+        const R = R0(41); c.globalAlpha = .55; for (let i = 0; i < 9; i++) { const x = R() * W, y = R() * W, r = W / 40 + R() * W / 26; c.fillStyle = '#3a140a'; c.beginPath(); for (let k = 0; k < 6; k++) { const an = k / 6 * 6.283 + R() * .5, rr = r * (.6 + R() * .5); k ? c.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr) : c.moveTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); } c.closePath(); c.fill(); } c.globalAlpha = 1;
+      } else if (th === 'volcano' && 'FTYRXJ'.includes(code)) {   // ash (fine, grey-brown) on the fairway; basalt with columnar joints elsewhere
+        noisePx(c, W, W, code === 'F' || code === 'T' ? 22 : 30, 23); const R = R0(code.charCodeAt(0) + 5);
+        if (code === 'F' || code === 'T') { for (let i = 0; i < W * 2; i++) { c.fillStyle = R() < .5 ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.12)'; c.fillRect(R() * W, R() * W, 2, 2); } }
+        else { c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = W / 200; const u = W / 6; for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const x = i * u * 1.5, y = j * u * .866 * 2 + (i & 1) * u * .866; c.beginPath(); for (let k = 0; k <= 6; k++) { const an = k / 6 * 6.283; k ? c.lineTo(x + Math.cos(an) * u * .5, y + Math.sin(an) * u * .5) : c.moveTo(x + u * .5, y); } c.stroke(); } }
+        if (code === 'J') { const g = c.createRadialGradient(W / 2, W / 2, W * .05, W / 2, W / 2, W * .5); g.addColorStop(0, 'rgba(255,140,40,.5)'); g.addColorStop(1, 'rgba(255,140,40,0)'); c.fillStyle = g; c.fillRect(0, 0, W, W); }
       } else if (code === 'B') {   // sand, raked
         noisePx(c, W, W, 34, 5); c.strokeStyle = 'rgba(120,90,50,.16)'; c.lineWidth = W / 220;
         for (let i = -W; i < W * 2; i += W / 22) { c.beginPath(); for (let x = 0; x <= W; x += W / 32) { const y = i + Math.sin(x / W * 6.283 * 2) * W / 40; x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
-      } else if (code === 'W' || code === 'L') {   // water / acid: depth, ripples, glints
+      } else if (code === 'W' || code === 'L' || code === 'U') {   // water / acid / rapids: depth, ripples, glints
         waterPaint(c, W, a, b, code === 'L', false);
       } else if (code === 'A') {   // asphalt: aggregate
         noisePx(c, W, W, 30, 11); const R = R0(4); for (let i = 0; i < W * 3; i++) { c.fillStyle = R() < .5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.12)'; c.fillRect(R() * W, R() * W, 1.5, 1.5); }
@@ -150,6 +178,23 @@
   // (2026-12-04 ユーザー：もっとキラキラと、本当に水のように) the surface itself moves: rolling swells bend the normals (the sky and
   // the sun slide over them), a fresnel sheen at grazing angles, and sun glints that twinkle where a wave faces the light
   const WT = { value: 0 };
+  // molten lava: the surface heaves slowly (its normals roll), and the glow pulses — brighter in the hot seams, in waves across the pool
+  function lavaize(m) {
+    m.roughness = .35; m.emissiveIntensity = 1.25;
+    m.onBeforeCompile = sh => {
+      sh.uniforms.uWT = WT;
+      const uv = +(T().REVISION || 0) >= 151 ? 'vMapUv' : 'vUv';
+      sh.fragmentShader = 'uniform float uWT;\n' + sh.fragmentShader
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        vec2 lq = ${uv} * 5.0; float lt = uWT * .6;
+        vec2 lg = vec2(cos(lq.x * 1.7 + lt) + cos(lq.y * 2.3 - lt * 1.3) * .6, sin(lq.y * 1.9 + lt * .8) + sin(lq.x * 2.9 - lt) * .5) * .5;
+        normal = normalize(mix(normal, normalize(mat3(viewMatrix) * vec3(-lg.x, 2.2, lg.y)), .6));`)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        { float pulse = .78 + .22 * sin(uWT * 2.2 + (${uv}.x + ${uv}.y) * 9.0) + .12 * sin(uWT * 3.7 - ${uv}.y * 14.0);
+          totalEmissiveRadiance *= pulse; totalEmissiveRadiance += vec3(1.0, .35, .05) * .18 * pulse; }`);
+    };
+    m.customProgramCacheKey = () => 'gflava'; m.needsUpdate = true;
+  }
   function waterize(m, acid) {
     m.bumpMap = null; m.roughness = .05; m.metalness = .1; m.envMapIntensity = 1.4;
     m.onBeforeCompile = sh => {
@@ -194,11 +239,12 @@
   }
   const STD = (k, o) => mat(k, () => { const m = new (T().MeshStandardMaterial)(o); return m; });
   function topMat(th, code) {
-    const shiny = code === 'W' || code === 'L', metal = th === 'factory' && 'MKPCH'.includes(code);
-    const grass = 'FTRGNX'.includes(code) && !(th === 'moon' && 'FRN'.includes(code)) && !(th === 'canyon' && code === 'Y');
-    const mt = STD('gt2-' + th + '-' + code, { map: topTex(th, code), bumpMap: grass ? turfBump(th, code) : undefined, bumpScale: grass ? (code === 'G' ? .6 : 1.4) : undefined, roughness: shiny ? .06 : metal ? .45 : code === 'G' ? .82 : code === 'A' ? .9 : .95, metalness: metal ? .55 : 0,
-      emissive: code === 'L' ? lin('#3dbf10') : undefined, emissiveIntensity: code === 'L' ? .45 : undefined, transparent: false });
-    if ((code === 'W' || code === 'L') && !FLOW.includes(mt)) { FLOW.push(mt); waterize(mt, code === 'L'); }
+    const shiny = code === 'W' || code === 'L' || code === 'U', metal = th === 'factory' && 'MKPCH'.includes(code);
+    const grass = isGrass(th, code);
+    const mt = STD('gt2-' + th + '-' + code, { map: topTex(th, code), bumpMap: grass ? turfBump(th, code) : undefined, bumpScale: grass ? (code === 'G' ? .6 : 1.4) : undefined, roughness: shiny ? .06 : code === 'I' ? .12 : metal ? .45 : code === 'G' ? .82 : code === 'A' ? .9 : .95, metalness: metal ? .55 : 0,
+      emissive: code === 'L' ? lin('#3dbf10') : code === 'Q' ? lin('#ffffff') : undefined, emissiveIntensity: code === 'L' ? .45 : code === 'Q' ? 1.1 : undefined, emissiveMap: code === 'Q' ? topTex(th, code) : undefined, transparent: false });
+    if (code === 'Q' && !FLOW.includes(mt)) { FLOW.push(mt); lavaize(mt); }   // (the lava creeps, heaves and glows)
+    if ((code === 'W' || code === 'L' || code === 'U') && !FLOW.includes(mt)) { FLOW.push(mt); waterize(mt, code === 'L'); }
     return mt;
   }
   // the moving water: every pond / acid pool's picture drifts along its current (atlas/games/golf.js calls flow(t) on a gentle frame loop)
@@ -323,6 +369,19 @@
         const sw = new TT.Mesh(G1('ws', () => new TT.TorusGeometry(1.2, .14, 6, 24, 4.4)), M('gws', { color: lin('#d7b8ff'), emissive: lin('#b27bff'), emissiveIntensity: 1 })); sw.rotation.x = Math.PI / 2; sw.position.y = .2; b.add(sw);
         put(b, t.x, t.y, z0);
       }
+      if (t.s.jump) {   // a geyser: a vent of black rock round a glowing throat, steam over it
+        const b = new TT.Group();
+        const cone = new TT.Mesh(G1('gvent', () => new TT.CylinderGeometry(2.2, 3.6, 1.6, 9, 1, true)), M('gvent', { color: lin('#2a2420'), roughness: .9, flatShading: true, side: TT.DoubleSide })); cone.position.y = .8; cone.castShadow = true; b.add(cone);
+        const th2 = new TT.Mesh(G1('gthroat', () => new TT.CircleGeometry(2.1, 18)), M('gthroat', { color: lin('#ff7a1a'), emissive: lin('#ff6a10'), emissiveIntensity: 1.4 })); th2.rotation.x = -Math.PI / 2; th2.position.y = 1.2; b.add(th2);
+        for (let i = 0; i < 3; i++) { const st = new TT.Mesh(G1('gsteam', () => new TT.IcosahedronGeometry(1, 1)), new TT.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: .45 - i * .1, roughness: 1 })); st.position.set((R() - .5) * .8, 2.8 + i * 2, (R() - .5) * .8); st.scale.setScalar(1.3 + i * .7); b.add(st); }
+        if (t.dir >= 0) { const d = Eg.DIRV[t.dir], ang = Math.atan2(d[1], d[0]); const ar = new TT.Mesh(G1('jar', () => { const sh = new TT.Shape(); sh.moveTo(2, 0); sh.lineTo(-.6, -1.4); sh.lineTo(-.6, 1.4); sh.closePath(); const q = new TT.ShapeGeometry(sh); q.rotateX(-Math.PI / 2); return q; }), M('gjar', { color: lin('#ffd23f'), emissive: lin('#ffb020'), emissiveIntensity: .6 })); ar.rotation.y = -ang; put(ar, t.x + d[0] * 4.8, t.y + d[1] * 4.8, z0 + .08); }
+        put(b, t.x, t.y, z0);
+      }
+      if (t.c === 'U' && t.dir >= 0) {   // rapids: white foam chevrons pointing downstream
+        const d = Eg.DIRV[t.dir], ang = Math.atan2(d[1], d[0]);
+        const ch = new TT.Mesh(G1('chevU', () => { const s2 = new TT.Shape(); s2.moveTo(-1.4, -2); s2.lineTo(1.2, 0); s2.lineTo(-1.4, 2); s2.lineTo(-.4, 2); s2.lineTo(2.2, 0); s2.lineTo(-.4, -2); s2.closePath(); const q = new TT.ShapeGeometry(s2); q.rotateX(-Math.PI / 2); return q; }), M('gchevU', { color: lin('#ffffff'), transparent: true, opacity: .75, roughness: .4 }));
+        for (const o of [-2.6, 1.8]) { const c2 = ch.clone(); c2.rotation.y = -ang; put(c2, t.x + d[0] * o, t.y + d[1] * o, z0 - .45); }
+      }
       if (t.c === 'C' && t.dir >= 0) {   // rollers at the belt's ends and chevrons pointing the way
         const d = Eg.DIRV[t.dir], ang = Math.atan2(d[1], d[0]);
         const ch = new TT.Mesh(G1('chev', () => { const s = new TT.Shape(); s.moveTo(-1.4, -2); s.lineTo(1.2, 0); s.lineTo(-1.4, 2); s.lineTo(-.4, 2); s.lineTo(2.2, 0); s.lineTo(-.4, -2); s.closePath(); const q = new TT.ShapeGeometry(s); q.rotateX(-Math.PI / 2); return q; }), M('gchev', { color: lin('#ffcf2e'), emissive: lin('#ffb000'), emissiveIntensity: .25, roughness: .5 }));
@@ -357,6 +416,23 @@
   }
   function tree(R, th) {
     const TT = T(), g = new TT.Group();
+    if (th === 'snow') {   // a fir under snow: dark tiers, each capped white
+      const tk = new TT.Mesh(G1('trk', () => new TT.CylinderGeometry(.45, .7, 4.2, 7)), STD('gtrk', { color: lin('#6b4a2e'), roughness: .9 })); tk.position.y = 1.4; tk.scale.y = .7; tk.castShadow = true; g.add(tk);
+      const s0 = .85 + R() * .45;
+      for (let i = 0; i < 3; i++) { const y = 3 + i * 2.1, r = (3 - i * .8) * s0;
+        const cn = new TT.Mesh(G1('fir', () => new TT.ConeGeometry(1, 1.4, 8)), STD('gfir', { color: lin('#2c5a3a'), roughness: .9, flatShading: true })); cn.position.y = y * s0; cn.scale.set(r, r * 1.2, r); cn.castShadow = true; g.add(cn);
+        const sc2 = new TT.Mesh(G1('fircap', () => new TT.ConeGeometry(1, .9, 8)), STD('gfircap', { color: lin('#f6fafc'), roughness: .8, flatShading: true })); sc2.position.y = (y + .45) * s0; sc2.scale.set(r * .72, r * .7, r * .72); g.add(sc2); }
+      return g;
+    }
+    if (th === 'jungle') {   // a tall jungle tree: a pale trunk, broad flat crowns in layers, hanging vines
+      const hh = 7 + R() * 3;
+      const tk = new TT.Mesh(G1('jtrk', () => new TT.CylinderGeometry(.4, .75, 1, 7).translate(0, .5, 0)), STD('gjtrk', { color: lin('#8a7a62'), roughness: .9 })); tk.scale.y = hh; tk.castShadow = true; g.add(tk);
+      const cols = ['#2f7a22', '#3b8a2a', '#25661c', '#4f9a2e'];
+      for (let i = 0; i < 3; i++) { const b = new TT.Mesh(G1('jcrown', () => new TT.SphereGeometry(1, 8, 4)), STD('gjc-' + i, { color: lin(cols[i]), roughness: .85, flatShading: true }));
+        const a = R() * 6.28, r = i ? 1.4 + R() : 0; b.position.set(Math.cos(a) * r, hh + (i ? -1 + R() * 1.4 : .4), Math.sin(a) * r); b.scale.set(3.2 - i * .5, 1.1, 3 - i * .5); b.castShadow = true; g.add(b); }
+      for (let i = 0; i < 4; i++) { const v = new TT.Mesh(G1('vine', () => new TT.CylinderGeometry(.06, .06, 1, 4).translate(0, -.5, 0)), STD('gvine', { color: lin('#3f7a2a'), roughness: .9 })); const a = R() * 6.28; v.position.set(Math.cos(a) * 2.2, hh, Math.sin(a) * 2.2); v.scale.y = 2 + R() * 3; g.add(v); }
+      return g;
+    }
     const tk = new TT.Mesh(G1('trk', () => new TT.CylinderGeometry(.45, .7, 4.2, 7)), STD('gtrk', { color: lin('#6b4a2e'), roughness: .9 })); tk.position.y = 2.1; tk.castShadow = true; g.add(tk);
     const cols = th === 'links' ? ['#5c8a3a', '#4b7a30', '#6f9c44'] : ['#3f9a35', '#5bb33e', '#2f7d2a', '#79c247'];
     const n = 3 + (R() * 2 | 0), s0 = .8 + R() * .5;
@@ -520,6 +596,7 @@
     if (th === 'canyon') { const a0 = R() * 6.283, sd = R() < .5 ? -1 : 1; for (let i = 0; i <= 60; i++) { const t = i / 60 * 2 - 1, x = sd * (HW + 9 * u) + Math.sin(t * 4 + a0) * 4 * u + t * t * 30 * sd, z = t * 160; wash.push([x, z]); } }
     const segD = (x, z, pts) => { let best = 1e9; for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L)), d2 = Math.hypot(x - ax - dx * t, z - az - dz * t); if (d2 < best) best = d2; } return best; };
     const pathD = (x, z) => { let b = 1e9; for (const p2 of paths) b = Math.min(b, segD(x, z, p2)); return b; };
+    const VX = -60, VZ = -190;   // (the volcano's cone, beyond the far end of the course)
     const fairAt = (x, z) => { let best = 1e9, F = null; for (const f of fair) for (let i = 0; i < f.pts.length; i++) { const dd = Math.hypot(x - f.pts[i][0], z - f.pts[i][1]); if (dd < best) { best = dd; F = f; } } return F ? { k: sstep(F.wd + .8 * u, F.wd, best), f: F, gd: Math.hypot(x - F.gr[0], z - F.gr[1]) } : { k: 0, gd: 1e9 }; };
     // (2026-12-04 ユーザー：ゴルフの景色は山の中よりリゾート地) the green course lies on a tropical coast: the sea on one side, a rocky shore
     const seaOf = (x, z) => th === 'links' ? sstep(40, 110, -x * .75 - z * .66) : th === 'hills' ? sstep(24, 52, x * .62 - z * .78 + (fbm(N3, x / 25, z / 25, 3) - .5) * 40) : 0;
@@ -529,6 +606,9 @@
       if (th === 'hills') { const fa = fairAt(x, z), sa = seaOf(x, z); return e * (((fbm(N1, x / (22 * u), z / (22 * u)) - .35) * 4 * u * (1 - .7 * fa.k) + sstep(140, 300, r) * (fbm(N2, x / 70, z / 70) * 38 - 4)) * (1 - sa) - sa * 4 * u); }
       if (th === 'links') { const s = seaOf(x, z); return e * ((fbm(N1, x / (9 * u), z / (9 * u)) * 3.2 - 1) * u * (1 - .8 * fairAt(x, z).k) * (1 - s) - s * 4 + sstep(160, 300, r) * (1 - s) * fbm(N2, x / 60, z / 60) * 30); }
       if (th === 'canyon') { const h = (fbm(N1, x / 30, z / 30, 3) - .4) * 2.2 * u - (wash.length ? sstep(3 * u, .8 * u, segD(x, z, wash)) * .9 * u : 0); return e * h + sstep(170, 300, r) * fbm(N2, x / 90, z / 90, 2) * 26; }
+      if (th === 'snow') return e * ((fbm(N1, x / (18 * u), z / (18 * u)) - .35) * 3.2 * u) + sstep(110, 290, r) * Math.pow(fbm(N2, x / 55, z / 55, 4), 1.6) * 120;
+      if (th === 'jungle') return e * ((fbm(N1, x / (14 * u), z / (14 * u)) - .35) * 3 * u) + sstep(130, 300, r) * fbm(N2, x / 60, z / 60, 3) * 50;
+      if (th === 'volcano') { const vd = Math.hypot(x - VX, z - VZ), cone = Math.max(0, 1 - vd / 140) * 95 - sstep(18, 8, vd) * 30; return e * ((fbm(N1, x / (20 * u), z / (20 * u)) - .4) * 2.6 * u) + cone + sstep(170, 300, r) * fbm(N2, x / 70, z / 70, 3) * 30; }
       // moon: regolith and craters
       let h = (fbm(N1, x / 24, z / 24) - .45) * 3 * u; for (const [cx, cz, cr] of craters) { const dd = Math.hypot(x - cx, z - cz) / cr; if (dd < 1.4) h += dd < 1 ? -cr * .22 * (1 - dd * dd) + cr * .1 * sstep(.6, 1, dd) : cr * .1 * (1 - sstep(1, 1.4, dd)); }
       return e * h + sstep(200, 300, r) * fbm(N2, x / 60, z / 60) * 30;
@@ -560,6 +640,9 @@
         if (wash.length) { const dw = segD(x, z, wash); out.lerp(C('#ecd2a4'), sstep(3.2 * u, 1.2 * u, dw) * .85); out.lerp(C('#c9a878'), sstep(1.2 * u, .4 * u, dw) * .5); }
       } else if (th === 'moon') { out.copy(lin('#8c8b88')).multiplyScalar((.55 + fbm(N3, x / 7, z / 7, 2) * .3 + fbm(N2, x / 40, z / 40, 2) * .25) * (1 - sstep(.5, .7, fbm(N1, x / 70, z / 70, 2)) * .3) * (1 + Math.max(0, Math.sin(Math.atan2(z - 40, x + 30) * 23) - .7) * sstep(260, 60, Math.hypot(x + 30, z - 40)) * .8)); out.multiplyScalar(1 + Math.max(-.35, Math.min(.25, y / (2 * u) * .5))); }   // (crater floors darker, rims lighter)
       else if (th === 'city') { out.copy(C('#7fb257')).lerp(C('#6fa24c'), fbm(N3, x / (3 * u), z / (3 * u), 2)); out.lerp(C('#cfc8b8'), sstep(60, 95, r)); out.lerp(C('#a9adb2'), sstep(120, 180, r)); }
+      else if (th === 'snow') { out.copy(C('#f4f8fc')).lerp(C('#d6e4f0'), fbm(N3, x / (4 * u), z / (4 * u), 2) * .8); if (y > 30) out.lerp(C('#7c8794'), sstep(.62, .78, fbm(N1, x / 14, z / 14, 3)) * sstep(30, 60, y)); }
+      else if (th === 'volcano') { out.copy(C('#3a3431')).lerp(C('#2a2523'), fbm(N3, x / (5 * u), z / (5 * u), 2)); out.lerp(C('#6a4a3a'), sstep(.6, .78, fbm(N1, x / (9 * u), z / (9 * u), 2)) * .5); const vd = Math.hypot(x - VX, z - VZ); out.lerp(C('#1c1716'), sstep(140, 60, vd) * .6); if (vd < 22) out.lerp(C('#ff7a2a'), sstep(22, 10, vd)); }
+      else if (th === 'jungle') { out.copy(C('#2f7a2a')).lerp(C('#3f8f30'), fbm(N3, x / (5 * u), z / (5 * u), 2)); out.lerp(C('#5aa63a'), sstep(.6, .75, fbm(N1, x / (8 * u), z / (8 * u), 2)) * .5); out.lerp(C('#24601f'), sstep(140, 260, r) * .5); }
       else if (th === 'factory') { out.copy(C('#9aa0a6')).lerp(C('#868c93'), fbm(N3, x / 9, z / 9, 2)); }
       else { out.copy(cA).lerp(cB, fbm(N3, x / 9, z / 9, 2)); }
       out.lerp(haze, sstep(90, 300, r) * (th === 'links' || th === 'moon' ? .5 : .75));
@@ -584,6 +667,10 @@
       im.castShadow = !!shadow; im.receiveShadow = true; g.add(im); return im;
     }
     const hz = (c, r) => c.clone().lerp(haze, sstep(90, 300, r) * .7);
+    const frondG = () => { const P2 = [], I2 = []; for (let k = 0; k < 7; k++) { const a = k / 7 * 6.283, ca = Math.cos(a), sa = Math.sin(a), b = P2.length / 3;
+            for (let t = 0; t <= 4; t++) { const f = t / 4, rr = f * 1.6, y = .25 - f * f * .9, wd = Math.sin(Math.PI * Math.min(1, f * 1.1)) * .28 + .02; P2.push(ca * rr - sa * wd, y, sa * rr + ca * wd, ca * rr + sa * wd, y, sa * rr - ca * wd); }
+            for (let t = 0; t < 4; t++) { const q0 = b + t * 2; I2.push(q0, q0 + 2, q0 + 1, q0 + 1, q0 + 2, q0 + 3); } }
+          const fg2 = new TT.BufferGeometry(); fg2.setAttribute('position', new TT.Float32BufferAttribute(P2, 3)); fg2.setIndex(I2); fg2.computeVertexNormals(); return fg2; };
     const flank = (n, off0, off1, ok) => { const out = []; for (let t = 0; t < n * 4 && out.length < n; t++) { const sg = R() < .5 ? -1 : 1, x = sg * (HW + off0 + R() * (off1 - off0)), z = (R() * 2 - 1) * (HD + 10 * u), r = Math.hypot(x, z); if (!ok || ok(x, z, r)) out.push([x, z, r]); } return out; };
     const place = (n, rMin, rMax, ok) => { const out = []; for (let t = 0; t < n * 6 && out.length < n; t++) { const a = R() * 6.283, r = rMin + Math.sqrt(R()) * (rMax - rMin), x = Math.cos(a) * r, z = Math.sin(a) * r; if (!ok || ok(x, z, r)) out.push([x, z, r]); } return out; };
     if (th === 'hills' || th === 'links') {
@@ -612,10 +699,7 @@
         inst(G1('sFlowerO', () => new TT.OctahedronGeometry(1, 0)), STD('gsFl', { color: 0xffffff, roughness: .7 }), fw, false);
         inst(G1('sBushS2', () => new TT.SphereGeometry(1, 6, 3, 0, 6.283, 0, Math.PI * .6)), STD('gsBush2', { color: 0xffffff, roughness: .95 }), bu, true);
         inst(G1('sPalm', () => new TT.CylinderGeometry(.7, 1, 1, 6).translate(0, .5, 0)), STD('gsPalm', { color: 0xffffff, roughness: .9 }), pt, true);
-        inst(G1('sFrond', () => { const P2 = [], I2 = []; for (let k = 0; k < 7; k++) { const a = k / 7 * 6.283, ca = Math.cos(a), sa = Math.sin(a), b = P2.length / 3;
-            for (let t = 0; t <= 4; t++) { const f = t / 4, rr = f * 1.6, y = .25 - f * f * .9, wd = Math.sin(Math.PI * Math.min(1, f * 1.1)) * .28 + .02; P2.push(ca * rr - sa * wd, y, sa * rr + ca * wd, ca * rr + sa * wd, y, sa * rr - ca * wd); }
-            for (let t = 0; t < 4; t++) { const q0 = b + t * 2; I2.push(q0, q0 + 2, q0 + 1, q0 + 1, q0 + 2, q0 + 3); } }
-          const fg2 = new TT.BufferGeometry(); fg2.setAttribute('position', new TT.Float32BufferAttribute(P2, 3)); fg2.setIndex(I2); fg2.computeVertexNormals(); return fg2; }), STD('gsFrond', { color: 0xffffff, roughness: .8, side: TT.DoubleSide }), pc, true);
+        inst(G1('sFrond', frondG), STD('gsFrond', { color: 0xffffff, roughness: .8, side: TT.DoubleSide }), pc, true);
         inst(G1('sRockO', () => new TT.IcosahedronGeometry(1, 0)), STD('gsRk', { color: 0xffffff, roughness: .95, flatShading: true }), rk, true);
       }
       if (th === 'links') {   // marram grass in tufts over the dunes, a fence of posts along the rough
@@ -740,7 +824,7 @@
         if (R() < .6) bn.push([x - sx, y + .1 * o, z - sz, .8 * o, .18 * o, .28 * o, a, C('#8a5a3a')]); }));
       place(lo ? 12 : 22, rIn + 1.4 * u, 22 * u, (x, z) => pathD(x, z) > .8 * u).forEach(([x, z]) => { const y = height(x, z), rr = (.35 + R() * .3) * u; fb.push([x, y + .03 * u, z, rr, .06 * u, rr, 0, C('#6b4a32')]); const cc = ['#ff6f91', '#ffd23f', '#ffffff', '#c86fff', '#ff8a3d'][(R() * 5) | 0];
         for (let k = 0; k < 14; k++) { const a = R() * 6.283, d2 = Math.sqrt(R()) * rr * .85; ff.push([x + Math.cos(a) * d2, y + .09 * u, z + Math.sin(a) * d2, .1 * o, .1 * o, .1 * o, R() * 3, C(R() < .25 ? '#5fae3f' : cc)]); } });
-      flank(lo ? 16 : 30, .7 * u, 1.3 * u).forEach(([x, z]) => hd.push([x, height(x, z), z, .2 * u, .4 * o, .55 * u, 0, C(['#3f8a30', '#4f9a38'][(R() * 2) | 0])]));
+      flank(0, .7 * u, 1.3 * u).forEach(([x, z]) => hd.push([x, height(x, z), z, .2 * u, .4 * o, .55 * u, 0, C(['#3f8a30', '#4f9a38'][(R() * 2) | 0])]));
       inst(G1('sCylT', () => new TT.CylinderGeometry(1, 1, 1, 10).translate(0, .5, 0)), STD('gsLampP', { color: lin('#3a3f46'), roughness: .5, metalness: .5 }), lp, true);
       inst(G1('sGlow', () => new TT.SphereGeometry(1, 8, 6)), new TT.MeshBasicMaterial({ color: lin('#fff4cf') }), lg, false);
       inst(G1('sBox0', () => new TT.BoxGeometry(1, 1, 1).translate(0, .5, 0)), STD('gsBench', { color: 0xffffff, roughness: .8 }), bn.concat(hd), true);
@@ -848,6 +932,58 @@
         ck.push([x, y, z, L2, .9 * o * 2, 1 * o * 2, ry, hz(C(['#f4f1ea', '#ece6d8'][(R() * 2) | 0]), r)]); cr3.push([x, y + .9 * o * 2, z, L2 * 1.05, .7 * o * 2, 1.1 * o * 2 / 1.5, ry, hz(C('#4a5560'), r)]); });
       inst(G1('sBox0', () => new TT.BoxGeometry(1, 1, 1).translate(0, .5, 0)), STD('gsCot', { color: 0xffffff, roughness: .9 }), ck, true);
       inst(G1('sRoof', () => new TT.CylinderGeometry(1, 1, 1, 3).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2).translate(0, .5, 0)), STD('gsSlate', { color: 0xffffff, roughness: .7, flatShading: true }), cr3, true);
+    }
+    // ---------- (2026-12-04 コース拡充) the snow field, the volcano, the jungle ----------
+    if (th === 'snow' || th === 'jungle') { const cl = []; for (let k = 0; k < 9; k++) { const a = R() * 6.283, r = 170 + R() * 90, y = 60 + R() * 50, n = 4 + (R() * 3 | 0); for (let i = 0; i < n; i++) cl.push([Math.cos(a) * r + (R() - .5) * 26, y + R() * 5, Math.sin(a) * r + (R() - .5) * 26, 7 + R() * 9, 4 + R() * 4, 7 + R() * 9, R() * 6]); }
+      const cm = inst(G1('sCloud0', () => new TT.IcosahedronGeometry(1, 0)), new TT.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .92, fog: false }), cl, false); if (cm) cm.receiveShadow = false; }
+    if (th === 'snow') {   // firs in stands under snow, a chalet with a red roof, a ski lift up the slope, snowmen by the course
+      const fr = [], fc = [], fk = [];
+      const fir = (x, z, r, s2) => { const y = height(x, z); fk.push([x, y, z, s2 * .1, s2 * .45, s2 * .1, 0, hz(C('#6b4a2e'), r)]); for (let i = 0; i < 3; i++) { const yy = y + s2 * (.35 + i * .28), rr = s2 * (.42 - i * .1); fr.push([x, yy, z, rr, rr * .9, rr, R() * 6, hz(C(['#2c5a3a', '#335f40', '#284f34'][(R() * 3) | 0]), r)]); fc.push([x, yy + rr * .42, z, rr * .7, rr * .45, rr * .7, R() * 6, hz(C('#f6fafc'), r)]); } };
+      flank(lo ? 40 : 80, 1.6 * u, 12 * u, (x, z) => fbm(N2, x / (5 * u), z / (5 * u), 2) > .45).forEach(([x, z, r]) => fir(x, z, r, (.8 + R() * .7) * o * 1.6));
+      place(lo ? 90 : 170, rIn + 2 * u, 160, (x, z) => fbm(N2, x / (10 * u), z / (10 * u), 3) > .5).forEach(([x, z, r]) => fir(x, z, r, (.8 + R() * .8) * o * (r > 100 ? 3 : 1.7)));
+      inst(G1('sTrunk', () => { const q2 = new TT.CylinderGeometry(.5, .7, 1, 6); q2.translate(0, .5, 0); return q2; }), STD('gsTr', { color: 0xffffff, roughness: .9 }), fk, false);
+      inst(G1('sFirC', () => new TT.ConeGeometry(1, 1.4, 8)), STD('gsFir', { color: 0xffffff, roughness: .9, flatShading: true }), fr, true);
+      inst(G1('sFirS', () => new TT.ConeGeometry(1, 1, 8)), STD('gsFirS', { color: 0xffffff, roughness: .8, flatShading: true }), fc, false);
+      { const a = R() * 6.283, r = rIn + 12 * u, x = Math.cos(a) * r, z = Math.sin(a) * r, y = height(x, z), ch = new TT.Group();
+        const body = new TT.Mesh(new TT.BoxGeometry(6, 3.4, 4.6), STD('gsChal', { color: lin('#9a6a42'), roughness: .85 })); body.position.y = 1.7; body.castShadow = true; ch.add(body);
+        const roof = new TT.Mesh(new TT.CylinderGeometry(1, 1, 1, 3).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2), STD('gsChalR', { color: lin('#c8322c'), roughness: .6 })); roof.scale.set(7, 2.2, 3.6); roof.position.y = 3.4 + 1.1; ch.add(roof);
+        const snowR = new TT.Mesh(new TT.CylinderGeometry(1, 1, 1, 3).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2), STD('gsFirS', {})); snowR.scale.set(7.1, 1.2, 3.7); snowR.position.y = 3.4 + 1.7; ch.add(snowR);
+        for (const wx of [-1.8, 1.8]) { const w2 = new TT.Mesh(new TT.PlaneGeometry(1.1, 1.1), new TT.MeshBasicMaterial({ color: lin('#ffd98a') })); w2.position.set(wx, 1.8, 2.31); ch.add(w2); }
+        ch.position.set(x, y, z); ch.rotation.y = -a + Math.PI / 2; ch.scale.setScalar(o); g.add(ch); }
+      { const lp2 = [], a = R() * 6.283, pts = []; for (let i = 0; i <= 8; i++) { const r = rIn + 6 * u + i * 18, x = Math.cos(a + i * .04) * r, z = Math.sin(a + i * .04) * r; pts.push([x, height(x, z) + 6 * o, z]); lp2.push([x, height(x, z), z, .12 * o, 6 * o, .12 * o, 0, C('#5a6570')]); lp2.push([x, height(x, z) + 6 * o, z, 1.4 * o, .15 * o, .15 * o, a, C('#5a6570')]); }
+        inst(G1('sBox0', () => new TT.BoxGeometry(1, 1, 1).translate(0, .5, 0)), STD('gsLift', { color: 0xffffff, roughness: .5, metalness: .5 }), lp2, true);
+        const cg = new TT.BufferGeometry(); cg.setAttribute('position', new TT.Float32BufferAttribute(pts.flat(), 3)); g.add(new TT.Line(cg, new TT.LineBasicMaterial({ color: 0x333a42 }))); }
+      const sm = []; flank(lo ? 2 : 4, 1.2 * u, 3 * u).forEach(([x, z]) => { const y = height(x, z); sm.push([x, y + .35 * o, z, .38 * o, .38 * o, .38 * o, 0, C('#ffffff')]); sm.push([x, y + .85 * o, z, .26 * o, .26 * o, .26 * o, 0, C('#ffffff')]); sm.push([x + .18 * o, y + .88 * o, z, .07 * o, .05 * o, .05 * o, 0, C('#ff8a1a')]); });
+      inst(G1('sGlow', () => new TT.SphereGeometry(1, 8, 6)), STD('gsSnowM', { color: 0xffffff, roughness: .8 }), sm, true);
+    }
+    if (th === 'volcano') {   // the cone glowing at its crater, smoke rising, lava rivers down the slopes, black boulders, steaming vents
+      const lv2 = []; for (let k = 0; k < 5; k++) { const a0 = -Math.PI / 2 + (k - 2) * .45 + (R() - .5) * .2, pts = []; let x = VX + Math.cos(a0) * 16, z = VZ - Math.sin(a0) * 16 * -1; for (let i = 0; i < 40; i++) { const dx = -(x - VX), dz = -(z - VZ), L2 = Math.hypot(dx, dz) || 1; x -= dx / L2 * 4 + Math.sin(i * .5 + k) * 1.2; z -= dz / L2 * 4 + Math.cos(i * .4 + k) * 1.2; if (Math.hypot(x, z) < rIn + 5 * u) break; pts.push([x, z]); } if (pts.length > 4) lv2.push(pts); }
+      lv2.forEach(p2 => { const me = ribbon(p2, 2.6 * u, '#ff7a1a', .15 * u); me.material = new TT.MeshBasicMaterial({ color: lin('#ff7a1a'), polygonOffset: true, polygonOffsetFactor: -2 }); });
+      const sk2 = []; for (let i = 0; i < 16; i++) { const t = i / 15; sk2.push([VX + Math.sin(i * 1.7) * 6 * t + t * 30, 100 + t * 110, VZ + Math.cos(i * 1.3) * 6 * t, 14 + t * 30, 10 + t * 18, 14 + t * 30, R() * 6, C(['#5a5254', '#6a6264', '#4a4244'][(R() * 3) | 0])]); }
+      inst(G1('sCloud0', () => new TT.IcosahedronGeometry(1, 0)), new TT.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .85, fog: false }), sk2, false);
+      const glow = new TT.Mesh(new TT.SphereGeometry(16, 12, 6), new TT.MeshBasicMaterial({ color: lin('#ff9a3a'), transparent: true, opacity: .55, fog: false })); glow.position.set(VX, height(VX, VZ) + 6, VZ); g.add(glow);
+      const rk = [], st = []; flank(lo ? 50 : 110, .6 * u, 10 * u).concat(place(lo ? 80 : 160, rIn + 1.4 * u, 150)).forEach(([x, z, r]) => { const k = (.2 + Math.pow(R(), 2.5) * 1.3) * o; rk.push([x, height(x, z) + k * .2, z, k, k * (.6 + R() * .3), k * (.8 + R() * .4), R() * 6, hz(C(['#1f1b1a', '#2a2523', '#352d29'][(R() * 3) | 0]), r)]); });
+      place(lo ? 8 : 16, rIn + 2 * u, 40 * u).forEach(([x, z]) => { const y = height(x, z); for (let i = 0; i < 3; i++) st.push([x + (R() - .5) * .3 * o, y + (1 + i * 1.3) * o, z, (.5 + i * .4) * o, (.5 + i * .4) * o, (.5 + i * .4) * o, R() * 6, C('#d8d4d2')]); });
+      inst(G1('sRockO', () => new TT.IcosahedronGeometry(1, 0)), STD('gsRk', { color: 0xffffff, roughness: .95, flatShading: true }), rk, true);
+      inst(G1('sCloud0', () => new TT.IcosahedronGeometry(1, 0)), new TT.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: .4, roughness: 1 }), st, false);
+    }
+    if (th === 'jungle') {   // a dense canopy of tall trees, palms and ferns, the river running off through it, a stepped temple in the trees
+      const tk = [], cw = [], pt = [], pc = [], fn = [];
+      const jt = (x, z, r, s2) => { const y = height(x, z), hh = s2 * (2.2 + R()); tk.push([x, y, z, s2 * .1, hh, s2 * .1, 0, hz(C('#8a7a62'), r)]); for (let i = 0; i < 2; i++) cw.push([x + (R() - .5) * s2 * .4, y + hh + (i ? -s2 * .3 : 0), z + (R() - .5) * s2 * .4, s2 * (.75 - i * .15), s2 * .42, s2 * (.95 - i * .2), R() * 6, hz(C(['#2f7a22', '#3b8a2a', '#25661c', '#4f9a2e'][(R() * 4) | 0]), r)]); };
+      flank(lo ? 40 : 70, 1.4 * u, 12 * u).forEach(([x, z, r]) => jt(x, z, r, (.7 + R() * .5) * o));
+      place(lo ? 110 : 190, rIn + 2 * u, 170).forEach(([x, z, r]) => jt(x, z, r, (.8 + R() * .5) * o * (r > 90 ? 1.8 : 1.1)));
+      place(lo ? 20 : 40, rIn + 2 * u, 60 * u).forEach(([x, z, r]) => { const y = height(x, z), hh = (4 + R() * 3) * o, lean = (R() - .5) * .5, ry = R() * 6.28; pt.push([x, y, z, .2 * o, hh, .2 * o, ry, hz(C('#9a7a52'), r), lean]); pc.push([x + Math.sin(lean) * hh * Math.sin(ry), y + hh * Math.cos(lean), z + Math.sin(lean) * hh * Math.cos(ry), 2.2 * o, 2.2 * o, 2.2 * o, R() * 6, hz(C(['#3f9a3a', '#2f8a34'][(R() * 2) | 0]), r)]); });
+      flank(lo ? 60 : 140, .5 * u, 4 * u).forEach(([x, z]) => fn.push([x, height(x, z) + .1 * o, z, .55 * o, .5 * o, .55 * o, R() * 6, C(['#3f9a3a', '#4fae3f', '#2f8a34'][(R() * 3) | 0])]));
+      inst(G1('jTrunk', () => new TT.CylinderGeometry(.6, 1, 1, 6).translate(0, .5, 0)), STD('gsTr', { color: 0xffffff, roughness: .9 }), tk, false);
+      inst(G1('jCrown', () => new TT.SphereGeometry(1, 7, 4)), STD('gsJc', { color: 0xffffff, roughness: .85, flatShading: true }), cw, true);
+      inst(G1('sPalm', () => new TT.CylinderGeometry(.7, 1, 1, 6).translate(0, .5, 0)), STD('gsPalm', { color: 0xffffff, roughness: .9 }), pt, true);
+      inst(G1('sFrond', frondG), STD('gsFrond', { color: 0xffffff, roughness: .8, side: TT.DoubleSide }), pc.concat(fn), true);
+      { const a = R() * 6.283, r = rIn + 16 * u, x = Math.cos(a) * r, z = Math.sin(a) * r, y = height(x, z), tp = new TT.Group(), stone = STD('gsTemple', { color: lin('#9a9a82'), roughness: .95, flatShading: true });
+        for (let i = 0; i < 5; i++) { const b = new TT.Mesh(new TT.BoxGeometry(10 - i * 1.8, 1.4, 10 - i * 1.8), stone); b.position.y = .7 + i * 1.4; b.castShadow = true; tp.add(b); }
+        const sh = new TT.Mesh(new TT.BoxGeometry(2.2, 2, 2.2), stone); sh.position.y = 7 + 1; tp.add(sh); const dr = new TT.Mesh(new TT.PlaneGeometry(.9, 1.3), new TT.MeshBasicMaterial({ color: 0x1a1208 })); dr.position.set(0, 7.65, 1.11); tp.add(dr);
+        const st2 = new TT.Mesh(new TT.BoxGeometry(2, 7, 4), stone); st2.position.set(0, 3.2, 4.4); st2.rotation.x = -.62; tp.add(st2);
+        tp.position.set(x, y, z); tp.rotation.y = -a - Math.PI / 2; tp.scale.setScalar(o * .9); g.add(tp); }
+      { const sd = R() < .5 ? 1 : -1, pts = []; for (let i = 0; i <= 50; i++) { const t = i / 50, x = sd * (HW + 4 * u + t * 120), z = Math.sin(t * 5) * 8 * u * (1 - t) + t * 40; pts.push([x, z]); } const rv = ribbon(pts, 3 * u, '#2e9ab0', .05 * u, .1); rv.material = STD('gsRiver', { color: lin('#2e9ab0'), roughness: .08, metalness: .1, polygonOffset: true, polygonOffsetFactor: -2 }); }
     }
     g.userData.dbg = { fair: fair.length, rIn, u };
     void K;

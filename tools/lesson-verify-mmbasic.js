@@ -205,7 +205,7 @@ function verify(opt) {
   //  好点」) / counter: the moving phase, the answer fills the opponent's mill point(s) (none left) and leaves you a mill point (2D「次は自分が
   //  ミルを狙えます」) ⑦ junction: a wrong point named in the words (角・辺のまん中・交差点) is the board's / counter: every wrong move leaves the
   //  opponent a mill point (the words say so)
-  const DONE_SC = new Set(['mill', 'block', 'remove', 'fork', 'junction', 'counter', 'double', 'openmill', 'mobility']), SC6 = new Set(['junction', 'counter', 'double', 'openmill', 'mobility']), d6 = {};
+  const DONE_SC = new Set(['mill', 'block', 'remove', 'fork', 'junction', 'counter', 'double', 'openmill', 'mobility', 'blockade', 'fly']), SC6 = new Set(['junction', 'counter', 'double', 'openmill', 'mobility', 'blockade', 'fly']), d6 = {};
   const keyOf = {}; { let k = 0; L.steps.forEach(st => { if (st.problems && st.problems.length) keyOf[st.id] = k++; }); }
   L.steps.forEach(st => { if (!DONE_SC.has(st.id)) return; const id = st.id;
     st.problems.forEach((P, j) => { const q = j + 1, pos = E.Pos.from(G, P.s), ms = pos.moves(), me = pos.side, o = 3 - me, key = m => E.mFrom(m) + '-' + E.mTo(m);
@@ -216,8 +216,11 @@ function verify(opt) {
         ms.filter(other).forEach(m => { const p = ptsOf(E, Vv, m); if (p >= 16) add(id, q, `② ${pos.name(m)} scores ${p} at depth ${D}`); }); }
       const S = new Map(P.sc); ms.filter(other).forEach(m => { const p = ptsOf(E, S, m); if (p >= 16) add(id, q, `② ${pos.name(m)} scores ${p} by P.sc`); });
       if (SC6.has(id)) { others.forEach(x => { if (x.w === `${id} q${q}`) return; const d = dist(P.s.b, x.b); if (d < 4) add(id, q, `⑤ ${d} points from ${x.w}`); });
-        const z = d6[id] || (d6[id] = { prev: 0, first: ms.length }); if (j && ms.length < z.prev) add(id, q, `⑥ ${ms.length} legal moves, below the previous ${z.prev}`); z.prev = ms.length;
-        if (j === st.problems.length - 1 && !(ms.length > z.first)) add(id, q, `⑥ the last ${ms.length} legal moves are not above the first ${z.first}`); }
+        // (2026-12-04 17:15 担当A2) fly: three against three always has 54 legal moves (18 empty points × 3), so ⑥ goes by the second-best
+        //  move's points at depth 10 (the closer the runner-up, the harder): never down, the last above the first
+        const n6 = id === 'fly' ? (() => { const Vv = rv(P.s, 10); return Vv ? Math.max(...ms.filter(other).map(m => ptsOf(E, Vv, m))) : 0; })() : ms.length, w6 = id === 'fly' ? 'second-best points' : 'legal moves';
+        const z = d6[id] || (d6[id] = { prev: 0, first: n6 }); if (j && n6 < z.prev) add(id, q, `⑥ ${n6} ${w6}, below the previous ${z.prev}`); z.prev = n6;
+        if (j === st.problems.length - 1 && !(n6 > z.first)) add(id, q, `⑥ the last ${n6} ${w6} are not above the first ${z.first}`); }
       if (id === 'junction') { const c = pos.clone(); c.play(P.best);
         if (!(pos.hand[me] >= 4) || my.size || op.size) add(id, q, `④ not the early placing phase with no mill point (hand ${pos.hand[me]}, yours ${my.size}, the opponent's ${op.size})`);
         if (E.mFrom(P.best) !== NO || E.mRm(P.best) !== NO || G.adj[E.mTo(P.best)].length < 3) add(id, q, '④ the answer is not a quiet placement on a point of 3+ neighbours'); }
@@ -234,6 +237,17 @@ function verify(opt) {
         if (!(pos.hand[me] >= 1 && pos.hand[me] <= 2) || my.size || op.size) add(id, q, `④ not the last placements with no mill point (hand ${pos.hand[me]}, yours ${my.size}, the opponent's ${op.size})`);
         if (E.mFrom(P.best) !== NO || E.mRm(P.best) !== NO || millPts(c, me).size || millPts(c, o).size) add(id, q, '④ the answer is not a quiet placement (a mill or a new mill point)');
         const dA = st2(c), more = ms.filter(m => m !== P.best).filter(m => { const c2 = pos.clone(); c2.play(m); return st2(c2) > dA; }); if (more.length > 2) add(id, q, `④ ${more.length} moves leave more steps than the answer (${more.map(m => pos.name(m)).join('・')})`); }
+      // (2026-12-04 16:30 担当A2) blockade（封じ込め）④ the moving phase, the opponent has 4+ pieces (cannot fly: intro「3枚になって飛べる相手は
+      //  封じ込められません」), the answer makes no mill and leaves the opponent no move (2D ls.blockade.why「その場で勝ち」); ①② as above
+      if (id === 'blockade') { const c = pos.clone(); c.play(P.best);
+        if (pos.hand[me] || pos.hand[o] || pos.cnt[o] < 4) add(id, q, `④ not the moving phase against 4+ pieces (the opponent ${pos.cnt[o]})`);
+        if (E.mRm(P.best) !== NO || c.moves().length) add(id, q, `④ the answer ${E.mRm(P.best) !== NO ? 'makes a mill' : 'leaves the opponent ' + c.moves().length + ' move(s)'}`); }
+      // (2026-12-04 17:00 担当A2) fly（3枚の攻防）④ the moving phase, you fly (3 pieces), you have no mill point and the opponent exactly one;
+      //  the answer flies onto it (makes no mill), leaves the opponent none and you a mill point (2D ls.fly.why「脅威をふさぎ、次の自分のミルにつなげます」)
+      if (id === 'fly') { const c = pos.clone(); c.play(P.best);
+        if (pos.hand[me] || pos.hand[o] || !pos.flying(me)) add(id, q, '④ not the moving phase with your side flying (3 pieces)');
+        if (my.size || op.size !== 1 || !op.has(E.mTo(P.best)) || E.mRm(P.best) !== NO) add(id, q, `④ the answer does not fill the opponent's only mill point (yours ${my.size}, theirs ${op.size}, a mill ${E.mRm(P.best) !== NO})`);
+        if (after(P.best) || !millPts(c, me).size) add(id, q, `④ after the answer: the opponent's mill points ${after(P.best)} (want 0), yours ${millPts(c, me).size} (want 1+)`); }
       // (2026-12-04 14:10 担当A2) double（往復ミル）④ the moving phase, the answer steps a piece of a closed mill into another mill and the
       //  opponent cannot step into the point it left (it can go back: 2D「次はまた元に戻ってミル」) / openmill（ミルを開く）④ the moving phase,
       //  the answer steps a piece out of your mill (no mill now) and the opponent cannot step into the point it left
@@ -243,7 +257,7 @@ function verify(opt) {
           if (id === 'double' && E.mRm(P.best) === NO) add(id, q, '④ the answer closes no other mill');
           if (id === 'openmill' && E.mRm(P.best) !== NO) add(id, q, '④ the answer makes a mill (not an opening)');
           if (en) add(id, q, '④ the opponent can step into the point the answer left'); } }
-      if (id === 'remove' || id === 'fork' || id === 'counter' || id === 'double' || id === 'openmill') { const c = pos.clone(); c.play(P.best); const myA = millPts(c, me).size;
+      if (id === 'remove' || id === 'fork' || id === 'counter' || id === 'double' || id === 'openmill' || id === 'fly') { const c = pos.clone(); c.play(P.best); const myA = millPts(c, me).size;
         if (ms.length < 3) add(id, q, `③ only ${ms.length} legal moves`);
         if (id === 'remove') { if (E.mRm(P.best) === NO) add(id, q, '④ the answer makes no mill');
           else { const r = E.mRm(P.best); if (!G.mills.some(ml => ml.includes(r) && ml.filter(i => i !== r).filter(i => pos.b[i] === o).length === 1 && ml.filter(i => i !== r).some(i => !pos.b[i]))) add(id, q, '④ the answer takes no piece of the opponent\'s pair'); }
@@ -266,5 +280,5 @@ function verify(opt) {
   return out;
 }
 function V20(V, m) { return ptsOf(ENG.E, V, m); }
-module.exports = { verify, DONE, engine, ptsOf, syms };
+module.exports = { verify, DONE, engine, ptsOf, syms, words3d };
 if (require.main === module) { const f = verify(); f.forEach(x => console.log(`NG ${x.step} q${x.q}: ${x.msg}`)); console.log(f.length ? `${f.length} NG` : 'OK morris basics ' + [...DONE].join('・')); process.exit(f.length ? 1 : 0); }

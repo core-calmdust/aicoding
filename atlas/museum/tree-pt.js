@@ -28,6 +28,7 @@
     tafl: [null, "Escandinávia", "Os jogos nórdicos de um rei defendido contra atacantes. Uma hipótese vê neles a influência do latrunculi romano. Desapareceram à medida que o xadrez se difundiu."],
     foxgeese: [null, "Islândia e Inglaterra", "Uma caçada desigual de uma raposa contra muitos gansos. Acredita-se que o halatafl das sagas seja uma forma antiga, parente do tafl."],
     agon: [null, "Inglaterra", "Publicado em Londres em 1842: leve suas peças ao centro de um tabuleiro hexagonal. Uma peça encurralada é mandada para a borda."],
+    chaturaji: [null, "Índia", "Chaturanga a quatro em que os dados escolhem as peças, descrito por al-Biruni por volta de 1030; os parceiros ficam frente a frente. Já foi tido como a origem do xadrez; hoje é visto como variante posterior."],
     chaturanga: ["Chaturanga", "Índia", "O jogo indiano das quatro divisões do exército: infantaria, cavalaria, elefantes e carros. A maioria dos historiadores o vê como o ancestral comum do xadrez, do xiangqi e do shogi."],
     shatranj: ["Shatranj", "Pérsia e Arábia", "O chaturanga virou shatranj na Pérsia e conquistou o mundo islâmico, chegando à Europa pela Espanha e pela Itália."],
     xiangqi: [null, "China", "O xadrez chinês de dois reinos frente a frente, separados por um rio. Aparece em histórias de cerca do século VIII; o canhão foi acrescentado na dinastia Song. Sua ligação com o chaturanga ainda é debatida."],

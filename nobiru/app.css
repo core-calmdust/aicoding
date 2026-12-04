@@ -1242,3 +1242,6 @@ canvas.nb-cv{image-rendering:auto}
 .ppal .prl .ric{display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:8px;background:rgba(255,255,255,.1);color:#f2e7c4;cursor:pointer}
 .ppal .prl .ric svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:440px){.ppal .prm{display:none}}
+
+/* the title on one line (app.js fitTitle shrinks it to fit) */
+.top .logo span{white-space:nowrap!important;text-wrap:nowrap;overflow-wrap:normal}

@@ -189,8 +189,8 @@ function applyTheme(I) {
   // light ↔ dark: the still pictures of the home and the level are drawn on the other paper
   if (flip && b.dataset.screen === 'home') renderHome();
 }
-// (2026-12-04 改名で名前が長くなった) the title stays on one line next to the logo: on a narrow screen its letters shrink (down to
-// 12 px) until it clears the header's icons, in every language
+// (2026-12-04 ユーザー「タイトル折り返してます」) the title stays on one line next to the logo: on a narrow screen its letters shrink
+// (down to 12 px) until it clears the header's icons, in every language
 function fitTitle() {
   const sp = document.querySelector('#logo span'), ic = document.querySelector('.top .icons'); if (!sp || !ic) return;
   sp.style.fontSize = ''; sp.style.whiteSpace = 'nowrap'; sp.style.letterSpacing = '';

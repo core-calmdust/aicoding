@@ -25,12 +25,18 @@ function choose(keep, id) {   // easy → hard (hxD); ⑤ an answer cell at most
 }
 if (process.argv.includes('--merge')) {   // OUT=dir node op_curate.js c9,e9 --merge [--deep]: the kept problems of earlier runs into openings.json
   for (const id of ids) { const g = O.sets.find(s => s.id === id), keep = [];   // (OUT may list several dirs, a:b — the kept problems of every run)
-    for (const d of process.env.OUT.split(':')) { const f = path.join(d, id + '.json'); if (fs.existsSync(f)) for (const P of JSON.parse(fs.readFileSync(f, 'utf8'))) if (!keep.some(Q => Q.s.b === P.s.b)) keep.push(P); }
-    if (process.argv.includes('--deep')) { const n0 = keep.length, ok = keep.filter(P => { const w = CHK.deep1(P, g.n).concat(CHK.deep1(P, g.n)); if (w.length) console.error(' deep NG', E.nameOf(P.best, g.n), w.join('; ')); return !w.length; }); keep.length = 0; keep.push(...ok); console.error(id, 'deep', keep.length + '/' + n0); }   // (--deep: the native engine reads each again twice — 追26・追84 — and a problem that fails either read is not chosen)
+    for (const d of process.env.OUT.split(':')) { const f = path.join(d, id + '.json'), pf = path.join(d, id + '.progress.json'), L = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : fs.existsSync(pf) ? JSON.parse(fs.readFileSync(pf, 'utf8')).keep : []; for (const P of L) if (!keep.some(Q => Q.s.b === P.s.b)) keep.push(P); }   // (a run stopped before the end: the kept problems of its progress file)
+    if (process.argv.includes('--deep')) { const n0 = keep.length, DC = (process.argv.find(x => x.startsWith('--deepcache=')) || '').slice(12), SH = (process.argv.find(x => x.startsWith('--shard=')) || '').slice(8).split('/').map(Number), C = {};
+      // (--deepcache=dir: each verdict of the two re-reads is saved as soon as it is read, so --merge --deep can go on over several runs; with --shard=i/k only every k-th problem is read and nothing is chosen — a speed-up only, the verdict is the same)
+      if (DC) { fs.mkdirSync(DC, { recursive: true }); for (const f of fs.readdirSync(DC)) if (f.startsWith(id + '.')) Object.assign(C, JSON.parse(fs.readFileSync(path.join(DC, f), 'utf8'))); }
+      const CF = DC && path.join(DC, id + '.' + (SH.length === 2 ? SH[0] : 'all') + '.json'), mine = {};
+      const ok = keep.filter((P, i) => { if (C[P.s.b]) return !C[P.s.b].length; if (SH.length === 2 && i % SH[1] !== SH[0]) return false; const w = CHK.deep1(P, g.n).concat(CHK.deep1(P, g.n)); if (w.length) console.error(' deep NG', E.nameOf(P.best, g.n), w.join('; ')); else console.error(' deep OK', E.nameOf(P.best, g.n)); if (CF) { mine[P.s.b] = w; fs.writeFileSync(CF, JSON.stringify(Object.assign(JSON.parse(fs.existsSync(CF) ? fs.readFileSync(CF, 'utf8') : '{}'), mine))); } return !w.length; });
+      if (SH.length === 2) { console.error(id, 'deep shard done'); continue; }
+      keep.length = 0; keep.push(...ok); console.error(id, 'deep', keep.length + '/' + n0); }   // (--deep: the native engine reads each again twice — 追26・追84 — and a problem that fails either read is not chosen)
     choose(keep, id);
     console.error(id, 'chosen', keep.length, keep.map(P => E.nameOf(P.best, g.n) + ':' + CHK.kind(P.s, P.best) + ':' + CHK.d(P)).join(' '));
     if (keep.length >= 5) { g.problems = keep.length > 7 ? [0, 1, 2, 3, 4, 5, 6].map(i => keep[Math.round(i * (keep.length - 1) / 6)]) : keep; g.verified = true; } }
-  fs.writeFileSync(OF, JSON.stringify(O)); process.exit(0);
+  if (!process.argv.some(x => x.startsWith('--shard='))) fs.writeFileSync(OF, JSON.stringify(O)); process.exit(0);
 }
 (async () => {
   const N = require('./nat.js').open();
