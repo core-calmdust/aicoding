@@ -1,0 +1,42 @@
+/* 主ボタン（決定・次へ・対局開始・ルールを見る・次の問題 …）の共通の見た目 — 2D版の各ゲーム用（2026-12-05、案4c「マット＋面と同系色の縁」）
+   - 面：下地より一段明るい無光沢の面（既定はゲームの文字色 --text を薄く重ねる＝どの卓でも同系色になる）。グラデーション・落ち影・立体の厚みは使わない。
+   - 縁：面と同じ色味で一段明るい 1px の縁。角丸は小さく（3px）。
+   - ホバー＝面と縁が少し明るく／押下＝内側に沈む／無効＝面と文字を薄く。
+   - 色を変えたいゲームは :root（または body）で --gob-face・--gob-face-h・--gob-face-a・--gob-face-d・--gob-rim・--gob-rim-h・--gob-ink・--gob-ink-d を渡す。
+   - 大百科のフル機能版（html.atlas-skin）と、狐とガチョウの「ひだまり牧場」（html[data-ui=meadow]、ボタンは今のまま）には効かせない。
+   - 色の値は16進で書かない（狐とガチョウの uitheme.js が色を読み替えるため）。 */
+:root{
+  --gob-face:color-mix(in srgb,var(--text,ivory) 11%,transparent);
+  --gob-face-h:color-mix(in srgb,var(--text,ivory) 17%,transparent);
+  --gob-face-a:color-mix(in srgb,var(--text,ivory) 6%,transparent);
+  --gob-face-d:color-mix(in srgb,var(--text,ivory) 5%,transparent);
+  --gob-rim:color-mix(in srgb,var(--text,ivory) 30%,transparent);
+  --gob-rim-h:color-mix(in srgb,var(--text,ivory) 44%,transparent);
+  --gob-ink:var(--text,ivory);
+  --gob-ink-d:color-mix(in srgb,var(--text,ivory) 36%,transparent);
+  --gob-hl:rgba(255,255,255,.05);
+}
+html:not(.atlas-skin):not([data-ui=meadow]) :is(.mbtn.go,.mbtn.primary,.lesson-actions button.go,.dk-btn.go,.ol-offer button.go,.sbtn.go,.abtn.go,.pz-actions button.go,.pbtn.go,.bbtn.go,.btn.primary,
+  .rules-offer button,.ru-nav button.go,.pzx-daily .go,.pbh-daily .go,.cb-t.go,.rt-bar button.go,.rt-nav button.go,.rt-finish button.go):not(#_):not(#_){
+  background:var(--gob-face);color:var(--gob-ink);border:1px solid var(--gob-rim);border-radius:3px;
+  box-shadow:inset 0 1px 0 var(--gob-hl),inset 0 -1px 0 rgba(0,0,0,.22);filter:none;text-shadow:none;letter-spacing:.08em;opacity:1;
+  transition:background-color .15s,border-color .15s,color .15s,box-shadow .15s,transform .08s
+}
+@media (hover:hover){
+  html:not(.atlas-skin):not([data-ui=meadow]) :is(.mbtn.go,.mbtn.primary,.lesson-actions button.go,.dk-btn.go,.ol-offer button.go,.sbtn.go,.abtn.go,.pz-actions button.go,.pbtn.go,.bbtn.go,.btn.primary,
+    .rules-offer button,.ru-nav button.go,.pzx-daily .go,.pbh-daily .go,.cb-t.go,.rt-bar button.go,.rt-nav button.go,.rt-finish button.go):not(#_):not(#_):hover:not(:disabled){
+    background:var(--gob-face-h);border-color:var(--gob-rim-h);color:var(--gob-ink);filter:none
+  }
+}
+html:not(.atlas-skin):not([data-ui=meadow]) :is(.mbtn.go,.mbtn.primary,.lesson-actions button.go,.dk-btn.go,.ol-offer button.go,.sbtn.go,.abtn.go,.pz-actions button.go,.pbtn.go,.bbtn.go,.btn.primary,
+  .rules-offer button,.ru-nav button.go,.pzx-daily .go,.pbh-daily .go,.cb-t.go,.rt-bar button.go,.rt-nav button.go,.rt-finish button.go):not(#_):not(#_):active:not(:disabled){
+  background:var(--gob-face-a);border-color:var(--gob-rim);box-shadow:inset 0 2px 7px rgba(0,0,0,.45);transform:translateY(1px);filter:none
+}
+html:not(.atlas-skin):not([data-ui=meadow]) :is(.mbtn.go,.mbtn.primary,.lesson-actions button.go,.dk-btn.go,.ol-offer button.go,.sbtn.go,.abtn.go,.pz-actions button.go,.pbtn.go,.bbtn.go,.btn.primary,
+  .rules-offer button,.ru-nav button.go,.pzx-daily .go,.pbh-daily .go,.cb-t.go,.rt-bar button.go,.rt-nav button.go,.rt-finish button.go):not(#_):not(#_):is(:disabled,.disabled){
+  background:var(--gob-face-d);color:var(--gob-ink-d);border-color:transparent;box-shadow:none;filter:none;opacity:1;transform:none
+}
+html:not(.atlas-skin):not([data-ui=meadow]) :is(.mbtn.go,.mbtn.primary,.lesson-actions button.go,.dk-btn.go,.ol-offer button.go,.sbtn.go,.abtn.go,.pz-actions button.go,.pbtn.go,.bbtn.go,.btn.primary,
+  .rules-offer button,.ru-nav button.go,.pzx-daily .go,.pbh-daily .go,.cb-t.go,.rt-bar button.go,.rt-nav button.go,.rt-finish button.go):not(#_):not(#_):focus-visible{
+  outline:2px solid var(--gob-rim-h);outline-offset:2px
+}
