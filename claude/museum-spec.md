@@ -928,3 +928,14 @@
 - 2026-12-04 名局選に「王者が一手でつまずいた第1局、オールドベリーの「センセーショナル」な勝利」（マリオン・ティンズリー 対 デレク・オールドベリー、1958年、イギリス）。
 - 2026-12-04 名局選の解説を厚く：「吐血の一局」（赤星因徹七段 対 本因坊丈和名人、1835年、日本（江戸））。
 - 2026-12-04 名局選に「中村茂、名人位に帰る」（中村茂 対 長谷川一人、1997年10月12日、日本（京都、京都連珠会本部））。
+- 2026-12-04 名局選の形勢評価を全ゲームに（チェス・将棋・囲碁・シャンチー・リバーシ・チェッカー・連珠・バックギャモン）。`tools/museum-match-eval.js` にゲームごとの計算を足し、`MATCH_EVAL[id].e` にエンジン名、`ms`（1局面の時間、囲碁は `v`＝読みの回数と `komi`）を記録する。
+  - チェス `chess-hce`：chess/engine.js の JS 探索、0.6秒。
+  - 将棋 `shogi-nnue`：shogi/engine_simd_s1280.wasm＋nnue-s1280.bin.gz（ページの探索 v6 の設定）、0.8秒。評価値 v → sigmoid(v/600)。
+  - シャンチー `xiangqi-nnue`：xiangqi/engine_simd.wasm＋nnue.bin.gz、0.8秒。sigmoid(v/220)。終盤の勝ち（とくに投了局面）を互角近く（黒 55% 前後）と見ることがある。
+  - 囲碁 `go-net`：go/engine_simd.wasm＋net_strong.bin.gz、160回の読み。コミは局のもの（`G.komi`、なければ道具の `GO_KOMI`、ない局は 0＝コミ以前の碁）。コミは各局の解説に書いた値（中国ルールの AlphaGo 対 李世乭・柯潔の局は 7.5、それより前の局は 5.5）。
+  - リバーシ `reversi-pattern`：reversi/engine.js の analyze()（weights.bin.gz と book.bin、wasm）、1秒。最終石差 d → sigmoid(d/6)（序盤コースと同じ）。18空き以下で読み切れたら勝ち 100・負け 0・引き分け 50。
+  - チェッカー `checkers-nnue`：checkers/engine_simd.wasm＋evalnet.bin.gz、終盤DBは6駒まで、1秒。sigmoid(v/35)（ネットの倍率）。局面だけを読む（それまでの手順を渡すと、実際には起きなかった千日手を見つけて 50 と 1 を行き来したため）。
+  - 連珠 `renju-nn`：gomoku/engine.js の探索（core_simd.wasm）＋連珠ネット（nn48.wasm＋nn_renju.bin.gz）、連珠ルール、1秒。ネットの出力はロジット×10000 → sigmoid(v/10000)。勝ちを読み切ったら 100 / 0。手番側の負けを読み切った次の局面で読み切れなかったときは、前の値（勝ち）を続ける。
+  - バックギャモン `backgammon-wildbg`（`ply: 2`）：backgammon/bg.js の evalRoll（wildbg の contact / race ネット＋ベアオフDB、backgammon/tools/load.js で読みこむ）、深さ2（21通りの目ごとに1手先を見た最善）。キューブなしのゲームの勝率。ダブル・テイク・パスは駒を動かさないので値もそのまま。
+  - 合法手が1つだけの局面（取りの強制など）は読まないので、その次の局面の値を使う。
+  - 新しい局を足したら `node tools/museum-match-eval.js <ms> <id…>` で計算し、match.js の EVAL_V と museum.js の match.js?v= を上げる。
