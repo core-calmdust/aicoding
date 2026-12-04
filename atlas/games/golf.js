@@ -1,5 +1,5 @@
 /* =====================================================================
-   Table golf (テーブルゴルフ) on the portal — 3D only (no 2D page), a flick game like carrom / crokinole.
+   Flick Links (フリックリンクス) on the portal — 3D only (no 2D page), a flick game like carrom / crokinole.
    · Rules, physics, AI: ../golf/engine.js (GolfEngine), the holes ../golf/holes.js (GolfHoles), the AI thinks in ../golf/worker.js.
    · The hole: Table3D.golf.build (atlas/models/golf.js) — hexagonal tiles with heights. The 盤 row picks the course (6).
    · Controls: drag anywhere and pull back like a slingshot — the direction and the strength in one pull; let go to hit.
@@ -13,7 +13,7 @@
   'use strict';
   const L14 = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
   const TX = {
-    ja: { title: 'テーブルゴルフ', rule: 'ルール', items: 'アイテムあり', pure: 'アイテムなし', holesL: 'ホール数', holesN: '{n}ホール',
+    ja: { title: 'フリックリンクス', rule: 'ルール', items: 'アイテムあり', pure: 'アイテムなし', holesL: 'ホール数', holesN: '{n}ホール',
       c_hills: 'グリーンヒルズ', c_links: 'シーサイドリンクス', c_canyon: 'レッドキャニオン', c_city: 'ダウンタウン', c_factory: 'ギアワークス工場', c_moon: 'ルナベース',
       d_hills: '池と木立の王道コース', d_links: '海風が吹く砂丘のコース', d_canyon: '段差と谷を越える岩山', d_city: 'ビルの谷間をぬう市街地', d_factory: 'ベルトとバンパーの工場', d_moon: '重力の小さい月面基地',
       s_power: 'パワー', s_spin: 'スピン', s_calm: '無風', s_magnet: 'マグネット', s_ghost: 'ゴースト', s_float: 'フロート', s_guide: '予知',
@@ -32,14 +32,14 @@
       never: 'もう表示しない', note: '「{r}」からいつでも見られます', ok: 'OK',
       lv: ['入門：狙いが大きくぶれる', '初級：まっすぐカップを狙う', '中級：風や坂を読む', '上級：最短の道を正確に攻める'], who: ['はじめて', 'ルールを覚えた人', '慣れた人', '強い人'],
       you: 'あなた', p1: 'プレイヤー1', p2: 'プレイヤー2' },
-    en: { title: 'Table Golf', rule: 'Rule', items: 'With items', pure: 'No items', holesL: 'Holes', holesN: '{n} holes',
+    en: { title: 'Flick Links', rule: 'Rule', items: 'With items', pure: 'No items', holesL: 'Holes', holesN: '{n} holes',
       c_hills: 'Green Hills', c_links: 'Seaside Links', c_canyon: 'Red Canyon', c_city: 'Downtown', c_factory: 'Gearworks Factory', c_moon: 'Lunar Base',
       d_hills: 'The classic: ponds and woods', d_links: 'Dunes in a sea wind', d_canyon: 'Ledges and chasms in red rock', d_city: 'Down the streets between towers', d_factory: 'Belts and bumpers on the shop floor', d_moon: 'A moon base in low gravity',
       s_power: 'Power', s_spin: 'Spin', s_calm: 'Calm', s_magnet: 'Magnet', s_ghost: 'Ghost', s_float: 'Float', s_guide: 'Foresight',
       sd_power: 'Goes 1.5× as far', sd_spin: 'Stops dead where it lands', sd_calm: 'No wind on this shot', sd_magnet: 'A bigger cup', sd_ghost: 'Flies through trees and towers', sd_float: 'Skips across water', sd_guide: 'Shows the whole path',
       shot: 'Shot', putt: 'Putter', skill: 'Skill', noSkill: 'None', whole: 'Whole hole', near: 'Back to the ball', scene: 'Course view', table: 'Table', angle: 'View',
       hole: 'H{n}/{m}', par: 'PAR {p}', yd: '{d} cm', wind: 'Wind {v}', calm: 'Calm', strokes: '{n} shots', total: 'Total',
-      turn: "{p}'s turn", think: '{p} is lining up…', aim: 'Pull back to aim, let go to hit', skip: 'Tap to speed up',
+      turn: 'Turn: {p}', think: '{p} is lining up…', aim: 'Pull back to aim, let go to hit', skip: 'Tap to speed up',
       cup: 'In the cup!', ob: 'Out of bounds! 1 penalty stroke', water: 'Splash… 1 penalty stroke', acid: 'Into the acid… 1 penalty stroke', tree: 'Into the trees', got: 'Got the {s} skill!', use: 'Use {s}',
       giveUp: '{p} picks up after {n}', away: '{p} is away and plays first',
       r_ace: 'Hole in one!', r_alb: 'Albatross!', r_eagle: 'Eagle!', r_birdie: 'Birdie!', r_par: 'Par', r_bogey: 'Bogey', r_double: 'Double bogey', r_more: '+{n}',
@@ -143,6 +143,18 @@
     sh.addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (b) { close(); go(b.dataset.h); return; } if (e.target === sh || e.target.closest('[data-x]')) close(); });
   }
 
+  /* ---------- online: the flick on the wire, the holes of a game ---------- */
+  // Online3D's token is { x, ang, v }: x = 10·club (putt 1) + the skill's number (0 none), v = the strength ×100
+  const toWire = s => ({ x: (s.club === 'p' ? 10 : 0) + (s.sk ? (window.GolfEngine.SKILLS.indexOf(s.sk) + 1) : 0), ang: s.ang, v: Math.round(s.pow * 10000) / 100 });
+  function fromWire(w) { if (!w) return null; const x = Math.round(w.x), k = x % 10, o = { ang: w.ang, pow: Math.max(0, Math.min(1, w.v / 100)), club: x >= 10 ? 'p' : 's' }; const sk = k ? window.GolfEngine.SKILLS[k - 1] : ''; if (sk) o.sk = sk; return o; }
+  // the course and the holes from the game id (both clients): h9 = a whole course, h3 = three holes in a row
+  function onlineHoles(gid, v) {
+    let sd = 0; for (const ch of String(gid || 'x')) sd = (sd * 31 + ch.charCodeAt(0)) >>> 0;
+    const G = H(), c = G.courses[sd % G.courses.length], all = c.holes;
+    if (v === 'h9') return { course: c.id, holes: all.slice() };
+    const s0 = (sd >>> 4) % (all.length - 2); return { course: c.id, holes: all.slice(s0, s0 + 3) };
+  }
+
   /* ---------- the card ---------- */
   const RULES = ['items', 'pure'], HOLES = [1, 3, 9];
   const rule = { label: l => tx(l, 'rule'), ownLabel: true, list: RULES, name: (v, l) => tx(l, v),
@@ -157,6 +169,10 @@
     const T3 = ctx.Table3D, TH = window.THREE, t = ctx.t, E = EN(), G = H(), lang = ctx.lang, MG = T3.golf;
     const L = (k, o) => tx(lang, k, o);
     const stage = ctx.mode === 'puzzle', pvp = ctx.mode === 'pvp', rated = ctx.mode === 'rated';
+    // online (2026-12-04, atlas/online3d.js as crokinole): M = the game, me = this device's player (0 = the record's b, who tees off
+    // first). The shooter's write carries the flick and the match state after it; the other side plays the flick back, then takes it.
+    const M = ctx.mode === 'online' && ctx.online ? ctx.online : null, online = !!M, me = M ? M.me : 0;
+    if (online && T3.live) T3.live(true);
     const level = Math.max(1, Math.min(20, +ctx.level || 6));
     const size = +ctx.size || 3, itemsOn = stage ? true : (size < 100), nHoles = stage ? 1 : Math.max(1, size % 100 || 3);
     const youFirst = (+ctx.side || 1) === 1;
@@ -164,12 +180,14 @@
     let course = T3.BOARDS && T3.BOARDS.golf ? T3.BOARDS.golf.get() : 'hills';
     if (rated) course = COURSES[(Math.random() * COURSES.length) | 0];
     let holeIds;
-    if (stage) { const pid = (window.Atlas3D.golf.pending) || dailyNext(); window.Atlas3D.golf.pending = null; holeIds = [G.holes[pid] ? pid : G.courses[0].holes[0]]; course = G.holes[holeIds[0]].th; }
+    if (online) { const o = onlineHoles(M.gid, M.v); holeIds = o.holes; course = o.course; }
+    else if (stage) { const pid = (window.Atlas3D.golf.pending) || dailyNext(); window.Atlas3D.golf.pending = null; holeIds = [G.holes[pid] ? pid : G.courses[0].holes[0]]; course = G.holes[holeIds[0]].th; }
     else { const all = (G.courses.find(c => c.id === course) || G.courses[0]).holes; if (nHoles >= all.length) holeIds = all.slice(); else { const s0 = (Math.random() * (all.length - nHoles + 1)) | 0; holeIds = all.slice(s0, s0 + nHoles); } }
     const nP = stage ? 1 : 2;
-    const human = p => stage || pvp || p === 0;
-    const names = stage ? [L('you')] : pvp ? [L('p1'), L('p2')] : [t('p.you'), t('p.ai')];
-    let m = E.newMatch({ holes: holeIds, n: nP, first: youFirst || stage ? 0 : 1, items: itemsOn });
+    const human = p => online ? p === me : stage || pvp || p === 0;
+    const names = online ? M.names.slice() : stage ? [L('you')] : pvp ? [L('p1'), L('p2')] : [t('p.you'), t('p.ai')];
+    let m = E.newMatch({ holes: holeIds, n: nP, first: online || youFirst || stage ? 0 : 1, items: online || itemsOn });
+    let applied = 0, olT = 0;   // online: flicks of the record played here · the HUD's clock
     let h = null, stopped = false, over = false, busy = false, phase = 'wait', tok = 0, msg = '', club = 's', armed = '', speedUp = 1, hintShot = null;
     const timers = [];
     const later = (f, ms) => { const my = tok; timers.push(setTimeout(() => { if (!stopped && my === tok) f(); }, ms)); };
@@ -314,6 +332,10 @@
       const b = m.balls[Math.max(0, m.turn)] || m.balls[0], dist = Math.round(Math.hypot(h.cup[0] - b.x, h.cup[1] - b.y));
       const info = `${L('hole', { n: m.hi + 1, m: m.holes.length })} · ${L('par', { p: h.par })}` + (innerWidth > 560 ? ` · ${L('yd', { d: dist })}` : '');
       const mid = `<span class="gfm"><small>${esc(info)}</small><span class="hm">${esc(msg)}</span></span>`;
+      if (online) {   // the opponent left, you right; the flick's clock (server time) beside the side to play
+        const tm = !over ? M.toMove() : -1, left = M.left(), ck = q => q === tm ? `<em class="olck${left <= 10000 ? ' low' : ''}">${Math.ceil(left / 1000)}</em>` : '';
+        ctx.hud(pill(1 - me) + ck(1 - me) + mid + pill(me) + ck(me)); return;
+      }
       ctx.hud(nP === 1 ? mid + pill(0) : pill(1) + mid + pill(0));
     }
     const say = s => { msg = s || ''; hud(); };
@@ -471,16 +493,25 @@
 
     /* ---------- the flow ---------- */
     const resName = (n, par) => n === 1 ? L('r_ace') : n - par <= -3 ? L('r_alb') : n - par === -2 ? L('r_eagle') : n - par === -1 ? L('r_birdie') : n === par ? L('r_par') : n - par === 1 ? L('r_bogey') : n - par === 2 ? L('r_double') : L('r_more', { n: n - par });
-    async function shoot(shot) {
+    // auth (online): the opponent's flick — its written state ({ m }) or 'local' (not the last flick of the record: resolved here)
+    async function shoot(shot, auth) {
       if (over || stopped || busy) return;
       busy = true; phase = 'anim'; bb.hidden = true; clearGuides(); hintShot = null; cancel();
+      if (online && !auth) shot = fromWire(M.quant(toWire(shot)));   // (the flick as it goes on the wire: both sides play exactly it)
       const p = m.turn, b = m.balls[p], my = tok;
       (shot.club === 'p' ? SND.putt : SND.swing)(shot.pow);
       if (shot.sk) toast(SKI[shot.sk] + ' ' + L('s_' + shot.sk));
       const sim = E.simulate(h, b.x, b.y, shot, { frames: true, items: m.items });
+      let r = E.apply(m, h, sim, shot.sk || '');
+      if (online && !auth) {   // my flick: its result is the game's — written at once, while it plays back here and there
+        const i = applied; applied++;
+        const nm = r.m, nt = nm.holeOver && !nm.over ? E.startHole(E.nextHole(nm), G.holes[nm.holes[nm.hi + 1]]).turn : Math.max(0, nm.turn);
+        const w = nm.over ? E.winner(nm) : null;
+        M.send(i, toWire(shot), { m: nm }, nt, nm.over ? { win: w < 0 ? 0 : w + 1, why: 'board' } : null).then(ok => { if (!ok && !stopped) resync(); });
+      } else if (auth && auth !== 'local') r = { m: auth.m, info: r.info };
       speedUp = 1; say(human(p) ? L('skip') : '');
       await playback(sim, p); if (stopped || my !== tok) return;
-      const r = E.apply(m, h, sim, shot.sk || ''); m = r.m; const info = r.info;
+      m = r.m; const info = r.info;
       armed = ''; club = 's';
       if (info.pen) {
         (info.res === 'water' ? SND.splash : SND.bad)();
@@ -497,6 +528,48 @@
       if (m.holeOver) return later(holeEnd, info.holed ? 1800 : 1200);
       later(next, info.holed || info.pen ? 1300 : 650);
     }
+
+    /* ---------- online ---------- */
+    const OT = k => window.Online3D ? Online3D.tr(lang, k) : k;
+    function pump() {
+      if (!online || stopped || over || busy || cardEl) return;
+      if (applied < M.n) { if (phase === 'remote' || phase === 'wait') remoteNext(); return; }
+      if (M.g.status !== 'play') finishOnline();
+    }
+    // the written state follows on from mine: the same holes, the same players, scores only growing
+    function stateOk(x) {
+      try { const n = x && x.m; if (!n || !Array.isArray(n.holes) || n.holes.join() !== m.holes.join() || n.n !== 2 || !Array.isArray(n.card) || !Array.isArray(n.balls) || n.balls.length !== 2) return false;
+        return n.card.every((c, q) => Array.isArray(c) && c.every((v, j) => v == null || (Number.isInteger(v) && v > 0 && v <= 10 && (m.card[q][j] == null || m.card[q][j] === v)))) && n.balls.every(b => isFinite(b.x) && isFinite(b.y)); } catch (e) { return false; }
+    }
+    async function remoteNext() {
+      const i = applied, last = i === M.n - 1, w = M.shot(i), pay = last ? M.payload() : null;
+      applied++;
+      const shot = w && fromWire(w);
+      if (!shot || !isFinite(shot.ang) || !(shot.pow >= 0 && shot.pow <= 1) || (pay && !stateOk(pay))) { toast(OT('illegal'), 'bad'); SND.bad(); M.dispute(); return; }
+      const b = m.balls[m.turn], my = tok; busy = true; phase = 'anim';
+      clearGuides(); drawPath(shot, MAT.dot, false); aimArrow(shot.ang, shot.pow); kick(200);
+      await new Promise(r => later(r, 520)); if (stopped || my !== tok) return;
+      busy = false; void b; shoot(shot, pay || 'local');
+    }
+    // the record's state (a resumed game, or a refused write of mine)
+    function fromRecord() {
+      const pay = M.payload(); applied = M.n;
+      if (pay && pay.m) { m = pay.m; if (m.holeOver && !m.over) { m = E.nextHole(m); setHole(m.holes[m.hi]); E.startHole(m, h); } else setHole(m.holes[m.hi]); }
+      makeBalls(); makeItems(); syncBalls(); scenery(); windShow(); hud();
+    }
+    function resync() { tok++; busy = false; cancel(); toast(OT('moveFail'), 'bad'); fromRecord(); later(next, 500); }
+    function finishOnline() {
+      const R = M.result(); if (over || !R) return;
+      tok++; over = true; phase = 'over'; busy = false; bb.hidden = true; clearGuides(); if (ctx.onTurn) ctx.onTurn(-1); clearInterval(olT);
+      const why = R.why, reason = why === 'resign' ? (R.mine ? 'youResigned' : 'oppResigned') : why === 'timeout' ? (R.mine ? 'youTimeout' : 'oppTimeout') : why === 'abandon' ? (R.mine ? 'youAbandon' : 'oppAbandon') : why === 'bad' ? 'illegal' : '';
+      const ow = m.over ? E.winner(m) : null, own = why === 'board' && m.over ? (ow < 0 ? .5 : ow === me ? 1 : 0) : why === 'board' ? null : undefined;
+      const rt = M.finish(own);
+      hud(); (R.s === 1 ? SND.win : R.s === 0 ? SND.bad : SND.good)();
+      say(t(R.s === 1 ? 'res.win' : R.s === 0 ? 'res.lose' : 'res.draw'));
+      if (T3.live) T3.live(false);
+      const sc = m.card.map((c, q) => `${names[q]} ${E.total(m, q)} (${toPar(q)})`).join(' − ');
+      later(() => ctx.onEnd({ online: true, win: R.s === 1, draw: R.s === .5, level: 0, score: sc, why: reason ? OT(reason) : '', rt, rated: M.rated, opp: M.names[1 - me], side: me }), why === 'board' ? 900 : 350);
+    }
     function onTurn() { if (ctx.onTurn) ctx.onTurn(m.turn === 0 ? 0 : 1, { human: human(m.turn), ply: 0 }); }
     async function next() {
       if (over || stopped) return;
@@ -506,11 +579,13 @@
       const b = m.balls[p], here = E.tileAt(h, b.x, b.y);
       club = here && here.c === 'G' ? 'p' : 's';
       frame('aim');
+      if (online && applied >= M.n && M.g.status !== 'play') return finishOnline();
       if (human(p)) {
         phase = 'aim'; say(nP > 1 ? L('turn', { p: names[p] }) + ' · ' + L('aim') : L('aim'));
         showGuides(null); showBtns();
         return;
       }
+      if (online) { phase = 'remote'; bb.hidden = true; say(L(innerWidth <= 560 ? 'turn' : 'think', { p: names[p] })); return pump(); }
       phase = 'ai'; bb.hidden = true; say(L(innerWidth <= 560 ? 'turn' : 'think', { p: names[p] }));
       const my = tok, t0 = performance.now();
       const shot = await think(b, level, m.inv[p]);
@@ -536,10 +611,11 @@
       const close = () => { d.remove(); cardEl = null; done(); };
       d.querySelector('button').onclick = close;
       document.body.appendChild(d); cardEl = d;
+      if (online) later(() => { if (d.parentNode) close(); }, final ? 2500 : 4000);   // (online: the other side is waiting — the card closes itself)
     }
     function holeEnd() {
       if (stage) return finishStage();
-      if (m.over) { scoreCard(true, finish); SND.win(); return; }
+      if (m.over) { scoreCard(true, online ? () => { phase = 'wait'; pump(); } : finish); if (!online) SND.win(); return; }
       scoreCard(false, () => { m = E.nextHole(m); beginHole(); });
     }
     function beginHole() {
@@ -587,7 +663,12 @@
     frame('all');
     const go = () => { beginHoleFirst(); };
     function beginHoleFirst() { whole = true; frame('all', .06); toast(`${L('c_' + h.th)} · ${L('holeN', { n: m.hi + 1 })} · PAR ${h.par}`); later(() => { whole = false; next(); }, 1700); }
-    if (ls.get(HK) !== 'off') howtoCard(go); else later(go, 300);
+    if (online) {   // straight in (the flick's clock is running); a resumed game starts from the record
+      fromRecord();
+      M.on(() => { pump(); if (!over) hud(); });
+      olT = setInterval(() => { if (stopped || over) return; hud(); if (M.toMove() === me && phase === 'aim' && window.CountTick) CountTick.feed(M.left(), 'ol'); }, 250);
+      later(() => { whole = false; next(); }, 900);
+    } else if (ls.get(HK) !== 'off') howtoCard(go); else later(go, 300);
 
     const myTurn = () => !stopped && !over && !busy && phase === 'aim' && human(m.turn);
     const npcPlace = () => innerWidth <= 600 ? { cx: innerWidth / 2, w: innerWidth - 24, bot: 92 } : null;
@@ -596,17 +677,18 @@
       human: 0, noBar: true, noUndo: true, noResign: true,
       inset: () => innerWidth >= 820 ? 76 : 96,
       canUndo: () => false, undo() {},
-      canHint: () => myTurn() && !rated,
+      canHint: () => myTurn() && !rated && !online,
       hint() {
         if (!api.canHint()) return Promise.resolve(false);
         const my = tok, b = m.balls[m.turn]; say('💡…');
         return think(b, 20, []).then(shot => { if (stopped || my !== tok || phase !== 'aim') return false; if (shot) { hintShot = shot; club = shot.club; bb.innerHTML = btnsHtml(); toast('💡 ' + L(shot.club === 'p' ? 'putt' : 'shot') + ' · ' + Math.round(shot.pow * 100) + '%'); } say(L('aim')); showGuides(null); return true; });
       },
       canResign: () => !stopped && !over,
-      resign() { if (over) return; over = true; tok++; phase = 'over'; bb.hidden = true; if (ctx.onTurn) ctx.onTurn(-1); const r = t('act.resigned'); setTimeout(() => { if (!stopped) ctx.onEnd(stage ? { solo: true, win: false, title: r, score: '' } : pvp ? { win: false, draw: false, level, score: r, pvp: true, winnerText: r } : { win: false, draw: false, level, score: r }); }, 200); },
+      resign() { if (online) { M.resign(); return; } if (over) return; over = true; tok++; phase = 'over'; bb.hidden = true; if (ctx.onTurn) ctx.onTurn(-1); const r = t('act.resigned'); setTimeout(() => { if (!stopped) ctx.onEnd(stage ? { solo: true, win: false, title: r, score: '' } : pvp ? { win: false, draw: false, level, score: r, pvp: true, winnerText: r } : { win: false, draw: false, level, score: r }); }, 200); },
       timeout() {},
       stop() {
         if (window.__npcPlace === npcPlace) window.__npcPlace = null;
+        if (online) { if (!over && M.g && M.g.status === 'play') M.resign(); M.stop(); clearInterval(olT); if (T3.live) T3.live(false); }
         stopped = true; tok++; timers.forEach(clearTimeout); cancelAnimationFrame(bobRaf);
         el.removeEventListener('pointerdown', pd); el.removeEventListener('pointermove', pm); el.removeEventListener('pointerup', pu); el.removeEventListener('pointercancel', pu);
         removeEventListener('pointerup', wu, true); removeEventListener('pointermove', wm, true); removeEventListener('resize', onResize);
@@ -624,7 +706,7 @@
   }
 
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.golf = { mx: true, levels: 20, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, tableModes: ['ai', 'pvp'], rule,
+  window.Atlas3D.golf = { online: { lens: l => [['h3', tx(l, 'holesN', { n: 3 })], ['h9', tx(l, 'holesN', { n: 9 })]] }, mx: true, levels: 20, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, tableModes: ['ai', 'pvp'], rule,
     sizes: [1, 3, 9, 101, 103, 109], size0: 3, sizeLabel, sizeName, levelInfo, dailyHtml, dailyDone, dailyNext, bookSheet, pending: null, start, TX, L14, SND, COLOR,
     tabName: (m, l) => m === 'puzzle' ? tx(l, 'stages') : null };
 })();

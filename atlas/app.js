@@ -1891,7 +1891,7 @@
     lv: [0, 400, 720, 1030, 1130, 1230, 1330, 1410, 1490, 1580, 1600, 1630, 1650, 1680, 1700, 1730, 1760, 1800, 1830, 1870, 1900] };
   RTG.hitblow.randSide = true; RTG.cube4.randSide = true;   // (立体四目並べ: the first player has the edge — sides at random, 2026-11-30)   // (ヒット＆ブロー: the second guesser has one more row of clues — sides at random, 2026-11-16)
   const FULL_AI_RT = { latrunculi: 1, foxgeese: 1, riichi: 1, gbmj: 1 };   // rated games against the AI in the full game, and online play (2026-11-19): 相手 = AI / オンライン
-  const RT_NO_ONLINE = { golf: 1, janggi: 1, mancala: 1, dots: 1, hockey: 1, hitblow: 1, cube4: 1 };   // (carrom, crokinole, botao (2026-11-17): online on the table since 2026-11-16 — Atlas3D[id].online)
+  const RT_NO_ONLINE = { janggi: 1, mancala: 1, dots: 1, hockey: 1, hitblow: 1, cube4: 1 };   // (carrom, crokinole, botao (2026-11-17): online on the table since 2026-11-16 — Atlas3D[id].online)
   // 種目 (2026-11-12): each variant has a rating of its own — the standard game keeps the full game's store, a variant 'mini'
   // is stored under '<key>:mini' (the 3D table only; the same ladder of levels, which the variants map onto their own AI steps)
   const rtKey = (id, v) => RTG[id].key + (v ? ':' + v : '');

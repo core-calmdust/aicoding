@@ -1,5 +1,5 @@
 /* =====================================================================
-   Table golf (テーブルゴルフ) — rules, physics and AI (no DOM: the portal, the rules course, the worker and the Node tools share it).
+   Flick Links (フリックリンクス) — rules, physics and AI (no DOM: the portal, the rules course, the worker and the Node tools share it).
    · A hole is a map of hexagonal tiles (pointy-top, axial q / r), each with a surface (fairway, rough, green, bunker, water, trees,
      roads, buildings, conveyors, craters …), a level (its height in stacked tiles) and for some a direction and extras
      (ex.u a ramp up one level towards dir, ex.a a slope arrow's push, ex.w a warp pipe's pair; a conveyor runs along dir).
