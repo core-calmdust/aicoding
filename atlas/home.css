@@ -300,6 +300,7 @@ html.hand-on,html.hand-on body,html.hand-on body *{-webkit-user-select:none;user
 .ic .bdg{position:absolute;top:2px;inset-inline-end:0;z-index:3;display:flex;gap:4px}
 .ic .bdg .badge{height:19px;font-size:10px;padding:0 6px}
 .ic .lab{display:flex;flex-direction:column;align-items:center;gap:5px;width:100%}
+.ic .lab .n{text-wrap:balance}   /* (2026-12-04) long names on two lines are split evenly, not one orphan character (のびのびニャロロ｜ン) */
 .ic span.n{font-weight:900;font-size:14px;line-height:1.25}
 .ic .pr{width:56%;height:6px;border-radius:9px;background:#efe6d0;overflow:hidden}
 .ic .pr i{display:block;height:100%;background:var(--c);border-radius:9px}.ic .pr.off{visibility:hidden}
