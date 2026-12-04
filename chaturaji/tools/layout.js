@@ -12,8 +12,8 @@ const SIZES = [[1920, 1080, 0], [1366, 768, 0], [390, 844, 1], [360, 740, 1], [8
 const CASES = [
   ['board', null],
   ['new', () => document.getElementById('btnNew').click()],
-  ['new-rule', () => { document.getElementById('btnNew').click(); const t = [...document.querySelectorAll('.ngt-bar button')][1]; if (t) t.click(); }],
-  ['new-design', () => { document.getElementById('btnNew').click(); const t = [...document.querySelectorAll('.ngt-bar button')][2]; if (t) t.click(); }],
+  ['new-rule', () => { document.getElementById('btnNew').click(); return new Promise(r => setTimeout(() => { const t = [...document.querySelectorAll('.ngt-bar [role=tab]')][1]; if (t) t.click(); r(); }, 400)); }],
+  ['new-design', () => { document.getElementById('btnNew').click(); return new Promise(r => setTimeout(() => { const t = [...document.querySelectorAll('.ngt-bar [role=tab]')][2]; if (t) t.click(); r(); }, 400)); }],
   ['rules', () => document.getElementById('btnRules').click()],
   ['puzzles', () => document.getElementById('btnPuzzle').click()],
   ['puzzle-play', () => window.__chtDbg.startPuzzle(0, 3)],
@@ -56,7 +56,7 @@ for (const [w, h, mob] of SIZES) for (const [name, act] of CASES) for (const lan
         if (cs.overflow !== 'visible' || cs.textOverflow === 'ellipsis' || cs.whiteSpace === 'nowrap') { if (el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0 && !el.querySelector('svg')) bad.push('文字切れ: ' + name(el)); }
         if (el.matches('button, .btn') && el.textContent.trim()) {   // the text's lines: a Range over each text node, distinct line tops
           const tops = new Set(); const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let tn; while ((tn = tw.nextNode())) { if (!tn.textContent.trim() || tn.parentElement.closest('svg')) continue; const rg = document.createRange(); rg.selectNodeContents(tn); for (const q of rg.getClientRects()) if (q.width > 1) tops.add(Math.round(q.top / 4)); }
-          const multi = el.matches('.mbtn, .ngt-gcard, .pl-row, .card, [class*=card]') || el.querySelectorAll('b, small, br, p, div').length;   // (cards and two-line buttons are meant to wrap)
+          const multi = el.matches('.mbtn, .ngt-gcard, .pl-row, .card, [class*=card]') || el.querySelector('.sw, img') || el.querySelectorAll('b, small, br, p, div').length;   // (picture tiles: the name under the picture may take two lines)   // (cards and two-line buttons are meant to wrap)
           if (!multi && tops.size > 1) bad.push('ボタン文字の改行: ' + name(el)); }
       }));
       if (!shown.length) {
