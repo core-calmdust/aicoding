@@ -26,7 +26,7 @@
   const CMAX = 50;                      // the full lofted shot's carry on level ground, calm, earth gravity
   const LOFT = 40 * Math.PI / 180;
   const PUTT_V = 90;                    // the full putt (cm/s)
-  const CANOPY = 12;                    // trees stand this high above their tile
+  const CANOPY = 8;                    // trees stand this high above their tile
   const BLDG = 3;                       // a building (a block, a machine, a dome) stands this many levels above its tile
   const PUSH = 26, CONV = 150;          // slope arrows / conveyors (cm/s²)
   const ITEMR = 1.7;                    // an item capsule's pick-up radius
@@ -41,12 +41,12 @@
   const DIRV = NB.map(([q, r]) => { const [x, y] = center(q, r); const d = Math.hypot(x, y); return [x / d, y / d]; });
   // surfaces: mu = rolling deceleration (cm/s²), e = bounce (vertical), f = the speed kept on landing, hz = a hazard (water / acid)
   const SURF = {
-    T: { mu: 85, e: .3, f: .46 }, F: { mu: 85, e: .3, f: .46 }, R: { mu: 135, e: .2, f: .36 },   /* (2026-12-04 ユーザー：草のペナルティが重すぎる — 190 / .28 before) */ G: { mu: 44, e: .2, f: .5 },
-    B: { mu: 700, e: 0, f: .07 }, W: { hz: 1, mu: 0, e: 0, f: 0 }, L: { hz: 1, mu: 0, e: 0, f: 0 }, X: { mu: 190, e: .16, f: .28, tree: 1 },
+    T: { mu: 85, e: .3, f: .46 }, F: { mu: 85, e: .3, f: .46 }, R: { mu: 104, e: .24, f: .42 },   /* (2026-12-04 ユーザー：草のペナルティが重すぎる — 190 / .28 before) */ G: { mu: 44, e: .2, f: .5 },
+    B: { mu: 700, e: 0, f: .07 }, W: { hz: 1, mu: 0, e: 0, f: 0 }, L: { hz: 1, mu: 0, e: 0, f: 0 }, X: { mu: 150, e: .18, f: .32, tree: 1 },
     V: { void: 1 }, A: { mu: 40, e: .42, f: .66 }, S: { mu: 52, e: .4, f: .6 }, H: { mu: 46, e: .4, f: .8, bld: 1 },
     M: { mu: 44, e: .45, f: .64 }, C: { mu: 46, e: .42, f: .6, conv: 1 }, K: { mu: 44, e: .45, f: .64, bump: 1 }, P: { mu: 44, e: .42, f: .6, warp: 1 },
     D: { mu: 100, e: .2, f: .42 }, O: { mu: 100, e: .2, f: .42, crater: 1 }, E: { mu: 100, e: .2, f: .42, bld: 1, dome: 1 },
-    Y: { mu: 60, e: .45, f: .62 }, N: { mu: 150, e: .2, f: .34 },
+    Y: { mu: 60, e: .45, f: .62 }, N: { mu: 115, e: .22, f: .4 },
   };
   const isPlay = c => { const s = SURF[c]; return !!s && !s.void; };
 
@@ -102,9 +102,9 @@
   /* ---------- shots ---------- */
   // the clubs (2026-12-04 ユーザー：クラブを選べる方が): d ドライバー (far, low, runs on) · s アイアン (as before) · w ウェッジ (short, high,
   // stops; the one for the sand) · p パター (rolls). cmax: the full carry (cm, ×the gravity), loft, roll: how much of its speed a landing keeps
-  const CLUBS = { d: { cmax: 60, loft: 24, roll: 1.2 }, s: { cmax: CMAX, loft: 40, roll: 1 }, w: { cmax: 27, loft: 58, roll: .45 }, p: { putt: 1 } };
+  const CLUBS = { d: { cmax: 60, loft: 24, roll: 1.2 }, s: { cmax: CMAX, loft: 40, roll: 1 }, w: { cmax: 34, loft: 54, roll: .55 }, p: { putt: 1 } };
   // the lie (2026-12-04 ユーザー：サンドのデメリットが低い): from a bunker only the wedge gets out cleanly; the rough holds back the long clubs
-  const LIE = { B: { d: .3, s: .45, w: .85, p: .35 }, R: { d: .82, s: .93, w: 1, p: .82 }, N: { d: .75, s: .9, w: .97, p: .72 }, X: { d: .75, s: .9, w: .97, p: .72 } };
+  const LIE = { B: { d: .3, s: .45, w: .85, p: .35 }, R: { d: .9, s: .97, w: 1, p: .9 }, N: { d: .85, s: .95, w: 1, p: .82 }, X: { d: .85, s: .95, w: 1, p: .82 } };
   function launch(h, shot, lie) {
     const p = Math.max(0, Math.min(1, shot.pow)), a = shot.ang, boost = shot.sk === 'power' ? 1 : 0, C = CLUBS[shot.club] || CLUBS.s, lk = (LIE[lie] || {})[shot.club] || 1;
     if (C.putt) { const v = (5 + (PUTT_V - 5) * Math.pow(p, 1.5)) * (boost ? 1.4 : 1) * lk; return { vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 0, air: false }; }
@@ -132,7 +132,7 @@
     if (z < -1e8) z = 0;
     const cx = h.cup[0], cy = h.cup[1];
     const frames = o.frames ? [x, y, z] : null, events = o.fast ? null : [];
-    let t = 0, nextF = 1 / FPS, res = 'rest', tree = false, still = 0, lastWarp = null, lastBump = -1, tAir = 0, landed = 0;
+    let gapT = null, t = 0, nextF = 1 / FPS, res = 'rest', tree = false, still = 0, lastWarp = null, lastBump = -1, tAir = 0, landed = 0;
     const ev = (k, v, ex) => { if (events) events.push(Object.assign({ t, k, v: v || 0 }, ex || {})); };
     const out = r => { res = r; };
     for (let n = 0; t < TMAX; n++) {
@@ -143,7 +143,9 @@
         const nx = x + vx * DT, ny = y + vy * DT, nz = z + vz * DT;
         const nt = tileAt(h, nx, ny), gz = groundOf(nt, nx, ny);
         // into the trees: the canopy catches it (once), it drops
-        if (nt && nt.s.tree && nz < nt.lv * H + CANOPY && !tree && !ghost) { tree = true; vx *= .18; vy *= .18; vz = Math.min(vz, 0) * .3; ev('tree', Math.hypot(vx, vy) * 5); }
+        // (2026-12-04 ユーザー：林のタイルからウェッジが全く飛ばない — a ball played from under the trees was caught by its own tile's canopy
+        // at once: the canopy only catches a ball coming down into it from another tile — a rising ball finds its way out between the trunks)
+        if (nt && nt.s.tree && nt !== t0 && vz < 0 && nz < nt.lv * H + CANOPY && !tree && !ghost && nt !== gapT && !(LU && LU() < .35 && (gapT = nt))) { tree = true; vx *= .32; vy *= .32; vz = Math.min(vz, 0) * .3; ev('tree', Math.hypot(vx, vy) * 5); }   // (a gap in the leaves now and then; a lower canopy)
         if (gz < -1e8) {   // over a chasm / off the board: it falls; gone when it is well below the board
           x = nx; y = ny; z = nz; cur = nt;
           if (z < -3 * H) { out('ob'); break; }

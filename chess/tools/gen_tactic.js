@@ -1,6 +1,6 @@
 // (2026-11-28 第2期 担当A) candidates for the chess tactics lessons「ただの駒を取る」capture・「狙われた駒を守る」escape — random sparse
 // boards that pass the strict checks of tools/lesson-verify-chbasic.js (one answer by the material search and the site's engine).
-// usage: node chess/tools/gen_tactic.js <capture|escape|fork|pin> <spec> [count] [seed]   spec: white pieces / black pieces, e.g. "Q,N,P,P/r,b,n,p,p"
+// usage: node chess/tools/gen_tactic.js <capture|escape|fork|pin|mate2> <spec> [count] [seed]   spec: white pieces / black pieces, e.g. "Q,N,P,P/r,b,n,p,p"
 'use strict';
 const path = require('path');
 const V = require(path.join(__dirname, '../../tools/lesson-verify-chbasic.js'));
@@ -55,6 +55,17 @@ for (let it = 0; it < 3e6 && found.length < want; it++) {
     if (!L.skewer && !V.pinStuck(Lb, fen, ans)) continue;
     if (process.env.PC && 'xpnbrqk'[p.b[E.sqOf(ans.slice(0, 2))] & 7] !== process.env.PC) continue;
     d = legal.length;
+  } else if (sid === 'mate2') {   // (2026-12-04 担当A4) one first move that mates in 2 (no mate in 1), 3 checks or more, 2 replies or more;
+    // CHK=1 the answer checks, CHK=0 a quiet move; SAC=1 the moved piece can be taken (a sacrifice)
+    if (Lb.mates1(p).length) continue;
+    const chk = legal.filter(u => Lb.after(fen, u).inCheck()); if (chk.length < 3) continue;
+    const S = Lb.m2set(fen); if (S.length !== 1) continue; ans = S[0];
+    if ((p.b[E.sqOf(ans.slice(0, 2))] & 7) === 6 || ans.length > 4) continue;
+    const z = Lb.after(fen, ans); if (z.legal().length < 2) continue;
+    if (process.env.CHK === '1' && !z.inCheck()) continue; if (process.env.CHK === '0' && z.inCheck()) continue;
+    const G = FX(fen, ans); if (process.env.SAC === '1' && !G.taken) continue; if (process.env.SAC === '0' && G.taken) continue;
+    if (process.env.PC && 'xpnbrqk'[p.b[E.sqOf(ans.slice(0, 2))] & 7] !== process.env.PC) continue;
+    d = legal.length;
   } else {
     if (hgOp.length || hgMe.length !== 1) continue; const s0 = hgMe[0]; if ((p.b[E.sqOf(s0)] & 7) === 1) continue;
     const own = legal.filter(u => u.slice(0, 2) === s0); if (own.length < 4) continue;
@@ -63,7 +74,7 @@ for (let it = 0; it < 3e6 && found.length < want; it++) {
     d = legal.length;
   }
   const B = Lb.brd(fen); if (pool.some(([, x]) => Lb.near(B, x)) || found.some(f => Lb.near(B, Lb.brd(f.fen)))) continue;
-  if (W) { let bad = false; for (const n of [2e5, 8e5]) { const R = W.analyze(fen, [], n); if (R[0].uci !== ans || (R[1] && R[0].v - R[1].v < 150) || Math.abs(R[0].v) > 20000) bad = true;
+  if (W && sid !== 'mate2') { let bad = false; for (const n of [2e5, 8e5]) { const R = W.analyze(fen, [], n); if (R[0].uci !== ans || (R[1] && R[0].v - R[1].v < 150) || Math.abs(R[0].v) > 20000) bad = true;
       // (= CHESS.points: every other move under 16 — the win chance must not be saturated)
       const wp = v => 1 / (1 + Math.pow(10, -v / 400)); if (!bad && R.slice(1).some(e => Math.round(20 * (1 - (wp(R[0].v) - wp(e.v)) / .45)) >= 16)) bad = true; } if (bad) continue; }
   const F = V.words3d(() => 0).X.chLsF(fen, ans);
