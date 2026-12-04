@@ -20,7 +20,7 @@ const t = (k, v) => { let s = (I[LANG] && I[LANG][k] != null ? I[LANG][k] : I.en
 // ---------------------------------------------------------------- save
 // st: 'C-S' → { s: ★, t: best ms } · ta: { s|m|l: { b: best ms, n: plays, w: wins } } · les: { id: 1 } · cur: a board left half-way
 const KEY = 'aicoding-mines';
-const DEF = { v: 1, st: {}, ta: {}, les: {}, claim: {}, last: null, hints: 5, theme: 'night', snd: true, vib: true, auto: true, name: '', seenTech: {}, cur: null, tot: 0, lp: 340 };
+const DEF = { v: 1, st: {}, ta: {}, les: {}, claim: {}, last: null, hints: 5, theme: 'leaf', snd: true, vib: true, auto: true, name: '', seenTech: {}, cur: null, tot: 0, lp: 340 };
 let DB = (() => { try { return Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return Object.assign({}, DEF); } })();
 if (!DB.ta) DB.ta = {}; if (!DB.les) DB.les = {}; if (!DB.seenTech) DB.seenTech = {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} };
@@ -35,6 +35,31 @@ const fmt = ms => { if (ms == null) return '—'; const s = Math.floor(ms / 1000
 let STAGES = null;   // { levels: [{ g, w, h, n, s: [board…] }] } — a "level" here is a chapter (章)
 let M = null;   // rewards, gacha and the character book (meta.js)
 const dailyCache = {};
+/* today's boards (独立レビュー 2026-12-04: the hard one took over 0.6 s on the page): built in a worker, never on the page's thread, and
+   kept for the day (localStorage aicoding-mines-dboards), so the next visit has them at once. dailyGet(d, k, cb): cb(P) when ready (at once if known).
+   Only without workers (or if the worker fails) is the board built on the page, as before. */
+const BKEY = 'aicoding-mines-dboards';   // today's boards (not the daily records, which are DKEY)
+let dWorker = null, dWait = {};
+function dailyStore(d, k, J) { try { const o = JSON.parse(localStorage.getItem(BKEY) || '{}'); Object.keys(o).forEach(x => { if (x !== d) delete o[x]; }); (o[d] = o[d] || {})[k] = J; localStorage.setItem(BKEY, JSON.stringify(o)); } catch (e) {} }
+function dailyKnown(d, k) {
+  const key = d + ':' + k; if (dailyCache[key]) return dailyCache[key];
+  try { const o = JSON.parse(localStorage.getItem(BKEY) || '{}'), J = o[d] && o[d][k]; if (J && J.v === HE.GEN_V) { const P = HE.parse(J); P.n = P.n || J.m.length / 2; return (dailyCache[key] = P); } } catch (e) {}
+  return null;
+}
+function dailyNow(d, k) { const P = dailyKnown(d, k); if (P) return P; const Q = HE.daily(d, k); if (Q) { dailyCache[d + ':' + k] = Q; dailyStore(d, k, Object.assign(HE.pack(Q), { v: HE.GEN_V })); } return Q; }
+function dailyGet(d, k, cb) {
+  const P = dailyKnown(d, k); if (P) { cb(P); return; }
+  const key = d + ':' + k; if (dWait[key]) { dWait[key].push(cb); return; } dWait[key] = [cb];
+  const done = Q => { const l = dWait[key] || []; delete dWait[key]; l.forEach(f => f(Q)); };
+  try {
+    if (!dWorker) { const se = document.querySelector('script[src^="engine.js"]'), src = se ? se.src : new URL('engine.js', location.href).href;
+      dWorker = new Worker(URL.createObjectURL(new Blob([`importScripts(${JSON.stringify(src)});onmessage=e=>{const[d,k]=e.data,E=self.MinesEngine,P=E.daily(d,k);postMessage([d,k,P?Object.assign(E.pack(P),{v:E.GEN_V}):null]);};`], { type: 'text/javascript' })));
+      dWorker.onmessage = e => { const [d2, k2, J] = e.data; if (!J) { done2(d2, k2, dailyNow(d2, k2)); return; } dailyStore(d2, k2, J); done2(d2, k2, dailyKnown(d2, k2)); };
+      dWorker.onerror = () => { const ks = Object.keys(dWait); dWorker = null; ks.forEach(x => { const [a, b] = x.split(':'); done2(a, b, dailyNow(a, b)); }); }; }
+    dWorker.postMessage([d, k]);
+  } catch (e) { done(dailyNow(d, k)); }
+}
+function done2(d, k, P) { const key = d + ':' + k, l = dWait[key] || []; delete dWait[key]; l.forEach(f => f(P)); }
 // the techniques (the solver's 1–4), with their marks
 const TECH_IC = {
   1: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 12h6"/></svg>',
@@ -153,21 +178,21 @@ function hexOklch(h) {
   const a = 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, b = .0259040371 * l + .7827717662 * m - .808675766 * s;
   return [.2104542553 * l + .793617785 * m - .0040720468 * s, Math.hypot(a, b), (Math.atan2(b, a) * 180 / Math.PI + 360) % 360];
 }
-const SKIN_VARS = ['--bar', '--bar2', '--acc', '--acc2', '--soft', '--bg', '--card', '--board', '--line', '--mute'];
-/* (2026-12-02 ユーザー「ゲーム中は完璧だけどポータル側との見た目の乖離が大きいのでポータルの雰囲気を合わせて欲しい」) the whole app is
-   the dark neon of the play screen: every skin gets the night paper in its own hue (the page colour's hue; no skin = the leaf's
-   green), the accent a bright tint of that hue. Before, only the dark skins were dark and the rest were white pages. */
+const SKIN_VARS = ['--bar', '--bar2', '--acc', '--acc2', '--soft', '--bg', '--card', '--board', '--line', '--mute', '--hfb'];
+/* (2026-12-04 ユーザー「デザインはネオン系じゃなくて森をイメージした感じにした方がよい」) the whole app is a wood by day: every skin
+   gets a pale parchment in its own hue (the page colour's hue; no skin = the moss green), moss-dark bars, a deep accent of the hue
+   that reads on the light page, and an ochre second accent. The same paper on home, the stage map, play and the rules. */
 function skinVars(I) {
-  let h = 158;   // (no skin yet: the moss green of the default board)
+  let h = 135;   // (no skin yet: the moss green of the default board)
   if (I && typeof I.hue === 'number') h = I.hue;   // this game's own skins (skins.js) give their hue
   else if (I && I.page) { const [, C0, h0] = hexOklch(I.page); if (C0 >= .01) h = Math.round(h0); }
   const o = (L, C, hh = h) => `oklch(${L} ${C} ${Math.round(hh) % 360})`;
-  return { '--bar': o(.3, .05), '--bar2': o(.24, .04), '--acc': o(.8, .14), '--acc2': o(.76, .12, h + 50), '--soft': o(.26, .035), '--bg': o(.15, .02), '--card': o(.2, .022), '--board': o(.18, .02), '--line': o(.31, .03), '--mute': o(.72, .03) };
+  return { '--bar': o(.5, .07), '--bar2': o(.43, .065), '--acc': o(.55, .1), '--acc2': o(.62, .11, 70), '--soft': o(.92, .035), '--bg': o(.93, .025), '--card': o(.985, .01, 90), '--board': o(.96, .015), '--line': o(.86, .025), '--mute': o(.5, .03), '--hfb': o(.92, .03) };
 }
 let themeKey = '';
 function applyTheme(I) {
   if (I === undefined) I = M && M.skinNow ? M.skinNow() : null;
-  const b = document.body, th = 'night', v = skinVars(I), key = th + JSON.stringify(v || {});
+  const b = document.body, th = 'leaf', v = skinVars(I), key = th + JSON.stringify(v || {});
   if (key === themeKey) return; const flip = themeKey && DB.theme !== th; themeKey = key;
   DB.theme = th; b.dataset.theme = th;
   SKIN_VARS.forEach(k => b.style.setProperty(k, v[k]));
@@ -193,19 +218,19 @@ function renderHome() {
   const [cl, cs] = nextOpen(), fresh = !Object.keys(DB.st).length, J = STAGES.levels[cl].s[cs], L = STAGES.levels[cl];
   $('#heroCap').textContent = fresh ? t('h.first') : LVW() + ' ' + (cl + 1) + ' · STAGE ' + (cs + 1);
   $('#heroTitle').textContent = t('lv.' + (cl + 1));
-  $('#heroSub').innerHTML = `<span>${MUSH_IC}${esc(t('h.size', { w: J.w, h: J.h, n: L.n }))}</span><i class="ric t${J.k}" title="${esc(t('tech.' + J.k))}">${TECH_IC[J.k]}</i><em>${esc(t('tech.' + J.k))}</em>`;
+  $('#heroSub').innerHTML = `<span>${MUSH_IC}${esc(t('h.size', { w: J.w, h: J.h, n: nOf(J) }))}</span><i class="ric t${J.k}" title="${esc(t('tech.' + J.k))}">${TECH_IC[J.k]}</i><em>${esc(t('tech.' + J.k))}</em>`;
   $('#heroGo').innerHTML = `${esc(fresh ? t('h.start') : t('h.cont'))} <span class="arw">▶</span>`;
   $('#heroGo').onclick = () => play(cl, cs);
   { const hs = $('#heroSide'), c = clearedIn(cl), n = L.s.length;
     if (hs) hs.innerHTML = `<div class="hsr"><svg class="bigring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="v" cx="22" cy="22" r="19" style="stroke-dasharray:${(c / n * 119.4).toFixed(1)} 119.4"/></svg><b class="num">${c}</b><small class="num">/${n}</small></div>
       <div class="hsl"><span>${esc(LVW())} ${cl + 1} ★</span><b class="num">${starsIn(cl)}<small>/${n * 3}</small></b></div><div class="hsl"><span>${esc(t('r.cleared'))}</span><b class="num">${Object.keys(DB.st).length}<small>/${nStages()}</small></b></div>`; }
-  $('#heroTag').textContent = LVW() + ' ' + (cl + 1) + '-' + (cs + 1);
+  $('#heroTag').innerHTML = esc(LVW()) + ' <bdi dir="ltr">' + (cl + 1) + '-' + (cs + 1) + '</bdi>';
   startDemo(J);
   renderProfile();
   renderLevels();
   // build today's three boards while the page is idle (a phone needs a moment for the hard one)
   const idle = window.requestIdleCallback || (f => setTimeout(f, 400)), d = today();
-  ['e', 'm', 'h'].forEach((k, i) => idle(() => { const key = d + ':' + k; if (!dailyCache[key]) dailyCache[key] = HE.daily(d, k); }, { timeout: 3000 + i * 1000 }));
+  ['e', 'm', 'h'].forEach((k, i) => idle(() => dailyGet(d, k, () => {}), { timeout: 1500 + i * 500 }));
   if (!curTab) curTab = DB.tab || 'daily';
   setTab(curTab, true);
 }
@@ -259,11 +284,14 @@ function grpList() {
     return { g, col, ls, n: ls.reduce((a, l) => a + clearedIn(l), 0), L: ls.reduce((a, l) => a + STAGES.levels[l].s.length, 0), open: ls.some(levelOpen) }; }).filter(x => x.ls.length);
 }
 const lvTech = L => L.s.reduce((m, J) => Math.max(m, J.k || 1), 1);
+// (2026-12-04) a chapter's stages come in three board shapes: its cards show the range of mushrooms, a stage its own size
+const nOf = J => J.m.length / 2;
+const lvRange = L => { const a = L.s.map(nOf), lo = Math.min(...a), hi = Math.max(...a); return lo === hi ? String(lo) : `<bdi dir="ltr">${lo}–${hi}</bdi>`; };
 function lvCard(l) {
   const L = STAGES.levels[l], open = levelOpen(l), c = clearedIn(l), s = starsIn(l), n = L.s.length, pct = c / n, k = lvTech(L);
   return `<button class="lv${open ? '' : ' lock'}${c === n ? ' full' : ''}" data-l="${l}" style="--i:${l}" ${open ? '' : 'aria-disabled="true"'}>
       <span class="lvart"><canvas class="lvcv"></canvas>${open ? `<svg class="lvring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5"/><circle class="v" cx="18" cy="18" r="15.5" style="stroke-dasharray:${(pct * 97.4).toFixed(1)} 97.4"/></svg>` : ''}</span>
-      <span class="lvtx"><span class="lvno">${esc(LVW())} ${l + 1}</span><b class="lvnm">${esc(t('lv.' + (l + 1)))}</b><span class="lvr"><i class="ric t${k}" title="${esc(t('tech.' + k))}">${TECH_IC[k]}</i><span class="lvsz num">${L.w}×${L.h}</span>${open && c ? `<span class="lvst">★ ${s}<small>/${n * 3}</small></span>` : ''}</span>
+      <span class="lvtx"><span class="lvno">${esc(LVW())} ${l + 1}</span><b class="lvnm">${esc(t('lv.' + (l + 1)))}</b><span class="lvr"><i class="ric t${k}" title="${esc(t('tech.' + k))}">${TECH_IC[k]}</i><span class="lvsz num">${MUSH_IC}${lvRange(L)}</span>${open && c ? `<span class="lvst">★ ${s}<small>/${n * 3}</small></span>` : ''}</span>
         <span class="lvpg"><span class="lvpb"><i style="width:${(pct * 100).toFixed(1)}%"></i></span><small class="num">${c}/${n}</small></span></span>
       ${open ? '' : '<span class="lk"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>'}</button>`;
 }
@@ -476,9 +504,9 @@ function renderDailyTab() {
   wireCal(); miniRank('e');
   // the day's figures and their rules (built while idle, or now)
   const idle = window.requestIdleCallback || (f => setTimeout(f, 60)), rules = {};
-  tiers.forEach((k, i) => idle(() => { const key = d + ':' + k; if (!dailyCache[key]) dailyCache[key] = HE.daily(d, k); const P = dailyCache[key], cv = $(`#dailyP .dcard[data-k="${k}"] canvas`); if (!P || !cv) return; HB.thumb(cv, P, pal(), { open: r0[k] ? 1 : 0 });
+  tiers.forEach((k, i) => idle(() => dailyGet(d, k, P => { const cv = $(`#dailyP .dcard[data-k="${k}"] canvas`); if (!P || !cv) return; HB.thumb(cv, P, pal(), { open: r0[k] ? 1 : 0 });
     rules[k] = P;
-    if (Object.keys(rules).length === 3) { const el = $('#dRules'); if (el) el.innerHTML = `<h4>${esc(t('d.rules'))}</h4>` + tiers.map(x => { const Q = rules[x]; return `<div class="drule"><i class="ric t${Q.k}">${TECH_IC[Q.k]}</i><div><b>${esc(t('d.' + x))} · ${Q.w}×${Q.h}</b><span>${MUSH_IC}${Q.n} · ${esc(t('tech.' + Q.k))}</span></div></div>`; }).join(''); } }, { timeout: 500 + i * 250 }));
+    if (Object.keys(rules).length === 3) { const el = $('#dRules'); if (el) el.innerHTML = `<h4>${esc(t('d.rules'))}</h4>` + tiers.map(x => { const Q = rules[x]; return `<div class="drule"><i class="ric t${Q.k}">${TECH_IC[Q.k]}</i><div><b>${esc(t('d.' + x))} · ${Q.w}×${Q.h}</b><span>${MUSH_IC}${Q.n} · ${esc(t('tech.' + Q.k))}</span></div></div>`; }).join(''); } }), { timeout: 500 + i * 250 }));
 }
 async function miniRank(k) {
   const el = $('#dRk'); if (!el) return;
@@ -535,7 +563,7 @@ function openLevel(l) {
   curLevel = l; show('level');
   const L = STAGES.levels[l];
   $('#lvTitle').innerHTML = `<small>${esc(LVW())} ${l + 1} · ${clearedIn(l)}/${L.s.length} · ★ ${starsIn(l)}/${L.s.length * 3}</small><b>${esc(t('lv.' + (l + 1)))}</b>`;
-  { const k = lvTech(L); $('#lvInfo').innerHTML = `<span class="rtag t${k}">${TECH_IC[k]}${esc(t('tech.' + k))}</span><span class="rtag sz">${MUSH_IC}${L.w}×${L.h} · ${L.n}</span>`; }
+  { const k = lvTech(L); $('#lvInfo').innerHTML = `<span class="rtag t${k}">${TECH_IC[k]}${esc(t('tech.' + k))}</span><span class="rtag sz">${MUSH_IC}${lvRange(L)}</span>`; }
   let nextS = L.s.findIndex((_, s) => !rec(l, s));
   const g = $('#stGrid'); g.innerHTML = L.s.map((J, s) => { const r = rec(l, s), open = stageOpen(l, s);
     return `<button class="stt${r ? ' done' : ''}${open ? '' : ' lock'}${s === nextS ? ' next' : ''}" data-s="${s}" style="--i:${s}"><canvas></canvas><span class="sno">${s + 1}</span><span class="sst">${r ? '★'.repeat(r.s) + '<em>' + '★'.repeat(3 - r.s) + '</em>' : ''}</span>${r && r.t ? `<span class="stm">${fmt(r.t)}</span>` : ''}</button>`; }).join('');
@@ -668,14 +696,16 @@ function play(l, s) {
 }
 function playDaily(k) {
   const d = today(), key = d + ':' + k;
-  const P = dailyCache[key] || (dailyCache[key] = HE.daily(d, k));
-  if (!P) { toastHome('…'); return; }
+  const P0 = dailyKnown(d, k);
+  if (!P0) { toastHome('…'); dailyGet(d, k, Q => { if (Q && document.body.dataset.screen === 'home') playDaily(k); }); return; }
+  const P = P0;
   G = { mode: 'daily', tier: k, date: d, P, acc: 0, running: false, hintUsed: 0, dead: 0, done: false, pen: 0 };
   setupPlay(P, [d.slice(5).replace('-', '/'), t('d.' + k), t('d.short'), t('d.tier')]);
 }
 // a board left half-way (back to the list or home, a swipe, the browser's back) is kept: coming back to the same board puts the opened
 // cells, the flags and the time back (one at a time; cleared when the board is solved). Time attack boards are not kept.
-const curKey = () => G ? (G.mode === 'daily' ? 'd:' + G.date + ':' + G.tier : G.mode === 'ta' ? '' : 's:' + G.l + '-' + G.s) : '';
+// the key names the board's data too (stages.json v2 2026-12-04, the daily generator GEN_V): a game in progress on an old board is not put on a new one
+const curKey = () => G ? (G.mode === 'daily' ? 'd' + HE.GEN_V + ':' + G.date + ':' + G.tier : G.mode === 'ta' ? '' : 's2:' + G.l + '-' + G.s) : '';
 const bits = a => { let s = ''; for (let i = 0; i < a.length; i += 5) { let v = 0; for (let k = 0; k < 5; k++) v |= (a[i + k] ? 1 : 0) << k; s += v.toString(32); } return s; };
 const unbits = (s, n) => { const a = new Uint8Array(n); for (let i = 0; i < s.length; i++) { const v = parseInt(s[i], 32); for (let k = 0; k < 5; k++) if (i * 5 + k < n) a[i * 5 + k] = (v >> k) & 1; } return a; };
 function saveCur() {
@@ -805,7 +835,7 @@ function lvDoneRun(ov, l) {
   const L = STAGES.levels[l], cells = [...ov.querySelectorAll('.clvg span')], n = ov.querySelector('.clvn'), st = +n.dataset.n, T0 = 650, STEP = Math.max(22, Math.round(1100 / Math.max(1, cells.length)));
   let ff = false, timers = [];
   // one canvas over the grid holds the twenty figures (one layer, not twenty); each is drawn into its cell when the cell lights up
-  const cv = ov.querySelector('.clvc'), gr = cv.parentNode.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+  const cv = ov.querySelector('.clvc'), gr = cv.parentNode.getBoundingClientRect(), dpr = devicePixelRatio || 1;
   cv.width = Math.round(gr.width * dpr); cv.height = Math.round(gr.height * dpr);
   const boxes = cells.map(c => { const b = c.getBoundingClientRect(); return { x: b.left - gr.left + 2, y: b.top - gr.top + 2, w: b.width - 4, h: b.height - 4, d: dpr }; });
   const light = i => { const c = cells[i]; if (!c || c.classList.contains('on')) return; c.classList.add('on'); HB.thumb(cv, pz(L.s[i]), pal(), { open: 1, at: boxes[i] }); if (!ff && i % 2 === 0) SND.tap && SND.tap(); };
@@ -1067,7 +1097,7 @@ function wire() {
 async function boot() {
   applyLang(); applyTheme(); wire();
   SND.on = DB.snd && (isPhone() || (() => { try { return localStorage.getItem('atlas-sfx') !== '0'; } catch (e) { return true; } })());
-  try { STAGES = await (await fetch('stages.json?v=' + (window.MINES_STAGES_V || 1))).json(); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
+  try { STAGES = await (await fetch('stages.json?v=' + (window.MINES_STAGES_V || 2))).json(); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
   if (STAGES.chapters && !STAGES.levels) STAGES.levels = STAGES.chapters;
   { let a = 0; G0 = STAGES.levels.map(L => { const x = a; a += L.s.length; return x; }); }
   try { history.replaceState({ scr: 'home' }, ''); } catch (e) {}

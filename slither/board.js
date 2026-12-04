@@ -136,7 +136,8 @@ const RMQ = { matches: false };   // effects follow the game's own settings, nev
 // ---------------------------------------------------------- the board
 // the numbers: Jost (latin digits) in every language
 const NUMFONT = '"Jost", "Zen Maru Gothic", system-ui, sans-serif';
-const CORAL = [255, 128, 112];
+const CORAL = [232, 132, 118];
+const calm = c => { const y = c[0] * .2126 + c[1] * .7152 + c[2] * .0722; return c.map(v => (v + (y - v) * .3) * .93); };
 function create(cv, opts = {}) {
   const ctx = cv.getContext('2d', { alpha: true });
   let P = null, M = null;           // the puzzle, the marks (0 empty, 1 line, 2 ×)
@@ -144,7 +145,7 @@ function create(cv, opts = {}) {
   let tName = SCENES[opts.theme] ? opts.theme : 'night', T = SCENES[tName], C = {}, LV = -1, LUT = null, LOOP = null;
   const setColors = () => { C = {}; for (const k in T) if (typeof T[k] === 'string') C[k] = hex2rgb(T[k]); LUT = journey(tName, LV, true); LOOP = loop(tName, LV, true); };
   setColors();
-  let W = 0, Hh = 0, dpr = 1, u = 40, ox = 0, oy = 0, LW = 5, DR = 3;
+  let tr = false, W = 0, Hh = 0, dpr = 1, u = 40, ox = 0, oy = 0, LW = 5, DR = 3;
   let retryN = 0, raf = 0, frameT = [], drawMs = [], lastF = null, lastAct = 0;
   const fx = [];                     // effects: { k: kind, t0, dur, … }
   const eAnim = new Map();           // edge → { t0, from (0|1: which end it grows from), add (true) / remove (false), v (old value) }
@@ -164,7 +165,7 @@ function create(cv, opts = {}) {
   function placeLayers() {
     if (!bEl) return;
     const s = bEl.style; s.position = 'absolute'; s.left = cv.offsetLeft + 'px'; s.top = cv.offsetTop + 'px'; s.width = W + 'px'; s.height = Hh + 'px';
-    s.pointerEvents = 'none'; s.mixBlendMode = 'screen'; s.filter = `blur(${Math.max(3, Math.round(LW * 1.25))}px)`; s.opacity = '.9';
+    s.pointerEvents = 'none'; s.mixBlendMode = 'screen'; s.filter = `blur(${Math.max(3, Math.round(LW * 1.25))}px)`; s.opacity = '.32';
     bEl.width = Math.max(1, Math.round(W / 2)); bEl.height = Math.max(1, Math.round(Hh / 2));
     bloomKey = '';
   }
@@ -175,18 +176,25 @@ function create(cv, opts = {}) {
     dpr = Math.min(window.devicePixelRatio || 1, opts.mini ? 2 : 3);   // iPhone (3×): the numbers and tubes crisp; redrawn only on change
     cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(Hh * dpr));
     if (!P || W < 40 || Hh < 40) { u = 0; placeLayers(); return; }
-    const pad = opts.mini ? 14 : clamp(Math.min(W, Hh) * .05, 14, 40);
+    // a phone held sideways: a tall board turns a quarter (its columns become rows) so the cells use the long side, the margins thin
+    tr = !opts.mini && W > Hh * 1.15 && P.h > P.w;
+    const side = !opts.mini && Hh < 460 && W > Hh;
+    const pad = opts.mini ? 14 : side ? 6 : W < 420 ? 9 : clamp(Math.min(W, Hh) * .05, 14, 40);   // a narrow phone: thin margins, the cells as wide as can be
     const top = Math.max(pad, opts.topGap ? (+opts.topGap() || 0) : 0);
-    u = Math.min((W - pad * 2) / P.w, (Hh - pad - top) / P.h);
+    const gw = tr ? P.h : P.w, gh = tr ? P.w : P.h;
+    u = Math.min((W - pad * 2) / gw, (Hh - pad - top) / gh);
     u = Math.min(u, opts.mini ? 64 : Math.max(70, Math.min(W, Hh) / 7.5));
-    ox = (W - u * P.w) / 2; oy = top + (Hh - pad - top - u * P.h) / 2;
+    ox = (W - u * gw) / 2; oy = top + (Hh - pad - top - u * gh) / 2;
     LW = clamp(u * .105, opts.mini ? 3 : 3.2, 9.5);
     DR = clamp(u * .055, 2.2, 5);
     placeLayers();
   }
-  const PX = p => { const w1 = P.w + 1; return [ox + (p % w1) * u, oy + Math.floor(p / w1) * u]; };
+  const S2 = (gx, gy) => tr ? [ox + gy * u, oy + gx * u] : [ox + gx * u, oy + gy * u];       // grid → screen (tr: the board turned)
+  const G2 = (x, y) => tr ? [(y - oy) / u, (x - ox) / u] : [(x - ox) / u, (y - oy) / u];      // screen → grid
+  const cellTL = c => tr ? [ox + Math.floor(c / P.w) * u, oy + (c % P.w) * u] : [ox + (c % P.w) * u, oy + Math.floor(c / P.w) * u];
+  const PX = p => { const w1 = P.w + 1; return S2(p % w1, Math.floor(p / w1)); };
   const edgePts = e => { const G = P.G; return [PX(G.edgeP[e * 2]), PX(G.edgeP[e * 2 + 1])]; };
-  const cellXY = c => [ox + (c % P.w + .5) * u, oy + (Math.floor(c / P.w) + .5) * u];
+  const cellXY = c => S2(c % P.w + .5, Math.floor(c / P.w) + .5);
 
   // ---------------------------------------------------------------- the ink colour (one colour for the whole loop, from progress)
   let solLen = 1;
@@ -284,14 +292,14 @@ function create(cv, opts = {}) {
     facts = { deg, bad: new Set(HE.badClues(P, M)) }; return facts;
   }
   function stillLayer() {
-    const key = W + 'x' + Hh + ':' + dpr + ':' + tName + ':' + u.toFixed(2) + ':' + ox.toFixed(1) + ':' + oy.toFixed(1);
+    const key = W + 'x' + Hh + ':' + dpr + ':' + tName + ':' + u.toFixed(2) + ':' + ox.toFixed(1) + ':' + oy.toFixed(1) + (tr ? 't' : '');
     if (stillC && key === stillKey) return stillC;
     stillKey = key; stillC = mkC(); const c = stillC.getContext('2d'), G = P.G; c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (G.mask) { c.fillStyle = rgb(C.line, .16); for (let cc = 0; cc < G.nC; cc++) if (G.act[cc]) { const x = ox + (cc % P.w) * u, y = oy + Math.floor(cc / P.w) * u; c.fillRect(x + .5, y + .5, u - 1, u - 1); } }
+    if (G.mask) { c.fillStyle = rgb(C.line, .16); for (let cc = 0; cc < G.nC; cc++) if (G.act[cc]) { const [x, y] = cellTL(cc); c.fillRect(x + .5, y + .5, u - 1, u - 1); } }
     c.strokeStyle = rgb(C.line, .55); c.lineWidth = Math.max(1, u * .018); c.setLineDash([Math.max(1.5, u * .04), Math.max(3, u * .1)]); c.lineCap = 'round'; c.beginPath();
     for (let e = 0; e < G.nE; e++) { if (!G.exist[e]) continue; const [a, b] = edgePts(e); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); }
     c.stroke(); c.setLineDash([]);
-    c.fillStyle = rgb(mix(C.node, [255, 255, 255], .35), .78);
+    c.fillStyle = rgb(calm(mix(C.node, [200, 205, 210], .45)), .62);
     for (let q = 0; q < G.nP; q++) { if (!G.ptList[q].length) continue; const [x, y] = PX(q); c.beginPath(); c.arc(x, y, DR, 0, 7); c.fill(); }
     return stillC;
   }
@@ -310,7 +318,7 @@ function create(cv, opts = {}) {
   // the edge nearest a point (within reach), or −1
   function edgeAt(x, y, reach = .46) {
     if (!P) return -1;
-    const G = P.G, gx = (x - ox) / u, gy = (y - oy) / u;
+    const G = P.G, [gx, gy] = G2(x, y);
     let best = -1, bd = reach;
     const tryE = (e, ax, ay, bx, by) => { if (e < 0 || !G.exist[e]) return; const t = clamp(((gx - ax) * (bx - ax) + (gy - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2), 0, 1), d = Math.hypot(gx - ax - t * (bx - ax), gy - ay - t * (by - ay)); if (d < bd) { bd = d; best = e; } };
     const ry = Math.round(gy), fx2 = Math.floor(gx), rx = Math.round(gx), fy = Math.floor(gy);
@@ -318,7 +326,7 @@ function create(cv, opts = {}) {
     for (const dy of [-1, 0, 1]) { const y2 = fy + dy; if (rx >= 0 && rx <= P.w && y2 >= 0 && y2 < P.h) tryE(G.vE(rx, y2), rx, y2, rx, y2 + 1); }
     return best;
   }
-  const dotOf = (x, y) => { const gx = clamp(Math.round((x - ox) / u), 0, P.w), gy = clamp(Math.round((y - oy) / u), 0, P.h); return gy * (P.w + 1) + gx; };
+  const dotOf = (x, y) => { const [fx, fy] = G2(x, y), gx = clamp(Math.round(fx), 0, P.w), gy = clamp(Math.round(fy), 0, P.h); return gy * (P.w + 1) + gx; };
   // the edge between two neighbouring points (or −1)
   function edgeBetween(a, b) { const G = P.G; for (let k = 0; k < 4; k++) { const e = G.ptE[a * 4 + k]; if (e >= 0 && (G.edgeP[e * 2] === b || G.edgeP[e * 2 + 1] === b)) return G.exist[e] ? e : -1; } return -1; }
   // what a tap does: mouse left = line on/off (× → line), right = × on/off; touch cycles empty → line → × → empty
@@ -368,7 +376,7 @@ function create(cv, opts = {}) {
     }
     // walk from the current point toward the finger one neighbour at a time (fast strokes skip nothing)
     for (let guard = 0; guard < 64; guard++) {
-      const w1 = P.w + 1, cx = ps.dot % w1, cy = Math.floor(ps.dot / w1), gx = (x - ox) / u, gy = (y - oy) / u, dx = gx - cx, dy = gy - cy;
+      const w1 = P.w + 1, cx = ps.dot % w1, cy = Math.floor(ps.dot / w1), [gx, gy] = G2(x, y), dx = gx - cx, dy = gy - cy;
       if (Math.abs(dx) < .62 && Math.abs(dy) < .62) break;
       let nx = cx, ny = cy;
       if (Math.abs(dx) >= Math.abs(dy)) nx += Math.sign(dx); else ny += Math.sign(dy);
@@ -433,7 +441,7 @@ function create(cv, opts = {}) {
     const key = Math.round(col[0]) + ',' + Math.round(col[1]) + ',' + Math.round(col[2]) + ':' + (clearT ? Math.round((tNow - clearT) / 40) : 0) + ':' + eAnim.size;
     if (key === bloomKey) return; bloomKey = key;
     const b = bEl.getContext('2d'); b.setTransform(.5, 0, 0, .5, 0, 0); b.clearRect(0, 0, W, Hh);
-    b.lineCap = 'round'; b.strokeStyle = rgbS(col, .85); b.lineWidth = LW * 2.2; b.beginPath();
+    b.lineCap = 'round'; b.strokeStyle = rgbS(col, .7); b.lineWidth = LW * 1.8; b.beginPath();
     for (let e = 0; e < M.length; e++) if (M[e] === 1) { const [p, q] = edgePts(e); b.moveTo(p[0], p[1]); b.lineTo(q[0], q[1]); }
     b.stroke();
     // the numbers glow faintly too (not the satisfied ones)
@@ -447,10 +455,10 @@ function create(cv, opts = {}) {
     const G = P.G;
     let busy = false;
     const p = shownP(tNow); if (inkA) busy = true;
-    let col = progCol(p);
+    let col = calm(progCol(p));
     // the clear: the colour runs once round the theme with the arpeggio, then rests on the last colour
     let ct = clearT ? (tNow - clearT) : -1;
-    if (ct >= 0) { const f = clamp(ct / 1100, 0, 1); col = lutAt(LOOP, f); if (ct < 2600) busy = true; }
+    if (ct >= 0) { const f = clamp(ct / 1100, 0, 1); col = calm(lutAt(LOOP, f)); if (ct < 2600) busy = true; }
     const intro = fx.find(f => f.k === 'intro'), ia = intro ? clamp((tNow - intro.t0) / intro.dur, 0, 1) : 1;
     if (intro && ia < 1) busy = true;
     const turn = fx.find(f => f.k === 'turn'), ta = turn ? clamp((tNow - turn.t0) / turn.dur, 0, 1) : 1;
@@ -459,7 +467,7 @@ function create(cv, opts = {}) {
     if (ct >= 0 && inside.length) {
       const f = ease.out3(clamp((ct - 250) / 900, 0, 1));
       c.fillStyle = rgbS(col, .10 * f + (ct < 1300 ? .08 * Math.sin(clamp((ct - 250) / 1050, 0, 1) * Math.PI) : 0));
-      for (const cc of inside) { const x = ox + (cc % P.w) * u, y = oy + Math.floor(cc / P.w) * u; c.fillRect(x - .5, y - .5, u + 1, u + 1); }
+      for (const cc of inside) { const [x, y] = cellTL(cc); c.fillRect(x - .5, y - .5, u + 1, u + 1); }
     }
     // the still parts: the plate of a shaped board, every possible edge as a faint dotted line (helps aim), the unlit points
     { const sc2 = stillLayer(); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = ia; c.drawImage(sc2, 0, 0); c.restore(); }
@@ -473,7 +481,7 @@ function create(cv, opts = {}) {
       c.strokeStyle = rgbS(mix(C.arrow, [255, 255, 255], .25), .9); c.lineWidth = Math.max(1.4, u * .035); c.beginPath(); c.moveTo(mx - r, my - r); c.lineTo(mx + r, my + r); c.moveTo(mx + r, my - r); c.lineTo(mx - r, my + r); c.stroke();
     }
     // lines: a neon tube (the ink) with a bright core
-    const core = mix(col, [255, 255, 255], .55);
+    const core = mix(col, [255, 255, 255], .3);
     const drawSeg = (ax, ay, bx, by, w, st) => { c.strokeStyle = st; c.lineWidth = w; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); };
     c.lineCap = 'round';
     const segs = [];
@@ -486,11 +494,11 @@ function create(cv, opts = {}) {
       segs.push([a[0], a[1], a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, an && an.add && f < 1]);
     }
     // the shadow-glow under the tubes (on the canvas itself: the bloom layer adds the soft light)
-    c.strokeStyle = rgbS(col, .22); c.lineWidth = LW * 1.9; c.beginPath(); for (const s of segs) { c.moveTo(s[0], s[1]); c.lineTo(s[2], s[3]); } c.stroke();
+    c.strokeStyle = rgbS(col, .1); c.lineWidth = LW * 1.6; c.beginPath(); for (const s of segs) { c.moveTo(s[0], s[1]); c.lineTo(s[2], s[3]); } c.stroke();
     let lw = LW; if (turn && ta < 1) lw = LW * (1 + .35 * Math.sin(ta * Math.PI));
     if (ct >= 0) lw = LW * (1 + .25 * Math.sin(clamp(ct / 900, 0, 1) * Math.PI));
     c.strokeStyle = rgbS(col); c.lineWidth = lw; c.beginPath(); for (const s of segs) { c.moveTo(s[0], s[1]); c.lineTo(s[2], s[3]); } c.stroke();
-    c.strokeStyle = rgbS(core, .85); c.lineWidth = Math.max(1.2, lw * .36); c.beginPath(); for (const s of segs) { c.moveTo(s[0], s[1]); c.lineTo(s[2], s[3]); } c.stroke();
+    c.strokeStyle = rgbS(core, .38); c.lineWidth = Math.max(1, lw * .26); c.beginPath(); for (const s of segs) { c.moveTo(s[0], s[1]); c.lineTo(s[2], s[3]); } c.stroke();
     // the growing tip of a fresh line: a bright bead
     for (const s of segs) if (s[4]) { c.fillStyle = rgbS(core, .95); c.beginPath(); c.arc(s[2], s[3], lw * .62, 0, 7); c.fill(); }
     // points: small; a point on the loop is lit (part of the tube), a branch (3+ lines) is coral
@@ -527,7 +535,7 @@ function create(cv, opts = {}) {
       const pul = .5 + .5 * Math.sin(f * Math.PI * 2.4);
       if (h.at) {
         c.strokeStyle = `rgba(255,214,120,${.35 + .4 * pul})`; c.lineWidth = 2.5;
-        if (h.at[0] === 'c') { const x = ox + (h.at[1] % P.w) * u, y = oy + Math.floor(h.at[1] / P.w) * u; c.beginPath(); c.roundRect ? c.roundRect(x + 3, y + 3, u - 6, u - 6, u * .18) : c.rect(x + 3, y + 3, u - 6, u - 6); c.stroke(); }
+        if (h.at[0] === 'c') { const [x, y] = cellTL(h.at[1]); c.beginPath(); c.roundRect ? c.roundRect(x + 3, y + 3, u - 6, u - 6, u * .18) : c.rect(x + 3, y + 3, u - 6, u - 6); c.stroke(); }
         else if (h.at[0] === 'p') { const [x, y] = PX(h.at[1]); c.beginPath(); c.arc(x, y, u * .3, 0, 7); c.stroke(); }
       }
       for (const [e, v] of (h.sets || h.edges && h.edges.map(e2 => [e2, -1]) || [])) {
@@ -558,7 +566,7 @@ function create(cv, opts = {}) {
       if (ct > 950 && ct < 1800) { const g = (ct - 950) / 850; c.strokeStyle = rgbS(col, .4 * (1 - g)); c.lineWidth = 1.5; c.beginPath(); for (const [e, from] of clearOrder) { const [x, y] = PX(from); c.moveTo(x + u * .1 + u * .35 * g, y); c.arc(x, y, u * .1 + u * .35 * g, 0, 7); } c.stroke(); }
     }
     // a colour turn: a soft flash of the whole board's edge
-    if (turn && ta < 1) { c.strokeStyle = rgbS(col, .3 * (1 - ta)); c.lineWidth = 6; c.strokeRect(ox - u * .25, oy - u * .25, u * (P.w + .5), u * (P.h + .5)); }
+    if (turn && ta < 1) { c.strokeStyle = rgbS(col, .3 * (1 - ta)); c.lineWidth = 6; c.strokeRect(ox - u * .25, oy - u * .25, u * ((tr ? P.h : P.w) + .5), u * ((tr ? P.w : P.h) + .5)); }
     for (let i = fx.length - 1; i >= 0; i--) if (tNow - fx[i].t0 > (fx[i].dur || 600)) fx.splice(i, 1);
     if (fx.length) busy = true;
     bloom(col, tNow);
@@ -614,7 +622,7 @@ function thumb(cv, P, theme, o = {}) {
     c.stroke();
   }
   if (!o.noDots && u >= 5) { c.fillStyle = rgb(mix(node, dark ? [255, 255, 255] : [0, 0, 0], .3), .7); const rr = Math.max(.7, u * .07); for (let q = 0; q < G.nP; q++) { if (!G.ptList[q].length) continue; const [x, y] = PX(q); c.fillRect(x - rr, y - rr, rr * 2, rr * 2); } }
-  if (!o.noNums && u >= 7) {
+  if (!o.noNums && u >= 5) {
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `600 ${Math.round(u * .6)}px ${NUMFONT}`; c.fillStyle = dark ? 'rgba(236,241,244,.9)' : 'rgba(30,36,40,.85)';
     for (let cc = 0; cc < G.nC; cc++) if (P.clue[cc] >= 0) c.fillText(String(P.clue[cc]), ox + (cc % P.w + .5) * u, oy + (Math.floor(cc / P.w) + .55) * u);
   }

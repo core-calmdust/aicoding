@@ -189,6 +189,7 @@ Painter.prototype.paintBody = function (vp, vlen, fx) {
   const dirTo = (a, b) => E.dirOf(P, a, b);
   const isPipeStep = (a, b) => P.warp[a] === b && !E.isAdj(P, a, b);
   const bulge = fx && fx.bulge;
+  const SH = lk && lk.shape, hw = (half, u) => SH ? half + (SH.w || 0) + (SH.bp ? SH.ba * Math.cos(2 * Math.PI * (u - (SH.bo || 0)) / SH.bp) : 0) : half;   // the kind's body shape (skins.js)
   const segs = Math.min(vp.length, full + (f > 1e-3 ? 1 : 0));
   let bx0 = LW, by0 = LH, bx1 = 0, by1 = 0;   // the body's box (only that part is coloured)
   const set = (x, y, sg, u, v) => { if (x < 2 || y < 2 || x >= LW - 2 || y >= LH - 2) return; const k = y * LW + x; mask[k] = sg + 1; U[k] = u; V[k] = v; if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; };
@@ -207,26 +208,27 @@ Painter.prototype.paintBody = function (vp, vlen, fx) {
       if (prev < 0) continue;
       if (din < 0) { for (let py = 0; py < R; py++) for (let px = 0; px < R; px++) { const r = Math.hypot(px + .5 - 8, py + .5 - 8); if (r <= Math.min(6, f * 9)) set(X + px, Y + py, i, u0 + 8, 0); } continue; }
       const L = f * R;
-      for (let py = 0; py < R; py++) for (let px = 0; px < R; px++) { const [al, cr] = frame(din, px, py); if (al <= L && Math.abs(cr) <= half) set(X + px, Y + py, i, u0 + al, cr); }
+      for (let py = 0; py < R; py++) for (let px = 0; px < R; px++) { const [al, cr] = frame(din, px, py); if (al <= L && Math.abs(cr) <= hw(half, u0 + al)) set(X + px, Y + py, i, u0 + al, cr); }
       continue;
     }
     for (let py = 0; py < R; py++) for (let px = 0; px < R; px++) {
       let inside = false, u = u0 + 8, v = 0;
-      if (din >= 0 && dout >= 0 && (din + 2) % 4 === dout) { const [al, cr] = frame(din, px, py); if (Math.abs(cr) <= half) { inside = true; u = u0 + al; v = cr; } }
+      if (din >= 0 && dout >= 0 && (din + 2) % 4 === dout) { const [al, cr] = frame(din, px, py); if (Math.abs(cr) <= hw(half, u0 + al)) { inside = true; u = u0 + al; v = cr; } }
       else if (din >= 0 && dout >= 0) {
         // a bend: the ring round the corner shared by the two sides
         const kx = (din === 1 || dout === 1) ? 16 : 0, ky = (din === 2 || dout === 2) ? 16 : 0;
         const r = Math.hypot(px + .5 - kx, py + .5 - ky);
-        if (Math.abs(r - 8) <= half) { inside = true;
+        if (Math.abs(r - 8) <= half + 2) {
           const a0 = Math.atan2((din === 0 ? 0 : din === 2 ? 16 : 8) - ky, (din === 3 ? 0 : din === 1 ? 16 : 8) - kx), a = Math.atan2(py + .5 - ky, px + .5 - kx);
           let da = a - a0; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
-          u = u0 + Math.abs(da) / (Math.PI / 2) * 16; const turnLeft = ((dout - ((din + 2) & 3)) & 3) === 3; v = turnLeft ? 8 - r : r - 8; }
+          const ub = u0 + Math.abs(da) / (Math.PI / 2) * 16;
+          if (Math.abs(r - 8) <= hw(half, ub)) { inside = true; u = ub; const turnLeft = ((dout - ((din + 2) & 3)) & 3) === 3; v = turnLeft ? 8 - r : r - 8; } }
       } else {
         // an end: a tube from the one side to the middle, then a round cap (the tail's cell, a pipe's cell, a body of one cell)
         const d = din >= 0 ? din : dout;
         if (d < 0) { const r = Math.hypot(px + .5 - 8, py + .5 - 8); if (r <= 6.4 + fat) { inside = true; u = u0 + 8; v = 0; } }
         else { const [al, cr] = frame(d, px, py), r = Math.hypot(px + .5 - 8, py + .5 - 8);
-          if ((al <= 8 && Math.abs(cr) <= half) || r <= half + .3) { inside = true; u = din >= 0 ? u0 + al : u0 + 16 - al; v = din >= 0 ? cr : -cr; } }
+          if ((al <= 8 && Math.abs(cr) <= hw(half, din >= 0 ? u0 + al : u0 + 16 - al)) || r <= hw(half, u0 + 8) + .3) { inside = true; u = din >= 0 ? u0 + al : u0 + 16 - al; v = din >= 0 ? cr : -cr; } }
       }
       if (inside) set(X + px, Y + py, i, u, v);
     }
