@@ -175,7 +175,7 @@ if (/^#[a-z]+\/[a-z0-9-]+/.test(location.hash) && !/^#museum\//.test(location.ha
    The places other than the chabudai (tables3d.js, 640 KB) come after the core: with it when one is chosen, else in idle time;
    AtlasPlaces() → Promise, 'atlas-places' tells the page (2026-11-10). */
 (function () {
-  var CORE = (/[?&]three=128\b/.test(location.search) ? ['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'] : ['vendor/three-r186.min.js?v=1', 'vendor/three-compat.js?v=15'])
+  var CORE = (/[?&]three=128\b/.test(location.search) ? ['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'] : ['vendor/three-r187.min.js?v=1', 'vendor/three-compat.js?v=15'])
       .concat(['table3d.js?v=194', 'models/cardtables.js?v=4', 'icons3d.js?v=57', 'gacha3d.js?v=8']),
     PLACES = 'tables3d.js?v=173', k = 0, p = null, pp = null, now = /^#[a-z]+\/[a-z0-9-]+/.test(location.hash);
   try { k = +(localStorage.getItem('atlas-table') || 0) || 0; var m = /[?&]tbl=(\d+)/.exec(location.search); if (m) k = +m[1]; } catch (e) {}
