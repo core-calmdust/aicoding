@@ -122,7 +122,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
   function mergeValue(key, localS, remoteS, localT, remoteT) {
     if (localS == null) return remoteS; if (remoteS == null) return localS;
     const newerIsRemote = remoteT > localT;
-    if (key === 'aicoding-hitofude') { const x = J(localS), y = J(remoteS); if (x && y && typeof x === 'object' && typeof y === 'object') return JSON.stringify(mergeHito(newerIsRemote ? x : y, newerIsRemote ? y : x)); }
+    if (key === 'aicoding-hitofude' || key === 'aicoding-hashi') { const x = J(localS), y = J(remoteS); if (x && y && typeof x === 'object' && typeof y === 'object') return JSON.stringify(mergeHito(newerIsRemote ? x : y, newerIsRemote ? y : x)); }
     if (!MERGE.test(key) || IN_PROGRESS(key)) return newerIsRemote ? remoteS : localS;
     const a = J(localS), b = J(remoteS);
     if (a === undefined || b === undefined || typeof a !== 'object' || typeof b !== 'object') return newerIsRemote ? remoteS : localS;
