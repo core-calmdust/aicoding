@@ -19,7 +19,7 @@ const cur = () => game() ? D.mv[game()] : null;
 
 /* ---------------- worker ---------------- */
 let W = null, wid = 0; const wait = new Map();
-try { W = new Worker('worker-v.js?v=1'); W.onmessage = e => { const f = wait.get(e.data.id); if (f) { wait.delete(e.data.id); f(e.data); } }; } catch (e) { W = null; }
+try { W = new Worker('worker-v.js?v=2'); W.onmessage = e => { const f = wait.get(e.data.id); if (f) { wait.delete(e.data.id); f(e.data); } }; } catch (e) { W = null; }
 function think(s, lv) {
   const seed = (Math.random() * 1e9) | 0;
   const local = () => s.g === 'oicho' ? AI.oChoose(s, lv, seed) : AI.choose(s, lv, seed);
@@ -61,7 +61,7 @@ let banT = 0;
 function banner(msg, cls) { const e = $('#vbanner'); if (!e) return; e.innerHTML = msg; e.className = 'banner on ' + (cls || ''); clearTimeout(banT); banT = setTimeout(() => e.classList.remove('on'), 1500); }
 
 /* ---------------- start / deal ---------------- */
-let busy = false, gen = 0, hintId = null, pendingBet = 2, coachBest = null;
+let mv = 0, busy = false, gen = 0, hintId = null, pendingBet = 2, coachBest = null;
 function start(g) {
   g = g || game(); if (!g) return;
   const o = vopts(g), lv = Math.min(LVMAX[g], set.vlv[g] || 1);
@@ -85,7 +85,9 @@ function deal3() {
   if (m.s.mult > 1) notes.push(`<b>${E(fieldName(m.s))}</b>`);
   m.s.tey.forEach((ty, p) => { if (ty) notes.push(E(nm(p) + '：' + ty.list.map(y => t('v.y.' + y.id)).join('・'))); });
   if (notes.length) banner(notes.join('<br>'), 'wide');
-  setTimeout(step, notes.length ? 1200 : 0);
+  // the hand yaku / field banner first; the table waits (busy) and only this deal's timer may start play
+  if (notes.length) { busy = true; render(); }
+  const g0 = gen; setTimeout(() => { if (g0 !== gen) return; busy = false; step(); }, notes.length ? 1300 : 0);
 }
 function dealO() {
   const m = cur();
@@ -97,16 +99,16 @@ function dealO() {
 async function step() {
   if (!active()) return;
   const m = cur(); if (!m || m.over) return;
-  const s = m.s, my = gen;
+  const s = m.s, my = gen, mv0 = mv;
   if (m.g === 'oicho') return stepO();
   if (s.phase === 'over') return handOver();
-  if (s.phase === 'draw') { await sleep(360); if (my !== gen) return; await focused(); if (my !== gen) return; act('draw'); return; }
+  if (s.phase === 'draw') { await sleep(360); if (my !== gen || mv0 !== mv) return; await focused(); if (my !== gen || mv0 !== mv) return; act('draw'); return; }
   if (s.turn !== 0) {
     busy = true; render();
-    await sleep(s.phase === 'play' ? 560 : 380); await focused(); if (my !== gen) return;
-    const r = await think(s, m.lv); if (my !== gen) return;
+    await sleep(s.phase === 'play' ? 560 : 380); await focused(); if (my !== gen || mv0 !== mv) return;
+    const r = await think(s, m.lv); if (my !== gen || mv0 !== mv) return;
     busy = false;
-    if (s.phase === 'sage') { banner(E(t(r.action === 'sage' ? 'v.h.cpuSage' : 'v.h.cpuStop', { p: nm(s.turn) }))); A.sfx(r.action === 'sage' ? 'koi' : 'yaku'); await sleep(1000); if (my !== gen) return; }
+    if (s.phase === 'sage') { banner(E(t(r.action === 'sage' ? 'v.h.cpuSage' : 'v.h.cpuStop', { p: nm(s.turn) }))); A.sfx(r.action === 'sage' ? 'koi' : 'yaku'); await sleep(1000); if (my !== gen || mv0 !== mv) return; }
     act(r.action); return;
   }
   busy = false;
@@ -115,7 +117,11 @@ async function step() {
   if (set.coach) coachThink();
 }
 function act(a) {
-  const m = cur(), s = m.s, p = s.turn;
+  const m = cur(); if (!m || !m.s) return;
+  mv++;
+  const s = m.s, p = s.turn;
+  // a stale call (a timer from an earlier state) must not act on the new state
+  if (!V.actions(s).some(x => x === a)) return;
   const before = s.caps[p].length, nDeki = s.deki[p].length;
   m.s = V.apply(s, a);
   if (m.s.caps[p].length > before) A.sfx('take'); else if (a !== 'stop' && a !== 'sage') A.sfx('play');
@@ -184,7 +190,7 @@ function showResult3(r, last) {
   if (r.how === 'beat') h += `<p class="note">${E(t('v.h.beat', { p: nm(s.sage.p) }))}</p>`;
   if (r.nagashi) h += `<p class="note">${E(t('v.n.nagashi'))}</p>`;
   const lines = r.lines.filter(l => l.id);
-  if (lines.length) h += `<ul class="ylist">${lines.map(l => `<li><span>${E(nm(l.p))}：${E(t('v.y.' + l.id))}</span><b>${E(g === 'hachi' ? t('v.kan', { n: l.kan }) : t('v.pt', { n: l.pts }))}</b></li>`).join('')}</ul>`;
+  if (lines.length) h += `<ul class="ylist">${lines.map(l => `<li><span>${E(nm(l.p))}：${E(t('v.y.' + l.id))}</span><b>${E(g === 'hachi' ? (/^sage/.test(l.id) ? money('hachi', l.mon, true) : t('v.kan', { n: l.kan })) : t('v.pt', { n: l.pts }))}</b></li>`).join('')}</ul>`;
   h += `<table class="v-tab"><tr><th></th>${[0, 1, 2].map(p => `<th>${E(nm(p))}</th>`).join('')}</tr>` +
     `<tr><td>${E(t('v.cardPts'))}</td>${r.pts.map(x => `<td>${x}</td>`).join('')}</tr>` +
     `<tr class="pay"><td>${E(t('v.thisMonth'))}</td>${r.pay.map(x => `<td class="${x > 0 ? 'up' : x < 0 ? 'dn' : ''}">${E(money(g, x, true))}</td>`).join('')}</tr>` +
@@ -199,19 +205,22 @@ function showResult3(r, last) {
 
 /* ---------------- おいちょかぶ ---------------- */
 async function stepO() {
-  const m = cur(), s = m.s, my = gen;
+  const m = cur(), s = m.s, my = gen, mv0 = mv;
   if (s.phase === 'over') return roundOverO();
   const who = O.who(s);
   if (who !== 0) {
     busy = true; render();
-    await sleep(s.phase === 'bet' ? 650 : 700); await focused(); if (my !== gen) return;
-    const r = await think(s, m.lv); if (my !== gen) return;
+    await sleep(s.phase === 'bet' ? 650 : 700); await focused(); if (my !== gen || mv0 !== mv) return;
+    const r = await think(s, m.lv); if (my !== gen || mv0 !== mv) return;
     busy = false; actO(r.action); return;
   }
   busy = false; render();
 }
 function actO(a) {
-  const m = cur(), s = m.s, ph = s.phase;
+  const m = cur(); if (!m || !m.s || m.s.phase === 'over') return;
+  const s = m.s, ph = s.phase;
+  mv++;
+  if (ph === 'bet' ? !(a && s.piles[a.pile] && s.piles[a.pile].by < 0) : !['draw', 'stand'].includes(a)) return;
   m.s = O.apply(s, a);
   if (ph === 'bet') A.sfx('play');
   else if (a === 'draw') A.sfx('take'); else A.sfx('play');
@@ -291,8 +300,16 @@ function fitV() {
   const m = cur();
   if (m && m.g === 'oicho') {
     // a pile holds up to three cards side by side (the third one tilted)
-    if (pc) { const w = (tb.clientWidth - 80) / 4 - 20, h = tb.clientHeight; const cw = Math.floor(Math.max(50, Math.min(w / 3.3, (h - 280) / 2 / 1.656, 140))); R.setProperty('--ow', cw + 'px'); }
-    else R.setProperty('--ow', Math.floor(Math.max(34, Math.min(((innerWidth - 44) / 2 - 16) / 3.3, 70))) + 'px');
+    // PC: the height decides — the flow bar, the 親's row (cards at 0.8), one row of piles (cards + value + the bettor / result line)
+    // and the controls must all fit; then shrink until nothing overlaps (the controls never cover a pile)
+    if (pc) {
+      const w = (tb.clientWidth - 80) / 4 - 20, h = tb.clientHeight;
+      let cw = Math.floor(Math.max(40, Math.min(w / 3.3, (h - 250) / (1.656 * 1.8), 140)));
+      const put = c => R.setProperty('--ow', c + 'px'); put(cw);
+      const bad = () => { const pl = tb.querySelector('.o-piles'), ct = tb.querySelector('.o-ctl'); if (tb.scrollHeight > tb.clientHeight + 1) return true;
+        if (!pl || !ct) return false; const a = [...pl.children].reduce((b, x) => Math.max(b, x.getBoundingClientRect().bottom), 0); return a > ct.getBoundingClientRect().top + 1; };
+      for (let i = 0; i < 14 && bad() && cw > 30; i++) { cw = Math.floor(cw * .94); put(cw); }
+    } else R.setProperty('--ow', Math.floor(Math.max(36, Math.min(((innerWidth - 44) / 2 - 16) / 3.3, 70))) + 'px');
     return;
   }
   if (pc) {
@@ -304,7 +321,7 @@ function fitV() {
       const wField = (TW - 40 - per * G) / (per + 1.3);
       const wHand = (TW - 6 * 8 - 40) / (7 * HB + 4 * K * 2.4);
       const wOpp = (TW / 2 - 60) / ((1 + 6 * .38) + 4 * 2) / K;
-      const hcw = (TH - 148 - (rows - 1) * G) / R1 / (K + rows + HB);
+      const hcw = (TH - 172 - (rows - 1) * G) / R1 / (K + rows + HB);
       const cw = Math.min(wField, wHand, wOpp, hcw, 170);
       if (cw > best.cw + .5) best = { cw, per };
     }
@@ -314,7 +331,11 @@ function fitV() {
     const over = () => { const f = tb.querySelector('.field'), mid = tb.querySelector('.mid'); return tb.scrollHeight > tb.clientHeight + 1 || tb.scrollWidth > tb.clientWidth + 1 || (mid && mid.scrollHeight > mid.clientHeight + 1) || (f && f.scrollWidth > f.clientWidth + 1); };
     for (let i = 0; i < 12 && over(); i++) { cw = Math.floor(cw * .95); put(cw); }
   } else {
-    const cw = Math.max(36, Math.floor(Math.min((innerWidth - 36) / 7.6, 66)));
+    // phone landscape (844×390): the rivals sit side by side and the cards are sized from the height, so the field and your hand
+    // fit under the status strip in one screen
+    const land = innerWidth > innerHeight * 1.4 && innerHeight < 560;
+    const cw = land ? Math.max(30, Math.floor(Math.min((innerHeight - 200) / (1.656 * 2.5), (innerWidth - 60) / 14, 60)))
+      : Math.max(36, Math.floor(Math.min((innerWidth - 36) / 7.6, 66)));
     R.setProperty('--cw', cw + 'px'); R.setProperty('--kw', Math.floor(cw * .56) + 'px'); R.setProperty('--hw', cw + 'px');
   }
 }
@@ -326,17 +347,51 @@ function render() {
   tb.hidden = false; kk.hidden = true;
   const m = cur();
   if (!m) { tb.innerHTML = ''; renderSide(); return true; }
+  const snap = flipSnap(tb);
   if (m.g === 'oicho') renderO(m); else render3(m);
   fitV();
+  flipPlay(tb, snap, m);
   renderSide();
   return true;
+}
+// moving cards (FLIP): a card that was on the table glides from where it was (hand → field → captures);
+// a card that appears face up comes from the pack, or from the hand of the player who played it. Only when something moved —
+// one short Web Animation per card, nothing runs while the table waits.
+function flipSnap(tb) {
+  const at = new Map(), src = {};
+  tb.querySelectorAll('.hf[data-id]').forEach(e => { const r = e.getBoundingClientRect(); if (r.width) at.set(e.dataset.id, r); });
+  const d = tb.querySelector('.deck .hf, .o-deck .hf'); if (d) src.deck = d.getBoundingClientRect();
+  tb.querySelectorAll('.v-opp').forEach(o => { const h = o.querySelector('.opp-hand'); if (h) src['p' + o.dataset.p] = h.getBoundingClientRect(); });
+  return { at, src };
+}
+function flipPlay(tb, snap, m) {
+  if (!snap.at.size && !snap.src.deck) return;
+  const e = m.s.log && m.s.log[m.s.log.length - 1];
+  tb.querySelectorAll('.hf[data-id]').forEach(el => {
+    const r = el.getBoundingClientRect(); if (!r.width) return;
+    let o = snap.at.get(el.dataset.id);
+    if (!o && e && +el.dataset.id === e.card) o = e.kind === 'draw' ? snap.src.deck : snap.src['p' + e.p];
+    if (!o && m.g === 'oicho') o = snap.src.deck;
+    if (!o) return;
+    const dx = o.left - r.left, dy = o.top - r.top, sc = o.width / r.width;
+    if (Math.abs(dx) < 2 && Math.abs(dy) < 2 && Math.abs(sc - 1) < .02) return;
+    el.classList.remove('pop');
+    el.animate([{ transform: `translate(${dx}px,${dy}px) scale(${sc})`, transformOrigin: '0 0', zIndex: 30 }, { transform: 'none', transformOrigin: '0 0', zIndex: 30 }],
+      { duration: 380, easing: 'cubic-bezier(.3,.7,.2,1)' });
+  });
+}
+// a player's name plate (like ハーツ・掼蛋): a round badge, the name with the role, the card points
+const AVC = ['#3d7a5c', '#8a4a6e', '#4a6a9e'];
+function plate(m, p) {
+  const s = m.s, turn = s.turn === p && s.phase !== 'over';
+  return `<div class="v-who"><span class="v-plate ${turn ? 'turn' : ''}"><i class="av" style="background:${AVC[p]}">${p === 0 ? E(t('you')).slice(0, 1) : p}</i><span class="pn">${E(nm(p))}<small>${E(ROLE3(m, p))}${s.sage && s.sage.p === p ? ' ・ ' + E(t('v.h.sage')) : ''}</small></span><b>${E(t('v.cardPtsN', { n: V.sumPts(s.caps[p]) }))}</b></span></div>`;
 }
 function render3(m) {
   const s = m.s, g = m.g, my = s.turn === 0 && !busy;
   const fresh = newIds(s);
   const canPlay = my && s.phase === 'play';
   const pickable = new Set((s.phase === 'pickPlay' || s.phase === 'pickDraw') && s.turn === 0 ? V.actions(s) : []);
-  const opp = p => `<div class="v-opp ${s.turn === p && s.phase !== 'over' ? 'turn' : ''}" data-p="${p}"><div class="v-who"><span>${E(nm(p))}<i class="tag">${E(ROLE3(m, p))}</i>${s.sage && s.sage.p === p ? `<i class="tag sage">${E(t('v.h.sage'))}</i>` : ''}</span><em>${E(t('v.cardPtsN', { n: V.sumPts(s.caps[p]) }))}</em></div>` +
+  const opp = p => `<div class="v-opp ${s.turn === p && s.phase !== 'over' ? 'turn' : ''}" data-p="${p}">${plate(m, p)}` +
     `<div class="v-oppb"><div class="hand opp-hand">${backs(s.hands[p].length)}</div><div class="caps">${capsHtml(g, s.caps[p], s.o)}</div></div></div>`;
   const pend = s.pending != null && (s.phase === 'pickPlay' || s.phase === 'pickDraw') ? cardEl(s.pending, 'sel') : '';
   $('#tableV').innerHTML = `<div class="tstrip" id="vstrip">${E(status())}</div><div class="v3">
@@ -345,7 +400,7 @@ function render3(m) {
       <div class="field" style="${A.isPC() ? `grid-template-columns:repeat(${Math.max(1, Math.min(+getComputedStyle($('#tableV')).getPropertyValue('--fcols') || 8, s.field.length))},var(--cw))` : ''}">${s.field.map(c => cardEl(c, (pickable.has(c) ? 'pickable ' : '') + (fresh.has(c) ? 'pop' : ''))).join('')}</div>
       <div class="drawn">${pend}</div>
       ${fieldOn(m) ? `<div class="v-fieldtag ${s.mult > 1 ? 'hot' : ''}">${E(fieldName(s))}</div>` : ''}</div>
-    <div class="row me ${s.turn === 0 && s.phase !== 'over' ? 'turn' : ''}"><div class="v-mine"><div class="v-who"><span>${E(nm(0))}<i class="tag">${E(ROLE3(m, 0))}</i>${s.sage && s.sage.p === 0 ? `<i class="tag sage">${E(t('v.h.sage'))}</i>` : ''}</span><em>${E(t('v.cardPtsN', { n: V.sumPts(s.caps[0]) }))}</em></div>
+    <div class="row me ${s.turn === 0 && s.phase !== 'over' ? 'turn' : ''}"><div class="v-mine">${plate(m, 0)}
       <div class="hand my-hand">${s.hands[0].map(c => cardEl(c, (canPlay ? 'can ' : '') + (s.field.some(f => HF.month(f) === HF.month(c)) ? '' : 'dead ') + (hintId === c ? 'hint' : ''))).join('')}</div></div>
       <div class="caps">${capsHtml(g, s.caps[0], s.o)}</div></div>
   </div><div class="banner" id="vbanner"></div>`;
@@ -374,7 +429,7 @@ function renderO(m) {
   const steps = ['bet', 'deal', 'draw', 'dealer', 'over'];
   const stepNow = s.phase === 'bet' ? 0 : s.phase === 'draw' ? 2 : s.phase === 'dealer' ? 3 : 4;
   const flow = `<ol class="o-flow">${steps.map((k, i) => `<li class="${i < stepNow ? 'done' : i === stepNow ? 'now' : ''}">${E(t('v.o.step.' + k))}</li>`).join('')}</ol>`;
-  const nb = c => `data-n="${O.num(c)}"`;
+  const nb = c => `data-n="${O.num(c) % 10}"`;   // October (maple) counts 0
   const cardsO = (cards, mine) => cards.map((c, i) => hid.has(c) ? `<div class="hf back"></div>` : cardEl(c, (mine && i === 1 && !over ? 'secret ' : '') + (i === 2 ? 'third ' : ''), nb(c))).join('');
   const valTag = (cards, dealer, show) => { if (!show) return ''; const sp = O.special(cards, dealer, s.o); return `<span class="o-val ${sp ? 'sp' : ''}">${E(sp ? t('v.o.sp.' + sp) : t('v.o.n' + O.val(cards)))}</span>`; };
   const dealerSees = s.dealer === 0 || s.phase === 'dealer' || over;
@@ -385,7 +440,7 @@ function renderO(m) {
     const cls = ['o-pile', mine ? 'mine' : '', p.by < 0 && s.phase !== 'bet' ? 'empty' : '', s.phase === 'draw' && s.cur === i ? 'now' : '', s.phase === 'bet' && O.who(s) === 0 && p.by < 0 ? 'pick' : '', row ? (row.k > 0 ? 'win' : row.k < 0 ? 'lose' : 'tie') : ''].join(' ');
     const who = p.by >= 0 ? `<span class="o-by">${E(nm(p.by))}${stones(p.bet)}<b>${p.bet}</b></span>` : `<span class="o-by none">${E(t(s.phase === 'bet' ? 'v.o.free' : 'v.o.akiya'))}</span>`;
     const outcome = row ? `<span class="o-out">${E(t(row.k > 0 ? 'v.o.win' : row.k < 0 ? 'v.o.lose' : 'v.o.tie'))}${row.amt ? ' ' + (row.amt > 0 ? '+' : '−') + Math.abs(row.amt) : ''}</span>` : '';
-    return `<button type="button" class="${cls}" data-pile="${i}"><span class="o-name">${E(t('v.o.pile' + i))}</span><div class="o-cards">${cardsO(p.cards, mine)}</div>${valTag(p.cards, false, seeAll && p.cards.length >= 2)}${who}${outcome}</button>`;
+    return `<button type="button" class="${cls}" data-pile="${i}"><span class="o-name">${E(t('v.o.pile' + i))}</span><div class="o-cards">${cardsO(p.cards, mine)}</div>${valTag(p.cards, false, seeAll && p.cards.length >= 2)}<span class="o-foot">${who}${outcome}</span></button>`;
   }).join('');
   const dCards = s.dcards.map((c, i) => hid.has(c) ? '<div class="hf back"></div>' : cardEl(c, (s.dealer === 0 && i === 0 && !over && s.phase !== 'dealer' ? 'secret ' : '') + (i === 2 ? 'third' : ''), nb(c))).join('');
   let ctl = '';
@@ -493,7 +548,8 @@ addEventListener('resize', () => { if (active()) fitV(); });
 /* ---------------- new-game dialog pieces (used by app.js) ---------------- */
 const OPTS = {
   hachi: [['months', [12, 6, 3], v => t('mo.' + v)], ['field', ['std', 'off'], v => t('v.o_field.' + v)], ['carry', [true, false], v => t(v ? 'on' : 'off')],
-    ['teyaku', [true, false], v => t(v ? 'on' : 'off')], ['sage', [true, false], v => t(v ? 'on' : 'off')], ['toku', [true, false], v => t(v ? 'on' : 'off')]],
+    ['teyaku', [true, false], v => t(v ? 'on' : 'off')], ['teySum', [false, true], v => t(v ? 'v.o_tey.sum' : 'v.o_tey.high')], ['sage', [true, false], v => t(v ? 'on' : 'off')],
+    ['sagePen', ['nintendo', 'bga'], v => t('v.o_pen.' + v)], ['toku', [true, false], v => t(v ? 'on' : 'off')]],
   hana: [['months', [12, 6, 3], v => t('mo.' + v)], ['field', ['off', 'on'], v => t('v.o_hfield.' + v)], ['ameshima', ['yaku', 'nagashi'], v => t('v.o_ame.' + v)],
     ['fuke', [false, true], v => t(v ? 'on' : 'off')], ['kasuHand', [false, true], v => t(v ? 'on' : 'off')]],
   oicho: [['rounds', [12, 8, 4], v => t('v.o_rounds', { n: v })], ['tie', ['draw', 'dealer'], v => t('v.o_tie.' + v)], ['special', [true, false], v => t(v ? 'on' : 'off')],

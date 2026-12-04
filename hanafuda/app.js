@@ -242,9 +242,16 @@ function seg(name, vals, label, cur) { return `<div class="seg" data-o="${name}"
 function dd(name, vals, label, cur) { return `<div class="dd" data-o="${name}"><button type="button">${esc(label(cur))}</button><ul>` + vals.map(v => `<li data-v='${JSON.stringify(v)}' class="${JSON.stringify(v) === JSON.stringify(cur) ? 'on' : ''}">${esc(label(v))}</li>`).join('') + '</ul></div>'; }
 // the four rules as cards (こいこい・八八・花合わせ・おいちょかぶ); rated games are こいこい only
 const GART = { koikoi: 0, hachi: 28, hana: 8, oicho: 32 }, GPL = { koikoi: 2, hachi: 3, hana: 3, oicho: 4 };
+// a match of that rule left unfinished (こいこい: the AI match in D.m; the others: D.mv[g]) — the card offers 続きから
+const hasMatch = g => g === 'koikoi' ? !!(D.m && !D.m.over && !D.m.tut && !D.m.rated && D.m.s) : !!(window.HFVApp && HFVApp.hasMatch(g));
+function resumeGame(g) {
+  closeOv('#newOverlay');
+  if (g === 'koikoi') { if (window.HFVApp) HFVApp.halt(); set.game = 'koikoi'; save(); applyI18n(); gen++; busy = false; if (D.m && D.m.s && D.m.s.phase !== 'over') step(); return; }
+  gen++; busy = false; closeOv('#koiOverlay'); set.game = g; save(); applyI18n(); HFVApp.resume();
+}
 function gameCards() {
   const list = draft.mode === 'rated' ? ['koikoi'] : ['koikoi', 'hachi', 'hana', 'oicho'];
-  return `<div class="gcards ${list.length === 1 ? 'one' : ''}">` + list.map(g => `<div class="gcard ${draft.game === g || list.length === 1 ? 'on' : ''}" data-game="${g}" role="button" tabindex="0"><img src="${CARDS.artSrc(GART[g])}" alt=""><div><b>${esc(t('g.' + g))}<span class="gpl">${esc(t('v.players', { n: GPL[g] }))}</span></b><p>${esc(t('g.' + g + '.d'))}</p><button type="button" class="g-rules" data-rules="${g}">${esc(t('btn.rules'))}</button></div></div>`).join('') + '</div>';
+  return `<div class="gcards ${list.length === 1 ? 'one' : ''}">` + list.map(g => `<div class="gcard ${draft.game === g || list.length === 1 ? 'on' : ''}" data-game="${g}" role="button" tabindex="0"><img src="${CARDS.artSrc(GART[g])}" alt=""><div><b>${esc(t('g.' + g))}<span class="gpl">${esc(t('v.players', { n: GPL[g] }))}</span></b><p>${esc(t('g.' + g + '.d'))}</p><span class="g-btns"><button type="button" class="g-rules" data-rules="${g}">${esc(t('btn.rules'))}</button>${draft.mode !== 'rated' && hasMatch(g) ? `<button type="button" class="g-rules g-resume" data-resume="${g}">${esc(t('v.resume'))}</button>` : ''}</span></div></div>`).join('') + '</div>';
 }
 function renderNew() {
   $('#ngTabs').innerHTML = ['game', 'rule', 'design'].filter(k => !(k === 'rule' && draft.mode === 'rated')).map(k => `<button type="button" data-tab="${k}" class="${k === ngTab ? 'on' : ''}">${esc(t('tab.' + k))}</button>`).join('');
@@ -271,10 +278,18 @@ function renderNew() {
       `<p class="credit">${esc(t('credit.art'))} <a href="img/cards/LICENSE.md" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>`;
   }
   $('#ngBody').innerHTML = h;
+  // the "new here?" notice above follows the picked rule (its button opens that rule's course)
+  const ro = document.querySelector('#newOverlay .rules-offer');
+  if (ro) { const sp = ro.querySelector('span'), bt = ro.querySelector('button');
+    if (sp.textContent !== ro.dataset.vt) ro.dataset.koi = sp.textContent;   // rulesoffer.js wrote the こいこい text (any language)
+    ro.dataset.vt = isVarGame(draft.game) ? t('v.offer', { g: t('g.' + draft.game) }) : '';
+    sp.textContent = ro.dataset.vt || ro.dataset.koi;
+    bt.onclick = () => { closeOv('#newOverlay'); if (window.HFRules) HFRules.open(draft.game || 'koikoi', isVarGame(draft.game) ? 1 : 0); }; }
 }
 $('#ngTabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { ngTab = b.dataset.tab; renderNew(); } });
 $('#ngBody').addEventListener('input', e => { if (e.target.id === 'ngLv') { draft.lv = +e.target.value; $('#ngLvB').textContent = 'Lv.' + draft.lv; } if (e.target.id === 'ngVLv') { draft.vlv[draft.game] = +e.target.value; $('#ngVLvB').textContent = 'Lv.' + e.target.value; } });
 $('#ngBody').addEventListener('click', e => {
+  const rs = e.target.closest('[data-resume]'); if (rs) { resumeGame(rs.dataset.resume); return; }
   const rb = e.target.closest('[data-rules]'); if (rb) { closeOv('#newOverlay'); if (window.HFRules) HFRules.open(rb.dataset.rules, 1); return; }
   const gc = e.target.closest('[data-game]'); if (gc) { draft.game = gc.dataset.game; renderNew(); return; }
   if (isVarGame(draft.game) && window.HFVApp && HFVApp.dialogClick(e, draft)) { renderNew(); return; }

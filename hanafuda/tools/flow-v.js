@@ -49,6 +49,32 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + m
   ok(await p.evaluate(() => document.querySelectorAll('[data-lrule]').length === 4 && document.querySelectorAll('.ls-item[data-it]').length === 4), 'lessons: rule row + こいこい list');
   await p.click('[data-lrule="hachi"]'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => document.querySelectorAll('.ls-item[data-vit]').length === 4), 'lessons: 八八 list');
+  // every "back" / close: lesson → 一覧へ戻る, quit; rules 次へ → 前へ, 閉じる; result / new-game 閉じる; the home link
+  await p.click('[data-vit="h1"]'); await p.waitForTimeout(300); await p.click('[data-vlist]'); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => document.querySelectorAll('.ls-item[data-vit]').length === 4), 'lesson: 一覧へ戻る works');
+  await p.click('[data-vit="h2"]'); await p.waitForTimeout(300); await p.click('#lessonModal .ls-quit'); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => !document.querySelector('#lessonOverlay').classList.contains('on')), 'lesson: やめる closes');
+  await p.click('#btnRules'); await p.waitForTimeout(500); await p.click('#hfRtPick [data-c="hana"]'); await p.waitForTimeout(500);
+  const pg = () => p.evaluate(() => [...document.querySelectorAll('.rt-course:not([hidden]) .rt-steps button')].findIndex(b => b.classList.contains('on') || b.getAttribute('aria-current')));
+  const nextB = () => p.evaluate(() => { const b = [...document.querySelectorAll('.rt-course:not([hidden]) button')].find(x => x.offsetParent && x.dataset.a === 'next' || x.offsetParent && /^(次へ)$/.test(x.textContent.trim())); b && b.click(); return !!b; });
+  const prevB = () => p.evaluate(() => { const b = [...document.querySelectorAll('.rt-course:not([hidden]) button')].find(x => x.offsetParent && /^(前へ)$/.test(x.textContent.trim())); b && b.click(); return !!b; });
+  const t0 = await p.evaluate(() => document.querySelector('.rt-course:not([hidden]) .rt-main').textContent.slice(0, 40));
+  ok(await nextB(), 'rules: 次へ exists'); await p.waitForTimeout(600);
+  const t1 = await p.evaluate(() => document.querySelector('.rt-course:not([hidden]) .rt-main').textContent.slice(0, 40)); ok(t1 !== t0, 'rules: 次へ changes the page');
+  ok(await prevB(), 'rules: 前へ exists'); await p.waitForTimeout(600);
+  const t2 = await p.evaluate(() => document.querySelector('.rt-course:not([hidden]) .rt-main').textContent.slice(0, 40)); ok(t2 === t0, 'rules: 前へ goes back');
+  await p.evaluate(() => { const b = [...document.querySelectorAll('.rt-course:not([hidden]) button')].find(x => x.offsetParent && /^(閉じる)$/.test(x.textContent.trim())); b && b.click(); }); await p.waitForTimeout(400);
+  ok(await p.evaluate(() => !document.querySelector('#rulesOverlay').classList.contains('on')), 'rules: 閉じる closes');
+  await p.click('#btnNew'); await p.waitForTimeout(300); await p.click('#btnNewClose'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => !document.querySelector('#newOverlay').classList.contains('on')), 'new game: 閉じる closes');
+  ok(await p.evaluate(() => /\.\.\/?$/.test(document.querySelector('a.home').getAttribute('href'))), 'home link goes to the top page');
+  // 続きから: a こいこい match left behind is offered again after another rule
+  await p.click('#btnNew'); await p.waitForTimeout(300); await p.click('.gcard[data-game="oicho"]'); await p.click('#btnStart'); await p.waitForTimeout(1200);
+  await p.click('#btnNew'); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => !!document.querySelector('[data-resume="koikoi"]')), 'こいこい card offers 続きから');
+  const logK = await p.evaluate(() => JSON.parse(localStorage.getItem('aicoding-hanafuda')).m.s.log.length);
+  await p.click('[data-resume="koikoi"]'); await p.waitForTimeout(800);
+  ok(await p.evaluate(n => !document.querySelector('#table').hidden && JSON.parse(localStorage.getItem('aicoding-hanafuda')).m.s.log.length >= n, logK), '続きから: the same こいこい match');
   errs.forEach(e => ok(false, 'page error: ' + e));
   console.log(fail ? fail + ' FAILED' : 'all flow checks ok');
   await b.close(); process.exit(fail ? 1 : 0);

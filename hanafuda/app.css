@@ -429,3 +429,53 @@ html[data-back=red] .hf.back{background-color:#3e0c0b;background-image:image-set
 .hfr-pile b{font:800 15px/1.2 "Shippori Mincho B1",serif}
 .hfr-pile .hf{cursor:pointer}
 .hfr .hf.num::before,.hfr-pile .hf.num::before{content:attr(data-n);position:absolute;top:-7px;inset-inline-start:-7px;min-width:24px;height:24px;padding:0 4px;border-radius:999px;display:grid;place-items:center;background:#f6efe0;color:#1b1206;font:800 14px/1 "Zen Kaku Gothic New",sans-serif;box-shadow:0 2px 5px rgba(0,0,0,.45);z-index:2}
+/* (2026-12-04 fix) おいちょかぶ: compact piles so the result line and the controls never cover them */
+.o-pile{justify-content:flex-start;gap:6px;padding:8px 8px 10px}
+.o-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;min-height:22px}
+.o-dealer .hf{width:calc(var(--ow) * .8)}
+.o-dealer .o-cards{min-height:calc(var(--ow) * .8 * 1.656)}
+.o-piles{flex:0 0 auto;align-content:start}
+.vo{justify-content:space-between}
+/* (2026-12-04 fix) mini boards of the rules and lessons: never cut at the top, buttons wrap, badges scale with the card */
+.hfr{justify-content:safe center}
+.ls-board{overflow-y:auto}
+.hfr-btns{flex-wrap:wrap;gap:8px 12px}
+.hfr-pair{display:flex;gap:24px;align-items:flex-end;justify-content:center}
+.hfr-piles{gap:8px}.hfr-pile{padding:6px}
+.hfr-pile .hfr-cards{gap:4px}
+.hfr .hf.num::before,.hfr-pile .hf.num::before{min-width:calc(var(--rcw,60px) * .34);height:calc(var(--rcw,60px) * .34);font-size:calc(var(--rcw,60px) * .2);top:calc(var(--rcw,60px) * -.08);inset-inline-start:calc(var(--rcw,60px) * -.08);padding:0 2px}
+.ls-board .hf.num::before{content:attr(data-n);position:absolute;top:calc(var(--rcw,60px) * -.08);inset-inline-start:calc(var(--rcw,60px) * -.08);min-width:calc(var(--rcw,60px) * .34);height:calc(var(--rcw,60px) * .34);border-radius:999px;display:grid;place-items:center;background:#f6efe0;color:#1b1206;font:800 calc(var(--rcw,60px) * .2)/1 "Zen Kaku Gothic New",sans-serif;box-shadow:0 2px 5px rgba(0,0,0,.45);z-index:2}
+@media not all and (hover:hover) and (pointer:fine) and (min-width:1040px) and (min-aspect-ratio:3/4){
+  .hfr-btns .mbtn{min-width:0;padding:10px 14px;font-size:15px}
+  .hfr-btns.col .mbtn{min-width:200px}
+  .hfr-pair{gap:14px}
+}
+/* (2026-12-04 fix) name plates of the 3-seat table */
+.v-who{min-height:34px;line-height:1.2}
+.v-plate{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:3px 12px 3px 3px;border-radius:999px;background:rgba(8,12,18,.72);border:1px solid rgba(255,255,255,.1);box-shadow:0 3px 10px rgba(0,0,0,.35);transition:border-color .25s,box-shadow .25s}
+.v-plate.turn{border-color:var(--good);box-shadow:0 0 0 2px rgba(127,214,164,.25),0 3px 10px rgba(0,0,0,.35)}
+.v-plate .av{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:800 14px/1 "Zen Kaku Gothic New",sans-serif;font-style:normal;color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
+.v-plate .pn{display:flex;flex-direction:column;min-width:0;color:var(--text);font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v-plate .pn small{font-size:11.5px;color:var(--gold);font-weight:700}
+.v-plate b{margin-inline-start:6px;font-size:14px;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+.turn>.v-who>span::before,.v-opp.turn .v-who>span::before,.row.me.turn .v-who>span::before{content:none}
+/* (2026-12-04 fix) phones: coach rows wrap instead of cutting, the month result fits (scrolls inside, buttons stay) */
+@media not all and (hover:hover) and (pointer:fine) and (min-width:1040px) and (min-aspect-ratio:3/4){
+  .coach .cols{grid-template-columns:1fr}
+  .coach .cols .prog .it span{white-space:normal;overflow:visible;text-overflow:clip}
+  .v-tab{font-size:13px}.v-tab th,.v-tab td{white-space:normal;padding:4px 3px}
+  .ylist li{gap:8px}.ylist li span{min-width:0;overflow-wrap:anywhere}
+  .modal.res{max-height:calc(100dvh - 20px)}
+  .modal.res #resBody{flex:1 1 auto;min-height:0;overflow:auto}
+}
+@media (orientation:landscape) and (max-height:560px) and (max-width:1039px){
+  .v-opps{grid-template-columns:1fr 1fr}
+  .vtab .tstrip{min-height:36px}
+  .vtab .mid .field{flex:1 1 auto;order:0}
+  .vtab .mid{flex-wrap:nowrap}
+  .vtab .row.me{flex-direction:row;align-items:flex-end}
+  .res .big{font-size:22px}.koi .ylist,.res .ylist{font-size:14px;margin:4px 0}
+  .modal{padding:14px 18px}
+  .o-piles{grid-template-columns:repeat(4,1fr)}
+}
+.g-btns{display:flex;flex-wrap:wrap;gap:6px}.g-btns .g-rules{margin-top:6px}.g-resume{border-color:var(--accent)!important;color:#ffd9c8}
