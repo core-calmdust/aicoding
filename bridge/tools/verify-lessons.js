@@ -6,7 +6,7 @@ const { chromium } = require(path.join(execSync('npm root -g').toString().trim()
   const N = +process.argv[2] || 100;
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }).catch(() => chromium.launch());
   const p = await (await b.newContext()).newPage();
-  await p.goto('http://localhost:8805/bridge/?lang=ja&notut=1'); await p.waitForTimeout(1500);
+  await p.goto('http://localhost:8805/bridge/?lang=ja&notut=1', { waitUntil: 'commit', timeout: 120000 }); await p.waitForFunction(() => window.BrLessons, null, { timeout: 120000 }); await p.waitForTimeout(800);
   const r = await p.evaluate(N => {
     const L = window.BrLessons, BR = window.BR, BS = window.BS, DDS = window.DDS, out = {};
     for (const { id } of L.ALL) {

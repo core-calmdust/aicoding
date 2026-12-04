@@ -6,8 +6,8 @@ const { chromium } = require(path.join(execSync('npm root -g').toString().trim()
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }).catch(() => chromium.launch());
   const ctx = await b.newContext({ viewport: { width: +w, height: +h }, hasTouch: !!+phone, isMobile: !!+phone });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto(`http://localhost:8805/bridge/?lang=${lang}`); await p.waitForTimeout(1200);
-  await p.evaluate(() => localStorage.clear()); await p.goto(`http://localhost:8805/bridge/?lang=${lang}`); await p.waitForTimeout(1500);
+  await p.goto(`http://localhost:8805/bridge/?lang=${lang}`, { waitUntil: 'commit', timeout: 120000 }); await p.waitForFunction(() => window.BrTut, null, { timeout: 120000 }); await p.waitForTimeout(800);
+  await p.evaluate(() => localStorage.clear()); await p.goto(`http://localhost:8805/bridge/?lang=${lang}`, { waitUntil: 'commit', timeout: 120000 }); await p.waitForFunction(() => window.BrTut, null, { timeout: 120000 }); await p.waitForTimeout(1500);
   await p.click('#toGo');
   const issues = [];
   let last = -1, n = 0;
@@ -16,7 +16,7 @@ const { chromium } = require(path.join(execSync('npm root -g').toString().trim()
     if (st.done) break;
     if (st.act && st.idx !== last) {
       last = st.idx; n++;
-      await p.waitForTimeout(500);
+      await p.waitForTimeout(1700);   // after the box's slide-in (place() runs again at 380 / 800 / 1400 ms)
       // checks: the bubble on screen, rings not covered by the bubble, no missing text keys
       const chk = await p.evaluate(() => {
         const box = document.querySelector('.tut-box').getBoundingClientRect(), W = innerWidth, H = innerHeight;

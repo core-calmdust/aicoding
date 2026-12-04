@@ -5,7 +5,7 @@ const base = (process.argv[2] || 'http://localhost:8805/').replace(/\/?$/, '/');
 (async () => {
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }).catch(() => chromium.launch());
   const p = await b.newPage(); await p.addInitScript(() => localStorage.setItem('aicoding-bridge-tut-hide', '1'));
-  await p.goto(base + 'bridge/?notut', { waitUntil: 'networkidle' }); await p.waitForTimeout(600);
+  await p.goto(base + 'bridge/?notut', { waitUntil: 'commit', timeout: 120000 }); await p.waitForFunction(() => window.BrLessons && window.BrApp, null, { timeout: 120000 }); await p.waitForTimeout(600);
   const r = await p.evaluate(() => {
     const L = BrLessons, out = {};
     for (const id of Object.keys(L.GEN)) {

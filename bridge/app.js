@@ -437,7 +437,7 @@ function handBlock(s, W, H, cw, vertical) {
     const tot = bySuit.length * colW;
     bySuit.forEach((g, i) => g.cs.forEach((c, j) => {
       const cls = cardCls(c, s, L);
-      h += Cards.html(c, { cls, k: 'h' + c, style: `left:${(W - tot) / 2 + i * colW}px;top:${j * off}px;z-index:${j + 1};--d:${(i * 4 + j) * 24}ms` });
+      h += Cards.html(c, { cls, k: 'h' + c, style: `left:${i * colW}px;top:${j * off}px;z-index:${j + 1};--d:${(i * 4 + j) * 24}ms` });
     }));
     return { h, w: tot, hh: ch + (maxN - 1) * off };
   }

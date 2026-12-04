@@ -72,7 +72,7 @@ const list = scope => {
       BrPuzzles.play('nt', 0); await wait(600); const pl = document.getElementById('pzList'); if (!pl) out.push('パズル：一覧ボタンがない'); else { pl.click(); await wait(300); if (!document.querySelector('#pzOverlay.show')) out.push('パズル：一覧が開かない'); }
       BrApp.closeOv('#pzOverlay'); const q = document.getElementById('pzQuit'); if (q && q.offsetParent) { q.click(); await wait(300); if (document.body.classList.contains('pz-on') || (document.getElementById('puzzleCard') && !document.getElementById('puzzleCard').hidden)) out.push('パズル：やめても盤が戻らない'); }
       BrRules.open(3); await wait(400); const before = document.querySelector('#rulesOverlay').innerHTML.length; const prev = [...document.querySelectorAll('#rulesOverlay button')].find(b => /前へ/.test(b.textContent)); if (!prev) out.push('ルール：前へがない'); else { prev.click(); await wait(300); if (document.querySelector('#rulesOverlay').innerHTML.length === before) out.push('ルール：前へが反応しない'); }
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(300); if (document.querySelector('#rulesOverlay.show')) out.push('Esc でルールが閉じない（表示中：' + [...document.querySelectorAll('.show')].map(e => e.id || e.className).join(',') + '）');
+      for (let k = 0; k < 2 && document.querySelector('#rulesOverlay.show'); k++) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await wait(300); }   // 1回目は開いたままのメニュー（ヘッダー）が先に閉じることがある if (document.querySelector('#rulesOverlay.show')) out.push('Esc でルールが閉じない（表示中：' + [...document.querySelectorAll('.show')].map(e => e.id || e.className).join(',') + '）');
       return out;
     });
     backs.forEach(x => problems.push(`${tag}: ${x}`));
