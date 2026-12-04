@@ -74,7 +74,7 @@ async function findId(id) {
   return H.open().sets.findIndex(g => g.id === id);
 }
 const BOOK = '<svg class="lx-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4.2C6.6 3 4.4 2.6 1.8 2.9v9.4c2.6-.3 4.8.1 6.2 1.3 1.4-1.2 3.6-1.6 6.2-1.3V2.9C11.6 2.6 9.4 3 8 4.2zm0 0v9.4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
-const hasPractice = g => !!(g.problems && g.problems.length >= 5);
+const hasPractice = g => !!(g.problems && g.problems.length >= (g.few ? 3 : 5));   // (few: a checked set with only 3〜4 problems that pass, 2026-12-04 第3期・担当B1)
 const isDone = (id, prac) => { const pr = H.prog()[id]; return prac === false ? !!studied[id] : !!(pr && pr.pass); };
 // final position of the study line (cached) for the card's mini board
 const endSfen = {};
