@@ -777,13 +777,13 @@
     if (u[4] !== '+' && !drop && b[a][0] === '+') nb[z] = b[a];
     const F = { pc, drop, cap, pro: u[4] === '+', behind: mat(s) < mat(!s), fm: s ? 9 - z % 9 : 1 + z % 9, rz: s ? (z / 9) | 0 : 8 - ((z / 9) | 0) };
     if (!drop) { const fw = s ? ((a / 9) | 0) - ((z / 9) | 0) : ((z / 9) | 0) - ((a / 9) | 0); F.dir = fw > 0 ? 'up' : fw < 0 ? 'back' : 'side'; F.n = Math.max(Math.abs(((a / 9) | 0) - ((z / 9) | 0)), Math.abs(a % 9 - z % 9)); }   // (2026-11-24 第2期: the words say which way the piece went only when it did)
-    F.trade = cap === 'b' && pc === 'b';
-    if (!drop && pc === 'r' && ((a / 9) | 0) === ((z / 9) | 0) && !cap) { F.swing = { 5: '中飛車', 6: '四間飛車', 7: '三間飛車', 8: '向かい飛車', 3: '袖飛車' }[F.fm] || 'side'; if ((s ? 9 - a % 9 : 1 + a % 9) !== 2) F.swing = 'side'; }
+    F.trade = cap === 'b' && pc === 'b'; F.pm = !drop && b[a][0] === '+';   // (pm: a promoted piece moved — a dragon is not 「飛車」, a と is not an edge pawn; 2026-12-04 第3期・担当B1, the handicap sets)
+    if (!drop && pc === 'r' && !F.pm && ((a / 9) | 0) === ((z / 9) | 0) && !cap) { F.swing = { 5: '中飛車', 6: '四間飛車', 7: '三間飛車', 8: '向かい飛車', 3: '袖飛車' }[F.fm] || 'side'; if ((s ? 9 - a % 9 : 1 + a % 9) !== 2) F.swing = 'side'; }
     if (!drop && pc === 'p') {
       const r1 = shBReach(b, s), r2 = shBReach(nb, s);
       F.bopen = r2 > r1 + 1; F.bshut = r2 < r1 - 1;
       F.rookp = nb.some((p, i) => p && shS(p) === s && /r$/i.test(p) && i % 9 === z % 9 && (s ? i > z : i < z));
-      F.edge = F.fm === 1 || F.fm === 9;
+      F.edge = !F.pm && (F.fm === 1 || F.fm === 9);
       const ahead = z + (s ? -9 : 9); F.clash = ahead >= 0 && ahead < 81 && nb[ahead] && shS(nb[ahead]) !== s && nb[ahead].toLowerCase() === 'p';
       F.rank = F.rz <= 4;
     }
@@ -930,7 +930,7 @@
     } catch (e) { return ''; }
   }
   function shContrastJa(F, FA, k, ci, shO) {   // (shO: what the answer does, said by the caller — the castles off the line)   // (2026-11-22) a quiet miss in an opening: what the line's move does, and what yours does instead — from the board
-    const mine = F.bshut ? '{x}は角道を止めてしまう手' : F.pc === 'k' && !F.castle ? '{x}は玉を戦いの起きる側へ動かしてしまう手' : F.edge ? '{x}の端歩は、急がなくてもいい手' : F.swing && !FA.swing ? '{x}は飛車を動かして、作戦が変わってしまう手' : F.pc === 'r' && !FA.swing ? '{x}は飛車をうろうろさせる手' : '';
+    const mine = F.bshut ? '{x}は角道を止めてしまう手' : F.pc === 'k' && !F.castle ? '{x}は玉を戦いの起きる側へ動かしてしまう手' : F.edge ? '{x}の端歩は、急がなくてもいい手' : F.swing && !FA.swing ? '{x}は飛車を動かして、作戦が変わってしまう手' : F.pc === 'r' && !F.pm && !FA.swing ? '{x}は飛車をうろうろさせる手' : '';
     const theirs = `{m}なら${shO || shShortJa(FA)}`;
     const c = ci != null ? ci : k, sh = shO || shShortJa(FA);
     return mine ? [`${mine}。${theirs}から、ここは{m}が先なの。`, `${theirs}けど、${mine}なの。`, `${mine}だから、ここは見送りたいの。${theirs}！`, `残念、${mine}なの。${theirs}からね。`][c % 4] : [`${theirs}けど、{x}ではそうならないの。`, `{x}を指しても、${sh}ことにはならないの。{m}を先に指しておきたいところ！`, `{x}ではその働きがないの。${theirs}から、こっちが先コン。`, `{x}だと${sh}チャンスをのがしちゃうの。{m}が先！`][c % 4];
@@ -1008,8 +1008,8 @@
       if (this.p) return this.p;
       const voice = fetch('../shogi/voice-fox-ja.js?v=9').then(r => r.ok ? r.text() : '').then(t => { const w = {}; try { new Function('window', t)(w); } catch (e) {} this.V = ((w.I18N || {})['ja@fox']) || {}; }).catch(() => { this.V = {}; });   // (ショウギツネ's own lines, 3D, ja)
       const rep = getJ('../shogi/lesson-replies.json?v=8').then(j => { SH_REP = j || {}; }).catch(() => {});   // (the opponent's answer to each move of the lesson problems: shogi/tools/lesson-replies.js)
-      return (this.p = Promise.all([voice, rep, getJ('../shogi/lessons.json?v=30261128k1'), getJ('../shogi/openings.json?v=20261204b6'),
-        ...['beg', 'mid', 'adv', 'sp', 'new', 'castle'].map(c => getJ(`../shogi/openings-${c}.json?v=20261204b6`).catch(() => ({ sets: [] })))])
+      return (this.p = Promise.all([voice, rep, getJ('../shogi/lessons.json?v=30261128k1'), getJ('../shogi/openings.json?v=20261204b7'),
+        ...['beg', 'mid', 'adv', 'sp', 'new', 'castle'].map(c => getJ(`../shogi/openings-${c}.json?v=20261204b7`).catch(() => ({ sets: [] })))])
         .then(([_, _r, ls, op, ...more]) => {
           const sets = op.sets.slice(); more.forEach((m, i) => (m.sets || []).forEach(s => { s.cat = s.cat || ['beg', 'mid', 'adv', 'sp', 'new', 'castle'][i]; if (!sets.some(x => x.id === s.id)) sets.push(s); }));
           sets.forEach(s => { if (!s.cat) s.cat = s.handi ? 'handi' : 'mid'; });
@@ -2856,7 +2856,7 @@
   /* the same texts without coordinates, for the 3D board (2026-11-14): atlas/nocoord/<game>.json { '<lesson id>/<ramp index>/<field>': { lang: text } }
      (the full games keep their own texts: their boards show coordinates) */
   const NC = {};
-  const ncLoad = id => NC[id] ? Promise.resolve(NC[id]) : fetch('nocoord/' + id + '.json?v=24').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(o => (NC[id] = o));
+  const ncLoad = id => NC[id] ? Promise.resolve(NC[id]) : fetch('nocoord/' + id + '.json?v=25').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(o => (NC[id] = o));
   // (2026-11-21 user: 「ドット＆ボックスの初回レッスンも、これはどういうゲームなのかの説明がない。まずは短くても良いからそこから」)
   // the first lesson of a game opens with what the game is and how it is won, in the guide's voice (ja; the games whose first intro lacks it)
   const GAME_JA = {
@@ -5115,7 +5115,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       if (this.p) return this.p;
       const tx = window.AtlasBgTexts ? AtlasBgTexts() : Promise.resolve({});
       const bg = window.AtlasBgExplain ? AtlasBgExplain() : Promise.resolve();   // (the rules and the commentary engine: atlas/puzzles.js loads them — the same files and cache keys as the table)
-      return (this.p = Promise.all([getJ('../backgammon/lessons.json?v=30261204a3e'), getJ('../backgammon/openings.json?v=20261128rq3'), tx, bg, getJ('../backgammon/ramps.json?v=3').catch(() => null)])
+      return (this.p = Promise.all([getJ('../backgammon/lessons.json?v=30261204a3f'), getJ('../backgammon/openings.json?v=20261128rq3'), tx, bg, getJ('../backgammon/ramps.json?v=3').catch(() => null)])
         .then(([ls, op, I, _, rp]) => { this.I = I || {}; this.data = { ls, op, rp }; return this; })
         .catch(e => { this.p = null; throw e; }));
     },
@@ -5997,7 +5997,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-connect4-v2-lessons', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../connect4/lessons.json?v=30261126o1'), Promise.all(['../connect4/i18n.js?v=20261107l14-p61', '../connect4/learn.js?v=20261123l15'].map(u => fetch(u).then(r => r.text()).catch(() => '')))])
+      return (this.p = Promise.all([getJ('../connect4/lessons.json?v=30261204a4'), Promise.all(['../connect4/i18n.js?v=20261107l14-p61', '../connect4/learn.js?v=20261123l15'].map(u => fetch(u).then(r => r.text()).catch(() => '')))])
         .then(([ls, T]) => { const w = {}; try { new Function('window', T.join('\n'))(w); } catch (e) { console.warn('[lessons3d] connect4 texts', e); } this.I = w.I18N || {}; this.data = { ls }; return this; })
         .catch(e => { this.p = null; throw e; }));
     },

@@ -96,7 +96,7 @@ module.exports = function (opt) {
   // (2026-12-04 担当A3) the play problems of the verified steps (PLAY_DONE): ① the stored answer is the engine's best play (2-ply on every
   //   legal play, as backgammon/tools/load.js) ② it beats the 2nd by 0.05+ ③ 3+ legal plays ⑧ the 2D tags (tag.off・hit・enter・make・prime・
   //   shots・safe・noshots) hold on the board after the answer.
-  const PLAY_DONE = ['enter', 'hit', 'bearoff', 'prime', 'anchor', 'blitz', 'escape', 'safe', 'bold', 'bearcontact', 'bearopt'];
+  const PLAY_DONE = ['enter', 'hit', 'bearoff', 'prime', 'anchor', 'blitz', 'escape', 'safe', 'bold', 'bearcontact', 'bearopt', 'holding', 'backgame', 'gammon'];
   for (const s of EN ? LS.steps.filter(s => PLAY_DONE.includes(s.id)) : []) s.problems.forEach((P, i) => {
     if (P.kind !== 'play') return;
     const q = i + 1, p = dec(P.pos), sd = P.side, o = 1 - sd, key = x => EN.key(x);
@@ -129,7 +129,13 @@ module.exports = function (opt) {
       // (2026-12-04 12:40 担当A3) bearcontact = contact, all the side's checkers home, the answer leaves the fewest shots of all plays;
       //   bearopt = no contact and the answer takes off as many checkers as any play can
       bearcontact: EN.contact(p) && (() => { for (let k = 7; k <= 25; k++) if (p[sd * 26 + k]) return false; return true; })() && shots === minShots(),
-      bearopt: !EN.contact(p) && F.off === Math.max(...pl.map(z => z.pos[sd * 26] - p[sd * 26])) }[s.id];
+      bearopt: !EN.contact(p) && F.off === Math.max(...pl.map(z => z.pos[sd * 26] - p[sd * 26])),
+      // (2026-12-04 13:40 担当A3) holding = the answer keeps a point in the opponent's home or bar point (18–24, the hint「アンカーを守り」);
+      //   backgame = the side trails by 50+ pips and keeps 2 anchors (19–24) after the answer (the hint「アンカーを2つ保ち」);
+      //   gammon = the answer has the most gammon wins (v[1], 10%+) or the fewest gammon losses (v[3], 0.1+ below the worst play) of all plays (±0.01)
+      holding: [18, 19, 20, 21, 22, 23, 24].some(k => a[sd * 26 + k] >= 2),
+      backgame: EN.pips(p, sd) - EN.pips(p, o) >= 50 && [19, 20, 21, 22, 23, 24].filter(k => a[sd * 26 + k] >= 2).length >= 2,
+      gammon: (pl[0].v[1] >= 0.1 && pl[0].v[1] >= Math.max(...pl.map(z => z.v[1])) - 0.01) || (Math.max(...pl.map(z => z.v[3])) - pl[0].v[3] >= 0.1 && pl[0].v[3] <= Math.min(...pl.map(z => z.v[3])) + 0.01) }[s.id];
     if (T === false) bad(s.id, q, `④: the answer ${P.plays[0][0]} does not do what the step teaches`);
     // ⑤ (2026-12-04 12:40 担当A3, a plain count) no earlier problem of the step has the same roll, the same answer and the side's home
     //   board within 2 checkers (bearcontact q1・q2 and bearopt q1・q2 were the same lesson twice)
@@ -143,4 +149,4 @@ module.exports = function (opt) {
   if (!/AtlasBgChoice\.kind\(P, i\)/.test(l3) || !/C\.ng\(P, typeof u/.test(l3)) bad('3D', 0, '⑨/追22: atlas/lessons3d.js does not show the wrong choice\'s words');
   return F;
 };
-if (require.main === module) { const f = module.exports(); f.forEach(x => console.log(`NG backgammon ${x.step} q${x.q}: ${x.msg}`)); console.log(f.length ? `${f.length} NG` : 'OK backgammon (shots・race の①〜⑨・追22・追23・追40・追54、キューブの①②③⑧、手の問題 enter・hit・bearoff・prime・anchor・blitz・escape・safe・bold・bearcontact・bearopt の①②③④⑤⑧)'); process.exit(f.length ? 1 : 0); }
+if (require.main === module) { const f = module.exports(); f.forEach(x => console.log(`NG backgammon ${x.step} q${x.q}: ${x.msg}`)); console.log(f.length ? `${f.length} NG` : 'OK backgammon (shots・race の①〜⑨・追22・追23・追40・追54、キューブの①②③⑧、手の問題 enter・hit・bearoff・prime・anchor・blitz・escape・safe・bold・bearcontact・bearopt・holding・backgame・gammon の①②③④⑤⑧)'); process.exit(f.length ? 1 : 0); }
