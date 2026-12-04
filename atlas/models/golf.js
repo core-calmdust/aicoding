@@ -49,6 +49,17 @@
     for (let i = 0; i < n; i++) { const x = R() * W, y = R() * W, a = (ang || -Math.PI / 2) + (R() - .5) * 1.1, l = len * (.5 + R()); c.strokeStyle = cols[(R() * cols.length) | 0]; c.globalAlpha = .35 + R() * .5; c.lineWidth = .8 + R() * 1.1; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke(); }
     c.globalAlpha = 1;
   }
+  // felt (2026-12-04 ユーザー：芝のテクスチャが荒い → フェルト感): soft mottling (wrapped, so it tiles) and a dense nap of tiny fibres,
+  // all low in contrast — read as a fine cloth from any distance instead of scratchy blades
+  function felt(c, W, a, b, seed, coarse) {
+    const R = R0(seed), blob = (x, y, r, col) => { for (const ox of [-W, 0, W]) for (const oy of [-W, 0, W]) { const X = x + ox, Y = y + oy; if (X + r < 0 || X - r > W || Y + r < 0 || Y - r > W) continue; const g = c.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(X - r, Y - r, r * 2, r * 2); } };
+    for (let i = 0; i < 70; i++) blob(R() * W, R() * W, W * (.05 + R() * .14), R() < .5 ? 'rgba(255,255,255,.045)' : 'rgba(0,0,0,.05)');
+    noisePx(c, W, W, coarse ? 9 : 6, seed + 1);
+    const cols = [hex(a, .9), hex(a, 1.08), hex(b, 1.1), hex(b, .94)], n = W * W / (coarse ? 26 : 34), len = W / (coarse ? 150 : 210);
+    c.lineCap = 'round'; c.lineWidth = Math.max(.6, W / 900);
+    for (let i = 0; i < n; i++) { const x = R() * W, y = R() * W, ang = R() * 6.283, l = len * (.4 + R()); c.globalAlpha = .1 + R() * .14; c.strokeStyle = cols[(R() * 4) | 0]; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(ang) * l, y + Math.sin(ang) * l); c.stroke(); }
+    c.globalAlpha = 1;
+  }
   // a top surface's picture for a code in a theme (world mapped: TS cm per repeat)
   function topTex(th, code) {
     const P = THEME[th] || THEME.hills, col = P[code] || P.F || ['#6a6a6a'], W = SZ(LO() ? 256 : 512);
@@ -57,24 +68,24 @@
       c.fillStyle = a; c.fillRect(0, 0, W, W);
       const grass = 'FTRGNX'.includes(code) && !(th === 'moon' && 'FRN'.includes(code)) && !(th === 'canyon' && code === 'Y');
       if (code === 'F' || code === 'T') {   // a checked mowing pattern (soft-edged squares, as on the printed tiles), then blades
-        const n = 4, u = W / n;
-        for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if ((i + j) & 1) { c.fillStyle = b; c.fillRect(i * u, j * u, u, u); }
-        c.globalAlpha = .1; c.fillStyle = '#ffffff'; for (let j = 0; j < n; j += 2) c.fillRect(0, j * u, W, u); c.globalAlpha = 1;
+        // (2026-12-04 ユーザー：芝のタイルに謎の四角形 — the world-mapped mowing checks cut across the hexes: gone; a plain felt in two tones)
+        const g = c.createLinearGradient(0, 0, W, W); g.addColorStop(0, a); g.addColorStop(.5, hex(b, 1.02)); g.addColorStop(1, a); c.globalAlpha = .5; c.fillStyle = g; c.fillRect(0, 0, W, W); c.globalAlpha = 1;
       } else if (code === 'G') {   // close-cut: faint stripes
-        c.globalAlpha = .18; c.fillStyle = b; for (let j = 0; j < 8; j += 2) c.fillRect(0, j * W / 8, W, W / 8); c.globalAlpha = 1;
+
       }
       if (grass) {
-        noisePx(c, W, W, code === 'G' ? 10 : 22, code.charCodeAt(0));
-        const cl = [hex(a, .72), hex(a, .85), hex(a, 1.15), hex(b, 1.25), hex(b, .9)];
-        blades(c, W, code === 'G' ? W * 10 : W * 22, cl, code === 'G' ? W / 160 : code === 'R' || code === 'N' || code === 'X' ? W / 34 : W / 70, 7 + code.charCodeAt(0));
-        if (code === 'N') blades(c, W, W * 6, ['#e8d48a', '#a88c46', '#d7c07a'], W / 18, 3);
+        felt(c, W, a, b, 7 + code.charCodeAt(0), code === 'R' || code === 'N' || code === 'X');
+        if (code === 'N') { c.globalAlpha = .5; blades(c, W, W * 2, ['#d9c785', '#b49a58'], W / 60, 3); c.globalAlpha = 1; }
       } else if (code === 'B') {   // sand, raked
         noisePx(c, W, W, 34, 5); c.strokeStyle = 'rgba(120,90,50,.16)'; c.lineWidth = W / 220;
         for (let i = -W; i < W * 2; i += W / 22) { c.beginPath(); for (let x = 0; x <= W; x += W / 32) { const y = i + Math.sin(x / W * 6.283 * 2) * W / 40; x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
       } else if (code === 'W' || code === 'L') {   // water / acid: depth, ripples, glints
         const g = c.createLinearGradient(0, 0, W, W); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; c.fillRect(0, 0, W, W);
-        const R = R0(9); c.strokeStyle = code === 'L' ? 'rgba(230,255,180,.35)' : 'rgba(255,255,255,.28)'; c.lineWidth = W / 300;
-        for (let i = 0; i < 60; i++) { const x = R() * W, y = R() * W, r = W / 40 + R() * W / 14; c.beginPath(); c.ellipse(x, y, r, r * .35, 0, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); }
+        // (2026-12-04 ユーザー：水流を感じられるように) long current lines and broken ripples along one direction (v); flow() scrolls them
+        const R = R0(9), lc = code === 'L' ? 'rgba(230,255,180,' : 'rgba(255,255,255,';
+        for (let i = 0; i < 26; i++) { const x0 = R() * W, l = W * (.15 + R() * .35), y0 = R() * W, wv = W / 60 * (R() + .3); c.strokeStyle = lc + (.12 + R() * .2) + ')'; c.lineWidth = W / 400 + R() * W / 300;
+          for (const oy of [-W, 0]) { c.beginPath(); for (let k = 0; k <= 16; k++) { const y = y0 + oy + l * k / 16, x = x0 + Math.sin(y / W * 6.283 * 3 + i) * wv; k ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); } }
+        for (let i = 0; i < 70; i++) { const x = R() * W, y = R() * W, r = W / 60 + R() * W / 22; c.strokeStyle = lc + (.15 + R() * .2) + ')'; c.lineWidth = W / 320; c.beginPath(); c.ellipse(x, y, r * .35, r, 0, Math.PI * .6, Math.PI * 1.4); c.stroke(); }
         if (code === 'L') { for (let i = 0; i < 40; i++) { const x = R() * W, y = R() * W; c.fillStyle = 'rgba(220,255,160,.5)'; c.beginPath(); c.arc(x, y, W / 160 + R() * W / 90, 0, 7); c.fill(); } }
       } else if (code === 'A') {   // asphalt: aggregate
         noisePx(c, W, W, 30, 11); const R = R0(4); for (let i = 0; i < W * 3; i++) { c.fillStyle = R() < .5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.12)'; c.fillRect(R() * W, R() * W, 1.5, 1.5); }
@@ -109,16 +120,21 @@
   const STD = (k, o) => mat(k, () => { const m = new (T().MeshStandardMaterial)(o); return m; });
   function topMat(th, code) {
     const shiny = code === 'W' || code === 'L', metal = th === 'factory' && 'MKPCH'.includes(code);
-    return STD('gt-' + th + '-' + code, { map: topTex(th, code), roughness: shiny ? .12 : metal ? .45 : code === 'G' ? .82 : code === 'A' ? .9 : .95, metalness: metal ? .55 : 0,
+    const mt = STD('gt-' + th + '-' + code, { map: topTex(th, code), roughness: shiny ? .12 : metal ? .45 : code === 'G' ? .82 : code === 'A' ? .9 : .95, metalness: metal ? .55 : 0,
       emissive: code === 'L' ? lin('#3dbf10') : undefined, emissiveIntensity: code === 'L' ? .45 : undefined, transparent: false });
+    if ((code === 'W' || code === 'L') && !FLOW.includes(mt)) FLOW.push(mt);
+    return mt;
   }
+  // the moving water: every pond / acid pool's picture drifts along its current (atlas/games/golf.js calls flow(t) on a gentle frame loop)
+  const FLOW = [];
+  function flow(t) { FLOW.forEach(m => { if (m.map) { m.map.offset.y = -(t * .05) % 1; m.map.offset.x = Math.sin(t * .4) * .015; } }); return FLOW.length > 0; }
   const sideMat = th => STD('gs-' + th, { map: sideTex(th), roughness: .9, metalness: th === 'factory' ? .3 : 0 });
   // the fuzz over long grass: alpha-tested blades in a few shells
   function fuzzMat(th, code, k) {
     const P = THEME[th] || THEME.hills, col = P[code] || P.R, W = SZ(256);
     const tex = X.canvasTex('gff-' + th + '-' + code + '-' + W, W, W, c => {
       c.clearRect(0, 0, W, W); const R = R0(21 + code.charCodeAt(0));
-      for (let i = 0; i < W * 9; i++) { const x = R() * W, y = R() * W; c.fillStyle = [hex(col[0], .8), hex(col[0], 1.2), hex(col[1] || col[0], 1.35), code === 'N' ? '#e0cc84' : hex(col[0], 1.05)][(R() * 4) | 0]; c.fillRect(x, y, 1.6, 1.6); }
+      for (let i = 0; i < W * 9; i++) { const x = R() * W, y = R() * W; c.fillStyle = [hex(col[0], .93), hex(col[0], 1.07), hex(col[1] || col[0], 1.12), code === 'N' ? '#cfc07e' : hex(col[0], 1.02)][(R() * 4) | 0]; c.fillRect(x, y, 1.1, 1.1); }   // (felt: a fine, low-contrast nap)
     }, 1);
     return mat('gfz-' + th + '-' + code + '-' + k, () => new (T().MeshStandardMaterial)({ map: tex, alphaMap: null, transparent: false, alphaTest: .5, roughness: 1, color: new (T().Color)(1, 1, 1).multiplyScalar(.9 + k * .08) }));
   }
@@ -216,7 +232,7 @@
           for (let i = 0; i < n; i++) { const tr = tree(R, th); tr.rotation.y = R() * 6; const a = R() * 6.28, r = R() * 3.6; put(tr, t.x + Math.cos(a) * r, t.y + Math.sin(a) * r, z0); }
         }
       } else if (t.s.bld) {
-        const b = th === 'factory' ? machine(R) : th === 'moon' || t.s.dome ? dome(R) : building(R, Eg.BLDG * Eg.H);
+        const b = th === 'factory' ? machine(R) : th === 'moon' || t.s.dome ? dome(R) : th === 'city' ? house(R) : building(R, Eg.BLDG * Eg.H);
         put(b, t.x, t.y, z0);
       } else if (t.s.bump) {
         const b = new TT.Group();
@@ -293,6 +309,26 @@
     if (R() < .6) { const ac = new TT.Mesh(G1('bac', () => new TT.BoxGeometry(2.2, 1.2, 2.2)), STD('gbac', { color: lin('#d9dade'), roughness: .5, metalness: .4 })); ac.position.set((R() - .5) * 4, hgt + .6, (R() - .5) * 4); g.add(ac); }
     return g;
   }
+  // (2026-12-04 ユーザー：ダウンタウンのビルが見づらい、家の方がスケール感的にいい) a model-village house on its tile: walls with windows and
+  // a door, a pitched roof in one of a few tile colours, sometimes a chimney — low enough to see the course past it
+  function house(R) {
+    const TT = T(), g = new TT.Group(), w = 9.4 + R() * 1.4, d = 7.4 + R() * 1, hw = 4.6 + R() * 1.4, rh = 3.6 + R() * 1;
+    const wall = ['#f3ead8', '#e8d6bd', '#dfe6ea', '#f1dfd0', '#e6e0cf', '#d9e2cf'][(R() * 6) | 0], roof = ['#b8483a', '#3f6f9a', '#6b4a35', '#4f7a4a', '#8a5a9a', '#c9772e'][(R() * 6) | 0];
+    const W = SZ(128), tex = X.canvasTex('ghw-' + wall + W, W * 2, W, c => {
+      c.fillStyle = wall; c.fillRect(0, 0, W * 2, W); c.fillStyle = 'rgba(0,0,0,.06)'; for (let j = 0; j < W; j += 6) c.fillRect(0, j, W * 2, 1);
+      for (let i = 0; i < 3; i++) { const x = W * .2 + i * W * .6, y = W * .3; c.fillStyle = '#ffffff'; c.fillRect(x - 3, y - 3, W * .3 + 6, W * .32 + 6); c.fillStyle = '#7fa6c4'; c.fillRect(x, y, W * .3, W * .32); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(x + 2, y + 2, W * .1, W * .12); c.fillStyle = '#ffffff'; c.fillRect(x + W * .14, y, 3, W * .32); }
+      c.fillStyle = '#8a5a3a'; c.fillRect(W * 1.42, W * .42, W * .22, W * .58); c.fillStyle = '#e0b04a'; c.beginPath(); c.arc(W * 1.6, W * .72, 3, 0, 7); c.fill();
+      c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(0, W - 6, W * 2, 6);
+    });
+    const wm = STD('ghw-' + wall, { map: tex, roughness: .85 }), body = new TT.Mesh(G1('hsb', () => new TT.BoxGeometry(1, 1, 1)), wm);
+    body.scale.set(w, hw, d); body.position.y = hw / 2; body.castShadow = body.receiveShadow = true; g.add(body);
+    const rg = G1('hsr', () => { const q = new TT.CylinderGeometry(1, 1, 1, 3, 1); q.rotateZ(Math.PI / 2); q.rotateX(-Math.PI / 2); q.translate(0, .5, 0); return q; });   // a triangular prism, ridge along x, apex up
+    const rf = new TT.Mesh(rg, STD('ghr-' + roof, { color: lin(roof), roughness: .6 }));
+    rf.scale.set(w + 1.2, rh / 1.5, (d + 1.4) / 1.732); rf.position.y = hw; rf.castShadow = true; g.add(rf);
+    if (R() < .55) { const ch = new TT.Mesh(G1('hsc', () => new TT.BoxGeometry(1.2, 2.6, 1.2)), STD('ghc', { color: lin('#8c6e5c'), roughness: .8 })); ch.position.set((R() - .5) * w * .5, hw + rh * .7, d * .18); ch.castShadow = true; g.add(ch); }
+    g.rotation.y = R() < .5 ? 0 : Math.PI / 3 * ((R() * 3) | 0);
+    return g;
+  }
   function machine(R) {
     const TT = T(), g = new TT.Group(), hgt = 7.6 + R() * 2.2;
     const body = new TT.Mesh(G1('mch', () => new TT.BoxGeometry(9, 1, 9)), STD('gmch', { color: lin(['#5c6873', '#6d5a3c', '#3f5f73'][(R() * 3) | 0]), roughness: .5, metalness: .5 }));
@@ -346,7 +382,7 @@
       const et = X.canvasTex('gearth', 256, 256, c => { const gr = c.createRadialGradient(100, 100, 10, 128, 128, 120); gr.addColorStop(0, '#9fd3ff'); gr.addColorStop(.7, '#2f6fc0'); gr.addColorStop(1, '#0b2a5a'); c.fillStyle = gr; c.beginPath(); c.arc(128, 128, 120, 0, 7); c.fill(); c.fillStyle = 'rgba(90,170,80,.85)'; [[90, 110, 30], [150, 90, 22], [140, 160, 28]].forEach(([x, y, r]) => { c.beginPath(); c.ellipse(x, y, r, r * .6, .5, 0, 7); c.fill(); }); c.fillStyle = 'rgba(255,255,255,.55)'; [[70, 80], [170, 140], [120, 190]].forEach(([x, y]) => { c.beginPath(); c.ellipse(x, y, 34, 7, -.3, 0, 7); c.fill(); }); });
       const earth = new TT.Mesh(new TT.CircleGeometry(22, 48), new TT.MeshBasicMaterial({ map: et, transparent: true, fog: false })); earth.position.set(-120, 150, -220); earth.lookAt(0, 0, 0); g.add(earth);
     }
-    const gt = X.canvasTex('ggr-' + th, SZ(512), SZ(512), c => { const s = SZ(512); c.fillStyle = P.ground; c.fillRect(0, 0, s, s); noisePx(c, s, s, 30, 23); if (th === 'hills' || th === 'links') blades(c, s, s * 14, [hex(P.ground, .8), hex(P.ground, 1.2)], s / 60, 4); if (th === 'city') { c.strokeStyle = 'rgba(255,255,255,.12)'; c.lineWidth = 3; for (let i = 0; i < s; i += s / 8) { c.strokeRect(i, i % (s / 4), s / 8, s / 8); } } }, 1);
+    const gt = X.canvasTex('ggr-' + th, SZ(512), SZ(512), c => { const s = SZ(512); c.fillStyle = P.ground; c.fillRect(0, 0, s, s); if (th === 'hills' || th === 'links') felt(c, s, P.ground, hex(P.ground, 1.06), 23, true); else noisePx(c, s, s, 30, 23); if (th === 'city') { c.strokeStyle = 'rgba(255,255,255,.12)'; c.lineWidth = 3; for (let i = 0; i < s; i += s / 8) { c.strokeRect(i, i % (s / 4), s / 8, s / 8); } } }, 1);
     gt.repeat.set(40, 40);
     const ground = new TT.Mesh(new TT.CircleGeometry(300, 64), new TT.MeshStandardMaterial({ map: gt, roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.position.y = -.002; ground.receiveShadow = true; g.add(ground);
     // the horizon: hills / dunes / mesas / a skyline / factory walls / far craters, as a ring of silhouettes
@@ -377,5 +413,5 @@
     }
     return g;
   };
-  X.golf = { build, ball, item, scenery, THEME, LOOKS, BASE, BALLC, SKC };
+  X.golf = { build, ball, item, scenery, flow, THEME, LOOKS, BASE, BALLC, SKC };
 })();
