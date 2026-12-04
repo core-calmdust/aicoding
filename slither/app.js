@@ -92,11 +92,13 @@ addEventListener('popstate', e => {
   if (!$('#mw').hidden) { closeModal(true); return; }
   const st = e.state || { scr: 'home' };
   closeOverlays();
+  const wasStage = document.body.dataset.screen === 'play' && G && G.mode === 'stage' ? G.l : null;
   if (document.body.dataset.screen === 'play') { saveCur(); stopTimer(); }
   navPop = true;
   try {
     if (st.scr === 'level' && STAGES && typeof st.l === 'string' && VAR) openVSet(st.l.slice(2));
-    else if (st.scr === 'level' && STAGES && STAGES.levels[st.l]) openLevel(st.l);
+    // the automatic next (or ▶) went on into the next LEVEL on the same entry: back is that level's list, not the one under it
+    else if (st.scr === 'level' && STAGES && STAGES.levels[st.l]) { const l = wasStage != null && STAGES.levels[wasStage] ? wasStage : st.l; openLevel(l); if (l !== st.l) try { history.replaceState(navState('level'), ''); } catch (er) {} }
     else if (st.scr === 'play' && STAGES) { if (st.d) playDaily(st.d); else if (st.v && VAR) playVar(st.v, st.s | 0); else play(st.l | 0, st.s | 0); }
     else { G = null; renderHome(); show('home'); if (wasHome && !st.htab && curTab !== 'daily') setTab('daily'); }
   } finally { navPop = false; }
@@ -111,7 +113,9 @@ function tabNav() {
   const spare = !!(history.state && history.state.htab), away = curTab !== 'daily';
   try { if (away && !spare) history.pushState({ scr: 'home', htab: 1 }, ''); else if (!away && spare) { navIgnore++; history.back(); } } catch (e) {}
 }
+function unpause() { const o = document.getElementById('pauseOv'); if (o) o.hidden = true; if (G) G.paused = false; }
 function closeOverlays() {
+  unpause();
   if (!$('#mw').hidden) closeModal();
   if (!$('#clearOv').hidden) closeClear();
   const lx = $('#lvx'); if (lx && !lx.hidden) { lx.hidden = true; lx.classList.remove('on', 'out', 'ff'); }
@@ -139,7 +143,7 @@ addEventListener('resize', moveTabs);
   addEventListener('focusout', e => { if (!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target && e.target.tagName)) return;
     [80, 450].forEach(ms => setTimeout(() => { if (typing()) return; const y = scrollY; window.scrollTo(scrollX, y + 1); window.scrollTo(scrollX, y); fix(); }, ms)); });
 })();
-function show(id) { cancelAuto(); if (id !== 'play') { const ov = document.getElementById('clearOv'), lx = document.getElementById('lvx'); if (ov && !ov.hidden) closeClear(); if (lx && !lx.hidden) { lvxT.forEach(clearTimeout); lvxT = []; lx.classList.remove('on', 'out', 'ff'); lx.hidden = true; lx.innerHTML = ''; } } moveTabs(); navNote(id); $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; if (id !== 'play') stopTimer(); if (STAGES) renderSG(); window.scrollTo(0, 0); }
+function show(id) { cancelAuto(); if (id !== 'play' || !G || !G.paused) unpause(); if (id !== 'play') { const ov = document.getElementById('clearOv'), lx = document.getElementById('lvx'); if (ov && !ov.hidden) closeClear(); if (lx && !lx.hidden) { lvxT.forEach(clearTimeout); lvxT = []; lx.classList.remove('on', 'out', 'ff'); lx.hidden = true; lx.innerHTML = ''; } } moveTabs(); navNote(id); $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; if (id !== 'play') stopTimer(); if (id === 'home') requestAnimationFrame(fitTabs); if (STAGES) renderSG(); window.scrollTo(0, 0); }
 // the page's colours follow the skin worn (2026-12-02 ユーザー「ボタンカラーなどはスキンで変わるように（デフォは今のリーフでもいいけど）」):
 // the bars, the buttons and the soft fills take the hue of the skin's page colour (light skins: the leaf page; dark skins: the night
 // page); no skin, or a skin with almost no colour, keeps the leaf colours. The theme is no longer chosen in the settings.
@@ -154,16 +158,18 @@ const SKIN_VARS = ['--bar', '--bar2', '--acc', '--acc2', '--soft', '--bg', '--ca
    the dark neon of the play screen: every skin gets the night paper in its own hue (the page colour's hue; no skin = the leaf's
    green), the accent a bright tint of that hue. Before, only the dark skins were dark and the rest were white pages. */
 function skinVars(I) {
-  let h = 205;   // (no skin yet: シアン, the default starter)
+  let h = 178;   // (no skin yet: 緑青 — a verdigris teal, the colour of the icon's ink; 2026-12-04 not the neon cyan of ひとふでライン)
   if (I && typeof I.hue === 'number') h = I.hue;   // this game's own skins (skins.js) give their hue
   else if (I && I.page) { const [, C0, h0] = hexOklch(I.page); if (C0 >= .01) h = Math.round(h0); }
   const o = (L, C, hh = h) => `oklch(${L} ${C} ${Math.round(hh) % 360})`;
-  return { '--bar': o(.3, .05), '--bar2': o(.24, .04), '--acc': o(.8, .14), '--acc2': o(.76, .12, h + 50), '--soft': o(.26, .035), '--bg': o(.15, .02), '--card': o(.2, .022), '--board': o(.18, .02), '--line': o(.31, .03), '--mute': o(.72, .03) };
+  // a light skin (skins.js lite-…): the paper pages, the accent a deeper ink of the hue
+  if (I && I.dark === 0) return { '--bar': o(.9, .025), '--bar2': o(.86, .03), '--acc': o(.55, .085), '--acc2': o(.48, .07, h + 50), '--soft': o(.93, .02), '--bg': o(.965, .01), '--card': o(.99, .006), '--board': o(.99, .006), '--line': o(.88, .015), '--mute': o(.5, .02) };
+  return { '--bar': o(.3, .05), '--bar2': o(.24, .04), '--acc': o(.78, .095), '--acc2': o(.74, .08, h + 50),   /* (2026-12-04 レビュー「原色寄り」: the accent a muted tint, not a neon) */ '--soft': o(.26, .035), '--bg': o(.15, .02), '--card': o(.2, .022), '--board': o(.18, .02), '--line': o(.31, .03), '--mute': o(.72, .03) };
 }
 let themeKey = '';
 function applyTheme(I) {
   if (I === undefined) I = M && M.skinNow ? M.skinNow() : null;
-  const b = document.body, th = 'night', v = skinVars(I), key = th + JSON.stringify(v || {});
+  const b = document.body, th = I && I.dark === 0 ? 'leaf' : 'night', v = skinVars(I), key = th + JSON.stringify(v || {});
   if (key === themeKey) return; const flip = themeKey && DB.theme !== th; themeKey = key;
   DB.theme = th; b.dataset.theme = th;
   SKIN_VARS.forEach(k => b.style.setProperty(k, v[k]));
@@ -171,11 +177,35 @@ function applyTheme(I) {
   // light ↔ dark: the still pictures of the home and the level are drawn on the other paper
   if (flip && b.dataset.screen === 'home') renderHome();
 }
+// the bottom tabs on a phone (addendum: スマホの上部メニューと下部タブ): a name that does not fit its button gets smaller, down to 78 %
+// (no ellipsis); a name of several words then goes onto two lines at a word break; one long word, down to 70 %
+function fitTabs() {
+  $$('#tabs button span').forEach(sp => {
+    sp.style.fontSize = ''; sp.style.whiteSpace = ''; sp.style.lineHeight = '';
+    const b = sp.parentElement; if (!b || !b.offsetWidth) return;
+    const room = () => b.clientWidth - 4, base = parseFloat(getComputedStyle(sp).fontSize) || 12;
+    if (sp.scrollWidth <= room()) return;
+    let k = 1; while (k > .78 && sp.scrollWidth > room()) { k -= .02; sp.style.fontSize = (base * k).toFixed(2) + 'px'; }
+    if (sp.scrollWidth <= room()) return;
+    if (/\s/.test(sp.textContent.trim())) { sp.style.whiteSpace = 'normal'; sp.style.lineHeight = '1.05'; sp.style.fontSize = (base * .86).toFixed(2) + 'px'; return; }
+    while (k > .7 && sp.scrollWidth > room()) { k -= .02; sp.style.fontSize = (base * k).toFixed(2) + 'px'; }
+  });
+}
+// the series line over the logo: never under 12 px (2026-12-04 レビュー); a name that does not fit at 12 px is left out (as under 370 px)
+function fitSeries() {
+  const se = document.querySelector('.top .series'); if (!se) return; se.style.fontSize = ''; se.style.display = '';
+  if (!se.offsetWidth || se.scrollWidth <= se.clientWidth) return;
+  const base = parseFloat(getComputedStyle(se).fontSize) || 12;
+  for (let f = base; f >= 12 && se.scrollWidth > se.clientWidth; f -= .25) se.style.fontSize = Math.max(12, f) + 'px';
+  if (se.scrollWidth > se.clientWidth) se.style.display = 'none';
+}
+addEventListener('resize', () => { clearTimeout(fitTabs.t); fitTabs.t = setTimeout(() => { fitTabs(); fitSeries(); }, 80); });
 function applyLang() {
   document.documentElement.lang = LANG; document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
   $$('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
   $$('[data-i18n-title]').forEach(e => { e.title = t(e.dataset.i18nTitle); e.setAttribute('aria-label', t(e.dataset.i18nTitle)); });
   document.title = t('title');
+  requestAnimationFrame(() => { fitTabs(); fitSeries(); });
 }
 
 // ---------------------------------------------------------------- home
@@ -210,6 +240,8 @@ function renderHome() {
 function placePill() { const b = $(`#tabs button[data-t="${curTab}"]`), pill = $('#tabs .tabpill'); if (b && pill) { pill.style.width = b.offsetWidth + 'px'; pill.style.transform = `translateX(${b.offsetLeft}px)`; } }
 if (window.ResizeObserver) addEventListener('DOMContentLoaded', () => { const tb = document.getElementById('tabs'); if (tb) { const ro = new ResizeObserver(placePill); tb.querySelectorAll('button').forEach(x => ro.observe(x)); } });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => placePill());
+// the little boards' numbers are in Jost (canvas): once it is here, the home's pictures are drawn again
+if (document.fonts && document.fonts.load) document.fonts.load('600 20px "Jost"').then(() => { if (STAGES && document.body.dataset.screen === 'home') try { renderHome(); } catch (e) {} }).catch(() => {});
 // phones (2026-12-02 ユーザー「カレンダーとかをマイページに」, like まいにち数独): a マイページ tab holds the profile, the shortcuts
 // (gacha, characters, rankings, achievements, settings, rules), the month's calendar, today's ranking and 「もうすぐ達成」; the
 // 今日の問題 tab keeps only today's card and the profile band is not shown above every tab. PC keeps the band and the two columns.
@@ -249,8 +281,11 @@ function setTab(k, quiet) {
 const GROUPS = [['p', '#7fd6a0'], ['c', '#6fb4ff'], ['t', '#ff9a6b']];
 const grpOf = L => (L.g >= 4 ? 't' : L.g >= 3 ? 'c' : 'p');
 const grpName = g => t('g.' + g);
+// the stage tab's chapters follow the LEVELs in order (2026-12-04: grade-2 and grade-3 LEVELs now take turns): a chapter starts at the
+// LEVEL that brings its technique (STAGES.levels[l].r) and runs to the next one; each LEVEL's card keeps the mark of its own grade
+const chapOf = l => { let g = 'p'; for (let i = 0; i <= l && i < STAGES.levels.length; i++) if (STAGES.levels[i].r) g = STAGES.levels[i].r.slice(-1); return g; };
 function grpList() {
-  return GROUPS.map(([g, col]) => { const ls = STAGES.levels.map((L, l) => l).filter(l => grpOf(STAGES.levels[l]) === g);
+  return GROUPS.map(([g, col]) => { const ls = STAGES.levels.map((L, l) => l).filter(l => chapOf(l) === g);
     return { g, col, ls, n: ls.reduce((a, l) => a + clearedIn(l), 0), L: ls.reduce((a, l) => a + STAGES.levels[l].s.length, 0), open: ls.some(levelOpen) }; }).filter(x => x.ls.length);
 }
 function lvCard(l) {
@@ -467,7 +502,7 @@ function renderDailyTab() {
   wireCal(); miniRank('e');
   // the day's figures and their rules (built while idle, or now)
   const idle = window.requestIdleCallback || (f => setTimeout(f, 60)), rules = {};
-  tiers.forEach((k, i) => idle(() => { const J = dailyOf(d, k), cv = $(`#dailyP .dcard[data-k="${k}"] canvas`); if (!J || !cv) return; HB.thumb(cv, HE.parse(J), 'night', { ink: r0[k] ? 1 : 0, pal: HB.palOfDaily(d, k), noNums: !r0[k] && false }); }, { timeout: 500 + i * 250 }));
+  tiers.forEach((k, i) => idle(() => { const J = dailyOf(d, k), cv = $(`#dailyP .dcard[data-k="${k}"] canvas`); if (!J || !cv) return; HB.thumb(cv, HE.parse(J), 'night', { ink: r0[k] ? 1 : 0, pal: HB.palOfDaily(d, k), win: { e: 4, m: 5, h: 5 }[k] || 5 }); }, { timeout: 500 + i * 250 }));
   { const el = $('#dRules'); if (el) el.innerHTML = `<h4>${esc(t('d.boards'))}</h4>` + tiers.map(k => { const J = dailyOf(d, k); if (!J) return ''; const g = J.g >= 4 ? 't' : J.g >= 3 ? 'c' : 'p'; return `<div class="drule"><i class="ric r${g}">${RULE_IC[g]}</i><div><b>${esc(t('d.' + k))} · ${J.w}×${J.h}</b><span>${esc(t('g.' + g))}</span></div></div>`; }).join(''); }
 }
 async function miniRank(k) {
@@ -645,6 +680,19 @@ function vTutor(k) {
 // ---------------------------------------------------------------- play
 let board = null, G = null;   // G: { mode: 'stage'|'daily', l, s, tier, P, t0, acc, running, hints, dead, undos }
 let timerI = 0;
+// a phone held upright (2026-12-04 レビュー「スマホ縦で盤の上に約140pxの空き」): the cells are as wide as the screen allows, so a
+// board that is not tall enough to fill the card left an empty band in it — the card hugs the board (its label, the grid, the margin)
+// and stands in the middle of the free height. PC and phones held sideways keep the card filling the space (the board turns there).
+function fitBoardCard(P) {
+  const w = $('#pBoardWrap'); if (!w) return; w.style.maxHeight = ''; w.style.marginBlock = '';
+  if (!P || innerWidth >= 1040 || innerWidth > innerHeight) return;
+  const W = w.clientWidth, H = w.clientHeight; if (W < 100 || H < 100) return;
+  const pad = W < 420 ? 9 : Math.max(14, Math.min(40, Math.min(W, H) * .05)), pe = $('#pPal');
+  const top = Math.max(pad, pe && pe.childElementCount && pe.offsetHeight ? pe.offsetTop + pe.offsetHeight + 22 : 0);
+  const u = Math.min((W - pad * 2) / P.w, (H - pad - top) / P.h, Math.max(70, Math.min(W, H) / 7.5)), need = Math.ceil(top + u * P.h + pad + 12);
+  if (need < H - 24) { w.style.maxHeight = need + 'px'; w.style.marginBlock = 'auto'; }
+}
+onRealResize(() => { if (document.body.dataset.screen === 'play' && G && G.P) fitBoardCard(G.P); });
 function ensureBoard() {
   if (board) return board;
   board = HB.create($('#board'), {
@@ -678,7 +726,17 @@ function updCtl() {
   $('#cHint').classList.toggle('empty', !(G && G.mode === 'daily') && DB.hints <= 0);
 }
 let tipT = 0;
-function tip(s, ms = 2600) { const e = $('#pToast'); e.textContent = s; e.classList.add('on'); clearTimeout(tipT); tipT = setTimeout(() => e.classList.remove('on'), ms); }
+// (2026-12-04 レビュー「PCでヒントが盤の下の行を隠す」): the note stands off the board — in the free band between the board and the
+// controls when there is room for it, else over the controls; with the controls at the side (a phone held sideways), over the board's top
+function placeTip(e) {
+  const pl = $('#play'), bw = $('#pBoardWrap'), ct = $('.pctl'); if (!pl || !bw || !ct) return;
+  const P = pl.getBoundingClientRect(), B = bw.getBoundingClientRect(), C = ct.getBoundingClientRect(), h = e.offsetHeight || 40;
+  e.style.top = e.style.bottom = '';
+  if (C.top < B.bottom - 4) { e.style.top = '6px'; e.style.bottom = 'auto'; return; }   // (over the slim top bar, not the board)
+  const gap = C.top - B.bottom;
+  e.style.bottom = (gap >= h + 8 ? P.bottom - C.top + (gap - h) / 2 : P.bottom - C.bottom + Math.max(0, (C.height - h) / 2)) + 'px';
+}
+function tip(s, ms = 2600) { const e = $('#pToast'); e.textContent = s; placeTip(e); e.classList.add('on'); clearTimeout(tipT); tipT = setTimeout(() => e.classList.remove('on'), ms); }
 function hideTip() { $('#pToast').classList.remove('on'); }
 // the stage's colour theme: a small chip under the bar (a swatch of its four colours and its name); it slides in anew with each
 // stage, so a new theme is noticed (2026-12-02 ユーザー「ステージによってテーマが変わる感じ」)
@@ -697,7 +755,7 @@ function setupPlay(P, head) {
   $('#pRule').innerHTML = r.map(x => `<span class="rtag r${x}">${RULE_IC[x]}${esc(t('rule.' + x + '.s'))}</span>`).join('') + (G.mode === 'var' ? `<span class="rtag rv">${VIC[G.vk]}${esc(t('v.' + G.vk + '.s'))}</span><span class="rtag rv" id="vChip" hidden></span>` : '');
   $('#pRule').hidden = !r.length && G.mode !== 'var';
   const sc = HB.SCENES[G.scene] ? G.scene : 'leaf'; board.setTheme(sc); $('#play').style.setProperty('--hfb', HB.SCENES[sc].bg); document.body.style.setProperty('--hfb', HB.SCENES[sc].bg);
-  G.bp = P; board.setPalette(G.pal); if (SND.setTheme) SND.setTheme(G.pal, G.snd); showPal(G.pal); requestAnimationFrame(() => { if (G && G.bp === P) { const st = restoreCur(P); board.load(P, st || undefined); board.setMode(DB.mode === 'x' ? 'x' : 'line'); startTimer(); } updCtl(); tick(); });
+  G.bp = P; board.setPalette(G.pal); if (SND.setTheme) SND.setTheme(G.pal, G.snd); showPal(G.pal); fitBoardCard(P); requestAnimationFrame(() => { if (G && G.bp === P) { const st = restoreCur(P); board.load(P, st || undefined); board.setMode(DB.mode === 'x' ? 'x' : 'line'); startTimer(); } updCtl(); tick(); });
   $('#pTime').textContent = G.tl ? fmt(G.tl).replace(/\.\d$/, '') : '0:00'; requestAnimationFrame(vChip);
   $('#cUndo').classList.remove('pulse');
   // a rule seen for the first time: a card that explains it
@@ -1044,6 +1102,8 @@ function wire() {
   $('#cMode').onclick = () => { if (!board) return; board.setMode(board.mode === 'x' ? 'line' : 'x'); DB.mode = board.mode; save(); updCtl(); tip(t(board.mode === 'x' ? 'g.modeXTip' : 'g.modeLTip'), 2000); };
   $('#pPause').onclick = () => { if (!G || G.done) return; G.paused = true; stopTimer(); $('#pauseOv').hidden = false; };
   $('#pauseGo').onclick = () => { $('#pauseOv').hidden = true; if (!G) return; G.paused = false; if (!G.wait) startTimer(); };
+  // leaving while paused (its ← / the browser back / a swipe): the stage's list (a daily: home), and the veil never stays over the next stage
+  $('#pauseQuit').onclick = () => { unpause(); $('#pBack').click(); };
   document.addEventListener('keydown', e => {
     if (document.body.dataset.screen !== 'play' || !$('#mw').hidden || e.target.tagName === 'INPUT') return;
     if ((e.key === 'z' && (e.ctrlKey || e.metaKey)) || e.key === 'Backspace' || e.key === 'ArrowLeft') { e.preventDefault(); $('#cUndo').click(); }
