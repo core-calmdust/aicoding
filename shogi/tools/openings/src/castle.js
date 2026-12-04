@@ -230,7 +230,7 @@ module.exports = [
   },
 },
 {
-  id: 'c_millennium', ord: 11, kind: 'ibi',
+  id: 'c_millennium', ord: 11, kind: 'ibi', noPractice: 1,   // (the old 14 line problems are the shown line's own moves (追1), and off the line ☗'s bishop on 6f / 7g always meets a capture, so no quiet castle position exists (1800 tries, 0) — the study line only, 2D and 3D, 2026-12-04 第3期・担当B1)
   label: T('ミレニ', 'Millen.', '千禧', '밀레니엄', 'Milenio', 'Millén.', 'Milênio', 'Millen.', 'मिलेनियम', 'الألفية'),
   title: T('ミレニアム囲い（トーチカ）', 'Millennium Castle (Tochka)', '千禧围（碉堡）', '밀레니엄 성(토치카)', 'Castillo Milenio (Tochka)', 'Château Millénium (Tochka)', 'Castelo Milênio (Tochka)', 'Millennium-Burg (Totschka)', 'मिलेनियम किला (तोचका)', 'قلعة الألفية (توتشكا)'),
   short: T('玉を8九に置き、金銀と桂・角で固める居飛車の囲い', 'A Static Rook castle with the king on 8i, fortified by golds, silver, knight and bishop', '把玉放在8九，用金银和桂、角加固的居飞车围', '왕을 8i에 두고 금은과 계마·각으로 굳히는 이비샤의 성', 'Un castillo de torre estática con el rey en 8i, reforzado por oros, plata, caballo y alfil', 'Un château à tour statique, roi en 8i, fortifié par ors, argent, cavalier et fou', 'Um castelo de torre estática com o rei em 8i, reforçado por ouros, prata, cavalo e bispo', 'Eine Standturm-Burg mit König auf 8i, befestigt durch Golde, Silber, Springer und Läufer', 'स्थिर हाथी का किला: राजा 8i पर, सोने, रजत, घोड़े और ऊँट से मज़बूत', 'قلعة للرخ الثابت بالملك في 8i، يحصنها الذهب والفضة والحصان والفيل'),
