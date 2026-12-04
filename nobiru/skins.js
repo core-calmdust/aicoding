@@ -72,6 +72,9 @@ const SK = {};
 STARTERS.forEach(id => { const [k, c] = id.split('-'); SK[id] = { id, k, c, r: 'N' }; });
 for (const k in GACHA_DEF) GACHA_DEF[k].forEach(c => { const id = k + '-' + c; SK[id] = { id, k, c, r: KIND[k][0] === 'N' ? 'R' : KIND[k][0] }; });
 const list = Object.keys(SK);
+// each kind's colours wear different things (none / a bow / a crown (a scarf where the head's top is taken) / a flower): the order of the kind's list
+const ACCS = ['', 'bow', 'crown', 'flower'];
+const ACC_OF = id => { const s = SK[id]; if (!s) return ''; const of = list.filter(x => SK[x].k === s.k); return ACCS[of.indexOf(id) % ACCS.length]; };
 const GACHA = list.filter(id => SK[id].r !== 'N');
 const rarity = id => SK[id] ? SK[id].r : 'R';
 const pool = r => GACHA.filter(id => SK[id].r === r);
@@ -141,7 +144,10 @@ function look(id) {
     niji: (sg, x, y, tm, u, v) => rainbow((Math.floor(((u % 1e4) + 1e4) / 4) * 30 + Math.floor((tm || 0) * 3) * 30) % 360, Lb),   // bands of 4 pixels (pixel art, not a smooth gradient)
   };
   const TAIL = { nyoro: 'tip', pyon: 'pom', wafu: 'wag', mozo: 'none', kuma: 'pom', hebi: 'point', kaeru: 'none', kitsune: 'brush', ryu: 'point', densha: 'lamp', robo: 'plug', obake: 'wisp', tori: 'feather', dango: 'stick', hoshi: 'star', niji: 'point' };
-  return (looks[id] = { id, kind: k, pal: P, pat: PAT[k] || PAT.nyoro, tail: TAIL[k] || 'tip', moving: s.r === 'SSR' || s.r === 'UR' });
+  // (2026-12-04 review「形の差を大きく」) the body's shape by kind: w = thicker (+) / thinner (−) than the 11-pixel tube, and beads (a
+  // period of bp pixels, ba pixels in and out: dango's balls, the caterpillar's rings)
+  const SHAPE = { kuma: { w: .9 }, dango: { w: .4, bp: 16, bo: 8, ba: 1.4 }, mozo: { w: .2, bp: 8, bo: 4, ba: .8 }, hebi: { w: -1.3 }, tori: { w: -.6 }, densha: { w: .7 }, robo: { w: .5 }, obake: { w: .3, bp: 22, bo: 0, ba: .7 }, kaeru: { w: .5 }, ryu: { w: -.3, bp: 6, bo: 3, ba: .5 } };
+  return (looks[id] = { id, kind: k, pal: P, pat: PAT[k] || PAT.nyoro, tail: TAIL[k] || 'tip', moving: s.r === 'SSR' || s.r === 'UR', shape: SHAPE[k] || null });
 }
 const rbCache = {};
 function rainbow(h, Lb) { const k = Math.round(h / 6) * 6 % 360; return rbCache[k] || (rbCache[k] = oklchRgb(Math.min(.88, Lb - .02), .11, k)); }
@@ -176,6 +182,12 @@ function head(id, face, dx, dy, tm) {
   if (k === 'kitsune') { rect(2, 9, 13, 14, 'w'); del(2, 14); del(13, 14); }
   if (k === 'wafu' || k === 'kuma') { rect(5, 9, 10, 13, 'l'); del(5, 13); del(10, 13); }
   if (k === 'niji') { for (let x = 1; x <= 14; x++) put(x, 1, rainbow((x * 26 + (tm || 0) * 50) % 360, .88)); for (let x = 2; x <= 13; x++) put(x, 2, rainbow((x * 26 + 40 + (tm || 0) * 50) % 360, .9)); }
+  // (2026-12-04 review「64体は色違いで見分けにくい」) the colours of one kind also differ in shape: each wears its own thing on the head
+  const acc = ACC_OF(id), CENTER = k === 'robo' || k === 'tori' || k === 'hoshi';
+  if (acc === 'bow') { const A = 0xf28da8, D = 0xc0587a; rect(10, -1, 11, 1, A); rect(13, -1, 14, 1, A); put(12, 0, D); put(11, 0, D); put(13, 0, D); put(12, 1, D); put(10, 2, A); put(14, 2, A); }
+  else if (acc === 'crown' && !CENTER) { const A = 0xf2c94c, D = 0xb8862b; rect(5, -1, 10, 1, A); put(5, -2, A); put(5, -3, A); put(7, -2, A); put(8, -2, A); put(7, -3, A); put(8, -3, A); put(10, -2, A); put(10, -3, A); put(6, 0, D); put(9, 0, D); put(7, 0, 0xe8708a); put(8, 0, 0xe8708a); }
+  else if (acc === 'flower') { const A = 0xffffff, C = 0xf2c94c; put(1, -1, A); put(3, -1, A); put(2, -2, A); put(2, 0, A); put(2, -1, C); put(2, 1, 0x6fbf73); put(2, 2, 0x6fbf73); }
+  else if (acc === 'scarf' || (acc === 'crown' && CENTER)) { const A = 0x6fb7e8, D = 0x3f86c0; rect(1, 13, 14, 14, A); for (let x = 2; x <= 14; x += 3) put(x, 14, D); rect(11, 15, 13, 17, A); put(12, 17, D); }
   // eyes (two pixels wide), the cheeks, the mouth
   const ex = [4, 10], ey = k === 'kaeru' ? 1 : k === 'densha' ? 5 : 6, ox = Math.max(-1, Math.min(1, dx | 0)), oy = Math.max(-1, Math.min(1, dy | 0));
   const eyeC = k === 'robo' ? 'g' : 'k';
