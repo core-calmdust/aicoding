@@ -1,4 +1,4 @@
-/* にょろのび — the page: home (continue, today's puzzles, the 12 chapters), a chapter's stages, the play screen, the clear card,
+/* のびのびニャロロン — the page: home (continue, today's puzzles, the 12 chapters), a chapter's stages, the play screen, the clear card,
    settings, rankings. Saves in localStorage 'aicoding-nobiru' (+ '-daily'). The board itself is board.js, the rules tour rules.js.
    The frame of the page is ひとふでライン's (hitofude/app.js), so the two games keep the same home, tabs, rewards and rankings. */
 (function () {
