@@ -348,7 +348,7 @@ function myLegal() { return S && S.phase === 'play' && mine(S.turn) && !U.trickS
 function tapCard(c, seat) {
   if (!S || U.res) return;
   if (S.phase !== 'play') return;
-  const L = myLegal(); if (!L.length) return;
+  const L = myLegal(); if (!L.length) { toast(t('ck.notTurn')); return; }
   if (seat !== S.turn) { if (mine(seat) && BR.legal(S, S.turn).length) { sfx('bad'); say(t('why.turn', { n: SEATN(S.turn) })); shake(c); } return; }
   if (!L.includes(c)) { sfx('bad'); say(illegalWhy(c)); shake(c); return; }
   if (TUT() && !BrTut.allow('select', [c])) return;
@@ -375,6 +375,7 @@ function myCall(c) {
 }
 function hint() {
   if (!S || U.res) return;
+  if (S.phase === 'auction' && !mine(S.turn) && !TUT() && !PZ()) { toast(t('ck.notTurn')); return; }
   if (TUT()) { const w = BrTut.want(); if (!w) { BrTut.allow('hint', []); return; } if (S.phase === 'auction') { U.bidSel = w[0]; U.bidLv = BR.isBid(w[0]) ? BR.level(w[0]) : 0; } else U.sel = w[0]; sfx('sel'); render(); return; }
   if (PZ()) { window.BrPuzzles.hint(); return; }
   if (S.phase === 'auction' && mine(S.turn)) { const r = BS.choose(S, 0, 20); U.bidSel = r.c; U.bidLv = BR.isBid(r.c) ? BR.level(r.c) : 0; sfx('sel'); render(); return; }
@@ -896,6 +897,7 @@ $('#btnLesson').onclick = () => window.BrLessons && BrLessons.open();
 $('#btnPuzzle').onclick = () => window.BrPuzzles && BrPuzzles.open();
 $('#langSel').onchange = () => { LANG = $('#langSel').value; try { localStorage.setItem('aicoding-lang', LANG); } catch (e) {} applyI18n(); render(); if (window.BrRules && BrRules.relang) BrRules.relang(); if (window.BrLessons && BrLessons.relang) BrLessons.relang(); if (window.BrPuzzles && BrPuzzles.relang) BrPuzzles.relang(); if (window.GameRecord) GameRecord.relabel(); };
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !e.defaultPrevented) { const o = [...document.querySelectorAll('.overlay.show')].pop(); if (o && o.id !== 'confirmOverlay') { e.preventDefault(); if (o.id === 'rulesOverlay' && window.BrRules && BrRules.close) BrRules.close(); else closeOv('#' + o.id); return; } }
   if (e.target.closest('input, select, textarea') || $('.overlay.show') || !S) return;
   const k = e.key.toLowerCase();
   if (TUT() && (e.target.closest('#tutLayer') || U.res)) return;

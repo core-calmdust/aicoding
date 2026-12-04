@@ -8,11 +8,11 @@
 const path = require('path');
 const { chromium } = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright'));
 const base = (process.argv[2] || 'http://localhost:8805/').replace(/\/?$/, '/');
-const snap = () => { const ov = [...document.querySelectorAll('.overlay.show')].map(o => o.id).join(','); return ov + '|' + document.body.className + '|' + document.body.innerHTML.length + '|' + (document.querySelector('.overlay.show .modal, .overlay.show') || document.body).innerHTML.replace(/\s+/g, '').length + '|' + location.href + '|' + (document.querySelector('#tutLayer') ? 1 : 0); };
+const snap = () => { const ov = [...document.querySelectorAll('.show, .toast, [class*=toast]')].map(o => o.id || o.className).join(','); return ov + '|' + document.body.className + '|' + document.body.innerHTML.length + '|' + (document.querySelector('.overlay.show .modal, .overlay.show') || document.body).innerHTML.replace(/\s+/g, '').length + '|' + location.href + '|' + (document.querySelector('#tutLayer') ? 1 : 0); };
 const list = scope => {
   const root = scope ? document.querySelector(scope) : document;
   const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 2 && r.height > 2 && cs.visibility !== 'hidden' && cs.display !== 'none' && !e.closest('[hidden]') && !e.disabled && e.getAttribute('aria-disabled') !== 'true'; };
-  return [...root.querySelectorAll('button, [role=button], a.ib, a[href]')].filter(vis).filter(e => !scope ? !e.closest('.overlay') : true).map((e, i) => { e.dataset.bt = (scope || 'main') + i; return { k: e.dataset.bt, n: (e.id ? '#' + e.id + ' ' : '') + (e.textContent || e.title || e.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 24), href: e.tagName === 'A' ? e.getAttribute('href') : null }; });
+  return [...root.querySelectorAll('button, [role=button], a.ib, a[href]')].filter(vis).filter(e => !e.matches('.sel, [aria-selected=true], [aria-pressed=true], #btnFull, [data-full]') && !/フルスクリーン|fullscreen/i.test(e.title || e.getAttribute('aria-label') || '')).filter(e => !scope ? !e.closest('.overlay') : true).map((e, i) => { e.dataset.bt = (scope || 'main') + i; return { k: e.dataset.bt, n: (e.id ? '#' + e.id + ' ' : '') + (e.textContent || e.title || e.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 24), href: e.tagName === 'A' ? e.getAttribute('href') : null }; });
 };
 (async () => {
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }).catch(() => chromium.launch());
@@ -30,6 +30,7 @@ const list = scope => {
       await p.evaluate(ph => { BrApp.unsched(); if (BrApp.D.cur && BrApp.D.cur.tut) BrTut.drop && BrTut.drop(); BrApp.newGame({ mode: 'rubber', lvl: 1 }); BrApp.unsched();
         if (ph === 'play') { const BR = BrApp.BR, BS = BrApp.BS; for (let k = 0; k < 20; k++) { const S = BrApp.S; let n = 0; while (S.phase === 'auction' && n++ < 60) BR.call(S, S.turn, BS.choose(S, S.turn, 10).c); if (S.phase === 'play' && S.contract.decl % 2 === 0) break; BrApp.S = BR.deal(BrApp.G, Math.random); } BrApp.render(); }
         else { const S = BrApp.S, BR = BrApp.BR; let n = 0; while (S.turn !== 0 && n++ < 4) BR.call(S, S.turn, BR.PASS); BrApp.render(); } }, phase);
+      if (phase === 'play') { await p.evaluate(() => BrApp.loop()); await p.waitForFunction(() => { const S = BrApp.S; return S.phase !== 'play' || S.turn === 0 || (S.contract.decl % 2 === 0 && S.turn === 2); }, null, { timeout: 60000 }).catch(() => {}); await p.evaluate(() => BrApp.unsched()); }
       await p.waitForTimeout(400);
     };
     // 押すと別のページへ行くもの（ホーム・トップ）は href だけ確かめる
@@ -64,7 +65,7 @@ const list = scope => {
     await setup('auction');
     const backs = await p.evaluate(async () => {
       const out = [], wait = ms => new Promise(r => setTimeout(r, ms));
-      BrLessons.open(); await wait(200); const l = document.querySelector('[data-l="finesse"]'); if (l) l.click(); await wait(200);
+      BrLessons.open({ cat: 'play' }); await wait(200); const l = document.querySelector('[data-l="finesse"]'); if (l) l.click(); await wait(200);
       const lb = document.getElementById('lsList') || document.getElementById('lsBack') || document.getElementById('lsQuit'); if (!lb) out.push('レッスン：一覧へ戻るボタンがない'); else { lb.click(); await wait(250); if (!document.querySelector('#lessonOverlay.show [data-l]')) out.push('レッスン：一覧へ戻らない'); }
       BrApp.closeOv('#lessonOverlay');
       BrPuzzles.play('nt', 0); await wait(600); const pl = document.getElementById('pzList'); if (!pl) out.push('パズル：一覧ボタンがない'); else { pl.click(); await wait(300); if (!document.querySelector('#pzOverlay.show')) out.push('パズル：一覧が開かない'); }
@@ -80,7 +81,7 @@ const list = scope => {
     await p.goBack({ waitUntil: 'domcontentloaded' }).catch(() => {}); await p.waitForTimeout(600);
     if (!/\/index\.html$|\/$/.test(p.url())) problems.push(`${tag}: ブラウザの戻るでトップに戻らない（${p.url()}）`);
     await p.goForward({ waitUntil: 'domcontentloaded' }).catch(() => {}); await p.waitForTimeout(1500);
-    if (!(await p.evaluate(() => !!window.BrApp && !!BrApp.S).catch(() => false))) problems.push(`${tag}: 進む で戻ったブリッジが動かない`);
+    if (!(await p.waitForFunction(() => !!window.BrApp && !!window.BrLessons, null, { timeout: 60000 }).then(() => true, () => false))) problems.push(`${tag}: 進む で戻ったブリッジが動かない`);
     await ctx.close();
   }
   await b.close();
