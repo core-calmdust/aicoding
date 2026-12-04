@@ -299,18 +299,18 @@ window.MUSEUM_MATCH_T = {
         "34": "キングはとうとうg1へ。スタートのg8から、盤の反対の端の1段目まで来てしまいました。",
         "35": "白のキングがe1からd2へ。キングがどいたことで、a1のルークの前が開き、1段目を通ってg1の黒のキングをチェックします。これでチェックメイト！ クイーン側のキャスリングでもメイトでしたが、ラスカーはキングを動かしました。持ち時間の短い早指しで、クイーンを捨ててから14手かけて、キングを自分の陣地のいちばん奥まで追いこんだ、とても珍しい一局です。"
       } },
-    "toketsu": { "t": "吐血の一局", "w": "赤星因徹", "b": "本因坊丈和", "ev": "老中・松平周防守の屋敷での対局（4日がかり）", "d": "1835年", "pl": "日本（江戸）", "lead": "碁打ちの最高位「名人碁所」の座をめぐる争いの中で打たれた一局。井上幻庵因碩は、弟子の赤星因徹を名人・丈和にぶつけました。4日にわたる熱戦の末に因徹は敗れ、盤の前で血を吐いたと伝わります。",
+    "toketsu": { "t": "吐血の一局", "w": "赤星因徹七段", "b": "本因坊丈和名人", "ev": "老中・松平周防守の屋敷での対局（4日がかり）", "d": "1835年", "pl": "日本（江戸）", "lead": "碁打ちの最高位「名人碁所」の座をめぐる争いの中で打たれた一局。井上幻庵因碩は、弟子の赤星因徹七段を名人・丈和にぶつけました。4日にわたる熱戦の末に因徹七段は敗れ、盤の前で血を吐いたと伝わります。",
       c: {
-        "0": "1835年（天保6年）、江戸。老中・松平周防守の屋敷での碁会で打たれた一局です。黒は井上家の赤星因徹（七段）、白は名人碁所の本因坊丈和。名人碁所は碁打ちの最高の地位で、丈和はその座を井上幻庵因碩と争い、手に入れていました。納得できない幻庵は、いちばんの弟子の因徹を送りこみ、「名人が七段に負けるなら名人の資格はない」と言うつもりでした。対局は4日にわたり、碁の歴史の中でもとりわけ有名な、そして悲しい物語を残すことになります。この1835年には、およそ76年ごとにやって来るハレー彗星が地球に近づいていました。その秋、アメリカでは作家のマーク・トウェインが生まれています。碁の世界では、本因坊・井上・安井・林の4つの家元が、ただ一人の名人碁所の座をめぐって争う時代でした。",
-        "1": "黒1は左下の小目（C4）。因徹は落ち着いた手から始めます。名人を相手にしても、あわてず自分の碁を打つという姿勢が見えます。因徹は1810年、肥後（いまの熊本県）の菊池に生まれました。12歳で江戸に出て井上家に入り、15歳ごろから幻庵に教わります。1833年には詰碁の本『玄覧』を書き、1834年に七段になった、井上家期待の若者でした。",
-        "2": "白2（Q3）、黒3（R16）、白4（E16）と、隅に1つずつ石が置かれていきます。白4は隅から4線と5線の高目で、地よりも外への広がりを重んじた構えです。丈和は1787年生まれの十二世本因坊。1831年に名人碁所になりました。とても力強い碁で、昔の大名人・道策の「前聖」に対して「後聖」とも呼ばれます。幻庵をうまく出し抜いて名人になったと長く言われてきましたが、近年見つかった文書から、その話は見直したほうがよいという声もあります。",
+        "0": "1835年（天保6年）、江戸。老中・松平周防守の屋敷での碁会で打たれた一局です。黒は井上家の赤星因徹（七段）、白は名人碁所の本因坊丈和名人。名人碁所は碁打ちの最高の地位で、丈和名人はその座を井上幻庵因碩と争い、手に入れていました。納得できない幻庵は、いちばんの弟子の因徹七段を送りこみ、「名人が七段に負けるなら名人の資格はない」と言うつもりでした。対局は4日にわたり、碁の歴史の中でもとりわけ有名な、そして悲しい物語を残すことになります。この1835年には、およそ76年ごとにやって来るハレー彗星が地球に近づいていました。その秋、アメリカでは作家のマーク・トウェインが生まれています。碁の世界では、本因坊・井上・安井・林の4つの家元が、ただ一人の名人碁所の座をめぐって争う時代でした。",
+        "1": "黒1は左下の小目（C4）。因徹七段は落ち着いた手から始めます。名人を相手にしても、あわてず自分の碁を打つという姿勢が見えます。因徹七段は1810年、肥後（いまの熊本県）の菊池に生まれました。12歳で江戸に出て井上家に入り、15歳ごろから幻庵に教わります。1833年には詰碁の本『玄覧』を書き、1834年に七段になった、井上家期待の若者でした。",
+        "2": "白2（Q3）、黒3（R16）、白4（E16）と、隅に1つずつ石が置かれていきます。白4は隅から4線と5線の高目で、地よりも外への広がりを重んじた構えです。丈和名人は1787年生まれの十二世本因坊。1831年に名人碁所になりました。とても力強い碁で、昔の大名人・道策の「前聖」に対して「後聖」とも呼ばれます。幻庵をうまく出し抜いて名人になったと長く言われてきましたが、近年見つかった文書から、その話は見直したほうがよいという声もあります。",
         "5": "黒5（P17）で右上の隅を2つの石で固めました（シマリ）。黒は右上を堅くして、あとの戦いにそなえます。",
-        "6": "白6（E3）は、早くも黒の左下の隅に近づく手。丈和は最初から積極的で、黒にのんびり構えさせません。E3は、小目への「小ゲイマガカリ」。江戸時代からいままで、いちばんよく打たれるカカリのひとつです。",
+        "6": "白6（E3）は、早くも黒の左下の隅に近づく手。丈和名人は最初から積極的で、黒にのんびり構えさせません。E3は、小目への「小ゲイマガカリ」。江戸時代からいままで、いちばんよく打たれるカカリのひとつです。",
         "8": "黒7（R5）は右下の白Q3に近づき、白8（R9）はそれを上からはさみました。白は黒の石を右辺で弱くして、攻めの目標にしようとしています。R5からR9へは、あいだに3つ空いた「三間バサミ」です。",
         "9": "黒9（R11）は、白8をさらに上からはさみ返す手。右上の黒の隅がしっかりしているので、黒は右辺で白を逆に攻める形を作れます。",
         "10": "白10（P4）は右下の隅を守る手。右辺の戦いはあとまわしにして、自分の隅を先に固めました。",
         "11": "黒11（J3）は下辺のまん中。白E3と白P4の間に石を置いて、白に下辺を大きく取らせないようにします。E3からJ3へもあいだが3つ空いていて、黒11は白E3への「三間バサミ」でもあります。白にカカられた隅を、はさんで反撃する打ち方です。",
-        "12": "白12（D6）は、黒の左下の隅に上からかぶせる手。白E3と組んで黒C4を包みこもうとしています。ここから左下で、この局のいちばん大きな戦いが始まります。D6は、白E3から大ゲイマの位置。小ゲイマガカリが三間バサミされたときに打つ「大斜」という手で、この局は三間バサミから大斜になった例として知られています。大斜は井上家がひそかに研究していた形で、丈和は相手の得意な形に自分から入っていきました。11年後の「耳赤の一局」でも、幻庵が大斜を打っています。",
+        "12": "白12（D6）は、黒の左下の隅に上からかぶせる手。白E3と組んで黒C4を包みこもうとしています。ここから左下で、この局のいちばん大きな戦いが始まります。D6は、白E3から大ゲイマの位置。小ゲイマガカリが三間バサミされたときに打つ「大斜」という手で、この局は三間バサミから大斜になった例として知られています。大斜は井上家がひそかに研究していた形で、丈和名人は相手の得意な形に自分から入っていきました。11年後の「耳赤の一局」でも、幻庵が大斜を打っています。",
         "13": "黒13（E4）は白の石の間にぴったりつけて割りこむ手。かこまれる前に白の石を切り分けて、黒も負けずに戦いを受けて立ちます。",
         "16": "白14（D4）、黒15（D5）、白16（D3）。白は黒の隅の下に入りこみ、黒は上へ石をのばします。石がたがいに切られた形で、どちらも弱い石をかかえる、むずかしい戦いになりました。このあたりは「大斜百変」と言われる、変化の多い大斜の定石の中です。どの道を選ぶかで、のちの戦いがまったく変わります。",
         "19": "黒17（C5）、白18（E5）、黒19（F4）。黒は白E5の石を下から押さえ、白の石を上下に分けたままにします。白の左下の石は、隅で生きるか外へ逃げるかを迫られています。",
@@ -326,7 +326,7 @@ window.MUSEUM_MATCH_T = {
         "38": "白38（A2）は隅の1線の手。白は隅の石の目を確保して、しっかり生きようとしています。下の白が安定すれば、上の白の戦いに集中できます。",
         "40": "黒37（G5）から白40（G7）まで、中央の白は上へ逃げ、黒は横からぴったりついて追いかけます。黒は追いかけながら、自分の石を強くしていきます。",
         "42": "黒41（H7）、白42（G8）。白は中央へ上へと逃げ、黒は外側からついていきます。白が上へ出るほど、黒の下辺と左辺は固まっていきます。",
-        "43": "黒43（E9）。左辺の白C9・D9は、まわりを黒にかこまれて苦しくなりました。白の中央の石もまだ生きていません。ここまでは因徹が見事に打ちまわし、はっきりリードを奪ったと見られています。名人を相手に、井上家の作戦はうまくいっているように見えました。",
+        "43": "黒43（E9）。左辺の白C9・D9は、まわりを黒にかこまれて苦しくなりました。白の中央の石もまだ生きていません。ここまでは因徹七段が見事に打ちまわし、はっきりリードを奪ったと見られています。名人を相手に、井上家の作戦はうまくいっているように見えました。",
         "45": "白44（H8）は中央の白を上へ逃がし、黒45（D11）は左辺を上へのびて白C9・D9の上をふさぎます。左辺の白は、上へも中央へも出られなくなりつつあります。",
         "48": "黒47（H5）、白48（F5）。白は中央の石と下辺の石をつなごうとし、黒はその間をこじあけようとします。白にとっては、ひとつでも石をつなげることが大切です。",
         "50": "黒49（C12）で左辺の黒はさらに強くなり、白50（C16）は左上の隅に向かいます。白は左下の苦しい戦いをいったん離れ、ほかの大きな所で得を取りにいきました。",
@@ -336,7 +336,7 @@ window.MUSEUM_MATCH_T = {
         "60": "黒59（J8）が中央の白を上から押さえると、白60（G4）は黒2子を取りました。左下の白の石は、これでやっと少しゆとりができます。苦しい白が、取れる所を確実に取って息をついた場面です。",
         "63": "黒61（O3）で下辺の右側にも石を置き、白62（J17）は上辺へ。黒63（F16）は左上の白を外から押さえます。盤のあちこちに戦いの火種が広がっていきます。",
         "66": "白64（M17）、黒65（B13）、白66（B14）。黒は左辺の端で白の石の下に入り、白は左上の石を落ち着かせようとします。左辺の白C9・D9は、まだ黒にかこまれたままです。",
-        "68": "白68（B11）。ここから白が打つ数手と80手目は、のちに「丈和の妙手」として語り継がれます。あまりにすばらしいので「幽霊が教えた手」とまで言われました。白B11は、黒にかこまれた左辺の白C9・D9と、左上の白を結ぶ道をさぐる手です。苦しかった白が、ここから反撃に出ます。",
+        "68": "白68（B11）。ここから白が打つ数手と80手目は、のちに「丈和名人の妙手」として語り継がれます。あまりにすばらしいので「幽霊が教えた手」とまで言われました。白B11は、黒にかこまれた左辺の白C9・D9と、左上の白を結ぶ道をさぐる手です。苦しかった白が、ここから反撃に出ます。",
         "70": "黒69（D10）は白をつながせまいとしますが、白70（E12）は左辺の黒に答えず、先に中央の急所に回りました。左辺には白に有利な手段が残っているので、すぐに答えなくてもよいのです。相手の攻めを受け流しながら主導権を取りもどす、名人らしい一手です。",
         "72": "黒71（F10）で中央の白を押さえたあと、白72（R13）は右辺へ。白は中央の戦いを一度とめ、黒の右上の模様が大きくならないように先手で打ちました。",
         "76": "黒73（P11）、白74（R15）、黒75（Q16）、白76（O14）。白は右上の黒の隅のわきに入り、右辺と中央をつなぐように石を置いていきます。黒の石を2つに分けるための下準備です。",
@@ -381,7 +381,7 @@ window.MUSEUM_MATCH_T = {
         "232": "黒229（P14）、白232（Q14）と、右上でまた小さなコウが起こります。黒は最後まであきらめずに手を探しますが、白はていねいに受けていきます。",
         "239": "黒237（F12）、239（E13）と、黒は左上で白の石を取り返します。それでも、上辺の中央で失った分には届かず、全体の差は縮まりません。",
         "244": "黒241（P18）、白242（P19）、黒243（P14）、白244（N12）。最後まで細かい手が続きますが、白は中央の大事な所を一つずつ打っていきます。勝負はもう決まりかけています。",
-        "246": "白246（L8）で、因徹は投了しました。序盤は井上家の秘密の変化で因徹が大きくリードしましたが、丈和は68手目からの妙手と80手目の「形は悪いが好手」で反撃し、黒の石を分けて攻めつづけて、ついに逆転しました。石を片づけようとしたとき、因徹は盤の上に血を吐いたと伝わります。体はそれまでに病で弱っていたと思われ、因徹はそれからまもなく亡くなりました。名人の座を守った丈和にとっては生涯最高の勝利と言われ、幻庵のくわだては失敗に終わります。若い因徹の命がけの一局として、今も語りつがれる名局です。"
+        "246": "白246（L8）で、因徹七段は投了しました。序盤は井上家の秘密の変化で因徹七段が大きくリードしましたが、丈和名人は68手目からの妙手と80手目の「形は悪いが好手」で反撃し、黒の石を分けて攻めつづけて、ついに逆転しました。石を片づけようとしたとき、因徹七段は盤の上に血を吐いたと伝わります。体はそれまでに病で弱っていたと思われ、因徹七段はそれからまもなく亡くなりました。名人の座を守った丈和名人にとっては生涯最高の勝利と言われ、幻庵のくわだては失敗に終わります。若い因徹七段の命がけの一局として、今も語りつがれる名局です。"
       } },
     "deepblue1997": { "t": "ディープ・ブルーの勝利", "w": "ディープ・ブルー（IBMのコンピューター）", "b": "ガルリ・カスパロフ", "ev": "IBMのディープ・ブルーとの再戦（6局勝負）の第6局", "d": "1997年", "pl": "アメリカ（ニューヨーク）", "lead": "世界チャンピオンのカスパロフと、IBMが作ったチェス専用のコンピューター「ディープ・ブルー」の6局勝負。5局を終えて同点で迎えた最後の一局は、わずか19手で決まりました。コンピューターが、何局も指す正式な勝負で世界チャンピオンに初めて勝った日です。",
       c: {
@@ -5488,7 +5488,7 @@ window.MUSEUM_MATCH_T = {
         "34": "The king finally reaches g1. It started on g8 and has walked to the first row at the other end of the board.",
         "35": "White's king steps from e1 to d2. This opens the way for the rook on a1, which now checks the king on g1 along the first row: checkmate! Castling queenside would also have mated, but Lasker moved the king. In a quick game, after giving up the queen, White chased the king for fourteen moves into the deepest corner of White's own camp. A very rare game."
       } },
-    "toketsu": { "t": "The Blood-vomiting Game", "w": "Akaboshi Intetsu", "b": "Honinbo Jowa", "ev": "Played at the residence of Lord Matsudaira of Suo (over four days)", "d": "1835", "pl": "Japan (Edo)", "lead": "A game born of the struggle for Meijin Godokoro, the highest post in Japanese go. Inoue Gennan Inseki sent his pupil Akaboshi Intetsu to face the Meijin, Jowa. After four days of hard fighting Intetsu lost, and he is said to have coughed up blood at the board.",
+    "toketsu": { "t": "The Blood-vomiting Game", "w": "Akaboshi Intetsu 7-dan", "b": "Honinbo Jowa Meijin", "ev": "Played at the residence of Lord Matsudaira of Suo (over four days)", "d": "1835", "pl": "Japan (Edo)", "lead": "A game born of the struggle for Meijin Godokoro, the highest post in Japanese go. Inoue Gennan Inseki sent his pupil Akaboshi Intetsu to face the Meijin, Jowa. After four days of hard fighting Intetsu lost, and he is said to have coughed up blood at the board.",
       c: {
         "0": "Edo, 1835. This game was played at a go gathering in the residence of Lord Matsudaira of Suo, a senior minister. Black is Akaboshi Intetsu (7-dan) of the Inoue house; White is Honinbo Jowa, holder of Meijin Godokoro, the highest post in go, which he had won in a struggle with Inoue Gennan Inseki. Unhappy with that, Gennan sent his best pupil, Intetsu, planning to argue that a Meijin who lost to a 7-dan did not deserve the title. The game lasted four days and left one of the most famous — and saddest — stories in go history. In this year 1835, Halley’s Comet, which returns about every 76 years, was passing near the Earth, and that autumn the writer Mark Twain was born in America. In the go world, it was a time when the four houses — Honinbo, Inoue, Yasui and Hayashi — fought over the single post of Meijin Godokoro.",
         "1": "Black 1 on the 3-4 point at bottom left (C4). Intetsu starts calmly, showing he will play his own game even against the Meijin. Intetsu was born in 1810 in Kikuchi, in Higo (now Kumamoto). At twelve he went to Edo and joined the Inoue house, and from about fifteen he was taught by Gennan. In 1833 he wrote a book of life-and-death problems, “Genran”, and in 1834 he reached 7-dan: the great young hope of the Inoue house.",
@@ -10677,18 +10677,18 @@ window.MUSEUM_MATCH_T = {
         "34": "王终于到了g1。它从g8出发，一直走到了棋盘另一端的第一横排。",
         "35": "白王从e1走到d2。王让开后，a1的车前面通了，沿第一横排将军g1的黑王：将死！长易位也能将死，但拉斯克选择了走王。在一盘快棋里，弃后之后用14个回合把王一直赶到白方阵地的最深处，这是非常罕见的一盘棋。"
       } },
-    "toketsu": { "t": "吐血之局", "w": "赤星因彻", "b": "本因坊丈和", "ev": "于老中松平周防守府邸对局（下了四天）", "d": "1835年", "pl": "日本（江户）", "lead": "这是围绕棋界最高职位“名人棋所”之争而下的一局。井上幻庵因硕派弟子赤星因彻挑战名人丈和。经过四天激战，因彻落败，据说他在棋盘前吐了血。",
+    "toketsu": { "t": "吐血之局", "w": "赤星因彻七段", "b": "本因坊丈和名人", "ev": "于老中松平周防守府邸对局（下了四天）", "d": "1835年", "pl": "日本（江户）", "lead": "这是围绕棋界最高职位“名人棋所”之争而下的一局。井上幻庵因硕派弟子赤星因彻七段挑战名人丈和。经过四天激战，因彻七段落败，据说他在棋盘前吐了血。",
       c: {
-        "0": "1835年（天保六年），江户。这是在老中松平周防守府邸的棋会上下的一局。黑方是井上家的赤星因彻（七段），白方是名人棋所本因坊丈和。名人棋所是棋界最高地位，丈和与井上幻庵因硕争夺后得到了它。心有不甘的幻庵派出最得意的弟子因彻，打算一旦获胜就说“输给七段的人不配当名人”。对局历时四天，留下了围棋史上最有名、也最悲伤的故事之一。这一年（1835年），大约每76年回来一次的哈雷彗星正接近地球；那年秋天，作家马克·吐温在美国出生。在围棋界，这是本因坊、井上、安井、林四个家元争夺唯一的“名人棋所”之位的时代。",
-        "1": "黑1下在左下小目（C4）。因彻从稳健的一手开始，显示出即使面对名人也要下自己的棋。因彻1810年生于肥后（今熊本县）的菊池。12岁到江户进入井上家，大约15岁起跟随幻庵学棋。1833年他写了死活题集《玄览》，1834年升为七段，是井上家寄予厚望的年轻人。",
-        "2": "白2（Q3）、黑3（R16）、白4（E16），四个角各放一子。白4是高目，比起实地更重视向外发展。丈和生于1787年，是第十二世本因坊，1831年成为名人棋所。他的棋极其有力，与古代大名人道策的“前圣”并称“后圣”。长期以来人们说他是用计谋胜过幻庵才当上名人的，但根据近年发现的文书，也有人认为这个说法需要重新审视。",
+        "0": "1835年（天保六年），江户。这是在老中松平周防守府邸的棋会上下的一局。黑方是井上家的赤星因彻（七段），白方是名人棋所本因坊丈和名人。名人棋所是棋界最高地位，丈和名人与井上幻庵因硕争夺后得到了它。心有不甘的幻庵派出最得意的弟子因彻七段，打算一旦获胜就说“输给七段的人不配当名人”。对局历时四天，留下了围棋史上最有名、也最悲伤的故事之一。这一年（1835年），大约每76年回来一次的哈雷彗星正接近地球；那年秋天，作家马克·吐温在美国出生。在围棋界，这是本因坊、井上、安井、林四个家元争夺唯一的“名人棋所”之位的时代。",
+        "1": "黑1下在左下小目（C4）。因彻七段从稳健的一手开始，显示出即使面对名人也要下自己的棋。因彻七段1810年生于肥后（今熊本县）的菊池。12岁到江户进入井上家，大约15岁起跟随幻庵学棋。1833年他写了死活题集《玄览》，1834年升为七段，是井上家寄予厚望的年轻人。",
+        "2": "白2（Q3）、黑3（R16）、白4（E16），四个角各放一子。白4是高目，比起实地更重视向外发展。丈和名人生于1787年，是第十二世本因坊，1831年成为名人棋所。他的棋极其有力，与古代大名人道策的“前圣”并称“后圣”。长期以来人们说他是用计谋胜过幻庵才当上名人的，但根据近年发现的文书，也有人认为这个说法需要重新审视。",
         "5": "黑5（P17）在右上守角，使右上坚固，为之后的战斗做准备。",
-        "6": "白6（E3）早早地挂左下黑角。丈和一开始就很积极，不让黑从容布局。E3是对小目的“小飞挂”，从江户时代到现在，都是最常见的挂角之一。",
+        "6": "白6（E3）早早地挂左下黑角。丈和名人一开始就很积极，不让黑从容布局。E3是对小目的“小飞挂”，从江户时代到现在，都是最常见的挂角之一。",
         "8": "黑7（R5）挂右下白Q3，白8（R9）从上方夹击。白想让右边黑子变弱，作为攻击目标。从R5到R9，中间隔着3路，所以白8是“三间夹”。",
         "9": "黑9（R11）从上方反夹白8。由于右上黑角稳固，黑可以在右边反过来攻击白。",
         "10": "白10（P4）守右下角，把右边的战斗放到以后，先巩固自己的角。",
         "11": "黑11（J3）下在下边中央，在白E3与白P4之间落子，不让白在下边围大空。从E3到J3中间同样隔着3路，所以黑11也是对白E3的“三间夹”：用夹击来回应白棋对角部的挂角。",
-        "12": "白12（D6）从上方压住左下黑角，与白E3配合，想包住黑C4。本局最大的战斗由此展开。D6在白E3的大飞位置。这是小飞挂被三间夹时所下的“大斜”，本局作为由三间夹形成大斜的实例而闻名。大斜是井上家秘密研究的棋形，丈和主动走进了对手最擅长的形里。11年后的“耳赤之局”中，幻庵也下了大斜。",
+        "12": "白12（D6）从上方压住左下黑角，与白E3配合，想包住黑C4。本局最大的战斗由此展开。D6在白E3的大飞位置。这是小飞挂被三间夹时所下的“大斜”，本局作为由三间夹形成大斜的实例而闻名。大斜是井上家秘密研究的棋形，丈和名人主动走进了对手最擅长的形里。11年后的“耳赤之局”中，幻庵也下了大斜。",
         "13": "黑13（E4）紧贴在白子之间挤入，在被包围之前把白子分开。黑毫不示弱地应战。",
         "16": "白14（D4）、黑15（D5）、白16（D3）。白钻到黑角下方，黑向上伸展。双方棋子互相被切断，都背着弱棋，是艰难的战斗。这一带正处在号称“大斜百变”、变化繁多的大斜定式之中。双方选哪条路，会让之后的战斗完全不同。",
         "19": "黑17（C5）、白18（E5）、黑19（F4）。黑从下方压住白E5，让白子保持上下分离。白左下的子必须在角上做活或向外逃。",
@@ -10704,7 +10704,7 @@ window.MUSEUM_MATCH_T = {
         "38": "白38（A2）是一线的手，确保角上白子的眼位，稳稳做活。下方白棋安定后，白就能专心于上方的战斗。",
         "40": "从黑37（G5）到白40（G7），中央白子向上逃，黑紧贴在旁边追赶，一边追一边加强自己。",
         "42": "黑41（H7）、白42（G8）。白向中央上方逃，黑从外侧跟随。白越向上逃，黑的下边和左边就越坚固。",
-        "43": "黑43（E9）。左边白C9、D9被黑包围，陷入困境，中央白子也还没活。到这里因彻下得非常出色，一般认为已明显领先。面对名人，井上家的作战似乎很成功。",
+        "43": "黑43（E9）。左边白C9、D9被黑包围，陷入困境，中央白子也还没活。到这里因彻七段下得非常出色，一般认为已明显领先。面对名人，井上家的作战似乎很成功。",
         "45": "白44（H8）让中央白子向上逃，黑45（D11）沿左边向上伸展，封住白C9、D9的上方。左边白子向上、向中央都快出不去了。",
         "48": "黑47（H5）、白48（F5）。白想把中央与下边的子连起来，黑想撬开它们之间。对白来说，每一处连接都很重要。",
         "50": "黑49（C12）使左边更加坚固，白50（C16）转向左上角。白暂时离开左下的苦战，去别处取利。",
@@ -10714,7 +10714,7 @@ window.MUSEUM_MATCH_T = {
         "60": "黑59（J8）从上方压住中央白子，白60（G4）则提掉黑两子。左下白子终于稍稍喘了口气，苦战中的白稳稳拿下能拿的。",
         "63": "黑61（O3）在下边右侧落子，白62（J17）去上边，黑63（F16）从外侧压住白的左上。战火在盘上各处蔓延。",
         "66": "白64（M17）、黑65（B13）、白66（B14）。黑在左边边缘钻到白子下方，白设法安顿左上棋子。左边白C9、D9仍被黑包围。",
-        "68": "白68（B11）。从这里开始白的几手棋以及第80手，后来被传为“丈和的妙手”，精彩到被说成是“鬼魂教的棋”。白B11是在寻找连接被围的左边白C9、D9与左上白棋的通路。苦战中的白从这里开始反击。",
+        "68": "白68（B11）。从这里开始白的几手棋以及第80手，后来被传为“丈和名人的妙手”，精彩到被说成是“鬼魂教的棋”。白B11是在寻找连接被围的左边白C9、D9与左上白棋的通路。苦战中的白从这里开始反击。",
         "70": "黑69（D10）想阻止白连接，但白70（E12）不应左边，先占中央要点。左边留有对白有利的手段，所以不必马上应。一边化解对方攻势一边夺回主动，是名人风范的一手。",
         "72": "黑71（F10）压住中央白子后，白72（R13）转向右边。白暂停中央战斗，先阻止黑右上模样扩大。",
         "76": "黑73（P11）、白74（R15）、黑75（Q16）、白76（O14）。白钻到右上黑角旁，落子连接右边与中央，为分断黑子做准备。",
@@ -10759,7 +10759,7 @@ window.MUSEUM_MATCH_T = {
         "232": "黑229（P14）、白232（Q14），右上又出现小劫。黑到最后都不放弃寻找机会，但白应对得很细心。",
         "239": "黑237（F12）、239（E13）在左上提回白子。尽管如此，仍补不回在上边中央的损失，全局差距并未缩小。",
         "244": "黑241（P18）、白242（P19）、黑243（P14）、白244（N12）。细小的手一直持续，但白一个个下到中央的要点。胜负已几乎确定。",
-        "246": "白246（L8）之后，因彻认输。开局因彻凭井上家的秘密变化大幅领先，但丈和以第68手起的妙手和第80手“形愚而实妙”的一手反击，不断分断攻击黑棋，终于逆转。据说收拾棋子时，因彻把血吐在了棋盘上。他的身体大概早已被疾病拖垮，不久便去世了。对守住名人之位的丈和来说，这被称为一生最大的胜利，幻庵的计谋以失败告终。这是年轻的因彻以生命相搏的一局，至今仍被传颂。"
+        "246": "白246（L8）之后，因彻七段认输。开局因彻七段凭井上家的秘密变化大幅领先，但丈和名人以第68手起的妙手和第80手“形愚而实妙”的一手反击，不断分断攻击黑棋，终于逆转。据说收拾棋子时，因彻七段把血吐在了棋盘上。他的身体大概早已被疾病拖垮，不久便去世了。对守住名人之位的丈和名人来说，这被称为一生最大的胜利，幻庵的计谋以失败告终。这是年轻的因彻七段以生命相搏的一局，至今仍被传颂。"
       } },
     "deepblue1997": { "t": "深蓝的胜利", "w": "深蓝（IBM的计算机）", "b": "加里·卡斯帕罗夫", "ev": "与IBM深蓝的再战（六局比赛）第6局", "d": "1997年", "pl": "美国（纽约）", "lead": "世界冠军卡斯帕罗夫，对阵IBM制造的国际象棋计算机\"深蓝\"，进行六局比赛。前五局打成平手，最后一局只下了19个回合就结束了。这是计算机第一次在多局的正式比赛中战胜世界冠军。",
       c: {
@@ -15866,18 +15866,18 @@ window.MUSEUM_MATCH_T = {
         "34": "國王終於到了g1。它從g8出發，一直走到了棋盤另一端的第一橫排。",
         "35": "白方國王從e1走到d2。國王讓開後，a1的城堡前面通了，沿第一橫排將軍g1的黑方國王：將死！往后翼入堡也能將死，但拉斯克選擇了走國王。在一盤快棋裡，棄后之後用14回合把國王一直趕到白方陣地的最深處，這是非常罕見的一盤棋。"
       } },
-    "toketsu": { "t": "吐血之局", "w": "赤星因徹", "b": "本因坊丈和", "ev": "於老中松平周防守府邸對局（下了四天）", "d": "1835年", "pl": "日本（江戶）", "lead": "這是圍繞棋界最高職位「名人碁所」之爭而下的一局。井上幻庵因碩派弟子赤星因徹挑戰名人丈和。經過四天激戰，因徹落敗，據說他在棋盤前吐了血。",
+    "toketsu": { "t": "吐血之局", "w": "赤星因徹七段", "b": "本因坊丈和名人", "ev": "於老中松平周防守府邸對局（下了四天）", "d": "1835年", "pl": "日本（江戶）", "lead": "這是圍繞棋界最高職位「名人碁所」之爭而下的一局。井上幻庵因碩派弟子赤星因徹七段挑戰名人丈和。經過四天激戰，因徹七段落敗，據說他在棋盤前吐了血。",
       c: {
-        "0": "1835年（天保六年），江戶。這是在老中松平周防守府邸的棋會上下的一局。黑方是井上家的赤星因徹（七段），白方是名人碁所本因坊丈和。名人碁所是棋界最高地位，丈和與井上幻庵因碩爭奪後得到了它。心有不甘的幻庵派出最得意的弟子因徹，打算一旦獲勝就說「輸給七段的人不配當名人」。對局歷時四天，留下了圍棋史上最有名、也最悲傷的故事之一。這一年（1835年），大約每76年回來一次的哈雷彗星正接近地球；那年秋天，作家馬克·吐溫在美國出生。在圍棋界，這是本因坊、井上、安井、林四個家元爭奪唯一的「名人棋所」之位的時代。",
-        "1": "黑1下在左下小目（C4）。因徹從穩健的一手開始，顯示出即使面對名人也要下自己的棋。因徹1810年生於肥後（今熊本縣）的菊池。12歲到江戶進入井上家，大約15歲起跟隨幻庵學棋。1833年他寫了死活題集《玄覽》，1834年升為七段，是井上家寄予厚望的年輕人。",
-        "2": "白2（Q3）、黑3（R16）、白4（E16），四個角各放一子。白4是高目，比起實地更重視向外發展。丈和生於1787年，是第十二世本因坊，1831年成為名人棋所。他的棋極其有力，與古代大名人道策的「前聖」並稱「後聖」。長期以來人們說他是用計謀勝過幻庵才當上名人的，但根據近年發現的文書，也有人認為這個說法需要重新審視。",
+        "0": "1835年（天保六年），江戶。這是在老中松平周防守府邸的棋會上下的一局。黑方是井上家的赤星因徹（七段），白方是名人碁所本因坊丈和名人。名人碁所是棋界最高地位，丈和名人與井上幻庵因碩爭奪後得到了它。心有不甘的幻庵派出最得意的弟子因徹七段，打算一旦獲勝就說「輸給七段的人不配當名人」。對局歷時四天，留下了圍棋史上最有名、也最悲傷的故事之一。這一年（1835年），大約每76年回來一次的哈雷彗星正接近地球；那年秋天，作家馬克·吐溫在美國出生。在圍棋界，這是本因坊、井上、安井、林四個家元爭奪唯一的「名人棋所」之位的時代。",
+        "1": "黑1下在左下小目（C4）。因徹七段從穩健的一手開始，顯示出即使面對名人也要下自己的棋。因徹七段1810年生於肥後（今熊本縣）的菊池。12歲到江戶進入井上家，大約15歲起跟隨幻庵學棋。1833年他寫了死活題集《玄覽》，1834年升為七段，是井上家寄予厚望的年輕人。",
+        "2": "白2（Q3）、黑3（R16）、白4（E16），四個角各放一子。白4是高目，比起實地更重視向外發展。丈和名人生於1787年，是第十二世本因坊，1831年成為名人棋所。他的棋極其有力，與古代大名人道策的「前聖」並稱「後聖」。長期以來人們說他是用計謀勝過幻庵才當上名人的，但根據近年發現的文書，也有人認為這個說法需要重新審視。",
         "5": "黑5（P17）在右上守角，使右上堅固，為之後的戰鬥做準備。",
-        "6": "白6（E3）早早地掛左下黑角。丈和一開始就很積極，不讓黑從容布局。E3是對小目的「小飛掛」，從江戶時代到現在，都是最常見的掛角之一。",
+        "6": "白6（E3）早早地掛左下黑角。丈和名人一開始就很積極，不讓黑從容布局。E3是對小目的「小飛掛」，從江戶時代到現在，都是最常見的掛角之一。",
         "8": "黑7（R5）掛右下白Q3，白8（R9）從上方夾擊。白想讓右邊黑子變弱，作為攻擊目標。從R5到R9，中間隔著3路，所以白8是「三間夾」。",
         "9": "黑9（R11）從上方反夾白8。由於右上黑角穩固，黑可以在右邊反過來攻擊白。",
         "10": "白10（P4）守右下角，把右邊的戰鬥放到以後，先鞏固自己的角。",
         "11": "黑11（J3）下在下邊中央，在白E3與白P4之間落子，不讓白在下邊圍大空。從E3到J3中間同樣隔著3路，所以黑11也是對白E3的「三間夾」：用夾擊來回應白棋對角部的掛角。",
-        "12": "白12（D6）從上方壓住左下黑角，與白E3配合，想包住黑C4。本局最大的戰鬥由此展開。D6在白E3的大飛位置。這是小飛掛被三間夾時所下的「大斜」，本局作為由三間夾形成大斜的實例而聞名。大斜是井上家祕密研究的棋形，丈和主動走進了對手最擅長的形裡。11年後的「耳赤之局」中，幻庵也下了大斜。",
+        "12": "白12（D6）從上方壓住左下黑角，與白E3配合，想包住黑C4。本局最大的戰鬥由此展開。D6在白E3的大飛位置。這是小飛掛被三間夾時所下的「大斜」，本局作為由三間夾形成大斜的實例而聞名。大斜是井上家祕密研究的棋形，丈和名人主動走進了對手最擅長的形裡。11年後的「耳赤之局」中，幻庵也下了大斜。",
         "13": "黑13（E4）緊貼在白子之間擠入，在被包圍之前把白子分開。黑毫不示弱地應戰。",
         "16": "白14（D4）、黑15（D5）、白16（D3）。白鑽到黑角下方，黑向上伸展。雙方棋子互相被切斷，都背著弱棋，是艱難的戰鬥。這一帶正處在號稱「大斜百變」、變化繁多的大斜定式之中。雙方選哪條路，會讓之後的戰鬥完全不同。",
         "19": "黑17（C5）、白18（E5）、黑19（F4）。黑從下方壓住白E5，讓白子保持上下分離。白左下的子必須在角上做活或向外逃。",
@@ -15893,7 +15893,7 @@ window.MUSEUM_MATCH_T = {
         "38": "白38（A2）是一線的手，確保角上白子的眼位，穩穩做活。下方白棋安定後，白就能專心於上方的戰鬥。",
         "40": "從黑37（G5）到白40（G7），中央白子向上逃，黑緊貼在旁邊追趕，一邊追一邊加強自己。",
         "42": "黑41（H7）、白42（G8）。白向中央上方逃，黑從外側跟隨。白越向上逃，黑的下邊和左邊就越堅固。",
-        "43": "黑43（E9）。左邊白C9、D9被黑包圍，陷入困境，中央白子也還沒活。到這裡因徹下得非常出色，一般認為已明顯領先。面對名人，井上家的作戰似乎很成功。",
+        "43": "黑43（E9）。左邊白C9、D9被黑包圍，陷入困境，中央白子也還沒活。到這裡因徹七段下得非常出色，一般認為已明顯領先。面對名人，井上家的作戰似乎很成功。",
         "45": "白44（H8）讓中央白子向上逃，黑45（D11）沿左邊向上伸展，封住白C9、D9的上方。左邊白子向上、向中央都快出不去了。",
         "48": "黑47（H5）、白48（F5）。白想把中央與下邊的子連起來，黑想撬開它們之間。對白來說，每一處連接都很重要。",
         "50": "黑49（C12）使左邊更加堅固，白50（C16）轉向左上角。白暫時離開左下的苦戰，去別處取利。",
@@ -15903,7 +15903,7 @@ window.MUSEUM_MATCH_T = {
         "60": "黑59（J8）從上方壓住中央白子，白60（G4）則提掉黑兩子。左下白子終於稍稍喘了口氣，苦戰中的白穩穩拿下能拿的。",
         "63": "黑61（O3）在下邊右側落子，白62（J17）去上邊，黑63（F16）從外側壓住白的左上。戰火在盤上各處蔓延。",
         "66": "白64（M17）、黑65（B13）、白66（B14）。黑在左邊邊緣鑽到白子下方，白設法安頓左上棋子。左邊白C9、D9仍被黑包圍。",
-        "68": "白68（B11）。從這裡開始白的幾手棋以及第80手，後來被傳為「丈和的妙手」，精彩到被說成是「鬼魂教的棋」。白B11是在尋找連接被圍的左邊白C9、D9與左上白棋的通路。苦戰中的白從這裡開始反擊。",
+        "68": "白68（B11）。從這裡開始白的幾手棋以及第80手，後來被傳為「丈和名人的妙手」，精彩到被說成是「鬼魂教的棋」。白B11是在尋找連接被圍的左邊白C9、D9與左上白棋的通路。苦戰中的白從這裡開始反擊。",
         "70": "黑69（D10）想阻止白連接，但白70（E12）不應左邊，先占中央要點。左邊留有對白有利的手段，所以不必馬上應。一邊化解對方攻勢一邊奪回主動，是名人風範的一手。",
         "72": "黑71（F10）壓住中央白子後，白72（R13）轉向右邊。白暫停中央戰鬥，先阻止黑右上模樣擴大。",
         "76": "黑73（P11）、白74（R15）、黑75（Q16）、白76（O14）。白鑽到右上黑角旁，落子連接右邊與中央，為分斷黑子做準備。",
@@ -15948,7 +15948,7 @@ window.MUSEUM_MATCH_T = {
         "232": "黑229（P14）、白232（Q14），右上又出現小劫。黑到最後都不放棄尋找機會，但白應對得很細心。",
         "239": "黑237（F12）、239（E13）在左上提回白子。儘管如此，仍補不回在上邊中央的損失，全局差距並未縮小。",
         "244": "黑241（P18）、白242（P19）、黑243（P14）、白244（N12）。細小的手一直持續，但白一個個下到中央的要點。勝負已幾乎確定。",
-        "246": "白246（L8）之後，因徹認輸。開局因徹憑井上家的秘密變化大幅領先，但丈和以第68手起的妙手和第80手「形愚而實妙」的一手反擊，不斷分斷攻擊黑棋，終於逆轉。據說收拾棋子時，因徹把血吐在了棋盤上。他的身體大概早已被疾病拖垮，不久便去世了。對守住名人之位的丈和來說，這被稱為一生最大的勝利，幻庵的計謀以失敗告終。這是年輕的因徹以生命相搏的一局，至今仍被傳頌。"
+        "246": "白246（L8）之後，因徹七段認輸。開局因徹七段憑井上家的秘密變化大幅領先，但丈和名人以第68手起的妙手和第80手「形愚而實妙」的一手反擊，不斷分斷攻擊黑棋，終於逆轉。據說收拾棋子時，因徹七段把血吐在了棋盤上。他的身體大概早已被疾病拖垮，不久便去世了。對守住名人之位的丈和名人來說，這被稱為一生最大的勝利，幻庵的計謀以失敗告終。這是年輕的因徹七段以生命相搏的一局，至今仍被傳頌。"
       } },
     "deepblue1997": { "t": "深藍的勝利", "w": "深藍（IBM的電腦）", "b": "加里·卡斯帕洛夫", "ev": "與IBM深藍的再戰（六局比賽）第6局", "d": "1997年", "pl": "美國（紐約）", "lead": "世界冠軍卡斯帕洛夫，對上IBM製造的西洋棋電腦「深藍」，進行六局比賽。前五局打成平手，最後一局只下了19回合就結束了。這是電腦第一次在多局的正式比賽中戰勝世界冠軍。",
       c: {
@@ -21055,18 +21055,18 @@ window.MUSEUM_MATCH_T = {
         "34": "킹은 드디어 g1로. 출발점 g8에서 판 반대쪽 끝의 첫 줄까지 와 버렸습니다.",
         "35": "백 킹이 e1에서 d2로. 킹이 비키자 a1 룩 앞이 열려 첫 줄을 따라 g1의 흑 킹을 체크합니다. 체크메이트! 퀸 쪽 캐슬링으로도 메이트였지만, 라스커는 킹을 움직였습니다. 짧은 속기에서 퀸을 버린 뒤 14수에 걸쳐 킹을 백 진영의 가장 깊은 곳까지 몰아넣은, 아주 드문 한 판입니다."
       } },
-    "toketsu": { "t": "토혈의 대국", "w": "아카보시 인테쓰", "b": "혼인보 조와", "ev": "로주 마쓰다이라 스오노카미 저택에서의 대국 (나흘에 걸쳐)", "d": "1835년", "pl": "일본 (에도)", "lead": "바둑계 최고의 자리 ‘명인기소’를 둘러싼 다툼 속에서 둔 대국. 이노우에 겐난 인세키는 제자 아카보시 인테쓰를 명인 조와와 맞붙였습니다. 나흘간의 격전 끝에 인테쓰는 졌고, 바둑판 앞에서 피를 토했다고 전해집니다.",
+    "toketsu": { "t": "토혈의 대국", "w": "아카보시 인테쓰 7단", "b": "혼인보 조와 명인", "ev": "로주 마쓰다이라 스오노카미 저택에서의 대국 (나흘에 걸쳐)", "d": "1835년", "pl": "일본 (에도)", "lead": "바둑계 최고의 자리 ‘명인기소’를 둘러싼 다툼 속에서 둔 대국. 이노우에 겐난 인세키는 제자 아카보시 인테쓰 7단을 명인 조와와 맞붙였습니다. 나흘간의 격전 끝에 인테쓰 7단은 졌고, 바둑판 앞에서 피를 토했다고 전해집니다.",
       c: {
-        "0": "1835년, 에도. 로주 마쓰다이라 스오노카미 저택의 바둑 모임에서 둔 대국입니다. 흑은 이노우에 가문의 아카보시 인테쓰(7단), 백은 명인기소 혼인보 조와. 명인기소는 바둑계 최고의 지위로, 조와는 이노우에 겐난 인세키와 다투어 이 자리를 얻었습니다. 납득하지 못한 겐난은 가장 뛰어난 제자 인테쓰를 보내 “7단에게 지는 명인은 자격이 없다”고 주장할 생각이었습니다. 대국은 나흘에 걸쳐 이어졌고, 바둑 역사에서 가장 유명하고도 슬픈 이야기 중 하나를 남깁니다. 이 1835년에는 약 76년마다 돌아오는 핼리 혜성이 지구에 다가와 있었고, 그해 가을 미국에서는 작가 마크 트웨인이 태어났습니다. 바둑계에서는 혼인보·이노우에·야스이·하야시의 네 가문이 단 하나뿐인 명인기소 자리를 두고 다투던 시대였습니다.",
-        "1": "흑1은 좌하귀 소목(C4). 인테쓰는 차분한 수로 시작합니다. 명인 앞에서도 서두르지 않고 자기 바둑을 두겠다는 자세가 보입니다. 인테쓰는 1810년 히고(지금의 구마모토현) 기쿠치에서 태어났습니다. 열두 살에 에도로 가 이노우에가에 들어갔고, 열다섯 살 무렵부터 겐난에게 배웠습니다. 1833년에는 사활 문제집 『현람(겐란)』을 썼고, 1834년에 7단이 된 이노우에가의 기대주였습니다.",
-        "2": "백2(Q3), 흑3(R16), 백4(E16)로 귀마다 돌이 하나씩 놓입니다. 백4는 고목으로, 집보다 바깥으로의 확장을 중시한 배치입니다. 조와는 1787년에 태어난 12세 혼인보로, 1831년에 명인기소가 되었습니다. 매우 힘찬 바둑으로, 옛 대명인 도사쿠의 ‘전성(前聖)’에 대해 ‘후성(後聖)’이라고도 불립니다. 오랫동안 겐난을 꾀로 따돌리고 명인이 되었다고 전해졌지만, 최근 발견된 문서 때문에 그 이야기는 다시 살펴봐야 한다는 의견도 있습니다.",
+        "0": "1835년, 에도. 로주 마쓰다이라 스오노카미 저택의 바둑 모임에서 둔 대국입니다. 흑은 이노우에 가문의 아카보시 인테쓰(7단), 백은 명인기소 혼인보 조와 명인. 명인기소는 바둑계 최고의 지위로, 조와 명인은 이노우에 겐난 인세키와 다투어 이 자리를 얻었습니다. 납득하지 못한 겐난은 가장 뛰어난 제자 인테쓰 7단을 보내 “7단에게 지는 명인은 자격이 없다”고 주장할 생각이었습니다. 대국은 나흘에 걸쳐 이어졌고, 바둑 역사에서 가장 유명하고도 슬픈 이야기 중 하나를 남깁니다. 이 1835년에는 약 76년마다 돌아오는 핼리 혜성이 지구에 다가와 있었고, 그해 가을 미국에서는 작가 마크 트웨인이 태어났습니다. 바둑계에서는 혼인보·이노우에·야스이·하야시의 네 가문이 단 하나뿐인 명인기소 자리를 두고 다투던 시대였습니다.",
+        "1": "흑1은 좌하귀 소목(C4). 인테쓰 7단은 차분한 수로 시작합니다. 명인 앞에서도 서두르지 않고 자기 바둑을 두겠다는 자세가 보입니다. 인테쓰 7단은 1810년 히고(지금의 구마모토현) 기쿠치에서 태어났습니다. 열두 살에 에도로 가 이노우에가에 들어갔고, 열다섯 살 무렵부터 겐난에게 배웠습니다. 1833년에는 사활 문제집 『현람(겐란)』을 썼고, 1834년에 7단이 된 이노우에가의 기대주였습니다.",
+        "2": "백2(Q3), 흑3(R16), 백4(E16)로 귀마다 돌이 하나씩 놓입니다. 백4는 고목으로, 집보다 바깥으로의 확장을 중시한 배치입니다. 조와 명인은 1787년에 태어난 12세 혼인보로, 1831년에 명인기소가 되었습니다. 매우 힘찬 바둑으로, 옛 대명인 도사쿠의 ‘전성(前聖)’에 대해 ‘후성(後聖)’이라고도 불립니다. 오랫동안 겐난을 꾀로 따돌리고 명인이 되었다고 전해졌지만, 최근 발견된 문서 때문에 그 이야기는 다시 살펴봐야 한다는 의견도 있습니다.",
         "5": "흑5(P17)로 우상귀를 두 돌로 굳혔습니다(굳힘). 흑은 우상을 단단히 해 앞으로의 싸움에 대비합니다.",
-        "6": "백6(E3)은 벌써 좌하귀 흑에 걸칩니다. 조와는 처음부터 적극적이어서 흑에게 느긋하게 진을 칠 틈을 주지 않습니다. E3는 소목에 대한 ‘날일자 걸침’으로, 에도 시대부터 지금까지 가장 자주 두는 걸침 가운데 하나입니다.",
+        "6": "백6(E3)은 벌써 좌하귀 흑에 걸칩니다. 조와 명인은 처음부터 적극적이어서 흑에게 느긋하게 진을 칠 틈을 주지 않습니다. E3는 소목에 대한 ‘날일자 걸침’으로, 에도 시대부터 지금까지 가장 자주 두는 걸침 가운데 하나입니다.",
         "8": "흑7(R5)은 우하의 백Q3에 걸치고, 백8(R9)은 이를 위에서 협공했습니다. 백은 우변의 흑돌을 약하게 만들어 공격 목표로 삼으려 합니다. R5에서 R9까지는 사이가 세 칸 비어 있으므로, 백8은 ‘세 칸 협공’입니다.",
         "9": "흑9(R11)는 백8을 다시 위에서 협공하는 수. 우상귀 흑이 단단하므로 흑은 우변에서 거꾸로 백을 공격하는 모양을 만들 수 있습니다.",
         "10": "백10(P4)은 우하귀를 지키는 수. 우변 싸움은 뒤로 미루고 자기 귀부터 굳혔습니다.",
         "11": "흑11(J3)은 하변 한가운데. 백E3과 백P4 사이에 돌을 놓아 백이 하변을 크게 차지하지 못하게 합니다. E3에서 J3까지도 세 칸이 비어 있어, 흑11은 백E3에 대한 ‘세 칸 협공’이기도 합니다. 백이 걸쳐 온 귀를 협공으로 반격하는 방법입니다.",
-        "12": "백12(D6)는 좌하귀 흑을 위에서 씌우는 수. 백E3과 함께 흑C4를 감싸려 합니다. 여기서 이 판의 가장 큰 싸움이 시작됩니다. D6는 백E3에서 눈목자 자리입니다. 날일자 걸침이 세 칸 협공을 당했을 때 두는 ‘대사(大斜)’라는 수로, 이 대국은 세 칸 협공에서 대사가 된 예로 알려져 있습니다. 대사는 이노우에가가 몰래 연구하던 형태여서, 조와는 상대가 가장 잘 아는 형태에 스스로 들어간 셈입니다. 11년 뒤의 ‘귀가 붉어진 대국’에서도 겐난이 대사를 둡니다.",
+        "12": "백12(D6)는 좌하귀 흑을 위에서 씌우는 수. 백E3과 함께 흑C4를 감싸려 합니다. 여기서 이 판의 가장 큰 싸움이 시작됩니다. D6는 백E3에서 눈목자 자리입니다. 날일자 걸침이 세 칸 협공을 당했을 때 두는 ‘대사(大斜)’라는 수로, 이 대국은 세 칸 협공에서 대사가 된 예로 알려져 있습니다. 대사는 이노우에가가 몰래 연구하던 형태여서, 조와 명인은 상대가 가장 잘 아는 형태에 스스로 들어간 셈입니다. 11년 뒤의 ‘귀가 붉어진 대국’에서도 겐난이 대사를 둡니다.",
         "13": "흑13(E4)은 백돌 사이에 바짝 붙여 파고드는 수. 포위되기 전에 백돌을 갈라, 흑도 물러서지 않고 싸움을 받아들입니다.",
         "16": "백14(D4), 흑15(D5), 백16(D3). 백은 흑 귀 아래로 파고들고, 흑은 위로 돌을 뻗습니다. 서로 끊긴 모양이라 양쪽 다 약한 돌을 안은 어려운 싸움이 됐습니다. 이 부근은 ‘대사백변’이라 불릴 만큼 변화가 많은 대사 정석 속입니다. 어느 길을 고르느냐에 따라 이후의 싸움이 완전히 달라집니다.",
         "19": "흑17(C5), 백18(E5), 흑19(F4). 흑은 백E5를 아래에서 눌러 백돌을 위아래로 갈라 둡니다. 좌하의 백은 귀에서 살든지 밖으로 달아나든지 해야 합니다.",
@@ -21075,14 +21075,14 @@ window.MUSEUM_MATCH_T = {
         "23": "흑23(C7)은 좌변으로 올라가 백의 위쪽 돌(D6 등)을 아래에서 누릅니다. 백24(G2)는 하변으로 뻗어 귀의 백이 이어져 살 길을 만듭니다.",
         "26": "흑25(H4)는 하변에서 백돌의 머리를 누르고, 백26(E6)은 위쪽 백돌을 굳힙니다. 아래 백은 집을, 위 백은 중앙으로의 출구를 원하고, 흑은 그 양쪽을 노려봅니다.",
         "27": "흑27(B4)은 귀의 백돌 위를 막는 수. 백이 귀에서 살 공간을 조금이라도 좁혀 나중의 공격에 대비합니다.",
-        "28": "백28(C9)은 좌변으로 크게 뛰어든 수. 위쪽 백돌에 근거(살기 위한 발판)를 만들려 했지만, 지나치게 벌렸다는 평도 있습니다. 조와다운 격렬한 한 수입니다. 이제 흑은 이 백을 꾸짖으러 갑니다.",
+        "28": "백28(C9)은 좌변으로 크게 뛰어든 수. 위쪽 백돌에 근거(살기 위한 발판)를 만들려 했지만, 지나치게 벌렸다는 평도 있습니다. 조와 명인다운 격렬한 한 수입니다. 이제 흑은 이 백을 꾸짖으러 갑니다.",
         "31": "흑29(D8), 백30(D9), 흑31(E8). 흑은 백C9와 위쪽 백돌 사이에 끼어들어 백을 둘로 갈랐습니다. 좌변의 백C9·D9와 중앙의 백D6·E6이 뿔뿔이 흩어졌습니다.",
         "33": "흑33(C2). 이 수는 이노우에 가문이 몰래 연구해 온 새로운 변화라고 전해집니다. 귀의 백을 괴롭히면서 동시에 중앙에 뜬 백돌도 공격하는, 두 가지 노림을 가진 수입니다. 명인을 꺾기 위해 준비한 ‘비밀의 한 수’로, 여기서부터 흑의 우세가 뚜렷해집니다.",
         "36": "백34(D2), 흑35(B1), 백36(F3). 백은 하변 돌을 이어 서둘러 삽니다. 그만큼 중앙의 백돌은 도움이 늦어져 흑의 공격 목표가 됩니다.",
         "38": "백38(A2)은 1선의 수로, 귀의 백돌이 눈을 확보해 확실히 살려는 것입니다. 아래 백이 안정되면 위쪽 싸움에 집중할 수 있습니다.",
         "40": "흑37(G5)부터 백40(G7)까지 중앙 백은 위로 달아나고, 흑은 옆에 바짝 붙어 쫓아갑니다. 흑은 쫓으면서 자기 돌을 강하게 합니다.",
         "42": "흑41(H7), 백42(G8). 백은 중앙 위쪽으로 달아나고 흑은 바깥에서 따라갑니다. 백이 위로 나갈수록 흑의 하변과 좌변은 굳어집니다.",
-        "43": "흑43(E9). 좌변 백C9·D9는 흑에게 둘러싸여 괴로워졌고, 중앙 백돌도 아직 살지 못했습니다. 여기까지 인테쓰는 훌륭하게 두어 분명히 앞섰다고 봅니다. 명인을 상대로 이노우에 가문의 작전이 잘 풀리는 듯 보였습니다.",
+        "43": "흑43(E9). 좌변 백C9·D9는 흑에게 둘러싸여 괴로워졌고, 중앙 백돌도 아직 살지 못했습니다. 여기까지 인테쓰 7단은 훌륭하게 두어 분명히 앞섰다고 봅니다. 명인을 상대로 이노우에 가문의 작전이 잘 풀리는 듯 보였습니다.",
         "45": "백44(H8)는 중앙 백을 위로 달아나게 하고, 흑45(D11)는 좌변을 위로 뻗어 백C9·D9 위를 막습니다. 좌변 백은 위로도 중앙으로도 나가기 어려워지고 있습니다.",
         "48": "흑47(H5), 백48(F5). 백은 중앙 돌과 하변 돌을 이으려 하고, 흑은 그 사이를 벌리려 합니다. 백에게는 하나라도 잇는 것이 중요합니다.",
         "50": "흑49(C12)로 좌변 흑은 더 강해지고, 백50(C16)은 좌상귀로 향합니다. 백은 좌하의 괴로운 싸움을 잠시 떠나 다른 큰 곳에서 이득을 보려 합니다.",
@@ -21092,7 +21092,7 @@ window.MUSEUM_MATCH_T = {
         "60": "흑59(J8)가 중앙 백을 위에서 누르자 백60(G4)은 흑 두 점을 따냈습니다. 좌하의 백돌에 드디어 조금 여유가 생깁니다. 괴로운 백이 잡을 수 있는 것을 확실히 잡아 숨을 돌린 장면입니다.",
         "63": "흑61(O3)로 하변 오른쪽에도 돌을 놓고, 백62(J17)는 상변으로. 흑63(F16)은 좌상 백을 바깥에서 누릅니다. 판 곳곳으로 싸움의 불씨가 번집니다.",
         "66": "백64(M17), 흑65(B13), 백66(B14). 흑은 좌변 끝에서 백돌 아래로 들어가고, 백은 좌상의 돌을 안정시키려 합니다. 좌변의 백C9·D9는 여전히 흑에게 둘러싸여 있습니다.",
-        "68": "백68(B11). 여기서부터의 백 몇 수와 80수는 훗날 ‘조와의 묘수’로 전해집니다. 너무 훌륭해서 ‘유령이 가르쳐 준 수’라는 말까지 나왔습니다. 백B11은 흑에게 둘러싸인 좌변 백C9·D9와 좌상 백을 잇는 길을 찾는 수입니다. 괴로웠던 백이 여기서 반격에 나섭니다.",
+        "68": "백68(B11). 여기서부터의 백 몇 수와 80수는 훗날 ‘조와 명인의 묘수’로 전해집니다. 너무 훌륭해서 ‘유령이 가르쳐 준 수’라는 말까지 나왔습니다. 백B11은 흑에게 둘러싸인 좌변 백C9·D9와 좌상 백을 잇는 길을 찾는 수입니다. 괴로웠던 백이 여기서 반격에 나섭니다.",
         "70": "흑69(D10)는 백이 잇지 못하게 하지만, 백70(E12)은 좌변에 받지 않고 먼저 중앙의 급소로 갔습니다. 좌변에는 백에게 유리한 수단이 남아 있어 바로 받지 않아도 됩니다. 상대의 공격을 흘리며 주도권을 되찾는, 명인다운 한 수입니다.",
         "72": "흑71(F10)로 중앙 백을 누른 뒤 백72(R13)는 우변으로. 백은 중앙 싸움을 잠시 멈추고 흑의 우상 모양이 커지지 않게 했습니다.",
         "76": "흑73(P11), 백74(R15), 흑75(Q16), 백76(O14). 백은 우상 흑 귀 옆으로 들어가 우변과 중앙을 잇듯 돌을 놓습니다. 흑돌을 둘로 가르기 위한 사전 준비입니다.",
@@ -21137,7 +21137,7 @@ window.MUSEUM_MATCH_T = {
         "232": "흑229(P14), 백232(Q14)로 우상에서 또 작은 패가 일어납니다. 흑은 끝까지 포기하지 않고 수를 찾지만, 백은 차분히 받아 갑니다.",
         "239": "흑237(F12), 239(E13)로 좌상에서 백돌을 되따냅니다. 그래도 상변 가운데에서 잃은 만큼에는 미치지 못해 전체 차이는 줄지 않습니다.",
         "244": "흑241(P18), 백242(P19), 흑243(P14), 백244(N12). 끝까지 세밀한 수가 이어지지만, 백은 중앙의 중요한 곳을 하나씩 둡니다. 승부는 거의 정해졌습니다.",
-        "246": "백246(L8)에서 인테쓰는 돌을 던졌습니다. 초반에는 이노우에 가문의 비밀 변화로 인테쓰가 크게 앞섰지만, 조와는 68수부터의 묘수와 80수의 ‘모양은 나빠도 좋은 수’로 반격하고, 흑돌을 갈라 계속 공격해 마침내 역전했습니다. 돌을 정리하려던 순간 인테쓰는 판 위에 피를 토했다고 전해집니다. 몸은 이미 병으로 약해져 있었던 것으로 보이며, 그는 얼마 뒤 세상을 떠났습니다. 명인 자리를 지킨 조와에게는 생애 최고의 승리로 불리며, 겐난의 계획은 실패로 끝났습니다. 젊은 인테쓰가 목숨을 걸고 둔 한 판으로 지금도 전해지는 명국입니다."
+        "246": "백246(L8)에서 인테쓰 7단은 돌을 던졌습니다. 초반에는 이노우에 가문의 비밀 변화로 인테쓰 7단이 크게 앞섰지만, 조와 명인은 68수부터의 묘수와 80수의 ‘모양은 나빠도 좋은 수’로 반격하고, 흑돌을 갈라 계속 공격해 마침내 역전했습니다. 돌을 정리하려던 순간 인테쓰 7단은 판 위에 피를 토했다고 전해집니다. 몸은 이미 병으로 약해져 있었던 것으로 보이며, 그는 얼마 뒤 세상을 떠났습니다. 명인 자리를 지킨 조와 명인에게는 생애 최고의 승리로 불리며, 겐난의 계획은 실패로 끝났습니다. 젊은 인테쓰 7단이 목숨을 걸고 둔 한 판으로 지금도 전해지는 명국입니다."
       } },
     "deepblue1997": { "t": "딥 블루의 승리", "w": "딥 블루 (IBM의 컴퓨터)", "b": "가리 카스파로프", "ev": "IBM 딥 블루와의 재대결 (6국 승부) 제6국", "d": "1997년", "pl": "미국 (뉴욕)", "lead": "세계 챔피언 카스파로프와 IBM이 만든 체스 전용 컴퓨터 \"딥 블루\"의 6국 승부. 다섯 판을 마치고 동점으로 맞은 마지막 판은 겨우 19수 만에 끝났습니다. 컴퓨터가 여러 판을 두는 정식 승부에서 세계 챔피언을 처음으로 이긴 날입니다.",
       c: {
@@ -26244,7 +26244,7 @@ window.MUSEUM_MATCH_T = {
         "34": "El rey llega por fin a g1. Salió de g8 y llegó a la primera fila del otro lado del tablero.",
         "35": "El rey blanco pasa de e1 a d2. Así se abre el camino de la torre de a1, que da jaque al rey de g1 por la primera fila: ¡jaque mate! El enroque largo también daba mate, pero Lasker movió el rey. En una partida rápida, tras entregar la dama, las blancas persiguieron al rey durante catorce jugadas hasta el rincón más profundo de su propio campo. Una partida muy poco común."
       } },
-    "toketsu": { "t": "La partida del vómito de sangre", "w": "Akaboshi Intetsu", "b": "Hon’inbō Jōwa", "ev": "Jugada en la residencia del señor Matsudaira de Suō (en cuatro días)", "d": "1835", "pl": "Japón (Edo)", "lead": "Una partida nacida de la lucha por el cargo de Meijin Godokoro, el más alto del go japonés. Inoue Gennan Inseki envió a su alumno Akaboshi Intetsu contra el Meijin Jōwa. Tras cuatro días de lucha, Intetsu perdió y, según se cuenta, escupió sangre ante el tablero.",
+    "toketsu": { "t": "La partida del vómito de sangre", "w": "Akaboshi Intetsu 7-dan", "b": "Hon’inbō Jōwa Meijin", "ev": "Jugada en la residencia del señor Matsudaira de Suō (en cuatro días)", "d": "1835", "pl": "Japón (Edo)", "lead": "Una partida nacida de la lucha por el cargo de Meijin Godokoro, el más alto del go japonés. Inoue Gennan Inseki envió a su alumno Akaboshi Intetsu contra el Meijin Jōwa. Tras cuatro días de lucha, Intetsu perdió y, según se cuenta, escupió sangre ante el tablero.",
       c: {
         "0": "Edo, 1835. La partida se jugó en una reunión de go en la residencia del señor Matsudaira de Suō, alto ministro. Negras: Akaboshi Intetsu (7-dan), de la casa Inoue. Blancas: Hon’inbō Jōwa, titular del Meijin Godokoro, el cargo más alto del go, que había ganado frente a Inoue Gennan Inseki. Descontento, Gennan envió a su mejor alumno para poder decir que un Meijin que pierde ante un 7-dan no merece el título. La partida duró cuatro días y dejó una de las historias más famosas, y tristes, del go. En este año 1835, el cometa Halley, que vuelve cada 76 años más o menos, pasaba cerca de la Tierra, y ese otoño nació en Estados Unidos el escritor Mark Twain. En el mundo del go era la época en que las cuatro casas —Hon’inbō, Inoue, Yasui y Hayashi— se disputaban el único puesto de Meijin Godokoro.",
         "1": "Negro 1 en el 3-4 de abajo a la izquierda (C4). Intetsu empieza con calma: jugará su propio go incluso ante el Meijin. Intetsu nació en 1810 en Kikuchi, en Higo (hoy Kumamoto). A los doce años fue a Edo y entró en la casa Inoue, y desde los quince más o menos lo enseñó Gennan. En 1833 escribió un libro de problemas de vida y muerte, «Genran», y en 1834 llegó a 7 dan: era la gran joven esperanza de la casa Inoue.",
@@ -31433,7 +31433,7 @@ window.MUSEUM_MATCH_T = {
         "34": "Le roi arrive enfin en g1. Parti de g8, il a atteint la première rangée à l’autre bout de l’échiquier.",
         "35": "Le roi blanc passe de e1 en d2. Cela libère la tour a1, qui fait échec au roi g1 sur la première rangée : échec et mat ! Le grand roque matait aussi, mais Lasker a joué le roi. Dans une partie rapide, après avoir donné la dame, les Blancs ont chassé le roi pendant quatorze coups jusqu’au fond de leur propre camp. Une partie très rare."
       } },
-    "toketsu": { "t": "La partie du sang craché", "w": "Akaboshi Intetsu", "b": "Hon’inbō Jōwa", "ev": "Jouée chez le seigneur Matsudaira de Suō (sur quatre jours)", "d": "1835", "pl": "Japon (Edo)", "lead": "Une partie née de la lutte pour le poste de Meijin Godokoro, le plus haut du go japonais. Inoue Gennan Inseki envoya son élève Akaboshi Intetsu affronter le Meijin Jōwa. Après quatre jours de combat, Intetsu perdit et aurait craché du sang devant le goban.",
+    "toketsu": { "t": "La partie du sang craché", "w": "Akaboshi Intetsu 7-dan", "b": "Hon’inbō Jōwa Meijin", "ev": "Jouée chez le seigneur Matsudaira de Suō (sur quatre jours)", "d": "1835", "pl": "Japon (Edo)", "lead": "Une partie née de la lutte pour le poste de Meijin Godokoro, le plus haut du go japonais. Inoue Gennan Inseki envoya son élève Akaboshi Intetsu affronter le Meijin Jōwa. Après quatre jours de combat, Intetsu perdit et aurait craché du sang devant le goban.",
       c: {
         "0": "Edo, 1835. La partie fut jouée lors d’une réunion de go chez le seigneur Matsudaira de Suō, haut ministre. Noir : Akaboshi Intetsu (7e dan), de la maison Inoue. Blanc : Hon’inbō Jōwa, titulaire du Meijin Godokoro, le plus haut poste du go, obtenu face à Inoue Gennan Inseki. Mécontent, Gennan envoya son meilleur élève pour pouvoir dire qu’un Meijin battu par un 7e dan ne mérite pas son titre. La partie dura quatre jours et laissa l’une des histoires les plus célèbres — et tristes — du go. En cette année 1835, la comète de Halley, qui revient environ tous les 76 ans, passait près de la Terre, et cet automne-là naquit en Amérique l’écrivain Mark Twain. Dans le monde du go, c’était l’époque où les quatre maisons — Hon’inbō, Inoue, Yasui et Hayashi — se disputaient l’unique poste de Meijin Godokoro.",
         "1": "Noir 1 sur le 3-4 en bas à gauche (C4). Intetsu commence calmement : il jouera son propre go, même face au Meijin. Intetsu naquit en 1810 à Kikuchi, dans la province de Higo (aujourd’hui Kumamoto). À douze ans, il partit à Edo et entra dans la maison Inoue ; vers quinze ans, Gennan devint son maître. En 1833, il écrivit un recueil de problèmes de vie et de mort, « Genran », et en 1834 il atteignit le 7e dan : c’était le grand jeune espoir de la maison Inoue.",
@@ -36622,7 +36622,7 @@ window.MUSEUM_MATCH_T = {
         "34": "O rei enfim chega a g1. Saiu de g8 e chegou à primeira fileira do outro lado do tabuleiro.",
         "35": "O rei branco vai de e1 para d2. Isso abre o caminho da torre de a1, que dá xeque no rei em g1 pela primeira fileira: xeque-mate! O roque grande também dava mate, mas Lasker moveu o rei. Numa partida rápida, depois de entregar a dama, as brancas perseguiram o rei por catorze lances até o canto mais fundo do próprio campo. Uma partida muito rara."
       } },
-    "toketsu": { "t": "A partida do sangue", "w": "Akaboshi Intetsu", "b": "Hon’inbō Jōwa", "ev": "Jogada na residência do senhor Matsudaira de Suō (em quatro dias)", "d": "1835", "pl": "Japão (Edo)", "lead": "Uma partida nascida da disputa pelo cargo de Meijin Godokoro, o mais alto do go japonês. Inoue Gennan Inseki enviou seu aluno Akaboshi Intetsu contra o Meijin Jōwa. Após quatro dias de luta, Intetsu perdeu e, conta-se, tossiu sangue diante do tabuleiro.",
+    "toketsu": { "t": "A partida do sangue", "w": "Akaboshi Intetsu 7-dan", "b": "Hon’inbō Jōwa Meijin", "ev": "Jogada na residência do senhor Matsudaira de Suō (em quatro dias)", "d": "1835", "pl": "Japão (Edo)", "lead": "Uma partida nascida da disputa pelo cargo de Meijin Godokoro, o mais alto do go japonês. Inoue Gennan Inseki enviou seu aluno Akaboshi Intetsu contra o Meijin Jōwa. Após quatro dias de luta, Intetsu perdeu e, conta-se, tossiu sangue diante do tabuleiro.",
       c: {
         "0": "Edo, 1835. A partida foi jogada num encontro de go na residência do senhor Matsudaira de Suō, alto ministro. Pretas: Akaboshi Intetsu (7-dan), da casa Inoue. Brancas: Hon’inbō Jōwa, titular do Meijin Godokoro, o cargo mais alto do go, conquistado contra Inoue Gennan Inseki. Insatisfeito, Gennan enviou seu melhor aluno para poder dizer que um Meijin que perde para um 7-dan não merece o título. A partida durou quatro dias e deixou uma das histórias mais famosas — e tristes — do go. Neste ano de 1835, o cometa Halley, que volta mais ou menos a cada 76 anos, passava perto da Terra, e naquele outono nasceu nos Estados Unidos o escritor Mark Twain. No mundo do go, era a época em que as quatro casas — Hon’inbō, Inoue, Yasui e Hayashi — disputavam o único posto de Meijin Godokoro.",
         "1": "Preto 1 no 3-4 do canto inferior esquerdo (C4). Intetsu começa com calma: jogará seu próprio go mesmo diante do Meijin. Intetsu nasceu em 1810 em Kikuchi, em Higo (hoje Kumamoto). Aos doze anos foi para Edo e entrou na casa Inoue, e por volta dos quinze passou a ser ensinado por Gennan. Em 1833 escreveu um livro de problemas de vida e morte, «Genran», e em 1834 chegou a 7 dan: era a grande jovem esperança da casa Inoue.",
@@ -41811,7 +41811,7 @@ window.MUSEUM_MATCH_T = {
         "34": "Der König erreicht schließlich g1. Von g8 aus ist er bis zur ersten Reihe am anderen Ende des Bretts gewandert.",
         "35": "Der weiße König zieht von e1 nach d2. Damit wird der Turm a1 frei und gibt dem König g1 auf der ersten Reihe Schach: Schachmatt! Auch die lange Rochade hätte mattgesetzt, doch Lasker zog den König. In einer schnellen Partie jagte Weiß nach dem Damenopfer den König vierzehn Züge lang bis in die tiefste Ecke des eigenen Lagers. Eine sehr seltene Partie."
       } },
-    "toketsu": { "t": "Die Blutspucker-Partie", "w": "Akaboshi Intetsu", "b": "Hon’inbō Jōwa", "ev": "Gespielt im Haus des Fürsten Matsudaira von Suō (an vier Tagen)", "d": "1835", "pl": "Japan (Edo)", "lead": "Eine Partie aus dem Streit um das Amt des Meijin Godokoro, das höchste im japanischen Go. Inoue Gennan Inseki schickte seinen Schüler Akaboshi Intetsu gegen den Meijin Jōwa. Nach vier Tagen harten Kampfes verlor Intetsu und soll am Brett Blut gespuckt haben.",
+    "toketsu": { "t": "Die Blutspucker-Partie", "w": "Akaboshi Intetsu 7-dan", "b": "Hon’inbō Jōwa Meijin", "ev": "Gespielt im Haus des Fürsten Matsudaira von Suō (an vier Tagen)", "d": "1835", "pl": "Japan (Edo)", "lead": "Eine Partie aus dem Streit um das Amt des Meijin Godokoro, das höchste im japanischen Go. Inoue Gennan Inseki schickte seinen Schüler Akaboshi Intetsu gegen den Meijin Jōwa. Nach vier Tagen harten Kampfes verlor Intetsu und soll am Brett Blut gespuckt haben.",
       c: {
         "0": "Edo, 1835. Die Partie wurde bei einem Go-Treffen im Haus des Fürsten Matsudaira von Suō, eines hohen Ministers, gespielt. Schwarz: Akaboshi Intetsu (7. Dan) vom Haus Inoue. Weiß: Hon’inbō Jōwa, Inhaber des Meijin Godokoro, des höchsten Amts im Go, das er gegen Inoue Gennan Inseki errungen hatte. Unzufrieden schickte Gennan seinen besten Schüler, um sagen zu können, ein Meijin, der gegen einen 7. Dan verliert, verdiene den Titel nicht. Die Partie dauerte vier Tage und hinterließ eine der berühmtesten – und traurigsten – Geschichten des Go. In diesem Jahr 1835 kam der Halleysche Komet, der etwa alle 76 Jahre wiederkehrt, der Erde nahe, und im Herbst wurde in Amerika der Schriftsteller Mark Twain geboren. In der Go-Welt war es die Zeit, in der die vier Häuser – Hon’inbō, Inoue, Yasui und Hayashi – um das einzige Amt des Meijin Godokoro stritten.",
         "1": "Schwarz 1 auf dem 3-4-Punkt unten links (C4). Intetsu beginnt ruhig und zeigt, dass er auch gegen den Meijin sein eigenes Spiel spielt. Intetsu wurde 1810 in Kikuchi in der Provinz Higo (heute Kumamoto) geboren. Mit zwölf Jahren ging er nach Edo ins Haus Inoue, und etwa ab fünfzehn lernte er bei Gennan. 1833 schrieb er ein Buch mit Leben-und-Tod-Aufgaben, „Genran“, und 1834 wurde er 7. Dan – die große junge Hoffnung des Hauses Inoue.",
@@ -47000,7 +47000,7 @@ window.MUSEUM_MATCH_T = {
         "34": "Король наконец доходит до g1. Начав на g8, он дошёл до первой горизонтали на другом краю доски.",
         "35": "Белый король идёт с e1 на d2. Это открывает ладью a1, и она шахует короля g1 по первой горизонтали — мат! Длинная рокировка тоже давала мат, но Ласкер пошёл королём. В быстрой партии, отдав ферзя, белые четырнадцать ходов гнали короля в самый дальний угол своего лагеря. Очень редкая партия."
       } },
-    "toketsu": { "t": "Партия с кровью", "w": "Акабоси Интэцу", "b": "Хонинбо Дзёва", "ev": "Сыграна в усадьбе князя Мацудайры Суо (четыре дня)", "d": "1835", "pl": "Япония (Эдо)", "lead": "Партия, рождённая борьбой за пост мэйдзин-годокоро — высший в японском го. Иноуэ Геннан Инсэки выставил своего ученика Акабоси Интэцу против мэйдзина Дзёвы. После четырёх дней борьбы Интэцу проиграл и, по преданию, закашлялся кровью у доски.",
+    "toketsu": { "t": "Партия с кровью", "w": "Акабоси Интэцу 7-дан", "b": "Хонинбо Дзёва мэйдзин", "ev": "Сыграна в усадьбе князя Мацудайры Суо (четыре дня)", "d": "1835", "pl": "Япония (Эдо)", "lead": "Партия, рождённая борьбой за пост мэйдзин-годокоро — высший в японском го. Иноуэ Геннан Инсэки выставил своего ученика Акабоси Интэцу против мэйдзина Дзёвы. После четырёх дней борьбы Интэцу проиграл и, по преданию, закашлялся кровью у доски.",
       c: {
         "0": "Эдо, 1835 год. Партия сыграна на встрече любителей го в усадьбе князя Мацудайры Суо, высокого сановника. Чёрные — Акабоси Интэцу (7 дан) из дома Иноуэ, белые — Хонинбо Дзёва, обладатель поста мэйдзин-годокоро, высшего в го, который он добыл в борьбе с Иноуэ Геннаном Инсэки. Недовольный Геннан выставил лучшего ученика, чтобы заявить: мэйдзин, проигравший седьмому дану, недостоин звания. Партия длилась четыре дня и оставила одну из самых знаменитых и печальных историй го. В этом 1835 году к Земле приближалась комета Галлея, которая возвращается примерно раз в 76 лет, а осенью в Америке родился писатель Марк Твен. В мире го это было время, когда четыре дома — Хонинбо, Иноуэ, Ясуи и Хаяси — боролись за единственный пост мэйдзина-годокоро.",
         "1": "Чёрные 1 — пункт 3-4 слева внизу (C4). Интэцу начинает спокойно: он будет играть своё го даже против мэйдзина. Интэцу родился в 1810 году в Кикути, в провинции Хиго (ныне Кумамото). В двенадцать лет он приехал в Эдо и вошёл в дом Иноуэ, а примерно с пятнадцати учился у Геннана. В 1833 году он написал сборник задач на жизнь и смерть «Гэнран», а в 1834-м стал 7-м даном — главной молодой надеждой дома Иноуэ.",
@@ -52189,7 +52189,7 @@ window.MUSEUM_MATCH_T = {
         "34": "Şah sonunda g1’e varır. g8’den çıkıp tahtanın öbür ucundaki birinci sıraya geldi.",
         "35": "Beyaz şah e1’den d2’ye gider. Böylece a1’deki kalenin yolu açılır ve kale birinci sıradan g1’deki şaha şah çeker: mat! Uzun rok da mat ederdi ama Lasker şahı oynadı. Hızlı bir oyunda veziri verdikten sonra Beyaz, şahı on dört hamle boyunca kendi kampının en derin köşesine kadar kovaladı. Çok nadir bir oyun."
       } },
-    "toketsu": { "t": "Kan Kusma Oyunu", "w": "Akaboshi Intetsu", "b": "Hon’inbō Jōwa", "ev": "Suō beyi Matsudaira’nın konağında oynandı (dört gün)", "d": "1835", "pl": "Japonya (Edo)", "lead": "Japon go’sunun en yüksek makamı Meijin Godokoro için verilen mücadeleden doğan bir oyun. Inoue Gennan Inseki, öğrencisi Akaboshi Intetsu’yu Meijin Jōwa’nın karşısına çıkardı. Dört günlük çetin savaşın sonunda Intetsu kaybetti ve tahtanın başında kan kustuğu anlatılır.",
+    "toketsu": { "t": "Kan Kusma Oyunu", "w": "Akaboshi Intetsu 7-dan", "b": "Hon’inbō Jōwa Meijin", "ev": "Suō beyi Matsudaira’nın konağında oynandı (dört gün)", "d": "1835", "pl": "Japonya (Edo)", "lead": "Japon go’sunun en yüksek makamı Meijin Godokoro için verilen mücadeleden doğan bir oyun. Inoue Gennan Inseki, öğrencisi Akaboshi Intetsu’yu Meijin Jōwa’nın karşısına çıkardı. Dört günlük çetin savaşın sonunda Intetsu kaybetti ve tahtanın başında kan kustuğu anlatılır.",
       c: {
         "0": "Edo, 1835. Oyun, yüksek bakan Suō beyi Matsudaira’nın konağındaki bir go toplantısında oynandı. Siyah: Inoue okulundan Akaboshi Intetsu (7. dan). Beyaz: go’nun en yüksek makamı Meijin Godokoro’yu Inoue Gennan Inseki ile çekişerek kazanmış Hon’inbō Jōwa. Hoşnutsuz Gennan, 7. dana yenilen Meijin’in unvanı hak etmediğini söyleyebilmek için en iyi öğrencisini gönderdi. Oyun dört gün sürdü ve go tarihinin en ünlü, en hüzünlü hikâyelerinden birini bıraktı. Bu 1835 yılında, yaklaşık 76 yılda bir dönen Halley Kuyruklu Yıldızı Dünya’ya yaklaşıyordu; o sonbahar Amerika’da yazar Mark Twain doğdu. Go dünyasında ise dört evin — Hon’inbō, Inoue, Yasui ve Hayashi — tek bir Meijin Godokoro makamı için çekiştiği bir dönemdi.",
         "1": "Siyah 1, sol altta 3-4 noktası (C4). Intetsu sakin başlıyor; Meijin’e karşı bile kendi oyununu oynayacağını gösteriyor. Intetsu 1810’da Higo’nun (bugünkü Kumamoto) Kikuchi bölgesinde doğdu. On iki yaşında Edo’ya gidip Inoue evine girdi, on beş yaşlarından itibaren Gennan’dan ders aldı. 1833’te “Genran” adlı bir yaşam-ölüm problemleri kitabı yazdı, 1834’te 7. dan oldu: Inoue evinin büyük genç umuduydu.",
@@ -57378,7 +57378,7 @@ window.MUSEUM_MATCH_T = {
         "34": "Raja akhirnya tiba di g1. Dari g8 ia berjalan sampai baris pertama di ujung papan yang lain.",
         "35": "Raja Putih melangkah dari e1 ke d2. Ini membuka jalan benteng a1, yang memberi skak kepada raja di g1 di baris pertama: skakmat! Rokade panjang juga skakmat, tetapi Lasker menggerakkan raja. Dalam partai cepat, setelah mengorbankan menteri, Putih mengejar raja selama empat belas langkah sampai sudut terdalam wilayahnya sendiri. Partai yang sangat langka."
       } },
-    "toketsu": { "t": "Permainan Muntah Darah", "w": "Akaboshi Intetsu", "b": "Hon’inbō Jōwa", "ev": "Dimainkan di kediaman Tuan Matsudaira dari Suō (empat hari)", "d": "1835", "pl": "Jepang (Edo)", "lead": "Permainan yang lahir dari perebutan jabatan Meijin Godokoro, posisi tertinggi dalam go Jepang. Inoue Gennan Inseki mengirim muridnya, Akaboshi Intetsu, melawan Meijin Jōwa. Setelah empat hari bertarung, Intetsu kalah dan konon batuk darah di depan papan.",
+    "toketsu": { "t": "Permainan Muntah Darah", "w": "Akaboshi Intetsu 7-dan", "b": "Hon’inbō Jōwa Meijin", "ev": "Dimainkan di kediaman Tuan Matsudaira dari Suō (empat hari)", "d": "1835", "pl": "Jepang (Edo)", "lead": "Permainan yang lahir dari perebutan jabatan Meijin Godokoro, posisi tertinggi dalam go Jepang. Inoue Gennan Inseki mengirim muridnya, Akaboshi Intetsu, melawan Meijin Jōwa. Setelah empat hari bertarung, Intetsu kalah dan konon batuk darah di depan papan.",
       c: {
         "0": "Edo, 1835. Permainan ini dimainkan dalam pertemuan go di kediaman Tuan Matsudaira dari Suō, seorang menteri senior. Hitam: Akaboshi Intetsu (7-dan) dari rumah Inoue. Putih: Hon’inbō Jōwa, pemegang Meijin Godokoro, jabatan tertinggi go, yang ia raih dalam perebutan dengan Inoue Gennan Inseki. Tak puas, Gennan mengirim murid terbaiknya agar bisa berkata bahwa Meijin yang kalah dari 7-dan tak layak bergelar itu. Permainan berlangsung empat hari dan meninggalkan salah satu kisah paling terkenal — dan paling sedih — dalam sejarah go. Pada tahun 1835 ini, Komet Halley, yang kembali kira-kira setiap 76 tahun, sedang melintas dekat Bumi, dan pada musim gugur itu penulis Mark Twain lahir di Amerika. Di dunia go, inilah masa ketika empat rumah — Hon’inbō, Inoue, Yasui, dan Hayashi — memperebutkan satu-satunya jabatan Meijin Godokoro.",
         "1": "Hitam 1 di titik 3-4 kiri bawah (C4). Intetsu memulai dengan tenang, menunjukkan ia akan memainkan gaya sendiri meski melawan sang Meijin. Intetsu lahir pada 1810 di Kikuchi, Provinsi Higo (kini Kumamoto). Pada umur dua belas ia pergi ke Edo dan masuk rumah Inoue, dan sejak sekitar umur lima belas ia diajar oleh Gennan. Pada 1833 ia menulis buku soal hidup-mati berjudul “Genran”, dan pada 1834 ia mencapai 7 dan: harapan muda terbesar rumah Inoue.",
@@ -62567,7 +62567,7 @@ window.MUSEUM_MATCH_T = {
         "34": "राजा आख़िर g1 पर पहुँचता है। g8 से चलकर वह बोर्ड के दूसरे छोर की पहली पंक्ति तक आ गया।",
         "35": "सफ़ेद राजा e1 से d2 पर जाता है। इससे a1 के हाथी का रास्ता खुलता है, जो पहली पंक्ति पर g1 के राजा को शह देता है: शह और मात! वज़ीर की तरफ़ कैसलिंग से भी मात होती, पर लास्कर ने राजा चला। एक तेज़ बाज़ी में वज़ीर देने के बाद सफ़ेद ने 14 चालों तक राजा को अपने ही इलाक़े के सबसे गहरे कोने तक खदेड़ा। बहुत ही दुर्लभ बाज़ी।"
       } },
-    "toketsu": { "t": "ख़ून उगलने वाली बाज़ी", "w": "अकाबोशी इनतेत्सु", "b": "होन्इनबो जोवा", "ev": "सुओ के सामंत मात्सुदाइरा की हवेली में (चार दिन)", "d": "1835", "pl": "जापान (एदो)", "lead": "जापानी गो के सबसे ऊँचे पद “मेइजिन गोदोकोरो” की होड़ से जन्मी बाज़ी। इनोए गेनान इनसेकी ने अपने शिष्य अकाबोशी इनतेत्सु को मेइजिन जोवा के सामने उतारा। चार दिन की कड़ी लड़ाई के बाद इनतेत्सु हार गया, और कहा जाता है कि उसने बोर्ड के सामने ख़ून उगला।",
+    "toketsu": { "t": "ख़ून उगलने वाली बाज़ी", "w": "अकाबोशी इनतेत्सु 7-दान", "b": "होन्इनबो जोवा मेइजिन", "ev": "सुओ के सामंत मात्सुदाइरा की हवेली में (चार दिन)", "d": "1835", "pl": "जापान (एदो)", "lead": "जापानी गो के सबसे ऊँचे पद “मेइजिन गोदोकोरो” की होड़ से जन्मी बाज़ी। इनोए गेनान इनसेकी ने अपने शिष्य अकाबोशी इनतेत्सु को मेइजिन जोवा के सामने उतारा। चार दिन की कड़ी लड़ाई के बाद इनतेत्सु हार गया, और कहा जाता है कि उसने बोर्ड के सामने ख़ून उगला।",
       c: {
         "0": "एदो, 1835। यह बाज़ी वरिष्ठ मंत्री, सुओ के सामंत मात्सुदाइरा की हवेली में एक गो सभा में खेली गई। काला: इनोए घराने का अकाबोशी इनतेत्सु (7-दान)। सफ़ेद: होन्इनबो जोवा, गो के सबसे ऊँचे पद मेइजिन गोदोकोरो का धारक, जो उसने इनोए गेनान इनसेकी से होड़ करके पाया था। नाराज़ गेनान ने अपना सबसे अच्छा शिष्य भेजा, ताकि कह सके कि 7-दान से हारने वाला मेइजिन पद के लायक़ नहीं। बाज़ी चार दिन चली और गो इतिहास की सबसे मशहूर — और सबसे दुखद — कहानियों में से एक छोड़ गई। इस 1835 में लगभग हर 76 साल में लौटने वाला हैली धूमकेतु पृथ्वी के पास से गुज़र रहा था, और उसी पतझड़ में अमेरिका में लेखक मार्क ट्वेन का जन्म हुआ। गो की दुनिया में यह वह दौर था जब होन्इनबो, इनोए, यासुई और हायाशी — चारों घराने मेइजिन गोदोकोरो के इकलौते पद के लिए होड़ कर रहे थे।",
         "1": "काले की 1 नीचे बाएँ 3-4 बिंदु (C4) पर। इनतेत्सु शांति से शुरू करता है — मेइजिन के सामने भी वह अपना खेल खेलेगा। इनतेत्सु का जन्म 1810 में हिगो प्रांत (आज का कुमामोतो) के किकुची में हुआ। बारह साल की उम्र में वे एदो जाकर इनोए घराने में आए, और लगभग पंद्रह साल की उम्र से गेनान से सीखने लगे। 1833 में उन्होंने जीवन-मृत्यु की पहेलियों की किताब “गेनरान” लिखी, और 1834 में 7-दान बने — इनोए घराने की सबसे बड़ी युवा उम्मीद।",
@@ -67756,7 +67756,7 @@ window.MUSEUM_MATCH_T = {
         "34": "يصل الملك أخيرًا إلى g1. انطلق من g8 وبلغ الصف الأول في الطرف الآخر من الرقعة.",
         "35": "يتحرّك الملك الأبيض من e1 إلى d2. ينفتح بذلك طريق رخ a1 الذي يكشّ الملك في g1 على الصف الأول: كش مات! كان التبييت الطويل سيعطي كش مات أيضًا، لكن لاسكر حرّك الملك. في مباراة سريعة، وبعد التضحية بالوزير، طارد الأبيض الملك أربع عشرة نقلة حتى أعمق زاوية في معسكره. مباراة نادرة جدًا."
       } },
-    "toketsu": { "t": "مباراة الدم", "w": "أكابوشي إنتيتسو", "b": "هونينبو جووا", "ev": "لُعبت في دار السيد ماتسودايرا حاكم سوو (على أربعة أيام)", "d": "1835", "pl": "اليابان (إيدو)", "lead": "مباراة وُلدت من الصراع على منصب «ميجين غودوكورو»، أعلى منصب في الغو الياباني. أرسل إينوي غينان إنسيكي تلميذه أكابوشي إنتيتسو لمواجهة الميجين جووا. بعد أربعة أيام من القتال خسر إنتيتسو، ويُروى أنه سعل دمًا أمام اللوحة.",
+    "toketsu": { "t": "مباراة الدم", "w": "أكابوشي إنتيتسو 7-دان", "b": "هونينبو جووا ميجين", "ev": "لُعبت في دار السيد ماتسودايرا حاكم سوو (على أربعة أيام)", "d": "1835", "pl": "اليابان (إيدو)", "lead": "مباراة وُلدت من الصراع على منصب «ميجين غودوكورو»، أعلى منصب في الغو الياباني. أرسل إينوي غينان إنسيكي تلميذه أكابوشي إنتيتسو لمواجهة الميجين جووا. بعد أربعة أيام من القتال خسر إنتيتسو، ويُروى أنه سعل دمًا أمام اللوحة.",
       c: {
         "0": "إيدو، 1835. لُعبت هذه المباراة في لقاء للغو بدار السيد ماتسودايرا حاكم سوو، أحد كبار الوزراء. الأسود: أكابوشي إنتيتسو (7 دان) من مدرسة إينوي. الأبيض: هونينبو جووا، صاحب منصب ميجين غودوكورو، أعلى منصب في الغو، الذي ناله بعد صراع مع إينوي غينان إنسيكي. لم يرضَ غينان، فأرسل أفضل تلاميذه ليقول إن ميجين يخسر أمام 7 دان لا يستحق اللقب. دامت المباراة أربعة أيام وتركت واحدة من أشهر قصص الغو وأكثرها حزنًا. في عام 1835 هذا كان مذنّب هالي، الذي يعود كل 76 عامًا تقريبًا، يمرّ قرب الأرض، وفي خريف ذلك العام وُلد الكاتب مارك توين في أمريكا. وفي عالم الغو كان ذلك زمنًا تتنازع فيه البيوت الأربعة — هونينبو وإينوي وياسوي وهاياشي — على منصب واحد فقط هو «ميجين غودوكورو».",
         "1": "الأسود 1 على نقطة 3-4 في الأسفل يسارًا (C4). يبدأ إنتيتسو بهدوء، مُظهرًا أنه سيلعب أسلوبه حتى أمام الميجين. وُلد إنتيتسو عام 1810 في كيكوتشي بإقليم هيغو (كوماموتو اليوم). ذهب إلى إيدو في الثانية عشرة ودخل بيت إينوي، ومنذ نحو الخامسة عشرة صار يتعلم على يد غينان. وفي عام 1833 ألّف كتابًا لمسائل الحياة والموت اسمه «غينران»، وفي 1834 بلغ الدان السابع، فكان الأمل الشاب الكبير لبيت إينوي.",
