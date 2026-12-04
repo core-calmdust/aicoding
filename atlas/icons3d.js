@@ -526,7 +526,7 @@
       const D = X.chaturaji, TY = .5, st = (3.1 * .8) / 4, p = i => -3.1 * .4 + st * (i + .5);
       // (turned a quarter-π for the icon: on screen cell (0, 0) is the left corner, (3, 3) the right, (3, 0) behind, (0, 3) in front)
       const put = (k, t, set, i, j, ry, sc) => { const o = D.piece(k, t, set); o.scale.setScalar(sc || 1.35); g.add(at(o, p(i), TY, p(j), 0, ry || 0, 0)); };
-      put(2, 3, 'lac', .35, 2.65, Math.PI * .1, 1.3); put(1, 2, 'lac', 0, 0, Math.PI * .3, 1.3); put(0, 4, 'lac', 3, 3, Math.PI * 1.25, 1.3); put(3, 1, 'lac', 1.9, 1.1, Math.PI * .25, 1.55);
+      put(2, 3, 'lac', .35, 2.65, Math.PI * .1, 1.3); put(1, 2, 'lac', .3, .3, Math.PI * .3, 1.3); put(0, 4, 'lac', 3, 3, Math.PI * 1.25, 1.3); put(3, 1, 'lac', 1.9, 1.1, Math.PI * .25, 1.55);   // ((1, 2) moved in from the left corner 2026-12-04: it stuck out past the base)
       const d1 = D.die(), d2 = D.die(); d1.scale.setScalar(1.3); d2.scale.setScalar(1.3);
       g.add(at(d1, p(1.45), TY + D.DW * 1.3 / 2, p(2.75), 0, .7, 0)); d1.rotation.x = D.FACE_ROT[5]; g.add(at(d2, p(1.95), TY + D.DW * 1.3 / 2, p(3.15), 0, .95, 0)); d2.rotation.x = D.FACE_ROT[3];
       return g;
@@ -602,8 +602,8 @@
       const tile = new T.Group(); const body = mesh(hexG(.95, .5), side); body.position.y = .25; tile.add(body); const face = mesh(hexG(.92, .06), turf); face.position.y = .52; tile.add(face);
       tile.position.set(.55, Y, -.45); g.add(tile);
       const cup = mesh(new T.CylinderGeometry(.16, .16, .03, 24), C(0x111111, { roughness: 1 })); cup.position.set(.55, Y + .565, -.45); g.add(cup);
-      const pole = mesh(new T.CylinderGeometry(.035, .035, 1.9, 10), C(0xf6f6f0)); pole.position.set(.55, Y + 1.5, -.45); g.add(pole);
-      const flag = mesh(new T.PlaneGeometry(.75, .48), C(0xe8323a, { side: T.DoubleSide, roughness: .6 })); flag.position.set(.92, Y + 2.2, -.45); g.add(flag);
+      const pole = mesh(new T.CylinderGeometry(.035, .035, 1.5, 10), C(0xf6f6f0)); pole.position.set(.55, Y + 1.3, -.45); g.add(pole);   // (a little shorter 2026-12-04: the tall flag made the icon fit by height, its base 5px narrower than the others)
+      const flag = mesh(new T.PlaneGeometry(.75, .48), C(0xe8323a, { side: T.DoubleSide, roughness: .6 })); flag.position.set(.92, Y + 1.8, -.45); g.add(flag);
       const dimp = M({ map: X.canvasTex('icgfb', 256, 128, (c, W) => { c.fillStyle = '#fff'; c.fillRect(0, 0, W, W / 2); for (let j = 0; j < 8; j++) for (let i = 0; i < 16; i++) { c.fillStyle = 'rgba(0,0,0,.13)'; c.beginPath(); c.arc((i + (j & 1) * .5) * W / 16, (j + .5) * W / 16, W / 44, 0, 7); c.fill(); } }), roughness: .3, clearcoat: .6 });
       const ball = mesh(new T.SphereGeometry(.62, 40, 28), dimp); ball.position.set(-.55, Y + .62, .5); g.add(ball);
       return g;
