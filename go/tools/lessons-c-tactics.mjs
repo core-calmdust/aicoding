@@ -74,9 +74,7 @@ export const steps = [
     { rows: L(['C8', 'C7', 'F4'], ['B7', 'B8', 'C9', 'D8', 'D9']), turn: 2, ok: ['D6'], line: 'auto', chk: [{ goal: 'capture', tgt: ['C8', 'C7'], depth: 8, maxLibs: 3 }],
       why: { ja: '白<bdi>D6</bdi>がゲタ。黒が<bdi>C6</bdi>へ出ても<bdi>D7</bdi>へ出ても、アタリが続いて逃げられません。', en: 'White <bdi>D6</bdi> is the net. Whether Black pushes out at <bdi>C6</bdi> or <bdi>D7</bdi>, the ataris keep coming and it cannot escape.' },
       ng: { ja: '<bdi>C6</bdi>や<bdi>D7</bdi>からのアタリでは、黒に反対側へ伸びられて逃げられます。', en: 'Atari from <bdi>C6</bdi> or <bdi>D7</bdi> lets Black extend the other way and escape.' } },
-    { rows: T.flipV(T.transpose(Na)), turn: 1, ok: ['E5'], line: 'auto', chk: tac(['F4'], 6),
-      why: { ja: '<bdi>E5</bdi>のゲタ。白が<bdi>F5</bdi>・<bdi>E4</bdi>に出てもアタリが続き、逃げられません。', en: 'The net at <bdi>E5</bdi>. If White pushes out at <bdi>F5</bdi> or <bdi>E4</bdi>, the ataris keep coming.' },
-      ng: { ja: 'シチョウは<bdi>D7</bdi>の白石に当たって失敗します。ゲタならシチョウアタリに関係なく取れます。', en: 'A ladder would run into white <bdi>D7</bdi>. A net works regardless of ladder breakers.' } },
+    // (2026-12-04 担当A1) 旧5問目（見本・準備の盤を回して色を入れかえた形＝⑤）は作り直し3回で通る盤がなく外した（第3期の運用5：ゲタは4問）
   ] },
 // ------------------------------------------------------------------ 3
 { id: 'snapback', course: 'tactics',

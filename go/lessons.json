@@ -3762,55 +3762,6 @@
       "id": "Atari dari <bdi>C6</bdi> atau <bdi>D7</bdi> membuat Hitam memanjang ke arah lain dan lolos.",
       "tr": "<bdi>C6</bdi> ya da <bdi>D7</bdi>'den atari, Siyah'ın öbür yöne uzayıp kaçmasına izin verir."
      }
-    },
-    {
-     "s": {
-      "n": 9,
-      "stones": ".....................w....................b.......wb......bb.....................",
-      "turn": 1
-     },
-     "ok": [
-      "E5"
-     ],
-     "line": [
-      "E5",
-      "E4",
-      "D4",
-      "F5",
-      "F6"
-     ],
-     "why": {
-      "ja": "<bdi>E5</bdi>のゲタ。白が<bdi>F5</bdi>・<bdi>E4</bdi>に出てもアタリが続き、逃げられません。",
-      "en": "The net at <bdi>E5</bdi>. If White pushes out at <bdi>F5</bdi> or <bdi>E4</bdi>, the ataris keep coming.",
-      "zh": "<bdi>E5</bdi>枷。白若在<bdi>F5</bdi>或<bdi>E4</bdi>冲出，打吃会接连而来。",
-      "ko": "<bdi>E5</bdi>로 장문. 백이 <bdi>F5</bdi>나 <bdi>E4</bdi>로 나와도 단수가 계속 이어집니다.",
-      "es": "La red en <bdi>E5</bdi>. Si Blanco empuja por <bdi>F5</bdi> o <bdi>E4</bdi>, los ataris no paran.",
-      "fr": "Le filet en <bdi>E5</bdi>. Si Blanc pousse en <bdi>F5</bdi> ou <bdi>E4</bdi>, les ataris s’enchaînent.",
-      "pt": "A rede em <bdi>E5</bdi>. Se o Branco empurrar em <bdi>F5</bdi> ou <bdi>E4</bdi>, os ataris continuam vindo.",
-      "de": "Das Netz auf <bdi>E5</bdi>. Drängt Weiß auf <bdi>F5</bdi> oder <bdi>E4</bdi> heraus, folgt ein Atari aufs andere.",
-      "hi": "<bdi>E5</bdi> पर जाल। अगर सफ़ेद <bdi>F5</bdi> या <bdi>E4</bdi> से धकेले, तो अटारियाँ लगातार आती रहती हैं।",
-      "ar": "الشبكة عند <bdi>E5</bdi>. إن اندفع الأبيض عند <bdi>F5</bdi> أو <bdi>E4</bdi>، تتوالى الأتاريات.",
-      "ru": "Сетка на <bdi>E5</bdi>. Если белые вылезут на <bdi>F5</bdi> или <bdi>E4</bdi>, атари продолжаются.",
-      "zh-TW": "枷在 <bdi>E5</bdi>。白從 <bdi>F5</bdi> 或 <bdi>E4</bdi> 衝出，叫吃就會接連而來。",
-      "id": "Jaring di <bdi>E5</bdi>. Jika Putih mendorong keluar di <bdi>F5</bdi> atau <bdi>E4</bdi>, atari terus berdatangan.",
-      "tr": "<bdi>E5</bdi>'te ağ. Beyaz <bdi>F5</bdi> ya da <bdi>E4</bdi>'ten iterse atariler gelmeye devam eder."
-     },
-     "ng": {
-      "ja": "シチョウは<bdi>D7</bdi>の白石に当たって失敗します。ゲタならシチョウアタリに関係なく取れます。",
-      "en": "A ladder would run into white <bdi>D7</bdi>. A net works regardless of ladder breakers.",
-      "zh": "征子会撞上白<bdi>D7</bdi>。枷不受引征子影响。",
-      "ko": "축은 백 <bdi>D7</bdi>에 부딪힙니다. 장문은 축머리와 상관없이 통합니다.",
-      "es": "Una escalera chocaría con la blanca <bdi>D7</bdi>. La red funciona haya o no rompe-escaleras.",
-      "fr": "Un shicho buterait sur la pierre blanche <bdi>D7</bdi>. Le filet marche quels que soient les casse-shicho.",
-      "pt": "Uma escada esbarraria na branca <bdi>D7</bdi>. A rede funciona independentemente de quebra-escadas.",
-      "de": "Eine Leiter würde auf Weiß <bdi>D7</bdi> stoßen. Ein Netz funktioniert unabhängig von Leiterbrechern.",
-      "hi": "सीढ़ी सफ़ेद <bdi>D7</bdi> से टकरा जाएगी। जाल सीढ़ी तोड़ने वाले पत्थरों के बावजूद काम करता है।",
-      "ar": "السلّم سيصطدم بالأبيض <bdi>D7</bdi>. أما الشبكة فتنجح بغض النظر عن كواسر السلّم.",
-      "ru": "Лестница наткнулась бы на белый <bdi>D7</bdi>. Сетка работает независимо от ломателей.",
-      "zh-TW": "征子會撞上白 <bdi>D7</bdi>。枷吃則不受引征影響。",
-      "id": "Tangga akan menabrak putih <bdi>D7</bdi>. Jaring berhasil tanpa peduli pematah tangga.",
-      "tr": "Merdiven beyaz <bdi>D7</bdi>'ye çarpardı. Ağ, merdiven kırıcılardan bağımsız işler."
-     }
     }
    ],
    "ramp": [

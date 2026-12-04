@@ -6,7 +6,8 @@
 //   node lessons-build.mjs --show     also print every problem board
 import fs from 'fs';
 import path from 'path';
-const CAP3 = new Set(['direction', 'ladder']);   // add geta / snapback when their problems are verified
+const CAP3 = new Set(['direction', 'ladder', 'net']);   // add snapback when its problems are verified
+const FOUR = new Set(['net']);   // (2026-12-04 担当A1) ゲタは4問（5問目は作り直し3回で通らず外した、第3期の運用5）
 import { specFromRows, specFromLists, solveFirst, legalSetup, show, pt, co, R, pv } from './lessons-lib.mjs';
 const DIR = path.dirname(new URL(import.meta.url).pathname);
 const args = process.argv.slice(2);
@@ -27,7 +28,7 @@ const errors = [], report = [];
 const outSteps = [];
 for (const st of steps) {
   if (ONLY && !st.id.includes(ONLY)) { continue; }
-  if (st.problems.length !== 5) errors.push(st.id + ': ' + st.problems.length + ' problems');
+  if (st.problems.length !== (FOUR.has(st.id) ? 4 : 5)) errors.push(st.id + ': ' + st.problems.length + ' problems');
   const rs = { id: st.id, course: st.course, title: st.title.ja, problems: [] };
   const probs = [];
   for (let k = 0; k < st.problems.length; k++) {
