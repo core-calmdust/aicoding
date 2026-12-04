@@ -5,7 +5,7 @@
 <script>/* portal skin: show "loading" until the 3D board is ready */ if (/[?&]skin=atlas\b/.test(location.search)) { document.documentElement.classList.add('atlas-skin'); document.write('<style>html.atlas-skin{background:#fff6e2}html.atlas-skin body{opacity:0}html.atlas-skin.atlas-ready body{opacity:1;transition:opacity .2s}.atlas-load{visibility:hidden}</style><link rel="stylesheet" href="../atlas/skin/loading.css?v=2l14"><script src="../atlas/skin/loading.js?v=4l14"><\/script><script>AtlasLoading.show()<\/script>'); }</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<link rel="stylesheet" href="../shared/gobtn.css?v=1">
+<link rel="stylesheet" href="../shared/gobtn.css?v=4">
 <script src="../shared/latinfs.js?v=1l14"></script>
 <script src="../shared/focusgate.js?v=5"></script>
 <script src="../shared/phonesnd.js?v=2l14"></script>
@@ -1050,7 +1050,6 @@ html:is([data-bd=gzhel],[data-bd=birch]) .reserve .rsv-plate .rsv-w:not(.hot){co
 html:is([data-bd=gzhel],[data-bd=birch]) .reserve .rsv-plate .rsv-w:not(.hot) b{color:#14203f}
 /* Gzhel theme: cobalt and porcelain instead of the series' gold (shared components that bring their own gold) */
 .rules-offer{border-color:rgba(186,208,252,.5)!important;background:linear-gradient(90deg,rgba(150,182,245,.16),rgba(0,0,0,.15))!important}
-#coachCard .ck-rvgo,.ck-rec .ck-rb{background:linear-gradient(180deg,#ffffff,#d5e1f7)!important;color:#12307e!important}
 :root{--gob-face:#e9f0fb;--gob-face-h:#f4f7fd;--gob-face-a:#d5e1f7;--gob-face-d:rgba(233,240,251,.14);--gob-rim:#ffffff;--gob-rim-h:#ffffff;--gob-ink:#12307e;--gob-ink-d:rgba(233,240,251,.42);--gob-hl:rgba(255,255,255,.5)}   /* 主ボタン（shared/gobtn.css）はテーマの白磁のまま */
 :root{--rt-go-bg:linear-gradient(180deg,#ffffff,#d5e1f7);--rt-go-ink:#12307e}   /* the rule tour's 次へ in the theme colour (shared/ruletour.js) */
 .ck-sec-h{color:var(--accent)!important}

@@ -10,7 +10,7 @@
 <script>/* portal skin: show "loading" until the 3D board is ready */ if (/[?&]skin=atlas\b/.test(location.search)) { document.documentElement.classList.add('atlas-skin'); document.write('<style>html.atlas-skin{background:#fff6e2}html.atlas-skin body{opacity:0}html.atlas-skin.atlas-ready body{opacity:1;transition:opacity .2s}.atlas-load{visibility:hidden}</style><link rel="stylesheet" href="../atlas/skin/loading.css?v=2l14"><script src="../atlas/skin/loading.js?v=4l14"><\/script><script>AtlasLoading.show()<\/script>'); }</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<link rel="stylesheet" href="../shared/gobtn.css?v=1">
+<link rel="stylesheet" href="../shared/gobtn.css?v=4">
 <script src="../shared/latinfs.js?v=1l14"></script>
 <script src="../shared/focusgate.js?v=5"></script>
 <script src="../shared/phonesnd.js?v=2l14"></script>
@@ -1069,6 +1069,7 @@ html[data-bd=meadow] .reserve .rsv-plate.rsv-q.lo b, html[data-bd=bauhaus] .rese
 .rules-offer button,#coachCard .ck-rvgo,.ck-rec .ck-rb{background:linear-gradient(180deg,#fff4e4,#ffd2a0)!important;color:#5a2a0f!important}
 :root{--gob-face:#ffe3c2;--gob-face-h:#ffecd6;--gob-face-a:#f6d2a8;--gob-face-d:rgba(255,227,194,.14);--gob-rim:#fff6ea;--gob-rim-h:#ffffff;--gob-ink:#5a2a0f;--gob-ink-d:rgba(255,227,194,.42);--gob-hl:rgba(255,255,255,.35)}   /* 主ボタン（shared/gobtn.css、ひだまり牧場以外）はテーマの砂色のまま */
 html[data-ui=oak] .rules-offer button{background:var(--gob-face)!important;color:var(--gob-ink)!important}
+html[data-ui=oak] :is(#coachCard .ck-rvgo,.ck-rec .ck-rb){background:var(--gob-face)!important;color:var(--gob-ink)!important;border:1px solid var(--gob-rim)!important;border-radius:3px!important;box-shadow:none!important}
 html[data-ui=oak] body:not(.no-online):not(.mtab-online) .dock{background:linear-gradient(180deg,var(--bg2),var(--bg))}   /* 下のバー（PCのオンライン欄・スマホの下タブ）を上のバーと同じテーマ色に（青をやめる） */
 html[data-ui=oak] body:not(.no-online) .mtabs{background:var(--bg2)}
 :root{--rt-go-bg:linear-gradient(180deg,#fff4e4,#ffd2a0);--rt-go-ink:#5a2a0f}   /* the rule tour's 次へ in the theme colour (shared/ruletour.js) */
