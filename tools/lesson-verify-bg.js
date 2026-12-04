@@ -96,7 +96,8 @@ module.exports = function (opt) {
   // (2026-12-04 担当A3) the play problems of the verified steps (PLAY_DONE): ① the stored answer is the engine's best play (2-ply on every
   //   legal play, as backgammon/tools/load.js) ② it beats the 2nd by 0.05+ ③ 3+ legal plays ⑧ the 2D tags (tag.off・hit・enter・make・prime・
   //   shots・safe・noshots) hold on the board after the answer.
-  const PLAY_DONE = ['enter', 'hit', 'bearoff', 'prime', 'anchor', 'blitz', 'escape', 'safe', 'bold', 'bearcontact', 'bearopt', 'holding', 'backgame', 'gammon'];
+  let PD = null;
+  const PLAY_DONE = ['enter', 'hit', 'bearoff', 'prime', 'anchor', 'blitz', 'escape', 'safe', 'bold', 'bearcontact', 'bearopt', 'holding', 'backgame', 'gammon', 'open3', 'race'];
   for (const s of EN ? LS.steps.filter(s => PLAY_DONE.includes(s.id)) : []) s.problems.forEach((P, i) => {
     if (P.kind !== 'play') return;
     const q = i + 1, p = dec(P.pos), sd = P.side, o = 1 - sd, key = x => EN.key(x);
@@ -135,10 +136,19 @@ module.exports = function (opt) {
       //   gammon = the answer has the most gammon wins (v[1], 10%+) or the fewest gammon losses (v[3], 0.1+ below the worst play) of all plays (±0.01)
       holding: [18, 19, 20, 21, 22, 23, 24].some(k => a[sd * 26 + k] >= 2),
       backgame: EN.pips(p, sd) - EN.pips(p, o) >= 50 && [19, 20, 21, 22, 23, 24].filter(k => a[sd * 26 + k] >= 2).length >= 2,
+      // (2026-12-04 14:40 担当A3) open3 = the answer hits a blot or (a double) makes 2+ new points (the hint「ゾロ目なら2つのポイント…ヒット」);
+      //   race = no contact and the answer brings a checker from outside into the home board (the hint「インナーに入っていない駒を優先して」)
+      open3: F.hit > 0 || (P.dice[0] === P.dice[1] && made.length >= 2),
+      race: !EN.contact(p) && (() => { let b = 0, c = 0; for (let k = 7; k <= 24; k++) { b += p[sd * 26 + k]; c += a[sd * 26 + k]; } return c < b; })(),
       gammon: (pl[0].v[1] >= 0.1 && pl[0].v[1] >= Math.max(...pl.map(z => z.v[1])) - 0.01) || (Math.max(...pl.map(z => z.v[3])) - pl[0].v[3] >= 0.1 && pl[0].v[3] <= Math.min(...pl.map(z => z.v[3])) + 0.01) }[s.id];
     if (T === false) bad(s.id, q, `④: the answer ${P.plays[0][0]} does not do what the step teaches`);
     // ⑤ (2026-12-04 12:40 担当A3, a plain count) no earlier problem of the step has the same roll, the same answer and the side's home
     //   board within 2 checkers (bearcontact q1・q2 and bearopt q1・q2 were the same lesson twice)
+    // ⑤ (2026-12-04 14:40 担当A3) no lesson / puzzle / warm-up has the same board with the same roll (either side's view; after an opening
+    //   move the board itself repeats across the course, so a play problem is the same only with the same dice)
+    if (!PD) { PD = new Map(); const walk = (o, w) => { if (o && typeof o === 'object') { if (typeof o.pos === 'string' && o.pos.length === 52 && o.dice) for (const x of [o.pos, sw(o.pos)]) { const k = x + [...o.dice].sort() + ''; if (!PD.has(k)) PD.set(k, []); PD.get(k).push(w); } for (const k in o) if (k !== 'pos') walk(o[k], w); } };
+      LS.steps.forEach(t => t.problems.forEach((R, j) => walk(R, `${t.id} q${j + 1}`))); walk(J('backgammon/puzzles.json'), 'puzzle'); walk(J('backgammon/ramps.json'), 'warm-up'); }
+    { const near = (PD.get(P.pos + [...P.dice].sort()) || []).filter(x => x !== `${s.id} q${q}`); if (near.length) bad(s.id, q, `⑤: the same board and roll as ${near.join(', ')}`); }
     s.problems.slice(0, i).forEach((R, j) => { if (R.kind !== 'play' || String(R.dice) !== String(P.dice) || R.plays[0][0] !== P.plays[0][0]) return;
       const r = dec(R.pos); let d = 0; for (let k = 0; k <= 6; k++) d += Math.abs(r[R.side * 26 + k] - p[sd * 26 + k]);
       if (d <= 4) bad(s.id, q, `⑤: the same roll and answer as q${j + 1} with the home board ${d / 2} checkers apart`); });
@@ -149,4 +159,4 @@ module.exports = function (opt) {
   if (!/AtlasBgChoice\.kind\(P, i\)/.test(l3) || !/C\.ng\(P, typeof u/.test(l3)) bad('3D', 0, '⑨/追22: atlas/lessons3d.js does not show the wrong choice\'s words');
   return F;
 };
-if (require.main === module) { const f = module.exports(); f.forEach(x => console.log(`NG backgammon ${x.step} q${x.q}: ${x.msg}`)); console.log(f.length ? `${f.length} NG` : 'OK backgammon (shots・race の①〜⑨・追22・追23・追40・追54、キューブの①②③⑧、手の問題 enter・hit・bearoff・prime・anchor・blitz・escape・safe・bold・bearcontact・bearopt・holding・backgame・gammon の①②③④⑤⑧)'); process.exit(f.length ? 1 : 0); }
+if (require.main === module) { const f = module.exports(); f.forEach(x => console.log(`NG backgammon ${x.step} q${x.q}: ${x.msg}`)); console.log(f.length ? `${f.length} NG` : 'OK backgammon (shots・race の①〜⑨・追22・追23・追40・追54、キューブの①②③⑧、手の問題 enter・hit・bearoff・prime・anchor・blitz・escape・safe・bold・bearcontact・bearopt・holding・backgame・gammon・open3・race の①②③④⑤⑧)'); process.exit(f.length ? 1 : 0); }
