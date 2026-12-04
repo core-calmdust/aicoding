@@ -73,6 +73,9 @@ function sprites(cs, pal) {
     for (let k = 0; k < nG; k++) { const x = r() * cs, y = r() * cs, s = (.35 + r() * 1.1) * cs / 44; g.fillStyle = rgba(r() < .5 ? pal.grain[0] : pal.grain[1], .18 + r() * .3); g.beginPath(); g.arc(x, y, s, 0, 6.283); g.fill(); }
     // a few tiny pebbles / needles
     for (let k = 0; k < 2; k++) { const x = r() * cs, y = r() * cs, a = r() * 3.14, l = cs * (.05 + r() * .07); g.strokeStyle = rgba(pal.grain[0], .35); g.lineWidth = Math.max(1, cs / 70); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+    // a little life on some of the soil: a pebble with a glint, or a tiny clover low in a corner (soft, never over the number)
+    if (v === 2) { const x = cs * .2, y = cs * .78, rp = cs * .055; g.fillStyle = rgba(pal.grain[0], .9); g.beginPath(); g.ellipse(x, y, rp * 1.3, rp, 0, 0, 6.283); g.fill(); g.fillStyle = 'rgba(255,245,230,.22)'; g.beginPath(); g.ellipse(x - rp * .4, y - rp * .35, rp * .5, rp * .3, 0, 0, 6.283); g.fill(); }
+    if (v === 3) { const x = cs * .8, y = cs * .8, rl = cs * .045; g.fillStyle = rgba(pal.tuft, .32); [0, 2.1, 4.2].forEach(a => { g.beginPath(); g.ellipse(x + Math.cos(a) * rl, y + Math.sin(a) * rl, rl, rl * .75, a, 0, 6.283); g.fill(); }); }
     // the faint grid of the cells: a soft groove at the right and bottom
     g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(cs - Math.max(1, cs / 40), 0, Math.max(1, cs / 40), cs); g.fillRect(0, cs - Math.max(1, cs / 40), cs, Math.max(1, cs / 40));
     g.fillStyle = 'rgba(255,240,220,.04)'; g.fillRect(0, 0, cs, Math.max(1, cs / 40)); g.fillRect(0, 0, Math.max(1, cs / 40), cs);
@@ -219,6 +222,7 @@ function create(canvas, opts) {
   // ---- layout
   function layout() {
     const r = host.getBoundingClientRect(), W = Math.max(40, r.width), H = Math.max(40, r.height);
+    if ((r.width < 60 || r.height < 60) && P) { clearTimeout(layout.t); layout.t = setTimeout(layout, 60); }   // not on screen yet (a screen still opening): measure again
     const dpr = Math.min(window.devicePixelRatio || 1, opts.mini ? 2 : 2.5);
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
     buf.width = canvas.width; buf.height = canvas.height;

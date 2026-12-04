@@ -44,7 +44,7 @@ const probe = () => {
   const jobs = []; for (const sz of SIZES) for (const lang of LANGS) jobs.push([...sz, lang]);
   const one = async ([w, h, mob, lang]) => { const tj = Date.now();
     const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: mob ? 2 : 1, isMobile: !!mob, hasTouch: !!mob });
-    const p = await ctx.newPage(); p.on('pageerror', e => problems.push(`${w}×${h} ${lang}: JS ${e.message}`));
+    const p = await ctx.newPage(); p.setDefaultTimeout(90000); p.on('pageerror', e => problems.push(`${w}×${h} ${lang}: JS ${e.message}`));
     await p.addInitScript(l => { if (sessionStorage.getItem('lay-init')) return; sessionStorage.setItem('lay-init', '1'); const d = new Date(), q = n => String(n).padStart(2, '0'); localStorage.setItem('aicoding-lang', l);
       localStorage.setItem('aicoding-mines', JSON.stringify({ seenTech: { 2: 1, 3: 1, 4: 1 }, st: { '1-1': { s: 3, t: 4200 }, '1-2': { s: 2, t: 6100 } }, name: 'テスト', login: { last: `${d.getFullYear()}-${q(d.getMonth() + 1)}-${q(d.getDate())}`, n: 1 }, gift: 1, migSeen: 1, auto: false, hsk: { 'pet-sakura': 1, 'glow-vio': 1 } })); }, lang);
     await p.goto(base + 'mines/?mock=1', { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => document.body.classList.contains('ready'));
@@ -73,7 +73,7 @@ const probe = () => {
     await p.evaluate(() => MinesRules.lesson('p2')); await p.waitForTimeout(1000); await run('lesson'); await p.evaluate(() => MinesRules.close());
     await ctx.close(); console.log(`  · ${w}×${h} ${lang} ${((Date.now() - tj) / 1000).toFixed(0)} s`);
   };
-  const PAR = 5; let at = 0; await Promise.all([...Array(PAR)].map(async () => { while (at < jobs.length) { const j = jobs[at++]; try { await one(j); } catch (e) { problems.push(`${j.slice(0, 2).join('×')} ${j[3]}: ${e.message.split('\n')[0]}`); } } }));
+  const PAR = +(process.env.PAR || 2); let at = 0; await Promise.all([...Array(PAR)].map(async () => { while (at < jobs.length) { const j = jobs[at++]; try { await one(j); } catch (e) { problems.push(`${j.slice(0, 2).join('×')} ${j[3]}: ${e.message.split('\n')[0]}`); } } }));
   await b.close(); srv.close();
   const uniq = [...new Set(problems)];
   console.log(`layout: ${checks} screens checked, ${uniq.length} problems`);

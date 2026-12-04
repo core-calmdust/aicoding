@@ -103,7 +103,7 @@ body{--hfb:#0d1a17}
 .lespic{flex:none;width:104px;aspect-ratio:1;border-radius:12px;background:color-mix(in srgb,var(--hfb),#000 10%);position:relative;overflow:hidden}
 .lespic canvas{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px)}
 .lestx{display:flex;flex-direction:column;gap:3px;min-width:0}
-.lestx small{font-size:12px;color:var(--mute)}.lestx b{font-size:16.5px}.lesd{font-size:14px;color:color-mix(in srgb,var(--text) 82%,var(--mute));line-height:1.45}
+.lestx small{font-size:12px;color:var(--mute)}.lestx b{font-size:16.5px}.lesd{font-size:15px;color:color-mix(in srgb,var(--text) 82%,var(--mute));line-height:1.45}
 .lesst{margin-top:auto;font-size:12.5px}.lesst em{font-style:normal;color:var(--mute)}
 @media (max-width:760px){
   .tagrid{grid-template-columns:1fr;gap:10px}
@@ -150,3 +150,6 @@ body{--hfb:#0d1a17}
   .ptime{min-width:0;font-size:16px}
 }
 @media (max-width:380px){ .pinfo{gap:7px}.pinfo div{min-width:40px}.pinfo b{font-size:19px}.pinfo small{font-size:12px}.pinfo i{height:26px}.ppar2{font-size:12px} }
+@media (max-width:380px){ .pinfo>i{display:none}.pinfo{gap:10px}.pinfo div{min-width:34px}.pbar .pb{width:34px} }
+@media (max-width:760px){.stpanel .lvno{font-size:12px;letter-spacing:.04em}}
+@media (max-width:380px){.tabs button{font-size:11px;letter-spacing:0}}

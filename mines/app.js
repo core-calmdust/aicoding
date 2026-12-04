@@ -574,7 +574,7 @@ const TA_K = ['s', 'm', 'l'];
 const TA_COL = { s: ['#bfe8c8', '#4f9d6b'], m: ['#bcdcf2', '#4a83b5'], l: ['#f2d6b0', '#b9783f'] };
 function renderTA() {
   const sec = $('#taSec'); if (!sec) return;
-  sec.innerHTML = `<div class="card vpanel tapanel"><div class="vhead"><h2>${TECH_IC[1].replace('<svg', '<svg class="hic"')}${esc(t('ta.title'))}</h2><span class="vsub">${esc(t('ta.sub'))}</span></div>
+  sec.innerHTML = `<div class="card vpanel tapanel"><div class="vhead"><h2><svg class="hic" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4.5l3 2M9.5 3h5M18.5 6.5l1.5-1.5"/></svg>${esc(t('ta.title'))}</h2><span class="vsub">${esc(t('ta.sub'))}</span></div>
     <div class="tagrid">${TA_K.map((k, i) => { const D = HE.TA[k], R = DB.ta[k] || {}, c = TA_COL[k];
       return `<button type="button" class="tacard" data-k="${k}" style="--v1:${c[0]};--v2:${c[1]};--i:${i}"><span class="tapic"><canvas></canvas></span>
         <span class="tatx"><b class="vnm">${esc(t('ta.' + k))}</b><span class="vds">${D.w}×${D.h} · ${MUSH_IC}${D.n}</span>

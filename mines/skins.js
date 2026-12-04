@@ -148,10 +148,10 @@ function sceneSvg(id, o) {
   const s = SK[id]; if (!s) return '';
   const [W, H] = DIM[o], h = s.hue, r = rng(id + o);
   const sky1 = O(.2, .04, h), sky2 = O(.12, .025, h), moon = O(.93, .03, 90), haze = O(.55, .06, h);
-  let b = `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky1}"/><stop offset="1" stop-color="${sky2}"/></linearGradient><radialGradient id="mg"><stop offset="0" stop-color="${moon}" stop-opacity=".5"/><stop offset="1" stop-color="${moon}" stop-opacity="0"/></radialGradient></defs>`;
+  let b = `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky1}"/><stop offset="1" stop-color="${sky2}"/></linearGradient><radialGradient id="mg"><stop offset="0" stop-color="${moon}" stop-opacity=".22"/><stop offset="1" stop-color="${moon}" stop-opacity="0"/></radialGradient></defs>`;
   b += `<rect width="${W}" height="${H}" fill="url(#sk)"/>`;
   const mx = W * (o === 'l' ? .78 : .7), my = H * (o === 'l' ? .17 : .12);
-  b += `<circle cx="${f1(mx)}" cy="${f1(my)}" r="${f1(Math.min(W, H) * .2)}" fill="url(#mg)"/><circle cx="${f1(mx)}" cy="${f1(my)}" r="${f1(Math.min(W, H) * .035)}" fill="${moon}" opacity=".85"/>`;
+  b += `<circle cx="${f1(mx)}" cy="${f1(my)}" r="${f1(Math.min(W, H) * .2)}" fill="url(#mg)"/><circle cx="${f1(mx)}" cy="${f1(my)}" r="${f1(Math.min(W, H) * .028)}" fill="${moon}" opacity=".45"/>`;
   for (let i = 0; i < 40; i++) b += `<circle cx="${f1(r() * W)}" cy="${f1(r() * H * .45)}" r="${f1(.8 + r() * 1.4)}" fill="#fff" opacity="${f1(.15 + r() * .4)}"/>`;
   b += `<rect x="0" y="${f1(H * .55)}" width="${W}" height="${f1(H * .45)}" fill="${haze}" opacity=".07"/>`;
   b += trees(W, H, H * .72, H * .3, o === 'l' ? 16 : 9, O(.24, .035, h), r, .9);
