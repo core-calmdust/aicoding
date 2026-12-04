@@ -185,4 +185,5 @@ body{--hfb:#e6ead6;--ink:#2f2a1f;--wood:#a77b4f;--wood2:#7c5636;--ochre:#b9833a}
   #play{background:var(--hfb)}
 }
 .hfr-num{unicode-bidi:isolate;direction:ltr}
-.mfr .is-board .hfr-num,.mfr.is-board .hfr-num{margin-inline-end:.25em}
+/* RTL: the page number keeps its gap on the side of the title (the shell's margin was a physical right) */
+html[dir=rtl] .hfr-num{margin-right:0;margin-left:8px}
