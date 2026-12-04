@@ -230,15 +230,33 @@
     const scenAt = () => { if (!scen) return; board.updateMatrixWorld(true); const v = new TH.Vector3(); board.getWorldPosition(v); scen.position.set(v.x, Math.min(v.y, 0), v.z); };
     const SCK = 'atlas-golf-scene';
     let sceneOn = ls.get(SCK) !== '0', scen = null, scenTh = '';
+    // (2026-12-04 全コース90点に) a landscape is lit as out of doors, whatever room the table stands in and whatever the hour: the room's
+    // lamps and fills go dark while it shows, the key light (the one that casts the shadows) becomes the course's sun; all put back after
+    const lit0 = new Map(), env0 = { on: false, v: null };
+    const SUN = { hills: [0xfff3dc, 1.8], links: [0xfff6e6, 1.65], canyon: [0xffe2b8, 1.8], city: [0xffffff, 1.6], factory: [0xf2f6ff, 1.2], moon: [0xffffff, 2.1] };
+    function outdoor(sc, th) {
+      if (!th) { lit0.forEach((v, L) => { L.intensity = v[0]; L.color.copy(v[1]); L.position.copy(v[2]); }); lit0.clear(); if (env0.on) { sc.environment = env0.v; env0.on = false; } return; }
+      if (!env0.on) { env0.v = sc.environment; env0.on = true; } sc.environment = null;   // (the room's reflections — a lamp-lit study at dusk — off too)
+      const [col, I] = SUN[th] || SUN.hills;
+      sc.traverse(L => { if (!L.isLight || (scen && L.parent === scen)) return; let o = L; while (o && o !== board) o = o.parent; if (o === board) return;
+        if (!lit0.has(L)) lit0.set(L, [L.intensity, L.color.clone(), L.position.clone()]);
+        if (L.isDirectionalLight && L.castShadow) { L.color.set(col).convertSRGBToLinear(); L.intensity = I; const p0 = lit0.get(L)[2], d = p0.length() || 20; L.position.set(-.42, .82, -.38).normalize().multiplyScalar(d); } else L.intensity = 0; });
+    }
     function scenery() {
       const sc = T3._scene && T3._scene(); if (!sc || !MG.scenery) return;
       const sk = h.id;   // (the land is flat under the board: rebuilt for a bigger hole)
-      if (scen && (scenTh !== sk || !sceneOn)) { sc.remove(scen); scen.traverse(o => { if (o.geometry && o.geometry.userData && !o.geometry.__shared) try { o.geometry.dispose(); } catch (e) {} }); scen = null; }
+      if (scen && (scenTh !== sk || !sceneOn)) { sc.remove(scen); sc.fog = null; outdoor(sc, null); scen.traverse(o => { if (o.geometry && o.geometry.userData && !o.geometry.__shared) try { o.geometry.dispose(); } catch (e) {} }); scen = null; }
       if (sceneOn && !scen) {
         const B = h._b, ya = holeYaw(), yc = Math.cos(ya), ys = Math.sin(ya); let hw = 0, hd = 0;   // (the course's half width / length as the land is laid out: along the hole)
         h._list.forEach(o => { for (const [dx, dy] of [[-E.S, 0], [E.S, 0], [0, -E.S], [0, E.S]]) { const [lx, lz] = U.xz(o.x + dx, o.y + dy); hw = Math.max(hw, Math.abs(lx * yc + lz * ys)); hd = Math.max(hd, Math.abs(-lx * ys + lz * yc)); } });
         scen = MG.scenery(h.th, U.K, (B.x1 - B.x0) * U.K, (B.y1 - B.y0) * U.K, { hw, hd }); scenTh = sk;
         sc.add(scen); scenAt();
+        // (2026-12-04 全コース90点に) the air: a haze into the distance in the sky's own colour (none on the Moon), and each land's light
+        const P = MG.THEME[h.th] || MG.THEME.hills, FOG = { hills: [70, 330], links: [60, 300], canyon: [80, 360], city: [55, 300], factory: [40, 170] }[h.th];
+        sc.fog = FOG ? (TH.Fog ? new TH.Fog(new TH.Color(P.sky[1]).convertSRGBToLinear(), FOG[0], FOG[1]) : { isFog: true, name: '', color: new TH.Color(P.sky[1]).convertSRGBToLinear(), near: FOG[0], far: FOG[1], clone() { return this; }, toJSON() { return {}; } }) : null;   // (the slim three.js has no Fog class: the renderer only reads these fields)
+        const HL = { hills: [0xbfe3ff, 0x5a8a3a, .32], links: [0xd6e6f2, 0x9a8a5a, .3], canyon: [0xffd9b0, 0xb0603a, .34], city: [0xe6f0ff, 0x6a8a5a, .26], factory: [0xcfe0ff, 0x4a4f58, .22], moon: [0x9aa6c8, 0x202024, .12] }[h.th];
+        if (HL) scen.add(new TH.HemisphereLight(HL[0], HL[1], HL[2] * 3.2));
+        outdoor(sc, h.th);
       }
       if (T3.solo) T3.solo(sceneOn, (MG.THEME[h.th] || MG.THEME.hills).sky[1]);
       kick(600);
@@ -880,7 +898,7 @@
         [powEl, bb, side, windEl, toastEl, cardEl, tipEl].forEach(x => { if (x) x.remove(); });
         cancelAnimationFrame(camRaf); if (window.AtlasGameOpt && window.AtlasGameOpt[0] === gearOpt) window.AtlasGameOpt = null;
         if (worker) worker.terminate();
-        const sc = T3._scene && T3._scene(); if (scen && sc) sc.remove(scen); scen = null; if (T3.solo) T3.solo(false); if (T3.turn) T3.turn(null);
+        const sc = T3._scene && T3._scene(); if (scen && sc) { sc.remove(scen); sc.fog = null; outdoor(sc, null); } scen = null; if (T3.solo) T3.solo(false); if (T3.turn) T3.turn(null);
         Object.values(MAT).forEach(x => x.dispose());
       },
       _debug: { scenObj: () => scen, scen: () => { if (!scen) return null; let tri = 0, ins = 0, dc = 0; scen.traverse(o => { if (!o.isMesh || !o.geometry) return; const gq = o.geometry, n = (gq.index ? gq.index.count : gq.attributes.position.count) / 3, c = o.isInstancedMesh ? o.count : 1; tri += n * c; ins += c; dc++; }); return Object.assign({ tri: Math.round(tri), ins, dc }, scen.userData.dbg); }, intro: () => { whole = true; phase = 'wait'; frame('all'); }, cam: () => [camCur, camTo, whole, frameMode, panOff], m: () => m, h: () => h, phase: () => phase, card: (f) => { m.card.forEach((c, p) => { c[m.hi] = c[m.hi] || [3, 5, 2, 4][p] || 4; }); scoreCard(!!f, () => {}); }, shoot: s => { if (!myTurn()) return false; shoot(s); return true; }, sim: (s) => { const b = m.balls[m.turn]; return E.simulate(h, b.x, b.y, s, {}); } },
