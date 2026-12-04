@@ -73,7 +73,7 @@ const PAGE_HELPERS = () => {
     big(e) { const r = e.getBoundingClientRect(); return r.width >= 40 && r.height >= 24; },
     kind(e) {
       const lab = [e.id, e.className && e.className.baseVal == null ? e.className : '', e.getAttribute('aria-label'), e.getAttribute('title'), e.getAttribute('data-i18n-title'), e.getAttribute('data-act'), e.getAttribute('data-k'), (e.textContent || '').trim().slice(0, 12)].join(' ');
-      if (e.getAttribute('role') === 'tab' || e.closest('[role=tablist], .tabs, .tabbar, .btabs, .bnav, .bottom-tabs, .navtabs, nav.tabs, .ntabs, .gtabs, .atabs, .dock')) return 'tab';
+      if (e.getAttribute('role') === 'tab' || e.closest('[role=tablist], .tabs, .mtabs, #mtabs, .tabbar, .btabs, .bnav, .bottom-tabs, .navtabs, nav.tabs, .ntabs, .gtabs, .atabs, .dock')) return 'tab';
       if (/(^|[\s_-])(close|mclose)([\s_-]|$)|閉じる|×|✕|✖|dismiss/i.test(lab) || /^(mX|close|btnClose|xBtn)$/i.test(e.id)) return 'close';
       if (/盤面|to-board|toboard/i.test(lab)) return 'other';
       if (/back|戻る|もどる|‹|←|〈/i.test(lab)) return 'back';
@@ -224,7 +224,7 @@ async function audit(browser, game, dev) {
     }
     // states in between: drag on the board, turn the phone
     if (rnd() < 0.15) { const cv = await page.evaluate(() => window.__ta && __ta.canvas()).catch(() => null); if (cv) { res.trail.push('DRAG'); await touchDrag(page, cv.x + cv.w * .3, cv.y + cv.h * .4, cv.x + cv.w * .7, cv.y + cv.h * .55); await settle(400); } }
-    if (rnd() < 0.06) { await page.setViewportSize({ width: 844, height: 390 }); await settle(700); await page.setViewportSize({ width: 390, height: 844 }); await settle(700); }
+    if (rnd() < 0.06) { res.trail.push('ROTATE'); await page.setViewportSize({ width: 844, height: 390 }).catch(() => {}); await settle(700); await page.setViewportSize({ width: 390, height: 844 }).catch(() => {}); await settle(700); }
   }
   const hs = await page.evaluate(() => window.__taHist).catch(() => null);
   if (hs && hs.err) rec('HISTLIMIT', null, await fp(), { how: `history.pushState/replaceState が30秒に100回を超えた（Safari では例外になり履歴が壊れる）: ${hs.n}回` });

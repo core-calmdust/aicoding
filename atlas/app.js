@@ -3715,6 +3715,9 @@
     let cur = history.state;
     addEventListener('popstate', () => { const s = history.state;
       if (s && (s.exv || s.ptv)) { cur = s; return; }
+      // (2026-12-04 ユーザー「戻るボタンが効かない」) the character's talk: the back closes it and the place is kept (it has no entry of its
+      // own: before, the back left the portal — or changed the page — with the talk still up)
+      if (window.AvTalk && AvTalk.isOpen()) { AvTalk.close(); try { history.pushState(cur, '', location.hash); } catch (e) {} return; }
       const sheet = $('bv').classList.contains('on') || $('ov').classList.contains('on') || document.querySelector('.lvsheet:not(.out), #recOv.on');
       // (2026-12-01) an entry with no state of ours: the # was changed by a link or by hand — read it (an open sheet closes first;
       // the # is read before, as closing a board rewrites it)
