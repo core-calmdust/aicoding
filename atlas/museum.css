@@ -1395,7 +1395,7 @@ html.mu-ov:not(._) .flycoin{z-index:2147482975}
 .mxx .mxbgdie{display:block;width:76%;height:76%;margin:12%;filter:drop-shadow(0 .05em .08em rgba(0,0,0,.5))}.mxx .mxbgdie svg{display:block;width:100%;height:100%}
 .mxx .mxbgd.w{fill:#fbf6ea;stroke:#8a6a3a;stroke-width:.3}.mxx .mxbgd.b{fill:#2a1d17;stroke:#000;stroke-width:.3}.mxx .mxbgdp.w{fill:#2a1d17}.mxx .mxbgdp.b{fill:#fbf6ea}
 .mxx .mxbgt.w{fill:#f1e8d4;stroke:#8a7a5c;stroke-width:.05}.mxx .mxbgt.b{fill:#2a1d17;stroke:#000;stroke-width:.05}
-.mxx .mxth.k-backgammon{background-color:#2b2f3b}
+.mxx .mxth.k-backgammon{background-color:#efe3c8}   /* (2026-12-04 ユーザー: 一覧の画像の背景はほかのゲームと同じ紙色に) */
 .mxx .mxboard.bgm .mxsq{stroke:#ffd25a;stroke-width:.09}.mxx .mxboard.bgm .mxar{stroke:rgba(255,214,90,.9)}.mxx .mxboard.bgm .mxah{fill:rgba(255,214,90,.9)}
 .mxx .mxlist.k-bg{grid-template-columns:minmax(0,1fr)}
 /* (2026-12-04 ユーザー: チップが2段になるとさがす欄が浮いて崩れる → さがす欄は「〜みましょう。」の右、選択肢（ゲームの種類のチップ）はその下に) */
@@ -1447,3 +1447,5 @@ html.mu-ov:not(._) .flycoin{z-index:2147482975}
   :is(.muroom[data-r=gallery],.ptx,.rdx):has(>.mupg.on)>.gxguide{margin-top:12px}
   :is(.muroom[data-r=gallery],.ptx,.rdx):has(>.mupg.on)>:is(.gxgrid,.ptgrid,.rdlist){margin-top:12px}
 }
+/* (2026-12-04 名局選：バックギャモン) a long move (3-3 bar/22* 13/10 8/5* 8/5) on a narrow phone: the move's label goes under the guide's name instead of out of the card */
+.mxx .mxnh{flex-wrap:wrap;row-gap:4px}.mxx .mxmv{max-width:100%}

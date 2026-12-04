@@ -10,8 +10,8 @@ const W = require('./pw.js');
 const args = process.argv.slice(2), base = W.BASE;
 const SHOTS = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : null; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const ALL = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
-const LANGS = args.includes('--langs') ? ALL : ['ja', 'en', 'de', 'ru', 'ar'];
-const SIZES = [[1920, 1080, 0], [1366, 768, 0], [390, 844, 1], [360, 740, 1], [844, 390, 1]];
+const LANGS = process.env.LAY_L ? process.env.LAY_L.split(',') : args.includes('--langs') ? ALL : ['ja', 'en', 'de', 'ru', 'ar'];
+const SIZES = [[1920, 1080, 0], [1366, 768, 0], [390, 844, 1], [360, 740, 1], [844, 390, 1]].filter(([w]) => !process.env.LAY_W || process.env.LAY_W.split(',').includes(String(w)));
 const THEMES = ['nyoro-yellow', 'pyon-white', 'wafu-brown', 'hoshi-blue', 'kitsune-amber', 'niji-pink'];
 const probe = () => {
   const out = [], vw = innerWidth, vh = innerHeight, vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > 0.05; };
@@ -46,7 +46,7 @@ const probe = () => {
     await p.goto(base + 'nobiru/?mock=1', { waitUntil: 'networkidle' }); await p.waitForFunction(() => document.body.classList.contains('ready'));
     const themes = lang === 'ja' ? THEMES : ['leaf'];
     const shot = async n => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${w}x${h}-${lang}-${n}.png`) }); };
-    const run = async tag => { await p.waitForTimeout(450); const r = await p.evaluate(probe); checks++; r.forEach(x => problems.push(`${w}×${h} ${lang} ${tag}: ${x}`)); await shot(tag); };
+    const run = async tag => { await p.waitForTimeout(450); const r = await p.evaluate(probe); checks++; r.forEach(x => { const m = `${w}×${h} ${lang} ${tag}: ${x}`; if (!problems.includes(m)) console.log('  ' + m); problems.push(m); }); await shot(tag); };
     for (const th of themes) {
       await p.evaluate(t => { const d = JSON.parse(localStorage.getItem('aicoding-nobiru')); d.hskin = t; d.hsk = { [t]: 1 }; localStorage.setItem('aicoding-nobiru', JSON.stringify(d)); }, th);
       await p.evaluate(() => { NobiApp.show('home'); }); await p.reload({ waitUntil: 'networkidle' }); await p.waitForFunction(() => document.body.classList.contains('ready'));
