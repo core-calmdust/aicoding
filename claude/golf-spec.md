@@ -77,5 +77,12 @@ URL：https://core-calmdust.github.io/aicoding/atlas/#games/golf
 | 19–20 | シェパルーナ（Shepaluna、UR） | 体がまるごとゴルフボールのシェパード犬の宇宙飛行士（`gf: 'astro'`）。1971年に月でゴルフをしたアラン・シェパードがモチーフ |
 - まめちしき：1764年オールドコースの18ホール化／「パー」の語源（1870年）／1971年2月6日アポロ14号の月面ゴルフ／1867年セント・アンドリュースの「ヒマラヤ」（ミニゴルフの元祖とされる）。
 
+## ヒストリア（2026-12-04）
+- `atlas/historia/s/golf.json`・`atlas/historia/<lang>/golf.json`（14言語）。案内役はグリンモ（`av/mole-1`）。ゲーム名は本文でほぼ出さず、ゴルフの歴史が中心。
+- 章：つかみ（1ラウンド18ホール）／起源（地図：リース1744→セント・アンドルーズ1764→プレストウィック1860→神戸1903→パインハースト1910年代末→ルックアウト山1927）／年表／盤の図／小さなゴルフの仲間（ヒマラヤ・シスル・ドゥー・トム・サム・ゴルフ・Thinking Man's Golf・Doshboardgolf）／数字／知ってた？／おわり。
+- 図は historia.js の `golf` 型：平らな頂点のヘックスで1ホール（`rows` 上＝グリーン→下＝ティー、列ずらし。T ティー・F フェアウェイ・R ラフ・G グリーン・B バンカー・W 水・X 木立、`cup`・`ball`＝[列,行]、`arrows`）。
+- 地図（`atlas/mapdata.js` の `golf`、発祥＝セント・アンドルーズ）。トップの「今日のゲーム」用に `hist.golf`（i18n.js）。
+- 出典：St Andrews Links「18ホール250周年」（1764年10月4日、22→18）／Wikipedia「History of golf」（1457年の禁令、1744年リースの規則、1903年神戸）・「St Andrews Ladies' Putting Club」・「Par (score)」（1870年、A. H. Doleman）・「The Open Championship」（1860年、8人）・「Garnet Carter」（1927年の特許）・「Kobe Golf Club」／Guinness World Records「Oldest miniature golf course」（1867年）／NCpedia・NC文化資源局ブログ（Thistle Dhu、1916〜19年）／Smithsonian（1930年8月に約2万5000か所）／National Geographic（ミニゴルフの歴史）／Golf Monthly（カップ4.25インチ、1891年、マッセルバラ）／Noble Knight（3M Thinking Man's Golf 1966）／Dice Tower（Doshboardgolf 2015、ヘックス・12方向）。
+
 ## 未対応（今後）
-- ヒストリア・地図（別作業中）。
+- なし（2026-12-04 時点）。
