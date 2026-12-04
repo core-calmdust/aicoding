@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <!-- チャトラジ (2026-12-04): a corner of the sandalwood ashtapada with its inlay band on lac plum, the red king under its gilt parasol,
+       pieces of the other three armies at the corners, two long bone dice -->
+  <defs>
+    <clipPath id="ch-c"><rect width="96" height="96" rx="20"/></clipPath>
+    <linearGradient id="ch-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a3468"/><stop offset="1" stop-color="#5a173c"/></linearGradient>
+    <linearGradient id="ch-wd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0cf98"/><stop offset="1" stop-color="#c8955a"/></linearGradient>
+    <linearGradient id="ch-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7a0"/><stop offset=".5" stop-color="#e2b04e"/><stop offset="1" stop-color="#a8771f"/></linearGradient>
+    <radialGradient id="ch-r" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#ff9a86"/><stop offset=".4" stop-color="#d8382a"/><stop offset="1" stop-color="#7e1810"/></radialGradient>
+    <radialGradient id="ch-g" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#9be0ae"/><stop offset=".4" stop-color="#2f8a4b"/><stop offset="1" stop-color="#14482a"/></radialGradient>
+    <radialGradient id="ch-y" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff0b8"/><stop offset=".4" stop-color="#e5b02a"/><stop offset="1" stop-color="#8a5d09"/></radialGradient>
+    <radialGradient id="ch-k" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#8a8078"/><stop offset=".4" stop-color="#2e2a27"/><stop offset="1" stop-color="#0c0a09"/></radialGradient>
+    <linearGradient id="ch-bone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8e8"/><stop offset="1" stop-color="#d9c49a"/></linearGradient>
+  </defs>
+  <g clip-path="url(#ch-c)">
+    <rect width="96" height="96" fill="url(#ch-bg)"/>
+    <rect x="11" y="11" width="74" height="74" rx="5" fill="#2a1a12" stroke="url(#ch-gold)" stroke-width="2.4"/>
+    <g fill="#f3e6c8"><path d="M20 14.5l2.2-2 2.2 2-2.2 2zM31 14.5l2.2-2 2.2 2-2.2 2zM42 14.5l2.2-2 2.2 2-2.2 2zM53 14.5l2.2-2 2.2 2-2.2 2zM64 14.5l2.2-2 2.2 2-2.2 2zM75 14.5l2.2-2 2.2 2-2.2 2zM20 81.5l2.2-2 2.2 2-2.2 2zM31 81.5l2.2-2 2.2 2-2.2 2zM42 81.5l2.2-2 2.2 2-2.2 2zM53 81.5l2.2-2 2.2 2-2.2 2zM64 81.5l2.2-2 2.2 2-2.2 2zM75 81.5l2.2-2 2.2 2-2.2 2zM14.5 20l2 2.2-2 2.2-2-2.2zM14.5 31l2 2.2-2 2.2-2-2.2zM14.5 42l2 2.2-2 2.2-2-2.2zM14.5 53l2 2.2-2 2.2-2-2.2zM14.5 64l2 2.2-2 2.2-2-2.2zM14.5 75l2 2.2-2 2.2-2-2.2zM81.5 20l2 2.2-2 2.2-2-2.2zM81.5 31l2 2.2-2 2.2-2-2.2zM81.5 42l2 2.2-2 2.2-2-2.2zM81.5 53l2 2.2-2 2.2-2-2.2zM81.5 64l2 2.2-2 2.2-2-2.2zM81.5 75l2 2.2-2 2.2-2-2.2z"/></g>
+    <rect x="19" y="19" width="58" height="58" fill="url(#ch-wd)"/>
+    <path d="M33.5 19V77M48 19V77M62.5 19V77M19 33.5H77M19 48H77M19 62.5H77" stroke="#5a3418" stroke-width="1.3"/>
+    <path d="M37 37l7.5 7.5M44.5 37L37 44.5M51.5 51.5l7.5 7.5M59 51.5L51.5 59" stroke="#5a3418" stroke-width="1.2" opacity=".8"/>
+    <circle cx="26" cy="26" r="5.6" fill="url(#ch-g)" stroke="#f0d68a" stroke-width="1"/>
+    <circle cx="70" cy="26" r="5.6" fill="url(#ch-y)" stroke="#fff0c0" stroke-width="1"/>
+    <circle cx="26" cy="70" r="5.6" fill="url(#ch-k)" stroke="#d6b062" stroke-width="1"/>
+    <g transform="rotate(-24 64 70)"><rect x="52" y="66.5" width="24" height="7" rx="2" fill="url(#ch-bone)" stroke="#a88a58" stroke-width=".7"/><g fill="none" stroke="#7a2a1a" stroke-width=".9"><circle cx="57.5" cy="70" r="1.6"/><circle cx="62" cy="70" r="1.6"/><circle cx="66.5" cy="70" r="1.6"/><circle cx="71" cy="70" r="1.6"/></g></g>
+    <ellipse cx="48" cy="61" rx="12" ry="3.2" fill="#000" opacity=".28"/>
+    <path d="M40 60c0-3.4 3.6-5 8-5s8 1.6 8 5z" fill="url(#ch-r)"/>
+    <path d="M44.2 56c-.6-4 .2-8 1.4-11h4.8c1.2 3 2 7 1.4 11z" fill="url(#ch-r)"/>
+    <circle cx="48" cy="41" r="6.6" fill="url(#ch-r)"/><ellipse cx="45.8" cy="38.6" rx="2.2" ry="1.5" fill="#fff" opacity=".6"/>
+    <path d="M48 33.4V24" stroke="url(#ch-gold)" stroke-width="1.6"/>
+    <path d="M34.5 31.2C38 24.5 43 22.2 48 22.2s10 2.3 13.5 9c-2.2-1.1-4.4-1.1-6.6 0-2.2-1.1-4.4-1.1-6.9 0-2.5-1.1-4.7-1.1-6.9 0-2.2-1.1-4.4-1.1-6.6 0z" fill="url(#ch-gold)" stroke="#8a5d16" stroke-width=".7"/>
+    <circle cx="48" cy="20.6" r="2" fill="url(#ch-gold)"/>
+  </g>
+</svg>

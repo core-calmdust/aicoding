@@ -1,4 +1,4 @@
-/* にょろのび — the rules, the solver, the hint and the measures (no DOM; the page and node share it).
+/* のびのびニャロロン — the rules, the solver, the hint and the measures (no DOM; the page and node share it).
    A stage is a room of square cells. The character starts on its cell (its tail stays there) and stretches one cell at a time
    up / right / down / left, never onto a wall or its own body. The stage is cleared when the body covers every floor cell.
    Cells (the string g, w × h, row by row):

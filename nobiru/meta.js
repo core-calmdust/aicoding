@@ -1,4 +1,4 @@
-/* にょろのび — rewards and the character collection (taken over from ひとふでライン's meta.js), like まいにち数独 / さんすうクロス:
+/* のびのびニャロロン — rewards and the character collection (taken over from ひとふでライン's meta.js), like まいにち数独 / さんすうクロス:
    coins for clears (today's puzzles with the streak bonus, stages by their stars), the daily stamp card, the welcome gift,
    month medals, ★-ranking rewards, collection rewards, titles, the gacha (first ten-pull free, once) and the character book.
 
