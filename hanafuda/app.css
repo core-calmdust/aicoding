@@ -482,5 +482,5 @@ html[data-back=red] .hf.back{background-color:#3e0c0b;background-image:image-set
 @media (max-width:520px){.hf-rtpick{flex-wrap:wrap;gap:4px}.hf-rtpick button{padding:5px 8px;font-size:13px;white-space:nowrap}}
 .hf-rtpick small.ok{font-size:12px}
 .hf-rtpick small{font-size:12px}
-@media (hover:hover) and (pointer:fine) and (min-width:1040px) and (min-aspect-ratio:3/4){.lesson-modal>h2{padding-inline-end:180px}}
+@media (hover:hover) and (pointer:fine) and (min-width:1040px) and (min-aspect-ratio:3/4){.lesson-modal>h2{margin-inline-end:180px}}
 @media (orientation:landscape) and (max-height:560px) and (max-width:1039px){.o-pile{min-width:0}.o-cards{flex-wrap:nowrap}}
