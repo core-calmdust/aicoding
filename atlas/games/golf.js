@@ -571,7 +571,7 @@
 
     /* ---------- the AI ---------- */
     let worker = null, wid = 0; const pend = {};
-    try { worker = new Worker(new URL('../golf/worker.js?v=7', document.baseURI).href); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.shot || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
+    try { worker = new Worker(new URL('../golf/worker.js?v=8', document.baseURI).href); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.shot || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
     // wet[p]: how many of p's balls went into the water from the spot it plays from now (the AI then plays it safe)
     const wet = [{ k: '', n: 0 }, { k: '', n: 0 }];
     const wetOf = (p, b) => { const w = wet[p], k = h.id + ':' + Math.round(b.x) + ',' + Math.round(b.y); return w.k === k ? w.n : 0; };
