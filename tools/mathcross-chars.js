@@ -10,7 +10,7 @@ const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.webp': '
   const page = await browser.newPage({ viewport: { width: 700, height: 700 } });
   await page.route('**/*', route => {
     const u = new URL(route.request().url());
-    if (/three\.min\.js/.test(u.pathname)) return route.fulfill({ status: 200, body: fs.readFileSync(ROOT + '/atlas/vendor/three-r187.min.js', 'utf8') + '\n' + fs.readFileSync(ROOT + '/atlas/vendor/three-compat.js', 'utf8'), headers: { 'content-type': 'application/javascript' } });
+    if (/three\.min\.js/.test(u.pathname)) return route.fulfill({ status: 200, body: fs.readFileSync(ROOT + '/atlas/vendor/three-r187-slim.min.js', 'utf8') + '\n' + fs.readFileSync(ROOT + '/atlas/vendor/three-compat.js', 'utf8'), headers: { 'content-type': 'application/javascript' } });
     if (u.host === 'fonts.googleapis.com' || u.host === 'fonts.gstatic.com') return route.continue();
     if (u.host !== 'local.test') return route.abort();
     const f = path.join(ROOT, decodeURIComponent(u.pathname)); if (!fs.existsSync(f)) return route.fulfill({ status: 404, body: '' });
