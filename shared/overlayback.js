@@ -11,7 +11,7 @@
   'use strict';
   if (window.OverlayBack || typeof MutationObserver === 'undefined') return;
   const stack = [];   // [{ el, id }] oldest first
-  let reshown = false, skip = 0, popping = null, lastPop = null, lastInput = 0, backT = 0, backId = '';
+  let swapTo = null, reshown = false, skip = 0, popping = null, lastPop = null, lastInput = 0, backT = 0, backId = '';
   const pushPend = () => { stack.slice().forEach(x => { if (!x.pend) return; delete x.pend; if (!shown(x.el)) { stack.splice(stack.indexOf(x), 1); return; } try { history.pushState(Object.assign({}, history.state, { ovBack: x.id, mTop: x.id }), ''); } catch (e) {} }); };
   ['pointerdown', 'keydown'].forEach(t => addEventListener(t, () => { lastInput = Date.now(); }, { capture: true, passive: true }));
   const shown = el => el === PAGE ? pageOn() : el.classList.contains('show');
@@ -37,7 +37,7 @@
     // the closing one's back is already on its way: push once it has landed (pushed now, that late back would take the new entry off)
     if (skip && Date.now() - skip < 1500) { stack.push({ el, id, pend: 1 }); setTimeout(pushPend, 1600); return; }
     try { history.pushState(Object.assign({}, history.state, { ovBack: id, mTop: id }), ''); } catch (e) { return; }
-    stack.push({ el, id });
+    stack.push({ el, id, t: Date.now() });
   }
   function closed(el) {
     const i = stack.findIndex(s => s.el === el); if (i < 0) return;
@@ -47,6 +47,10 @@
     if (history.state && history.state.ovBack === s.id) {
       clearTimeout(backT); backId = s.id;
       backT = setTimeout(() => { backT = 0; if (history.state && history.state.ovBack === backId) { skip = Date.now(); try { history.back(); } catch (e) {} } }, 0);
+    } else if (i === stack.length - 1 && !stack[i].pend && history.state && history.state.ovBack === stack[i].id && Date.now() - (stack[i].t || 0) < 600) {
+      // the one just under the top closed right after the top opened over it (a tab between two dialogs: the new one first, then the
+      // old one goes): its entry, now under the top's, would be a dead back — the top's entry is taken off and the old one becomes it
+      swapTo = stack[i]; skip = Date.now(); try { history.back(); } catch (e) { swapTo = null; }
     }
   }
   function closeIt(el) {
@@ -71,7 +75,7 @@
     }, 80);
   }
   addEventListener('popstate', e => {
-    if (skip) { const t = skip; skip = 0; if (Date.now() - t < 1500) { e.stopImmediatePropagation(); pushPend(); return; } }
+    if (skip) { const t = skip; skip = 0; if (Date.now() - t < 1500) { e.stopImmediatePropagation(); if (swapTo) { const w = swapTo; swapTo = null; try { history.replaceState(Object.assign({}, history.state, { ovBack: w.id, mTop: w.id }), ''); } catch (er) {} } pushPend(); return; } swapTo = null; }
     pushPend();
     const st = history.state || {};
     // every dialog of ours whose entry is no longer under us closes (newest first) — the back passed over it
