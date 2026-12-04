@@ -4361,8 +4361,8 @@ function morris72(opt) {
 // (2026-12-04 第3期 担当A2) twelve men's morris, the lessons verified in 第3期 (TW_DONE): ① the answer scores 20 and ② every other
 // (from → to) under 16 at the engine's two fixed depths 9 and 10 (morris/engine_simd.wasm root_values, twelve has no evalnet; the piece
 // to take is a second choice on the same (from → to)); ④ mill: the placing phase (2D ls.mill.hint「置けばミルになる点」) and the answer
-// makes a mill. node -e "console.log(require('./tools/lesson-verify.js').morrisTwelve())"
-const TW_DONE = new Set(['mill', 'junction']);
+// makes a mill; tw_diag (20:15): the placing phase, a diagonal mill, no other mill (⑧). node -e "console.log(require('./tools/lesson-verify.js').morrisTwelve())"
+const TW_DONE = new Set(['mill', 'junction', 'tw_diag']);
 function morrisTwelve(opt) {
   const fs = require('fs'), W = path.join(ROOT, 'morris'), E = require(path.join(W, 'engine.js')), out = [], WIN = E.WIN, WINT = E.WINT;
   const X = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(W, 'engine_simd.wasm'))), { env: { now: () => Date.now(), progress: () => {} } }).exports, mem = X.memory;
@@ -4379,6 +4379,10 @@ function morrisTwelve(opt) {
     for (const m of ms) { const p = Math.min(pts(V9, m), pts(V10, m)), k = key(m); per[k] = Math.max(per[k] || 0, p); }
     for (const k of aK) if (per[k] !== 20) out.push({ step: w, q, msg: `① the answer ${k} scores ${per[k]} (not 20 at depth 9 and 10)` });
     const ex = Object.keys(per).filter(k => !aK.has(k) && per[k] >= 16); if (ex.length) out.push({ step: w, q, msg: `② ${ex.length} other moves score 16 or more: ${ex.join(' ')}` });
+    // (2026-12-04 20:15 担当A2) tw_diag: the placing phase, the answer a diagonal mill, and no other move makes a mill (2D ls.tw_diag.ng「{x} ではミルになりません」)
+    if (st.id === 'tw_diag') { const DG = [[0, 3, 6], [2, 5, 8], [21, 18, 15], [23, 20, 17]]; if (!(pos.hand[pos.side] > 0)) out.push({ step: w, q, msg: '④ not the placing phase' });
+      for (const m of ans) { const af = pos.clone(); af.play(m); if (!DG.some(d => d.includes(E.mTo(m)) && d.every(i => af.b[i] === pos.side))) out.push({ step: w, q, msg: `④ the answer ${key(m)} is not a diagonal mill` }); }
+      const mk = new Set(ms.filter(m => E.mRm(m) !== E.NONE && !aK.has(key(m))).map(key)); if (mk.size) out.push({ step: w, q, msg: `⑧ other moves make a mill (ls.tw_diag.ng「ではミルになりません」): ${[...mk].join(' ')}` }); }
     if (st.id === 'mill') { if (!(pos.hand[pos.side] > 0)) out.push({ step: w, q, msg: '④ not the placing phase (ls.mill.hint 「置けば」)' }); if (ans.some(m => E.mRm(m) === E.NONE)) out.push({ step: w, q, msg: '④ the answer makes no mill' }); } }); });
   return out;
 }
