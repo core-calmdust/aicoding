@@ -20,7 +20,7 @@
 //   hb.relabel()                       // re-translate the added rules button after a language change
 //   HeaderBar.addOption({…})           // a game's own item in the options (gear) panel — see "the options button" below
 // the browser's back closes the dialog on top (shared/overlayback.js, 2026-12-04 ユーザー「戻るボタンが効かない」) — every game with this bar
-if (!window.OverlayBack && document.currentScript) { try { const sc = document.createElement('script'); sc.src = new URL('overlayback.js?v=4', document.currentScript.src).href; (document.head || document.documentElement).appendChild(sc); } catch (e) {} }
+if (!window.OverlayBack && document.currentScript) { try { const sc = document.createElement('script'); sc.src = new URL('overlayback.js?v=5', document.currentScript.src).href; (document.head || document.documentElement).appendChild(sc); } catch (e) {} }
 (function () {
   // the game boards are not text: no selection box over them (a drag / long press across the board selected the squares' letters,
   // coordinates and piece names — every game, 2026-11-11)

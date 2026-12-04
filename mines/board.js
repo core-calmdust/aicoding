@@ -259,10 +259,12 @@ function create(canvas, opts) {
     const top = opts.topGap ? opts.topGap() : 0;
     const rot = !opts.noRot && P.h > P.w && W / Math.max(1, H - top) > 1.12;
     const cols = rot ? P.h : P.w, rows = rot ? P.w : P.h;
-    const padK = opts.mini ? .18 : .32;
-    const cs = Math.floor(Math.min((W - 8) / (cols + padK * 2), (H - top - 8) / (rows + padK * 2)) * dpr) / dpr;
+    // (2026-12-04 押しやすさ) on a phone the board takes the whole width: a thin frame and no margin, so a 10-wide board gets ~37 px
+    // cells on a 390 px screen (it was 35) and a 9-wide one ~41 px
+    const narrow = !opts.mini && W < 520, padK = opts.mini ? .18 : narrow ? .14 : .32, gap = narrow ? 2 : 8;
+    const cs = Math.floor(Math.min((W - gap) / (cols + padK * 2), (H - top - gap) / (rows + padK * 2)) * dpr) / dpr;
     const bw = cs * cols, bh = cs * rows;
-    L = { cs, dpr, cols, rows, rot, W, H, x0: Math.round((W - bw) / 2 * dpr) / dpr, y0: Math.round((top + (H - top - bh) / 2) * dpr) / dpr, pad: cs * padK };
+    L = { cs, dpr, cols, rows, rot, W, H, x0: Math.round((W - bw) / 2 * dpr) / dpr, y0: Math.round((top + (H - top - bh) / 2) * dpr) / dpr, pad: cs * padK, narrow };
     S = sprites(Math.round(cs * dpr), pal);
     placeOverlays();
     dirty = true; frame();
@@ -275,7 +277,7 @@ function create(canvas, opts) {
   function drawBuffer() {
     const g = bctx, d = L.dpr, cs = S.cs;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, buf.width, buf.height);
-    const bx = Math.round(L.x0 * d), by = Math.round(L.y0 * d), bw = L.cols * cs, bh = L.rows * cs, pad = Math.round(L.pad * d * .62);
+    const bx = Math.round(L.x0 * d), by = Math.round(L.y0 * d), bw = L.cols * cs, bh = L.rows * cs, pad = Math.round(L.pad * d * (L.narrow ? .9 : .62));
     // the frame: a tray of warm wood (grain lines, a lit top edge), a soft shadow under it on the page, the inner shade
     g.save(); g.shadowColor = 'rgba(70,50,20,.35)'; g.shadowBlur = cs * .45; g.shadowOffsetY = cs * .14;
     const fr = g.createLinearGradient(0, by - pad, 0, by + bh + pad); fr.addColorStop(0, pal.rim[0]); fr.addColorStop(1, pal.rim[1]);

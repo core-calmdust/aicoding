@@ -6,6 +6,7 @@
 // off) and nothing else moves. A dialog closed any other way takes its entry off again (history.back, our own popstate ignored —
 // for 1.5 s only, so that a back that never came cannot eat the user's next one).
 // The card games' tutorial (#tutLayer): the back asks to end it (its skip button), as the skip does.
+// Pages without the header bar can load it themselves (mahjong).
 // Loaded by shared/headerbar.js (nothing to add to the pages). Only fixed layers that cover most of the window count as dialogs.
 (function () {
   'use strict';
@@ -64,14 +65,14 @@
       try { if (to) to.click(); } catch (e) {}
       setTimeout(() => { popping = null; }, 60); return;
     }
-    const btn = [...el.querySelectorAll('[data-close], .close, .closeBtn, .close-btn, .modal-close, .x, .mclose, .ov-close, [data-rt-act="close"], #tutSkip, [data-ovback-close], button[aria-label="閉じる"], button[aria-label="Close"]')].find(vis);
+    const btn = [...el.querySelectorAll('[data-close], .close, .closeBtn, .close-btn, .modal-close, .x, .mclose, .ov-close, [data-rt-act="close"], #tutSkip, [data-ovback-close], [data-a="close"], button[aria-label="閉じる"], button[aria-label="Close"]')].find(vis);
     try { if (btn) btn.click(); } catch (e) {}
     if (shown(el)) { try { (document.activeElement && document.activeElement !== document.documentElement ? document.activeElement : document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true })); } catch (e) {} }
     setTimeout(() => {
       popping = null;
       if (!shown(el)) return;
       // the game's own back went one step inside the dialog (a puzzle grid → its list) and showed it again: it stays, with a new entry
-      if (reshown) { lastPop = null; opened(el); return; }
+      if (reshown || OB(el)) { lastPop = null; opened(el); return; }   // (a game's own layer with no way to close it here — a question to answer — stays)
       el.classList.remove('show');
     }, 80);
   }
