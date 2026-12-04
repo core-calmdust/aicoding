@@ -277,3 +277,16 @@ sh netz/relabel-pilot.sh "/Volumes/Orico A 8TB/shogi_data/reversi_data"
 - `rvlabel` はネットの重み（`weights.bin.gz` v6、`pnet-export.py` の `.bin`）を読めるようになった。評価の値はページのエンジンと一致（2,000局面で確認）。SIMD なしの計算なので、読みの値は 1/100 石の丸めで違うことがある。
 - `pnet.py`：公開の重みがネットになったので、既定では「tables」の行（表との比較）を出さない。出すときは `--weights <v5 の表のファイル>`。
 
+### 定石ありで外の相手と対局する（`edax-anchor.js --book`、2026-12-05）
+これまでの対局は決まった序盤から「定石なし」。定石の効き目を外の相手で測るときは `--book`：初期局面から始め、自前はページと同じように定石の手（最善から 0.3石以内を乱数で）を選び、定石を抜けたら読む。相手は定石なし。
+```sh
+cd ~/Documents/GitHub/aicoding/reversi && git pull
+git show 0975f6dc^:reversi/book.bin > /tmp/book-v3.bin        # 前の定石（v3、44,343局面）
+N=~/neural-reversi/target/release/cli
+NEURAL=$N node tools/edax-anchor.js --opp neural --levels 15 --n 300 --base L30 --book book.bin          # 今の定石（v6）
+NEURAL=$N node tools/edax-anchor.js --opp neural --levels 15 --n 300 --base L30 --book /tmp/book-v3.bin  # 前の定石
+NEURAL=$N node tools/edax-anchor.js --opp neural --levels 15 --n 300 --base L30                          # 定石なし・いつもの序盤（参考）
+```
+- `--n` は組の数（黒番・白番で1局ずつ）。変化は自前の定石の乱数だけなので同じ棋譜が何度も出る。出力に「別々の棋譜」の数が出て、± は別々の棋譜を1回ずつ数えた値。
+- 黒番・白番の得点率が分かれて出る（定石の黒番の弱さが実戦でどれだけ響くか）。
+
