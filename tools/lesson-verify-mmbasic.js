@@ -205,7 +205,7 @@ function verify(opt) {
   //  好点」) / counter: the moving phase, the answer fills the opponent's mill point(s) (none left) and leaves you a mill point (2D「次は自分が
   //  ミルを狙えます」) ⑦ junction: a wrong point named in the words (角・辺のまん中・交差点) is the board's / counter: every wrong move leaves the
   //  opponent a mill point (the words say so)
-  const DONE_SC = new Set(['mill', 'block', 'remove', 'fork', 'junction', 'counter', 'double', 'openmill']), SC6 = new Set(['junction', 'counter', 'double', 'openmill']), d6 = {};
+  const DONE_SC = new Set(['mill', 'block', 'remove', 'fork', 'junction', 'counter', 'double', 'openmill', 'mobility']), SC6 = new Set(['junction', 'counter', 'double', 'openmill', 'mobility']), d6 = {};
   const keyOf = {}; { let k = 0; L.steps.forEach(st => { if (st.problems && st.problems.length) keyOf[st.id] = k++; }); }
   L.steps.forEach(st => { if (!DONE_SC.has(st.id)) return; const id = st.id;
     st.problems.forEach((P, j) => { const q = j + 1, pos = E.Pos.from(G, P.s), ms = pos.moves(), me = pos.side, o = 3 - me, key = m => E.mFrom(m) + '-' + E.mTo(m);
@@ -226,6 +226,14 @@ function verify(opt) {
         ms.filter(m => key(m) !== key(P.best)).forEach(m => { if (!after(m)) add(id, q, `⑦ ${pos.name(m)} also closes the opponent's mill point (the words say it stays open)`); }); }
       if (id === 'junction') { const Wd = W.mrLsJa(E, Object.assign({ v: 'nine' }, st), P, j, k => k === 'ok' ? '緑の手' : '赤の手', keyOf[id]), dn = n => n >= 4 ? '交差点' : n === 3 ? '辺のまん中' : '角';
         ms.filter(m => m !== P.best).forEach(m => { const t = Wd.ng(m), k = (t.match(/赤の手(?:は|の)(角|辺のまん中|交差点)/) || [])[1]; if (k && k !== dn(G.adj[E.mTo(m)].length)) add(id, q, `⑦ ${pos.name(m)} is a ${dn(G.adj[E.mTo(m)].length)}, the words say ${k}: ${t}`); }); }
+      // (2026-12-04 15:10 担当A2) mobility（動ける形を残す）④ the last placements (1〜2 in your hand), no mill point on either side, the answer a
+      //  quiet placement (no mill, no new mill point for either side: 2D「置き終わったあとも動ける形」) whose (your steps − the opponent's steps)
+      //  to empty neighbours is among the best: at most 2 other moves leave more (the engine reads deeper than this count; 3D モリフク counts these steps)
+      if (id === 'mobility') { const st2 = q2 => { let a = 0, b = 0; for (let i = 0; i < G.n; i++) { const e = G.adj[i].filter(k => !q2.b[k]).length; if (q2.b[i] === me) a += e; else if (q2.b[i] === o) b += e; } return a - b; };
+        const c = pos.clone(); c.play(P.best);
+        if (!(pos.hand[me] >= 1 && pos.hand[me] <= 2) || my.size || op.size) add(id, q, `④ not the last placements with no mill point (hand ${pos.hand[me]}, yours ${my.size}, the opponent's ${op.size})`);
+        if (E.mFrom(P.best) !== NO || E.mRm(P.best) !== NO || millPts(c, me).size || millPts(c, o).size) add(id, q, '④ the answer is not a quiet placement (a mill or a new mill point)');
+        const dA = st2(c), more = ms.filter(m => m !== P.best).filter(m => { const c2 = pos.clone(); c2.play(m); return st2(c2) > dA; }); if (more.length > 2) add(id, q, `④ ${more.length} moves leave more steps than the answer (${more.map(m => pos.name(m)).join('・')})`); }
       // (2026-12-04 14:10 担当A2) double（往復ミル）④ the moving phase, the answer steps a piece of a closed mill into another mill and the
       //  opponent cannot step into the point it left (it can go back: 2D「次はまた元に戻ってミル」) / openmill（ミルを開く）④ the moving phase,
       //  the answer steps a piece out of your mill (no mill now) and the opponent cannot step into the point it left
