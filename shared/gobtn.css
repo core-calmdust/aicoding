@@ -1,21 +1,32 @@
 /* 主ボタン（決定・次へ・対局開始・ルールを見る・次の問題 …）の共通の見た目 — 2D版の各ゲーム用（2026-12-05、案4c「マット＋面と同系色の縁」）
-   - 面：下地より一段明るい無光沢の面（既定はゲームの文字色 --text を薄く重ねる＝どの卓でも同系色になる）。グラデーション・落ち影・立体の厚みは使わない。
-   - 縁：面と同じ色味で一段明るい 1px の縁。角丸は小さく（3px）。
+   - 色はゲームのアクセント色 --gob-acc（既定は --accent。タブの下線・選択枠と同じ色）から作る：面＝アクセントを暗く沈めた無光沢（アクセント30%＋ほぼ黒。下地の色に濁らされない）、
+     縁＝アクセント寄りの 1px、文字＝文字色に少しアクセントを混ぜる。グラデーション・落ち影・立体の厚みは使わない。角丸は小さく（3px）。
+   - --accent が選択枠の色と違うゲーム（カード系など）は、index.html で :root{--gob-acc:…} を渡す。
    - ホバー＝面と縁が少し明るく／押下＝内側に沈む／無効＝面と文字を薄く、縁は薄い点線（「閉じる」と見分ける）。
    - 色を変えたいゲームは :root（または body）で --gob-face・--gob-face-h・--gob-face-a・--gob-face-d・--gob-rim・--gob-rim-h・--gob-ink・--gob-ink-d を渡す。
    - 大百科のフル機能版（html.atlas-skin）と、狐とガチョウの「ひだまり牧場」（html[data-ui=meadow]、ボタンは今のまま）には効かせない。
    - 色の値は16進で書かない（狐とガチョウの uitheme.js が色を読み替えるため）。 */
 :root{
-  --gob-face:color-mix(in srgb,var(--text,ivory) 11%,transparent);
-  --gob-face-h:color-mix(in srgb,var(--text,ivory) 17%,transparent);
-  --gob-face-a:color-mix(in srgb,var(--text,ivory) 6%,transparent);
-  --gob-face-d:color-mix(in srgb,var(--text,ivory) 5%,transparent);
-  --gob-rim:color-mix(in srgb,var(--text,ivory) 30%,transparent);
-  --gob-rim-h:color-mix(in srgb,var(--text,ivory) 44%,transparent);
-  --gob-ink:var(--text,ivory);
+  --gob-acc:var(--accent,ivory);
+  --gob-face:color-mix(in srgb,var(--gob-acc) 30%,rgb(8,8,8));
+  --gob-face-h:color-mix(in srgb,var(--gob-acc) 38%,rgb(8,8,8));
+  --gob-face-a:color-mix(in srgb,var(--gob-acc) 23%,rgb(8,8,8));
+  --gob-face-d:color-mix(in srgb,var(--gob-acc) 9%,transparent);
+  --gob-rim:color-mix(in srgb,var(--gob-acc) 62%,rgb(8,8,8));
+  --gob-rim-h:color-mix(in srgb,var(--gob-acc) 85%,rgb(8,8,8));
+  --gob-rim-d:color-mix(in srgb,var(--gob-acc) 26%,transparent);
+  --gob-ink:color-mix(in srgb,var(--gob-acc) 22%,var(--text,ivory));
   --gob-ink-d:color-mix(in srgb,var(--text,ivory) 36%,transparent);
-  --gob-rim-d:color-mix(in srgb,var(--text,ivory) 13%,transparent);
-  --gob-hl:rgba(255,255,255,.05);
+  --gob-hl:rgba(255,255,255,.06);
+}
+@supports (color:oklch(from red l c h)){   /* 面と縁はアクセントの色相を保ったまま暗く・少し暖かく（ほぼ黒と混ぜると黄色が濁ったオリーブになるため） */
+  :root{
+    --gob-face:oklch(from var(--gob-acc) calc(l * .42) calc(c * .5) calc(h - 10));
+    --gob-face-h:oklch(from var(--gob-acc) calc(l * .48) calc(c * .55) calc(h - 10));
+    --gob-face-a:oklch(from var(--gob-acc) calc(l * .36) calc(c * .45) calc(h - 10));
+    --gob-rim:oklch(from var(--gob-acc) calc(l * .70) calc(c * .72) calc(h - 6));
+    --gob-rim-h:oklch(from var(--gob-acc) calc(l * .86) calc(c * .85) calc(h - 4));
+  }
 }
 html:not(.atlas-skin):not([data-ui=meadow]) :is(.mbtn.go,.mbtn.primary,.lesson-actions button.go,.dk-btn.go,.ol-offer button.go,.sbtn.go,.abtn.go,.pz-actions button.go,.pbtn.go,.bbtn.go,.btn.primary,
   .rules-offer button,.ru-nav button.go,.pzx-daily .go,.pbh-daily .go,.cb-t.go,.rt-bar button.go,.rt-nav button.go,.rt-finish button.go,
@@ -49,3 +60,29 @@ html:not(.atlas-skin):not([data-ui=meadow]) :is(.mbtn.go,.mbtn.primary,.lesson-a
 /* コーチの推奨の札（.ck-rec .ck-rb、ボタンではない）：守り＝青・詰み＝赤は意味があるので、同じ作りで色だけ付ける */
 html:not(.atlas-skin):not([data-ui=meadow]) .ck-rec .ck-rb.r-def:not(#_):not(#_):not(#_){background:color-mix(in srgb,rgb(110,160,240) 22%,transparent);border-color:color-mix(in srgb,rgb(140,185,255) 55%,transparent);color:var(--text,ivory)}
 html:not(.atlas-skin):not([data-ui=meadow]) .ck-rec .ck-rb.r-mate:not(#_):not(#_):not(#_){background:color-mix(in srgb,rgb(230,100,85) 24%,transparent);border-color:color-mix(in srgb,rgb(255,140,125) 55%,transparent);color:var(--text,ivory)}
+/* ---- 主ボタンと対になる副ボタン（閉じる・キャンセル・いいえ・前へ …、2026-12-05）：同じ作りで控えめに
+   角丸3px・面なし・同系色の薄い縁・字間 .08em。ホバーで縁と文字が少し明るく。
+   注意（.warn）・トグル（.tg）・正誤（.ok/.ng）は色を変えず、形だけ揃える。 */
+:root{
+  --gob-sub:color-mix(in srgb,var(--gob-acc) 16%,var(--muted,color-mix(in srgb,var(--text,ivory) 70%,transparent)));
+  --gob-rim2:color-mix(in srgb,var(--gob-acc) 24%,transparent);
+  --gob-rim2-h:color-mix(in srgb,var(--gob-acc) 48%,transparent);
+}
+html:not(.atlas-skin):not([data-ui=meadow]) :is(.mbtn:not(.go,.primary),.lesson-actions button:not(.go),.dk-btn:not(.go),.ol-offer button:not(.go),.pz-actions button:not(.go),.sbtn:not(.go),
+  .rt-bar button:not(.go),.rt-nav button:not(.go),.rt-finish button:not(.go),.rsg-btns button:not(.yes),.pl-btns button:not(.pri),.cb-t:not(.go)):not(#_):not(#_){
+  border-radius:3px;letter-spacing:.08em;box-shadow:none;filter:none;text-shadow:none;background-image:none
+}
+html:not(.atlas-skin):not([data-ui=meadow]) :is(.mbtn:not(.go,.primary,.warn,.ok,.ng),.lesson-actions button:not(.go),.dk-btn:not(.go,.warn,.tg),.ol-offer button:not(.go),.pz-actions button:not(.go),.sbtn:not(.go),
+  .rt-bar button:not(.go),.rt-nav button:not(.go),.rt-finish button:not(.go),.rsg-btns button:not(.yes),.pl-btns button:not(.pri),.cb-t:not(.go)):not(#_):not(#_){
+  background-color:transparent;color:var(--gob-sub);border:1px solid var(--gob-rim2)
+}
+@media (hover:hover){
+  html:not(.atlas-skin):not([data-ui=meadow]) :is(.mbtn:not(.go,.primary,.warn,.ok,.ng),.lesson-actions button:not(.go),.dk-btn:not(.go,.warn,.tg),.ol-offer button:not(.go),.pz-actions button:not(.go),.sbtn:not(.go),
+    .rt-bar button:not(.go),.rt-nav button:not(.go),.rt-finish button:not(.go),.rsg-btns button:not(.yes),.pl-btns button:not(.pri),.cb-t:not(.go)):not(#_):not(#_):hover:not(:disabled){
+    color:var(--text,ivory);border-color:var(--gob-rim2-h);background-color:color-mix(in srgb,var(--gob-acc) 6%,transparent)
+  }
+}
+html:not(.atlas-skin):not([data-ui=meadow]) :is(.mbtn:not(.go,.primary,.warn,.ok,.ng),.lesson-actions button:not(.go),.dk-btn:not(.go,.warn,.tg),.ol-offer button:not(.go),.pz-actions button:not(.go),.sbtn:not(.go),
+  .rt-bar button:not(.go),.rt-nav button:not(.go),.rt-finish button:not(.go),.rsg-btns button:not(.yes),.pl-btns button:not(.pri),.cb-t:not(.go)):not(#_):not(#_):active:not(:disabled){
+  background-color:color-mix(in srgb,var(--gob-acc) 3%,transparent);transform:translateY(1px)
+}
