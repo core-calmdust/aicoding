@@ -15,32 +15,27 @@ const L = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 
 const li = lg => Math.max(0, L.indexOf(lg));
 // the motifs: [rarity, names in the 14 languages]
 const M = {
-  base: ['N', ['ネオン', 'Neon', '霓虹', '霓虹', '네온', 'Neón', 'Néon', 'Neon', 'Neon', 'Неон', 'Neon', 'Neon', 'नियॉन', 'نيون']],
-  grid: ['R', ['方眼', 'Grid', '方格', '方格', '모눈', 'Cuadrícula', 'Quadrillage', 'Quadriculado', 'Raster', 'Сетка', 'Izgara', 'Kisi-kisi', 'ग्रिड', 'شبكة']],
-  dots: ['R', ['点つなぎ', 'Dot links', '连点', '連點', '점 잇기', 'Puntos unidos', 'Points reliés', 'Pontos ligados', 'Punktverbindungen', 'Соединённые точки', 'Nokta bağları', 'Titik terhubung', 'जुड़े बिंदु', 'نقاط موصولة']],
-  waves: ['R', ['波線', 'Waves', '波浪线', '波浪線', '물결선', 'Ondas', 'Vagues', 'Ondas', 'Wellen', 'Волны', 'Dalgalar', 'Gelombang', 'लहरें', 'أمواج']],
-  diag: ['R', ['ストライプ', 'Stripes', '条纹', '條紋', '줄무늬', 'Rayas', 'Rayures', 'Listras', 'Streifen', 'Полосы', 'Çizgiler', 'Garis-garis', 'धारियाँ', 'خطوط']],
-  hex: ['R', ['ハニカム', 'Honeycomb', '蜂巢', '蜂巢', '벌집', 'Panal', 'Nid d’abeille', 'Favo de mel', 'Waben', 'Соты', 'Petek', 'Sarang lebah', 'मधुकोश', 'خلية نحل']],
-  rings: ['R', ['波紋', 'Ripples', '涟漪', '漣漪', '파문', 'Ondas concéntricas', 'Ronds dans l’eau', 'Ondulações', 'Ringe', 'Круги на воде', 'Halkalar', 'Riak', 'तरंगें', 'تموّجات']],
-  tri: ['R', ['三角', 'Triangles', '三角形', '三角形', '삼각형', 'Triángulos', 'Triangles', 'Triângulos', 'Dreiecke', 'Треугольники', 'Üçgenler', 'Segitiga', 'त्रिभुज', 'مثلثات']],
-  zigzag: ['R', ['ジグザグ', 'Zigzag', '锯齿', '鋸齒', '지그재그', 'Zigzag', 'Zigzag', 'Zigue-zague', 'Zickzack', 'Зигзаг', 'Zikzak', 'Zigzag', 'ज़िगज़ैग', 'خطوط متعرّجة']],
-  stardust: ['R', ['星くず', 'Stardust', '星尘', '星塵', '별가루', 'Polvo de estrellas', 'Poussière d’étoiles', 'Poeira estelar', 'Sternenstaub', 'Звёздная пыль', 'Yıldız tozu', 'Debu bintang', 'तारों की धूल', 'غبار النجوم']],
-  curves: ['R', ['リボン', 'Ribbons', '丝带', '絲帶', '리본', 'Cintas', 'Rubans', 'Fitas', 'Bänder', 'Ленты', 'Kurdeleler', 'Pita', 'रिबन', 'أشرطة']],
-  skyline: ['SR', ['夜の街', 'City at night', '夜之城', '夜之城', '밤의 도시', 'Ciudad de noche', 'Ville la nuit', 'Cidade à noite', 'Stadt bei Nacht', 'Ночной город', 'Gece şehri', 'Kota malam', 'रात का शहर', 'المدينة ليلًا']],
-  mountains: ['SR', ['山なみ', 'Mountains', '群山', '群山', '산맥', 'Montañas', 'Montagnes', 'Montanhas', 'Berge', 'Горы', 'Dağlar', 'Pegunungan', 'पहाड़', 'جبال']],
-  sea: ['SR', ['夜の海', 'Night sea', '夜之海', '夜之海', '밤바다', 'Mar nocturno', 'Mer de nuit', 'Mar noturno', 'Meer bei Nacht', 'Ночное море', 'Gece denizi', 'Laut malam', 'रात का समुद्र', 'بحر الليل']],
-  ferris: ['SR', ['観覧車', 'Ferris wheel', '摩天轮', '摩天輪', '대관람차', 'Noria', 'Grande roue', 'Roda-gigante', 'Riesenrad', 'Колесо обозрения', 'Dönme dolap', 'Bianglala', 'बड़ा झूला', 'عجلة دوّارة']],
-  bamboo: ['SR', ['竹林', 'Bamboo grove', '竹林', '竹林', '대나무 숲', 'Bambú', 'Bambouseraie', 'Bambuzal', 'Bambushain', 'Бамбуковая роща', 'Bambu korusu', 'Hutan bambu', 'बाँस का वन', 'غابة خيزران']],
-  bridge: ['SR', ['つり橋', 'Bridge', '吊桥', '吊橋', '현수교', 'Puente', 'Pont', 'Ponte', 'Brücke', 'Мост', 'Köprü', 'Jembatan', 'पुल', 'جسر']],
-  lighthouse: ['SR', ['灯台', 'Lighthouse', '灯塔', '燈塔', '등대', 'Faro', 'Phare', 'Farol', 'Leuchtturm', 'Маяк', 'Deniz feneri', 'Mercusuar', 'प्रकाशस्तंभ', 'منارة']],
-  rooftops: ['SR', ['屋根の町', 'Rooftops', '屋顶小镇', '屋頂小鎮', '지붕 마을', 'Tejados', 'Toits', 'Telhados', 'Dächer', 'Крыши', 'Çatılar', 'Atap rumah', 'छतें', 'أسطح البيوت']],
-  palms: ['SR', ['南の島', 'Tropical isle', '南国小岛', '南國小島', '남쪽 섬', 'Isla tropical', 'Île tropicale', 'Ilha tropical', 'Tropeninsel', 'Тропический остров', 'Tropik ada', 'Pulau tropis', 'उष्णकटिबंधीय द्वीप', 'جزيرة استوائية']],
-  meteors: ['SSR', ['流れ星', 'Shooting stars', '流星', '流星', '별똥별', 'Estrellas fugaces', 'Étoiles filantes', 'Estrelas cadentes', 'Sternschnuppen', 'Падающие звёзды', 'Kayan yıldızlar', 'Bintang jatuh', 'टूटते तारे', 'شهب']],
-  fireflies: ['SSR', ['ほたる', 'Fireflies', '萤火虫', '螢火蟲', '반딧불이', 'Luciérnagas', 'Lucioles', 'Vaga-lumes', 'Glühwürmchen', 'Светлячки', 'Ateş böcekleri', 'Kunang-kunang', 'जुगनू', 'يراعات']],
-  rain: ['SSR', ['ネオンの雨', 'Neon rain', '霓虹雨', '霓虹雨', '네온 비', 'Lluvia de neón', 'Pluie de néon', 'Chuva neon', 'Neonregen', 'Неоновый дождь', 'Neon yağmuru', 'Hujan neon', 'नियॉन बारिश', 'مطر النيون']],
-  aurora: ['SSR', ['オーロラ', 'Aurora', '极光', '極光', '오로라', 'Aurora', 'Aurore', 'Aurora', 'Polarlicht', 'Северное сияние', 'Kutup ışıkları', 'Aurora', 'ध्रुवीय ज्योति', 'الشفق القطبي']],
-  constellation: ['UR', ['ひとふでの星座', 'One-stroke stars', '一笔画星座', '一筆畫星座', '한붓 별자리', 'Constelaciones de un trazo', 'Constellations d’un trait', 'Constelações de um traço', 'Sternbilder in einem Zug', 'Созвездия одним росчерком', 'Tek çizgi yıldızlar', 'Rasi satu garis', 'एक रेखा के तारे', 'أبراج بخط واحد']],
-  fireworks: ['UR', ['ネオン花火', 'Neon fireworks', '霓虹烟花', '霓虹煙火', '네온 불꽃놀이', 'Fuegos de neón', 'Feux d’artifice néon', 'Fogos neon', 'Neonfeuerwerk', 'Неоновый салют', 'Neon havai fişeği', 'Kembang api neon', 'नियॉन आतिशबाज़ी', 'ألعاب نارية نيون']],
+  base: ['N', ['ベーシック', 'Basic', '基本', '基本', '베이직', 'Básico', 'Basique', 'Básico', 'Basis', 'Базовый', 'Temel', 'Dasar', 'बेसिक', 'أساسي']],
+  paper: ['R', ['方眼ノート', 'Graph paper', '方格纸', '方格紙', '모눈 노트', 'Papel cuadriculado', 'Papier quadrillé', 'Papel quadriculado', 'Karopapier', 'Тетрадь в клетку', 'Kareli kâğıt', 'Kertas berpetak', 'ग्राफ़ पेपर', 'ورق مربعات']],
+  seigaiha: ['R', ['青海波', 'Seigaiha waves', '青海波', '青海波', '세이가이하', 'Olas seigaiha', 'Vagues seigaiha', 'Ondas seigaiha', 'Seigaiha-Wellen', 'Волны сэйгайха', 'Seigaiha dalgaları', 'Ombak seigaiha', 'सेगाइहा लहरें', 'أمواج سيغايها']],
+  shippo: ['R', ['七宝', 'Shippō rings', '七宝纹', '七寶紋', '칠보', 'Anillos shippō', 'Anneaux shippō', 'Anéis shippō', 'Shippō-Ringe', 'Кольца сиппо', 'Shippō halkaları', 'Cincin shippō', 'शिप्पो छल्ले', 'حلقات شيبّو']],
+  asanoha: ['R', ['麻の葉', 'Hemp leaf', '麻叶纹', '麻葉紋', '삼잎', 'Hoja de cáñamo', 'Feuille de chanvre', 'Folha de cânhamo', 'Hanfblatt', 'Лист конопли', 'Kenevir yaprağı', 'Daun rami', 'भांग पत्ती', 'ورقة القنب']],
+  ichimatsu: ['R', ['市松', 'Checkers', '市松格', '市松格', '체크무늬', 'Ajedrezado', 'Damier', 'Xadrez', 'Schachbrett', 'Шахматка', 'Dama deseni', 'Papan catur', 'चौखाने', 'رقعة'] ],
+  kagome: ['R', ['籠目', 'Kagome weave', '笼目', '籠目', '가고메', 'Trenzado kagome', 'Tressage kagome', 'Trançado kagome', 'Kagome-Geflecht', 'Плетение кагомэ', 'Kagome örgüsü', 'Anyaman kagome', 'कागोमे बुनाई', 'نسيج كاغومي']],
+  contour: ['R', ['等高線', 'Contours', '等高线', '等高線', '등고선', 'Curvas de nivel', 'Courbes de niveau', 'Curvas de nível', 'Höhenlinien', 'Горизонтали', 'Eş yükselti', 'Garis kontur', 'समोच्च रेखाएँ', 'خطوط كنتور']],
+  lattice: ['R', ['数字の点描', 'Number dots', '数字点阵', '數字點陣', '숫자 점묘', 'Puntos y números', 'Points et chiffres', 'Pontos e números', 'Punkte und Zahlen', 'Точки и числа', 'Nokta ve sayılar', 'Titik dan angka', 'बिंदु और अंक', 'نقاط وأرقام']],
+  links: ['R', ['くさりの輪', 'Chain links', '锁链环', '鎖鏈環', '사슬 고리', 'Eslabones', 'Maillons', 'Elos', 'Kettenglieder', 'Звенья', 'Zincir halkaları', 'Mata rantai', 'ज़ंजीर की कड़ियाँ', 'حلقات سلسلة']],
+  stones: ['R', ['石だたみ', 'Cobblestones', '石板路', '石板路', '돌길', 'Adoquines', 'Pavés', 'Paralelepípedos', 'Kopfsteinpflaster', 'Брусчатка', 'Arnavutkaldırımı', 'Batu jalan', 'पत्थर का रास्ता', 'حجارة الرصف']],
+  pond: ['SR', ['月夜の池', 'Moonlit pond', '月夜池塘', '月夜池塘', '달밤의 연못', 'Estanque a la luna', 'Étang sous la lune', 'Lago ao luar', 'Teich im Mondlicht', 'Пруд при луне', 'Ay ışığında gölet', 'Kolam bulan', 'चाँदनी तालाब', 'بركة مقمرة']],
+  shoji: ['SR', ['障子と月', 'Shoji and moon', '纸窗与月', '紙窗與月', '장지문과 달', 'Shoji y luna', 'Shoji et lune', 'Shoji e lua', 'Shoji und Mond', 'Сёдзи и луна', 'Shoji ve ay', 'Shoji dan bulan', 'शोजी और चाँद', 'شوجي وقمر']],
+  garden: ['SR', ['飛び石の庭', 'Stepping stones', '踏石庭园', '踏石庭園', '징검돌 정원', 'Jardín de pasaderas', 'Jardin aux pas japonais', 'Jardim de pedras', 'Trittsteingarten', 'Сад с камнями', 'Basamak taşları', 'Taman batu loncatan', 'पत्थरों का बाग़', 'حديقة الحجارة']],
+  thread: ['SR', ['糸のわっか', 'Threads', '丝线圈', '絲線圈', '실 고리', 'Hilos', 'Fils', 'Fios', 'Fäden', 'Нити', 'İplikler', 'Benang', 'धागे', 'خيوط']],
+  pen: ['SR', ['万年筆', 'Fountain pen', '钢笔', '鋼筆', '만년필', 'Pluma estilográfica', 'Stylo plume', 'Caneta-tinteiro', 'Füllfeder', 'Перьевая ручка', 'Dolma kalem', 'Pena', 'फ़ाउंटेन पेन', 'قلم حبر']],
+  rings: ['SR', ['水の輪', 'Water rings', '水环', '水環', '물의 고리', 'Anillos de agua', 'Ronds d’eau', 'Anéis de água', 'Wasserringe', 'Круги на воде', 'Su halkaları', 'Riak air', 'पानी के घेरे', 'حلقات الماء']],
+  fireflies: ['SSR', ['ほたるの川辺', 'Fireflies', '萤火河畔', '螢火河畔', '반딧불 강가', 'Luciérnagas', 'Lucioles', 'Vaga-lumes', 'Glühwürmchen', 'Светлячки', 'Ateş böcekleri', 'Kunang-kunang', 'जुगनू', 'يراعات']],
+  marble: ['SSR', ['墨流し', 'Ink marbling', '墨流', '墨流', '먹 흘리기', 'Tinta jaspeada', 'Encre marbrée', 'Tinta marmorizada', 'Tuschemarmor', 'Мраморная тушь', 'Mürekkep ebrusu', 'Tinta marmer', 'स्याही मार्बलिंग', 'حبر مرخّم']],
+  constellation: ['UR', ['ひとつなぎの星図', 'Loop constellations', '一环星图', '一環星圖', '한 고리 별자리', 'Constelaciones en lazo', 'Constellations en boucle', 'Constelações em laço', 'Schleifensternbilder', 'Созвездия-петли', 'Döngü takımyıldızları', 'Rasi bintang lingkar', 'घेरे वाले तारामंडल', 'كوكبات حلقية']],
+  kintsugi: ['UR', ['金継ぎ', 'Kintsugi', '金缮', '金繕', '킨츠기', 'Kintsugi', 'Kintsugi', 'Kintsugi', 'Kintsugi', 'Кинцуги', 'Kintsugi', 'Kintsugi', 'किंत्सुगी', 'كينتسوغي']],
 };
 // the colours: [hue (OKLCH), names in the 14 languages]
 const COL = {
@@ -132,158 +127,125 @@ function skylineArt(W, H, r, c, base, hmax) {
   return s;
 }
 // each motif draws into a W×H box (landscape 1600×1000 or portrait 900×1600); the bottom is the ground
+// (すうじループ, 2026-12-04) calm line patterns — thin single strokes, low light, strongest at the edges and fading toward the
+// middle where the board sits; no neon tubes. Loops, rings and lattices: the puzzle's own vocabulary.
+const soft = (d, col, w, o) => `<path d="${d}" stroke="${col}" stroke-width="${f1(w)}" opacity="${f1(o * 100) / 100}"/>`;
+const edge = (W, H) => (x, y) => { const dx = Math.abs(x / W - .5) * 2, dy = Math.abs(y / H - .5) * 2, d = Math.max(dx, dy); return Math.max(0, Math.min(1, (d - .35) / .55)); };
+const ring = (x, y, R) => `M${f1(x + R)} ${f1(y)}A${f1(R)} ${f1(R)} 0 1 0 ${f1(x - R)} ${f1(y)}A${f1(R)} ${f1(R)} 0 1 0 ${f1(x + R)} ${f1(y)}`;
 const ART = {
-  grid(W, H, r, c) {
-    let s = ''; const g = 70;
-    [[0, 0, 1, 1], [W, H, -1, -1]].forEach(([cx, cy, dx, dy]) => {
-      for (let k = 0; k <= 10; k++) { const o = f1(.42 * (1 - k / 11) * 100) / 100; s += thin(`M${cx + dx * k * g} ${cy}v${dy * (11 - k) * g}`, c.f, 1.3, o) + thin(`M${cx} ${cy + dy * k * g}h${dx * (11 - k) * g}`, c.f, 1.3, o); }
-      let px = 1 + Math.floor(r() * 2), py = 1 + Math.floor(r() * 2); const pts = [[px, py]];
-      for (let i = 0; i < 7; i++) { if (r() < .5) px += r() < .7 ? 1 : -1; else py += r() < .7 ? 1 : -1; px = Math.max(1, Math.min(5, px)); py = Math.max(1, Math.min(5, py)); pts.push([px, py]); }
-      const xy = pts.map(([a, b]) => [cx + dx * a * g, cy + dy * b * g]);
-      s += tube(P(xy), c.a, 3); xy.forEach(([x, y], i) => { s += dot(x, y, i ? 4 : 6, i ? c.w : c.b); });
-    });
-    return s + stars(W, H, r, c, 30);
+  paper(W, H, r, c) {
+    let s = ''; const g = 64, e = edge(W, H);
+    for (let x = 0; x <= W; x += g) s += soft(`M${x} 0V${H}`, c.f, 1, .1 + .16 * e(x, H / 2));
+    for (let y = 0; y <= H; y += g) s += soft(`M0 ${y}H${W}`, c.f, 1, .1 + .16 * e(W / 2, y));
+    // a small loop drawn in a corner, as if by pencil
+    const pts = [[1, 1], [4, 1], [4, 2], [6, 2], [6, 4], [3, 4], [3, 3], [1, 3], [1, 1]].map(([a, b]) => [W - g * 8 + a * g, g * 1 + b * g]);
+    return s + soft(P(pts), c.a, 3, .45);
   },
-  dots(W, H, r, c) {
-    const pts = []; for (let i = 0; i < 30; i++) { let x = r() * W, y = r() * H; if (Math.abs(x - W / 2) < W * .22 && Math.abs(y - H / 2) < H * .25) x = x < W / 2 ? x - W * .25 : x + W * .25; pts.push([x, y]); }
-    let s = '';
-    pts.forEach((p, i) => { let best = -1, bd = 1e9; pts.forEach((q, j) => { if (j === i) return; const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d < bd) { bd = d; best = j; } }); if (best >= 0 && bd < W * .3) s += tube(P([p, pts[best]]), i % 3 ? c.a : c.b, 1.8, .7); });
-    pts.forEach((p, i) => { s += dot(p[0], p[1], 3 + (i % 4 === 0 ? 2 : 0), i % 4 ? c.w : c.a); });
+  seigaiha(W, H, r, c) {
+    let s = ''; const R = 70, e = edge(W, H);
+    for (let row = 0, y = H + R; y > -R; y -= R * .5, row++) for (let x = (row % 2) * R; x < W + 2 * R; x += 2 * R) { const o = .06 + .2 * e(x, y); if (o < .08) continue; for (let k = 1; k <= 3; k++) s += soft(`M${f1(x - R * k / 3)} ${f1(y)}A${f1(R * k / 3)} ${f1(R * k / 3)} 0 0 1 ${f1(x + R * k / 3)} ${f1(y)}`, k === 3 ? c.a : c.f, 1.4, o); }
     return s;
   },
-  waves(W, H, r, c) {
-    let s = '';
-    for (let i = 0; i < 6; i++) {
-      const y0 = H * (.6 + i * .07), A = 14 + i * 7, wl = 220 + i * 50, ph = r() * 6.28, pts = [];
-      for (let x = -20; x <= W + 20; x += 20) pts.push([x, y0 + Math.sin(x / wl * 6.28 + ph) * A]);
-      s += tube(P(pts), i % 2 ? c.b : c.a, 2.6 - i * .2, 1 - i * .1);
+  shippo(W, H, r, c) {
+    let s = ''; const R = 60, e = edge(W, H);
+    for (let y = 0; y <= H + R; y += R) for (let x = 0; x <= W + R; x += R) { const o = .05 + .22 * e(x, y); if (o > .07) s += soft(ring(x, y, R * .7071), (x / R + y / R) % 2 ? c.f : c.a, 1.3, o); }
+    return s;
+  },
+  asanoha(W, H, r, c) {
+    let s = ''; const R = 64, hw = R * Math.sqrt(3) / 2, e = edge(W, H);
+    for (let row = -1; row * R * 1.5 < H + R; row++) for (let col = -1; col * hw * 2 < W + R; col++) {
+      const x = col * hw * 2 + (row & 1) * hw, y = row * R * 1.5, o = .05 + .2 * e(x, y); if (o < .08) continue;
+      const v = Array.from({ length: 6 }, (_, k) => [x + R * Math.cos((k * 60 + 30) * Math.PI / 180), y + R * Math.sin((k * 60 + 30) * Math.PI / 180)]);
+      s += soft(P(v.concat([v[0]])), c.f, 1.1, o); v.forEach(p => { s += soft(P([[x, y], p]), c.a, 1, o * .8); });
     }
-    return s + stars(W, H, r, c, 26, .45);
+    return s;
   },
-  diag(W, H, r, c) {
+  ichimatsu(W, H, r, c) {
+    let s = ''; const g = 80, e = edge(W, H);
+    for (let y = 0; y < H; y += g) for (let x = 0; x < W; x += g) if (((x + y) / g) % 2 < 1) { const o = .04 + .13 * e(x + g / 2, y + g / 2); if (o > .05) s += `<rect x="${x}" y="${y}" width="${g}" height="${g}" fill="${c.f}" opacity="${f1(o * 100) / 100}" stroke="none"/>`; }
+    return s;
+  },
+  kagome(W, H, r, c) {
+    let s = ''; const g = 90, e = edge(W, H);
+    for (let k = -H; k < W + H; k += g) { s += soft(`M${k} 0L${k + H / Math.sqrt(3)} ${H}`, c.f, 1.3, .16); s += soft(`M${k} ${H}L${k + H / Math.sqrt(3)} 0`, c.f, 1.3, .16); }
+    for (let y = 0; y <= H; y += g * .866) s += soft(`M0 ${f1(y)}H${W}`, c.a, 1, .1 + .1 * e(W / 2, y));
+    return `<g opacity=".9">${s}</g>`;
+  },
+  contour(W, H, r, c) {
     let s = '';
-    for (let k = 0; k < 14; k++) { const d = 80 + k * 44, o = 1 - k / 15; s += tube(`M${d} 0L0 ${d}`, k % 3 ? c.a : c.b, 2.4, o * .9); s += tube(`M${W - d} ${H}L${W} ${H - d}`, k % 3 ? c.b : c.a, 2.4, o * .9); }
-    for (let i = 0; i < 6; i++) s += dot(r() * W, r() * H, 2.5, c.w, .6);
-    return s + stars(W, H, r, c, 24);
+    [[W * .08, H * .12, c.a], [W * .94, H * .9, c.b]].forEach(([x0, y0, col]) => { for (let k = 1; k <= 9; k++) { const pts = []; for (let a = 0; a <= 64; a++) { const t = a / 64 * 6.283, R = k * 46 * (1 + .18 * Math.sin(3 * t + k) + .1 * Math.cos(5 * t)); pts.push([x0 + Math.cos(t) * R, y0 + Math.sin(t) * R * .8]); } s += soft(P(pts), k % 3 ? c.f : col, 1.3, .32 - k * .025); } });
+    return s;
   },
-  hex(W, H, r, c) {
-    let s = ''; const R = 44, hw = R * Math.sqrt(3);
-    const cell = (x, y) => P(Array.from({ length: 7 }, (_, k) => [x + R * Math.cos((k * 60 + 30) * Math.PI / 180), y + R * Math.sin((k * 60 + 30) * Math.PI / 180)]));
-    [[0, H], [W, 0]].forEach(([cx, cy]) => { for (let row = -10; row <= 10; row++) for (let col = -10; col <= 10; col++) { const x = cx + col * hw + (row & 1) * hw / 2, y = cy + row * R * 1.5, d = Math.hypot(x - cx, y - cy); if (d > R * 12) continue; const o = 1 - d / (R * 12.5); s += r() < .16 ? tube(cell(x, y), r() < .5 ? c.a : c.b, 2.4, o) : thin(cell(x, y), c.f, 1.2, f1(o * .45 * 100) / 100); } });
-    return s + stars(W, H, r, c, 20);
+  lattice(W, H, r, c) {
+    let s = ''; const g = 72, e = edge(W, H);
+    for (let y = g / 2; y < H; y += g) for (let x = g / 2; x < W; x += g) { const o = .1 + .35 * e(x, y); if (o < .14) continue; s += `<circle cx="${f1(x)}" cy="${f1(y)}" r="2.4" fill="${c.f}" opacity="${f1(o * 100) / 100}" stroke="none"/>`;
+      if (r() < .18) s += `<text x="${f1(x + g / 2)}" y="${f1(y + g / 2 + 9)}" text-anchor="middle" font-family="Jost, sans-serif" font-size="26" font-weight="600" fill="${c.a}" stroke="none" opacity="${f1(o * 80) / 100}">${Math.floor(r() * 4)}</text>`; }
+    return s;
+  },
+  links(W, H, r, c) {
+    let s = '';
+    [[H * .1, 1], [H * .9, -1]].forEach(([y, dir]) => { for (let x = -40, k = 0; x < W + 60; x += 64, k++) s += soft(`M${x} ${f1(y - 18)}h40a18 18 0 0 1 0 36h-40a18 18 0 0 1 0-36z`, k % 2 ? c.f : c.a, 2, .3); });
+    return s;
+  },
+  stones(W, H, r, c) {
+    let s = ''; const e = edge(W, H);
+    for (let i = 0; i < 160; i++) { const x = r() * W, y = r() * H, o = .05 + .25 * e(x, y); if (o < .1) continue; const w = 30 + r() * 46, h = 22 + r() * 30; s += `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="${f1(h * .4)}" stroke="${c.f}" stroke-width="1.2" opacity="${f1(o * 100) / 100}"/>`; }
+    return s;
+  },
+  pond(W, H, r, c) {
+    let s = soft(ring(W * .82, H * .16, 46), c.w, 2, .5) + `<circle cx="${f1(W * .82)}" cy="${f1(H * .16)}" r="120" fill="${c.a}" opacity=".05" stroke="none"/>`;
+    for (let k = 1; k <= 6; k++) s += soft(`M${f1(W * .2 - k * 60)} ${f1(H * .86)}a${k * 60} ${k * 18} 0 1 0 ${k * 120} 0a${k * 60} ${k * 18} 0 1 0 -${k * 120} 0`, k % 2 ? c.f : c.a, 1.4, .34 - k * .04);
+    return s + stars(W, H, r, c, 26, .4).replace(/opacity="[^"]*"/g, 'opacity=".35"');
+  },
+  shoji(W, H, r, c) {
+    let s = ''; const x0 = W * .64, y0 = H * .06, w = W * .32, h = H * .5;
+    s += `<circle cx="${f1(x0 + w * .55)}" cy="${f1(y0 + h * .4)}" r="${f1(Math.min(w, h) * .3)}" fill="${c.w}" opacity=".08" stroke="none"/>`;
+    for (let k = 0; k <= 4; k++) s += soft(`M${f1(x0 + w * k / 4)} ${f1(y0)}v${f1(h)}`, c.f, 2, .35);
+    for (let k = 0; k <= 6; k++) s += soft(`M${f1(x0)} ${f1(y0 + h * k / 6)}h${f1(w)}`, c.f, 2, .35);
+    return s;
+  },
+  garden(W, H, r, c) {
+    let s = ''; let x = W * .05, y = H * .92;
+    for (let i = 0; i < 9; i++) { const R = 26 + r() * 16; s += `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(R * 1.3)}" ry="${f1(R * .7)}" stroke="${c.a}" stroke-width="1.6" opacity=".4"/>`; x += 90 + r() * 40; y -= 30 + r() * 20; }
+    for (let k = 0; k < 9; k++) s += soft(`M0 ${f1(H * .12 + k * 14)}C${W * .3} ${f1(H * .08 + k * 14)} ${W * .6} ${f1(H * .2 + k * 14)} ${W} ${f1(H * .1 + k * 14)}`, c.f, 1, .22);
+    return s;
+  },
+  thread(W, H, r, c) {
+    let s = '';
+    for (let i = 0; i < 7; i++) { const x = (i % 2 ? W * .9 : W * .1) + (r() - .5) * 80, y = H * (.1 + i * .13), R = 40 + r() * 40, pts = []; for (let a = 0; a <= 48; a++) { const t = a / 48 * 6.283; pts.push([x + Math.cos(t) * R * (1 + .2 * Math.sin(2 * t)), y + Math.sin(t) * R * .7]); } s += soft(P(pts), i % 2 ? c.a : c.b, 1.8, .4); }
+    return s;
+  },
+  pen(W, H, r, c) {
+    const x = W * .86, y = H * .14;
+    let s = soft(`M${x} ${y}l-120 120l-18 46l46-18l120-120z`, c.f, 2.2, .55) + soft(`M${x - 138} ${y + 166}C${x - 260} ${y + 260} ${x - 420} ${y + 160} ${x - 560} ${y + 300}S${x - 760} ${y + 380} ${x - 900} ${y + 320}`, c.a, 2.4, .45);
+    return s + soft(`M60 ${H - 80}h220v-60h120v120h-340z`, c.a, 2, .3);
   },
   rings(W, H, r, c) {
     let s = '';
-    [[W * .92, H * .12, c.a], [W * .06, H * .86, c.b]].forEach(([x, y, col]) => { for (let k = 1; k <= 7; k++) s += tube(`M${f1(x)} ${f1(y - k * 52)}a${k * 52} ${k * 52} 0 1 0 .1 0`, col, 2.2, 1 - k / 8); s += dot(x, y, 6, c.w); });
-    return s + stars(W, H, r, c, 18);
-  },
-  tri(W, H, r, c) {
-    let s = '';
-    for (let i = 0; i < 16; i++) {
-      let x = r() * W, y = r() * H; if (Math.abs(x - W / 2) < W * .2 && Math.abs(y - H / 2) < H * .22) y = y < H / 2 ? y - H * .3 : y + H * .3;
-      const z = 26 + r() * 60, a = r() * 6.28, pts = [0, 1, 2, 3].map(k => [x + z * Math.cos(a + k * 2.094), y + z * Math.sin(a + k * 2.094)]);
-      s += tube(P(pts), [c.a, c.b, c.w][i % 3], 2.2, .55 + r() * .4);
-    }
+    for (let i = 0; i < 5; i++) { const x = r() * W, y = r() * H; if (Math.abs(x - W / 2) < W * .3 && Math.abs(y - H / 2) < H * .3) continue; for (let k = 1; k <= 4; k++) s += soft(ring(x, y, k * 26), c.a, 1.2, .3 - k * .06); }
     return s;
   },
-  zigzag(W, H, r, c) {
-    let s = '';
-    [[H * .1, c.a], [H * .17, c.b], [H * .84, c.b], [H * .91, c.a]].forEach(([y, col], i) => { const pts = []; for (let x = -40, k = 0; x <= W + 40; x += 46, k++) pts.push([x, y + (k % 2 ? 18 : -18)]); s += tube(P(pts), col, 2.4, i === 1 || i === 2 ? .6 : .9); });
-    return s;
-  },
-  stardust(W, H, r, c) {
-    let s = stars(W, H, r, c, 150);
-    for (let i = 0; i < 10; i++) s += spark(r() * W, r() * H, 8 + r() * 14, i % 2 ? c.a : c.w, .8);
-    return s;
-  },
-  curves(W, H, r, c) {
-    let s = '';
-    for (let i = 0; i < 3; i++) {
-      const y1 = H * (.15 + i * .32), d = `M-40 ${f1(y1 + r() * 80)}C${f1(W * .3)} ${f1(y1 - 160 + r() * 80)} ${f1(W * .6)} ${f1(y1 + 220 + r() * 80)} ${W + 40} ${f1(y1 + r() * 120)}`;
-      s += tube(d, i % 2 ? c.b : c.a, 2.6); s += `<g transform="translate(0 16)">${tube(d, i % 2 ? c.b : c.a, 1.4, .5)}</g>`;
-    }
-    return s;
-  },
-  skyline(W, H, r, c) { return stars(W, H, r, c, 40, .5) + moon(W * .8, H * .2, 46, c) + skylineArt(W, H, r, c, H, .34) + thin(`M0 ${H - 1}H${W}`, c.a, 2, .5); },
-  mountains(W, H, r, c) {
-    let s = stars(W, H, r, c, 60, .55) + moon(W * .22, H * .2, 40, c);
-    [[H * .7, H * .22, 5, c.f, .55], [H * .8, H * .2, 7, c.b, .75], [H * .92, H * .16, 9, c.a, 1]].forEach(([y, A, n, col, o]) => { s += tube(P(ridge(W, y, A, n, r)), col, 2.6, o); });
-    return s;
-  },
-  sea(W, H, r, c) {
-    const hy = H * .64; let s = stars(W, H, r, c, 70, .6) + moon(W * .5, H * .26, 54, c) + tube(`M0 ${f1(hy)}H${W}`, c.a, 2.4);
-    for (let k = 1; k < 9; k++) { const y = hy + k * (H - hy) / 9, w = 220 - k * 18; s += tube(`M${f1(W * .5 - w / 2)} ${f1(y)}h${f1(w)}`, c.w, 2, 1 - k / 10); }
-    for (let k = 0; k < 14; k++) { const y = hy + 20 + r() * (H - hy - 30), x = r() * W; if (Math.abs(x - W / 2) < 160) continue; s += tube(`M${f1(x)} ${f1(y)}q14 -8 28 0t28 0`, c.b, 1.6, .5); }
-    return s;
-  },
-  ferris(W, H, r, c) {
-    const cx = W * .74, R = Math.min(W, H) * .3, cy = H - R - 60; let s = stars(W, H, r, c, 40, .5);
-    s += tube(`M${f1(cx)} ${f1(cy - R)}a${f1(R)} ${f1(R)} 0 1 0 .1 0`, c.a, 2.6) + tube(`M${f1(cx)} ${f1(cy - R * .78)}a${f1(R * .78)} ${f1(R * .78)} 0 1 0 .1 0`, c.b, 1.6, .7);
-    for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; s += thin(`M${f1(cx)} ${f1(cy)}L${f1(cx + R * Math.cos(a))} ${f1(cy + R * Math.sin(a))}`, c.f, 1.4, .6); s += dot(cx + R * Math.cos(a), cy + R * Math.sin(a) + 12, 5, k % 2 ? c.b : c.w, .9); }
-    s += tube(`M${f1(cx - R * .55)} ${H}L${f1(cx)} ${f1(cy)}L${f1(cx + R * .55)} ${H}`, c.a, 2.2, .8) + dot(cx, cy, 7, c.w);
-    return s + skylineArt(W * .48, H, r, c, H, .12) + thin(`M0 ${H - 1}H${W}`, c.a, 2, .5);
-  },
-  bamboo(W, H, r, c) {
-    let s = '';
-    const xs = []; for (let i = 0; i < 4; i++) xs.push(W * (.03 + i * .07 + r() * .03)), xs.push(W * (.97 - i * .07 - r() * .03));
-    xs.forEach((x, i) => { const lean = (r() - .5) * 40, col = i % 2 ? c.a : c.b, o = .55 + r() * .45; s += tube(`M${f1(x)} ${H + 10}L${f1(x + lean)} -10`, col, 3, o);
-      for (let y = H - 80 - r() * 60; y > 0; y -= 110 + r() * 40) { const xx = x + lean * (1 - y / H); s += thin(`M${f1(xx - 9)} ${f1(y)}h18`, c.w, 2, .6 * o); if (r() < .45) { const dir = r() < .5 ? -1 : 1; s += tube(`M${f1(xx)} ${f1(y)}q${dir * 30} -18 ${dir * 70} -6q${-dir * 34} 4 ${-dir * 70} 6`, c.a, 1.6, .7 * o); } } });
-    return s + stars(W, H, r, c, 20, .4);
-  },
-  bridge(W, H, r, c) {
-    const dy = H * .74, t1 = W * .3, t2 = W * .7, ty = H * .36; let s = stars(W, H, r, c, 50, .45) + moon(W * .86, H * .14, 34, c);
-    s += tube(`M0 ${f1(dy)}H${W}`, c.a, 3) + tube(`M${f1(t1)} ${f1(dy + 40)}V${f1(ty)}M${f1(t2)} ${f1(dy + 40)}V${f1(ty)}`, c.b, 3);
-    s += tube(`M${f1(t1)} ${f1(ty)}Q${f1(W / 2)} ${f1(dy + 30)} ${f1(t2)} ${f1(ty)}M-10 ${f1(dy - 40)}Q${f1(t1 * .6)} ${f1(dy - 30)} ${f1(t1)} ${f1(ty)}M${W + 10} ${f1(dy - 40)}Q${f1(W - t1 * .6)} ${f1(dy - 30)} ${f1(t2)} ${f1(ty)}`, c.a, 2.2, .9);
-    for (let x = t1 + 40; x < t2; x += 40) { const u = (x - t1) / (t2 - t1), y = ty + (dy + 30 - ty) * 2 * u * (1 - u) * 1; s += thin(`M${f1(x)} ${f1(y)}V${f1(dy)}`, c.f, 1.2, .55); }
-    for (let k = 1; k < 7; k++) s += tube(`M${f1(r() * W * .9)} ${f1(dy + 20 + k * (H - dy) / 7)}h${f1(60 + r() * 140)}`, k % 2 ? c.a : c.b, 1.6, .7 - k * .07);
-    return s;
-  },
-  lighthouse(W, H, r, c) {
-    const x = W * .2, base = H * .9, top = H * .48, w0 = 70, w1 = 44; let s = stars(W, H, r, c, 50, .5);
-    s += `<path d="M${f1(x)} ${f1(top - 10)}L${f1(W * 1.05)} ${f1(top - 120)}L${f1(W * 1.05)} ${f1(top + 70)}Z" fill="${c.a}" opacity=".07"/>`;
-    s += tube(`M${f1(x - w0 / 2)} ${f1(base)}L${f1(x - w1 / 2)} ${f1(top)}H${f1(x + w1 / 2)}L${f1(x + w0 / 2)} ${f1(base)}`, c.w, 2.6);
-    for (let k = 1; k < 4; k++) { const y = base - (base - top) * k / 4, ww = w0 + (w1 - w0) * k / 4; s += tube(`M${f1(x - ww / 2)} ${f1(y)}h${f1(ww)}`, c.b, 2, .8); }
-    s += tube(`M${f1(x - 26)} ${f1(top)}v-34h52v34M${f1(x - 32)} ${f1(top - 34)}L${f1(x)} ${f1(top - 62)}L${f1(x + 32)} ${f1(top - 34)}`, c.a, 2.4) + dot(x, top - 17, 9, c.w);
-    s += tube(P(ridge(W * .45, base + 6, 40, 4, r)), c.f, 2, .7);
-    for (let k = 0; k < 4; k++) { const y = base + 10 + k * (H - base) / 4, pts = []; for (let xx = -20; xx <= W + 20; xx += 24) pts.push([xx, y + Math.sin(xx / 70 + k) * 5]); s += tube(P(pts), c.a, 1.6, .7 - k * .12); }
-    return s;
-  },
-  rooftops(W, H, r, c) {
-    let s = stars(W, H, r, c, 50, .45) + moon(W * .7, H * .16, 36, c), x = -20; const base = H;
-    while (x < W) { const w = 90 + r() * 80, wall = 60 + r() * 70, roof = 40 + r() * 40, y0 = base - wall; s += tube(`M${f1(x)} ${f1(base)}V${f1(y0)}L${f1(x + w / 2)} ${f1(y0 - roof)}L${f1(x + w)} ${f1(y0)}V${f1(base)}`, r() < .5 ? c.a : c.b, 2.2, .85);
-      if (r() < .6) s += `<rect x="${f1(x + w * .3)}" y="${f1(y0 + 18)}" width="${f1(w * .18)}" height="${f1(w * .18)}" rx="2" fill="${c.w}" opacity=".35"/>`;
-      if (r() < .3) s += tube(`M${f1(x + w * .72)} ${f1(y0 - roof * .4)}v-26h14v${f1(26 - roof * .18)}`, c.f, 1.6, .7);
-      x += w + 4; }
-    const sy = H * .5; let pts = []; for (let k = 0; k <= 20; k++) { const u = k / 20; pts.push([W * u, sy + Math.sin(u * Math.PI) * 60 - 0]); }
-    s += thin(P(pts), c.f, 1.2, .6); pts.forEach(([px, py], k) => { if (k % 2) s += dot(px, py + 8, 4, [c.a, c.b, c.w][k % 3], .9); });
-    return s;
-  },
-  palms(W, H, r, c) {
-    const hy = H * .78; let s = stars(W, H, r, c, 30, .4);
-    s += tube(`M${f1(W * .62 - 90)} ${f1(hy)}a90 90 0 0 1 180 0`, c.b, 2.6) + `<circle cx="${f1(W * .62)}" cy="${f1(hy)}" r="170" fill="${c.b}" opacity=".06"/>`;
-    for (let k = 0; k < 4; k++) s += thin(`M${f1(W * .62 - 80 + k * 8)} ${f1(hy + 14 + k * 12)}h${f1(160 - k * 16)}`, c.b, 2, f1((.6 - k * .12) * 100) / 100);
-    s += tube(`M0 ${f1(hy)}H${W}`, c.a, 2.2, .8) + tube(`M${f1(W * .02)} ${H}Q${f1(W * .2)} ${f1(hy - 40)} ${f1(W * .42)} ${H}`, c.a, 2.4);
-    [[W * .1, .9], [W * .24, 1.1], [W * .33, .8]].forEach(([x, k]) => { const tx = x + 50 * k, ty = H - 380 * k; s += tube(`M${f1(x)} ${f1(H - 40)}Q${f1(x - 10)} ${f1(H - 200 * k)} ${f1(tx)} ${f1(ty)}`, c.w, 3, .85);
-      for (let i = 0; i < 6; i++) { const a = -2.6 + i * .9, l = 90 * k; s += tube(`M${f1(tx)} ${f1(ty)}q${f1(Math.cos(a) * l * .6)} ${f1(Math.sin(a) * l * .6 - 30)} ${f1(Math.cos(a) * l)} ${f1(Math.sin(a) * l * .5 + 30)}`, i % 2 ? c.a : c.b, 2.2, .85); } });
-    return s;
-  },
-  meteors(W, H, r, c) { let s = stars(W, H, r, c, 120, .8); s += tube(P(ridge(W, H * .9, H * .12, 6, r)), c.a, 2.6); return s; },
   fireflies(W, H, r, c) {
-    let s = stars(W, H, r, c, 30, .45);
-    for (let i = 0; i < 70; i++) { const x = r() * W, h = 30 + r() * 80, b = (r() - .5) * 40; s += tube(`M${f1(x)} ${H}q${f1(b * .3)} ${f1(-h * .6)} ${f1(b)} ${f1(-h)}`, i % 3 ? c.a : c.b, 1.6, .5 + r() * .4); }
-    [[W * .1, 1.2], [W * .88, 1]].forEach(([x, k]) => { s += tube(`M${f1(x)} ${H}V${f1(H - 300 * k)}`, c.f, 3, .8); for (let i = 0; i < 9; i++) { const a = r() * 6.28, rr = 70 * k * (.4 + r() * .6); s += tube(`M${f1(x)} ${f1(H - 300 * k)}l${f1(Math.cos(a) * rr)} ${f1(Math.sin(a) * rr * .7 - 40)}`, c.b, 1.6, .6); } });
+    let s = '';
+    for (let k = 0; k < 6; k++) s += soft(`M-20 ${f1(H * .8 + k * 22)}C${W * .3} ${f1(H * .74 + k * 22)} ${W * .7} ${f1(H * .86 + k * 22)} ${W + 20} ${f1(H * .78 + k * 22)}`, k % 2 ? c.f : c.a, 1.3, .24);
+    for (let i = 0; i < 14; i++) s += soft(`M${f1(r() * W)} ${H}q${f1((r() - .5) * 40)} -${f1(80 + r() * 120)} 0 -${f1(160 + r() * 140)}`, c.f, 1.4, .3);
     return s;
   },
-  rain(W, H, r, c) { return skylineArt(W, H, r, c, H, .42) + thin(`M0 ${H - 1}H${W}`, c.a, 2, .5); },
-  aurora(W, H, r, c) { let s = stars(W, H, r, c, 90, .6); s += tube(P(ridge(W, H * .86, H * .18, 7, r)), c.f, 2.4, .8) + tube(P(ridge(W, H * .95, H * .1, 9, r)), c.a, 2.6); return s; },
+  marble(W, H, r, c) {
+    let s = '';
+    for (let k = 0; k < 18; k++) { const y0 = H * (k / 18), pts = []; for (let x = -20; x <= W + 20; x += 24) pts.push([x, y0 + Math.sin(x / 140 + k * .7) * 40 + Math.sin(x / 61 + k) * 12]); s += soft(P(pts), k % 3 ? c.f : k % 2 ? c.a : c.b, 1.4, .18 + (k % 3 ? 0 : .12)); }
+    return s;
+  },
   constellation(W, H, r, c) {
-    let s = stars(W, H, r, c, 140);
-    const figs = [[[0, 0], [1, .3], [2, .1], [2.6, .9], [1.7, 1.5], [1, .3]], [[0, 0], [.8, -.6], [1.7, -.2], [1.4, .7], [.4, .8], [0, 0], [1.7, -.2]], [[0, 1], [.5, 0], [1, 1], [0, .4], [1, .4], [0, 1]], [[0, 0], [1, 0], [1, 1], [0, 1], [.5, 1.6], [1, 1]], [[0, .6], [.7, 0], [1.6, .4], [2.4, 0], [3, .7]]];
-    const spots = [[.12, .14], [.78, .12], [.1, .72], [.84, .7], [.42, .9]];
-    figs.forEach((f, i) => { const z = Math.min(W, H) * .07, [ox, oy] = spots[i], pts = f.map(([a, b]) => [W * ox + a * z, H * oy + b * z]); s += tube(P(pts), i % 2 ? c.b : c.a, 2); pts.forEach(([x, y]) => { s += dot(x, y, 3.6, c.w); }); });
+    let s = stars(W, H, r, c, 60).replace(/opacity="[^"]*"/g, 'opacity=".5"');
+    [[W * .12, H * .14], [W * .84, H * .8], [W * .86, H * .14]].forEach(([x, y]) => { const pts = [[0, 0], [2, 0], [2, 1], [3, 1], [3, 2], [1, 2], [1, 1], [0, 1], [0, 0]].map(([a, b]) => [x + (a - 1.5) * 46, y + (b - 1) * 46]); s += soft(P(pts), c.a, 1.6, .5); pts.forEach(([px, py]) => { s += `<circle cx="${f1(px)}" cy="${f1(py)}" r="3" fill="${c.w}" opacity=".7" stroke="none"/>`; }); });
     return s;
   },
-  fireworks(W, H, r, c) { let s = stars(W, H, r, c, 40, .5) + skylineArt(W, H, r, c, H * .92, .14); for (let k = 0; k < 4; k++) s += tube(`M${f1(r() * W)} ${f1(H * .92 + 14 + k * 12)}h${f1(80 + r() * 160)}`, k % 2 ? c.a : c.b, 1.6, .6); return s; },
+  kintsugi(W, H, r, c) {
+    const gold = '#d9b25f'; let s = '';
+    for (let i = 0; i < 5; i++) { let x = r() < .5 ? 0 : W, y = r() * H; const pts = [[x, y]]; for (let k = 0; k < 9; k++) { x += (x < W / 2 ? 1 : -1) * (40 + r() * 60); y += (r() - .5) * 90; pts.push([x, y]); if (Math.abs(x - W / 2) < W * .22) break; } s += soft(P(pts), gold, 2.4, .5) + soft(P(pts), gold, 7, .07); }
+    return s + `<rect width="${W}" height="${H}" fill="${c.f}" opacity=".04" stroke="none"/>`;
+  },
 };
 const DIM = { l: [1600, 1000], p: [900, 1600] };
 const cache = {};

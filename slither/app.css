@@ -1242,3 +1242,21 @@ body.hskon::before{opacity:.12}
 .lgmark circle:nth-of-type(4){animation-delay:1.05s}.lgmark circle:nth-of-type(5){animation-delay:1.3s}.lgmark circle:nth-of-type(6){animation-delay:1.55s}
 .lvart .lvcv{opacity:.95}
 #logo.bump .lgmark{animation:slBump .6s cubic-bezier(.3,1.6,.5,1)}@keyframes slBump{40%{transform:scale(1.25) rotate(-6deg)}}
+/* (2026-12-04) phones held sideways: the top bar becomes a left column, the controls stay on the right, so the board gets the
+   whole height (a tall board is drawn turned: board.js). Cells reach ~37px on 844×390 for 10×12. */
+@media (max-height:500px) and (orientation:landscape){
+  #play{grid-template-columns:auto minmax(0,1fr) 72px;grid-template-rows:auto minmax(0,1fr)}
+  #play .pbar{grid-column:1;grid-row:1/3;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:6px;width:76px;margin:0;padding:max(8px,env(safe-area-inset-top)) 4px 10px max(4px,env(safe-area-inset-left));border-radius:0 18px 18px 0}
+  #play .pinfo{flex-direction:column;gap:6px}#play .pinfo div{min-width:0}#play .pinfo i{width:28px;height:1.5px}
+  #play .pinfo b{font-size:20px}
+  #play .pright{display:flex;flex-direction:column;align-items:center;gap:2px}#play .ptime{font-size:16px}
+  #play .prule{grid-column:2;grid-row:1}
+  #play .pboard{grid-column:2;grid-row:2;margin:4px 4px}
+  #play .pctl{grid-column:3;grid-row:1/3}
+  #play .ppal{display:none}
+}
+/* (2026-12-04 指示：ネオン感を控えた上質な方向) the bars: a quiet hairline instead of the coloured halo, no text glow */
+body{--nedge:color-mix(in srgb,var(--acc) 26%,rgba(255,255,255,.08));--nlit:color-mix(in srgb,var(--acc) 34%,#e8edf0)}
+#play .pbar{box-shadow:inset 0 -1px 0 var(--nedge)}
+#play .pctl{box-shadow:inset 0 0 0 1px var(--nedge)}
+#play .pinfo b{text-shadow:none}

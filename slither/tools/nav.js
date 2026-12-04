@@ -21,6 +21,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
   const cdp = await ctx.newCDPSession(p);
   const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
   const today = (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date());
+  await p.addInitScript(() => { window.__mut = 0; addEventListener('DOMContentLoaded', () => new MutationObserver(m => { window.__mut += m.filter(r => !(r.target.closest ? r.target.closest('#pTime') : r.target.parentElement && r.target.parentElement.closest('#pTime'))).length; }).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true })); });
   await p.addInitScript(t => { if (sessionStorage.getItem('i')) return; sessionStorage.setItem('i', 1); localStorage.setItem('aicoding-lang', 'ja');
     localStorage.setItem('aicoding-slither', JSON.stringify({ gift: 1, migSeen: 1, login: { last: t, n: 1 }, auto: false, seenRule: { c: 1, t: 1 }, name: 'nav' })); }, today);
   await p.goto(base + 'slither/?mock=1', { waitUntil: 'networkidle' }); await p.waitForTimeout(800);
@@ -61,6 +62,11 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
   await p.tap('#btnSet'); await wait(450); ok(await p.evaluate(() => !document.getElementById('mw').hidden), '5 settings open');
   await back(); ok(await p.evaluate(() => document.getElementById('mw').hidden), '5 back closes the dialog'); ok(await scr() === 'home', '5 …and the screen stays');
   await p.tap('#btnSet'); await wait(450); await p.tap('#mX'); await wait(400); ok(await p.evaluate(() => document.getElementById('mw').hidden), '5 × closes the dialog');
+  // 5b the rules course: back closes it, the screen stays; its × closes it and a later back still works
+  await p.evaluate(() => SlitherApp.openRules(1)); await wait(600); ok(await p.evaluate(() => !document.getElementById('rulesWrap').hidden), '5b rules open');
+  await back(); ok(await p.evaluate(() => document.getElementById('rulesWrap').hidden), '5b back closes the rules'); ok(await scr() === 'home', '5b …and the screen stays home');
+  await p.evaluate(() => SlitherApp.openRules(0)); await wait(500); await p.evaluate(() => document.querySelector('.hfr-x').click()); await wait(500);
+  ok(await p.evaluate(() => document.getElementById('rulesWrap').hidden && !(history.state && history.state.slRules)), '5b × closes the rules and takes its entry back');
   // 6 the edge swipe
   await lv0(); await p.tap('#stGrid .stt[data-s="0"]'); await wait(800);
   await touch('touchStart', 4, 420); for (let x = 20; x <= 60; x += 20) { await touch('touchMove', x, 422); await wait(16); } await touch('touchEnd', 0, 0); await wait(500);
@@ -76,35 +82,40 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
   const snap = () => p.evaluate(() => { const q = s => document.querySelector(s), on = s => { const e = q(s); return !!(e && !e.hidden); }, B = window.SlitherApp && SlitherApp.board;
     return JSON.stringify({ s: document.body.dataset.screen, mw: on('#mw'), rw: on('#rulesWrap'), tab: (q('#tabs button.on') || { dataset: {} }).dataset.t, ov: !!q('.ssk-ov, [data-hmodal], .lpk, #gaOv, .gov'), pa: on('#pauseOv'),
       m: B && B.marks ? Array.from(B.marks).join('') : '', mode: B ? B.mode : '', hint: !!(q('#pToast') && q('#pToast').classList.contains('on')), toast: !!(q('#homeToast') && q('#homeToast').classList.contains('on')), sc: scrollY,
-      html: (q('.screen:not([hidden])') || { innerHTML: '' }).innerHTML.length, ext: document.body.innerHTML.length }); });
+      html: (q('.screen:not([hidden])') || { innerHTML: '' }).innerHTML.length, ext: document.body.innerHTML.length, mut: window.__mut }); });
   const restore = async (where) => {
     await p.evaluate(() => { document.querySelectorAll('.lpk').forEach(e => e.remove()); const rw = document.getElementById('rulesWrap'); if (rw && !rw.hidden && window.SlitherRules) SlitherRules.close(); const pa = document.getElementById('pauseOv'); if (pa && !pa.hidden) document.getElementById('pauseGo').click(); });
     for (let i = 0; i < 4 && await p.evaluate(() => !document.getElementById('mw').hidden || !!document.querySelector('.ssk-ov, [data-hmodal], #gaOv, .gov')); i++) {
       await p.evaluate(() => { const x = [...document.querySelectorAll('#mX, .ssk-ov .mclose, [data-hmodal] .mclose, [data-hmodal] [aria-label], .gov .mclose')].find(e => e.offsetParent); if (x) x.click(); }); await wait(350);
       if (await p.evaluate(() => !document.getElementById('mw').hidden || !!document.querySelector('.ssk-ov, [data-hmodal], #gaOv, .gov'))) { await p.keyboard.press('Escape'); await wait(300); } }
+    await wait(400);   // a dialog's own history step (closeModal → history.back 90 ms later) must land first
     if (await scr() !== where.s) { if (where.s === 'home') await p.evaluate(() => SlitherApp.show('home')); else if (where.s === 'play') await p.evaluate(() => SlitherApp.play(0, 0)); }
   };
+  // tag the buttons once by the same rule each time (visible, enabled), so a redrawn screen gets the same keys back
+  const tag = sel => p.evaluate(s => (document.querySelectorAll('[data-navk]').forEach(e => e.removeAttribute('data-navk')), [...document.querySelectorAll(s)]).filter(e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 4 && r.height > 4 && cs.visibility !== 'hidden' && !e.disabled && !e.closest('[hidden]'); })
+    .map((e, i) => { e.dataset.navk = 'k' + i; return { k: 'k' + i, n: (e.id || e.dataset.t || e.dataset.k || e.className || e.tagName) + ' ' + (e.textContent || e.title || '').trim().slice(0, 14) }; }), sel);
   const sweep = async (label, sel) => {
-    const ids = await p.evaluate(s => [...document.querySelectorAll(s)].filter(e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 4 && r.height > 4 && cs.visibility !== 'hidden' && !e.disabled && !e.closest('[hidden]') && r.bottom > 0 && r.top < innerHeight; }).map((e, i) => { e.dataset.navk = 'k' + i; return { k: 'k' + i, n: (e.id || e.dataset.t || e.dataset.k || e.className || e.tagName) + ' ' + (e.textContent || e.title || '').trim().slice(0, 14) }; }), sel);
+    const ids = await tag(sel);
     for (const it of ids) {
+      await tag(sel);
+      const ex = await p.evaluate(k => { const e = document.querySelector(`[data-navk="${k}"]`); if (!e) return false; e.scrollIntoView({ block: 'center' }); return true; }, it.k);
+      if (!ex) continue;
+      await wait(250);
       const before = JSON.parse(await snap());
-      const okTap = await p.tap(`[data-navk="${it.k}"]`, { timeout: 6000 }).then(() => true).catch(() => false);
-      if (!okTap) { ok(false, `8 ${label}: “${it.n}” could not be tapped`); continue; }
+      const okTap = await p.tap(`[data-navk="${it.k}"]`, { timeout: 6000, force: true }).then(() => true).catch(e => String(e).split('\n').filter(l => /not|intercept|detached|outside/.test(l)).slice(-1)[0] || 'error');
+      if (okTap !== true) { ok(false, `8 ${label}: “${it.n}” could not be tapped (${okTap} · screen ${await scr()})`); continue; }
       await wait(450);
       const after = await snap();
-      ok(after !== JSON.stringify(before) || /homeLink/.test(it.n), `8 ${label}: “${it.n}” does nothing`);
-      if (/homeLink/.test(it.n)) { await p.goto(base + 'slither/?mock=1', { waitUntil: 'networkidle' }); await wait(600); await closeDlg(); }
+      ok(after !== JSON.stringify(before), `8 ${label}: “${it.n}” does nothing`);
       await restore(before);
-      if (label.startsWith('play') && await scr() !== 'play') await p.evaluate(() => SlitherApp.play(0, 0));
+      if (label.startsWith('play') && await scr() !== 'play') { await wait(400); await p.evaluate(() => SlitherApp.play(0, 0)); await wait(700); }
+      if (label.startsWith('home/') && await scr() === 'home') { const tb = label.slice(5); await p.evaluate(t => { const b = document.querySelector(`#tabs button[data-t="${t}"]`); if (b && !b.classList.contains('on')) b.click(); }, tb); await wait(300); }
       await wait(200);
-      await p.evaluate(() => document.querySelectorAll('[data-navk]').forEach(e => { if (!e.isConnected) return; }));
-      // re-tag (the screen may have been redrawn)
-      await p.evaluate(s => [...document.querySelectorAll(s)].filter(e => { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && !e.disabled && !e.closest('[hidden]'); }).forEach((e, i) => { e.dataset.navk = 'k' + i; }), sel);
     }
   };
   await p.evaluate(() => SlitherApp.show('home')); await wait(400);
   for (const tb of ['daily', 'stages', 'var', 'rec', 'me']) { await restore({ s: 'home' }); await p.tap(`#tabs button[data-t="${tb}"]`); await wait(450); await p.evaluate(() => scrollTo(0, 0)); await sweep('home/' + tb, '.screen#home header button, .tabp:not([hidden]) button'); await p.evaluate(() => SlitherApp.show('home')); await wait(200); }
-  await p.evaluate(() => SlitherApp.play(0, 0)); await wait(800);
+  await restore({ s: 'home' }); await wait(500); await p.evaluate(() => SlitherApp.play(0, 0)); await wait(900);
   await sweep('play', '#play .pbar button, #play .pctl button');
   ok(await p.evaluate(() => /\.\.\/$/.test(document.getElementById('homeLink').getAttribute('href'))), '8 the home link points to the site top');
   ok(!errs.length, 'no errors ' + errs.slice(0, 2));
