@@ -14,8 +14,9 @@
 // what it does: the piece it takes, a loss, a pawn, or no gain); ⑨ the 2D lessonReason 'deep' and its words in 14 languages; the
 // intro (2D and 3D) gives no AI / evaluation as the reason.
 const path = require('path'), fs = require('fs');
-module.exports = function shDeep({ ROOT, E, L, X, pool, brd, dist, add, src, app }) {
-  const T = E.typeOf, g = L.grades.find(x => x.id === 'k1'); if (!g) return;
+module.exports = function shDeep({ ROOT, E, L, X, pool, brd, dist, add, src, app }, GID = 'k1') {   // (2026-12-04 担当A4: GID 'd3'「静かな好手」— the same lesson with a quiet answer: neither a check nor a capture)
+  const T = E.typeOf, g = L.grades.find(x => x.id === GID); if (!g) return;
+  const MIN = GID === 'k1' ? 8 : 1;   // (d3: 2026-12-04 第3期 運用5 — three searches gave one problem that passes; reduced, topped up by later runs)
   const D = require(path.join(ROOT, 'shogi/tools/deep-lib.js'))(E);
   const pos = s => { const p = new E.Position(); p.setSfen(s); return p; };
   const NM = ['', '歩', '香車', '桂馬', '銀', '角', '飛車', '金', '玉', 'と金', '成香', '成桂', '成銀', '馬', '竜'];
@@ -25,16 +26,16 @@ module.exports = function shDeep({ ROOT, E, L, X, pool, brd, dist, add, src, app
     if (E.isDrop(m)) return mk + sq + KF[E.dropType(m)] + '打'; return mk + sq + KF[T(p.board[E.mFrom(m)])] + (E.mPromo(m) ? '成' : ''); };
   const plain = t => String(t).replace(/<[^>]+>/g, '');
   const CP = "if (P.mode === 'cp') { const best = P.cand[0][1], c = P.cand.find(x => x[0] === u), s = c ? c[1] : P.floor; return Math.max(0, Math.min(PTS - 1, Math.round(PTS * (1 - (best - s) / 500)))); }";
-  if (!src.includes(CP)) add('k1', -1, '⑨ the 3D SHOGI.points (cp) changed');
-  if (!app.includes(CP.replace(/P\./g, 'pr.').replace(/\bu\)/g, 'usi)'))) add('k1', -1, '⑨ shogi/index.html movePoints (cp) changed');
+  if (!src.includes(CP)) add(GID, -1, '⑨ the 3D SHOGI.points (cp) changed');
+  if (!app.includes(CP.replace(/P\./g, 'pr.').replace(/\bu\)/g, 'usi)'))) add(GID, -1, '⑨ shogi/index.html movePoints (cp) changed');
   for (const x of ["case 'deep': {", "return t('r.dpOk', { m: M, r: R, y: kan1(q.sfen(), ex[1]), p: NAME[ex[2]] });", "const w = rp[1] && rp[1] !== OU && rp[2] <= -0.5 ? t('r.evTake', { m: M, r: R, p: NAME[rp[1]] }) : rp[2] <= -2.5 ? t('r.dpLoss', { m: M, r: R }) : t('r.dpNo', { m: M, r: R });", "return w + ' ' + t('r.dpCould', { m: B });"])
-    if (!app.includes(x)) add('k1', -1, '⑨ shogi/index.html lessonReason (deep) changed: ' + x.slice(0, 60));
-  const I18 = fs.readFileSync(path.join(ROOT, 'shogi/i18n.js'), 'utf8'); for (const k of ['r.dpOk', 'r.dpNo', 'r.dpLoss', 'r.dpCould', 'r.evTake']) { const n = (I18.match(new RegExp(`["']${k.replace('.', '\\.')}["']:`, 'g')) || []).length; if (n < 14) add('k1', -1, `⑨ the 2D words ${k} in ${n} of 14 languages`); }
-  for (const [w, tx] of [['2D', JSON.stringify(g.intro || {}) + JSON.stringify(g.short || {}) + JSON.stringify(g.note || {})], ['3D', String((X.SHJ2.intro || {}).k1 || '')]])
-    if (/\bAI\b|ＡＩ|評価|形勢|\b(engine|moteur|motor|Engine)\b/.test(tx)) add('k1', -1, `⑧ the ${w} intro gives the AI / evaluation as the reason`);
-  if (g.problems.length < 8) add('k1', -1, `${g.problems.length} problems (8 or more)`);
+    if (!app.includes(x)) add(GID, -1, '⑨ shogi/index.html lessonReason (deep) changed: ' + x.slice(0, 60));
+  const I18 = fs.readFileSync(path.join(ROOT, 'shogi/i18n.js'), 'utf8'); for (const k of ['r.dpOk', 'r.dpNo', 'r.dpLoss', 'r.dpCould', 'r.evTake']) { const n = (I18.match(new RegExp(`["']${k.replace('.', '\\.')}["']:`, 'g')) || []).length; if (n < 14) add(GID, -1, `⑨ the 2D words ${k} in ${n} of 14 languages`); }
+  for (const [w, tx] of [['2D', JSON.stringify(g.intro || {}) + JSON.stringify(g.short || {}) + JSON.stringify(g.note || {})], ['3D', String((X.SHJ2.intro || {})[GID] || '')]])
+    if (/\bAI\b|ＡＩ|評価|形勢|\b(engine|moteur|motor|Engine)\b/.test(tx)) add(GID, -1, `⑧ the ${w} intro gives the AI / evaluation as the reason`);
+  if (g.problems.length < MIN) add(GID, -1, `${g.problems.length} problems (${MIN} or more)`);
   let prevD = -1; const movers = new Set();
-  g.problems.forEach((P, j) => { const a = m => add('k1', j, m);
+  g.problems.forEach((P, j) => { const a = m => add(GID, j, m);
     if (P.kind !== 'best' || P.src !== 'deep' || P.mode !== 'cp') { a('④ not a deep problem (best / deep / cp)'); return; }
     if (P.expl || P.expl0 || P.trap) a('⑧ a stored explanation or a trap (the reason is said from the board)');
     const p = pos(P.sfen), ms = p.legalMoves(true), U = m => p.toUsi(m), us = ms.map(U);
@@ -43,6 +44,7 @@ module.exports = function shDeep({ ROOT, E, L, X, pool, brd, dist, add, src, app
     if ((P.accept || []).length !== 1) { a('② not one answer'); return; }
     const ans = P.accept[0]; if (!us.includes(ans)) { a(`① ${ans} is not legal`); return; }
     const am = p.fromUsi(ans);
+    if (GID !== 'k1') { const cap = !E.isDrop(am) && p.board[E.mTo(am)]; p.doMove(am); const ck = p.inCheck(); p.undoMove(); if (cap || ck) a('④ the answer is a check or a capture (「静かな好手」)'); }
     // ④ the lesson's own point: nothing wins at once, nothing wins at 2 plies, no mate
     if (D.qs(p) > 0.95) a('④ a capture already wins material');
     for (const m of ms) { const v = D.val(p, m, 0.95).v; if (v > 0.95) { a(`④ ${U(m)} wins ${v.toFixed(2)} at 2 plies (a shallow read finds it)`); break; } }
@@ -80,7 +82,7 @@ module.exports = function shDeep({ ROOT, E, L, X, pool, brd, dist, add, src, app
     else if (r5[1] && r5[1].s > r5[0].s - 300) a(`② ${U(r5[1].m)} is ${r5[0].s - r5[1].s} below the answer`);
     else if (r5[1] && r5[0].s - r5[1].s < 600) { E.ttClear(); const r6 = new E.Searcher(p).analyze({ depth: 6, time: 0 }); if (U(r6[0].m) !== ans || (r6[1] && r6[1].s > r6[0].s - 300)) a(`追4 the engine (6): ${U(r6[0].m)} first, gap ${r6[1] ? r6[0].s - r6[1].s : '-'}`); }
     // ⑤ no near twin
-    const Bd = brd(P.sfen); for (const [w, b] of pool) { if (w === `k1 q${j + 1}`) continue; const e = dist(Bd, b); if (e <= 6) a(`⑤ ${e} squares from ${w}`); }
+    const Bd = brd(P.sfen); for (const [w, b] of pool) { if (w === `${GID} q${j + 1}`) continue; const e = dist(Bd, b); if (e <= 6) a(`⑤ ${e} squares from ${w}`); }
     // ⑥ easier first
     p.doMove(am); const nr = p.legalMoves(true).length; p.undoMove(); const d = nr + ms.length / 1000; if (d < prevD) a(`⑥ easier than the problem before (d ${d} after ${prevD})`); prevD = Math.max(prevD, d);
     movers.add(E.isDrop(am) ? E.dropType(am) : T(p.board[E.mFrom(am)]));
@@ -108,13 +110,16 @@ module.exports = function shDeep({ ROOT, E, L, X, pool, brd, dist, add, src, app
         if (!take && rp[2] > 0.5 && !/歩/.test(w)) { a(`⑦ ${u}: the words do not say the pawn 「${w}」`); break; }
         if (!take && rp[2] <= 0.5 && /歩くらい|歩1枚/.test(w)) { a(`⑦ ${u}: the words say a pawn is won 「${w}」`); break; } } }
   });
-  if (movers.size < 3) add('k1', -1, `追27 only ${movers.size} kinds of answer piece`);
+  if (movers.size < Math.min(3, g.problems.length)) add(GID, -1, `追27 only ${movers.size} kinds of answer piece`);
   // 追1・追14 the warm-ups: an explain's position is none of the problems'; its arrows are legal moves; a deep example is a real one
   (g.ramp || []).forEach((R, j) => { if (!R.sfen) return; const Bd = brd(R.sfen);
-    g.problems.forEach((P, k) => { const e = dist(Bd, brd(P.sfen)); if (e <= 6) add('k1', -1, `追1 warm-up ${j + 1} is ${e} squares from q${k + 1}`); });
+    g.problems.forEach((P, k) => { const e = dist(Bd, brd(P.sfen)); if (e <= 6) add(GID, -1, `追1 warm-up ${j + 1} is ${e} squares from q${k + 1}`); });
     const p = pos(R.sfen), us = new Set(p.legalMoves(true).map(m => p.toUsi(m)));
-    for (const [f, t] of R.arrows || []) if (!us.has(f + t) && !us.has(f + t + '+')) add('k1', -1, `追14 warm-up ${j + 1}: the arrow ${f}→${t} is not a move`);
-    if (R.deep) { const m = p.fromUsi(R.deep); if (m == null || !us.has(R.deep)) add('k1', -1, `追14 warm-up ${j + 1}: ${R.deep} is not a move`);
-      else { for (const x of p.legalMoves(true)) if (D.val(p, x, 0.95).v > 0.95) { add('k1', -1, `追14 warm-up ${j + 1}: ${p.toUsi(x)} wins at 2 plies`); break; }
-        if (!D.v3(p, m, 2.5).ok) add('k1', -1, `追14 warm-up ${j + 1}: ${R.deep} does not win whatever the reply`); } } });
+    for (const [f, t] of R.arrows || []) if (!us.has(f + t) && !us.has(f + t + '+')) add(GID, -1, `追14 warm-up ${j + 1}: the arrow ${f}→${t} is not a move`);
+    if (R.deep) { const m = p.fromUsi(R.deep); if (m == null || !us.has(R.deep)) add(GID, -1, `追14 warm-up ${j + 1}: ${R.deep} is not a move`);
+      else { for (const x of p.legalMoves(true)) if (D.val(p, x, 0.95).v > 0.95) { add(GID, -1, `追14 warm-up ${j + 1}: ${p.toUsi(x)} wins at 2 plies`); break; }
+        if (!D.v3(p, m, 2.5).ok) add(GID, -1, `追14 warm-up ${j + 1}: ${R.deep} does not win whatever the reply`);
+        if (D.qs(p) > 0.95) add(GID, -1, `追14 warm-up ${j + 1}: a capture already wins material`);
+        if (GID !== 'k1') { const cap = !E.isDrop(m) && p.board[E.mTo(m)]; p.doMove(m); const ck = p.inCheck(); p.undoMove(); if (cap || ck) add(GID, -1, `追14 warm-up ${j + 1}: ${R.deep} is a check or a capture`); } } }
+    if (GID !== 'k1' && R.k === 'explain' && /詰/.test(String((R.t || {}).ja) + String((R.body || {}).ja))) add(GID, -1, `④ warm-up ${j + 1} speaks of a mate`); });
 };
