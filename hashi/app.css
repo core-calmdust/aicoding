@@ -1160,7 +1160,7 @@ body[data-theme=night] .hfr-nav button.go,body[data-theme=night] .hfr-fin button
    Behind home: a soft painted seascape (sky, a far horizon, two small islands, a sail) — or the shared skin worn. */
 body[data-theme=sea]{--text:#1d363c;--hfb:#e7f4f1;--sh:0 0 0 1px rgba(20,60,70,.045),0 1px 2px rgba(20,60,70,.06),0 10px 26px -12px rgba(20,70,80,.24);--sh2:0 12px 40px rgba(20,70,80,.18)}
 body[data-theme=sea] .btn.go{color:#fff}
-.bgscene{display:block;background-color:var(--bg);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000' preserveAspectRatio='xMidYMax slice'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23f4faf8'/%3E%3Cstop offset='.62' stop-color='%23eaf5f2'/%3E%3Cstop offset='.63' stop-color='%23d5ece9'/%3E%3Cstop offset='1' stop-color='%23bfe2de'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1600' height='1000' fill='url(%23s)'/%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.55' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M120 760q40-10 80 0M520 840q50-12 100 0M980 780q40-10 80 0M1300 880q60-14 120 0M300 920q50-12 100 0M820 940q40-10 80 0'/%3E%3C/g%3E%3Cg opacity='.55'%3E%3Cellipse cx='250' cy='640' rx='120' ry='16' fill='%23cfe8e3'/%3E%3Cpath d='M160 640q90-60 180 0z' fill='%23bfdcc4'/%3E%3Cellipse cx='1330' cy='655' rx='90' ry='12' fill='%23cfe8e3'/%3E%3Cpath d='M1262 655q68-44 136 0z' fill='%23c4ddc8'/%3E%3Cpath d='M980 636v-62l-40 54z' fill='%23ffffff'/%3E%3Cpath d='M984 640v-74l34 66z' fill='%23fbe3d3'/%3E%3Cpath d='M946 642h80l-10 12h-60z' fill='%23d8b48e'/%3E%3C/g%3E%3C/svg%3E");background-size:cover;background-position:50% 100%}
+.bgscene{display:block;background-color:var(--bg);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000' preserveAspectRatio='xMidYMax slice'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23f4faf8'/%3E%3Cstop offset='.62' stop-color='%23eaf5f2'/%3E%3Cstop offset='.63' stop-color='%23d5ece9'/%3E%3Cstop offset='1' stop-color='%23bfe2de'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1600' height='1000' fill='url(%23s)'/%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.55' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M120 760q40-10 80 0M520 840q50-12 100 0M980 780q40-10 80 0M1300 880q60-14 120 0M300 920q50-12 100 0M820 940q40-10 80 0'/%3E%3C/g%3E%3Cg opacity='.55'%3E%3Cellipse cx='250' cy='640' rx='120' ry='16' fill='%23cfe8e3'/%3E%3Cpath d='M160 640q90-60 180 0z' fill='%23bfdcc4'/%3E%3Cellipse cx='1330' cy='655' rx='90' ry='12' fill='%23cfe8e3'/%3E%3Cpath d='M1262 655q68-44 136 0z' fill='%23c4ddc8'/%3E%3C/g%3E%3C/svg%3E");background-size:cover;background-position:50% 100%}
 .bgscene.ssk{background-image:none}
 body[data-screen=level] .bgscene{opacity:.85}
 body[data-screen=play] .bgscene{opacity:0}
@@ -1189,3 +1189,38 @@ body.sskdark .sech h2,body.sskdark .hwrap>h2{color:#fff}
 body.sskon .lbar{margin-top:12px;border-radius:20px;background:var(--card);box-shadow:var(--sh);max-width:min(1120px,calc(100% - 24px))}
 @media (max-width:560px){ .lbar{flex-wrap:wrap;row-gap:6px} .lvt{flex:1;min-width:0} .lvt b{font-size:23px;line-height:1.25} .lvi{flex-basis:100%;padding-inline-start:46px} }
 .lvno{font-size:12px}
+/* the rules course: the sea fills the whole stage (no square of a second blue inside the frame, no light cut at its edges) */
+.hfr-stage{overflow:hidden}
+.hfr .hfr-board{position:absolute;inset:0;width:auto;height:auto;aspect-ratio:auto}
+.hfr .is-intro .hfr-board,.hfr.is-intro .hfr-board,.hfr.is-fin .hfr-board{width:auto}
+.hfr-board .hb-water{border-radius:0}
+/* (2026-12-04 review) no text under 12px on a phone, nothing cut with "…": the LEVEL label, the bottom tabs (two lines when a
+   language needs them), the series name, the group lines (wrap), the small gacha / book texts */
+.stpanel .lv .lvno{font-size:12px}
+.top .series{font-size:12px}
+.stgh{flex-wrap:wrap;row-gap:2px}.stgh span{white-space:normal;overflow:visible;text-overflow:clip;flex-basis:12em}
+@media (max-width:760px){ .stgh span{font-size:12.5px} }
+@media (max-width:380px){ .tabs button{font-size:12px;letter-spacing:-.02em} }
+.tabs button span{white-space:normal;line-height:1.08;text-align:center;overflow-wrap:anywhere;display:block}
+.zrew span{font-size:12px}.zrew em{font-size:12px}.gcard .dup,.gcard .ct,.gcards.ten .gcard b{font-size:12px}
+.sgbar button small{font-size:12px}
+/* the hint count stays on the bulb in the side column (a phone on its side) */
+@media (max-height:500px) and (orientation:landscape){ .pctl .cb sup{top:calc(50% - 24px);inset-inline-start:calc(50% + 9px)} .pctl{padding:6px 4px} }
+/* a phone on its side: the top bar becomes a slim column on the left, so the sea gets the whole height (the big boards' islands
+   grow from r 10px to about 13px) */
+@media (max-height:500px) and (orientation:landscape){
+  #play{grid-template-columns:auto minmax(0,1fr) 72px;grid-template-rows:auto minmax(0,1fr)}
+  #play .pbar{grid-column:1;grid-row:1/3;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:6px;width:66px;padding:max(8px,env(safe-area-inset-top)) 4px 8px max(4px,env(safe-area-inset-left));margin:8px 0 10px;border-radius:0 18px 18px 0}
+  #play .pinfo{display:flex;flex-direction:column;align-items:center;gap:4px}
+  #play .pinfo i{width:26px;height:1.5px}
+  #play .pinfo b{font-size:17px}
+  #play .pright{display:flex;flex-direction:column;align-items:center;gap:4px}
+  #play .ptime{font-size:13px}
+  #play .prule{grid-column:2;grid-row:1}
+  #play .pboard{grid-column:2;grid-row:2;margin:6px 6px 8px}
+  #play .pctl{grid-column:3;grid-row:1/3}
+}
+/* a locked variant still shows its little sea in colour (dimmed), not a washed-out grey */
+.vcard.lock{opacity:.92}.vcard.lock .vpic{filter:saturate(.55) brightness(.82)}
+.vcard.lock .vlkp{background:rgba(10,40,50,.28)}
+.vcard.lock .vlkp svg{stroke:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
