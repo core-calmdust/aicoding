@@ -939,3 +939,4 @@
   - バックギャモン `backgammon-wildbg`（`ply: 2`）：backgammon/bg.js の evalRoll（wildbg の contact / race ネット＋ベアオフDB、backgammon/tools/load.js で読みこむ）、深さ2（21通りの目ごとに1手先を見た最善）。キューブなしのゲームの勝率。ダブル・テイク・パスは駒を動かさないので値もそのまま。
   - 合法手が1つだけの局面（取りの強制など）は読まないので、その次の局面の値を使う。
   - 新しい局を足したら `node tools/museum-match-eval.js <ms> <id…>` で計算し、match.js の EVAL_V と museum.js の match.js?v= を上げる。
+- 2026-12-04 名局選に「棋壇総司令・謝侠遜、広州で黄松軒を破る」（謝侠遜 対 黄松軒、1936年1月1日、広州（長堤青年会））。
