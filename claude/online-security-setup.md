@@ -44,6 +44,13 @@
   - 公開前は各ゲームのカードで「オンライン（準備中）」と出て選べない（前のプロジェクトがないので `rehome()` の戻り先はなく、節 `<node>secv` が読めないことで判定）。公開後は次に開いたときから使える。
 - 配線の確認：`node shared/tools/roottest.js`（全ゲームを「公開後」「公開前」「通信不可」の3状態で読み込み、使うプロジェクトと全パスが節の下かを調べる）。
 
+## 0.0.3 フリックリンクス（golf）のオンライン（2026-12-04）：konane-multiplay のルールの貼り替え
+- おはじき系DB（connect4-multiplay）はルールの大きさが上限に近いため、golf は `konane-multiplay` の `golf/` に置く（`golf/firebase-config.js`）。
+- `konane-multiplay` の「Realtime Database → ルール」に `konane/database.rules.json` の中身を全部貼って公開する
+  （`https://raw.githubusercontent.com/core-calmdust/aicoding/main/konane/database.rules.json`）。
+  既存のゲームの部分は今までと同じで、`golf` の節が増えただけ。公開するまでフリックリンクスのオンラインは「準備中」（ほかは何も変わらない）。
+- 追加の設定（Authentication・承認済みドメイン・App Check）は不要（同じプロジェクト）。
+
 ## 0.0.2 ドミノのオンライン（2026-12-01）：connect4-multiplay（Flick-Action-Group）のルールの貼り替え
 - `connect4-multiplay`（表示名 Flick-Action-Group）の「Realtime Database → ルール」に `shared/flick.database.rules.json` の中身を全部貼って公開する
   （`https://raw.githubusercontent.com/core-calmdust/aicoding/main/shared/flick.database.rules.json`）。

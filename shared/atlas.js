@@ -133,6 +133,8 @@
       name: N('キャロム', 'Carrom', '克朗棋', '캐롬', 'Carrom', 'Carrom', 'Carrom', 'Carrom', 'कैरम', 'كيرم', 'Карром', '克朗棋', 'Karambol', 'Carrom') },
     { id: 'crokinole', cat: 'action', store: ['aicoding-crokinole'], href: 'atlas/#games/crokinole', only3d: true, color: '#b8742a', released: '2026-11-09', tags: ['classic', 'ai', 'mobile'], total: {},
       name: N('クロキノール', 'Crokinole', '克罗基诺', '크로키놀', 'Crokinole', 'Crokinole', 'Crokinole', 'Crokinole', 'क्रोकिनोल', 'كروكينول', 'Крокинол', '克羅基諾', 'Crokinole', 'Crokinole') },
+    { id: 'golf', original: true, cat: 'action', store: ['aicoding-golf-stages'], href: 'atlas/#games/golf', only3d: true, color: '#1f9d2f', alpha: true, released: '2026-12-04', tags: ['ai', 'rated', 'puzzles', 'variants', 'mobile'], total: { pz: 54 },   /* (3D専用 2026-12-04: ヘックスタイルのフリックリンクス、6コース×9ホール) */
+      name: N('フリックリンクス', 'Flick Links', '弹指林克斯', '플릭 링크스', 'Flick Links', 'Flick Links', 'Flick Links', 'Flick Links', 'फ़्लिक लिंक्स', 'فليك لينكس', 'Флик-Линкс', '彈指林克斯', 'Flick Links', 'Flick Links') },
     { id: 'hockey', cat: 'action', store: ['aicoding-hockey'], href: 'atlas/#games/hockey', only3d: true, color: '#2f6fd0', released: '2026-11-09', official: '2026-11-10', tags: ['ai', 'mobile'], total: {},
       name: N('テーブルホッケー', 'Table Hockey', '桌上冰球', '테이블 하키', 'Hockey de mesa', 'Hockey de table', 'Hóquei de mesa', 'Tischhockey', 'टेबल हॉकी', 'هوكي الطاولة', 'Настольный хоккей', '桌上冰球', 'Hoki meja', 'Masa hokeyi') },
     { id: 'botao', cat: 'action', store: ['aicoding-botao'], href: 'atlas/#games/botao', only3d: true, color: '#5f9e1a', released: '2026-11-17', tags: ['classic', 'ai', 'mobile'], total: {},
@@ -271,6 +273,8 @@
     hitblow: () => { const d = J('aicoding-hitblow-pz3d') || {}; let pz = 0, st = 0; for (const k in d) if (k[0] !== '_' && d[k] && typeof d[k] === 'object') for (const i in d[k]) { const v = +d[k][i] || 0; if (v > 0) { pz++; st += v; } }   // (問題集 10 sets × 50, 2026-11-18)
       return { pz, st, pzMax: 500, dl: daily('aicoding-hitblow-daily'), rt: rated('atlas-rated-hitblow'), ru: rules('hitblow') }; },
     // (2026-11-17 ユーザー：ルールを読んでも学んだ実績が出ない) the 3D-only games had no reader at all: their rules course was never counted
+    golf: () => { const d = J('aicoding-golf-stages') || {}, H = (typeof window !== 'undefined' && window.GolfHoles) || null; let pz = 0, st = 0; for (const k in d) { const n = +d[k], p = H && H.holes[k] ? H.holes[k].par : 4; const s2 = n <= p - 2 ? 3 : n <= p - 1 ? 2 : n <= p ? 1 : 0; if (s2) { pz++; st += s2; } }
+      return { pz, st, pzMax: 54, rt: rated('atlas-rated-golf'), ru: rules('golf') }; },
     carrom: () => ({ ru: rules('carrom') }), crokinole: () => ({ ru: rules('crokinole') }), hockey: () => ({ ru: rules('hockey') }), botao: () => ({ ru: rules('botao') }),   // (3D only, 2026-11-16: 今日の一問 EASY / HARD — a day counts when either is solved)
     peg: () => { const pz = J('aicoding-peg-pz'), g = (J('aicoding-peg') || {}).goal || {}, b = Object.values(g);   // goal: { board: { b: fewest left (no hint), pf } } (2026-11-14)
       return { pz: cntPos(pz), st: starsOf(pz), dl: daily('aicoding-peg-daily'), ru: rules('peg'), pg: { g3: b.filter(x => x.b <= 3).length, g1: b.filter(x => x.b === 1).length, pf: b.filter(x => x.pf).length } }; },

@@ -146,18 +146,18 @@ if (/^#[a-z]+\/[a-z0-9-]+/.test(location.hash) && !/^#museum\//.test(location.ha
 <canvas id="confetti"></canvas>
 
 <script src="texgen.js?v=5"></script>
-<script src="npc/roster.js?v=27"></script>
+<script src="npc/roster.js?v=28"></script>
 <script src="art.js?v=25"></script>
 <script src="skins.js?v=30"></script>
-<script src="../shared/atlas-updates.js?v=79"></script>
-<script src="../shared/atlas.js?v=20261203rv4"></script>
+<script src="../shared/atlas-updates.js?v=80"></script>
+<script src="../shared/atlas.js?v=20261204gf2"></script>
 <script src="../shared/atlas-firebase-config.js?v=ac1"></script>
 <script src="../shared/atlas-account.js?v=20261109ac2as1mu"></script>
-<script src="i18n/v.js?v=20261203"></script>
+<script src="i18n/v.js?v=20261204"></script>
 <script>/* the UI strings: only ja, en and the page language (atlas/i18n/<lang>.js, made from i18n.js by tools/i18n-split.js — 2026-11-10);
    when they were made from another version of i18n.js than FULL, the whole i18n.js loads instead. Edit i18n.js, bump FULL's ?v=, run the tool. */
 (function () {
-  var FULL = 'i18n.js?v=20261203', S = window.ATLAS_I18N_SPLIT, v = FULL.split('v=')[1], l = 'ja';
+  var FULL = 'i18n.js?v=20261204', S = window.ATLAS_I18N_SPLIT, v = FULL.split('v=')[1], l = 'ja';
   try { l = localStorage.getItem('aicoding-lang') || (function (x) { return /^zh-(tw|hk|mo|hant)/i.test(x) ? 'zh-TW' : String(x).slice(0, 2); })(navigator.language || 'ja'); } catch (e) {}
   if (!S || S.v !== v) { document.write('<script src="' + FULL + '"><\/script>'); return; }
   var L = ['ja', 'en']; if (S.langs.indexOf(l) >= 0 && L.indexOf(l) < 0) L.push(l);
@@ -165,7 +165,7 @@ if (/^#[a-z]+\/[a-z0-9-]+/.test(location.hash) && !/^#museum\//.test(location.ha
   L.forEach(function (x) { document.write('<script src="i18n/' + x + '.js?v=' + v + '"><\/script>'); });
 })();
 </script>
-<script src="gamelist-i18n.js?v=20261202hf1"></script>
+<script src="gamelist-i18n.js?v=20261204gf1"></script>
 <script src="img/tex/baked.js?v=4"></script>
 <script>/* the 3D core (2026-12-01): three.js r186 (+ the r128 compatibility layer; ?three=128 loads the old version), table3d.js, the card
    tables, icons3d.js (the Atlas Mons in the rooms, the icon kit) and gacha3d.js — about 1.2 MB the home page draws nothing with — load after
@@ -176,8 +176,8 @@ if (/^#[a-z]+\/[a-z0-9-]+/.test(location.hash) && !/^#museum\//.test(location.ha
    AtlasPlaces() → Promise, 'atlas-places' tells the page (2026-11-10). */
 (function () {
   var CORE = (/[?&]three=128\b/.test(location.search) ? ['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'] : ['vendor/three-r187.min.js?v=1', 'vendor/three-compat.js?v=15'])
-      .concat(['table3d.js?v=194', 'models/cardtables.js?v=4', 'icons3d.js?v=57', 'gacha3d.js?v=8']),
-    PLACES = 'tables3d.js?v=173', k = 0, p = null, pp = null, now = /^#[a-z]+\/[a-z0-9-]+/.test(location.hash);
+      .concat(['table3d.js?v=195', 'models/cardtables.js?v=4', 'icons3d.js?v=58', 'gacha3d.js?v=8']),
+    PLACES = 'tables3d.js?v=174', k = 0, p = null, pp = null, now = /^#[a-z]+\/[a-z0-9-]+/.test(location.hash);
   try { k = +(localStorage.getItem('atlas-table') || 0) || 0; var m = /[?&]tbl=(\d+)/.exec(location.search); if (m) k = +m[1]; } catch (e) {}
   function add(src) { return new Promise(function (res) { var s = document.createElement('script'); s.src = src; s.async = false; s.onload = s.onerror = function () { res(); }; document.head.appendChild(s); }); }
   function ev(n) { try { dispatchEvent(new Event(n)); } catch (e) {} }
@@ -203,7 +203,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   }, 60);
 };</script>
 <script src="../shared/tapword.js?v=1"></script>
-<script src="lazy.js?v=623"></script>
+<script src="lazy.js?v=626"></script>
 <script src="puzzle-lines.js?v=2"></script>
 <script src="puzzles.js?v=77"></script>
 <script>/* lessons / openings on the 3D table (lessons3d.js, 1.5 MB): only when a lesson list or a lesson opens, or in idle time once a
@@ -211,7 +211,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
    (keep it = the DATA keys at the end of lessons3d.js — lessons3d.js warns in the console when they differ), list / next / data wait for the
    file; AtlasLessons.load() → Promise of the real AtlasLessons. A game whose own adapter has lessons (Atlas3D[id].lessons) counts too. */
 (function () {
-  var SRC = 'lessons3d.js?v=403', p = null;
+  var SRC = 'lessons3d.js?v=406', p = null;
   var IDS = ['diamond', 'foxgeese', 'konane', 'ugolki', 'fanorona', 'agon', 'latrunculi', 'dots', 'morris', 'mancala', 'tafl', 'shogi', 'chess', 'reversi', 'gomoku', 'go', 'checkers', 'xiangqi', 'janggi', 'backgammon', 'hex', 'amazons', 'connect4'];
   function load() { return p || (p = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = SRC;
     s.onload = function () { var L = window.AtlasLessons; if (L && !L.lite) res(L); else { p = null; rej(new Error('lessons3d.js')); } };
@@ -237,7 +237,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
 .rsg-ov.draw .rsg-flag{color:#b8862a!important}</style>
 <script src="../shared/resign.js?v=3"></script><script src="../shared/drawoffer.js?v=1"></script>
 <script src="../shared/tick.js?v=2"></script>
-<script src="gamelist.js?v=64"></script>
+<script src="gamelist.js?v=65"></script>
 <script>/* 博物館 (2026-12-01): museum.css / museum.js and the map (worldmap.css / .js), about 250 KB the home doesn't use — load in idle time
    after the page, or at once when the museum (or the stamp book's map) is wanted first: AtlasMuseumLoad() → Promise, AtlasMuseumLoad.ready
    once they have run ('atlas-museum'). A page opened straight on the museum (#museum, #map, #tree, #gallery …) loads them up front. */
@@ -250,7 +250,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   addEventListener('load', function () { var f = function () { L(); }; window.requestIdleCallback ? requestIdleCallback(f, { timeout: 6000 }) : setTimeout(f, 2500); });
 })();
 </script>
-<script src="npc/npc.js?v=59"></script>
+<script src="npc/npc.js?v=60"></script>
 <script src="avtalk.js?v=6"></script>
 <script>/* Page states as classes on <html> (2026-11-21) — html.cov-on: the 3D view / Historia / a sheet / a level sheet is open;
    html.bv-on: the 3D view; html.rec-on: the records page; html.bv-playing: a game is in play; html.ul-on: the news line is there; html.mu-exv / html.mu-ov: a museum viewer is in the page / open. The CSS used html:has(#bv.on,…) for these: with a
@@ -268,7 +268,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   mo = new MutationObserver(sync); mo.observe(document.body, { childList: true }); sync(); window.__pgState = sync; })();
 </script>
 <script src="museum/mu-games.js?v=3"></script>
-<script src="app.js?v=561"></script>
+<script src="app.js?v=563"></script>
 <script src="../shared/praline-badge.js?v=9" data-portal defer></script>
 <script>/* (2026-12-02 user: after the phone reloaded the tab — low memory — the home came up broken, 「56 GAMES」 from a day before)
    a page come back old (the browser's own copy of an earlier day) asks the server once for the page and, when its files' ?v differ

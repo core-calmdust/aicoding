@@ -564,6 +564,24 @@
       const big = tile(6, 6, 1.8); big.rotation.set(1.0, -.78, 0); big.position.set(-.15, Y + .72, -.25); g.add(big);
       return g;
     },
+    golf() {   // フリックリンクス: a corner of hexagonal turf tiles (one raised a level, its layered edge showing), the flag in the cup, a big dimpled ball
+      const top = M({ map: X.canvasTex('icgf', 512, 512, (c, W) => {
+        c.fillStyle = '#3f8f2c'; c.fillRect(0, 0, W, W);
+        const R = W / 6.2, hx = (x, y, f, s) => { c.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; c.lineTo(x + Math.cos(a) * R * .94, y + Math.sin(a) * R * .94); } c.closePath(); c.fillStyle = f; c.fill(); c.strokeStyle = s; c.lineWidth = 5; c.stroke(); };
+        for (let q = -1; q < 6; q++) for (let r = -1; r < 6; r++) { const x = q * R * 1.5, y = (r + (q & 1) * .5) * R * Math.sqrt(3); hx(x, y, (q + r) % 3 === 0 ? '#79c84a' : (q + 2 * r) % 4 === 0 ? '#e9d3a0' : (q * r) % 5 === 1 ? '#3b8fd6' : '#64b43c', '#2c5d22'); }
+      }), roughness: .85 });
+      const g = boardChunk(3, 3.6, top, C(0x1f9d2f, { roughness: .5, clearcoat: .3 }));
+      const Y = g.userData.lift + .5, hexG = (r, h) => { const q = new T.CylinderGeometry(r, r, h, 6); return q; };
+      const turf = C(0x86cc56, { roughness: .8 }), side = C(0x7a5536, { roughness: .8 });
+      const tile = new T.Group(); const body = mesh(hexG(.95, .5), side); body.position.y = .25; tile.add(body); const face = mesh(hexG(.92, .06), turf); face.position.y = .52; tile.add(face);
+      tile.position.set(.55, Y, -.45); g.add(tile);
+      const cup = mesh(new T.CylinderGeometry(.16, .16, .03, 24), C(0x111111, { roughness: 1 })); cup.position.set(.55, Y + .565, -.45); g.add(cup);
+      const pole = mesh(new T.CylinderGeometry(.035, .035, 1.9, 10), C(0xf6f6f0)); pole.position.set(.55, Y + 1.5, -.45); g.add(pole);
+      const flag = mesh(new T.PlaneGeometry(.75, .48), C(0xe8323a, { side: T.DoubleSide, roughness: .6 })); flag.position.set(.92, Y + 2.2, -.45); g.add(flag);
+      const dimp = M({ map: X.canvasTex('icgfb', 256, 128, (c, W) => { c.fillStyle = '#fff'; c.fillRect(0, 0, W, W / 2); for (let j = 0; j < 8; j++) for (let i = 0; i < 16; i++) { c.fillStyle = 'rgba(0,0,0,.13)'; c.beginPath(); c.arc((i + (j & 1) * .5) * W / 16, (j + .5) * W / 16, W / 44, 0, 7); c.fill(); } }), roughness: .3, clearcoat: .6 });
+      const ball = mesh(new T.SphereGeometry(.62, 40, 28), dimp); ball.position.set(-.55, Y + .62, .5); g.add(ball);
+      return g;
+    },
     cube4() {   // 立体四目並べ (the game of the 16 posts): a plywood base with 3×3 posts seen from a corner, black and white wooden beads
       // stacked on them, a big golden bead coming down onto a post (the next move)
       const top = M({ map: X.wood('icc4b', '#d9ae74', '#b0814a'), roughness: .5 });

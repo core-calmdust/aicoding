@@ -1,6 +1,6 @@
 // (2026-11-28 第2期 担当A) candidates for the chess tactics lessons「ただの駒を取る」capture・「狙われた駒を守る」escape — random sparse
 // boards that pass the strict checks of tools/lesson-verify-chbasic.js (one answer by the material search and the site's engine).
-// usage: node chess/tools/gen_tactic.js <capture|escape> <spec> [count] [seed]   spec: white pieces / black pieces, e.g. "Q,N,P,P/r,b,n,p,p"
+// usage: node chess/tools/gen_tactic.js <capture|escape|fork> <spec> [count] [seed]   spec: white pieces / black pieces, e.g. "Q,N,P,P/r,b,n,p,p"
 'use strict';
 const path = require('path');
 const V = require(path.join(__dirname, '../../tools/lesson-verify-chbasic.js'));
@@ -11,7 +11,7 @@ const [ws, bs] = spec.split('/').map(x => x ? x.split(',').filter(Boolean) : [])
 const pool = V.pool(Lb, (s) => V.DONE.has(s));
 function fenOf(b, side) { let f = ''; for (let r = 7; r >= 0; r--) { let e = 0; for (let c = 0; c < 8; c++) { const x = b[r * 8 + c]; if (!x) e++; else { if (e) f += e; e = 0; f += x; } } if (e) f += e; if (r) f += '/'; } return f + ' ' + side + ' - - 0 1'; }
 const W = process.env.ENG !== '0' ? require('./wasm.js') : null;
-const found = []; const want = +cnt;
+const found = []; const want = +cnt; const X3 = V.words3d(() => 0).X, FX = (f, u) => X3.chLsF(f, u);
 for (let it = 0; it < 3e6 && found.length < want; it++) {
   const b = Array(64).fill(''); const put = (ch) => { for (;;) { const i = rnd(64); if (b[i]) continue; if (/p/i.test(ch) && ((i >> 3) === 0 || (i >> 3) === 7)) continue; b[i] = ch; return i; } };
   put('K'); put('k'); ws.forEach(c => put(c.toUpperCase())); bs.forEach(c => put(c.toLowerCase()));
@@ -34,6 +34,15 @@ for (let it = 0; it < 3e6 && found.length < want; it++) {
     if (legal.some(u => u !== ans && u.slice(2, 4) === ans.slice(2, 4))) continue;   // (one piece can take it: the words name the target, not the taker)
     if (hgOp.some(s => !legal.some(u => u.slice(2, 4) === s && kp[u] >= m0))) continue;   // (2D hint: the red frames can be taken without a loss)
     d = legal.length;
+  } else if (sid === 'fork') {   // (2026-12-04 担当A4) a quiet move (no capture, not the king) that hits two pieces or more (the king counts, pawns do not) and wins 2 or more
+    if (hgOp.length || hgMe.length) continue;
+    const kp = K3(), mx = Math.max(...legal.map(u => kp[u])), right = legal.filter(u => kp[u] === mx);
+    if (right.length !== 1 || mx < m0 + 2) continue; ans = right[0];
+    if (p.b[E.sqOf(ans.slice(2, 4))] || (p.b[E.sqOf(ans.slice(0, 2))] & 7) === 6 || ans.length > 4) continue;
+    if (legal.some(u => u !== ans && kp[u] > mx - 2)) continue;
+    if (FX(fen, ans).hits.filter(x => x !== 'p').length < 2) continue;
+    if (process.env.PC && 'xpnbrqk'[p.b[E.sqOf(ans.slice(0, 2))] & 7] !== process.env.PC) continue;
+    d = legal.length;
   } else {
     if (hgOp.length || hgMe.length !== 1) continue; const s0 = hgMe[0]; if ((p.b[E.sqOf(s0)] & 7) === 1) continue;
     const own = legal.filter(u => u.slice(0, 2) === s0); if (own.length < 4) continue;
@@ -46,6 +55,6 @@ for (let it = 0; it < 3e6 && found.length < want; it++) {
       // (= CHESS.points: every other move under 16 — the win chance must not be saturated)
       const wp = v => 1 / (1 + Math.pow(10, -v / 400)); if (!bad && R.slice(1).some(e => Math.round(20 * (1 - (wp(R[0].v) - wp(e.v)) / .45)) >= 16)) bad = true; } if (bad) continue; }
   const F = V.words3d(() => 0).X.chLsF(fen, ans);
-  found.push({ fen, ans, d, pc: F.pc, cap: F.cap, taken: F.taken, marks: (sid === 'capture' ? hgOp : hgMe).length });
+  found.push({ fen, ans, d, pc: F.pc, cap: F.cap, taken: F.taken, marks: (sid === 'capture' ? hgOp : hgMe).length, hits: F.hits });
   console.log(JSON.stringify(found[found.length - 1]));
 }

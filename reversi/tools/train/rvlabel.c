@@ -34,10 +34,24 @@ static Model M;
 static double MA = 357.32, MB = 1.1, MC = -3.14;   // Multi-ProbCut sigma (the header's, else engine.js MPC_V4)
 
 // ------------------------------------------------------------------ the engine with these weights (as engine.js wasmWeights)
+/* (2026-12-04) a network's blob ('PNET', weights version 6: the site's weights.bin.gz, or a .bin of pnet-export.py) goes into the
+   engine's memory as it is — set_patterns sees that it is one (engine.c pnDetect). The patterns are set B with 4 extras, 60 phases;
+   Multi-ProbCut's sigma is in the blob's header (three float32 at byte 36), as engine.js setWeightsNet. Without wasm's SIMD the
+   evaluation is engine.c's plain loop: the same sums in another order, so a value can differ from the site's by 1/100 disc. */
+static int16_t *load_pnet(const char *fn, size_t *words) {
+  gzFile g = gzopen(fn, "rb"); if (!g) return 0;
+  size_t cap = 1 << 24, n = 0; unsigned char *buf = malloc(cap); int r;
+  while ((r = gzread(g, buf + n, (unsigned)(cap - n))) > 0) { n += r; if (n == cap) { cap *= 2; buf = realloc(buf, cap); } }
+  gzclose(g);
+  if (n < 64 || memcmp(buf, "TENP", 4)) { free(buf); return 0; }   /* (int16 0x4554, 0x504E, little-endian) */
+  *words = (n + 1) / 2; return (int16_t *)buf;
+}
 static int setup(const char *wfile) {
-  int16_t *w = load_weights(wfile, &M); if (!w) return -1;
+  size_t pw = 0; int16_t *pn = load_pnet(wfile, &pw);
+  int16_t *w = pn ? pn : load_weights(wfile, &M); if (!w) return -1;
+  if (pn) { if (model_init(&M, 'B', 60, 4)) return -1; float f[3]; memcpy(f, (char *)pn + 36, 12); M.mpc[0] = f[0]; M.mpc[1] = f[1]; M.mpc[2] = f[2]; }
   w_defer(); init();
-  const size_t nw = (size_t)M.nphase * M.phaseSize;
+  const size_t nw = pn ? pw : (size_t)M.nphase * M.phaseSize;
   i16 *dst = w_alloc((int)nw); if (!dst) { fprintf(stderr, "weights too large\n"); return -1; }
   memcpy(dst, w, nw * 2); free(w);
   const int s = M.set; int o = 0;
