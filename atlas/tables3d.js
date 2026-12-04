@@ -230,6 +230,8 @@
     diamond: { list: ['walnut', 'ebony', 'marble', 'obsidian', 'lacquer', 'leather'], get: () => { const v = ls.get('atlas-diamond-look'); return BOARDS.diamond.list.includes(v) ? v : 'walnut'; }, set: k => ls.set('atlas-diamond-look', k) },
     // ブレイクスルー (atlas/models/breakthrough.js, 2026-12-05): 'atlas-breakthrough-look' — ウォルナットの象嵌盤 (the default) · 大理石と孔雀石 · 緑の革張り · スレート (the 2D page's four) · メープルとウェンジ · 朱と黒の漆
     breakthrough: { list: ['walnut', 'marble', 'leather', 'slate', 'maple', 'lacquer'], get: () => { const v = ls.get('atlas-breakthrough-look'); return BOARDS.breakthrough.list.includes(v) ? v : 'walnut'; }, set: k => ls.set('atlas-breakthrough-look', k) },
+    // アルティメット三目並べ (atlas/models/uttt.js, 2026-12-05): 'atlas-uttt-look' — the 2D page's six boards: 学校の石板 (the default) · くるみと真鍮 · 和紙と墨 · 古紙とインク · 大理石と金 · 桜材と黒檀
+    uttt: { list: ['slate', 'walnut', 'washi', 'parchment', 'marble', 'cherry'], get: () => { const v = ls.get('atlas-uttt-look'); return BOARDS.uttt.list.includes(v) ? v : 'slate'; }, set: k => ls.set('atlas-uttt-look', k) },
     foxgeese: { list: ['meadow', 'oak', 'bauhaus', 'lux', 'norse', 'delft'], get: () => { let v = ls.get('atlas-foxgeese-look'); v = { slate: 'norse', linen: 'delft', night: 'lux', paper: 'bauhaus' }[v] || v; return BOARDS.foxgeese.list.includes(v) ? v : 'meadow'; }, set: k => ls.set('atlas-foxgeese-look', k) },
     // patolli (atlas/models/patolli.js, 2026-11-16): the 2D page's own board design ('aicoding-patolli' settings.design), as peg — ござ (the default) · 鹿革 · 石板 · 絵文書 · トルコ石 · 夜
     patolli: { list: ['petate', 'hide', 'stone', 'codex', 'mosaic', 'night'],
@@ -342,6 +344,14 @@
     obsidian: { ja: '黒曜石と金', en: 'Obsidian & gold', zh: '黑曜石与金', 'zh-TW': '黑曜石與金', ko: '흑요석과 금', es: 'Obsidiana y oro', fr: 'Obsidienne et or', pt: 'Obsidiana e ouro', de: 'Obsidian & Gold', ru: 'Обсидиан и золото', tr: 'Obsidyen ve altın', id: 'Obsidian & emas', hi: 'ऑब्सिडियन और सोना', ar: 'سبج وذهب' },
     lacquer: { ja: '漆と金蒔絵', en: 'Urushi & gold maki-e', zh: '漆与金莳绘', 'zh-TW': '漆與金蒔繪', ko: '옻칠과 금 마키에', es: 'Laca urushi y oro', fr: 'Laque urushi et or', pt: 'Laca urushi e ouro', de: 'Urushi-Lack & Gold', ru: 'Лак уруси и золото', tr: 'Urushi lake ve altın', id: 'Pernis urushi & emas', hi: 'उरुशी लाख और सोना', ar: 'ورنيش أوروشي وذهب' },
     leather: { ja: '革と金箔押し', en: 'Gilt-tooled leather', zh: '烫金皮革', 'zh-TW': '燙金皮革', ko: '금박 가죽', es: 'Cuero repujado en oro', fr: 'Cuir doré au fer', pt: 'Couro com douração', de: 'Goldgeprägtes Leder', ru: 'Кожа с золотым тиснением', tr: 'Altın varaklı deri', id: 'Kulit berhias emas', hi: 'सुनहरी छाप वाला चमड़ा', ar: 'جلد مذهّب' },
+    },
+    uttt: {
+    slate: {"ja": "黒板（石盤）", "en": "School slate", "zh": "黑板（石板）", "zh-TW": "黑板（石板）", "ko": "칠판(석판)", "es": "Pizarra escolar", "fr": "Ardoise d’écolier", "pt": "Lousa escolar", "de": "Schiefertafel", "ru": "Грифельная доска", "tr": "Okul arduvazı", "id": "Batu tulis sekolah", "hi": "स्कूल की स्लेट", "ar": "لوح أردواز مدرسي"},
+    walnut: {"ja": "ウォールナットと真鍮", "en": "Walnut & brass", "zh": "胡桃木与黄铜", "zh-TW": "胡桃木與黃銅", "ko": "월넛과 황동", "es": "Nogal y latón", "fr": "Noyer et laiton", "pt": "Nogueira e latão", "de": "Nussbaum & Messing", "ru": "Орех и латунь", "tr": "Ceviz ve pirinç", "id": "Kayu walnut & kuningan", "hi": "अखरोट की लकड़ी और पीतल", "ar": "جوز ونحاس"},
+    washi: {"ja": "和紙と墨", "en": "Washi & sumi", "zh": "和纸与墨", "zh-TW": "和紙與墨", "ko": "화지와 먹", "es": "Washi y sumi", "fr": "Washi et sumi", "pt": "Washi e sumi", "de": "Washi & Sumi", "ru": "Васи и тушь", "tr": "Washi ve sumi", "id": "Washi & sumi", "hi": "वाशी और सुमी", "ar": "واشي وحبر سومي"},
+    parchment: {"ja": "古い紙とインク", "en": "Old paper & ink", "zh": "旧纸与墨水", "zh-TW": "舊紙與墨水", "ko": "낡은 종이와 잉크", "es": "Papel viejo y tinta", "fr": "Vieux papier et encre", "pt": "Papel antigo e tinta", "de": "Altes Papier & Tinte", "ru": "Старая бумага и чернила", "tr": "Eski kâğıt ve mürekkep", "id": "Kertas tua & tinta", "hi": "पुराना कागज़ और स्याही", "ar": "ورق قديم وحبر"},
+    marble: {"ja": "大理石と金", "en": "Marble & gold", "zh": "大理石与金", "zh-TW": "大理石與金", "ko": "대리석과 금", "es": "Mármol y oro", "fr": "Marbre et or", "pt": "Mármore e ouro", "de": "Marmor & Gold", "ru": "Мрамор и золото", "tr": "Mermer ve altın", "id": "Marmer & emas", "hi": "संगमरमर और सोना", "ar": "رخام وذهب"},
+    cherry: {"ja": "桜材と黒檀", "en": "Cherry & ebony", "zh": "樱桃木与黑檀", "zh-TW": "櫻桃木與黑檀", "ko": "벚나무와 흑단", "es": "Cerezo y ébano", "fr": "Merisier et ébène", "pt": "Cerejeira e ébano", "de": "Kirsche & Ebenholz", "ru": "Вишня и эбен", "tr": "Kiraz ve abanoz", "id": "Kayu ceri & eboni", "hi": "चेरी की लकड़ी और आबनूस", "ar": "خشب الكرز والأبنوس"},
     },
     breakthrough: {
     walnut: { ja: "ウォルナットの象嵌盤", en: "Walnut marquetry", zh: "胡桃木镶嵌", "zh-TW": "胡桃木鑲嵌", ko: "월넛 상감", es: "Marquetería de nogal", fr: "Marqueterie de noyer", pt: "Marchetaria de nogueira", de: "Nussbaum-Intarsie", ru: "Ореховая инкрустация", tr: "Ceviz kakma", id: "Intarsia walnut", hi: "अखरोट की जड़ाई", ar: "تطعيم خشب الجوز" },
@@ -588,6 +598,15 @@
       silver: { ja: '銀と宝石', en: 'Silver & gems', zh: '银与宝石', 'zh-TW': '銀與寶石', ko: '은과 보석', es: 'Plata y gemas', fr: 'Argent et gemmes', pt: 'Prata e gemas', de: 'Silber & Edelsteine', ru: 'Серебро и камни', tr: 'Gümüş ve mücevher', id: 'Perak & permata', hi: 'चाँदी और रत्न', ar: 'فضة وجواهر' },
     } };
   // ブレイクスルー (atlas/models/breakthrough.js SETS, 2026-12-05): 'atlas-breakthrough-pc3' — 柘植と黒檀 (the default) · 雪花石膏と縞瑪瑙 · 銀と青銅 · シーグラスとコバルト (the 2D page's four) · 白磁と瑠璃釉 · 朱漆と黒漆
+  // アルティメット三目並べ (atlas/models/uttt.js SETS, 2026-12-05): 'atlas-uttt-pc3' — チョーク (the default) · 朱漆と象牙の駒 (3D tokens) · 墨と朱の筆 · ペンとインク (the 2D page's four)
+  PIECES.uttt = { list: ['chalk', 'token', 'brush', 'ink'], get: () => { const v = ls.get('atlas-uttt-pc3'); return PIECES.uttt.list.includes(v) ? v : 'chalk'; }, set: k => ls.set('atlas-uttt-pc3', k),
+    thumb: k => new URL('img/pc3-uttt-' + k + '.webp?v=1', ME).href,
+    names: {
+      chalk: {"ja": "チョーク", "en": "Chalk", "zh": "粉笔", "zh-TW": "粉筆", "ko": "분필", "es": "Tiza", "fr": "Craie", "pt": "Giz", "de": "Kreide", "ru": "Мел", "tr": "Tebeşir", "id": "Kapur", "hi": "चॉक", "ar": "طباشير"},
+      token: {"ja": "朱漆と象牙の駒", "en": "Lacquer & ivory", "zh": "朱漆与象牙棋子", "zh-TW": "朱漆與象牙棋子", "ko": "주칠과 상아 말", "es": "Laca y marfil", "fr": "Laque et ivoire", "pt": "Laca e marfim", "de": "Lack & Elfenbein", "ru": "Лак и слоновая кость", "tr": "Lake ve fildişi", "id": "Pernis & gading", "hi": "लाख और हाथीदाँत", "ar": "ورنيش وعاج"},
+      brush: {"ja": "墨と朱の筆", "en": "Sumi & vermilion brush", "zh": "墨与朱砂毛笔", "zh-TW": "墨與朱砂毛筆", "ko": "먹과 주홍 붓", "es": "Pincel sumi y bermellón", "fr": "Pinceau sumi et vermillon", "pt": "Pincel sumi e vermelhão", "de": "Sumi- & Zinnoberpinsel", "ru": "Кисть: тушь и киноварь", "tr": "Sumi ve zencefre fırça", "id": "Kuas sumi & merah vermilion", "hi": "सुमी और सिंदूरी ब्रश", "ar": "فرشاة حبر سومي وزنجفر"},
+      ink: {"ja": "ペンとインク", "en": "Pen & ink", "zh": "钢笔与墨水", "zh-TW": "鋼筆與墨水", "ko": "펜과 잉크", "es": "Pluma y tinta", "fr": "Plume et encre", "pt": "Pena e tinta", "de": "Feder & Tinte", "ru": "Перо и чернила", "tr": "Kalem ve mürekkep", "id": "Pena & tinta", "hi": "कलम और स्याही", "ar": "ريشة وحبر"},
+    } };
   PIECES.breakthrough = { list: ['wood', 'stone', 'metal', 'glass', 'porcelain', 'lacquer'], get: () => { const v = ls.get('atlas-breakthrough-pc3'); return PIECES.breakthrough.list.includes(v) ? v : 'wood'; }, set: k => ls.set('atlas-breakthrough-pc3', k),
     thumb: k => new URL('img/pc3-breakthrough-' + k + '.webp?v=1', ME).href,
     names: {
@@ -771,6 +790,7 @@
     patolli: ["#170f0b", "radial-gradient(1100px 620px at 14% -14%, rgba(18, 164, 184, 0.26) 0%, transparent 62%), radial-gradient(900px 600px at 112% 116%, rgba(216, 69, 44, 0.24) 0%, transparent 60%), repeating-linear-gradient(45deg, rgba(216, 189, 124, 0.035) 0 6px, transparent 6px 12px)"],
     foxgeese: ["#12150a", "radial-gradient(1200px 700px at 28% -10%, #424b17, transparent 60%), radial-gradient(900px 600px at 110% 110%, #3a2414, transparent 60%)"],
     latrunculi: ["#15110b", "radial-gradient(1200px 700px at 28% -10%, #433421, transparent 60%), radial-gradient(900px 600px at 110% 110%, #3a1a14, transparent 60%)"],
+    uttt: ["#0d1210", "radial-gradient(1200px 700px at 28% -10%, #24352d, transparent 60%), radial-gradient(900px 600px at 110% 110%, #3a2a1c, transparent 60%)"],
     breakthrough: ["#120c08", "radial-gradient(1200px 700px at 28% -10%, #4a2c18, transparent 60%), radial-gradient(900px 600px at 110% 110%, #2a1a10, transparent 60%)"],
     konane: ["#03201f", "radial-gradient(1200px 700px at 28% -10%, #0c5a55, transparent 60%), radial-gradient(900px 600px at 110% 110%, #3a2414, transparent 60%)"],
     fanorona: ["#170b06", "radial-gradient(1200px 700px at 28% -10%, #4b2510, transparent 60%), radial-gradient(900px 600px at 110% 110%, #3d1c0b, transparent 60%)"],

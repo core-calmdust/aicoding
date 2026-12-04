@@ -2397,3 +2397,11 @@ document.addEventListener('keydown', e => {
   navGo(k);
 });
 window.addEventListener('resize', () => renderFx());
+// the portal's 3D card opens this page at a part of it (2026-12-05, as backgammon/app.js): ?mode=puzzle | lesson
+{ const q = new URLSearchParams(location.search), m = q.get('mode');
+  if (m === 'puzzle' || m === 'lesson') {
+    const go = () => { try { if (m === 'puzzle') openPuzzles(); else openLessons(); } catch (e) {}
+      ['mode', 'sub', 'tc'].forEach(k => q.delete(k)); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); };
+    if (document.readyState === 'complete') setTimeout(go, 600); else addEventListener('load', () => setTimeout(go, 600));
+  }
+}

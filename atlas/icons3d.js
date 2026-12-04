@@ -1510,6 +1510,50 @@
       const hw = new T.Group(); hw.add(heart); heart.rotation.x = -.12; hw.rotation.y = -Math.PI / 4 + .18; hw.position.set(.95, .78, .9); g0.add(hw);
       return g0;
     },
+    uttt() {   // アルティメット三目並べ (uttt/, 2026-12-05): a school slate in its oak frame (the game's default board): a corner of the big chalk grid close up, a
+      // small grid in each of its cells, small × and pink ○, the top-right board won by a big chalk ×; a stick of
+      // white chalk and a stick of pink chalk lie on the slate in front, with a little chalk dust
+      let sd = 21; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      // a chalk stroke: grains stamped along the line, thinner and broken where the stick skipped on the slate's grain
+      const chalk = (c, x0, y0, x1, y1, w, col) => {
+        const L = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(L / 1.3), ux = (x1 - x0) / L, uy = (y1 - y0) / L;
+        for (let i = 0; i <= n; i++) {
+          const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t, ww = w * (.78 + .22 * Math.sin(t * 9 + x0)) * (t < .04 || t > .96 ? .7 : 1);
+          for (let k = 0; k < ww * .9; k++) { if (rnd() < .2) continue; const o = (rnd() - .5) * ww; c.globalAlpha = .45 + rnd() * .5; c.fillStyle = col; c.fillRect(x - uy * o + (rnd() - .5) * 1.4, y + ux * o + (rnd() - .5) * 1.4, 1.2 + rnd() * 2.2, 1.2 + rnd() * 2.2); }
+        }
+        c.globalAlpha = 1;
+      };
+      const X2 = (c, x, y, r, w, col) => { chalk(c, x - r, y - r, x + r * 1.02, y + r * .96, w, col); chalk(c, x + r, y - r * 1.02, x - r * .96, y + r, w, col); };
+      const O2 = (c, x, y, r, w, col) => { const n = 110; for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI * 2.04 - .4, a1 = (i + 1) / n * Math.PI * 2.04 - .4, q = r * (1 + .05 * Math.sin(i * .7)); chalk(c, x + Math.cos(a0) * q, y + Math.sin(a0) * q, x + Math.cos(a1) * q, y + Math.sin(a1) * q, w, col); } };
+      const W0 = '#f2f1ea', PK = '#eea6b9';
+      const top = M({ map: X.canvasTex('icut', 1024, 1024, (c, W) => {
+        // the slate: green-black with a fine grain and the cloudy smears an eraser leaves
+        c.fillStyle = '#1f2b26'; c.fillRect(0, 0, W, W);
+        for (let i = 0; i < 26000; i++) { c.fillStyle = rnd() < .5 ? `rgba(0,0,0,${.05 + rnd() * .08})` : `rgba(160,190,175,${.02 + rnd() * .035})`; c.fillRect(rnd() * W, rnd() * W, 1 + rnd() * 2, 1 + rnd() * 2); }
+        for (let i = 0; i < 9; i++) { const x = rnd() * W, y = rnd() * W, w = 160 + rnd() * 260, h = 40 + rnd() * 80; const g = c.createRadialGradient(x, y, 4, x, y, w * .6); g.addColorStop(0, 'rgba(210,225,215,.07)'); g.addColorStop(1, 'rgba(210,225,215,0)'); c.fillStyle = g; c.save(); c.translate(x, y); c.rotate((rnd() - .5) * .6); c.scale(1, h / w); c.translate(-x, -y); c.beginPath(); c.arc(x, y, w * .6, 0, 7); c.fill(); c.restore(); }
+        // a corner of the big board, close up: one crossing of the big chalk grid, four small boards each with its own small grid
+        const m = W * .03, S3 = (W - 2 * m) / 2;
+        chalk(c, m + S3 + (rnd() - .5) * 6, 0, m + S3 + (rnd() - .5) * 6, W, 30, W0); chalk(c, 0, m + S3 + (rnd() - .5) * 6, W, m + S3 + (rnd() - .5) * 6, 30, W0);
+        for (let by = 0; by < 2; by++) for (let bx = 0; bx < 2; bx++) {
+          const ox = m + bx * S3 + S3 * .13, oy = m + by * S3 + S3 * .13, s = S3 * .74;
+          for (let i = 1; i < 3; i++) { chalk(c, ox + i * s / 3, oy, ox + i * s / 3, oy + s, 13, W0); chalk(c, ox, oy + i * s / 3, ox + s, oy + i * s / 3, 13, W0); }
+        }
+        const cell = (bx, by, cx, cy) => [m + bx * S3 + S3 * .13 + (cx + .5) * S3 * .74 / 3, m + by * S3 + S3 * .13 + (cy + .5) * S3 * .74 / 3];
+        [[0, 0, 0, 0, 1], [0, 0, 2, 0, 2], [0, 0, 1, 1, 1], [0, 0, 2, 2, 2], [0, 1, 0, 1, 2], [0, 1, 1, 1, 1], [0, 1, 2, 1, 2], [0, 1, 1, 2, 1], [1, 1, 2, 0, 2], [1, 1, 0, 2, 1], [1, 1, 1, 1, 2]].forEach(([bx, by, cx, cy, p]) => { const [x, y] = cell(bx, by, cx, cy), r = S3 * .74 / 3 * .3; p === 1 ? X2(c, x, y, r, 15, W0) : O2(c, x, y, r, 13, PK); });
+        // the top-right board won by ×: its big chalk × over the small grid
+        X2(c, m + 1.5 * S3, m + .5 * S3, S3 * .36, 40, W0);
+      }), roughness: .88 });
+      const g = boardChunk(3, 3.6, top, M({ map: X.wood('icutw', '#c79a62', '#8a5f30'), roughness: .55 }));
+      // the chalk sticks: rounded ends, a dusty surface; the white one worn to a slant at the writing end
+      const dust = (key, base) => X.canvasTex(key, 128, 128, (c, W) => { c.fillStyle = base; c.fillRect(0, 0, W, W); for (let i = 0; i < 1600; i++) { c.fillStyle = rnd() < .5 ? 'rgba(0,0,0,.06)' : 'rgba(255,255,255,.18)'; c.fillRect(rnd() * W, rnd() * W, 1 + rnd() * 2, 1 + rnd() * 2); } });
+      const stick = (len, r, map) => { const pts = []; pts.push(new T.Vector2(0, -len / 2)); for (let i = 0; i <= 6; i++) { const a = -Math.PI / 2 + Math.PI / 2 * i / 6; pts.push(new T.Vector2(r * Math.cos(a) * (i ? 1 : .001), -len / 2 + r * .5 + Math.sin(a) * r * .5)); } pts.push(new T.Vector2(r, len / 2 - r * .5)); for (let i = 0; i <= 6; i++) { const a = Math.PI / 2 * i / 6; pts.push(new T.Vector2(Math.max(.001, r * Math.cos(a)), len / 2 - r * .5 + Math.sin(a) * r * .4)); }
+        const o = mesh(new T.LatheGeometry(pts, 28), M({ map, roughness: .96 })); return o; };
+      const wS = stick(.95, .1, dust('icutcw', '#f4f2ea')), pS = stick(.62, .1, dust('icutcp', '#f1aec0'));
+      g.add(at(wS, .62, .6, 1.18, 0, 0, Math.PI / 2)); wS.rotation.set(0, .5, Math.PI / 2);
+      g.add(at(pS, -.2, .6, 1.3, 0, 0, Math.PI / 2)); pS.rotation.set(0, -.25, Math.PI / 2);
+      for (let i = 0; i < 14; i++) { const d = ball(.018 + rnd() * .02, C(0xf6f4ee, { roughness: 1 })); d.position.set(1.0 + rnd() * .25, .5, 1.32 + rnd() * .14); d.scale.y = .4; g.add(d); }
+      return g;
+    },
     liarsdice() {   // ライアーダイス (liarsdice/, 2026-12-05): the game's green baize in a walnut frame; a stitched leather dice cup lies on
       // its side, mouth toward the viewer, and its five bone dice have rolled out in front — three 5s and a 1 (the wild one) and a 3:
       // “four fives” would be true
