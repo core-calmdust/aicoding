@@ -98,3 +98,22 @@ URL: https://core-calmdust.github.io/aicoding/breakthrough/ ／ トップはア�
 
 ## 未実装（今後）
 - Praline のマルチスレッド共通コア、3D（大百科の3D盤）、外部エンジンとの強さ比較、オンライン対戦の公開。
+
+## 大百科の3D卓（2026-12-05）
+- ファイル：盤と駒 `atlas/models/breakthrough.js`（`Table3D.breakthrough`・`MODELS.breakthrough`）、卓で遊ぶ `atlas/games/breakthrough.js`（`Atlas3D.breakthrough`、`mx: true`）、ルールコース `atlas/rules/breakthrough.js`。読み込みは `atlas/lazy.js`（G・F）。`atlas/tables3d.js` に盤6種・駒6種と名前（14言語）・背景色、`atlas/app.js` の `MXG`・`RTG.breakthrough`。
+- 盤6種（`atlas-breakthrough-look`、先頭が既定）：ウォルナットの象嵌盤 walnut・大理石と孔雀石 marble・緑の革張り leather・スレート slate（以上は2D版の `breakthrough/img/bd-<look>-<n>.webp` と枠 `fr-<look>.webp` をそのまま3Dの厚い板に貼る＝2Dと同じ盤）・メープルとウェンジ maple・朱と黒の漆 lacquer（この2つはその場で描く）。6・7・8路どれも。枠に象嵌の線と座標（白から見て a〜, 1〜）。
+- 駒6種（`atlas-breakthrough-pc3`）：柘植と黒檀 wood（既定）・雪花石膏と縞瑪瑙 stone・銀と青銅 metal・シーグラスとコバルト glass（以上は2Dの4組に合わせる）・白磁と瑠璃釉 porcelain・朱漆と黒漆 lacquer（襟に色の輪）。形はろくろのポーン（台座・玉縁・胴・襟・頭）。周方向28分割、輪郭は `Table3D.lp` で間引き（32個で約5万三角形）。
+- 画像：盤アイコン `atlas/img/boardic-breakthrough-<look>.webp`（tools/boardicon.html、512²）、盤サムネ `board-breakthrough-<look>.webp`（boardicon.html ?pcs=wood&el=42、640×480）、駒 `pc3-breakthrough-<set>.webp`（新設 tools/btpiece.html、640×428 el=25）。
+- 卓で遊ぶ：AI（Lv.1〜20、2D版と同じ engine.js をワーカーで。`{ type: 'think', start: null, moves, level, rule }`）・レート戦（`RTG.breakthrough`：2D版と同じ記録 `aicoding-breakthrough-rated`・RT_LV・5分＋3秒・予備選）・二人で対戦。手番（白＝先手／黒）、盤の大きさ（8×8 標準・7×7 考案時・6×6 小さい盤）。駒をタップ→光るマス（前・斜め前は青緑の点、取れる駒は赤い輪）。動きは少し浮いて滑り、取られた駒ははじき飛ばされて消える。勝った駒は光って跳ねる。待った・ヒント（Lv.14の手）・投了・時間切れ。
+- ルールコース（案内役：ガチャのアトラモ「ビショパカ」av/bishop-0、落ち着いた丁寧な口調で、うまくいったときだけ「パカ」）：10ステップ（あいさつ・ゴールの段をタップ・前へ1歩・斜め前へすり抜け・斜め前だけで取る・奥の段へ到達・自陣の手前の駒を取って止める・全部取って勝つ・盤の大きさ・対局へ）。課題は engine.js の合法手で判定、正解で解説ののち自動で次へ。14言語。
+- パズル・レッスンのタブ：一覧と進み具合は2D版の記録を出す。3D卓で解く（atlas/puzzles.js の BOOK・atlas/lessons3d.js の DATA）はまだ（2D版で遊ぶ）。
+- 確認（playwright）：PC 1440×900・1920×1080・スマホ 390×844 で1局を最後まで（AI Lv.1 に勝ち、実績・ミッションが出る）、ルールコース10ステップを全部正解で通す、Lv.5 を選んでもカードが閉じない（PC・スマホ）、アラビア語（RTL）・英語のカード。
+- 採点（大百科のチェス・チェッカー・ダイヤモンドの3D盤と並べて、厳しめ）：
+
+| 項目 | 点 | メモ |
+|---|---|---|
+| 素材感 | 4 | 2D版の木目・大理石・革・スレートの絵をそのまま板に、木口の年輪・縞瑪瑙の縞・銀の旋盤目 |
+| 陰影 | 4 | 板の面取りと接地影、駒の接地影（持ち上げると薄く広がる）、クリアコートの照り |
+| ベクター感の無さ | 4 | 盤・駒ともラスターの質感。座標の文字は彫り込み風の淡色 |
+| 視認性 | 5 | 白黒の駒がどの盤でも見分けられる。行き先・取り・最後の手の印がはっきり |
+| 統一感 | 4 | 2D版の既定（ウォルナット×柘植と黒檀）と同じ組み合わせが既定。大百科のチェス盤と並べても浮かない |
