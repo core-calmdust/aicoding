@@ -1750,7 +1750,7 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
   const int ex = exclM[ply];
   int hit = 0, ttm = 0, ttD = -1, ttF = 0, ttPv = pvNode; double ttS = 0, rawEval = -INF;
   if (H9) { h9SetPk(ply); h9Chk[ply] = inChk; h9St[ply] = 0; h9Mc[ply] = 0; h9Hit[ply] = 0; }
-  if (!ex || P[23]) {   /* (P23, 2026-12-04: the search with a move excluded reads the table too, as YaneuraOu — the entry's move, depth and evaluation; it never cuts on it and never stores) */
+  if (!ex || P[3]) {   /* (P3, 2026-12-04: the search with a move excluded reads the table too, as YaneuraOu — the entry's move, depth and evaluation; it never cuts on it and never stores) */
     TT2E *e = tt2Probe(&hit); ST(stProbe++); ST(stPv += pvNode);
     if (H9) h9Hit[ply] = hit;
     if (hit) { ST(stHit++);
