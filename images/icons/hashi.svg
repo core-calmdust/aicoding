@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <!-- 橋をかけろ: a teal sea tile — two sandy islands with grass tops and numbers, a wooden plank bridge between them, a third island below joined by a double bridge -->
+  <defs>
+    <linearGradient id="hs-sea" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#2c8f9c"/><stop offset="1" stop-color="#5cc2bb"/></linearGradient>
+    <radialGradient id="hs-reef"><stop offset=".55" stop-color="#c9f0e4" stop-opacity=".7"/><stop offset="1" stop-color="#c9f0e4" stop-opacity="0"/></radialGradient>
+    <radialGradient id="hs-sand" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff6dc"/><stop offset="1" stop-color="#ecd29e"/></radialGradient>
+    <radialGradient id="hs-grass" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#b3e3a2"/><stop offset="1" stop-color="#4f985f"/></radialGradient>
+  </defs>
+  <rect width="96" height="96" rx="22" fill="url(#hs-sea)"/>
+  <path d="M10 70q6-3 12 0M60 80q6-3 12 0M70 18q5-2.5 10 0" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="24" cy="34" r="19" fill="url(#hs-reef)"/><circle cx="72" cy="34" r="19" fill="url(#hs-reef)"/><circle cx="72" cy="74" r="17" fill="url(#hs-reef)"/>
+  <g>
+    <rect x="30" y="29" width="36" height="10" fill="rgba(0,40,50,.22)" transform="translate(0 3)"/>
+    <rect x="30" y="29" width="36" height="10" fill="#d9a06a"/>
+    <path d="M33 29v10M37.5 29v10M42 29v10M46.5 29v10M51 29v10M55.5 29v10M60 29v10M64.5 29v10" stroke="#9a6438" stroke-width="1.3"/>
+    <rect x="30" y="29" width="36" height="3" fill="#fff" opacity=".22"/>
+  </g>
+  <g>
+    <rect x="64.5" y="44" width="5" height="22" fill="#d9a06a"/><rect x="74.5" y="44" width="5" height="22" fill="#d9a06a"/>
+    <path d="M64.5 48h5M64.5 52h5M64.5 56h5M64.5 60h5M64.5 64h5M74.5 48h5M74.5 52h5M74.5 56h5M74.5 60h5M74.5 64h5" stroke="#9a6438" stroke-width="1.1"/>
+  </g>
+  <g>
+    <circle cx="25.5" cy="36.5" r="13" fill="rgba(0,40,50,.22)"/><circle cx="24" cy="34" r="13" fill="#d6b582"/><circle cx="24" cy="33.4" r="12.2" fill="url(#hs-sand)"/><circle cx="23.6" cy="32" r="9.3" fill="url(#hs-grass)"/>
+    <circle cx="73.5" cy="36.5" r="13" fill="rgba(0,40,50,.22)"/><circle cx="72" cy="34" r="13" fill="#d6b582"/><circle cx="72" cy="33.4" r="12.2" fill="url(#hs-sand)"/><circle cx="71.6" cy="32" r="9.3" fill="url(#hs-grass)"/>
+    <circle cx="73.5" cy="76.5" r="11" fill="rgba(0,40,50,.22)"/><circle cx="72" cy="74" r="11" fill="#d6b582"/><circle cx="72" cy="73.4" r="10.3" fill="url(#hs-sand)"/><circle cx="71.7" cy="72.2" r="7.8" fill="url(#hs-grass)"/>
+  </g>
+  <g font-family="Jost,'Zen Maru Gothic',system-ui,sans-serif" font-weight="700" text-anchor="middle" fill="#fff" stroke="#24553a" stroke-width="3" paint-order="stroke" stroke-linejoin="round">
+    <text x="23.6" y="38" font-size="16">1</text><text x="71.6" y="38" font-size="16">3</text><text x="71.7" y="77.8" font-size="14">2</text>
+  </g>
+</svg>
