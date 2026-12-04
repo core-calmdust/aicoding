@@ -256,6 +256,8 @@ const CHECKS = {
     require('./lesson-verify.js').morris72().forEach(fa => bad(g, '-', `${fa.step} q${fa.q}: ${fa.msg}`));
     // (2026-12-04 第3期 担当A2) twelve: ①② at the engine's depths 9 and 10 for the lessons verified in 第3期 — tools/lesson-verify.js morrisTwelve
     require('./lesson-verify.js').morrisTwelve().forEach(fa => bad(g, '-', `${fa.step} q${fa.q}: ${fa.msg}`));
+    // (2026-12-04 第3期 担当A3（手伝い：担当A2）) six: ①②⑧ by the solved database (six.mdb.gz) for the lessons verified in 第3期 — tools/lesson-verify.js morrisSix
+    require('./lesson-verify.js').morrisSix().forEach(fa => bad(g, '-', `${fa.step} q${fa.q}: ${fa.msg}`));
     // (2026-12-04 第3期 担当A4（手伝い：担当A2）) six: ①〜⑧ on the solved database for the lessons verified in 第3期 — tools/lesson-verify-mmsix.js
     require('./lesson-verify-mmsix.js').verify().forEach(fa => bad(g, '-', `${fa.step} q${fa.q}: ${fa.msg}`));
   },
