@@ -42,7 +42,7 @@
   const avHtml = (a, size) => window.AtlasArt && AtlasArt.avatar ? AtlasArt.avatar(a || {}, size || 24) : '';
   const LIVE_BEAT = 60000, LIVE_STALE = 180000, LEGACY_STALE = 3600000, PRES_GONE = 300000, SWEEP_MARGIN = 20000, PRES_BEAT = 60000, PRES_STALE = 150000;
   // per game: the game lengths offered online (record v = tc), the default
-  const GAMES = { carrom: { V: ['b1', 'm25'], def: 'b1' }, crokinole: { V: ['r4', 'p100'], def: 'r4' }, botao: { V: ['m50', 'g3'], def: 'm50' }, domino: { V: ['d100', 'b100', 'f150'], def: 'd100', act: true } };   // (domino 2026-12-01: Draw / Block to 100, All Fives to 150 — a move, not a shot)   // (botao 2026-11-17: halves of 50 flicks / first to 3)
+  const GAMES = { carrom: { V: ['b1', 'm25'], def: 'b1' }, crokinole: { V: ['r4', 'p100'], def: 'r4' }, botao: { V: ['m50', 'g3'], def: 'm50' }, domino: { V: ['d100', 'b100', 'f150'], def: 'd100', act: true }, golf: { V: ['h3', 'h9'], def: 'h3' } };   // (golf 2026-12-04: 3 / 9 holes; its database is konane-multiplay's golf/ node)   // (domino 2026-12-01: Draw / Block to 100, All Fives to 150 — a move, not a shot)   // (botao 2026-11-17: halves of 50 flicks / first to 3)
 
   // the lobby's words (14 languages; most of them the 2D games' online strings, konane/i18n-online.js, and their panel titles)
   const OLT = {

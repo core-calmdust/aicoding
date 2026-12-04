@@ -1,4 +1,4 @@
-/* Table golf AI worker: { id, hid (hole id), x, y, lv, seed, inv } → { id, shot } (the flick it means; its hand's error is added by the page) */
+/* Flick Links AI worker: { id, hid (hole id), x, y, lv, seed, inv } → { id, shot } (the flick it means; its hand's error is added by the page) */
 importScripts('engine.js?v=1', 'holes.js?v=1');
 self.onmessage = e => {
   const d = e.data || {};
