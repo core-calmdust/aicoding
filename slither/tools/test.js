@@ -1,0 +1,118 @@
+#!/usr/bin/env node
+/* すうじループ — tests of the engine and every shipped puzzle (node slither/tools/test.js [--fast])
+   - the rules: geometry, a known loop, the checks the board shows (numbers broken / met, branches, stray loops)
+   - every stage, daily and variant puzzle: exactly ONE answer by a plain search that only uses the counting rules (independent
+     of the tiered solver), the tiered solver finishes it, its stored answer (s) and grade (g) agree
+   - the difficulty curve (claude/slither-puzzle-quality.md), the fun floor, no repeats
+   - hints: from an empty board, following only the hints always reaches the answer; a wrong mark is pointed out first
+   - the daily pick: valid for every day of three years, the same on every run
+   - the little puzzles of the rules course and of the variants' first look */
+'use strict';
+const fs = require('fs'), path = require('path');
+const E = require('../engine.js');
+const ROOT = path.join(__dirname, '..');
+const FAST = process.argv.includes('--fast');
+let ok = 0, bad = 0; const fails = [];
+const t = (name, cond, info) => { if (cond) ok++; else { bad++; fails.push(name + (info ? ' — ' + info : '')); } };
+
+// ---- rules
+{
+  const G = E.geom(3, 2, '');
+  t('geom counts', G.nE === 3 * 3 + 2 * 4 && G.nP === 12 && G.nC === 6);
+  // a 2×1 rectangle loop around the top-left two cells of a 3×2 board
+  const P = E.parse({ w: 3, h: 2, c: '33.11.' });
+  const m = new Uint8Array(G.nE); [G.hE(0, 0), G.hE(1, 0), G.hE(0, 1), G.hE(1, 1), G.vE(0, 0), G.vE(2, 0)].forEach(e => { m[e] = 1; });
+  t('known loop is the answer', E.isDone(P, m));
+  t('known loop is the only answer', E.count(P, 2, 1).n === 1);
+  const m2 = m.slice(); m2[G.vE(1, 0)] = 1; t('branch detected', E.badPoints(P, m2).length === 2); t('number over', E.badClues(P, m2).length > 0); t('not done with a branch', !E.isDone(P, m2));
+  const m3 = new Uint8Array(G.nE); [G.hE(2, 0), G.hE(2, 1), G.vE(2, 0), G.vE(3, 0)].forEach(e => { m3[e] = 1; }); t('stray loop found', (E.strayLoop(P, m3) || []).length === 4);
+  const P0 = E.parse({ w: 2, h: 1, c: '0.' }), m0 = new Uint8Array(P0.G.nE);
+  t('0 not met until crossed', !E.metClues(P0, m0).includes(0));
+  P0.G.cellE.slice(0, 4).forEach(e => { m0[e] = 2; }); t('0 met when crossed', E.metClues(P0, m0).includes(0));
+  t('solution encode/decode', (() => { const s = E.solEncode(m); const d = E.solDecode(s, G.nE); return d.every((v, i) => v === m[i]); })());
+}
+
+// ---- puzzles
+const ST = JSON.parse(fs.readFileSync(path.join(ROOT, 'stages.json'), 'utf8'));
+const DL = JSON.parse(fs.readFileSync(path.join(ROOT, 'daily.json'), 'utf8'));
+const VR = JSON.parse(fs.readFileSync(path.join(ROOT, 'variants.json'), 'utf8'));
+function checkPuzzle(J, name, opt = {}) {
+  const P = E.parse(J);
+  t(name + ' size', P.w === J.w && P.h === J.h && J.c.length === J.w * J.h);
+  if (FAST && !opt.always) return P;
+  const c = E.count(P, 2, 1);
+  t(name + ' exactly one answer (plain search)', c.n === 1, 'n=' + c.n);
+  if (c.n === 1 && J.s) t(name + ' stored answer = the answer', E.solEncode(Uint8Array.from(c.sol, v => v === 1 ? 1 : 0)) === J.s);
+  const g = E.grade(P, 4);
+  t(name + ' solved by the tiers', g.tier > 0);
+  if (J.g) t(name + ' grade as stored', g.tier === J.g, g.tier + ' vs ' + J.g);
+  // no 4s (a closed single cell), every number 0–3
+  t(name + ' numbers 0–3', !/4/.test(J.c));
+  return P;
+}
+const seen = new Set();
+let n = 0;
+ST.levels.forEach((L, l) => {
+  t(`LEVEL ${l + 1} has 30`, L.s.length === 30);
+  L.s.forEach((J, s) => { const k = J.w + 'x' + J.h + J.c; t(`stage ${l + 1}-${s + 1} not a repeat`, !seen.has(k)); seen.add(k); checkPuzzle(J, `stage ${l + 1}-${s + 1}`); n++;
+    t(`stage ${l + 1}-${s + 1} target time`, J.tm >= 50 && J.tm <= 9000, J.tm); });
+});
+['e', 'm', 'h'].forEach(k => { t('daily pool ' + k, DL[k] && DL[k].length >= (k === 'h' ? 60 : 100), DL[k] && DL[k].length); (DL[k] || []).forEach((J, i) => { checkPuzzle(J, `daily ${k}${i}`); n++; }); });
+VR.sets.forEach(S => { t('variant set ' + S.k, S.s.length === 30, S.s.length); S.s.forEach((J, i) => { checkPuzzle(J, `variant ${S.k}-${i + 1}`); n++; if (S.k === 'time') t(`variant time ${i + 1} limit`, J.tl >= 20, J.tl); if (S.k === 'shape') t(`variant shape ${i + 1} shaped`, J.c.includes('#') && !!J.t); }); });
+
+// ---- the difficulty curve
+{
+  const med = a => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
+  const grp = L => (L.g >= 4 ? 't' : L.g >= 3 ? 'c' : 'p');
+  const by = {}; ST.levels.forEach((L, l) => { (by[grp(L)] = by[grp(L)] || []).push([l, med(L.s.map(x => x.d))]); });
+  for (const g in by) { const a = by[g]; for (let i = 1; i < a.length; i++) t(`median D rises within group ${g}: LEVEL ${a[i - 1][0] + 1} → ${a[i][0] + 1}`, a[i][1] >= a[i - 1][1] - .15, a[i - 1][1] + ' → ' + a[i][1]); }
+  const d1 = med(ST.levels[0].s.map(x => x.d)), dN = med(ST.levels[ST.levels.length - 1].s.map(x => x.d));
+  t('last LEVEL well above the first', dN >= d1 * 2, d1 + ' → ' + dN);
+  // only the first LEVEL's opening stages are counting-only (超初級は数問)
+  let easy = 0; ST.levels.forEach(L => L.s.forEach(J => { if (J.g === 1) easy++; })); t('counting-only stages are few (≤ 6)', easy <= 6, easy);
+  ST.levels.forEach((L, l) => L.s.forEach((J, s) => { if (!(l === 0 && s < 4)) t(`fun ${l + 1}-${s + 1} ≥ 45`, J.q >= 45, J.q); }));
+  // tiers per level as planned: colours from LEVEL 8, supposing from LEVEL 15
+  ST.levels.forEach((L, l) => { const mx = Math.max(...L.s.map(x => x.g)); t(`LEVEL ${l + 1} uses no technique beyond its group`, mx <= L.g, mx + ' > ' + L.g); });
+  t('LEVEL 8 brings colours', ST.levels[7].r === 'c'); t('LEVEL 15 brings supposing', ST.levels[14].r === 't');
+  const dd = ['e', 'm', 'h'].map(k => med(DL[k].map(x => x.d))); t('daily easy < normal < hard', dd[0] < dd[1] && dd[1] < dd[2], dd.join(' < '));
+}
+
+// ---- hints: follow only the hints from an empty board
+{
+  const pick = [];
+  ST.levels.forEach((L, l) => { pick.push(L.s[0], L.s[L.s.length - 1]); });
+  pick.push(DL.h[0], VR.sets[0].s[0]);
+  pick.forEach((J, i) => {
+    const P = E.parse(J), m = new Uint8Array(P.G.nE); let steps = 0, done = false;
+    for (; steps < 2000; steps++) { const h = E.hint(P, m); if (!h) break; if (h.type === 'wrong') { t('hint never sees a wrong mark here', false); break; } h.sets.forEach(([e, v]) => { m[e] = v; }); if (E.isDone(P, m)) { done = true; break; } }
+    t(`hints reach the answer (${i})`, done, 'steps ' + steps);
+  });
+  // a wrong line is pointed out first
+  const J = ST.levels[3].s[0], P = E.parse(J), sol = E.solution(P), m = new Uint8Array(P.G.nE);
+  const wrongE = sol.findIndex((v, e) => !v && P.G.exist[e]); m[wrongE] = 1;
+  const h = E.hint(P, m); t('hint points out the wrong line', h && h.type === 'wrong' && h.edges.includes(wrongE));
+}
+
+// ---- the daily pick
+{
+  const start = Date.UTC(2026, 0, 1); let okAll = true; const seenE = new Set();
+  for (let d = 0; d < 365 * 3; d++) { const dt = new Date(start + d * 864e5).toISOString().slice(0, 10); for (const k of ['e', 'm', 'h']) { const i = E.dailyIndex(dt, k, DL[k].length); if (!(i >= 0 && i < DL[k].length)) okAll = false; if (k === 'e' && d < DL.e.length) seenE.add(i); } }
+  t('daily index in range for 3 years', okAll);
+  t('daily easy: every puzzle once per cycle', seenE.size === DL.e.length, seenE.size + '/' + DL.e.length);
+  t('daily index stable', E.dailyIndex('2026-12-04', 'm', 120) === E.dailyIndex('2026-12-04', 'm', 120));
+}
+
+// ---- little puzzles (rules course, variants' first look)
+{
+  const src = fs.readFileSync(path.join(ROOT, 'rules.js'), 'utf8'), m = src.match(/const PZ = \{([\s\S]*?)\n\};/);
+  const PZ = Function('return {' + m[1] + '}')();
+  for (const k in PZ) { const P = E.parse(PZ[k]); t('rules course ' + k + ' unique', E.count(P, 2, 1).n === 1); }
+  const want = { draw: [1, 2], nums: [1, 1], loop: [2, 2], xmark: [1, 1], pat: [2, 2], col: [3, 3], trial: [4, 4] };
+  for (const k in want) { const g = E.grade(E.parse(PZ[k]), 4).tier; t('rules course ' + k + ' needs its technique', g >= want[k][0] && g <= want[k][1], g); }
+  const app = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'), v = app.match(/const VTUT = \{([\s\S]*?)\n\};/);
+  const VT = Function('return {' + v[1] + '}')();
+  for (const k in VT) t('variant first look ' + k + ' unique', E.count(E.parse(VT[k]), 2, 1).n === 1);
+}
+
+console.log(`${ok} ok, ${bad} failed (${n} puzzles)`);
+if (fails.length) { console.log(fails.slice(0, +(process.env.N || 40)).join('\n')); process.exit(1); }
