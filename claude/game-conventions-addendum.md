@@ -1047,4 +1047,5 @@
 
 ## 重くしない CSS と DOM の書き方（2026-12-03、大百科ポータルの調査で判明）
 - **html／body／:root を起点にした `:has()` は使わない**。`html:has(#bv.on) …` や `body:has(.exv) …` があると、ページのどこかでクラス（`on` など）・`hidden`・要素の追加・文字の差し替えが起きるたびに、ページ全体のスタイルが計算し直される（大百科のポータルで毎回 約1,100要素。ほぼ全操作の長いタスクが2〜4倍になっていた）。状態は `<html>` のクラスで表す（大百科は `atlas/index.html` のページ状態スクリプトが `html.bv-on`・`cov-on`・`rec-on`・`mu-ov`・`mu-exv` などを付け外しする。足すときもそこへ）。元のセレクタと強さをそろえるには `:not(#_)`・`:not(._)` を足す。`:has()` を使うなら、変化の起きる範囲に近い要素（`#bv:has(…)` など）を起点にする。`node tools/check-root-has.js atlas` で検出（PR の自動チェック）。
+- **ウィンドウが後ろにある間も要る処理は `Date.now()` と `setTimeout` で**（2026-12-04、ポータルのトップでフォーカスを離すとアイコンが空になる）：`shared/focusgate.js` は、ウィンドウが後ろ（非表示・フォーカスなし）の間 `requestAnimationFrame` を止め、`performance.now()` も止める。その間に描き直された遅延画像の読み込み（`atlas/vis.js`）のように、止まると困る処理は、`performance.now()` で間引いたり rAF だけで動かしたりしない。`tools/smoke.mjs` に確認がある。
 - スクロールの毎フレームや短いタイマーで、位置（`getBoundingClientRect`・`offsetWidth`・`elementsFromPoint` など）を読まない。スクロールが止まってから1回（150ms 程度）にする。そのページでしか要らない処理は、ページを見てから読む。

@@ -14,7 +14,7 @@ URL：https://core-calmdust.github.io/aicoding/atlas/#games/golf
 | `atlas/models/golf.js` | ヘックスタイルの3D（`Table3D.golf.build(h)`）、小物、ボール、アイテム、コース専用の景色（`scenery`）、ポータルの展示（`MODELS.golf`：選んだコースの最初のパー3） |
 | `atlas/games/golf.js` | 3D卓での対局・ステージ・カード（`Atlas3D.golf`） |
 | `atlas/games/golf-i18n.js` | ja/en 以外の12言語（ゲーム `GOLF_TX`・ルールコース `GOLF_RULES_TX`） |
-| `atlas/rules/golf.js` | ルールコース（案内役：モグラのグリンモ `images/atlas/av/mole-1.webp`、8ページ・課題4つ） |
+| `atlas/rules/golf.js` | ルールコース（案内役：グリーンのグリンモ `images/atlas/av/mole-1.webp`、8ページ・課題4つ） |
 
 - 台帳：`shared/atlas.js` GAMES（`original`・`alpha`・`only3d`、store `aicoding-golf-stages`）、READ（ステージの★・レート戦・ルール）。トップ `index.html`（`tg.*` 14言語、`images/golf.webp`、`images/icons/golf.svg`）。更新情報1行。
 - ポータル：`atlas/lazy.js`、`tables3d.js` の BOARDS `golf`（＝コース。`atlas-golf-look`）と盤名14言語、`table3d.js` の NO_PAN と `Table3D.solo` の公開、`app.js`（R3・OWN_LV・RT_NO_ONLINE、タブ名を `ad.tabName` で差し替え可能に）、`gamelist*.js`、`i18n.js` の `about.golf`、`icons3d.js` の `golf`（`images/atlas/golf.webp`）、`atlas/img/board-golf-<course>.webp`、`atlas/shots/golf.webp`。
@@ -79,7 +79,7 @@ URL：https://core-calmdust.github.io/aicoding/atlas/#games/golf
 - まめちしき：1764年オールドコースの18ホール化／「パー」の語源（1870年）／1971年2月6日アポロ14号の月面ゴルフ／1867年セント・アンドリュースの「ヒマラヤ」（ミニゴルフの元祖とされる）。
 
 - セリフ（2026-12-04 ユーザー「お堅い」）：7体それぞれ専用の口調 `voice.golf1`〜`golf7`（`atlas/npc/t/<lang>.js`、14言語、各13行：greet2・lead2・even・behind2・losing・gain・slip・win・lose・draw）。ティーピコ＝語尾「ピコ」、スコアリー＝数えるの大好き、フラッピン＝パタパタいたずら、ヘクシバ＝熱血の芝、バグディ＝商売上手なキャディ、カートロン＝クールな「ブロロン」、ルナディンプ＝月から来た陽気な王者。
-- ルールの案内役グリンモ：体そのものが生きたパッティンググリーン（芝目のドーム、ふちの芝、カップと旗、ゴルフボールの手、ティーの足）。画像 `images/atlas/av/greenmo-1.webp`（`gfBody` の `gf: 'greenmo'`）。ヒストリアは差し替え済み。モグラ設定はやめる。
+- ルールの案内役グリンモ：体そのものが生きたパッティンググリーン（芝目のドーム、ふちの芝、カップと旗、ゴルフボールの手、ティーの足）。画像 `images/atlas/av/greenmo-1.webp`（`gfBody` の `gf: 'greenmo'`）。ヒストリアは差し替え済み。グリーン設定はやめる。
 
 ## ヒストリア（2026-12-04）
 - `atlas/historia/s/golf.json`・`atlas/historia/<lang>/golf.json`（14言語）。案内役はグリンモ（`av/mole-1`）。ゲーム名は本文でほぼ出さず、ゴルフの歴史が中心。
@@ -90,3 +90,13 @@ URL：https://core-calmdust.github.io/aicoding/atlas/#games/golf
 
 ## 未対応（今後）
 - なし（2026-12-04 時点）。
+
+## 2026-12-04 の調整（ユーザーの指摘）
+- 操作：ボールの近くを押したときだけ引っぱって打つ。ほかの所のドラッグは盤面の移動、右ドラッグ・⟲⟳ボタン・Q/E で回転。アイテムのカプセルはマウスを乗せる／タップで効果を表示。
+- カメラ：横長にせず、ティーが手前・カップが奥になるよう盤を回す（15°刻み）。パースを強く（fov 50）。動きはばね（なめらかに出て止まる）。
+- クラブ：ドライバー（最長・低く転がる・曲がりやすい）／アイアン／ウェッジ（高く止まる、バンカー向き）／パター。バンカーはウェッジ以外ほとんど飛ばない。ラフは軽め。
+- 打つたびの小さな運：風の強さ・向きの揺らぎ、着地のはね、タイルを越える転がりの曲がり（ショットから決まる乱数なのでオンラインでも同じ）。狙いのガイドは無風・運なしの飛行線だけ（パットは最初の3分の1）。
+- AI：池・OBを2打弱の重さで避け、同じ所から池に入った後は安全策（ドライバー禁止・試行3倍）。
+- 対戦の開始時にコース一覧から選ぶ（3ホールならスタートホールも）。ステージの表記は「コース」。テーブル／景色の切替は歯車の中。
+- 見た目：芝はフェルト調（市松の刈り目は削除）、水面は流れる、ダウンタウンは家並み、風の表示を大きく。
+- ルールの案内役グリンモは、生きたパッティンググリーンのキャラ（images/atlas/av/greenmo-1.webp）。
