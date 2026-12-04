@@ -359,8 +359,9 @@
     const dk = club === 'd' ? 1.35 : club === 'w' ? .8 : 1;   // (the driver is the hardest to hit straight)
     if (!lv) return club === 'p' ? { a: .006, p: .03 } : { a: .012 * dk, p: .035 * dk };
     const k = (lv - 1) / 19;
-    if (club !== 'p') return { a: (.07 * Math.pow(1 - k, 1.6) + .009) * dk, p: (.17 * Math.pow(1 - k, 1.6) + .026) * dk };
-    return club === 'p' ? { a: .045 * Math.pow(1 - k, 1.6) + .004, p: .14 * Math.pow(1 - k, 1.6) + .02 } : { a: .07 * Math.pow(1 - k, 1.6) + .009, p: .17 * Math.pow(1 - k, 1.6) + .026 };
+    // (2026-12-04 ユーザー：AIは下〜中を強めに、上ももう少し強く) every hand steadier, the lower and middle levels most
+    if (club !== 'p') return { a: (.045 * Math.pow(1 - k, 1.6) + .009 - .0065 * k) * dk, p: (.11 * Math.pow(1 - k, 1.6) + .026 - .019 * k) * dk };
+    return club === 'p' ? { a: .03 * Math.pow(1 - k, 1.6) + .004 - .003 * k, p: .09 * Math.pow(1 - k, 1.6) + .02 - .014 * k } : { a: .07 * Math.pow(1 - k, 1.6) + .009, p: .17 * Math.pow(1 - k, 1.6) + .026 };
   }
   function wobble(shot, seed, lv) {
     const R = rng(seed || 7), e = handOf(lv || 0, shot.club), pk = .5 + .5 * shot.pow;
@@ -378,7 +379,7 @@
   // the levels: angles × powers looked at, how many of the best are re-checked against the hand's error, and how many samples
   function plan(lv) {
     const k = (lv - 1) / 19;
-    return { na: Math.round(18 + 54 * k), np: Math.round(6 + 10 * k), top: Math.round(3 + 9 * k), ns: Math.round(5 + 6 * Math.sqrt(k)), slop: .8 * Math.pow(1 - k, 1.8) + .02 };
+    return { na: Math.round(18 + 54 * k), np: Math.round(6 + 10 * k), top: Math.round(3 + 9 * k), ns: Math.round(5 + 6 * Math.sqrt(k)), slop: .5 * Math.pow(1 - k, 1.8) + .02 };
   }
   // think(h, x, y, lv, seed) → { ang, pow, club } (what it means to play; its hand's error is added by perform)
   function think(h, x, y, lv, seed, inv, wet) {
