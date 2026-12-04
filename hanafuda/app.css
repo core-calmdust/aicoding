@@ -484,3 +484,32 @@ html[data-back=red] .hf.back{background-color:#3e0c0b;background-image:image-set
 .hf-rtpick small{font-size:12px}
 @media (hover:hover) and (pointer:fine) and (min-width:1040px) and (min-aspect-ratio:3/4){.lesson-modal>h2{margin-inline-end:180px}}
 @media (orientation:landscape) and (max-height:560px) and (max-width:1039px){.o-pile{min-width:0}.o-cards{flex-wrap:nowrap}}
+/* phone landscape: one screen, no scrolling to play. The buttons move to rails at the sides (left: the game buttons,
+   right: settings・home・coach・online・log); the table takes the whole height and the cards are sized to fit it (fitCards / fitV) */
+@media (orientation:landscape) and (max-height:560px) and (max-width:1039px){
+  .app{padding-left:calc(62px + env(safe-area-inset-left));padding-right:calc(62px + env(safe-area-inset-right))}
+  .brand{position:fixed;top:0;right:0;width:calc(62px + env(safe-area-inset-right));padding:6px env(safe-area-inset-right) 0 0;z-index:21;justify-content:center;background:var(--bg2);border-left:1px solid var(--line);height:104px;box-sizing:border-box}
+  .brand-l{display:none}
+  .brand-r{flex-direction:column;gap:6px}
+  .brand-r .snd{width:44px;height:44px}
+  .controls{position:fixed;top:0;bottom:0;left:0;width:calc(62px + env(safe-area-inset-left));flex-direction:column;flex-wrap:nowrap;gap:4px;padding:6px 4px 6px calc(4px + env(safe-area-inset-left));z-index:21;background:var(--bg2);border-right:1px solid var(--line);box-sizing:border-box}
+  .controls .btn{flex:1 1 0;min-height:0;width:100%;padding:2px;gap:1px;font-size:11px;border-radius:8px}
+  .controls .btn svg{width:18px;height:18px}
+  .m-tabs{top:104px;bottom:0;left:auto;right:0;width:calc(62px + env(safe-area-inset-right));flex-direction:column;border-top:0;border-left:1px solid var(--line);padding:0 env(safe-area-inset-right) 0 0;box-sizing:border-box}
+  .m-tabs button{font-size:11px;padding:4px 2px;min-height:0}
+  .m-tabs svg{width:20px;height:20px}
+  .m-tabs button span,.controls .btn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .stage{padding:4px}
+  .table,#tableV{height:calc(100vh - 8px);height:calc(100dvh - 8px);overflow:hidden;padding:6px 10px;gap:6px}
+  .table>*,.v3>*{flex:0 0 auto}
+  .table>.mid,.v3>.mid{flex:1 0 auto}
+  .v3{gap:6px}
+  .vtab .o-ctl{flex-wrap:nowrap;min-height:0;gap:12px}.vtab .o-ctl>span{width:auto;white-space:nowrap}.vtab .o-ctl .mbtn{min-height:40px;padding:6px 18px;flex:0 1 auto}
+  .vtab .o-pile{padding:4px;gap:3px}.vtab .o-dealer{padding:4px 8px}.vtab .o-flow li{padding:2px 8px 2px 6px}
+  .vtab .v-mine{display:flex;flex-direction:row;align-items:center;gap:8px}
+  .tstrip{min-height:32px;font-size:13px}
+  .side{padding-bottom:16px}
+  #table .row.me{flex-direction:row;align-items:flex-end}
+  #table .mid{min-height:0}
+  .row.opp{flex-wrap:nowrap}
+}
