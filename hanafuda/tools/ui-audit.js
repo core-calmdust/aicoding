@@ -90,7 +90,7 @@ const TOAST = () => {
     const toastCheck = async name => {
       for (const sc of mob ? ['top', 'half', 'boxes'] : ['top']) {
       await p.evaluate(sc => { const t = document.getElementById('table'); const y = t.getBoundingClientRect().top + scrollY; scrollTo(0, sc === 'top' ? 0 : sc === 'half' ? y + t.offsetHeight / 2 : y + t.offsetHeight + 40); }, sc);
-      for (const msg of ['早い月を引いたAIが親です', 'Lv.20 と対局 (R 1500) ・ 早い月を引いたAIが親です', 'The AI drew the earlier month and deals first ・ Rated game against Lv.20']) {
+      for (const msg of ['早い月を引いたAIが親です', 'Lv.9 と対局 (R 1500) ・ 早い月を引いたAIが親です', 'The AI drew the earlier month and deals first ・ Rated game against Lv.20']) {
         await p.evaluate(m => window.HFToast(m), msg); await p.waitForTimeout(350);
         const bad = await p.evaluate(() => window.TOAST()); report.push([tag, 'toast-' + name + '-' + sc, bad]);
         if (msg.length < 20) await p.screenshot({ path: `${OUT}/${tag}-toast-${name}${sc === 'top' ? '' : '-' + sc}.png` });
