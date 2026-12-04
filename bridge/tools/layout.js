@@ -60,7 +60,7 @@ const probe = () => {
     p.on('pageerror', e => { problems.push(`${w}×${h} ${lang}: JS ${e.message}`); console.log('JS', e.message); });
     await p.addInitScript(l => { if (sessionStorage.getItem('lay-init')) return; sessionStorage.setItem('lay-init', '1'); localStorage.clear(); localStorage.setItem('aicoding-lang', l); localStorage.setItem('aicoding-bridge-tut-hide', '1'); localStorage.setItem('aicoding-rulesoffer', JSON.stringify({ bridge: { seen: 1, hide: 1 } })); }, lang);
     for (let k = 0; k < 4; k++) { await p.goto(base + 'bridge/?notut', { waitUntil: 'networkidle', timeout: 90000 }).catch(() => {}); if (await p.waitForFunction(() => window.BrApp && window.BrLessons && window.BrPuzzles && window.BrTut, null, { timeout: 30000 }).then(() => true, () => false)) break; } await p.waitForTimeout(800);
-    const shot = async n => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${w}x${h}-${lang}-${n}.png`) }); };
+    const shot = async n => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${w}x${h}-${lang}-${n}.png`), timeout: 180000 }); };
     const run = async (tag, wait) => { await p.waitForTimeout(wait || 450); const r = await p.evaluate(probe); checks++; r.forEach(x => problems.push(`${w}×${h} ${lang} ${tag}: ${x}`)); await shot(tag); };
     const closeAll = () => p.evaluate(() => document.querySelectorAll('.overlay.show').forEach(o => BrApp.closeOv('#' + o.id)));
     await closeAll();
