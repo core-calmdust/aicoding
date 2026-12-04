@@ -4322,10 +4322,10 @@ function morris72(opt) {
     { const c = (G.size - 1) / 2, rr = [c, c > 2 ? 1 : 1], at = {}; G.pts.forEach(([x, y], i) => (at[x + ',' + y] = i));
       const T = []; for (let r = 0; r < 4; r++) for (const fl of [0, 1]) for (const sw of [0, 1]) { const t = G.pts.map(([x, y]) => { let u = x - c, w = y - c; if (fl) u = -u; for (let k = 0; k < r; k++) [u, w] = [-w, u];
         if (sw) { const ring = Math.max(Math.abs(u), Math.abs(w)); if (ring === c) { u /= c; w /= c; } else if (ring === 1) { u *= c; w *= c; } } return at[(u + c) + ',' + (w + c)]; }); if (t.every(k => k != null)) T.push(t); }
-      // (a near-empty board — 「序盤の好点」 with 2 or 3 pieces — is a new problem when 3 points differ: counted only with 4 pieces or
-      //  more in the same places and the hands 2 placements apart at most, as 1〜2 moves)
+      // (2026-12-04 13:10 担当A2, 見張り 12:50 の指示) any board — few pieces too — 2 points or fewer apart is the same problem or 1 move
+      //  from it (placing 1 point, moving 2); 3 points apart counts too when 4 pieces or more stand the same; the hands 2 placements apart at most
       const seen = []; L.steps.forEach(st => (st.problems || []).forEach((P, j) => { const b = P.s.b, h = P.s.h || [0, 0]; let hit = null;
-        for (const o of seen) { if (Math.abs(o.h[0] + o.h[1] - h[0] - h[1]) > 2) continue; for (const t of T) for (const sw of [0, 1]) { let d = 0, sh = 0; for (let i = 0; i < b.length && d < 4; i++) { let x = +o.b[i]; if (sw && x) x = 3 - x; if (x !== +b[t[i]]) d++; else if (x) sh++; } if (d < 4 && sh >= 4) { hit = o.w; break; } } if (hit) break; }
+        for (const o of seen) { if (Math.abs(o.h[0] + o.h[1] - h[0] - h[1]) > 2) continue; for (const t of T) for (const sw of [0, 1]) { let d = 0, sh = 0; for (let i = 0; i < b.length && d < 4; i++) { let x = +o.b[i]; if (sw && x) x = 3 - x; if (x !== +b[t[i]]) d++; else if (x) sh++; } if (d <= 2 || (d < 4 && sh >= 4)) { hit = o.w; break; } } if (hit) break; }
         if (hit && !(opt && opt.all) && PEND5.has(`${v} ${st.id} q${j + 1}`)) hit = null;   // (to be made again: PEND5)
         if (hit) out.push({ step: `${v} ${st.id}`, q: j + 1, msg: `⑤ the board of ${hit} (fewer than 4 points differ, symmetries and colours counted)` }); else seen.push({ b, h, w: `${st.id} q${j + 1}` }); })); } }
   return out;
