@@ -179,11 +179,23 @@ function applyTheme(I) {
   // light ↔ dark: the still pictures of the home and the level are drawn on the other paper
   if (flip && b.dataset.screen === 'home') renderHome();
 }
+// (2026-12-04 ユーザー「タイトル折り返してます」) the title stays on one line next to the logo: on a narrow screen its letters shrink
+// (down to 12 px) until it clears the header's icons, in every language
+function fitTitle() {
+  const sp = document.querySelector('#logo span'), ic = document.querySelector('.top .icons'); if (!sp || !ic) return;
+  sp.style.fontSize = ''; sp.style.whiteSpace = 'nowrap'; sp.style.letterSpacing = '';
+  const rtl = document.documentElement.dir === 'rtl', avail = () => { const a = sp.getBoundingClientRect(), i = ic.getBoundingClientRect(); return rtl ? a.right - i.right - 8 : i.left - a.left - 8; };
+  let fs = parseFloat(getComputedStyle(sp).fontSize), g = 0;
+  while (sp.scrollWidth > avail() && fs > 12 && g++ < 40) { fs -= .5; sp.style.fontSize = fs + 'px'; if (fs < 15) sp.style.letterSpacing = '-.01em'; }
+}
+addEventListener('resize', () => { clearTimeout(fitTitle.t); fitTitle.t = setTimeout(fitTitle, 100); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTitle);
 function applyLang() {
   document.documentElement.lang = LANG; document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
   $$('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
   $$('[data-i18n-title]').forEach(e => { e.title = t(e.dataset.i18nTitle); e.setAttribute('aria-label', t(e.dataset.i18nTitle)); });
   document.title = t('title');
+  fitTitle();
 }
 
 // ---------------------------------------------------------------- home
@@ -1033,6 +1045,6 @@ async function boot() {
   else if (q.get('daily')) playDaily(q.get('daily'));
   document.body.classList.add('ready');
 }
-window.NobiApp = { get levels() { return STAGES ? STAGES.levels : []; }, skinId, closeClear, get LANG() { return LANG; }, t, get board() { return board; }, ensureBoard, get G() { return G; }, play, playDaily, openRules, show, E: HE, B: HB, SND, get theme() { return DB.theme; }, applyTheme, get DB() { return DB; }, get M() { return M; } };
+window.NobiApp = { setLang(l) { LANG = l; applyLang(); if (document.body.dataset.screen === 'home') renderHome(); }, get levels() { return STAGES ? STAGES.levels : []; }, skinId, closeClear, get LANG() { return LANG; }, t, get board() { return board; }, ensureBoard, get G() { return G; }, play, playDaily, openRules, show, E: HE, B: HB, SND, get theme() { return DB.theme; }, applyTheme, get DB() { return DB; }, get M() { return M; } };
 boot();
 })();
