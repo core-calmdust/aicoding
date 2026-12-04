@@ -17,6 +17,10 @@ const COURSES = [
   { id: 'city', pars: [4, 3, 4, 4, 5, 3, 4, 3, 5], g: 1, wind: [0, 18], seed: 404 },
   { id: 'factory', pars: [3, 4, 4, 3, 5, 4, 3, 4, 5], g: 1, wind: [0, 0], seed: 505 },
   { id: 'moon', pars: [4, 3, 5, 4, 3, 5, 4, 3, 4], g: .6, wind: [0, 0], seed: 606 },
+  // (2026-12-04 コース拡充: 18 courses, each its own play) the snow field, the volcano, the jungle
+  { id: 'snow', pars: [4, 3, 4, 5, 3, 4, 4, 3, 5], g: 1, wind: [8, 30], seed: 707 },
+  { id: 'volcano', pars: [4, 4, 3, 5, 4, 3, 5, 4, 3], g: 1, wind: [0, 20], seed: 808 },
+  { id: 'jungle', pars: [3, 4, 5, 4, 3, 4, 5, 3, 4], g: 1, wind: [0, 12], seed: 909 },
 ];
 const LEN = { 3: [60, 86], 4: [145, 175], 5: [228, 262] };
 
@@ -160,8 +164,55 @@ function generate(th, par, seed, g) {
     arrows('G', .4);
     W(0, 0);
   }
+  else if (th === 'snow') {
+    // groomed fairways through deep snow; frozen ponds of ice that run a ball on and on; pines on snowbanks round it
+    ring.forEach(o => { o.c = R() < .6 ? 'X' : 'Z'; o.lv += 1; });
+    core.forEach(o => { if (o.c === 'R') o.c = 'Z'; });
+    // a frozen pond across the way (sometimes two), ice patches on the fairway
+    const n = par >= 4 ? 1 + (R() < .5 ? 1 : 0) : 1;
+    for (let k = 0; k < n; k++) { const t0 = rr(.25, .7); band(t0, t0 + rr(10, 20) / L).forEach(o => { if (!o.ex && o.c !== 'T' && o.c !== 'G') o.c = 'I'; }); }
+    sprinkle(core.filter(o => o.c === 'F' && notNear(o)), 1 + (R() * 3 | 0), 'I');
+    sprinkle(core.filter(greenAdj), R() * 2 | 0, 'Z');
+    if (R() < .35) sprinkle(core.filter(o => o.c === 'Z' && notNear(o)), 1, 'W');
+    if (par >= 4 && R() < .6) stepUp(rr(.4, .75));
+    arrows('G', .5);
+    W(8, 30);
+  } else if (th === 'volcano') {
+    // black ash and rock; rivers of lava across the way, geysers before them that throw a rolling ball over; walls of rock round it
+    ring.forEach(o => { o.c = R() < .4 ? 'Q' : 'Y'; if (o.c === 'Y') o.lv += 1 + (R() < .3 ? 1 : 0); });
+    core.forEach(o => { if (o.c === 'R') o.c = 'Y'; });
+    const nr = par === 3 ? 1 : par === 4 ? 1 + (R() < .5 ? 1 : 0) : 2;
+    for (let k = 0; k < nr; k++) {
+      const t0 = nr === 1 ? rr(.35, .6) : k ? rr(.6, .75) : rr(.25, .4), lava = band(t0, t0 + 11 / L);
+      lava.forEach(o => { if (!o.ex && o.c !== 'T' && o.c !== 'G') o.c = 'Q'; });
+      // a geyser on the centre line just before the lava, its jet along the hole (dir 2: up the board)
+      const pre = core.filter(o => o.t > t0 - 26 / L && o.t < t0 - 4 / L && notNear(o) && !o.ex && o.c !== 'Q').sort((a, b) => Math.abs(a.x - xc(a.t)) - Math.abs(b.x - xc(b.t)));
+      if (pre[0]) { pre[0].c = 'J'; pre[0].dir = 2; pre[0].ex = { j: 1 }; }
+    }
+    sprinkle(core.filter(o => o.c === 'Y' && notNear(o)), R() * 2 | 0, 'V');
+    sprinkle(core.filter(greenAdj), R() * 2 | 0, 'B');
+    if (par >= 4 && R() < .5) stepUp(rr(.7, .85));
+    arrows('G', .45);
+    W(0, 20);
+  } else if (th === 'jungle') {
+    // a river of rapids across the hole that carries the ball sideways (to a pool or on down), dense jungle round it, vines (woods) in the rough
+    const side = R() < .5 ? 0 : 3;   // (flow to +x or -x: DIRV 0 / 3)
+    ring.forEach(o => { o.c = R() < .8 ? 'X' : 'R'; });
+    core.forEach(o => { if (o.c === 'R' && R() < .35) o.c = 'X'; });
+    const nr = par === 3 ? 1 : par === 4 ? 1 : 1 + (R() < .6 ? 1 : 0);
+    for (let k = 0; k < nr; k++) {
+      const t0 = nr === 1 ? rr(.3, .6) : k ? rr(.6, .75) : rr(.2, .38), rv = band(t0, t0 + rr(14, 22) / L);
+      rv.forEach(o => { if (!o.ex && o.c !== 'T' && o.c !== 'G') { o.c = 'U'; o.dir = side; } });
+      // where the river runs out: a pool (water) at the downstream edge
+      const ends = rv.filter(o => o.c === 'U').sort((a, b) => (side === 0 ? b.x - a.x : a.x - b.x)); if (ends[0]) { ends[0].c = 'W'; ends[0].dir = -1; }
+    }
+    sprinkle(core.filter(greenAdj), R() * 2 | 0, 'B');
+    if (R() < .5) stepUp(rr(.55, .8));
+    arrows('G', .5);
+    W(0, 12);
+  }
   // ramps keep their surface walkable; the tee / green as set
-  ramps.forEach(o => { if (!['F', 'A', 'M', 'D', 'S', 'Y', 'N', 'R'].includes(o.c)) o.c = th === 'city' ? 'A' : th === 'factory' ? 'M' : th === 'moon' ? 'D' : 'F'; });
+  ramps.forEach(o => { if (!['F', 'A', 'M', 'D', 'S', 'Y', 'N', 'R', 'I'].includes(o.c)) o.c = th === 'city' ? 'A' : th === 'factory' ? 'M' : th === 'moon' ? 'D' : 'F'; });
   // the green and the tee must be level tiles
   green.forEach(o => { if (o.ex && o.ex.u) { o.ex = null; o.dir = -1; } });
   const out = [];
