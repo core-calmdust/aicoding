@@ -25,7 +25,6 @@
   "ln2k2nl/1r2g1g2/4ssbpp/2ppppp2/pp5P1/2P1SPP2/PPBPP1N1P/2GS1R3/LNK1G3L b - 1"
  ],
  "chousoku": [
-  "lnsg1gsnl/2k1r4/pppp1pbpp/6p2/4p2P1/2P3P2/PP1PPPS1P/1B1K3R1/LNSG1G1NL b - 1",
   "ln1g1gsnl/1r3k1b1/p1sppp1pp/2p3p2/1p2P4/2P6/PPBPSPPPP/4RK3/LN1G1GSNL w - 1",
   "ln1g1g1nl/1r3skb1/p1sppp1p1/2p3p1p/1p2P4/2PS4P/PPBP1PPP1/4R1K2/LN1G1GSNL w - 1",
   "lnsg3nl/2k1rsg2/1ppp1pbpp/6p2/p3p2P1/2P2SP2/PP1PPP2P/1BKSG2R1/LN1G3NL b - 1",
@@ -64,13 +63,11 @@
   "lnsg1g1nl/3k1sr2/ppppp1bpp/5pp2/7P1/2P6/PP1PPPP1P/1BK1GS1R1/LNSG3NL w - 1",
   "ln1g1gsnl/1r1s2kb1/p1pp1p1pp/4p1p2/1p6P/2PP5/PPB1PPPP1/2RS5/LN1GKGSNL b - 1",
   "ln3gsnl/1r1sg1k2/p1pp1pbpp/4p1p2/1p6P/2PP5/PPBSPPPP1/2R3S2/LN1GKG1NL b - 1",
-  "lnsg1gsnl/3k2r2/1pppp1bpp/p4pp2/7P1/P1P6/1P1PPPP1P/1BK2S1R1/LNSG1G1NL w - 1",
-  "ln1g1gsnl/1r1s2kb1/p1pppp1pp/6p2/1p7/2PP5/PPB1PPPPP/2RS1K3/LN1G1GSNL b - 1"
+  "lnsg1gsnl/3k2r2/1pppp1bpp/p4pp2/7P1/P1P6/1P1PPPP1P/1BK2S1R1/LNSG1G1NL w - 1"
  ],
  "yoko85": [
   "lnsgk2nl/4r1g2/pPpp1pspp/9/4p2R1/2P6/P1BPPPP1P/4K1G2/LNSG2SNL b 2Pbp 1",
   "lnsgk1snl/6gb1/p1pppp1pp/1r4p2/7R1/9/P1BPPPP1P/1SGK5/LN3GSNL b 2P2p 1",
-  "lnsgk1snl/6g2/p1ppppb1p/9/1r7/2P4R1/P2PPPP1P/1BG6/LNS1KGSNL w 3P2p 1",
   "ln1gk1snl/3r2gb1/p1p1pp1pp/2sp2p2/1p5R1/2PP5/PPB1PPP1P/1SG1G4/LN2K1SNL b P 1",
   "lnsgk1snl/6g2/p1ppppb1p/6R2/1r7/2P3P2/P2PPP2P/1BGK5/LNS2GSNL w 3P2p 1",
   "lnsg3nl/4k1gs1/p1ppppb1p/9/1r7/2P4R1/PPBPPPP1P/2G6/LNS1KGSNL w 2P2p 1",

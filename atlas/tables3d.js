@@ -246,7 +246,7 @@
     // hit & blow (3D only, atlas/models/hitblow.js SKINS, 2026-11-17): 'atlas-hitblow-look' — ミッドナイト (the default) · カジノ · 落書き · くだもの · 暗号機 · 金庫
     hitblow: { list: ['midnight', 'casino', 'doodle', 'fruit', 'cipher', 'vault'], get: () => { const v = ls.get('atlas-hitblow-look'); return BOARDS.hitblow.list.includes(v) ? v : 'midnight'; }, set: k => ls.set('atlas-hitblow-look', k) },
     // 立体四目並べ (3D only, atlas/models/cube4.js, remade 2026-11-30 as the game of the 16 posts): 'atlas-cube4-look' — 合板と木の玉 (the default) · 胡桃と真鍮 · クリアアクリル · 大理石と金 · ネオン · キャンディ
-    // テーブルゴルフ (3D only, atlas/models/golf.js, 2026-12-04): 'atlas-golf-look' — the course: グリーンヒルズ (the default) · シーサイドリンクス · レッドキャニオン · ダウンタウン · ギアワークス工場 · ルナベース
+    // フリックリンクス (3D only, atlas/models/golf.js, 2026-12-04): 'atlas-golf-look' — the course: グリーンヒルズ (the default) · シーサイドリンクス · レッドキャニオン · ダウンタウン · ギアワークス工場 · ルナベース
     golf: { list: ['hills', 'links', 'canyon', 'city', 'factory', 'moon'], get: () => { const v = ls.get('atlas-golf-look'); return BOARDS.golf.list.includes(v) ? v : 'hills'; }, set: k => ls.set('atlas-golf-look', k) },
     cube4: { list: ['plywood', 'walnut', 'acrylic', 'marble', 'neon', 'candy'], get: () => { const v = ls.get('atlas-cube4-look'); return BOARDS.cube4.list.includes(v) ? v : 'plywood'; }, set: k => ls.set('atlas-cube4-look', k) },
     // ludo (atlas/models/ludo.js, atlas/skin/ludo.js): 'atlas-ludo-look' ('classic' the default | 'marble' | 'street' | 'peg' | 'mondrian' | 'cutout'); pachisi keeps its cloth

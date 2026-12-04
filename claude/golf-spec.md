@@ -1,4 +1,4 @@
-# テーブルゴルフ（golf）仕様
+# フリックリンクス（golf）仕様
 
 大百科の**3D専用**オリジナルタイトル（2D版なし、2026-12-04 公開、**ALPHA**、カテゴリ action、ORIGINAL）。卓上に六角形のタイルを並べたコースで遊ぶおはじきゴルフ。キャロム・クロキノールと同じ「引っぱって離す」1回の操作で向きと強さを決める。テーマ色 #1f9d2f。
 URL：https://core-calmdust.github.io/aicoding/atlas/#games/golf
@@ -55,5 +55,34 @@ URL：https://core-calmdust.github.io/aicoding/atlas/#games/golf
 - HUD：両者のパー比と打数、中央にホール・パー・残り距離。スマホは名前・打数を省き、ボールは1.4倍で描く。
 - 初回に操作説明カード（「もう表示しない」＝`atlas-golf-howto`）。
 
+## 名前
+- 2026-12-04 に「テーブルゴルフ」から改名。ja フリックリンクス / en ほか Flick Links / zh 弹指林克斯 / zh-TW 彈指林克斯 / ko 플릭 링크스 / ru Флик-Линкс / hi फ़्लिक लिंक्स / ar فليك لينكس。
+
+## オンライン対戦（2026-12-04）
+- `atlas/online3d.js` の共通の仕組み（キャロム・クロキノールと同じ）。DBは `konane-multiplay` の `golf/`（`claude/online-security-setup.md` 0.0.3。ルールを貼るまで「準備中」）。
+- 種類：`h3`（3ホール）・`h9`（9ホール、1コース全部）。コースと開始ホールは対局IDのハッシュで決め、両者で同じ。アイテムは常にあり。
+- 1打の書き込み：`{x, ang, v}`（x = パター 10 ＋ スキル番号 1〜7、v = 強さ×100）と、打った後の試合状態 `{m}`。打った側が結果を決め、相手は同じショットを再生して `m` を受け取る。`m` は同じホール列・確定した打数が変わらない等を確認し、おかしければ異議（dispute）。
+- 手番の持ち時間は共通の時計（HUD に残り秒）。ホール間のスコアカードは自動で閉じる。終局は打数の少ない方の勝ち（同数は引き分け）。
+
+## アトラモ（AIのボス、2026-12-04）
+`atlas/npc/roster.js` の `BOSSES.golf`（`LEVELS.golf = 20`）、称号とまめちしきは `atlas/npc/t/<lang>.js`（14言語）、3Dは `atlas/avatars/sp-boss.js`、画像は `images/atlas/av/boss-golf-<n>-<tier>.webp`（`atlas/tools/bosses.html` で描画→256px）。体そのものにコースとゴルフの意匠を入れる。
+| Lv | 名前 | 動物・意匠 |
+|---|---|---|
+| 1–3 | ディンプメェ（Dimplamb） | ひつじ。毛並みがゴルフボール（`golfwool`）、サンバイザー（`visor`）、パター |
+| 4–6 | キャディピョン（Caddybun） | うさぎのキャディ。おなかにグリーンのヘックスタイル（`hexturf`）、ゴルフキャップ（`golfcap`）、アイアン |
+| 7–9 | ガスティガル（Gustygull） | かもめ（シーサイドリンクス）。頭にピンフラッグ（`golfpin`）、おなかにリンクスのタイル（`turf: 'links'`） |
+| 10–12 | キャニヤギ（Canyoat） | やぎ（レッドキャニオン）。積み重なった岩のタイル（`hexstack`） |
+| 13–15 | ルーフィニャ（Rooflinx） | 街のねこ（ダウンタウン）。ディンプルのあるゴルフボールのおなか（`golfbelly`） |
+| 16–18 | ギアビバー（Gearbeaver） | ビーバー（ギアワークス工場）。歯車の鉄板タイル（`gearhex`）、ヘルメット（`hardhat`） |
+| 19–20 | シェパルーナ（Shepaluna、UR） | 体がまるごとゴルフボールのシェパード犬の宇宙飛行士（`gf: 'astro'`）。1971年に月でゴルフをしたアラン・シェパードがモチーフ |
+- まめちしき：1764年オールドコースの18ホール化／「パー」の語源（1870年）／1971年2月6日アポロ14号の月面ゴルフ／1867年セント・アンドリュースの「ヒマラヤ」（ミニゴルフの元祖とされる）。
+
+## ヒストリア（2026-12-04）
+- `atlas/historia/s/golf.json`・`atlas/historia/<lang>/golf.json`（14言語）。案内役はグリンモ（`av/mole-1`）。ゲーム名は本文でほぼ出さず、ゴルフの歴史が中心。
+- 章：つかみ（1ラウンド18ホール）／起源（地図：リース1744→セント・アンドルーズ1764→プレストウィック1860→神戸1903→パインハースト1910年代末→ルックアウト山1927）／年表／盤の図／小さなゴルフの仲間（ヒマラヤ・シスル・ドゥー・トム・サム・ゴルフ・Thinking Man's Golf・Doshboardgolf）／数字／知ってた？／おわり。
+- 図は historia.js の `golf` 型：平らな頂点のヘックスで1ホール（`rows` 上＝グリーン→下＝ティー、列ずらし。T ティー・F フェアウェイ・R ラフ・G グリーン・B バンカー・W 水・X 木立、`cup`・`ball`＝[列,行]、`arrows`）。
+- 地図（`atlas/mapdata.js` の `golf`、発祥＝セント・アンドルーズ）。トップの「今日のゲーム」用に `hist.golf`（i18n.js）。
+- 出典：St Andrews Links「18ホール250周年」（1764年10月4日、22→18）／Wikipedia「History of golf」（1457年の禁令、1744年リースの規則、1903年神戸）・「St Andrews Ladies' Putting Club」・「Par (score)」（1870年、A. H. Doleman）・「The Open Championship」（1860年、8人）・「Garnet Carter」（1927年の特許）・「Kobe Golf Club」／Guinness World Records「Oldest miniature golf course」（1867年）／NCpedia・NC文化資源局ブログ（Thistle Dhu、1916〜19年）／Smithsonian（1930年8月に約2万5000か所）／National Geographic（ミニゴルフの歴史）／Golf Monthly（カップ4.25インチ、1891年、マッセルバラ）／Noble Knight（3M Thinking Man's Golf 1966）／Dice Tower（Doshboardgolf 2015、ヘックス・12方向）。
+
 ## 未対応（今後）
-- オンライン対戦（おはじき系DBが4ゲームで満員のため要相談）、AIのボス（アトラモ）、ヒストリア・地図。
+- なし（2026-12-04 時点）。

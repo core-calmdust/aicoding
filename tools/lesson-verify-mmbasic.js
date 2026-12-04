@@ -18,6 +18,13 @@
 //          no vacated point and has no mill point ④ the moving phase, neither side has a mill step now ⑦ every wrong move is an opening the
 //          opponent can step into, or leaves the opponent a mill point (= 2D ls.b_reopen.ng), and モリフク's words name which
 //          追45 the hint's tip (a mill piece whose vacated point has no opponent's neighbour) is the answer in some move
+//  b_fly   (2026-12-04 第3期 担当A2) ① ok = every flight of your piece (you have 3) that makes a mill (every removal), all 20 at both depths
+//          ② every other move under 16 ④ the moving phase, you fly (3 pieces), the mill needs a flight (some answer is not a step)
+//          ⑦⑧ a wrong move makes no mill and the words say so; the praise names the mill
+//  b_win   (2026-12-04 第3期 担当A2) ① ok = every move after which the opponent has lost (2 pieces or no move) ④ the moving phase, the right
+//          moves all win the same way (the praise does not look at the move: all by a mill or all by shutting in) ⑦ by a mill: the
+//          opponent has 3 pieces and a wrong move makes no mill (「相手の駒は3つのまま」); by shutting in: the opponent cannot fly, and the
+//          escape count in the words (「逃げ道が○つ」) = the opponent's steps after the wrong move
 //  追14    the intro diagrams of b_move (the arrow is a step that makes the mill) and b_reopen (the arrow opens your mill, no opponent's piece
 //          next to the vacated point)
 //  all     ③ 3 legal moves or more, 追72 right ≤ 1/3 of the legal moves ⑤ not the same board nor 1〜2 moves from any other nine board
@@ -28,7 +35,7 @@
 'use strict';
 const path = require('path'), fs = require('fs'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
-const DONE = new Set(['b_place', 'b_mill', 'b_take', 'b_block', 'b_move', 'b_reopen']);
+const DONE = new Set(['b_place', 'b_mill', 'b_take', 'b_block', 'b_move', 'b_reopen', 'b_fly', 'b_win']);
 let ENG = null;
 function engine() {
   if (ENG) return ENG;
@@ -106,9 +113,10 @@ function verify(opt) {
       const after = m => { const c = pos.clone(); c.play(m); return c; };
       ok.forEach(m => { if (!ms.includes(m)) add(id, q, `① a right move is not legal`); });
       // ① the goal set, ④ the theme
-      const moving = id === 'b_move' || id === 'b_reopen', cnt = w => pos.b.filter(x => x === w).length;
+      const moving = id === 'b_move' || id === 'b_reopen' || id === 'b_fly' || id === 'b_win', cnt = w => pos.b.filter(x => x === w).length;
       if (!moving && !(pos.hand[me] > 0)) add(id, q, '④ not the placing phase');
-      if (moving && (pos.hand[me] || pos.hand[o] || cnt(me) < 4 || cnt(o) < 4)) add(id, q, '④ not the moving phase (hands empty, 4+ pieces each)');
+      if (moving && (pos.hand[me] || pos.hand[o] || cnt(me) < (id === 'b_fly' || id === 'b_win' ? 3 : 4) || cnt(o) < (id === 'b_win' || id === 'b_fly' ? 3 : 4))) add(id, q, '④ not the moving phase (hands empty, 4+ pieces each)');
+      if (id === 'b_fly' && !pos.flying(me)) add(id, q, '④ your side does not fly (want 3 pieces)');
       const inM = i => G.mills.some(ml => ml.includes(i) && ml.every(k => pos.b[k] === me));
       const enterF = m => { const f = E.mFrom(m); if (f === NO) return false; const c = after(m); return c.moves().some(x => E.mTo(x) === f); };
       const opening = m => E.mFrom(m) !== NO && inM(E.mFrom(m)) && E.mRm(m) === NO;
@@ -118,7 +126,8 @@ function verify(opt) {
         : id === 'b_mill' ? ms.filter(m => E.mFrom(m) === NO && E.mRm(m) !== NO)
         : id === 'b_take' ? ms.filter(m => E.mFrom(m) === NO && E.mRm(m) !== NO && line2(E.mRm(m), o) && oppAfter(m) === 0)
         : id === 'b_block' ? ms.filter(m => E.mFrom(m) === NO && op.has(E.mTo(m)) && oppAfter(m) === 0)
-        : id === 'b_move' ? ms.filter(m => E.mFrom(m) !== NO && E.mRm(m) !== NO)
+        : id === 'b_move' || id === 'b_fly' ? ms.filter(m => E.mFrom(m) !== NO && E.mRm(m) !== NO)
+        : id === 'b_win' ? ms.filter(m => after(m).status() === -1)
         : ms.filter(m => opening(m) && !enterF(m) && oppAfter(m) === 0);
       if (goal.length !== okS.size || goal.some(m => !okS.has(m))) add(id, q, `① ok (${ok.map(m => pos.name(m)).join(' ')}) is not the goal set (${goal.map(m => pos.name(m)).join(' ')})`);
       if (id === 'b_place' && (my.size || op.size)) add(id, q, `④ a mill point on the board (yours ${my.size}, the opponent's ${op.size}): not the point alone`);
@@ -133,6 +142,14 @@ function verify(opt) {
         ms.filter(m => !okS.has(m)).forEach(m => { if (oppAfter(m) === 0) add(id, q, `① ${pos.name(m)} is wrong but leaves the opponent no mill point`); }); }
       if (id === 'b_move') { const ft = new Set(goal.map(m => E.mFrom(m) + '-' + E.mTo(m)));
         if (ft.size !== 1 || op.size) add(id, q, `④ ${ft.size} mill step(s) (want 1: one piece to one point), the opponent's mill points ${op.size} (want 0)`); }
+      if (id === 'b_fly' && !goal.some(m => !G.adj[E.mFrom(m)].includes(E.mTo(m)))) add(id, q, '④ every mill is a step: no flight needed');
+      if (id === 'b_win') { const byM = goal.map(m => E.mRm(m) !== NO), oN = cnt(o) + pos.hand[o];
+        if (new Set(byM).size > 1) add(id, q, '⑧ the right moves win both by a mill and by shutting in (the praise names one)');
+        if (byM[0]) { if (oN !== 3) add(id, q, `⑦ the win is by a mill, but the opponent has ${oN} pieces (the words say 3)`);
+          ms.filter(m => !okS.has(m) && E.mRm(m) !== NO).forEach(m => add(id, q, `⑦ ${pos.name(m)} makes a mill but is wrong (the words say it makes none)`)); }
+        else { if (oN <= 3) add(id, q, '⑦ shut in, but the opponent can fly (the escapes in the words are steps)');
+          ms.filter(m => !okS.has(m)).forEach(m => { const c = after(m); let n = 0; for (let i = 0; i < G.n; i++) if (c.b[i] === o) n += G.adj[i].filter(k => !c.b[k]).length;
+            const st = new Set(c.moves().map(x => E.mFrom(x) + '-' + E.mTo(x))).size; if (n !== st) add(id, q, `⑦ ${pos.name(m)}: the words count ${n} escapes, the opponent has ${st} moves`); }); } }
       if (id === 'b_reopen') { if (my.size || op.size) add(id, q, `④ yours ${my.size} mill step(s), the opponent's ${op.size} (want 0 and 0: opening is the theme)`);
         if (!ms.some(opening)) add(id, q, '④ no mill of yours to open');
         ms.filter(m => !okS.has(m)).forEach(m => { if (!((opening(m) && enterF(m)) || oppAfter(m) > 0 || (!opening(m) && !millPts(after(m), me).size))) add(id, q, `⑦ ${pos.name(m)} is wrong, but it lets the opponent into no vacated point, leaves them no mill point, and is an opening or leaves you a mill step (2D ls.b_reopen.ng)`); }); }
@@ -152,7 +169,7 @@ function verify(opt) {
       const s = Object.assign({ v: 'nine' }, st), Wd = W.mrLsJa(E, s, P, j, k => k === 'ok' ? '緑の手' : '赤の手', K);
       if (!Wd) { add(id, q, '⑧ no 3D words'); return; }
       const deg = m => G.adj[E.mTo(m)].length, dn = n => n >= 4 ? '交差点' : n === 3 ? '辺のまん中' : '角';
-      ok.forEach(m => { const t = Wd.good(m); if (id === 'b_take' && !/2つ並び|ねらい|作りかけ|材料|次のミル/.test(t)) add(id, q, `⑧ the praise does not name the opponent's pair: ${t}`); if (id === 'b_block' && !/ミル|3つ目|2つ並び|ねらい|取られ/.test(t)) add(id, q, `⑧ the praise does not name the block: ${t}`); if (id === 'b_place' && !/交差点|となりが4つ|4方向/.test(t)) add(id, q, `⑧ the praise does not name the junction: ${t}`); if ((id === 'b_mill' || id === 'b_move') && !/ミル|そろ|3つ目/.test(t)) add(id, q, `⑧ the praise names no mill: ${t}`); if (id === 'b_reopen' && !/届かない|割りこめない|入れない|いない|戻|また|何度でも/.test(t)) add(id, q, `⑧ the praise does not name the safe opening: ${t}`); });
+      ok.forEach(m => { const t = Wd.good(m); if (id === 'b_take' && !/2つ並び|ねらい|作りかけ|材料|次のミル/.test(t)) add(id, q, `⑧ the praise does not name the opponent's pair: ${t}`); if (id === 'b_block' && !/ミル|3つ目|2つ並び|ねらい|取られ/.test(t)) add(id, q, `⑧ the praise does not name the block: ${t}`); if (id === 'b_place' && !/交差点|となりが4つ|4方向/.test(t)) add(id, q, `⑧ the praise does not name the junction: ${t}`); if ((id === 'b_mill' || id === 'b_move' || id === 'b_fly') && !/ミル|そろ|3つ目/.test(t)) add(id, q, `⑧ the praise names no mill: ${t}`); if (id === 'b_reopen' && !/届かない|割りこめない|入れない|いない|戻|また|何度でも/.test(t)) add(id, q, `⑧ the praise does not name the safe opening: ${t}`); });
       ms.filter(m => !okS.has(m)).forEach(m => { const t = Wd.ng(m);
         if (id === 'b_place') { const n = deg(m); const k = (t.match(/赤の手(?:は|の)(角|辺のまん中|交差点)/) || [])[1]; if ((k && k !== dn(n)) || !t.includes(`${n}`) || !/4/.test(t)) add(id, q, `⑦ ${pos.name(m)} (${dn(n)}, ${n}) is not named by its neighbours: ${t}`); }
         if (id === 'b_take') { if (E.mRm(m) === NO) { if (!/ミルにならない|そろわない|取れない|チャンスがない/.test(t)) add(id, q, `⑦ ${pos.name(m)} makes no mill: the words do not say so: ${t}`); }
@@ -163,7 +180,7 @@ function verify(opt) {
           if (!oa && en && !/入れる|入って|すべりこ|ふさ|うめ|ふた|となりに相手/.test(t)) add(id, q, `⑦ ${pos.name(m)} lets the opponent into the vacated point: the words do not say so: ${t}`);
           if (!oa && /ミルの点|ミルを作られ|ミルをそろえ/.test(t)) add(id, q, `⑦ ${pos.name(m)}: the words speak of the opponent's mill, but they have no mill point: ${t}`);
           if (!oa && !opening(m) && (!/閉じなおせない|ミルを作る形にならない|使いなおせない/.test(t) || /入れる|すべりこ|となりに相手|開き方|開くと/.test(t))) add(id, q, `⑦ ${pos.name(m)} opens no mill: the words do not say it cannot close a mill again next move: ${t}`); }
-        if (id === 'b_mill' || id === 'b_move') { if (E.mRm(m) !== NO) add(id, q, `⑦ ${pos.name(m)} makes a mill but is wrong`); else if (!/ミルにならない|そろわない|並ばない|並ばず/.test(t)) add(id, q, `⑦ ${pos.name(m)}: the words do not say it makes no mill: ${t}`); } });
+        if (id === 'b_mill' || id === 'b_move' || id === 'b_fly') { if (E.mRm(m) !== NO) add(id, q, `⑦ ${pos.name(m)} makes a mill but is wrong`); else if (!/ミルにならない|そろわない|並ばない|並ばず/.test(t)) add(id, q, `⑦ ${pos.name(m)}: the words do not say it makes no mill: ${t}`); } });
       const hint = W.MRJ_LS.hint[id][(j + K) % W.MRJ_LS.hint[id].length];
       if (id === 'b_place' && /四隅の角/.test(hint) && ms.every(m => deg(m) !== 2)) add(id, q, `⑧ the hint speaks of the corners but none is empty: ${hint}`);
       if (id === 'b_block' && /まだミルを作れない/.test(hint) && my.size) add(id, q, `⑧ the hint says you cannot make a mill: ${hint}`);
