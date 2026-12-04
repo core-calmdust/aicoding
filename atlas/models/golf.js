@@ -412,7 +412,7 @@
         const b = new TT.Group();
         const hub = new TT.Mesh(G1('mhub', () => new TT.CylinderGeometry(.7, .9, 1.6, 12)), M('gmhub', { color: lin('#ffd23f'), roughness: .4 })); hub.position.y = .8; b.add(hub);
         const sails = new TT.Group(); sails.position.y = 1.1;
-        for (let k = 0; k < 4; k++) { const arm = new TT.Mesh(G1('marm', () => new TT.BoxGeometry(Eg.MILLR || 5.2, .5, .7).translate((Eg.MILLR || 5.2) / 2, 0, 0)), M('gmarm-' + (k & 1), { color: lin(k & 1 ? '#ffffff' : '#ff4a6a'), roughness: .5 })); arm.rotation.y = -k * Math.PI / 2; arm.castShadow = true; sails.add(arm); }
+        for (let k = 0; k < 2; k++) { const arm = new TT.Mesh(G1('marm', () => new TT.BoxGeometry(Eg.MILLR || 5.2, .5, .7).translate((Eg.MILLR || 5.2) / 2, 0, 0)), M('gmarm-' + (k & 1), { color: lin(k & 1 ? '#ffffff' : '#ff4a6a'), roughness: .5 })); arm.rotation.y = -k * Math.PI; arm.castShadow = true; sails.add(arm); }
         sails.userData.millI = t.i; b.add(sails); MILLS.push(sails);
         put(b, t.x, t.y, z0);
       }
