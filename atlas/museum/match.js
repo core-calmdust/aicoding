@@ -202,7 +202,24 @@
       mk: { 1: { a: [['12', '16']], s: ['16'] }, 2: { a: [['24', '20']] }, 3: { a: [['8', '12']] }, 4: { a: [['28', '24']] }, 5: { a: [['9', '14']] }, 6: { a: [['22', '18']] }, 7: { a: [['3', '8']] }, 8: { a: [['18', '9']] }, 9: { a: [['5', '14']] }, 10: { a: [['23', '19']], s: ['19'] }, 11: { a: [['16', '23']] }, 12: { a: [['27', '18'], ['18', '9']], s: ['23', '14'] }, 13: { a: [['6', '13']] }, 14: { a: [['26', '23']] }, 15: { a: [['10', '15']] }, 16: { a: [['31', '27']] }, 17: { a: [['1', '6']] }, 18: { a: [['25', '22']] }, 19: { a: [['15', '19']], s: ['19'] }, 20: { a: [['24', '15']] }, 21: { a: [['11', '18'], ['18', '25']], s: ['15', '22'] }, 22: { a: [['29', '22']] }, 23: { a: [['6', '10']] }, 24: { a: [['27', '24']] }, 25: { a: [['7', '11']] }, 26: { a: [['32', '28']], s: ['28'] }, 27: { a: [['10', '15']], s: ['10', '15'] }, 28: { a: [['30', '26']], s: ['26'] }, 29: { a: [['2', '6']] }, 30: { a: [['23', '18']], s: ['18'] }, 31: { a: [['12', '16']] }, 32: { a: [['26', '23']] }, 33: { a: [['13', '17']] }, 34: { a: [['21', '14']], s: ['14'] }, 35: { a: [['16', '19']] }, 36: { a: [['23', '16'], ['16', '7']], s: ['7'] }, 37: { a: [['6', '10']] }, 38: { a: [['18', '11']], s: ['11'] } } },
     // (2026-12-04) Masaki Takizawa v. Karsten Feldborg, November 1994: Takizawa world champion again after nine years
     { id: 'takizawa1994', kind: 'reversi', res: 'w', moves: 'f5 d6 c3 d3 c4 f4 f6 g5 c6 e3 d7 c5 e6 c7 d2 d8 f2 e2 f1 d1 c2 b5 g4 c1 f3 h4 h3 e1 h5 g1 b6 e7 e8 f8 c8 b8 f7 g8 a5 a4 a3 b4 g3 g6 b2 b3 h6 b1 a2 g7 a6 b7 a8 a7 h8 a1 h7 h2 h1 g2',
-      mk: { 5: { s: ['f5', 'd6', 'c3', 'd3', 'c4'] }, 9: { s: ['c6'] }, 20: { s: ['d1', 'd2', 'd3', 'd4', 'd5'] }, 38: { s: ['b8', 'c8', 'd8', 'e8', 'f8', 'g8'] }, 39: { s: ['a5', 'a4'] }, 45: { s: ['b2', 'a1'] }, 49: { s: ['a2', 'a1'] }, 50: { s: ['g7', 'h8'] }, 52: { s: ['b7', 'a8'] }, 55: { s: ['h8'] }, 56: { s: ['a1'] }, 60: { s: ['g2'] } } }
+      mk: { 5: { s: ['f5', 'd6', 'c3', 'd3', 'c4'] }, 9: { s: ['c6'] }, 20: { s: ['d1', 'd2', 'd3', 'd4', 'd5'] }, 38: { s: ['b8', 'c8', 'd8', 'e8', 'f8', 'g8'] }, 39: { s: ['a5', 'a4'] }, 45: { s: ['b2', 'a1'] }, 49: { s: ['a2', 'a1'] }, 50: { s: ['g7', 'h8'] }, 52: { s: ['b7', 'a8'] }, 55: { s: ['h8'] }, 56: { s: ['a1'] }, 60: { s: ['g2'] } } },
+    // (2026-12-04) Kitani Minoru 7-dan v. Honinbo Shusai, Meijin, 26 June – 4 December 1938: The Master's Retirement Game — Honinbo Shusai's Last Game
+    { id: 'shusai1938', kind: 'go', size: 19, res: 'B+5',
+      moves: 'qd qp dq co ep od oc nc pc md ne oe nb nf mb nq pf ce cc ed ec fc fd gd fe ee gc fb eb gb ff hc ef cd bc ch di ci dj cj dk ck dl cm dn cn dm jp jc je ie jd id ic kc if he jf hf jb kb ia no np lo lp le lf kf me lg mf kd kg ke lh jg mg ph jh ig ql qj rj ri ol rk ko hq hp gp gq hr iq ho ip gr kl ki kh rm rl sl qm rn qo bp dg bd be dc go fq hn oj nj ni mj ok nk hd hb qn pn sp rq mi li nl ro nm om lj mk lk ml ll mm lm mn ln mo jj ir so sq sm bo bq ik ij hj ii jk hl hk fo gn gl il cl bl nh mh qk og pg ea da fa ba hm is js hs jr ae af ad cf pl pm pk nn fm fn en ao km jm fk do eo hi ih fj dd ej ek de bg bf cg bh df ag dh fh eh cg fi gi ei kk kj gg ka ja kn jn gj gk fj gm fl ap aq cp cq oh oi pe qe nd sk lc lb',
+      mk: {1: {'s':['qd']},2: {'s':['qp']},3: {'s':['dq']},4: {'s':['co']},5: {'s':['ep']},6: {'s':['od']},7: {'s':['oc']},9: {'s':['pc']},11: {'s':['ne']},13: {'s':['nb']},16: {'s':['nq']},17: {'s':['pf']},18: {'s':['ce']},19: {'s':['cc']},20: {'s':['ed']},22: {'s':['fc']},24: {'s':['gd']},26: {'s':['ee']},31: {'s':['ff']},33: {'s':['ef']},35: {'s':['bc']},37: {'a':[['di','dn']],'s':['di']},43: {'s':['dl']},47: {'s':['dm','dn','dl','dk','dj','di']},48: {'s':['jp']},49: {'s':['jc']},50: {'s':['je']},55: {'s':['kc']},57: {'s':['he']},59: {'s':['hf']},62: {'s':['ia']},63: {'s':['no']},66: {'s':['lp']},67: {'s':['le']},69: {'s':['kf']},71: {'s':['lg']},77: {'s':['jg','jf','je','jd','if','lg']},78: {'s':['mg','jf','je','jd','if']},79: {'s':['ph']},81: {'s':['ig','jf','je','jd','if']},82: {'s':['ql']},85: {'s':['ri']},88: {'s':['ko']},89: {'s':['hq']},93: {'s':['hr']},97: {'s':['gr']},98: {'s':['kl']},100: {'s':['kh']},101: {'s':['rm']},106: {'s':['qo']},107: {'s':['bp','dg']},109: {'s':['bd']},111: {'s':['dc']},113: {'s':['fq']},115: {'s':['oj']},117: {'s':['ni']},120: {'s':['nk']},121: {'s':['hd'],'a':[['hd','hc']]},122: {'s':['hb']},123: {'s':['qn']},127: {'s':['mi']},129: {'s':['nl']},130: {'s':['ro','nm']},131: {'a':[['nm','nl']],'s':['nm']},133: {'a':[['lj','ln']],'s':['lj']},141: {'s':['ln','lo','lm','ll','lk','lj']},143: {'s':['jj']},145: {'s':['so']},147: {'s':['sm']},150: {'s':['ik']},161: {'s':['cl']},168: {'s':['ea']},177: {'s':['ae']},184: {'s':['nn']},197: {'s':['dd']},206: {'s':['ag']},221: {'s':['gj']},234: {'s':['nd']},237: {'s':['lb']}} },
+    // (2026-12-04) Takeshi Murakami v. Logistello (computer), 6 August 1997: Seven discs at once for 30–15, and still 26–38
+    { id: 'logistello1997g3', kind: 'reversi', res: 'w', moves: 'f5 d6 c3 d3 c4 f4 f6 f3 e6 e7 d7 g6 d8 c5 c6 c7 c8 f7 g8 b3 e3 d2 c2 b5 b4 a4 e1 e2 a5 d1 c1 a6 b6 a7 a3 a2 f1 f2 h6 b7 g5 h5 h4 g3 b2 a1 b1 g1 g4 e8 f8 h3 h2 g7 h8 h7 g2 h1 b8 a8',
+      mk: { 5: { s: ['f5', 'd6', 'c3', 'd3', 'c4'] }, 8: { s: ['f6', 'f3'] }, 19: { s: ['g8', 'h8'] }, 23: { s: ['c2'] }, 35: { s: ['a3'] }, 40: { s: ['b7', 'a8'] }, 41: { s: ['g5', 'f5', 'e5', 'd5', 'c5', 'f4', 'e3', 'd2'] }, 42: { s: ['h5', 'b5', 'c5', 'd5', 'e5', 'f5', 'g5'] }, 45: { s: ['b2', 'a1'] }, 48: { s: ['a1', 'b1', 'c1', 'd1', 'e1', 'f1', 'g1'] }, 51: { s: ['f8', 'a8'] }, 54: { s: ['g7', 'h8'] }, 55: { s: ['h8', 'g8'] }, 57: { s: ['g2', 'h1'] }, 58: { s: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] }, 60: { s: ['a8'] } } },
+    // (2026-12-04) Levon Aronian v. Viswanathan Anand, 15 January 2013: Anand's Immortal
+    { id: 'anand2013', kind: 'chess', res: 'b', moves: 'd4 d5 c4 c6 Nf3 Nf6 Nc3 e6 e3 Nbd7 Bd3 dxc4 Bxc4 b5 Bd3 Bd6 O-O O-O Qc2 Bb7 a3 Rc8 Ng5 c5 Nxh7 Ng4 f4 cxd4 exd4 Bc5 Be2 Nde5 Bxg4 Bxd4+ Kh1 Nxg4 Nxf8 f5 Ng6 Qf6 h3 Qxg6 Qe2 Qh5 Qd3 Be3',
+      mk: { 0: { s: ['d4', 'd5'] }, 1: { s: ['e5', 'c5'] }, 2: { s: ['d5'] }, 3: { a: [['c4', 'd5']] }, 4: { a: [['c6', 'd5']] }, 5: { s: ['e5', 'd4'] }, 6: { a: [['f6', 'd5'], ['f6', 'e4']] }, 7: { a: [['c3', 'd5']] }, 8: { s: ['c8', 'e6'] }, 9: { s: ['d4', 'f1'] }, 10: { a: [['d7', 'c5'], ['d7', 'e5']] },
+        11: { a: [['d3', 'h7']] }, 12: { s: ['c4'] }, 13: { s: ['c4'] }, 14: { a: [['b5', 'c4'], ['c8', 'b7']] }, 15: { a: [['d3', 'h7']] }, 16: { a: [['d6', 'h2']] }, 17: { s: ['g1'] }, 18: { s: ['g8'] }, 19: { a: [['c2', 'h7']] }, 20: { a: [['b7', 'g2']] },
+        21: { a: [['b5', 'b4']], s: ['c3'] }, 22: { a: [['c8', 'c5']] }, 23: { a: [['g5', 'h7'], ['d3', 'h7']], s: ['h7'] }, 24: { a: [['c5', 'd4']] }, 25: { s: ['h7'] }, 26: { a: [['d6', 'h2'], ['g4', 'h2']], s: ['h2'] }, 27: { s: ['f4', 'g1'] }, 28: { s: ['d4'] }, 29: { s: ['d4', 'e3', 'f2', 'g1'] }, 30: { a: [['d4', 'c5']], s: ['c5'] },
+        31: { a: [['e2', 'g4']] }, 32: { s: ['c5', 'g4', 'e5'] }, 33: { s: ['g4'] }, 34: { a: [['d4', 'g1']] }, 35: { s: ['h1'] }, 36: { s: ['g4'] }, 37: { s: ['f8'] }, 38: { a: [['c2', 'h7']], s: ['f5'] }, 39: { a: [['g6', 'h4']] }, 40: { a: [['f6', 'h6'], ['f6', 'g6']] },
+        41: { a: [['h3', 'g4']] }, 42: { a: [['g6', 'h5']], s: ['g1'] }, 43: { a: [['e2', 'g4'], ['e2', 'h5']] }, 44: { a: [['h5', 'h3'], ['b7', 'g2']], s: ['g2'] }, 45: { a: [['d3', 'h3']] }, 46: { a: [['h5', 'h3']], s: ['e3', 'g2'] } } },
+    // (2026-12-04) Hideshi Tamenori v. Masayuki Komagata, July 1994: Komagata beats the "demon" Tamenori by 2 discs
+    { id: 'komagata1994', kind: 'reversi', res: 'b', moves: 'f5 d6 c3 d3 c4 f4 f6 g5 e3 f3 g6 f7 h6 e2 g3 h4 g4 h3 f1 h2 g7 h5 h1 e7 h7 e6 f8 d2 f2 b5 c1 c2 b4 c5 b3 e1 d1 c6 e8 a4 d7 c7 b8 g1 g2 h8 g8 d8 c8 a8 b7 a7 b6 a3 a5 a6 - a2 b2 a1 b1',
+      mk: { 5: { s: ['f5', 'd6', 'c3', 'd3', 'c4'] }, 13: { s: ['h6'] }, 21: { s: ['g7', 'h8'] }, 23: { s: ['h1', 'h2', 'h3', 'h4', 'h5'] }, 40: { s: ['a4', 'b4', 'c4', 'd4', 'e4', 'f4'] }, 44: { s: ['g1', 'b2'] }, 45: { s: ['g2'] }, 46: { s: ['h8'] }, 49: { s: ['c8', 'a5'] }, 53: { s: ['b6', 'a5'] }, 54: { s: ['a3', 'a6'] }, 60: { s: ['a1'] }, 61: { s: ['b1'] } } }
   ];
 
   /* ---------- the kinds ---------- */
@@ -499,8 +516,107 @@
     return { init, play, label, pieces, cols: 8, rows: 8, sides: ['b', 'w'], first: 'b', pair: true, up: true, num, rc,
       xy: (s, flip) => { const [r, c] = rc(s); return flip ? [7 - c, 7 - r] : [c, r]; } };
   })();
+  // backgammon (2026-12-04 名局選：バックギャモン): one game of a match. Each side counts the points 24…1 from its own side (bar = 25, off = 0), as the
+  // records write them. A turn: '52: 13/8 13/11' (the roll, then each checker's way; 'bar/22*/18', '6/off', '8/3*(2)'; '*' = a hit, written on every hit),
+  // '65:' (no move can be played — play checks there is none), '-' (closed out: on the bar against a closed board, so no roll), 'D' (double), 'T' (take),
+  // 'P' (pass: the double is declined and the game ends), 'R' (resigns a single game). play checks the dice are used as the rules want (as many as
+  // can be, the larger when only one can), that the hits are marked, that the cube is turned only by the side that may, and that the game ends where
+  // it says. White (w) sits at the bottom with its home board on the right; checkers keep their ids (the bar, the tray), the cube and the dice are pieces too.
+  const BACKGAMMON = (() => {
+    const opp = c => c === 'w' ? 'b' : 'w', W = 15.2, H = 12, M = .35, TX = 14.05;   // board units: 12 points + the bar (13) between frames, the tray on the right
+    function init(G) { const P = { w: [], b: [] }; let id = 0;
+      for (const c of ['w', 'b']) { for (let i = 0; i <= 25; i++) P[c][i] = []; [[24, 2], [13, 5], [8, 3], [6, 5]].forEach(([p, n]) => { for (let k = 0; k < n; k++) P[c][p].push(id++); }); }
+      return { P, turn: G.first || 'w', cube: 1, owner: null, offer: null, dice: null, ds: null, over: null, crawford: !!G.crawford }; }
+    const cnt = (P, c) => P[c].map(a => a.length);
+    // every legal way to play a roll, as the final positions (own and other counts from the mover's side) that use the most dice (the larger die when only one)
+    function finals(own, oth, dice) {
+      const out = new Map(); let best = 0, bestHi = 0;
+      const step = (o, t, d) => {   // one die from each possible point: [o2, t2] list
+        const r = [], home = () => o.slice(7, 26).every(x => !x);
+        for (let s = 25; s >= 1; s--) { if (!o[s] || (o[25] && s !== 25)) continue; const to = s - d;
+          if (to >= 1) { if (t[25 - to] >= 2) continue; const o2 = o.slice(), t2 = t.slice(); o2[s]--; o2[to]++; if (t2[25 - to] === 1) { t2[25 - to] = 0; t2[25]++; } r.push([o2, t2]); }
+          else if (home() && (to === 0 || o.slice(s + 1, 7).every(x => !x))) { const o2 = o.slice(); o2[s]--; o2[0]++; r.push([o2, t.slice()]); } }
+        return r; };
+      const go = (o, t, left, used, hi) => { const nx = left.length ? step(o, t, left[0]) : [];
+        if (!nx.length) { const k = o.join() + '|' + t.join(); if (used > best || (used === best && hi > bestHi)) { best = used; bestHi = hi; out.clear(); } if (used === best && hi === bestHi) out.set(k, 1); return; }
+        nx.forEach(([o2, t2]) => go(o2, t2, left.slice(1), used + 1, Math.max(hi, left[0]))); };
+      const [a, b] = dice; if (a === b) go(own, oth, [a, a, a, a], 0, 0); else { go(own, oth, [a, b], 0, 0); go(own, oth, [b, a], 0, 0); }
+      return { keys: out, used: best }; }
+    const pip = (P, c) => P[c].reduce((s, a, i) => s + a.length * i, 0);
+    function play(st, mv) {
+      const m = String(mv).trim(), me = st.turn, you = opp(me);
+      if (st.over) throw new Error('the game is already over: ' + mv);
+      const base = { st: Object.assign({}, st, { dice: null, ds: null }), side: me, moves: [] };
+      if (m === 'D') { if (st.offer) throw new Error('a double is already on the table'); if (st.owner && st.owner !== me) throw new Error('the cube is not this side\'s to turn'); if (st.crawford) throw new Error('no doubling in the Crawford game');
+        return Object.assign(base, { kind: 'D', st: Object.assign(base.st, { offer: me, turn: you }) }); }
+      if (m === 'T' || m === 'P') { if (!st.offer || st.offer === me) throw new Error('no double to answer: ' + mv);
+        if (m === 'T') return Object.assign(base, { kind: 'T', st: Object.assign(base.st, { offer: null, cube: st.cube * 2, owner: me, turn: you }) });
+        return Object.assign(base, { kind: 'P', st: Object.assign(base.st, { over: { win: you, pts: st.cube, how: 'pass' } }) }); }
+      if (st.offer) throw new Error('the double must be answered first: ' + mv);
+      if (m === 'R') return Object.assign(base, { kind: 'R', st: Object.assign(base.st, { over: { win: you, pts: st.cube, how: 'resign' } }) });
+      const own = cnt(st.P, me), oth = cnt(st.P, you);
+      if (m === '-') { if (!own[25] || ![19, 20, 21, 22, 23, 24].every(p => oth[25 - p] >= 2)) throw new Error('not closed out'); return Object.assign(base, { kind: 'X', st: Object.assign(base.st, { turn: you }) }); }
+      const r = m.match(/^([1-6])([1-6]):\s*(.*)$/); if (!r) throw new Error('bad turn: ' + mv);
+      const dice = [+r[1], +r[2]], F = finals(own, oth, dice), P = { w: st.P.w.map(a => a.slice()), b: st.P.b.map(a => a.slice()) }, moves = [], hits = [];
+      (r[3] ? r[3].trim().split(/\s+/) : []).forEach(tok => {
+        const t = tok.match(/^([^()]+)(?:\((\d)\))?$/); if (!t) throw new Error('bad move: ' + tok);
+        const parts = t[1].split('/').map(x => { const h = /\*$/.test(x), v = x.replace('*', ''); const n = v === 'bar' ? 25 : v === 'off' ? 0 : +v; if (!(n >= 0 && n <= 25) || v === '') throw new Error('bad point: ' + tok); return { n, h }; });
+        if (parts.length < 2) throw new Error('bad move: ' + tok);
+        for (let k = 0; k < (+t[2] || 1); k++) for (let j = 1; j < parts.length; j++) { const a = parts[j - 1].n, b = parts[j].n, y = parts[j].h;
+          if (b >= a) throw new Error('a checker moves backwards: ' + tok); if (!P[me][a].length) throw new Error('no checker on ' + a + ': ' + tok);
+          const id = P[me][a].pop(), q = 25 - b, there = b ? P[you][q].length : 0;
+          if (b && there >= 2) throw new Error('the point is made: ' + tok);
+          if (there === 1 && !y) throw new Error('a hit is not marked: ' + tok); if (y && there !== 1) throw new Error('no blot to hit: ' + tok);
+          if (there === 1) { const h = P[you][q].pop(); P[you][25].push(h); hits.push({ id: h, at: b }); }
+          P[me][b].push(id); moves.push([a, b]); } });
+      const key = cnt(P, me).join() + '|' + cnt(P, you).join();
+      if (!F.keys.has(key)) throw new Error(F.used ? `not a legal way to play ${dice.join('-')} (${F.used} ${F.used > 1 ? 'dice' : 'die'} must be used): ` + mv : 'no move can be played with ' + dice.join('-') + ', but one is written: ' + mv);
+      let over = null; if (P[me][0].length === 15) { const lost = P[you][0].length ? 1 : P[you].slice(19, 26).some(a => a.length) ? 3 : 2; over = { win: me, pts: st.cube * lost, how: ['', 'single', 'gammon', 'backgammon'][lost] }; }
+      return { st: { P, turn: you, cube: st.cube, owner: st.owner, offer: null, dice, ds: me, over, crawford: st.crawford }, side: me, kind: 'M', dice, moves, hits, dance: !moves.length }; }
+    // where things sit (board units, w at the bottom; flip = seen from b: the board turned upside down, the homes stay on the right)
+    const colX = p => p <= 6 ? M + 13 - p : p <= 12 ? M + 12 - p : p <= 18 ? M + p - 13 : M + p - 11;   // w's numbering; the bar column is M+6…M+7
+    const xy = (at, flip) => { const a = String(at).split(':'); let x, y;
+      if (/^\d+$/.test(a[0])) { const p = +a[0], top = p > 12; x = colX(p) + .5; y = top ? M + .5 : H - M - .5; }   // a point (for the marks): its first checker's place
+      else if (a[0] === 'p') { const p = +a[1], k = +a[2], n = +a[3], top = p > 12, s = n > 5 ? 4 / (n - 1) : 1; x = colX(p) + .5; y = top ? M + .5 + k * s : H - M - .5 - k * s; }
+      else if (a[0] === 'bar') { const c = a[1], k = +(a[2] || 0), n = +(a[3] || 1), s = n > 4 ? 3.2 / (n - 1) : .95; x = M + 6.5; y = c === 'w' ? H / 2 - 1.05 - k * s : H / 2 + 1.05 + k * s; }
+      else if (a[0] === 'off') { const c = a[1], k = +(a[2] || 0); x = TX; y = c === 'w' ? H - M - .2 - k * .33 : M + .2 + k * .33; }
+      else if (a[0] === 'cube') { x = M + 6.5; y = a[1] === 'w' ? H - M - .62 : a[1] === 'b' ? M + .62 : H / 2; if (a[1] === 'o') { x = M + (a[2] === 'w' ? 2.5 : 9.5); } }
+      else if (a[0] === 'die') { const c = a[1], i = +a[2]; x = M + (c === 'w' ? 9 : 2.5) + i * 1.05; y = H / 2; }
+      else throw new Error('bad place: ' + at);
+      return flip ? [x, H - y] : [x, y]; };
+    function pieces(st) {
+      const o = [];
+      for (const c of ['w', 'b']) { const P = st.P[c];
+        for (let i = 1; i <= 24; i++) { const p = c === 'w' ? i : 25 - i, n = P[i].length; P[i].forEach((id, k) => o.push({ id, at: `p:${p}:${k}:${n}`, k: c, c })); }
+        P[25].forEach((id, k) => o.push({ id, at: `bar:${c}:${k}:${P[25].length}`, k: c, c }));
+        P[0].forEach((id, k) => o.push({ id, at: `off:${c}:${k}`, k: c + 'o', c, off: true })); }
+      const cv = st.offer ? st.cube * 2 : st.cube;
+      o.push({ id: 900, at: st.offer ? `cube:o:${st.offer}` : `cube:${st.owner || 'c'}`, k: 'q' + cv, cube: cv > 1 ? cv : 64 });
+      if (st.dice) st.dice.forEach((d, i) => o.push({ id: 901 + i, at: `die:${st.ds}:${i}`, k: 'd' + d + st.ds, die: d, c: st.ds }));
+      return o; }
+    const PIPS = { 1: [[5, 5]], 2: [[2.6, 2.6], [7.4, 7.4]], 3: [[2.6, 2.6], [5, 5], [7.4, 7.4]], 4: [[2.6, 2.6], [7.4, 2.6], [2.6, 7.4], [7.4, 7.4]], 5: [[2.6, 2.6], [7.4, 2.6], [5, 5], [2.6, 7.4], [7.4, 7.4]], 6: [[2.6, 2.4], [7.4, 2.4], [2.6, 5], [7.4, 5], [2.6, 7.6], [7.4, 7.6]] };
+    const dieSVG = (d, c) => `<svg viewBox="0 0 10 10" aria-hidden="true"><rect x=".4" y=".4" width="9.2" height="9.2" rx="1.8" class="mxbgd ${c}"/>${PIPS[d].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1" class="mxbgdp ${c}"/>`).join('')}</svg>`;
+    const html = p => p.die ? `<span class="mxbgdie">${dieSVG(p.die, p.c)}</span>` : p.cube ? `<span class="mxbgq"><b>${p.cube}</b></span>` : `<span class="mxbgc ${p.c}${p.off ? ' off' : ''}"></span>`;
+    const tpiece = (p, x, y) => p.die || p.cube ? '' : p.off ? `<rect x="${x - .42}" y="${y - .13}" width=".84" height=".26" rx=".06" class="mxbgt ${p.c}"/>` : `<circle cx="${x}" cy="${y}" r=".44" class="mxbgt ${p.c}"/>`;
+    function boardSVG(flip) {   // walnut frame, green felt, ivory and red points, the bar, the tray; the point numbers as the bottom player counts them
+      const P = [`<rect x="0" y="0" width="${W}" height="${H}" rx=".3" class="mxbgf"/><rect x="${M}" y="${M}" width="6" height="${H - 2 * M}" class="mxbgl"/><rect x="${M + 7}" y="${M}" width="6" height="${H - 2 * M}" class="mxbgl"/>`,
+        `<rect x="${TX - .55}" y="${M}" width="1.1" height="${(H - 2 * M) / 2 - .1}" rx=".1" class="mxbgtr"/><rect x="${TX - .55}" y="${H / 2 + .1}" width="1.1" height="${(H - 2 * M) / 2 - .1}" rx=".1" class="mxbgtr"/>`];
+      for (let p = 1; p <= 24; p++) { const x = colX(p), top = (p > 12) !== !!flip, y0 = top ? M : H - M, y1 = top ? M + 4.8 : H - M - 4.8;
+        P.push(`<path d="M${x + .04} ${y0}L${x + .5} ${y1}L${x + .96} ${y0}z" class="${p % 2 ? 'mxbgp1' : 'mxbgp2'}"/>`);
+        P.push(`<text x="${(x + .5) * 100}" y="${(top ? M - .08 : H - .06) * 100}" class="mxbgn" transform="scale(.01)">${flip ? 25 - p : p}</text>`); }
+      return `<g class="mxbg">${P.join('')}</g>`; }
+    return { init, play, pieces, xy, html, tpiece, boardSVG, pip, sides: ['w', 'b'], first: 'w', pt: true, bg: true, W, H,
+      over: st => !!st.over,
+      label: (mv, i, r, lang, st0, st1) => r.kind === 'D' ? u('bg_double') : r.kind === 'T' ? u('bg_take') : r.kind === 'P' ? u('bg_drop') : r.kind === 'R' ? u('bg_resign') : r.kind === 'X' ? u('bg_closed')
+        : r.dice.join('-') + ' ' + (r.dance ? u('bg_dance') : String(mv).replace(/^\d\d:\s*/, '').replace(/\b0\b/g, 'off').replace(/\b25\//g, 'bar/')),
+      plate: (st, c) => { const o = []; o.push(`<span class="mxcap">${esc(u('bg_pip').replace('{n}', pip(st.P, c)))}</span>`);
+        if (st.P[c][25].length) o.push(`<span class="mxcap">${esc(u('bg_bar').replace('{n}', st.P[c][25].length))}</span>`);
+        if (st.P[c][0].length) o.push(`<span class="mxcap">${esc(u('bg_off').replace('{n}', st.P[c][0].length))}</span>`);
+        return o.join(''); },
+      resx: st => st && st.over ? u('bg_pts').replace('{n}', st.over.pts) : '' };
+  })();
   const CROWN = '<path d="M3 18 4.5 7l5 4.5L12 5l2.5 6.5 5-4.5L21 18z" class="mxcr"/><path d="M3.5 20.5h17" class="mxcb"/>';
-  const KINDS = { chess: CHESS, shogi: SHOGI, go: GO, xiangqi: XIANGQI, reversi: REVERSI, checkers: CHECKERS };
+  const KINDS = { chess: CHESS, shogi: SHOGI, go: GO, xiangqi: XIANGQI, reversi: REVERSI, checkers: CHECKERS, backgammon: BACKGAMMON };
 
   // every position of a game, worked out once (the record → states[0…n]; recs[i] = what move i did)
   const cache = {};
@@ -534,7 +650,8 @@
     if (K === SHOGI) return { W: 10.7, H: 9.9, ox: 0.85, oy: 0.45, cell: 1 };   // (2026-11-27 ユーザー: 盤が右寄り — the same margin left and right)
     if (K === XIANGQI) return { W: 9.7, H: 10.9, ox: 0.85, oy: 0.95, cell: 1, pt: true };
     if (K === REVERSI) return { W: 9.2, H: 8.7, ox: 0.6, oy: 0.6, cell: 1 };   // (the letters along the top, the numbers on the left, as the records count)
-    if (K === CHECKERS) return { W: 8.5, H: 8.5, ox: 0.25, oy: 0.25, cell: 1 };   // (the numbers 1…32 sit in the dark squares, so no letters round the edge)
+    if (K === CHECKERS) return { W: 8.5, H: 8.5, ox: 0.25, oy: 0.25, cell: 1 };
+    if (K.bg) return { W: K.W, H: K.H, ox: 0, oy: 0, cell: 1 };   // (backgammon: the kind places everything in board units itself)   // (the numbers 1…32 sit in the dark squares, so no letters round the edge)
     return { W: 9.2, H: 8.7, ox: 0.6, oy: 0.1, cell: 1 };   // (left: the ranks; right: the same width empty, so the squares stand in the middle)
   }
   function boardSVG(G, K, g, flip) {
@@ -579,6 +696,7 @@
       for (let i = 0; i < 8; i++) P.push(`<text x="${(X + i + .5) * 100}" y="${(Y - .24) * 100}" class="mxcoord" transform="scale(.01)">${'abcdefgh'[flip ? 7 - i : i]}</text><text x="${(X - .32) * 100}" y="${(Y + i + .62) * 100}" class="mxcoord" transform="scale(.01)">${flip ? 8 - i : i + 1}</text>`);
       return `<g class="mxrv">${P.join('')}</g>`;
     }
+    if (K.bg) return K.boardSVG(flip);
     if (K === CHECKERS) {   // (2026-11-27 名局選：チェッカー) the site's checkers: a wine-red frame with a brass line, ivory and green squares, the PDN numbers in the dark ones
       P.push(`<rect x="0" y="0" width="${g.W}" height="${g.H}" rx=".22" class="mxckf"/><rect x="${g.ox - .05}" y="${g.oy - .05}" width="8.1" height="8.1" class="mxckr"/>`);
       for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const dk = (r + c) % 2 === 1; P.push(`<rect x="${g.ox + c}" y="${g.oy + r}" width="1" height="1" class="${dk ? 'mxckd' : 'mxckl'}"/>`);
@@ -591,6 +709,7 @@
   }
   function pieceHTML(K, p, g) {
     if (K.go) return `<span class="mxst ${p.k === 'B' ? 'b' : 'w'}"></span>`;
+    if (K.bg) return K.html(p);
     if (K === REVERSI) return `<span class="mxrd${p.c === 'w' ? ' w' : ''}"><span class="mxrf b"></span><span class="mxrf w"></span></span>`;   // two faces; turning over = rotating the one element
     if (K === XIANGQI) return `<span class="mxxp${p.red ? ' r' : ''}"><b>${p.glyph}</b></span>`;
     if (K === CHECKERS) return `<span class="mxcm ${p.k[0]}${p.king ? ' k' : ''}">${p.king ? `<svg viewBox="0 0 24 24" aria-hidden="true">${CROWN}</svg>` : ''}</span>`;
@@ -603,7 +722,7 @@
     const G = cur, L = line(G), K = L.K, g = geom(G, K), st = L.st[ply], r = ply ? L.recs[ply - 1] : null, flip = G.orient === 'b' || G.orient === 'g';
     const box = el.board;
     if (box._g !== G.id) { box._g = G.id; box.innerHTML = `<svg class="mxbg" viewBox="0 0 ${g.W} ${g.H}" aria-hidden="true">${boardSVG(G, K, g, flip)}<g class="mxmk"></g></svg><div class="mxpcs"></div>`;
-      box.style.aspectRatio = `${g.W} / ${g.H}`; box._el = {}; box.classList.toggle('go', !!K.go); box.classList.toggle('sh', K === SHOGI); box.classList.toggle('ch', K === CHESS); box.classList.toggle('xq', K === XIANGQI); box.classList.toggle('mxrvb', K === REVERSI); box.classList.toggle('ck', K === CHECKERS); }
+      box.style.aspectRatio = `${g.W} / ${g.H}`; box._el = {}; box.classList.toggle('go', !!K.go); box.classList.toggle('sh', K === SHOGI); box.classList.toggle('ch', K === CHESS); box.classList.toggle('xq', K === XIANGQI); box.classList.toggle('mxrvb', K === REVERSI); box.classList.toggle('ck', K === CHECKERS); box.classList.toggle('bgm', !!K.bg); }
     box.classList.toggle('still', !anim);
     const sz = (K.go ? 1 : 1) / g.W * 100, szh = 1 / g.H * 100;
     const lay = box.querySelector('.mxpcs'), seen = new Set();
@@ -633,11 +752,12 @@
       if (K.go) P.push(`<circle cx="${cx}" cy="${cy}" r=".47" class="${p.k === 'B' ? 'mxtb' : 'mxtw'}"/>`);
       else if (K.disc) P.push(`<circle cx="${cx}" cy="${cy}" r=".4" class="${p.c === 'b' ? 'mxtb' : 'mxtw'}"/>`);
       else if (K === XIANGQI) P.push(`<g transform="translate(${cx} ${cy})"><circle r=".45" class="mxxt${p.red ? ' r' : ''}"/><text y="19" transform="scale(.01)" class="mxxg${p.red ? ' r' : ''}">${p.glyph}</text></g>`);
+      else if (K.bg) P.push(K.tpiece(p, cx, cy));
       else if (K === CHECKERS) P.push(`<g transform="translate(${cx} ${cy})"><circle r=".4" class="mxct ${p.k[0]}"/>${p.king ? `<g transform="translate(-.25 -.26) scale(.021)">${CROWN}</g>` : ''}</g>`);
       else if (K === SHOGI) P.push(`<g transform="translate(${cx} ${cy})${p.up ? '' : ' rotate(180)'}"><path d="M0 -.44 .32 -.3 .4 .42H-.4L-.32 -.3z" class="mxtk"/><text y="20" transform="scale(.01)" class="mxtg${p.red ? ' pr' : ''}">${p.glyph}</text></g>`);
       else P.push(`<image href="${PIMG}${p.k}.svg" x="${cx - .5}" y="${cy - .5}" width="1" height="1"/>`); });
     // (2026-11-27 ユーザー: 一覧の画像はどのゲームでも同じ大きさ、盤を大きく、数字は省いてよい) the playing area only, no letters or numbers
-    const n = g.n || 0, box = K.go ? [.45, .45, n + .1, n + .1] : K === SHOGI ? [g.ox - .2, g.oy - .2, 9.4, 9.4] : K === XIANGQI ? [g.ox - .62, g.oy - .62, 9.24, 10.24] : K === CHECKERS ? [g.ox - .12, g.oy - .12, 8.24, 8.24] : K.disc ? [g.ox - .16, g.oy - .16, 8.32, 8.32] : [g.ox, g.oy, 8, 8];
+    const n = g.n || 0, box = K.bg ? [0, 0, K.W, K.H] : K.go ? [.45, .45, n + .1, n + .1] : K === SHOGI ? [g.ox - .2, g.oy - .2, 9.4, 9.4] : K === XIANGQI ? [g.ox - .62, g.oy - .62, 9.24, 10.24] : K === CHECKERS ? [g.ox - .12, g.oy - .12, 8.24, 8.24] : K.disc ? [g.ox - .16, g.oy - .16, 8.32, 8.32] : [g.ox, g.oy, 8, 8];
     return `<svg viewBox="${box.map(v => +v.toFixed(2)).join(' ')}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${boardSVG(G, K, g, flip).replace(/<text[^>]*>[^<]*<\/text>/g, '')}${P.join('')}</svg>`;
   }
   function wall() {
@@ -668,6 +788,7 @@
     if (K.go) return st.cap[side] ? `<span class="mxcap"><u class="mxdot ${side === 'B' ? 'W' : 'B'}"></u>${esc(u('caps'))} ${st.cap[side]}</span>` : '';
     if (K === SHOGI) { const c = {}; K.hands(st)[side].forEach(x => c[x.t] = (c[x.t] || 0) + 1); const e = Object.entries(c);
       return e.length ? `<span class="mxcap"><em>${esc(u('hand'))}</em>${e.map(([t, n]) => `<span class="mxhk">${K.KAN[t]}${n > 1 ? `<sub>${n}</sub>` : ''}</span>`).join('')}</span>` : ''; }
+    if (K.bg) return K.plate(st, side);   // (backgammon) the pip count, the checkers on the bar and those borne off
     if (K === CHECKERS) return st.cap[side] ? `<span class="mxcap"><u class="mxdot ${side === 'b' ? 'w' : 'b'}"></u>${esc(u('taken'))} ${st.cap[side]}</span>` : '';
     // chess, xiangqi: the other side's pieces this side has taken
     const now = new Set(K.pieces(st).map(p => p.id)), gone = K.pieces(L.st[0]).filter(p => !now.has(p.id) && p.k[0] !== side[0]);
@@ -693,7 +814,7 @@
     el.pushed = !!(user && ctx && ctx.hist); if (el.pushed) ctx.hist({ room: 'match', game: id });
     stop(); cur = G; ply = 0; const L = line(G), x = gt(G.id), n = L.mv.length, K = L.K;
     el.wall.hidden = true; el.view.hidden = false; host.querySelector('.mxx').classList.add('on');
-    const fin = L.st[n], res = G.res && (G.kind === 'go' ? G.res : u('res_' + G.res) + (K.disc ? ` ${fin.n.b}–${fin.n.w}` : '')), flip = G.orient === 'b' || G.orient === 'g';
+    const fin = L.st[n], res = G.res && (G.kind === 'go' ? G.res : u('res_' + G.res) + (K.disc ? ` ${fin.n.b}–${fin.n.w}` : '') + (K.bg ? K.resx(fin) : '')), flip = G.orient === 'b' || G.orient === 'g';
     const [s0, s1] = K.sides, fp = flip !== !!K.up, nm = s => s === s0 ? x.w : x.b, plate = (s, pos) => `<div class="mxpl ${pos}" data-s="${s}"><u class="mxdot ${s}"></u><b>${esc(nm(s))}</b><span class="mxside-n">${esc(u('side_' + s))}</span><span class="mxpx"></span></div>`;
     const btn = (c, k) => `<button type="button" data-c="${c}"${c === 'play' ? ' class="pl"' : ''} aria-label="${esc(u(k))}" title="${esc(u(k))}">${svg(c)}</button>`;
     el.view.innerHTML = `<div class="mxhd"><button type="button" class="mxback" aria-label="${esc(u('back'))}" title="${esc(u('back'))}">${svg('back')}</button>
@@ -705,7 +826,7 @@
         <div class="mxside"><div class="mxnote"><div class="mxnh"><img src="${GUIDE}" alt="" class="mxowl"><b class="mxwho">${esc(u('guide'))}</b><span class="mxmv"></span></div><div class="mxev" hidden title="${esc(u('evby'))}"><i>${esc(u('ev'))}</i><span class="mxevb"><span></span></span><b></b></div>
             <div class="mxnbox"><p class="mxtxt" tabindex="0"></p><span class="mxfade" aria-hidden="true"></span></div>
             <div class="mxnn"><button type="button" data-n="-1">${svg('prev')}<span>${esc(u('pnote'))}</span></button><button type="button" data-n="1"><span>${esc(u('nnote'))}</span>${svg('next')}</button></div></div>
-          <div class="mxlog"><h4>${esc(u('moves'))}<span>${esc(u('plies').replace('{n}', n))}</span></h4><div class="mxlist k-${K.pair ? 'pair' : 'one'}" dir="ltr" role="list"></div></div></div></div>
+          <div class="mxlog"><h4>${esc(u('moves'))}<span>${esc(u('plies').replace('{n}', n))}</span></h4><div class="mxlist k-${K.pair ? 'pair' : 'one'}${K.bg ? ' k-bg' : ''}" dir="ltr" role="list"></div></div></div></div>
       <section class="mxabout"><h4>${esc(u('about'))}</h4><p>${esc(x.lead || '')}</p>
         <dl><div><dt>${esc(u('r_event'))}</dt><dd>${esc(x.ev || '—')}</dd></div><div><dt>${esc(u('r_dp'))}</dt><dd>${esc(x.d)} · ${esc(x.pl)}</dd></div>${res ? `<div><dt>${esc(u('result'))}</dt><dd>${esc(res)}</dd></div>` : ''}</dl>${gameBtn(G)}</section>
       <p class="mxcredit">${esc(u('credit'))}</p>`;
