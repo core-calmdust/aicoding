@@ -14,6 +14,8 @@ const SHARED = ['series', 'home', 'back', 'ok', 'close', 'h.rules', 'h.levels', 
 const SRC = require('./i18n-src.js');
 const W = {}; L.forEach(l => { W[l] = {}; });
 SHARED.forEach(k => L.forEach(l => { const v = H[l] && H[l][k] != null ? H[l][k] : H.en[k]; if (v == null) throw new Error('missing shared ' + k + ' ' + l); W[l][k] = v; }));
+// (独立レビュー 2026-12-04) the bottom tab 「Mein Bereich」 was cut on a 360 px phone: this game says 「Profil」
+W.de['tab.me'] = 'Profil';
 let miss = 0;
 for (const k in SRC) { const a = SRC[k]; if (a.length !== 14) { console.log('wrong count', k, a.length); miss++; } L.forEach((l, i) => { W[l][k] = a[i] != null ? a[i] : a[1]; }); }
 if (miss) process.exit(1);
