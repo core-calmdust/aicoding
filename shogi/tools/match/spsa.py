@@ -135,6 +135,12 @@ Y2 = "85=1,91=1,92=2,55=1,110=1,113=1,115=2,75=6,76=59,77=2,78=70,80=170,19=1,79
 _y2 = dict((int(k), int(v)) for k, v in (x.split('=') for x in Y2.split(',')))
 TABLES['v9'] = [(n, k, _y2.get(k, d), min(lo, _y2.get(k, d)), max(hi, _y2.get(k, d) * 2 if _y2.get(k, d) > hi else hi), st) for n, k, d, lo, hi, st in TABLES['v6b']] + [('sgTriple', 78, 70, 0, 250, 15), ('sgQuiet', 80, 170, 0, 400, 30), ('rootDelta', 20, 12, 5, 60, 3)]
 V9_BASE = ','.join(f'{k}={v}' for k, v in _y2.items() if k not in [t[1] for t in TABLES['v9']])
+# (2026-12-05) the second round: the first round's values (doc 0.72) with the quiet checks of the first quiescence ply and the
+# check extension back on (each better on both yardsticks, doc 0.73). --table v9b --base v9b; test --set y3.
+Y3 = "85=1,91=1,92=2,55=0,110=1,113=1,115=2,19=1,125=1,7=1,8=1,63=1,90=1,117=1,84=100,42=133,106=700,107=90,21=1,41=16,75=7,76=27,77=53,79=4,86=96,88=92,87=288,89=398,93=502,95=76,96=13,97=107,98=3341,99=220,100=265,101=229,102=120,103=142,104=93,105=18,81=3701,9=8415,43=84,17=283,2=43,1=11,112=330,114=184,116=194,78=148,80=49,20=19"
+_y3 = dict((int(k), int(v)) for k, v in (x.split('=') for x in Y3.split(',')))
+TABLES['v9b'] = [(n, k, _y3.get(k, d), min(lo, _y3.get(k, d)), max(hi, _y3.get(k, d)), st) for n, k, d, lo, hi, st in TABLES['v9']]
+V9B_BASE = ','.join(f'{k}={v}' for k, v in _y3.items() if k not in [t[1] for t in TABLES['v9b']])
 
 PARAMS = TABLES['v4']
 
@@ -205,6 +211,8 @@ def main():
     global PARAMS, THREADS, THREADS_VS; PARAMS = TABLES[a.table]; THREADS = a.threads; THREADS_VS = a.threads_vs
     if a.base == 'v9': a.base = V9_BASE   # (search v9: the switches of the start Y2)
     if getattr(a, 'set', None) == 'y2': a.set = Y2
+    if a.base == 'v9b': a.base = V9B_BASE
+    if getattr(a, 'set', None) and a.set.startswith('y3'): a.set = Y3 + a.set[2:]   # y3 or y3,k=v,..
     base = {int(x.split('=')[0]): int(x.split('=')[1]) for x in a.base.split(',') if x}
     site, um, kp = build(a.work)
     ops = [x for x in open(os.path.join(HERE, 'openings.txt')) if len(x) > 3]
