@@ -1,62 +1,66 @@
-/* キノコスイーパー — what this game adds over the shared shell (app.css, from ひとふでライン): the night forest, the board's
-   overlays (the start sprout, a hint's rings), the label of mushrooms left, the flag-mode switch, the burst card, the time attack
-   and lesson tabs, the chapter cards' technique marks. Colours: the skin's hue (--acc, --bar …) on the dark forest; no primaries. */
-body{--hfb:#0d1a17}
+/* キノコスイーパー — what this game adds over the shared shell (app.css, from ひとふでライン): a wood by day (2026-12-04 ユーザー
+   「ネオン系じゃなくて森をイメージした感じに」 — a picture book's forest, nothing glows), the board's overlays (the start sprout, a hint's
+   marks), the label of mushrooms left, the flag-mode switch, the burst card, the time attack and lesson tabs, the chapter cards'
+   technique marks. Colours: the skin's hue (--acc, --bar …) on parchment, moss, wood and earth; no primaries, no glow. */
+body{--hfb:#e6ead6;--ink:#2f2a1f;--wood:#a77b4f;--wood2:#7c5636;--ochre:#b9833a}
 #play{background:var(--hfb)}
-.pboard{background-color:color-mix(in srgb,var(--hfb),#000 12%)}
+.pboard{background:none!important;box-shadow:none!important}
+/* the board areas keep the page's dark ink (the shell's play board was light-on-dark) */
+.pboard,.hfr-stage,.hdemo{--text:var(--ink);--mute:#6f6a58;--line:rgba(80,60,30,.16);--card:color-mix(in srgb,var(--hfb),#fff 55%)}
 /* the logo's mushroom */
-.lgmark .cap{fill:#d36f8e}.lgmark .sp{fill:#f6e6cf}.lgmark .st{fill:#efe2cc}
+.lgmark .cap{fill:#c96b82}.lgmark .sp{fill:#fbf1de}.lgmark .st{fill:#efe2cc}
 .lgmark path,.lgmark circle{stroke:none}
 
-/* the board's overlays (board.js .mb-ovl): CSS pulses, never canvas frames */
+/* the board's overlays (board.js .mb-ovl): CSS pulses, never canvas frames — drawn like marks on paper (ink rings, a painted
+   sprout), no halos */
 .mb-ovl{position:absolute;inset:0;pointer-events:none;z-index:3}
 .mb-o{position:absolute;display:block}
 .mb-start{display:grid;place-items:center}
-.mb-start::before{content:'';position:absolute;inset:6%;border-radius:28%;box-shadow:0 0 0 2px rgba(206,248,200,.85),0 0 18px 3px rgba(160,236,170,.55);animation:mbPulse 1.8s ease-in-out infinite}
-.mb-start svg{position:relative;width:62%;height:62%;fill:none;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px rgba(180,255,190,.85))}
-.mb-start svg path{stroke:#e6ffd8;stroke-width:2.2}
-.mb-start svg path+path{fill:#9fe0a4;stroke:#e6ffd8;stroke-width:1.4}
+.mb-start::before{content:'';position:absolute;inset:7%;border-radius:28%;border:2.5px dashed rgba(255,250,232,.95);box-shadow:0 0 0 1.5px rgba(70,90,40,.35);animation:mbPulse 1.8s ease-in-out infinite}
+.mb-start svg{position:relative;width:62%;height:62%;fill:none;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 0 rgba(40,50,20,.45))}
+.mb-start svg path{stroke:#fffbea;stroke-width:2.4}
+.mb-start svg path+path{fill:#cfe6a0;stroke:#fffbea;stroke-width:1.4}
 .mb-start{animation:mbSprout .9s cubic-bezier(.2,1.5,.4,1) both}
 .mb-start.nudge svg{animation:mbNudge .5s ease-out}
-@keyframes mbPulse{0%,100%{opacity:.55;transform:scale(.94)}50%{opacity:1;transform:scale(1.04)}}
+@keyframes mbPulse{0%,100%{opacity:.6;transform:scale(.95)}50%{opacity:1;transform:scale(1.03)}}
 @keyframes mbSprout{from{opacity:0;transform:scale(.4) translateY(30%)}to{opacity:1;transform:none}}
 @keyframes mbNudge{0%,100%{transform:none}25%{transform:translateX(-8%) rotate(-8deg)}75%{transform:translateX(8%) rotate(8deg)}}
-.mb-from::before{content:'';position:absolute;inset:4%;border-radius:22%;box-shadow:0 0 0 2.5px rgba(255,226,150,.95),0 0 16px 4px rgba(255,200,110,.5);animation:mbPulse 1.4s ease-in-out infinite}
-.mb-safe::before{content:'';position:absolute;inset:10%;border-radius:30%;background:radial-gradient(circle,rgba(180,255,190,.55),rgba(180,255,190,0) 70%);box-shadow:0 0 0 2px rgba(200,255,205,.9);animation:mbPulse 1.2s ease-in-out infinite}
-.mb-safe::after{content:'';position:absolute;left:50%;top:50%;width:26%;height:26%;margin:-13% 0 0 -13%;border-radius:50% 0 50% 0;background:#b7f0b0;transform:rotate(-45deg);box-shadow:0 0 8px rgba(190,255,190,.9)}
-.mb-mine::before{content:'';position:absolute;inset:6%;border-radius:50%;box-shadow:0 0 0 2.5px rgba(240,165,190,.95),0 0 16px 3px rgba(230,120,160,.5);animation:mbPulse 1.2s ease-in-out infinite}
-.mb-wrong::before{content:'';position:absolute;inset:6%;border-radius:22%;box-shadow:0 0 0 3px rgba(255,170,150,.95),0 0 18px 4px rgba(255,140,120,.55);animation:mbPulse .9s ease-in-out infinite}
+.mb-from::before{content:'';position:absolute;inset:4%;border-radius:22%;box-shadow:0 0 0 3px #c79242,0 0 0 4.5px rgba(255,248,225,.9);animation:mbPulse 1.4s ease-in-out infinite}
+.mb-safe::before{content:'';position:absolute;inset:10%;border-radius:30%;background:rgba(255,252,236,.55);box-shadow:0 0 0 2.5px #4f7d3a,0 0 0 4px rgba(255,252,236,.85);animation:mbPulse 1.2s ease-in-out infinite}
+.mb-safe::after{content:'';position:absolute;left:50%;top:50%;width:26%;height:26%;margin:-13% 0 0 -13%;border-radius:50% 0 50% 0;background:#5f8f43;transform:rotate(-45deg)}
+.mb-mine::before{content:'';position:absolute;inset:6%;border-radius:50%;box-shadow:0 0 0 3px #a3466a,0 0 0 4.5px rgba(255,245,235,.9);animation:mbPulse 1.2s ease-in-out infinite}
+.mb-wrong::before{content:'';position:absolute;inset:6%;border-radius:22%;box-shadow:0 0 0 3.5px #a8472f,0 0 0 5px rgba(255,245,235,.9);animation:mbPulse .9s ease-in-out infinite}
 
 /* the label over the board: mushrooms left, the ★3 time */
-.ppal{gap:9px;padding:5px 12px 5px 8px;font-size:14px;color:#e8edf6;background:color-mix(in srgb,var(--hfb),#fff 9%);box-shadow:inset 0 0 0 1px var(--nedge,rgba(255,255,255,.14))}
+.ppal{gap:9px;padding:5px 12px 5px 8px;font-size:14px;color:var(--ink);background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
 .mleft{display:flex;align-items:center;gap:5px}
 .mleft b{font-family:'Jost',sans-serif;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;min-width:1.4em}
-.mic{width:20px;height:20px;flex:none}.mic .c{fill:#d36f8e}.mic .s{fill:#f6e6cf}.mic .t{fill:#efe2cc}
-.ppal .ppar{color:#f0c77a}
-/* the flag-mode switch: lights up (a cloth colour) while on */
+.mic{width:20px;height:20px;flex:none}.mic .c{fill:#c96b82}.mic .s{fill:#fbf1de}.mic .t{fill:#e6d6bb}
+.ppal .ppar{color:var(--ochre)}
+/* the flag-mode switch: the flag's cloth colour while on (a pressed-in wooden button) */
 #play .cb.cflag svg{stroke-width:2.2}
-#play .cb.cflag.on{color:#2b1d0e;background:linear-gradient(180deg,#f6d690,#e7b45c);box-shadow:0 0 0 1.5px #fff3cf,0 0 18px -2px rgba(240,190,110,.8)}
+#play .cb.cflag.on{color:#3b2a14;background:linear-gradient(180deg,#f1d08e,#dcab5c);box-shadow:inset 0 2px 3px rgba(90,55,15,.3),0 0 0 1.5px #b9833a}
 #play .cb.cflag .fmk{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:16px;height:3px;border-radius:2px;background:currentColor;opacity:0;transition:opacity .2s}
 #play .cb.cflag.on .fmk{opacity:.6}
-/* the burst card (a mushroom went off): low over the board, glass, never covering the whole board */
+/* the burst card (a mushroom went off): low over the board, a card of paper, never covering the whole board */
 .pfail{position:absolute;inset-inline:0;bottom:12px;z-index:6;display:flex;justify-content:center;pointer-events:none;opacity:0;transform:translateY(14px);transition:opacity .3s,transform .4s cubic-bezier(.2,1.3,.4,1)}
 .pfail.on{opacity:1;transform:none}
-.pfc{pointer-events:auto;width:min(460px,calc(100% - 20px));padding:16px 16px 14px;border-radius:20px;background:color-mix(in srgb,var(--hfb),#1a0d14 30%);background-image:linear-gradient(180deg,rgba(230,120,160,.16),transparent 70%);box-shadow:inset 0 0 0 1px rgba(240,165,190,.45),0 18px 40px -16px rgba(0,0,0,.7);color:#f3e9ee;text-align:center}
-.pfc b{display:block;font-size:19px;font-weight:900;letter-spacing:.02em;color:#ffd1df}
-.pfc p{margin:6px 0 12px;font-size:15px;line-height:1.55;color:#e8dbe2}
+.pfc{pointer-events:auto;width:min(460px,calc(100% - 20px));padding:16px 16px 14px;border-radius:20px;background:#fbf6ea;background-image:linear-gradient(180deg,rgba(201,107,130,.12),transparent 60%);box-shadow:inset 0 0 0 1.5px rgba(163,70,106,.35),0 18px 40px -16px rgba(70,40,20,.45);color:var(--ink);text-align:center}
+.pfc b{display:block;font-size:19px;font-weight:900;letter-spacing:.02em;color:#8e3f57}
+.pfc p{margin:6px 0 12px;font-size:15px;line-height:1.55;color:#4a4235}
 .pfb{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .pfb .btn{flex:1 1 0;min-width:0;white-space:nowrap;font-size:15px}
 .pfb .btn small{font-size:12px;opacity:.8}
-.pfn{display:block;margin-top:8px;font-size:12.5px;color:#cdb9c3}
+.pfn{display:block;margin-top:8px;font-size:12.5px;color:#7a6e5c}
 .pfc.sm p{display:none}
 /* the forest behind the home when no scene is drawn yet */
-.forest{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 90% 55% at 50% 0%,color-mix(in srgb,var(--acc) 10%,transparent),transparent 70%)}
+.forest{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 90% 55% at 25% 0%,rgba(255,248,222,.8),transparent 70%)}
 .forest i{display:none}
 #app{position:relative;z-index:1}
 /* chapter cards: the technique mark and the size */
-.ric{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--nlit,#e8f5ee)}
+.ric{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;background:color-mix(in srgb,var(--acc) 16%,transparent);color:color-mix(in srgb,var(--acc) 70%,#000)}
 .ric svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.ric.t2{background:rgba(134,195,232,.22);color:#bfe1f5}.ric.t3{background:rgba(184,164,238,.24);color:#d8cbff}.ric.t4{background:rgba(240,185,138,.24);color:#ffd9b8}
+.ric.t2{background:rgba(47,101,132,.14);color:#2f6584}.ric.t3{background:rgba(106,76,138,.14);color:#6a4c8a}.ric.t4{background:rgba(168,110,40,.16);color:#8a5a1f}
 .lvsz{font-size:12px;color:var(--mute);margin-inline-start:4px}
 .lvr{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .hsub{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.hsub span{display:inline-flex;align-items:center;gap:4px}.hsub em{font-style:normal;color:var(--mute);font-size:14px}
@@ -67,17 +71,17 @@ body{--hfb:#0d1a17}
 .drule .mic{width:15px;height:15px}
 .rcic.t1,.rcic.t2,.rcic.t3,.rcic.t4{display:grid;place-items:center}
 .rcic svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.rcnew{display:block;font-size:12px;font-weight:800;letter-spacing:.12em;color:#f0c77a;margin-bottom:2px}
+.rcnew{display:block;font-size:12px;font-weight:800;letter-spacing:.12em;color:var(--ochre);margin-bottom:2px}
 .rq{font-size:16px;text-align:center;margin:8px 0 14px}
 .segs{display:inline-flex;gap:4px;flex-wrap:wrap}
 .srow .segs button{padding:6px 11px;border-radius:999px;font-size:13.5px;background:color-mix(in srgb,var(--line) 60%,transparent);color:var(--text)}
-.srow .segs button.on{background:var(--acc);color:#14201b;font-weight:700}
+.srow .segs button.on{background:var(--acc);color:#fff;font-weight:700}
 
 /* the time attack tab */
 .tagrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
-.tacard{--i:0;position:relative;display:flex;flex-direction:column;border-radius:18px;overflow:hidden;background:var(--card);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--v2) 45%,transparent),0 10px 26px -16px rgba(0,0,0,.6);text-align:start;color:var(--text);transition:transform .18s;animation:cardIn .5s cubic-bezier(.2,1.2,.4,1) calc(var(--i) * 70ms) both}
+.tacard{--i:0;position:relative;display:flex;flex-direction:column;border-radius:18px;overflow:hidden;background:var(--card);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--v2) 45%,transparent),0 10px 26px -16px rgba(70,50,20,.4);text-align:start;color:var(--text);transition:transform .18s;animation:cardIn .5s cubic-bezier(.2,1.2,.4,1) calc(var(--i) * 70ms) both}
 .tacard:hover{transform:translateY(-2px)}
-.tapic{position:relative;aspect-ratio:1.25;background:radial-gradient(ellipse 80% 70% at 50% 40%,color-mix(in srgb,var(--v1) 26%,transparent),transparent 72%),color-mix(in srgb,var(--hfb),#000 10%)}
+.tapic{position:relative;aspect-ratio:1.25;background:radial-gradient(ellipse 80% 70% at 50% 40%,color-mix(in srgb,var(--v1) 18%,transparent),transparent 72%),var(--hfb)}
 .tapic canvas{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px)}
 .tatx{display:flex;flex-direction:column;gap:3px;padding:10px 14px 4px}
 .tatx .vnm{font-size:18px}
@@ -85,22 +89,22 @@ body{--hfb:#0d1a17}
 .tatx .vds .mic{width:15px;height:15px}
 .tabest{display:flex;align-items:baseline;gap:8px;margin-top:4px}.tabest small{font-size:12.5px;color:var(--mute)}.tabest b{font-family:'Jost',sans-serif;font-size:22px;font-weight:700;color:var(--v1)}
 .tameta{font-size:12.5px;color:var(--mute)}
-.tago{margin:8px 12px 12px;padding:9px 0;border-radius:12px;text-align:center;font-weight:800;font-size:15px;background:linear-gradient(180deg,var(--v1),color-mix(in srgb,var(--v2) 70%,var(--v1)));color:#13201a}
+.tago{margin:8px 12px 12px;padding:9px 0;border-radius:12px;text-align:center;font-weight:800;font-size:15px;background:linear-gradient(180deg,var(--v1),color-mix(in srgb,var(--v2) 70%,var(--v1)));color:#fff;text-shadow:0 1px 1px rgba(40,30,10,.3)}
 .tafoot{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}.tafoot .anote{flex:1;min-width:200px;margin:0}
 @keyframes cardIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 .vhead .hic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px;margin-inline-end:6px}
-.cta{margin:10px 0 4px;font-size:15px;font-weight:700;color:#cde9d6}
+.cta{margin:10px 0 4px;font-size:15px;font-weight:700;color:color-mix(in srgb,var(--acc) 75%,#000)}
 
 /* the lessons tab */
 .lesrules{display:flex;align-items:center;gap:12px;width:100%;margin:14px 0 4px;padding:12px 14px;border-radius:16px;background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 18%,var(--card)),var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent);text-align:start;color:var(--text)}
 .lesrules b{display:block;font-size:16px}.lesrules small{display:block;font-size:13px;color:var(--mute);margin-top:2px}
 .lesrules .lric svg{width:30px;height:30px;fill:none;stroke:var(--acc);stroke-width:1.9;stroke-linecap:round}
-.lesrules em.ok,.lescard em.ok{font-style:normal;color:#9fe0b4;font-weight:800;margin-inline-start:auto}
+.lesrules em.ok,.lescard em.ok{font-style:normal;color:#3f7a3a;font-weight:800;margin-inline-start:auto}
 .lesg{margin-top:16px}
 .lesgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px}
 .lescard{--i:0;display:flex;gap:12px;align-items:stretch;padding:10px;border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);text-align:start;color:var(--text);animation:cardIn .5s cubic-bezier(.2,1.2,.4,1) calc(var(--i) * 50ms) both}
-.lescard.done{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,#9fe0b4 55%,transparent)}
-.lespic{flex:none;width:104px;aspect-ratio:1;border-radius:12px;background:color-mix(in srgb,var(--hfb),#000 10%);position:relative;overflow:hidden}
+.lescard.done{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,#5f8f43 55%,transparent)}
+.lespic{flex:none;width:104px;aspect-ratio:1;border-radius:12px;background:var(--hfb);position:relative;overflow:hidden}
 .lespic canvas{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px)}
 .lestx{display:flex;flex-direction:column;gap:3px;min-width:0}
 .lestx small{font-size:12px;color:var(--mute)}.lestx b{font-size:16.5px}.lesd{font-size:15px;color:color-mix(in srgb,var(--text) 82%,var(--mute));line-height:1.45}
@@ -116,11 +120,10 @@ body{--hfb:#0d1a17}
   .pfb .btn{font-size:14px;padding-inline:8px}
 }
 @media (max-width:380px){.tago{display:none}.tapic{width:34%}}
-/* the rules course in this game: the board stage takes the forest */
-.mfr .hfr-stage{--hfb:#0d1a17}
+/* the rules course in this game: the board stage takes the forest's paper */
 .mhero{width:min(78%,320px);height:auto}
 .mhero .tl{animation:mhTile 2.6s ease-in-out var(--d) infinite}
-.mhero .n{font-family:'Jost',sans-serif;font-weight:700;font-size:20px;fill:#8fd8c8}
+.mhero .n{font-family:'Jost',sans-serif;font-weight:700;font-size:20px;fill:#2f6f4c}
 .mhero .fl{animation:mhFlag 2.6s ease-in-out infinite;transform-box:fill-box}
 .mhero .ffl{animation:mhFf 3s ease-in-out var(--d) infinite alternate}
 @keyframes mhTile{0%,70%,100%{opacity:1}80%{opacity:.75}}
@@ -141,7 +144,7 @@ body{--hfb:#0d1a17}
 .pinfo .pml small{display:flex;justify-content:center}.pinfo .pml .mic{width:17px;height:17px}
 .pinfo .pml b{font-variant-numeric:tabular-nums;min-width:1.6em;text-align:center}
 .ptw{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}
-.ppar2{font-family:'Jost',sans-serif;font-size:12px;font-weight:700;color:#f0c77a;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ppar2{font-family:'Jost',sans-serif;font-size:12px;font-weight:700;color:#f3dca8;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ppar2:empty{display:none}
 .ppar2.over{color:var(--mute);text-decoration:line-through;opacity:.7}
 @media (max-width:520px){
@@ -153,3 +156,34 @@ body{--hfb:#0d1a17}
 @media (max-width:380px){ .pinfo>i{display:none}.pinfo{gap:10px}.pinfo div{min-width:34px}.pbar .pb{width:34px} }
 @media (max-width:760px){.stpanel .lvno{font-size:12px;letter-spacing:.04em}}
 @media (max-width:380px){.tabs button{font-size:11px;letter-spacing:0}}
+
+/* ---- the forest chrome (2026-12-04): the play screen's bars are moss-dark wood-and-leaf bands with cream type, the controls a
+   paper tray, the pause veil and the clear card parchment; cards on the home are paper with a fine line. Static shadows only. */
+#play .pbar{background:linear-gradient(180deg,var(--bar),var(--bar2));color:#fbf6e6;box-shadow:inset 0 -1px 0 rgba(40,30,10,.25),0 6px 18px -12px rgba(60,40,10,.5)}
+#play .pinfo small{color:rgba(251,246,230,.82);opacity:1}
+#play .pinfo b{color:#fffaf0}
+#play .pinfo i{background:rgba(251,246,230,.3)}
+#play .pb{color:#fbf6e6}
+#play .ptime{color:#fffaf0;opacity:1}
+#play .pctl{background:#fbf7ec;box-shadow:inset 0 0 0 1px rgba(110,80,40,.18),0 8px 22px -14px rgba(70,50,20,.45)}
+#play .pctl>i{background:rgba(110,80,40,.16)}
+#play .cb{color:color-mix(in srgb,var(--acc) 70%,#1a1408)}
+#play .cb sup{color:#fff;background:var(--acc2);border-radius:999px;padding:0 5px;min-width:16px;text-align:center}
+#play .cb:active:not(:disabled){background:color-mix(in srgb,var(--acc) 12%,transparent)}
+#play .rtag{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+#play .rtag svg{color:var(--acc)}
+#play .ptoast{background:#fbf7ec;color:var(--ink);box-shadow:inset 0 0 0 1px rgba(110,80,40,.2),0 8px 22px -10px rgba(70,50,20,.45)}
+#play .pauseov{background:color-mix(in srgb,var(--hfb) 92%,transparent);color:var(--ink)}
+.clearov .cbox{box-shadow:inset 0 0 0 1px rgba(110,80,40,.18),0 24px 60px -24px rgba(70,50,20,.55)}
+.clearov .ctitle{color:color-mix(in srgb,var(--acc) 80%,#000)}
+.top{background:color-mix(in srgb,var(--bg) 90%,transparent);border-bottom:1px solid var(--line)}
+.card{box-shadow:inset 0 0 0 1px var(--line),0 1px 2px rgba(70,50,20,.06),0 10px 26px -14px rgba(70,50,20,.25)}
+.hsk-nm em{color:var(--acc);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent)}
+.hsk-pick.on{box-shadow:inset 0 0 0 2px var(--acc)}
+.hsk-try{box-shadow:inset 0 0 0 1px var(--line),0 10px 30px -10px rgba(70,50,20,.5)}
+@media (min-width:1040px){
+  #play{background:var(--hfb)}
+}
+.hfr-num{unicode-bidi:isolate;direction:ltr}
+/* RTL: the page number keeps its gap on the side of the title (the shell's margin was a physical right) */
+html[dir=rtl] .hfr-num{margin-right:0;margin-left:8px}

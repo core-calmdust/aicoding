@@ -10,7 +10,10 @@
 const A = window.MinesApp, HE = A.E, HB = A.B, $ = s => document.querySelector(s);
 const t = (k, v) => A.t(k, v);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const TW = s => window.TapWord ? TapWord.fix(s) : s;
+// (独立レビュー: Arabic showed 「1-2」 turned round and run into the page number, 「1-201」) runs of figures with a dash — the names of
+// the patterns 1-1, 1-2, 1-2-1 — are isolated left to right in every language
+const BIDI = s => String(s).replace(/(\d+(?:[-–]\d+)+)/g, '<bdi dir="ltr">$1</bdi>');
+const TW = s => BIDI(window.TapWord ? TapWord.fix(s) : s);
 // ---- boards
 // rows: '.' opened · '#' hidden safe · '*' hidden mushroom · 'F' flagged mushroom
 function mk(rows, start) {
@@ -26,7 +29,7 @@ function mk(rows, start) {
 // (num, flag and chord use the 4th and 5th positions of the basic lessons; start and solve are made by the generator)
 const RB = { num: ['b1', 3], flag: ['b1', 4], chord: ['b2', 3] };
 let LES = null;
-const lesLoad = () => LES ? Promise.resolve(LES) : fetch('lessons.json?v=' + (window.MINES_LES_V || 1)).then(r => r.json()).then(j => (LES = j)).catch(() => null);
+const lesLoad = () => LES ? Promise.resolve(LES) : fetch('lessons.json?v=' + (window.MINES_LES_V || 2)).then(r => r.json()).then(j => (LES = j)).catch(() => null);
 const LES_ORDER = ['b1', 'b2', 'b3', 'p1', 'p2', 'p3', 'c1', 'n1'];
 const STORE = 'aicoding-mines-rules';
 const done = () => { try { return JSON.parse(localStorage.getItem(STORE) || '{}'); } catch (e) { return {}; } };
@@ -90,7 +93,7 @@ function headHtml(P, i) { return `<div class="hfr-num" aria-hidden="true">${two(
 function render() {
   const my = ++gen, P = PAGES[page], n = PAGES.length, d = done();
   stopBoard();
-  R.root.style.setProperty('--inkg', 'linear-gradient(90deg,#9fe0b4,#8fd8c8,#f0c77a)');
+  R.root.style.setProperty('--inkg', 'linear-gradient(90deg,#5f8f43,#3f7a6a,#b9833a)');
   const fin = P.id === '_finish' || P.id === '_lfin';
   R.root.className = 'hfr mfr' + (P.id === 'intro' ? ' is-intro' : fin ? ' is-fin' : ' is-board');
   R.root.style.setProperty('--dx', (dir * 18) + 'px');
@@ -115,8 +118,8 @@ function render() {
     const nx = P.id === '_lfin' ? LES_ORDER[LES_ORDER.indexOf(P.les) + 1] : null;
     R.head.innerHTML = `<h2>${esc(t(P.id === '_lfin' ? 'l.finT' : 'r.finT'))}</h2><div class="hfr-body"><p>${esc(t(P.id === '_lfin' ? 'l.finB' : 'r.finB'))}</p></div><div class="hfr-fin">${P.id === '_lfin' ? `${nx ? `<button type="button" class="go" data-act="next">${esc(t('l.next'))}</button>` : ''}<button type="button" data-act="list">${esc(t('l.back'))}</button>` : `<button type="button" class="go" data-act="play">${esc(t('r.play'))}</button><button type="button" data-act="les">${esc(t('les.tab'))}</button>`}</div>`;
     const q = a => R.head.querySelector(`[data-act=${a}]`);
-    if (q('play')) q('play').onclick = playNow; if (q('les')) q('les').onclick = () => { close(); A.showLessons && A.showLessons(); };
-    if (q('next')) q('next').onclick = () => lesson(nx); if (q('list')) q('list').onclick = () => { close(); A.showLessons && A.showLessons(); };
+    if (q('play')) q('play').onclick = playNow; if (q('les')) q('les').onclick = () => close(() => { A.showLessons && A.showLessons(); });
+    if (q('next')) q('next').onclick = () => lesson(nx); if (q('list')) q('list').onclick = () => close(() => { A.showLessons && A.showLessons(); });
     R.board.innerHTML = heroHtml(true);
     if (A.SND.clear) A.SND.clear();
   } else {
@@ -224,19 +227,30 @@ function finger(p, appear, down) {
   if (!p) { f.classList.remove('on', 'dn'); return; }
   f.style.transform = `translate(${p[0]}px,${p[1]}px)`; f.classList.add('on'); f.classList.toggle('dn', !!down);
 }
-// the intro's / finish's picture: a little moss field with a sprout, a number, a flag (SVG, CSS animated)
+// the intro's / finish's picture: a little moss field in a wooden tray, a number, a flag, a few drifting seeds (SVG, CSS animated)
 function heroHtml(fin) {
-  return `<svg class="hfr-hero mhero${fin ? ' fin' : ''}" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="mhT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86b47a"/><stop offset="1" stop-color="#3f6a44"/></linearGradient></defs>
-    <rect x="6" y="6" width="108" height="108" rx="16" fill="#1d2a24"/>
+  return `<svg class="hfr-hero mhero${fin ? ' fin' : ''}" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="mhT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9c98a"/><stop offset="1" stop-color="#5f8a48"/></linearGradient></defs>
+    <rect x="6" y="6" width="108" height="108" rx="16" fill="#a77b4f"/><rect x="9" y="9" width="102" height="102" rx="13" fill="none" stroke="#e6c79c" stroke-opacity=".6"/>
     ${[0, 1, 2].map(y => [0, 1, 2].map(x => { const i = y * 3 + x, px = 12 + x * 33, py = 12 + y * 33, open = [4, 5, 7, 8].includes(i) || fin;
-      return open ? `<rect x="${px}" y="${py}" width="30" height="30" rx="4" fill="#2a211b"/>${i === 4 ? '<text x="' + (px + 15) + '" y="' + (py + 22) + '" text-anchor="middle" class="n">1</text>' : ''}` : `<rect class="tl" style="--d:${i * .12}s" x="${px + 1}" y="${py + 1}" width="28" height="28" rx="7" fill="url(#mhT)"/>`; }).join('')).join('')}
+      return open ? `<rect x="${px}" y="${py}" width="30" height="30" rx="4" fill="#dcc59b"/>${i === 4 ? '<text x="' + (px + 15) + '" y="' + (py + 22) + '" text-anchor="middle" class="n">1</text>' : ''}` : `<rect class="tl" style="--d:${i * .12}s" x="${px + 1}" y="${py + 1}" width="28" height="28" rx="7" fill="url(#mhT)"/>`; }).join('')).join('')}
     ${fin ? `<g class="lan" transform="translate(12 12)"><path d="M15 6v20" stroke="#a27a55" stroke-width="2.4"/><path d="M16 6c5-2 8 3 13 1v9c-5 2-8-3-13-1z" fill="#f2c879"/></g>` : `<g class="fl" transform="translate(12 12)"><path d="M15 6v20" stroke="#a27a55" stroke-width="2.4"/><path d="M16 6c5-2 8 3 13 1v9c-5 2-8-3-13-1z" fill="#f2c879"/></g>`}
-    ${[[20, 104, 0], [98, 18, 1], [60, 64, 2], [104, 92, 3]].map(([x, y, k]) => `<circle class="ffl" style="--d:${k * .6}s" cx="${x}" cy="${y}" r="2.2" fill="#e9f7a8"/>`).join('')}</svg>`;
+    ${[[20, 104, 0], [98, 18, 1], [60, 64, 2], [104, 92, 3]].map(([x, y, k]) => `<circle class="ffl" style="--d:${k * .6}s" cx="${x}" cy="${y}" r="2.6" fill="#7ea85a"/>`).join('')}</svg>`;
 }
-function playNow() { close(); const G = A.G; if (!G && document.body.dataset.screen === 'home') { const b = document.getElementById('heroGo'); if (b) b.click(); } }
+function playNow() { close(() => { const G = A.G; if (!G && document.body.dataset.screen === 'home') { const b = document.getElementById('heroGo'); if (b) b.click(); } }); }
 
+/* history (独立レビュー 2026-12-04: the course was not in the history, so the back swipe / back button left the game): opening the course
+   pushes one entry (the screen's own state plus mrules); the browser's back closes the course and stays on the screen; the ✕ and the
+   course's own buttons go back through that entry, and what they lead to (play, the lessons tab) runs after the close has landed */
+let pendAfter = null;
+function pushEntry() { if (visible()) return; try { history.pushState(Object.assign({}, history.state || { scr: 'home' }, { mrules: 1 }), ''); } catch (e) {} }
+addEventListener('popstate', e => {
+  if (!visible()) return;
+  e.stopImmediatePropagation();
+  hide(); const f = pendAfter; pendAfter = null; if (f) f();
+}, true);
 function open(p) {
   if (!LES) { lesLoad().then(L => { if (L) open(p); }); return; }
+  pushEntry();
   course = 'rules'; PAGES = RULES;
   const wrap = $('#rulesWrap'); wrap.hidden = false; requestAnimationFrame(() => wrap.classList.add('on'));
   if (!built) build();
@@ -244,12 +258,18 @@ function open(p) {
 }
 function lesson(id) {
   lesLoad().then(L => { if (!L || !L[id]) return;
+    pushEntry();
     course = 'les'; PAGES = lessonPages(id);
     const wrap = $('#rulesWrap'); wrap.hidden = false; requestAnimationFrame(() => wrap.classList.add('on'));
     if (!built) build();
     dir = 1; page = 0; fitW = 0; render(); });
 }
-function close() { gen++; stopBoard(); const wrap = $('#rulesWrap'); wrap.classList.remove('on'); wrap.hidden = true; }
+function hide() { gen++; stopBoard(); const wrap = $('#rulesWrap'); wrap.classList.remove('on'); wrap.hidden = true; }
+function close(after) {
+  if (!visible()) { if (after) after(); return; }
+  if (history.state && history.state.mrules) { pendAfter = after || null; history.back(); return; }
+  hide(); if (after) after();
+}
 function visible() { const wr = $('#rulesWrap'); return wr && !wr.hidden; }
 $('#rulesWrap').addEventListener('click', e => { if (e.target.id === 'rulesWrap') close(); });
 document.addEventListener('keydown', e => {
