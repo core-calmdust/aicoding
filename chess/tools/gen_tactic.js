@@ -1,6 +1,6 @@
 // (2026-11-28 第2期 担当A) candidates for the chess tactics lessons「ただの駒を取る」capture・「狙われた駒を守る」escape — random sparse
 // boards that pass the strict checks of tools/lesson-verify-chbasic.js (one answer by the material search and the site's engine).
-// usage: node chess/tools/gen_tactic.js <capture|escape|fork> <spec> [count] [seed]   spec: white pieces / black pieces, e.g. "Q,N,P,P/r,b,n,p,p"
+// usage: node chess/tools/gen_tactic.js <capture|escape|fork|pin> <spec> [count] [seed]   spec: white pieces / black pieces, e.g. "Q,N,P,P/r,b,n,p,p"
 'use strict';
 const path = require('path');
 const V = require(path.join(__dirname, '../../tools/lesson-verify-chbasic.js'));
@@ -43,6 +43,18 @@ for (let it = 0; it < 3e6 && found.length < want; it++) {
     if (FX(fen, ans).hits.filter(x => x !== 'p').length < 2) continue;
     if (process.env.PC && 'xpnbrqk'[p.b[E.sqOf(ans.slice(0, 2))] & 7] !== process.env.PC) continue;
     d = legal.length;
+  } else if (sid === 'pin') {   // (2026-12-04 担当A4) a quiet move of a bishop / rook / queen that lines up two enemy pieces (a pin to the king
+    // that leaves the front piece no move, or a skewer) and wins 2 or more; SK=1 a skewer, SK=0 a pin
+    if (hgOp.length || hgMe.length) continue;
+    const kp = K3(), mx = Math.max(...legal.map(u => kp[u])), right = legal.filter(u => kp[u] === mx);
+    if (right.length !== 1 || mx < m0 + 2) continue; ans = right[0];
+    if (p.b[E.sqOf(ans.slice(2, 4))] || !'bqr'.includes('xpnbrqk'[p.b[E.sqOf(ans.slice(0, 2))] & 7]) || ans.length > 4) continue;
+    if (legal.some(u => u !== ans && kp[u] > mx - 2)) continue;
+    const L = FX(fen, ans).line; if (!L) continue;
+    if (process.env.SK === '1' && !L.skewer) continue; if (process.env.SK === '0' && (L.skewer || L.bk !== 'k')) continue;
+    if (!L.skewer && !V.pinStuck(Lb, fen, ans)) continue;
+    if (process.env.PC && 'xpnbrqk'[p.b[E.sqOf(ans.slice(0, 2))] & 7] !== process.env.PC) continue;
+    d = legal.length;
   } else {
     if (hgOp.length || hgMe.length !== 1) continue; const s0 = hgMe[0]; if ((p.b[E.sqOf(s0)] & 7) === 1) continue;
     const own = legal.filter(u => u.slice(0, 2) === s0); if (own.length < 4) continue;
@@ -55,6 +67,6 @@ for (let it = 0; it < 3e6 && found.length < want; it++) {
       // (= CHESS.points: every other move under 16 — the win chance must not be saturated)
       const wp = v => 1 / (1 + Math.pow(10, -v / 400)); if (!bad && R.slice(1).some(e => Math.round(20 * (1 - (wp(R[0].v) - wp(e.v)) / .45)) >= 16)) bad = true; } if (bad) continue; }
   const F = V.words3d(() => 0).X.chLsF(fen, ans);
-  found.push({ fen, ans, d, pc: F.pc, cap: F.cap, taken: F.taken, marks: (sid === 'capture' ? hgOp : hgMe).length, hits: F.hits });
+  found.push({ fen, ans, d, pc: F.pc, cap: F.cap, taken: F.taken, marks: (sid === 'capture' ? hgOp : hgMe).length, hits: F.hits, line: F.line });
   console.log(JSON.stringify(found[found.length - 1]));
 }
