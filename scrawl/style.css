@@ -32,6 +32,7 @@ html[dir=rtl] body{direction:rtl}
 html[lang=hi] body{--ui:'Noto Sans Devanagari','Zen Maru Gothic',system-ui,sans-serif;--hand:'Noto Sans Devanagari','Klee One',sans-serif}
 html[lang=ar] body{--ui:'Noto Sans Arabic','Zen Maru Gothic',system-ui,sans-serif;--hand:'Noto Sans Arabic','Klee One',sans-serif}
 html[lang=ko] body,html[lang=zh] body,html[lang=zh-TW] body{--hand:'Zen Maru Gothic',system-ui,sans-serif}
+html[lang=ru] body{--hand:system-ui,'Segoe UI',Roboto,sans-serif;--ui:system-ui,'Segoe UI',Roboto,sans-serif}
 button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
 [hidden]{display:none!important}
 :focus-visible{outline:2.5px solid var(--sel);outline-offset:2px}
@@ -251,7 +252,8 @@ button.chip:hover{background:var(--paper2)}
 .foe .hpbig.ph{display:none}
 .trait{display:inline-flex;align-items:center;gap:3px;font-size:13px;padding:1px 7px;border-radius:9px;border:1.2px solid var(--faint);white-space:nowrap;cursor:help}
 .trait .ic{width:15px;height:15px}
-.fc{grid-column:1/-1;font-size:14px;color:var(--soft);display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px}
+.foe .trs{grid-column:1/-1}
+.fc{font-size:14px;color:var(--soft);display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;margin-inline-start:auto}
 .fc b{color:var(--blood);font-family:var(--hand);font-size:16px}
 .shake{animation:shake .35s}
 @keyframes shake{20%{transform:translateX(-5px) rotate(-1deg)}45%{transform:translateX(4px) rotate(.8deg)}70%{transform:translateX(-2px)}100%{transform:none}}
@@ -434,17 +436,18 @@ body[data-skin=night] .act.ok.wk .pv{color:#9a3d31}
   #sPlay{gap:6px;padding:6px 6px 0}
   .mapwrap{display:flex;min-height:0}
   .paper{max-width:none;height:100%;border-radius:4px}
-  .pg-head{padding:6px 10px 0;font-size:15px;min-height:28px;gap:8px}
-  .pg-head .fl{font-size:17px}
-  .pg-head .chip{font-size:14px}
+  .pg-head{padding:6px 10px 0;font-size:15px;min-height:28px;gap:8px;flex-wrap:nowrap;white-space:nowrap}
+  .pg-head .fl{font-size:17px;flex:none}
+  .pg-head .chip{font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .pg-head .chip:last-child{flex:none}
   .map{flex:1;min-height:0}
-  .msg{min-height:22px;font-size:14px;padding:0 10px 5px}
+  .msg{min-height:22px;font-size:14px;padding:0 10px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .side-scroll{gap:6px;overflow:visible;flex:none}
   .stat,.hero,.kit,.foe{padding:7px 10px}
   .stat .trk{display:none}
   .res.ph{display:flex}
-  .stat{grid-template-columns:repeat(6,auto);gap:4px 8px;padding:6px 10px}
-  .res{font-size:14px;gap:4px}.res b{font-size:17px}
+  .stat{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:4px;padding:6px 8px;overflow:hidden}
+  .res{font-size:13px;gap:3px}.res b{font-size:16px}.res.tap{margin:-2px 0;padding:2px 3px}
   .res .ic{width:18px;height:18px}
   .kit{display:none}
   .log{display:none}
@@ -467,6 +470,7 @@ body[data-skin=night] .act.ok.wk .pv{color:#9a3d31}
   .heroes.party .hero .hn{display:none}
   .heroes.party .hero{grid-template-columns:28px 1fr;gap:0 6px}
   .heroes.party .hero .pt{grid-row:auto}
+  .heroes.party .hpline{gap:4px}.heroes.party .hpline .num{min-width:0;font-size:13px}.heroes.party .hpbar{min-width:14px}
   .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 4px;padding:0 8px}
   .tabs button{justify-content:center}
   .foe{grid-template-columns:48px 1fr;padding:6px 10px}
@@ -523,6 +527,10 @@ body[data-skin=night] .act.ok.wk .pv{color:#9a3d31}
   .act small{display:none}
   .tray-foot{margin-top:4px}.tray-foot .btn{min-height:40px}
   .cover{padding:14px 16px 12px 40px}
+  .rules-pg{min-height:0}
+  .modal{padding:6px}
+  .mf{padding:6px 12px 8px}.mf .btn{min-height:40px}
+  .mh{padding:8px 14px 2px}
   .cover-art{display:none}
   .menu{grid-template-columns:1fr 1fr}
   .ct-big{font-size:38px}

@@ -51,7 +51,7 @@ window.SCRAWL_L = window.SCRAWL_L || {}; window.SCRAWL_L.es = {
 "actd.track": "Un segundo movimiento de dado + 1 pasos (fuera de combate).",
 "actd.brew": "3 o más. Prepara una poción.",
 "actd.bomb": "Dos dados que suman 9+. Suma + 3 + nivel de daño mágico; perfora armadura.",
-"need.pair": "un doble", "need.run": "escalera de 3", "need.sum": "dos que sumen {n}+", "need.near": "dos con diferencia ≤1", "need.parity": "dos de igual paridad", "need.odd2": "dos impares", "need.even": "par", "need.six": "un 6 (cofre)", "need.min": "{n}+", "need.max": "{n} o menos", "need.any": "cualquier dado",
+"need.pair": "un doble", "need.run": "escalera de 3", "need.sum": "dos que sumen {n}+", "need.near": "dos con diferencia ≤1", "need.parity": "dos de igual paridad", "need.odd2": "dos impares", "need.even": "par", "need.six": "un 6 (cofre)", "need.min": "{n}+", "need.max": "{n} o menos", "need.any": "cualquiera",
 "perk.shieldwall": "Muro de escudos", "perkd.shieldwall": "Guardia +2.",
 "perk.heavycleave": "Tajo pesado", "perkd.heavycleave": "Tajo también con dos dados de diferencia ≤1.",
 "perk.riposte": "Réplica", "perkd.riposte": "Cuando Baluarte detiene un golpe, devuelve 4.",

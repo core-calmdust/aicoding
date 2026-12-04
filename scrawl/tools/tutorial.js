@@ -47,7 +47,7 @@ const base = (process.argv.find(a => /^https?:/.test(a)) || 'http://localhost:88
       await p.waitForTimeout(800);
       const res = await p.evaluate(() => ({ over: ScrawlApp.S && ScrawlApp.S.over, done: JSON.parse(localStorage.getItem('scrawl-meta-v1') || '{}').tutorial }));
       if (res.over !== 'win' || !res.done) problems.push(`${w}×${h} ${lang}: tutorial not finished (${JSON.stringify(res)}, step ${await step()})`);
-    } catch (e) { problems.push(`${w}×${h} ${lang}: stuck at step ${await step()}: ${e.message.split('\n')[0]}`); }
+    } catch (e) { await p.screenshot({ path: `/tmp/tut-fail-${w}.png` }).catch(() => {}); problems.push(`${w}×${h} ${lang}: stuck at step ${await step()}: ${e.message.split('\n')[0]}`); }
     if (errs.length) problems.push(`${w}×${h} ${lang}: JS ${errs[0]}`);
     await ctx.close();
   }

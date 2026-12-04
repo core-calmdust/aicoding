@@ -51,7 +51,7 @@ window.SCRAWL_L = window.SCRAWL_L || {}; window.SCRAWL_L.fr = {
 "actd.track": "Un second déplacement de dé + 1 pas (hors combat).",
 "actd.brew": "3 ou plus. Prépare une potion.",
 "actd.bomb": "Deux dés faisant 9+. Somme + 3 + niveau de dégâts magiques, perce l'armure.",
-"need.pair": "un double", "need.run": "suite de 3", "need.sum": "deux faisant {n}+", "need.near": "deux à 1 près", "need.parity": "deux de même parité", "need.odd2": "deux impairs", "need.even": "pair", "need.six": "un 6 (coffre)", "need.min": "{n}+", "need.max": "{n} ou moins", "need.any": "n'importe quel dé",
+"need.pair": "un double", "need.run": "suite de 3", "need.sum": "deux faisant {n}+", "need.near": "deux à 1 près", "need.parity": "deux de même parité", "need.odd2": "deux impairs", "need.even": "pair", "need.six": "un 6 (coffre)", "need.min": "{n}+", "need.max": "{n} ou moins", "need.any": "tout dé",
 "perk.shieldwall": "Mur de boucliers", "perkd.shieldwall": "Parade +2.",
 "perk.heavycleave": "Fente lourde", "perkd.heavycleave": "Fendre marche aussi avec deux dés à 1 près.",
 "perk.riposte": "Riposte", "perkd.riposte": "Quand Rempart arrête un coup, renvoie 4.",

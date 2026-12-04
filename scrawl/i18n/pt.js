@@ -51,7 +51,7 @@ window.SCRAWL_L = window.SCRAWL_L || {}; window.SCRAWL_L.pt = {
 "actd.track": "Um segundo movimento de dado + 1 passos (fora de luta).",
 "actd.brew": "3 ou mais. Faz uma poção.",
 "actd.bomb": "Dois dados somando 9+. Soma + 3 + nível de dano mágico, perfura armadura.",
-"need.pair": "uma dupla", "need.run": "sequência de 3", "need.sum": "dois somando {n}+", "need.near": "dois com diferença ≤1", "need.parity": "dois de mesma paridade", "need.odd2": "dois ímpares", "need.even": "par", "need.six": "um 6 (baú)", "need.min": "{n}+", "need.max": "{n} ou menos", "need.any": "qualquer dado",
+"need.pair": "uma dupla", "need.run": "sequência de 3", "need.sum": "dois somando {n}+", "need.near": "dois com diferença ≤1", "need.parity": "dois de mesma paridade", "need.odd2": "dois ímpares", "need.even": "par", "need.six": "um 6 (baú)", "need.min": "{n}+", "need.max": "{n} ou menos", "need.any": "qualquer",
 "perk.shieldwall": "Muralha de escudos", "perkd.shieldwall": "Guarda +2.",
 "perk.heavycleave": "Golpe pesado", "perkd.heavycleave": "Golpe amplo também com dois dados de diferença ≤1.",
 "perk.riposte": "Revide", "perkd.riposte": "Quando Baluarte detém um ataque, devolve 4.",

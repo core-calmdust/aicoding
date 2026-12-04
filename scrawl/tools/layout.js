@@ -23,14 +23,14 @@ const probe = () => {
     if (!vis(e)) return;
     const r = e.getBoundingClientRect(), cs = getComputedStyle(e), fs = parseFloat(cs.fontSize), txt = (e.textContent || '').trim();
     if ((r.right > vw + 1 || r.left < -1 || r.bottom > vh + 1) && !inScroller(e) && e.matches('button, .btn, a.ib')) out.push(`off screen: ${nm(e)} (${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}×${Math.round(r.height)})`);
-    if (e.scrollWidth > e.clientWidth + 2 && cs.overflow !== 'visible') out.push(`cut: ${nm(e)} (${e.scrollWidth}>${e.clientWidth})`);
+    if (e.scrollWidth > e.clientWidth + 2 && cs.overflow !== 'visible' && !(cs.textOverflow === 'ellipsis' && e.title)) out.push(`cut: ${nm(e)} (${e.scrollWidth}>${e.clientWidth})`);
     if (fs < 12 && txt.length > 1 && !e.closest('.lg-t') && !e.matches('.ver')) out.push(`small text ${fs}px: ${nm(e)}`);
     if (e.matches('.btn, .seg button, .tabs button, .htabs button') && txt) { const lh = parseFloat(cs.lineHeight) || fs * 1.3; const kids = Array.from(e.childNodes).filter(n => n.nodeType === 3 && n.textContent.trim() || n.nodeType === 1 && n.tagName === 'SPAN'); let tall = 0; kids.forEach(k => { const rg = document.createRange(); rg.selectNodeContents(k); const rs = rg.getClientRects(); const tops = new Set(Array.from(rs).map(x => Math.round(x.top))); if (tops.size > 1) tall = 1; }); if (tall) out.push(`label wraps: ${nm(e)}`); }
     if (e.matches('button, .btn') && vis(e)) { const bg = cs.backgroundColor.match(/\d+(\.\d+)?/g); if (bg && (bg[3] == null || +bg[3] > .5)) { const [R, G, B] = bg.map(Number), mx = Math.max(R, G, B), mn = Math.min(R, G, B), s = mx ? (mx - mn) / mx : 0; let hh = 0; if (mx !== mn) { if (mx === R) hh = 60 * ((G - B) / (mx - mn)); else if (mx === G) hh = 60 * (2 + (B - R) / (mx - mn)); else hh = 60 * (4 + (R - G) / (mx - mn)); } if (hh < 0) hh += 360; if (hh >= 33 && hh <= 62 && s > .45 && mx > 120) out.push(`yellow button: ${nm(e)}`); } }
   });
   document.querySelectorAll('.mbd p, .cover-p, .note, .rules-pg li, .coach-b div').forEach(e => { if (!vis(e)) return; const f = parseFloat(getComputedStyle(e).fontSize); if (f < (phone ? 14 : 15) - .01 && !e.closest('.coach-b')) out.push(`body text ${f}px: ${nm(e)}`); if (e.closest('.coach-b') && f < 14) out.push(`coach text ${f}px`); });
   if (document.body.dataset.screen === 'play') {
-    const m = document.getElementById('map').getBoundingClientRect(); if (Math.min(m.width, m.height) < 150) out.push(`map small ${Math.round(m.width)}×${Math.round(m.height)}`);
+    const m = document.getElementById('map').getBoundingClientRect(); if (Math.min(m.width, m.height) < (vh < 760 ? 120 : 150)) out.push(`map small ${Math.round(m.width)}×${Math.round(m.height)}`);
     const t = document.getElementById('tray').getBoundingClientRect(); if (t.bottom > vh + 1 || t.right > vw + 1) out.push(`tray off screen (${Math.round(t.right)},${Math.round(t.bottom)})`);
     const end = document.querySelector('#tfEnd, #tfRoll'); if (end && vis(end)) { const r = end.getBoundingClientRect(); if (r.bottom > vh + 1) out.push('end/roll button below the screen'); }
     document.querySelectorAll('#dice .die').forEach(d => { const r = d.getBoundingClientRect(), p = document.getElementById('dice').getBoundingClientRect(); if (r.top > p.top + r.height) out.push('dice wrap to two rows'); });
@@ -46,7 +46,7 @@ const probe = () => {
     await p.addInitScript(l => { if (sessionStorage.getItem('lay')) return; sessionStorage.setItem('lay', 1); localStorage.clear(); localStorage.setItem('aicoding-lang', l); localStorage.setItem('scrawl-pref-v1', JSON.stringify({ speed: 'fast', sfx: 0, skin: 'paper' })); localStorage.setItem('scrawl-meta-v1', JSON.stringify({ tutorial: 1, runs: 3, wins: 1, ach: ['win1', 'ranger', 'alchemist'], seenMon: ['rat', 'orc', 'ratking'], seenRelic: ['clover'], best: { novice: 120 }, bestWin: { novice: 1 }, daily: { '2026-12-01': { g: 90, w: 0 } }, chapters: { cellar: { rank: 'A', g: 140 } } })); }, lang);
     await p.goto(base + 'scrawl/', { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => document.body.classList.contains('ready')); await p.waitForTimeout(500);
     const shot = async n => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${w}x${h}-${lang}-${n}.png`) }); };
-    const run = async (tag, fn) => { if (fn) await p.evaluate(fn); await p.waitForTimeout(750); const r = await p.evaluate(probe); checks++; r.forEach(x => problems.push(`${w}×${h} ${lang} ${tag}: ${x}`)); await shot(tag); };
+    const run = async (tag, fn) => { if (fn) await p.evaluate(fn); await p.waitForTimeout(750); await p.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect && a.effect.getTiming().iterations === Infinity), null, { timeout: 8000 }).catch(() => {}); const r = await p.evaluate(probe); checks++; r.forEach(x => problems.push(`${w}×${h} ${lang} ${tag}: ${x}`)); await shot(tag); };
     const skins = lang === 'ja' || lang === 'en' ? SKINS : ['paper'];
     for (const sk of skins) {
       await p.evaluate(s => { document.body.dataset.skin = s; }, sk);

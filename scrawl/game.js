@@ -266,7 +266,7 @@ function openKit() {
 function drawHead() {
   const d = S.tutorial ? T('m.tutorial') : S.chapter ? T('ch.' + S.chapter) : S.mode === 'daily' ? T('m.daily') : T('diff.' + S.diff.id) + (S.diff.custom ? '*' : '');
   $('#barMid').innerHTML = PC() ? `<span>${esc(d)}</span>` : '';
-  $('#pgHead').innerHTML = `<span class="fl">${esc(T('ui.floorN', { n: S.floor + 1 }))}<small style="font-size:14px;color:var(--mute)"> / ${S.floors}</small></span><button class="chip" id="pgBoss" type="button">${A.icon('crown')}${esc(T('boss.' + S.bosses[S.floor]))}</button><span class="chip" style="margin-inline-start:auto">${esc(T('ui.round', { n: S.round }))}</span>`;
+  $('#pgHead').innerHTML = `<span class="fl">${esc(T('ui.floorN', { n: S.floor + 1 }))}<small style="font-size:14px;color:var(--mute)"> / ${S.floors}</small></span><button class="chip" id="pgBoss" type="button" title="${esc(T('boss.' + S.bosses[S.floor]))}">${A.icon('crown')}${esc(T('boss.' + S.bosses[S.floor]))}</button><span class="chip" style="margin-inline-start:auto">${esc(T('ui.round', { n: S.round }))}</span>`;
   $('#pgBoss').onclick = () => { SND.play('page'); openKit(); };
 }
 
@@ -393,7 +393,7 @@ function drawSide() {
     const traits = TRAITS.filter(([k]) => M[k]).map(([k, ic]) => `<span class="trait" data-tr="${k}">${A.icon(ic)}${esc(T('trait.' + k, { n: M[k] }))}</span>`).join('');
     const boxesRow = M.max <= 30 ? `<div class="row hpbx"><span class="boxes hp">${boxes(M.max, k => k < M.max - M.hp ? 'slash' : '', { seed: 5, c: 'var(--blood)' })}</span></div>` : '';
     const atk = M.atk + S.monatk + (M.summons || 0) + (M.brute && M.hp < M.max / 2 ? 2 : 0);
-    fo.innerHTML = `<div class="art">${A.creature(artOf(M))}</div><div class="nm">${esc(nmMon(M))}<small>${M.boss ? 'BOSS' : 'T' + Math.min(3, M.tier) + (M.tier > 3 ? '+' : '')}</small></div><div class="row"><span class="atk">${A.icon('sword')}${atk}</span><span class="hpbig${M.max <= 30 ? ' ph' : ''}">${A.icon('heart')} ${M.hp}/${M.max}</span>${M.boss ? `<span class="weak">${A.icon('star')}${esc(T('ui.weak'))}: ${esc(T('act.' + M.weak))}</span>` : ''}</div>${boxesRow}${traits ? `<div class="row trs">${traits}</div>` : ''}${forecastHTML()}`;
+    fo.innerHTML = `<div class="art">${A.creature(artOf(M))}</div><div class="nm">${esc(nmMon(M))}<small>${M.boss ? 'BOSS' : 'T' + Math.min(3, M.tier) + (M.tier > 3 ? '+' : '')}</small></div><div class="row"><span class="atk">${A.icon('sword')}${atk}</span><span class="hpbig${M.max <= 30 ? ' ph' : ''}">${A.icon('heart')} ${M.hp}/${M.max}</span>${M.boss ? `<span class="weak">${A.icon('star')}${esc(T('ui.weak'))}: ${esc(T('act.' + M.weak))}</span>` : ''}</div>${boxesRow}<div class="row trs">${traits}${forecastHTML()}</div>`;
     fo.querySelectorAll('.trait').forEach(t => t.onclick = () => say(T('traitd.' + t.dataset.tr, { n: M[t.dataset.tr] })));
   } else { fo.hidden = true; document.body.classList.remove('fight'); }
   // heroes
@@ -418,7 +418,7 @@ function forecast() {
   const T0 = E.front(S); let d = atk - S.block - S.armor; if (T0 && T0.cls === 'rogue' && T0.perks.includes('evasion')) d -= 2; if (!S.combat.firstBlocked && S.relics.includes('wardstone')) d = 0;
   return { atk, dmg: Math.max(0, d) };
 }
-function forecastHTML() { const f = forecast(); if (!f) return ''; return `<div class="fc">${A.icon('sword')}${esc(T('ui.next'))} <b>${f.dmg}</b>${S.block || S.armor || S.fullBlock ? `<span>(${esc(T('ui.blockN', { n: S.fullBlock ? '∞' : S.block + S.armor }))})</span>` : ''}</div>`; }
+function forecastHTML() { const f = forecast(); if (!f) return ''; return `<span class="fc">${A.icon('sword')}${esc(T('ui.next'))} <b>${f.dmg}</b>${S.block || S.armor || S.fullBlock ? `<span>(${esc(T('ui.blockN', { n: S.fullBlock ? '∞' : S.block + S.armor }))})</span>` : ''}</span>`; }
 
 /* --- the tray: dice, actions, roll / end --- */
 function cubeHTML(v) {
@@ -446,7 +446,7 @@ function actList() {
   const list = [];
   if (S.solo) E.heroActs(S, 0).forEach(a => list.push({ a, h: 0 }));
   else { if (!S.heroes[actHero] || S.heroes[actHero].dead) actHero = heroesActing()[0] || 0; E.heroActs(S, actHero).forEach(a => list.push({ a, h: actHero })); }
-  list.push({ a: 'move', h: null });
+  if (!(S.combat && !PC())) list.push({ a: 'move', h: null });
   return list;
 }
 function heroTabs() {
@@ -497,8 +497,9 @@ function drawFoot() {
   }
   const left = S.solo ? 3 - S.acts : heroesActing().filter(h => !S.acted[h]).length + (S.moved ? 0 : 1), ones = S.dice.filter((v, i) => v === 1 && !S.used[i]).length;
   const fc = forecast();
-  f.innerHTML = `<button class="btn ic2" id="tfHint" type="button" aria-label="${esc(T('ui.hint'))}">${A.icon('hint')}</button><button class="btn go" id="tfEnd" type="button"><span>${esc(T('ui.end'))}</span><small>${esc(T('ui.left', { n: left }))}</small></button>`;
-  $('#tfEnd').onclick = onEnd; $('#tfHint').onclick = onHint;
+  const fleeBtn = S.combat && !PC() ? `<button class="btn ic2" id="tfMove" type="button" aria-label="${esc(T('act.move'))}" ${E.canUse(S, 'move', null) && bestOption('move', null) ? '' : 'disabled'}>${A.icon('boot')}</button>` : '';
+  f.innerHTML = `<button class="btn ic2" id="tfHint" type="button" aria-label="${esc(T('ui.hint'))}">${A.icon('hint')}</button>${fleeBtn}<button class="btn go" id="tfEnd" type="button"><span>${esc(T('ui.end'))}</span><small>${esc(T('ui.left', { n: left }))}</small></button>`;
+  $('#tfEnd').onclick = onEnd; $('#tfHint').onclick = onHint; if ($('#tfMove')) $('#tfMove').onclick = () => onAct('move', null);
   let fx = '';
   if (ones) fx += `${A.icon('blot')} ${esc(T('ui.blots', { n: ones }))}　`;
   if (fc) fx += `${A.icon('sword')} ${esc(T('ui.next'))} <b>${fc.dmg}</b>`;
@@ -941,6 +942,9 @@ function placeCoach() {
   let best = null, bv = 1e18;
   for (const [x0, y0] of cand) { const x = Math.max(M, Math.min(innerWidth - bw - M, x0)), y = Math.max(top0, Math.min(innerHeight - bh - M, y0)); const v = hit(x, y) * 10 + (el && hit2(x, y, r) ? 1e9 : 0) + Math.hypot(x + bw / 2 - (r.left + r.width / 2), y + bh / 2 - (r.top + r.height / 2)); if (v < bv) { bv = v; best = [x, y]; } }
   b.style.left = best[0] + 'px'; b.style.top = best[1] + 'px';
+  // a sheet the player must answer wins: if the note would sit on it, step aside until the sheet closes
+  const mb = $('#modal').hidden ? null : $('#mbox').getBoundingClientRect();
+  b.style.visibility = mb && Math.max(0, Math.min(best[0] + bw, mb.right) - Math.max(best[0], mb.left)) * Math.max(0, Math.min(best[1] + bh, mb.bottom) - Math.max(best[1], mb.top)) > 0 ? 'hidden' : '';
 }
 function tutAllow(kind, v) {
   const st = TUT_STEPS[tut.i]; if (!st) return true;

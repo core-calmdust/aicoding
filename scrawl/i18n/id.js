@@ -51,7 +51,7 @@ window.SCRAWL_L = window.SCRAWL_L || {}; window.SCRAWL_L.id = {
 "actd.track": "Gerak kedua sejauh dadu + 1 langkah (di luar pertarungan).",
 "actd.brew": "3 atau lebih. Membuat satu ramuan.",
 "actd.bomb": "Dua dadu berjumlah 9+. Jumlah + 3 + level kerusakan sihir, menembus zirah.",
-"need.pair": "dadu kembar", "need.run": "3 berurutan", "need.sum": "dua berjumlah {n}+", "need.near": "dua selisih ≤1", "need.parity": "dua sama genap/ganjil", "need.odd2": "dua ganjil", "need.even": "genap", "need.six": "angka 6 (peti)", "need.min": "{n}+", "need.max": "{n} atau kurang", "need.any": "dadu apa pun",
+"need.pair": "dadu kembar", "need.run": "3 berurutan", "need.sum": "dua berjumlah {n}+", "need.near": "dua selisih ≤1", "need.parity": "dua sama genap/ganjil", "need.odd2": "dua ganjil", "need.even": "genap", "need.six": "angka 6 (peti)", "need.min": "{n}+", "need.max": "{n} atau kurang", "need.any": "apa pun",
 "perk.shieldwall": "Dinding perisai", "perkd.shieldwall": "Tangkis +2.",
 "perk.heavycleave": "Tebasan berat", "perkd.heavycleave": "Tebas juga dengan dua dadu selisih ≤1.",
 "perk.riposte": "Serangan balik", "perkd.riposte": "Saat Benteng menahan serangan, balas 4 kerusakan.",
