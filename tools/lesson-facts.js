@@ -42,9 +42,9 @@ const CHECKS = {
           for (let i = 0; i < n * n; i++) { const r = pos.b[i] === 0 && pos.tryPlay(i); const q = r && (r.pos || r); if (q && q.b && cnt(q) < c0) hit.push(R.coord(i, n)); }
           if (hit.sort().join() !== (p.ok || []).slice().sort().join()) bad(g, K, `${w}: the capturing moves are ${hit.join(' ') || 'none'}, the answer says ${(p.ok || []).join(' ')}`); }
         // (2026-12-04 担当A1) ⑤ in the verified steps (GO_DUP): no problem is the step's diagram / prep board or another go lesson problem
-        // (8 symmetries, colours swapped with the side to move) give or take one stone. The diagram and prep boards are left out: in the go
-        // lessons the worked example is problem 1 by design (2026-12-04 見直し)
-        if (GO_DUP.has(st.id)) for (const o of GO_ALL) { if (o.p === p || o.prep || o.n !== n) continue;
+        // (8 symmetries, colours swapped with the side to move) give or take one stone. The diagram and prep boards are compared too (either
+        // colour; 見張り 2026-12-04 08:55: ⑤ is not relaxed) — found: つなぐ・切る 1問目 = its diagram, 4問目 ≈ the atari / escape diagrams
+        if (GO_DUP.has(st.id)) for (const o of GO_ALL) { if (o.p === p || o.n !== n) continue;
           const d = goDiff(p.s, o); if (d <= 1) bad(g, K, `${w}: the same board as ${o.t} (${d} stone${d === 1 ? '' : 's'} apart)`); }
         if (!(st.id in LD)) return;
         const goal = LD[st.id] || (p.s.turn === 1 ? 'live' : 'kill'), G = p.s.turn === 1 ? 'b' : 'w', tc = goal === 'kill' ? (G === 'b' ? 'w' : 'b') : G, wall = goal === 'kill' ? G : (G === 'b' ? 'w' : 'b'), S = p.s.stones;
