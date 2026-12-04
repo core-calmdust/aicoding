@@ -263,7 +263,7 @@ function place() {
     if (y == null) { box.classList.add('tight'); bh = box.offsetHeight; y = pick(); }
     if (y == null && opened !== idx && !box.classList.contains('min')) { box.classList.add('min', 'auto'); const mb = $('#tuMin'); if (mb) mb.textContent = T('tu.max'); bh = box.offsetHeight; y = pick(); }
     if (y == null) y = [m, H - bh - m].concat(...obs.map(o => [o.r.b + pad + 4, o.r.t - pad - 4 - bh])).map(v => Math.max(m, Math.min(H - bh - m, v))).sort((a, b) => cover(a) - cover(b))[0];
-    box.style.top = y + 'px';
+    box.style.top = Math.max(m, Math.min(y, H - bh - m)) + 'px';
     return;
   }
   box.style.width = ''; const bw = box.offsetWidth, bh = box.offsetHeight;

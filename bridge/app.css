@@ -2391,7 +2391,7 @@ html[data-felt=purple]{--felt1:#5a3a86;--felt2:#1f1037}
 .tq{margin-top:8px;display:flex;flex-direction:column;gap:8px}
 .tq-hand{display:flex;flex-wrap:wrap;gap:4px 12px;font:700 16px 'JetBrains Mono','Zen Kaku Gothic New',monospace;color:#f3efe6;background:rgba(255,255,255,.05);border-radius:10px;padding:6px 10px}
 .tq-hand .s1,.tq-hand .s2{color:#ff8f86}
-.tq-auc{display:flex;flex-wrap:wrap;gap:6px}.tq-auc span{display:flex;flex-direction:column;align-items:center;min-width:52px;padding:3px 6px;border-radius:8px;background:rgba(255,255,255,.05);font-weight:700}
+.tq-auc{display:flex;flex-wrap:wrap;gap:6px}.tq-auc span{white-space:nowrap;display:flex;flex-direction:column;align-items:center;min-width:52px;padding:3px 6px;border-radius:8px;background:rgba(255,255,255,.05);font-weight:700}
 .tq-auc small{font-size:11px;font-weight:400;color:var(--muted)}
 .tq-opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .tq-opts .mbtn{min-height:40px;font-size:16px;padding:4px}.tq-opts .mbtn.ok{border-color:#8fe3b8;background:rgba(143,227,184,.16)}.tq-opts .mbtn.ng{border-color:#ff8f86;background:rgba(255,143,134,.12)}
@@ -2406,7 +2406,9 @@ html[data-felt=purple]{--felt1:#5a3a86;--felt2:#1f1037}
 .br-parts tr+tr th,.br-parts tr+tr td{border-top:1px solid rgba(255,255,255,.08)}
 @media (max-width:760px){.pk.br .br-hres{min-width:0;width:90%;padding:12px 14px}.pk.br .br-hres .hres-h{font-size:20px}.br-parts{min-width:0;width:100%;font-size:13px}}
 /* レッスン：手札は1列に（スートの途中で折り返さない）。多いときは重ねて幅に収める */
-.ls-cards{flex-wrap:nowrap;gap:0;width:100%;max-width:calc(var(--cw) * var(--n,13) + 4px * (var(--n,13) - 1))}
-.ls-cards .cd{flex:none}
-.ls-cards .cd+.cd{margin-inline-start:min(4px,calc((100% - var(--cw) * var(--n,13)) / (var(--n,13) - 1)))}
-@media (max-width:760px){ .lt-top button{white-space:normal;line-height:1.2;font-size:13px;padding-left:4px;padding-right:4px} }
+.ls-cards{flex-wrap:nowrap;gap:0;max-width:100%}
+.lq-stage .ls-cards .cd{flex:0 1 calc(var(--cw) + 4px);min-width:0;overflow:visible}
+.lq-stage .ls-cards .cd:last-child{flex:0 0 var(--cw)}
+.ls-cards .cd>.in{width:var(--cw);height:var(--chh)}
+@media (max-width:760px){ .pk.br .lt-top button,.pk.br .ht .lt-top .lt-tut,.pk.br .lt-top .lt-tut{white-space:normal!important;text-overflow:clip!important;overflow:visible!important;line-height:1.2;font-size:13px;padding-left:4px;padding-right:4px} }
+@media (orientation:landscape) and (max-height:560px) and (max-width:1039px){ .pk.br .pkr-opt{white-space:nowrap;padding-left:10px;padding-right:10px} }

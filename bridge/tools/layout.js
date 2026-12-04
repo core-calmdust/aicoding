@@ -45,7 +45,7 @@ const probe = () => {
       if (lands ? h.bottom - bw.top > vh + 2 : h.bottom > vh + 2) out.push(`hand below screen (${Math.round(h.bottom)} > ${vh})`);
       if (lands && bw.height > vh + 1) out.push(`board taller than the screen (${Math.round(bw.height)})`);
       [...hand.querySelectorAll('.cd')].forEach((c, i) => { const r = c.getBoundingClientRect(); if (r.right > vw + 2 || r.left < -2) out.push(`card ${i} off screen`); });
-      if (bar && vis(bar)) { const b = bar.getBoundingClientRect(); const cards = [...hand.querySelectorAll('.cd')].map(c => c.getBoundingClientRect()); const top = Math.min(...cards.map(c => c.top)); if (cards.length && b.bottom > top + 8 && b.top < top) out.push('action bar covers the hand'); }
+      if (bar && vis(bar)) { const b = bar.getBoundingClientRect(); const cards = [...hand.querySelectorAll('.cd')].map(c => c.getBoundingClientRect()); const top = Math.min(...cards.map(c => c.top)); const hl = Math.min(...cards.map(c => c.left)), hr = Math.max(...cards.map(c => c.right)); if (cards.length && b.bottom > top + 8 && b.top < top && b.right > hl + 4 && b.left < hr - 4) out.push('action bar covers the hand'); }
     }
   }
   return [...new Set(out)];
