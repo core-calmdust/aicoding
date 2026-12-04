@@ -27,7 +27,9 @@ PATS=[('corner3x3',9,0,4),('corner2x5',10,19683,8),('edge2x',10,78732,4),('hv2',
 PHASE=np.minimum(NPH-1,np.arange(61)*NPH//61)
 OFF=np.array([off for n,l,off,ni in PATS for j in range(ni)]+[EXT_OFF+64*j for j in range(4)],dtype=np.int64)   # 66 columns
 def load(path):
-    a=np.frombuffer(gzip.open(path).read(),dtype='<i2'); Hd=int(a[2]); n=len(a)-Hd
+    a=np.frombuffer(gzip.open(path).read(),dtype='<i2')
+    if int(a[0])==0x4554 and int(a[1])==0x504E: return None   # (the site's weights are a network since 2026-12-03: no tables to compare with — pass --weights <a v5 file> for the 'tables' lines and for --residual)
+    Hd=int(a[2]); n=len(a)-Hd
     b=a[Hd:].view(np.uint8); w=(b[:n].astype(np.int32)|(b[n:].astype(np.int32)<<8)).astype(np.int16).reshape(NPH,-1)
     return np.cumsum(w.astype(np.int64),axis=0).astype(np.int16).astype(np.int32)*int(a[7])
 w=load(WFILE)
@@ -74,8 +76,10 @@ def repref(label,p):
     if not REF: return
     d=p-RV; e=60-RX['ply'].astype(int)
     print('%-20s vs Edax, mae (bias): '%label+'  '.join('e%d %.2f (%+.2f)'%(k,np.abs(d[e==k]).mean(),d[e==k].mean()) for k in sorted(set(e),reverse=True))+'  | all %.3f'%np.abs(d).mean(),flush=True)
-rep('tables',tab(VA),VA); 
-if REF: repref('tables',tab(RX))
+if w is None and RES: sys.exit('--residual needs --weights <a v5 file of tables>')
+if w is not None:
+    rep('tables',tab(VA),VA)
+    if REF: repref('tables',tab(RX))
 t0=time.time()
 for s in range(STEPS+1):
     if s%1000==0 or s==STEPS:

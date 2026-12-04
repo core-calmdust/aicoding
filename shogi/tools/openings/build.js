@@ -26,7 +26,7 @@ if (furi) {
 // new sets take their problems from R3000+ games (the core six from R3500+)
 for (const [l, s] of Object.entries(core.credit || {})) if (!s.includes('R3000')) core.credit[l] = s.replace('R3500', /^(ja|zh)$/.test(l) ? 'R3000〜3500' : 'R3000–3500');
 const index = {};
-for (const g of core.sets) if (g.cat && g.cat !== 'handi') (index[g.cat] = index[g.cat] || []).push([g.id, g.problems && g.problems.length >= 5 ? 1 : 0]);
+for (const g of core.sets) if (g.cat && g.cat !== 'handi') (index[g.cat] = index[g.cat] || []).push([g.id, g.problems && g.problems.length >= (g.few ? 3 : 5) ? 1 : 0]);   // (few: = openings-ui.js hasPractice)
 const ids = new Set(core.sets.map(g => g.id));
 const report = [];
 for (const cat of CATS) {

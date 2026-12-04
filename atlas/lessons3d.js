@@ -1008,8 +1008,8 @@
       if (this.p) return this.p;
       const voice = fetch('../shogi/voice-fox-ja.js?v=9').then(r => r.ok ? r.text() : '').then(t => { const w = {}; try { new Function('window', t)(w); } catch (e) {} this.V = ((w.I18N || {})['ja@fox']) || {}; }).catch(() => { this.V = {}; });   // (ショウギツネ's own lines, 3D, ja)
       const rep = getJ('../shogi/lesson-replies.json?v=8').then(j => { SH_REP = j || {}; }).catch(() => {});   // (the opponent's answer to each move of the lesson problems: shogi/tools/lesson-replies.js)
-      return (this.p = Promise.all([voice, rep, getJ('../shogi/lessons.json?v=30261128k1'), getJ('../shogi/openings.json?v=20261204b1'),
-        ...['beg', 'mid', 'adv', 'sp', 'new', 'castle'].map(c => getJ(`../shogi/openings-${c}.json?v=20261204b1`).catch(() => ({ sets: [] })))])
+      return (this.p = Promise.all([voice, rep, getJ('../shogi/lessons.json?v=30261128k1'), getJ('../shogi/openings.json?v=20261204b2'),
+        ...['beg', 'mid', 'adv', 'sp', 'new', 'castle'].map(c => getJ(`../shogi/openings-${c}.json?v=20261204b2`).catch(() => ({ sets: [] })))])
         .then(([_, _r, ls, op, ...more]) => {
           const sets = op.sets.slice(); more.forEach((m, i) => (m.sets || []).forEach(s => { s.cat = s.cat || ['beg', 'mid', 'adv', 'sp', 'new', 'castle'][i]; if (!sets.some(x => x.id === s.id)) sets.push(s); }));
           sets.forEach(s => { if (!s.cat) s.cat = s.handi ? 'handi' : 'mid'; });
@@ -1470,11 +1470,16 @@
     } else if (sid === 'fork') {
       const two = tgt.length >= 2, tw = two ? tw0 : '2つの駒';
       hints = two ? [`相手の${tw0}に注目！ その両方に届くマスはどこかな？`, `${pA}を使ってみて。${tw0}、両方に届くマスがあるピョン。`, `${tw0}、どちらにも届く場所を探そう！`, `${pA}の動きで、${tw0}を一度ににらめないかな？`] : [`${pA}で、2つの駒に同時に届くマスを探してみて！`, `${pA}の行き先から、相手の駒が2つ見えるマスはどこ？`];
-      goods = FA.check && two ? [`{x}はチェックしながら${t2}もねらう両取り！ キングを守っているあいだに、${t2}をいただける。`, `王手と${t2}取りの両取り！ {x}のあと、黒はキングを守るので精一杯ピョン。`, `{x}でキングと${t2}を同時ににらんだ！ ${t2}はもう助からない。`]
+      goods = FA.check && two ? [`{x}はチェックしながら${t2}もねらう両取り！ キングを守っているあいだに、${t2}をいただける。`, `王手と${t2}取りの両取り！ {x}のあと、${String(pos).split(' ')[1] === 'b' ? '白' : '黒'}はキングを守るので精一杯ピョン。`, `{x}でキングと${t2}を同時ににらんだ！ ${t2}はもう助からない。`]
         : [`{x}で${tw}を同時にねらった！ 相手は両方は守れないから、どちらかが取れるピョン。`, `${tw}にダブルアタック！ {x}のあと、どちらかは必ず取れる。`, `{x}のフォークで${tw}がピンチ。相手は1つしか助けられない。`];
       rights = [`{m}なら${tw}の両取り！`, `{m}に動けば、${tw}の両方に手が届いたんだ。`, `ここは{m}、${tw}のどちらにも届くマスだった。`, `{m}で両取りをかければ、相手はどちらかをあきらめるしかなかった。`, `正しくは{m}、そこから${tw}を一度ににらめるピョン。`];
       altGood = () => `{x}もいい手！ でも{m}なら${tw}の両取りで、もっと得できたピョン。`;
-      xpart = G => !G ? [] : G.hang ? [`{x}だと、その${N[G.pc]}が${G.hang}に取られちゃう。`, `{x}の${N[G.pc]}は、${G.hang}にただで取られる場所。`, `{x}で出た${N[G.pc]}は、${G.hang}のえじきピョン。`] : ['{x}ではねらえる駒が1つだけで、相手に守られちゃう。', '{x}だと1つの駒しかねらえない。それなら相手はかんたんに守れる。', '{x}のあと、相手は1つ守るだけですむ。両取りにならないピョン。', '{x}は、2つの駒に同時には届かない。', '{x}だと、ねらいが1つにしぼられて、相手は楽に守れる。'];
+      // (2026-12-04 担当A4: by how many pieces (not pawns, the king counts) the wrong move hits — 0, 1, or a fork that wins nothing)
+      xpart = G => { if (!G) return []; if (G.hang) return [`{x}だと、その${N[G.pc]}が${G.hang}に取られちゃう。`, `{x}の${N[G.pc]}は、${G.hang}にただで取られる場所。`, `{x}で出た${N[G.pc]}は、${G.hang}のえじきピョン。`];
+        const n = (G.hits || []).filter(x => x !== 'p').length;
+        return n >= 2 ? ['{x}も2つの駒をねらうけど、相手は1手で受けられて、駒得にならない。', '{x}の両取りは、相手にかわされて得にならないピョン。']
+          : n === 1 ? ['{x}ではねらえる駒が1つだけで、相手に守られちゃう。', '{x}だと1つの駒しかねらえない。それなら相手はかんたんに守れる。', '{x}のあと、相手は1つ守るだけですむ。両取りにならないピョン。', '{x}だと、ねらいが1つにしぼられて、相手は楽に守れる。']
+          : ['{x}は、2つの駒に同時には届かない。', '{x}だと、相手の駒をどれもねらえないピョン。', '{x}のあと、相手は自由に動ける。両取りにならない。', '{x}で動いた駒からは、相手の駒がどれもねらえない。', '{x}では、相手の駒をどれもねらえないから、相手は自由に動ける。']; };
     } else if (sid === 'pin') {
       const Lx = FA.line, fr = Lx ? N[Lx.fr] : '', bk = Lx ? N[Lx.bk] : '';
       hints = Lx ? [`相手の${fr}と${bk}が、一直線に並んでるね。その線に入れる駒はどれかな？`, `${pA}の線を使ってみて。${fr}の後ろに、何がいる？`, `${fr}の向こうに${bk}。その線を、${pA}でねらえないかな？`] : [`${pA}の長い線の先に、相手の駒が2つ並んでいないかな？`, `相手の駒の並びを、タテ・ヨコ・ナナメに見ていこう！`];
@@ -2176,7 +2181,7 @@
     load() {
       if (this.p) return this.p;
       const txt = u => fetch(u).then(r => r.text());
-      return (this.p = Promise.all([getJ('../chess/lessons.json?v=30261204m1'), getJ('../chess/openings.json?v=20261126o2'), txt('../chess/i18n.js?v=20261107pro2-i14-p61'), txt('../chess/i18n_basics.js?v=20261204m1'), txt('../chess/voice-knight-ja.js?v=5').catch(() => '')])
+      return (this.p = Promise.all([getJ('../chess/lessons.json?v=30261204f1'), getJ('../chess/openings.json?v=20261126o2'), txt('../chess/i18n.js?v=20261107pro2-i14-p61'), txt('../chess/i18n_basics.js?v=20261204m1'), txt('../chess/voice-knight-ja.js?v=5').catch(() => '')])
         .then(([ls, op, a, b, vk]) => {
           const w = {}; try { new Function('window', a)(w); new Function('window', b)(w); } catch (e) { console.warn('[lessons3d] chess texts', e); }   // (a sandbox: the page's own I18N stays untouched)
           try { const v = {}; new Function('window', vk)(v); this.V = ((v.I18N || {})['ja@knight']) || {}; } catch (e) { this.V = {}; }   // (ナイトン's own lines, 3D, ja)
@@ -3582,7 +3587,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-go-lessons', OKEY: 'aicoding-go-open', data: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../go/lessons.json?v=30261204a1d'), getJ('../go/openings.json?v=34'), goRules(), fetch('../go/voice-pen-ja.js?v=10').then(r => r.ok ? r.text() : '').catch(() => '')]).then(([ls, op, , vp]) => { this.data = { ls, op };
+      return (this.p = Promise.all([getJ('../go/lessons.json?v=30261204a1e'), getJ('../go/openings.json?v=34'), goRules(), fetch('../go/voice-pen-ja.js?v=11').then(r => r.ok ? r.text() : '').catch(() => '')]).then(([ls, op, , vp]) => { this.data = { ls, op };
         try { const v = {}; new Function('window', vp)(v); this.V = ((v.I18N || {})['ja@pen']) || {}; } catch (e) { this.V = {}; }   // (ゴイシペン's own lines, 3D, ja)
         return this; }).catch(e => { this.p = null; throw e; }));
     },
@@ -5098,7 +5103,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       if (this.p) return this.p;
       const tx = window.AtlasBgTexts ? AtlasBgTexts() : Promise.resolve({});
       const bg = window.AtlasBgExplain ? AtlasBgExplain() : Promise.resolve();   // (the rules and the commentary engine: atlas/puzzles.js loads them — the same files and cache keys as the table)
-      return (this.p = Promise.all([getJ('../backgammon/lessons.json?v=30261204a3'), getJ('../backgammon/openings.json?v=20261128rq3'), tx, bg, getJ('../backgammon/ramps.json?v=3').catch(() => null)])
+      return (this.p = Promise.all([getJ('../backgammon/lessons.json?v=30261204a3b'), getJ('../backgammon/openings.json?v=20261128rq3'), tx, bg, getJ('../backgammon/ramps.json?v=3').catch(() => null)])
         .then(([ls, op, I, _, rp]) => { this.I = I || {}; this.data = { ls, op, rp }; return this; })
         .catch(e => { this.p = null; throw e; }));
     },
@@ -7365,7 +7370,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-morris-lessons', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([Promise.all(MMV.map(v => getJ(`../morris/lessons${v === 'nine' ? '' : '-' + v}.json?v=20261204-a2c`))), Promise.all(['../morris/i18n.js?v=20261204-a2', '../morris/i18n_more.js?v=20261128-mr'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mrEng().catch(() => null)])
+      return (this.p = Promise.all([Promise.all(MMV.map(v => getJ(`../morris/lessons${v === 'nine' ? '' : '-' + v}.json?v=20261204-a2d`))), Promise.all(['../morris/i18n.js?v=20261204-a2', '../morris/i18n_more.js?v=20261128-mr'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mrEng().catch(() => null)])
         .then(([L, T]) => { const w = {}; try { new Function('window', T)(w); } catch (e) { console.warn('[lessons3d] morris texts', e); } this.I = w.I18N || {};
           const steps = []; L.forEach((d, k) => d.steps.forEach(s => { if (s.problems && s.problems.length) steps.push(Object.assign({ v: MMV[k] }, s)); })); this.data = { steps }; return this; })
         .catch(e => { this.p = null; throw e; }));

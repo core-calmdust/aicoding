@@ -265,3 +265,15 @@ node tools/pn-mpc.js "$D/sample/s_valid.bin" --pnet tools/train/pnfinal.bin --n 
 ```
 送るもの：`pn_final.log` の最後の3行と、`pn-mpc` の最後の行（`--mpc A,B,C`）。
 
+### 正解の付け方の試験：対局結果と、自前の読みの値（`netz/relabel-pilot.sh`、2026-12-04）
+今の正解は「その局面から打った対局の最終石差」。これを自前のエンジンの読みの値に替える（または混ぜる）と精度が上がるかを、同じ局面・同じ形のネットで比べる（計画書「E 2. 正解の付け方」）。
+```sh
+cd ~/Documents/GitHub/aicoding/reversi/tools/train && git pull && source ~/venv-reversi/bin/activate
+sh netz/relabel-pilot.sh "/Volumes/Orico A 8TB/shogi_data/reversi_data"
+```
+- `sample/train.bin`（2,080万局面）を公開中のエンジンと評価で読み直す（深さ10、残り16マス以下は完全読み。`rvlabel label`、全コア）。進み具合と残り時間が出る。止めても同じコマンドで続きから。
+- そのあと、同じ局面で 32次元のネットを3回、最初から学習する（各8,000歩）：`o` 対局結果、`s` 読みの値、`h` 2つの平均。
+- 最後の「summary」をそのまま送る。見るのは `vs Edax … | all`（Edax の値との差。小さいほど良い）が `o` より `s`・`h` で小さくなるか。
+- `rvlabel` はネットの重み（`weights.bin.gz` v6、`pnet-export.py` の `.bin`）を読めるようになった。評価の値はページのエンジンと一致（2,000局面で確認）。SIMD なしの計算なので、読みの値は 1/100 石の丸めで違うことがある。
+- `pnet.py`：公開の重みがネットになったので、既定では「tables」の行（表との比較）を出さない。出すときは `--weights <v5 の表のファイル>`。
+

@@ -3048,9 +3048,9 @@ function shogi(opt) {
 // side and the name in the question, the percentages from the stored counts, and each claim about the board checked on the board
 // (swing names, the bishop's line opened / shut, captures, recaptures, king moves, edge pawns, a piece left to be taken: the opponent
 // wins material at once by SEE and the engine puts the move 100+ below the answer); ⑨ the 2D and the 3D score a freq problem alike.
-const SHO_DONE = new Set(['nakabisha', 'mukai', 'migishiken', 'sanken', 'koshikake', 'gokigen', 'chousoku', 'yoko85', 'direct', 'genshi', 'hayakuri', 'ishida', 'aifuri', 'ittezon', 'sodebisha', 'gangi', 'kaku48', 'aignew', 'kakubou', 'yokofu']);
-// (2026-12-04 第3期・担当B1) the core sets of openings.json have no src entry: their pattern here (yokofu: Sente's rook has taken the side pawn on 3d)
-const SHO_CORE = { yokofu: { pat: 'bR34', side: 'b' } };
+const SHO_DONE = new Set(['nakabisha', 'mukai', 'migishiken', 'sanken', 'koshikake', 'gokigen', 'chousoku', 'yoko85', 'direct', 'genshi', 'hayakuri', 'ishida', 'aifuri', 'ittezon', 'sodebisha', 'gangi', 'kaku48', 'aignew', 'kakubou', 'yokofu', 'kakugawari']);
+// the core sets of openings.json have no src entry: their pattern for ④ here (2026-12-04 第3期・担当B1)
+const SHO_CORE = { yokofu: { side: 'b', pat: 'bR34' }, kakugawari: { side: '', pat: 'xB hbB hwB' } };   // (side '': both sides play it — ④ is the pattern only)
 let shoW = null;
 function shogiOpen(opt) {
   const fs = require('fs'), vm = require('vm');
@@ -3079,7 +3079,7 @@ function shogiOpen(opt) {
   const NM = { 1: '歩', 2: '香', 3: '桂', 4: '銀', 5: '角', 6: '飛車', 7: '金', 8: '玉' };
   for (const s of sets) { const id = s.id; if (!SHO_DONE.has(id)) continue; if (process.env.SHO_ONLY && !process.env.SHO_ONLY.split(',').includes(id)) continue;   // (SHO_ONLY=id,…: only those sets, for a quick run while making them)
     const e = SRC[id] || SHO_CORE[id], P0 = s.problems || [], side = e.side === 'w' ? 1 : 0, C0 = CU.compile(e.pat, false), C1 = e.mirror ? CU.compile(e.pat, true) : null;
-    if (P0.length < 5) add(id, -1, `③ ${P0.length} problems in the pool (5 are drawn)`);
+    if (P0.length < (s.few ? 3 : 5)) add(id, -1, `③ ${P0.length} problems in the pool (${s.few ? 'few: 3 or more' : '5 are drawn'})`);   // (few: only 3〜4 pass ①〜⑤ in the games, 2026-12-04 第3期)
     let prevD = -1; const ans = new Map(), nm = String(s.title.ja), VO = X.shOpVoice(id), hs = id.length * 3;
     const shPts = (P, u) => { const c = (P.cand || []).find(x => x[0] === u); return c ? Math.round(20 * c[1] / P.cand[0][1]) : 0; }; VO.pts = shPts;   // (= SHOGI.points freq, ⑨ above)
     P0.forEach((P, j) => { const a = m => add(id, j, m), p = new E.Position(); p.setSfen(P.sfen); const ms = p.legalMoves(true), U = m => p.toUsi(m), legal = new Set(ms.map(U));
@@ -3099,7 +3099,7 @@ function shogiOpen(opt) {
       if (C.length < 2) a('③ a single candidate');
       // ④
       const m0 = CU.match(p, C0), m1 = C1 && CU.match(p, C1), strat = m0 && !m1 ? side : m1 && !m0 ? 1 - side : -1;
-      if (strat < 0) a(`④ the pattern of 『${nm}』 does not hold (or holds both ways)`); else if (strat !== p.side) a('④ the mover is not the strategy side');
+      if (e.side === '') { if (!m0) a(`④ the pattern of 『${nm}』 does not hold`); } else if (strat < 0) a(`④ the pattern of 『${nm}』 does not hold (or holds both ways)`); else if (strat !== p.side) a('④ the mover is not the strategy side');
       if (p.inCheck()) a('④ the mover is in check');
       // ⑤
       const B = CU.brd(P.sfen);
@@ -4263,8 +4263,8 @@ function chessDrill(opt) {
 // 追72 (2026-11-25 担当A) morris: the moves that count as right (P.ok, or 16 points or more by morris/index.html problemPoints from P.sc)
 // and a warm-up try's ok are a third of the legal moves at most — every lesson of the three boards (nine・six・twelve). 2026-11-25 it
 // found 22 problems (six 6・twelve 5・nine 11); all made again by 2026-12-04 (担当A2) and called from lesson-facts.js morris since.
-// ⑤ found 2026-12-04 by the check below, to be made again (担当A2, the next runs): node -e "require('./tools/lesson-verify.js').morris72({ all: 1 })"
-const PEND5 = new Set(['nine junction q2', 'nine mobility q3', 'nine fly q4', 'six sx_nofly q4', 'six sx_win q3', 'six sx_win q4', 'six mobility q1', 'six mobility q5', 'six blockade q5', 'six defend q3']);
+// ⑤ found 2026-12-04 by the check below (担当A2); PEND5 held the problems to be made again, now none: node -e "require('./tools/lesson-verify.js').morris72({ all: 1 })"
+const PEND5 = new Set([]);   // (2026-12-04 09:23 担当A2: all 10 made again — nine junction q2・mobility q3・fly q4／six sx_nofly q4・sx_win q3・mobility q1・q5・blockade q5・defend q3; six sx_win q4 passes once q3 is new)
 function morris72(opt) {
   const fs = require('fs'), E = require(path.join(ROOT, 'morris/engine.js')), out = [], WIN = E.WIN, WINT = E.WINT;
   const html = fs.readFileSync(path.join(ROOT, 'morris/index.html'), 'utf8');
