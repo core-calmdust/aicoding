@@ -41,7 +41,7 @@
   const DIRV = NB.map(([q, r]) => { const [x, y] = center(q, r); const d = Math.hypot(x, y); return [x / d, y / d]; });
   // surfaces: mu = rolling deceleration (cm/s²), e = bounce (vertical), f = the speed kept on landing, hz = a hazard (water / acid)
   const SURF = {
-    T: { mu: 85, e: .3, f: .46 }, F: { mu: 85, e: .3, f: .46 }, R: { mu: 190, e: .16, f: .28 }, G: { mu: 44, e: .2, f: .5 },
+    T: { mu: 85, e: .3, f: .46 }, F: { mu: 85, e: .3, f: .46 }, R: { mu: 135, e: .2, f: .36 },   /* (2026-12-04 ユーザー：草のペナルティが重すぎる — 190 / .28 before) */ G: { mu: 44, e: .2, f: .5 },
     B: { mu: 700, e: 0, f: .07 }, W: { hz: 1, mu: 0, e: 0, f: 0 }, L: { hz: 1, mu: 0, e: 0, f: 0 }, X: { mu: 190, e: .16, f: .28, tree: 1 },
     V: { void: 1 }, A: { mu: 40, e: .42, f: .66 }, S: { mu: 52, e: .4, f: .6 }, H: { mu: 46, e: .4, f: .8, bld: 1 },
     M: { mu: 44, e: .45, f: .64 }, C: { mu: 46, e: .42, f: .6, conv: 1 }, K: { mu: 44, e: .45, f: .64, bump: 1 }, P: { mu: 44, e: .42, f: .6, warp: 1 },
@@ -100,18 +100,29 @@
   const arrowOf = o => o && o.dir >= 0 && o.ex && o.ex.a ? o.ex.a : 0;
 
   /* ---------- shots ---------- */
-  function launch(h, shot) {
-    const p = Math.max(0, Math.min(1, shot.pow)), a = shot.ang, boost = shot.sk === 'power' ? 1 : 0;
-    if (shot.club === 'p') { const v = (5 + (PUTT_V - 5) * Math.pow(p, 1.5)) * (boost ? 1.4 : 1); return { vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 0, air: false }; }
-    const carry = (2.5 + (CMAX - 2.5) * Math.pow(p, 1.25)) * (boost ? 1.5 : 1), v = Math.sqrt(carry * G / Math.sin(2 * LOFT));
-    return { vx: Math.cos(a) * v * Math.cos(LOFT), vy: Math.sin(a) * v * Math.cos(LOFT), vz: v * Math.sin(LOFT), air: true };
+  // the clubs (2026-12-04 ユーザー：クラブを選べる方が): d ドライバー (far, low, runs on) · s アイアン (as before) · w ウェッジ (short, high,
+  // stops; the one for the sand) · p パター (rolls). cmax: the full carry (cm, ×the gravity), loft, roll: how much of its speed a landing keeps
+  const CLUBS = { d: { cmax: 60, loft: 24, roll: 1.2 }, s: { cmax: CMAX, loft: 40, roll: 1 }, w: { cmax: 27, loft: 58, roll: .45 }, p: { putt: 1 } };
+  // the lie (2026-12-04 ユーザー：サンドのデメリットが低い): from a bunker only the wedge gets out cleanly; the rough holds back the long clubs
+  const LIE = { B: { d: .3, s: .45, w: .85, p: .35 }, R: { d: .82, s: .93, w: 1, p: .82 }, N: { d: .75, s: .9, w: .97, p: .72 }, X: { d: .75, s: .9, w: .97, p: .72 } };
+  function launch(h, shot, lie) {
+    const p = Math.max(0, Math.min(1, shot.pow)), a = shot.ang, boost = shot.sk === 'power' ? 1 : 0, C = CLUBS[shot.club] || CLUBS.s, lk = (LIE[lie] || {})[shot.club] || 1;
+    if (C.putt) { const v = (5 + (PUTT_V - 5) * Math.pow(p, 1.5)) * (boost ? 1.4 : 1) * lk; return { vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 0, air: false }; }
+    const LF = C.loft * Math.PI / 180, carry = (2.5 + (C.cmax - 2.5) * Math.pow(p, 1.25)) * (boost ? 1.5 : 1) * lk, v = Math.sqrt(carry * G / Math.sin(2 * LF));
+    return { vx: Math.cos(a) * v * Math.cos(LF), vy: Math.sin(a) * v * Math.cos(LF), vz: v * Math.sin(LF), air: true };
   }
+  // the turf's own say (2026-12-04 ユーザー：確定要素が強い → リアルな感じ): each flick has its own small luck — a gust in the wind, a kick on
+  // each landing, the grain of the turf where it rolls onto a new tile. Seeded by the flick itself (both online players see the same);
+  // o.nominal: none of it (the aiming guide, the AI's first look)
+  function luckOf(shot) { let s = 2166136261; for (const v of [Math.round(shot.ang * 1e4), Math.round(shot.pow * 1e4), (shot.club || 's').charCodeAt(0)]) { s ^= v & 0xffffffff; s = Math.imul(s, 16777619) >>> 0; } return rng(s); }
 
   // simulate one flick of the ball at (x, y). o.frames: record 60 fps frames [x, y, z, …]. o.fast: no events / frames
   // → { end: [x, y], z, res: 'rest' | 'cup' | 'water' | 'ob', frames, events: [{ t, k, v }], tAir }
   function simulate(h, x, y, shot, o) {
     prep(h); o = o || {};
-    const L = launch(h, shot), gm = h._gm, g = G * gm, sk = shot.sk || '', W = sk === 'calm' ? [0, 0] : h.wind || [0, 0];
+    const t0 = tileAt(h, x, y), L = launch(h, shot, t0 && t0.c), gm = h._gm, g = G * gm, sk = shot.sk || '', LU = o.nominal ? null : luckOf(shot), CL = CLUBS[shot.club] || CLUBS.s;
+    const gust = LU ? 1 + gauss(LU) * .22 : 1, gA = LU ? gauss(LU) * .12 : 0, W0 = sk === 'calm' ? [0, 0] : h.wind || [0, 0], W = [(W0[0] * Math.cos(gA) - W0[1] * Math.sin(gA)) * gust, (W0[0] * Math.sin(gA) + W0[1] * Math.cos(gA)) * gust];
+    const kick = (k) => { if (!LU) return; const a = gauss(LU) * k, f = 1 + gauss(LU) * k * .8, c = Math.cos(a), sn = Math.sin(a), ux = vx * c - vy * sn, uy = vx * sn + vy * c; vx = ux * f; vy = uy * f; };
     const ghost = sk === 'ghost', float = sk === 'float', CR = sk === 'magnet' ? CUPR * 2.2 : CUPR, CAPK = sk === 'magnet' ? 1.6 : 1;
     let spin = sk === 'spin';
     // the items still on the board ([x, y, kind] …): the ball picks up those it passes close to (rolling, or low in flight)
@@ -154,7 +165,8 @@
             const s = nt.s.hz ? { e: .55, f: .88 } : nt.s, vh = Math.hypot(vx, vy);
             ev(nt.s.hz ? 'skip' : 'land', -vz, { s: nt.c });
             landed++;
-            vz = -vz * s.e; vx *= s.f; vy *= s.f;
+            vz = -vz * s.e; { const rf = Math.min(.97, s.f * (landed === 1 ? CL.roll || 1 : 1)); vx *= rf; vy *= rf; }
+            kick(nt.c === 'G' ? .05 : nt.c === 'F' || nt.c === 'T' ? .1 : .16);
             if (spin && !nt.s.hz) { spin = false; vx *= .12; vy *= .12; vz *= .3; ev('spin', vh); }
             if ((vz < 38 || s.e === 0) && !nt.s.hz) { air = false; vz = 0; }
             else if (nt.s.hz && vz < 38) vz = 38;
@@ -190,7 +202,7 @@
         } else if (gz < z - STEP) { x = nx; y = ny; cur = nt; air = true; vz = 0; ev('drop', sp); }
         else {
           x = nx; y = ny; z = gz;
-          if (nt !== cur) { cur = nt; if (nt.s.hz) { ev('splash', sp); out('water'); break; } }
+          if (nt !== cur) { cur = nt; if (nt.s.hz) { ev('splash', sp); out('water'); break; } kick(nt.c === 'G' ? .012 : .035); }
         }
         if (cur && cur.s.hz) { ev('splash', sp); out('water'); break; }
         // the cup
@@ -236,6 +248,10 @@
     prep(h);
     if (!h.V) return Math.hypot(x - h.cup[0], y - h.cup[1]) / 50 + 1;
     const o = tileAt(h, x, y); if (!o || o.s.void || o.s.hz || o.s.bld) return 9;
+    const lieV = o.c === 'B' ? .45 : 0;   // (a bunker costs more now: only a wedge gets out — 2026-12-04)
+    return lieV + value0(h, x, y, o);
+  }
+  function value0(h, x, y, o) {
     const dc = Math.hypot(x - h.cup[0], y - h.cup[1]);
     if (o.c === 'G' && h.V.g && h.V.g.length) {   // on the green: the nearest fine samples on the same tile level
       let ws = 0, vs = 0;
@@ -329,8 +345,10 @@
   function gauss(R) { let u = 0, v = 0; while (u === 0) u = R(); while (v === 0) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
   // the hand's error of a level (1..20) or of a person (lv 0): angle sd (rad) and the relative power sd
   function handOf(lv, club) {
-    if (!lv) return club === 'p' ? { a: .006, p: .03 } : { a: .012, p: .035 };
+    const dk = club === 'd' ? 1.35 : club === 'w' ? .8 : 1;   // (the driver is the hardest to hit straight)
+    if (!lv) return club === 'p' ? { a: .006, p: .03 } : { a: .012 * dk, p: .035 * dk };
     const k = (lv - 1) / 19;
+    if (club !== 'p') return { a: (.07 * Math.pow(1 - k, 1.6) + .009) * dk, p: (.17 * Math.pow(1 - k, 1.6) + .026) * dk };
     return club === 'p' ? { a: .045 * Math.pow(1 - k, 1.6) + .004, p: .14 * Math.pow(1 - k, 1.6) + .02 } : { a: .07 * Math.pow(1 - k, 1.6) + .009, p: .17 * Math.pow(1 - k, 1.6) + .026 };
   }
   function wobble(shot, seed, lv) {
@@ -339,23 +357,27 @@
   }
   const perform = (shot, lv, seed) => wobble(shot, seed, lv);
   // the cost of a finished flick: strokes still to play after it (penalty strokes counted; water / OB back to the start)
-  function costOf(h, x, y, sim, v0) {
+  // (2026-12-04 ユーザー：AIが池ポチャを繰り返す) a hazard is judged dearer than the stroke it costs (pen: the AI's dislike of it), so a
+  // shot that only sometimes finds the water is not chosen over a safe one that is nearly as good
+  function costOf(h, x, y, sim, v0, pen) {
     if (sim.res === 'cup') return 0;
-    if (sim.res === 'water' || sim.res === 'ob') return 1 + v0;
+    if (sim.res === 'water' || sim.res === 'ob') return (pen || 1) + v0;
     return value(h, sim.end[0], sim.end[1]);
   }
   // the levels: angles × powers looked at, how many of the best are re-checked against the hand's error, and how many samples
   function plan(lv) {
     const k = (lv - 1) / 19;
-    return { na: Math.round(18 + 54 * k), np: Math.round(6 + 10 * k), top: Math.round(3 + 9 * k), ns: Math.round(2 + 6 * Math.sqrt(k)), slop: .8 * Math.pow(1 - k, 1.8) + .02 };
+    return { na: Math.round(18 + 54 * k), np: Math.round(6 + 10 * k), top: Math.round(3 + 9 * k), ns: Math.round(5 + 6 * Math.sqrt(k)), slop: .8 * Math.pow(1 - k, 1.8) + .02 };
   }
   // think(h, x, y, lv, seed) → { ang, pow, club } (what it means to play; its hand's error is added by perform)
-  function think(h, x, y, lv, seed, inv) {
+  function think(h, x, y, lv, seed, inv, wet) {
     prep(h); lv = Math.max(1, Math.min(20, lv || 10));
     const R = rng(seed || 1), P = plan(lv), here = tileAt(h, x, y), v0 = value(h, x, y);
+    const PEN = 1.9 + 1.4 * (wet || 0);   // (a hazard counted as ~2 strokes when choosing: the AI keeps clear of the water)
     const dc = Math.hypot(h.cup[0] - x, h.cup[1] - y), toCup = Math.atan2(h.cup[1] - y, h.cup[0] - x);
     const onGreen = here && here.c === 'G';
-    const clubs = onGreen ? ['p'] : dc < 26 && here && (here.c === 'F' || here.c === 'A' || here.c === 'M' || here.c === 'S' || here.c === 'D') ? ['p', 's'] : ['s', 'p'];
+    const flat = here && (here.c === 'F' || here.c === 'A' || here.c === 'M' || here.c === 'S' || here.c === 'D' || here.c === 'T');
+    const clubs = onGreen ? ['p'] : here && here.c === 'B' ? ['w', 's'] : dc < 26 && flat ? ['p', 'w', 's'] : dc < 40 ? ['w', 's', 'p'] : lv < 6 || wet ? ['s', 'w'] : ['d', 's', 'w'];   // (the driver: not for the weakest hands, nor again after a wet one)
     const pows = n => Array.from({ length: n }, (_, i) => Math.pow((i + 1) / n, .9));
     // the best flicks with one skill (or none): searched, refined, judged against the hand's own error
     function search(sk, k) {
@@ -363,21 +385,27 @@
       clubs.forEach(club => {
         const angs = []; for (let i = 0; i < na; i++) angs.push([toCup + (i / na) * 2 * Math.PI, 0]);
         for (let i = -12; i <= 12; i++) angs.push([toCup + i * .012 * (club === 'p' ? 1 : 2.2), 1]);
+        const kk = clubs.length > 2 && club !== clubs[0] ? .6 : 1; if (kk < 1) angs.splice(Math.round(na * kk), na - Math.round(na * kk));
         angs.forEach(([ang, fine]) => { for (const pw of pows(fine ? Math.round(np * 1.6) : np)) {
           const shot = { ang, pow: pw, club }; if (sk) shot.sk = sk;
-          const sim = simulate(h, x, y, shot, { fast: true });
-          tried.push({ shot, c: costOf(h, x, y, sim, v0) + (club === 's' && onGreen ? .3 : 0) });
+          const sim = simulate(h, x, y, shot, { fast: true, nominal: true });
+          tried.push({ shot, c: costOf(h, x, y, sim, v0, PEN) + (club === 's' && onGreen ? .3 : 0) });
         } });
       });
       tried.sort((a, b) => a.c - b.c);
-      const top = tried.slice(0, P.top), more = [];
-      top.forEach(t => { for (const da of [-.006, .006]) for (const dp of [-.03, 0, .03]) { const shot = Object.assign({}, t.shot, { ang: t.shot.ang + da, pow: Math.max(.02, Math.min(1, t.shot.pow + dp)) }); more.push({ shot, c: costOf(h, x, y, simulate(h, x, y, shot, { fast: true }), v0) }); } });
+      // (2026-12-04) the best few dozen judged again with the hand's likely misses (a little short, a little wide): a full carry over the
+      // water that the slightest miss drops in no longer outranks the lay-up short of it
+      const eh0 = c => handOf(lv, c);
+      const best = tried.slice(0, 40); best.forEach(t => { let c = t.c; const eh = eh0(t.shot.club); for (const [da, dp] of [[0, -1.3], [1.2, -.4], [-1.2, -.4]]) { const w = Object.assign({}, t.shot, { ang: t.shot.ang + da * eh.a, pow: Math.max(.02, t.shot.pow * (1 + dp * eh.p)) }); c += costOf(h, x, y, simulate(h, x, y, w, { fast: true }), v0, PEN); } t.c = c / 4; });
+      best.sort((a, b) => a.c - b.c);
+      const top = best.slice(0, P.top), more = [];
+      top.forEach(t => { for (const da of [-.006, .006]) for (const dp of [-.03, 0, .03]) { const shot = Object.assign({}, t.shot, { ang: t.shot.ang + da, pow: Math.max(.02, Math.min(1, t.shot.pow + dp)) }); more.push({ shot, c: costOf(h, x, y, simulate(h, x, y, shot, { fast: true }), v0, PEN) }); } });
       const pool = top.concat(more).sort((a, b) => a.c - b.c).slice(0, P.top + 2);
       pool.forEach(t => {
         if (P.ns <= 1) { t.e = t.c; return; }
         let s = t.c;
-        for (let i = 0; i < P.ns; i++) { const w = wobble(t.shot, (R() * 1e9) | 0, lv); s += costOf(h, x, y, simulate(h, x, y, w, { fast: true }), v0); }
-        t.e = s / (P.ns + 1);
+        for (let i = 0; i < P.ns * (wet ? 3 : 1); i++) { const w = wobble(t.shot, (R() * 1e9) | 0, lv); s += costOf(h, x, y, simulate(h, x, y, w, { fast: true }), v0, PEN); }
+        t.e = s / (P.ns * (wet ? 3 : 1) + 1);
       });
       return pool.sort((a, b) => a.e - b.e);
     }
@@ -389,13 +417,14 @@
       [...new Set(sks)].forEach(sk => { const p2 = search(sk, .6); if (p2[0] && p2[0].e < pool[0].e - gain) pool = p2; });
     }
     let pick = pool[0];
-    if (P.slop > .05) { const ok = pool.filter(t => t.e <= pool[0].e + P.slop); pick = ok[Math.floor(R() * ok.length)] || pool[0]; }
+    if (P.slop > .05 && !wet) {   // (after a ball in the water from here: no gambling — the safest of the good ones)
+     const ok = pool.filter(t => t.e <= pool[0].e + P.slop); pick = ok[Math.floor(R() * ok.length)] || pool[0]; }
     return Object.assign({}, pick.shot);
   }
   // the aim guide: where a flick goes with no error (the first stretch of its path: the flight to the first landing, or the roll)
   function guide(h, x, y, shot) { const sim = simulate(h, x, y, shot, { frames: true }); return sim; }
 
-  const api = { SKILLS, ITEMR, itemsOf, S, H, BR, CUPR, FLAT, G, DIRV, NB, SURF, CMAX, PUTT_V, CANOPY, BLDG, center, hexAt, prep, tileAt, ground, groundOf, simulate, value, launch,
+  const api = { CLUBS, LIE, luckOf, SKILLS, ITEMR, itemsOf, S, H, BR, CUPR, FLAT, G, DIRV, NB, SURF, CMAX, PUTT_V, CANOPY, BLDG, center, hexAt, prep, tileAt, ground, groundOf, simulate, value, launch,
     newMatch, startHole, apply, nextHole, nextTurn, total, winner, think, perform, wobble, handOf, guide, clone, rng, isPlay, plan };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.GolfEngine = api;

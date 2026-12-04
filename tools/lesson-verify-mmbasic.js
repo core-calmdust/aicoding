@@ -193,14 +193,36 @@ function verify(opt) {
   //  stored P.sc (the 2D / 3D score) scores 16 or more either (another removal of the answer's mill may: the choice of the piece is graded 16〜20) ④ mill: the answer makes a mill, the opponent has no
   //  mill point / block: the answer fills the opponent's only mill point, you have none ⑦ block: every wrong move leaves that point open
   //  (the words「相手の2つ並びがそのまま」) — mill: every wrong (from → to) makes no mill
-  const DONE_SC = new Set(['mill', 'block']);
+  //  (2026-12-04 11:15 担当A2) remove（どの駒を取るか）・fork（両取りの形）: ①② the same, but remove is graded by the whole move (the removal is
+  //  the theme: every other removal of the answer's mill scores under 16 too) ④ remove: the answer makes a mill, takes a piece of the opponent's
+  //  pair (2D ls.remove.why「相手の脅威を消し」) and leaves them no mill point; 2+ other removals of that mill / fork: the opponent has no mill
+  //  point (intro「相手に脅威がないとき」), you have none, the answer makes no mill and leaves you 2+ mill points, the opponent none
+  //  ⑦ モリフク's words for every wrong move: a claim that the opponent's mill point stays / comes is true (they have one after it), a claim
+  //  that it makes no mill is true, fork: the count of your mill points in the words (「1つだけ」「できない」) is the board's
+  const DONE_SC = new Set(['mill', 'block', 'remove', 'fork']);
+  const keyOf = {}; { let k = 0; L.steps.forEach(st => { if (st.problems && st.problems.length) keyOf[st.id] = k++; }); }
   L.steps.forEach(st => { if (!DONE_SC.has(st.id)) return; const id = st.id;
     st.problems.forEach((P, j) => { const q = j + 1, pos = E.Pos.from(G, P.s), ms = pos.moves(), me = pos.side, o = 3 - me, key = m => E.mFrom(m) + '-' + E.mTo(m);
       const my = millPts(pos, me), op = millPts(pos, o), after = m => { const c = pos.clone(); c.play(m); return millPts(c, o).size; };
+      const other = id === 'remove' ? (m => m !== P.best) : (m => key(m) !== key(P.best));
       for (const D of [9, 10]) { const Vv = rv(P.s, D); if (!Vv) { add(id, q, `① no engine values (depth ${D})`); continue; }
         if (V20(Vv, P.best) < 20) add(id, q, `① ${pos.name(P.best)} scores ${V20(Vv, P.best)} at depth ${D}`);
-        ms.filter(m => key(m) !== key(P.best)).forEach(m => { const p = ptsOf(E, Vv, m); if (p >= 16) add(id, q, `② ${pos.name(m)} scores ${p} at depth ${D}`); }); }
-      const S = new Map(P.sc); ms.filter(m => key(m) !== key(P.best)).forEach(m => { const p = ptsOf(E, S, m); if (p >= 16) add(id, q, `② ${pos.name(m)} scores ${p} by P.sc`); });
+        ms.filter(other).forEach(m => { const p = ptsOf(E, Vv, m); if (p >= 16) add(id, q, `② ${pos.name(m)} scores ${p} at depth ${D}`); }); }
+      const S = new Map(P.sc); ms.filter(other).forEach(m => { const p = ptsOf(E, S, m); if (p >= 16) add(id, q, `② ${pos.name(m)} scores ${p} by P.sc`); });
+      if (id === 'remove' || id === 'fork') { const c = pos.clone(); c.play(P.best); const myA = millPts(c, me).size;
+        if (ms.length < 3) add(id, q, `③ only ${ms.length} legal moves`);
+        if (id === 'remove') { if (E.mRm(P.best) === NO) add(id, q, '④ the answer makes no mill');
+          else { const r = E.mRm(P.best); if (!G.mills.some(ml => ml.includes(r) && ml.filter(i => i !== r).filter(i => pos.b[i] === o).length === 1 && ml.filter(i => i !== r).some(i => !pos.b[i]))) add(id, q, '④ the answer takes no piece of the opponent\'s pair'); }
+          if (after(P.best)) add(id, q, '④ the opponent keeps a mill point after the answer');
+          if (op.has(E.mTo(P.best))) add(id, q, '④ the answer\'s mill point is the opponent\'s mill point too (the placement blocks: the removal does not matter)');
+          if (ms.filter(m => key(m) === key(P.best) && m !== P.best).length < 2) add(id, q, '③ fewer than 2 other removals of the answer\'s mill'); }
+        if (id === 'fork') { if (op.size || my.size) add(id, q, `④ mill points before: yours ${my.size}, the opponent's ${op.size} (want 0 and 0)`);
+          if (E.mRm(P.best) !== NO || myA < 2 || after(P.best)) add(id, q, `④ the answer: a mill ${E.mRm(P.best) !== NO}, your mill points ${myA} (want 2+), the opponent's ${after(P.best)}`); }
+        const Wd = W.mrLsJa(E, Object.assign({ v: 'nine' }, st), P, j, k => k === 'ok' ? '緑の手' : '赤の手', keyOf[id]);
+        ms.filter(m => m !== P.best).forEach(m => { const t = Wd.ng(m), c2 = pos.clone(); c2.play(m); const oa = millPts(c2, o).size, mn = millPts(c2, me).size;
+          if (/空いたまま|ミルの点に入れる|2つ並びがそのまま|ミルを作られる点が|2つ並びを放って|ねらいが残|2つ並びが残|ミルの点はまだ生き|作りかけのミルをそのまま|2つ並びが消えない|ミルの点が残|ミルのねらいが生まれ|3つ目があいて|そろえられる点ができ/.test(t) && !oa) add(id, q, `⑦ ${pos.name(m)}: the words say the opponent has a mill point, but they have none: ${t}`);
+          if (/(?<!戻っても)ミルにならない|そろわない|そろわず|減らないんだ|数はそのまま/.test(t) && E.mRm(m) !== NO) add(id, q, `⑦ ${pos.name(m)} makes a mill, but the words say it does not: ${t}`);
+          const k1 = (t.match(/ミルの点は(1つだけ|できない)/) || [])[1]; if (k1 && (k1 === '1つだけ' ? mn !== 1 : mn !== 0)) add(id, q, `⑦ ${pos.name(m)}: the words say your mill points are「${k1}」, the board ${mn}: ${t}`); }); }
       if (id === 'mill') { if (E.mRm(P.best) === NO) add(id, q, '④ the answer makes no mill'); if (op.size) add(id, q, `④ the opponent has ${op.size} mill point(s)`);
         ms.filter(m => key(m) !== key(P.best) && E.mRm(m) !== NO && E.mTo(m) !== E.mTo(P.best)).forEach(m => { if (ptsOf(E, S, m) >= 16) add(id, q, `② another mill ${pos.name(m)} is as good`); }); }
       if (id === 'block') { if (my.size) add(id, q, `④ you have ${my.size} mill point(s)`); if (op.size !== 1 || !op.has(E.mTo(P.best))) add(id, q, '④ the answer does not fill the opponent\'s only mill point');
