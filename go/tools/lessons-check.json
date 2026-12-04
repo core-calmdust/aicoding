@@ -1,5 +1,5 @@
 {
- "generated": "2026-10-22T01:47:47.961Z",
+ "generated": "2026-12-04T02:22:18.638Z",
  "steps": [
   {
    "id": "atari",
@@ -10,19 +10,19 @@
      "k": 1,
      "turn": "B",
      "ok": [
-      "E4"
+      "D6"
      ],
      "checks": [
       {
        "how": "solver",
        "goal": "capture",
        "target": [
-        "D4"
+        "D7"
        ],
        "depth": 1,
        "region": false,
        "wins": [
-        "E4"
+        "D6"
        ],
        "nodes": 0,
        "pass": true
@@ -147,19 +147,19 @@
      "k": 1,
      "turn": "B",
      "ok": [
-      "D3"
+      "E2"
      ],
      "checks": [
       {
        "how": "solver",
        "goal": "escape",
        "target": [
-        "D4"
+        "E3"
        ],
        "depth": 6,
        "region": false,
        "wins": [
-        "D3"
+        "E2"
        ],
        "nodes": 45,
        "pass": true
@@ -216,14 +216,14 @@
      "k": 4,
      "turn": "W",
      "ok": [
-      "E5"
+      "F3"
      ],
      "checks": [
       {
        "how": "liberties",
        "counts": {
-        "E5": 4,
-        "D4": 3
+        "F3": 4,
+        "G4": 3
        },
        "pass": true
       }
@@ -264,22 +264,22 @@
      "k": 1,
      "turn": "B",
      "ok": [
-      "D3"
+      "D2"
      ],
      "checks": [
       {
        "how": "solver",
        "goal": "connect",
        "target": [
-        "D4",
-        "D2"
+        "C2",
+        "E2"
        ],
        "depth": 3,
        "region": true,
        "wins": [
-        "D3"
+        "D2"
        ],
-       "nodes": 120,
+       "nodes": 1109,
        "pass": true
       }
      ]
@@ -288,22 +288,22 @@
      "k": 2,
      "turn": "W",
      "ok": [
-      "D4"
+      "B2"
      ],
      "checks": [
       {
        "how": "solver",
        "goal": "cut",
        "target": [
-        "C4",
-        "D3"
+        "B3",
+        "C2"
        ],
        "depth": 3,
        "region": true,
        "wins": [
-        "D4"
+        "B2"
        ],
-       "nodes": 604,
+       "nodes": 2851,
        "pass": true
       }
      ]
@@ -312,23 +312,22 @@
      "k": 3,
      "turn": "B",
      "ok": [
-      "D4"
+      "E4"
      ],
      "checks": [
       {
        "how": "solver",
        "goal": "cut",
        "target": [
-        "C4",
-        "E4",
-        "D5"
+        "D4",
+        "E3"
        ],
        "depth": 3,
        "region": true,
        "wins": [
-        "D4"
+        "E4"
        ],
-       "nodes": 418,
+       "nodes": 945078,
        "pass": true
       }
      ]
@@ -337,19 +336,20 @@
      "k": 4,
      "turn": "W",
      "ok": [
-      "D5"
+      "D2"
      ],
      "checks": [
       {
        "how": "solver",
        "goal": "capture",
        "target": [
-        "D4"
+        "D4",
+        "D3"
        ],
        "depth": 1,
        "region": false,
        "wins": [
-        "D5"
+        "D2"
        ],
        "nodes": 0,
        "pass": true
@@ -392,30 +392,7 @@
      "k": 1,
      "turn": "B",
      "ok": [
-      "E2"
-     ],
-     "checks": [
-      {
-       "how": "solver",
-       "goal": "capture",
-       "target": [
-        "D2"
-       ],
-       "depth": 6,
-       "region": false,
-       "wins": [
-        "E2"
-       ],
-       "nodes": 94,
-       "pass": true
-      }
-     ]
-    },
-    {
-     "k": 2,
-     "turn": "W",
-     "ok": [
-      "B2"
+      "D2"
      ],
      "checks": [
       {
@@ -424,19 +401,19 @@
        "target": [
         "C2"
        ],
-       "depth": 6,
+       "depth": 8,
        "region": false,
        "wins": [
-        "B2"
+        "D2"
        ],
-       "nodes": 158,
+       "nodes": 155,
        "pass": true
       }
      ]
     },
     {
-     "k": 3,
-     "turn": "B",
+     "k": 2,
+     "turn": "W",
      "ok": [
       "E4"
      ],
@@ -452,7 +429,30 @@
        "wins": [
         "E4"
        ],
-       "nodes": 6835,
+       "nodes": 2293790,
+       "pass": true
+      }
+     ]
+    },
+    {
+     "k": 3,
+     "turn": "B",
+     "ok": [
+      "E4"
+     ],
+     "checks": [
+      {
+       "how": "solver",
+       "goal": "capture",
+       "target": [
+        "D4"
+       ],
+       "depth": 8,
+       "region": false,
+       "wins": [
+        "E4"
+       ],
+       "nodes": 17134,
        "pass": true
       }
      ]
@@ -475,7 +475,7 @@
        "wins": [
         "C2"
        ],
-       "nodes": 161,
+       "nodes": 329798,
        "pass": true
       }
      ]
@@ -484,21 +484,21 @@
      "k": 5,
      "turn": "B",
      "ok": [
-      "B5"
+      "G4"
      ],
      "checks": [
       {
        "how": "solver",
        "goal": "capture",
        "target": [
-        "C5"
+        "G3"
        ],
        "depth": 8,
        "region": false,
        "wins": [
-        "B5"
+        "G4"
        ],
-       "nodes": 191,
+       "nodes": 687669,
        "pass": true
       }
      ]
@@ -764,35 +764,35 @@
      "k": 1,
      "turn": "B",
      "ok": [
-      "E2"
+      "E4"
      ],
      "checks": [
       {
        "how": "solver",
        "goal": "capture",
        "target": [
-        "D2"
+        "E5"
        ],
        "depth": 14,
        "region": false,
        "wins": [
-        "E2"
+        "E4"
        ],
-       "nodes": 158,
+       "nodes": 257,
        "pass": true
       },
       {
        "how": "solver",
        "goal": "capture",
        "target": [
-        "D2"
+        "E5"
        ],
-       "depth": 4,
+       "depth": 8,
        "region": false,
        "wins": [
-        "E2"
+        "E4"
        ],
-       "nodes": 158,
+       "nodes": 3070571,
        "pass": true
       }
      ]
@@ -801,33 +801,35 @@
      "k": 2,
      "turn": "W",
      "ok": [
-      "E4"
+      "E5"
      ],
      "checks": [
       {
        "how": "solver",
        "goal": "capture",
        "target": [
-        "D4"
+        "F5"
        ],
        "depth": 14,
        "region": false,
        "wins": [
-        "E4"
+        "E5"
        ],
-       "nodes": 223,
+       "nodes": 222,
        "pass": true
       },
       {
        "how": "solver",
        "goal": "capture",
        "target": [
-        "D4"
+        "F5"
        ],
-       "depth": 4,
+       "depth": 8,
        "region": false,
-       "wins": [],
-       "nodes": 712,
+       "wins": [
+        "E5"
+       ],
+       "nodes": 1991160,
        "pass": true
       }
      ]
@@ -836,19 +838,19 @@
      "k": 3,
      "turn": "B",
      "ok": [
-      "E4"
+      "F4"
      ],
      "checks": [
       {
        "how": "solver",
        "goal": "capture",
        "target": [
-        "D4"
+        "E4"
        ],
        "depth": 14,
        "region": false,
        "wins": [
-        "E4"
+        "F4"
        ],
        "nodes": 215,
        "pass": true
@@ -857,12 +859,14 @@
        "how": "solver",
        "goal": "capture",
        "target": [
-        "D4"
+        "E4"
        ],
-       "depth": 4,
+       "depth": 8,
        "region": false,
-       "wins": [],
-       "nodes": 702,
+       "wins": [
+        "F4"
+       ],
+       "nodes": 2047613,
        "pass": true
       }
      ]
@@ -894,10 +898,12 @@
        "target": [
         "D5"
        ],
-       "depth": 4,
+       "depth": 8,
        "region": false,
-       "wins": [],
-       "nodes": 341,
+       "wins": [
+        "F5"
+       ],
+       "nodes": 369507,
        "pass": true
       }
      ]
@@ -921,6 +927,20 @@
         "E4"
        ],
        "nodes": 91,
+       "pass": true
+      },
+      {
+       "how": "solver",
+       "goal": "escape",
+       "target": [
+        "D4"
+       ],
+       "depth": 8,
+       "region": false,
+       "wins": [
+        "E4"
+       ],
+       "nodes": 298058,
        "pass": true
       }
      ]
@@ -1353,10 +1373,12 @@
        "target": [
         "D6"
        ],
-       "depth": 4,
+       "depth": 8,
        "region": false,
-       "wins": [],
-       "nodes": 702,
+       "wins": [
+        "E6"
+       ],
+       "nodes": 2269562,
        "pass": true
       }
      ]
@@ -1997,41 +2019,45 @@
      "k": 2,
      "turn": "W",
      "ok": [
-      "D10"
+      "K10"
      ],
      "good": [
-      "C10",
-      "D11"
+      "K11",
+      "L10",
+      "L11"
      ],
      "checks": [
       {
        "how": "engine (strong net, 200/80 visits, komi 6.5)",
        "rootTop": [
         {
-         "m": "D10",
-         "n": 125,
-         "lead": 0.16
+         "m": "K10",
+         "n": 111,
+         "lead": 0.27
         },
         {
-         "m": "C10",
-         "n": 44,
+         "m": "K11",
+         "n": 34,
          "lead": 0.11
         },
         {
-         "m": "D11",
-         "n": 29,
-         "lead": -0.01
+         "m": "L10",
+         "n": 33,
+         "lead": 0.05
         }
        ],
        "values": {
-        "D10": 0.21,
-        "C10": 0.1,
-        "G7": -1.54,
-        "D7": -1.05,
-        "K7": -1.34,
-        "D11": -0.01
+        "K10": 0.26,
+        "K11": 0.04,
+        "L10": 0.13,
+        "L11": -0.07,
+        "G7": -1.36,
+        "D7": -1.23,
+        "G4": -1,
+        "K7": -0.97,
+        "G10": -1.16
        },
-       "okValue": 0.21,
+       "okValue": 0.26,
        "gapRequired": 1,
        "pass": true,
        "notes": []
@@ -2087,44 +2113,46 @@
     },
     {
      "k": 4,
-     "turn": "W",
+     "turn": "B",
      "ok": [
-      "Q4"
+      "L10",
+      "K10"
      ],
      "good": [
-      "R4",
-      "Q3"
+      "K11",
+      "L11"
      ],
      "checks": [
       {
        "how": "engine (strong net, 200/80 visits, komi 6.5)",
        "rootTop": [
         {
-         "m": "Q4",
-         "n": 171,
-         "lead": 0.05
+         "m": "L10",
+         "n": 174,
+         "lead": -0.89
         },
         {
-         "m": "R4",
-         "n": 16,
-         "lead": -0.16
+         "m": "K10",
+         "n": 13,
+         "lead": -1.41
         },
         {
-         "m": "Q3",
-         "n": 10,
-         "lead": -0.08
+         "m": "K11",
+         "n": 11,
+         "lead": -1.24
         }
        ],
        "values": {
-        "Q4": 0.05,
-        "R4": -0.14,
-        "Q3": -0.19,
-        "K10": -1.47,
-        "Q10": -1.3,
-        "D10": -1.09,
-        "R10": -1.4
+        "L10": -0.84,
+        "K10": -1.32,
+        "L11": -1.24,
+        "K11": -1.29,
+        "G4": -2.14,
+        "G7": -3.03,
+        "K7": -2.34,
+        "F4": -2.04
        },
-       "okValue": 0.05,
+       "okValue": -0.84,
        "gapRequired": 1,
        "pass": true,
        "notes": []
@@ -2554,36 +2582,42 @@
      "k": 3,
      "turn": "B",
      "ok": [
-      "L10"
+      "J11"
      ],
      "good": [
-      "L6"
+      "E11"
      ],
      "checks": [
       {
        "how": "engine (strong net, 160/60 visits, komi 6.5)",
        "rootTop": [
         {
-         "m": "L10",
-         "n": 146,
-         "lead": -0.26
+         "m": "J11",
+         "n": 105,
+         "lead": 0.59
         },
         {
-         "m": "L6",
-         "n": 13,
-         "lead": -0.78
+         "m": "E11",
+         "n": 45,
+         "lead": 0.3
+        },
+        {
+         "m": "K3",
+         "n": 3,
+         "lead": 0.31
         }
        ],
        "values": {
-        "L10": -0.33,
-        "M8": -2.31,
-        "L8": -3.98,
-        "K9": -2.31,
-        "L6": -0.82,
-        "L5": -3.85,
-        "G4": -2.48
+        "E11": 0.35,
+        "J11": 0.59,
+        "F11": -0.46,
+        "H11": -0.68,
+        "G10": -0.74,
+        "G9": -0.84,
+        "F10": -0.56,
+        "H10": -0.71
        },
-       "okValue": -0.33,
+       "okValue": 0.59,
        "gapRequired": 1.2,
        "pass": true,
        "notes": []
@@ -2631,48 +2665,48 @@
      "k": 5,
      "turn": "B",
      "ok": [
-      "J5",
-      "J4",
-      "H3"
+      "L10"
      ],
      "good": [
-      "L8"
+      "G11",
+      "F11",
+      "D4"
      ],
      "half": [
-      "G4"
+      "K9"
      ],
      "checks": [
       {
        "how": "engine (strong net, 160/60 visits, komi 6.5)",
        "rootTop": [
         {
-         "m": "J5",
-         "n": 81,
-         "lead": -0.11
+         "m": "L10",
+         "n": 120,
+         "lead": 0.32
         },
         {
-         "m": "J4",
-         "n": 38,
-         "lead": -0.46
+         "m": "D4",
+         "n": 18,
+         "lead": -0.01
         },
         {
-         "m": "H3",
-         "n": 20,
-         "lead": -0.26
+         "m": "D10",
+         "n": 7,
+         "lead": -0.09
         }
        ],
        "values": {
-        "M5": -1.16,
-        "M6": -3.1,
-        "K3": -4.01,
-        "L8": -0.64,
-        "L9": -2.24,
-        "J5": -0.11,
-        "G4": -1.03,
-        "J4": -0.24,
-        "H3": -0.23
+        "L10": 0.33,
+        "L6": -0.71,
+        "K8": -1,
+        "M8": -2.48,
+        "L5": -1.27,
+        "G11": -0.04,
+        "F11": 0,
+        "K9": -0.22,
+        "D4": 0.12
        },
-       "okValue": -0.11,
+       "okValue": 0.33,
        "gapRequired": 1.2,
        "pass": true,
        "notes": []
@@ -2730,38 +2764,42 @@
      "k": 2,
      "turn": "B",
      "ok": [
-      "C11",
-      "C3"
+      "L11",
+      "L3"
      ],
-     "good": [
-      "E7"
+     "half": [
+      "G10"
      ],
      "checks": [
       {
        "how": "engine (strong net, 160/60 visits, komi 6.5)",
        "rootTop": [
         {
-         "m": "C11",
-         "n": 77,
-         "lead": -0.08
+         "m": "L11",
+         "n": 116,
+         "lead": 0.34
         },
         {
-         "m": "C3",
-         "n": 75,
-         "lead": -0.09
+         "m": "L3",
+         "n": 27,
+         "lead": 0.11
+        },
+        {
+         "m": "F11",
+         "n": 8,
+         "lead": -0.15
         }
        ],
        "values": {
-        "G7": -2.57,
-        "G10": -1.76,
-        "G4": -1.73,
-        "F7": -2.4,
-        "H7": -3.17,
-        "E7": -0.9,
-        "C11": -0.11,
-        "C3": 0
+        "G7": -1.06,
+        "H7": -1.08,
+        "G10": -0.61,
+        "F7": -1.38,
+        "E7": -1.84,
+        "L11": 0.27,
+        "L3": 0.24
        },
-       "okValue": 0,
+       "okValue": 0.27,
        "gapRequired": 1.2,
        "pass": true,
        "notes": []
@@ -2820,46 +2858,52 @@
     },
     {
      "k": 4,
-     "turn": "W",
+     "turn": "B",
      "ok": [
-      "G11",
-      "G3",
-      "G4",
-      "H3"
+      "J3"
+     ],
+     "good": [
+      "D4"
+     ],
+     "half": [
+      "D8",
+      "E4",
+      "F8"
      ],
      "checks": [
       {
        "how": "engine (strong net, 160/60 visits, komi 6.5)",
        "rootTop": [
         {
-         "m": "G3",
-         "n": 54,
-         "lead": 0.64
+         "m": "J3",
+         "n": 97,
+         "lead": 0.29
         },
         {
-         "m": "G4",
-         "n": 49,
-         "lead": 0.62
+         "m": "D4",
+         "n": 34,
+         "lead": -0.08
         },
         {
-         "m": "H3",
-         "n": 27,
-         "lead": 0.57
+         "m": "D10",
+         "n": 9,
+         "lead": -0.17
         }
        ],
        "values": {
-        "G4": 0.65,
-        "G7": -0.75,
-        "H8": -0.15,
-        "F8": -1.04,
-        "J8": -1.07,
-        "F4": -0.71,
-        "G11": 1.03,
-        "E7": -3.23,
-        "G3": 0.87,
-        "H3": 0.69
+        "G7": -0.86,
+        "H8": -1.29,
+        "F8": -0.53,
+        "K8": -1.91,
+        "J8": -1.45,
+        "E10": -0.86,
+        "D8": -0.38,
+        "E4": -0.51,
+        "F10": -1.03,
+        "J3": 0.23,
+        "D4": 0.03
        },
-       "okValue": 1.03,
+       "okValue": 0.23,
        "gapRequired": 1.2,
        "pass": true,
        "notes": []
@@ -2868,43 +2912,49 @@
     },
     {
      "k": 5,
-     "turn": "B",
+     "turn": "W",
      "ok": [
-      "E11",
-      "G3",
-      "H3"
+      "L5"
      ],
      "good": [
-      "F11",
-      "E7"
+      "L9",
+      "D10",
+      "D4"
      ],
      "checks": [
       {
        "how": "engine (strong net, 160/60 visits, komi 6.5)",
        "rootTop": [
         {
-         "m": "E11",
-         "n": 129,
-         "lead": -0.76
+         "m": "L5",
+         "n": 123,
+         "lead": 0.67
         },
         {
-         "m": "H3",
-         "n": 7,
-         "lead": -1.14
+         "m": "L9",
+         "n": 15,
+         "lead": 0.16
+        },
+        {
+         "m": "D4",
+         "n": 10,
+         "lead": 0.14
         }
        ],
        "values": {
-        "G11": -3.43,
-        "G3": -0.59,
-        "F11": -1.35,
-        "H3": -0.82,
-        "G7": -2.22,
-        "E7": -1.45,
-        "H7": -3.4,
-        "F7": -1.73,
-        "E11": -0.56
+        "L5": 0.69,
+        "L9": 0.28,
+        "D10": 0.24,
+        "D4": 0.28,
+        "L6": -0.43,
+        "M6": -0.97,
+        "C7": -0.37,
+        "G11": -1.57,
+        "F9": -1.15,
+        "H9": -1.63,
+        "D7": -0.54
        },
-       "okValue": -0.56,
+       "okValue": 0.69,
        "gapRequired": 1.2,
        "pass": true,
        "notes": []
@@ -2965,23 +3015,27 @@
        "rootTop": [
         {
          "m": "A4",
-         "n": 156,
-         "lead": 23.4
+         "n": 179,
+         "lead": 7.77
         },
         {
-         "m": "J4",
-         "n": 39,
-         "lead": 19.87
+         "m": "J6",
+         "n": 17,
+         "lead": 5.28
+        },
+        {
+         "m": "A5",
+         "n": 4,
+         "lead": 5.44
         }
        ],
        "values": {
-        "A4": 23.08,
-        "J4": 19.67,
-        "A5": 20.68,
-        "J3": 16.82,
-        "E6": 14.11
+        "A4": 7.95,
+        "J6": 5.58,
+        "A5": 5.77,
+        "A3": 4.71
        },
-       "okValue": 23.08,
+       "okValue": 7.95,
        "gapRequired": 1.5,
        "pass": true,
        "notes": []
@@ -2992,31 +3046,44 @@
      "k": 3,
      "turn": "B",
      "ok": [
-      "A5"
+      "E2"
+     ],
+     "good": [
+      "D2"
      ],
      "checks": [
       {
        "how": "engine (strong net, 200/80 visits, komi 7)",
        "rootTop": [
         {
-         "m": "A5",
-         "n": 195,
-         "lead": -14.05
+         "m": "E2",
+         "n": 145,
+         "lead": -12.86
         },
         {
-         "m": "A4",
-         "n": 4,
-         "lead": -15.7
+         "m": "D2",
+         "n": 52,
+         "lead": -14.03
+        },
+        {
+         "m": "D1",
+         "n": 2,
+         "lead": -16.42
+        },
+        {
+         "m": "E1",
+         "n": 1,
+         "lead": -17.54
         }
        ],
        "values": {
-        "A5": -14.01,
-        "E4": -17.06,
-        "A4": -15.84,
-        "E3": -18.53,
-        "A6": -16.38
+        "E2": -13.09,
+        "D2": -13.91,
+        "D5": -17.8,
+        "D1": -15.97,
+        "E1": -15.43
        },
-       "okValue": -14.01,
+       "okValue": -13.09,
        "gapRequired": 1.5,
        "pass": true,
        "notes": []
@@ -3027,32 +3094,41 @@
      "k": 4,
      "turn": "W",
      "ok": [
-      "A4",
-      "E4"
+      "D6",
+      "G1"
+     ],
+     "good": [
+      "H1"
      ],
      "checks": [
       {
        "how": "engine (strong net, 200/80 visits, komi 7)",
        "rootTop": [
         {
-         "m": "A4",
-         "n": 130,
-         "lead": 18.98
+         "m": "D6",
+         "n": 95,
+         "lead": 2.07
         },
         {
-         "m": "E4",
-         "n": 67,
-         "lead": 18.4
+         "m": "G1",
+         "n": 90,
+         "lead": 2.01
+        },
+        {
+         "m": "H1",
+         "n": 15,
+         "lead": 1.81
         }
        ],
        "values": {
-        "A4": 19.01,
-        "E4": 18.66,
-        "A5": 17.18,
-        "E3": 16.66,
-        "A3": 16.81
+        "D6": 2.04,
+        "G1": 2.05,
+        "H1": 1.8,
+        "E6": -0.11,
+        "D5": 0.37,
+        "F1": 0.48
        },
-       "okValue": 19.01,
+       "okValue": 2.05,
        "gapRequired": 1.5,
        "pass": true,
        "notes": []
@@ -3116,32 +3192,30 @@
      "k": 1,
      "turn": "B",
      "ok": [
-      "A5"
+      "D9"
      ],
      "checks": [
       {
        "how": "engine (strong net, 200/80 visits, komi 7)",
        "rootTop": [
         {
-         "m": "A5",
+         "m": "D9",
          "n": 195,
-         "lead": -12.79
+         "lead": 35.1
         },
         {
-         "m": "A4",
+         "m": "E9",
          "n": 5,
-         "lead": -13.79
+         "lead": 33.56
         }
        ],
        "values": {
-        "A5": -12.51,
-        "A4": -15.07,
-        "A3": -14.93,
-        "A6": -14.5,
-        "E3": -16.75,
-        "E6": -15.84
+        "D9": 35.13,
+        "E9": 33.14,
+        "C9": 33.88,
+        "F9": 33.06
        },
-       "okValue": -12.51,
+       "okValue": 35.13,
        "gapRequired": 1.5,
        "pass": true,
        "notes": []
@@ -3152,35 +3226,36 @@
      "k": 2,
      "turn": "W",
      "ok": [
-      "A4"
-     ],
-     "half": [
-      "A3"
+      "E2"
      ],
      "checks": [
       {
        "how": "engine (strong net, 200/80 visits, komi 7)",
        "rootTop": [
         {
-         "m": "A4",
+         "m": "E2",
          "n": 191,
-         "lead": 17.1
+         "lead": 1.55
         },
         {
-         "m": "A5",
+         "m": "F2",
          "n": 8,
-         "lead": 15.05
+         "lead": 0.8
+        },
+        {
+         "m": "F1",
+         "n": 1,
+         "lead": -0.08
         }
        ],
        "values": {
-        "A4": 17.11,
-        "A5": 15.12,
-        "A6": 15.11,
-        "A3": 15.96,
-        "E3": 12.2,
-        "E6": 12.76
+        "E2": 1.63,
+        "F2": 0.05,
+        "E1": 0.24,
+        "D2": -3.86,
+        "F1": -1.76
        },
-       "okValue": 17.11,
+       "okValue": 1.63,
        "gapRequired": 1.5,
        "pass": true,
        "notes": []
@@ -3231,36 +3306,52 @@
      "k": 4,
      "turn": "W",
      "ok": [
-      "E2"
-     ],
-     "good": [
-      "E1"
+      "B3"
      ],
      "checks": [
       {
        "how": "engine (strong net, 200/80 visits, komi 7)",
        "rootTop": [
         {
-         "m": "E2",
-         "n": 153,
-         "lead": 15.99
+         "m": "B3",
+         "n": 164,
+         "lead": 17.24
         },
         {
-         "m": "E1",
-         "n": 38,
+         "m": "C3",
+         "n": 25,
+         "lead": 15.78
+        },
+        {
+         "m": "C2",
+         "n": 4,
+         "lead": 8.92
+        },
+        {
+         "m": "B2",
+         "n": 4,
+         "lead": 16.24
+        },
+        {
+         "m": "B4",
+         "n": 2,
          "lead": 15.48
+        },
+        {
+         "m": "C4",
+         "n": 1,
+         "lead": 14.26
         }
        ],
        "values": {
-        "D2": 11.8,
-        "D1": 13.18,
-        "C1": 12.03,
-        "E1": 15.68,
-        "E2": 16.16,
-        "A5": 9.57,
-        "G6": 10.13
+        "B3": 17.37,
+        "B4": 15.35,
+        "C3": 14.92,
+        "B2": 15.76,
+        "C4": 13.3,
+        "A4": 12.25
        },
-       "okValue": 16.16,
+       "okValue": 17.37,
        "gapRequired": 1.5,
        "pass": true,
        "notes": []
