@@ -1,7 +1,7 @@
 // Layout check of the added rules (八八・花合わせ・おいちょかぶ):
 //   node hanafuda/tools/layout-v.js <baseURL> <outdir> [skins|langs|all]
-// skins: every rule × PC 1920×1080 / 1366×768 and phone 390×844 / 360×740 / 844×390 (landscape) × the 4 skins
-//        (卓 藍の布・漆の盆 × 札の裏 黒・赤), in Japanese;
+// skins: every rule × PC 1920×1080 / 1366×768 and phone 390×844 / 360×740 / 844×390 (landscape) with the default skin, and the
+//        other 3 skins (卓 藍の布・漆の盆 × 札の裏 黒・赤) at 1366×768 and 360×740, in Japanese;
 // langs: every rule × PC 1366×768 and phone 360×740 × the 14 languages (default skin).
 // Each page is played a few steps in (the table filled), and the new-game dialog (game + rule tabs) and the result dialog are
 // opened too. Counted problems: an element leaving the window sideways, a button whose label wraps or is cut, text below 11px,
@@ -57,7 +57,9 @@ async function play(p, steps) {
   const b = await chromium.launch();
   const jobs = [];
   for (const g of ['hachi', 'hana', 'oicho']) {
-    if (MODE !== 'langs') for (const [w, h] of PC.concat(PH)) for (const [table, back] of SKINS) jobs.push({ g, w, h, lang: 'ja', table, back });
+    // sizes: every size with the default skin; skins: the other 3 skins at PC 1366×768 and phone 360×740 (the layout does not depend on the skin)
+    if (MODE !== 'langs') { for (const [w, h] of PC.concat(PH)) jobs.push({ g, w, h, lang: 'ja', table: 'indigo', back: 'black' });
+      for (const [w, h] of [[1366, 768], [360, 740]]) for (const [table, back] of SKINS.slice(1)) jobs.push({ g, w, h, lang: 'ja', table, back }); }
     if (MODE !== 'skins') for (const L of LANGS) for (const [w, h] of [[1366, 768], [360, 740]]) jobs.push({ g, w, h, lang: L, table: 'indigo', back: 'black' });
   }
   let total = 0; const rows = [];

@@ -437,7 +437,7 @@ function nearOf(g, s, p) {
   for (const [id, cards, need] of sets) {
     const have = cards.filter(c => s.caps[p].includes(c)).length, free = cards.filter(c => !dead.has(c)).length;
     const done = (g === 'hachi' ? V.dekiyaku(s.caps[p]) : V.hanaYaku(s.caps[p], s.o)).some(y => y.id === id || (id === 'rokutan' && y.id === 'nanatan'));
-    if (!done && have >= 1 && have < need && free >= need) out.push({ id, n: need - have });
+    if (!done && have >= 1 && have < need && need - have <= 3 && free >= need) out.push({ id, n: need - have });
   }
   return out.sort((a, b) => a.n - b.n);
 }
