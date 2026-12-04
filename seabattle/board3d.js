@@ -12,7 +12,7 @@ function hasGL() { try { const c = document.createElement('canvas'); return !!c.
 function script(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
 function load() {
   if (loading) return loading;
-  loading = (window.THREE ? Promise.resolve() : script('../atlas/vendor/three-r187.min.js?v=1')).then(() => window.SeaShips ? null : script('ships3d.js?v=' + (window.SEA3D_V || 1))).then(() => { T = window.THREE; });
+  loading = (window.THREE ? Promise.resolve() : script('../atlas/vendor/three-r187-slim.min.js?v=1')).then(() => window.SeaShips ? null : script('ships3d.js?v=' + (window.SEA3D_V || 1))).then(() => { T = window.THREE; });
   loading.catch(() => { failed = true; });
   return loading;
 }
