@@ -9,7 +9,7 @@
 "btn.puzzle": "パズル",
 "btn.puzzle.t": "ダブルダミー問題",
 "btn.stats.t": "成績",
-"btn.bid": "ビッド",
+"btn.bid": "コール",
 "btn.bidC": "{c} をコール",
 "start": "ゲーム開始",
 "side.bidhelp": "ビッドヘルプ",
@@ -249,5 +249,16 @@
 "bm.dblGen": "ダブル",
 "bm.natGen": "{s}（自然なビッド）",
 "ck.pickBid": "このビッドを選ぶ",
-"ck.notTurn": "あなたの番になると、おすすめが表示されます。"
+"ck.notTurn": "あなたの番になると、おすすめが表示されます。",
+"res.p.below": "トリック点",
+"res.p.belowL": "トリック点（線の下）",
+"res.p.over": "オーバートリック",
+"res.p.insult": "ダブルされた契約のメイク",
+"res.p.slam": "スラムのボーナス",
+"res.p.game": "ゲームのボーナス",
+"res.p.part": "パートスコアのボーナス",
+"res.p.under": "{n}ダウン（相手の点）",
+"res.p.honors": "オナー",
+"res.p.part4": "4ディール目のパートスコア",
+"res.p.rubber": "ラバーのボーナス"
 }

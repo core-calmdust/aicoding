@@ -28,6 +28,16 @@ const { chromium } = require(path.join(execSync('npm root -g').toString().trim()
       if (chk.off || chk.over || chk.miss) issues.push(st.id + ':' + JSON.stringify(chk));
       if (out) await p.screenshot({ path: `${out}/${String(st.idx).padStart(2, '0')}-${st.id}.png` });
       if (st.k === 'info') await p.click('#tuNext');
+      else if (st.k === 'quiz') {   // a wrong answer first (the bubble must explain), then the right one, then Next
+        const q = await p.evaluate(i => window.BrTut.STEPS[i].q, st.idx);
+        const wrong = q.opts.find(c => c !== q.ans);
+        await p.click(`[data-qc="${wrong}"]`); await p.waitForTimeout(300);
+        if (!(await p.evaluate(() => !!document.querySelector('.tq-fb.ng')))) issues.push(st.id + ':no-ng-feedback');
+        await p.click(`[data-qc="${q.ans}"]`); await p.waitForTimeout(300);
+        if (!(await p.evaluate(() => !!document.querySelector('.tq-fb.ok')))) issues.push(st.id + ':no-ok-feedback');
+        if (out) await p.screenshot({ path: `${out}/${String(st.idx).padStart(2, '0')}-${st.id}-ok.png` });
+        await p.click('#tuNext');
+      }
       else if (st.k === 'call') { await p.evaluate(() => { const A = window.BrApp, c = window.BrTut.want()[0]; A.U.bidSel = c; A.render(); }); await p.click('#abBid'); }
       else if (st.k === 'play') { await p.evaluate(() => { const A = window.BrApp, S = A.S, c = window.BrTut.want()[0]; A.U.sel = c; A.render(); }); await p.evaluate(() => { const S = window.BrApp.S; const c = window.BrTut.want()[0]; document.querySelector('#abPlay').click(); }); }
     }
