@@ -58,7 +58,7 @@
   A.dayLines = (X, sp, d) => { if (!X || !X.x) return []; const K = A.dayKeys(d), own = [], all = []; K.forEach(k => { const s = X.x.dsp[k]; if (s && sp && s[sp]) own.push(...s[sp]); if (X.x.day[k]) all.push(...X.x.day[k]); }); return own.concat(all); };
   A.ensure = ensure; A.lang = () => langNow();
   const TX = () => (A.T && (A.T[langNow()] || A.T.en || A.T.ja)) || null;
-  const avUrl = id => IMG + 'av/' + id + '.webp?v=1';
+  const avUrl = id => IMG + 'av/' + id + '.webp?v=' + (id.startsWith('boss-golf-') ? 'g3' : '1');   // (golf's bosses redrawn on 2026-12-04)
   const bossName = (b, l) => (b.n[l] || b.n.en);
   const strip = n => String(n || '').replace(/\s*[（(][^（）()]*[）)]\s*$/, '');
 
