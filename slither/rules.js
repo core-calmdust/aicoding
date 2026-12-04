@@ -393,14 +393,23 @@ function heroSvg(kind) {
     ${nums.map(([x, y, k]) => `<text class="nm" x="${(x + .5) * s}" y="${(y + .5) * s}" dy=".36em">${k}</text>`).join('')}
     ${kind === 'fin' ? [[14, 6, 0], [86, 30, 1], [96, -4, 2], [28, 92, 3], [-6, 50, 4]].map(([x, y, i]) => `<path class="sp" style="--d:${1.5 + i * .22}s" transform="translate(${x} ${y}) scale(2.4)" d="M0-3.2L.7-.7 3.2 0 .7.7 0 3.2-.7.7-3.2 0-.7-.7z"/>`).join('') : ''}</svg>`;
 }
-function playNow() { close(); const G = A.G; if (!G && document.body.dataset.screen === 'home') { const b = document.getElementById('heroGo'); if (b) b.click(); } }
+function playNow() { close(); const G = A.G; if (!G && document.body.dataset.screen === 'home') setTimeout(() => { const b = document.getElementById('heroGo'); if (b) b.click(); }, 160); }   // after the course's history entry is gone
 
+// (2026-12-04 戻る操作) the course has an entry of its own in the history: the browser's back (edge swipe, Android back) closes it
+// and stays on the screen below; closing it by its buttons takes the entry back off
+let hEntry = false, hSkip = false;
+addEventListener('popstate', e => {
+  if (hSkip) { hSkip = false; e.stopImmediatePropagation(); return; }
+  if (hEntry && visible() && !(history.state && history.state.slRules)) { hEntry = false; e.stopImmediatePropagation(); close(true); }
+}, true);
 function open(p) {
   const wrap = $('#rulesWrap'); wrap.hidden = false; requestAnimationFrame(() => wrap.classList.add('on'));
+  if (!hEntry) { try { history.pushState(Object.assign({}, history.state, { slRules: 1 }), ''); hEntry = true; } catch (e) {} }
   if (!built) build();
   dir = 1; page = Math.max(0, Math.min(PAGES.length - 1, p | 0)); render();
 }
-function close() { gen++; stopBoard(); const wrap = $('#rulesWrap'); wrap.classList.remove('on'); wrap.hidden = true; }
+function close(byBack) { gen++; stopBoard(); const wrap = $('#rulesWrap'); wrap.classList.remove('on'); wrap.hidden = true;
+  if (!byBack && hEntry) { hEntry = false; if (history.state && history.state.slRules) { hSkip = true; history.back(); } } }
 function visible() { const wr = $('#rulesWrap'); return wr && !wr.hidden; }
 $('#rulesWrap').addEventListener('click', e => { if (e.target.id === 'rulesWrap') close(); });
 document.addEventListener('keydown', e => {

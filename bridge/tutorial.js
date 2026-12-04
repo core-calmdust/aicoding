@@ -45,7 +45,7 @@ const STEPS = [
   { id: 'wpass', k: 'info', when: aucN(2), at: [AUC], see: [SEAT(1)], ch: 2 },
   { id: 'raise', k: 'info', when: aucN(3), at: [AUC, '.coach-card'], atP: [AUC], see: [SEAT(2)], ch: 2 },
   { id: 'game', k: 'call', call: '4S', when: myCall(4), at: [BOX], see: [AUC], ch: 2 },
-  { id: 'contract', k: 'info', when: S => S.phase === 'play' && !S.log.length && S.turn === 1, at: [CHIP], see: [SEAT(1), SEAT(2)], ch: 2 },
+  { id: 'contract', k: 'info', when: S => S.phase === 'play' && !S.log.length && S.turn === 1, at: [CHIP], atP: ['#mGame'], see: [SEAT(1), SEAT(2)], ch: 2 },
   // 3. the play
   { id: 'lead', k: 'info', when: logN(1), at: [TRICK, NH], see: [SEAT(1)], ch: 3 },
   { id: 'p1', k: 'play', ids: 'AH', seat: 2, when: myPlay(1, 2), at: [CARD('AH', 2)], see: [TRICK], ch: 3 },
@@ -61,16 +61,19 @@ const STEPS = [
   { id: 'fin', k: 'info', when: logN(16), center: true, pics: 'finesse', ch: 3 },
   { id: 'p5', k: 'play', ids: '2C', seat: 2, when: myPlay(16, 2), at: [CARD('2C', 2)], see: ['#brHand'], ch: 3 },
   { id: 'p5b', k: 'play', ids: 'QC', seat: 0, when: myPlay(18, 0), at: [CARD('QC', 0), TRICK], ch: 3 },
-  { id: 'finOk', k: 'info', when: logN(20), at: [CHIP], see: [SEAT(3)], ch: 3 },
+  { id: 'finOk', k: 'info', when: logN(20), at: [CHIP], atP: ['#mGame'], see: [SEAT(3)], ch: 3 },
   { id: 'fast', k: 'auto', when: playing, ch: 3 },
   // 4. after the board
   { id: 'made', k: 'info', when: ended, at: ['.hres'], ch: 4 },
   { id: 'score', k: 'info', when: ended, center: true, pics: 'score', ch: 4 },
   { id: 'help', k: 'info', when: ended, at: ['.coach-card', '#btnHint'], atP: ['.coach-card'], tab: 'coach', ch: 4 },
-  { id: 'learn', k: 'info', when: ended, at: ['#btnLesson', '#btnPuzzle', '#btnRules'], ch: 4 },
-  { id: 'end', k: 'info', when: ended, center: true, last: true, ch: 4 },
+  // 5. your own calls: a response to partner's opening, and a 1NT opening (chosen from four, with the reason)
+  { id: 'q1', k: 'quiz', when: ended, center: true, ch: 5, q: { dealer: 2, calls: ['1H', 'P'], hand: 'K73.Q84.J962.Q73', opts: ['P', '1S', '2H', '3H'], ans: '2H' } },
+  { id: 'q2', k: 'quiz', when: ended, center: true, ch: 5, q: { dealer: 0, calls: [], hand: 'KQ4.A93.KJ82.Q73', opts: ['1C', '1D', '1N', '2N'], ans: '1N' } },
+  { id: 'learn', k: 'info', when: ended, at: ['#btnLesson', '#btnPuzzle', '#btnRules'], ch: 5 },
+  { id: 'end', k: 'info', when: ended, center: true, last: true, ch: 5 },
 ];
-const CHAPS = [1, 2, 3, 4];
+const CHAPS = [1, 2, 3, 4, 5];
 let on = false, idx = 0, layer = null, box = null, mask = null, rings = null, tab0 = null;
 function setup() {
   const G = BR.newGame({ mode: 'rubber' }); G.lvl = 1; G.tut = true; G.id = Date.now(); G.no = 1;
@@ -143,14 +146,25 @@ function mark() {
 /* ---------- the small cards in the bubble ---------- */
 const mc = (s, cls) => CS(s).map(id => Cards.mini(id, cls)).join('');
 const row = (s, lab, cls) => `<div class="tp-row${cls ? ' ' + cls : ''}"><span class="tp-c">${mc(s)}</span>${lab ? `<small>${lab}</small>` : ''}</div>`;
+// the step before can be shown again when it is a reading step whose moment still holds (the same table)
+function canBack() { if (idx < 1) return false; const st = cur(), pv = STEPS[idx - 1]; return (st.k === 'info' || st.k === 'quiz') && (pv.k === 'info' || pv.k === 'quiz') && !!(A.S && pv.when(A.S)); }
+// a bidding question in the bubble: your hand, the calls so far, four calls to choose from (the reason after each try)
+function quizHtml(st) {
+  const q = st.q, H = BR.parseHand(q.hand), seats = [1, 2, 3, 0];
+  const hand = [3, 2, 1, 0].map(su => `<span class="tq-s s${su}">${BR.SYM[su]}${H.filter(c => BR.suit(c) === su).sort((a, b) => b - a).map(c => BR.RKN(BR.rank(c))).join(' ') || '—'}</span>`).join('');
+  let seq = '';
+  if (q.calls.length) { let s = q.dealer; seq = `<div class="tq-auc">${q.calls.map(c => { const h = `<span><small>${esc(A.SEATN(s))}</small>${A.callHtml(BR.parseCall(c))}</span>`; s = (s + 1) & 3; return h; }).join('')}<span><small>${esc(A.SEATN(0))}</small>?</span></div>`; }
+  const fb = st.pick ? `<p class="tq-fb ${st.pick === q.ans ? 'ok' : 'ng'}">${T('tu.' + st.id + (st.pick === q.ans ? '.ok' : '.ng'))}</p>` : '';
+  return `<div class="tq"><div class="tq-hand">${hand}</div>${seq}<div class="tq-opts">${q.opts.map(c => `<button type="button" class="mbtn${st.pick === c ? (c === q.ans ? ' ok' : ' ng') : ''}" data-qc="${c}"${st.solved ? ' disabled' : ''}>${A.callHtml(BR.parseCall(c))}</button>`).join('')}</div>${fb}</div>`;
+}
 const PICS = {
   trick: () => `<div class="tp-pics flow">${row('5D', esc(T('tu.pLead')))}<b>›</b>${row('9D', '')}<b>›</b>${row('KD', esc(T('tu.pWin')), 'win')}<b>›</b>${row('3D', '')}</div>`,
   follow: () => `<div class="tp-pics grid">${row('7H', esc(T('tu.pLed')))}<span></span>${row('3H 9H', esc(T('tu.pHave')))}${row('QS 5C', esc(T('tu.pNone')))}</div>`,
   trump: () => `<div class="tp-pics flow">${row('AH', esc(T('tu.pLead')))}<b>›</b>${row('KH', '')}<b>›</b>${row('2S', esc(T('tu.pRuff')), 'win')}<b>›</b>${row('4H', '')}</div>`,
   flow: () => `<div class="tp-pics grid"><div class="tp-row"><span class="tp-big">1</span><small>${esc(T('tu.pAuc'))}</small></div><div class="tp-row"><span class="tp-big">2</span><small>${esc(T('tu.pPlay'))}</small></div><div class="tp-row"><span class="tp-big">4♠</span><small>${esc(T('tu.p4s'))}</small></div><div class="tp-row"><span class="tp-big">10</span><small>${esc(T('tu.p10'))}</small></div></div>`,
-  hcp: () => `<div class="tp-pics grid">${row('AS', 'A = 4')}${row('KH', 'K = 3')}${row('QD', 'Q = 2')}${row('JC', 'J = 1')}</div>`,
+  hcp: () => `<div class="tp-pics grid g4">${row('AS', 'A = 4')}${row('KH', 'K = 3')}${row('QD', 'Q = 2')}${row('JC', 'J = 1')}</div>`,
   finesse: () => `<div class="tp-pics grid">${row('2C', esc(T('tu.pNorth')))}<span></span>${row('AC QC', esc(T('tu.pSouth')))}${row('KC', esc(T('tu.pEast')), 'win')}</div>`,
-  score: () => `<div class="tp-pics grid"><div class="tp-row"><span class="tp-big">120</span><small>${esc(T('tu.pTrick'))}</small></div><div class="tp-row"><span class="tp-big">+300</span><small>${esc(T('tu.pGame'))}</small></div></div>`,
+  score: () => `<div class="tp-pics grid"><div class="tp-row"><span class="tp-big">120</span><small>${esc(T('tu.pTrick'))}</small></div><div class="tp-row"><span class="tp-big">2</span><small>${esc(T('tu.pGame'))}</small></div><div class="tp-row"><span class="tp-big">+700</span><small>${esc(T('tu.pRubber'))}</small></div></div>`,
 };
 
 /* ---------- spotlight + bubble (as in hearts/tutorial.js), with Jesterkit ---------- */
@@ -188,15 +202,20 @@ function show() {
     let inner;
     if (!act || st.k === 'auto') inner = `<p class="tp-wait">${esc(T(st.k === 'auto' ? 'tu.fast' : 'tu.watch'))}</p>`;
     else {
-      const btn = st.k === 'info' ? `<button type="button" class="mbtn go" id="tuNext">${esc(T(st.last ? 'tu.done' : 'tu.next'))}</button>`
+      const btn = st.k === 'info' || (st.k === 'quiz' && st.solved) ? `<button type="button" class="mbtn go" id="tuNext">${esc(T(st.last ? 'tu.done' : 'tu.next'))}</button>` : st.k === 'quiz' ? ''
         : `<span class="tut-do">👉 ${esc(T(st.k === 'call' ? 'tu.doCall' : 'tu.doPlay'))}</span>`;
-      inner = `<div class="tut-who"><img src="${AVA}" alt="" class="tut-ava"><b>${esc(T('tu.name'))}</b></div><b class="tp-h">${esc(T('tu.' + st.id + '.t'))}</b><p>${T('tu.' + st.id + '.b')}</p>${st.pics && PICS[st.pics] ? PICS[st.pics]() : ''}<p class="tut-ng" role="alert" hidden></p><div class="tut-btns">${idx > 0 && STEPS[idx - 1].k === 'info' && st.k === 'info' && st.ch === 1 ? `<button type="button" class="mbtn" id="tuBack">${esc(T('tu.back'))}</button>` : ''}${btn}</div>`;
+      inner = `<div class="tut-who"><img src="${AVA}" alt="" class="tut-ava"><b>${esc(T('tu.name'))}</b></div><b class="tp-h">${esc(T('tu.' + st.id + '.t'))}</b><p>${T('tu.' + st.id + '.b')}</p>${st.pics && PICS[st.pics] ? PICS[st.pics]() : ''}${st.k === 'quiz' ? quizHtml(st) : ''}<p class="tut-ng" role="alert" hidden></p><div class="tut-btns">${canBack() ? `<button type="button" class="mbtn" id="tuBack">${esc(T('tu.back'))}</button>` : ''}${btn}</div>`;
     }
     const pct = Math.round(idx / (tot - 1) * 100);
     box.innerHTML = `<div class="tut-top"><em>${esc(T('tu.chap' + st.ch))} · ${esc(T('tu.step', { n, m: tot }))}</em><span class="tut-tr"><button type="button" class="tut-x" id="tuMin">${esc(T(box.classList.contains('min') ? 'tu.max' : 'tu.min'))}</button><button type="button" class="tut-x" id="tuQuit">${esc(T('tu.quit'))}</button></span></div>` +
       `<div class="tut-prog" aria-hidden="true"><i style="width:${pct}%"></i>${CHAPS.slice(1).map(c => { const at = STEPS.findIndex(s => s.ch === c); return `<s style="--at:${(at / (tot - 1) * 100).toFixed(1)}%"></s>`; }).join('')}</div><div class="tp-body">${inner}</div>`;
     const nb = $('#tuNext'); if (nb) { nb.onclick = next; setTimeout(() => { try { nb.focus({ preventScroll: true }); } catch (e) {} }, 30); }
-    const bb = $('#tuBack'); if (bb) bb.onclick = () => { idx--; show(); };
+    const bb = $('#tuBack'); if (bb) bb.onclick = () => { idx--; lastKey = ''; show(); };
+    if (st.k === 'quiz') box.querySelectorAll('[data-qc]').forEach(b => b.onclick = () => {
+      const c = b.dataset.qc, ok = c === st.q.ans; st.pick = c;
+      if (ok) { st.solved = true; A.sfx('take'); } else A.sfx('ng');
+      lastKey = ''; show();
+    });
     $('#tuQuit').onclick = quit;
     $('#tuMin').onclick = () => { const was = box.classList.contains('min'); box.classList.toggle('min', !was); box.classList.remove('auto'); opened = was ? idx : -1; lastKey = ''; show(); };
   }
@@ -244,7 +263,7 @@ function place() {
     if (y == null) { box.classList.add('tight'); bh = box.offsetHeight; y = pick(); }
     if (y == null && opened !== idx && !box.classList.contains('min')) { box.classList.add('min', 'auto'); const mb = $('#tuMin'); if (mb) mb.textContent = T('tu.max'); bh = box.offsetHeight; y = pick(); }
     if (y == null) y = [m, H - bh - m].concat(...obs.map(o => [o.r.b + pad + 4, o.r.t - pad - 4 - bh])).map(v => Math.max(m, Math.min(H - bh - m, v))).sort((a, b) => cover(a) - cover(b))[0];
-    box.style.top = y + 'px';
+    box.style.top = Math.max(m, Math.min(y, H - bh - m)) + 'px';
     return;
   }
   box.style.width = ''; const bw = box.offsetWidth, bh = box.offsetHeight;

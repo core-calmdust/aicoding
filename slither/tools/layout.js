@@ -11,7 +11,7 @@ const args = process.argv.slice(2), base = (args.find(a => /^https?:/.test(a)) |
 const SHOTS = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : null; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const ALL = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 const LANGS = args.includes('--langs') ? ALL : ['ja', 'en', 'de', 'ru', 'ar'];
-const SIZES = [[1920, 1080, 0], [1366, 768, 0], [390, 844, 1], [360, 740, 1], [844, 390, 1]];
+const SIZES = [[1920, 1080, 0], [1366, 768, 0], [390, 844, 1], [360, 740, 1], [844, 390, 1]].filter(s => !args.includes('--only') || args[args.indexOf('--only') + 1].split(',').includes(s[0] + 'x' + s[1]));   // --only 844x390,360x740: a part of the sizes (the machine is busy)
 const THEMES = ['base-cyan', 'base-amber', 'base-pink'];   // skins (the page hue); every board is the night glass
 const probe = () => {
   const out = [], vw = innerWidth, vh = innerHeight, vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > 0.05; };
@@ -29,10 +29,10 @@ const probe = () => {
   document.querySelectorAll('.rcard p, .hfr-body, .hfr-sec p, .cnote, .rmsg, .hfr-q').forEach(e => { if (!vis(e)) return; const fs = parseFloat(getComputedStyle(e).fontSize); if (fs < (phone ? 14 : 15) - .01) out.push(`body text ${fs}px: .${String(e.className).split(' ')[0]}`); });
   if (scr === 'play' && !document.querySelector('.mw:not([hidden])') && document.getElementById('clearOv').hidden) {
     const b = document.querySelector('.pbar').getBoundingClientRect(), c = document.querySelector('.pctl').getBoundingClientRect(), bd = document.getElementById('pBoardWrap').getBoundingClientRect();
-    if (bd.top < b.bottom - 1) out.push('board under the top bar'); const hit = (A, B2) => A.left < B2.right - 1 && A.right > B2.left + 1 && A.top < B2.bottom - 1 && A.bottom > B2.top + 1; if (hit(bd, c)) out.push('board under the controls');
+    const hit = (A, B2) => A.left < B2.right - 1 && A.right > B2.left + 1 && A.top < B2.bottom - 1 && A.bottom > B2.top + 1; if (hit(bd, b)) out.push('board under the top bar'); if (hit(bd, c)) out.push('board under the controls');
     if (c.bottom > vh + 1) out.push(`controls below the screen (${c.bottom} > ${vh})`);
-    const side = c.height > c.width, free = vh - b.height - (side ? 0 : c.height); if (Math.min(bd.height, bd.width) < Math.min(free, vw) * .6 && bd.height < free * .6) out.push(`board small: ${bd.width}×${bd.height}`);
-    const B = window.SlitherApp && SlitherApp.board; if (B && B.puzzle) { if (vh > vw && B.unit < (vw < 400 ? 31.5 : 30)) out.push(`cells small: ${B.unit.toFixed(1)}px`); for (let i = 0; i < B.puzzle.G.nP; i++) { const [x, y] = B.pointXY(i); if (x < bd.left + 4 || x > bd.right - 4 || y < bd.top + 4 || y > bd.bottom - 4) { out.push('a point outside the board'); break; } } }
+    const side = c.height > c.width, free = vh - (b.height > b.width ? 0 : b.height) - (side ? 0 : c.height); if (Math.min(bd.height, bd.width) < Math.min(free, vw) * .6 && bd.height < free * .6) out.push(`board small: ${bd.width}×${bd.height}`);
+    const B = window.SlitherApp && SlitherApp.board; if (B && B.puzzle) { if (B.unit < (vh < vw ? 36 : vw < 400 ? 31.5 : 30)) out.push(`cells small: ${B.unit.toFixed(1)}px`); for (let i = 0; i < B.puzzle.G.nP; i++) { const [x, y] = B.pointXY(i); if (x < bd.left + 4 || x > bd.right - 4 || y < bd.top + 4 || y > bd.bottom - 4) { out.push('a point outside the board'); break; } } }
   }
   return out;
 };

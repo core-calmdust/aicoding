@@ -187,7 +187,7 @@
     if (!document.getElementById('dmpzCss')) { const s = document.createElement('style'); s.id = 'dmpzCss'; s.textContent = CSS; document.head.appendChild(s); }
     const old = document.getElementById('dmPz'); if (old) old.remove();
     const T = (k, v) => tx(lang, k, v), o = load(), fo = firstOpen();
-    const sh = document.createElement('div'); sh.id = 'dmPz'; sh.className = 'dmpz'; sh.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    const sh = document.createElement('div'); sh.id = 'dmPz'; sh.className = 'dmpz'; sh.dataset.ovback = '';   // (shared/overlayback.js: the browser's back closes the list) sh.dir = lang === 'ar' ? 'rtl' : 'ltr';
     const cnt = th => list(th).filter(p => o[p.id] > 0).length;
     const COL = ['#3bb36a', '#5fae3a', '#b6b02c', '#e09a2a', '#e3b43c'];
     const body = th => {
@@ -201,7 +201,7 @@
       }
       return h;
     };
-    const draw = () => { sh.innerHTML = `<div class="dmpz-in" role="dialog"><div class="dmpz-h"><b>${esc(T('list'))}</b><button type="button" class="dmpz-x" aria-label="${esc(T('close'))}">✕</button></div><div class="dmpz-tabs">${THEMES.map(th => `<button type="button" class="dmpz-tab${th === tabNow ? ' on' : ''}" data-th="${th}">${esc(T(th))}<small>${cnt(th)}/${list(th).length}</small></button>`).join('')}</div><div class="dmpz-b">${body(tabNow)}</div></div>`; };
+    const draw = () => { sh.innerHTML = `<div class="dmpz-in" role="dialog"><div class="dmpz-h"><b>${esc(T('list'))}</b><button type="button" class="dmpz-x" data-ovback-close aria-label="${esc(T('close'))}">✕</button></div><div class="dmpz-tabs">${THEMES.map(th => `<button type="button" class="dmpz-tab${th === tabNow ? ' on' : ''}" data-th="${th}">${esc(T(th))}<small>${cnt(th)}/${list(th).length}</small></button>`).join('')}</div><div class="dmpz-b">${body(tabNow)}</div></div>`; };
     draw(); document.body.appendChild(sh); requestAnimationFrame(() => sh.classList.add('on'));
     const close = () => { sh.classList.remove('on'); setTimeout(() => sh.remove(), 200); document.removeEventListener('keydown', key); };
     const key = e => { if (e.key === 'Escape') close(); };

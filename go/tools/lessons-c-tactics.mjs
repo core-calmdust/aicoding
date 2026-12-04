@@ -20,6 +20,7 @@ const ladder = (tgt, extra) => [{ goal: 'capture', tgt, depth: 14, libsOnly: tru
 const snap = tgt => [{ goal: 'capture', tgt, depth: 5, maxLibs: 3 }];   // (2026-12-04 担当A1) ウッテガエシ: every first move read with maxLibs 3
 const tac = (tgt, depth) => [{ goal: 'capture', tgt, depth }];
 const tac3 = (tgt, depth) => [{ goal: 'capture', tgt, depth, maxLibs: 3 }];   // (2026-12-04 担当A3) 手筋の総合: every first move read with maxLibs 3
+const dbl = tgt => [{ goal: 'capture', tgt, depth: 5, maxLibs: 3 }];   // (2026-12-04 担当A1) 両アタリ: every first move read with maxLibs 3
 export const steps = [
 // ------------------------------------------------------------------ 1
 { id: 'ladder', course: 'tactics',
@@ -115,22 +116,24 @@ export const steps = [
   goal: { ja: '両アタリで石を取ってください', en: 'Capture with a double atari' },
   hint: { ja: '2つの石に共通するダメはどこ？', en: 'Which liberty do the two groups share?' },
   diagram: { rows: [E7, E7, '..X.X..', '.XO.OX.', E7, E7, E7], marks: [['D4', 'ok']] },
+  // (2026-12-04 担当A1) 旧1問目＝見本・準備の盤（⑤）、旧3・4問目＝同じ盤の反転・色違い（⑤）、旧5問目＝手筋の総合4問目と同じ盤（⑤）、
+  // 旧1・3・4問目は maxLibs 3 で読むと片方だけのアタリでも取れた（②）→ 1・3・4・5問目を作り直し。相手は片方だけのアタリなら共通の点につないで逃げる形。
   problems: [
-    { rows: [E7, E7, '..X.X..', '.XO.OX.', E7, E7, E7], turn: 1, ok: ['D4'], line: ['D4', 'C3', 'E3'], chk: tac(['C4', 'E4'], 2),
-      why: { ja: '<bdi>D4</bdi>で白2子が同時にアタリ。白は片方しか逃げられません。', en: '<bdi>D4</bdi> puts both white stones in atari. White can save only one of them.' },
-      ng: { ja: '片方だけのアタリでは逃げられます。2つの石に共通のダメ<bdi>D4</bdi>が急所です。', en: 'A single atari just lets White run. The shared liberty <bdi>D4</bdi> is the key point.' } },
-    { rows: [E7, '...O...', '..OX...', '.OX....', E7, E7, E7], turn: 2, ok: ['D4'], line: ['D4', 'C3', 'E5'], chk: tac(['C4', 'D5'], 2),
+    { n: 9, ab: ['B3', 'C4', 'E4'], aw: ['C3', 'D4'], view: [0, 2, 6, 8], turn: 1, ok: ['D3'], line: ['D3', 'C2', 'D5'], chk: dbl(['C3', 'D4']),
+      why: { ja: '<bdi>D3</bdi>に切ると、白<bdi>C3</bdi>と<bdi>D4</bdi>が同時にアタリ。白は片方しか逃げられません。', en: 'Cut at <bdi>D3</bdi>: white <bdi>C3</bdi> and <bdi>D4</bdi> are both in atari. White can save only one of them.' },
+      ng: { ja: '<bdi>C2</bdi>や<bdi>D5</bdi>で片方だけアタリにすると、白は<bdi>D3</bdi>につないでダメが3つになり、逃げられます。', en: 'Atari on just one stone, at <bdi>C2</bdi> or <bdi>D5</bdi>, lets White connect at <bdi>D3</bdi> with three liberties and run.' } },
+    { rows: [E7, '...O...', '..OX...', '.OX....', E7, E7, E7], turn: 2, ok: ['D4'], line: ['D4', 'C3', 'E5'], chk: dbl(['C4', 'D5']),
       why: { ja: '斜めの黒2子の切れ目<bdi>D4</bdi>に切ると両アタリ。どちらかを取れます。', en: 'Cutting at <bdi>D4</bdi>, between the diagonal black stones, is a double atari. White captures one of them.' },
       ng: { ja: '黒<bdi>C4</bdi>と<bdi>D5</bdi>はどちらもダメ2つ。共通のダメ<bdi>D4</bdi>で切りましょう。', en: 'Black <bdi>C4</bdi> and <bdi>D5</bdi> each have two liberties. Cut at their shared liberty, <bdi>D4</bdi>.' } },
-    { rows: [E9, E9, E9, E9, E9, E9, '..X.X....', '.XO.OX...', E9], view: [0, 4, 8, 8], turn: 1, ok: ['D2'], line: ['D2', 'C1', 'E1'], chk: tac(['C2', 'E2'], 2),
-      why: { ja: '<bdi>D2</bdi>で白2子が両アタリ。辺でも考え方は同じです。', en: '<bdi>D2</bdi> is a double atari on the two white stones. The same idea works on the edge.' },
-      ng: { ja: '<bdi>C1</bdi>や<bdi>E1</bdi>のアタリは片方だけ。<bdi>D2</bdi>なら一度に2つです。', en: 'Atari at <bdi>C1</bdi> or <bdi>E1</bdi> hits only one stone; <bdi>D2</bdi> hits both.' } },
-    { rows: T.flipV(T.swap([E9, E9, E9, E9, E9, E9, '..X.X....', '.XO.OX...', E9])), view: [0, 0, 8, 4], turn: 2, ok: ['D8'], line: ['D8', 'C9', 'E9'], chk: tac(['C8', 'E8'], 2),
-      why: { ja: '白<bdi>D8</bdi>で黒<bdi>C8</bdi>と<bdi>E8</bdi>が同時にアタリになります。', en: 'White <bdi>D8</bdi> puts black <bdi>C8</bdi> and <bdi>E8</bdi> in atari at the same time.' },
-      ng: { ja: '2つの黒石が共有しているダメ<bdi>D8</bdi>を探しましょう。', en: 'Look for the liberty the two black stones share: <bdi>D8</bdi>.' } },
-    { rows: T.flipH(T.swap(['.........', '.........', '...O.....', '..OX.....', '.OX......', E9, E9, E9, E9])), turn: 1, ok: ['F5'], line: ['F5', 'G4', 'E6'], chk: tac(['F6', 'G5'], 2),
-      why: { ja: '斜めの白2子の切れ目<bdi>F5</bdi>に切れば両アタリ。片方を取れます。', en: 'Cut at <bdi>F5</bdi>, the gap between the diagonal white stones: a double atari.' },
-      ng: { ja: '白<bdi>F6</bdi>と<bdi>G5</bdi>は斜めにつながっているだけ。切れ目の<bdi>F5</bdi>が急所です。', en: 'White <bdi>F6</bdi> and <bdi>G5</bdi> are only diagonally linked. The cutting point <bdi>F5</bdi> is vital.' } },
+    { n: 9, ab: ['C5', 'D6', 'G5', 'F4'], aw: ['D5', 'F5', 'E3'], turn: 1, ok: ['E5'], line: ['E5', 'F6', 'D4'], chk: dbl(['D5', 'F5']),
+      why: { ja: '白2子のあいだの<bdi>E5</bdi>に打つと、<bdi>D5</bdi>も<bdi>F5</bdi>も同時にアタリ。片方を取れます。', en: 'Play <bdi>E5</bdi>, between the two white stones: <bdi>D5</bdi> and <bdi>F5</bdi> are in atari at once. Black captures one.' },
+      ng: { ja: '<bdi>D4</bdi>や<bdi>F6</bdi>で片方だけアタリにすると、白は<bdi>E5</bdi>につないで3子になり、ダメが3つに増えます。', en: 'Atari on one stone, at <bdi>D4</bdi> or <bdi>F6</bdi>, lets White connect at <bdi>E5</bdi>: three stones with three liberties.' } },
+    { n: 9, ab: ['C2', 'D2', 'E3', 'E5'], aw: ['B2', 'C3', 'D3', 'C1', 'F3'], view: [0, 2, 7, 8], turn: 2, ok: ['E2'], line: ['E2', 'E4', 'D1'], chk: dbl(['C2', 'E3']),
+      why: { ja: '<bdi>E2</bdi>に切ると、黒2子（<bdi>C2</bdi>・<bdi>D2</bdi>）と黒<bdi>E3</bdi>が同時にアタリ。どちらかを取れます。', en: 'Cut at <bdi>E2</bdi>: the two black stones (<bdi>C2</bdi>, <bdi>D2</bdi>) and black <bdi>E3</bdi> are in atari at once. White captures one side.' },
+      ng: { ja: '<bdi>D1</bdi>や<bdi>E4</bdi>で片方だけアタリにすると、黒は<bdi>E2</bdi>につないで4子になり、ダメが3つに増えます。', en: 'Atari on one side, at <bdi>D1</bdi> or <bdi>E4</bdi>, lets Black connect at <bdi>E2</bdi>: four stones with three liberties.' } },
+    { n: 9, ab: ['G5', 'G6', 'F7', 'F4', 'E3'], aw: ['F5', 'F6', 'E4'], turn: 1, ok: ['E5'], line: ['E5', 'E6', 'D4'], chk: dbl(['F5', 'E4']),
+      why: { ja: '切れ目の<bdi>E5</bdi>に切ると、白2子（<bdi>F5</bdi>・<bdi>F6</bdi>）と白<bdi>E4</bdi>が同時にアタリ。片方を取れます。', en: 'Cut at <bdi>E5</bdi>: the two white stones (<bdi>F5</bdi>, <bdi>F6</bdi>) and white <bdi>E4</bdi> are in atari at once. Black captures one side.' },
+      ng: { ja: '<bdi>E6</bdi>や<bdi>D4</bdi>で片方だけアタリにすると、白は<bdi>E5</bdi>につないで4子になり、左へ逃げ出します。', en: 'Atari on one side, at <bdi>E6</bdi> or <bdi>D4</bdi>, lets White connect at <bdi>E5</bdi>: four stones that run out to the left.' } },
   ] },
 // ------------------------------------------------------------------ 5
 { id: 'tesuji', course: 'tactics',

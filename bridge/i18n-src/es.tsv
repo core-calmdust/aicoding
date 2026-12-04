@@ -319,7 +319,7 @@ tu.follow.b	Si tienes el palo que se sacó, <b>debes jugarlo</b>. Solo si no tie
 tu.trump.t	Triunfos
 tu.trump.b	El palo de <b>triunfo</b> es especial: si no puedes asistir, un triunfo (<b>un fallo</b>) gana a cualquier otro palo, ¡aunque sea pequeño!
 tu.flow.t	Cómo va una mano
-tu.flow.b	Primero la <b>subasta</b>: una pareja promete cuántas bazas hará y qué palo es triunfo (<b>el contrato</b>). Luego se <b>juegan</b> las 13 bazas. 4♠ significa: triunfo ♠ y 6 + 4 = <b>10 bazas</b>.
+tu.flow.b	Primero la <b>subasta</b>: una pareja promete cuántas bazas hará y qué palo es triunfo (<b>el contrato</b>). Luego se <b>juegan</b> las 13 bazas. 4♠ significa: triunfo ♠ y 6 + 4 = <b>10 bazas</b>. Con 25 entre los dos podéis ir a <b>manga</b>: un contrato con gran prima (3SA, 4♥, 4♠…).
 tu.hcp.t	Contar puntos
 tu.hcp.b	La fuerza se cuenta en <b>PH</b>: A 4, R 3, D 2, J 1. Tu mano tiene <b>17</b> y cinco picas. ¡Con 12 o más puedes abrir!
 tu.box.t	La caja de subasta
@@ -329,7 +329,7 @@ tu.open.b	12+ puntos y cinco picas: ¡declara <b>1♠</b>! Pulsa 1, luego ♠ y 
 tu.wpass.t	Oeste pasa
 tu.wpass.b	Oeste <b>pasa</b>: demasiado débil para hablar. ¡Ahora le toca a tu compañero!
 tu.raise.t	El compañero dice 2♠
-tu.raise.b	El <b>2♠</b> de Norte significa «tres o más picas y 6–10 puntos». La <b>ayuda de subasta</b> de la derecha siempre muestra qué significa una voz.
+tu.raise.b	El <b>2♠</b> de Norte significa «tres o más picas y 6–10 puntos». La <b>ayuda de subasta</b> (en el ordenador, el panel derecho; en el móvil, la pestaña [Subasta] de abajo) siempre muestra qué significa cada voz.
 tu.game.t	A por la manga: 4♠
 tu.game.b	Tus 17 + los 6–10 del compañero: unos <b>25 entre los dos</b>. Cinco picas + tres o más = ¡<b>fit de 8 cartas</b>! Declara la manga, <b>4♠</b>.
 tu.contract.t	¡Contrato fijado!
@@ -366,10 +366,10 @@ tu.finOk.t	¡El impasse funcionó!
 tu.finOk.b	Oeste jugó el ♣8 y <b>tu dama ganó</b>: Este tenía el rey. Mira el contador: ¡ya tienes muchas bazas!
 tu.made.t	¡4♠ cumplido!
 tu.made.b	Diez bazas: el contrato está <b>cumplido</b>. Si haces menos, <b>multa</b>, y puntúan los rivales.
-tu.score.t	El tanteo
-tu.score.b	4♠ vale 30 por baza × 4 = <b>120</b>. 100 o más es una <b>manga</b>, con un gran premio: por eso se busca la manga (3SA, 4♥, 4♠, 5♣, 5♦).
+tu.score.t	La puntuación (rubber)
+tu.score.b	Las bazas de 4♠ valen 30 × 4 = <b>120</b>. Se anotan <b>bajo la línea</b>; 100 o más bajo la línea es una <b>manga</b>. Quien gana dos mangas primero se lleva el <b>rubber</b> y una prima de 700 (500 si los rivales tienen una manga). Las bazas de más y las multas van <b>sobre la línea</b>.
 tu.help.t	Ayuda de subasta y pistas
-tu.help.b	El cuadro del entrenador muestra qué significa cada voz y la <b>voz sugerida</b>; durante el carteo, el cumplimiento de cada carta. <b>Pista</b> elige la sugerencia.
+tu.help.b	El <b>entrenador</b> (en el móvil, la pestaña [Entrenador] de abajo) muestra qué significa cada voz y la <b>voz sugerida</b>; en el carteo, la probabilidad de cumplir con cada carta. <b>Pista</b> elige la sugerencia.
 tu.learn.t	Mejorar
 tu.learn.b	Las <b>lecciones</b> enseñan subasta y carteo paso a paso, los <b>problemas</b> son a doble muerto y <b>Reglas</b> repasa el reglamento.
 tu.end.t	¡Listo, miau!
@@ -387,8 +387,8 @@ tu.p10	ganar 10 bazas
 tu.pNorth	desde el muerto
 tu.pSouth	tú
 tu.pEast	el rey de Este
-tu.pTrick	puntos de bazas
-tu.pGame	premio de manga
+tu.pTrick	bajo la línea: bazas
+tu.pGame	dos mangas (100 cada una)
 tu.offer.h	¿Nuevo en el bridge?
 tu.offer.p	Aprende jugando una mano en la mesa real con Jesterkit (unos 5 minutos).
 tu.offer.1	Un juego de cuatro con compañero
@@ -527,7 +527,7 @@ lcat.bid	Subasta
 lcat.play	Carteo
 lcat.def	Defensa
 lcatd.basic	Bazas, triunfos y muerto: los cimientos.
-lcatd.bid	De contar puntos a aperturas, respuestas y elegir el contrato.
+lcatd.bid	Desde contar puntos hasta aperturas, respuestas, redeclaraciones, tras 1SA, competencia y slams.
 lcatd.play	El oficio del carteador: impasse, sacar triunfos y fallar.
 lcatd.def	El primer paso de la defensa: la salida.
 lsn.lead	Paso a paso con Jesterkit, moviendo cartas reales. Cada problema es un reparto nuevo.
@@ -664,3 +664,69 @@ ls.lead.ex	Ejemplo: elige el palo que brilla.
 ls.lead.q	Contrato de Este. ¿De qué palo sales?
 ls.lead.h1	¿Habló tu compañero (Norte)? ¿Es SA?
 ls.lead.h2	El palo del compañero; contra SA tu palo largo; contra un palo una secuencia fuerte.
+res.p.below	Puntos de bazas
+res.p.belowL	Bazas (bajo la línea)
+res.p.over	Bazas de más
+res.p.insult	Contrato doblado cumplido
+res.p.slam	Prima de slam
+res.p.game	Prima de manga
+res.p.part	Prima de parcial
+res.p.under	{n} multa (para la defensa)
+res.p.honors	Honores
+res.p.part4	Parcial en la 4.ª mano
+res.p.rubber	Prima de rubber
+tu.chap5	Practica la subasta
+tu.q1.t	Elige tu respuesta
+tu.q1.b	Tu compañero (Norte) abre <b>1♥</b> y Este pasa. ¿Qué dices con esta mano? Elige una de las cuatro.
+tu.q1.ok	¡Correcto! Con tres o más corazones y 6–10 puntos (esta mano tiene 8), apoya a <b>2♥</b>: una sola voz dice «tenemos fit a corazones y esta es mi fuerza».
+tu.q1.ng	¡Casi! Cuenta tus puntos (A 4, K 3, Q 2, J 1) y tus cartas del palo de tu compañero, corazones. Con 6 o más no se pasa.
+tu.q2.t	Abrir de 1SA
+tu.q2.b	Ahora repartes tú. ¿Cuál es tu primera voz con esta mano?
+tu.q2.ok	¡Correcto! Con 15–17 puntos y mano <b>equilibrada</b> (sin palos muy cortos), abre <b>1SA</b>: una voz muestra fuerza y forma. Tu compañero puede usar Stayman (2♣) o una transferencia (practícalas en las lecciones).
+tu.q2.ng	¡Casi! Cuenta primero los puntos (esta mano tiene 15). Una mano de 15–17 sin palos muy cortos tiene una apertura especial.
+tu.pRubber	prima de rubber
+ls.rebid.t	La redeclaración del abridor
+ls.rebid.d	Tu segunda voz, tras la respuesta del compañero.
+ls.rebid.k1	Tras abrir y recibir respuesta, tu segunda voz cuenta más sobre tu <b>fuerza</b> y tu <b>forma</b>.
+ls.rebid.k2	Con cuatro cartas del palo del compañero, <b>apoya</b> (un escalón si mínimo, salto si fuerte). Con 12–14 equilibrada, <b>1SA</b>.
+ls.rebid.k3	<b>Repite</b> un palo largo (muestra seis) o di un <b>palo nuevo</b> con otro palo de cuatro. Cada voz dice además «mínima o fuerte».
+ls.rebid.ex	Ejemplo: redeclara con los botones que brillan.
+ls.rebid.q	Abriste y tu compañero respondió. ¿Tu segunda voz?
+ls.rebid.h1	¿Cuántas del palo del compañero tienes? Cuatro: apoya.
+ls.rebid.h2	¿Sin fit? Equilibrada → 1SA; si no, repite un palo largo o muestra otro de cuatro.
+ls.two.t	El 2♣ fuerte y los dos débiles
+ls.two.d	Aperturas para manos muy fuertes y para manos débiles con un palo largo.
+ls.two.k1	Con <b>22 o más</b>, abre <b>2♣</b>: un «soy fuerte» artificial, nada que ver con los tréboles. El compañero debe responder aunque sea débil (normalmente 2♦).
+ls.two.k2	Al revés: con <b>5–10 puntos y un buen palo de seis</b> (♦ ♥ ♠), abre a <b>nivel de dos</b>: un <b>dos débil</b>. Además estorba a los rivales.
+ls.two.k3	En medio (11–21) es la apertura habitual a <b>nivel de uno</b>. Cuenta tus puntos y mira en qué franja estás.
+ls.two.ex	Ejemplo: abre con los botones que brillan.
+ls.two.q	Repartes tú. ¿Tu apertura?
+ls.two.h1	Cuenta: ¿22 o más? ¿5–10? ¿En medio?
+ls.two.h2	El dos débil pide un buen palo de seis, y no tréboles (2♣ es para manos fuertes).
+ls.nt.t	Tras 1SA: Stayman y transferencias
+ls.nt.d	Cómo responder al 1SA del compañero (15–17).
+ls.nt.k1	1SA dice «15–17, equilibrada»: sabes el total al momento y es fácil ver si llegáis a 25.
+ls.nt.k2	Con un mayor de cuatro (♥ o ♠) y 8+, di <b>2♣ = Stayman</b>: «¿tienes cuatro de un mayor?». Con cinco o más en un mayor, <b>transfiere</b>: 2♦ para corazones, 2♥ para picas, y tu compañero dirá tu palo.
+ls.nt.k3	¿Sin mayor? Decide solo por puntos: 0–7 pasa, 8–9 2SA (invitación), 10–15 3SA.
+ls.nt.ex	Ejemplo: responde con los botones que brillan.
+ls.nt.q	Tu compañero (Norte) abrió 1SA. ¿Tu respuesta?
+ls.nt.h1	Primero los mayores: cinco o más → transferencia; cuatro → Stayman.
+ls.nt.h2	La transferencia es «el palo de abajo»: 2♦ para corazones, 2♥ para picas.
+ls.overcall.t	Intervenciones y dobles informativos
+ls.overcall.d	Entrar en la subasta cuando abren los rivales.
+ls.overcall.k1	Aunque abran, con un <b>buen palo de cinco</b> y 8+ puedes <b>intervenir</b> diciendo ese palo. A nivel de uno 8–16, a nivel de dos 10+.
+ls.overcall.k2	¿Corto en su palo (dos o menos), con <b>apoyo en los otros tres</b> y 12+? <b>Doblo (X)</b>. No es de castigo: es informativo, «compañero, di tu mejor palo».
+ls.overcall.k3	15–18 equilibrada con parada en su palo: <b>1SA</b>. ¿Nada de esto? <b>Pasa</b>, no fuerces.
+ls.overcall.ex	Ejemplo: di tu voz con los botones que brillan.
+ls.overcall.q	Este abrió. ¿Tu voz?
+ls.overcall.h1	¿Cuántas de su palo tienes? Si es corto, piensa en doblar.
+ls.overcall.h2	Buen palo de cinco → intervén. Nada → pasa.
+ls.blackwood.t	Blackwood (preguntar ases)
+ls.blackwood.d	Antes de un slam, comprueba que no faltan ases.
+ls.blackwood.k1	Con unos <b>33 puntos</b> entre los dos, el <b>slam</b> (nivel seis, 12 bazas) está cerca. Pero si los rivales tienen dos ases, ganan dos bazas y te multan.
+ls.blackwood.k2	Por eso se dice <b>4SA = Blackwood</b>: «¿cuántos ases?». Respuestas: <b>5♣ = 0 o 4, 5♦ = 1, 5♥ = 2, 5♠ = 3</b>.
+ls.blackwood.k3	Quien pregunta se para a nivel de cinco si faltan dos ases. Quien responde solo <b>cuenta sus ases</b>.
+ls.blackwood.ex	Ejemplo: responde con los botones que brillan.
+ls.blackwood.q	Tu compañero preguntó con 4SA (Blackwood). ¿Tu respuesta?
+ls.blackwood.h1	Cuenta los ases de tu mano.
+ls.blackwood.h2	0 o 4 = 5♣, 1 = 5♦, 2 = 5♥, 3 = 5♠.
