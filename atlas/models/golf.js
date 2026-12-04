@@ -239,7 +239,7 @@
   const geo1 = {}, G1 = (k, f) => geo1[k] || (geo1[k] = share(f()));
   function props(g, h, th, P, W3, K) {
     const TT = T(), Eg = E(), R = R0(h.seed || 3);
-    const put = (m, x, y, z) => { const w = W3(x, y, z); m.position.set(w[0], w[1], w[2]); m.scale.multiplyScalar(K); g.add(m); return m; };
+    const put = (m, x, y, z) => { const w = W3(x, y, z); m.position.set(w[0], w[1], w[2]); m.scale.multiplyScalar(K); m.userData.prop = 1; g.add(m); return m; };   // (prop: the game fades it when it hides the ball or the cup)
     const M = (k, o) => STD(k, o);
     h._list.forEach(t => {
       const z0 = t.lv * Eg.H;
