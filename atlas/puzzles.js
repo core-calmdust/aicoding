@@ -674,20 +674,20 @@
     guide: '../images/atlas/g-plop.webp',
   };
   const C4X = {
-    ja: { hi: 'ポトンウサだよ！ 詰めコネクトフォーで、4つ並べる読みをきたえよう！', mid: 'いい調子！ あと{n}手。', out: '{n}手以内には4つ並ばなかった…', bl: 'おっと、それは悪手。' },
-    en: { hi: "Plopbun here! Let's sharpen your reading with Connect Four puzzles!", mid: 'Nice! Moves left: {n}.', out: "No four — move limit: {n}…", bl: 'Oops — that one is a mistake.' },
-    zh: { hi: '我是叮咚兔！用四子棋谜题锻炼计算力吧！', mid: '不错！还剩{n}手。', out: '没能在{n}手内连成四个…', bl: '哎呀，这步是失误。' },
-    'zh-TW': { hi: '我是叮咚兔！用四子棋謎題鍛鍊計算力吧！', mid: '不錯！還剩{n}手。', out: '沒能在{n}手內連成四個…', bl: '哎呀，這步是失誤。' },
-    ko: { hi: '포통우사야! 커넥트 포 퍼즐로 수읽기를 단련하자!', mid: '좋아! {n}수 남았어.', out: '{n}수 안에 4개를 잇지 못했어…', bl: '앗, 그건 악수야.' },
-    es: { hi: '¡Soy Plopbun! Entrena tu cálculo con problemas de Conecta 4.', mid: '¡Bien! Jugadas restantes: {n}.', out: 'No hubo cuatro — límite de jugadas: {n}…', bl: '¡Uy! Esa es un error.' },
-    fr: { hi: 'C’est Plopbun ! Entraîne ton calcul avec des problèmes de Puissance 4.', mid: 'Bien ! Coups restants : {n}.', out: 'Pas de quatre — limite de coups : {n}…', bl: 'Oups, c’est une erreur.' },
-    pt: { hi: 'Aqui é o Plopbun! Treine o cálculo com problemas de Lig 4.', mid: 'Boa! Lances restantes: {n}.', out: 'Nada de quatro — limite de lances: {n}…', bl: 'Ops, esse é um erro.' },
-    de: { hi: 'Hier ist Plopbun! Trainiere dein Rechnen mit Vier-gewinnt-Aufgaben.', mid: 'Gut! Verbleibende Züge: {n}.', out: 'Keine Vier – Zuglimit: {n}…', bl: 'Hoppla, das ist ein Fehler.' },
-    ru: { hi: 'Это Плопбан! Тренируем расчёт на задачах «Четыре в ряд».', mid: 'Отлично! Осталось ходов: {n}.', out: 'Четвёрки нет — лимит ходов: {n}…', bl: 'Ой, это ошибка.' },
-    tr: { hi: 'Ben Plopbun! Dört Bağlamaca bulmacalarıyla hesap gücünü geliştirelim.', mid: 'Güzel! {n} hamle kaldı.', out: '{n} hamlede dörtlü olmadı…', bl: 'Hay aksi, bu bir hata.' },
-    id: { hi: 'Aku Plopbun! Ayo latih perhitungan dengan soal Connect Four.', mid: 'Bagus! Sisa {n} langkah.', out: 'Tidak ada empat dalam {n} langkah…', bl: 'Ups, itu langkah salah.' },
-    hi: { hi: 'मैं प्लॉपबन हूँ! कनेक्ट फ़ोर पहेलियों से गणना मज़बूत करें।', mid: 'बढ़िया! बची चालें: {n}।', out: 'चार नहीं जुड़े — चालों की सीमा: {n}…', bl: 'उफ़, यह गलती है।' },
-    ar: { hi: 'أنا بلوب بن! لنقوِّ الحساب بألغاز أربعة في صف.', mid: 'رائع! بقي {n}.', out: 'لا أربعة — حدّ النقلات: {n}…', bl: 'عفوًا، هذه نقلة خاطئة.' },
+    ja: { hi: 'ポトンウサだよ！ 詰めコネクトフォーで、4つ並べる読みをきたえよう！', mid: '相手も1枚置いたよ。あと{n}手、次はどの列に落とす？', out: '{n}手以内には4つ並ばなかった…', bl: 'おっと、それは悪手。' },
+    en: { hi: "Plopbun here! Let's sharpen your reading with Connect Four puzzles!", mid: 'The opponent dropped a disc too. Moves left: {n} — which column next?', out: "No four — move limit: {n}…", bl: 'Oops — that one is a mistake.' },
+    zh: { hi: '我是叮咚兔！用四子棋谜题锻炼计算力吧！', mid: '对手也落了一子。还剩{n}手，下一步落哪一列？', out: '没能在{n}手内连成四个…', bl: '哎呀，这步是失误。' },
+    'zh-TW': { hi: '我是叮咚兔！用四子棋謎題鍛鍊計算力吧！', mid: '對手也落了一子。還剩{n}手，下一步落哪一列？', out: '沒能在{n}手內連成四個…', bl: '哎呀，這步是失誤。' },
+    ko: { hi: '포통우사야! 커넥트 포 퍼즐로 수읽기를 단련하자!', mid: '상대도 한 개 떨어뜨렸어. {n}수 남았어, 다음은 어느 열?', out: '{n}수 안에 4개를 잇지 못했어…', bl: '앗, 그건 악수야.' },
+    es: { hi: '¡Soy Plopbun! Entrena tu cálculo con problemas de Conecta 4.', mid: 'El rival también soltó una ficha. Jugadas restantes: {n}. ¿Qué columna sigue?', out: 'No hubo cuatro — límite de jugadas: {n}…', bl: '¡Uy! Esa es un error.' },
+    fr: { hi: 'C’est Plopbun ! Entraîne ton calcul avec des problèmes de Puissance 4.', mid: 'L’adversaire a aussi lâché un jeton. Coups restants : {n}. Quelle colonne ensuite ?', out: 'Pas de quatre — limite de coups : {n}…', bl: 'Oups, c’est une erreur.' },
+    pt: { hi: 'Aqui é o Plopbun! Treine o cálculo com problemas de Lig 4.', mid: 'O rival também soltou uma peça. Lances restantes: {n}. Qual coluna agora?', out: 'Nada de quatro — limite de lances: {n}…', bl: 'Ops, esse é um erro.' },
+    de: { hi: 'Hier ist Plopbun! Trainiere dein Rechnen mit Vier-gewinnt-Aufgaben.', mid: 'Der Gegner hat auch einen Stein eingeworfen. Verbleibende Züge: {n} – welche Spalte jetzt?', out: 'Keine Vier – Zuglimit: {n}…', bl: 'Hoppla, das ist ein Fehler.' },
+    ru: { hi: 'Это Плопбан! Тренируем расчёт на задачах «Четыре в ряд».', mid: 'Соперник тоже бросил фишку. Осталось ходов: {n}. Какой столбец дальше?', out: 'Четвёрки нет — лимит ходов: {n}…', bl: 'Ой, это ошибка.' },
+    tr: { hi: 'Ben Plopbun! Dört Bağlamaca bulmacalarıyla hesap gücünü geliştirelim.', mid: 'Rakip de bir pul attı. {n} hamle kaldı, sıradaki sütun hangisi?', out: '{n} hamlede dörtlü olmadı…', bl: 'Hay aksi, bu bir hata.' },
+    id: { hi: 'Aku Plopbun! Ayo latih perhitungan dengan soal Connect Four.', mid: 'Lawan juga menjatuhkan satu keping. Sisa {n} langkah, kolom mana berikutnya?', out: 'Tidak ada empat dalam {n} langkah…', bl: 'Ups, itu langkah salah.' },
+    hi: { hi: 'मैं प्लॉपबन हूँ! कनेक्ट फ़ोर पहेलियों से गणना मज़बूत करें।', mid: 'विरोधी ने भी एक गोटी गिराई। बची चालें: {n} — अगला कौन-सा कॉलम?', out: 'चार नहीं जुड़े — चालों की सीमा: {n}…', bl: 'उफ़, यह गलती है।' },
+    ar: { hi: 'أنا بلوب بن! لنقوِّ الحساب بألغاز أربعة في صف.', mid: 'أسقط الخصم قرصًا أيضًا. بقي {n} من النقلات، أيّ عمود بعد ذلك؟', out: 'لا أربعة — حدّ النقلات: {n}…', bl: 'عفوًا، هذه نقلة خاطئة.' },
   };
   /* ---------- amazons (2026-11-15): amazons/puzzles.json (themes of kind duel = immobilise the opponent in N, trap = box in the lit
      amazon in N, guard = keep yours free N times, read = read the ending out; all checked exactly by the engine — engine.js pzGood),
@@ -1894,14 +1894,14 @@
         if (!p.off) p.off = { before, c, list, left };
       }
       if (p.used >= p.n) return c4Fail(p, p.off || { before, c, list, left }, fill(C4.out, { n: p.n }));
-      say(onTrack ? B.tx('pz.good', ctx.lang) : B.tx('pz.checking', ctx.lang));
+      say(B.tx('pz.checking', ctx.lang));   // (追91) the same words on and off the solution: no praise on the way
       const dl = await pz().mate(pz().moves(), Math.max(1, p.n - p.used), true); if (p !== cur || stopped || !dl) return;
       await sleep(250); if (p !== cur) return;
       const own = immC4(pz().grid(), 3 - p.me); await pz().play(own.length ? own[0] : pickDef4(dl)); if (p !== cur) return;
       const st = pz().state();
       if (st.winner) return c4Fail(p, p.off, C4.bl);
       if (st.over) return c4Fail(p, p.off, fill(C4.out, { n: p.n }));
-      say(p.off ? fill(C4.mid, { n: p.n - p.used }) : B.tx('pz.yourMove', ctx.lang, { n: p.n - p.used })); p.state = 'play'; pz().wait(); buttons();
+      say(fill(C4.mid, { n: p.n - p.used })); p.state = 'play'; pz().wait(); buttons();
     }
     async function c4Auto(p) {   // 答え: the solution played out (connect4 pzAnswer)
       p.state = 'busy'; buttons(); say(B.tx('pz.showing', ctx.lang));
