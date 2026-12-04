@@ -1426,3 +1426,4 @@ html.mu-ov:not(._) .flycoin{z-index:2147482975}
 .mxx .mxhk:has(sub)::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#f6dfab,#ecca8a);clip-path:polygon(50% 0,88% 14%,100% 100%,0 100%,12% 14%)}
 .mxx .mxhk{isolation:isolate}
 @media (max-width:819px){.mxx .mxhk{width:26px;height:30px;font-size:16.5px}}
+.mxx .mxwall[hidden],.mxx .mxview[hidden]{display:none!important}   /* (2026-12-04 ユーザー: 局を開くと一覧が残ってくっつく — the grid rule above beat the hidden attribute) */
