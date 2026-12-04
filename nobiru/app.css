@@ -1236,3 +1236,6 @@ canvas.nb-cv{image-rendering:auto}
 .hsk-try img{image-rendering:pixelated;object-fit:contain}
 .pav canvas,.pav img.npav{width:100%;height:100%;image-rendering:pixelated;display:block}
 @media (max-width:380px){body.nobi .tabs button{font-size:12px;letter-spacing:-.02em}}   /* 4 tabs (no 変わり種): room for 12 px */
+
+/* the title on one line (app.js fitTitle shrinks it to fit) */
+.top .logo span{white-space:nowrap!important;text-wrap:nowrap;overflow-wrap:normal}
