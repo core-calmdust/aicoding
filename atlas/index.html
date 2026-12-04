@@ -167,7 +167,8 @@ if (/^#[a-z]+\/[a-z0-9-]+/.test(location.hash) && !/^#museum\//.test(location.ha
 </script>
 <script src="gamelist-i18n.js?v=20261204gf1"></script>
 <script src="img/tex/baked.js?v=4"></script>
-<script>/* the 3D core (2026-12-01): three.js r186 (+ the r128 compatibility layer; ?three=128 loads the old version), table3d.js, the card
+<script>/* the 3D core (2026-12-01): three.js r187 (+ the r128 compatibility layer; ?three=128 loads the old version) — since 2026-12-04 the
+   build of only what the site uses (vendor/three-r187-slim.min.js, made by tools/three-slim.js; ?three=full = the whole library), table3d.js, the card
    tables, icons3d.js (the Atlas Mons in the rooms, the icon kit) and gacha3d.js — about 1.2 MB the home page draws nothing with — load after
    the page, in idle time, or at once when something needs them first: Atlas3DCore() → Promise (a board — atlas/lazy.js waits for it —,
    ヒストリア, the museum, the gacha machine). Atlas3DCore.ready once they have run; the 'atlas-3d' event says so.
@@ -175,7 +176,7 @@ if (/^#[a-z]+\/[a-z0-9-]+/.test(location.hash) && !/^#museum\//.test(location.ha
    The places other than the chabudai (tables3d.js, 640 KB) come after the core: with it when one is chosen, else in idle time;
    AtlasPlaces() → Promise, 'atlas-places' tells the page (2026-11-10). */
 (function () {
-  var CORE = (/[?&]three=128\b/.test(location.search) ? ['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'] : ['vendor/three-r187.min.js?v=1', 'vendor/three-compat.js?v=15'])
+  var CORE = (/[?&]three=128\b/.test(location.search) ? ['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'] : [/[?&]three=full\b/.test(location.search) ? 'vendor/three-r187.min.js?v=1' : 'vendor/three-r187-slim.min.js?v=1', 'vendor/three-compat.js?v=15'])
       .concat(['table3d.js?v=195', 'models/cardtables.js?v=4', 'icons3d.js?v=58', 'gacha3d.js?v=8']),
     PLACES = 'tables3d.js?v=174', k = 0, p = null, pp = null, now = /^#[a-z]+\/[a-z0-9-]+/.test(location.hash);
   try { k = +(localStorage.getItem('atlas-table') || 0) || 0; var m = /[?&]tbl=(\d+)/.exec(location.search); if (m) k = +m[1]; } catch (e) {}
