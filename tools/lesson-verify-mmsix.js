@@ -9,9 +9,15 @@
 //   ⑤ 3 points or more differ from every other six board (lessons, diagrams, puzzles; the 16 symmetries, both colours) ⑥ the legal moves
 //      do not go down ⑦⑧ the words: sx_nofly ls.sx_nofly.ng「ミルになりません」= no other move makes a mill, the 2D gold points
 //      (threatPoints) and 3D「金の丸」exist; sx_win ls.sx_win.ng「まだ相手が動けます」= after every other move the opponent can move.
+//   (2026-12-04 21:40 担当A4（手伝い：担当A2）) defend（ただ一つの受け）: ④ you have no reachable mill point and the opponent 1+ (the 2D silver
+//      rings = threatPoints(pos, op), hint「銀の丸は、相手が次にミルを作れる点」), the answer makes no mill and leaves the opponent none (3D
+//      「取られない、閉じこめられない受け」), every other move is a database loss (2D ls.defend.why「ほかの手では大きく損」) ⑧ P.sc = the exact
+//      plies to the end (2D「N手で負け」, the draw 0) ⑦ モリフク's words for every wrong move: a claim that the opponent's mill point stays is
+//      true, a claim that it makes no mill is true. (The six board has almost no moving-phase position whose one holding move fills the
+//      opponent's mill point — 0 in about 3.6 × 10⁷ random boards — so the problems may be in the placing phase.)
 // node -e "console.log(require('./tools/lesson-verify-mmsix.js').verify())"
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), ROOT = path.join(__dirname, '..');
-const SX_DONE = new Set(['sx_nofly', 'sx_win']);
+const SX_DONE = new Set(['sx_nofly', 'sx_win', 'defend']);
 let PF = null;
 function db() { if (PF) return PF; PF = require(path.join(ROOT, 'morris/perfect.js')); PF.setDB(zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'morris/six.mdb.gz')))); return PF; }
 // the 16 symmetries of the six board (the square's 8 × outer ring ↔ inner ring)
@@ -24,10 +30,21 @@ function syms(G) {
   return T;
 }
 const better = (a, b) => a.r !== b.r ? a.r > b.r : a.r > 0 ? a.z < b.z : a.r < 0 ? a.z > b.z : false;
+const thrPts = (G, pos, p) => { const r = new Set(), b = pos.b; G.mills.forEach(m => { const own = m.filter(i => b[i] === p).length, e = m.filter(i => !b[i]);
+  if (own === 2 && e.length === 1 && (pos.hand[p] > 0 || G.adj[e[0]].some(q => b[q] === p && !m.includes(q)))) r.add(e[0]); }); return r; };   // (= morris/index.html threatPoints, no flying in six)
+// the exact plies to the end after m (winner shortest, loser longest; = tools/lesson-verify.js morrisSix)
+function dtm(E, PF, G, spec, m) {
+  const memo = new Map(), Wn = (p, d) => { if (d < 1) return false; const k = p.h1 + ':' + d + 'w'; if (memo.has(k)) return memo.get(k); let ok = false;
+      for (const e of PF.moveVals(p, [], p.moves())) { if (e.r <= 0) continue; p.play(e.m); const r = p.status() === -1 || Ls(p, d - 1); p.undo(e.m); if (r) { ok = true; break; } } memo.set(k, ok); return ok; },
+    Ls = (p, d) => { if (p.status() === -1) return true; if (d < 1) return false; const k = p.h1 + ':' + d + 'l'; if (memo.has(k)) return memo.get(k); let ok = true;
+      for (const x of p.moves()) { p.play(x); const r = p.status() !== -1 && Wn(p, d - 1); p.undo(x); if (!r) { ok = false; break; } } memo.set(k, ok); return ok; };
+  const pos = E.Pos.from(G, spec), v = PF.moveVals(pos, [pos.h1], [m])[0]; pos.play(m); if (pos.status() === -1) return E.WIN - 1; if (!v.r) return 0;
+  for (let d = 0; d <= 31; d++) if (v.r > 0 ? Ls(pos, d) : Wn(pos, d)) return v.r > 0 ? E.WIN - 1 - d : -(E.WIN - 1 - d); return null;
+}
 function verify(opt) {
   const E = require(path.join(ROOT, 'morris/engine.js')), P6 = db(), G = E.geom('six'), NO = E.NONE, SY = syms(G), out = [];
   const L = (opt && opt.six) || JSON.parse(fs.readFileSync(path.join(ROOT, 'morris/lessons-six.json'), 'utf8'));
-  const Z = JSON.parse(fs.readFileSync(path.join(ROOT, 'morris/puzzles-six.json'), 'utf8'));
+  const Z = JSON.parse(fs.readFileSync(path.join(ROOT, 'morris/puzzles-six.json'), 'utf8')), W = require('./lesson-verify-mmbasic.js').words3d();
   const all = [];   // [label, board string]
   L.steps.forEach(st => { if (st.diagram) { const b = Array(16).fill(0); (st.diagram.p1 || []).forEach(n => (b[G.names.indexOf(n)] = 1)); (st.diagram.p2 || []).forEach(n => (b[G.names.indexOf(n)] = 2)); all.push([st.id + ' diagram', b.join('')]); }
     (st.problems || []).forEach((P, j) => all.push([st.id + ' q' + (j + 1), P.s.b])); (st.warmup || []).forEach((P, j) => P.s && all.push([st.id + ' warm' + (j + 1), P.s.b])); });
@@ -55,6 +72,16 @@ function verify(opt) {
         if (reach.size !== 1) add(`④⑧ the opponent's pieces reach ${reach.size} empty points (ls.sx_win.hint「最後の空き点」)`);
         for (const m of ok) { const a = pos.clone(); a.play(m); if (E.mRm(m) !== NO) add('④ the answer takes a piece (not a blockade)'); if (a.status() !== -1) add('④ the answer leaves the opponent a move'); }
         for (const e of V) if (!ok.has(e.m)) { const a = pos.clone(); a.play(e.m); if (a.status() !== 0) add(`⑧ after ${e.m} the opponent cannot move (ls.sx_win.ng「まだ相手が動けます」)`); } }
+      if (st.id === 'defend') { const my = thrPts(G, pos, me), op = thrPts(G, pos, o), c = pos.clone(); c.play(P.best);
+        if (pos.cnt[me] + pos.hand[me] < 4 || pos.cnt[o] + pos.hand[o] < 4) add('④ fewer than 4 pieces a side');
+        if (my.size || !op.size) add(`④ reachable mill points: yours ${my.size} (want 0), the opponent's ${op.size} (want 1+: the 2D silver rings)`);
+        if (E.mRm(P.best) !== NO || thrPts(G, c, o).size) add(`④ the answer: a mill ${E.mRm(P.best) !== NO}, the opponent's mill points after ${thrPts(G, c, o).size} (want 0)`);
+        V.forEach(e => { if (!ok.has(e.m) && e.r >= 0) add(`④⑧ ${pos.name(e.m)} is not a loss (2D ls.defend.why「ほかの手では大きく損」)`); });
+        const S = new Map(P.sc || []); V.forEach(e => { const d = dtm(E, P6, G, P.s, e.m); if (S.get(e.m) !== d) add(`⑧ P.sc ${pos.name(e.m)} = ${S.get(e.m)}, the exact plies to the end give ${d}`); });
+        const Wd = W.mrLsJa(E, Object.assign({ v: 'six' }, st), P, j, k => k === 'ok' ? '緑の手' : '赤の手', 0);
+        V.forEach(e => { if (ok.has(e.m)) return; const t = Wd.ng(e.m), c2 = pos.clone(); c2.play(e.m);
+          if (/空いたまま|ミルの点に入れる|2つ並びがそのまま|ミルを作られる点が|2つ並びを放って|ねらいが残|2つ並びが残|ミルの点はまだ生き|作りかけのミルをそのまま|2つ並びが消えない|ミルの点が残/.test(t) && !thrPts(G, c2, o).size) add(`⑦ ${pos.name(e.m)}: the words say the opponent's mill point stays, the board has none: ${t}`);
+          if (/(?<!戻っても)ミルにならない|そろわない|そろわず/.test(t) && E.mRm(e.m) !== NO) add(`⑦ ${pos.name(e.m)} makes a mill, but the words say it does not: ${t}`); }); }
       // ⑤
       for (const [lb, b] of all) { if (lb === st.id + ' q' + q) continue; const d = dist(P.s.b, b); if (d < 3) add(`⑤ ${d} points from ${lb}`); }
     }); });
