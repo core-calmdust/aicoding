@@ -14,7 +14,7 @@
 (function () {
   'use strict';
   const A = window.AtlasNPC = window.AtlasNPC || {};
-  A.LEVELS = { diamond: 20, chess: 33, shogi: 30, go: 37, reversi: 36, gomoku: 20, checkers: 20, xiangqi: 20, janggi: 23, tafl: 30, ur: 20, senet: 20, morris: 11,
+  A.LEVELS = { chaturaji: 15, diamond: 20, chess: 33, shogi: 30, go: 37, reversi: 36, gomoku: 20, checkers: 20, xiangqi: 20, janggi: 23, tafl: 30, ur: 20, senet: 20, morris: 11,
     riichi: 10, gbmj: 20, connect4: 9, dots: 12, mancala: 11, backgammon: 10, hex: 20, fanorona: 20, ugolki: 28, agon: 28, konane: 26, latrunculi: 26, foxgeese: 20, patolli: 20, ludo: 20, carrom: 20, crokinole: 20, hockey: 20, botao: 20, alquerque: 20, amazons: 28, hitblow: 20, cube4: 12, golf: 20, sugoroku: 20, goose: 20, liubo: 20, domino: 20 };
   const N = s => { const p = s.split('|'), k = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'ru', 'hi', 'ar'], o = {}; k.forEach((l, i) => { o[l] = p[i] || p[1]; }); ['es', 'fr', 'pt', 'de', 'id', 'tr'].forEach(l => { o[l] = o.en; }); return o; };
   const b = (v, m, n) => ({ v, m, n: N(n) });
@@ -198,6 +198,13 @@
       b('cool', { a: 'cat', c: [0xb07040, 0xf0d8c0, 0x2a2a38], held: 'stone', ex: ['scarf'], sc: 0x2a2a38 }, 'フォッサンン|Fossan|福萨萨|福薩薩|포산|Фоссан|फ़ॉसन|فوسان'),
       b('hothead', { a: 'bird', c: [0x8a7a60, 0xf0e6d0, 0x6a9a5a], beak: 0x8a8a8a, held: 'stone', ex: ['crest'] }, 'エピオルン|Aepyorn|象鸟宝|象鳥寶|에피오른|Эпиорн|एपियोर्न|إيبيورن'),
       b('king', { a: 'monkey', c: [0x2a2a33, 0xfbfaf4, 0xffd65a], hat: 'bigcrown', held: 'staff', ex: ['robe', 'cape'], rc: 0xfbfaf4, cape: 0xd83a4a }, 'インドリオ|Indrio|因德里奥|因德里奧|인도리오|Индрио|इंड्रियो|إندريو'),
+    ],
+    chaturaji: [   // チャトラジ (2026-12-04): India — a palm squirrel with the long dice (pāśaka), the peacock of the boats' prows (the rules guide マユラン), chaturanga's horse, al-Bīrūnī who wrote the game down (an owl scholar in a turban), and the top boss, a raja elephant
+      b('sleepy', { a: 'squirrel', c: [0x9a7a5a, 0xf4e6d0, 0xe0ac22], hat: 'turban', hc: [0xe0ac22, 0xc0301f], held: 'die' }, 'パサカリス|Pasquirrel|骰子松鼠|骰子松鼠|파사카리스|Пасквиррел|पास्क्विरल|باسكويرل'),
+      b('lady', { a: 'bird', c: [0x1d5fb8, 0x2f9e7a, 0xe0ac22], beak: 0xc9a040, hat: 'tiara', hc: [0xe0ac22], held: 'fan', ex: ['crest', 'necklace'] }, 'マユラン|Mayuran|孔雀兰兰|孔雀蘭蘭|마유란|Маюран|मयूरन|مايوران'),
+      b('knight', { a: 'horse', c: [0xf0e6d0, 0xfffaf0, 0xc0301f], hat: 'helmet', hc: [0xc9a040, 0xc0301f], held: 'sword', ex: ['horsemane', 'cape'], cape: 0xc0301f }, 'アシュヴァリエ|Ashvalier|骏马骑士|駿馬騎士|아슈발리에|Ашвальер|अश्वालियर|أشفالييه'),
+      b('scholar', { a: 'owl', c: [0x8a6a48, 0xf4e6cc, 0x2f6b4a], hat: 'turban', hc: [0xfbfaf4, 0x2f6b4a], held: 'book', ex: ['glasses', 'longbeard'] }, 'ビルニクロウ|Birunowl|比鲁尼鸮|比魯尼鴞|비루니크로|Бирунаул|बिरूनउल|بيرونول'),
+      b('king', { a: 'elephant', c: [0x8a8a96, 0xd8d8e0, 0xe0ac22], hat: 'bigcrown', hc: [0xffd65a, 0xc0301f], held: 'staff', ex: ['robe', 'cape', 'necklace'], rc: 0x7a2453, cape: 0xc0301f }, 'ジャンボラジャ|Jumboraja|象王大大|象王大大|점보라자|Джамбораджа|जंबोराजा|جامبوراجا'),
     ],
     diamond: [   // ダイヤモンドゲーム (2026-11-30): hopping animals, Halma's Boston, the Pressman brothers' New York, Stern-Halma's star, the French super jumps, Shōwa Japan's Diamond Game, China's tiaoqi; the top boss is a marble with the board's star on its belly
       b('sleepy', { a: 'rabbit', c: [0xfaf4ee, 0xffffff, 0xd8433b], hat: 'cap', hc: [0xd8433b, 0xffffff], held: 'orb' }, 'ピョンハルマ|Hopalma|跳跳兔|跳跳兔|퐁할마|Хопальма|हॉपाल्मा|هوبالما'),

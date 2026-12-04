@@ -28,6 +28,7 @@
     tafl: [null, 'Scandinavia', 'The Norse games of a king defended against attackers. One theory sees the influence of Roman latrunculi. They faded away as chess spread.'],
     foxgeese: [null, 'Iceland & England', 'An uneven hunt of one fox against many geese. The halatafl of the sagas is thought to be an early form, a relative of tafl.'],
     agon: [null, 'England', 'Published in London in 1842: race your pieces to the centre of a hexagonal board. A trapped piece is sent out to the edge.'],
+    chaturaji: [null, "India", "A four-handed chaturanga in which dice choose the pieces, described by al-Biruni around 1030; partners sit opposite. Once claimed as the origin of chess, it is now thought a later variant."],
     chaturanga: ['Chaturanga', 'India', 'The Indian game of four army divisions: infantry, cavalry, elephants and chariots. Most historians see it as the common ancestor of chess, xiangqi and shogi.'],
     shatranj: ['Shatranj', 'Persia & Arabia', 'Chaturanga became shatranj in Persia and swept the Islamic world, reaching Europe through Spain and Italy.'],
     xiangqi: [null, 'China', 'China\'s chess of two kingdoms facing across a river. It appears in stories of about the 8th century; the cannon was added under the Song. Its tie to chaturanga is still debated.'],
