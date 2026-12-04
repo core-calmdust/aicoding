@@ -188,7 +188,25 @@ function verify(opt) {
       if (Wd.hintTx !== hint) add(id, q, '⑧ the hint is not the step\'s own');
     });
   });
+  // (2026-12-04 第3期 担当A2) the scored nine lessons (P.sc, no ok) checked so far — mill（ミルを作る）・block（ミルを防ぐ）:
+  //  ① the answer is the engine's best at depths 9 and 10 ② every other (from → to) scores under 16 at both depths, and no move of the
+  //  stored P.sc (the 2D / 3D score) scores 16 or more either (another removal of the answer's mill may: the choice of the piece is graded 16〜20) ④ mill: the answer makes a mill, the opponent has no
+  //  mill point / block: the answer fills the opponent's only mill point, you have none ⑦ block: every wrong move leaves that point open
+  //  (the words「相手の2つ並びがそのまま」) — mill: every wrong (from → to) makes no mill
+  const DONE_SC = new Set(['mill', 'block']);
+  L.steps.forEach(st => { if (!DONE_SC.has(st.id)) return; const id = st.id;
+    st.problems.forEach((P, j) => { const q = j + 1, pos = E.Pos.from(G, P.s), ms = pos.moves(), me = pos.side, o = 3 - me, key = m => E.mFrom(m) + '-' + E.mTo(m);
+      const my = millPts(pos, me), op = millPts(pos, o), after = m => { const c = pos.clone(); c.play(m); return millPts(c, o).size; };
+      for (const D of [9, 10]) { const Vv = rv(P.s, D); if (!Vv) { add(id, q, `① no engine values (depth ${D})`); continue; }
+        if (V20(Vv, P.best) < 20) add(id, q, `① ${pos.name(P.best)} scores ${V20(Vv, P.best)} at depth ${D}`);
+        ms.filter(m => key(m) !== key(P.best)).forEach(m => { const p = ptsOf(E, Vv, m); if (p >= 16) add(id, q, `② ${pos.name(m)} scores ${p} at depth ${D}`); }); }
+      const S = new Map(P.sc); ms.filter(m => key(m) !== key(P.best)).forEach(m => { const p = ptsOf(E, S, m); if (p >= 16) add(id, q, `② ${pos.name(m)} scores ${p} by P.sc`); });
+      if (id === 'mill') { if (E.mRm(P.best) === NO) add(id, q, '④ the answer makes no mill'); if (op.size) add(id, q, `④ the opponent has ${op.size} mill point(s)`);
+        ms.filter(m => key(m) !== key(P.best) && E.mRm(m) !== NO && E.mTo(m) !== E.mTo(P.best)).forEach(m => { if (ptsOf(E, S, m) >= 16) add(id, q, `② another mill ${pos.name(m)} is as good`); }); }
+      if (id === 'block') { if (my.size) add(id, q, `④ you have ${my.size} mill point(s)`); if (op.size !== 1 || !op.has(E.mTo(P.best))) add(id, q, '④ the answer does not fill the opponent\'s only mill point');
+        ms.filter(m => m !== P.best).forEach(m => { if (!after(m)) add(id, q, `⑦ ${pos.name(m)} also closes the opponent's mill point (the words say it stays open)`); }); } }); });
   return out;
 }
+function V20(V, m) { return ptsOf(ENG.E, V, m); }
 module.exports = { verify, DONE, engine, ptsOf, syms };
 if (require.main === module) { const f = verify(); f.forEach(x => console.log(`NG ${x.step} q${x.q}: ${x.msg}`)); console.log(f.length ? `${f.length} NG` : 'OK morris basics ' + [...DONE].join('・')); process.exit(f.length ? 1 : 0); }
