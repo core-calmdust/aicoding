@@ -1361,3 +1361,7 @@ html.mu-ov:not(._) .flycoin{z-index:2147482975}
 .mxx .mxth svg{filter:drop-shadow(0 3px 6px rgba(90,64,30,.28))}
 @media (max-width:819px){.mxx .mxnote{flex:none}.mxx .mxnote .mxtxt{flex:none;height:9.1em}.mxx .mxlog{flex:none}}
 @media (max-width:819px) and (max-height:700px){.mxx .mxnote .mxtxt{height:7.3em}}
+/* (2026-12-04 名局選の評価: 「〜で遊ぶ」の白い字を、明るいゲーム色の上でも読めるように — 部屋の中だけ色を深く) */
+.mxx .amplay{background:color-mix(in srgb,var(--c) 55%,#000);box-shadow:0 4px 0 color-mix(in srgb,var(--c) 30%,#000)}
+.mxx .amplay:active{box-shadow:0 1px 0 color-mix(in srgb,var(--c) 30%,#000)}
+@media (max-width:819px){.mxx .mxabout dd{font-size:14px}.mxx .mxabout p{font-size:15.5px}}   /* (phone: one size each for the about card's values and the notes' text — fewer type sizes) */
