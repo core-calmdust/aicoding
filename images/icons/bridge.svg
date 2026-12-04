@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <defs>
+    <linearGradient id="bridge-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5cc8"/><stop offset=".55" stop-color="#5b3a96"/><stop offset="1" stop-color="#2a1550"/></linearGradient>
+    <radialGradient id="bridge-tint" cx=".25" cy=".12" r=".95"><stop offset="0" stop-color="#efe2ff" stop-opacity=".3"/><stop offset=".6" stop-color="#efe2ff" stop-opacity=".04"/><stop offset="1" stop-color="#efe2ff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="bridge-face" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffdf6"/><stop offset="1" stop-color="#ecdfc2"/></linearGradient>
+    <linearGradient id="bridge-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7a3"/><stop offset="1" stop-color="#d9a441"/></linearGradient>
+  </defs>
+  <rect width="96" height="96" rx="22" fill="url(#bridge-bg)"/>
+  <rect width="96" height="96" rx="22" fill="url(#bridge-tint)"/>
+  <rect x=".75" y=".75" width="94.5" height="94.5" rx="21.25" fill="none" stroke="#f3e6d4" stroke-opacity=".22" stroke-width="1.5"/>
+  <!-- a fan of the four aces: clubs, diamonds, hearts, spades -->
+  <g stroke="#000" stroke-opacity=".25" stroke-width="1">
+    <g transform="rotate(-27 48 84)"><rect x="33" y="22" width="30" height="44" rx="4" fill="url(#bridge-face)"/><text x="36.5" y="33" font-family="Georgia,serif" font-weight="700" font-size="10" fill="#1d1d24" stroke="none">A</text><text x="40" y="43" font-size="10" text-anchor="middle" fill="#1d1d24" stroke="none">♣</text></g>
+    <g transform="rotate(-9 48 84)"><rect x="33" y="20" width="30" height="44" rx="4" fill="url(#bridge-face)"/><text x="36.5" y="31" font-family="Georgia,serif" font-weight="700" font-size="10" fill="#c0182f" stroke="none">A</text><text x="40" y="41" font-size="10" text-anchor="middle" fill="#c0182f" stroke="none">♦</text></g>
+    <g transform="rotate(9 48 84)"><rect x="33" y="20" width="30" height="44" rx="4" fill="url(#bridge-face)"/><text x="36.5" y="31" font-family="Georgia,serif" font-weight="700" font-size="10" fill="#c0182f" stroke="none">A</text><text x="40" y="41" font-size="10" text-anchor="middle" fill="#c0182f" stroke="none">♥</text></g>
+    <g transform="rotate(27 48 84)"><rect x="33" y="22" width="30" height="44" rx="4" fill="url(#bridge-face)"/><text x="36.5" y="33" font-family="Georgia,serif" font-weight="700" font-size="10" fill="#1d1d24" stroke="none">A</text><text x="40" y="43" font-size="10" text-anchor="middle" fill="#1d1d24" stroke="none">♠</text><text x="48" y="54" font-size="17" text-anchor="middle" fill="#1d1d24" stroke="none">♠</text></g>
+  </g>
+  <!-- the contract chip -->
+  <rect x="31" y="66" width="34" height="18" rx="9" fill="url(#bridge-gold)" stroke="#5a3a10" stroke-opacity=".5"/>
+  <text x="48" y="79.5" font-family="Georgia,serif" font-weight="700" font-size="13" text-anchor="middle" fill="#3a2008">4♠</text>
+</svg>
