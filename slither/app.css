@@ -146,7 +146,7 @@ html[lang=ja] .series,html[lang^=zh] .series,html[lang=ko] .series{text-transfor
 /* the neon board (2026-12-02 ユーザー「もっとネオンっぽい感じがいい」): the board is a dark glass panel in the colour of the stage's
    scene (--hfb, set by app.js; it changes as the game goes on); the bars keep the page's colours */
 body{--hfb:#0a1712}
-#play{height:100svh;display:flex;flex-direction:column;background:var(--hfb);transition:background-color .8s}
+#play{position:relative;height:100svh;display:flex;flex-direction:column;background:var(--hfb);transition:background-color .8s}
 .pboard{--board:var(--hfb);--text:#e8edf6;--mute:#a3aec2;--card:color-mix(in srgb,var(--hfb),#fff 9%);--line:rgba(255,255,255,.14)}
 .pbar{background-image:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 60%);flex:none;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;background:var(--bar);color:#fff;padding:max(8px,env(safe-area-inset-top)) 12px 10px;border-radius:0 0 22px 22px;box-shadow:0 4px 16px color-mix(in srgb,var(--bar) 30%,transparent)}
 .pb{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:#fff}.pb svg{width:24px;height:24px;stroke-width:2.4}
@@ -164,8 +164,8 @@ body{--hfb:#0a1712}
    once, under the canvas (nothing is redrawn for it while drawing) */
 .pboard{border-radius:22px;background-color:var(--hfb);transition:background-color .8s;background-image:radial-gradient(ellipse 75% 65% at 50% 44%,rgba(255,255,255,.045),transparent 70%),radial-gradient(ellipse 100% 95% at 50% 45%,transparent 58%,rgba(0,0,0,.3)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .45 0 0 0 0 .42 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
 #board{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
-.ptoast{position:absolute;left:50%;bottom:8px;transform:translate(-50%,8px);max-width:min(92%,560px);background:color-mix(in srgb,var(--text) 88%,transparent);color:var(--board);padding:9px 16px;border-radius:14px;font-weight:700;font-size:15px;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:5}
-.ptoast.on{opacity:1;transform:translate(-50%,0)}
+.ptoast{position:absolute;left:0;right:0;margin-inline:auto;width:max-content;bottom:8px;word-break:auto-phrase;text-wrap:balance;transform:translateY(8px);max-width:min(92%,560px);background:color-mix(in srgb,#e8edf6 88%,transparent);color:var(--hfb);padding:9px 16px;border-radius:14px;font-weight:700;font-size:15px;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:30}
+.ptoast.on{opacity:1;transform:none}
 .pctl{background-image:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 70%);flex:none;display:flex;align-items:center;justify-content:space-around;width:min(560px,calc(100% - 24px));margin:6px auto max(12px,env(safe-area-inset-bottom));background:var(--bar);border-radius:16px;padding:6px 8px;box-shadow:0 4px 16px color-mix(in srgb,var(--bar) 28%,transparent)}
 .pctl>i{width:1.5px;height:28px;background:rgba(255,255,255,.4)}
 .cb{flex:1;height:50px;display:grid;place-items:center;color:#fff;border-radius:12px;position:relative}
@@ -526,7 +526,7 @@ body[data-theme=night] .tabs button.on{color:#0d1017}
   body[data-screen=play] .tabs{display:none}
   .tabs{bottom:var(--vvb,0px)}
   .tabs button{flex:1 1 0;min-width:0;max-width:120px;flex-direction:column;gap:3px;padding:6px 2px;border-radius:14px;font-size:12px;line-height:1.15}
-  .tabs button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .tabs button span{max-width:100%;line-height:1.25;overflow:visible}   /* (fitTabs in app.js makes a long name fit: no ellipsis) */
   .tabs button svg{display:block;width:22px;height:22px;transition:transform .15s}
   .tabs button.on{background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc2)}
   body[data-theme=night] .tabs button.on{color:var(--acc)}
@@ -756,7 +756,7 @@ body[data-theme=night] .ccoin>b{color:#ffd36b}body[data-theme=night] .ccoin smal
    The band keeps its own text colours on every skin. Checked by sudoku/tools/header-check.js (--pages hitofude). */
 .top{max-width:none;margin:0;min-height:calc(54px + var(--sat,env(safe-area-inset-top)));padding:calc(var(--sat,env(safe-area-inset-top)) + 2px) max(10px,env(safe-area-inset-right)) 2px max(10px,env(safe-area-inset-left));gap:0;position:relative;z-index:5;background:linear-gradient(color-mix(in srgb,var(--card) 80%,transparent),color-mix(in srgb,var(--card) 64%,transparent));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.14);box-shadow:0 2px 14px rgba(90,60,120,.06)}
 .top .brand{flex:1 1 auto;gap:2px;padding:0;line-height:1.05;min-width:0}
-.top .series{display:block;font-size:10.5px;font-weight:500;letter-spacing:.06em;text-transform:none;line-height:1.2;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mute)}
+.top .series{display:block;font-size:12px;font-weight:500;letter-spacing:.03em;text-transform:none;line-height:1.2;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mute)}
 .top .logo{font-size:20px;gap:6px;margin:0;line-height:1.08;min-width:0;max-width:100%;text-align:start}
 .top .icons{position:static;gap:0;flex:none}
 .top .ib{position:relative;width:38px;height:38px;border-radius:12px;background:transparent;box-shadow:none;margin-inline-start:8px;color:var(--text)}.top .ib svg{width:22px;height:22px}

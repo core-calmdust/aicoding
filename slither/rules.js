@@ -315,7 +315,7 @@ function stopBoard() { demoOn = false; if (live) { live.b.destroy(); live = null
 function startBoard(P, my, cleared) {
   R.board.innerHTML = '<canvas class="hb-cv"></canvas><svg class="hfr-ov" aria-hidden="true"></svg><i class="hfr-finger" aria-hidden="true"></i><div class="hfr-shield" hidden></div>';
   const cv = R.board.querySelector('canvas');
-  const b = HB.create(cv, { mini: true, theme: 'night', sound: SND, haptics: () => !demoOn && A.DB.vib,
+  const b = HB.create(cv, { mini: true, theme: 'leaf',   /* (the first stages' scene: the same points and colours as the game) */  sound: SND, haptics: () => !demoOn && A.DB.vib,
     onMove: () => { if (demoOn || !live) return; const m = live.b.marks, bad = HE.badClues(live.P, m).length + HE.badPoints(live.P, m).length; say(bad ? w('ng') : '', bad ? 'ng' : ''); place(); },
     onDone: () => { if (demoOn || gen !== my) return; mark(P.id); say(w(P.ok), 'ok'); A.SND.hint();
       const bt = R.prog.querySelector(`[data-go="${page}"]`); if (bt) bt.classList.add('ok'); R.tk.querySelector('.hfr-again').hidden = false;

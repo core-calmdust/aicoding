@@ -7234,7 +7234,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       blockade: ['相手の駒が動ける空き点を数えてみて。いくつ残ってる？', '最後の逃げ道に、きみの駒を入れるんだ。', '相手の駒のまわりを1つずつ見てみよう。まだあいている点は？', 'ふさいだあと、きみが空けた点から相手が出られないかも確かめて！', '取るより閉じこめ！ 逃げ道はどこかな？'],
       fly: ['まず相手のねらいを確かめて。ふさぎながら、きみの並びも作れる点は？', 'ふさぐ点が、きみの2つ並びの線の上にあったら一石二鳥！', '飛べるのは強みだけど、相手のミルの点がいちばん先！', '駒が3つしかないから、1手もむだにできないね。', '相手が次にそろえたい点、どこかな？'],
       endgame: ['相手のねらいを防いだうえで、ミルの点を2つ作れるところは？', '飛べる相手でも、一度にふさげるのは1つだけ！', '相手の2つ並びが残っていないか、まず見よう！', 'あと1つで並ぶ線を、2本いっしょに作れる点は？', 'あわてずに。守りを確かめてから攻めよう！'],
-      defend: ['相手が次にミルを作れる点はどこかな？ 開け閉めできるミルにも気をつけて。', '動かしたあと、相手の駒がどこへ行けるか数えてみて！', 'ほかの手だと何を取られるか、ひとつずつ考えてみて！', '相手のいちばん強い次の一手は？ それを消す手をさがそう。', 'きみの駒が閉じこめられないかも、忘れずに！'],
+      defend: ['相手が次にミルを作れる点はどこかな？ 開け閉めできるミルにも気をつけて。', '指したあと、相手の駒がどこへ行けるか数えてみて！', 'ほかの手だと何を取られるか、ひとつずつ考えてみて！', '相手のいちばん強い次の一手は？ それを消す手をさがそう。', 'きみの駒が閉じこめられないかも、忘れずに！'],
       sx_nofly: ['金の丸が、動いてくればミルになる点。', 'ミルの点に、線でつながっているきみの駒はどれかな？', 'シックスでは3つでも飛べない！ となりへ1歩で考えよう。', '空き点のとなりにいる駒を、さがしてみて！', 'きみの駒が2つ並ぶ線の、残り1点を見つけて！'],
       sx_win: ['相手の駒が動ける、最後の空き点をふさいでね。', '相手の駒のとなりの空き点は、もう1つしかないはず！', '相手の駒のまわりを、ぐるっと見てみよう！', '動けなくしたら勝ち。逃げ道はどこ？', '取らなくても勝てるんだ。相手の出口をさがして！'],
       tw_diag: ['金の丸が、置けばななめのミルになる点。', '四隅から内側へのびるななめの線を見てみて。', 'トゥエルブは、ななめの線もミルになるんだ。どこかな？', '角の点どうしを結ぶ線に、きみの駒が2つ並んでない？', 'たて・よこだけじゃなく、ななめも忘れずに！'],
@@ -7386,7 +7386,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-morris-lessons', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([Promise.all(MMV.map(v => getJ(`../morris/lessons${v === 'nine' ? '' : '-' + v}.json?v=20261204-a4t`))), Promise.all(['../morris/i18n.js?v=20261204-a2', '../morris/i18n_more.js?v=20261128-mr'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mrEng().catch(() => null)])
+      return (this.p = Promise.all([Promise.all(MMV.map(v => getJ(`../morris/lessons${v === 'nine' ? '' : '-' + v}.json?v=20261204-a3rm`))), Promise.all(['../morris/i18n.js?v=20261204-a2', '../morris/i18n_more.js?v=20261128-mr'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mrEng().catch(() => null)])
         .then(([L, T]) => { const w = {}; try { new Function('window', T)(w); } catch (e) { console.warn('[lessons3d] morris texts', e); } this.I = w.I18N || {};
           const steps = []; L.forEach((d, k) => d.steps.forEach(s => { if (s.problems && s.problems.length) steps.push(Object.assign({ v: MMV[k] }, s)); })); this.data = { steps }; return this; })
         .catch(e => { this.p = null; throw e; }));
