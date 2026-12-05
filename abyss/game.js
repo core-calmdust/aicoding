@@ -520,7 +520,7 @@ let modalStack = [];
 function openModal(html, cls, onClose) {
   const m = $('modal'); m.hidden = false; $('mbox').className = 'mbox ' + (cls || ''); $('mbox').style.setProperty('--cw', cardW() + 'px'); $('mbox').style.setProperty('--k', (cardW() / 240).toFixed(3)); $('mbox').innerHTML = html; modalStack.push(onClose || null); guard(); return $('mbox');
 }
-function closeModal() { const m = $('modal'); m.hidden = true; $('mbox').innerHTML = ''; const f = modalStack.pop(); guard(); if (f) f(); if (tut && !modalStack.length) setTimeout(tutNext, 30); if (!modalStack.length && S && S.pending && !busy && document.body.dataset.screen === 'play') setTimeout(openPending, 60); }
+function closeModal() { const m = $('modal'); m.hidden = true; $('mbox').innerHTML = ''; const f = modalStack.pop(); if (modalStack.length < pendAt) pendAt = 0; guard(); if (f) f(); if (leaving) return; if (tut && !modalStack.length) setTimeout(tutNext, 30); if (!modalStack.length && S && S.pending && !busy && document.body.dataset.screen === 'play') setTimeout(openPending, 60); }
 function confirmBox(msg) {
   return new Promise(res => {
     const b = openModal(`<p class="q">${ESC(msg)}</p><div class="btns"><button class="btn" data-r="0">${T('ui.no')}</button><button class="btn go" data-r="1">${T('ui.yes')}</button></div>`, 'small', () => res(false));
@@ -551,7 +551,10 @@ function chestCard(p) {
   const rows = [[face(1), T('c.trap'), ''], [face(2) + face(3), T('c.coin'), '+4'], [face(4), T('c.torch'), T('c.torchn')], [face(5), T('c.potion'), ''], [face(6), T('c.gear'), T('c.gearn')]];
   return CD.card({ w: cardW(), type: 'loot', art: 'hoard', name: T('c.chest'), badge: `${p.rolls.length}/3`, h: [T('c.roll'), T('c.inside'), ''], rows });
 }
-function openPending() {
+// 答えが要るダイアログ（奇跡・宝箱・亡骸・店・野営・階段）。何段目に開いたかを覚え、戻るでは答えずに保存してタイトルへ出る
+let pendAt = 0, leaving = 0;
+function openPending() { const n = modalStack.length; openPending0(); if (modalStack.length > n) pendAt = n + 1; }
+function openPending0() {
   const p = S && S.pending; if (!p || modalStack.length || S.over) return;
   if (p.type === 'miracle') {
     const b = openModal(`<h3 class="mt gold">${T('mi.t')}</h3><p class="q">${T('mi.p')}</p><div class="btns col"><button class="btn" data-o="torch">${T('mi.torch')}</button><button class="btn" data-o="hp">${T('mi.hp')}</button><button class="btn" data-o="weapon">${T('mi.weapon')}</button></div>`, 'small');
@@ -771,8 +774,13 @@ function guard() {
   if (away && !guarded) { try { history.pushState({ scrawl: 1 }, ''); guarded = true; } catch (e) {} }
   else if (!away && guarded) { guarded = false; ignorePop++; try { history.back(); } catch (e) { ignorePop = 0; } }
 }
+function leaveToTitle() {
+  leaving = 1; try { while (modalStack.length) { modalStack[modalStack.length - 1] = null; closeModal(); } } finally { leaving = 0; pendAt = 0; }
+  if (tut) { endTutorial(); return; } save(); showTitle();
+}
 function goBack() {
   if ($('pop')) { closePop(); return; }
+  if (modalStack.length && pendAt && modalStack.length <= pendAt && S && S.pending && S.pending.type !== 'shop' && document.body.dataset.screen === 'play') { leaveToTitle(); return; }
   if (modalStack.length) { closeModal(); return; }
   if (pen || sel.length) { pen = null; sel = []; hoverCell = null; drawAll(); return; }
   if (document.body.dataset.screen === 'play') { if (tut) { endTutorial(); return; } save(); showTitle(); return; }
