@@ -312,9 +312,9 @@ html[lang=ar] .rt-body,html[lang=ar] .rt h2.rt-title,html[lang=ar] .rt-task,html
   .rt:not(#_):not(#_) > .rt-hd{margin:0 0 4px;min-height:44px}
   .rt:not(#_):not(#_) > .rt-bar{padding-top:6px}
   .rt:not(#_):not(#_) :is(.rt-bar, .rt-finish) button{min-height:44px;font-size:15px}
-  .rt:not(#_):not(#_).rt-row .rt-main.has-board > .rt-side{padding:10px 14px}
+  .rt:not(#_):not(#_).rt-row .rt-main.has-board > .rt-side{padding:8px 13px}
   .rt:not(#_):not(#_).rt-row .rt-main.has-board .rt-task{margin-top:8px}
-  .rt:not(#_):not(#_) h2.rt-title{font-size:17.5px;margin-bottom:4px}
+  .rt:not(#_):not(#_) h2.rt-title{font-size:17.5px;margin-bottom:2px}
   .rt:not(#_):not(#_) .rt-body{font-size:15px;line-height:1.55}
   .rt:not(#_):not(#_) .rt-task{font-size:15px}
   .rt-fin-emb{width:64px;height:64px}
@@ -749,7 +749,7 @@ function box2(main, aspect, need) {
   // board a step at a time until it does (never below 60% of the height)
   if (isRow && !pc && need) {
     // (measured: title + text + the task card of each page; + the card's padding / border, + Back / Next under the card)
-    const barH = innerHeight <= 560 ? 54 : 0, pad = 30, sideV = 24;
+    const barH = innerHeight <= 560 ? 54 : 0, pad = 28, sideV = 20;
     const fits = (w, room) => need(Math.max(160, W - w - cgap - pad), true) + sideV + room <= H;
     // (2026-12-05 v3) the board never goes below 90% of its column (the squares of big boards — ヤンギ・タフル… — stay as large as the
     // screen allows); the text that still does not fit scrolls inside its card (a fade at its foot shows there is more)
