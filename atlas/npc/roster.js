@@ -478,14 +478,14 @@
     // 国標麻将 (gbmj/, 2026-11-29): the story of the official rules — the pandas of Chengdu (the WMO world championship, 2007), the
     // sparrow who keeps the eight flowers, the old coin of the ancient tile-money (萬 = 10,000 coins), the owl who wrote the 81 fan
     // down, the crane referee of the 1998 rules, the tiger of the 8-point minimum, and the dragon of the Big Four Winds (88 pts, UR)
-    gbmj: [
-      b('sleepy', { a: 'panda', c: [0xfbfaf4, 0xffffff, 0x2a2a30], held: 'mjface', f: 'hatsu', ex: ['scarf'], sc: 0x1e8a50 }, 'ハツパンダ|Hatsupanda|发财团团|發財團團|하쓰판다|Хацупанда|हात्सुपांडा|هاتسوباندا'),
-      b('lady', { a: 'bird', c: [0xb8865a, 0xfff2e0, 0xd8283c], beak: 0x3a2a20, hat: 'flowers', hc: [0xd8283c, 0xffd65a], held: 'fan', ex: ['souwings', 'soutail', 'necklace'] }, 'ハナスズメ|Flowersparrow|花雀啾啾|花雀啾啾|하나스즈메|Цветовробей|फ़्लावरस्पैरो|فلاورسبارو'),
-      b('merchant', { a: 'monkey', c: [0xa8743a, 0xffe8cc, 0xc8962a], hat: 'fez', hc: [0x7a1726, 0xffd65a], held: 'mjface', f: 'p1', ex: ['necklace'] }, 'コセンザル|Coinmonkey|古钱猴猴|古錢猴猴|고센자루|Монетка-мартышка|कॉइनमंकी|كوينمانكي'),
-      b('scholar', { a: 'owl', c: [0x8a7460, 0xf4eadc, 0x7a1726], hat: 'mortar', hc: [0x7a1726, 0xffd65a], held: 'mjbook', ex: ['pineyes', 'pinbelly', 'scarf'], sc: 0x7a1726 }, 'バンシュホー|Fanowl|番种咕|番種咕|반슈호|Фанофилин|फ़ैनआउल|فانأول'),
-      b('scholar', { a: 'crane', c: [0xfbfaf4, 0xffffff, 0xd8283c], beak: 0x5a5a6a, hat: 'mortar', hc: [0x2a2a38, 0xd8283c], held: 'scroll' }, 'キテイヅル|Rulecrane|规则鹤鹤|規則鶴鶴|기테이즈루|Правижуравль|रूलक्रेन|رولكرين'),
-      b('cool', { a: 'tiger', c: [0xffa040, 0xfff4e6, 0x2a2a38], hat: 'crown', hc: [0xffd65a, 0xd8283c], held: 'mjface', f: 'chun', ex: ['cape'], cape: 0x7a1726 }, 'ハチテントラ|Eightiger|八番虎虎|八番虎虎|하치텐토라|Восьмитигр|एटाइगर|إيتايغر'),
-      b('king', { a: 'dragon', c: [0xc8962a, 0xfff4dc, 0x7a1726], held: 'mjface', f: 'hatsu', ex: ['sangenspine', 'tenbouhorns', 'cape'], cape: 0x1e8a50 }, 'スーシードラ|Sixidra|四喜龙宝|四喜龍寶|스시도라|Сысидра|सिक्सीड्रा|سيكسيدرا'),
+    gbmj: [   // (2026-12-05 ゴルフ水準の作り直し) bodies: atlas/avatars/boss/gbmj.js — the 發 tile panda, the flower tiles' sparrow, the cash coins, the 81-fan scroll, the wall's crane referee, the 8-point scoreboard tiger, the four winds' dragon
+      b('gbmj1', { body: 'hatsu', c: [0xfffefa, 0x26262e, 0x1e8a50] }, 'ハツパンダ|Hatsupanda|发财团团|發財團團|하쓰판다|Хацупанда|हात्सुपांडा|هاتسوباندا'),
+      b('gbmj2', { body: 'flower', c: [0xb8865a, 0xfff2e0, 0xe8608a] }, 'ハナスズメ|Flowersparrow|花雀啾啾|花雀啾啾|하나스즈메|Цветовробей|फ़्लावरस्पैरो|فلاورسبارو'),
+      b('gbmj3', { body: 'coin', c: [0xc8963a, 0xffe2c0, 0xd8283c] }, 'コセンザル|Coinmonkey|古钱猴猴|古錢猴猴|고센자루|Монетка-мартышка|कॉइनमंकी|كوينمانكي'),
+      b('gbmj4', { body: 'scroll', c: [0xf8f0dc, 0x6a3a20, 0x2a4a8a] }, 'バンシュホー|Fanowl|番种咕|番種咕|반슈호|Фанофилин|फ़ैनआउल|فانأول'),
+      b('gbmj5', { body: 'wall', c: [0xfbfaf4, 0x1e7a5a, 0xd8283c] }, 'キテイヅル|Rulecrane|规则鹤鹤|規則鶴鶴|기테이즈루|Правижуравль|रूलक्रेन|رولكرين'),
+      b('gbmj6', { body: 'score', c: [0xffa040, 0x2a2a38, 0xc8202e] }, 'ハチテントラ|Eightiger|八番虎虎|八番虎虎|하치텐토라|Восьмитигр|एटाइगर|إيتايغر'),
+      b('gbmj7', { body: 'winds', c: [0x2f9a6a, 0xf0c020, 0xd8283c], cape: 0x1e8a50 }, 'スーシードラ|Sixidra|四喜龙宝|四喜龍寶|스시도라|Сысидра|सिक्सीड्रा|سيكسيدرا'),
     ],
     // peg solitaire (2026-11-14): no AI — the two Atlamo come with the goals of a game without hints (atlas/games/peg.js):
     // N 3 or fewer left · R one left · SR one left on ◎. The flat boards give the princess's, the pyramid Kepler's (UR in the gacha).
