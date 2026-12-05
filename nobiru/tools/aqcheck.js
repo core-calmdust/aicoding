@@ -30,14 +30,14 @@ const CASES = [[390, 844, 'day'], [667, 375, 'night'], [1440, 900, 'day'], [1440
       chk(cleared, `${tag}: a drag fills the room and the clear card comes`);
       await pg.waitForTimeout(1200);
       if (!phone) {
-        chk(await pg.evaluate(() => !!document.querySelector('#play > header.top')), `${tag}: the shared header stays over the play screen`);
+        chk(await pg.evaluate(() => { const h = document.querySelector('header.top'); const r = h && h.getBoundingClientRect(); return !!(h && h.offsetParent && r.top <= 1 && r.height > 30); }), `${tag}: the shared header stays at the top over the play screen`);
         await pg.click('#btnSet'); await pg.waitForTimeout(500); chk(await pg.evaluate(() => !document.getElementById('mw').hidden), `${tag}: ⚙ opens the settings during play`);
         await pg.click('#sClose'); await pg.waitForTimeout(400);
       }
       // ‹ in one tap → home
       if (phone) await pg.tap('#pBack'); else await pg.click('#pBack'); await pg.waitForTimeout(800);
       chk(await pg.evaluate(() => document.body.dataset.screen === 'home'), `${tag}: ‹ after the clear goes home in one tap`);
-      chk(await pg.evaluate(() => !!document.querySelector('#home > header.top')), `${tag}: the header is back on the home`);
+      chk(await pg.evaluate(() => { const h = document.querySelector('header.top'); return !!(h && h.offsetParent && h.getBoundingClientRect().top <= 1 && parseFloat(getComputedStyle(document.querySelector('#logo span')).fontSize) >= 16 || innerWidth < 1000); }), `${tag}: the header is on the home, its title at full size`);
       // the settings: the aquarium's time switches the look
       if (phone) await pg.tap('#btnSet'); else await pg.click('#btnSet'); await pg.waitForTimeout(500);
       const other = tn === 'day' ? 'night' : 'day';

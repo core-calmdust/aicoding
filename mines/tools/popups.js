@@ -144,6 +144,13 @@ const VPS = { phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor:
     // lessons tab → a lesson opens and closes
     await tap('#tabs button[data-t="les"]'); await p.waitForTimeout(500);
     { const card = await p.evaluate(() => { const c = document.querySelector('#lesSec button, #lesSec .lcard'); return c ? true : false; }); if (card) { const c = await p.evaluate(() => { const e = document.querySelector('#lesSec button, #lesSec .lcard'); const q = e.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }); await tapXY(c[0], c[1]); const s = await waitShown('#rulesWrap .rmodal', 4000); R('レッスンが開く', s === 'ok', s); await shot('D-lesson'); await p.evaluate(() => history.back()); await p.waitForTimeout(800); R('レッスン：戻るで閉じてホームのまま', await p.evaluate(() => document.getElementById('rulesWrap').hidden && document.body.dataset.screen === 'home')); } else R('レッスンの一覧', false, 'カードなし'); }
+    // 遷移を通した戻る（2026-12-05 ユーザー「ステージ一覧で戻るが効かない」）：一覧で開き直す→戻るでホーム（ゲームの外へ出ない）、一覧→章→‹→戻る。全部の流れは tools/backflow.js
+    { const at = () => p.evaluate(() => document.body.dataset.screen + ':' + (([...document.querySelectorAll('.tabp')].find(x => !x.hidden) || {}).dataset || {}).p + (location.pathname.includes('/mines/') ? '' : ' left'));
+      await home(); await tap('#tabs button[data-t="stages"]'); await p.waitForTimeout(600);
+      await p.goto(base + 'index.html', { waitUntil: 'domcontentloaded' }).catch(() => {}); await p.goto(base + 'mines/?mock=1'); await p.waitForFunction(() => document.body.classList.contains('ready')); await p.waitForTimeout(1200); if (await mwOpen()) await closeX();
+      await p.goBack({ timeout: 4000 }).catch(() => {}); await p.waitForTimeout(1200); let w = await at(); R('戻る：一覧で開き直す→戻る→ホーム', /^home:daily$/.test(w), w);
+      await tap('#tabs button[data-t="stages"]'); await p.waitForTimeout(600); await tap('#lvGrid .lv'); await p.waitForTimeout(900); await tap('#lvBack'); await p.waitForTimeout(1200); w = await at(); R('戻る：一覧→章→‹→一覧', /^home:stages$/.test(w), w);
+      await p.goBack({ timeout: 4000 }).catch(() => {}); await p.waitForTimeout(1200); w = await at(); R('戻る：一覧→戻る→ホーム', /^home:daily$/.test(w), w); }
     R('JSエラーなし', errs.length === 0, errs.slice(0, 3).join(' | '));
     await ctx.close();
   }

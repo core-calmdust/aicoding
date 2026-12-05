@@ -55,6 +55,9 @@
     // (2026-12-04 コース拡充 第2弾) the sky islands: fans (an updraft that holds a ball in the air over them, a hop from the middle);
     // the reef: bubble vents (a gentle lift) and water all round (drag on every flight, see h.drag); the haunted manor: a cursed floor
     // (rolling over its sigil turns the ball back); the toy box: a windmill whose sails sweep round the middle of its tile
+    // (2026-12-05 新コース：お菓子の国) jelly: a ball that lands on it springs up again and keeps its pace (the way over the chocolate);
+    // caramel: it sticks where it lands and a roll dies in it. The chocolate river is water in another colour (W)
+    j: { mu: 60, e: .86, f: .93, jelly: 1 }, c: { mu: 430, e: .02, f: .1, sticky: 1 },
     f: { mu: 60, e: .35, f: .55, fan: 1 }, b: { mu: 90, e: .25, f: .45, bub: 1 }, k: { mu: 70, e: .3, f: .5, curse: 1 }, w: { mu: 50, e: .4, f: .6, mill: 1 },
   };
   const isPlay = c => { const s = SURF[c]; return !!s && !s.void; };

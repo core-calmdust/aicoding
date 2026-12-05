@@ -251,8 +251,11 @@ function renderHome() {
   // and tomorrow's, quietly afterwards (the worker takes them one by one), so the next day opens with its boards ready
   { const tm = new Date(); tm.setDate(tm.getDate() + 1); const q = n => String(n).padStart(2, '0'), d2 = `${tm.getFullYear()}-${q(tm.getMonth() + 1)}-${q(tm.getDate())}`;
     setTimeout(() => ['e', 'm', 'h'].forEach(k => idle(() => dailyGet(d2, k, () => {}), { timeout: 20000 })), 8000); }
-  if (!curTab) curTab = DB.tab || 'daily';
+  const first = !curTab; if (first) curTab = DB.tab || 'daily';
   setTab(curTab, true);
+  // (2026-12-05 ユーザー「ステージ一覧で戻るが効かない」、何度も再発) opened again on the remembered ステージ一覧 (or another tab): the spare
+  // entry was pushed only by a tab tap, so the first back left the game (or did nothing on a fresh tab / the home-screen app)
+  if (first) tabNav();
 }
 // the pill follows its tab when the tab's size changes (web fonts arriving, language, window size)
 function placePill() { const b = $(`#tabs button[data-t="${curTab}"]`), pill = $('#tabs .tabpill'); if (b && pill) { pill.style.width = b.offsetWidth + 'px'; pill.style.transform = `translateX(${b.offsetLeft}px)`; } }
@@ -725,8 +728,12 @@ function setupPlay(P, head) {
 // their names and keys, the rules). app.css "PC play". Phones and tablets keep their bars (.pleft is display:contents there).
 const PCW = matchMedia('(min-width:1040px) and (min-height:560px)');
 const PC_CS = 112;   // the largest cell on PC (css px): a 6×7 board does not swell past the reading distance
-function pcFit() { const top = $('#home .top'); if (PCW.matches && top && top.offsetHeight) document.body.style.setProperty('--topH', top.offsetHeight + 'px'); }
-addEventListener('resize', () => { clearTimeout(pcFit.t); pcFit.t = setTimeout(() => { if (document.body.dataset.screen === 'play') { pcFit(); if (board) board.resize(); } }, 60); });
+// the common header's height (--topH): PC and tablets keep it fixed on every screen (app.css, 2026-12-05 「共通ヘッダーは常に出ているように」)
+const HDRW = matchMedia('(min-width:761px) and (min-height:500px)');
+function pcFit() { const top = $('#home .top'); if ((PCW.matches || HDRW.matches) && top && top.offsetHeight) document.body.style.setProperty('--topH', top.offsetHeight + 'px'); }
+addEventListener('resize', () => { clearTimeout(pcFit.t); pcFit.t = setTimeout(() => { pcFit(); if (document.body.dataset.screen === 'play' && board) board.resize(); }, 60); });
+addEventListener('DOMContentLoaded', () => { pcFit(); if (window.ResizeObserver) { const t = $('#home .top'); if (t) new ResizeObserver(() => pcFit()).observe(t); } });
+HDRW.addEventListener && HDRW.addEventListener('change', () => { pcFit(); if (board) setTimeout(() => board.resize(), 30); });
 PCW.addEventListener && PCW.addEventListener('change', () => { pcFit(); sideInfo(); if (board) setTimeout(() => board.resize(), 30); });
 // (quality-bar 2026-12-05「ボタン帯が盤より細く浮く」の再発防止) phones and tablets: the control tray takes exactly the board frame's width and
 // edges (the board, not the screen, decides the column); PC keeps its right-hand column
@@ -1137,8 +1144,12 @@ function wire() {
     if (back) setTimeout(() => { el.style.transition = 'none'; el.style.transform = ''; el.style.boxShadow = ''; appBack(); requestAnimationFrame(() => { el.style.transition = ''; }); }, 220);
     else setTimeout(() => { el.style.transition = ''; el.style.boxShadow = ''; }, 240);
     sw = null; };
+  // (2026-12-05 ユーザー「ステージ一覧で戻るが効かない」、何度も再発) only in the home-screen app (no browser around it): in Safari or Chrome the
+  // browser's own back swipe from the edge is there, and this one blocked it (preventDefault on the move) and then, on a short quick
+  // swipe that the browser would have taken, sprang back without going anywhere — the back swipe seemed dead
+  const STANDALONE = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
   addEventListener('touchstart', e => {
-    sw = null; if (e.touches.length !== 1) return; const t0 = e.touches[0], scr = document.body.dataset.screen;
+    sw = null; if (!STANDALONE || e.touches.length !== 1) return; const t0 = e.touches[0], scr = document.body.dataset.screen;
     if (scr === 'home' || t0.clientX > 20 || !$('#mw').hidden || !$('#clearOv').hidden || !$('#rulesWrap').hidden || document.querySelector('.ssk-ov')) return;
     sw = { x0: t0.clientX, y0: t0.clientY, el: document.getElementById(scr), on: false, t0: performance.now(), dx: 0 };
   }, { passive: true, capture: true });

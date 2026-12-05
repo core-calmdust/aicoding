@@ -1877,6 +1877,7 @@ let positions = [];
 // desktop core (MODEL_CARD「持ち時間で考える」). The switch is in the new-game dialog (settings.clockAI, on unless turned off); rated
 // games and PRO keep their own ways. Off: the level's fixed depths, as before.
 const LV_CLOCK = { 29: 3, 30: 4, 31: 6, 32: 10, 33: 15, 34: 20, 35: 45 };
+const clockAILive = () => { const o = document.querySelector('#newOverlay'), c = document.querySelector('#optClockAI'); return o && c && o.classList.contains('show') ? c.checked : settings.clockAI !== false; };   // (in the new-game dialog: the switch as it stands there)
 const lvClock = (lv, color) => settings.clockAI !== false && LV_CLOCK[lv] && !rtGame() && (settings.mode === 'ai' || settings.mode === 'watch') && !proCfg(lv, color) ? LV_CLOCK[lv] * 1000 : 0;
 const aiClk = {};   // PRO's 持ち時間: [colour] = ms left on that AI's clock, ['t' + colour] = the clock it started with
 let cur = 0;                     // displayed index
@@ -2008,7 +2009,7 @@ const wMsg = wt => wt.gz ? { type: 'weights', gz: wt.blob || (wt.blob = new Blob
 const ALLW = new Set();
 addEventListener('atlas-leave', () => { ALLW.forEach(w => { try { w.terminate(); } catch (e) {} }); });
 function makeWorker(onmsg) {
-  const w = new Worker('engine.js?v=82');
+  const w = new Worker('engine.js?v=84');
   ALLW.add(w); { const t = w.terminate.bind(w); w.terminate = () => { ALLW.delete(w); t(); }; }
   w.onmessage = e => { if (e.data && e.data.type === 'weightsLoaded') dispatchEvent(new Event('rv-weights-in')); onmsg(e); };   // (rv-weights-in: the open mark of the 3D page below)
   // a search asked for before the weights have come waits for them (and starts them): it would play with the fallback evaluator
@@ -2054,7 +2055,7 @@ let jobId = 0;
 // the helpers start from other root moves). Without the threads: one thread, or the root split below (4+ cores).
 const MT_CFG = { 25: { exact: 18, wld: 20 }, 26: { exact: 18, wld: 20 }, 27: { exact: 18, wld: 20 }, 28: { exact: 20, wld: 22 }, 29: { exact: 22, wld: 24 }, 30: { exact: 22, wld: 24 }, 31: { exact: 22, wld: 24 }, 32: { exact: 23, wld: 24, wtry: 27, xtry: 25 }, 33: { exact: 23, wld: 25, wtry: 28, xtry: 25 }, 34: { exact: 23, wld: 25, wtry: 28, xtry: 25 }, 35: { exact: 24, wld: 26, wtry: 29, xtry: 26 }, 36: { exact: 23, wld: 25, wtry: 32, xtry: 28 } };   // the helpers' settings (engine.js LEVELS)
 const MTP = window.MTEngine ? MTEngine.use({
-  wasm: 'engine_mt.wasm?v=19', lead: 'mt-worker.js?v=35', helper: 'mt-worker.js?v=35', slot: 2 << 20, initial: 1024, maximum: 16384,   // maximum = engine_mt.wasm's (1 GiB)
+  wasm: 'engine_mt.wasm?v=19', lead: 'mt-worker.js?v=37', helper: 'mt-worker.js?v=37', slot: 2 << 20, initial: 1024, maximum: 16384,   // maximum = engine_mt.wasm's (1 GiB)
   imports: mem => ({ env: { memory: mem, now: () => Date.now() } }),
   after: async (X, mem, ws) => {
     if (X.w_defer) X.w_defer(); X.init();   // (the tables in the shared memory, once; w_defer: the weights get memory of their size when they come — engine.c w_alloc)
@@ -2584,7 +2585,7 @@ async function schedule(animInfo) {
     const ckT = pc ? pc.clock : lvClock(lv, color), xo = {};   // the game clock: PRO's 持ち時間, or the level's own (Lv.29-35)
     if (ckT) {   // what this colour's AI has left of it (a new game, or another clock: the whole of it)
       if (cur <= 1 || aiClk[color] == null || aiClk['t' + color] !== ckT) { aiClk[color] = ckT; aiClk['t' + color] = ckT; }
-      (pc ? pc.opts : xo).clock = { left: aiClk[color], total: ckT };
+      (pc ? pc.opts : xo).clock = { left: aiClk[color], total: ckT, cap: Math.round(ckT * 0.2) };   // (cap: no move makes the person wait more than a fifth of the AI's clock)
     }
     const tClk = performance.now();
     const usePar = !pc && NPAR >= 2 && PAR_LEVELS[lv] && 64 - cb - cw <= 45 && legalMoves(p.cells, color).length > 1;
@@ -3031,7 +3032,7 @@ function segSync() {
   $('#fLevel2').classList.toggle('hidden', draft.mode !== 'watch');
   $('#levelLabel').textContent = t(draft.mode === 'watch' ? 'ng.levelB' : 'ng.level');
   const ckOk = (draft.mode === 'ai' || draft.mode === 'watch') && !rt, ckOn = ckOk && $('#optClockAI').checked;   // Lv.29-35 on a game clock: the switch shows with such a level, the description says it
-  const ckD = (l, P) => ckOn && LV_CLOCK[l] && !(P && P.get(l)) ? t('lv.clock', { s: LV_CLOCK[l] }) : LVD(l);
+  const ckD = (l, P) => { const e = P && P.get(l); return e ? (e.limit && e.limit.k === 'clock' ? t('lv.clock', { s: e.limit.v }) : LVD(l)) : ckOn && LV_CLOCK[l] ? t('lv.clock', { s: LV_CLOCK[l] }) : LVD(l); };   // (PRO in use for the level: what PRO says)
   $('#lvClockRow').classList.toggle('hidden', !(ckOk && (LV_CLOCK[draft.level] || (draft.mode === 'watch' && LV_CLOCK[draft.level2]))));
   const lv = [LV(draft.level), ckD(draft.level, PRO)], lv2 = [LV(draft.level2), ckD(draft.level2, PRO2)];
   $('#levelRange').value = draft.level; $('#levelRange2').value = draft.level2;
@@ -3041,7 +3042,7 @@ function segSync() {
 }
 segInit('#segMode', 'mode'); segInit('#segColor', 'color'); segInit('#segClock', 'clock');
 $('#levelRange').oninput = e => { draft.level = +e.target.value; segSync(); };
-$('#optClockAI').onchange = () => segSync();
+$('#optClockAI').onchange = () => { segSync(); if (PRO) PRO.sync(); if (PRO2) PRO2.sync(); };   // (PRO's standard for these levels follows the switch)
 $('#levelRange2').oninput = e => { draft.level2 = +e.target.value; segSync(); };
 // PRO mode (shared/proset.js; common rule「対局設定の Pro モード」): advanced settings for the AI beside the level — vs the AI / AI vs AI,
 // never rated. The changed values make a level of their own (engine.js think: opts.cfg / variety / book).
@@ -3120,7 +3121,8 @@ const PRO_T = {
   book: { ja: '定石' },
 };
 const PRO_DEF = lv => { const L = LEVELS_UI[lv] || LEVELS_UI[15];
-  return { limit: L.time && L.depth >= 60 ? { k: 'time', v: L.time / 1000 } : { k: 'depth', v: L.depth },   // (Lv.15–27: their depth is the limit; Lv.17–27's time is only a guard for slow devices)
+  // (2026-12-05: Lv.29-35 on their game clock — the level's own way is 持ち時間 with its seconds, so PRO opens on that and the seconds can be changed there)
+  return { limit: LV_CLOCK[lv] && clockAILive() ? { k: 'clock', v: LV_CLOCK[lv] } : L.time && L.depth >= 60 ? { k: 'time', v: L.time / 1000 } : { k: 'depth', v: L.depth },   // (Lv.15–27: their depth is the limit; Lv.17–27's time is only a guard for slow devices)
     threads: MT_CFG[lv] ? ProSet.defThreads() : 1, ponder: false, book: !!L.mpc,
     var: !L.noise ? 0 : L.noise >= 400 ? 2 : 1, exact: L.exact, wld: L.wld || 0 }; };
 // (2026-12-05) 持ち時間: a clock for the AI's whole game instead of a limit per move — engine.js shares it out move by move (think's

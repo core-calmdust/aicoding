@@ -14,8 +14,8 @@
   const L14 = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
   const TX = {
     ja: { title: 'フリックリンクス', rule: 'ルール', items: 'アイテムあり', pure: 'アイテムなし', holesL: 'ホール数', holesN: '{n}ホール',
-      cup_nature: 'ネイチャーカップ', cup_wild: 'ワイルドカップ', cup_town: 'タウンカップ', cup_wonder: 'ワンダーカップ', cup_mystery: 'ミステリーカップ', cup_space: 'スペースカップ', crsB: 'コース', c_haunt: 'ホーンテッドマナー', c_reef: 'ディープリーフ', c_sky: 'スカイアイランド', c_toy: 'おもちゃ箱', c_snow: 'スノーピーク', c_volcano: 'ボルケーノ', c_jungle: 'ジャングルリバー', c_hills: 'グリーンヒルズ', c_links: 'シーサイドリンクス', c_canyon: 'レッドキャニオン', c_city: 'ダウンタウン', c_factory: 'ギアワークス工場', c_moon: 'ルナベース',
-      d_haunt: '呪いの紋章でボールが引き返す幽霊屋敷', d_reef: '水の抵抗と泡で浮き上がる海の底', d_sky: '上昇気流で空の島を渡る', d_toy: '回る風車をすり抜けるおもちゃ箱', d_snow: '氷はすべり、深雪は止まる雪山', d_volcano: '溶岩を間欠泉で飛び越える火山', d_jungle: '急流が球を運ぶ密林', d_hills: '池と木立の王道コース', d_links: '海風が吹く砂丘のコース', d_canyon: '段差と谷を越える岩山', d_city: 'ビルの谷間をぬう市街地', d_factory: 'ベルトとバンパーの工場', d_moon: '重力の小さい月面基地',
+      cup_nature: 'ネイチャーカップ', cup_wild: 'ワイルドカップ', cup_town: 'タウンカップ', cup_wonder: 'ワンダーカップ', cup_mystery: 'ミステリーカップ', cup_space: 'スペースカップ', crsB: 'コース', c_haunt: 'ホーンテッドマナー', c_reef: 'ディープリーフ', c_sky: 'スカイアイランド', c_toy: 'おもちゃ箱', c_candy: 'スイーツランド', c_snow: 'スノーピーク', c_volcano: 'ボルケーノ', c_jungle: 'ジャングルリバー', c_hills: 'グリーンヒルズ', c_links: 'シーサイドリンクス', c_canyon: 'レッドキャニオン', c_city: 'ダウンタウン', c_factory: 'ギアワークス工場', c_moon: 'ルナベース',
+      d_haunt: '呪いの紋章でボールが引き返す幽霊屋敷', d_reef: '水の抵抗と泡で浮き上がる海の底', d_sky: '上昇気流で空の島を渡る', d_toy: '回る風車をすり抜けるおもちゃ箱', d_candy: 'ゼリーで弾んでチョコの川を越えるお菓子の国', d_snow: '氷はすべり、深雪は止まる雪山', d_volcano: '溶岩を間欠泉で飛び越える火山', d_jungle: '急流が球を運ぶ密林', d_hills: '池と木立の王道コース', d_links: '海風が吹く砂丘のコース', d_canyon: '段差と谷を越える岩山', d_city: 'ビルの谷間をぬう市街地', d_factory: 'ベルトとバンパーの工場', d_moon: '重力の小さい月面基地',
       s_power: 'パワー', s_spin: 'スピン', s_calm: '無風', s_magnet: 'マグネット', s_ghost: 'ゴースト', s_float: 'フロート', s_guide: '予知',
       sd_power: '1.5倍飛ぶ', sd_spin: '落ちた所でピタッと止まる', sd_calm: '風の影響を受けない', sd_magnet: 'カップが大きくなる', sd_ghost: '木やビルをすり抜ける', sd_float: '水の上をはねて渡る', sd_guide: '転がる先まで見える',
       shot: 'ショット', putt: 'パター', skill: 'スキル', noSkill: 'なし', whole: '全体を見る', near: 'ボールに寄る', scene: 'コースの景色', table: 'テーブル', angle: '視点',
@@ -33,8 +33,8 @@
       lv: ['入門：狙いが大きくぶれる', '初級：まっすぐカップを狙う', '中級：風や坂を読む', '上級：最短の道を正確に攻める'], who: ['はじめて', 'ルールを覚えた人', '慣れた人', '強い人'],
       you: 'あなた', p1: 'プレイヤー1', p2: 'プレイヤー2' },
     en: { title: 'Flick Links', rule: 'Rule', items: 'With items', pure: 'No items', holesL: 'Holes', holesN: '{n} holes',
-      cup_nature: 'Nature Cup', cup_wild: 'Wild Cup', cup_town: 'Town Cup', cup_wonder: 'Wonder Cup', cup_mystery: 'Mystery Cup', cup_space: 'Space Cup', crsB: 'Course', c_haunt: 'Haunted Manor', c_reef: 'Deep Reef', c_sky: 'Sky Islands', c_toy: 'Toy Box', c_snow: 'Snow Peak', c_volcano: 'Volcano', c_jungle: 'Jungle River', c_hills: 'Green Hills', c_links: 'Seaside Links', c_canyon: 'Red Canyon', c_city: 'Downtown', c_factory: 'Gearworks Factory', c_moon: 'Lunar Base',
-      d_haunt: 'A haunted manor where cursed sigils turn the ball back', d_reef: 'The sea floor: water drags, bubbles lift', d_sky: 'Hop between islands in the sky on updrafts', d_toy: 'Slip past the turning windmills in the toy box', d_snow: 'Ice slides, deep snow stops', d_volcano: 'Geysers throw you over the lava', d_jungle: 'Rapids carry the ball through the jungle', d_hills: 'The classic: ponds and woods', d_links: 'Dunes in a sea wind', d_canyon: 'Ledges and chasms in red rock', d_city: 'Down the streets between towers', d_factory: 'Belts and bumpers on the shop floor', d_moon: 'A moon base in low gravity',
+      cup_nature: 'Nature Cup', cup_wild: 'Wild Cup', cup_town: 'Town Cup', cup_wonder: 'Wonder Cup', cup_mystery: 'Mystery Cup', cup_space: 'Space Cup', crsB: 'Course', c_haunt: 'Haunted Manor', c_reef: 'Deep Reef', c_sky: 'Sky Islands', c_toy: 'Toy Box', c_candy: 'Sweets Land', c_snow: 'Snow Peak', c_volcano: 'Volcano', c_jungle: 'Jungle River', c_hills: 'Green Hills', c_links: 'Seaside Links', c_canyon: 'Red Canyon', c_city: 'Downtown', c_factory: 'Gearworks Factory', c_moon: 'Lunar Base',
+      d_haunt: 'A haunted manor where cursed sigils turn the ball back', d_reef: 'The sea floor: water drags, bubbles lift', d_sky: 'Hop between islands in the sky on updrafts', d_toy: 'Slip past the turning windmills in the toy box', d_candy: 'Bounce on jelly over the chocolate river in the land of sweets', d_snow: 'Ice slides, deep snow stops', d_volcano: 'Geysers throw you over the lava', d_jungle: 'Rapids carry the ball through the jungle', d_hills: 'The classic: ponds and woods', d_links: 'Dunes in a sea wind', d_canyon: 'Ledges and chasms in red rock', d_city: 'Down the streets between towers', d_factory: 'Belts and bumpers on the shop floor', d_moon: 'A moon base in low gravity',
       s_power: 'Power', s_spin: 'Spin', s_calm: 'Calm', s_magnet: 'Magnet', s_ghost: 'Ghost', s_float: 'Float', s_guide: 'Foresight',
       sd_power: 'Goes 1.5× as far', sd_spin: 'Stops dead where it lands', sd_calm: 'No wind on this shot', sd_magnet: 'A bigger cup', sd_ghost: 'Flies through trees and towers', sd_float: 'Skips across water', sd_guide: 'Shows the whole path',
       shot: 'Shot', putt: 'Putter', skill: 'Skill', noSkill: 'None', whole: 'Whole hole', near: 'Back to the ball', scene: 'Course view', table: 'Table', angle: 'View',
@@ -56,7 +56,7 @@
   const tx = (lang, k, o) => { const D = TX[lang] || TX.en; let s = D[k] != null ? D[k] : TX.en[k] != null ? TX.en[k] : k; if (o && typeof s === 'string') for (const q in o) s = s.split('{' + q + '}').join(o[q]); return s; };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const COLOR = '#1f9d2f';
-  const COURSES = ['hills', 'links', 'canyon', 'city', 'factory', 'moon', 'snow', 'volcano', 'jungle', 'haunt', 'reef', 'sky', 'toy'];
+  const COURSES = ['hills', 'links', 'canyon', 'city', 'factory', 'moon', 'snow', 'volcano', 'jungle', 'haunt', 'reef', 'sky', 'toy', 'candy'];
   const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, json: k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } } };
   const SKEY = 'aicoding-golf-stages';   // { <hole id>: best strokes }
   const H = () => window.GolfHoles, EN = () => window.GolfEngine;
@@ -108,6 +108,10 @@
 .gfsel .gfcard-c{width:min(860px,100%);padding:16px 16px 14px}.gfsel .gfcard-c h2{color:${COLOR};text-shadow:none;margin:0 0 10px;font-size:22px;text-align:center}.gfcs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}@media (max-width:620px){.gfcs{grid-template-columns:repeat(2,1fr);gap:8px}}.gfcs .gfc{display:flex;flex-direction:column;align-items:stretch;gap:3px;margin:0;padding:6px 6px 9px;border-radius:16px;border:0;background:#f1f4ea;color:#1d2133;box-shadow:inset 0 0 0 2px #e1e6d6;cursor:pointer;font:inherit;text-align:start}.gfcs .gfc img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:11px;background:#cde8c4;display:block}.gfcs .gfc b{font-size:16px;font-weight:900;padding:2px 4px 0}.gfcs .gfc small{font-size:12px;font-weight:700;color:#5d6475;padding:0 4px;line-height:1.3}.gfcs .gfc i{font-style:normal;font-size:12px;font-weight:900;color:${COLOR};padding:0 4px}.gfcs .gfc.on{background:#e4f6e2;box-shadow:inset 0 0 0 3px ${COLOR}}
 .gfsh0{display:flex;align-items:center;gap:10px;margin:0 0 10px}.gfsh0 select{flex:1;min-width:0;font:inherit;font-size:16px;font-weight:800;padding:9px 12px;border-radius:12px;border:0;background:#f1f4ea;color:#24304a;box-shadow:inset 0 0 0 2px #e1e6d6}.gfselft{position:sticky;bottom:-14px;margin:12px -16px -14px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(rgba(255,254,248,.85),#fffef8 30%);border-radius:0 0 22px 22px;z-index:2}.gfselft .gfgo{display:block;width:100%;margin:0}.gfsh0>span{font-weight:900;font-size:15px;margin-inline-end:4px}.gfsel .gfsh0 button{margin:0;display:inline-flex;align-items:baseline;gap:3px;padding:7px 12px;border-radius:99px;background:#f1f4ea;color:#24304a;box-shadow:inset 0 0 0 2px #e1e6d6;font-size:15px}.gfsel .gfsh0 button small{font-size:11px;opacity:.7}.gfsel .gfsh0 button.on{background:${COLOR};color:#fff;box-shadow:none}
 .gfsel .gfgo{min-width:min(320px,100%)}.gfcs .gfc>div{display:flex;flex-direction:column;gap:3px}.gfcard .gfcups .gfcup,.gfsh .gfcups .gfcup{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;margin:0;min-width:0;padding:8px 3px;border:0;border-radius:14px;background:#f1f4ea;box-shadow:inset 0 0 0 2px #e1e6d6;font:inherit;font-size:11px;cursor:pointer;color:#3a4256;transform:none}.gfcard .gfcups .gfcup.on,.gfsh .gfcups .gfcup.on{background:${COLOR};color:#fff;box-shadow:0 3px 0 #1f7a35}.gfcups .gfcup span{word-break:keep-all;overflow-wrap:anywhere}.gfcups{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:0 0 12px}.gfcup{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;padding:8px 4px;border:0;border-radius:14px;background:#f1f4ea;box-shadow:inset 0 0 0 2px #e1e6d6;font:inherit;cursor:pointer;color:#3a4256}.gfcup i{font-style:normal;font-size:24px;line-height:1.1}.gfcup span{font-size:11px;font-weight:900;line-height:1.2;text-align:center}.gfcup.on{background:${COLOR};color:#fff;box-shadow:0 3px 0 #1f7a35}@media (max-width:620px){.gfcups{grid-template-columns:repeat(3,1fr)}.gfcs{grid-template-columns:1fr!important}.gfcs .gfc{flex-direction:row!important;align-items:center!important;gap:10px!important;padding:6px!important}.gfcs .gfc img{width:112px!important;flex:none}.gfcs .gfc>div{display:flex;flex-direction:column;gap:2px;min-width:0}}.gfwind[hidden]{display:none}
+.gfsel .gfselft{display:flex;flex-direction:column;gap:8px}.gfsel .gfsh0{display:flex;flex-direction:column;align-items:stretch;gap:4px;margin:0;min-width:0}.gfsel .gfsh0>span{font-size:12px;font-weight:900;color:#5d6475;margin:0}.gfhs{display:flex;gap:5px;overflow-x:auto;padding:2px;scrollbar-width:none}.gfhs::-webkit-scrollbar{display:none}
+.gfsel .gfsh0 .gfhs button{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;margin:0;width:46px;min-height:44px;padding:4px 0 3px;border:0;border-radius:12px;background:#f1f4ea;color:#24304a;box-shadow:inset 0 0 0 2px #e1e6d6;font:inherit;cursor:pointer}.gfsel .gfsh0 .gfhs button b{font-size:17px;font-weight:900;line-height:1.15}.gfsel .gfsh0 .gfhs button small{font-size:9.5px;font-weight:800;opacity:.75;white-space:nowrap}.gfsel .gfsh0 .gfhs button.rnd{width:auto;padding:4px 9px 3px}.gfsel .gfsh0 .gfhs button.on{background:${COLOR};color:#fff;box-shadow:0 2px 0 #1f7a35}.gfsel .gfsh0 .gfhs button.on small{opacity:.95}
+@media (min-width:621px){.gfsel .gfcard-c{font-size:clamp(13px,min(1.3vw,2.05vh),23px);width:min(62em,96vw)!important;padding:1em 1em .9em}.gfsel .gfcard-c h2{font-size:1.45em;margin:0 0 .5em}.gfsel .gfcups{gap:.45em;margin:0 0 .75em}.gfsel .gfcups .gfcup{padding:.5em .2em;border-radius:.9em;font-size:1em}.gfsel .gfcup i{font-size:1.7em}.gfsel .gfcup span{font-size:.74em}.gfsel .gfcs{gap:.65em}.gfsel .gfcs .gfc{padding:.4em .4em .6em;border-radius:1em;gap:.2em}.gfsel .gfcs .gfc img{border-radius:.7em}.gfsel .gfcs .gfc b{font-size:1.08em}.gfsel .gfcs .gfc small,.gfsel .gfcs .gfc i{font-size:.8em}
+.gfsel .gfselft{flex-direction:row;align-items:flex-end;gap:1em;margin:.8em -1em -.9em;padding:.8em 1em calc(.8em + env(safe-area-inset-bottom));bottom:-.9em}.gfsel .gfsh0{flex:none;max-width:60%}.gfsel .gfsh0>span{font-size:.74em}.gfhs{gap:.3em}.gfsel .gfsh0 .gfhs button{width:2.75em;min-height:2.9em;border-radius:.75em;padding:.2em 0}.gfsel .gfsh0 .gfhs button b{font-size:1.1em}.gfsel .gfsh0 .gfhs button small{font-size:.58em}.gfsel .gfsh0 .gfhs button.rnd{padding:.2em .6em}.gfsel .gfselft .gfgo{flex:1;width:auto;min-width:0;font-size:1.15em;min-height:2.6em}}
 .gfcard{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:rgba(10,14,12,.55);padding:14px}.gfcard-c{position:relative;background:#fffdf4;color:#1d2133;border-radius:22px;box-shadow:0 0 0 4px ${COLOR},0 22px 60px rgba(0,0,0,.5);padding:0 0 16px;width:min(680px,100%);max-height:100%;overflow:auto;animation:gfcIn .35s cubic-bezier(.2,1.3,.4,1)}@keyframes gfcIn{from{transform:translateY(18px) scale(.94);opacity:0}}
 .gfcard .hd{flex:none;height:auto;min-height:0;position:relative;display:flex;flex-direction:column;align-items:flex-start;padding:16px 84px 14px 20px;background:linear-gradient(135deg,${COLOR},#1f7a35);color:#fff;border-radius:18px 18px 0 0;overflow:hidden}.gfcard .hd:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 26px,rgba(255,255,255,0) 26px 52px)}.gfcard .hd:after{content:'⛳';position:absolute;right:16px;top:50%;transform:translateY(-50%) rotate(-8deg);font-size:46px;opacity:.9;filter:drop-shadow(0 3px 4px rgba(0,0,0,.3))}[dir=rtl] .gfcard .hd:after{right:auto;left:16px}[dir=rtl] .gfcard .hd{padding:16px 20px 14px 84px}@media (max-width:620px){.gfcard h2{font-size:21px}.gfcard .hd:after{font-size:36px}.gfcard .rs{gap:6px}.gfcard .rc{font-size:13px}}
 .gfcard .hd small{flex:none;position:relative;display:block;font-size:12px;font-weight:800;letter-spacing:.14em;opacity:.85;text-transform:uppercase}.gfcard h2{flex:none;position:relative;margin:2px 0 0;font-size:24px;font-weight:900;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.18)}
@@ -136,7 +140,7 @@
   function stageData() { return ls.json(SKEY) || {}; }
   function stageSum() { const D = stageData(), G = H(); let a = 0, b = 0, s = 0; if (!G) return { a, b: 54, s }; G.courses.forEach(c => c.holes.forEach(id => { b++; const h = G.holes[id]; if (!h) return; const st = stars(D[id], h.par); if (st) a++; s += st; })); return { a, b, s }; }
   function dailyNext() { const D = stageData(), G = H(); if (!G) return null; for (const c of G.courses) for (const id of c.holes) { const h = G.holes[id]; if (h && !stars(D[id], h.par)) return id; } return G.courses[0].holes[0]; }
-  const shotImg = c => new URL('img/board-golf-' + c + '.webp?v=4', document.baseURI).href;
+  const shotImg = c => new URL('img/board-golf-' + c + '.webp?v=5', document.baseURI).href;
   function dailyHtml(lang) {
     css();
     const S = stageSum(), nx = dailyNext(), nxh = H() && nx ? H().holes[nx] : null;
@@ -244,7 +248,7 @@
     // (2026-12-04 全コース90点に) a landscape is lit as out of doors, whatever room the table stands in and whatever the hour: the room's
     // lamps and fills go dark while it shows, the key light (the one that casts the shadows) becomes the course's sun; all put back after
     const lit0 = new Map(), env0 = { on: false, v: null };
-    const SUN = { hills: [0xfff3dc, 1.8], links: [0xfff6e6, 1.65], canyon: [0xffe2b8, 1.8], city: [0xfff2d8, 1.95], factory: [0xf2f6ff, 1.2], moon: [0xffffff, 2.1], snow: [0xfff8ee, 1.6], volcano: [0xffd2a8, 1.6], jungle: [0xfff4dc, 1.7], haunt: [0xc8c0ff, 1.1], reef: [0x9fdcff, 1.2], sky: [0xfffaf0, 1.75], toy: [0xfff4e6, 1.5] };
+    const SUN = { hills: [0xfff3dc, 1.8], links: [0xfff6e6, 1.65], canyon: [0xffe2b8, 1.8], city: [0xfff2d8, 1.95], factory: [0xf2f6ff, 1.2], moon: [0xffffff, 2.1], snow: [0xfff8ee, 1.6], volcano: [0xffd2a8, 1.6], jungle: [0xfff4dc, 1.7], haunt: [0xc8c0ff, 1.1], reef: [0x9fdcff, 1.2], sky: [0xfffaf0, 1.75], toy: [0xfff4e6, 1.5], candy: [0xfff0e0, 1.75] };
     function outdoor(sc, th) {
       if (!th) { lit0.forEach((v, L) => { L.intensity = v[0]; L.color.copy(v[1]); L.position.copy(v[2]); }); lit0.clear(); if (env0.on) { sc.environment = env0.v; env0.on = false; } return; }
       if (!env0.on) { env0.v = sc.environment; env0.on = true; } sc.environment = null;   // (the room's reflections — a lamp-lit study at dusk — off too)
@@ -264,12 +268,16 @@
         scen = MG.scenery(h.th, U.K, (B.x1 - B.x0) * U.K, (B.y1 - B.y0) * U.K, { hw, hd, tiles, tr: E.S * U.K }); scenTh = sk;
         sc.add(scen); scenAt();
         // (2026-12-04 全コース90点に) the air: a haze into the distance in the sky's own colour (none on the Moon), and each land's light
-        const P = MG.THEME[h.th] || MG.THEME.hills, FOG = { hills: [70, 330], links: [60, 300], canyon: [80, 360], city: [95, 380], factory: [40, 170], snow: [70, 330], volcano: [60, 300], jungle: [50, 260], haunt: [40, 240], reef: [4, 70], sky: [90, 360], toy: [80, 300] }[h.th];
+        const P = MG.THEME[h.th] || MG.THEME.hills, FOG = { hills: [70, 330], links: [60, 300], canyon: [80, 360], city: [95, 380], factory: [40, 170], snow: [70, 330], volcano: [60, 300], jungle: [50, 260], haunt: [40, 240], reef: [4, 70], sky: [90, 360], toy: [80, 300], candy: [80, 340] }[h.th];
         sc.fog = FOG ? (TH.Fog ? new TH.Fog(new TH.Color(P.sky[1]).convertSRGBToLinear(), FOG[0], FOG[1]) : { isFog: true, name: '', color: new TH.Color(P.sky[1]).convertSRGBToLinear(), near: FOG[0], far: FOG[1], clone() { return this; }, toJSON() { return {}; } }) : null;   // (the slim three.js has no Fog class: the renderer only reads these fields)
-        const HL = { hills: [0xbfe3ff, 0x5a8a3a, .32], links: [0xd6e6f2, 0x9a8a5a, .3], canyon: [0xffd9b0, 0xb0603a, .34], city: [0xcfe6ff, 0x8a9a7a, .34], factory: [0xcfe0ff, 0x4a4f58, .22], moon: [0x9aa6c8, 0x202024, .12], snow: [0xdcecff, 0xb8c8d8, .34], volcano: [0xffc8a0, 0x402018, .3], jungle: [0xd8f0d0, 0x3a6a2a, .32], haunt: [0x9a8ac8, 0x2a2430, .3], reef: [0x5ab0e0, 0x1a4a6a, .3], sky: [0xe0f0ff, 0xb0c8a0, .36], toy: [0xfff0e0, 0xc8a070, .4] }[h.th];
+        const HL = { hills: [0xbfe3ff, 0x5a8a3a, .32], links: [0xd6e6f2, 0x9a8a5a, .3], canyon: [0xffd9b0, 0xb0603a, .34], city: [0xcfe6ff, 0x8a9a7a, .34], factory: [0xcfe0ff, 0x4a4f58, .22], moon: [0x9aa6c8, 0x202024, .12], snow: [0xdcecff, 0xb8c8d8, .34], volcano: [0xffc8a0, 0x402018, .3], jungle: [0xd8f0d0, 0x3a6a2a, .32], haunt: [0x9a8ac8, 0x2a2430, .3], reef: [0x5ab0e0, 0x1a4a6a, .3], sky: [0xe0f0ff, 0xb0c8a0, .36], toy: [0xfff0e0, 0xc8a070, .4], candy: [0xffe0f0, 0xffc8d8, .36] }[h.th];
         if (HL) scen.add(new TH.HemisphereLight(HL[0], HL[1], HL[2] * 3.2));
         outdoor(sc, h.th);
       }
+      // (2026-12-05 ユーザー：アニメーションが止まる — 車・雪・深海でも) the table's still-camera saving (boardPass: the room kept as a picture,
+      // only the board drawn again) took the scenery for the room and froze it whenever the view stood still. With a land round the
+      // course there is no room to keep: every frame is drawn whole
+      if (T3.boSet) T3.boSet(!sceneOn);
       if (T3.solo) T3.solo(sceneOn, (MG.THEME[h.th] || MG.THEME.hills).sky[1]);
       kick(600);
     }
@@ -653,7 +661,7 @@
 
     /* ---------- the AI ---------- */
     let worker = null, wid = 0; const pend = {};
-    try { worker = new Worker(new URL('../golf/worker.js?v=15', document.baseURI).href); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.shot || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
+    try { worker = new Worker(new URL('../golf/worker.js?v=16', document.baseURI).href); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.shot || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
     // wet[p]: how many of p's balls went into the water from the spot it plays from now (the AI then plays it safe)
     const wet = [{ k: '', n: 0 }, { k: '', n: 0 }];
     const wetOf = (p, b) => { const w = wet[p], k = h.id + ':' + Math.round(b.x) + ',' + Math.round(b.y); return w.k === k ? w.n : 0; };
@@ -917,15 +925,25 @@
       let cid = course, s0 = -1, cup = (CUPS.find(c => c.cs.includes(course)) || CUPS[0]).id;
       const d = document.createElement('div'); d.className = 'gfcard gfsel'; d.dir = lang === 'ar' ? 'rtl' : 'ltr';
       const parOf = id => G.holes[id].par;
+      // (2026-12-05 ユーザー：カップを切り替えると書き換えが入る — 入らないように) the sheet is built once, every cup's cards in it; choosing a
+      // cup or a course only shows / marks what is already there (the pictures are loaded up front, nothing flashes or reflows)
+      // (2026-12-05 ユーザー：スタートホールをUI化、横一面は勿体ないのでコンパクトに) the start hole: a strip of small keys — a die for
+      // 「おまかせ」, then each hole's number over its par — beside the play button (above it on a phone)
+      const foot = () => { const all = (G.courses.find(c => c.id === cid) || G.courses[0]).holes, nS = all.length - nHoles + 1, bx = d.querySelector('.gfhs'); if (!bx) return;
+        bx.innerHTML = `<button type="button" data-s="-1" class="rnd${s0 < 0 ? ' on' : ''}"><b>🎲</b><small>${esc(L('rnd'))}</small></button>` + Array.from({ length: nS }, (_, i) => `<button type="button" data-s="${i}"${s0 === i ? ' class="on"' : ''}><b>${i + 1}</b><small>PAR ${parOf(all[i])}</small></button>`).join(''); };
       const paint = () => {
-        const all = (G.courses.find(c => c.id === cid) || G.courses[0]).holes, nS = all.length - nHoles + 1;
-        const CP = CUPS.find(c => c.id === cup) || CUPS[0];
-        d.innerHTML = `<div class="gfcard-c" role="dialog" aria-modal="true"><h2>${esc(L('selT'))}</h2><div class="gfcups">`
-          + CUPS.map(c => `<button type="button" class="gfcup${c.id === cup ? ' on' : ''}" data-cup="${c.id}"><i>${c.ic}</i><span>${esc(L('cup_' + c.id))}</span></button>`).join('') + '</div><div class="gfcs">'
-          + CP.cs.map(id => G.courses.find(o => o.id === id)).map(c => `<button type="button" class="gfc${c.id === cid ? ' on' : ''}" data-c="${c.id}"><img src="img/board-golf-${c.id}.webp?v=5" alt="" loading="lazy"><div><b>${esc(L('c_' + c.id))}</b><small>${esc(L('d_' + c.id))}</small><i>PAR ${c.holes.reduce((a, id) => a + parOf(id), 0)} · ${c.holes.length}H</i></div></button>`).join('') + '</div>'
-          // (2026-12-04 ユーザー：スマホで赤ボタンは位置固定、ホールはプルダウンで一列に) the start hole in one pull-down, the play button kept in view
-          + `<div class="gfselft">` + (nHoles < all.length ? `<div class="gfsh0"><span>${esc(L('startH'))}</span><select data-ss="1"><option value="-1"${s0 < 0 ? ' selected' : ''}>${esc(L('rnd'))}</option>` + Array.from({ length: nS }, (_, i) => `<option value="${i}"${s0 === i ? ' selected' : ''}>${i + 1} · PAR ${parOf(all[i])}</option>`).join('') + '</select></div>' : '')
-          + `<button type="button" class="gfgo">${esc(L('play'))} ▶</button></div></div>`;
+        if (!d.firstChild) {
+          d.innerHTML = `<div class="gfcard-c" role="dialog" aria-modal="true"><h2>${esc(L('selT'))}</h2><div class="gfcups">`
+            + CUPS.map(c => `<button type="button" class="gfcup" data-cup="${c.id}"><i>${c.ic}</i><span>${esc(L('cup_' + c.id))}</span></button>`).join('') + '</div>'
+            + CUPS.map(CP => `<div class="gfcs" data-g="${CP.id}">` + CP.cs.map(id => G.courses.find(o => o.id === id)).map(c => `<button type="button" class="gfc" data-c="${c.id}"><img src="img/board-golf-${c.id}.webp?v=6" alt="" decoding="async"><div><b>${esc(L('c_' + c.id))}</b><small>${esc(L('d_' + c.id))}</small><i>PAR ${c.holes.reduce((a, id) => a + parOf(id), 0)} · ${c.holes.length}H</i></div></button>`).join('') + '</div>').join('')
+            // (2026-12-04 ユーザー：スマホで赤ボタンは位置固定、ホールはプルダウンで一列に) the start hole in one pull-down, the play button kept in view
+            + `<div class="gfselft">` + (nHoles < G.courses[0].holes.length ? `<div class="gfsh0"><span>${esc(L('startH'))}</span><div class="gfhs"></div></div>` : '')
+            + `<button type="button" class="gfgo">${esc(L('play'))} ▶</button></div></div>`;
+        }
+        d.querySelectorAll('[data-cup]').forEach(b => b.classList.toggle('on', b.dataset.cup === cup));
+        d.querySelectorAll('[data-g]').forEach(b => { b.style.display = b.dataset.g === cup ? '' : 'none'; });
+        d.querySelectorAll('[data-c]').forEach(b => b.classList.toggle('on', b.dataset.c === cid));
+        foot();
       };
       paint();
       d.addEventListener('change', e => { const sl = e.target.closest('[data-ss]'); if (!sl) return; s0 = +sl.value; setupCourse(cid, s0 < 0 ? 0 : s0); });
@@ -967,6 +985,7 @@
         if (window.__npcPlace === npcPlace) window.__npcPlace = null;
         if (online) { if (!over && M.g && M.g.status === 'play') M.resign(); M.stop(); clearInterval(olT); if (T3.live) T3.live(false); }
         if (window.__focusGate) window.__focusGate.keep = false;
+        if (T3.boSet) T3.boSet(true);
         stopped = true; tok++; timers.forEach(clearTimeout); cancelAnimationFrame(bobRaf);
         el.removeEventListener('pointerdown', pd); el.removeEventListener('pointermove', pm); el.removeEventListener('pointerup', pu); el.removeEventListener('pointercancel', pu);
         removeEventListener('pointerup', wu, true); removeEventListener('pointermove', wm, true); removeEventListener('resize', onResize); removeEventListener('keydown', keyRot);
