@@ -8,13 +8,13 @@
   if (!window.AtlasBoss3D || !AtlasBoss3D.kit) return;
   const { K, T, V3, blob, mesh, M, ell, face: face0, alive, INK, noShadow, pl, fixed, goldM, gemM, cone, cyl, tor, put, HATS, capeOn } = AtlasBoss3D.kit;
   const face = (g, sf, o = {}) => { const n0 = g.children.length, r = face0(g, sf, o); g.traverse(c => { c.userData.face = true; }); g.children.forEach((c, i) => { if (i < n0) c.traverse(d => { d.userData.face = false; }); }); return r; };   // marks the face's parts (eyes, mouth, blush) so treasure() leaves them
-  const stars = (g, y, R = 1.3) => { const n0 = g.children.length; for (let i = 0; i < 7; i++) { const a = Math.PI * (1.05 + i / 6 * .9); K.sparkle(g, [Math.cos(a) * R, y - Math.sin(a) * .7, -.45 + Math.sin(a) * .2], .07 + (i % 3) * .025); } g.children.forEach((ch, i) => { if (i >= n0) ch.userData.fx = true; }); };
+  const stars = () => {};   // (2026-12-05 レビュー：頭の後ろのキラキラの弧は実質の光輪なので出さない。格は体の素材で)
   const brows = (g, surf, gap, v, k = .3) => [-1, 1].forEach(s => { const p = surf(s * gap, v), b = mesh(new T.SphereGeometry(1, 16, 10), fixed(INK)); b.scale.set(.1, .028, .02); b.position.copy(p.p).addScaledVector(p.n, .008); b.lookAt(b.position.clone().add(p.n)); b.rotateZ(-s * k); g.add(b); });
   const flatS = (x0, y0, z0) => (u, v) => ({ p: V3(x0 + u, y0 + v, z0), n: V3(0, 0, 1) });
   const CORAL = 0xf4f0e6, LAVA = 0x2a2a30, STONE = 0x7a7a80;
   // the material ladder of the stones (2026-12-05 方針：Lv は体の素材の格上げ): N rough white coral / grey basalt → R the same, smoothed by hand
   // → SR the prized stones: polished coral (pale pink, glossy) and volcanic glass (obsidian, black mirror) → SSR/UR pearl and obsidian with gold
-  const coralM = (t = 0) => t >= 3 ? M({ color: 0xf6f0fa, roughness: .1, metalness: .3 }) : t >= 2 ? fixed(0xfbe6e2, { rough: .14 }) : pl(CORAL, { rough: t >= 1 ? .55 : .95 }),
+  const coralM = (t = 0) => t >= 3 ? M({ color: 0xf6f0fa, roughness: .1, metalness: .3 }) : t >= 2 ? fixed(0xfbe6e2, { rough: .14 }) : t >= 1 ? fixed(0xeed6b8, { rough: .4 }) : pl(CORAL, { rough: .95 }),
     lavaM = (t = 0) => t >= 2 ? fixed(0x0c0a12, { rough: .05 }) : fixed(LAVA, { rough: t >= 1 ? .3 : .55 }),
     stoneM = (t = 0) => t >= 2 ? fixed(0x16131c, { rough: .06 }) : pl(t >= 1 ? 0x6a6a72 : STONE, { rough: t >= 1 ? .5 : .95 });
   // a lei round the neck (flowers in turn), the hat-band version on a head (haku)
@@ -111,7 +111,7 @@
   function mat(sp, tier) {
     const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group();
     // SR: a makaloa mat of Niʻihau (the finest, fine sedge with red woven patterns) instead of the everyday lauhala
-    const mk = tier >= 2 ? K.decal('kn-makaloa', 128, 128, (x, W) => { x.fillStyle = '#efe2c0'; x.fillRect(0, 0, W, W); x.strokeStyle = 'rgba(120,90,40,.25)'; for (let i = 0; i < 16; i++) { x.beginPath(); x.moveTo(0, i * 8); x.lineTo(W, i * 8); x.stroke(); } x.fillStyle = '#b8202e'; for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) { const y0 = 16 + r * 40; x.beginPath(); x.moveTo(i * 32, y0 + 14); x.lineTo(i * 32 + 16, y0); x.lineTo(i * 32 + 32, y0 + 14); x.closePath(); x.fill(); } }) : weaveTex(false);
+    const mk = tier >= 2 ? K.decal('kn-makaloa' + (L ? 'g' : ''), 128, 128, (x, W) => { x.fillStyle = '#efe2c0'; x.fillRect(0, 0, W, W); x.strokeStyle = 'rgba(120,90,40,.25)'; for (let i = 0; i < 16; i++) { x.beginPath(); x.moveTo(0, i * 8); x.lineTo(W, i * 8); x.stroke(); } x.fillStyle = '#b8202e'; for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) { const y0 = 16 + r * 40; x.beginPath(); x.moveTo(i * 32, y0 + 14); x.lineTo(i * 32 + 16, y0); x.lineTo(i * 32 + 32, y0 + 14); x.closePath(); x.fill(); if (L) { x.strokeStyle = '#e8b030'; x.lineWidth = 3; x.stroke(); } } if (L) { x.fillStyle = '#e8b030'; [4, 124].forEach(y => x.fillRect(0, y - 2, W, 4)); } }) : tier >= 1 ? K.decal('kn-weave-r', 128, 128, (x, W) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) { x.fillStyle = (i + j) % 2 ? '#b88a48' : '#9a6c30'; x.fillRect(i * 8, j * 8, 8, 8); } x.strokeStyle = '#5a3a18'; x.lineWidth = 3; for (let k = 0; k < 4; k++) { x.beginPath(); x.moveTo(0, 16 + k * 32); x.lineTo(W, 16 + k * 32); x.stroke(); } }) : weaveTex(false);   /* R: a finer plait, darker, with plaited bands; SSR: the makaloa's red outlined in gold thread */
     const rm = M({ map: (() => { const t = mk.map; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(tier >= 2 ? 2 : 4, tier >= 2 ? 2 : 3); return t; })(), roughness: tier >= 2 ? .5 : .9 });
     // the mat hangs open as a flat woven sheet (the body), rolled up at the top like a scroll — its rolled ends show the spiral
     put(g, mesh(new T.BoxGeometry(1.3, 1.36, .07), rm), [0, .92, 0]); put(g, mesh(new T.BoxGeometry(1.36, .05, .09), pl(0xa8803a)), [0, .25, 0]);
@@ -123,7 +123,6 @@
     const surf = flatS(0, 1.16, .105);
     const eyes = face(g, surf, { er: .08, gap: .17, v: 0, mouth: 'w', mw: .05, my: .14, by: .1, bx: .12 });
     if (R1) { for (let i = 0; i < 10; i++) { const a = -1.4 + i * .31; blob(g, pl([0xff8fb0, 0xffd030, 0xffffff, 0xd8283c][i % 4]), [Math.sin(a) * .6, 1.86, Math.cos(a) * .2], .1); } plumeria(g, [.5, 1.5, .1], 2.2); plumeria(g, [-.5, .5, .1], 1.8); }
-    if (R2) { for (let i = 0; i < 18; i++) { const k = i % 9, z = i < 9 ? .08 : -.08; blob(g, pl(k % 2 ? 0x3a9a4a : 0x2a8a3a), [-.6 + k * .15, .44, z], [.07, .3, .02], [0, 0, (k - 4) * .04]); } put(g, mesh(new T.BoxGeometry(1.36, .07, .2), pl(0xd8283c)), [0, .72, 0]); [-1, 1].forEach(s => put(g, tor(.1, .03, pl(0xffd030)), [s * .24, .2, .16], [Math.PI / 2, 0, 0])); }
     if (L) { goldBar(g, [0, 1.5, .05], [1.34, .09, .08]); goldBar(g, [0, .3, .05], [1.34, .09, .08]); [-.45, 0, .45].forEach(x0 => put(g, tor(.21, .035, goldM()), [x0, 1.66, 0], [0, Math.PI / 2, 0])); [[-.6, 1.45], [.6, 1.45], [-.6, .35], [.6, .35]].forEach(([x0, y0], i) => blob(g, gemM([0xff3d6e, 0x46c8a0][i % 2]), [x0, y0, .1], .07)); [-1, 1].forEach(s => { goldBar(g, [s * .66, .92, .05], [.08, 1.36, .08]); put(g, cyl(.2, .2, .02, goldM(), 28), [s * .735, 1.66, 0], [0, 0, Math.PI / 2]); blob(g, gemM(0xff3d6e), [s * .75, 1.66, 0], .06); }); stars(g, 2.4, 1.2); }
     g.userData.head = [1.0, .8, .1]; g.userData.top = [0, 2.3, 0, 0];
     return alive(g, eyes);
@@ -133,7 +132,6 @@
      stones, the ʻio hawk's eyes and hooked beak on its side, wings. R a feather helmet crest, SR a feathered cape, SSR gold */
   function bowl(sp, tier) {
     const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), wd = tier >= 2 ? fixed(0xa8582a, { rough: .08 }) : pl(0x7a4a24, { rough: tier >= 1 ? .3 : .55 });   // N/R kou wood, SR polished koa
-    if (R2) { for (let r = 0; r < 3; r++) for (let i = 0; i < 15; i++) { const a = -1.75 + i * .25 + r * .12; blob(g, pl((i + r) % 2 ? 0xffd030 : 0xd8283c), [Math.sin(a) * (.84 - r * .04), 1.05 - r * .26, -.15 - Math.cos(a) * .3], [.09, .2, .05], [-.15, a, 0]); } for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; blob(g, L && i % 4 === 0 ? goldM() : pl(i % 2 ? 0xffd030 : 0xd8283c), [Math.sin(a) * .7, 1.3, Math.cos(a) * .7], [.07, .05, .07]); } }
     blob(g, wd, [0, .74, 0], [.82, .68, .78]); put(g, cyl(.66, .66, .06, wd, 40), [0, 1.3, 0]);
     for (let i = 0; i < 14; i++) { const a = i * 2.4, r = Math.sqrt((i + .5) / 14) * .55; blob(g, i % 2 ? lavaM(tier) : coralM(tier), [Math.cos(a) * r, 1.34 + (1 - r) * .12, Math.sin(a) * r], [.12, .08, .12]); }
     [-1, 1].forEach(s => { blob(g, pl(0x6a5a4a), [s * .86, .8, 0], [.1, .34, .26], [0, 0, s * .25]); blob(g, pl(0xffc040), [s * .26, .08, .24], [.12, .05, .16]); });
@@ -150,11 +148,11 @@
      the bear's head on top, a papamū board held at his side. R the crested mahiole helmet, SR the cloak's full length and a lei niho palaoa,
      SSR gold */
   function cloak(sp, tier) {
-    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), red = pl(0xd8283c, { rough: .85 }), yel = L ? goldM() : pl(0xffd030, { rough: .85 }), fur = pl(0x8a6a50);
+    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), red = pl(0xd8283c, { rough: .85 }), yel = L ? fixed(0xf4eefa, { rough: .1 }) : pl(0xffd030, { rough: .85 }), fur = pl(0x8a6a50);
     // the ʻahuʻula: rows of small scalloped feathers (red, the yellow crescents of ʻōʻō feathers)
-    const Y2 = tier >= 2, fTex = K.decal('kn-ahu' + (Y2 ? 'y' : ''), 256, 256, (x, W) => { x.fillStyle = '#c81f32'; x.fillRect(0, 0, W, W); for (let j = 0; j < 14; j++) for (let i = 0; i < 16; i++) { const u = i * 16 + (j % 2) * 8, v = j * 18; x.fillStyle = j % 2 ? '#d8283c' : '#b81a2c'; x.beginPath(); x.arc(u + 8, v + 10, 9, 0, Math.PI); x.fill(); x.strokeStyle = 'rgba(80,0,10,.35)'; x.lineWidth = 1; x.stroke(); }
-      x.strokeStyle = '#ffd030'; x.lineWidth = Y2 ? 30 : 16; [[.25, .55], [.75, .55]].forEach(([cx, cy]) => { x.beginPath(); x.arc(cx * W, cy * W, W * .16, Math.PI * .1, Math.PI * .9); x.stroke(); }); if (Y2) { x.fillStyle = '#ffd030'; x.fillRect(0, 0, W, W * .14); x.fillRect(0, W * .86, W, W * .14); } });   // SR: the royal cloak with far more yellow ʻōʻō feathers (the rarest)
-    put(g, cone(.8, 1.4, M({ map: fTex.map, roughness: .9 }), 40), [0, .72, 0]); for (let i = 0; i < 3; i++) put(g, tor(.3 + i * .16, .04, yel, Math.PI), [0, .3 + i * .28, .1], [0, 0, Math.PI]);
+    const Y2 = tier >= 2, fTex = K.decal('kn-ahu' + (L ? 'l' : Y2 ? 'y' : ''), 256, 256, (x, W) => { x.fillStyle = L ? '#7a0a1c' : '#c81f32'; x.fillRect(0, 0, W, W); for (let j = 0; j < 14; j++) for (let i = 0; i < 16; i++) { const u = i * 16 + (j % 2) * 8, v = j * 18; x.fillStyle = L ? (j % 2 ? '#9a1028' : '#6a0818') : j % 2 ? '#d8283c' : '#b81a2c'; x.beginPath(); x.arc(u + 8, v + 10, 9, 0, Math.PI); x.fill(); x.strokeStyle = 'rgba(80,0,10,.35)'; x.lineWidth = 1; x.stroke(); }
+      x.strokeStyle = L ? '#f4eefa' : '#ffd030'; x.lineWidth = Y2 ? 30 : 16; [[.25, .55], [.75, .55]].forEach(([cx, cy]) => { x.beginPath(); x.arc(cx * W, cy * W, W * .16, Math.PI * .1, Math.PI * .9); x.stroke(); }); if (Y2) { x.fillStyle = L ? '#f4eefa' : '#ffd030'; x.fillRect(0, 0, W, W * .14); x.fillRect(0, W * .86, W, W * .14); } if (L) { x.fillStyle = '#c8a040'; for (let i = 0; i < 32; i++) { x.beginPath(); x.arc(i * 8 + 4, W * .14 + 4, 3.5, 0, 7); x.fill(); x.beginPath(); x.arc(i * 8 + 4, W * .86 - 4, 3.5, 0, 7); x.fill(); } } });   /* SSR: the deepest crimson, the yellow bands edged with pearls */   // SR: the royal cloak with far more yellow ʻōʻō feathers (the rarest)
+    put(g, cone(.8, 1.4, M({ map: fTex.map, roughness: L ? .35 : .9 }), 40), [0, .72, 0]); for (let i = 0; i < 3; i++) put(g, tor(.3 + i * .16, .04, yel, Math.PI), [0, .3 + i * .28, .1], [0, 0, Math.PI]);
     put(g, mesh(new T.BoxGeometry(.1, 1.2, .02), yel), [0, .66, .5], [-.3, 0, 0]);
     if (R2) put(g, cone(.96, .2, red, 40), [0, .06, 0]);
     const hc = V3(0, 1.62, .04), HR = [.46, .42, .42]; blob(g, fur, [hc.x, hc.y, hc.z], HR); blob(g, pl(0xf4e2cc), [0, 1.5, .34], [.2, .14, .1]); blob(g, fixed(INK), [0, 1.54, .42], [.05, .035, .02]);
@@ -172,12 +170,12 @@
   /* ペレ (Lv.22–23, UR): the goddess of the volcano — her body IS lava: a dome of black crust split by glowing orange cracks, a pāhoehoe
      ropy skirt flowing, steam, the hair of fire. R a lei of ʻōhiʻa lehua (her flower), SR the fountain of fire behind, UR gold, stars */
   function molten(sp, tier) {
-    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), crust = tier >= 2 ? fixed(0x100c14, { rough: .05 }) : fixed(0x3a2420, { rough: tier >= 1 ? .5 : .75 });   // N/R basalt crust, SR/UR obsidian
+    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), crust = L ? M({ color: 0x2a1842, roughness: .06, metalness: .45 }) : tier >= 2 ? fixed(0x100c14, { rough: .05 }) : fixed(0x3a2420, { rough: tier >= 1 ? .5 : .75 });   // N/R basalt crust, SR/UR obsidian
     const glow = c => { const m = fixed(c, { glow: .8, rough: .4 }); if (m.emissive) m.emissive.set(c); m.emissiveIntensity = .8; return m; };
-    const og = L ? gemM(0xff4a10) : pl(0xff4a10, { rough: .4, glow: .3 }), yg = L ? gemM(0xffb020) : pl(0xffa020, { rough: .4, glow: .35 });   // UR: her fire turns to ruby and amber crystal
-    for (let i = 0; i < 5; i++) put(g, tor(.6 - i * .08, .1, i % 2 ? (L ? goldM() : crust) : og), [0, .12 + i * .1, 0], [Math.PI / 2, 0, 0]);   /* UR: the ropes of the skirt alternate gold and crystal */   // the ropy pāhoehoe skirt
+    const og = L ? gemM(0xe8104a) : pl(0xff4a10, { rough: .4, glow: .3 }), yg = L ? fixed(0xeaf4ff, { rough: .04 }) : pl(0xffa020, { rough: .4, glow: .35 });   // UR: her fire turns to ruby and amber crystal
+    for (let i = 0; i < 5; i++) put(g, tor(.6 - i * .08, .1, i % 2 ? crust : og), [0, .12 + i * .1, 0], [Math.PI / 2, 0, 0]);   /* UR: the ropes of the skirt alternate gold and crystal */   // the ropy pāhoehoe skirt
     blob(g, crust, [0, 1.0, 0], [.72, .7, .66]);
-    { const es = ell(V3(0, 1.0, 0), [.72, .7, .66]); [[-.6, .3], [-.5, -.1], [-.62, -.35], [.58, .25], [.6, -.2], [.4, -.45], [-.3, .5], [.3, .52], [-.2, -.55], [.15, -.6]].forEach(([u, v], k) => { const q = es(u, v); const c = blob(g, k % 2 ? og : yg, [q.p.x, q.p.y, q.p.z], [.03, .14, .02]); c.lookAt(q.p.x + q.n.x, q.p.y + q.n.y, q.p.z + q.n.z); c.rotateZ(k * .7); }); }
+    { const es = ell(V3(0, 1.0, 0), [.72, .7, .66]); [[-.6, .3], [-.5, -.1], [-.62, -.35], [.58, .25], [.6, -.2], [.4, -.45], [-.3, .5], [.3, .52], [-.2, -.55], [.15, -.6]].forEach(([u, v], k) => { const q = es(u, v); const c = blob(g, k % 2 ? og : yg, [q.p.x, q.p.y, q.p.z], R1 ? [.06, .22, .03] : [.03, .14, .02]); c.lookAt(q.p.x + q.n.x, q.p.y + q.n.y, q.p.z + q.n.z); c.rotateZ(k * .7); }); }
     if (R2) { for (let i = 0; i < 9; i++) { const a = -1.3 + i * .325; put(g, cone(.16, 1.3 - Math.abs(a) * .35, i % 2 ? og : yg, 10), [Math.sin(a) * .9, 1.6, -.45], [0, 0, -a * .7]); } [-.35, .1, .4].forEach((x, k) => blob(g, k % 2 ? yg : og, [x, .55, .62], [.07, .3, .04], [0, 0, x * .3])); }
     for (let i = 0; i < 8; i++) { const a = -1.4 + i * .4; put(g, cone(.14, .56, i % 2 ? og : yg, 10), [Math.sin(a) * .5, 1.7, Math.cos(a) * .3 - .1], [0, 0, -a * .6]); }   // the hair of fire
     const hc = V3(0, 1.08, .52), HR = [.5, .46, .32]; blob(g, pl(0xe8a080), [hc.x, hc.y, hc.z], HR);
