@@ -1337,9 +1337,9 @@ body.clr #play .pboard,body.clr #play .pctl{pointer-events:none}
    余白」): the bar and the information as a strip over the board, the controls in a row under it, all as wide as the board (--fw,
    app.js fitFrame); the board takes the height between them */
 @media (min-width:1040px) and (min-height:560px) and (max-aspect-ratio:6/5){
-  #play{display:flex;flex-direction:column;align-items:center;justify-content:center;row-gap:16px;gap:16px}
+  #play{display:flex;flex-direction:column;align-items:center;justify-content:safe center;row-gap:16px;gap:16px}
   #play .pleft{flex-direction:row;align-items:stretch;gap:16px;width:var(--fw,100%);max-width:100%;flex:none}
-  #play .pbar{flex:none;width:clamp(260px,20vw,340px)}
+  #play .pbar{flex:none;width:clamp(260px,20vw,340px);align-content:center}
   #play .prule{align-self:center}
   #play .pside{flex-direction:row;flex-wrap:wrap;align-items:flex-start;gap:14px 0;flex:1 1 0;min-width:0;overflow:visible}
   #play .psc{flex-basis:100%}
