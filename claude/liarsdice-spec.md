@@ -119,3 +119,6 @@
 - ゲームの状態は app.js の `window.LdPage`（G・U・M・NG・openNew・renderNew、render のたびに onRender）から読む。
 - ボスは置かない（npc: false）。ポータルのバー・スキン・続きからは common.js 共通。
 - カードからの遷移：`?skin=atlas&lv=&size=`（対局、size＝人数）、`&mode=rated|lesson` → `window.AtlasDeep`（2D版も `?mode=` で同じ）。
+
+## ヒストリア（2026-12-05）
+- `atlas/historia/{s,14言語}/liarsdice.json`＋`historia.js` の IDS・GUIDE（addendum「大百科の紹介文・ヒストリアの抜け」の規定どおり）。大百科カードに「ヒストリアを見る」が出る。本文はこの spec の出典の範囲（hist.liarsdice と同じ事実）。

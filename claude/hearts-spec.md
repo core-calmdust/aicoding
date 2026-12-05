@@ -106,3 +106,6 @@
 
 ## ツール
 - `node hearts/tools/test.js`（ルールの単体テスト＋自動対局。1378件）、`arena.js`、`ladder2.sh`、`lesson-pool.js N W`、`lesson-verify.js [回数]`、`i18n-build.js`。
+
+## ヒストリア（2026-12-05）
+- `atlas/historia/{s,14言語}/hearts.json`＋`historia.js` の IDS・GUIDE（addendum「大百科の紹介文・ヒストリアの抜け」の規定どおり）。大百科カードに「ヒストリアを見る」が出る。本文はこの spec の出典の範囲（hist.hearts と同じ事実）。
