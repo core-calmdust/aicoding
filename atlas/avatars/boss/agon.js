@@ -30,28 +30,26 @@
   const queenPiece = (g, r, h, L, p) => { const pg = new T.Group(); const hx = put(pg, cyl(r, r, h, L ? goldM() : polish(EBONY), 6), [0, 0, 0], [Math.PI / 2, 0, 0]); hx.rotation.y = Math.PI / 6;
     plane(pg, r * 1.2, r * 1.2, K.decal('ag-crown', 64, 64, (x, W) => { x.clearRect(0, 0, W, W); x.fillStyle = '#f2e8d2'; x.beginPath(); x.moveTo(12, 44); x.lineTo(10, 18); x.lineTo(22, 30); x.lineTo(32, 12); x.lineTo(42, 30); x.lineTo(54, 18); x.lineTo(52, 44); x.closePath(); x.fill(); x.fillRect(12, 46, 40, 6); }), [0, 0, h / 2 + .004]); pg.position.set(...p); g.add(pg); return pg; };
 
-  /* ---- Lv の段階（2026-12-05 二巡目）：R は帽子と道具を大きく（道具は R から持つ）、SR はマント（体の後ろで左右にはみ出して輪郭が変わる）、
-     SSR / UR は金の縁のマント・金の台座・頭の後ろの金の光輪・大きな星。縮小表示で並べても段が分かるように ---- */
-  const TU = {};   // per body: cape colour, capeTop, cw (cape width), halo, hx, plinth
+  /* ---- Lv の段階（2026-12-05 三巡目）：その体（ゲームの道具）そのものの格上げで表す — N 普段使いの素材 → R 付属品と道具（帽子・道具）→
+     SR 素材の格上げ（漆・磁器・真鍮のつや：クリアコート、深い色）と形の発展（体ごとの衣装・特注品の飾り）→ SSR / UR 宝物の格（金・宝石、
+     元の模様は残す）と、頭の後ろにこのゲームの紋（共通の光輪・マント・台座はやめた）。紋は枠合わせから外し、体の幅に収める ---- */
+  const TU = {};   // per body: hx (the emblem's centre x), er (its radius)
+  const GOLD = new T.Color(0xf0b838);
+  const upgrade = (g, L) => { const seen = new Set(); g.traverse(o => { const mt = o.isMesh && o.material; if (!mt || seen.has(mt) || mt.map || o.userData.fx || !mt.color || mt.transparent) return; seen.add(mt);
+    const hsl = {}; mt.color.getHSL(hsl); if (hsl.l < .16 && hsl.s < .4) return;   // (eyes, ink)
+    mt.clearcoat = 1; mt.clearcoatRoughness = L ? .04 : .08; mt.roughness = Math.min(mt.roughness, L ? .3 : .38);
+    if (L) { if (hsl.s < .15) mt.color.lerp(GOLD, .78); else mt.color.setHSL(hsl.h, Math.min(1, hsl.s + .12), hsl.l); mt.metalness = .3; if (mt.userData.u) mt.userData.u.uUnder.value.copy(new T.Color(0xffa040).convertSRGBToLinear()); if (mt.sheen) mt.sheen.set(0xfff3c0).multiplyScalar(.3); }   // treasure: gilded, the pattern (decals) kept
+    else if (hsl.s > .12) mt.color.setHSL(hsl.h, Math.min(1, hsl.s + .16), Math.max(.12, hsl.l - .08)); }); };   // lacquer / porcelain: a clear coat, a little deeper
+  const emblem = (r) => { const e = new T.Group(), G = () => goldM(); put(e, tor(r, .045, G(), Math.PI * 2), [0, 0, -.01]); const dk = put(e, mesh(new T.CircleGeometry(r, 48), M({ color: 0xffe08a, transparent: true, opacity: .32, roughness: .4, depthWrite: false })), [0, 0, -.05]);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, h = put(e, cyl(.15, .15, .04, i % 2 ? fixed(0x7a2a2a, { rough: .3 }) : G(), 6), [Math.sin(a) * r, Math.cos(a) * r, 0], [Math.PI / 2, 0, 0]); h.rotation.y = Math.PI / 6; }   // six cells of the hexagonal rings
+    return e; };
   const tierUp = (g, tier, head, top, m, o = {}) => {
     if (tier < 2) return;
-    g.updateMatrixWorld(true);
-    const bb = new T.Box3().setFromObject(g), L = tier >= 3;
-    const w = Math.max(.62, (bb.max.x - bb.min.x) * .5 * (o.cw || 1)), cx = (bb.max.x + bb.min.x) / 2, zc = Math.min(.1, (bb.max.z + bb.min.z) / 2), d = Math.max(.3, (bb.max.z - bb.min.z) / 2);
-    const ct = o.capeTop || Math.min(head[0] - head[1] * .25, bb.max.y * .82), cm = pl(o.cape || m.cape || m.sc || 0x8a2a3a, { rough: .75 });
-    const cape = (mat, s, h0) => { const cp = mesh(new T.CylinderGeometry(w * .78 * s, w * 1.12 * s, ct - h0, 40, 1, true, Math.PI * .5, Math.PI), mat); cp.material.side = T.DoubleSide;
-      cp.position.set(cx, (ct + h0) / 2, zc); cp.scale.z = (d + .1) / (w * .78); g.add(cp); return cp; };
-    cape(cm, 1, .06); [-1, 1].forEach(s => blob(g, cm, [cx + s * w * .74, ct, zc - .02], [.17, .12, .17]));
-    if (!L) return;
-    cape(goldM(), 1.045, .03); [-1, 1].forEach(s => blob(g, goldM(), [cx + s * w * .74, ct + .04, zc - .02], [.08, .08, .08]));
-    const pr = w * .8 + .02, gm = goldM();
-    [put(g, cyl(pr, pr + .05, .12, gm, 48), [cx, .0, zc + .1]), put(g, cyl(pr - .1, pr - .1, .13, fixed(o.plinth || 0x7a1f2e, { rough: .5 }), 48), [cx, .005, zc + .1])];
-    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; blob(g, AtlasBoss3D.kit.gemM(i % 2 ? 0xff5a7a : 0x5ad8ff), [cx + Math.sin(a) * (pr + .01), .0, zc + .1 + Math.cos(a) * (pr + .01)], [.05, .05, .05]).userData.fx = true; }
-    const hc = [o.hx || 0, head[0], bb.min.z - .12], hr = head[1] + (o.halo || .2), sb = new T.Group();
-    put(sb, tor(hr, .045, goldM(), Math.PI * 2), [0, 0, 0]);
-    for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, len = i % 2 ? .3 : .5, r = put(sb, cone(.07, len, goldM(), 4), [Math.sin(a) * (hr + len / 2), Math.cos(a) * (hr + len / 2), 0]); r.rotation.z = -a; r.scale.z = .3; }
-    sb.position.set(...hc); sb.traverse(ch => { if (ch.isMesh) noShadow(ch); }); sb.userData.fx = true; g.add(sb);   // (fx: left out of the framing, so the body keeps its size)
-    stars(g, top[1] - .1, Math.max(1.5, w + .7), 1.6);
+    const L = tier >= 3; upgrade(g, L); if (!L) return;
+    g.updateMatrixWorld(true); const bb = new T.Box3(); g.children.forEach(ch => { if (!ch.userData.fx) bb.expandByObject(ch); });
+    const half = (bb.max.x - bb.min.x) / 2, r = o.er || Math.max(.45, Math.min(head[1] + .16, half * .78));
+    const e = emblem(r); e.position.set(o.hx || 0, Math.min(head[0], bb.max.y - r * .55), bb.min.z - .08); e.traverse(ch => { if (ch.isMesh) noShadow(ch); }); e.userData.fx = true; g.add(e);
+    stars(g, top[1] - .1, Math.max(1.4, half + .5), 1.3);
   };
 
   function body(sp, tier) {
@@ -91,17 +89,18 @@
       // ミュージホー: the game as it was sold in London in 1842 — a printed box with the hexagon rings on its lid, the title band; an
       // owl's tufts and the scholar's monocle
       const S = [1.5, 1.5, .4]; K.sq(g, pl(0x3a5a3a, { rough: .6 }), [0, 1.0, 0], S, .14);
-      plane(g, 1.12, 1.12, boardTex('ag-lid'), [0, .92, .204]);
+      plane(g, .86, .86, boardTex('ag-lid'), [0, .74, .204]);
       K.sq(g, pl(0xf4ecd8, { rough: .7 }), [0, 1.62, .2], [1.2, .2, .04], .3);
       plane(g, 1.1, .16, K.decal('ag-title', 256, 36, (x, W, H) => { x.fillStyle = '#f4ecd8'; x.fillRect(0, 0, W, H); x.fillStyle = '#7a2a2a'; x.font = 'bold 22px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('AGON · 1842', W / 2, H / 2 + 1); }), [0, 1.62, .224]);
       [-1, 1].forEach(s => { put(g, cone(.12, .3, pl(0x8a7a6a), 4), [s * .6, 1.92, 0], [0, Math.PI / 4, -s * .35]); put(g, cyl(.05, .06, .3, pl(0x3a5a3a), 10), [s * .4, .15, 0]); blob(g, fixed(0xf0a030), [s * .4, .04, .1], [.15, .06, .17]); blob(g, pl(0x8a7a6a), [s * .86, 1.0, .02], [.08, .16, .08]); });
-      blob(g, pl(0xfff2dc, { rough: .8 }), [0, 1.0, .22], [.36, .26, .04]);
-      eyes = face(g, flatS(0, 1.04, .26), { er: .08, gap: .14, v: 0, mouth: 'none', by: .06, bx: .12 });
-      blob(g, fixed(0xf0a030), [0, .94, .27], [.05, .04, .03]);
+      // (3rd pass: an owl's facial disc above the lid's board — the pale patch on the rings read as a skull)
+      [-1, 1].forEach(s2 => { blob(g, pl(0xd8b07a, { rough: .8 }), [s2 * .2, 1.28, .21], [.27, .25, .04]); blob(g, pl(0xfff4e0, { rough: .8 }), [s2 * .2, 1.28, .235], [.19, .18, .03]); });
+      eyes = face(g, flatS(0, 1.28, .27), { er: .1, gap: .2, v: 0, mouth: 'none', blush: false, by: .07, bx: .14 });
+      put(g, cone(.06, .14, fixed(0xf0a030), 4), [0, 1.13, .27], [Math.PI, 0, 0]);
       held = new T.Group(); K.sq(held, pl(0x3a2a24), [0, 0, 0], [.3, .4, .06], .3); held.position.set(-.92, .9, .3);
       if (R1) hatOn(g, 'mortar', m.hc || [0x2a2a38, GILT], L, [0, 2.06, 0], .7);
-      if (R2) { const r0 = put(g, tor(.08, .012, L ? goldM() : fixed(GILT, { rough: .2 })), [.14, 1.08, .27]); put(g, cyl(.004, .004, .4, fixed(GILT), 4), [.26, .9, .27], [0, 0, .3]); K.sq(g, pl(0x7a2a2a), [0, .36, .22], [1.2, .14, .04], .3); }
-      head = [1.1, .9, .1]; top = [0, 2.4, 0, 0];
+      if (R2) { const r0 = put(g, tor(.13, .016, L ? goldM() : fixed(GILT, { rough: .2 })), [.2, 1.28, .28]); put(g, cyl(.004, .004, .4, fixed(GILT), 4), [.34, 1.06, .28], [0, 0, .3]); K.sq(g, pl(0x7a2a2a), [0, .36, .22], [1.2, .14, .04], .3); }
+      head = [1.2, .9, .1]; top = [0, 2.4, 0, 0];
     } else if (k === 'guard') {
       // ベアスキン: the Queen's Guard — the winning ring of six guards round the throne, the queen in the middle; the face on the queen,
       // the guardsman's bearskin
@@ -152,16 +151,16 @@
       const hx = put(g, cyl(.62, .66, .9, thr, 6), [0, .74, 0]); hx.rotation.y = Math.PI / 6;
       [.3, .76].forEach(y => { const t = put(g, cyl(.665, .665, .05, L ? goldM() : fixed(GILT, { rough: .3 }), 6), [0, y, 0]); t.rotation.y = Math.PI / 6; });
       const wool = pl(0xfffaf2, { rough: 1 });
-      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; blob(g, wool, [Math.cos(a) * .48, 1.42 + Math.sin(a) * .4, .18], [.16, .16, .13]); }
-      blob(g, pl(0xfff4ea, { rough: .7 }), [0, 1.4, .3], [.42, .36, .2]);
-      [-1, 1].forEach(s => blob(g, pl(0xfff4ea), [s * .5, 1.36, .14], [.16, .07, .1], [0, 0, s * .3]));
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; blob(g, wool, [Math.cos(a) * .58, 1.5 + Math.sin(a) * .5, .12], [.17, .17, .13]); }
+      blob(g, pl(0xfff4ea, { rough: .7 }), [0, 1.5, .34], [.5, .44, .26]);
+      [-1, 1].forEach(s => blob(g, pl(0xfff4ea), [s * .6, 1.46, .16], [.17, .08, .1], [0, 0, s * .3]));
       [-1, 1].forEach(s => { [0, 1, 2].forEach(row => [0, 1].forEach(j => { if (row === 2 && j === 1) return; const c = put(g, cyl(.17, .17, .06, polish((row + j) % 2 ? OX : IVO), 6), [s * (.78 + j * .32 + row * .1), 1.3 + row * .26 - j * .1 - row * row * .02, -.3], [Math.PI / 2, 0, 0]); c.rotation.z = s * row * .25; }));
         put(g, cyl(.05, .06, .26, polish(THR), 8), [s * .26, .14, 0]); blob(g, polish(GILT), [s * .26, .04, .1], [.13, .06, .16]); });
       // (天上 is gacha-only, always SSR/UR: the body keeps its colours — gold only on the trims, or the game's things vanish in gold)
-      eyes = face(g, ell(V3(0, 1.4, .3), [.42, .36, .2]), { er: .1, gap: .18, v: .02, mouth: 'smile', mw: .06, by: .1, bx: .15 });
-      if (R1) { hatOn(g, 'tiara', m.hc || [0xffd65a], L, [0, 1.86, .1], .55, 0, -.1); held = new T.Group(); put(held, cyl(.025, .025, 1.0, L ? goldM() : fixed(GILT, { rough: .3 }), 8), [0, 0, 0]); const h6 = put(held, cyl(.14, .14, .05, gemM(0xb88aff), 6), [0, .55, 0], [Math.PI / 2, 0, 0]); held.position.set(-.9, .8, .3); }
+      eyes = face(g, ell(V3(0, 1.5, .34), [.5, .44, .26]), { er: .12, gap: .21, v: .02, mouth: 'smile', mw: .07, by: .12, bx: .18 });   // (3rd pass: a bigger face, the fleece pushed back)
+      if (R1) { hatOn(g, 'tiara', m.hc || [0xffd65a], L, [0, 2.0, .1], .55, 0, -.1); held = new T.Group(); put(held, cyl(.025, .025, 1.0, L ? goldM() : fixed(GILT, { rough: .3 }), 8), [0, 0, 0]); const h6 = put(held, cyl(.14, .14, .05, gemM(0xb88aff), 6), [0, .55, 0], [Math.PI / 2, 0, 0]); held.position.set(-.9, .8, .3); }
       if (R2) { const rb = mesh(new T.CylinderGeometry(.5, .78, .7, 6, 1, true), pl(0xf4eeff, { rough: .8 })); rb.material.side = T.DoubleSide; rb.position.y = .45; rb.rotation.y = Math.PI / 6; g.add(rb); put(g, tor(.5, .05, L ? goldM() : fixed(GILT)), [0, .8, 0], [Math.PI / 2, 0, 0]); }
-      head = [1.4, .6, .2]; top = [0, 2.2, 0, 0];
+      head = [1.5, .65, .2]; top = [0, 2.3, 0, 0];
     } else if (k === 'throne') {
       // ヘクスロン, the rules course's guide: the throne in the middle of the board — a green hexagonal cell with the gilt hexagram,
       // the inner ring round it; the queen's goal
