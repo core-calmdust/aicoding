@@ -162,7 +162,7 @@ function moveTop(id) { const tp = document.querySelector('header.top'), home = $
   if (tp.parentNode !== want) { want.prepend(tp); } document.body.classList.toggle('hfix', wide); document.body.classList.toggle('ptop', wide && id === 'play');
   requestAnimationFrame(() => { fitTitle(); document.body.style.setProperty('--hdrH', (wide ? Math.round(tp.getBoundingClientRect().height) : 0) + 'px'); }); }
 addEventListener('resize', () => { moveTop(document.body.dataset.screen); if (document.body.dataset.screen === 'play' && board) setTimeout(() => board.resize(), 0); });
-function show(id) { cancelAuto(); if (window.NobiAqua) NobiAqua.apply(); moveTop(id);   // (a screen change: the aquarium's time may turn — never inside a stage)
+function show(id) { cancelAuto(); if (id !== 'play') pauseOff(false); if (window.NobiAqua) NobiAqua.apply(); moveTop(id);   // (a screen change: the aquarium's time may turn — never inside a stage)
   if (id !== 'play') { const ov = document.getElementById('clearOv'), lx = document.getElementById('lvx'); if (ov && !ov.hidden) closeClear(); if (lx && !lx.hidden) { lvxT.forEach(clearTimeout); lvxT = []; lx.classList.remove('on', 'out', 'ff'); lx.hidden = true; lx.innerHTML = ''; } } moveTabs(); navNote(id); $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; requestAnimationFrame(fitTitle); if (id !== 'play') stopTimer(); if (STAGES) renderSG(); window.scrollTo(0, 0); }
 // the page's colours follow the skin worn (2026-12-02 ユーザー「ボタンカラーなどはスキンで変わるように（デフォは今のリーフでもいいけど）」):
 // the bars, the buttons and the soft fills take the hue of the skin's page colour (light skins: the leaf page; dark skins: the night
@@ -763,6 +763,10 @@ addEventListener('resize', () => { clearTimeout(playLayout.t); playLayout.t = se
 // the header grows when its pixel font arrives: lay the play screen out again then
 if (window.ResizeObserver) addEventListener('DOMContentLoaded', () => { const tp = document.querySelector('header.top'); if (tp) new ResizeObserver(() => { if (document.body.dataset.screen === 'play') { clearTimeout(playLayout.t); playLayout.t = setTimeout(playLayout, 60); } }).observe(tp); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitTitle(); if (document.body.dataset.screen === 'play') playLayout(); });
+// (2026-12-05 ユーザー「一時停止中は背景がぼかされたような感じで一時停止中と表示が出るように」) the room and the plates are blurred and dimmed
+// (the room cannot be read while the clock is stopped), the shared header stays sharp and works; a pixel plate in the middle
+function pauseOn() { if (!G || G.done || G.paused) return; G.paused = true; stopTimer(); hideTip(); const ov = $('#pauseOv'); ov.hidden = false; document.body.classList.add('paused'); requestAnimationFrame(() => { const b = $('#pauseGo'); if (b) b.focus({ preventScroll: true }); }); }
+function pauseOff(resume) { const ov = $('#pauseOv'); if (ov) ov.hidden = true; document.body.classList.remove('paused'); if (!G || !G.paused) return; G.paused = false; if (resume && !G.wait && document.body.dataset.screen === 'play') startTimer(); }
 function placePal(force) { const e = $('#pPal'), side = $('#pSide'), wrap = $('#pBoardWrap'); if (!e || !side || !wrap) return; if (!force && e.parentNode && e.parentNode.id === 'pCol2' && widePlay()) return; const want = widePlay() ? side : wrap; if (e.parentNode !== want) { want.prepend(e); if (board) board.resize(); } }
 addEventListener('resize', () => { clearTimeout(placePal.t); placePal.t = setTimeout(placePal, 120); });
 // the guide plate (wide windows): what the room's tricks do, in full; a room without tricks gets the first hint
@@ -1109,17 +1113,20 @@ async function loadRank(k) {
 function openRules(page) { try { localStorage.setItem('aicoding-nobiru-rules-seen', '1'); } catch (e) {} if (window.NobiRules) NobiRules.open(page || 0); }
 
 // ---------------------------------------------------------------- wiring
-const IC = {
-  help: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 1 1 3.8 2.6c-.7.3-1.1.9-1.1 1.6v.8"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg>',
-  gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.6M12 18.9v2.6M4.6 4.6l1.9 1.9M17.5 17.5l1.9 1.9M2.5 12h2.6M18.9 12h2.6M4.6 19.4l1.9-1.9M17.5 6.5l1.9-1.9"/></svg>',
-  home: '<svg viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7M6 9.5V20h4.5v-5.5h3V20H18V9.5"/></svg>',
-  back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
-  undo: '<svg viewBox="0 0 24 24"><path d="M9 7 4.5 11.5 9 16"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-3"/></svg>',
-  reset: '<svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4v4.5H15"/></svg>',
-  hint: '<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>',
-  pause: '<svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg>',
-  rank: '<svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3v1a4 4 0 0 0 4 4M19 5h2v1a4 4 0 0 1-4 4M10 13h4v3h-4zM8 20h8"/></svg>',
+// (2026-12-05 ユーザー「上下のuiがドット絵感ないので欲しい」) every icon of the bars is a 12×12 pixel mask (shown at whole multiples: 24 / 36 px)
+const PXI = {
+  back: ['......##....', '.....##.....', '....##......', '...##.......', '..##........', '.##.........', '.##.........', '..##........', '...##.......', '....##......', '.....##.....', '......##....'],
+  pause: ['............', '..###..###..', '..###..###..', '..###..###..', '..###..###..', '..###..###..', '..###..###..', '..###..###..', '..###..###..', '..###..###..', '..###..###..', '............'],
+  undo: ['............', '...#........', '..##........', '.#########..', '.##########.', '..##.....##.', '...#......##', '..........##', '..........##', '.........##.', '....######..', '....#####...'],
+  reset: ['...#####.##.', '..##...####.', '.##.....###.', '.#.....####.', '##..........', '##..........', '##........##', '##........##', '.#........#.', '.##......##.', '..##....##..', '...######...'],
+  hint: ['....####....', '..##....##..', '.#........#.', '.#........#.', '.#........#.', '..#......#..', '...#....#...', '...#....#...', '...######...', '............', '...######...', '....####....'],
+  home: ['.....##.....', '....####....', '...##..##...', '..##....##..', '.##......##.', '##........##', '.#........#.', '.#..####..#.', '.#..#..#..#.', '.#..#..#..#.', '.#..#..#..#.', '.####..####.'],
+  gear: ['.....##.....', '..#..##..#..', '.###.##.###.', '..########..', '..##....##..', '####....####', '####....####', '..##....##..', '..########..', '.###.##.###.', '..#..##..#..', '.....##.....'],
+  help: ['...######...', '..##....##..', '..##....##..', '........##..', '.......##...', '......##....', '.....##.....', '.....##.....', '............', '.....##.....', '.....##.....', '............'],
+  rank: ['.##########.', '##.######.##', '#..######..#', '##.######.##', '..########..', '...######...', '.....##.....', '.....##.....', '....####....', '...######...', '...######...', '............'],
 };
+const pxSvg = rows => { let d = ''; rows.forEach((r, y) => { let x = 0; while (x < r.length) { if (r[x] !== '#') { x++; continue; } let e = x; while (e < r.length && r[e] === '#') e++; d += `M${x} ${y}h${e - x}v1h${x - e}z`; x = e; } }); return `<svg class="pxi" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path d="${d}"/></svg>`; };
+const IC = Object.fromEntries(Object.entries(PXI).map(([k, v]) => [k, pxSvg(v)]));
 function wire() {
   [['btnAch', 'rank'], ['btnHelp', 'help'], ['btnSet', 'gear'], ['homeLink', 'home'], ['lvBack', 'back'], ['pBack', 'back'], ['cUndo', 'undo'], ['cReset', 'reset'], ['cHint', 'hint'], ['pPause', 'pause'], ['btnRank', 'rank']].forEach(([id, k]) => { const e = document.getElementById(id); if (e) e.insertAdjacentHTML('afterbegin', IC[k]); });
   $('#btnHelp').onclick = () => openRules(0);
@@ -1133,10 +1140,14 @@ function wire() {
   $('#cUndo').onclick = () => { if (board) board.undo(); updCtl(); };
   $('#cReset').onclick = () => { if (board) board.reset(); updCtl(); };
   $('#cHint').onclick = doHint;
-  $('#pPause').onclick = () => { if (!G || G.done) return; G.paused = true; stopTimer(); $('#pauseOv').hidden = false; };
-  $('#pauseGo').onclick = () => { $('#pauseOv').hidden = true; if (!G) return; G.paused = false; if (!G.wait) startTimer(); };
+  $('#pPause').onclick = () => pauseOn();
+  $('#pauseGo').onclick = () => pauseOff(true);
+  $('#pauseBack').onclick = () => { pauseOff(false); $('#pBack').click(); };
   document.addEventListener('keydown', e => {
     if (document.body.dataset.screen !== 'play' || !$('#mw').hidden || !$('#rulesWrap').hidden || e.target.tagName === 'INPUT') return;
+    // (2026-12-05) paused: Space / Esc / Enter / P resume; nothing else reaches the board
+    if (G && G.paused) { if (e.key === ' ' || e.key === 'Escape' || e.key === 'Enter' || e.key === 'p' || e.key === 'P') { e.preventDefault(); pauseOff(true); } return; }
+    if ((e.key === ' ' || e.key === 'p' || e.key === 'P') && $('#clearOv').hidden && G && !G.done) { e.preventDefault(); pauseOn(); return; }
     const AK = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3, W: 0, D: 1, S: 2, A: 3 };
     if (AK[e.key] != null && !e.ctrlKey && !e.metaKey && !e.altKey && $('#clearOv').hidden) { e.preventDefault(); if (board && G && !G.done) { if (!G.running && !G.paused) startTimer(); board.go(AK[e.key]); } return; }
     if ((e.key === 'z' && (e.ctrlKey || e.metaKey)) || e.key === 'z' || e.key === 'Z' || e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); $('#cUndo').click(); }
