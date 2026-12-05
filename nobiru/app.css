@@ -1619,3 +1619,4 @@ body[data-aq=night] .stt .sst{color:#ffe08a}
 #play.wl .pnote.compact .pnd{display:none}
 #play.wl .pnote.compact p{align-items:center;cursor:pointer}
 #play.wl[hidden],#play[hidden].wl{display:none!important}
+body[data-aq=night] #pGa{background:var(--acc)!important;color:#0d1017!important}
