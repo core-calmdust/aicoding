@@ -136,7 +136,7 @@
   function stageData() { return ls.json(SKEY) || {}; }
   function stageSum() { const D = stageData(), G = H(); let a = 0, b = 0, s = 0; if (!G) return { a, b: 54, s }; G.courses.forEach(c => c.holes.forEach(id => { b++; const h = G.holes[id]; if (!h) return; const st = stars(D[id], h.par); if (st) a++; s += st; })); return { a, b, s }; }
   function dailyNext() { const D = stageData(), G = H(); if (!G) return null; for (const c of G.courses) for (const id of c.holes) { const h = G.holes[id]; if (h && !stars(D[id], h.par)) return id; } return G.courses[0].holes[0]; }
-  const shotImg = c => new URL('img/board-golf-' + c + '.webp?v=4', document.baseURI).href;
+  const shotImg = c => new URL('img/board-golf-' + c + '.webp?v=5', document.baseURI).href;
   function dailyHtml(lang) {
     css();
     const S = stageSum(), nx = dailyNext(), nxh = H() && nx ? H().holes[nx] : null;
@@ -917,15 +917,23 @@
       let cid = course, s0 = -1, cup = (CUPS.find(c => c.cs.includes(course)) || CUPS[0]).id;
       const d = document.createElement('div'); d.className = 'gfcard gfsel'; d.dir = lang === 'ar' ? 'rtl' : 'ltr';
       const parOf = id => G.holes[id].par;
+      // (2026-12-05 ユーザー：カップを切り替えると書き換えが入る — 入らないように) the sheet is built once, every cup's cards in it; choosing a
+      // cup or a course only shows / marks what is already there (the pictures are loaded up front, nothing flashes or reflows)
+      const foot = () => { const all = (G.courses.find(c => c.id === cid) || G.courses[0]).holes, nS = all.length - nHoles + 1, bx = d.querySelector('.gfsh0'); if (!bx) return;
+        bx.querySelector('select').innerHTML = `<option value="-1"${s0 < 0 ? ' selected' : ''}>${esc(L('rnd'))}</option>` + Array.from({ length: nS }, (_, i) => `<option value="${i}"${s0 === i ? ' selected' : ''}>${i + 1} · PAR ${parOf(all[i])}</option>`).join(''); };
       const paint = () => {
-        const all = (G.courses.find(c => c.id === cid) || G.courses[0]).holes, nS = all.length - nHoles + 1;
-        const CP = CUPS.find(c => c.id === cup) || CUPS[0];
-        d.innerHTML = `<div class="gfcard-c" role="dialog" aria-modal="true"><h2>${esc(L('selT'))}</h2><div class="gfcups">`
-          + CUPS.map(c => `<button type="button" class="gfcup${c.id === cup ? ' on' : ''}" data-cup="${c.id}"><i>${c.ic}</i><span>${esc(L('cup_' + c.id))}</span></button>`).join('') + '</div><div class="gfcs">'
-          + CP.cs.map(id => G.courses.find(o => o.id === id)).map(c => `<button type="button" class="gfc${c.id === cid ? ' on' : ''}" data-c="${c.id}"><img src="img/board-golf-${c.id}.webp?v=5" alt="" loading="lazy"><div><b>${esc(L('c_' + c.id))}</b><small>${esc(L('d_' + c.id))}</small><i>PAR ${c.holes.reduce((a, id) => a + parOf(id), 0)} · ${c.holes.length}H</i></div></button>`).join('') + '</div>'
-          // (2026-12-04 ユーザー：スマホで赤ボタンは位置固定、ホールはプルダウンで一列に) the start hole in one pull-down, the play button kept in view
-          + `<div class="gfselft">` + (nHoles < all.length ? `<div class="gfsh0"><span>${esc(L('startH'))}</span><select data-ss="1"><option value="-1"${s0 < 0 ? ' selected' : ''}>${esc(L('rnd'))}</option>` + Array.from({ length: nS }, (_, i) => `<option value="${i}"${s0 === i ? ' selected' : ''}>${i + 1} · PAR ${parOf(all[i])}</option>`).join('') + '</select></div>' : '')
-          + `<button type="button" class="gfgo">${esc(L('play'))} ▶</button></div></div>`;
+        if (!d.firstChild) {
+          d.innerHTML = `<div class="gfcard-c" role="dialog" aria-modal="true"><h2>${esc(L('selT'))}</h2><div class="gfcups">`
+            + CUPS.map(c => `<button type="button" class="gfcup" data-cup="${c.id}"><i>${c.ic}</i><span>${esc(L('cup_' + c.id))}</span></button>`).join('') + '</div>'
+            + CUPS.map(CP => `<div class="gfcs" data-g="${CP.id}">` + CP.cs.map(id => G.courses.find(o => o.id === id)).map(c => `<button type="button" class="gfc" data-c="${c.id}"><img src="img/board-golf-${c.id}.webp?v=6" alt="" decoding="async"><div><b>${esc(L('c_' + c.id))}</b><small>${esc(L('d_' + c.id))}</small><i>PAR ${c.holes.reduce((a, id) => a + parOf(id), 0)} · ${c.holes.length}H</i></div></button>`).join('') + '</div>').join('')
+            // (2026-12-04 ユーザー：スマホで赤ボタンは位置固定、ホールはプルダウンで一列に) the start hole in one pull-down, the play button kept in view
+            + `<div class="gfselft">` + (nHoles < G.courses[0].holes.length ? `<div class="gfsh0"><span>${esc(L('startH'))}</span><select data-ss="1"></select></div>` : '')
+            + `<button type="button" class="gfgo">${esc(L('play'))} ▶</button></div></div>`;
+        }
+        d.querySelectorAll('[data-cup]').forEach(b => b.classList.toggle('on', b.dataset.cup === cup));
+        d.querySelectorAll('[data-g]').forEach(b => { b.style.display = b.dataset.g === cup ? '' : 'none'; });
+        d.querySelectorAll('[data-c]').forEach(b => b.classList.toggle('on', b.dataset.c === cid));
+        foot();
       };
       paint();
       d.addEventListener('change', e => { const sl = e.target.closest('[data-ss]'); if (!sl) return; s0 = +sl.value; setupCourse(cid, s0 < 0 ? 0 : s0); });
