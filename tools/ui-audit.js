@@ -37,7 +37,8 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/ja
 // start / finish: steps. A string is evaluated in the page (through the door when the game has one); { tap: sel } taps it for real;
 // 'resign' plays a few random taps on the board until 投了 can be pressed, then 投了 → はい (real taps). 'wait:ms'.
 // back: the header's back / home (the first visible one is tapped). ends: several ways a game ends (each is audited).
-const PUZ5 = (api) => ({ src: ['app.js'], back: '#pBack, #homeLink', ends: {
+// (the clear card: #clearOv .cbox — in some of them a card at the bottom with no dimmed backdrop, not a layer over the window)
+const PUZ5 = (api) => ({ src: ['app.js'], back: '#pBack, #homeLink', result: '#clearOv .cbox', ends: {
   stage: { start: [`DB.auto=false`, `play(0,0)`], finish: [`cleared()`] },
   daily: { start: [`playDaily('e')`], finish: [`cleared()`] } } });
 const R = {
@@ -59,6 +60,16 @@ const R = {
     win: { start: ['wait:1500', `if(!G||!st) startGame('klondike',{})`, 'wait:2500'], finish: [`win()`, 'wait:4000'] } } },
 };
 const BOARD = { back: 'a.home, .hb-home', ends: { resign: { start: [], finish: ['resign'] } } };
+// the trick / dice games: the match's result card (#resOverlay) shown as the game shows it (its content is not what is checked here:
+// the header's back / home, the browser's back and the card's buttons over it). The casino games have no result card (each hand's
+// result is on the table; 投了 cashes out with a toast): only the rules course.
+const CARDRES = { back: 'a.home, .hb-home', ends: { result: { start: ['wait:1500'], finish: [`document.getElementById('resOverlay').classList.add('show')`] } } };
+for (const g of ['hearts', 'bridge', 'guandan', 'liarsdice']) R[g] = CARDRES;
+// ダイヤモンドゲーム: 投了は最初の1手のあと（resign() は閉じた関数の中）
+// セネト・ウル: 投了はさいころを振って1手指したあと — 手が運次第なので、投了と同じ終わり方を直接（resign() の go と同じ処理）
+for (const g of ['senet', 'ur']) R[g] = { back: 'a.home, .hb-home', ends: { resign: { start: ['wait:1500'], finish: [`busyToken++; thinking = 0; game.end = { winner: 1 - game.human, why: 'resign' }; game.roll = null; cur = game.plies.length; reviewing = false; update(); onGameEnd()`, 'wait:2500'] } } };
+R.diamond = { src: ['app.js'], back: 'a.home, .hb-home', ends: { resign: { start: ['wait:1500'], finish: ['resign()', 'wait:600', { tap: '.rsg-ov.show .yes' }, 'wait:2500'] } } };
+for (const g of ['poker', 'blackjack', 'baccarat']) R[g] = { back: 'a.home, .hb-home', ends: {} };
 for (const g of ['agon', 'alquerque', 'amazons', 'backgammon', 'breakthrough', 'checkers', 'chess', 'connect4', 'dots', 'fanorona', 'foxgeese', 'go', 'gomoku', 'hex', 'janggi', 'konane', 'latrunculi', 'mancala', 'morris', 'patolli', 'reversi', 'senet', 'shogi', 'tafl', 'ugolki', 'ur', 'uttt', 'xiangqi', 'ludo',
   'baccarat', 'blackjack', 'bridge', 'chaturaji', 'diamond', 'domino', 'guandan', 'hearts', 'liarsdice', 'poker', 'hanafuda']) R[g] = R[g] || BOARD;
 
@@ -141,7 +152,7 @@ async function dismiss(page) {
     const hit = await page.evaluate(() => {
       const t = __ua.top(); if (!t) return false;
       const b = [...t.querySelectorAll('#pfLater, .later, [data-close], .close, .mclose, #mX, .x, [aria-label="閉じる"], button')].filter(__ua.vis)
-        .find(e => /pfLater|later|mX|close|閉じる|あとで|×|✕|OK|受け取る|はじめる|スキップ|とじる/i.test(e.id + ' ' + e.className + ' ' + (e.getAttribute('aria-label') || '') + ' ' + e.textContent));
+        .find(e => /pfLater|later|mX|close|閉じる|あとで|×|✕|OK|受け取る|はじめる|スキップ|とじる|このまま/i.test(e.id + ' ' + e.className + ' ' + (e.getAttribute('aria-label') || '') + ' ' + e.textContent));
       if (!b) return false; return __ua.mark(b);
     }).catch(() => false);
     if (!hit) return;
@@ -169,12 +180,20 @@ async function resign(page) {
     if (n % 10 === 9) await dismiss(page);
   }
   if (await en()) {
-    for (let k = 0; k < 4; k++) { await tapSel(page, '#btnResign'); for (let w = 0; w < 6; w++) { await sleep(page, 500); if (await tapSel(page, '.rsg-ov.show .yes')) { await sleep(page, 2600); return; } } await dismiss(page); }
+    for (let k = 0; k < 4; k++) { await tapSel(page, '#btnResign'); for (let w = 0; w < 6; w++) { await sleep(page, 500); if (await tapSel(page, '.rsg-ov.show .yes, #confirmOverlay.show #btnConfirmYes')) { await sleep(page, 2600); return; } } await dismiss(page); }
     throw new Error('投了の確認が出ない');
   }
-  // no move could be made by tapping: the game's own resign function (logged)
-  const how = await page.evaluate(() => { for (const f of ['resignGame', 'resignNow', 'doResign']) { try { const fn = (0, eval)(f); if (typeof fn === 'function') { fn(); return f; } } catch (e) {} } return ''; });
+  // no move could be made by tapping: one legal move through the game's own functions (the board games' common shape:
+  // posAt(cur) → pos.legal() / pos.moves(), playMove(m)), then the 投了 button by a real tap as above
+  if (!(await en()) && await tapSel(page, '#btnPass')) { for (let w = 0; w < 30 && !(await en()); w++) await sleep(page, 500); if (await en()) { await tapSel(page, '#btnResign'); for (let w = 0; w < 8; w++) { await sleep(page, 500); if (await tapSel(page, '.rsg-ov.show .yes, #confirmOverlay.show #btnConfirmYes')) { await sleep(page, 2600); return; } } } }   // (囲碁: パス is a move)
+  const moved = await page.evaluate(() => { try { const ev = (0, eval); if (typeof ev('playMove') !== 'function' || typeof ev('posAt') !== 'function') return false;
+    let p = ev('posAt(cur)'); p = p && p.pos || p; const L = p.legal ? p.legal() : p.moves ? p.moves() : []; if (!L || !L.length) return false;
+    ev('playMove')(L[Math.floor(L.length / 2)]); return true; } catch (e) { return false; } }).catch(() => false);
+  if (moved) { for (let w = 0; w < 30 && !(await en()); w++) await sleep(page, 500); if (await en()) { await tapSel(page, '#btnResign'); for (let w = 0; w < 8; w++) { await sleep(page, 500); if (await tapSel(page, '.rsg-ov.show .yes, #confirmOverlay.show #btnConfirmYes')) { await sleep(page, 2600); return; } } } }
+  // the game's own resign function (logged)
+  const how = await page.evaluate(() => { for (const f of ['resignGame', 'resignNow', 'doResign', 'resign']) { try { const fn = (0, eval)(f); if (typeof fn === 'function') { fn(); return f; } } catch (e) {} } return ''; });
   if (!how) throw new Error('投了できる状態にならない');
+  for (let w = 0; w < 6; w++) { await sleep(page, 400); if (await tapSel(page, '.rsg-ov.show .yes, #confirmOverlay.show #btnConfirmYes')) break; }
   await sleep(page, 2600);
 }
 
@@ -182,7 +201,7 @@ async function resign(page) {
 async function auditResult(browser, game, rec, res) {
   for (const [endName, end] of Object.entries(rec.ends || {})) {
     // which actions to try on the result: back, the browser's back, then each button of the result (found on the first pass)
-    let acts = ['back', 'hist'], btnList = null;
+    let acts = ['back', 'hist', 'tab'], btnList = null;
     for (let ai = 0; ai < acts.length; ai++) {
       const act = acts[ai];
       const ctx = await newCtx(browser); await routeFor(ctx, game, rec);
@@ -223,6 +242,19 @@ async function auditResult(browser, game, rec, res) {
             if (!left && (f1 === f0 || await layOpen())) res.fails.push({ type: 'BACKDEAD', where: tag, how: `ヘッダーの戻る／ホームを押しても結果が閉じない・何も起きない${hb.cov ? '（' + hb.cov + ' の下）' : ''}` });
             else if (!left && same(f1, fPlay)) res.fails.push({ type: 'BACKHALF', where: tag, how: 'ヘッダーの戻る／ホームで結果が閉じただけで、遊んでいた画面から出ない' });
           }
+        } else if (act === 'tab') {
+          // the bottom tab bar (phones): another tab, tapped while the result is up — it must answer (not be eaten by the backdrop)
+          const tb = await page.evaluate(() => { const bar = [...document.querySelectorAll('#mtabs, .mtabs, .tabbar, .btabs, .bnav, nav.tabs, #tabs, .tabs-bottom, #tabbar, .navbar')].find(e => { if (!__ua.vis(e)) return false; const r = e.getBoundingClientRect(); return r.bottom > innerHeight - 4 && r.top > innerHeight * .7; }); if (!bar) return null;
+            const l = [...bar.querySelectorAll('button, a[href], [role=tab]')].filter(__ua.vis).filter(e => !(e.classList.contains('on') || e.classList.contains('cur') || e.classList.contains('active') || e.classList.contains('sel') || e.getAttribute('aria-current') === 'page' || e.getAttribute('aria-selected') === 'true')); const e = l[l.length - 1]; if (!e) return null;
+            const r = e.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { s: __ua.mark(e), label: (e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 12), cov: t && t !== e && !e.contains(t) ? __ua.name(t) : '' }; });
+          if (!tb) { if (V) console.log('   (下タブなし)', tag); }
+          else {
+            await tapSel(page, tb.s); await sleep(page, 1500);
+            const left = page.url() !== u0, f1 = left ? '' : await page.evaluate(() => __ua.fp()).catch(() => '');
+            const sel = await page.evaluate(s => { const e = document.querySelector(s); return !!e && (e.classList.contains('on') || e.classList.contains('cur') || e.classList.contains('active') || e.classList.contains('sel') || e.getAttribute('aria-current') === 'page' || e.getAttribute('aria-selected') === 'true'); }, tb.s).catch(() => false);
+            if (!left && !sel) res.fails.push({ type: 'TABDEAD', where: tag, how: `結果の表示中に下タブ「${tb.label}」を押しても切り替わらない${await layOpen() ? '（結果も開いたまま）' : '（結果が閉じただけ）'}${tb.cov ? '（' + tb.cov + ' の下）' : ''}` });
+            else if (!left && await layOpen()) res.warn.push(`${tag}: 下タブ「${tb.label}」は切り替わるが結果が開いたまま`);
+          }
         } else if (act === 'hist') {
           await page.goBack({ timeout: 8000 }).catch(() => {}); await sleep(page, 1500);
           if (!inGame()) res.fails.push({ type: 'HISTLEAVE', where: tag, how: `ブラウザの戻るで結果を閉じずにゲームの外へ（${page.url().replace(BASE, '/')}）` });
@@ -240,9 +272,12 @@ async function auditResult(browser, game, rec, res) {
           else if (!left && inGame()) {
             // from where the button led: the header's back / home still leads out (to the game's home or a list)
             await dismiss(page);
+            // a full-screen sheet over the header (phones' 新しい対局): its own 閉じる first — one more tap, but a way home
+            const cl = await page.evaluate(q => { const h = __ua.find(q); const e = h && document.querySelector(h); if (!e) return null; const r = e.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!t || t === e || e.contains(t)) return null; const top = __ua.top(); if (!top) return null; const c = [...top.querySelectorAll('button, [role=button]')].filter(__ua.vis).find(x => /^(閉じる|とじる|×|✕|キャンセル)$/.test((x.textContent || '').trim()) || /閉じる|close/i.test(x.getAttribute('aria-label') || '')); return c ? __ua.mark(c) : null; }, rec.back).catch(() => null);
+            if (cl) { await tapSel(page, cl); await sleep(page, 1200); res.info.push(`${tag}: 「${b.label}」のあとの全画面の画面は自分の「閉じる」で閉じてからホームへ`); }
             const f2 = await page.evaluate(() => __ua.fp()).catch(() => '');
             const s = await page.evaluate(q => __ua.find(q), rec.back).catch(() => null);
-            if (s) { await tapSel(page, s); await sleep(page, 1800); const f3 = page.url() !== u0 ? 'left' : await page.evaluate(() => __ua.fp()).catch(() => ''); if (f3 === f2) res.fails.push({ type: 'AFTERDEAD', where: tag, how: `「${b.label}」のあと、ヘッダーの戻る／ホームが効かない` }); }
+            if (s) { await tapSel(page, s); await sleep(page, 1800); const f3 = page.url() !== u0 ? 'left' : await page.evaluate(() => __ua.fp()).catch(() => ''); if (f3 === f2) { res.fails.push({ type: 'AFTERDEAD', where: tag, how: `「${b.label}」のあと、ヘッダーの戻る／ホームが効かない（${f2.split('|')[3].slice(0, 60)}）` }); await page.screenshot({ path: path.join(OUT, `${game}-${endName}-${act.replace(':', '')}-afterdead.png`) }).catch(() => {}); } }
           }
         }
         if (V) console.log('  ok', tag);
