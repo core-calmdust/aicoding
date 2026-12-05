@@ -1693,3 +1693,6 @@ body[data-aq=day] .lvst,body[data-aq=day] .cpar b,body[data-aq=day] .ppar{color:
 #play.wt .pnote.compact p{display:inline-flex!important;margin:4px 16px 0 0!important}
 .tabs button{min-height:44px}
 .machine,.machine *{stroke:none!important}
+body[data-aq=night] .hfr-n,body[data-aq=night] .hfr-of,body[data-aq=night] .hfr-sl{color:#e8eef8!important}
+body[data-aq=night] .hfr-prog button,body[data-aq=night] .hfr-prog button *{color:#e8eef8!important}
+body[data-aq=day] .hfr-n,body[data-aq=day] .hfr-of,body[data-aq=day] .hfr-sl{color:#3a2414!important}
