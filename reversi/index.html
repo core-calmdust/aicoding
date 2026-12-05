@@ -1442,6 +1442,8 @@ html:not(.atlas-skin) #lessonList .lx-banner .tx small, html:not(.atlas-skin) #l
 html:not(.atlas-skin) #lessonList .lx-tabs button{font-size:14.5px}
 html:not(.atlas-skin) #lsListDesc{font-size:14px!important}
 #infoLine{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* (one line: the AI's reading now sits here too, 2026-11-13) */
+  /* PRO's 考える量 has four kinds here (時間・深さ・局面数・持ち時間): on a narrow screen two rows of two, so the names are not cut */
+  @media (max-width: 720px) { .pro-seg:has(> button[data-k="limit.k"]) { flex-wrap: wrap; } .pro-seg:has(> button[data-k="limit.k"]) > button { flex: 1 1 40%; white-space: normal; line-height: 1.25; } }
 </style>
 <style>
 /* phones held upright (narrow touch screens): the board is sized from the width only, the same side gutter (10px) in every game —
@@ -1802,7 +1804,7 @@ html:not(.atlas-skin) #lsListDesc{font-size:14px!important}
 <script src="firebase-config.js?v=ac1"></script>
 <script src="../shared/onlinesec.js?v=2l14as1sh1"></script>
 <script src="online.js?v=stale2fisas1tqsh1"></script>
-<script src="../shared/mtengine.js?v=15"></script><script src="../shared/proset.js?v=5t2svhxbf-sp2-pd1p"></script><script src="../shared/ponder.js?v=1"></script><script>
+<script src="../shared/mtengine.js?v=15"></script><script src="../shared/proset.js?v=5t2svhxbf-sp2-pd1p-kd1"></script><script src="../shared/ponder.js?v=1"></script><script>
 // (2026-12-03) iPhone / iPad: no service worker (as chess and shogi: `light`), an installed one is removed. The records of an
 // iPhone 13 mini (?diag) showed the full page closed by the browser within a second of the window's load event — when
 // MTEngine registers sw.js — on the opens that came after a new sw.js, and opening on the browser's own reload right after;
@@ -1869,6 +1871,7 @@ function applyI18n() {
 let humanColor = 1;              // in 'ai' mode
 // positions[i]: {cells, toMove (0 = game over), last, mover, evalB}
 let positions = [];
+const aiClk = {};   // PRO's 持ち時間: [colour] = ms left on that AI's clock, ['t' + colour] = the clock it started with
 let cur = 0;                     // displayed index
 let reviewing = false;
 let rbS = null;   // review box study (検討モード): { base, stack: [positions] } — see rbox.js
@@ -1998,7 +2001,7 @@ const wMsg = wt => wt.gz ? { type: 'weights', gz: wt.blob || (wt.blob = new Blob
 const ALLW = new Set();
 addEventListener('atlas-leave', () => { ALLW.forEach(w => { try { w.terminate(); } catch (e) {} }); });
 function makeWorker(onmsg) {
-  const w = new Worker('engine.js?v=81');
+  const w = new Worker('engine.js?v=82');
   ALLW.add(w); { const t = w.terminate.bind(w); w.terminate = () => { ALLW.delete(w); t(); }; }
   w.onmessage = e => { if (e.data && e.data.type === 'weightsLoaded') dispatchEvent(new Event('rv-weights-in')); onmsg(e); };   // (rv-weights-in: the open mark of the 3D page below)
   // a search asked for before the weights have come waits for them (and starts them): it would play with the fallback evaluator
@@ -2044,7 +2047,7 @@ let jobId = 0;
 // the helpers start from other root moves). Without the threads: one thread, or the root split below (4+ cores).
 const MT_CFG = { 25: { exact: 18, wld: 20 }, 26: { exact: 18, wld: 20 }, 27: { exact: 18, wld: 20 }, 28: { exact: 20, wld: 22 }, 29: { exact: 22, wld: 24 }, 30: { exact: 22, wld: 24 }, 31: { exact: 22, wld: 24 }, 32: { exact: 23, wld: 24, wtry: 27, xtry: 25 }, 33: { exact: 23, wld: 25, wtry: 28, xtry: 25 }, 34: { exact: 23, wld: 25, wtry: 28, xtry: 25 }, 35: { exact: 24, wld: 26, wtry: 29, xtry: 26 }, 36: { exact: 23, wld: 25, wtry: 32, xtry: 28 } };   // the helpers' settings (engine.js LEVELS)
 const MTP = window.MTEngine ? MTEngine.use({
-  wasm: 'engine_mt.wasm?v=19', lead: 'mt-worker.js?v=34', helper: 'mt-worker.js?v=34', slot: 2 << 20, initial: 1024, maximum: 16384,   // maximum = engine_mt.wasm's (1 GiB)
+  wasm: 'engine_mt.wasm?v=19', lead: 'mt-worker.js?v=35', helper: 'mt-worker.js?v=35', slot: 2 << 20, initial: 1024, maximum: 16384,   // maximum = engine_mt.wasm's (1 GiB)
   imports: mem => ({ env: { memory: mem, now: () => Date.now() } }),
   after: async (X, mem, ws) => {
     if (X.w_defer) X.w_defer(); X.init();   // (the tables in the shared memory, once; w_defer: the weights get memory of their size when they come — engine.c w_alloc)
@@ -2571,6 +2574,11 @@ async function schedule(animInfo) {
     if (!weightsDone) await waitWeights(color, token);
     if (token !== busyToken) return;
     const lv = levelFor(color), [cb, cw] = counts(p.cells), pc = proCfg(lv, color);   // pc: PRO mode (a level of its own)
+    if (pc && pc.clock) {   // PRO's 持ち時間: what this colour's AI has left of its game clock (a new game, or another clock: the whole of it)
+      if (cur <= 1 || aiClk[color] == null || aiClk['t' + color] !== pc.clock) { aiClk[color] = pc.clock; aiClk['t' + color] = pc.clock; }
+      pc.opts.clock = { left: aiClk[color], total: pc.clock };
+    }
+    const tClk = performance.now();
     const usePar = !pc && NPAR >= 2 && PAR_LEVELS[lv] && 64 - cb - cw <= 45 && legalMoves(p.cells, color).length > 1;
     const prog = m => {
       if (token !== busyToken) return;
@@ -2579,6 +2587,7 @@ async function schedule(animInfo) {
     let res = await mtThink(p.cells.slice(), color, lv, prog, pc);   // (null: not on the threads)
     if (token !== busyToken) return;
     if (!res) res = await (usePar ? parallelThink : think)(p.cells.slice(), color, lv, prog, pc);
+    if (pc && pc.clock) aiClk[color] = Math.max(0, aiClk[color] - (performance.now() - tClk));
     if (token !== busyToken) return;
     // AIの着手は即時：前の手の石が返り終わるのを待つだけ。観戦は今までの間、パスの案内は少しだけ読ませる
     const minDelay = settings.mode === 'watch' ? 450 : (animInfo && animInfo.passed ? 800 : 0);
@@ -3102,9 +3111,15 @@ const PRO_DEF = lv => { const L = LEVELS_UI[lv] || LEVELS_UI[15];
   return { limit: L.time && L.depth >= 60 ? { k: 'time', v: L.time / 1000 } : { k: 'depth', v: L.depth },   // (Lv.15–27: their depth is the limit; Lv.17–27's time is only a guard for slow devices)
     threads: MT_CFG[lv] ? ProSet.defThreads() : 1, ponder: false, book: !!L.mpc,
     var: !L.noise ? 0 : L.noise >= 400 ? 2 : 1, exact: L.exact, wld: L.wld || 0 }; };
+// (2026-12-05) 持ち時間: a clock for the AI's whole game instead of a limit per move — engine.js shares it out move by move (think's
+// opts.clock; claude/reversi-mac-verification.md「時間の使い方」). The levels' fixed depths spend most of a game's time on two or three
+// moves; with a clock no move takes more than a part of what is left. 完全読み / 勝敗読み below are not used then (the clock decides).
+const PRO_LIMIT_H = { ja: '1手ごとに、時間・深さ・局面数のどれかで考えるのを止めます。「持ち時間」は1局ぶんの時間をAIが手ごとに配分します（1手だけ極端に長くなりません。完全読み・勝敗読みの設定は使いません）。',
+  en: 'Stops thinking by time, depth or nodes for each move. "Clock" gives the AI one amount of time for the whole game, which it shares out move by move (no single move takes most of it; the solve settings below are not used).' };
+const PRO_CLOCK_L = { clock: { ja: '持ち時間', en: 'Clock', zh: '对局用时', 'zh-TW': '對局用時', ko: '대국 시간', es: 'Reloj', fr: 'Pendule', pt: 'Relógio', de: 'Bedenkzeit', ru: 'Часы', tr: 'Oyun süresi', id: 'Jam', hi: 'घड़ी', ar: 'الساعة' } };
 var PRO = window.ProSet ? ProSet.init({ game: 'reversi', lang: () => LANG, level: () => draft.level || settings.level, show: () => draft.mode === 'ai' || draft.mode === 'watch', stone: true,
   store: { get: () => settings.pro, set: v => { settings.pro = v; } }, defaults: PRO_DEF,
-  params: [{ key: 'limit', kinds: { time: [0.1, 60], depth: [1, 30], nodes: [10000, 1e9] } }, { key: 'threads' }, { key: 'ponder' },
+  params: [{ key: 'limit', kinds: { time: [0.1, 60], depth: [1, 30], nodes: [10000, 1e9], clock: [5, 600] }, klabel: PRO_CLOCK_L, kunit: { clock: ProSet.T['u.s'] }, kdef: { clock: 30 }, help: PRO_LIMIT_H }, { key: 'threads' }, { key: 'ponder' },
     // (2026-11-14) exact up to 34 / wld up to 36: the user's PRO test (depth 15 + exact 28) beat Egaroucid with only 1–2 slow moves on the Mac
     { key: 'exact', type: 'int', group: 'read', min: 0, max: 34, label: PRO_T.exact, help: PRO_T.exactH, unit: PRO_T.u },
     { key: 'wld', type: 'int', group: 'read', min: 0, max: 36, label: PRO_T.wld, help: PRO_T.wldH, unit: PRO_T.u },
@@ -3112,7 +3127,7 @@ var PRO = window.ProSet ? ProSet.init({ game: 'reversi', lang: () => LANG, level
 // AI同士: the white AI has a PRO of its own (2026-11-13), beside its level (#fLevel2)
 var PRO2 = window.ProSet ? ProSet.init({ game: 'reversi-w', field: '#fLevel2', lang: () => LANG, level: () => draft.level2 || settings.level2, show: () => draft.mode === 'watch', stone: true,
   store: { get: () => settings.pro2, set: v => { settings.pro2 = v; } }, defaults: PRO_DEF,
-  params: [{ key: 'limit', kinds: { time: [0.1, 60], depth: [1, 30], nodes: [10000, 1e9] } }, { key: 'threads' }, { key: 'ponder' },
+  params: [{ key: 'limit', kinds: { time: [0.1, 60], depth: [1, 30], nodes: [10000, 1e9], clock: [5, 600] }, klabel: PRO_CLOCK_L, kunit: { clock: ProSet.T['u.s'] }, kdef: { clock: 30 }, help: PRO_LIMIT_H }, { key: 'threads' }, { key: 'ponder' },
     { key: 'exact', type: 'int', group: 'read', min: 0, max: 34, label: PRO_T.exact, help: PRO_T.exactH, unit: PRO_T.u },
     { key: 'wld', type: 'int', group: 'read', min: 0, max: 36, label: PRO_T.wld, help: PRO_T.wldH, unit: PRO_T.u },
     { key: 'book', label: Object.assign({}, ProSet.T.book, PRO_T.book) }, { key: 'var' }] }) : null;
@@ -3123,12 +3138,14 @@ function proCfg(lv, color) {
   const e = P.get(lv); if (!e) return null;
   const L = LEVELS_UI[lv] || LEVELS_UI[15], c = { depth: 60, exact: e.exact, mpc: L.mpc ? 1 : 0 }, o = { cfg: c };
   if (e.wld > e.exact) c.wld = e.wld;
-  if (e.limit.k === 'depth') c.depth = e.limit.v; else if (e.limit.k === 'nodes') c.nodes = e.limit.v; else c.time = Math.round(e.limit.v * 1000);
+  const clock = e.limit.k === 'clock' ? Math.round(e.limit.v * 1000) : 0;
+  if (clock) { c.time = Math.max(100, Math.round(clock / 30)); c.mpc = 1; }   // (the engine makes the move's settings from the clock; this time per move is only what holds if it does not)
+  else if (e.limit.k === 'depth') c.depth = e.limit.v; else if (e.limit.k === 'nodes') c.nodes = e.limit.v; else c.time = Math.round(e.limit.v * 1000);
   if (c.time && c.time === L.time && L.max) { c.max = L.max; c.use = L.use; }   // (Lv.17-28 with their own time: the same hard limit and time use)
-  if (e.var && !e.changed.includes('var') && L.noise) { c.noise = L.noise; if (L.rnd) c.rnd = L.rnd; if (L.greedy) c.greedy = L.greedy; c.depth = e.limit.k === 'depth' ? e.limit.v : L.depth; }   // (the level's own randomness and slips: a fixed depth)
+  if (e.var && !e.changed.includes('var') && L.noise && !clock) { c.noise = L.noise; if (L.rnd) c.rnd = L.rnd; if (L.greedy) c.greedy = L.greedy; c.depth = e.limit.k === 'depth' ? e.limit.v : L.depth; }   // (the level's own randomness and slips: a fixed depth)
   else if (e.var) { o.variety = true; o.varietyMargin = e.var === 1 ? 150 : 400; }
   if (e.book) o.book = true; else o.noBook = true;
-  return { opts: o, threads: e.threads || 1, ponder: !!e.ponder };
+  return { opts: o, threads: e.threads || 1, ponder: !!e.ponder, clock };
 }
 function openNew(resume) {
   Object.assign(draft, settings);
