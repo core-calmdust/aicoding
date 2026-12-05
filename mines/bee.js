@@ -46,7 +46,6 @@
     let o = `<defs><clipPath id="${id}"><ellipse cx="60" cy="${y}" rx="${rx}" ry="${ry}"/></clipPath><radialGradient id="${id}r" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="${Y1}"/><stop offset=".6" stop-color="${Y2}"/><stop offset="1" stop-color="${Y3}"/></radialGradient></defs>`;
     o += `<ellipse cx="60" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#${id}r)"/><g clip-path="url(#${id})"><path d="M${60 - rx} ${y - ry * .15} Q60 ${y + ry * .25} ${60 + rx} ${y - ry * .15} L${60 + rx} ${y + ry * .25} Q60 ${y + ry * .65} ${60 - rx} ${y + ry * .25}Z" fill="${ST}"/><path d="M${60 - rx} ${y + ry * .7} Q60 ${y + ry * 1.1} ${60 + rx} ${y + ry * .7} L${60 + rx} ${y + ry * 1.2} L${60 - rx} ${y + ry * 1.2}Z" fill="${ST}"/></g>`;
     o += `<ellipse cx="60" cy="${y}" rx="${rx}" ry="${ry}" fill="none" stroke="${INK}" stroke-width="2.6"/>` + [-1, 1].map(sx => `<ellipse cx="${60 + sx * 8}" cy="${y + ry - 1}" rx="5" ry="3.4" fill="${ST}" stroke="${INK}" stroke-width="2"/>`).join('');
-    const cy = y - ry * .85, w = rx * 1.15; for (let i = 0; i <= 9; i++) o += `<circle cx="${60 - w + 2 * w * i / 9}" cy="${cy + Math.sin(i / 9 * Math.PI) * 3}" r="4.6" fill="#fff8e6" stroke="#e8c98a" stroke-width="1.2"/>`;   // the fluffy collar
     return o;
   }
   function head(e) {
@@ -56,7 +55,9 @@
     s += [-1, 1].map(sx => `<ellipse cx="${60 + sx * r * .64}" cy="${y + r * .38}" rx="${r * .17}" ry="${r * .11}" fill="${cr}" opacity="${e === 'cross' ? .8 : .7}"/>`).join('');
     return s + eyes(e) + mouth(e);
   }
-  const scarf = () => { const sy = D.head.y + D.head.r - 6, rx = D.body.rx; return `<path d="M${60 - rx * 1.05} ${sy - 3} Q60 ${sy + 6} ${60 + rx * 1.05} ${sy - 3} L${60 + rx} ${sy + 4} Q60 ${sy + 13} ${60 - rx} ${sy + 4}Z" fill="#e8574a" stroke="${INK}" stroke-width="2.2"/><path d="M68 ${sy + 6} l9 14 l-8 1 l-4 -12" fill="#d8443a" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><circle cx="54" cy="${sy + 4}" r="1.5" fill="#fff"/><circle cx="62" cy="${sy + 5.5}" r="1.5" fill="#fff"/>`; };
+  // the white fluffy collar (B もちふわ): a row of soft puffs where the head meets the body, below the scarf so it shows
+  const collar = () => { const cy = D.head.y + D.head.r + 2, w = D.body.rx * 1.12; let o = ''; for (let i = 0; i <= 8; i++) o += `<circle cx="${60 - w + 2 * w * i / 8}" cy="${cy + Math.sin(i / 8 * Math.PI) * 3}" r="4.4" fill="#fffaf0" stroke="#e8cf9a" stroke-width="1.1"/>`; return o; };
+  const scarf = () => { const sy = D.head.y + D.head.r - 8, rx = D.body.rx; return `<path d="M${60 - rx * 1.05} ${sy - 3} Q60 ${sy + 6} ${60 + rx * 1.05} ${sy - 3} L${60 + rx} ${sy + 4} Q60 ${sy + 13} ${60 - rx} ${sy + 4}Z" fill="#e8574a" stroke="${INK}" stroke-width="2.2"/><path d="M68 ${sy + 6} l9 14 l-8 1 l-4 -12" fill="#d8443a" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><circle cx="54" cy="${sy + 4}" r="1.5" fill="#fff"/><circle cx="62" cy="${sy + 5.5}" r="1.5" fill="#fff"/>`; };
   function arms(pose) {
     const y = D.body.y - D.body.ry * .2, x = D.body.rx;
     const arm = (sx, up, cls) => up ? `<g${cls ? ` class="${cls}"` : ''}><path d="M${60 + sx * (x - 3)} ${y} Q${60 + sx * (x + 8)} ${y - 8} ${60 + sx * (x + 9)} ${y - 18}" stroke="${INK}" stroke-width="7.5" fill="none" stroke-linecap="round"/><path d="M${60 + sx * (x - 3)} ${y} Q${60 + sx * (x + 8)} ${y - 8} ${60 + sx * (x + 9)} ${y - 18}" stroke="${Y2}" stroke-width="4" fill="none" stroke-linecap="round"/></g>`
@@ -80,14 +81,15 @@
   function inner(e, o = {}) {
     const pose = o.pose || e;
     let s = `<ellipse cx="60" cy="${D.body.y + D.body.ry + 3}" rx="${D.body.rx}" ry="4" fill="rgba(90,50,0,.18)"/>`;
-    s += wings() + body() + arms(pose) + `<g class="nhead">${antennae(e)}${head(e)}</g>`;
-    if (o.acc !== false) s += scarf();
+    s += wings() + body() + `<g class="nhead">${antennae(e)}${head(e)}</g>`;
+    s += collar(); if (o.acc !== false) s += scarf();
+    s += arms(pose);   // after the head: a raised hand (waving, cheering) shows beside the face
     if (pose === 'pot') s += pot();
     return s + (o.fx === false ? '' : extra(e));
   }
   const svg = (e, o, cls) => `<svg${cls ? ` class="${cls}"` : ''} viewBox="0 0 120 120" aria-hidden="true">${inner(e, o)}</svg>`;
   // the face: the head, the antennae and the scarf (no body), cut close so it reads at 32 px
-  const face = (e, cls) => `<svg class="${cls || 'nface'}" viewBox="14 0 92 100" aria-hidden="true"><g class="nhead">${antennae(e)}${head(e)}</g>${scarf()}</svg>`;
+  const face = (e, cls) => `<svg class="${cls || 'nface'}" viewBox="14 0 92 100" aria-hidden="true"><g class="nhead">${antennae(e)}${head(e)}</g>${collar()}${scarf()}</svg>`;
   // the board's bees: images of the SVG (canvas sprites), ready a moment after the page opens
   const IMG = {}, MOODS = ['sleep', 'cross', 'happy'];
   function img(m) {

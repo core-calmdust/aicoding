@@ -43,17 +43,17 @@ let dWorker = null, dWait = {};
 function dailyStore(d, k, J) { try { const o = JSON.parse(localStorage.getItem(BKEY) || '{}'); const t0 = today(); Object.keys(o).forEach(x => { if (x < t0) delete o[x]; }); (o[d] = o[d] || {})[k] = J; localStorage.setItem(BKEY, JSON.stringify(o)); } catch (e) {} }
 function dailyKnown(d, k) {
   const key = d + ':' + k; if (dailyCache[key]) return dailyCache[key];
-  try { const o = JSON.parse(localStorage.getItem(BKEY) || '{}'), J = o[d] && o[d][k]; if (J && J.v === HE.GEN_V) { const P = HE.parse(J); P.n = P.n || J.m.length / 2; return (dailyCache[key] = P); } } catch (e) {}
+  try { const o = JSON.parse(localStorage.getItem(BKEY) || '{}'), J = o[d] && o[d][k]; if (J && J.v === HE.GEN_V && (J.s2 || 1) === (HE.DSUB || 1)) { const P = HE.parse(J); P.n = P.n || J.m.length / 2; return (dailyCache[key] = P); } } catch (e) {}
   return null;
 }
-function dailyNow(d, k) { const P = dailyKnown(d, k); if (P) return P; const Q = HE.daily(d, k); if (Q) { dailyCache[d + ':' + k] = Q; dailyStore(d, k, Object.assign(HE.pack(Q), { v: HE.GEN_V })); } return Q; }
+function dailyNow(d, k) { const P = dailyKnown(d, k); if (P) return P; const Q = HE.daily(d, k); if (Q) { dailyCache[d + ':' + k] = Q; dailyStore(d, k, Object.assign(HE.pack(Q), { v: HE.GEN_V, s2: HE.DSUB })); } return Q; }
 function dailyGet(d, k, cb) {
   const P = dailyKnown(d, k); if (P) { cb(P); return; }
   const key = d + ':' + k; if (dWait[key]) { dWait[key].push(cb); return; } dWait[key] = [cb];
   const done = Q => { const l = dWait[key] || []; delete dWait[key]; l.forEach(f => f(Q)); };
   try {
     if (!dWorker) { const se = document.querySelector('script[src^="engine.js"]'), src = se ? se.src : new URL('engine.js', location.href).href;
-      dWorker = new Worker(URL.createObjectURL(new Blob([`importScripts(${JSON.stringify(src)});onmessage=e=>{const[d,k]=e.data,E=self.MinesEngine,P=E.daily(d,k);postMessage([d,k,P?Object.assign(E.pack(P),{v:E.GEN_V}):null]);};`], { type: 'text/javascript' })));
+      dWorker = new Worker(URL.createObjectURL(new Blob([`importScripts(${JSON.stringify(src)});onmessage=e=>{const[d,k]=e.data,E=self.MinesEngine,P=E.daily(d,k);postMessage([d,k,P?Object.assign(E.pack(P),{v:E.GEN_V,s2:E.DSUB}):null]);};`], { type: 'text/javascript' })));
       dWorker.onmessage = e => { const [d2, k2, J] = e.data; if (!J) { done2(d2, k2, dailyNow(d2, k2)); return; } dailyStore(d2, k2, J); done2(d2, k2, dailyKnown(d2, k2)); };
       dWorker.onerror = () => { const ks = Object.keys(dWait); dWorker = null; ks.forEach(x => { const [a, b] = x.split(':'); done2(a, b, dailyNow(a, b)); }); }; }
     dWorker.postMessage([d, k]);
@@ -76,7 +76,8 @@ const setPre = () => DB.set === 'classic' ? '' : 'h';
 // (2026-12-05) ネクタ's face (the guide; her name is the i18n key 'necta'): on hints, the result card and the lessons' tasks
 // (2026-12-05 ユーザーが選んだ「B もちふわ」) drawn by bee.js: にっこり on hints and lessons, the result card's face follows the stars
 // (応援 for ★★★ and a finished chapter, にっこり otherwise), がっかり on the card after a bee
-const nectaFace = e => window.NectaBee ? NectaBee.face(e) : '';
+// (2026-12-05 独立レビュー「顔だけでなく体も見える大きさに」) the whole bee — wings, the white fluffy collar, the scarf — at 44〜64 px
+const nectaFace = e => window.NectaBee ? NectaBee.svg(e, { fx: false }, 'nface nfull') : '';
 const NECTA_FACE = nectaFace('happy');
 const stKey = (l, s) => setPre() + (l + 1) + '-' + (s + 1);
 const keysOf = set => Object.keys(DB.st).filter(k => set === 'classic' ? /^\d/.test(k) : k[0] === 'h');
@@ -209,7 +210,8 @@ function skinVars(I) {
   if (I && typeof I.hue === 'number') h = I.hue;   // this game's own skins (skins.js) give their hue
   else if (I && I.page) { const [, C0, h0] = hexOklch(I.page); if (C0 >= .01) h = Math.round(h0); }
   const o = (L, C, hh = h) => `oklch(${L} ${C} ${Math.round(hh) % 360})`;
-  return { '--bar': o(.58, .12), '--bar2': o(.5, .11), '--acc': o(.58, .12), '--acc2': o(.62, .11, 70), '--soft': o(.92, .035), '--bg': o(.93, .025), '--card': o(.985, .01, 90), '--board': o(.96, .015), '--line': o(.86, .025), '--mute': o(.5, .03), '--hfb': o(.92, .03) };
+  // (2026-12-05 独立レビュー4「コントラスト」: white on the bar / the accent was 3.6〜4.3) one step darker, so white reads at 4.5 or more
+  return { '--bar': o(.5, .11), '--bar2': o(.44, .1), '--acc': o(.5, .12), '--acc2': o(.52, .11, 60), '--soft': o(.92, .035), '--bg': o(.93, .025), '--card': o(.985, .01, 90), '--board': o(.96, .015), '--line': o(.86, .025), '--mute': o(.45, .03), '--hfb': o(.92, .03) };
 }
 let themeKey = '';
 function applyTheme(I) {
@@ -376,12 +378,13 @@ function achList() {
   return A;
 }
 const ACH_IC = {
-  c: '<path d="M5 13l4 4L19 7"/>', s: '<path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8 6.8 19.5l1-5.8-4.2-4.1 5.8-.8z"/>',
-  p: '<path d="M4 17l3-9 5 6 5-6 3 9z"/>', l: '<path d="M5 20V5h10l-2 4 2 4H5"/>', d: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 15l2 2 4-4"/>',
+  // (2026-12-05 独立レビュー6) the hive's own marks: a comb cell with a tick (boards cleared), a hive box (chapters), a bee's face
+  c: '<path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8"/>', s: '<path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8 6.8 19.5l1-5.8-4.2-4.1 5.8-.8z"/>',
+  p: '<path d="M4 17l3-9 5 6 5-6 3 9z"/>', l: '<path d="M4.5 10.5L12 5l7.5 5.5"/><rect x="6" y="10" width="12" height="9.5" rx="1.5"/><path d="M6 14.5h12M10.5 19.5v-2.6h3v2.6"/>', d: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 15l2 2 4-4"/>',
   k: '<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 3 3 2-1-2-1-5 0-7z"/>',
   cal: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 14h2M12 14h2M16 14h0M8 17h2"/>',
   rk: '<path d="M10 20V9h4v11M4 20v-6h4v6M16 20v-8h4v8"/>',
-  face: '<circle cx="12" cy="12" r="8"/><path d="M9 10h0M15 10h0M9 14.5c1.6 1.6 4.4 1.6 6 0"/>',
+  face: '<circle cx="12" cy="13.5" r="7"/><path d="M9.5 7.2C8.8 5.4 7.6 4.5 6.4 4.4M14.5 7.2c.7-1.8 1.9-2.7 3.1-2.8M9.6 12.5h0M14.4 12.5h0M9.6 15.6c1.4 1.3 3.4 1.3 4.8 0"/>',
   stamp: '<rect x="4.5" y="4.5" width="15" height="15" rx="3"/><path d="M8 12.5l2.6 2.6L16 9.5"/>',
   gacha: '<circle cx="12" cy="10" r="6"/><path d="M6 10h12M8 20h8l-1-4H9z"/>',
   tm: '<circle cx="12" cy="13.5" r="7"/><path d="M12 10v3.5l2.5 1.5M9.5 3.5h5"/>', les: '<path d="M4 6.5C6.5 5 9.5 5 12 6.8 14.5 5 17.5 5 20 6.5V19c-2.5-1.5-5.5-1.5-8 .3-2.5-1.8-5.5-1.8-8-.3z"/><path d="M12 6.8v12.5"/>',
@@ -467,7 +470,8 @@ function openAch(tab) {
   $('#aClose').onclick = closeModal;
 }
 // ---- the profile card: who, how far, and the shortcuts
-const LINE_AV = '<svg viewBox="0 0 64 64"><defs><linearGradient id="pavg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--acc)"/><stop offset="1" stop-color="var(--acc2)"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#pavg)"/><path d="M14 38c0-14 8-22 18-22s18 8 18 22c-6 3-30 3-36 0z" fill="#fff" opacity=".92"/><circle cx="25" cy="27" r="3.6" fill="var(--acc2)"/><circle cx="38" cy="24" r="3" fill="var(--acc2)"/><path d="M26 40h12l-1.2 11H27.2z" fill="#fff" opacity=".8"/></svg>';
+// the default avatar (no character chosen yet): ネクタ's face on the honey gradient (2026-12-05 独立レビュー6: it was a mushroom)
+const LINE_AV = `<svg viewBox="0 0 64 64"><defs><linearGradient id="pavg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--acc)"/><stop offset="1" stop-color="var(--acc2)"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#pavg)"/></svg>${window.NectaBee ? NectaBee.face('happy', 'pavn') : ''}`;
 // when the band's buttons don't fit (a narrow phone, a long language), the short labels (キャラ図鑑 → キャラ), then a tighter row
 function fitPact() {
   const el = $('#prof .pact'), card = $('#prof'); if (!el || !card) return;
@@ -832,7 +836,7 @@ function failCard() {
   const pen = G.mode !== 'stage';
   el.innerHTML = `<div class="pfc"><b class="pft">${nectaFace('sad')}<span>${esc(t('f.title'))}</span></b><p>${esc(t('f.msg'))}</p><div class="pfb"><button type="button" class="btn ghost" id="fGive">${esc(t('f.give'))}</button><button type="button" class="btn ghost" id="fAgain">${esc(t('f.again'))}</button><button type="button" class="btn go" id="fUndo">${esc(t('f.undo'))}${pen ? ' <small>+10s</small>' : ''}</button></div>${G.mode === 'stage' ? `<small class="pfn">${esc(t('f.note'))}</small>` : ''}</div>`;
   { const r = board.cellRect(board.state.boom), host = $('#pBoardWrap'); el.classList.toggle('top', !!(r && host && r.y + r.s / 2 > host.clientHeight * .55)); }
-  el.hidden = false; requestAnimationFrame(() => el.classList.add('on'));
+  el.hidden = false; void el.offsetWidth; el.classList.add('on');
   $('#fUndo').onclick = () => { closeFail(); if (!board.undoBoom()) return; if (pen) G.pen = (G.pen || 0) + 10000; startTimer(); updCtl(); saveCur(); tip(t('f.undone'), 2400); };
   $('#fAgain').onclick = () => { closeFail(); if (G.mode === 'ta') { playTA(G.tier); return; } if (DB.cur && DB.cur.k === curKey()) { DB.cur = null; save(); } const g = G; g.acc = 0; g.pen = 0; g.running = false; g.hintUsed = 0; board.load(g.P); updCtl(); tick(); };
   $('#fGive').onclick = () => { closeFail(); G.done = true; if (DB.cur && DB.cur.k === curKey()) { DB.cur = null; save(); } board.giveUp(); setTimeout(() => giveUpCard(), 1300); };
@@ -840,7 +844,7 @@ function failCard() {
 function giveUpCard() {
   const el = $('#pFail'); if (!el || !G) return;
   el.innerHTML = `<div class="pfc sm"><b>${esc(t('f.shown'))}</b><div class="pfb"><button type="button" class="btn ghost" id="fBack">${esc(G.mode === 'stage' ? t('c.list') : t('home'))}</button><button type="button" class="btn go" id="fAgain2">${esc(t('f.again'))}</button></div></div>`;
-  el.hidden = false; requestAnimationFrame(() => el.classList.add('on'));
+  el.hidden = false; void el.offsetWidth; el.classList.add('on');
   $('#fAgain2').onclick = () => { closeFail(); if (G.mode === 'ta') playTA(G.tier); else if (G.mode === 'stage') play(G.l, G.s); else playDaily(G.tier); };
   $('#fBack').onclick = () => { closeFail(); if (G.mode === 'stage') openLevel(G.l); else goHome(); };
 }
@@ -903,7 +907,7 @@ function cleared() {
     ${G.mode === 'stage' && stars < 3 ? `<div class="cnote">${esc(t(stars === 1 ? 'c.n1' : G.dead ? 'c.n2' : 'c.n3', { t: fmt(G.par) }))}</div>` : ''}
     <div class="cact"><button class="btn ghost" id="cAgain">${esc(t('c.again'))}</button>${G.mode !== 'stage' ? `<button class="btn ghost" id="cRank">${esc(t('rk.title'))}</button>` : `<button class="btn ghost" id="cList">${esc(t('c.list'))}</button>`}
     ${nxt ? `<button class="btn go" id="cNext"><i class="meter"></i><span>${esc(G.mode === 'daily' ? t('d.' + nxt) : G.mode === 'ta' ? t('ta.next') : t('c.next'))} ▶</span></button>` : `<button class="btn go" id="cHome">${esc(t('home'))}</button>`}</div></div>`;
-  ov.hidden = false; requestAnimationFrame(() => ov.classList.add('on'));
+  ov.hidden = false; void ov.offsetWidth; ov.classList.add('on');
   if (coins) { earn(coins); setTimeout(() => { const c = $('#cCoin'); if (c && !ov.hidden) coinFly(c.querySelector('b'), coins); }, 900); }
   if (G.lvDone) lvDoneRun(ov, G.l);
   // the time counts up to the result
@@ -1012,7 +1016,7 @@ function openModal(html, cls) {
   const w = $('#mw'); $('#mBody').innerHTML = html; $('#modal').className = 'modal ' + (cls || '');
   let x = $('#mX'); if (!x) { x = document.createElement('div'); x.className = 'mxbar'; x.innerHTML = '<button type="button" class="mclose" id="mX"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>'; $('#modal').prepend(x); x = $('#mX'); x.onclick = () => dismissModal(); }
   x.setAttribute('aria-label', xLabel()); x.title = xLabel();
-  w.hidden = false; $('#modal').scrollTop = 0; requestAnimationFrame(() => w.classList.add('on'));
+  w.hidden = false; $('#modal').scrollTop = 0; void w.offsetWidth; w.classList.add('on');   // (2026-12-05 独立レビュー: on a busy PC the next frame came 1〜2.5 s late and the dialog stayed transparent — the class now goes on at once, after a reflow so the fade still plays)
   clearTimeout(mBackT);
   if (!mHist) { try { mId = 'hf' + Date.now(); history.pushState(Object.assign({}, history.state, { hfModal: mId, mTop: mId }), ''); mHist = true; } catch (e) {} }
 }
@@ -1159,6 +1163,8 @@ function wire() {
   $('#cRules').onclick = () => openRules(0);
   $('#pPause').onclick = () => { if (!G || G.done) return; G.paused = true; stopTimer(); $('#pauseOv').hidden = false; };
   $('#pauseGo').onclick = () => { $('#pauseOv').hidden = true; if (!G) return; G.paused = false; if (!G.wait) startTimer(); };
+  // (2026-12-05 独立レビュー10: phones had no way to the rules while playing) the rules from the pause card; the game stays paused
+  { const pr = $('#pauseRules'); if (pr) pr.onclick = () => openRules(0); }
   document.addEventListener('keydown', e => {
     if (document.body.dataset.screen !== 'play' || !$('#mw').hidden || e.target.tagName === 'INPUT') return;
     if (/^Arrow/.test(e.key) && board && $('#clearOv').hidden) { if (board.key(e.key)) e.preventDefault(); }

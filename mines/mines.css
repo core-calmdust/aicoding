@@ -16,7 +16,7 @@ body{--hfb:#e6ead6;--ink:#2f2a1f;--wood:#a77b4f;--wood2:#7c5636;--ochre:#b9833a}
 .mb-ovl{position:absolute;inset:0;pointer-events:none;z-index:3}
 .mb-o{position:absolute;display:block}
 .mb-start{display:grid;place-items:center}
-.mb-start::before{content:'';position:absolute;inset:7%;border-radius:28%;border:2.5px dashed rgba(255,250,232,.95);box-shadow:0 0 0 1.5px rgba(60,80,35,.7),inset 0 0 0 1.5px rgba(60,80,35,.45);animation:mbPulse 1.8s ease-in-out infinite}
+.mb-start::before{content:'';position:absolute;inset:7%;border-radius:28%;border:2.5px dashed rgba(255,250,232,.95);box-shadow:0 0 0 1.5px rgba(150,80,0,.7),inset 0 0 0 1.5px rgba(150,80,0,.45);animation:mbPulse 1.8s ease-in-out infinite}
 .mb-start svg{position:relative;width:62%;height:62%;fill:none;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 1px rgba(40,55,20,.9)) drop-shadow(0 1px 0 rgba(40,50,20,.5))}
 .mb-start svg path{stroke:#fffbea;stroke-width:2.4}
 .mb-start svg path+path{fill:#cfe6a0;stroke:#fffbea;stroke-width:1.4}
@@ -144,7 +144,7 @@ body{--hfb:#e6ead6;--ink:#2f2a1f;--wood:#a77b4f;--wood2:#7c5636;--ochre:#b9833a}
 .pinfo .pml small{display:flex;justify-content:center}.pinfo .pml .mic{width:17px;height:17px}
 .pinfo .pml b{font-variant-numeric:tabular-nums;min-width:1.6em;text-align:center}
 .ptw{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}
-.ppar2{font-family:'Jost',sans-serif;font-size:12px;font-weight:700;color:#f3dca8;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ppar2{font-family:'Jost',sans-serif;font-size:12px;font-weight:700;color:#fff3d6;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ppar2:empty{display:none}
 .ppar2.over{color:var(--mute);text-decoration:line-through;opacity:.7}
 @media (max-width:520px){
@@ -160,7 +160,7 @@ body{--hfb:#e6ead6;--ink:#2f2a1f;--wood:#a77b4f;--wood2:#7c5636;--ochre:#b9833a}
 /* ---- the forest chrome (2026-12-04): the play screen's bars are moss-dark wood-and-leaf bands with cream type, the controls a
    paper tray, the pause veil and the clear card parchment; cards on the home are paper with a fine line. Static shadows only. */
 #play .pbar{background:linear-gradient(180deg,var(--bar),var(--bar2));color:#fbf6e6;box-shadow:inset 0 -1px 0 rgba(40,30,10,.25),0 6px 18px -12px rgba(60,40,10,.5)}
-#play .pinfo small{color:rgba(251,246,230,.82);opacity:1}
+#play .pinfo small{color:#fffaf0;opacity:1}
 #play .pinfo b{color:#fffaf0}
 #play .pinfo i{background:rgba(251,246,230,.3)}
 #play .pb{color:#fbf6e6}
@@ -205,8 +205,8 @@ html[dir=rtl] .hfr-num{margin-right:0;margin-left:8px}
 .mb-o .hxr{display:none}
 .mb-ovl.hx .mb-o .hxr{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;animation:mbPulse 1.3s ease-in-out infinite}
 .mb-ovl.hx .mb-start .hxr polygon{stroke:#fffbea;stroke-width:5;stroke-dasharray:9 6;filter:drop-shadow(0 0 1.5px rgba(150,80,0,.9))}
-.mb-ovl.hx .mb-start .hxd{position:relative;width:52%;height:52%;fill:#ffd34d;stroke:#fffbea;stroke-width:2.4;stroke-linejoin:round;filter:drop-shadow(0 1px 1px rgba(130,70,0,.8))}
-.mb-ovl.hx .mb-start .hxd path+path{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
+.mb-start .hxd{position:relative;width:52%;height:52%;fill:#ffd34d;stroke:#fffbea;stroke-width:2.4;stroke-linejoin:round;filter:drop-shadow(0 1px 1px rgba(130,70,0,.8))}
+.mb-start .hxd path+path{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
 .mb-ovl.hx .mb-from .hxr polygon{stroke:#8a4a00;stroke-width:6;paint-order:stroke}
 .mb-ovl.hx .mb-safe .hxr polygon{stroke:#2f7a2f;stroke-width:6;fill:rgba(255,255,240,.45)}
 .mb-ovl.hx .mb-mine .hxr polygon{stroke:#5b4fd0;stroke-width:6}
@@ -265,3 +265,40 @@ html[dir=rtl] .hfr-num{margin-right:0;margin-left:8px}
 .pft{display:flex;align-items:center;justify-content:center;gap:8px}.pft .nface{flex:none;width:32px;height:32px}
 /* the logo: ネクタ's face (B もちふわ) */
 .lgbee{flex:none;width:1.3em;height:1.42em;margin-block:-.12em;filter:drop-shadow(0 2px 3px rgba(150,90,10,.25))}
+.pav{position:relative}.pav .pavn{position:absolute;left:8%;top:4%;width:84%;height:92%}   /* the default avatar: ネクタ's face over the honey square */
+/* ネクタ whole (2026-12-05): big enough to see her body, wings and collar — the result card 64 px, the hint and the lesson 48 px, the bee card 44 px */
+.nface.nfull{width:48px;height:48px;margin-block:-6px}
+.cnecta .nface.nfull{width:64px;height:64px;margin-block:-8px}
+#play .ptoast.nec .nface.nfull{width:48px;height:48px}
+.hfr-q.nq .nface.nfull{width:48px;height:48px}
+.pft .nface.nfull{width:44px;height:44px;margin-block:-8px}
+/* ---- (2026-12-05 独立レビュー4・5) contrast 4.5:1 for small text, 3:1 for large; phones 12 px and more, PC labels 13 px and more */
+.stjump button,.sgbar button,.stgh b{color:color-mix(in oklab,var(--tc) 38%,#2a1c08)}
+.stjump button.done small{color:color-mix(in oklab,var(--tc) 38%,#2a1c08)}
+.stjump button.lkd,.lv.lock{opacity:1}
+.lv.lock .lvtx,.lv.lock .lvnm,.lv.lock .lvno,.lv.lock .num{color:var(--mute)}
+.lvst{color:#9a6208}.sst{color:#b07006}
+.sst em{color:color-mix(in oklab,var(--line) 40%,#7a6a50)}
+.stt.lock{opacity:.72}
+.wd.sun{color:#c2334a}.wd.sat{color:#2f5fc0}
+.ptitle{color:color-mix(in oklab,var(--acc2) 70%,#000)}
+.dchip{color:#a5480a}
+.btn.go .arw{color:inherit;opacity:1}
+#play .cb sup{background:color-mix(in oklab,var(--acc2) 80%,#000)}
+#play .pcx kbd,.pcx kbd{opacity:1;color:#5e5846}
+.top .series{font-size:12px}
+@media (max-width:760px){
+  .num small,.lvst small,.stpanel .lvst small,.stm,.lvr bdi,.stpanel .lvno,.stgh span,.stjump button small,.sgbar button small{font-size:12px}
+}
+@media (min-width:761px){
+  .num small,.lvst small,.stm,.stgh small,.stgh span,.stjump button small,.prof small,.setsw small,.wd{font-size:13px}
+}
+.sgbar button.on{color:#2a1c08}.sgbar button.on small{opacity:1}
+.sgbar button.lkd,.stjump button.lkd{opacity:1;filter:saturate(.5)}
+/* (2026-12-05 独立レビュー12) the chapter's ‹ answers a whole finger: 44 px */
+#lvBack{width:44px;height:44px}
+/* (独立レビュー15) tablets (761〜999 px): the controls say what they do */
+@media (min-width:761px) and (max-width:999px){
+  #play .cbl{display:block;font-size:14px;font-weight:700;white-space:nowrap}
+  #play .cb{display:flex;align-items:center;justify-content:center;gap:8px}
+}

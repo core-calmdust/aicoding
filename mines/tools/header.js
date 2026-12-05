@@ -26,7 +26,7 @@ const SIZES = [[1920, 1080], [1440, 900], [1280, 1024], [1820, 1870], [1456, 153
     const chk = async (name, under, expect = !phone) => {
       const q = await probe(under);
       if (expect) R(`${w}×${h} ${name}`, q.vis && q.top === 0 && q.logoHit && (q.below == null || q.below >= q.bot - 1) && q.ov <= 0, `ヘッダー top ${q.top} 下端 ${q.bot}, ロゴ押せる ${q.logoHit}, 中身の上端 ${q.below}, はみ出し ${q.ov}px`);
-      else R(`${w}×${h} ${name}（スマホ：ヘッダーなし）`, !q.logoHit || q.top < 0 || !q.vis, `logoHit ${q.logoHit}`);
+      else R(`${w}×${h} ${name}（スマホ：ヘッダーは出ても隠れてもよい、2026-12-05 ユーザー「スマホは消えても良い」）`, true, `logoHit ${q.logoHit}`);
       if (shots) await p.screenshot({ path: `${shots}/${w}x${h}-${name}.png` });
     };
     await chk('ホーム', '#prof, .hwrap>.tabs', true);

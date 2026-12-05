@@ -391,7 +391,9 @@ function daily(date, tier) {
   const D = DAILY[tier];
   for (let k = 0; k < 40; k++) {
     const seed = hash('mines:' + GEN_V + ':' + date + ':' + tier + ':' + k);
-    const P = generate({ w: D.w, h: D.h, g: D.g || '', n: D.n, seed, maxTech: D.t, accept: (P0, r) => D.need(r) && (D.t > 1 || r.cnt[2] === 0), tries: 30 });
+    // (2026-12-05 独立レビュー14) ふつう no longer needs the count of bees left — from tomorrow (today's boards stay as they were played)
+    const mt = tier === 'm' && date >= '2026-12-06' ? 3 : D.t;
+    const P = generate({ w: D.w, h: D.h, g: D.g || '', n: D.n, seed, maxTech: mt, accept: (P0, r) => D.need(r) && (mt > 1 || r.cnt[2] === 0), tries: 30 });
     if (P) { P.id = 'd:' + date + ':' + tier; const r = solveFrom(P); P.d = metrics(P, r).D; P.tm = Math.round(parTime(P, r) / 100); return P; }
   }
   return generate({ w: D.w, h: D.h, g: D.g || '', n: D.n, seed: hash('mines:fallback:' + date + tier), maxTech: 4 });
@@ -407,6 +409,7 @@ const TA = { s: { w: 8, h: 10, n: 12 }, m: { w: 9, h: 14, n: 25 }, l: { w: 10, h
   hs: { g: 'x', w: 9, h: 9, n: 9 }, hm: { g: 'c', w: 9, h: 13, n: 19 }, hl: { g: 'c', w: 10, h: 17, n: 32 },
   hf: { g: 'f', w: 11, h: 11, n: 9 }, hh: { g: 'h', w: 11, h: 10, n: 10 }, hd: { g: 'd', w: 11, h: 11, n: 14 } };
 
-const API = { rng, hash, nbrs, geom, shapeMask, toAx, hexDist, blankK, pack, parse, finish, newState, reveal, chord, solved, frontierCons, step, forced, enumGroup, groupsOf, applyStep, knowFrom, solveFrom, hint, generate, metrics, parTime, daily, DAILY, timeAttack, TA, GEN_V };
+const DSUB = 2;   // (2026-12-05) the daily cache's sub-version: 2 = ふつう without the count from 2026-12-06 (a board kept from before is made again)
+const API = { DSUB, rng, hash, nbrs, geom, shapeMask, toAx, hexDist, blankK, pack, parse, finish, newState, reveal, chord, solved, frontierCons, step, forced, enumGroup, groupsOf, applyStep, knowFrom, solveFrom, hint, generate, metrics, parTime, daily, DAILY, timeAttack, TA, GEN_V };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.MinesEngine = API;
 })(typeof window !== 'undefined' ? window : globalThis);
