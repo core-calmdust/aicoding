@@ -728,6 +728,8 @@
   addEventListener('pointerdown', () => { try { const C = window.__atlasAC || (window.__atlasAC = new (window.AudioContext || window.webkitAudioContext)()); if (C.state === 'suspended') C.resume(); } catch (e) {} }, { once: true, capture: true });
   function next() {
     if (showing || !queue.length) return;
+    // (2026-12-05) a page may hold the toasts while a dialog of its own is open (window.atlasAchHold() → true): they come after it closes
+    if (typeof window.atlasAchHold === 'function' && window.atlasAchHold()) { clearTimeout(next.t); next.t = setTimeout(next, 700); return; }
     showing = true;
     const a = queue.shift();
     needText().then(() => {

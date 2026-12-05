@@ -1785,3 +1785,50 @@ body.paused #play .pside,body.paused #play .pcol2,body.paused #play .pctl,body.p
 @media (hover:none){.pauseov .pkeys{display:none}}
 @media (prefers-reduced-motion:reduce){body.paused #pBoardWrap{transition:none}}
 @media (max-width:999px){#play .pright{gap:var(--sp-1)}#play .ptime{min-width:3.2em}}
+/* ==================================================================================================================================
+   (2026-12-05 独立レビュー5) */
+/* 10: the steps per language — latinfs.js does not scale this game (the steps already carry each language's size) */
+body{--lfs:1;--lfh:1}
+html:is([lang=en],[lang=es],[lang=fr],[lang=pt],[lang=de],[lang=ru],[lang=tr],[lang=id]){--fs-1:14px;--fs-2:17px;--fs-3:21px;--fs-4:28px;--fs-5:36px}
+html:is([lang=ar],[lang=hi]){--fs-1:14px;--fs-2:17px;--fs-3:20px;--fs-4:28px;--fs-5:36px}
+@media (max-width:999px){
+  html:is([lang=en],[lang=es],[lang=fr],[lang=pt],[lang=de],[lang=ru],[lang=tr],[lang=id]){--fs-1:13px;--fs-2:15px;--fs-3:17px;--fs-4:21px;--fs-5:28px}
+  html:is([lang=ar],[lang=hi]){--fs-1:13px;--fs-2:15px;--fs-3:17px;--fs-4:21px;--fs-5:28px}
+}
+/* 15: Russian in a pixel face with Cyrillic; no hyphen breaks; numbers keep their normal spacing */
+html[lang=ru] body,html[lang=ru] body *:not(svg):not(svg *){font-family:'Pixelify Sans','Jost',system-ui,sans-serif!important;letter-spacing:0!important;hyphens:manual!important;font-variant-numeric:tabular-nums}
+/* 17: Arabic labels get the room their marks need above and below */
+html[lang=ar] body{line-height:1.7}
+html[lang=ar] :is(.tabs button,.btn,.segs button,.stgh,.sgbar button,.lvnm,.pnh,.ppal,.ric,.rtag,small,b){line-height:1.6;padding-block:2px}
+/* 3: phones — the home's header stays at the top while the page scrolls */
+@media (max-width:999px){#home>header.top{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--card) 96%,transparent)}}
+/* 5: tall windows — the band's three keys sit in the middle of the band */
+#play.wt .pctl{align-items:stretch!important;justify-content:center}
+#play.wt .cb{align-self:center;height:calc(100% - 0px);min-height:0!important;max-height:64px}
+/* 7: wide — the right column's buttons keep a fixed size; the column is as tall as its contents */
+#play.wh .pcol2 .pctl{flex:1 1 auto;justify-content:center}
+#play.wh .pcol2 .cb{flex:none!important;height:96px;max-height:none}
+#play.wh .pside .pnote{flex:1 1 auto}
+/* 8: phones — the result card sits in the middle */
+@media (max-width:999px){body[data-screen=play] .clearov{place-items:center!important}}
+/* 9: the LEVEL bar is opaque */
+.lbar{background:var(--card)!important}
+/* 11, 12: the guide's heading is its own line and never breaks */
+#play .pnh{display:table!important;white-space:nowrap;max-width:100%}
+#play.wn .pnh{font-size:var(--fs-1)!important}
+/* 13: tap areas 44 px — the rule course's steps (the row scrolls sideways when it needs to), the room label's marks on phones, the profile */
+.hfr-prog{overflow-x:auto;scrollbar-width:none}.hfr-prog::-webkit-scrollbar{display:none}
+.hfr-prog button{min-width:44px!important;min-height:44px!important;flex:none}
+@media (max-width:999px){#play .ppal{height:48px!important}#play .ppal .prl .ric{width:44px!important;height:44px!important}}
+#pName,#pTitle{min-height:44px;display:inline-flex;align-items:center}
+.top .series{min-height:44px;display:inline-flex;align-items:center;margin-block:-12px}
+/* 14: contrast */
+body[data-aq=day] .top .series{color:#4a3424!important}body[data-aq=night] .top .series{color:#c3cde0!important}
+body[data-aq=day] #zkGa,body[data-aq=day] .gside .btn.ghost{color:#3a2414!important}
+body[data-aq=day] .rtiles small,body[data-aq=day] .rtile small,body[data-aq=day] .rtiles em{color:#4a3424!important}
+#mw .rkl,#mw .rklist,#mw ol{-webkit-mask-image:none!important;mask-image:none!important}
+/* 16: records — five tiles in a row and the bars across the whole card (PC) */
+@media (min-width:1000px){.rtiles{grid-template-columns:repeat(5,minmax(0,1fr))!important}.rbars .bars{width:100%!important}}
+/* (review 5, 13/14 remaining) the title button and the ▶ on the accent */
+.top .logo{min-height:44px}
+body[data-aq=day] .btn.go{background:color-mix(in srgb,var(--acc) 88%,#000)!important}
