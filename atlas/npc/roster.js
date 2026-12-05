@@ -298,14 +298,16 @@
       b('latrunculi6', { body: 'scutum', c: [0xb8282a, 0xc8a040, 0x8a8a92], cape: 0xc83a3a }, 'レギオガミ|Legiolf|军团狼狼|軍團狼狼|레기오가미|Легиольф|लेजियोल्फ़|ليجيولف'),
       b('latrunculi7', { body: 'slab', c: [0xb8b0a0, 0x5a5246, 0x6a2358], hc: [0x6ad37a], cape: 0x6a2358 }, 'ピソオン|Pision|皮索狮宝|皮索獅寶|피소온|Пизион|पिसियन|بيسيون'),
     ],
-    foxgeese: [   // northern Europe's hunt game: geese and hens, the Icelandic saga, Edward IV's hounds, the wolf of "wolf and sheep", Queen Victoria (claude/foxgeese-spec.md)
-      b('sleepy', { a: 'bird', c: [0xf6f2e8, 0xffffff, 0xe9902a], beak: 0xe9902a, held: 'none' }, 'ネボガチョ|Snoozegoose|瞌睡鹅鹅|瞌睡鵝鵝|네보가초|Снузгус|स्नूज़गूज़|سنوزغوز'),
-      b('merchant', { a: 'bird', c: [0xc87a3a, 0xf6e2c0, 0xd83a3a], beak: 0xf0b030, hat: 'bonnet', held: 'seeds' }, 'ハタケッコ|Farmcluck|农场咯咯|農場咯咯|하타켓코|Фармклак|फ़ार्मक्लक|فارمكلاك'),
-      b('sage', { a: 'sheep', c: [0xe8e2d4, 0xfff8ee, 0x3a6a9a], held: 'book', ex: ['scarf'], sc: 0x3a6a9a }, 'サガメェ|Sagabaa|萨迦咩|薩迦咩|사가메|Сагабэ|सागाबा|ساغابا'),
-      b('knight', { a: 'dog', c: [0xc8a070, 0xfff2de, 0xc83a3a], held: 'none', ex: ['collar'] }, 'ロイヤルワン|Royalwoof|御猎汪|御獵汪|로이야루완|Ройалвуф|रॉयलवूफ़|رويالووف'),
-      b('villain', { a: 'wolf', c: [0x6a6a74, 0xe6e2dc, 0x2a2a38], hat: 'ushanka', hc: [0x5a4030, 0xe8dcc8], held: 'none', brow: 1 }, 'オイカケガミ|Chasolf|追追狼|追追狼|오이카케가미|Чейсольф|चेसोल्फ़|تشيسولف'),
-      b('lady', { a: 'bird', c: [0xfaf6ee, 0xffffff, 0x8a5ac8], beak: 0xe9902a, hat: 'tiara', held: 'fan', ex: ['necklace', 'cape'], cape: 0x8a5ac8 }, 'マジェスグース|Majesgoose|陛下鹅鹅|陛下鵝鵝|마제스구스|Мажесгус|मैजेसगूज़|ماجيسغوز'),
-      b('king', { a: 'fox', c: [0xe07a30, 0xfff2e0, 0xd8a020], hat: 'bigcrown', held: 'orb', ex: ['cape', 'necklace'], cape: 0xb02a3a }, 'エドワツネ|Edwox|爱德狐狐|愛德狐狐|에도와츠네|Эдвокс|एडवॉक्स|إدوكس'),
+    foxgeese: [   // 狐とガチョウ (2026-12-05, ゴルフ水準へ作り直し): every boss IS a piece, board or record of the hunt game — a goose piece, the hen of
+      // Fox and Hens, the vellum of Grettis saga (halatafl), one of Edward IV's 26 hounds, the wolf of Wolf and Sheep on its chequered square,
+      // Queen Victoria's round marble board, and the UR crowned fox piece (Edward IV's two foxes). Bodies: atlas/avatars/boss/foxgeese.js
+      b('foxgeese1', { body: 'goose', c: [0xfbf8f0, 0xd8b07a, 0xa87a4a], sc: 0x6a9ad8 }, 'ネボガチョ|Snoozegoose|瞌睡鹅鹅|瞌睡鵝鵝|네보가초|Снузгус|स्नूज़गूज़|سنوزغوز'),
+      b('foxgeese2', { body: 'hen', c: [0xc87a3a, 0xd8b07a, 0xa87a4a] }, 'ハタケッコ|Farmcluck|农场咯咯|農場咯咯|하타켓코|Фармклак|फ़ार्मक्लक|فارمكلاك'),
+      b('foxgeese3', { body: 'saga', c: [0xf2e6c8, 0xf6f2ea, 0x3a6a9a] }, 'サガメェ|Sagabaa|萨迦咩|薩迦咩|사가메|Сагабэ|सागाबा|ساغابا'),
+      b('foxgeese4', { body: 'hound', c: [0xd8dce4, 0xc8ced8, 0x9aa0ac] }, 'ロイヤルワン|Royalwoof|御猎汪|御獵汪|로이야루완|Ройалвуф|रॉयलवूफ़|رويالووف'),
+      b('foxgeese5', { body: 'wolf', c: [0x6a6a74, 0xe6e2dc, 0x2a2a38], hc: [0x5a4030, 0xe8dcc8] }, 'オイカケガミ|Chasolf|追追狼|追追狼|오이카케가미|Чейсольф|चेसोल्फ़|تشيسولف'),
+      b('foxgeese6', { body: 'marble', c: [0xf0ece6, 0xffffff, 0x8a5ac8], cape: 0x8a5ac8 }, 'マジェスグース|Majesgoose|陛下鹅鹅|陛下鵝鵝|마제스구스|Мажесгус|मैजेसगूज़|ماجيسغوز'),
+      b('foxgeese7', { body: 'fox', c: [0xe8782e, 0xd8b07a, 0xa87a4a], cape: 0xb02a3a }, 'エドワツネ|Edwox|爱德狐狐|愛德狐狐|에도와츠네|Эдвокс|एडवॉक्स|إدوكس'),
     ],
     patolli: [   // the Aztec game of beans and stakes (2026-12-05 ゴルフ水準に作り直し): every boss IS a thing of the game or its record, within claude/patolli-spec.md §0 — a bean, the rolled petate, the red and blue pebbles, an old book of the record, the board drawn in rubber on a hide, the 1960 book of the reconstruction, and the top (UR): the X-shaped board itself with Macuilxochitl's crown. Bodies: atlas/avatars/boss/patolli.js
       b('patolli1', { body: 'bean', c: [0x1b1410, 0xfaf4ea, 0xd8452c], hc: [0xd8bd7c, 0xd8452c] }, 'マメヒロチュン|Beanpeep|拾豆啾|拾豆啾|마메히로춘|Бинпип|बीनपीप|بينبيب'),
