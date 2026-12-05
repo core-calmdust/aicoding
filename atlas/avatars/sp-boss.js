@@ -234,7 +234,7 @@
   const GEMS = [0xd8283c, 0x2a6ad8, 0x2aa868];
   //   craftRing: a band round a round face. o = { p: [x, y, z] centre (face toward +z), r: outer radius, w: band width, col: SR lacquer colour, ri: R inlay wood colour (a band, e.g. ebony on a pale body, bone on a dark one), n: studs, rx / ry / rz }
   function craftRing(g, tier, o) {
-    if (tier < 1) return; const r = o.r, w = o.w || r * .26, n = o.n || 8, grp = new T.Group();
+    if (tier < 1) return; const r = o.r, w = (o.w || r * .26) * (tier >= 3 ? 1.5 : 1), n = o.n || 8, grp = new T.Group();   // (SSR / UR: a wider band, so the treasure grade reads at a glance)
     if (tier === 1) { if (o.ri != null) { const band = mesh(new T.RingGeometry(r - w, r, 64), fixed(o.ri, { rough: .45 })); band.position.z = .006; grp.add(band); }
       put(grp, tor(r, .016, BRASSM()), [0, 0, .01]); put(grp, tor(r - w, .016, BRASSM()), [0, 0, .01]); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + Math.PI / 2; blob(grp, BRASSM(), [Math.cos(a) * (r - w * .5), Math.sin(a) * (r - w * .5), .016], .034); } }
     else { const band = mesh(new T.RingGeometry(r - w, r, 64), tier >= 3 ? nacreM() : LACM(o.col || 0xb0101c)); band.position.z = .006; grp.add(band);
@@ -244,7 +244,7 @@
   }
   //   craftFrame: the same round a rectangular face. o = { p, w, h (outer size), b: band width, col, rz, rx }
   function craftFrame(g, tier, o) {
-    if (tier < 1) return; const W = o.w, H = o.h, b = o.b || Math.min(W, H) * .12, grp = new T.Group();
+    if (tier < 1) return; const W = o.w, H = o.h, b = (o.b || Math.min(W, H) * .12) * (tier >= 3 ? 1.5 : 1), grp = new T.Group();
     const bars = [[0, H / 2 - b / 2, W, b], [0, -H / 2 + b / 2, W, b], [-W / 2 + b / 2, 0, b, H - 2 * b], [W / 2 - b / 2, 0, b, H - 2 * b]];
     if (tier === 1) { if (o.ri != null) { const bm = fixed(o.ri, { rough: .45 }); bars.forEach(([x, y, bw, bh]) => { const q = mesh(new T.PlaneGeometry(bw, bh), bm); q.position.set(x, y, .006); grp.add(q); }); }
       [[0, H / 2 - b / 2, W - b, .02], [0, -H / 2 + b / 2, W - b, .02], [-W / 2 + b / 2, 0, .02, H - b], [W / 2 - b / 2, 0, .02, H - b]].forEach(([x, y, bw, bh]) => K.sq(grp, BRASSM(), [x, y, .008], [bw, bh, .012], .2));

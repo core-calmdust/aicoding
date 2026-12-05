@@ -69,7 +69,7 @@
     if (k === 'cell') {
       // (ガーピヨ) a square of the track with its goose — the ninth square, where a goose lets you move again; a chick's feet,
       // wings and a little tuft of down on top. R a straw hat, SR a blue ribbon scarf
-      const S = [1.3, 1.3, .22], cm = L ? LAC(0x120c0a) : R2 ? LAC(0x24508a) : wood(0xd8a868); K.sq(g, cm, [0, .96, 0], S, .2);
+      const S = [1.3, 1.3, .22], cm = R2 ? LAC(0x24508a) : wood(0xd8a868); K.sq(g, cm, [0, .96, 0], S, .2);
       craftFrame(g, tier, { p: [0, .96, .112], w: 1.28, h: 1.28, b: .11, col: 0xc8202c, ri: 0x3a2214 });
       if (R1) { held = die(false); held.position.set(-.86, .7, .3); }
       const ct = noShadow(mesh(new T.PlaneGeometry(1.2, 1.2), cellTex(false, 9, true))); ct.position.set(0, .96, .112); g.add(ct);
@@ -87,7 +87,7 @@
     } else if (k === 'chess') {
       // (グジャラクダ) the back of the museum's board (Gujarat, late 16th century): the inlaid chessboard standing on edge on four
       // camel legs, the hump of the board's carrying cloth on top, the camel's head and neck; R a turban, SR a tasselled saddle cloth
-      const bm = L ? LAC(0x120c0a) : R2 ? LAC(0x140806) : wood(0x3a2214); K.sq(g, bm, [0, 1.08, 0], [1.4, 1.1, .2], .2);
+      const bm = R2 ? LAC(0x140806) : wood(0x3a2214); K.sq(g, bm, [0, 1.08, 0], [1.4, 1.1, .2], .2);
       ladder(g, tier, [0, 1.08, .11], 1.36, 1.06, { ri: 0xf4ead8, b: .12 });
       const ct = noShadow(mesh(new T.PlaneGeometry(1.32, 1.02), chessTex(false))); ct.position.set(0, 1.08, .102); g.add(ct);
       blob(g, pl(c[0]), [0, 1.74, -.04], [.42, .24, .2]);
@@ -101,7 +101,7 @@
     } else if (k === 'print') {
       // (ハンモトホー) the printed sheet of 1597 London: a woodcut of the spiral on rag paper, standing, curling at the corners; the
       // owl's ear tufts at the top, a printer's eyes. R a quill and an ink pot, SR a ruff and a printer's apron
-      const pm = L ? LAC(0x120c0a) : R2 ? LAC(0xe8c47a) : fixed(0xf0e2c0, { rough: .8 }); K.sq(g, pm, [0, 1.06, 0], [1.24, 1.6, .06], .15);
+      const pm = R2 ? LAC(0xe8c47a) : fixed(0xf0e2c0, { rough: .8 }); K.sq(g, pm, [0, 1.06, 0], [1.24, 1.6, .06], .15);
       ladder(g, tier, [0, 1.06, .04], 1.22, 1.58);
       const pt = noShadow(mesh(new T.PlaneGeometry(1.18, 1.52), printTex(false, R2))); pt.position.set(0, 1.06, .032); g.add(pt);
       [-1, 1].forEach(s => { const cu = put(g, cyl(.06, .06, 1.24, pm, 12), [0, s > 0 ? 1.86 : .26, -.03], [0, 0, Math.PI / 2]); });
@@ -116,7 +116,7 @@
     } else if (k === 'well') {
       // (イドケロ) the well of square 31 (miss turns until rescued): a round stone well with its little roof and rope, water inside;
       // the frog's face on the stones, its eyes on top of the rim. R a bucket, SR a straw raincoat
-      const sm = L ? LAC(0x120c0a) : R2 ? LAC(0xf2efe8, { sheenK: .4 }) : fixed(0xa8a090, { rough: .9 }); put(g, cyl(.7, .74, .9, sm, 28), [0, .45, 0]); put(g, tor(.7, .07, sm), [0, .9, 0], [Math.PI / 2, 0, 0]);
+      const sm = R2 ? LAC(0xf2efe8, { sheenK: .4 }) : fixed(0xa8a090, { rough: .9 }); put(g, cyl(.7, .74, .9, sm, 28), [0, .45, 0]); put(g, tor(.7, .07, sm), [0, .9, 0], [Math.PI / 2, 0, 0]);
       if (R1) { [.2].forEach(y => { const b2 = mesh(new T.CylinderGeometry(.752, .752, .14, 32, 1, true), L ? nacreM() : R2 ? LAC(0x2a6ad8) : fixed(0xb8483a, { rough: .6 })); b2.position.y = y; g.add(b2); }); const bd = mesh(new T.CylinderGeometry(.75, .75, .22, 32, 1, true), L ? nacreM() : R2 ? LAC(0x2a6ad8) : fixed(0xb8483a, { rough: .6 })); bd.position.y = .84; g.add(bd); for (let i = 0; i < 9; i++) { const a = -1.4 + i * .35; blob(g, L ? gemM([0xd8283c, 0x2a6ad8, 0x2aa868][i % 3]) : BRASS(), [Math.sin(a) * .76, .84, Math.cos(a) * .76], .04); } }   // R a dark carved band of stones with brass studs, SR blue tiles, SSR mother-of-pearl and gems
       const bk = K.decal('gsbrick', 256, 128, (x, W, H) => { x.clearRect(0, 0, W, H); x.strokeStyle = 'rgba(60,50,40,.55)'; x.lineWidth = 3; for (let r = 0; r < 4; r++) { x.beginPath(); x.moveTo(0, r * H / 4); x.lineTo(W, r * H / 4); x.stroke(); for (let i = 0; i < 6; i++) { const u = (i + (r % 2) * .5) * W / 6; x.beginPath(); x.moveTo(u, r * H / 4); x.lineTo(u, (r + 1) * H / 4); x.stroke(); } } });
       const bw = mesh(new T.CylinderGeometry(.745, .745, .82, 28, 1, true), Object.assign(bk, { side: T.FrontSide })); bw.position.y = .45; noShadow(bw); g.add(bw);
@@ -136,7 +136,7 @@
       // (ゴジュウハチ) square 58 itself — death, which sends you back to the start: a tall dark tile with the hourglass and its number,
       // the wolf's ears on top, its face above the number. R a carved bone frame; SR the tile in purple lacquer, a red band;
       // SSR / UR black lacquer, a mother-of-pearl band with gems
-      const tm = L ? LAC(0x120c0a) : R2 ? LAC(0x3a0a4a) : fixed(c[0], { rough: .6 });
+      const tm = R2 ? LAC(0x3a0a4a) : fixed(c[0], { rough: .6 });
       K.sq(g, tm, [0, 1.06, 0], [1.16, 1.7, .24], .2);
       const dt = noShadow(mesh(new T.PlaneGeometry(.96, .96), deathTex(false))); dt.position.set(0, .82, .122); g.add(dt);
       craftFrame(g, tier, { p: [0, 1.06, .122], w: 1.14, h: 1.68, b: .09, col: 0xc8202c, ri: 0xf4f0ea });
@@ -150,7 +150,7 @@
     } else if (k === 'ship') {
       // (フェリペオン) the boat of square 52 as the Spanish king's galleon (SR: the red saltire of the Cross of Burgundy on the sails): the hull with its gunports, three masts with sails, the
       // lion figurehead's face at the bow (the king it was given to, Philip II). R a crown on the mainmast, SR the royal banners
-      const hm = L ? LAC(0x120c0a) : R2 ? LAC(0x6a1a0a) : wood(c[0], { under: shade(c[0], -.2), uk: .3 });
+      const hm = R2 ? LAC(0x6a1a0a) : wood(c[0], { under: shade(c[0], -.2), uk: .3 });
       const hull = new T.Group(); K.sq(hull, hm, [0, 0, 0], [1.7, .5, .7], .3); K.sq(hull, wood(0x8a2a2a), [0, .26, 0], [1.6, .08, .66], .3); K.sq(hull, hm, [.62, .36, 0], [.42, .3, .6], .3); hull.position.set(0, .42, 0); g.add(hull);
       if (R1) { K.sq(g, L ? nacreM() : R2 ? BRASS() : fixed(0xf4ead8, { rough: .5 }), [0, .62, .36], [1.62, .14, .03], .1); [-.4, .1, .5].forEach(x0 => put(g, cyl(.05, .04, .12, R2 ? BRASS() : fixed(0xf4ead8), 8), [x0, 2.05 - (x0 === .1 ? -.3 : x0 === .5 ? .1 : .0), 0])); } if (L) for (let i = 0; i < 7; i++) blob(g, gemM([0xd8283c, 0x2a6ad8, 0x2aa868][i % 3]), [-.66 + i * .22, .62, .38], .045);
       for (let i = 0; i < 3; i++) blob(g, fixed(0x1a1210), [.2 + i * .22, .44, .36], [.04, .04, .01]);
@@ -168,7 +168,7 @@
     } else if (k === 'spiral') {
       // (メディチガチョウ, UR) the spiral board itself, standing like a great medal: 63 squares wound inward, a goose every ninth,
       // the goose of 63 at the heart; the goose's head and neck rise out of the top, the Medici's round gold balls on the rim at SSR / UR
-      const bm = L ? LAC(0x120c0a) : R2 ? LAC(0x6a1a0a) : wood(0x8a5a34); put(g, cyl(1.0, 1.0, .18, bm, 56), [0, 1.12, -.02], [Math.PI / 2, 0, 0]);
+      const bm = R2 ? LAC(0x6a1a0a) : wood(0x8a5a34); put(g, cyl(1.0, 1.0, .18, bm, 56), [0, 1.12, -.02], [Math.PI / 2, 0, 0]);
       craftRing(g, tier, { p: [0, 1.12, .074], r: 1.0, w: .1, col: 0xc8202c, ri: 0x3a2214, n: 14 });
       const st = noShadow(mesh(new T.CircleGeometry(.98, 56), spiralTex(false, L ? 'p' : R2 ? 'c' : ''))); st.position.set(0, 1.12, .072); g.add(st);
       const nk = new T.Group(); blob(nk, pl(0xfbfaf4), [0, .32, 0], [.12, .36, .12]); blob(nk, pl(0xfbfaf4), [0, .72, .06], [.22, .2, .22]); put(nk, cone(.07, .22, pl(0xff9a3a, { rough: .4 }), 12), [0, .68, .3], [Math.PI / 2, 0, 0]); nk.position.set(0, 1.92, -.04); g.add(nk);
