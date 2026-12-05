@@ -90,9 +90,14 @@ const HELPERS = () => {
         if (e.disabled || !__ua.vis(e)) return; if (e.closest('button, a[href], [role=button]') !== e && e.closest('button, a[href], [role=button]')) return;
         const r = e.getBoundingClientRect(); const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
         const t = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, cx)), Math.min(innerHeight - 1, Math.max(0, cy)));
-        o.push({ sel: __ua.mark(e), label: (e.getAttribute('aria-label') || e.textContent || e.title || '').trim().replace(/\s+/g, ' ').slice(0, 24), id: e.id, x: cx, y: cy, w: r.width, h: r.height, off: cy < 0 || cy > innerHeight || cx < 0 || cx > innerWidth, cov: !!t && t !== e && !e.contains(t) ? __ua.name(t) : '' });
+        const hs = __ua.hit(e);
+        o.push({ hw: hs.w, hh: hs.h, sel: __ua.mark(e), label: (e.getAttribute('aria-label') || e.textContent || e.title || '').trim().replace(/\s+/g, ' ').slice(0, 24), id: e.id, x: cx, y: cy, w: r.width, h: r.height, off: cy < 0 || cy > innerHeight || cx < 0 || cx > innerWidth, cov: !!t && t !== e && !e.contains(t) ? __ua.name(t) : '' });
       }); return o;
     },
+    // the size a finger really has: from the centre outwards, as far as a tap still lands on it (a ::after can make it larger than the box)
+    hit(e) { const r = e.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; const on = (x, y) => { const t = document.elementFromPoint(x, y); return !!t && (t === e || e.contains(t)); };
+      if (!on(cx, cy)) return { w: r.width, h: r.height }; const span = (dx, dy) => { let k = 1; while (k < 40 && on(cx + dx * k, cy + dy * k)) k++; return k - 1; };
+      return { w: Math.max(r.width, span(-1, 0) + span(1, 0) + 1), h: Math.max(r.height, span(0, -1) + span(0, 1) + 1) }; },
     mark(e) { if (!e.dataset.ua) e.dataset.ua = String(++__ua.n); return `[data-ua="${e.dataset.ua}"]`; }, n: 0,
     find(sel) { for (const q of sel.split(/\s*,\s*/)) { const l = [...document.querySelectorAll(q)].filter(__ua.vis); if (l.length) return __ua.mark(l[0]); } return null; },
     board() { let best = null, a = 0; document.querySelectorAll('canvas, #board, .board, svg.board, #boardWrap').forEach(c => { if (!__ua.vis(c)) return; const r = c.getBoundingClientRect(); if (r.width * r.height > a && r.width > 150 && r.top < innerHeight && r.bottom > 0) { a = r.width * r.height; best = { x: r.left, y: Math.max(0, r.top), w: r.width, h: Math.min(r.bottom, innerHeight) - Math.max(0, r.top) }; } }); return best; },
@@ -155,9 +160,12 @@ async function run(page, steps, rec) {
 }
 async function resign(page) {
   const en = () => page.evaluate(() => { const b = document.getElementById('btnResign'); return !!b && !b.disabled && __ua.vis(b); }).catch(() => false);
+  let last = null;
   for (let n = 0; n < 60 && !(await en()); n++) {
     const bd = await page.evaluate(() => __ua.board()); if (!bd) break;
-    await page.touchscreen.tap(bd.x + bd.w * (.06 + .88 * Math.random()), bd.y + bd.h * (.06 + .88 * Math.random())); await sleep(page, 220);
+    // the centre first (連珠's first stone), then pairs (a piece, then where it goes), and now and then the same point twice (a stone placed by a second tap)
+    let px, py; if (n < 2) { px = .5; py = .5; } else if (n % 5 === 4 && last) { [px, py] = last; } else { px = .06 + .88 * Math.random(); py = n % 2 ? .62 + .32 * Math.random() : (n % 3 === 2 ? .3 + .4 * Math.random() : .06 + .88 * Math.random()); }
+    last = [px, py]; await page.touchscreen.tap(bd.x + bd.w * px, bd.y + bd.h * py); await sleep(page, 260);
     if (n % 10 === 9) await dismiss(page);
   }
   if (await en()) {
@@ -195,7 +203,7 @@ async function auditResult(browser, game, rec, res) {
         if (!btnList) {
           btnList = await page.evaluate(s => __ua.btns(document.querySelector(s)), lay.sel);
           res.info.push(`${endName}: 結果 ${lay.name} ボタン [${btnList.map(b => b.label || b.id).join(' / ')}]`);
-          for (const b of btnList) { if (b.off) res.fails.push({ type: 'OFFSCREEN', where: tag, how: `結果のボタン「${b.label}」が画面の外` }); else if (b.cov) res.fails.push({ type: 'COVERED', where: tag, how: `結果のボタン「${b.label}」が ${b.cov} の下` }); else if (b.w < 44 && b.h < 44 || Math.min(b.w, b.h) < 32) res.warn.push(`${tag}: 結果のボタン「${b.label}」が小さい ${b.w | 0}×${b.h | 0}`); }
+          for (const b of btnList) { if (b.off) res.fails.push({ type: 'OFFSCREEN', where: tag, how: `結果のボタン「${b.label}」が画面の外` }); else if (b.cov) res.fails.push({ type: 'COVERED', where: tag, how: `結果のボタン「${b.label}」が ${b.cov} の下` }); else if (b.hw < 44 && b.hh < 44 || Math.min(b.hw, b.hh) < 32) res.warn.push(`${tag}: 結果のボタン「${b.label}」が小さい ${b.hw | 0}×${b.hh | 0}`); }
           btnList.forEach((b, i) => { if (!b.off && !b.cov && !/シェア|共有|share/i.test(b.label)) acts.push('btn:' + i); });
           await page.screenshot({ path: path.join(OUT, `${game}-${endName}-result.png`) });
         }
@@ -204,7 +212,7 @@ async function auditResult(browser, game, rec, res) {
         const layOpen = () => page.evaluate(([s, inl]) => { const e = document.querySelector(s); return !!e && __ua.vis(e) && (inl || __ua.layers().includes(e)); }, [lay.sel, !!lay.inline]).catch(() => false);
         if (act === 'back') {
           // the first back / home one can see: not under the result card itself (a dimmed backdrop over it is fine — that is the point)
-          const hb = await page.evaluate(q => { let first = null; for (const x of q.split(/\s*,\s*/)) for (const e of document.querySelectorAll(x)) { if (!__ua.vis(e)) continue; const r = e.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) continue; const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); const cov = t && t !== e && !e.contains(t) ? t : null; const bare = !cov || (getComputedStyle(cov).position === 'fixed' && cov.getBoundingClientRect().width * cov.getBoundingClientRect().height > innerWidth * innerHeight * .4); const o = { s: __ua.mark(e), w: r.width, h: r.height, cov: cov ? __ua.name(cov) : '', bare }; if (bare) return o; first = first || o; } return first; }, rec.back);
+          const hb = await page.evaluate(q => { let first = null; for (const x of q.split(/\s*,\s*/)) for (const e of document.querySelectorAll(x)) { if (!__ua.vis(e)) continue; const r = e.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) continue; const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); const cov = t && t !== e && !e.contains(t) ? t : null; const bare = !cov || (getComputedStyle(cov).position === 'fixed' && cov.getBoundingClientRect().width * cov.getBoundingClientRect().height > innerWidth * innerHeight * .4); const hs = __ua.hit(e); const o = { s: __ua.mark(e), w: hs.w, h: hs.h, cov: cov ? __ua.name(cov) : '', bare }; if (bare) return o; first = first || o; } return first; }, rec.back);
           if (!hb || !hb.bare) { res.fails.push({ type: 'NOBACK', where: tag, how: `結果の表示中にヘッダーの戻る／ホーム（${rec.back}）が見えない${hb ? '（' + hb.cov + ' の下）' : ''}` }); }
           else {
             if (hb.w < 44 && hb.h < 44) res.warn.push(`${tag}: ヘッダーの戻る／ホームが小さい ${hb.w | 0}×${hb.h | 0}`);
@@ -287,7 +295,7 @@ async function auditTour(browser, game, rec, res) {
       for (const b of m.bs) {
         if (b.off) res.fails.push({ type: 'OFFSCREEN', where, how: `「${b.label}」が画面の外（y=${b.y | 0}）` });
         else if (b.cov) res.fails.push({ type: 'COVERED', where, how: `「${b.label}」が ${b.cov} の下` });
-        else if (Math.min(b.w, b.h) < 44 && !small.has(b.label)) { small.add(b.label); (Math.min(b.w, b.h) < 32 ? res.fails : res.warn).push(Math.min(b.w, b.h) < 32 ? { type: 'SMALL', where, how: `「${b.label}」が小さい ${b.w | 0}×${b.h | 0}px` } : `${where}: 「${b.label}」がやや小さい ${b.w | 0}×${b.h | 0}px`); }
+        else if (Math.min(b.hw, b.hh) < 44 && !small.has(b.label)) { small.add(b.label); (Math.min(b.hw, b.hh) < 32 ? res.fails : res.warn).push(Math.min(b.hw, b.hh) < 32 ? { type: 'SMALL', where, how: `「${b.label}」が小さい ${b.hw | 0}×${b.hh | 0}px` } : `${where}: 「${b.label}」がやや小さい ${b.hw | 0}×${b.hh | 0}px`); }
       }
       if (m.board) {
         if (m.board.b > m.H + 2 || m.board.y < -2) res.fails.push({ type: 'OFFSCREEN', where, how: `盤が画面に収まらない（上 ${m.board.y | 0} 下 ${m.board.b | 0} / 画面 ${m.H}）` });
