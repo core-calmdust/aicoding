@@ -668,27 +668,24 @@ function fitFrame(P) {
   if (PCW.matches) { const gap = parseFloat(cs.columnGap) || 20; const own = getComputedStyle($('.pctl')).gridColumnStart === '3'; aw = pl.clientWidth - px - $('.pleft').offsetWidth - (own ? $('.pctl').offsetWidth + gap * 2 : gap); ah = pl.clientHeight - py; }
   else if (TALLW.matches) { const gap = parseFloat(cs.rowGap) || 16; aw = pl.clientWidth - px; ah = pl.clientHeight - py - $('.pleft').offsetHeight - $('.pctl').offsetHeight - gap * 2; }
   else { const r = w.getBoundingClientRect(); aw = r.width; ah = r.height; const pal = $('#pPal'); if (pal && pal.offsetHeight) chip = pal.offsetTop + pal.offsetHeight + 6; }
-  // cells: a seventh of the shorter side of the free area, between 80 and 200 px (a small figure fills the screen without
-  // islands so large that they look clumsy)
-  const place = (aw, ah) => {
-    const cap = Math.max(80, Math.min(200, Math.min(aw, ah - chip) / 7));
-    const f = board.frameFor(P, Math.max(200, aw), Math.max(160, ah), cap, chip);
-    w.style.width = f.w + 'px'; w.style.height = f.h + 'px';
-    if (TABP.matches) { w.style.flex = 'none'; w.style.alignSelf = 'center'; }
-    return f;
+  // (2026-12-05 ユーザー「上や下のUI部が問題によって大きさが左右されすぎる。2枚目のサイズ感で統一」) the frame no longer follows
+  // the figure: it is the free area of the window (the same for every puzzle), and the islands sit in its middle. Cells: a
+  // seventh of the shorter side, between 80 and 200 px, so a small figure does not grow clumsy.
+  let fw = 0, fh = 0;
+  const place = (fw, fh) => {
+    const cap = Math.max(80, Math.min(200, Math.min(fw, fh - chip) / 7));
+    board.frameFor(P, Math.max(200, fw), Math.max(160, fh), cap, chip);
+    if (!TABP.matches) { w.style.width = Math.round(fw) + 'px'; w.style.height = Math.round(fh) + 'px'; }
   };
   if (TALLW.matches) {
-    // (2026-12-05 ユーザー「上下が切れてます」) the strips above and under the board are as wide as the board, and a narrower strip
-    // wraps taller — so the free height is measured again with the strips at their final width, until it stays the same
+    // the strips above and under the board are as wide as the board: as wide as the window allows, but no wider than the board is tall
     const gap = parseFloat(cs.rowGap) || 16, free = () => pl.clientHeight - py - $('.pleft').offsetHeight - $('.pctl').offsetHeight - gap * 2;
-    let fw = aw;
-    for (let k = 0; k < 5; k++) {
-      pl.style.setProperty('--fw', fw + 'px');
-      const fr = free(), f = place(aw, fr), nf = Math.max(f.w, Math.min(aw, 920));
-      if (Math.abs(nf - fw) < 1) break; fw = nf;
-    }
-    pl.style.setProperty('--fw', fw + 'px'); ah = free();
-  }
+    pl.style.setProperty('--fw', aw + 'px');
+    fw = Math.floor(Math.min(aw, Math.max(free(), Math.min(aw, 920))));
+    pl.style.setProperty('--fw', fw + 'px'); fh = Math.floor(free());
+  } else if (PCW.matches) { fw = Math.floor(Math.min(aw, ah * 1.4)); fh = Math.floor(ah); }
+  else { fw = aw; fh = ah; }
+  ah = fh; aw = fw;
   place(aw, ah);
   // the last word: nothing may hide under the header or below the window (the board gives way)
   for (let k = 0; k < 4; k++) {
@@ -712,7 +709,9 @@ function sideInfo() {
   if (G.mode === 'stage') {
     const L = STAGES.levels[G.l], n = L.s.length; let cl = 0; for (let i = 0; i < n; i++) if (rec(G.l, i)) cl++;
     h += `<div class="psbox"><small>LEVEL ${G.l + 1} · ${esc(grpName(grpOf(L)))}</small><b>${esc(t('lv.' + (G.l + 1)))}</b></div>`;
-    h += `<div class="psbox"><small>${esc(t('p.tech'))}</small><div class="pstech">${RULES_OF(G.l).map(x => `<button type="button" class="rtag r${x}" data-rp="${x}">${RULE_IC[x]}${esc(t('rule.' + x))}</button>`).join('')}</div></div>`;
+    // all five techniques in their fixed order, the ones this level does not use dimmed — the card is the same on every stage
+    const rs = RULES_OF(G.l);
+    h += `<div class="psbox"><small>${esc(t('p.tech'))}</small><div class="pstech">${['f', 'l', 'i', 'c', 't'].map(x => `<button type="button" class="rtag r${x}${rs.includes(x) ? '' : ' off'}" data-rp="${x}">${RULE_IC[x]}${esc(t('rule.' + x))}</button>`).join('')}</div></div>`;
     h += `<div class="psbox"><small>${esc(t('r.cleared'))}</small><b class="num">${cl}<small> / ${n}</small></b><span class="psm" style="--f:${(cl / n).toFixed(3)}"><i></i></span></div>`;
   } else if (G.mode === 'daily') h += `<div class="psbox"><small>${esc(t('d.short'))}</small><b>${esc(t('d.' + G.tier))}</b></div>`;
   else if (G.mode === 'var') h += `<div class="psbox"><small>${esc(t('v.title'))}</small><b>${esc(t('v.' + G.vk + '.s'))}</b></div>`;

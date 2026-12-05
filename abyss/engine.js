@@ -64,6 +64,9 @@ function genMap(S) {
     const spots = []; forCells(S, (c, x, y) => { const s = secOf(x, y); if ((s === 0 || s === 3) && c.t === '.' && !isDoorCell(S, x, y)) spots.push([x, y]); });
     const [kx, ky] = pick(S, spots); S.cells[ky][kx].t = 'k';
   }
+  // 行商人は各階に1人（いなければ中の区画の空いた床に置く）
+  let hasM = false; forCells(S, c => { if (c.t === 'M') hasM = true; });
+  if (!hasM) { const spots = []; forCells(S, (c, x, y) => { const s = secOf(x, y); if ((s === 0 || s === 3) && c.t === '.' && !isDoorCell(S, x, y)) spots.push([x, y]); }); if (spots.length) { const [mx, my] = pick(S, spots); S.cells[my][mx].t = 'M'; } }
   // 敵：数字の印 → 種類は隣に来るまで伏せる
   S.foes = [];
   forCells(S, (c, x, y) => {
@@ -351,7 +354,7 @@ function chestAct(S, a, ev) {
 }
 function chestTake(S, ev) {
   const p = S.pending; S.pending = null;
-  p.got.forEach(r => { if (r === 'coin') S.silver += 4; if (r === 'coin6') S.silver += 6; if (r === 'torch') S.torch = Math.min(S.torchMax, S.torch + 2); if (r === 'potion') S.potions.push(pick(S, D.POT_COLORS)); });
+  p.got.forEach(r => { if (r === 'coin') S.silver += 4; if (r === 'coin6') S.silver += 6; if (r === 'gear') { if (rnd(S) < .5) S.weapon++; else S.armor++; } if (r === 'torch') S.torch = Math.min(S.torchMax, S.torch + 2); if (r === 'potion') S.potions.push(pick(S, D.POT_COLORS)); });
   const c = S.cells[p.y][p.x]; c.used = 1; S.marks.push({ k: 'o', c: p.lost ? 'red' : 'gold', x: p.x, y: p.y });
   ev.push({ t: 'chestdone', got: p.got, lost: !!p.lost });
   return ev;
@@ -372,17 +375,19 @@ function remainsAct(S, a, ev) {
 function shopAct(S, a, ev) {
   const p = S.pending; if (!p || p.type !== 'shop') return ev;
   if (a.op === 'buy') {
-    const it = D.SHOP.find(s => s.id === a.id); if (!it || p.bought[it.id] || S.silver < it.price) return ev;
-    S.silver -= it.price; p.bought[it.id] = 1; ev.push({ t: 'buy', id: it.id });
+    const it = D.SHOP.find(s => s.id === a.id); const pr = shopPrice(S, it); if (!it || p.bought[it.id] || S.silver < pr) return ev;
+    S.silver -= pr; S.spent = (S.spent || 0) + pr; p.bought[it.id] = 1; ev.push({ t: 'buy', id: it.id });
     if (it.id === 'torch') { S.torch = Math.min(S.torchMax, S.torch + 6); if (S.shadow) S.shadow.stop = 1; }
     if (it.id === 'jerky') S.food++;
     if (it.id === 'whet') S.weapon++;
-    if (it.id === 'tonic') S.hp = Math.min(S.hpMax, S.hp + 5);
+    if (it.id === 'plate') S.armor++;
+    if (it.id === 'heart') { S.hpMax += 3; S.hp += 3; }
+    if (it.id === 'tonic') S.hp = Math.min(S.hpMax, S.hp + 6);
   } else if (a.op === 'sell') {
     const c = S.potions[a.i]; if (c == null) return ev; const price = D.POTIONS[S.potMap[c]].price;
     S.potions.splice(a.i, 1); S.silver += price; ev.push({ t: 'sell', c, price });
     S.priceSeen = S.priceSeen || {}; S.priceSeen[c] = price;
-  } else if (a.op === 'close') { S.pending = null; ev.push({ t: 'shopdone' }); }
+  } else if (a.op === 'close') { S.pending = null; if (p.x != null) S.cells[p.y][p.x].used = 1; ev.push({ t: 'shopdone' }); }
   return ev;
 }
 function drink(S, i, ev) {
@@ -407,7 +412,7 @@ function endTurn(S) {
     if (!f.awake && cheb(f.x, f.y, S.x, S.y) <= 2) { f.awake = 1; f.known = f.known || Math.abs(f.x - S.x) + Math.abs(f.y - S.y) === 1; ev.push({ t: 'wake', id: f.id }); return; }
     if (!f.awake) return;
     if (Math.abs(f.x - S.x) + Math.abs(f.y - S.y) === 1 && edgeOpen(S, f.x, f.y, S.x, S.y)) {
-      f.known = 1; const v = d6(S); const fd = D.FOES[f.kind]; let n = fd.atk[(v - 1) >> 1];
+      f.known = 1; const v = d6(S); const fd = D.FOES[f.kind]; let n = fd.atk[(v - 1) >> 1] + ((D.DIFF[S.diff] || {}).dmg || 0);
       if (S.sentinel) { ev.push({ t: 'atk', id: f.id, v, n, blocked: 'all' }); if (S.sentinel) hitFoe(S, f, S.sentinel, ev); S.sentinel = 0; return; }
       const b = Math.min(n, S.block); S.block -= b; n = Math.max(0, n - b - arm(S)); S.hp -= n;
       ev.push({ t: 'atk', id: f.id, v, n, b }); if (n) S.marks.push({ k: 'tick', c: 'red', x: S.x, y: S.y });
@@ -453,8 +458,10 @@ function stepToward(S, x0, y0, tx, ty, ghost) {
   return best;
 }
 function explored(S) { let n = 0; forCells(S, (c, x, y) => { if (S.seen[key(x, y)]) n++; }); return n / (W * H); }
+function shopPrice(S, it) { return it ? Math.round(it.price * (1 + .3 * ((S.floor || 1) - 1))) : 0; }
 function floorScore(S) { return S.torch * 2 + S.secs.filter(s => s.open).length * 5 + Math.round(explored(S) * 35) + 15; }
-function score(S) { return (S.score0 || 0) + S.silver * 2 + S.kills * 3 + S.torch * 2 + S.secs.filter(s => s.open).length * 5 + Math.round(explored(S) * 35) + (S.over === 'win' ? 40 : 0); }
+function scoreParts(S) { const win = S.over === 'win'; const base = (S.score0 || 0) + S.kills * 3 + (win ? floorScore(S) : 0); const earned = S.silver + (S.spent || 0); const sil = win ? earned * 2 : Math.floor(earned / 2); const sub = base + sil + (win ? 100 : 0); return { base, sil, master: win ? 100 : 0, mult: win ? 1.5 : 1, total: Math.round(sub * (win ? 1.5 : 1)) }; }
+function score(S) { return scoreParts(S).total; }
 
-G.ScrawlEngine = { wpn, arm, floorScore, W, H, newRun, roll, options, act, endTurn, reach, pathTo, echoCells, adjFoes, adjLocked, adjScratch, foeAt, secOf, edgeOpen, doorAt, isDoorCell, explored, score, key, transform, cheb };
+G.ScrawlEngine = { shopPrice, scoreParts, wpn, arm, floorScore, W, H, newRun, roll, options, act, endTurn, reach, pathTo, echoCells, adjFoes, adjLocked, adjScratch, foeAt, secOf, edgeOpen, doorAt, isDoorCell, explored, score, key, transform, cheb };
 })(typeof window !== 'undefined' ? window : globalThis);

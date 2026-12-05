@@ -35,9 +35,9 @@
     [-1, 1].forEach(s => { blob(g, m, [s * .44, y0 + .78, 0], [.12, .12, .07]); [0, 1].forEach(i => put(g, cyl(.006, .006, .26, fixed(0x9aa0b0), 4), [s * .28, y0 + .36 - i * .05, .46], [0, 0, Math.PI / 2 + s * (i ? -.12 : .12)])); blob(g, m, [s * .46, .5, .2], [.1, .2, .1], [0, 0, s * .5]); });
     blob(g, m, [0, .2, -.7], [.22, .05, .34]);
     const eyes = face(g, ell(hc, HR), { er: .08, gap: .17, v: .08, mouth: 'none', by: .1, bx: .12 });
-    if (R1) { for (let i = 0; i < 9; i++) { const a = -1.4 + i * .35; blob(g, pl(i % 3 ? LEAF : 0xff6b8a), [Math.sin(a) * .42, y0 + .82, Math.cos(a) * .36], [.08, .04, .12], [0, a, 0]); } }
+    if (R1) { for (let i = 0; i < 9; i++) { const a = -1.4 + i * .35; blob(g, pl(i % 3 ? LEAF : 0xff6b8a), [Math.sin(a) * .42, y0 + .82, Math.cos(a) * .36], [.08, .04, .12], [0, a, 0]); } for (let i = 0; i < 7; i++) { const a = -.9 + i * .3; blob(g, pl([0xd83a4a, 0xffd030, 0x2a6ad8][i % 3]), [Math.sin(a) * .4, y0 + 1.12, -.12 - Math.cos(a) * .06], [.06, .26, .03], [0, 0, -a * .8]); } }
     if (R2) { put(g, tor(.38, .03, pl(0x8a5a2a)), [0, y0 + .02, .04], [Math.PI / 2 - .25, 0, 0]); [-.6, -.2, .2, .6].forEach((a, i) => blob(g, pl([0xff8a2a, LEAF, 0x2a6ad8, 0xffd030][i]), [Math.sin(a) * .36, y0 - .14, .24 + Math.cos(a) * .1], [.04, .1, .02], [0, 0, a]));
-      const ar = arrow(.9, L, true); ar.position.set(-.62, .3, .3); ar.rotation.z = .2; g.add(ar); }
+      const ar = arrow(.9, L, true); ar.position.set(-.62, .3, .3); ar.rotation.z = .2; g.add(ar); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; blob(g, L && i % 4 === 0 ? goldM() : pl(i % 2 ? LEAF : 0x4aa84a), [Math.sin(a) * .64, .3, Math.cos(a) * .6], [.08, .26, .03], [0, -a, 0]); } }   // a skirt of leaves
     if (L) stars(g, y0 + 1.3, 1.25);
     g.userData.head = [1.0, .8, .1]; g.userData.top = [0, y0 + 1.1, 0, 0];
     return alive(g, eyes);
@@ -59,8 +59,9 @@
     for (let i = 0; i < 6; i++) blob(g, fur, [.7 + Math.sin(i * .7) * .16, cy - .5 - i * .1, -.2], [.05, .07, .05]);
     const ar = arrow(1.1, L, true); ar.rotation.z = -Math.PI / 2; ar.position.set(tp[0] + .02, cy, .1); g.add(ar);
     const eyes = face(g, ell(hc, HR), { er: .075, gap: .14, v: .06, mouth: 'w', mw: .05, my: .16, by: .08, bx: .1 });
-    if (R1) { [-.5, -.25, 0, .25, .5].forEach((a, i) => blob(g, pl(i % 2 ? LEAF : 0xffd65a), [.36 + Math.sin(a) * .34, cy + .42 + Math.cos(a) * .08, -.1], [.05, .22, .03], [0, 0, -a])); put(g, tor(.36, .04, pl(0xd83a4a)), [.36, cy + .3, .02], [Math.PI / 2 - .2, 0, 0]); }
-    if (R2) { put(g, mesh(new T.BoxGeometry(.06, 1.0, .03), pl(0x8a5a2a)), [.36, cy - .3, .3], [0, 0, .6]); [-1, 1].forEach(s => blob(g, pl(0xd83a4a), [.36 + s * .18, cy - .02, .4], [.08, .015, .01])); }
+    if (R1) { [-.75, -.5, -.25, 0, .25, .5, .75].forEach((a, i) => blob(g, pl([LEAF, 0xffd65a, 0xd83a4a][i % 3]), [.36 + Math.sin(a) * .4, cy + .5 + Math.cos(a) * .12, -.1], [.06, .32, .03], [0, 0, -a])); put(g, tor(.38, .05, pl(0xd83a4a)), [.36, cy + .32, .02], [Math.PI / 2 - .2, 0, 0]); }
+    if (R2) { put(g, mesh(new T.BoxGeometry(.06, 1.0, .03), pl(0x8a5a2a)), [.36, cy - .3, .3], [0, 0, .6]); [-1, 1].forEach(s => blob(g, pl(0xd83a4a), [.36 + s * .18, cy - .02, .4], [.08, .015, .01]));
+      const qv = new T.Group(); put(qv, cyl(.16, .13, .8, pl(0x8a5a2a, { rough: .8 }), 16), [0, 0, 0]); [0xd83a4a, 0xffd030, LEAF].forEach((c, i) => blob(qv, pl(c), [-.06 + i * .06, .48, 0], [.04, .14, .03])); put(qv, tor(.165, .025, pl(0xffd030)), [0, .2, 0], [Math.PI / 2, 0, 0]); qv.position.set(.9, cy - .2, -.2); qv.rotation.z = -.4; g.add(qv); }
     if (L) stars(g, cy + 1.1, 1.3);
     g.userData.head = [1.1, .7, .1]; g.userData.top = [.2, tp[1] + .2, 0, 0];
     return alive(g, eyes);
@@ -109,7 +110,7 @@
     const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group();
     const fm = (c, gl) => { const m = fixed(c, { glow: gl, rough: .5 }); if (m.emissive) m.emissive.set(c); m.emissiveIntensity = gl; return m; };
     const red = L ? goldM() : fm(0xe83a1a, .25), org = fm(L ? 0xffe060 : 0xff8a2a, .35), yel = fm(L ? 0xfff6c0 : 0xffd040, .5);
-    if (R2) capeOn(g, pl(0x2a2a30));
+    if (R2) capeOn(g, pl(0x2a6ad8));
     put(g, cone(.16, .4, fixed(0xd8dce6, { rough: .3 }), 4), [0, .2, 0]);
     blob(g, red, [0, .9, 0], [.7, .66, .62]); blob(g, org, [0, 1.12, .06], [.56, .62, .5]); blob(g, yel, [0, 1.3, .14], [.36, .4, .34]);
     for (let i = 0; i < 7; i++) { const a = -1.1 + i * (2.2 / 6); put(g, cone(.14, .56 - Math.abs(a) * .12, i % 2 ? org : red, 12), [Math.sin(a) * .46, 1.6 + Math.cos(a) * .3, -.1], [0, 0, -a * .7]); }
@@ -161,7 +162,7 @@
     const crest = pl(R1 ? 0xb83a3a : 0xf4f0e8, { rough: .8 }); for (let i = 0; i < 9; i++) blob(g, crest, [0, y0 + 1.0 + Math.sin(i / 8 * Math.PI) * .18, .3 - i * .1], [.07, .16, .08]);
     const pel = new T.Group(); const pm = L ? goldM() : fixed(0x8a5a2a, { rough: .5 }); const sh = new T.Shape(); sh.absarc(0, 0, .4, 0, Math.PI * 2, false); const hole = new T.Path(); hole.absarc(0, .42, .3, 0, Math.PI * 2, true); sh.holes.push(hole);
     put(pel, mesh(new T.ExtrudeGeometry(sh, { depth: .05, bevelEnabled: false }), pm), [0, 0, 0]); blob(pel, br, [0, -.08, .06], [.08, .08, .03]); pel.position.set(.78, .9, .2); pel.rotation.y = -.5; g.add(pel);
-    if (R1) { const sp = new T.Group(); put(sp, cyl(.022, .022, 2.0, pl(0x8a5a2a), 8), [0, 1.0, 0]); put(sp, cone(.06, .22, br, 4), [0, 2.1, 0]); sp.position.set(-.7, 0, .2); g.add(sp); }
+    if (R1) { const sp = new T.Group(); put(sp, cyl(.04, .04, 2.0, pl(0x8a5a2a), 8), [0, 1.0, 0]); put(sp, cone(.1, .34, br, 4), [0, 2.16, 0]); put(sp, tor(.06, .02, pl(0xd83a4a)), [0, 1.9, 0], [Math.PI / 2, 0, 0]); sp.position.set(-.7, 0, .2); g.add(sp); }
     if (R2) [-1, 1].forEach(s => K.sq(g, br, [s * .3, .2, .5], [.2, .3, .1], .4));
     [-1, 1].forEach(s => blob(g, br, [s * .52, .7, .18], [.11, .22, .11], [0, 0, s * .5]));
     const eyes = face(g, ell(hc, HR), { er: .08, gap: .17, v: .02, mouth: 'smile', mw: .06, my: .16, by: .1, bx: .12 }); brows(g, ell(hc, HR), .17, .16, .3);
