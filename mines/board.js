@@ -337,7 +337,9 @@ function create(canvas, opts) {
   // ---- layout
   function layout() {
     const r = host.getBoundingClientRect(), W = Math.max(40, r.width), H = Math.max(40, r.height);
-    if ((r.width < 60 || r.height < 60) && P) { clearTimeout(layout.t); layout.t = setTimeout(layout, 60); }   // not on screen yet (a screen still opening): measure again
+    // not on screen yet (a screen still opening): measure again — but a hidden board (its screen or tab not shown: no boxes at all) waits
+    // for its ResizeObserver instead (2026-12-06 独立レビュー「見えないヒーローの盤が描き続ける」: 17 layouts and draws a second off screen)
+    if ((r.width < 60 || r.height < 60) && P) { clearTimeout(layout.t); if (!host.getClientRects().length) { L = null; return; } layout.t = setTimeout(layout, 60); }
     // the full device ratio (an iPhone's 3 too: a cap made the board soft there), and the canvas on whole device pixels: its size is
     // a whole number of device px, its CSS size exactly that / dpr, and a sub-pixel offset of the host is taken back by a translate
     const dpr = window.devicePixelRatio || 1;
@@ -486,6 +488,7 @@ function create(canvas, opts) {
   function frame() { if (!raf) raf = requestAnimationFrame(tick); }
   function tick(now) {
     raf = 0; if (!L || !P) { ctx.clearRect(0, 0, canvas.width, canvas.height); return; }
+    if (!canvas.getClientRects().length) { anim.splice(0).forEach(x => { try { if (x.end) x.end(); } catch (e) {} }); shake = null; dirty = true; return; }   // hidden: nothing to show, the moving things are dropped (the still picture is drawn again when it shows)
     if (dirty) drawBuffer();
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (shake) { const k = Math.max(0, 1 - (now - shake.t0) / shake.dur); if (k <= 0) shake = null; else ctx.translate(Math.sin(now / 18) * shake.a * k * L.dpr, Math.cos(now / 23) * shake.a * k * .6 * L.dpr); }

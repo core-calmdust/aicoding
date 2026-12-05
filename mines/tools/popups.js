@@ -148,7 +148,7 @@ const VPS = { phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor:
     { const at = () => p.evaluate(() => document.body.dataset.screen + ':' + (([...document.querySelectorAll('.tabp')].find(x => !x.hidden) || {}).dataset || {}).p + (location.pathname.includes('/mines/') ? '' : ' left'));
       await home(); await tap('#tabs button[data-t="stages"]'); await p.waitForTimeout(600);
       await p.goto(base + 'index.html', { waitUntil: 'domcontentloaded' }).catch(() => {}); await p.goto(base + 'mines/?mock=1'); await p.waitForFunction(() => document.body.classList.contains('ready')); await p.waitForTimeout(1200); if (await mwOpen()) await closeX();
-      await p.goBack({ timeout: 4000 }).catch(() => {}); await p.waitForTimeout(1200); let w = await at(); R('戻る：一覧で開き直す→戻る→ホーム', /^home:daily$/.test(w), w);
+      let w = await at(); R('戻る：一覧で開き直す→ホームで開く（起動時に履歴を積まない）', /^home:daily$/.test(w), w);
       await tap('#tabs button[data-t="stages"]'); await p.waitForTimeout(600); await tap('#lvGrid .lv'); await p.waitForTimeout(900); await tap('#lvBack'); await p.waitForTimeout(1200); w = await at(); R('戻る：一覧→章→‹→一覧', /^home:stages$/.test(w), w);
       await p.goBack({ timeout: 4000 }).catch(() => {}); await p.waitForTimeout(1200); w = await at(); R('戻る：一覧→戻る→ホーム', /^home:daily$/.test(w), w); }
     R('JSエラーなし', errs.length === 0, errs.slice(0, 3).join(' | '));
