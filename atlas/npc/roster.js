@@ -206,14 +206,16 @@
       b('chaturaji4', { body: 'book', c: [0x7a3a20, 0xf4e6c4, 0x2f6b4a] }, 'ビルニクロウ|Birunowl|比鲁尼鸮|比魯尼鴞|비루니크로|Бирунаул|बिरूनउल|بيرونول'),
       b('chaturaji5', { body: 'elephant', c: [0xc8a070, 0xe0ac22, 0xc0301f], cape: 0xc0301f }, 'ジャンボラジャ|Jumboraja|象王大大|象王大大|점보라자|Джамбораджа|जंबोराजा|جامبوراجا'),
     ],
-    uttt: [   // アルティメット三目並べ (2026-12-05): a chick doodling in the corner of a school notebook, the picnic lunch seller (the picnic where mathematicians played it), a mathematician, the blogger who drew it badly and made it known (Math with Bad Drawings, 2013), a programmer of the contest bots, the one who sends you anywhere, and the king who reads nine boards at once; chalk white, chalk pink and the slate's green
-      b('sleepy', { a: 'bird', c: [0xffe27a, 0xfff6d8, 0xff9a76], beak: 0xff9a3a, hat: 'cap', hc: [0x3a6a58, 0xffffff], held: 'quill' }, 'ラクガキヒヨ|Doodlechick|涂鸦小鸡|塗鴉小雞|낙서병아리|Каракулёнок|डूडलचूज़ा|كتكوت الخربشة'),
-      b('merchant', { a: 'mouse', c: [0xd8c8b8, 0xfff4ea, 0xd85a4a], hat: 'straw', hc: [0xe8c878, 0xd85a4a], held: 'tea', ex: ['scarf'], sc: 0xd85a4a }, 'ピクニックマウス|Picnimouse|野餐鼠|野餐鼠|피크닉마우스|Пикникомышь|पिकनिक चूहा|فأر النزهة'),
-      b('scholar', { a: 'owl', c: [0x8a7a6a, 0xf4ead8, 0x3a6a58], hat: 'mortar', hc: [0x2a2a38, 0xeea6b9], held: 'book', ex: ['glasses'] }, 'スウガクホー|Mathowl|数学咕|數學咕|수학호|Матесыч|मैथउल्लू|بومة الرياضيات'),
-      b('trickster', { a: 'fox', c: [0xff9a4a, 0xfff4e6, 0x3a6a58], hat: 'beret', hc: [0xeea6b9], held: 'quill', ex: ['scarf'], sc: 0x3a6a58 }, 'ラクガキツネ|Doodlefox|涂鸦狐|塗鴉狐|낙서여우|Каракулис|डूडललोमड़ी|ثعلب الخربشة'),
-      b('cool', { a: 'penguin', c: [0x2a3440, 0xffffff, 0x3a8ad8], hat: 'cap', hc: [0x3a8ad8, 0xffffff], held: 'disc', ex: ['glasses'] }, 'コードペン|Codeguin|代码企鹅|代碼企鵝|코드펭|Кодопингвин|कोडग्विन|بطريق الشيفرة'),
-      b('hothead', { a: 'monkey', c: [0xb07a50, 0xffe0c8, 0xff9a76], hat: 'bandana', hc: [0xff9a76, 0xffffff], held: 'flag' }, 'オクリザル|Sendmonkey|送送猴|送送猴|오쿠리자루|Отсылатель|सेंडमंकी|قرد الإرسال'),
-      b('king', { a: 'dragon', c: [0x3a6a58, 0xe8f4ea, 0xeea6b9], hat: 'bigcrown', held: 'orb', ex: ['cape'], cape: 0x1f2b26 }, 'ココノツドラゴン|Ninefold Dragon|九盘龙|九盤龍|구판드래곤|Девятидракон|नौबोर्ड ड्रैगन|تنين الرقع التسع'),
+    uttt: [   // アルティメット三目並べ (2026-12-05, ゴルフ水準へ作り直し): every boss IS a thing of the game — a chalk × with a ○ head, the picnic basket
+      // (the mathematicians' picnic), the teacher's chalk, the badly drawn notebook (Math with Bad Drawings, 2013), the signpost of the sending rule,
+      // the blackboard eraser, and the UR dragon whose belly is the big board (EDSAC's OXO, 1952). Bodies: atlas/avatars/boss/uttt.js
+      b('uttt1', { body: 'mark', c: [0xf6f4ec, 0xfff6e8, 0xf6f4ec], hc: [0xffd23a, 0xffffff], sc: 0xd8433b }, 'マルバツン|Tictoon|圈叉叉|圈叉叉|마루바츤|Тиктун|टिकटून|تيكتون'),
+      b('uttt2', { body: 'basket', c: [0xd9a860, 0xfff6ee, 0xd8433b], hc: [0xf0d080, 0xd8433b] }, 'ピクニカゴ|Picnibasket|野餐篮篮|野餐籃籃|피크니카고|Пикникорзин|पिकनिबास्केट|بيكنيباسكت'),
+      b('uttt3', { body: 'chalk', c: [0xf6f4ec, 0xffffff, 0xeea6b9], hc: [0x2a2a38, 0xeea6b9] }, 'チョークン|Chalkun|粉笔笔|粉筆筆|초쿤|Чокун|चॉकुन|تشوكون'),
+      b('uttt4', { body: 'note', c: [0x8fb8e0, 0xfbfaf4, 0xd8433b], hc: [0xeea6b9] }, 'ラクガノート|Doodlenote|涂鸦本本|塗鴉本本|라쿠가노트|Дудлноут|डूडलनोट|دودلنوت'),
+      b('uttt5', { body: 'arrow', c: [0xf28aa8, 0xffffff, 0x3f6457], hc: [0x3a8ad8, 0xffd23a], sc: 0x3a8ad8 }, 'ヤジルシン|Arrowson|箭头头|箭頭頭|야지루신|Эрроусон|ऐरोसन|أروسون'),
+      b('uttt6', { body: 'eraser', c: [0xc8604a, 0xece6d6, 0xffffff] }, 'ケシゴリラ|Erasorilla|板擦猩猩|板擦猩猩|케시고릴라|Ластирилла|इरेज़ोरिला|إيريزوريلا'),
+      b('uttt7', { body: 'dragon', c: [0x4f8a72, 0xe8f4ea, 0xeea6b9], cape: 0x1f2b26 }, 'ココノツドラゴン|Ninefold Dragon|九盘龙|九盤龍|구판드래곤|Девятидракон|नौबोर्ड ड्रैगन|تنين الرقع التسع'),
     ],
     breakthrough: [   // ブレイクスルー (2026-12-05): a pawn that only steps forward, the Zillions of Games software (where the game first appeared), the designer W. Dan Troyka (7×7, 2000), a judge of the 2001 8×8 Game Design Competition, online correspondence play, the wall-breaker, and the king of exact reading (the small boards solved by computer); the colours of the 2D page (copper #c25f37, brass #e9b07c)
       b('sleepy', { a: 'squirrel', c: [0xc8864a, 0xfff0dc, 0xc25f37], hat: 'cap', hc: [0xc25f37, 0xffffff], held: 'piece' }, 'ススムリス|Stepsquirrel|前进松鼠|前進松鼠|스스무리스|Шагобелка|स्टेपगिलहरी|سنجاب الخطوة'),
