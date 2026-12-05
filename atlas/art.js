@@ -75,7 +75,7 @@
     ko: ['', '컬러풀', '멋쟁이', '반짝반짝', '골든'], es: ['', 'Pop', 'Chic', 'Brillante', 'Dorado'], fr: ['', 'Pop', 'Chic', 'Scintillant', 'Doré'],
     pt: ['', 'Pop', 'Chique', 'Brilhante', 'Dourado'], de: ['', 'Pop', 'Schick', 'Glitzer', 'Gold'], hi: ['', 'रंगीन', 'स्टाइलिश', 'चमकीला', 'सुनहरा'], ar: ['', 'ملوّن', 'أنيق', 'لامع', 'ذهبي'], ru: ['', 'Яркий', 'Стильный', 'Блестящий', 'Золотой'], 'zh-TW': ['', '繽紛', '時髦', '閃亮', '黃金'], id: ['', 'Ceria', 'Elegan', 'Berkilau', 'Emas'], tr: ['', 'Renkli', 'Şık', 'Parıltılı', 'Altın'],
   };
-  const avUrl = id => BASE + 'av/' + id.slice(3) + '.webp?v=' + (id.startsWith('av-boss-golf-') ? AVV + 'g3' : AVV);   // (golf's bosses redrawn twice on 2026-12-04: their own version so no old picture stays cached)
+  const avUrl = id => { const b = /^av-boss-([a-z0-9]+)-/.exec(id), N = window.AtlasNPC; return BASE + 'av/' + id.slice(3) + '.webp?v=' + AVV + (b && N && N.avv ? N.avv(b[1]) : ''); };   // (golf's bosses redrawn twice on 2026-12-04: their own version so no old picture stays cached)
   // backgrounds: 3D-rendered images (atlas/bg3d.js → images/atlas/bg/<id>.webp). Skies are one picture, the rest seamless tiles.
   const BGV = 1, COVER_PAT = { sky: 1, meadow: 1, sea: 1, snowscape: 1, toytown: 1, space: 1 }, DARK_COL = { night: 1, forest: 1, ocean: 1, berry: 1, navy: 1, wine: 1 }, COVER = {};
   const bgUrl = id => BASE + 'bg/' + id + '.webp?v=' + BGV;

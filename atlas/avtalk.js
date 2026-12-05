@@ -42,7 +42,7 @@
     if (!T.en && lang !== 'en') load(BASE + 'talk/en.js?v=' + V).catch(() => {});
     return T[lang] || T.en || T.ja;
   }
-  const npc = lang => window.AtlasNPC && AtlasNPC.ensure ? AtlasNPC.ensure(lang).then(() => AtlasNPC.T && (AtlasNPC.T[lang] || AtlasNPC.T.en)).catch(() => null) : Promise.resolve(null);
+  const npc = (lang, game) => window.AtlasNPC && AtlasNPC.ensure ? AtlasNPC.ensure(lang, game).then(() => AtlasNPC.T && (AtlasNPC.T[lang] || AtlasNPC.T.en)).catch(() => null) : Promise.resolve(null);
   // ---- the conversation: three lines and the buttons at the end
   function compose(c, T, N) {
     const sp = ((c.av && c.av.icon) || '').replace(/^av-/, '').replace(/-\d+$/, ''), v = { name: c.name || '' };
@@ -225,7 +225,8 @@ html[dir=rtl] #avTalk .at-nm{left:auto;right:20px}html[dir=rtl] #avTalk .at-nx{r
   async function open(c) {
     if (S) return;
     c.lang = L(c.lang || document.documentElement.lang);
-    const [T, N] = await Promise.all([texts(c.lang), npc(c.lang)]);
+    const bg = /^av-boss-([a-z0-9]+)-/.exec((c.av && c.av.icon) || '');   // (a boss: its game's own voice file, npc/v/)
+    const [T, N] = await Promise.all([texts(c.lang), npc(c.lang, bg && bg[1])]);
     if (!T || S) return;
     const ART = window.AtlasArt, ic = (c.av && c.av.icon) || (ART && ART.DEFAULT_ICON), it = ART && ART.byId(ic);
     const nm = it ? (it.name[c.lang] || it.name.en || it.name.ja).replace(/[（(][^）)]*[）)]\s*$/, '') : '';

@@ -15,7 +15,7 @@
   'use strict';
   const A = window.AtlasNPC = window.AtlasNPC || {};
   A.LEVELS = { uttt: 20, breakthrough: 20, chaturaji: 15, diamond: 20, chess: 33, shogi: 30, go: 37, reversi: 36, gomoku: 20, checkers: 20, xiangqi: 20, janggi: 23, tafl: 30, ur: 20, senet: 20, morris: 11,
-    riichi: 10, gbmj: 20, connect4: 9, dots: 12, mancala: 11, backgammon: 10, hex: 20, fanorona: 20, ugolki: 28, agon: 28, konane: 26, latrunculi: 26, foxgeese: 20, patolli: 20, ludo: 20, carrom: 20, crokinole: 20, hockey: 20, botao: 20, alquerque: 20, amazons: 28, hitblow: 20, cube4: 12, golf: 20, sugoroku: 20, goose: 20, liubo: 20, domino: 20 };
+    riichi: 10, gbmj: 20, connect4: 9, dots: 12, mancala: 11, backgammon: 10, hex: 20, fanorona: 20, ugolki: 28, agon: 28, konane: 26, latrunculi: 26, foxgeese: 20, patolli: 20, ludo: 20, carrom: 20, crokinole: 20, hockey: 20, botao: 20, alquerque: 20, amazons: 28, hitblow: 20, cube4: 12, golf: 20, sugoroku: 20, goose: 20, liubo: 20, domino: 20, liarsdice: 20 };
   const N = s => { const p = s.split('|'), k = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'ru', 'hi', 'ar'], o = {}; k.forEach((l, i) => { o[l] = p[i] || p[1]; }); ['es', 'fr', 'pt', 'de', 'id', 'tr'].forEach(l => { o[l] = o.en; }); return o; };
   const b = (v, m, n) => ({ v, m, n: N(n) });
   // colours: [body, belly / face, accent]
@@ -392,15 +392,15 @@
     ],
     // フリックリンクス (golf, 2026-12-04, ユーザー「ゴルフをモチーフにしたキャラに」): every boss IS a golf thing, grander level by level — a tee with
     // its ball, a scorecard, the flagstick in the cup, a hex tile of the course, a caddie bag, a golf cart, and the top (UR): the Moon as
-    // a golf ball in the champions' green jacket (Alan Shepard hit two golf balls on the Moon, Apollo 14, 1971). Bodies: sp-boss.js gfBody
+    // a golf ball in the champions' green jacket (Alan Shepard hit two golf balls on the Moon, Apollo 14, 1971). Bodies: atlas/avatars/boss/golf.js (gfBody)
     golf: [
-      b('golf1', { gf: 'tee', c: [0xf2a8c0, 0xffffff, 0x2fa84f], hc: [0x2fa84f, 0xffffff] }, 'ティーピコ|Teepico|小球座|小球座|티피코|Типико|टीपिको|تيبيكو'),
-      b('golf2', { gf: 'card', c: [0x2f9a4a, 0xffffff, 0xd8283c], hc: [0x1f7a3a, 0xffffff] }, 'スコアリー|Scorely|记分卡卡|記分卡卡|스코어리|Скорли|स्कोरली|سكورلي'),
-      b('golf3', { gf: 'pin', c: [0xfbfbf8, 0xffffff, 0xe8303a] }, 'フラッピン|Flappin|旗杆飘飘|旗桿飄飄|플래핀|Флэппин|फ़्लैपिन|فلابين'),
-      b('golf4', { gf: 'hex', c: [0x3f9a3e, 0x8a5a38, 0xffd23a] }, 'ヘクシバ|Hexsod|六角草坪|六角草坪|헥시바|Хексод|हेक्सॉड|هيكسود'),
-      b('golf5', { gf: 'bag', c: [0x23407a, 0x9a5a30, 0xe8303a] }, 'バグディ|Bagaddy|球包仔|球包仔|배가디|Бэгадди|बैगैडी|باغادي'),
-      b('golf6', { gf: 'cart', c: [0xf6f6f2, 0x2a3a5a, 0x1f8a3c] }, 'カートロン|Cartron|球车隆|球車隆|카트론|Картрон|कार्ट्रॉन|كارترون'),
-      b('golf7', { gf: 'moon', c: [0xe4e4e8, 0xffffff, 0xd8283c], hc: [0x1e6a3c, 0xffd65a], cape: 0x1e6a3c }, 'ルナディンプ|Lunadimple|月球酒窝|月球酒窩|루나딤플|Лунадимпл|लूनाडिम्पल|لوناديمبل'),
+      b('golf1', { body: 'tee', c: [0xf2a8c0, 0xffffff, 0x2fa84f], hc: [0x2fa84f, 0xffffff] }, 'ティーピコ|Teepico|小球座|小球座|티피코|Типико|टीपिको|تيبيكو'),
+      b('golf2', { body: 'card', c: [0x2f9a4a, 0xffffff, 0xd8283c], hc: [0x1f7a3a, 0xffffff] }, 'スコアリー|Scorely|记分卡卡|記分卡卡|스코어리|Скорли|स्कोरली|سكورلي'),
+      b('golf3', { body: 'pin', c: [0xfbfbf8, 0xffffff, 0xe8303a] }, 'フラッピン|Flappin|旗杆飘飘|旗桿飄飄|플래핀|Флэппин|फ़्लैपिन|فلابين'),
+      b('golf4', { body: 'hex', c: [0x3f9a3e, 0x8a5a38, 0xffd23a] }, 'ヘクシバ|Hexsod|六角草坪|六角草坪|헥시바|Хексод|हेक्सॉड|هيكسود'),
+      b('golf5', { body: 'bag', c: [0x23407a, 0x9a5a30, 0xe8303a] }, 'バグディ|Bagaddy|球包仔|球包仔|배가디|Бэгадди|बैगैडी|باغادي'),
+      b('golf6', { body: 'cart', c: [0xf6f6f2, 0x2a3a5a, 0x1f8a3c] }, 'カートロン|Cartron|球车隆|球車隆|카트론|Картрон|कार्ट्रॉन|كارترون'),
+      b('golf7', { body: 'moon', c: [0xe4e4e8, 0xffffff, 0xd8283c], hc: [0x1e6a3c, 0xffd65a], cape: 0x1e6a3c }, 'ルナディンプ|Lunadimple|月球酒窝|月球酒窩|루나딤플|Лунадимпл|लूनाडिम्पल|لوناديمبل'),
     ],
     // 本双六 (2026-11-23, the museum's 木画紫檀双六局): Nara and Heian Japan — the deer of Nara, the envoys who brought the game from Tang China,
     // Sei Shōnagon (枕草子: 碁・双六 for idle hours), Emperor Shirakawa's dice he could not command, the Shōsōin's guards, the Tenpyō court.
@@ -457,6 +457,18 @@
     // 日本麻雀連盟 of the writer Kikuchi Kan (1929), and the three dragons of the tiles (白・發・中) for the top (UR in the gacha)
     // (2026-11-28, ユーザー「クジャクパイみたいにしっかり麻雀モチーフなキャラに」) built of the game itself: the sparrow's wings, tail and crest are
     // 索子 bamboo, the cat IS a 五筒 tile (赤五 at SR) with a 点棒 tail, the owl's eyes are 一筒 rings, the dragon's crest the 三元牌
+    // ライアーダイス (liarsdice, 2026-12-05 ユーザー「ボスを新設してよい」): the Perudo of the Andes — a die, the leather cup, the doubter's
+    // "dudo!", the exact call "calza", the wild ones, the last-die "palifico" and the bluff king. PLACEHOLDER plush bodies for now: to be
+    // rebuilt as the game's own things (m.body, atlas/avatars/boss/liarsdice.js — see claude/atlamo-howto.md)
+    liarsdice: [
+      b('sleepy', { a: 'bird', c: [0xffe27a, 0xfff6d8, 0xd8283c], beak: 0xff9a3a, hat: 'cap', hc: [0xd8283c, 0xffffff], held: 'die' }, 'コロピヨ|Rollchick|骰骰鸡|骰骰雞|코로피요|Роллчик|रोलचिक|رولتشيك'),
+      b('merchant', { a: 'camel', c: [0xf0e6d6, 0xfffaf0, 0x8a4a2a], hat: 'straw', hc: [0xd8bd7c, 0x8a4a2a], held: 'die', ex: ['scarf'], sc: 0xc0301f }, 'カップリャマ|Cuplama|杯杯驼|杯杯駝|컵랴마|Каплама|कपलामा|كابلاما'),
+      b('trickster', { a: 'fox', c: [0xe8843a, 0xfff2e0, 0x2f6fb8], hat: 'bandana', hc: [0x2f6fb8], held: 'die', mouth: 'w' }, 'ドゥードコン|Dudofox|多多狐|多多狐|두도콘|Дудофокс|डूडोफ़ॉक्स|دودوفوكس'),
+      b('scholar', { a: 'monkey', c: [0x9a7a5a, 0xf4e6cc, 0x2f9e5b], hat: 'beret', hc: [0x2f9e5b], held: 'die', ex: ['glasses'] }, 'カルザル|Calzamonk|卡尔萨猴|卡爾薩猴|칼자루|Кальзамонк|काल्ज़ामंक|كالزامونك'),
+      b('cool', { a: 'jaguar', c: [0xc89a6a, 0xfff2dc, 0x2a2a38], hat: 'cap', hc: [0x2a2a38, 0xffffff], held: 'die', ex: ['scarf'], sc: 0x2a2a38 }, 'アスピューマ|Acepuma|王牌美洲狮|王牌美洲獅|아스퓨마|Эйспума|ऐसप्यूमा|إيسبوما'),
+      b('hothead', { a: 'hawk', c: [0x2a2a30, 0xfbfaf4, 0xd8283c], beak: 0xe0c070, hat: 'feathers', hc: [0xd8283c, 0xffd65a], held: 'die', ex: ['scarf'], sc: 0xfbfaf4 }, 'パリフィコンドル|Palificondor|独骰神鹰|獨骰神鷹|파리피콘도르|Палификондор|पालीफ़िकोंडोर|باليفيكوندور'),
+      b('king', { a: 'bird', c: [0xff8fb0, 0xffe0ea, 0xffd65a], beak: 0x2a2a30, hat: 'bigcrown', held: 'die', ex: ['cape', 'necklace'], cape: 0x8a2f72 }, 'ブラフラミンゴ|Blufflamingo|虚张火烈鸟|虛張火鶴|블러플라밍고|Блаффламинго|ब्लफ़्लेमिंगो|بلافلامينغو'),
+    ],
     riichi: [
       b('sleepy', { a: 'bird', c: [0xb8865a, 0xfff2e0, 0x2f9a5a], beak: 0x3a2a20, held: 'mjface', f: 's1', ex: ['soucrest', 'souwings', 'soutail', 'scarf'], sc: 0xd8283c }, 'スズメチュン|Sparrowchun|麻雀啾啾|麻雀啾啾|참새짹|Воробьичун|स्पैरोचुन|سبارو تشون'),
       b('merchant', { a: 'cat', mj: 'neko', c: [0xfffefa, 0xffffff, 0xd8283c] }, 'バブコニャン|Babcocat|巴布猫猫|巴布貓貓|바브코냥|Бабкокот|बैबकोकैट|بابكوكات'),
@@ -485,19 +497,36 @@
   // celestial levels (2026-11-13): the levels above CEL[game] are beyond what people play — no rewards for a win. Their boss is the
   // last of the roster (cel: 1), whose only avatar is a gacha-only UR. The bosses before it keep their bands of three.
   A.CEL = { reversi: 28, konane: 23, ugolki: 23, agon: 23, amazons: 23, janggi: 20, latrunculi: 20, tafl: 25, chess: 25, shogi: 26, go: 32, connect4: 8, mancala: 10, dots: 10, morris: 10 };   // (2026-11-17: every game with 天上 levels)
+  // per-game revisions (2026-12-05): av = the bosses' image version (bump when a game's boss pictures are redrawn: …webp?v=<av>),
+  // v = the version of the game's own boss voices (npc/v/<lang>/<game>.js). Bump these instead of the shared numbers.
+  A.REV = { golf: { av: 'g3', v: 1 } };
+  A.avv = g => (A.REV[g] && A.REV[g].av) || '';
   A.isCel = (g, lv) => !!A.CEL[g] && (lv | 0) > A.CEL[g];
   const nb = g => { const L = A.BOSSES[g] || []; return L.length - (L.length && L[L.length - 1].cel ? 1 : 0); };   // the bosses people play
   // a game's boss for an AI level (levels beyond the roster count as the last boss)
-  A.band = (g, lv) => { const L = A.BOSSES[g]; if (!L) return -1; if (A.isCel(g, lv)) return L.length - 1; return Math.max(0, Math.min(nb(g) - 1, Math.floor((Math.max(1, lv | 0) - 1) / 3))); };
+  // bands shorter than three levels (2026-12-05 ユーザー「全員出るようにボスが替わるレベル間隔を詰める」): BANDS[game] = levels per boss, in
+  // order (the sum = the levels people play). A band of 2 gives N, then R + SR together; a band of 1 gives N + R + SR at once.
+  A.BANDS = { cube4: [2, 2, 2, 2, 2, 1, 1], diamond: [3, 3, 3, 3, 2, 2, 2, 2] };
+  const bstart = (g, i) => { let s = 1; for (let k = 0; k < i; k++) s += A.BANDS[g][k]; return s; };
+  A.band = (g, lv) => { const L = A.BOSSES[g]; if (!L) return -1; if (A.isCel(g, lv)) return L.length - 1;
+    const B = A.BANDS[g]; if (B) { let i = 0; while (i < nb(g) - 1 && lv >= bstart(g, i + 1)) i++; return i; }
+    return Math.max(0, Math.min(nb(g) - 1, Math.floor((Math.max(1, lv | 0) - 1) / 3))); };
+  // the first level of a boss's band (the level sheet puts the boss's header above it)
+  A.head = (g, lv) => { lv = lv | 0; if (A.isCel(g, lv)) return lv === A.CEL[g] + 1; const B = A.BANDS[g]; if (!B) return (lv - 1) % 3 === 0; const i = A.band(g, lv); return lv === bstart(g, i); };
+  // every tier a win at this level gives (usually one; more in a short band — see BANDS)
+  A.grants = (g, lv) => { if (A.isCel(g, lv)) return []; const B = A.BANDS[g]; if (!B) return [A.tier(g, lv)];
+    const i = A.band(g, lv), s = B[i] || 3, p = Math.max(0, (lv | 0) - bstart(g, i));
+    return s >= 3 ? [Math.min(2, p)] : s === 2 ? (p ? [1, 2] : [0]) : [0, 1, 2]; };
   A.bossId = (g, i) => `boss-${g}-${i + 1}`;
   // the strongest boss people play, and the celestial one: UR (the image is tier 3)
   A.top = (g, i) => { const L = A.BOSSES[g]; return !!L && (i === nb(g) - 1 || !!(L[i] && L[i].cel)); };
   // the avatar tier a win at this level gives: 0 = N, 1 = R, 2 = SR (Lv.1 N, 2 R, 3 SR, 4 N …; levels past the roster: SR); −1 = nothing (celestial)
-  A.tier = (g, lv) => { if (A.isCel(g, lv)) return -1; const i = A.band(g, lv); return i < 0 ? 2 : Math.max(0, Math.min(2, (Math.max(1, lv | 0) - 1) - i * 3)); };
+  A.tier = (g, lv) => { if (A.isCel(g, lv)) return -1; const i = A.band(g, lv); if (i >= 0 && A.BANDS[g]) { const t = A.grants(g, lv); return t[t.length - 1]; }
+    return i < 0 ? 2 : Math.max(0, Math.min(2, (Math.max(1, lv | 0) - 1) - i * 3)); };
   A.range = (g, i) => {
     const L = A.BOSSES[g], top = A.LEVELS[g] || 20, human = A.CEL[g] || top;
     if (L && L[i] && L[i].cel) return human + 1 >= top ? 'Lv.' + top : `Lv.${human + 1}–${top}`;
-    const lo = i * 3 + 1, hi = Math.min(human, i * 3 + 3); return lo === hi ? 'Lv.' + lo : `Lv.${lo}–${hi}`; };
+    const lo = A.BANDS[g] ? bstart(g, i) : i * 3 + 1, hi = Math.min(human, A.BANDS[g] ? lo + (A.BANDS[g][i] || 1) - 1 : i * 3 + 3); return lo === hi ? 'Lv.' + lo : `Lv.${lo}–${hi}`; };
   // the 50 gacha creatures: how they talk when they come to watch (default: cute)
   A.VOICE = { shogi: 'samurai', knight: 'knight', disc: 'sleepy', tile: 'scholar', stone: 'cool', dot: 'cute', plop: 'cute', gem: 'merchant', dice: 'hothead', owl: 'trickster', crab: 'pirate',
     rook: 'sleepy', bishop: 'priest', pawn: 'cute', ryuou: 'king', keima: 'trickster', flippanda: 'sleepy', goke: 'merchant', renju: 'cute', camel: 'sage', ringsnake: 'cool', joker: 'trickster',

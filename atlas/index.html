@@ -146,8 +146,8 @@ if (/^#[a-z]+\/[a-z0-9-]+/.test(location.hash) && !/^#museum\//.test(location.ha
 <canvas id="confetti"></canvas>
 
 <script src="texgen.js?v=5"></script>
-<script src="npc/roster.js?v=33"></script>
-<script src="art.js?v=26"></script>
+<script src="npc/roster.js?v=34"></script>
+<script src="art.js?v=27"></script>
 <script src="skins.js?v=30"></script>
 <script src="../shared/atlas-updates.js?v=91"></script>
 <script src="../shared/atlas.js?v=20261205nb3an"></script>
@@ -251,8 +251,8 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   addEventListener('load', function () { var f = function () { L(); }; window.requestIdleCallback ? requestIdleCallback(f, { timeout: 6000 }) : setTimeout(f, 2500); });
 })();
 </script>
-<script src="npc/npc.js?v=66"></script>
-<script src="avtalk.js?v=6"></script>
+<script src="npc/npc.js?v=67"></script>
+<script src="avtalk.js?v=7"></script>
 <script>/* Page states as classes on <html> (2026-11-21) — html.cov-on: the 3D view / Historia / a sheet / a level sheet is open;
    html.bv-on: the 3D view; html.rec-on: the records page; html.bv-playing: a game is in play; html.ul-on: the news line is there; html.mu-exv / html.mu-ov: a museum viewer is in the page / open. The CSS used html:has(#bv.on,…) for these: with a
    :has() on the root every class / hidden change anywhere re-styled the whole page (measured: 20,000 elements on the awards tab).
@@ -269,7 +269,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   mo = new MutationObserver(sync); mo.observe(document.body, { childList: true }); sync(); window.__pgState = sync; })();
 </script>
 <script src="museum/mu-games.js?v=3"></script>
-<script src="app.js?v=593"></script>
+<script src="app.js?v=594"></script>
 <script src="../shared/praline-badge.js?v=9" data-portal defer></script>
 <script>/* (2026-12-02 user: after the phone reloaded the tab — low memory — the home came up broken, 「56 GAMES」 from a day before)
    a page come back old (the browser's own copy of an earlier day) asks the server once for the page and, when its files' ?v differ

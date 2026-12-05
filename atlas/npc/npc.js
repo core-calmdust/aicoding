@@ -16,7 +16,7 @@
   const A = window.AtlasNPC = window.AtlasNPC || {};
   if (A.skin) return;
   const SRC = (document.currentScript && document.currentScript.src) || location.href;
-  const BASE = new URL('./', SRC).href, ATLAS = new URL('../', BASE).href, IMG = new URL('../images/atlas/', ATLAS).href, V = '37';
+  const BASE = new URL('./', SRC).href, ATLAS = new URL('../', BASE).href, IMG = new URL('../images/atlas/', ATLAS).href, V = '38';
   const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
   const loaded = {};
   const load = src => loaded[src] || (loaded[src] = new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }));
@@ -26,14 +26,28 @@
   const said = [];
   const fresh = a => { if (!a || !a.length) return ''; const c = a.filter(x => !said.includes(x)), x = pick(c.length ? c : a); said.push(x); if (said.length > 6) said.shift(); return x; };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  function ensure(lang) {
+  // ensure(lang, game): the talk's language files; with a game, also that game's own boss voices (see voices below)
+  function ensure(lang, game) {
     const need = [];
     if (!A.BOSSES) need.push(load(BASE + 'roster.js?v=' + V));
-    if (!window.AtlasArt) need.push(load(ATLAS + 'art.js?v=20').catch(() => {}));
+    if (!window.AtlasArt) need.push(load(ATLAS + 'art.js?v=27').catch(() => {}));
     return Promise.all(need).then(() => load(BASE + 't/' + lang + '.js?v=' + V).catch(() => load(BASE + 't/en.js?v=' + V)))
+      .then(() => voices(lang, game))
       .then(() => load(BASE + 't2/' + lang + '.js?v=' + V).catch(() => {}))   // more lines + the watchers' own ways of talking (t2/, where there is one)
       .then(() => load(BASE + 't3/' + lang + '.js?v=' + V).catch(() => {}))   // the Atlamo's chatter: their own lines, more trivia, days of the year (t3/)
       .then(() => { load(BASE + 't4/' + lang + '.js?v=' + V).catch(() => {}); });   // …and a great deal more of it (t4/, large: comes in the background, added when it arrives)
+  }
+  // a game's own boss voices (2026-12-05): bosses with a voice of their own (roster v: e.g. golf1–golf7, not one of the shared
+  // voices of t/<lang>.js) have it in npc/v/<lang>/<game>.js, one small file per game and language — AtlasNPC.gameVoice(lang,
+  // game, { golf1: { greet: […], … }, … }). Loaded after t/<lang>.js for the game being played (or the boss being talked to);
+  // the version is roster.js REV[game].v. A language without the file falls back to the shared voice 'cool'.
+  A.gameVoice = function (lang, game, voice) { const T = A.T && A.T[lang]; if (T) Object.assign(T.voice = T.voice || {}, voice); };
+  function voices(lang, game) {
+    if (!game || !A.BOSSES || !A.BOSSES[game]) return Promise.resolve();
+    const l = A.T && A.T[lang] ? lang : 'en', T = A.T && A.T[l]; if (!T) return Promise.resolve();
+    if (!A.BOSSES[game].some(b => !(T.voice || {})[b.v])) return Promise.resolve();   // (shared voices only, or already here)
+    const rv = (A.REV && A.REV[game] && A.REV[game].v) || 0;
+    return load(BASE + 'v/' + l + '/' + game + '.js?v=' + V + '.' + rv).catch(() => {});
   }
   // t2/<lang>.js: more lines for the bosses' voices (added to t/<lang>.js) and the watchers' lines by their voice (fanv)
   // t3/<lang>.js (tag 't3', 2026-11-13): sp (each creature's own lines), trivia (more per game, after t/'s four), day ('MM-DD' or
@@ -58,7 +72,7 @@
   A.dayLines = (X, sp, d) => { if (!X || !X.x) return []; const K = A.dayKeys(d), own = [], all = []; K.forEach(k => { const s = X.x.dsp[k]; if (s && sp && s[sp]) own.push(...s[sp]); if (X.x.day[k]) all.push(...X.x.day[k]); }); return own.concat(all); };
   A.ensure = ensure; A.lang = () => langNow();
   const TX = () => (A.T && (A.T[langNow()] || A.T.en || A.T.ja)) || null;
-  const avUrl = id => IMG + 'av/' + id + '.webp?v=' + (id.startsWith('boss-golf-') ? 'g3' : '1');   // (golf's bosses redrawn on 2026-12-04)
+  const avUrl = id => { const b = /^boss-([a-z0-9]+)-/.exec(id); return IMG + 'av/' + id + '.webp?v=' + ((b && A.avv && A.avv(b[1])) || '1'); };   // (a game's redrawn bosses: roster.js REV)
   const bossName = (b, l) => (b.n[l] || b.n.en);
   const strip = n => String(n || '').replace(/\s*[（(][^（）()]*[）)]\s*$/, '');
 
@@ -244,13 +258,14 @@ html[lang=ar] .npc-tx,html[lang=ar] .npc-nm{direction:rtl;text-align:right}
     }
     // beating a boss: the 1st / 2nd / 3rd level of its three gives its N / R / SR avatar (once each)
     function grant() {
-      const t = A.tier(game, S.level), id = 'av-' + A.bossId(game, S.bi) + '-' + t;
-      if (t < 0) return;   // (celestial levels: no reward)
+      const ts = A.grants ? A.grants(game, S.level) : [A.tier(game, S.level)];   // (a short band gives more than one: roster.js BANDS)
+      if (!ts.length || ts[0] < 0) return;   // (celestial levels: no reward)
       try {
         if (!window.Atlas || !Atlas.load) return;
-        const W = Atlas.load(); if (!W || W.owned.includes(id)) return;
-        W.owned.push(id); Atlas.save(W);
-        later(() => toast(id, bossName(S.boss, langNow()), t), 1200);
+        const W = Atlas.load(); if (!W) return;
+        const got = ts.filter(t => !W.owned.includes('av-' + A.bossId(game, S.bi) + '-' + t)); if (!got.length) return;
+        got.forEach(t => W.owned.push('av-' + A.bossId(game, S.bi) + '-' + t)); Atlas.save(W);
+        const t = got[got.length - 1]; later(() => toast('av-' + A.bossId(game, S.bi) + '-' + t, bossName(S.boss, langNow()), t), 1200);
       } catch (e) {}
     }
     return { S, setLevel, step, end, newGame, relang, relabel: () => ui.relabel && ui.relabel() };
@@ -462,7 +477,7 @@ html[lang=ar] .npc-tx,html[lang=ar] .npc-nm{direction:rtl;text-align:right}
   A.skin = function (game) {
     if (!game || A.active) return;
     const lang0 = langNow();
-    ensure(lang0).then(() => {
+    ensure(lang0, game).then(() => {
       if (!A.BOSSES || !A.BOSSES[game]) return;
       const ui = skinUI(), T = Talk(game, ui, { pace: PACE[game], early: EARLY[game] });
       A.active = T;
@@ -489,29 +504,31 @@ html[lang=ar] .npc-tx,html[lang=ar] .npc-nm{direction:rtl;text-align:right}
       };
       setInterval(tick, 700); tick();
       // the language changed (the page's language menu): load its lines
-      new MutationObserver(() => { const l = langNow(); ensure(l).then(() => T.relang()).catch(() => {}); }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+      new MutationObserver(() => { const l = langNow(); ensure(l, game).then(() => T.relang()).catch(() => {}); }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
     }).catch(() => {});
   };
 
   /* ---------------- host: the portal's own table (atlas/app.js) ---------------- */
   A.portal = function (o) {
     let ui = null, T = null, dead = false;
-    ensure(langNow()).then(() => {
+    ensure(langNow(), o.game).then(() => {
       if (dead || !A.BOSSES || !A.BOSSES[o.game]) return;
       if (o.quiet) return;   // (o.quiet: no talk at all — the museum, 2026-11-23 user — only the reward below)
       ui = floatUI(o.host ? { host: o.host, left: o.left, bottom: o.bottom } : {}); T = Talk(o.game, ui, { pace: PACE[o.game], early: EARLY[o.game] });
       T.setLevel(o.level); T.newGame(0);
       // the portal's language menu mid-game: the lines in the new language (the bubble on screen too)
-      const mo = new MutationObserver(() => { if (dead) { mo.disconnect(); return; } ensure(langNow()).then(() => T && T.relang()).catch(() => {}); });
+      const mo = new MutationObserver(() => { if (dead) { mo.disconnect(); return; } ensure(langNow(), o.game).then(() => T && T.relang()).catch(() => {}); });
       mo.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
     }).catch(() => {});
     return {
       turn(ply) { if (T && ply != null) T.step(ply, null); },
       end(res) { if (T) T.end(res.draw ? 'd' : res.win ? 'w' : 'l');
         else if (o.quiet && res.win && !dead) ensure(langNow()).then(() => {   // (quiet: beating the level's boss still gives its N / R / SR)
-          const g = o.game, t = A.tier(g, o.level), bi = A.band(g, o.level), id = 'av-' + A.bossId(g, bi) + '-' + t;
-          if (t < 0 || !window.Atlas || !Atlas.load) return; const W = Atlas.load(); if (!W || W.owned.includes(id)) return;
-          W.owned.push(id); Atlas.save(W); setTimeout(() => toast(id, bossName(A.BOSSES[g][bi], langNow()), t), 1200); }).catch(() => {}); },
+          const g = o.game, bi = A.band(g, o.level), ts = A.grants ? A.grants(g, o.level) : [A.tier(g, o.level)];
+          if (!ts.length || ts[0] < 0 || !window.Atlas || !Atlas.load) return; const W = Atlas.load(); if (!W) return;
+          const got = ts.filter(t => !W.owned.includes('av-' + A.bossId(g, bi) + '-' + t)); if (!got.length) return;
+          got.forEach(t => W.owned.push('av-' + A.bossId(g, bi) + '-' + t)); Atlas.save(W);
+          const t = got[got.length - 1], id = 'av-' + A.bossId(g, bi) + '-' + t; setTimeout(() => toast(id, bossName(A.BOSSES[g][bi], langNow()), t), 1200); }).catch(() => {}); },
       bottom(px) { document.documentElement.style.setProperty('--npc-bot', Math.round(px) + 'px'); },
       stop() { dead = true; if (ui) setTimeout(() => ui.remove(), 6000); },
       kill() { dead = true; if (ui) ui.remove(); },

@@ -55,6 +55,7 @@ URL：https://core-calmdust.github.io/aicoding/atlas/#games/cube4 。品質の�
 - 完全解析：このゲーム（4×4×4 の重力あり）の完全解析の結果は en/de Wikipedia には書かれていない。最上位AIは強い探索で指す（定跡なし）。
 
 ## アトラモ（ボス、`atlas/npc/roster.js` BOSSES.cube4、LEVELS 12）
+- 2026-12-05：7体全員が対戦に出るよう、ボスが替わる間隔を詰めた（`AtlasNPC.BANDS.cube4 = [2,2,2,2,2,1,1]`：Lv.1–2・3–4・5–6・7–8・9–10・11・12、UR はテッセラゴン＝Lv.12）。2レベルの帯は1つ目で N、2つ目で R と SR、1レベルの帯は N・R・SR を一度に。
 体そのものにゲームのモチーフ（`sp-boss.js` の ex：`cubecrown` 頭の上の小さな合板の台と棒と黒白の玉、`cubebelly` おなかの同じ台、`cubecage` 最上位のボスを囲む外周12本の棒と積まれた玉、手前に光る金の玉4つ）。キューピヨ（Lv.1〜3、ルールとレッスンの案内役）・ダンダヌキ・ナナメジカ・リーチーター・ツラヌキツネ・コアラビ・テッセラゴン（UR）。肩書き・まめちしき（76本・1960年代末の Score Four・ドイツの Sogo・毒の棒）は `atlas/npc/t/<lang>.js` 14言語。
 
 ## ヒストリア
