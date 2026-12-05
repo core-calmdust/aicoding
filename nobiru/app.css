@@ -384,7 +384,7 @@ body[data-theme=night] .segs button.on{color:#0d1017}
 .soonb{flex:1;min-width:0}.soont{display:flex;justify-content:space-between;gap:8px;margin-bottom:5px}.soont b{font-size:15px}.soont span{color:var(--mute);font-size:14px}
 /* (2026-12-02) a progress bar in the reward lists — scoped away from the play screen's top bar (#play > .pbar), which shares the
    class name: unscoped, this rule squashed the play bar to an 8 px empty strip on every screen size */
-:not(#play)>.pbar{display:block;height:8px;border-radius:9px;background:color-mix(in srgb,var(--line) 70%,var(--card));overflow:hidden}:not(#play)>.pbar>i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#ffb36b,#ef6a8a 60%,#a477ff)}
+:not(#play):not(.pside)>.pbar{display:block;height:8px;border-radius:9px;background:color-mix(in srgb,var(--line) 70%,var(--card));overflow:hidden}:not(#play):not(.pside)>.pbar>i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#ffb36b,#ef6a8a 60%,#a477ff)}
 .medal{--mc:#c98d4f;flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--mc) 40%,#fff),var(--mc));box-shadow:inset 0 -3px 0 rgba(0,0,0,.15),0 2px 6px rgba(0,0,0,.15);color:#fff;filter:saturate(.35) opacity(.7)}
 .medal svg{width:20px;height:20px;stroke-width:2.4}.medal.t1{--mc:#9fa9b8}.medal.t2{--mc:#e2b235}.medal.t3{--mc:#7fd3e8}
 .medal.done{filter:none}.medal.big{width:46px;height:46px}.medal.big svg{width:24px;height:24px}
@@ -1385,39 +1385,28 @@ body[data-theme=night] .aqseg button.on{color:#0d1017}
    exhibit — the shared header over all, the stage's plates on the left (the bar, the room's label, the guide), the room as a big tank in
    the middle (it fills its area in whole pixel steps, board.js), the three buttons with words on the right. Letters scale with the window. */
 @media (min-width:1000px) and (min-height:560px){
-  body{--fs:clamp(17px,calc(.6vw + 8px),24px);--sl:clamp(260px,21vw,400px);--sr:clamp(160px,12vw,240px)}
-  #play{display:grid!important;grid-template-columns:var(--sl) minmax(0,1fr) var(--sr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"top top top" "bar board ctl" "side board ctl";gap:16px 24px;padding:0 24px 20px;height:100svh;box-sizing:border-box;align-items:stretch;justify-content:stretch}
-  #play>header.top{grid-area:top;max-width:none;width:100%;margin:0;padding:12px 0 4px;background:transparent;box-shadow:none;border:0}
-  body.ptop #play>header.top .logo{font-size:clamp(24px,2vw,34px)}
-  #play .pbar{grid-area:bar;width:auto!important;margin:0!important;display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"back . right" "info info info";gap:8px 6px;padding:12px 14px 16px}
-  #play #pBack{grid-area:back}#play .pright{grid-area:right;gap:6px}#play .pinfo{grid-area:info;gap:26px}
-  #play .pb{width:52px;height:52px}#play .pb svg{width:30px;height:30px}
-  #play .pinfo small{font-size:calc(var(--fs) * .85)}#play .pinfo b{font-size:calc(var(--fs) * 2.1)}#play .pinfo i{height:calc(var(--fs) * 3)}
-  #play .ptime{font-size:calc(var(--fs) * 1.45);min-width:3.4em}
   #play .prule{display:none}
-  #play .pside{grid-area:side;display:flex;flex-direction:column;gap:16px;min-height:0;overflow-y:auto;padding:4px 4px 4px 0}
-  #play .pside .ppal{position:static;opacity:1;animation:none;flex-direction:column;align-items:stretch;height:auto!important;max-width:none;width:auto;padding:14px 16px;gap:10px;font-size:var(--fs);white-space:normal}
-  #play .pside .ppal>*{border-inline-start:0!important;padding-inline-start:0!important;margin-inline-start:0!important}
-  #play .pside .ppal>i{width:100%;height:calc(var(--fs) * .7)}
-  #play .pside .ppal .prm{display:block!important;font-size:calc(var(--fs) * 1.15);color:var(--text)}
-  #play .pside .ppal .pfill{gap:10px}#play .pside .ppal .pfill i{flex:1;width:auto!important;height:calc(var(--fs) * .55)}#play .pside .ppal .pfill b{font-size:var(--fs)}
-  #play .pside .ppal .ppar{font-size:calc(var(--fs) * 1.1)}
-  #play .pside .ppal .prl{flex-wrap:wrap;gap:8px}#play .pside .ppal .prl .ric{width:calc(var(--fs) * 2.2);height:calc(var(--fs) * 2.2)}#play .pside .ppal .prl .ric svg{width:60%;height:60%}
-  #play .pnote{position:relative;padding:14px 16px 16px;font-size:var(--fs);line-height:1.7;background:color-mix(in srgb,var(--card) 90%,transparent);color:var(--text);box-shadow:0 -3px 0 0 var(--pxo),0 3px 0 0 var(--pxo),-3px 0 0 0 var(--pxo),3px 0 0 0 var(--pxo),inset 0 3px 0 var(--pxl),inset 0 -3px 0 var(--pxd)}
-  #play .pnh{display:inline-block;margin-bottom:4px;padding:3px 10px 2px;background:var(--aqpl);color:var(--aqplt);box-shadow:0 0 0 2px var(--aqplb);font-size:calc(var(--fs) * .85);letter-spacing:.06em}
-  #play .pnote p{display:flex;gap:10px;align-items:flex-start;margin:10px 0 0}
-  #play .pnote p b{display:block;color:var(--acc2)}
-  #play .pnote .ric{flex:none;display:grid;place-items:center;width:calc(var(--fs) * 2);height:calc(var(--fs) * 2);background:var(--soft);color:var(--acc2)}
-  #play .pnote .ric svg{width:62%;height:62%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  #play .pboard{grid-area:board;width:auto!important;max-height:none!important;margin:0!important;border-radius:0;overflow:visible}
-  #play .pctl{grid-area:ctl;flex-direction:column;justify-content:center;align-self:center;width:auto!important;margin:0!important;gap:12px;padding:16px 12px}
-  #play .pctl>i{display:none}
-  #play .cb{flex:none;width:100%;height:auto;min-height:calc(var(--fs) * 6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
-  #play .cb svg{width:calc(var(--fs) * 2.3);height:calc(var(--fs) * 2.3)}
-  #play .cb .cbl{display:block;font-size:var(--fs);font-weight:700;line-height:1.2;text-align:center}
-  #play .cb sup{top:10px;inset-inline-start:calc(50% + var(--fs) * 1.2);font-size:calc(var(--fs) * 1)}
-  #play .ptoast{font-size:var(--fs)}
-  .clearov .cbox{font-size:var(--fs,16px)}
+  #play.wl #pBack{grid-area:back}#play.wl .pright{grid-area:right;gap:8px}#play.wl .pinfo{grid-area:info}
+  #play.wl .pb svg{width:28px;height:28px}
+  #play.wl .pside .ppal{position:static;opacity:1;animation:none;flex-direction:column;align-items:stretch;height:auto!important;max-width:none;width:auto;white-space:normal}
+  #play.wl .pside .ppal>*{border-inline-start:0!important;padding-inline-start:0!important;margin-inline-start:0!important}
+  #play.wl .pside .ppal>i{width:100%;height:10px}
+  #play.wl .pside .ppal .prm{display:block!important;color:var(--text)}
+  #play.wl .pside .ppal .pfill{gap:8px}#play.wl .pside .ppal .pfill i{flex:1;width:auto!important;height:8px}
+  #play.wl .pside .ppal .prl{flex-wrap:wrap;gap:8px}#play.wl .pside .ppal .prl .ric svg{width:60%;height:60%}
+  #play.wl .pnote{color:var(--text)}
+  #play.wl .pnh{display:inline-block;background:var(--aqpl);color:var(--aqplt);box-shadow:0 0 0 2px var(--aqplb);letter-spacing:.06em}
+  #play.wl .pnote p{display:flex;gap:8px;align-items:flex-start}
+  #play.wl .pnote p b{display:block;color:var(--acc2)}
+  #play.wl .pnote .ric{flex:none;display:grid;place-items:center;width:32px;height:32px;background:var(--soft);color:var(--acc2)}
+  #play.wl .pnote .ric svg{width:62%;height:62%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  #play.wl .pboard{border-radius:0;overflow:visible}
+  #play.wl .pctl>i{display:none}
+  #play.wl .cb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;position:relative}
+  #play.wl .cb .cbl{display:block;font-weight:700;line-height:1.2;text-align:center}
+  #play.wl .cb sup{top:10px;inset-inline-start:calc(50% + 22px)}
+  #play.wl .ptoast{font-size:16px}
+  .clearov .cbox{font-size:16px}
 }
 .cbl{display:none}
 /* wide home and stage list: use the width (up to 1400 px), letters a step larger on big screens */
@@ -1439,32 +1428,12 @@ body[data-theme=night] .aqseg button.on{color:#0d1017}
    same width, so the room's centre is the window's centre; the plates on the left and the buttons on the right are centred on the room's
    height (nothing floats). A tall window (portrait-like PC) puts the plates in a row above the room and the buttons in a row under it, so
    the room gets the whole width. */
-@media (min-width:1000px) and (min-height:560px){
-  body{--side:clamp(250px,18vw,340px)}
-  #play{grid-template-columns:var(--side) minmax(0,1fr) var(--side)!important;grid-template-rows:auto minmax(0,1fr) auto auto minmax(0,1fr)!important;grid-template-areas:"top top top" ". board ." "bar board ctl" "side board ctl" ". board ."!important;column-gap:24px;row-gap:0!important}
-  #play{padding-bottom:0!important}
-  #play .pbar{margin-bottom:16px!important}
-  #play .pside{max-height:calc(100svh - 300px);padding:0}
-  #play .pboard{margin:16px 0!important}
-  #play .pctl{justify-self:center;width:min(100%,230px)!important}
-}
-@media (min-width:1000px) and (min-height:560px) and (max-aspect-ratio:6/5){
-  #play{--band:calc(var(--fs) * 9.5);grid-template-columns:auto minmax(0,1fr)!important;grid-template-rows:auto var(--band) minmax(0,1fr) var(--band)!important;padding-bottom:14px!important;grid-template-areas:"top top" "bar side" "board board" "ctl ctl"!important;column-gap:16px;row-gap:14px!important}
-  #play .pbar{margin:0!important;width:var(--side)!important}
-  #play .pside{flex-direction:row;align-items:center;max-height:none;overflow:visible}
-  #play .pside .ppal{flex:0 0 auto;width:var(--side)}
-  #play .pnote{flex:1;min-width:0;max-height:calc(var(--fs) * 10);overflow-y:auto}
-  #play .pboard{margin:0!important}
-  #play .pbar,#play .pside{align-self:center}
-  #play .pctl{flex-direction:row!important;align-self:center;justify-self:center;width:min(100%,760px)!important;padding:10px 14px!important}
-  #play .cb{flex:1!important;min-height:calc(var(--fs) * 4.6)!important}
-}
 /* (2026-12-05 ユーザー「このポップアップもバランスめちゃ悪い」) the result card: in the middle of the room on a slightly darkened screen
    (wide windows; a phone keeps its sheet at the bottom), the same width for its three buttons, the coin row's bonuses on their own lines */
 @media (min-width:1000px) and (min-height:560px){
   body[data-screen=play] .clearov{place-items:center!important;padding:24px!important;background:rgba(8,16,32,.32)!important}
   body[data-screen=play] .clearov .cbox{width:min(520px,calc(100vw - 48px));max-width:none;padding:28px 32px 24px}
-  body[data-screen=play] .clearov .cline{font-size:calc(var(--fs) * 1.05)}
+  body[data-screen=play] .clearov .cline{font-size:18px}
 }
 .cact{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .cact .btn{width:100%;min-height:48px;padding-inline:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1497,7 +1466,7 @@ body[data-aq=day] #play .top .series{color:#5a4030}
 @media (min-width:1000px){
   :is(small,.stm,.lvno,.hdemo-tag,.hfr-sl,.anote,.gfree,.rar,.hfr-prog span,.zk em,.zk small,.gcard span,.gcard b,.lvst small,.lvpg small,.stjump button small,.stgh small,.stgh span){font-size:13px!important}
   .top .series{font-size:13px}
-  #play .pnh{font-size:var(--fs)!important}
+
 }
 #mw .atabs button,#mw .chips button,#mw .rtabs button{min-height:44px}
 #mw .chips button{min-width:44px}
@@ -1526,7 +1495,127 @@ body[data-aq=day] #play .ppal .ppar{color:#8a5400}
 .ccoin>.coin{order:1}.ccoin>b{order:2}.ccoin>.coinpill{order:3}.ccoin small{order:4}
 @media (min-width:1000px) and (min-height:560px){
   body[data-screen=play] .clearov .clvg{gap:5px;padding:10px}
-  #play .pside{max-height:calc(100svh - 330px)}
 }
 /* phones: the result card's two quiet buttons share a row, the next one takes the full width under them (no word cut in any language) */
 @media (max-width:999px){.cact{grid-template-columns:1fr 1fr}.cact #cNext,.cact #cHome{grid-column:1/-1}.cact .btn{font-size:16px;padding-inline:8px}}
+/* ==================================================================================================================================
+   (2026-12-05 独立レビュー3) the wide play screen, rebuilt on one grid: margins 32, gaps 16/24/32, the plates one shared part (a 3 px pixel
+   frame on four sides and a 3 px shadow under it, padding 16, an opaque face, a 20 px title and 16 px text). app.js playLayout() places the
+   board area and lines the columns up with the room's frame. Type steps on PC: 13 / 16 / 20 / 28 / 36. */
+#play.wl{display:block!important;position:relative;height:100svh;padding:0!important;overflow:hidden}
+#play.wl>header.top{position:absolute;left:0;right:0;top:0;padding:12px 32px 0!important}
+#play.wl .pboard{position:absolute!important;margin:0!important;width:auto!important;height:auto!important}
+#play.wl .pside,#play.wl .pctl{position:absolute!important;margin:0!important;box-sizing:border-box;max-height:none!important;overflow:visible}
+#play.wl .pside{display:flex!important;flex-direction:column;gap:16px;padding:0}
+#play.wl .pbar,#play.wl .pside .ppal,#play.wl .pnote,#play.wl .pctl{background:var(--card)!important;background-image:none!important;border-radius:0!important;box-sizing:border-box;
+  box-shadow:0 -3px 0 0 var(--pxo),0 3px 0 0 var(--pxo),-3px 0 0 0 var(--pxo),3px 0 0 0 var(--pxo),0 6px 0 0 color-mix(in srgb,var(--pxo) 45%,transparent)!important}
+body[data-aq=night] #play.wl .pbar,body[data-aq=night] #play.wl .pside .ppal,body[data-aq=night] #play.wl .pnote,body[data-aq=night] #play.wl .pctl{background:color-mix(in srgb,var(--card) 96%,#000)!important}
+#play.wl .pbar{flex:none;width:auto!important;margin:0!important;padding:16px!important;display:grid!important;grid-template-columns:auto 1fr auto;grid-template-areas:"back . right" "info info info";gap:8px;color:var(--text)}
+#play.wl .pinfo{gap:24px}#play.wl .pinfo small{font-size:13px!important;letter-spacing:.12em}#play.wl .pinfo b{font-size:36px!important;line-height:1.1}#play.wl .pinfo i{height:48px}
+#play.wl .ptime{font-size:28px!important}
+#play.wl .pb{width:48px;height:48px}
+#play.wl .pside .ppal{flex:none;padding:16px!important;gap:8px!important;font-size:16px!important}
+#play.wl .pside .ppal .prm{font-size:20px!important}
+#play.wl .pside .ppal .ppar{font-size:16px!important}#play.wl .pside .ppal .pfill b{font-size:16px!important}
+#play.wl .pnote{flex:1 1 auto;min-height:0;overflow-y:auto;padding:16px!important;font-size:16px!important;line-height:1.6;overscroll-behavior:contain}
+#play.wl .pnh{font-size:16px!important;padding:4px 10px!important;margin:0 0 8px!important}
+#play.wl .pnote p{margin:8px 0 0!important;font-size:16px}
+#play.wl .pctl{display:flex!important;flex-direction:column!important;align-items:stretch;justify-content:center;gap:16px;padding:16px!important}
+#play.wl .cb{flex:1 1 0!important;max-height:160px;min-height:0!important;width:auto!important}
+#play.wl .cb svg{width:40px;height:40px}#play.wl .cb .cbl{font-size:16px!important}
+#play.wl .cb sup{font-size:16px!important}
+/* tall windows: the plates in one row (24 : 30 : 46), the same height, and the band of three buttons under the frame */
+#play.wt .pside{display:grid!important;grid-template-columns:24fr 30fr 46fr;gap:16px;align-items:stretch}
+#play.wt .pbar{grid-template-columns:auto 1fr auto!important}
+#play.wt .pside .ppal{width:auto!important;justify-content:center}
+#play.wt .pnote{overflow-y:auto}
+#play.wt .pnote:has(p:nth-of-type(2)){columns:2;column-gap:24px}#play.wt .pnote .pnh{column-span:all}
+#play.wt .pctl{flex-direction:row!important;gap:16px;padding:12px 16px!important}
+#play.wt .cb{max-height:none;flex-direction:row!important;gap:12px}
+/* the header lines up with the page: logo at the content's left edge, icons at its right edge */
+@media (min-width:1000px){
+  #home>header.top{padding-inline:max(16px,calc((100vw - 1120px) / 2 + 22px))!important}
+}
+@media (min-width:1400px){#home>header.top{padding-inline:max(16px,calc((100vw - 1360px) / 2 + 22px))!important}}
+/* phones: the room's label and the button band take the frame's width (app.js); the label never wraps out of it */
+@media (max-width:999px){#play:not(.wl) .ppal{box-sizing:border-box;max-width:none!important;justify-content:flex-start;overflow:hidden}#play:not(.wl) .pctl{margin-inline:auto!important;box-sizing:border-box}}
+.pinfo b.txt{font-size:18px!important;white-space:nowrap;line-height:1.6}
+#play.wl .pinfo b.txt{font-size:20px!important;line-height:1.8}
+#play.wl .pinfo div{min-width:0}
+/* (review 3) Cyrillic: DotGothic16 sets it at full width — Jost / Zen Maru instead */
+html[lang=ru] body,html[lang=ru] body *:not(svg):not(svg *){font-family:'Jost','Zen Maru Gothic',system-ui,sans-serif!important;letter-spacing:0!important}
+/* (review 3) gacha: the free ten-pull fits on one line, its tag sits on the corner without covering the words; the book's rewards wrap in a grid */
+.gbtn b{white-space:nowrap;font-size:16px}.gbtn.free{padding-top:18px}.gbtn .gfree{top:-10px!important}
+.zrew{display:grid!important;grid-template-columns:auto repeat(auto-fill,minmax(112px,1fr));overflow:visible!important;gap:8px}
+.zrew>b{grid-row:span 2;align-self:center}
+/* (review 3) phones: chapter chips 44 px; the achievement toast sits under the header, not over the result card's title */
+.sgbar button{min-height:44px;height:44px}
+@media (max-width:999px){body[data-screen=play] .clearov{padding-top:calc(max(10px,env(safe-area-inset-top)) + 96px)!important}}
+@media (max-width:999px){body[data-screen=play] .cbox{max-height:calc(100dvh - max(10px,env(safe-area-inset-top)) - 96px - 84px - env(safe-area-inset-bottom))!important}}
+/* (review 3) one close button everywhere: a 44 px pixel square, the card's face, a 3 px frame */
+.modal .mclose,.lpkx,.hfr-x,.greveal .grx{width:44px!important;height:44px!important;border-radius:0!important;background:var(--card)!important;color:var(--text)!important;box-shadow:0 -3px 0 0 var(--pxo),0 3px 0 0 var(--pxo),-3px 0 0 0 var(--pxo),3px 0 0 0 var(--pxo)!important;border:0!important}
+/* (review 3) the rule course in the same pixel parts: a plain step number, the tank, the frame */
+.hfr-num{background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;-webkit-text-fill-color:var(--acc2)!important;color:var(--acc2)!important}
+.hfr-stage{box-shadow:0 -3px 0 0 var(--aqfr),0 3px 0 0 var(--aqfr),-3px 0 0 0 var(--aqfr),3px 0 0 0 var(--aqfr)!important}
+.hfr-q,.hfr-nav button{border-radius:0!important}
+/* (review 3) the stage list: chapter chips in one row of seven, the LEVEL tiles on a fixed five-column grid (PC) */
+@media (min-width:1000px){.stjump{grid-template-columns:repeat(7,minmax(0,1fr))!important}.stg .lvgrid{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:16px}}
+/* (review 3) the LEVEL screen's heading starts at the grid's left edge */
+@media (min-width:1400px){.lbar{max-width:1360px}}
+/* tall windows: the row's plates fit their 148 px (smaller numbers, the rule marks only in the guide) */
+#play.wt .pside>*{min-height:0;overflow:hidden}
+#play.wt .pbar{padding:12px 16px!important;gap:4px 8px!important;align-content:center}
+#play.wt .pinfo b{font-size:28px!important}#play.wt .pinfo i{height:40px}#play.wt .ptime{font-size:24px!important}#play.wt .pb{width:44px;height:44px}
+#play.wt .pside .ppal{justify-content:center!important}#play.wt .pside .ppal .prl{display:none!important}
+#play.wt .pnote{overflow-y:auto!important;padding:12px 16px!important}
+#play.wt .pnote p{break-inside:avoid}
+/* the hint count sits on the bulb's shoulder */
+#play.wl .cb sup{top:auto!important;bottom:calc(50% + 14px);inset-inline-start:calc(50% + 14px)!important}
+#play.wt .cb sup{bottom:calc(50% + 6px);inset-inline-start:auto!important;inset-inline-end:calc(50% - 64px)}
+#play.wt .pnote{columns:auto!important;display:grid!important;grid-template-columns:1fr 1fr;gap:4px 24px;align-content:start}
+#play.wt .pnote .pnh{grid-column:1/-1;justify-self:start}
+#play.wt .pnote p{margin:4px 0 0!important}
+#play.wt .pnote:not(:has(p:nth-of-type(2))){grid-template-columns:1fr}
+/* (review 3, pixel contrast) */
+body[data-aq=day] .stt .sst{color:#7a4a00}body[data-aq=day] .stt .sst em{color:#b9a27a}
+body[data-aq=day] .nb,body[data-aq=day] .cline em{color:#8a3d00}
+body[data-aq=day]{--rt-go-bg:var(--acc);--rt-go-ink:#fff}
+.gbtn{background:#3f4c9e!important;box-shadow:0 4px 0 #26306e!important}.gbtn.ten{background:#b8432c!important;box-shadow:0 4px 0 #7a2a1a!important}
+body[data-aq=day] #mw span[title]>small{color:#5a4030}
+body[data-aq=day] #mw .rkrow b,body[data-aq=day] #mw .rk + * b{color:var(--text)}
+.zrew{min-width:0;grid-template-columns:auto repeat(auto-fill,minmax(104px,1fr))!important}.zrew>span{min-width:0;white-space:normal}.zrew small{white-space:normal;overflow-wrap:anywhere}
+@media (min-width:1000px){.btn.sm,.ls{font-size:13px}}
+.zrew{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))!important}.zrew>b{grid-column:1/-1;grid-row:auto}
+#pGa,#pRk,#pZk,.ls{font-size:13px!important}
+#play.wl .pinfo b{text-shadow:none!important}
+/* (review 3) one spacing step down the home column: 16 */
+.hwrap>*:not(:first-child){margin-top:16px!important}
+.tabp>*:not(:first-child){margin-top:16px!important}
+/* wide: the rule marks live in the guide (the room's plate stays short, the guide gets the height) */
+#play.wl .pside .ppal .prl{display:none!important}
+body[data-aq=day] .stt .stm{color:#5a4030}
+body[data-aq=day] #play .pnote p b{color:#8a3d00!important}
+body[data-aq=day] .clearov .nb{color:#fff!important;background:#9a3d10!important}
+body[data-aq=night] .clearov .nb{color:#1d1426!important;background:#ffcf6e!important}
+body[data-aq=night] .hfr-sl,body[data-aq=night] .hfr-of{color:#b9c6dc!important}
+body[data-aq=night] .hfr-prog button{color:#e8eef8!important}
+body[data-aq=day] .hfr-prog button{color:#4a2e1c!important}
+.gbtn .gfree{background:#8a1f3a!important;color:#fff!important}
+body[data-aq=day] #mw .rk{color:#5a3a10!important}
+body[data-aq=day] .stt .sst,body[data-aq=day] .stt .sst *{color:#6a3c00!important}body[data-aq=day] .stt .sst em{color:#a89070!important}
+body[data-aq=day] .stjump button small,body[data-aq=day] .stgh span,body[data-aq=day] .stgh small{color:#5a4030!important}
+body[data-aq=night] #pGa{color:#0d1017!important}
+body[data-aq=night] .lv .lvno{color:#c3cde0}
+/* the shared header always at the top on PC / tablet (app.js moveTop) */
+body.hfix #app>header.top{position:sticky;top:0;z-index:30;max-width:none;margin:0;padding:10px 32px!important;background:color-mix(in srgb,var(--card) 94%,transparent)}
+body.hfix[data-aq=night] #app>header.top{background:color-mix(in srgb,#0b1424 92%,transparent)}
+body.hfix #play.wl{height:calc(100svh - var(--hdrH,72px))!important}
+body.hfix .screen{min-height:calc(100svh - var(--hdrH,72px))}
+@media (min-width:1000px){body.hfix #app>header.top{padding-inline:max(32px,calc((100vw - 1120px) / 2 + 22px))!important}}
+@media (min-width:1400px){body.hfix #app>header.top{padding-inline:max(32px,calc((100vw - 1360px) / 2 + 22px))!important}}
+body.hfix.ptop #app>header.top{padding-inline:32px!important}
+body[data-aq=night] .stt .sst{color:#ffe08a}
+.pnote .pnd{font-style:normal;display:block}
+#play.wl .pnote.compact .pnd{display:none}
+#play.wl .pnote.compact p{align-items:center;cursor:pointer}
+#play.wl[hidden],#play[hidden].wl{display:none!important}
