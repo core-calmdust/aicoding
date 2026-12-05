@@ -25,6 +25,7 @@
 //   opts.clock: the time is shared out move by move); --cap 8: the most seconds for one move (default: none beyond the engine's own share).
 //   The level given by --base still sets how hard Multi-ProbCut cuts and the book's margin. Rows carry clock<seconds> in base.
 //   --inc 0.5: a Fischer clock — that many seconds are added after each of our moves (as on GGS: initial / increment); --margin 0.05: seconds
+//   --ck "TRYF=0.45,KEEP=0.1": other values for the clock's shares (engine.js CLOCK), to compare them; they go into the row's name.
 //   never used (a connection's delay). With either the clock is strict (the engine never plans past what is on it): the line counts the
 //   games in which it ran out all the same.
 'use strict';
@@ -58,8 +59,8 @@ if (opt('bases', '') && args[0] !== '--worker') {   // --bases "17,20,22,26;18,2
 const BNAME = opt('base', 'lv28'), bv = BASES[BNAME] || BNAME.split(',').map(Number);
 const WVER = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'weights.json'), 'utf8')).version | 0; } catch (e) { return 0; } })();
 const PNET = opt('pnet', ''), MPCV = opt('mpc', '');   // --pnet blob: a network's blob as the weights (tools/train/netz/pnet-export.py; the same as --weights for a .gz); --mpc A,B,C: Multi-ProbCut's sigma
-const BOOKF = opt('book', ''), BM = +opt('bm', 0.3), CLK = +opt('clock', 0) * 1000, CAPMS = +opt('cap', 0) * 1000, INCMS = args.includes('--inc') ? +opt('inc', 0) * 1000 : null, MARMS = args.includes('--margin') ? +opt('margin', 0) * 1000 : null;
-const TV = opt('t', ''), VAR = opt('variant', ''), WFILE = opt('weights', '') || PNET, TAG = (CLK ? ' clock' + CLK / 1000 + (INCMS != null ? '+' + INCMS / 1000 : '') + (MARMS != null ? ' margin' + MARMS / 1000 : '') + (CAPMS ? ' cap' + CAPMS / 1000 : '') : '') + (BOOKF ? ' book:' + path.basename(BOOKF).replace(/\.bin$/, '') + (BM !== 0.3 ? ' bm' + BM : '') : '') + (TV ? ' t' + TV : '') + (VAR ? ' ' + VAR : '') + (PNET ? ' ' + path.basename(PNET).replace(/\.bin$/, '') : '') + (MPCV ? ' mpc' + MPCV : '') + (WFILE && !PNET ? ' ' + path.basename(WFILE).replace(/\.bin\.gz$/, '') : '') + (!WFILE && WVER >= 6 ? ' v' + WVER : '');   // (the site's own weights: tagged from version 6 on, so the table keeps the older results apart)
+const BOOKF = opt('book', ''), BM = +opt('bm', 0.3), CLK = +opt('clock', 0) * 1000, CAPMS = +opt('cap', 0) * 1000, CKV = opt('ck', ''), INCMS = args.includes('--inc') ? +opt('inc', 0) * 1000 : null, MARMS = args.includes('--margin') ? +opt('margin', 0) * 1000 : null;
+const TV = opt('t', ''), VAR = opt('variant', ''), WFILE = opt('weights', '') || PNET, TAG = (CLK ? ' clock' + CLK / 1000 + (INCMS != null ? '+' + INCMS / 1000 : '') + (MARMS != null ? ' margin' + MARMS / 1000 : '') + (CAPMS ? ' cap' + CAPMS / 1000 : '') + (CKV ? ' ' + CKV : '') : '') + (BOOKF ? ' book:' + path.basename(BOOKF).replace(/\.bin$/, '') + (BM !== 0.3 ? ' bm' + BM : '') : '') + (TV ? ' t' + TV : '') + (VAR ? ' ' + VAR : '') + (PNET ? ' ' + path.basename(PNET).replace(/\.bin$/, '') : '') + (MPCV ? ' mpc' + MPCV : '') + (WFILE && !PNET ? ' ' + path.basename(WFILE).replace(/\.bin\.gz$/, '') : '') + (!WFILE && WVER >= 6 ? ' v' + WVER : '');   // (the site's own weights: tagged from version 6 on, so the table keeps the older results apart)
 const LVN = /^L(\d+)$/.test(BNAME) ? +BNAME.slice(1) : 0;   // --base L30: the site's level 30 as it is (engine.js LEVELS: mix, extra solves, its own t), without the book
 const CFG = { depth: bv[0], exact: bv[1], wld: bv[2], end: bv[3], mpc: 1 };
 const LEVELS = opt('levels', '12,15,18,21').split(',').map(Number), N = +opt('n', 100), PROCS = +opt('procs', Math.max(1, os.cpus().length - 2));
@@ -82,6 +83,7 @@ if (args[0] === '--worker') {   // one process: its share of the openings for on
   const E = require(path.join(dir, 'engine.js')); if (TV) E.MPC.t = +TV;
   let b = fs.readFileSync(WFILE ? path.resolve(WFILE) : path.join(RV, 'weights.bin.gz')); if (b[0] === 0x1f && b[1] === 0x8b) b = zlib.gunzipSync(b); b = new Uint8Array(b); E.setWeights(new Int16Array(b.buffer, 0, b.length >> 1), 30);   // (a v5 file says its own phases)
   if (MPCV) { const m = MPCV.split(',').map(Number); E.MPC.A = m[0]; E.MPC.B = m[1]; E.MPC.C = m[2]; }
+  if (CKV) for (const kv of CKV.split(',')) { const [k, v] = kv.split('='); if (!(k in E.CLOCK) || !isFinite(+v)) { console.error('--ck: ' + kv); process.exit(1); } E.CLOCK[k] = +v; }
   if (BOOKF) E.setBook(new Uint8Array(fs.readFileSync(path.resolve(BOOKF))));
   let rnd = Math.random; const seed = n => { let a = (n * 2654435761 + 12345) >>> 0; rnd = () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   const level = +args[1], k = +args[2], d = BOOKF ? null : fs.readFileSync(OPEN), tmp = path.join(os.tmpdir(), `edax-anchor-${process.pid}.obf`);
