@@ -41,7 +41,7 @@ window.SCRAWL_L["de"] = {
 "m.price": "Preis {n}",
 "m.entry": "Eingang",
 "m.sector": "Sektor {n}",
-"m.unfold": "Öffnet sich, wenn du die Tür passierst",
+"m.unfold": "Öffnet sich hinter der Tür",
 "a.sym": "Siegel",
 "a.sym.r": "Zeichen in der Ecke",
 "a.sym.echo": "Echo!",

@@ -350,3 +350,5 @@ html[lang=hi] body,html[lang=ar] body{font-family:'Noto Sans Devanagari','Noto S
   .tcards img:nth-child(1){right:40%;top:6%}.tcards img:nth-child(2){right:20%;top:-2%}.tcards img:nth-child(3){right:0;top:8%}
 }
 @media (hover:hover) and (pointer:fine) and (min-height:1400px) and (min-width:1040px){.cover{zoom:1.45}}
+.die{min-width:44px;min-height:44px}
+@media (hover:hover) and (pointer:fine) and (min-width:1040px) and (min-aspect-ratio:3/4){.acts{flex-wrap:wrap;overflow:visible;justify-content:center}.acts .chipa:first-child,.acts .chipa:last-child{margin:0}}
