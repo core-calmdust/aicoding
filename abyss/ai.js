@@ -70,6 +70,9 @@ function step(S, style) {
   if (foes.length) {
     for (let a = 0; a < free.length; a++) for (let b = a + 1; b < free.length; b++) { const o = E.options(S, [free[a], free[b]]); if (o.sweep && foes.length >= 2) return { a: 'sweep', dice: [free[a], free[b]] }; }
     const f = foes.slice().sort((a, b) => a.hp - b.hp)[0]; const g = D.FOES[f.kind].guard;
+    // 主の前で体力が少ないときは、最後のダイスを守りに回す（インクは鎧を通る）
+    if (style === 'smart' && foes.some(x => x.kind === 'scribe') && free.length === 1 && S.hp <= +(G.process && process.env.BG || 10)) {
+      const i = free[0], o = E.options(S, [i]); if (o.sentinel) return { a: 'sentinel', dice: [i] }; if (o.sym === 'shield') return { a: 'sym', dice: [i] }; return { a: 'guard', dice: [i] }; }
     const by = free.map(i => [i, S.dice[i].v]).sort((a, b) => b[1] - a[1]);
     for (const [i, v] of by) { const o = E.options(S, [i]); if (o.bash) return { a: 'bash', dice: [i], tid: f.id }; }
     for (const [i, v] of by) { if (v >= g) return { a: 'fight', dice: [i], tid: f.id }; }

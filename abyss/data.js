@@ -43,7 +43,7 @@ const FOES = {
   warden: { lv: 3, guard: 5, hp: 8, atk: [2, 2, 4], loot: 4, art: 'warden' },
   warden2: { lv: 4, guard: 5, hp: 11, atk: [2, 3, 4], loot: 6, art: 'elder' },
   shade: { lv: 2, guard: 4, hp: 4, atk: [1, 2, 3], loot: 0, art: 'shade' },
-  scribe: { lv: 5, guard: 5, hp: 24, atk: [1, 2, 3], loot: 20, art: 'scribe', boss: 1, armor: 3 },
+  scribe: { lv: 5, guard: 5, hp: 24, atk: [1, 1, 2], loot: 20, art: 'scribe', boss: 1, armor: 3 },
 };
 // 階ごとに敵の強さを足す（どの階も +1）
 const FLOOR_LV = { 1: 1, 2: 1, 3: 1 };
@@ -80,9 +80,9 @@ const BLESS = ['heal3', 'torch2', 'might'];
 const OMEN = ['torch1', 'wake', 'hurt1'];
 
 const DIFF = {
-  easy: { torch: 17, hp: 30, food: 3, boss: 54, dark: 1 },
-  normal: { torch: 13, hp: 16, food: 3, boss: 54, dark: 2 },
-  hard: { torch: 11, hp: 18, food: 2, boss: 58, dmg: 1, dark: 3 },
+  easy: { torch: 17, hp: 30, food: 3, boss: 50, dark: 1, ink: [1, 2, 3] },
+  normal: { torch: 13, hp: 25, food: 3, boss: 54, dark: 2, dark1: 6, ink: [0, 1, 2] },
+  hard: { torch: 10, hp: 22, food: 2, boss: 58, dmg: 1, dark: 3 },
 };
 
 // 時間の決まり：新しい区画を開くと松明欄を塗る数、階段を降りたときに戻る松明（最大の割合）、階段での体力回復
@@ -95,11 +95,13 @@ const RULE = {
   shadeHit: .5,     // 影につかまると、体力の半分か最大の50%の多いほうを失う
   shadeAcc: 1,      // 影は追うほど速くなる（1手番目2マス、2手番目3マス…）
   darkDrain: 1,     // 最後の階より上で松明が尽きているあいだ、毎手番 体力 −1（難易度の dark で上書き）
+  bossInk: [0, 1, 1], // 書記の攻撃に足すインク（出目1-2/3-4/5-6）。インクは鎧を通り、少なくとも1しみ込む
   weaponCap: 9,     // 武器の合計の上限
   miracleFloor: 1,  // 奇跡の「武器+1」はその階だけ
   // 点：寄り道で稼ぐより、時間内に抜けるほうが報われる
-  turnPar: 40, turnScore: 5,  // 各階 40手番より早く抜けた分 ×4
-  torchScore: 2, exploreScore: 10, killScore: 1, silverWin: .5,
+  turnPar: 40, turnScore: 0, turnCap: 20,
+  effTurns: 23, effExplore: .75, effBonus: 150,  // 「早く広く」：23手番以内に地図の75%を歩いて抜けた階は +80（急ぎすぎても、拾い尽くしても届かない）
+  torchScore: 0, exploreScore: 10, killScore: 3, silverWin: .5,
 };
 
 G.ScrawlData = { RULE, FLOOR_LV, SECTORS, FACE, ECHO, FOES, FOE_BY_LV, POTIONS, POT_COLORS, SHOP, CHEST, REMAINS, SCRATCH, BLESS, OMEN, DIFF };
