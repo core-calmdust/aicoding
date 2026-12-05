@@ -429,14 +429,16 @@
     // (梟: the piece stood on end), an otter that pulls the fish from the water, a diviner (the 博局占 slip from Yinwan: fortunes told on the liubo
     // diagram), a gambler (博徒), an immortal at play (仙人六博, a favourite scene of Han tomb carvings), the Queen Mother of the West (Hanshu:
     // in 3 BCE her worshippers set out liubo boards), and Emperor Jing, who as crown prince quarrelled over a game with the heir of Wu (Shiji).
-    liubo: [
-      b('sleepy', { a: 'owl', c: [0xb89a74, 0xf6ecd8, 0xc8452c], hat: 'straw', held: 'sticks' }, 'ヒナキョウ|Owlet|小枭雏|小梟雛|아기올빼미|Совёнок|आउलेट|أوليت'),
-      b('merchant', { a: 'otter', c: [0x8a6a4a, 0xf0e2c8, 0x3a7a9a], hat: 'kasa', held: 'piece', ex: ['scarf'], sc: 0x3a7a9a }, 'ウオトリウソ|Fishotter|牵鱼獭|牽魚獺|고기잡이수달|Рыбовыдра|फ़िशऑटर|فيشأوتر'),
-      b('scholar', { a: 'turtle', c: [0x6a8a5a, 0xe8e8c8, 0x8a2a22], hat: 'mortar', held: 'scroll', ex: ['glasses'] }, 'ウラナイガメ|Omenturtle|占卜龟|占卜龜|점치는거북|Гадочерепаха|ओमेनटर्टल|أومينترتل'),
-      b('trickster', { a: 'monkey', c: [0xa87848, 0xf4dcc0, 0xc8452c], hat: 'bandana', held: 'sticks', ex: ['scarf'], sc: 0xc8452c }, 'バクトザル|Gamblemonk|博徒猴|博徒猴|노름원숭이|Игрообезьян|गैम्बलमंक|غامبلمونك'),
-      b('angel', { a: 'deer', c: [0xe8dcc0, 0xffffff, 0x6ab8c8], hat: 'halo', held: 'orb', ex: ['angelwings', 'robe'], rc: 0xe8f4f8 }, 'センニンジカ|Immortaldeer|仙人鹿|仙人鹿|신선사슴|Бессмертнолень|इम्मोर्टलडियर|إيمورتالدير'),
-      b('lady', { a: 'tiger', c: [0xf0b050, 0xfff4dc, 0xc8452c], hat: 'tiara', held: 'fan', ex: ['necklace', 'robe'], rc: 0xc8452c }, 'セイオウボトラ|Queentigress|西王母虎|西王母虎|서왕모호랑|Сиванмутигр|क्वीनटाइग्रेस|كوينتايغرس'),
-      b('king', { a: 'dragon', c: [0xc8452c, 0xffe8b0, 0x2a2a38], hat: 'bigcrown', held: 'sticks', ex: ['longbeard', 'cape'], cape: 0x2a2a38 }, 'ケイテイリュウ|Jingdragon|景帝龙|景帝龍|경제용|Цзиндракон|जिंगड्रैगन|جينغدراغون'),
+    liubo: [   // 六博 (the museum's board, 2026-12-05 ゴルフ水準へ作り直し): every boss IS a thing of the game, its places or its record — the piece
+      // stood up as an "owl", the water with its fish, the diviner's turtle with the TLV board for a shell, the six throwing sticks, a Han tomb
+      // stone of immortals playing, the altar of the Queen Mother of the West, and the UR heavy board (Emperor Jing). Bodies: atlas/avatars/boss/liubo.js
+      b('liubo1', { body: 'owl', c: [0x4a3428, 0xf2e2c0, 0xc8452c], hc: [0xe8c878, 0xc8452c] }, 'ヒナキョウ|Owlet|小枭雏|小梟雛|아기올빼미|Совёнок|आउलेट|أوليت'),
+      b('liubo2', { body: 'water', c: [0x2a1a18, 0x6aaac8, 0x3a7a9a], hc: [0xd8b878], sc: 0x3a7a9a }, 'ウオトリウソ|Fishotter|牵鱼獭|牽魚獺|고기잡이수달|Рыбовыдра|फ़िशऑटर|فيشأوتر'),
+      b('liubo3', { body: 'turtle', c: [0x6a8a5a, 0xe8e8c8, 0x8a2a22], hc: [0x2a2a38, 0xc8452c] }, 'ウラナイガメ|Omenturtle|占卜龟|占卜龜|점치는거북|Гадочерепаха|ओमेनटर्टल|أومينترتل'),
+      b('liubo4', { body: 'sticks', c: [0xd8b070, 0xf4dcc0, 0xc8452c], hc: [0xc8452c], sc: 0xc8452c }, 'バクトザル|Gamblemonk|博徒猴|博徒猴|노름원숭이|Игрообезьян|गैम्बलमंक|غامبلمونك'),
+      b('liubo5', { body: 'relief', c: [0xa89c88, 0xffffff, 0x6ab8c8] }, 'センニンジカ|Immortaldeer|仙人鹿|仙人鹿|신선사슴|Бессмертнолень|इम्मोर्टलडियर|إيمورتالدير'),
+      b('liubo6', { body: 'altar', c: [0x2a1a18, 0xf0b050, 0xc8452c] }, 'セイオウボトラ|Queentigress|西王母虎|西王母虎|서왕모호랑|Сиванмутигр|क्वीनटाइग्रेस|كوينتايغرس'),
+      b('liubo7', { body: 'board', c: [0xc8452c, 0xffe8b0, 0x2a2a38], cape: 0x2a2a38 }, 'ケイテイリュウ|Jingdragon|景帝龙|景帝龍|경제용|Цзиндракон|जिंगड्रैगन|جينغدراغون'),
     ],
     // 盤双六 (sugoroku, the museum's 本双六; 2026-12-05 ゴルフ水準に作り直し): every boss IS a thing of the game — a piece, two antler dice, the dice cup
     // (the envoy from Tang), the Pillow Book, the die that would not obey (the cloistered emperor), the Shosoin storehouse, and the top (UR): the
