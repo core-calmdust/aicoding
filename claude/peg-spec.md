@@ -52,7 +52,7 @@ URL: https://core-calmdust.github.io/aicoding/peg/ ／ 2026-11-11 BETA公開（2
 - 大百科の3D（2026-11-11）：`atlas/models/peg.js`（ろくろ挽きの丸い盤／三角の盤、盤4種＝2D版のデザイン設定 settings.bd と共通、玉4種＝settings.pg）。`Table3D.BOARDS.peg`、盤のサムネ `atlas/img/board-peg-<look>.webp`（tools/boards.html）。3Dアイコン `images/atlas/peg.webp`（icons3d.js の peg：ウォルナットの盤の角で青い玉が赤い玉を跳び越える）。フル機能の3Dスキンはまだ（ルールコースの「遊んでみる」は peg/ へ）。
 - 大百科の盤・駒の選択（2026-11-11）：場所パネルの「盤」4種と「駒」5種（tables3d.js の BOARDS.peg / PIECES.peg）は2D版の設定 settings.bd / settings.pg と同じキーで、名前も2D版と同じ。駒のサムネは2D版の玉の絵（m-<set>-1.webp）。
 - 3D卓で遊ぶ（2026-11-11）：`atlas/games/peg.js`（lazy F.peg play:true、グループに ../peg/i18n.js も読み込んで2D版の文言 PEG_I18N を使う）。カードはAIの強さ・手番なしで「盤」の段（adapter.sizes 1〜5＝英国式・欧州式・三角・ダイヤ・ドイツ式）。各盤の定番の空き穴から始めて、◎（定番のゴール）に1本残せば完璧。玉をタップ→跳べる穴が光る→穴をタップ。取った玉は溝へ転がる。下のバーは待った（何手でも）とヒント（2D版と同じソルバーをワーカーで）、投了ボタンは出さない（adapter.noResign）。終わりのカードは2D版の評価（完璧！／1本残し！／あと一歩！…）と残り本数、Lv.なし（adapter.solo、app.js）。戦績は 2D版と同じく mode 'ai'・相手＝盤の名前・via '3d'。
-- 3Dルールコース `atlas/rules/peg.js`：案内役はベレー帽のビー玉「ビーユ」（av/marble-2）。全7ステップ：盤の紹介 → 跳び越えて取る → ななめは跳べない → 続けて跳ぶ → 十字架を◎へ（失敗したら言葉をかけてやり直し）→ 三角の盤（盤ごと入れ替え）→ 定番の問題と最短18手。取った玉は盤の縁の溝へ転がる。
+- 3Dルールコース `atlas/rules/peg.js`：案内役は**アナポコ**（Holepop、av/anapoko-1：体そのものがゲームの始めにひとつだけ空いている真ん中の穴。`atlas/avatars/boss/peg.js` の `AtlasBoss3D.guide`。2026-12-05 にビーユから交代、ヒストリアも同じ）。全7ステップ：盤の紹介 → 跳び越えて取る → ななめは跳べない → 続けて跳ぶ → 十字架を◎へ（失敗したら言葉をかけてやり直し）→ 三角の盤（盤ごと入れ替え）→ 定番の問題と最短18手。取った玉は盤の縁の溝へ転がる。
 - ヒストリア：historia/s/peg.json ＋14言語、盤の図は新しい type 'peg'（historia.js の diag）。地図はヴェルサイユ・ベルリン・ロンドン・ケンブリッジ・テネシー（mapdata.js）。
 
 ## ピラミッド（3D専用、2026-11-14）
@@ -68,4 +68,5 @@ URL: https://core-calmdust.github.io/aicoding/peg/ ／ 2026-11-11 BETA公開（2
 - 記録 `aicoding-peg` の `goal`：{ 盤: { b: ヒントなしの最少本数, pf: 完璧 } }。3D卓の終わりのカードに2行で「🎯 目標達成でアトラモゲット❣️」「✅ 3本以下　⬜ 1本　⬜ ◎で1本」（res.goal、rw.head）。自己ベスト更新とベストも2行（res.best の改行は app.js が <br> に）。
 - コイン：実績（shared/atlas.js の peg の進み具合 pg）—「n種類の盤で残り3本以下」1（銅50）・6（銀120）、「残り1本」1（銀）・6（金300）、「◎パーフェクト」1（金）・6（プラチナ800）。文言は atlas/i18n.js の a.pg3／a.pg1／a.pgpf。
 - アトラモ（atlas/npc/roster.js `BOSSES.peg`、AIのいないゲームの初めてのボス枠）：平らな5つの盤＝「スービリン」（1697年の版画のスービーズ公妃）、ピラミッド＝「ケプラホー」（1611年の玉の積み方の予想）。目標を初めて達成するとその N（3本以下）・R（1本）・SR（◎）が手に入る（ガチャ・ショップには出ない）。SSR（姫）・UR（ケプラー）はガチャだけ。称号とまめちしきは npc/t/<lang>.js（14言語）。絵は atlas/tools/bosses.html で描いた images/atlas/av/boss-peg-<1|2>-<0..3>.webp。
+- アトラモの体（2026-12-05 ゴルフ水準に作り直し、`atlas/avatars/boss/peg.js`）：スービリン＝フランス式の37穴の丸い盤がドレス（穴ごとの色ガラスの玉、リスの耳と尾。R ティアラ、SR レースのひだ襟と宝石、SSR 金とマント）／ケプラホー（UR）＝16＋9＋4個の玉を積んだピラミッドの盤、てっぺんの玉がフクロウの頭（R 魔法使いの帽子、SR ひだ襟と丸めがね、UR 金・マント・望遠鏡・星）。専用口調 `atlas/npc/v/<lang>/peg.js`（v: peg1・peg2、14言語×13行）。画像 `node tools/boss-render.js peg`。
 - 付与：peg.js が res.grant にアバターidを入れ、ポータル（app.js の onEnd）がゲームの保存の後で財布に足す（先に足すとポータルの保存で消える）。もらったときは画面中央のカード（.pgrw、タップで閉じる）。

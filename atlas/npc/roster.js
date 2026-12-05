@@ -495,11 +495,9 @@
       b('gbmj6', { body: 'score', c: [0xffa040, 0x2a2a38, 0xc8202e] }, 'ハチテントラ|Eightiger|八番虎虎|八番虎虎|하치텐토라|Восьмитигр|एटाइगर|إيتايغر'),
       b('gbmj7', { body: 'winds', c: [0x2f9a6a, 0xf0c020, 0xd8283c], cape: 0x1e8a50 }, 'スーシードラ|Sixidra|四喜龙宝|四喜龍寶|스시도라|Сысидра|सिक्सीड्रा|سيكسيدرا'),
     ],
-    // peg solitaire (2026-11-14): no AI — the two Atlamo come with the goals of a game without hints (atlas/games/peg.js):
-    // N 3 or fewer left · R one left · SR one left on ◎. The flat boards give the princess's, the pyramid Kepler's (UR in the gacha).
-    peg: [
-      b('lady', { a: 'squirrel', c: [0xc8865a, 0xfff2e2, 0x6a5ad8], hat: 'tiara', held: 'orb', ex: ['necklace', 'ruff'] }, 'スービリン|Soubirrel|苏比栗栗|蘇比栗栗|스비린|Субирел|सूबिरल|سوبيريل'),
-      b('scholar', { a: 'owl', c: [0x9a8a7a, 0xf4eadc, 0x2a3a8a], hat: 'wizard', hc: [0x2a3a8a, 0xffd65a], held: 'orb', ex: ['ruff', 'glasses'] }, 'ケプラホー|Keplowl|开普咕|克卜咕|게푸라호|Кеплоул|केप्लाउल|كيبلاول'),
+    peg: [   // peg solitaire (2026-11-14; 2026-12-05 ゴルフ水準に作り直し): no AI — the two Atlamo come with the goals of a game without hints (atlas/games/peg.js): N 3 or fewer left · R one left · SR one left on ◎. Bodies: atlas/avatars/boss/peg.js — the French board of 37 holes as the princess's gown, and the pyramid of stacked marbles (Kepler, UR in the gacha)
+      b('peg1', { body: 'french', c: [0x8a5a34, 0xfff2e2, 0x6a5ad8], hc: [0xffd65a], cape: 0x6a5ad8 }, 'スービリン|Soubirrel|苏比栗栗|蘇比栗栗|스비린|Субирел|सूबिरल|سوبيريل'),
+      b('peg2', { body: 'pyramid', c: [0x6a4a30, 0xf4eadc, 0xa8c8f0], hc: [0x2a3a8a, 0xffd65a], cape: 0x2a3a8a }, 'ケプラホー|Keplowl|开普咕|克卜咕|게푸라호|Кеплоул|केप्लाउल|كيبلاول'),
     ],
   };
   // celestial levels (2026-11-13): the levels above CEL[game] are beyond what people play — no rewards for a win. Their boss is the
