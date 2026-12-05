@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <script>try { const S = (JSON.parse(localStorage.getItem('aicoding-solitaire') || '{}') || {}).set || {}; document.documentElement.dataset.felt = S.defV === 3 ? (S.felt || 'teal') : 'teal'; document.documentElement.dataset.back = (S.backV === 3 && ['skullBlack', 'skull', 'gangsta', 'ornate', 'ornateBlack', 'floral', 'floralBlack', 'azure', 'azureBlack', 'hex', 'cube', 'red', 'blue', 'crimson', 'navy'].includes(S.back)) ? S.back : 'skullBlack'; document.documentElement.dataset.court = S.defV === 3 ? (S.court || 'gangsta') : 'gangsta'; document.documentElement.dataset.face = 'classic'; } catch (e) {}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="../shared/gobtn.css?v=4">
+<link rel="stylesheet" href="../shared/gobtn.css?v=9">
+<style>:root{--gob-base:var(--felt2)}   /* 主ボタン・副ボタンの色の元＝この卓・パネルの色（shared/gobtn.css） */</style>
 <script src="../shared/latinfs.js?v=1l14"></script>
 <script src="../shared/focusgate.js?v=5"></script>
 <script src="../shared/phonesnd.js?v=2l14"></script>
