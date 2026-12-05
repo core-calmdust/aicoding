@@ -26,6 +26,8 @@ const COURSES = [
   { id: 'reef', pars: [3, 4, 4, 5, 3, 4, 5, 3, 4], g: .7, drag: .9, wind: [0, 0], seed: 1111 },
   { id: 'sky', pars: [4, 4, 3, 5, 4, 3, 4, 5, 3], g: 1, wind: [10, 40], seed: 1212 },
   { id: 'toy', pars: [3, 4, 3, 4, 5, 3, 4, 4, 5], g: 1, wind: [0, 0], seed: 1313 },
+  // (2026-12-05 第3弾：全18コースへ) the land of sweets
+  { id: 'candy', pars: [3, 4, 4, 5, 3, 4, 3, 5, 4], g: 1, wind: [0, 8], seed: 1414 },
 ];
 const LEN = { 3: [60, 86], 4: [145, 175], 5: [228, 262] };
 
@@ -250,6 +252,21 @@ function generate(th, par, seed, g) {
     sprinkle(core.filter(greenAdj), R() * 2 | 0, 'B');
     arrows('G', .5);
     W(10, 40);
+  } else if (th === 'candy') {
+    // icing fairways between cakes and lollipops; a river of chocolate across the way with jelly on its near bank to spring over it
+    // (and jelly here and there for a long hop); caramel, which holds whatever lands in it, about the green
+    ring.forEach(o => { o.c = R() < .5 ? 'H' : 'X'; });
+    core.forEach(o => { if (o.c === 'R') o.c = R() < .3 ? 'c' : 'F'; });
+    const nr = par >= 5 ? 2 : 1;
+    for (let k = 0; k < nr; k++) { const t0 = nr === 2 ? (k ? rr(.6, .72) : rr(.28, .4)) : rr(.38, .62), wdB = rr(9, 15) / L; band(t0, t0 + wdB).forEach(o => { if (!o.ex && o.c !== 'T' && o.c !== 'G') o.c = 'W'; });
+      const bank = core.filter(o => notNear(o) && !o.ex && (o.c === 'F' || o.c === 'c') && o.t < t0 && o.t > t0 - 9 / L).sort((a, b) => Math.abs(a.x - xc(a.t)) - Math.abs(b.x - xc(b.t)));
+      bank.slice(0, 2 + (R() < .5 ? 1 : 0)).forEach(o => { o.c = 'j'; }); }
+    sprinkle(core.filter(o => o.c === 'F' && notNear(o) && !o.ex && o.t > .15), 1 + (R() * 2 | 0), 'j');
+    sprinkle(core.filter(greenAdj), 1 + (R() * 2 | 0), 'c');
+    sprinkle(core.filter(o => o.c === 'F' && notNear(o) && !o.ex && o.t > .3 && o.t < .85), R() * 2 | 0, 'B');
+    if (R() < .45) stepUp(rr(.7, .88));
+    arrows('G', .5);
+    W(0, 8);
   } else if (th === 'toy') {
     // a play mat on the nursery floor: toy blocks round it, windmills (their sails sweep the middle of the tile), springs (bumpers), block steps
     ring.forEach(o => { o.c = R() < .55 ? 'H' : 'V'; });
