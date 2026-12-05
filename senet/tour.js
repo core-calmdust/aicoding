@@ -262,7 +262,7 @@
   function game(api, cfg) {
     const host = api.board, V = vert();
     host.innerHTML = `<div class="snt${V ? ' snt-v' : ''}" dir="ltr"><div class="snt-b"></div><div class="snt-dr"${cfg.noDice ? ' style="visibility:hidden"' : ''}><div class="snt-d"></div><span class="snt-n"></span><button type="button" class="snt-btn">${T('roll')}</button></div></div>`;
-    const view = B().mount(host.querySelector('.snt-b'), { orient: V ? 'v' : 'h', design: O.design, pieces: O.pieces, speed: O.speed, trays: !!cfg.trays, trayLabel: () => '' });
+    const view = B().mount(host.querySelector('.snt-b'), { orient: V ? 'v' : 'h', design: O.design, pieces: O.pieces, speed: O.speed, trays: !!cfg.trays, trayLabel: () => '', hitCells: true });
     const dc = B().dice(host.querySelector('.snt-d'), { style: O.pieces });
     const btn = host.querySelector('.snt-btn'), nEl = host.querySelector('.snt-n');
     const ctl = { s: E().clone(cfg.s), n: null, phase: cfg.noDice ? 'none' : 'roll', k: 0, busy: false, view, extra: [] };

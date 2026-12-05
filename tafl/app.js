@@ -1071,6 +1071,9 @@ const TOUR_PAGES = [
   tourRead('fetlar', pic({ v: 'fetlar', b: E.START.fetlar, side: 1 }, { marks: { 0: 'ring', 10: 'ring', 110: 'ring', 120: 'ring' } })),
   tourPage('ardri', TS(['a5', 'b6', 'b4', 'c2', 'f6'], ['e1', 'f3'], 'b5', P1, 'ardri'), { check: (m, a) => a.res === P1 ? 'ok' : t('tr.ardri.ng') }),
 ];
+// the variants' pages have long texts: their board is sized by their own text (shared/ruletour.js ownSize), so the text is never cut on a
+// phone and the other pages keep their big board (2026-12-05)
+['tawlbwrdd', 'tawlking', 'ardri'].forEach(id => { const P = TOUR_PAGES.find(x => x.id === id); if (P) P.ownSize = true; });
 // all the rule sets side by side (the 「ルールの比較」 page)
 function ruleTable() {
   const yes = '<span class="tf-yes">●</span>', no = '<span class="tf-no">—</span>';
