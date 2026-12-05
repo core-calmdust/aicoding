@@ -1737,3 +1737,51 @@ body[data-aq=day] .hfr-prog button.done,body[data-aq=day] .hfr-prog button.done 
 body[data-aq=day] #gaZk,body[data-aq=day] #gaZk *{color:#3a2414!important}
 .sgbar button.on small{opacity:1!important}
 body[data-aq=day] .hfr-prog button,body[data-aq=day] .hfr-prog button *{color:#3a2414!important}
+/* ==================================================================================================================================
+   (2026-12-05 ユーザー「上下のuiがドット絵感ないので欲しい」「一時停止中は背景がぼかされたような感じで」)
+   One pixel part for every bar: a 3 px outline, a stepped shadow (3 px solid under it, then 3 px half-tone), an opaque face, a light
+   top edge. Buttons inside are pixel keys that sink 3 px when pressed. Icons are 12×12 pixel masks at 24 / 36 px. */
+body{--pxstep:0 -3px 0 0 var(--pxo),0 3px 0 0 var(--pxo),-3px 0 0 0 var(--pxo),3px 0 0 0 var(--pxo),0 6px 0 0 color-mix(in srgb,var(--pxo) 70%,#000),0 9px 0 0 color-mix(in srgb,var(--pxo) 30%,transparent),inset 0 3px 0 0 var(--pxl)}
+svg.pxi{fill:currentColor!important;stroke:none!important;image-rendering:pixelated;flex:none}
+.top .ib svg.pxi,#lvBack svg.pxi{width:24px!important;height:24px!important}
+#play .pb svg.pxi{width:24px!important;height:24px!important}
+#play .cb svg.pxi{width:24px!important;height:24px!important}
+#play.wl .pb svg.pxi,#play.wl .cb svg.pxi{width:36px!important;height:36px!important}
+/* the bars and plates */
+#play .pbar,#play.wl .pbar,#play .pctl,#play.wl .pctl,#play .ppal,#play.wl .pside .ppal,#play.wh .pcol2 .ppal,#play.wl .pnote{background:var(--card)!important;background-image:none!important;border-radius:0!important;box-shadow:var(--pxstep)!important;color:var(--text)}
+body[data-aq=night] #play .pbar,body[data-aq=night] #play .pctl,body[data-aq=night] #play .ppal,body[data-aq=night] #play.wl .pnote{background:color-mix(in srgb,var(--card) 96%,#000)!important}
+#play .pinfo b,#play .ptime{color:var(--text)!important;text-shadow:none!important}
+#play .pinfo small{color:var(--acc2)!important}
+#play .pinfo i{background:var(--pxo)!important;width:3px!important}
+/* phones: the top bar is a full-width plate with the stepped edge under it; the button band is a plate of three keys */
+@media (max-width:999px){
+  #play:not(.wl) .pbar{box-shadow:0 3px 0 0 var(--pxo),0 6px 0 0 color-mix(in srgb,var(--pxo) 70%,#000),0 9px 0 0 color-mix(in srgb,var(--pxo) 30%,transparent)!important;margin-bottom:var(--sp-2)}
+  #play:not(.wl) .pctl{gap:var(--sp-1);padding:var(--sp-1)!important;margin-bottom:max(var(--sp-3),env(safe-area-inset-bottom))!important}
+  #play:not(.wl) .pctl>i{display:none}
+}
+/* the keys: the bar's buttons and the three play buttons */
+#play .pb,#play .cb{position:relative;border-radius:0!important;background:color-mix(in srgb,var(--soft) 70%,var(--card))!important;color:var(--acc2)!important;
+  box-shadow:0 -2px 0 0 var(--pxo),0 2px 0 0 var(--pxo),-2px 0 0 0 var(--pxo),2px 0 0 0 var(--pxo),0 5px 0 0 color-mix(in srgb,var(--pxo) 70%,#000),inset 0 2px 0 0 var(--pxl),inset 0 -3px 0 0 var(--pxd)!important;transition:transform .05s}
+#play .pb{width:44px;height:44px}
+#play .cb{min-height:52px}
+#play .pb:active,#play .cb:active:not(:disabled){transform:translateY(3px);box-shadow:0 -2px 0 0 var(--pxo),0 2px 0 0 var(--pxo),-2px 0 0 0 var(--pxo),2px 0 0 0 var(--pxo),inset 0 3px 0 0 var(--pxd)!important}
+#play .cb:disabled{color:var(--mute)!important;opacity:1!important;background:color-mix(in srgb,var(--line) 40%,var(--card))!important}
+#play .cb .cbl{color:var(--text)}
+#play .cb sup{color:var(--text)!important}
+#play.wl .pctl{gap:var(--sp-2)}
+.top .ib:active,#lvBack:active{transform:translateY(3px)}
+/* the header: a pixel edge and a stepped shadow under it */
+body.hfix #app>header.top,.top{border-bottom:0!important;box-shadow:0 3px 0 0 var(--pxo),0 6px 0 0 color-mix(in srgb,var(--pxo) 30%,transparent)!important}
+/* ---- pause: everything under the header is blurred and dimmed; the room is blurred hard enough that it cannot be read */
+.pauseov{position:fixed!important;inset:0;top:var(--hdrH,0px);z-index:45;display:grid;place-items:center;background:rgba(10,18,36,.38)!important;-webkit-backdrop-filter:blur(14px) saturate(.85);backdrop-filter:blur(14px) saturate(.85);color:var(--text)!important}
+body[data-aq=day] .pauseov{background:rgba(60,40,20,.22)!important}
+body.paused #pBoardWrap{filter:blur(28px) brightness(.85);transition:filter .2s}
+body.paused #play .pside,body.paused #play .pcol2,body.paused #play .pctl,body.paused #play .pbar{filter:blur(6px)}
+.pauseov .pcard{display:flex;flex-direction:column;align-items:stretch;gap:var(--sp-2);min-width:min(320px,calc(100vw - 48px));padding:var(--sp-3);background:var(--card);box-shadow:var(--pxstep);text-align:center}
+.pauseov .pcard b{font-family:'DotGothic16','Jost',sans-serif;font-size:var(--fs-4);letter-spacing:.08em;color:var(--text);padding:var(--sp-1) var(--sp-2);background:var(--aqpl);color:var(--aqplt);box-shadow:0 0 0 3px var(--aqplb);align-self:center}
+.pauseov .pzi{display:block;width:48px;height:48px;margin:0 auto;background:currentColor;color:var(--acc2);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cpath d='M2 1h3v10H2zM7 1h3v10H7z'/%3E%3C/svg%3E") center/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cpath d='M2 1h3v10H2zM7 1h3v10H7z'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+.pauseov .btn{width:100%;min-height:48px}
+.pauseov .pkeys{color:var(--mute);font-size:var(--fs-1)}
+@media (hover:none){.pauseov .pkeys{display:none}}
+@media (prefers-reduced-motion:reduce){body.paused #pBoardWrap{transition:none}}
+@media (max-width:999px){#play .pright{gap:var(--sp-1)}#play .ptime{min-width:3.2em}}

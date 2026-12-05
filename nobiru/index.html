@@ -19,7 +19,7 @@
 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="../shared/fonts/gf-jost-wght-500-600-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-zen-maru-gothic-wght-500-700-900.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-devanagari-wght-500-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-arabic-wght-500-700.css?v=1" rel="stylesheet">
-<link rel="stylesheet" href="font-dotgothic16.css?v=1"><link rel="stylesheet" href="app.css?v=13">
+<link rel="stylesheet" href="font-dotgothic16.css?v=1"><link rel="stylesheet" href="app.css?v=14">
 </head>
 <body data-theme="night" data-screen="home" class="nobi">
 <div class="bgscene" aria-hidden="true"></div>
@@ -83,7 +83,7 @@
       <button class="cb" id="cReset" type="button" data-i18n-title="g.reset"></button><i></i>
       <button class="cb" id="cHint" type="button" data-i18n-title="g.hint"><sup id="hintN">5</sup></button>
     </div>
-    <div class="pauseov" id="pauseOv" hidden><div><b data-i18n="g.paused">一時停止中</b><button class="btn go big" id="pauseGo" type="button" data-i18n="g.resume">つづける</button></div></div>
+    <div class="pauseov" id="pauseOv" hidden role="dialog" aria-modal="true" aria-labelledby="pauseT"><div class="pcard"><i class="pzi" aria-hidden="true"></i><b id="pauseT" data-i18n="g.paused">一時停止中</b><button class="btn go big" id="pauseGo" type="button" data-i18n="g.resume">つづける</button><button class="btn ghost" id="pauseBack" type="button" data-i18n="back">もどる</button><small class="pkeys" aria-hidden="true">Space / Esc</small></div></div>
   </section>
 </div>
 <div class="clearov" id="clearOv" hidden></div>
@@ -106,7 +106,7 @@
 <script src="../shared/gacha-econ.js?v=2"></script>
 <script src="meta.js?v=3"></script>
 <script src="../shared/wheelback.js?v=1"></script>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 <script src="../shared/tapword.js?v=1"></script>
 <script src="rules.js?v=6"></script>
 <script src="../shared/rulelink.js?v=1l14" data-btn="#btnHelp"></script>
