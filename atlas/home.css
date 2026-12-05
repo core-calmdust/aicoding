@@ -2209,6 +2209,7 @@ html[dir=rtl] .uarc i,html[dir=rtl] .usb svg{transform:scaleX(-1)}
 /* レッスン・定跡・問題一覧のスマホ／横持ち（2026-12-05 ユーザー：縦長でひどい）：見出しは低い1段＋続きからの細い段、章は2〜3列のタイル（名前・数・細いバー）、
    章の帯は1行、カードは詰める。PC（幅601px以上かつ高さ501px以上）は従来のまま */
 #lessonOverlay #lessonList .lx-tabs .cb{display:none}
+#lessonOverlay :is(.pzh-n,.lx-tabs .ct,.lx-banner .pg,.lx-st,.pzh-st){direction:ltr;unicode-bidi:isolate}   /* (ar: 0 / 21 のまま。逆さに 21 / 0 と出ていた) */
 @media (max-width:600px),(max-height:500px){
   #lessonOverlay .bk-body{padding:10px 10px calc(14px + env(safe-area-inset-bottom))}
   #lessonOverlay .pzh-box{margin:0 0 10px;border-radius:18px;box-shadow:0 3px 0 #f0b440}
@@ -2237,7 +2238,7 @@ html[dir=rtl] .uarc i,html[dir=rtl] .usb svg{transform:scaleX(-1)}
   #lessonOverlay #lessonList .lx-tabs:has(> :nth-child(7)) button{grid-template-columns:auto minmax(0,1fr) auto!important;grid-template-areas:"nm nm ct" "ic cb cb"!important;min-height:0;padding:6px 9px 7px!important}
   #lessonOverlay #lessonList .lx-tabs:has(> :nth-child(7)) button .ct{align-self:start;padding-top:1px!important}
   #lessonOverlay #lessonList .lx-tabs button .ic{grid-area:ic;width:18px!important;height:18px!important;padding:2px!important;border-radius:5px!important}
-  #lessonOverlay #lessonList .lx-tabs button .nm{grid-area:nm;justify-self:stretch;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;word-break:keep-all;overflow-wrap:anywhere;hyphens:auto;line-height:1.25;font-size:13px}
+  #lessonOverlay #lessonList .lx-tabs button .nm{grid-area:nm;justify-self:stretch;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;word-break:keep-all;word-break:auto-phrase;overflow-wrap:anywhere;hyphens:auto;line-height:1.25;font-size:13px}
   #lessonOverlay #lessonList .lx-tabs button:not(:has(.ic)) .cb{grid-column:1/3}
   #lessonOverlay #lessonList .lx-tabs button .ct{grid-area:ct;background:none!important;padding:0!important;font-size:11.5px!important}
   #lessonOverlay #lessonList .lx-tabs button .cb{grid-area:cb;display:block;justify-self:stretch;height:4px;border-radius:9px;background:rgba(224,154,0,.18);overflow:hidden}
@@ -2254,6 +2255,7 @@ html[dir=rtl] .uarc i,html[dir=rtl] .usb svg{transform:scaleX(-1)}
   #lessonOverlay #lessonList .lx-card{gap:10px!important;padding:8px 10px 8px 8px!important;border-radius:16px!important;box-shadow:0 3px 0 var(--line)!important}
   #lessonOverlay #lessonList .lx-th,#lessonOverlay #lessonList .pzh-day .lx-th{width:62px!important}
   #lessonOverlay #lessonList .lx-t{font-size:15px!important}
+  #lessonOverlay #lessonList .lx-card.shcr .lx-th{width:104px!important;border-radius:10px;overflow:hidden}   /* (上海のコース：景色の絵が主役なので広め) */
   #lessonOverlay #lessonList .lx-sub{font-size:12.5px!important;line-height:1.4!important}
   #lessonOverlay #lessonList .lx-desc{font-size:12px!important;line-height:1.5!important;-webkit-line-clamp:2!important}
   #lessonOverlay .pzh-row{margin-top:3px}
@@ -2268,6 +2270,9 @@ html[dir=rtl] .uarc i,html[dir=rtl] .usb svg{transform:scaleX(-1)}
   #lessonOverlay .pzh-hero{grid-template-columns:minmax(0,1fr) minmax(0,auto)!important;align-items:center}
   #lessonOverlay .pzh-go{max-width:300px!important}
   #lessonOverlay #lessonList .pzh-box > .lx-tabs,#lessonOverlay #lessonList .lx-tabs,#lessonOverlay #lessonList .lx-tabs[data-n]{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))!important}
+  #lessonOverlay #lessonList .lx-tabs:has(> :nth-child(7)){grid-template-columns:repeat(auto-fill,minmax(190px,1fr))!important}
+  #lessonOverlay .pzh-tx small{display:none}
+  #lessonOverlay .pzh-tx .pzh-n{grid-row:1}
   #lessonOverlay #lessonList .lx-grid:not(.pzh-days){grid-template-columns:repeat(2,minmax(0,1fr))!important}
   #lessonOverlay #lessonList .lx-grid:not(.pzh-days) > .lx-card{flex-direction:row!important}
   #lessonOverlay #lessonList .lx-grid:not(.pzh-days) > .lx-card > .lx-th{width:62px!important;height:auto!important;padding:0!important;background:none!important}
