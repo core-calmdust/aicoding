@@ -643,6 +643,7 @@
   const fbm = (n, x, z, oc) => { let s = 0, a = .5, f = 1, t = 0; for (let i = 0; i < (oc || 4); i++) { s += a * n(x * f, z * f); t += a; a *= .5; f *= 2.03; } return s / t; };
   const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   function scenery(th, K, w, d, ex) {
+    if (X.golfScene && X.golfScene.has(th)) return X.golfScene.build(th, K, w, d, ex);   // (2026-12-05: the lands made anew, one by one — atlas/models/golf-scene.js)
     const TT = T(), P = THEME[th] || THEME.hills, g = new TT.Group(), lo = LO();
     const u = K / .05;   // (the course's scale: sizes below are for K = .05 — a board tree ≈ .4 high)
     const W = SZ(512), sky = X.canvasTex('gsky2-' + th, 8, W, (c) => { const gr = c.createLinearGradient(0, 0, 0, W); gr.addColorStop(0, P.sky[0]); gr.addColorStop(.62, P.sky[1]); gr.addColorStop(1, P.sky[1]); c.fillStyle = gr; c.fillRect(0, 0, 8, W); });
@@ -1204,5 +1205,5 @@
     }
     return g;
   };
-  X.golf = { build, ball, item, scenery, flow, mill, THEME, LOOKS, BASE, BALLC, SKC };
+  X.golf = { build, ball, item, scenery, flow, mill, waterize, WT, THEME, LOOKS, BASE, BALLC, SKC };
 })();

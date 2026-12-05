@@ -258,7 +258,8 @@
       if (sceneOn && !scen) {
         const B = h._b, ya = holeYaw(), yc = Math.cos(ya), ys = Math.sin(ya); let hw = 0, hd = 0;   // (the course's half width / length as the land is laid out: along the hole)
         h._list.forEach(o => { for (const [dx, dy] of [[-E.S, 0], [E.S, 0], [0, -E.S], [0, E.S]]) { const [lx, lz] = U.xz(o.x + dx, o.y + dy); hw = Math.max(hw, Math.abs(lx * yc + lz * ys)); hd = Math.max(hd, Math.abs(-lx * ys + lz * yc)); } });
-        scen = MG.scenery(h.th, U.K, (B.x1 - B.x0) * U.K, (B.y1 - B.y0) * U.K, { hw, hd }); scenTh = sk;
+        const tiles = h._list.filter(o => !o.s.void).map(o => { const [lx, lz] = U.xz(o.x, o.y); return [lx * yc + lz * ys, -lx * ys + lz * yc]; });   // (the board's own outline, in the land's frame: the land is laid out round it)
+        scen = MG.scenery(h.th, U.K, (B.x1 - B.x0) * U.K, (B.y1 - B.y0) * U.K, { hw, hd, tiles, tr: E.S * U.K }); scenTh = sk;
         sc.add(scen); scenAt();
         // (2026-12-04 全コース90点に) the air: a haze into the distance in the sky's own colour (none on the Moon), and each land's light
         const P = MG.THEME[h.th] || MG.THEME.hills, FOG = { hills: [70, 330], links: [60, 300], canyon: [80, 360], city: [55, 300], factory: [40, 170], snow: [70, 330], volcano: [60, 300], jungle: [50, 260], haunt: [40, 240], reef: [4, 70], sky: [90, 360], toy: [80, 300] }[h.th];
@@ -415,7 +416,7 @@
     function fitNow() { const now = performance.now(); if (now - fadeT > 120) { fadeT = now; setTimeout(occlude, 0); } if (T3.turn) T3.turn(camCur.yaw); if (scen && baseYaw) scen.rotation.y = camCur.yaw - baseYaw.a; const o = Object.assign({}, camCur); delete o.yaw; T3.fit(o); windShow(); placeBtns(); }
     function camStep(now) {
       camRaf = 0; if (stopped || !camTo) return;
-      const dt = Math.min(.05, (now - camLast) / 1000); camLast = now;
+      const dt = Math.max(0, Math.min(.05, (now - camLast) / 1000));   // (never back in time: after a long frame the clock of the frame is behind) camLast = now;
       const w0 = 4.2; let moving = false;
       for (const k in camTo) { const x = camCur[k], v = camV[k] || 0, d = camTo[k] - x, a = w0 * w0 * d - 2 * w0 * v, nv = v + a * dt; camV[k] = nv; camCur[k] = x + nv * dt;
         const sc = k === 'fov' ? 30 : k === 'pitch' || k === 'yaw' ? 1 : Math.max(1, Math.abs(camTo.w)); if (Math.abs(d) / sc > 2e-4 || Math.abs(nv) / sc > 2e-3) moving = true; else { camCur[k] = camTo[k]; camV[k] = 0; } }
