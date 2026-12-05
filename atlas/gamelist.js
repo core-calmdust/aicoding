@@ -5,7 +5,7 @@
   'use strict';
   const SHOTS = new Set(['slither', 'shogi', 'chess', 'checkers', 'ugolki', 'fanorona', 'alquerque', 'xiangqi', 'janggi', 'tafl', 'reversi', 'go', 'gomoku', 'dots', 'connect4', 'uttt', 'morris', 'hex',
     'mancala', 'backgammon', 'sudoku', 'speedsudoku', 'samegame', 'jailbreak', 'poker', 'baccarat', 'blackjack', 'guandan', 'bridge', 'hearts', 'liarsdice', 'domino', 'solitaire', 'ur', 'agon', 'konane', 'senet', 'ludo', 'carrom', 'crokinole', 'hockey', 'botao', 'amazons', 'peg', 'shanghai', 'latrunculi', 'foxgeese', 'patolli', 'hitblow', 'riichi', 'gbmj', 'cube4', 'mathcross', 'hitofude', 'slither', 'golf', 'hashi', 'nobiru', 'mines', 'chaturaji']);
-  const SHOT_V = 58;                                   // bump after regenerating the thumbnails
+  const SHOT_V = 59;                                   // bump after regenerating the thumbnails
   const FX = ['ai', 'online', 'lessons', 'puzzles'];  // the feature icons shown on a card (labels come from the tag.* strings)
 
   const IC = {   // small line icons for the footer buttons

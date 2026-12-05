@@ -6,7 +6,7 @@
    app.js calls Historia.sync(game, lang) when a board opens, and defers its stage framing to Historia.fit() while open. */
 (function () {
   'use strict';
-  const V = 36;                     // data version (bump when historia/*.json change)
+  const V = 37;                     // data version (bump when historia/*.json change)
   const BGM_SRC = 'historia/bgm.mp3', BGM_VOL = .28;
   const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];   // (a game without text in a language falls back to English)
   const UI = {
@@ -176,7 +176,7 @@
   }
   // open() from the board view's button, or open('ugolki') from anywhere (the game list): when that game is not the board
   // on the table, Historia runs "solo" over its own backdrop with the game's icon on stage (no 3D needed)
-  const artOf = g => ctx && ctx.art ? ctx.art(g) : '../images/atlas/' + g.id + '.webp?v=16';   // (?v: the same number as app.js artSrc — bump both when the icons are re-exported)
+  const artOf = g => ctx && ctx.art ? ctx.art(g) : '../images/atlas/' + g.id + '.webp?v=17';   // (?v: the same number as app.js artSrc — bump both when the icons are re-exported)
   const nameOf = g => ctx && ctx.name && game === g ? ctx.name(g) : (g.name && (g.name[lang] || g.name.en)) || g.id;
   let solo = false, bodyOv = '', fromList = false, swapT = 0;
   function open(id) {
