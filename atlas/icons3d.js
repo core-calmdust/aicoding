@@ -1459,6 +1459,154 @@
       g0.add(at(card(M({ map: faceTex('kh', 'K', 1), roughness: .35 })), -.3, .15, .55, 0, .12, 0));
       return g0;
     },
+    hearts() {   // ハーツ (hearts/, 2026-12-05): the game's royal-blue felt (#2a5cbc → #0b1f58) with an ivory border; the black lady — the
+      // queen of spades, 13 points — standing big and leaning back, a plush red heart standing in front of her, and a fan of hearts
+      // (A♥ K♥ 9♥: the point cards nobody wants) lying at the left
+      const g0 = new T.Group();
+      const feltTex = X.canvasTex('ic-htf', 512, 512, (c, W) => {
+        const r = 40; c.beginPath(); c.moveTo(r, 0); c.arcTo(W, 0, W, W, r); c.arcTo(W, W, 0, W, r); c.arcTo(0, W, 0, 0, r); c.arcTo(0, 0, W, 0, r); c.closePath();
+        const gr = c.createRadialGradient(W * .5, W * .4, 20, W * .5, W * .5, W * .75); gr.addColorStop(0, '#3a72d4'); gr.addColorStop(1, '#0d2462'); c.fillStyle = gr; c.fill();
+        c.save(); c.clip(); let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+        for (let i = 0; i < 9000; i++) { const v = rnd(); c.fillStyle = v < .5 ? `rgba(6,16,48,${.05 + rnd() * .08})` : `rgba(160,190,255,${.03 + rnd() * .05})`; c.fillRect(rnd() * W, rnd() * W, 1 + rnd() * 2, 1 + rnd() * 2); }
+        c.globalAlpha = .05; c.strokeStyle = '#dfe8ff'; c.lineWidth = 1; for (let i = 0; i < W; i += 5) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, W); c.stroke(); }
+        c.restore();
+        c.strokeStyle = 'rgba(240,232,210,.8)'; c.lineWidth = 5; c.save(); c.translate(16, 16); c.scale((W - 32) / W, (W - 32) / W); c.stroke(); c.restore();
+      });
+      const top = mesh(new T.PlaneGeometry(3.86, 3.86), M({ map: feltTex, transparent: true, roughness: .9 })); top.rotation.x = -Math.PI / 2; top.position.y = .006; top.receiveShadow = true; g0.add(top);
+      const RED = '#c4202f', BLK = '#1d1e26';
+      const pipHeart = (c, x, y, s) => { c.save(); c.translate(x, y); c.scale(s, s); c.beginPath(); c.moveTo(0, 30); c.bezierCurveTo(-46, -2, -30, -40, 0, -16); c.bezierCurveTo(30, -40, 46, -2, 0, 30); c.fill(); c.restore(); };
+      const faceTex = (k, r, draw) => X.canvasTex('ic-ht' + k, 256, 352, (c, W, H) => {
+        c.fillStyle = '#fbf6ea'; c.fillRect(0, 0, W, H);
+        const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(150,130,90,.12)'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
+        draw(c, W, H);
+      });
+      const idx = (c, r, col, suitFn) => { c.fillStyle = col; c.font = 'bold 92px Georgia, serif'; c.textBaseline = 'top'; c.textAlign = 'center'; c.fillText(r, 46, 12); suitFn(c, 46, 140, 1); };
+      const heartFace = (k, r) => faceTex(k, r, (c, W, H) => { idx(c, r, RED, (c2, x, y) => { c2.fillStyle = RED; pipHeart(c2, x, y, .9); }); c.fillStyle = RED; pipHeart(c, W / 2 + 26, H * .62, 2.5); });
+      const spade = (c, x, y, s) => { c.save(); c.translate(x, y); c.scale(s, s); c.beginPath(); c.moveTo(0, -34); c.bezierCurveTo(30, -6, 46, 6, 26, 22); c.bezierCurveTo(14, 30, 4, 24, 2, 18); c.lineTo(10, 38); c.lineTo(-10, 38); c.lineTo(-2, 18); c.bezierCurveTo(-4, 24, -14, 30, -26, 22); c.bezierCurveTo(-46, 6, -30, -6, 0, -34); c.fill(); c.restore(); };
+      const qsTex = faceTex('qs', 'Q', (c, W, H) => {
+        idx(c, 'Q', BLK, (c2, x, y) => { c2.fillStyle = BLK; spade(c2, x, y, .9); });
+        // the black lady: a gold crown over the big spade
+        const cx = W / 2 + 26;
+        c.fillStyle = '#d9a63a'; c.beginPath(); c.moveTo(cx - 58, 150); c.lineTo(cx - 64, 92); c.lineTo(cx - 30, 120); c.lineTo(cx, 76); c.lineTo(cx + 30, 120); c.lineTo(cx + 64, 92); c.lineTo(cx + 58, 150); c.closePath(); c.fill();
+        c.fillStyle = '#b8862a'; c.fillRect(cx - 58, 140, 116, 12);
+        c.fillStyle = '#c4202f'; [[-64, 90], [0, 74], [64, 90]].forEach(([dx, y]) => { c.beginPath(); c.arc(cx + dx, y, 9, 0, 7); c.fill(); });
+        c.fillStyle = BLK; spade(c, cx, 250, 2.3);
+      });
+      const edge = C(0xf3ead6, { roughness: .4 });
+      const card = (mt, h = .12) => { const b = rbox(1.4, h, 1.96, .12, edge); const f = mesh(new T.PlaneGeometry(1.26, 1.82), mt); f.rotation.x = -Math.PI / 2; f.position.y = h + .004; return grp(b, f); };
+      const stand = (mt, h, lean, s, ry) => {
+        const inner = card(mt, h); inner.position.set(0, -h / 2, 0);
+        const tilt = new T.Group(); tilt.add(inner); tilt.rotation.x = Math.PI / 2 - lean;
+        const outer = new T.Group(); outer.add(tilt); outer.rotation.y = -Math.PI / 4 + (ry || 0); outer.scale.setScalar(s || 1);
+        outer.userData.up = 1.96 / 2 * Math.cos(lean) * (s || 1); return outer; };
+      // the fan of hearts at the left, each a little higher
+      [['9h', '9'], ['kh', 'K'], ['ah', 'A']].forEach(([k, r], i) => g0.add(at(card(M({ map: heartFace(k, r), roughness: .35 })), -1.15 + i * .38, i * .12, .3 + i * .05, 0, .5 - i * .28, 0)));
+      // the queen of spades standing at the back
+      const qs = stand(M({ map: qsTex, roughness: .35 }), .14, .34, 1.18, .05); qs.position.set(.55, qs.userData.up + .02, -.55); g0.add(qs);
+      // the plush heart: a fat bevelled heart standing up, turned to the corner-on camera
+      const hs = new T.Shape(); hs.moveTo(0, -.62); hs.bezierCurveTo(-.95, .02, -.62, .78, 0, .3); hs.bezierCurveTo(.62, .78, .95, .02, 0, -.62);
+      const hg = new T.ExtrudeGeometry(hs, { depth: .16, bevelEnabled: true, bevelThickness: .17, bevelSize: .14, bevelSegments: 8, curveSegments: 28 }); hg.translate(0, 0, -.08); hg.computeVertexNormals();
+      const heart = mesh(hg, C(0xd2232f, { roughness: .3, clearcoat: .6, clearcoatRoughness: .25 }));
+      const hw = new T.Group(); hw.add(heart); heart.rotation.x = -.12; hw.rotation.y = -Math.PI / 4 + .18; hw.position.set(.95, .78, .9); g0.add(hw);
+      return g0;
+    },
+    uttt() {   // アルティメット三目並べ (uttt/, 2026-12-05): a school slate in its oak frame (the game's default board): a corner of the big chalk grid close up, a
+      // small grid in each of its cells, small × and pink ○, the top-right board won by a big chalk ×; a stick of
+      // white chalk and a stick of pink chalk lie on the slate in front, with a little chalk dust
+      let sd = 21; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      // a chalk stroke: grains stamped along the line, thinner and broken where the stick skipped on the slate's grain
+      const chalk = (c, x0, y0, x1, y1, w, col) => {
+        const L = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(L / 1.3), ux = (x1 - x0) / L, uy = (y1 - y0) / L;
+        for (let i = 0; i <= n; i++) {
+          const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t, ww = w * (.78 + .22 * Math.sin(t * 9 + x0)) * (t < .04 || t > .96 ? .7 : 1);
+          for (let k = 0; k < ww * .9; k++) { if (rnd() < .2) continue; const o = (rnd() - .5) * ww; c.globalAlpha = .45 + rnd() * .5; c.fillStyle = col; c.fillRect(x - uy * o + (rnd() - .5) * 1.4, y + ux * o + (rnd() - .5) * 1.4, 1.2 + rnd() * 2.2, 1.2 + rnd() * 2.2); }
+        }
+        c.globalAlpha = 1;
+      };
+      const X2 = (c, x, y, r, w, col) => { chalk(c, x - r, y - r, x + r * 1.02, y + r * .96, w, col); chalk(c, x + r, y - r * 1.02, x - r * .96, y + r, w, col); };
+      const O2 = (c, x, y, r, w, col) => { const n = 110; for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI * 2.04 - .4, a1 = (i + 1) / n * Math.PI * 2.04 - .4, q = r * (1 + .05 * Math.sin(i * .7)); chalk(c, x + Math.cos(a0) * q, y + Math.sin(a0) * q, x + Math.cos(a1) * q, y + Math.sin(a1) * q, w, col); } };
+      const W0 = '#f2f1ea', PK = '#eea6b9';
+      const top = M({ map: X.canvasTex('icut', 1024, 1024, (c, W) => {
+        // the slate: green-black with a fine grain and the cloudy smears an eraser leaves
+        c.fillStyle = '#1f2b26'; c.fillRect(0, 0, W, W);
+        for (let i = 0; i < 26000; i++) { c.fillStyle = rnd() < .5 ? `rgba(0,0,0,${.05 + rnd() * .08})` : `rgba(160,190,175,${.02 + rnd() * .035})`; c.fillRect(rnd() * W, rnd() * W, 1 + rnd() * 2, 1 + rnd() * 2); }
+        for (let i = 0; i < 9; i++) { const x = rnd() * W, y = rnd() * W, w = 160 + rnd() * 260, h = 40 + rnd() * 80; const g = c.createRadialGradient(x, y, 4, x, y, w * .6); g.addColorStop(0, 'rgba(210,225,215,.07)'); g.addColorStop(1, 'rgba(210,225,215,0)'); c.fillStyle = g; c.save(); c.translate(x, y); c.rotate((rnd() - .5) * .6); c.scale(1, h / w); c.translate(-x, -y); c.beginPath(); c.arc(x, y, w * .6, 0, 7); c.fill(); c.restore(); }
+        // a corner of the big board, close up: one crossing of the big chalk grid, four small boards each with its own small grid
+        const m = W * .03, S3 = (W - 2 * m) / 2;
+        chalk(c, m + S3 + (rnd() - .5) * 6, 0, m + S3 + (rnd() - .5) * 6, W, 30, W0); chalk(c, 0, m + S3 + (rnd() - .5) * 6, W, m + S3 + (rnd() - .5) * 6, 30, W0);
+        for (let by = 0; by < 2; by++) for (let bx = 0; bx < 2; bx++) {
+          const ox = m + bx * S3 + S3 * .13, oy = m + by * S3 + S3 * .13, s = S3 * .74;
+          for (let i = 1; i < 3; i++) { chalk(c, ox + i * s / 3, oy, ox + i * s / 3, oy + s, 13, W0); chalk(c, ox, oy + i * s / 3, ox + s, oy + i * s / 3, 13, W0); }
+        }
+        const cell = (bx, by, cx, cy) => [m + bx * S3 + S3 * .13 + (cx + .5) * S3 * .74 / 3, m + by * S3 + S3 * .13 + (cy + .5) * S3 * .74 / 3];
+        [[0, 0, 0, 0, 1], [0, 0, 2, 0, 2], [0, 0, 1, 1, 1], [0, 0, 2, 2, 2], [0, 1, 0, 1, 2], [0, 1, 1, 1, 1], [0, 1, 2, 1, 2], [0, 1, 1, 2, 1], [1, 1, 2, 0, 2], [1, 1, 0, 2, 1], [1, 1, 1, 1, 2]].forEach(([bx, by, cx, cy, p]) => { const [x, y] = cell(bx, by, cx, cy), r = S3 * .74 / 3 * .3; p === 1 ? X2(c, x, y, r, 15, W0) : O2(c, x, y, r, 13, PK); });
+        // the top-right board won by ×: its big chalk × over the small grid
+        X2(c, m + 1.5 * S3, m + .5 * S3, S3 * .36, 40, W0);
+      }), roughness: .88 });
+      const g = boardChunk(3, 3.6, top, M({ map: X.wood('icutw', '#c79a62', '#8a5f30'), roughness: .55 }));
+      // the chalk sticks: rounded ends, a dusty surface; the white one worn to a slant at the writing end
+      const dust = (key, base) => X.canvasTex(key, 128, 128, (c, W) => { c.fillStyle = base; c.fillRect(0, 0, W, W); for (let i = 0; i < 1600; i++) { c.fillStyle = rnd() < .5 ? 'rgba(0,0,0,.06)' : 'rgba(255,255,255,.18)'; c.fillRect(rnd() * W, rnd() * W, 1 + rnd() * 2, 1 + rnd() * 2); } });
+      const stick = (len, r, map) => { const pts = []; pts.push(new T.Vector2(0, -len / 2)); for (let i = 0; i <= 6; i++) { const a = -Math.PI / 2 + Math.PI / 2 * i / 6; pts.push(new T.Vector2(r * Math.cos(a) * (i ? 1 : .001), -len / 2 + r * .5 + Math.sin(a) * r * .5)); } pts.push(new T.Vector2(r, len / 2 - r * .5)); for (let i = 0; i <= 6; i++) { const a = Math.PI / 2 * i / 6; pts.push(new T.Vector2(Math.max(.001, r * Math.cos(a)), len / 2 - r * .5 + Math.sin(a) * r * .4)); }
+        const o = mesh(new T.LatheGeometry(pts, 28), M({ map, roughness: .96 })); return o; };
+      const wS = stick(.95, .1, dust('icutcw', '#f4f2ea')), pS = stick(.62, .1, dust('icutcp', '#f1aec0'));
+      g.add(at(wS, .62, .6, 1.18, 0, 0, Math.PI / 2)); wS.rotation.set(0, .5, Math.PI / 2);
+      g.add(at(pS, -.2, .6, 1.3, 0, 0, Math.PI / 2)); pS.rotation.set(0, -.25, Math.PI / 2);
+      for (let i = 0; i < 14; i++) { const d = ball(.018 + rnd() * .02, C(0xf6f4ee, { roughness: 1 })); d.position.set(1.0 + rnd() * .25, .5, 1.32 + rnd() * .14); d.scale.y = .4; g.add(d); }
+      return g;
+    },
+    liarsdice() {   // ライアーダイス (liarsdice/, 2026-12-05): the game's green baize in a walnut frame; a stitched leather dice cup lies on
+      // its side, mouth toward the viewer, and its five bone dice have rolled out in front — three 5s and a 1 (the wild one) and a 3:
+      // “four fives” would be true
+      const g0 = new T.Group();
+      const baize = X.canvasTex('ic-ldbz', 512, 512, (c, W) => {
+        const gr = c.createRadialGradient(W * .5, W * .42, 20, W * .5, W * .5, W * .72); gr.addColorStop(0, '#3a7d52'); gr.addColorStop(1, '#173f28'); c.fillStyle = gr; c.fillRect(0, 0, W, W);
+        let sd = 5; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+        for (let i = 0; i < 14000; i++) { const v = rnd(); c.fillStyle = v < .5 ? `rgba(8,30,16,${.06 + rnd() * .1})` : `rgba(170,220,180,${.03 + rnd() * .05})`; c.fillRect(rnd() * W, rnd() * W, 1 + rnd() * 1.6, 1 + rnd() * 1.6); }
+      });
+      const top = mesh(new T.PlaneGeometry(3.3, 3.3), M({ map: baize, roughness: .95, bumpScale: .02 })); top.rotation.x = -Math.PI / 2; top.position.y = .004; top.receiveShadow = true; g0.add(top);
+      // leather: brown with a pebbled grain, darker creases, a stitched band near the mouth and the base (v runs base → mouth → inside)
+      const leather = X.canvasTex('ic-ldlt', 512, 512, (c, W, H) => {
+        c.fillStyle = '#5e321a'; c.fillRect(0, 0, W, H);   // (the lathe stretches u about 3× — the pebbles are drawn narrow so they come out round)
+        let sd = 3; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+        for (let i = 0; i < 9000; i++) { const x = rnd() * W, y = rnd() * H, r = 1.2 + rnd() * 2.6; c.fillStyle = rnd() < .55 ? `rgba(28,12,4,${.14 + rnd() * .2})` : `rgba(170,105,62,${.1 + rnd() * .14})`; c.beginPath(); c.ellipse(x, y, r * .4, r, 0, 0, 7); c.fill(); }
+        const band = y => { c.fillStyle = 'rgba(20,8,2,.45)'; c.fillRect(0, y - 12, W, 4); c.fillRect(0, y + 10, W, 4); c.fillStyle = '#efdcae'; for (let x = 2; x < W; x += 9) c.fillRect(x, y - 3, 5, 6); };
+        band(H * .14); band(H * .44);
+      });
+      const leatherM = M({ map: leather, roughness: .5, bumpScale: .03 });
+      const R0 = .62, R1 = .74, HH = 1.45, TK = .07, pts = [];
+      pts.push(new T.Vector2(0, 0)); pts.push(new T.Vector2(R0 - .06, 0)); pts.push(new T.Vector2(R0, .06));
+      for (let i = 1; i <= 8; i++) { const t = i / 8; pts.push(new T.Vector2(R0 + (R1 - R0) * t, .06 + (HH - .16) * t)); }
+      for (let i = 0; i <= 8; i++) { const a = -Math.PI / 2 + Math.PI * i / 8; pts.push(new T.Vector2(R1 - TK / 2 + Math.cos(a) * (TK / 2 + .03), HH - .06 + Math.sin(a) * .06)); }   // the rolled rim
+      pts.push(new T.Vector2(R1 - TK - .02, HH - .12)); pts.push(new T.Vector2(R0 - TK, .1)); pts.push(new T.Vector2(0, .1));
+      const cupG = new T.LatheGeometry(pts, 40);
+      const cup = mesh(cupG, leatherM);
+      const inside = mesh(new T.CircleGeometry(R0 - TK, 32), C(0x1c0f08, { roughness: .9 })); inside.rotation.x = -Math.PI / 2; inside.position.y = .102; cup.add(inside);
+      // lying on its side: the axis toward the viewer (local −x, +z), resting on the felt; tapered, so it tips a little
+      const tip = Math.atan2(R1 - R0, HH);
+      const lay = new T.Group(); cup.rotation.x = Math.PI / 2 - tip; cup.position.y = 0; lay.add(cup);
+      const turn = new T.Group(); turn.add(lay); turn.rotation.y = -Math.PI / 4 + .25; turn.position.set(.5, (R1 - .02) * 1.3, -.6); turn.scale.setScalar(1.3); lay.position.z = -HH * .55; g0.add(turn);
+      // bone dice: a warm ivory with fine pores, dark drilled pips
+      const bone = X.canvasTex('ic-ldbn', 256, 256, (c, W) => {
+        c.fillStyle = '#e4d3ac'; c.fillRect(0, 0, W, W);
+        let sd = 9; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+        for (let i = 0; i < 2200; i++) { c.fillStyle = rnd() < .6 ? `rgba(150,120,70,${.08 + rnd() * .14})` : `rgba(255,252,240,${.2 + rnd() * .2})`; c.fillRect(rnd() * W, rnd() * W, 1 + rnd() * 2, 1); }
+        c.strokeStyle = 'rgba(160,130,80,.12)'; c.lineWidth = 1; for (let i = 0; i < 18; i++) { const y = rnd() * W; c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(W * .3, y + rnd() * 8 - 4, W * .7, y + rnd() * 8 - 4, W, y + rnd() * 6 - 3); c.stroke(); }
+      }, true);
+      bone.wrapS = bone.wrapT = T.RepeatWrapping;
+      const boneM = M({ map: bone, roughness: .38, bumpScale: .008 }), pipM = C(0x1a120c, { roughness: .7 });
+      const P = { 1: [[0, 0]], 2: [[-.24, -.24], [.24, .24]], 3: [[-.26, -.26], [0, 0], [.26, .26]], 4: [[-.24, -.24], [.24, -.24], [-.24, .24], [.24, .24]], 5: [[-.26, -.26], [.26, -.26], [0, 0], [-.26, .26], [.26, .26]], 6: [[-.26, -.27], [.26, -.27], [-.26, 0], [.26, 0], [-.26, .27], [.26, .27]] };
+      const pipGeo = new T.SphereGeometry(1, 16, 10);
+      const boneDie = (faces) => {   // faces: [top, bottom, +z, −z, +x, −x]
+        const d = new T.Group(); d.add(at(rbox(1, 1, 1, .13, boneM, true), 0, -.5, 0));
+        const put = (n, ax, sg) => P[n].forEach(([u, v]) => { const p = mesh(pipGeo, pipM), r = n === 1 ? .16 : .105; p.scale.set(r, r, r); p.castShadow = false;
+          const o = .5 - .006; if (ax === 'y') { p.position.set(u, sg * o, v); p.scale.y = .012; } else if (ax === 'z') { p.position.set(u, v, sg * o); p.scale.z = .012; } else { p.position.set(sg * o, u, v); p.scale.x = .012; } d.add(p); });
+        put(faces[0], 'y', 1); put(faces[1], 'y', -1); put(faces[2], 'z', 1); put(faces[3], 'z', -1); put(faces[4], 'x', 1); put(faces[5], 'x', -1);
+        return d; };
+      const S = .56;
+      [[[5, 2, 3, 4, 6, 1], -.7, .35, .2], [[5, 2, 1, 6, 4, 3], .05, .85, -.5], [[1, 6, 2, 5, 3, 4], -.5, 1.3, .9], [[5, 2, 6, 1, 3, 4], .75, 1.3, .35], [[3, 4, 5, 2, 1, 6], -1.2, 1.05, -.3]].forEach(([f, x, z, ry]) => {
+        const d = boneDie(f); d.scale.setScalar(S); d.position.set(x, S, z); d.rotation.y = ry; g0.add(d); });
+      return g0;
+    },
     poker() {   // a luxury black felt square: toy chip stacks (red / black / white), pocket aces leaning on the chips, a dealer button
       const g0 = new T.Group();
       const faceTex = (k, r, su) => X.canvasTex('ic-pk' + k, 256, 352, (c, W, H) => {
@@ -2104,13 +2252,13 @@
   };
 
   // post-process: pieces onto the thick base; scenes without a board get a square plinth
-  const PLINTH = { random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0xf7f9f8, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0xe7a1bd, 3.9], hashi: [0xf4e3b8, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], blackjack: [0x0b3a3a, 3.9] };
+  const PLINTH = { random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0xf7f9f8, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0xe7a1bd, 3.9], hashi: [0xf4e3b8, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
   const FIX = {};
   Object.keys(ICONS).forEach(id => {
     FIX[id] = () => {
       const g = ICONS[id]();
       if (PLINTH[id]) {
-        const [col, size] = PLINTH[id], wrap = new T.Group(), pl = rbox(size, BASE_H, size, .34, id === 'mancala' ? M({ map: softWood('icpl', '#d39a5c', '#8a5a2a'), roughness: .5 }) : gloss(col), true);
+        const [col, size] = PLINTH[id], wrap = new T.Group(), pl = rbox(size, BASE_H, size, .34, id === 'mancala' ? M({ map: softWood('icpl', '#d39a5c', '#8a5a2a'), roughness: .5 }) : id === 'liarsdice' ? M({ map: X.wood('icpl-wal', '#6a4128', '#3a2214'), roughness: .42 }) : gloss(col), true);
         g.position.y = BASE_H; pl.userData.part = 'base'; wrap.add(pl, g); return wrap;
       }
       const lift = g.userData.lift || 0;

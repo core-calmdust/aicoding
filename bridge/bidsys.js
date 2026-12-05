@@ -60,7 +60,8 @@ function sh(o) { return Object.assign({ h: [0, 37], mn: [0, 0, 0, 0], mx: [13, 1
 const mn = (s, n, base) => { const a = (base || [0, 0, 0, 0]).slice(); a[s] = n; return a; };
 const mx = (s, n, base) => { const a = (base || [13, 13, 13, 13]).slice(); a[s] = n; return a; };
 // 条件が分布点（dp：サポートポイント、tp：長さの点）を使う規則は、見せる HCP の下限を分布点の分だけ下げる（説明と推論が実際の手と食い違わないように）
-const R = (c, t, show, k, v) => { const o = sh(show || {}); if (/\.(dp|tp)\b/.test(String(t)) && o.h[0] > 0) o.h = [Math.max(0, o.h[0] - 4), o.h[1]]; return { c, t, sh: o, k, v: v || {} }; };
+// （h は推論用の幅、hd は画面に出す本来の幅：分布点を数える規則では、推論の下限だけ下げ、表示はもとの点数のまま）
+const R = (c, t, show, k, v) => { const o = sh(show || {}); if (/\.(dp|tp)\b/.test(String(t)) && o.h[0] > 0) { o.hd = o.h.slice(); o.h = [Math.max(0, o.h[0] - 4), o.h[1]]; } return { c, t, sh: o, k, v: v || {} }; };
 const P = (k, show) => R(PASS, () => true, show || {}, k || 'pass');
 
 /* ---------- openings ---------- */
@@ -384,7 +385,13 @@ function advance(ctx, f) {
 function respondOver(o, ctx, f) {
   const L = [], rc = ctx.rho.c, lb = ctx.lb.bid, os = strainOf(o);
   if (rc === DBL) {   // opener's suit doubled: redouble with 10+, raises as usual (a little weaker)
-    L.push(R(RDBL, g => g.hcp >= 10, { h: H(10), cv: 'rdbl' }, 'rdbl'));
+    if (level(o) >= 2 && os < 4 && o !== bid(2, 0)) {   // a doubled preempt / weak two / 2♣ etc.: no redouble — raise with a fit (game with 15+), else pass
+      if (level(o) <= 3 && MAJ(os)) L.push(R(bid(4, os), g => g.L[os] >= 2 && g.hcp >= 14, { h: H(14), mn: mn(os, 2) }, 'raiseG', { s: os }));
+      L.push(R(bid(level(o) + 1, os), g => g.L[os] >= 3 && g.hcp <= 13 && level(o) + 1 <= 4, { mn: mn(os, 3) }, 'raiseP', { s: os }));
+      L.push(P('pass'));
+      return L;
+    }
+    L.push(R(RDBL, g => g.hcp >= 10 && level(o) === 1, { h: H(10), cv: 'rdbl' }, 'rdbl'));
     if (os < 4) { L.push(R(bid(level(o) + 1, os), g => g.L[os] >= (MAJ(os) ? 3 : 5) && g.dp >= 5 && g.dp <= 9, { h: H(5, 9), mn: mn(os, MAJ(os) ? 3 : 5) }, 'raise1', { s: os })); }
     for (const s of [3, 2]) if (s !== os && bid(1, s) > o) L.push(R(bid(1, s), g => g.L[s] >= 4 && g.hcp >= 6, { h: H(6, 9), mn: mn(s, 4) }, 'new1', { s }));
     L.push(P('pass'));

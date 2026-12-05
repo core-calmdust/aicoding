@@ -1,6 +1,7 @@
 # ライアーダイス（liarsdice/）仕様
 
-- 公開：2026-11-28（ALPHA）。2D専用のダイスゲーム（大百科の3D卓は今回は作らない）。トップページ `index.html` の GAMES に `alpha:true`（cat `card`、kind `DICE GAME`、key `lr`）。
+- 公開：2026-11-28（ALPHA）。2026-12-05 に大百科の3D卓を追加（下の「大百科の3D卓」）。
+- 大百科の3Dアイコン（2026-12-05）：`images/atlas/liarsdice.webp`（`atlas/icons3d.js` の `liarsdice()`：ウォールナットの土台（`PLINTH` の木目）に緑のラシャ、横倒しの革のダイスカップ（シボ・生成りのステッチ2本・巻いた縁・中は暗い）から骨のダイス5個（5・5・5・1・3＝ワイルド込みで「5が4個」）が転がり出た図）。採点：素材感4・陰影4・ベクター感の無さ4・視認性5・統一感4。大百科の一覧には 2026-12-05 に ALPHA で登録（`liarsdice/tools/register-atlas.py`＋`atlas-texts.json`：`shared/atlas.js` の項目・読み物・更新履歴・一覧サムネ `atlas/shots/liarsdice.webp`・紹介文14言語）。トップページ `index.html` の GAMES に `alpha:true`（cat `card`、kind `DICE GAME`、key `lr`）。
 - 画面の土台はポーカー／掼蛋と同じ（`app.css` の前半はその共通部分。後半の `ld-*` がこのゲームの卓）。
 
 ## ルール（実装：`engine.js`、テスト：`tools/test.js`）
@@ -98,3 +99,16 @@
 - チュートリアル：playwright で PC 1440×900・1280×720、スマホ 390×844・360×640（タッチ）、ja・en・de・ru・hi・ar（360×640 は ja・de）で21手順を最後まで自動で通し、各手順で「吹き出しと光の枠の重なり0・説明文が言及する物（see）との重なり0・画面外へのはみ出し0・吹き出し内のスクロールなし・横スクロールなし・コンソールエラーなし」を確認。宣言の課題では、違う操作の理由がダウト・カルサ・宣言ボタンを覆わないことも確認。案内ボックスの「次から表示しない」、ルール／レッスンからの開始、やめると元の対局に戻ること、新しい対局で止まることも確認。
 - `node liarsdice/tools/test.js`（ルール・確率・ランダム対局 250 局で違反なし）、`node liarsdice/tools/check_lessons.js`、`node liarsdice/tools/i18n-build.js`（12言語のキーとプレースホルダー一致）。
 - playwright で PC 1440×900・1920×1080・スマホ 390×844（タッチ）、ja・en・de・ru・ar（RTL）で操作・スクリーンショット。1局を最後まで自動で通し、結果ダイアログ・振り返り・戦績記録まで確認。ボタン文字のはみ出しなし、コンソールエラーなし。
+
+## 大百科の3D卓（2026-12-05、ALPHA）
+
+- ファイル：`atlas/models/liarsdice.js`（卓・カップ・ダイス）、`atlas/games/liarsdice.js`（対局）、`atlas/rules/liarsdice.js`（ルールコース）。エンジン・AI は2Dの `liarsdice/engine.js`・`ai.js` をそのまま読む（Lv.1〜20 も2Dと同じ）。`lazy.js` の G/F、`tables3d.js` の BOARDS/PIECES/背景色、`app.js` の MXG に登録。
+- 卓：ウォールナットの縁（角丸・ステッチ）に布。布は2Dの4種（緑のラシャ＝既定・赤茶の革・生成りの革・紺のラシャ、`atlas-liarsdice-look`）。ダイスは2Dの4種（骨＝既定・黒檀・柘植・赤い樹脂、`atlas-liarsdice-pc3`）。カップは席ごとに革の色を変える（茶・黒・赤茶・生成り・栗・オリーブ）。
+- 人数：2〜6人（既定4人）、AI戦のみ（レート戦・オンラインは3D卓では未対応＝2Dで遊ぶ）。席は手前があなた、左・奥・右の順に楕円上に並ぶ。名前札（DOM、毎フレーム投影）に残りダイス数、手番の席は黄色。宣言は吹き出しで出す。
+- 演出：ラウンド頭に全員のカップを振る（揺れ＋跳ね→伏せる音）。自分のカップだけ持ち上げて横に置き、5個を並べて見せる。ダウト／カルサで全員のカップが持ち上がり、宣言の目（とワイルドの1）が順に光って数が数え上がる（中央の大きな数字）。負けた人のダイスは1個卓の外へ飛ぶ。「つぎのラウンド ▶」（6.5秒で自動）。
+- 操作：画面下の宣言バー（個数 −/＋、目1〜6のダイス絵ボタンに「◯個から」、ダウト・カルサ・宣言）。出せない目・個数は押せない。ヒントは `LDAI.coach`、投了あり、待ったなし。
+- ルールコース「ダイスン」（10ステップ、2Dの r.* 文を使う、ステップ1でカップをタップする課題）。
+- 画像：一覧サムネ `atlas/shots/liarsdice.webp`（`tools/shots.js liarsdice`）、OG `images/atlas/og/liarsdice.jpg`＋`atlas/s/liarsdice.html`、布の絵 `atlas/img/board-/boardic-liarsdice-<look>.webp`（`atlas/tools/boardicon.html?game=liarsdice`）、ダイスの絵 `atlas/img/pc3-liarsdice-<set>.webp`（`atlas/tools/ldpiece.html?set=`）。
+- ボスは置かない（ポーカー・ハーツなど多人数のカード／ダイス卓と同じ扱い）。パズル・3Dレッスンはなし。
+- 採点（5点満点）：素材感4（革のシボ・布の毛羽・骨の斑）・陰影4・ベクター感の無さ4・視認性4（ダイスの目は真上寄りの視点で読める）・統一感4（ほかの3D卓と同じ部屋・HUD・下のボタン）。
+- 検証：Playwright で PC 1280/1440/1920・スマホ 390 を1局ずつ（ja/en/ar）、宣言バーのクリック、ルールコース全ステップ、コンソールエラーなし。

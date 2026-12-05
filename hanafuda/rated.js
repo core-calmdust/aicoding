@@ -4,8 +4,9 @@
 'use strict';
 const A = window.HFApp, HF = window.HF;
 const RT_STORE = 'aicoding-hanafuda-rated', RT_START = 900;
-// Lv.1..20 on the common scale (luck-heavy game: 400 → 1900; spacing follows the paired self-play measurements)
-const RT_LV = [0, 400, 470, 540, 610, 680, 750, 820, 890, 960, 1030, 1100, 1180, 1260, 1340, 1420, 1500, 1580, 1660, 1780, 1900];
+// Lv.1..9 on the common scale (luck-heavy game: 400 → 1900; spacing in proportion to the measured steps, 2026-12-05:
+// +1.03 +0.80 +0.91 +0.71 +0.87 +0.48 +0.77 +0.71 pts a month, claude/hanafuda-spec.md). The rating itself is kept when the levels change.
+const RT_LV = [0, 400, 650, 840, 1050, 1220, 1430, 1550, 1730, 1900];
 const RT = {
 ja: { ai: 'AI戦', rated: 'レート戦', title: 'レーティング', rec: '{n}局 {w}勝 {l}敗 {d}分', none: 'まだ対局していません', prov: '暫定', vs: '相手：AI Lv.{lv}（R {r}）', res: 'R {o} → {n}（{d}）', note: 'レート戦は標準ルール・6か月で戦います。ヒントとコーチはお休みです。', rest: 'レート戦の間、コーチはお休みです。',
   rv: '振り返る', rvH: '振り返り', best: '最善', good: '悪くない', dub: '疑問手', bad: '悪手', rvBetter: 'より良い手：{c}', rvTake: '{c}を取る', rvDrop: '場に出す', rvSum: 'この月の判断：最善 {a}・悪くない {b}・疑問手 {c}・悪手 {d}', rvWait: '読んでいます…', rvKoi: 'こいこい', rvStop: '勝負', rvClose: '振り返りを閉じる', rvLoss: '見込み {x}点 差' },
@@ -43,7 +44,7 @@ function pick(R0) {
   if (window.Placement && Placement.on(S0)) return Placement.pick(S0, RT_LV.map((x, i) => [i, x]).slice(1));
   const u = Math.random(), v = Math.random();
   const off = u < 0.1 ? 150 + v * 150 : u < 0.2 ? -(150 + v * 150) : (v * 2 - 1) * 100, target = S0.r + off;
-  let lv = 1; for (let i = 1; i <= 20; i++) if (Math.abs(RT_LV[i] - target) < Math.abs(RT_LV[lv] - target)) lv = i;
+  let lv = 1; for (let i = 1; i < RT_LV.length; i++) if (Math.abs(RT_LV[i] - target) < Math.abs(RT_LV[lv] - target)) lv = i;
   return { lv, or: RT_LV[lv] };
 }
 const sign = d => (d >= 0 ? '+' : '−') + Math.abs(d);
@@ -60,7 +61,7 @@ function settle(m, sc) {
   if (pl && pl.final) Placement.reveal(S, 'Lv.' + nearestLv(now));
   return R.done;
 }
-function nearestLv(x) { let k = 1; for (let i = 1; i <= 20; i++) if (Math.abs(RT_LV[i] - x) < Math.abs(RT_LV[k] - x)) k = i; return k; }
+function nearestLv(x) { let k = 1; for (let i = 1; i < RT_LV.length; i++) if (Math.abs(RT_LV[i] - x) < Math.abs(RT_LV[k] - x)) k = i; return k; }
 function card() {
   const S = load();
   const badge = window.Placement && Placement.on(S) ? Placement.badge(S) : S.n < 10 ? `<span class="rt-prov">${E(r('prov'))}</span>` : '';
@@ -87,7 +88,7 @@ async function review(m, think, box) {
   for (let i = 0; i < dec.length; i++) {
     const { s, a } = dec[i];
     if (HF.actions(s).length < 2) continue;
-    const res = await think(s, 17);
+    const res = await think(s, window.HFAI ? HFAI.COACH : 10);
     const sc = Object.fromEntries(res.scores.map(x => [String(x.a), x.v]));
     const bestA = res.scores[0].a, myName = actName(s, a);
     // equivalent actions (two chaff of the same month…) count as the same move

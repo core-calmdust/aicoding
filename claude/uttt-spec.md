@@ -1,6 +1,6 @@
 # アルティメット三目並べ（uttt/）仕様
 
-URL: https://core-calmdust.github.io/aicoding/uttt/ ／ トップは「コネクトフォー」の次（cat: line、ALPHA、key `ut`、サムネ images/uttt.webp・アイコン images/icons/uttt.svg）。テーマ色 #ff9a76（アクセント）／#121519（グラファイト）。オンラインは「準備中」（firebase-config.js は null）。3D（atlas）版は今回作らない。
+URL: https://core-calmdust.github.io/aicoding/uttt/ ／ トップは「コネクトフォー」の次（cat: line、ALPHA、key `ut`、サムネ images/uttt.webp・アイコン images/icons/uttt.svg）。テーマ色 #ff9a76（アクセント）／#121519（グラファイト）。オンラインは「準備中」（firebase-config.js は null）。大百科の3D卓は下の「大百科の3D卓」。
 
 ## ルール（既定＝いま主流のルール）
 - 3×3 の小盤を 3×3 に並べた大盤（81マス）。× が先手。最初の1手だけ81マスのどこでもよい。
@@ -65,3 +65,24 @@ URL: https://core-calmdust.github.io/aicoding/uttt/ ／ トップは「コネク
 
 ## 残り
 - オンライン対戦（準備中）。3D 版（atlas）。
+
+## 大百科の3D卓（2026-12-05）
+- 一覧に ALPHA で登録（shared/atlas.js GAMES：コネクトフォーの次、cat line・also paper、total pz 150・ls 8、記録の読み取り READ.uttt）。説明・歴史・ニュース・一言（14言語）は `uttt/tools/atlas-texts.json`、登録は `python3 uttt/tools/register-atlas.py`（何度実行しても同じ）。共有ページ atlas/s/uttt.html・リンク画像 images/atlas/og/uttt.jpg（og-cards.html）・一覧のサムネ atlas/shots/uttt.webp（tools/shots.js）。
+- 3Dアイコン images/atlas/uttt.webp（atlas/icons3d.js uttt()、tools/icons.html → icon-post.py）：オーク枠の学校の石板の一角を寄りで、大きなチョークの格子の交点と4つの小盤（それぞれに小さな格子）、小さな×と淡いピンクの○、右上の小盤を取った大きな×。手前に白とピンクのチョーク（ろくろの丸い端、粉っぽい表面）と粉。チョークの線は粒を並べて描く（かすれ・切れ）。前の平らな画像は使わない。
+- ファイル：盤と印 `atlas/models/uttt.js`（`Table3D.uttt`・`MODELS.uttt`）、卓で遊ぶ `atlas/games/uttt.js`（`Atlas3D.uttt`、`mx: true`）、ルールコース `atlas/rules/uttt.js`。読み込みは `atlas/lazy.js`（G・F）。`atlas/tables3d.js` に盤6種・印4種と名前（2D版の14言語の名前）・背景色、`atlas/app.js` の `MXG`・`RTG.uttt`・`R3`。
+- 盤6種（`atlas-uttt-look`、既定は学校の石板）：2D版の `uttt/img/bd-<look>.webp`（格子ごと描いた絵）を厚い板の上面に貼り、まわりに留め継ぎの木の枠をその場で描く（木目は各辺に沿う。石板＝オーク、くるみ＝ウォルナット、和紙＝檜、古紙＝濃い木、大理石＝緑がかった黒の大理石、桜＝黒檀）。マスの位置は gen_art.py と同じ（余白 M .05・小盤の間 G .035）。
+- 印4種（`atlas-uttt-pc3`、既定はチョーク＝白×・淡いピンク○）：チョーク・筆・ペンは2D版の `mk-<set>-<x|o>-<k>.webp`（手描きの6変種）を盤面に描く（ふわっと現れ、チョークのこすれる音）。トークンは3D：朱漆の×（角を丸めた棒2本、クリアコート）と象牙の○（輪）で、上から置かれて小さく弾む。取った小盤は暗くして2D版の大きな印 `bg-*`（トークンは大きな3Dのトークン、小盤の小さなトークンは片づける）、引き分けの小盤は暗くするだけ。大盤で3つ並んだら `ln-*` の線で消す。
+- 卓で遊ぶ：AI（Lv.1〜20、2D版と同じ engine.js をワーカーで。`{ type: 'think', start: null, moves, level, rule: 'std' }`）・レート戦（`RTG.uttt`：2D版と同じ記録 `aicoding-uttt-rated`・RT_LV・5分＋3秒）・二人で対戦。標準ルールのみ（ルール違いは2D版）。送られた小盤は細い枠（石板ではチョークの白、ほかは金）と淡い光、どこでも置けるときは盤全体に枠1つ。最後の手は細い枠。違うマスを押すと「光っている小盤のあいたマスに置けます」。待った・ヒント（Lv.14 の手）・投了・時間切れ。上部の表示は取った小盤の数。
+- ルールコース（案内役：ガチャのレンジリル av/renju-0、明るく、うまくいったときだけ「リル」）：10ステップ（あいさつ・小盤をタップ・最初の1手はどこでも・送られた小盤に置く・左下へ送る・小盤を取る・決着した小盤へ送られたらどこでも・大盤で3つ並べて勝つ・引き分けの小盤と引き分け・対局へ）。課題は engine.js の合法手で判定。14言語。
+- ボス（`atlas/npc/roster.js`、7体、画像 images/atlas/av/boss-uttt-*）：ラクガキヒヨ（ノートのすみのひよこ）・ピクニックマウス（ピクニックのお弁当屋）・スウガクホー（ピクニックで遊んでいた数学者）・ラクガキツネ（へたな絵で数学を語るブロガー）・コードペン（対戦プログラム大会のプログラマー）・オクリザル（好きな小盤へ送りつける暴れん坊）・ココノツドラゴン（九つの盤を同時に読む王、UR）。まめちしき（14言語）は出典の範囲：2013年のオーリンのブログ、ピクニックの数学者、ふつうの三目並べは引き分け、最初の記事のルールでは先手必勝。
+- パズル・レッスンのタブ：一覧と記録は2D版のもの。3D卓で解くのはまだで、2D版が開く（2D版は `?mode=puzzle` / `?mode=lesson` でパズル帳・レッスン一覧を開くようにした。ブレイクスルーの2D版も同じ）。
+- 画像：盤アイコン atlas/img/boardic-uttt-<look>.webp（tools/boardicon.html）、盤サムネ board-uttt-<look>.webp（盤に合う印で：石板＝チョーク・和紙＝筆・古紙＝ペン・ほか＝トークン）、印 pc3-uttt-<set>.webp（新設 tools/utpiece.html：その印に合う盤の中央の小盤に×と○を2つずつ）。
+- 採点（大百科の3D盤と並べて、各5点・4以上が条件。/home/claude/bt3d-shots/ut*.png、/tmp/utimg/boards-all.png で確認）：
+
+| 項目 | 点 | メモ |
+|---|---|---|
+| 素材感 | 5 | 2D版のレンダリング画像（石板の粒・木目・和紙）をそのまま上面に、枠は木目が各辺に沿う留め継ぎ |
+| 陰影 | 4 | 板の面取りと接地影、枠と盤面の段の影、トークンの照りと影。チョークは平らな描画なので陰影は盤面のもの |
+| ベクター感の無さ | 5 | 印はすべて手描きの変種（チョークのかすれ・筆のかすれ・インクのにじみ）か3Dのトークン |
+| 視認性 | 5 | 送り先の枠と淡い光、最後の手の枠。白×とピンク○は石板で見分けやすい |
+| 統一感 | 4 | 2D版の既定（石板＋チョーク）が既定。大百科のほかの盤（ブレイクスルー・チェッカー）と同じ厚い板と枠 |

@@ -1,7 +1,10 @@
 # ハーツ（Hearts）仕様（hearts/）
 
 - 公開：2026-11-28（ALPHA）。カードゲーム（2Dのみ・3D卓なし）。トップページ `index.html` の GAMES で guandan の直後（`id:'hearts'`、key `ht`、サムネ `images/hearts.webp`、アイコン `images/icons/hearts.svg`）。
-- 大百科（`shared/atlas.js`）への登録と 3D 版は今回は作らない（ブリーフどおり後日）。オンラインは未実装（ボタンなし）。
+- 大百科（2026-12-05）：一覧に ALPHA で登録（`shared/atlas.js` の GAMES・READ、`atlas/app.js` の R3・**CARD2D**）。カードゲームは大百科でも2Dオンリー（ユーザー決定）なので3D卓はなく、カードの「あそぶ」でこの2Dページを開く（ポーカー・ブリッジ・掼蛋と同じ）。登録は `python3 hearts/tools/register-atlas.py`（文は `hearts/tools/atlas-texts.json`、14言語：名前・一覧のひとこと・about・hist・お知らせ）。歴史の文は下の出典の範囲だけ。
+  - 3Dアイコン `images/atlas/hearts.webp`（`atlas/icons3d.js` の `hearts()`：既定卓のロイヤルブルーのフェルトに象牙の縁、大きく立てたスペードのクイーン（金の冠）、手前に立つぷっくりした赤いハート、左に A♥ K♥ 9♥ の扇。土台は濃紺 `PLINTH`）。`atlas/tools/icons.html?id=hearts&s=1920` → `icon-post.py`。一覧のサムネ `atlas/shots/hearts.webp`（`node tools/shots.js hearts`）、共有カード `images/atlas/og/hearts.jpg`・`atlas/s/hearts.html`。
+  - アイコンの採点（ポーカー・ブリッジ・花札と並べて）：素材感4（フェルトの毛羽と織り目、カードの縁の厚み）・陰影4（立てた札とハートの接地影、ハートのクリアコート）・ベクター感の無さ4・視認性5（Q♠と赤いハートが小さくても読める）・統一感4。
+- オンラインは未実装（ボタンなし）。
 - パズルは作らない（ユーザー了承済み）。
 
 ## 出典（ルール・歴史・戦術）

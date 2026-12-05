@@ -160,6 +160,9 @@ html[data-back=red] .hf.back{background-color:#3e0c0b;background-image:image-set
 .lv{display:flex;align-items:center;gap:12px}
 .lv input{flex:1;accent-color:var(--accent)}
 .lv b{min-width:64px;text-align:end;font-size:18px}
+.lvcol{min-width:0}
+.lvd{margin:4px 0 0;font-size:14px;line-height:1.45;color:var(--muted,#b9b0a2);min-height:1.45em}
+@media (max-width:700px){.lvd{min-height:2.9em}}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .tile{border:2px solid var(--line);border-radius:12px;padding:8px;background:var(--panel);display:flex;flex-direction:column;align-items:center;gap:6px;font-size:14px;font-weight:700}
 .tile.on{border-color:var(--accent)}
@@ -194,7 +197,7 @@ html[data-back=red] .hf.back{background-color:#3e0c0b;background-image:image-set
   .hand{gap:3px}
   .mid{flex-wrap:nowrap}
   .field{grid-template-columns:repeat(auto-fill,var(--cw))}
-  .field{min-width:0;max-width:none;grid-template-columns:repeat(auto-fill,var(--cw));gap:5px}
+  .field{min-width:0;max-width:none;grid-template-columns:repeat(auto-fill,var(--cw))!important;gap:5px}   /* (!important: over app.js's inline column count — with the card waiting for a choice beside it, the field wraps instead of pushing that card out of the table, 2026-12-05) */
   .drawn{flex-basis:auto;min-width:0;height:auto}
   .drawn:empty{display:none}
   .opp-hand .hf{width:calc(var(--cw) * .75)}

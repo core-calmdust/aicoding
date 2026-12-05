@@ -59,6 +59,10 @@
       name: N('ブラックジャック', 'Blackjack', '21点', '블랙잭', 'Blackjack', 'Blackjack', 'Blackjack', 'Blackjack', 'ब्लैकजैक', 'بلاك جاك', 'Блэкджек', '21點', 'Blackjack', 'Blackjack') },
     { id: 'guandan', cat: 'card', store: ['aicoding-guandan'], href: 'guandan/', color: '#b52a34', alpha: true, released: '2026-11-24', tags: ['classic', 'card', 'ai', 'lessons', 'mobile'], total: { ls: 12 },
       name: N('掼蛋', 'Guandan', '掼蛋', '관단', 'Guandan', 'Guandan', 'Guandan', 'Guandan', 'ग्वानदान', 'غواندان', 'Гуаньдань', '摜蛋', 'Guandan', 'Guandan') },
+    { id: 'hearts', cat: 'card', store: ['aicoding-hearts', 'aicoding-hearts-lessons'], href: 'hearts/', color: '#2a5cbc', alpha: true, released: '2026-11-28', tags: ['classic', 'card', 'ai', 'lessons', 'variants', 'mobile'], total: { ls: 13 },
+      name: N("ハーツ", "Hearts", "红心大战", "하트", "Corazones", "Hearts", "Copas", "Hearts", "हार्ट्स", "القلوب", "Червы", "傷心小棧", "Hearts", "Hearts") },
+    { id: 'liarsdice', cat: 'card', also: ['race'], store: ['aicoding-liarsdice', 'aicoding-liarsdice-lessons', 'liarsdice-rated-v1'], href: 'liarsdice/', color: '#2f6a4e', alpha: true, released: '2026-11-28', tags: ['classic', 'ai', 'rated', 'lessons', 'variants', 'mobile'], total: { ls: 4 },
+      name: N("ライアーダイス", "Liar's Dice", "大话骰", "라이어 다이스", "Dados mentirosos", "Dés menteurs", "Dados mentirosos", "Lügenwürfel", "लायर्स डाइस", "نرد الكذّاب", "Кости лжеца", "大話骰", "Dadu Pembohong", "Yalancı Zar") },
     { id: 'bridge', cat: 'card', store: ['aicoding-bridge', 'aicoding-bridge-lessons', 'aicoding-bridge-pz'], href: 'bridge/', color: '#5b3f8c', alpha: true, released: '2026-12-04', tags: ['classic', 'card', 'ai', 'lessons', 'puzzles', 'variants', 'mobile'], total: { ls: 10, pz: 120 },
       name: N("コントラクトブリッジ", "Contract Bridge", "桥牌", "콘트랙트 브리지", "Bridge de contrato", "Bridge contrat", "Bridge de contrato", "Kontrakt-Bridge", "कॉन्ट्रैक्ट ब्रिज", "بريدج العقود", "Контрактный бридж", "橋牌", "Bridge Kontrak", "Kontrakt Briç") },
     { id: 'hanafuda', cat: 'card', store: ['aicoding-hanafuda', 'aicoding-hanafuda-lessons', 'aicoding-hanafuda-rated'], href: 'hanafuda/', color: '#1d6a80', alpha: true, released: '2026-11-28', tags: ['classic', 'card', 'ai', 'rated', 'lessons', 'variants', 'mobile'], total: { ls: 18 },
@@ -123,6 +127,8 @@
       name: N('ドット・アンド・ボックス', 'Dots and Boxes', '点格棋', '도트 앤 박스', 'Puntos y cajas', 'Pipopipette', 'Pontinhos', 'Käsekästchen', 'डॉट्स एंड बॉक्सेज़', 'النقاط والمربعات', 'Точки и квадраты', '點格棋', 'Titik dan Kotak', 'Noktalar ve Kutular') },
     { id: 'connect4', cat: 'line', store: ['aicoding-connect4-v2', 'c4-rated-v1', 'connect4-online-name'], href: 'connect4/', color: '#ff6b6b', released: '2026-10-18', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'mobile'], total: { pz: 306, ls: 23 },
       name: N('コネクトフォー', 'Connect Four', '四子棋', '커넥트 포', 'Conecta 4', 'Puissance 4', 'Lig 4', 'Vier gewinnt', 'कनेक्ट फ़ोर', 'أربعة في صف', 'Четыре в ряд', '四子棋', 'Connect Four', 'Dört Bağla') },
+    { id: 'uttt', cat: 'line', also: ['paper'], store: ['aicoding-uttt', 'uttt-online-name'], href: 'uttt/', color: '#ff9a76', alpha: true, released: '2026-11-28', tags: ['classic', 'ai', 'rated', 'daily', 'lessons', 'puzzles', 'variants', 'mobile'], total: { pz: 150, ls: 8 },
+      name: N("アルティメット三目並べ", "Ultimate Tic-Tac-Toe", "终极井字棋", "얼티밋 틱택토", "Tres en raya definitivo", "Morpion ultime", "Jogo da velha supremo", "Ultimate Tic-Tac-Toe", "अल्टीमेट टिक-टैक-टो", "إكس أو المطلقة", "Ультимативные крестики-нолики", "終極井字棋", "Ultimate Tic-Tac-Toe", "Ultimate Tic-Tac-Toe") },
     { id: 'mancala', cat: 'race', store: ['aicoding-mancala-v1', 'mancala-online-name'], href: 'mancala/', color: '#b98663', released: '2026-10-18', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'variants', 'mobile'], total: { pz: 500, ls: 29 },
       name: N('マンカラ', 'Mancala', '播棋', '만칼라', 'Mancala', 'Mancala', 'Mancala', 'Mancala', 'मंकाला', 'مانكالا', 'Манкала', '播棋（Mancala）', 'Mancala (congklak)', 'Mangala') },
     { id: 'backgammon', cat: 'race', store: ['aicoding-backgammon-v2', 'backgammon-online-name'], href: 'backgammon/', color: '#a17cff', released: '2026-10-18', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'openings', 'mobile'], total: { pz: 500, ls: 23 },
@@ -301,6 +307,7 @@
     chaturaji: () => { const pz = J('aicoding-chaturaji-puzzles'); return { pz: cntPos(pz), st: starsOf(pz), ls: cntClear(J('aicoding-chaturaji-lessons')), rt: rated('aicoding-chaturaji-rated'), ru: rules('chaturaji') || !!J('aicoding-chaturaji-rules-seen') }; },
     diamond: () => { const pz = J('aicoding-diamond-puzzles'); return { pz: cntPos(pz), st: starsOf(pz), ls: cntClear(J('aicoding-diamond-lessons')), rt: rated('aicoding-diamond-rated'), ru: rules('diamond') || !!J('aicoding-diamond-rules-seen') }; },
     amazons: () => { const pz = J('aicoding-amazons-puzzles2'); return { pz: cntPos(pz), st: starsOf(pz), ls: cntClear(J('aicoding-amazons-lessons')), dl: daily('aicoding-amazons-daily'), rt: rated('aicoding-amazons-rated'), ru: rules('amazons') }; },
+    uttt: () => { const pz = J('aicoding-uttt-puzzles'); return { pz: cntPos(pz), st: starsOf(pz), ls: cntClear(J('aicoding-uttt-lessons')), dl: daily('aicoding-uttt-daily'), rt: rated('aicoding-uttt-rated'), ru: rules('uttt') }; },
     breakthrough: () => { const pz = J('aicoding-breakthrough-puzzles'); return { pz: cntPos(pz), st: starsOf(pz), ls: cntClear(J('aicoding-breakthrough-lessons')), dl: daily('aicoding-breakthrough-daily'), rt: rated('aicoding-breakthrough-rated'), ru: rules('breakthrough') }; },
     domino: () => { const pz = J('aicoding-domino-puzzles'); return { pz: cntPos(pz), st: starsOf(pz), ls: cntClear(J('aicoding-domino-lessons')), dl: daily('aicoding-domino-daily'), rt: rated('aicoding-domino-rated'), ru: rules('domino') }; },
     ludo: () => { const ls = J('aicoding-ludo-lessons') || {}; return { ls: Object.keys(ls).filter(k => typeof ls[k] === 'number' ? ls[k] >= 75 : !!(ls[k] && ls[k].pass)).length, rt: rated('aicoding-ludo-rated'), ru: rules('ludo') || !!J('aicoding-ludo-rules-ludo') || !!J('aicoding-ludo-rules-pachisi') }; },
@@ -364,6 +371,11 @@
     guandan: () => {   // hands played, lessons passed
       const st = (J('aicoding-guandan') || {}).stats || {};
       return { hd: st.hands || 0, ls: cntClear(J('aicoding-guandan-lessons'), 'pass'), ru: rules('guandan') };
+    },
+    liarsdice: () => { const st = (J('aicoding-liarsdice') || {}).stats || {}; return { hd: st.games || 0, ls: cntClear(J('aicoding-liarsdice-lessons'), 'pass'), rt: rated('liarsdice-rated-v1'), ru: rules('liarsdice') }; },
+    hearts: () => {   // hands played, lessons passed
+      const st = (J('aicoding-hearts') || {}).stats || {};
+      return { hd: st.hands || 0, ls: cntClear(J('aicoding-hearts-lessons'), 'pass'), ru: rules('hearts') };
     },
     bridge: () => {   // boards played, lessons passed, puzzles solved (any star)
       const d = J('aicoding-bridge') || {}, pz = (J('aicoding-bridge-pz') || {}).recs || {};
