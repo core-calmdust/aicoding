@@ -1186,7 +1186,7 @@ body.hskon::before{opacity:.12}
    keys, the rules). The columns are as tall as the board area. Phones and tablets keep their bars (.pleft is display:contents). */
 .pleft{display:contents}
 .pside,.pcx,.cbl{display:none}
-@media (min-width:1040px) and (min-height:560px){
+@media (min-width:1000px) and (min-height:560px){
   body[data-screen=play] #home[hidden]{display:block!important;position:fixed;top:0;left:0;right:0;z-index:45;min-height:0;animation:none;pointer-events:none}
   body[data-screen=play] #home[hidden]>.top{pointer-events:auto}
   body[data-screen=play] #home[hidden]>:not(.top){display:none!important}
@@ -1241,8 +1241,8 @@ body.hskon::before{opacity:.12}
   .cbox{max-height:calc(100dvh - var(--topH,60px) - 44px)}
   .pauseov b{font-size:clamp(22px,2.8vmin,32px)}.pauseov .btn.big{font-size:clamp(17px,1.9vmin,22px);min-width:240px;min-height:58px}
 }
-@media (min-width:1040px) and (max-width:1599px) and (min-height:560px){ #play .cb kbd{display:none} }
-@media (min-width:1040px) and (min-height:560px) and (max-height:820px){
+@media (min-width:1000px) and (max-width:1599px) and (min-height:560px){ #play .cb kbd{display:none} }
+@media (min-width:1000px) and (min-height:560px) and (max-height:820px){
   #play .pside{gap:9px;padding:12px 14px}
   #play .psbox+.psbox{padding-top:8px}
   #play .psbox>b.num{font-size:24px}
@@ -1278,6 +1278,33 @@ body.hskon::before{opacity:.12}
   .rw .modal.rmodal{height:min(740px,calc(100svh - var(--topH,60px) - 32px))}
   .clearov{padding-top:calc(var(--topH,60px) + 16px)}
 }
-@media (min-width:761px) and (max-width:1039px) and (min-height:500px),(min-width:1040px) and (min-height:500px) and (max-height:559px){
+@media (min-width:761px) and (max-width:999px) and (min-height:500px),(min-width:1000px) and (min-height:500px) and (max-height:559px){
   #play{padding-top:var(--topH,60px);box-sizing:border-box}   /* the PC row (≥1040 × 560) already starts under the header */
+}
+/* ---- PC: 左右 / 上下 (app.js pcLayout, 2026-12-05 ユーザー「ブラウザサイズによってUIを盤の上下に回して盤を大きく」). The board area
+   (--fw × --fhh) is the same for every stage and the frame fills it; 左右: the columns as tall as it, 上下: the bands as wide as it. */
+@media (min-width:1000px) and (min-height:560px){
+  body #play{grid-template-columns:var(--side) var(--fw,minmax(0,1fr)) var(--side);align-content:center}
+  body #play .pboard{height:var(--fhh,auto);align-self:center}
+  body.pv #play{grid-template-columns:var(--fw);grid-template-rows:var(--tb) var(--fhh) var(--bb);row-gap:16px;column-gap:0}
+  body.pv #play .pleft{grid-column:1;grid-row:1;flex-direction:row;gap:16px;height:var(--tb);align-self:stretch}
+  body.pv #play .pbar{grid-template-columns:auto auto auto auto;grid-template-areas:"back info time pause";column-gap:16px;row-gap:0;padding:0 12px;height:100%;box-sizing:border-box;flex:none;align-content:center}
+  body.pv #play .ptw{min-width:96px}
+  body.pv #play .pside{flex-direction:row;flex:1 1 0;min-width:0;gap:0;overflow:hidden;padding:0 8px;align-items:stretch;height:100%;box-sizing:border-box}
+  body.pv #play .psbox{flex:1 1 0;min-width:0;justify-content:center;padding:0 12px;gap:4px}
+  body.pv #play .psbox+.psbox{padding-top:0;border-top:0;border-inline-start:1.5px dashed rgba(110,80,40,.2)}
+  body.pv #play .psbox>b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(16px,1.8vmin,20px)}
+  body.pv #play .psbox>b.num{font-size:clamp(20px,2.4vmin,28px)}
+  body.pv #play .psbox>small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.pv #play .pstech{padding:4px 10px 4px 4px;font-size:clamp(14px,1.5vmin,17px);min-width:0}
+  body.pv #play .pstech>span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.pv #play .pstech .rcic{width:30px;height:30px}
+  body.pv #play .pboard{grid-column:1;grid-row:2}
+  body.pv #play .pctl{grid-column:1;grid-row:3;flex-direction:row;align-items:stretch;height:var(--bb);padding:8px 12px;gap:4px}
+  body.pv #play .pctl>i{width:1.5px;height:auto;margin:10px 0}
+  body.pv #play .cb{flex:1 1 0;width:auto;min-width:0;height:auto;justify-content:center}
+  body.pv #play .cb kbd,body.pv #play .cb sup{margin-inline-start:6px}
+  body.pvn #play .pside{display:none}
+  body.pvn #play .pbar{flex:1 1 auto;grid-template-columns:auto 1fr auto auto;grid-template-areas:"back info time pause"}
+  body.pvn #play .ppar2{display:block}
 }
