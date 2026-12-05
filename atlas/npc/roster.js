@@ -236,14 +236,14 @@
       b('breakthrough7', { body: 'lion', c: [0x7a4a2a, 0xfff4e0, 0xc25f37], cape: 0xc25f37 }, 'ヨミキリオン|Solvelion|算尽狮王|算盡獅王|요미키리온|Решалев|सॉल्वलायन|سولفلايون'),
     ],
     diamond: [   // ダイヤモンドゲーム (2026-12-05, ゴルフ水準に作り直し): every boss IS a thing of the game, in the order of its history — a glass marble, Halma's corner camp (1883–84), the tin of 1928 New York, Stern-Halma's star board (1892), the French super jump's arch, Japan's king piece, a point of China's tiaoqi, and the marble king carrying the star (UR). Bodies: atlas/avatars/boss/diamond.js
-      b('diamond1', { body: 'marble', c: [0x5ab8f0, 0xffffff, 0xd8433b], hc: [0xd8433b, 0xffffff], sc: 0x2a3a8a }, 'ピョンダマ|Hopmarble|跳跳弹珠|跳跳彈珠|퐁다마|Хопмарбл|हॉपमार्बल|هوبماربل'),
-      b('diamond2', { body: 'camp', c: [0x8a5a34, 0xf4ead8, 0x2f6fd0], hc: [0x2a2a38, 0xd8433b], rc: 0x2a2a48 }, 'ハルマン|Halmon|哈尔曼|哈爾曼|할만|Халмон|हाल्मन|هالمون'),
-      b('diamond3', { body: 'tin', c: [0x2f6fd0, 0xf8f0dc, 0xd8283c], rc: 0xd8283c }, 'プレスカン|Presstin|普雷斯罐|普雷斯罐|프레스칸|Пресстин|प्रेसटिन|بريستين'),
-      b('diamond4', { body: 'star', c: [0xc89a60, 0xf6e6cc, 0x2f9e5b], hc: [0x2a2a38, 0xffd65a], rc: 0x1e2a5a }, 'シュテルンホー|Sternhoot|星星咕|星星咕|슈테른호|Штернхут|श्टर्नहूट|شتيرنهوت'),
-      b('diamond5', { body: 'arc', c: [0xd8b088, 0xffffff, 0x8a5cc9], hc: [0x8a5cc9] }, 'ソーテニャ|Sautcat|跳跳喵|跳跳喵|소테냐|Сотеко|सोटकैट|سوتكات'),
-      b('diamond6', { body: 'king', c: [0xd8283c, 0xf4e6d0, 0xe9b72c], hc: [0x2a2a38, 0xe9b72c], rc: 0x2f6a44 }, 'ダイヤヌキ|Diamanuki|钻石狸|鑽石狸|다이아누키|Даянуки|डायमानुकी|ديامانوكي'),
-      b('diamond7', { body: 'tiao', c: [0xf0dcb4, 0xffffff, 0xd8433b], hc: [0xe8c878], sc: 0xd8433b }, 'ティアオパン|Tiaopanda|跳棋熊猫|跳棋熊貓|탸오판|Тяопанда|तियाओपांडा|تياوباندا'),
-      b('diamond8', { body: 'diamarble', c: [0x2f6fd0, 0xbfe0ff, 0xffd34d], cape: 0x2f6fd0 }, 'ダイヤモンブル|Diamarble|钻石弹珠王|鑽石彈珠王|다이아몬블|Диамарбл|डायमार्बल|دياماربل'),
+      b('diamond1', { body: 'marble', c: [0x5ab8f0, 0xffffff, 0xd8433b] }, 'ピョンダマ|Hopmarble|跳跳弹珠|跳跳彈珠|퐁다마|Хопмарбл|हॉपमार्बल|هوبماربل'),
+      b('diamond2', { body: 'camp', c: [0x8a5a34, 0xf4ead8, 0x2f6fd0] }, 'ハルマン|Halmon|哈尔曼|哈爾曼|할만|Халмон|हाल्मन|هالمون'),
+      b('diamond3', { body: 'tin', c: [0x2f6fd0, 0xf8f0dc, 0xd8283c] }, 'プレスカン|Presstin|普雷斯罐|普雷斯罐|프레스칸|Пресстин|प्रेसटिन|بريستين'),
+      b('diamond4', { body: 'star', c: [0xc89a60, 0xf6e6cc, 0x2f9e5b] }, 'シュテルンホー|Sternhoot|星星咕|星星咕|슈테른호|Штернхут|श्टर्नहूट|شتيرنهوت'),
+      b('diamond5', { body: 'arc', c: [0xd8b088, 0xffffff, 0x8a5cc9] }, 'ソーテニャ|Sautcat|跳跳喵|跳跳喵|소테냐|Сотеко|सोटकैट|سوتكات'),
+      b('diamond6', { body: 'king', c: [0xd8283c, 0xf4e6d0, 0xe9b72c] }, 'ダイヤヌキ|Diamanuki|钻石狸|鑽石狸|다이아누키|Даянуки|डायमानुकी|ديامانوكي'),
+      b('diamond7', { body: 'tiao', c: [0xf0dcb4, 0xffffff, 0xd8433b] }, 'ティアオパン|Tiaopanda|跳棋熊猫|跳棋熊貓|탸오판|Тяопанда|तियाओपांडा|تياوباندا'),
+      b('diamond8', { body: 'hexboard', c: [0x2f6fd0, 0xbfe0ff, 0xffd34d] }, 'ダイヤモンブル|Diamarble|钻石弹珠王|鑽石彈珠王|다이아몬블|Диамарбл|डायमार्बल|دياماربل'),
     ],
     ugolki: [   // ウゴルキ (2026-12-05, ゴルフ水準へ作り直し): every boss IS a piece, board or rule of the game — the white piece, the cobalt piece, the Gzhel
       // painting on a nesting doll, Halma's board (Monks, about 1883), the chain jump (a troika of pieces), the blockade hut in the other corner, the
@@ -527,7 +527,7 @@
   A.CEL = { reversi: 28, konane: 23, ugolki: 23, agon: 23, amazons: 23, janggi: 20, latrunculi: 20, tafl: 25, chess: 25, shogi: 26, go: 32, connect4: 8, mancala: 10, dots: 10, morris: 10 };   // (2026-11-17: every game with 天上 levels)
   // per-game revisions (2026-12-05): av = the bosses' image version (bump when a game's boss pictures are redrawn: …webp?v=<av>),
   // v = the version of the game's own boss voices (npc/v/<lang>/<game>.js). Bump these instead of the shared numbers.
-  A.REV = { golf: { av: 'g3', v: 1 }, riichi: { av: 'r3', v: 1 }, gbmj: { av: 'g3', v: 1 }, chaturaji: { av: 'c5', v: 1 }, cube4: { av: 'c3', v: 2 }, liarsdice: { av: 'l3', v: 2 }, domino: { av: 'd6', v: 1 }, diamond: { av: 'd5', v: 1 }, uttt: { av: 'u4', v: 1 }, breakthrough: { av: 'b4', v: 1 }, hitblow: { av: 'h4', v: 1 } , hockey: { av: 'h5', v: 1 }, botao: { av: 'b5', v: 1 }, amazons: { av: 'a5', v: 1 }, latrunculi: { av: 't3', v: 2 }, patolli: { av: 'p3', v: 2 }, sugoroku: { av: 's3', v: 2 }, foxgeese: { av: 'f4', v: 1 }, carrom: { av: 'c6', v: 1 }, crokinole: { av: 'k5', v: 1 }, peg: { av: 'p5', v: 1 }, goose: { av: 'g5', v: 1 }, liubo: { av: 'l4', v: 1 }, janggi: { av: 'j5', v: 1 }, konane: { av: 'k5', v: 1 }, ugolki: { av: 'u4', v: 1 }, ludo: { av: 'l5', v: 1 }, ur: { av: 'u5', v: 1 }, agon: { av: 'a4', v: 1 }, senet: { av: 'n3', v: 2 }, fanorona: { av: 'f3', v: 2 }, alquerque: { av: 'q3', v: 2 } };
+  A.REV = { golf: { av: 'g3', v: 1 }, riichi: { av: 'r3', v: 1 }, gbmj: { av: 'g3', v: 1 }, chaturaji: { av: 'c5', v: 1 }, cube4: { av: 'c3', v: 2 }, liarsdice: { av: 'l3', v: 2 }, domino: { av: 'd6', v: 1 }, diamond: { av: 'd6', v: 1 }, uttt: { av: 'u4', v: 1 }, breakthrough: { av: 'b4', v: 1 }, hitblow: { av: 'h4', v: 1 } , hockey: { av: 'h5', v: 1 }, botao: { av: 'b5', v: 1 }, amazons: { av: 'a5', v: 1 }, latrunculi: { av: 't3', v: 2 }, patolli: { av: 'p3', v: 2 }, sugoroku: { av: 's3', v: 2 }, foxgeese: { av: 'f4', v: 1 }, carrom: { av: 'c6', v: 1 }, crokinole: { av: 'k5', v: 1 }, peg: { av: 'p5', v: 1 }, goose: { av: 'g5', v: 1 }, liubo: { av: 'l4', v: 1 }, janggi: { av: 'j5', v: 1 }, konane: { av: 'k5', v: 1 }, ugolki: { av: 'u4', v: 1 }, ludo: { av: 'l5', v: 1 }, ur: { av: 'u5', v: 1 }, agon: { av: 'a4', v: 1 }, senet: { av: 'n3', v: 2 }, fanorona: { av: 'f3', v: 2 }, alquerque: { av: 'q3', v: 2 } };
   A.avv = g => (A.REV[g] && A.REV[g].av) || '';
   A.isCel = (g, lv) => !!A.CEL[g] && (lv | 0) > A.CEL[g];
   const nb = g => { const L = A.BOSSES[g] || []; return L.length - (L.length && L[L.length - 1].cel ? 1 : 0); };   // the bosses people play
