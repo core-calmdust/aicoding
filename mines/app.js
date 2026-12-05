@@ -645,7 +645,7 @@ let timerI = 0;
 function ensureBoard() {
   if (board) return board;
   board = HB.create($('#board'), {
-    sound: SND, haptics: () => DB.vib, longPress: () => DB.lp || 340,
+    sound: SND, haptics: () => DB.vib, longPress: () => DB.lp || 340, maxCs: () => PCW.matches ? PC_CS : 0,
     onStart: () => { if (G && !G.running && !G.done) startTimer(); hideTip(); },
     onWrongStart: () => tip(t('g.startHere'), 2400),
     onChange: ev => { if (!G) return; if (ev.type === 'chordNo') tip(t('g.chordNo'), 2200); updCtl(); saveCur(); },
@@ -664,7 +664,8 @@ function tick() {
   if (G && !G.done && document.body.dataset.screen === 'play') { const card = !$('#mw').hidden, now = performance.now();
     if (card && G.running) { G.acc += now - G.t0; G.running = false; G.held = true; } else if (!card && G.held) { G.held = false; G.running = true; G.t0 = now; } }
   const e = $('#pTime'), ms = elapsed(); if (e) e.textContent = fmt(ms).replace(/\.\d$/, '');
-  const p = $('#pPar'); if (p && G) p.classList.toggle('over', G.par > 0 && ms > G.par); }
+  const p = $('#pPar'); if (p && G) p.classList.toggle('over', G.par > 0 && ms > G.par);
+  const p2 = $('#pPar2'); if (p2 && G) { p2.classList.toggle('over', G.par > 0 && ms > G.par); const m = $('#pParM'); if (m) m.style.setProperty('--f', G.par > 0 ? Math.max(0, 1 - ms / G.par).toFixed(3) : 0); } }
 document.addEventListener('visibilitychange', () => { if (document.hidden) cancelAuto(); if (!G || G.done) return; if (document.hidden) { if (G.running || G.held) { stopTimer(); G.autoPaused = true; } } else if (G.autoPaused && document.body.dataset.screen === 'play' && !G.paused && board && board.started && !board.dead) { G.autoPaused = false; startTimer(); } });
 function updCtl() {
   const st = board && board.state;
@@ -685,17 +686,44 @@ function showPal() {
   const pp = $('#pPar'); if (pp) { pp.textContent = G.mode === 'stage' && G.par ? '★★★ ' + fmt(G.par) : ''; pp.title = t('c.par'); pp.classList.remove('over'); }
 }
 function setupPlay(P, head) {
+  if (!$('#clearOv').hidden) closeClear();   // (2026-12-05) a new board never keeps the last one's clear card over it
   show('play'); ensureBoard(); closeFail();
   $('#pLv').textContent = head[0]; $('#pSt').textContent = head[1];
+  [$('#pLv'), $('#pSt')].forEach(e => e.parentNode.classList.toggle('plong', String(e.textContent).length > 5));   // (PC) a word, not a number: a smaller size
   $('#pLvL').textContent = head[2] || LVW(); $('#pStL').textContent = head[3] || 'STAGE';
   board.setSkin(pal()); board.flagMode = false;
   G.bp = P; showPal();
-  requestAnimationFrame(() => { if (G && G.bp === P) { const st = restoreCur(P); board.load(P, st || undefined); if (st && st.opened) startTimer(); } updCtl(); tick(); });
+  sideInfo(); pcFit();
+  requestAnimationFrame(() => { if (G && G.bp === P) { const st = restoreCur(P); pcFit(); board.load(P, st || undefined); if (st && st.opened) startTimer(); } updCtl(); tick(); });
   $('#pTime').textContent = '0:00';
   // a technique met for the first time (stages): a card that explains it, with its lesson
   const k = P.k || 1;
   if (G.mode === 'stage' && k >= 2 && !DB.seenTech[k]) { DB.seenTech[k] = 1; save(); setTimeout(() => techCard(k), 380); }
   else if (G.mode === 'stage' && G.l === 0 && G.s < 2) setTimeout(() => tip(t('g.first'), 4200), 500);
+}
+// ---------------------------------------------------------------- PC play layout (2026-12-05 ユーザー「PCで盤・文字が小さすぎる」、
+// 橋をかけろ PR #5034 と同じ型): the common header stays on top (its buttons work during play), under it one centred row — the left
+// column (the bar: ‹, CHAPTER · STAGE · mushrooms left, the clock, pause; and an information card: the ★★★ target as a bar that empties,
+// the chapter, its technique, the chapter's progress), the board as large as the window allows, the right column (the controls with
+// their names and keys, the rules). app.css "PC play". Phones and tablets keep their bars (.pleft is display:contents there).
+const PCW = matchMedia('(min-width:1040px) and (min-height:560px)');
+const PC_CS = 112;   // the largest cell on PC (css px): a 6×7 board does not swell past the reading distance
+function pcFit() { const top = $('#home .top'); if (PCW.matches && top && top.offsetHeight) document.body.style.setProperty('--topH', top.offsetHeight + 'px'); }
+addEventListener('resize', () => { clearTimeout(pcFit.t); pcFit.t = setTimeout(() => { if (document.body.dataset.screen === 'play') { pcFit(); if (board) board.resize(); } }, 60); });
+PCW.addEventListener && PCW.addEventListener('change', () => { pcFit(); sideInfo(); if (board) setTimeout(() => board.resize(), 30); });
+function sideInfo() {
+  const el = $('#pSide'); if (!el || !G) return;
+  let h = '';
+  if (G.mode === 'stage') {
+    const L = STAGES.levels[G.l], n = L.s.length, k = lvTech(L), g = GROUPS.find(x => x[0] === grpOf(L)) || GROUPS[0]; let cl = 0; for (let i = 0; i < n; i++) if (rec(G.l, i)) cl++;
+    h += `<div class="psbox pshead"><small style="--tc:${g[1]}">${esc(LVW())} ${G.l + 1} · ${esc(grpName(grpOf(L)))}</small><b>${esc(t('lv.' + (G.l + 1)))}</b></div>`;
+    if (G.par) h += `<div class="psbox"><small>${esc(t('c.par'))}</small><b class="num" id="pPar2">${fmt(G.par)}</b><span class="psm" id="pParM"><i></i></span></div>`;
+    h += `<div class="psbox"><small>${esc(t('lx.tech'))}</small><button type="button" class="pstech" data-tk="${k}"><span class="rcic t${k}">${TECH_IC[k]}</span><span>${esc(t('tech.' + k))}</span></button></div>`;
+    h += `<div class="psbox"><small>${esc(t('r.cleared'))}</small><b class="num">${cl}<small> / ${n}</small></b><span class="psm" style="--f:${(cl / n).toFixed(3)}"><i></i></span></div>`;
+  } else if (G.mode === 'daily') h += `<div class="psbox pshead"><small>${esc(t('d.short'))} · ${esc(G.date.slice(5).replace('-', '/'))}</small><b>${esc(t('d.' + G.tier))}</b></div><div class="psbox"><small>${esc(t('ta.size'))}</small><b>${esc(t('h.size', { w: G.P.w, h: G.P.h, n: G.P.n }))}</b></div>`;
+  else if (G.mode === 'ta') h += `<div class="psbox pshead"><small>${esc(t('ta.short'))}</small><b>${esc(t('ta.' + G.tier))}</b></div><div class="psbox"><small>${esc(t('ta.size'))}</small><b>${esc(t('h.size', { w: G.P.w, h: G.P.h, n: G.P.n }))}</b></div>`;
+  el.innerHTML = h;
+  el.querySelectorAll('[data-tk]').forEach(b => { b.onclick = () => { if (window.MinesRules) MinesRules.lesson(MinesRules.firstOfTech(+b.dataset.tk)); }; });
 }
 function play(l, s) {
   const J = STAGES.levels[l].s[s], P = pz(J);
@@ -758,7 +786,7 @@ let autoT = 0;
 // and when it fires it checks that the clear card of the same game is still what is on screen
 function cancelAuto() { if (autoT) { clearTimeout(autoT); autoT = 0; } const b = document.getElementById('cNext'); if (b) b.classList.remove('run'); }
 function cleared() {
-  if (!G || G.done) return; stopTimer(); G.done = true; updCtl(); if (DB.cur && DB.cur.k === curKey()) { DB.cur = null; save(); }
+  if (!G || G.done) return; setTimeout(() => { try { sideInfo(); } catch (e) {} }, 0); stopTimer(); G.done = true; updCtl(); if (DB.cur && DB.cur.k === curKey()) { DB.cur = null; save(); }
   const ms = Math.round(elapsed());
   // ★1 clear · ★2 no hint · ★3 no hint, no dead end and within the stage's target time (2026-12-02 ユーザー「序盤の問題が☆を取り
   // やすすぎる」: the target comes from a model of each stage's real work, tools/quality.js). Stars already won stay (best kept).
@@ -1047,7 +1075,7 @@ const IC = {
   rank: '<svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3v1a4 4 0 0 0 4 4M19 5h2v1a4 4 0 0 1-4 4M10 13h4v3h-4zM8 20h8"/></svg>',
 };
 function wire() {
-  [['btnAch', 'rank'], ['btnHelp', 'help'], ['btnSet', 'gear'], ['homeLink', 'home'], ['lvBack', 'back'], ['pBack', 'back'], ['cFlag', 'flag'], ['cReset', 'reset'], ['cHint', 'hint'], ['pPause', 'pause'], ['btnRank', 'rank']].forEach(([id, k]) => { const e = document.getElementById(id); if (e) e.insertAdjacentHTML('afterbegin', IC[k]); });
+  [['btnAch', 'rank'], ['btnHelp', 'help'], ['btnSet', 'gear'], ['homeLink', 'home'], ['lvBack', 'back'], ['pBack', 'back'], ['cFlag', 'flag'], ['cReset', 'reset'], ['cHint', 'hint'], ['pPause', 'pause'], ['cRules', 'help'], ['btnRank', 'rank']].forEach(([id, k]) => { const e = document.getElementById(id); if (e) e.insertAdjacentHTML('afterbegin', IC[k]); });
   $('#btnHelp').onclick = () => openRules(0);
   $('#btnAch').onclick = () => { DB.achSeen = achList().filter(x => x.done).length; save(); openAch(); };
   $('#btnSet').onclick = openSettings;
@@ -1060,6 +1088,7 @@ function wire() {
   $('#cReset').onclick = () => { if (!board || !G || G.done || !board.state.opened) return; openModal(`<div class="rcard"><p class="rq">${esc(t('g.resetQ'))}</p><div class="mact"><button class="btn ghost" id="rsNo">${esc(t('no'))}</button><button class="btn go" id="rsYes">${esc(t('yes'))}</button></div></div>`, 'sm');
     $('#rsNo').onclick = closeModal; $('#rsYes').onclick = () => { closeModal(); closeFail(); if (G.mode === 'ta') { playTA(G.tier); return; } if (DB.cur && DB.cur.k === curKey()) { DB.cur = null; save(); } stopTimer(); G.acc = 0; G.pen = 0; G.hintUsed = 0; G.dead = 0; board.load(G.P); updCtl(); tick(); }; };
   $('#cHint').onclick = doHint;
+  $('#cRules').onclick = () => openRules(0);
   $('#pPause').onclick = () => { if (!G || G.done) return; G.paused = true; stopTimer(); $('#pauseOv').hidden = false; };
   $('#pauseGo').onclick = () => { $('#pauseOv').hidden = true; if (!G) return; G.paused = false; if (!G.wait) startTimer(); };
   document.addEventListener('keydown', e => {
