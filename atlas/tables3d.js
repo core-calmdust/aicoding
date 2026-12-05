@@ -3827,4 +3827,5 @@
 
   TABLES[5].floor = (o) => ({ img: leatherFloor(o).image, w: 24, h: 18, dark: true,
     over: 'radial-gradient(80% 70% at 20% 10%, rgba(255,196,120,.20), transparent 62%), radial-gradient(130% 120% at 50% 46%, transparent 52%, rgba(4,8,5,.55))' });
+  try { if (X.placesIn) X.placesIn(); } catch (e) { console.warn('[tables3d] placesIn', e); }   // (a room mounted before this file arrived is built again as the chosen place)
 })();
