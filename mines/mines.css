@@ -196,3 +196,7 @@ html[dir=rtl] .hfr-num{margin-right:0;margin-left:8px}
 @keyframes dwLeaf{0%,100%{transform:translateY(0) rotate(-10deg);opacity:.35}50%{transform:translateY(-4px) rotate(14deg);opacity:.85}}
 /* the play board on a phone: edge to edge (the cells as big as the screen allows) */
 @media (max-width:519px){#play .pboard{margin:4px 0 4px}}
+/* (COMMON 追記 2026-12-05「クリア後に上の戻る／ホームが効かない」) the clear card's veil lets touches through to the play screen's bars
+   (‹ and ⏸ stay live under it); only the card itself takes taps */
+.clearov{pointer-events:none}
+.clearov .cbox{pointer-events:auto}
