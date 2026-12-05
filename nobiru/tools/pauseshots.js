@@ -10,7 +10,7 @@ const OUT = process.argv[2] || '/tmp/nb-pause'; fs.mkdirSync(OUT, { recursive: t
     const tag = (phone ? 'iphone' : '1440x900') + '-' + tn;
     const ctx = await W.context(b, Object.assign(phone ? Object.assign({}, W.devices['iPhone 13']) : { viewport: { width: 1440, height: 900 } }, { locale: 'ja-JP' }));
     const pg = await ctx.newPage(); pg.on('pageerror', e => bad.push(`${tag}: JS ${e.message}`));
-    await pg.addInitScript(t => { localStorage.setItem('aicoding-nobiru-aq', t); localStorage.setItem('aicoding-nobiru', JSON.stringify({ name: 'x', gift: 1, migSeen: 1, auto: 0, seenRule: { w: 1, o: 1, s: 1, z: 1, f: 1 }, login: { last: new Date().toISOString().slice(0, 10), n: 1 } })); }, tn);
+    await pg.addInitScript(t => { localStorage.setItem('aicoding-nobiru-aq', t); localStorage.setItem('aicoding-nobiru', JSON.stringify({ name: 'x', gift: 1, migSeen: 1, auto: 0, seenRule: { w: 1, o: 1, s: 1, z: 1, f: 1 }, login: { last: ((d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date()), n: 1 } })); }, tn);
     await pg.goto(W.BASE + 'nobiru/?mock=1', { timeout: 180000 }); await pg.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 180000 });
     await pg.evaluate(() => NobiApp.play(2, 4)); await pg.waitForTimeout(1800);
     await pg.evaluate(() => { const B = NobiApp.board, P = B.puzzle, E = NobiApp.E; for (let i = 1; i < 8; i++) B.go(E.dirOf(P, B.state.path[B.state.path.length - 1], P.sol[i])); }); await pg.waitForTimeout(900);
