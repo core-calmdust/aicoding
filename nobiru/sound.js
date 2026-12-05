@@ -163,13 +163,17 @@ function limiter(c) {
   const pre = c.createGain(); pre.gain.value = 1;   // (the shaper maps ±1 → ±CEIL; louder input is clamped by its curve's ends)
   comp.connect(pre); pre.connect(sh); sh.connect(c.destination); return comp;
 }
-let voice = null, nogate = false; const VO = {};
+let voice = null, nogate = false, offline = false; const VO = {};
 const VK = { step: [2, 0.04], back: [2, 0.04], bonk: [1, 0.08], hint: [1, 0.15], clear: [1, 0.3], eat: [2, 0.05], warp: [1, 0.12], chime: [1, 0.12] };
 function voiced(kind, t, fn, vol) {
-  const [max, gap] = VK[kind] || [2, 0.04], V = VO[kind] || (VO[kind] = { list: [], last: -9, run: 0 });
+  // (2026-12-06 ユーザー「サウンドが聞こえない？」) the gate runs on the wall clock, not the context's: a new context (iPhone builds one after
+  // the page lost focus) starts its clock at 0, and a suspended one does not move — measured against it, every step after the first was
+  // taken for a repeat and skipped. The voices kept belong to one context: a new context starts them afresh.
+  const [max, gap] = VK[kind] || [2, 0.04]; let V = VO[kind]; if (!V || V.ctx !== ctx) V = VO[kind] = { list: [], last: -9, run: 0, ctx };
   if (nogate) { fn(); return true; }   // (tools: the old behaviour, for the before / after measurement)
-  if (t - V.last < gap) return false;
-  V.run = t - V.last < 0.16 ? Math.min(V.run + 1, 8) : 0; V.last = t;
+  const w = offline ? t : Date.now() / 1000;   // (Date.now: shared/focusgate.js holds performance.now while the window is not in front)
+  if (w - V.last < gap && w >= V.last) return false;
+  V.run = w - V.last < 0.16 && w >= V.last ? Math.min(V.run + 1, 8) : 0; V.last = w;
   V.list = V.list.filter(v => v.end > t);
   while (V.list.length >= max) { const o = V.list.shift(); try { o.g.gain.cancelScheduledValues(t); o.g.gain.setValueAtTime(o.g.gain.value, t); o.g.gain.setTargetAtTime(0, t, 0.012); } catch (e) {} }
   const g = ctx.createGain(); g.gain.value = (vol != null ? vol : 1) * Math.max(0.62, 1 - 0.05 * V.run); g.connect(bus);
@@ -182,7 +186,19 @@ function backAt(k, n, t) { const m = noteOf(k, n);
   voiced('back', t, () => { wet.gain.setTargetAtTime(0.18 + 0.12 * (n <= 1 ? 0 : k / (n - 1)), t, 0.08); mallet(midi(m - 12 + octUp()), t, { gain: 0.16, decay: 0.32, lp: 1600, bend: 0.94, bright: 0.02, inst: true }); }); }
 function newBus() { bus = ctx.createGain(); bus.gain.value = 1; bus.connect(out); bus.connect(wet); }
 function hush(sec) { if (!bus) return; const b = bus, t = ctx.currentTime; b.gain.cancelScheduledValues(t); b.gain.setValueAtTime(b.gain.value, t); b.gain.linearRampToValueAtTime(0, t + sec); setTimeout(() => { try { b.disconnect(); } catch (e) {} }, sec * 1000 + 200); newBus(); }
-function unlock() { if (ctx && away && on && !document.hidden) { away = false; rebuild(); return; } if (ctx && (stale || ctx.state !== 'running') && on) { revive(true); return; } const c = init(); if (c && c.state !== 'running' && !document.hidden) c.resume(); }
+/* (2026-12-06) iPhone's silent switch mutes Web Audio unless the page's audio session is 'playback': ask for it (Safari 16.4+) and, for
+   older Safari, keep a silent <audio> looping (started in a touch) — media playback moves the page to the playback category */
+let mediaOn = false;
+function playbackSession() {
+  try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
+  if (mediaOn || navigator.audioSession || !/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) || !('ontouchend' in document)) return;   // (the session API is enough where it exists)
+  try { const sr = 8000, n = sr / 2, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf), w = (o, s2) => { for (let i = 0; i < s2.length; i++) v.setUint8(o + i, s2.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+    const a = new Audio(URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }))); a.loop = true; a.setAttribute('playsinline', ''); a.volume = 0.01;
+    const p = a.play(); if (p && p.then) p.then(() => { mediaOn = true; }).catch(() => {}); else mediaOn = true;
+    document.addEventListener('visibilitychange', () => { if (document.hidden) a.pause(); else if (on) a.play().catch(() => {}); });
+  } catch (e) {} }
+function unlock() { if (on) playbackSession(); if (ctx && away && on && !document.hidden) { away = false; rebuild(); return; } if (ctx && (stale || ctx.state !== 'running') && on) { revive(true); return; } const c = init(); if (c && c.state !== 'running' && !document.hidden) c.resume(); }
 const midi = m => 440 * Math.pow(2, (m - 69) / 12);
 // one mallet strike
 // o.inst: the stage's instrument sets the grain (the harmonics, the attack, a tremolo, its loudness trim)
@@ -244,6 +260,8 @@ function shiftNotes(z) { const up = CHD.v.filter(iv => iv >= 12), k = Math.min(M
 function shiftAt(z, t) { shiftNotes(z).forEach((m, i) => mallet(midi(m), t + i * 0.045, { gain: 0.085 * Math.pow(10, (TH.ct || 0) / 20), decay: 0.8, bright: 0.08, lp: 6000, raw: true, inst: true })); }
 const S = {
   get on() { return on; }, set on(v) { on = !!v; if (ctx) (on ? ctx.resume() : ctx.suspend()); },
+  get state() { return ctx ? ctx.state : 'none'; },
+  _rebuild() { rebuild(); },   // (tools)
   set volume(v) { vol = v; if (out) out.gain.value = v; },
   unlock,
   // for tools/sound.html: render a theme without the speakers (OfflineAudioContext, no room): 'note' — one strike; 'stroke' — the 12
@@ -252,14 +270,14 @@ const S = {
     const keep = [ctx, out, wet, bus, TH, IN, FIG, CHD], sr = 44100; let notes = null; const off = new OfflineAudioContext(1, sr * (what === 'stroke' || what === 'burst' ? 4 : 2), sr);
     try {
       ctx = off; out = off.createGain(); out.gain.value = 1; if (seed === 'raw') out.connect(off.destination); else out.connect(limiter(off)); for (const k2 in VO) delete VO[k2]; wet = off.createGain(); wet.gain.value = 0; wet.connect(out); newBus();
-      TH = THEMES[k % THEMES.length]; nogate = seed === 'raw'; pick(seed === 'raw' ? 0 : seed);
+      TH = THEMES[k % THEMES.length]; nogate = seed === 'raw'; offline = true; pick(seed === 'raw' ? 0 : seed);
       if (what === 'note') mallet(midi(TH.root + 12), 0.01, { decay: 0.9, inst: true });
       else if (what === 'stroke') for (let i = 0; i < 12; i++) strike(i, 12, 0.01 + i * 0.25);
       else if (what === 'burst') { for (let i = 0; i < 40; i++) lineAt(i, 40, 0.01 + i * 0.025); for (let i = 0; i < 20; i++) backAt(39 - i, 40, 1.1 + i * 0.03); for (let i = 0; i < 30; i++) lineAt(20 + i % 20, 40, 1.8 + i * 0.012); voiced('clear', 2.3, () => chord(2.3)); }
       else if (what === 'chime') { notes = shiftNotes(1); shiftAt(1, 0.01); }
       else notes = chord(0.01);
       const buf = await off.startRendering(); return { data: buf.getChannelData(0), f0: midi(TH.root + 12), sr, notes: notes && notes.map(midi) };
-    } finally { nogate = false; for (const k2 in VO) delete VO[k2]; [ctx, out, wet, bus, TH, IN, FIG, CHD] = keep; }
+    } finally { nogate = false; offline = false; for (const k2 in VO) delete VO[k2]; [ctx, out, wet, bus, TH, IN, FIG, CHD] = keep; }
   },
   themes: THEMES, insts: INST, figs: FIGS, bank: BANK,
   // the stage's theme (its colour theme's index) and, from the stage's number, its instrument, figure and chord
