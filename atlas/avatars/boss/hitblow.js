@@ -18,7 +18,7 @@
   const flatS = (x0, y0, z0) => (u, v) => ({ p: V3(x0 + u, y0 + v, z0), n: V3(0, 0, 1) });
   const brows = (g, surf, gap, v) => [-1, 1].forEach(s => { const p = surf(s * gap, v), b = mesh(new T.SphereGeometry(1, 16, 10), fixed(INK)); b.scale.set(.1, .028, .02); b.position.copy(p.p).addScaledVector(p.n, .008); b.lookAt(b.position.clone().add(p.n)); b.rotateZ(-s * .32); g.add(b); });
   const stars = (g, y, R = 1.3, z = 1) => { const n0 = g.children.length; for (let i = 0; i < 7; i++) { const a = Math.PI * (1.05 + i / 6 * .9); K.sparkle(g, [Math.cos(a) * R, y - Math.sin(a) * .7, -.45 + Math.sin(a) * .2], (.07 + (i % 3) * .025) * z); } g.children.forEach((ch, i) => { if (i >= n0) ch.userData.fx = true; }); };
-  const hatOn = (g, kind, hc, L, p, s = .8, rz = 0, rx = 0) => { const hg = new T.Group(); HATS[kind](hg, hc, L); hg.scale.setScalar(s * 1.3); hg.position.set(...p); hg.rotation.set(rx, 0, rz); g.add(hg); return hg; };
+  const hatOn = (g, kind, hc, L, p, s = .8, rz = 0, rx = 0) => { if (!OWNH.has(kind) && kind !== 'bigcrown') return null; const hg = new T.Group(); HATS[kind](hg, hc, L); hg.scale.setScalar(s * 1.3); hg.position.set(...p); hg.rotation.set(rx, 0, rz); g.add(hg); return hg; };
   const plane = (g, w, h, m, p, rot) => { const o = put(g, mesh(new T.PlaneGeometry(w, h), m), p, rot); noShadow(o); return o; };
   const glass = (c, o = {}) => M(Object.assign({ color: c, roughness: .12, metalness: 0, transparent: true, opacity: .9, emissive: c, emissiveIntensity: .12 }, o));
   // a glass cabochon of the game (dome), r across, the picture (icon k) inside, flat side on the origin facing +z
@@ -53,26 +53,38 @@
     for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2; put(g, mesh(new T.BoxGeometry(.06, .08, .08), L ? goldM() : fixed(0x8a8e98, { rough: .3 })), [Math.cos(a) * r, Math.sin(a) * r, -w / 2 - .02], [0, 0, a]); }
     return g; };
 
-  /* ---- Lv の段階（2026-12-05 三巡目）：その体（ゲームの道具）そのものの格上げで表す — N 普段使いの素材 → R 付属品と道具（帽子・道具）→
-     SR 素材の格上げ（漆・磁器・真鍮のつや：クリアコート、深い色）と形の発展（体ごとの衣装・特注品の飾り）→ SSR / UR 宝物の格（金・宝石、
-     元の模様は残す）と、頭の後ろにこのゲームの紋（共通の光輪・マント・台座はやめた）。紋は枠合わせから外し、体の幅に収める ---- */
-  const TU = {};   // per body: hx (the emblem's centre x), er (its radius)
-  const GOLD = new T.Color(0xf0b838);
-  const upgrade = (g, L) => { const seen = new Set(); g.traverse(o => { const mt = o.isMesh && o.material; if (!mt || seen.has(mt) || mt.map || o.userData.fx || !mt.color || mt.transparent) return; seen.add(mt);
-    const hsl = {}; mt.color.getHSL(hsl); if (hsl.l < .16 && hsl.s < .4) return;   // (eyes, ink)
-    mt.clearcoat = 1; mt.clearcoatRoughness = L ? .04 : .08; mt.roughness = Math.min(mt.roughness, L ? .3 : .38);
-    if (L) { if (hsl.s < .15) mt.color.lerp(GOLD, .78); else mt.color.setHSL(hsl.h, Math.min(1, hsl.s + .12), hsl.l); mt.metalness = .3; if (mt.userData.u) mt.userData.u.uUnder.value.copy(new T.Color(0xffa040).convertSRGBToLinear()); if (mt.sheen) mt.sheen.set(0xfff3c0).multiplyScalar(.3); }   // treasure: gilded, the pattern (decals) kept
-    else if (hsl.s > .12) mt.color.setHSL(hsl.h, Math.min(1, hsl.s + .16), Math.max(.12, hsl.l - .08)); }); };   // lacquer / porcelain: a clear coat, a little deeper
-  const emblem = (r) => { const e = new T.Group(), G = () => goldM(); put(e, tor(r, .045, G(), Math.PI * 2), [0, 0, -.01]); const dk = put(e, mesh(new T.CircleGeometry(r, 48), M({ color: 0xffe08a, transparent: true, opacity: .32, roughness: .4, depthWrite: false })), [0, 0, -.05]);
-    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; blob(e, AtlasBoss3D.kit.gemM([0xff3d5a, 0xffb02a, 0xffe14a, 0x4ad86a, 0x3ab0ff, 0x8a5aff][i % 6]), [Math.sin(a) * r, Math.cos(a) * r, .02], [.08, .08, .05]); }   // the code pegs' colours as gems
-    return e; };
+  /* ---- Lv の段階（2026-12-05 五巡目、独立レビューのあと — プラスチックのおもちゃ → ビロードと色ガラス → 螺鈿）：段は体そのものの素材で表す。
+     全身の金・頭の後ろの紋・飾り板・汎用の帽子・SR の衣装とマントはやめた。
+     R：職人の品 — 体にこのゲームの模様の絵付け・象嵌（色も少し深く）、足もとにこのゲームの駒2つ／SR：このゲームの史実の素材に格上げし、模様は金属の線に／
+     SSR / UR：宝物 — 金ではなく螺鈿（虹色がかった真珠層）に宝石の色の模様、金は細い線だけ ---- */
+  const TU = {};   // per body: nopieces
+  const OUTFIT = false, OWNH = new Set(['hbdeer', 'hbphones', 'hbpost']);   // (the SR outfits and the generic hats are off: own hats of this game only, and the UR's crown)
+  const PEARL = [0xf6f0ff, 0xf0fbff, 0xfff4f6];
+  const patTex = (key, base, A, B) => { const mt = K.decal('pat-' + 'hitblow' + key, 128, 128, (x, W) => { x.fillStyle = base; x.fillRect(0, 0, W, W); const cols = ['#ff3d5a', '#ffe14a', '#3ab0ff', '#4ad86a']; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const u = (i + .5) * W / 4 + (j % 2) * W / 8, v = (j + .5) * W / 4; x.fillStyle = B; x.beginPath(); x.arc(u, v, W * .075, 0, 7); x.fill(); x.fillStyle = cols[(i + j) % 4]; x.beginPath(); x.arc(u, v, W * .05, 0, 7); x.fill(); } }); const t = mt.map; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1.5, 1.5); t.needsUpdate = true; return t; };
+  const pearlTex = (key, A, B, tint) => { const mt = K.decal('pearl-' + 'hitblow' + key, 128, 128, (x, W) => { const gr = x.createLinearGradient(0, 0, W, W); ['#fbf4ff', '#e8f6ff', '#fff0f4', '#f0fff4', '#fbf4ff'].forEach((c, i) => gr.addColorStop(i / 4, c)); x.fillStyle = gr; x.fillRect(0, 0, W, W); x.globalAlpha = .42; x.fillStyle = tint; x.fillRect(0, 0, W, W); x.globalAlpha = 1;
+      for (let i = 0; i < 9; i++) { x.strokeStyle = ['rgba(180,150,255,.28)', 'rgba(120,210,255,.28)', 'rgba(170,255,210,.28)'][i % 3]; x.lineWidth = W * .05; x.beginPath(); x.moveTo(0, i * W / 8); x.bezierCurveTo(W * .3, i * W / 8 - W * .1, W * .7, i * W / 8 + W * .1, W, i * W / 8); x.stroke(); } const cols = ['#ff3d5a', '#ffe14a', '#3ab0ff', '#4ad86a']; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const u = (i + .5) * W / 4 + (j % 2) * W / 8, v = (j + .5) * W / 4; x.fillStyle = B; x.beginPath(); x.arc(u, v, W * .075, 0, 7); x.fill(); x.fillStyle = cols[(i + j) % 4]; x.beginPath(); x.arc(u, v, W * .05, 0, 7); x.fill(); } }); const t = mt.map; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1.5, 1.5); t.needsUpdate = true; return t; };
+  const hexS = c => '#' + new T.Color(c).getHexString();
+  const craft = (g, tier) => { g.updateMatrixWorld(true); const bb = new T.Box3(); g.children.forEach(ch => { if (!ch.userData.fx) bb.expandByObject(ch); }); const big = bb.getSize(new T.Vector3()).length() * .1;
+    const size = new Map(), sp = new T.Sphere(); g.traverse(o => { const mt = o.isMesh && o.material; if (!mt || mt.map || o.userData.fx || !mt.color || mt.transparent || !o.geometry.attributes.uv) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); sp.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); size.set(mt, Math.max(size.get(mt) || 0, sp.radius)); });
+    let n = 0; size.forEach((r, mt) => { const hsl = {}; mt.color.getHSL(hsl); if (hsl.l < .16 && hsl.s < .4 && r < big * .3) return; const ex = mt.userData.u; n++;   // (eyes and ink stay; a large black part — the rotor's tyre — is upgraded too)
+      const isGold = hsl.h > .1 && hsl.h < .16 && hsl.s > .6 && hsl.l > .5;
+      let base;
+      if (tier === 1) base = new T.Color().setHSL(hsl.h, Math.min(1, hsl.s + .18), Math.max(.12, hsl.l - .12));
+      else if (tier === 2) base = new T.Color(hsl.l > .7 ? 0xc8d0ff : 0x1e2a6a).lerp(mt.color, .1);
+      else base = new T.Color(PEARL[n % 3]).lerp(mt.color, isGold ? .05 : .38);   // (a pale, pearly version of its own colour: the body keeps its identity)
+      mt.clearcoat = tier >= 2 ? 1 : .4; mt.clearcoatRoughness = .06; mt.roughness = Math.min(mt.roughness, tier >= 2 ? .3 : .55);
+      if (r > big * .5) { mt.map = tier === 3 ? pearlTex(n % 3 + 'x' + mt.color.getHexString(), '#8a3ad8', '#d8a840', hexS(isGold ? 0xfff4fa : mt.color)) : patTex(tier + 'x' + base.getHexString(), hexS(base), tier === 1 ? '#2a2a40' : '#ffd65a', tier === 1 ? hexS(base.clone().offsetHSL(0, 0, -.2)) : '#ffd65a'); mt.color.set(0xffffff); }
+      else mt.color.copy(tier === 3 ? new T.Color(isGold ? 0xf4ecff : mt.color.clone().offsetHSL(0, .2, 0)) : base);
+      if (tier === 3) { mt.metalness = 0; if (mt.sheen) mt.sheen.set(0xe8d8ff).multiplyScalar(.5); }
+      if (ex) { ex.uUnder.value.copy(base.clone().offsetHSL(0, 0, -.12)).convertSRGBToLinear(); if (tier === 3) ex.uGlow.value = .06; }
+      mt.needsUpdate = true; }); };
+  const kitPiece = (i, sr, L) => { const pg = new T.Group(), col = [0xff3d5a, 0xffe14a, 0x3ab0ff, 0x4ad86a][i % 4]; put(pg, cyl(.04, .04, .16, fixed(0x2a2a30), 10), [0, .08, 0]); blob(pg, L ? AtlasBoss3D.kit.gemM(col) : sr ? fixed(col, { rough: .05, glow: .2 }) : pl(col, { rough: .5 }), [0, .2, 0], sr ? [.12, .1, .12] : .1); return pg; };
   const tierUp = (g, tier, head, top, m, o = {}) => {
-    if (tier < 2) return;
-    const L = tier >= 3; upgrade(g, L); if (!L) return;
-    g.updateMatrixWorld(true); const bb = new T.Box3(); g.children.forEach(ch => { if (!ch.userData.fx) bb.expandByObject(ch); });
-    const half = (bb.max.x - bb.min.x) / 2, r = o.er || Math.max(.45, Math.min(head[1] + .16, half * .78));
-    const e = emblem(r); e.position.set(o.hx || 0, Math.min(head[0], bb.max.y - r * .55), bb.min.z - .08); e.traverse(ch => { if (ch.isMesh) noShadow(ch); }); e.userData.fx = true; g.add(e);
-    stars(g, top[1] - .1, Math.max(1.4, half + .5), 1.3);
+    if (tier < 1) return;
+    g.updateMatrixWorld(true); const b0 = new T.Box3(); g.children.forEach(ch => { if (!ch.userData.fx) b0.expandByObject(ch); });
+    const half = (b0.max.x - b0.min.x) / 2, cx = (b0.max.x + b0.min.x) / 2;
+    craft(g, tier);
+    if (!o.nopieces) [-1, 1].forEach((s, i) => { const pc = kitPiece(i, tier >= 2, tier >= 3); pc.position.set(cx + s * Math.min(.85, half * .85), 0, .08); pc.scale.setScalar(1.6); pc.traverse(ch => { ch.userData.fx = true; }); pc.userData.fx = true; g.add(pc); });
   };
 
   function body(sp, tier) {
@@ -91,7 +103,7 @@
       eyes = face(g, ell(hc, R), { er: .09, gap: .2, v: .12, mouth: 'w', mw: .06, by: .1, bx: .14 });
       held = loupe(L); held.position.set(-.82, .96, .3); held.rotation.z = .3;
       if (R1) hatOn(g, 'hbdeer', m.hc, L, [0, 1.72, -.02], .82);
-      if (R2) { // the outfit: a tweed Inverness cape over the setting, a gold-rimmed badge
+      if (R2 && OUTFIT) { // the outfit: a tweed Inverness cape over the setting, a gold-rimmed badge
         const cp = mesh(new T.SphereGeometry(1, 32, 16, Math.PI * 1.05, Math.PI * .9, Math.PI * .25, Math.PI * .55), M({ map: K.decal('hb-inv', 64, 64, (x, W) => { x.fillStyle = '#8a6a48'; x.fillRect(0, 0, W, W); x.fillStyle = 'rgba(60,40,20,.4)'; for (let i = 0; i < W; i += 8) { x.fillRect(i, 0, 2, W); x.fillRect(0, i, W, 2); } }).map, roughness: .9, side: T.DoubleSide }));
         cp.scale.set(.82, .9, .7); cp.position.set(0, 1.1, -.08); g.add(cp); blob(g, L ? goldM() : pl(0xffd65a), [.4, .7, .4], [.07, .07, .03]); }
       head = [1.1, .8, .1]; top = [0, 2.5, 0, 0];
@@ -111,7 +123,7 @@
       eyes = face(g, flatS(0, 1.55, .096), { er: .085, gap: .22, v: 0, mouth: 'none', by: .06, bx: .3 });
       held = new T.Group(); const pc = new T.Group(); put(pc, cyl(.03, .03, .4, pl(0xffc83a), 6), [0, 0, 0]); put(pc, cone(.03, .08, fixed(0xf0d8b0), 6), [0, -.24, 0], [Math.PI, 0, 0]); pc.rotation.z = -.6; held.add(pc); held.position.set(-.74, .96, .2);
       if (R1) hatOn(g, 'cap', m.hc, L, [0, 1.98, -.02], .62);
-      if (R2) { // the outfit: farm overalls — two straps and a bib pocket — and a cowbell
+      if (R2 && OUTFIT) { // the outfit: farm overalls — two straps and a bib pocket — and a cowbell
         [-1, 1].forEach(s => K.sq(g, pl(0x3a6ab8), [s * .3, 1.2, .1], [.12, .8, .03], .4)); K.sq(g, pl(0x3a6ab8), [0, .5, .1], [1.0, .5, .04], .3);
         put(g, cone(.1, .16, L ? goldM() : fixed(0xd8a83a, { rough: .3 }), 16), [0, 1.04, .16]); }
       head = [1.2, .9, .1]; top = [0, 2.3, 0, 0];
@@ -130,7 +142,7 @@
       eyes = face(g, flatS(0, .82, .464), { er: .085, gap: .2, v: 0, mouth: 'w', mw: .06, by: .09, bx: .14 });
       held = new T.Group(); const hg = cabochon(.14, COL[4], 6, L); hg.rotation.y = .4; held.add(hg); held.position.set(-.84, .74, -.2);
       if (R1) hatOn(g, 'tophat', m.hc, L, [.36, 1.9, -.3], .55, -.2);
-      if (R2) { capeOn(g, pl(m.c[0])); [-1, 1].forEach(s => blob(g, pl(m.c[0]), [s * .1, 1.18, .48], [.1, .06, .03], [0, 0, s * .3])); }
+      if (R2 && OUTFIT) { capeOn(g, pl(m.c[0])); [-1, 1].forEach(s => blob(g, pl(m.c[0]), [s * .1, 1.18, .48], [.1, .06, .03], [0, 0, s * .3])); }
       head = [.9, .8, .1]; top = [0, 2.2, 0, 0];
     } else if (k === 'rotor') {
       // ブレッチブサ: a rotor of the cipher machine broken at Bletchley Park — the lettered rim, the toothed ring, the face on its hub
@@ -144,7 +156,7 @@
       brows(g, flatS(0, 1.12, .196), .16, .14);
       held = new T.Group(); K.sq(held, fixed(0xf4ead0, { rough: .8 }), [0, 0, 0], [.32, .4, .02], .3); plane(held, .28, .34, K.decal('hb-crib', 64, 80, (x, W, H) => { x.fillStyle = '#2a2a30'; x.font = 'bold 11px monospace'; ['QWERT', 'ZUIOA', 'SDFGH', 'PYXCV'].forEach((t, j) => x.fillText(t, 6, 16 + j * 18)); }), [0, 0, .012]); held.position.set(-.86, .9, .3); held.rotation.z = .2;
       if (R1) hatOn(g, 'hbphones', [m.hc ? m.hc[0] : 0x2b3683], L, [0, 1.62, 0], .9);
-      if (R2) { // the outfit: two more rotors on the spindle behind and a striped scarf
+      if (R2 && OUTFIT) { // the outfit: two more rotors on the spindle behind and a striped scarf
         [-.3, -.6].forEach((z, i) => { const r2 = rotor(r * .96, L, .26); r2.position.set(0, 1.04, z); g.add(r2); }); put(g, tor(.3, .07, pl(m.sc || NAVY)), [0, .36, .1], [Math.PI / 2, 0, 0]); blob(g, pl(m.sc || NAVY), [.2, .22, .3], [.08, .18, .05]); }
       head = [1.1, .9, .1]; top = [0, 2.0, 0, 0];
     } else if (k === 'pins') {
@@ -161,7 +173,7 @@
       if (R1) { // (2nd pass: R read the same as N) a lily-pad parasol and a bow tie
         held = new T.Group(); put(held, cyl(.025, .025, 1.1, pl(0x6a9a3a), 8), [0, 0, 0]); const lf = blob(held, L ? goldM() : pl(0x2f8a3a, { rough: .7 }), [0, .56, 0], [.5, .1, .5]); put(held, cone(.12, .12, pl(0x2f8a3a), 3), [0, .62, .4], [0, 0, 0]); blob(held, fixed(0xff8fc0), [.1, .68, .1], [.1, .07, .1]); held.position.set(-.98, .9, .3); held.rotation.z = .2;
         [-1, 1].forEach(s => blob(g, pl(m.hc ? m.hc[0] : 0xf5c518), [s * .14, .92, .48], [.13, .09, .05], [0, 0, s * .3])); blob(g, pl(m.hc ? m.hc[0] : 0xf5c518), [0, .92, .5], .05); }
-      if (R2) { // the outfit: a sash of the answer pins' colours and a pair of pom-poms
+      if (R2 && OUTFIT) { // the outfit: a sash of the answer pins' colours and a pair of pom-poms
         const sa = put(g, tor(.78, .06, pl(HIT), Math.PI * 2), [0, .9, 0], [Math.PI / 2 - .25, .5, 0]); sa.scale.set(1, .62, 1);
         [-1, 1].forEach(s => { for (let i = 0; i < 10; i++) blob(g, fixed(i % 2 ? HIT : BLOW), [s * 1.0 + Math.cos(i) * .1, .66 + Math.sin(i * 1.7) * .1, .3], [.06, .06, .06]); }); }
       head = [1.1, .95, .1]; top = [0, 2.1, 0, 0];
@@ -181,7 +193,7 @@
       blob(g, fixed(0xf0a030), [0, 1.52, .4], [.06, .05, .05]);
       held = new T.Group(); K.sq(held, pl(NAVY), [0, 0, 0], [.34, .44, .08], .3); plane(held, .26, .3, K.decal('hb-5', 64, 80, (x, W, H) => { x.clearRect(0, 0, W, H); x.fillStyle = '#ffd65a'; x.font = 'bold 56px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('5', W / 2, H / 2 + 4); }), [0, 0, .045]); held.position.set(.86, 1.4, .3); held.rotation.z = -.2;
       if (R1) hatOn(g, 'mortar', m.hc, L, [0, 2.06, 0], .78);
-      if (R2) { [-1, 1].forEach(s => { const p = ell(hc, R)(s * .19, .04); const r0 = put(g, tor(.11, .014, L ? goldM() : fixed(0x3a3a48)), [p.p.x, p.p.y, p.p.z + .03]); r0.lookAt(r0.position.clone().add(p.n)); });
+      if (R2 && OUTFIT) { [-1, 1].forEach(s => { const p = ell(hc, R)(s * .19, .04); const r0 = put(g, tor(.11, .014, L ? goldM() : fixed(0x3a3a48)), [p.p.x, p.p.y, p.p.z + .03]); r0.lookAt(r0.position.clone().add(p.n)); });
         blob(g, pl(0xf4f0e8), [0, 1.18, .2], [.14, .22, .06]); }
       if (L || rank >= .9) {}
       head = [1.62, .7, .1]; top = [0, 2.4, 0, 0];
@@ -200,7 +212,7 @@
       eyes = face(g, ell(hc, HR), { er: .09, gap: .18, v: .08, mouth: 'w', mw: .06, by: .12, bx: .14 });
       brows(g, ell(hc, HR), .18, .24);
       if (R1) { hatOn(g, 'hbpost', m.hc, L, [0, 2.24, .04], .8); held = held || new T.Group(); if (!held.children.length) { K.sq(held, pl(0xf4ead0, { rough: .8 }), [0, 0, 0], [.36, .26, .04], .3); put(held, cone(.06, .1, fixed(0xd83a3a), 3), [0, .02, .03], [Math.PI / 2, 0, 0]); held.position.set(-.86, .9, .3); held.rotation.z = .2; } }   // (2nd pass: a bigger postman's cap and a letter — R read close to N)
-      if (R2) { capeOn(g, pl(m.cape || 0x2b3683)); const bag = new T.Group(); K.sq(bag, pl(0x8a5a38), [0, 0, 0], [.4, .32, .14], .3); K.sq(bag, fixed(0xfffaf0), [0, .17, 0], [.3, .1, .02], .3); bag.position.set(-.78, .6, .2); g.add(bag); put(g, tor(.5, .025, pl(0x6a4a30), Math.PI), [-.4, .9, .1], [0, 0, .8]); }
+      if (R2 && OUTFIT) { capeOn(g, pl(m.cape || 0x2b3683)); const bag = new T.Group(); K.sq(bag, pl(0x8a5a38), [0, 0, 0], [.4, .32, .14], .3); K.sq(bag, fixed(0xfffaf0), [0, .17, 0], [.3, .1, .02], .3); bag.position.set(-.78, .6, .2); g.add(bag); put(g, tor(.5, .025, pl(0x6a4a30), Math.PI), [-.4, .9, .1], [0, 0, .8]); }
       head = [1.82, .75, .1]; top = [0, 2.65, 0, 0];
     } else if (k === 'cut') {
       // ジェムニャン (stage friend): a cut jewel — facets, a crown of a girdle — on a little setting, cat's ears
@@ -213,7 +225,7 @@
       const fs = (u, v) => { const r0 = .7 - (v + .16) * .7; return { p: V3(u, 1.32 + v, Math.max(.3, r0 * .92) + .02), n: V3(0, .35, 1).normalize() }; };
       eyes = face(g, fs, { er: .08, gap: .16, v: 0, mouth: 'w', mw: .05, by: .08, bx: .12 });
       if (R1) hatOn(g, 'cap', [m.c[2] || 0x7df3d2], L, [0, 1.66, -.02], .6);
-      if (R2) { put(g, tor(.5, .06, pl(m.c[0] || 0x3a4a9a)), [0, 1.18, 0], [Math.PI / 2, 0, 0]); blob(g, pl(m.c[0] || 0x3a4a9a), [.2, 1.06, .5], [.08, .2, .04], [0, 0, -.3]); }
+      if (R2 && OUTFIT) { put(g, tor(.5, .06, pl(m.c[0] || 0x3a4a9a)), [0, 1.18, 0], [Math.PI / 2, 0, 0]); blob(g, pl(m.c[0] || 0x3a4a9a), [.2, 1.06, .5], [.08, .2, .04], [0, 0, -.3]); }
       head = [1.1, .8, .1]; top = [0, 2.0, 0, 0];
     } else if (k === 'pin') {
       // ピンペン (stage friend): an answer pin — a tall pin, dark coat and a white front like a penguin, the hit pin's yellow-green on its head
@@ -224,7 +236,7 @@
       blob(g, fixed(0xffa040), [0, 1.36, .48], [.07, .05, .08]);
       eyes = face(g, ell(V3(0, 1.48, 0), [.48, .32, .48]), { er: .075, gap: .17, v: .03, mouth: 'none', by: .06, bx: .12 });
       if (R1) hatOn(g, 'bandana', [m.c[2] || HIT], L, [0, 1.62, 0], .88);
-      if (R2) { for (let i = 0; i < 9; i++) blob(g, fixed(i % 2 ? HIT : BLOW, { rough: .2 }), [Math.cos(Math.PI * (.15 + i * .088)) * .44, 1.24 - Math.sin(Math.PI * (.15 + i * .088)) * .1, .3], .045); }
+      if (R2 && OUTFIT) { for (let i = 0; i < 9; i++) blob(g, fixed(i % 2 ? HIT : BLOW, { rough: .2 }), [Math.cos(Math.PI * (.15 + i * .088)) * .44, 1.24 - Math.sin(Math.PI * (.15 + i * .088)) * .1, .3], .045); }
       if (L) put(g, tor(.38, .04, goldM()), [0, .3, 0], [Math.PI / 2, 0, 0]);
       head = [1.4, .7, .1]; top = [0, 2.0, 0, 0];
     } else if (k === 'lens') {
@@ -239,7 +251,7 @@
       [-1, 1].forEach(s => { blob(g, pl(c[0] || 0x8a6a4a), [s * .22, .08, .16], [.15, .07, .18]); blob(g, pl(c[0] || 0x8a6a4a), [s * .74, .86, .06], [.1, .17, .1], [0, 0, s * .5]); });
       eyes = face(g, flatS(0, 1.26, .03), { er: .085, gap: .17, v: 0, mouth: 'w', mw: .06, by: .12, bx: .14 });
       if (R1) hatOn(g, 'beret', m.hc || [0x6a5a48], L, [0, 1.84, -.04], .7);
-      if (R2) { capeOn(g, pl(0x6a5a48)); const nb = new T.Group(); K.sq(nb, pl(0x2b3683), [0, 0, 0], [.3, .38, .06], .3); nb.position.set(-.78, .8, .2); g.add(nb); }
+      if (R2 && OUTFIT) { capeOn(g, pl(0x6a5a48)); const nb = new T.Group(); K.sq(nb, pl(0x2b3683), [0, 0, 0], [.3, .38, .06], .3); nb.position.set(-.78, .8, .2); g.add(nb); }
       head = [1.22, .75, .1]; top = [0, 2.1, 0, 0];
     } else if (k === 'safe') {
       // キンコパン (stage friend): a safe — white body with a panda's dark ears, the combination dial on its front, a handle
@@ -251,7 +263,7 @@
       [-1, 1].forEach(s => { blob(g, bk, [s * .2, 1.12, .56], [.15, .12, .02]); blob(g, bk, [s * .3, .08, .3], [.18, .08, .22]); blob(g, bk, [s * .76, .9, .1], [.12, .2, .12], [0, 0, s * .5]); });
       eyes = face(g, flatS(0, 1.12, .575), { er: .08, gap: .2, v: 0, mouth: 'w', mw: .05, by: .12, bx: .14 });
       if (R1) hatOn(g, 'flowers', [m.c[2] || 0xc38bff], L, [0, 1.6, 0], .7);
-      if (R2) { put(g, tor(.3, .04, pl(m.c[2] || 0xc38bff)), [0, .66, .58]); for (let i = 0; i < 3; i++) { const cb = cabochon(.1, COL[i * 3], null, L); cb.position.set(-.3 + i * .3, 1.62, .4); cb.rotation.x = -.6; g.add(cb); } }
+      if (R2 && OUTFIT) { put(g, tor(.3, .04, pl(m.c[2] || 0xc38bff)), [0, .66, .58]); for (let i = 0; i < 3; i++) { const cb = cabochon(.1, COL[i * 3], null, L); cb.position.set(-.3 + i * .3, 1.62, .4); cb.rotation.x = -.6; g.add(cb); } }
       head = [1.0, .85, .1]; top = [0, 2.0, 0, 0];
     }
     if (held && R1) { held.scale.multiplyScalar(1.3); g.add(held); }
