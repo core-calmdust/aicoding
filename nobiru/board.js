@@ -365,7 +365,7 @@ function create(cv, opts) {
   function relayout() {
     if (!P) return; const { W, H } = size();
     const top = (opts.topGap ? opts.topGap() : 0) * dpr, left = (opts.leftGap ? opts.leftGap() : 0) * dpr;
-    pt.layout(P, { W, H, top, left, pad: (opts.mini ? 8 : (innerWidth < 500 ? 3 : 12)) * dpr, max: (opts.mini ? 64 : 92) * dpr });
+    pt.layout(P, { W, H, top, left, pad: (opts.mini ? 8 : (innerWidth < 500 ? 3 : 12)) * dpr, max: (opts.mini ? 64 : 220) * dpr });
     pt.scene = SCENES[api.theme] || SCENES.sakura; pt.skin = opts.skin ? opts.skin() : pt.skin;
     pt.paintStatic(); draw();
   }
@@ -459,6 +459,9 @@ function create(cv, opts) {
   function go(d, quiet) {
     if (!P || done) return false;
     const r = E.step(P, st, d);
+    // (2026-12-05 ユーザー「進んできた方向の逆（戻る側）に移動した場合は一手戻るアクションに」) a step back onto the neck (the cell the head
+    // came from) takes one move back, like 戻す — a swipe, an arrow key or a drag along the body goes back step by step, down to the tail
+    if (r.to < 0 && r.why === 'body' && st.path.length > 1 && r.c === st.path[st.path.length - 2] && !quiet) { back(1); return true; }
     if (r.to < 0) {
       if (r.why === 'wall' || r.why === 'body') { if (!quiet) { bonk(d); } }
       else { bonk(d); say({ type: 'block', why: r.why, cell: r.c }); }

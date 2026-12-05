@@ -1,0 +1,103 @@
+/* にょろろんアナゴン — the aquarium behind every screen (2026-12-05 ユーザー「UIの感じをもっとドット絵水族館っぽく」「AとBを時間帯によって
+   切り替える感じで二通り用意して良い（どちらかに固定もできるように）」).
+   Two looks of one aquarium: よる (A, the night aquarium: deep blue water, light shafts, jellyfish, plankton) and ひる (B, the day
+   aquarium: bright water under a rippling surface, weeds, rocks, a few fish). The same pieces, only the colours, the light and the
+   creatures change. Auto (the default) follows the device's clock: ひる from 6:00 to 17:59, よる otherwise; it changes only on a
+   screen change (never during a stage). A setting can fix it (localStorage 'aicoding-nobiru-aq': auto / day / night).
+   The picture is pixel art drawn once per look and window size (a canvas a third of the screen, scaled up with whole pixels and
+   image-rendering: pixelated); the motion is a handful of CSS-animated sprites (bubbles, a jellyfish or two fish) that move in pixel
+   steps — nothing is drawn per frame by script.
+   API: NobiAqua.mode() / setMode(m) / tone() / apply() → true if the look changed / onChange(fn) / tank(w, h) → a data URL of a
+   side-view tank (the home's hero) / art(el) */
+(function () {
+  'use strict';
+  const KEY = 'aicoding-nobiru-aq', MODES = ['auto', 'day', 'night'];
+  const mode = () => { try { const m = localStorage.getItem(KEY); return MODES.includes(m) ? m : 'auto'; } catch (e) { return 'auto'; } };
+  const autoTone = (d = new Date()) => { const h = d.getHours(); return h >= 6 && h < 18 ? 'day' : 'night'; };
+  const tone = () => { const m = mode(); return m === 'auto' ? autoTone() : m; };
+  const PAL = {
+    night: { water: ['#0a1830', '#0c2140', '#0e2a4f', '#10335e', '#123b6a'], ray: '#3a7cb0', sand: ['#2d3a56', '#344262', '#3d4c6e'], weed: ['#1c6a60', '#2a8a78'],
+      rock: ['#1f2a42', '#34415f'], speck: '#7fe9ff', bub: '#8fdcff', glow: 1 },
+    day: { water: ['#c4f3f5', '#9ce6ee', '#78d7e6', '#5bc6dc', '#43b3d1'], ray: '#f2feff', sand: ['#f3dfac', '#e8cf96', '#dabd80'], weed: ['#3a964a', '#5cbc58'],
+      rock: ['#8c92a2', '#b3b8c6'], speck: '#ffffff', bub: '#ffffff', surface: 1 },
+  };
+  // ---- pixel helpers (a small seeded random, so a look is the same every time)
+  let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const px = (g, x, y, c, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x | 0, y | 0, w, h); };
+  function water(g, x0, y0, w, h, cols) {
+    const n = cols.length, bh = h / n;
+    for (let y = 0; y < h; y++) { const b = Math.min(n - 1, Math.floor(y / bh)), f = y - b * bh;
+      if (b + 1 < n && f > bh - 3) { for (let x = 0; x < w; x++) px(g, x0 + x, y0 + y, (x + y) & 1 ? cols[b + 1] : cols[b]); } else px(g, x0, y0 + y, cols[b], w, 1); }
+  }
+  function rays(g, x0, y0, w, h, c, a) {
+    g.globalAlpha = a; const n = Math.max(2, Math.round(w / 60));
+    for (let k = 0; k < n; k++) { const sx = x0 + (k + .3 + rnd() * .4) * w / n - h * .18, sw = 5 + rnd() * 9;
+      for (let y = 0; y < h; y++) { if ((y & 3) === 3) continue; px(g, sx + y * .35, y0 + y, c, Math.max(1, sw * (1 - y / h * .6)), 1); } }
+    g.globalAlpha = 1;
+  }
+  function sand(g, x0, y0, w, h, cols) {
+    for (let x = 0; x < w; x++) { const top = Math.round(Math.sin((x + x0) / 13) * 2 + Math.sin((x + x0) / 5.3)); px(g, x0 + x, y0 + top, cols[0]); px(g, x0 + x, y0 + top + 1, cols[1], 1, 4); px(g, x0 + x, y0 + top + 5, cols[2], 1, h); }
+    for (let i = 0; i < w * h / 16; i++) px(g, x0 + rnd() * w, y0 + 5 + rnd() * (h - 5), rnd() < .5 ? cols[0] : cols[1]);
+  }
+  function weed(g, x, yb, hgt, cols, ph) {
+    for (let y = 0; y < hgt; y++) { const o = Math.round(Math.sin((y + ph) / 4) * 1.6); px(g, x + o, yb - y, cols[0], 2, 1); if (y % 5 === 2 && y < hgt - 2) px(g, x + o + (y % 10 < 5 ? 2 : -2), yb - y, cols[1], 2, 1); }
+  }
+  function rock(g, cx, cy, rx, ry, cols) { for (let y = -ry; y <= 0; y++) for (let x = -rx; x <= rx; x++) if ((x / rx) ** 2 + (y / ry) ** 2 <= 1) px(g, cx + x, cy + y, x < -rx / 3 && y < -ry / 2 ? cols[1] : cols[0]); }
+  // ---- one scene: water, light, the sand floor with weeds and rocks; opts.surface draws the water line at the top
+  function scene(g, W, H, t, o = {}) {
+    const P = PAL[t]; seed = 7 + (W * 31 + H) % 997;
+    water(g, 0, 0, W, H, P.water); rays(g, 0, 0, W, H * .75, P.ray, t === 'day' ? .22 : .14);
+    if (P.surface && o.surface !== false) for (let x = 0; x < W; x++) { const yy = 1 + Math.round(Math.sin(x / 6)); px(g, x, yy, '#ffffff'); px(g, x, yy + 1, P.water[1]); }
+    const sh = Math.max(12, Math.min(34, Math.round(H * (o.sand || .09)))); sand(g, 0, H - sh, W, sh, P.sand);
+    const yb = H - sh + 2, n = Math.max(2, Math.round(W / 70));
+    for (let k = 0; k < n; k++) { const x = Math.round((k + .5) * W / n + (rnd() - .5) * 30); weed(g, x, yb, 14 + rnd() * Math.min(40, H * .12), P.weed, k * 3); if (rnd() < .6) weed(g, x + 5, yb, 8 + rnd() * 18, P.weed, k * 5 + 2); }
+    for (let k = 0; k < n; k++) rock(g, Math.round((k + .1 + rnd() * .8) * W / n), yb + 2, 5 + Math.round(rnd() * 6), 3 + Math.round(rnd() * 3), P.rock);
+    // still specks: plankton glow at night, tiny bubbles by day
+    g.globalAlpha = t === 'night' ? .55 : .7; for (let i = 0; i < W * H / 260; i++) px(g, rnd() * W, rnd() * (H - sh), P.speck); g.globalAlpha = 1;
+  }
+  // ---- the page's background: a fixed canvas, a third of the screen
+  let cv = null, fx = null, drawn = '';
+  const SC = () => (innerWidth >= 1040 ? 4 : 3);
+  function draw() {
+    if (!cv) return; const t = tone(), s = SC(), W = Math.ceil(innerWidth / s), H = Math.ceil(Math.max(innerHeight, screen.height || 0) / s), key = t + W + 'x' + H;
+    if (key === drawn) return; drawn = key; cv.width = W; cv.height = H; cv.style.width = W * s + 'px'; cv.style.height = H * s + 'px';
+    scene(cv.getContext('2d'), W, H, t);
+    if (fx) fx.dataset.t = t;
+  }
+  // sprites (data URLs made once): a bubble, a jellyfish, a fish (pixel masks)
+  const SPR = {
+    bub: ['.##.', '#..#', '#.##', '.##.'],
+    jelly: ['...####...', '.########.', '##########', '##.####.##', '##########', '.#.#..#.#.', '.#.#..#.#.', '#..#..#..#', '...#..#...', '..#....#..'],
+    fish: ['.....##.....', '...######..#', '.#########.#', '##.########.', '##########.#', '..#######..#', '....###.....'],
+  };
+  function sprite(m, col, hi) { const c = document.createElement('canvas'); c.width = m[0].length; c.height = m.length; const g = c.getContext('2d');
+    m.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === '#') px(g, x, y, hi && y < 2 && x > 1 ? hi : col); })); return c.toDataURL(); }
+  function makeFx() {
+    fx = document.createElement('div'); fx.className = 'aqfx'; fx.setAttribute('aria-hidden', 'true');
+    const b = sprite(SPR.bub, 'rgba(255,255,255,.85)'), j = sprite(SPR.jelly, '#c9a8ff', '#efe4ff'), j2 = sprite(SPR.jelly, '#8fe6ff', '#e4fbff'), f = sprite(SPR.fish, '#ff9a4f', '#ffd2b0'), f2 = sprite(SPR.fish, '#ff8fb4', '#ffd0e0');
+    let h = '';
+    for (let i = 0; i < 7; i++) h += `<i class="aqb" style="--x:${(8 + i * 13.3 + (i * 37 % 9)).toFixed(1)}%;--d:${14 + (i * 7) % 11}s;--w:${-((i * 5.3) % 14).toFixed(1)}s;--s:${i % 3 ? 3 : 4};background-image:url(${b})"></i>`;
+    h += `<i class="aqj n" style="--x:82%;--y:18%;--d:9s;background-image:url(${j})"></i><i class="aqj n" style="--x:9%;--y:46%;--d:12s;--w:-5s;background-image:url(${j2})"></i>`;
+    h += `<i class="aqf d" style="--y:22%;--d:46s;background-image:url(${f})"></i><i class="aqf d r" style="--y:58%;--d:64s;--w:-30s;background-image:url(${f2})"></i>`;
+    fx.innerHTML = h; return fx;
+  }
+  function mount() {
+    if (cv || !document.body) return;
+    cv = document.createElement('canvas'); cv.className = 'aqbg'; cv.setAttribute('aria-hidden', 'true');
+    document.body.prepend(makeFx()); document.body.prepend(cv);
+    let w = innerWidth, hh = innerHeight; addEventListener('resize', () => { if (innerWidth === w && Math.abs(innerHeight - hh) < 160) return; w = innerWidth; hh = innerHeight; clearTimeout(draw.t); draw.t = setTimeout(draw, 150); });
+    document.addEventListener('visibilitychange', () => document.body.classList.toggle('aqhid', document.hidden));
+  }
+  let cur = null; const fns = [];
+  function apply() {
+    mount(); const t = tone(); const ch = t !== cur; cur = t; document.body.dataset.aq = t; draw();
+    if (ch) fns.forEach(f => { try { f(t); } catch (e) {} }); return ch;
+  }
+  function setMode(m) { if (!MODES.includes(m)) return; try { localStorage.setItem(KEY, m); } catch (e) {} apply(); }
+  // the home's hero: a side-view tank (data URL, cached by look and size)
+  const tcache = {};
+  function tank(w, h) { const t = tone(), k = t + w + 'x' + h; if (tcache[k]) return tcache[k]; const c = document.createElement('canvas'); c.width = w; c.height = h;
+    scene(c.getContext('2d'), w, h, t, { sand: .16 }); return (tcache[k] = c.toDataURL()); }
+  window.NobiAqua = { mode, setMode, tone, autoTone, apply, onChange: f => fns.push(f), tank, MODES };
+  if (document.body) apply(); else addEventListener('DOMContentLoaded', apply);
+})();
