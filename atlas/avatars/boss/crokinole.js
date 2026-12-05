@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   if (!window.AtlasBoss3D || !AtlasBoss3D.kit) return;
-  const { K, T, V3, blob, mesh, M, ell, face, alive, INK, noShadow, shade, pl, fixed, goldM, gemM, cone, cyl, tor, put, HATS, PROPS, capeOn } = AtlasBoss3D.kit;
+  const { K, T, V3, blob, mesh, M, ell, face, alive, INK, noShadow, shade, pl, fixed, goldM, gemM, cone, cyl, tor, put, HATS, PROPS, capeOn, tierUp } = AtlasBoss3D.kit;
   const brows = (g, surf, gap, v) => [-1, 1].forEach(s => { const p = surf(s * gap, v), b = mesh(new T.SphereGeometry(1, 16, 10), fixed(INK)); b.scale.set(.1, .028, .02); b.position.copy(p.p).addScaledVector(p.n, .008); b.lookAt(b.position.clone().add(p.n)); b.rotateZ(-s * .32); g.add(b); });
   const stars = (g, y, R = 1.3) => { const n0 = g.children.length; for (let i = 0; i < 7; i++) { const a = Math.PI * (1.05 + i / 6 * .9); K.sparkle(g, [Math.cos(a) * R, y - Math.sin(a) * .7, -.45 + Math.sin(a) * .2], .07 + (i % 3) * .025); } g.children.forEach((ch, i) => { if (i >= n0) ch.userData.fx = true; }); };
   const hat = (g, kind, hc, L, p, s = .8, rx = 0, rz = 0) => { const hg = new T.Group(); (HATS[kind] || HATS.none)(hg, hc, L); hg.scale.setScalar(s); hg.position.set(...p); hg.rotation.set(rx, 0, rz); g.add(hg); return hg; };
@@ -35,6 +35,7 @@
     P.forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y)); sh.closePath();
     const o = mesh(new T.ExtrudeGeometry(sh, { depth: .06, bevelEnabled: false }), L ? goldM() : pl(RED)); o.scale.setScalar(s); o.position.set(...p); o.rotation.z = rz; g.add(o); return o; };
 
+  const plaidM = (L, a = '#c8282e') => { const mm = K.decal('crplaid2' + a + (L ? 'g' : ''), 128, 128, (x, W) => { x.fillStyle = L ? '#e8b440' : a; x.fillRect(0, 0, W, W); x.fillStyle = 'rgba(20,20,24,.85)'; for (let i = 0; i < W; i += 32) { x.fillRect(i, 0, 14, W); x.fillRect(0, i, W, 14); } }); mm.transparent = false; mm.polygonOffset = false; return mm; };
   function body(sp, tier) {
     const m = sp.m, k = m.body, L = tier >= 3, R2 = tier >= 2, R1 = tier >= 1, c = m.c, g = new T.Group(), rank = sp.rank || 0;
     const AC = L ? goldM() : pl(c[2]);
@@ -54,6 +55,7 @@
       eyes = face(g, fs, { er: .085, gap: .22, v: .08, mouth: 'none', by: .06, bx: .14 });
       K.sq(g, fixed(0xffffff), [-.04, .8, .74], [.07, .1, .03], .4); K.sq(g, fixed(0xffffff), [.04, .8, .74], [.07, .1, .03], .4); blob(g, fixed(0x3a2a20), [0, .87, .75], [.06, .03, .02]);
       if (R1) hat(g, 'cap', m.hc || [RED], L, [0, 1.48, -.02], .74, -.15);
+      if (R2) { const pv = mesh(new T.CylinderGeometry(.745, .765, .4, 40, 1, true), plaidM(L)); pv.position.set(0, .24, 0); g.add(pv); [.62, .42].forEach(y0 => blob(g, fixed(0x1a1a1e), [0, y0 - .3, .77], .03)); }
       if (R2) { const sc = pl(m.sc || RED, { rough: .8 }); put(g, tor(.68, .09, sc), [0, .5, .06], [Math.PI / 2 - .12, 0, 0]); blob(g, sc, [.3, .3, .66], [.09, .2, .04], [0, 0, .3]); [0, 1, 2].forEach(i => blob(g, fixed(0x1a1a1e), [.3, .36 - i * .07, .7], [.06, .02, .01])); }
       head = [1.2, .8, .1]; top = [0, 1.9, 0, 0];
     } else if (k === 'peg') {
@@ -71,6 +73,7 @@
       const fsk = ell(V3(0, 1.24, .26), [.3, .26, .14]);
       eyes = face(g, fsk, { er: .065, gap: .13, v: .03, mouth: 'w', mw: .06, by: .1, bx: .09 });
       if (R1) { const tq = new T.Group(); put(tq, cyl(.36, .34, .22, pl(m.hc ? m.hc[0] : RED), 28), [0, .11, 0]); put(tq, tor(.36, .06, pl(0xffffff)), [0, 0, 0], [Math.PI / 2, 0, 0]); blob(tq, pl(0xffffff), [0, .3, 0], .09); tq.position.set(0, 1.86, 0); g.add(tq); held = disc(MAPLE, .16, L); held.rotation.x = 1.2; held.position.set(-.6, 1.0, .3); }
+      if (R2) for (let q = 0; q < 7; q++) blob(g, pl(q % 2 ? 0xffffff : RED, { rough: .8 }), [.4 + q * .05, 1.46 - q * .13, .2 - q * .01], [.1, .09, .07], [0, 0, -.1]);
       if (R2) { const sc = pl(RED, { rough: .8 }); put(g, tor(.4, .08, sc), [0, 1.56, .02], [Math.PI / 2, 0, 0]); blob(g, sc, [.22, 1.36, .36], [.08, .2, .04], [0, 0, .3]); leaf(g, [-.2, 1.5, .44], .13, L); }
       head = [1.1, .8, .1]; top = [0, 2.5, 0, 0];
     } else if (k === 'ditch') {
@@ -88,8 +91,8 @@
       eyes = face(g, fs, { er: .075, gap: .17, v: .04, mouth: 'w', mw: .07, my: .2, by: .1, bx: .11 });
       blob(g, fixed(0x2a1a14), [0, 1.0, .1], [.04, .03, .02]);
       if (rank >= .3) brows(g, fs, .17, .15);
-      if (R1) hat(g, 'cap', m.hc || [RED], L, [0, 1.9, -.04], .62, -.1);
-      if (R2) for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + .2; leaf(g, [Math.cos(a) * .9, 1.1 + Math.sin(a) * .9, .12], .1, L, a); }
+      if (R1) hat(g, 'cap', m.hc || [RED], L, [0, 1.94, -.04], .95, -.1);
+      if (R2) for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + .2; leaf(g, [Math.cos(a) * .92, 1.1 + Math.sin(a) * .92, .14], .2, L, a); }
       head = [1.2, .8, .1]; top = [0, 2.2, 0, 0];
     } else if (k === 'target') {
       // (ジャッジホー) the scoring zones as a round target standing up — the 5 / 10 / 15 rings with their numbers, the quadrant
@@ -102,11 +105,11 @@
       blob(g, pl(0xffb040, { rough: .4 }), [0, 1.08, .12], [.05, .06, .04]);
       arms(0x5a5a62, .92, .9); feet(0x5a5a62, .32);
       put(g, cyl(.06, .08, .2, wood(0x6a3a20), 10), [0, .14, 0]);
-      const fs = flatS(0, 1.12, .09);
+      blob(g, fixed(0xf6ead2, { rough: .7 }), [0, 1.2, .1], [.52, .36, .02]);
+      const fs = flatS(0, 1.12, .125);
       eyes = face(g, fs, { er: .085, gap: .2, v: .18, mouth: 'none', by: .06, bx: .13 });
-      [-1, 1].forEach(s => put(g, tor(.13, .016, fixed(0xf4f0e8)), [s * .2, 1.3, .1]));
       brows(g, fs, .2, .32);
-      if (R1) { held = new T.Group(); K.sq(held, L ? goldM() : fixed(0xc8ced8, { rough: .25 }), [0, 0, 0], [.18, .1, .1], .4); put(held, cyl(.006, .006, .3, fixed(RED), 4), [-.1, .12, 0], [0, 0, .6]); held.position.set(-1.0, .9, .3); [-1, 1].forEach(s => put(g, tor(.13, .02, L ? goldM() : fixed(0x2a2a30)), [s * .2, 1.3, .11])); }
+      if (R1) { held = new T.Group(); K.sq(held, L ? goldM() : fixed(0xc8ced8, { rough: .25 }), [0, 0, 0], [.18, .1, .1], .4); put(held, cyl(.006, .006, .3, fixed(RED), 4), [-.1, .12, 0], [0, 0, .6]); held.position.set(-1.0, .9, .3); [-1, 1].forEach(s => put(g, tor(.13, .02, L ? goldM() : fixed(0x2a2a30)), [s * .2, 1.3, .14])); hat(g, 'cap', [0x1a1a1e], L, [0, 1.98, -.02], .8, -.15); }
       if (R2) { const st = K.decal('crref', 128, 128, (x, W) => { for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#1a1a1e' : '#f8f8f4'; x.fillRect(i * W / 8, 0, W / 8, W); } }); const sh = mesh(new T.CylinderGeometry(.42, .5, .5, 32, 1, true), Object.assign(st, { side: T.DoubleSide })); sh.position.set(0, .3, 0); g.add(sh); blob(g, pl(0x1a1a1e), [0, .56, .3], [.12, .05, .04]); }
       head = [1.3, .8, .1]; top = [0, 2.2, 0, 0];
     } else if (k === 'quarter') {
@@ -125,9 +128,9 @@
       const fs = flatS(0, 1.2, .196);
       eyes = face(g, fs, { er: .08, gap: .2, v: .0, mouth: 'none', by: .06, bx: .13 });
       if (rank >= .55) brows(g, fs, .2, .14);
-      if (R1) { held = disc(MAPLE, .16, L); held.rotation.x = 1.2; held.position.set(-.86, .8, .3); }
+      if (R1) { held = disc(MAPLE, .16, L); held.rotation.x = 1.2; held.position.set(-.86, .8, .3); const tq = new T.Group(); put(tq, cyl(.3, .28, .2, pl(0x2a6ad8), 28), [0, .1, 0]); put(tq, tor(.3, .05, pl(0xffffff)), [0, 0, 0], [Math.PI / 2, 0, 0]); blob(tq, pl(0xffffff), [0, .28, 0], .08); tq.position.set(0, 1.62, -.05); g.add(tq); }
       if (R2) { const pd = K.decal('crplaid', 128, 128, (x, W) => { x.fillStyle = '#c8282e'; x.fillRect(0, 0, W, W); x.fillStyle = 'rgba(20,20,24,.85)'; for (let i = 0; i < W; i += 32) { x.fillRect(i, 0, 14, W); x.fillRect(0, i, W, 14); } });
-        [-1, 1].forEach(s => { const v = mesh(new T.PlaneGeometry(.34, .5), pd); v.position.set(s * .3, .6, .16); v.rotation.z = s * .5; noShadow(v); g.add(v); }); }
+        [-1, 1].forEach(s => { const v = mesh(new T.PlaneGeometry(.5, .66), pd); v.position.set(s * .3, .58, .17); v.rotation.z = s * .5; noShadow(v); g.add(v); }); }
       head = [1.3, .8, .1]; top = [0, 1.8, 0, 0];
     } else if (k === 'black') {
       // (ルーニー) a black disc on its edge, painted with the loon's white checks and necklace: the bird's head, beak and red eyes
@@ -143,7 +146,9 @@
       eyes = face(g, fsh, { er: .07, gap: .17, v: .06, mouth: 'none', by: .06, bx: .12 });
       [-1, 1].forEach(s => { const p = fsh(s * .17, .06); put(g, tor(.07, .012, fixed(0xd82828)), [p.p.x, p.p.y, p.p.z + .01]); });
       if (rank >= .8) brows(g, fsh, .17, .18);
+      if (R1) hat(g, 'crown', [0xffd65a], L, [0, 1.98, -.02], .9);
       if (R1) { held = new T.Group(); const cn = put(held, cyl(.16, .16, .03, L ? goldM() : fixed(0xd8b040, { rough: .3, sheen: 0xffffff, sheenK: .3 }), 11), [0, 0, 0], [Math.PI / 2, 0, 0]); held.position.set(-.86, .66, .3); }
+      if (R2) { K.sq(g, pl(0x2a4ad8, { rough: .6 }), [0, .78, .5], [1.2, .18, .05], .3, [0, 0, .6]); blob(g, goldM(), [.25, .95, .55], [.1, .1, .03]); }
       if (R2) for (let i = 0; i < 13; i++) { const a = Math.PI * (.12 + i / 12 * .76); blob(g, L ? goldM() : fixed(0xfaf8f2, { rough: .2 }), [Math.cos(a) * .5, 1.42 - Math.sin(a) * .06, .3 + Math.sin(a) * .06], .045); }
       head = [1.1, .8, .1]; top = [0, 2.2, 0, 0];
     } else if (k === 'octagon') {
@@ -159,7 +164,7 @@
       eyes = face(g, fs, { er: .08, gap: .2, v: .14, mouth: 'none', by: .05, bx: .13 });
       brows(g, fs, .2, .28);
       if (R1) { hat(g, 'tophat', m.hc || [0x2a2a38, RED], L, [0, 2.16, -.04], .66); const bd = pl(m.bc || 0xe8e0d8, { rough: .9 }); blob(g, bd, [0, .86, .14], [.22, .26, .06]); held = new T.Group(); put(held, cyl(.025, .025, .5, wood(0x8a6a40), 8), [0, 0, 0]); K.sq(held, L ? goldM() : fixed(0x6a6e78, { rough: .3 }), [0, .27, 0], [.24, .1, .1], .4); held.position.set(-1.1, .9, .3); held.rotation.z = .4; }
-      if (R2) { capeOn(g, pl(m.cape || RED)); leaf(g, [.6, .5, .14], .14, L); }
+      if (R2) { capeOn(g, pl(m.cape || RED)); leaf(g, [.6, .5, .14], .14, L); K.sq(g, pl(RED, { rough: .6 }), [0, .62, .2], [1.6, .2, .05], .3, [0, 0, .45]); blob(g, goldM(), [.38, .82, .24], [.12, .12, .03]); blob(g, gemM(0x2a6ad8), [.38, .82, .27], .05); }
       if (L) { const n0 = 0; }
       head = [1.4, .9, .1]; top = [0, 2.5, 0, 0];
     } else if (k === 'twenty') {
@@ -180,6 +185,7 @@
     if (held) g.add(held);
     if (L && k !== 'octagon') blob(g, goldM(), k === 'target' ? [.5, .6, .12] : k === 'quarter' ? [.4, .5, .17] : [.4, .7, .4], [.08, .08, .04]);
     if (L) stars(g, top[1] - .2, k === 'octagon' ? 1.55 : 1.35);
+    if (k !== 'twenty') tierUp(g, tier, k === 'octagon' || k === 'ditch' || k === 'target' ? { y: 1.15, r: 1.2, dais: 1.0 } : { y: 1.05, r: 1.05 });
     g.userData.head = head; g.userData.top = top;
     return alive(g, eyes);
   }

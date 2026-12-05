@@ -193,6 +193,21 @@
     cp.scale.set(.7, 1.0, .62); cp.position.set(0, 1.02, -.06); g.add(cp);
     [-1, 1].forEach(s => blob(g, cm, [s * .34, .98, .02], [.12, .09, .12]));
   }
+  // the step up of the bodies built of their own things (atlas/avatars/boss/<game>.js, 2026-12-05): call at the end of fn(sp, tier).
+  //   SSR / UR (tier 3): a gold halo with star points behind the body and a gold dais under the feet, so the rank reads even in a thumbnail.
+  //   o: { y: halo centre height, r: halo radius, z: halo depth (behind the body), dais: dais radius (0 = none), gem: dais gem colour }
+  function tierUp(g, tier, o = {}) {
+    if (tier < 3) return;
+    const y = o.y == null ? 1.25 : o.y, r = o.r || 1.0, z = o.z == null ? -.6 : o.z, n0 = g.children.length;
+    const gm = fixed(0xd89010, { under: 0x9a5208, uk: .5, sheen: 0xffe080, sheenK: .5, glow: .1, rough: .35 });
+    const ring = mesh(new T.TorusGeometry(r, .065, 10, 48), gm); ring.position.set(0, y, z); noShadow(ring); g.add(ring);
+    for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, L = i % 2 ? .16 : .3, sp = mesh(new T.ConeGeometry(.05, L, 6), gm);
+      sp.position.set(Math.cos(a) * (r + L / 2 + .02), y + Math.sin(a) * (r + L / 2 + .02), z); sp.rotation.z = a - Math.PI / 2; noShadow(sp); g.add(sp); }
+    for (let i = 0; i < 5; i++) { const a = Math.PI * (.15 + i / 4 * .7); K.sparkle(g, [Math.cos(a) * (r + .45), y + Math.sin(a) * (r + .3), z + .2], .1 + (i % 2) * .05); }
+    const dr = o.dais == null ? .9 : o.dais;
+    if (dr) { put(g, cyl(dr, dr * 1.05, .1, gm, 40), [0, .02, 0]); const gem = gemM(o.gem || 0xd8283c); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; blob(g, gem, [Math.cos(a) * dr * 1.02, .03, Math.sin(a) * dr * 1.02], .045); } }
+    g.children.forEach((ch, j) => { if (j >= n0) ch.userData.fx = true; });
+  }
   function build(sp, tier) {
     if (sp.m.body) { const f = BODY[sp.game]; if (f) return f(sp, tier); console.warn('AtlasBoss3D: no body for', sp.game, sp.m.body, '(atlas/avatars/boss/' + sp.game + '.js)'); }
     const m = sp.m, A = AN[m.a] || AN.bear, L = tier >= 3, rank = sp.rank || 0;
@@ -328,7 +343,7 @@
   //   AtlasBoss3D.kit — the shared parts (materials, shapes, hats, props, cape, face …) for those files
   // The files are written into the page right after this script (only while the page is loading: the tools pages
   // atlas/tools/bosses.html and icons.html), for every game of the roster that has a boss with m.body.
-  const kit = { K, T, V3, soft, blob, mesh, M, ell, face, alive, puck, INK, noShadow, shade, pl, fixed, goldM, gemM, cone, cyl, tor, put, HATS, PROPS, AN, capeOn, mjT, D };
+  const kit = { K, T, V3, soft, blob, mesh, M, ell, face, alive, puck, INK, noShadow, shade, pl, fixed, goldM, gemM, cone, cyl, tor, put, HATS, PROPS, AN, capeOn, tierUp, mjT, D };
   window.AtlasBoss3D = { build, HATS, PROPS, AN, kit, BODY,
     body: (game, fn) => { BODY[game] = fn; },
     guide: (id, game, m) => D(id, { name: { ja: id, en: id }, build: (o, t) => build({ m: Object.assign({}, m), rank: 0, game }, t), v: [{ acc: [] }, { acc: [] }, { acc: [] }, { acc: [], finish: 'none' }] }) };
