@@ -20,7 +20,7 @@ const t = (k, v) => { let s = (I[LANG] && I[LANG][k] != null ? I[LANG][k] : I.en
 // ---------------------------------------------------------------- save
 // st: 'C-S' → { s: ★, t: best ms } · ta: { s|m|l: { b: best ms, n: plays, w: wins } } · les: { id: 1 } · cur: a board left half-way
 const KEY = 'aicoding-mines';
-const DEF = { v: 1, st: {}, ta: {}, les: {}, claim: {}, last: null, hints: 5, theme: 'leaf', snd: true, vib: true, auto: true, name: '', seenTech: {}, cur: null, tot: 0, lp: 340 };
+const DEF = { v: 1, set: 'hive', lastH: null, st: {}, ta: {}, les: {}, claim: {}, last: null, hints: 5, theme: 'leaf', snd: true, vib: true, auto: true, name: '', seenTech: {}, cur: null, tot: 0, lp: 340 };
 let DB = (() => { try { return Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return Object.assign({}, DEF); } })();
 if (!DB.ta) DB.ta = {}; if (!DB.les) DB.les = {}; if (!DB.seenTech) DB.seenTech = {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} };
@@ -67,8 +67,18 @@ const TECH_IC = {
   3: '<svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="2.5"/><circle cx="12" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><circle cx="18.5" cy="12" r="2.5"/><path d="M7.5 10.5 10 7.5M7.5 13.5l2.5 3M14 7.5l2.5 3M14 16.5l2.5-3"/></svg>',
   4: '<svg viewBox="0 0 24 24"><path d="M5 19c0-6 3-10 7-10s7 4 7 10z"/><path d="M12 9V5M9.5 5h5"/><path d="M9 15h6"/></svg>',
 };
-const MUSH_IC = '<svg viewBox="0 0 24 24" class="mic"><path class="c" d="M3.5 13c0-5 3.8-8.5 8.5-8.5s8.5 3.5 8.5 8.5c-2.5 1-14.5 1-17 0z"/><circle class="s" cx="9" cy="9" r="1.5"/><circle class="s" cx="14.5" cy="8" r="1.2"/><path class="t" d="M9.5 14h5l-.6 5.5h-3.8z"/></svg>';
-const stKey = (l, s) => (l + 1) + '-' + (s + 1);
+// (2026-12-05 ハチの巣版) the mark of a hidden bee: a round striped bee (the old mushroom mark's place and size)
+const MUSH_IC = '<svg viewBox="0 0 24 24" class="mic"><ellipse class="w" cx="9.5" cy="6.5" rx="3.6" ry="2.6" transform="rotate(-20 9.5 6.5)"/><ellipse class="w" cx="14.5" cy="6.3" rx="3.4" ry="2.5" transform="rotate(18 14.5 6.3)"/><ellipse class="c" cx="12" cy="13.5" rx="7.5" ry="6"/><path class="t" d="M10 7.8q-1.2 5.7 0 11.4M14 7.8q1.2 5.7 0 11.4"/><circle class="s" cx="7.6" cy="12.5" r="1"/></svg>';
+// (2026-12-05 ハチの巣版) two sets of 600: the hive (main) and the classic square boards (the old stages; their records keep their keys
+// '1-1'…; the hive's are 'h1-1'…). STAGES is the set on show (DB.set), SETS holds both.
+let SETS = { hive: null, classic: null };
+const setPre = () => DB.set === 'classic' ? '' : 'h';
+const stKey = (l, s) => setPre() + (l + 1) + '-' + (s + 1);
+const keysOf = set => Object.keys(DB.st).filter(k => set === 'classic' ? /^\d/.test(k) : k[0] === 'h');
+const clearedSet = () => keysOf(DB.set === 'classic' ? 'classic' : 'hive').length;
+// the ★ of both sets together (the ranking and the achievements count every board ever cleared)
+const totalStarsAll = () => Object.values(DB.st).reduce((a, r) => a + ((r && r.s) || 0), 0);
+function useSet(k) { if (!SETS[k]) return; DB.set = k; STAGES = SETS[k]; G0 = []; let a = 0; G0 = STAGES.levels.map(L => { const x = a; a += L.s.length; return x; }); }
 const rec = (l, s) => DB.st[stKey(l, s)];
 const clearedIn = l => STAGES.levels[l].s.filter((_, s) => rec(l, s)).length;
 const starsIn = l => STAGES.levels[l].s.reduce((a, _, s) => a + ((rec(l, s) || {}).s || 0), 0);
@@ -96,7 +106,7 @@ const DEPTH = { home: 0, level: 1, play: 2 };
 let navPop = false, navIgnore = 0, navIgnoreT = 0, appDepth = 0, navFix = null;
 // the depths of this game's own entries, oldest first (home → a level → a stage is [0, 1, 2]; the hero's ▶ straight to a stage, [0, 2])
 const navStack = [0];
-const navState = id => id === 'level' ? { scr: 'level', l: curLevel } : id === 'play' ? (G && G.mode === 'daily' ? { scr: 'play', d: G.tier } : G && G.mode === 'ta' ? { scr: 'play', ta: G.tier } : { scr: 'play', l: G ? G.l : 0, s: G ? G.s : 0 }) : { scr: 'home' };
+const navState = id => id === 'level' ? { scr: 'level', l: curLevel, set: DB.set } : id === 'play' ? (G && G.mode === 'daily' ? { scr: 'play', d: G.tier } : G && G.mode === 'ta' ? { scr: 'play', ta: G.tier } : { scr: 'play', l: G ? G.l : 0, s: G ? G.s : 0, set: DB.set }) : { scr: 'home' };
 function navNote(id) {
   if (navPop) return;
   const d = DEPTH[id] || 0, st = navState(id);
@@ -131,6 +141,7 @@ addEventListener('popstate', e => {
   if (document.body.dataset.screen === 'play') { saveCur(); stopTimer(); }
   navPop = true;
   try {
+    if (st.set && st.set !== DB.set && SETS[st.set]) useSet(st.set);
     if (st.scr === 'level' && STAGES && STAGES.levels[st.l]) openLevel(st.l);
     else if (st.scr === 'play' && STAGES) { if (st.d) playDaily(st.d); else if (st.ta) { G = null; renderHome(); show('home'); setTab('ta', true); } else play(st.l | 0, st.s | 0); }
     else { G = null; renderHome(); show('home'); if (wasHome && !st.htab && curTab !== 'daily') setTab('daily'); }
@@ -189,11 +200,11 @@ const SKIN_VARS = ['--bar', '--bar2', '--acc', '--acc2', '--soft', '--bg', '--ca
    gets a pale parchment in its own hue (the page colour's hue; no skin = the moss green), moss-dark bars, a deep accent of the hue
    that reads on the light page, and an ochre second accent. The same paper on home, the stage map, play and the rules. */
 function skinVars(I) {
-  let h = 135;   // (no skin yet: the moss green of the default board)
+  let h = 78;   // (no skin yet: honey — 2026-12-05 ハチの巣版)
   if (I && typeof I.hue === 'number') h = I.hue;   // this game's own skins (skins.js) give their hue
   else if (I && I.page) { const [, C0, h0] = hexOklch(I.page); if (C0 >= .01) h = Math.round(h0); }
   const o = (L, C, hh = h) => `oklch(${L} ${C} ${Math.round(hh) % 360})`;
-  return { '--bar': o(.5, .07), '--bar2': o(.43, .065), '--acc': o(.55, .1), '--acc2': o(.62, .11, 70), '--soft': o(.92, .035), '--bg': o(.93, .025), '--card': o(.985, .01, 90), '--board': o(.96, .015), '--line': o(.86, .025), '--mute': o(.5, .03), '--hfb': o(.92, .03) };
+  return { '--bar': o(.58, .12), '--bar2': o(.5, .11), '--acc': o(.58, .12), '--acc2': o(.62, .11, 70), '--soft': o(.92, .035), '--bg': o(.93, .025), '--card': o(.985, .01, 90), '--board': o(.96, .015), '--line': o(.86, .025), '--mute': o(.5, .03), '--hfb': o(.92, .03) };
 }
 let themeKey = '';
 function applyTheme(I) {
@@ -216,15 +227,15 @@ function applyLang() {
 // ---------------------------------------------------------------- home
 let curTab = null;
 function nextOpen() {
-  const last = DB.last && STAGES.levels[DB.last[0]] ? DB.last : [0, 0];
+  const lastS = DB.set === 'classic' ? DB.last : DB.lastH, last = lastS && STAGES.levels[lastS[0]] ? lastS : [0, 0];
   let [cl, cs] = last; if (rec(cl, cs)) { const n = nextStage(cl, cs); if (n && stageOpen(n[0], n[1])) [cl, cs] = n; }
   return [cl, cs];
 }
 function renderHome() {
   const [cl, cs] = nextOpen(), fresh = !Object.keys(DB.st).length, J = STAGES.levels[cl].s[cs], L = STAGES.levels[cl];
   $('#heroCap').textContent = fresh ? t('h.first') : LVW() + ' ' + (cl + 1) + ' · STAGE ' + (cs + 1);
-  $('#heroTitle').textContent = t('lv.' + (cl + 1));
-  $('#heroSub').innerHTML = `<span>${MUSH_IC}${esc(t('h.size', { w: J.w, h: J.h, n: nOf(J) }))}</span><i class="ric t${J.k}" title="${esc(t('tech.' + J.k))}">${TECH_IC[J.k]}</i><em>${esc(t('tech.' + J.k))}</em>`;
+  $('#heroTitle').textContent = lvName(cl);
+  $('#heroSub').innerHTML = `<span>${MUSH_IC}${esc(J.g ? t('h.hsize', { c: J.w * J.h - HE.geom(J.g, J.w, J.h).voids, n: nOf(J) }) : t('h.size', { w: J.w, h: J.h, n: nOf(J) }))}</span><i class="ric t${J.k}" title="${esc(t('tech.' + J.k))}">${TECH_IC[J.k]}</i><em>${esc(t('tech.' + J.k))}</em>`;
   $('#heroGo').innerHTML = `${esc(fresh ? t('h.start') : t('h.cont'))} <span class="arw">▶</span>`;
   $('#heroGo').onclick = () => play(cl, cs);
   { const hs = $('#heroSide'), c = clearedIn(cl), n = L.s.length;
@@ -288,6 +299,9 @@ function setTab(k, quiet) {
 const GROUPS = [['b', '#8fd6a6'], ['p', '#86c3e8'], ['c', '#b8a4ee'], ['n', '#f0b98a'], ['x', '#ecd08a']];
 const grpOf = L => L.g || 'b';
 const grpName = g => t('g.' + g);
+const SET_IC = { hive: '<svg viewBox="0 0 24 24"><path d="M12 2.5 20.2 7.2v9.6L12 21.5 3.8 16.8V7.2z"/><path d="M12 8l3.5 2v4L12 16l-3.5-2v-4z"/></svg>', classic: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/></svg>' };
+// chapter names: the hive's own (hv.n), the classic's (lv.n)
+const lvName = l => t((DB.set === 'classic' ? 'lv.' : 'hv.') + (l + 1));
 function grpList() {
   return GROUPS.map(([g, col]) => { const ls = STAGES.levels.map((L, l) => l).filter(l => grpOf(STAGES.levels[l]) === g);
     return { g, col, ls, n: ls.reduce((a, l) => a + clearedIn(l), 0), L: ls.reduce((a, l) => a + STAGES.levels[l].s.length, 0), open: ls.some(levelOpen) }; }).filter(x => x.ls.length);
@@ -300,17 +314,19 @@ function lvCard(l) {
   const L = STAGES.levels[l], open = levelOpen(l), c = clearedIn(l), s = starsIn(l), n = L.s.length, pct = c / n, k = lvTech(L);
   return `<button class="lv${open ? '' : ' lock'}${c === n ? ' full' : ''}" data-l="${l}" style="--i:${l}" ${open ? '' : 'aria-disabled="true"'}>
       <span class="lvart"><canvas class="lvcv"></canvas>${open ? `<svg class="lvring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5"/><circle class="v" cx="18" cy="18" r="15.5" style="stroke-dasharray:${(pct * 97.4).toFixed(1)} 97.4"/></svg>` : ''}</span>
-      <span class="lvtx"><span class="lvno">${esc(LVW())} ${l + 1}</span><b class="lvnm">${esc(t('lv.' + (l + 1)))}</b><span class="lvr"><i class="ric t${k}" title="${esc(t('tech.' + k))}">${TECH_IC[k]}</i><span class="lvsz num">${MUSH_IC}${lvRange(L)}</span>${open && c ? `<span class="lvst">★ ${s}<small>/${n * 3}</small></span>` : ''}</span>
+      <span class="lvtx"><span class="lvno">${esc(LVW())} ${l + 1}</span><b class="lvnm">${esc(lvName(l))}</b><span class="lvr"><i class="ric t${k}" title="${esc(t('tech.' + k))}">${TECH_IC[k]}</i><span class="lvsz num">${MUSH_IC}${lvRange(L)}</span>${open && c ? `<span class="lvst">★ ${s}<small>/${n * 3}</small></span>` : ''}</span>
         <span class="lvpg"><span class="lvpb"><i style="width:${(pct * 100).toFixed(1)}%"></i></span><small class="num">${c}/${n}</small></span></span>
       ${open ? '' : '<span class="lk"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>'}</button>`;
 }
 function renderLevels() {
-  const g = $('#lvGrid'), gs = grpList(), all = nStages(), done = Object.keys(DB.st).length;
-  g.innerHTML = `<div class="sth"><h2>${esc(t('h.levels'))}</h2><small>${esc(t('h.stcount', { l: STAGES.levels.length, n: STAGES.levels[0].s.length }))}</small></div>
+  const g = $('#lvGrid'), gs = grpList(), all = nStages(), done = clearedSet();
+  g.innerHTML = `<div class="setsw">${['hive', 'classic'].map(k => `<button type="button" data-set="${k}" class="${DB.set === k ? 'on' : ''}" aria-pressed="${DB.set === k}">${SET_IC[k]}<span><b>${esc(t('set.' + k))}</b><small>${esc(t('set.' + k + '.s'))}</small></span></button>`).join('')}</div>
+    <div class="sth"><h2>${esc(t('h.levels'))}</h2><small>${esc(t('h.stcount', { l: STAGES.levels.length, n: STAGES.levels[0].s.length }))}</small></div>
     <div class="stbar"><span class="lvpb"><i style="width:${(done / all * 100).toFixed(1)}%"></i></span><b class="num">${done} / ${all}</b></div>
     <div class="stjump">${gs.map(x => `<button type="button" data-j="${x.g}" style="--tc:${x.col}" class="${x.n >= x.L ? 'done' : ''}${x.open ? '' : ' lkd'}"><b>${esc(grpName(x.g))}</b><small class="num">${x.n}/${x.L}</small></button>`).join('')}</div>
     ${gs.map(x => `<section class="stg" data-sg="${x.g}" style="--tc:${x.col}"><div class="stgh"><b>${esc(grpName(x.g))}</b><span>${esc(t('g.' + x.g + '.s'))}</span><small class="num">${x.n}/${x.L}</small></div>
       <div class="lvgrid">${x.ls.map(lvCard).join('')}</div></section>`).join('')}`;
+  $$('#lvGrid .setsw button').forEach(b => { b.onclick = () => { if (b.dataset.set === DB.set) return; useSet(b.dataset.set); save(); renderHome(); }; });
   $$('#lvGrid .lv').forEach(b => { b.onclick = () => { const l = +b.dataset.l; if (!levelOpen(l)) { toastHome(t('h.locked', { n: l, k: OPEN_AT })); return; } openLevel(l); }; });
   $$('#lvGrid .stjump button').forEach(b => { b.onclick = () => { const e = $(`#lvGrid .stg[data-sg="${b.dataset.j}"]`); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; });
   requestAnimationFrame(() => $$('#lvGrid .lv').forEach(b => { const l = +b.dataset.l, L = STAGES.levels[l]; HB.thumb(b.querySelector('canvas'), pz(L.s[Math.min(L.s.length - 1, 9)]), pal(), { open: levelOpen(l) ? clearedIn(l) / L.s.length : 0 }); }));
@@ -459,7 +475,7 @@ function achDot() { const b = $('#btnAch'); if (b) b.classList.toggle('dot', pen
 // (tap to choose), ★ total / cleared / ★ rank, then the coins and the gacha / ranking / book / achievements buttons in one line on PC
 function renderProfile() {
   const el = $('#prof'); if (!el) return;
-  const tot = totalStars(), cl = Object.keys(DB.st).length;
+  const tot = totalStars(), cl = clearedSet();
   const A = achList(), doneA = A.filter(a => a.done).length, np = pendingAch().length, free = M && M.freeTen();
   el.innerHTML = `<button type="button" class="pav" id="pAv" aria-label="${esc(t('zk.title'))}">${M ? M.avatarHtml() : LINE_AV}</button>
     <div class="pnm"><button class="pname" id="pName" type="button">${esc(DB.name || t('p.guest'))}<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button type="button" class="ptitle" id="pTitle">${esc(M ? t('tt.' + M.titleNow()) : t('tt.sprout'))}</button></div>
@@ -515,7 +531,7 @@ function renderDailyTab() {
   const idle = window.requestIdleCallback || (f => setTimeout(f, 60)), rules = {};
   tiers.forEach((k, i) => idle(() => dailyGet(d, k, P => { const cv = $(`#dailyP .dcard[data-k="${k}"] canvas`); if (!P || !cv) return; HB.thumb(cv, P, pal(), { open: r0[k] ? 1 : 0 }); cv.parentNode.classList.remove('wait');
     rules[k] = P;
-    if (Object.keys(rules).length === 3) { const el = $('#dRules'); if (el) el.innerHTML = `<h4>${esc(t('d.rules'))}</h4>` + tiers.map(x => { const Q = rules[x]; return `<div class="drule"><i class="ric t${Q.k}">${TECH_IC[Q.k]}</i><div><b>${esc(t('d.' + x))} · ${Q.w}×${Q.h}</b><span>${MUSH_IC}${Q.n} · ${esc(t('tech.' + Q.k))}</span></div></div>`; }).join(''); } }), { timeout: 500 + i * 250 }));
+    if (Object.keys(rules).length === 3) { const el = $('#dRules'); if (el) el.innerHTML = `<h4>${esc(t('d.rules'))}</h4>` + tiers.map(x => { const Q = rules[x]; return `<div class="drule"><i class="ric t${Q.k}">${TECH_IC[Q.k]}</i><div><b>${esc(t('d.' + x))} · ${Q.hex ? (Q.N - Q.voids) + ' ⬡' : Q.w + '×' + Q.h}</b><span>${MUSH_IC}${Q.n} · ${esc(t('tech.' + Q.k))}</span></div></div>`; }).join(''); } }), { timeout: 500 + i * 250 }));
 }
 async function miniRank(k) {
   const el = $('#dRk'); if (!el) return;
@@ -527,7 +543,7 @@ async function miniRank(k) {
 }
 function renderRecords(box) {
   box = box || $('#recP'); if (!box) return;
-  const tot = totalStars(), cl = Object.keys(DB.st).length, days = Object.keys(DD.days).length, max = nStages() * 3;
+  const tot = totalStars(), cl = clearedSet(), days = Object.keys(DD.days).length, max = nStages() * 3;
   const ring = (v, m) => `<svg class="bigring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="v" cx="22" cy="22" r="19" style="stroke-dasharray:${(v / m * 119.4).toFixed(1)} 119.4"/></svg>`;
   const tile = (n, l, extra = '') => `<div class="rtile card">${extra}<b class="num">${n}</b><small>${esc(l)}</small></div>`;
   const A = achList();
@@ -571,7 +587,7 @@ let curLevel = 0;
 function openLevel(l) {
   curLevel = l; show('level');
   const L = STAGES.levels[l];
-  $('#lvTitle').innerHTML = `<small>${esc(LVW())} ${l + 1} · ${clearedIn(l)}/${L.s.length} · ★ ${starsIn(l)}/${L.s.length * 3}</small><b>${esc(t('lv.' + (l + 1)))}</b>`;
+  $('#lvTitle').innerHTML = `<small>${esc(LVW())} ${l + 1} · ${clearedIn(l)}/${L.s.length} · ★ ${starsIn(l)}/${L.s.length * 3}</small><b>${esc(lvName(l))}</b>`;
   { const k = lvTech(L); $('#lvInfo').innerHTML = `<span class="rtag t${k}">${TECH_IC[k]}${esc(t('tech.' + k))}</span><span class="rtag sz">${MUSH_IC}${lvRange(L)}</span>`; }
   let nextS = L.s.findIndex((_, s) => !rec(l, s));
   const g = $('#stGrid'); g.innerHTML = L.s.map((J, s) => { const r = rec(l, s), open = stageOpen(l, s);
@@ -607,20 +623,20 @@ onRealResize(() => { if (document.body.dataset.screen === 'level') { snake(); dr
 // ---------------------------------------------------------------- タイムアタック (time attack)
 // three sizes; each try is a fresh board (a random seed, still solvable by reasoning alone). Best time, tries and wins are kept in
 // DB.ta; the best times go to a ranking per size (mines/ta/<k>). No stars here; coins for a win (M.taCoins).
-const TA_K = ['s', 'm', 'l'];
-const TA_COL = { s: ['#bfe8c8', '#4f9d6b'], m: ['#bcdcf2', '#4a83b5'], l: ['#f2d6b0', '#b9783f'] };
+const TA_K = ['s', 'm', 'l'], TA_H = ['hs', 'hm', 'hl'];   // the classic squares, the hive (2026-12-05)
+const TA_COL = { s: ['#bfe8c8', '#4f9d6b'], m: ['#bcdcf2', '#4a83b5'], l: ['#f2d6b0', '#b9783f'], hs: ['#ffe9a8', '#d99a1c'], hm: ['#ffd9a0', '#d07a1a'], hl: ['#f6c98a', '#b0601a'] };
 function renderTA() {
   const sec = $('#taSec'); if (!sec) return;
   sec.innerHTML = `<div class="card vpanel tapanel"><div class="vhead"><h2><svg class="hic" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4.5l3 2M9.5 3h5M18.5 6.5l1.5-1.5"/></svg>${esc(t('ta.title'))}</h2><span class="vsub">${esc(t('ta.sub'))}</span></div>
-    <div class="tagrid">${TA_K.map((k, i) => { const D = HE.TA[k], R = DB.ta[k] || {}, c = TA_COL[k];
+    ${[['hive', TA_H], ['classic', TA_K]].map(([fam, ks]) => `<h3 class="tafam">${SET_IC[fam]}<span>${esc(t('set.' + fam))}</span></h3><div class="tagrid">${ks.map((k, i) => { const D = HE.TA[k], R = DB.ta[k] || {}, c = TA_COL[k];
       return `<button type="button" class="tacard" data-k="${k}" style="--v1:${c[0]};--v2:${c[1]};--i:${i}"><span class="tapic"><canvas></canvas></span>
-        <span class="tatx"><b class="vnm">${esc(t('ta.' + k))}</b><span class="vds">${D.w}×${D.h} · ${MUSH_IC}${D.n}</span>
+        <span class="tatx"><b class="vnm">${esc(t('ta.' + k))}</b><span class="vds">${D.g ? esc(t('h.hsize', { c: D.w * D.h - HE.geom(D.g, D.w, D.h).voids, n: D.n })) : `${D.w}×${D.h} · ${MUSH_IC}${D.n}`}</span>
         <span class="tabest"><small>${esc(t('c.best'))}</small><b class="num">${R.b ? fmt(R.b) : '—'}</b></span><span class="tameta num">${esc(t('ta.wins', { w: R.w || 0, n: R.n || 0 }))}</span></span>
-        <span class="tago">${esc(t('ta.go'))} ▶</span></button>`; }).join('')}</div>
+        <span class="tago">${esc(t('ta.go'))} ▶</span></button>`; }).join('')}</div>`).join('')}
     <div class="tafoot"><button type="button" class="btn ghost sm" id="taRank">${esc(t('rk.title'))}</button><p class="anote">${esc(t('ta.note'))}</p></div></div>`;
   $$('#taSec .tacard').forEach(b => { b.onclick = () => playTA(b.dataset.k); });
-  $('#taRank').onclick = () => openRank('ta-s');
-  requestAnimationFrame(() => $$('#taSec .tacard').forEach(b => { const k = b.dataset.k, P = HE.timeAttack(k, 4242 + TA_K.indexOf(k)); if (P) HB.thumb(b.querySelector('canvas'), P, pal(), { open: .55 }); }));
+  $('#taRank').onclick = () => openRank('ta-hs');
+  requestAnimationFrame(() => $$('#taSec .tacard').forEach(b => { const k = b.dataset.k, P = HE.timeAttack(k, 4242 + TA_K.concat(TA_H).indexOf(k)); if (P) HB.thumb(b.querySelector('canvas'), P, pal(), { open: .55 }); }));
 }
 function playTA(k) {
   const seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0, P = HE.timeAttack(k, seed);
@@ -628,7 +644,7 @@ function playTA(k) {
   const r = HE.solveFrom(P); P.tm = Math.round(HE.parTime(P, r) / 100);
   DB.ta[k] = DB.ta[k] || { b: 0, n: 0, w: 0 }; DB.ta[k].n++; save();
   G = { mode: 'ta', tier: k, P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false, par: 0 };
-  setupPlay(P, [t('ta.' + k), P.w + '×' + P.h, t('ta.short'), t('ta.size')]);
+  setupPlay(P, [t('ta.' + k), P.hex ? String(P.N - P.voids) : P.w + '×' + P.h, t('ta.short'), t(P.hex ? 'h.cells' : 'ta.size')]);
 }
 
 // ---------------------------------------------------------------- レッスン (the techniques: rules.js holds the lessons)
@@ -645,7 +661,7 @@ let timerI = 0;
 function ensureBoard() {
   if (board) return board;
   board = HB.create($('#board'), {
-    sound: SND, haptics: () => DB.vib, longPress: () => DB.lp || 340, maxCs: () => PCW.matches ? PC_CS : 0,
+    sound: SND, haptics: () => DB.vib, longPress: () => DB.lp || 340, maxCs: () => PCW.matches ? PC_CS : 0, onLayout: () => alignCtl(),
     onStart: () => { if (G && !G.running && !G.done) startTimer(); hideTip(); },
     onWrongStart: () => tip(t('g.startHere'), 2400),
     onChange: ev => { if (!G) return; if (ev.type === 'chordNo') tip(t('g.chordNo'), 2200); updCtl(); saveCur(); },
@@ -687,9 +703,10 @@ function showPal() {
 }
 function setupPlay(P, head) {
   if (!$('#clearOv').hidden) closeClear();   // (2026-12-05) a new board never keeps the last one's clear card over it
+  $('#pauseOv').hidden = true; hideTip();   // nor the pause veil (paused, then ‹: the next board opened under it) or the last tip
   show('play'); ensureBoard(); closeFail();
   $('#pLv').textContent = head[0]; $('#pSt').textContent = head[1];
-  [$('#pLv'), $('#pSt')].forEach(e => e.parentNode.classList.toggle('plong', String(e.textContent).length > 5));   // (PC) a word, not a number: a smaller size
+  [$('#pLv'), $('#pSt')].forEach(e => e.parentNode.classList.toggle('plong', String(e.textContent).length > (/[\u3000-\u9fff]/.test(e.textContent) ? 4 : 5)));   // (PC) a word, not a number: a smaller size
   $('#pLvL').textContent = head[2] || LVW(); $('#pStL').textContent = head[3] || 'STAGE';
   board.setSkin(pal()); board.flagMode = false;
   G.bp = P; showPal();
@@ -711,24 +728,33 @@ const PC_CS = 112;   // the largest cell on PC (css px): a 6×7 board does not s
 function pcFit() { const top = $('#home .top'); if (PCW.matches && top && top.offsetHeight) document.body.style.setProperty('--topH', top.offsetHeight + 'px'); }
 addEventListener('resize', () => { clearTimeout(pcFit.t); pcFit.t = setTimeout(() => { if (document.body.dataset.screen === 'play') { pcFit(); if (board) board.resize(); } }, 60); });
 PCW.addEventListener && PCW.addEventListener('change', () => { pcFit(); sideInfo(); if (board) setTimeout(() => board.resize(), 30); });
+// (quality-bar 2026-12-05「ボタン帯が盤より細く浮く」の再発防止) phones and tablets: the control tray takes exactly the board frame's width and
+// edges (the board, not the screen, decides the column); PC keeps its right-hand column
+function alignCtl() {
+  const c = $('#play .pctl'); if (!c || !board) return;
+  if (PCW.matches) { c.style.width = c.style.marginLeft = c.style.marginRight = ''; const f = board.frame(); if (f) $('#play').style.setProperty('--fh', Math.round(f.h) + 'px'); return; }   // the side columns as tall as the board frame (their tops on its top edge)
+  const f = board.frame(), host = $('#pBoardWrap').getBoundingClientRect(), pl = $('#play').getBoundingClientRect(); if (!f || !host.width) return;
+  const land = matchMedia('(max-height:500px) and (orientation:landscape)').matches; if (land) { c.style.width = c.style.marginLeft = c.style.marginRight = ''; return; }
+  c.style.width = Math.round(f.w) + 'px'; c.style.marginLeft = Math.round(host.left - pl.left + f.x) + 'px'; c.style.marginRight = '0';
+}
 function sideInfo() {
   const el = $('#pSide'); if (!el || !G) return;
   let h = '';
   if (G.mode === 'stage') {
     const L = STAGES.levels[G.l], n = L.s.length, k = lvTech(L), g = GROUPS.find(x => x[0] === grpOf(L)) || GROUPS[0]; let cl = 0; for (let i = 0; i < n; i++) if (rec(G.l, i)) cl++;
-    h += `<div class="psbox pshead"><small style="--tc:${g[1]}">${esc(LVW())} ${G.l + 1} · ${esc(grpName(grpOf(L)))}</small><b>${esc(t('lv.' + (G.l + 1)))}</b></div>`;
+    h += `<div class="psbox pshead"><small style="--tc:${g[1]}">${esc(LVW())} ${G.l + 1} · ${esc(grpName(grpOf(L)))}</small><b>${esc(lvName(G.l))}</b></div>`;
     if (G.par) h += `<div class="psbox"><small>${esc(t('c.par'))}</small><b class="num" id="pPar2">${fmt(G.par)}</b><span class="psm" id="pParM"><i></i></span></div>`;
     h += `<div class="psbox"><small>${esc(t('lx.tech'))}</small><button type="button" class="pstech" data-tk="${k}"><span class="rcic t${k}">${TECH_IC[k]}</span><span>${esc(t('tech.' + k))}</span></button></div>`;
     h += `<div class="psbox"><small>${esc(t('r.cleared'))}</small><b class="num">${cl}<small> / ${n}</small></b><span class="psm" style="--f:${(cl / n).toFixed(3)}"><i></i></span></div>`;
-  } else if (G.mode === 'daily') h += `<div class="psbox pshead"><small>${esc(t('d.short'))} · ${esc(G.date.slice(5).replace('-', '/'))}</small><b>${esc(t('d.' + G.tier))}</b></div><div class="psbox"><small>${esc(t('ta.size'))}</small><b>${esc(t('h.size', { w: G.P.w, h: G.P.h, n: G.P.n }))}</b></div>`;
-  else if (G.mode === 'ta') h += `<div class="psbox pshead"><small>${esc(t('ta.short'))}</small><b>${esc(t('ta.' + G.tier))}</b></div><div class="psbox"><small>${esc(t('ta.size'))}</small><b>${esc(t('h.size', { w: G.P.w, h: G.P.h, n: G.P.n }))}</b></div>`;
+  } else if (G.mode === 'daily') h += `<div class="psbox pshead"><small>${esc(t('d.short'))} · ${esc(G.date.slice(5).replace('-', '/'))}</small><b>${esc(t('d.' + G.tier))}</b></div><div class="psbox"><small>${esc(t('ta.size'))}</small><b>${esc(G.P.hex ? t('h.hsize', { c: G.P.N - G.P.voids, n: G.P.n }) : t('h.size', { w: G.P.w, h: G.P.h, n: G.P.n }))}</b></div>`;
+  else if (G.mode === 'ta') h += `<div class="psbox pshead"><small>${esc(t('ta.short'))}</small><b>${esc(t('ta.' + G.tier))}</b></div><div class="psbox"><small>${esc(t('ta.size'))}</small><b>${esc(G.P.hex ? t('h.hsize', { c: G.P.N - G.P.voids, n: G.P.n }) : t('h.size', { w: G.P.w, h: G.P.h, n: G.P.n }))}</b></div>`;
   el.innerHTML = h;
   el.querySelectorAll('[data-tk]').forEach(b => { b.onclick = () => { if (window.MinesRules) MinesRules.lesson(MinesRules.firstOfTech(+b.dataset.tk)); }; });
 }
 function play(l, s) {
   const J = STAGES.levels[l].s[s], P = pz(J);
-  G = { mode: 'stage', l, s, par: parOf(J), P, acc: 0, running: false, hintUsed: 0, dead: 0, done: false };
-  DB.last = [l, s]; save();
+  G = { mode: 'stage', set: DB.set, l, s, par: parOf(J), P, acc: 0, running: false, hintUsed: 0, dead: 0, done: false };
+  if (DB.set === 'classic') DB.last = [l, s]; else DB.lastH = [l, s]; save();
   setupPlay(P, [l + 1, s + 1]);
 }
 function playDaily(k) {
@@ -742,7 +768,7 @@ function playDaily(k) {
 // a board left half-way (back to the list or home, a swipe, the browser's back) is kept: coming back to the same board puts the opened
 // cells, the flags and the time back (one at a time; cleared when the board is solved). Time attack boards are not kept.
 // the key names the board's data too (stages.json v3 2026-12-04, the daily generator GEN_V): a game in progress on an old board is not put on a new one
-const curKey = () => G ? (G.mode === 'daily' ? 'd' + HE.GEN_V + ':' + G.date + ':' + G.tier : G.mode === 'ta' ? '' : 's3:' + G.l + '-' + G.s) : '';
+const curKey = () => G ? (G.mode === 'daily' ? 'd' + HE.GEN_V + ':' + G.date + ':' + G.tier : G.mode === 'ta' ? '' : (G.set === 'classic' ? 's3:' : 'h1:') + G.l + '-' + G.s) : '';
 const bits = a => { let s = ''; for (let i = 0; i < a.length; i += 5) { let v = 0; for (let k = 0; k < 5; k++) v |= (a[i + k] ? 1 : 0) << k; s += v.toString(32); } return s; };
 const unbits = (s, n) => { const a = new Uint8Array(n); for (let i = 0; i < s.length; i++) { const v = parseInt(s[i], 32); for (let k = 0; k < 5; k++) if (i * 5 + k < n) a[i * 5 + k] = (v >> k) & 1; } return a; };
 function saveCur() {
@@ -896,7 +922,7 @@ function levelIntro(l, done) {
     <div class="lvxn">${String(l + 1).split('').map((ch, i) => `<span style="--d:${260 + i * 60}ms">${ch}</span>`).join('')}</div>
     <svg class="lvxr" viewBox="0 0 300 40" aria-hidden="true"><defs><linearGradient id="lvxg" x1="0" x2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".25" stop-color="${c[1]}"/><stop offset=".5" stop-color="${c[2]}"/><stop offset=".75" stop-color="${c[3]}"/><stop offset="1" stop-color="${c[4]}"/></linearGradient></defs>
       <path d="M10 26C60 8 104 34 150 20S236 6 290 18" pathLength="1"/><circle class="h" cx="290" cy="18" r="5"/></svg>
-    <div class="lvxname">${esc(t('lv.' + (l + 1)))}</div>
+    <div class="lvxname">${esc(lvName(l))}</div>
     ${rs.length ? `<div class="lvxrule${nr.length ? ' new' : ''}">${nr.length ? `<em>${esc(t('lx.new'))}</em>` : `<em class="mix">${esc(t('lx.tech'))}</em>`}${(nr.length ? nr : rs).map(x => `<div class="lvxr1"><span class="rcic t${x}">${TECH_IC[x]}</span><span><b>${esc(t('tech.' + x))}</b>${nr.length ? `<small>${esc(t('tech.' + x + '.s'))}</small>` : ''}</span></div>`).join('')}</div>` : ''}
     <div class="lvxskip">${esc(t('lx.skip'))}</div></div>`;
   el.hidden = false; el.classList.remove('out', 'ff'); void el.offsetWidth; el.classList.add('on');
@@ -1032,10 +1058,10 @@ addEventListener('atlas-synced', syncedReload);
 // ---------------------------------------------------------------- rankings (shared まいにち数独 Firebase, hito/)
 const ON = window.MinesOnline;
 function pushDaily(k, ms) { if (!ON || !ON.available || !DB.name) return; ON.putDaily(today(), k, { n: DB.name, i: M ? M.iconNum() : 0, t: ms }).catch(() => {}); }
-function pushStars() { if (!ON || !ON.available || !DB.name) return; ON.putStars({ n: DB.name, i: M ? M.iconNum() : 0, s: totalStars() }).catch(() => {}); }
+function pushStars() { if (!ON || !ON.available || !DB.name) return; ON.putStars({ n: DB.name, i: M ? M.iconNum() : 0, s: totalStarsAll() }).catch(() => {}); }
 function pushTA(k, ms) { if (!ON || !ON.available || !DB.name || !ms) return; ON.putTA(k, { n: DB.name, i: M ? M.iconNum() : 0, t: ms }).catch(() => {}); }
 function openRank(tab) {
-  const ta = /^ta-/.test(tab || ''), tabs = ta ? ['ta-s', 'ta-m', 'ta-l'] : ['e', 'm', 'h', 's'];
+  const ta = /^ta-/.test(tab || ''), tabs = ta ? (/^ta-h/.test(tab) ? ['ta-hs', 'ta-hm', 'ta-hl'] : ['ta-s', 'ta-m', 'ta-l']) : ['e', 'm', 'h', 's'];
   const lab = k => k === 's' ? t('rk.stars') : /^ta-/.test(k) ? t('ta.' + k.slice(3)) : t('d.' + k);
   openModal(`<h3>${esc(ta ? t('ta.title') + ' · ' + t('rk.title') : t('rk.title'))}</h3><div class="rtabs">${tabs.map(k => `<button data-k="${k}" class="${k === tab ? 'on' : ''}">${esc(lab(k))}</button>`).join('')}</div>
     <div class="rlist" id="rList"></div><div class="rme" id="rMe"></div><div class="mact"><button class="btn go" id="rClose">${esc(t('close'))}</button></div>`, 'rank');
@@ -1049,7 +1075,7 @@ async function loadRank(k) {
   L.innerHTML = `<p class="rmsg">${esc(t('rk.loading'))}</p>`; me.innerHTML = '';
   const isS = k === 's', isT = /^ta-/.test(k), path = isS ? 'mines/s' : isT ? `mines/ta/${k.slice(3)}` : `mines/d/${today()}/${k}`;
   try {
-    if (DB.name) { if (isS) await ON.putStars({ n: DB.name, i: M ? M.iconNum() : 0, s: totalStars() }).catch(() => {}); else if (isT) { const R = DB.ta[k.slice(3)]; if (R && R.b) await ON.putTA(k.slice(3), { n: DB.name, i: M ? M.iconNum() : 0, t: R.b }).catch(() => {}); } else { const r = (DD.days[today()] || {})[k]; if (r) await ON.putDaily(today(), k, { n: DB.name, i: M ? M.iconNum() : 0, t: r.t }).catch(() => {}); } }
+    if (DB.name) { if (isS) await ON.putStars({ n: DB.name, i: M ? M.iconNum() : 0, s: totalStarsAll() }).catch(() => {}); else if (isT) { const R = DB.ta[k.slice(3)]; if (R && R.b) await ON.putTA(k.slice(3), { n: DB.name, i: M ? M.iconNum() : 0, t: R.b }).catch(() => {}); } else { const r = (DD.days[today()] || {})[k]; if (r) await ON.putDaily(today(), k, { n: DB.name, i: M ? M.iconNum() : 0, t: r.t }).catch(() => {}); } }
     const rows = await ON.top(path, 50, isS ? 's' : 't', !isS);
     if ($('#rList') !== L) return;
     L.innerHTML = rows.length ? `<ol>${rows.map((r, i) => `<li class="${r.uid === ON.uid ? 'me' : ''}"><span class="rk">${i + 1}</span>${M ? M.rankAvatar(r.i) : ''}<span class="rn">${esc(r.n)}</span><b>${isS ? '★ ' + r.s : fmt(r.t)}</b></li>`).join('')}</ol>` : `<p class="rmsg">${esc(t('rk.none'))}</p>`;
@@ -1071,7 +1097,7 @@ const IC = {
   reset: '<svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4v4.5H15"/></svg>',
   hint: '<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>',
   pause: '<svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg>',
-  flag: '<svg viewBox="0 0 24 24"><path d="M7 21V4"/><path d="M7.5 4.5c3-1.4 5 .9 8-.3 1-.4 2-.9 3-1.2v8c-1 .3-2 .8-3 1.2-3 1.2-5-1.1-8 .3"/><path d="M4.5 21h6"/></svg>',
+  flag: '<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="2.3"/><path d="M12 6.7c-.4-2.6 3.2-3.4 3.6-1M14.3 8.7c2.5-.6 3.6 2.9 1.2 3.6M13.3 11c1 2.4-2.1 4.2-3.2 2M10 10.6c-2.5.4-3.1-3.2-.6-3.6M10.3 7.4c-1.2-2.3 1.6-4 2.6-1.8M12 11.3V21M12 17c-2-2.2-4.2-2-5-.8M12 18.3c1.8-1.8 4-1.6 4.8-.4"/></svg>',   // (2026-12-05) a flower, not a flag
   rank: '<svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3v1a4 4 0 0 0 4 4M19 5h2v1a4 4 0 0 1-4 4M10 13h4v3h-4zM8 20h8"/></svg>',
 };
 function wire() {
@@ -1136,9 +1162,12 @@ function wire() {
 async function boot() {
   applyLang(); applyTheme(); wire();
   SND.on = DB.snd && (isPhone() || (() => { try { return localStorage.getItem('atlas-sfx') !== '0'; } catch (e) { return true; } })());
-  try { STAGES = await (await fetch('stages.json?v=' + (window.MINES_STAGES_V || 3))).json(); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
-  if (STAGES.chapters && !STAGES.levels) STAGES.levels = STAGES.chapters;
-  { let a = 0; G0 = STAGES.levels.map(L => { const x = a; a += L.s.length; return x; }); }
+  try {
+    const [C, Hv] = await Promise.all([fetch('stages.json?v=' + (window.MINES_STAGES_V || 3)).then(r => r.json()), fetch('hive.json?v=' + (window.MINES_HIVE_V || 1)).then(r => r.json())]);
+    [C, Hv].forEach(X => { if (X.chapters && !X.levels) X.levels = X.chapters; });
+    SETS = { classic: C, hive: Hv };
+  } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages …</p>'); return; }
+  useSet(DB.set === 'classic' ? 'classic' : 'hive');
   try { history.replaceState({ scr: 'home' }, ''); } catch (e) {}
   if (window.MinesMetaInit) M = MinesMetaInit({ t, esc, save, SND, openModal, closeModal, toast: toastHome, COIN, fmtN, coinPill, coinFly, bumpCoins, earn, wallet, achList, medal, renderProfile, lineAvatar: () => LINE_AV, onSkin: (I, bp) => { applyTheme(I); if (board) board.setSkin(bp); if (demoB) demoB.setSkin(bp); }, get DB() { return DB; }, get DD() { return DD; }, get LANG() { return LANG; } });
   renderHome(); show('home');

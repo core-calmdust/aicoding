@@ -341,7 +341,7 @@
           ".indexOn": [
             "t"
           ],
-          ".validate": "$k === 's' || $k === 'm' || $k === 'l'",
+          ".validate": "$k === 's' || $k === 'm' || $k === 'l' || $k === 'hs' || $k === 'hm' || $k === 'hl'",
           "$uid": {
             ".write": "auth != null && auth.uid === $uid && newData.exists() && (!data.exists() || newData.child('t').val() < data.child('t').val())",
             ".validate": "newData.hasChildren(['n', 'i', 't']) && newData.child('n').isString() && newData.child('n').val().length >= 1 && newData.child('n').val().length <= 12 && newData.child('i').isNumber() && newData.child('i').val() >= 0 && newData.child('i').val() < 1000 && newData.child('t').isNumber() && newData.child('t').val() >= 1500 && newData.child('t').val() <= 86400000"

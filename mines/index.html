@@ -6,23 +6,23 @@
 <script src="../shared/latinfs.js?v=1l14"></script>
 <script src="../shared/focusgate.js?v=5"></script>
 <script src="../shared/phonesnd.js?v=2l14"></script>
-<meta name="theme-color" content="#5a7346">
-<title>キノコスイーパー</title>
-<meta name="description" content="森の地面にかくれた「ばくだんキノコ」を、数字の手がかりだけで見つけ出す推理パズル。全ての盤面が当て推量なしで解けることを機械で確かめた600ステージ、今日の3問とランキング、タイムアタック、手筋を学べるレッスン。">
-<meta property="og:title" content="キノコスイーパー">
-<meta property="og:description" content="数字の手がかりだけで、かくれたキノコを見つけ出す推理パズル。運に頼らず全部推理で解ける600ステージと今日の問題。">
+<meta name="theme-color" content="#e9a62a">
+<title>はちみつスイーパー</title>
+<meta name="description" content="六角形のハチの巣にかくれたハチを、数字の手がかりだけで見つけ出す推理パズル。全ての盤面が当て推量なしで解けることを機械で確かめた巣のステージ600面とクラシック600面、今日の3問とランキング、タイムアタック、手筋を学べるレッスン。">
+<meta property="og:title" content="はちみつスイーパー">
+<meta property="og:description" content="数字の手がかりだけで、ハチの巣にかくれたハチを見つけ出す推理パズル。運に頼らず全部推理で解ける巣のステージと今日の問題。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://core-calmdust.github.io/aicoding/mines/">
 <meta property="og:image" content="https://core-calmdust.github.io/aicoding/images/mines.webp">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2321372d'/%3E%3Cpath d='M14 38c0-13 8-21 18-21s18 8 18 21z' fill='%23d36f8e'/%3E%3Ccircle cx='25' cy='28' r='3.5' fill='%23f6e6cf'/%3E%3Ccircle cx='38' cy='25' r='3' fill='%23f6e6cf'/%3E%3Cpath d='M26 38h12l-1 12H27z' fill='%23efe2cc'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f2b33c'/%3E%3Cpath d='M32 8l20 11.5v23L32 54 12 42.5v-23z' fill='%23ffd978' stroke='%23a8650f' stroke-width='3'/%3E%3Cellipse cx='32' cy='33' rx='11' ry='9' fill='%23ffc21f' stroke='%233a2a12' stroke-width='2.5'/%3E%3Cpath d='M29 24.5q-2 8.5 0 17M35 24.5q2 8.5 0 17' stroke='%233a2a12' stroke-width='3' fill='none'/%3E%3C/svg%3E">
 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="../shared/fonts/gf-jost-wght-500-600-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-zen-maru-gothic-wght-500-700-900.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-devanagari-wght-500-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-arabic-wght-500-700.css?v=1" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=3">
-<link rel="stylesheet" href="mines.css?v=5">
+<link rel="stylesheet" href="app.css?v=5">
+<link rel="stylesheet" href="mines.css?v=9">
 </head>
-<body data-theme="leaf" data-screen="home">
+<body data-theme="honey" data-screen="home">
 <div class="bgscene" aria-hidden="true"></div>
 <div class="forest" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="app">
@@ -30,7 +30,7 @@
     <header class="top">
       <div class="brand">
         <a class="series" href="../atlas/" data-i18n="series">世界のボドゲ大百科</a>
-        <button class="logo" id="logo" type="button"><svg class="lgmark" viewBox="0 0 64 48" aria-hidden="true"><path class="cap" d="M8 30C8 14 19 6 32 6s24 8 24 24c-7 3-41 3-48 0z"/><circle class="sp" cx="22" cy="18" r="4"/><circle class="sp" cx="38" cy="14" r="3.2"/><circle class="sp" cx="45" cy="24" r="3"/><path class="st" d="M25 33h14l-1.5 11h-11z"/></svg><span data-i18n="title">キノコスイーパー</span></button>
+        <button class="logo" id="logo" type="button"><svg class="lgmark" viewBox="0 0 64 48" aria-hidden="true"><path class="hx" d="M32 2l19 11v22L32 46 13 35V13z"/><ellipse class="wg" cx="25" cy="13" rx="7" ry="5" transform="rotate(-20 25 13)"/><ellipse class="wg" cx="38" cy="12.5" rx="6.5" ry="4.8" transform="rotate(18 38 12.5)"/><ellipse class="bd" cx="32" cy="27" rx="12" ry="10"/><path class="st" d="M28.5 17.5q-2 9.5 0 19M35.5 17.5q2 9.5 0 19"/></svg><span data-i18n="title">はちみつスイーパー</span></button>
       </div>
       <span class="sp"></span>
       <div class="icons">
@@ -98,24 +98,24 @@
 <div class="mw" id="mw" hidden><div class="modal" id="modal"><div id="mBody"></div></div></div>
 <div class="mw rw" id="rulesWrap" hidden><div class="modal rmodal"><div id="rulesBody"></div></div></div>
 
-<script src="engine.js?v=4"></script>
-<script src="i18n.js?v=3"></script>
-<script src="sound.js?v=2"></script>
-<script src="board.js?v=6"></script>
+<script src="engine.js?v=5"></script>
+<script src="i18n.js?v=6"></script>
+<script src="sound.js?v=3"></script>
+<script src="board.js?v=9"></script>
 <script src="../sudoku/firebase-config.js?v=ac2"></script>
 <script src="../shared/onlinesec.js?v=2l14as1sh1"></script>
 <script src="online.js?v=1"></script>
 <script src="../shared/chars/roster.js?v=3"></script>
-<script src="../shared/chars/i18n.js?v=5"></script>
+<script src="../shared/chars/i18n.js?v=6"></script>
 <script src="../shared/chars/chars.js?v=8"></script>
 <script src="../shared/chars/talk.js?v=1"></script>
-<script src="skins.js?v=4"></script>
+<script src="skins.js?v=5"></script>
 <script src="../shared/gacha-econ.js?v=2"></script>
-<script src="meta.js?v=2"></script>
+<script src="meta.js?v=3"></script>
 <script src="../shared/wheelback.js?v=1"></script>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=9"></script>
 <script src="../shared/tapword.js?v=1"></script>
-<script src="rules.js?v=3"></script>
+<script src="rules.js?v=5"></script>
 <script src="../shared/rulelink.js?v=1l14" data-btn="#btnHelp"></script>
 <script src="../shared/homeback.js?v=1"></script>
 <script src="../shared/atlas.js?v=20261204gf18b-tb1"></script>

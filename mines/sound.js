@@ -83,6 +83,18 @@ function thump(t, f, len, gain, bend) {
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
   x.connect(g); g.connect(out); x.start(t); x.stop(t + len + 0.02);
 }
+// a bee's buzz (2026-12-05 ハチの巣版): a sawtooth near 200 Hz, its loudness fluttering at the wingbeat (an LFO on the gain) and its pitch
+// wandering a little, through a soft low-pass — a short living hum, never a harsh alarm
+function buzz(t, f, len, gain, f2) {
+  const o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain(), am = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain(), vib = ctx.createOscillator(), vg = ctx.createGain();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + len);
+  vib.frequency.value = 7; vg.gain.value = f * 0.03; vib.connect(vg); vg.connect(o.frequency);
+  lp.type = 'lowpass'; lp.frequency.value = 1100; lp.Q.value = 2.5;
+  lfo.frequency.value = 38; lg.gain.value = 0.45; am.gain.value = 0.55; lfo.connect(lg); lg.connect(am.gain);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.05); g.gain.setValueAtTime(gain, t + len * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(lp); lp.connect(am); am.connect(g); g.connect(bus);
+  [o, lfo, vib].forEach(x => { x.start(t); x.stop(t + len + 0.05); });
+}
 const note = st => ROOT + PENTA[((st % 5) + 5) % 5] + 12 * Math.floor(st / 5);
 
 // ---- the game's sounds
@@ -102,10 +114,12 @@ const S = {
     if (d === maxD && maxD >= 3) mallet(midi(note(st) + 12), t + 0.05, { gain: 0.07, decay: 0.9, h2: 0.1, bright: 0.04 });
   },
   // a flag: the stake pushed into the moss (a woody knock) and the cloth (a short airy flutter)
-  flag() { if (!ok()) return; const t = ctx.currentTime; thump(t, 320, 0.07, 0.12, 0.55); mallet(midi(79), t, { gain: 0.08, decay: 0.16, h2: 0.4, h3: 0.2, bright: 0.12, lp: 2600 }); noise(t + 0.04, 3600, 1.4, 0.12, 0.05, 1800); },
+  flag(hive) { if (!ok()) return; const t = ctx.currentTime; if (hive) { mallet(midi(84), t, { gain: 0.08, decay: 0.22, h2: 0.25, bright: 0.1, lp: 4200 }); mallet(midi(88), t + 0.05, { gain: 0.05, decay: 0.25, h2: 0.2, lp: 4200 }); noise(t, 4200, 1.6, 0.06, 0.035); return; } thump(t, 320, 0.07, 0.12, 0.55); mallet(midi(79), t, { gain: 0.08, decay: 0.16, h2: 0.4, h3: 0.2, bright: 0.12, lp: 2600 }); noise(t + 0.04, 3600, 1.4, 0.12, 0.05, 1800); },
   unflag() { if (!ok()) return; const t = ctx.currentTime; noise(t, 1800, 1.2, 0.08, 0.05, 3200); mallet(midi(74), t, { gain: 0.05, decay: 0.12, h2: 0.3, lp: 2000 }); },
   // a mushroom goes off: a soft low poff of spores, a little falling sigh (gentle, not a bang)
-  boom() { if (!ok()) return; const t = ctx.currentTime;
+  boom(hive) { if (!ok()) return; const t = ctx.currentTime;
+    // the hive: the cap pops, a bee hums out in a little loop and settles in a huff
+    if (hive) { mallet(midi(67), t, { gain: 0.1, decay: 0.25, h2: 0.35, bend: 1.12, lp: 2600 }); noise(t + 0.02, 2600, 1.2, 0.08, 0.06); buzz(t + 0.12, 190, 0.85, 0.075, 240); buzz(t + 0.5, 230, 0.45, 0.05, 170); mallet(midi(57), t + 0.95, { gain: 0.09, decay: 0.7, h2: 0.1, bend: 0.95, lp: 1400 }); return; }
     mallet(midi(64), t, { gain: 0.1, decay: 0.3, h2: 0.3, bend: 1.08, lp: 2400 });
     thump(t + 0.42, 140, 0.35, 0.28, 0.45); noise(t + 0.42, 900, 0.6, 0.55, 0.22, 380); noise(t + 0.44, 4200, 0.8, 0.4, 0.05, 1500);
     mallet(midi(55), t + 0.62, { gain: 0.12, decay: 0.8, h2: 0.1, bend: 0.94, lp: 1400 }); mallet(midi(50), t + 0.8, { gain: 0.1, decay: 1, h2: 0.08, bend: 0.94, lp: 1200 }); },
@@ -115,7 +129,8 @@ const S = {
   pop(k) { if (!ok()) return; k = k | 0; const t = ctx.currentTime; noise(t, 1600 - (k % 6) * 120, 2, 0.05, 0.05); mallet(midi(note(6 - (k % 7))), t, { gain: 0.06, decay: 0.2, h2: 0.3, lp: 2200 }); },
   // the clear (2026-12-04 森の雰囲気に): a breath of wind through the leaves, a warm wooden G-major strum low to high (no sparkle on
   // top), two short calls of a small bird answering each other, and a soft wooden fifth to close — a clean tail of a little over a second
-  clear() { if (!ok()) return; hush(0.08); const t = ctx.currentTime + 0.09; wet.gain.setTargetAtTime(0.2, ctx.currentTime, 0.05);
+  clear(hive) { if (!ok()) return; hush(0.08); const t = ctx.currentTime + 0.09; wet.gain.setTargetAtTime(0.2, ctx.currentTime, 0.05);
+    if (hive) { buzz(t + 0.75, 260, 0.35, 0.03, 320); buzz(t + 1.05, 300, 0.3, 0.025, 360); }
     noise(t, 900, 0.6, 0.9, 0.05, 2600); noise(t + 0.15, 3200, 0.8, 0.6, 0.02, 5200);
     [43, 50, 55, 59, 62, 67].forEach((m, i) => mallet(midi(m), t + 0.06 + i * 0.08, { gain: m < 50 ? 0.1 : 0.11, decay: 1.05 - i * 0.04, h2: m < 50 ? 0.04 : 0.1, bright: 0, lp: m < 50 ? 1300 : 2600 }));
     chirp(t + 0.62, 2700, 3500, 0.075, 0.03); chirp(t + 0.71, 3000, 3800, 0.07, 0.028);

@@ -55,7 +55,7 @@ const COLN = {
 };
 // [id, material, colour word, rarity, tile hue, moving fx]
 const DEF = [
-  ['moss', 'moss', 'forest', 'N', 132], ['autumn', 'leaf', 'autumn', 'N', 62], ['snow', 'snow', 'snow', 'N', 235], ['cave', 'crystal', 'cave', 'N', 285],
+  ['moss', 'moss', 'gold', 'N', 78], ['autumn', 'leaf', 'autumn', 'N', 62], ['snow', 'snow', 'snow', 'N', 235], ['cave', 'crystal', 'cave', 'N', 285],
   ['moss-teal', 'moss', 'teal', 'R', 178], ['moss-olive', 'moss', 'olive', 'R', 112], ['moss-blue', 'moss', 'blue', 'R', 238], ['moss-rose', 'moss', 'rose', 'R', 8], ['moss-lav', 'moss', 'lavender', 'R', 300], ['moss-gold', 'moss', 'gold', 'R', 88],
   ['peb-gray', 'pebble', 'gray', 'R', 250], ['peb-sand', 'pebble', 'sand', 'R', 78], ['peb-clay', 'pebble', 'clay', 'R', 38], ['peb-slate', 'pebble', 'slate', 'R', 215], ['peb-jade', 'pebble', 'jade', 'R', 162], ['peb-plum', 'pebble', 'plum', 'R', 335],
   ['leaf-maple', 'leaf', 'maple', 'SR', 28], ['leaf-ginkgo', 'leaf', 'ginkgo', 'SR', 95], ['leaf-plum', 'leaf', 'plum', 'SR', 345], ['leaf-olive', 'leaf', 'olive', 'SR', 120],
@@ -161,26 +161,44 @@ function trees(W, H, y0, hgt, n, col, trunk, r, op) {
   }
   return `<path d="${t}" fill="${trunk}" opacity="${op}"/><path d="${d}" fill="${col}" opacity="${op}"/><rect x="0" y="${f1(y0)}" width="${W}" height="${f1(H - y0)}" fill="${col}" opacity="${op}"/>`;
 }
+// (2026-12-05 ハチの巣版、案A「はちみつの朝」) the page's picture: a warm morning sky, the sun's glow, a large faint honeycomb across the
+// sky, rolling meadow hills with flowers in the skin's colours, a wooden hive box on the hill, bees' dotted flight paths, grass in front
+// (snow skins: a snowy meadow; autumn: a golden one). Still (the SSR / UR ones add their moving things as before).
 function sceneSvg(id, o) {
   const s = SK[id]; if (!s) return '';
   const [W, H] = DIM[o], h = s.hue, r = rng(id + o), snow = s.m === 'snow' || s.m === 'frost', aut = s.m === 'leaf';
-  const sky1 = O(.97, .02, 85), sky2 = O(.9, .04, h), sun = '#fff8e2';
-  const gh = snow ? 235 : aut ? 70 : 125;   // the woods are green (autumn: ochre, snow: blue-grey); the skin's hue tints the haze
-  let b = `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky1}"/><stop offset="1" stop-color="${sky2}"/></linearGradient><radialGradient id="mg"><stop offset="0" stop-color="${sun}" stop-opacity=".95"/><stop offset=".4" stop-color="${sun}" stop-opacity=".35"/><stop offset="1" stop-color="${sun}" stop-opacity="0"/></radialGradient><linearGradient id="ry" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe8" stop-opacity=".55"/><stop offset="1" stop-color="#fffbe8" stop-opacity="0"/></linearGradient></defs>`;
+  const sky1 = O(.98, .03, 85), sky2 = O(.93, .06, snow ? 230 : 80), sun = '#fff6d6';
+  const gh = snow ? 230 : aut ? 75 : 120;
+  let b = `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky1}"/><stop offset="1" stop-color="${sky2}"/></linearGradient><radialGradient id="mg"><stop offset="0" stop-color="${sun}" stop-opacity=".95"/><stop offset=".45" stop-color="${sun}" stop-opacity=".4"/><stop offset="1" stop-color="${sun}" stop-opacity="0"/></radialGradient><linearGradient id="ry" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff9e0" stop-opacity=".6"/><stop offset="1" stop-color="#fff9e0" stop-opacity="0"/></linearGradient></defs>`;
   b += `<rect width="${W}" height="${H}" fill="url(#sk)"/>`;
-  const mx = W * (o === 'l' ? .22 : .25), my = H * (o === 'l' ? .08 : .06);
-  b += `<circle cx="${f1(mx)}" cy="${f1(my)}" r="${f1(Math.min(W, H) * .55)}" fill="url(#mg)"/>`;
-  b += trees(W, H, H * .62, H * .28, o === 'l' ? 15 : 9, O(.86, .035, gh + (h - gh) * .25), O(.8, .03, 60), r, .9);
-  b += trees(W, H, H * .72, H * .34, o === 'l' ? 12 : 7, O(.76, .05, gh + (h - gh) * .2), O(.68, .04, 55), r, .95);
-  // the slanting light through the canopy
-  for (let k = 0; k < 5; k++) { const x0 = mx + (k - 1) * W * .12 + r() * W * .05, w0 = W * (.025 + r() * .04); b += `<path d="M${f1(x0)} ${f1(my)}L${f1(x0 + w0)} ${f1(my)}L${f1(x0 + w0 * 5 + H * .55)} ${f1(H)}L${f1(x0 + H * .55)} ${f1(H)}Z" fill="url(#ry)" opacity="${f1(.35 + r() * .35)}"/>`; }
-  b += trees(W, H, H * .84, H * .4, o === 'l' ? 8 : 5, O(.64, .06, gh + (h - gh) * .15), O(.55, .05, 55), r, 1);
-  // the near ground: grass and fern tufts, a few toadstools
-  b += `<rect x="0" y="${f1(H * .9)}" width="${W}" height="${f1(H * .1)}" fill="${O(snow ? .92 : .6, snow ? .015 : .07, gh)}"/>`;
+  const mx = W * (o === 'l' ? .78 : .75), my = H * (o === 'l' ? .1 : .07);
+  b += `<circle cx="${f1(mx)}" cy="${f1(my)}" r="${f1(Math.min(W, H) * .6)}" fill="url(#mg)"/>`;
+  // the honeycomb in the sky: big faint hexagons
+  { const R = Math.min(W, H) * .07, dx = R * 1.732, dy = R * 1.5; let d = '';
+    for (let y = -1; y * dy < H * .7; y++) for (let x = -1; x * dx < W + dx; x++) { const cx = x * dx + (y & 1) * dx / 2, cy = y * dy; if (r() < .35) continue; let p = ''; for (let k = 0; k < 6; k++) { const t = Math.PI / 3 * k - Math.PI / 2; p += (k ? 'L' : 'M') + f1(cx + R * .94 * Math.cos(t)) + ' ' + f1(cy + R * .94 * Math.sin(t)); } d += p + 'Z'; }
+    b += `<path d="${d}" fill="none" stroke="${O(.86, .07, 78)}" stroke-width="${f1(R * .07)}" opacity=".45"/>`; }
+  // rays of morning light
+  for (let k = 0; k < 4; k++) { const x0 = mx - W * (.1 + k * .12) + r() * W * .04, w0 = W * (.03 + r() * .04); b += `<path d="M${f1(mx)} ${f1(my)}L${f1(x0)} ${f1(H)}L${f1(x0 - w0 * 4)} ${f1(H)}Z" fill="url(#ry)" opacity="${f1(.25 + r() * .25)}"/>`; }
+  // hills
+  const hill = (y0, amp, col, op) => { let d = `M0 ${f1(H)}L0 ${f1(y0)}`; const n = 5; for (let i = 1; i <= n; i++) { const x = W * i / n, y = y0 + (r() - .5) * amp; d += `Q${f1(x - W / n / 2)} ${f1(y - amp * .8)} ${f1(x)} ${f1(y)}`; } return `<path d="${d}L${W} ${H}Z" fill="${col}" opacity="${op}"/>`; };
+  b += hill(H * .66, H * .08, O(snow ? .94 : .88, snow ? .015 : .06, gh), .9);
+  b += hill(H * .76, H * .07, O(snow ? .91 : .8, snow ? .02 : .08, gh + 8), .95);
+  // a wooden hive box on the far hill (a little house with a roof and an entrance)
+  { const hx = W * (o === 'l' ? .16 : .2), hy = H * .7, hw = Math.min(W, H) * .07; b += `<g opacity=".85"><rect x="${f1(hx)}" y="${f1(hy - hw * .9)}" width="${f1(hw)}" height="${f1(hw * .9)}" rx="${f1(hw * .06)}" fill="${O(.72, .07, 60)}"/><path d="M${f1(hx - hw * .12)} ${f1(hy - hw * .88)}L${f1(hx + hw / 2)} ${f1(hy - hw * 1.3)}L${f1(hx + hw * 1.12)} ${f1(hy - hw * .88)}Z" fill="${O(.6, .08, 40)}"/><rect x="${f1(hx + hw * .3)}" y="${f1(hy - hw * .25)}" width="${f1(hw * .4)}" height="${f1(hw * .08)}" rx="${f1(hw * .04)}" fill="${O(.35, .05, 50)}"/><path d="M${f1(hx)} ${f1(hy - hw * .6)}h${f1(hw)}M${f1(hx)} ${f1(hy - hw * .35)}h${f1(hw)}" stroke="${O(.62, .06, 55)}" stroke-width="${f1(hw * .03)}"/></g>`; }
+  // flowers across the near meadow, in the skin's colours (white, the skin hue, honey yellow)
+  b += hill(H * .86, H * .05, O(snow ? .88 : .7, snow ? .02 : .1, gh + 12), 1);
+  let fl = '';
+  for (let i = 0; i < (o === 'l' ? 70 : 42); i++) { const x = r() * W, y = H * (.8 + r() * .18), c = H * (.006 + r() * .006) * (y / H), col = [snow ? '#ffffff' : '#fffaf0', O(.8, .1, h), O(.86, .14, 85)][i % 3];
+    fl += `<g transform="translate(${f1(x)} ${f1(y)})"><path d="M0 0v${f1(c * 3)}" stroke="${O(.55, .08, gh)}" stroke-width="${f1(c * .4)}"/>${[0, 1, 2, 3, 4].map(k => { const t = k * 1.2566; return `<circle cx="${f1(Math.cos(t) * c)}" cy="${f1(Math.sin(t) * c)}" r="${f1(c * .75)}" fill="${col}"/>`; }).join('')}<circle r="${f1(c * .55)}" fill="#f2b33c"/></g>`; }
+  b += fl;
+  // bees' flight paths: dotted loops with a tiny bee at the end
+  for (let k = 0; k < 2; k++) { const x0 = W * (.3 + k * .35 + r() * .1), y0 = H * (.35 + r() * .15), s0 = Math.min(W, H) * .05;
+    b += `<path d="M${f1(x0)} ${f1(y0)}c${f1(s0)} ${f1(-s0)} ${f1(s0 * 2)} ${f1(s0)} ${f1(s0 * 3)} 0s${f1(s0 * 1.5)} ${f1(-s0 * 1.2)} ${f1(s0 * 2.5)} ${f1(-s0 * .4)}" fill="none" stroke="${O(.55, .06, 60)}" stroke-width="${f1(s0 * .05)}" stroke-dasharray="${f1(s0 * .12)} ${f1(s0 * .16)}" opacity=".55"/>`;
+    const bx = x0 + s0 * 5.5, by = y0 - s0 * .4, bs = s0 * .28; b += `<g transform="translate(${f1(bx)} ${f1(by)})"><ellipse cx="${f1(-bs * .3)}" cy="${f1(-bs * .8)}" rx="${f1(bs * .55)}" ry="${f1(bs * .38)}" fill="#fff" opacity=".9"/><ellipse rx="${f1(bs)}" ry="${f1(bs * .78)}" fill="#ffc21f" stroke="#3a2a12" stroke-width="${f1(bs * .12)}"/><path d="M${f1(-bs * .2)} ${f1(-bs * .74)}v${f1(bs * 1.48)}M${f1(bs * .35)} ${f1(-bs * .66)}v${f1(bs * 1.32)}" stroke="#3a2a12" stroke-width="${f1(bs * .22)}"/></g>`; }
+  // grass in front
   let g = '';
-  for (let i = 0; i < (o === 'l' ? 60 : 36); i++) { const x = r() * W, y = H * (.86 + r() * .1), hh = H * (.025 + r() * .04); g += `M${f1(x)} ${f1(y + hh)}q${f1(hh * .1)} ${f1(-hh * .7)} ${f1((r() - .5) * hh)} ${f1(-hh)}q${f1(hh * .2)} ${f1(hh * .6)} ${f1(hh * .25)} ${f1(hh)}Z`; }
-  b += `<path d="${g}" fill="${O(snow ? .84 : .52, snow ? .02 : .08, gh)}"/>`;
-  for (let i = 0; i < 4; i++) { const x = W * (.08 + r() * .84), y = H * (.95 + r() * .03), c = H * (.012 + r() * .01); b += `<rect x="${f1(x - c * .25)}" y="${f1(y - c * 1.1)}" width="${f1(c * .5)}" height="${f1(c * 1.1)}" fill="#efe3cc"/><path d="M${f1(x - c)} ${f1(y - c)}a${f1(c)} ${f1(c * .8)} 0 0 1 ${f1(c * 2)} 0Z" fill="${O(.6, .11, 355)}"/>`; }
+  for (let i = 0; i < (o === 'l' ? 60 : 36); i++) { const x = r() * W, y = H * (.93 + r() * .06), hh = H * (.02 + r() * .03); g += `M${f1(x)} ${f1(y + hh)}q${f1(hh * .1)} ${f1(-hh * .7)} ${f1((r() - .5) * hh)} ${f1(-hh)}q${f1(hh * .2)} ${f1(hh * .6)} ${f1(hh * .25)} ${f1(hh)}Z`; }
+  b += `<path d="${g}" fill="${O(snow ? .82 : .58, snow ? .02 : .1, gh)}"/>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice">${b}</svg>`;
 }
 const cache = {};
