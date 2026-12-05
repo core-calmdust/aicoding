@@ -821,7 +821,7 @@ function bind() {
   document.addEventListener('pointerdown', () => SND.unlock(), { once: true });
 }
 async function boot() {
-  await I.load(LANG); bind(); applyLang();
+  await I.load(LANG); bind(); applyLang(); setTimeout(() => CD.warm(['goblin', 'rat', 'hoard', 'peddler', 'warden', 'bones', 'remains', 'shade', 'elder', 'scribe']), 600);
   const sv = load(SAVE, null);
   if (sv && sv.v === 3) { showTitle(); } else showTitle();
 }

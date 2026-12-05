@@ -2,8 +2,12 @@
    線は使わず、形・明暗の面・色の光で描く。光は加算（screen）で重ねる。 */
 (function () {
   let N = 0;
-  const poly = (pts, c, op) => `<path d="${pts}" fill="${c}"${op != null ? ` opacity="${op}"` : ''}/>`;
-  const glow = (x, y, r, c, op) => { const id = 'g2_' + (++N); return `<radialGradient id="${id}"><stop offset="0" stop-color="${c}" stop-opacity="${op == null ? .9 : op}"/><stop offset=".35" stop-color="${c}" stop-opacity="${(op == null ? .9 : op) * .35}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient><circle cx="${x}" cy="${y}" r="${r}" fill="url(#${id})" style="mix-blend-mode:screen"/>`; };
+  // 面の塗り＋手描きの輪郭（筆圧の強弱とかすれ）。輪郭は大きな面だけ、art.js の筆の線で
+  const SA = typeof window !== 'undefined' && window.ScrawlArt;
+  const poly = (pts, c, op) => { let s = `<path d="${pts}" fill="${c}"${op != null ? ` opacity="${op}"` : ''}/>`;
+    if (SA && op == null && pts.length > 34 && c !== 'none' && !/^#f/i.test(c)) s += SA.stroke(pts, { w: .75, amp: .45, c: '#1c120c', op: .5 });
+    return s; };
+  const glow = (x, y, r, c, op) => { const id = 'g2_' + (++N); return `<radialGradient id="${id}"><stop offset="0" stop-color="${c}" stop-opacity="${op == null ? .9 : op}"/><stop offset=".35" stop-color="${c}" stop-opacity="${(op == null ? .9 : op) * .35}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient><circle cx="${x}" cy="${y}" r="${r}" fill="url(#${id})" filter="url(#mdry)" style="mix-blend-mode:screen"/>`; };
   const lin = (c1, c2, x1, y1, x2, y2) => { const id = 'l2_' + (++N); return [id, `<linearGradient id="${id}" x1="${x1 || 0}" y1="${y1 || 0}" x2="${x2 || 0}" y2="${y2 == null ? 1 : y2}"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>`]; };
   const dots = (n, x0, y0, w, h, c, seed) => { let s = ''; for (let i = 0; i < n; i++) { const a = ((i + 1) * 7919 * (seed || 1)) % 997 / 997, b = ((i + 3) * 104729 * (seed || 1)) % 991 / 991; s += `<circle cx="${(x0 + a * w).toFixed(1)}" cy="${(y0 + b * h).toFixed(1)}" r="${(.35 + (i % 3) * .3).toFixed(2)}" fill="${c}" opacity="${(.3 + (i % 4) * .17).toFixed(2)}"/>`; } return s; };
 
@@ -319,7 +323,30 @@
     return s;
   }
   const ART = { warden, hoard, peddler, remains, rat, goblin, scribe, bones, elder, shade };
-  const art = id => `<svg viewBox="0 0 200 150" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" style="display:block">${ART[id]()}<rect width="200" height="150" fill="url(#vig2)"/></svg>`;
+  // マットな質感：形の縁をわずかに揺らし、彩度を少し落とし、紙の繊維・粒・ハッチングを重ねる。光は粒でかすれさせ、白飛びはなし
+  const MATTE = `<filter id="mshape" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="3" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="d"/><feColorMatrix in="d" type="saturate" values=".82"/></filter>
+<filter id="mdry" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.75" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in"/></filter>
+<filter id="mgrain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" seed="11" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .32  0 0 0 0 .26  0 0 0 0 .2  0 0 0 -1.3 .95"/></filter>
+<filter id="mfiber" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".012 .55" numOctaves="2" seed="5" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .96  0 0 0 0 .92  0 0 0 0 .84  0 0 0 -1.6 1.05"/></filter>
+<pattern id="mhatch" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><path d="M0 1.6H3.2" stroke="#1c120c" stroke-width=".45"/></pattern>
+<pattern id="mhatch2" width="4.6" height="4.6" patternUnits="userSpaceOnUse" patternTransform="rotate(-52)"><path d="M0 2.3H4.6" stroke="#1c120c" stroke-width=".35"/></pattern>
+<radialGradient id="vig2" cx=".5" cy=".45" r=".75"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>`;
+  const noWhite = s => s.replace(/#ffffff|#fff(?![0-9a-f])/gi, '#efe5cf').replace(/#fff[0-9a-f]{3}/gi, m => m.slice(0, 1) + 'f0e6d0');
+  function svgOf(id) {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150" width="800" height="600" preserveAspectRatio="xMidYMid slice"><defs>${MATTE}</defs>`
+      + `<g filter="url(#mshape)">${noWhite(ART[id]())}</g>`
+      + `<rect width="200" height="150" fill="url(#mhatch)" opacity=".12" style="mix-blend-mode:multiply"/><rect width="200" height="150" fill="url(#mhatch2)" opacity=".07" style="mix-blend-mode:multiply"/>`
+      + `<rect width="200" height="150" filter="url(#mfiber)" opacity=".22" style="mix-blend-mode:soft-light"/><rect width="200" height="150" filter="url(#mgrain)" opacity=".55" style="mix-blend-mode:multiply"/>`
+      + `<rect width="200" height="150" fill="url(#vig2)"/></svg>`;
+  }
+  // 1枚ずつ一度だけ作って画像にして使い回す（毎回フィルターを計算しない）
+  const CACHE = {};
+  function art(id) {
+    if (typeof Blob === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL) return svgOf(id).replace('<svg ', '<svg style="display:block;width:100%;height:100%" ');
+    if (BMP[id]) return `<canvas class="cart" data-art="${id}" style="display:block;width:100%;height:100%"></canvas>`;
+    if (!CACHE[id]) CACHE[id] = URL.createObjectURL(new Blob([svgOf(id)], { type: 'image/svg+xml' }));
+    return `<img class="cart" src="${CACHE[id]}" alt="" draggable="false" style="display:block;width:100%;height:100%;object-fit:cover">`;
+  }
 
   // 統合ダイスの小さな面（数字＋紋章）
   const FACE = { 1: 'skull', 2: 'loot', 3: 'sword', 4: 'torch', 5: 'shield', 6: 'moon' };
@@ -367,5 +394,22 @@
 </div>`;
   }
   const DEFS = `<radialGradient id="vig2" cx=".5" cy=".45" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></radialGradient>`;
-  window.ScrawlCards = { DEFS, art, card, face, FACE, SYM, SCOL, ART };
+  // 待ち時間のあいだに1枚ずつ先に画像化しておく（初めて開くカードも待たせない）
+  // 待ち時間に1枚ずつ、決まった大きさ（1200×900）の画像に焼いておく。以後はどの大きさでも画像を縮めて出すだけ
+  function warm(ids) {
+    if (typeof Image === 'undefined' || typeof document === 'undefined') return; const q = (ids || Object.keys(ART)).slice();
+    const idle = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 8 }), 200));
+    const t0 = performance.now(); const step = () => idle(() => { const id = q.shift(); if (!id) { window.__baked = Math.round(performance.now() - t0); return; } if (BAKED[id]) return step(); art(id); const im = new Image(); im.onload = () => {
+      try { const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 768; cv.getContext('2d').drawImage(im, 0, 0, 1024, 768);
+        (window.createImageBitmap ? createImageBitmap(cv) : Promise.reject()).then(bm => { BMP[id] = bm; BAKED[id] = 1; step(); }).catch(() => { cv.toBlob(bl => { if (bl) { BAKED[id] = 1; CACHE[id] = URL.createObjectURL(bl); } step(); }, 'image/webp', .9); }); } catch (e) { step(); } };
+      im.onerror = step; im.src = CACHE[id]; });
+    step();
+  }
+  const BAKED = {}, BMP = {};
+  // 焼いた絵（デコード済み）をカードの canvas に描くだけ。画像の読み直しをしない
+  function paint(root) { (root || document).querySelectorAll('canvas.cart:not([data-p])').forEach(cv => { const bm = BMP[cv.dataset.art]; if (!bm) return; const W0 = cv.offsetWidth, H0 = cv.offsetHeight; if (!W0 || !H0) return; const d = Math.min(3, window.devicePixelRatio || 1); cv.width = Math.round(W0 * d); cv.height = Math.round(H0 * d);
+    const g = cv.getContext('2d'), s = Math.max(cv.width / bm.width, cv.height / bm.height), w = bm.width * s, h = bm.height * s; g.imageSmoothingQuality = 'medium'; g.drawImage(bm, (cv.width - w) / 2, (cv.height - h) / 2, w, h); cv.dataset.p = 1; }); }
+  if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') new MutationObserver(ms => { const roots = []; ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1 && (n.matches('canvas.cart') || n.querySelector('canvas.cart'))) roots.push(n.parentNode || n); })); if (roots.length) { paint(); requestAnimationFrame(() => roots.forEach(r => paint(r))); } }).observe(document.documentElement, { childList: true, subtree: true });
+  const WARM = {};
+  window.ScrawlCards = { DEFS, art, card, face, FACE, SYM, SCOL, ART, svgOf, warm, paint };
 })();
