@@ -117,7 +117,7 @@
 .gfcard td.tot{font-size:17px;white-space:nowrap;background:#fbf8ec}.gfcard .tp{display:inline-block;margin-inline-start:6px;padding:2px 8px;border-radius:99px;font-size:12px;background:#e9e6da;color:#4a4f60}.gfcard .tp.u{background:#e0453a;color:#fff}.gfcard .tp.o{background:#3e64b8;color:#fff}.gfcard .cr{margin-inline-start:4px}
 .gfcard .lg{display:flex;justify-content:center;flex-wrap:wrap;gap:14px;margin:10px 16px 0;font-size:11px;font-weight:700;color:#7a7d88}.gfcard .lg span{display:inline-flex;align-items:center;gap:5px}.gfcard .lg .mk{width:14px;height:14px;font-size:0;border-width:1.5px}.gfcard .lg .mk.ea,.gfcard .lg .mk.db{box-shadow:0 0 0 1.5px #fff,0 0 0 3px currentColor}
 .gfcard button{display:block;margin:16px auto 0;border:0;border-radius:99px;padding:12px 38px;background:#ff5d5d;color:#fff;font:inherit;font-size:18px;font-weight:900;box-shadow:0 4px 0 #c23b3b;cursor:pointer}.gfcard button:active{transform:translateY(3px);box-shadow:0 1px 0 #c23b3b}
-.gfhow{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:rgba(10,12,22,.55);padding:16px}.gfhow-c{background:#fff;color:#1d2133;border-radius:24px;box-shadow:0 0 0 4px ${COLOR},0 18px 50px rgba(0,0,0,.45);padding:22px 22px 18px;width:min(460px,100%);max-height:100%;overflow:auto}.gfhow h2{margin:0 0 14px;font-size:24px;font-weight:900;text-align:center;color:${COLOR}}.gfhow ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.gfhow li{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;background:#f1f9f1;border-radius:16px;padding:8px 6px 10px;min-width:0}.gfhow li svg{width:100%;height:auto;display:block}.gfhow li i{position:absolute;left:8px;top:8px;width:24px;height:24px;border-radius:50%;background:${COLOR};color:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:14px;font-weight:900}.gfhow li b{font-size:15px;font-weight:900;line-height:1.25;margin-top:4px;text-wrap:balance}.gfhow li span{font-size:12.5px;font-weight:700;color:#5b6272;line-height:1.3;margin-top:3px;text-wrap:balance}.gfhow .ops{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.gfhow .ops span{display:inline-flex;align-items:center;gap:6px;background:#f3f4f8;border-radius:99px;padding:6px 12px 6px 8px;font-size:13px;font-weight:800;line-height:1.25}.gfhow .ops svg{flex:none;width:20px;height:20px}
+.gfhow{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:rgba(10,12,22,.55);padding:16px}.gfhow-c{background:#fff;color:#1d2133;border-radius:24px;box-shadow:0 0 0 4px ${COLOR},0 18px 50px rgba(0,0,0,.45);padding:22px 22px 18px;width:min(460px,100%);max-height:100%;overflow:auto}.gfhow h2{margin:0 0 14px;font-size:24px;font-weight:900;text-align:center;color:${COLOR}}.gfhow ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.gfhow li{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;background:#f1f9f1;border-radius:16px;padding:8px 6px 10px;min-width:0}.gfhow li svg{width:100%;height:auto;display:block}.gfhow li i{position:absolute;left:8px;top:8px;width:24px;height:24px;border-radius:50%;background:${COLOR};color:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:14px;font-weight:900}.gfhow li b{font-size:15px;font-weight:900;line-height:1.25;margin-top:4px;text-wrap:balance}.gfhow li span{font-size:12.5px;font-weight:700;color:#5b6272;line-height:1.3;margin-top:3px;text-wrap:balance}.gfhow .ops{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.gfhow .ops span{display:flex;align-items:center;justify-content:center;text-align:center;gap:7px;background:#f3f4f8;border-radius:14px;padding:8px 12px;font-size:13px;font-weight:800;line-height:1.25;min-width:0}.gfhow .ops span.w{grid-column:1/-1}.gfhow .ft{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 14px;margin-top:14px}.gfhow .ft label,.gfhow .ft .n{margin:0}.gfhow .ops svg{flex:none;width:20px;height:20px}
 @keyframes gfh-pull{0%,12%{transform:translateY(0)}55%,80%{transform:translateY(24px)}100%{transform:translateY(0)}}@keyframes gfh-line{0%,12%{transform:scaleY(0)}55%,80%{transform:scaleY(1)}100%{transform:scaleY(0)}}@keyframes gfh-bar{0%,10%{transform:scaleX(.12)}60%,85%{transform:scaleX(1)}100%{transform:scaleX(.12)}}.gfh-f{animation:gfh-pull 2.4s ease-in-out infinite}.gfh-l{transform-origin:60px 44px;animation:gfh-line 2.4s ease-in-out infinite}.gfh-b{transform-origin:22px 0;animation:gfh-bar 2.4s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.gfh-f,.gfh-l,.gfh-b{animation:none}}
 .gfhow label{display:flex;align-items:center;gap:8px;margin-top:16px;font-size:14px;font-weight:700}.gfhow .n{margin:6px 0 0;font-size:13px;color:#6b7080;font-weight:600}.gfhow button{display:block;width:100%;margin-top:14px;border:0;border-radius:99px;padding:13px;background:#ff5d5d;color:#fff;font:inherit;font-size:19px;font-weight:900;box-shadow:0 3px 0 #c23b3b;cursor:pointer}
 @media (min-width:900px) and (hover:hover){.gfhow-c{width:min(660px,60vw);padding:28px 32px 22px}.gfhow li b{font-size:19px}.gfhow li span{font-size:14px}.gfhow .ops span{font-size:14.5px}.gfcard-c{width:min(820px,70vw)}.gfcard table{font-size:16px}.gfcard h2{font-size:28px}.gfcard .hd{padding:20px 90px 16px 26px}}
@@ -300,7 +300,7 @@
       let last = 0;
       const step = now => { if (stopped) return; bobRaf = requestAnimationFrame(step); if (now - last < 33) return; last = now;
         if (document.hidden || (T3.decoOn && !T3.decoOn() && !document.documentElement.classList.contains('hand-drag'))) return;
-        const s = now / 1000, fl = U && (U.water || (MG.sea && MG.sea() && sceneOn)) && MG.flow && MG.flow(s), any = itemsG.some(g => g && g.visible); if (!fl && !any) return; if (fl) kick(60);
+        const s = now / 1000, fl = U && (U.water || (MG.sea && MG.sea() && sceneOn)) && MG.flow && MG.flow(s), any = itemsG.some(g => g && g.visible), wd = windStep(now); if (!fl && !any && !wd) return; if (fl || wd) kick(60);
         itemsG.forEach((g, i) => { if (!g) return; g.userData.orb.position.y = 3 + Math.sin(s * 2 + i) * .5; g.userData.orb.rotation.y = s * 1.4 + i; g.userData.ring.rotation.z = s * .8 + i; }); kick(60); };
       bobRaf = requestAnimationFrame(step);
     }
@@ -451,7 +451,37 @@
     const powEl = document.createElement('div'); powEl.className = 'gfpow'; powEl.hidden = true; document.body.appendChild(powEl);
     // the wind (a dial at the bottom right)
     const windEl = document.createElement('div'); windEl.className = 'gfwind'; (document.getElementById('bv') || document.body).appendChild(windEl);
+    // the wind made visible: pale streaks drifting over the course the way it blows — the stronger the wind, the more of them, the longer and the faster
+    let windG = null, windS = [], windH = null, windT = null, windL = 0;
+    function windFx() {
+      if (windG) { ov.remove(windG); windG.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); windG = null; } windS = [];
+      const w = h.wind || [0, 0], v = Math.hypot(w[0], w[1]); if (v < 1 || !U || !U.xz) return;
+      const lvl = Math.max(1, Math.round(v / 10)), p0 = U.xz(0, 0), p1 = U.xz(w[0], w[1]), dx = p1[0] - p0[0], dz = p1[1] - p0[1], dl = Math.hypot(dx, dz) || 1, ang = Math.atan2(dz, dx), k = K() / .05 * .36;
+      if (!windT) { const c = document.createElement('canvas'); c.width = 256; c.height = 32; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 256, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.55, 'rgba(255,255,255,.55)'); g.addColorStop(.9, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 32);
+        const g2 = x.createLinearGradient(0, 0, 0, 32); g2.addColorStop(0, 'rgba(0,0,0,1)'); g2.addColorStop(.5, 'rgba(0,0,0,0)'); g2.addColorStop(1, 'rgba(0,0,0,1)'); x.globalCompositeOperation = 'destination-out'; x.fillStyle = g2; x.fillRect(0, 0, 256, 32); windT = new TH.CanvasTexture(c); }
+      windG = new TH.Group(); ov.add(windG);
+      const n = Math.min(16, 3 + lvl * 2);
+      for (let i = 0; i < n; i++) {
+        const len = (2.6 + lvl * .7 + Math.random() * 2) * k, g = new TH.PlaneGeometry(len, (.3 + Math.random() * .22) * k, 18, 1).rotateX(-Math.PI / 2), a = g.attributes.position, amp = (.1 + Math.random() * .22) * k, ph = Math.random() * 6.28, curl = Math.random() < .3;
+        for (let j = 0; j < a.count; j++) { const t = a.getX(j) / len + .5, e = curl ? Math.max(0, t - .55) / .45 : 0; a.setZ(j, a.getZ(j) + Math.sin(t * 4.2 + ph) * amp * (.3 + t * .7) + e * e * amp * 2.4); a.setY(j, Math.sin(t * 3.1 + ph * 1.7) * amp * .35 + e * e * amp * 1.2); }
+        const me = new TH.Mesh(g, new TH.MeshBasicMaterial({ map: windT, transparent: true, opacity: 0, depthWrite: false, side: TH.DoubleSide, fog: false, toneMapped: false })); me.rotation.y = -ang; me.renderOrder = 6; me.visible = false; windG.add(me);
+        windS.push({ m: me, t: -Math.random() * 3, d: 0, x: 0, z: 0 });
+      }
+      windG.userData = { dx: dx / dl, dz: dz / dl, sp: (2.2 + lvl * .8) * k, lvl, k, cells: h._list.filter(o => !o.s.void) };
+    }
+    function windStep(now) {   // → true while there are streaks to move
+      if (!windG || !windS.length) return false;
+      const dt = Math.min(.1, Math.max(0, (now - windL) / 1000)); windL = now; const D = windG.userData;
+      for (const s of windS) { s.t += dt;
+        if (s.t < 0) continue;
+        if (!s.d) { const c = D.cells[Math.random() * D.cells.length | 0], p = W3(c.x, c.y, E.ground(h, c.x, c.y)); s.d = 1.5 + Math.random() * 1.3; const off = (Math.random() - .5) * 3 * D.k;
+          s.x = p[0] - D.dx * D.sp * s.d * .5 - D.dz * off; s.z = p[2] - D.dz * D.sp * s.d * .5 + D.dx * off; s.y = p[1] + (.5 + Math.random() * 1.6) * D.k; s.m.visible = true; }
+        if (s.t > s.d) { s.m.visible = false; s.m.material.opacity = 0; s.d = 0; s.t = -(.2 + Math.random() * (3.2 / D.lvl)); continue; }
+        s.m.position.set(s.x + D.dx * D.sp * s.t, s.y, s.z + D.dz * D.sp * s.t); s.m.material.opacity = Math.sin(Math.PI * s.t / s.d) * Math.min(.95, .6 + D.lvl * .07); }
+      return true;
+    }
     function windShow() {
+      if (windH !== h) { windH = h; windFx(); if (windS.length) bob(); }
       const w = h.wind || [0, 0], v = Math.hypot(w[0], w[1]);
       if (v < 1) { windEl.innerHTML = `<span style="font-size:22px">🍃</span><span>${esc(L('calm'))}</span>`; return; }
       // screen direction: board x / y, as the camera shows it (rolled on wide screens)
@@ -845,7 +875,7 @@
       const OI = { rot: `<svg viewBox="0 0 20 20" fill="none" stroke="${G}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10a6 6 0 1 1-2-4.5"/><path d="M14.5 2v4h-4"/></svg>`, pan: `<svg viewBox="0 0 20 20" fill="none" stroke="${G}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v14M3 10h14M10 3l-2 2M10 3l2 2M10 17l-2-2M10 17l2-2M3 10l2-2M3 10l2 2M17 10l-2-2M17 10l-2 2"/></svg>`, club: `<svg viewBox="0 0 20 20" fill="none" stroke="${G}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L8 15"/><path d="M8 15c-2 0-4 .6-4 1.6S6 18 8.5 17.4z" fill="${G}"/><circle cx="15" cy="15" r="1.6" fill="${G}"/></svg>` };
       const ops = (m ? [['rot', w[6]], ['pan', w[7]]] : [['rot', w[8]]]).concat([['club', w[9]]]);
       const d = document.createElement('div'); d.className = 'gfhow'; d.dir = lang === 'ar' ? 'rtl' : 'ltr';
-      d.innerHTML = `<div class="gfhow-c" role="dialog" aria-modal="true"><h2>${esc(L('howT'))}</h2><ol>${pic.map((x, i) => `<li><i>${i + 1}</i>${x}<b>${esc(w[i * 2])}</b><span>${esc(w[i * 2 + 1])}</span></li>`).join('')}</ol><div class="ops">${ops.map(([k, x]) => `<span>${OI[k]}${esc(x)}</span>`).join('')}</div><label><input type="checkbox"> ${esc(L('never'))}</label><p class="n">${esc(L('note', { r: t('bv.rules') }))}</p><button type="button">${esc(L('ok'))}</button></div>`;
+      d.innerHTML = `<div class="gfhow-c" role="dialog" aria-modal="true"><h2>${esc(L('howT'))}</h2><ol>${pic.map((x, i) => `<li><i>${i + 1}</i>${x}<b>${esc(w[i * 2])}</b><span>${esc(w[i * 2 + 1])}</span></li>`).join('')}</ol><div class="ops">${ops.map(([k, x]) => `<span${k === 'club' || !m ? ' class="w"' : ''}>${OI[k]}${esc(x)}</span>`).join('')}</div><div class="ft"><label><input type="checkbox"> ${esc(L('never'))}</label><p class="n">${esc(L('note', { r: t('bv.rules') }))}</p></div><button type="button">${esc(L('ok'))}</button></div>`;
       const close = () => { if (d.querySelector('input').checked) ls.set(HK, 'off'); d.remove(); cardEl = null; done(); };
       d.querySelector('button').onclick = close;
       ['pointerdown', 'pointermove', 'pointerup'].forEach(k => d.addEventListener(k, e => e.stopPropagation()));
@@ -926,13 +956,13 @@
         removeEventListener('pointerup', wu, true); removeEventListener('pointermove', wm, true); removeEventListener('resize', onResize); removeEventListener('keydown', keyRot);
         NZ.forEach(([k, f]) => document.removeEventListener(k, f, { capture: true })); document.documentElement.classList.remove('hand-on', 'hand-drag');
         el.style.touchAction = prevTouch;
-        [powEl, bb, side, windEl, toastEl, cardEl, tipEl].forEach(x => { if (x) x.remove(); });
+        [powEl, bb, side, windEl, toastEl, cardEl, tipEl].forEach(x => { if (x) x.remove(); }); if (windT) windT.dispose();
         cancelAnimationFrame(camRaf); if (window.AtlasGameOpt && window.AtlasGameOpt[0] === gearOpt) window.AtlasGameOpt = null;
         if (worker) worker.terminate();
         const sc = T3._scene && T3._scene(); if (scen && sc) { sc.remove(scen); sc.fog = null; outdoor(sc, null); } scen = null; if (T3.solo) T3.solo(false); if (T3.turn) T3.turn(null);
         Object.values(MAT).forEach(x => x.dispose());
       },
-      _debug: { scenObj: () => scen, scen: () => { if (!scen) return null; let tri = 0, ins = 0, dc = 0; scen.traverse(o => { if (!o.isMesh || !o.geometry) return; const gq = o.geometry, n = (gq.index ? gq.index.count : gq.attributes.position.count) / 3, c = o.isInstancedMesh ? o.count : 1; tri += n * c; ins += c; dc++; }); return Object.assign({ tri: Math.round(tri), ins, dc }, scen.userData.dbg); }, intro: () => { whole = true; phase = 'wait'; frame('all'); }, cam: () => [camCur, camTo, whole, frameMode, panOff], m: () => m, h: () => h, phase: () => phase, card: (f) => { m.card.forEach((c, p) => { c[m.hi] = c[m.hi] || [3, 5, 2, 4][p] || 4; }); scoreCard(!!f, () => {}); }, shoot: s => { if (!myTurn()) return false; shoot(s); return true; }, sim: (s) => { const b = m.balls[m.turn]; return E.simulate(h, b.x, b.y, s, {}); } },
+      _debug: { windAdv: n => { for (let i = 0; i < n * 20; i++) { windL = performance.now() - 50; windStep(performance.now()); } kick(60); }, wind: () => windS.map(s => [+s.t.toFixed(2), s.m.visible, +s.m.material.opacity.toFixed(2), s.m.position.toArray().map(v => +v.toFixed(1))]), scenObj: () => scen, scen: () => { if (!scen) return null; let tri = 0, ins = 0, dc = 0; scen.traverse(o => { if (!o.isMesh || !o.geometry) return; const gq = o.geometry, n = (gq.index ? gq.index.count : gq.attributes.position.count) / 3, c = o.isInstancedMesh ? o.count : 1; tri += n * c; ins += c; dc++; }); return Object.assign({ tri: Math.round(tri), ins, dc }, scen.userData.dbg); }, intro: () => { whole = true; phase = 'wait'; frame('all'); }, cam: () => [camCur, camTo, whole, frameMode, panOff], m: () => m, h: () => h, phase: () => phase, card: (f) => { m.card.forEach((c, p) => { c[m.hi] = c[m.hi] || [3, 5, 2, 4][p] || 4; }); scoreCard(!!f, () => {}); }, shoot: s => { if (!myTurn()) return false; shoot(s); return true; }, sim: (s) => { const b = m.balls[m.turn]; return E.simulate(h, b.x, b.y, s, {}); } },
     };
     window.__golfTable = api;
     return api;
