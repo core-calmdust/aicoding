@@ -197,37 +197,42 @@
   // the sun slide over them), a fresnel sheen at grazing angles, and sun glints that twinkle where a wave faces the light
   const WT = { value: 0 };
   // molten lava: the surface heaves slowly (its normals roll), and the glow pulses — brighter in the hot seams, in waves across the pool
-  function lavaize(m) {   // (2026-12-05 ユーザー：溶岩が流れているように) a river of lava: bright channels streaming one way, dark rafts of crust carried along and breaking up
+  function lavaize(m, k) {   // k: the pattern's scale (1 on the tiles; less for the wide rivers of the scenery, seen from far)
+    k = k || 1;   // (2026-12-05 ユーザー：溶岩が流れているように) a river of lava: bright channels streaming one way, dark rafts of crust carried along and breaking up
     m.roughness = .42; m.emissiveIntensity = 1.3;
     m.onBeforeCompile = sh => {
       sh.uniforms.uWT = WT;
-      sh.vertexShader = 'varying vec2 vLW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLW = transformed.xz;');   // (the board's own frame: the flow stays put when the view turns)
+      sh.vertexShader = 'varying vec2 vLW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLW = transformed.xz * ' + k.toFixed(3) + ';');   // (the board's own frame: the flow stays put when the view turns)
       sh.fragmentShader = `uniform float uWT; varying vec2 vLW;
         float lh(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
         float ln(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(lh(i), lh(i + vec2(1, 0)), f.x), mix(lh(i + vec2(0, 1)), lh(i + vec2(1, 1)), f.x), f.y); }
         float lf(vec2 p) { return ln(p) * .5 + ln(p * 2.03 + 7.) * .3 + ln(p * 4.1 + 13.) * .2; }
         vec3 lavaAt(vec2 w, float t, out float heat) {
+          // (2026-12-05 ユーザー：速すぎる、違和感がある — 実物の写真を手本に) real lava creeps: a skin of cooling crust drawn into fine ropes across
+          // the flow, the melt showing orange between the ropes and bright where the skin is thinnest; nothing races
           vec2 p = vec2(dot(w, vec2(.8, .6)), dot(w, vec2(-.6, .8))) * 4.2;                    // p.x: along the flow
-          p.y += sin(p.x * .7 + t * .5) * .22 + (lf(p * .5 + vec2(-t * .25, 0.)) - .5) * .9;    // the stream sways
-          // rafts of dark crust carried down the stream (cells stretched along it), the melt between them
-          vec2 c = vec2(p.x * .55 - t * .75, p.y * 1.15); float raft = lf(c + vec2(0., lf(c * 2.1 + t * .12) * .55));
-          vec2 c2 = vec2(p.x * .9 - t * 1.25, p.y * 2.3 + 3.); float fine = lf(c2);              // (a faster, finer layer over it)
-          heat = smoothstep(.56, .4, raft * .72 + fine * .28);
-          float crack = smoothstep(.045, .0, abs(raft * .72 + fine * .28 - .6)) * (1. - heat);    // seams glowing in the crust
-          float streak = smoothstep(.45, .95, ln(vec2(p.x * .9 - t * 2.6, p.y * 9.))) * heat;    // bright threads racing down the melt
-          float surge = .5 + .5 * sin(p.x * 1.6 - t * 2.4 + fine * 4.);                          // pulses of heat running downstream
-          vec3 hot = mix(vec3(.78, .06, .0), vec3(1., .34, .01), smoothstep(.15, .85, heat) * (.6 + .4 * surge)); hot = mix(hot, vec3(1., .8, .22), streak * .55 + smoothstep(.9, 1., heat) * surge * .35);
-          return hot * heat + vec3(1., .4, .04) * crack * .9;
+          p.y += sin(p.x * .7 + t * .05) * .22 + (lf(p * .5 + vec2(-t * .025, 0.)) - .5) * .9;  // the stream sways, slowly
+          float fx = p.x - t * .11;                                                            // (the whole surface carried down together)
+          float skin = lf(vec2(fx * .45, p.y * .8) + vec2(0., lf(vec2(fx * .9, p.y * 1.7)) * .6));
+          float cr = smoothstep(.43, .6, skin);                                                // where the skin has thickened to dark crust
+          float warp = lf(vec2(fx * 1.3, p.y * 2.6));
+          float rp = .5 + .5 * sin(fx * 8.5 + warp * 13. + lf(vec2(fx * .6, p.y * .7) + 5.) * 9.);                          // the ropes: wrinkles across the flow
+          float grain = ln(vec2(fx * 9., p.y * 13.));
+          heat = clamp(1. - cr * .85 + cr * smoothstep(.6, 1., rp) * .3, 0., 1.);
+          vec3 melt = mix(vec3(.8, .09, .0), vec3(1., .4, .02), smoothstep(.2, .9, rp * .6 + grain * .4));
+          melt = mix(melt, vec3(1., .78, .25), smoothstep(.72, 1., rp * grain * 1.7) * .5);
+          vec3 seam = vec3(1., .3, .02) * smoothstep(.6, .97, rp) * (.3 + .7 * grain);          // the glow in the troughs between the crust's ropes
+          return melt * (1. - cr) * (.72 + .28 * rp) + seam * cr * .5;
         }\n` + sh.fragmentShader
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         float lheat, lh2; vec3 lcol = lavaAt(vLW, uWT, lheat); lavaAt(vLW + vec2(.12, 0.), uWT, lh2); float lh3; lavaAt(vLW + vec2(0., .12), uWT, lh3);
         normal = normalize(mix(normal, normalize(mat3(viewMatrix) * vec3((lh2 - lheat) * 2.2, 1., (lh3 - lheat) * 2.2)), .7));   // (the crust stands a little proud of the melt)`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        { float pulse = .9 + .1 * sin(uWT * 1.7 + vLW.x * 2. + vLW.y * 1.3);
+        { float pulse = .93 + .07 * sin(uWT * .5 + vLW.x * 2. + vLW.y * 1.3);
           diffuseColor.rgb = mix(vec3(.055, .028, .022) * (.7 + .6 * lf(vLW * 9.)), vec3(.32, .05, .005), lheat);
           totalEmissiveRadiance = lcol * .62 * pulse; }`);
     };
-    m.customProgramCacheKey = () => 'gflava3'; m.needsUpdate = true;
+    m.customProgramCacheKey = () => 'gflava4_' + k.toFixed(3); m.needsUpdate = true;
   }
   function waterize(m, acid) {
     m.bumpMap = null; m.roughness = .05; m.metalness = .1; m.envMapIntensity = 1.4;
