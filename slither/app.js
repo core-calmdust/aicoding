@@ -227,7 +227,7 @@ function renderHome0() {
   $('#heroCap').textContent = fresh ? t('h.first') : 'LEVEL ' + (cl + 1) + ' · STAGE ' + (cs + 1);
   $('#heroTitle').textContent = t('lv.' + (cl + 1));
   const P = HE.parse(J);
-  $('#heroSub').innerHTML = `<span>${P.w} × ${P.h}</span><span>${esc(t('h.nums', { n: [...P.clue].filter(x => x >= 0).length }))}</span>${(STAGES.levels[cl].r || '') ? `<i class="ric r${STAGES.levels[cl].r}">${RULE_IC[STAGES.levels[cl].r]}</i>` : ''}`;
+  $('#heroSub').innerHTML = `<span>${P.w} × ${P.h}</span><span>${esc(t('h.nums', { n: [...P.clue].filter(x => x >= 0).length }))}</span>${(STAGES.levels[cl].r || '') ? `<i class="ric r${STAGES.levels[cl].r}" role="img" title="${esc(t('rule.' + STAGES.levels[cl].r))}" aria-label="${esc(t('rule.' + STAGES.levels[cl].r))}">${RULE_IC[STAGES.levels[cl].r]}</i>` : ''}`;
   $('#heroGo').innerHTML = `${esc(fresh ? t('h.start') : t('h.cont'))} <span class="arw">▶</span>`;
   $('#heroGo').onclick = () => play(cl, cs);
   // the hero's right side (PC): this LEVEL's progress and the whole count

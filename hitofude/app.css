@@ -1248,5 +1248,6 @@ body.gtop .screen{min-height:calc(100svh - var(--toph,0px))}
   .htext>small,.htext>h2{grid-column:1/-1}
   .hsub{grid-column:1;min-width:0}
   .hbtns{grid-column:2;margin:0;display:block}
-  .hbtns .btn.big{padding:0 18px}
+  .hbtns .btn.big{min-height:40px;padding:0 16px;font-size:15px}   /* (2026-12-06 ユーザー「40」) */
 }
+.hdemo-tag:empty{display:none}

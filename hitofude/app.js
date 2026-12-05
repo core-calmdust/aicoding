@@ -194,7 +194,7 @@ function renderHome() {
   $('#heroCap').textContent = fresh ? t('h.first') : 'LEVEL ' + (cl + 1) + ' · STAGE ' + (cs + 1);
   $('#heroTitle').textContent = t('lv.' + (cl + 1));
   const P = HE.parse(J);
-  $('#heroSub').innerHTML = `<span>${esc(t('h.lines', { n: P.total }))}</span>${P.rules.oneway || P.rules.dbl || P.rules.col ? ['o', 'd', 'c'].filter(x => (x === 'o' && P.rules.oneway) || (x === 'd' && P.rules.dbl) || (x === 'c' && P.rules.col)).map(x => `<i class="ric r${x}">${RULE_IC[x]}</i>`).join('') : ''}${J.t ? `<em>${esc(t('shape.' + J.t))}</em>` : ''}`;
+  $('#heroSub').innerHTML = `<span>${esc(t('h.lines', { n: P.total }))}</span>${P.rules.oneway || P.rules.dbl || P.rules.col ? ['o', 'd', 'c'].filter(x => (x === 'o' && P.rules.oneway) || (x === 'd' && P.rules.dbl) || (x === 'c' && P.rules.col)).map(x => `<i class="ric r${x}" role="img" title="${esc(t('rule.' + x))}" aria-label="${esc(t('rule.' + x))}">${RULE_IC[x]}</i>`).join('') : ''}${J.t ? `<em>${esc(t('shape.' + J.t))}</em>` : ''}`;
   $('#heroGo').innerHTML = `${esc(fresh ? t('h.start') : t('h.cont'))} <span class="arw">▶</span>`;
   $('#heroGo').onclick = () => play(cl, cs);
   // the hero's right side (PC): this LEVEL's progress and the whole count
@@ -202,7 +202,7 @@ function renderHome() {
     if (hs) hs.innerHTML = `<div class="hsr"><svg class="bigring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="v" cx="22" cy="22" r="19" style="stroke-dasharray:${(c / n * 119.4).toFixed(1)} 119.4"/></svg><b class="num">${c}</b><small class="num">/${n}</small></div>
       <div class="hsl"><span>LEVEL ${cl + 1} ★</span><b class="num">${starsIn(cl)}<small>/${n * 3}</small></b></div><div class="hsl"><span>${esc(t('r.cleared'))}</span><b class="num">${Object.keys(DB.st).length}<small>/${nStages()}</small></b></div>`; }
   // the live figure: this stage, or — while the stages are tiny — a fuller hand-made figure from the levels just ahead
-  let DJ = J, tag = 'LEVEL ' + (cl + 1) + '-' + (cs + 1);
+  let DJ = J, tag = '';   // (2026-12-06 ユーザー「盤面表示のところのレベル表記は不要（下にあるし）」) no LEVEL on the picture: the line under it says it
   if (P.total < 7) { for (let l = cl; l < Math.min(STAGES.levels.length, cl + 3) && DJ === J; l++) { const f = STAGES.levels[l].s.find(x => x.t && HE.parse(x).total >= 8); if (f) { DJ = f; tag = t('shape.' + f.t); } } }
   $('#heroTag').textContent = tag;
   startDemo(DJ, HB.sceneOf(gIdx(cl, cs)));
