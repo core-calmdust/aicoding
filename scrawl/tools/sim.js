@@ -1,24 +1,15 @@
-#!/usr/bin/env node
-/* SCRAWL — balance simulation. node scrawl/tools/sim.js [--n 200] [--party knight] [--diff 0,1,2,3,4] [--pol smart,naive,random] [--json]
-   Plays whole runs with each bot at each difficulty and reports win rate, mean glory, floors reached, rounds. */
-const E = require('../engine.js'), AI = require('../ai.js');
-const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
-const N = +arg('n', 200), parties = arg('party', 'knight;mage;cleric;rogue;ranger;alchemist;knight,cleric;mage,rogue,cleric;ranger,alchemist').split(';').map(s => s.split(','));
-const diffs = arg('diff', '0,1,2,3,4').split(',').map(Number), pols = arg('pol', 'smart,naive,random').split(',');
-function mulberry(a) { return () => { let t = (a = (a + 0x6D2B79F5) >>> 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-const res = {};
-const t0 = Date.now();
-for (const pol of pols) for (const d of diffs) {
-  let win = 0, gl = 0, fl = 0, rounds = 0, n = 0; const byP = {};
-  for (const party of parties) for (let k = 0; k < N; k++) {
-    const S = E.newRun({ seed: 1000 + k * 7919 + d * 31, diff: d, party, unlocked: ['ranger', 'alchemist'] });
-    AI.playRun(S, pol, mulberry(k * 13 + d));
-    const pk = party.join('+'); byP[pk] = byP[pk] || [0, 0]; byP[pk][1]++; if (S.over === 'win') byP[pk][0]++;
-    n++; if (S.over === 'win') win++; gl += E.glory(S).total; fl += S.stats.floorsDone; rounds += S.stats.rounds;
+// 鉛筆迷宮 α1 — バランスの試算。node tools/sim.js [冒険数]
+global.window = undefined;
+require('../data.js'); require('../engine.js'); require('../ai.js');
+const E = globalThis.ScrawlEngine, A = globalThis.ScrawlAI;
+const N = +process.argv[2] || 200;
+for (const diff of ['easy', 'normal', 'hard']) for (const style of ['smart', 'speed']) {
+  let win = 0, dead = 0, stuck = 0, turns = 0, shadow = 0, score = 0, sil = 0, sec = 0, expl = 0;
+  for (let i = 0; i < N; i++) {
+    const S = E.newRun(1000 + i * 7919, diff); let sh = 0;
+    for (let t = 0; t < 70 && !S.over; t++) { A.playTurn(S, style); if (S.shadow) sh = 1; }
+    if (S.over === 'win') win++; else if (S.over === 'dead') dead++; else stuck++;
+    turns += S.turn; shadow += sh; score += S.score || 0; sil += S.silver; sec += S.secs.filter(s => s.open).length; expl += E.explored(S);
   }
-  res[pol + ':' + d] = { win: win / n, glory: gl / n, floors: fl / n, rounds: rounds / n };
-  const pr = Object.entries(byP).map(([k, [w, m]]) => [k, Math.round(100 * w / m)]), vals = pr.map(x => x[1]);
-  console.log(`${pol.padEnd(6)} ${E.D.DIFFS[d].id.padEnd(10)} win ${(100 * win / n).toFixed(1).padStart(5)}%  glory ${(gl / n).toFixed(1).padStart(6)}  floors ${(fl / n).toFixed(2)}  rounds ${(rounds / n).toFixed(1)}  spread ${Math.max(...vals) - Math.min(...vals)}  ${pr.map(x => x.join(':')).join(' ')}`);
+  console.log(`${diff.padEnd(6)} ${style.padEnd(5)} 勝ち ${(100 * win / N).toFixed(0)}% 倒れ ${(100 * dead / N).toFixed(0)}% 詰まり ${(100 * stuck / N).toFixed(0)}%  ターン ${(turns / N).toFixed(1)}  影 ${(100 * shadow / N).toFixed(0)}%  銀貨 ${(sil / N).toFixed(1)}  区画 ${(sec / N).toFixed(2)}  地図 ${(100 * expl / N).toFixed(0)}%  点 ${(score / N).toFixed(0)}`);
 }
-console.log('time', ((Date.now() - t0) / 1000).toFixed(1) + 's');
-if (process.argv.includes('--json')) console.log(JSON.stringify(res));
