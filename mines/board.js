@@ -366,7 +366,7 @@ function create(canvas, opts) {
     const S3 = Math.sqrt(3), U = [];
     for (let i = 0; i < P.N; i++) { if (!P.on[i]) { U.push(null); continue; } const x = i % P.w, y = (i / P.w) | 0; U.push([(x + (y & 1) * .5) * S3, y * 1.5]); }
     const box = rot => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; const hx = rot ? 1 : S3 / 2, hy = rot ? S3 / 2 : 1; U.forEach(u => { if (!u) return; const X = rot ? u[1] : u[0], Y = rot ? u[0] : u[1]; a = Math.min(a, X - hx); b = Math.max(b, X + hx); c = Math.min(c, Y - hy); d = Math.max(d, Y + hy); }); return { x0: a, w: b - a, y0: c, h: d - c }; };
-    const narrow = !opts.mini && W < 520, padU = opts.mini ? .25 : narrow ? .3 : .7, gap = narrow ? 2 : 8;
+    const narrow = !opts.mini && W < 520, padU = opts.mini ? .25 : narrow ? .3 : opts.fill && opts.fill() ? .5 : .7, gap = narrow ? 2 : 8;   // (PC: the frame cut to the comb, a narrower margin — board.js fitFor)
     const cap = opts.maxCs ? opts.maxCs() : 0;
     const fit = bx => Math.min((W - gap) / (bx.w + padU * 2), (H - gap) / (bx.h + padU * 2), cap > 0 ? cap / S3 : 1e9);
     const b0 = box(false), b1 = box(true), rot = !opts.noRot && fit(b1) > fit(b0) * 1.08, bx = rot ? b1 : b0;
@@ -818,16 +818,20 @@ function thumbHive(g, W, H, P, o, hp) {
 }
 // the cell a board area of W×H css px gives this board (the same rules as layout()/hexLayout() on a wide area, not a phone): app.js
 // compares the PC layouts (the bands beside the board or above and under it) and takes the one with the bigger cells
-function fitFor(P, W, H, cap) {
+function fitFor(P, W, H, cap, padU = .5) {
+  // → { cs: the cell (css px), w, h: the board area that holds this board at that cell — the board and its margin, no more (PC sizes its
+  // board area to it: the frame is cut to the board's own shape, 2026-12-05 ユーザー「盤面のサイズを大きくできるはず」) }
   if (P.hex) {
     const S3 = Math.sqrt(3), U = [];
     for (let i = 0; i < P.N; i++) { if (!P.on[i]) continue; const x = i % P.w, y = (i / P.w) | 0; U.push([(x + (y & 1) * .5) * S3, y * 1.5]); }
     const box = rot => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; const hx = rot ? 1 : S3 / 2, hy = rot ? S3 / 2 : 1; U.forEach(u => { const X = rot ? u[1] : u[0], Y = rot ? u[0] : u[1]; a = Math.min(a, X - hx); b = Math.max(b, X + hx); c = Math.min(c, Y - hy); d = Math.max(d, Y + hy); }); return { w: b - a, h: d - c }; };
-    const fit = bx => Math.min((W - 8) / (bx.w + 1.4), (H - 8) / (bx.h + 1.4), cap > 0 ? cap / S3 : 1e9);
-    const f0 = fit(box(false)), f1 = fit(box(true)); return 2 * (f1 > f0 * 1.08 ? f1 : f0);
+    const fit = bx => Math.min((W - 8) / (bx.w + padU * 2), (H - 8) / (bx.h + padU * 2), cap > 0 ? cap / S3 : 1e9);
+    const b0 = box(false), b1 = box(true), f0 = fit(b0), f1 = fit(b1), rot = f1 > f0 * 1.08, r = rot ? f1 : f0, bx = rot ? b1 : b0;
+    return { cs: 2 * r, w: Math.ceil((bx.w + padU * 2) * r + 8), h: Math.ceil((bx.h + padU * 2) * r + 8) };
   }
   const rot = P.h > P.w && W / Math.max(1, H) > 1.12, cols = rot ? P.h : P.w, rows = rot ? P.w : P.h;
-  return Math.min((W - 8) / (cols + .64), (H - 8) / (rows + .64), cap > 0 ? cap : 1e9);
+  const cs = Math.min((W - 8) / (cols + .64), (H - 8) / (rows + .64), cap > 0 ? cap : 1e9);
+  return { cs, w: Math.ceil((cols + .64) * cs + 8), h: Math.ceil((rows + .64) * cs + 8) };
 }
 window.MineBoard = { create, thumb, PAL, NUMC, NUMC_HEX, sprites, fitFor };
 })();
