@@ -125,7 +125,7 @@ if (args[0] === '--worker') {   // one process: its share of the openings for on
   const edaxMove = OPP === 'neural' ? nrMove : OPP === 'egaroucid' ? egaMove : (P, O) => {
     let s = ''; for (let q = 0; q < 64; q++) s += (P >> BigInt(q)) & 1n ? 'X' : (O >> BigInt(q)) & 1n ? 'O' : '-';
     fs.writeFileSync(tmp, s + ' X;\n');
-    const o = cp.execFileSync(EDAX, ['-solve', tmp, '-l', BOTH ? '60' : String(level), '-n', '1', '-book-usage', 'off', ...(BOTH ? ['-game-time', (Math.max(1000, oppLeft > 60000 ? oppLeft - 10000 : oppLeft > 10000 ? oppLeft - 2000 : oppLeft) / 1000).toFixed(3)] : [])], { cwd: path.dirname(EDAX), stdio: ['ignore', 'pipe', 'ignore'] }).toString();
+    const o = cp.execFileSync(EDAX, ['-solve', tmp, '-l', BOTH ? '60' : String(level), '-n', '1', '-book-usage', 'off', ...(BOTH ? ['-game-time', (Math.max(1000, oppLeft > 60000 ? oppLeft - 10000 : oppLeft > 10000 ? oppLeft - 2000 : oppLeft) / 1000).toFixed(3)] : [])], { cwd: path.dirname(EDAX), stdio: ['ignore', 'pipe', 'ignore'] }).toString().replace(/\*\*\*[^\n]*\*\*\*\r?\n?/g, '');   // (on a clock Edax can print a notice — *** SEARCH STILL RUNNING ? (0) *** — in the middle of the result's line)
     const m = o.match(/^\s*1\|\s*\S+\s+[^\s\d+-]*[+-]\d+\s+(\d+):(\d+)\.(\d+)\s+\d+\s+(?:\d+\s+)?([a-hA-H][1-8])/m); if (!m) throw new Error('edax: ' + o);
     return { move: (m[4].toLowerCase().charCodeAt(0) - 97) + 8 * (+m[4][1] - 1), sec: +m[1] * 60 + +m[2] + +('0.' + m[3]) };
   };
