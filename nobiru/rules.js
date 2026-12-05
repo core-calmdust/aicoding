@@ -396,7 +396,23 @@ $('#rulesWrap').addEventListener('click', e => { if (e.target.id === 'rulesWrap'
 document.addEventListener('keydown', e => {
   if (!visible() || e.altKey || e.ctrlKey || e.metaKey) return;
   const rtl = document.documentElement.lang === 'ar';
-  if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); }   // (only the rules close: not the play screen's Esc = back too)
+  if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); return; }   // (only the rules close: not the play screen's Esc = back too)
+  // (2026-12-05 ユーザー「ルールコース：キーボードが効かない」) on a page with a board that is the player's turn, the same keys as the game
+  // move the character (arrows / WASD; Backspace・Z = one step back, R = start over); the example (demo) is skipped by the first key.
+  // Pages turn with PageUp / PageDown, Enter (focus on nothing), and the arrows on the pages without a board or once it is cleared.
+  const tg = e.target && e.target.tagName, onBtn = tg === 'BUTTON' || tg === 'A' || tg === 'INPUT';
+  const AK = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3, W: 0, D: 1, S: 2, A: 3 };
+  const P = PAGES[page], play = live && live.page === P && !live.b.cleared;
+  if (play && (AK[e.key] != null || /^(Backspace|Delete|z|Z|r|R| )$/.test(e.key)) && !(onBtn && (e.key === ' '))) {
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (demoOn) { demoOn = false; turn(P, gen); if (AK[e.key] == null) return; }
+    if (AK[e.key] != null) live.b.go(AK[e.key]);
+    else if (e.key === 'r' || e.key === 'R') turn(P, gen);
+    else if (e.key !== ' ') live.b.undo();
+    return;
+  }
+  if (e.key === 'PageDown' || (e.key === 'Enter' && !onBtn)) { e.preventDefault(); e.stopImmediatePropagation(); go(page + 1); }
+  else if (e.key === 'PageUp') { e.preventDefault(); e.stopImmediatePropagation(); go(page - 1); }
   else if (e.key === 'ArrowRight') { e.preventDefault(); e.stopImmediatePropagation(); go(page + (rtl ? -1 : 1)); }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopImmediatePropagation(); go(page + (rtl ? 1 : -1)); }
 }, true);
