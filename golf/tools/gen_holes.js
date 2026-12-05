@@ -29,6 +29,7 @@ const COURSES = [
   // (2026-12-05 第3弾：全18コースへ) the land of sweets
   { id: 'candy', pars: [3, 4, 4, 5, 3, 4, 3, 5, 4], g: 1, wind: [0, 8], seed: 1414 },
   { id: 'galaxy', pars: [4, 3, 5, 4, 3, 4, 5, 3, 4], g: .5, wind: [0, 0], seed: 1515 },
+  { id: 'clock', pars: [4, 3, 4, 5, 3, 4, 4, 3, 5], g: 1, wind: [0, 0], seed: 1616 },
 ];
 const LEN = { 3: [60, 86], 4: [145, 175], 5: [228, 262] };
 
@@ -253,6 +254,19 @@ function generate(th, par, seed, g) {
     sprinkle(core.filter(greenAdj), R() * 2 | 0, 'B');
     arrows('G', .5);
     W(10, 40);
+  } else if (th === 'clock') {
+    // inside the clock tower: floors of brass on several levels, the works standing round them (and drops between); gears that carry
+    // a ball round and throw it off, a clock's hands sweeping a tile, bells that knock it away
+    ring.forEach(o => { o.c = R() < .6 ? 'H' : 'V'; });
+    core.forEach(o => { if (o.c === 'R') o.c = 'F'; });
+    stepUp(rr(.25, .45)); if (par >= 4 && R() < .7) stepUp(rr(.6, .8));
+    const line = core.filter(o => o.c === 'F' && notNear(o) && !o.ex && o.t > .15 && o.t < .9 && !greenAdj(o)).sort((a, b) => Math.abs(a.x - xc(a.t)) - Math.abs(b.x - xc(b.t)));
+    const ngr = par === 3 ? 2 : 3 + (R() * 2 | 0); for (let k = 0; k < ngr && line.length; k++) { const want = (k + .7) / (ngr + .4), c = line.slice(0, 14).sort((a, b) => Math.abs(a.t - want) - Math.abs(b.t - want))[0]; if (c) { c.c = 'r'; c.dir = R() < .5 ? 0 : 1; line.splice(line.indexOf(c), 1); } }
+    const nm = par === 3 ? 1 : 1 + (R() < .5 ? 1 : 0), cands = core.filter(o => o.c === 'F' && notNear(o) && !o.ex && o.t > .2 && o.t < .8).sort((a, b) => Math.abs(a.x - xc(a.t)) - Math.abs(b.x - xc(b.t)));
+    for (let k = 0; k < nm && cands.length; k++) { const want = nm === 1 ? .52 : k ? .7 : .35, c = cands.slice(0, 8).sort((a, b) => Math.abs(a.t - want) - Math.abs(b.t - want))[0]; if (c) { c.c = 'w'; c.ex = { j: 1 }; cands.splice(cands.indexOf(c), 1); } }
+    sprinkle(core.filter(o => o.c === 'F' && notNear(o) && !o.ex), 1 + (R() * 2 | 0), 'K');
+    sprinkle(core.filter(o => o.c === 'F' && notNear(o) && !o.ex && o.t > .25 && Math.abs(o.x - xc(o.t)) > 6), R() * 2 | 0, 'V');
+    arrows('G', .4);
   } else if (th === 'galaxy') {
     // decks of glass hung in space: nothing round them and gaps across the way to carry (the gravity is half the Earth's); gravity
     // wells beside the line that bend whatever passes; a pair of wormholes; star bumpers
