@@ -103,8 +103,10 @@ function boot() {
   document.body.dataset.skin = pref.skin;
   $('#lgMark').innerHTML = `<svg viewBox="0 0 24 24">${A.stroke('M5 19L17 5L19 7L7 21L4 21Z', { w: 1.8, seed: 3 })}${A.stroke('M15 7L17 9', { w: 1.4, seed: 4 })}</svg>`;
   $('#bRules').innerHTML = A.icon('book'); $('#bOpt').innerHTML = A.icon('gear'); $('#bHome').innerHTML = A.icon('home');
-  $('#bRules').onclick = () => { SND.play('page'); openRules(0); };
-  $('#bOpt').onclick = () => { SND.play('ui'); openSettings(); };
+  // the header stays usable over any card (logo and home always work); rules and settings wait until the card is answered
+  const cardOpen = () => { if ($('#modal').hidden) return false; SND.play('deny'); const m = $('#mbox'); m.classList.remove('shake'); void m.offsetWidth; m.classList.add('shake'); return true; };
+  $('#bRules').onclick = () => { if (cardOpen()) return; SND.play('page'); openRules(0); };
+  $('#bOpt').onclick = () => { if (cardOpen()) return; SND.play('ui'); openSettings(); };
   $('#bLogo').onclick = () => { if (document.body.dataset.screen === 'play') { saveRun(); } showTitle(); };
   $('#tLang').onclick = () => openLang();
   document.addEventListener('pointerdown', () => SND.unlock(), { once: false, passive: true });

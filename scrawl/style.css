@@ -80,7 +80,7 @@ body[data-screen=play] #sPlay{display:grid}
 /* ---- title: an open notebook cover page ---- */
 .cover{width:min(760px,100%);max-height:100%;overflow:auto;background:var(--paper);border-radius:6px 14px 14px 6px;box-shadow:var(--shadow),inset 14px 0 18px -14px rgba(0,0,0,.35);padding:34px 44px 22px 64px;
   background-image:linear-gradient(90deg,transparent 46px,var(--margin) 46px,var(--margin) 47.5px,transparent 47.5px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:100% 100%,20px 20px,20px 20px;background-position:0 0,0 6px,6px 0}
-.cover-art{position:absolute;right:22px;top:16px;width:190px;height:150px;opacity:.95;pointer-events:none}
+.cover-art{position:absolute;inset-inline-end:22px;top:16px;width:190px;height:150px;opacity:.95;pointer-events:none}
 .cover-art svg{width:100%;height:100%}
 .cover-t{margin:0;font-family:var(--hand);font-weight:600;line-height:1}
 .ct-big{display:block;font-size:68px;letter-spacing:.06em}
@@ -323,7 +323,7 @@ body[data-skin=night] .act.ok.wk .pv{color:#9a3d31}
 @keyframes ban{0%{opacity:0;transform:translate(-50%,-50%) scale(.7) rotate(-4deg)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.05) rotate(-1.5deg)}24%{transform:translate(-50%,-50%) scale(1) rotate(-1.5deg)}82%{opacity:1}100%{opacity:0;transform:translate(-50%,-56%) rotate(-1.5deg)}}
 
 /* ---- modal: a card or a torn page over the desk ---- */
-.modal{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(14,10,6,.55)}
+.modal{position:fixed;inset:0;top:var(--barH);z-index:30;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(14,10,6,.55)}
 .mbox{width:min(560px,100%);max-height:calc(100% - 10px);display:flex;flex-direction:column;background:var(--paper);border-radius:10px;box-shadow:0 30px 60px rgba(0,0,0,.45);animation:mIn .38s cubic-bezier(.2,.8,.25,1.1);overflow:hidden}
 .mbox.card{width:min(420px,100%);border-radius:16px;border:2px solid var(--cardb);background:var(--card);animation:flip .6s cubic-bezier(.2,.75,.25,1)}
 .mbox.wide{width:min(980px,100%)}
@@ -431,7 +431,7 @@ body[data-skin=night] .act.ok.wk .pv{color:#9a3d31}
   .ib{width:40px;height:40px}
   body[data-screen=title] #sTitle,body[data-screen=setup] #sSetup,body[data-screen=list] #sList{padding:8px;align-items:stretch}
   .cover{padding:22px 18px 16px 40px;background-image:linear-gradient(90deg,transparent 26px,var(--margin) 26px,var(--margin) 27.5px,transparent 27.5px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px)}
-  .cover-art{width:120px;height:96px;right:8px;top:8px}
+  .cover-art{width:120px;height:96px;inset-inline-end:8px;top:8px}
   .ct-big{font-size:48px}.ct-sub{font-size:17px;max-width:calc(100% - 100px)}
   .cover-art{width:96px;height:78px}
   .cover-p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -569,11 +569,14 @@ body[data-skin=night] .act.ok.wk .pv{color:#9a3d31}
   .cover-art{display:none}
   .menu{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
   .ccg{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .ccd .note{margin:2px 0;font-size:14px;line-height:1.4}
+  .sutip p{font-size:14px;line-height:1.35}
   .ccg .cc .pt{width:34px;height:34px}.ccg .cc .pt svg{width:30px;height:30px}
   .st-head{padding:4px 10px 0}.st-head h2{font-size:18px}
   .st-foot{padding:6px 10px}.st-foot .btn{min-height:38px}
   .sutabs{padding:2px 0 4px}.sutabs button{min-height:34px}
   #suBody .sec h3 small{display:none}
+  #suBody .sec > h3{display:none}
   #suBody .sec{margin-bottom:6px}
   .cover-p{display:none}
   .ct-sub{font-size:15px;margin-top:4px}
