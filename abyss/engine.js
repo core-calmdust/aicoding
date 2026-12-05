@@ -16,6 +16,7 @@ const key = (x, y) => x + ',' + y;
 const inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
 const secOf = (x, y) => (y < 6 ? 0 : 2) + (x < 5 ? 0 : 1); // 0=左上 1=右上 2=左下 3=右下
 const cheb = (a, b, x, y) => Math.max(Math.abs(a - x), Math.abs(b - y));
+const wpn = S => S.weapon + S.might + (S.wf || 0), arm = S => S.armor + (S.af || 0);
 
 // ---- 地図を作る ----
 function transform(sec, mir, rot) {
@@ -33,7 +34,7 @@ function transform(sec, mir, rot) {
 }
 function genMap(S) {
   const pickSec = (kind, not) => { const a = D.SECTORS[kind].filter(s => !not || s.id !== not); return pick(S, a); };
-  const st = pickSec('start'), tr = pickSec('stairs');
+  const st = pickSec('start'), tr = pickSec(S.floor >= 3 ? 'lair' : 'stairs');
   const mids = shuffle(S, D.SECTORS.mid.slice()).slice(0, 2);
   const place = [mids[0], tr, st, mids[1]]; // 左上, 右上, 左下, 右下
   S.cells = []; for (let y = 0; y < H; y++) { S.cells.push([]); for (let x = 0; x < W; x++) S.cells[y].push({ t: '.' }); }
@@ -66,7 +67,8 @@ function genMap(S) {
   // 敵：数字の印 → 種類は隣に来るまで伏せる
   S.foes = [];
   forCells(S, (c, x, y) => {
-    if (/[1-4]/.test(c.t)) { const lv = +c.t; c.t = '.'; addFoe(S, pick(S, D.FOE_BY_LV[lv]), x, y, false, lv); }
+    if (/[1-4]/.test(c.t)) { const lv = Math.min(4, +c.t + (D.FLOOR_LV[S.floor] || 0)); c.t = '.'; addFoe(S, pick(S, D.FOE_BY_LV[lv]), x, y, false, lv); }
+    if (c.t === 'X') { c.t = '.'; addFoe(S, 'scribe', x, y, false, 5); S.boss = S.nid; }
     if (c.t === '?') c.cont = wpick(S, D.SCRATCH);
     if (c.t === 'p') c.pot = pick(S, D.POT_COLORS);
     if (c.t === 'E') { S.x = x; S.y = y; S.ent = [x, y]; }
@@ -127,13 +129,22 @@ function pathTo(R, x, y) { const out = []; let k = key(x, y); while (k && R[k]) 
 // ---- 新しい冒険 ----
 function newRun(seed, diff, ghost) {
   const df = D.DIFF[diff] || D.DIFF.normal;
-  const S = { v: 3, seed: seed >>> 0, rs: seed >>> 0, diff: diff || 'normal', turn: 0, hp: df.hp, hpMax: df.hp, torch: df.torch, torchMax: df.torch, food: df.food, foodMax: df.food + 2,
+  const S = { v: 3, floor: 1, floors: 3, seed: seed >>> 0, rs: seed >>> 0, diff: diff || 'normal', turn: 0, hp: df.hp, hpMax: df.hp, torch: df.torch, torchMax: df.torch, food: df.food, foodMax: df.food + 2,
     silver: 0, weapon: 0, armor: 0, might: 0, potions: [], potKnown: {}, key: 0, block: 0, sentinel: 0, used: {}, torchSaved: 0, route: [], marks: [], memo: [], kills: 0, shadow: null, over: null, log: [], pending: null, dice: [] };
   genMap(S);
   const types = shuffle(S, Object.keys(D.POTIONS)); S.potMap = {}; D.POT_COLORS.forEach((c, i) => S.potMap[c] = types[i]);
   S.route.push([S.x, S.y]); S.seen = {}; see(S);
-  if (ghost) placeGhost(S, ghost);
+  S.ghostSrc = ghost || null; if (ghost && (ghost.floor || 1) === 1) placeGhost(S, ghost);
   return S;
+}
+function descend(S, ev) {
+  S.floor++; S.cleared = (S.cleared || 0) + 1; S.score0 = (S.score0 || 0) + floorScore(S);
+  S.torch = S.torchMax; S.shadow = null; S.route = []; S.marks = []; S.memo = []; S.wf = 0; S.af = 0; S.might = 0; S.ghost = null; S.boss = null;
+  S.hp = Math.min(S.hpMax, S.hp + 5);
+  if (S.food > 0) S.food--; else { S.hpMax = Math.max(8, S.hpMax - 2); S.hp = Math.min(S.hp, S.hpMax); ev.push({ t: 'hungry' }); }
+  genMap(S); S.route.push([S.x, S.y]); S.seen = {}; see(S);
+  if (S.ghostSrc && (S.ghostSrc.floor || 1) === S.floor && !S.ghostDone) placeGhost(S, S.ghostSrc);
+  ev.push({ t: 'descend', floor: S.floor });
 }
 function placeGhost(S, g) {
   // 前回倒れた場所の近くの空いた床に亡骸を置く
@@ -141,7 +152,7 @@ function placeGhost(S, g) {
   forCells(S, (c, x, y) => { if (c.t !== '.' || foeAt(S, x, y) || isDoorCell(S, x, y) || secOf(x, y) === 2) return; const d = Math.abs(x - g.x) + Math.abs(y - g.y); if (d < bd) { bd = d; best = [x, y]; } });
   if (!best) return;
   S.cells[best[1]][best[0]].t = 'o';
-  S.ghost = { x: best[0], y: best[1], route: (g.route || []).slice(0, 80), cls: g.cls || 'knight', floor: 1 };
+  S.ghost = { x: best[0], y: best[1], route: (g.route || []).slice(0, 80), cls: g.cls || 'knight', floor: g.floor || 1 };
 }
 function see(S) { for (let y = S.y - 2; y <= S.y + 2; y++) for (let x = S.x - 2; x <= S.x + 2; x++) if (inb(x, y) && S.secs[secOf(x, y)].open) S.seen[key(x, y)] = 1; }
 
@@ -213,7 +224,13 @@ function options(S, ids) {
 function useDice(S, ids) { ids.forEach(i => S.dice[i].used = 1); }
 function hitFoe(S, f, n, ev) {
   f.hp -= n; f.known = 1; f.awake = 1; ev.push({ t: 'hit', id: f.id, n, x: f.x, y: f.y });
-  if (f.hp <= 0) { f.hp = 0; S.kills++; const g = D.FOES[f.kind].loot; S.silver += g; ev.push({ t: 'slain', id: f.id, x: f.x, y: f.y, silver: g }); S.marks.push({ k: 'x', c: 'red', x: f.x, y: f.y }); }
+  if (f.hp <= 0) { f.hp = 0; S.kills++; const g = D.FOES[f.kind].loot; S.silver += g; ev.push({ t: 'slain', id: f.id, x: f.x, y: f.y, silver: g }); S.marks.push({ k: 'x', c: 'red', x: f.x, y: f.y }); if (f.kind === 'scribe') { S.over = 'win'; S.score = score(S); ev.push({ t: 'bossdown' }, { t: 'win' }); } return; }
+  if (f.kind === 'scribe') {
+    const mx = D.FOES.scribe.hp, ph = f.hp <= mx / 3 ? 3 : f.hp <= mx * 2 / 3 ? 2 : 1;
+    if (ph > (f.phase || 1)) { f.phase = ph; ev.push({ t: 'phase', n: ph });
+      if (ph === 2) { let k = 0; for (const [dx, dy] of DIRS) { const x = f.x + dx, y = f.y + dy; if (k < 2 && inb(x, y) && edgeOpen(S, f.x, f.y, x, y) && !blocked(S, x, y) && !(x === S.x && y === S.y)) { addFoe(S, 'bones', x, y, true); k++; } } }
+    }
+  }
 }
 function target(S, tid) { const a = adjFoes(S); return a.find(f => f.id === tid) || a[0]; }
 function act(S, a) {
@@ -223,7 +240,7 @@ function act(S, a) {
   if (a.a === 'remains') return remainsAct(S, a, ev);
   if (a.a === 'shop') return shopAct(S, a, ev);
   if (a.a === 'camp') { const p = S.pending; if (!p || p.type !== 'camp') return ev; S.pending = null; if (a.op === 'rest' && S.food > 0) { S.food--; S.hp = Math.min(S.hpMax, S.hp + 6); S.cells[p.y][p.x].used = 1; ev.push({ t: 'heal', n: 6 }, { t: 'food', n: -1 }); } return ev; }
-  if (a.a === 'stairs') { const p = S.pending; S.pending = null; if (a.op === 'down') { S.over = 'win'; S.score = score(S); ev.push({ t: 'win' }); } return ev; }
+  if (a.a === 'stairs') { if (!S.pending || S.pending.type !== 'stairs') return ev; S.pending = null; if (a.op === 'down') descend(S, ev); return ev; }
   if (a.a === 'drink') return drink(S, a.i, ev);
   if (a.a === 'mark') { S.memo.push({ x: a.x, y: a.y, c: a.c, k: a.k }); return ev; }
   if (S.pending) return ev;
@@ -239,7 +256,7 @@ function act(S, a) {
         const sec = S.secs[secOf(x, y)];
         if (!sec.open) { sec.open = 1; ev.push({ t: 'unfold', s: secOf(x, y) }); }
         const c = S.cells[y][x];
-        if (c.t === '^') { const n = Math.max(1, 2 - S.armor); S.hp -= n; ev.push({ t: 'trap', n, x, y }); S.marks.push({ k: 'o', c: 'red', x, y, n: '−' + n }); }
+        if (c.t === '^') { const n = Math.max(1, 2 + (S.floor - 1) - arm(S)); S.hp -= n; ev.push({ t: 'trap', n, x, y }); S.marks.push({ k: 'o', c: 'red', x, y, n: '−' + n }); }
       }
       see(S); arrive(S, ev); break;
     }
@@ -253,21 +270,21 @@ function act(S, a) {
     case 'fight': {
       if (!op.fight) return ev; useDice(S, ids); const f = target(S, a.tid); const fd = D.FOES[f.kind];
       f.known = 1;
-      if (v >= fd.guard) hitFoe(S, f, (v === 6 ? 4 : 2) + S.weapon + S.might, ev); else { ev.push({ t: 'miss', id: f.id }); f.awake = 1; }
+      if (v >= fd.guard) hitFoe(S, f, (v === 6 ? 4 : 2) + wpn(S), ev); else { ev.push({ t: 'miss', id: f.id }); f.awake = 1; }
       break;
     }
     case 'guard': { if (!op.guard) return ev; useDice(S, ids); const n = Math.max(1, v >> 1); S.block += n; ev.push({ t: 'block', n }); break; }
-    case 'bash': { if (!op.bash) return ev; useDice(S, ids); S.used.bash = 1; const f = target(S, a.tid); hitFoe(S, f, 3 + col + S.weapon, ev); if (f.hp > 0) push(S, f, ev); break; }
+    case 'bash': { if (!op.bash) return ev; useDice(S, ids); S.used.bash = 1; const f = target(S, a.tid); hitFoe(S, f, 3 + col + wpn(S), ev); if (f.hp > 0 && f.kind !== 'scribe') push(S, f, ev); break; }
     case 'sentinel': { if (!op.sentinel) return ev; useDice(S, ids); S.used.sentinel = 1; S.sentinel = 1 + col; ev.push({ t: 'block', n: 'all' }); break; }
     case 'breach': { if (!op.breach) return ev; useDice(S, ids); S.used.breach = 1; const d = adjLocked(S); d.open = 1; ev.push({ t: 'breach' }); wake(S, 3, ev); break; }
-    case 'sweep': { if (!op.sweep) return ev; useDice(S, ids); S.used.sweep = 1; adjFoes(S).forEach(f => hitFoe(S, f, 3 + col + S.weapon, ev)); ev.push({ t: 'sweep' }); break; }
+    case 'sweep': { if (!op.sweep) return ev; useDice(S, ids); S.used.sweep = 1; adjFoes(S).forEach(f => hitFoe(S, f, 3 + col + wpn(S), ev)); ev.push({ t: 'sweep' }); break; }
     case 'sym': {
       if (!op.sym) return ev; useDice(S, ids); const sym = op.sym; const echo = echoCells(S, sym)[0];
       ev.push({ t: 'sym', sym, echo: !!echo });
       if (echo) { S.cells[echo[1]][echo[0]].used = 1; S.marks.push({ k: 'o', c: sym === 'torch' ? 'orange' : 'gold', x: echo[0], y: echo[1] }); ev.push({ t: 'echo', sym, x: echo[0], y: echo[1] }); }
-      if (sym === 'sword') { const f = target(S, a.tid); if (f) hitFoe(S, f, 2 + S.weapon, ev); if (echo) { S.weapon++; ev.push({ t: 'buff', k: 'weapon' }); } }
-      if (sym === 'shield') { S.block += 2; ev.push({ t: 'block', n: 2 }); if (echo) { S.armor++; ev.push({ t: 'buff', k: 'armor' }); } }
-      if (sym === 'torch') { if (!S.torchSaved) { S.torchSaved = 1; ev.push({ t: 'torchsave' }); } if (echo) { S.torch = Math.min(S.torchMax, S.torch + 3); ev.push({ t: 'erase', n: 3 }); if (S.torch > 0 && S.shadow) S.shadow.stop = 1; } }
+      if (sym === 'sword') { const f = target(S, a.tid); if (f) hitFoe(S, f, 2 + wpn(S), ev); if (echo) { S.wf = (S.wf || 0) + 1; ev.push({ t: 'buff', k: 'weapon' }); } }
+      if (sym === 'shield') { S.block += 2; ev.push({ t: 'block', n: 2 }); if (echo) { S.af = (S.af || 0) + 1; ev.push({ t: 'buff', k: 'armor' }); } }
+      if (sym === 'torch') { if (!S.torchSaved) { S.torchSaved = 1; ev.push({ t: 'torchsave' }); } if (echo) { S.torch = Math.min(S.torchMax, S.torch + 2); ev.push({ t: 'erase', n: 2 }); if (S.torch > 0 && S.shadow) S.shadow.stop = 1; } }
       if (sym === 'loot') {
         // 1マス離れた物を拾う／光の中の宝箱を遠くから開ける
         if (echo) { openChest(S, echo[0], echo[1], ev, 1); }
@@ -382,6 +399,7 @@ function endTurn(S) {
   const ev = []; if (S.over || S.pending) return ev;
   // 松明欄
   if (!S.torchSaved) { if (S.torch > 0) { S.torch--; ev.push({ t: 'torch', left: S.torch }); } }
+  const bs = S.boss && S.foes.find(f => f.id === S.boss && f.hp > 0); if (bs && bs.phase === 3 && S.torch > 0 && S.secs[secOf(bs.x, bs.y)].open) { S.torch--; ev.push({ t: 'ink', left: S.torch }); }
   // 敵：起きる・近づく・攻める
   S.foes.forEach(f => {
     if (f.hp <= 0 || !S.secs[secOf(f.x, f.y)].open) return;
@@ -390,7 +408,7 @@ function endTurn(S) {
     if (Math.abs(f.x - S.x) + Math.abs(f.y - S.y) === 1 && edgeOpen(S, f.x, f.y, S.x, S.y)) {
       f.known = 1; const v = d6(S); const fd = D.FOES[f.kind]; let n = fd.atk[(v - 1) >> 1];
       if (S.sentinel) { ev.push({ t: 'atk', id: f.id, v, n, blocked: 'all' }); if (S.sentinel) hitFoe(S, f, S.sentinel, ev); S.sentinel = 0; return; }
-      const b = Math.min(n, S.block); S.block -= b; n = Math.max(0, n - b - S.armor); S.hp -= n;
+      const b = Math.min(n, S.block); S.block -= b; n = Math.max(0, n - b - arm(S)); S.hp -= n;
       ev.push({ t: 'atk', id: f.id, v, n, b }); if (n) S.marks.push({ k: 'tick', c: 'red', x: S.x, y: S.y });
       return;
     }
@@ -434,7 +452,8 @@ function stepToward(S, x0, y0, tx, ty, ghost) {
   return best;
 }
 function explored(S) { let n = 0; forCells(S, (c, x, y) => { if (S.seen[key(x, y)]) n++; }); return n / (W * H); }
-function score(S) { return S.silver + S.torch * 2 + S.kills * 3 + S.secs.filter(s => s.open).length * 5 + Math.round(explored(S) * 20) + (S.over === 'win' ? 20 : 0); }
+function floorScore(S) { return S.torch * 2 + S.secs.filter(s => s.open).length * 5 + Math.round(explored(S) * 20) + 15; }
+function score(S) { return (S.score0 || 0) + S.silver + S.kills * 3 + S.torch * 2 + S.secs.filter(s => s.open).length * 5 + Math.round(explored(S) * 20) + (S.over === 'win' ? 40 : 0); }
 
-G.ScrawlEngine = { W, H, newRun, roll, options, act, endTurn, reach, pathTo, echoCells, adjFoes, adjLocked, adjScratch, foeAt, secOf, edgeOpen, doorAt, isDoorCell, explored, score, key, transform, cheb };
+G.ScrawlEngine = { wpn, arm, floorScore, W, H, newRun, roll, options, act, endTurn, reach, pathTo, echoCells, adjFoes, adjLocked, adjScratch, foeAt, secOf, edgeOpen, doorAt, isDoorCell, explored, score, key, transform, cheb };
 })(typeof window !== 'undefined' ? window : globalThis);
