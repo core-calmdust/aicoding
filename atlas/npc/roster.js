@@ -473,13 +473,13 @@
     // calls "Muggins!" on every missed five, the panda of the Chinese 骨牌 (the older tiles of Song China), and the lion who IS
     // a tile with the heaviest number, six (UR)
     domino: [
-      b('domino1', { body: 'dolphin', c: [0x3a6a9a, 0xfbf6ea, 0x2f8ad8], hat: 'straw', hc: [0xe8c070, 0x2f8ad8] }, 'ピプルカ|Pipphin|皮皮芬|皮皮芬|피핀|Пиппин|पिपफ़िन|بِبفين'),
-      b('domino2', { body: 'table', c: [0x2aa058, 0xffe07a, 0xd8283c], hc: [0xd8283c] }, 'パチャロット|Slamparrot|啪啪鹦鹉|啪啪鸚鵡|팍팍앵무|Шлёпугай|स्लैमपैरट|سلامبارّوت'),
-      b('domino3', { body: 'mask', c: [0x2a2230, 0xf4ece4, 0xffd65a], hc: [0x1a1620, 0xffd65a] }, 'ヴェネニャン|Venecat|威尼喵|威尼喵|베네냥|Венекот|वेनेकैट|فينيكات'),
-      b('domino4', { body: 'crib', c: [0xc8945a, 0xfff4e6, 0x2a477a], hc: [0x6a6e5a, 0x3a3a30], ac: 0x1f5a3a }, 'パブワン|Pubpup|酒馆汪汪|酒館汪汪|펍멍|Пабпёс|पबपप|بابباب'),
-      b('domino5', { body: 'spinner', c: [0x6a4a30, 0xf4eadc, 0xe07a1a], hc: [0x2a2a38, 0xe07a1a], rc: 0x2a2a48 }, 'マギンズク|Mugginsowl|马金咕|馬金咕|머긴즈부엉|Магинсова|मगिन्सआउल|ماغينزأول'),
-      b('domino6', { body: 'guppai', c: [0xfbfaf4, 0xffffff, 0xd8283c], hc: [0x1e1c24, 0xd8283c], rc: 0xb8202c }, 'コッパイパンダ|Guppaipanda|骨牌团团|骨牌團團|골패판다|Гупайпанда|गुपाईपांडा|غوباي باندا'),
-      b('domino7', { body: 'lion', c: [0xe0a04a, 0xfbf6ea, 0x2a2230], hat: 'crown', hc: [0xffd65a, 0xd8283c], cape: 0x2a2230 }, 'ロクレオ|Sixleo|六点狮王|六點獅王|육레오|Шестилео|सिक्सलियो|سيكسليو'),
+      b('domino1', { body: 'dolphin', c: [0x3a6a9a, 0xfbf6ea, 0x2f8ad8] }, 'ピプルカ|Pipphin|皮皮芬|皮皮芬|피핀|Пиппин|पिपफ़िन|بِبفين'),
+      b('domino2', { body: 'table', c: [0x2aa058, 0xffe07a, 0xd8283c] }, 'パチャロット|Slamparrot|啪啪鹦鹉|啪啪鸚鵡|팍팍앵무|Шлёпугай|स्लैमपैरट|سلامبارّوت'),
+      b('domino3', { body: 'chain', c: [0x2a2230, 0xf4ece4, 0xffd65a] }, 'ヴェネニャン|Venecat|威尼喵|威尼喵|베네냥|Венекот|वेनेकैट|فينيكات'),
+      b('domino4', { body: 'crib', c: [0xc8945a, 0xfff4e6, 0x2a477a] }, 'パブワン|Pubpup|酒馆汪汪|酒館汪汪|펍멍|Пабпёс|पबपप|بابباب'),
+      b('domino5', { body: 'spinner', c: [0x6a4a30, 0xf4eadc, 0xe07a1a] }, 'マギンズク|Mugginsowl|马金咕|馬金咕|머긴즈부엉|Магинсова|मगिन्सआउल|ماغينزأول'),
+      b('domino6', { body: 'guppai', c: [0xfbfaf4, 0xffffff, 0xd8283c] }, 'コッパイパンダ|Guppaipanda|骨牌团团|骨牌團團|골패판다|Гупайпанда|गुपाईपांडा|غوباي باندا'),
+      b('domino7', { body: 'box', c: [0xe0a04a, 0xfbf6ea, 0x2a2230] }, 'ロクレオ|Sixleo|六点狮王|六點獅王|육레오|Шестилео|सिक्सलियो|سيكسليو'),
     ],
     // 麻雀 (riichi/, 2026-11-27): the game's own story — the sparrow of its name (麻雀 = sparrow) from the coast of Ningbo where the oldest
     // tiles were found, the 1920s American craze (Babcock's rules, 1920; the flappers' mahjong parties), Japan's first parlours and the
@@ -527,7 +527,7 @@
   A.CEL = { reversi: 28, konane: 23, ugolki: 23, agon: 23, amazons: 23, janggi: 20, latrunculi: 20, tafl: 25, chess: 25, shogi: 26, go: 32, connect4: 8, mancala: 10, dots: 10, morris: 10 };   // (2026-11-17: every game with 天上 levels)
   // per-game revisions (2026-12-05): av = the bosses' image version (bump when a game's boss pictures are redrawn: …webp?v=<av>),
   // v = the version of the game's own boss voices (npc/v/<lang>/<game>.js). Bump these instead of the shared numbers.
-  A.REV = { golf: { av: 'g3', v: 1 }, riichi: { av: 'r3', v: 1 }, gbmj: { av: 'g3', v: 1 }, chaturaji: { av: 'c5', v: 1 }, cube4: { av: 'c3', v: 2 }, liarsdice: { av: 'l3', v: 2 }, domino: { av: 'd5', v: 1 }, diamond: { av: 'd5', v: 1 }, uttt: { av: 'u4', v: 1 }, breakthrough: { av: 'b4', v: 1 }, hitblow: { av: 'h4', v: 1 } , hockey: { av: 'h5', v: 1 }, botao: { av: 'b5', v: 1 }, amazons: { av: 'a5', v: 1 }, latrunculi: { av: 't3', v: 2 }, patolli: { av: 'p3', v: 2 }, sugoroku: { av: 's3', v: 2 }, foxgeese: { av: 'f4', v: 1 }, carrom: { av: 'c6', v: 1 }, crokinole: { av: 'k5', v: 1 }, peg: { av: 'p5', v: 1 }, goose: { av: 'g5', v: 1 }, liubo: { av: 'l4', v: 1 }, janggi: { av: 'j5', v: 1 }, konane: { av: 'k5', v: 1 }, ugolki: { av: 'u4', v: 1 }, ludo: { av: 'l5', v: 1 }, ur: { av: 'u5', v: 1 }, agon: { av: 'a4', v: 1 }, senet: { av: 'n3', v: 2 }, fanorona: { av: 'f3', v: 2 }, alquerque: { av: 'q3', v: 2 } };
+  A.REV = { golf: { av: 'g3', v: 1 }, riichi: { av: 'r3', v: 1 }, gbmj: { av: 'g3', v: 1 }, chaturaji: { av: 'c5', v: 1 }, cube4: { av: 'c3', v: 2 }, liarsdice: { av: 'l3', v: 2 }, domino: { av: 'd6', v: 1 }, diamond: { av: 'd5', v: 1 }, uttt: { av: 'u4', v: 1 }, breakthrough: { av: 'b4', v: 1 }, hitblow: { av: 'h4', v: 1 } , hockey: { av: 'h5', v: 1 }, botao: { av: 'b5', v: 1 }, amazons: { av: 'a5', v: 1 }, latrunculi: { av: 't3', v: 2 }, patolli: { av: 'p3', v: 2 }, sugoroku: { av: 's3', v: 2 }, foxgeese: { av: 'f4', v: 1 }, carrom: { av: 'c6', v: 1 }, crokinole: { av: 'k5', v: 1 }, peg: { av: 'p5', v: 1 }, goose: { av: 'g5', v: 1 }, liubo: { av: 'l4', v: 1 }, janggi: { av: 'j5', v: 1 }, konane: { av: 'k5', v: 1 }, ugolki: { av: 'u4', v: 1 }, ludo: { av: 'l5', v: 1 }, ur: { av: 'u5', v: 1 }, agon: { av: 'a4', v: 1 }, senet: { av: 'n3', v: 2 }, fanorona: { av: 'f3', v: 2 }, alquerque: { av: 'q3', v: 2 } };
   A.avv = g => (A.REV[g] && A.REV[g].av) || '';
   A.isCel = (g, lv) => !!A.CEL[g] && (lv | 0) > A.CEL[g];
   const nb = g => { const L = A.BOSSES[g] || []; return L.length - (L.length && L[L.length - 1].cel ? 1 : 0); };   // the bosses people play
