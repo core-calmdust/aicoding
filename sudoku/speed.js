@@ -1078,12 +1078,13 @@ function timeUp() {
   if (R.mode === 'd') finish(R.solved >= R.goal);
   else finish(false);
 }
+// (the pause cover is the shared pause veil while paused: shared/pauseveil.js, data-pveil)
 function setPaused(p) {
   if (!R || R.done || (R.state !== 'play' && R.state !== 'clear')) return;
   R.paused = p;
   const cov = $('#sCov');
-  if (p) { cov.innerHTML = `<div class="sbrief"><b>${esc(t('g.paused'))}</b><button class="btn" id="sRes">${PLAY}${esc(t('g.resume'))}</button><button class="btn ghost sm" id="sQuit">${esc(t('sp.quit'))}</button></div>`; cov.className = 'scov on'; stretchCov(true); $('#sBoard').classList.add('hide'); $('#sRes').onclick = () => setPaused(false); $('#sQuit').onclick = () => quit(); }
-  else { cov.className = 'scov'; cov.innerHTML = ''; stretchCov(false); $('#sBoard').classList.remove('hide'); R.last = performance.now(); }
+  if (p) { cov.innerHTML = `<div class="sbrief"><b>${esc(t('g.paused'))}</b><button class="btn" id="sRes" data-pveil-go>${PLAY}${esc(t('g.resume'))}</button><button class="btn ghost sm" id="sQuit">${esc(t('sp.quit'))}</button></div>`; cov.className = 'scov on'; cov.dataset.pveil = ''; stretchCov(true); $('#sBoard').classList.add('hide'); $('#sRes').onclick = () => setPaused(false); $('#sQuit').onclick = () => quit(); }
+  else { cov.className = 'scov'; delete cov.dataset.pveil; cov.innerHTML = ''; stretchCov(false); $('#sBoard').classList.remove('hide'); R.last = performance.now(); }
 }
 function quit() {
   if (R && !R.done && (R.state === 'play' || R.state === 'clear' || R.paused)) {

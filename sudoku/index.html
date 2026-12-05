@@ -22,8 +22,8 @@
 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="../shared/fonts/gf-fredoka-wght-500-600-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-zen-maru-gothic-wght-500-700-900.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-devanagari-wght-500-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-arabic-wght-500-700.css?v=1" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=mx3pp4lp1">
-<link rel="stylesheet" href="speed.css?v=sc1pp5">
+<link rel="stylesheet" href="app.css?v=mx3pp4lp2">
+<link rel="stylesheet" href="speed.css?v=sc1pp6">
 </head>
 <body data-th="de">
 <div id="bg"></div>
@@ -131,7 +131,7 @@
       </div>
       <div class="boardwrap" id="bw">
         <div class="board" id="board"></div>
-        <div class="pausecov"><b data-i18n="g.paused">一時停止中</b><button class="btn" id="gResume"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg><span data-i18n="g.resume">再開</span></button></div>
+        <div class="pausecov" data-pveil><b data-i18n="g.paused">一時停止中</b><button class="btn" id="gResume" data-pveil-go><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg><span data-i18n="g.resume">再開</span></button></div>
         <div class="hintcard" id="hintCard"></div>
       </div>
       <div class="side">
@@ -183,8 +183,9 @@
 <script src="firebase-config.js?v=ac2"></script>
 <script src="../shared/onlinesec.js?v=2l14as1sh1"></script>
 <script src="online.js?v=sec3pf"></script>
+<script src="../shared/pauseveil.js?v=1"></script>
 <script src="i18n-speed.js?v=22l14"></script>
-<script src="speed.js?v=sc1pp2"></script>
+<script src="speed.js?v=sc1pp3"></script>
 <script src="tutorial.js?v=11"></script>
 <script src="app.js?v=mx3-au1-r2pp2bk1lp2"></script>
 <!-- World Board Game Atlas: shared account sync -->
