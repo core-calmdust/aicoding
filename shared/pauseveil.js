@@ -10,7 +10,7 @@
   'use strict';
   if (window.PauseVeil) return;
   const CSS = `
-[data-pveil].pv-on{position:fixed!important;left:var(--pv-left,0px)!important;right:0!important;bottom:0!important;top:var(--pv-top,0px)!important;width:auto!important;height:auto!important;inset:var(--pv-top,0px) 0 0 var(--pv-left,0px)!important;margin:0!important;border-radius:0!important;z-index:60!important;align-items:center!important;justify-content:center!important;place-items:center!important;padding:16px!important;box-sizing:border-box;
+[data-pveil].pv-on{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:var(--pv-top,0px)!important;width:auto!important;height:auto!important;inset:var(--pv-top,0px) 0 0 0!important;margin:0!important;border-radius:0!important;z-index:60!important;align-items:center!important;justify-content:center!important;place-items:center!important;padding:16px!important;box-sizing:border-box;
   background:color-mix(in srgb,#05070c 30%,transparent)!important;-webkit-backdrop-filter:blur(22px) saturate(.8)!important;backdrop-filter:blur(22px) saturate(.8)!important;animation:pvIn .22s ease}
 @keyframes pvIn{from{opacity:0}to{opacity:1}}
 [data-pveil].pv-on > .pv-card{display:flex;flex-direction:column;align-items:center;gap:16px;min-width:min(280px,calc(100vw - 48px));max-width:calc(100vw - 32px);box-sizing:border-box;padding:26px 30px 24px;border-radius:22px;
@@ -27,15 +27,6 @@
     const l = [...document.querySelectorAll(BARS)].filter(b => !b.closest('[data-pveil]') && vis(b)).map(b => b.getBoundingClientRect()).filter(r => r.width >= innerWidth * .5 && r.height < 160 && r.bottom > 0).sort((a, b) => a.top - b.top);
     let y = 0; for (const r of l) { if (r.top > y + 28) break; y = Math.max(y, r.bottom); }
     return Math.round(y);
-  }
-  // (2026-12-06 はちみつスイーパー・橋をかけろ: on PC the bar with ‹ and the clock stands in a left column, not across the top — the veil
-  // covered it and ‹ could not be pressed while paused) the veil starts right of that column; a game can name the column with data-pveil-keep
-  function keepOut(v) {
-    const k = document.querySelector('[data-pveil-keep]') || document.getElementById('pBack');
-    v.style.removeProperty('--pv-left');
-    if (!k || k.closest('[data-pveil]') || !vis(k)) return;
-    const col = k.closest('[data-pveil-keep], .pleft') || k, r = col.getBoundingClientRect();
-    if (r.width > 0 && r.height > innerHeight * .3 && r.right < innerWidth * .4 && r.left < innerWidth * .2) v.style.setProperty('--pv-left', Math.round(r.right + 8) + 'px');
   }
   function card(v) {
     if (v.querySelector(':scope > .pv-card')) return;
@@ -56,10 +47,9 @@
         // an ancestor that makes its own box for fixed things (a transform, a filter …) would hold the veil inside it: the veil goes
         // to the page's root while it is shown (back to its place when it hides)
         for (let n = v.parentElement; n && n !== document.body; n = n.parentElement) { const cs = getComputedStyle(n); if (cs.transform !== 'none' || cs.filter !== 'none' || cs.perspective !== 'none' || (cs.backdropFilter && cs.backdropFilter !== 'none') || /paint|layout|strict|content/.test(cs.contain || '') || cs.willChange.includes('transform')) { v._pvHome = document.createComment('pv'); v.before(v._pvHome); document.body.appendChild(v); break; } }
-        v.style.setProperty('--pv-top', topOf() + 'px'); keepOut(v); v.classList.add('pv-on'); open = v;
+        v.style.setProperty('--pv-top', topOf() + 'px'); v.classList.add('pv-on'); open = v;
         // an entry for the back, only after a tap / key (one added without the user is skipped by the browser's back)
-        // (2026-12-06) not while the page is hidden (a game that pauses itself when the app goes to the background must not leave an entry the user never saw)
-        if (document.visibilityState === 'visible' && (!navigator.userActivation || navigator.userActivation.isActive)) { try { history.pushState(Object.assign({}, history.state, { pv: 1 }), ''); pushed = true; } catch (e) {} }
+        if (!navigator.userActivation || navigator.userActivation.isActive) { try { history.pushState(Object.assign({}, history.state, { pv: 1 }), ''); pushed = true; } catch (e) {} }
       }
     });
     for (const v of [...on]) {
@@ -76,7 +66,7 @@
     check();
   };
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
-  addEventListener('resize', () => { if (open) { open.style.setProperty('--pv-top', topOf() + 'px'); keepOut(open); } });
+  addEventListener('resize', () => { if (open) open.style.setProperty('--pv-top', topOf() + 'px'); });
   const resume = () => { const b = open && goOf(open); if (b) b.click(); };
   addEventListener('keydown', e => {
     if (!open || !shown(open)) return;

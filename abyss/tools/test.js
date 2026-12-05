@@ -32,8 +32,8 @@ for (let i = 0; i < 600; i++) { const S = E.newRun(i * 40503 + 7, 'normal'); for
   const adj = [[1,0],[-1,0],[0,1],[0,-1]].some(([dx, dy]) => b1[E.key(b.x + dx, b.y + dy)]);
   if (S.floor === 3 && b && keyAt && a1[keyAt] && adj) bossOk++; }
 ok(bossOk === 600, `3階の地図 600枚中 ${bossOk} 枚でボスの隣まで行ける`);
-{ const S = E.newRun(9, 'normal'); S.pending = { type: 'stairs' }; S.hp = 10; S.torch = 2; E.act(S, { a: 'stairs', op: 'down' }); ok(S.floor === 2 && S.torch === 2 + Math.ceil(S.torchMax / 2) && S.hp === 13, '階段：次の階へ、松明は残り＋最大の半分、体力+3');
-  S.pending = { type: 'stairs' }; S.torch = 1; E.act(S, { a: 'stairs', op: 'down' }); ok(S.floor === 3 && S.torch === S.torchMax, '最後の階へは松明が満タン'); }
+{ const S = E.newRun(9, 'normal'); S.pending = { type: 'stairs' }; S.hp = 10; S.torch = 2; E.act(S, { a: 'stairs', op: 'down' }); ok(S.floor === 2 && S.torch === 2 + Math.ceil(S.torchMax / 2) && S.hp === 10 + D.RULE.stairsHeal, '階段：次の階へ、松明は残り＋最大の半分、体力は戻らない（stairsHeal）');
+  S.pending = { type: 'stairs' }; S.torch = 1; E.act(S, { a: 'stairs', op: 'down' }); ok(S.floor === 3 && S.torch === S.torchMax && S.torchMax === D.DIFF.normal.torch + D.RULE.bossTorch, '最後の階へは松明が満タンで、欄が bossTorch 増える'); }
 { const S = E.newRun(9, 'normal'); const t = S.torch; let opened = false; for (let i = 0; i < 40 && !opened; i++) { E.roll(S); const st = S.secs.map(s => s.open).join(); for (const d of [0, 1, 2, 3]) { if (S.dice[d].used) continue; const R = E.reach(S, S.dice[d].v); const k = Object.keys(R).find(k => { const [x, y] = k.split(',').map(Number); return !S.secs[E.secOf(x, y)].open; }); if (k) { const [x, y] = k.split(',').map(Number); const t0 = S.torch; E.act(S, { a: 'move', dice: [d], x, y }); opened = S.secs.map(s => s.open).join() !== st; if (opened) ok(S.torch === t0 - 1, '新しい区画を開くと松明 −1'); break; } } if (!opened) { const fr = S.dice.findIndex(d => !d.used); if (fr >= 0) { const R = E.reach(S, S.dice[fr].v); const ks = Object.keys(R); if (ks.length) { const [x, y] = ks[ks.length - 1].split(',').map(Number); E.act(S, { a: 'move', dice: [fr], x, y }); } } S.pending = null; E.endTurn(S); S.hp = S.hpMax; S.torch = t; } } ok(opened, '区画を開く移動ができた'); }
 { const S = E.newRun(9, 'normal'); S.torch = 0; S.x = 9; S.y = 0; S.foes = []; let ages = []; for (let i = 0; i < 3; i++) { E.endTurn(S); if (S.shadow) ages.push(S.shadow.age || 0); } ok(S.shadow && ages[ages.length - 1] >= 1, '影は追うほど速くなる（age が増える）');
   S.torch = 3; E.endTurn(S); ok(S.shadow.stop === 1, '松明が戻ると影は止まる'); S.torch = 0; const p0 = S.shadow.x + ',' + S.shadow.y; E.endTurn(S); ok(S.shadow.stop === 0, '松明がまた尽きると影は動き出す'); }
@@ -60,4 +60,6 @@ ok(JSON.stringify(r1) === JSON.stringify(r2), '再現性');
 // 6. ボットが最後まで遊べる（落ちない・止まらない）
 let fin = 0; for (let i = 0; i < 200; i++) { const S = A.playRun(5000 + i, 'normal', 'smart', 240); if (S.over) fin++; }
 ok(fin >= 190, `ボット200回中 ${fin} 回が決着（勝ちか倒れ）`);
+{ const S = E.newRun(9, 'normal'); S.pending = { type: 'miracle' }; const w0 = S.weapon; E.act(S, { a: 'miracle', op: 'weapon' }); ok(S.weapon === w0 && S.wf === 1, '奇跡の武器+1はその階だけ'); S.weapon = 20; ok(E.wpn(S) <= D.RULE.weaponCap, '武器の合計は上限まで'); }
+{ const S = E.newRun(9, 'normal'); S.torch = 0; S.foes = []; S.x = 9; S.y = 0; const h = S.hp; E.endTurn(S); ok(S.hp === h - D.DIFF.normal.dark, '最後の階より上では暗闇で体力が減る'); }
 console.log(`test: ${pass} ok, ${fail} NG`); process.exit(fail ? 1 : 0);

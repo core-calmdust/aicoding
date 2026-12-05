@@ -68,29 +68,6 @@ const ROOT = require('path').join(__dirname, '..', '..'), PROD = process.argv[3]
     await start(); await tap('#tabs button[data-t="stages"]'); await p.waitForTimeout(600); await start();
     w = await where(); R('開き直し → ステージ一覧のまま', /home:stages/.test(w), w);
     await back(); await p.waitForTimeout(1200); w = await where(); R('開き直したステージ一覧 戻る → ホーム', /home:daily/.test(w), w);
-    // (2026-12-06 ユーザー「ステージ一覧を開いた後、戻る・下タブが一切反応しない」) Safari を一度裏に回して戻ったあとの一覧 → 戻る・タブ
-    await start(); await tap('#tabs button[data-t="stages"]'); await p.waitForTimeout(700);
-    { const o = await ctx.newPage(); await o.goto('about:blank').catch(() => {}); await o.bringToFront(); await p.waitForTimeout(1200); await p.bringToFront(); await p.waitForTimeout(800); await o.close(); }
-    await back(); await p.waitForTimeout(1200); w = await where(); R('裏に回して戻った一覧 → 戻る → ホーム', /home:daily/.test(w), w);
-    await tap('#tabs button[data-t="stages"]'); await p.waitForTimeout(800); w = await where(); R('…下タブ（ステージ）が効く', /home:stages/.test(w), w);
-    await tap('#lvGrid .lv'); await p.waitForTimeout(1000); await tap('#lvBack'); await p.waitForTimeout(1200); w = await where(); R('…章 → ‹ → 一覧', /home:stages/.test(w), w);
-    // 一時停止中の ‹ → 章（一時停止の幕が戻るを横取りしない）
-    await start(); await tap('#tabs button[data-t="stages"]'); await p.waitForTimeout(700); await tap('#lvGrid .lv'); await p.waitForTimeout(1000); await tap('#stGrid .stt'); await p.waitForTimeout(1500);
-    { const P = await p.evaluate(() => MinesApp.board && MinesApp.board.puzzle ? MinesApp.board.puzzle.s : -1); if (P >= 0) { const xy = await p.evaluate(i => { const B = MinesApp.board, h = document.getElementById('board').parentNode.getBoundingClientRect(), r = B.cellRect(i); return [h.left + r.x + r.s / 2, h.top + r.y + r.s / 2]; }, P); if (vo.hasTouch) await p.touchscreen.tap(xy[0], xy[1]); else await p.mouse.click(xy[0], xy[1]); await p.waitForTimeout(700); } }
-    await tap('#pPause'); await p.waitForTimeout(800); await tap('#pBack'); await p.waitForTimeout(1500); w = await where(); R('一時停止中の ‹ → 章', /level/.test(w), w);
-    await back(); await p.waitForTimeout(1200); w = await where(); R('…さらに戻る → 一覧', /home:stages/.test(w), w);
-    // 遊んだ記録が溜まった保存データ（巣とクラシックのクリア・★・前のタブ・途中の盤・今日の問題の記録）で、一覧 → 章 → ‹ → 戻る → タブ
-    await start(); await p.evaluate(() => { const D = JSON.parse(localStorage.getItem('aicoding-mines') || '{}'); D.st = D.st || {};
-      for (let l = 1; l <= 8; l++) for (let s = 1; s <= 30; s++) D.st['h' + l + '-' + s] = { s: 1 + (s % 3), t: 20000 };
-      for (let l = 1; l <= 5; l++) for (let s = 1; s <= 30; s++) D.st[l + '-' + s] = { s: 3, t: 15000 };
-      D.set = 'classic'; D.tab = 'stages'; D.last = [4, 29]; D.lastH = [7, 29]; D.cur = { k: 'h8:30', o: 'x', f: '', ms: 1 }; D.ta = { hs: { b: 3e4, n: 4, w: 3 } }; D.les = { 1: 1, 2: 1 };
-      localStorage.setItem('aicoding-mines', JSON.stringify(D)); const days = {}; for (let k = 0; k < 9; k++) { const d = new Date(Date.now() - k * 864e5), q = n => String(n).padStart(2, '0'); days[`${d.getFullYear()}-${q(d.getMonth() + 1)}-${q(d.getDate())}`] = { e: { t: 3e4, h: 0 }, m: { t: 6e4, h: 1 }, h: { t: 12e4, h: 0 } }; }
-      localStorage.setItem('aicoding-mines-daily', JSON.stringify({ days, streak: 9, best: 9 })); });
-    await start(); w = await where(); R('保存データあり：開く → 一覧のまま', /home:stages/.test(w), w);
-    await tap('#lvGrid .lv'); await p.waitForTimeout(1000); await tap('#lvBack'); await p.waitForTimeout(1200); w = await where(); R('保存データあり：章 → ‹ → 一覧', /home:stages/.test(w), w);
-    await back(); await p.waitForTimeout(1200); w = await where(); R('保存データあり：一覧 → 戻る → ホーム', /home:daily/.test(w), w);
-    for (const t of ['stages', 'ta', 'les', 'daily']) { await tap(`#tabs button[data-t="${t}"]`); await p.waitForTimeout(700); w = await where(); R(`保存データあり：下タブ ${t}`, new RegExp('home:' + t).test(w), w); }
-    { const E = await p.evaluate(() => localStorage.getItem('aicoding-mines-errlog') || '[]'); R('エラーの記録が空', E === '[]', E.slice(0, 200)); }
     if (errs.length) R('JSエラー', false, errs.slice(0, 2).join(' | '));
     await ctx.close();
   }

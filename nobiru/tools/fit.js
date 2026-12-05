@@ -15,7 +15,7 @@ const ST = JSON.parse(fs.readFileSync(path.join(__dirname, '../stages.json'), 'u
   const picks = []; for (const k in bySize) { const a = bySize[k].sort((x, y) => x.nr - y.nr); picks.push([k, a[0]]); if (a.length > 1 && a[a.length - 1].nr > a[0].nr) picks.push([k, a[a.length - 1]]); }
   for (const [w, h, dpr] of [[390, 844, 3], [360, 740, 3], [844, 390, 3], [1366, 768, 1], [1920, 1080, 1]].filter(([w]) => !process.env.FIT_W || process.env.FIT_W.split(',').includes(String(w)))) {   // (FIT_W=844,390: some sizes only — a loaded machine)
     const ctx = await W.context(b, { viewport: { width: w, height: h }, deviceScaleFactor: dpr, isMobile: dpr > 1, hasTouch: dpr > 1 }); const pg = await ctx.newPage();
-    await pg.addInitScript(() => localStorage.setItem('aicoding-nobiru', JSON.stringify({ name: 'x', gift: 1, migSeen: 1, seenRule: { w: 1, o: 1, s: 1, z: 1, f: 1 }, login: { last: ((d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date()), n: 1 } })));
+    await pg.addInitScript(() => localStorage.setItem('aicoding-nobiru', JSON.stringify({ name: 'x', gift: 1, migSeen: 1, seenRule: { w: 1, o: 1, s: 1, z: 1, f: 1 }, login: { last: new Date().toISOString().slice(0, 10), n: 1 } })));
     await pg.goto(W.BASE + 'nobiru/?mock=1', { timeout: 180000 }); await pg.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 180000 });
     const csOf = {};   // (rooms of one size, the same way up)
     for (const [key, p] of picks) {

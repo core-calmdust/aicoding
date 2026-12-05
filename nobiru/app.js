@@ -663,7 +663,7 @@ function updCtl() {
   $('#hintN').textContent = G && G.mode === 'daily' ? '+15s' : DB.hints;
   $('#cHint').classList.toggle('empty', !(G && G.mode === 'daily') && DB.hints <= 0);
   // how much of the room is filled
-  const P = G && G.P, f = $('#pFill'); if (f && P) { f.style.setProperty('--f', (len / P.total).toFixed(3)); f.querySelector('b').textContent = t('h.lines', { n: `${len}/${P.total}` }); { const pl = $('#pPal'); if (pl && pl.scrollWidth > pl.clientWidth + 1) f.querySelector('b').textContent = `${len}/${P.total}`; }   /* (a long unit that does not fit: the figures alone) */; }
+  const P = G && G.P, f = $('#pFill'); if (f && P) { f.style.setProperty('--f', (len / P.total).toFixed(3)); f.querySelector('b').textContent = `${len}/${P.total}`; }
 }
 let tipT = 0;
 function tip(s, ms = 2600) { const e = $('#pToast'); e.textContent = s; e.classList.add('on'); clearTimeout(tipT); tipT = setTimeout(() => e.classList.remove('on'), ms); }
@@ -728,7 +728,7 @@ function playLayout() {
   if (wide) {
     const narrow = vw < 1200, M = narrow ? 16 : PL.M, Gp = narrow ? 16 : PL.G, gap = narrow ? 16 : PL.gap;
     play.classList.toggle('wn', narrow && !tall);
-    const S = narrow ? Math.max(192, Math.round(vw * .18)) : Math.round(Math.min(360, Math.max(260, vw * .2)));
+    const S = narrow ? Math.max(176, Math.round(vw * .18)) : Math.round(Math.min(360, Math.max(260, vw * .2)));
     const row = (G && G.rowFix) || PL.row, box = tall ? { l: M, r: M, t: gap + row + gap, b: M + PL.band + gap } : { l: M + S + Gp, r: M + S + Gp, t: gap, b: M };
     const want = `${box.l}|${box.r}|${box.t}|${box.b}`;
     if (wrap.dataset.box !== want) { wrap.dataset.box = want; Object.assign(wrap.style, { left: box.l + 'px', right: box.r + 'px', top: box.t + 'px', bottom: box.b + 'px' }); if (board) { board.resize(); return; } }   // (resize → relayout → here again)
@@ -740,9 +740,8 @@ function playLayout() {
       // (review 5「左右の札がほぼ空」) both columns as tall as the fuller one's contents (not the room's whole height), centred on the room
       Object.assign(side.style, { width: S + 'px', height: 'auto' }); Object.assign(col2.style, { width: S + 'px', height: 'auto' });
       const nt0 = $('#pNote'); if (nt0) nt0.classList.remove('compact', 'fade');
-      // (review 6) never shorter than what the right column needs (its plate + three keys of 56 px): the keys stay inside their plate
-      const need2 = col2.scrollHeight, natural = Math.max(side.scrollHeight, need2), room = innerHeight - pr.top - 16;
-      let h = Math.max(need2, Math.min(natural, Math.max(F.h, 360), room)), t = F.t + F.h / 2 - h / 2; if (t < 8) t = 8; if (t + h > room) t = Math.max(8, room - h);
+      const natural = Math.max(side.scrollHeight, col2.scrollHeight), hMax = Math.max(F.h, 360);
+      let h = Math.min(natural, Math.max(hMax, 360)), t = F.t + F.h / 2 - h / 2; if (t < 8) t = 8;
       const lx = Math.max(M, Math.round(F.l - Gp - S)), rx = Math.min(vw - M - S, Math.round(F.l + F.w + Gp)), half = Math.min(F.l + F.w / 2 - lx, rx + S - (F.l + F.w / 2));
       const L = Math.round(F.l + F.w / 2 - half), R = Math.round(F.l + F.w / 2 + half - S);   // (symmetric about the room's centre)
       Object.assign(side.style, { left: L + 'px', width: S + 'px', top: Math.round(t) + 'px', height: Math.round(h) + 'px' });
@@ -863,7 +862,7 @@ function cleared() {
   const ov = $('#clearOv'), nxt = G.mode === 'stage' ? nextStage(G.l, G.s) : (['e', 'm', 'h'][['e', 'm', 'h'].indexOf(G.tier) + 1] || null);
   const bestMs = G.mode === 'stage' ? DB.st[stKey(G.l, G.s)].t : DD.days[G.date][G.tier].t;
   const spark = '<i></i>'.repeat(8);
-  ov.innerHTML = `<div class="cbox${G.lvDone ? ' lvd' : ''}"><div class="cglow"></div><div class="ctitle${title.length > 10 ? ' long' : ''}" dir="auto">${(() => { let i = 0; const joined = document.documentElement.dir === 'rtl' || /[\u0600-\u06ff\u0900-\u097f]/.test(title);   /* (review 6: Arabic / Devanagari letters must stay joined — one piece per word) */ return title.split(' ').map(w => `<span class="cw">${(joined ? [w] : [...w]).map(c => `<span style="--d:${(i++) * 40}ms">${esc(c)}</span>`).join('')}</span>`).join(' '); })()}</div>
+  ov.innerHTML = `<div class="cbox${G.lvDone ? ' lvd' : ''}"><div class="cglow"></div><div class="ctitle${title.length > 10 ? ' long' : ''}">${(() => { let i = 0; return title.split(' ').map(w => `<span class="cw">${[...w].map(c => `<span style="--d:${(i++) * 40}ms">${esc(c)}</span>`).join('')}</span>`).join(' '); })()}</div>
     <svg class="cswash" viewBox="0 0 220 18" aria-hidden="true"><path d="M8 11C52 3 92 16 134 8S190 5 212 10"/><circle cx="8" cy="11" r="3.2"/><circle cx="212" cy="10" r="3.2"/></svg>
     <div class="cstars">${[0, 1, 2].map(i => `<span class="${i < stars ? 'on' : ''}" style="--d:${i * 170 + 380}ms"><b>★</b>${i < stars ? `<span class="sp">${spark}</span>` : ''}</span>`).join('')}</div>
     <div class="cline"><span>${esc(t('c.time'))}</span><b class="cnt" data-ms="${ms}">${fmt(0)}</b>${best ? `<em class="nb">${esc(t('c.newBest'))}</em>` : ''}</div>
@@ -1192,7 +1191,7 @@ function wire() {
     back: () => { if (document.body.dataset.screen !== 'home') appBack(); else if (history.state && history.state.htab) history.back(); else setTab('daily'); },
   });
 }
-window.atlasAchHold = () => !!(($('#rulesWrap') && !$('#rulesWrap').hidden) || ($('#mw') && !$('#mw').hidden) || document.querySelector('.ssk-ov, [data-hmodal]') || document.body.classList.contains('paused') || ($('#clearOv') && !$('#clearOv').hidden) || ($('#lvx') && !$('#lvx').hidden) || !!document.querySelector('.greveal:not([hidden]), #greveal:not([hidden])'));
+window.atlasAchHold = () => !!(($('#rulesWrap') && !$('#rulesWrap').hidden) || ($('#mw') && !$('#mw').hidden) || document.querySelector('.ssk-ov, [data-hmodal]') || document.body.classList.contains('paused'));
 async function boot() {
   applyLang(); applyTheme(); wire();
   if (window.NobiAqua) NobiAqua.onChange(() => { applyTheme(); const sc = document.body.dataset.screen; if (STAGES && sc === 'home') renderHome(); else if (STAGES && sc === 'level') openLevel(curLevel); });

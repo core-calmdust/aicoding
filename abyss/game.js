@@ -79,7 +79,7 @@ function printed() {
     const c = S.cells[y][x], X = cx(x) + 5, Y = cy(y) + 5, sd = (S.seed % 9973) + x * 101 + y * 37 + S.floor * 7;
     if (c.t === '?') {
       extra += `<rect x="${cx(x) + 3}" y="${cy(y) + 3}" width="${CS - 6}" height="${CS - 6}" rx="4" fill="url(#silverp)" filter="url(#wcp)"/>` + st(`M${cx(x) + 3} ${cy(y) + 3}L${cx(x + 1) - 3} ${cy(y) + 3}L${cx(x + 1) - 3} ${cy(y + 1) - 3}L${cx(x) + 3} ${cy(y + 1) - 3}Z`, { w: 1, amp: .5, c: '#5e6268', seed: sd });
-      txt += `<text x="${cx(x) + CS / 2}" y="${cy(y) + 22}" font-size="15" text-anchor="middle" class="hf" fill="#5e6268">?</text>`; continue;
+      if (S.secs[E.secOf(x, y)].open) txt += `<text x="${cx(x) + CS / 2}" y="${cy(y) + 22}" font-size="15" text-anchor="middle" class="hf" fill="#5e6268">?</text>`; continue;
     }
     let k = null, arg;
     if (c.rev === 'trap') k = 'spikes';
@@ -95,9 +95,9 @@ function printed() {
   s += `<g filter="url(#wcp)">${fills}</g><g filter="url(#inkf)">${lines}</g>${extra}`;
   // 座標
   // 外枠の上辺は、はみ出した細い線（列の文字の間に見えた短い線）ごと、上から1本のインクの線で引き直す
-  let lab = `<path d="M${OX - 1} ${OY}H${cx(10) + 1}" stroke="#6b4426" stroke-width="6.6" stroke-linecap="round" opacity=".96"/>`; 'ABCDEFGHIJ'.split('').forEach((t, i) => lab += `<text x="${cx(i) + CS / 2}" y="${OY - 5}" font-size="13" text-anchor="middle">${t}</text>`);
+  let lab = `<path d="M${OX - 1} ${OY}H${cx(10) + 1}" stroke="#6b4426" stroke-width="6.6" stroke-linecap="round" opacity=".96"/>`; 'ABCDEFGHIJ'.split('').forEach((t, i) => lab += `<text x="${cx(i) + CS / 2}" y="${OY - 3.5}" font-size="13" text-anchor="middle">${t}</text>`);
   // 行番号：余白の枠線に重ならないよう、数字の下だけ紙の色で抜く（刷り込んだ見出しのように）
-  for (let r = 0; r < 12; r++) { const t = String(12 - r), two = t.length > 1, w = two ? 13.5 : 8.5, xc = two ? OX - 10.5 : OX - 9.5, y0 = cy(r) + CS / 2; lab += `<rect x="${xc - w / 2 - 1}" y="${y0 - 8}" width="${w + 2}" height="15" rx="2" fill="#f2e5c6"/><text x="${xc}" y="${y0 + 4.5}" font-size="${two ? 12 : 13}" text-anchor="middle">${t}</text>`; }
+  for (let r = 0; r < 12; r++) { const t = String(12 - r), two = t.length > 1, w = two ? 13.5 : 8.5, xc = two ? OX - 10.5 : OX - 9.5, y0 = cy(r) + CS / 2; lab += `<rect x="${xc - w / 2 - 1}" y="${y0 - 8}" width="${w + 2}" height="15" rx="2" fill="#f2e5c6"/><text x="${xc}" y="${y0 + 4.5}" font-size="13" text-anchor="middle">${t}</text>`; }
   txt += `<g class="pf" font-weight="700" fill="#7a5a3a">${lab}</g>`;
   s += `<path d="M${cx(5)} ${OY}V${cy(12)}M${OX} ${cy(6)}H${cx(10)}" stroke="#c9a77a" stroke-width=".8" stroke-dasharray="2 3"/>`;
   // 折り目（紙を4つ折りにした跡）
@@ -137,8 +137,8 @@ function folded(i) {
   else s += `<g opacity=".85">${PR.sym(th[1], mx - 22, my - 22, 44, 'none', 700 + i)}</g>`;
   const t1 = T('sec.' + th[0]), t2 = T('m.unfold');
   // 題と説明は、右下のめくれにかからない幅（W−64）に収める
-  s += `<text x="${mx}" y="${my + 62}" class="pf" font-weight="800" font-size="${fitText(t1, W - 30, 15)}" fill="#6a4a2a" text-anchor="middle">${t1}</text>`;
-  wrap2(t2, W - 34, 13).forEach((ln, k) => s += `<text x="${mx}" y="${my + 82 + k * 18.5}" class="pf" font-size="${fitText(ln, W - 34, 13)}" fill="#8a6a3a" text-anchor="middle">${ln}</text>`);
+  s += `<text x="${mx}" y="${my + 62}" class="pf" font-weight="800" font-size="${fitText(t1, W - 24, 15, 13.2)}" fill="#6a4a2a" text-anchor="middle">${t1}</text>`;
+  wrap2(t2, W - 34, 13).forEach((ln, k) => s += `<text x="${mx}" y="${my + 82 + k * 18.5}" class="pf" font-size="${fitText(ln, W - 34, 13, 13)}" fill="#8a6a3a" text-anchor="middle">${ln}</text>`);
   s += `<path d="M${x + W} ${y + H - 46}L${x + W - 46} ${y + H}Q${x + W - 34} ${y + H - 30} ${x + W - 14} ${y + H - 22}Z" fill="#f7efdd" stroke="#b49a6c" stroke-width=".8"/></g>`;
   return s;
 }
@@ -192,7 +192,7 @@ function boxes(x, y, n, used, o) {
 // 文字幅を測って並べる（14言語で重ならないように）
 const _mc = document.createElement('canvas').getContext('2d');
 function tw(t, px, w, fam) { _mc.font = `${w || 800} ${px}px ${fam || "'Shippori Mincho B1','Zen Kaku Gothic New',sans-serif"}`; return _mc.measureText(String(t)).width * 1.06; }
-function fitText(t, max, px) { let p = px; while (p > 12 && tw(t, p) > max) p -= .5; return p; }
+function fitText(t, max, px, min) { let p = px; while (p > (min || 12) && tw(t, p) > max) p -= .5; return p; }
 function topRows() {
   const ico = (k, x, y, c) => `<g transform="translate(${x} ${y}) scale(.62)">${A.icon(k, { c }).replace(/^<svg[^>]*>|<\/svg>$/g, '').replace(/var\(--graphite\)/g, c)}</g>`;
   const L = 14, R = SW - 14, FS = 13;
@@ -200,23 +200,23 @@ function topRows() {
   let s = `<g class="pf" font-weight="800" font-size="${FS}" fill="#5a3a1a">`;
   // 1行目：松明（尽きかけたら赤）＋右端に階
   const fl = T('m.floor', { n: S.floor }), fw = tw(fl, 13) + 8;
-  s += `<text x="${L}" y="21" fill="${S.torch <= 3 ? '#b02a20' : '#5a3a1a'}">${T('m.torch')}</text>${ico('torch', L + lab - 17, 9, '#a0522d')}`;
+  s += `<text x="${L}" y="20" fill="${S.torch <= 3 ? '#b02a20' : '#5a3a1a'}">${T('m.torch')}</text>${ico('torch', L + lab - 17, 8, '#a0522d')}`;
   const tStep = Math.min(14.6, (R - fw - (L + lab + 2)) / S.torchMax);
-  s += `<g id="torchRow">${boxes(L + lab + 2, 10, S.torchMax, S.torchMax - S.torch, { every: 6, w: tStep - 2.4, gap: 2.4, seed: 3 })}</g>`;
+  s += `<g id="torchRow">${boxes(L + lab + 2, 9, S.torchMax, S.torchMax - S.torch, { every: 6, w: tStep - 2.4, gap: 2.4, seed: 3 })}</g>`;
   // 松明が尽きたら、塗り終えた欄の上に赤い札で「影が来る！」（欄の幅に収める）
-  if (S.torch <= 0) { const bx = L + lab + 2, bw = tStep * S.torchMax, fsD = fitText(T('m.dark'), bw - 10, 13), dw = Math.min(bw, tw(T('m.dark'), fsD) + 12); s += `<rect x="${(bx + bw / 2 - dw / 2).toFixed(1)}" y="7" width="${dw.toFixed(1)}" height="18" rx="4" fill="#b02a20"/><text x="${(bx + bw / 2).toFixed(1)}" y="21" text-anchor="middle" font-size="${fsD}" fill="#fff4e0">${T('m.dark')}</text>`; }
-  s += `<text x="${R}" y="21" text-anchor="end" font-size="13">${fl}</text>`;
+  if (S.torch <= 0) { const bx = L + lab + 2, bw = tStep * S.torchMax, fsD = fitText(T('m.dark'), bw - 10, 13), dw = Math.min(bw, tw(T('m.dark'), fsD) + 12); s += `<rect x="${(bx + bw / 2 - dw / 2).toFixed(1)}" y="6" width="${dw.toFixed(1)}" height="18" rx="4" fill="#b02a20"/><text x="${(bx + bw / 2).toFixed(1)}" y="20" text-anchor="middle" font-size="${fsD}" fill="#fff4e0">${T('m.dark')}</text>`; }
+  s += `<text x="${R}" y="20" text-anchor="end" font-size="13">${fl}</text>`;
   // 2行目：体力
-  s += `<text x="${L}" y="41">${T('m.hp')}</text>${ico('heart', L + lab - 17, 29, '#b03b2a')}`;
+  s += `<text x="${L}" y="38.5">${T('m.hp')}</text>${ico('heart', L + lab - 17, 26.5, '#b03b2a')}`;
   const hStep = Math.min(11, (R - (L + lab + 2)) / S.hpMax);
-  s += boxes(L + lab + 2, 31, S.hpMax, S.hpMax - S.hp, { x: 1, w: hStep - 1.8, gap: 1.8, every: 5, seed: 9 });
+  s += boxes(L + lab + 2, 28.5, S.hpMax, S.hpMax - S.hp, { x: 1, w: hStep - 1.8, gap: 1.8, every: 5, seed: 9 });
   // 3行目：食料（文字）＋ 銀貨・武器・鎧・鍵（絵と数字。言語に関わらず同じ幅）
-  s += `<text x="${L}" y="60">${T('m.food')}</text>`;
+  s += `<text x="${L}" y="57">${T('m.food')}</text>`;
   const fx = L + tw(T('m.food'), FS) + 5;
-  s += boxes(fx, 49, S.foodMax, S.foodMax - S.food, { w: 10, gap: 2.2, seed: 5 });
+  s += boxes(fx, 46, S.foodMax, S.foodMax - S.food, { w: 10, gap: 2.2, seed: 5 });
   const stats = [['coin', S.silver, '#b8862a'], ['sword', '+' + E.wpn(S), '#6a6a72'], ['shield', '+' + E.arm(S), '#3a6a9a'], ['key', S.key ? 'B' : '—', '#c18a2a']];
   const x0 = fx + S.foodMax * 12.2 + 10, cw = (R - x0) / stats.length;
-  stats.forEach(([ic, v, col], i) => { const x = x0 + i * cw; s += ico(ic, x, 46, col) + `<text x="${(x + 19).toFixed(1)}" y="60" class="hf" font-size="15" fill="#2c2a28" font-weight="600">${v}</text>`; });
+  stats.forEach(([ic, v, col], i) => { const x = x0 + i * cw; s += ico(ic, x, 43, col) + `<text x="${(x + 19).toFixed(1)}" y="57" class="hf" font-size="15" fill="#2c2a28" font-weight="600">${v}</text>`; });
   return s + '</g>';
 }
 // 長い文を2行に分ける（空白があれば空白で、なければ半分で）
@@ -266,7 +266,7 @@ function lightSVG() {
 let printedCache = null, printedKey = '';
 function drawSheet() {
   if (!S) return;
-  const pk = JSON.stringify([S.cells, S.doors.map(d => d.open), LANG]);
+  const pk = JSON.stringify([S.cells, S.doors.map(d => d.open), S.secs.map(q => q.open), LANG]);
   if (pk !== printedKey) { printedKey = pk; const p = printed(); printedCache = { url: printedImage(p.s), txt: p.txt }; }
   let s = `<image href="${printedCache.url}" x="0" y="0" width="${SW}" height="${SH}" preserveAspectRatio="none"/>`;
   s += `<g filter="url(#print)">${topRows()}</g>${printedCache.txt}`;
@@ -580,13 +580,15 @@ function foeCard(f, w) {
   const atk = fd.atk.map(n => n + add), groups = [];
   // 同じ攻撃の行はまとめる（1-2・3-4・5-6）
   atk.forEach((n, i) => { const g0 = groups[groups.length - 1]; const fs = [i * 2 + 1, i * 2 + 2]; if (g0 && g0.n === n) g0.f.push(...fs); else groups.push({ n, f: fs }); });
-  const rows = groups.map(g0 => [g0.f.map(face).join(''), T('c.hit', { n: g0.n }), '']);
+  // 攻撃の重さを♥の数でも見せる（表の右側を空けない）
+  const rows = groups.map(g0 => [g0.f.map(face).join(''), '−' + g0.n, `<span style="color:#a8322a;letter-spacing:.05em;font-size:1.15em">${'♥'.repeat(Math.min(6, g0.n))}</span>`]);
   const hp = f.hpMax || fd.hp, arm = fd.armor || 0;
   // 守りの説明行がある種類（ネズミ・ゴブリン・墓守）は、まとめの行に守りを重ねて書かない
   const gLine = ['rat', 'goblin', 'warden'].includes(f.kind) && I.has(LANG, 'foe.' + f.kind + '.t');
   rows.push([[gLine ? '' : T('c.guard', { n: fd.guard }), T('c.hp', { n: hp }), arm ? T('c.armor', { n: arm }) : '', T('c.loot', { n: fd.loot })].filter(Boolean).join(' ・ ')]);
   if (I.has(LANG, 'foe.' + f.kind + '.t')) rows.push([`<span style="font-weight:500">${T('foe.' + f.kind + '.t')}</span>`]);
-  return CD.card({ w: w || cardW(), type: 'foe', art: fd.art, name: T('foe.' + f.kind), badge: fd.boss ? 'BOSS' : 'Lv' + f.lv, h: [T('c.roll'), T('c.atk'), ''], rows, foot: T('foe.' + f.kind + '.f') });
+  const nf = Math.max(...groups.map(g0 => g0.f.length));
+  return CD.card({ w: w || cardW(), type: 'foe', c1: Math.max(50, nf * 29 + 6), art: fd.art, name: T('foe.' + f.kind), badge: fd.boss ? 'BOSS' : 'Lv' + f.lv, h: [T('c.roll'), T('c.atk'), ''], rows, foot: T('foe.' + f.kind + '.f') });
 }
 function showFoe(f, first) {
   return new Promise(res => {
@@ -805,6 +807,7 @@ function coachEnd() {
   if (modalStack.length) return;
   if (tut) tut.place = null;
   const n = $('coach'); if (n) n.remove(); const r = $('cring'); if (r) r.remove();
+  sel = []; closePop(); drawAll(); // 選んだダイスの金の枠を残さない
   const b = openModal(`<h3 class="mt gold">${T('tut.end.t')}</h3><p class="q">${T('tut.end.p')}</p><ul class="tutmore">${[1, 4, 5, 6].map(k => `<li>${T('tut.m' + k)}</li>`).join('')}</ul><div class="btns"><button class="btn" data-o="title">${T('ui.title')}</button><button class="btn go" data-o="go">${T('t.new')}</button></div>`, 'small', () => endTutorial());
   b.querySelector('[data-o="title"]').onclick = () => closeModal();
   b.querySelector('[data-o="go"]').onclick = () => { modalStack[modalStack.length - 1] = null; closeModal(); tut = null; meta.tutDone = 1; store(META, meta); startRun(); };
@@ -861,7 +864,8 @@ function goBack() {
 window.addEventListener('popstate', () => { if (ignorePop) { ignorePop--; return; } guarded = false; goBack(); guard(); });
 
 function applyLang() {
-  { const tm = document.querySelector('.tmap'); if (tm) tm.src = 'art/' + (LANG === 'ja' ? 'tablemap' : 'tablemap-en') + '.webp?v=2'; } // タイトルの地図は日本語版と英語版
+  { const L = $('log'); if (L) L.dataset.empty = T('log.empty'); }
+  { const tm = document.querySelector('.tmap'); if (tm) tm.src = 'art/' + (LANG === 'ja' ? 'tablemap' : 'tablemap-en') + '.webp?v=3'; } // タイトルの地図は日本語版と英語版
   document.documentElement.lang = LANG; document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
   document.querySelectorAll('[data-t]').forEach(e => e.textContent = T(e.dataset.t));
   document.title = T('doc.title');
