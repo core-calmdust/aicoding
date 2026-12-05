@@ -157,7 +157,7 @@
     } else if (k === 'tiao') {
       // (ティアオパン) a point of the tiaoqi star (跳棋, 'jump game'): a thick triangle, point down, with its ten holes — black and
       // white marbles in them for the panda's coat; black ears, eye patches, arms and feet. R a conical hat, SR a scarf and sash
-      const tm = L ? goldM() : R2 ? LAC(0x8a1a14) : wood(c[0], { under: 0xd8c8a8, uk: .3 }), sh = new T.Shape(), W = 1.0;
+      const tm = L ? goldM() : R2 ? LAC(0x8ac8b0, { sheenK: .7 }) : wood(c[0], { under: 0xd8c8a8, uk: .3 }), sh = new T.Shape(), W = 1.0;
       sh.moveTo(-W, .9); sh.lineTo(W, .9); sh.lineTo(0, -.85); sh.closePath();
       const tr = mesh(new T.ExtrudeGeometry(sh, { depth: .3, bevelEnabled: true, bevelThickness: .08, bevelSize: .1, bevelSegments: 3 }), tm); tr.position.set(0, 1.1, -.15); g.add(tr);
       const rows = [[.32, [-.42, -.14, .14, .42].slice(1, 3)], [.0, [-.28, 0, .28]], [-.3, [-.14, .14]], [-.58, [0]]];

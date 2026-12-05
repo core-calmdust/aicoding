@@ -43,10 +43,9 @@
       [-1, 1].forEach(s => { blob(g, pl(FUR), [s * .9, .9, .1], [.1, .18, .1], [0, 0, s * .5]); blob(g, pl(0x8a4a2a), [s * .3, .06, .14], [.16, .07, .2]); });
       eyes = face(g, ell(hc, HR), { er: .075, gap: .16, v: .08, mouth: 'none', by: .1, bx: .1 });
       if (R1) { const ac = new T.Group(); blob(ac, pl(0xb07a3a), [0, 0, 0], [.1, .12, .1]); blob(ac, pl(0x6a4020, { rough: 1 }), [0, .08, 0], [.12, .06, .12]); put(ac, cyl(.012, .012, .06, pl(0x4a2a10), 6), [0, .14, 0]); ac.position.set(.98, 1.1, .2); g.add(ac); }
-      if (R2) { const cg = new T.Group(); capeOn(cg, pl(m.rc || 0xe87aa8, { rough: .7 })); cg.scale.set(1.7, 1.2, 1.5); cg.position.set(0, .3, -.05); g.add(cg); }
+      if (R2) { put(g, tor(.9, .07, L ? goldM() : BRASS()), [0, .92, .1]); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; blob(g, L ? gemM([0xd8283c, 0x2a6ad8, 0x46c890][i % 3]) : NACRE(), [Math.cos(a) * .9, .92 + Math.sin(a) * .9, .17], .055); } }
       if (R1) hat(g, 'tiara', m.hc || [0xffd65a], L, [0, 2.16, .04], .8);
       if (R2) { ruff(g, .36, 1.5, .02, L); blob(g, gemM(0xff5a8a), [0, 1.42, .34], [.06, .07, .03]); held = new T.Group(); put(held, cyl(.12, .12, .02, L ? goldM() : fixed(0xf4e8d8), 24), [0, 0, 0], [Math.PI / 2 - .3, 0, 0]); held.position.set(-.98, .7, .3); }
-      if (L) { capeOn(g, pl(m.cape || 0x6a5ad8)); }
       head = [1.0, .7, .1]; top = [0, 2.45, 0, 0];
     } else if (k === 'pyramid') {
       // (ケプラホー, UR) the pyramid board — marbles stacked like a greengrocer's pile (Kepler, 1611): 4 + 9 + 16 glass balls on a

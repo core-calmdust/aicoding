@@ -42,6 +42,9 @@
   // SSR / UR: the halo's ornaments are gold maple leaves
   const MOTIF = (g, gm, p, a, i) => { const o = leaf(g, [p[0], p[1], p[2] + .06], .3, true, a - Math.PI / 2); o.material = gm; o.castShadow = false; };
   const TU = (g, tier, o) => tierUp(g, tier, Object.assign({ motif: MOTIF, n: 7, out: .05, ring: false, dais: 0, arc: [Math.PI * .18, Math.PI * .82] }, o));
+  // SR / SSR: the board's rim upgraded — red lacquer studded with brass (SR), gold set with gems (SSR / UR)
+  const rimUp = (g, tier, p, r, n = 16, rz = 0) => { if (tier < 2) return; const L = tier >= 3; put(g, tor(r, .085, L ? goldM() : LAC(0xb0101c)), p, [0, 0, rz]);
+    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; blob(g, L ? gemM([0xd8283c, 0x2a6ad8, 0x46c890][i % 3]) : BRASS(), [p[0] + Math.cos(a) * r, p[1] + Math.sin(a) * r, p[2] + .07], L ? .05 : .04); } };
   function body(sp, tier) {
     const m = sp.m, k = m.body, L = tier >= 3, R2 = tier >= 2, R1 = tier >= 1, c = m.c, g = new T.Group(), rank = sp.rank || 0;
     const AC = L ? gemM(0xd8283c) : pl(c[2]);
@@ -104,7 +107,7 @@
       // (ジャッジホー) the scoring zones as a round target standing up — the 5 / 10 / 15 rings with their numbers, the quadrant
       // lines, the 20 hole for the owl's beak. A referee's whistle at R with spectacles, the striped referee's shirt at SR
       const bm = L ? goldM() : R2 ? LAC(0x5a2a14) : wood(MAPLE);
-      put(g, cyl(.9, .9, .2, bm, 56), [0, 1.12, -.02], [Math.PI / 2, 0, 0]); put(g, tor(.9, .04, wood(0x6a3a20)), [0, 1.12, .08]);
+      put(g, cyl(.9, .9, .2, bm, 56), [0, 1.12, -.02], [Math.PI / 2, 0, 0]); rimUp(g, tier, [0, 1.12, .06], .92); put(g, tor(.9, .04, wood(0x6a3a20)), [0, 1.12, .08]);
       const bt = noShadow(mesh(new T.CircleGeometry(.88, 56), boardTex(L))); bt.position.set(0, 1.12, .082); bt.scale.setScalar(1.2); g.add(bt);
       const nt = noShadow(mesh(new T.PlaneGeometry(2.1, 2.1), numTex(L))); nt.position.set(0, 1.12, .084); g.add(nt);   // (5 and 10 only: the face sits in the 15 ring)
       [-1, 1].forEach(s => put(g, cone(.1, .3, pl(0x5a5a62), 10), [s * .36, 2.02, 0], [0, 0, -s * .3]));
@@ -142,7 +145,7 @@
       // (ルーニー) a black disc on its edge, painted with the loon's white checks and necklace: the bird's head, beak and red eyes
       // above, a little wing; R a loonie coin in the wing, SR a necklace of white beads
       const dm = L ? goldM() : R2 ? LAC(0x0a0a10) : wood(0x1a1a1e, { under: 0x2a2a30, uk: .3 });
-      put(g, cyl(.72, .72, .46, dm, 44), [0, .9, 0], [Math.PI / 2, 0, 0]); put(g, tor(.5, .03, fixed(0x3a3a42)), [0, .9, .232]);
+      put(g, cyl(.72, .72, .46, dm, 44), [0, .9, 0], [Math.PI / 2, 0, 0]); rimUp(g, tier, [0, .9, .2], .74); put(g, tor(.5, .03, fixed(0x3a3a42)), [0, .9, .232]);
       const ck = K.decal('crloon', 256, 256, (x, W) => { x.clearRect(0, 0, W, W); x.fillStyle = '#f4f4f0'; for (let j = 0; j < 6; j++) for (let i = 0; i < 9; i++) { if ((i + j) % 2) continue; const u = W * (.14 + i * .09), v = W * (.5 + j * .07); if (Math.hypot(u - W / 2, v - W / 2) > W * .44) continue; x.fillRect(u - 5, v - 4, 10, 8); } });
       const cd = noShadow(mesh(new T.CircleGeometry(.7, 44), ck)); cd.position.set(0, .9, .233); g.add(cd);
       const hm = pl(0x1a1a1e); blob(g, hm, [0, 1.82, 0], [.36, .34, .32]); for (let i = 0; i < 9; i++) { const a = Math.PI * (.15 + i / 8 * .7); blob(g, fixed(0xf4f4f0), [Math.cos(a) * .36, 1.58 - Math.sin(a) * .02 + .02, .1 + Math.sin(a) * .22], [.04, .03, .02]); }
@@ -161,7 +164,7 @@
       // (ウェットラベア, UR) the octagonal board itself — the oldest known one was made in 1876 in Ontario: the dark octagon, the
       // green ditch, the maple field with its rings, pegs and 20 hole, on legs; the bear's round ears, the long white beard of
       // its maker at R with a top hat, SR the cape, SSR / UR gold and stars
-      const om = L ? goldM() : R2 ? LAC(0x2a0a06) : wood(0x3a2014, { under: 0x5a3020, uk: .3 }), oc = cyl(1.0, 1.0, .2, om, 8); oc.rotation.set(Math.PI / 2, Math.PI / 8, 0); oc.position.set(0, 1.18, -.02); g.add(oc);
+      const om = L ? goldM() : R2 ? LAC(0x2a0a06) : wood(0x3a2014, { under: 0x5a3020, uk: .3 }), oc = cyl(1.0, 1.0, .2, om, 8); oc.rotation.set(Math.PI / 2, Math.PI / 8, 0); oc.position.set(0, 1.18, -.02); g.add(oc); rimUp(g, tier, [0, 1.18, .08], .95, 16);
       const bt = noShadow(mesh(new T.PlaneGeometry(2.0, 2.0), boardTex(L, true))); bt.position.set(0, 1.18, .082); bt.rotation.z = Math.PI / 8; g.add(bt);
       for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + i * Math.PI / 4, p = peg(.08, L); p.rotation.x = Math.PI / 2; p.position.set(Math.cos(a) * .28, 1.18 + Math.sin(a) * .28, .08); g.add(p); }
       [-1, 1].forEach(s => { blob(g, pl(0x7a5a3a), [s * .64, 2.08, -.04], [.18, .18, .1]); blob(g, pl(0xf0dcc0), [s * .64, 2.08, .02], [.1, .1, .04]); put(g, cyl(.05, .04, .5, om, 10), [s * .5, .25, 0], [0, 0, s * .12]); });

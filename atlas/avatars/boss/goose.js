@@ -40,8 +40,8 @@
   const cellTex = (gold, n, noG) => K.decal('gscell' + n + (gold ? 'g' : '') + (noG ? 'n' : ''), 256, 256, (x, W) => { x.clearRect(0, 0, W, W); x.fillStyle = gold ? '#f8e6a0' : '#f4dca0'; x.fillRect(0, 0, W, W);
     x.strokeStyle = INKC; x.lineWidth = 8; x.strokeRect(6, 6, W - 12, W - 12); if (!noG) gooseDraw(x, W * .5, W * .66, W * .4); x.fillStyle = INKC; x.font = '900 40px Georgia,serif'; x.textAlign = 'left'; x.fillText(String(n), 22, 50); });
   // the printed sheet (a woodcut, hatched)
-  const printTex = gold => K.decal('gsprint' + (gold ? 'g' : ''), 256, 320, (x, W, H) => { x.clearRect(0, 0, W, H); x.fillStyle = gold ? '#fff0b0' : '#f0e2c0'; x.fillRect(0, 0, W, H);
-    x.strokeStyle = '#2a1a10'; x.lineWidth = 4; x.strokeRect(10, 10, W - 20, H - 20); x.lineWidth = 2; x.strokeRect(18, 18, W - 36, H - 36);
+  const printTex = (gold, red) => K.decal('gsprint' + (gold ? 'g' : '') + (red ? 'r' : ''), 256, 320, (x, W, H) => { x.clearRect(0, 0, W, H); x.fillStyle = gold ? '#fff0b0' : red ? '#c8302a' : '#f0e2c0'; x.fillRect(0, 0, W, H);
+    x.strokeStyle = red ? '#ffd65a' : '#2a1a10'; x.lineWidth = 4; x.strokeRect(10, 10, W - 20, H - 20); x.lineWidth = 2; x.strokeRect(18, 18, W - 36, H - 36);
     x.beginPath(); for (let i = 0; i < 260; i++) { const t = i / 260, a = t * 3.2 * Math.PI * 2, r = W * (.4 - t * .32); x.lineTo(W / 2 + Math.cos(a) * r, H * .58 + Math.sin(a) * r); } x.stroke();
     for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; gooseDraw(x, W / 2 + Math.cos(a) * W * .34, H * .58 + Math.sin(a) * W * .34, 18, '#ffffff'); }
     x.fillStyle = '#2a1a10'; x.font = 'italic 900 22px Georgia,serif'; x.textAlign = 'center'; x.fillText('The Game of the Goose', W / 2, 50); x.font = '700 16px Georgia,serif'; x.fillText('London · 1597', W / 2, 74); });
@@ -105,7 +105,7 @@
       // owl's ear tufts at the top, a printer's eyes. R a quill and an ink pot, SR a ruff and a printer's apron
       const pm = L ? goldM() : R2 ? LAC(0xe8c47a) : fixed(0xf0e2c0, { rough: .8 }); K.sq(g, pm, [0, 1.06, 0], [1.24, 1.6, .06], .15);
       ladder(g, tier, [0, 1.06, .04], 1.22, 1.58);
-      const pt = noShadow(mesh(new T.PlaneGeometry(1.18, 1.52), printTex(L))); pt.position.set(0, 1.06, .032); g.add(pt);
+      const pt = noShadow(mesh(new T.PlaneGeometry(1.18, 1.52), printTex(L, R2))); pt.position.set(0, 1.06, .032); g.add(pt);
       [-1, 1].forEach(s => { const cu = put(g, cyl(.06, .06, 1.24, pm, 12), [0, s > 0 ? 1.86 : .26, -.03], [0, 0, Math.PI / 2]); });
       [-1, 1].forEach(s => put(g, cone(.08, .26, pl(0x8a7460), 10), [s * .42, 2.0, 0], [0, 0, -s * .35]));
       arms(0x8a7460, .72, 1.0); feet(0x8a7460, .3);
@@ -142,17 +142,17 @@
     } else if (k === 'death') {
       // (ゴジュウハチ) square 58 — death, which sends you back to the start: a dark tile with the hourglass and its number, a hooded
       // cloak round it, the wolf's ears through the hood, a sickle-shaped staff (a crook of wood). R the staff, SR a cape
-      const tm = L ? goldM() : R2 ? LAC(0x3a0a4a) : fixed(c[0], { rough: .6 }); K.sq(g, fixed(0x2a2230, { rough: .7 }), [0, 1.0, -.06], [1.3, 1.62, .3], .3);
+      const tm = L ? goldM() : R2 ? LAC(0x3a0a4a) : fixed(c[0], { rough: .6 }); const hood = L ? goldM() : R2 ? LAC(0x4a1a6a) : fixed(0x2a2230, { rough: .7 }); K.sq(g, hood, [0, 1.0, -.06], [1.3, 1.62, .3], .3);
       K.sq(g, tm, [0, 1.0, .02], [1.06, 1.06, .16], .2); const dt = noShadow(mesh(new T.PlaneGeometry(1.0, 1.0), deathTex(L))); dt.position.set(0, 1.0, .102); g.add(dt);
-      blob(g, fixed(0x2a2230, { rough: .7 }), [0, 1.86, -.06], [.66, .34, .4]);
-      [-1, 1].forEach(s => put(g, cone(.14, .3, fixed(0x2a2230), 12), [s * .38, 2.18, -.06], [0, 0, -s * .35]));
+      blob(g, hood, [0, 1.86, -.06], [.66, .34, .4]); if (R2) put(g, tor(.46, .035, L ? gemM(0xd8283c) : fixed(0xe8eef4, { rough: .15, sheen: 0xffffff, sheenK: .8 })), [0, 1.72, .12], [Math.PI / 2 - .3, 0, 0]);
+      [-1, 1].forEach(s => put(g, cone(.14, .3, hood, 12), [s * .38, 2.18, -.06], [0, 0, -s * .35]));
       blob(g, fixed(0xf4f0ea, { rough: .6 }), [0, 1.84, .3], [.34, .2, .12]);
       const fs = ell(V3(0, 1.84, .3), [.34, .2, .12]);
       eyes = face(g, fs, { er: .065, gap: .15, v: .02, mouth: 'smile', mw: .05, my: .12, by: .1, bx: .1 });
       if (rank >= .5) brows(g, fs, .15, .12);
-      [-1, 1].forEach(s => { blob(g, fixed(0x2a2230), [s * .7, .9, .1], [.1, .24, .12], [0, 0, s * .4]); blob(g, fixed(0xf4f0ea), [s * .78, .66, .16], [.07, .07, .07]); blob(g, fixed(0x1a1620), [s * .3, .05, .16], [.16, .06, .2]); });
+      [-1, 1].forEach(s => { blob(g, hood, [s * .7, .9, .1], [.1, .24, .12], [0, 0, s * .4]); blob(g, fixed(0xf4f0ea), [s * .78, .66, .16], [.07, .07, .07]); blob(g, fixed(0x1a1620), [s * .3, .05, .16], [.16, .06, .2]); });
       if (R1) { held = new T.Group(); put(held, cyl(.025, .025, 1.6, wood(0x6a4024), 8), [0, 0, 0]); put(held, tor(.2, .025, wood(0x6a4024), Math.PI), [.2, .8, 0], [0, 0, 0]); held.position.set(-.94, .9, .2); }
-      if (R2) { const cp = mesh(new T.CylinderGeometry(.9, 1.35, 2.0, 32, 1, true, Math.PI * .55, Math.PI * .9), pl(m.rc || 0x6a3a8a, { rough: .7 })); cp.material.side = T.DoubleSide; cp.position.set(0, 1.05, -.05); g.add(cp); [-1, 1].forEach(s2 => blob(g, goldM(), [s2 * .62, 1.62, .12], .07)); const hg = new T.Group(), gm = L ? goldM() : fixed(0xd8a83a, { rough: .3 }); [-1, 1].forEach(s2 => put(hg, cyl(.2, .2, .05, gm, 16), [0, s2 * .3, 0])); [-1, 1].forEach(s2 => put(hg, cone(.16, .26, fixed(0xf4f0ea, { rough: .1 }), 16), [0, s2 * .14, 0], [s2 > 0 ? Math.PI : 0, 0, 0])); [-1, 1].forEach(s2 => put(hg, cyl(.02, .02, .6, gm, 6), [s2 * .17, 0, 0])); hg.position.set(.9, .7, .3); g.add(hg); }
+      if (R2) { [-1, 1].forEach(s2 => blob(g, goldM(), [s2 * .62, 1.62, .12], .07)); const hg = new T.Group(), gm = L ? goldM() : fixed(0xd8a83a, { rough: .3 }); [-1, 1].forEach(s2 => put(hg, cyl(.2, .2, .05, gm, 16), [0, s2 * .3, 0])); [-1, 1].forEach(s2 => put(hg, cone(.16, .26, fixed(0xf4f0ea, { rough: .1 }), 16), [0, s2 * .14, 0], [s2 > 0 ? Math.PI : 0, 0, 0])); [-1, 1].forEach(s2 => put(hg, cyl(.02, .02, .6, gm, 6), [s2 * .17, 0, 0])); hg.position.set(.9, .7, .3); g.add(hg); }
       head = [1.2, .8, .1]; top = [0, 2.4, 0, 0];
     } else if (k === 'ship') {
       // (フェリペオン) the boat of square 52 as the Spanish king's galleon (SR: the red saltire of the Cross of Burgundy on the sails): the hull with its gunports, three masts with sails, the
