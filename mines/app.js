@@ -669,8 +669,8 @@ onRealResize(() => { if (document.body.dataset.screen === 'level') { snake(); dr
 // ---------------------------------------------------------------- タイムアタック (time attack)
 // three sizes; each try is a fresh board (a random seed, still solvable by reasoning alone). Best time, tries and wins are kept in
 // DB.ta; the best times go to a ranking per size (mines/ta/<k>). No stars here; coins for a win (M.taCoins).
-const TA_K = ['s', 'm', 'l'], TA_H = ['hs', 'hm', 'hl'];   // the classic squares, the hive (2026-12-05)
-const TA_COL = { s: ['#bfe8c8', '#4f9d6b'], m: ['#bcdcf2', '#4a83b5'], l: ['#f2d6b0', '#b9783f'], hs: ['#ffe9a8', '#d99a1c'], hm: ['#ffd9a0', '#d07a1a'], hl: ['#f6c98a', '#b0601a'] };
+const TA_K = ['s', 'm', 'l2'], TA_H = ['hs', 'hm', 'hl'];   // the classic squares, the hive (2026-12-05)
+const TA_COL = { s: ['#bfe8c8', '#4f9d6b'], m: ['#bcdcf2', '#4a83b5'], l: ['#f2d6b0', '#b9783f'], l2: ['#f2d6b0', '#b9783f'], hs: ['#ffe9a8', '#d99a1c'], hm: ['#ffd9a0', '#d07a1a'], hl: ['#f6c98a', '#b0601a'] };
 function renderTA() {
   const sec = $('#taSec'); if (!sec) return;
   sec.innerHTML = `<div class="card vpanel tapanel"><div class="vhead"><h2><svg class="hic" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4.5l3 2M9.5 3h5M18.5 6.5l1.5-1.5"/></svg>${esc(t('ta.title'))}</h2><span class="vsub">${esc(t('ta.sub'))}</span></div>
@@ -1149,7 +1149,7 @@ function pushDaily(k, ms) { if (!ON || !ON.available || !DB.name) return; ON.put
 function pushStars() { if (!ON || !ON.available || !DB.name) return; ON.putStars({ n: DB.name, i: M ? M.iconNum() : 0, s: totalStarsAll() }).catch(() => {}); }
 function pushTA(k, ms) { if (!ON || !ON.available || !DB.name || !ms) return; ON.putTA(k, { n: DB.name, i: M ? M.iconNum() : 0, t: ms }).catch(() => {}); }
 function openRank(tab) {
-  const ta = /^ta-/.test(tab || ''), tabs = ta ? (/^ta-h/.test(tab) ? ['ta-hs', 'ta-hm', 'ta-hl'] : ['ta-s', 'ta-m', 'ta-l']) : ['e', 'm', 'h', 's'];
+  const ta = /^ta-/.test(tab || ''), tabs = ta ? (/^ta-h/.test(tab) ? ['ta-hs', 'ta-hm', 'ta-hl'] : ['ta-s', 'ta-m', 'ta-l2']) : ['e', 'm', 'h', 's'];
   const lab = k => k === 's' ? t('rk.stars') : /^ta-/.test(k) ? t('ta.' + k.slice(3)) : t('d.' + k);
   openModal(`<h3>${esc(ta ? t('ta.title') + ' · ' + t('rk.title') : t('rk.title'))}</h3><div class="rtabs">${tabs.map(k => `<button data-k="${k}" class="${k === tab ? 'on' : ''}">${esc(lab(k))}</button>`).join('')}</div>
     <div class="rlist" id="rList"></div><div class="rme" id="rMe"></div><div class="mact"><button class="btn go" id="rClose">${esc(t('close'))}</button></div>`, 'rank');

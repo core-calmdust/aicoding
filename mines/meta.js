@@ -35,7 +35,7 @@ function dailyCoins(tier, hints, streak) {
 const stageCoins = (oldStars, stars, first) => (first ? 30 : 0) + 20 * Math.max(0, stars - (oldStars | 0));
 const LEVEL_DONE = 300;
 // time attack: a clean win (no mushroom, no hint) — a little, by size (the daily boards stay the main income)
-const taCoins = k => ({ s: 20, m: 40, l: 70 })[k] || 20;
+const taCoins = k => ({ s: 20, m: 40, l: 70, l2: 70 })[k] || 20;
 
 /* ---------------- streak, day medals, month medals (まいにち数独's rule) ---------------- */
 const DT = { e: 1, m: 2, h: 3 };
