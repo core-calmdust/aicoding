@@ -7,7 +7,8 @@
    使い方:
      node tools/ui-audit.js                    … トップページの全ゲーム＋大百科（atlas）
      node tools/ui-audit.js hitofude reversi    … 指定のゲームだけ（大百科の3D卓は atlas:<id>、例 atlas:reversi）
-     オプション: --only=result|tour|align   --out=/tmp/ui-audit   --v（詳しく）
+     オプション: --only=result|tour|align   --acts=back,hist,tab（結果で試す操作を絞る）   --out=/tmp/ui-audit   --v（詳しく）
+     --vp=1440x900 / 1920x1080 / 1024x768t（t = タッチのタブレット）: 画面の大きさ（既定は iPhone 13）
      align: 遊ぶ画面の「揃い」（幅の広い札・盤・下のボタン帯の左右の端 ±2px、同じ行の札の上端・高さ ±2px。claude/quality-bar.md）
    サーバーは不要（リポジトリのファイルを request routing で返す。外への通信は止める）。
 
@@ -117,8 +118,12 @@ const HELPERS = () => {
 };
 
 async function newCtx(browser) {
-  const dev = Object.assign({}, PW.devices['iPhone 13']); delete dev.defaultBrowserType;
-  const ctx = await browser.newContext(Object.assign(dev, { viewport: { width: 390, height: 844 }, screen: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true, locale: 'ja-JP' }));
+  // --vp=1440x900 (PC: mouse, DPR 1) / --vp=1024x768t (tablet: touch, DPR 2); default the iPhone 13
+  let ctx;
+  const vp = /^(\d+)x(\d+)(t?)$/.exec(opt.vp || '');
+  if (vp) ctx = await browser.newContext({ viewport: { width: +vp[1], height: +vp[2] }, screen: { width: +vp[1], height: +vp[2] }, deviceScaleFactor: vp[3] ? 2 : 1, hasTouch: !!vp[3], isMobile: false, locale: 'ja-JP' });
+  else { const dev = Object.assign({}, PW.devices['iPhone 13']); delete dev.defaultBrowserType;
+    ctx = await browser.newContext(Object.assign(dev, { viewport: { width: 390, height: 844 }, screen: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true, locale: 'ja-JP' })); }
   await ctx.addInitScript(HELPERS);
   await ctx.addInitScript(() => { try { localStorage.setItem('aicoding-lang', 'ja'); } catch (e) {} });
   return ctx;
@@ -142,10 +147,12 @@ async function routeFor(ctx, game, rec) {
 }
 
 const sleep = (page, ms) => page.waitForTimeout(ms);
+// a real tap (touch contexts) or a mouse click (PC: --vp without t)
+const tapAt = (page, x, y) => (/^\d+x\d+$/.test(opt.vp || '') ? page.mouse.click(x, y) : page.touchscreen.tap(x, y));
 async function tapSel(page, sel) {
   const s = await page.evaluate(q => __ua.find(q), sel).catch(() => null); if (!s) return null;
   const b = await page.$(s).then(e => e && e.boundingBox()).catch(() => null); if (!b) return null;
-  await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); return b;
+  await tapAt(page, b.x + b.width / 2, b.y + b.height / 2); return b;
 }
 // first-run dialogs (profile, daily stamp, what's new …): closed by their own buttons before the game starts
 async function dismiss(page) {
@@ -177,7 +184,7 @@ async function resign(page) {
     const bd = await page.evaluate(() => __ua.board()); if (!bd) break;
     // the centre first (連珠's first stone), then pairs (a piece, then where it goes), and now and then the same point twice (a stone placed by a second tap)
     let px, py; if (n < 2) { px = .5; py = .5; } else if (n % 5 === 4 && last) { [px, py] = last; } else { px = .06 + .88 * Math.random(); py = n % 2 ? .62 + .32 * Math.random() : (n % 3 === 2 ? .3 + .4 * Math.random() : .06 + .88 * Math.random()); }
-    last = [px, py]; await page.touchscreen.tap(bd.x + bd.w * px, bd.y + bd.h * py); await sleep(page, 260);
+    last = [px, py]; await tapAt(page, bd.x + bd.w * px, bd.y + bd.h * py); await sleep(page, 260);
     if (n % 10 === 9) await dismiss(page);
   }
   if (await en()) {
@@ -202,7 +209,7 @@ async function resign(page) {
 async function auditResult(browser, game, rec, res) {
   for (const [endName, end] of Object.entries(rec.ends || {})) {
     // which actions to try on the result: back, the browser's back, then each button of the result (found on the first pass)
-    let acts = ['back', 'hist', 'tab'], btnList = null;
+    let acts = opt.acts ? String(opt.acts).split(',') : ['back', 'hist', 'tab'], btnList = null;   // (--acts=tab: only those)
     for (let ai = 0; ai < acts.length; ai++) {
       const act = acts[ai];
       const ctx = await newCtx(browser); await routeFor(ctx, game, rec);
@@ -224,7 +231,7 @@ async function auditResult(browser, game, rec, res) {
           btnList = await page.evaluate(s => __ua.btns(document.querySelector(s)), lay.sel);
           res.info.push(`${endName}: 結果 ${lay.name} ボタン [${btnList.map(b => b.label || b.id).join(' / ')}]`);
           for (const b of btnList) { if (b.off) res.fails.push({ type: 'OFFSCREEN', where: tag, how: `結果のボタン「${b.label}」が画面の外` }); else if (b.cov) res.fails.push({ type: 'COVERED', where: tag, how: `結果のボタン「${b.label}」が ${b.cov} の下` }); else if (b.hw < 44 && b.hh < 44 || Math.min(b.hw, b.hh) < 32) res.warn.push(`${tag}: 結果のボタン「${b.label}」が小さい ${b.hw | 0}×${b.hh | 0}`); }
-          btnList.forEach((b, i) => { if (!b.off && !b.cov && !/シェア|共有|share/i.test(b.label)) acts.push('btn:' + i); });
+          if (!opt.acts) btnList.forEach((b, i) => { if (!b.off && !b.cov && !/シェア|共有|share/i.test(b.label)) acts.push('btn:' + i); });
           await page.screenshot({ path: path.join(OUT, `${game}-${endName}-result.png`) });
         }
         const f0 = await page.evaluate(() => __ua.fp()), u0 = page.url();
@@ -253,7 +260,8 @@ async function auditResult(browser, game, rec, res) {
             await tapSel(page, tb.s); await sleep(page, 1500);
             const left = page.url() !== u0, f1 = left ? '' : await page.evaluate(() => __ua.fp()).catch(() => '');
             const sel = await page.evaluate(s => { const e = document.querySelector(s); return !!e && (e.classList.contains('on') || e.classList.contains('cur') || e.classList.contains('active') || e.classList.contains('sel') || e.getAttribute('aria-current') === 'page' || e.getAttribute('aria-selected') === 'true'); }, tb.s).catch(() => false);
-            if (!left && !sel) res.fails.push({ type: 'TABDEAD', where: tag, how: `結果の表示中に下タブ「${tb.label}」を押しても切り替わらない${await layOpen() ? '（結果も開いたまま）' : '（結果が閉じただけ）'}${tb.cov ? '（' + tb.cov + ' の下）' : ''}` });
+            const other = await page.evaluate(s => { const t = __ua.top(); return !!t && t !== document.querySelector(s); }, lay.sel).catch(() => false);   // (a tab that opens its own dialog — オンライン before you are online — answered too)
+            if (!left && !sel && !other) res.fails.push({ type: 'TABDEAD', where: tag, how: `結果の表示中に下タブ「${tb.label}」を押しても切り替わらない${await layOpen() ? '（結果も開いたまま）' : '（結果が閉じただけ）'}${tb.cov ? '（' + tb.cov + ' の下）' : ''}` });
             else if (!left && await layOpen()) res.warn.push(`${tag}: 下タブ「${tb.label}」は切り替わるが結果が開いたまま`);
           }
         } else if (act === 'hist') {
@@ -265,7 +273,7 @@ async function auditResult(browser, game, rec, res) {
           const cur = await page.evaluate(s => __ua.btns(document.querySelector(s)), lay.sel).catch(() => []);
           const me = cur.find(c => c.label === b.label && (c.id || '') === (b.id || '')) || cur.find(c => c.label === b.label);
           if (!me) { res.warn.push(`${tag}: 結果のボタン「${b.label}」が2回目に見つからない`); await ctx.close(); continue; }
-          await page.touchscreen.tap(me.x, me.y); await sleep(page, 1800);
+          await tapAt(page, me.x, me.y); await sleep(page, 1800);
           const left = page.url() !== u0; const f1 = left ? '' : await page.evaluate(() => __ua.fp()).catch(() => '');
           const stillOpen = !left && await layOpen();
           const form = await page.evaluate(s => { const e = document.querySelector(s); return !!e && !!e.querySelector('input, textarea'); }, lay.sel).catch(() => false);
@@ -344,7 +352,7 @@ async function auditTour(browser, game, rec, res) {
         for (let j = 0; j < 4 && !m.ok; j++) {
           const tg = await page.evaluate(() => { const t = __ua.top(); const bd = t && t.querySelector('.rt-board, .board, canvas, svg'); if (!bd) return null; const l = [...bd.querySelectorAll('[class*=hint], [class*=tgt], [class*=target], [class*=glow], [class*=cand], [class*=legal], [class*=dest], [class*=pulse], [class*=blink]')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 3 && r.height > 3; }); const e = l[0]; if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; });
           if (!tg) break;
-          await page.touchscreen.tap(tg.x, tg.y); await sleep(page, 900);
+          await tapAt(page, tg.x, tg.y); await sleep(page, 900);
           if (await page.evaluate(() => { const t = __ua.top(); return !!t && (!!t.querySelector('.rt-ok, .rt-msg.ok') || /✓/.test((t.querySelector('.rt-msg') || { textContent: '' }).textContent)); })) { solved++; break; }
         }
       }
@@ -354,7 +362,7 @@ async function auditTour(browser, game, rec, res) {
       if (nx.off || nx.cov) break;
       const cur = await page.evaluate(() => { const t = __ua.top(); return t ? __ua.btns(t) : []; });
       const me = cur.find(b => b.label === nx.label); if (!me || me.off) break;
-      await page.touchscreen.tap(me.x, me.y); await sleep(page, 1300);
+      await tapAt(page, me.x, me.y); await sleep(page, 1300);
     }
     res.info.push(`ルールコース ${steps} ページ（盤のある課題 ${tasks}、光る所のタップで解けた ${solved}）`);
     // the last page: the browser's back closes it, the game's page stays
@@ -377,17 +385,26 @@ async function auditAlign(browser, game, rec, res) {
   const tag = `${game}/align`;
   try {
     await page.goto(BASE + game + '/', { timeout: 180000, waitUntil: 'load' }); await sleep(page, 2500); await dismiss(page);
+    // the common top bar (series / logo / home): on every screen on PC・タブレット (2026-12-05 ユーザー「上のメニューバーは常に出ているように」)
+    const hdr = () => page.evaluate(() => { const l = [...document.querySelectorAll('header.top, .hb, .atlas-top, header.hdr, .brand')].filter(e => { const r = e.getBoundingClientRect(); if (r.width < Math.min(innerWidth * .3, 340) || r.height < 20 || r.top > 70 || r.bottom < 20) return false; for (let n = e; n && n.nodeType === 1; n = n.parentElement) { const st = getComputedStyle(n); if (st.display === 'none' || st.visibility === 'hidden') return false; } return !!e.querySelector('a[href], .series, .logo, h1'); }); return l.length ? (l[0].className || l[0].tagName).toString().split(' ')[0] : ''; }).catch(() => '');
+    const h0 = await hdr();
     const end = Object.values(rec.ends || {})[0]; if (end) { await run(page, end.start || [], rec); await sleep(page, 1500); await dismiss(page); }
-    const m = await page.evaluate(() => {
+    const h1 = await hdr();
+    res.info.push(`共通ヘッダー: ホーム ${h0 || 'なし'} / 遊ぶ画面 ${h1 || 'なし'}`);
+    if (opt.vp && (!h0 || !h1)) res.fails.push({ type: 'NOHEADER', where: tag, how: `共通ヘッダーが出ていない画面：${[!h0 && 'ホーム', !h1 && '遊ぶ画面'].filter(Boolean).join('・')}` });
+    if (opt.eval) { await run(page, [String(opt.eval)], rec); await sleep(page, 1200); }   // (--eval=…: e.g. a theme, document.body.dataset.skin='night')
+    const m = await page.evaluate((MINW) => {
       const W = innerWidth, H = innerHeight;
       const card = e => { const s = getComputedStyle(e); const bg = s.backgroundColor, a = /rgba?\(([^)]+)\)/.exec(bg); const alpha = a ? (a[1].split(',')[3] === undefined ? 1 : +a[1].split(',')[3]) : 0; return alpha > .04 || s.backgroundImage !== 'none' || parseFloat(s.borderTopWidth) > 0 || s.boxShadow !== 'none' || e.tagName === 'CANVAS'; };
       const shown = e => { const r = e.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return false; for (let n = e; n && n.nodeType === 1; n = n.parentElement) { const s = getComputedStyle(n); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity < .05) return false; } return true; };
       const nm = e => (e.id ? '#' + e.id : e.tagName.toLowerCase()) + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/)[0] : '');
       // wide blocks: the outermost card-like elements ≥ 60 % of the width, not a full-window layer, not the page's own background
       const blocks = [];
+      // a frame drawn as a box-shadow ring (0 0 0 Npx, not inset) is the block's visible edge
+      const ring = s => { let m = 0; if (!s.boxShadow || s.boxShadow === 'none') return 0; for (const part of s.boxShadow.split(/,(?![^()]*\))/)) { if (/inset/.test(part)) continue; const n = (part.replace(/rgba?\([^)]*\)/g, '').match(/-?[\d.]+px/g) || []).map(parseFloat); if (n.length >= 4 && n[0] === 0 && n[1] === 0 && n[2] === 0) m = Math.max(m, n[3]); } return m; };
       const walk = (n, d) => { for (const e of n.children) { if (/^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(e.tagName)) continue; if (getComputedStyle(e).display === 'contents') { if (d < 10) walk(e, d + 1); continue; } if (!shown(e)) continue; const r = e.getBoundingClientRect(), s = getComputedStyle(e);
-        const full = (r.width >= W - 1 && r.height >= H * .9) || s.pointerEvents === 'none' || /toast|tip|fx/i.test(typeof e.className === 'string' ? e.className + ' ' + e.id : e.id);   // (passing toasts, effect layers: not part of the layout)
-        if (!full && (s.position !== 'fixed' || r.height < H * .4) && r.width >= W * .6 && r.width < W - 1 && r.height >= 24 && card(e)) blocks.push({ e, n: nm(e), l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), h: Math.round(r.height) });
+        const full = (r.width >= W - 1 && r.height >= H * .9) || s.pointerEvents === 'none' || /toast|tip|fx/i.test(typeof e.className === 'string' ? e.className + ' ' + e.id : e.id) || !!e.closest('#mtabs, .mtabs, .hb-info');   // (passing toasts, effect layers: not part of the layout)
+        if (!full && (s.position !== 'fixed' || r.height < H * .4) && r.width >= W * MINW && r.width < W - 1 && r.height >= 24 && card(e)) { const sp = ring(s); blocks.push({ e, n: nm(e), l: Math.round(r.left - sp), r: Math.round(r.right + sp), t: Math.round(r.top), h: Math.round(r.height) }); }
         if (d < 10) walk(e, d + 1); } };
       walk(document.body, 0);
       let own = blocks;
@@ -403,16 +420,23 @@ async function auditAlign(browser, game, rec, res) {
         const grp = []; rs.forEach(x => { const g = grp.find(g => Math.abs(g[0].r.top + g[0].r.height / 2 - (x.r.top + x.r.height / 2)) < Math.min(g[0].r.height, x.r.height) / 2); if (g) g.push(x); else grp.push([x]); });
         grp.filter(g => g.length >= 2).forEach(g => { const tops = g.map(x => x.r.top), hs = g.map(x => x.r.height); const dt = Math.max(...tops) - Math.min(...tops), dh = Math.max(...hs) - Math.min(...hs);
           rows.push({ p: nm(p), n: g.length, dt: Math.round(dt * 10) / 10, dh: Math.round(dh * 10) / 10, k: g.map(x => nm(x.c)).slice(0, 4).join(' ') }); }); });
-      return { blocks, rows };
-    });
+      return { blocks, rows, W };
+    }, opt.vp ? .18 : .6);
     // the common edge: the most frequent left (and right) among the blocks
-    const mode = (a, wide) => { const c = {}; a.forEach(v => c[v] = (c[v] || 0) + 1); const top = Math.max(...Object.values(c)); const t = Object.keys(c).filter(k => c[k] === top).map(Number); return t.length === 1 ? t[0] : wide; };   // (a tie: the widest block's edge)
-    if (m.blocks.length >= 2) {
-      const wb = m.blocks.slice().sort((x, y) => (y.r - y.l) - (x.r - x.l))[0]; const L = mode(m.blocks.map(b => b.l), wb.l), Rr = mode(m.blocks.map(b => b.r), wb.r);
-      const off = m.blocks.filter(b => Math.abs(b.l - L) > 2 || Math.abs(b.r - Rr) > 2);
-      res.info.push(`揃い: 幅の広い札・盤・帯 ${m.blocks.length} 個、共通の端 左 ${L} 右 ${Rr}（${m.blocks.map(b => `${b.n} ${b.l}–${b.r}`).join(', ')}）`);
-      for (const b of off) res.fails.push({ type: Math.abs((b.l - L) + (b.r - Rr)) <= 2 && b.l - L > 2 ? 'ALIGNW' : 'ALIGN', where: tag, how: `${b.n}（y=${b.t}）の端が 左 ${b.l}（${b.l - L >= 0 ? '+' : ''}${b.l - L}）右 ${b.r}（${b.r - Rr >= 0 ? '+' : ''}${b.r - Rr}）` });
-    } else res.info.push(`揃い: 幅の広い札が ${m.blocks.length} 個（比べられない）${m.blocks.map(b => ` ${b.n} ${b.l}–${b.r} h${b.h}`).join(",")}`);
+    var mode = (a, wide) => { const c = {}; a.forEach(v => c[v] = (c[v] || 0) + 1); const top = Math.max(...Object.values(c)); const t = Object.keys(c).filter(k => c[k] === top).map(Number); return t.length === 1 ? t[0] : wide; };   // (a tie: the widest block's edge)
+    // columns (PC / tablet: left panel · board · right panel): blocks that overlap sideways by more than half the narrower one
+    const cols = [];
+    // blocks side by side at one height (two buttons, a card beside the buttons) are a row — the row check sees them, not the columns
+    m.blocks = m.blocks.filter(b => !m.blocks.some(o => o !== b && Math.abs(o.t - b.t) < 6 && (o.r <= b.l + 2 || o.l >= b.r - 2)));
+    for (const bl of m.blocks.sort((x, y) => x.t - y.t)) { const wide = bl.r - bl.l > m.W * .7; const c = cols.find(c => c.wide === wide && c.some(o => Math.min(o.r, bl.r) - Math.max(o.l, bl.l) > Math.min(o.r - o.l, bl.r - bl.l) / 2)); if (c) c.push(bl); else { const n = [bl]; n.wide = wide; cols.push(n); } }   // (page-wide bands — a dock, a header — only with each other)
+    let cmp = 0;
+    for (const col of cols) {
+      if (col.length < 2) continue; cmp++;
+      const wb = col.slice().sort((x, y) => (y.r - y.l) - (x.r - x.l))[0]; const L = mode(col.map(b => b.l), wb.l), Rr = mode(col.map(b => b.r), wb.r);
+      res.info.push(`揃い: 列 ${L}–${Rr} に ${col.length} 個（${col.map(b => `${b.n} ${b.l}–${b.r}`).join(', ')}）`);
+      for (const b of col) if (Math.abs(b.l - L) > 2 || Math.abs(b.r - Rr) > 2) res.fails.push({ type: Math.abs((b.l - L) + (b.r - Rr)) <= 2 && b.l - L > 2 ? 'ALIGNW' : 'ALIGN', where: tag, how: `${b.n}（y=${b.t}）の端が 左 ${b.l}（${b.l - L >= 0 ? '+' : ''}${b.l - L}）右 ${b.r}（${b.r - Rr >= 0 ? '+' : ''}${b.r - Rr}）` });
+    }
+    if (!cmp) res.info.push(`揃い: 比べられる列なし（${m.blocks.map(b => ` ${b.n} ${b.l}–${b.r}`).join(',')}）`);
     for (const r of m.rows) if (r.dt > 2 || r.dh > 2) res.fails.push({ type: 'ALIGNROW', where: tag, how: `${r.p} の同じ行の札 ${r.n} 個（${r.k}）で 上端の差 ${r.dt}px・高さの差 ${r.dh}px` });
     await page.screenshot({ path: path.join(OUT, `${game}-align.png`) }).catch(() => {});
   } catch (e) { res.errors.push(`${tag}: ${e.message.slice(0, 160)}`); }

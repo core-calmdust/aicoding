@@ -32,7 +32,11 @@ if (!window.OverlayBack && document.currentScript) { try { const sc = document.c
   // phones: the header's small icons (反転・オプション・ホーム, 28 px) answer a finger over a 44 px band (2026-12-05 ユーザー
   // 「戻るボタンが効かない」「操作しにくい」): an invisible ::after stretches each one's tap area, a little less than the gap sideways
   try { const st2 = document.createElement('style'); st2.id = 'hb-hit';
-    st2.textContent = '@media (pointer:coarse){.brand-r>a,.brand-r>button{position:relative}.brand-r>a::after,.brand-r>button::after{content:"";position:absolute;inset:-9px -3px}}';
+    st2.textContent = '@media (pointer:coarse){.brand-r>a,.brand-r>button{position:relative}.brand-r>a::after,.brand-r>button::after{content:"";position:absolute;inset:-9px -3px}}'
+      // the online dock's buttons (each game's .dk-btn: text 30 px, the go button 32 px): one height, one top (2026-12-05 揃い)
+      + '.dock-bar .dk-btn{box-sizing:border-box;height:32px;display:inline-flex;align-items:center;justify-content:center}'
+      // the bar's info chips: a Japanese line is 29 px, a number 26 px — one height (揃い)
+      + '.hb-info .hb-chip{box-sizing:border-box;min-height:29px}';
     (document.head || document.documentElement).appendChild(st2); } catch (e) {}
 'use strict';
 // PC layout (common spec): mouse + wide enough for left panel + board + right panel, and not a tall window; otherwise the phone layout

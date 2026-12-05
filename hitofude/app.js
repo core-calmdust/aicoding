@@ -1130,5 +1130,14 @@ async function boot() {
   document.body.classList.add('ready');
 }
 window.HitoApp = { playVar: (k, s) => loadVar().then(() => playVar(k, s)), closeClear, get LANG() { return LANG; }, t, get board() { return board; }, ensureBoard, get G() { return G; }, play, playDaily, openRules, show, E: HE, B: HB, SND, get theme() { return DB.theme; }, applyTheme, get DB() { return DB; }, get M() { return M; } };
+// (2026-12-05 ユーザー「上のメニューバー（共通ヘッダー）は常に出ているように」) PC・タブレット: the home's top bar (series · logo ·
+// 実績・ルール・設定・ホーム) stays at the top of every screen — the stage list, the game, the clear card; the screens below take the
+// height that is left (--toph). Phones keep it on the home only (the board needs the height).
+(function keepTop() {
+  const top = document.querySelector('#home > header.top'); if (!top) return;
+  document.body.insertBefore(top, document.body.firstChild); document.body.classList.add('gtop');
+  const set = () => document.documentElement.style.setProperty('--toph', (top.getClientRects().length ? top.offsetHeight : 0) + 'px');
+  try { new ResizeObserver(set).observe(top); } catch (e) {} addEventListener('resize', set); set();
+})();
 boot();
 })();
