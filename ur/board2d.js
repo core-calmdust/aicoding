@@ -222,10 +222,14 @@
       const V = VIEW[o];
       host.insertAdjacentHTML('beforeend', `<svg xmlns="${NS}" class="ur-board ur-${o}" viewBox="${V.join(' ')}" style="display:block;width:100%;height:100%;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent">${defs(p, design, pcs)}<g class="ur-img"></g><g class="ur-tray"></g><g class="ur-under"></g><g class="ur-hit"></g><g class="ur-pieces"></g><g class="ur-tgs"></g><g class="ur-over" pointer-events="none"></g></svg>`);
       svg = host.lastChild; [gImg, gTray, gUnder, gHit, gPieces, gTg, gOver] = ['img', 'tray', 'under', 'hit', 'pieces', 'tgs', 'over'].map(k => svg.querySelector('.ur-' + k));
+      // (rules course, 2026-12-05) hitCells: a tap on a piece goes to its square / tray (pieces take no taps), and each tray also takes taps
+      // in a margin around it, so every target is ≥ 44 px on a phone without changing the picture
+      if (opts.hitCells) gPieces.setAttribute('pointer-events', 'none');
       const R = IMG[o]; el('image', Object.assign({ href: boardHref(design, o), preserveAspectRatio: 'none' }, imgAttr(o, R)), gImg);
       // trays: a faint recess with an empty socket for each piece
       for (const side of [0, 1]) for (const kind of ['start', 'goal']) {
         const [x, y, w, h] = trayBox(o, side, kind), g = el('g', { class: `ur-trayb ur-${kind}`, 'data-side': side, 'data-kind': kind }, gTray);
+        if (opts.hitCells) { const pd = 95; el('rect', { x: x - pd, y: y - pd, width: w + 2 * pd, height: h + 2 * pd, fill: 'transparent' }, g); }
         if (SD(o)) {   // a side column: a dark recess with an empty socket for each piece (the frame and the label: countsSVG)
           el('rect', { x, y, width: w, height: h, rx: 16, fill: 'rgba(0,0,0,.2)' }, g);
           for (const [cx, cy] of traySlots(o, side, kind)) el('circle', { cx, cy, r: SLD / 2 - 1, fill: 'rgba(0,0,0,.16)', stroke: 'rgba(255,255,255,.08)', 'stroke-width': 1.5 }, g);
@@ -251,7 +255,7 @@
       el('circle', { class: 'sh', r: PD * .56, cx: 3, cy: 6, fill: `url(#${p}sh)` }, g);
       el('circle', { class: 'sel', r: PD / 2 + 6, fill: 'none', stroke: '#ffd65a', 'stroke-width': 6, opacity: 0 }, g);
       el('use', { href: `#${p}p${side}`, x: -PD * .5556, y: -PD * .5556, width: PD * 1.111, height: PD * 1.111 }, g);
-      if (interactive) g.style.cursor = 'pointer';
+      if (interactive && !opts.hitCells) g.style.cursor = 'pointer';
       return g;
     }
     function place(g, x, y, s, lift = 0) {

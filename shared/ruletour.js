@@ -28,6 +28,7 @@
 // The FIRST page of every tour is an intro page built with RuleTour.intro(...) (history / how to win / culture).
 //   tour.open(i)  tour.render()  tour.stop()  tour.page  tour.visible()
 //
+// page option ownSize: true — this page's board is sized by its own text only (and the page is left out of the others' sizing)
 // api (inside setup): board, ok(msg, {next, delay}) — ✓ then auto-advance to the next page after ~1.8 s, next(delay), ng(msg, {reset=true, delay=2400}), say(msg, cls), done(), reset(),
 //   alive() (false once the page changed), sleep(ms) (resolves only while alive), timer(fn, ms), watch() (shows "watch…"),
 //   setTask(html)
@@ -311,9 +312,9 @@ html[lang=ar] .rt-body,html[lang=ar] .rt h2.rt-title,html[lang=ar] .rt-task,html
   .rt:not(#_):not(#_) > .rt-hd{margin:0 0 4px;min-height:44px}
   .rt:not(#_):not(#_) > .rt-bar{padding-top:6px}
   .rt:not(#_):not(#_) :is(.rt-bar, .rt-finish) button{min-height:44px;font-size:15px}
-  .rt:not(#_):not(#_).rt-row .rt-main.has-board > .rt-side{padding:10px 14px}
+  .rt:not(#_):not(#_).rt-row .rt-main.has-board > .rt-side{padding:8px 13px}
   .rt:not(#_):not(#_).rt-row .rt-main.has-board .rt-task{margin-top:8px}
-  .rt:not(#_):not(#_) h2.rt-title{font-size:17.5px;margin-bottom:4px}
+  .rt:not(#_):not(#_) h2.rt-title{font-size:17.5px;margin-bottom:2px}
   .rt:not(#_):not(#_) .rt-body{font-size:15px;line-height:1.55}
   .rt:not(#_):not(#_) .rt-task{font-size:15px}
   .rt-fin-emb{width:64px;height:64px}
@@ -342,9 +343,10 @@ html[lang=ar] .rt-body,html[lang=ar] .rt h2.rt-title,html[lang=ar] .rt-task,html
   .rt:not(#_):not(#_) .rt-main:not(.has-board):has(> .rt-html > .tour-pic) > .rt-html{grid-column:2;grid-row:1 / 3;margin:0;min-height:0;height:100%;display:flex;align-items:center;justify-content:center}
   .rt:not(#_):not(#_) .rt-main:not(.has-board) > .rt-html > .tour-pic{height:100%;max-height:100%;min-height:0;display:flex;align-items:center;justify-content:center;gap:8px}
   .rt:not(#_):not(#_) .rt-main:not(.has-board) > .rt-html > .tour-pic > svg{height:100%;width:auto;max-width:48vw;max-height:100%}
-  /* (2026-12-05) the ✓/✗ message never runs under Back / Next: the card scrolls inside as a whole, ↺ is a square icon button */
-  .rt:not(#_):not(#_) .rt-main.has-board > .rt-side{overflow-y:auto;overscroll-behavior:contain}
-  .rt:not(#_):not(#_) .rt-main.has-board .rt-text, .rt:not(#_):not(#_).rt-row .rt-main.has-board .rt-text{flex:0 0 auto;overflow:visible;-webkit-mask-image:none;mask-image:none}
+  /* (2026-12-05 v3) the task card always stays in sight (a ✓/✗ takes the task line's place, so it never grows): a text too long for the
+     card scrolls by itself above it, with a fade at its foot; ↺ is a square icon button */
+  .rt:not(#_):not(#_) .rt-main.has-board > .rt-side{overflow:hidden}
+  .rt:not(#_):not(#_) .rt-main.has-board .rt-text, .rt:not(#_):not(#_).rt-row .rt-main.has-board .rt-text{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
   .rt:not(#_):not(#_) .rt-again{width:44px;padding:0;justify-content:center;border-radius:var(--rt-br,14px);margin-top:4px}
   .rt:not(#_):not(#_) .rt-again span{display:none}
   .rt:not(#_):not(#_) .rt-msg{margin-top:4px;font-size:14px;line-height:1.42}
@@ -509,7 +511,11 @@ function create(o) {
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { for (const k in tnCache) delete tnCache[k]; if (visible()) fit(); });
   function textNeed(w, full) {   // full: title + text + the whole task card (side by side)
     const m = mount(), main = m && m.querySelector('.rt-main'); if (!main) return 0;
-    const key = Math.round(w) + '|' + document.documentElement.lang + '|' + innerWidth + (full ? '|f' : ''); if (tnCache[key] != null) return tnCache[key];
+    // (2026-12-05) a page with P.ownSize (a long text over a smaller board — タフルのアード・リー…) gets its own board size from its own
+    // text, and is left out of the others' (their board keeps one size and is not made small for it)
+    const cur = pages[tour.page], own = !!(cur && cur.setup && val(cur.ownSize)), list = own ? [cur] : pages.filter(P => !val(P.ownSize));
+    textNeed.own = own;
+    const key = Math.round(w) + '|' + document.documentElement.lang + '|' + innerWidth + (full ? '|f' : '') + (own ? '|' + cur.id : ''); if (tnCache[key] != null) return tnCache[key];
     const pr = document.createElement('div'); pr.className = 'rt-text';
     pr.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;width:${w}px;height:auto;max-height:none;overflow:visible;-webkit-mask-image:none;mask-image:none`;
     // (2026-12-05) …plus whatever a long task line (3 lines and more) needs past the 2 lines box2() keeps for it, so the text of such
@@ -518,7 +524,7 @@ function create(o) {
     tq.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;width:${w}px;box-sizing:border-box;height:auto`;
     main.appendChild(pr); main.appendChild(tq); let mx = 0;
     const fs = parseFloat(getComputedStyle(tq).fontSize) || 15, base = fs * 1.5 * 2 + parseFloat(getComputedStyle(tq).paddingTop) + parseFloat(getComputedStyle(tq).paddingBottom) + 3;
-    for (const P of pages) {
+    for (const P of list) {
       if (!P.setup || P.finish) continue;
       let ex = 0; try { const q = val(P.task); if (q) { tq.innerHTML = `<div class="rt-q"><i class="rt-qi"></i><span>${q}</span></div>`; ex = full ? tq.offsetHeight + (parseFloat(getComputedStyle(tq).marginTop) || 0) : Math.max(0, tq.offsetHeight - base); } } catch (e) {}
       // P.measure: other texts the page may show in its body (e.g. after a tap) — room is kept for them too
@@ -536,7 +542,7 @@ function create(o) {
     if (!b) return false;
     for (let k2 = 0; k2 < 2; k2++) {   // (side by side on a short screen the buttons leave the flow: main grows, so measure once more)
       const was = rt.classList.contains('rt-row');
-      rt.classList.toggle('rt-row', b.row); rt.classList.toggle('rt-col', !b.row); rt.classList.toggle('rt-wide', !!b.wide); rt.classList.toggle('rt-barR', !!b.barR);
+      rt.classList.toggle('rt-row', b.row); rt.classList.toggle('rt-col', !b.row); rt.classList.toggle('rt-wide', !!b.wide); rt.classList.toggle('rt-barR', !!b.barR); rt.dataset.room = b.room; rt.dataset.roomW = b.roomW;   // (the room the board's row / column has: tools/ruletour-audit.js)
       for (const k in b.vars) rt.style.setProperty(k, b.vars[k]);
       rt.dataset.bh0 = b.bh;
       if (was === b.row && k2) break;
@@ -725,7 +731,7 @@ function box2(main, aspect, need) {
   const WB = W + 2 * bx;
   // column: leave room for the tallest page text (need(width)), but keep the board at least ~88% of the width
   let tcol = tmin;
-  if (need && !pc) { const nd = need(W - 24); if (nd > tmin) { const minB = Math.min(WB, Math.max(240, WB * .8)), cap0 = fit(WB, H - th - tmin - gap); tcol = Math.min(nd, Math.max(tmin, H - th - gap - Math.min(cap0[1], minB / ar, ar < 1 ? (H - th - gap) * .62 : 1e9))); } }   // (tall boards — セネト: the floor is on the height)
+  if (need && !pc) { const nd = need(W - 24); if (nd > tmin) { const minB = need.own ? Math.min(WB, Math.max(150, WB * .48)) : Math.min(WB, Math.max(240, WB * .8)), cap0 = fit(WB, H - th - tmin - gap); tcol = Math.min(nd, Math.max(tmin, H - th - gap - Math.min(cap0[1], minB / ar, ar < 1 ? (H - th - gap) * .62 : 1e9))); } }   // (tall boards — セネト: the floor is on the height)
   const col = fit(WB, H - th - tcol - gap);
   const hdR = !pc && innerHeight <= 560 ? 50 : 0;   // (held sideways: the step bar sits over the board column)
   const row = fit(Math.min(W - tw - cgap, W * .66), H - hdR);
@@ -743,18 +749,23 @@ function box2(main, aspect, need) {
   // board a step at a time until it does (never below 60% of the height)
   if (isRow && !pc && need) {
     // (measured: title + text + the task card of each page; + the card's padding / border, + Back / Next under the card)
-    const barH = innerHeight <= 560 ? 54 : 0, pad = 30, sideV = 24;
+    const barH = innerHeight <= 560 ? 54 : 0, pad = 28, sideV = 20;
     const fits = (w, room) => need(Math.max(160, W - w - cgap - pad), true) + sideV + room <= H;
-    for (let k = 0; k < 14; k++) { if (fits(bw, barH) || bh < H * .6) break; bw *= .95; bh *= .95; }
-    // still too long (a page with a long text and a list): Back / Next move under the board, so the text card has the whole height
-    if (barH && !fits(bw, barH)) { const [w2, h2] = fit(Math.min(W - tw - cgap, W * .66), H - hdR - 58); if (h2 >= H * .5) { barR = true; bw = w2; bh = h2; for (let k = 0; k < 8; k++) { if (fits(bw, 0) || bh < H * .5) break; bw *= .95; bh *= .95; } } }
+    // (2026-12-05 v3) the board never goes below 90% of its column (the squares of big boards — ヤンギ・タフル… — stay as large as the
+    // screen allows); the text that still does not fit scrolls inside its card (a fade at its foot shows there is more)
+    const floor = (H - hdR) * .9;
+    for (let k = 0; k < 14; k++) { if (fits(bw, barH) || bh * .95 < floor) break; bw *= .95; bh *= .95; }
+    // still too long (a page with a long text and a list): Back / Next move under the board, so the text card has the whole height —
+    // only when the text then fits whole
+    if (barH && !fits(bw, barH)) { const [w2, h2] = fit(Math.min(W - tw - cgap, W * .66), H - hdR - 58); if (fits(w2, 0)) { barR = true; bw = w2; bh = h2; } }
   }
+  const room = isRow ? H - hdR - (barR ? 58 : 0) : H - th - tcol - gap, roomW = isRow ? Math.min(W - tw - cgap, W * .66) : WB;
   if (isRow) bx = 0;
   else if (!pc && fill) { const fh = H - th - tcol - gap; bw = WB; bh = Math.max(bh, Math.min(fh, bw * 1.25)); }
   const cap = pc ? 640 : 560; if (Math.max(bw, bh) > cap) { const k = cap / Math.max(bw, bh); bw *= k; bh *= k; }
   bw = Math.floor(bw); bh = Math.floor(bh);
   if (bw <= W) bx = 0; else bx = Math.ceil((bw - W) / 2);
-  return { row: isRow, barR, bw, bh, wide: bx > 0, vars: { '--rt-bx': bx + 'px', '--rt-bw': bw + 'px', '--rt-bh': bh + 'px', '--rt-th': th + 'px', '--rt-gap': gap + 'px', '--rt-cgap': cgap + 'px' } };
+  return { row: isRow, barR, room: Math.floor(room), roomW: Math.floor(roomW), bw, bh, wide: bx > 0, vars: { '--rt-bx': bx + 'px', '--rt-bw': bw + 'px', '--rt-bh': bh + 'px', '--rt-th': th + 'px', '--rt-gap': gap + 'px', '--rt-cgap': cgap + 'px' } };
 }
 // the previous template's board box (kept for games with their own rules screen: dots/learn.js)
 function box(main, aspect, need) {

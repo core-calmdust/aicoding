@@ -579,7 +579,7 @@
     const host = api.board;
     const V = vert();
     host.innerHTML = `<div class="urt${V ? ' urt-v' : ''}" dir="ltr"><div class="urt-b"></div><div class="urt-dr"${cfg.noDice ? ' style="visibility:hidden"' : ''}><div class="urt-d"></div><span class="urt-n"></span><button type="button" class="urt-btn">${T('roll')}</button></div></div>`;
-    const view = B().mount(host.querySelector('.urt-b'), V ? { orient: 'v', flip: true, notch: true, design: O.design, pieces: O.pieces, speed: O.speed } : { orient: 'h', design: O.design, pieces: O.pieces, speed: O.speed });
+    const view = B().mount(host.querySelector('.urt-b'), V ? { orient: 'v', flip: true, notch: true, design: O.design, pieces: O.pieces, speed: O.speed, hitCells: true } : { orient: 'h', design: O.design, pieces: O.pieces, speed: O.speed, hitCells: true });
     const dc = B().dice(host.querySelector('.urt-d'), { style: O.pieces });
     const btn = host.querySelector('.urt-btn'), nEl = host.querySelector('.urt-n');
     const ctl = { s: E().clone(cfg.s), n: null, phase: cfg.noDice ? 'none' : 'roll', k: 0, busy: false, view, extra: [] };
