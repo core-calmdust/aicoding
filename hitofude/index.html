@@ -84,7 +84,7 @@
       <button class="cb" id="cReset" type="button" data-i18n-title="g.reset"></button><i></i>
       <button class="cb" id="cHint" type="button" data-i18n-title="g.hint"><sup id="hintN">5</sup></button>
     </div>
-    <div class="pauseov" id="pauseOv" hidden><div><b data-i18n="g.paused">一時停止中</b><button class="btn go big" id="pauseGo" type="button" data-i18n="g.resume">つづける</button></div></div>
+    <div class="pauseov" id="pauseOv" hidden data-pveil><div><b data-i18n="g.paused">一時停止中</b><button class="btn go big" id="pauseGo" data-pveil-go type="button" data-i18n="g.resume">つづける</button></div></div>
   </section>
 </div>
 <div class="clearov" id="clearOv" hidden></div>
@@ -106,6 +106,7 @@
 <script src="../shared/gacha-econ.js?v=2"></script>
 <script src="meta.js?v=9"></script>
 <script src="../shared/wheelback.js?v=1"></script>
+<script src="../shared/pauseveil.js?v=1"></script>
 <script src="app.js?v=35"></script>
 <script src="../shared/tapword.js?v=1"></script>
 <script src="rules.js?v=4"></script>

@@ -643,3 +643,7 @@ body.scompact .skey .kd{top:4px;inset-inline-start:5px;font-size:11px;padding:2p
 .sgl.dg .sgline b{grid-column:2;grid-row:1;line-height:1.35}
 .sgl.dg .sgline em{grid-column:3;grid-row:1;justify-self:end}
 .sgl.dg .sgline small{grid-column:2/4;grid-row:2;line-height:1.4}
+
+/* the pause veil (shared/pauseveil.js): the card in the sheet colours, as wide as its content */
+.scov[data-pveil]{--pv-card:var(--sheet);--pv-ink:var(--ink)}
+.scov[data-pveil] .sbrief{width:auto;min-width:min(300px,calc(100vw - 48px))}
