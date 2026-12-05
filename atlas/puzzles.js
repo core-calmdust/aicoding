@@ -23,7 +23,7 @@
     go: { guide: '../images/atlas/g-stone.webp', name: { ja: 'ゴイシペン', en: 'Stoneguin', zh: '棋石企鹅', ko: '바둑돌펭', es: 'Pingüipiedra', fr: 'Pingopierre', pt: 'Pinguipedra', de: 'Steinguin', hi: 'स्टोनगुइन', ar: 'بطريق الحجر', ru: 'Стоунгвин', 'zh-TW': '棋子企鵝', id: 'Stoneguin', tr: 'Stoneguin' } },
     hex: { guide: '../images/atlas/g-stone.webp', name: { ja: 'ゴイシペン', en: 'Stoneguin', zh: '棋石企鹅', ko: '바둑돌펭', es: 'Pingüipiedra', fr: 'Pingopierre', pt: 'Pinguipedra', de: 'Steinguin', hi: 'स्टोनगुइन', ar: 'بطريق الحجر', ru: 'Стоунгвин', 'zh-TW': '棋子企鵝', id: 'Stoneguin', tr: 'Stoneguin' } },
     checkers: { guide: '../images/atlas/g-crab.webp', name: { ja: 'チェッカニ', en: 'Checkrab', zh: '跳棋蟹', ko: '체카니', es: 'Checkrab', fr: 'Checkrab', pt: 'Checkrab', de: 'Checkrab', hi: 'चेकरैब', ar: 'تشيكراب', ru: 'Чекраб', 'zh-TW': '跳棋蟹', id: 'Checkrab', tr: 'Checkrab' } },
-    janggi: { guide: '../images/atlas/g-shogi.webp', name: { ja: 'ショウギツネ', en: 'Shogitsune', zh: '将棋狐', ko: '쇼기츠네', es: 'Shogitsune', fr: 'Shogitsune', pt: 'Shogitsune', de: 'Shogitsune', hi: 'शोगित्सुने', ar: 'شوغيتسوني', ru: 'Сёгицунэ', 'zh-TW': '將棋狐', id: 'Shogitsune', tr: 'Shogitsune' } },   // (the janggi guide = atlas/rules/janggi.js, 2026-11-24)
+    janggi: { guide: '../images/atlas/av/jangpanda-1.webp', name: {"ja":"チャンギパンダ","en":"Janggipanda","zh":"棋盘团团","zh-TW":"棋盤團團","ko":"장기판다","es":"Janggipanda","fr":"Janggipanda","pt":"Janggipanda","de":"Janggipanda","hi":"जांगीपांडा","ar":"جانغيباندا","ru":"Чангипанда","id":"Janggipanda","tr":"Janggipanda"} },   // (the janggi guide = atlas/rules/janggi.js: チャンギパンダ, 2026-12-05)
     xiangqi: { guide: '../images/atlas/g-shogi.webp', name: { ja: 'ショウギツネ', en: 'Shogitsune', zh: '将棋狐', ko: '쇼기여우', es: 'Shogizorro', fr: 'Shogirenard', pt: 'Shogiraposa', de: 'Shogifuchs', hi: 'शोगी लोमड़ी', ar: 'ثعلب الشوغي', ru: 'Сёгицунэ', 'zh-TW': '將棋狐', id: 'Shogitsune', tr: 'Shogitsune' } },   // (the xiangqi guide is the shogi fox, as atlas/rules/xiangqi.js)
     backgammon: { guide: '../images/atlas/g-dice.webp', name: {"ja":"ダイスン","en":"Dicepup","zh":"骰子汪","ko":"다이슨","es":"Dicepup","fr":"Dicepup","pt":"Dicepup","de":"Dicepup","hi":"डाइसपप","ar":"دايس باب","ru":"Дайспап","zh-TW":"骰子汪","id":"Dicepup","tr":"Dicepup"} },
     senet: { noPz: true, guide: '../images/atlas/av/camel-2.webp', name: {"ja":"セティ","en":"Seti","zh":"塞提","ko":"세티","es":"Seti","fr":"Seti","pt":"Seti","de":"Seti","hi":"सेती","ar":"سيتي","ru":"Сети","zh-TW":"塞提","id":"Seti","tr":"Seti"} },   // (senet: セティ, the rules tour's camel, guides the 3D lessons; no puzzles — addendum 2026-11-24)
@@ -41,7 +41,7 @@
     breakthrough: { guide: '../images/atlas/av/bishop-0.webp', name: { ja: 'ビショパカ', en: 'Bishpaca', zh: '主教驼驼', 'zh-TW': '主教駝駝', ko: '비쇼파카', es: 'Bishpaca', fr: 'Bishpaca', pt: 'Bishpaca', de: 'Bishpaca', ru: 'Бишпака', tr: 'Bishpaca', id: 'Bishpaca', hi: 'बिशपाका', ar: 'بيشباكا' } },   // (ビショパカ, the guide of atlas/rules/breakthrough.js, 2026-12-05)
     latrunculi: { guide: '../images/atlas/av/pawn-0.webp', name: { ja: 'ポンメェ', en: 'Pawnlamb', zh: '小兵咩', 'zh-TW': '小兵咩', ko: '폰메', es: 'Pawnlamb', fr: 'Pawnlamb', pt: 'Pawnlamb', de: 'Pawnlamb', hi: 'पॉनलैंब', ar: 'باون لامب', ru: 'Понлэмб', id: 'Pawnlamb', tr: 'Pawnlamb' } },   // (ポンメェ, the guide of atlas/rules/latrunculi.js)
     ugolki: { guide: '../images/atlas/g-owl.webp', name: { ja: 'モリフク', en: 'Millowl', zh: '方阵猫头鹰', 'zh-TW': '方陣貓頭鷹', ko: '모리후쿠', es: 'Millowl', fr: 'Millowl', pt: 'Millowl', de: 'Millowl', hi: 'मिलआउल', ar: 'ميل أول', ru: 'Миллоул', id: 'Millowl', tr: 'Millowl' } },   // (モリフク, the guide of atlas/rules/ugolki.js)
-    konane: { guide: '../images/atlas/g-crab.webp', name: {"ja":"チェッカニ","en":"Checkrab","zh":"跳棋蟹","zh-TW":"跳棋蟹","ko":"체카니","es":"Checkrab","fr":"Checkrab","pt":"Checkrab","de":"Checkrab","hi":"चेकरैब","ar":"تشيكراب","ru":"Чекраб","id":"Checkrab","tr":"Checkrab"} },   // (the guide of atlas/rules/konane.js)
+    konane: { guide: '../images/atlas/av/papamoo-1.webp', name: {"ja":"パパモー","en":"Papamoo","zh":"石盘哞哞","zh-TW":"石盤哞哞","ko":"파파모","es":"Papamoo","fr":"Papamoo","pt":"Papamoo","de":"Papamoo","hi":"पापामू","ar":"بابامو","ru":"Папаму","id":"Papamoo","tr":"Papamoo"} },   // (the guide of atlas/rules/konane.js: パパモー, 2026-12-05)
     foxgeese: { guide: '../images/atlas/av/duck-0.webp', name: {"ja":"ドミダック","en":"Dominoduck","zh":"骨牌鸭鸭","zh-TW":"骨牌鴨鴨","ko":"도미닥","es":"Dominoduck","fr":"Dominoduck","pt":"Dominoduck","de":"Dominoduck","hi":"डोमिनोडक","ar":"دومينو دك","ru":"Доминоутка","id":"Dominoduck","tr":"Dominoduck"} },   // (the guide of atlas/rules/foxgeese.js)
     diamond: { guide: '../images/atlas/av/marble-1.webp', name: { ja: 'ビーダマライム', en: 'Marblob', zh: '弹珠咕噜', 'zh-TW': '彈珠咕嚕', ko: '비다마라이무', es: 'Marblob', fr: 'Marblob', pt: 'Marblob', de: 'Marblob', hi: 'मार्बलॉब', ar: 'ماربلوب', ru: 'Марблоб', id: 'Marblob', tr: 'Marblob' } },   // (the guide of atlas/rules/diamond.js)
     peg: { guide: '../images/atlas/av/marble-2.webp', name: { ja: 'ビーユ', en: 'Bille', zh: '比尤', ko: '비유', es: 'Bille', fr: 'Bille', pt: 'Bille', de: 'Bille', hi: 'बिय', ar: 'بيّ', ru: 'Бий', 'zh-TW': '比尤', id: 'Bille', tr: 'Bille' } },
@@ -834,7 +834,7 @@
   /* ---------- kōnane (2026-11-24 担当C): konane/puzzles.json ("win in N": leave the opponent without a jump — w1…w5, the themes stop
      and chain; konane/app.js puzzleMove), the full game's records 'aicoding-konane-puzzles' { '<theme>-<j>': stars }. Texts:
      konane/i18n-kn.js + i18n-kn-more.js (a sandbox, over the I18N the page builds from checkers/i18n.js); on the 3D table
-     チェッカニ's words (atlas/games/konane-pz.js AtlasKonanePz). Checked by tools/lesson-verify-konane.js. ---------- */
+     パパモー's words (atlas/games/konane-pz.js AtlasKonanePz). Checked by tools/lesson-verify-konane.js. ---------- */
   BOOK.konane = {
     url: '../konane/puzzles.json?v=6', KEY: 'aicoding-konane-puzzles', LAST: 'aicoding-konane-pz-last', data: null, I: null,
     ICO: { Win: '<path d="M5 18h14M6 18l-1-9 4 3 3-6 3 6 4-3-1 9"/>', Tac: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>' },
@@ -858,7 +858,7 @@
     save(p, stars, daily) { const pr = this.pr(); pr[p.rk] = Math.max(this.sv(pr[p.rk]), stars); store.set(this.KEY, pr); if (!daily) store.set(this.LAST, String(p.i)); },
     cats(lang) { return ['Win', 'Tac'].filter(k => this.data.themes.some(T => T.grp === k)).map(k => ({ k, name: this.tx('pz.grp' + k, lang), desc: this.tx('pz.grp' + k + 'Sub', lang), icon: `<svg viewBox="0 0 24 24">${this.ICO[k]}</svg>` })); },
     look(i, lang) { const T = this.data.themes[i], P = T.puzzles[0]; return { desc: this.tx('pz.th.' + T.id + '.sub', lang), board: P ? 'kn:' + JSON.stringify(P.s) : '' }; },
-    guide: '../images/atlas/g-crab.webp',
+    guide: '../images/atlas/av/papamoo-1.webp',
   };
   /* ---------- ugolki (2026-11-24 担当D): ugolki/puzzles.json ("win within N": the race of the corners, the opponent defends with
      its most stubborn reply — x2, w3 … b5; ugolki/app.js puzzleMove), the full game's records 'aicoding-ugolki-puzzles'
@@ -1216,10 +1216,10 @@
 
   /* ---------- janggi (2026-11-24, 担当D): janggi/puzzles.json (mate in 1–3, checks-only mate in 4 and 5+; the same "mate in N" runner
      as xiangqi, kind 'xq'), the full game's records 'aicoding-janggi-puzzles' { '<theme>-<j>': stars }, the last theme
-     'aicoding-janggi-pz-last', the daily 'aicoding-janggi-daily'. Texts: janggi/i18n.js; on the 3D table in Japanese ショウギツネ's
+     'aicoding-janggi-pz-last', the daily 'aicoding-janggi-daily'. Texts: janggi/i18n.js; on the 3D table in Japanese チャンギパンダ's
      wording (atlas/games/janggi-pz.js AtlasJanggiPz). Checked by tools/lesson-verify-janggi.js. ---------- */
   BOOK.janggi = Object.assign({}, BOOK.xiangqi, {
-    url: '../janggi/puzzles.json?v=3', KEY: 'aicoding-janggi-puzzles', LAST: 'aicoding-janggi-pz-last', data: null, I: null,
+    url: '../janggi/puzzles.json?v=3', guide: '../images/atlas/av/jangpanda-1.webp', KEY: 'aicoding-janggi-puzzles', LAST: 'aicoding-janggi-pz-last', data: null, I: null,
     tx(k, lang, v) { const V = (window.AtlasJanggiPz || {})[lang]; let x = V && V[k]; if (x === undefined) return BOOK.xiangqi.tx.call(this, k, lang, v); if (Array.isArray(x)) x = x[(this.txN[k] = ((this.txN[k] == null ? -1 : this.txN[k]) + 1)) % x.length];   /* (ショウギツネ's variants in turn) */ return v ? fill(x, v) : x; },
     txN: {},
     cats(lang) { const has = new Set(this.data.themes.map(T => T.grp)); return BOOK.xiangqi.cats.call(this, lang).filter(c => has.has(c.k)); },
@@ -1299,23 +1299,23 @@
     hi: { hi: 'मैं शोगित्सुने हूँ! शियांगची मात पहेलियों से गणना मज़बूत करें।', out: 'मात नहीं हुई — चालों की सीमा: {n}…', mid: 'बढ़िया! बची चालें: {n}।' },
     ar: { hi: 'أنا شوغيتسوني! لنقوِّ الحساب بألغاز المات في الشيانغتشي.', out: 'لم يتحقق المات — حدّ النقلات: {n}…', mid: 'رائع! بقي {n}.' },
   };
-  // the guide's lines for the janggi mates (ショウギツネ, as atlas/rules/janggi.js; the rest are the game's own texts)
+  // the guide's lines for the janggi mates (チャンギパンダ, as atlas/rules/janggi.js; the rest are the game's own texts)
   // (mid also follows a move off the line — pz.stray — so it only counts the moves left, no praise: 2026-11-24 追20)
   const JGX = {
-    ja: { hi: 'やあ、ショウギツネだよ！ チャンギの詰めで読みをきたえよう。', out: '{n}手以内には詰ませられなかった…', mid: '残りはあと{n}手だよ。' },
-    en: { hi: "Shogitsune here! Let's train your reading with janggi mates!", out: "Couldn't mate — move limit: {n}…", mid: 'Moves left: {n}.' },
-    zh: { hi: '我是将棋狐！用韩国象棋杀局锻炼计算力吧！', out: '没能在{n}步内将死……', mid: '还剩{n}步。' },
-    'zh-TW': { hi: '我是將棋狐！用韓國象棋殺局鍛鍊計算力吧！', out: '沒能在{n}步內將死……', mid: '還剩{n}步。' },
-    ko: { hi: '쇼기츠네야! 장기 묘수풀이로 수읽기를 단련하자!', out: '{n}수 안에 외통을 만들지 못했어…', mid: '{n}수 남았어.' },
-    es: { hi: '¡Soy Shogitsune! Entrena tu cálculo con mates de janggi.', out: 'No se logró el mate — límite de jugadas: {n}…', mid: 'Jugadas restantes: {n}.' },
-    fr: { hi: 'C’est Shogitsune ! Entraîne ton calcul avec des mats de janggi.', out: 'Pas de mat — limite de coups : {n}…', mid: 'Coups restants : {n}.' },
-    pt: { hi: 'Aqui é a Shogitsune! Treine o cálculo com mates de janggi.', out: 'Não deu mate — limite de lances: {n}…', mid: 'Lances restantes: {n}.' },
-    de: { hi: 'Hier ist Shogitsune! Trainiere dein Rechnen mit Janggi-Mattaufgaben.', out: 'Kein Matt – Zuglimit: {n}…', mid: 'Verbleibende Züge: {n}.' },
-    ru: { hi: 'Это Сёгицунэ! Тренируем расчёт на задачах на мат в чанги.', out: 'Мат не получился — лимит ходов: {n}…', mid: 'Осталось ходов: {n}.' },
-    tr: { hi: 'Ben Shogitsune! Janggi mat bulmacalarıyla hesap gücünü geliştirelim.', out: '{n} hamlede mat gelmedi…', mid: '{n} hamle kaldı.' },
-    id: { hi: 'Aku Shogitsune! Ayo latih perhitungan dengan soal skakmat janggi.', out: 'Skakmat tidak tercapai dalam {n} langkah…', mid: 'Sisa {n} langkah.' },
-    hi: { hi: 'मैं शोगित्सुने हूँ! जांग्गी मात पहेलियों से गणना मज़बूत करें।', out: 'मात नहीं हुई — चालों की सीमा: {n}…', mid: 'बची चालें: {n}।' },
-    ar: { hi: 'أنا شوغيتسوني! لنقوِّ الحساب بألغاز المات في الجانغي.', out: 'لم يتحقق المات — حدّ النقلات: {n}…', mid: 'بقي {n}.' },
+    ja: { hi: 'やあ、チャンギパンダだよ！ チャンギの詰めで読みをきたえよう。', out: '{n}手以内には詰ませられなかった…', mid: '残りはあと{n}手だよ。' },
+    en: { hi: "Janggipanda here! Let's train your reading with janggi mates!", out: "Couldn't mate — move limit: {n}…", mid: 'Moves left: {n}.' },
+    zh: { hi: '我是棋盘团团！用韩国象棋杀局锻炼计算力吧！', out: '没能在{n}步内将死……', mid: '还剩{n}步。' },
+    'zh-TW': { hi: '我是棋盤團團！用韓國象棋殺局鍛鍊計算力吧！', out: '沒能在{n}步內將死……', mid: '還剩{n}步。' },
+    ko: { hi: '장기판다야! 장기 묘수풀이로 수읽기를 단련하자!', out: '{n}수 안에 외통을 만들지 못했어…', mid: '{n}수 남았어.' },
+    es: { hi: '¡Soy Janggipanda! Entrena tu cálculo con mates de janggi.', out: 'No se logró el mate — límite de jugadas: {n}…', mid: 'Jugadas restantes: {n}.' },
+    fr: { hi: 'C’est Janggipanda ! Entraîne ton calcul avec des mats de janggi.', out: 'Pas de mat — limite de coups : {n}…', mid: 'Coups restants : {n}.' },
+    pt: { hi: 'Aqui é o Janggipanda! Treine o cálculo com mates de janggi.', out: 'Não deu mate — limite de lances: {n}…', mid: 'Lances restantes: {n}.' },
+    de: { hi: 'Hier ist Janggipanda! Trainiere dein Rechnen mit Janggi-Mattaufgaben.', out: 'Kein Matt – Zuglimit: {n}…', mid: 'Verbleibende Züge: {n}.' },
+    ru: { hi: 'Это Чангипанда! Тренируем расчёт на задачах на мат в чанги.', out: 'Мат не получился — лимит ходов: {n}…', mid: 'Осталось ходов: {n}.' },
+    tr: { hi: 'Ben Janggipanda! Janggi mat bulmacalarıyla hesap gücünü geliştirelim.', out: '{n} hamlede mat gelmedi…', mid: '{n} hamle kaldı.' },
+    id: { hi: 'Aku Janggipanda! Ayo latih perhitungan dengan soal skakmat janggi.', out: 'Skakmat tidak tercapai dalam {n} langkah…', mid: 'Sisa {n} langkah.' },
+    hi: { hi: 'मैं जांगीपांडा हूँ! जांग्गी मात पहेलियों से गणना मज़बूत करें।', out: 'मात नहीं हुई — चालों की सीमा: {n}…', mid: 'बची चालें: {n}।' },
+    ar: { hi: 'أنا جانغيباندا! لنقوِّ الحساب بألغاز المات في الجانغي.', out: 'لم يتحقق المات — حدّ النقلات: {n}…', mid: 'بقي {n}.' },
   };
   const BGX = {
     ja: { hi: 'ワン！ ダイスンだよ。バックギャモンのパズルで最善手を見つけよう！', mid: 'あと{n}つ動かそう。' },

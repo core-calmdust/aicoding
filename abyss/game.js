@@ -5,8 +5,8 @@
 const E = window.ScrawlEngine, D = window.ScrawlData, A = window.ScrawlArt, PR = window.ScrawlPrint, CD = window.ScrawlCards, AI = window.ScrawlAI, I = window.ScrawlI18n, SND = window.ScrawlSound;
 const $ = id => document.getElementById(id);
 const SAVE = 'scrawl-run-v3', META = 'scrawl-meta-v3', PREF = 'scrawl-pref-v3';
-const LANGS = ['ja', 'en'];
-let LANG = (() => { try { const l = localStorage.getItem('aicoding-lang'); if (l) return l; } catch (e) {} return (navigator.language || 'ja').toLowerCase().startsWith('ja') ? 'ja' : 'en'; })();
+const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
+let LANG = (() => { const ok = l => ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'].includes(l); try { const l = localStorage.getItem('aicoding-lang'); if (ok(l)) return l; } catch (e) {} const n = (navigator.language || 'en').toLowerCase(); if (/^zh-(tw|hk|mo|hant)/.test(n)) return 'zh-TW'; const b = n.split('-')[0]; return ok(b) ? b : 'en'; })();
 const T = (k, v) => I.t(LANG, k, v);
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -309,11 +309,12 @@ function trayHint() {
   if (S.dice.every(d => d.used)) return T('h.end');
   return T('h.die');
 }
-function drawAll() { drawSheet(); drawTray(); }
+function drawAll() { drawSheet(); drawTray(); if (tut && tut.place) requestAnimationFrame(tut.place); }
 
 // ================= 操作 =================
 function tapDie(i) {
   if (busy || !S || S.over || S.pending) return;
+  if (tut && !tut.die(i)) { tutDeny(); return; }
   const d = S.dice[i]; if (!d || d.used) { snd('deny'); return; }
   pen = null; closePop();
   if (sel.includes(i)) sel = sel.filter(x => x !== i);
@@ -322,6 +323,7 @@ function tapDie(i) {
   snd('pick'); drawAll();
 }
 function tapAct(k) { // 補助のボタン（自分のマスの行動）
+  if (tut && k !== 'x' && !tut.act) { tutDeny(); return; }
   if (k === 'x') { sel = []; closePop(); drawAll(); return; }
   const o = targets().self[+k]; if (o) runOpt(o);
 }
@@ -332,6 +334,7 @@ function runOpt(o, x, y) {
 }
 function tapCell(x, y, ev) {
   if (!S || busy) return;
+  if (tut && sel.length && !tut.cell(x, y)) { tutDeny(); return; }
   if (pen) { S.memo.push({ x, y, c: pen }); snd('tick'); save(); drawSheet(); return; }
   if (!sel.length) { const f = E.foeAt(S, x, y); if (f && f.known) showFoe(f); return; }
   const tg = targets(), k = E.key(x, y);
@@ -358,15 +361,17 @@ async function doAct(a) {
 }
 async function endTurn() {
   if (busy || !S || S.over || S.pending) return;
+  if (tut && !tut.end) { tutDeny(); return; }
   const left = S.dice.filter(d => !d.used).length;
-  if (left && !(await confirmBox(T('q.endleft', { n: left })))) return;
+  if (left && !tut && !(await confirmBox(T('q.endleft', { n: left })))) return;
   busy = true; sel = []; mode = null; plan = null;
   const ev = E.endTurn(S); await play(ev);
-  if (!S.over) { const r = E.roll(S); await play(r); }
+  if (!S.over) { const r = E.roll(S); if (tut && tut.onRoll) tut.onRoll(); await play(r); }
   busy = false; save(); drawAll(); await afterEvents();
 }
 async function afterEvents() {
   if (!S) return;
+  if (tut) tutNext();
   if (S.over) { await sleep(400); return showResult(); }
   if (S.pending) return openPending();
 }
@@ -443,7 +448,7 @@ let modalStack = [];
 function openModal(html, cls, onClose) {
   const m = $('modal'); m.hidden = false; $('mbox').className = 'mbox ' + (cls || ''); $('mbox').style.setProperty('--cw', cardW() + 'px'); $('mbox').style.setProperty('--k', (cardW() / 240).toFixed(3)); $('mbox').innerHTML = html; modalStack.push(onClose || null); guard(); return $('mbox');
 }
-function closeModal() { const m = $('modal'); m.hidden = true; $('mbox').innerHTML = ''; const f = modalStack.pop(); guard(); if (f) f(); if (!modalStack.length && S && S.pending && !busy && document.body.dataset.screen === 'play') setTimeout(openPending, 60); }
+function closeModal() { const m = $('modal'); m.hidden = true; $('mbox').innerHTML = ''; const f = modalStack.pop(); guard(); if (f) f(); if (tut && !modalStack.length) setTimeout(tutNext, 30); if (!modalStack.length && S && S.pending && !busy && document.body.dataset.screen === 'play') setTimeout(openPending, 60); }
 function confirmBox(msg) {
   return new Promise(res => {
     const b = openModal(`<p class="q">${ESC(msg)}</p><div class="btns"><button class="btn" data-r="0">${T('ui.no')}</button><button class="btn go" data-r="1">${T('ui.yes')}</button></div>`, 'small', () => res(false));
@@ -494,7 +499,7 @@ function chestDialog() {
     const got = p.got.map(r => `<span class="chip">${T('c.got.' + r)}</span>`).join('');
     return `<div class="cardwrap flip">${chestCard(p)}</div><div class="rollrow">${p.rolls.map(v => `<span class="mini">${face(v)}</span>`).join('')}</div>
       <div class="gotrow">${p.lost ? `<b class="bad">${T('c.lost')}</b>` : got || `<span class="dim">${T('c.empty')}</span>`}${p.safe ? `<span class="chip gold">${T('c.safe')}</span>` : ''}</div>
-      <div class="btns"><button class="btn" data-o="take" ${p.rolls.length ? '' : 'hidden'}>${T('c.take')}</button><button class="btn go${p.rolls.length ? ' risk' : ''}" data-o="roll">${p.rolls.length ? T('c.again', { n: 3 - p.rolls.length }) : T('c.open')}<small>${p.rolls.length ? T('c.risk') : ''}</small></button></div>`;
+      ${tut ? `<div class="tutline">${T('tut.6')}</div>` : ''}<div class="btns"><button class="btn" data-o="take" ${p.rolls.length ? '' : 'hidden'}>${T('c.take')}</button><button class="btn go${p.rolls.length ? ' risk' : ''}" data-o="roll">${p.rolls.length ? T('c.again', { n: 3 - p.rolls.length }) : T('c.open')}<small>${p.rolls.length ? T('c.risk') : ''}</small></button></div>`;
   };
   const b = openModal(render(), 'cardm', null); snd('card');
   const bind = () => b.querySelectorAll('[data-o]').forEach(x => x.onclick = async () => {
@@ -548,7 +553,7 @@ function showResult() {
   meta.runs++; if (win) meta.wins++; meta.best = Math.max(meta.best || 0, S.score || 0);
   if (!win) meta.ghost = { x: S.x, y: S.y, route: S.route.slice(-80), cls: 'knight', floor: S.floor };
   store(META, meta); clearSave();
-  const rows = [[T('res.floor'), `${S.floor}/3`], [T('res.prev'), S.score0 || 0], [T('res.silver'), S.silver], [T('res.kills'), S.kills * 3], [T('res.torch'), S.torch * 2], [T('res.secs'), S.secs.filter(s => s.open).length * 5], [T('res.map'), Math.round(E.explored(S) * 20)], [T('res.stairs'), win ? 40 : 0]];
+  const rows = [[T('res.floor'), `${S.floor}/3`], [T('res.prev'), S.score0 || 0], [T('res.silver'), S.silver * 2], [T('res.kills'), S.kills * 3], [T('res.torch'), S.torch * 2], [T('res.secs'), S.secs.filter(s => s.open).length * 5], [T('res.map'), Math.round(E.explored(S) * 35)], [T('res.stairs'), win ? 40 : 0]];
   const b = openModal(`<h3 class="mt ${win ? 'gold' : 'bad'}">${win ? T('res.win') : T('res.dead')}</h3><p class="q">${win ? T('res.win.p') : T('res.dead.p', { n: S.floor })}</p>
     <table class="score">${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}<tr class="tot"><td>${T('res.total')}</td><td>${S.score}</td></tr></table>
     <p class="small">${T('res.best', { n: meta.best })}</p>
@@ -570,15 +575,82 @@ function openRules() {
 }
 function openSettings() {
   const b = openModal(`<h3 class="mt">${T('set.t')}</h3><div class="setrow"><span>${T('set.snd')}</span><button class="btn sm" data-o="snd">${pref.snd ? T('set.on') : T('set.off')}</button></div>
-    <div class="setrow"><span>${T('set.lang')}</span><span>${LANGS.map(l => `<button class="btn sm${l === LANG ? ' go' : ''}" data-l="${l}">${I.name(l)}</button>`).join('')}</span></div><p class="small">${T('set.langnote')}</p>
+    <div class="setrow"><span>${T('set.lang')}</span></div><div class="langgrid">${LANGS.map(l => `<button class="btn sm${l === LANG ? ' go' : ''}" data-l="${l}">${I.name(l)}</button>`).join('')}</div><p class="small">${T('set.langnote')}</p>
     <div class="btns one"><button class="btn" data-o="close">${T('ui.close')}</button></div>`, 'small');
   b.querySelector('[data-o="snd"]').onclick = () => { pref.snd = pref.snd ? 0 : 1; store(PREF, pref); closeModal(); openSettings(); };
   b.querySelectorAll('[data-l]').forEach(x => x.onclick = async () => { LANG = x.dataset.l; try { localStorage.setItem('aicoding-lang', LANG); } catch (e) {} await I.load(LANG); applyLang(); closeModal(); openSettings(); if (S) drawAll(); });
   b.querySelector('[data-o="close"]').onclick = () => closeModal();
 }
 
+
+// ================= チュートリアル（実際の操作で進む付箋） =================
+let tut = null;
+function tutDeny() { snd('deny'); flash(T('tut.follow')); const n = $('coach'); if (n) { n.classList.remove('nudge'); void n.offsetWidth; n.classList.add('nudge'); } }
+function startTutorial() {
+  S = E.newRun(20261205, 'easy'); S.foes = S.foes.filter(f => E.secOf(f.x, f.y) !== 2);
+  // 入口の区画を、教える物だけにする
+  for (let y = 6; y < 12; y++) for (let x = 0; x < 5; x++) { const c = S.cells[y][x]; if (c.t !== 'E' && c.t !== 'W') S.cells[y][x] = { t: '.' }; }
+  const R3 = E.reach(S, 3); let coin = null; for (const k in R3) { const [x, y] = k.split(',').map(Number); if (R3[k].c === 3 && E.secOf(x, y) === 2 && !E.isDoorCell(S, x, y)) { coin = [x, y]; break; } }
+  S.cells[coin[1]][coin[0]].t = '$';
+  const free = (x, y) => x >= 0 && y >= 6 && x < 5 && y < 12 && S.cells[y][x].t === '.' && !(x === S.x && y === S.y) && !(x === coin[0] && y === coin[1]) && !E.isDoorCell(S, x, y);
+  let candle = null; for (let dy = -2; dy <= 2 && !candle; dy++) for (let dx = -2; dx <= 2 && !candle; dx++) { const x = coin[0] + dx, y = coin[1] + dy; if ((Math.abs(dx) === 2 || Math.abs(dy) === 2) && free(x, y)) candle = [x, y]; }
+  S.cells[candle[1]][candle[0]].t = 'L';
+  tut = { step: 0, coin, candle };
+  S.dice = [{ v: 3, used: 0 }, { v: 4, used: 0 }, { v: 5, used: 0 }, { v: 2, used: 0 }]; S.turn = 1;
+  show('play'); sel = []; pen = null; printedKey = ''; drawAll(); tutStep(0);
+}
+function tutStep(n) {
+  tut.step = n; tut.die = () => false; tut.cell = () => false; tut.act = false; tut.end = false; tut.onRoll = null; tut.wait = null;
+  const S0 = S, t = tut;
+  if (n === 0) { t.die = i => i === 0; t.cell = (x, y) => x === t.coin[0] && y === t.coin[1]; t.wait = () => S0.x === t.coin[0] && S0.y === t.coin[1]; coach('tut.1', () => sel.length ? cellRect(t.coin) : dieRect(0)); }
+  if (n === 1) { t.die = i => i === 1; t.cell = (x, y) => x === t.candle[0] && y === t.candle[1]; t.wait = () => S0.cells[t.candle[1]][t.candle[0]].used; coach('tut.2', () => sel.length ? cellRect(t.candle) : dieRect(1)); }
+  if (n === 2) { t.end = true; t.onRoll = () => { S0.dice = [{ v: 6, used: 0 }, { v: 2, used: 0 }, { v: 3, used: 0 }, { v: 5, used: 0 }]; S0.pending = null;
+      const sp = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [S0.x + dx, S0.y + dy]).find(([x, y]) => x >= 0 && y >= 6 && x < 5 && y < 12 && E.edgeOpen(S0, S0.x, S0.y, x, y) && S0.cells[y][x].t === '.');
+      S0.foes.push({ id: 900, kind: 'rat', lv: 1, x: sp[0], y: sp[1], hp: 3, awake: 1, known: 1 }); t.rat = sp; };
+    t.wait = () => S0.turn >= 2; coach('tut.3', () => $('endT').getBoundingClientRect()); }
+  if (n === 3) { t.die = i => i === 0; t.cell = (x, y) => t.rat && x === t.rat[0] && y === t.rat[1]; t.wait = () => !S0.foes.some(f => f.id === 900 && f.hp > 0); coach('tut.4', () => sel.length ? cellRect(t.rat) : dieRect(0)); }
+  if (n === 4) { // 宝箱：5の目で届く所に置く
+    const R = E.reach(S0, 5); let best = null; for (const k in R) { const [x, y] = k.split(',').map(Number); if (R[k].c >= 2 && E.secOf(x, y) === 2 && S0.cells[y][x].t === '.' && !E.isDoorCell(S0, x, y)) { best = [x, y]; if (R[k].c >= 3) break; } }
+    S0.cells[best[1]][best[0]].t = 'c'; printedKey = ''; t.chest = best; drawAll();
+    t.die = i => i === 3; t.cell = (x, y) => x === best[0] && y === best[1]; t.wait = () => S0.cells[best[1]][best[0]].used && !S0.pending;
+    coach('tut.5', () => S0.pending ? null : sel.length ? cellRect(best) : dieRect(3)); }
+  if (n === 5) { coachEnd(); }
+}
+function tutNext() {
+  if (!tut) return;
+  if (S && S.pending && S.pending.type === 'chest') { S.pending.safe = 1; const n = $('coach'); if (n) n.hidden = true; const r = $('cring'); if (r) r.hidden = true; return; }
+  if (tut.wait && tut.wait()) tutStep(tut.step + 1); else if (tut.step < 5) tutStep(tut.step);
+}
+function dieRect(i) { const d = document.querySelector(`#dice .die[data-i="${i}"]`); return d && d.getBoundingClientRect(); }
+function cellRect(c) { const svg = $('sheet'), m = svg.getScreenCTM(); if (!m) return null; const p = svg.createSVGPoint(); p.x = cx(c[0]); p.y = cy(c[1]); const a = p.matrixTransform(m); p.x = cx(c[0] + 1); p.y = cy(c[1] + 1); const b = p.matrixTransform(m); return { left: a.x, top: a.y, right: b.x, bottom: b.y, width: b.x - a.x, height: b.y - a.y }; }
+function coach(key, rectFn, onModal) {
+  let n = $('coach'); if (!n) { n = document.createElement('div'); n.id = 'coach'; n.className = 'coach'; document.body.appendChild(n); }
+  n.innerHTML = `<div class="ct">${T('tut.h', { n: Math.min(tut.step + 1, 5), m: 5 })}</div><div class="cb">${T(key)}</div><button class="cq" type="button">${T('tut.quit')}</button>`;
+  n.hidden = false; n.querySelector('.cq').onclick = () => endTutorial();
+  n.classList.toggle('over', !!onModal);
+  const place = () => {
+    const r = rectFn && rectFn(); const ring = $('cring') || Object.assign(document.body.appendChild(document.createElement('div')), { id: 'cring', className: 'cring' });
+    if (r) { ring.hidden = false; ring.style.left = (r.left - 6) + 'px'; ring.style.top = (r.top - 6) + 'px'; ring.style.width = (r.width + 12) + 'px'; ring.style.height = (r.height + 12) + 'px'; } else ring.hidden = true;
+    // 付箋は目的の物を隠さない側（上半分なら下、下半分なら上）
+    const mid = r ? (r.top + r.bottom) / 2 : innerHeight;
+    if (onModal) { n.style.top = 'auto'; n.style.bottom = '10px'; }
+    else if (mid > innerHeight * .5) { n.style.top = (48 + 8) + 'px'; n.style.bottom = 'auto'; }
+    else { n.style.top = 'auto'; n.style.bottom = (innerHeight - (document.getElementById('tray').getBoundingClientRect().top) + 8) + 'px'; }
+  };
+  tut.place = place; requestAnimationFrame(place); setTimeout(place, 300);
+}
+function coachEnd() {
+  if (modalStack.length) return;
+  const n = $('coach'); if (n) n.remove(); const r = $('cring'); if (r) r.remove();
+  const b = openModal(`<h3 class="mt gold">${T('tut.end.t')}</h3><p class="q">${T('tut.end.p')}</p><div class="btns"><button class="btn" data-o="title">${T('ui.title')}</button><button class="btn go" data-o="go">${T('t.new')}</button></div>`, 'small', () => endTutorial());
+  b.querySelector('[data-o="title"]').onclick = () => closeModal();
+  b.querySelector('[data-o="go"]').onclick = () => { modalStack[modalStack.length - 1] = null; closeModal(); tut = null; meta.tutDone = 1; store(META, meta); startRun(); };
+}
+function endTutorial() { const n = $('coach'); if (n) n.remove(); const r = $('cring'); if (r) r.remove(); tut = null; meta.tutDone = 1; store(META, meta); S = null; showTitle(); }
+window.addEventListener('resize', () => { if (tut && tut.place) tut.place(); });
+
 // ================= 画面の切り替え・保存 =================
-function save() { if (S && !S.over) store(SAVE, S); }
+function save() { if (S && !S.over && !tut) store(SAVE, S); }
 function clearSave() { try { localStorage.removeItem(SAVE); } catch (e) {} }
 function show(scr) { document.body.dataset.screen = scr; guard(); }
 function showTitle() {
@@ -586,10 +658,10 @@ function showTitle() {
   const has = !!load(SAVE, null);
   $('tMenu').innerHTML = `${has ? `<button class="btn go big" data-o="cont">${T('t.cont')}</button>` : ''}<button class="btn ${has ? '' : 'go '}big" data-o="new">${T('t.new')}</button>
     <div class="diffs">${['easy', 'normal', 'hard'].map(d => `<button class="chipb${pref.diff === d ? ' on' : ''}" data-d="${d}">${T('diff.' + d)}<small>${T('diff.' + d + '.r')}</small></button>`).join('')}</div>
-    <button class="btn" data-o="rules">${T('t.rules')}</button>`;
+    <div class="row2"><button class="btn${meta.tutDone ? '' : ' hl'}" data-o="tut">${T('t.tut')}</button><button class="btn" data-o="rules">${T('t.rules')}</button></div>`;
   $('tRec').textContent = meta.runs ? T('t.rec', { runs: meta.runs, wins: meta.wins, best: meta.best }) : '';
   $('tGhost').textContent = meta.ghost ? T('t.ghost') : '';
-  $('tMenu').querySelectorAll('[data-o]').forEach(x => x.onclick = () => { SND.unlock(); const o = x.dataset.o; if (o === 'new') startRun(); if (o === 'cont') { S = load(SAVE, null); if (S) enterPlay(); } if (o === 'rules') openRules(); });
+  $('tMenu').querySelectorAll('[data-o]').forEach(x => x.onclick = () => { SND.unlock(); const o = x.dataset.o; if (o === 'new') startRun(); if (o === 'cont') { S = load(SAVE, null); if (S) enterPlay(); } if (o === 'rules') openRules(); if (o === 'tut') startTutorial(); });
   $('tMenu').querySelectorAll('[data-d]').forEach(x => x.onclick = () => { pref.diff = x.dataset.d; store(PREF, pref); showTitle(); });
 }
 async function startRun() {
@@ -615,12 +687,12 @@ function goBack() {
   if ($('pop')) { closePop(); return; }
   if (modalStack.length) { closeModal(); return; }
   if (pen || sel.length) { pen = null; sel = []; hoverCell = null; drawAll(); return; }
-  if (document.body.dataset.screen === 'play') { save(); showTitle(); return; }
+  if (document.body.dataset.screen === 'play') { if (tut) { endTutorial(); return; } save(); showTitle(); return; }
 }
 window.addEventListener('popstate', () => { if (ignorePop) { ignorePop--; return; } guarded = false; goBack(); guard(); });
 
 function applyLang() {
-  document.documentElement.lang = LANG;
+  document.documentElement.lang = LANG; document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
   document.querySelectorAll('[data-t]').forEach(e => e.textContent = T(e.dataset.t));
   document.title = T('doc.title');
   if (document.body.dataset.screen === 'title') showTitle();
@@ -665,6 +737,6 @@ async function boot() {
   const sv = load(SAVE, null);
   if (sv && sv.v === 3) { showTitle(); } else showTitle();
 }
-window.ScrawlApp = { showFoe, targets, get sel() { return sel; }, get S() { return S; }, set S(v) { S = v; }, drawAll, showTitle, startRun, enterPlay, tapDie, tapAct, tapCell, endTurn, goBack, get busy() { return busy; }, get modal() { return modalStack.length; }, closeModal, meta: () => meta };
+window.ScrawlApp = { startTutorial, get tut() { return tut; }, showFoe, targets, get sel() { return sel; }, get S() { return S; }, set S(v) { S = v; }, drawAll, showTitle, startRun, enterPlay, tapDie, tapAct, tapCell, endTurn, goBack, get busy() { return busy; }, get modal() { return modalStack.length; }, closeModal, meta: () => meta };
 boot();
 })();

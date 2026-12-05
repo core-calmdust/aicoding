@@ -1418,9 +1418,6 @@ body[data-theme=night] .aqseg button.on{color:#0d1017}
   #play .cb sup{top:10px;inset-inline-start:calc(50% + var(--fs) * 1.2);font-size:calc(var(--fs) * 1)}
   #play .ptoast{font-size:var(--fs)}
   .clearov .cbox{font-size:var(--fs,16px)}
-  /* the clear card covers the left plates (the finished room in the middle stays in view) */
-  body[data-screen=play] .clearov{place-items:center start!important;padding:90px 0 20px 14px!important;background:linear-gradient(to right,color-mix(in srgb,var(--board) 55%,transparent),transparent 40%)!important}
-  body[data-screen=play] .clearov .cbox{width:calc(var(--sl) + 40px);max-width:calc(var(--sl) + 40px)}
 }
 .cbl{display:none}
 /* wide home and stage list: use the width (up to 1400 px), letters a step larger on big screens */
@@ -1438,3 +1435,98 @@ body[data-theme=night] .aqseg button.on{color:#0d1017}
 .screen[hidden],#play[hidden]{display:none!important}
 /* (same report) a LEVEL card's long name (「じゅうたんとおやつ」) breaks inside the card instead of running past its edge */
 .lv .lvtx{min-width:0}.lvnm{overflow-wrap:anywhere}
+/* (2026-12-05 ユーザー「なんか偏って見える。ゲームボードは中心に来るように」) the wide play screen is symmetric: the two side columns have the
+   same width, so the room's centre is the window's centre; the plates on the left and the buttons on the right are centred on the room's
+   height (nothing floats). A tall window (portrait-like PC) puts the plates in a row above the room and the buttons in a row under it, so
+   the room gets the whole width. */
+@media (min-width:1000px) and (min-height:560px){
+  body{--side:clamp(250px,18vw,340px)}
+  #play{grid-template-columns:var(--side) minmax(0,1fr) var(--side)!important;grid-template-rows:auto minmax(0,1fr) auto auto minmax(0,1fr)!important;grid-template-areas:"top top top" ". board ." "bar board ctl" "side board ctl" ". board ."!important;column-gap:24px;row-gap:0!important}
+  #play{padding-bottom:0!important}
+  #play .pbar{margin-bottom:16px!important}
+  #play .pside{max-height:calc(100svh - 300px);padding:0}
+  #play .pboard{margin:16px 0!important}
+  #play .pctl{justify-self:center;width:min(100%,230px)!important}
+}
+@media (min-width:1000px) and (min-height:560px) and (max-aspect-ratio:6/5){
+  #play{--band:calc(var(--fs) * 9.5);grid-template-columns:auto minmax(0,1fr)!important;grid-template-rows:auto var(--band) minmax(0,1fr) var(--band)!important;padding-bottom:14px!important;grid-template-areas:"top top" "bar side" "board board" "ctl ctl"!important;column-gap:16px;row-gap:14px!important}
+  #play .pbar{margin:0!important;width:var(--side)!important}
+  #play .pside{flex-direction:row;align-items:center;max-height:none;overflow:visible}
+  #play .pside .ppal{flex:0 0 auto;width:var(--side)}
+  #play .pnote{flex:1;min-width:0;max-height:calc(var(--fs) * 10);overflow-y:auto}
+  #play .pboard{margin:0!important}
+  #play .pbar,#play .pside{align-self:center}
+  #play .pctl{flex-direction:row!important;align-self:center;justify-self:center;width:min(100%,760px)!important;padding:10px 14px!important}
+  #play .cb{flex:1!important;min-height:calc(var(--fs) * 4.6)!important}
+}
+/* (2026-12-05 ユーザー「このポップアップもバランスめちゃ悪い」) the result card: in the middle of the room on a slightly darkened screen
+   (wide windows; a phone keeps its sheet at the bottom), the same width for its three buttons, the coin row's bonuses on their own lines */
+@media (min-width:1000px) and (min-height:560px){
+  body[data-screen=play] .clearov{place-items:center!important;padding:24px!important;background:rgba(8,16,32,.32)!important}
+  body[data-screen=play] .clearov .cbox{width:min(520px,calc(100vw - 48px));max-width:none;padding:28px 32px 24px}
+  body[data-screen=play] .clearov .cline{font-size:calc(var(--fs) * 1.05)}
+}
+.cact{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cact .btn{width:100%;min-height:48px;padding-inline:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ccoin{display:grid!important;grid-template-columns:auto auto auto;justify-content:center;align-items:center;gap:6px 10px;padding:10px 16px}
+.ccoin small{grid-column:1/-1;text-align:center;font-size:13.5px;line-height:1.35;white-space:normal}
+@media (max-width:999px){.ccoin{grid-template-columns:auto auto}}
+/* over the ★★★ time: no strike-through (hard to read) — muted, with the words 目標オーバー */
+.ppal .ppar.over,.cpar.late b{text-decoration:none!important;opacity:1!important;color:var(--mute)!important}
+.ppal .ppar.over::after,.cpar.late::after{content:attr(data-over);margin-inline-start:6px;font-size:.82em;font-weight:700;color:var(--mute)}
+.cpar.late{display:flex;justify-content:center;align-items:baseline;gap:6px}
+/* ==== (2026-12-05 ユーザー「きちんとUIは精査、評価基準を高く」) the strict pass (tools/uiaudit.js): letters, contrast, tap areas ==== */
+/* contrast (WCAG AA) by day: the accent carries white letters (≥4.5), the group colours as text are deepened, the result's stars get an edge */
+body[data-aq=day] .stgh b,body[data-aq=day] .stjump button b,body[data-aq=day] .stjump button.done small,body[data-aq=day] .sgbar button:not(.on){color:color-mix(in srgb,var(--tc) 38%,#2a1608)}
+body[data-aq=day] .cstars span.on b{text-shadow:0 0 0 #7a4a10,1px 1px 0 #7a4a10,-1px -1px 0 #7a4a10,1px -1px 0 #7a4a10,-1px 1px 0 #7a4a10}
+body[data-aq=day] .cstars span:not(.on) b{color:#c9b593}
+.btn .arw,#heroGo .arw{color:inherit;opacity:.9}
+.rar{color:#1d1426}.rar.R{background:#8cc8f0}.rar.N{background:#cbc6d8}
+body[data-aq=day] .rk{color:var(--text)}
+body[data-aq=night] .zk em,body[data-aq=night] .stampcard em{color:#ffd9a0}
+body[data-aq=night] .wd.sat{color:#9cc4ff}
+body[data-aq=day] #play .top .series{color:#5a4030}
+/* tap areas: 44 px everywhere (a hit area round the small ones) */
+#pGa,#pRk,#pZk,#gaZk,#zkGa,#sSkin,#calPrev,#calNext,.hfr-x{min-height:44px;min-width:44px}
+#sName{min-height:44px;box-sizing:border-box}
+#pName,#pTitle,.sw{position:relative}
+#pName::after,#pTitle::after,.sw::after{content:'';position:absolute;left:50%;top:50%;width:max(100%,44px);height:44px;transform:translate(-50%,-50%)}
+#mw .segs button,#mw [role=tab],#mw .ztabs button{min-height:44px}
+#play .pside .ppal .prl .ric{width:44px!important;height:44px!important}
+/* letters on PC: nothing under 13 px; the play plates' body 16 px+ */
+@media (min-width:1000px){
+  :is(small,.stm,.lvno,.hdemo-tag,.hfr-sl,.anote,.gfree,.rar,.hfr-prog span,.zk em,.zk small,.gcard span,.gcard b,.lvst small,.lvpg small,.stjump button small,.stgh small,.stgh span){font-size:13px!important}
+  .top .series{font-size:13px}
+  #play .pnh{font-size:var(--fs)!important}
+}
+#mw .atabs button,#mw .chips button,#mw .rtabs button{min-height:44px}
+#mw .chips button{min-width:44px}
+body[data-aq=day] #mw .rk{color:#8a5a00}
+@media (min-width:1000px){#mw .rates,#mw .rates *{font-size:13px!important}#mw span[title]>em,#mw span[title]>small{font-size:13px!important}}
+body[data-aq=day] .dchip{color:#9a4a12}
+body[data-aq=day] .wd.sun{color:#c0392b}body[data-aq=day] .wd.sat{color:#2f62b8}
+body[data-aq=day] .clvn{color:#8a5a00}
+body[data-aq=day] .ccoin>b{color:#7a5000}body[data-aq=day] .ccoin small{color:#9a3d10}
+body[data-aq=day] .tabs button:not(.on){color:#6a4630}
+body[data-aq=night] #mw span[title]>em{color:#ffd9a0}
+body[data-aq=day] .lvst{color:#8a5a00}
+.stjump button.lkd,.sgbar button.lkd{opacity:1}
+.stjump button.lkd b,.stjump button.lkd small{color:var(--mute)!important}
+body[data-aq=day] .mm i{color:#5a4030}
+body[data-aq=night] #mw .chips button.on{color:#0d1017}
+/* phones: nothing under 12 px; the room label's rule marks get a 44 px hit area */
+@media (max-width:999px){
+  .top .series{font-size:12px}
+  .hsl b small,.stbar small,small.num,.hfr-prog span,.rar,#mw span[title]>em,#mw span[title]>small{font-size:12px!important}
+}
+.ppal .prl .ric{position:relative}
+.ppal .prl .ric::after{content:'';position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+body[data-aq=day] #play .ppal .ppar{color:#8a5400}
+@media (max-width:999px){.lvst small{font-size:12px!important}.cact .btn{padding-inline:4px;font-size:15px;letter-spacing:0}}
+.ccoin>.coin{order:1}.ccoin>b{order:2}.ccoin>.coinpill{order:3}.ccoin small{order:4}
+@media (min-width:1000px) and (min-height:560px){
+  body[data-screen=play] .clearov .clvg{gap:5px;padding:10px}
+  #play .pside{max-height:calc(100svh - 330px)}
+}
+/* phones: the result card's two quiet buttons share a row, the next one takes the full width under them (no word cut in any language) */
+@media (max-width:999px){.cact{grid-template-columns:1fr 1fr}.cact #cNext,.cact #cHome{grid-column:1/-1}.cact .btn{font-size:16px;padding-inline:8px}}
