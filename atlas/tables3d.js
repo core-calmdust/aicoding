@@ -255,7 +255,8 @@
     hitblow: { list: ['midnight', 'casino', 'doodle', 'fruit', 'cipher', 'vault'], get: () => { const v = ls.get('atlas-hitblow-look'); return BOARDS.hitblow.list.includes(v) ? v : 'midnight'; }, set: k => ls.set('atlas-hitblow-look', k) },
     // 立体四目並べ (3D only, atlas/models/cube4.js, remade 2026-11-30 as the game of the 16 posts): 'atlas-cube4-look' — 合板と木の玉 (the default) · 胡桃と真鍮 · クリアアクリル · 大理石と金 · ネオン · キャンディ
     // フリックリンクス (3D only, atlas/models/golf.js, 2026-12-04): 'atlas-golf-look' — the course: グリーンヒルズ (the default) · シーサイドリンクス · レッドキャニオン · ダウンタウン · ギアワークス工場 · ルナベース
-    golf: { list: ['hills', 'links', 'canyon', 'city', 'factory', 'moon', 'snow', 'volcano', 'jungle', 'haunt', 'reef', 'sky', 'toy'], get: () => { const v = ls.get('atlas-golf-look'); return BOARDS.golf.list.includes(v) ? v : 'hills'; }, set: k => ls.set('atlas-golf-look', k) },
+    // (2026-12-05 ユーザー：ちゃぶ台メニューでは1番目の盤だけ、コースはゲームの中で選ぶ — the game checks the id against its courses)
+    golf: { list: ['hills'], get: () => { const v = ls.get('atlas-golf-look'); return /^[a-z]{2,12}$/.test(v || '') ? v : 'hills'; }, set: k => ls.set('atlas-golf-look', k) },
     cube4: { list: ['plywood', 'walnut', 'acrylic', 'marble', 'neon', 'candy'], get: () => { const v = ls.get('atlas-cube4-look'); return BOARDS.cube4.list.includes(v) ? v : 'plywood'; }, set: k => ls.set('atlas-cube4-look', k) },
     // ludo (atlas/models/ludo.js, atlas/skin/ludo.js): 'atlas-ludo-look' ('classic' the default | 'marble' | 'street' | 'peg' | 'mondrian' | 'cutout'); pachisi keeps its cloth
     ludo: { list: ['classic', 'peg', 'street', 'mondrian', 'cutout', 'marble'], get: () => { const v = ls.get('atlas-ludo-look'); return ['marble', 'street', 'peg', 'mondrian', 'cutout'].includes(v) ? v : 'classic'; }, set: k => ls.set('atlas-ludo-look', k) },
