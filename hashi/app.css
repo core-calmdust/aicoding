@@ -285,9 +285,10 @@ body{--rt-go-bg:linear-gradient(180deg,color-mix(in srgb,var(--acc),#fff 22%),va
   .hero{grid-template-columns:1fr;gap:14px;padding:14px}
   .hside{display:none}
   .series{text-transform:none;letter-spacing:.04em;white-space:nowrap;max-width:calc(100vw - 200px);overflow:hidden;text-overflow:ellipsis}
-  .hdemo{aspect-ratio:1.5}
+  .hdemo{aspect-ratio:1.9}   /* (2026-12-06 ユーザー「トップのつづきからが大きすぎる」) a lower picture: the board's sea had wide empty bands above and below */
   .htext h2{font-size:24px}
-  .hbtns .btn{width:100%}
+  .hbtns{margin-top:4px;display:flex;justify-content:flex-end}
+  .hbtns .btn.big{min-height:48px;min-width:0;padding:0 24px;font-size:16px}   /* the button its words' width, on the card's right; 48px tall (was the full width, 54px + its 4px edge) */
   .tabs{width:100%;margin:16px 0 12px}.tabs button{flex:1;justify-content:center;padding:9px 6px;font-size:14px;gap:5px}.tabs button svg{width:16px;height:16px}
   .lvgrid{grid-template-columns:1fr;gap:10px}
   .lv{padding:10px 12px 10px 10px}
@@ -1008,7 +1009,10 @@ body[data-theme=night] .hfr-nav button.go,body[data-theme=night] .hfr-fin button
   .hfr-replay{bottom:8px;font-size:13px}
   /* the intro and the finish: a smaller picture on top, the words scroll under it */
   .hfr.is-intro,.hfr.is-fin{grid-template-rows:auto minmax(140px,26svh) minmax(0,1fr) auto;grid-template-areas:"top" "stage" "head" "nav"}
-  .is-intro .hfr-head,.is-fin .hfr-head{overflow-y:auto;overscroll-behavior:contain;padding-top:12px}
+  .hfr.is-fin{grid-template-rows:auto minmax(140px,1fr) auto auto}   /* (2026-12-06) the finish's few words sit on the buttons; the picture takes the rest (no blank band) */
+  .is-fin .hfr-head{max-height:none}
+  .is-intro .hfr-head,.is-fin .hfr-head{overflow-y:auto;overscroll-behavior:contain;padding-top:12px;max-height:none}   /* (2026-12-06 ユーザー「ルールの下側に謎の見えないエリア」) the words fill their row down to the buttons — the 30svh cap of the steps' words left a blank band under them */
+  .hfr-sec{grid-template-columns:auto minmax(0,1fr);gap:4px 8px}.hfr-sec svg{grid-row:auto;width:20px;height:20px}.hfr-sec p{grid-column:1/-1}   /* the icon beside its heading, the words the full width (no 50px blank column on their left) */
   .is-intro .hfr-head h2,.is-fin .hfr-head h2{display:block;font-size:21px;margin-bottom:10px}
   .is-intro .hfr-tk,.is-fin .hfr-tk{display:none}
   .is-intro .hfr-board,.is-fin .hfr-board{width:min(100cqw - 40px,100cqh - 20px)}
@@ -1391,6 +1395,9 @@ body[data-screen=level] #level{padding-top:var(--topH,56px)}
 }
 /* the header stays still while home slides in (only what is under it moves) */
 #home.enter{animation:none}
-#home.enter>:not(.top){animation:scrIn .42s cubic-bezier(.2,.8,.2,1) both}
+#home.enter>:not(.top):not(.htoast){animation:scrIn .42s cubic-bezier(.2,.8,.2,1) both}   /* (2026-12-06) not the toast: the entrance's fill held it at opacity 1 — an empty dark pill floated over the home after coming back to it */
 /* things scrolled into view stop under the pinned header, not behind it */
 html{scroll-padding-top:calc(var(--topH,56px) + 8px)}
+/* (2026-12-06) the words of the rules course scroll only when they do not fit: then their lower edge fades out, so it shows there is more */
+.hfr-head.more,.hfr-copy.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 40px),transparent);mask-image:linear-gradient(#000 calc(100% - 40px),transparent)}
+@media (min-width:761px){ .is-fin .hfr-copy{justify-content:flex-end}.is-fin .hfr-tk{display:none} }   /* PC: the finish's words stand on the buttons too */
