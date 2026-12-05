@@ -208,7 +208,7 @@ function renderHome() {
   $('#heroCap').textContent = fresh ? t('h.first') : 'LEVEL ' + (cl + 1) + ' · STAGE ' + (cs + 1);
   $('#heroTitle').textContent = t('lv.' + (cl + 1));
   const P = HE.parse(J), tk = TOP(STAGES.levels[cl]);
-  $('#heroSub').innerHTML = `<span>${esc(t('h.isl', { n: P.N }))}</span><i class="ric r${tk}" title="${esc(t('rule.' + tk))}">${RULE_IC[tk]}</i><em>${esc(t('rule.' + tk))}</em>`;
+  $('#heroSub').innerHTML = `<span>${esc(t('h.isl', { n: P.N }))}</span><em class="hrule"><i class="ric r${tk}" aria-hidden="true">${RULE_IC[tk]}</i>${esc(t('rule.' + tk))}</em>`;   // (2026-12-06) the rule's icon and name: one tag
   $('#heroGo').innerHTML = `${esc(fresh ? t('h.start') : t('h.cont'))} <span class="arw">▶</span>`;
   $('#heroGo').onclick = () => play(cl, cs);
   // the hero's right side (PC): this LEVEL's progress and the whole count
