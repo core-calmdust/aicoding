@@ -22,7 +22,14 @@ const PHONE = [[390, 844], [360, 740], [844, 390], [667, 375]], PC = [[1920, 108
 // one load = one game × language × skin × device (phone sizes / PC sizes by resizing the same page)
 const RUNS = [];
 const PHONEONLY = process.argv.includes('--phone');   // --phone：ja のスマホ3サイズだけ（修正の途中の確認用）
+const OLANGS = arg('--only-langs'), OPC = process.argv.includes('--only-pc'), OATLAS = process.argv.includes('--only-atlas');   // 分けて流すとき：言語だけ（390×844）／PC だけ（ja）／大百科スキンだけ
 for (const g of GAMES) {
+  if (OLANGS || OPC || OATLAS) {
+    if (OLANGS) for (const lang of OLANGS.split(',')) RUNS.push({ g, lang, skin: '', mob: 1, sizes: [[390, 844]] });
+    if (OPC) RUNS.push({ g, lang: 'ja', skin: '', mob: 0, sizes: PC });
+    if (OATLAS) { RUNS.push({ g, lang: 'ja', skin: 'atlas', mob: 1, sizes: [[390, 844]] }); RUNS.push({ g, lang: 'ja', skin: 'atlas', mob: 0, sizes: [[1366, 768]] }); }
+    continue;
+  }
   if (PHONEONLY) { RUNS.push({ g, lang: 'ja', skin: '', mob: 1, sizes: PHONE }); continue; }
   RUNS.push({ g, lang: 'ja', skin: '', mob: 1, sizes: QUICK ? [[390, 844]] : PHONE });
   RUNS.push({ g, lang: 'ja', skin: '', mob: 0, sizes: QUICK ? [[1366, 768]] : PC });

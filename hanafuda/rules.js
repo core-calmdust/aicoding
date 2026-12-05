@@ -153,6 +153,9 @@ function board(api, html) {
     const tapN = Math.max(1, ...[...b.querySelectorAll('.hfr-row:not(.hfr-show) .hfr-cards')].map(x => x.children.length));
     cw = Math.max(30, Math.min((w - 16 - lab - (tapN - 1) * gp) / tapN, (h - extra - 16 - (rows - 1) * 8) / eff / 1.656, 150));
   }
+  // (2026-12-05) touch screens: the cards to tap are at least 44 px wide when the width allows it (the height then scrolls into the
+  // board's room — shrinkFit keeps them ≥ 44 px there too)
+  if (matchMedia('(pointer: coarse)').matches) cw = Math.max(cw, Math.min(44, (w - 16 - (maxPer - 1) * 10) / maxPer));
   b.style.setProperty('--rcw', cw + 'px');
   shrinkFit(b); requestAnimationFrame(() => shrinkFit(b));
 }
@@ -160,7 +163,8 @@ function board(api, html) {
 function shrinkFit(b) {
   const over = () => { const r = b.getBoundingClientRect(); if (!r.height) return false; return [...b.querySelectorAll('.hf, .mbtn')].some(e => { const q = e.getBoundingClientRect(); return q.bottom > r.bottom + 1 || q.top < r.top - 1 || q.right > r.right + 1 || q.left < r.left - 1; }); };
   let c = parseFloat(b.style.getPropertyValue('--rcw')) || 60;
-  for (let k = 0; k < 14 && c > 22 && over(); k++) { c = Math.floor(c * .93); b.style.setProperty('--rcw', c + 'px'); }
+  const fl = matchMedia('(pointer: coarse)').matches ? 44 : 22;
+  for (let k = 0; k < 14 && c * .93 >= fl && over(); k++) { c = Math.floor(c * .93); b.style.setProperty('--rcw', c + 'px'); }
 }
 const PAGES = [
   { id: 'months', setup(api) {

@@ -518,11 +518,11 @@ function create(o) {
   const tnCache = {};
   // web fonts arriving later change the text size: measure again and re-lay out
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { for (const k in tnCache) delete tnCache[k]; if (visible()) fit(); });
-  function textNeed(w, full) {   // full: title + text + the whole task card (side by side)
+  function textNeed(w, full, only) {   // full: title + text + the whole task card (side by side); only: this page alone
     const m = mount(), main = m && m.querySelector('.rt-main'); if (!main) return 0;
     // (2026-12-05) a page with P.ownSize (a long text over a smaller board — タフルのアード・リー…) gets its own board size from its own
     // text, and is left out of the others' (their board keeps one size and is not made small for it)
-    const cur = pages[tour.page], own = !!(cur && cur.setup && val(cur.ownSize)), list = own ? [cur] : pages.filter(P => !val(P.ownSize));
+    const cur = only || pages[tour.page], own = !!only || !!(cur && cur.setup && val(cur.ownSize)), list = own ? [cur] : pages.filter(P => !val(P.ownSize));
     textNeed.own = own;
     const key = Math.round(w) + '|' + document.documentElement.lang + '|' + innerWidth + (full ? '|f' : '') + (own ? '|' + cur.id : ''); if (tnCache[key] != null) return tnCache[key];
     const pr = document.createElement('div'); pr.className = 'rt-text';
@@ -547,7 +547,12 @@ function create(o) {
   function layout() {
     const m = mount(), rt = m && m.querySelector('.rt'), main = rt && rt.querySelector('.rt-main');
     if (!main) return false;
-    let b = box2(main, val(o.aspect), textNeed);
+    let needFn = textNeed, b = box2(main, val(o.aspect), textNeed);
+    // (2026-12-05) a page whose own text does not fit the room the shared board size leaves (a long language — de・ru …) gets its own,
+    // smaller board on that page only, so its text is never cut (phones upright)
+    if (b && !b.row && b.tcol != null && !matchMedia(PCQ).matches) { const cur = pages[tour.page];
+      if (cur && cur.setup && !val(cur.ownSize)) { const one = (w, f) => textNeed(w, f, cur); one.own = true; const cs = getComputedStyle(main), W = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        if (one(W - 24) > b.tcol + 2) { const b1 = box2(main, val(o.aspect), one); if (b1) { b = b1; needFn = one; } } } }
     if (!b) return false;
     for (let k2 = 0; k2 < 2; k2++) {   // (side by side on a short screen the buttons leave the flow: main grows, so measure once more)
       const was = rt.classList.contains('rt-row');
@@ -555,7 +560,7 @@ function create(o) {
       for (const k in b.vars) rt.style.setProperty(k, b.vars[k]);
       rt.dataset.bh0 = b.bh;
       if (was === b.row && k2) break;
-      const b2 = box2(main, val(o.aspect), textNeed); if (!b2 || (b2.row === b.row && b2.bw === b.bw && b2.bh === b.bh && b2.barR === b.barR)) break; b = b2;
+      const b2 = box2(main, val(o.aspect), needFn); if (!b2 || (b2.row === b.row && b2.bw === b.bw && b2.bh === b.bh && b2.barR === b.barR)) break; b = b2;
     }
     { const hd = rt.querySelector('.rt-hd'), n = pages.length; rt.classList.remove('rt-nocount', 'rt-segthin');
       if (b.row && !matchMedia(PCQ).matches && innerHeight <= 560 && hd) { const sg = hd.querySelector('.rt-seg');
@@ -777,7 +782,7 @@ function box2(main, aspect, need) {
   const cap = pc ? 640 : 560; if (Math.max(bw, bh) > cap) { const k = cap / Math.max(bw, bh); bw *= k; bh *= k; }
   bw = Math.floor(bw); bh = Math.floor(bh);
   if (bw <= W) bx = 0; else bx = Math.ceil((bw - W) / 2);
-  return { row: isRow, barR, room: Math.floor(room), roomW: Math.floor(roomW), bw, bh, wide: bx > 0, vars: { '--rt-bx': bx + 'px', '--rt-bw': bw + 'px', '--rt-bh': bh + 'px', '--rt-th': th + 'px', '--rt-gap': gap + 'px', '--rt-cgap': cgap + 'px' } };
+  return { row: isRow, barR, tcol: isRow ? null : tcol, room: Math.floor(room), roomW: Math.floor(roomW), bw, bh, wide: bx > 0, vars: { '--rt-bx': bx + 'px', '--rt-bw': bw + 'px', '--rt-bh': bh + 'px', '--rt-th': th + 'px', '--rt-gap': gap + 'px', '--rt-cgap': cgap + 'px' } };
 }
 // the previous template's board box (kept for games with their own rules screen: dots/learn.js)
 function box(main, aspect, need) {
