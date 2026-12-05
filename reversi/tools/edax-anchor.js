@@ -130,13 +130,14 @@ if (args[0] === '--worker') {   // one process: its share of the openings for on
     return { move: (m[4].toLowerCase().charCodeAt(0) - 97) + 8 * (+m[4][1] - 1), sec: +m[1] * 60 + +m[2] + +('0.' + m[3]) };
   };
   const ourMove = (P, O) => { const c = []; for (let q = 0; q < 64; q++) c.push((P >> BigInt(q)) & 1n ? 1 : (O >> BigInt(q)) & 1n ? 2 : 0);
-    const B = BOOKF ? { book: true, bookMargin: BM, random: rnd } : { noBook: true }, K = CLK ? { clock: { left: clockLeft, ...(CAPMS ? { cap: CAPMS } : {}), ...(INCMS != null || BOTH ? { inc: INCMS || 0 } : {}), ...(MARMS != null ? { margin: MARMS } : {}) } } : {};
+    const B = BOOKF ? { book: true, bookMargin: BM, random: rnd } : { noBook: true }, K = CLK ? { clock: { left: clockLeft, total: CLK, ...(CAPMS ? { cap: CAPMS } : {}), ...(INCMS != null || BOTH ? { inc: INCMS || 0 } : {}), ...(MARMS != null ? { margin: MARMS } : {}) } } : {};
     const t0 = process.cpuUsage(), w0 = Date.now(), t = E.think(c, 1, LVN ? { level: LVN, variety: false, ...B, ...K } : { cfg: CFG, variety: false, ...(CLK ? {} : { time: 0 }), ...B, ...K }), u = process.cpuUsage(t0);
-    if (CLK) { const ms = Date.now() - w0; clockLeft -= ms; if (clockLeft < 0) clockOver = 1; clockLeft += INCMS || 0; if (ms > clockMaxMove) clockMaxMove = ms; }
+    if (CLK) { const ms = Date.now() - w0; if (t.exact && !firstX) { firstX = c.filter(x => !x).length; firstXn++; firstXs += firstX; } clockLeft -= ms; if (clockLeft < 0) clockOver = 1; clockLeft += INCMS || 0; if (ms > clockMaxMove) clockMaxMove = ms; }
     return { move: t.move, sec: (u.user + u.system) / 1e6, book: !!t.book }; };
+  let firstX = 0, firstXn = 0, firstXs = 0;   // (the empties at our first exact solve of a game)
   let clockLeft = CLK, clockMaxMove = 0, clockOver = 0, oppLeft = CLK, oppOver = 0, oppNew = true;
   const game = (P, O, edaxFirst) => {   // the disc difference for Edax
-    let side = edaxFirst ? 0 : 1, passes = 0, tE = 0, tU = 0, ply = 0, bookEnd = 0, seq = ''; const log = []; E.clearTT(); clockLeft = CLK; clockMaxMove = 0; clockOver = 0; oppLeft = CLK; oppOver = 0; oppNew = true;
+    let side = edaxFirst ? 0 : 1, passes = 0, tE = 0, tU = 0, ply = 0, bookEnd = 0, seq = ''; const log = []; E.clearTT(); firstX = 0; clockLeft = CLK; clockMaxMove = 0; clockOver = 0; oppLeft = CLK; oppOver = 0; oppNew = true;
     while (passes < 2) {
       const ms = moves(P, O); if (!ms.length) { [P, O] = [O, P]; side ^= 1; passes++; continue; } passes = 0;
       let r; if (ms.length === 1) r = { move: ms[0], sec: 0 }; else if (side === 0) { r = edaxMove(P, O); tE += r.sec; if (BOTH) { oppLeft -= r.sec * 1000; if (oppLeft < 0) oppOver = 1; oppLeft += INCMS || 0; } } else { r = ourMove(P, O); tU += r.sec; }
@@ -146,13 +147,13 @@ if (args[0] === '--worker') {   // one process: its share of the openings for on
       const f = flips(r.move, P, O), nP = P | f | (1n << BigInt(r.move)); [P, O] = [O & ~f & M64, nP]; side ^= 1;
     }
     const p = pc(P), o = pc(O), em = 64 - p - o; let df = p - o; df = df > 0 ? df + em : df < 0 ? df - em : 0;
-    return { d: side === 0 ? df : -df, tE, tU, log, seq, bookEnd, mx: clockMaxMove, over: clockOver, oover: oppOver };
+    return { d: side === 0 ? df : -df, tE, tU, log, seq, bookEnd, mx: clockMaxMove, over: clockOver, oover: oppOver, fx: firstX };
   };
   for (let i = k; i < N && (BOOKF || (i + 1) * 17 <= d.length); i += PROCS) {
     const P = BOOKF ? 0x0000000810000000n : d.readBigUInt64LE(i * 17), O = BOOKF ? 0x0000001008000000n : d.readBigUInt64LE(i * 17 + 8);   // (the initial position: black to move)
     if (BOOKF) seed(i); const a = game(P, O, true); if (BOOKF) seed(i); const c = game(P, O, false);
     if (GAMES) for (const g of [a, c]) fs.appendFileSync(GAMES, JSON.stringify({ ...(OPP === 'edax' ? {} : { opp: OPP }), level, base: BNAME + TAG, i, edaxFirst: g === a, d: g.d, pos: g.log }) + '\n');
-    process.stdout.write(JSON.stringify({ i, d1: a.d, d2: c.d, tE: a.tE + c.tE, tU: a.tU + c.tU, ...(BOOKF ? { s1: a.seq, s2: c.seq, b1: a.bookEnd, b2: c.bookEnd } : {}), ...(CLK ? { mx: Math.max(a.mx, c.mx), mxs: a.mx + c.mx, over: a.over + c.over, oover: a.oover + c.oover } : {}) }) + '\n');
+    process.stdout.write(JSON.stringify({ i, d1: a.d, d2: c.d, tE: a.tE + c.tE, tU: a.tU + c.tU, ...(BOOKF ? { s1: a.seq, s2: c.seq, b1: a.bookEnd, b2: c.bookEnd } : {}), ...(CLK ? { mx: Math.max(a.mx, c.mx), mxs: a.mx + c.mx, over: a.over + c.over, oover: a.oover + c.oover, fx: a.fx + c.fx, fxn: (a.fx ? 1 : 0) + (c.fx ? 1 : 0) } : {}) }) + '\n');
   }
   try { fs.unlinkSync(tmp); } catch (e) {}
   if (nr) nr.close();
@@ -176,7 +177,7 @@ if (args[0] === '--worker') {   // one process: its share of the openings for on
     const out = { ...(OPP === 'edax' ? {} : { opp: OPP }), ...(bk || {}), level, base: BNAME + TAG, n, oursBlack: +(100 * ub / n).toFixed(1), oursWhite: +(100 * uw / n).toFixed(1), oursBlackDiscs: +(dbl / n).toFixed(2), oursWhiteDiscs: +(dwh / n).toFixed(2), score: +(100 * sc).toFixed(1), elo: Math.round(elo), eloErr: Math.round(dElo), discs: +(sd / n).toFixed(2), secEdax: +(tE / (2 * n)).toFixed(3), secOurs: +(tU / (2 * n)).toFixed(3) };
     fs.appendFileSync(OUT, JSON.stringify(out) + '\n');
     console.log(`\r${ONAME} レベル${level} 対 ${BNAME}${TAG}: ${ONAME} の得点率 ${out.score}%  Elo ${elo >= 0 ? '+' : ''}${out.elo} ± ${out.eloErr}  平均石差 ${out.discs >= 0 ? '+' : ''}${out.discs}  考えた時間（1局）${ONAME} ${out.secEdax} 秒 / 自前 ${out.secOurs} 秒（×${(out.secEdax / out.secOurs).toFixed(2)}）`);
-    if (CLK) console.log(`    持ち時間 ${CLK / 1000} 秒${INCMS != null ? '＋1手 ' + INCMS / 1000 + ' 秒' : ''}：1手の最長 平均 ${(rs.reduce((t, r) => t + r.mxs, 0) / (2 * n) / 1000).toFixed(2)} 秒・最大 ${(Math.max(...rs.map(r => r.mx)) / 1000).toFixed(2)} 秒、持ち時間を超えた対局 ${rs.reduce((t, r) => t + r.over, 0)} / ${2 * n}${BOTH ? `（両者とも同じ時計。${ONAME} が超えた対局 ${rs.reduce((t, r) => t + r.oover, 0)}）` : ''}`);
+    if (CLK) console.log(`    持ち時間 ${CLK / 1000} 秒${INCMS != null ? '＋1手 ' + INCMS / 1000 + ' 秒' : ''}：1手の最長 平均 ${(rs.reduce((t, r) => t + r.mxs, 0) / (2 * n) / 1000).toFixed(2)} 秒・最大 ${(Math.max(...rs.map(r => r.mx)) / 1000).toFixed(2)} 秒、持ち時間を超えた対局 ${rs.reduce((t, r) => t + r.over, 0)} / ${2 * n}、最初の完全読み 平均 残り ${(rs.reduce((t, r) => t + (r.fx || 0), 0) / Math.max(1, rs.reduce((t, r) => t + (r.fxn || 0), 0))).toFixed(1)} マス${BOTH ? `（両者とも同じ時計。${ONAME} が超えた対局 ${rs.reduce((t, r) => t + r.oover, 0)}）` : ''}`);
     if (bk) console.log(`    初期局面から・自前は定石あり：別々の棋譜 ${bk.distinct} / ${2 * n} 局、定石の最後の手 平均 ${bk.bookEnd} 手目（± は別々の棋譜を1回ずつ数えた値）`);
     console.log(`    自前の得点率：黒番 ${out.oursBlack}%（平均 ${out.oursBlackDiscs >= 0 ? '+' : ''}${out.oursBlackDiscs} 石）／白番 ${out.oursWhite}%（平均 ${out.oursWhiteDiscs >= 0 ? '+' : ''}${out.oursWhiteDiscs} 石）`);
   }
