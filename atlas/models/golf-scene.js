@@ -1232,7 +1232,124 @@
     return g;
   }
 
-  const MAKE = { hills, toy, links: (K, w, d, ex) => hills(K, w, d, ex, 'links'), canyon, city };
+  /* =====================================================================
+     スノーピーク — a village under the peaks: firs heavy with snow, log chalets, a frozen pond, a chair lift, falling snow
+     ===================================================================== */
+  function fir(seed, detail) {   // tiers of boughs, each with its load of snow
+    const mb = new MB(), R = rng(seed), n = detail ? 5 : 3; mb.add(new (T().CylinderGeometry)(.04, .06, .3, 5, 1, true).translate(0, .15, 0), null, '#4a3626');
+    for (let k = 0; k < n; k++) { const t = k / n, r = .46 * (1 - t * .78), h = .42 - t * .1, y = .2 + t * .95, sd = detail ? 8 : 6;
+      mb.add(new (T().ConeGeometry)(r, h, sd, 1, true).translate(0, h / 2, 0), mat(0, y, 0, R() * 6), (x, yy, z, out) => out.copy(col('#173f2a')).lerp(col('#2f6a44'), clamp((yy - y) / h, 0, 1)));
+      mb.add(new (T().ConeGeometry)(r * .8, h * .62, sd, 1, true).translate(0, h * .31, 0), mat((R() - .5) * .03, y + h * .4, (R() - .5) * .03, R() * 6), (x, yy, z, out) => out.copy(col('#cfe0f0')).lerp(col('#ffffff'), clamp((yy - y - h * .4) / (h * .5), 0, 1))); }
+    return mb.geo();
+  }
+  function peakOf(seed) {   // a mountain: rock below, snow above, the line between them ragged
+    const mb = new MB(), R = rng(seed), n = 9, L = 4, rad = [], P = (k, i) => { const a = k / n * 6.2832, t = i / L, r = (1 - t) * (1 - t * .25) * rad[(k % n) + (i % 2) * n] + (i === L ? 0 : .02); return [Math.cos(a) * r, t * (1 + (i === L ? 0 : (rad[(k % n)] - 1) * .3)), Math.sin(a) * r]; };
+    for (let k = 0; k < n * 2; k++) rad.push(.8 + R() * .45);
+    const cf = (x, y, z, out) => { const sn = y > .42 + Math.sin(Math.atan2(z, x) * 4 + seed) * .1; return out.copy(col(sn ? '#f4f8fc' : '#6f7c8c')).multiplyScalar(sn ? .92 + .08 * Math.sin(x * 7 + z * 5) : .85 + .3 * ((Math.sin(x * 11 + y * 17 + z * 13) + 1) / 2)); };
+    for (let i = 0; i < L; i++) for (let k = 0; k < n; k++) { const a = P(k, i), b = P(k + 1, i), c = P(k + 1, i + 1), d2 = P(k, i + 1); if (i === L - 1) mb.tri(a, c, b, cf); else { mb.tri(a, d2, b, cf); mb.tri(b, d2, c, cf); } }
+    return mb.geo();
+  }
+  function chalet(seed) {   // logs on a stone footing, a deep roof under snow, a balcony, lit windows, the chimney smoking
+    const mb = new MB(), logs = (x, y, z, out) => out.copy(col('#7a4e2c')).lerp(col('#a8703e'), clamp(y / 1.2, 0, 1)).multiplyScalar(Math.sin(y * 42) > 0 ? 1 : .86), warm = '#ffd98a';
+    mb.box(2.3, .22, 1.6, 0, 0, 0, grad('#7f7a72', '#b0aaa0', 0, .22)); mb.box(2.2, 1.0, 1.5, 0, .22, 0, logs);
+    gableRoof(mb, 2.2, 1.5, .9, 1.22, '#dfeaf4', '#ffffff', logs, 4); mb.box(2.5, .1, .5, 0, 1.2, .62, '#ffffff', 0, .7); mb.box(2.5, .1, .5, 0, 1.2, -.62, '#f1f6fb', 0, -.7);
+    mb.push(mat(0, 0, .75)); mb.quad([-.16, .24, .004], [.16, .24, .004], [.16, .8, .004], [-.16, .8, .004], '#4a2e1a'); mb.box(.04, .04, .02, .1, .5, .01, '#ffd23f');
+    for (const x of [-.72, .72]) { mb.quad([x - .2, .5, .004], [x + .2, .5, .004], [x + .2, .86, .004], [x - .2, .86, .004], warm); mb.box(.44, .03, .03, x, .66, .01, '#f4efe2'); mb.box(.03, .38, .03, x, .49, .01, '#f4efe2'); mb.box(.5, .05, .1, x, .44, .03, '#ffffff'); for (const s of [-1, 1]) mb.box(.1, .38, .02, x + s * .27, .49, .008, '#2f6a44'); }
+    mb.quad([-.14, 1.36, .004], [.14, 1.36, .004], [.14, 1.6, .004], [-.14, 1.6, .004], warm); mb.pop();
+    mb.box(1.5, .05, .34, 0, 1.2, .92, '#8a5a34'); for (let k = 0; k <= 6; k++) mb.box(.04, .22, .04, -.72 + k * .24, 1.25, 1.07, '#8a5a34'); mb.box(1.5, .04, .05, 0, 1.47, 1.07, '#ffffff');
+    for (const s of [-1, 1]) for (const z of [-.3, .3]) mb.quad([s * 1.104, .5, z - .16 * s], [s * 1.104, .5, z + .16 * s], [s * 1.104, .84, z + .16 * s], [s * 1.104, .84, z - .16 * s], seed & 1 ? warm : '#3b5f80');
+    mb.box(.3, .9, .3, .6, 1.5, -.25, grad('#7f7a72', '#b0aaa0', 1.5, 2.4)); mb.box(.36, .08, .36, .6, 2.4, -.25, '#ffffff'); for (let k = 0; k < 3; k++) mb.add(lump(0, k + seed, .2), mat(.62 + k * .12, 2.66 + k * .26, -.25 + k * .05, k, .14 + k * .05), '#eef2f6');
+    for (let k = 0; k < 6; k++) mb.add(new (T().CylinderGeometry)(.07, .07, .5, 6).rotateZ(Math.PI / 2), mat(-1.42, .09 + (k / 3 | 0) * .13, -.3 + (k % 3) * .15 + ((k / 3 | 0) & 1) * .07), k & 1 ? '#a8703e' : '#8a5a34'); mb.box(.56, .05, .52, -1.42, .36, -.15, '#ffffff');
+    for (const s of [-.08, .08]) mb.box(.05, 1.0, .02, 1.3 + s, .1, .5, s > 0 ? '#e8323a' : '#3a8fe0', 0, -.16); return mb.geo();
+  }
+  function snowman() { const mb = new MB(), sn = grad('#cfdceb', '#ffffff', 0, 1.4); mb.add(lump(1, 1, .03), mat(0, .38, 0, 0, .42), sn); mb.add(lump(1, 2, .03), mat(0, .92, 0, 0, .3), sn); mb.add(lump(1, 3, .03), mat(0, 1.32, 0, 0, .21), sn);
+    mb.add(new (T().ConeGeometry)(.04, .2, 5).rotateX(Math.PI / 2), mat(0, 1.32, .28), '#ff8a1f'); for (const s of [-1, 1]) { mb.add(new (T().OctahedronGeometry)(.03, 0), mat(s * .08, 1.4, .18), '#1d1a18'); mb.add(new (T().CylinderGeometry)(.012, .016, .5, 4).translate(0, .25, 0), mat(s * .26, .95, 0, 0, 1, 1, 1, 0, -s * 1.0), '#5a4030'); }
+    mb.cyl(.16, .16, .2, 8, 0, 1.5, 0, '#2a2c33'); mb.cyl(.24, .24, .03, 8, 0, 1.49, 0, '#2a2c33'); mb.cyl(.165, .165, .05, 8, 0, 1.53, 0, '#e8323a', true); mb.cyl(.22, .24, .09, 8, 0, 1.12, 0, '#e8323a', true); mb.box(.09, .3, .04, .14, .86, .2, '#e8323a', 0, 0, .2); for (let k = 0; k < 3; k++) mb.add(new (T().OctahedronGeometry)(.03, 0), mat(0, .78 + k * .14, .29 - k * .012), '#1d1a18'); return mb.geo(); }
+  function igloo() { const mb = new MB(), ic = (x, y, z, out) => out.copy(col('#b9d2e8')).lerp(col('#ffffff'), clamp(y / .8, 0, 1)).multiplyScalar(Math.sin(y * 20) > .6 || Math.sin(Math.atan2(z, x) * 9 + Math.floor(y * 6.4)) > .9 ? .9 : 1); const g = new (T().SphereGeometry)(1, 12, 5, 0, Math.PI * 2, 0, Math.PI / 2); mb.add(g, mat(0, 0, 0, 0, 1, .82, 1), ic);
+    mb.add(new (T().CylinderGeometry)(.36, .36, .7, 8, 1, true, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), mat(0, 0, 1.1), ic); mb.quad([-.24, 0, 1.452], [.24, 0, 1.452], [.2, .26, 1.452], [-.2, .26, 1.452], '#1f2a3a'); return mb.geo(); }
+  function liftPylon() { const mb = new MB(), st = '#6f7782'; mb.cyl(.06, .1, 2.6, 6, 0, 0, 0, st); mb.box(1.5, .08, .1, 0, 2.56, 0, st); for (const s of [-1, 1]) { mb.box(.3, .05, .05, s * .7, 2.5, 0, '#3b3f48', Math.PI / 2); for (const d of [-.12, .12]) mb.add(new (T().CylinderGeometry)(.06, .06, .03, 8).rotateZ(Math.PI / 2), mat(s * .7, 2.46, d), '#2a2c33'); } mb.add(lump(0, 3, .2), mat(0, .1, 0, 0, .3, .12, .3), '#ffffff'); return mb.geo(); }
+  function liftChair() { const mb = new MB(), st = '#3b3f48'; mb.box(.03, .6, .03, 0, -.6, 0, st); mb.box(.5, .03, .03, 0, -.6, 0, st); mb.box(.5, .04, .2, 0, -.86, .06, '#e8323a'); mb.box(.5, .22, .03, 0, -.84, -.04, '#e8323a'); for (const s of [-1, 1]) mb.box(.03, .28, .03, s * .24, -.86, 0, st); mb.box(.5, .02, .02, 0, -.98, .22, st); return mb.geo(); }
+  function snowRock(seed) { const mb = new MB(); mb.add(lump(0, seed, .24), mat(0, .24, 0, 0, 1, .5, .8), grad('#59626e', '#9aa6b4', 0, .5)); mb.add(lump(0, seed + 4, .16), mat(0, .42, 0, 0, .86, .2, .7), '#ffffff'); return mb.geo(); }
+  function snowFence() { const mb = new MB(), c = '#7a5a3a'; mb.box(.06, .34, .06, 0, 0, 0, c); mb.box(1, .04, .03, .5, .12, 0, c); mb.box(1, .04, .03, .5, .24, 0, c); mb.box(.1, .04, .1, 0, .34, 0, '#ffffff'); mb.box(.9, .03, .05, .5, .28, 0, '#ffffff'); return mb.geo(); }
+  function sled() { const mb = new MB(); for (const s of [-1, 1]) { mb.box(.03, .03, .8, s * .16, 0, 0, '#c9252d'); mb.box(.03, .1, .03, s * .16, .03, .25, '#c9252d'); mb.box(.03, .1, .03, s * .16, .03, -.25, '#c9252d'); } for (let k = 0; k < 4; k++) mb.box(.07, .025, .7, -.13 + k * .087, .13, 0, '#c99a62'); return mb.geo(); }
+  function snow(K, w, d, ex) {
+    const TT = T(), g = new TT.Group(), lo = LO(), u = K / .05, o = u * .36;
+    const HW = ex && ex.hw || w / 2, HD = ex && ex.hd || d / 2, rIn = Math.hypot(HW, HD) + 1.2 * u, tr = ex && ex.tr || .44 * u, tiles = ex && ex.tiles && ex.tiles.length ? ex.tiles : [[0, 0]];
+    const seed = Math.round(HW * 37 + HD * 91 + tiles.length), R = rng(seed + 25), N1 = noise2(71), N2 = noise2(83);
+    const dBoard = (x, z) => { let b = 1e9; for (let i = 0; i < tiles.length; i++) { const dx = x - tiles[i][0], dz = z - tiles[i][1], q = dx * dx + dz * dz; if (q < b) b = q; } return Math.sqrt(b) - tr; };
+    skyDome(g, [[0, '#2f7fd8'], [.55, '#6aaeea'], [.8, '#b4d6f2'], [.88, '#e2eef8'], [.915, '#f2f7fb'], [1, '#f2f7fb']]);
+    const VIL = [-(HW + 7 * u), -HD * .45], POND = [HW + 5.6 * u, HD * .35, 2.3 * u, 1.5 * u], LIFT0 = [HW + 4 * u, -HD - 3.5 * u], LDX = .5, LDZ = -.87;
+    const PATH = spline([[VIL[0] + 1.6 * u, VIL[1] + 1.2 * u], [-(HW + 3 * u), HD * .3], [-(HW * .5 + 1.5 * u), HD + 2.2 * u], [HW * .4 + 1 * u, HD + 2.4 * u], [HW + 2.6 * u, HD * .6], [POND[0] - POND[2] - .4 * u, POND[1] + .2 * u]], .6 * u);
+    const PISTE = spline([[LIFT0[0] + 2.6 * u, LIFT0[1] + 1 * u], [LIFT0[0] + 7 * u, LIFT0[1] - 9 * u], [LIFT0[0] + 6 * u, LIFT0[1] - 22 * u], [LIFT0[0] + 14 * u, LIFT0[1] - 40 * u]], 1 * u);
+    const height = (x, z) => { const r = Math.hypot(x, z), e = sstep(rIn + .5 * u, rIn + 9 * u, r); let h = e * (fbm(N1, x / (9 * u), z / (9 * u), 3) - .45) * 1.3 * u * (1 - sstep(3.2 * u, 1.2 * u, Math.hypot(x - VIL[0], z - VIL[1]) - 2 * u)) * (1 - sstep(1.4, .9, Math.hypot((x - POND[0]) / POND[2], (z - POND[1]) / POND[3])));
+      h += sstep(rIn + 6 * u, rIn + 60 * u, r) * sstep(.2, -.6, z / (r || 1)) * (8 + fbm(N2, x / 50, z / 50, 3) * 40); h += sstep(rIn + 30 * u, 260, r) * 14; return h; };
+    const SC = Scatter(g), AO = [], KEEP = [], keep = (x, z, r) => KEEP.push([x, z, r]), free = (x, z, r) => { for (const k of KEEP) if (Math.hypot(x - k[0], z - k[1]) < r + k[2]) return false; return true; };
+    const hz = (c, x, z) => c.lerp(col('#e6f0f8'), sstep(100, 300, Math.hypot(x, z)) * .6), tint = k => new TT.Color(k, k, k), shade = (x, z, r, a) => AO.push([x, z, r, a == null ? .3 : a]);
+    const ok = (x, z, r) => dBoard(x, z) > r + .4 * u && segD(x, z, PATH) > .45 * u + r && segD(x, z, PISTE) > 2.2 * u + r && free(x, z, r) && Math.hypot((x - POND[0]) / (POND[2] + r), (z - POND[1]) / (POND[3] + r)) > 1.1;
+    const behind = (x, z) => z > HD * .15 && Math.abs(x) < HW + 7 * u && Math.hypot(x, z) < rIn + 14 * u;
+    const put = (kind, x, z, s, sr, ry, tn) => { SC.put(kind, x, height(x, z) - .02 * s, z, s, ry == null ? R() * 6.28 : ry, hz(tn || tint(.95 + R() * .1), x, z)); if (sr) shade(x, z, sr * s); };
+    keep(VIL[0], VIL[1], 3.4 * u); keep(LIFT0[0], LIFT0[1], 1.6 * u);
+    // the village: three chalets about a little square
+    [[0, 0, .9, 1.5], [-2.6, -2.2, .2, 1.3], [2.2, -2.9, -.4, 1.25]].forEach(([dx, dz, ry, sc], i) => { const x = VIL[0] + dx * u, z = VIL[1] + dz * u; SC.put('chalet' + (i % 2), x, height(x, z) - .04 * u, z, sc * o, ry, null); shade(x, z, 1.4 * sc * o, .34); keep(x, z, 1.7 * u); });
+    // the lift: pylons marching up the mountain, the cable over them, chairs on it
+    { const P = []; for (let k = 0; k < 9; k++) { const dd = k * 6.5 * u, x = LIFT0[0] + LDX * dd, z = LIFT0[1] + LDZ * dd, y = height(x, z); P.push([x, y, z]); SC.put('pylon', x, y, z, o * 1.5, Math.atan2(LDX, LDZ), hz(tint(1), x, z)); shade(x, z, .3 * u); keep(x, z, 1 * u); }
+      const mb = new MB(), top = 2.5 * o * 1.5, px = -LDZ * .7 * o * 1.5, pz = LDX * .7 * o * 1.5; for (let k = 0; k < P.length - 1; k++) for (const sg of [-1, 1]) { const a = P[k], b = P[k + 1], sag = .5 * u, m = [(a[0] + b[0]) / 2 + sg * px, (a[1] + b[1]) / 2 + top - sag, (a[2] + b[2]) / 2 + sg * pz], A = [a[0] + sg * px, a[1] + top, a[2] + sg * pz], B = [b[0] + sg * px, b[1] + top, b[2] + sg * pz], t = .025 * u; for (const [p, q] of [[A, m], [m, B]]) mb.quad([p[0], p[1] - t, p[2]], [q[0], q[1] - t, q[2]], [q[0], q[1] + t, q[2]], [p[0], p[1] + t, p[2]], '#2a2c33');
+          for (const f of [.25, .75]) { const yy = a[1] + (b[1] - a[1]) * f + top - sag * (1 - Math.abs(f - .5) * 2) * 1.0 - sag * .0; SC.put('chair', a[0] + (b[0] - a[0]) * f + sg * px, yy, a[2] + (b[2] - a[2]) * f + sg * pz, o * 1.5, Math.atan2(LDX, LDZ) + (sg > 0 ? 0 : Math.PI), hz(tint(1), a[0], a[2])); } }
+      const cm = new TT.Mesh(mb.geo(), vegMat(true)); g.add(cm); one(g, 'snLiftHut', () => { const b2 = new MB(); b2.box(1.6, .9, 1.2, 0, 0, 0, (x, y, z, out) => out.copy(col('#7a4e2c')).multiplyScalar(Math.sin(y * 40) > 0 ? 1 : .86)); b2.box(1.9, .16, 1.5, 0, .9, 0, '#ffffff'); b2.quad([-.4, .3, .604], [.4, .3, .604], [.4, .7, .604], [-.4, .7, .604], '#ffd98a'); b2.box(.4, .3, .04, 0, 1.06, .7, '#e8323a'); return b2.geo(); }, LIFT0[0] - 1.5 * u, height(LIFT0[0] - 1.5 * u, LIFT0[1]), LIFT0[1] + .4 * u, o * 1.2, .5); shade(LIFT0[0] - 1.5 * u, LIFT0[1] + .4 * u, 1 * u); }
+    // the firs: clumps round the board (low on the camera's side), woods on the slopes
+    for (let i = 0; i < (lo ? 26 : 40); i++) { const a = i / 40 * 6.283 + R() * .3, r = Math.hypot(HW, HD) * (.75 + R() * .5) + (1.2 + R() * 5) * u, cx = Math.cos(a) * r, cz = Math.sin(a) * r; if (!ok(cx, cz, .6 * u)) continue; keep(cx, cz, 1.2 * u);
+      if (behind(cx, cz)) { put(R() < .5 ? 'rockS' : 'firL', cx, cz, (R() < .5 ? .7 : .9) * o, .5); continue; }
+      put('firA', cx, cz, (2.2 + R() * 1.2) * o, .32); for (let q = 0; q < 2 + (R() * 3 | 0); q++) { const b = R() * 6.28, dd = (.6 + R() * .8) * u, x = cx + Math.cos(b) * dd, z = cz + Math.sin(b) * dd; if (ok(x, z, .2 * u)) put(R() < .7 ? 'firL' : 'rockS', x, z, (1.2 + R() * 1.0) * o, .32); } }
+    for (let i = 0; i < (lo ? 200 : 330); i++) { const a = R() * 6.283, r = rIn + (8 + Math.pow(R(), 1.2) * 150) * u * .8, x = Math.cos(a) * r, z = Math.sin(a) * r; if (!ok(x, z, .5 * u) || behind(x, z) || fbm(N2, x / 26, z / 26, 2) < .45 || height(x, z) > 46) continue; put('firL', x, z, (2 + R() * 1.6) * o * (1 + r / 120), .3); }
+    // snowmen by the tee and the village, an igloo, a sled, the fence along the path
+    { let tx = 0, tz = -1e9; for (const t of tiles) if (t[1] > tz) { tz = t[1]; tx = t[0]; } put('snowman', tx - 2.0 * u, tz + .6 * u, o * 1.0, .4, .5); put('sled', tx + 2.0 * u, tz + .9 * u, o * 1.1, .3, -.6); put('snowman', VIL[0] + 1.7 * u, VIL[1] + 1.9 * u, o * 1.15, .4, 1.0); put('igloo', -(HW + 3.4 * u), HD + 4.2 * u, o * 1.3, .9, -.7); keep(-(HW + 3.4 * u), HD + 4.2 * u, 1.6 * u); }
+    for (let i = 1; i + 2 < PATH.length; i += 2) { const [x, z] = PATH[i], [x1, z1] = PATH[i + 2], dx = x1 - x, dz = z1 - z, L = Math.hypot(dx, dz), nx = -dz / L, nz = dx / L, sg = (x + nx) ** 2 + (z + nz) ** 2 > x * x + z * z ? 1 : -1, fx = x + nx * sg * .5 * u, fz = z + nz * sg * .5 * u; if (dBoard(fx, fz) > .8 * u && Math.hypot(fx - VIL[0], fz - VIL[1]) > 2.4 * u) SC.put('sfence', fx, height(fx, fz), fz, L, -Math.atan2(dz, dx), null, o); }
+    for (let i = 0; i < (lo ? 30 : 60); i++) { const tl = tiles[(R() * tiles.length) | 0], a = R() * 6.283, dd = tr * (1.3 + R() * 2.2), x = tl[0] + Math.cos(a) * dd, z = tl[1] + Math.sin(a) * dd; if (dBoard(x, z) < .35 * u || segD(x, z, PATH) < .5 * u) continue; put('rockS', x, z, (.25 + R() * .3) * o, .5); }
+
+    /* --- the picture of the ground: snow, and what has been written on it --- */
+    const RN = rIn + 30 * u, W = SZ(lo ? 1024 : 2048), cv = document.createElement('canvas'); cv.width = cv.height = W; const x2 = cv.getContext('2d'), s = W / (2 * RN), BASE = '#eef4fa';
+    x2.fillStyle = BASE; x2.fillRect(0, 0, W, W); x2.setTransform(s, 0, 0, s, W / 2, W / 2); x2.lineCap = x2.lineJoin = 'round';
+    { const Rp = rng(seed + 39);
+      for (let i = 0; i < 700; i++) { const px = (Rp() * 2 - 1) * RN, pz = (Rp() * 2 - 1) * RN, r = (.6 + Rp() * Rp() * 5) * u, t = Rp() < .55 ? 'rgba(150,185,225,' : 'rgba(255,255,255,', gr = x2.createRadialGradient(px, pz, 0, px, pz, r); gr.addColorStop(0, t + (.14 + Rp() * .2) + ')'); gr.addColorStop(1, t + '0)'); x2.fillStyle = gr; x2.fillRect(px - r, pz - r, 2 * r, 2 * r); }
+      // drifts: long soft crescents of blue shade the wind has cut
+      for (let i = 0; i < 300; i++) { const px = (Rp() * 2 - 1) * RN, pz = (Rp() * 2 - 1) * RN, L = (1 + Rp() * 3) * u; x2.strokeStyle = `rgba(140,175,215,${.1 + Rp() * .14})`; x2.lineWidth = (.1 + Rp() * .25) * u; x2.beginPath(); x2.moveTo(px, pz); x2.quadraticCurveTo(px + L * .5, pz + (Rp() - .3) * .8 * u, px + L, pz + (Rp() - .5) * .3 * u); x2.stroke(); }
+      // the piste: groomed corduroy, its edge poles' shadow; ski tracks curling down it
+      pathOf(x2, PISTE); x2.strokeStyle = 'rgba(160,190,225,.35)'; x2.lineWidth = 4.6 * u; x2.stroke(); pathOf(x2, PISTE); x2.strokeStyle = '#f8fbfe'; x2.lineWidth = 4.1 * u; x2.stroke();
+      for (let k = -9; k <= 9; k++) { x2.beginPath(); PISTE.forEach((p, i) => { const q = PISTE[Math.min(PISTE.length - 1, i + 1)], pp = PISTE[Math.max(0, i - 1)], dx = q[0] - pp[0], dz = q[1] - pp[1], L = Math.hypot(dx, dz) || 1, x = p[0] - dz / L * k * .21 * u, z = p[1] + dx / L * k * .21 * u; i ? x2.lineTo(x, z) : x2.moveTo(x, z); }); x2.strokeStyle = 'rgba(170,198,230,.5)'; x2.lineWidth = .05 * u; x2.stroke(); }
+      for (let k = 0; k < 5; k++) { x2.beginPath(); PISTE.forEach((p, i) => { const q = PISTE[Math.min(PISTE.length - 1, i + 1)], pp = PISTE[Math.max(0, i - 1)], dx = q[0] - pp[0], dz = q[1] - pp[1], L = Math.hypot(dx, dz) || 1, off = Math.sin(i * .55 + k * 1.9) * (1.1 + k * .12) * u, x = p[0] - dz / L * off, z = p[1] + dx / L * off; i ? x2.lineTo(x, z) : x2.moveTo(x, z); }); x2.strokeStyle = 'rgba(120,160,210,.55)'; x2.lineWidth = .07 * u; x2.stroke(); }
+      // the path trodden between village, tee and pond: packed snow, boot prints along it
+      pathOf(x2, PATH); x2.strokeStyle = 'rgba(150,180,215,.5)'; x2.lineWidth = .95 * u; x2.stroke(); pathOf(x2, PATH); x2.strokeStyle = '#dfe9f3'; x2.lineWidth = .7 * u; x2.stroke();
+      PATH.forEach((p, i) => { if (!i) return; const q = PATH[i - 1], a = Math.atan2(p[1] - q[1], p[0] - q[0]); for (const sg of [-1, 1]) { x2.save(); x2.translate(p[0] - Math.sin(a) * sg * .1 * u + (sg > 0 ? Math.cos(a) * .2 * u : 0), p[1] + Math.cos(a) * sg * .1 * u + (sg > 0 ? Math.sin(a) * .2 * u : 0)); x2.rotate(a); x2.fillStyle = 'rgba(120,155,200,.6)'; x2.beginPath(); x2.ellipse(0, 0, .09 * u, .045 * u, 0, 0, 6.2832); x2.fill(); x2.restore(); } });
+      // the pond: a bank of blue shade, the ice, skaters' loops scored in it, a crack, snow swept off in a rink
+      x2.beginPath(); x2.ellipse(POND[0], POND[1], POND[2] + .4 * u, POND[3] + .4 * u, 0, 0, 6.2832); x2.fillStyle = 'rgba(130,170,215,.5)'; x2.fill();
+      { const gr = x2.createRadialGradient(POND[0] - POND[2] * .3, POND[1] - POND[3] * .3, 0, POND[0], POND[1], POND[2]); gr.addColorStop(0, '#d9f1fb'); gr.addColorStop(.6, '#a9d8ee'); gr.addColorStop(1, '#7fbcdc'); x2.beginPath(); x2.ellipse(POND[0], POND[1], POND[2], POND[3], 0, 0, 6.2832); x2.fillStyle = gr; x2.fill(); x2.save(); x2.clip();
+        x2.strokeStyle = 'rgba(255,255,255,.75)'; x2.lineWidth = .035 * u; for (let k = 0; k < 16; k++) { const cx = POND[0] + (Rp() - .5) * POND[2] * 1.3, cz = POND[1] + (Rp() - .5) * POND[3] * 1.3, rr = (.3 + Rp() * .7) * u; x2.beginPath(); x2.ellipse(cx, cz, rr, rr * (.5 + Rp() * .5), Rp() * 3, Rp() * 3, Rp() * 3 + 2 + Rp() * 3); x2.stroke(); }
+        x2.strokeStyle = 'rgba(60,110,160,.5)'; x2.lineWidth = .03 * u; x2.beginPath(); let qx = POND[0] - POND[2] * .6, qz = POND[1] + POND[3] * .2; x2.moveTo(qx, qz); for (let k = 0; k < 9; k++) { qx += (.2 + Rp() * .3) * u; qz += (Rp() - .5) * .4 * u; x2.lineTo(qx, qz); } x2.stroke();
+        for (let k = 0; k < 9; k++) { const cx = POND[0] + (Rp() - .5) * POND[2] * 1.8, cz = POND[1] + (Rp() - .5) * POND[3] * 1.8, gr2 = x2.createRadialGradient(cx, cz, 0, cx, cz, .7 * u); gr2.addColorStop(0, 'rgba(255,255,255,.7)'); gr2.addColorStop(1, 'rgba(255,255,255,0)'); x2.fillStyle = gr2; x2.fillRect(cx - u, cz - u, 2 * u, 2 * u); } x2.restore(); }
+      // the village square: swept flags showing through
+      { const gr = x2.createRadialGradient(VIL[0], VIL[1] + 1.2 * u, .3 * u, VIL[0], VIL[1] + 1.2 * u, 2.6 * u); gr.addColorStop(0, 'rgba(176,170,160,.8)'); gr.addColorStop(.6, 'rgba(200,205,212,.5)'); gr.addColorStop(1, 'rgba(220,230,240,0)'); x2.fillStyle = gr; x2.fillRect(VIL[0] - 3 * u, VIL[1] - 2 * u, 6 * u, 6 * u); }
+      // the board's own apron: snow shovelled back from it — a trodden ring, the bank thrown up round that, the blue shade at its foot
+      const U = (r, f) => { x2.fillStyle = f; x2.beginPath(); for (const [tx, tz] of tiles) { x2.moveTo(tx + r, tz); x2.arc(tx, tz, r, 0, 6.2832); } x2.fill(); };
+      U(tr * 3.9, 'rgba(140,175,215,.35)'); U(tr * 3.6, '#ffffff'); U(tr * 3.0, 'rgba(150,182,220,.5)'); U(tr * 2.85, '#dde8f3');
+      for (let i = 0; i < 260; i++) { const tl = tiles[(Rp() * tiles.length) | 0], a = Rp() * 6.283, dd = tr * (1.2 + Rp() * 1.6), x = tl[0] + Math.cos(a) * dd, z = tl[1] + Math.sin(a) * dd; if (dBoard(x, z) < .1 * u) continue; x2.fillStyle = Rp() < .5 ? 'rgba(125,160,205,.45)' : 'rgba(255,255,255,.7)'; x2.beginPath(); x2.ellipse(x, z, .09 * u, .045 * u, Rp() * 3, 0, 6.2832); x2.fill(); }
+      for (const [k, a] of [[1.6, .08], [1.42, .1], [1.26, .13], [1.12, .2]]) U(tr * k, `rgba(70,110,170,${a})`); }
+    for (const [ax, az, ar, aa] of AO) { const gr = x2.createRadialGradient(ax, az, ar * .15, ax, az, ar * 1.3); gr.addColorStop(0, `rgba(80,120,180,${aa})`); gr.addColorStop(1, 'rgba(80,120,180,0)'); x2.fillStyle = gr; x2.fillRect(ax - ar * 1.3, az - ar * 1.3, ar * 2.6, ar * 2.6); }
+    x2.setTransform(1, 0, 0, 1, 0, 0);
+    landOf(g, { rIn, RN, cv, height, lo, rep1: 2 * RN / (1.15 * u), rep2: 2 * RN / (7.3 * u), farCol: (x, z, y, out) => out.copy(col(BASE)).lerp(col('#c4d8ec'), fbm(N1, x / (9 * u), z / (9 * u), 2) * .6).lerp(col('#8fa2b8'), sstep(30, 60, y) * sstep(.5, .7, fbm(N2, x / 14, z / 14, 2)) * .7).lerp(col('#e6f0f8'), sstep(110, 320, Math.hypot(x, z)) * .6) });
+    // the peaks beyond, the clouds, the snow coming down
+    for (let i = 0; i < (lo ? 16 : 26); i++) { const a = i / 26 * 6.283 + R() * .2, r = 200 + R() * 90, x = Math.cos(a) * r, z = Math.sin(a) * r, sc = 50 + R() * 50; SC.put('peak' + (i % 3), x, -4, z, sc, R() * 6.28, hz(tint(1), x, z).lerp(col('#dfeaf5'), .35), sc * (1.0 + R() * .9)); }
+    { const cm = new TT.MeshBasicMaterial({ vertexColors: true, fog: false }); LIVE.push(cm); for (let k = 0; k < (lo ? 5 : 8); k++) { const a = k / 8 * 6.283 + R() * .5, r = 170 + R() * 90, m = new TT.Mesh(geo('cloud' + (k % 4), () => cloud(k % 4 + 1)), cm); m.position.set(Math.cos(a) * r, 95 + R() * 40, Math.sin(a) * r); m.scale.set(26 + R() * 20, 9 + R() * 5, 14 + R() * 8); m.rotation.y = R() * 6; g.add(m); } }
+    if (TT.Points && TT.PointsMaterial) { const n = lo ? 260 : 520, SX = rIn + 12 * u, SY = 13 * u, p = new Float32Array(n * 3), b = []; for (let i = 0; i < n; i++) b.push([(R() * 2 - 1) * SX, R() * SY, (R() * 2 - 1) * SX, .6 + R() * .8, R() * 6.28]);
+      const pg = new TT.BufferGeometry(); pg.setAttribute('position', new TT.BufferAttribute(p, 3)); const pm = new TT.PointsMaterial({ color: 0xffffff, size: .11 * u, sizeAttenuation: true, transparent: true, opacity: .9, depthWrite: false, fog: false }); LIVE.push(pm); const pts = new TT.Points(pg, pm); pts.frustumCulled = false; pts.renderOrder = 5; g.add(pts);
+      const fall = t => { for (let i = 0; i < n; i++) { const q = b[i], y = SY - ((t * q[3] * 1.1 * u + q[1]) % SY); p[i * 3] = q[0] + Math.sin(t * .8 + q[4]) * .3 * u; p[i * 3 + 1] = y; p[i * 3 + 2] = q[2] + Math.cos(t * .6 + q[4]) * .3 * u; } pg.attributes.position.needsUpdate = true; }; fall(0); ANIM = fall; live = true; }
+    const D = { firA: { geo: geo('snFirA', () => fir(1, 1)), cast: true }, firL: { geo: geo('snFirL', () => fir(2, 0)), cast: true }, snowman: { geo: geo('snMan', snowman), cast: true }, igloo: { geo: geo('snIgloo', igloo), two: true }, pylon: { geo: geo('snPylon', liftPylon) }, chair: { geo: geo('snChair', liftChair), two: true }, rockS: { geo: geo('snRock', () => snowRock(1)) }, sfence: { geo: geo('snFence', snowFence) }, sled: { geo: geo('snSled', sled) },
+      chalet0: { geo: geo('snCh0', () => chalet(0)), two: true, cast: true }, chalet1: { geo: geo('snCh1', () => chalet(1)), two: true, cast: true }, peak0: { geo: geo('snPk0', () => peakOf(1)), two: true }, peak1: { geo: geo('snPk1', () => peakOf(2)), two: true }, peak2: { geo: geo('snPk2', () => peakOf(3)), two: true } };
+    SC.flush(D);
+    g.userData.dbg = { rIn, u, made: 'scene' };
+    return g;
+  }
+
+  const MAKE = { hills, toy, links: (K, w, d, ex) => hills(K, w, d, ex, 'links'), canyon, city, snow };
   let live = false, ANIM = null;   // (a scene with something that moves — water, the toy cars: the table keeps drawing; ANIM(t) moves it)
   X.golfScene = {
     live: () => live,
