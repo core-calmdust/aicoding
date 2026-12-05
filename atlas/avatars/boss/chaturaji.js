@@ -20,7 +20,7 @@
     put(g, cyl(r, r * 1.04, .12, w, 40), [0, .06, 0]); put(g, tor(r * .98, .035, b), [0, .12, 0], [Math.PI / 2, 0, 0]);
     put(g, cyl(r * .78, r * .92, h * .36, w, 40), [0, .12 + h * .18, 0]); put(g, tor(r * .8, .03, b), [0, .12 + h * .36, 0], [Math.PI / 2, 0, 0]);
     put(g, cyl(r * .62, r * .74, h * .3, w, 40), [0, .12 + h * .51, 0]); put(g, tor(r * .66, .028, b), [0, .12 + h * .66, 0], [Math.PI / 2, 0, 0]);
-    if (t === 2) for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; blob(g, b, [Math.sin(a) * r * .86, .3, Math.cos(a) * r * .86], [.04, .06, .02], [0, a, 0]); }   // bidri's silver vine
+    if (t >= 2) for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, gm = t >= 3 && i % 4 === 0 ? gemM(i % 8 ? 0x46c8a0 : 0xd8283c) : b; blob(g, gm, [Math.sin(a) * r * .86, .3, Math.cos(a) * r * .86], i % 2 ? [.03, .03, .02] : [.045, .07, .02], [0, a, 0]); }   // SR bidri's silver vine; SSR the same vine in gold (koftgari) set with rubies and emeralds
     return .12 + h * .66; };
 
   /* パサカリス (Lv.1–3): the long die (pāśaka) — a bone bar with four long faces of 2·3·4·5 pips (no 1 or 6), the squirrel's ears and
@@ -43,7 +43,7 @@
     blob(g, fixed(INK), [0, cy + .32, fz + .02], [.04, .03, .02]);
     if (R1) hat(g, 'turban', [0xe0ac22, 0xc0301f], L, [0, cy + H / 2 + .02, -.02], .66);
     if (R2) { const z = pl(0xe0ac22, { rough: .35 }); const sh = put(g, mesh(new T.BoxGeometry(W + .1, .14, W + .1), z), [0, cy - .06, 0], [0, 0, -.35]); blob(g, pl(0xc0301f), [W / 2 + .06, cy - .24, .3], [.06, .16, .04], [0, 0, .3]); blob(g, pl(0xc0301f), [W / 2 + .1, cy - .26, .2], [.06, .14, .04], [0, 0, -.2]); }
-    if (L) { const gm = goldM(); [cy + H / 2 - .06, cy - H / 2 + .06].forEach(y => { [[0, W / 2 + .01, W + .04, .06, .02], [0, -W / 2 - .01, W + .04, .06, .02]].forEach(([x0, z0, a, b, c]) => put(g, mesh(new T.BoxGeometry(a, b, c), gm), [x0, y, z0])); [-1, 1].forEach(s => put(g, mesh(new T.BoxGeometry(.02, .06, W + .04), gm), [s * (W / 2 + .01), y, 0])); }); [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([a, c], i) => blob(g, gemM([0xff3d6e, 0x46c8a0][i % 2]), [a * W / 2, cy + H / 2 - .06, c * W / 2], .05)); stars(g, cy + H / 2 + .3, 1.2); }   // SSR: an ivory die banded in gold, gems at the corners
+    if (L) { const gm = goldM(); [1, -1].forEach(k => put(g, mesh(new T.BoxGeometry(W + .06, .12, W + .06), gm), [0, cy + k * (H / 2 - .02), 0])); [cy + H / 2 - .06, cy - H / 2 + .06].forEach(y => { [[0, W / 2 + .01, W + .04, .06, .02], [0, -W / 2 - .01, W + .04, .06, .02]].forEach(([x0, z0, a, b, c]) => put(g, mesh(new T.BoxGeometry(a, b, c), gm), [x0, y, z0])); [-1, 1].forEach(s => put(g, mesh(new T.BoxGeometry(.02, .06, W + .04), gm), [s * (W / 2 + .01), y, 0])); }); [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([a, c], i) => blob(g, gemM([0xff3d6e, 0x46c8a0][i % 2]), [a * W / 2, cy + H / 2 - .06, c * W / 2], .05)); stars(g, cy + H / 2 + .3, 1.2); }   // SSR: an ivory die banded in gold, gems at the corners
     g.userData.head = [1.0, .8, .1]; g.userData.top = [0, cy + H / 2 + (R1 ? .5 : .3), 0, 0];
     return alive(g, eyes);
   }
@@ -140,7 +140,8 @@
     if (R2) { const as = new T.Group(); put(as, cyl(.2, .2, .03, fixed(0xc8962a, { rough: .35 }), 32), [0, 0, 0], [Math.PI / 2, 0, 0]); put(as, tor(.17, .01, fixed(0x5a3a18)), [0, 0, .02]); put(as, mesh(new T.BoxGeometry(.34, .02, .01), fixed(0x5a3a18)), [0, 0, .025], [0, 0, .5]); put(as, tor(.04, .012, goldM()), [0, .24, 0]);
       as.position.set(.88, .8, .34); as.scale.setScalar(1.6); g.add(as);
       const rb = pl(0x2f6b4a, { rough: .7 }); K.sq(g, rb, [0, by - .1, -.42], [1.7, 1.9, .1], .3); [-1, 1].forEach(s => K.sq(g, pl(0xfbfaf4, { rough: .7 }), [s * .8, by - .1, -.36], [.1, 1.86, .08], .2)); }   // the scholar's green robe behind
-    if (L) { [[0, .62], [0, -.22], [-.36, .2], [.36, .2]].forEach(([x0, dy], i) => blob(g, gemM([0xff3d6e, 0x4a8aff, 0x46c8a0, 0x46c8a0][i]), [x0, by + dy, .28], .06)); stars(g, by + 1.2, 1.35); }
+    if (L) { const gm = goldM(); [[0, by + .74, 1.08, .07], [0, by - .74, 1.08, .07]].forEach(([x0, y0, w, h]) => put(g, mesh(new T.BoxGeometry(w, h, .05), gm), [x0, y0, .26])); [-1, 1].forEach(s => put(g, mesh(new T.BoxGeometry(.07, 1.5, .05), gm), [s * .53, by, .26]));   /* SSR: the cover's own edges gilded */
+      [[0, .62], [0, -.22], [-.36, .2], [.36, .2]].forEach(([x0, dy], i) => blob(g, gemM([0xff3d6e, 0x4a8aff, 0x46c8a0, 0x46c8a0][i]), [x0, by + dy, .28], .06)); stars(g, by + 1.2, 1.35); }
     g.userData.head = [1.2, .8, .1]; g.userData.top = [0, by + (R1 ? 1.25 : 1.0), 0, 0];
     return alive(g, eyes);
   }
@@ -166,6 +167,7 @@
     // the chatra (royal parasol): from R, held up beside the howdah
     if (R1) { const pr = new T.Group(); put(pr, cyl(.022, .022, 1.7, pl(0x8a5a38), 8), [0, .85, 0]); put(pr, cone(.46, .2, pl(0xe0ac22, { rough: .4 }), 24), [0, 1.74, 0]);
       for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; blob(pr, pl(0xc0301f), [Math.sin(a) * .45, 1.6, Math.cos(a) * .45], [.03, .06, .03]); } blob(pr, b, [0, 1.86, 0], .05); pr.position.set(-.82, .05, .2); g.add(pr); }
+    if (L) { const np = new T.Group(), gm = goldM(); for (let r = 0; r < 4; r++) for (let k = 0; k <= r; k++) { const x0 = (k - r / 2) * .1; blob(np, gm, [x0, -r * .1, 0], .045); } blob(np, gemM(0xd8283c), [0, -.15, .03], .055); np.position.set(0, hc.y - .12, hc.z + HR[2] + .02); g.add(np); }   /* SSR: a gold nettipattam on the brow, a ruby at its heart */
     if (L) { for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; blob(g, gemM(i % 2 ? 0x46c8a0 : 0xff3d6e), [Math.sin(a) * .44, cy, Math.cos(a) * .44 - .02], .04); } stars(g, cy + 1.0, 1.5); }
     g.userData.head = [1.3, .8, .1]; g.userData.top = [0, cy + .9, 0, 0];
     return alive(g, eyes);
@@ -181,6 +183,6 @@
         const c = o.material && o.material.color; if (r < .09 && !(o.material && o.material.transparent) && !(c && c.r + c.g + c.b < .45)) o.material = mats[k++ % mats.length]; }); }   // (not the dark bits: noses, holes)
     return g; };
   const BODIES = { pasaka, boat, horse, book, elephant };
-  AtlasBoss3D.body('chaturaji', (sp, tier) => { const b = (BODIES[sp.m.body] || pasaka)(sp, tier); return treasure(b, tier); });
+  AtlasBoss3D.body('chaturaji', (sp, tier) => { const b = (BODIES[sp.m.body] || pasaka)(sp, tier); return b; });
   AtlasBoss3D.guide('mayuran', 'chaturaji', { body: 'boat', board: 1, c: [0x1d5fb8, 0x2f9e7a, 0xe0ac22] });   // the rules' guide (2026-12-05): マユラン on the board
 })();
