@@ -133,8 +133,9 @@ for (const L in OTHER) { R[L] = {}; KEYS.forEach((k, i) => { R[L][k] = OTHER[L][
 const r = k => { const L = A.LANG(); return (R[L] && R[L][k]) || R.en[k] || k; };
 const E = s => A.esc(s);
 
-function row(label, ids, cls) {
-  return `<div class="hfr-row"><b>${E(label)}</b><div class="hfr-cards">${ids.map(id => `<div class="hf ${cls || ''}" data-id="${id}">${C.face(id)}</div>`).join('')}</div></div>`;
+// kind: 'show' = cards only to look at, drawn smaller (the cards to tap keep the room: ≥ 44 px on a phone), 'still' = not tapped
+function row(label, ids, cls, kind) {
+  return `<div class="hfr-row${kind ? ' hfr-' + kind : ''}"><b>${E(label)}</b><div class="hfr-cards">${ids.map(id => `<div class="hf ${cls || ''}" data-id="${id}">${C.face(id)}</div>`).join('')}</div></div>`;
 }
 function board(api, html) {
   const b = api.board;
@@ -143,7 +144,18 @@ function board(api, html) {
   const rows = b.querySelectorAll('.hfr-row').length || 1;
   const maxPer = Math.max(...[...b.querySelectorAll('.hfr-cards')].map(x => x.children.length), 1);
   const extra = b.querySelector('.hfr-btns') ? 64 : 0;
-  const cw = Math.max(30, Math.min((w - 16 - (maxPer - 1) * 10) / maxPer, (h - extra - rows * 34 - 16) / rows / 1.656, 150));
+  let cw = Math.max(30, Math.min((w - 16 - (maxPer - 1) * 10) / maxPer, (h - extra - rows * 34 - 16) / rows / 1.656, 150));
+  // (2026-12-05) a board with cards only to look at (役の例など): those rows are drawn at .72 and the labels sit beside the cards, so the
+  // row to tap gets the height (its cards ≥ 44 px wide on a phone)
+  if (b.querySelector('.hfr-show')) {
+    b.firstElementChild.classList.add('hfr-inl');
+    const show = b.querySelectorAll('.hfr-show').length, eff = rows - show + show * .72, lab = 58, gp = parseFloat(getComputedStyle(b.querySelector('.hfr-cards')).columnGap) || 10;
+    const tapN = Math.max(1, ...[...b.querySelectorAll('.hfr-row:not(.hfr-show) .hfr-cards')].map(x => x.children.length));
+    cw = Math.max(30, Math.min((w - 16 - lab - (tapN - 1) * gp) / tapN, (h - extra - 16 - (rows - 1) * 8) / eff / 1.656, 150));
+  }
+  // (2026-12-05) touch screens: the cards to tap are at least 44 px wide when the width allows it (the height then scrolls into the
+  // board's room — shrinkFit keeps them ≥ 44 px there too)
+  if (matchMedia('(pointer: coarse)').matches) cw = Math.max(cw, Math.min(44, (w - 16 - (maxPer - 1) * 10) / maxPer));
   b.style.setProperty('--rcw', cw + 'px');
   shrinkFit(b); requestAnimationFrame(() => shrinkFit(b));
 }
@@ -151,7 +163,8 @@ function board(api, html) {
 function shrinkFit(b) {
   const over = () => { const r = b.getBoundingClientRect(); if (!r.height) return false; return [...b.querySelectorAll('.hf, .mbtn')].some(e => { const q = e.getBoundingClientRect(); return q.bottom > r.bottom + 1 || q.top < r.top - 1 || q.right > r.right + 1 || q.left < r.left - 1; }); };
   let c = parseFloat(b.style.getPropertyValue('--rcw')) || 60;
-  for (let k = 0; k < 14 && c > 22 && over(); k++) { c = Math.floor(c * .93); b.style.setProperty('--rcw', c + 'px'); }
+  const fl = matchMedia('(pointer: coarse)').matches ? 44 : 22;
+  for (let k = 0; k < 14 && c * .93 >= fl && over(); k++) { c = Math.floor(c * .93); b.style.setProperty('--rcw', c + 'px'); }
 }
 const PAGES = [
   { id: 'months', setup(api) {
@@ -171,11 +184,11 @@ const PAGES = [
     api.board.onclick = e => { const c = e.target.closest('.hf'); if (!c) return; if (+c.dataset.id === 44) { c.classList.add('ok'); api.ok(E(r('kinds.ok'))); } else api.ng(E(r('kinds.ng'))); };
   } },
   { id: 'yaku', setup(api) {
-    board(api, row(r('caps'), [1, 5]) + row(r('field'), [10, 9, 37, 13]) + row(r('you'), [11]));
+    board(api, row(r('caps'), [1, 5], '', 'show') + row(r('field'), [10, 9, 37, 13]) + row(r('you'), [11], '', 'show'));
     api.board.onclick = e => { const c = e.target.closest('.hfr-row:nth-child(2) .hf'); if (!c) return; if (+c.dataset.id === 9) { c.classList.add('ok'); api.ok(E(r('yaku.ok'))); } else api.ng(E(r('yaku.ng'))); };
   } },
   { id: 'koi', setup(api) {
-    board(api, row(r('opp'), [24, 36]) + row(r('caps'), [1, 5, 9]) + `<div class="hfr-btns"><button type="button" class="mbtn" data-a="go">${E(r('go'))}</button><button type="button" class="mbtn go" data-a="stop">${E(r('stop'))}</button></div>`);
+    board(api, row(r('opp'), [24, 36], '', 'still') + row(r('caps'), [1, 5, 9], '', 'still') + `<div class="hfr-btns"><button type="button" class="mbtn" data-a="go">${E(r('go'))}</button><button type="button" class="mbtn go" data-a="stop">${E(r('stop'))}</button></div>`);
     api.board.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'stop') api.ok(E(r('koi.ok'))); else api.ng(E(r('koi.ng'))); };
   } },
 ];
