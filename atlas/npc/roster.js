@@ -277,15 +277,15 @@
       // (2026-11-19: the celestial levels — Artemis, the hunting goddess with her sacred deer — the arrows. Gacha-only UR, no rewards for a win)
       Object.assign(b('angel', { a: 'deer', c: [0xe8c8a0, 0xfff4e6, 0x8ad8ff], hat: 'laurel', hc: [0xffd65a], hat2: 'halo', held: 'bow', ex: ['angelwings', 'robe'], rc: 0xf4f0ff }, 'アルテミジカ|Artemideer|阿尔忒鹿|阿爾忒鹿|아르테미지카|Артемидир|आर्टेमिडियर|أرتيميدير'), { cel: 1 }),
     ],
-    konane: [
-      b('sleepy', { a: 'seal', c: [0x9aa0aa, 0xe8ecf0, 0xff8fb0], hat: 'flowers', held: 'stone' }, 'モンザラシ|Monkseel|僧海豹豹|僧海豹豹|몬자라시|Монксил|मंकसील|مونكسيل'),
-      b('merchant', { a: 'turtle', c: [0x9ad0a0, 0xfff4dc, 0x5a8a5a], held: 'stone', ex: ['necklace'] }, 'ホヌッピ|Honupi|霍努努|霍努努|호눗피|Хонупи|होनुपी|هونوبي'),
-      b('trickster', { a: 'bird', c: [0xc8b8a0, 0xf6eee0, 0x2a2a38], beak: 0x2a2a38, held: 'stone' }, 'ネネリン|Nenelin|妮妮雁|妮妮雁|네네린|Ненелин|नेनेलिन|نينيلين'),
-      b('hothead', { a: 'boar', c: [0x6a5a5a, 0xd8c8c8, 0xffd65a], held: 'stone', ex: ['necklace'] }, 'カマプアア|Kamapua\'a|卡玛普阿阿|卡瑪普阿阿|카마푸아아|Камапуаа|कामापुआ|كاماپوعا'),
-      b('lady', { a: 'rabbit', c: [0xfaf2ea, 0xffffff, 0xff8fb0], hat: 'flowers', held: 'fan', ex: ['necklace'] }, 'フラピョン|Hulabun|草裙兔兔|草裙兔兔|후라퐁|Хулабан|हुलाबन|هولابن'),
-      b('cool', { a: 'hawk', c: [0x6a5a4a, 0xe8dcc8, 0xffd65a], beak: 0xffc040, held: 'stone' }, 'イオホーク|Iohawk|伊奥鹰鹰|伊奧鷹鷹|이오호크|Иохок|इओहॉक|إيوهوك'),
-      b('king', { a: 'bear', c: [0x8a6a50, 0xf4e2cc, 0xffd030], hat: 'helmet', hc: [0xffd030, 0xe83a3a], held: 'staff', ex: ['cape'], cape: 0xe83a3a }, 'カメハメベア|Kamehabear|卡美熊熊|卡美熊熊|가메하메베어|Камехабер|कामेहाबेयर|كاميهابير'),
-      b('priest', { a: 'lizard', c: [0xe84a3a, 0xffe0c8, 0xffc030], hat: 'flowers', held: 'orb', ex: ['cape', 'necklace'], cape: 0x2a2a38 }, 'ペレ|Pele|佩蕾|佩蕾|펠레|Пеле|पेले|بيليه'),
+    konane: [   // (2026-12-05 ゴルフ水準の作り直し) bodies: atlas/avatars/boss/konane.js — white coral, black lava, the checkered stones, the basalt boulder, the lauhala mat, the calabash of stones, Kamehameha's feather cloak, Pele the lava (the celestial pueo keeps its plush)
+      b('konane1', { body: 'coral', c: [0xf4f0e6, 0x9aa0aa, 0xff8fb0] }, 'モンザラシ|Monkseel|僧海豹豹|僧海豹豹|몬자라시|Монксил|मंकसील|مونكسيل'),
+      b('konane2', { body: 'lava', c: [0x2a2a30, 0x9ad0a0, 0xfff4dc] }, 'ホヌッピ|Honupi|霍努努|霍努努|호눗피|Хонупи|होनुपी|هونوبي'),
+      b('konane3', { body: 'column', c: [0xf4f0e6, 0x2a2a30, 0xffd030] }, 'ネネリン|Nenelin|妮妮雁|妮妮雁|네네린|Ненелин|नेनेलिन|نينيلين'),
+      b('konane4', { body: 'boulder', c: [0x7a7a80, 0x9a7a7a, 0x3a8a4a] }, 'カマプアア|Kamapua\'a|卡玛普阿阿|卡瑪普阿阿|카마푸아아|Камапуаа|कामापुआ|كاماپوعا'),
+      b('konane5', { body: 'mat', c: [0xd8b878, 0xfaf2ea, 0xff8fb0] }, 'フラピョン|Hulabun|草裙兔兔|草裙兔兔|후라퐁|Хулабан|हुलाबन|هولابن'),
+      b('konane6', { body: 'bowl', c: [0x7a4a24, 0x6a5a4a, 0xffd030] }, 'イオホーク|Iohawk|伊奥鹰鹰|伊奧鷹鷹|이오호크|Иохок|इओहॉक|إيوهوك'),
+      b('konane7', { body: 'cloak', c: [0xd8283c, 0xffd030, 0x8a6a50] }, 'カメハメベア|Kamehabear|卡美熊熊|卡美熊熊|가메하메베어|Камехабер|कामेहाबेयर|كاميهابير'),
+      b('konane8', { body: 'molten', c: [0x2a2224, 0xff6a1a, 0xffc040] }, 'ペレ|Pele|佩蕾|佩蕾|펠레|Пеле|पेले|بيليه'),
       // (2026-11-19: the celestial levels — the pueo owl, a Hawaiian guardian spirit (ʻaumakua), with a lei. Gacha-only UR, no rewards for a win)
       Object.assign(b('angel', { a: 'owl', c: [0xc8a070, 0xfff4e2, 0x2a2a38], hat: 'flowers', hc: [0xff8fb0, 0xffd65a], hat2: 'halo', held: 'stone', ex: ['angelwings', 'necklace'] }, 'プエオカミ|Pueowl|普埃奥咕|普埃奧咕|푸에오카미|Пуэоул|पुएओउल|بويوول'), { cel: 1 }),
     ],
