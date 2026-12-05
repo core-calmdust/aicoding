@@ -620,11 +620,11 @@ function thumb(cv, P, theme, o) {
   let W, H, target = cv;
   if (o.at) { W = Math.round(o.at.w * o.at.d); H = Math.round(o.at.h * o.at.d); target = document.createElement('canvas'); target.width = W; target.height = H; }
   else if (o._big) { W = cv.width; H = cv.height; }
-  else { const r = cv.getBoundingClientRect(); W = Math.max(20, Math.round(r.width * dpr)); H = Math.max(20, Math.round(r.height * dpr)); cv.width = W; cv.height = H; }
+  else { const r = cv.getBoundingClientRect(), cw = cv.clientWidth || r.width, ch = cv.clientHeight || r.height; W = Math.max(20, Math.round(cw * dpr)); H = Math.max(20, Math.round(ch * dpr)); cv.width = W; cv.height = H; }   /* (the layout size: a tile still scaling in reads smaller) */
   // (2026-12-04 review: a chapter's round icon showed a blur of floor colour) a picture smaller than one device pixel per art pixel is
   // painted whole at one device pixel per pixel, then shrunk smoothly into place — the room's shape and the character stay readable
   const pad = o._big ? 0 : Math.max(2, (o.pad != null ? o.pad : 6) * dpr), fitK = Math.min((W - pad * 2) / (P.w * R + MG * 2), (H - pad * 2) / (P.h * R + MG * 2));
-  if (fitK < 1 && !o._big) {
+  if (!o._big && (fitK < 1 || Math.floor(fitK) / fitK < .9)) {   /* (2026-12-06: a room under 90% of its box at whole steps is drawn whole and set to fill it, nearest pixels) */
     const big = document.createElement('canvas'); big.width = P.w * R + MG * 2; big.height = P.h * R + MG * 2;
     thumb(big, P, theme, Object.assign({}, o, { at: null, _big: 1 }));
     const g = target.getContext('2d'), dw = Math.round(big.width * fitK), dh = Math.round(big.height * fitK);

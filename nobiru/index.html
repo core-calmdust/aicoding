@@ -19,7 +19,7 @@
 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="../shared/fonts/gf-jost-wght-500-600-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-zen-maru-gothic-wght-500-700-900.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-devanagari-wght-500-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-arabic-wght-500-700.css?v=1" rel="stylesheet">
-<link rel="stylesheet" href="font-dotgothic16.css?v=1"><link rel="stylesheet" href="font-pixelify.css?v=2"><link rel="stylesheet" href="app.css?v=18">
+<link rel="stylesheet" href="font-dotgothic16.css?v=1"><link rel="stylesheet" href="font-pixelify.css?v=2"><link rel="stylesheet" href="app.css?v=20">
 </head>
 <body data-theme="night" data-screen="home" class="nobi">
 <div class="bgscene" aria-hidden="true"></div>
@@ -73,7 +73,7 @@
     <div class="pbar">
       <button class="pb" id="pBack" type="button" data-i18n-title="back"></button>
       <div class="pinfo"><div><small id="pLvL">LEVEL</small><b id="pLv">1</b></div><i></i><div><small id="pStL">STAGE</small><b id="pSt">1</b></div></div>
-      <div class="pright"><span class="ptime" id="pTime">0:00</span><button class="pb" id="pPause" type="button" data-i18n-title="g.pause"></button></div>
+      <div class="pmini" id="pMini" aria-hidden="true"><b id="pMid"></b><span><em id="pMfill"></em><i id="pMpar"></i></span></div><div class="pright"><span class="ptime" id="pTime">0:00</span><button class="pb" id="pPause" type="button" data-i18n-title="g.pause"></button></div>
     </div>
     <aside class="pside" id="pSide"><div class="pnote" id="pNote" aria-live="polite"></div></aside>
     <div class="prule" id="pRule" hidden></div>
@@ -83,7 +83,7 @@
       <button class="cb" id="cReset" type="button" data-i18n-title="g.reset"></button><i></i>
       <button class="cb" id="cHint" type="button" data-i18n-title="g.hint"><sup id="hintN">5</sup></button>
     </div>
-    <div class="pauseov" id="pauseOv" hidden role="dialog" aria-modal="true" aria-labelledby="pauseT"><div class="pcard"><i class="pzi" aria-hidden="true"></i><b id="pauseT" data-i18n="g.paused">一時停止中</b><button class="btn go big" id="pauseGo" type="button" data-i18n="g.resume">つづける</button><button class="btn ghost" id="pauseBack" type="button" data-i18n="back">もどる</button><small class="pkeys" aria-hidden="true">Space / Esc</small></div></div>
+    <div class="pauseov" id="pauseOv" hidden role="dialog" aria-modal="true" aria-labelledby="pauseT"><div class="pcard"><canvas class="cscene" aria-hidden="true"></canvas><b id="pauseT" data-i18n="g.paused">一時停止中</b><button class="btn go big" id="pauseGo" type="button" data-i18n="g.resume">つづける</button><button class="btn ghost" id="pauseBack" type="button" data-i18n="back">もどる</button><small class="pkeys" aria-hidden="true">Space / Esc</small></div></div>
   </section>
 </div>
 <div class="clearov" id="clearOv" hidden></div>
@@ -94,7 +94,7 @@
 <script src="engine.js?v=3"></script>
 <script src="i18n.js?v=7"></script>
 <script src="sound.js?v=5"></script>
-<script src="board.js?v=16"></script>
+<script src="board.js?v=18"></script>
 <script src="../sudoku/firebase-config.js?v=ac2"></script>
 <script src="../shared/onlinesec.js?v=2l14as1sh1"></script>
 <script src="online.js?v=2"></script>
@@ -106,7 +106,7 @@
 <script src="../shared/gacha-econ.js?v=2"></script>
 <script src="meta.js?v=3"></script>
 <script src="../shared/wheelback.js?v=1"></script>
-<script src="app.js?v=18"></script>
+<script src="app.js?v=19"></script>
 <script src="../shared/tapword.js?v=1"></script>
 <script src="rules.js?v=6"></script>
 <script src="../shared/rulelink.js?v=1l14" data-btn="#btnHelp"></script>
