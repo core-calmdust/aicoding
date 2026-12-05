@@ -8,7 +8,7 @@
 'use strict';
 const W = require('./pw.js');
 const SIZES = [[1920, 1080, 1], [1366, 768, 1], [390, 844, 3], [667, 375, 3], [844, 390, 3]].filter(([w]) => !process.env.BS_W || process.env.BS_W.split(',').includes(String(w)));
-const INIT = () => localStorage.setItem('aicoding-nobiru', JSON.stringify({ name: 'x', gift: 1, migSeen: 1, auto: 0, seenRule: { w: 1, o: 1, s: 1, z: 1, f: 1 }, login: { last: new Date().toISOString().slice(0, 10), n: 1 } }));
+const INIT = () => localStorage.setItem('aicoding-nobiru', JSON.stringify({ name: 'x', gift: 1, migSeen: 1, auto: 0, seenRule: { w: 1, o: 1, s: 1, z: 1, f: 1 }, login: { last: ((d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date()), n: 1 } }));
 const probe = () => { const B = NobiApp.board, m = B.metrics, cv = document.getElementById('board'), r = cv.getBoundingClientRect(), wr = document.getElementById('pBoardWrap').getBoundingClientRect(), G = NobiApp.G;
   return { id: G.mode === 'daily' ? 'd' + G.tier : (G.l + 1) + '-' + (G.s + 1), l: G.l, s: G.s, tier: G.tier, cs: +m.cs.toFixed(2), x0: +m.x0.toFixed(1), y0: +m.y0.toFixed(1), tf: getComputedStyle(cv).transform,
     fill: Math.abs(r.left - wr.left) < 1.5 && Math.abs(r.top - wr.top) < 1.5 && Math.abs(r.width - wr.width) < 1.5 && Math.abs(r.height - wr.height) < 1.5, w: Math.round(wr.width), h: Math.round(wr.height) }; };
