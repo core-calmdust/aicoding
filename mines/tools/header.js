@@ -1,14 +1,14 @@
 /* はちみつスイーパー — 共通ヘッダーが PC・タブレットのすべての画面で上に出ているかの検査（2026-12-05 ユーザー「上のメニューバー（共通ヘッダー）は常に出ているように」）。
    ホーム（下までスクロールしても）・ステージ一覧（章）・プレイ・結果カード・設定・ルールで、ヘッダーが上端 0px にあり、真ん中のロゴがほかに隠れず押せ、
    画面の中身（章の ‹ 帯・盤・左右の列・ダイアログ）がヘッダーの下から始まり、innerHeight をはみ出さないことを測る。スマホ（390×844）はヘッダーがホームだけ（従来どおり）。
-   node mines/tools/header.js [shotdir] */
+   node mines/tools/header.js [shotdir] [prod]   （prod：公開版 https://core-calmdust.github.io/aicoding/mines/） */
 const { chromium } = require('playwright');
 const SIZES = [[1920, 1080], [1440, 900], [1280, 1024], [1820, 1870], [1456, 1533], [1024, 768], [820, 1180], [1180, 820], [390, 844]];
 (async () => {
-  const srv = await require('./serve.js')(0), base = `http://localhost:${srv.address().port}/mines/?mock=1`, shots = process.argv[2];
+  const srv = await require('./serve.js')(0), base = process.argv[3] === 'prod' ? 'https://core-calmdust.github.io/aicoding/mines/' : `http://localhost:${srv.address().port}/mines/?mock=1`, shots = process.argv[2] && process.argv[2] !== '_' ? process.argv[2] : null;
   const b = await chromium.launch(); const res = []; let ng = 0;
   const R = (n, ok, d) => { if (!ok) ng++; res.push(`${ok ? 'OK' : 'NG'} ${n}${d ? ' — ' + d : ''}`); };
-  for (const [w, h] of SIZES) {
+  for (const [w, h] of SIZES.filter(([w, h]) => !process.env.SIZE || process.env.SIZE === w + 'x' + h)) {
     const phone = w < 761;
     const c = await b.newContext({ viewport: { width: w, height: h }, ...(phone ? { deviceScaleFactor: 3, isMobile: true, hasTouch: true } : {}) }), p = await c.newPage();
     const errs = []; p.on('pageerror', e => errs.push(e.message));
@@ -44,10 +44,12 @@ const SIZES = [[1920, 1080], [1440, 900], [1280, 1024], [1820, 1870], [1456, 153
     await p.waitForSelector('#clearOv .cbox', { state: 'visible', timeout: 8000 }).catch(() => {}); await p.waitForTimeout(1500);
     await chk('結果カード', '#clearOv .cbox');
     await p.evaluate(() => { MinesApp.closeClear(); MinesApp.show('home'); }); await p.waitForTimeout(500);
-    await p.evaluate(() => document.getElementById('btnSet').click()); await p.waitForTimeout(600);
+    await p.evaluate(() => document.getElementById('btnSet').click()); await p.waitForFunction(() => { const m = document.getElementById('mw'); return !m.hidden && getComputedStyle(m).opacity > .95; }, null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(300);
+    R(`${w}×${h} 設定が開いた`, await p.evaluate(() => !document.getElementById('mw').hidden));
     await chk('設定', '#mw .modal', !phone);
     await p.evaluate(() => { const x = document.getElementById('mX'); if (x) x.click(); }); await p.waitForTimeout(500);
-    await p.evaluate(() => MinesApp.openRules(0)); await p.waitForTimeout(900);
+    await p.evaluate(() => MinesApp.openRules(0)); await p.waitForFunction(() => { const r = document.querySelector('#rulesWrap'); return r && !r.hidden && r.querySelector('.modal').getBoundingClientRect().height > 100 && getComputedStyle(r).opacity > .95; }, null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(400);
+    R(`${w}×${h} ルールが開いた`, await p.evaluate(() => !document.getElementById('rulesWrap').hidden));
     await chk('ルール', '#rulesWrap .modal', !phone);
     if (errs.length) R(`${w}×${h} JSエラー`, false, errs.slice(0, 3).join(' / '));
     await c.close();
