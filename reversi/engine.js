@@ -1322,7 +1322,7 @@ function think(cells, toMove, opts, onProgress) {
 // clock; GTP time_settings): { left, inc: ms added after each of our moves, margin: ms never to be used (the connection's delay) }. The plan
 // counts the increments still to come, but a move never takes more than what is on the clock now less the margin — with a real clock the
 // solves' own 2-second floor is off too, so the clock is never overrun by the engine's choice.
-const CLOCK = { kx: 500, gx: 2.3, kw: 150, gw: 1.9, TRYF: 0.3, SUREF: 0.05, KEEP: 0.25, HARDF: 0.6, ZONE_ID: 0.08 };   // (k: ms at 22 empties on a fast desktop; corrected by clockObs)
+const CLOCK = { kx: 500, gx: 2.3, kw: 150, gw: 1.9, TRYF: 0.3, SUREF: 0.05, KEEP: 0.25, HARDF: 0.6, ZONE_ID: 0.08, CONT: 1.5 };   // (k: ms at 22 empties on a fast desktop; corrected by clockObs)
 const clockEst = (kind, e) => (kind === 'x' ? CLOCK.kx * Math.pow(CLOCK.gx, e - 22) : CLOCK.kw * Math.pow(CLOCK.gw, e - 22));
 const clockMax = (kind, ms) => { let e = 8; while (e < 40 && clockEst(kind, e + 1) <= ms) e++; return e; };   // the most empties expected to solve within ms
 function clockObs(kind, e, ms, done, budget) {   // a solve at e empties took ms (done), or was cut after its budget: move the estimate towards it (half way, in the logarithm)
@@ -1420,7 +1420,7 @@ function think0(cells, toMove, opts, onProgress) {
     return (d, r) => { if (d >= 8) { ema = 0.5 * ema + (lm >= 0 && r.move !== lm ? 1 : 0); streak = r.move === lm ? streak + 1 : 0; }
       const fall = ls === null ? 1 : Math.max(0.95, Math.min(1.6, 1 + (ls - r.score) / (8 * SCALE))); lm = r.move; ls = r.score;
       const opt = Math.min(hardTime, idT * [1, 1, 0.9, 0.85, 0.8][Math.min(streak, 4)] * (1 + 0.5 * ema) * fall);
-      return (Date.now() - t0) * 1.5 > opt; }; })() : null;
+      return (Date.now() - t0) * CLOCK.CONT > opt; }; })() : null;
   const itStop = (d, r) => ckStop ? ckStop(d, r) : Date.now() - t0 > softTime * (lv.use || 0.45);
   let prev = null, depthDone = 0;
   // lv.mix (2026-11-11): about half of the positions — chosen by a hash of the position, so the same on every device and thread count —

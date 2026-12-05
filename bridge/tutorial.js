@@ -81,6 +81,7 @@ function setup() {
   return { G, S };
 }
 function start() {
+  STEPS.forEach(st => { if (st.k === 'quiz') { st.pick = null; st.solved = false; } });   // a second run on the same page starts the questions afresh
   on = true; idx = 0; cp = [0, 0, 0, 0]; pp = [0, 0, 0, 0];
   const of = $('#tutOffer'); if (of) of.remove();
   document.querySelectorAll('.overlay.show').forEach(o => o.classList.remove('show'));
@@ -153,7 +154,7 @@ function quizHtml(st) {
   const q = st.q, H = BR.parseHand(q.hand), seats = [1, 2, 3, 0];
   const hand = [3, 2, 1, 0].map(su => `<span class="tq-s s${su}">${BR.SYM[su]}${H.filter(c => BR.suit(c) === su).sort((a, b) => b - a).map(c => BR.RKN(BR.rank(c))).join(' ') || '—'}</span>`).join('');
   let seq = '';
-  if (q.calls.length) { let s = q.dealer; seq = `<div class="tq-auc">${q.calls.map(c => { const h = `<span><small>${esc(A.SEATN(s))}</small>${A.callHtml(BR.parseCall(c))}</span>`; s = (s + 1) & 3; return h; }).join('')}<span><small>${esc(A.SEATN(0))}</small>?</span></div>`; }
+  if (q.calls.length) { let s = q.dealer; seq = `<div class="tq-auc">${q.calls.map(c => { const h = `<span><small>${esc(A.SEATN(s))}</small><b class="tq-c">${A.callHtml(BR.parseCall(c))}</b></span>`; s = (s + 1) & 3; return h; }).join('')}<span><small>${esc(A.SEATN(0))}</small>?</span></div>`; }
   const fb = st.pick ? `<p class="tq-fb ${st.pick === q.ans ? 'ok' : 'ng'}">${T('tu.' + st.id + (st.pick === q.ans ? '.ok' : '.ng'))}</p>` : '';
   return `<div class="tq"><div class="tq-hand">${hand}</div>${seq}<div class="tq-opts">${q.opts.map(c => `<button type="button" class="mbtn${st.pick === c ? (c === q.ans ? ' ok' : ' ng') : ''}" data-qc="${c}"${st.solved ? ' disabled' : ''}>${A.callHtml(BR.parseCall(c))}</button>`).join('')}</div>${fb}</div>`;
 }

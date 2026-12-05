@@ -16,37 +16,41 @@ fs.mkdirSync(CAND, { recursive: true });
 // /tmp/slw/cand/L1…L20, and the new ones N…), inside a band of the pool's D order (win: from..to as fractions of the sorted pool).
 // tiers: 1 counting · 2 no small loop + corner patterns · 3 inside / outside colours · 4 supposing (trial)
 const POOLS = {   // the new pools (cand N6c …): [w, h, tier, grade]
-  N6c: { w: 6, h: 6, tier: 3, g: [3, 3] }, N9t: { w: 9, h: 9, tier: 4, g: [4, 4], sparse: 1 }, N10t: { w: 10, h: 10, tier: 4, g: [4, 4], sparse: 1 },
+  N6c: { w: 6, h: 6, tier: 3, g: [3, 3] }, N67: { w: 6, h: 7, tier: 2, g: [2, 2] }, N78: { w: 7, h: 8, tier: 2, g: [2, 2] }, N9t: { w: 9, h: 9, tier: 4, g: [4, 4], sparse: 1 }, N10t: { w: 10, h: 10, tier: 4, g: [4, 4], sparse: 1 },
   N911t: { w: 9, h: 11, tier: 4, g: [4, 4], sparse: 1 }, N1012t: { w: 10, h: 12, tier: 4, g: [4, 4], sparse: 1 },
 };
-const LEVELS = [
+const LEVELS = [   // (2026-12-05 ユーザー「もっと難易度を下げてもよい」: two more gentle grade-2 LEVELs early, the colours at 6, supposing at 16,
+  // the last LEVELs no bigger than 9×11)
   { w: 5, h: 5, g: 2, from: ['L1'], intro: 4 },                         // 1 はじめの一歩 (4 counting-only teaching stages first)
   { w: 6, h: 6, g: 2, from: ['L2', 'L3'] },                             // 2
-  { w: 7, h: 7, g: 2, from: ['L4', 'L5'] },                             // 3
-  { w: 6, h: 6, g: 3, from: ['N6c'], r: 'c' },                          // 4 colours come in (a small board for the new idea)
-  { w: 8, h: 8, g: 2, from: ['L6', 'L7'] },                             // 5
-  { w: 7, h: 7, g: 3, from: ['L8'] },                                   // 6
-  { w: 9, h: 9, g: 2, from: ['L9', 'L11', 'L13'], gf: 2 },              // 7
-  { w: 8, h: 8, g: 3, from: ['L10'] },                                  // 8
-  { w: 10, h: 10, g: 2, from: ['L12', 'L14', 'L16'], gf: 2 },           // 9
-  { w: 9, h: 10, g: 3, from: ['L17'] },                                 // 10 (a mix of 2 and 3)
-  { w: 9, h: 11, g: 3, from: ['L19'] },                                 // 11 (a mix of 2 and 3)
-  { w: 9, h: 9, g: 3, from: ['L11', 'L13'], gf: 3 },                    // 12
-  { w: 10, h: 10, g: 3, from: ['L14', 'L16'], gf: 3 },                  // 13
-  { w: 7, h: 7, g: 4, from: ['L15'], r: 't' },                          // 14 supposing comes in (a small board)
-  { w: 10, h: 12, g: 3, from: ['L20'] },                                // 15
-  { w: 8, h: 8, g: 4, from: ['L18'] },                                  // 16
-  { w: 9, h: 9, g: 4, from: ['N9t'] },                                  // 17
-  { w: 10, h: 10, g: 4, from: ['N10t'] },                               // 18
-  { w: 9, h: 11, g: 4, from: ['N911t'] },                               // 19
-  { w: 10, h: 12, g: 4, from: ['N1012t'] },                             // 20
+  { w: 6, h: 7, g: 2, from: ['N67'] },                                  // 3
+  { w: 7, h: 7, g: 2, from: ['L4', 'L5'] },                             // 4
+  { w: 7, h: 8, g: 2, from: ['N78'] },                                  // 5
+  { w: 6, h: 6, g: 3, from: ['N6c'], r: 'c' },                          // 6 colours come in (a small board for the new idea)
+  { w: 8, h: 8, g: 2, from: ['L6', 'L7'] },                             // 7
+  { w: 7, h: 7, g: 3, from: ['L8'] },                                   // 8
+  { w: 9, h: 9, g: 2, from: ['L9', 'L11', 'L13'], gf: 2 },              // 9
+  { w: 8, h: 8, g: 3, from: ['L10'] },                                  // 10
+  { w: 10, h: 10, g: 2, from: ['L12', 'L14', 'L16'], gf: 2 },           // 11
+  { w: 9, h: 10, g: 3, from: ['L17'] },                                 // 12 (a mix of 2 and 3)
+  { w: 9, h: 11, g: 3, from: ['L19'] },                                 // 13 (a mix of 2 and 3)
+  { w: 9, h: 9, g: 3, from: ['L11', 'L13'], gf: 3 },                    // 14
+  { w: 10, h: 10, g: 3, from: ['L14', 'L16'], gf: 3 },                  // 15
+  { w: 7, h: 7, g: 4, from: ['L15'], r: 't' },                          // 16 supposing comes in (a small board)
+  { w: 10, h: 12, g: 3, from: ['L20'] },                                // 17
+  { w: 8, h: 8, g: 4, from: ['L18'] },                                  // 18
+  { w: 9, h: 9, g: 4, from: ['N9t'] },                                  // 19
+  { w: 9, h: 11, g: 4, from: ['N911t'] },                               // 20   (N10t, N1012t: made on 2026-12-04, no longer dealt)
 ];
 // (the first design's specs, kept for `cand L<n>`: the pools above were made from them)
 const OLD = [[5, 5, 2, [1, 2]], [6, 6, 2, [2, 2]], [6, 6, 2, [2, 2], 1], [7, 7, 2, [2, 2]], [7, 7, 2, [2, 2], 1], [8, 8, 2, [2, 2]], [8, 8, 2, [2, 2], 1], [7, 7, 3, [3, 3]], [9, 9, 2, [2, 2]], [8, 8, 3, [3, 3]],
   [9, 9, 3, [2, 3], 1], [10, 10, 2, [2, 2]], [9, 9, 3, [2, 3]], [10, 10, 3, [2, 3]], [7, 7, 4, [4, 4]], [10, 10, 3, [2, 3], 1], [9, 10, 3, [2, 3], 1], [8, 8, 4, [3, 4]], [9, 11, 3, [2, 3], 1], [10, 12, 3, [2, 3], 1]]
   .map(([w, h, tier, g, sparse]) => ({ w, h, tier, g, sparse }));
 const PER = 30;
-const DAILY = { e: { w: 6, h: 6, tier: 2, g: [2, 2] }, m: { w: 8, h: 8, tier: 2, g: [2, 2], sparse: 1 }, h: { w: 10, h: 10, tier: 3, g: [3, 3], sparse: 1 } };   // (2026-12-04 レビュー: むずかしいは等級3が中心 — the pool's older grade-2 ones are only a reserve)
+// today's puzzles (2026-12-05 ユーザー「デイリーが全体的に難しすぎ。今の『かんたん』が『ふつう』くらいでよい」): every tier one step
+// down — かんたん a 5×5 (new pool D5), ふつう the former かんたん (6×6, pool De), むずかしい the former ふつう (8×8 with few numbers, pool Dm)
+const DAILY = { e: { w: 5, h: 5, tier: 2, g: [2, 2] }, m: { w: 6, h: 6, tier: 2, g: [2, 2] }, h: { w: 8, h: 8, tier: 2, g: [2, 2], sparse: 1 } };
+const DAILY_KEY = { e: 'D5', m: 'De', h: 'Dm' };   // (Dh: the 10×10 grade-3 pool of 2026-12-04, no longer dealt)
 const DAILY_N = { e: 120, m: 120, h: 60 };
 // variants: shaped boards (cells outside the shape are not part of the board), a time limit, very few numbers
 const SHAPES = require('./shapes.js');
@@ -160,7 +164,7 @@ if (cmd === 'cand') {
   if (!arg || arg === 'teach') jobs.push(() => candidates('teach', null, 6, 11));
   OLD.forEach((L, i) => { if (arg === String(i + 1)) jobs.push(() => candidates('L' + (i + 1), L, Math.ceil(PER * mult), 1000 * (i + 1))); });
   Object.keys(POOLS).forEach((k, i) => { if (!arg || arg === k) jobs.push(() => candidates(k, POOLS[k], +process.env.SLW_WANT || 45, 90000 + i * 1000)); });
-  for (const k of 'emh') if (!arg || arg === 'daily-' + k) jobs.push(() => candidates('D' + k, DAILY[k], +process.env.SLW_WANT || Math.ceil(DAILY_N[k] * 1.4), 50000 + k.charCodeAt(0)));
+  for (const k of 'emh') if (!arg || arg === 'daily-' + k) jobs.push(() => candidates(DAILY_KEY[k], DAILY[k], +process.env.SLW_WANT || Math.ceil(DAILY_N[k] * 1.4), 50000 + k.charCodeAt(0) + (k === 'e' ? 7000 : 0)));
   for (const k in VARS) if (!arg || arg === 'var-' + k) {
     const V = VARS[k];
     if (k === 'shape') jobs.push(() => candidates('Vshape', { tier: 3, g: [2, 3] }, Math.ceil(V.n * 2), 70000, R => SHAPES.pick(R)));
@@ -194,9 +198,7 @@ if (cmd === 'cand') {
   fs.writeFileSync(path.join(OUT, 'stages.json'), JSON.stringify({ v: 1, levels }));
   const daily = {};
   for (const k of 'emh') {
-    let cs = load('D' + k).filter(c => c.fun >= 45); const seen = new Set(); cs = cs.filter(c => !seen.has(c.c) && seen.add(c.c));
-    // むずかしい: grade 3 (the colours) at its centre (2026-12-04 レビュー「60問中34問が等級2」) — grade-2 ones only to fill up, the hardest first
-    if (k === 'h') { const g3 = cs.filter(c => c.g >= 3), g2 = cs.filter(c => c.g < 3).sort((a, b) => b.D - a.D); cs = g3.length >= DAILY_N.h ? g3 : g3.concat(g2.slice(0, DAILY_N.h - g3.length)); }
+    let cs = load(DAILY_KEY[k]).filter(c => c.fun >= 45); const seen = new Set(); cs = cs.filter(c => !seen.has(c.c) && seen.add(c.c));
     cs.sort((a, b) => a.D - b.D);
     let L = cs.length > DAILY_N[k] ? cs.filter((_, i) => i % (cs.length / DAILY_N[k]) < 1).slice(0, DAILY_N[k]) : cs;
     // the days in a row (dailyIndex: day d plays index (d·step + off) mod n) never bring two alike puzzles: swap until none

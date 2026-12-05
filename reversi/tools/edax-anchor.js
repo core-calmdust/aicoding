@@ -25,8 +25,16 @@
 //   opts.clock: the time is shared out move by move); --cap 8: the most seconds for one move (default: none beyond the engine's own share).
 //   The level given by --base still sets how hard Multi-ProbCut cuts and the book's margin. Rows carry clock<seconds> in base.
 //   --inc 0.5: a Fischer clock — that many seconds are added after each of our moves (as on GGS: initial / increment); --margin 0.05: seconds
+//   --ck "TRYF=0.45,KEEP=0.1": other values for the clock's shares (engine.js CLOCK), to compare them; they go into the row's name.
 //   never used (a connection's delay). With either the clock is strict (the engine never plans past what is on it): the line counts the
 //   games in which it ran out all the same.
+// --both (with --clock, --levels 0): THE OPPONENT PLAYS ON THE SAME CLOCK — the same seconds for the game and the same increment for both
+//   sides, each sharing its time out its own way; the fair comparison at equal time. Edax: started per move with -l 60 -game-time <what
+//   is left on its clock> (its own time management for a game; its clock is charged the search time it prints, not the start of the
+//   process; it does not know about an increment, so use none against it; as in its own GGS client it is told 10 s less than its clock
+//   above a minute and 2 s less above 10 s, and never less than 1 s — its clock runs out in short games: use a minute or more). Neural Reversi: time_settings <seconds> <increment> 0 once a
+//   game and time_left before every move (GTP takes whole seconds: its clock is rounded down), charged the wall time of genmove. Our
+//   clock is strict (engine.js: never planned past what is on it). The line shows both sides' time and how often either clock ran out.
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), cp = require('child_process'), os = require('os');
 const RV = path.join(__dirname, '..'), args = process.argv.slice(2);
@@ -44,6 +52,7 @@ if (args.includes('--table')) {   // every result so far (edax-anchor.jsonl), on
   }
   process.exit(0);
 }
+if (args.includes('--both') && (!+opt('clock', 0) || opt('opp', 'edax') === 'egaroucid')) { console.error('--both needs --clock, and Edax or Neural Reversi as the opponent'); process.exit(1); }
 const OPP = opt('opp', 'edax'), ONAME = OPP === 'egaroucid' ? 'Egaroucid' : OPP === 'neural' ? 'Neural Reversi' : 'Edax'; if (!['edax', 'egaroucid', 'neural'].includes(OPP)) { console.error('--opp edax | egaroucid | neural'); process.exit(1); }
 const NEURAL = process.env.NEURAL; if (OPP === 'neural' && (!NEURAL || !fs.existsSync(NEURAL))) { console.error('set NEURAL to Neural Reversi\'s cli (…/neural-reversi/target/release/cli)'); process.exit(1); }
 const EDAX = process.env.EDAX; if (OPP === 'edax' && (!EDAX || !fs.existsSync(EDAX))) { console.error('set EDAX to the Edax executable (its data/eval.dat beside it)'); process.exit(1); }
@@ -58,8 +67,8 @@ if (opt('bases', '') && args[0] !== '--worker') {   // --bases "17,20,22,26;18,2
 const BNAME = opt('base', 'lv28'), bv = BASES[BNAME] || BNAME.split(',').map(Number);
 const WVER = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'weights.json'), 'utf8')).version | 0; } catch (e) { return 0; } })();
 const PNET = opt('pnet', ''), MPCV = opt('mpc', '');   // --pnet blob: a network's blob as the weights (tools/train/netz/pnet-export.py; the same as --weights for a .gz); --mpc A,B,C: Multi-ProbCut's sigma
-const BOOKF = opt('book', ''), BM = +opt('bm', 0.3), CLK = +opt('clock', 0) * 1000, CAPMS = +opt('cap', 0) * 1000, INCMS = args.includes('--inc') ? +opt('inc', 0) * 1000 : null, MARMS = args.includes('--margin') ? +opt('margin', 0) * 1000 : null;
-const TV = opt('t', ''), VAR = opt('variant', ''), WFILE = opt('weights', '') || PNET, TAG = (CLK ? ' clock' + CLK / 1000 + (INCMS != null ? '+' + INCMS / 1000 : '') + (MARMS != null ? ' margin' + MARMS / 1000 : '') + (CAPMS ? ' cap' + CAPMS / 1000 : '') : '') + (BOOKF ? ' book:' + path.basename(BOOKF).replace(/\.bin$/, '') + (BM !== 0.3 ? ' bm' + BM : '') : '') + (TV ? ' t' + TV : '') + (VAR ? ' ' + VAR : '') + (PNET ? ' ' + path.basename(PNET).replace(/\.bin$/, '') : '') + (MPCV ? ' mpc' + MPCV : '') + (WFILE && !PNET ? ' ' + path.basename(WFILE).replace(/\.bin\.gz$/, '') : '') + (!WFILE && WVER >= 6 ? ' v' + WVER : '');   // (the site's own weights: tagged from version 6 on, so the table keeps the older results apart)
+const BOOKF = opt('book', ''), BM = +opt('bm', 0.3), CLK = +opt('clock', 0) * 1000, CAPMS = +opt('cap', 0) * 1000, BOTH = args.includes('--both'), CKV = opt('ck', ''), INCMS = args.includes('--inc') ? +opt('inc', 0) * 1000 : null, MARMS = args.includes('--margin') ? +opt('margin', 0) * 1000 : null;
+const TV = opt('t', ''), VAR = opt('variant', ''), WFILE = opt('weights', '') || PNET, TAG = (CLK ? (BOTH ? ' both' : '') + ' clock' + CLK / 1000 + (INCMS != null ? '+' + INCMS / 1000 : '') + (MARMS != null ? ' margin' + MARMS / 1000 : '') + (CAPMS ? ' cap' + CAPMS / 1000 : '') + (CKV ? ' ' + CKV : '') : '') + (BOOKF ? ' book:' + path.basename(BOOKF).replace(/\.bin$/, '') + (BM !== 0.3 ? ' bm' + BM : '') : '') + (TV ? ' t' + TV : '') + (VAR ? ' ' + VAR : '') + (PNET ? ' ' + path.basename(PNET).replace(/\.bin$/, '') : '') + (MPCV ? ' mpc' + MPCV : '') + (WFILE && !PNET ? ' ' + path.basename(WFILE).replace(/\.bin\.gz$/, '') : '') + (!WFILE && WVER >= 6 ? ' v' + WVER : '');   // (the site's own weights: tagged from version 6 on, so the table keeps the older results apart)
 const LVN = /^L(\d+)$/.test(BNAME) ? +BNAME.slice(1) : 0;   // --base L30: the site's level 30 as it is (engine.js LEVELS: mix, extra solves, its own t), without the book
 const CFG = { depth: bv[0], exact: bv[1], wld: bv[2], end: bv[3], mpc: 1 };
 const LEVELS = opt('levels', '12,15,18,21').split(',').map(Number), N = +opt('n', 100), PROCS = +opt('procs', Math.max(1, os.cpus().length - 2));
@@ -82,6 +91,7 @@ if (args[0] === '--worker') {   // one process: its share of the openings for on
   const E = require(path.join(dir, 'engine.js')); if (TV) E.MPC.t = +TV;
   let b = fs.readFileSync(WFILE ? path.resolve(WFILE) : path.join(RV, 'weights.bin.gz')); if (b[0] === 0x1f && b[1] === 0x8b) b = zlib.gunzipSync(b); b = new Uint8Array(b); E.setWeights(new Int16Array(b.buffer, 0, b.length >> 1), 30);   // (a v5 file says its own phases)
   if (MPCV) { const m = MPCV.split(',').map(Number); E.MPC.A = m[0]; E.MPC.B = m[1]; E.MPC.C = m[2]; }
+  if (CKV) for (const kv of CKV.split(',')) { const [k, v] = kv.split('='); if (!(k in E.CLOCK) || !isFinite(+v)) { console.error('--ck: ' + kv); process.exit(1); } E.CLOCK[k] = +v; }
   if (BOOKF) E.setBook(new Uint8Array(fs.readFileSync(path.resolve(BOOKF))));
   let rnd = Math.random; const seed = n => { let a = (n * 2654435761 + 12345) >>> 0; rnd = () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   const level = +args[1], k = +args[2], d = BOOKF ? null : fs.readFileSync(OPEN), tmp = path.join(os.tmpdir(), `edax-anchor-${process.pid}.obf`);
@@ -97,7 +107,7 @@ if (args[0] === '--worker') {   // one process: its share of the openings for on
   const nrOpen = () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rv-neural-')), fin = path.join(dir, 'in'), fout = path.join(dir, 'out');
     cp.execFileSync('mkfifo', [fin, fout]);
-    const child = cp.spawn('sh', ['-c', 'exec "$0" gtp --level "$1" --threads 1 --hash-size "$2" < "$3" > "$4"', NEURAL, String(level), opt('hash', '256'), fin, fout], { stdio: 'ignore', cwd: path.dirname(NEURAL) });
+    const child = cp.spawn('sh', ['-c', 'exec "$0" gtp --level "$1" --threads 1 --hash-size "$2" < "$3" > "$4"', NEURAL, String(Math.max(1, level)), opt('hash', '256'), fin, fout], { stdio: 'ignore', cwd: path.dirname(NEURAL) });
     const wfd = fs.openSync(fin, 'w'), rfd = fs.openSync(fout, 'r'), buf = Buffer.alloc(8192);   // (each open waits for the other end: the child opens them in this order)
     const ask = cmd => { fs.writeSync(wfd, cmd + '\n'); let r = ''; for (;;) { const n = fs.readSync(rfd, buf, 0, buf.length, null); if (n <= 0) throw new Error('neural: closed after ' + cmd); r += buf.toString('utf8', 0, n); if (r.endsWith('\n\n')) break; } if (r[0] !== '=') throw new Error('neural: ' + cmd + ' → ' + r.trim()); return r.slice(1).trim(); };
     const close = () => { try { fs.writeSync(wfd, 'quit\n'); } catch (e) {} try { fs.closeSync(wfd); fs.closeSync(rfd); } catch (e) {} try { child.kill(); } catch (e) {} try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) {} };
@@ -107,6 +117,7 @@ if (args[0] === '--worker') {   // one process: its share of the openings for on
     if (!nr) nr = nrOpen();
     let s = ''; for (let q = 0; q < 64; q++) s += (P >> BigInt(q)) & 1n ? 'X' : (O >> BigInt(q)) & 1n ? 'O' : '-';
     nr.ask('setboard ' + s + ' X');
+    if (BOTH) { if (oppNew) { nr.ask(`time_settings ${Math.round(CLK / 1000)} ${Math.round((INCMS || 0) / 1000)} 0`); oppNew = false; } nr.ask(`time_left b ${Math.max(0, Math.floor(oppLeft / 1000))} 0`); }
     const t0 = process.hrtime.bigint(), m = nr.ask('genmove b'), sec = Number(process.hrtime.bigint() - t0) / 1e9;
     if (!/^[a-h][1-8]$/i.test(m)) throw new Error('neural: genmove → ' + m);
     return { move: (m.toLowerCase().charCodeAt(0) - 97) + 8 * (+m[1] - 1), sec };
@@ -114,34 +125,34 @@ if (args[0] === '--worker') {   // one process: its share of the openings for on
   const edaxMove = OPP === 'neural' ? nrMove : OPP === 'egaroucid' ? egaMove : (P, O) => {
     let s = ''; for (let q = 0; q < 64; q++) s += (P >> BigInt(q)) & 1n ? 'X' : (O >> BigInt(q)) & 1n ? 'O' : '-';
     fs.writeFileSync(tmp, s + ' X;\n');
-    const o = cp.execFileSync(EDAX, ['-solve', tmp, '-l', String(level), '-n', '1', '-book-usage', 'off'], { cwd: path.dirname(EDAX), stdio: ['ignore', 'pipe', 'ignore'] }).toString();
-    const m = o.match(/^\s*1\|\s*\S+\s+[+-]\d+\s+(\d+):(\d+)\.(\d+)\s+\d+\s+(?:\d+\s+)?([a-hA-H][1-8])/m); if (!m) throw new Error('edax: ' + o);
+    const o = cp.execFileSync(EDAX, ['-solve', tmp, '-l', BOTH ? '60' : String(level), '-n', '1', '-book-usage', 'off', ...(BOTH ? ['-game-time', (Math.max(1000, oppLeft > 60000 ? oppLeft - 10000 : oppLeft > 10000 ? oppLeft - 2000 : oppLeft) / 1000).toFixed(3)] : [])], { cwd: path.dirname(EDAX), stdio: ['ignore', 'pipe', 'ignore'] }).toString();
+    const m = o.match(/^\s*1\|\s*\S+\s+[^\s\d+-]*[+-]\d+\s+(\d+):(\d+)\.(\d+)\s+\d+\s+(?:\d+\s+)?([a-hA-H][1-8])/m); if (!m) throw new Error('edax: ' + o);
     return { move: (m[4].toLowerCase().charCodeAt(0) - 97) + 8 * (+m[4][1] - 1), sec: +m[1] * 60 + +m[2] + +('0.' + m[3]) };
   };
   const ourMove = (P, O) => { const c = []; for (let q = 0; q < 64; q++) c.push((P >> BigInt(q)) & 1n ? 1 : (O >> BigInt(q)) & 1n ? 2 : 0);
-    const B = BOOKF ? { book: true, bookMargin: BM, random: rnd } : { noBook: true }, K = CLK ? { clock: { left: clockLeft, ...(CAPMS ? { cap: CAPMS } : {}), ...(INCMS != null ? { inc: INCMS } : {}), ...(MARMS != null ? { margin: MARMS } : {}) } } : {};
+    const B = BOOKF ? { book: true, bookMargin: BM, random: rnd } : { noBook: true }, K = CLK ? { clock: { left: clockLeft, ...(CAPMS ? { cap: CAPMS } : {}), ...(INCMS != null || BOTH ? { inc: INCMS || 0 } : {}), ...(MARMS != null ? { margin: MARMS } : {}) } } : {};
     const t0 = process.cpuUsage(), w0 = Date.now(), t = E.think(c, 1, LVN ? { level: LVN, variety: false, ...B, ...K } : { cfg: CFG, variety: false, ...(CLK ? {} : { time: 0 }), ...B, ...K }), u = process.cpuUsage(t0);
     if (CLK) { const ms = Date.now() - w0; clockLeft -= ms; if (clockLeft < 0) clockOver = 1; clockLeft += INCMS || 0; if (ms > clockMaxMove) clockMaxMove = ms; }
     return { move: t.move, sec: (u.user + u.system) / 1e6, book: !!t.book }; };
-  let clockLeft = CLK, clockMaxMove = 0, clockOver = 0;
+  let clockLeft = CLK, clockMaxMove = 0, clockOver = 0, oppLeft = CLK, oppOver = 0, oppNew = true;
   const game = (P, O, edaxFirst) => {   // the disc difference for Edax
-    let side = edaxFirst ? 0 : 1, passes = 0, tE = 0, tU = 0, ply = 0, bookEnd = 0, seq = ''; const log = []; E.clearTT(); clockLeft = CLK; clockMaxMove = 0; clockOver = 0;
+    let side = edaxFirst ? 0 : 1, passes = 0, tE = 0, tU = 0, ply = 0, bookEnd = 0, seq = ''; const log = []; E.clearTT(); clockLeft = CLK; clockMaxMove = 0; clockOver = 0; oppLeft = CLK; oppOver = 0; oppNew = true;
     while (passes < 2) {
       const ms = moves(P, O); if (!ms.length) { [P, O] = [O, P]; side ^= 1; passes++; continue; } passes = 0;
-      let r; if (ms.length === 1) r = { move: ms[0], sec: 0 }; else if (side === 0) { r = edaxMove(P, O); tE += r.sec; } else { r = ourMove(P, O); tU += r.sec; }
+      let r; if (ms.length === 1) r = { move: ms[0], sec: 0 }; else if (side === 0) { r = edaxMove(P, O); tE += r.sec; if (BOTH) { oppLeft -= r.sec * 1000; if (oppLeft < 0) oppOver = 1; oppLeft += INCMS || 0; } } else { r = ourMove(P, O); tU += r.sec; }
       if (!ms.includes(r.move)) throw new Error('illegal move ' + r.move);
       ply++; if (r.book) bookEnd = ply; seq += String.fromCharCode(48 + r.move);
       if (GAMES) { let t = ''; for (let q = 0; q < 64; q++) t += (P >> BigInt(q)) & 1n ? 'X' : (O >> BigInt(q)) & 1n ? 'O' : '-'; log.push([t, side, ms.length]); }
       const f = flips(r.move, P, O), nP = P | f | (1n << BigInt(r.move)); [P, O] = [O & ~f & M64, nP]; side ^= 1;
     }
     const p = pc(P), o = pc(O), em = 64 - p - o; let df = p - o; df = df > 0 ? df + em : df < 0 ? df - em : 0;
-    return { d: side === 0 ? df : -df, tE, tU, log, seq, bookEnd, mx: clockMaxMove, over: clockOver };
+    return { d: side === 0 ? df : -df, tE, tU, log, seq, bookEnd, mx: clockMaxMove, over: clockOver, oover: oppOver };
   };
   for (let i = k; i < N && (BOOKF || (i + 1) * 17 <= d.length); i += PROCS) {
     const P = BOOKF ? 0x0000000810000000n : d.readBigUInt64LE(i * 17), O = BOOKF ? 0x0000001008000000n : d.readBigUInt64LE(i * 17 + 8);   // (the initial position: black to move)
     if (BOOKF) seed(i); const a = game(P, O, true); if (BOOKF) seed(i); const c = game(P, O, false);
     if (GAMES) for (const g of [a, c]) fs.appendFileSync(GAMES, JSON.stringify({ ...(OPP === 'edax' ? {} : { opp: OPP }), level, base: BNAME + TAG, i, edaxFirst: g === a, d: g.d, pos: g.log }) + '\n');
-    process.stdout.write(JSON.stringify({ i, d1: a.d, d2: c.d, tE: a.tE + c.tE, tU: a.tU + c.tU, ...(BOOKF ? { s1: a.seq, s2: c.seq, b1: a.bookEnd, b2: c.bookEnd } : {}), ...(CLK ? { mx: Math.max(a.mx, c.mx), mxs: a.mx + c.mx, over: a.over + c.over } : {}) }) + '\n');
+    process.stdout.write(JSON.stringify({ i, d1: a.d, d2: c.d, tE: a.tE + c.tE, tU: a.tU + c.tU, ...(BOOKF ? { s1: a.seq, s2: c.seq, b1: a.bookEnd, b2: c.bookEnd } : {}), ...(CLK ? { mx: Math.max(a.mx, c.mx), mxs: a.mx + c.mx, over: a.over + c.over, oover: a.oover + c.oover } : {}) }) + '\n');
   }
   try { fs.unlinkSync(tmp); } catch (e) {}
   if (nr) nr.close();
@@ -165,7 +176,7 @@ if (args[0] === '--worker') {   // one process: its share of the openings for on
     const out = { ...(OPP === 'edax' ? {} : { opp: OPP }), ...(bk || {}), level, base: BNAME + TAG, n, oursBlack: +(100 * ub / n).toFixed(1), oursWhite: +(100 * uw / n).toFixed(1), oursBlackDiscs: +(dbl / n).toFixed(2), oursWhiteDiscs: +(dwh / n).toFixed(2), score: +(100 * sc).toFixed(1), elo: Math.round(elo), eloErr: Math.round(dElo), discs: +(sd / n).toFixed(2), secEdax: +(tE / (2 * n)).toFixed(3), secOurs: +(tU / (2 * n)).toFixed(3) };
     fs.appendFileSync(OUT, JSON.stringify(out) + '\n');
     console.log(`\r${ONAME} レベル${level} 対 ${BNAME}${TAG}: ${ONAME} の得点率 ${out.score}%  Elo ${elo >= 0 ? '+' : ''}${out.elo} ± ${out.eloErr}  平均石差 ${out.discs >= 0 ? '+' : ''}${out.discs}  考えた時間（1局）${ONAME} ${out.secEdax} 秒 / 自前 ${out.secOurs} 秒（×${(out.secEdax / out.secOurs).toFixed(2)}）`);
-    if (CLK) console.log(`    持ち時間 ${CLK / 1000} 秒${INCMS != null ? '＋1手 ' + INCMS / 1000 + ' 秒' : ''}：1手の最長 平均 ${(rs.reduce((t, r) => t + r.mxs, 0) / (2 * n) / 1000).toFixed(2)} 秒・最大 ${(Math.max(...rs.map(r => r.mx)) / 1000).toFixed(2)} 秒、持ち時間を超えた対局 ${rs.reduce((t, r) => t + r.over, 0)} / ${2 * n}`);
+    if (CLK) console.log(`    持ち時間 ${CLK / 1000} 秒${INCMS != null ? '＋1手 ' + INCMS / 1000 + ' 秒' : ''}：1手の最長 平均 ${(rs.reduce((t, r) => t + r.mxs, 0) / (2 * n) / 1000).toFixed(2)} 秒・最大 ${(Math.max(...rs.map(r => r.mx)) / 1000).toFixed(2)} 秒、持ち時間を超えた対局 ${rs.reduce((t, r) => t + r.over, 0)} / ${2 * n}${BOTH ? `（両者とも同じ時計。${ONAME} が超えた対局 ${rs.reduce((t, r) => t + r.oover, 0)}）` : ''}`);
     if (bk) console.log(`    初期局面から・自前は定石あり：別々の棋譜 ${bk.distinct} / ${2 * n} 局、定石の最後の手 平均 ${bk.bookEnd} 手目（± は別々の棋譜を1回ずつ数えた値）`);
     console.log(`    自前の得点率：黒番 ${out.oursBlack}%（平均 ${out.oursBlackDiscs >= 0 ? '+' : ''}${out.oursBlackDiscs} 石）／白番 ${out.oursWhite}%（平均 ${out.oursWhiteDiscs >= 0 ? '+' : ''}${out.oursWhiteDiscs} 石）`);
   }
