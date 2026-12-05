@@ -120,6 +120,7 @@
       blob(g, pl(c[0]), [0, .58, 0], [.42, .4, .36]); for (let i = 0; i < 4; i++) put(g, tor(.36 - i * .02, .03, i % 2 ? gemM(LAPIS) : fixed(0xc84a30, { rough: .3 })), [0, .9 - i * .04, .05], [Math.PI / 2 - .3, 0, 0]);
       feet(c[0], .26);
       eyes = face(g, ell(hc, HR), { er: .07, gap: .17, v: .02, mouth: 'smile', mw: .05, my: .17, by: .1, bx: .11 });
+      if (R1) { put(g, tor(.47, .045, gm), [0, 1.42, .02], [Math.PI / 2 - .15, 0, 0]); for (let q = 0; q < 9; q++) { const a = -.9 + q * .225; put(g, cyl(.006, .006, .12, gm, 4), [Math.sin(a) * .46, 1.34, Math.cos(a) * .44], [.2, 0, 0]); blob(g, gemM(q % 2 ? 0xc84a30 : LAPIS), [Math.sin(a) * .47, 1.27, Math.cos(a) * .45], .04); } }
       if (R1) { [-1, 1].forEach(s => { const fl = new T.Group(); for (let p = 0; p < 8; p++) { const a = p / 8 * Math.PI * 2; blob(fl, gm, [Math.cos(a) * .09, Math.sin(a) * .09, 0], [.06, .035, .01], [0, 0, a]); } blob(fl, gemM(0xc84a30), [0, 0, .01], .035); fl.scale.setScalar(2.4); fl.position.set(s * .52, 1.5, .18); fl.rotation.y = s * .5; g.add(fl); }); for (let q = 0; q < 9; q++) { const a = -.9 + q * .225; blob(g, q % 2 ? gemM(0xc84a30) : (L ? goldM() : fixed(0xe8b440, { rough: .3 })), [Math.sin(a) * .36, .98, Math.cos(a) * .32 + .02], .055); } }
       if (R2) { for (let r = 0; r < 4; r++) for (let i = 0; i < 9; i++) { const a = -.8 + i * .2; blob(g, (r + i) % 3 ? gemM(LAPIS) : (L ? goldM() : fixed(0xc84a30)), [Math.sin(a) * .46, .7 - r * .1, Math.cos(a) * .4], .04); } }
       head = [1.1, .8, .1]; top = [0, 2.45, 0, 0];

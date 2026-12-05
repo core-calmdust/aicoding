@@ -55,7 +55,7 @@
       const fs = ell(V3(0, 1.52, .3), [.3, .28, .2]);
       eyes = face(g, fs, { er: .065, gap: .12, v: .04, mouth: 'w', mw: .05, by: .1, bx: .09 });
       if (R1) hat(g, 'turban', [0xffa020, 0xd8283c], L, [0, 2.0, -.02], .62);
-      if (R2) { const cg = new T.Group(); capeOn(cg, pl(0xc83a9a, { rough: .7 })); cg.scale.set(1.5, 1.25, 1.5); cg.position.set(0, .05, -.05); g.add(cg); }
+      if (R2) { [[.12, .66], [.6, .46], [1.0, .32]].forEach(([y, r]) => put(g, tor(r, .045, L ? goldM() : BRASS()), [0, y, 0], [Math.PI / 2, 0, 0])); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; blob(g, L ? gemM([0xd8283c, 0x2a6ad8][i % 2]) : BRASS(), [Math.cos(a) * .66, .14, Math.sin(a) * .66], .045); } }
       if (R1) { const sc = pl(m.sc || 0xff8a3a); put(g, tor(.36, .07, sc), [0, 1.12, .02], [Math.PI / 2 - .1, 0, 0]); blob(g, sc, [.18, .96, .3], [.07, .16, .04], [0, 0, .3]); held = new T.Group(); K.sq(held, fixed(0xf8f2e4), [0, 0, 0], [.26, .26, .26], .3); blob(held, fixed(0xd8283c), [0, 0, .132], [.035, .035, .01]); held.rotation.set(.3, .5, .1); held.position.set(-.8, .7, .3); }
       if (R2) { for (let i = 0; i < 13; i++) { const a = Math.PI * (.08 + i / 12 * .84); blob(g, L ? goldM() : pl(i % 2 ? 0xffa020 : 0xffd040, { rough: .9 }), [Math.cos(a) * .55, .66 - Math.sin(a) * .12 + .12, .2 + Math.sin(a) * .25], .06); } }
       head = [1.1, .8, .1]; top = [0, 2.15, 0, 0];
