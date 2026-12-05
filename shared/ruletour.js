@@ -90,6 +90,10 @@ const CSS = `
 @media (pointer: coarse){.modal:has(.rt) button:not(.rt *){min-height:44px}
   .modal:has(.rt) .rv-tabs{flex-wrap:wrap!important;overflow:visible!important;justify-content:center;row-gap:6px;column-gap:6px}
   .modal:has(.rt) .rv-tabs button{padding-block:0;padding-inline:12px;flex:0 1 auto;white-space:nowrap;margin-inline:0!important}}
+/* (2026-12-05) narrow phones (≤ 380 px): on the board pages the dialog's outer margins and padding are trimmed so the board — the squares
+   to tap, ≥ 44 px — gets the width (タフルのアード・リー 7×7 on 360 px) */
+@media (max-width: 380px){.rt:not(#_):not(#_) .rt-main.has-board > .rt-side{padding:7px 10px}.rt:not(#_):not(#_) .rt-main.has-board .rt-task{padding:6px 10px 6px 9px;margin-top:4px}.rt:not(#_):not(#_) .rt-main.has-board h2.rt-title{margin-bottom:3px;line-height:1.25}.rt:not(#_):not(#_) .rt-main.has-board .rt-body{line-height:1.55}.rt:not(#_):not(#_) > .rt-hd{margin-bottom:4px}}
+@media (max-width: 380px){:has(> .modal .rt-main.has-board){padding-inline:4px!important}.modal:has(.rt-main.has-board){width:calc(100vw - 8px)!important;max-width:none!important;margin-inline:auto!important;padding-inline:10px!important}}
 /* (2026-12-05) the dialog never goes past the top of the screen (× stays on screen): it is no taller than the overlay that holds it
    (max-height:100%, some games make the overlay shorter than the window), centred with auto margins, below the notch */
 .modal:has(.rt){max-height:calc(100% - env(safe-area-inset-top, 0px))}
@@ -292,6 +296,7 @@ html[lang=ar] .rt-intro{direction:rtl}
 .rt:not(#_):not(#_) .rt-intro-tabs button[aria-selected=true]{background:color-mix(in srgb,var(--rt-acc) 16%,transparent);color:var(--rt-ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rt-acc) 45%,transparent)}
 @media (max-width: 400px), (max-height: 560px){.rt:not(#_):not(#_) .rt-intro-tabs button svg{display:none}}
 @media (max-width: 520px){.rt-intro.rt-tabbed .rt-intro-hero img{width:76px;height:76px}.rt-intro.rt-tabbed .rt-intro-hero{gap:12px}}
+@media (max-width: 380px){.rt-intro.rt-tabbed .rt-intro-hero img{width:52px;height:52px}.rt-intro.rt-tabbed .rt-intro-hero{gap:10px}.rt-intro.rt-tabbed .rt-intro-facts{gap:4px}.rt-intro.rt-tabbed .rt-intro-facts span{padding:4px 9px}.rt-intro.rt-tabbed{gap:8px}}   /* (narrow phones, long languages: the intro page fits without scrolling) */
 @media (max-height: 560px){
   .rt-intro.rt-tabbed{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:8px 14px}
   .rt-intro.rt-tabbed .rt-intro-hero{grid-column:1;grid-row:1;gap:10px;align-items:flex-start;min-height:0;overflow:hidden}

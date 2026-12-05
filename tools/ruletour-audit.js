@@ -25,7 +25,7 @@ const PHONEONLY = process.argv.includes('--phone');   // --phone：ja のスマ�
 const OLANGS = arg('--only-langs'), OPC = process.argv.includes('--only-pc'), OATLAS = process.argv.includes('--only-atlas');   // 分けて流すとき：言語だけ（390×844）／PC だけ（ja）／大百科スキンだけ
 for (const g of GAMES) {
   if (OLANGS || OPC || OATLAS) {
-    if (OLANGS) for (const lang of OLANGS.split(',')) RUNS.push({ g, lang, skin: '', mob: 1, sizes: [[390, 844]] });
+    if (OLANGS) for (const lang of OLANGS.split(',')) RUNS.push({ g, lang, skin: '', mob: 1, sizes: arg('--lang-size') ? [arg('--lang-size').split('x').map(Number)] : [[390, 844]] });   // --lang-size 360x740
     if (OPC) RUNS.push({ g, lang: 'ja', skin: '', mob: 0, sizes: PC });
     if (OATLAS) { RUNS.push({ g, lang: 'ja', skin: 'atlas', mob: 1, sizes: [[390, 844]] }); RUNS.push({ g, lang: 'ja', skin: 'atlas', mob: 0, sizes: [[1366, 768]] }); }
     continue;
@@ -98,8 +98,8 @@ function measure(mob) {
     const br = ir.width > 10 ? ir : b;
     if (br.left < 8 || br.right > W - 8 || br.top < 4 || br.bottom > H - 4) bad.push(`盤が画面端に近い (${Math.round(br.left)},${Math.round(W - br.right)})`);
     let cov = 0;
-    for (let i = 1; i <= 5; i++) for (let j = 1; j <= 5; j++) { const x = b.left + b.width * i / 6, y = b.top + b.height * j / 6; if (x < 0 || y < 0 || x > W || y > H) continue; const e = document.elementFromPoint(x, y); if (e && !board.contains(e)) cov++; }
-    if (cov) bad.push(`盤の上が別の要素でふさがれている点 ${cov}/25`);
+    for (let i = 1; i <= 5; i++) for (let j = 1; j <= 5; j++) { const x = b.left + b.width * i / 6, y = b.top + b.height * j / 6; if (x < 0 || y < 0 || x > W || y > H) continue; const e = document.elementFromPoint(x, y); if (e && !board.contains(e)) { cov++; info.covBy = info.covBy || ((e.closest('[id]') || e).id || e.className || e.tagName); } }
+    if (cov) bad.push(`盤の上が別の要素でふさがれている点 ${cov}/25（${String(info.covBy).slice(0, 30)}）`);
     const mn = R(main);
     info.row = rt.classList.contains('rt-row');
     info.ratio = info.row ? +(b.height / mn.height).toFixed(2) : +(b.width / mn.width).toFixed(2);
