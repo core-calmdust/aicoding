@@ -1,5 +1,5 @@
 /* 所蔵品のルールコース (2026-11-23): the rules of the game played on an exhibit, taught on the exhibit itself by the museum's own
-   Atlamo, ミュゼフク (musowl). Runs inside the museum's viewer through atlas/museum/play.js (AtlasMuseumPlay.start(id, { course: true }) —
+   Atlamo, ミュゼフク (musowl) — or the game's own guide where GUIDES names one (the Game of the Goose: ゴールガン, its square 63). Runs inside the museum's viewer through atlas/museum/play.js (AtlasMuseumPlay.start(id, { course: true }) —
    the same board, pieces, light and top-down view as a game); the words, in all 14 languages, are in museum/rules-tx-<lang>.js.
    As the portal's rules courses (claude/game-conventions-addendum.md「ルールコース」): the guide in character on every page, a task on
    the board on most pages (its line on a glowing plate), the next page by itself a moment after a right answer (not after the last),
@@ -8,6 +8,8 @@
 (function () {
   'use strict';
   const GUIDE = '../images/atlas/av/musowl-2.webp';
+  // a game's own guide (2026-12-05): its picture here, its name and «not there» line in museum/rules-tx-<lang>.js `guides[id]`; the rest are ミュゼフク's
+  const GUIDES = { goose: '../images/atlas/av/goalgan-1.webp' };
   // ---------- the courses: the position on each page, what glows, the task (its steps) ----------
   // steps: { t: 'tap', at: [ids] } · { t: 'move', from, to, cands?: [ids], cap?: [ids], swap?, then?: id } · { t: 'roll', v }   (ids: the layer's spots)
   const SN = (r, c, o) => ({ r: r || [], c: c || [], o: o || [0, 0] });   // Senet: reels (you) / cones on squares 1–30, o: borne off
@@ -224,7 +226,7 @@
 
   // ---------- the course ----------
   function run(id, env) {
-    const TX = (window.AtlasMuseumRulesTX || {}), T = Object.assign({}, TX.en || {}, TX[env.lang] || {}), UI = Object.assign({}, (TX.en || {}).ui, (TX[env.lang] || {}).ui);
+    const TX = (window.AtlasMuseumRulesTX || {}), T = Object.assign({}, TX.en || {}, TX[env.lang] || {}), UI = Object.assign({}, (TX.en || {}).ui, (TX[env.lang] || {}).ui, ((TX.en || {}).guides || {})[id], ((TX[env.lang] || {}).guides || {})[id]), GIMG = GUIDES[id] || GUIDE;
     const RTL = env.lang === 'ar', AL = RTL ? '▶' : '◀', AR = RTL ? '◀' : '▶', CID = ALIAS[id] || id, PAGES = C[CID], W0 = (T[id] || (TX.en || {})[id] || []), W = CID === id ? W0 : W0.concat((T[CID] || (TX.en || {})[CID] || []).slice(W0.length)), TH = env.TH, B = env.board, V = env.V, LY = layer(CID, B, TH);
     try { localStorage.setItem('aicoding-museum-' + id + '-rules-seen', '1'); } catch (e) {}
     let stopped = false, step = 0, si = 0, busy = false, sel = null, timers = [], typeT = 0, autoT = 0;
@@ -312,7 +314,7 @@
 
     // ---------- the guide's panel ----------
     const el = document.createElement('div'); el.className = 'exrul';
-    el.innerHTML = `<div class="exrul-in"><div class="exrul-g"><img src="${GUIDE}" alt=""></div><div class="exrul-b"><div class="exrul-h"><b>${esc(UI.name || '')}</b><span class="pg"></span></div><div class="exrul-t"></div><div class="exrul-k" hidden></div><div class="exrul-m" aria-live="polite"></div></div></div>
+    el.innerHTML = `<div class="exrul-in"><div class="exrul-g"><img src="${GIMG}" alt=""></div><div class="exrul-b"><div class="exrul-h"><b>${esc(UI.name || '')}</b><span class="pg"></span></div><div class="exrul-t"></div><div class="exrul-k" hidden></div><div class="exrul-m" aria-live="polite"></div></div></div>
       <div class="exrul-a"><button type="button" data-a="back">${AL} ${esc(UI.back || '')}</button><span class="dots">${PAGES.map(() => '<i></i>').join('')}</span><button type="button" class="go" data-a="next">${esc(UI.next || '')} ${AR}</button></div>`;
     env.stage.appendChild(el);
     const $ = s => el.querySelector(s);
