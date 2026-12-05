@@ -126,14 +126,14 @@
       // (2026-11-19: the celestial levels — a Valkyrie (the swan maidens of Norse myth) who leads the king to the heavens. Gacha-only UR, no rewards for a win)
       Object.assign(b('angel', { a: 'bird', c: [0xfbfaf4, 0xffffff, 0x6ab0ff], beak: 0xffa040, hat: 'viking', hc: [0xc8ccd8, 0xffd65a], hat2: 'halo', held: 'shield', ex: ['angelwings', 'armor'], ac: 0xc8ccd8 }, 'ヴァルキスワン|Valkyswan|女武神鹅|女武神鵝|발키스완|Валкисвон|वाल्कीस्वान|فالكيسوان'), { cel: 1 }),
     ],
-    ur: [
-      b('sleepy', { a: 'sheep', c: [0xfffaf2, 0xffffff, 0x3a6ad8], held: 'pyramid', ex: ['necklace'] }, 'シュメメェ|Sumelamb|苏美咩|蘇美咩|슈메메|Сумелэмб|सुमेलैम्ब|سوميلامب'),
-      b('merchant', { a: 'camel', c: [0xd8b080, 0xfff0dc, 0xd83a4a], hat: 'turban', hc: [0xd83a4a, 0xffd65a], held: 'pyramid' }, 'キャララクダ|Caracamel|驼驼商|駝駝商|캬라라쿠다|Каракэмел|कैराकैमल|كاراكاميل'),
-      b('scholar', { a: 'owl', c: [0xb89a78, 0xf6eadc, 0x3a6ad8], held: 'book', c2: 0 }, 'ネンドホー|Clayowl|泥板咕咕|泥板咕咕|넨도호|Клейоул|क्लेआउल|كلياول'),
-      b('hothead', { a: 'dog', c: [0xe8c890, 0xfff6e6, 0x8a6a3a], hat: 'cap', hc: [0xd8c098], held: 'book', ex: ['scarf'], sc: 0xc83a4a }, 'ウーリーワン|Woolleypup|伍利汪汪|伍利汪汪|우리완|Вуллипап|वूलीपप|وولليباب'),
-      b('lady', { a: 'deer', c: [0xd8a070, 0xfff4e6, 0x3a6ad8], hat: 'laurel', held: 'goblet', ex: ['necklace'] }, 'プアビンビ|Puabambi|普阿比鹿鹿|普阿比鹿鹿|푸아빈비|Пуабамби|पुआबांबी|بوابامبي'),
-      b('cool', { a: 'bull', c: [0xffc848, 0xfff0cc, 0x2a4ad8], held: 'none', ex: ['beard', 'necklace'], bc: 0x2a4ad8 }, 'タテゴモー|Lyremoo|竖琴哞|豎琴哞|다테고모|Лайрму|लायरमू|لايرمو'),
-      b('king', { a: 'lion', c: [0xe8b060, 0xfff0d8, 0x3a3a68], hat: 'bigcrown', held: 'staff', ex: ['longbeard', 'cape'], bc: 0x3a3040, cape: 0x3a6ad8 }, 'ウルナンムオン|Urnammion|乌纳狮宝|烏納獅寶|우루난무온|Урнаммион|उरनम्मियन|أورناميون'),
+    ur: [   // ウル王朝のゲーム (2026-12-05, ゴルフ水準に作り直し): every boss IS a thing of the game — the tetrahedral die, a shell-and-lapis piece, the cuneiform rules tablet (c. 177 BC), Woolley's board from the royal tomb, Puabi's gold headdress, the bull-headed lyre and the ziggurat with the rosette (UR). Bodies: atlas/avatars/boss/ur.js
+      b('ur1', { body: 'tetra', c: [0xfffaf2, 0xffffff, 0x2a4aa8] }, 'シュメメェ|Sumelamb|苏美咩|蘇美咩|슈메메|Сумелэмб|सुमेलैम्ब|سوميلامب'),
+      b('ur2', { body: 'piece', c: [0xd8b080, 0xfff0dc, 0xd83a4a], hc: [0xd83a4a, 0xffd65a], rc: 0xa8472c }, 'キャララクダ|Caracamel|驼驼商|駝駝商|캬라라쿠다|Каракэмел|कैराकैमल|كاراكاميل'),
+      b('ur3', { body: 'tablet', c: [0xc89868, 0xf6eadc, 0x2a4aa8], rc: 0x5a6ab8 }, 'ネンドホー|Clayowl|泥板咕咕|泥板咕咕|넨도호|Клейоул|क्लेआउल|كلياول'),
+      b('ur4', { body: 'box', c: [0xe8c890, 0xfff6e6, 0x8a6a3a], rc: 0xa8946a }, 'ウーリーワン|Woolleypup|伍利汪汪|伍利汪汪|우리완|Вуллипап|वूलीपप|وولليباب'),
+      b('ur5', { body: 'headdress', c: [0xd8a070, 0xfff4e6, 0x2a4aa8] }, 'プアビンビ|Puabambi|普阿比鹿鹿|普阿比鹿鹿|푸아빈비|Пуабамби|पुआबांबी|بوابامبي'),
+      b('ur6', { body: 'lyre', c: [0xffc848, 0xfff0cc, 0x2a4aa8] }, 'タテゴモー|Lyremoo|竖琴哞|豎琴哞|다테고모|Лайрму|लायरमू|لايرمو'),
+      b('ur7', { body: 'ziggurat', c: [0xc8a070, 0xfff0d8, 0x2a4aa8], hc: [0xffd65a, 0xffffff], cape: 0x2a4aa8 }, 'ウルナンムオン|Urnammion|乌纳狮宝|烏納獅寶|우루난무온|Урнаммион|उरनम्मियन|أورناميون'),
     ],
     // セネト (senet, 2026-12-05 ゴルフ水準に作り直し): every boss IS a thing of the game — the cone piece, the spool piece, the four throwing sticks
     // (Thoth), the tomb painting of the queen at play, square 27 the house of water (Anubis), a crocodile whose back is the board (Sobek), and the
