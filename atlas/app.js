@@ -2767,7 +2767,7 @@
   // 盤: the game on the table has more than one 3D board (Table3D.BOARDS: chess, go, gomoku, backgammon, agon) → its boards
   // as a row of their own, under the places (the board view's panel only; the きせかえ tab has no game)
   function boardRowHtml(big) {
-    const X = P3(), B = !big && bvGame && X && X.BOARDS && X.BOARDS[bvGame.id]; if (!B) return '';
+    const X = P3(), B = !big && bvGame && X && X.BOARDS && X.BOARDS[bvGame.id]; if (!B || B.list.length < 2) return '';   // (a single board: no row — フリックリンクス picks its course in the game, 2026-12-05)
     const k = B.get();
     return `<div class="plh">${esc(X.placeUi('board', lang))}<small>${esc(X.boardName(k, lang, bvGame.id))}</small></div>
       <div class="plrow plbd" role="group">${B.list.map(v => `<button type="button" class="plcb" data-bd="${v}" aria-pressed="${v === k}"><img src="${X.boardThumb(bvGame.id, v)}" alt="" loading="lazy" width="160" height="107"><span>${esc(X.boardName(v, lang, bvGame.id))}</span></button>`).join('')}</div>`;
