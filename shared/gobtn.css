@@ -1,5 +1,5 @@
 /* 主ボタン（決定・次へ・対局開始・ルールを見る・次の問題 …）の共通の見た目 — 2D版の各ゲーム用（2026-12-05、案4c「マット＋面と同系色の縁」）
-   - 色はゲームの卓・パネルの色 --gob-base（既定は --panel2。カード系はフェルト --felt2）から作る：面＝同じ色相で一段明るい無光沢（彩度控えめ）、
+   - 色はゲームの卓・パネルの色 --gob-base（既定は --panel2。カード系はフェルト --felt2）から作る：面＝同じ色相でわずかに明るい無光沢（うっすら卓の色が乗る程度）、
      縁＝同じ色相でさらに明るく、文字＝明るい生成り寄り。副ボタンは面なし＋同じ色相の薄い縁。角丸は 11px（以前の .mbtn と同じ）。
    - ホバー＝面と縁が少し明るく／押下＝内側に沈む／無効＝面と文字を薄く、縁は薄い点線（「閉じる」と見分ける）。
    - 色を変えたいゲームは :root（または body）で --gob-face・--gob-face-h・--gob-face-a・--gob-face-d・--gob-rim・--gob-rim-h・--gob-ink・--gob-ink-d を渡す。
@@ -23,16 +23,16 @@
 }
 @supports (color:oklch(from red l c h)){   /* 卓の色相のまま明るさだけ上げる（彩度は控えめ、灰色にはしない） */
   :root{
-    --gob-face:oklch(from var(--gob-base) calc(l + .13) clamp(.035, calc(c * 1.3), .07) h);
-    --gob-face-h:oklch(from var(--gob-base) calc(l + .17) clamp(.04, calc(c * 1.35), .075) h);
-    --gob-face-a:oklch(from var(--gob-base) calc(l + .09) clamp(.03, calc(c * 1.2), .065) h);
-    --gob-face-d:oklch(from var(--gob-base) calc(l + .05) clamp(.02, c, .05) h / .7);
-    --gob-rim:oklch(from var(--gob-base) calc(l + .30) clamp(.045, calc(c * 1.6), .09) h);
-    --gob-rim-h:oklch(from var(--gob-base) calc(l + .40) clamp(.05, calc(c * 1.7), .1) h);
+    --gob-face:oklch(from var(--gob-base) calc(l + .085) clamp(.014, calc(c * .6), .032) h);
+    --gob-face-h:oklch(from var(--gob-base) calc(l + .12) clamp(.016, calc(c * .65), .036) h);
+    --gob-face-a:oklch(from var(--gob-base) calc(l + .055) clamp(.012, calc(c * .55), .03) h);
+    --gob-face-d:oklch(from var(--gob-base) calc(l + .035) clamp(.01, calc(c * .5), .025) h / .7);
+    --gob-rim:oklch(from var(--gob-base) calc(l + .19) clamp(.018, calc(c * .75), .04) h);
+    --gob-rim-h:oklch(from var(--gob-base) calc(l + .28) clamp(.02, calc(c * .85), .045) h);
     --gob-rim-d:oklch(from var(--gob-base) calc(l + .17) clamp(.03, c, .06) h);
     --gob-rim2:oklch(from var(--gob-base) calc(l + .19) clamp(.035, calc(c * 1.3), .075) h);
     --gob-rim2-h:oklch(from var(--gob-base) calc(l + .32) clamp(.045, calc(c * 1.5), .085) h);
-    --gob-ink:color-mix(in oklab,rgb(245,237,221) 86%,oklch(from var(--gob-base) .9 .06 h));
+    --gob-ink:color-mix(in oklab,rgb(242,236,224) 92%,oklch(from var(--gob-base) .9 .04 h));
     --gob-sub:color-mix(in oklab,rgb(226,216,198) 72%,oklch(from var(--gob-base) .8 .07 h));
     --gob-ink-d:oklch(from var(--gob-base) calc(l + .30) clamp(.02, c, .05) h);
   }
