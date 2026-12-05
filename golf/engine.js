@@ -62,6 +62,9 @@
     // (2026-12-05 新コース：クロックタワー) a gear: a wheel turning under the ball — whatever rolls onto it is carried round (dir odd: the
     // other way) and thrown off its rim; only at its very middle does a ball lie still. The clock's hands are the windmill's sails (w)
     r: { mu: 50, e: .4, f: .6, gear: 1 },
+    // (2026-12-05 新コース：クリスタルケイブ) a boost crystal: a ball rolling over it is driven on the way it is already going (not a set
+    // way, as the arrows are); cave moss: deep and wet, it holds a ball
+    x: { mu: 30, e: .35, f: .95, boost: 1 }, m: { mu: 260, e: .1, f: .3 },
     g: { mu: 70, e: .3, f: .5, grav: 1 },
     j: { mu: 60, e: .86, f: .93, jelly: 1 }, c: { mu: 430, e: .02, f: .1, sticky: 1 },
     f: { mu: 60, e: .35, f: .55, fan: 1 }, b: { mu: 90, e: .25, f: .45, bub: 1 }, k: { mu: 70, e: .3, f: .5, curse: 1 }, w: { mu: 50, e: .4, f: .6, mill: 1 },
@@ -209,6 +212,7 @@
         if (isFinite(gx) && isFinite(gy) && Math.abs(gx) < 5 && Math.abs(gy) < 5) { ax -= g * .72 * gx; ay -= g * .72 * gy; }
         const ar = arrowOf(cur); if (ar) { ax += DIRV[cur.dir][0] * PUSH * ar; ay += DIRV[cur.dir][1] * PUSH * ar; }
         if (h._grav.length) { const p = pullOf(h, x, y); ax += p[0]; ay += p[1]; }
+        if (s.boost) { const v = Math.hypot(vx, vy); if (v > 4) { ax += vx / v * 240; ay += vy / v * 240; } }
         if (s.gear) { const dx = x - cur.x, dy = y - cur.y, d = Math.hypot(dx, dy); if (d > .2) { const k = CONV * Math.min(1, d / 1.6) / d * (cur.dir & 1 ? -1 : 1); ax -= dy * k; ay += dx * k; } }
         if (s.conv && cur.dir >= 0) { const k = s.rap ? 1.5 : 1; ax += DIRV[cur.dir][0] * CONV * k; ay += DIRV[cur.dir][1] * CONV * k; }
         // (2026-12-04 ユーザー：ベルトと壁でボールが引っかかる) pushed (belt, arrow) against a wall it just touched: the push into the wall is
