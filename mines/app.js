@@ -1144,10 +1144,11 @@ async function boot() {
   renderHome(); show('home');
   // first visit of the day: the old book's notice or the welcome gift, then the stamp card (not when a link opens a puzzle)
   const q0 = new URLSearchParams(location.search);
-  if (M && !q0.get('stage') && !q0.get('daily')) { M.migNote() || M.welcomeGift(); M.loginCheck(); }
+  if (M && !q0.get('stage') && !q0.get('daily') && !q0.get('hive')) { M.migNote() || M.welcomeGift(); M.loginCheck(); }
   // ?stage=L-S / ?daily=e opens straight into a puzzle (links from the portal and the tests)
   const q = new URLSearchParams(location.search);
-  if (q.get('stage')) { const [l, s] = q.get('stage').split('-').map(n => +n - 1); if (STAGES.levels[l] && STAGES.levels[l].s[s]) play(l, s); }
+  if (q.get('hive') && HE.TA[q.get('hive')]) playTA(q.get('hive'));   // (2026-12-05 ハチの巣版の段階1) a hive board, for the checks
+  else if (q.get('stage')) { const [l, s] = q.get('stage').split('-').map(n => +n - 1); if (STAGES.levels[l] && STAGES.levels[l].s[s]) play(l, s); }
   else if (q.get('daily')) playDaily(q.get('daily'));
   document.body.classList.add('ready');
 }

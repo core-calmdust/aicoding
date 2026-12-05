@@ -23,6 +23,10 @@ function rng(seed) {
 function hash(str) { let h = 2166136261 >>> 0; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619) >>> 0; return h; }
 
 // ------------------------------------------------------------------ geometry
+// Square boards (no g): 8 neighbours. Hive boards (g = a shape letter, 2026-12-05 ハチの巣版): hexagonal cells, pointy top, rows
+// offset like a honeycomb (odd rows shifted half a cell to the right), 6 neighbours. A hive board lives on a w × h grid with a
+// shape mask: cells outside the shape are "void" — never part of the puzzle (no number, never a bee, counted as opened, no neighbours).
+// The solver only ever looks at P.nb, so the same reasoning (and the same no-guess guarantee) works on both.
 const NB = {};
 function nbrs(w, h) {
   const key = w + 'x' + h; if (NB[key]) return NB[key];
@@ -34,31 +38,70 @@ function nbrs(w, h) {
   }
   return (NB[key] = L);
 }
+// hex: offset (x, y) ↔ axial (q, r) for odd-r rows
+const toAx = (x, y) => [x - ((y - (y & 1)) >> 1), y];
+const hexDist = (a, b) => { const dq = a[0] - b[0], dr = a[1] - b[1]; return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2; };
+const HEX_D = [[[1, 0], [-1, 0], [-1, -1], [0, -1], [-1, 1], [0, 1]], [[1, 0], [-1, 0], [0, -1], [1, -1], [0, 1], [1, 1]]];
+// the shapes: c comb (a long comb: odd rows one cell shorter, so both sides zigzag evenly) · x hexagon · f flower (a hexagon of
+// radius 2 with six petals of radius 1) · h heart · d donut (a hexagon with a hexagonal hole) — each a mask on its own w × h
+function shapeMask(g, w, h) {
+  const N = w * h, on = new Uint8Array(N);
+  const ctr = toAx((w - 1) >> 1, (h - 1) >> 1);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x, a = toAx(x, y), R = Math.min(w - 1, h - 1) >> 1, dc = hexDist(a, ctr);
+    if (g === 'c') on[i] = (y & 1) && x === w - 1 ? 0 : 1;
+    else if (g === 'x') on[i] = dc <= R ? 1 : 0;
+    else if (g === 'd') on[i] = dc <= R && dc > Math.max(1, R >> 2) ? 1 : 0;
+    else if (g === 'f') { if (dc <= R - 3) on[i] = 1; else { const k = R - 1; for (const [dq, dr] of [[k, 0], [-k, 0], [0, k], [0, -k], [k, -k], [-k, k]]) if (hexDist(a, [ctr[0] + dq, ctr[1] + dr]) <= 1) { on[i] = 1; break; } } }
+    else if (g === 'h') { // a heart: two round lobes on top and a point below (cell centres in board units)
+      const px = x + (y & 1) * .5, py = y * .866, cx = (w - .5) / 2, rr = w / 4.15, cy = rr - .3, by = (h - 1) * .866, half = rr * 1.92;
+      const lobe = (px - cx + rr * .95) ** 2 + (py - cy) ** 2 <= rr * rr || (px - cx - rr * .95) ** 2 + (py - cy) ** 2 <= rr * rr;
+      on[i] = lobe || (py >= cy && Math.abs(px - cx) <= (by - py) / (by - cy) * half + .32) ? 1 : 0;
+    } else on[i] = 1;
+  }
+  return on;
+}
+const GEO = {};
+function geom(g, w, h) {
+  if (!g) return { nb: nbrs(w, h), on: null, voids: 0 };
+  const key = g + w + 'x' + h; if (GEO[key]) return GEO[key];
+  const on = shapeMask(g, w, h), nb = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const a = []; if (on[y * w + x]) for (const [dx, dy] of HEX_D[y & 1]) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < w && Y < h && on[Y * w + X]) a.push(Y * w + X); }
+    nb.push(a);
+  }
+  let voids = 0; for (let i = 0; i < w * h; i++) voids += on[i] ? 0 : 1;
+  return (GEO[key] = { nb, on, voids });
+}
 
 // ------------------------------------------------------------------ puzzle in / out
 const b36 = n => n.toString(36).padStart(2, '0');
 function pack(P) {
   const J = { w: P.w, h: P.h, s: [P.s % P.w, Math.floor(P.s / P.w)], m: Array.from(P.mines, (v, i) => v ? b36(i) : '').join('') };
+  if (P.g) J.g = P.g;
   ['d', 'k', 'c', 'tm', 'id', 'q'].forEach(k => { if (P[k] != null) J[k] = P[k]; });
   return J;
 }
 function parse(J) {
   const w = J.w, h = J.h, N = w * h, mines = new Uint8Array(N);
   for (let i = 0; i + 1 < J.m.length; i += 2) mines[parseInt(J.m.slice(i, i + 2), 36)] = 1;
-  return finish({ w, h, s: J.s[1] * w + J.s[0], mines, d: J.d, k: J.k, c: J.c, tm: J.tm || 0, id: J.id || null, q: J.q });
+  return finish({ w, h, g: J.g || '', s: J.s[1] * w + J.s[0], mines, d: J.d, k: J.k, c: J.c, tm: J.tm || 0, id: J.id || null, q: J.q });
 }
 function finish(P) {
-  const N = P.w * P.h, nb = nbrs(P.w, P.h), num = new Uint8Array(N);
+  const N = P.w * P.h, G = geom(P.g, P.w, P.h), nb = G.nb, num = new Uint8Array(N);
   let n = 0;
   for (let i = 0; i < N; i++) { if (P.mines[i]) { n++; continue; } let c = 0; for (const j of nb[i]) c += P.mines[j]; num[i] = c; }
-  P.n = n; P.num = num; P.N = N; P.nb = nb; P.safe = N - n;
+  P.n = n; P.num = num; P.N = N; P.nb = nb; P.on = G.on; P.voids = G.voids; P.hex = !!P.g; P.safe = N - n - G.voids;
   return P;
 }
+// knowledge with every void cell already "opened" (they hold nothing and touch nothing)
+function blankK(P) { const K = new Uint8Array(P.N); if (P.on) for (let i = 0; i < P.N; i++) if (!P.on[i]) K[i] = 1; return K; }
+const realOpen = (P, K) => { let o = 0; for (let i = 0; i < P.N; i++) if (K[i] === 1) o++; return o - (P.voids || 0); };
 
 // ------------------------------------------------------------------ play state (the player's board)
 // open[i]: 1 opened · flag[i]: 1 flagged. reveal() returns the cells opened, each with its distance from the tapped cell
 // (the ripple of the cascade), in breadth-first order.
-function newState(P) { return { open: new Uint8Array(P.N), flag: new Uint8Array(P.N), opened: 0, boom: -1, moves: [] }; }
+function newState(P) { const open = new Uint8Array(P.N); if (P.on) for (let i = 0; i < P.N; i++) if (!P.on[i]) open[i] = 1; return { open, flag: new Uint8Array(P.N), opened: P.voids || 0, boom: -1, moves: [] }; }
 function reveal(P, st, i) {
   if (st.open[i] || st.flag[i]) return [];
   if (P.mines[i]) { st.boom = i; return [{ i, d: 0, boom: 1 }]; }
@@ -82,7 +125,7 @@ function chord(P, st, i) {
   hid.forEach(j => reveal(P, st, j).forEach(o => { out.push({ i: o.i, d: o.d + 1 }); }));
   return out;
 }
-const solved = (P, st) => st.opened >= P.safe && st.boom < 0;
+const solved = (P, st) => st.opened - (P.voids || 0) >= P.safe && st.boom < 0;
 
 // ------------------------------------------------------------------ the logical solver
 // K: knowledge, 0 hidden · 1 opened (safe, number known) · 2 known mushroom. step() finds the easiest deduction from K;
@@ -223,13 +266,12 @@ function applyStep(P, K, s) {
 function knowFrom(P, open) { const K = new Uint8Array(P.N); for (let i = 0; i < P.N; i++) if (open[i]) K[i] = 1; return K; }
 // from the start cell to the end: { ok, steps: [{tech, n}], tech: hardest, cnt: [_, t1, t2, t3, t4], clicks }
 function solveFrom(P, opts) {
-  const K = new Uint8Array(P.N);
+  const K = blankK(P);
   const start = opts && opts.K ? opts.K : null;
   if (start) K.set(start); else { applyStep(P, K, { safe: [P.s], mines: [] }); }
   const cnt = [0, 0, 0, 0, 0], steps = []; let clicks = 1, tech = 1, guard = 0;
   for (;;) {
-    let open = 0; for (let i = 0; i < P.N; i++) if (K[i] === 1) open++;
-    if (open >= P.safe) return { ok: true, steps, tech, cnt, clicks };
+    if (realOpen(P, K) >= P.safe) return { ok: true, steps, tech, cnt, clicks };
     const s = step(P, K, opts);
     if (!s) return { ok: false, steps, tech, cnt, clicks, K };
     cnt[s.tech]++; tech = Math.max(tech, s.tech);
@@ -274,22 +316,28 @@ function hint(P, st) {
 // ------------------------------------------------------------------ the generator
 // the start cell and its 3×3 stay clear (the first tap is a 0 and opens), the rest are drawn at random; then the solver runs and,
 // while it is stuck, a mushroom touching the explored area is moved into the unexplored part (repair), up to a limit, else a new draw
+const sqStart = (w, h, R) => { const sx = Math.floor(w * 0.25) + R.int(Math.max(1, Math.ceil(w * 0.5))), sy = Math.floor(h * 0.25) + R.int(Math.max(1, Math.ceil(h * 0.5))); return sy * w + sx; };
 function generate(o) {
-  const w = o.w, h = o.h, N = w * h, n = o.n, R = rng(o.seed >>> 0), nb = nbrs(w, h);
-  const minOpen = o.minOpen != null ? o.minOpen : Math.max(8, Math.ceil((N - n) * 0.145));   // at least 14.5 % of the safe cells (rounded up: 13.5 % slipped through before)
+  const w = o.w, h = o.h, g = o.g || '', N = w * h, n = o.n, R = rng(o.seed >>> 0), G = geom(g, w, h), nb = G.nb, on = G.on;
+  const cells = N - G.voids;
+  const minOpen = o.minOpen != null ? o.minOpen : Math.max(8, Math.ceil((cells - n) * 0.145));   // at least 14.5 % of the safe cells (rounded up: 13.5 % slipped through before)
+  const full = g ? 6 : 8;
+  // the start: a cell with all its neighbours on the board, near the middle half of the shape, varied by the seed
+  const starts = [];
+  if (!o.start) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if ((on && !on[i]) || nb[i].length < full) continue; if (x >= Math.floor(w * .25) && x < Math.ceil(w * .75) && y >= Math.floor(h * .25) && y < Math.ceil(h * .75)) starts.push(i); }
+  if (!o.start && !starts.length) for (let i = 0; i < N; i++) if ((!on || on[i]) && nb[i].length >= full) starts.push(i);
   for (let attempt = 0; attempt < (o.tries || 60); attempt++) {
-    // start: near the middle third, varied by the seed
-    const sx = o.start ? o.start[0] : Math.floor(w * 0.25) + R.int(Math.max(1, Math.ceil(w * 0.5))), sy = o.start ? o.start[1] : Math.floor(h * 0.25) + R.int(Math.max(1, Math.ceil(h * 0.5)));
-    const s = sy * w + sx, keep = new Uint8Array(N); keep[s] = 1; nb[s].forEach(j => { keep[j] = 1; });
-    const free = []; for (let i = 0; i < N; i++) if (!keep[i]) free.push(i);
+    // (square boards keep the draw they always had: today's square boards must come out the same)
+    const s = o.start ? o.start[1] * w + o.start[0] : g ? starts[R.int(starts.length)] : sqStart(w, h, R);
+    const keep = new Uint8Array(N); keep[s] = 1; nb[s].forEach(j => { keep[j] = 1; });
+    const free = []; for (let i = 0; i < N; i++) if (!keep[i] && (!on || on[i])) free.push(i);
     if (free.length < n) return null;
     for (let i = free.length - 1; i > 0; i--) { const j = R.int(i + 1), t = free[i]; free[i] = free[j]; free[j] = t; }
     const mines = new Uint8Array(N); for (let k = 0; k < n; k++) mines[free[k]] = 1;
-    let P = finish({ w, h, s, mines });
+    let P = finish({ w, h, g, s, mines });
     // a wide first opening
-    const K0 = new Uint8Array(N); applyStep(P, K0, { safe: [s], mines: [] });
-    let o0 = 0; for (let i = 0; i < N; i++) o0 += K0[i] === 1 ? 1 : 0;
-    if (o0 < minOpen) continue;
+    const K0 = blankK(P); applyStep(P, K0, { safe: [s], mines: [] });
+    if (realOpen(P, K0) < minOpen) continue;
     for (let rep = 0; rep <= (o.repairs != null ? o.repairs : 40); rep++) {
       const r = solveFrom(P, { maxTech: o.maxTech || 4, budget: o.budget || 60000 });
       if (r.ok) {
@@ -299,15 +347,14 @@ function generate(o) {
       }
       // repair: a mushroom on the frontier (hidden, next to an opened number) moves to a hidden cell away from every opened cell
       const K = r.K, front = [], far = [];
-      for (let i = 0; i < N; i++) { if (K[i] !== 0) continue; const touch = nb[i].some(j => K[j] === 1); if (touch) { if (P.mines[i]) front.push(i); } else if (!P.mines[i] && !keep[i]) far.push(i); }
+      for (let i = 0; i < N; i++) { if (K[i] !== 0) continue; const touch = nb[i].some(j => K[j] === 1 && (!on || on[j])); if (touch) { if (P.mines[i]) front.push(i); } else if (!P.mines[i] && !keep[i]) far.push(i); }
       if (!front.length || !far.length) break;
       const a = front[R.int(front.length)], b = far[R.int(far.length)];
       const m2 = new Uint8Array(P.mines); m2[a] = 0; m2[b] = 1;
-      P = finish({ w, h, s, mines: m2 });
+      P = finish({ w, h, g, s, mines: m2 });
       // the opening must stay wide (moving a mushroom can close it)
-      const K1 = new Uint8Array(N); applyStep(P, K1, { safe: [s], mines: [] });
-      let o1 = 0; for (let i = 0; i < N; i++) o1 += K1[i] === 1 ? 1 : 0;
-      if (o1 < minOpen) break;
+      const K1 = blankK(P); applyStep(P, K1, { safe: [s], mines: [] });
+      if (realOpen(P, K1) < minOpen) break;
     }
   }
   return null;
@@ -351,11 +398,14 @@ function daily(date, tier) {
 // time attack: a fresh board each try (a random seed), the same sizes as the three daily tiers
 function timeAttack(tier, seed) {
   const D = TA[tier];
-  for (let k = 0; k < 40; k++) { const P = generate({ w: D.w, h: D.h, n: D.n, seed: (seed + k * 7919) >>> 0, maxTech: 4, tries: 30 }); if (P) return P; }
+  for (let k = 0; k < 40; k++) { const P = generate({ w: D.w, h: D.h, g: D.g || '', n: D.n, seed: (seed + k * 7919) >>> 0, maxTech: 4, tries: 30 }); if (P) return P; }
   return null;
 }
-const TA = { s: { w: 8, h: 10, n: 12 }, m: { w: 9, h: 14, n: 25 }, l: { w: 10, h: 18, n: 40 } };
+const TA = { s: { w: 8, h: 10, n: 12 }, m: { w: 9, h: 14, n: 25 }, l: { w: 10, h: 18, n: 40 },
+  // the hive (2026-12-05): small hexagon · long comb · big comb, and the other shapes (flower, heart, donut)
+  hs: { g: 'x', w: 9, h: 9, n: 9 }, hm: { g: 'c', w: 9, h: 13, n: 19 }, hl: { g: 'c', w: 10, h: 17, n: 32 },
+  hf: { g: 'f', w: 11, h: 11, n: 9 }, hh: { g: 'h', w: 11, h: 10, n: 10 }, hd: { g: 'd', w: 11, h: 11, n: 14 } };
 
-const API = { rng, hash, nbrs, pack, parse, finish, newState, reveal, chord, solved, frontierCons, step, forced, enumGroup, groupsOf, applyStep, knowFrom, solveFrom, hint, generate, metrics, parTime, daily, DAILY, timeAttack, TA, GEN_V };
+const API = { rng, hash, nbrs, geom, shapeMask, toAx, hexDist, blankK, pack, parse, finish, newState, reveal, chord, solved, frontierCons, step, forced, enumGroup, groupsOf, applyStep, knowFrom, solveFrom, hint, generate, metrics, parTime, daily, DAILY, timeAttack, TA, GEN_V };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.MinesEngine = API;
 })(typeof window !== 'undefined' ? window : globalThis);
