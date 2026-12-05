@@ -34,7 +34,7 @@ body[data-screen=title] #sTitle,body[data-screen=play] #sPlay{display:flex}
 .btn[disabled]{opacity:.45}
 .diffs{display:flex;gap:6px}
 .chipb{flex:1;min-height:52px;border-radius:9px;background:#5a4230;color:#f1e6d0;font-weight:700;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1.5px #8a6a4a}
-.chipb small{font-size:10.5px;font-weight:500;opacity:.8}
+.chipb small{font-size:12px;font-weight:500;opacity:.8}
 .chipb.on{background:#f4efe2;color:var(--ink);box-shadow:inset 0 0 0 2px var(--gold)}
 .rec{font-size:12.5px;opacity:.8;margin-top:12px}.rec.ghost{color:#9fd0ff;margin-top:4px}
 .ver{font-size:11px;opacity:.6;margin-top:14px}
@@ -67,18 +67,18 @@ body[data-screen=title] #sTitle,body[data-screen=play] #sPlay{display:flex}
 .act{background:var(--paper);border-radius:7px;height:60px;padding:4px 1px 0;text-align:center;box-shadow:0 2px 0 #c2b393,0 3px 5px #0004;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0}
 .act svg{width:21px;height:21px;flex:none}
 .act .n{font-size:13.5px;font-weight:700;line-height:1.15;white-space:nowrap}
-.act .r{font-size:10.5px;color:#6d6658;line-height:1.15;white-space:nowrap;overflow:hidden;max-width:100%}
+.act .r{font-size:12px;color:#6d6658;line-height:1.15;white-space:nowrap;overflow:hidden;max-width:100%}
 .act.off{opacity:.45}.act.hot{outline:3px solid #ffd27a;background:#fff6dd}
 .act.gold{box-shadow:0 0 0 2px var(--gold),0 0 12px #ffd27a}
 .skills{display:flex;gap:5px;margin-top:6px}
 .sk{flex:1;min-width:0;height:40px;border-radius:7px;background:#f0e3c8;box-shadow:0 2px 0 #b89d72;padding:3px 6px;font-size:13px;font-weight:700;line-height:1.15;border-left:5px solid #7b5a3c;text-align:left;white-space:nowrap;overflow:hidden}
-.sk small{display:block;font-size:10.5px;font-weight:500;color:#6d6658;overflow:hidden;text-overflow:ellipsis}
+.sk small{display:block;font-size:12px;font-weight:500;color:#6d6658;overflow:hidden;text-overflow:ellipsis}
 .sk.big{border-left-color:#c18d3b}.sk.off{opacity:.5}.sk.spent{text-decoration:line-through}
 .foot{display:flex;gap:6px;margin-top:7px;align-items:center}
 .pens{display:flex;gap:3px;background:#4a3526;border-radius:8px;padding:5px 6px;height:44px;align-items:flex-end;box-shadow:inset 0 2px 4px #0006;flex:none}
-.pen{width:16px;height:34px;border-radius:3px 3px 2px 2px;position:relative;cursor:pointer;display:block}
-.pen::after{content:'';position:absolute;left:2.5px;right:2.5px;top:-6px;height:7px;clip-path:polygon(50% 0,100% 100%,0 100%);background:inherit}
-.pen.on{transform:translateY(-6px);box-shadow:0 0 0 2px #ffd27a}
+.pn{width:16px;height:34px;border-radius:3px 3px 2px 2px;position:relative;cursor:pointer;display:block}
+.pn::after{content:'';position:absolute;left:2.5px;right:2.5px;top:-6px;height:7px;clip-path:polygon(50% 0,100% 100%,0 100%);background:inherit}
+.pn.on{transform:translateY(-6px);box-shadow:0 0 0 2px #ffd27a}
 .fb{height:44px;padding:0 10px;border-radius:8px;background:#5a4230;color:#f1e6d0;font-weight:700;font-size:13px;flex:none;white-space:nowrap}
 .end{flex:1;min-width:0;height:44px;border-radius:8px;background:var(--paper);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 2px 0 #c2b393;white-space:nowrap}
 .end small{font-size:11.5px;color:#6d6658;font-weight:500}
@@ -101,11 +101,18 @@ body[data-screen=title] #sTitle,body[data-screen=play] #sPlay{display:flex}
 .cardm .btns{width:var(--cw,300px);max-width:none}.cardm .btn{min-height:calc(46px * var(--k,1) * .85);font-size:calc(15px * var(--k,1) * .85);border-radius:calc(9px * var(--k,1))}.cardm .btn small{font-size:calc(11px * var(--k,1) * .85)}
 .cardm .rollrow,.cardm .gotrow,.cardm .first{font-size:calc(14px * var(--k,1) * .85)}.cardm .chip{font-size:calc(13px * var(--k,1) * .85);padding:.2em .6em}
 .cardwrap{perspective:900px}
-.cardwrap.flip .card2{animation:charge .5s ease-out both,flip .62s .5s cubic-bezier(.2,.8,.3,1) both}
-@keyframes charge{0%{transform:rotateY(180deg) scale(.82);filter:brightness(.4) drop-shadow(0 0 0 #ffd27a)}60%{transform:rotateY(180deg) scale(.86) rotate(-1.5deg);filter:brightness(.6) drop-shadow(0 0 22px #ffd27a)}100%{transform:rotateY(180deg) scale(.86) rotate(1.5deg);filter:brightness(.6) drop-shadow(0 0 30px #ffd27a)}}
-@keyframes flip{0%{transform:rotateY(90deg) scale(.9)}70%{transform:rotateY(-6deg) scale(1.02)}100%{transform:none}}
+.cardwrap{position:relative}
+/* 溜め→めくる：1本のアニメーションで transform と opacity だけを動かす（filter は動かさない。重いので）。0.5秒は裏向きで光を溜め、裏面を見せる */
+.cardwrap.flip .card2{animation:reveal 1.12s both}
+@keyframes reveal{0%{transform:rotateY(180deg) scale(.8)}20%{transform:rotateY(180deg) scale(.86) rotate(-1.5deg)}32%{transform:rotateY(180deg) scale(.86) rotate(1.5deg)}44.6%{transform:rotateY(180deg) scale(.88);animation-timing-function:cubic-bezier(.2,.8,.3,1)}75%{transform:rotateY(-6deg) scale(1.02)}100%{transform:none}}
+.cardwrap.flip .card2::after{content:'';position:absolute;inset:0;border-radius:inherit;z-index:5;pointer-events:none;transform:scaleX(-1);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 168'%3E%3Crect x='7' y='7' width='106' height='154' rx='6' fill='none' stroke='%23c9962a' stroke-width='1.6'/%3E%3Crect x='12' y='12' width='96' height='144' rx='4' fill='none' stroke='%23c9962a' stroke-width='.6' stroke-dasharray='2 3'/%3E%3Ccircle cx='60' cy='84' r='24' fill='none' stroke='%23d8a640' stroke-width='1.8'/%3E%3Cpath d='M66 66Q50 70 50 84Q50 98 66 102Q46 104 43 86Q42 66 66 66Z' fill='%23e0b24a'/%3E%3Cpath d='M60 52V58M60 110V116M28 84H34M86 84H92' stroke='%23c9962a' stroke-width='1.4'/%3E%3C/svg%3E") center/100% 100% no-repeat,radial-gradient(120% 90% at 50% 45%,#3a2a40,#17121b 70%);
+  animation:backside 1.12s both}
+@keyframes backside{0%,51%{opacity:1}51.1%,100%{opacity:0}}
+.cardwrap.flip::before{content:'';position:absolute;left:50%;top:50%;width:120%;height:90%;transform:translate(-50%,-50%) scale(.6);border-radius:50%;background:radial-gradient(closest-side,#ffd27a99,#ffd27a33 55%,#ffd27a00);opacity:0;pointer-events:none;animation:glow 1.12s both}
+@keyframes glow{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}35%{opacity:1;transform:translate(-50%,-50%) scale(.95)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}80%,100%{opacity:0;transform:translate(-50%,-50%) scale(1.15)}}
 .cardwrap{transform-style:preserve-3d}
-.card2{filter:drop-shadow(0 12px 22px #000c)}
+.card2{filter:none}.cardwrap::after{content:"";position:absolute;left:6%;right:6%;bottom:-2%;height:12%;border-radius:50%;background:radial-gradient(closest-side,#000a,#0000);z-index:-1;pointer-events:none}
 .first{color:#ffd27a;font-weight:700;font-size:13px}
 .rollrow,.gotrow{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;color:#f4e7cf;font-size:14px;min-height:24px}
 .chip{background:#f4efe2;color:var(--ink);border-radius:6px;padding:3px 8px;font-size:13px;font-weight:700}
@@ -136,7 +143,7 @@ table.score tr.tot td{font-size:17px;font-weight:900;border-bottom:0}
 .rules section{margin-bottom:10px}.rules h4{margin:6px 0 3px;color:#7a4a1e}.rules p{font-size:13.5px;line-height:1.65}
 .facegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .facegrid div{background:#fffaf0;border-radius:8px;padding:6px;text-align:center;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px}
-.facegrid small{font-size:10.5px;color:#6d6658;line-height:1.3}.facegrid .ec{color:#9a6a12}
+.facegrid small{font-size:12px;color:#6d6658;line-height:1.3}.facegrid .ec{color:#9a6a12}
 .setrow{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #d8c9a8;font-size:14px;gap:8px}
 /* 小さいスマホ */
 @media (max-height:760px){:root{--tray:256px}.die{width:44px;height:44px}.dice{height:50px}.act{height:54px}.act svg{width:18px;height:18px}.sk{height:36px}.foot{margin-top:5px}}
@@ -202,7 +209,7 @@ table.score tr.tot td{font-size:17px;font-weight:900;border-bottom:0}
 /* アラビア語：文字の並びは右から左。地図・ダイスの並びはそのまま */
 html[dir=rtl] #sheetBox,html[dir=rtl] #sheet,html[dir=rtl] .dice{direction:ltr}
 html[lang=hi] body,html[lang=ar] body{font-family:'Noto Sans Devanagari','Noto Sans Arabic','Zen Kaku Gothic New',sans-serif}
-@media (max-width:400px){.end{flex-direction:column;gap:0;line-height:1.15;font-size:14px}.end small{font-size:10.5px}.fb{padding:0 8px}}
+@media (max-width:400px){.end{flex-direction:column;gap:0;line-height:1.15;font-size:14px}.end small{font-size:12px}.fb{padding:0 8px}}
 
 /* 結果：まず地図を見せる帯 */
 .endban{position:fixed;left:0;right:0;top:42%;z-index:31;text-align:center;pointer-events:none;animation:ban 1.7s ease both}
@@ -231,14 +238,14 @@ html[lang=hi] body,html[lang=ar] body{font-family:'Noto Sans Devanagari','Noto S
   .hint{font-size:calc(13px * var(--s,1));height:auto}
   .chipa{min-height:calc(40px * var(--s,1));font-size:calc(14px * var(--s,1));padding:0 calc(14px * var(--s,1));border-radius:calc(20px * var(--s,1))}
   .fb,.end{height:calc(44px * var(--s,1));font-size:calc(14px * var(--s,1));border-radius:calc(8px * var(--s,1))}.end small{font-size:calc(12px * var(--s,1))}
-  .pens{height:calc(44px * var(--s,1))}.pen{width:calc(14px * var(--s,1));height:calc(32px * var(--s,1))}
+  .pens{height:calc(44px * var(--s,1))}.pn{width:calc(14px * var(--s,1));height:calc(32px * var(--s,1))}
   .mid{min-width:0}
 }
 /* スマホ：紙の下の空きはトレイが使う（ダイスを少し大きく、中央に） */
 @media not all and (hover:hover) and (pointer:fine) and (min-width:1040px){
   .tray{justify-content:center}
 }
-.pens{gap:5px;padding:5px 8px}.pen::before{content:'';position:absolute;inset:-6px -3px}
+.pens{gap:5px;padding:5px 8px}
 .bt-ja{font-size:12px}.alpha{font-size:12px;padding:3px 6px}
 .end small{font-size:12px}
 .leggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}.leggrid div{display:flex;align-items:center;gap:8px;background:#fffaf0;border-radius:8px;padding:4px 8px;font-size:13px}
@@ -261,15 +268,13 @@ html[lang=hi] body,html[lang=ar] body{font-family:'Noto Sans Devanagari','Noto S
   .mid{min-height:96px;flex:none}.hint{font-size:14px;height:auto;white-space:normal;text-align:center}
   .chipa{min-height:44px;font-size:15px;padding:0 16px;border-radius:22px}
   .foot{flex-wrap:wrap;gap:8px;margin-top:0;order:3}
-  .pens{height:48px;flex:1;justify-content:center}.pen{width:18px;height:36px}
+  .pens{height:48px;flex:1;justify-content:center}.pn{width:18px;height:36px}
   .fb{height:48px;font-size:14px;padding:0 14px}
   .end{flex:1 0 100%;height:52px;font-size:16px}.end small{font-size:13px}
   #bLog{display:none}
   .log{display:block;order:2;flex:1;min-height:0;overflow:auto;background:#00000026;border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.7;color:#fbeed6}
   .log[hidden]{display:block!important}
 }
-.shopm .shopit b{padding-right:2.4em}.shopm .shopit small{padding-right:0}
-.shopit b{display:inline-block;max-width:calc(100% - 2.6em);padding-right:0!important}
 /* 選んだダイスの補助ボタンは1行（折り返して地図の大きさが変わらないように） */
 .acts{flex-wrap:nowrap;overflow-x:auto;max-width:100%;justify-content:flex-start;padding:2px 2px 4px;scrollbar-width:none}
 .acts::-webkit-scrollbar{display:none}
@@ -282,8 +287,68 @@ html[lang=hi] body,html[lang=ar] body{font-family:'Noto Sans Devanagari','Noto S
 .shophead>img{width:130px;height:98px;border-radius:8px;flex:none}.shopm .shophead>img{width:100%;height:auto;aspect-ratio:4/2.3}
 @media (max-height:900px){.shopm .shophead>img{aspect-ratio:16/6}}
 .bossin .bi-art canvas,.bossin .bi-art img{width:100%;height:100%}
-.shopm .shopit small{padding-right:2.6em!important}
 /* 店の品：名前と説明は左の列、値段は右の列（重ならない） */
-.shopit{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:6px;align-items:center}
-.shopit b{grid-column:1;grid-row:1;max-width:none!important}.shopit small{grid-column:1;grid-row:2;padding-right:0!important}
-.shopit .pr{position:static!important;grid-column:2;grid-row:1/3;align-self:center}
+
+/* 店の品：名前と値段が1行目（値段は右上）、説明は2行目を箱の幅いっぱいに。「店を出る」は箱の下に貼りつけて、文が長い言語でも常に見える */
+.shopit{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr;column-gap:6px;row-gap:1px;align-items:start;align-content:start}
+.shopit b{grid-column:1;grid-row:1;padding-right:0!important;max-width:none;line-height:1.2;justify-self:start;text-align:start}
+.shopit small{text-align:start;grid-column:1/3;grid-row:2;padding-right:0!important;line-height:1.25}
+.shopit .pr{position:static!important;grid-column:2;grid-row:1;line-height:1.2;justify-self:end}
+.shopm .btns{position:sticky;bottom:-16px;margin:8px 0 -16px;padding:8px 0 12px;background:linear-gradient(#f3ead300,#f3ead3 30%);z-index:2}
+
+/* PC の右の欄（2026-12 レビュー第2回）：幅も文字もダイスも地図の高さに比例（--s＝地図の高さ/900、上限2.2）。近くの敵の小さなカード・薬・記録で欄を埋める */
+.side{display:none}
+@media (hover:hover) and (pointer:fine) and (min-width:1040px) and (min-aspect-ratio:3/4){
+  .tray{width:calc(360px * var(--s,1));padding:calc(16px * var(--s,1));gap:calc(12px * var(--s,1))}
+  .die{border-radius:calc(12px * var(--s,1))}.die b{width:calc(9px * var(--s,1));height:calc(9px * var(--s,1));margin:calc(-4.5px * var(--s,1)) 0 0 calc(-4.5px * var(--s,1))}
+  .dice{gap:calc(12px * var(--s,1))}
+  .mid{min-height:calc(96px * var(--s,1))}.hint{font-size:calc(14px * var(--s,1))}
+  .chipa{min-height:calc(44px * var(--s,1));font-size:calc(15px * var(--s,1));padding:0 calc(16px * var(--s,1));border-radius:calc(22px * var(--s,1))}
+  .pens{height:calc(48px * var(--s,1))}.pn{width:calc(18px * var(--s,1));height:calc(36px * var(--s,1))}
+  .fb{height:calc(48px * var(--s,1));font-size:calc(14px * var(--s,1));padding:0 calc(14px * var(--s,1))}
+  .end{height:calc(52px * var(--s,1));font-size:calc(16px * var(--s,1))}.end small{font-size:calc(13px * var(--s,1))}
+  .foot{gap:calc(8px * var(--s,1))}
+  .side{display:flex;flex-direction:column;gap:calc(6px * var(--s,1));order:2;flex:none;color:#fbeed6;font-size:calc(13px * var(--s,1))}
+  .side h5{margin:calc(4px * var(--s,1)) 0 0;font-size:calc(13px * var(--s,1));letter-spacing:.12em;color:#e8cf9a;font-weight:700}
+  .side .dim{margin:0;opacity:.7}
+  .sfoe{display:flex;flex-direction:column;gap:calc(2px * var(--s,1));text-align:start;background:#f3ead3;color:#2a1d14;border:1.5px solid #c9b48a;border-radius:calc(8px * var(--s,1));padding:calc(6px * var(--s,1)) calc(10px * var(--s,1));font:inherit;font-size:calc(13px * var(--s,1));cursor:pointer}
+  .sfoe b{font-family:'Shippori Mincho B1',serif;font-weight:800;font-size:calc(15px * var(--s,1));display:flex;justify-content:space-between;gap:8px}.sfoe b i{font-style:normal;font-family:'Zen Kaku Gothic New';font-size:calc(13px * var(--s,1));color:#7a5a30}
+  .sfoe .sat{display:flex;flex-wrap:wrap;gap:0 calc(6px * var(--s,1));align-items:center;font-weight:700}
+  .sfoe.unk{background:#00000026;color:#fbeed6;border-color:#a8845f;cursor:default}.sfoe.unk b i{color:#e8cf9a}
+  .spots{display:flex;flex-wrap:wrap;gap:calc(6px * var(--s,1))}.spot{display:inline-flex;align-items:center;gap:6px;background:#00000026;border-radius:999px;padding:calc(3px * var(--s,1)) calc(10px * var(--s,1))}.spot i{width:calc(10px * var(--s,1));height:calc(10px * var(--s,1));border-radius:50%;display:inline-block}
+  .log{order:3;font-size:calc(13px * var(--s,1))}
+  .foot{order:4}
+}
+@media (hover:hover) and (pointer:fine) and (min-width:1040px) and (min-aspect-ratio:3/4){#sPlay{align-items:center}}
+/* 押せる大きさ 44px 以上（レビュー第2回 6）：ペン立て全体が1つのボタン。押すと 44px の色の札が出る */
+.pens{cursor:pointer;min-height:44px}.pn{pointer-events:none;cursor:default}
+.penpick{position:fixed;z-index:40;display:flex;gap:6px;padding:8px;background:#2a1d14;border:1.5px solid #a8845f;border-radius:12px;box-shadow:0 8px 22px #000a}
+.penpick button{width:48px;height:48px;border-radius:10px;border:2px solid #f3ead3;cursor:pointer;color:#fff;font:700 18px 'Zen Kaku Gothic New'}
+.penpick button.on{outline:3px solid #ffd27a;outline-offset:1px}.penpick .off{background:#5a4636}
+.chipa{min-height:44px;min-width:44px;justify-content:center}#bLog{min-width:48px}.mbox .btn{min-width:44px}.potbtn{min-height:44px}.langgrid .btn.sm{min-height:44px}
+.mbox .btn.sm,.optrow .btn{min-height:44px}
+.alpha{font-size:12px}.ver{font-size:12px}
+@media (hover:hover) and (pointer:fine) and (min-width:1040px){.alpha,.bt-ja{font-size:13px}}
+@media (hover:hover) and (pointer:fine) and (min-width:1040px){.chipb small,.mbox .small,.rec{font-size:13px}}
+.fb{min-width:48px}
+@media (hover:hover) and (pointer:fine) and (min-width:1040px){.ver,.facegrid small,.facegrid b,.facegrid span{font-size:13px}}
+@media (min-width:441px){.ver{display:none}}
+/* タイトルの絵（レビュー第2回 8）：印刷された地図と、めくったカード3枚を机に置いた構図。文字の下に敷く */
+
+.tart{position:relative;flex:none;pointer-events:none;width:min(100%,calc(36vh * 1.9));height:clamp(170px,34vh,820px);margin-top:8px}
+#sTitle{flex-direction:column}
+.tmap{position:absolute;left:6%;top:4%;height:94%;transform:rotate(-7deg);border-radius:8px;box-shadow:0 14px 30px #000b}
+.tcards{position:absolute;right:3%;top:8%;width:60%;height:82%}
+.tcards img{position:absolute;top:0;height:100%;aspect-ratio:63/88;object-fit:cover;border-radius:8px;border:4px solid #17121b;box-shadow:0 12px 26px #000c}
+.tcards img:nth-child(1){right:44%;transform:rotate(-10deg);top:8%}.tcards img:nth-child(2){right:22%;transform:rotate(-1deg);top:2%}.tcards img:nth-child(3){right:0;transform:rotate(9deg);top:10%}
+.cover{position:relative;z-index:1}
+@media (min-width:1200px) and (min-aspect-ratio:1/1){
+  .tart{position:absolute;inset:0;width:auto;height:auto;margin:0;overflow:hidden}
+  .tmap{left:calc(25% - 180px - 4vh);top:50%;height:min(74%,calc((50vw - 230px) / .75));transform:translate(-50%,-50%) rotate(-5deg);opacity:1;left:calc(25vw - 90px)}
+  .tcards{right:calc(25vw - 90px);top:50%;width:min(30vw,calc(50vw - 240px));height:min(40%,calc((50vw - 240px) * .9));transform:translate(50%,-50%)}
+  .tcards img{border-width:7px}
+  .tcards img:nth-child(1){right:40%;top:6%}.tcards img:nth-child(2){right:20%;top:-2%}.tcards img:nth-child(3){right:0;top:8%}
+}
+@media (hover:hover) and (pointer:fine) and (min-height:1400px) and (min-width:1040px){.cover{zoom:1.45}}
+.die{min-width:44px;min-height:44px}
+@media (hover:hover) and (pointer:fine) and (min-width:1040px) and (min-aspect-ratio:3/4){.acts{flex-wrap:wrap;overflow:visible;justify-content:center}.acts .chipa:first-child,.acts .chipa:last-child{margin:0}}

@@ -35,7 +35,8 @@ function audit(o) {
   const PL = '.card,.pbar,.ppal,.pnote,.pctl,.tabs,.lv,.stt,.dcard,.top,.cbox,.btn,.ib,.cb,.segs,.ccoin,.sgbar';
   const plates = [...scope.querySelectorAll(PL)].filter(vis);
   if (!ov && document.body.dataset.screen === 'play') { const tp = document.querySelector('header.top'); if (tp && vis(tp)) plates.push(tp); }
-  for (let i = 0; i < plates.length; i++) for (let j = i + 1; j < plates.length; j++) { const a = plates[i], b = plates[j]; if (a.contains(b) || b.contains(a)) continue;
+  const pinned = e => { for (let p = e; p && p !== document.body; p = p.parentElement) { const ps = getComputedStyle(p).position; if (ps === 'sticky' || ps === 'fixed') return true; } return false; };   /* (a sticky bar over the list scrolling under it is meant) */
+  for (let i = 0; i < plates.length; i++) for (let j = i + 1; j < plates.length; j++) { const a = plates[i], b = plates[j]; if (a.contains(b) || b.contains(a)) continue; if (pinned(a) !== pinned(b)) continue;
     const A = a.getBoundingClientRect(), B2 = b.getBoundingClientRect(); const ix = Math.min(A.right, B2.right) - Math.max(A.left, B2.left), iy = Math.min(A.bottom, B2.bottom) - Math.max(A.top, B2.top);
     if (ix > 3 && iy > 3) out.overlap.push(`${name(a)} × ${name(b)} (${Math.round(ix)}×${Math.round(iy)})`); }
   // the room against the plates
@@ -71,6 +72,11 @@ function audit(o) {
     if (!scrolledAway(e).inside && (r.right > innerWidth + 1 || r.left < -1 || (r.bottom > innerHeight + 1 && !ov && document.body.dataset.screen === 'play'))) out.clip.push(`${name(e)} off the window`);
     for (let p = e.parentElement; p && p !== scope.parentElement; p = p.parentElement) { const ps = getComputedStyle(p); if (/auto|scroll/.test(ps.overflowY + ps.overflowX)) break; if (/hidden|clip/.test(ps.overflow + ps.overflowY + ps.overflowX)) { const q = p.getBoundingClientRect(); if (r.bottom > q.bottom + 2 || r.right > q.right + 2 || r.top < q.top - 2 || r.left < q.left - 2) { out.clip.push(`${name(e)} cut by ${name(p).slice(0, 30)}`); } break; } } }
   if (document.body.dataset.screen === 'play' && !ov && document.documentElement.scrollHeight > innerHeight + 2) out.clip.push(`play page ${document.documentElement.scrollHeight}px tall`);
+  // (review 4) things cut inside a plate (an icon button pushed out of a clipped plate) and the result card's buttons out of reach
+  for (const e of scope.querySelectorAll('#play .pside button, #play .pside svg, #play .pcol2 button, #play .pctl button, .cbox .cact .btn')) { if (!e.getClientRects().length) continue; const r = e.getBoundingClientRect();
+    for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const ps = getComputedStyle(p); if (/hidden|clip|auto|scroll/.test(ps.overflow + ps.overflowY + ps.overflowX)) { const q = p.getBoundingClientRect(); if (r.bottom > q.bottom + 1 || r.right > q.right + 1 || r.top < q.top - 1 || r.left < q.left - 1) out.clip.push(`${name(e)} not whole inside ${name(p).slice(0, 24)}`); break; } }
+    if (r.bottom > innerHeight + 1 || r.right > innerWidth + 1) out.clip.push(`${name(e)} off the window`); }
+  if (ov && ov.classList.contains('cbox')) { const nx = document.querySelector('#cNext, #cHome'); if (nx) { const r = nx.getBoundingClientRect(), q = ov.getBoundingClientRect(); if (r.bottom > Math.min(q.bottom, innerHeight) + 1) out.clip.push(`the result card's ${nx.id} below the card (${Math.round(r.bottom)} > ${Math.round(Math.min(q.bottom, innerHeight))})`); } }
   // layout facts: edges, gaps, plate sizes (listed in the report, judged by eye and by the rules below)
   const L = {}; const R = e => { if (!e || !vis(e)) return null; const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; };
   if (document.body.dataset.screen === 'play' && window.NobiApp && NobiApp.board && NobiApp.board.puzzle && !ov) { const B = NobiApp.board, m = B.metrics, wr = document.getElementById('pBoardWrap').getBoundingClientRect(), k = m.cs / 16;
@@ -78,10 +84,13 @@ function audit(o) {
     L.side = R(document.getElementById('pSide')); L.ctl = R(document.querySelector('.pctl')); L.bar = R(document.querySelector('.pbar')); L.pal = R(document.getElementById('pPal')); L.note = R(document.getElementById('pNote'));
     const wl = document.getElementById('play').classList.contains('wl'), wt = document.getElementById('play').classList.contains('wt');
     out.align = [];
-    if (wl && !wt && L.side && L.ctl) { const fh = L.frame[3] - L.frame[1]; if (fh >= 420) { for (const [n, b] of [['left column', L.side], ['right column', L.ctl]]) { if (Math.abs(b[1] - L.frame[1]) > 2) out.align.push(`${n} top ${b[1]} ≠ frame ${L.frame[1]}`); if (Math.abs(b[3] - L.frame[3]) > 2) out.align.push(`${n} bottom ${b[3]} ≠ frame ${L.frame[3]}`); } }
-      if (Math.abs((L.side[2] - L.side[0]) - (L.ctl[2] - L.ctl[0])) > 2) out.align.push(`columns ${L.side[2] - L.side[0]} / ${L.ctl[2] - L.ctl[0]} wide`);
-      if (Math.abs(L.side[0] - (innerWidth - L.ctl[2])) > 2) out.align.push(`outer margins ${L.side[0]} / ${innerWidth - L.ctl[2]}`); }
+    if (wl && !wt && L.side && L.ctl) { const fh = L.frame[3] - L.frame[1]; if (fh >= 420) { for (const [n, b] of [['left column', L.side], ['right column', R(document.getElementById('pCol2')) || L.ctl]]) { if (Math.abs(b[1] - L.frame[1]) > 2) out.align.push(`${n} top ${b[1]} ≠ frame ${L.frame[1]}`); if (Math.abs(b[3] - L.frame[3]) > 2) out.align.push(`${n} bottom ${b[3]} ≠ frame ${L.frame[3]}`); } }
+      { const c2w = R(document.getElementById('pCol2')) || L.ctl; if (Math.abs((L.side[2] - L.side[0]) - (c2w[2] - c2w[0])) > 2) out.align.push(`columns ${L.side[2] - L.side[0]} / ${c2w[2] - c2w[0]} wide`); }
+      const c2 = R(document.getElementById('pCol2')) || L.ctl; const fc = (L.frame[0] + L.frame[2]) / 2; if (Math.abs((L.side[0] + c2[2]) / 2 - fc) > 2) out.align.push(`columns not centred on the room (${(L.side[0] + c2[2]) / 2} / ${fc})`);
+      const gl = L.frame[0] - L.side[2], gr = c2[0] - L.frame[2]; if (Math.max(gl, gr) > 64) out.align.push(`columns ${gl}/${gr}px from the room (review 4: floating)`);
+      if (c2 && Math.abs(c2[1] - L.side[1]) > 2) out.align.push(`column tops ${L.side[1]} / ${c2[1]}`); }
     if (wt && L.side && L.ctl) { if (Math.abs(L.side[0] - L.ctl[0]) > 2 || Math.abs(L.side[2] - L.ctl[2]) > 2) out.align.push(`row ${L.side[0]}–${L.side[2]} / band ${L.ctl[0]}–${L.ctl[2]}`);
+      for (const [n, b] of [['row', L.side], ['band', L.ctl]]) if (Math.abs(b[0] - L.frame[0]) > 2 || Math.abs(b[2] - L.frame[2]) > 2) out.align.push(`${n} ${b[0]}–${b[2]} vs frame ${L.frame[0]}–${L.frame[2]} (review 4: ±81)`);
       const kids = [...document.getElementById('pSide').children].filter(vis).map(R); const tops = new Set(kids.map(b => b[1])), hs = new Set(kids.map(b => b[3] - b[1])); if (tops.size > 1 || hs.size > 1) out.align.push(`row plates tops ${[...tops]} heights ${[...hs]}`); }
     if (!wl && L.pal && L.ctl) { if (Math.abs(L.pal[0] - L.frame[0]) > 3 || Math.abs(L.pal[2] - L.frame[2]) > 3) out.align.push(`label ${L.pal[0]}–${L.pal[2]} vs frame ${L.frame[0]}–${L.frame[2]}`); if (Math.abs(L.ctl[0] - L.frame[0]) > 3 || Math.abs(L.ctl[2] - L.frame[2]) > 3) out.align.push(`band ${L.ctl[0]}–${L.ctl[2]} vs frame ${L.frame[0]}–${L.frame[2]}`); }
     // the plates as one part: padding and frame

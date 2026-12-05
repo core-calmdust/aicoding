@@ -7,7 +7,22 @@ const $ = id => document.getElementById(id);
 const SAVE = 'scrawl-run-v3', META = 'scrawl-meta-v3', PREF = 'scrawl-pref-v3';
 const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 let LANG = (() => { const ok = l => ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'].includes(l); try { const l = localStorage.getItem('aicoding-lang'); if (ok(l)) return l; } catch (e) {} const n = (navigator.language || 'en').toLowerCase(); if (/^zh-(tw|hk|mo|hant)/.test(n)) return 'zh-TW'; const b = n.split('-')[0]; return ok(b) ? b : 'en'; })();
-const T = (k, v) => I.t(LANG, k, v);
+// PC（マウス）では「タップ」を「クリック」に言い換える（遊び方の付箋・ヒントだけ）。英語の 1 die
+let _pcq = null;
+const PCW = {
+  ja: [[/タップ/g, 'クリック']], en: [[/\btap\b/g, 'click'], [/\bTap\b/g, 'Click']], ko: [[/탭/g, '클릭']],
+  zh: [[/(^|[：，。、\s])点(?!击)/g, '$1点击']], 'zh-TW': [[/(^|[：，。、\s])點(?!擊)/g, '$1點擊']],
+  es: [[/\bToca\b/g, 'Haz clic en'], [/\btoca\b/g, 'haz clic en']], fr: [[/\bTouchez\b/g, 'Cliquez sur'], [/\btouchez\b/g, 'cliquez sur']],
+  pt: [[/\bToque\b/g, 'Clique em'], [/\btoque\b/g, 'clique em']], de: [[/\bTippe (?:auf )?/g, 'Klicke auf '], [/\btippe (?:auf )?/g, 'klicke auf ']],
+  ru: [[/Коснитесь/g, 'Нажмите на'], [/коснитесь/g, 'нажмите на']], tr: [[/dokun/g, 'tıkla']], id: [[/\bKetuk\b/g, 'Klik'], [/\bketuk\b/g, 'klik']],
+  hi: [[/को छुएँ/g, 'पर क्लिक करें'], [/छुएँ/g, 'क्लिक करें']], ar: [[/المس /g, 'انقر على ']],
+};
+function T(k, v) {
+  let s = I.t(LANG, k, v);
+  if (LANG === 'en' && v && v.n === 1) s = s.replace(/\bdice\b/, 'die');
+  if (/^(h|tut|coach)\./.test(k) && PCW[LANG]) { _pcq = _pcq || matchMedia('(hover: hover) and (pointer: fine)'); if (_pcq.matches) PCW[LANG].forEach(([a, b]) => { s = s.replace(a, b); }); }
+  return s;
+}
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 let meta = load(META, { runs: 0, wins: 0, best: 0, ghost: null, seen: {} });
@@ -113,14 +128,15 @@ function folded(i) {
   s += A.stroke(`M${x + 13} ${y + 13}L${x + W - 13} ${y + 13}L${x + W - 13} ${y + H - 54}L${x + W - 54} ${y + H - 13}L${x + 13} ${y + H - 13}Z`, { w: .6, amp: .5, c: '#a2845a', seed: 310 + i });
   [[x + 13, y + 13], [x + W - 13, y + 13], [x + 13, y + H - 13]].forEach(([px, py], k) => s += `<path d="M${px - 4} ${py}L${px} ${py - 4}L${px + 4} ${py}L${px} ${py + 4}Z" fill="#a2845a"/>`);
   // 主題の版画（区画の種類ごと）
-  const mx = x + W / 2 - 4, my = y + H / 2 - 22;
+  const mx = x + W / 2 - 4, my = y + H / 2 - 30;
   s += A.stroke(A.circ(mx, my, 34), { w: 1.2, amp: .6, c: '#8a6a3a', seed: 320 + i }) + A.stroke(A.circ(mx, my, 28), { w: .6, amp: .5, c: '#8a6a3a', seed: 330 + i });
   for (let k = 0; k < 16; k++) { const an = k * Math.PI / 8, r1 = 34, r2 = k % 2 ? 38 : 42; s += `<path d="M${(mx + Math.cos(an) * r1).toFixed(1)} ${(my + Math.sin(an) * r1).toFixed(1)}L${(mx + Math.cos(an) * r2).toFixed(1)} ${(my + Math.sin(an) * r2).toFixed(1)}" stroke="#8a6a3a" stroke-width="1"/>`; }
   if (th[1] === 'wave') { let d = ''; for (let k = 0; k < 3; k++) { d += `M${mx - 20} ${my - 8 + k * 9}`; for (let q = 0; q < 4; q++) d += `q5 -5 10 0`; } s += A.stroke(d, { w: 2, amp: .4, c: '#2f7cb0', seed: 740 + i }); }
   else s += `<g opacity=".85">${PR.sym(th[1], mx - 22, my - 22, 44, 'none', 700 + i)}</g>`;
   const t1 = T('sec.' + th[0]), t2 = T('m.unfold');
+  // 題と説明は、右下のめくれにかからない幅（W−64）に収める
   s += `<text x="${mx}" y="${my + 62}" class="pf" font-weight="800" font-size="${fitText(t1, W - 30, 15)}" fill="#6a4a2a" text-anchor="middle">${t1}</text>`;
-  wrap2(t2, W - 30, 13).forEach((ln, k) => s += `<text x="${mx}" y="${my + 80 + k * 16}" class="pf" font-size="${fitText(ln, W - 24, 13)}" fill="#8a6a3a" text-anchor="middle">${ln}</text>`);
+  wrap2(t2, W - 34, 13).forEach((ln, k) => s += `<text x="${mx}" y="${my + 82 + k * 18.5}" class="pf" font-size="${fitText(ln, W - 34, 13)}" fill="#8a6a3a" text-anchor="middle">${ln}</text>`);
   s += `<path d="M${x + W} ${y + H - 46}L${x + W - 46} ${y + H}Q${x + W - 34} ${y + H - 30} ${x + W - 14} ${y + H - 22}Z" fill="#f7efdd" stroke="#b49a6c" stroke-width=".8"/></g>`;
   return s;
 }
@@ -182,21 +198,23 @@ function topRows() {
   let s = `<g class="pf" font-weight="800" font-size="${FS}" fill="#5a3a1a">`;
   // 1行目：松明（尽きかけたら赤）＋右端に階
   const fl = T('m.floor', { n: S.floor }), fw = tw(fl, 13) + 8;
-  s += `<text x="${L}" y="21" fill="${S.torch <= 3 ? '#b02a20' : '#5a3a1a'}">${S.torch <= 0 ? T('m.dark') : T('m.torch')}</text>${ico('torch', L + lab - 17, 9, '#a0522d')}`;
+  s += `<text x="${L}" y="21" fill="${S.torch <= 3 ? '#b02a20' : '#5a3a1a'}">${T('m.torch')}</text>${ico('torch', L + lab - 17, 9, '#a0522d')}`;
   const tStep = Math.min(14.6, (R - fw - (L + lab + 2)) / S.torchMax);
   s += `<g id="torchRow">${boxes(L + lab + 2, 10, S.torchMax, S.torchMax - S.torch, { every: 6, w: tStep - 2.4, gap: 2.4, seed: 3 })}</g>`;
+  // 松明が尽きたら、塗り終えた欄の上に赤い札で「影が来る！」（欄の幅に収める）
+  if (S.torch <= 0) { const bx = L + lab + 2, bw = tStep * S.torchMax, fsD = fitText(T('m.dark'), bw - 10, 13), dw = Math.min(bw, tw(T('m.dark'), fsD) + 12); s += `<rect x="${(bx + bw / 2 - dw / 2).toFixed(1)}" y="7" width="${dw.toFixed(1)}" height="18" rx="4" fill="#b02a20"/><text x="${(bx + bw / 2).toFixed(1)}" y="21" text-anchor="middle" font-size="${fsD}" fill="#fff4e0">${T('m.dark')}</text>`; }
   s += `<text x="${R}" y="21" text-anchor="end" font-size="13">${fl}</text>`;
   // 2行目：体力
   s += `<text x="${L}" y="41">${T('m.hp')}</text>${ico('heart', L + lab - 17, 29, '#b03b2a')}`;
   const hStep = Math.min(11, (R - (L + lab + 2)) / S.hpMax);
   s += boxes(L + lab + 2, 31, S.hpMax, S.hpMax - S.hp, { x: 1, w: hStep - 1.8, gap: 1.8, every: 5, seed: 9 });
   // 3行目：食料（文字）＋ 銀貨・武器・鎧・鍵（絵と数字。言語に関わらず同じ幅）
-  s += `<text x="${L}" y="63">${T('m.food')}</text>`;
+  s += `<text x="${L}" y="60">${T('m.food')}</text>`;
   const fx = L + tw(T('m.food'), FS) + 5;
-  s += boxes(fx, 52, S.foodMax, S.foodMax - S.food, { w: 10, gap: 2.2, seed: 5 });
+  s += boxes(fx, 49, S.foodMax, S.foodMax - S.food, { w: 10, gap: 2.2, seed: 5 });
   const stats = [['coin', S.silver, '#b8862a'], ['sword', '+' + E.wpn(S), '#6a6a72'], ['shield', '+' + E.arm(S), '#3a6a9a'], ['key', S.key ? 'B' : '—', '#c18a2a']];
   const x0 = fx + S.foodMax * 12.2 + 10, cw = (R - x0) / stats.length;
-  stats.forEach(([ic, v, col], i) => { const x = x0 + i * cw; s += ico(ic, x, 50, col) + `<text x="${(x + 19).toFixed(1)}" y="64" class="hf" font-size="15" fill="#2c2a28" font-weight="600">${v}</text>`; });
+  stats.forEach(([ic, v, col], i) => { const x = x0 + i * cw; s += ico(ic, x, 46, col) + `<text x="${(x + 19).toFixed(1)}" y="60" class="hf" font-size="15" fill="#2c2a28" font-weight="600">${v}</text>`; });
   return s + '</g>';
 }
 // 長い文を2行に分ける（空白があれば空白で、なければ半分で）
@@ -234,7 +252,7 @@ function foesSVG() {
     if (f.awake) s += `<text x="${cx(f.x) + 3}" y="${cy(f.y) + 12}" font-size="13" class="hf" fill="#c0392b">!</text>`;
     s += `</g>`;
   });
-  if (S.shadow) { const [x, y] = mid(S.shadow.x, S.shadow.y); s += `<g class="shadow"><circle cx="${x}" cy="${y}" r="15" fill="#1a1020" opacity=".55"/><path d="M${x - 9} ${y + 10}Q${x - 10} ${y - 12} ${x} ${y - 13}Q${x + 10} ${y - 12} ${x + 9} ${y + 10}L${x + 5} ${y + 6}L${x} ${y + 11}L${x - 5} ${y + 6}Z" fill="#2a1a2e"/><circle cx="${x - 3.5}" cy="${y - 4}" r="1.8" fill="#ff5a4a"/><circle cx="${x + 3.5}" cy="${y - 4}" r="1.8" fill="#ff5a4a"/></g>`; }
+  if (S.shadow) { const [x, y] = mid(S.shadow.x, S.shadow.y); s += `<g class="shadow"><circle cx="${x}" cy="${y}" r="15" fill="#1a1020" opacity=".55"/><circle cx="${x}" cy="${y - 8}" r="4.2" fill="#08060c"/><path d="M${x - 8} ${y + 11}Q${x - 9} ${y - 3} ${x} ${y - 3.5}Q${x + 9} ${y - 3} ${x + 8} ${y + 11}L${x + 4.5} ${y + 7.5}L${x} ${y + 11.5}L${x - 4.5} ${y + 7.5}Z" fill="#08060c"/></g>`; }
   return s;
 }
 function lightSVG() {
@@ -329,12 +347,12 @@ function drawTray() {
   const left = S.dice.filter(d => !d.used).length;
   $('endT').innerHTML = `${T('ui.end')} <small>${T(left === 1 ? 'ui.left1' : 'ui.left', { n: left })}</small>`;
   $('endT').classList.toggle('go', left === 0);
-  $('pens').querySelectorAll('.pen').forEach(p => p.classList.toggle('on', p.dataset.c === pen));
+  $('pens').querySelectorAll('.pn').forEach(p => p.classList.toggle('on', p.dataset.c === pen));
   $('hint').textContent = trayHint();
 }
 function trayHint() {
   if (S.over) return '';
-  if (pen) return T('h.pen');
+  if (pen) return T('h.pn');
   if (sel.length === 2) return T('h.two');
   if (sel.length === 1) return T('h.tap');
   if (S.dice.every(d => d.used)) return T('h.end');
@@ -347,8 +365,11 @@ function fitLayout() {
   const root = document.documentElement;
   if (PCQ.matches) {
     box.style.flex = ''; box.style.height = '';
+    // 地図の高さ H と右の欄の幅 360×H/900 が横に収まるように H を決める（欄の文字・ダイスも H に比例）
+    const full = box.getBoundingClientRect().height, Hfit = (innerWidth - 32 - 24) / (SW / SH + 360 / 900);
+    if (full > Hfit && Hfit > 900) box.style.height = Math.floor(Hfit) + 'px';
     const r = $('sheet').getBoundingClientRect();
-    root.style.setProperty('--sheeth', Math.round(r.height) + 'px'); root.style.setProperty('--s', Math.max(1, Math.min(1.2, r.height / 900)).toFixed(3));
+    root.style.setProperty('--sheeth', Math.round(r.height) + 'px'); root.style.setProperty('--s', Math.max(1, Math.min(2.2, r.height / 900)).toFixed(3));
   } else {
     root.style.removeProperty('--bandw'); root.style.setProperty('--s', '1');
     box.style.flex = ''; box.style.height = ''; tray.style.flex = 'none';
@@ -358,7 +379,19 @@ function fitLayout() {
   }
 }
 addEventListener('resize', () => { if (S) fitLayout(); });
-function drawAll() { drawSheet(); drawTray(); fitLayout(); if (tut && tut.place) requestAnimationFrame(tut.place); }
+// PC の右の欄：近くの敵の小さなカード（タップでカード）と持ち物の薬。記録はその下に続く
+function drawSide() {
+  const el = $('side'); if (!el || !S || !PCQ.matches) { if (el) el.innerHTML = ''; return; }
+  const fz = Math.round(20 * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s')) || 1));
+  const near = S.foes.filter(f => f.hp > 0 && S.secs[E.secOf(f.x, f.y)].open && S.seen[E.key(f.x, f.y)]).map(f => [f, Math.abs(f.x - S.x) + Math.abs(f.y - S.y)]).sort((a, b) => a[1] - b[1]).slice(0, 3);
+  const foes = near.map(([f]) => { const fd = D.FOES[f.kind], hm = f.hpMax || fd.hp;
+    return f.known ? `<button class="sfoe" data-f="${f.id}" type="button"><b>${T('foe.' + f.kind)}<i>Lv${fd.lv}</i></b><span>♥ ${f.hp}/${hm} ・ ${T('c.guard', { n: fd.guard })}${f.awake ? '' : ' ・ zZ'}</span><span class="sat">${[1, 3, 5].map((v, i) => CD.face(v, fz) + CD.face(v + 1, fz) + ' −' + (fd.atk[i] + ((D.DIFF[S.diff] || {}).dmg || 0))).join('　')}</span></button>`
+      : `<div class="sfoe unk"><b>? <i>Lv${f.lv}</i></b><span>${T('side.unk')}</span></div>`; }).join('') || `<p class="dim">${T('side.none')}</p>`;
+  const pots = S.potions.map(c => `<span class="spot"><i style="background:${PR.POTC[c]}"></i>${S.potKnown[c] ? T('pot.' + S.potKnown[c]) : T('pot.unknown')}</span>`).join('') || `<span class="dim">${T('inv.nopot')}</span>`;
+  el.innerHTML = `<h5>${T('side.foes')}</h5>${foes}<h5>${T('ui.bag')}</h5><div class="spots">${pots}</div><h5>${T('ui.log')}</h5>`;
+  el.querySelectorAll('[data-f]').forEach(x => x.onclick = () => { const f = S.foes.find(f => f.id === +x.dataset.f); if (f && !busy && !S.pending) showFoe(f, 0); });
+}
+function drawAll() { drawSheet(); drawTray(); fitLayout(); drawSide(); if (tut && tut.place) requestAnimationFrame(tut.place); }
 
 // ================= 操作 =================
 function tapDie(i) {
@@ -464,7 +497,7 @@ async function play(ev) {
       case 'push': break;
       case 'breach': snd('hit'); flash(T('e.breach')); break;
       case 'sweep': break;
-      case 'torch': if (e.left <= 3) flash(e.left ? T('e.torchlow', { n: e.left }) : T('e.torchout'), 'bad'); break;
+      case 'torch': if (e.n) { flash(T('e.torchu'), 'bad'); await sleep(200); } if (e.left <= 3) flash(e.left ? T('e.torchlow', { n: e.left }) : T('e.torchout'), 'bad'); break;
       case 'fmove': break;
       case 'atk': snd(e.blocked === 'all' || !e.n ? 'block' : 'hurt'); floatAt(S.x, S.y, e.n ? '−' + e.n + '♥' : T('e.blocked'), e.n ? 'hurt' : 'blk'); if (e.n) { shake(); flash(T('e.atk', { n: e.n }), 'bad'); } await sleep(220); break;
       case 'shadow': if (e.spawn) { snd('dread'); flash(T('e.shadow'), 'bad'); await sleep(500); } break;
@@ -515,6 +548,14 @@ function bossIntro(f) {
   });
 }
 
+// カードやダイアログの文字に要るフォントの断片を、待ち時間に先に読む（開いた瞬間にフォントが届くと画面全体を組み直して止まるため）
+function prefetchFonts() {
+  if (!document.fonts || !document.fonts.load) return; const d = (window.SCRAWL_L || {})[LANG] || {};
+  const txt = [...new Set(Object.keys(d).filter(k => /^(foe|c|r|shop|mi|st|camp|ui|res|inv|boss|e)\./.test(k)).map(k => d[k]).join('') + '0123456789−+♥×')].join('');
+  const go = () => ['400', '500', '700', '900'].map(w => w + ' 16px "Zen Kaku Gothic New"').concat(['700 16px "Shippori Mincho B1"', '800 16px "Shippori Mincho B1"']).forEach(f => document.fonts.load(f, txt).catch(() => {}));
+  (window.requestIdleCallback || (f => setTimeout(f, 300)))(go);
+}
+
 // ================= ダイアログ =================
 let modalStack = [];
 function openModal(html, cls, onClose) {
@@ -537,7 +578,9 @@ function foeCard(f, w) {
   atk.forEach((n, i) => { const g0 = groups[groups.length - 1]; const fs = [i * 2 + 1, i * 2 + 2]; if (g0 && g0.n === n) g0.f.push(...fs); else groups.push({ n, f: fs }); });
   const rows = groups.map(g0 => [g0.f.map(face).join(''), T('c.hit', { n: g0.n }), '']);
   const hp = f.hpMax || fd.hp, arm = fd.armor || 0;
-  rows.push([[T('c.guard', { n: fd.guard }), T('c.hp', { n: hp }), arm ? T('c.armor', { n: arm }) : '', T('c.loot', { n: fd.loot })].filter(Boolean).join(' ・ ')]);
+  // 守りの説明行がある種類（ネズミ・ゴブリン・墓守）は、まとめの行に守りを重ねて書かない
+  const gLine = ['rat', 'goblin', 'warden'].includes(f.kind) && I.has(LANG, 'foe.' + f.kind + '.t');
+  rows.push([[gLine ? '' : T('c.guard', { n: fd.guard }), T('c.hp', { n: hp }), arm ? T('c.armor', { n: arm }) : '', T('c.loot', { n: fd.loot })].filter(Boolean).join(' ・ ')]);
   if (I.has(LANG, 'foe.' + f.kind + '.t')) rows.push([`<span style="font-weight:500">${T('foe.' + f.kind + '.t')}</span>`]);
   return CD.card({ w: w || cardW(), type: 'foe', art: fd.art, name: T('foe.' + f.kind), badge: fd.boss ? 'BOSS' : 'Lv' + f.lv, h: [T('c.roll'), T('c.atk'), ''], rows, foot: T('foe.' + f.kind + '.f') });
 }
@@ -779,6 +822,7 @@ function leaveToTitle() {
   if (tut) { endTutorial(); return; } save(); showTitle();
 }
 function goBack() {
+  const pp = document.querySelector('.penpick'); if (pp) { pp.remove(); return; }
   if ($('pop')) { closePop(); return; }
   if (modalStack.length && pendAt && modalStack.length <= pendAt && S && S.pending && S.pending.type !== 'shop' && document.body.dataset.screen === 'play') { leaveToTitle(); return; }
   if (modalStack.length) { closeModal(); return; }
@@ -818,7 +862,17 @@ function bind() {
   $('acts').onclick = e => { const b = e.target.closest('.chipa'); if (b) tapAct(b.dataset.k); };
   bindDrag();
   $('endT').onclick = endTurn; $('bBag').onclick = openBag; $('bLog').onclick = openLog;
-  $('pens').onclick = e => { const p = e.target.closest('.pen'); if (!p) return; pen = pen === p.dataset.c ? null : p.dataset.c; sel = []; mode = null; plan = null; snd('pick'); drawAll(); };
+  // ペン立てを押すと色の札（各 48px）が出る。選ぶと地図に書く。もう一度同じ色か × でしまう
+  $('pens').setAttribute('role', 'button'); $('pens').tabIndex = 0;
+  $('pens').onclick = () => {
+    const old = document.querySelector('.penpick'); if (old) { old.remove(); return; }
+    const el = document.createElement('div'); el.className = 'penpick';
+    el.innerHTML = [...$('pens').querySelectorAll('.pn')].map(p => `<button type="button" data-c="${p.dataset.c}" class="${p.dataset.c === pen ? 'on' : ''}" style="background:${p.style.background}" aria-label="${p.dataset.c}"></button>`).join('') + (pen ? '<button type="button" class="off" data-c="" aria-label="off">×</button>' : '');
+    document.body.appendChild(el); const r = $('pens').getBoundingClientRect();
+    el.style.left = Math.max(6, Math.min(innerWidth - el.offsetWidth - 6, r.left + r.width / 2 - el.offsetWidth / 2)) + 'px'; el.style.top = Math.max(50, r.top - el.offsetHeight - 8) + 'px';
+    el.onclick = e => { const b = e.target.closest('button'); if (!b) return; const c = b.dataset.c; pen = !c || pen === c ? null : c; sel = []; mode = null; plan = null; snd('pick'); el.remove(); drawAll(); };
+    setTimeout(() => addEventListener('pointerdown', function off(ev) { if (!el.contains(ev.target) && !$('pens').contains(ev.target)) { el.remove(); } removeEventListener('pointerdown', off, true); }, true), 0);
+  };
   $('sheet').addEventListener('click', e => {
     const svg = $('sheet'); const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const m = svg.getScreenCTM(); if (!m) return; const p = pt.matrixTransform(m.inverse());
     const x = Math.floor((p.x - OX) / CS), y = Math.floor((p.y - OY) / CS); if (x < 0 || y < 0 || x > 9 || y > 11) return; tapCell(x, y, e);
@@ -829,7 +883,7 @@ function bind() {
   document.addEventListener('pointerdown', () => SND.unlock(), { once: true });
 }
 async function boot() {
-  await I.load(LANG); bind(); applyLang(); CD.warm(['goblin', 'rat', 'hoard', 'peddler', 'warden', 'bones', 'remains', 'shade', 'elder', 'scribe']);
+  await I.load(LANG); bind(); applyLang(); CD.warm(['goblin', 'rat', 'hoard', 'peddler', 'warden', 'bones', 'remains', 'shade', 'elder', 'scribe']); prefetchFonts();
   const sv = load(SAVE, null);
   if (sv && sv.v === 3) { showTitle(); } else showTitle();
 }

@@ -477,7 +477,7 @@ html[lang=ar] .cr-box{direction:rtl;text-align:right}
 /* ---------------------------------------------------------------- responsive */
 @media (max-aspect-ratio: 1/1) and (pointer: coarse), (pointer: fine) and (max-width: 899.98px), (hover: none) and (pointer: fine){
   /* phone portrait (and every window that is not the PC layout: narrow / tall mouse windows too) */
-  :root{--cell:min((100vw - 16px) / var(--WU), 64px)}
+  :root{--cell:min((100vw - 20px) / var(--WU), 64px)}   /* (the board in the cards' 10 px margins — 2026-12-05 揃い: it was 2 px wider each side) */
   html,body{overflow-x:hidden;overflow-y:auto;height:auto}
   .app{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;padding:10px 10px max(16px, env(safe-area-inset-bottom));height:auto;min-height:var(--vh)}
   :root{--ttop:0px}
@@ -880,7 +880,7 @@ html:not(.pc2) body:not(.in-lesson):not(.in-puzzle):not(.in-online:not(.ol-over)
 /* portal 3D skin on phones: the same distance from the 3D board to the boxes above / below as in reversi (~15px) */
 @media (pointer: coarse) and (orientation: portrait){ html.atlas-skin .board-area > #frame{margin-top:calc(var(--board) * .045 - 11px)!important;margin-bottom:calc(var(--board) * .045 - 13px)!important} }
 </style>
-<link rel="stylesheet" href="online.css?v=3lxyb">
+<link rel="stylesheet" href="online.css?v=4lxyb">
 <style>/* lesson passed: the three buttons never wrap their labels; if they don't fit in one row they go to two (2026-10-30) */
 .modal-actions:has(#btnLessonNextStep){display:flex!important;flex-wrap:wrap!important;gap:8px!important}
 .modal-actions:has(#btnLessonNextStep) .mbtn{flex:1 1 auto!important;min-width:max-content!important;width:auto!important;white-space:nowrap!important;padding-left:12px!important;padding-right:12px!important;letter-spacing:.02em}
