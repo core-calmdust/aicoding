@@ -358,16 +358,20 @@ function renderLevels() {
   const g = $('#lvGrid'), gs = grpList(), all = nStages(), done = clearedSet();
   g.innerHTML = `<div class="setsw">${['hive', 'classic'].map(k => `<button type="button" data-set="${k}" class="${DB.set === k ? 'on' : ''}" aria-pressed="${DB.set === k}">${SET_IC[k]}<span><b>${esc(t('set.' + k))}</b><small>${esc(t('set.' + k + '.s'))}</small></span></button>`).join('')}</div>
     <div class="sth"><h2>${esc(t('h.levels'))}</h2><small>${esc(t('h.stcount', { l: STAGES.levels.length, n: STAGES.levels[0].s.length }))}</small></div>
-    <div class="stbar"><span class="lvpb"><i style="width:${(done / all * 100).toFixed(1)}%"></i></span><b class="num">${done} / ${all}</b></div>
+    <div class="stbar"><b class="stl">${esc(t('h.levels'))}</b><span class="lvpb"><i style="width:${(done / all * 100).toFixed(1)}%"></i></span><b class="num">${done} / ${all}</b></div>
     <div class="stjump">${gs.map(x => `<button type="button" data-j="${x.g}" style="--tc:${x.col}" class="${x.n >= x.L ? 'done' : ''}${x.open ? '' : ' lkd'}"><b>${esc(grpName(x.g))}</b><small class="num">${x.n}/${x.L}</small></button>`).join('')}</div>
     ${gs.map(x => `<section class="stg" data-sg="${x.g}" style="--tc:${x.col}"><div class="stgh"><b>${esc(grpName(x.g))}</b><span>${esc(t('g.' + x.g + '.s'))}</span><small class="num">${x.n}/${x.L}</small></div>
       <div class="lvgrid">${x.ls.map(lvCard).join('')}</div></section>`).join('')}`;
   $$('#lvGrid .setsw button').forEach(b => { b.onclick = () => { if (b.dataset.set === DB.set) return; useSet(b.dataset.set); save(); renderHome(); }; });
   $$('#lvGrid .lv').forEach(b => { b.onclick = () => { const l = +b.dataset.l; if (!levelOpen(l)) { toastHome(t('h.locked', { n: l, k: OPEN_AT })); return; } openLevel(l); }; });
   $$('#lvGrid .stjump button').forEach(b => { b.onclick = () => { const e = $(`#lvGrid .stg[data-sg="${b.dataset.j}"]`); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; });
+  // (phones, one row a chapter) a long name (de, ru …) steps down to 12 px rather than being cut
+  requestAnimationFrame(fitNames);
   requestAnimationFrame(() => $$('#lvGrid .lv').forEach(b => { const l = +b.dataset.l, L = STAGES.levels[l]; HB.thumb(b.querySelector('canvas'), pz(L.s[Math.min(L.s.length - 1, 9)]), pal(), { open: levelOpen(l) ? clearedIn(l) / L.s.length : 0 }); }));
   renderSG();
 }
+// (phones, one row a chapter) a long name (de, ru …) steps down to 12 px rather than being cut — the shown group's cards (again when the group changes)
+function fitNames() { if (!narrowHome()) return; $$('#lvGrid .stg .lvnm').forEach(n => { if (!n.clientWidth) return; n.style.fontSize = ''; for (let f = 14.5; n.scrollWidth > n.clientWidth + 1 && f >= 12; f -= .5) n.style.fontSize = f + 'px'; }); }
 // phones: the group chips above the tab bar (まいにち数独's row); the choice is kept in the save (DB.sg)
 function renderSG() {
   let bar = $('#sgBar'); if (!bar) { document.body.insertAdjacentHTML('beforeend', '<nav class="sgbar" id="sgBar" hidden></nav>'); bar = $('#sgBar'); }
@@ -377,9 +381,11 @@ function renderSG() {
   const gs = grpList(); let sel = DB.sg;
   if (!gs.some(x => x.g === sel)) sel = (gs.find(x => x.open && x.n < x.L) || gs[0]).g;
   if (hw) hw.dataset.sg = sel;
+  if (!bar.dataset.fade) { bar.dataset.fade = 1; const upd = () => bar.classList.toggle('end', bar.scrollLeft + bar.clientWidth >= bar.scrollWidth - 4); bar.addEventListener('scroll', upd, { passive: true }); addEventListener('resize', upd); setTimeout(upd, 50); }
   bar.innerHTML = gs.map(x => `<button type="button" data-sg="${x.g}" style="--tc:${x.col}" class="${x.g === sel ? 'on' : ''}${x.n >= x.L ? ' done' : ''}${x.open ? '' : ' lkd'}" aria-pressed="${x.g === sel}"><b>${esc(grpName(x.g))}</b><small class="num">${x.n}/${x.L}</small></button>`).join('');
   const cur = bar.querySelector('.on'); if (cur) bar.scrollLeft = Math.max(0, cur.offsetLeft - (bar.clientWidth - cur.offsetWidth) / 2);
-  bar.querySelectorAll('button').forEach(b => { b.onclick = () => { if (b.dataset.sg === sel) return; DB.sg = b.dataset.sg; save(); renderSG(); window.scrollTo(0, 0); }; });
+  bar.querySelectorAll('button').forEach(b => { b.onclick = () => { if (b.dataset.sg === sel) return; DB.sg = b.dataset.sg; save(); renderSG(); window.scrollTo(0, 0); requestAnimationFrame(fitNames); }; });
+  requestAnimationFrame(fitNames);
 }
 addEventListener('resize', () => { if (STAGES) renderSG(); });
 let htT = 0;
