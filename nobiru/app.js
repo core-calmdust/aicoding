@@ -183,7 +183,7 @@ function skinVars(I) {
   // (2026-12-05 ユーザー「AとBを時間帯によって切り替える」) ひる (B): cream signboards with brown ink over bright water; the accent a deeper
   // tint of the eel's hue (white letters on it). よる (A): the night aquarium's deep blue (below).
   if (window.NobiAqua && NobiAqua.tone() === 'day') { const B = 62;
-    return { '--bar': o(.5, .075, B), '--bar2': o(.42, .07, B), '--acc': o(.64, .17), '--acc2': o(.55, .13, h + 20), '--soft': o(.93, .04, 85), '--bg': o(.9, .05, 205), '--card': o(.975, .028, 88), '--board': o(.95, .035, 88), '--line': o(.8, .05, 70), '--mute': o(.5, .05, 55) }; }
+    return { '--bar': o(.5, .075, B), '--bar2': o(.42, .07, B), '--acc': o(.56, .16), '--acc2': o(.5, .12, h + 20), '--soft': o(.93, .04, 85), '--bg': o(.9, .05, 205), '--card': o(.975, .028, 88), '--board': o(.95, .035, 88), '--line': o(.8, .05, 70), '--mute': o(.5, .05, 55) }; }
   return { '--bar': o(.3, .05, W), '--bar2': o(.24, .04, W), '--acc': o(.8, .14), '--acc2': o(.82, .1, h + 30), '--soft': o(.27, .04, W), '--bg': o(.16, .035, W), '--card': o(.22, .04, W), '--board': o(.19, .035, W), '--line': o(.33, .045, W), '--mute': o(.74, .035, W) };
 }
 let themeKey = '';
@@ -209,6 +209,9 @@ function fitTitle() {
   const rtl = document.documentElement.dir === 'rtl', avail = () => { const a = sp.getBoundingClientRect(), i = ic.getBoundingClientRect(); return rtl ? a.right - i.right - 8 : i.left - a.left - 8; };
   let fs = parseFloat(getComputedStyle(sp).fontSize), g = 0;
   while (sp.scrollWidth > avail() && fs > 12 && g++ < 40) { fs -= .5; sp.style.fontSize = fs + 'px'; if (fs < 15) sp.style.letterSpacing = '-.01em'; }
+  // (2026-12-05 UI audit) the small series line over the title: shown whole or not at all (ru/de on a phone did not fit and were cut with …;
+  // the ⌂ button still leads out)
+  const se = document.querySelector('.top .series'); if (se) { se.style.display = ''; if (se.scrollWidth > se.clientWidth + 1) se.style.display = 'none'; }
 }
 addEventListener('resize', () => { clearTimeout(fitTitle.t); fitTitle.t = setTimeout(fitTitle, 100); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTitle);
@@ -663,7 +666,7 @@ function showPal(sc) {
   const el = $('#pPal'); if (!el) return;
   const S = HB.SCENES[sc] || HB.SCENES.sakura;
   const rs = G && G.P ? rulesOf(G.P) : [];
-  el.innerHTML = `<i style="background:linear-gradient(135deg,${S.rim} 0 50%,${S.floor} 50%)"></i><span class="prm">${esc(t('rm.' + sc))}</span><span class="pfill" id="pFill"><i></i><b class="num"></b></span>${G && G.mode === 'stage' && G.par ? `<b class="ppar" id="pPar" title="${esc(t('c.par'))}">★★★ ${fmt(G.par)}</b>` : ''}${rs.length ? `<span class="prl">${rs.map(x => `<button type="button" class="ric r${x}" data-rule="${x}" title="${esc(t('rule.' + x + '.s'))}" aria-label="${esc(t('rule.' + x))}">${RULE_IC[x]}</button>`).join('')}</span>` : ''}`;
+  el.innerHTML = `<i style="background:linear-gradient(135deg,${S.rim} 0 50%,${S.floor} 50%)"></i><span class="prm">${esc(t('rm.' + sc))}</span><span class="pfill" id="pFill"><i></i><b class="num"></b></span>${G && G.mode === 'stage' && G.par ? `<b class="ppar" id="pPar" title="${esc(t('c.par'))}" data-over="${esc(t('p.over'))}">★★★ ${fmt(G.par)}</b>` : ''}${rs.length ? `<span class="prl">${rs.map(x => `<button type="button" class="ric r${x}" data-rule="${x}" title="${esc(t('rule.' + x + '.s'))}" aria-label="${esc(t('rule.' + x))}">${RULE_IC[x]}</button>`).join('')}</span>` : ''}`;
   // (2026-12-04 ユーザー「Tips で盤が小さくなるのを避けたい」) the rules of the room are small marks in this one line over the board (the
   // board keeps its size whatever the rules): a tap says the rule in a short line, its first appearance still brings the rule card
   el.querySelectorAll('[data-rule]').forEach(b => { b.onclick = e => { e.stopPropagation(); const x = b.dataset.rule; tip(t('rule.' + x) + ' · ' + t('rule.' + x + '.s'), 3200); }; });
@@ -696,7 +699,7 @@ function placePal() { const e = $('#pPal'), side = $('#pSide'), wrap = $('#pBoar
 addEventListener('resize', () => { clearTimeout(placePal.t); placePal.t = setTimeout(placePal, 120); });
 // the guide plate (wide windows): what the room's tricks do, in full; a room without tricks gets the first hint
 function showNote(P) { const el = $('#pNote'); if (!el) return; const rs = rulesOf(P);
-  el.innerHTML = `<b class="pnh">${esc(t('p.note'))}</b>` + (rs.length ? rs.map(x => `<p><span class="ric r${x}">${RULE_IC[x]}</span><span><b>${esc(t('rule.' + x))}</b>${esc(t('rule.' + x + '.l'))}</span></p>`).join('') : `<p><span>${esc(t('g.first'))}</span></p>`); }
+  el.innerHTML = `<b class="pnh">${esc(t('p.note'))}</b>` + (rs.length ? rs.map(x => `<p><span class="ric r${x}">${RULE_IC[x]}</span><span><b>${esc(t('rule.' + x))}</b>${esc(t('rule.' + x + (rs.length > 2 ? '.s' : '.l')))}</span></p>`).join('') : `<p><span>${esc(t('g.first'))}</span></p>`); }
 const turnFor = J => sideways() && J.h > J.w ? HE.rotJ(J) : null;
 function play(l, s) {
   const J0 = STAGES.levels[l].s[s], rot = turnFor(J0), J = rot ? rot.J : J0, P = HE.parse(J);
@@ -791,7 +794,7 @@ function cleared() {
     ${G.lvDone ? lvDoneHtml(G.l) : ''}
     ${coins ? `<div class="ccoin" id="cCoin">${COIN}<b class="num">${esc(t('c.coins', { n: fmtN(coins) }))}</b>${cBonus ? `<small>${esc(t('c.bonus', { n: DD.streak || 1, p: cBonus }))}</small>` : ''}${cLv ? `<small>${esc(t('c.lvBonus', { n: fmtN(cLv) }))}</small>` : ''}${coinPill(coins)}</div>` : ''}
     ${gain ? `<div class="cgain">${esc(t('c.hintGain'))}</div>` : ''}
-    ${G.mode === 'stage' && G.par ? `<div class="cline sub cpar${late ? ' late' : ''}"><span>${esc(t('c.par'))}</span><b>${fmt(G.par)}</b></div>` : ''}
+    ${G.mode === 'stage' && G.par ? `<div class="cline sub cpar${late ? ' late' : ''}" data-over="${esc(t('p.over'))}"><span>${esc(t('c.par'))}</span><b>${fmt(G.par)}</b></div>` : ''}
     ${G.mode === 'stage' && stars < 3 ? `<div class="cnote">${esc(t(stars === 1 ? 'c.n1' : G.dead ? 'c.n2' : 'c.n3', { t: fmt(G.par) }))}</div>` : ''}
     <div class="cact"><button class="btn ghost" id="cAgain">${esc(t('c.again'))}</button>${G.mode === 'daily' ? `<button class="btn ghost" id="cRank">${esc(t('rk.title'))}</button>` : `<button class="btn ghost" id="cList">${esc(t('c.list'))}</button>`}
     ${nxt ? `<button class="btn go" id="cNext"><i class="meter"></i><span>${esc(G.mode === 'daily' ? t('d.' + nxt) : t('c.next'))} ▶</span></button>` : `<button class="btn go" id="cHome">${esc(t('home'))}</button>`}</div></div>`;
