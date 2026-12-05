@@ -26,10 +26,11 @@ function goals(S, style) {
     if (c.t === 'k') out.push([x, y, 'k']);
     if (style === 'speed') continue;
     if ('pc$o'.includes(c.t)) out.push([x, y, c.t]);
-    if (c.t === 'h' && S.hp < S.hpMax - 2) out.push([x, y, 'h']);
+    if (c.t === 'h' && S.hp < S.hpMax - 1) out.push([x, y, 'h']);
     if (c.t === 'M' && S.silver >= 8 && S.torch < 8) out.push([x, y, 'M']);
     if (c.t === 'F' && S.food > 0 && S.hp < S.hpMax - 6) out.push([x, y, 'F']);
   }
+  const bs = S.boss && S.foes.find(f => f.id === S.boss && f.hp > 0); if (bs && sec(bs.x, bs.y)) out.push([bs.x, bs.y, 'D']);
   // 閉じた区画の入り口（扉の向こう）
   S.doors.forEach(d => { if (!d.open) return; const a = [d.x, d.y], b = d.d === 'V' ? [d.x + 1, d.y] : [d.x, d.y + 1]; [a, b].forEach(p => { if (!S.secs[E.secOf(p[0], p[1])].open) out.push([p[0], p[1], 'U']); }); });
   return out;
@@ -37,7 +38,10 @@ function goals(S, style) {
 function chooseGoal(S, style) {
   const me = field(S, S.x, S.y); const gs = goals(S, style).filter(g => me[E.key(g[0], g[1])] != null);
   const toStairs = gs.find(g => g[2] === 'D');
-  if (toStairs && (style === 'speed' || S.torch <= Math.max(3, Math.ceil(me[E.key(toStairs[0], toStairs[1])] / 3) + 2))) return toStairs;
+  const low = S.hp <= S.hpMax * .45, isBoss = S.floor >= 3;
+  if (toStairs && style !== 'speed' && style !== 'greedy' && low && !isBoss) return toStairs;
+  if (toStairs && isBoss && S.hp < S.hpMax * .6 && style !== 'speed') { const heal = gs.filter(g => 'hFp'.includes(g[2])).sort((p, q) => me[E.key(p[0], p[1])] - me[E.key(q[0], q[1])])[0]; if (heal) return heal; }
+  if (toStairs && (style === 'speed' || style !== 'greedy' && S.torch <= Math.max(3, Math.ceil(me[E.key(toStairs[0], toStairs[1])] / 3) + 2))) return toStairs;
   let best = null, bd = 1e9;
   gs.forEach(g => { if (g[2] === 'D') return; const d = me[E.key(g[0], g[1])] + (g[2] === 'U' ? 1 : 0); if (d < bd) { bd = d; best = g; } });
   if (best) return best;

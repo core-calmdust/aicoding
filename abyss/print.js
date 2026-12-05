@@ -1,32 +1,72 @@
-/* 鉛筆迷宮 v3 α1 — 地図に「印刷」された記号（色つき・すっきりした線。24×24） */
+/* Paper Abyss — 地図に「印刷」された記号。手描きの原画を印刷した質感：
+   ペン入れの線（art.js の stroke：揺らぎ・筆圧・はみ出し）＋水彩のムラの塗り＋ハッチングの陰影。
+   同じ記号でも置き場所の種から形が少しずつ違う（回転・大きさ・線の揺れ）。24×24 の座標。 */
 (function () {
 'use strict';
-const P = {};
-P.spikes = '<path d="M3 20L5 9L7 20M8 20L10.5 6L13 20M14 20L16.5 8L19 20M18.5 20L20.5 11L22 20" fill="#9a9aa2" stroke="#4a4a52" stroke-width="1"/><path d="M2 20.5L22.5 20.5" stroke="#4a4a52" stroke-width="1.6"/>';
-const pot = c => `<path d="M10 3H14V8Q19 10 19 15Q19 21 12 21Q5 21 5 15Q5 10 10 8Z" fill="#f3e8e4" stroke="#6a3a2a" stroke-width="1"/><path d="M5.6 14Q12 12 18.4 14Q18.6 20 12 20.4Q5.4 20 5.6 14Z" fill="${c}"/><path d="M8 15Q8 18 10 19" stroke="#fff" stroke-width="1" fill="none" opacity=".7"/><rect x="9.5" y="1.5" width="5" height="2.4" rx=".6" fill="#a37a4a" stroke="#6a3a2a" stroke-width=".7"/>`;
-const POTC = { red: '#d6503c', blue: '#3a8fc0', amber: '#e0b040', green: '#4aa860', none: '#b8aea0' };
-P.potion = c => pot(POTC[c] || POTC.none);
-P.chest = '<path d="M3 11Q3 5 12 5Q21 5 21 11Z" fill="#c07a34" stroke="#5a3010" stroke-width="1"/><rect x="3" y="11" width="18" height="9" fill="#a8652a" stroke="#5a3010" stroke-width="1"/><path d="M7 5.6V20M17 5.6V20" stroke="#5a5a62" stroke-width="2"/><rect x="10.5" y="10" width="3" height="4" fill="#f0c040" stroke="#5a3010" stroke-width=".6"/>';
-P.candle = '<path d="M7 21H17M12 21V14M8 14H16" stroke="#7a5a2a" stroke-width="1.6" fill="none"/><rect x="10.5" y="8" width="3" height="6" fill="#f6efd8" stroke="#7a5a2a" stroke-width=".7"/><path d="M12 2Q9.5 5 11 7.5Q12 8.4 13 7.5Q14.5 5 12 2Z" fill="#f0a030"/><circle cx="12" cy="6" r="5" fill="#ffd060" opacity=".25"/>';
-P.skull = '<circle cx="12" cy="12" r="10" fill="#e6dcc8" stroke="#6a6050" stroke-width=".8"/><path d="M12 5Q18 5 18 11Q18 14 16 15V18H8V15Q6 14 6 11Q6 5 12 5Z" fill="#fbf6ea" stroke="#3a3028" stroke-width="1"/><circle cx="9.5" cy="11" r="1.8" fill="#3a3028"/><circle cx="14.5" cy="11" r="1.8" fill="#3a3028"/><path d="M10 18V16M12 18V16M14 18V16" stroke="#3a3028" stroke-width=".7"/>';
-P.bones = '<path d="M4 18L20 10M5 11L19 19" stroke="#efe6d0" stroke-width="2.6" stroke-linecap="round"/><path d="M4 18L20 10M5 11L19 19" stroke="#6a6050" stroke-width=".6" stroke-linecap="round" fill="none"/><circle cx="12" cy="9" r="3.6" fill="#efe6d0" stroke="#6a6050" stroke-width=".7"/><circle cx="11" cy="9" r=".8" fill="#3a3028"/><circle cx="13.2" cy="9" r=".8" fill="#3a3028"/>';
-P.altar = '<path d="M4 20H20V16H4Z" fill="#a99a88" stroke="#4a4038" stroke-width="1"/><path d="M6 16V10H18V16" fill="#c6b8a4" stroke="#4a4038" stroke-width="1"/><path d="M12 3L13.5 7.5H10.5Z" fill="#9b86b8"/><circle cx="12" cy="6" r="4.5" fill="#b9a0ff" opacity=".3"/>';
-P.stairs = '<path d="M3 20H21V4H17V8H13V12H9V16H3Z" fill="#cbbfa9" stroke="#4a4038" stroke-width="1"/><path d="M12 6V14M9 11L12 14L15 11" stroke="#2a1d14" stroke-width="1.4" fill="none"/>';
-P.entry = '<path d="M3 20H21V4H17V8H13V12H9V16H3Z" fill="#e0d6c2" stroke="#4a4038" stroke-width="1"/><path d="M12 14V6M9 9L12 6L15 9" stroke="#2a1d14" stroke-width="1.4" fill="none"/>';
-P.herb = '<path d="M12 21V11" stroke="#3a6a2a" stroke-width="1.4"/><path d="M12 13Q6 12 5 6Q11 7 12 13ZM12 11Q18 10 19 4Q13 5 12 11Z" fill="#6aa84a" stroke="#3a6a2a" stroke-width=".8"/>';
-P.camp = '<path d="M5 20L19 16M5 16L19 20" stroke="#6a4020" stroke-width="2.2" stroke-linecap="round"/><path d="M12 4Q7 10 9 15Q12 17 15 15Q17 10 12 4Z" fill="#e8802a"/><path d="M12 9Q10 12 11 14.5Q12 15.4 13 14.5Q14 12 12 9Z" fill="#ffd060"/>';
-P.rat = '<path d="M4 16Q4 10 11 10Q17 10 19 14L21 14Q20 17 16 18H7Q4 18 4 16Z" fill="#8a7e74" stroke="#3a3028" stroke-width="1"/><circle cx="16.5" cy="13.5" r=".9" fill="#1a1410"/><circle cx="14" cy="10.5" r="2" fill="#c09a90" stroke="#3a3028" stroke-width=".7"/><path d="M4 16Q1 15 2 11" stroke="#3a3028" stroke-width=".9" fill="none"/>';
-P.goblin = '<path d="M6 21Q6 14 12 14Q18 14 18 21Z" fill="#6a7a3a" stroke="#2a3010" stroke-width="1"/><path d="M12 4Q17 4 17 9Q17 13 12 13Q7 13 7 9Q7 4 12 4Z" fill="#8aa84a" stroke="#2a3010" stroke-width="1"/><path d="M7 8L2 6L7 10M17 8L22 6L17 10" fill="#8aa84a" stroke="#2a3010" stroke-width=".8"/><circle cx="10" cy="8.6" r="1" fill="#ffdd40"/><circle cx="14" cy="8.6" r="1" fill="#ffdd40"/><path d="M10 11.2Q12 12.2 14 11.2" stroke="#2a3010" stroke-width=".7" fill="none"/>';
-P.knight = '<path d="M6 21Q6 13 12 13Q18 13 18 21Z" fill="#4a5a5a" stroke="#1a2020" stroke-width="1"/><path d="M12 3Q17 3 17 8Q17 12 12 12Q7 12 7 8Q7 3 12 3Z" fill="#e6dcc8" stroke="#3a3028" stroke-width="1"/><circle cx="10" cy="8" r="1.4" fill="#1a1410"/><circle cx="14" cy="8" r="1.4" fill="#1a1410"/><circle cx="10" cy="8" r=".6" fill="#4dff9a"/><circle cx="14" cy="8" r=".6" fill="#4dff9a"/><path d="M19 4V20" stroke="#9aa4a8" stroke-width="1.6"/>';
-P.ghost = '<path d="M7 21V11Q7 4 12 4Q17 4 17 11V21L15 19L13.5 21L12 19L10.5 21L9 19Z" fill="#cfe6ff" stroke="#4a6a9a" stroke-width="1"/><circle cx="10" cy="11" r="1.3" fill="#1a2a4a"/><circle cx="14" cy="11" r="1.3" fill="#1a2a4a"/>';
-P.key = '<circle cx="7" cy="12" r="4" fill="none" stroke="#c8922e" stroke-width="2.4"/><path d="M11 12H21M18 12V16M15 12V15" stroke="#c8922e" stroke-width="2.4"/><circle cx="7" cy="12" r="4" fill="none" stroke="#5a3a0c" stroke-width=".5"/>';
-P.coin = '<ellipse cx="12" cy="15" rx="7" ry="3.2" fill="#c8922e" stroke="#5a3a0c" stroke-width=".8"/><ellipse cx="12" cy="12" rx="7" ry="3.2" fill="#e8b84a" stroke="#5a3a0c" stroke-width=".8"/><ellipse cx="12" cy="9" rx="7" ry="3.2" fill="#f6d36a" stroke="#5a3a0c" stroke-width=".8"/>';
-P.merchant = '<path d="M3 20L12 5L21 20Z" fill="#c9a24a" stroke="#5a3a0c" stroke-width="1"/><path d="M12 5L9 20M12 5L15 20" stroke="#8a2f2a" stroke-width="1.4"/><circle cx="12" cy="16" r="2" fill="#f0d060" stroke="#5a3a0c" stroke-width=".6"/>';
-P.rack = '<path d="M4 20H20M6 20V6M18 20V6M5 8H19" stroke="#7a5a2a" stroke-width="1.6" fill="none"/><path d="M9 7L9 18M12 7L12 18M15 7L15 18" stroke="#9aa4a8" stroke-width="1.6"/><path d="M8 16H10M11 16H13M14 16H16" stroke="#6a4a20" stroke-width="1.6"/>';
-P.armor = '<path d="M12 21V18M8 21H16" stroke="#7a5a2a" stroke-width="1.6"/><path d="M6 6L10 4H14L18 6L17 12L14 17H10L7 12Z" fill="#9aa4a8" stroke="#3a4048" stroke-width="1"/><path d="M12 4V17" stroke="#6a747a" stroke-width=".8"/>';
-P.remains = '<path d="M5 20Q5 14 9 13L15 13Q19 14 19 20Z" fill="#6a6078" stroke="#2a2436" stroke-width="1"/><path d="M12 5Q16 5 16 9Q16 12 12 12Q8 12 8 9Q8 5 12 5Z" fill="#e6dcc8" stroke="#3a3028" stroke-width=".8"/><circle cx="10.4" cy="9" r="1" fill="#1a1410"/><circle cx="13.6" cy="9" r="1" fill="#1a1410"/><path d="M19 3Q16 6 18 9Q20 10 21 8Q22 5 19 3Z" fill="#7ac8ff"/>';
-const FOE_ICON = { rat: 'rat', goblin: 'goblin', bones: 'knight', warden: 'knight', warden2: 'knight', shade: 'ghost' };
-const LV_ICON = { 1: 'rat', 2: 'goblin', 3: 'knight', 4: 'knight' };
-function sym(k, x, y, sz, arg) { const body = typeof P[k] === 'function' ? P[k](arg) : P[k]; return `<g transform="translate(${x} ${y}) scale(${sz / 24})">${body}</g>`; }
-window.ScrawlPrint = { P, sym, POTC, FOE_ICON, LV_ICON };
+const A = window.ScrawlArt;
+const INK = '#2e2016';
+// 記号＝部品の列。f＝塗り、w＝線の太さ（0で線なし）、h＝ハッチ（角度）、o＝塗りの濃さ
+const POTC = { red: '#d0573f', blue: '#3f8ec0', amber: '#dba43a', green: '#4f9e5c', none: '#bdb2a2' };
+const S = {
+  spikes: () => [
+    { d: 'M3 20L5.2 9.5L7.4 20Z', f: '#9d9aa3', w: 1.1, h: 70 }, { d: 'M8 20L10.6 6.5L13.2 20Z', f: '#a9a6ae', w: 1.1, h: 70 },
+    { d: 'M13.8 20L16.4 8.5L19 20Z', f: '#9d9aa3', w: 1.1, h: 70 }, { d: 'M18.6 20L20.4 11.5L22 20Z', f: '#aaa7af', w: 1 },
+    { d: 'M2 20.6L22.6 20.4', w: 1.5 }],
+  potion: c => [
+    { d: 'M10 3.5L14 3.5L14 8.2Q19 10 19 15Q19 21 12 21Q5 21 5 15Q5 10 10 8.2Z', f: '#f4ece4', w: 1.15 },
+    { d: 'M5.5 14.2Q12 12.4 18.5 14.2Q18.6 20.4 12 20.5Q5.4 20.4 5.5 14.2Z', f: POTC[c] || POTC.none, o: .95, h: 120 },
+    { d: 'M8 15Q7.8 18 9.6 19', w: .8, c: '#ffffff' }, { d: 'M9.4 1.6L14.6 1.6L14.6 4L9.4 4Z', f: '#a8794a', w: .9 }],
+  chest: () => [
+    { d: 'M3 11Q3 4.8 12 4.8Q21 4.8 21 11Z', f: '#c47f3a', w: 1.15, h: 100 }, { d: 'M3 11L21 11L21 20L3 20Z', f: '#a9682c', w: 1.15, h: 60 },
+    { d: 'M7 5.4L7 20M17 5.4L17 20', w: 2, c: '#5e5a62' }, { d: 'M10.5 10L13.5 10L13.5 14L10.5 14Z', f: '#efc24a', w: .8 }],
+  candle: () => [
+    { d: 'M7 21L17 21M12 21L12 14M8 14L16 14', w: 1.5, c: '#6e5226' }, { d: 'M10.6 8L13.4 8L13.4 14L10.6 14Z', f: '#f6efd8', w: .9 },
+    { d: 'M12 1.8Q9.4 5 11 7.6Q12 8.5 13 7.6Q14.6 5 12 1.8Z', f: '#ef9a2e', w: .7, c: '#a4521a' }, { glow: [12, 5.5, 6, '#ffcf5a'] }],
+  skull: () => [
+    { d: 'M12 2.2Q21.8 2.2 21.8 12Q21.8 21.8 12 21.8Q2.2 21.8 2.2 12Q2.2 2.2 12 2.2Z', f: '#e4d9c3', w: .9, c: '#6a5e4c' },
+    { d: 'M12 5Q18 5 18 11Q18 14 16 15L16 18L8 18L8 15Q6 14 6 11Q6 5 12 5Z', f: '#fbf5e8', w: 1.15, h: 130 },
+    { d: 'M9.5 9.4Q11.3 9.6 11.2 11.4Q9.6 12.8 8.2 11.2Q8.3 9.6 9.5 9.4Z', f: '#3a3028' }, { d: 'M14.5 9.4Q15.8 9.6 15.8 11.2Q14.4 12.8 12.8 11.4Q12.8 9.6 14.5 9.4Z', f: '#3a3028' },
+    { d: 'M10 18L10 16M12 18L12 16M14 18L14 16', w: .7 }],
+  bones: () => [
+    { d: 'M4 18L20 10M5 11L19 19', w: 3, c: '#efe5cd' }, { d: 'M4 18L20 10M5 11L19 19', w: .7 },
+    { d: 'M12 5.4Q15.6 5.4 15.6 9Q15.6 12.6 12 12.6Q8.4 12.6 8.4 9Q8.4 5.4 12 5.4Z', f: '#efe5cd', w: .9, h: 120 },
+    { d: 'M10.6 8.4L11.6 8.4L11.6 9.6L10.6 9.6ZM12.6 8.4L13.6 8.4L13.6 9.6L12.6 9.6Z', f: '#3a3028' }],
+  altar: () => [
+    { d: 'M4 20L20 20L20 16L4 16Z', f: '#a99a88', w: 1.1, h: 20 }, { d: 'M6 16L6 10L18 10L18 16', f: '#c8baa6', w: 1.1, h: 110 },
+    { d: 'M12 2.6L13.6 7.6L10.4 7.6Z', f: '#9b84bd', w: .7 }, { glow: [12, 6, 6, '#b9a0ff'] }],
+  stairs: () => [{ d: 'M3 20L21 20L21 4L17 4L17 8L13 8L13 12L9 12L9 16L3 16Z', f: '#cdbfa7', w: 1.15, h: 135 }, { d: 'M12 6L12 14M9 11L12 14L15 11', w: 1.4 }],
+  entry: () => [{ d: 'M3 20L21 20L21 4L17 4L17 8L13 8L13 12L9 12L9 16L3 16Z', f: '#e3d8c3', w: 1.1 }, { d: 'M12 14L12 6M9 9L12 6L15 9', w: 1.4 }],
+  herb: () => [{ d: 'M12 21L12 11', w: 1.3, c: '#3a6a2a' }, { d: 'M12 13Q6 12 5 6Q11 7 12 13Z', f: '#6aaa4a', w: .9, c: '#2e5a22', h: 40 }, { d: 'M12 11Q18 10 19 4Q13 5 12 11Z', f: '#7ab858', w: .9, c: '#2e5a22' }],
+  camp: () => [{ d: 'M5 20L19 16M5 16L19 20', w: 2.4, c: '#6a4020' }, { d: 'M12 3.6Q7 10 9 15Q12 17 15 15Q17 10 12 3.6Z', f: '#e8812c', w: .8, c: '#9a4818' }, { d: 'M12 9Q10 12 11 14.5Q12 15.4 13 14.5Q14 12 12 9Z', f: '#ffd462' }, { glow: [12, 12, 7, '#ffb347'] }],
+  rat: () => [{ d: 'M4 16Q4 10 11 10Q17 10 19 14L21 14Q20 17 16 18L7 18Q4 18 4 16Z', f: '#8c8076', w: 1.15, h: 45 }, { d: 'M14 8.4Q16 8.4 16 10.4Q16 12.4 14 12.4Q12 12.4 12 10.4Q12 8.4 14 8.4Z', f: '#c49c92', w: .8 }, { d: 'M16.2 13.2L16.9 13.2L16.9 13.9L16.2 13.9Z', f: '#1a1410' }, { d: 'M4 16Q1 15 2 11', w: .9 }],
+  goblin: () => [{ d: 'M6 21Q6 14 12 14Q18 14 18 21Z', f: '#6c7c3c', w: 1.1, h: 60 }, { d: 'M12 4Q17 4 17 9Q17 13 12 13Q7 13 7 9Q7 4 12 4Z', f: '#8eaa4c', w: 1.1, h: 120 }, { d: 'M7 8L2 6L7 10ZM17 8L22 6L17 10Z', f: '#8eaa4c', w: .8 }, { d: 'M9.5 8.2L10.6 8.2L10.6 9.2L9.5 9.2ZM13.4 8.2L14.5 8.2L14.5 9.2L13.4 9.2Z', f: '#ffd640' }, { d: 'M10 11.2Q12 12.2 14 11.2', w: .7 }],
+  knight: () => [{ d: 'M6 21Q6 13 12 13Q18 13 18 21Z', f: '#4c5c5c', w: 1.1, h: 60 }, { d: 'M12 3Q17 3 17 8Q17 12 12 12Q7 12 7 8Q7 3 12 3Z', f: '#e6dcc6', w: 1.1, h: 130 }, { d: 'M9.3 7.3L10.8 7.3L10.8 8.8L9.3 8.8ZM13.2 7.3L14.7 7.3L14.7 8.8L13.2 8.8Z', f: '#1a1410' }, { d: 'M19 4L19 20', w: 1.7, c: '#8e989c' }, { glow: [12, 8, 4, '#4dff9a'] }],
+  ghost: () => [{ d: 'M7 21L7 11Q7 4 12 4Q17 4 17 11L17 21L15 19L13.5 21L12 19L10.5 21L9 19Z', f: '#cfe5fb', w: 1.1, c: '#3e5e8e', h: 100 }, { d: 'M9.5 10.4L10.9 10.4L10.9 11.8L9.5 11.8ZM13.1 10.4L14.5 10.4L14.5 11.8L13.1 11.8Z', f: '#1a2a4a' }, { glow: [12, 12, 8, '#9fd0ff'] }],
+  key: () => [{ d: 'M7 8Q11 8 11 12Q11 16 7 16Q3 16 3 12Q3 8 7 8Z', w: 2.4, c: '#c18a2a' }, { d: 'M11 12L21 12M18 12L18 16M15 12L15 15', w: 2.4, c: '#c18a2a' }, { d: 'M7 8Q11 8 11 12Q11 16 7 16Q3 16 3 12Q3 8 7 8Z', w: .5 }],
+  coin: () => [{ d: 'M5 15Q5 12 12 12Q19 12 19 15Q19 18 12 18Q5 18 5 15Z', f: '#c18a2a', w: .9 }, { d: 'M5 12Q5 9 12 9Q19 9 19 12Q19 15 12 15Q5 15 5 12Z', f: '#e6b44a', w: .9 }, { d: 'M5 9Q5 6 12 6Q19 6 19 9Q19 12 12 12Q5 12 5 9Z', f: '#f4d06a', w: .9, h: 160 }],
+  merchant: () => [{ d: 'M3 20L12 5L21 20Z', f: '#caa34c', w: 1.1, h: 60 }, { d: 'M12 5L9 20M12 5L15 20', w: 1.4, c: '#8a2f2a' }, { d: 'M12 14Q14 14 14 16Q14 18 12 18Q10 18 10 16Q10 14 12 14Z', f: '#f0d060', w: .7 }],
+  rack: () => [{ d: 'M4 20L20 20M6 20L6 6M18 20L18 6M5 8L19 8', w: 1.5, c: '#6e5226' }, { d: 'M9 7L9 18M12 7L12 18M15 7L15 18', w: 1.6, c: '#8e989c' }, { d: 'M8 16L10 16M11 16L13 16M14 16L16 16', w: 1.6, c: '#6a4a20' }],
+  armor: () => [{ d: 'M12 21L12 18M8 21L16 21', w: 1.5, c: '#6e5226' }, { d: 'M6 6L10 4L14 4L18 6L17 12L14 17L10 17L7 12Z', f: '#9ba5aa', w: 1.1, h: 120 }, { d: 'M12 4L12 17', w: .7, c: '#5e686e' }],
+  remains: () => [{ d: 'M5 20Q5 14 9 13L15 13Q19 14 19 20Z', f: '#6c627a', w: 1.1, h: 60 }, { d: 'M12 5Q16 5 16 9Q16 12 12 12Q8 12 8 9Q8 5 12 5Z', f: '#e6dcc6', w: .9 }, { d: 'M19 3Q16 6 18 9Q20 10 21 8Q22 5 19 3Z', f: '#7ac8ff', w: .6, c: '#2e5e9e' }, { glow: [19, 7, 6, '#7ac8ff'] }],
+};
+// 種から決まる小さな揺らぎ
+function rng(seed) { let t = seed >>> 0; return () => { t = (t + 0x6D2B79F5) | 0; let r = Math.imul(t ^ (t >>> 15), t | 1); r ^= r + Math.imul(r ^ (r >>> 7), r | 61); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; }
+// 1つの記号を「塗り」「線」に分けて返す（地図全体で塗りと線を別のフィルターにまとめるため）
+function parts(k, x, y, sz, arg, seed) {
+  const R = rng(seed || 1), list = (S[k] || S.coin)(arg);
+  const rot = (R() - .5) * 10, sc = (sz / 24) * (.95 + R() * .08), dx = (R() - .5) * 2, dy = (R() - .5) * 2;
+  const tf = `translate(${(x + dx).toFixed(1)} ${(y + dy).toFixed(1)}) rotate(${rot.toFixed(1)} ${(12 * sz / 24).toFixed(1)} ${(12 * sz / 24).toFixed(1)}) scale(${sc.toFixed(3)})`;
+  let fill = '', line = '', glow = '';
+  list.forEach((p, i) => {
+    if (p.glow) { const [gx, gy, r, c] = p.glow; glow += `<circle cx="${gx}" cy="${gy}" r="${r}" fill="${c}" opacity=".28"/>`; return; }
+    if (p.f) { fill += `<path d="${p.d}" fill="${p.f}" opacity="${p.o || 1}"/>`; if (p.h != null) fill += A.hatch(p.d, { gap: 1.7, ang: p.h, c: INK, op: .32, w: .38, seed: seed + i * 7 }); }
+    if (p.w) line += A.stroke(p.d, { w: p.w * 1.25, amp: .38, c: p.c || INK, seed: seed + i * 13 });
+  });
+  return { fill: `<g transform="${tf}">${glow}${fill}</g>`, line: `<g transform="${tf}">${line}</g>` };
+}
+// 単独で使うとき（敵の記号など）
+function sym(k, x, y, sz, arg, seed) { const p = parts(k, x, y, sz, arg, seed || (x * 31 + y * 17)); return `<g filter="url(#wcp)">${p.fill}</g><g filter="url(#inkf)">${p.line}</g>`; }
+const FOE_ICON = { rat: 'rat', goblin: 'goblin', bones: 'knight', warden: 'knight', warden2: 'knight', shade: 'ghost', scribe: 'knight' };
+const LV_ICON = { 1: 'rat', 2: 'goblin', 3: 'knight', 4: 'knight', 5: 'knight' };
+window.ScrawlPrint = { P: S, sym, parts, POTC, FOE_ICON, LV_ICON, rng };
 })();

@@ -2,7 +2,7 @@
    t(lang, key, vars): {n}-style placeholders. */
 (function () {
 'use strict';
-const V = 4;
+const V = 5;
 const NAMES = { ja: '日本語', en: 'English', zh: '简体中文', 'zh-TW': '繁體中文', ko: '한국어', es: 'Español', fr: 'Français', pt: 'Português', de: 'Deutsch', ru: 'Русский', tr: 'Türkçe', id: 'Bahasa Indonesia', hi: 'हिन्दी', ar: 'العربية' };
 window.SCRAWL_L = window.SCRAWL_L || {};
 const L = window.SCRAWL_L, pending = {};

@@ -22,47 +22,80 @@ const ESC = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 // ================= 紙の描画 =================
 function letter(x, y, t, c) { return `<path d="M${x - 7} ${y - 6}H${x + 5}L${x + 8} ${y}L${x + 5} ${y + 6}H${x - 7}Z" fill="${c}" stroke="#2a3a4a" stroke-width=".7"/><text x="${x - 1}" y="${y + 3.6}" font-size="10" text-anchor="middle" class="pf" font-weight="800" fill="#fff">${t}</text>`; }
-function badge(x, y, n, c) { return `<circle cx="${x}" cy="${y}" r="6.3" fill="${c || '#f6efe0'}" stroke="#3a3028" stroke-width=".9"/><text x="${x}" y="${y + 3.6}" font-size="10" text-anchor="middle" class="pf" font-weight="800" fill="#2a1d14">${n}</text>`; }
+function badge(x, y, n, c) { return `<circle cx="${x}" cy="${y}" r="6.3" fill="${c || '#f6efe0'}"/>${A.stroke(A.circ(x, y, 6.3), { w: 1, amp: .35, c: '#3a3028', seed: Math.round(x * 3 + y) })}<text x="${x}" y="${y + 3.6}" font-size="10" text-anchor="middle" class="pf" font-weight="800" fill="#2a1d14">${n}</text>`; }
 const ICON_OF = { '^': 'spikes', c: 'chest', L: 'candle', S: 'skull', B: 'bones', A: 'altar', D: 'stairs', E: 'entry', h: 'herb', F: 'camp', k: 'key', $: 'coin', M: 'merchant', R: 'rack', G: 'armor', o: 'remains' };
 function printed() {
-  let s = `<rect x="${OX}" y="${OY}" width="${10 * CS}" height="${12 * CS}" fill="#fbf6ea"/>`;
-  let cells = '';
-  for (let c = 0; c < 10; c++) for (let r = 0; r < 12; r++) cells += `M${cx(c) + 2.5} ${cy(r) + 2.5}h${CS - 5}v${CS - 5}h${-(CS - 5)}Z`;
-  s += `<path d="${cells}" fill="#fffdf6" opacity=".75"/>`;
-  let g = ''; for (let i = 0; i <= 10; i++) g += `M${cx(i)} ${OY}V${cy(12)}`; for (let j = 0; j <= 12; j++) g += `M${OX} ${cy(j)}H${cx(10)}`;
-  s += `<path d="${g}" stroke="#e2d2b0" stroke-width="2.2"/>`;
-  // 水路
-  for (let y = 0; y < 12; y++) for (let x = 0; x < 10; x++) if (S.cells[y][x].t === 'W') { let d = `M${cx(x) + 3} ${cy(y) + 12}`; for (let i = 0; i < 4; i++) d += 'q3.5 -3 7 0'; let d2 = `M${cx(x) + 3} ${cy(y) + 22}`; for (let i = 0; i < 4; i++) d2 += 'q3.5 -3 7 0'; s += `<path d="${d}${d2}" stroke="#3a8fc0" stroke-width="2" fill="none" stroke-linecap="round"/>`; }
-  // 壁
+  let txt = '';
+  const R = PR.rng((S.seed ^ (S.floor * 977)) >>> 0), st = A.stroke;
+  let s = `<rect x="${OX}" y="${OY}" width="${10 * CS}" height="${12 * CS}" fill="#fbf5e6"/>`;
+  // 紙のしみ（水のしみ・手の跡）
+  for (let i = 0; i < 4; i++) { const x = OX + R() * 10 * CS, y = OY + R() * 12 * CS, r = 18 + R() * 30; s += `<ellipse cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="${r.toFixed(0)}" ry="${(r * (.6 + R() * .5)).toFixed(0)}" fill="#d9c08a" opacity="${(.08 + R() * .08).toFixed(2)}" filter="url(#stain)"/>`; }
+  // 方眼：定規で引いたが少し揺れる線
+  let g = '';
+  for (let i = 0; i <= 10; i++) g += st(`M${cx(i)} ${OY + 1}L${cx(i)} ${cy(12) - 1}`, { w: 1.7, amp: .45, c: '#d6c094', seed: 400 + i + S.floor * 50 });
+  for (let j = 0; j <= 12; j++) g += st(`M${OX + 1} ${cy(j)}L${cx(10) - 1} ${cy(j)}`, { w: 1.7, amp: .45, c: '#d6c094', seed: 500 + j + S.floor * 50 });
+  s += `<g opacity=".95">${g}</g>`;
+  // 水路：水彩の淡い塗り＋ペンの波
+  let wf = '', wl = '';
+  for (let y = 0; y < 12; y++) for (let x = 0; x < 10; x++) if (S.cells[y][x].t === 'W') {
+    wf += `<rect x="${cx(x) + 2}" y="${cy(y) + 2}" width="${CS - 4}" height="${CS - 4}" rx="3" fill="#a9d0e6" opacity=".55"/>`;
+    for (let k = 0; k < 2; k++) { let d = `M${cx(x) + 4} ${cy(y) + 12 + k * 10}`; for (let i = 0; i < 4; i++) d += `Q${cx(x) + 7.5 + i * 6.5} ${cy(y) + 9 + k * 10} ${cx(x) + 11 + i * 6.5} ${cy(y) + 12 + k * 10}`; wl += st(d, { w: 1.4, amp: .35, c: '#2f7cb0', seed: x * 7 + y * 3 + k }); }
+  }
+  // 壁：インクの濃淡のある太い線と、端のにじみ
   let w = '';
-  for (let y = 0; y < 12; y++) for (let x = 0; x < 10; x++) {
-    if (S.hw[y][x] && y < 11 && !S.doors.some(d => d.d === 'H' && d.x === x && d.y === y)) w += `M${cx(x)} ${cy(y + 1)}H${cx(x + 1)}`;
-    if (S.vw[y][x] && x < 9 && !S.doors.some(d => d.d === 'V' && d.x === x && d.y === y)) w += `M${cx(x + 1)} ${cy(y)}V${cy(y + 1)}`;
-  }
-  w += `M${OX} ${OY}H${cx(10)}V${cy(12)}H${OX}Z`;
-  s += `<path d="${w}" stroke="#7a5230" stroke-width="5.5" stroke-linecap="round" fill="none"/><path d="${w}" stroke="#b5875a" stroke-width="2" stroke-linecap="round" fill="none"/>`;
+  const wall = (x1, y1, x2, y2, sd) => { w += st(`M${x1} ${y1}L${x2} ${y2}`, { w: 5.2, amp: .6, c: '#6b4426', seed: sd }) + st(`M${x1} ${y1}L${x2} ${y2}`, { w: 1.6, amp: .5, c: '#b78a58', seed: sd + 1 }); w += `<circle cx="${x1}" cy="${y1}" r="2.8" fill="#4a2c16" opacity=".5"/><circle cx="${x2}" cy="${y2}" r="2.8" fill="#4a2c16" opacity=".5"/>`; };
+  // 続いた壁は1本の線に
+  const isH = (x, y) => S.hw[y][x] && y < 11 && !S.doors.some(d => d.d === 'H' && d.x === x && d.y === y);
+  const isV = (x, y) => S.vw[y][x] && x < 9 && !S.doors.some(d => d.d === 'V' && d.x === x && d.y === y);
+  for (let y = 0; y < 11; y++) for (let x = 0; x < 10; x++) if (isH(x, y) && !(x > 0 && isH(x - 1, y))) { let e = x; while (e + 1 < 10 && isH(e + 1, y)) e++; wall(cx(x), cy(y + 1), cx(e + 1), cy(y + 1), x * 13 + y * 7); }
+  for (let x = 0; x < 9; x++) for (let y = 0; y < 12; y++) if (isV(x, y) && !(y > 0 && isV(x, y - 1))) { let e = y; while (e + 1 < 12 && isV(x, e + 1)) e++; wall(cx(x + 1), cy(y), cx(x + 1), cy(e + 1), x * 11 + y * 5 + 3); }
+  w += st(`M${OX} ${OY}L${cx(10)} ${OY}L${cx(10)} ${cy(12)}L${OX} ${cy(12)}Z`, { w: 5.5, amp: .7, c: '#6b4426', seed: 9 });
   // 扉
-  S.doors.forEach(d => {
-    if (d.d === 'V') { s += `<rect x="${cx(d.x + 1) - 4}" y="${cy(d.y) + 4}" width="8" height="${CS - 8}" rx="2" fill="${d.open ? '#c9a070' : '#8a5a2a'}" stroke="#3a2010"/>`; if (d.lock) s += letter(cx(d.x + 1) + 1, cy(d.y) - 1, 'B', '#a8574f'); }
-    else { s += `<rect x="${cx(d.x) + 4}" y="${cy(d.y + 1) - 4}" width="${CS - 8}" height="8" rx="2" fill="${d.open ? '#c9a070' : '#8a5a2a'}" stroke="#3a2010"/>`; if (d.lock) s += letter(cx(d.x) + CS / 2, cy(d.y + 1) + 11, 'B', '#a8574f'); }
+  let dr = '';
+  S.doors.forEach((d, i) => {
+    const rr = d.d === 'V' ? [cx(d.x + 1) - 4, cy(d.y) + 4, 8, CS - 8] : [cx(d.x) + 4, cy(d.y + 1) - 4, CS - 8, 8];
+    const p = `M${rr[0]} ${rr[1]}L${rr[0] + rr[2]} ${rr[1]}L${rr[0] + rr[2]} ${rr[1] + rr[3]}L${rr[0]} ${rr[1] + rr[3]}Z`;
+    dr += `<path d="${p}" fill="${d.open ? '#d0a878' : '#8c5c2c'}"/>` + st(p, { w: 1.2, amp: .4, c: '#3a2010', seed: 70 + i });
+    if (d.lock) txt += d.d === 'V' ? letter(cx(d.x + 1) + 1, cy(d.y) - 1, 'B', '#a8574f') : letter(cx(d.x) + CS / 2, cy(d.y + 1) + 11, 'B', '#a8574f');
   });
-  // 記号
+  // 記号：塗り（水彩）と線（インク）をまとめて別のフィルターに
+  let fills = '', lines = '', extra = '';
   for (let y = 0; y < 12; y++) for (let x = 0; x < 10; x++) {
-    const c = S.cells[y][x], X = cx(x) + 5, Y = cy(y) + 5;
-    if (c.t === '?') { s += `<rect x="${cx(x) + 3}" y="${cy(y) + 3}" width="${CS - 6}" height="${CS - 6}" rx="4" fill="url(#silverp)" stroke="#6a6e74" stroke-width=".8"/><text x="${cx(x) + CS / 2}" y="${cy(y) + 22}" font-size="15" text-anchor="middle" class="pf" font-weight="800" fill="#6a6e74">?</text>`; continue; }
-    if (c.rev && c.rev === 'trap') { s += PR.sym('spikes', X, Y, 24); continue; }
-    if (c.t === 'p') { s += PR.sym('potion', X, Y, 24, c.used ? c.pot : 'none'); continue; }
-    if (c.t === 'k') { s += PR.sym('key', X, Y, 24) + letter(X + 20, Y + 3, 'B', '#a8574f'); continue; }
-    if (c.t === 'o') { s += `<circle cx="${X + 12}" cy="${Y + 12}" r="16" fill="#7ac8ff" opacity=".22"/>` + PR.sym('remains', X, Y, 24); continue; }
-    const ic = ICON_OF[c.t]; if (ic) s += PR.sym(ic, X, Y, 24);
-    if (c.t === 'E') s += `<text x="${X + 12}" y="${Y + 31}" font-size="7" text-anchor="middle" class="pf" font-weight="700" fill="#5a4a30">${T('m.entry')}</text>`;
+    const c = S.cells[y][x], X = cx(x) + 5, Y = cy(y) + 5, sd = (S.seed % 9973) + x * 101 + y * 37 + S.floor * 7;
+    if (c.t === '?') {
+      extra += `<rect x="${cx(x) + 3}" y="${cy(y) + 3}" width="${CS - 6}" height="${CS - 6}" rx="4" fill="url(#silverp)" filter="url(#wcp)"/>` + st(`M${cx(x) + 3} ${cy(y) + 3}L${cx(x + 1) - 3} ${cy(y) + 3}L${cx(x + 1) - 3} ${cy(y + 1) - 3}L${cx(x) + 3} ${cy(y + 1) - 3}Z`, { w: 1, amp: .5, c: '#5e6268', seed: sd });
+      txt += `<text x="${cx(x) + CS / 2}" y="${cy(y) + 22}" font-size="15" text-anchor="middle" class="hf" fill="#5e6268">?</text>`; continue;
+    }
+    let k = null, arg;
+    if (c.rev === 'trap') k = 'spikes';
+    else if (c.t === 'p') { k = 'potion'; arg = c.used ? c.pot : 'none'; }
+    else k = ICON_OF[c.t];
+    if (!k) continue;
+    const p = PR.parts(k, X, Y, 24, arg, sd); fills += p.fill; lines += p.line;
+    if (c.t === 'k') txt += letter(X + 20, Y + 3, 'B', '#a8574f');
+    if (c.t === 'o') extra += `<circle cx="${X + 12}" cy="${Y + 12}" r="16" fill="#7ac8ff" opacity=".2"/>`;
+    if (c.t === 'E') txt += `<text x="${X + 12}" y="${Y + 31}" font-size="7" text-anchor="middle" class="pf" font-weight="700" fill="#5a4a30">${T('m.entry')}</text>`;
   }
+  s += `<g filter="url(#wcp)">${wf}</g><g filter="url(#inkf)">${wl}</g>`;
+  s += `<g filter="url(#wallf)">${w}</g>${dr}`;
+  s += `<g filter="url(#wcp)">${fills}</g><g filter="url(#inkf)">${lines}</g>${extra}`;
   // 座標
   let lab = ''; 'ABCDEFGHIJ'.split('').forEach((t, i) => lab += `<text x="${cx(i) + CS / 2}" y="${OY - 4}" font-size="8.5" text-anchor="middle">${t}</text>`);
   for (let r = 0; r < 12; r++) lab += `<text x="${OX - 8}" y="${cy(r) + CS / 2 + 3}" font-size="8.5" text-anchor="middle">${12 - r}</text>`;
-  s += `<g class="pf" font-weight="700" fill="#7a5a3a">${lab}</g>`;
+  txt += `<g class="pf" font-weight="700" fill="#7a5a3a">${lab}</g>`;
   s += `<path d="M${cx(5)} ${OY}V${cy(12)}M${OX} ${cy(6)}H${cx(10)}" stroke="#c9a77a" stroke-width=".8" stroke-dasharray="2 3"/>`;
-  return s;
+  // 折り目（紙を4つ折りにした跡）
+  s += `<path d="M${SW / 2 - .6} 6V${SH - 6}" stroke="#fff" stroke-width="1.2" opacity=".35"/><path d="M${SW / 2 + .6} 6V${SH - 6}" stroke="#8a6a3a" stroke-width=".8" opacity=".18"/>`;
+  return { s, txt };
+}
+// 印刷の層は1枚の画像にして、変わったときだけ作り直す（フィルターの再計算を毎回しない＝電池のため）
+let printedURL = '';
+function printedImage(content) {
+  const defs = ['wcp', 'inkf', 'wallf', 'stain', 'papr'].map(id => { const f = document.getElementById(id); return f ? f.outerHTML : ''; }).join('') + (document.getElementById('silverp') || {}).outerHTML + (document.getElementById('sheetg') || {}).outerHTML + (document.getElementById('warm') || {}).outerHTML;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SW} ${SH}" width="${SW * 3}" height="${SH * 3}"><defs>${defs}</defs><rect x="0" y="0" width="${SW}" height="${SH}" rx="6" fill="url(#sheetg)"/><rect x="0" y="0" width="${SW}" height="${SH}" rx="6" filter="url(#papr)"/><rect x="4" y="4" width="${SW - 8}" height="${SH - 8}" rx="4" fill="none" stroke="#7a5230" stroke-width="2.4"/><rect x="8" y="8" width="${SW - 16}" height="${SH - 16}" rx="3" fill="none" stroke="#b5875a" stroke-width=".8"/>${content}</svg>`;
+  if (printedURL) URL.revokeObjectURL(printedURL);
+  printedURL = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  return printedURL;
 }
 function folded(i) {
   const qx = i % 2, qy = i >> 1, x = cx(qx * 5), y = cy(qy * 6), W = 5 * CS, H = 6 * CS;
@@ -140,6 +173,7 @@ function topRows() {
   s += `<text x="140" y="62" font-size="8.5">${T('m.armor')} <tspan class="hf" font-size="11" fill="#2c2a28">+${S.armor}</tspan></text>`;
   s += `<text x="196" y="62" font-size="8.5">${T('m.key')} <tspan class="hf" font-size="11" fill="#2c2a28">${S.key ? 'B' : '—'}</tspan></text>`;
   s += `<text x="250" y="62" font-size="8.5">${T('m.turn')} <tspan class="hf" font-size="11" fill="#2c2a28">${S.turn}</tspan></text>`;
+  s += `<text x="${SW - 16}" y="62" font-size="10" text-anchor="end">${T('m.floor', { n: S.floor })}</text>`;
   return s + '</g>';
 }
 function memoRow() {
@@ -182,10 +216,9 @@ let printedCache = null, printedKey = '';
 function drawSheet() {
   if (!S) return;
   const pk = JSON.stringify([S.cells, S.doors.map(d => d.open), LANG]);
-  if (pk !== printedKey) { printedKey = pk; printedCache = printed(); }
-  let s = `<rect x="0" y="0" width="${SW}" height="${SH}" rx="6" fill="url(#sheetg)"/><rect x="0" y="0" width="${SW}" height="${SH}" rx="6" filter="url(#papr)"/>`;
-  s += `<rect x="4" y="4" width="${SW - 8}" height="${SH - 8}" rx="4" fill="none" stroke="#7a5230" stroke-width="2.4"/><rect x="8" y="8" width="${SW - 16}" height="${SH - 16}" rx="3" fill="none" stroke="#b5875a" stroke-width=".8"/>`;
-  s += `<g filter="url(#print)">${topRows()}${printedCache}</g>`;
+  if (pk !== printedKey) { printedKey = pk; const p = printed(); printedCache = { url: printedImage(p.s), txt: p.txt }; }
+  let s = `<image href="${printedCache.url}" x="0" y="0" width="${SW}" height="${SH}" preserveAspectRatio="none"/>`;
+  s += `<g filter="url(#print)">${topRows()}</g>${printedCache.txt}`;
   S.secs.forEach((sec, i) => { if (!sec.open) s += folded(i); });
   s += `<g id="inkL">${ink()}</g>`;
   s += `<g filter="url(#print)">${memoRow()}</g>`;
@@ -193,44 +226,75 @@ function drawSheet() {
   s += `<rect id="hit" x="${OX}" y="${OY}" width="${10 * CS}" height="${12 * CS}" fill="transparent"/>`;
   $('sheet').innerHTML = s;
 }
+// ---- 選んだダイスで盤上の何ができるか（対象 → 行動の候補） ----
+function targets() {
+  const T0 = { cells: {}, self: [] }; if (!S || !sel.length || S.over || S.pending) return T0;
+  const add = (x, y, o) => { const k = E.key(x, y); (T0.cells[k] = T0.cells[k] || []).push(o); };
+  if (sel.length === 2) { const o = E.options(S, sel); if (o.sweep) E.adjFoes(S).forEach(f => add(f.x, f.y, { a: 'sweep', n: 3 + (sel.includes(3) ? 1 : 0) + E.wpn(S) })); return T0; }
+  const i = sel[0], v = S.dice[i].v, o = E.options(S, [i]), col = i === 3 ? 1 : 0;
+  if (o.move) { const R = E.reach(S, v); for (const k in R) { const [x, y] = k.split(',').map(Number); add(x, y, { a: 'move' }); } }
+  E.adjFoes(S).forEach(f => {
+    const g = D.FOES[f.kind].guard;
+    if (o.fight && v >= g) add(f.x, f.y, { a: 'fight', tid: f.id, n: (v === 6 ? 4 : 2) + E.wpn(S) });
+    if (o.bash) add(f.x, f.y, { a: 'bash', tid: f.id, n: 3 + col + E.wpn(S) });
+    if (o.sym === 'sword') add(f.x, f.y, { a: 'sym', tid: f.id, sym: 'sword', n: 2 + E.wpn(S) });
+  });
+  if (v >= 4) E.adjScratch(S).forEach(([x, y]) => add(x, y, { a: 'search' }));
+  if (o.sym && o.sym !== 'sword') { const ec = E.echoCells(S, o.sym); ec.forEach(([x, y]) => add(x, y, { a: 'sym', sym: o.sym, echo: 1 })); }
+  if (o.breach) { const d = E.adjLocked(S); const nx = d.d === 'V' ? (S.x === d.x ? d.x + 1 : d.x) : d.x, ny = d.d === 'H' ? (S.y === d.y ? d.y + 1 : d.y) : d.y; add(nx, ny, { a: 'breach' }); }
+  // 自分のマス（対象のない行動）
+  T0.self.push({ a: 'guard', n: Math.max(1, v >> 1) });
+  if (o.sentinel) T0.self.push({ a: 'sentinel' });
+  if (o.sym && o.sym !== 'sword') T0.self.push({ a: 'sym', sym: o.sym, echo: E.echoCells(S, o.sym).length > 0 });
+  if (v === 1) T0.self.push({ a: 'search' });
+  return T0;
+}
+function optLabel(o) {
+  if (o.a === 'move') return T('o.move');
+  if (o.a === 'fight') return T('o.fight', { n: o.n });
+  if (o.a === 'bash') return T('o.bash', { n: o.n });
+  if (o.a === 'sweep') return T('o.sweep', { n: o.n });
+  if (o.a === 'sym') return T('sym.' + o.sym) + (o.echo ? ' ★' + T('a.sym.echo') : (o.n ? ' ' + o.n : ''));
+  if (o.a === 'search') return T('o.search');
+  if (o.a === 'guard') return T('o.guard', { n: o.n });
+  if (o.a === 'sentinel') return T('s.sentinel');
+  if (o.a === 'breach') return T('s.breach');
+  return o.a;
+}
 function hintsSVG() {
   let s = '';
-  // 呼応できる印を金で知らせる（選んだダイスの紋章）
-  if (sel.length === 1 && S.dice[sel[0]]) { const sym = D.FACE[S.dice[sel[0]].v]; E.echoCells(S, sym).forEach(([x, y]) => { const [a, b] = mid(x, y); s += `<circle cx="${a}" cy="${b}" r="17" fill="none" stroke="#e0b030" stroke-width="2.4" opacity=".9" class="pulse"/>`; }); }
-  if (mode === 'move' && sel.length === 1) {
-    const R = E.reach(S, S.dice[sel[0]].v);
-    for (const k in R) { const [x, y] = k.split(',').map(Number); const [a, b] = mid(x, y); s += `<circle cx="${a}" cy="${b}" r="5" fill="#2c2a28" opacity=".22"/><rect class="tgt" data-x="${x}" data-y="${y}" x="${cx(x)}" y="${cy(y)}" width="${CS}" height="${CS}" fill="transparent"/>`; }
-    if (plan) {
-      const path = E.pathTo(R, plan[0], plan[1]); let d = `M${mid(S.x, S.y).join(' ')}`; path.forEach(p => d += `L${mid(...p).join(' ')}`);
-      s += `<path d="${d}" fill="none" stroke="#2c2a28" stroke-width="1.8" stroke-dasharray="2 4" stroke-linecap="round" opacity=".85"/>`;
-      path.forEach((p, i) => { const [x, y] = mid(...p); s += `<circle cx="${x}" cy="${y}" r="7.5" fill="#fff6dd" stroke="#2c2a28" stroke-width="1"/><text x="${x}" y="${y + 3.8}" font-size="10.5" text-anchor="middle" class="hf">${i + 1}</text>`; });
-    }
+  const tg = targets();
+  for (const k in tg.cells) {
+    const [x, y] = k.split(',').map(Number), [a, b] = mid(x, y), ops = tg.cells[k];
+    const foe = ops.find(o => o.tid || o.a === 'sweep'), sr = ops.find(o => o.a === 'search'), ec = ops.find(o => o.echo), br = ops.find(o => o.a === 'breach');
+    if (foe) { s += `<circle cx="${a}" cy="${b}" r="17" fill="#c0392b" opacity=".16"/><circle cx="${a}" cy="${b}" r="17" fill="none" stroke="#c0392b" stroke-width="2.2"/><text x="${a + 12}" y="${b + 16}" font-size="10" class="hf" fill="#c0392b">−${Math.max(...ops.filter(o => o.n).map(o => o.n))}</text>`; }
+    else if (sr || br) s += `<rect x="${cx(x) + 2}" y="${cy(y) + 2}" width="${CS - 4}" height="${CS - 4}" rx="5" fill="none" stroke="#3a6aa0" stroke-width="2.2" stroke-dasharray="4 3"/>`;
+    else if (ec) s += `<circle cx="${a}" cy="${b}" r="16" fill="#ffd27a" opacity=".25"/><circle cx="${a}" cy="${b}" r="16" fill="none" stroke="#d89a14" stroke-width="2.4"/>`;
+    else s += `<rect x="${cx(x) + 3}" y="${cy(y) + 3}" width="${CS - 6}" height="${CS - 6}" rx="5" fill="#ffe7a8" opacity=".55"/><circle cx="${a}" cy="${b}" r="3.2" fill="#2c2a28" opacity=".35"/>`;
   }
-  if (mode === 'target') E.adjFoes(S).forEach(f => { const [a, b] = mid(f.x, f.y); s += `<circle cx="${a}" cy="${b}" r="17" fill="#c0392b" opacity=".18"/><circle cx="${a}" cy="${b}" r="17" fill="none" stroke="#c0392b" stroke-width="2"/>`; });
+  if (tg.self.length) { const [a, b] = mid(S.x, S.y); s += `<circle cx="${a}" cy="${b}" r="16" fill="none" stroke="#2c2a28" stroke-width="1.6" stroke-dasharray="3 3" opacity=".7"/>`; }
+  if (hoverCell && tg.cells[E.key(...hoverCell)] && tg.cells[E.key(...hoverCell)].some(o => o.a === 'move')) {
+    const R = E.reach(S, S.dice[sel[0]].v), path = E.pathTo(R, hoverCell[0], hoverCell[1]); let d = `M${mid(S.x, S.y).join(' ')}`; path.forEach(p => d += `L${mid(...p).join(' ')}`);
+    s += `<path d="${d}" fill="none" stroke="#2c2a28" stroke-width="1.8" stroke-dasharray="2 4" stroke-linecap="round" opacity=".85"/>`;
+    path.forEach((p, i) => { const [x, y] = mid(...p); s += `<circle cx="${x}" cy="${y}" r="7" fill="#fff6dd" stroke="#2c2a28" stroke-width="1"/><text x="${x}" y="${y + 3.6}" font-size="10" text-anchor="middle" class="hf">${i + 1}</text>`; });
+  }
+  // 呼応できる印（ダイスを選んでいないときは出さない）
   return s;
 }
-
-// ================= トレイ（ダイスと行動） =================
+let hoverCell = null;
 const SYMC = CD.SCOL;
 function dieHTML(d, i) {
   const pip = { 1: [[50, 50]], 2: [[30, 30], [70, 70]], 3: [[28, 28], [50, 50], [72, 72]], 4: [[30, 30], [70, 30], [30, 70], [70, 70]], 5: [[28, 28], [72, 28], [50, 50], [28, 72], [72, 72]], 6: [[30, 26], [70, 26], [30, 50], [70, 50], [30, 74], [70, 74]] };
   const f = D.FACE[d.v], echo = !d.used && f !== 'skull' && E.echoCells(S, f).length;
   return `<button class="die${i === 3 ? ' c' : ''}${d.used ? ' used' : ''}${sel.includes(i) ? ' sel' : ''}${echo ? ' echo' : ''}" data-i="${i}" type="button" aria-label="${d.v} ${T('sym.' + f)}"><span class="pips">${pip[d.v].map(p => `<b style="left:${p[0] * .72}%;top:${p[1] * .72}%"></b>`).join('')}</span><svg class="dsym" viewBox="0 0 24 24" style="color:${i === 3 ? '#f6ecd8' : SYMC[f]}">${CD.SYM[f]}</svg></button>`;
 }
-const ACTS = [['move', 'boot'], ['search', 'eye'], ['fight', 'sword'], ['guard', 'shield'], ['sym', 'star']];
-const SKILLS = ['bash', 'sentinel', 'sweep', 'breach'];
 function drawTray() {
   if (!S) return;
   $('dice').innerHTML = S.dice.map(dieHTML).join('');
-  const o = sel.length ? E.options(S, sel) : {};
-  const idle = !sel.length;
-  $('acts').innerHTML = ACTS.map(([k, ic]) => {
-    let sub = T('a.' + k + '.r'); let name = T('a.' + k);
-    if (k === 'sym') { const f = sel.length === 1 ? D.FACE[S.dice[sel[0]].v] : null; name = f ? T('sym.' + f) : T('a.sym'); sub = f ? (f === 'skull' ? T('a.sym.skull') : (E.echoCells(S, f).length ? T('a.sym.echo') : T('sym.' + f + '.r'))) : T('a.sym.r'); }
-    const on = !!o[k];
-    return `<button class="act${on ? '' : ' off'}${mode === k ? ' hot' : ''}${k === 'sym' && on && o.sym && E.echoCells(S, o.sym).length ? ' gold' : ''}" data-a="${k}" type="button" ${on ? '' : 'aria-disabled="true"'}>${k === 'sym' && sel.length === 1 ? `<svg viewBox="0 0 24 24" style="color:${SYMC[D.FACE[S.dice[sel[0]].v]]}">${CD.SYM[D.FACE[S.dice[sel[0]].v]]}</svg>` : A.icon(ic, {})}<span class="n">${name}</span><span class="r">${idle ? '' : sub}</span></button>`;
-  }).join('');
-  $('skills').innerHTML = SKILLS.filter(k => k !== 'breach' || E.adjLocked(S)).map(k => `<button class="sk${o[k] ? '' : ' off'}${k === 'sweep' ? ' big' : ''}${S.used[k] ? ' spent' : ''}" data-a="${k}" type="button">${T('s.' + k)}<small>${T('s.' + k + '.r')}</small></button>`).join('');
+  const tg = targets();
+  // 盤に対象のない行動だけをボタンに（構える・紋章・番兵）
+  $('acts').innerHTML = sel.length ? tg.self.map((o, k) => `<button class="chipa${o.echo ? ' gold' : ''}" data-k="${k}" type="button">${optLabel(o)}</button>`).join('') + `<button class="chipa x" data-k="x" type="button">${T('ui.cancel')}</button>` : '';
+  $('skills').innerHTML = '';
   const left = S.dice.filter(d => !d.used).length;
   $('endT').innerHTML = `${T('ui.end')} <small>${T('ui.left', { n: left })}</small>`;
   $('endT').classList.toggle('go', left === 0);
@@ -240,10 +304,8 @@ function drawTray() {
 function trayHint() {
   if (S.over) return '';
   if (pen) return T('h.pen');
-  if (mode === 'move') return plan ? T('h.confirm') : T('h.dest', { n: S.dice[sel[0]].v });
-  if (mode === 'target') return T('h.target');
   if (sel.length === 2) return T('h.two');
-  if (sel.length === 1) return T('h.act');
+  if (sel.length === 1) return T('h.tap');
   if (S.dice.every(d => d.used)) return T('h.end');
   return T('h.die');
 }
@@ -253,36 +315,45 @@ function drawAll() { drawSheet(); drawTray(); }
 function tapDie(i) {
   if (busy || !S || S.over || S.pending) return;
   const d = S.dice[i]; if (!d || d.used) { snd('deny'); return; }
-  pen = null;
+  pen = null; closePop();
   if (sel.includes(i)) sel = sel.filter(x => x !== i);
   else if (sel.length === 1 && E.options(S, [sel[0], i]).sweep) sel = [sel[0], i];
   else sel = [i];
-  mode = null; plan = null; snd('pick'); drawAll();
+  snd('pick'); drawAll();
 }
-function tapAct(k) {
-  if (busy || !S || S.over || S.pending) return;
-  if (!sel.length) { flash(T('h.die')); snd('deny'); return; }
-  const o = E.options(S, sel); if (!o[k]) { snd('deny'); flash(T('h.cannot')); return; }
-  if (k === 'move') { mode = 'move'; plan = null; drawAll(); return; }
-  const needT = ['fight', 'bash'].includes(k) || (k === 'sym' && o.sym === 'sword');
-  if (needT && E.adjFoes(S).length > 1) { mode = 'target'; pendingAct = k; drawAll(); return; }
-  doAct({ a: k, dice: sel.slice() });
+function tapAct(k) { // 補助のボタン（自分のマスの行動）
+  if (k === 'x') { sel = []; closePop(); drawAll(); return; }
+  const o = targets().self[+k]; if (o) runOpt(o);
 }
-let pendingAct = null;
-function tapCell(x, y) {
+function runOpt(o, x, y) {
+  closePop();
+  const a = { a: o.a, dice: sel.slice() }; if (o.tid) a.tid = o.tid; if (o.a === 'move') { a.x = x; a.y = y; }
+  doAct(a);
+}
+function tapCell(x, y, ev) {
   if (!S || busy) return;
   if (pen) { S.memo.push({ x, y, c: pen }); snd('tick'); save(); drawSheet(); return; }
-  if (mode === 'move') {
-    const R = E.reach(S, S.dice[sel[0]].v); if (!R[E.key(x, y)]) { mode = null; plan = null; drawAll(); return; }
-    if (plan && plan[0] === x && plan[1] === y) { doAct({ a: 'move', dice: sel.slice(), x, y }); return; }
-    plan = [x, y]; snd('tick'); drawAll(); return;
-  }
-  if (mode === 'target') { const f = E.foeAt(S, x, y); if (f && E.adjFoes(S).includes(f)) { doAct({ a: pendingAct, dice: sel.slice(), tid: f.id }); return; } mode = null; drawAll(); return; }
-  // 印を調べる
-  const f = E.foeAt(S, x, y); if (f && f.known) { showFoe(f); return; }
+  if (!sel.length) { const f = E.foeAt(S, x, y); if (f && f.known) showFoe(f); return; }
+  const tg = targets(), k = E.key(x, y);
+  let ops = tg.cells[k] || [];
+  if (x === S.x && y === S.y) ops = tg.self;
+  if (!ops.length) { sel = []; hoverCell = null; drawAll(); return; }
+  if (ops.length === 1) { runOpt(ops[0], x, y); return; }
+  openPop(ops, x, y);
 }
+// 候補が複数あるときの小さなメニュー（マスのそば）
+function openPop(ops, x, y) {
+  closePop();
+  const svg = $('sheet'), m = svg.getScreenCTM(); const pt = svg.createSVGPoint(); pt.x = cx(x) + CS / 2; pt.y = cy(y); const q = pt.matrixTransform(m);
+  const el = document.createElement('div'); el.className = 'pop'; el.id = 'pop';
+  el.innerHTML = ops.map((o, i) => `<button type="button" data-i="${i}">${optLabel(o)}</button>`).join('');
+  document.body.appendChild(el);
+  const w = el.offsetWidth, h = el.offsetHeight; el.style.left = Math.max(6, Math.min(innerWidth - w - 6, q.x - w / 2)) + 'px'; el.style.top = Math.max(50, q.y - h - 8) + 'px';
+  el.onclick = e => { const b = e.target.closest('button'); if (b) runOpt(ops[+b.dataset.i], x, y); };
+}
+function closePop() { const p = $('pop'); if (p) p.remove(); }
 async function doAct(a) {
-  busy = true; const ev = E.act(S, a); sel = []; mode = null; plan = null; pendingAct = null;
+  busy = true; closePop(); hoverCell = null; const ev = E.act(S, a); sel = []; mode = null; plan = null;
   await play(ev); busy = false; save(); drawAll(); await afterEvents();
 }
 async function endTurn() {
@@ -345,6 +416,11 @@ async function play(ev) {
       case 'miracle': snd('level'); break;
       case 'heal': snd('heal'); flash(T('e.heal', { n: e.n })); break;
       case 'drink': snd('potion'); flash(T('e.drink', { k: T('pot.' + e.k) }), e.k === 'poison' ? 'bad' : ''); break;
+      case 'descend': snd('page'); printedKey = ''; flash(T('e.descend', { n: e.floor }), 'gold'); shake(); await sleep(400); break;
+      case 'hungry': flash(T('e.hungry'), 'bad'); break;
+      case 'phase': snd('dread'); flash(T('e.phase' + e.n), 'bad'); shake(); await sleep(500); break;
+      case 'ink': if (e.left <= 3) flash(T('e.ink'), 'bad'); break;
+      case 'bossdown': snd('level'); flash(T('e.bossdown'), 'gold'); await sleep(600); break;
       case 'dead': snd('lose'); break;
       case 'win': snd('win'); break;
     }
@@ -365,7 +441,7 @@ async function rollDice(vals) {
 // ================= ダイアログ =================
 let modalStack = [];
 function openModal(html, cls, onClose) {
-  const m = $('modal'); m.hidden = false; $('mbox').className = 'mbox ' + (cls || ''); $('mbox').innerHTML = html; modalStack.push(onClose || null); guard(); return $('mbox');
+  const m = $('modal'); m.hidden = false; $('mbox').className = 'mbox ' + (cls || ''); $('mbox').style.setProperty('--cw', cardW() + 'px'); $('mbox').style.setProperty('--k', (cardW() / 240).toFixed(3)); $('mbox').innerHTML = html; modalStack.push(onClose || null); guard(); return $('mbox');
 }
 function closeModal() { const m = $('modal'); m.hidden = true; $('mbox').innerHTML = ''; const f = modalStack.pop(); guard(); if (f) f(); if (!modalStack.length && S && S.pending && !busy && document.body.dataset.screen === 'play') setTimeout(openPending, 60); }
 function confirmBox(msg) {
@@ -374,10 +450,12 @@ function confirmBox(msg) {
     b.querySelectorAll('[data-r]').forEach(x => x.onclick = () => { modalStack[modalStack.length - 1] = null; closeModal(); res(x.dataset.r === '1'); });
   });
 }
-const face = n => CD.face(n);
+const face = n => CD.face(n, Math.round(15 * cardW() / 240));
+// めくったカードは主役：画面の高さの6〜7割（PC）、スマホ縦は幅の88%
+function cardW() { const vw = innerWidth, vh = innerHeight - 44; const byH = (vh - 40 - Math.min(220, vh * .26)) * 63 / 88; const byW = vw * (vw < 700 ? .88 : .6); return Math.max(220, Math.min(860, byH, byW)); }
 function foeCard(f, w) {
   const fd = D.FOES[f.kind];
-  return CD.card({ w: w || 250, type: 'foe', art: fd.art, name: T('foe.' + f.kind), badge: 'Lv' + f.lv, h: [T('c.roll'), T('c.atk'), ''],
+  return CD.card({ w: w || cardW(), type: 'foe', art: fd.art, name: T('foe.' + f.kind), badge: fd.boss ? 'BOSS' : 'Lv' + f.lv, h: [T('c.roll'), T('c.atk'), ''],
     rows: [[face(1) + face(2), T('c.hit', { n: fd.atk[0] }), ''], [face(3) + face(4), T('c.hit', { n: fd.atk[1] }), ''], [face(5) + face(6), T('c.hit', { n: fd.atk[2] }), ''], [T('c.guard', { n: fd.guard }), T('c.hp', { n: fd.hp }), T('c.loot', { n: fd.loot })]], foot: T('foe.' + f.kind + '.f') });
 }
 function showFoe(f, first) {
@@ -388,7 +466,7 @@ function showFoe(f, first) {
 }
 function chestCard(p) {
   const rows = [[face(1), T('c.trap'), ''], [face(2) + face(3), T('c.coin'), '+4'], [face(4), T('c.torch'), T('c.torchn')], [face(5), T('c.potion'), ''], [face(6), T('c.coin'), '+6']];
-  return CD.card({ w: 250, type: 'loot', art: 'hoard', name: T('c.chest'), badge: `${p.rolls.length}/3`, h: [T('c.roll'), T('c.inside'), ''], rows, foot: T('c.chest.f') });
+  return CD.card({ w: cardW(), type: 'loot', art: 'hoard', name: T('c.chest'), badge: `${p.rolls.length}/3`, h: [T('c.roll'), T('c.inside'), ''], rows });
 }
 function openPending() {
   const p = S && S.pending; if (!p || modalStack.length || S.over) return;
@@ -406,7 +484,7 @@ function openPending() {
     return;
   }
   if (p.type === 'stairs') {
-    const b = openModal(`<h3 class="mt">${T('st.t')}</h3><p class="q">${T('st.p')}</p><div class="btns"><button class="btn" data-o="stay">${T('st.stay')}</button><button class="btn go" data-o="down">${T('st.down')}</button></div>`, 'small', () => doAct({ a: 'stairs', op: 'stay' }));
+    const b = openModal(`<h3 class="mt">${T('st.t')}</h3><p class="q">${T('st.p', { n: S.floor + 1 })}</p><div class="btns"><button class="btn" data-o="stay">${T('st.stay')}</button><button class="btn go" data-o="down">${T('st.down')}</button></div>`, 'small', () => doAct({ a: 'stairs', op: 'stay' }));
     b.querySelectorAll('[data-o]').forEach(x => x.onclick = () => { modalStack[modalStack.length - 1] = null; closeModal(); doAct({ a: 'stairs', op: x.dataset.o }); });
   }
 }
@@ -431,7 +509,7 @@ function chestDialog() {
 }
 function remainsDialog() {
   const p = S.pending, g = S.ghost || {};
-  const card = () => CD.card({ w: 250, type: 'remains', art: 'remains', name: T('r.t'), badge: T('r.floor'), h: [T('c.roll'), T('r.find'), ''],
+  const card = () => CD.card({ w: cardW(), type: 'remains', art: 'remains', name: T('r.t'), badge: T('r.floor'), h: [T('c.roll'), T('r.find'), ''],
     rows: [[face(1), T('r.shade'), ''], [face(2) + face(3), T('r.coin'), '+6'], [face(4) + face(5), T('r.relic'), T('r.relic.n')], [face(6), T('r.map'), T('r.map.n')]], foot: T('r.foot', { cls: T('cls.' + (g.cls || 'knight')) }) });
   const render = () => `<div class="cardwrap flip">${card()}</div>${p.rolled ? `<div class="rollrow"><span class="mini">${face(p.rolled)}</span><b>${T('r.got.' + D.REMAINS[p.rolled])}</b></div>` : ''}<div class="btns one">${p.rolled ? `<button class="btn go" data-o="close">${T('ui.ok')}</button>` : `<button class="btn go" data-o="roll">${T('r.search')}</button>`}</div>`;
   const b = openModal(render(), 'cardm', null); snd('card');
@@ -468,15 +546,20 @@ function openBag() {
 function showResult() {
   const win = S.over === 'win';
   meta.runs++; if (win) meta.wins++; meta.best = Math.max(meta.best || 0, S.score || 0);
-  if (!win) meta.ghost = { x: S.x, y: S.y, route: S.route.slice(-80), cls: 'knight' };
+  if (!win) meta.ghost = { x: S.x, y: S.y, route: S.route.slice(-80), cls: 'knight', floor: S.floor };
   store(META, meta); clearSave();
-  const rows = [[T('res.silver'), S.silver], [T('res.torch'), S.torch * 2], [T('res.kills'), S.kills * 3], [T('res.secs'), S.secs.filter(s => s.open).length * 5], [T('res.map'), Math.round(E.explored(S) * 20)], [T('res.stairs'), win ? 20 : 0]];
-  const b = openModal(`<h3 class="mt ${win ? 'gold' : 'bad'}">${win ? T('res.win') : T('res.dead')}</h3><p class="q">${win ? T('res.win.p') : T('res.dead.p')}</p>
+  const rows = [[T('res.floor'), `${S.floor}/3`], [T('res.prev'), S.score0 || 0], [T('res.silver'), S.silver], [T('res.kills'), S.kills * 3], [T('res.torch'), S.torch * 2], [T('res.secs'), S.secs.filter(s => s.open).length * 5], [T('res.map'), Math.round(E.explored(S) * 20)], [T('res.stairs'), win ? 40 : 0]];
+  const b = openModal(`<h3 class="mt ${win ? 'gold' : 'bad'}">${win ? T('res.win') : T('res.dead')}</h3><p class="q">${win ? T('res.win.p') : T('res.dead.p', { n: S.floor })}</p>
     <table class="score">${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}<tr class="tot"><td>${T('res.total')}</td><td>${S.score}</td></tr></table>
     <p class="small">${T('res.best', { n: meta.best })}</p>
     <div class="btns"><button class="btn" data-o="title">${T('ui.title')}</button><button class="btn go" data-o="again">${T('ui.again')}</button></div>`, 'small', () => showTitle());
   b.querySelector('[data-o="title"]').onclick = () => closeModal();
   b.querySelector('[data-o="again"]').onclick = () => { modalStack[modalStack.length - 1] = null; closeModal(); startRun(); };
+}
+function openLog() {
+  const items = [...$('log').children].map(d => `<li>${ESC(d.textContent)}</li>`).join('');
+  const b = openModal(`<h3 class="mt">${T('log.t')}</h3><ul class="loglist">${items}</ul><div class="btns one"><button class="btn" data-o="close">${T('ui.close')}</button></div>`, 'small');
+  b.querySelector('[data-o="close"]').onclick = () => closeModal();
 }
 function openRules() {
   const secs = ['goal', 'dice', 'sym', 'map', 'torch', 'foe', 'cards', 'ghost'];
@@ -529,8 +612,9 @@ function guard() {
   else if (!away && guarded) { guarded = false; ignorePop++; try { history.back(); } catch (e) { ignorePop = 0; } }
 }
 function goBack() {
+  if ($('pop')) { closePop(); return; }
   if (modalStack.length) { closeModal(); return; }
-  if (pen || mode) { pen = null; mode = null; plan = null; sel = []; drawAll(); return; }
+  if (pen || sel.length) { pen = null; sel = []; hoverCell = null; drawAll(); return; }
   if (document.body.dataset.screen === 'play') { save(); showTitle(); return; }
 }
 window.addEventListener('popstate', () => { if (ignorePop) { ignorePop--; return; } guarded = false; goBack(); guard(); });
@@ -541,18 +625,37 @@ function applyLang() {
   document.title = T('doc.title');
   if (document.body.dataset.screen === 'title') showTitle();
 }
+function cellAt(X, Y) { const svg = $('sheet'); const pt = svg.createSVGPoint(); pt.x = X; pt.y = Y; const m = svg.getScreenCTM(); if (!m) return null; const p = pt.matrixTransform(m.inverse()); const x = Math.floor((p.x - OX) / CS), y = Math.floor((p.y - OY) / CS); return x < 0 || y < 0 || x > 9 || y > 11 ? null : [x, y]; }
+// ダイスを盤へドラッグして落とす（タップ選択と両対応）
+function bindDrag() {
+  let st = null, ghost = null;
+  $('dice').addEventListener('pointerdown', e => { const d = e.target.closest('.die'); if (!d || busy || !S || S.pending || S.over) return; const i = +d.dataset.i; if (S.dice[i].used) return; st = { i, x: e.clientX, y: e.clientY, el: d, moved: 0 }; });
+  window.addEventListener('pointermove', e => {
+    if (!st) return; if (!st.moved && Math.hypot(e.clientX - st.x, e.clientY - st.y) < 10) return;
+    if (!st.moved) { st.moved = 1; if (!(sel.length === 1 && sel[0] === st.i)) { sel = [st.i]; drawAll(); } ghost = st.el.cloneNode(true); ghost.className = 'die drag' + (st.i === 3 ? ' c' : ''); document.body.appendChild(ghost); }
+    ghost.style.left = (e.clientX - 25) + 'px'; ghost.style.top = (e.clientY - 25) + 'px';
+    const c = cellAt(e.clientX, e.clientY); const k = c ? c.join() : ''; if (k !== (hoverCell || []).join()) { hoverCell = c; drawSheet(); }
+  });
+  window.addEventListener('pointerup', e => {
+    if (!st) return; const s0 = st; st = null; if (ghost) { ghost.remove(); ghost = null; }
+    if (!s0.moved) return; // ただのタップは click で選ぶ
+    s0.el.dataset.dragged = '1'; setTimeout(() => delete s0.el.dataset.dragged, 50);
+    const c = cellAt(e.clientX, e.clientY); hoverCell = null; if (c) tapCell(c[0], c[1]); else drawAll();
+  });
+}
 function bind() {
   $('bBack').onclick = () => { if (document.body.dataset.screen === 'title' && !modalStack.length) { location.href = '../'; return; } goBack(); guard(); };
   $('bRules').onclick = openRules; $('bOpt').onclick = openSettings;
-  $('dice').onclick = e => { const d = e.target.closest('.die'); if (d) tapDie(+d.dataset.i); };
-  $('acts').onclick = e => { const b = e.target.closest('.act'); if (b) tapAct(b.dataset.a); };
-  $('skills').onclick = e => { const b = e.target.closest('.sk'); if (b) tapAct(b.dataset.a); };
-  $('endT').onclick = endTurn; $('bBag').onclick = openBag;
+  $('dice').onclick = e => { const d = e.target.closest('.die'); if (d && !d.dataset.dragged) { const r = document.querySelector('.die.drag'); if (!r) tapDie(+d.dataset.i); } };
+  $('acts').onclick = e => { const b = e.target.closest('.chipa'); if (b) tapAct(b.dataset.k); };
+  bindDrag();
+  $('endT').onclick = endTurn; $('bBag').onclick = openBag; $('bLog').onclick = openLog;
   $('pens').onclick = e => { const p = e.target.closest('.pen'); if (!p) return; pen = pen === p.dataset.c ? null : p.dataset.c; sel = []; mode = null; plan = null; snd('pick'); drawAll(); };
   $('sheet').addEventListener('click', e => {
     const svg = $('sheet'); const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const m = svg.getScreenCTM(); if (!m) return; const p = pt.matrixTransform(m.inverse());
-    const x = Math.floor((p.x - OX) / CS), y = Math.floor((p.y - OY) / CS); if (x < 0 || y < 0 || x > 9 || y > 11) return; tapCell(x, y);
+    const x = Math.floor((p.x - OX) / CS), y = Math.floor((p.y - OY) / CS); if (x < 0 || y < 0 || x > 9 || y > 11) return; tapCell(x, y, e);
   });
+  $('sheet').addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || !sel.length) return; const c = cellAt(e.clientX, e.clientY); const k = c ? c.join() : ''; if (k !== (hoverCell || []).join()) { hoverCell = c; drawSheet(); } });
   $('modal').addEventListener('click', e => { if (e.target === $('modal') && !(S && S.pending)) closeModal(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { goBack(); guard(); } });
   document.addEventListener('pointerdown', () => SND.unlock(), { once: true });
@@ -562,6 +665,6 @@ async function boot() {
   const sv = load(SAVE, null);
   if (sv && sv.v === 3) { showTitle(); } else showTitle();
 }
-window.ScrawlApp = { get S() { return S; }, set S(v) { S = v; }, drawAll, showTitle, startRun, enterPlay, tapDie, tapAct, tapCell, endTurn, goBack, get busy() { return busy; }, get modal() { return modalStack.length; }, closeModal, meta: () => meta };
+window.ScrawlApp = { showFoe, targets, get sel() { return sel; }, get S() { return S; }, set S(v) { S = v; }, drawAll, showTitle, startRun, enterPlay, tapDie, tapAct, tapCell, endTurn, goBack, get busy() { return busy; }, get modal() { return modalStack.length; }, closeModal, meta: () => meta };
 boot();
 })();
