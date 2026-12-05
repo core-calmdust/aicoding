@@ -234,7 +234,7 @@ function foesSVG() {
     if (f.awake) s += `<text x="${cx(f.x) + 3}" y="${cy(f.y) + 12}" font-size="13" class="hf" fill="#c0392b">!</text>`;
     s += `</g>`;
   });
-  if (S.shadow) { const [x, y] = mid(S.shadow.x, S.shadow.y); s += `<g class="shadow"><circle cx="${x}" cy="${y}" r="15" fill="#1a1020" opacity=".55"/><path d="M${x - 9} ${y + 10}Q${x - 10} ${y - 12} ${x} ${y - 13}Q${x + 10} ${y - 12} ${x + 9} ${y + 10}L${x + 5} ${y + 6}L${x} ${y + 11}L${x - 5} ${y + 6}Z" fill="#2a1a2e"/><circle cx="${x - 3.5}" cy="${y - 4}" r="1.8" fill="#ff5a4a"/><circle cx="${x + 3.5}" cy="${y - 4}" r="1.8" fill="#ff5a4a"/></g>`; }
+  if (S.shadow) { const [x, y] = mid(S.shadow.x, S.shadow.y); s += `<g class="shadow"><circle cx="${x}" cy="${y}" r="15" fill="#1a1020" opacity=".55"/><circle cx="${x}" cy="${y - 8}" r="4.2" fill="#08060c"/><path d="M${x - 8} ${y + 11}Q${x - 9} ${y - 3} ${x} ${y - 3.5}Q${x + 9} ${y - 3} ${x + 8} ${y + 11}L${x + 4.5} ${y + 7.5}L${x} ${y + 11.5}L${x - 4.5} ${y + 7.5}Z" fill="#08060c"/></g>`; }
   return s;
 }
 function lightSVG() {
@@ -560,7 +560,9 @@ function foeCard(f, w) {
   atk.forEach((n, i) => { const g0 = groups[groups.length - 1]; const fs = [i * 2 + 1, i * 2 + 2]; if (g0 && g0.n === n) g0.f.push(...fs); else groups.push({ n, f: fs }); });
   const rows = groups.map(g0 => [g0.f.map(face).join(''), T('c.hit', { n: g0.n }), '']);
   const hp = f.hpMax || fd.hp, arm = fd.armor || 0;
-  rows.push([[T('c.guard', { n: fd.guard }), T('c.hp', { n: hp }), arm ? T('c.armor', { n: arm }) : '', T('c.loot', { n: fd.loot })].filter(Boolean).join(' ・ ')]);
+  // 守りの説明行がある種類（ネズミ・ゴブリン・墓守）は、まとめの行に守りを重ねて書かない
+  const gLine = ['rat', 'goblin', 'warden'].includes(f.kind) && I.has(LANG, 'foe.' + f.kind + '.t');
+  rows.push([[gLine ? '' : T('c.guard', { n: fd.guard }), T('c.hp', { n: hp }), arm ? T('c.armor', { n: arm }) : '', T('c.loot', { n: fd.loot })].filter(Boolean).join(' ・ ')]);
   if (I.has(LANG, 'foe.' + f.kind + '.t')) rows.push([`<span style="font-weight:500">${T('foe.' + f.kind + '.t')}</span>`]);
   return CD.card({ w: w || cardW(), type: 'foe', art: fd.art, name: T('foe.' + f.kind), badge: fd.boss ? 'BOSS' : 'Lv' + f.lv, h: [T('c.roll'), T('c.atk'), ''], rows, foot: T('foe.' + f.kind + '.f') });
 }
