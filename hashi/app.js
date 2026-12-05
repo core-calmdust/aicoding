@@ -646,20 +646,36 @@ function openVSet(k) {
 // ブラウザサイズを活かしたゲーム画面に」): the common header stays on top, the bar and an information panel stand in the left column,
 // the board in the middle is cut to the islands' box (board.js frame mode: one island of sea round the figure) and as large as the
 // window allows, the controls with their names in the right column. app.css "PC play".
-const PCW = matchMedia('(min-width:1040px) and (min-height:560px)');
+// Three wide shapes (2026-12-05 ユーザー「タブレット横も PC と同じ考え方で」「縦長の PC 画面で盤の上下に大きな余白」), phones unchanged:
+//  - PCW  (a wide window, tablets held sideways too): the left column | the board | the right column (slim under 1280 px);
+//  - TALLW (a PC window about as tall as it is wide or taller): the bar and the information strip above the board, the controls
+//    under it, all as wide as the board;
+//  - TABP (a tablet held upright): the phone's bars, the board cut to the islands' box between them (the theme chip on top of it).
+const PCW = matchMedia('(min-width:960px) and (min-height:560px) and (min-aspect-ratio:1201/1000)');
+const TALLW = matchMedia('(min-width:1040px) and (min-height:560px) and (max-aspect-ratio:6/5)');
+const TABP = matchMedia('(min-width:700px) and (max-width:1039px) and (min-height:560px) and (max-aspect-ratio:6/5)');
+const framed = () => PCW.matches || TALLW.matches || TABP.matches;
 function fitFrame(P) {
-  const w = $('#pBoardWrap'); P = P || (G && G.bp);
-  if (!PCW.matches || !board || !P) { w.style.width = w.style.height = ''; if (board) board.unframe(); return; }
-  const pl = $('#play'), cs = getComputedStyle(pl), top = $('#home .top');
-  if (top) document.body.style.setProperty('--topH', top.offsetHeight + 'px');
-  const gap = parseFloat(cs.columnGap) || 20, aw = pl.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - $('.pleft').offsetWidth - $('.pctl').offsetWidth - gap * 2;
-  const ah = pl.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-  const cap = Math.max(92, Math.min(170, Math.min(aw, ah) / 7));
-  const f = board.frameFor(P, Math.max(200, aw), Math.max(200, ah), cap);
+  const w = $('#pBoardWrap'), pl = $('#play'); P = P || (G && G.bp);
+  w.style.width = w.style.height = w.style.flex = w.style.alignSelf = ''; pl.style.removeProperty('--fw');
+  if (!framed() || !board || !P) { if (board) board.unframe(); return; }
+  const cs = getComputedStyle(pl), top = $('#home .top');
+  if (top && !TABP.matches) document.body.style.setProperty('--topH', top.offsetHeight + 'px');
+  const px = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), py = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+  let aw, ah, chip = 0;
+  if (PCW.matches) { const gap = parseFloat(cs.columnGap) || 20; const own = getComputedStyle($('.pctl')).gridColumnStart === '3'; aw = pl.clientWidth - px - $('.pleft').offsetWidth - (own ? $('.pctl').offsetWidth + gap * 2 : gap); ah = pl.clientHeight - py; }
+  else if (TALLW.matches) { const gap = parseFloat(cs.rowGap) || 16; aw = pl.clientWidth - px; ah = pl.clientHeight - py - $('.pleft').offsetHeight - $('.pctl').offsetHeight - gap * 2; }
+  else { const r = w.getBoundingClientRect(); aw = r.width; ah = r.height; const pal = $('#pPal'); if (pal && pal.offsetHeight) chip = pal.offsetTop + pal.offsetHeight + 6; }
+  // cells: a seventh of the shorter side of the free area, between 80 and 200 px (a small figure fills the screen without
+  // islands so large that they look clumsy)
+  const cap = Math.max(80, Math.min(200, Math.min(aw, ah - chip) / 7));
+  const f = board.frameFor(P, Math.max(200, aw), Math.max(200, ah), cap, chip);
   w.style.width = f.w + 'px'; w.style.height = f.h + 'px';
+  if (TABP.matches) { w.style.flex = 'none'; w.style.alignSelf = 'center'; }
+  if (TALLW.matches) pl.style.setProperty('--fw', Math.max(f.w, Math.min(aw, 920)) + 'px');
 }
 addEventListener('resize', () => { clearTimeout(fitFrame.t); fitFrame.t = setTimeout(() => { if (document.body.dataset.screen === 'play' && G) fitFrame(); }, 60); });
-PCW.addEventListener && PCW.addEventListener('change', () => { if (G) { fitFrame(); if (board) board.resize(); } });
+[PCW, TALLW, TABP].forEach(m => m.addEventListener && m.addEventListener('change', () => { if (G) { fitFrame(); if (board) board.resize(); } }));
 // the left panel under the bar: the sea of this stage, the ★★★ target (a bar that empties as the clock runs), the level, its techniques
 // (each opens its page of the rules tour) and how much of the level is cleared. Hidden on phones and tablets (app.css).
 function sideInfo() {
@@ -723,7 +739,7 @@ function ensureBoard() {
     theme: DB.theme, sound: SND, haptics: () => DB.vib, hq: hqOn,
     // the theme label over the board's top-left: its bottom edge + room for a node's glow (the figure stays below it)
     // (a phone on its side: the chip sits in the left column, off the sea — app.css)
-    frame: () => PCW.matches,
+    frame: () => framed(),
     topGap: () => { const e = $('#pPal'); return e && e.childElementCount && e.offsetHeight && !LAND_LOW.matches ? e.offsetTop + e.offsetHeight + 10 : 0; },
     topGapW: () => { const e = $('#pPal'); return e && e.offsetWidth && !LAND_LOW.matches ? e.offsetLeft + e.offsetWidth : 0; },
     onMove: (st, ev) => { if (!G) return; if (ev.type !== 'blocked') hideTip(); if (ev.type === 'blocked') tip(t('g.blocked'), 1800); if (ev.type === 'back' || ev.type === 'reset') G.undos++;

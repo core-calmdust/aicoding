@@ -196,11 +196,12 @@ function create(cv, opts) {
     // a wide PC window (app.js fitFrame, 2026-12-05 ユーザー「PCだとゲーム画面がスカスカ」): the frame is cut to the islands' box,
     // with FM cells of sea from each outer island's centre to the edge (about one island of sea round the figure)
     if (!opts.mini && opts.frame && opts.frame()) {
-      const bb = box(); tr = fixTr == null ? fitBox(W, H, 1e9).tr : fixTr;
+      // (a band of fixTop px on top stays free for the theme chip — the tablet held upright keeps it over the board)
+      const T = Math.min(fixTop, H * .3), bb = box(); tr = fixTr == null ? fitBox(W, H - T, 1e9).tr : fixTr;
       const ew = (tr ? bb.h : bb.w) + FM * 2, eh = (tr ? bb.w : bb.h) + FM * 2;
-      cell = Math.min(W / ew, H / eh, fixCap || 1e9);
+      cell = Math.min(W / ew, (H - T) / eh, fixCap || 1e9);
       const cx = tr ? (bb.y0 + bb.y1) / 2 : (bb.x0 + bb.x1) / 2, cy = tr ? (bb.x0 + bb.x1) / 2 : (bb.y0 + bb.y1) / 2;
-      ox = Math.round(W / 2 - (cx + .5) * cell); oy = Math.round(H / 2 - (cy + .5) * cell);
+      ox = Math.round(W / 2 - (cx + .5) * cell); oy = Math.round(T + (H - T) / 2 - (cy + .5) * cell);
       r = cell * .4; bw = cell * .25;
       return paint();
     }
@@ -251,7 +252,7 @@ function create(cv, opts) {
   // the islands' box (grid cells, untransformed) and the frame that fits it in an area (PC: the frame is sized from this)
   // (a big figure — 10 cells or more across — keeps three quarters of a cell, so the islands stay as large as before)
   let FM = 1;
-  let fixTr = null, fixCap = 0;
+  let fixTr = null, fixCap = 0, fixTop = 0;
   function box() { let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1; for (const p of P.I) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); } FM = Math.max(x1 - x0, y1 - y0) >= 9 ? .75 : 1; return { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0 }; }
   function fitBox(aw, ah, cap) {
     const bb = box(), f = t => Math.min(aw / ((t ? bb.h : bb.w) + FM * 2), ah / ((t ? bb.w : bb.h) + FM * 2), cap);
@@ -484,8 +485,8 @@ function create(cv, opts) {
     setTheme(k) { T = SCENES[k] || SCENES.lagoon; stripKey = ''; layout(); },
     setPalette() {}, resize: layout,
     // PC: the frame size for an area (aw × ah, cells at most cap px); the turn chosen here is kept by the layout (null: free again)
-    frameFor(p, aw, ah, cap) { const P0 = P; P = p; const f = fitBox(aw, ah, cap); P = P0; fixTr = f.tr; fixCap = cap; return f; },
-    unframe() { fixTr = null; fixCap = 0; },
+    frameFor(p, aw, ah, cap, top) { top = top || 0; const P0 = P; P = p; const f = fitBox(aw, ah - top, cap); P = P0; fixTr = f.tr; fixCap = cap; fixTop = top; f.h += top; return f; },
+    unframe() { fixTr = null; fixCap = 0; fixTop = 0; },
     destroy() { if (ro) ro.disconnect(); wcv.remove(); cancelAnimationFrame(raf); cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerup', onUp); cv.removeEventListener('pointercancel', onCancel); P = null; },
     // a programmatic move (the demo, the rules tour): lay or lift a bridge with the same animation and sound
     set(e, v, from) { return apply(e, v, from, 'auto'); },
