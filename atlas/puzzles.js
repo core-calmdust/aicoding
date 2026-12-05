@@ -990,7 +990,7 @@
     ICO: { Win: '<path d="M5 18h14M6 18l-1-9 4 3 3-6 3 6 4-3-1 9"/>', Tac: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>' },
     fetch() {
       const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-      return Promise.all([fetch(this.url).then(r => r.json()), ld('../uttt/i18n-ut.js?v=1'), ld('../uttt/i18n-ut-more.js?v=2')]).then(([d, ...src]) => {
+      return Promise.all([fetch(this.url).then(r => r.json()), ld('../uttt/i18n-ut.js?v=2'), ld('../uttt/i18n-ut-more.js?v=3')]).then(([d, ...src]) => {
         const w = { I18N: {} }; ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'].forEach(l => { w.I18N[l] = {}; });
         for (const tx of src) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) {} }
         this.I = w.I18N; d.levels = d.themes; return d;
@@ -2732,7 +2732,7 @@
         const rb = Math.floor(r / 9), took = !mid.own[rb]; await Z.play(r); if (p !== cur) return;
         const aft = Z.pos(), wonB = took && aft.own[rb] === 3 - p.me, st = Z.state(), bn = B.tx('bname', ctx.lang) || [];
         Z.mark([{ m: r, cls: 'ng' }]);
-        return utFail(p, B.tx(wonB ? 'pz.why.took' : 'pz.why.far', ctx.lang, { r: utSpot('ng'), b: bn[rb] || '', t: st.forced >= 0 ? bn[st.forced] || '' : B.tx('ls.anywhere', ctx.lang), n: left - 1, c: utName(p.me) }));
+        return utFail(p, B.tx((wonB ? 'pz.why.took' : 'pz.why.far') + (st.forced >= 0 ? '' : 'Free'), ctx.lang, { r: utSpot('ng'), b: bn[rb] || '', t: st.forced >= 0 ? bn[st.forced] || '' : '', n: left - 1, c: utName(p.me) }));
       }
       await sleep(250); if (p !== cur) return;
       const r = await Z.reply(p.n - p.used); if (p !== cur || stopped) return;

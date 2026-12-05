@@ -1853,7 +1853,7 @@ function pzWhy(Pz, o) {
   if (o.last) return t('pz.why.last', { m: o.m });
   const took = !o.mid.own[mB(o.reply)] && o.after.own[mB(o.reply)] === 3 - Pz.me;
   const v = { r: mvIn(null, o.reply), b: bn[mB(o.reply)], t: o.after.forced >= 0 ? bn[o.after.forced] : t('ls.anywhere'), n: o.left, c: pname(Pz.me) };
-  return t(took ? 'pz.why.took' : 'pz.why.far', v);
+  return t((took ? 'pz.why.took' : 'pz.why.far') + (o.after.forced >= 0 ? '' : 'Free'), v);   // (sent to a decided board: 「次はどの小盤にも置けますが」, 2026-12-05)
 }
 function pzFail(Pz, why) {
   Pz.state = 'fail'; Pz.busy = false; update(false); playChime(false); renderPuzzleCard();
@@ -1993,7 +1993,7 @@ function crExplain(i, j) {   // { kind, txt } for move i (played from position i
   const v = { b: crName(pos, b), r: fm.r != null ? '<bdi>' + mvIn(null, fm.r) + '</bdi>' : '', tb: fm.tb != null ? bn[fm.tb] : '', t: fm.t >= 0 ? bn[fm.t] : '' };
   if (ab.res === me) return { kind: 'take', txt: t('cr.missWin', v) };
   if (fm.k === 'lose' && fb.k !== 'lose') return { kind: 'send', txt: t('cr.allowWin', v) };
-  if (fm.k === 'take' && fb.k !== 'take' && fb.k !== 'lose') return { kind: 'send', txt: t('cr.gift', v) };
+  if (fm.k === 'take' && fb.k !== 'take' && fb.k !== 'lose') return { kind: 'send', txt: t(fm.t >= 0 ? 'cr.gift' : 'cr.giftFree', v) };
   if (fm.k === 'free' && fb.k !== 'free') return { kind: 'free', txt: t('cr.free', v) };
   if (tookB && !tookM) return { kind: 'take', txt: t('cr.missTake', Object.assign(v, { tb: bn[mB(b)] })) };
   if (tookM && !tookB) return { kind: 'look', txt: t('cr.tookBad', v) };

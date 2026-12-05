@@ -7710,7 +7710,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     .then(() => { const U = AtlasLsBreakthrough.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   /* uttt (2026-12-05): the data is uttt/lessons.json (the 2D's), the words the 2D's over uttt/ls-facts.js — atlas/ls-uttt.js (loaded the first time) */
-  const UTTT = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsUttt) return res(); const sc = document.createElement('script'); sc.src = 'ls-uttt.js?v=1'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  const UTTT = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsUttt) return res(); const sc = document.createElement('script'); sc.src = 'ls-uttt.js?v=2'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsUttt.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   /* diamond (2026-11-30 担当G): the data, ビーダマライム's words and the board facts are diamond/lessons.json + diamond/lessons.js,

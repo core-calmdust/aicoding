@@ -206,13 +206,13 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
 <script src="../shared/tapword.js?v=1"></script>
 <script src="lazy.js?v=654"></script>
 <script src="puzzle-lines.js?v=2"></script>
-<script src="puzzles.js?v=81"></script>
+<script src="puzzles.js?v=82"></script>
 <script>/* lessons / openings on the 3D table (lessons3d.js, 1.5 MB): only when a lesson list or a lesson opens, or in idle time once a
    game's board is on show (2026-12-01; it was loaded up front). Until then AtlasLessons is this light stand-in: has() from the list below
    (keep it = the DATA keys at the end of lessons3d.js — lessons3d.js warns in the console when they differ), list / next / data wait for the
    file; AtlasLessons.load() → Promise of the real AtlasLessons. A game whose own adapter has lessons (Atlas3D[id].lessons) counts too. */
 (function () {
-  var SRC = 'lessons3d.js?v=464', p = null;
+  var SRC = 'lessons3d.js?v=465', p = null;
   var IDS = ['uttt', 'breakthrough', 'diamond', 'foxgeese', 'konane', 'ugolki', 'fanorona', 'agon', 'latrunculi', 'dots', 'morris', 'mancala', 'tafl', 'shogi', 'chess', 'reversi', 'gomoku', 'go', 'checkers', 'xiangqi', 'janggi', 'backgammon', 'hex', 'amazons', 'connect4'];
   function load() { return p || (p = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = SRC;
     s.onload = function () { var L = window.AtlasLessons; if (L && !L.lite) res(L); else { p = null; rej(new Error('lessons3d.js')); } };
