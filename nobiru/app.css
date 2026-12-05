@@ -1502,7 +1502,7 @@ body[data-aq=day] #play .ppal .ppar{color:#8a5400}
   body[data-screen=play] .clearov .clvg{gap:5px;padding:var(--sp-1)}
 }
 /* phones: the result card's two quiet buttons share a row, the next one takes the full width under them (no word cut in any language) */
-@media (max-width:999px){.cact{grid-template-columns:1fr 1fr}.cact #cNext,.cact #cHome{grid-column:1/-1}.cact .btn{font-size:var(--fs-2);padding-inline:var(--sp-1)}}
+@media (max-width:999px){.cact{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr)}.cact .btn{font-size:var(--fs-2);padding-inline:var(--sp-1)}}
 /* ==================================================================================================================================
    (2026-12-05 独立レビュー3) the wide play screen, rebuilt on one grid: margins 32, gaps 16/24/32, the plates one shared part (a 3 px pixel
    frame on four sides and a 3 px shadow under it, padding 16, an opaque face, a 20 px title and 16 px text). app.js playLayout() places the
@@ -1943,10 +1943,10 @@ body[data-aq=day] .pauseov{background:rgba(40,30,20,.4)!important}
 .tabpill{border-style:solid!important;border-width:0!important;border-image:var(--bx-sel) 4 fill / 8px / 0 stretch!important;background:transparent!important;box-shadow:none!important;display:block!important}
 :is(.btn,.cb,.pb):active:not(:disabled){transform:translateY(2px)}
 .sgbar button.on,.sgbar button.on *{color:#fff!important}
-/* the shared header: as slim as the other games' bars (56 px), flat pixel icons (24 px, a 44 px tap area round each), a bigger title in
+/* the shared header: flat pixel icons (24 px) at the spacing of before (2026-12-06「上のアイコン群と周辺との間が狭すぎる」), a bigger title in
    pixel letters with a stepped outline */
-.top{min-height:56px!important;padding-block:4px!important;border-image:none!important;background:var(--card)!important;box-shadow:0 3px 0 0 var(--pxo)!important}
-.top .ib{width:36px!important;height:36px!important;border-image:none!important;background:transparent!important;box-shadow:none!important;color:var(--acc2)!important}
+.top{min-height:56px!important;border-image:none!important;background:var(--card)!important;box-shadow:0 3px 0 0 var(--pxo)!important}
+.top .ib{border-image:none!important;background:transparent!important;box-shadow:none!important;color:var(--acc2)!important}
 .top .ib svg.pxi{width:24px!important;height:24px!important}
 .top .ib::after{content:'';position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
 .top .series{font-size:var(--fs-1)!important;margin-block:0!important;min-height:0!important}
@@ -1959,15 +1959,54 @@ body[data-aq=night] .top .logo span{color:#ffcf6e!important}
 .tabs button svg.pxi{width:24px!important;height:24px!important;fill:currentColor!important;stroke:none!important}
 .tabs button.on{color:var(--text)!important}
 /* the stage list's cards: one frame (the room's own), the picture fills its place, no ring; the name wraps instead of running out */
-.lvart{background:none!important;box-shadow:none!important;width:72px!important;height:72px!important}
-.lvcv{inset:0!important;width:72px!important;height:72px!important;background:none!important;box-shadow:none!important;image-rendering:pixelated}
+.lvart{background:none!important;box-shadow:none!important}
+.lvcv{inset:0!important;background:none!important;box-shadow:none!important;image-rendering:pixelated}
 .lvring{display:none!important}
 .lvnm{word-break:normal!important;overflow-wrap:anywhere!important;white-space:normal!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-width:0}
 .lv .lvtx{min-width:0;overflow:hidden}
-@media (max-width:999px){.stpanel .lvart{width:56px!important;height:56px!important}.stpanel .lvcv{width:56px!important;height:56px!important}.stpanel .lvnm{font-size:var(--fs-2)}}
+@media (max-width:999px){.stpanel .lvnm{font-size:var(--fs-2)}}
 /* the LEVEL screen's tiles: the room fills the tile between its number and its stars */
 .stt{background:transparent!important}
 .stt canvas{inset:30px 6px 28px!important;width:calc(100% - 12px)!important;height:calc(100% - 58px)!important;image-rendering:pixelated}
 @media (min-width:1000px){.stt canvas{top:40px!important;height:calc(100% - 68px)!important}}
 html[lang=ar] .lvnm{padding-block:4px!important}
 @media (max-width:379px){.stpanel .lvnm{font-size:var(--fs-1)!important}}
+/* ==================================================================================================================================
+   (2026-12-06 ユーザー「レベル10とかのボックスは…こんなに大きくなくて良いし、中身次第でボックス内のレイアウトが変わりすぎてる」) the stage list's
+   LEVEL card on one fixed grid, the same for every card: the room (left), then LEVEL n · the name (two lines' room, always) · the rule
+   marks (one row; app.js fitRic folds the rest into "+n") · the progress bar. The stars or the lock sit at the top corner. */
+.lv{display:grid!important;grid-template-columns:var(--lva) minmax(0,1fr);align-items:start!important;column-gap:var(--sp-1)!important;padding:10px 12px 10px 10px!important;--lva:64px;--lvh:22px}
+.lvart{width:var(--lva)!important;height:var(--lva)!important;align-self:start;margin-top:var(--lvat,20px)}
+.lvcv{width:var(--lva)!important;height:var(--lva)!important}
+.lv .lvtx{display:grid!important;grid-template-rows:16px calc(var(--lvh) * 2) 22px 14px;row-gap:3px;padding:0!important;gap:3px 0!important;flex:none!important}
+.lv .lvno{height:16px;line-height:16px;padding-inline-end:56px!important;white-space:nowrap;overflow:hidden}
+.lv .lvnm{line-height:var(--lvh)!important;height:calc(var(--lvh) * 2);align-self:start;padding-block:0!important}
+.lv .lvr{display:flex!important;flex-wrap:nowrap!important;gap:4px;margin:0!important;min-height:0!important;height:22px;overflow:hidden;align-items:center}
+.lv .ric{flex:none;width:20px!important;height:20px!important}.lv .ric svg{width:13px!important;height:13px!important}
+.lv .ric[hidden]{display:none!important}
+.lv .ricm{font-style:normal;font-family:'DotGothic16','Jost',sans-serif;font-size:12px;width:auto!important;padding-inline:3px;min-width:20px}
+.lv .lvr .lvst{position:absolute!important;top:10px;inset-inline-end:12px;margin:0!important;line-height:16px!important}
+.lv .lk{top:10px!important;inset-inline-end:12px!important}
+.lv .lvpg{margin:0!important;height:14px}
+html[lang=ar] .lv{--lvh:24px}html[lang=ar] .lv .lvnm{padding-block:0!important}
+@media (max-width:999px){.lv{--lva:50px;--lvh:18px;--lvat:24px;padding:8px 8px 8px 8px!important}.lv .lvr .lvst,.lv .lk{top:8px!important;inset-inline-end:8px!important}.lv .lvno{padding-inline-end:48px!important}}
+/* the clear's drawn title (app.js pxLogo): no plate, no font, no swash — the logo carries its own wave */
+.clearov .ctitle.pxl{display:block!important;padding:0!important;background:none!important;box-shadow:none!important;border:0!important;text-shadow:none!important;line-height:0;margin:0 auto var(--sp-1)}
+.ctitle.pxl canvas.pxlogo{display:block;margin:0 auto;image-rendering:pixelated;animation:pxPop .5s cubic-bezier(.2,1.6,.4,1) both}
+.clearov.ff .ctitle.pxl canvas{animation-duration:.15s}
+.clearov .cbox:has(.ctitle.pxl) .cswash{display:none}
+@keyframes pxPop{0%{opacity:0;transform:translateY(12px) scale(.6)}100%{opacity:1;transform:none}}
+.lvx .lvxpx{line-height:0;display:flex;justify-content:center}
+.lvx .lvxpx canvas.pxlogo{image-rendering:pixelated;animation:pxPop .5s .08s cubic-bezier(.2,1.6,.4,1) both}
+.top .icons{margin-inline-start:var(--sp-2)!important}   /* (the title keeps 16 px from the icons, as before) */
+/* (2026-12-06 ユーザー「上のアイコン群と周辺との間が狭すぎる。スペースは前くらいあって良い」＋「タイトル文字は大きめに」) phones: the icons keep
+   the old spacing (44 px each, 8 px apart, 10 px from the edge) on the series row, and the title has the whole row under them */
+@media (max-width:999px){
+  #app header.top,header.top{display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"series icons" "logo logo";align-items:center;row-gap:0}
+  header.top .brand{display:contents!important}
+  header.top>.sp{display:none!important}
+  header.top .series{grid-area:series;align-self:center}
+  header.top .logo{grid-area:logo;justify-self:start;font-size:clamp(22px,6.4vw,30px)!important}
+  header.top .icons{grid-area:icons;margin-inline-start:var(--sp-2)!important}
+}
+.lvx:has(.lvxpx canvas) .lvxr{display:none}   /* (the logo carries its own wave) */

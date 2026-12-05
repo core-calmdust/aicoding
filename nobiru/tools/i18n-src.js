@@ -2,6 +2,8 @@
    page words (hitofude/i18n.js: menus, rankings, rewards, sync …) and writes nobiru/i18n.js. Order of every row:
    ja en zh zh-TW ko es fr pt de ru tr id hi ar */
 module.exports = {
+  // (2026-12-06 ユーザー「一時停止中ではなくおやすみちゅうに変更」) the pause: Anagon napping in the sand
+  'g.paused': ['おやすみちゅう', 'Napping...', '睡午觉中…', '睡午覺中…', '쿨쿨 낮잠 중', 'Echando la siesta...', 'Petite sieste...', 'Tirando uma soneca...', 'Nickerchen...', 'Тихий час...', 'Şekerleme...', 'Lagi bobo...', 'झपकी चल रही है...', 'غفوة صغيرة...'],
   'p.diff': ['むずかしさ', 'LEVEL', '难度', '難度', '난이도', 'NIVEL', 'NIVEAU', 'NÍVEL', 'STUFE', 'УРОВЕНЬ', 'ZORLUK', 'TINGKAT', 'स्तर', 'المستوى'],
   'p.over': ['目標オーバー', 'over the target', '超过目标', '超過目標', '목표 초과', 'fuera de objetivo', 'objectif dépassé', 'acima da meta', 'über dem Ziel', 'выше цели', 'hedef aşıldı', 'lewat target', 'लक्ष्य से ज़्यादा', 'تجاوز الهدف'],
   // (2026-12-05) the aquarium's time (settings) and the guide plate of the wide play screen
