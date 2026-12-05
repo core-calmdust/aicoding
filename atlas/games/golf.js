@@ -238,7 +238,7 @@
 
     /* ---------- the course scenery (instead of the room), switched by a button ---------- */
     // (the board pops in from above when shown: the ground follows it to where it rests — set again with every framing)
-    const scenAt = () => { if (!scen) return; board.updateMatrixWorld(true); const v = new TH.Vector3(); board.getWorldPosition(v); scen.position.set(v.x, Math.min(v.y, 0), v.z); };
+    const scenAt = () => { if (!scen) return; board.updateMatrixWorld(true); const v = new TH.Vector3(); board.getWorldPosition(v); scen.position.set(v.x, Math.min(v.y, 0) - .3 * U.K, v.z); };   // (2026-12-05 ユーザー：低いタイルがちらつく — a tile as low as the board's foot lay in the very plane of the land: the land a hair lower)
     const SCK = 'atlas-golf-scene';
     let sceneOn = ls.get(SCK) !== '0', scen = null, scenTh = '';
     // (2026-12-04 全コース90点に) a landscape is lit as out of doors, whatever room the table stands in and whatever the hour: the room's
@@ -300,11 +300,12 @@
     function bob() {   // the capsules float and turn while there are any (a gentle frame loop, as the neon boards)
       cancelAnimationFrame(bobRaf); if (stopped) return;
       let last = 0;
-      const step = now => { if (stopped) return; bobRaf = requestAnimationFrame(step); if (now - last < 33) return; last = now;
+      const step = now => { if (stopped) return; bobRaf = requestAnimationFrame(step); const smooth = sceneOn && ((MG.sea && MG.sea()) || (U && U.flag));   // (2026-12-05 ユーザー：60fpsでも良い) the scenery's own motion — cars, sea, the flag — every frame; the rest at 30
+        if (!smooth && now - last < 33) return; last = now;
         if (document.hidden) return;
         const idle = T3.decoOn && !T3.decoOn() && !document.documentElement.classList.contains('hand-drag');   // (no input for a while: the capsules and the water rest — but what moves in the scenery, the cars, the windmills, keeps moving while it is on the screen: 2026-12-05 ユーザー)
-        if (idle && !(MG.sea && MG.sea() && sceneOn) && !(millLive && MG.mill && MG.mill(tv()))) return;
-        const s = now / 1000, fl = U && (U.water || (MG.sea && MG.sea() && sceneOn)) && MG.flow && MG.flow(s), any = itemsG.some(g => g && g.visible), wd = windStep(now), ml = millLive && MG.mill && MG.mill(tv()); if (!fl && !any && !wd && !ml) return; if (fl || wd || ml) kick(60);
+        if (idle && !(MG.sea && MG.sea() && sceneOn) && !(millLive && MG.mill && MG.mill(tv())) && !(U && U.flag && windLv() > 0)) return;
+        const s = now / 1000, fl = U && (U.water || (MG.sea && MG.sea() && sceneOn)) && MG.flow && MG.flow(s), any = itemsG.some(g => g && g.visible), wd = windStep(now), ml = millLive && MG.mill && MG.mill(tv()), fw = flagStep(s); if (!fl && !any && !wd && !ml && !fw) return; if (fl || wd || ml || fw) kick(120);
         itemsG.forEach((g, i) => { if (!g) return; g.userData.orb.position.y = 3 + Math.sin(s * 2 + i) * .5; g.userData.orb.rotation.y = s * 1.4 + i; g.userData.ring.rotation.z = s * .8 + i; }); kick(60); };
       bobRaf = requestAnimationFrame(step);
     }
@@ -466,7 +467,7 @@
       windG = new TH.Group(); ov.add(windG);
       const n = Math.min(16, 3 + lvl * 2);
       for (let i = 0; i < n; i++) {
-        const len = (2.6 + lvl * .7 + Math.random() * 2) * k, g = new TH.PlaneGeometry(len, (.3 + Math.random() * .22) * k, 18, 1).rotateX(-Math.PI / 2), a = g.attributes.position, amp = (.1 + Math.random() * .22) * k, ph = Math.random() * 6.28, curl = Math.random() < .3;
+        const len = (2.6 + lvl * .7 + Math.random() * 2) * k, g = new TH.PlaneGeometry(len, (.16 + Math.random() * .14) * k, 18, 1).rotateX(-Math.PI / 2), a = g.attributes.position, amp = (.1 + Math.random() * .22) * k, ph = Math.random() * 6.28, curl = Math.random() < .3;
         for (let j = 0; j < a.count; j++) { const t = a.getX(j) / len + .5, e = curl ? Math.max(0, t - .55) / .45 : 0; a.setZ(j, a.getZ(j) + Math.sin(t * 4.2 + ph) * amp * (.3 + t * .7) + e * e * amp * 2.4); a.setY(j, Math.sin(t * 3.1 + ph * 1.7) * amp * .35 + e * e * amp * 1.2); }
         const me = new TH.Mesh(g, new TH.MeshBasicMaterial({ map: windT, transparent: true, opacity: 0, depthWrite: false, side: TH.DoubleSide, fog: false, toneMapped: false })); me.rotation.y = -ang; me.renderOrder = 6; me.visible = false; windG.add(me);
         windS.push({ m: me, t: -Math.random() * 3, d: 0, x: 0, z: 0 });
@@ -481,9 +482,12 @@
         if (!s.d) { const c = D.cells[Math.random() * D.cells.length | 0], p = W3(c.x, c.y, E.ground(h, c.x, c.y)); s.d = 1.5 + Math.random() * 1.3; const off = (Math.random() - .5) * 3 * D.k;
           s.x = p[0] - D.dx * D.sp * s.d * .5 - D.dz * off; s.z = p[2] - D.dz * D.sp * s.d * .5 + D.dx * off; s.y = p[1] + (.5 + Math.random() * 1.6) * D.k; s.m.visible = true; }
         if (s.t > s.d) { s.m.visible = false; s.m.material.opacity = 0; s.d = 0; s.t = -(.2 + Math.random() * (3.2 / D.lvl)); continue; }
-        s.m.position.set(s.x + D.dx * D.sp * s.t, s.y, s.z + D.dz * D.sp * s.t); s.m.material.opacity = Math.sin(Math.PI * s.t / s.d) * Math.min(.95, .6 + D.lvl * .07); }
+        s.m.position.set(s.x + D.dx * D.sp * s.t, s.y, s.z + D.dz * D.sp * s.t); s.m.material.opacity = Math.sin(Math.PI * s.t / s.d) * Math.min(.7, .34 + D.lvl * .06); }
       return true;
     }
+    // (2026-12-05 ユーザー：風の強さで旗がなびく方向とバタバタする感じ) the flag flies down the wind and flaps the harder it blows
+    const windLv = () => { const w = h.wind || [0, 0], v = Math.hypot(w[0], w[1]); return v < 1 ? 0 : Math.max(1, Math.round(v / 10)); };
+    function flagStep(t) { if (!U || !U.flag || !MG.flagWave || !U.xz) return false; const w = h.wind || [0, 0], p0 = U.xz(0, 0), p1 = U.xz(w[0], w[1]); return MG.flagWave(U.flag, t, Math.atan2(p1[1] - p0[1], p1[0] - p0[0]), windLv()); }
     function windShow() {
       if (windH !== h) { windH = h; windFx(); if (windS.length) bob(); }
       const w = h.wind || [0, 0], v = Math.hypot(w[0], w[1]);

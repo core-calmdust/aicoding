@@ -25,6 +25,14 @@ for (let i = 0; i < 3000; i++) {
   if (good) mapsOk++; else if (mapsOk + 1 > i - 3) console.log('NG 地図', i, !!keyAt, keyAt && a[keyAt], stairs && b[stairs], stairs && a[stairs]);
 }
 ok(mapsOk === 3000, `地図 3000枚中 ${mapsOk} 枚が「鍵→鍵の扉→階段」の順で到達できる`);
+// 3階：ボスの巣まで「鍵→鍵の扉」の順で行ける
+let bossOk = 0;
+for (let i = 0; i < 600; i++) { const S = E.newRun(i * 40503 + 7, 'normal'); for (let f = 0; f < 2; f++) { S.pending = { type: 'stairs' }; E.act(S, { a: 'stairs', op: 'down' }); }
+  const b = S.foes.find(f => f.kind === 'scribe'); const a1 = reachAll(S, false), b1 = reachAll(S, true); let keyAt; for (let y = 0; y < 12; y++) for (let x = 0; x < 10; x++) if (S.cells[y][x].t === 'k') keyAt = E.key(x, y);
+  const adj = [[1,0],[-1,0],[0,1],[0,-1]].some(([dx, dy]) => b1[E.key(b.x + dx, b.y + dy)]);
+  if (S.floor === 3 && b && keyAt && a1[keyAt] && adj) bossOk++; }
+ok(bossOk === 600, `3階の地図 600枚中 ${bossOk} 枚でボスの隣まで行ける`);
+{ const S = E.newRun(9, 'normal'); S.pending = { type: 'stairs' }; const h = S.hp; S.hp = 10; E.act(S, { a: 'stairs', op: 'down' }); ok(S.floor === 2 && S.torch === S.torchMax && S.hp === 15, '階段：次の階へ、松明が戻り、体力+5'); E.act(S, { a: 'stairs', op: 'down' }); ok(S.floor === 2, '階段の確認なしでは下りない'); }
 // 3. 同じシード・同じ操作で同じ結果
 const r1 = A.playRun(42, 'normal', 'smart'), r2 = A.playRun(42, 'normal', 'smart');
 ok(JSON.stringify(r1) === JSON.stringify(r2), '再現性');
@@ -44,6 +52,6 @@ ok(JSON.stringify(r1) === JSON.stringify(r2), '再現性');
 // 行商人：買値で薬の正体の見当がつく
 { const S = E.newRun(22, 'normal'); S.potions = ['red']; S.silver = 0; S.pending = { type: 'shop', bought: {} }; const ev = E.act(S, { a: 'shop', op: 'sell', i: 0 }); ok(ev[0].price === D.POTIONS[S.potMap.red].price && S.silver === ev[0].price && S.priceSeen.red === ev[0].price, '薬を売ると買値がメモに残る'); }
 // 6. ボットが最後まで遊べる（落ちない・止まらない）
-let fin = 0; for (let i = 0; i < 200; i++) { const S = A.playRun(5000 + i, 'normal', 'smart', 90); if (S.over) fin++; }
+let fin = 0; for (let i = 0; i < 200; i++) { const S = A.playRun(5000 + i, 'normal', 'smart', 240); if (S.over) fin++; }
 ok(fin >= 190, `ボット200回中 ${fin} 回が決着（勝ちか倒れ）`);
 console.log(`test: ${pass} ok, ${fail} NG`); process.exit(fail ? 1 : 0);

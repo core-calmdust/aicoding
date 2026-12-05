@@ -183,8 +183,8 @@
   function table(mb, x, y, z, c1, c2) { mb.cyl(.13, .13, .02, 8, x, y + .2, z, '#f4efe2'); mb.cyl(.015, .03, .2, 5, x, y, z, '#bfb7a6', true); for (let k = 0; k < 3; k++) { const a = k * 2.1 + .5; mb.box(.08, .1, .08, x + Math.cos(a) * .21, y, z + Math.sin(a) * .21, '#8a6a48'); mb.box(.08, .1, .02, x + Math.cos(a) * .25, y + .1, z + Math.sin(a) * .25, '#8a6a48', -a + Math.PI / 2); } parasol(mb, x, y, z, .3, .56, c1, c2); }
   function flag(mb, x, y, z, h, c) { mb.cyl(.01, .012, h, 5, x, y, z, '#f4f0e6', true); mb.tri([x, y + h, z], [x, y + h - .12, z], [x + .2, y + h - .06, z + .02], c); mb.tri([x, y + h - .12, z], [x, y + h, z], [x + .2, y + h - .06, z + .02], c); }
 
-  function clubhouse() {
-    const mb = new MB(), wall = grad('#e4dccb', '#fffaf0', .08, 1.7), stone = '#cbbd a3'.replace(' ', ''), RL = '#a9482a', RH = '#e08a58', teal = '#2f7f86', teal2 = '#245f66', fl = ['#ff5a8a', '#ffd23f', '#ff8a5a', '#ffffff'];
+  function clubhouse(pal) {
+    pal = pal || {}; const mb = new MB(), wall = pal.wall || grad('#e4dccb', '#fffaf0', .08, 1.7), stone = pal.stone || '#cbbda3', RL = pal.RL || '#a9482a', RH = pal.RH || '#e08a58', teal = pal.sh || '#2f7f86', teal2 = pal.sh2 || '#245f66', fl = ['#ff5a8a', '#ffd23f', '#ff8a5a', '#ffffff'];
     mb.box(6.4, .08, 4.9, .3, 0, .55, grad('#c8bca4', '#ddd2bc', 0, .08));                      // the terrace
     for (let i = -6; i <= 6; i++) mb.box(.015, .004, 4.9, .3 + i * .49, .08, .55, '#b9ad96');   // (its paving joints)
     for (let i = -4; i <= 4; i++) mb.box(6.4, .004, .015, .3, .08, .55 + i * .54, '#b9ad96');
@@ -315,6 +315,38 @@
     return mb.geo();
   }
 
+  /* ---------- a links by a northern sea: what grows and stands there ---------- */
+  function thorn(seed, lite) {   // a hawthorn bent by the wind: the trunk leans, the crown is swept flat to leeward
+    const mb = new MB(), R = rng(seed), leaf = grad('#27482a', '#6f8f46', .45, 1.0), bark = '#4a3a2c';
+    for (let i = 0; i < 4; i++) { const t0 = i / 4, t1 = (i + 1) / 4, x0 = .5 * t0 * t0, x1 = .5 * t1 * t1; mb.add(new (T().CylinderGeometry)(.035 - i * .005, .045 - i * .005, .2, lite ? 3 : 5, 1, true).translate(0, .1, 0), mat(x0, t0 * .62, 0, 0, 1, 1, 1, 0, -Math.atan2(x1 - x0, .155)), bark); }
+    [[.55, .78, 0, .34, .2], [.95, .74, .06, .3, .17], [.25, .8, -.05, .24, .16], [1.3, .66, -.04, .22, .13], [.75, .9, .02, .2, .12]].slice(0, lite ? 3 : 5).forEach(([x, y, z, r, ry], i) => mb.add(lump(i || lite ? 0 : 1, seed + i * 3, .16), mat(x, y, z, R() * 6, r * (lite ? 1.15 : 1), ry * (lite ? 1.15 : 1), r * .8), leaf));
+    if (!lite) mb.add(new (T().CylinderGeometry)(.012, .02, .4, 3, 1, true).translate(0, .2, 0), mat(.3, .55, 0, 0, 1, 1, 1, 0, -1.1), bark); return mb.geo();
+  }
+  function gorse(seed) {   // a dark thicket spotted with yellow
+    const mb = new MB(), R = rng(seed), leaf = grad('#22402a', '#4f7a3c', 0, .8);
+    [[0, .36, 0, .46], [.4, .3, .1, .34], [-.38, .28, -.12, .36], [.05, .26, .4, .3]].slice(0, 3).forEach(([x, y, z, r], i) => mb.add(lump(0, seed + i * 5, .2), mat(x, y, z, R() * 6, r, r * .78, r), leaf));
+    for (let k = 0; k < 14; k++) { const a = R() * 6.28, rr = .2 + R() * .5, y = .4 + R() * .34, x = Math.cos(a) * rr, z = Math.sin(a) * rr, e = .07; mb.tri([x - e, y, z], [x + e, y, z + e * .4], [x, y + e * 1.3, z - e * .3], k % 4 ? '#ffd23f' : '#ffe97a'); } return mb.geo();
+  }
+  function marram(seed) {   // dune grass: a sheaf of long pale blades leaning with the wind
+    const mb = new MB(), R = rng(seed), g = grad('#7f8a4a', '#e6dc9a', 0, 1);
+    for (let k = 0; k < 8; k++) { const a = R() * 6.28, r = R() * .16, x = Math.cos(a) * r, z = Math.sin(a) * r, h = .55 + R() * .5, lx = .18 + R() * .3, lz = (R() - .5) * .3, w = .03; mb.tri([x - w, 0, z], [x + w, 0, z], [x + lx * .5, h * .62, z + lz * .5], g); mb.tri([x - w * .6 + lx * .5, h * .6, z + lz * .5], [x + w * .6 + lx * .5, h * .6, z + lz * .5], [x + lx, h, z + lz], g); } return mb.geo();
+  }
+  function heather(seed) { const mb = new MB(), R = rng(seed); for (let k = 0; k < 4; k++) { const x = (R() - .5) * .8, z = (R() - .5) * .8, r = .2 + R() * .12; mb.add(lump(0, seed + k, .25), mat(x, r * .6, z, R() * 6, r, r * .7, r), k % 3 ? '#9a5fb0' : '#c08ad0'); } return mb.geo(); }
+  function cottage(seed) {   // a stone cottage: thick grey walls, a slate roof, a chimney at each gable, a small porch
+    const mb = new MB(), R = rng(seed + 3), wall = (x, y, z, out) => out.copy(col('#8f8a80')).lerp(col('#c9c4b8'), clamp(y / .9, 0, 1)).multiplyScalar(.93 + .14 * (Math.sin(x * 37 + y * 53 + z * 29) * .5 + .5));
+    mb.box(2.2, .9, 1.3, 0, 0, 0, wall); mb.box(2.26, .1, 1.36, 0, 0, 0, '#6f6a62'); gableRoof(mb, 2.2, 1.3, .7, .9, '#3e4852', '#77848f', wall, 6);
+    for (const s of [-1, 1]) { mb.box(.3, .5, .3, s * .95, 1.3, 0, wall); mb.box(.36, .05, .36, s * .95, 1.8, 0, '#6f6a62'); mb.box(.14, .1, .14, s * .95, 1.85, 0, '#a9482a'); }
+    mb.push(mat(0, 0, .65)); door(mb, 0, .1, .3, .56, { col: seed & 1 ? '#3a6ea8' : '#a23a2e' }); for (const x of [-.7, .7]) wnd(mb, x, .34, .26, .32, { lite: 1 }); mb.pop();
+    mb.box(.5, .04, .3, 0, .7, .8, '#3e4852', 0, .25); for (const s of [-1, 1]) mb.box(.04, .6, .04, s * .2, .1, .92, '#f4efe2');
+    mb.push(mat(0, 0, -.65, Math.PI)); for (const x of [-.6, .6]) wnd(mb, x, .34, .26, .32, { lite: 1 }); mb.pop();
+    mb.box(.9, .7, .8, 1.5, 0, -.1, wall); { const A = [1.05, .7, .3], B = [1.95, .7, .3], C = [1.95, .7, -.5], D = [1.05, .7, -.5], E = [1.05, 1.0, -.5], F = [1.95, 1.0, -.5]; mb.quad(A, B, F, E, '#55616c'); mb.tri(B, C, F, wall); mb.tri(D, A, E, wall); }
+    for (let k = 0; k < 5; k++) mb.add(lump(0, k + seed, .25), mat(-1.3 + R() * .2, .16, .5 - k * .22, k, .14 + R() * .06), grad('#6a665e', '#b0aa9c', 0, .3)); return mb.geo();
+  }
+  function stoneWall() {   // a run of dry-stone wall, one unit long
+    const mb = new MB(), R = rng(5), c = (x, y, z, out) => out.copy(col('#6a665e')).lerp(col('#b8b2a4'), clamp(y / .3, 0, 1)); mb.box(1.02, .2, .14, .5, 0, 0, c);
+    for (let k = 0; k < 6; k++) mb.add(lump(0, k, .3), mat(.08 + k * .17, .22, (R() - .5) * .03, R() * 6, .1, .075, .085), c); return mb.geo();
+  }
+
   /* ---------- the painted ground ---------- */
   let LIVE = [];   // (the last land's own textures: let go when the next is built — one land shows at a time)
   function texOf(canvas, repeat) {
@@ -388,14 +420,14 @@
   /* =====================================================================
      グリーンヒルズ — a resort course on a southern coast
      ===================================================================== */
-  function hills(K, w, d, ex) {
-    const TT = T(), g = new TT.Group(), lo = LO(), u = K / .05, o = u * .36;
+  function hills(K, w, d, ex, V) {
+    const TT = T(), g = new TT.Group(), lo = LO(), u = K / .05, o = u * .36, LK = V === 'links';   // (LK: シーサイドリンクス — the same coast under a northern sky: dunes, fescue, gorse, stone)
     const HW = ex && ex.hw || w / 2, HD = ex && ex.hd || d / 2, rIn = Math.hypot(HW, HD) + 1.2 * u, tr = ex && ex.tr || .44 * u;
     const tiles = ex && ex.tiles && ex.tiles.length ? ex.tiles : [[0, 0]];
     const seed = Math.round(HW * 37 + HD * 91 + tiles.length), R = rng(seed + 5), N1 = noise2(11), N2 = noise2(23), N3 = noise2(37);
     const dBoard = (x, z) => { let b = 1e9; for (let i = 0; i < tiles.length; i++) { const dx = x - tiles[i][0], dz = z - tiles[i][1], q = dx * dx + dz * dz; if (q < b) b = q; } return Math.sqrt(b) - tr; };
     const TM = {}, t00 = performance.now(), tm = k => { TM[k] = Math.round(performance.now() - t00); };
-    skyDome(g, [[0, '#2a78d2'], [.5, '#4c98e4'], [.74, '#7dbcf0'], [.86, '#b4dbf8'], [.915, '#e4f3fd'], [1, '#e4f3fd']]);
+    skyDome(g, LK ? [[0, '#5d8fc4'], [.5, '#86aed6'], [.74, '#b3cde4'], [.86, '#d6e3ee'], [.915, '#eef2f4'], [1, '#eef2f4']] : [[0, '#2a78d2'], [.5, '#4c98e4'], [.74, '#7dbcf0'], [.86, '#b4dbf8'], [.915, '#e4f3fd'], [1, '#e4f3fd']]);
 
     /* --- the lie of the land --- */
     const NX = .62, NZ = -.78, TX = .78, TZ = .62, D0 = rIn + 7 * u;                        // the sea lies far-right
@@ -409,7 +441,8 @@
     function height(x, z) {
       const r = Math.hypot(x, z), s = sd(x, z), e = sstep(rIn + .5 * u, rIn + 10 * u, r);
       let h = e * (fbm(N1, x / (10 * u), z / (10 * u), 3) - .5) * 1.1 * u * (1 - sstep(4 * u, 1.5 * u, Math.hypot(x - CH[0], z - CH[1]) - 2 * u)) * (1 - sstep(2 * u, 0, Math.hypot((x - POND[0]) / POND[2], (z - POND[1]) / POND[3]) * 2 * u - 2 * u));
-      h += hillK(x, z) * (fbm(N2, x / 70, z / 70, 3) * 46 + fbm(N1, x / 22, z / 22, 2) * 6);
+      h += hillK(x, z) * (fbm(N2, x / 70, z / 70, 3) * (LK ? 15 : 46) + fbm(N1, x / 22, z / 22, 2) * 6);
+      if (LK) { const dn = sstep(-13 * u, -6 * u, s) * sstep(-2.4 * u, -4.2 * u, s) * sstep(rIn + 1.5 * u, rIn + 6 * u, r); h += dn * (.35 + Math.abs(fbm(N3, x / (3.2 * u), z / (3.2 * u), 2) - .5) * 3.4) * 1.5 * u; }   // (the dunes: a broken ridge behind the beach)
       h *= 1 - sstep(-3.2 * u, -.2 * u, s);                                                    // the beach falls gently to the water
       h -= sstep(-1.6 * u, 3 * u, s) * .9 * u + sstep(3 * u, 40, s) * 6;
       for (const [ix, iz, ir] of ISL) { const q = Math.hypot(x - ix, z - iz) / ir; if (q < 1.6) h += (1 - sstep(0, 1.6, q)) * ir * .9; }
@@ -418,9 +451,15 @@
 
     /* --- what stands where (decided first: the paint needs to know, for the shade under things) --- */
     const SC = Scatter(g), AO = [], KEEP = [];
+    if (LK) { const put0 = SC.put, Rk = rng(seed + 77);   // the same places, other things: no palms nor parasols; thorn, gorse, marram, cottages, stone walls
+      SC.put = (kind, x, y, z, s2, ...a) => { const far = Math.hypot(x, z) > rIn + 24 * u, k = Rk();
+        if (/^palm/.test(kind)) { kind = 'marram'; s2 *= .62; } else if (kind === 'cyp') { kind = 'gorse'; s2 *= .3; } else if (/^(beach|hut)/.test(kind)) return; else if (/^villa/.test(kind)) kind = 'cott' + (k * 3 | 0);
+        else if (/^(oak|pine)[AB]$/.test(kind)) { kind = 'thorn' + (k < .5 ? 0 : 1); s2 *= .8; } else if (/^(oak|pine)[LF]$/.test(kind)) { if (far && k < .72) return; kind = k < .4 || far ? 'thornL' : k < .75 ? 'gorse' : 'marram'; s2 *= kind === 'gorse' ? .5 : kind === 'marram' ? .5 : .8; }
+        else if (kind === 'bushF' || kind === 'bush') kind = 'gorse'; else if (kind === 'tuft') { if (k < .55) { kind = 'marram'; s2 *= 1.5; } } else if (kind === 'fl1' || kind === 'fl3') { kind = 'heath'; s2 *= 1.6; } else if (kind === 'fence') kind = 'wall';
+        put0(kind, x, y, z, s2, ...a); }; }
     const keep = (x, z, r) => KEEP.push([x, z, r]);
     const free = (x, z, r) => { for (let i = 0; i < KEEP.length; i++) if (Math.hypot(x - KEEP[i][0], z - KEEP[i][1]) < r + KEEP[i][2]) return false; return true; };
-    const tint = (k, warm) => new TT.Color(1, 1, 1).multiplyScalar(k == null ? 1 : k).lerp(new TT.Color(1.12, 1.02, .78), warm || 0);
+    const tint = (k, warm) => new TT.Color(1, 1, 1).multiplyScalar(k == null ? 1 : k).lerp(new TT.Color(1.12, 1.02, .78), warm || 0).lerp(new TT.Color(1.08, 1.0, .74), LK ? .3 : 0);
     const hz = (c, x, z) => c.lerp(col('#cfe6f5'), sstep(110, 300, Math.hypot(x, z)) * .55);
     // the cart path: from the clubhouse down the left of the board, round behind the tee, up the right and away to the pier
     const pierAt = (() => { let dd = 0; const sx = TX * -6 * u, sz = TZ * -6 * u; for (let it = 0; it < 40; it++) { const m = dd; if (sd(NX * m + sx, NZ * m + sz) > -.2 * u) break; dd += .5; } return [NX * dd + sx, NZ * dd + sz]; })();
@@ -526,6 +565,7 @@
     for (const [ax, az, ar, aa] of AO) { const gr = x2.createRadialGradient(ax, az, ar * .15, ax, az, ar * 1.25); gr.addColorStop(0, `rgba(18,50,22,${aa})`); gr.addColorStop(1, 'rgba(18,50,22,0)'); x2.fillStyle = gr; x2.fillRect(ax - ar * 1.3, az - ar * 1.3, ar * 2.6, ar * 2.6); }
     { x2.save(); x2.translate(CH[0], CH[1]); x2.rotate(-CHry); for (const [k, a] of [[.5, .1], [.3, .14], [.12, .2]]) { x2.fillStyle = `rgba(20,50,20,${a})`; x2.fillRect((-2.9 - k) * o, (-1.9 - k) * o, (6.4 + 2 * k) * o, (4.9 + 2 * k) * o); } x2.restore(); }
     x2.setTransform(1, 0, 0, 1, 0, 0);
+    if (LK) { x2.globalCompositeOperation = 'color'; x2.fillStyle = 'rgba(168,160,88,.5)'; x2.fillRect(0, 0, W, W); x2.globalCompositeOperation = 'soft-light'; x2.fillStyle = 'rgba(255,236,170,.35)'; x2.fillRect(0, 0, W, W); x2.globalCompositeOperation = 'source-over'; }   // (fescue: the whole picture turned towards straw and olive)
 
     /* --- the land --- */
     const NR = lo ? 32 : 38, NS = lo ? 80 : 96, RMAX = 330, r0 = rIn * .7, pos = [], uv = [], cl = [], idx = [], c0 = new TT.Color(), c1 = new TT.Color();
@@ -534,7 +574,8 @@
       out.copy(col(BASE)).lerp(col('#3f7c34'), fbm(N1, x / (8 * u), z / (8 * u), 2) * .7).lerp(col('#3f7f38'), hillK(x, z) * sstep(.42, .6, fbm(N2, x / 34, z / 34, 2)) * .8);
       if (sv > -3.6) { c1.copy(col('#e8d8aa')); if (sv > .25) c1.lerp(col('#46aab0'), sstep(.25, 3, sv) * .5).lerp(col('#1c6e96'), sstep(2.2, 12, sv)); out.lerp(c1, sstep(-3.5, -2.5, sv)); }
       for (const [ix, iz, ir] of ISL) { const q = Math.hypot(x - ix, z - iz) / ir; if (q < 1.5) out.lerp(col(y > SEA + .8 ? '#5c9c3c' : '#e8d8aa'), 1 - sstep(1.1, 1.5, q)); }
-      return out.lerp(col('#d5e9f6'), sstep(120, 320, r) * .6);
+      if (LK && sv < -1) out.lerp(col('#9a9a5a'), .5);
+      return out.lerp(col(LK ? '#dfe6ea' : '#d5e9f6'), sstep(120, 320, r) * .6);
     };
     pos.push(0, 0, 0); uv.push(.5, .5); cl.push(1, 1, 1);
     for (let i = 0; i <= NR; i++) { const r = i === 0 ? r0 : r0 * Math.pow(RMAX / r0, i / NR); for (let j = 0; j < NS; j++) { const a = j / NS * 6.2832, x = Math.cos(a) * r, z = Math.sin(a) * r, y = height(x, z); pos.push(x, y, z); uv.push(x / (2 * RN) + .5, 1 - (z / (2 * RN) + .5)); farCol(x, z, y, c0); cl.push(c0.r, c0.g, c0.b); } }
@@ -551,10 +592,10 @@
     { const n = lo ? 320 : 512, dc = document.createElement('canvas'); dc.width = dc.height = n; const dx2 = dc.getContext('2d'), im = dx2.createImageData(n, n), dd = im.data;
       for (let jj = 0; jj < n; jj++) for (let ii = 0; ii < n; ii++) { const wx = (ii + .5) / n * 700 - 350, wz = (jj + .5) / n * 700 - 350, v = Math.sqrt(clamp((sd(wx, wz) / u + 3) / 43, 0, 1)) * 255, k = (jj * n + ii) * 4; dd[k] = dd[k + 1] = dd[k + 2] = v; dd[k + 3] = 255; }
       dx2.putImageData(im, 0, 0); const dt = new TT.CanvasTexture(dc); dt.flipY = false; dt.generateMipmaps = false; dt.minFilter = dt.magFilter = TT.LinearFilter; if ('colorSpace' in dt) dt.colorSpace = TT.NoColorSpace || ''; LIVE.push(dt);
-      const sm = new TT.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uD: { value: dt }, uT: (X.golf && X.golf.WT) || { value: 0 }, uU: { value: u }, uSun: { value: new TT.Vector3(.5, .4, -.62).normalize() } },
+      const sm = new TT.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uD: { value: dt }, uT: (X.golf && X.golf.WT) || { value: 0 }, uU: { value: u }, uSun: { value: new TT.Vector3(.5, .4, -.62).normalize() }, uSat: { value: LK ? .55 : 1 } },
         vertexShader: `varying vec3 vV; varying vec2 vL; varying float vDist;
           void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vL = position.xz; vDist = length(mv.xyz); vV = transpose(mat3(modelViewMatrix)) * (-mv.xyz); gl_Position = projectionMatrix * mv; }`,
-        fragmentShader: `uniform sampler2D uD; uniform float uT, uU; uniform vec3 uSun; varying vec3 vV; varying vec2 vL; varying float vDist;
+        fragmentShader: `uniform sampler2D uD; uniform float uT, uU, uSat; uniform vec3 uSun; varying vec3 vV; varying vec2 vL; varying float vDist;
           float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
           float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
           float fb(vec2 p) { return vn(p) * .5 + vn(p * 2.03 + 7.) * .3 + vn(p * 4.1 + 13.) * .2; }
@@ -589,6 +630,7 @@
             foam = clamp(foam, 0., 1.); o = mix(o, vec3(1.), foam * .95);
             float al = max(mix(.3, .97, smoothstep(0., 4., d)), foam);
             o = mix(o, vec3(.86, .94, .99), smoothstep(120., 345., rad) * .92);                         // the haze of the horizon
+            o = mix(vec3(dot(o, vec3(.3, .59, .11))) * vec3(.94, .99, 1.04), o, uSat);   // (a northern sea: greyer)
             gl_FragColor = vec4(pow(o, vec3(2.2)), al);
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
@@ -611,7 +653,7 @@
     for (let i = 2; i + 2 < PATH.length && i < 40; i += 2) { const [x, z] = PATH[i], [x1, z1] = PATH[i + 2], dx = x1 - x, dz = z1 - z, L = Math.hypot(dx, dz), nx = -dz / L, nz = dx / L, sgn = (x + nx) ** 2 + (z + nz) ** 2 > x * x + z * z ? 1 : -1, fx = x + nx * sgn * .36 * u, fz = z + nz * sgn * .36 * u; if (Math.hypot(fx - CH[0], fz - CH[1]) < 2.6 * u) continue; SC.put('fence', fx, height(fx, fz), fz, L / 1, -Math.atan2(dz, dx), null, o); }
 
     /* --- the vignettes --- */
-    { const m = one(g, 'club', clubhouse, CH[0], height(CH[0], CH[1]), CH[1], o, CHry); m.receiveShadow = true; }
+    { const m = LK ? one(g, 'clubL', () => clubhouse({ wall: grad('#a8a297', '#d8d3c6', .08, 1.7), stone: '#7d786e', RL: '#3e4852', RH: '#7b8893', sh: '#2f5a3e', sh2: '#234a31' }), CH[0], height(CH[0], CH[1]), CH[1], o, CHry) : one(g, 'club', clubhouse, CH[0], height(CH[0], CH[1]), CH[1], o, CHry); m.receiveShadow = true; }
     { const c = Math.cos(CHry), sn = Math.sin(CHry), L = (lx, lz) => [CH[0] + (lx * c + lz * sn) * o, CH[1] + (-lx * sn + lz * c) * o]; for (const [lx, lz, kind, sc] of [[-3.6, 3.6, 'bushF', .5], [4.2, 3.5, 'bushF', .5], [-3.4, -1.6, 'bush', .6], [4.0, -1.8, 'bush', .55], [.3, 3.9, 'fl1', .2], [-1.2, 3.8, 'fl2', .2], [1.8, 3.8, 'fl0', .2], [-2.4, 3.7, 'fl3', .2], [3.1, 3.8, 'fl1', .2]]) { const [x, z] = L(lx, lz); plant(kind, x, z, sc * o, tint(1)); } }
     for (const [a, b] of [[-.9, .2], [.2, -.4], [1.0, .3]]) SC.put('pin' + ((a + 2) | 0) % 3, PG[0] + a * u, height(PG[0], PG[1]), PG[1] + b * u, o * .8, R() * 6);
     for (const f of FW) SC.put('pin0', f.gr[0] + .3 * u, height(f.gr[0], f.gr[1]), f.gr[1] - .2 * u, o * 1.4, R() * 6);
@@ -650,6 +692,8 @@
       beach0: { geo: geo('beach0', () => beachSet(0)), two: true }, beach1: { geo: geo('beach1', () => beachSet(1)), two: true }, beach2: { geo: geo('beach2', () => beachSet(2)), two: true }, beach3: { geo: geo('beach3', () => beachSet(3)), two: true }, beach4: { geo: geo('beach4', () => beachSet(4)), two: true },
       hut0: { geo: geo('hut0', () => hut(0)), two: true }, hut1: { geo: geo('hut1', () => hut(1)), two: true }, hut2: { geo: geo('hut2', () => hut(2)), two: true }, hut3: { geo: geo('hut3', () => hut(3)), two: true },
       rowboat: { geo: geo('rowboat', rowboat) }, sail0: { geo: geo('sail0', () => sailboat(0)), two: true }, sail1: { geo: geo('sail1', () => sailboat(1)), two: true }, sail2: { geo: geo('sail2', () => sailboat(2)), two: true },
+      thorn0: { geo: geo('thorn0', () => thorn(1)), cast: true }, thorn1: { geo: geo('thorn1', () => thorn(2)), cast: true }, thornL: { geo: geo('thornL', () => thorn(3, 1)), two: true }, gorse: { geo: geo('gorse', () => gorse(1)), two: true, cast: true }, marram: { geo: geo('marram', () => marram(1)), two: true }, heath: { geo: geo('heath', () => heather(1)) },
+      cott0: { geo: geo('cott0', () => cottage(0)), two: true }, cott1: { geo: geo('cott1', () => cottage(1)), two: true }, cott2: { geo: geo('cott2', () => cottage(2)), two: true }, wall: { geo: geo('wall', stoneWall) },
       villa0: { geo: geo('villa0', () => villa(0)), two: true }, villa1: { geo: geo('villa1', () => villa(1)), two: true }, villa2: { geo: geo('villa2', () => villa(2)), two: true },
     });
     g.userData.dbg = { rIn, u, made: 'scene', TM };
@@ -928,7 +972,141 @@
     return g;
   }
 
-  const MAKE = { hills, toy };
+  /* ---------- shared by the lands made after the first: the mesh of the ground (flat under the board, a painted picture near, vertex colours far) ---------- */
+  function landOf(g, o) {   // o: { rIn, RN, cv, height(x, z), farCol(x, z, y, out), rep1, rep2, lo }
+    const TT = T(), NR = o.lo ? 30 : 36, NS = o.lo ? 72 : 88, RMAX = 330, r0 = o.rIn * .7, pos = [0, 0, 0], uv = [.5, .5], cl = [1, 1, 1], idx = [], c0 = new TT.Color();
+    for (let i = 0; i <= NR; i++) { const r = i === 0 ? r0 : r0 * Math.pow(RMAX / r0, i / NR); for (let j = 0; j < NS; j++) { const a = j / NS * 6.2832, x = Math.cos(a) * r, z = Math.sin(a) * r, y = o.height(x, z); pos.push(x, y, z); uv.push(x / (2 * o.RN) + .5, 1 - (z / (2 * o.RN) + .5)); o.farCol(x, z, y, c0); cl.push(c0.r, c0.g, c0.b); } }
+    for (let j = 0; j < NS; j++) idx.push(0, 1 + (j + 1) % NS, 1 + j);
+    for (let i = 0; i < NR; i++) for (let j = 0; j < NS; j++) { const a = 1 + i * NS + j, b = 1 + i * NS + (j + 1) % NS, c = a + NS, e = b + NS; idx.push(a, b, c, b, e, c); }
+    const lg = new TT.BufferGeometry(); lg.setAttribute('position', new TT.Float32BufferAttribute(pos, 3)); lg.setAttribute('uv', new TT.Float32BufferAttribute(uv, 2)); lg.setAttribute('color', new TT.Float32BufferAttribute(cl, 3)); lg.setIndex(idx); lg.computeVertexNormals();
+    const land = new TT.Mesh(lg, groundMat(texOf(o.cv), o.rep1, o.rep2)); land.receiveShadow = true; g.add(land); return land;
+  }
+
+  /* =====================================================================
+     キャニオン — red rock country: buttes and mesas in bands of stone, a dry wash, saguaros, a camp by a windpump
+     ===================================================================== */
+  const STRATA = ['#a8442a', '#c05c34', '#b5502e', '#d07a48', '#b85630', '#9c3e28', '#cf6e40', '#e09a66'];
+  // a mesa: a many-sided footprint drawn up in steps — the scree skirt, the cliff in bands, the ledge under the cap, the flat top
+  function mesa(seed, n, prof, crack) {
+    const mb = new MB(), R = rng(seed), rad = [], band = (x, y, z, out) => { const k = Math.floor(y * 11 + Math.sin(Math.atan2(z, x) * 3 + seed) * .35 + 40) % STRATA.length; return out.copy(col(STRATA[k])).multiplyScalar(.9 + .2 * ((Math.sin(x * 9.1 + z * 7.3 + y * 31) + 1) / 2)); };
+    for (let k = 0; k < n; k++) rad.push((.82 + R() * .3) * (k & 1 ? 1 - crack : 1));
+    const P = (k, r, y) => { const a = k / n * 6.2832; return [Math.cos(a) * rad[k % n] * r, y, Math.sin(a) * rad[k % n] * r]; };
+    for (let i = 0; i < prof.length - 1; i++) { const [r0, y0] = prof[i], [r1, y1] = prof[i + 1], scree = i === 0; for (let k = 0; k < n; k++) { const c = scree ? grad('#b9683c', '#c9824e', 0, prof[1][1]) : band; mb.quad(P(k, r0, y0), P(k, r1, y1), P(k + 1, r1, y1), P(k + 1, r0, y0), c); } }
+    const [rt, yt] = prof[prof.length - 1]; for (let k = 0; k < n; k++) mb.tri([0, yt, 0], P(k + 1, rt, yt), P(k, rt, yt), '#d99a68');
+    for (let k = 0; k < 5; k++) { const a = R() * 6.28, rr = 1.25 + R() * .3; mb.add(lump(0, seed + k, .3), mat(Math.cos(a) * rr, .06, Math.sin(a) * rr, R() * 6, .1 + R() * .12, .08 + R() * .06, .1 + R() * .1), grad('#9c4a2c', '#cf8a58', 0, .2)); }
+    return mb.geo();
+  }
+  const MESA = { butte: s => mesa(s, 11, [[1.5, 0], [1.02, .34], [.9, .44], [.84, 1.5], [.9, 1.56], [.8, 1.72], [.74, 2.0]], .1), table: s => mesa(s, 14, [[1.45, 0], [1.05, .22], [.98, .3], [.94, .78], [1.0, .82], [.93, .92], [.9, 1.0]], .07), spire: s => mesa(s, 8, [[1.6, 0], [.8, .5], [.62, .7], [.5, 2.2], [.56, 2.3], [.4, 2.7], [.3, 3.3]], .14) };
+  function rockArch(seed) {   // a natural arch: two legs of banded stone and the span between them
+    const mb = new MB(), band = (x, y, z, out) => out.copy(col(STRATA[Math.floor(y * 9 + 40 + Math.sin(x * 2) * .4) % STRATA.length]));
+    const blk = (x, y, z, sx, sy, sz, s) => mb.add(lump(1, s, .1), mat(x, y, z, s, sx, sy, sz), band);
+    blk(-1.05, .55, 0, .42, .75, .4, 1); blk(-1.0, 1.25, 0, .4, .4, .38, 2); blk(1.1, .5, 0, .5, .7, .46, 3); blk(1.02, 1.2, 0, .44, .42, .4, 4);
+    blk(-.55, 1.62, 0, .5, .26, .36, 5); blk(0, 1.74, 0, .56, .22, .34, 6); blk(.55, 1.64, 0, .52, .26, .36, 7); blk(1.7, .2, .1, .4, .3, .36, 8); return mb.geo();
+  }
+  function saguaro(seed, arms) {
+    const mb = new MB(), R = rng(seed), rib = (x, y, z, out) => out.copy(col('#3f7a3e')).lerp(col('#7fb060'), clamp(y / 1.2, 0, 1)).multiplyScalar(Math.sin(Math.atan2(z, x) * 9) > 0 ? 1 : .8);
+    const col1 = (x, y, z, r, h) => { mb.add(new (T().CylinderGeometry)(r, r, h, 8, 1, true).translate(0, h / 2, 0), mat(x, y, z), rib); mb.add(new (T().IcosahedronGeometry)(r, 0), mat(x, y + h, z, 0, 1, .8, 1), '#86b868'); };
+    col1(0, 0, 0, .1, 1.05);
+    for (let k = 0; k < arms; k++) { const a = k * 2.6 + R() * 1.2, y = .36 + R() * .3, L = .2 + R() * .08, h = .3 + R() * .32, dx = Math.cos(a), dz = Math.sin(a);
+      mb.add(new (T().CylinderGeometry)(.065, .065, L, 6, 1, true).rotateZ(Math.PI / 2).translate(L / 2, 0, 0), mat(dx * .08, y, dz * .08, -a), rib); mb.add(new (T().IcosahedronGeometry)(.07, 0), mat(dx * (L + .08), y, dz * (L + .08)), '#5d9650'); col1(dx * (L + .08), y, dz * (L + .08), .065, h); }
+    mb.add(new (T().OctahedronGeometry)(.035, 0), mat(.04, 1.15, 0), '#fff3c0'); return mb.geo();
+  }
+  function pricklyPear(seed) { const mb = new MB(), R = rng(seed), g = grad('#4f8a4a', '#9cc878', 0, .7); [[0, .2, 0, 0], [.2, .42, .02, .5], [-.18, .4, -.03, -.4], [.3, .7, .05, .9], [-.06, .66, 0, -.1], [-.32, .62, -.04, -.9]].forEach(([x, y, z, rz], i) => { mb.add(lump(0, seed + i, .08), mat(x, y, z, R() * .6, .16, .2, .05, 0, rz), g); if (i > 2) mb.add(new (T().OctahedronGeometry)(.04, 0), mat(x + Math.sin(rz) * -.16, y + .2, z), i & 1 ? '#e8508a' : '#ffd23f'); }); return mb.geo(); }
+  function barrelCactus(seed) { const mb = new MB(); mb.add(new (T().IcosahedronGeometry)(.3, 1), mat(0, .26, 0, 0, 1, .95, 1), (x, y, z, out) => out.copy(col('#3f7a3e')).lerp(col('#8cbc64'), clamp(y / .55, 0, 1)).multiplyScalar(Math.sin(Math.atan2(z, x) * 11) > 0 ? 1 : .78)); for (let k = 0; k < 5; k++) mb.add(new (T().OctahedronGeometry)(.05, 0), mat(Math.cos(k * 1.257) * .08, .56, Math.sin(k * 1.257) * .08), k & 1 ? '#ffd23f' : '#ff9a3a'); return mb.geo(); }
+  function agave(seed) { const mb = new MB(), R = rng(seed), g = grad('#4f8f7a', '#a8d8b8', 0, .6); for (let k = 0; k < 11; k++) { const a = k / 11 * 6.283 + R() * .3, up = .25 + (k % 3) * .22, L = .5 + R() * .15, dx = Math.cos(a), dz = Math.sin(a), px = -dz * .07, pz = dx * .07, tip = [dx * L * (1 - up * .5), L * up + .12, dz * L * (1 - up * .5)]; mb.tri([px, .02, pz], [-px, .02, -pz], tip, g); mb.tri([-px, .02, -pz], [px, .02, pz], [tip[0], tip[1] - .06, tip[2]], '#3f7a66'); } return mb.geo(); }
+  function dryBush(seed) { const mb = new MB(), R = rng(seed); mb.add(lump(0, seed, .3), mat(0, .2, 0, 0, .34, .22, .3), grad('#8a7a40', '#cdbf78', 0, .4)); for (let k = 0; k < 9; k++) { const a = R() * 6.28, r = .2 + R() * .2, h = .3 + R() * .22; mb.tri([Math.cos(a) * .05, .05, Math.sin(a) * .05], [Math.cos(a + .25) * .05, .05, Math.sin(a + .25) * .05], [Math.cos(a) * r, h, Math.sin(a) * r], k & 1 ? '#a89858' : '#7a6a38'); } return mb.geo(); }
+  function deadTree(seed) { const mb = new MB(), R = rng(seed), bark = grad('#5a4636', '#a89078', 0, 1.2), br = (x, y, z, L, r, ry, rz) => mb.add(new (T().CylinderGeometry)(r * .5, r, L, 5, 1, true).translate(0, L / 2, 0), mat(x, y, z, ry, 1, 1, 1, 0, rz), bark);
+    br(0, 0, 0, .7, .07, 0, .12); br(-.08, .66, 0, .5, .045, .4, .7); br(-.06, .6, 0, .46, .04, 2.6, -.8); br(-.04, .4, 0, .34, .03, 4.4, .9); br(-.36, .98, .14, .26, .02, 1.0, 1.3); br(.26, .9, -.1, .24, .02, 3.3, -.3); return mb.geo(); }
+  function redRock(seed) { const mb = new MB(); mb.add(lump(0, seed, .24), mat(0, .26, 0, 0, 1, .55, .8), grad('#8e4226', '#d58a56', -.1, .7)); mb.add(lump(0, seed + 9, .3), mat(.7, .12, .25, 1, .42, .26, .36), grad('#8e4226', '#c97848', -.1, .4)); return mb.geo(); }
+  function camp() {   // a tent, a ring of stones with a fire, a jeep, a couple of crates
+    const mb = new MB(), cv = grad('#c9b48a', '#f1e3bd', 0, .9);
+    { const A = [-.7, 0, .9], B = [.7, 0, .9], C = [.7, 0, -.9], D = [-.7, 0, -.9], E = [0, .9, .9], F = [0, .9, -.9]; mb.quad(A, E, F, D, cv); mb.quad(E, B, C, F, '#e2d2a6'); mb.tri(C, D, F, cv); mb.tri(A, [-.12, 0, .9], E, cv); mb.tri([.12, 0, .9], B, E, cv); mb.tri([-.12, 0, .9], [.12, 0, .9], E, '#4a3a2c'); mb.cyl(.02, .02, 1.0, 4, 0, 0, .92, '#8a6a48'); for (const s of [-1, 1]) mb.tri([s * .7, 0, 0], [s * 1.0, 0, 0], [s * .5, .25, 0], '#8a6a48'); }
+    mb.push(mat(1.8, 0, 1.0)); for (let k = 0; k < 8; k++) mb.add(lump(0, k, .2), mat(Math.cos(k * .785) * .3, .05, Math.sin(k * .785) * .3, k, .09, .07, .09), '#8a8078'); for (let k = 0; k < 3; k++) mb.add(new (T().CylinderGeometry)(.035, .035, .44, 5).rotateZ(Math.PI / 2), mat(0, .06, 0, k * 1.05), '#5a4030'); mb.add(new (T().ConeGeometry)(.13, .4, 6).translate(0, .2, 0), mat(0, .06, 0), '#ff7a1a'); mb.add(new (T().ConeGeometry)(.07, .28, 5).translate(0, .14, 0), mat(.02, .1, .02), '#ffd23f'); mb.pop();
+    mb.push(mat(-2.3, 0, .6, .5)); mb.box(.9, .32, 1.7, 0, .26, 0, grad('#59683a', '#8b9a5c', .26, .6)); mb.box(.86, .34, .7, 0, .58, -.35, '#6b7a48'); mb.box(.8, .02, .66, 0, .92, -.35, '#d9cfae'); mb.quad([-.4, .6, .01], [.4, .6, .01], [.4, .88, -.04], [-.4, .88, -.04], '#9fc4d8'); mb.box(.92, .1, .12, 0, .22, .86, '#3b3f48'); for (const s of [-1, 1]) { mb.add(new (T().OctahedronGeometry)(.07, 0), mat(s * .3, .46, .86, 0, 1, 1, .4), '#fff6c8'); for (const z of [.55, -.55]) { mb.add(new (T().CylinderGeometry)(.24, .24, .16, 10).rotateZ(Math.PI / 2), mat(s * .48, .24, z), '#2a2c33'); mb.add(new (T().CylinderGeometry)(.1, .1, .18, 6).rotateZ(Math.PI / 2), mat(s * .48, .24, z), '#b9bcc4'); } } mb.add(new (T().CylinderGeometry)(.24, .24, .14, 10).rotateX(Math.PI / 2), mat(0, .6, -.92), '#2a2c33'); mb.pop();
+    mb.box(.4, .3, .4, 1.0, 0, -.6, '#a67c4c', .3); mb.box(.34, .26, .34, 1.05, .3, -.58, '#b98e5c', .6); mb.cyl(.16, .16, .44, 8, .55, 0, -.9, '#4f7fa8'); return mb.geo();
+  }
+  function windpump() {   // the lattice tower with its fan and vane, the wooden tank on its stand, the trough
+    const mb = new MB(), st = '#8a8f98', H = 3.2;
+    for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) mb.add(new (T().CylinderGeometry)(.03, .03, H * 1.02, 4).translate(0, H / 2, 0), mat(sx * .5, 0, sz * .5, 0, 1, 1, 1, sz * .13, -sx * .13), st);
+    for (let k = 1; k < 5; k++) { const y = k * H / 5, r = .5 * (1 - y / H * .85); for (const [ry] of [[0], [Math.PI / 2]]) for (const s of [-1, 1]) mb.box(2 * r, .025, .025, 0, y, 0, st, ry, 0, 0), mb.add(new (T().BoxGeometry)(.02, .02, 2 * r), mat(s * r * (ry ? 0 : 1), y, s * r * (ry ? 1 : 0), ry ? Math.PI / 2 : 0), st); }
+    mb.push(mat(0, H + .1, .16)); for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283, c = Math.cos(a), sn = Math.sin(a); mb.quad([c * .14 - sn * .03, sn * .14 + c * .03, 0], [c * .62 - sn * .12, sn * .62 + c * .12, .05], [c * .62 + sn * .12, sn * .62 - c * .12, -.02], [c * .14 + sn * .03, sn * .14 - c * .03, 0], k & 1 ? '#c9ced6' : '#e6e9ee'); } mb.add(new (T().CylinderGeometry)(.07, .07, .1, 8).rotateX(Math.PI / 2), null, '#e8323a'); mb.pop();
+    mb.box(.03, .03, .9, 0, H + .08, -.4, st); mb.quad([0, H - .1, -.75], [0, H + .3, -.75], [0, H + .38, -1.25], [0, H - .18, -1.25], '#e8323a');
+    mb.push(mat(1.9, 0, .2)); for (const [x, z] of [[-.45, -.45], [.45, -.45], [.45, .45], [-.45, .45]]) mb.box(.09, 1.0, .09, x, 0, z, '#7a5a3a'); mb.box(1.2, .08, 1.2, 0, 1.0, 0, '#8a6a48'); mb.cyl(.62, .58, .9, 12, 0, 1.08, 0, (x, y, z, out) => out.copy(col('#9a6f44')).multiplyScalar(Math.sin(Math.atan2(z, x - 1.9) * 12) > 0 ? 1 : .86)); for (const y of [1.25, 1.75]) mb.cyl(.635, .635, .05, 12, 0, y, 0, '#4a4f58', true); mb.add(new (T().ConeGeometry)(.7, .3, 12).translate(0, .15, 0), mat(0, 1.98, 0), '#6b7078'); mb.pop();
+    mb.box(1.5, .26, .5, .4, 0, 1.3, '#7a5a3a'); mb.box(1.36, .02, .36, .4, .24, 1.3, '#5fa8c8'); return mb.geo();
+  }
+  function canyon(K, w, d, ex) {
+    const TT = T(), g = new TT.Group(), lo = LO(), u = K / .05, o = u * .36;
+    const HW = ex && ex.hw || w / 2, HD = ex && ex.hd || d / 2, rIn = Math.hypot(HW, HD) + 1.2 * u, tr = ex && ex.tr || .44 * u, tiles = ex && ex.tiles && ex.tiles.length ? ex.tiles : [[0, 0]];
+    const seed = Math.round(HW * 37 + HD * 91 + tiles.length), R = rng(seed + 15), N1 = noise2(41), N2 = noise2(53);
+    const dBoard = (x, z) => { let b = 1e9; for (let i = 0; i < tiles.length; i++) { const dx = x - tiles[i][0], dz = z - tiles[i][1], q = dx * dx + dz * dz; if (q < b) b = q; } return Math.sqrt(b) - tr; };
+    skyDome(g, [[0, '#3a86d6'], [.55, '#6fb0ea'], [.78, '#b9d6ee'], [.87, '#f4dcc2'], [.915, '#f9e7d2'], [1, '#f9e7d2']]);
+    // the dry wash: a pale bed winding past the back of the board and away; a track from the camp to the edge of the world
+    const WASH = spline([[-(HW + 40 * u), -HD - 4 * u], [-(HW + 16 * u), -HD - 8 * u], [-HW * .3, -HD - 4.6 * u], [HW + 5 * u, -HD - 6.5 * u], [HW + 14 * u, -HD + 2 * u], [HW + 30 * u, HD + 8 * u], [HW + 60 * u, HD + 6 * u]], .8 * u), WW = 1.5 * u;
+    const CAMP = [-(HW + 6 * u), HD * .05], PUMP = [HW + 6.4 * u, -HD * .5];
+    const TRACK = spline([[CAMP[0] - 1.2 * u, CAMP[1] + .6 * u], [-(HW + 9 * u), HD + 3 * u], [-(HW + 3 * u), HD + 6.5 * u], [HW * .6, HD + 7.5 * u], [HW + 9 * u, HD + 5 * u], [HW + 22 * u, HD + 12 * u], [HW + 50 * u, HD + 14 * u]], .8 * u);
+    const height = (x, z) => { const r = Math.hypot(x, z), e = sstep(rIn + .5 * u, rIn + 9 * u, r); let h = e * (fbm(N1, x / (9 * u), z / (9 * u), 3) - .5) * 1.0 * u; h -= sstep(WW * 1.5, WW * .3, segD(x, z, WASH)) * .3 * u * e; h += sstep(rIn + 40 * u, 250, r) * (10 + fbm(N2, x / 60, z / 60, 2) * 26); return h; };
+    const SC = Scatter(g), AO = [], KEEP = [], keep = (x, z, r) => KEEP.push([x, z, r]), free = (x, z, r) => { for (const k of KEEP) if (Math.hypot(x - k[0], z - k[1]) < r + k[2]) return false; return true; };
+    const hz = (c, x, z) => c.lerp(col('#f3dcc6'), sstep(100, 300, Math.hypot(x, z)) * .6), tint = k => new TT.Color(k, k, k);
+    const ok = (x, z, r) => dBoard(x, z) > r + .4 * u && segD(x, z, WASH) > WW * .7 + r && segD(x, z, TRACK) > .5 * u + r && free(x, z, r);
+    const behind = (x, z) => z > HD * .15 && Math.abs(x) < HW + 7 * u && Math.hypot(x, z) < rIn + 14 * u;
+    const shade = (x, z, r, a) => AO.push([x, z, r, a == null ? .36 : a]);
+    const put = (kind, x, z, s, sr, tn, ry) => { SC.put(kind, x, height(x, z) - .02 * s, z, s, ry == null ? R() * 6.28 : ry, hz(tn || tint(.94 + R() * .12), x, z)); if (sr) shade(x, z, sr * s); };
+    keep(CAMP[0], CAMP[1], 3 * u); keep(PUMP[0], PUMP[1], 2.6 * u);
+    // the great rocks: a few near (never between the camera and the board), more behind, a far ring in the haze
+    const ROCKS = [];
+    { const spots = [[-(HW + 13 * u), -HD - 3 * u, 'butte', 4.6], [HW + 15 * u, -HD - 12 * u, 'table', 7.5], [-HW * .4, -HD - 15 * u, 'spire', 3.0], [HW + 21 * u, HD * .2, 'butte', 5.4], [-(HW + 24 * u), HD + 4 * u, 'table', 8.5], [-(HW + 9 * u), -HD - 17 * u, 'table', 6], [HW * .9, -HD - 24 * u, 'butte', 6.5]];
+      for (const [x, z, k, s] of spots) { const sc = s * u; ROCKS.push([x, z, sc]); keep(x, z, sc * 1.5); SC.put(k + (ROCKS.length % 2), x, height(x, z) - .1 * u, z, sc, R() * 6.28, hz(tint(1), x, z), sc * (.8 + R() * .3)); shade(x, z, sc * 1.25, .42); }
+      for (let i = 0; i < (lo ? 22 : 34); i++) { const a = R() * 6.283, r = rIn + (44 + R() * 190) * u * .8, x = Math.cos(a) * r, z = Math.sin(a) * r, sc = (7 + R() * 16) * u * (1 + r / 300), k = ['butte', 'table', 'table', 'spire'][R() * 4 | 0]; SC.put(k + (i % 2), x, height(x, z) - 1, z, sc, R() * 6.28, hz(tint(1), x, z), sc * (.6 + R() * .5)); }
+      const ax = -(HW + 4.5 * u), az = -HD - 8.5 * u; if (free(ax, az, 3 * u)) { keep(ax, az, 3.2 * u); SC.put('arch', ax, height(ax, az) - .05 * u, az, 2.3 * u, .5, null); shade(ax - 1.2 * u, az, 1.6 * u); shade(ax + 1.3 * u, az + .4 * u, 1.7 * u); } }
+    // what grows: saguaros standing apart, clumps of pear and barrel, agaves, dry brush, a dead tree or two
+    for (let i = 0; i < (lo ? 90 : 150); i++) { const near = i < 46, a = R() * 6.283, r = near ? Math.hypot(HW, HD) * (.7 + R() * .5) + (1 + R() * 5) * u : rIn + (5 + R() * 40) * u, x = Math.cos(a) * r, z = Math.sin(a) * r; if (!ok(x, z, .5 * u)) continue;
+      if (behind(x, z) && R() < .8) { put(R() < .5 ? 'agave' : 'dry', x, z, (.6 + R() * .4) * o, .34); keep(x, z, .5 * u); continue; }
+      keep(x, z, .9 * u); const k = R(); if (k < .5) put('sag' + (R() * 3 | 0), x, z, (1.5 + R() * 1.1) * o, .22); else if (k < .62) put('dead', x, z, (1.4 + R() * .6) * o, .2); else put('rockR', x, z, (.7 + R() * .9) * o, .7);
+      for (let q = 0; q < 2 + (R() * 3 | 0); q++) { const b = R() * 6.28, dd = (.5 + R() * .9) * u, px = x + Math.cos(b) * dd, pz = z + Math.sin(b) * dd; if (dBoard(px, pz) < .5 * u || segD(px, pz, WASH) < WW * .7 || segD(px, pz, TRACK) < .5 * u) continue; const kk = R(); put(kk < .3 ? 'pear' : kk < .5 ? 'barrel' : kk < .75 ? 'agave' : 'dry', px, pz, (.55 + R() * .5) * o, .36); } }
+    for (let i = 0; i < (lo ? 120 : 220); i++) { const tl = tiles[(R() * tiles.length) | 0], a = R() * 6.283, dd = tr * (1.3 + R() * 2.4), x = tl[0] + Math.cos(a) * dd, z = tl[1] + Math.sin(a) * dd; if (dBoard(x, z) < .3 * u || segD(x, z, TRACK) < .4 * u) continue; const k = R(); put(k < .5 ? 'dry' : k < .7 ? 'agave' : k < .85 ? 'barrel' : 'rockR', x, z, (k < .85 ? .3 + R() * .25 : .22 + R() * .2) * o, .3); }
+    for (let i = 0; i < WASH.length; i += 2) for (let q = 0; q < 2; q++) { const p = WASH[i], x = p[0] + (R() - .5) * WW * 1.6, z = p[1] + (R() - .5) * WW * 1.6; if (dBoard(x, z) > 1 * u && Math.hypot(x, z) < rIn + 40 * u) put('rockR', x, z, (.2 + R() * .5) * o, .6, tint(1.15)); }
+
+    /* --- the picture of the ground --- */
+    const RN = rIn + 30 * u, W = SZ(lo ? 1024 : 2048), cv = document.createElement('canvas'); cv.width = cv.height = W; const x2 = cv.getContext('2d'), s = W / (2 * RN), BASE = '#c9783f';
+    x2.fillStyle = BASE; x2.fillRect(0, 0, W, W); x2.setTransform(s, 0, 0, s, W / 2, W / 2); x2.lineCap = x2.lineJoin = 'round';
+    { const Rp = rng(seed + 19), tones = ['rgba(226,160,100,', 'rgba(168,88,46,', 'rgba(214,132,78,', 'rgba(150,74,40,', 'rgba(236,184,128,', 'rgba(196,104,66,'];
+      for (let i = 0; i < 900; i++) { const px = (Rp() * 2 - 1) * RN, pz = (Rp() * 2 - 1) * RN, r = (.5 + Rp() * Rp() * 5.5) * u, t = tones[(Rp() * tones.length) | 0], gr = x2.createRadialGradient(px, pz, 0, px, pz, r); gr.addColorStop(0, t + (.14 + Rp() * .22) + ')'); gr.addColorStop(1, t + '0)'); x2.fillStyle = gr; x2.fillRect(px - r, pz - r, 2 * r, 2 * r); }
+      // the wind's ripples in the sand; patches of cracked clay
+      for (let i = 0; i < 1500; i++) { const px = (Rp() * 2 - 1) * RN, pz = (Rp() * 2 - 1) * RN, L = (.5 + Rp() * 1.6) * u, a = .5 + (Rp() - .5) * .5; x2.strokeStyle = Rp() < .5 ? `rgba(120,56,28,${.06 + Rp() * .1})` : `rgba(255,214,160,${.08 + Rp() * .12})`; x2.lineWidth = (.04 + Rp() * .06) * u; x2.beginPath(); x2.moveTo(px, pz); x2.quadraticCurveTo(px + Math.cos(a) * L * .5 + (Rp() - .5) * .3 * u, pz + Math.sin(a) * L * .5 + (Rp() - .5) * .3 * u, px + Math.cos(a) * L, pz + Math.sin(a) * L); x2.stroke(); }
+      for (let c = 0; c < 9; c++) { const cx = (Rp() * 2 - 1) * RN * .7, cz = (Rp() * 2 - 1) * RN * .7, rr = (2 + Rp() * 3) * u; if (Math.hypot(cx, cz) < rIn * .8) continue; const gr = x2.createRadialGradient(cx, cz, 0, cx, cz, rr); gr.addColorStop(0, 'rgba(206,150,104,.75)'); gr.addColorStop(.7, 'rgba(206,150,104,.5)'); gr.addColorStop(1, 'rgba(206,150,104,0)'); x2.fillStyle = gr; x2.fillRect(cx - rr, cz - rr, 2 * rr, 2 * rr);
+        x2.strokeStyle = 'rgba(110,60,34,.45)'; x2.lineWidth = .035 * u; for (let k = 0; k < 70; k++) { const a = Rp() * 6.28, dd = Math.sqrt(Rp()) * rr * .8, px = cx + Math.cos(a) * dd, pz = cz + Math.sin(a) * dd; x2.beginPath(); x2.moveTo(px, pz); let qx = px, qz = pz, b = Rp() * 6.28; for (let q = 0; q < 3; q++) { b += (Rp() - .5) * 1.6; qx += Math.cos(b) * .28 * u; qz += Math.sin(b) * .28 * u; x2.lineTo(qx, qz); } x2.stroke(); } } }
+    // the wash: its banks, the pale bed, the braids of the last water, pebbles
+    pathOf(x2, WASH); x2.strokeStyle = 'rgba(120,58,30,.4)'; x2.lineWidth = WW * 2 + .9 * u; x2.stroke(); pathOf(x2, WASH); x2.strokeStyle = '#d9a878'; x2.lineWidth = WW * 2 + .3 * u; x2.stroke(); pathOf(x2, WASH); x2.strokeStyle = '#ecd2a6'; x2.lineWidth = WW * 1.7; x2.stroke();
+    { const Rp = rng(seed + 23); for (const [off, wd, c] of [[-.4, .5, 'rgba(250,236,200,.7)'], [.35, .34, 'rgba(214,170,120,.6)'], [.05, .2, 'rgba(250,240,214,.6)']]) { x2.beginPath(); WASH.forEach((p, i) => { const q = WASH[Math.min(WASH.length - 1, i + 1)], dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz) || 1, wob = Math.sin(i * .7 + off * 9) * .3; const x = p[0] - dz / L * (off + wob) * WW, z = p[1] + dx / L * (off + wob) * WW; i ? x2.lineTo(x, z) : x2.moveTo(x, z); }); x2.strokeStyle = c; x2.lineWidth = wd * u; x2.stroke(); }
+      for (let i = 0; i < 700; i++) { const p = WASH[(Rp() * WASH.length) | 0], x = p[0] + (Rp() - .5) * WW * 2, z = p[1] + (Rp() - .5) * WW * 2; x2.fillStyle = ['#b98a62', '#8e6a50', '#e6d2b2', '#a0563a'][i % 4]; x2.beginPath(); x2.ellipse(x, z, (.04 + Rp() * .08) * u, (.03 + Rp() * .05) * u, Rp() * 3, 0, 6.2832); x2.fill(); } }
+    // the track: two ruts worn pale, a darker crown between
+    pathOf(x2, TRACK); x2.strokeStyle = 'rgba(150,82,44,.5)'; x2.lineWidth = 1.1 * u; x2.stroke(); for (const off of [-.3, .3]) { x2.beginPath(); TRACK.forEach((p, i) => { const q = TRACK[Math.min(TRACK.length - 1, i + 1)], pp = TRACK[Math.max(0, i - 1)], dx = q[0] - pp[0], dz = q[1] - pp[1], L = Math.hypot(dx, dz) || 1, x = p[0] - dz / L * off * u, z = p[1] + dx / L * off * u; i ? x2.lineTo(x, z) : x2.moveTo(x, z); }); x2.strokeStyle = '#e4bc8c'; x2.lineWidth = .24 * u; x2.stroke(); }
+    // the camp's trodden ground, the pump's yard
+    for (const [p, rr] of [[CAMP, 3.0 * u], [PUMP, 2.4 * u]]) { const gr = x2.createRadialGradient(p[0], p[1], rr * .2, p[0], p[1], rr); gr.addColorStop(0, 'rgba(226,186,140,.85)'); gr.addColorStop(1, 'rgba(226,186,140,0)'); x2.fillStyle = gr; x2.fillRect(p[0] - rr, p[1] - rr, 2 * rr, 2 * rr); }
+    // the board's own apron: packed pale earth hugging its outline, a rim of small stones, the shade at its foot
+    { const U = (r, f) => { x2.fillStyle = f; x2.beginPath(); for (const [tx, tz] of tiles) { x2.moveTo(tx + r, tz); x2.arc(tx, tz, r, 0, 6.2832); } x2.fill(); }, Rp = rng(seed + 29);
+      U(tr * 3.7, 'rgba(120,58,30,.25)'); U(tr * 3.45, '#dca676'); U(tr * 3.1, '#e6b888');
+      for (let i = 0; i < 500; i++) { const tl = tiles[(Rp() * tiles.length) | 0], a = Rp() * 6.283, dd = tr * (1.2 + Rp() * 2.3), x = tl[0] + Math.cos(a) * dd, z = tl[1] + Math.sin(a) * dd; if (dBoard(x, z) < .1 * u) continue; const edge = dBoard(x, z) > tr * 2.1; x2.fillStyle = edge ? ['#a86a48', '#8e5236', '#c99a74'][i % 3] : `rgba(${Rp() < .5 ? '255,226,180' : '150,84,50'},.35)`; x2.beginPath(); x2.ellipse(x, z, (edge ? .07 + Rp() * .1 : .05 + Rp() * .2) * u, (edge ? .05 + Rp() * .07 : .03 + Rp() * .06) * u, Rp() * 3, 0, 6.2832); x2.fill(); }
+      for (const [k, a] of [[1.6, .08], [1.42, .1], [1.26, .13], [1.12, .2]]) U(tr * k, `rgba(90,36,16,${a})`); }
+    for (const [ax, az, ar, aa] of AO) { const gr = x2.createRadialGradient(ax, az, ar * .15, ax, az, ar * 1.25); gr.addColorStop(0, `rgba(86,34,16,${aa})`); gr.addColorStop(1, 'rgba(86,34,16,0)'); x2.fillStyle = gr; x2.fillRect(ax - ar * 1.3, az - ar * 1.3, ar * 2.6, ar * 2.6); }
+    x2.setTransform(1, 0, 0, 1, 0, 0);
+    landOf(g, { rIn, RN, cv, height, lo, rep1: 2 * RN / (1.15 * u), rep2: 2 * RN / (7.3 * u), farCol: (x, z, y, out) => { out.copy(col(BASE)).lerp(col('#a85a30'), fbm(N1, x / (8 * u), z / (8 * u), 2) * .7).lerp(col('#e2a070'), fbm(N2, x / 30, z / 30, 2) * .5); if (segD(x, z, WASH) < WW * 1.2) out.lerp(col('#ecd2a6'), .8); return out.lerp(col('#f3dcc6'), sstep(110, 320, Math.hypot(x, z)) * .65); } });
+
+    /* --- the vignettes --- */
+    { const m = one(g, 'cyCamp', camp, CAMP[0], height(CAMP[0], CAMP[1]), CAMP[1], o * 1.25, 1.2); m.receiveShadow = true; }
+    one(g, 'cyPump', windpump, PUMP[0], height(PUMP[0], PUMP[1]), PUMP[1], o * 1.15, -.6);
+    // fence posts down the track, leaning
+    for (let i = 3; i < TRACK.length - 2 && i < 60; i += 2) { const p = TRACK[i], q = TRACK[i + 1], dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz) || 1, x = p[0] - dz / L * .85 * u, z = p[1] + dx / L * .85 * u; if (dBoard(x, z) > .8 * u && free(x, z, .2 * u)) SC.put('post', x, height(x, z), z, o * .8, R() * 6.28, hz(tint(1), x, z)); }
+    { const cm = new TT.MeshBasicMaterial({ vertexColors: true, fog: false }); LIVE.push(cm); for (let k = 0; k < (lo ? 5 : 8); k++) { const a = k / 8 * 6.283 + R() * .5, r = 180 + R() * 100, m = new TT.Mesh(geo('cloud' + (k % 4), () => cloud(k % 4 + 1)), cm); m.position.set(Math.cos(a) * r, 70 + R() * 40, Math.sin(a) * r); m.scale.set(26 + R() * 20, 9 + R() * 5, 14 + R() * 8); m.rotation.y = R() * 6; g.add(m); } }
+    const D = { arch: { geo: geo('cyArch', () => rockArch(1)), cast: true }, dead: { geo: geo('cyDead', () => deadTree(1)), cast: true }, pear: { geo: geo('cyPear', () => pricklyPear(1)), two: true }, barrel: { geo: geo('cyBarrel', () => barrelCactus(1)) }, agave: { geo: geo('cyAgave', () => agave(1)), two: true }, dry: { geo: geo('cyDry', () => dryBush(1)), two: true }, rockR: { geo: geo('cyRock', () => redRock(1)), cast: true },
+      post: { geo: geo('cyPost', () => { const mb = new MB(); mb.box(.07, .55, .07, 0, 0, 0, grad('#6a5642', '#a89078', 0, .55), 0, .08, .06); mb.box(.02, .02, .5, 0, .4, .25, '#5a4a3a'); return mb.geo(); }) } };
+    for (let k = 0; k < 3; k++) D['sag' + k] = { geo: geo('cySag' + k, () => saguaro(k + 1, k + 1)), cast: true }; for (const k of ['butte', 'table', 'spire']) for (let v = 0; v < 2; v++) D[k + v] = { geo: geo('cy' + k + v, () => MESA[k](v * 7 + 3)), two: true, cast: true };
+    SC.flush(D);
+    g.userData.dbg = { rIn, u, made: 'scene' };
+    return g;
+  }
+
+  const MAKE = { hills, toy, links: (K, w, d, ex) => hills(K, w, d, ex, 'links'), canyon };
   let live = false, ANIM = null;   // (a scene with something that moves — water, the toy cars: the table keeps drawing; ANIM(t) moves it)
   X.golfScene = {
     live: () => live,

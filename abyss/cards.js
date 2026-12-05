@@ -218,7 +218,35 @@
     s += dots(18, 20, 20, 170, 90, '#ffcf9a', 6);
     return s;
   }
-  const ART = { warden, hoard, peddler, remains, rat, goblin };
+
+  // ===== 7. 深淵の書記（ボス） =====
+  function scribe() {
+    let s = arch('#120c1a', '#1a1226', '#211730');
+    // 背後の赤い魔法円
+    s += glow(100, 62, 80, '#ff3a3a', .45);
+    s += `<circle cx="100" cy="62" r="46" fill="none" stroke="#ff5a4a" stroke-width="2.2" opacity=".85"/><circle cx="100" cy="62" r="38" fill="none" stroke="#ff7a5a" stroke-width="1" opacity=".7" stroke-dasharray="3 2"/>`;
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, x = 100 + Math.cos(a) * 42, y = 62 + Math.sin(a) * 42; s += poly(`M${(x - 1.6).toFixed(1)} ${(y - 2).toFixed(1)}L${(x + 1.6).toFixed(1)} ${(y - 2).toFixed(1)}L${x.toFixed(1)} ${(y + 2.4).toFixed(1)}Z`, '#ffb09a', .85); }
+    s += poly('M0 120L200 116V150H0Z', '#0c0812') + poly('M0 120L200 116V120L0 124Z', '#3a1a2a', .8);
+    s += `<ellipse cx="100" cy="130" rx="54" ry="7" fill="#000" opacity=".55"/>`;
+    // 衣
+    s += poly('M58 132L72 72L100 60L128 72L142 132Z', '#3a1a3c') + poly('M58 132L72 72L92 64L84 132Z', '#2a1030') + poly('M128 72L142 132H118L108 64Z', '#52284e');
+    s += poly('M92 70L100 66L108 70L106 132H94Z', '#6a2a3a', .8);
+    // フード
+    s += poly('M78 50Q78 26 100 24Q122 26 122 50L116 72H84Z', '#4a2248') + poly('M78 50Q78 26 100 24L98 32Q86 34 84 52L84 72Z', '#2e1230') + poly('M122 50Q122 26 100 24L102 32Q114 34 116 52L116 72Z', '#5e2e5a');
+    s += poly('M88 44L100 40L112 44L110 64L100 70L90 64Z', '#0a060e');
+    s += `<circle cx="95" cy="52" r="1.8" fill="#ff6a4a"/><circle cx="105" cy="52" r="1.8" fill="#ff6a4a"/>` + glow(95, 52, 7, '#ff6a4a', .9) + glow(105, 52, 7, '#ff6a4a', .9);
+    // 開いた本（光る）
+    s += poly('M70 96L100 102L130 96L128 112L100 118L72 112Z', '#e8dcc0') + poly('M70 96L100 102V118L72 112Z', '#f6eedc') + poly('M100 102L130 96L128 112L100 118Z', '#cdbf9e');
+    s += `<path d="M76 101L94 105M76 105L94 109M106 105L124 101M106 109L124 105" stroke="#8a2a2a" stroke-width=".8" opacity=".8"/>` + glow(100, 106, 26, '#ff8a5a', .5);
+    // 手と大きな羽根ペン
+    s += poly('M126 98L136 94L138 100L128 104Z', '#cfc4b4');
+    s += poly('M134 98L170 20L176 22L140 100Z', '#efe8dc') + poly('M134 98L170 20L172 21L137 99Z', '#ffffff') + poly('M170 20Q186 8 182 30L176 22Z', '#d8cfc0') + poly('M133 99L131 106L136 101Z', '#1a0e14');
+    s += `<path d="M131 106Q128 114 132 120" stroke="#1a0e14" stroke-width="2" fill="none"/>`;
+    // インクのしずく
+    s += dots(30, 30, 10, 140, 110, '#ff9a7a', 11);
+    return s;
+  }
+  const ART = { warden, hoard, peddler, remains, rat, goblin, scribe };
   const art = id => `<svg viewBox="0 0 200 150" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" style="display:block">${ART[id]()}<rect width="200" height="150" fill="url(#vig2)"/></svg>`;
 
   // 統合ダイスの小さな面（数字＋紋章）
@@ -247,13 +275,13 @@
   function card(o) {
     const W = o.w || 240, H = Math.round(W * 88 / 63), k = W / 240;
     const tc = TYPE[o.type];
-    const rows = (o.rows || []).map((r, i) => `<div style="display:flex;align-items:center;gap:${6 * k}px;padding:${2.2 * k}px ${8 * k}px;min-height:${19 * k}px;${i % 2 ? '' : 'background:#00000008'}"><div style="width:${(o.c1 || 50) * k}px;flex:none;white-space:nowrap;font-size:${11 * k}px;font-weight:700;color:#2a1d14">${r[0]}</div><div style="flex:1;font-size:${10.5 * k}px;color:#2a1d14;white-space:nowrap">${r[1]}</div><div style="flex:none;font-family:'Zen Kaku Gothic New';font-weight:700;font-size:${11 * k}px;color:#4a3a28;text-align:right">${r[2] || ''}</div></div>`).join('');
+    const rows = (o.rows || []).map((r, i) => `<div style="display:flex;align-items:center;gap:${6 * k}px;padding:${2.2 * k}px ${8 * k}px;min-height:${21 * k}px;${i % 2 ? '' : 'background:#00000008'}"><div style="width:${(o.c1 || 50) * k}px;flex:none;white-space:nowrap;font-size:${12.5 * k}px;font-weight:700;color:#2a1d14">${r[0]}</div><div style="flex:1;font-size:${12.5 * k}px;color:#2a1d14;white-space:nowrap">${r[1]}</div><div style="flex:none;font-family:'Zen Kaku Gothic New';font-weight:700;font-size:${12 * k}px;color:#4a3a28;text-align:right">${r[2] || ''}</div></div>`).join('');
     return `<div class="card2" style="width:${W}px;height:${H}px;position:relative;border-radius:${11 * k}px;overflow:hidden;background:#17121b;box-shadow:0 0 0 ${1.5 * k}px #0b080d inset;${o.style || ''}">
-  <div style="position:absolute;left:${7 * k}px;right:${7 * k}px;top:${7 * k}px;height:${H * .5}px;border-radius:${6 * k}px ${6 * k}px 0 0;overflow:hidden">${art(o.art)}</div>
-  <div style="position:absolute;left:${7 * k}px;right:${7 * k}px;top:${7 * k + H * .5 - 2}px;bottom:${7 * k}px;border-radius:0 0 ${6 * k}px ${6 * k}px;background:#efe4c8;background-image:radial-gradient(120% 90% at 50% 0,#f6eed8,#e4d6b2)">
-    <div style="padding-top:${8 * k}px;font-family:'Zen Kaku Gothic New';font-weight:700;font-size:${9 * k}px;letter-spacing:.08em;color:#8a7454;display:flex;padding-left:${8 * k}px;padding-right:${8 * k}px"><span style="width:${(o.c1 || 50) * k}px">${o.h[0]}</span><span style="flex:1">${o.h[1]}</span><span>${o.h[2] || ''}</span></div>
+  <div style="position:absolute;left:${7 * k}px;right:${7 * k}px;top:${7 * k}px;height:${H * .46}px;border-radius:${6 * k}px ${6 * k}px 0 0;overflow:hidden">${art(o.art)}</div>
+  <div style="position:absolute;left:${7 * k}px;right:${7 * k}px;top:${7 * k + H * .46 - 2}px;bottom:${7 * k}px;border-radius:0 0 ${6 * k}px ${6 * k}px;background:#efe4c8;background-image:radial-gradient(120% 90% at 50% 0,#f6eed8,#e4d6b2)">
+    <div style="padding-top:${8 * k}px;font-family:'Zen Kaku Gothic New';font-weight:700;font-size:${10.5 * k}px;letter-spacing:.08em;color:#8a7454;display:flex;padding-left:${8 * k}px;padding-right:${8 * k}px"><span style="width:${(o.c1 || 50) * k}px">${o.h[0]}</span><span style="flex:1">${o.h[1]}</span><span>${o.h[2] || ''}</span></div>
     <div style="margin-top:${3 * k}px;border-top:${1 * k}px solid #c9b48a">${rows}</div>
-    ${o.foot ? `<div style="position:absolute;left:${10 * k}px;right:${10 * k}px;bottom:${8 * k}px;font-family:'Shippori Mincho B1';font-size:${9.5 * k}px;color:#7a6446;text-align:center;font-style:italic">${o.foot}</div>` : ''}
+    ${o.foot ? `<div style="position:absolute;left:${10 * k}px;right:${10 * k}px;bottom:${8 * k}px;font-family:'Shippori Mincho B1';font-size:${11 * k}px;color:#7a6446;text-align:center;font-style:italic">${o.foot}</div>` : ''}
   </div>
   <svg viewBox="0 0 240 40" width="${W}" height="${40 * k}" style="position:absolute;left:0;top:${12 * k}px;overflow:visible">
     <path d="M30 6H226L220 18L226 30H30Z" fill="#000" opacity=".35" transform="translate(1 2)"/>
@@ -263,7 +291,7 @@
     <g transform="translate(18 9) scale(.75)" style="color:#fff6e6">${TICON[o.type]}</g>
     ${o.badge ? `<rect x="196" y="9" width="22" height="18" rx="3" fill="#2a1d14"/><text x="207" y="22" text-anchor="middle" font-family="Zen Kaku Gothic New" font-weight="900" font-size="11" fill="#f1e6c8">${o.badge}</text>` : ''}
   </svg>
-  <div style="position:absolute;left:${50 * k}px;top:${18 * k}px;height:${24 * k}px;right:${44 * k}px;display:flex;align-items:center;font-family:'Shippori Mincho B1';font-weight:800;font-size:${14.5 * k}px;letter-spacing:.06em;color:#2a1d14;white-space:nowrap">${o.name}</div>
+  <div style="position:absolute;left:${50 * k}px;top:${18 * k}px;height:${24 * k}px;right:${44 * k}px;display:flex;align-items:center;font-family:'Shippori Mincho B1';font-weight:800;font-size:${15.5 * k}px;letter-spacing:.06em;color:#2a1d14;white-space:nowrap">${o.name}</div>
 </div>`;
   }
   const DEFS = `<radialGradient id="vig2" cx=".5" cy=".45" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></radialGradient>`;
