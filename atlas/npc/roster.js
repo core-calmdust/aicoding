@@ -104,14 +104,14 @@
       b('hothead', { a: 'bear', c: [0x4a3a3a, 0xe8d8d0, 0xc83a4a], hat: 'helmet', hc: [0xc83a4a, 0x3a3a48], held: 'sword', ex: ['armor', 'cape?'], ac: 0x3a3a48 }, 'コウウベア|Xiangbear|项羽熊熊|項羽熊熊|고우베어|Сянбер|शियांगबेयर|شيانغبير'),
       b('king', { a: 'dragon', c: [0xe83a3a, 0xffe0c8, 0xffd65a], hat: 'bigcrown', held: 'orb', ex: ['robe'], rc: 0xffc030 }, 'リュウホウドラ|Liubangon|刘邦龙龙|劉邦龍龍|류호도라|Любангон|ल्युबैंगॉन|ليوبانغون'),
     ],
-    janggi: [
-      b('sleepy', { a: 'tiger', c: [0xffa040, 0xfff4e6, 0x3a6ad8], held: 'disc', ex: ['scarf'], sc: 0x3a6ad8 }, 'ホランギー|Horangee|虎朗仔|虎朗仔|호랑기|Хоранги|होरांगी|هورانغي'),
-      b('merchant', { a: 'rabbit', c: [0xfaf6f2, 0xffffff, 0xe83a5a], hat: 'straw', hc: [0xe8c878, 0xe83a5a], held: 'disc' }, 'シジャンピョン|Sijangbun|集市兔兔|市集兔兔|시장퐁|Сиджанбан|सिजांगबन|سيجانغبن'),
-      b('scholar', { a: 'crane', c: [0xfbfaf4, 0xffffff, 0xe83a3a], beak: 0x5a5a6a, hat: 'gat', held: 'book', ex: ['robe'], rc: 0xfbfaf4 }, 'ソンビヅル|Seonbirdie|书生鹤鹤|書生鶴鶴|선비두루|Сонбёрди|सनबर्डी|سونبيردي'),
-      b('knight', { a: 'dog', c: [0xf0e0c8, 0xfff8ee, 0x3a6ad8], hat: 'helmet', hc: [0x3a6ad8, 0xc8ccd8], held: 'sword' }, 'チンドワン|Jindowoof|珍岛汪|珍島汪|진도멍|Чиндовуф|जिंदोवूफ़|جيندووف'),
-      b('cool', { a: 'bird', c: [0x26262e, 0xfbfaf4, 0x3a6ad8], beak: 0x3a3a48, held: 'scroll', ex: ['scarf'], sc: 0x3a6ad8 }, 'カッチー|Kachee|鹊信宝|鵲信寶|까치동이|Качи|काची|كاتشي'),
-      b('priest', { a: 'bear', c: [0x7a5a46, 0xf0dcc8, 0xffd65a], hat: 'crown', held: 'staff', ex: ['necklace'] }, 'タングンベア|Dangubear|檀君熊熊|檀君熊熊|단군곰돌|Данбер|डांगुबेयर|دانغوبير'),
-      b('king', { a: 'lion', c: [0x5ac8a0, 0xf0fff6, 0x3a6ad8], hat: 'bigcrown', held: 'orb', ex: ['horns', 'cape'], cape: 0x3a6ad8 }, 'ヘチオー|Haechio|獬豸豸|獬豸豸|해치오|Хэчио|हेचियो|هيتشيو'),
+    janggi: [   // (2026-12-05 ゴルフ水準の作り直し) bodies: atlas/avatars/boss/janggi.js — each boss IS a janggi piece (卒 馬 象 包 車 士 將), octagonal, sized by rank
+      b('janggi1', { body: 'pawn', c: [0xf0d8a8, 0xffa040, 0x1e5ab0] }, 'ホランギー|Horangee|虎朗仔|虎朗仔|호랑기|Хоранги|होरांगी|هورانغي'),
+      b('janggi2', { body: 'horse', c: [0xf0d8a8, 0xfaf6f2, 0xc8202e] }, 'シジャンピョン|Sijangbun|集市兔兔|市集兔兔|시장퐁|Сиджанбан|सिजांगबन|سيجانغبن'),
+      b('janggi3', { body: 'elephant', c: [0xf0d8a8, 0xfbfaf4, 0x1e5ab0] }, 'ソンビヅル|Seonbirdie|书生鹤鹤|書生鶴鶴|선비두루|Сонбёрди|सनबर्डी|سونبيردي'),
+      b('janggi4', { body: 'cannon', c: [0xf0d8a8, 0xf0e0c8, 0xc8202e] }, 'チンドワン|Jindowoof|珍岛汪|珍島汪|진도멍|Чиндовуф|जिंदोवूफ़|جيندووف'),
+      b('janggi5', { body: 'chariot', c: [0xf0d8a8, 0x26262e, 0x1e5ab0] }, 'カッチー|Kachee|鹊信宝|鵲信寶|까치동이|Качи|काची|كاتشي'),
+      b('janggi6', { body: 'guard', c: [0xf0d8a8, 0x7a5a46, 0xc8202e] }, 'タングンベア|Dangubear|檀君熊熊|檀君熊熊|단군곰돌|Данбер|डांगुबेयर|دانغوبير'),
+      b('janggi7', { body: 'general', c: [0xf0d8a8, 0x5ac8a0, 0x1e5ab0] }, 'ヘチオー|Haechio|獬豸豸|獬豸豸|해치오|Хэчио|हेचियो|هيتشيو'),
     ],
     tafl: [
       b('sleepy', { a: 'seal', c: [0xb8c0cc, 0xf0f4fa, 0x3a6ad8], held: 'piece', ex: ['scarf'], sc: 0x3a6ad8 }, 'フィヨザラシ|Fjorseal|峡湾豹豹|峽灣豹豹|피요자라시|Фьорсил|फ़्योरसील|فيورسيل'),
