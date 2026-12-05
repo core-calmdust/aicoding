@@ -265,15 +265,15 @@
     ],
     // amazons (2026-11-11 the user: the Amazon feel up front) — the rainforest of the Amazon and the Amazon warriors of the Greek
     // myths: bows and the game's fire arrows; the top two are the myths' queens Penthesilea and Hippolyta
-    amazons: [
-      b('sleepy', { a: 'otter', c: [0x7a5238, 0xf0d8b8, 0x3aa86a], held: 'arrow', ex: ['necklace'] }, 'ジャイオッタ|Giotter|大獭獭|大獺獺|자이옷타|Джайоттер|जायऑटर|جايوتر'),
-      b('trickster', { a: 'monkey', c: [0xd8a048, 0xfff0d8, 0x3aa86a], hat: 'feathers', hc: [0x3aa86a, 0xffd65a], held: 'bow', mouth: 'w' }, 'ユミザル|Bowmonk|弓弓猴|弓弓猴|유미자루|Боумонк|बोमंक|بومونك'),
-      b('merchant', { a: 'bird', c: [0x2a2a30, 0xfff2d0, 0xff8a2a], beak: 0xff8a2a, hat: 'feathers', hc: [0xff8a2a, 0x3aa86a], held: 'arrow', ex: ['necklace'] }, 'オオハシャン|Toucash|巨嘴商商|巨嘴商商|오하샨|Тукэш|टूकैश|توكاش'),
-      b('lady', { a: 'frog', c: [0x2a7ae8, 0xbfe4ff, 0xffd030], hat: 'flowers', held: 'bow', ex: ['necklace'] }, 'ヤドクケロ|Dartlet|毒箭呱呱|毒箭呱呱|야도쿠케로|Дартлет|डार्टलेट|دارتليت'),
-      b('cool', { a: 'hawk', c: [0x8a8e96, 0xf4f4f0, 0x2a2a30], beak: 0x2a2a30, hat: 'feathers', hc: [0x2a2a30, 0xc8ccd8], held: 'bow', ex: ['crest'] }, 'オウギーグル|Harpyx|角雕雕|角雕雕|오기구루|Гарпикс|हार्पिक्स|هاربيكس'),
-      b('knight', { a: 'jaguar', c: [0xe8b058, 0xfff2d8, 0xc83a3a], hat: 'helmet', hc: [0xc83a3a, 0xd8c8a0], held: 'bow', ex: ['armor', 'necklace'] }, 'ジャガウォー|Jaguarrior|豹勇勇|豹勇勇|자가워|Джагуаррио|जगुआरियर|جاغواريور'),
-      b('hothead', { a: 'horse', c: [0xf4f0e8, 0xfffaf2, 0xb83a3a], hat: 'helmet', hc: [0xb83a3a, 0xd8b048], held: 'shield', ex: ['armor', 'cape'], cape: 0xb83a3a, brow: 1 }, 'ペンテシレイア|Penthesilea|彭忒西勒亚|彭忒西勒亞|펜테실레이아|Пентесилея|पेंथेसिलिया|بنثيسيليا'),
-      b('king', { a: 'jaguar', c: [0xf0b850, 0xfff4dc, 0xd8a020], hat: 'crown', held: 'bow', ex: ['cape', 'necklace', 'armor'], cape: 0x2a8a5a }, 'ヒッポリュテ|Hippolyta|希波吕忒|希波呂忒|히폴리테|Ипполита|हिप्पोलिटा|هيبوليتا'),
+    amazons: [   // (2026-12-05 ゴルフ水準の作り直し) bodies: atlas/avatars/boss/amazons.js — the amazon piece, the bow, the arrow, the quiver, the fire arrow's flame, the burnt square, Penthesilea's armoured piece, Hippolyta's board-shield and girdle (the celestial Artemis keeps her plush)
+      b('amazons1', { body: 'queen', c: [0x7a5238, 0xf0d8b8, 0x3aa86a] }, 'ジャイオッタ|Giotter|大獭獭|大獺獺|자이옷타|Джайоттер|जायऑटर|جايوتر'),
+      b('amazons2', { body: 'bow', c: [0x9a6a40, 0xd8a048, 0x3aa86a] }, 'ユミザル|Bowmonk|弓弓猴|弓弓猴|유미자루|Боумонк|बोमंक|بومونك'),
+      b('amazons3', { body: 'arrow', c: [0xc8a070, 0x2a2a30, 0xff8a2a] }, 'オオハシャン|Toucash|巨嘴商商|巨嘴商商|오하샨|Тукэш|टूकैश|توكاش'),
+      b('amazons4', { body: 'quiver', c: [0x2a7ae8, 0x1a1a22, 0xffd030] }, 'ヤドクケロ|Dartlet|毒箭呱呱|毒箭呱呱|야도쿠케로|Дартлет|डार्टलेट|دارتليت'),
+      b('amazons5', { body: 'flame', c: [0xe83a1a, 0xff8a2a, 0x8a8e96] }, 'オウギーグル|Harpyx|角雕雕|角雕雕|오기구루|Гарпикс|हार्पिक्स|هاربيكس'),
+      b('amazons6', { body: 'burnt', c: [0x2a2420, 0xff7a2a, 0xe8b058] }, 'ジャガウォー|Jaguarrior|豹勇勇|豹勇勇|자가워|Джагуаррио|जगुआरियर|جاغواريور'),
+      b('amazons7', { body: 'warqueen', c: [0xc8963a, 0xf4ecdc, 0xb83a3a] }, 'ペンテシレイア|Penthesilea|彭忒西勒亚|彭忒西勒亞|펜테실레이아|Пентесилея|पेंथेसिलिया|بنثيسيليا'),
+      b('amazons8', { body: 'shield', c: [0x6a4a2a, 0xf0b850, 0x2a8a5a], cape: 0x2a8a5a }, 'ヒッポリュテ|Hippolyta|希波吕忒|希波呂忒|히폴리테|Ипполита|हिप्पोलिटा|هيبوليتا'),
       // (2026-11-19: the celestial levels — Artemis, the hunting goddess with her sacred deer — the arrows. Gacha-only UR, no rewards for a win)
       Object.assign(b('angel', { a: 'deer', c: [0xe8c8a0, 0xfff4e6, 0x8ad8ff], hat: 'laurel', hc: [0xffd65a], hat2: 'halo', held: 'bow', ex: ['angelwings', 'robe'], rc: 0xf4f0ff }, 'アルテミジカ|Artemideer|阿尔忒鹿|阿爾忒鹿|아르테미지카|Артемидир|आर्टेमिडियर|أرتيميدير'), { cel: 1 }),
     ],
