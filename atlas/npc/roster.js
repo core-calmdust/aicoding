@@ -373,14 +373,16 @@
     // ヒット＆ブロー (2026-11-16): code-breakers — a cub detective, the bull of the old pencil game Bulls & Cows, a fox who hides
     // the pins, a Bletchley Park falcon, a wild-guess frog, Knuth's owl (any code in five guesses, 1977), and Meirowitz, the
     // postmaster who made Mastermind (1970).
-    hitblow: [
-      b('sleepy', { a: 'rabbit', c: [0xf4ece4, 0xffffff, 0x2b3683], hat: 'beret', hc: [0x6a5a48], held: 'book', ex: ['scarf'], sc: 0x2b3683 }, 'ピョンロック|Bunlock|侦探兔兔|偵探兔兔|퐁록|Банлок|बनलॉक|بنلوك'),
-      b('merchant', { a: 'bull', c: [0x9a6a48, 0xf4e2c8, 0xd83a4a], hat: 'cap', hc: [0xd83a4a], held: 'quill', ex: ['scarf'] }, 'ブルカウ|Bullcow|牛牛猜|牛牛猜|부루카우|Булкау|बुलकाउ|بولكاو'),
-      b('trickster', { a: 'fox', c: [0xff9a4a, 0xfff4e6, 0x7a4ad8], hat: 'tophat', hc: [0x2a2a38, 0x7a4ad8], held: 'piece', mouth: 'w' }, 'ピンカクコン|Pinsly|藏针狐狐|藏針狐狐|핀카쿠콘|Пинсли|पिनस्ली|بينسلي'),
-      b('cool', { a: 'hawk', c: [0x8a7a6a, 0xf4e6d0, 0x2b3683], beak: 0xffc040, held: 'scroll', ex: ['scarf', 'glasses'], sc: 0x2b3683 }, 'ブレッチブサ|Bletchcon|布莱隼隼|布萊隼隼|부렛치부사|Блетчкон|ब्लेचकॉन|بليتشكون'),
-      b('hothead', { a: 'frog', c: [0x3ac85a, 0xd8f8c8, 0xf5c518], hat: 'bandana', hc: [0xf5c518], held: 'piece', mouth: 'w' }, 'アテズッケロ|Ribbiguess|瞎猜呱呱|瞎猜呱呱|아테즛케로|Риббигесс|रिबीगेस|ريبيغيس'),
-      b('scholar', { a: 'owl', c: [0x9a8a7a, 0xf4eadc, 0x2b3683], held: 'book', ex: ['glasses', 'longbeard'], bc: 0xe8e0d8 }, 'クヌースホー|Knuthowl|克努咕|克努咕|구누스호|Кнутоул|क्नूथाउल|كنوثاول'),
-      b('king', { a: 'lion', c: [0xf0c070, 0xfff4e0, 0x2b3683], hat: 'cap', hc: [0x2b3683, 0xffd65a], held: 'scroll', ex: ['mustache', 'cape'], cape: 0x2b3683 }, 'メイロヴィオン|Meirowion|梅罗狮宝|梅羅獅寶|메이로비온|Мейровион|मेइरोवियन|ميروفيون'),
+    hitblow: [   // ヒット＆ブロー (2026-12-05, ゴルフ水準へ作り直し): every boss IS a thing of the game — a glass gem of the game (ピョンロック, also the
+      // rules guide), the Bulls and Cows sheet, the case that hides the code, a cipher rotor (Bletchley Park), the answer pins, Knuth's decision
+      // tree (five guesses, 1977) and the UR board itself (Meirowitz's Mastermind, 1970). Bodies: atlas/avatars/boss/hitblow.js
+      b('hitblow1', { body: 'gem', c: [0xff4f5e, 0xffffff, 0x22285a], hc: [0x8a6a48, 0x6a4a30] }, 'ピョンロック|Bunlock|侦探兔兔|偵探兔兔|퐁록|Банлок|बनलॉक|بنلوك'),
+      b('hitblow2', { body: 'sheet', c: [0xfffdf4, 0x3a2a24, 0xd83a4a], hc: [0xd83a4a] }, 'ブルカウ|Bullcow|牛牛猜|牛牛猜|부루카우|Булкау|बुलकाउ|بولكاو'),
+      b('hitblow3', { body: 'case', c: [0x7a4ad8, 0xfff4e6, 0xff9a4a], hc: [0x2a2a38, 0x7a4ad8] }, 'ピンカクコン|Pinsly|藏针狐狐|藏針狐狐|핀카쿠콘|Пинсли|पिनस्ली|بينسلي'),
+      b('hitblow4', { body: 'rotor', c: [0x2a2a30, 0xe8e2d0, 0x2b3683], hc: [0x2b3683], sc: 0x2b3683 }, 'ブレッチブサ|Bletchcon|布莱隼隼|布萊隼隼|부렛치부사|Блетчкон|ब्लेचकॉन|بليتشكون'),
+      b('hitblow5', { body: 'pins', c: [0x3ac85a, 0xd8f8c8, 0xa6e81f], hc: [0xf5c518] }, 'アテズッケロ|Ribbiguess|瞎猜呱呱|瞎猜呱呱|아테즛케로|Риббигесс|रिबीगेस|ريبيغيس'),
+      b('hitblow6', { body: 'tree', c: [0xe8e0d0, 0xf4eadc, 0x2b3683], hc: [0x2a2a38, 0xffd65a] }, 'クヌースホー|Knuthowl|克努咕|克努咕|구누스호|Кнутоул|क्नूथाउल|كنوثاول'),
+      b('hitblow7', { body: 'board', c: [0x22285a, 0xfff4e0, 0xffd65a], hc: [0x2b3683, 0xffd65a], cape: 0x2b3683 }, 'メイロヴィオン|Meirowion|梅罗狮宝|梅羅獅寶|메이로비온|Мейровион|मेइरोवियन|ميروفيون'),
     ],
     // 立体四目並べ (cube4, 2026-11-30; 2026-12-05 ゴルフ水準に作り直し): every boss IS a part of the game of the 16 posts, one of its six boards each —
     // one bead (plywood), a post of four beads like dango (candy), a slant across the layers (marble), three in a row and the empty fourth
