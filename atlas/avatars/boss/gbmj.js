@@ -13,10 +13,12 @@
   /* ---- tile faces (canvas) ---- */
   const FACES = {};
   const FL = { plum: ['梅', '#e8608a', 1], orchid: ['兰', '#8a5ac8', 2], bamboo: ['竹', '#2a9a5a', 3], chrys: ['菊', '#e8a020', 4] };
-  const faceTex = f => { if (FACES[f]) return FACES[f];
+  // inv (UR): the tile carved from deep imperial jade, the signs inlaid light (pale jade, rose, ivory) so they still read
+  const INVC = { [GRN]: '#c8f4d8', [RED]: '#ffc8d0', '#1a1a22': '#fff4dc' };
+  const faceTex = (f, inv) => { const key = f + (inv ? '~' : ''); if (FACES[key]) return FACES[key];
     const W = 160, H = 212, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
-    x.fillStyle = '#f8f4e8'; x.fillRect(0, 0, W, H);
-    const glyph = (ch, col, sz, cy) => { x.fillStyle = col; x.font = `900 ${sz || 128}px ${SERIF}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ch, W / 2, cy || H / 2 + 8); };
+    x.fillStyle = inv ? '#0e5a38' : '#f8f4e8'; x.fillRect(0, 0, W, H);
+    const glyph = (ch, col, sz, cy) => { x.fillStyle = inv ? (INVC[col] || col) : col; x.font = `900 ${sz || 128}px ${SERIF}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ch, W / 2, cy || H / 2 + 8); };
     if (f === 'hatsu') glyph('發', GRN);
     else if (f === 'chun') glyph('中', RED);
     else if ('ESWN'.includes(f) && f.length === 1) glyph({ E: '東', S: '南', W: '西', N: '北' }[f], '#1a1a22', 130);
@@ -30,16 +32,16 @@
         const fl = (u, v, r) => { x.fillStyle = col; const k = f === 'chrys' ? 14 : 5; for (let i = 0; i < k; i++) { const a = i / k * Math.PI * 2; x.beginPath(); x.ellipse(u + Math.cos(a) * r * .55, v + Math.sin(a) * r * .55, r * (f === 'chrys' ? .5 : .5), r * (f === 'chrys' ? .16 : .42), a, 0, 7); x.fill(); } x.fillStyle = '#ffd65a'; x.beginPath(); x.arc(u, v, r * .22, 0, 7); x.fill(); };
         fl(114, 70, 26); fl(70, 120, 22); fl(122, 140, 18); }
       x.fillStyle = col; x.font = `900 34px ${SERIF}`; x.textAlign = 'left'; x.textBaseline = 'top'; x.fillText(ch, 12, 10); x.fillStyle = '#c8202e'; x.font = '900 30px Arial,sans-serif'; x.fillText(String(n), 14, 50); }
-    const t = new T.CanvasTexture(cv); if (T.SRGBColorSpace) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return (FACES[f] = t); };
+    const t = new T.CanvasTexture(cv); if (T.SRGBColorSpace) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return (FACES[key] = t); };
   const tile = (f, w, h, d, o = {}) => { const g = new T.Group(); d = d || w * .62;
     // the tile's material ladder (2026-12-05): N/R bone-white face (R polished) on the jade-green back → SR the old bone-and-bamboo tile: an ivory-toned face
-    // dovetailed onto caramel bamboo → SSR/UR an ivory face on a back of real polished jade, a gold seam between them
-    const t = o.t || 0, faceM = t >= 3 ? fixed(0x8ad6aa, { rough: .05 }) : t >= 2 ? fixed(0xe8c68a, { rough: .1 }) : fixed(IVORY, { rough: t >= 1 ? .2 : .35 }), backM = t >= 3 ? fixed(0x1e8a5a, { rough: .05 }) : t >= 2 ? fixed(0xc08a44, { rough: .12 }) : fixed(o.back || JADE, { rough: .3 });
+    // dovetailed onto caramel bamboo → SSR/UR the whole tile of deep imperial jade, the signs inlaid light, a fine gold seam
+    const t = o.t || 0, faceM = t >= 3 ? fixed(0x0e5a38, { rough: .03 }) : t >= 2 ? fixed(0xe8c68a, { rough: .1 }) : fixed(IVORY, { rough: t >= 1 ? .2 : .35 }), backM = t >= 3 ? fixed(0x06301e, { rough: .03 }) : t >= 2 ? fixed(0xc08a44, { rough: .12 }) : fixed(o.back || JADE, { rough: .3 });
     K.sq(g, faceM, [0, 0, d * .16], [w, h, d * .68], .28); K.sq(g, backM, [0, 0, -d * .3], [w * .985, h * .985, d * .42], .28);
-    if (t >= 3) put(g, mesh(new T.BoxGeometry(w * 1.0, h * 1.0, d * .06), goldM()), [0, 0, -d * .08]);
-    if (f) { const pf = mesh(new T.PlaneGeometry(w * .86, h * .88), M({ map: faceTex(f), roughness: .45, color: TINT[o.t || 0] })); pf.position.z = d * .5 + .004; noShadow(pf); g.add(pf); }
+    if (t >= 3) put(g, mesh(new T.BoxGeometry(w * 1.0, h * 1.0, d * .03), goldM()), [0, 0, -d * .08]);
+    if (f) { const pf = mesh(new T.PlaneGeometry(w * .86, h * .88), M({ map: faceTex(f, t >= 3), roughness: t >= 3 ? .08 : .45, color: TINT[t] })); pf.position.z = d * .5 + .004; noShadow(pf); g.add(pf); }
     return g; };
-  const TINT = [0xffffff, 0xffffff, 0xe8c68a, 0x96dcb4];   // the face's tone per tier: bone, bone, aged ivory, jade
+  const TINT = [0xffffff, 0xffffff, 0xe8c68a, 0xffffff];   // the face's tone per tier: bone, bone, aged ivory (UR: the jade texture itself)
   const mjT = (f, s = .4, o) => tile(f, s * .75, s, s * .55, o);
   const stars = () => {};   // (2026-12-05 レビュー：頭の後ろのキラキラの弧は実質の光輪なので出さない。格は体の素材で)
   const brows = (g, surf, gap, v, k = .3) => [-1, 1].forEach(s => { const p = surf(s * gap, v), b = mesh(new T.SphereGeometry(1, 16, 10), fixed(INK)); b.scale.set(.1, .028, .02); b.position.copy(p.p).addScaledVector(p.n, .008); b.lookAt(b.position.clone().add(p.n)); b.rotateZ(-s * k); g.add(b); });
@@ -47,7 +49,7 @@
   const knotBtn = (g, p, m) => { blob(g, m, p, [.04, .04, .025]); };
   // a cash coin (round, square hole) lying flat (radius r, thickness h), or standing (face toward +z)
   // the coins' ladder (2026-12-05): N cast bronze cash → R polished bronze → SR silver → SSR/UR a jade bi-coin with a gold rim
-  const COIN = [['#c8963a', '#8a6020', '#6a4a18', 0xc8963a, .45], ['#dca448', '#9a6a20', '#6a4a18', 0xd8a448, .2], ['#dfe4ec', '#9aa4b0', '#4a5260', 0xd8dee6, .1], ['#2aa86a', '#e8b040', '#0e5a36', 0x2aa86a, .06]];
+  const COIN = [['#b8703a', '#7a4020', '#4a2a10', 0xb8703a, .45], ['#d8805a', '#8a4020', '#4a2a10', 0xd8805a, .2], ['#dfe4ec', '#9aa4b0', '#4a5260', 0xd8dee6, .1], ['#5ae09a', '#e8b040', '#0e5a36', 0x5ae09a, .06]];
   const coinTex = (t = 0) => { const [f, r, ch] = COIN[Math.min(+t || 0, 3)]; return K.decal('gb-coin' + (+t || 0), 256, 256, (x, W) => { x.clearRect(0, 0, W, W); const c = W / 2;
     x.fillStyle = f; x.beginPath(); x.arc(c, c, W * .49, 0, 7); x.fill(); x.strokeStyle = r; x.lineWidth = 10; x.beginPath(); x.arc(c, c, W * .45, 0, 7); x.stroke();
     x.fillStyle = ch; x.font = `900 46px ${SERIF}`; x.textAlign = 'center'; x.textBaseline = 'middle'; [['萬', 0, -1], ['通', 0, 1], ['寶', -1, 0], ['國', 1, 0]].forEach(([q, u, v]) => x.fillText(q, c + u * W * .3, c + v * W * .3));
@@ -66,9 +68,9 @@
   function hatsu(sp, tier) {
     const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), blk = pl(0x26262e, { rough: .7 });
     const c = V3(0, 1.0, 0), S = [1.2, 1.56, .6], Tw = pl(0xfffefa, { under: 0xe8eef0, uk: .35, rough: .5 });
-    K.sq(g, tier >= 3 ? fixed(0x8ad6aa, { rough: .05 }) : tier >= 2 ? fixed(0xe8c68a, { rough: .1 }) : Tw, [c.x, c.y, c.z + .07], S, .34); K.sq(g, L ? fixed(0x1e8a5a, { rough: .05 }) : tier >= 2 ? fixed(0xc08a44, { rough: .12 }) : pl(JADE, { rough: .55 }), [c.x, c.y, c.z - .3], [1.16, 1.52, .34], .34); if (L) put(g, mesh(new T.BoxGeometry(1.22, 1.58, .03), goldM()), [c.x, c.y, c.z - .13]);   // SSR: polished jade back, a gold seam
+    K.sq(g, tier >= 3 ? fixed(0x0e5a38, { rough: .03 }) : tier >= 2 ? fixed(0xe8c68a, { rough: .1 }) : Tw, [c.x, c.y, c.z + .07], S, .34); K.sq(g, L ? fixed(0x06301e, { rough: .03 }) : tier >= 2 ? fixed(0xc08a44, { rough: .12 }) : pl(JADE, { rough: .55 }), [c.x, c.y, c.z - .3], [1.16, 1.52, .34], .34); if (L) put(g, mesh(new T.BoxGeometry(1.22, 1.58, .03), goldM()), [c.x, c.y, c.z - .13]);   // SSR: polished jade back, a gold seam
     const front = K.sqs(c, S, .34), fz = c.z + S[2] / 2 + .072;
-    const pf = noShadow(mesh(new T.PlaneGeometry(.78, .78), M({ map: faceTex('hatsu'), transparent: false, roughness: .45, color: TINT[tier] }))); pf.position.set(0, c.y - .3, fz); g.add(pf);
+    const pf = noShadow(mesh(new T.PlaneGeometry(.78, .78), M({ map: faceTex('hatsu', tier >= 3), transparent: false, roughness: tier >= 3 ? .08 : .45, color: TINT[tier] }))); pf.position.set(0, c.y - .3, fz); g.add(pf);
     [-1, 1].forEach(s => { blob(g, blk, [s * .48, 1.86, -.02], [.2, .2, .14]); });
     const fs = (u, v) => { const r = front(u, v + .34); r.p.z += .07; return r; };
     [-1, 1].forEach(s => { const p = fs(s * .24, .06); const pt = blob(g, blk, [p.p.x, p.p.y, p.p.z - .02], [.15, .12, .04], [0, 0, s * -.5]); });
@@ -153,7 +155,7 @@
     if (R1) { const br = new T.Group(); put(br, cyl(.03, .03, .5, pl(0x8a5a38), 10), [0, .1, 0]); put(br, cone(.05, .16, fixed(0x1a1a22), 10), [0, -.22, 0], [Math.PI, 0, 0]); br.position.set(-.86, .9, .3); br.rotation.z = -.4; g.add(br);
       const cap = new T.Group(), m = pl(0x2a2a38, { rough: .7 }); K.sq(cap, m, [0, .12, 0], [.6, .3, .5], .4); K.sq(cap, m, [0, .3, -.04], [.5, .14, .4], .4); [-1, 1].forEach(s => blob(cap, m, [s * .3, .06, -.24], [.04, .2, .03], [0, 0, s * .3])); cap.position.set(0, py + PH / 2 + .12, 0); g.add(cap); }
     if (R2) [-1, 1].forEach(s => { put(g, cyl(.01, .01, .5, pl(0xd8283c), 6), [s * (PW / 2 + .2), py - PH / 2 - .3, .03]); blob(g, pl(0xd8283c), [s * (PW / 2 + .2), py - PH / 2 - .58, .03], [.05, .1, .05]); });
-    if (L) { frame(g, 0, py, .09, PW + .02, PH + .02); [py + PH / 2 + .02, py - PH / 2 - .02].forEach(y => [-1, 1].forEach(s => { blob(g, goldM(), [s * (PW / 2 + .2), y, .03], .11); blob(g, gemM(GEMS[s > 0 ? 0 : 1]), [s * (PW / 2 + .2), y, .13], .05); })); stars(g, py + PH / 2 + .5, 1.45); }
+    if (L) { [py + PH / 2 + .02, py - PH / 2 - .02].forEach(y => put(g, cyl(.075, .075, PW + .36, fixed(0x0e5a38, { rough: .03 }), 16), [0, y, .03], [0, 0, Math.PI / 2]));   /* UR: the rollers of imperial jade */ [py + PH / 2 + .02, py - PH / 2 - .02].forEach(y => [-1, 1].forEach(s => { blob(g, goldM(), [s * (PW / 2 + .2), y, .03], .11); blob(g, gemM(GEMS[s > 0 ? 0 : 1]), [s * (PW / 2 + .2), y, .13], .05); })); stars(g, py + PH / 2 + .5, 1.45); }
     if (sp.rank >= .55) brows(g, surf, .2, .2, .2);
     g.userData.head = [1.3, .8, .1]; g.userData.top = [0, py + PH / 2 + (R1 ? .5 : .35), 0, 0];
     return alive(g, eyes);
@@ -167,19 +169,19 @@
     // thin legs and feet
     [-1, 1].forEach(s => { put(g, cyl(.035, .035, .3, pl(0x5a5a6a), 8), [s * .3, .15, .02]); blob(g, pl(0x5a5a6a), [s * .3, .03, .1], [.12, .03, .14]); });
     // the wall: 4 stacks of 2 tiles (backs to the front), on a little ledge
-    const back = L ? fixed(0x1e8a5a, { rough: .05 }) : tier >= 2 ? fixed(0xc08a44, { rough: .12 }) : fixed(JADE, { rough: .3 }), fc = L ? fixed(0x8ad6aa, { rough: .05 }) : tier >= 2 ? fixed(0xe8c68a, { rough: .1 }) : fixed(IVORY, { rough: .35 });
-    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { const t = new T.Group(); K.sq(t, fc, [0, 0, -.08], [.3, .2, .16], .3); K.sq(t, back, [0, 0, .06], [.3, .2, .16], .3); t.position.set(-.48 + i * .32, .44 + j * .22, .18); t.rotation.x = -Math.PI / 2 + Math.PI / 2; g.add(t);
+    const back = L ? fixed(0x06301e, { rough: .03 }) : tier >= 2 ? fixed(0x7a4e26, { rough: .1 }) : fixed(JADE, { rough: .3 }), fc = L ? fixed(0x0e5a38, { rough: .03 }) : tier >= 2 ? fixed(0xe8c68a, { rough: .1 }) : fixed(IVORY, { rough: .35 });
+    for (let i = 0; i < 4; i++) for (let j = 0; j < (R1 ? 3 : 2); j++) {   /* R: the wall built a row higher */ const t = new T.Group(); K.sq(t, fc, [0, 0, -.08], [.3, .2, .16], .3); K.sq(t, back, [0, 0, .06], [.3, .2, .16], .3); t.position.set(-.48 + i * .32, .44 + j * .22, .18); t.rotation.x = -Math.PI / 2 + Math.PI / 2; g.add(t);
       t.children.forEach(ch => { ch.scale.set(.15, .12, .1); }); }
     // the crane's body behind, the wings at the sides, the tail of black feathers
     blob(g, white, [0, .92, -.2], [.62, .5, .46]); [-1, 1].forEach(s => blob(g, white, [s * .64, .96, -.16], [.16, .36, .32], [0, 0, s * .45]));
-    [-.3, 0, .3].forEach(a => blob(g, blk, [Math.sin(a) * .3, .9, -.62], [.1, .3, .06], [-.6, 0, a]));
+    [-.3, 0, .3].forEach(a => blob(g, L ? fixed(0x0a3a26, { rough: .03 }) : blk, [Math.sin(a) * .3, .9, -.62], [.1, .3, .06], [-.6, 0, a]));
     // the neck and head
     { const cv = new T.CatmullRomCurve3([V3(0, 1.2, -.14), V3(0, 1.5, .02), V3(0, 1.8, -.06), V3(0, 2.02, .02)]); g.add(mesh(new T.TubeGeometry(cv, 24, .12, 14, false), white)); }
-    const hc = V3(0, 2.1, .04), HR = [.34, .3, .3]; blob(g, white, [hc.x, hc.y, hc.z], HR); blob(g, pl(0xd8283c), [0, 2.34, -.02], [.14, .07, .12]);
+    const hc = V3(0, 2.1, .04), HR = [.34, .3, .3]; blob(g, white, [hc.x, hc.y, hc.z], HR); blob(g, L ? gemM(0xe8104a) : pl(0xd8283c), [0, 2.34, -.02], L ? [.16, .09, .14] : [.14, .07, .12]);   /* UR: the red crown a ruby */
     blob(g, blk, [0, 1.86, .04], [.16, .14, .12]);
     put(g, cone(.06, .5, pl(0x8a8a6a), 12), [0, 2.0, .5], [Math.PI / 2 + .3, 0, 0]);
     const eyes = face(g, ell(hc, HR), { er: .07, gap: .15, v: .04, mouth: 'none', by: .08, bx: .09 }); brows(g, ell(hc, HR), .15, .14, .2);
-    if (R1) { const wh = new T.Group(); put(wh, tor(.14, .012, pl(0xd8283c)), [0, 0, 0], [Math.PI / 2 - .3, 0, 0]); put(wh, cyl(.008, .008, .3, pl(0xd8283c), 4), [0, -.16, .14], [.3, 0, 0]); K.sq(wh, fixed(0xc8ced8, { rough: .25 }), [0, -.32, .2], [.14, .08, .08], .4); wh.position.set(0, 1.36, .02); g.add(wh);
+    { const wh = new T.Group();   /* the referee's whistle and rule book, from N */ put(wh, tor(.14, .012, pl(0xd8283c)), [0, 0, 0], [Math.PI / 2 - .3, 0, 0]); put(wh, cyl(.008, .008, .3, pl(0xd8283c), 4), [0, -.16, .14], [.3, 0, 0]); K.sq(wh, fixed(0xc8ced8, { rough: .25 }), [0, -.32, .2], [.14, .08, .08], .4); wh.position.set(0, 1.36, .02); g.add(wh);
       const bk = new T.Group(); K.sq(bk, pl(0xc8202e), [0, 0, 0], [.34, .44, .1], .3); K.sq(bk, fixed(0xfff8e8), [.03, 0, 0], [.3, .4, .08], .3); bk.position.set(-.86, .9, .3); bk.rotation.set(-.2, .3, .2); g.add(bk); }
     if (L) stars(g, 2.5, 1.3);
     g.userData.head = [1.1, .7, .1]; g.userData.top = [0, 2.5, 0, 0];
