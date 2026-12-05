@@ -1,7 +1,7 @@
 /* =====================================================================
    アルティメット三目並べ rules — a guided tour on the 3D table (the board and marks chosen in the portal, atlas/models/uttt.js),
-   told by レンジリル / Renjirrel (the gacha's squirrel who loves lines, av/renju-0, atlas/art.js): cheerful and quick, a little
-   「リル」 only when something goes well.
+   told by スレートン / Slaton (2026-12-05: the 3D table's own board come alive — a school slate in its oak frame, the big board in
+   chalk; av/slaton-1, atlas/avatars/boss/uttt.js): cheerful and kind.
    Steps: hello · the big board of nine small boards (tap one) · the first move anywhere · sent to a board · send the opponent
    (choose the cell) · win a small board · sent to a decided board: play anywhere · three small boards in a row · drawn boards and
    the draw · play. The standard rules (uttt/engine.js 'std'); every task is checked by the game's own rules. You play ×.
@@ -9,8 +9,8 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const GUIDE = '../images/atlas/av/renju-0.webp';
-  const NAME = { ja: 'レンジリル', en: 'Renjirrel', zh: '连珠栗栗', 'zh-TW': '連珠栗栗', ko: '렌지릴', es: 'Renjirrel', fr: 'Renjirrel', pt: 'Renjirrel', de: 'Renjirrel', ru: 'Рэндзирел', tr: 'Renjirrel', id: 'Renjirrel', hi: 'रेंजिरल', ar: 'رينجيريل' };
+  const GUIDE = '../images/atlas/av/slaton-1.webp';
+  const NAME = { ja: 'スレートン', en: 'Slaton', zh: '石板板', 'zh-TW': '石板板', ko: '슬레이톤', es: 'Slaton', fr: 'Slaton', pt: 'Slaton', de: 'Slaton', ru: 'Слейтон', tr: 'Slaton', id: 'Slaton', hi: 'स्लेटन', ar: 'سليتون' };
   // marks as [board, cell, 1 × | 2 ○] (both counted row by row from the top left); f: the board the side to move is sent to
   const BIGX = [[0, 0, 1], [0, 1, 1], [0, 2, 1], [0, 4, 2], [0, 6, 2], [4, 3, 1], [4, 4, 1], [4, 5, 1], [4, 0, 2], [4, 8, 2]];
   const STEPS = [
@@ -27,19 +27,19 @@
   ];
   const TXT = {
     ja: { next: 'つぎへ', back: 'もどる', start: '対局してみる', again: 'もういちど', tap: '光っているところをタップ', nope: 'そこには置けないよ', want: 'お題の置き方を探してみて', s: [
-      { say: 'やあ、<b>レンジリル</b>です！ 並べるのが大好きなリス。きょうは<b>アルティメット三目並べ</b>を案内するね。三目並べを、ひとまわり大きな盤で遊ぶゲームなんだ。' },
+      { say: 'やあ、<b>スレートン</b>です！ ぼくは3D卓のこの盤そのもの、オークの枠の石板なんだ。きょうは<b>アルティメット三目並べ</b>を案内するね。三目並べを、ひとまわり大きな盤で遊ぶゲームだよ。' },
       { say: '大きな盤は<b>9つの小さな三目並べ</b>でできている。小さな盤（小盤）をどれか1つタップしてみて。', done: 'それが小盤。小盤で3つ並べるとその小盤を取れて、取った小盤を大盤で3つ並べれば勝ち。' },
       { say: 'キミは先手の<b>×</b>。<b>最初の1手だけは81マスのどこでも</b>置ける。好きなマスに置いてみよう。', done: 'いいね！ ここからが、このゲームならではのところ。' },
       { say: '置いたマスの<b>位置</b>が、相手が次に置く<b>小盤</b>を決めるんだ。相手は中央に置いたから、キミは<b>中央の小盤</b>に送られた。光っている小盤のあいたマスに置いてみて。', done: 'そう、送られた小盤の中ならどこでもいい。右上のマスなら相手を右上の小盤へ、という具合に、置く位置が次の行き先になる。' },
-      { say: '今度はキミが相手を送る番。<b>左下の小盤</b>へ相手を送りたい。光っている小盤の、<b>左下のマス</b>に置こう。', done: 'お見事、リル！ どこへ送るかを選べるのが、このゲームのいちばんの作戦なんだ。' },
+      { say: '今度はキミが相手を送る番。<b>左下の小盤</b>へ相手を送りたい。光っている小盤の、<b>左下のマス</b>に置こう。', done: 'お見事！ どこへ送るかを選べるのが、このゲームのいちばんの作戦なんだ。' },
       { say: '右上の小盤に×が2つ並んでいる。<b>3つ目</b>を置いて、この小盤を取っちゃおう。', done: '小盤を取った！ 取った小盤には大きな×がつく。もうそこには置けない。' },
       { say: 'キミが送られたのは、もう決着した右上の小盤。決着した小盤（取られた・埋まった）に送られたら、<b>あいている好きな小盤</b>に置ける。どこかに置いてみて。', done: 'そのとおり。相手をどこでも置ける状態にするのは、たいてい損。送り先が決着済みにならないよう気をつけよう。' },
-      { say: '左上と中央の小盤はキミのもの。右下の小盤でも×が2つ並んでいる。ここを取れば<b>大盤で3つ並んで勝ち</b>。決めちゃおう！', done: '勝ったリル！ 大盤で取った小盤が3つ並んだ瞬間に勝負が決まるんだ。' },
+      { say: '左上と中央の小盤はキミのもの。右下の小盤でも×が2つ並んでいる。ここを取れば<b>大盤で3つ並んで勝ち</b>。決めちゃおう！', done: '勝ったね！ 大盤で取った小盤が3つ並んだ瞬間に勝負が決まるんだ。' },
       { say: '中央の小盤は、だれも3つ並ばないまま埋まった。<b>引き分けた小盤はどちらのものでもない</b>よ。大盤で3つ並ばないまま置ける所がなくなったら、対局は<b>引き分け</b>。' },
       { say: '準備はばっちり！ 小盤を取ることと、相手をどこへ送るか。この2つを同時に考えるのがコツ。さあ、対局してみよう！' },
     ] },
     en: { next: 'Next', back: 'Back', start: 'Play a game', again: 'Again', tap: 'Tap where it glows', nope: "You can't play there", want: 'Look for the move the task asks for', s: [
-      { say: "Hi, I'm <b>Renjirrel</b> — a squirrel who loves making lines! Today it's <b>Ultimate Tic-Tac-Toe</b>: tic-tac-toe on a board one size bigger." },
+      { say: "Hi, I'm <b>Slaton</b> — the very board on this table, a school slate in an oak frame! Today it's <b>Ultimate Tic-Tac-Toe</b>: tic-tac-toe on a board one size bigger." },
       { say: 'The big board is made of <b>nine small tic-tac-toe boards</b>. Tap any small board.', done: 'That is a small board. Three in a row there wins it, and three won boards in a row on the big board win the game.' },
       { say: 'You are <b>X</b> and move first. <b>Only the very first move may go anywhere</b> among the 81 cells. Place it wherever you like.', done: 'Nice! Now comes the part that makes this game special.' },
       { say: 'The <b>position</b> of the cell you play picks the <b>small board</b> your opponent must play in next. They played a centre cell, so you are sent to the <b>centre board</b>. Play any empty cell of the glowing board.', done: 'Right — anywhere inside the board you were sent to. A top-right cell sends the opponent to the top-right board, and so on.' },
@@ -51,7 +51,7 @@
       { say: "You're ready! Win small boards and choose where to send — thinking of both at once is the trick. Let's play!" },
     ] },
     zh: { next: '下一步', back: '返回', start: '来下一局', again: '再来一次', tap: '点发光的地方', nope: '那里不能下', want: '找找题目要求的下法', s: [
-      { say: '你好，我是<b>连珠栗栗</b>，最爱连成一线的松鼠！今天介绍<b>终极井字棋</b>——在大一圈的棋盘上玩井字棋。' },
+      { say: '你好，我是<b>石板板</b>，就是这张桌上的棋盘——橡木框里的石板！今天介绍<b>终极井字棋</b>——在大一圈的棋盘上玩井字棋。' },
       { say: '大棋盘由<b>9个小井字棋盘</b>组成。点任意一个小棋盘看看。', done: '这就是小棋盘。在小棋盘上连成三个就赢下它，赢下的小棋盘在大棋盘上连成三个就获胜。' },
       { say: '你是先手<b>×</b>。<b>只有第一步可以下在81格的任何地方</b>。随便下一步吧。', done: '很好！接下来就是这个游戏的特别之处。' },
       { say: '你下的格子的<b>位置</b>，决定对手下一步要下的<b>小棋盘</b>。对手下在中间的格子，所以你被送到<b>中间的小棋盘</b>。在发光的小棋盘的空格里下一步。', done: '对，被送到的小棋盘里哪里都行。下在右上的格子，就把对手送到右上的小棋盘。' },
@@ -63,7 +63,7 @@
       { say: '准备好了！赢下小棋盘，同时考虑把对手送到哪里——这就是诀窍。来下一局吧！' },
     ] },
     'zh-TW': { next: '下一步', back: '返回', start: '來下一局', again: '再來一次', tap: '點發光的地方', nope: '那裡不能下', want: '找找題目要求的下法', s: [
-      { say: '你好，我是<b>連珠栗栗</b>，最愛連成一線的松鼠！今天介紹<b>終極井字棋</b>——在大一圈的棋盤上玩井字棋。' },
+      { say: '你好，我是<b>石板板</b>，就是這張桌上的棋盤——橡木框裡的石板！今天介紹<b>終極井字棋</b>——在大一圈的棋盤上玩井字棋。' },
       { say: '大棋盤由<b>9個小井字棋盤</b>組成。點任意一個小棋盤看看。', done: '這就是小棋盤。在小棋盤上連成三個就贏下它，贏下的小棋盤在大棋盤上連成三個就獲勝。' },
       { say: '你是先手<b>×</b>。<b>只有第一步可以下在81格的任何地方</b>。隨便下一步吧。', done: '很好！接下來就是這個遊戲的特別之處。' },
       { say: '你下的格子的<b>位置</b>，決定對手下一步要下的<b>小棋盤</b>。對手下在中間的格子，所以你被送到<b>中間的小棋盤</b>。在發光的小棋盤的空格裡下一步。', done: '對，被送到的小棋盤裡哪裡都行。下在右上的格子，就把對手送到右上的小棋盤。' },
@@ -75,7 +75,7 @@
       { say: '準備好了！贏下小棋盤，同時考慮把對手送到哪裡——這就是訣竅。來下一局吧！' },
     ] },
     ko: { next: '다음', back: '이전', start: '대국해 보기', again: '다시 한 번', tap: '빛나는 곳을 탭', nope: '거기에는 둘 수 없어', want: '과제가 말하는 수를 찾아봐', s: [
-      { say: '안녕, 나는 <b>렌지릴</b>! 줄 세우기를 좋아하는 다람쥐야. 오늘은 <b>얼티밋 틱택토</b>를 안내할게. 틱택토를 한 단계 큰 판에서 하는 게임이야.' },
+      { say: '안녕, 나는 <b>슬레이톤</b>! 이 테이블의 판 그 자체, 참나무 틀의 석판이야. 오늘은 <b>얼티밋 틱택토</b>를 안내할게. 틱택토를 한 단계 큰 판에서 하는 게임이야.' },
       { say: '큰 판은 <b>작은 틱택토 9개</b>로 이루어져 있어. 작은 판 아무거나 하나 탭해 봐.', done: '그게 작은 판이야. 작은 판에서 셋을 이으면 그 판을 차지하고, 차지한 작은 판을 큰 판에서 셋 이으면 승리!' },
       { say: '너는 선수 <b>×</b>야. <b>첫 수만은 81칸 어디에나</b> 둘 수 있어. 마음에 드는 칸에 둬 봐.', done: '좋아! 이제부터가 이 게임만의 재미야.' },
       { say: '둔 칸의 <b>위치</b>가 상대가 다음에 둘 <b>작은 판</b>을 정해. 상대가 가운데 칸에 뒀으니 너는 <b>가운데 작은 판</b>으로 보내졌어. 빛나는 작은 판의 빈칸에 둬 봐.', done: '맞아, 보내진 작은 판 안이면 어디든 돼. 오른쪽 위 칸에 두면 상대를 오른쪽 위 판으로 보내는 식이야.' },
@@ -87,7 +87,7 @@
       { say: '준비 끝! 작은 판을 차지하는 것과 상대를 어디로 보낼지, 두 가지를 함께 생각하는 게 요령이야. 자, 대국해 보자!' },
     ] },
     es: { next: 'Siguiente', back: 'Atrás', start: 'Jugar una partida', again: 'Otra vez', tap: 'Toca donde brilla', nope: 'Ahí no se puede jugar', want: 'Busca la jugada que pide la tarea', s: [
-      { say: '¡Hola, soy <b>Renjirrel</b>, una ardilla a la que le encanta hacer líneas! Hoy te presento el <b>Ultimate Tic-Tac-Toe</b>: el tres en raya en un tablero una talla más grande.' },
+      { say: '¡Hola, soy <b>Slaton</b>, el mismísimo tablero de esta mesa: una pizarra escolar con marco de roble! Hoy te presento el <b>Ultimate Tic-Tac-Toe</b>: el tres en raya en un tablero una talla más grande.' },
       { say: 'El tablero grande está hecho de <b>nueve tableritos de tres en raya</b>. Toca cualquier tablerito.', done: 'Eso es un tablerito. Tres en raya allí lo gana, y tres tableritos ganados en línea en el tablero grande ganan la partida.' },
       { say: 'Eres <b>X</b> y empiezas. <b>Solo la primera jugada puede ir en cualquiera</b> de las 81 casillas. Juega donde quieras.', done: '¡Bien! Ahora viene lo que hace especial este juego.' },
       { say: 'La <b>posición</b> de la casilla que juegas elige el <b>tablerito</b> donde el rival debe jugar. Jugó en una casilla central, así que te envía al <b>tablerito central</b>. Juega en una casilla libre del tablerito iluminado.', done: 'Eso es: en cualquier sitio dentro del tablerito al que te envían. Una casilla arriba a la derecha envía al rival al tablerito de arriba a la derecha.' },
@@ -99,7 +99,7 @@
       { say: '¡Listo! Ganar tableritos y elegir adónde enviar: pensar en ambas cosas a la vez es el truco. ¡A jugar!' },
     ] },
     fr: { next: 'Suivant', back: 'Retour', start: 'Jouer une partie', again: 'Encore', tap: 'Touchez ce qui brille', nope: 'Impossible de jouer là', want: 'Cherchez le coup demandé', s: [
-      { say: 'Salut, je suis <b>Renjirrel</b>, un écureuil qui adore aligner ! Aujourd’hui : l’<b>Ultimate Tic-Tac-Toe</b>, le morpion sur une grille une taille au-dessus.' },
+      { say: 'Salut, je suis <b>Slaton</b>, le plateau même de cette table : une ardoise d’écolier dans son cadre en chêne ! Aujourd’hui : l’<b>Ultimate Tic-Tac-Toe</b>, le morpion sur une grille une taille au-dessus.' },
       { say: 'La grande grille est faite de <b>neuf petits morpions</b>. Touchez une petite grille.', done: 'Voilà une petite grille. Trois alignés dedans la gagnent, et trois petites grilles gagnées alignées sur la grande gagnent la partie.' },
       { say: 'Vous êtes <b>X</b> et commencez. <b>Seul le tout premier coup peut aller n’importe où</b> parmi les 81 cases. Jouez où vous voulez.', done: 'Bien ! Voici ce qui rend ce jeu unique.' },
       { say: 'La <b>position</b> de la case jouée choisit la <b>petite grille</b> où l’adversaire doit jouer ensuite. Il a joué une case centrale : vous êtes envoyé dans la <b>grille du centre</b>. Jouez une case libre de la grille éclairée.', done: 'Exact : n’importe où dans la grille où l’on vous envoie. Une case en haut à droite envoie l’adversaire dans la grille en haut à droite, et ainsi de suite.' },
@@ -111,7 +111,7 @@
       { say: 'Vous êtes prêt ! Gagner des petites grilles et choisir où envoyer : penser aux deux à la fois, voilà l’astuce. On joue !' },
     ] },
     pt: { next: 'Próximo', back: 'Voltar', start: 'Jogar uma partida', again: 'De novo', tap: 'Toque onde brilha', nope: 'Não dá para jogar aí', want: 'Procure o lance que a tarefa pede', s: [
-      { say: 'Oi, sou o <b>Renjirrel</b>, um esquilo que adora formar linhas! Hoje é o <b>Ultimate Tic-Tac-Toe</b>: o jogo da velha num tabuleiro um tamanho maior.' },
+      { say: 'Oi, sou o <b>Slaton</b>, o próprio tabuleiro desta mesa: uma lousa escolar com moldura de carvalho! Hoje é o <b>Ultimate Tic-Tac-Toe</b>: o jogo da velha num tabuleiro um tamanho maior.' },
       { say: 'O tabuleiro grande é feito de <b>nove jogos da velha pequenos</b>. Toque em qualquer tabuleirinho.', done: 'Isso é um tabuleirinho. Três em linha nele o vencem, e três tabuleirinhos vencidos em linha no tabuleiro grande vencem a partida.' },
       { say: 'Você é o <b>X</b> e começa. <b>Só o primeiro lance pode ir em qualquer</b> das 81 casas. Jogue onde quiser.', done: 'Boa! Agora vem o que torna este jogo especial.' },
       { say: 'A <b>posição</b> da casa que você joga escolhe o <b>tabuleirinho</b> onde o rival joga em seguida. Ele jogou numa casa central, então você foi mandado ao <b>tabuleirinho do centro</b>. Jogue numa casa livre do tabuleirinho iluminado.', done: 'Isso: em qualquer lugar dentro do tabuleirinho para onde foi mandado. Uma casa no canto superior direito manda o rival para o tabuleirinho do canto superior direito, e assim por diante.' },
@@ -123,7 +123,7 @@
       { say: 'Tudo pronto! Vencer tabuleirinhos e escolher para onde mandar: pensar nos dois ao mesmo tempo é o segredo. Vamos jogar!' },
     ] },
     de: { next: 'Weiter', back: 'Zurück', start: 'Eine Partie spielen', again: 'Nochmal', tap: 'Tippe, wo es leuchtet', nope: 'Dort geht es nicht', want: 'Suche den verlangten Zug', s: [
-      { say: 'Hallo, ich bin <b>Renjirrel</b> – ein Eichhörnchen, das Reihen liebt! Heute zeige ich dir <b>Ultimate Tic-Tac-Toe</b>: Tic-Tac-Toe auf einem Brett eine Nummer größer.' },
+      { say: 'Hallo, ich bin <b>Slaton</b> – das Brett dieses Tisches selbst, eine Schiefertafel im Eichenrahmen! Heute zeige ich dir <b>Ultimate Tic-Tac-Toe</b>: Tic-Tac-Toe auf einem Brett eine Nummer größer.' },
       { say: 'Das große Brett besteht aus <b>neun kleinen Tic-Tac-Toe-Brettern</b>. Tippe ein kleines Brett an.', done: 'Das ist ein kleines Brett. Drei in einer Reihe gewinnen es, und drei gewonnene Bretter in einer Reihe auf dem großen Brett gewinnen die Partie.' },
       { say: 'Du bist <b>X</b> und beginnst. <b>Nur der allererste Zug darf irgendwohin</b> auf die 81 Felder. Setze, wo du magst.', done: 'Gut! Jetzt kommt, was dieses Spiel besonders macht.' },
       { say: 'Die <b>Lage</b> deines Feldes bestimmt das <b>kleine Brett</b>, auf dem der Gegner als Nächstes spielen muss. Er hat ein Mittelfeld gesetzt, also wirst du ins <b>mittlere Brett</b> geschickt. Setze in ein freies Feld des leuchtenden Bretts.', done: 'Genau – irgendwo in dem Brett, in das du geschickt wurdest. Ein Feld oben rechts schickt den Gegner ins Brett oben rechts, und so weiter.' },
@@ -135,7 +135,7 @@
       { say: 'Fertig! Kleine Bretter gewinnen und wählen, wohin du schickst – an beides zugleich zu denken ist der Trick. Los geht’s!' },
     ] },
     ru: { next: 'Далее', back: 'Назад', start: 'Сыграть партию', again: 'Ещё раз', tap: 'Нажмите на подсвеченное', nope: 'Туда ставить нельзя', want: 'Найдите ход, который просит задание', s: [
-      { say: 'Привет, я <b>Рэндзирел</b> — белка, которая обожает выстраивать ряды! Сегодня покажу <b>Ultimate Tic-Tac-Toe</b>: крестики-нолики на поле побольше.' },
+      { say: 'Привет, я <b>Слейтон</b> — то самое поле на этом столе, грифельная доска в дубовой рамке! Сегодня покажу <b>Ultimate Tic-Tac-Toe</b>: крестики-нолики на поле побольше.' },
       { say: 'Большое поле состоит из <b>девяти маленьких полей крестиков-ноликов</b>. Нажмите на любое малое поле.', done: 'Это малое поле. Три в ряд на нём выигрывают его, а три выигранных поля в ряд на большом поле выигрывают партию.' },
       { say: 'Вы играете <b>X</b> и ходите первым. <b>Только самый первый ход можно сделать куда угодно</b> из 81 клетки. Поставьте куда хотите.', done: 'Отлично! А теперь то, что делает эту игру особенной.' },
       { say: '<b>Положение</b> клетки, куда вы ставите, выбирает <b>малое поле</b>, где соперник ходит дальше. Он сходил в центральную клетку — значит, вас отправили в <b>центральное поле</b>. Поставьте в свободную клетку подсвеченного поля.', done: 'Верно: куда угодно внутри поля, куда вас отправили. Клетка справа вверху отправит соперника в поле справа вверху, и так далее.' },
@@ -147,7 +147,7 @@
       { say: 'Готово! Выигрывать малые поля и выбирать, куда отправить, — думать об этом одновременно и есть секрет. Сыграем!' },
     ] },
     tr: { next: 'İleri', back: 'Geri', start: 'Bir oyun oyna', again: 'Tekrar', tap: 'Parlayan yere dokun', nope: 'Oraya oynanmaz', want: 'Görevin istediği hamleyi ara', s: [
-      { say: 'Merhaba, ben <b>Renjirrel</b>, sıra dizmeye bayılan bir sincap! Bugün <b>Ultimate Tic-Tac-Toe</b>’yu anlatacağım: bir beden büyük tahtada XOX.' },
+      { say: 'Merhaba, ben <b>Slaton</b>, bu masanın tahtasının ta kendisi: meşe çerçeveli bir okul arduvazı! Bugün <b>Ultimate Tic-Tac-Toe</b>’yu anlatacağım: bir beden büyük tahtada XOX.' },
       { say: 'Büyük tahta <b>dokuz küçük XOX tahtasından</b> oluşur. Herhangi bir küçük tahtaya dokun.', done: 'Bu bir küçük tahta. Orada üçü yan yana getirmek onu kazandırır; büyük tahtada kazanılmış üç küçük tahtayı sıraya dizmek oyunu kazandırır.' },
       { say: 'Sen <b>X</b>’sin ve ilk sen oynarsın. <b>Yalnızca ilk hamle</b> 81 karenin <b>herhangi birine</b> gidebilir. İstediğin yere koy.', done: 'Güzel! Şimdi bu oyunu özel yapan kısım geliyor.' },
       { say: 'Oynadığın karenin <b>konumu</b>, rakibin sonra oynayacağı <b>küçük tahtayı</b> seçer. Rakip orta kareye oynadı, bu yüzden sen <b>ortadaki tahtaya</b> gönderildin. Parlayan tahtanın boş bir karesine oyna.', done: 'Doğru: gönderildiğin tahtanın içinde her yer olur. Sağ üst kare rakibi sağ üst tahtaya gönderir, böyle devam eder.' },
@@ -159,7 +159,7 @@
       { say: 'Hazırsın! Küçük tahtaları kazanmak ve nereye göndereceğini seçmek — ikisini birden düşünmek işin sırrı. Hadi oynayalım!' },
     ] },
     id: { next: 'Lanjut', back: 'Kembali', start: 'Main satu permainan', again: 'Lagi', tap: 'Ketuk yang menyala', nope: 'Tidak bisa di situ', want: 'Cari langkah yang diminta', s: [
-      { say: 'Hai, aku <b>Renjirrel</b>, tupai yang suka membuat deretan! Hari ini aku kenalkan <b>Ultimate Tic-Tac-Toe</b>: tic-tac-toe di papan satu ukuran lebih besar.' },
+      { say: 'Hai, aku <b>Slaton</b>, papan meja ini sendiri: batu tulis sekolah berbingkai kayu ek! Hari ini aku kenalkan <b>Ultimate Tic-Tac-Toe</b>: tic-tac-toe di papan satu ukuran lebih besar.' },
       { say: 'Papan besar terdiri dari <b>sembilan papan tic-tac-toe kecil</b>. Ketuk salah satu papan kecil.', done: 'Itu papan kecil. Tiga sejajar di sana memenangkannya, dan tiga papan kecil yang dimenangi sejajar di papan besar memenangkan permainan.' },
       { say: 'Kamu <b>X</b> dan jalan duluan. <b>Hanya langkah pertama yang boleh di mana saja</b> dari 81 petak. Taruh di mana pun kamu suka.', done: 'Bagus! Sekarang bagian yang membuat permainan ini istimewa.' },
       { say: '<b>Letak</b> petak yang kamu isi menentukan <b>papan kecil</b> tempat lawan harus jalan berikutnya. Lawan mengisi petak tengah, jadi kamu dikirim ke <b>papan tengah</b>. Isi petak kosong di papan yang menyala.', done: 'Benar, di mana saja di dalam papan tempat kamu dikirim. Petak kanan atas mengirim lawan ke papan kanan atas, dan seterusnya.' },
@@ -171,7 +171,7 @@
       { say: 'Siap! Memenangi papan kecil dan memilih ke mana mengirim — memikirkan keduanya sekaligus itulah kuncinya. Ayo main!' },
     ] },
     hi: { next: 'आगे', back: 'पीछे', start: 'एक खेल खेलें', again: 'फिर से', tap: 'जहाँ चमक है वहाँ टैप करें', nope: 'वहाँ नहीं चल सकते', want: 'काम में माँगी गई चाल ढूँढें', s: [
-      { say: 'नमस्ते, मैं <b>रेंजिरल</b> हूँ — कतार बनाना पसंद करने वाली गिलहरी! आज <b>अल्टीमेट टिक-टैक-टो</b>: एक बड़े बोर्ड पर टिक-टैक-टो।' },
+      { say: 'नमस्ते, मैं <b>स्लेटन</b> हूँ — इस मेज़ का बोर्ड ख़ुद, ओक के फ़्रेम वाली स्कूल की स्लेट! आज <b>अल्टीमेट टिक-टैक-टो</b>: एक बड़े बोर्ड पर टिक-टैक-टो।' },
       { say: 'बड़ा बोर्ड <b>नौ छोटे टिक-टैक-टो बोर्डों</b> से बना है। किसी भी छोटे बोर्ड को टैप करें।', done: 'यह छोटा बोर्ड है। उसमें तीन एक कतार में हों तो वह जीता जाता है, और बड़े बोर्ड पर जीते हुए तीन छोटे बोर्ड कतार में हों तो खेल जीता जाता है।' },
       { say: 'आप <b>X</b> हैं और पहले चलते हैं। <b>सिर्फ़ पहली चाल</b> 81 खानों में <b>कहीं भी</b> जा सकती है। जहाँ चाहें रखें।', done: 'बढ़िया! अब आता है वह हिस्सा जो इस खेल को खास बनाता है।' },
       { say: 'जिस खाने में आप चलते हैं उसकी <b>जगह</b> तय करती है कि विरोधी अगली चाल किस <b>छोटे बोर्ड</b> में चलेगा। उसने बीच वाले खाने में चला, इसलिए आपको <b>बीच के बोर्ड</b> में भेजा गया। चमकते बोर्ड के किसी खाली खाने में चलें।', done: 'सही — जिस बोर्ड में भेजा गया उसके अंदर कहीं भी। ऊपर-दाएँ खाना विरोधी को ऊपर-दाएँ बोर्ड में भेजता है, ऐसे ही।' },
@@ -183,7 +183,7 @@
       { say: 'तैयार! छोटे बोर्ड जीतना और भेजने की जगह चुनना — दोनों को एक साथ सोचना ही तरकीब है। चलिए खेलें!' },
     ] },
     ar: { next: 'التالي', back: 'رجوع', start: 'العب مباراة', again: 'مرة أخرى', tap: 'المس المكان المضيء', nope: 'لا يمكن اللعب هناك', want: 'ابحث عن النقلة المطلوبة', s: [
-      { say: 'مرحبًا، أنا <b>رينجيريل</b>، سنجاب يحب تكوين الصفوف! اليوم أقدّم لك <b>إكس أو المطلقة</b>: إكس أو على رقعة أكبر بدرجة.' },
+      { say: 'مرحبًا، أنا <b>سليتون</b>، لوح هذه الطاولة نفسه: لوح أردواز مدرسي في إطار من خشب البلوط! اليوم أقدّم لك <b>إكس أو المطلقة</b>: إكس أو على رقعة أكبر بدرجة.' },
       { say: 'الرقعة الكبيرة مكوّنة من <b>تسع رقع صغيرة لإكس أو</b>. المس أي رقعة صغيرة.', done: 'هذه رقعة صغيرة. ثلاث علامات في صف داخلها تكسبها، وثلاث رقع مكسوبة في صف على الرقعة الكبيرة تكسب المباراة.' },
       { say: 'أنت <b>X</b> وتبدأ. <b>النقلة الأولى وحدها يمكن أن تكون في أي</b> من الخانات الـ81. ضعها حيث تشاء.', done: 'رائع! الآن يأتي ما يجعل هذه اللعبة مميزة.' },
       { say: '<b>موضع</b> الخانة التي تلعبها يحدد <b>الرقعة الصغيرة</b> التي يلعب فيها الخصم بعدك. لعب في خانة الوسط، لذا أُرسلت إلى <b>رقعة الوسط</b>. العب في خانة فارغة من الرقعة المضيئة.', done: 'صحيح: في أي مكان داخل الرقعة التي أُرسلت إليها. خانة أعلى اليمين ترسل الخصم إلى رقعة أعلى اليمين، وهكذا.' },
