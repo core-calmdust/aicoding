@@ -135,14 +135,17 @@
       b('cool', { a: 'bull', c: [0xffc848, 0xfff0cc, 0x2a4ad8], held: 'none', ex: ['beard', 'necklace'], bc: 0x2a4ad8 }, 'タテゴモー|Lyremoo|竖琴哞|豎琴哞|다테고모|Лайрму|लायरमू|لايرمو'),
       b('king', { a: 'lion', c: [0xe8b060, 0xfff0d8, 0x3a3a68], hat: 'bigcrown', held: 'staff', ex: ['longbeard', 'cape'], bc: 0x3a3040, cape: 0x3a6ad8 }, 'ウルナンムオン|Urnammion|乌纳狮宝|烏納獅寶|우루난무온|Урнаммион|उरनम्मियन|أورناميون'),
     ],
+    // セネト (senet, 2026-12-05 ゴルフ水準に作り直し): every boss IS a thing of the game — the cone piece, the spool piece, the four throwing sticks
+    // (Thoth), the tomb painting of the queen at play, square 27 the house of water (Anubis), a crocodile whose back is the board (Sobek), and the
+    // top (UR): Tutankhamun's senet box itself. Bodies: atlas/avatars/boss/senet.js
     senet: [
-      b('sleepy', { a: 'cat', c: [0xe8c890, 0xfff6e6, 0x3a6ad8], held: 'sticks', ex: ['necklace'] }, 'ナイニャン|Nilekit|尼罗喵|尼羅喵|나이냥|Найлкит|नाइलकिट|نايلكيت'),
-      b('merchant', { a: 'hippo', c: [0x9ac0d8, 0xe8f4ff, 0x3a9a8a], held: 'sticks', ex: ['necklace'] }, 'ナイポタ|Nilepo|罗河宝|羅河寶|나이포타|Найлпо|नाइलपो|نايلبو'),
-      b('scholar', { a: 'ibis', c: [0xfbfaf4, 0xffffff, 0x3a6ad8], beak: 0x2a2a38, held: 'scroll', ex: ['collar'] }, 'トトキ|Thothbis|托托鹮|托托䴉|토토키|Тотбис|थॉथबिस|ثوثبيس'),
-      b('lady', { a: 'cat', c: [0x3a3a44, 0x5a5a66, 0xffd65a], hat: 'tiara', held: 'sticks', ex: ['collar'], cc: 0x3a6ad8 }, 'ネフェルタニャ|Nefertabby|妮菲喵|妮菲喵|네페르타냐|Нефертабби|नेफ़र्टैबी|نيفيرتابي'),
-      b('priest', { a: 'jackal', c: [0x2a2a33, 0x4a4a55, 0xffd65a], held: 'staff', ex: ['collar'], cc: 0x3a6ad8 }, 'アヌビッカル|Anubijack|阿努比汪|阿努比汪|아누빗카루|Анубиджек|अनुबीजैक|أنوبيجاك'),
-      b('cool', { a: 'croc', c: [0x6aa870, 0xe8f4d8, 0xffd65a], hat: 'nemes', hc: [0x3a6ad8, 0xffd65a], held: 'staff' }, 'セベクロコ|Sobekroc|索贝鳄鳄|索貝鱷鱷|세베쿠로코|Собекрок|सोबेक्रॉक|سوبيكروك'),
-      b('king', { a: 'lion', c: [0xf0c070, 0xfff4e0, 0x3a6ad8], hat: 'nemes', hc: [0x3a6ad8, 0xffd65a], held: 'sticks', ex: ['collar', 'cape'], cc: 0x3a6ad8, cape: 0x3a6ad8 }, 'ツタンクス|Tutankhinx|图坦斯芬|圖坦斯芬|츠탄쿠스|Тутанкинкс|टुटनखिंक्स|توتانخينكس'),
+      b('senet1', { body: 'cone', c: [0x2f8ac8, 0x1b1a24, 0xffc8d0], hc: [0x6ab0e8] }, 'ナイニャン|Nilekit|尼罗喵|尼羅喵|나이냥|Найлкит|नाइलकिट|نايلكيت'),
+      b('senet2', { body: 'spool', c: [0x2f8ac8, 0x1b1a24, 0x6aa850] }, 'ナイポタ|Nilepo|罗河宝|羅河寶|나이포타|Найлпо|नाइलपो|نايلبو'),
+      b('senet3', { body: 'sticks', c: [0xf2e6c8, 0x3a2418, 0xd8402c] }, 'トトキ|Thothbis|托托鹮|托托䴉|토토키|Тотбис|थॉथबिस|ثوثبيس'),
+      b('senet4', { body: 'panel', c: [0x8a6a48, 0x2a2830, 0x2f8ac8], hc: [0x2f8ac8] }, 'ネフェルタニャ|Nefertabby|妮菲喵|妮菲喵|네페르타냐|Нефертабби|नेफ़र्टैबी|نيفيرتابي'),
+      b('senet5', { body: 'water', c: [0xf0e4c8, 0x26242a, 0x2a5aa8] }, 'アヌビッカル|Anubijack|阿努比汪|阿努比汪|아누빗카루|Анубиджек|अनुबीजैक|أنوبيجاك'),
+      b('senet6', { body: 'board', c: [0x5a9a5a, 0xefe2c0, 0xd8402c], hc: [0xd8402c] }, 'セベクロコ|Sobekroc|索贝鳄鳄|索貝鱷鱷|세베쿠로코|Собекрок|सोबेक्रॉक|سوبيكروك'),
+      b('senet7', { body: 'box', c: [0x1b110b, 0xffd65a, 0x2f8ac8], hc: [0x2f8ac8, 0xffd65a], cape: 0x2f8ac8 }, 'ツタンクス|Tutankhinx|图坦斯芬|圖坦斯芬|츠탄쿠스|Тутанкинкс|टुटनखिंक्स|توتانخينكس'),
     ],
     morris: [
       b('sleepy', { a: 'sheep', c: [0xfffaf2, 0xffffff, 0x6ad37a], hat: 'straw', hc: [0xf0d080, 0x6ad37a], held: 'piece' }, 'シバメェ|Greenbaa|草坪咩|草坪咩|시바메|Гринбэ|ग्रीनबा|غرينبا'),
