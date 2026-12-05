@@ -7,7 +7,7 @@ const BASE = process.argv[2] || 'http://localhost:8737/', OUT = process.argv[3] 
     for (const kind of (process.env.KINDS || 'chest,foe,shop,remains').split(',')) {
       if (tag === 'pc1366' && kind !== 'chest') continue;
       const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: m ? 2 : 1, hasTouch: !!m, isMobile: !!m, locale: 'ja-JP' });
-      await p.goto(BASE + 'abyss/?nofreeze'); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('aicoding-lang', 'ja'); }); await p.reload(); await p.waitForTimeout(500);
+      await p.goto(BASE + 'abyss/?nofreeze'); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('aicoding-lang', 'ja'); }); await p.reload(); await p.waitForFunction(() => window.__baked, null, { timeout: 90000 }).catch(() => {});
       await p.evaluate(k => { const E = ScrawlEngine, A = ScrawlApp; const S = E.newRun(4242, 'normal', { x: 3, y: 9, route: [], cls: 'knight' }); E.roll(S);
         S.pending = k === 'chest' ? { type: 'chest', x: S.x, y: S.y, got: [], rolls: [], safe: 0 } : k === 'shop' ? { type: 'shop', x: S.x, y: S.y, bought: {} } : k === 'remains' ? { type: 'remains', x: S.x, y: S.y, rolled: 0 } : null;
         S.ghost = S.ghost || { cls: 'knight' }; A.S = S; A.enterPlay(false);

@@ -279,3 +279,13 @@ html[lang=hi] body,html[lang=ar] body{font-family:'Noto Sans Devanagari','Noto S
 .mbox p,.q,.shopt p,.small,.hint,.coach .cb,.tutline{text-wrap:pretty}
 /* 店：スマホでも1画面に収める */
 @media (max-height:900px){.shopm .shophead>svg{aspect-ratio:16/6}.shopm .shopit{min-height:48px;padding:4px 8px}.shopm h4{margin:8px 0 2px}}
+.shophead>img{width:130px;height:98px;border-radius:8px;flex:none}.shopm .shophead>img{width:100%;height:auto;aspect-ratio:4/2.3}
+@media (max-height:900px){.shopm .shophead>img{aspect-ratio:16/6}}
+.shophead>canvas{width:130px;height:98px;border-radius:8px;flex:none}.shopm .shophead>canvas{width:100%;height:auto;aspect-ratio:4/2.3}
+@media (max-height:900px){.shopm .shophead>canvas{aspect-ratio:16/6}}
+.bossin .bi-art canvas,.bossin .bi-art img{width:100%;height:100%}
+.shopm .shopit small{padding-right:2.6em!important}
+/* 店の品：名前と説明は左の列、値段は右の列（重ならない） */
+.shopit{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:6px;align-items:center}
+.shopit b{grid-column:1;grid-row:1;max-width:none!important}.shopit small{grid-column:1;grid-row:2;padding-right:0!important}
+.shopit .pr{position:static!important;grid-column:2;grid-row:1/3;align-self:center}
