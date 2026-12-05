@@ -73,6 +73,11 @@ const MUSH_IC = '<svg viewBox="0 0 24 24" class="mic"><ellipse class="w" cx="9.5
 // '1-1'…; the hive's are 'h1-1'…). STAGES is the set on show (DB.set), SETS holds both.
 let SETS = { hive: null, classic: null };
 const setPre = () => DB.set === 'classic' ? '' : 'h';
+// (2026-12-05) ネクタ's face (the guide; her name is the i18n key 'necta'): on hints, the result card and the lessons' tasks
+// (2026-12-05 ユーザーが選んだ「B もちふわ」) drawn by bee.js: にっこり on hints and lessons, the result card's face follows the stars
+// (応援 for ★★★ and a finished chapter, にっこり otherwise), がっかり on the card after a bee
+const nectaFace = e => window.NectaBee ? NectaBee.face(e) : '';
+const NECTA_FACE = nectaFace('happy');
 const stKey = (l, s) => setPre() + (l + 1) + '-' + (s + 1);
 const keysOf = set => Object.keys(DB.st).filter(k => set === 'classic' ? /^\d/.test(k) : k[0] === 'h');
 const clearedSet = () => keysOf(DB.set === 'classic' ? 'classic' : 'hive').length;
@@ -695,7 +700,7 @@ function updCtl() {
   const ml = $('#mLeft'); if (ml && board && board.puzzle) { let f = 0; for (let i = 0; i < board.puzzle.N; i++) f += board.state.flag[i]; ml.textContent = board.puzzle.n - f; }
 }
 let tipT = 0;
-function tip(s, ms = 2600) { const e = $('#pToast'); e.textContent = s; e.classList.add('on'); clearTimeout(tipT); tipT = setTimeout(() => e.classList.remove('on'), ms); }
+function tip(s, ms = 2600, nec) { const e = $('#pToast'); if (nec) e.innerHTML = NECTA_FACE + `<span>${esc(s)}</span>`; else e.textContent = s; e.classList.toggle('nec', !!nec); e.classList.add('on'); clearTimeout(tipT); tipT = setTimeout(() => e.classList.remove('on'), ms); }
 function hideTip() { $('#pToast').classList.remove('on'); }
 // the mushrooms left (the count minus your flags) sit in the top bar beside CHAPTER · STAGE, and the ★3 time under the clock
 // (nothing over the board: the biggest boards get every pixel on a phone)
@@ -822,7 +827,7 @@ function techCard(k) {
 function failCard() {
   const el = $('#pFail'); if (!el) return;
   const pen = G.mode !== 'stage';
-  el.innerHTML = `<div class="pfc"><b>${esc(t('f.title'))}</b><p>${esc(t('f.msg'))}</p><div class="pfb"><button type="button" class="btn ghost" id="fGive">${esc(t('f.give'))}</button><button type="button" class="btn ghost" id="fAgain">${esc(t('f.again'))}</button><button type="button" class="btn go" id="fUndo">${esc(t('f.undo'))}${pen ? ' <small>+10s</small>' : ''}</button></div>${G.mode === 'stage' ? `<small class="pfn">${esc(t('f.note'))}</small>` : ''}</div>`;
+  el.innerHTML = `<div class="pfc"><b class="pft">${nectaFace('sad')}<span>${esc(t('f.title'))}</span></b><p>${esc(t('f.msg'))}</p><div class="pfb"><button type="button" class="btn ghost" id="fGive">${esc(t('f.give'))}</button><button type="button" class="btn ghost" id="fAgain">${esc(t('f.again'))}</button><button type="button" class="btn go" id="fUndo">${esc(t('f.undo'))}${pen ? ' <small>+10s</small>' : ''}</button></div>${G.mode === 'stage' ? `<small class="pfn">${esc(t('f.note'))}</small>` : ''}</div>`;
   { const r = board.cellRect(board.state.boom), host = $('#pBoardWrap'); el.classList.toggle('top', !!(r && host && r.y + r.s / 2 > host.clientHeight * .55)); }
   el.hidden = false; requestAnimationFrame(() => el.classList.add('on'));
   $('#fUndo').onclick = () => { closeFail(); if (!board.undoBoom()) return; if (pen) G.pen = (G.pen || 0) + 10000; startTimer(); updCtl(); saveCur(); tip(t('f.undone'), 2400); };
@@ -884,6 +889,7 @@ function cleared() {
   const spark = '<i></i>'.repeat(8);
   ov.innerHTML = `<div class="cbox${G.lvDone ? ' lvd' : ''}"><div class="cglow"></div><div class="ctitle${title.length > 10 ? ' long' : ''}">${(() => { let i = 0; return title.split(' ').map(w => `<span class="cw">${[...w].map(c => `<span style="--d:${(i++) * 40}ms">${esc(c)}</span>`).join('')}</span>`).join(' '); })()}</div>
     <svg class="cswash" viewBox="0 0 220 18" aria-hidden="true"><path d="M8 11C52 3 92 16 134 8S190 5 212 10"/><circle cx="8" cy="11" r="3.2"/><circle cx="212" cy="10" r="3.2"/></svg>
+    <div class="cnecta">${nectaFace(G.lvDone || (G.mode === 'ta' ? G.taClean : stars >= 3) ? 'cheer' : 'happy')}<span>${esc(t(G.lvDone ? 'necta.lv' : G.mode === 'ta' ? (G.taClean ? 'necta.c3' : 'necta.c1') : stars >= 3 ? 'necta.c3' : stars === 2 ? 'necta.c2' : 'necta.c1'))}</span></div>
     ${G.mode === 'ta' ? `<div class="cta">${esc(t(G.taClean ? 'ta.clean' : 'ta.dirty'))}</div>` : `<div class="cstars">${[0, 1, 2].map(i => `<span class="${i < stars ? 'on' : ''}" style="--d:${i * 170 + 380}ms"><b>★</b>${i < stars ? `<span class="sp">${spark}</span>` : ''}</span>`).join('')}</div>`}
     <div class="cline"><span>${esc(t('c.time'))}</span><b class="cnt" data-ms="${ms}">${fmt(0)}</b>${best ? `<em class="nb">${esc(t('c.newBest'))}</em>` : ''}</div>
     ${bestMs ? `<div class="cline sub"><span>${esc(t('c.best'))}</span><b>${fmt(bestMs)}</b></div>` : ''}
@@ -986,7 +992,7 @@ function doHint() {
   if (G.mode !== 'stage') G.pen = (G.pen || 0) + 15000; else { DB.hints--; save(); }
   G.hintUsed++;
   const say = h.tech === 0 ? t('hint.0') : t('hint.' + h.tech + (h.safe.length ? 's' : 'm'));
-  tip(say, 4600);
+  tip(say, 4600, true);   // ネクタ reads the hint
   board.showHint(h); updCtl(); saveCur();
   if (SND.hint) SND.hint();
 }
@@ -1200,7 +1206,7 @@ async function boot() {
   applyLang(); applyTheme(); wire();
   SND.on = DB.snd && (isPhone() || (() => { try { return localStorage.getItem('atlas-sfx') !== '0'; } catch (e) { return true; } })());
   try {
-    const [C, Hv] = await Promise.all([fetch('stages.json?v=' + (window.MINES_STAGES_V || 3)).then(r => r.json()), fetch('hive.json?v=' + (window.MINES_HIVE_V || 1)).then(r => r.json())]);
+    const [C, Hv] = await Promise.all([fetch('stages.json?v=' + (window.MINES_STAGES_V || 3)).then(r => r.json()), fetch('hive.json?v=' + (window.MINES_HIVE_V || 2)).then(r => r.json())]);
     [C, Hv].forEach(X => { if (X.chapters && !X.levels) X.levels = X.chapters; });
     SETS = { classic: C, hive: Hv };
   } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages …</p>'); return; }
@@ -1218,6 +1224,6 @@ async function boot() {
   else if (q.get('daily')) playDaily(q.get('daily'));
   document.body.classList.add('ready');
 }
-window.MinesApp = { playTA, closeClear, get LANG() { return LANG; }, t, get board() { return board; }, ensureBoard, get G() { return G; }, play, playDaily, openRules, show, E: HE, B: HB, SND, get theme() { return DB.theme; }, applyTheme, get DB() { return DB; }, get M() { return M; } };
+window.MinesApp = { NECTA_FACE, playTA, closeClear, get LANG() { return LANG; }, t, get board() { return board; }, ensureBoard, get G() { return G; }, play, playDaily, openRules, show, E: HE, B: HB, SND, get theme() { return DB.theme; }, applyTheme, get DB() { return DB; }, get M() { return M; } };
 boot();
 })();
