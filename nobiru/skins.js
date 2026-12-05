@@ -1,11 +1,14 @@
-/* のびのびニャロロン — the stretchy characters (this game's own skins, 2026-12). The character you play is a skin: 4 starters everyone has
-   and 60 from the gacha (mixed with the shared characters, like ひとふでライン's own skins) — R 28 / SR 20 / SSR 8 / UR 4.
-   A skin = a kind (16: cat-eared Nyoro, rabbit, dog, caterpillar, bear, snake, frog, fox, dragon, train, robot, ghost, chick,
-   dango, starry, rainbow) × a colour. Everything is pixel art made in code: the head is a 16-pixel sprite (always upright, the eyes
-   look where it goes), the body a tube with the kind's pattern, the tail end the kind's tip. The whole app takes the skin's hue.
+/* にょろろんアナゴン（nobiru/） — the garden eels (this game's own skins, 2026-12-05). The character you play is a skin: 4 starters everyone
+   has and 60 from the gacha (mixed with the shared characters, like ひとふでライン's own skins) — R 28 / SR 20 / SSR 8 / UR 4.
+   A skin = a kind (16 patterns of garden eel: Anagon's orange-and-white bands, plain pastel, two-tone, sunset, thin bands, zigzag, waves,
+   a back line, scales, checks, two lines, see-through, feathers, three colours, starry night, rainbow — never spots) × a colour.
+   Everything is pixel art made in code. The eel is ONE tube: the body (its pattern runs round the bends) ends in a round head a little
+   wider than the neck — the same pixels, the same outline, no seam — with a frontal face drawn on it (round eyes, a smile, cheeks)
+   that looks the way it goes, and two small pectoral fins at the neck. The tail end sits in its burrow in the sand (the start cell).
    API (meta.js / board.js): list / starters / info(id) / name(id, lang) / rarity(id) / thumb(id) / pool(r) / layer(el, id)
      / tryOn(ctx, id) / close() / openPicker(ctx) / bookHtml(ctx) / wireBook(host, ctx, redraw) / t(key, lang)
-     / look(id) → { id, kind, pal: {key: 0xRRGGBB}, pat(seg, x, y, t), tail, moving } · head(id, face, dx, dy, t) → [[x, y, rgb]…]
+     / look(id) → { id, kind, pal: {key: 0xRRGGBB}, pat(seg, x, y, t, u, v), tail, moving, shape } · face(id, face, dx, dy, t) → [[x, y, rgb]…]
+     (pixels round the head's centre)
    ctx = { lang, owned() → {id:1}, worn() → id, wear(id), preview(id), openModal(html, cls), closeModal() } */
 (function () {
 'use strict';
@@ -13,34 +16,34 @@ const L = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 
 const li = lg => Math.max(0, L.indexOf(lg));
 // names: ja, (Latin), zh, zh-TW, ko, ru, hi, ar
 const NM = (ja, la, zh, tw, ko, ru, hi, ar) => [ja, la, zh, tw, ko, la, la, la, la, ru, la, la, hi, ar];
-const KIND = {
-  nyoro: ['N', NM('ニャロロン', 'Nyaroron', '喵罗伦', '喵羅倫', '냐로론', 'Няророн', 'न्यारोरोन', 'نيارورون')],
-  pyon: ['N', NM('ピョンロ', 'Pyonro', '蹦罗', '蹦羅', '뿅로', 'Пьонро', 'प्योनरो', 'بيونرو')],
-  wafu: ['N', NM('ワフロ', 'Wafuro', '汪罗', '汪羅', '와후로', 'Вафуро', 'वाफ़ुरो', 'وافورو')],
-  mozo: ['N', NM('モゾリン', 'Mozorin', '蠕蠕林', '蠕蠕林', '모조린', 'Мозорин', 'मोज़ोरिन', 'موزورين')],
-  kuma: ['R', NM('クマロン', 'Kumaron', '熊罗', '熊羅', '쿠마론', 'Кумарон', 'कुमारोन', 'كومارون')],
-  hebi: ['R', NM('シュルル', 'Shururu', '嘶噜噜', '嘶嚕嚕', '슈루루', 'Шуруру', 'शुरुरु', 'شورورو')],
-  kaeru: ['R', NM('ゲコリン', 'Gekorin', '呱琳', '呱琳', '게코린', 'Гекорин', 'गेकोरिन', 'غيكورين')],
-  kitsune: ['R', NM('コンニョ', 'Konnyo', '狐妞', '狐妞', '콘뇨', 'Коньо', 'कोन्यो', 'كونيو')],
-  ryu: ['SR', NM('タツロ', 'Tatsuro', '龙罗', '龍羅', '타츠로', 'Тацуро', 'तात्सुरो', 'تاتسورو')],
-  densha: ['SR', NM('ガタゴン', 'Gatagon', '咔哒号', '咔噠號', '가타곤', 'Гатагон', 'गातागोन', 'غاتاغون')],
-  robo: ['SR', NM('ロボロ', 'Roboro', '机罗', '機羅', '로보로', 'Роборо', 'रोबोरो', 'روبورو')],
-  obake: ['SR', NM('フワロ', 'Fuwaro', '飘罗', '飄羅', '후와로', 'Фуваро', 'फ़ुवारो', 'فوارو')],
-  tori: ['SR', NM('ピヨロ', 'Piyoro', '啾罗', '啾羅', '삐요로', 'Пиёро', 'पियोरो', 'بيورو')],
-  dango: ['SSR', NM('ダンゴロ', 'Dangoro', '团子罗', '糰子羅', '당고로', 'Дангоро', 'दांगोरो', 'دانغورو')],
-  hoshi: ['SSR', NM('キラロ', 'Kiraro', '闪罗', '閃羅', '키라로', 'Кираро', 'किरारो', 'كيرارو')],
-  niji: ['UR', NM('ニジロ', 'Nijiro', '虹罗', '虹羅', '니지로', 'Нидзиро', 'निजिरो', 'نيجيرو')],
+const KIND = {   // the internal keys stay (saved data names skins by them); the eels behind them are new (2026-12-05)
+  nyoro: ['N', NM('アナゴン', 'Anagon', '阿纳贡', '阿納貢', '아나곤', 'Анагон', 'आनागोन', 'أناغون')],
+  pyon: ['N', NM('モモアナ', 'Momoana', '桃桃鳗', '桃桃鰻', '모모아나', 'Момоана', 'मोमोआना', 'موموآنا')],
+  wafu: ['N', NM('ココアナ', 'Kokoana', '可可鳗', '可可鰻', '코코아나', 'Кокоана', 'कोकोआना', 'كوكوآنا')],
+  mozo: ['N', NM('ユウヒアナ', 'Yuhiana', '夕阳鳗', '夕陽鰻', '유히아나', 'Юхиана', 'युहिआना', 'يوهيآنا')],
+  kuma: ['R', NM('ホソシマ', 'Hososhima', '细纹鳗', '細紋鰻', '호소시마', 'Хососима', 'होसोशिमा', 'هوسوشيما')],
+  hebi: ['R', NM('ギザアナ', 'Gizaana', '锯齿鳗', '鋸齒鰻', '기자아나', 'Гидзаана', 'गिज़ाआना', 'غيزاآنا')],
+  kaeru: ['R', NM('ナミアナ', 'Namiana', '波浪鳗', '波浪鰻', '나미아나', 'Намиана', 'नामिआना', 'ناميآنا')],
+  kitsune: ['R', NM('セスジ', 'Sesuji', '背纹鳗', '背紋鰻', '세스지', 'Сэсудзи', 'सेसुजी', 'سيسوجي')],
+  ryu: ['SR', NM('ウロコアナ', 'Urokoana', '鳞片鳗', '鱗片鰻', '우로코아나', 'Урокоана', 'उरोकोआना', 'أوروكوآنا')],
+  densha: ['SR', NM('イチマツ', 'Ichimatsu', '格纹鳗', '格紋鰻', '이치마츠', 'Итимацу', 'इचिमात्सु', 'إيتشيماتسو')],
+  robo: ['SR', NM('ラインアナ', 'Lineana', '双线鳗', '雙線鰻', '라인아나', 'Лайнана', 'लाइनआना', 'لاينآنا')],
+  obake: ['SR', NM('スケアナ', 'Sukeana', '透明鳗', '透明鰻', '스케아나', 'Сукеана', 'सुकेआना', 'سوكيآنا')],
+  tori: ['SR', NM('ハネアナ', 'Haneana', '羽纹鳗', '羽紋鰻', '하네아나', 'Ханеана', 'हानेआना', 'هانيآنا')],
+  dango: ['SSR', NM('ミイロ', 'Miiro', '三色鳗', '三色鰻', '미이로', 'Миироу', 'मीइरो', 'مييرو')],
+  hoshi: ['SSR', NM('ホシゾラ', 'Hoshizora', '星空鳗', '星空鰻', '호시조라', 'Хосидзора', 'होशिज़ोरा', 'هوشيزورا')],
+  niji: ['UR', NM('ニジアナ', 'Nijiana', '彩虹鳗', '彩虹鰻', '니지아나', 'Нидзиана', 'निजिआना', 'نيجيآنا')],
 };
 // the colours: [hue, lightness, chroma, names] (soft, never the raw primaries: 2026 ユーザー「原色は目が疲れる」)
 const COL = {
-  yellow: [92, .9, .12, ['クリーム', 'Cream', '奶油', '奶油', '크림', 'Crema', 'Crème', 'Creme', 'Creme', 'Кремовый', 'Krem', 'Krem', 'क्रीम', 'كريمي']],
+  yellow: [55, .79, .13, ['オレンジ', 'Orange', '橙', '橙', '오렌지', 'Naranja', 'Orange', 'Laranja', 'Orange', 'Оранжевый', 'Turuncu', 'Oranye', 'नारंगी', 'برتقالي']],   // (2026-12-05: the key stays for saved data; the colour is Anagon's orange)
   green: [150, .84, .11, ['グリーン', 'Green', '绿', '綠', '그린', 'Verde', 'Vert', 'Verde', 'Grün', 'Зелёный', 'Yeşil', 'Hijau', 'हरा', 'أخضر']],
   cyan: [205, .85, .09, ['シアン', 'Cyan', '青', '青', '시안', 'Cian', 'Cyan', 'Ciano', 'Cyan', 'Голубой', 'Camgöbeği', 'Sian', 'सियान', 'سماوي']],
   blue: [258, .8, .09, ['ブルー', 'Blue', '蓝', '藍', '블루', 'Azul', 'Bleu', 'Azul', 'Blau', 'Синий', 'Mavi', 'Biru', 'नीला', 'أزرق']],
   violet: [300, .8, .09, ['バイオレット', 'Violet', '紫', '紫', '바이올렛', 'Violeta', 'Violet', 'Violeta', 'Violett', 'Фиолетовый', 'Mor', 'Ungu', 'बैंगनी', 'بنفسجي']],
   pink: [350, .84, .09, ['ピンク', 'Pink', '粉', '粉', '핑크', 'Rosa', 'Rose', 'Rosa', 'Rosa', 'Розовый', 'Pembe', 'Merah muda', 'गुलाबी', 'وردي']],
   red: [28, .78, .11, ['コーラル', 'Coral', '珊瑚', '珊瑚', '코랄', 'Coral', 'Corail', 'Coral', 'Koralle', 'Коралловый', 'Mercan', 'Koral', 'मूंगा', 'مرجاني']],
-  amber: [70, .82, .11, ['アンバー', 'Amber', '琥珀', '琥珀', '앰버', 'Ámbar', 'Ambre', 'Âmbar', 'Bernstein', 'Янтарный', 'Kehribar', 'Kuning', 'अंबर', 'كهرماني']],
+  amber: [88, .86, .11, ['アンバー', 'Amber', '琥珀', '琥珀', '앰버', 'Ámbar', 'Ambre', 'Âmbar', 'Bernstein', 'Янтарный', 'Kehribar', 'Kuning', 'अंबर', 'كهرماني']],
   white: [250, .96, .012, ['スノー', 'Snow', '雪白', '雪白', '스노', 'Nieve', 'Neige', 'Neve', 'Schnee', 'Снежный', 'Kar', 'Salju', 'बर्फ़', 'ثلجي']],
   brown: [58, .68, .07, ['ココア', 'Cocoa', '可可', '可可', '코코아', 'Cacao', 'Cacao', 'Cacau', 'Kakao', 'Какао', 'Kakao', 'Kakao', 'कोको', 'كاكاو']],
 };
@@ -61,9 +64,9 @@ const t = (k, lg, v) => { let s = (TX[k] || [k])[li(lg)] || (TX[k] || [k])[1] ||
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // ---------------------------------------------------------- the list
-const STARTERS = ['nyoro-yellow', 'pyon-white', 'wafu-brown', 'mozo-green'];
+const STARTERS = ['nyoro-yellow', 'pyon-pink', 'wafu-brown', 'mozo-green'];   // Anagon (orange bands) and Momoana (pink) lead
 const GACHA_DEF = {
-  nyoro: ['cyan', 'pink', 'violet'], pyon: ['pink', 'cyan', 'amber'], wafu: ['yellow', 'red', 'white'], mozo: ['amber', 'cyan', 'violet'],
+  nyoro: ['cyan', 'pink', 'violet'], pyon: ['white', 'cyan', 'amber'], wafu: ['yellow', 'red', 'white'], mozo: ['amber', 'cyan', 'violet'],
   kuma: ['brown', 'white', 'pink', 'amber'], hebi: ['green', 'violet', 'red', 'cyan'], kaeru: ['green', 'yellow', 'pink', 'blue'], kitsune: ['amber', 'white', 'violet', 'cyan'],
   ryu: ['green', 'red', 'blue', 'yellow'], densha: ['green', 'red', 'blue', 'amber'], robo: ['white', 'cyan', 'pink', 'amber'], obake: ['white', 'violet', 'cyan', 'pink'], tori: ['yellow', 'pink', 'cyan', 'white'],
   dango: ['pink', 'green', 'amber', 'violet'], hoshi: ['blue', 'violet', 'cyan', 'pink'], niji: ['white', 'pink', 'cyan', 'yellow'],
@@ -98,12 +101,14 @@ function oklchRgb(L0, C0, h) {
   return 0x888888;
 }
 const hex = n => '#' + n.toString(16).padStart(6, '0');
-const PAGE_HUE = { white: 230, brown: 25, yellow: 345, amber: 22 };   // (2026-12-04 review) no yellow buttons: the cream and amber characters dress the app in rose and coral
+const PAGE_HUE = { white: 230, brown: 25, yellow: 28, amber: 22 };   // (2026-12-04 review) no yellow buttons: the cream and amber characters dress the app in rose and coral
 function info(id) {
   const s = SK[id]; if (!s) return null;
   const [h, , C] = COL[s.c];
   const hue = PAGE_HUE[s.c] != null ? PAGE_HUE[s.c] : h;
-  return { id, r: s.r, hue, page: hex(oklchRgb(.18, C < .02 ? .01 : .03, hue)), dark: 1, art: s.r !== 'N', moving: s.r === 'SSR' || s.r === 'UR', acc: hex(oklchRgb(.82, .12, hue)) };
+  // (2026-12-05) the page is always the night aquarium's deep blue; the eel's own colour lights the accents
+  const ah = { yellow: 48, amber: 40, brown: 35, white: 220 }[s.c] != null ? { yellow: 48, amber: 40, brown: 35, white: 220 }[s.c] : h;
+  return { id, r: s.r, hue: ah, page: hex(oklchRgb(.2, .045, 258)), dark: 1, art: s.r !== 'N', moving: s.r === 'SSR' || s.r === 'UR', acc: hex(oklchRgb(.8, .12, ah)) };
 }
 
 // ---------------------------------------------------------- the look: palette, body pattern, tail tip
@@ -125,101 +130,67 @@ function look(id) {
   const H = (a, b, c) => ((a * 73856093) ^ (b * 19349663) ^ (c * 83492791)) >>> 0;
   // u = how far along the body (pixels from the tail), v = across the tube (−6 … 6), so a pattern follows the bends
   const md = (a, n) => ((a % n) + n) % n;
+  // (2026-12-05) eel patterns: bands, lines and waves only — never spots
+  const band = (u, n, w) => md(u, n) < w;
   const PAT = {
-    nyoro: (sg, x, y, tm, u, v) => md(u, 11) < 2 && Math.abs(v) < 4.5 ? 'd' : Math.abs(v) < 1.6 ? 'l' : 'b',
-    pyon: (sg, x, y, tm, u, v) => (md(u - 8, 24) - 4) ** 2 + v * v < 5 ? 'w' : 'b',
-    wafu: (sg, x, y, tm, u, v) => { const q = Math.floor((u + 6) / 22); return (H(q, 3, 1) % 3 === 0) && (md(u + 6, 22) - 9) ** 2 + (v - 1.5) ** 2 < 14 ? 'd' : 'b'; },
-    mozo: (sg, x, y, tm, u, v) => Math.abs(Math.abs(v) - 4.6) < 1 && md(u, 8) < 2 ? 'd' : md(u, 16) < 8 ? 'a' : 'b',
-    kuma: (sg, x, y, tm, u, v) => Math.abs(v) < 2.2 ? 'l' : 'b',
-    hebi: (sg, x, y, tm, u, v) => { const k = Math.abs(md(u, 12) - 6) + Math.abs(v) * 1.1; return k < 2 ? 'l' : k < 4.5 ? 'a' : 'b'; },
-    kaeru: (sg, x, y, tm, u, v) => { const q = Math.floor(u / 7), sv = (H(q, 9, 2) % 7) - 3, su = q * 7 + 3.5; return (u - su) ** 2 + (v - sv) ** 2 < 3 ? 'd' : 'b'; },
-    kitsune: (sg, x, y, tm, u, v) => Math.abs(v) < 2 ? 'w' : md(u, 18) < 2 && Math.abs(v) > 3 ? 'd' : 'b',
-    ryu: (sg, x, y, tm, u, v) => Math.abs(v) < 2.2 ? (md(u, 4) < 1 ? 'l' : 'w') : (md(u + (v > 0 ? 3 : 0), 6) < 1 ? 'd' : 'b'),
-    densha: (sg, x, y, tm, u, v) => { const k = md(u, 16); return k < 1.2 ? 'd' : (k > 3.5 && k < 12.5 && Math.abs(v) < 3) ? (Math.abs(v) > 2 || k < 4.5 ? 'w' : 'g') : Math.abs(v) > 4.2 ? 'a' : 'b'; },
-    robo: (sg, x, y, tm, u, v) => { const k = md(u, 16); return k < 1 ? 'd' : (Math.abs(k - 8) < 1 && Math.abs(Math.abs(v) - 3.5) < 1) ? 'w' : Math.abs(v) < .8 ? 'a' : 'b'; },
-    obake: (sg, x, y, tm, u, v) => Math.abs(v - Math.sin(u * .4) * 2.5) < 1 ? 'l' : 'b',
-    tori: (sg, x, y, tm, u, v) => md(u + Math.abs(v) * 1.4, 9) < 1.6 ? 'l' : 'b',
-    dango: (sg, x, y, tm, u, v) => { const k = Math.floor(md(u, 48) / 16), c = [0xf5b8c8, 0xfbf3e4, 0xb8dca8][k]; return (md(u, 16) - 5) ** 2 + (v - 2.5) ** 2 < 3 ? 0xffffff : c; },
-    hoshi: (sg, x, y, tm, u, v) => { const q = H(Math.floor(u), Math.round(v * 2), 5); return q % 29 === 0 ? (((q >> 8) + Math.floor((tm || 0) * 3)) % 4 === 0 ? 'b' : 'a') : q % 67 === 0 ? 'w' : 'b'; },
-    niji: (sg, x, y, tm, u, v) => rainbow((Math.floor(((u % 1e4) + 1e4) / 4) * 30 + Math.floor((tm || 0) * 3) * 30) % 360, Lb),   // bands of 4 pixels (pixel art, not a smooth gradient)
+    nyoro: (sg, x, y, tm, u, v) => band(u - 3, 15, 5) ? 'w' : v < -2.6 ? 'l' : 'b',
+    pyon: (sg, x, y, tm, u, v) => v < -2.2 ? 'l' : v > 3 ? 'd' : 'b',
+    wafu: (sg, x, y, tm, u, v) => v < -.5 ? 'w' : 'b',
+    mozo: (sg, x, y, tm, u, v) => { const t2 = (Math.sin(u * .06) + 1) / 2; return v < -2.4 ? 'l' : [P.b, mix(P.b, P.a, .33), mix(P.b, P.a, .66), P.a][Math.min(3, Math.floor(t2 * 4))]; },
+    kuma: (sg, x, y, tm, u, v) => band(u, 8, 2) ? 'd' : v < -2.4 ? 'l' : 'b',
+    hebi: (sg, x, y, tm, u, v) => { const z = Math.abs(md(u, 10) - 5) * 1.2 - 3; return Math.abs(v - z) < .9 ? 'w' : 'b'; },
+    kaeru: (sg, x, y, tm, u, v) => Math.abs(v - Math.sin(u * .42) * 2.4) < .9 ? 'l' : v < -3 ? 'l' : 'b',
+    kitsune: (sg, x, y, tm, u, v) => Math.abs(v - 2.4) < 1 ? 'd' : v < -2.4 ? 'w' : 'b',
+    ryu: (sg, x, y, tm, u, v) => { const row = Math.floor((v + 6) / 3), q = md(u + (row & 1) * 3, 6); return (q - 3) ** 2 + (md(v + 6, 3) - 3) ** 2 * 2 < 3 && q > 1 ? 'd' : v < -3 ? 'l' : 'b'; },
+    densha: (sg, x, y, tm, u, v) => (Math.floor(u / 5) + (v > 0 ? 1 : 0)) % 2 ? 'w' : 'b',
+    robo: (sg, x, y, tm, u, v) => Math.abs(Math.abs(v) - 2.4) < .8 ? 'w' : 'b',
+    obake: (sg, x, y, tm, u, v) => Math.abs(v) < 1.8 ? 'w' : Math.abs(v - Math.sin(u * .3) * 3.2) < .7 ? 'l' : 'b',
+    tori: (sg, x, y, tm, u, v) => md(u + v * 1.3, 9) < 2 ? 'l' : 'b',
+    dango: (sg, x, y, tm, u, v) => [P.b, P.w, P.a][Math.floor(md(u, 30) / 10)],
+    hoshi: (sg, x, y, tm, u, v) => { const q = md(u - v * 1.6 + Math.floor((tm || 0) * 4), 13); return q < 1 ? 'y' : q < 2 ? 'l' : v < -3 ? 'l' : 'b'; },   // night blue with thin shooting-star lines
+    niji: (sg, x, y, tm, u, v) => rainbow((Math.floor(((u % 1e4) + 1e4) / 5) * 40 + Math.floor((tm || 0) * 3) * 40) % 360, Lb),   // bands of 5 pixels
   };
-  const TAIL = { nyoro: 'tip', pyon: 'pom', wafu: 'wag', mozo: 'none', kuma: 'pom', hebi: 'point', kaeru: 'none', kitsune: 'brush', ryu: 'point', densha: 'lamp', robo: 'plug', obake: 'wisp', tori: 'feather', dango: 'stick', hoshi: 'star', niji: 'point' };
-  // (2026-12-04 review「形の差を大きく」) the body's shape by kind: w = thicker (+) / thinner (−) than the 11-pixel tube, and beads (a
-  // period of bp pixels, ba pixels in and out: dango's balls, the caterpillar's rings)
-  const SHAPE = { kuma: { w: .9 }, dango: { w: .4, bp: 16, bo: 8, ba: 1.4 }, mozo: { w: .2, bp: 8, bo: 4, ba: .8 }, hebi: { w: -1.3 }, tori: { w: -.6 }, densha: { w: .7 }, robo: { w: .5 }, obake: { w: .3, bp: 22, bo: 0, ba: .7 }, kaeru: { w: .5 }, ryu: { w: -.3, bp: 6, bo: 3, ba: .5 } };
-  return (looks[id] = { id, kind: k, pal: P, pat: PAT[k] || PAT.nyoro, tail: TAIL[k] || 'tip', moving: s.r === 'SSR' || s.r === 'UR', shape: SHAPE[k] || null });
+  const TAIL = {};   // every eel's tail stays in its burrow (the start cell: board.js draws the burrow)
+  const SHAPE = {};   // one slim tube for every eel (board.js: EEL_HALF)
+  return (looks[id] = { id, kind: k, pal: P, pat: PAT[k] || PAT.nyoro, tail: 'burrow', moving: s.r === 'SSR' || s.r === 'UR', shape: SHAPE[k] || null, head: k === 'dango' || k === 'niji' ? P.b : P.b, fin: P.l });
 }
 const rbCache = {};
 function rainbow(h, Lb) { const k = Math.round(h / 6) * 6 % 360; return rbCache[k] || (rbCache[k] = oklchRgb(Math.min(.88, Lb - .02), .11, k)); }
 
-/* ---------------------------------------------------------- the head (pixel sprite, upright; cell pixels 0–15, the face looks dx, dy)
+/* ---------------------------------------------------------- the face (2026-12-05): drawn on the round head the body ends in (board.js)
+   pixels round the head's centre (x, y from −7 to 7), upright; the eyes and mouth move 1 pixel the way it looks (dx, dy).
    face: 'n' normal · 'b' blink · 'h' happy · 's' surprised (a bonk / a dead end) · 'e' eating */
-const heads = {};
-function head(id, face, dx, dy, tm) {
-  const lk = look(id), anim = lk.kind === 'niji' || lk.kind === 'hoshi';
-  const key = id + face + dx + dy + (anim ? Math.floor((tm || 0) * 3) % 12 : '');
-  if (heads[key]) return heads[key];
-  const P = lk.pal, k = lk.kind, G = new Map();
-  const put = (x, y, c) => G.set(x + ',' + y, c), del = (x, y) => G.delete(x + ',' + y), has = (x, y) => G.has(x + ',' + y);
-  const rect = (x0, y0, x1, y1, c) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) put(x, y, c); };
-  // ears and things behind the head first
-  if (k === 'nyoro' || k === 'kitsune') { const tall = k === 'kitsune' ? 1 : 0; for (const s of [0, 1]) { const X = x => s ? 15 - x : x; for (let y = -2 - tall; y <= 2; y++) for (let x = 1; x <= 1 + (y + 3 + tall); x++) if (x <= 6) put(X(x), y, 'b'); put(X(3), 0, 'c'); put(X(3), 1, 'c'); put(X(4), 1, 'c'); if (k === 'kitsune') { put(X(1), -3, 'o'); put(X(1), -2, 'd'); } } }
-  if (k === 'pyon') for (const x0 of [3, 10]) { rect(x0, -6, x0 + 2, 1, 'b'); del(x0, -6); del(x0 + 2, -6); rect(x0 + 1, -5, x0 + 1, 0, 'c'); }
-  if (k === 'kuma') for (const x0 of [1, 11]) { rect(x0, -2, x0 + 3, 1, 'b'); del(x0, -2); del(x0 + 3, -2); put(x0 + 1, -1, 'c'); put(x0 + 2, -1, 'c'); put(x0 + 1, 0, 'c'); put(x0 + 2, 0, 'c'); }
-  if (k === 'mozo') for (const s of [0, 1]) { const X = x => s ? 15 - x : x; put(X(5), 0, 'o'); put(X(4), -1, 'o'); put(X(4), -2, 'o'); rect(X(s ? 4 : 2), -5, X(s ? 2 : 4), -3, 'a'); }
-  if (k === 'ryu') for (const s of [0, 1]) { const X = x => s ? 15 - x : x; put(X(3), 0, 'y'); put(X(3), -1, 'y'); put(X(2), -2, 'y'); put(X(2), -3, 'y'); put(X(1), -3, 'y'); }
-  if (k === 'robo') { rect(7, -2, 8, 0, 'd'); rect(6, -5, 9, -3, 'r'); del(6, -5); del(9, -5); }
-  if (k === 'tori') { rect(7, -3, 8, 0, 'a'); put(6, -2, 'a'); put(9, -1, 'a'); put(5, -1, 'a'); }
-  if (k === 'kaeru') for (const x0 of [1, 10]) { rect(x0, -2, x0 + 4, 3, 'b'); del(x0, -2); del(x0 + 4, -2); }
-  if (k === 'wafu') for (const x0 of [-1, 14]) { rect(x0, 2, x0 + 2, 9, 'd'); del(x0 === -1 ? x0 : x0 + 2, 9); }
-  if (k === 'hoshi') { put(7, -3, 'a'); put(8, -3, 'a'); rect(6, -2, 9, -1, 'a'); put(5, -2, 'a'); put(10, -2, 'a'); put(7, 0, 'a'); put(8, 0, 'a'); }
-  if (k === 'obake') { put(6, 0, 'b'); put(9, 0, 'b'); }
-  // the face
-  rect(1, 1, 14, 14, 'b'); [[1, 1], [2, 1], [1, 2], [14, 1], [13, 1], [14, 2], [1, 14], [14, 14]].forEach(([x, y]) => del(x, y));
-  if (k === 'kaeru') { rect(2, 0, 4, 2, 'b'); rect(11, 0, 13, 2, 'b'); }
-  if (k === 'densha') { rect(3, 3, 12, 8, 'g'); rect(3, 3, 12, 3, 'w'); rect(1, 12, 14, 13, 'a'); put(3, 11, 'y'); put(12, 11, 'y'); }
-  if (k === 'robo') { rect(2, 5, 13, 9, 'o'); put(2, 3, 'd'); put(13, 3, 'd'); }
-  if (k === 'kitsune') { rect(2, 9, 13, 14, 'w'); del(2, 14); del(13, 14); }
-  if (k === 'wafu' || k === 'kuma') { rect(5, 9, 10, 13, 'l'); del(5, 13); del(10, 13); }
-  if (k === 'niji') { for (let x = 1; x <= 14; x++) put(x, 1, rainbow((x * 26 + (tm || 0) * 50) % 360, .88)); for (let x = 2; x <= 13; x++) put(x, 2, rainbow((x * 26 + 40 + (tm || 0) * 50) % 360, .9)); }
-  // (2026-12-04 review「64体は色違いで見分けにくい」) the colours of one kind also differ in shape: each wears its own thing on the head
-  const acc = ACC_OF(id), CENTER = k === 'robo' || k === 'tori' || k === 'hoshi';
-  if (acc === 'bow') { const A = 0xf28da8, D = 0xc0587a; rect(10, -1, 11, 1, A); rect(13, -1, 14, 1, A); put(12, 0, D); put(11, 0, D); put(13, 0, D); put(12, 1, D); put(10, 2, A); put(14, 2, A); }
-  else if (acc === 'crown' && !CENTER) { const A = 0xf2c94c, D = 0xb8862b; rect(5, -1, 10, 1, A); put(5, -2, A); put(5, -3, A); put(7, -2, A); put(8, -2, A); put(7, -3, A); put(8, -3, A); put(10, -2, A); put(10, -3, A); put(6, 0, D); put(9, 0, D); put(7, 0, 0xe8708a); put(8, 0, 0xe8708a); }
-  else if (acc === 'flower') { const A = 0xffffff, C = 0xf2c94c; put(1, -1, A); put(3, -1, A); put(2, -2, A); put(2, 0, A); put(2, -1, C); put(2, 1, 0x6fbf73); put(2, 2, 0x6fbf73); }
-  else if (acc === 'scarf' || (acc === 'crown' && CENTER)) { const A = 0x6fb7e8, D = 0x3f86c0; rect(1, 13, 14, 14, A); for (let x = 2; x <= 14; x += 3) put(x, 14, D); rect(11, 15, 13, 17, A); put(12, 17, D); }
-  // eyes (two pixels wide), the cheeks, the mouth
-  const ex = [4, 10], ey = k === 'kaeru' ? 1 : k === 'densha' ? 5 : 6, ox = Math.max(-1, Math.min(1, dx | 0)), oy = Math.max(-1, Math.min(1, dy | 0));
-  const eyeC = k === 'robo' ? 'g' : 'k';
-  for (const x0 of ex) {
-    const X = x0 + ox, Y = ey + oy;
-    if (face === 'b') rect(X, Y + 2, X + 1, Y + 2, eyeC);
-    else if (face === 'h' || face === 'e') { put(X - 1, Y + 2, eyeC); put(X, Y + 1, eyeC); put(X + 1, Y + 1, eyeC); put(X + 2, Y + 2, eyeC); }
-    else if (face === 's') { rect(X, Y, X + 1, Y + 2, eyeC); put(X - 1, Y + 1, 'w'); put(X + 2, Y + 1, 'w'); }
-    else { rect(X, Y, X + 1, Y + 2, eyeC); put(X, Y, 'w'); }
+const faces = {};
+function face(id, fc, dx, dy, tm) {
+  const lk = look(id), P = lk.pal, ox = Math.max(-1, Math.min(1, dx | 0)), oy = Math.max(-1, Math.min(1, dy | 0));
+  const key = id + fc + ox + oy; if (faces[key]) return faces[key];
+  const o = [], put = (x, y, c) => o.push([x + ox, y + oy, typeof c === 'string' ? (P[c] != null ? P[c] : 0x2f2a36) : c]);
+  const K = P.k;
+  // round, small eyes with a white glint (つぶらな目), set wide
+  for (const ex of [-4, 2]) {
+    if (fc === 'b') { put(ex, -1, K); put(ex + 1, -1, K); }
+    else if (fc === 'h' || fc === 'e') { put(ex, -1, K); put(ex + 1, -2, K); put(ex + 2, -1, K); }
+    else if (fc === 's') { put(ex, -3, K); put(ex + 1, -3, K); put(ex, -2, K); put(ex + 1, -2, K); put(ex, -1, K); put(ex + 1, -1, K); put(ex, -3, 0xffffff); }
+    else { put(ex, -2, K); put(ex + 1, -2, K); put(ex, -1, K); put(ex + 1, -1, K); put(ex, -2, 0xffffff); }
   }
-  if (k !== 'robo' && k !== 'densha') { put(2, 10, 'c'); put(3, 10, 'c'); put(12, 10, 'c'); put(13, 10, 'c'); }
-  const my = k === 'densha' ? 10 : 11;
-  if (k === 'tori') { rect(7, 9, 8, 10, 'a'); put(7, 11, 'a'); put(8, 11, 'a'); }
-  else if (face === 'h' || face === 'e') { rect(6, my, 9, my + 1, 'k'); put(7, my + 1, 'r'); put(8, my + 1, 'r'); }
-  else if (face === 's') { rect(7, my, 8, my + 1, 'k'); }
-  else if (k === 'wafu' || k === 'kuma') { rect(7, 9, 8, 9, 'k'); put(6, my, 'k'); put(9, my, 'k'); put(7, my + 1, 'k'); put(8, my + 1, 'k'); }
-  else { put(6, my, 'k'); put(9, my, 'k'); put(7, my + 1, 'k'); put(8, my + 1, 'k'); }
-  if (k === 'hebi' && face !== 's' && face !== 'b') { put(7, my + 2, 'r'); put(8, my + 2, 'r'); }
-  if (face === 's') { put(15, 2, 'g'); put(15, 3, 'g'); put(14, 3, 'g'); }
-  // outline round everything, then light the top-left edges and shade the bottom-right ones
-  const out = [];
-  const keys = [...G.keys()];
-  const filled = new Set(keys);
-  keys.forEach(s => { const [x, y] = s.split(',').map(Number); for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = (x + ax) + ',' + (y + ay); if (!filled.has(q) && !G.has(q)) { G.set(q, 'O'); } } });
-  for (const [s, c] of G) {
-    const [x, y] = s.split(',').map(Number);
-    let rgb = c === 'O' ? P.o : typeof c === 'number' ? c : P[c];
-    if (c === 'b' || c === 'w' || c === 'l') { const up = G.get(x + ',' + (y - 1)), dn = G.get(x + ',' + (y + 1)), lf = G.get((x - 1) + ',' + y), rt = G.get((x + 1) + ',' + y);
-      if (up === 'O' || lf === 'O') rgb = mix(rgb, 0xffffff, .4); else if (dn === 'O' || rt === 'O') rgb = mix(rgb, P.o, .22); }
-    out.push([x, y, rgb]);
+  // cheeks
+  put(-6, 1, 'c'); put(-5, 1, 'c'); put(4, 1, 'c'); put(5, 1, 'c');
+  // the mouth: a small smile (happy: open, eating: round)
+  if (fc === 'h') { put(-2, 1, K); put(-1, 2, K); put(0, 2, 'r'); put(1, 1, K); put(-1, 1, K); put(0, 1, K); }
+  else if (fc === 'e') { put(-1, 1, K); put(0, 1, K); put(-1, 2, 'r'); put(0, 2, 'r'); put(-2, 2, K); put(1, 2, K); put(-1, 3, K); put(0, 3, K); }
+  else if (fc === 's') { put(-1, 2, K); put(0, 2, K); put(-1, 3, K); put(0, 3, K); }
+  else { put(-2, 1, K); put(-1, 2, K); put(0, 2, K); put(1, 1, K); }
+  // the kind's colours wear different things on the head (none / a bow / a crown / a flower)
+  const acc = ACC_OF(id), raw = (x, y, c) => o.push([x, y, c]);
+  if (acc === 'bow') { const A = 0xf28da8, D = 0xc0587a; [[1, -8], [2, -8], [1, -7], [2, -7], [5, -8], [6, -8], [5, -7], [6, -7], [1, -6], [6, -6]].forEach(([x, y]) => raw(x, y, A)); [[3, -7], [4, -7], [3, -6], [4, -6]].forEach(([x, y]) => raw(x, y, D)); }
+  else if (acc === 'crown') { const A = 0xf2c94c, D = 0xb8862b; [[-3, -7], [-2, -7], [-1, -7], [0, -7], [1, -7], [2, -7], [-3, -8], [-3, -9], [-1, -8], [0, -8], [-1, -9], [0, -9], [2, -8], [2, -9]].forEach(([x, y]) => raw(x, y, A)); raw(-1, -7, 0xe8708a); raw(0, -7, 0xe8708a); raw(-2, -7, D); raw(1, -7, D); }
+  else if (acc === 'flower') { const A = 0xffffff, C = 0xf2c94c; [[-5, -8], [-3, -8], [-4, -9], [-4, -7]].forEach(([x, y]) => raw(x, y, A)); raw(-4, -8, C); }
+  if (acc) { // their outline
+    const has = new Set(o.filter(q => q[1] <= -6).map(q => q[0] + ',' + q[1])), out = [];
+    for (const k2 of has) { const [x, y] = k2.split(',').map(Number); [[1, 0], [-1, 0], [0, -1]].forEach(([a, b2]) => { const q = (x + a) + ',' + (y + b2); if (!has.has(q) && y + b2 < -6) out.push([x + a, y + b2, P.o]); }); }
+    o.unshift(...out);
   }
-  return (heads[key] = out);
+  return (faces[key] = o);
 }
 function mix(a, b, f) { const r = ((a >> 16) & 255) * (1 - f) + ((b >> 16) & 255) * f, g = ((a >> 8) & 255) * (1 - f) + ((b >> 8) & 255) * f, bl = (a & 255) * (1 - f) + (b & 255) * f; return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(bl); }
 
@@ -276,5 +247,5 @@ function tryOn(ctx, id) {
   bar.querySelector('[data-w]').onclick = () => { bar.remove(); ctx.wear(id); };
 }
 
-window.NobiSkins = { list, starters: STARTERS.slice(), info, name, kindName, rarity, thumb, pool, layer, tryOn, close, openPicker, bookHtml, wireBook, t, look, head, mix, KIND, COL };
+window.NobiSkins = { list, starters: STARTERS.slice(), info, name, kindName, rarity, thumb, pool, layer, tryOn, close, openPicker, bookHtml, wireBook, t, look, face, mix, KIND, COL };
 })();

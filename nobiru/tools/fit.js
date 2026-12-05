@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* のびのびニャロロン — the board's size and pixels. node nobiru/tools/fit.js
+/* にょろろんアナゴン — the board's size and pixels. node nobiru/tools/fit.js
    iPhone 390×844 and 360×740 at DPR 3, PC 1366×768 and 1920×1080: for rooms of every size in the stages and today's puzzles,
    (1) the pixel scale k (device pixels per art pixel) is a whole number (from 6 up a quarter step: a pixel 6–7 device pixels), (1b) a cell is 40 css px or more (phones, also held sideways),  (2) the room's cell size
    is the same for two rooms of the same size whatever their rules (the rule marks never take the board's room), (3) the whole room

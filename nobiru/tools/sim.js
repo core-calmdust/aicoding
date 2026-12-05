@@ -1,4 +1,4 @@
-/* のびのびニャロロン — how alike two rooms look and play (0 … 1). Used by tools/pick.js (choose and order the stages so that alike
+/* にょろろんアナゴン — how alike two rooms look and play (0 … 1). Used by tools/pick.js (choose and order the stages so that alike
    rooms do not come close together) and tools/test.js (the check). claude/nobiru-quality.md「似ている面・変化」.
    sim = .55 × shape + .25 × path + .20 × marks
    - shape: rooms of the same size (or turned): the walls' overlap (Jaccard of the wall cells, best of the 8 turns / mirrors; two
