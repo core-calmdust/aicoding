@@ -1,0 +1,193 @@
+/* アトラモ（ボス）の体 — ブレイクスルー（breakthrough）。atlas/avatars/sp-boss.js が roster の m.body を見て読み込み、ここで登録する。
+   2026-12-05 ユーザー「新しく作ったゲーム全てのアトラモを、もっとゲームの要素や特性を反映させたキャラに（ゴルフの水準で）」：
+   体そのものがブレイクスルーの道具・場所 — 柘植のポーン（Lv.1–3、前にしか進めない駒）、ゲームの入ったソフトの箱と CD（4–6、2000年に
+   Zillions of Games のファイルとして公開）、生まれの7×7の盤（7–9、W. ダン・トロイカ）、2001年の8×8ゲームデザインコンテストの優勝カップ
+   （10–12）、ネット対戦のノートPC（13–15）、ポーン2列が並ぶ銅のレンガ壁（16–18、壁を破る作戦）、8×8の盤の胴とポーン16個のたてがみ
+   （UR、小さな盤はコンピューターで解かれた：6×5は後手必勝）。R：帽子や道具、SR：衣装、SSR / UR：金と星。
+   案内役ゴールタン＝生きたゴールの段（最終列の8マス、ゴールの旗）。 */
+(function () {
+  'use strict';
+  if (!window.AtlasBoss3D || !AtlasBoss3D.kit) return;
+  const { K, T, V3, blob, mesh, M, ell, face, alive, INK, noShadow, pl, fixed, goldM, gemM, cone, cyl, tor, put, HATS, PROPS, capeOn } = AtlasBoss3D.kit;
+  const BOX = 0xf0d49a, EBONY = 0x3a2a24, WAL = 0x7a4a2a, MAPLE = 0xe8c890, COP = 0xc25f37, BRASS = 0xe9b07c;
+  const cylS = (c, r) => (u, v) => { const a = Math.asin(Math.max(-1, Math.min(1, u / r))); return { p: V3(c.x + Math.sin(a) * r, c.y + v, c.z + Math.cos(a) * r), n: V3(Math.sin(a), 0, Math.cos(a)) }; };
+  const flatS = (x0, y0, z0) => (u, v) => ({ p: V3(x0 + u, y0 + v, z0), n: V3(0, 0, 1) });
+  const brows = (g, surf, gap, v) => [-1, 1].forEach(s => { const p = surf(s * gap, v), b = mesh(new T.SphereGeometry(1, 16, 10), fixed(INK)); b.scale.set(.1, .028, .02); b.position.copy(p.p).addScaledVector(p.n, .008); b.lookAt(b.position.clone().add(p.n)); b.rotateZ(-s * .32); g.add(b); });
+  const stars = (g, y, R = 1.3) => { const n0 = g.children.length; for (let i = 0; i < 7; i++) { const a = Math.PI * (1.05 + i / 6 * .9); K.sparkle(g, [Math.cos(a) * R, y - Math.sin(a) * .7, -.45 + Math.sin(a) * .2], .07 + (i % 3) * .025); } g.children.forEach((ch, i) => { if (i >= n0) ch.userData.fx = true; }); };
+  const hatOn = (g, kind, hc, L, p, s = .8, rz = 0, rx = 0) => { const hg = new T.Group(); HATS[kind](hg, hc, L); hg.scale.setScalar(s); hg.position.set(...p); hg.rotation.set(rx, 0, rz); g.add(hg); return hg; };
+  const plane = (g, w, h, m, p, rot) => { const o = put(g, mesh(new T.PlaneGeometry(w, h), m), p, rot); noShadow(o); return o; };
+  const woodM = (hex, o = {}) => pl(hex, Object.assign({ rough: .55 }, o));
+
+  // a board drawn on a canvas: n×n squares (light maple / dark walnut), pawns as discs on the first rows (rows: pawns of each side)
+  const boardTex = (key, n, o = {}) => K.decal(key, 256, 256, (x, W) => { x.clearRect(0, 0, W, W); const s = W / n;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { x.fillStyle = (i + j) % 2 ? (o.dark || '#7a4a2a') : (o.light || '#e8c890'); x.fillRect(i * s, j * s, s + 1, s + 1); }
+    const pawn = (i, j, white) => { const u = (i + .5) * s, v = (j + .5) * s; x.fillStyle = 'rgba(0,0,0,.25)'; x.beginPath(); x.arc(u + 2, v + 3, s * .34, 0, 7); x.fill();
+      x.fillStyle = white ? (o.gold ? '#ffd65a' : '#f6e2b0') : '#3a2a24'; x.beginPath(); x.arc(u, v, s * .33, 0, 7); x.fill(); x.fillStyle = white ? 'rgba(255,255,255,.5)' : 'rgba(255,255,255,.2)'; x.beginPath(); x.arc(u - s * .08, v - s * .08, s * .12, 0, 7); x.fill(); };
+    (o.pcs || []).forEach(([i, j, w]) => pawn(i, j, w));
+    if (o.frame) { x.strokeStyle = o.frame; x.lineWidth = W * .03; x.strokeRect(0, 0, W, W); } });
+
+  // a turned pawn (foot, waist, collar, ball head), h tall, foot at the origin
+  const pawn = (h, m) => { const g = new T.Group(), k = h / 1.0;
+    put(g, cyl(.3 * k, .34 * k, .1 * k, m, 28), [0, .05 * k, 0]); put(g, cyl(.16 * k, .27 * k, .4 * k, m, 28), [0, .3 * k, 0]); put(g, cyl(.2 * k, .2 * k, .05 * k, m, 28), [0, .53 * k, 0]); blob(g, m, [0, .74 * k, 0], .2 * k); return g; };
+  HATS.btkettle = (g, c, L) => { const m = L ? goldM() : pl(c[0] || BRASS, { rough: .35 }); blob(g, m, [0, .1, 0], [.5, .3, .5]); put(g, cyl(.74, .74, .04, m, 40), [0, .02, 0]); blob(g, pl(c[1] || COP), [0, .38, 0], .07); };
+  HATS.btheadset = (g, c, L) => { const m = L ? goldM() : fixed(0x2a2e36, { rough: .4 }); put(g, tor(.55, .05, m, Math.PI), [0, 0, 0], [0, 0, 0]);
+    [-1, 1].forEach(s => { put(g, cyl(.16, .16, .1, m, 20), [s * .56, -.05, 0], [0, 0, Math.PI / 2]); blob(g, pl(c[0] || 0x3a8ad8), [s * .62, -.05, 0], [.04, .12, .12]); });
+    const mic = put(g, cyl(.015, .015, .44, m, 6), [-.5, -.24, .22], [Math.PI / 2 - .3, 0, .5]); blob(g, pl(c[0] || 0x3a8ad8), [-.36, -.3, .42], .05); };
+  const compass = L => { const g = new T.Group(), m = L ? goldM() : fixed(0xc8ced8, { rough: .25 }); [-1, 1].forEach(s => put(g, cyl(.016, .008, .5, m, 6), [s * .07, -.24, 0], [0, 0, s * .28])); blob(g, m, [0, 0, 0], .04); put(g, cyl(.012, .012, .1, m, 6), [0, .06, 0]); return g; };
+
+  function body(sp, tier) {
+    const m = sp.m, k = m.body, L = tier >= 3, R2 = tier >= 2, R1 = tier >= 1, c = m.c, g = new T.Group(), rank = sp.rank || 0;
+    let eyes, head = [1.3, .8, .1], top = [0, 2.1, .1, 0], held = null;
+    if (k === 'pawn') {
+      // ススムリス: a boxwood pawn — foot with an arrow pointing forward, waist, collar, the ball head is the face; a bushy tail behind
+      const bx = woodM(BOX, { under: 0xd8b070 });
+      put(g, cyl(.6, .66, .22, bx, 40), [0, .11, 0]); put(g, tor(.6, .04, woodM(0xd8b070)), [0, .22, 0], [Math.PI / 2, 0, 0]);
+      put(g, cyl(.3, .52, .7, bx, 40), [0, .56, 0]); put(g, cyl(.42, .42, .1, bx, 40), [0, .94, 0]);
+      const ar = new T.Shape(); ar.moveTo(-.07, -.16); ar.lineTo(.07, -.16); ar.lineTo(.07, 0); ar.lineTo(.16, 0); ar.lineTo(0, .16); ar.lineTo(-.16, 0); ar.lineTo(-.07, 0); ar.closePath();
+      const am = put(g, mesh(new T.ShapeGeometry(ar), fixed(COP)), [0, .12, .665]); noShadow(am);
+      const hc = V3(0, 1.42, 0), r = .5; blob(g, bx, [0, 1.42, 0], r);
+      const tl = new T.Group(); [0, 1, 2, 3, 4].forEach(i => blob(tl, woodM(0xc8864a, { rough: .9 }), [0, i * .26, -Math.sin(i * .7) * .25], [.26 + i * .02, .24, .22])); tl.position.set(.1, .3, -.62); tl.rotation.x = -.15; g.add(tl);
+      [-1, 1].forEach(s => { blob(g, bx, [s * .42, .72, .12], [.1, .17, .1], [0, 0, s * .5]); blob(g, bx, [s * .3, .16, .5], [.13, .07, .15]); });
+      [-1, 1].forEach(s => { const e = put(g, cone(.11, .24, woodM(0xc8864a), 12), [s * .26, 1.88, -.02], [0, 0, -s * .3]); });
+      eyes = face(g, ell(hc, [r, r, r]), { er: .085, gap: .17, v: 0, mouth: 'w', mw: .06, by: .1, bx: .1 });
+      if (R1) hatOn(g, 'btkettle', m.hc, L, [0, 1.84, 0], .8);
+      if (R2) { // the outfit: a round copper shield and a sash
+        const sh = new T.Group(); put(sh, cyl(.3, .3, .06, L ? goldM() : pl(COP, { rough: .4 }), 32), [0, 0, 0], [Math.PI / 2, 0, 0]); put(sh, tor(.3, .03, L ? goldM() : pl(BRASS, { rough: .35 })), [0, 0, .02]);
+        const p0 = pawn(.3, pl(BOX)); p0.position.set(0, -.12, .04); sh.add(p0); sh.position.set(.58, .66, .3); sh.rotation.y = -.4; g.add(sh);
+        const sa = put(g, tor(.46, .05, pl(m.sc || 0xd8433b), Math.PI * 2), [0, .66, .02], [Math.PI / 2 - .2, .55, 0]); sa.scale.set(1, 1.05, 1); }
+      head = [1.42, .7, .1]; top = [0, 2.2, 0, 0];
+    } else if (k === 'box') {
+      // ジリオンワン: the software box the game first came in, its CD peeking out of the top, floppy ears
+      const bxm = pl(m.c[0], { rough: .5 }), c0 = V3(0, 1.0, 0), S = [1.3, 1.6, .34];
+      K.sq(g, bxm, [0, 1.0, 0], S, .16);
+      const fz = S[2] / 2 + .004;
+      plane(g, 1.1, .74, boardTex('bt-cover', 8, { pcs: [[0, 6, 1], [1, 6, 1], [2, 7, 1], [3, 6, 1], [4, 5, 1], [5, 6, 1], [6, 7, 1], [7, 6, 1], [1, 1, 0], [2, 0, 0], [3, 1, 0], [4, 1, 0], [5, 0, 0], [6, 1, 0], [3, 3, 0], [4, 4, 1]] }), [0, .62, fz], [0, 0, 0]);
+      K.sq(g, pl(0xfff4dc), [0, 1.36, fz - .01], [1.04, .5, .04], .3);
+      const cd = new T.Group(); put(cd, cyl(.42, .42, .02, M({ color: 0xdfe6f0, metalness: .6, roughness: .2 }), 48), [0, 0, 0], [Math.PI / 2, 0, 0]);
+      put(cd, cyl(.42, .42, .021, M({ color: 0xffffff, transparent: true, opacity: .25, roughness: .1 }), 48, 1, false), [0, 0, .002], [Math.PI / 2, 0, 0]);
+      put(cd, cyl(.08, .08, .03, fixed(0xffffff), 24), [0, 0, 0], [Math.PI / 2, 0, 0]); put(cd, tor(.3, .01, fixed(0xff9ad8)), [0, 0, .012]); put(cd, tor(.22, .01, fixed(0x8ae0ff)), [0, 0, .012]);
+      cd.position.set(.1, 1.9, -.02); g.add(cd);
+      [-1, 1].forEach(s => { blob(g, pl(m.c[1] || 0xc8864a), [s * .62, 1.66, .04], [.1, .26, .07], [0, 0, s * .25]); });
+      [-1, 1].forEach(s => { blob(g, bxm, [s * .72, 1.0, .03], [.1, .17, .1], [0, 0, s * .5]); blob(g, bxm, [s * .3, .1, .05], [.17, .09, .2]); });
+      eyes = face(g, flatS(0, 1.36, fz + .03), { er: .085, gap: .2, v: 0, mouth: 'w', mw: .07, by: .09, bx: .13 });
+      blob(g, fixed(0x3a2a24), [0, 1.3, fz + .04], [.035, .025, .02]);
+      if (R1) hatOn(g, 'tophat', m.hc, L, [-.22, 2.02, -.02], .62, .15);
+      if (R2) { // the outfit: a bow tie and the shop's paper sash round the box
+        [-1, 1].forEach(s => blob(g, pl(m.sc || COP), [s * .1, 1.08, fz + .04], [.1, .06, .03], [0, 0, s * .3])); blob(g, pl(m.sc || COP), [0, 1.08, fz + .05], .04);
+        const band = K.sq(g, L ? goldM() : pl(0xffd23a), [0, .22, 0], [1.34, .16, .38], .2); }
+      head = [1.3, .8, .1]; top = [0, 2.3, 0, 0];
+    } else if (k === 'board7') {
+      // トロイカホー: the board it was born on — a 7×7 board standing up, an owl's facial disc in the middle, ear tufts on its corners
+      const wal = woodM(WAL), S = [1.6, 1.6, .22];
+      K.sq(g, wal, [0, 1.04, 0], S, .14);
+      plane(g, 1.44, 1.44, boardTex('bt-b7', 7, { pcs: [[0, 6, 1], [1, 6, 1], [2, 6, 1], [4, 6, 1], [5, 6, 1], [6, 6, 1], [0, 0, 0], [1, 0, 0], [5, 0, 0], [6, 0, 0], [6, 1, 0], [0, 5, 1]] }), [0, 1.04, .114]);
+      blob(g, pl(0xfff2dc, { rough: .8 }), [0, 1.08, .12], [.5, .4, .06]);
+      [-1, 1].forEach(s => put(g, cone(.14, .4, wal, 4), [s * .62, 1.98, 0], [0, Math.PI / 4, -s * .35]));
+      blob(g, fixed(0xf0a030), [0, 1.0, .19], [.06, .05, .05]);
+      [-1, 1].forEach(s => { blob(g, wal, [s * .88, 1.0, -.02], [.1, .34, .2], [0, 0, s * .3]); put(g, cyl(.06, .07, .3, wal, 12), [s * .4, .15, 0]); blob(g, fixed(0xf0a030), [s * .4, .04, .1], [.16, .06, .18]); });
+      eyes = face(g, flatS(0, 1.14, .185), { er: .1, gap: .2, v: 0, mouth: 'none', by: .1, bx: .17 });
+      if (rank >= .25) brows(g, flatS(0, 1.14, .186), .2, .17);
+      held = compass(L); held.position.set(-.96, 1.0, .3); held.rotation.z = .3;
+      if (R1) hatOn(g, 'mortar', m.hc, L, [0, 1.92, 0], .9);
+      if (R2) { // the outfit: a blueprint gown (a cape drawn with the 7×7 plan) and a pencil behind the tuft
+        const cp = mesh(new T.SphereGeometry(1, 32, 16, Math.PI * 1.1, Math.PI * .8, Math.PI * .3, Math.PI * .5), M({ map: K.decal('bt-blue', 128, 128, (x, W) => { x.fillStyle = '#2a5a9a'; x.fillRect(0, 0, W, W); x.strokeStyle = 'rgba(220,240,255,.7)'; x.lineWidth = 2; for (let i = 0; i <= 8; i++) { x.beginPath(); x.moveTo(i * W / 8, 0); x.lineTo(i * W / 8, W); x.stroke(); x.beginPath(); x.moveTo(0, i * W / 8); x.lineTo(W, i * W / 8); x.stroke(); } }).map, roughness: .8, side: T.DoubleSide }));
+        cp.scale.set(.85, 1.1, .4); cp.position.set(0, 1.3, -.14); g.add(cp); }
+      head = [1.1, .9, .1]; top = [0, 2.2, 0, 0];
+    } else if (k === 'trophy') {
+      // トロフィニャ: the cup of the 2001 8×8 Game Design Competition — a brass cup (the face), cat's ears on the rim, handles for arms,
+      // a stem and a plinth with a little 8×8 plaque
+      const br = L ? goldM() : pl(BRASS, { under: 0xc08040, uk: .5, rough: .35, sheenK: .5 }), dk = woodM(0x3a2a24);
+      const cup = put(g, mesh(new T.LatheGeometry([[0, 0], [.2, .02], [.42, .14], [.56, .4], [.6, .72], [.62, .9], [.58, .92]].map(([a, b]) => new T.Vector2(a, b)), 40), br), [0, .92, 0]);
+      put(g, tor(.6, .04, br), [0, 1.83, 0], [Math.PI / 2, 0, 0]);
+      [-1, 1].forEach(s => { put(g, tor(.2, .05, br, Math.PI * 1.2), [s * .62, 1.42, 0], [0, 0, s > 0 ? -Math.PI * .6 : Math.PI * 1.6]); put(g, cone(.14, .28, br, 4), [s * .42, 1.98, 0], [0, Math.PI / 4, -s * .3]); blob(g, pl(0xffb0c0), [s * .41, 1.95, .06], [.05, .08, .02]); });
+      put(g, cyl(.08, .12, .3, br, 20), [0, .78, 0]); put(g, cyl(.26, .3, .1, br, 32), [0, .6, 0]);
+      K.sq(g, dk, [0, .3, 0], [.84, .5, .64], .2);
+      plane(g, .34, .34, boardTex('bt-plaque', 8, { light: '#f0d080', dark: '#8a5a20' }), [0, .3, .325]);
+      eyes = face(g, cylS(V3(0, 1.42, 0), .565), { er: .09, gap: .19, v: 0, mouth: 'w', mw: .06, by: .1, bx: .13 });
+      [-1, 1].forEach(s => blob(g, br, [s * .24, .06, .2], [.14, .06, .16]));
+      if (R1) { // a rosette ribbon
+        const ro = new T.Group(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; blob(ro, pl(m.hc ? m.hc[0] : 0x8a3a5a), [Math.cos(a) * .1, Math.sin(a) * .1, 0], [.06, .06, .02]); } blob(ro, pl(0xffffff), [0, 0, .02], .07);
+        [-1, 1].forEach(s => put(ro, mesh(new T.BoxGeometry(.06, .22, .01), pl(m.hc ? m.hc[0] : 0x8a3a5a)), [s * .05, -.18, 0], [0, 0, s * .2])); ro.position.set(.36, 1.18, .5); ro.rotation.y = .5; g.add(ro); }
+      if (R2) { // the outfit: a velvet dress — the plinth grows into a tiered red velvet skirt, a pearl necklace round the rim
+        put(g, cyl(.5, .66, .34, pl(m.sc || 0x8a3a5a, { rough: .9, sheenK: .7 }), 40), [0, .17, 0]); put(g, tor(.66, .04, L ? goldM() : pl(BRASS)), [0, .02, 0], [Math.PI / 2, 0, 0]);
+        for (let i = 0; i < 14; i++) { const a = Math.PI * (.15 + i / 13 * .7); blob(g, fixed(0xfffaf0, { rough: .2 }), [Math.cos(a) * .6, 1.72 - Math.sin(a) * .1, Math.sin(a) * .22 + .38], .035); } }
+      head = [1.4, .8, .1]; top = [0, 2.2, 0, 0];
+    } else if (k === 'laptop') {
+      // ネットホーク: a laptop for playing online — the keyboard below, the screen with a game on it is the face, a hawk's wings
+      const sh = pl(m.c[0], { rough: .4 }), c0 = V3(0, 1.1, 0);
+      K.sq(g, sh, [0, .22, .3], [1.6, .14, 1.0], .2); plane(g, 1.36, .7, K.decal('bt-keys', 200, 100, (x, W, H) => { x.clearRect(0, 0, W, H); x.fillStyle = '#2a2e36'; for (let j = 0; j < 4; j++) for (let i = 0; i < 10; i++) x.fillRect(4 + i * 19.5, 4 + j * 17, 16, 13); x.fillRect(50, 72, 100, 13); x.fillStyle = '#3a3e48'; x.fillRect(70, 88, 60, 10); }), [0, .296, .32], [-Math.PI / 2, 0, 0]);
+      const scr = new T.Group(); K.sq(scr, sh, [0, .62, 0], [1.6, 1.12, .1], .2); K.sq(scr, fixed(0x1a2030, { rough: .2 }), [0, .64, .045], [1.44, .96, .02], .2);
+      plane(scr, .5, .5, boardTex('bt-scr', 8, { pcs: [[1, 6, 1], [2, 6, 1], [3, 5, 1], [5, 6, 1], [2, 1, 0], [4, 1, 0], [5, 2, 0], [6, 1, 0]] }), [.42, .64, .058]);
+      plane(scr, .66, .84, K.decal('bt-scrbg', 64, 80, (x, W, H) => { const gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#5aa8f0'); gr.addColorStop(1, '#3a7ad8'); x.fillStyle = gr; x.fillRect(0, 0, W, H); }), [-.34, .64, .057]);
+      scr.position.set(0, .26, -.2); scr.rotation.x = -.12; g.add(scr);
+      [-1, 1].forEach(s => { const w = new T.Group(); for (let i = 0; i < 5; i++) { const a = (.15 + i * .2) * s; const f = blob(w, pl(i % 2 ? (m.c[1] || 0x7a5a40) : 0x9a7a58, { rough: .8 }), [Math.sin(a) * .26, Math.cos(a) * .26 - .1, -i * .01], [.07, .26 - i * .025, .03]); f.rotation.z = -a; }
+        w.position.set(s * .86, .9, -.24); w.rotation.z = -s * .5; g.add(w); });
+      [-1, 1].forEach(s => blob(g, fixed(0xf0a030), [s * .4, .08, .55], [.16, .06, .14]));
+      blob(g, fixed(0xf0a030), [-.34, .82, -.08], [.06, .045, .04]);
+      eyes = face(g, flatS(-.34, 1.0, -.11), { er: .085, gap: .14, v: .02, mouth: 'none', by: .1, bx: .1, blush: true });
+      brows(g, flatS(-.34, 1.0, -.105), .14, .16);
+      if (R1) hatOn(g, 'btheadset', m.hc, L, [0, 1.48, -.24], .9);
+      if (R2) { // the outfit: a scarf of network cable round the hinge, its plug swinging
+        put(g, tor(.6, .05, pl(m.sc || 0x3a8ad8), Math.PI), [0, .34, -.18], [Math.PI / 2, 0, Math.PI]); K.sq(g, L ? goldM() : fixed(0xd8dde6, { rough: .3 }), [.7, .3, .2], [.12, .1, .16], .3);
+        const ant = put(g, cyl(.02, .02, .4, fixed(0x2a2e36), 6), [.68, 1.62, -.26], [0, 0, -.3]); blob(g, pl(m.sc || 0x3a8ad8), [.74, 1.82, -.26], .05); }
+      head = [1.0, .9, .0]; top = [0, 2.0, 0, 0];
+    } else if (k === 'wall') {
+      // カベヤブリ: the wall a side builds — copper bricks with two rows of pawns along its top, a crack it charges through, bull's horns
+      const cp = pl(COP, { rough: .7 }), c0 = V3(0, .86, 0), S = [1.7, 1.4, .7];
+      K.sq(g, cp, [0, .86, 0], S, .16);
+      plane(g, 1.62, 1.32, K.decal('bt-brick' + (L ? 'g' : ''), 256, 208, (x, W, H) => { x.clearRect(0, 0, W, H); x.strokeStyle = L ? 'rgba(255,214,90,.9)' : 'rgba(250,224,190,.85)'; x.lineWidth = 6;
+        for (let j = 0; j <= 5; j++) { x.beginPath(); x.moveTo(0, j * H / 5); x.lineTo(W, j * H / 5); x.stroke(); for (let i = 0; i <= 4; i++) { const u = i * W / 4 + (j % 2) * W / 8; x.beginPath(); x.moveTo(u, j * H / 5); x.lineTo(u, (j + 1) * H / 5); x.stroke(); } }
+        x.strokeStyle = 'rgba(60,30,20,.75)'; x.lineWidth = 5; x.beginPath(); x.moveTo(W * .66, 0); x.lineTo(W * .6, H * .2); x.lineTo(W * .72, H * .34); x.lineTo(W * .64, H * .55); x.stroke(); }), [0, .86, S[2] / 2 + .004]);
+      const bxm = woodM(BOX), ebm = woodM(EBONY); for (let r = 0; r < 2; r++) for (let i = 0; i < 6; i++) { const p0 = pawn(.3, R2 && r ? ebm : bxm); p0.position.set(-.62 + i * .25, 1.56, .16 - r * .3); g.add(p0); }
+      [-1, 1].forEach(s => { const h = put(g, cone(.11, .52, L ? goldM() : fixed(0xf4ead0, { rough: .5 }), 16), [s * .96, 1.6, .1], [0, 0, -s * 1.0]); });
+      [-1, 1].forEach(s => { blob(g, cp, [s * .98, .78, .1], [.18, .28, .18], [0, 0, s * .3]); blob(g, fixed(0x5a3a2a), [s * .4, .08, .2], [.22, .1, .26]); });
+      const front = flatS(0, 1.0, S[2] / 2 + .02);
+      eyes = face(g, front, { er: .1, gap: .3, v: 0, mouth: 'open', mw: .1, my: .3, by: .12, bx: .17 });
+      brows(g, flatS(0, 1.0, S[2] / 2 + .025), .3, .17);
+      if (R1) { // the iron helmet the horns come through, and a dent of the charge
+        hatOn(g, 'helmet', [0x6a6e78, 0xa8aeb8], L, [0, 1.88, -.1], .7); }
+      if (R2) { // the outfit: riveted iron bands round the wall and a dark row of ebony pawns behind
+        [.36, 1.36].forEach(y => { K.sq(g, L ? goldM() : fixed(0x7a808c, { rough: .35 }), [0, y, 0], [1.76, .12, .76], .2); for (let i = 0; i < 6; i++) blob(g, L ? goldM() : fixed(0xa8aeb8), [-.75 + i * .3, y, .39], .03); }); }
+      head = [1.0, .95, .1]; top = [0, 2.2, 0, 0];
+    } else if (k === 'goal') {
+      // ゴールタン, the rules course's guide: the goal row come alive — eight squares of the board in a row, a pawn that just reached it,
+      // the chequered goal flag on two poles
+      for (let i = 0; i < 8; i++) K.sq(g, woodM(i % 2 ? WAL : MAPLE), [-.98 + i * .28, .78, 0], [.28, .62, .3], .2);
+      K.sq(g, woodM(0x3a2a24), [0, .44, 0], [2.32, .1, .34], .3);
+      [-1, 1].forEach(s => { put(g, cyl(.06, .07, .36, woodM(0x3a2a24), 12), [s * .8, .2, 0]); blob(g, fixed(COP), [s * .8, .04, .1], [.16, .06, .18]); });
+      [-1, 1].forEach(s => put(g, cyl(.025, .025, 1.1, fixed(0xc8ced8, { rough: .3 }), 8), [s * 1.06, 1.4, -.05]));
+      const fl = plane(g, 2.1, .36, K.decal('bt-flag', 256, 44, (x, W, H) => { for (let i = 0; i < 24; i++) for (let j = 0; j < 4; j++) { x.fillStyle = (i + j) % 2 ? '#2a2a30' : '#ffffff'; x.fillRect(i * W / 24, j * H / 4, W / 24 + 1, H / 4 + 1); } }), [0, 1.78, -.05]); fl.material.side = T.DoubleSide;
+      const pw = pawn(.62, woodM(BOX)); pw.position.set(.84, 1.09, .02); g.add(pw); [-1, 1].forEach(s => blob(g, woodM(BOX), [.84 + s * .16, 1.62, .02], [.05, .1, .05], [0, 0, -s * .6]));
+      blob(g, pl(0xfff2dc, { rough: .8 }), [0, .82, .16], [.36, .24, .04]);
+      [-1, 1].forEach(s => blob(g, woodM(MAPLE), [s * 1.2, .88, .05], [.09, .16, .09], [0, 0, s * .6]));
+      eyes = face(g, flatS(0, .86, .2), { er: .085, gap: .14, v: 0, mouth: 'open', mw: .06, by: .1, bx: .12 });
+      head = [.9, .9, .1]; top = [0, 2.1, 0, 0];
+    } else {
+      // ヨミキリオン (UR): a lion whose body is the 8×8 board with both armies on it, its mane sixteen pawns (boxwood and ebony);
+      // R a crown, SR the cape and an orb, SSR / UR gold and the stars
+      const wal = woodM(WAL), mn = L ? goldM() : woodM(COP, { rough: .7 });
+      K.sq(g, wal, [0, .7, 0], [1.24, 1.2, .6], .18);
+      plane(g, 1.1, 1.06, boardTex('bt-lion' + (L ? 'g' : ''), 8, { gold: L, frame: L ? '#ffd65a' : null, pcs: [[0, 7, 1], [1, 6, 1], [2, 7, 1], [3, 6, 1], [5, 7, 1], [6, 6, 1], [7, 7, 1], [4, 4, 1], [3, 2, 1], [0, 0, 0], [1, 1, 0], [2, 0, 0], [5, 1, 0], [6, 0, 0], [7, 1, 0]] }), [0, .7, .305]);
+      const hc = V3(0, 1.72, .05), HR = [.52, .48, .44];
+      for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, p0 = pawn(.42, L && i % 2 === 0 ? goldM() : woodM(i % 2 ? EBONY : BOX)); p0.position.set(Math.cos(a) * .7, 1.72 + Math.sin(a) * .68, -.14); p0.rotation.z = a - Math.PI / 2; g.add(p0); }
+      blob(g, mn, [0, 1.72, -.06], [.76, .72, .32]);
+      blob(g, woodM(0xf8dcae), [0, 1.72, .05], HR); blob(g, woodM(0xfff0d8), [0, 1.58, .4], [.24, .16, .12]); blob(g, fixed(0x5a3a2a), [0, 1.66, .5], [.06, .045, .03]);
+      [-1, 1].forEach(s => { blob(g, woodM(0xf8dcae), [s * .38, 2.1, .06], [.12, .12, .07]); blob(g, pl(0xffb0a0), [s * .38, 2.1, .11], [.06, .06, .02]); });
+      [-1, 1].forEach(s => { blob(g, woodM(0xf0c890), [s * .72, .86, .1], [.14, .24, .14], [0, 0, s * .4]); blob(g, woodM(0xf0c890), [s * .34, .08, .22], [.2, .1, .26]); });
+      const tl = put(g, cyl(.04, .04, .7, woodM(0xf0c890), 8), [.6, .5, -.4], [.6, 0, -.8]); blob(g, mn, [.9, .74, -.62], .1);
+      eyes = face(g, ell(hc, HR), { er: .09, gap: .19, v: .08, mouth: 'w', mw: .06, by: .12, bx: .14 });
+      brows(g, ell(hc, HR), .19, .24);
+      if (R1) hatOn(g, 'crown', [BRASS], L, [0, 2.2, .14], .62, 0, -.15);
+      if (R2) { capeOn(g, pl(m.cape || COP)); const o = PROPS.orb(c, L); o.position.set(-.86, .9, .3); g.add(o); }
+      head = [1.72, .75, .1]; top = [0, 2.6, 0, 0];
+    }
+    if (held) g.add(held);
+    if (L && k !== 'lion') blob(g, goldM(), k === 'pawn' ? [0, .94, .44] : k === 'trophy' ? [0, .3, .34] : k === 'wall' ? [-.5, .5, .38] : k === 'laptop' ? [.6, .3, .82] : [.44, 1.62, .2], [.08, .08, .04]);
+    if (L) stars(g, top[1] - .2, k === 'wall' || k === 'laptop' ? 1.5 : 1.3);
+    g.userData.head = head; g.userData.top = top;
+    return alive(g, eyes);
+  }
+  AtlasBoss3D.body('breakthrough', body);
+  // ゴールタン: the rules course's guide (images/atlas/av/goaltan-1.webp — node tools/boss-render.js --id goaltan-1)
+  AtlasBoss3D.guide('goaltan', 'breakthrough', { body: 'goal', c: [MAPLE, WAL, COP] });
+})();

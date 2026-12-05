@@ -295,12 +295,14 @@
       bob();
     }
     let bobRaf = 0;
+    // (2026-12-05 ユーザー：回転オブジェクトは常に回転) the windmills turn all the time. tv(): their clock; a flick carries where they stood (shot.mt)
+    let tvOff = 0, millLive = true, millBase = 0; const tv = () => performance.now() / 1000 - tvOff;
     function bob() {   // the capsules float and turn while there are any (a gentle frame loop, as the neon boards)
       cancelAnimationFrame(bobRaf); if (stopped) return;
       let last = 0;
       const step = now => { if (stopped) return; bobRaf = requestAnimationFrame(step); if (now - last < 33) return; last = now;
         if (document.hidden || (T3.decoOn && !T3.decoOn() && !document.documentElement.classList.contains('hand-drag'))) return;
-        const s = now / 1000, fl = U && (U.water || (MG.sea && MG.sea() && sceneOn)) && MG.flow && MG.flow(s), any = itemsG.some(g => g && g.visible), wd = windStep(now); if (!fl && !any && !wd) return; if (fl || wd) kick(60);
+        const s = now / 1000, fl = U && (U.water || (MG.sea && MG.sea() && sceneOn)) && MG.flow && MG.flow(s), any = itemsG.some(g => g && g.visible), wd = windStep(now), ml = millLive && MG.mill && MG.mill(tv()); if (!fl && !any && !wd && !ml) return; if (fl || wd || ml) kick(60);
         itemsG.forEach((g, i) => { if (!g) return; g.userData.orb.position.y = 3 + Math.sin(s * 2 + i) * .5; g.userData.orb.rotation.y = s * 1.4 + i; g.userData.ring.rotation.z = s * .8 + i; }); kick(60); };
       bobRaf = requestAnimationFrame(step);
     }
@@ -612,7 +614,7 @@
       if (!drag || e.pointerId !== drag.id) return;
       try { el.releasePointerCapture(drag.id); } catch (er) {}
       drag = null; document.documentElement.classList.remove('hand-drag'); powEl.hidden = true;
-      if (aim && aim.pow >= .03 && canAim()) { const a = aim; aim = null; const shot = E.wobble({ ang: a.ang, pow: a.pow, club }, (Math.random() * 1e9) | 0, 0); if (armed) shot.sk = armed; shoot(shot); return; }
+      if (aim && aim.pow >= .03 && canAim()) { const a = aim; aim = null; const shot = E.wobble({ ang: a.ang, pow: a.pow, club }, (Math.random() * 1e9) | 0, 0); if (armed) shot.sk = armed; if (!online) shot.mt = tv() % 1e4; shoot(shot); return; }
       aim = null; showGuides(null);
     }
     function cancel() { if (drag) { try { el.releasePointerCapture(drag.id); } catch (er) {} } drag = null; aim = null; powEl.hidden = true; document.documentElement.classList.remove('hand-drag'); }
@@ -673,10 +675,10 @@
       return new Promise(done => {
         const F = sim.frames, N = F.length / 3, ball = balls[p], t0 = performance.now(); let el2 = 0, last = t0, ev = 0, lastFollow = 0;
         (function step() {
-          if (stopped) return done();
+          if (stopped) { millLive = true; return done(); }
           const now = performance.now(); el2 += Math.max(0, now - last) / 1000 * speedUp; last = now;
           const fi = Math.min(N - 1, Math.floor(el2 * 60)), x = F[fi * 3], y = F[fi * 3 + 1], z = F[fi * 3 + 2];
-          placeBall(p, x, y, Math.max(z, -8)); if (MG.mill) MG.mill(fi / 60);
+          placeBall(p, x, y, Math.max(z, -8)); if (MG.mill) { if (fi < N - 1) { millLive = false; MG.mill(millBase + fi / 60); tvOff = performance.now() / 1000 - (millBase + fi / 60); } else millLive = true; }
           ball.userData.mesh.rotation.x += .2 * speedUp; ball.userData.sh.visible = z - E.ground(h, x, y) < 6;
           while (ev < sim.events.length && sim.events[ev].t <= el2) {
             const e = sim.events[ev++];
@@ -693,7 +695,7 @@
           fx(now);
           if (now - lastFollow > 220) { lastFollow = now; followAt = [x, y]; frame('follow', .05); }
           kick(120);
-          if (fi < N - 1 || effects.length) requestAnimationFrame(step); else done();
+          if (fi < N - 1 || effects.length) requestAnimationFrame(step); else { millLive = true; done(); }
         })();
       });
     }
@@ -706,6 +708,10 @@
       busy = true; phase = 'anim'; bb.hidden = true; clearGuides(); hintShot = null; cancel(); tipHide(); panOff = [0, 0];
       if (online && !auth) shot = fromWire(M.quant(toWire(shot)));   // (the flick as it goes on the wire: both sides play exactly it)
       const p = m.turn, b = m.balls[p], my = tok;
+      if (MG.mill && MG.mill(tv())) {   // a hole with windmills
+        if (shot.mt == null || online) { delete shot.mt; const P = Math.PI / (E.MILLW || 2.4), w = (P - (tv() % P)) % P;   // (a flick planned or sent without it: it leaves when the sails come round to where its reckoning has them)
+          if (w > .03) await new Promise(r => setTimeout(r, w * 1000)); if (stopped) return; tvOff = performance.now() / 1000; }
+        millBase = shot.mt || 0; }
       (shot.club === 'p' ? SND.putt : SND.swing)(shot.pow);
       if (shot.sk) toast(SKI[shot.sk] + ' ' + L('s_' + shot.sk));
       const sim = E.simulate(h, b.x, b.y, shot, { frames: true, items: m.items });

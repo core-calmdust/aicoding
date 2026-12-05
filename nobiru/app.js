@@ -937,7 +937,7 @@ addEventListener('popstate', e => {
   if (!mHist || (history.state && history.state.hfModal === mId)) return;   // not our entry that went
   mHist = false; if (!$('#mw').hidden) { e.stopImmediatePropagation(); closeModal('pop'); try { renderProfile(); } catch (er) {} }
 }, true);
-addEventListener('keydown', e => { if (e.key === 'Escape' && $('#lpk')) { e.preventDefault(); e.stopImmediatePropagation(); closeLangPick(); return; } if (e.key === 'Escape' && !(window.SharedTalk && SharedTalk.isOpen) && !$('#mw').hidden && !document.querySelector('.greveal.on')) { e.preventDefault(); e.stopImmediatePropagation(); dismissModal(); } }, true);
+addEventListener('keydown', e => { if (e.key === 'Escape' && $('#lpk')) { e.preventDefault(); e.stopImmediatePropagation(); closeLangPick(); return; } if (e.key === 'Escape' && !(window.SharedTalk && SharedTalk.isOpen) && !$('#mw').hidden && $('#rulesWrap').hidden && !document.querySelector('.greveal.on')) { e.preventDefault(); e.stopImmediatePropagation(); dismissModal(); } }, true);
 $('#mw').addEventListener('click', e => { if (e.target.id === 'mw') dismissModal(); });
 // the language list (the portal's style): a popup over the settings, two columns of cards, the native name over "JA · Japanese"
 const LEN = { ja: 'Japanese', en: 'English', zh: 'Chinese', 'zh-TW': 'Chinese', ko: 'Korean', es: 'Spanish', fr: 'French', pt: 'Portuguese', de: 'German', ru: 'Russian', tr: 'Turkish', id: 'Indonesian', hi: 'Hindi', ar: 'Arabic' };

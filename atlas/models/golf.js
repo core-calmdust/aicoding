@@ -285,7 +285,7 @@
   const FLOW = [], FLOWS = [], MILLS = [];
   // the windmills' sails at t seconds into the flick (the engine's own sweep: angle = t·MILLW + tile·1.3)
   function mill(t) { const Eg = E(); let any = false; for (let i = MILLS.length - 1; i >= 0; i--) { const m = MILLS[i]; if (!m.parent) { MILLS.splice(i, 1); continue; } m.rotation.y = -(t * (Eg.MILLW || 2.4) + m.userData.millI * 1.3); any = true; } return any; }
-  function flow(t) { WT.value = t; FLOW.forEach(m => { if (m.map) { m.map.offset.y = -(t * .05) % 1; m.map.offset.x = Math.sin(t * .4) * .015; if (m.bumpMap) { m.bumpMap.offset.y = -(t * .035) % 1; m.bumpMap.offset.x = Math.cos(t * .3) * .02; } } }); FLOWS.forEach(m => { if (m.parent) m.position.y = m.userData.y0 + Math.sin(t * .8) * .02; }); return FLOW.length > 0 || sea(); }
+  function flow(t) { WT.value = t; if (X.golfScene && X.golfScene.tick) X.golfScene.tick(t); FLOW.forEach(m => { if (m.map) { m.map.offset.y = -(t * .05) % 1; m.map.offset.x = Math.sin(t * .4) * .015; if (m.bumpMap) { m.bumpMap.offset.y = -(t * .035) % 1; m.bumpMap.offset.x = Math.cos(t * .3) * .02; } } }); FLOWS.forEach(m => { if (m.parent) m.position.y = m.userData.y0 + Math.sin(t * .8) * .02; }); return FLOW.length > 0 || sea(); }
   const sea = () => !!(X.golfScene && X.golfScene.live());   // (the scenery has moving water)
   const sideMat = th => STD('gs-' + th, { map: sideTex(th), roughness: .9, metalness: th === 'factory' ? .3 : 0 });
   // the fuzz over long grass: alpha-tested blades in a few shells

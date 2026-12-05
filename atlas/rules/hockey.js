@@ -1,5 +1,5 @@
 /* =====================================================================
-   Table hockey — rules tour on the 3D table (atlas/models/hockey.js), told by Pucky the seal (a seal on the ice, like the puck).
+   Table hockey — rules tour on the 3D table (atlas/models/hockey.js), told by Fuwarink, a living air-hockey table (2026-12-05; before: Pucky the seal).
    Pages: moving your mallet (to a ring), shooting the puck into the far goal (live, with the game's own physics), the edge shot
    (watch), goals and the match, the special modes (watch a few seconds of chaos), how to win.
    Contract: AtlasRules[id] = { start(ctx) → { stop(), panel } }   ctx = { el, Table3D, lang, panel, onStart(), onExit() }
@@ -7,38 +7,38 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const GUIDE = '../images/atlas/av/seal-1.webp';
+  const GUIDE = '../images/atlas/av/fuwarink-1.webp';
   const UI = {
-    ja: { name: 'ぷっく', next: 'つぎへ', back: 'もどる', start: '対戦してみる', again: 'もういちど', tapIt: '盤の上でやってみよう', watch: 'タップしてお手本', origin: 'カナダ・アメリカ', players: '2人', time: '1試合 約3〜6分' },
-    en: { name: 'Pucky', next: 'Next', back: 'Back', start: "Let's play", again: 'Again', tapIt: 'Try it on the table', watch: 'Tap to watch', origin: 'Canada · USA', players: '2 players', time: 'about 3–6 min a game' },
-    zh: { name: '噗克', next: '下一步', back: '返回', start: '开始对战', again: '再来一次', tapIt: '在桌上试试', watch: '点击看示范', origin: '加拿大・美国', players: '2人', time: '每局约3–6分钟' },
-    'zh-TW': { name: '噗克', next: '下一步', back: '返回', start: '來對戰吧', again: '再一次', tapIt: '在桌上試試', watch: '點一下看示範', origin: '加拿大・美國', players: '2人', time: '每局約3–6分鐘' },
-    ko: { name: '퍽키', next: '다음', back: '이전', start: '대전하기', again: '다시', tapIt: '테이블에서 해 봐', watch: '탭해서 시범 보기', origin: '캐나다·미국', players: '2명', time: '한 게임 약 3~6분' },
-    es: { name: 'Pucky', next: 'Siguiente', back: 'Atrás', start: 'A jugar', again: 'Otra vez', tapIt: 'Pruébalo en la mesa', watch: 'Toca para verlo', origin: 'Canadá · EE. UU.', players: '2 jugadores', time: 'unos 3–6 min por partida' },
-    fr: { name: 'Pucky', next: 'Suivant', back: 'Retour', start: 'Jouer', again: 'Encore', tapIt: 'Essaie sur la table', watch: 'Touche pour voir', origin: 'Canada · États-Unis', players: '2 joueurs', time: 'environ 3–6 min par partie' },
-    pt: { name: 'Pucky', next: 'Próximo', back: 'Voltar', start: 'Jogar', again: 'De novo', tapIt: 'Tente na mesa', watch: 'Toque para ver', origin: 'Canadá · EUA', players: '2 jogadores', time: 'cerca de 3–6 min por partida' },
-    de: { name: 'Pucky', next: 'Weiter', back: 'Zurück', start: 'Spielen', again: 'Nochmal', tapIt: 'Probier es am Tisch', watch: 'Tippen zum Zuschauen', origin: 'Kanada · USA', players: '2 Spieler', time: 'etwa 3–6 Min. pro Spiel' },
-    ru: { name: 'Паки', next: 'Далее', back: 'Назад', start: 'Сыграем', again: 'Ещё раз', tapIt: 'Попробуй на столе', watch: 'Нажми, чтобы посмотреть', origin: 'Канада · США', players: '2 игрока', time: 'около 3–6 мин на игру' },
-    tr: { name: 'Pucky', next: 'İleri', back: 'Geri', start: 'Hadi oynayalım', again: 'Tekrar', tapIt: 'Masada dene', watch: 'İzlemek için dokun', origin: 'Kanada · ABD', players: '2 oyuncu', time: 'oyun başına 3–6 dk' },
-    id: { name: 'Pucky', next: 'Berikutnya', back: 'Kembali', start: 'Ayo main', again: 'Lagi', tapIt: 'Coba di meja', watch: 'Ketuk untuk melihat', origin: 'Kanada · AS', players: '2 pemain', time: 'sekitar 3–6 menit per permainan' },
-    hi: { name: 'पकी', next: 'आगे', back: 'पीछे', start: 'खेलें', again: 'फिर से', tapIt: 'मेज़ पर करके देखो', watch: 'देखने के लिए छुओ', origin: 'कनाडा · अमेरिका', players: '2 खिलाड़ी', time: 'एक खेल लगभग 3–6 मिनट' },
-    ar: { name: 'باكي', next: 'التالي', back: 'رجوع', start: 'لنلعب', again: 'مرة أخرى', tapIt: 'جرّب على الطاولة', watch: 'المس لتشاهد', origin: 'كندا · الولايات المتحدة', players: 'لاعبان', time: 'نحو 3–6 دقائق للمباراة' },
+    ja: { name: 'フワリンク', next: 'つぎへ', back: 'もどる', start: '対戦してみる', again: 'もういちど', tapIt: '盤の上でやってみよう', watch: 'タップしてお手本', origin: 'カナダ・アメリカ', players: '2人', time: '1試合 約3〜6分' },
+    en: { name: 'Fuwarink', next: 'Next', back: 'Back', start: "Let's play", again: 'Again', tapIt: 'Try it on the table', watch: 'Tap to watch', origin: 'Canada · USA', players: '2 players', time: 'about 3–6 min a game' },
+    zh: { name: '浮浮台', next: '下一步', back: '返回', start: '开始对战', again: '再来一次', tapIt: '在桌上试试', watch: '点击看示范', origin: '加拿大・美国', players: '2人', time: '每局约3–6分钟' },
+    'zh-TW': { name: '浮浮台', next: '下一步', back: '返回', start: '來對戰吧', again: '再一次', tapIt: '在桌上試試', watch: '點一下看示範', origin: '加拿大・美國', players: '2人', time: '每局約3–6分鐘' },
+    ko: { name: '후와링크', next: '다음', back: '이전', start: '대전하기', again: '다시', tapIt: '테이블에서 해 봐', watch: '탭해서 시범 보기', origin: '캐나다·미국', players: '2명', time: '한 게임 약 3~6분' },
+    es: { name: 'Fuwarink', next: 'Siguiente', back: 'Atrás', start: 'A jugar', again: 'Otra vez', tapIt: 'Pruébalo en la mesa', watch: 'Toca para verlo', origin: 'Canadá · EE. UU.', players: '2 jugadores', time: 'unos 3–6 min por partida' },
+    fr: { name: 'Fuwarink', next: 'Suivant', back: 'Retour', start: 'Jouer', again: 'Encore', tapIt: 'Essaie sur la table', watch: 'Touche pour voir', origin: 'Canada · États-Unis', players: '2 joueurs', time: 'environ 3–6 min par partie' },
+    pt: { name: 'Fuwarink', next: 'Próximo', back: 'Voltar', start: 'Jogar', again: 'De novo', tapIt: 'Tente na mesa', watch: 'Toque para ver', origin: 'Canadá · EUA', players: '2 jogadores', time: 'cerca de 3–6 min por partida' },
+    de: { name: 'Fuwarink', next: 'Weiter', back: 'Zurück', start: 'Spielen', again: 'Nochmal', tapIt: 'Probier es am Tisch', watch: 'Tippen zum Zuschauen', origin: 'Kanada · USA', players: '2 Spieler', time: 'etwa 3–6 Min. pro Spiel' },
+    ru: { name: 'Фуваринк', next: 'Далее', back: 'Назад', start: 'Сыграем', again: 'Ещё раз', tapIt: 'Попробуй на столе', watch: 'Нажми, чтобы посмотреть', origin: 'Канада · США', players: '2 игрока', time: 'около 3–6 мин на игру' },
+    tr: { name: 'Fuwarink', next: 'İleri', back: 'Geri', start: 'Hadi oynayalım', again: 'Tekrar', tapIt: 'Masada dene', watch: 'İzlemek için dokun', origin: 'Kanada · ABD', players: '2 oyuncu', time: 'oyun başına 3–6 dk' },
+    id: { name: 'Fuwarink', next: 'Berikutnya', back: 'Kembali', start: 'Ayo main', again: 'Lagi', tapIt: 'Coba di meja', watch: 'Ketuk untuk melihat', origin: 'Kanada · AS', players: '2 pemain', time: 'sekitar 3–6 menit per permainan' },
+    hi: { name: 'फ़ुवारिंक', next: 'आगे', back: 'पीछे', start: 'खेलें', again: 'फिर से', tapIt: 'मेज़ पर करके देखो', watch: 'देखने के लिए छुओ', origin: 'कनाडा · अमेरिका', players: '2 खिलाड़ी', time: 'एक खेल लगभग 3–6 मिनट' },
+    ar: { name: 'فوارينك', next: 'التالي', back: 'رجوع', start: 'لنلعب', again: 'مرة أخرى', tapIt: 'جرّب على الطاولة', watch: 'المس لتشاهد', origin: 'كندا · الولايات المتحدة', players: 'لاعبان', time: 'نحو 3–6 دقائق للمباراة' },
   };
   const HELLO = {
-    ja: 'こんにちは！ 氷の上が大好きなアザラシの<b>ぷっく</b>です。<b>テーブルホッケー</b>は、パッドでパックを打ち合って<b>相手のゴールに入れる</b>ゲーム。先に決めた点数を取った方の勝ち！ 速い球の打ち方も教えるね。',
-    en: 'Hi! I’m <b>Pucky</b>, a seal who loves the ice. In <b>table hockey</b> you knock the puck back and forth with your mallet and try to <b>get it into the far goal</b>. First to the agreed score wins! I’ll show you how to hit fast ones too.',
-    zh: '你好！我是最爱冰面的海豹<b>噗克</b>。<b>桌上冰球</b>就是用球拍来回击打冰球，<b>把它打进对方球门</b>的游戏。先拿到约定分数的人获胜！我也会教你怎么打出快球。',
-    'zh-TW': '你好！我是最愛冰面的海豹<b>噗克</b>。<b>桌上冰球</b>就是用球拍來回擊打冰球，<b>把它打進對方球門</b>的遊戲。先拿到約定分數的人獲勝！我也會教你怎麼打出快球。',
-    ko: '안녕! 얼음 위를 좋아하는 물범 <b>퍽키</b>야. <b>테이블 하키</b>는 패드로 퍽을 주고받으며 <b>상대 골에 넣는</b> 게임이야. 정한 점수를 먼저 따면 이겨! 빠른 공 치는 법도 알려 줄게.',
-    es: '¡Hola! Soy <b>Pucky</b>, una foca a la que le encanta el hielo. En el <b>hockey de mesa</b> golpeas el disco con tu mazo y tratas de <b>meterlo en la portería rival</b>. ¡Gana quien llegue primero a la puntuación acordada! También te enseñaré tiros rápidos.',
-    fr: 'Salut ! Je suis <b>Pucky</b>, un phoque qui adore la glace. Au <b>hockey de table</b>, tu frappes le palet avec ton maillet pour <b>l’envoyer dans le but adverse</b>. Le premier au score convenu gagne ! Je te montrerai aussi les tirs rapides.',
-    pt: 'Oi! Sou a <b>Pucky</b>, uma foca que adora gelo. No <b>hóquei de mesa</b> você rebate o disco com o taco e tenta <b>colocá-lo no gol adversário</b>. Quem chegar primeiro ao placar combinado vence! Também vou mostrar tacadas rápidas.',
-    de: 'Hallo! Ich bin <b>Pucky</b>, eine Robbe, die Eis liebt. Beim <b>Tischhockey</b> schlägst du den Puck mit deinem Schläger hin und her und versuchst, <b>ihn ins gegnerische Tor zu bringen</b>. Wer zuerst die Zielzahl erreicht, gewinnt! Schnelle Schüsse zeige ich dir auch.',
-    ru: 'Привет! Я тюлень <b>Паки</b>, обожаю лёд. В <b>настольном хоккее</b> вы отбиваете шайбу битой и стараетесь <b>забить её в ворота соперника</b>. Кто первым наберёт условленный счёт — побеждает! Покажу и быстрые удары.',
-    tr: 'Merhaba! Ben buzu çok seven fok <b>Pucky</b>. <b>Masa hokeyinde</b> pakı raketinle karşılıklı vurur ve <b>rakip kaleye sokmaya</b> çalışırsın. Belirlenen skora ilk ulaşan kazanır! Hızlı vuruşları da göstereceğim.',
-    id: 'Halo! Aku <b>Pucky</b>, anjing laut yang suka es. Di <b>hoki meja</b> kamu memukul keping bolak-balik dengan pemukul dan berusaha <b>memasukkannya ke gawang lawan</b>. Yang lebih dulu mencapai skor yang disepakati menang! Aku juga akan tunjukkan pukulan cepat.',
-    hi: 'नमस्ते! मैं <b>पकी</b>, बर्फ़ पसंद करने वाली सील। <b>टेबल हॉकी</b> में तुम मैलेट से पक को आगे-पीछे मारते हो और <b>उसे विरोधी के गोल में डालने</b> की कोशिश करते हो। तय स्कोर पहले पाने वाला जीतता है! तेज़ शॉट भी सिखाऊँगी।',
-    ar: 'مرحبًا! أنا <b>باكي</b>، فقمة تحب الجليد. في <b>هوكي الطاولة</b> تضرب القرص بمضربك ذهابًا وإيابًا وتحاول <b>إدخاله في مرمى الخصم</b>. من يصل أولًا إلى النتيجة المتفق عليها يفوز! سأريك الضربات السريعة أيضًا.',
+    ja: 'こんにちは！ 体がまるごとエアホッケー台の<b>フワリンク</b>です。穴から空気がふわっと出るよ。<b>テーブルホッケー</b>は、パッドでパックを打ち合って<b>相手のゴールに入れる</b>ゲーム。先に決めた点数を取った方の勝ち！ 速い球の打ち方も教えるね。',
+    en: 'Hi! I’m <b>Fuwarink</b>, a living air hockey table — air puffs out of my little holes. In <b>table hockey</b> you knock the puck back and forth with your mallet and try to <b>get it into the far goal</b>. First to the agreed score wins! I’ll show you how to hit fast ones too.',
+    zh: '你好！我是身体就是气垫球台的<b>浮浮台</b>，小孔里会呼呼吹出空气哦。<b>桌上冰球</b>就是用球拍来回击打冰球，<b>把它打进对方球门</b>的游戏。先拿到约定分数的人获胜！我也会教你怎么打出快球。',
+    'zh-TW': '你好！我是身體就是氣墊球台的<b>浮浮台</b>，小孔裡會呼呼吹出空氣哦。<b>桌上冰球</b>就是用球拍來回擊打冰球，<b>把它打進對方球門</b>的遊戲。先拿到約定分數的人獲勝！我也會教你怎麼打出快球。',
+    ko: '안녕! 몸 전체가 에어하키 테이블인 <b>후와링크</b>야. 구멍에서 공기가 후와 나와. <b>테이블 하키</b>는 패드로 퍽을 주고받으며 <b>상대 골에 넣는</b> 게임이야. 정한 점수를 먼저 따면 이겨! 빠른 공 치는 법도 알려 줄게.',
+    es: '¡Hola! Soy <b>Fuwarink</b>, una mesa de hockey de aire viviente: el aire sale por mis agujeritos. En el <b>hockey de mesa</b> golpeas el disco con tu mazo y tratas de <b>meterlo en la portería rival</b>. ¡Gana quien llegue primero a la puntuación acordada! También te enseñaré tiros rápidos.',
+    fr: 'Salut ! Je suis <b>Fuwarink</b>, une table de air hockey vivante : l’air souffle par mes petits trous. Au <b>hockey de table</b>, tu frappes le palet avec ton maillet pour <b>l’envoyer dans le but adverse</b>. Le premier au score convenu gagne ! Je te montrerai aussi les tirs rapides.',
+    pt: 'Oi! Sou a <b>Fuwarink</b>, uma mesa de air hockey viva — o ar sai pelos meus furinhos. No <b>hóquei de mesa</b> você rebate o disco com o taco e tenta <b>colocá-lo no gol adversário</b>. Quem chegar primeiro ao placar combinado vence! Também vou mostrar tacadas rápidas.',
+    de: 'Hallo! Ich bin <b>Fuwarink</b>, ein lebender Airhockey-Tisch – aus meinen Löchlein pustet Luft. Beim <b>Tischhockey</b> schlägst du den Puck mit deinem Schläger hin und her und versuchst, <b>ihn ins gegnerische Tor zu bringen</b>. Wer zuerst die Zielzahl erreicht, gewinnt! Schnelle Schüsse zeige ich dir auch.',
+    ru: 'Привет! Я <b>Фуваринк</b>, живой стол для аэрохоккея — из моих дырочек дует воздух. В <b>настольном хоккее</b> вы отбиваете шайбу битой и стараетесь <b>забить её в ворота соперника</b>. Кто первым наберёт условленный счёт — побеждает! Покажу и быстрые удары.',
+    tr: 'Merhaba! Ben <b>Fuwarink</b>, canlı bir hava hokeyi masası — küçük deliklerimden hava üflenir. <b>Masa hokeyinde</b> pakı raketinle karşılıklı vurur ve <b>rakip kaleye sokmaya</b> çalışırsın. Belirlenen skora ilk ulaşan kazanır! Hızlı vuruşları da göstereceğim.',
+    id: 'Halo! Aku <b>Fuwarink</b>, meja hoki udara yang hidup — udara keluar dari lubang-lubang kecilku. Di <b>hoki meja</b> kamu memukul keping bolak-balik dengan pemukul dan berusaha <b>memasukkannya ke gawang lawan</b>. Yang lebih dulu mencapai skor yang disepakati menang! Aku juga akan tunjukkan pukulan cepat.',
+    hi: 'नमस्ते! मैं <b>फ़ुवारिंक</b> हूँ, एक जीवित एयर हॉकी टेबल — मेरे छोटे छेदों से हवा निकलती है। <b>टेबल हॉकी</b> में तुम मैलेट से पक को आगे-पीछे मारते हो और <b>उसे विरोधी के गोल में डालने</b> की कोशिश करते हो। तय स्कोर पहले पाने वाला जीतता है! तेज़ शॉट भी सिखाऊँगी।',
+    ar: 'مرحبًا! أنا <b>فوارينك</b>، طاولة هوكي هوائي حيّة — يخرج الهواء من ثقوبي الصغيرة. في <b>هوكي الطاولة</b> تضرب القرص بمضربك ذهابًا وإيابًا وتحاول <b>إدخاله في مرمى الخصم</b>. من يصل أولًا إلى النتيجة المتفق عليها يفوز! سأريك الضربات السريعة أيضًا.',
   };
   // page texts: t (title), b (body), k (task), ok (done), ng (try again)
   const V = {

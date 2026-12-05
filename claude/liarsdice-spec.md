@@ -109,7 +109,22 @@
 - 操作：画面下の宣言バー（個数 −/＋、目1〜6のダイス絵ボタンに「◯個から」、ダウト・カルサ・宣言）。出せない目・個数は押せない。ヒントは `LDAI.coach`、投了あり、待ったなし。
 - ルールコース「ダイスン」（10ステップ、2Dの r.* 文を使う、ステップ1でカップをタップする課題）。
 - 画像：一覧サムネ `atlas/shots/liarsdice.webp`（`tools/shots.js liarsdice`）、OG `images/atlas/og/liarsdice.jpg`＋`atlas/s/liarsdice.html`、布の絵 `atlas/img/board-/boardic-liarsdice-<look>.webp`（`atlas/tools/boardicon.html?game=liarsdice`）、ダイスの絵 `atlas/img/pc3-liarsdice-<set>.webp`（`atlas/tools/ldpiece.html?set=`）。
-- ボス（2026-12-05 ユーザー「ボスを新設してよい」）：`atlas/npc/roster.js` の `BOSSES.liarsdice`（`LEVELS.liarsdice = 20`、7体）。コロピヨ・カップリャマ・ドゥードコン・カルザル・アスピューマ・パリフィコンドル・ブラフラミンゴ（UR）。いまは仮のぬいぐるみの体で、ゲームの道具そのものの体（`atlas/avatars/boss/liarsdice.js`）に作り直す予定。称号は `atlas/npc/t/<lang>.js`（14言語）。パズル・3Dレッスンはなし。
+- ボス（2026-12-05 ユーザー「ボスを新設してよい」、同日ゴルフ水準で作り直し）：`atlas/npc/roster.js` の `BOSSES.liarsdice`（`LEVELS.liarsdice = 20`、7体）。体はどれも卓の道具そのもの（`atlas/avatars/boss/liarsdice.js`、画像 `images/atlas/av/boss-liarsdice-<n>-<0..3>.webp`、`node tools/boss-render.js liarsdice`）。
+
+| Lv | 名前 | 体 | R | SR | SSR/UR |
+|---|---|---|---|---|---|
+| 1–3 | コロピヨ | 骨のダイス1個（前の面が顔、上5・横3と4）、ひよこのとさか・くちばし・羽 | 赤い帽子 | ラシャのスカーフ | 金 |
+| 4–6 | カップリャマ | 伏せた革のダイスカップ（ステッチ2本・巻いた縁）、リャマの耳と毛、ダイスを持つ | チュヨ（アンデスの耳当て毛糸帽） | アワヨ織りの5色の帯と房 | 金 |
+| 7–9 | ドゥードコン | 開けた手の5個（赤い樹脂のダイス：足2・胴・頭・しっぽ）、狐の耳と白い鼻 | 持ち上げたカップ | 目元の仮面とマント | 金 |
+| 10–12 | カルザル | 卓の真ん中の宣言の札（「4×⚄」・前の宣言・カルサの「= ?」、胡桃の枠のイーゼル）、猿の耳としっぽ | 帳場の緑のバイザーと鉛筆 | 赤いベストと蝶ネクタイ | 金 |
+| 13–15 | アスピューマ | 黒檀のダイスで、どの面も赤い1（ワイルド）。前の大きな赤い1の目が顔、黒豹の耳としっぽ | 星の帽子 | スカーフと星のブローチ | 金 |
+| 16–18 | パリフィコンドル | 席の名札（胡桃の台・真鍮の札、5つの粒のうち1つだけ赤く光る＝パラフィコ）、コンドルの白い襟・赤いとさか・黒い翼 | 羽根の冠 | 赤いポンチョと織りの帯 | 金 |
+| 19–20 | ブラフラミンゴ（UR） | 5人ぶんの革のカップを積んだ塔（ピンク）、フラミンゴの片脚とくちばし・翼 | 王冠 | マント | 金のカップ、インカの太陽（インティ）の金の円盤と星 |
+
+- 口調（v：`liarsdice1`〜`liarsdice7`、`atlas/npc/v/<lang>/liarsdice.js`、14言語・各13行）：コロピヨ＝うそが下手な「ピヨ」、カップリャマ＝のんびりしたアンデスの商人「〜だよぉ」、ドゥードコン＝「ドゥード！」と疑ういたずら、カルザル＝確率を計算する紳士、アスピューマ＝ワイルドの1を語るクール、パリフィコンドル＝最後の1個で粘る熱血、ブラフラミンゴ＝ポーカーフェイスの王。
+- モチーフ：南米（とくにチリ）のドゥード／ペルード、アンデス（リャマ・コンドル・アンデスフラミンゴ・チュヨ・アワヨ織り）、最上位はインカの太陽（インカ起源は言い伝え）。
+- 称号・まめちしき（5本、2026-12-05 追加）：`atlas/npc/t/<lang>.js` の `bosses.liarsdice`・`trivia.liarsdice`（14言語）。出典：Wikipedia「Dudo」（スペイン語で I doubt、南米）・「Cacho」（チリで人気）・「Liar's dice」（1は多くの場合ワイルド、1993年 Bluff の Spiel des Jahres）、Meeple Like Us「Perudo」（インカ起源の話は証拠がほとんどない）、映画『Pirates of the Caribbean: Dead Man's Chest』（2006）。
+- ルールの案内役（2026-12-05）：**ラシャモ**（Baizemo、zh 绒布台）＝生きた卓（緑のラシャのドーム、ステッチの胡桃の縁、上に革のカップとダイス、ダイスの手、卓の脚）。画像 `images/atlas/av/rashamo-1.webp`（`boss/liarsdice.js` の `AtlasBoss3D.guide('rashamo', …)`）。ルールコース `atlas/rules/liarsdice.js` の GUIDE と NAME、ヒストリアは `historia.js` の GUIDE（旧ダイスン g-dice）。
 - 採点（5点満点）：素材感4（革のシボ・布の毛羽・骨の斑）・陰影4・ベクター感の無さ4・視認性4（ダイスの目は真上寄りの視点で読める）・統一感4（ほかの3D卓と同じ部屋・HUD・下のボタン）。
 - 検証：Playwright で PC 1280/1440/1920・スマホ 390 を1局ずつ（ja/en/ar）、宣言バーのクリック、ルールコース全ステップ、コンソールエラーなし。
 

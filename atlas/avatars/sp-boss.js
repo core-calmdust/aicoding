@@ -193,26 +193,7 @@
     cp.scale.set(.7, 1.0, .62); cp.position.set(0, 1.02, -.06); g.add(cp);
     [-1, 1].forEach(s => blob(g, cm, [s * .34, .98, .02], [.12, .09, .12]));
   }
-  // ダイヤモンドゲーム (2026-11-30): the top boss IS the game — a big glass-marble body with a cat's-eye swirl, the six-pointed
-  // star of the board in gold on its belly, little marble hands and feet
-  function dmMarble(sp, tier) {
-    const L = tier >= 3, g = new T.Group(), c = sp.m.c || [0x2f6fd0, 0xbfe0ff, 0xffd34d];
-    const glass = pl(c[0], { under: shade(c[0], -.18), uk: .5, rough: .25, sheen: 0xffffff, sheenK: .5 }), sw = pl(c[1], { rough: .3 }), gold = L ? goldM() : pl(c[2], { rough: .35 });
-    const hc = V3(0, .95, 0), HR = [.86, .86, .82];
-    blob(g, glass, [hc.x, hc.y, hc.z], HR);
-    [-1, 1].forEach(s => { const t = put(g, tor(.84, .045, sw, Math.PI * .55), [0, .95, 0], [0, s * 1.15 + (s > 0 ? Math.PI : 0), Math.PI * .22]); t.scale.set(1, 1, .97); });   // the cat's-eye vane, on the sides (the face stays clear)
-    blob(g, fixed(0xffffff, { rough: .1, glow: .4 }), [-.34, 1.42, .55], [.12, .07, .04], [0, 0, .5]);   // a glass highlight
-    const sh = new T.Shape(); for (let k = 0; k < 12; k++) { const a = -Math.PI / 2 + k * Math.PI / 6, r = k % 2 ? .13 : .26; const x = Math.cos(a) * r, y = Math.sin(a) * r; k ? sh.lineTo(x, y) : sh.moveTo(x, y); }
-    const st = mesh(new T.ExtrudeGeometry(sh, { depth: .04, bevelEnabled: true, bevelThickness: .015, bevelSize: .015, bevelSegments: 2 }), gold); st.scale.setScalar(1.25); st.position.set(0, .5, .7); st.rotation.x = -.55; g.add(st);
-    [-1, 1].forEach(s => { blob(g, glass, [s * .3, .08, .3], [.17, .11, .2]); blob(g, sw, [s * .86, .9, .2], [.15, .15, .15]); });
-    if (tier >= 1) { const hg = new T.Group(); HATS.crown(hg, [c[2], 0xffffff], L); hg.scale.setScalar(.8); hg.position.set(0, 1.72, 0); g.add(hg); }
-    const eyes = face(g, ell(hc, HR), { er: .1, gap: .3, v: .3, eyes: 'bead', mouth: 'w', mw: .12, by: .12, bx: .17 });
-    g.userData.head = [1.0, .8, .1]; g.userData.top = [0, 1.9, .1, 0];
-    return alive(g, eyes);
-  }
-
   function build(sp, tier) {
-    if (sp.m.dmm) return dmMarble(sp, tier);
     if (sp.m.body) { const f = BODY[sp.game]; if (f) return f(sp, tier); console.warn('AtlasBoss3D: no body for', sp.game, sp.m.body, '(atlas/avatars/boss/' + sp.game + '.js)'); }
     const m = sp.m, A = AN[m.a] || AN.bear, L = tier >= 3, rank = sp.rank || 0;
     const g = new T.Group(), c = m.c || [0xffc890, 0xfff4e6, 0xff6b7a];
