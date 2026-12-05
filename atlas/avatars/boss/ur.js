@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   if (!window.AtlasBoss3D || !AtlasBoss3D.kit) return;
-  const { K, T, V3, blob, mesh, M, ell, face, alive, INK, noShadow, shade, pl, fixed, goldM: goldM0, gemM, cone, cyl, tor, put, HATS, PROPS, capeOn, tierUp, bezel } = AtlasBoss3D.kit;
+  const { K, T, V3, blob, mesh, M, ell, face, alive, INK, noShadow, shade, pl, fixed, goldM: goldM0, gemM, cone, cyl, tor, put, HATS, PROPS, capeOn, tierUp, bezel, craftRing, craftFrame, nacreM, GOLDM } = AtlasBoss3D.kit;
   // the treasure grade (SSR / UR, 2026-12-05): a deep, rich gold (the shared goldM is pale) — SR is the body's material upgraded, R its craftsman's details
   const goldM = () => fixed(0xe2a62a, { under: 0xa8641a, uk: .5, sheen: 0xfff0b0, sheenK: .6, glow: .06, rough: .3 });
   const LAC = (hex, o) => fixed(hex, Object.assign({ rough: .14, sheen: 0xffffff, sheenK: .55 }, o)), BRASS = () => fixed(0xc0903a, { under: 0x7a5418, uk: .4, sheen: 0xfff0c0, sheenK: .45, rough: .32 }), NACRE = () => fixed(0xf6f2ff, { under: 0xc8d8ff, uk: .5, sheen: 0xa8f0ff, sheenK: .9, rough: .12 });
@@ -39,64 +39,69 @@
   const MOTIF = (g, gm, p, a, i) => { const r = new T.Group(); for (let q = 0; q < 8; q++) { const b = q / 8 * Math.PI * 2; blob(r, gemM(LAPIS), [Math.cos(b) * .1, Math.sin(b) * .1, 0], [.06, .035, .02], [0, 0, b]); } blob(r, gm, [0, 0, .02], .05); blob(r, fixed(0xf6efe0), [0, 0, -.015], [.17, .17, .015]);
     r.position.set(...p); r.traverse(o => { if (o.isMesh) o.castShadow = false; }); g.add(r); };
   const TU = (g, tier, o) => tierUp(g, tier, Object.assign({ motif: MOTIF, n: 7, out: .05, ring: false, dais: 0, arc: [Math.PI * .18, Math.PI * .82] }, o));
+  // the eye square (the most common square of the board: five eyes in a cross) and the bridge's squares, for 5 and 6
+  const eyeTex = (bg = '#f6efe0', ink = '#2a2233') => K.decal('ureye' + bg + ink, 256, 256, (x, W) => { x.fillStyle = bg; x.fillRect(0, 0, W, W); x.strokeStyle = '#2a4aa8'; x.lineWidth = 8; x.strokeRect(6, 6, W - 12, W - 12);
+    [[.5, .5], [.24, .24], [.76, .24], [.24, .76], [.76, .76]].forEach(([u, v]) => { x.fillStyle = ink; x.beginPath(); x.ellipse(W * u, W * v, W * .1, W * .06, 0, 0, 7); x.fill(); x.fillStyle = '#b8483a'; x.beginPath(); x.arc(W * u, W * v, W * .035, 0, 7); x.fill(); }); });
+  const bridgeTex = (bg = '#2a4aa8', sq = '#f6efe0') => K.decal('urbridge' + bg + sq, 128, 256, (x, W, H) => { x.fillStyle = bg; x.fillRect(0, 0, W, H);
+    [0, 1].forEach(r => { const v = r * H / 2; x.fillStyle = sq; x.fillRect(6, v + 6, W - 12, H / 2 - 12); [[.3, .3], [.7, .3], [.3, .7], [.7, .7]].forEach(([a, b]) => { for (let q = 0; q < 5; q++) { x.fillStyle = q === 4 ? '#b8483a' : '#2a4aa8'; x.beginPath(); x.arc(W * a + (q % 2 - .5) * 8 * (q < 4), v + H / 2 * b + (Math.floor(q / 2) - .5) * 8 * (q < 4), 4, 0, 7); x.fill(); } }); }); });
   function body(sp, tier) {
     const m = sp.m, k = m.body, L = tier >= 3, R2 = tier >= 2, R1 = tier >= 1, c = m.c, g = new T.Group(), rank = sp.rank || 0;
-    const AC = L ? gemM(0xd8283c) : pl(c[2]);
     let eyes, head = [1.3, .8, .1], top = [0, 2.1, .1, 0], held = null;
     const feet = (col, x = .3, y = .07) => [-1, 1].forEach(s => blob(g, pl(col), [s * x, y, .16], [.17, .08, .2]));
     const arms = (col, x, y) => [-1, 1].forEach(s => blob(g, pl(col), [s * x, y, .1], [.1, .18, .1], [0, 0, s * .5]));
-    const urPiece = (dark, r = .14) => { const o = new T.Group(); put(o, cyl(r, r, r * .4, fixed(dark ? 0x2a2230 : SHELL, { rough: .4 }), 24), [0, 0, 0]); [[0, 0], [.5, .5], [-.5, .5], [.5, -.5], [-.5, -.5]].forEach(([a, b]) => blob(o, fixed(LAPIS), [a * r, r * .21, b * r], [r * .13, r * .03, r * .13])); return o; };
+    const G3 = [0xd8283c, LAPIS, 0x2aa868];
+    const urPiece = (dark, r = .14, mat) => { const o = new T.Group(); put(o, cyl(r, r, r * .4, mat || fixed(dark ? 0x2a2230 : SHELL, { rough: .4 }), 24), [0, 0, 0]); [[0, 0], [.5, .5], [-.5, .5], [.5, -.5], [-.5, -.5]].forEach(([a, b]) => blob(o, fixed(LAPIS), [a * r, r * .21, b * r], [r * .13, r * .03, r * .13])); return o; };
     if (k === 'tetra') {
-      // (シュメメェ) the four-sided die of Ur: a tetrahedron of bone with two of its four tips inlaid white; the lamb's woolly fleece
-      // round the waist and floppy ears; R a necklace of lapis beads, SR a woollen kaunakes skirt
-      const dm = L ? goldM() : R2 ? LAC(0x2a5ab8) : fixed(0xc8a878, { rough: .5 });  const tt = mesh(new T.TetrahedronGeometry(1.0, 0), dm); tt.rotation.set(-Math.atan(1 / Math.SQRT2) + Math.PI, Math.PI / 4, 0); tt.position.y = .9; g.add(tt);
-      [[0, 1.9, 0], [.82, .45, .47]].forEach(p => blob(g, fixed(0xfbfaf4, { rough: .3 }), p, .12));
+      // (シュメメェ) the four-sided die: bone, two of its tips white; the lamb's fleece round the waist. R a second die beside it and the
+      // tips inlaid with lapis dots; SR blue faience; SSR / UR a lapis die with mother-of-pearl tips set with gems
+      const dm = L ? nacreM() : R2 ? LAC(0x2a5ab8) : fixed(0xc8a878, { rough: .5 });
+      const tt = mesh(new T.TetrahedronGeometry(1.0, 0), dm); tt.rotation.set(-Math.atan(1 / Math.SQRT2) + Math.PI, Math.PI / 4, 0); tt.position.y = .9; g.add(tt);
+      const tipM = L ? gemM(LAPIS) : fixed(0xfbfaf4, { rough: .3 });
+      [[0, 1.9, 0], [.82, .45, .47]].forEach(p => { blob(g, tipM, p, .14); if (R1) blob(g, L ? gemM(0xd8283c) : gemM(LAPIS), [p[0], p[1], p[2] + .12], .05); });
       for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; blob(g, pl(0xfffaf2, { rough: 1 }), [Math.cos(a) * .58, .5 + (i % 2) * .05, Math.sin(a) * .5], [.16, .14, .16]); }
       [-1, 1].forEach(s => blob(g, pl(0xf0e4d4), [s * .44, 1.36, .1], [.06, .16, .1], [0, 0, s * 1.0]));
       blob(g, pl(0xfff4ea), [0, 1.08, .36], [.3, .26, .14]);
-      const fs = ell(V3(0, 1.08, .36), [.3, .26, .14]);
-      eyes = face(g, fs, { er: .06, gap: .11, v: .03, mouth: 'w', mw: .05, by: .1, bx: .08 });
+      eyes = face(g, ell(V3(0, 1.08, .36), [.3, .26, .14]), { er: .06, gap: .11, v: .03, mouth: 'w', mw: .05, by: .1, bx: .08 });
       feet(0x8a7a6a, .3);
-      if (R1) { for (let i = 0; i < 11; i++) { const a = Math.PI * (.1 + i / 10 * .8); blob(g, i % 2 ? (L ? goldM() : gemM(LAPIS)) : fixed(0xd8a040), [Math.cos(a) * .38, .84 - Math.sin(a) * .06, .26 + Math.sin(a) * .2], .06); put(g, cone(.16, .26, L ? goldM() : fixed(0xe8b440, { rough: .3 }), 3), [0, 1.86, 0]); } }
-      if (R1) { held = new T.Group(); put(held, cyl(.025, .025, 1.3, wood(0x8a6a40), 8), [0, 0, 0]); put(held, tor(.14, .025, wood(0x8a6a40), Math.PI), [.14, .65, 0]); held.position.set(-.9, .75, .3); }
-      if (R2) { const kc = [0xc89a60, 0xe8d0a8, 0xc89a60]; for (let r = 0; r < 3; r++) for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; blob(g, pl(kc[r], { rough: 1 }), [Math.cos(a) * (.82 - r * .06), .12 + r * .16, Math.sin(a) * (.72 - r * .06)], [.12, .1, .07], [0, -a, 0]); } }
+      if (R1) { const d2 = mesh(new T.TetrahedronGeometry(.36, 0), dm); d2.rotation.set(-Math.atan(1 / Math.SQRT2) + Math.PI, .3, 0); d2.position.set(-.95, .3, .3); g.add(d2); blob(g, tipM, [-.95, .66, .3], .06); }
       head = [1.0, .8, .1]; top = [0, 2.1, 0, 0];
     } else if (k === 'piece') {
-      // (キャララクダ) a gaming piece of shell with five lapis dots, on its edge; the camel's hump of a second piece stacked on top,
-      // its long neck and head; R a turban, SR a caravan saddle bag
-      const pm = L ? goldM() : R2 ? LAC(0xa83a24) : fixed(0xf0e2c0, { rough: .75, under: 0xd8c8a0, uk: .3 });  put(g, cyl(.7, .7, .28, pm, 40), [0, .92, 0], [Math.PI / 2, 0, 0]); put(g, cyl(.705, .705, .2, fixed(0x8a6a48, { rough: .6 }), 40, true), [0, .92, 0], [Math.PI / 2, 0, 0]); put(g, tor(.68, .035, fixed(0x8a6a48)), [0, .92, .145]);
-      [[0, 0], [.42, .42], [-.42, .42], [.42, -.42], [-.42, -.42]].forEach(([a, b]) => blob(g, L ? gemM(LAPIS) : fixed(LAPIS, { rough: .3 }), [a * .7, .92 + b * .7, .145], [.09, .09, .02]));
-      const hp = urPiece(true, .3); hp.position.set(.1, 1.66, -.05); hp.rotation.z = .2; g.add(hp);
+      // (キャララクダ) a gaming piece of shell with five lapis dots, on its edge; the camel's hump of a second piece, its neck and head.
+      // R a red-limestone ring inlaid round the face and the hump piece's dots in lapis; SR carnelian; SSR / UR mother-of-pearl, gems
+      const pm = L ? nacreM() : R2 ? LAC(0xa83a24) : fixed(0xf0e2c0, { rough: .75, under: 0xd8c8a0, uk: .3 });
+      put(g, cyl(.7, .7, .28, pm, 40), [0, .92, 0], [Math.PI / 2, 0, 0]); put(g, cyl(.705, .705, .2, fixed(0x8a6a48, { rough: .6 }), 40, true), [0, .92, 0], [Math.PI / 2, 0, 0]);
+      craftRing(g, tier, { p: [0, .92, .142], r: .7, w: .12, col: 0xf6efe0, ri: 0xb8483a, n: 10 });
+      [[0, 0], [.42, .42], [-.42, .42], [.42, -.42], [-.42, -.42]].forEach(([a, b], i) => blob(g, L ? gemM(G3[i % 3]) : fixed(LAPIS, { rough: .3 }), [a * .7, .92 + b * .7, .145], [.09, .09, .02]));
+      const hp = urPiece(true, .3, R2 ? LAC(0x1a1420) : null); hp.position.set(.1, 1.66, -.05); hp.rotation.z = .2; g.add(hp);
       [[-.4, -.1], [.4, -.1], [-.3, .1], [.3, .1]].forEach(([x0, z0]) => put(g, cyl(.06, .05, .3, pl(c[0]), 10), [x0, .15, z0]));
       const nk = new T.Group(); blob(nk, pl(c[0]), [0, .25, 0], [.11, .3, .11], [.35, 0, 0]); blob(nk, pl(c[0]), [0, .56, .18], [.19, .16, .24]); blob(nk, pl(shade(c[0], -.06)), [0, .52, .38], [.1, .09, .08]); [-1, 1].forEach(s => blob(nk, pl(c[0]), [s * .12, .7, .08], [.035, .07, .03])); nk.position.set(-.66, 1.22, .2); nk.rotation.set(0, .5, .25); g.add(nk);
       const fsh = ell(V3(-.66 - .1, 1.78, .44), [.19, .16, .24]);
       eyes = face(g, fsh, { er: .05, gap: .09, v: .03, mouth: 'smile', mw: .04, my: .11, by: .09, bx: .06 });
       if (rank >= .15) brows(g, fsh, .09, .09);
-      if (R1) hat(g, 'turban', m.hc || [0xd83a4a, 0xffd65a], L, [-.76, 1.96, .4], .52);
-      if (R2) [-1, 1].forEach(s => { K.sq(g, pl(m.rc || 0xa8472c, { rough: .9 }), [s * .72, .62, -.04], [.18, .4, .36], .4); blob(g, AC, [s * .8, .62, .12], [.03, .03, .03]); });
+      if (R1) { const p2 = urPiece(false, .2, R2 ? LAC(0xa83a24) : null); p2.position.set(.82, .25, .3); p2.rotation.x = 1.2; g.add(p2); }
       head = [1.3, .8, .1]; top = [0, 2.1, 0, 0];
     } else if (k === 'tablet') {
-      // (ネンドホー) the clay tablet with the rules in cuneiform, written c. 177 BC by the scribe Itti-Marduk-balāṭu: a pillowy slab
-      // of baked clay, the wedges in rows, the board drawn on its back; the owl's tufts. R a reed stylus, SR a scribe's fringed robe
-      const tm = L ? goldM() : R2 ? LAC(0x8a4a2a) : fixed(0xc89868, { rough: .85 });  K.sq(g, tm, [0, 1.04, 0], [1.1, 1.5, .3], .45);
-      ladder(g, tier, [0, 1.04, .155], 1.04, 1.44, { t: tier >= 3 ? .05 : .03 });
-      const ct = noShadow(mesh(new T.PlaneGeometry(.96, 1.3), cuneiTex(L))); ct.position.set(0, .98, .152); g.add(ct);
+      // (ネンドホー) the clay tablet with the rules in cuneiform (c. 177 BC): R a carved bone frame and a reed stylus; SR fired and
+      // glazed; SSR / UR a lapis-glazed tablet in a mother-of-pearl frame with gems
+      const tm = L ? LAC(0x1a2a6a) : R2 ? LAC(0x8a4a2a) : fixed(0xc89868, { rough: .85 });
+      K.sq(g, tm, [0, 1.04, 0], [1.1, 1.5, .3], .45);
+      craftFrame(g, tier, { p: [0, 1.04, .152], w: 1.08, h: 1.46, b: .09, col: 0xb8483a, ri: 0xf6efe0 });
+      const ct = noShadow(mesh(new T.PlaneGeometry(.86, 1.2), cuneiTex(false))); ct.position.set(0, .98, .154); g.add(ct);
       [-1, 1].forEach(s => put(g, cone(.08, .24, tm, 10), [s * .34, 1.88, 0], [0, 0, -s * .35]));
       arms(0xa87850, .64, .96); feet(0x8a6040, .3);
-      blob(g, fixed(0xd8b080, { rough: .7 }), [0, 1.5, .14], [.34, .17, .04]);
-      const fs = flatS(0, 1.52, .18);
+      blob(g, fixed(0xd8b080, { rough: .7 }), [0, 1.5, .16], [.34, .17, .04]);
+      const fs = flatS(0, 1.52, .2);
       eyes = face(g, fs, { er: .07, gap: .15, v: .0, mouth: 'none', by: .05, bx: .1 });
-      blob(g, pl(0xe8a040, { rough: .4 }), [0, 1.44, .19], [.04, .05, .03]);
+      blob(g, pl(0xe8a040, { rough: .4 }), [0, 1.44, .21], [.04, .05, .03]);
       if (rank >= .3) brows(g, fs, .15, .1);
-      if (R1) { held = new T.Group(); put(held, cyl(.03, .02, .8, wood(0xc8b070), 6), [0, 0, 0], [0, 0, .4]); held.position.set(-.82, .9, .3); K.sq(g, L ? goldM() : fixed(0xe8b440, { rough: .3 }), [0, 1.74, 0], [1.16, .12, .34], .3); blob(g, gemM(LAPIS), [0, 1.74, .18], [.09, .07, .03]); }
-      if (R2) { const rb = pl(m.rc || 0x5a6ab8, { rough: .8 }); blob(g, rb, [0, .5, -.05], [.62, .44, .3]); for (let i = 0; i < 11; i++) blob(g, rb, [-.5 + i * .1, .1, .2], [.03, .08, .03]); }
+      if (R1) { held = new T.Group(); put(held, cyl(.03, .02, .8, wood(0xc8b070), 6), [0, 0, 0], [0, 0, .4]); held.position.set(-.82, .9, .3); }
       head = [1.2, .8, .1]; top = [0, 2.1, 0, 0];
     } else if (k === 'box') {
-      // (ウーリーワン) the gaming board from the royal tomb that Leonard Woolley dug up (1922–34): a box board standing on end, its
-      // shell plaques with rosettes, eyes and dots, inlaid with lapis and red; the dog's ears, a pith helmet at R, a field jacket at SR
-      const bm = L ? goldM() : R2 ? LAC(0x14204a) : wood(0x3a2a20); K.sq(g, bm, [0, 1.1, 0], [1.9, .78, .3], .2);
-      ladder(g, tier, [0, 1.1, .155], 1.88, .76);
-      const bt = noShadow(mesh(new T.PlaneGeometry(1.84, .7), boardTex(L))); bt.position.set(0, 1.1, .152); g.add(bt);
+      // (ウーリーワン) the board from the royal tomb (Woolley's dig, 1922–34), a box on legs: R bone inlay round the field; SR the box in
+      // lapis-blue lacquer; SSR / UR a mother-of-pearl band with gems (the plaques kept as they were)
+      const bm = L ? LAC(0x0e0a14) : R2 ? LAC(0xb8483a) : wood(0x3a2a20); K.sq(g, bm, [0, 1.1, 0], [1.9, .78, .3], .2);
+      craftFrame(g, tier, { p: [0, 1.1, .152], w: 1.9, h: .78, b: .12, col: 0xb8483a, ri: 0xb8483a });
+      const bt = noShadow(mesh(new T.PlaneGeometry(1.66, .54), boardTex(L))); bt.position.set(0, 1.1, .154); g.add(bt);
       [-1, 1].forEach(s => blob(g, pl(c[0]), [s * .44, 1.62, .02], [.12, .26, .08], [0, 0, s * .3]));
       blob(g, pl(c[0]), [0, 1.64, .06], [.36, .26, .2]);
       const fsh = ell(V3(0, 1.64, .06), [.36, .26, .2]);
@@ -105,62 +110,55 @@
       if (rank >= .45) brows(g, fsh, .12, .1);
       [[-.7, 0], [.7, 0]].forEach(([x0]) => put(g, cyl(.07, .06, .7, bm, 10), [x0, .36, 0]));
       arms(c[0], 1.02, 1.0); feet(c[0], .7);
-      if (R1) { const hh = new T.Group(); blob(hh, pl(0xe8dcc0), [0, .12, 0], [.36, .18, .4]); put(hh, cyl(.46, .46, .02, pl(0xe8dcc0), 28), [0, .02, 0]); put(hh, tor(.33, .025, pl(0x8a6a40)), [0, .06, 0], [Math.PI / 2, 0, 0]); hh.position.set(0, 1.82, 0); g.add(hh); held = new T.Group(); put(held, cyl(.02, .02, .5, wood(0x8a6a40), 6), [0, 0, 0]); K.sq(held, fixed(0x8a8a92, { rough: .3 }), [0, .27, 0], [.16, .08, .05], .4); held.position.set(-1.12, .7, .2); }
-      if (R2) { const nk = pl(0xd8283c, { rough: .7 }); put(g, cone(.3, .3, nk, 3), [0, 1.36, .24], [Math.PI, 0, 0]).scale.set(1, 1, .3); K.sq(g, pl(0x7a4a28, { rough: .7 }), [0, .9, .2], [2.0, .1, .04], .3, [0, 0, -.3]); K.sq(g, pl(0x8a5a30, { rough: .7 }), [.82, .56, .24], [.34, .3, .1], .3); }
-      if (R2) { const jk = pl(m.rc || 0xa8946a, { rough: .85 }); K.sq(g, jk, [0, .64, .12], [.7, .3, .16], .4); [-1, 1].forEach(s => K.sq(g, jk, [s * .22, .62, .2], [.14, .12, .04], .4)); }
+      if (R1) [[-.55, 1.62], [.55, 1.62]].forEach(([x0, y0], i) => { const pc = urPiece(i % 2 === 1, .14); pc.position.set(x0, y0 - .14, .1); g.add(pc); });
       head = [1.4, .9, .1]; top = [0, 2.2, 0, 0];
-    } else if (k === 'headdress') {
-      // (プアビンビ) Queen Puabi's gold headdress: a crown of gold leaves on ribbons, the tall comb of gold flowers rising behind,
-      // great gold hoop earrings, the lapis-and-carnelian beads — the deer's face beneath; R more flowers, SR the bead cape
-      const gm = L ? goldM() : fixed(0xe8b440, { rough: .35, sheen: 0xfff3c0, sheenK: .5 });
-      const hc = V3(0, 1.3, 0), HR = [.48, .46, .44]; blob(g, pl(c[0]), [hc.x, hc.y, hc.z], HR); blob(g, pl(0xfff4e6), [0, 1.18, .3], [.24, .2, .14]);
-      for (let r = 0; r < 3; r++) for (let i = 0; i < 14; i++) { const t = (i / 13 - .5) * Math.PI * .95, rr = .5 + r * .03; blob(g, gm, [Math.sin(t) * rr, 1.48 + r * .08, Math.cos(t) * rr - .02], [.07, .04, .02], [0, t, 0]); }
-      const comb = new T.Group(); put(comb, cyl(.02, .02, .7, gm, 6), [0, .35, 0]); [-1, 0, 1].forEach(s => { put(comb, cyl(.015, .015, .6, gm, 6), [s * .2, .35, 0], [0, 0, -s * .3]); const fl = new T.Group(); for (let p = 0; p < 6; p++) { const a = p / 6 * Math.PI * 2; blob(fl, gm, [Math.cos(a) * .07, Math.sin(a) * .07, 0], [.05, .03, .01], [0, 0, a]); } blob(fl, gemM(LAPIS), [0, 0, .01], .03); fl.scale.setScalar(1.9); fl.position.set(s * .32, .72 - Math.abs(s) * .05, 0); comb.add(fl); }); comb.position.set(0, 1.62, -.24); g.add(comb);
-      [-1, 1].forEach(s => { put(g, tor(.12, .03, gm), [s * .5, 1.08, .02], [0, Math.PI / 2, 0]); put(g, cone(.07, .3, pl(c[0]), 10), [s * .36, 1.68, -.1], [0, 0, -s * .6]); });
-      blob(g, pl(c[0]), [0, .58, 0], [.42, .4, .36]); for (let i = 0; i < 4; i++) put(g, tor(.36 - i * .02, .03, i % 2 ? gemM(LAPIS) : fixed(0xc84a30, { rough: .3 })), [0, .9 - i * .04, .05], [Math.PI / 2 - .3, 0, 0]);
-      feet(c[0], .26);
-      eyes = face(g, ell(hc, HR), { er: .07, gap: .17, v: .02, mouth: 'smile', mw: .05, my: .17, by: .1, bx: .11 });
-      if (R1) { put(g, tor(.47, .045, gm), [0, 1.42, .02], [Math.PI / 2 - .15, 0, 0]); for (let q = 0; q < 9; q++) { const a = -.9 + q * .225; put(g, cyl(.006, .006, .12, gm, 4), [Math.sin(a) * .46, 1.34, Math.cos(a) * .44], [.2, 0, 0]); blob(g, gemM(q % 2 ? 0xc84a30 : LAPIS), [Math.sin(a) * .47, 1.27, Math.cos(a) * .45], .04); } }
-      if (R1) { [-1, 1].forEach(s => { const fl = new T.Group(); for (let p = 0; p < 8; p++) { const a = p / 8 * Math.PI * 2; blob(fl, gm, [Math.cos(a) * .09, Math.sin(a) * .09, 0], [.06, .035, .01], [0, 0, a]); } blob(fl, gemM(0xc84a30), [0, 0, .01], .035); fl.scale.setScalar(2.4); fl.position.set(s * .52, 1.5, .18); fl.rotation.y = s * .5; g.add(fl); }); for (let q = 0; q < 9; q++) { const a = -.9 + q * .225; blob(g, q % 2 ? gemM(0xc84a30) : (L ? goldM() : fixed(0xe8b440, { rough: .3 })), [Math.sin(a) * .36, .98, Math.cos(a) * .32 + .02], .055); } }
-      if (R2) { for (let r = 0; r < 4; r++) for (let i = 0; i < 9; i++) { const a = -.8 + i * .2; blob(g, (r + i) % 3 ? gemM(LAPIS) : (L ? goldM() : fixed(0xc84a30)), [Math.sin(a) * .46, .7 - r * .1, Math.cos(a) * .4], .04); } }
-      head = [1.1, .8, .1]; top = [0, 2.45, 0, 0];
-    } else if (k === 'lyre') {
-      // (タテゴモー) the bull-headed lyre of the royal tomb: the sound box with its shell-inlaid front, the two uprights and the
-      // crossbar with its strings, the golden bull's head with the lapis beard at the front (the face); R the plectrum, SR inlay panels
-      const bx = L ? goldM() : R2 ? LAC(0x2a0a06) : wood(0x4a3020); K.sq(g, bx, [0, .56, -.1], [1.3, .6, .4], .25);
-      [-1, 1].forEach(s => put(g, cyl(.05, .05, 1.6, bx, 10), [s * .52, 1.35, -.18], [0, 0, s * -.08]));
-      put(g, cyl(.05, .05, 1.3, bx, 10), [0, 2.12, -.18], [0, 0, Math.PI / 2]);
-      for (let i = 0; i < 8; i++) put(g, cyl(.006, .006, 1.3, fixed(0xe8dcc0), 4), [-.4 + i * .114, 1.4, -.14], [0, 0, (i - 3.5) * -.012]);
-      const pan = K.decal('urlyre' + (L ? 'g' : ''), 128, 64, (x, W, H) => { x.clearRect(0, 0, W, H); for (let i = 0; i < 4; i++) { x.fillStyle = i % 2 ? '#f6efe0' : '#e8dcc0'; x.fillRect(i * W / 4 + 2, 2, W / 4 - 4, H - 4); x.strokeStyle = '#2a2233'; x.lineWidth = 2; x.beginPath(); x.arc(i * W / 4 + W / 8, H / 2, 8, 0, 7); x.stroke(); } });
-      const pd = noShadow(mesh(new T.PlaneGeometry(.9, .44), pan)); pd.position.set(.12, .56, .102); g.add(pd);
-      const gh = L ? goldM() : fixed(0xe8b440, { rough: .3, sheen: 0xfff3c0, sheenK: .5 }); const hc = V3(-.52, 1.0, .18), HR = [.3, .28, .3]; blob(g, gh, [hc.x, hc.y, hc.z], HR); blob(g, gh, [-.52, .9, .42], [.17, .13, .12]);
-      [-1, 1].forEach(s => { put(g, cone(.05, .36, gemM(LAPIS), 10), [-.52 + s * .26, 1.3, .1], [0, 0, -s * .7]); blob(g, gh, [-.52 + s * .3, 1.12, .12], [.07, .04, .05]); });
-      const bd = new T.Group(); for (let i = 0; i < 5; i++) put(bd, cone(.035, .3, gemM(LAPIS), 8), [(i - 2) * .05, -.15, 0], [Math.PI, 0, 0]); bd.position.set(-.52, .74, .4); g.add(bd);
-      feet(0x4a3020, .4);
-      const fs = ell(hc, HR);
-      eyes = face(g, fs, { er: .055, gap: .11, v: .06, mouth: 'none', by: .06, bx: .08 });
-      if (rank >= .8) brows(g, fs, .11, .13);
-      if (R1) { held = new T.Group(); K.sq(held, fixed(0xf6efe0), [0, 0, 0], [.22, .28, .05], .4); blob(held, gemM(LAPIS), [0, 0, .03], [.06, .06, .02]); held.position.set(.85, 1.0, .3); put(g, tor(.2, .04, gemM(LAPIS)), [-.52, 1.24, .14], [Math.PI / 2 - .2, 0, 0]); put(g, tor(.27, .045, L ? goldM() : fixed(0xe8b440, { rough: .3 })), [-.52, .82, .24], [Math.PI / 2 - .5, 0, 0]); for (let q = 0; q < 6; q++) { blob(g, pl(q % 2 ? 0xfbfaf4 : 0xc8283a, { rough: .8 }), [-.5 + q * .2, 2.12, -.08], [.07, .06, .06]); put(g, cone(.04, .2, pl(q % 2 ? 0xfbfaf4 : 0xc8283a), 6), [-.5 + q * .2, 1.98, -.08], [Math.PI, 0, 0]); } }
-      if (R2) { [-1, 1].forEach(s => { K.sq(g, gemM(LAPIS), [s * .66, .56, 0], [.04, .5, .36], .4); }); const cl = pl(0xc8283a, { rough: .8 }); K.sq(g, cl, [.12, .9, -.1], [1.4, .08, .5], .2); K.sq(g, cl, [.12, .76, .16], [1.4, .3, .04], .2); for (let i = 0; i < 9; i++) put(g, cone(.035, .14, goldM(), 6), [-.52 + i * .16, .56, .17], [Math.PI, 0, 0]); }
-      head = [1.1, .7, .1]; top = [0, 2.3, 0, 0];
+    } else if (k === 'bridge') {
+      // (プアビンビ) the bridge — the narrow strip of two squares between the board's two blocks, where the pieces of both sides meet and
+      // fight (the board comes from the royal cemetery where Queen Puabi lay). A tall strip of two shell squares on the deer's long legs,
+      // the face on the top square, small antlers. R lapis strips inlaid down both sides; SR the frame in red lacquer; SSR / UR
+      // mother-of-pearl with gems
+      const fm = L ? LAC(0x0e0a14) : R2 ? LAC(0x6a1a10) : wood(0x5a3a24); K.sq(g, fm, [0, 1.2, 0], [.86, 1.66, .26], .2);
+      const bt = noShadow(mesh(new T.PlaneGeometry(.74, 1.5), L ? bridgeTex('#1a1420', '#e8eefa') : R2 ? bridgeTex('#b8483a') : bridgeTex())); bt.position.set(0, 1.2, .132); g.add(bt);
+      craftFrame(g, tier, { p: [0, 1.2, .134], w: .86, h: 1.66, b: .1, col: 0x1a1420, ri: 0xb8483a, n: 4 });
+      [-1, 1].forEach(s => { put(g, cyl(.05, .04, .5, pl(c[0]), 10), [s * .26, .2, 0]); blob(g, fixed(0x3a2a20), [s * .26, .03, .04], [.07, .04, .08]); });
+      [-1, 1].forEach(s => { const an = new T.Group(); put(an, cyl(.025, .03, .34, pl(0xa87850), 6), [0, .17, 0], [0, 0, -s * .3]); put(an, cyl(.02, .02, .16, pl(0xa87850), 6), [s * .12, .3, 0], [0, 0, -s * 1.1]); an.position.set(s * .24, 2.02, 0); g.add(an);
+        blob(g, pl(c[0]), [s * .5, 1.96, 0], [.12, .05, .06], [0, 0, -s * .3]); });
+      blob(g, fixed(0xf6efe0, { rough: .6 }), [0, 1.62, .14], [.32, .22, .02]);
+      const fs = flatS(0, 1.64, .156);
+      eyes = face(g, fs, { er: .065, gap: .14, v: .02, mouth: 'smile', mw: .05, my: .12, by: .1, bx: .1 });
+      blob(g, fixed(0x2a2230), [0, 1.56, .16], [.035, .025, .015]);
+      if (R1) [-1, 1].forEach(s => { const pc = urPiece(s > 0, .13); pc.position.set(s * .62, .9, .2); pc.rotation.x = 1.2; g.add(pc); });
+      head = [1.2, .8, .1]; top = [0, 2.4, 0, 0];
+    } else if (k === 'eye') {
+      // (メダマモー) the eye square — the commonest square of the board, five eyes in a cross — with the bull's head: horns, ears, a
+      // muzzle under the middle eye. R carved red-limestone corners; SR the plaque on a lapis-lacquered block; SSR / UR mother-of-pearl
+      const bk = L ? LAC(0x0e0a14) : R2 ? LAC(0x14204a) : fixed(0x3a2a20, { rough: .7 }); K.sq(g, bk, [0, 1.0, -.08], [1.4, 1.4, .3], .2);
+      K.sq(g, fixed(SHELL, { rough: .5 }), [0, 1.0, .04], [1.24, 1.24, .12], .2);
+      const et = noShadow(mesh(new T.PlaneGeometry(1.2, 1.2), L ? eyeTex('#dce8f6', '#1a2a6a') : R2 ? eyeTex('#b8483a', '#f6efe0') : eyeTex())); et.position.set(0, 1.0, .102); g.add(et);
+      craftFrame(g, tier, { p: [0, 1.0, .104], w: 1.3, h: 1.3, b: .12, col: 0x14204a, ri: 0xf6efe0 });
+      [-1, 1].forEach(s => { put(g, cone(.08, .5, fixed(0xf6efe0, { rough: .4 }), 10), [s * .66, 1.86, -.04], [0, 0, -s * 1.0]); blob(g, pl(0x6a4a3a), [s * .78, 1.52, -.04], [.16, .08, .06], [0, 0, s * .4]); });
+      blob(g, pl(0x8a5a40), [0, .62, .14], [.24, .14, .08]); [-1, 1].forEach(s => blob(g, fixed(0x2a2230), [s * .08, .62, .22], [.03, .03, .02]));
+      [-1, 1].forEach(s => { blob(g, pl(0x6a4a3a), [s * .32, .06, .16], [.16, .07, .2]); blob(g, pl(0x6a4a3a), [s * .82, .9, .06], [.1, .2, .1], [0, 0, s * .5]); });
+      if (R1) [-1, 1].forEach(s => put(g, cone(.085, .16, R2 ? gemM(LAPIS) : fixed(0xb8483a, { rough: .4 }), 10), [s * .9, 2.02, -.04], [0, 0, -s * 1.0]));   // R: red-limestone horn tips (lapis at SR)
+      const fs = flatS(0, 1.24, .112);
+      eyes = face(g, fs, { er: .06, gap: .3, v: .02, mouth: 'none', by: .07, bx: .09 });
+      if (rank >= .8) brows(g, fs, .3, .13);
+      head = [1.2, .8, .1]; top = [0, 2.2, 0, 0];
     } else if (k === 'ziggurat') {
-      // (ウルナンムオン, UR) the ziggurat of Ur — the stepped temple king Ur-Nammu built — with the rosette square as its face and the
-      // lion's mane round the top terrace; R a crown, SR the stairway banners, SSR / UR gold, a cape and the stars
-      const zm = L ? goldM() : R2 ? LAC(0x2a5ab8) : fixed(c[0], { rough: .8 }), zm2 = L ? goldM() : R2 ? LAC(0x1a3a8a) : fixed(shade(c[0], -.1), { rough: .8 }); 
-      [[1.8, .5, 0], [1.4, .45, .5], [1.0, .4, .95]].forEach(([w, h, y0], i) => K.sq(g, i % 2 ? zm2 : zm, [0, y0 + h / 2, 0], [w, h, w * .8], .15));
+      // (ウルナンムオン, UR) the rosette square set on the ziggurat that Ur-Nammu raised, the lion's mane round it. R shell-and-lapis
+      // inlay round the rosette and on the terraces; SR glazed blue brick, a red band; SSR / UR black bitumen terraces, mother-of-pearl, gems
+      const zm = L ? LAC(0x120c0a) : R2 ? LAC(0x2a5ab8) : fixed(c[0], { rough: .8 }), zm2 = L ? LAC(0x1e1612) : R2 ? LAC(0x1a3a8a) : fixed(shade(c[0], -.1), { rough: .8 });
+      [[1.8, .5, 0], [1.4, .45, .5], [1.0, .4, .95]].forEach(([w, h, y0], i) => { K.sq(g, i % 2 ? zm2 : zm, [0, y0 + h / 2, 0], [w, h, w * .8], .15); craftFrame(g, tier, { p: [0, y0 + h / 2, w * .4 + .004], w: w - .02, h: h - .02, b: .1, col: 0xb8483a, ri: 0x2a4aa8, n: 4 }); });
       K.sq(g, fixed(0x8a6a4a, { rough: .8 }), [0, .5, .76], [.32, 1.0, .1], .2, [-.5, 0, 0]);
-      for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; blob(g, pl(i % 2 ? 0xe8a040 : 0xc87a30), [Math.sin(a) * .62, 1.74 + Math.cos(a) * .55, -.05], [.14, .18, .08], [0, 0, -a]); }
+      for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; blob(g, pl(i % 2 ? 0xc8602a : 0xa84a24), [Math.sin(a) * .62, 1.74 + Math.cos(a) * .55, -.05], [.14, .18, .08], [0, 0, -a]); }
       K.sq(g, fixed(SHELL, { rough: .5 }), [0, 1.74, .02], [.82, .82, .16], .2);
-      const rt = noShadow(mesh(new T.PlaneGeometry(.76, .76), rosetteTex(L))); rt.position.set(0, 1.74, .102); g.add(rt);
+      const rt = noShadow(mesh(new T.PlaneGeometry(.76, .76), rosetteTex(false))); rt.position.set(0, 1.74, .102); g.add(rt);
+      craftFrame(g, tier, { p: [0, 1.74, .104], w: .82, h: .82, b: .07, col: 0xb8483a, ri: 0x2a4aa8, n: 4 });
       blob(g, pl(0xfff0d8), [0, 1.76, .14], [.2, .16, .04]);
       const fs = flatS(0, 1.78, .18);
       eyes = face(g, fs, { er: .055, gap: .1, v: .03, mouth: 'w', mw: .04, by: .06, bx: .07 });
       brows(g, fs, .1, .1);
-      if (R1) hat(g, 'bigcrown', m.hc || [0xffd65a, 0xffffff], L, [0, 2.22, -.02], .56);
-      if (R2) [-1, 1].forEach(s => { put(g, cyl(.03, .03, 1.5, AC, 6), [s * .92, 1.25, .5]); const fl = mesh(new T.PlaneGeometry(.36, .56), pl(s > 0 ? LAPIS : RED)); fl.material.side = T.DoubleSide; fl.position.set(s * .92 + s * .19, 1.7, .5); g.add(fl); blob(g, goldM(), [s * .92, 2.02, .5], .05); });
-      if (R2) K.sq(g, pl(RED, { rough: .8 }), [0, .52, .8], [.24, .98, .04], .1, [-.5, 0, 0]);
-      if (L) capeOn(g, pl(m.cape || LAPIS));
-      head = [1.4, .9, .1]; top = [0, 2.6, 0, 0];
+      head = [1.4, .9, .1]; top = [0, 2.4, 0, 0];
     } else if (k === 'rosette') {
       // ロゼットン (the rules guide): a rosette square itself — the shell plaque with its eight lapis petals, a piece resting on it
       // (land here and you throw again); little feet, the face on the plaque
@@ -174,9 +172,7 @@
       head = [1.1, .8, .1]; top = [0, 1.9, 0, 0];
     }
     if (held) g.add(held);
-    if (L && k !== 'ziggurat') blob(g, goldM(), k === 'box' ? [.5, .6, .16] : [.4, .5, .3], [.08, .08, .04]);
     if (L) stars(g, top[1] - .2, k === 'ziggurat' || k === 'box' ? 1.55 : 1.35);
-    if (k !== 'rosette') TU(g, tier, k === 'ziggurat' || k === 'box' ? { y: 1.2, r: 1.3 } : { y: 1.1, r: 1.1 });
     g.userData.head = head; g.userData.top = top;
     return alive(g, eyes);
   }
