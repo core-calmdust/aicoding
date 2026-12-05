@@ -717,48 +717,37 @@
       mush.scale.setScalar(1.25); g.add(at(mush, .15, 1.0, .2, .12, .45, -.12));
       return g;
     },
-    nobiru() {   // のびのびニャロロン (2026-12-04): the pixel-art cat stretched long across a 3×3 patch of the room's floor, made of voxels —
-      // a blocky yellow tube with its darker stripe bands and pale top, round in the bends, and the cat's head (ears, bead eyes, pink cheeks) at the front end, raised up
-      const g = new T.Group(), S = 1.1, V = .1;
-      const floor = C(0xa7708a, { roughness: .8 }), floor2 = C(0xb57d97, { roughness: .8 });
-      for (let i = 0; i < 9; i++) { const x = (i % 3 - 1) * S, z = ((i / 3 | 0) - 1) * S; g.add(at(rbox(1.06, .2, 1.06, .06, (i % 2) ? floor : floor2), x, 0, z)); }
-      const Y0 = .2, yel = C(0xf2c64a, { roughness: .55 }), pale = C(0xfff0bd, { roughness: .55 }), band = C(0xd49a2e, { roughness: .6 }), out = C(0x4a2f12, { roughness: .7 });
-      // voxels: cubes of V on a grid (flat, pixel-like faces)
-      const vox = new T.BoxGeometry(V, V, V), cube = (x, y, z, m) => { const b = mesh(vox, m); b.position.set(x, y, z); g.add(b); };
-      // the body follows cell centres: an S through 5 cells, the tail cell, then the head beyond the last cell
-      const P = [[-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1], [1, 0]].map(([a, b]) => [a * S, b * S]), half = 3;   // tube: 7 voxels wide (±3), 6 voxels high
-      const occ = new Map(), key = (i, j) => i + ',' + j;
-      const mark = (x, z, u) => { const i = Math.round(x / V), j = Math.round(z / V); const k = key(i, j); if (!occ.has(k)) occ.set(k, u); };
-      let u = 0;
-      for (let s = 0; s + 1 < P.length; s++) { const [ax, az] = P[s], [bx, bz] = P[s + 1], L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / (V * .5));
-        for (let k = 0; k <= n; k++) { const t = k / n, cx = ax + (bx - ax) * t, cz = az + (bz - az) * t; for (let di = -half; di <= half; di++) for (let dj = -half; dj <= half; dj++) if (di * di + dj * dj <= half * half + 2) mark(cx + di * V, cz + dj * V, u + t * L); }
-        u += L; }
-      const H = 6;
-      occ.forEach((uu, k) => { const [i, j] = k.split(',').map(Number), x = i * V, z = j * V;
-        const edge = !occ.has(key(i + 1, j)) || !occ.has(key(i - 1, j)) || !occ.has(key(i, j + 1)) || !occ.has(key(i, j - 1));
-        const stripe = Math.floor(uu / (V * 4)) % 3 === 0;
-        for (let h = 0; h < H; h++) { const top = h === H - 1; if (!edge && !top) continue;
-          cube(x, Y0 + V * (h + .5), z, edge && h < 2 ? out : stripe ? band : yel); }
-        if (!edge) cube(x, Y0 + V * (H + .5), z, stripe ? band : yel); });
-      // the tail tip: a short taper beyond the first cell
-      for (let k = 1; k <= 4; k++) for (let di = -(3 - Math.ceil(k / 2)); di <= 3 - Math.ceil(k / 2); di++) for (let h = 0; h < 5 - k; h++) cube(P[0][0] + di * V, Y0 + V * (h + .5), P[0][1] + (half + k) * V, h === 4 - k ? band : yel);
-      // the head: a voxel block standing at the front end, facing us (the scene is turned 45° — the face looks along +x+z)
-      const head = new T.Group(), hp = (x, y, z, m) => { const b = mesh(vox, m); b.position.set(x * V, y * V, z * V); head.add(b); };
-      const pink = C(0xf2a0b0, { roughness: .6 }), eye = C(0x1d1726, { roughness: .25, clearcoat: .8 }), W2 = 5, HH = 9, D2 = 4;
-      for (let x = -W2; x <= W2; x++) for (let y = 0; y < HH; y++) for (let z = -D2; z <= D2; z++) {
-        const corner = (Math.abs(x) === W2 && (y === 0 || y === HH - 1)) || (Math.abs(z) === D2 && (y === 0 || y === HH - 1)) || (Math.abs(x) === W2 && Math.abs(z) === D2);
-        if (corner) continue; const surf = Math.abs(x) === W2 || y === 0 || y === HH - 1 || Math.abs(z) === D2; if (!surf) continue;
-        let m = yel;
-        if (z === D2) { if ((x === -2 || x === 2) && (y === 4 || y === 5)) m = eye; else if ((x === -4 || x === 4) && y === 3) m = pink; else if (x === 0 && y === 2) m = out; }
-        hp(x, y, z, m); }
-      [-1, 1].forEach(sx => { for (let y = 0; y < 3; y++) for (let x = 0; x < 3 - y; x++) for (let z = -1; z <= 1; z++) hp(sx * (W2 - 1 - x), HH + y, z, z === 1 && x === 1 && y === 0 ? pink : yel); });
-      head.position.set(P[P.length - 1][0], Y0 + .25, P[P.length - 1][1] + .2); head.rotation.y = -Math.PI / 4; head.scale.setScalar(1.4);
-      // the neck: a few voxel rows rising from the last cell into the head
-      g.add(head);
-      // a little snack tile (what the cat eats along the way) and a heart above
-      const heart = new T.Shape(); heart.moveTo(0, -.3); heart.bezierCurveTo(-.45, .02, -.28, .38, 0, .18); heart.bezierCurveTo(.28, .38, .45, .02, 0, -.3);
-      const hm = mesh(new T.ExtrudeGeometry(heart, { depth: .12, bevelEnabled: true, bevelThickness: .05, bevelSize: .05, bevelSegments: 4 }), C(0xff7fa6, { roughness: .3, clearcoat: .8 }));
-      hm.scale.setScalar(1.2); g.add(at(hm, P[P.length - 1][0] - .55, 2.75, P[P.length - 1][1] - .1, 0, -Math.PI / 4, .2));
+    nobiru() {   // にょろろんアナゴン (2026-12-05; was のびのびニャロロン): a 3×3 patch of aquarium sand with two burrows, and two garden eels of
+      // voxels rising out of them — Anagon (orange and white bands), tall, its round head bent forward, bead eyes, pink cheeks, little
+      // pectoral fins, and a smaller pink friend; a few glass bubbles above (the night aquarium)
+      const g = new T.Group(), S = 1.1, V = .11;
+      const sand = C(0xcfa96e, { roughness: .9 }), sand2 = C(0xc29a60, { roughness: .9 });
+      for (let i = 0; i < 9; i++) { const x = (i % 3 - 1) * S, z = ((i / 3 | 0) - 1) * S; g.add(at(rbox(1.06, .2, 1.06, .06, (i % 2) ? sand : sand2), x, 0, z)); }
+      const Y0 = .2, vox = new T.BoxGeometry(V, V, V), eye = C(0x1d1726, { roughness: .25, clearcoat: .8 }), cheek = C(0xf2a0b0, { roughness: .6 }), out = C(0x5a2c1c, { roughness: .7 });
+      const burrow = (x, z) => { g.add(at(new T.Mesh(new T.CylinderGeometry(.46, .5, .05, 24), C(0xf2e2bd, { roughness: .9 })), x, Y0 + .02, z)); g.add(at(new T.Mesh(new T.CylinderGeometry(.3, .3, .06, 20), C(0x2a2026, { roughness: 1 })), x, Y0 + .03, z)); };
+      // one eel: a column of voxel discs (radius r) bending forward towards the top, the bands by height, a round head at the end
+      const eel = (x, z, H, r, cA, cB, band, turn) => {
+        const e = new T.Group(), put = (i, y, j, m) => { const b = mesh(vox, m); b.position.set(i * V, y * V, j * V); e.add(b); }, occ = new Set();
+        const lean = h => Math.max(0, h - H * .55) ** 1.6 * .09;   // how far forward (+z) the column has bent at layer h
+        for (let h = 0; h < H; h++) { const dz = Math.round(lean(h)), m = band && Math.floor(h / 3) % 2 ? cB : cA;
+          for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { const d = i * i + j * j; if (d > r * r + 1) continue; const edge = d > (r - 1) * (r - 1) + 1 || h === H - 1; if (edge) { put(i, h, j + dz, m); occ.add(i + ',' + h + ',' + (j + dz)); } } }
+        // the head: a ball a voxel wider than the neck, a little forward of the column's top
+        const R2 = r + 1.6, hz = Math.round(lean(H)) + 1, hy = H + R2 - 1.5;
+        for (let i = -Math.ceil(R2); i <= R2; i++) for (let y = -Math.ceil(R2); y <= R2; y++) for (let j = -Math.ceil(R2); j <= R2; j++) {
+          const d = i * i + y * y + j * j; if (d > R2 * R2 || d < (R2 - 1.3) * (R2 - 1.3)) continue;
+          let m = cA; const fz = j >= R2 - 1.6;
+          if (fz && (i === -2 || i === 2) && (y === 1 || y === 0)) m = eye; else if (fz && (i === -3 || i === 3) && y === -1) m = cheek; else if (fz && (i === -1 || i === 0 || i === 1) && y === -2) m = out;
+          put(i, hy + y, j + hz, m); }
+        // pectoral fins at the neck
+        [-1, 1].forEach(sx => { for (let y = 0; y < 3; y++) for (let k = 0; k < 2; k++) put(sx * (r + 1 + k), H - 4 + y - k, Math.round(lean(H - 4)) - k, band ? cB : C(0xfbe3ec, { roughness: .6 })); });
+        e.position.set(x, Y0, z); e.rotation.y = turn; g.add(e); };
+      const orange = C(0xf39a5a, { roughness: .5 }), white = C(0xfff4ea, { roughness: .55 }), pink = C(0xf5b3c9, { roughness: .5 });
+      burrow(-.25, -.3); burrow(.75, .55);
+      eel(-.25, -.3, 19, 3, orange, white, true, -Math.PI / 4);
+      eel(.75, .55, 11, 3, pink, pink, false, -Math.PI / 4 - .5);
+      // bubbles
+      const bub = C(0xdff4ff, { roughness: .05, clearcoat: 1, transparent: true, opacity: .55 });
+      [[.65, 2.7, -.6, .16], [.95, 3.1, -.9, .1], [.45, 3.4, -.35, .08]].forEach(([x, y, z, r]) => g.add(at(new T.Mesh(new T.SphereGeometry(r, 16, 12), bub), x, y, z)));
       return g;
     },
     hashi() {   // 橋をかけろ (2026-12-04): a lagoon with four round islands (sand rim, grass top, the white number), a double and a single
@@ -2252,7 +2241,7 @@
   };
 
   // post-process: pieces onto the thick base; scenes without a board get a square plinth
-  const PLINTH = { random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0xf7f9f8, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0xe7a1bd, 3.9], hashi: [0xf4e3b8, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
+  const PLINTH = { random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0xf7f9f8, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
   const FIX = {};
   Object.keys(ICONS).forEach(id => {
     FIX[id] = () => {
