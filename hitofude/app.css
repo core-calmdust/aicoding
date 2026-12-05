@@ -1229,3 +1229,8 @@ body.gtop .screen{min-height:calc(100svh - var(--toph,0px))}
   body.gtop > header.top{position:sticky;top:0}
   body.gtop #play{height:calc(100svh - var(--toph,0px))}
 }
+/* (2026-12-06 ユーザー「ルールの下側に謎の見えないエリア」, 橋をかけろ) the rules course: words that do not fit fade at their lower edge (there is more);
+   phones: each intro section's icon beside its heading, the words the full width; the finish's few words sit on the buttons */
+.hfr-head.more,.hfr-copy.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 40px),transparent);mask-image:linear-gradient(#000 calc(100% - 40px),transparent)}
+@media (max-width:760px){ .hfr-sec{grid-template-columns:auto minmax(0,1fr);gap:4px 8px}.hfr-sec svg{grid-row:auto;width:20px;height:20px}.hfr-sec p{grid-column:1/-1} .hfr.is-fin{grid-template-rows:auto minmax(140px,1fr) auto auto} }
+@media (min-width:761px){ .is-fin .hfr-copy{justify-content:flex-end}.is-fin .hfr-tk{display:none} }
