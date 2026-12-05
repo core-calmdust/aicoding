@@ -837,6 +837,8 @@
       // the hem: a line of stitches
       x.strokeStyle = '#e8323a'; x.lineWidth = .08 * u; x.setLineDash([.3 * u, .22 * u]); rr(MX - .25 * u, MZ - .25 * u, 1.05 * u); x.stroke(); x.setLineDash([]);
       noiseOn(x, CW, CH, .5);
+      // (2026-12-05 ユーザー：回転すると低いタイルが出たり消えたりする) no mat under the course itself: a tile lying as low as the floor fought with it
+      x.globalCompositeOperation = 'destination-out'; U(tr * .93, '#000'); x.globalCompositeOperation = 'source-over';
       const mm = new TT.MeshStandardMaterial({ map: texOf(c), roughness: 1, alphaTest: .5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); LIVE.push(mm);
       const me = new TT.Mesh(new TT.PlaneGeometry(2 * MX, 2 * MZ).rotateX(-Math.PI / 2), mm); me.position.y = .012 * u; me.receiveShadow = true; g.add(me); }
 
@@ -846,9 +848,21 @@
     const put = (kind, x, z, s, ry, tn, sr) => { SC.put(kind, x, .014 * u, z, s, ry, tn); if (sr) shade(x, z, sr * s, sr * s, 0); };
 
     // on the mat: cars going round, houses and trees on the verges, signs at the crossings
-    { const N = RING.length; let k = 3; const cols = C7.slice(0, 6); for (let i = 0; k < N - 2 && i < 9; i++) { const p = RING[k], q = RING[k + 1], a = Math.atan2(q[0] - p[0], q[1] - p[1]), nx = Math.cos(a), nz = -Math.sin(a), side = i % 3 === 2 ? -1 : 1, x = p[0] + nx * side * RW * .24, z = p[1] + nz * side * RW * .24;
-        if (Math.abs(x) > .9 * u && Math.abs(z) > .9 * u) { if (i % 4 === 3) { SC.put('bus', x, .014 * u, z, .62 * u, side > 0 ? a : a + Math.PI, col('#ffd23f')); shade(x, z, .55 * u, .9 * u, -a, .9); } else { SC.put('car', x, .014 * u, z, .86 * u, side > 0 ? a : a + Math.PI, cols[i % 6]); shade(x, z, .42 * u, .62 * u, -a, .9); } }
-        k += Math.floor(N / 9) + (R() * 3 | 0); }
+    {   // (2026-12-05 ユーザー：車が道路をぐるぐる動くと良い) the cars drive round the ring road: one lane each way, keeping their distance
+      const N = RING.length, cum = [0]; for (let i = 1; i < N; i++) cum.push(cum[i - 1] + Math.hypot(RING[i][0] - RING[i - 1][0], RING[i][1] - RING[i - 1][1])); const LEN = cum[N - 1];
+      const at = (sd) => { sd = ((sd % LEN) + LEN) % LEN; let lo2 = 0, hi = N - 1; while (hi - lo2 > 1) { const m = (lo2 + hi) >> 1; cum[m] <= sd ? lo2 = m : hi = m; } const p = RING[lo2], q = RING[hi], t = (sd - cum[lo2]) / ((cum[hi] - cum[lo2]) || 1), dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz) || 1; return [p[0] + dx * t, p[1] + dz * t, dx / L, dz / L]; };
+      const cols = C7.slice(0, 6), CARS = [], nA = lo ? 4 : 5, nB = lo ? 3 : 4;
+      for (let i = 0; i < nA + nB; i++) { const fw = i < nA, k = fw ? i : i - nA, bus = fw ? k === 2 : k === 1; CARS.push({ bus, dir: fw ? 1 : -1, s0: (k + (fw ? 0 : .37)) / (fw ? nA : nB) * LEN, col: bus ? col('#ffd23f') : cols[(i * 5 + 1) % 6] }); }
+      const mk = (kind, n) => { const im = new TT.InstancedMesh(GK(kind), toyM, Math.max(1, n)); im.castShadow = true; im.frustumCulled = false; g.add(im); return im; };
+      const nBus = CARS.filter(c => c.bus).length, imC = mk('car', CARS.length - nBus), imB = mk('bus', nBus);
+      const sc0 = document.createElement('canvas'); sc0.width = sc0.height = 32; { const x = sc0.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(20,20,25,.6)'); gr.addColorStop(.6, 'rgba(20,20,25,.35)'); gr.addColorStop(1, 'rgba(20,20,25,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); }
+      const shm = new TT.MeshBasicMaterial({ map: texOf(sc0), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }); LIVE.push(shm); const imS = new TT.InstancedMesh(new TT.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), shm, CARS.length); imS.frustumCulled = false; imS.renderOrder = 2; g.add(imS);
+      { let a = 0, b = 0; CARS.forEach(c => { c.im = c.bus ? imB : imC; c.i = c.bus ? b++ : a++; c.im.setColorAt(c.i, c.col); }); }
+      const m4 = new TT.Matrix4(), q4 = new TT.Quaternion(), up = new TT.Vector3(0, 1, 0), v3 = new TT.Vector3(), s3 = new TT.Vector3(), SPD = 1.5 * u;
+      const drive = t => { CARS.forEach((c, k) => { const [x, z, tx, tz] = at(c.s0 + c.dir * t * SPD), sx = x + tz * c.dir * RW * .24, sz = z - tx * c.dir * RW * .24, a = Math.atan2(tx * c.dir, tz * c.dir), s = (c.bus ? .62 : .86) * u;
+          q4.setFromAxisAngle(up, a); m4.compose(v3.set(sx, .014 * u, sz), q4, s3.set(s, s, s)); c.im.setMatrixAt(c.i, m4); m4.compose(v3.set(sx, .02 * u, sz), q4, s3.set(c.bus ? .5 * u : .4 * u, 1, c.bus ? .8 * u : .58 * u)); imS.setMatrixAt(k, m4); });
+        imC.instanceMatrix.needsUpdate = imB.instanceMatrix.needsUpdate = imS.instanceMatrix.needsUpdate = true; };
+      drive(0); ANIM = drive; live = true;
       const verge = (x, z) => Math.abs(Math.abs(x) - RX) > RW * .8 || Math.abs(z) > RZ ? 1 : 0;
       for (let i = 0; i < 110; i++) { const x = (R() * 2 - 1) * (MX - 1.1 * u), z = (R() * 2 - 1) * (MZ - 1.1 * u), dr = segD(x, z, RING); if (dr < RW * .5 + .7 * u || dBoard(x, z) < 1.9 * u || Math.abs(x) < RW && Math.abs(z) > RZ || Math.abs(z) < RW && Math.abs(x) > RX || !free(x, z, .8 * u) || !verge(x, z)) continue;
         const inside = Math.abs(x) < RX && Math.abs(z) < RZ; if (inside && dBoard(x, z) < 2.1 * u) continue; keep(x, z, (inside ? 1.5 : .9) * u);
@@ -905,7 +919,7 @@
       const lg = new TT.BufferGeometry(); lg.setAttribute('position', new TT.Float32BufferAttribute(P, 3)); const lmesh = new TT.Mesh(lg, lm); lmesh.renderOrder = 3; g.add(lmesh); }
 
     /* --- flush: the small things instanced, the shade under everything --- */
-    { const D = {}; for (const k of ['car', 'bus', 'house0', 'house1', 'house2', 'house3', 'treeA', 'treeB', 'cube', 'cylb', 'wedge', 'arch', 'brickA', 'brickB', 'brickC', 'marble', 'domino', 'crayon', 'sign', 'light']) D[k] = { geo: GK(k), cast: true, mat: k.startsWith('house') || k === 'wedge' ? toyM2 : toyM }; SC.flush(D); }
+    { const D = {}; for (const k of ['house0', 'house1', 'house2', 'house3', 'treeA', 'treeB', 'cube', 'cylb', 'wedge', 'arch', 'brickA', 'brickB', 'brickC', 'marble', 'domino', 'crayon', 'sign', 'light']) D[k] = { geo: GK(k), cast: true, mat: k.startsWith('house') || k === 'wedge' ? toyM2 : toyM }; SC.flush(D); }
     { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(50,28,10,.7)'); gr.addColorStop(.5, 'rgba(50,28,10,.42)'); gr.addColorStop(1, 'rgba(60,35,15,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
       const sm = new TT.MeshBasicMaterial({ map: texOf(c), transparent: true, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); LIVE.push(sm);
       const im = new TT.InstancedMesh(new TT.PlaneGeometry(2.6, 2.6).rotateX(-Math.PI / 2), sm, SH.length), m4 = new TT.Matrix4(), q = new TT.Quaternion(), up = new TT.Vector3(0, 1, 0);
@@ -915,11 +929,12 @@
   }
 
   const MAKE = { hills, toy };
-  let live = false;   // (a scene with water that moves: the table keeps drawing)
+  let live = false, ANIM = null;   // (a scene with something that moves — water, the toy cars: the table keeps drawing; ANIM(t) moves it)
   X.golfScene = {
     live: () => live,
+    tick(t) { if (ANIM) try { ANIM(t); } catch (e) { ANIM = null; } },
     has: th => !!MAKE[th],
-    rest() { live = false; },
-    build(th, K, w, d, ex) { live = false; LIVE.forEach(o => { try { o.dispose(); } catch (e) {} }); LIVE = []; const t0 = performance.now(), g = MAKE[th](K, w, d, ex); g.userData.dbg.ms = Math.round(performance.now() - t0); return g; },
+    rest() { live = false; ANIM = null; },
+    build(th, K, w, d, ex) { live = false; ANIM = null; LIVE.forEach(o => { try { o.dispose(); } catch (e) {} }); LIVE = []; const t0 = performance.now(), g = MAKE[th](K, w, d, ex); g.userData.dbg.ms = Math.round(performance.now() - t0); return g; },
   };
 })();
