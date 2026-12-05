@@ -339,4 +339,13 @@ window.SCRAWL_L["de"] = {
 "side.foes": "Gegner in der Nähe",
 "side.none": "Keine Gegner in Sicht",
 "side.unk": "Zeigt sich, wenn benachbart",
+"tut.7": "Nach der Truhe „Zug beenden“ drücken. Mit neuen Würfeln geht es durch eine Tür.",
+"tut.8": "Durch eine Tür klappt ein neuer Abschnitt auf (jeder füllt ein Fackelfeld). Wähle die „5“ und tippe ein leuchtendes Feld hinter der Tür.",
+"tut.9": "Ein silbernes Rubbelfeld wird mit „Suchen“ ab 4 von nebenan aufgekratzt. Wähle die „4“ und tippe das silberne Feld.",
+"tut.10": "Eine Ratte steht neben dir! Wähle die „2“ und drücke „Abwehr“ unter den Würfeln (wehrt die Hälfte des Wurfs ab).",
+"tut.11": "Fertigkeit „Schildstoß“: Ein gerader Würfel macht 3 Schaden an einem Nachbarn und stößt ihn weg. Wähle die rechte „4“, tippe die Ratte und wähle „Schildstoß“.",
+"tut.m5": "Herr der 3. Ebene, der Abgrundschreiber: Besiege ihn, um zu entkommen. Verwundet ruft er Knochen, und seine Tinte frisst deine Fackel",
+"tut.m6": "Fertigkeiten: Schildstoß = gerader Würfel / Wächter = 5+ / ★Rundumschlag = zwei Würfel mit 8+ / Durchbruch = 5+ an der verschlossenen Tür",
+"rule.skill.h": "Fertigkeiten und Abwehr",
+"rule.skill": "Jede Fertigkeit einmal pro Zug. Schildstoß = gerader Würfel: 3 an einen Nachbarn und wegstoßen / Wächter = 5+: nächsten Angriff stoppen und zurückschlagen / ★Rundumschlag = zwei Würfel mit 8+: 3 an alle Nachbarn / Durchbruch = 5+: verschlossene Tür aufbrechen. +1 mit dem braunen (eigenen) Würfel. Abwehr = blockt die Hälfte des Würfels.",
 };

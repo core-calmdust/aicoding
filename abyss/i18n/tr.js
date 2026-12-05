@@ -339,4 +339,13 @@ window.SCRAWL_L["tr"] = {
 "side.foes": "Yakındaki düşmanlar",
 "side.none": "Görünürde düşman yok",
 "side.unk": "Yanına gelince belli olur",
+"tut.7": "Sandıktan sonra \"Turu bitir\"e bas. Yeni zarlarla bir kapıdan geç.",
+"tut.8": "Kapıdan geçince yeni bir bölge açılır (her biri bir meşale kutusu doldurur). \"5\"i seç ve kapının ötesindeki parlayan kareye dokun.",
+"tut.9": "Gümüş kazıma karesi, yanından 4+ ile \"Ara\" yapınca kazınır. \"4\"ü seç ve gümüş kareye dokun.",
+"tut.10": "Yanında bir sıçan! \"2\"yi seç ve zarların altındaki \"Savunma\"a bas (zarın yarısı kadar korur).",
+"tut.11": "Beceri \"Kalkan darbesi\": çift zar yandaki düşmana 3 vurur ve iter. Sağdaki \"4\"ü seç, sıçana dokun ve \"Kalkan darbesi\"ni seç.",
+"tut.m5": "3. katın efendisi Uçurum Katibi: yen ve kaç. Yaralanınca kemik çağırır, mürekkebi meşaleni yer",
+"tut.m6": "Beceriler: Kalkan darbesi = çift zar / Nöbetçi = 5+ / ★Süpürme = toplamı 8+ iki zar / Kır = kilitli kapıda 5+",
+"rule.skill.h": "Beceriler ve savunma",
+"rule.skill": "Her beceri turda bir kez. Kalkan darbesi = çift zar: yandaki düşmana 3 ve itme / Nöbetçi = 5+: sonraki saldırıyı durdur ve karşılık ver / ★Süpürme = toplamı 8+ iki zar: yandaki herkese 3 / Kır = 5+: kilitli kapıyı kır. Kahverengi (kendi rengin) zarla +1. Savunma = zarın yarısını engeller.",
 };

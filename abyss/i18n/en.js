@@ -151,4 +151,13 @@ window.SCRAWL_L.en = {
 "side.foes": "Nearby foes",
 "side.none": "No foes in sight",
 "side.unk": "Revealed when adjacent",
+"tut.7": "After the chest, press \"End turn\". With new dice, go through a door.",
+"tut.8": "Passing a door unfolds a new sector (each one fills a torch box). Pick the \"5\" and tap a lit square beyond the door.",
+"tut.9": "A silver scratch square is scraped by \"Search\" with a 4+ from next to it. Pick the \"4\" and tap the silver square.",
+"tut.10": "A rat is next to you! Pick the \"2\" and press \"Guard\" under the dice (blocks half the roll).",
+"tut.11": "Skill \"Shield bash\": an even die deals 3 to an adjacent foe and pushes it. Pick the right-hand \"4\", tap the rat and choose \"Shield bash\".",
+"tut.m5": "The master of floor 3, the Abyssal Scribe: defeat it to escape. Hurt, it calls bones and its ink eats your torch",
+"tut.m6": "Skills: Shield bash = even die / Sentinel = 5+ / ★Sweep = two dice totalling 8+ / Breach = 5+ at the locked door",
+"rule.skill.h": "Skills and guard",
+"rule.skill": "Each skill once per turn. Shield bash = even die: 3 to an adjacent foe and push it / Sentinel = 5+: stop the next attack and strike back / ★Sweep = two dice totalling 8+: 3 to every adjacent foe / Breach = 5+: break the locked door. +1 with the brown (your colour) die. Guard = block half the die.",
 };
