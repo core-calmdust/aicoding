@@ -127,8 +127,8 @@ function create(o) {
   const usePlans = true;
   const defend = level >= 8 ? Math.min(1, (level - 6) / 10) : 0;
   const Q = level >= 12 ? 0.42 : 0.36;
-  const winLook = level >= 19;
-  const fineLook = level >= 20;   // 先読みの葉を受け入れ・待ちの点まで入れて評価（2026-12-05）   // 先読みで次のツモの和了を数える（2026-12-05）
+  const winLook = level >= 18;
+  const fineLook = level >= 20 ? 5 : level >= 19 ? 2 : 0;   // （捨て牌の上位いくつまで）   // 先読みの葉を受け入れ・待ちの点まで入れて評価（2026-12-05）   // 先読みで次のツモの和了を数える（2026-12-05）
   const look = level >= 20 ? 10 : level >= 19 ? 8 : level >= 18 ? 6 : level >= 17 ? 4 : level >= 16 ? 2 : 0;   // 1枚先読みする候補の数（上位レベル）
   const callMargin = 1.03;                     // 鳴くのは今より良くなるとき（測定：控えめに鳴くより強い）
 
@@ -269,16 +269,16 @@ function create(o) {
           if (!unseen[d]) continue;
           c[d]++;
           let m = -1e9;
-          if (winLook && GB.shanten(c, melds.length) === -1) {   // （Lv.19〜：次のツモで上がれるなら、その和了の点で数える）
+          if (winLook && GB.shanten(c, melds.length) === -1) {   // （Lv.18〜：次のツモで上がれるなら、その和了の点で数える）
             const h14 = []; for (let y = 0; y < 34; y++) for (let k = 0; k < c[y]; k++) if (!(y === d && k === c[y] - 1)) h14.push(y);
             const res = GBFan.calc({ melds, hand: h14, win: d, tsumo: true, flowers: 0, seat: r.seatWind(p), round: r.wind });
             if (res.ok && res.pts >= 8) m = 3 * (24 + res.pts);
           }
-          if (fineLook) {   // （Lv.20：速い評価の上位2つの捨て牌だけ、受け入れと待ちの点まで入れて評価し直す）
+          if (fineLook) {   // （Lv.19・20：速い評価の上位2つ・5つの捨て牌だけ、受け入れと待ちの点まで入れて評価し直す）
             const xs = [];
             for (let x = 0; x < 34; x++) if (c[x]) { c[x]--; xs.push([x, value(r, p, c, melds, unseen, true)]); c[x]++; }
             xs.sort((u, w) => w[1] - u[1]);
-            for (const [x] of xs.slice(0, 2)) { c[x]--; const v = fineMemo(c, melds, r, p, unseen); if (v > m) m = v; c[x]++; }
+            for (const [x] of xs.slice(0, fineLook)) { c[x]--; const v = fineMemo(c, melds, r, p, unseen); if (v > m) m = v; c[x]++; }
           } else
           for (let x = 0; x < 34; x++) if (c[x]) { c[x]--; const v = value(r, p, c, melds, unseen, true); if (v > m) m = v; c[x]++; }
           c[d]--;
