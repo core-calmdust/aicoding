@@ -104,6 +104,27 @@ const pz = J => HE.parse(J);
 // the skin's board palette (skins.js) for the thumbnails
 const pal = () => (M && M.boardPal ? M.boardPal() : null);
 
+// ---------------------------------------------------------------- errors (2026-12-06 ユーザー「ステージ一覧を開いた後、戻る・下タブが一切反応しない
+// （効果音だけ出る）」): a tap that throws half-way leaves the screen as it was. Every error is kept (the last 12, with where and when) and
+// shown at the foot of 設定 (「エラーの記録」) for the next report; the tabs, ‹ and the back are guarded so a throw still brings ホーム.
+const ERRK = 'aicoding-mines-errlog';
+function logErr(where, e) {
+  try { const L = JSON.parse(localStorage.getItem(ERRK) || '[]'), m = String((e && e.message) || e || '?').slice(0, 300), s = String((e && e.stack) || '').split('\n').slice(0, 4).join(' | ').slice(0, 600);
+    L.push({ t: new Date().toISOString(), w: where, m, s, v: (document.querySelector('script[src^="app.js"]') || {}).src ? document.querySelector('script[src^="app.js"]').src.split('?v=')[1] : '', ua: navigator.userAgent.slice(0, 160) });
+    localStorage.setItem(ERRK, JSON.stringify(L.slice(-12))); } catch (er) {}
+}
+addEventListener('error', e => logErr('window', e.error || e.message));
+addEventListener('unhandledrejection', e => logErr('promise', e.reason));
+// the last word after a throw: ホーム with its tabs, nothing over it, the history bookkeeping cleared
+function rescueHome() {
+  try { const pv = document.getElementById('pauseOv'); if (pv) pv.hidden = true; } catch (e) {}
+  try { if (typeof closeOverlays === 'function') closeOverlays(); } catch (e) {}
+  try { navIgnore = 0; navFix = null; navPop = false; appDepth = 0; navStack.length = 1; } catch (e) {}
+  try { G = null; stopTimer(); } catch (e) {}
+  try { document.querySelectorAll('.screen').forEach(s => { s.hidden = s.id !== 'home'; }); document.body.dataset.screen = 'home'; moveTabs(); } catch (e) {}
+  try { const k = curTab || 'daily'; document.querySelectorAll('.tabp').forEach(p => { p.hidden = p.dataset.p !== k; }); document.querySelectorAll('#tabs button').forEach(b => { const on = b.dataset.t === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); } catch (e) {}
+}
+const guard = (fn, where) => function () { try { return fn.apply(this, arguments); } catch (e) { logErr(where, e); rescueHome(); } };
 // ---------------------------------------------------------------- screens
 // ---- history (2026-12-02 ユーザー「スワイプで前の画面に戻りたい」): home → a level's stages → a stage. Going deeper pushes an entry,
 // so the browser's back (iOS edge swipe, Android back button) comes back inside the game, never off the site; going back inside
@@ -132,7 +153,8 @@ function appBack() { if (appDepth > 0 && history.state && history.state.scr && h
 // never shows anything new — a history move still on its way swallowed it, or it landed on a leftover entry of the same screen (a dialog's)
 // — left the button dead: after 650 ms on the same screen, the screen above is shown directly.
 function histBack(up) { const s0 = document.body.dataset.screen; clearTimeout(histBack.t); try { history.back(); } catch (e) { up(); return; } histBack.t = setTimeout(() => { if (document.body.dataset.screen === s0) up(); }, 650); }
-addEventListener('popstate', e => {
+addEventListener('popstate', e => { try { onPop(e); } catch (er) { logErr('popstate', er); rescueHome(); } });
+function onPop(e) {
   cancelAuto(); const wasHome = document.body.dataset.screen === 'home';
   // a dialog first: the shared ones (gacha, book, skins — shared code with its own history entry and close) are left to their own
   // handler; this game's own dialog is closed and the screen's entry put back — no screen change either way
@@ -140,7 +162,7 @@ addEventListener('popstate', e => {
   if (navIgnore > 0 && Date.now() - navIgnoreT > 1500) { navIgnore = 0; navFix = null; }
   if (navIgnore > 0) { navIgnore--; if (navFix) { try { if (navFix.add) history.pushState(navFix.st, ''); else history.replaceState(navFix.st, ''); } catch (er) {} navFix = null; } return; }   // a go(-n) of navNote: the screen is already shown
   if (e.state && e.state.scr == null) return;   // not one of this game's entries
-  if (document.querySelector('.ssk-ov, [data-hmodal]')) return;
+  if ([...document.querySelectorAll('.ssk-ov, [data-hmodal]')].some(x => !x.hidden && x.getClientRects().length)) return;   // (only one on screen: a left-over hidden one held every back)
   if (!$('#mw').hidden) { closeModal(true); return; }
   const st = e.state || { scr: 'home' };
   closeOverlays();
@@ -155,7 +177,7 @@ addEventListener('popstate', e => {
   appDepth = DEPTH[st.scr] || 0;
   while (navStack.length > 1 && navStack[navStack.length - 1] > appDepth) navStack.pop();
   if (navStack[navStack.length - 1] < appDepth) navStack.push(appDepth);
-});
+}
 // home tabs (2026-12-02 ユーザー「左右スワイプで一つ前のページに戻る」): away from ホーム, one spare entry, pushed on the tap, so the back
 // swipe / back button comes to ホーム first, like まいにち数独; back on ホーム to it again takes the spare entry off
 function tabNav() {
@@ -249,9 +271,9 @@ function renderHome() {
     if (hs) hs.innerHTML = `<div class="hsr"><svg class="bigring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="v" cx="22" cy="22" r="19" style="stroke-dasharray:${(c / n * 119.4).toFixed(1)} 119.4"/></svg><b class="num">${c}</b><small class="num">/${n}</small></div>
       <div class="hsl"><span>${esc(LVW())} ${cl + 1} ★</span><b class="num">${starsIn(cl)}<small>/${n * 3}</small></b></div><div class="hsl"><span>${esc(t('r.cleared'))}</span><b class="num">${Object.keys(DB.st).length}<small>/${nStages()}</small></b></div>`; }
   $('#heroTag').innerHTML = esc(LVW()) + ' <bdi dir="ltr">' + (cl + 1) + '-' + (cs + 1) + '</bdi>';
-  startDemo(J);
-  renderProfile();
-  renderLevels();
+  try { startDemo(J); } catch (e) { logErr('startDemo', e); }
+  try { renderProfile(); } catch (e) { logErr('renderProfile', e); }
+  try { renderLevels(); } catch (e) { logErr('renderLevels', e); }
   // build today's three boards while the page is idle (a phone needs a moment for the hard one)
   const idle = window.requestIdleCallback || (f => setTimeout(f, 400)), d = today();
   ['e', 'm', 'h'].forEach((k, i) => idle(() => dailyGet(d, k, () => {}), { timeout: 1500 + i * 500 }));
@@ -290,7 +312,8 @@ function renderMe() {
   secs.forEach(x => $('#meSec').appendChild(x)); if (!secs.length) $('#meSec').remove();
   $$('#meP [data-me]').forEach(b => b.onclick = () => { const k = b.dataset.me; if (k === 'ga') M.openGacha(); else if (k === 'zk') M.openZukan(); else if (k === 'rk') openRank('e'); else if (k === 'ach') { DB.achSeen = achList().filter(a => a.done).length; save(); openAch(); } else if (k === 'set') openSettings(); else openRules(0); });
 }
-function meDot() { const b = $('#tabs button[data-t="me"]'); if (!b || !STAGES) return; b.classList.toggle('dot', !!(pendingAch().length || (M && M.ok && M.freeTen()))); }
+function meDot() { try { meDot0(); } catch (e) { logErr('meDot', e); } }
+function meDot0() { const b = $('#tabs button[data-t="me"]'); if (!b || !STAGES) return; b.classList.toggle('dot', !!(pendingAch().length || (M && M.ok && M.freeTen()))); }
 addEventListener('resize', () => { if (curTab === 'me' && !narrowHome() && document.body.dataset.screen === 'home') setTab('daily', true); });
 function setTab(k, quiet) {
   if (k === 'me' && !narrowHome()) k = 'rec';
@@ -301,8 +324,9 @@ function setTab(k, quiet) {
   $$('.tabp').forEach(p => { p.hidden = p.dataset.p !== k; if (!p.hidden && !quiet) { p.classList.remove('in'); void p.offsetWidth; p.classList.add('in'); } });
   const b = $(`#tabs button[data-t="${k}"]`), pill = $('#tabs .tabpill');
   if (b && pill) { pill.style.width = b.offsetWidth + 'px'; pill.style.transform = `translateX(${b.offsetLeft}px)`; }
-  if (k === 'daily') renderDailyTab(); else if (k === 'rec') renderRecords(); else if (k === 'me') renderMe(); else if (k === 'ta') renderTA(); else if (k === 'les') renderLessons();
-  if (STAGES) renderSG();
+  // (2026-12-06) the tab has changed already: a panel that cannot draw is logged and the rest still works
+  try { if (k === 'daily') renderDailyTab(); else if (k === 'rec') renderRecords(); else if (k === 'me') renderMe(); else if (k === 'ta') renderTA(); else if (k === 'les') renderLessons(); } catch (e) { logErr('tab ' + k, e); }
+  try { if (STAGES) renderSG(); } catch (e) { logErr('renderSG', e); }
 }
 // ---- the stage list (2026-12-02, まいにち数独's コレクション): one panel with the overall bar, the five groups (by rule) with their
 // progress, and a card per LEVEL with its own bar. Phones: two columns, and a row of group chips fixed above the tab bar shows one group.
@@ -1066,6 +1090,9 @@ function openSettings() {
     <div class="srow"><span>${esc(t('s.name'))}</span><input id="sName" maxlength="12" value="${esc(DB.name)}" placeholder="${esc(t('s.nameph'))}"></div>
     <button type="button" class="srow lrow" id="sLang" aria-haspopup="dialog"><span>${esc(t('s.lang'))}</span><span class="lval"><b lang="${LANG}">${LNAME[LANG]}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
     ${syncBox()}
+    ${(() => { let L = []; try { L = JSON.parse(localStorage.getItem(ERRK) || '[]'); } catch (e) {} if (!L.length) return '';   // (2026-12-06) what went wrong, for the next report
+      const txt = L.slice().reverse().map(x => `${x.t} [${x.w}] ${x.m}${x.s ? '\n  ' + x.s : ''}${x.v ? '\n  v' + x.v : ''}`).join('\n');
+      return `<details class="serr"><summary>${esc(t('s.errlog'))} (${L.length})</summary><p>${esc(t('s.errhow'))}</p><pre id="sErrTxt">${esc(txt)}</pre><div class="serrb"><button type="button" class="btn ghost sm" id="sErrCopy">${esc(t('s.errcopy'))}</button><button type="button" class="btn ghost sm" id="sErrClear">${esc(t('s.errclear'))}</button></div></details>`; })()}
     <div class="mact"><button class="btn go" id="sClose">${esc(t('close'))}</button></div>`, 'set');
   wireSync();
   if ($('#sSkin')) $('#sSkin').onclick = () => M.openSkinPicker();
@@ -1073,6 +1100,7 @@ function openSettings() {
   $$('.sw').forEach(b => { b.onclick = () => { const k = b.dataset.k; DB[k] = !DB[k]; save(); b.classList.toggle('on', DB[k]); b.setAttribute('aria-checked', DB[k]); if (k === 'snd') { SND.on = DB.snd; try { localStorage.setItem('atlas-sfx', DB.snd ? '1' : '0'); } catch (e) {} } if (k === 'vib' && DB.vib && navigator.vibrate) navigator.vibrate(12); }; });
   $('#sLang').onclick = () => langPick(l => { LANG = l; try { localStorage.setItem('aicoding-lang', LANG); } catch (e) {} applyLang(); openSettings(); if (document.body.dataset.screen === 'home') renderHome(); else if (document.body.dataset.screen === 'level') openLevel(curLevel); });
   const nm = $('#sName'); nm.onchange = () => { DB.name = nm.value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); save(); pushStars(); };
+  { const cp = $('#sErrCopy'), cl = $('#sErrClear'); if (cp) cp.onclick = () => { const s = $('#sErrTxt').textContent; try { navigator.clipboard.writeText(s).then(() => toastHome(t('s.errcopied')), () => {}); } catch (e) {} }; if (cl) cl.onclick = () => { try { localStorage.removeItem(ERRK); } catch (e) {} const d = cl.closest('details'); if (d) d.remove(); }; }
   $('#sClose').onclick = () => { nm.onchange(); closeModal(); };
 }
 
@@ -1153,17 +1181,21 @@ function wire() {
   $('#btnHelp').onclick = () => openRules(0);
   $('#btnAch').onclick = () => { DB.achSeen = achList().filter(x => x.done).length; save(); openAch(); };
   $('#btnSet').onclick = openSettings;
-  $$('#tabs button').forEach(b => { b.onclick = () => { if (document.body.dataset.screen !== 'home') { setTab(b.dataset.t, true); renderHome(); show('home'); } else { setTab(b.dataset.t); tabNav(); return; } setTab(b.dataset.t); }; });
+  $$('#tabs button').forEach(b => { b.onclick = guard(() => { if (document.body.dataset.screen !== 'home') { setTab(b.dataset.t, true); renderHome(); show('home'); } else { setTab(b.dataset.t); tabNav(); return; } setTab(b.dataset.t); }, 'tab'); });
   // every button answers the finger: a soft tick and (where the phone can) a tiny tap
   document.addEventListener('pointerdown', e => { const b = e.target.closest('button, a.ib'); if (!b || b.disabled || b.id === 'board') return; SND.tap(); if (DB.vib && navigator.vibrate) try { navigator.vibrate(4); } catch (er) {} }, { passive: true });
-  $('#lvBack').onclick = () => appBack();
-  $('#pBack').onclick = () => { saveCur(); stopTimer(); const up = () => { if (G && G.mode === 'stage') openLevel(G.l); else { renderHome(); show('home'); } G = null; }; if (appDepth > 0 && history.state && history.state.scr === 'play') { histBack(up); return; } up(); };
+  $('#lvBack').onclick = guard(() => appBack(), 'lvBack');
+  // (2026-12-06) ‹ while paused: the shared pause veil (shared/pauseveil.js) holds a history entry of its own and answers the next back with
+  // つづける — so the veil goes first (its entry comes off), then the way up
+  const pBack0 = () => { saveCur(); stopTimer(); const up = () => { if (G && G.mode === 'stage') openLevel(G.l); else { renderHome(); show('home'); } G = null; }; if (appDepth > 0 && history.state && history.state.scr === 'play') { histBack(up); return; } up(); };
+  $('#pBack').onclick = guard(() => { const pv = $('#pauseOv'); if (pv && !pv.hidden) { pv.hidden = true; if (G) G.paused = false; setTimeout(guard(pBack0, 'pBack'), 160); return; } pBack0(); }, 'pBack');
   $('#cFlag').onclick = () => { if (!board) return; board.flagMode = !board.flagMode; updCtl(); hapt(8); tip(t(board.flagMode ? 'g.flagOn' : 'g.flagOff'), 1500); };
   $('#cReset').onclick = () => { if (!board || !G || G.done || !board.state.opened) return; openModal(`<div class="rcard"><p class="rq">${esc(t('g.resetQ'))}</p><div class="mact"><button class="btn ghost" id="rsNo">${esc(t('no'))}</button><button class="btn go" id="rsYes">${esc(t('yes'))}</button></div></div>`, 'sm');
     $('#rsNo').onclick = closeModal; $('#rsYes').onclick = () => { closeModal(); closeFail(); if (G.mode === 'ta') { playTA(G.tier); return; } if (DB.cur && DB.cur.k === curKey()) { DB.cur = null; save(); } stopTimer(); G.acc = 0; G.pen = 0; G.hintUsed = 0; G.dead = 0; board.load(G.P); updCtl(); tick(); }; };
   $('#cHint').onclick = doHint;
   $('#cRules').onclick = () => openRules(0);
-  $('#pPause').onclick = () => { if (!G || G.done) return; G.paused = true; stopTimer(); $('#pauseOv').hidden = false; };
+  // (2026-12-06) PC: the veil starts right of the left column (the bar with ‹ and the clock stays in reach while paused)
+  $('#pPause').onclick = () => { if (!G || G.done) return; G.paused = true; stopTimer(); const pv = $('#pauseOv'), pl = $('#play .pleft'); pv.style.setProperty('--pvL', PCW.matches && !PCV && pl ? Math.round(pl.getBoundingClientRect().right + 8) + 'px' : '0px'); pv.style.setProperty('--pvT2', PCW.matches && PCV && pl ? Math.round(pl.getBoundingClientRect().bottom + 8) + 'px' : '0px'); pv.hidden = false; };
   $('#pauseGo').onclick = () => { $('#pauseOv').hidden = true; if (!G) return; G.paused = false; if (!G.wait) startTimer(); };
   // (2026-12-05 独立レビュー10: phones had no way to the rules while playing) the rules from the pause card; the game stays paused
   { const pr = $('#pauseRules'); if (pr) pr.onclick = () => openRules(0); }
