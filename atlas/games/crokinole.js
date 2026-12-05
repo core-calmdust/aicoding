@@ -191,9 +191,9 @@
       return `<p class="u pad">💻 <b>${esc(head)}</b>${head ? '<br>' : ''}${esc(body)}<br>${esc(H.undo)}</p>`;
     }
     function howtoCard(done) {
-      const H = howtoFor(lang), steps = H[mousey() ? 'm' : 't'], ic = ['↔', '↓', '↔', '☝'];
+      const H = howtoFor(lang), steps = H[mousey() ? 'm' : 't'], HP = AC().howPics('ckhow', '#b8742a', '#fbf1e4');
       const d = document.createElement('div'); d.className = 'ckhow'; d.dir = lang === 'ar' ? 'rtl' : 'ltr';
-      d.innerHTML = `<div class="ckhow-c" role="dialog" aria-modal="true"><h2>${esc(H.title)}</h2><ol>${steps.map((x, i) => `<li><i>${ic[i]}</i><span>${esc(x)}</span></li>`).join('')}</ol>${padBlock(H)}<label><input type="checkbox"> ${esc(H.never)}</label><p class="n">${esc(H.note.replace('{r}', t('bv.rules')))}</p><button type="button">${esc(H.ok)}</button></div>`;
+      d.innerHTML = `<style>${HP.css}</style><div class="ckhow-c" role="dialog" aria-modal="true"><h2>${esc(H.title)}</h2><ol class="hp">${steps.map((x, i) => `<li><i>${i + 1}</i>${HP.pics[i]}<span>${esc(x)}</span></li>`).join('')}</ol>${padBlock(H)}<label><input type="checkbox"> ${esc(H.never)}</label><p class="n">${esc(H.note.replace('{r}', t('bv.rules')))}</p><button type="button">${esc(H.ok)}</button></div>`;
       const close = () => { if (d.querySelector('input').checked) { try { localStorage.setItem(HK, 'off'); } catch (e) {} } d.remove(); cardEl = null; done && done(); };
       d.querySelector('button').onclick = close;
       ['pointerdown', 'pointermove', 'pointerup'].forEach(k => d.addEventListener(k, e => e.stopPropagation()));

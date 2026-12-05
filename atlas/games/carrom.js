@@ -111,6 +111,23 @@
       t: { place: 'اسحب إصبعك يمينًا ويسارًا', pull: 'اسحب للأسفل', lr: 'حرّك إصبعك إلى الجانبين', rel: 'ارفع إصبعك', how: 'اسحب جانبيًا للتموضع، وللأسفل للقوة، وللجانبين للزاوية؛ ارفع إصبعك لتضرب (عُد إلى الضارب للإلغاء)' } },
   };
   // the first-turn how-to card: steps for a mouse (m) or a finger (t), a "don't show again" box and where to find it later
+  // the how-to card in pictures (2026-12-05, as Flick Links'): four small moving drawings, one per step — place, pull, aim, let go.
+  // P: the card's root class · C: the game's colour · T: its pale tint. → { css, pics }
+  function howPics(P, C, T) {
+    const ST = (x, y) => `<circle cx="${x}" cy="${y}" r="8" fill="#fff" stroke="${C}" stroke-width="2.5"/><circle cx="${x}" cy="${y}" r="3.2" fill="none" stroke="${C}" stroke-width="1.2" opacity=".55"/>`, FIN = '<circle r="8" fill="#ff8a1f" opacity=".28"/><circle r="4.5" fill="#ff8a1f"/>',
+      BASE = y => `<path d="M14 ${y - 9}h92M14 ${y + 9}h92" stroke="${C}" stroke-width="1.5" opacity=".3" stroke-linecap="round"/>`, COIN = (x, y, c) => `<circle cx="${x}" cy="${y}" r="6" fill="${c}" stroke="rgba(0,0,0,.25)" stroke-width="1"/>`,
+      AIM = `<path d="M60 26V10" stroke="${C}" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 6"/><path d="M54 12l6-8 6 8z" fill="${C}"/>`, AR = (x, d) => `<path d="M${x} 40l${d * 7} -6v12z" fill="${C}" opacity=".7"/>`;
+    const css = `.${P} .${P}-c{width:min(480px,100%)}.${P} ol.hp{display:grid;grid-template-columns:1fr 1fr;gap:10px}.${P} ol.hp li{position:relative;flex-direction:column;align-items:center;text-align:center;gap:4px;background:${T};border-radius:16px;padding:8px 8px 10px;font-size:14.5px;line-height:1.3;min-width:0;text-wrap:balance}.${P} ol.hp li svg{width:100%;max-width:190px;height:auto;display:block}.${P} ol.hp li i{position:absolute;left:8px;top:8px;width:24px;height:24px;font-size:14px;background:${C};color:#fff}
+@media (min-width:900px) and (hover:hover){.${P} ol.hp{display:grid!important;grid-template-columns:repeat(4,1fr);width:auto!important;gap:12px!important}.${P} ol.hp li{white-space:normal!important;font-size:16px!important;gap:6px!important;padding:10px 10px 14px}.${P} ol.hp li i{width:28px!important;height:28px!important;font-size:15px!important}}
+@keyframes fkh-sl{0%,100%{transform:translateX(-24px)}50%{transform:translateX(24px)}}@keyframes fkh-pl{0%,12%{transform:translateY(0)}55%,80%{transform:translateY(24px)}100%{transform:translateY(0)}}@keyframes fkh-ln{0%,12%{transform:scaleY(0)}55%,80%{transform:scaleY(1)}100%{transform:scaleY(0)}}@keyframes fkh-sw{0%,100%{transform:rotate(-24deg)}50%{transform:rotate(24deg)}}@keyframes fkh-go{0%,25%{transform:translateY(0)}55%,100%{transform:translateY(-34px)}}@keyframes fkh-hit{0%,52%{transform:translate(0,0);opacity:1}85%,100%{transform:translate(9px,-16px);opacity:0}}@keyframes fkh-rg{0%{r:4px;opacity:.8}30%,100%{r:14px;opacity:0}}
+.fkh-sl{animation:fkh-sl 2.6s ease-in-out infinite}.fkh-pl{animation:fkh-pl 2.4s ease-in-out infinite}.fkh-ln{transform-origin:60px 34px;animation:fkh-ln 2.4s ease-in-out infinite}.fkh-sw{transform-origin:60px 34px;animation:fkh-sw 2.8s ease-in-out infinite}.fkh-go{animation:fkh-go 2.2s cubic-bezier(.2,.8,.3,1) infinite}.fkh-hit{animation:fkh-hit 2.2s ease-out infinite}.fkh-rg{animation:fkh-rg 2.2s ease-out infinite}@media (prefers-reduced-motion:reduce){[class^=fkh-]{animation:none}}`;
+    const pics = [
+      `<svg viewBox="0 0 120 84">${BASE(40)}${AR(22, -1)}${AR(98, 1)}<g class="fkh-sl">${ST(60, 40)}<g transform="translate(60 42)">${FIN}</g></g></svg>`,
+      `<svg viewBox="0 0 120 84">${BASE(34)}${AIM}<path class="fkh-ln" d="M60 34v24" stroke="#ff8a1f" stroke-width="3" stroke-linecap="round"/>${ST(60, 34)}<g transform="translate(60 36)"><g class="fkh-pl">${FIN}</g></g></svg>`,
+      `<svg viewBox="0 0 120 84">${BASE(34)}<g class="fkh-sw">${AIM}<path d="M60 34v26" stroke="#ff8a1f" stroke-width="3" stroke-linecap="round"/><g transform="translate(60 62)">${FIN}</g></g>${ST(60, 34)}</svg>`,
+      `<svg viewBox="0 0 120 84">${BASE(58)}<circle class="fkh-rg" cx="60" cy="74" r="6" fill="none" stroke="#ff8a1f" stroke-width="2"/><g class="fkh-hit">${COIN(60, 16, '#2b3044')}</g>${COIN(40, 22, '#f4efe2')}${COIN(80, 20, '#f4efe2')}<g class="fkh-go">${ST(60, 58)}</g></svg>`];
+    return { css, pics };
+  }
   const HOWTO = {
     ja: { pad: "ノートPCのタッチパッドなら：位置を決めて1回クリックすると狙いに入り、もう1回クリックで発射", title: '操作のしかた', m: ['マウスを左右に動かして位置を決める', 'クリックしたまま下へ引く。引くほど強い', '引いたまま左右で角度を調整', 'ボタンを離して打つ'], t: ['左右にスライドして位置を決める', 'そのまま下へスライド。引くほど強い', '指をつけたまま左右で角度を調整', '指を離して打つ'], undo: 'ストライカーのそばに戻すとやり直し', never: 'もう表示しない', note: '操作のしかたは「{r}」からいつでも見られます', ok: 'わかった' },
     en: { pad: "On a laptop touchpad: place it, click once to start aiming, click again to strike", title: 'How to play', m: ['Move the mouse left/right to place the striker', 'Hold the button and pull down — further is harder', 'Still holding, move left/right to aim', 'Let go to strike'], t: ['Slide left/right to place the striker', 'Keep going and slide down — further is harder', 'Finger still down, move left/right to aim', 'Lift your finger to strike'], undo: 'Back to the striker to cancel', never: "Don't show again", note: 'You can always see the controls in "{r}"', ok: 'Got it' },
@@ -407,9 +424,9 @@
       return `<p class="u pad">💻 <b>${esc(head)}</b>${head ? '<br>' : ''}${esc(body)}<br>${esc(H.undo)}</p>`;
     }
     function howtoCard(done) {   // a big card on the first turn: the steps for this device; "don't show again" turns it off for good
-      const H = HOWTO[lang] || HOWTO.en, steps = H[mousey() ? 'm' : 't'], ic = ['↔', '↓', '↔', '☝'];
+      const H = HOWTO[lang] || HOWTO.en, steps = H[mousey() ? 'm' : 't'], HP = howPics('crhow', '#c23a7a', '#fdf0f6');
       const d = document.createElement('div'); d.className = 'crhow'; d.dir = lang === 'ar' ? 'rtl' : 'ltr';
-      d.innerHTML = `<div class="crhow-c" role="dialog" aria-modal="true"><h2>${esc(H.title)}</h2><ol>${steps.map((x, i) => `<li><i>${ic[i]}</i><span>${esc(x)}</span></li>`).join('')}</ol>${padBlock(H)}<label><input type="checkbox"> ${esc(H.never)}</label><p class="n">${esc(H.note.replace('{r}', t('bv.rules')))}</p><button type="button">${esc(H.ok)}</button></div>`;
+      d.innerHTML = `<style>${HP.css}</style><div class="crhow-c" role="dialog" aria-modal="true"><h2>${esc(H.title)}</h2><ol class="hp">${steps.map((x, i) => `<li><i>${i + 1}</i>${HP.pics[i]}<span>${esc(x)}</span></li>`).join('')}</ol>${padBlock(H)}<label><input type="checkbox"> ${esc(H.never)}</label><p class="n">${esc(H.note.replace('{r}', t('bv.rules')))}</p><button type="button">${esc(H.ok)}</button></div>`;
       const close = () => { if (d.querySelector('input').checked) { try { localStorage.setItem(HK, 'off'); } catch (e) {} } d.remove(); cardEl = null; done && done(); };
       d.querySelector('button').onclick = close;
       ['pointerdown', 'pointermove', 'pointerup'].forEach(k => d.addEventListener(k, e => e.stopPropagation()));
@@ -808,5 +825,5 @@
   }
 
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.carrom = { online: { lens: l => [['b1', sizeName(1, l)], ['m25', sizeName(25, l)]] }, levels: 20, sides: true, modes: ['ai', 'pvp'], table: true, mx: true, tableModes: ['ai', 'pvp'], sizes: SIZES, size0: 1, sizeLabel, sizeName, levelInfo, start, SND, TXT, Hand, HOW, HOWTO, how, BoardPick, feelOf };
+  window.Atlas3D.carrom = { howPics, online: { lens: l => [['b1', sizeName(1, l)], ['m25', sizeName(25, l)]] }, levels: 20, sides: true, modes: ['ai', 'pvp'], table: true, mx: true, tableModes: ['ai', 'pvp'], sizes: SIZES, size0: 1, sizeLabel, sizeName, levelInfo, start, SND, TXT, Hand, HOW, HOWTO, how, BoardPick, feelOf };
 })();
