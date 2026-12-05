@@ -200,3 +200,14 @@ html[dir=rtl] .hfr-num{margin-right:0;margin-left:8px}
    (‹ and ⏸ stay live under it); only the card itself takes taps */
 .clearov{pointer-events:none}
 .clearov .cbox{pointer-events:auto}
+/* the hive's overlays (board.js: .mb-ovl.hx): hexagonal rings drawn as SVG, the start is a honey drop in a dashed hex */
+.mb-ovl.hx .mb-o::before,.mb-ovl.hx .mb-o::after{display:none}
+.mb-o .hxr{display:none}
+.mb-ovl.hx .mb-o .hxr{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;animation:mbPulse 1.3s ease-in-out infinite}
+.mb-ovl.hx .mb-start .hxr polygon{stroke:#fffbea;stroke-width:5;stroke-dasharray:9 6;filter:drop-shadow(0 0 1.5px rgba(150,80,0,.9))}
+.mb-ovl.hx .mb-start .hxd{position:relative;width:52%;height:52%;fill:#ffd34d;stroke:#fffbea;stroke-width:2.4;stroke-linejoin:round;filter:drop-shadow(0 1px 1px rgba(130,70,0,.8))}
+.mb-ovl.hx .mb-start .hxd path+path{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
+.mb-ovl.hx .mb-from .hxr polygon{stroke:#8a4a00;stroke-width:6;paint-order:stroke}
+.mb-ovl.hx .mb-safe .hxr polygon{stroke:#2f7a2f;stroke-width:6;fill:rgba(255,255,240,.45)}
+.mb-ovl.hx .mb-mine .hxr polygon{stroke:#5b4fd0;stroke-width:6}
+.mb-ovl.hx .mb-wrong .hxr polygon{stroke:#b23a22;stroke-width:7}
