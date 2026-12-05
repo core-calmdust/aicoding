@@ -195,9 +195,9 @@ table.score tr.tot td{font-size:17px;font-weight:900;border-bottom:0}
 /* チュートリアルの付箋 */
 .coach{position:fixed;left:50%;transform:translateX(-50%) rotate(-1deg);width:min(360px,92vw);background:#fff3a8;color:#2a1d14;border-radius:4px;box-shadow:0 6px 16px #0007;padding:10px 12px 10px;z-index:33;font-family:'Klee One',cursive;font-weight:600}
 .coach.over{z-index:34}
-.coach .ct{font-size:11px;letter-spacing:.1em;color:#8a6a1a;font-family:'Zen Kaku Gothic New'}
+.coach .ct{font-size:12px;letter-spacing:.1em;color:#8a6a1a;font-family:'Zen Kaku Gothic New'}
 .coach .cb{font-size:15px;line-height:1.6;margin-top:2px}
-.coach .cq{position:absolute;right:8px;top:6px;font-size:11px;color:#8a6a1a;font-family:'Zen Kaku Gothic New';padding:4px}
+.coach .cq{position:absolute;right:4px;top:0;min-width:48px;min-height:44px;font-size:13px;font-weight:700;color:#8a6a1a;font-family:'Zen Kaku Gothic New';padding:0 8px;display:flex;align-items:center;justify-content:center}
 .coach.nudge{animation:nudge .35s}
 @keyframes nudge{30%{transform:translateX(-52%) rotate(-2deg)}60%{transform:translateX(-48%) rotate(0)}}
 .cring{position:fixed;border:3px solid #ffd23a;border-radius:10px;box-shadow:0 0 0 4px #ffd23a55,0 0 18px #ffd23a;pointer-events:none;z-index:32}
@@ -362,3 +362,33 @@ html[lang=ar] .lg-ja,html[lang=ar] .bt-ja,html[lang=hi] .lg-ja{letter-spacing:0}
 .cardwrap.flip .card2{will-change:transform}
 .cardwrap.flip::before{transform:translate(-50%,-50%) scale(1);animation-name:glow2;will-change:opacity}
 @keyframes glow2{0%{opacity:0}35%,50%{opacity:1}80%,100%{opacity:0}}
+/* 小さい文字の下限（レビュー第3回 5）：スマホ12px・PC13px */
+.potbtn small{font-size:12px}
+@media (hover:hover) and (pointer:fine) and (min-width:1040px){.potbtn small,.invgrid div,.shopit small,.fb,.chipb small{font-size:max(13px,1em)}}
+/* スマホのタイトル（レビュー第3回 9）：絵は画面の内側に収め、ヘッダーと間を空け、ALPHA まで1画面に入る高さに */
+@media not all and (min-width:1200px) and (min-aspect-ratio:1/1){
+  .tart{height:clamp(140px,24vh,640px);margin-top:16px;width:min(calc(100% - 16px),calc(24vh * 1.9))}
+  .tcards{right:4%;width:54%}
+  .cover{padding:8px 0 16px}
+}
+html:not([lang=ja]):not([lang=zh]):not([lang=zh-TW]):not([lang=ko]) .lg-ja{letter-spacing:.08em}
+/* 余白の段階（レビュー第3回 8）：4/8/12/16/24/32/48 だけを使う */
+:root{--sp1:4px;--sp2:8px;--sp3:12px;--sp4:16px;--sp5:24px;--sp6:32px;--sp7:48px}
+.mbox{padding:var(--sp4)}.shopit{padding:var(--sp2)}.potbtn{padding:var(--sp1) var(--sp3);gap:var(--sp2)}
+.chipa{padding:0 var(--sp4)}.btns{gap:var(--sp2)}.leggrid{gap:var(--sp2)}.leggrid div{padding:var(--sp1) var(--sp2)}
+.dice{gap:var(--sp3)}.pens{gap:var(--sp1);padding:0 var(--sp2)}
+/* スマホの下の帯：ペン・持ち物・記録・手番を終えるの上端と高さをそろえ、持ち物と記録は同じ幅 */
+.foot{gap:var(--sp2);margin-top:var(--sp2);align-items:stretch}
+.foot .pens,.foot .fb,.foot .end{height:48px!important;min-height:48px;box-sizing:border-box;margin:0}
+.foot .pens{flex:1.2 1 0;min-width:0}.foot .fb{flex:1 1 0;min-width:0;padding:0 var(--sp1)}.foot .end{flex:1.7 1 0;min-width:0}
+.tray{padding:var(--sp2) var(--sp2) calc(var(--sp2) + env(safe-area-inset-bottom))}
+@media (hover:hover) and (pointer:fine) and (min-width:1040px) and (min-aspect-ratio:3/4){
+  .tray{padding:calc(16px * var(--s,1))}
+  .foot .pens,.foot .fb,.foot .end{height:calc(48px * var(--s,1))!important}
+  .foot .end{flex:1 0 100%}
+  /* 記録：暗い箱をやめ、紙のメモのような罫線。空のときは説明を出す */
+  .log{background:none;border-top:1px dashed #e8cf9a66;border-radius:0;padding:var(--sp2) 0 0;font-size:calc(13px * var(--s,1))}
+  .log:empty::before{content:attr(data-empty);opacity:.6;font-style:italic}
+}
+@media (max-height:760px){.foot .pens,.foot .fb,.foot .end{height:44px!important;min-height:44px}.foot{margin-top:var(--sp1)}}
+.btn,.chipa,.fb,.end,.potbtn,.shopit,.chipb,.pop button{font-family:'Zen Kaku Gothic New',sans-serif}

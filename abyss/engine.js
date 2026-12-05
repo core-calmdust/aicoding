@@ -16,7 +16,7 @@ const key = (x, y) => x + ',' + y;
 const inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
 const secOf = (x, y) => (y < 6 ? 0 : 2) + (x < 5 ? 0 : 1); // 0=左上 1=右上 2=左下 3=右下
 const cheb = (a, b, x, y) => Math.max(Math.abs(a - x), Math.abs(b - y));
-const wpn = S => S.weapon + S.might + (S.wf || 0), arm = S => S.armor + (S.af || 0);
+const wpn = S => Math.min((D.RULE && D.RULE.weaponCap) || 99, S.weapon + S.might + (S.wf || 0)), arm = S => S.armor + (S.af || 0);
 
 // ---- 地図を作る ----
 function transform(sec, mir, rot) {
@@ -141,9 +141,9 @@ function newRun(seed, diff, ghost) {
   return S;
 }
 function descend(S, ev) {
-  S.floor++; S.cleared = (S.cleared || 0) + 1; S.score0 = (S.score0 || 0) + floorScore(S);
+  S.floor++; S.cleared = (S.cleared || 0) + 1; S.score0 = (S.score0 || 0) + floorScore(S); S.floorT0 = S.turn;
   const left = S.torch;
-  S.torch = S.floor >= S.floors && D.RULE.bossFull ? S.torchMax : Math.min(S.torchMax, S.torch + Math.ceil(S.torchMax * D.RULE.torchCarry)); S.shadow = null; S.route = []; S.marks = []; S.memo = []; S.wf = 0; S.af = 0; S.might = 0; S.ghost = null; S.boss = null;
+  S.torch = S.floor >= S.floors && D.RULE.bossFull ? (S.torchMax += (D.RULE.bossTorch || 0)) : Math.min(S.torchMax, S.torch + Math.ceil(S.torchMax * D.RULE.torchCarry)); S.shadow = null; S.route = []; S.marks = []; S.memo = []; S.wf = 0; S.af = 0; S.might = 0; S.ghost = null; S.boss = null;
   S.hp = Math.min(S.hpMax, S.hp + D.RULE.stairsHeal + Math.floor(left * (D.RULE.torchHeal || 0)));
   if (S.food > 0) S.food--; else { S.hpMax = Math.max(8, S.hpMax - 2); S.hp = Math.min(S.hp, S.hpMax); ev.push({ t: 'hungry' }); }
   genMap(S); S.route.push([S.x, S.y]); S.seen = {}; see(S);
@@ -240,7 +240,7 @@ function hitFoe(S, f, n, ev) {
 function target(S, tid) { const a = adjFoes(S); return a.find(f => f.id === tid) || a[0]; }
 function act(S, a) {
   const ev = []; if (S.over) return ev;
-  if (a.a === 'miracle') { if (!S.pending || S.pending.type !== 'miracle') return ev; S.pending = null; if (a.op === 'torch') { S.torch = Math.min(S.torchMax, S.torch + 4); ev.push({ t: 'erase', n: 4 }); } else if (a.op === 'hp') { S.hp = Math.min(S.hpMax, S.hp + 4); ev.push({ t: 'heal', n: 4 }); } else { S.weapon++; ev.push({ t: 'buff', k: 'weapon' }); } return ev; }
+  if (a.a === 'miracle') { if (!S.pending || S.pending.type !== 'miracle') return ev; S.pending = null; if (a.op === 'torch') { S.torch = Math.min(S.torchMax, S.torch + 4); ev.push({ t: 'erase', n: 4 }); } else if (a.op === 'hp') { S.hp = Math.min(S.hpMax, S.hp + 4); ev.push({ t: 'heal', n: 4 }); } else { if (D.RULE.miracleFloor) S.wf = (S.wf || 0) + 1; else S.weapon++; ev.push({ t: 'buff', k: 'weapon' }); } return ev; }
   if (a.a === 'chest') return chestAct(S, a, ev);
   if (a.a === 'remains') return remainsAct(S, a, ev);
   if (a.a === 'shop') return shopAct(S, a, ev);
@@ -261,7 +261,7 @@ function act(S, a) {
         const sec = S.secs[secOf(x, y)];
         if (!sec.open) { sec.open = 1; ev.push({ t: 'unfold', s: secOf(x, y) }); const u = Math.min(S.torch, D.RULE.unfoldTorch); if (u) { S.torch -= u; ev.push({ t: 'torch', left: S.torch, n: u }); } }
         const c = S.cells[y][x];
-        if (c.t === '^') { const n = Math.max(1, 2 + (S.floor - 1) - arm(S)); S.hp -= n; ev.push({ t: 'trap', n, x, y }); S.marks.push({ k: 'o', c: 'red', x, y, n: '−' + n }); }
+        if (c.t === '^') { const n = Math.max(1, (D.RULE.trapBase || 2) + (S.floor - 1) - arm(S)); S.hp -= n; ev.push({ t: 'trap', n, x, y }); S.marks.push({ k: 'o', c: 'red', x, y, n: '−' + n }); }
       }
       see(S); arrive(S, ev); break;
     }
@@ -463,8 +463,8 @@ function stepToward(S, x0, y0, tx, ty, ghost) {
 }
 function explored(S) { let n = 0; forCells(S, (c, x, y) => { if (S.seen[key(x, y)]) n++; }); return n / (W * H); }
 function shopPrice(S, it) { return it ? Math.round(it.price * (1 + .3 * ((S.floor || 1) - 1))) : 0; }
-function floorScore(S) { return S.torch * 2 + S.secs.filter(s => s.open).length * 5 + Math.round(explored(S) * 35) + 15; }
-function scoreParts(S) { const win = S.over === 'win'; const base = (S.score0 || 0) + S.kills * 3 + (win ? floorScore(S) : 0); const earned = S.silver + (S.spent || 0); const sil = win ? earned * 2 : Math.floor(earned / 2); const sub = base + sil + (win ? 100 : 0); return { base, sil, master: win ? 100 : 0, mult: win ? 1.5 : 1, total: Math.round(sub * (win ? 1.5 : 1)) }; }
+function floorScore(S) { return Math.max(0, (D.RULE.turnPar || 0) - (S.turn - (S.floorT0 || 0))) * (D.RULE.turnScore || 0) + S.torch * (D.RULE.torchScore || 2) + S.secs.filter(s => s.open).length * 5 + Math.round(explored(S) * (D.RULE.exploreScore == null ? 35 : D.RULE.exploreScore)) + 15; }
+function scoreParts(S) { const win = S.over === 'win'; const base = (S.score0 || 0) + S.kills * (D.RULE.killScore == null ? 3 : D.RULE.killScore) + (win ? floorScore(S) : 0); const earned = S.silver + (S.spent || 0); const sil = win ? Math.round(earned * (D.RULE.silverWin || 2)) : Math.floor(earned / 2); const sub = base + sil + (win ? 100 : 0); return { base, sil, master: win ? 100 : 0, mult: win ? 1.5 : 1, total: Math.round(sub * (win ? 1.5 : 1)) }; }
 function score(S) { return scoreParts(S).total; }
 
 G.ScrawlEngine = { shopPrice, scoreParts, wpn, arm, floorScore, W, H, newRun, roll, options, act, endTurn, reach, pathTo, echoCells, adjFoes, adjLocked, adjScratch, foeAt, secOf, edgeOpen, doorAt, isDoorCell, explored, score, key, transform, cheb };
