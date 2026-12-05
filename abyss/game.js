@@ -553,7 +553,7 @@ function showResult() {
   meta.runs++; if (win) meta.wins++; meta.best = Math.max(meta.best || 0, S.score || 0);
   if (!win) meta.ghost = { x: S.x, y: S.y, route: S.route.slice(-80), cls: 'knight', floor: S.floor };
   store(META, meta); clearSave();
-  const rows = [[T('res.floor'), `${S.floor}/3`], [T('res.prev'), S.score0 || 0], [T('res.silver'), S.silver], [T('res.kills'), S.kills * 3], [T('res.torch'), S.torch * 2], [T('res.secs'), S.secs.filter(s => s.open).length * 5], [T('res.map'), Math.round(E.explored(S) * 20)], [T('res.stairs'), win ? 40 : 0]];
+  const rows = [[T('res.floor'), `${S.floor}/3`], [T('res.prev'), S.score0 || 0], [T('res.silver'), S.silver * 2], [T('res.kills'), S.kills * 3], [T('res.torch'), S.torch * 2], [T('res.secs'), S.secs.filter(s => s.open).length * 5], [T('res.map'), Math.round(E.explored(S) * 35)], [T('res.stairs'), win ? 40 : 0]];
   const b = openModal(`<h3 class="mt ${win ? 'gold' : 'bad'}">${win ? T('res.win') : T('res.dead')}</h3><p class="q">${win ? T('res.win.p') : T('res.dead.p', { n: S.floor })}</p>
     <table class="score">${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}<tr class="tot"><td>${T('res.total')}</td><td>${S.score}</td></tr></table>
     <p class="small">${T('res.best', { n: meta.best })}</p>

@@ -209,7 +209,7 @@ window.SCRAWL_L["fr"] = {
 "res.win.p": "Vos cartes griffonnées sont le récit de votre aventure.",
 "res.dead": "Vous êtes tombé…",
 "res.dead.p": "Tombé à l’étage {n}. Vos restes resteront sur la carte du prochain aventurier.",
-"res.silver": "Argent",
+"res.silver": "Argent ×2",
 "res.torch": "Torche restante ×2",
 "res.kills": "Ennemis abattus ×3",
 "res.secs": "Secteurs ouverts ×5",
