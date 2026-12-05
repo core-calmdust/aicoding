@@ -321,14 +321,14 @@
       b('patolli6', { body: 'book', c: [0x2a4a8a, 0xfbfaf4, 0xf0c040], hc: [0x5a4a3a], sc: 0x12a4b8 }, 'フクゲンベア|Restorbear|复原熊熊|復原熊熊|후쿠겐베어|Ресторбер|रेस्टोरबेयर|ريستوربير'),
       b('patolli7', { body: 'xboard', c: [0xd8bd7c, 0x12a4b8, 0xd8452c], cape: 0xd8452c }, 'マクイルショチトル|Macuilxochitl|五花神|五花神|마쿠일쇼치틀|Макуильшочитль|माकुइलशोचित्ल|ماكويلشوتشيتل'),
     ],
-    ludo: [
-      b('sleepy', { a: 'monkey', c: [0xc8c0b8, 0xfff4ee, 0xff8a3a], held: 'die', ex: ['scarf'], sc: 0xff8a3a }, 'ラングッキー|Languree|叶猴仔|葉猴仔|랑굿키|Лангури|लंगूरी|لانغوري'),
-      b('merchant', { a: 'camel', c: [0xd8b080, 0xfff0dc, 0xe83a5a], hat: 'turban', hc: [0xe83a5a, 0xffd65a], held: 'die' }, 'ラジャクダ|Rajcamel|拉贾驼驼|拉賈駝駝|라자쿠다|Раджкэмел|राजकैमल|راجكاميل'),
-      b('trickster', { a: 'cat', c: [0xf0b060, 0xfff4e0, 0x3a9a5a], held: 'die', ex: ['scarf'], sc: 0x3a9a5a, mouth: 'w' }, 'チョウパルニャ|Chaupurr|乔帕喵|喬帕喵|조파루냐|Чаупурр|चौपर|تشاوبر'),
-      b('scholar', { a: 'dog', c: [0xd8c0a0, 0xfff6ea, 0x3a6ad8], hat: 'tophat', held: 'book', ex: ['monocle'] }, 'トッキョワン|Patenpup|专利汪|專利汪|돗쿄완|Патенпап|पेटेनपप|باتينباب'),
-      b('cool', { a: 'tiger', c: [0xffa040, 0xfff4e6, 0x2a2a38], held: 'die', ex: ['necklace'] }, 'ベンガルガー|Bengalgar|孟加虎虎|孟加虎虎|벵가루가|Бенгалгар|बंगालगर|بنغالغار'),
-      b('knight', { a: 'elephant', c: [0xb8bcd0, 0xf0f2fa, 0xd83a4a], hat: 'helmet', hc: [0xd83a4a, 0xffd65a], held: 'shield', ex: ['armor'], ac: 0xd83a4a }, 'イクサゾウ|Warphant|战象象|戰象象|이쿠사조|Уорфант|वॉरफ़ैंट|وورفانت'),
-      b('king', { a: 'lion', c: [0xf0c070, 0xfff4e0, 0xe83a5a], hat: 'turban', hc: [0xfbfaf4, 0xffd65a], held: 'die', ex: ['cape', 'necklace', 'longbeard'], bc: 0x3a3040, cape: 0x2a8a4a }, 'アクバライオン|Akbarion|阿克巴狮宝|阿克巴獅寶|아쿠바라이온|Акбарион|अकबरियन|أكباريون'),
+    ludo: [   // ルドー (2026-12-05, ゴルフ水準に作り直し): every boss IS a thing of the game — a pawn, the die, the cloth cross board of pachisi, the papers of 1896, the star square, the home triangles, and the whole board (Akbar's courtyard, UR). Bodies: atlas/avatars/boss/ludo.js
+      b('ludo1', { body: 'pawn', c: [0xd8283c, 0xfff4ee, 0xff8a3a], sc: 0xff8a3a }, 'ラングッキー|Languree|叶猴仔|葉猴仔|랑굿키|Лангури|लंगूरी|لانغوري'),
+      b('ludo2', { body: 'die', c: [0xd8b080, 0xfff0dc, 0xe83a5a], hc: [0xe83a5a, 0xffd65a], rc: 0xe83a5a }, 'ラジャクダ|Rajcamel|拉贾驼驼|拉賈駝駝|라자쿠다|Раджкэмел|राजकैमल|راجكاميل'),
+      b('ludo3', { body: 'cloth', c: [0xb8282e, 0xfff4e0, 0xffd65a], sc: 0x3a9a5a }, 'チョウパルニャ|Chaupurr|乔帕喵|喬帕喵|조파루냐|Чаупурр|चौपर|تشاوبر'),
+      b('ludo4', { body: 'patent', c: [0xd8c0a0, 0xfff6ea, 0x3a6ad8], hc: [0x2a2a38, 0x3a6ad8], rc: 0x2a2a48 }, 'トッキョワン|Patenpup|专利汪|專利汪|돗쿄완|Патенпап|पेटेनपप|باتينباب'),
+      b('ludo5', { body: 'star', c: [0xffa040, 0xfff4e6, 0x2a2a38], rc: 0x2a2a38 }, 'ベンガルガー|Bengalgar|孟加虎虎|孟加虎虎|벵가루가|Бенгалгар|बंगालगर|بنغالغار'),
+      b('ludo6', { body: 'home', c: [0xb8bcd0, 0xf0f2fa, 0xd83a4a], hc: [0xd83a4a, 0xffd65a], rc: 0xd83a4a }, 'イクサゾウ|Warphant|战象象|戰象象|이쿠사조|Уорфант|वॉरफ़ैंट|وورفانت'),
+      b('ludo7', { body: 'board', c: [0xf0c070, 0xfff4e0, 0xe83a5a], hc: [0xfbfaf4, 0xffd65a], cape: 0x2a8a4a }, 'アクバライオン|Akbarion|阿克巴狮宝|阿克巴獅寶|아쿠바라이온|Акбарион|अकबरियन|أكباريون'),
     ],
     carrom: [   // キャロム (2026-12-05, ゴルフ水準に作り直し): every boss IS a thing of the game — a white man, a black man, the striker, a corner pocket, the baseline with its arrows, the red queen, and the whole board with its four pockets (UR). Bodies: atlas/avatars/boss/carrom.js
       b('carrom1', { body: 'white', c: [0xf2dcb0, 0xfff0dc, 0x3aa84a] }, 'ヤシリン|Palmirrel|椰栗栗|椰栗栗|야시린|Палмирел|पामिरल|باميريل'),
