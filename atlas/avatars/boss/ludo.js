@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   if (!window.AtlasBoss3D || !AtlasBoss3D.kit) return;
-  const { K, T, V3, blob, mesh, M, ell, face, alive, INK, noShadow, shade, pl, fixed, goldM, gemM, cone, cyl, tor, put, HATS, PROPS, capeOn } = AtlasBoss3D.kit;
+  const { K, T, V3, blob, mesh, M, ell, face, alive, INK, noShadow, shade, pl, fixed, goldM, gemM, cone, cyl, tor, put, HATS, PROPS, capeOn, tierUp } = AtlasBoss3D.kit;
   const brows = (g, surf, gap, v) => [-1, 1].forEach(s => { const p = surf(s * gap, v), b = mesh(new T.SphereGeometry(1, 16, 10), fixed(INK)); b.scale.set(.1, .028, .02); b.position.copy(p.p).addScaledVector(p.n, .008); b.lookAt(b.position.clone().add(p.n)); b.rotateZ(-s * .32); g.add(b); });
   const stars = (g, y, R = 1.3) => { const n0 = g.children.length; for (let i = 0; i < 7; i++) { const a = Math.PI * (1.05 + i / 6 * .9); K.sparkle(g, [Math.cos(a) * R, y - Math.sin(a) * .7, -.45 + Math.sin(a) * .2], .07 + (i % 3) * .025); } g.children.forEach((ch, i) => { if (i >= n0) ch.userData.fx = true; }); };
   const hat = (g, kind, hc, L, p, s = .8, rx = 0, rz = 0) => { const hg = new T.Group(); (HATS[kind] || HATS.none)(hg, hc, L); hg.scale.setScalar(s); hg.position.set(...p); hg.rotation.set(rx, 0, rz); g.add(hg); return hg; };
@@ -45,6 +45,8 @@
       arms(0xc8c0b8, .66, .76);
       const fs = ell(V3(0, 1.52, .3), [.3, .28, .2]);
       eyes = face(g, fs, { er: .065, gap: .12, v: .04, mouth: 'w', mw: .05, by: .1, bx: .09 });
+      if (R1) hat(g, 'turban', [0xffa020, 0xd8283c], L, [0, 2.0, -.02], .62);
+      if (R2) { const cg = new T.Group(); capeOn(cg, pl(0xc83a9a, { rough: .7 })); cg.scale.set(1.5, 1.25, 1.5); cg.position.set(0, .05, -.05); g.add(cg); }
       if (R1) { const sc = pl(m.sc || 0xff8a3a); put(g, tor(.36, .07, sc), [0, 1.12, .02], [Math.PI / 2 - .1, 0, 0]); blob(g, sc, [.18, .96, .3], [.07, .16, .04], [0, 0, .3]); held = new T.Group(); K.sq(held, fixed(0xf8f2e4), [0, 0, 0], [.26, .26, .26], .3); blob(held, fixed(0xd8283c), [0, 0, .132], [.035, .035, .01]); held.rotation.set(.3, .5, .1); held.position.set(-.8, .7, .3); }
       if (R2) { for (let i = 0; i < 13; i++) { const a = Math.PI * (.08 + i / 12 * .84); blob(g, L ? goldM() : pl(i % 2 ? 0xffa020 : 0xffd040, { rough: .9 }), [Math.cos(a) * .55, .66 - Math.sin(a) * .12 + .12, .2 + Math.sin(a) * .25], .06); } }
       head = [1.1, .8, .1]; top = [0, 2.15, 0, 0];
@@ -61,7 +63,7 @@
       const fsh = ell(V3(-.66, 1.98, .53), [.2, .17, .26]);
       eyes = face(g, (u, v) => { const r = fsh(u, v); return r; }, { er: .05, gap: .09, v: .03, mouth: 'smile', mw: .04, my: .12, by: .09, bx: .06 });
       if (rank >= .15) brows(g, fsh, .09, .09);
-      if (R1) hat(g, 'turban', m.hc || [0xe83a5a, 0xffd65a], L, [-.66, 2.12, .5], .36);
+      if (R1) hat(g, 'turban', m.hc || [0xe83a5a, 0xffd65a], L, [-.66, 2.16, .5], .56);
       if (R2) { const cl = pl(m.rc || 0xe83a5a, { rough: .8 }); K.sq(g, cl, [0, 1.62, 0], [1.26, .08, 1.26], .3); for (let i = 0; i < 8; i++) blob(g, L ? goldM() : fixed(0xffffff, { rough: .1, sheen: 0xffffff, sheenK: .8 }), [-.5 + i * .14, 1.58, .64], [.03, .03, .01]); for (let i = 0; i < 6; i++) blob(g, AC, [-.5 + i * .2, 1.48, .65], [.03, .06, .03]); }
       head = [1.3, .9, .1]; top = [0, 2.3, 0, 0];
     } else if (k === 'cloth') {
@@ -79,7 +81,9 @@
       const fs = flatS(0, 1.64, .06);
       eyes = face(g, fs, { er: .07, gap: .13, v: .0, mouth: 'w', mw: .05, by: .09, bx: .08 });
       held = new T.Group(); [0, 1, 2].forEach(i => { const cw = blob(held, fixed(0xf8f0e0, { rough: .3 }), [i * .1 - .1, i % 2 * .05, 0], [.06, .04, .08]); }); held.position.set(-1.05, 1.0, .2);
-      if (R1) { const sc = pl(m.sc || 0x3a9a5a); put(g, tor(.3, .06, sc), [0, 1.4, .02], [Math.PI / 2, 0, 0]); }
+      if (R1) { const sc = pl(m.sc || 0x3a9a5a); put(g, tor(.3, .06, sc), [0, 1.4, .02], [Math.PI / 2, 0, 0]); hat(g, 'turban', [0x3a9a5a, 0xffd65a], L, [0, 2.12, -.02], .5); }
+      if (R2) [[0, 2.06, 0], [0, .06, Math.PI], [-1.0, 1.06, Math.PI / 2], [1.0, 1.06, -Math.PI / 2]].forEach(([x0, y0, rz]) => { const ts = new T.Group(); put(ts, cyl(.03, .03, .12, goldM(), 8), [0, .06, 0]); put(ts, cone(.1, .3, L ? goldM() : pl(0xffc030, { rough: .8 }), 12), [0, -.12, 0], [Math.PI, 0, 0]); ts.position.set(x0 + Math.sin(rz) * -.05, y0, .06); ts.rotation.z = rz + Math.PI; if (y0 > 2) return; g.add(ts); });
+      if (R2) [[0, 1.86], [0, .3], [-.76, 1.06], [.76, 1.06], [0, .62], [-.42, 1.06], [.42, 1.06]].forEach(([x0, y0]) => { put(g, cyl(.08, .08, .02, fixed(0xe8eef4, { rough: .05, sheen: 0xffffff, sheenK: .8 }), 16), [x0, y0, .07], [Math.PI / 2, 0, 0]); put(g, tor(.08, .015, goldM()), [x0, y0, .075]); });
       if (R2) { [[0, 2.02], [0, .1], [-.96, 1.06], [.96, 1.06]].forEach(([x0, y0]) => { for (let i = -1; i <= 1; i++) blob(g, AC, [x0 + (y0 === 1.06 ? 0 : i * .14), y0 + (y0 === 1.06 ? i * .14 : 0), .06], [.03, .03, .02]); }); [[-.95, .74], [.95, .74]].forEach(([x0, y0]) => blob(g, pl(0xd82838), [x0, y0, .05], [.04, .12, .04])); }
       head = [1.4, .9, .1]; top = [0, 2.2, 0, 0];
     } else if (k === 'patent') {
@@ -115,7 +119,8 @@
       eyes = face(g, fs, { er: .075, gap: .16, v: .02, mouth: 'w', mw: .06, by: .1, bx: .1 });
       blob(g, pl(0xd86a6a), [0, 1.0, .24], [.05, .035, .02]);
       if (rank >= .6) brows(g, fs, .16, .14);
-      if (R1) { hat(g, 'tiara', m.hc || [0xffd65a], L, [0, 1.96, .02], .44); [-1, 1].forEach(s => blob(g, gemM(0x46c8a0), [s * .3, 1.3, .14], [.04, .05, .03])); }
+      if (R1) { hat(g, 'tiara', m.hc || [0xffd65a], L, [0, 1.98, .02], .82); [-1, 1].forEach(s => blob(g, gemM(0x46c8a0), [s * .3, 1.3, .14], [.04, .05, .03])); }
+      if (R2) { const cp = mesh(new T.CylinderGeometry(1.0, 1.4, 1.9, 32, 1, true, Math.PI * .55, Math.PI * .9), pl(0x2a6a4a, { rough: .7 })); cp.material.side = T.DoubleSide; cp.position.set(0, 1.0, .05); g.add(cp); }
       if (R2) { const sa = pl(m.rc || 0x2a2a38, { rough: .8 }); K.sq(g, sa, [0, .9, .22], [1.5, .1, .04], .4, [0, 0, .55]); [-1, 1].forEach(s => put(g, tor(.07, .02, AC), [s * .86, 1.4, .1], [Math.PI / 2, 0, 0])); }
       head = [1.3, .9, .1]; top = [0, 2.2, 0, 0];
     } else if (k === 'home') {
@@ -149,6 +154,7 @@
       eyes = face(g, fs, { er: .06, gap: .1, v: .04, mouth: 'w', mw: .04, by: .07, bx: .07 });
       brows(g, fs, .1, .1);
       if (R1) hat(g, 'turban', m.hc || [0xfbfaf4, 0xffd65a], L, [0, 2.2, -.04], .74);
+      if (R2) { const cp = mesh(new T.CylinderGeometry(1.1, 1.5, 1.9, 32, 1, true, Math.PI * .55, Math.PI * .9), pl(0xb01a3a, { rough: .7 })); cp.material.side = T.DoubleSide; cp.position.set(0, .95, .1); g.add(cp); }
       if (R2) { put(g, tor(.4, .07, AC), [0, .42, .12], [Math.PI / 2 - .3, 0, 0]); blob(g, gemM(0x46c8a0), [0, .3, .3], [.08, .09, .04]); }
       if (L) capeOn(g, pl(m.cape || 0x2a8a4a));
       head = [1.4, .9, .1]; top = [0, 2.6, 0, 0];
@@ -166,6 +172,7 @@
     if (held) g.add(held);
     if (L && k !== 'board') blob(g, goldM(), k === 'home' ? [.45, .5, .67] : k === 'die' ? [.4, .6, .62] : [.36, .55, .2], [.08, .08, .04]);
     if (L) stars(g, top[1] - .2, k === 'board' ? 1.6 : 1.35);
+    if (k !== 'yard') tierUp(g, tier, k === 'board' || k === 'home' || k === 'cloth' ? { y: 1.15, r: 1.3, dais: 1.0 } : { y: 1.1, r: 1.1 });
     g.userData.head = head; g.userData.top = top;
     return alive(g, eyes);
   }

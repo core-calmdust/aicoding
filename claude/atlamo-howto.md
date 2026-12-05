@@ -27,6 +27,7 @@
 - roster（`atlas/npc/roster.js` の `BOSSES.<game>`）の各ボスの spec を `{ body: '<種類>', c: [主色, 第2色, アクセント], hc: [...], cape: ... }` にする。`body` がある game は、`atlas/avatars/sp-boss.js` がツールのページ（`atlas/tools/bosses.html`・`icons.html`）で `boss/<game>.js` を自動で読み込む（ページに足す作業は不要）。
 - 共通部品は `AtlasBoss3D.kit`（`sp-boss.js` の末尾で一覧）。ゲーム専用の帽子・持ち物を足すなら、自分のファイルの中で `HATS.xxx = …` / `PROPS.xxx = …`（名前はゲーム名を前につけて衝突を避ける）。
 - 段階の目安：R で帽子・道具、SR で衣装（R と並べて違いがはっきり見えること）、SSR/UR は金（`goldM()`）と星（golf.js の `gfStars`）。最上位（`sp.rank >= .99`）は UR らしく。
+- 段階の強化（2026-12-05、担当A）：N/R/SR/UR を縮小表示（40〜48px）で並べても差が分かること。R の帽子・道具は体の幅の半分ほどの大きさ、SR の衣装は体の輪郭か色の印象が変わるもの（ケープ・サッシュ・スカート・ベストなど。ケープは体の後ろで見えなくなりやすいので、平たい体は体より大きい半円筒の幕を後ろに置く）。SSR/UR は `kit.tierUp(g, tier, { y, r, z, dais, gem })`（sp-boss.js）で後光の金の輪と星の光、足もとの金の台座を足す（fn(sp, tier) の最後で呼ぶ）。確認は直す前と後を縮小の列つきで並べる。
 - 既存の体を `sp-boss.js` に持っているゲーム（domino の `dmTileBody`、diamond の `dmMarble`、riichi・gbmj の麻雀部品、cube4 の `cube*` の ex）は、そのゲームの担当が自分の `boss/<game>.js` に移し、`sp-boss.js` からその部分だけを消す（ほかのゲームの部分に触らない）。
 
 ## 2. 画像の書き出し
