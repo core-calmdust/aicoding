@@ -16,8 +16,12 @@
   const pushPend = () => { stack.slice().forEach(x => { if (!x.pend) return; delete x.pend; if (!shown(x.el)) { stack.splice(stack.indexOf(x), 1); return; } try { history.pushState(Object.assign({}, history.state, { ovBack: x.id, mTop: x.id }), ''); } catch (e) {} }); };
   ['pointerdown', 'keydown'].forEach(t => addEventListener(t, () => { lastInput = Date.now(); }, { capture: true, passive: true }));
   const OB = el => !!(el.dataset && 'ovback' in el.dataset);   // a game's own layer that opts in: data-ovback, shown while .on / .show (its close button: data-ovback-close)
-  const shown = el => el === PAGE ? pageOn() : el.classList.contains('show') || (OB(el) && el.isConnected && el.classList.contains('on'));
-  const LAYER = el => el.classList && (el.classList.contains('overlay') || el.classList.contains('rsg-ov') || el.classList.contains('grc-ov') || el.id === 'tutLayer' || OB(el));   // (rsg-ov: shared/resign.js's confirm)
+  // the header's ⚙ panel (shared/headerbar.js .hbo-pop: 全画面・言語・音 …, 2026-12-05): small, but the back closes it (and only it) —
+  // before, the back with the panel open left the page. Shown while .on; closed through its own close (el._obClose: the gear's state too)
+  const POP = el => !!(el.classList && el.classList.contains('hbo-pop'));
+  const ON = el => OB(el) || POP(el);
+  const shown = el => el === PAGE ? pageOn() : el.classList.contains('show') || (ON(el) && el.isConnected && el.classList.contains('on'));
+  const LAYER = el => el.classList && (el.classList.contains('overlay') || el.classList.contains('rsg-ov') || el.classList.contains('grc-ov') || el.id === 'tutLayer' || ON(el));   // (rsg-ov: shared/resign.js's confirm)
   // phones: the bottom tabs' full pages over the board — 戦績 (shared/record.js, body[data-it=rec]) and オンライン (body.mtab-online) —
   // count as one layer too: the back returns to the board's tab (the one that was chosen before), not off the game
   const PAGE = { page: 1 };
@@ -27,6 +31,7 @@
   const isDialog = el => {
     if (!el.isConnected) return false;
     const cs = getComputedStyle(el); if (cs.position !== 'fixed') return false;
+    if (POP(el)) return true;
     const r = el.getBoundingClientRect(); return r.width * r.height >= innerWidth * innerHeight * 0.5;
   };
   function opened(el) {
@@ -65,6 +70,7 @@
       try { if (to) to.click(); } catch (e) {}
       setTimeout(() => { popping = null; }, 60); return;
     }
+    if (typeof el._obClose === 'function') { try { el._obClose(); } catch (e) {} setTimeout(() => { popping = null; }, 60); return; }
     const btn = [...el.querySelectorAll('[data-close], .close, .closeBtn, .close-btn, .modal-close, .x, .mclose, .ov-close, [data-rt-act="close"], #tutSkip, [data-ovback-close], [data-a="close"], button[aria-label="閉じる"], button[aria-label="Close"]')].find(vis);
     try { if (btn) btn.click(); } catch (e) {}
     if (shown(el)) { try { (document.activeElement && document.activeElement !== document.documentElement ? document.activeElement : document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true })); } catch (e) {} }
@@ -94,7 +100,7 @@
       const el = r.target;
       if (el === document.body) { const on = pageOn(); if (on !== pageWas) { pageWas = on; if (on) opened(PAGE); else closed(PAGE); } if (!on && B().dataset.it && B().dataset.it !== 'rec') retIt = B().dataset.it; continue; }
       if (!LAYER(el)) continue;
-      const old = (r.oldValue || '').split(/\s+/), was = old.includes('show') || (OB(el) && old.includes('on')), now = shown(el);
+      const old = (r.oldValue || '').split(/\s+/), was = old.includes('show') || (ON(el) && old.includes('on')), now = shown(el);
       if (now && !was) opened(el); else if (!now && was) closed(el);
     }
   });

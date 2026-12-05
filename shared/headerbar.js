@@ -22,13 +22,18 @@
 // the browser's back closes the dialog on top (shared/overlayback.js, 2026-12-04 ユーザー「戻るボタンが効かない」) — every game with this bar
 // a tap on a result card's backdrop over the header's Home is that Home (shared/backthrough.js, 2026-12-05)
 if (!window.BackThrough && document.currentScript) { try { const sc = document.createElement('script'); sc.src = new URL('backthrough.js?v=1', document.currentScript.src).href; (document.head || document.documentElement).appendChild(sc); } catch (e) {} }
-if (!window.OverlayBack && document.currentScript) { try { const sc = document.createElement('script'); sc.src = new URL('overlayback.js?v=5', document.currentScript.src).href; (document.head || document.documentElement).appendChild(sc); } catch (e) {} }
+if (!window.OverlayBack && document.currentScript) { try { const sc = document.createElement('script'); sc.src = new URL('overlayback.js?v=6', document.currentScript.src).href; (document.head || document.documentElement).appendChild(sc); } catch (e) {} }
 (function () {
   // the game boards are not text: no selection box over them (a drag / long press across the board selected the squares' letters,
   // coordinates and piece names — every game, 2026-11-11)
   try { const st = document.createElement('style'); st.id = 'hb-noselect';
     st.textContent = '.board-area,.board-area *,.board-wrap,.board-wrap *,#boardWrap,#boardArea,#board,.board,.frame,.hand,.coords{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none}';
     (document.head || document.documentElement).appendChild(st); } catch (e) {}
+  // phones: the header's small icons (反転・オプション・ホーム, 28 px) answer a finger over a 44 px band (2026-12-05 ユーザー
+  // 「戻るボタンが効かない」「操作しにくい」): an invisible ::after stretches each one's tap area, a little less than the gap sideways
+  try { const st2 = document.createElement('style'); st2.id = 'hb-hit';
+    st2.textContent = '@media (pointer:coarse){.brand-r>a,.brand-r>button{position:relative}.brand-r>a::after,.brand-r>button::after{content:"";position:absolute;inset:-9px -3px}}';
+    (document.head || document.documentElement).appendChild(st2); } catch (e) {}
 'use strict';
 // PC layout (common spec): mouse + wide enough for left panel + board + right panel, and not a tall window; otherwise the phone layout
 const MQ = '(hover: hover) and (pointer: fine) and (min-width: 1040px) and (min-aspect-ratio: 3/4)';
@@ -1089,6 +1094,7 @@ function options(o) {
     const f = pop.querySelector('.hbo-row:not([hidden])'); if (f && matchMedia('(hover: hover)').matches) { const t = f.querySelector('button, a') || f; try { t.focus({ preventScroll: true }); } catch (e) {} } }
   function close(focus) { spClose(); if (open && o.onClose) try { o.onClose(); } catch (e) {} if (!open) return; open = false; pop.classList.remove('on'); gear.setAttribute('aria-expanded', 'false'); if (focus) try { gear.focus({ preventScroll: true }); } catch (e) {} }
   gear.addEventListener('click', e => { e.stopPropagation(); open ? close() : show(); });
+  pop._obClose = () => close();   // (shared/overlayback.js: the browser's back closes the panel, and the gear knows it)
   // (the language lists — shared/langsel.js .lsel-pop, the portal's .atlas-lpop — count as inside)
   document.addEventListener('pointerdown', e => { if (open && !pop.contains(e.target) && !gear.contains(e.target) && !(e.target.closest && e.target.closest('.lsel-pop, .atlas-lpop'))) close(); }, true);
   document.addEventListener('keydown', e => { if (open && e.key === 'Escape') { e.preventDefault(); close(true); } });
