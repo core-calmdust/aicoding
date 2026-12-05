@@ -20,7 +20,7 @@
   const BASE = 1.1;        // the bottom card's thickness (cm): the ground of level 0 is this far above the table
   const GAP = .18;         // the seam between tiles
   const TS = 26;           // a top texture spans this many cm
-  const LOOKS = ['hills', 'links', 'canyon', 'city', 'factory', 'moon', 'snow', 'volcano', 'jungle', 'haunt', 'reef', 'sky', 'toy'];
+  const LOOKS = ['hills', 'links', 'canyon', 'city', 'factory', 'moon', 'snow', 'volcano', 'jungle', 'haunt', 'reef', 'sky', 'toy', 'candy'];
   const lin = c => new (T().Color)(c).convertSRGBToLinear();
   const mats = {}, mat = (k, f) => mats[k] || (mats[k] = f());
   const share = g => { if (X.share) X.share(g); return g; };
@@ -42,10 +42,12 @@
     haunt: { F: ['#6f7a4a', '#5f6a40'], T: ['#6f7a4a', '#5f6a40'], R: ['#4e5a36', '#434e2e'], X: ['#3e4630', '#353c28'], W: ['#3e5a4a', '#2a4036'], G: ['#7fae5a', '#8cbb66'], B: ['#b9ab88'], k: ['#3a3048', '#2e2638'], P: ['#4a4a52', '#3a3a42'], H: ['#4a4a52'], V: ['#0c0a12'], side: ['#5a4e5e', '#3a3040'], lip: '#4a5236', sky: ['#2a2448', '#7a6a9a'], ground: '#3a4030', flag: '#b46bff' },
     reef: { F: ['#e8d9a8', '#ddcc98'], T: ['#e8d9a8', '#ddcc98'], R: ['#5aa07a', '#4a9070'], X: ['#3f8a6a', '#337a5c'], Y: ['#e08a7a', '#c8706a'], W: ['#0f3a6a', '#082a52'], G: ['#7fd8a0', '#8fe2ae'], B: ['#f2e6c0'], b: ['#c9b98a', '#b9a97a'], V: ['#06182a'], side: ['#c9b88a', '#9a8a62'], lip: '#dccb98', sky: ['#062c55', '#1f7fa8'], ground: '#d8c898', flag: '#ff6a8a' },
     sky: { F: ['#7ed05a', '#8edc66'], T: ['#7ed05a', '#8edc66'], R: ['#5aa63a', '#4a9630'], G: ['#a6e67a', '#b4ee88'], B: ['#f2e4b8'], f: ['#cfd8e2', '#b8c4d0'], V: ['#ffffff'], X: ['#5aa63a', '#4a9630'], side: ['#8a6a4a', '#5a4030'], lip: '#6ab84a', sky: ['#5fb0f0', '#eaf6ff'], ground: '#ffffff', flag: '#ff4a6a' },
+    // (2026-12-05 第3弾) the land of sweets: icing fairways, a mint green, sugar bunkers, a river of chocolate, jelly and caramel, biscuit sides
+    candy: { F: ['#ffd0e2', '#ffc2d8'], T: ['#fff2a8', '#ffe98a'], R: ['#ffd0e2', '#ffc2d8'], G: ['#b8f2d8', '#a8ecd0'], B: ['#ffffff'], W: ['#6a3a1e', '#55290f'], H: ['#f6e2c0'], X: ['#ffe0ec', '#ffd0e2'], j: ['#ff5a7a', '#ff7a92'], c: ['#d98a2a', '#c2741a'], V: ['#ffffff'], side: ['#e6b877', '#c9965a'], lip: '#fff6e6', sky: ['#ffb8d8', '#fff0f6'], ground: '#ffe6f0', flag: '#ff4a8a' },
     toy: { F: ['#8fd0f0', '#7fc4e8'], T: ['#ffd23f', '#ffc61a'], R: ['#8fd0f0', '#7fc4e8'], G: ['#7ad06a', '#88da78'], B: ['#ffe08a'], H: ['#ff6a6a'], K: ['#8fd0f0', '#7fc4e8'], w: ['#ffb0c8', '#ff9ab8'], V: ['#e6c8a0'], side: ['#ffffff', '#e6eef5'], lip: '#ffffff', sky: ['#ffe9c8', '#fff6e6'], ground: '#d9b88a', flag: '#ff4a6a' },
   };
   // a top that is turf (painted blades, a bump map): not the snow field's snow, the volcano's ash, the Moon's dust, the canyon's rock
-  const isGrass = (th, code) => 'FTRGNX'.includes(code) && !(th === 'moon' && 'FRN'.includes(code)) && !(th === 'canyon' && code === 'Y') && !(th === 'snow' && code !== 'G') && !(th === 'volcano' && code !== 'G') && !(th === 'reef' && 'FT'.includes(code)) && !(th === 'toy' && code !== 'G');
+  const isGrass = (th, code) => 'FTRGNX'.includes(code) && !(th === 'moon' && 'FRN'.includes(code)) && !(th === 'canyon' && code === 'Y') && !(th === 'snow' && code !== 'G') && !(th === 'volcano' && code !== 'G') && !(th === 'reef' && 'FT'.includes(code)) && !(th === 'toy' && code !== 'G') && th !== 'candy';
   const themeOf = h => THEME[h.th] || THEME.hills;
 
   /* ---------- textures ---------- */
@@ -133,6 +135,14 @@
         for (let i = -2; i < 24; i++) { c.beginPath(); for (let x = 0; x <= W; x += W / 32) { const y = i * W / 22 + Math.sin(x / W * 6.283 * 3 + i) * W / 60; x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
         const R = R0(26); for (let i = 0; i < 40; i++) { c.fillStyle = R() < .5 ? 'rgba(255,255,255,.55)' : 'rgba(255,190,170,.5)'; c.beginPath(); c.ellipse(R() * W, R() * W, W / 160 + R() * W / 120, W / 220, R() * 3, 0, 7); c.fill(); }
         if (code === 'b') { const g = c.createRadialGradient(W / 2, W / 2, W * .04, W / 2, W / 2, W * .3); g.addColorStop(0, '#2a3a3a'); g.addColorStop(.6, 'rgba(60,70,60,.6)'); g.addColorStop(1, 'rgba(60,70,60,0)'); c.fillStyle = g; c.fillRect(0, 0, W, W); }
+      } else if (th === 'candy' && code !== 'B') {   // sweets: piped icing strewn with sprinkles; a mint fondant green; jelly, clear and glossy; caramel pulled in swirls
+        const R = R0(code.charCodeAt(0) + 40);
+        if (code === 'W') { c.lineCap = 'round'; for (let i = 0; i < 30; i++) { const x = R() * W, y = R() * W, r = W * (.08 + R() * .2); c.strokeStyle = i % 3 ? 'rgba(150,90,50,.5)' : 'rgba(40,16,4,.45)'; c.lineWidth = W / 50 + R() * W / 40; c.beginPath(); c.arc(x, y, r, R() * 6, R() * 6 + 2 + R() * 3); c.stroke(); } for (let i = 0; i < 10; i++) { c.fillStyle = 'rgba(255,230,200,.35)'; c.beginPath(); c.ellipse(R() * W, R() * W, W / 26, W / 80, R() * 3, 0, 7); c.fill(); } }
+        else if (code === 'j') { for (let i = 0; i < 9; i++) { const x = R() * W, y = R() * W, r = W * (.1 + R() * .14), g = c.createRadialGradient(x - r * .3, y - r * .3, r * .1, x, y, r); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(.5, 'rgba(255,200,210,.18)'); g.addColorStop(1, 'rgba(160,20,50,.22)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); } for (let i = 0; i < 40; i++) { c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = W / 300; c.beginPath(); c.arc(R() * W, R() * W, W / 120 + R() * W / 90, 0, 7); c.stroke(); } }
+        else if (code === 'c') { c.lineCap = 'round'; for (let i = 0; i < 26; i++) { const x = R() * W, y = R() * W, r = W * (.06 + R() * .16); c.strokeStyle = i & 1 ? 'rgba(255,214,140,.5)' : 'rgba(120,60,10,.4)'; c.lineWidth = W / 60 + R() * W / 50; c.beginPath(); c.arc(x, y, r, R() * 6, R() * 6 + 2.5 + R() * 2); c.stroke(); } for (let i = 0; i < 14; i++) { c.fillStyle = 'rgba(255,240,200,.6)'; c.beginPath(); c.ellipse(R() * W, R() * W, W / 40, W / 90, R() * 3, 0, 7); c.fill(); } }
+        else { noisePx(c, W, W, 6, 41); c.lineCap = 'round'; if (code === 'G') { for (let i = 0; i < 160; i++) { c.fillStyle = R() < .5 ? 'rgba(255,255,255,.5)' : 'rgba(80,190,150,.3)'; c.beginPath(); c.arc(R() * W, R() * W, W / 260 + R() * W / 300, 0, 7); c.fill(); } }
+          else { c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = W / 26; for (let i = -1; i < 7; i++) { c.beginPath(); for (let x = 0; x <= W; x += W / 24) { const y = i * W / 5.5 + Math.sin(x / W * 6.283 * 2 + i) * W / 28; x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
+            const SP = ['#ff5a7a', '#ffd23f', '#5ac8ff', '#8ae06a', '#c98aff', '#ffffff', '#ff9a3a']; c.lineWidth = W / 110; for (let i = 0; i < (code === 'T' ? 26 : 70); i++) { const x = R() * W, y = R() * W, a = R() * 6.283, L = W / 46; c.strokeStyle = SP[(R() * SP.length) | 0]; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); c.stroke(); } } }
       } else if (th === 'toy' && code !== 'G') {   // the nursery's foam puzzle mat: soft squares with jigsaw edges, a little grain
         noisePx(c, W, W, 8, 27); const u = W / 2; c.strokeStyle = 'rgba(0,0,0,.12)'; c.lineWidth = W / 220;
         for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { c.strokeRect(i * u, j * u, u, u); c.beginPath(); c.arc(i * u + u / 2, j * u + u, u * .09, 0, 7); c.stroke(); c.beginPath(); c.arc(i * u + u, j * u + u / 2, u * .09, 0, 7); c.stroke(); }
@@ -278,12 +288,13 @@
   }
   const STD = (k, o) => mat(k, () => { const m = new (T().MeshStandardMaterial)(o); return m; });
   function topMat(th, code) {
-    const shiny = code === 'W' || code === 'L' || code === 'U', metal = th === 'factory' && 'MKPCH'.includes(code);
+    const shiny = code === 'W' || code === 'L' || code === 'U' || code === 'j', metal = th === 'factory' && 'MKPCH'.includes(code);
     const grass = isGrass(th, code);
     const mt = STD('gt2-' + th + '-' + code, { map: topTex(th, code), bumpMap: grass ? turfBump(th, code) : undefined, bumpScale: grass ? (code === 'G' ? .6 : 1.4) : undefined, roughness: shiny ? .06 : code === 'I' ? .12 : metal ? .45 : code === 'G' ? .82 : code === 'A' ? .9 : .95, metalness: metal ? .55 : 0,
       emissive: code === 'L' ? lin('#3dbf10') : code === 'Q' ? lin('#ffffff') : undefined, emissiveIntensity: code === 'L' ? .45 : code === 'Q' ? 1.1 : undefined, emissiveMap: code === 'Q' ? topTex(th, code) : undefined, transparent: false });
     if (code === 'Q' && !FLOW.includes(mt)) { FLOW.push(mt); lavaize(mt); }   // (the lava creeps, heaves and glows)
-    if ((code === 'W' || code === 'L' || code === 'U') && !FLOW.includes(mt)) { FLOW.push(mt); waterize(mt, code === 'L'); }
+    if (th === 'candy' && code === 'W') { mt.roughness = .2; mt.metalness = 0; mt.envMapIntensity = .5; }   // (chocolate: thick and glossy, it does not ripple like water)
+    else if ((code === 'W' || code === 'L' || code === 'U') && !FLOW.includes(mt)) { FLOW.push(mt); waterize(mt, code === 'L'); }
     return mt;
   }
   // the moving water: every pond / acid pool's picture drifts along its current (atlas/games/golf.js calls flow(t) on a gentle frame loop)
@@ -407,7 +418,7 @@
           for (let i = 0; i < n; i++) { const tr = tree(R, th); tr.rotation.y = R() * 6; const a = R() * 6.28, r = R() * 3.6; put(tr, t.x + Math.cos(a) * r, t.y + Math.sin(a) * r, z0); }
         }
       } else if (t.s.bld) {
-        const b = th === 'factory' ? machine(R) : th === 'haunt' ? crypt(R) : th === 'toy' ? toyBlocks(R) : th === 'moon' || t.s.dome ? dome(R) : th === 'city' ? cityBlock(R, Eg.BLDG * Eg.H) : building(R, Eg.BLDG * Eg.H);
+        const b = th === 'candy' ? cakeBlock(R) : th === 'factory' ? machine(R) : th === 'haunt' ? crypt(R) : th === 'toy' ? toyBlocks(R) : th === 'moon' || t.s.dome ? dome(R) : th === 'city' ? cityBlock(R, Eg.BLDG * Eg.H) : building(R, Eg.BLDG * Eg.H);
         put(b, t.x, t.y, z0);
       } else if (t.s.bump) {
         const b = new TT.Group();
@@ -499,6 +510,15 @@
   }
   function tree(R, th) {
     const TT = T(), g = new TT.Group();
+    if (th === 'candy') {   // (2026-12-05) a lollipop — a spiral disc or a ball on a white stick — or a candy cane
+      const cc = ['#ff5a7a', '#ffb02a', '#5ac8ff', '#8ae06a', '#c98aff'][(R() * 5) | 0], k = R(), hgt = 4.6 + R() * 3;
+      const sw = (a, b, key) => X.canvasTex('gcdsw-' + key, 128, 128, c => { c.fillStyle = a; c.fillRect(0, 0, 128, 128); c.strokeStyle = b; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); for (let t = 0; t < 34; t += .1) { const r = t * 1.9, x = 64 + Math.cos(t) * r, y = 64 + Math.sin(t) * r; t ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }, 1);
+      if (k < .8) { const st = new TT.Mesh(G1('cdst', () => new TT.CylinderGeometry(.2, .2, 1, 6).translate(0, .5, 0)), STD('gcdst', { color: lin('#ffffff'), roughness: .5 })); st.scale.y = hgt; st.castShadow = true; g.add(st);
+        if (k < .55) { const r = 1.5 + R() * .9, d = new TT.Mesh(G1('cddisc', () => new TT.CylinderGeometry(1, 1, .36, 20).rotateX(Math.PI / 2)), STD('gcddisc' + cc, { color: 0xffffff, roughness: .25, map: sw('#ffffff', cc, cc) })); d.scale.set(r, r, r); d.position.y = hgt + r * .7; d.castShadow = true; g.add(d); }
+        else { const r = 1.2 + R() * .6, b = new TT.Mesh(G1('cdball', () => new TT.SphereGeometry(1, 12, 8)), STD('gcdball' + cc, { color: lin(cc), roughness: .2 })); b.scale.setScalar(r); b.position.y = hgt + r * .6; b.castShadow = true; g.add(b); const hl = new TT.Mesh(G1('cdball', () => new TT.SphereGeometry(1, 12, 8)), STD('gcdhl', { color: lin('#ffffff'), roughness: .2 })); hl.scale.setScalar(r * .22); hl.position.set(-r * .45, hgt + r * 1.05, r * .55); g.add(hl); }
+      } else { const cane = new TT.Mesh(G1('cdcane', () => { const pts = []; for (let i = 0; i <= 10; i++) pts.push(new TT.Vector3(0, i * .5, 0)); for (let i = 1; i <= 8; i++) { const a = i / 8 * Math.PI; pts.push(new TT.Vector3(.9 - Math.cos(a) * .9, 5 + Math.sin(a) * .9, 0)); } return new TT.TubeGeometry(new TT.CatmullRomCurve3(pts), 26, .32, 7, false); }), STD('gcdcane', { color: 0xffffff, roughness: .3, map: X.canvasTex('gcdcaneT', 64, 64, c => { c.fillStyle = '#fff'; c.fillRect(0, 0, 64, 64); c.fillStyle = '#ff3a5a'; for (let i = -64; i < 128; i += 16) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + 8, 0); c.lineTo(i + 8 + 64, 64); c.lineTo(i + 64, 64); c.fill(); } }, 1) })); cane.material.map.repeat.set(10, 1); cane.scale.setScalar(.9 + R() * .4); cane.castShadow = true; g.add(cane); }
+      return g;
+    }
     if (th === 'snow') {   // a fir under snow: dark tiers, each capped white
       const tk = new TT.Mesh(G1('trk', () => new TT.CylinderGeometry(.45, .7, 4.2, 7)), STD('gtrk', { color: lin('#6b4a2e'), roughness: .9 })); tk.position.y = 1.4; tk.scale.y = .7; tk.castShadow = true; g.add(tk);
       const s0 = .85 + R() * .45;
@@ -619,6 +639,16 @@
     const dr = new TT.Mesh(G1('cryd', () => new TT.PlaneGeometry(2.2, 3.4)), new TT.MeshBasicMaterial({ color: lin('#b48aff') })); dr.position.set(0, 1.7, 3.76); dr.rotation.y = 0; g.add(dr);
     const sp = new TT.Mesh(G1('crys', () => new TT.OctahedronGeometry(.6, 0)), STD('gcryr', {})); sp.position.y = hh + 4.4; g.add(sp);
     g.rotation.y = (R() * 6 | 0) * Math.PI / 3; return g;
+  }
+  // (2026-12-05) the land of sweets' blocks: a cake in two tiers under cream with a cherry, or a stack of macarons
+  function cakeBlock(R) {
+    const TT = T(), g = new TT.Group(), cy = () => G1('cdcyl', () => new TT.CylinderGeometry(1, 1, 1, 18).translate(0, .5, 0)), M2 = (c, r) => STD('gcdm' + c, { color: lin(c), roughness: r == null ? .6 : r });
+    const add = (r, h, y, c, ro) => { const m = new TT.Mesh(cy(), M2(c, ro)); m.scale.set(r, h, r); m.position.y = y; m.castShadow = true; g.add(m); return m; };
+    if (R() < .6) { const sp = ['#f2c98a', '#8a4a2a', '#ffd0e2'][(R() * 3) | 0], cr = ['#ffffff', '#ffe0ec', '#fff2a8'][(R() * 3) | 0]; add(3.5, 3.2, 0, sp); add(3.65, .6, 3.0, cr, .35); add(2.4, 2.4, 3.6, sp); add(2.55, .55, 5.8, cr, .35);
+      for (let k = 0; k < 8; k++) { const a = k * .785, b = new TT.Mesh(G1('cdball', () => new TT.SphereGeometry(1, 12, 8)), M2(cr, .35)); b.scale.setScalar(.55); b.position.set(Math.cos(a) * 3.1, 3.7, Math.sin(a) * 3.1); g.add(b); }
+      const ch = new TT.Mesh(G1('cdball', () => new TT.SphereGeometry(1, 12, 8)), M2('#e8203a', .2)); ch.scale.setScalar(.8); ch.position.y = 6.9; ch.castShadow = true; g.add(ch); }
+    else { const C = ['#ff9ab8', '#b8e6a0', '#ffe08a', '#c9a8ff', '#9ad8f0']; let y = 0; for (let i = 0; i < 3; i++) { const c = C[(R() * 5) | 0], r = 3.3 - i * .5; add(r, .95, y, c, .5); add(r * .93, .4, y + .95, '#fff6e6', .5); add(r, .95, y + 1.35, c, .5); y += 2.35; } }
+    g.rotation.y = R() * 6; return g;
   }
   // the toy box's blocks: a stack of wooden letter blocks in bright colours
   function toyBlocks(R) {
