@@ -145,7 +145,7 @@ const CORAL = [232, 132, 118];
 const calm = c => { const y = c[0] * .2126 + c[1] * .7152 + c[2] * .0722; return c.map(v => (v + (y - v) * .3) * .93); };
 // how strong the neon is (2026-12-05: two versions for the user to compare): 0 = the calm look (default), 1 = the white core and the soft
 // glow halfway back to the first neon (the colours stay as muted as now). Try it with ?neon=1 in the address.
-const NEON = (() => { try { const q = new URLSearchParams(location.search).get('neon'); return q != null ? Math.max(0, Math.min(1, +q || 0)) : (window.SLIT_NEON || 0); } catch (e) { return 0; } })();
+const NEON = (() => { try { const q = new URLSearchParams(location.search).get('neon'); return q != null ? Math.max(0, Math.min(1, +q || 0)) : (window.SLIT_NEON != null ? window.SLIT_NEON : 1); } catch (e) { return 1; } })();
 const NV = (calm, mid) => calm + (mid - calm) * NEON;
 function create(cv, opts = {}) {
   const ctx = cv.getContext('2d', { alpha: true });
