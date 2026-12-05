@@ -168,7 +168,9 @@ function build() {
   ['stage', 'board', 'mode', 'replay', 'top', 'sl', 'n', 'of', 'x', 'prog', 'fill', 'copy', 'head', 'tk', 'nav', 'prev', 'next'].forEach(k => R[k] = m.querySelector('.hfr-' + k));
   R.root = m.querySelector('.hfr');
   R.prog.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(+b.dataset.go); });
-  R.prev.onclick = () => go(page - 1); R.next.onclick = () => go(page + 1); R.x.onclick = () => close();
+  // a press that lands just after the page turned by itself (a solved board moves on after 2.4 s) is not taken as a second 「次へ」
+  // (2026-12-05: on a phone the finger came down as the page changed and a whole step was skipped)
+  R.prev.onclick = () => { if (Date.now() - goT > 700) go(page - 1); }; R.next.onclick = () => { if (Date.now() - goT > 700) go(page + 1); }; R.x.onclick = () => close();
   R.replay.onclick = () => { const P = PAGES[page]; if (live) runDemo(P, gen); };
   let sx = null;
   R.root.addEventListener('touchstart', e => { sx = e.target.closest('.hfr-stage, button') ? null : [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true });
@@ -230,7 +232,8 @@ function render() {
   [R.head, R.tk, R.board].forEach(el => { el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); });
   fitText();
 }
-function go(i) { if (i < 0 || i >= PAGES.length || i === page) return; dir = Math.sign(i - page) * (document.documentElement.lang === 'ar' ? -1 : 1); page = i; render(); }
+let goT = 0;
+function go(i) { if (i < 0 || i >= PAGES.length || i === page) return; goT = Date.now(); dir = Math.sign(i - page) * (document.documentElement.lang === 'ar' ? -1 : 1); page = i; render(); }
 function say(msg, cls) { const f = R.tk.querySelector('.hfr-fb'); if (!f) return; const s = f.firstElementChild; s.className = cls || ''; s.innerHTML = msg ? TW(msg) : ''; f.classList.toggle('on', !!msg); }
 function setMode(m) { R.mode.dataset.m = m; R.mode.querySelector('b').textContent = u(m); R.replay.hidden = m !== 'turn'; }
 
@@ -241,7 +244,10 @@ function stopBoard() { demoOn = false; if (live) { live.b.destroy(); live = null
 function startBoard(P, my, cleared) {
   R.board.innerHTML = '<canvas class="hb-cv"></canvas><i class="hfr-finger" aria-hidden="true"></i><div class="hfr-shield" hidden></div>';
   const cv = R.board.querySelector('canvas');
-  const b = HB.create(cv, { mini: true, noTurn: false, topGap: () => 60, botGap: () => 58, theme: ['lagoon', 'morning', 'coral', 'lagoon', 'morning', 'coral', 'sunset', 'night'][page] || 'lagoon', sound: SND, haptics: () => !demoOn && A.DB.vib,
+  // (2026-12-05 ユーザー「スマホでチュートリアルが操作しにくい」) on a phone the board keeps only the room the 「お手本」 chip and the
+  // 「お手本を見る」 button really take (60 / 58 px left a strip of sea on an iPhone with Safari's bars: islands r≈9px)
+  const narrow = () => matchMedia('(max-width:760px)').matches;
+  const b = HB.create(cv, { mini: true, noTurn: false, topGap: () => narrow() ? (R.mode.offsetTop + R.mode.offsetHeight + 2 || 42) : 60, botGap: () => narrow() ? 38 : 58, theme: ['lagoon', 'morning', 'coral', 'lagoon', 'morning', 'coral', 'sunset', 'night'][page] || 'lagoon', sound: SND, haptics: () => !demoOn && A.DB.vib,
     onMove: (st, ev) => { if (demoOn || !live) return; if (ev.type === 'blocked') say(T('g.blocked'), 'ng'); else say(''); },
     onDone: () => { if (demoOn || gen !== my) return; mark(P.id); say(pok(P), 'ok');
       const bt = R.prog.querySelector(`[data-go="${page}"]`); if (bt) bt.classList.add('ok'); R.tk.querySelector('.hfr-again').hidden = false;
@@ -342,5 +348,5 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowRight') { e.preventDefault(); e.stopImmediatePropagation(); go(page + (rtl ? -1 : 1)); }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopImmediatePropagation(); go(page + (rtl ? 1 : -1)); }
 }, true);
-window.HashiRules = { open, close, get page() { return page; }, PZ, PAGES };
+window.HashiRules = { open, close, get page() { return page; }, get live() { return live; }, PZ, PAGES };
 })();

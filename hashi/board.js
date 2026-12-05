@@ -362,6 +362,12 @@ function create(cv, opts) {
     return true;
   }
   function afterChange(e, v0, v, A, how) {
+    // the finished check runs whatever the effects do (a sound throwing on a phone left the puzzle solved without its clear)
+    try { afterFx(e, v0, v, A, how); } catch (er) {}
+    if (HE.done(P, st) && !cleared) win();
+    kick();
+  }
+  function afterFx(e, v0, v, A, how) {
     const E = P.edges[e], S = SND();
     if (v > v0) { const B = bridgeEnds(e); setTimeout(() => { if (P && P.edges[e] === E) splash(e, HE.other(P, e, A)); }, 170 + B.L * .9 - 40); if (S && S.plank) S.plank(progress(), P.total * 1); hap(8); }
     else { if (S && S.unplank) S.unplank(progress(), P.total); hap(5); }
@@ -370,8 +376,6 @@ function create(cv, opts) {
       if (s === 'ok') { const [x, y] = xy(k); pops.set(k, { t0: now() + 120 + i * 60, kind: 'ok' }); setTimeout(() => { if (!P) return; sparkle(x, y, 7, ['#fff6d8', '#ffe08a', '#ffffff'], 1); ripple(x, y, 'rgba(255,244,210,.9)', 1.1, 650); if (S && S.isle) S.isle(doneCount()); }, 160 + i * 60); }
       else if (s === 'over') pops.set(k, { t0: now(), kind: 'over' }); });
     if (opts.onMove) opts.onMove(st, { type: v > v0 ? 'add' : 'remove', e, v, how });
-    if (HE.done(P, st)) win();
-    kick();
   }
   const doneCount = () => { let n = 0; for (let k = 0; k < P.N; k++) if (HE.islandState(P, st, k) === 'ok') n++; return n; };
   // the clear: from the first island, the light runs over the bridges island by island (a breadth-first walk), each island blooms with
@@ -383,7 +387,12 @@ function create(cv, opts) {
     while (q.length) { const k = q.shift(); for (const e of P.inc[k]) if (st.br[e] > 0) { const j = HE.other(P, e, k); if (lit[e] == null) lit[e] = at[k] + STEP * .4; if (at[j] == null) { at[j] = at[k] + STEP; q.push(j); } } }
     const last = Math.max(...at.map(v => v || 0));
     clearFx = { t0: now() + 120, at, lit, dur: last + 1800 };
-    const S = SND(); if (S && S.clear) S.clear(P.N);
+    // (2026-12-05 ユーザー「クリア後のポップアップが出なくなっている」) the clear card is promised first: nothing below (a sound that
+    // fails on a phone whose audio was cut off, an effect) may stand between the last bridge and the card
+    // (a board loaded or reset again meanwhile — the rules course's example taken over by a tap — reports nothing: before, the example's
+    // own finish was taken as the player's and the course jumped a page ahead while they were still solving)
+    const P0 = P, st0 = st; setTimeout(() => { if (P === P0 && st === st0 && cleared && opts.onDone) opts.onDone(); }, Math.min(900, 300 + last * .5));
+    try { const S = SND(); if (S && S.clear) S.clear(P.N); } catch (e) {}
     at.forEach((d, k) => { const [x, y] = xy(k); setTimeout(() => { if (!P || !cleared) return; ripple(x, y, 'rgba(255,250,225,.9)', 1.4, 760); if (k % 2 === 0 || P.N < 14) sparkle(x, y, 6, ['#ffffff', '#ffe6a0', '#bff0e6'], 1.3); }, 120 + d); });
     // the sweep of light across the board
     const x0 = ox, y0 = oy, x1 = ox + cell * gw(), y1 = oy + cell * gh();
@@ -392,12 +401,12 @@ function create(cv, opts) {
       g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = lg; g.fillRect(0, 0, W, H); g.restore(); } });
     hap([14, 50, 22, 50, 40]);
     kick();
-    setTimeout(() => { if (opts.onDone) opts.onDone(); }, Math.min(900, 300 + last * .5));
   }
 
   // ---------------------------------------------------------- input
   const loc = ev => { const R0 = cv.getBoundingClientRect(); return [ev.clientX - R0.left, ev.clientY - R0.top]; };
-  function islandAt(x, y) { let best = -1, bd = Math.max(r * 1.3, 20); for (let k = 0; k < P.N; k++) { const [a, b] = xy(k), d = Math.hypot(a - x, b - y); if (d < bd) { bd = d; best = k; } } return best; }
+  // (2026-12-05) an island answers a finger's reach (48 px across) even on a small board; the nearest island wins
+  function islandAt(x, y) { let best = -1, bd = Math.max(r * 1.35, 24); for (let k = 0; k < P.N; k++) { const [a, b] = xy(k), d = Math.hypot(a - x, b - y); if (d < bd) { bd = d; best = k; } } return best; }
   function edgeAt(x, y) { let best = -1, bd = Math.max(cell * .36, 15);
     for (let e = 0; e < P.E; e++) { const B = bridgeEnds(e), px = x - B.ax, py = y - B.ay, u = px * B.ux + py * B.uy; if (u < 0 || u > B.L) continue; const d = Math.abs(px * -B.uy + py * B.ux); if (d < bd) { bd = d; best = e; } }
     return best; }
