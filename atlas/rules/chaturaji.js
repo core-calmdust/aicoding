@@ -8,7 +8,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const GUIDE = '../images/atlas/av/mayuran-1.webp', GUIDE0 = '../images/atlas/av/peacock-0.webp';
+  const GUIDE = '../images/atlas/av/mayuran-1.webp?v=2', GUIDE0 = '../images/atlas/av/peacock-0.webp';
   const NAME = { ja: 'マユラン', en: 'Mayuran', zh: '孔雀兰兰', 'zh-TW': '孔雀蘭蘭', ko: '마유란', es: 'Mayuran', fr: 'Mayuran', pt: 'Mayuran', de: 'Mayuran', ru: 'Маюран', tr: 'Mayuran', id: 'Mayuran', hi: 'मयूरन', ar: 'مايوران' };
   const K = 1, EL = 2, HO = 3, BO = 4, PA = 5;
   // squares as you see them (c = a..h, r = 1..8 from your side) → the engine's (red sits on the h-file)
