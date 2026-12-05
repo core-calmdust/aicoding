@@ -385,12 +385,17 @@ addEventListener('resize', () => { if (S) fitLayout(); });
 function drawSide() {
   const el = $('side'); if (!el || !S || !PCQ.matches) { if (el) el.innerHTML = ''; return; }
   const fz = Math.round(20 * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s')) || 1));
-  const near = S.foes.filter(f => f.hp > 0 && S.secs[E.secOf(f.x, f.y)].open && S.seen[E.key(f.x, f.y)]).map(f => [f, Math.abs(f.x - S.x) + Math.abs(f.y - S.y)]).sort((a, b) => a[1] - b[1]).slice(0, 3);
+  const near = S.foes.filter(f => f.hp > 0 && S.secs[E.secOf(f.x, f.y)].open && S.seen[E.key(f.x, f.y)]).map(f => [f, Math.abs(f.x - S.x) + Math.abs(f.y - S.y)]).sort((a, b) => a[1] - b[1]).slice(0, innerHeight < 1100 ? 2 : 3);
   const foes = near.map(([f]) => { const fd = D.FOES[f.kind], hm = f.hpMax || fd.hp;
     return f.known ? `<button class="sfoe" data-f="${f.id}" type="button"><b>${T('foe.' + f.kind)}<i>Lv${fd.lv}</i></b><span>♥ ${f.hp}/${hm} ・ ${T('c.guard', { n: fd.guard })}${f.awake ? '' : ' ・ zZ'}</span><span class="sat">${[1, 3, 5].map((v, i) => CD.face(v, fz) + CD.face(v + 1, fz) + ' −' + (fd.atk[i] + ((D.DIFF[S.diff] || {}).dmg || 0))).join('　')}</span></button>`
       : `<div class="sfoe unk"><b>? <i>Lv${f.lv}</i></b><span>${T('side.unk')}</span></div>`; }).join('') || `<p class="dim">${T('side.none')}</p>`;
   const pots = S.potions.map(c => `<span class="spot"><i style="background:${PR.POTC[c]}"></i>${S.potKnown[c] ? T('pot.' + S.potKnown[c]) : T('pot.unknown')}</span>`).join('') || `<span class="dim">${T('inv.nopot')}</span>`;
-  el.innerHTML = `<h5>${T('side.foes')}</h5>${foes}<h5>${T('ui.bag')}</h5><div class="spots">${pots}</div><h5>${T('ui.log')}</h5>`;
+  // この階の目安：鍵・行商人・階段・区画と「早く広く」（25手番以内に地図の6割）
+  const ft = S.turn - (S.floorT0 || 0), ex = Math.round(E.explored(S) * 100), has = t => { let f = 0; for (const row of S.cells) for (const c of row) if (c.t === t) f = 1; return f; };
+  const stairsSeen = (() => { for (let y = 0; y < E.H; y++) for (let x = 0; x < E.W; x++) if ('DX'.includes(S.cells[y][x].t) && S.secs[E.secOf(x, y)].open) return 1; return S.boss ? 1 : 0; })();
+  const chk = (ok, t) => `<li class="${ok ? 'ok' : ''}"><i>${ok ? '✓' : '·'}</i>${t}</li>`;
+  const goal = `<ul class="sgoal">${chk(S.key, T('side.key'))}${chk(stairsSeen, T('side.stairs'))}${chk(S.secs.every(q => q.open), T('side.secs', { n: S.secs.filter(q => q.open).length }))}${chk(ft <= D.RULE.effTurns && ex >= D.RULE.effExplore * 100, T('side.eff', { t: Math.max(0, D.RULE.effTurns - ft), p: ex, q: Math.round(D.RULE.effExplore * 100), b: D.RULE.effBonus }))}</ul>`;
+  el.innerHTML = `<h5>${T('side.floor', { n: S.floor })}</h5>${goal}<h5>${T('side.foes')}</h5>${foes}<h5>${T('ui.bag')}</h5><div class="spots">${pots}</div><h5>${T('ui.log')}</h5>`;
   el.querySelectorAll('[data-f]').forEach(x => x.onclick = () => { const f = S.foes.find(f => f.id === +x.dataset.f); if (f && !busy && !S.pending) showFoe(f, 0); });
 }
 function drawAll() { drawSheet(); drawTray(); fitLayout(); drawSide(); if (tut && tut.place) requestAnimationFrame(tut.place); }
@@ -563,7 +568,10 @@ function prefetchFonts() {
 // ================= ダイアログ =================
 let modalStack = [];
 function openModal(html, cls, onClose) {
-  const m = $('modal'); m.hidden = false; $('mbox').className = 'mbox ' + (cls || ''); $('mbox').style.setProperty('--cw', cardW() + 'px'); $('mbox').style.setProperty('--k', (cardW() / 240).toFixed(3)); $('mbox').innerHTML = html; modalStack.push(onClose || null); guard(); return $('mbox');
+  const m = $('modal'); m.hidden = false; $('mbox').className = 'mbox ' + (cls || ''); $('mbox').style.setProperty('--cw', cardW() + 'px'); $('mbox').style.setProperty('--k', (cardW() / 240).toFixed(3)); $('mbox').innerHTML = html; modalStack.push(onClose || null); guard();
+  // めくる演出は、絵のデコードが済んでから始める（裏面が見える前に止まらないように）
+  const cw = $('mbox').querySelector('.cardwrap.flip'); if (cw) { cw.classList.add('hold'); const ims = [...cw.querySelectorAll('img')]; Promise.race([Promise.all(ims.map(i => i.decode ? i.decode().catch(() => {}) : 0)), new Promise(r => setTimeout(r, 400))]).then(() => requestAnimationFrame(() => requestAnimationFrame(() => cw.classList.remove('hold')))); }
+  return $('mbox');
 }
 function closeModal() { const m = $('modal'); m.hidden = true; $('mbox').innerHTML = ''; const f = modalStack.pop(); if (modalStack.length < pendAt) pendAt = 0; guard(); if (f) f(); if (leaving) return; if (tut && !modalStack.length) setTimeout(tutNext, 30); if (!modalStack.length && S && S.pending && !busy && document.body.dataset.screen === 'play') setTimeout(openPending, 60); }
 function confirmBox(msg) {
@@ -584,11 +592,11 @@ function foeCard(f, w) {
   const rows = groups.map(g0 => [g0.f.map(face).join(''), '−' + g0.n, `<span style="color:#a8322a;letter-spacing:.05em;font-size:1.15em">${'♥'.repeat(Math.min(6, g0.n))}</span>`]);
   const hp = f.hpMax || fd.hp, arm = fd.armor || 0;
   // 守りの説明行がある種類（ネズミ・ゴブリン・墓守）は、まとめの行に守りを重ねて書かない
-  const gLine = ['rat', 'goblin', 'warden'].includes(f.kind) && I.has(LANG, 'foe.' + f.kind + '.t');
+  const gLine = ['rat', 'goblin', 'warden', 'warden2'].includes(f.kind) && I.has(LANG, 'foe.' + f.kind + '.t');
   rows.push([[gLine ? '' : T('c.guard', { n: fd.guard }), T('c.hp', { n: hp }), arm ? T('c.armor', { n: arm }) : '', T('c.loot', { n: fd.loot })].filter(Boolean).join(' ・ ')]);
   if (I.has(LANG, 'foe.' + f.kind + '.t')) rows.push([`<span style="font-weight:500">${T('foe.' + f.kind + '.t')}</span>`]);
   const nf = Math.max(...groups.map(g0 => g0.f.length));
-  return CD.card({ w: w || cardW(), type: 'foe', c1: Math.max(50, nf * 29 + 6), art: fd.art, name: T('foe.' + f.kind), badge: fd.boss ? 'BOSS' : 'Lv' + f.lv, h: [T('c.roll'), T('c.atk'), ''], rows, foot: T('foe.' + f.kind + '.f') });
+  return CD.card({ w: w || cardW(), type: 'foe', c1: Math.max(50, nf * 29 + 6), art: fd.art, name: T('foe.' + f.kind), badge: fd.boss ? 'BOSS' : 'Lv' + fd.lv, h: [T('c.roll'), T('c.atk'), ''], rows, foot: T('foe.' + f.kind + '.f') });
 }
 function showFoe(f, first) {
   return new Promise(res => {
@@ -684,7 +692,8 @@ function showResult() {
   if (!win) meta.ghost = { x: S.x, y: S.y, route: S.route.slice(-80), cls: 'knight', floor: S.floor };
   store(META, meta); clearSave();
   const P = E.scoreParts(S), earned = S.silver + (S.spent || 0);
-  const rows = [[T('res.floor'), `${S.floor}/3`], [T('res.explore'), P.base - S.kills * 3], [T('res.kills'), S.kills * 3], [win ? T('res.silver2', { n: earned }) : T('res.silverh', { n: earned }), P.sil]];
+  const ks = D.RULE.killScore == null ? 3 : D.RULE.killScore, sk = D.RULE.silverWin || 2; // 点の内訳は engine.js の係数をそのまま使う
+  const rows = [[T('res.floor'), `${S.floor}/3`], [T('res.explore'), P.base - S.kills * ks], [T('res.kills', { k: ks }), S.kills * ks], [win ? T('res.silver2', { n: earned, k: sk }) : T('res.silverh', { n: earned }), P.sil]];
   if (win) rows.push([T('res.stairs'), P.master], [T('res.mult'), '×1.5']);
   // まず書き込みで埋まった地図を見せてから、点の表
   const ban = document.createElement('div'); ban.className = 'endban ' + (win ? 'win' : 'dead'); ban.innerHTML = `<b>${win ? T('res.win') : T('res.dead')}</b>`; document.body.appendChild(ban);
@@ -790,6 +799,7 @@ function coach(key, rectFn, onModal) {
   n.hidden = false; n.querySelector('.cq').onclick = () => endTutorial();
   n.classList.toggle('over', !!onModal);
   const place = () => {
+    if (!tut || tut.place !== place || !$('coach')) { const rg = $('cring'); if (rg) rg.remove(); return; } // 終わった付箋の遅れた置き直しで金の輪を作らない
     const r = rectFn && rectFn(); const ring = $('cring') || Object.assign(document.body.appendChild(document.createElement('div')), { id: 'cring', className: 'cring' });
     if (r) { ring.hidden = false; ring.style.left = (r.left - 6) + 'px'; ring.style.top = (r.top - 6) + 'px'; ring.style.width = (r.width + 12) + 'px'; ring.style.height = (r.height + 12) + 'px'; } else ring.hidden = true;
     // 付箋は目的の物を隠さない側（上半分なら下、下半分なら上）

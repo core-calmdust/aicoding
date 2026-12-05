@@ -70,7 +70,7 @@ function genMap(S) {
   // 敵：数字の印 → 種類は隣に来るまで伏せる
   S.foes = [];
   forCells(S, (c, x, y) => {
-    if (/[1-4]/.test(c.t)) { const lv = Math.min(4, +c.t + (D.FLOOR_LV[S.floor] || 0)); c.t = '.'; addFoe(S, pick(S, D.FOE_BY_LV[lv]), x, y, false, lv); }
+    if (/[1-4]/.test(c.t)) { const lv = Math.min(S.floor === 1 ? 3 : 4, +c.t + (D.FLOOR_LV[S.floor] || 0)); c.t = '.'; addFoe(S, pick(S, D.FOE_BY_LV[lv]), x, y, false, lv); }
     if (c.t === 'X') { c.t = '.'; addFoe(S, 'scribe', x, y, false, 5); S.boss = S.nid; const bf = S.foes[S.foes.length - 1]; bf.hp = bf.hpMax = (D.DIFF[S.diff] || D.DIFF.normal).boss; }
     if (c.t === '?') c.cont = wpick(S, D.SCRATCH);
     if (c.t === 'p') c.pot = pick(S, D.POT_COLORS);
@@ -141,7 +141,7 @@ function newRun(seed, diff, ghost) {
   return S;
 }
 function descend(S, ev) {
-  S.floor++; S.cleared = (S.cleared || 0) + 1; S.score0 = (S.score0 || 0) + floorScore(S); S.floorT0 = S.turn;
+  S.floor++; S.cleared = (S.cleared || 0) + 1; S.score0 = (S.score0 || 0) + floorScore(S); (S.raws = S.raws || []).push(floorRaw(S)); S.floorT0 = S.turn;
   const left = S.torch;
   S.torch = S.floor >= S.floors && D.RULE.bossFull ? (S.torchMax += (D.RULE.bossTorch || 0)) : Math.min(S.torchMax, S.torch + Math.ceil(S.torchMax * D.RULE.torchCarry)); S.shadow = null; S.route = []; S.marks = []; S.memo = []; S.wf = 0; S.af = 0; S.might = 0; S.ghost = null; S.boss = null;
   S.hp = Math.min(S.hpMax, S.hp + D.RULE.stairsHeal + Math.floor(left * (D.RULE.torchHeal || 0)));
@@ -408,7 +408,7 @@ function endTurn(S) {
   if (!S.torchSaved) { if (S.torch > 0) { S.torch--; ev.push({ t: 'torch', left: S.torch }); } }
   const bs = S.boss && S.foes.find(f => f.id === S.boss && f.hp > 0); if (bs && bs.phase === 3 && S.torch > 0 && S.secs[secOf(bs.x, bs.y)].open) { S.torch--; ev.push({ t: 'ink', left: S.torch }); }
   // 暗闇（最後の階より上）：松明が尽きているあいだ、毎手番 体力を削る
-  const dk = ((D.DIFF[S.diff] || {}).dark != null ? D.DIFF[S.diff].dark : D.RULE.darkDrain) || 0;
+  const df0 = D.DIFF[S.diff] || {}, dk = (S.floor === 1 && df0.dark1 != null ? df0.dark1 : df0.dark != null ? df0.dark : D.RULE.darkDrain) || 0;
   if (S.torch <= 0 && S.floor < S.floors && dk) { S.hp -= dk; ev.push({ t: 'dark', n: dk }); checkDead(S, ev); if (S.over) return ev; }
   // 敵：起きる・近づく・攻める
   S.foes.forEach(f => {
@@ -418,8 +418,9 @@ function endTurn(S) {
     if (Math.abs(f.x - S.x) + Math.abs(f.y - S.y) === 1 && edgeOpen(S, f.x, f.y, S.x, S.y)) {
       f.known = 1; const v = d6(S); const fd = D.FOES[f.kind]; let n = fd.atk[(v - 1) >> 1] + ((D.DIFF[S.diff] || {}).dmg || 0);
       if (S.sentinel) { ev.push({ t: 'atk', id: f.id, v, n, blocked: 'all' }); if (S.sentinel) hitFoe(S, f, S.sentinel, ev); S.sentinel = 0; return; }
-      const b = Math.min(n, S.block); S.block -= b; n = Math.max(0, n - b - arm(S)); S.hp -= n;
-      ev.push({ t: 'atk', id: f.id, v, n, b }); if (n) S.marks.push({ k: 'tick', c: 'red', x: S.x, y: S.y });
+      const ink = f.kind === 'scribe'; if (ink) n += ((D.DIFF[S.diff] || {}).ink || D.RULE.bossInk || [0, 0, 0])[(v - 1) >> 1] || 0; // 書記のインクは鎧を通る（構える・盾の紋章だけが防ぐ）
+      const b = Math.min(n, S.block); S.block -= b; n = Math.max(ink ? 1 : 0, n - b - (ink ? 0 : arm(S))); S.hp -= n; // インクは少なくとも1しみ込む
+      ev.push({ t: 'atk', id: f.id, v, n, b, ink: ink ? 1 : 0 }); if (n) S.marks.push({ k: 'tick', c: 'red', x: S.x, y: S.y });
       return;
     }
     const st = stepToward(S, f.x, f.y, S.x, S.y, false);
@@ -463,9 +464,10 @@ function stepToward(S, x0, y0, tx, ty, ghost) {
 }
 function explored(S) { let n = 0; forCells(S, (c, x, y) => { if (S.seen[key(x, y)]) n++; }); return n / (W * H); }
 function shopPrice(S, it) { return it ? Math.round(it.price * (1 + .3 * ((S.floor || 1) - 1))) : 0; }
-function floorScore(S) { return Math.max(0, (D.RULE.turnPar || 0) - (S.turn - (S.floorT0 || 0))) * (D.RULE.turnScore || 0) + S.torch * (D.RULE.torchScore || 2) + S.secs.filter(s => s.open).length * 5 + Math.round(explored(S) * (D.RULE.exploreScore == null ? 35 : D.RULE.exploreScore)) + 15; }
+function floorRaw(S) { return { turn: Math.max(0, (D.RULE.turnPar || 0) - (S.turn - (S.floorT0 || 0))), torch: S.torch, secs: S.secs.filter(s => s.open).length, exp: explored(S) }; }
+function floorScore(S) { const r = floorRaw(S), eff = (S.turn - (S.floorT0 || 0)) <= (D.RULE.effTurns || 0) && r.exp >= (D.RULE.effExplore || 1) ? (D.RULE.effBonus || 0) : 0; return eff + Math.min(D.RULE.turnCap || 99, r.turn) * (D.RULE.turnScore || 0) + r.torch * (D.RULE.torchScore || 2) + r.secs * 5 + Math.round(r.exp * (D.RULE.exploreScore == null ? 35 : D.RULE.exploreScore)) + 15; }
 function scoreParts(S) { const win = S.over === 'win'; const base = (S.score0 || 0) + S.kills * (D.RULE.killScore == null ? 3 : D.RULE.killScore) + (win ? floorScore(S) : 0); const earned = S.silver + (S.spent || 0); const sil = win ? Math.round(earned * (D.RULE.silverWin || 2)) : Math.floor(earned / 2); const sub = base + sil + (win ? 100 : 0); return { base, sil, master: win ? 100 : 0, mult: win ? 1.5 : 1, total: Math.round(sub * (win ? 1.5 : 1)) }; }
 function score(S) { return scoreParts(S).total; }
 
-G.ScrawlEngine = { shopPrice, scoreParts, wpn, arm, floorScore, W, H, newRun, roll, options, act, endTurn, reach, pathTo, echoCells, adjFoes, adjLocked, adjScratch, foeAt, secOf, edgeOpen, doorAt, isDoorCell, explored, score, key, transform, cheb };
+G.ScrawlEngine = { floorRaw, shopPrice, scoreParts, wpn, arm, floorScore, W, H, newRun, roll, options, act, endTurn, reach, pathTo, echoCells, adjFoes, adjLocked, adjScratch, foeAt, secOf, edgeOpen, doorAt, isDoorCell, explored, score, key, transform, cheb };
 })(typeof window !== 'undefined' ? window : globalThis);

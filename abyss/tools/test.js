@@ -61,5 +61,7 @@ ok(JSON.stringify(r1) === JSON.stringify(r2), '再現性');
 let fin = 0; for (let i = 0; i < 200; i++) { const S = A.playRun(5000 + i, 'normal', 'smart', 240); if (S.over) fin++; }
 ok(fin >= 190, `ボット200回中 ${fin} 回が決着（勝ちか倒れ）`);
 { const S = E.newRun(9, 'normal'); S.pending = { type: 'miracle' }; const w0 = S.weapon; E.act(S, { a: 'miracle', op: 'weapon' }); ok(S.weapon === w0 && S.wf === 1, '奇跡の武器+1はその階だけ'); S.weapon = 20; ok(E.wpn(S) <= D.RULE.weaponCap, '武器の合計は上限まで'); }
-{ const S = E.newRun(9, 'normal'); S.torch = 0; S.foes = []; S.x = 9; S.y = 0; const h = S.hp; E.endTurn(S); ok(S.hp === h - D.DIFF.normal.dark, '最後の階より上では暗闇で体力が減る'); }
+{ const S = E.newRun(9, 'normal'); S.torch = 0; S.foes = []; S.x = 9; S.y = 0; const h = S.hp; E.endTurn(S); ok(S.hp === h - (D.DIFF.normal.dark1 != null ? D.DIFF.normal.dark1 : D.DIFF.normal.dark), '最後の階より上では暗闇で体力が減る（1階は dark1）'); }
+{ const S = E.newRun(9, 'normal'); S.floor = 3; S.foes = [{ id: 77, kind: 'scribe', lv: 5, x: S.x + 1, y: S.y, hp: 50, awake: 1, known: 1 }]; S.boss = 77; S.armor = 9; S.cells[S.y][S.x + 1] = { t: '.' }; S.hw = S.hw.map(r => r.map(() => 0)); S.vw = S.vw.map(r => r.map(() => 0)); S.secs.forEach(q => q.open = 1); let z = 0, n = 0; for (let i = 0; i < 20; i++) { S.hp = 99; S.block = 0; const ev = E.endTurn(S); ev.filter(e => e.t === 'atk' && e.id === 77).forEach(e => { n++; if (!e.n) z++; }); } ok(n > 0 && z === 0, '書記のインクは鎧を通り、攻撃が0にならない'); }
+{ const S = E.newRun(9, 'normal'); for (const k in D.SECTORS) D.SECTORS[k].forEach(() => {}); let bad = 0; for (let i = 0; i < 200; i++) { const T = E.newRun(1000 + i, 'normal'); if (T.foes.some(f => f.lv > 3 || f.kind === 'warden2')) bad++; } ok(bad === 0, '1階に Lv4（古き墓守）が出ない'); }
 console.log(`test: ${pass} ok, ${fail} NG`); process.exit(fail ? 1 : 0);
