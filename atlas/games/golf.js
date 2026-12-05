@@ -244,7 +244,7 @@
     // (2026-12-04 全コース90点に) a landscape is lit as out of doors, whatever room the table stands in and whatever the hour: the room's
     // lamps and fills go dark while it shows, the key light (the one that casts the shadows) becomes the course's sun; all put back after
     const lit0 = new Map(), env0 = { on: false, v: null };
-    const SUN = { hills: [0xfff3dc, 1.8], links: [0xfff6e6, 1.65], canyon: [0xffe2b8, 1.8], city: [0xffffff, 1.6], factory: [0xf2f6ff, 1.2], moon: [0xffffff, 2.1], snow: [0xfff8ee, 1.6], volcano: [0xffd2a8, 1.6], jungle: [0xfff4dc, 1.7], haunt: [0xc8c0ff, 1.1], reef: [0x9fdcff, 1.2], sky: [0xfffaf0, 1.75], toy: [0xfff4e6, 1.5] };
+    const SUN = { hills: [0xfff3dc, 1.8], links: [0xfff6e6, 1.65], canyon: [0xffe2b8, 1.8], city: [0xfff2d8, 1.95], factory: [0xf2f6ff, 1.2], moon: [0xffffff, 2.1], snow: [0xfff8ee, 1.6], volcano: [0xffd2a8, 1.6], jungle: [0xfff4dc, 1.7], haunt: [0xc8c0ff, 1.1], reef: [0x9fdcff, 1.2], sky: [0xfffaf0, 1.75], toy: [0xfff4e6, 1.5] };
     function outdoor(sc, th) {
       if (!th) { lit0.forEach((v, L) => { L.intensity = v[0]; L.color.copy(v[1]); L.position.copy(v[2]); }); lit0.clear(); if (env0.on) { sc.environment = env0.v; env0.on = false; } return; }
       if (!env0.on) { env0.v = sc.environment; env0.on = true; } sc.environment = null;   // (the room's reflections — a lamp-lit study at dusk — off too)
@@ -264,9 +264,9 @@
         scen = MG.scenery(h.th, U.K, (B.x1 - B.x0) * U.K, (B.y1 - B.y0) * U.K, { hw, hd, tiles, tr: E.S * U.K }); scenTh = sk;
         sc.add(scen); scenAt();
         // (2026-12-04 全コース90点に) the air: a haze into the distance in the sky's own colour (none on the Moon), and each land's light
-        const P = MG.THEME[h.th] || MG.THEME.hills, FOG = { hills: [70, 330], links: [60, 300], canyon: [80, 360], city: [55, 300], factory: [40, 170], snow: [70, 330], volcano: [60, 300], jungle: [50, 260], haunt: [40, 240], reef: [4, 70], sky: [90, 360], toy: [80, 300] }[h.th];
+        const P = MG.THEME[h.th] || MG.THEME.hills, FOG = { hills: [70, 330], links: [60, 300], canyon: [80, 360], city: [95, 380], factory: [40, 170], snow: [70, 330], volcano: [60, 300], jungle: [50, 260], haunt: [40, 240], reef: [4, 70], sky: [90, 360], toy: [80, 300] }[h.th];
         sc.fog = FOG ? (TH.Fog ? new TH.Fog(new TH.Color(P.sky[1]).convertSRGBToLinear(), FOG[0], FOG[1]) : { isFog: true, name: '', color: new TH.Color(P.sky[1]).convertSRGBToLinear(), near: FOG[0], far: FOG[1], clone() { return this; }, toJSON() { return {}; } }) : null;   // (the slim three.js has no Fog class: the renderer only reads these fields)
-        const HL = { hills: [0xbfe3ff, 0x5a8a3a, .32], links: [0xd6e6f2, 0x9a8a5a, .3], canyon: [0xffd9b0, 0xb0603a, .34], city: [0xe6f0ff, 0x6a8a5a, .26], factory: [0xcfe0ff, 0x4a4f58, .22], moon: [0x9aa6c8, 0x202024, .12], snow: [0xdcecff, 0xb8c8d8, .34], volcano: [0xffc8a0, 0x402018, .3], jungle: [0xd8f0d0, 0x3a6a2a, .32], haunt: [0x9a8ac8, 0x2a2430, .3], reef: [0x5ab0e0, 0x1a4a6a, .3], sky: [0xe0f0ff, 0xb0c8a0, .36], toy: [0xfff0e0, 0xc8a070, .4] }[h.th];
+        const HL = { hills: [0xbfe3ff, 0x5a8a3a, .32], links: [0xd6e6f2, 0x9a8a5a, .3], canyon: [0xffd9b0, 0xb0603a, .34], city: [0xcfe6ff, 0x8a9a7a, .34], factory: [0xcfe0ff, 0x4a4f58, .22], moon: [0x9aa6c8, 0x202024, .12], snow: [0xdcecff, 0xb8c8d8, .34], volcano: [0xffc8a0, 0x402018, .3], jungle: [0xd8f0d0, 0x3a6a2a, .32], haunt: [0x9a8ac8, 0x2a2430, .3], reef: [0x5ab0e0, 0x1a4a6a, .3], sky: [0xe0f0ff, 0xb0c8a0, .36], toy: [0xfff0e0, 0xc8a070, .4] }[h.th];
         if (HL) scen.add(new TH.HemisphereLight(HL[0], HL[1], HL[2] * 3.2));
         outdoor(sc, h.th);
       }
@@ -897,6 +897,7 @@
     }
 
     /* ---------- go ---------- */
+    if (window.__focusGate) window.__focusGate.keep = true;   // (2026-12-05 ユーザー：降雪が止まる、プレー中は止めない方がいい — the wind, the snow and the cars keep moving while a round is on, even with another window in front)
     E.startHole(m, h);
     makeBalls(); makeItems(); syncBalls(); scenery(); windShow(); hud();
     frame('all');
@@ -965,6 +966,7 @@
       stop() {
         if (window.__npcPlace === npcPlace) window.__npcPlace = null;
         if (online) { if (!over && M.g && M.g.status === 'play') M.resign(); M.stop(); clearInterval(olT); if (T3.live) T3.live(false); }
+        if (window.__focusGate) window.__focusGate.keep = false;
         stopped = true; tok++; timers.forEach(clearTimeout); cancelAnimationFrame(bobRaf);
         el.removeEventListener('pointerdown', pd); el.removeEventListener('pointermove', pm); el.removeEventListener('pointerup', pu); el.removeEventListener('pointercancel', pu);
         removeEventListener('pointerup', wu, true); removeEventListener('pointermove', wm, true); removeEventListener('resize', onResize); removeEventListener('keydown', keyRot);

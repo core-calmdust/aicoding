@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   if (!window.AtlasBoss3D || !AtlasBoss3D.kit) return;
-  const { K, T, V3, blob, mesh, M, ell, face, alive, INK, noShadow, pl, fixed, goldM, gemM, cone, cyl, tor, put, HATS, PROPS, capeOn } = AtlasBoss3D.kit;
+  const { K, T, V3, blob, mesh, M, ell, face, alive, INK, noShadow, pl, fixed, goldM, gemM, cone, cyl, tor, put, HATS, PROPS, capeOn, tierUp } = AtlasBoss3D.kit;
   /* ---- the pips (the classic layout; the café set's colours at SR / SSR) ---- */
   const DMP = { 0: [], 1: [[.5, .5]], 2: [[.25, .25], [.75, .75]], 3: [[.25, .25], [.5, .5], [.75, .75]], 4: [[.25, .25], [.75, .25], [.25, .75], [.75, .75]],
     5: [[.25, .25], [.75, .25], [.5, .5], [.25, .75], [.75, .75]], 6: [[.25, .22], [.75, .22], [.25, .5], [.75, .5], [.25, .78], [.75, .78]] };
@@ -77,10 +77,22 @@
       [-1, 1].forEach(s => { blob(g, fin, [s * .36, 1.92, .02], [.12, .12, .06]); });
     }
     const eyes = face(g, (u, v) => { const r = front(u, v + .42); r.p.z += .06; return r; }, { er: .09, gap: .22, v: .06, mouth: lion ? 'w' : 'none', mw: .1, by: .12, bx: .16 });
-    const hk = tier >= 1 ? (m.hat || 'none') : 'none';
-    if (hk !== 'none') hat(g, hk, m.hc || [0x2a2a38, 0xd8283c], L, [0, 1.92, -.04], .72, 0, -.1);
-    if (lion && L) capeOn(g, pl(m.cape || 0x2a2230));
-    if (lion && L) stars(g, 1.85, 1.25);
+    const hk = tier >= 1 ? (lion ? 'bigcrown' : (m.hat || 'none')) : 'none';
+    if (hk !== 'none') hat(g, hk, m.hc || [0x2a2a38, 0xd8283c], L, lion ? [0, 2.0, -.06] : [0, 1.92, -.04], lion ? .82 : .9, 0, lion ? 0 : -.1);
+    if (!lion && tier >= 2) {
+      // SR: a sailor's life ring round the waist and the square sailor collar over the shoulders
+      const rg = new T.Group(); for (let i = 0; i < 8; i++) { const a0 = i / 8 * Math.PI * 2, seg = mesh(new T.TorusGeometry(.7, .12, 10, 12, Math.PI / 4 + .01), pl(i % 2 ? 0xfbfaf4 : 0xff6a2a, { rough: .5 })); seg.rotation.z = a0; rg.add(seg); }
+      rg.rotation.x = Math.PI / 2; rg.scale.set(1, .62, 1); rg.position.set(0, .52, .02); g.add(rg);
+      blob(g, pl(0xd8283c), [.46, 1.1, .4], [.12, .1, .05]); blob(g, pl(0xd8283c), [.5, .92, .4], [.06, .14, .04], [0, 0, .3]);
+    }
+    if (lion && tier >= 2) {
+      // SR: the royal mantle — a red cape with an ermine collar
+      capeOn(g, L ? goldM() : pl(0xb01a2a, { rough: .7 })); const er = pl(0xfbfaf4, { rough: 1 });
+      const rb = L ? goldM() : pl(0xb01a2a, { rough: .7 }); K.sq(g, rb, [0, .4, .36], [1.16, .7, .12], .3);
+      for (let i = 0; i < 9; i++) { blob(g, er, [-.52 + i * .13, .06, .44], [.09, .07, .06]); blob(g, er, [-.56 + i * .14, 1.28, .38], [.1, .09, .07]); if (i % 2 === 0) { blob(g, fixed(0x1a1620), [-.52 + i * .13, .06, .5], [.02, .035, .01]); blob(g, fixed(0x1a1620), [-.56 + i * .14, 1.28, .45], [.02, .035, .01]); } }
+      put(g, tor(.36, .03, goldM(), Math.PI), [0, 1.24, .4], [0, 0, Math.PI]); blob(g, gemM(0x2a6ad8), [0, .88, .43], .06);
+    }
+    tierUp(g, tier, { y: 1.15, r: 1.1 });
     g.userData.head = [1.3, .62, .1]; g.userData.top = [0, 2.1, .1, 0];
     return alive(g, eyes);
   }
@@ -115,7 +127,11 @@
       const wing = new T.Group(); blob(wing, pl(0x2aa058), [0, 0, 0], [.09, .26, .14], [0, 0, .5]); blob(wing, pl(0xd8283c), [-.08, .2, 0], [.06, .14, .1], [0, 0, .5]); const t = PROPS.dmtile(Object.assign([], { f: '6|4' }), L); t.position.set(-.16, .34, .04); t.rotation.set(-.4, .2, .3); wing.add(t);
       wing.position.set(-.86, 1.42, .2); wing.rotation.z = -.5; g.add(wing);
       if (R1) { [[-.74, -.52], [.74, -.52], [-.74, .52], [.74, .52]].forEach(([x0, z0], i) => { put(g, cyl(.08, .07, .1, L ? goldM() : fixed(0xc8ced8, { rough: .3 }), 12), [x0, 1.25, z0]); put(g, cyl(.06, .05, .14, pl([0xff8a3a, 0xffd65a, 0x5ac8e8, 0xff6b9a][i]), 12), [x0, 1.34, z0]); });
-        const bd = pl(m.hc ? m.hc[0] : 0xd8283c); put(g, tor(.13, .04, bd), [0, 1.42, -.42], [Math.PI / 2, 0, 0]); blob(g, bd, [.14, 1.38, -.52], [.05, .12, .03], [0, 0, -.5]); }
+        const bd = pl(m.hc ? m.hc[0] : 0xd8283c); put(g, tor(.13, .04, bd), [0, 1.42, -.42], [Math.PI / 2, 0, 0]); blob(g, bd, [.14, 1.38, -.52], [.05, .12, .03], [0, 0, -.5]);
+        hat(g, 'straw', [0xf0d080, 0xd8283c], L, [0, 1.74, -.42], 1.0, -.15); }
+      if (R2) { const pole = L ? goldM() : fixed(0xfbfaf4, { rough: .4 }); put(g, cyl(.03, .03, 1.5, pole, 8), [.7, 1.5, -.5]);
+        for (let i = 0; i < 8; i++) { const a0 = i / 8 * Math.PI * 2, pc = mesh(new T.ConeGeometry(1.0, .38, 2, 1, true, a0, Math.PI / 4 + .01), pl(i % 2 ? 0xfbfaf4 : (L ? 0xffc83a : 0x2aa0d8), { rough: .6 })); pc.material.side = T.DoubleSide; pc.position.set(.7, 2.34, -.5); g.add(pc); }
+        blob(g, pole, [.7, 2.55, -.5], .05); }
       head = [1.4, .9, .1]; top = [0, 2.0, 0, 0];
     } else if (k === 'mask') {
       // (ヴェネニャン) the carnival costume the game is named after — the hooded cloak "domino" with its little black eye-mask.
@@ -136,8 +152,9 @@
       dk(0, .08, [.08, .05, .012], .003);
       eyes = face(g, fsurf, { er: .06, gap: .17, v: .04, mouth: 'smile', mw: .07, by: .17, bx: .11 });
       [-1, 1].forEach(s => { blob(g, ck, [s * .66, .86, .08], [.12, .3, .14], [0, 0, s * .32]); blob(g, fixed(0xfdf8f0), [s * .74, .6, .14], [.08, .08, .08]); });
-      if (R1) { hat(g, 'tricorne', m.hc || [0x1a1620, 0xffd65a], L, [0, 2.08, -.04], .7); held = PROPS.dmtile(Object.assign(c.slice(), { f: '3|3' }), L); held.position.set(-.78, .62, .32); }
-      if (R2) { capeOn(g, pl(0x8a1a2a)); put(g, tor(.44, .05, AC), [0, 1.24, .02], [Math.PI / 2 - .1, 0, 0]); }
+      if (R1) { hat(g, 'tricorne', [L ? 0xffd65a : 0x9a1a2a, 0xffd65a], L, [0, 2.12, -.04], .95); [0, 1, 2].forEach(i => blob(g, pl(0xfbfaf4, { rough: 1 }), [.3 + i * .08, 2.42 + i * .1, -.1], [.07, .16, .05], [0, 0, -.5 - i * .2])); held = PROPS.dmtile(Object.assign(c.slice(), { f: '3|3' }), L); held.position.set(-.78, .62, .32); }
+      if (R2) { capeOn(g, pl(0x8a1a2a)); put(g, tor(.44, .05, AC), [0, 1.24, .02], [Math.PI / 2 - .1, 0, 0]);
+        const rf = pl(L ? 0xfff0b0 : 0xfbfaf4, { rough: .9 }); for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; blob(g, rf, [Math.cos(a) * .5, 1.2, Math.sin(a) * .42 + .02], [.13, .08, .1], [0, -a, (i % 2 ? .4 : -.4)]); } }
       head = [1.1, .7, .1]; top = [0, 2.35, 0, 0];
     } else if (k === 'crib') {
       // (パブワン) the cribbage board the British pubs keep Fives and Threes on: a wooden board standing up, three tracks of holes in fives,
@@ -198,6 +215,7 @@
     }
     if (held) g.add(held);
     if (L) { blob(g, goldM(), k === 'table' ? [.42, .7, .48] : k === 'spinner' ? [.4, .62, .18] : [.36, k === 'guppai' ? .8 : 1.3, .5], [.08, .08, .04]); stars(g, top[1] - .2, k === 'table' ? 1.5 : 1.3); }
+    tierUp(g, tier, k === 'table' ? { y: 1.3, r: 1.25, dais: 1.0 } : { y: 1.2, r: 1.05 });
     g.userData.head = head; g.userData.top = top;
     return alive(g, eyes);
   }

@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   if (!window.AtlasBoss3D || !AtlasBoss3D.kit) return;
-  const { K, T, V3, blob, mesh, M, ell, face, alive, INK, noShadow, shade, pl, fixed, goldM, gemM, cone, cyl, tor, put, HATS, PROPS, capeOn } = AtlasBoss3D.kit;
+  const { K, T, V3, blob, mesh, M, ell, face, alive, INK, noShadow, shade, pl, fixed, goldM, gemM, cone, cyl, tor, put, HATS, PROPS, capeOn, tierUp } = AtlasBoss3D.kit;
   const brows = (g, surf, gap, v) => [-1, 1].forEach(s => { const p = surf(s * gap, v), b = mesh(new T.SphereGeometry(1, 16, 10), fixed(INK)); b.scale.set(.1, .028, .02); b.position.copy(p.p).addScaledVector(p.n, .008); b.lookAt(b.position.clone().add(p.n)); b.rotateZ(-s * .32); g.add(b); });
   const stars = (g, y, R = 1.3) => { const n0 = g.children.length; for (let i = 0; i < 7; i++) { const a = Math.PI * (1.05 + i / 6 * .9); K.sparkle(g, [Math.cos(a) * R, y - Math.sin(a) * .7, -.45 + Math.sin(a) * .2], .07 + (i % 3) * .025); } g.children.forEach((ch, i) => { if (i >= n0) ch.userData.fx = true; }); };
   const hat = (g, kind, hc, L, p, s = .8, rx = 0, rz = 0) => { const hg = new T.Group(); (HATS[kind] || HATS.none)(hg, hc, L); hg.scale.setScalar(s); hg.position.set(...p); hg.rotation.set(rx, 0, rz); g.add(hg); return hg; };
@@ -46,7 +46,8 @@
       [-1, 1].forEach(s => { blob(g, gm, [s * .26, 1.98, -.06], [.13, .42, .09], [0, 0, -s * .18]); blob(g, pl(0xffc0d0, { rough: .3 }), [s * .26, 1.98, .01], [.07, .3, .04], [0, 0, -s * .18]);
         const f = marble(.15, c[0], L); f.position.set(s * .3, .13, .26); g.add(f); const h = marble(.12, c[0], L); h.position.set(s * .76, .92, .2); g.add(h); });
       eyes = face(g, ell(hc, [r, r, r]), { er: .1, gap: .26, v: .04, mouth: 'w', mw: .1, by: .12, bx: .16 });
-      if (R1) hat(g, 'cap', m.hc || [c[2], 0xffffff], L, [0, 1.66, 0], .72, -.1);
+      if (R1) hat(g, 'cap', m.hc || [c[2], 0xffffff], L, [.34, 1.58, .12], .78, -.1, -.55);
+      if (R2) { const sm2 = pl(m.sc || 0x2a3a8a, { rough: .7 }); put(g, tor(.66, .16, sm2), [0, .5, .02], [Math.PI / 2 - .25, 0, 0]); [0, 1, 2].forEach(q => blob(g, sm2, [-.36 - q * .06, .3 - q * .2, .62 - q * .04], [.16, .14, .07], [0, 0, -.3])); for (let i = 0; i < 7; i++) { const a = -1.2 + i * .4; blob(g, fixed(0xffe066, { glow: .4 }), [Math.sin(a) * .7, .56 + Math.cos(a) * .05, Math.cos(a) * .56 + .06], .045); } }
       if (R2) { const sm = pl(m.sc || 0x2a3a8a); put(g, tor(.6, .1, sm), [0, .46, .02], [Math.PI / 2 - .25, 0, 0]); blob(g, sm, [.26, .26, .62], [.1, .22, .05], [0, 0, .3]);
         for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; blob(g, L ? goldM() : fixed(0xffe066, { glow: .3 }), [Math.sin(a) * .66, .46 - Math.cos(a) * .15, Math.cos(a) * .66 + .02], [.045, .045, .045]); } }
       head = [1.0, .8, .1]; top = [0, 2.4, 0, 0];
@@ -66,6 +67,7 @@
       if (rank >= .1) brows(g, front, .26, .14);
       if (R1) { hat(g, 'tophat', m.hc || [0x2a2a38, 0xd8433b], L, [0, 1.62, -.08], .62); held = new T.Group(); put(held, cyl(.02, .02, .9, fixed(0x2a2230), 8), [0, -.2, 0]); blob(held, L ? goldM() : fixed(0xc8a050), [0, .27, 0], [.05, .05, .05]); held.position.set(-.92, .7, .3); held.rotation.z = .15; }
       if (R2) { const tc = pl(m.rc || 0x2a2a48, { rough: .7 }); [-1, 1].forEach(s => { K.sq(g, tc, [s * .64, .3, .42], [.2, .56, .05], .4); }); blob(g, pl(0xd8433b), [0, .36, .48], [.1, .06, .03]); [-1, 1].forEach(s => blob(g, pl(0xd8433b), [s * .1, .36, .48], [.08, .07, .03])); }
+      if (R2) { const sa = pl(0xd8283c, { rough: .6 }); K.sq(g, sa, [0, .62, .49], [1.75, .18, .04], .3, [0, 0, .32]); blob(g, goldM(), [.3, .72, .53], [.1, .1, .03]); blob(g, gemM(0x2a6ad8), [.3, .72, .56], .04); [-1, 1].forEach(s2 => blob(g, pl(0xd8283c), [s2 * .2, 1.38, .4], [.18, .1, .06], [0, 0, s2 * .3])); }
       head = [1.4, .8, .1]; top = [0, 1.9, 0, 0];
     } else if (k === 'tin') {
       // (プレスカン) the lithographed tin of 1928's New York: a round tin box, the star board printed on the lid, a striped label
@@ -84,6 +86,7 @@
       [-1, 1].forEach(s => { blob(g, tm, [s * .82, .78, .06], [.1, .2, .1], [0, 0, s * .5]); blob(g, fixed(0xc8ced8, { rough: .3 }), [s * .32, .06, .26], [.17, .07, .2]); });
       if (R1) { held = marble(.16, COL[3], L); held.position.set(-.86, .54, .34); }
       if (R2) { const rb = pl(m.rc || 0xd8283c); put(g, tor(.76, .05, rb), [0, .36, 0], [Math.PI / 2, 0, 0]); blob(g, rb, [.3, .36, .72], [.12, .08, .05], [0, 0, .5]); blob(g, rb, [.44, .36, .66], [.12, .08, .05], [0, 0, -.5]);
+      if (R2) { const rb2 = pl(m.rc || 0xd8283c, { rough: .5 }); K.sq(g, rb2, [0, .7, .76], [.2, 1.24, .04], .3); [-1, 1].forEach(s2 => { blob(g, rb2, [s2 * .26, 1.42, .66], [.26, .16, .08], [0, 0, s2 * .45]); blob(g, rb2, [s2 * .12, 1.2, .74], [.06, .18, .04], [0, 0, s2 * .3]); }); blob(g, rb2, [0, 1.42, .7], .1); }
         const tag = new T.Group(); K.sq(tag, L ? goldM() : pl(0xffe8a0), [0, 0, 0], [.22, .14, .02], .4); put(tag, cyl(.005, .005, .2, fixed(0x8a7a60), 4), [-.06, .14, 0], [0, 0, .5]); tag.position.set(.66, .5, .48); tag.rotation.z = -.3; g.add(tag); }
       head = [1.3, .8, .1]; top = [0, 2.0, 0, 0];
     } else if (k === 'star') {
@@ -124,6 +127,7 @@
       for (let i = 0; i < 6; i++) { const t = i / 6, d = blob(g, fixed(0xffd65a, { glow: .5 }), [-.9 + t * 1.4, 1.1 + Math.sin(t * Math.PI) * 1.0, .32], .035); noShadow(d); }
       if (R1) hat(g, 'beret', m.hc || [c[2]], L, [0, 1.98, -.02], .62, 0, -.15);
       if (R2) { const rb = pl(c[2]); blob(g, rb, [-.66, 1.2, .26], [.13, .09, .05], [0, 0, .6]); blob(g, rb, [-.5, 1.32, .26], [.13, .09, .05], [0, 0, -.4]); blob(g, AC, [-.58, 1.26, .28], .05);
+      if (R2) { for (let i2 = 0; i2 <= 14; i2++) { const a = Math.PI * i2 / 14; blob(g, pl(i2 % 2 ? 0xfbfaf4 : 0xd8283c, { rough: .8 }), [Math.cos(a) * 1.0, .76 + Math.sin(a) * 1.0, .12], [.16, .16, .22]); } [0, 1, 2].forEach(q => blob(g, pl(q % 2 ? 0xfbfaf4 : 0xd8283c, { rough: .8 }), [1.08, .62 - q * .2, .22], [.14, .12, .1])); }
         for (let i = 0; i < 9; i++) { const a = Math.PI * (.62 + i * .045); blob(g, L ? goldM() : fixed(0xfffaf0, { rough: .2, sheen: 0xffffff, sheenK: .6 }), [Math.cos(a) * Ro * 1.05, .76 + Math.sin(a) * Ro * 1.05 - .05, .28], .045); } }
       head = [1.2, .8, .1]; top = [0, 2.3, 0, 0];
     } else if (k === 'king') {
@@ -159,8 +163,9 @@
       eyes = face(g, (u, v) => { const r = fs(u, v); r.p.z += .012; return r; }, { er: .07, gap: .22, v: .0, mouth: 'smile', mw: .06, by: .13, bx: .1 });
       blob(g, pk, [0, 1.66, .26], [.05, .035, .02]);
       if (rank >= .75) brows(g, fs, .22, .14);
-      if (R1) { hat(g, 'kasa', m.hc || [0xe8c878], L, [0, 2.1, -.04], .78); held = marble(.16, 0xf8f8f4, L); held.position.set(-1.0, 1.24, .3); }
+      if (R1) { hat(g, 'kasa', m.hc || [0xe8c878], L, [0, 2.14, -.04], 1.08); held = marble(.16, 0xf8f8f4, L); held.position.set(-1.0, 1.24, .3); }
       if (R2) { const sc = pl(m.sc || 0xd8433b); put(g, tor(.5, .07, sc), [0, .74, .02], [Math.PI / 2 - .3, 0, 0]); blob(g, sc, [.22, .54, .3], [.08, .22, .04], [0, 0, .3]); K.sq(g, sc, [0, 1.98, .2], [1.6, .1, .06], .4); blob(g, AC, [.6, 1.98, .24], .05); }
+      if (R2) { const sc2 = pl(m.sc || 0xd8433b, { rough: .6 }); [-1, 1].forEach(s2 => blob(g, sc2, [s2 * .24, 1.0, .3], [.24, .15, .08], [0, 0, s2 * .35])); blob(g, sc2, [0, 1.0, .34], .1); [-1, 1].forEach(s2 => blob(g, sc2, [s2 * .14, .74, .3], [.07, .2, .04], [0, 0, s2 * .3])); }
       head = [1.3, .8, .1]; top = [0, 2.5, 0, 0];
     } else if (k === 'diamarble') {
       // (ダイヤモンブル, UR) the marble king who carries the star board: a big glass marble with a cat's-eye vane, the gold star on
@@ -172,7 +177,7 @@
       blob(g, fixed(0xffffff, { rough: .1, glow: .4 }), [-.34, 1.42, .55], [.12, .07, .04], [0, 0, .5]);
       const st = mesh(new T.ExtrudeGeometry(starShape(.26, .15), { depth: .04, bevelEnabled: true, bevelThickness: .015, bevelSize: .015, bevelSegments: 2 }), gold); st.scale.setScalar(1.25); st.position.set(0, .5, .7); st.rotation.x = -.55; g.add(st);
       [-1, 1].forEach(s => { blob(g, gm, [s * .3, .08, .3], [.17, .11, .2]); blob(g, sw, [s * .86, .9, .2], [.15, .15, .15]); });
-      if (R1) { const hg = new T.Group(); HATS.crown(hg, [c[2], 0xffffff], L); hg.scale.setScalar(.8); hg.position.set(0, 1.72, 0); g.add(hg); }
+      if (R1) { const hg = new T.Group(); HATS.crown(hg, [c[2], 0xffffff], L); hg.scale.setScalar(1.15); hg.position.set(0, 1.72, 0); g.add(hg); }
       if (R2) { const bd = new T.Group(), sh = starShape(1.25, .72); const sb = mesh(new T.ExtrudeGeometry(sh, { depth: .06, bevelEnabled: true, bevelThickness: .02, bevelSize: .02, bevelSegments: 1 }), L ? goldM() : wood(0xe8d0a0)); bd.add(sb);
         const sf = noShadow(mesh(new T.PlaneGeometry(2.5, 2.5), starTex(false))); sf.position.z = .085; bd.add(sf); bd.position.set(0, 1.1, -.62); g.add(bd); }
       eyes = face(g, ell(hc, HR), { er: .1, gap: .3, v: .3, mouth: 'w', mw: .12, by: .12, bx: .17 });
@@ -195,6 +200,7 @@
     if (held) g.add(held);
     if (L && k !== 'diamarble') blob(g, goldM(), k === 'camp' ? [.36, .3, .47] : k === 'arc' ? [0, 1.32, .27] : k === 'tiao' ? [.5, 1.6, .26] : k === 'star' ? [0, .62, .12] : [.36, .4, .6], [.08, .08, .04]);
     if (L) stars(g, top[1] - .2, k === 'diamarble' || k === 'star' ? 1.5 : 1.3);
+    if (k !== 'starhole') tierUp(g, tier, k === 'star' || k === 'diamarble' ? { y: 1.2, r: 1.35 } : k === 'camp' || k === 'arc' ? { y: 1.1, r: 1.2, dais: 1.0 } : { y: 1.1, r: 1.05 });
     g.userData.head = head; g.userData.top = top;
     return alive(g, eyes);
   }

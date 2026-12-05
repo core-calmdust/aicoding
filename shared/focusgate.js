@@ -47,7 +47,8 @@
   function thaw() { if (!frozen) return; off += pn() - since; frozen = false; window.__focusGate.frozen = false; flush(); }
   // a live online game (body.in-online, every game's online UI) never freezes: the opponent's moves, the clocks and the 3D board
   // keep up while another window is in front (2026-11-12)
-  const live = () => !!(document.body && document.body.classList.contains('in-online'));
+  // (2026-12-05 ユーザー：フリックリンクスはプレー中は止めない — 風・雪・車が動く景色のゲーム) window.__focusGate.keep: a game in progress that asks to keep moving
+  const live = () => !!((document.body && document.body.classList.contains('in-online')) || (window.__focusGate && window.__focusGate.keep));
   // while the game is starting up (the page still loading, the full version's 「よみこみちゅう」 screen up — also the portal's, opening a
   // game) nothing freezes: the loading finishes in the background (2026-11-13)
   const loading = () => { const h = document.documentElement; return document.readyState !== 'complete' || (h.classList.contains('atlas-skin') && !h.classList.contains('atlas-ready')) || !!document.querySelector('.atlas-load:not(.out)'); };

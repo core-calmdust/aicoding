@@ -52,7 +52,7 @@ const RULES = [
         'Characters, dots and bamboo 1–9 plus the winds and dragons: 136 tiles, just like riichi. Add the 8 flowers and you have 144.'),
       info('花牌は春夏秋冬と梅蘭竹菊。引いたらすぐ横に表にして出し、山のうしろから1枚補充するの。手牌には入らない。名札の横の2枚が、あなたの花牌よ。',
         'The flowers are the four seasons and four plants. Draw one and you put it face up beside you, then take a replacement from the back of the wall. The two by your name plate are yours.', ['#mePanel .gb-fl']),
-      info('配牌に入っていた花牌も、最初に親から順に出して補充するよ。台湾・香港のルールのような「自分の席の花」はなくて、どの花も同じ1点。',
+      info('配牌に入っていた花牌も、最初に親から順に出して補充するの。台湾・香港のルールのような「自分の席の花」はなくて、どの花も同じ1点。',
         'Flowers in your starting hand are set aside and replaced too, dealer first. Unlike Taiwanese or Hong Kong rules there is no "own seat flower": every flower is worth 1.'),
       quiz(S('花牌は1枚何点？', 'How many points is a flower worth?'), [S('0点', '0'), S('1点', '1'), S('2点', '2')], 1,
         S('そう、1枚1点。上がれたときに、番の点にあとから足すの。', 'Yes, 1 point each, added to the fan once you win.'),

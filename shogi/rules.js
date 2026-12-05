@@ -166,7 +166,8 @@ const wide = () => matchMedia('(hover: hover) and (pointer: fine) and (min-width
 function cwFit(cols, rows, extraW, extraH, el) {
   if (el && el.clientWidth > 60 && el.clientHeight > 60) {
     const byW = (el.clientWidth - 8 - (extraW || 0)) / cols, byH = (el.clientHeight - 8 - (extraH || 0)) / (rows * 1.1 + .1);
-    return Math.max(18, Math.min(150, Math.floor(Math.min(byW, byH) * (el._k || 1)) - 1));
+    const v = Math.floor(Math.min(byW, byH) * (el._k || 1));
+    return Math.max(18, Math.min(150, v >= 44 && v < 46 ? v : v - 1));   // (a phone's squares: not the 1 px off that made them 43 px, under the 44 px tap floor)
   }
   const L = host(), W = (L && L.clientWidth) || 320;
   return Math.max(24, Math.min(56, Math.floor((W - 8 - (extraW || 0)) / cols) - 1));

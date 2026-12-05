@@ -29,13 +29,19 @@ const VPS = { phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor:
       if (q.bottom < 0 || q.top > innerHeight || q.right < 0 || q.left > innerWidth) return 'offscreen'; return 'ok'; }, sel);
     const waitShown = async (sel, ms = 6000) => { let s; const t0 = Date.now(); do { s = await shown(sel); if (s === 'ok') return s; await p.waitForTimeout(150); } while (Date.now() - t0 < ms); return s; };
     const scr = () => p.evaluate(() => document.body.dataset.screen);
+    // (2026-12-05) nothing of the screen before may stay on: exactly one .screen shown, and no card / veil left over
+    const leftovers = () => p.evaluate(() => { const vis = e => e && !e.hidden && !e.closest('[hidden]') && e.getBoundingClientRect().width > 0; const out = [];
+      const shown = [...document.querySelectorAll('.screen')].filter(e => !e.hidden); if (shown.length !== 1) out.push('screens:' + shown.map(e => e.id).join('+'));
+      if (document.body.dataset.screen !== 'play') { ['#clearOv', '#pFail', '#pauseOv', '#lvx'].forEach(sel => { if (vis(document.querySelector(sel))) out.push(sel); }); }
+      return out.join(' '); });
+    const centred = () => p.evaluate(() => { const c = document.querySelector('#clearOv .cbox'); if (!c) return 'none'; const q = c.getBoundingClientRect(), ov = getComputedStyle(document.getElementById('clearOv')); const top = parseFloat(ov.paddingTop), bot = parseFloat(ov.paddingBottom), mid = (top + innerHeight - bot) / 2, cm = (q.top + q.bottom) / 2; return Math.abs(cm - mid) <= Math.max(12, (innerHeight - top - bot) * .06) ? 'ok' : `off ${Math.round(cm)} vs ${Math.round(mid)}`; });
     const shot = n => p.screenshot({ path: path.join(OUT, `${vk}-${n}.png`) });
     const mwOpen = () => p.evaluate(() => !document.getElementById('mw').hidden);
     const closeX = async () => { if (await tap('#mX')) { await p.waitForTimeout(400); return !(await mwOpen()); } return false; };
     const home = async () => { await p.evaluate(() => { try { MinesApp.closeClear(); } catch (e) {} const mw = document.getElementById('mw'); if (!mw.hidden) document.getElementById('mX') && document.getElementById('mX').click(); const g = document.getElementById('greveal'); if (g && !g.hidden) g.querySelector('.grx') && g.querySelector('.grx').click(); const rw = document.getElementById('rulesWrap'); if (!rw.hidden) { const x = rw.querySelector('.hfr-x, .hfr-close, [data-close]'); x && x.click(); } MinesApp.show('home'); }); await p.waitForTimeout(500); };
     // a board with every safe cell but one opened: the last one is tapped for real
     const almost = async () => { await p.waitForFunction(() => MinesApp.board && MinesApp.board.puzzle && MinesApp.G && MinesApp.board.puzzle === MinesApp.G.P, null, { timeout: 30000 }); await p.waitForTimeout(400);
-      return p.evaluate(() => { const B = MinesApp.board, P = B.puzzle, E = MinesApp.E, st = E.newState(P); let last = -1; for (let i = 0; i < P.N; i++) if (!P.mines[i]) { if (last < 0 && i !== P.s) { last = i; continue; } st.open[i] = 1; st.opened++; } B.load(P, st); return last; }); };
+      return p.evaluate(() => { const B = MinesApp.board, P = B.puzzle, E = MinesApp.E, st = E.newState(P); let last = -1; for (let i = 0; i < P.N; i++) if (!P.mines[i] && (!P.on || P.on[i])) { if (last < 0 && i !== P.s) { last = i; continue; } st.open[i] = 1; st.opened++; } B.load(P, st); return last; }); };
     const cellXY = i => p.evaluate(i => { const B = MinesApp.board, cv = document.getElementById('board'), h = cv.parentNode.getBoundingClientRect(), r = B.cellRect(i); return [h.left + r.x + r.s / 2, h.top + r.y + r.s / 2]; }, i);
 
     // ---------- A. first visit: a fresh browser (gift + stamp card), and an old まいにち数独 player (the book notice + stamp card)
@@ -88,7 +94,9 @@ const VPS = { phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor:
     if ((await scr()) !== 'play') { await p.waitForTimeout(6000); await p.evaluate(() => MinesApp.playDaily('e')); await p.waitForTimeout(800); }
     { const last = await almost(); const [x, y] = await cellXY(last); await tapXY(x, y);
       const s = await waitShown('#clearOv .cbox', 5000); R('今日の問題：クリアの結果カードが出る', s === 'ok', s); await p.waitForTimeout(1200); await shot('C-dailyclear');
-      await tap('#pBack'); await p.waitForTimeout(900); R('今日の問題：結果表示中に ‹ で1タップでホーム', (await scr()) === 'home', await scr()); }
+      { const c = await centred(); R('今日の問題：結果カードが画面の中央', c === 'ok', c); }
+      await tap('#pBack'); await p.waitForTimeout(900); R('今日の問題：結果表示中に ‹ で1タップでホーム', (await scr()) === 'home', await scr());
+      { const l = await leftovers(); R('画面切り替え：結果カードから ‹ で戻ったあと何も残らない', !l, l); } }
     if (!touchDev) { await p.evaluate(() => MinesApp.playDaily('e')); await p.waitForFunction(() => MinesApp.board && MinesApp.G && MinesApp.board.puzzle === MinesApp.G.P); await p.waitForTimeout(600); const last = await almost(); const [x, y] = await cellXY(last); await tapXY(x, y); await waitShown('#clearOv .cbox', 6000); await tap('#logo'); await p.waitForTimeout(900); R('PC：結果表示中にヘッダーのロゴで1クリックでホーム', (await scr()) === 'home', await scr()); }
     // stage 1-1: hint toast, pause, burst card + ‹, clear card + 次へ, reset confirm
     await p.evaluate(() => MinesApp.play(0, 0)); await p.waitForFunction(() => MinesApp.board && MinesApp.G && MinesApp.board.puzzle === MinesApp.G.P); await p.waitForTimeout(900);
@@ -98,6 +106,11 @@ const VPS = { phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor:
       await tap('#cHint'); await p.waitForTimeout(300); R('ヒントの吹き出し', (await shown('#pToast')) === 'ok' && await p.evaluate(() => document.getElementById('pToast').classList.contains('on')), await shown('#pToast')); await shot('C-hint');
       await tap('#cReset'); { const s = await waitShown('#modal'); R('最初から：確認ダイアログが出る', s === 'ok', s); await shot('C-resetq'); if (s === 'ok') { await tap('#rsNo'); await p.waitForTimeout(400); R('確認ダイアログ：いいえで閉じる', !(await mwOpen())); } }
       await tap('#pPause'); { const s = await waitShown('#pauseOv > div'); R('一時停止が出る', s === 'ok', s); await shot('C-pause'); await tap('#pauseGo'); await p.waitForTimeout(300); R('一時停止：つづける', await p.evaluate(() => document.getElementById('pauseOv').hidden)); }
+      // paused, then ‹, then a new board: the veil must not come back over it
+      { await tap('#pPause'); await p.waitForTimeout(300); await tap('#pBack'); await p.waitForTimeout(900); const l = await leftovers(); R('画面切り替え：一時停止のまま ‹ で戻ったあと何も残らない', !l, l);
+        await p.evaluate(() => MinesApp.play(0, 0)); await p.waitForFunction(() => MinesApp.board && MinesApp.G && MinesApp.board.puzzle === MinesApp.G.P); await p.waitForTimeout(600); if (await mwOpen()) await closeX();
+        R('画面切り替え：次の盤に一時停止の幕が残らない', await p.evaluate(() => document.getElementById('pauseOv').hidden));
+        const P0 = await p.evaluate(() => MinesApp.board.puzzle.s); const [x0, y0] = await cellXY(P0); await tapXY(x0, y0); await p.waitForTimeout(700); }
       // burst
       await p.waitForTimeout(400); const m = await p.evaluate(() => { const B = MinesApp.board, P = B.puzzle; for (let i = 0; i < P.N; i++) if (P.mines[i] && !B.state.flag[i]) return i; }); const [mx, my] = await cellXY(m); await tapXY(mx, my);
       const s = await waitShown('#pFail .pfc', 4000); R('キノコを開いた：失敗カードが出る', s === 'ok', s); await p.waitForTimeout(800); await shot('C-fail');
@@ -108,8 +121,12 @@ const VPS = { phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor:
     await p.evaluate(() => { MinesApp.DB.auto = false; MinesApp.play(0, 1); }); await p.waitForTimeout(900); if (await mwOpen()) await closeX();
     { const last = await almost(); const [x, y] = await cellXY(last); await tapXY(x, y);
       const s = await waitShown('#clearOv .cbox', 5000); R('ステージ：クリアの結果カードが出る', s === 'ok', s); await p.waitForTimeout(1500); await shot('C-stageclear');
+      { const c = await centred(); R('ステージ：結果カードが画面の中央', c === 'ok', c); }
       { const s2 = await shown('#cNext'); R('結果カード：次へボタンが押せる位置', s2 === 'ok', s2); }
       await tap('#cNext'); await p.waitForTimeout(1200); R('結果カード：次へで次の面', await p.evaluate(() => MinesApp.G && MinesApp.G.s === 2 && document.getElementById('clearOv').hidden)); }
+    // a hive time attack board, a bee woken: the fail card, then ‹ home: nothing left
+    await p.evaluate(() => MinesApp.playTA('hm')); await p.waitForFunction(() => MinesApp.board && MinesApp.G && MinesApp.board.puzzle === MinesApp.G.P); await p.waitForTimeout(600);
+    { const P0 = await p.evaluate(() => MinesApp.board.puzzle.s); const [x0, y0] = await cellXY(P0); await tapXY(x0, y0); await p.waitForTimeout(800); const m = await p.evaluate(() => { const B = MinesApp.board, P = B.puzzle; for (let i = 0; i < P.N; i++) if (P.mines[i]) return i; }); const [mx, my] = await cellXY(m); await tapXY(mx, my); const s = await waitShown('#pFail .pfc', 5000); R('巣の盤：ハチを開くと失敗カード', s === 'ok', s); await p.waitForTimeout(400); await shot('C-hivefail'); await tap('#pBack'); await p.waitForTimeout(900); const l = await leftovers(); R('画面切り替え：失敗カードから ‹ で戻ったあと何も残らない', !l && (await scr()) !== 'play', l || await scr()); }
     // first meeting of a technique: the tech card
     await p.evaluate(() => { MinesApp.DB.seenTech = {}; const L = 3; MinesApp.play(L, 0); }); { const s = await waitShown('#modal', 2500); R('新しい手筋のカード', s === 'ok', s); await shot('C-tech'); if (s === 'ok') R('手筋カードを閉じる', await closeX()); }
     // the tabs at the bottom (phone) while playing: does a tab tap leave the play screen in one tap?

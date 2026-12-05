@@ -1,16 +1,15 @@
-// 鉛筆迷宮 α1 — バランスの試算。node tools/sim.js [冒険数]
-global.window = undefined;
+// バランスの試算。node tools/sim.js [冒険数] [遊び方,..] [難易度,..]
 require('../data.js'); require('../engine.js'); require('../ai.js');
 const E = globalThis.ScrawlEngine, A = globalThis.ScrawlAI;
-const N = +process.argv[2] || 200;
-for (const diff of ['easy', 'normal', 'hard']) for (const style of (process.argv[3] || 'smart,greedy,speed').split(',')) {
-  let win = 0, dead = 0, stuck = 0, turns = 0, shadow = 0, score = 0, sil = 0, sec = 0, expl = 0, fl = 0, shf = 0, fls = 0;
+const N = +process.argv[2] || 150, styles = (process.argv[3] || 'smart,greedy,speed').split(','), diffs = (process.argv[4] || 'easy,normal,hard').split(',');
+for (const diff of diffs) for (const style of styles) {
+  let w = 0, d = 0, st = 0, sw = 0, sd = 0, fls = 0, shf = 0, wpn = 0, bossT = [];
   for (let i = 0; i < N; i++) {
-    const S = E.newRun(1000 + i * 7919, diff); let sh = 0, cur = 1, shThis = 0;
-    for (let t = 0; t < 200 && !S.over; t++) { A.playTurn(S, style); if (S.shadow) { sh = 1; shThis = 1; } if (S.floor !== cur) { fls++; shf += shThis; shThis = 0; cur = S.floor; } }
-    fls++; shf += shThis; fl += S.floor;
-    if (S.over === 'win') win++; else if (S.over === 'dead') dead++; else stuck++;
-    turns += S.turn; shadow += sh; score += S.score || 0; sil += S.silver; sec += S.secs.filter(s => s.open).length; expl += E.explored(S);
+    const S = E.newRun(50000 + i * 104729, diff); let cur = 1, s1 = 0, bt = null;
+    for (let t = 0; t < 220 && !S.over; t++) { A.playTurn(S, style); if (S.shadow) s1 = 1; if (S.floor !== cur) { fls++; shf += s1; s1 = 0; cur = S.floor; } if (S.boss && bt == null) { const b = S.foes.find(f => f.id === S.boss); if (b && b.awake) bt = S.turn; } }
+    fls++; shf += s1; wpn += E.wpn(S);
+    if (S.over === 'win') { w++; sw += S.score; if (bt != null) bossT.push(S.turn - bt); } else if (S.over === 'dead') { d++; sd += S.score || E.score(S); } else st++;
   }
-  console.log(`${diff.padEnd(6)} ${style.padEnd(6)} 到達階 ${(fl / N).toFixed(2)}  階ごとの影 ${(100 * shf / fls).toFixed(0)}%  勝ち ${(100 * win / N).toFixed(0)}% 倒れ ${(100 * dead / N).toFixed(0)}% 詰まり ${(100 * stuck / N).toFixed(0)}%  ターン ${(turns / N).toFixed(1)}  影 ${(100 * shadow / N).toFixed(0)}%  銀貨 ${(sil / N).toFixed(1)}  区画 ${(sec / N).toFixed(2)}  地図 ${(100 * expl / N).toFixed(0)}%  点 ${(score / N).toFixed(0)}`);
+  const avg = a => a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) : '-';
+  console.log(`${diff.padEnd(6)} ${style.padEnd(6)} 勝ち ${(100 * w / N).toFixed(0)}% 倒れ ${d} 詰まり ${st}  生還の点 ${(sw / Math.max(w, 1)).toFixed(0)}  倒れた点 ${(sd / Math.max(d, 1)).toFixed(0)}  階ごとの影 ${(100 * shf / fls).toFixed(0)}%  武器 ${(wpn / N).toFixed(1)}  ボス戦 ${avg(bossT)}手番`);
 }

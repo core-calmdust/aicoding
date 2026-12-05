@@ -1750,3 +1750,80 @@ const S = {
 };
 for (const l in S) window.I18N[l] = Object.assign(window.I18N[l] || {}, S[l]);
 })();
+
+// 2026-12-05: the upper levels on a game clock (Lv.29-35, the new-game dialog's switch and their description) and PRO's 持ち時間
+(function () {
+const S = {
+ "ja": {
+  "opt.clockai": "時間を配分して考える（1手だけ長くなりません）",
+  "lv.clock": "1局で約{s}秒の持ち時間を、手ごとに配分して考えます。速い端末ほど強くなります。",
+  "pro.clockh": "「持ち時間」は1局ぶんの時間をAIが手ごとに配分します（1手だけ極端に長くなりません。完全読み・勝敗読みの設定は使いません）。"
+ },
+ "en": {
+  "opt.clockai": "Share thinking time over the game (no single long move)",
+  "lv.clock": "Shares about {s} seconds of thinking time over the whole game. Stronger on faster devices.",
+  "pro.clockh": "\"Clock\" gives the AI one amount of time for the whole game, shared out move by move (no single move takes most of it; the solve settings below are not used)."
+ },
+ "zh": {
+  "opt.clockai": "按对局用时思考（不会有某一手特别久）",
+  "lv.clock": "整局约 {s} 秒的用时，分配到每一手。设备越快越强。",
+  "pro.clockh": "“对局用时”是给AI整局的时间，由AI分配到每一手（不会有某一手特别久；不使用下面的终局设置）。"
+ },
+ "zh-TW": {
+  "opt.clockai": "依對局用時思考（不會有某一手特別久）",
+  "lv.clock": "整局約 {s} 秒的用時，分配到每一手。裝置越快越強。",
+  "pro.clockh": "「對局用時」是給AI整局的時間，由AI分配到每一手（不會有某一手特別久；不使用下面的終局設定）。"
+ },
+ "ko": {
+  "opt.clockai": "대국 시간으로 생각하기 (한 수만 길어지지 않음)",
+  "lv.clock": "한 판에 약 {s}초의 생각 시간을 수마다 나누어 씁니다. 빠른 기기일수록 강해집니다.",
+  "pro.clockh": "‘대국 시간’은 한 판 전체의 시간을 AI가 수마다 나누어 씁니다(한 수만 유난히 길어지지 않으며, 아래 끝내기 설정은 쓰지 않습니다)."
+ },
+ "es": {
+  "opt.clockai": "Pensar con reloj de partida (sin jugadas muy largas)",
+  "lv.clock": "Reparte unos {s} segundos de reflexión en toda la partida. Más fuerte en dispositivos rápidos.",
+  "pro.clockh": "«Reloj» da a la IA un tiempo para toda la partida, que reparte jugada a jugada (ninguna jugada se lleva la mayor parte; no se usan los ajustes de final de abajo)."
+ },
+ "fr": {
+  "opt.clockai": "Réfléchir à la pendule (aucun coup très long)",
+  "lv.clock": "Répartit environ {s} secondes de réflexion sur toute la partie. Plus fort sur les appareils rapides.",
+  "pro.clockh": "« Pendule » donne à l'IA un temps pour toute la partie, qu'elle répartit coup par coup (aucun coup n'en prend la majeure partie ; les réglages de fin de partie ci-dessous ne sont pas utilisés)."
+ },
+ "pt": {
+  "opt.clockai": "Pensar com relógio de partida (sem lances muito longos)",
+  "lv.clock": "Distribui cerca de {s} segundos de reflexão pela partida inteira. Mais forte em aparelhos rápidos.",
+  "pro.clockh": "«Relógio» dá à IA um tempo para a partida inteira, que ela distribui lance a lance (nenhum lance fica com a maior parte; os ajustes de final abaixo não são usados)."
+ },
+ "de": {
+  "opt.clockai": "Mit Bedenkzeit denken (kein einzelner langer Zug)",
+  "lv.clock": "Verteilt etwa {s} Sekunden Bedenkzeit auf die ganze Partie. Auf schnellen Geräten stärker.",
+  "pro.clockh": "„Bedenkzeit“ gibt der KI eine Zeit für die ganze Partie, die sie Zug für Zug verteilt (kein einzelner Zug verbraucht den Großteil; die Endspiel-Einstellungen unten werden nicht verwendet)."
+ },
+ "hi": {
+  "opt.clockai": "खेल घड़ी से सोचें (कोई एक चाल बहुत लंबी नहीं)",
+  "lv.clock": "पूरे खेल में लगभग {s} सेकंड का सोचने का समय हर चाल में बाँटता है। तेज़ डिवाइस पर ज़्यादा मज़बूत।",
+  "pro.clockh": "\"घड़ी\" में AI को पूरे खेल का एक समय मिलता है, जिसे वह हर चाल में बाँटता है (कोई एक चाल ज़्यादातर समय नहीं लेती; नीचे की अंत-खेल सेटिंग काम नहीं करतीं)।"
+ },
+ "ar": {
+  "opt.clockai": "التفكير بساعة المباراة (لا نقلة طويلة جدًا)",
+  "lv.clock": "يوزّع نحو {s} ثانية من وقت التفكير على المباراة كلها. أقوى على الأجهزة الأسرع.",
+  "pro.clockh": "«الساعة» تعطي الذكاء الاصطناعي وقتًا واحدًا للمباراة كلها يوزّعه نقلةً نقلة (لا تستهلك نقلة واحدة معظمه؛ ولا تُستخدم إعدادات نهاية اللعبة أدناه)."
+ },
+ "ru": {
+  "opt.clockai": "Думать по часам на партию (без очень долгих ходов)",
+  "lv.clock": "Распределяет около {s} секунд на обдумывание на всю партию. На быстрых устройствах сильнее.",
+  "pro.clockh": "«Часы» дают ИИ одно время на всю партию, которое он распределяет по ходам (ни один ход не забирает большую часть; настройки эндшпиля ниже не используются)."
+ },
+ "id": {
+  "opt.clockai": "Berpikir dengan jam permainan (tanpa langkah yang sangat lama)",
+  "lv.clock": "Membagi sekitar {s} detik waktu berpikir untuk seluruh permainan. Lebih kuat di perangkat yang cepat.",
+  "pro.clockh": "\"Jam\" memberi AI satu jatah waktu untuk seluruh permainan, yang dibagi langkah demi langkah (tidak ada satu langkah yang memakan sebagian besar; pengaturan akhir permainan di bawah tidak dipakai)."
+ },
+ "tr": {
+  "opt.clockai": "Oyun süresiyle düşün (tek bir uzun hamle olmaz)",
+  "lv.clock": "Tüm oyun için yaklaşık {s} saniyelik düşünme süresini hamlelere paylaştırır. Hızlı cihazlarda daha güçlüdür.",
+  "pro.clockh": "\"Oyun süresi\" yapay zekâya tüm oyun için tek bir süre verir; bunu hamle hamle paylaştırır (tek bir hamle sürenin çoğunu almaz; aşağıdaki oyun sonu ayarları kullanılmaz)."
+ }
+};
+for (const l in S) window.I18N[l] = Object.assign(window.I18N[l] || {}, S[l]);
+})();

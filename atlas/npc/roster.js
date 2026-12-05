@@ -126,14 +126,14 @@
       // (2026-11-19: the celestial levels — a Valkyrie (the swan maidens of Norse myth) who leads the king to the heavens. Gacha-only UR, no rewards for a win)
       Object.assign(b('angel', { a: 'bird', c: [0xfbfaf4, 0xffffff, 0x6ab0ff], beak: 0xffa040, hat: 'viking', hc: [0xc8ccd8, 0xffd65a], hat2: 'halo', held: 'shield', ex: ['angelwings', 'armor'], ac: 0xc8ccd8 }, 'ヴァルキスワン|Valkyswan|女武神鹅|女武神鵝|발키스완|Валкисвон|वाल्कीस्वान|فالكيسوان'), { cel: 1 }),
     ],
-    ur: [
-      b('sleepy', { a: 'sheep', c: [0xfffaf2, 0xffffff, 0x3a6ad8], held: 'pyramid', ex: ['necklace'] }, 'シュメメェ|Sumelamb|苏美咩|蘇美咩|슈메메|Сумелэмб|सुमेलैम्ब|سوميلامب'),
-      b('merchant', { a: 'camel', c: [0xd8b080, 0xfff0dc, 0xd83a4a], hat: 'turban', hc: [0xd83a4a, 0xffd65a], held: 'pyramid' }, 'キャララクダ|Caracamel|驼驼商|駝駝商|캬라라쿠다|Каракэмел|कैराकैमल|كاراكاميل'),
-      b('scholar', { a: 'owl', c: [0xb89a78, 0xf6eadc, 0x3a6ad8], held: 'book', c2: 0 }, 'ネンドホー|Clayowl|泥板咕咕|泥板咕咕|넨도호|Клейоул|क्लेआउल|كلياول'),
-      b('hothead', { a: 'dog', c: [0xe8c890, 0xfff6e6, 0x8a6a3a], hat: 'cap', hc: [0xd8c098], held: 'book', ex: ['scarf'], sc: 0xc83a4a }, 'ウーリーワン|Woolleypup|伍利汪汪|伍利汪汪|우리완|Вуллипап|वूलीपप|وولليباب'),
-      b('lady', { a: 'deer', c: [0xd8a070, 0xfff4e6, 0x3a6ad8], hat: 'laurel', held: 'goblet', ex: ['necklace'] }, 'プアビンビ|Puabambi|普阿比鹿鹿|普阿比鹿鹿|푸아빈비|Пуабамби|पुआबांबी|بوابامبي'),
-      b('cool', { a: 'bull', c: [0xffc848, 0xfff0cc, 0x2a4ad8], held: 'none', ex: ['beard', 'necklace'], bc: 0x2a4ad8 }, 'タテゴモー|Lyremoo|竖琴哞|豎琴哞|다테고모|Лайрму|लायरमू|لايرمو'),
-      b('king', { a: 'lion', c: [0xe8b060, 0xfff0d8, 0x3a3a68], hat: 'bigcrown', held: 'staff', ex: ['longbeard', 'cape'], bc: 0x3a3040, cape: 0x3a6ad8 }, 'ウルナンムオン|Urnammion|乌纳狮宝|烏納獅寶|우루난무온|Урнаммион|उरनम्मियन|أورناميون'),
+    ur: [   // ウル王朝のゲーム (2026-12-05, ゴルフ水準に作り直し): every boss IS a thing of the game — the tetrahedral die, a shell-and-lapis piece, the cuneiform rules tablet (c. 177 BC), Woolley's board from the royal tomb, Puabi's gold headdress, the bull-headed lyre and the ziggurat with the rosette (UR). Bodies: atlas/avatars/boss/ur.js
+      b('ur1', { body: 'tetra', c: [0xfffaf2, 0xffffff, 0x2a4aa8] }, 'シュメメェ|Sumelamb|苏美咩|蘇美咩|슈메메|Сумелэмб|सुमेलैम्ब|سوميلامب'),
+      b('ur2', { body: 'piece', c: [0xd8b080, 0xfff0dc, 0xd83a4a], hc: [0xd83a4a, 0xffd65a], rc: 0xa8472c }, 'キャララクダ|Caracamel|驼驼商|駝駝商|캬라라쿠다|Каракэмел|कैराकैमल|كاراكاميل'),
+      b('ur3', { body: 'tablet', c: [0xc89868, 0xf6eadc, 0x2a4aa8], rc: 0x5a6ab8 }, 'ネンドホー|Clayowl|泥板咕咕|泥板咕咕|넨도호|Клейоул|क्लेआउल|كلياول'),
+      b('ur4', { body: 'box', c: [0xe8c890, 0xfff6e6, 0x8a6a3a], rc: 0xa8946a }, 'ウーリーワン|Woolleypup|伍利汪汪|伍利汪汪|우리완|Вуллипап|वूलीपप|وولليباب'),
+      b('ur5', { body: 'headdress', c: [0xd8a070, 0xfff4e6, 0x2a4aa8] }, 'プアビンビ|Puabambi|普阿比鹿鹿|普阿比鹿鹿|푸아빈비|Пуабамби|पुआबांबी|بوابامبي'),
+      b('ur6', { body: 'lyre', c: [0xffc848, 0xfff0cc, 0x2a4aa8] }, 'タテゴモー|Lyremoo|竖琴哞|豎琴哞|다테고모|Лайрму|लायरमू|لايرمو'),
+      b('ur7', { body: 'ziggurat', c: [0xc8a070, 0xfff0d8, 0x2a4aa8], hc: [0xffd65a, 0xffffff], cape: 0x2a4aa8 }, 'ウルナンムオン|Urnammion|乌纳狮宝|烏納獅寶|우루난무온|Урнаммион|उरनम्मियन|أورناميون'),
     ],
     // セネト (senet, 2026-12-05 ゴルフ水準に作り直し): every boss IS a thing of the game — the cone piece, the spool piece, the four throwing sticks
     // (Thoth), the tomb painting of the queen at play, square 27 the house of water (Anubis), a crocodile whose back is the board (Sobek), and the
@@ -193,14 +193,17 @@
       b('knight', { a: 'hawk', c: [0x8a6a4a, 0xf4e6d0, 0x3a6ad8], beak: 0xffc040, hat: 'helmet', hc: [0x3a6ad8, 0xc8ccd8], held: 'shield' }, 'ロッカクホーク|Hexhawk|六角鹰鹰|六角鷹鷹|롯카쿠호크|Хексхок|हेक्सहॉक|هيكسهوك'),
       b('villain', { a: 'dragon', c: [0xe83a3a, 0xffe0d8, 0x3a6ad8], hat: 'bigcrown', held: 'hex', ex: ['cape'], cape: 0x3a6ad8 }, 'センテドラ|Stratogon|先手龙龙|先手龍龍|센테도라|Стратогон|स्ट्रैटोगॉन|ستراتوغون'),
     ],
+    // ファノロナ (fanorona, 2026-12-05 ゴルフ水準に作り直し): every boss IS a thing of the game — a white ball, a strong point of eight lines, a black
+    // ball that changes colour, the arrow of the approach, a row of balls taken at once, the elephant bird's egg, and the top (UR): the 5×9 acacia
+    // board itself. Bodies: atlas/avatars/boss/fanorona.js
     fanorona: [
-      b('sleepy', { a: 'monkey', c: [0xb8b8c0, 0xffffff, 0x2a2a38], held: 'stone', ex: ['scarf'], sc: 0xff8a3a }, 'ワオッコ|Ringtailee|环尾猴仔|環尾猴仔|와옷코|Рингтейли|रिंगटेली|رينغتيلي'),
-      b('merchant', { a: 'bull', c: [0xe8e0d8, 0xffffff, 0xd83a4a], held: 'stone', ex: ['hump', 'scarf'], sc: 0xd83a4a }, 'ゼブモー|Zebumoo|瘤牛哞|瘤牛哞|제부모|Зебуму|ज़ेबूमू|زيبومو'),
-      b('trickster', { a: 'lizard', c: [0x6ad070, 0xf0ffe0, 0xff6b9a], held: 'stone', eyes: 'bead' }, 'イタズラメレオン|Trickleon|变色龙皮皮|變色龍皮皮|이타즈라메레온|Трикклеон|ट्रिकलियन|تريكليون'),
-      b('scholar', { a: 'mouse', c: [0x5a4a40, 0xc8b8a8, 0xffd65a], held: 'book', ex: ['glasses'] }, 'アイアイン|Ayeinstein|指猴博博|指猴博博|아이아인|Айнштейн|आयइंस्टाइन|آيينشتاين'),
-      b('cool', { a: 'cat', c: [0xb07040, 0xf0d8c0, 0x2a2a38], held: 'stone', ex: ['scarf'], sc: 0x2a2a38 }, 'フォッサンン|Fossan|福萨萨|福薩薩|포산|Фоссан|फ़ॉसन|فوسان'),
-      b('hothead', { a: 'bird', c: [0x8a7a60, 0xf0e6d0, 0x6a9a5a], beak: 0x8a8a8a, held: 'stone', ex: ['crest'] }, 'エピオルン|Aepyorn|象鸟宝|象鳥寶|에피오른|Эпиорн|एपियोर्न|إيبيورن'),
-      b('king', { a: 'monkey', c: [0x2a2a33, 0xfbfaf4, 0xffd65a], hat: 'bigcrown', held: 'staff', ex: ['robe', 'cape'], rc: 0xfbfaf4, cape: 0xd83a4a }, 'インドリオ|Indrio|因德里奥|因德里奧|인도리오|Индрио|इंड्रियो|إندريو'),
+      b('fanorona1', { body: 'white', c: [0xefe2c8, 0x3a3438, 0xff8a3a], hc: [0x6aa850], sc: 0xff8a3a }, 'ワオッコ|Ringtailee|环尾猴仔|環尾猴仔|와옷코|Рингтейли|रिंगटेली|رينغتيلي'),
+      b('fanorona2', { body: 'node', c: [0xc08a4a, 0xe8e0d8, 0xd83a4a], hc: [0xd8c080, 0xd83a4a], sc: 0xd83a4a }, 'ゼブモー|Zebumoo|瘤牛哞|瘤牛哞|제부모|Зебуму|ज़ेबूमू|زيبومو'),
+      b('fanorona3', { body: 'black', c: [0x2a2220, 0x6ad070, 0xff6b9a], hc: [0x6ad070] }, 'イタズラメレオン|Trickleon|变色龙皮皮|變色龍皮皮|이타즈라메레온|Трикклеон|ट्रिकलियन|تريكليون'),
+      b('fanorona4', { body: 'approach', c: [0xc08a4a, 0x5a4a40, 0xffc840] }, 'アイアイン|Ayeinstein|指猴博博|指猴博博|아이아인|Айнштейн|आयइंस्टाइन|آيينشتاين'),
+      b('fanorona5', { body: 'chain', c: [0x2a2220, 0xb07040, 0xd8402c], hc: [0x2a2a38], sc: 0x2a2a38 }, 'フォッサンン|Fossan|福萨萨|福薩薩|포산|Фоссан|फ़ॉसन|فوسان'),
+      b('fanorona6', { body: 'egg', c: [0xf0e6d0, 0x8a7a60, 0x6a9a5a] }, 'エピオルン|Aepyorn|象鸟宝|象鳥寶|에피오른|Эпиорн|एपियोर्न|إيبيورن'),
+      b('fanorona7', { body: 'board', c: [0xc08a4a, 0x2a2a33, 0xffd65a], hc: [0xffd65a], cape: 0xd83a4a }, 'インドリオ|Indrio|因德里奥|因德里奧|인도리오|Индрио|इंड्रियो|إندريو'),
     ],
     chaturaji: [   // チャトラジ (2026-12-04 names approved by the user; 2026-12-05 bodies rebuilt as the game's own things, atlas/avatars/boss/chaturaji.js): the long die (pāśaka), the peacock boat piece (the rules guide マユラン), the horse piece, al-Bīrūnī's manuscript and the raja's elephant piece with the royal parasol
       b('chaturaji1', { body: 'pasaka', c: [0xf2e6cc, 0x9a7a5a, 0xe0ac22] }, 'パサカリス|Pasquirrel|骰子松鼠|骰子松鼠|파사카리스|Пасквиррел|पास्क्विरल|باسكويرل'),
@@ -242,29 +245,35 @@
       b('diamond7', { body: 'tiao', c: [0xf0dcb4, 0xffffff, 0xd8433b], hc: [0xe8c878], sc: 0xd8433b }, 'ティアオパン|Tiaopanda|跳棋熊猫|跳棋熊貓|탸오판|Тяопанда|तियाओपांडा|تياوباندا'),
       b('diamond8', { body: 'diamarble', c: [0x2f6fd0, 0xbfe0ff, 0xffd34d], cape: 0x2f6fd0 }, 'ダイヤモンブル|Diamarble|钻石弹珠王|鑽石彈珠王|다이아몬블|Диамарбл|डायमार्बल|دياماربل'),
     ],
-    ugolki: [
-      b('sleepy', { a: 'bear', c: [0x9a7a5a, 0xf4e6d0, 0xd83a4a], hat: 'ushanka', hc: [0x6a5040, 0xfff4e6], held: 'piece' }, 'ウシャンクマ|Ushankub|毛帽熊仔|毛帽熊仔|우샨쿠마|Ушанкуб|उशांकब|أوشانكوب'),
-      b('merchant', { a: 'fox', c: [0xff8a3a, 0xfff4e6, 0xd83a4a], hat: 'ushanka', hc: [0xd83a4a, 0xfff4e6], held: 'tea' }, 'サモワツネ|Samovox|茶炊狐狐|茶炊狐狐|사모와츠네|Самовокс|समोवॉक्स|ساموفوكس'),
-      b('lady', { a: 'rabbit', c: [0xfaf6f2, 0xffffff, 0xd83a4a], hat: 'kokoshnik', hc: [0xd83a4a], held: 'fan', ex: ['necklace'] }, 'マトリョピョン|Matryoshbun|套娃兔兔|套娃兔兔|마트료퐁|Матрёшбан|मात्र्योशबन|ماتريوشبن'),
-      b('scholar', { a: 'dog', c: [0xd8c0a0, 0xfff6ea, 0x3a6ad8], hat: 'tophat', held: 'book', ex: ['glasses', 'mustache'] }, 'モンクスワン|Monkspup|蒙克汪|蒙克汪|몽쿠스완|Монкспап|मंक्सपप|مونكسباب'),
-      b('hothead', { a: 'horse', c: [0xfbfaf4, 0xffffff, 0x3a6ad8], held: 'flag', ex: ['horsemane', 'scarf'], sc: 0x3a6ad8 }, 'トロイカッポ|Troikapony|三驾驹驹|三駕駒駒|도로이캇포|Тройкапони|ट्रोइकापोनी|ترويكابوني'),
-      b('trickster', { a: 'cat', c: [0x3a3440, 0x5a5466, 0x8a3ad8], hat: 'hood', hc: [0x8a3ad8], held: 'broom', mouth: 'w' }, 'ババヤニャン|Babayagat|芭芭喵|芭芭喵|바바야냥|Бабаягат|बाबायागैट|باباياغات'),
-      b('knight', { a: 'bear', c: [0x7a5a46, 0xf0dcc8, 0xd83a4a], hat: 'helmet', hc: [0xd83a4a, 0xffd65a], held: 'sword', ex: ['armor', 'cape'], cape: 0xd83a4a }, 'ボガトベア|Bogatbear|勇士熊熊|勇士熊熊|보가토베어|Богатбер|बोगाटबेयर|بوغاتبير'),
-      b('villain', { a: 'wolf', c: [0x5a5a6a, 0xc8c8d8, 0x46e0a0], hat: 'bigcrown', held: 'orb', ex: ['cape'], cape: 0x2a2a38 }, 'コシェルフ|Koscholf|科西狼狼|科西狼狼|고셰루프|Кощольф|कोशोल्फ़|كوشولف'),
-      // (2026-11-19: the celestial levels — the Firebird (Zhar-ptitsa) of Russian tales, flying corner to corner. Gacha-only UR, no rewards for a win)
-      Object.assign(b('angel', { a: 'bird', c: [0xff7a3a, 0xffd65a, 0xff3d3d], beak: 0xffd65a, hat: 'kokoshnik', hc: [0xffd65a, 0xff3d6e], hat2: 'halo', held: 'piece', ex: ['angelwings', 'crest'] }, 'ジャルプティ|Zharbird|火鸟鸟|火鳥鳥|자르프티|Жарптах|ज़ारबर्ड|زاربيرد'), { cel: 1 }),
+    ugolki: [   // ウゴルキ (2026-12-05, ゴルフ水準へ作り直し): every boss IS a piece, board or rule of the game — the white piece, the cobalt piece, the Gzhel
+      // painting on a nesting doll, Halma's board (Monks, about 1883), the chain jump (a troika of pieces), the blockade hut in the other corner, the
+      // 3 × 4 camp as a kremlin wall (the 40-move rule) and the UR Gzhel board itself (Koschei). Bodies: atlas/avatars/boss/ugolki.js
+      b('ugolki1', { body: 'white', c: [0xf8f8fa, 0x1d3f9a, 0xd83a4a], hc: [0x6a5040, 0xfff4e6] }, 'ウシャンクマ|Ushankub|毛帽熊仔|毛帽熊仔|우샨쿠마|Ушанкуб|उशांकब|أوشانكوب'),
+      b('ugolki2', { body: 'cobalt', c: [0x1d3f9a, 0xf8f8fa, 0xd83a4a], hc: [0xd83a4a, 0xfff4e6] }, 'コバルツネ|Cobaltox|钴蓝狐狐|鈷藍狐狐|코바루츠네|Кобальтокс|कोबाल्टॉक्स|كوبالتوكس'),
+      b('ugolki3', { body: 'doll', c: [0xf8f8fa, 0x1d3f9a, 0xd83a4a], hc: [0x1d3f9a] }, 'マトリョピョン|Matryoshbun|套娃兔兔|套娃兔兔|마트료퐁|Матрёшбан|मात्र्योशबन|ماتريوشبن'),
+      b('ugolki4', { body: 'halma', c: [0x8a5a38, 0xfff6ea, 0x1d3f9a], hc: [0x2a2a38, 0x1d3f9a] }, 'モンクスワン|Monkspup|蒙克汪|蒙克汪|몽쿠스완|Монкспап|मंक्सपप|مونكسباب'),
+      b('ugolki5', { body: 'troika', c: [0xf8f8fa, 0xd83a4a, 0x1d3f9a], sc: 0x1d3f9a }, 'トロイカッポ|Troikapony|三驾驹驹|三駕駒駒|도로이캇포|Тройкапони|ट्रोइकापोनी|ترويكابوني'),
+      b('ugolki6', { body: 'hut', c: [0x6a5040, 0x3a3440, 0x8a3ad8], hc: [0x8a3ad8] }, 'ババヤニャン|Babayagat|芭芭喵|芭芭喵|바바야냥|Бабаягат|बाबायागैट|باباياغات'),
+      b('ugolki7', { body: 'camp', c: [0xd8433b, 0x7a5a46, 0x1d3f9a], hc: [0xd83a4a, 0xffd65a], cape: 0xd83a4a }, 'ボガトベア|Bogatbear|勇士熊熊|勇士熊熊|보가토베어|Богатбер|बोगाटबेयर|بوغاتبير'),
+      b('ugolki8', { body: 'board', c: [0x5a5a6a, 0xc8c8d8, 0x46e0a0], cape: 0x2a2a38 }, 'コシェルフ|Koscholf|科西狼狼|科西狼狼|고셰루프|Кощольф|कोशोल्फ़|كوشولف'),
+      // (2026-11-19: the celestial levels — the Firebird (Zhar-ptitsa) of Russian tales, flying corner to corner. Gacha-only UR, no rewards for a win.
+      //  2026-12-05: rebuilt of the game's things too — a porcelain piece painted with the fire bird, wings of the board's tiles: boss/ugolki.js 'firebird')
+      Object.assign(b('angel', { body: 'firebird', c: [0xff7a3a, 0xffd65a, 0xff3d3d], hc: [0xffd65a, 0xff3d6e], cape: 0xc8302a }, 'ジャルプティ|Zharbird|火鸟鸟|火鳥鳥|자르프티|Жарптах|ज़ारबर्ड|زاربيرد'), { cel: 1 }),
     ],
-    agon: [
-      b('sleepy', { a: 'mouse', c: [0xe0d8d0, 0xfff6f0, 0xff8fb0], hat: 'bonnet', hc: [0xfff4f8, 0xff8fb0], held: 'piece' }, 'ボンネチュー|Bonnetchu|软帽吱吱|軟帽吱吱|본네추|Боннетчу|बॉनेटचू|بونيتشو'),
-      b('merchant', { a: 'dog', c: [0xd8b890, 0xfff6ea, 0x2a2a38], hat: 'tophat', held: 'goblet', ex: ['monocle'] }, 'ジェントワン|Gentlewoof|绅士汪|紳士汪|젠토완|Джентлвуф|जेंटलवूफ़|جنتلووف'),
-      b('lady', { a: 'cat', c: [0xfaf6f2, 0xffffff, 0x8a5ad8], hat: 'tiara', held: 'fan', ex: ['necklace'] }, 'レディニャン|Ladypurr|淑女喵|淑女喵|레디냥|Лейдипурр|लेडीपर|ليديبر'),
-      b('scholar', { a: 'owl', c: [0x8a7a6a, 0xf4ece0, 0x2a2a38], hat: 'mortar', held: 'book', ex: ['monocle'] }, 'ミュージホー|Museowl|博物咕|博物咕|뮤지호|Мьюзоул|म्यूज़ाउल|ميوزاول'),
-      b('knight', { a: 'bear', c: [0x8a6a50, 0xf4e2cc, 0xd83a4a], hat: 'bearskin', hc: [0x1e1e26, 0xffd65a], held: 'sword', ex: ['armor'], ac: 0xd83a4a }, 'ベアスキン|Bearskin|卫兵熊熊|衛兵熊熊|베아스킨|Беарскин|बेयरस्किन|بيرسكين'),
-      b('cool', { a: 'bird', c: [0x2a8ad8, 0xc8e8ff, 0x46c890], beak: 0x5a5a6a, held: 'fan', ex: ['crest'] }, 'クリスタジャク|Crystafan|水晶孔孔|水晶孔孔|구리스타자쿠|Кристафан|क्रिस्टाफ़ैन|كريستافان'),
-      b('hothead', { a: 'bull', c: [0xc8703a, 0xf4dcc0, 0x3a6ad8], hat: 'tophat', hc: [0x3a3a48, 0xd83a4a], held: 'flag', ex: ['scarf'], sc: 0x3a6ad8 }, 'ジョン・ブル|John Bull|约翰牛|約翰牛|존불|Джон Булль|जॉन बुल|جون بول'),
-      b('lady', { a: 'lion', c: [0xf0c070, 0xfff4e0, 0x6a3ad8], hat: 'bigcrown', held: 'staff', ex: ['cape', 'necklace'], cape: 0x6a3ad8 }, 'ヴィクトリオン|Victorion|维多狮宝|維多獅寶|빅토리온|Викторион|विक्टोरियन|فيكتوريون'),
-      // (2026-11-19: the celestial levels — a seraph seated at the heart of the hexagon board. Gacha-only UR, no rewards for a win)
-      Object.assign(b('angel', { a: 'sheep', c: [0xfffaf2, 0xffffff, 0xb88aff], hat: 'tiara', hc: [0xffd65a], hat2: 'halo', held: 'hex', ex: ['wool', 'angelwings', 'robe'], rc: 0xf0e8ff }, 'ヘクセラフ|Hexeraph|六角天咩|六角天咩|헥세라프|Гексераф|हेक्सेराफ़|هيكسيراف'), { cel: 1 }),
+    agon: [   // アゴン (2026-12-05, ゴルフ水準へ作り直し): every boss IS a piece, board or rule of the game — the bone guard, the ebony guard, the hexagonal
+      // queen, the printed box of 1842, the Queen's Guard ring round the throne, the six rings spread as a fan (the Great Exhibition), the outer cell
+      // where captured pieces are sent (John Bull) and the UR Victorian board itself. Bodies: atlas/avatars/boss/agon.js
+      b('agon1', { body: 'bone', c: [0xf2e8d2, 0xfff6f0, 0xff8fb0], hc: [0xfff4f8, 0xff8fb0] }, 'ボンネチュー|Bonnetchu|软帽吱吱|軟帽吱吱|본네추|Боннетчу|बॉनेटचू|بونيتشو'),
+      b('agon2', { body: 'ebony', c: [0x2a2226, 0xfff6ea, 0xd8a840], hc: [0x2a2a38, 0xd8a840] }, 'ジェントワン|Gentlewoof|绅士汪|紳士汪|젠토완|Джентлвуф|जेंटलवूफ़|جنتلووف'),
+      b('agon3', { body: 'queen', c: [0x2a2226, 0xffffff, 0x8a5ad8] }, 'レディニャン|Ladypurr|淑女喵|淑女喵|레디냥|Лейдипурр|लेडीपर|ليديبر'),
+      b('agon4', { body: 'box', c: [0x3a5a3a, 0xf4ece0, 0x2a2a38], hc: [0x2a2a38, 0xd8b050] }, 'ミュージホー|Museowl|博物咕|博物咕|뮤지호|Мьюзоул|म्यूज़ाउल|ميوزاول'),
+      b('agon5', { body: 'guard', c: [0xd83a4a, 0xf4e2cc, 0x2a2226], hc: [0x1e1e26, 0xffd65a] }, 'ベアスキン|Bearskin|卫兵熊熊|衛兵熊熊|베아스킨|Беарскин|बेयरस्किन|بيرسكين'),
+      b('agon6', { body: 'fan', c: [0x2a8ad8, 0xc8e8ff, 0x46c890] }, 'クリスタジャク|Crystafan|水晶孔孔|水晶孔孔|구리스타자쿠|Кристафан|क्रिस्टाफ़ैन|كريستافان'),
+      b('agon7', { body: 'cell', c: [0x7a2a2a, 0xf4dcc0, 0x3a6ad8], hc: [0x3a3a48, 0xd83a4a], sc: 0x3a6ad8 }, 'ジョン・ブル|John Bull|约翰牛|約翰牛|존불|Джон Булль|जॉन बुल|جون بول'),
+      b('agon8', { body: 'board', c: [0x6a3a22, 0xfff4e0, 0x6a3ad8], cape: 0x6a3ad8 }, 'ヴィクトリオン|Victorion|维多狮宝|維多獅寶|빅토리온|Викторион|विक्टोरियन|فيكتوريون'),
+      // (2026-11-19: the celestial levels — a seraph seated at the heart of the hexagon board. Gacha-only UR, no rewards for a win.
+      //  2026-12-05: rebuilt of the game's things too — the throne cell as its body, six wings of the rings' cells: boss/agon.js 'seraph')
+      Object.assign(b('angel', { body: 'seraph', c: [0xfffaf2, 0xffffff, 0xb88aff], hc: [0xffd65a], cape: 0xb88aff }, 'ヘクセラフ|Hexeraph|六角天咩|六角天咩|헥세라프|Гексераф|हेक्सेराफ़|هيكسيراف'), { cel: 1 }),
     ],
     // amazons (2026-11-11 the user: the Amazon feel up front) — the rainforest of the Amazon and the Amazon warriors of the Greek
     // myths: bows and the game's fire arrows; the top two are the myths' queens Penthesilea and Hippolyta
@@ -321,14 +330,14 @@
       b('patolli6', { body: 'book', c: [0x2a4a8a, 0xfbfaf4, 0xf0c040], hc: [0x5a4a3a], sc: 0x12a4b8 }, 'フクゲンベア|Restorbear|复原熊熊|復原熊熊|후쿠겐베어|Ресторбер|रेस्टोरबेयर|ريستوربير'),
       b('patolli7', { body: 'xboard', c: [0xd8bd7c, 0x12a4b8, 0xd8452c], cape: 0xd8452c }, 'マクイルショチトル|Macuilxochitl|五花神|五花神|마쿠일쇼치틀|Макуильшочитль|माकुइलशोचित्ल|ماكويلشوتشيتل'),
     ],
-    ludo: [
-      b('sleepy', { a: 'monkey', c: [0xc8c0b8, 0xfff4ee, 0xff8a3a], held: 'die', ex: ['scarf'], sc: 0xff8a3a }, 'ラングッキー|Languree|叶猴仔|葉猴仔|랑굿키|Лангури|लंगूरी|لانغوري'),
-      b('merchant', { a: 'camel', c: [0xd8b080, 0xfff0dc, 0xe83a5a], hat: 'turban', hc: [0xe83a5a, 0xffd65a], held: 'die' }, 'ラジャクダ|Rajcamel|拉贾驼驼|拉賈駝駝|라자쿠다|Раджкэмел|राजकैमल|راجكاميل'),
-      b('trickster', { a: 'cat', c: [0xf0b060, 0xfff4e0, 0x3a9a5a], held: 'die', ex: ['scarf'], sc: 0x3a9a5a, mouth: 'w' }, 'チョウパルニャ|Chaupurr|乔帕喵|喬帕喵|조파루냐|Чаупурр|चौपर|تشاوبر'),
-      b('scholar', { a: 'dog', c: [0xd8c0a0, 0xfff6ea, 0x3a6ad8], hat: 'tophat', held: 'book', ex: ['monocle'] }, 'トッキョワン|Patenpup|专利汪|專利汪|돗쿄완|Патенпап|पेटेनपप|باتينباب'),
-      b('cool', { a: 'tiger', c: [0xffa040, 0xfff4e6, 0x2a2a38], held: 'die', ex: ['necklace'] }, 'ベンガルガー|Bengalgar|孟加虎虎|孟加虎虎|벵가루가|Бенгалгар|बंगालगर|بنغالغار'),
-      b('knight', { a: 'elephant', c: [0xb8bcd0, 0xf0f2fa, 0xd83a4a], hat: 'helmet', hc: [0xd83a4a, 0xffd65a], held: 'shield', ex: ['armor'], ac: 0xd83a4a }, 'イクサゾウ|Warphant|战象象|戰象象|이쿠사조|Уорфант|वॉरफ़ैंट|وورفانت'),
-      b('king', { a: 'lion', c: [0xf0c070, 0xfff4e0, 0xe83a5a], hat: 'turban', hc: [0xfbfaf4, 0xffd65a], held: 'die', ex: ['cape', 'necklace', 'longbeard'], bc: 0x3a3040, cape: 0x2a8a4a }, 'アクバライオン|Akbarion|阿克巴狮宝|阿克巴獅寶|아쿠바라이온|Акбарион|अकबरियन|أكباريون'),
+    ludo: [   // ルドー (2026-12-05, ゴルフ水準に作り直し): every boss IS a thing of the game — a pawn, the die, the cloth cross board of pachisi, the papers of 1896, the star square, the home triangles, and the whole board (Akbar's courtyard, UR). Bodies: atlas/avatars/boss/ludo.js
+      b('ludo1', { body: 'pawn', c: [0xd8283c, 0xfff4ee, 0xff8a3a], sc: 0xff8a3a }, 'ラングッキー|Languree|叶猴仔|葉猴仔|랑굿키|Лангури|लंगूरी|لانغوري'),
+      b('ludo2', { body: 'die', c: [0xd8b080, 0xfff0dc, 0xe83a5a], hc: [0xe83a5a, 0xffd65a], rc: 0xe83a5a }, 'ラジャクダ|Rajcamel|拉贾驼驼|拉賈駝駝|라자쿠다|Раджкэмел|राजकैमल|راجكاميل'),
+      b('ludo3', { body: 'cloth', c: [0xb8282e, 0xfff4e0, 0xffd65a], sc: 0x3a9a5a }, 'チョウパルニャ|Chaupurr|乔帕喵|喬帕喵|조파루냐|Чаупурр|चौपर|تشاوبر'),
+      b('ludo4', { body: 'patent', c: [0xd8c0a0, 0xfff6ea, 0x3a6ad8], hc: [0x2a2a38, 0x3a6ad8], rc: 0x2a2a48 }, 'トッキョワン|Patenpup|专利汪|專利汪|돗쿄완|Патенпап|पेटेनपप|باتينباب'),
+      b('ludo5', { body: 'star', c: [0xffa040, 0xfff4e6, 0x2a2a38], rc: 0x2a2a38 }, 'ベンガルガー|Bengalgar|孟加虎虎|孟加虎虎|벵가루가|Бенгалгар|बंगालगर|بنغالغار'),
+      b('ludo6', { body: 'home', c: [0xb8bcd0, 0xf0f2fa, 0xd83a4a], hc: [0xd83a4a, 0xffd65a], rc: 0xd83a4a }, 'イクサゾウ|Warphant|战象象|戰象象|이쿠사조|Уорфант|वॉरफ़ैंट|وورفانت'),
+      b('ludo7', { body: 'board', c: [0xf0c070, 0xfff4e0, 0xe83a5a], hc: [0xfbfaf4, 0xffd65a], cape: 0x2a8a4a }, 'アクバライオン|Akbarion|阿克巴狮宝|阿克巴獅寶|아쿠바라이온|Акбарион|अकबरियन|أكباريون'),
     ],
     carrom: [   // キャロム (2026-12-05, ゴルフ水準に作り直し): every boss IS a thing of the game — a white man, a black man, the striker, a corner pocket, the baseline with its arrows, the red queen, and the whole board with its four pockets (UR). Bodies: atlas/avatars/boss/carrom.js
       b('carrom1', { body: 'white', c: [0xf2dcb0, 0xfff0dc, 0x3aa84a] }, 'ヤシリン|Palmirrel|椰栗栗|椰栗栗|야시린|Палмирел|पामिरल|باميريل'),
@@ -366,14 +375,17 @@
       b('crokinole6', { body: 'black', c: [0x1a1a1e, 0xf4f4f4, 0xc8282e] }, 'ルーニー|Loonie|鲁尼|魯尼|루니|Луни|लूनी|لوني'),
       b('crokinole7', { body: 'octagon', c: [0x3a2014, 0xf0dcc0, 0xc8282e], hc: [0x2a2a38, 0xc8282e], bc: 0xe8e0d8, cape: 0xc8282e }, 'ウェットラベア|Wettlabear|韦特熊熊|韋特熊熊|웻토라베어|Ветлабер|वेटलाबेयर|ويتلابير'),
     ],
+    // アルケルケ (alquerque, 2026-12-05 ゴルフ水準に作り直し): every boss IS a thing of the game — a brass piece, a carpet woven with the board,
+    // the Book of Songs manuscript, the jump capture, a knight's shield painted with the board, an Alhambra zellige panel, and the open
+    // Book of Games of Alfonso X (1283). Bodies: atlas/avatars/boss/alquerque.js
     alquerque: [
-      b('sleepy', { a: 'cat', c: [0xf0dcc0, 0xfff8ee, 0x3a6ad8], held: 'piece', ex: ['scarf'], sc: 0x3a6ad8 }, 'パティオニャン|Patiokit|庭院喵|庭院喵|파티오냥|Патиокит|पैटियोकिट|باتيوكيت'),
-      b('merchant', { a: 'camel', c: [0xd8b080, 0xfff0dc, 0x9a2a24], hat: 'turban', hc: [0x9a2a24, 0xffd65a], held: 'scroll' }, 'ジュータンダ|Carpamel|地毯驼驼|地毯駝駝|주탄다|Карпамел|कार्पामेल|كارباميل'),
-      b('scholar', { a: 'owl', c: [0x9a8070, 0xf4eadc, 0x2a6a6a], hat: 'turban', hc: [0x2a6a6a, 0xffd65a], held: 'book', ex: ['longbeard'] }, 'イスファホー|Isfahowl|伊斯咕|伊斯咕|이스파호|Исфахоул|इस्फ़हाउल|إسفهاول'),
-      b('cool', { a: 'hawk', c: [0x9a7a5a, 0xf4e6d0, 0x2a2a38], beak: 0xffc040, held: 'none', ex: ['scarf'], sc: 0x9a2a24 }, 'ファルコネロ|Falconero|鹰匠隼隼|鷹匠隼隼|파루코네로|Фальконеро|फ़ाल्कोनेरो|فالكونيرو'),
-      b('knight', { a: 'horse', c: [0xe8d8c0, 0xfff6ea, 0xd8a040], hat: 'helmet', hc: [0xd8a040, 0xc8ccd8], held: 'sword', ex: ['armor', 'horsemane'] }, 'カバジェリート|Caballerito|骑士驹驹|騎士駒駒|가바예리토|Кабальерито|कबायेरितो|كاباييريتو'),
-      b('lady', { a: 'deer', c: [0xe0b080, 0xfff4e6, 0x3a6ad8], hat: 'tiara', held: 'fan', ex: ['necklace'] }, 'アルハンゼル|Alhazelle|红宫羚羚|紅宮羚羚|아루한제루|Альхазель|अलहाज़ेल|ألهازيل'),
-      b('king', { a: 'lion', c: [0xf0c070, 0xfff4e0, 0x9a2a24], hat: 'crown', held: 'book', ex: ['cape', 'longbeard'], bc: 0x6a4a3a, cape: 0x9a2a24 }, 'アルフォンレオ|Alfonleo|阿方狮宝|阿方獅寶|아루폰레오|Альфонлео|अल्फ़ोनलियो|ألفونليو'),
+      b('alquerque1', { body: 'brass', c: [0xd8b04a, 0xfff8ee, 0x2a4aa8], sc: 0x2a4aa8 }, 'パティオニャン|Patiokit|庭院喵|庭院喵|파티오냥|Патиокит|पैटियोकिट|باتيوكيت'),
+      b('alquerque2', { body: 'carpet', c: [0x9a2a24, 0xd8b080, 0xffd65a], hc: [0x9a2a24, 0xffd65a], sc: 0x2a6a6a }, 'ジュータンダ|Carpamel|地毯驼驼|地毯駝駝|주탄다|Карпамел|कार्पामेल|كارباميل'),
+      b('alquerque3', { body: 'book', c: [0x2a6a6a, 0xf4ead0, 0xffd65a], hc: [0x2a6a6a, 0xffd65a] }, 'イスファホー|Isfahowl|伊斯咕|伊斯咕|이스파호|Исфахоул|इस्फ़हाउल|إسفهاول'),
+      b('alquerque4', { body: 'jump', c: [0x2a4aa8, 0x9a7a5a, 0xd8b04a], hc: [0x7a4a2a, 0xd8402c] }, 'ファルコネロ|Falconero|鹰匠隼隼|鷹匠隼隼|파루코네로|Фальконеро|फ़ाल्कोनेरो|فالكونيرو'),
+      b('alquerque5', { body: 'shield', c: [0xd8a040, 0xe8d8c0, 0xd83a4a], hc: [0xc8ccd8, 0xd8a040] }, 'カバジェリート|Caballerito|骑士驹驹|騎士駒駒|가바예리토|Кабальерито|कबायेरितो|كاباييريتو'),
+      b('alquerque6', { body: 'zellige', c: [0xf0e6d0, 0x2a4aa8, 0x2a8a6a], hc: [0xffd65a, 0x3a6ad8] }, 'アルハンゼル|Alhazelle|红宫羚羚|紅宮羚羚|아루한제루|Альхазель|अलहाज़ेल|ألهازيل'),
+      b('alquerque7', { body: 'libro', c: [0xf6ecd4, 0xf0c070, 0x9a2a24], hc: [0xffd65a, 0x9a2a24], cape: 0x9a2a24 }, 'アルフォンレオ|Alfonleo|阿方狮宝|阿方獅寶|아루폰레오|Альфонлео|अल्फ़ोनलियो|ألفونليو'),
     ],
     // ヒット＆ブロー (2026-11-16): code-breakers — a cub detective, the bull of the old pencil game Bulls & Cows, a fox who hides
     // the pins, a Bletchley Park falcon, a wild-guess frog, Knuth's owl (any code in five guesses, 1977), and Meirowitz, the
@@ -515,7 +527,7 @@
   A.CEL = { reversi: 28, konane: 23, ugolki: 23, agon: 23, amazons: 23, janggi: 20, latrunculi: 20, tafl: 25, chess: 25, shogi: 26, go: 32, connect4: 8, mancala: 10, dots: 10, morris: 10 };   // (2026-11-17: every game with 天上 levels)
   // per-game revisions (2026-12-05): av = the bosses' image version (bump when a game's boss pictures are redrawn: …webp?v=<av>),
   // v = the version of the game's own boss voices (npc/v/<lang>/<game>.js). Bump these instead of the shared numbers.
-  A.REV = { golf: { av: 'g3', v: 1 }, riichi: { av: 'r2', v: 1 }, gbmj: { av: 'r2', v: 1 }, chaturaji: { av: 'c2', v: 1 }, cube4: { av: 'c2', v: 1 }, liarsdice: { av: 'l2', v: 1 }, domino: { av: 'd2', v: 1 }, diamond: { av: 'd2', v: 1 }, uttt: { av: 'u2', v: 1 }, breakthrough: { av: 'b2', v: 1 }, hitblow: { av: 'h2', v: 1 } , hockey: { av: 'h2', v: 1 }, botao: { av: 'b2', v: 1 }, amazons: { av: 'a2', v: 1 }, latrunculi: { av: 't2', v: 1 }, patolli: { av: 'p2', v: 1 }, sugoroku: { av: 's2', v: 1 }, foxgeese: { av: 'f2', v: 1 }, carrom: { av: 'c2', v: 1 }, crokinole: { av: 'k2', v: 1 }, peg: { av: 'p2', v: 1 }, goose: { av: 'g2', v: 1 }, liubo: { av: 'l2', v: 1 } };
+  A.REV = { golf: { av: 'g3', v: 1 }, riichi: { av: 'r2', v: 1 }, gbmj: { av: 'r2', v: 1 }, chaturaji: { av: 'c3', v: 1 }, cube4: { av: 'c2', v: 1 }, liarsdice: { av: 'l2', v: 1 }, domino: { av: 'd3', v: 1 }, diamond: { av: 'd3', v: 1 }, uttt: { av: 'u3', v: 1 }, breakthrough: { av: 'b3', v: 1 }, hitblow: { av: 'h3', v: 1 } , hockey: { av: 'h3', v: 1 }, botao: { av: 'b3', v: 1 }, amazons: { av: 'a3', v: 1 }, latrunculi: { av: 't2', v: 1 }, patolli: { av: 'p2', v: 1 }, sugoroku: { av: 's2', v: 1 }, foxgeese: { av: 'f3', v: 1 }, carrom: { av: 'c3', v: 1 }, crokinole: { av: 'k3', v: 1 }, peg: { av: 'p3', v: 1 }, goose: { av: 'g3', v: 1 }, liubo: { av: 'l3', v: 1 }, janggi: { av: 'j3', v: 1 }, konane: { av: 'k3', v: 1 }, ugolki: { av: 'u3', v: 1 }, ludo: { av: 'l3', v: 1 }, ur: { av: 'u3', v: 1 }, agon: { av: 'a3', v: 1 }, senet: { av: 'n2', v: 1 }, fanorona: { av: 'f2', v: 1 }, alquerque: { av: 'q2', v: 1 } };
   A.avv = g => (A.REV[g] && A.REV[g].av) || '';
   A.isCel = (g, lv) => !!A.CEL[g] && (lv | 0) > A.CEL[g];
   const nb = g => { const L = A.BOSSES[g] || []; return L.length - (L.length && L[L.length - 1].cel ? 1 : 0); };   // the bosses people play

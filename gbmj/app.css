@@ -498,3 +498,5 @@ html:not(.lp) .modal .gx-med{width:54px;height:54px}
 html:not(.lp) .gx-node:not(.end)::before{left:33px;top:calc(50% + 27px);height:calc(100% - 50px)}
 html.classic:not(.lp) .modal.gxm .gx-med b{font-size:23px}
 html:not(.lp) .gx-med .ic svg{width:23px;height:23px}
+#game .gb-coach.cmp.nt:not(.open) h4 .ckt{display:none}   /* （たたんだ1行に入らないときは見出しの語を外す — app.js layoutHud） */
+#game.gb-pre .hud{visibility:hidden}

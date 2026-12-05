@@ -179,7 +179,8 @@ function sprites(cs, pal, ho) {
     g.fillStyle = col; g.fillText(n, cs / 2, cs * .54);
     S.nums[n] = c;
   }
-  S.flag = flagSprite(cs, pal); S.mush = mushSprite(cs, pal, false); S.mushHit = mushSprite(cs, pal, true); S.mushCalm = mushSprite(cs, pal, false, true);
+  // (2026-12-05 ハチの巣版) the classic squares hide bees too, and are marked with flowers (the same as the hive)
+  S.flag = flowerSprite(cs, PAL.honey); S.mush = beeSprite(cs, 0); S.mushHit = beeSprite(cs, 1); S.mushCalm = beeSprite(cs, 2);
   // the particles (normal blending): little leaves in the tile's greens, crumbs of earth, soft puffs of spores, a wash of sun
   S.glow = (() => { const s = Math.round(cs * .5), c = canvasOf(s * 2, s * 2), g = c.getContext('2d'), rg = g.createRadialGradient(s, s, 0, s, s, s); rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(.45, 'rgba(255,255,255,.55)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.fillRect(0, 0, 2 * s, 2 * s); return c; })();
   const leaf = col => { const s = Math.round(cs * .5), c = canvasOf(s * 2, s * 2), g = c.getContext('2d'); g.translate(s, s); g.rotate(-.6); const lg = g.createLinearGradient(0, -s * .4, 0, s * .4); lg.addColorStop(0, mix(col, '#ffffff', .25)); lg.addColorStop(1, mix(col, '#000000', .2)); g.fillStyle = lg; g.beginPath(); g.moveTo(-s * .9, 0); g.quadraticCurveTo(0, -s * .62, s * .9, 0); g.quadraticCurveTo(0, s * .62, -s * .9, 0); g.fill(); g.strokeStyle = mix(col, '#203018', .45); g.lineWidth = Math.max(1, s * .07); g.beginPath(); g.moveTo(-s * .95, 0); g.lineTo(s * .8, 0); g.stroke(); return c; };
@@ -338,7 +339,7 @@ function create(canvas, opts) {
     { const fx = (r.left * dpr) % 1, fy = (r.top * dpr) % 1, sx = fx > .001 && fx < .999 ? -fx / dpr : 0, sy = fy > .001 && fy < .999 ? -fy / dpr : 0; canvas.style.transform = sx || sy ? `translate(${sx}px,${sy}px)` : ''; }
     buf.width = canvas.width; buf.height = canvas.height;
     if (!P) { L = null; return; }
-    if (P.hex) { hexLayout(W, H, dpr); placeOverlays(); dirty = true; frame(); return; }
+    if (P.hex) { hexLayout(W, H, dpr); placeOverlays(); dirty = true; frame(); if (opts.onLayout) opts.onLayout(); return; }
     const top = opts.topGap ? opts.topGap() : 0;
     const rot = !opts.noRot && P.h > P.w && W / Math.max(1, H - top) > 1.12;
     const cols = rot ? P.h : P.w, rows = rot ? P.w : P.h;
@@ -352,6 +353,7 @@ function create(canvas, opts) {
     S = sprites(Math.round(cs * dpr), pal);
     placeOverlays();
     dirty = true; frame();
+    if (opts.onLayout) opts.onLayout();
   }
   // the hive: cell centres in board units (radius 1) — pointy top, odd rows offset; a tall board on a wide area turns 90° (flat top)
   function hexLayout(W, H, dpr) {
@@ -407,7 +409,7 @@ function create(canvas, opts) {
     for (let i = 0; i < P.N; i++) {
       if (!live(i)) continue; const [x, y] = at(i);
       if (isOpen(i)) {
-        if (P.mines[i]) { g.drawImage(cleared ? S.mushCalm : i === st.boom ? S.mushHit : S.mush, x, y); continue; }
+        if (P.mines[i]) { if (!hold.has(i)) g.drawImage(cleared ? S.mushCalm : i === st.boom ? S.mushHit : S.mush, x, y); continue; }
         const n = P.num[i]; if (n && !hold.has(i)) g.drawImage(S.nums[n], x, y);
         continue;
       }
@@ -504,6 +506,13 @@ function create(canvas, opts) {
       const i = o.i, delay = o.d * stepMs + (k % 3) * 4, v = ((i * 2654435761) >>> 28) & 3, rc = cellRect(i), x = rc.x * d, y = rc.y * d;
       hold.add(i);
       const rot = (Math.random() - .5) * .9, dx = (Math.random() - .5) * cs * .3;
+      if (L.hex) {   // the hive: the wax cap sinks and melts away, and the cell fills with a glint of honey that settles to its pale colour
+        add(delay, 380, (g, f) => {
+          const k2 = ease.inOut(Math.min(1, f / .6)), cx = x + cs / 2, cy = y + cs / 2;
+          g.save(); g.globalAlpha = 1 - k2; g.translate(cx, cy + cs * .06 * k2); g.scale(1 - .35 * k2, 1 - .35 * k2); g.drawImage(S.tiles[v], -cs / 2, -cs / 2); g.restore();
+          const hk = f < .35 ? f / .35 : 1 - (f - .35) / .65; if (hk > 0) { g.save(); g.globalAlpha = hk * .55; hexPath(g, cx, cy, cs * .44, L.ho); const hg = g.createRadialGradient(cx - cs * .1, cy - cs * .12, cs * .02, cx, cy, cs * .46); hg.addColorStop(0, '#fff3b0'); hg.addColorStop(.6, '#f4c04a'); hg.addColorStop(1, '#e09a20'); g.fillStyle = hg; g.fill(); g.restore(); }
+        });
+      } else
       add(delay, 340, (g, f) => {
         // the tile: a small lift, then it shrinks away upward and fades (like a leaf blown off)
         const up = f < .22 ? ease.out(f / .22) : 1, k2 = f < .22 ? 0 : ease.inOut((f - .22) / .78), sc = 1 + .07 * up - .75 * k2;
@@ -518,7 +527,7 @@ function create(canvas, opts) {
         // the earth settles: a faint ring of dust where the tile was
         g.save(); g.globalAlpha = (1 - f) * .22; const rs = cs * (.4 + f * .5); g.drawImage(S.crumb, x + cs / 2 - rs, y + cs / 2 - rs, rs * 2, rs * 2); g.restore();
       }, () => { hold.delete(i); dirty = true; });
-      if (!many || k % 2 === 0) burst(rc.x + rc.s / 2, rc.y + rc.s / 2, many ? 1 : 2, k % 3 ? S.sporeTuft : k % 2 ? S.leaf2 : S.crumb, { delay: delay + 90, dur: 680, s: k % 3 ? .2 : .1, up: .9, v: .5, a: .9 });
+      if (!many || k % 2 === 0) burst(rc.x + rc.s / 2, rc.y + rc.s / 2, many ? 1 : 2, L.hex ? (k % 4 ? S.sporeTuft : S.drop) : k % 3 ? S.sporeTuft : k % 2 ? S.leaf2 : S.crumb, { delay: delay + 90, dur: 680, s: k % 3 ? .2 : .1, up: .9, v: .5, a: .9 });
       if (o.d !== lastD) { lastD = o.d; if (opts.sound && opts.sound.open) { const dd = o.d; setTimeout(() => { if (P) opts.sound.open(dd, maxD); }, delay); } }
     });
     if (opts.haptics && opts.haptics() && navigator.vibrate) try { navigator.vibrate(list.length > 6 ? [6, 30, 6] : 6); } catch (e) {}
@@ -587,7 +596,7 @@ function create(canvas, opts) {
     if (!started && !opts.freeStart) { if (opts.onWrongStart) opts.onWrongStart(i); pulseStart(); return false; }
     st.flag[i] ^= 1;
     if (st.flag[i]) flagIn(i); else flagOut(i);
-    if (opts.sound) { if (st.flag[i]) opts.sound.flag && opts.sound.flag(); else opts.sound.unflag && opts.sound.unflag(); }
+    if (opts.sound) { if (st.flag[i]) opts.sound.flag && opts.sound.flag(!!P.hex); else opts.sound.unflag && opts.sound.unflag(); }
     if (opts.haptics && opts.haptics() && navigator.vibrate) try { navigator.vibrate(st.flag[i] ? 12 : 5); } catch (e) {}
     if (hintH) { const hh = hintH; if (hh.wrongFlag === i || hh.mines.includes(i)) clearHint(); }
     if (opts.onChange) opts.onChange({ type: st.flag[i] ? 'flag' : 'unflag', i });
@@ -601,12 +610,28 @@ function create(canvas, opts) {
     clearHint(); placeOverlays(); dirty = true;
     // the tile flies off, the mushroom springs up, swells, and bursts in a cloud of spores; the board shudders
     add(0, 260, (g, f) => { g.save(); g.globalAlpha = 1 - f; g.translate(rc.x * d + cs / 2, rc.y * d + cs / 2 - f * cs * .5); g.rotate(f * .6); g.drawImage(S.tiles[v], -cs / 2, -cs / 2); g.restore(); });
+    if (L.hex) {
+      // the hive: the bee pops out, hums round a little loop above its cell (wings a blur), and settles back in a huff
+      hold.add(i);
+      add(40, 1050, (g, f) => {
+        const pop = f < .2 ? ease.back(f / .2) : 1, lp = f < .2 ? 0 : f > .85 ? 1 : (f - .2) / .65, a = lp * Math.PI * 2, R0 = cs * .42 * Math.sin(lp * Math.PI);
+        const bx = rc.x * d + cs / 2 + Math.sin(a) * R0, by = rc.y * d + cs / 2 - Math.sin(lp * Math.PI) * cs * .55 - (1 - Math.cos(a)) * R0 * .35, sc = .6 + .55 * pop - (f > .85 ? .15 * (f - .85) / .15 : 0);
+        g.save(); g.globalAlpha = .35; g.strokeStyle = '#7a5a2a'; g.lineWidth = Math.max(1, cs * .03); g.setLineDash([cs * .06, cs * .08]); g.beginPath(); g.moveTo(rc.x * d + cs / 2, rc.y * d + cs / 2); g.quadraticCurveTo((bx + rc.x * d + cs / 2) / 2, by - cs * .2, bx, by); g.stroke(); g.restore();
+        g.save(); g.translate(bx, by + Math.sin(f * 60) * cs * .015); g.rotate(Math.sin(a) * .25); g.scale(sc, sc); g.drawImage(S.mushHit, -cs / 2, -cs / 2); g.restore();
+      }, () => { hold.delete(i); dirty = true; });
+      burst(rc.x + rc.s / 2, rc.y + rc.s / 2, 8, S.sporeTuft, { delay: 30, dur: 600, s: .14, up: .7, v: .7, a: .9 });
+      setTimeout(() => { shake = { t0: performance.now(), dur: 300, a: cs / d * .035 }; frame(); }, 60);
+      if (opts.sound && opts.sound.boom) opts.sound.boom(true);
+      if (opts.haptics && opts.haptics() && navigator.vibrate) try { navigator.vibrate([0, 60, 30, 40]); } catch (e) {}
+      if (opts.onBoom) setTimeout(() => { if (dead && P) opts.onBoom(i); }, 1150);
+      return;
+    }
     add(60, 520, (g, f) => { const s = f < .6 ? ease.back(f / .6) * 1.25 : 1.25 - .25 * ease.out((f - .6) / .4); g.save(); g.translate(rc.x * d + cs / 2, rc.y * d + cs / 2); g.scale(s, s); g.drawImage(S.mushHit, -cs / 2, -cs / 2); g.restore(); });
     burst(rc.x + rc.s / 2, rc.y + rc.s * .35, 30, S.sporeCap, { delay: 420, dur: 1200, s: .42, up: .4, v: 1, g: .15, a: .7 });
     burst(rc.x + rc.s / 2, rc.y + rc.s * .35, 10, S.crumb, { delay: 430, dur: 800, s: .1, up: .9, v: .9, a: .8 });
     add(420, 700, (g, f) => { g.save(); g.globalAlpha = (1 - f) * .4; const s = cs * (1 + f * 3.2); g.drawImage(S.sporeCap, rc.x * d + cs / 2 - s, rc.y * d + cs / 2 - s, s * 2, s * 2); g.restore(); });
     setTimeout(() => { shake = { t0: performance.now(), dur: 420, a: cs / d * .07 }; frame(); }, 420);
-    if (opts.sound && opts.sound.boom) opts.sound.boom();
+    if (opts.sound && opts.sound.boom) opts.sound.boom(!!P.hex);
     if (opts.haptics && opts.haptics() && navigator.vibrate) try { navigator.vibrate([0, 420, 30, 40, 60]); } catch (e) {}
     if (opts.onBoom) setTimeout(() => { if (dead && P) opts.onBoom(i); }, 1050);
   }
@@ -656,7 +681,7 @@ function create(canvas, opts) {
     });
     // leaves (the hive: petals) lift from the flags and drift down
     for (let i = 0; i < P.N; i++) if (P.mines[i]) { const rc = cellRect(i), [c, r] = cellXY(i), dd = Math.hypot(c - sc, r - sr) * K2; burst(rc.x + rc.s / 2, rc.y + rc.s * .4, 3, S.leaf2, { delay: T0 + dd / (maxR + 3) * 1300, dur: 1500, s: .22, up: 1.2, v: .35, g: .35, a: .95 }); }
-    if (opts.sound && opts.sound.clear) setTimeout(() => { if (cleared) opts.sound.clear(); }, T0 - 80);
+    if (opts.sound && opts.sound.clear) setTimeout(() => { if (cleared) opts.sound.clear(!!(P && P.hex)); }, T0 - 80);
     if (opts.haptics && opts.haptics() && navigator.vibrate) setTimeout(() => { try { navigator.vibrate([14, 50, 22, 50, 40]); } catch (e) {} }, T0);
     if (opts.onDone) setTimeout(() => { if (cleared && P) opts.onDone(); }, T0 + 1700);   // (独立レビュー「クリアカードが演出を隠す」) the card comes after the sunlight and the leaves have run their course
   }
@@ -723,6 +748,8 @@ function create(canvas, opts) {
   B.reset = () => { if (!P) return; B.load(P); if (opts.onChange) opts.onChange({ type: 'reset' }); };
   B.setSkin = p => { pal = Object.assign({ id: 'moss' }, PAL.moss, p || {}); if (L && P && !L.hex) { S = sprites(Math.round(L.cs * L.dpr), pal); dirty = true; frame(); } };
   B.resize = () => layout();
+  // the frame's box on the host (css px): the page lines its other bands up with it (quality-bar 2026-12-05: the control tray as wide as the board)
+  B.frame = () => { if (!L || !P) return null; if (L.hex) { const pd = opts.mini ? 0 : L.pad * .55; return { x: L.bx - pd, y: L.by - pd, w: L.bw + pd * 2, h: L.bh + pd * 2 }; } const pd = L.pad * (L.narrow ? .9 : .62); return { x: L.x0 - pd, y: L.y0 - pd, w: L.cols * L.cs + pd * 2, h: L.rows * L.cs + pd * 2 }; };
   // for the hero's demo and the lessons: act as the player would
   B.act = (kind, i) => kind === 'flag' ? doFlag(i) : kind === 'chord' ? doChord(i) : doReveal(i);
   B.destroy = () => { cancelAnimationFrame(raf); raf = 0; P = null; ovl.remove(); };
@@ -750,7 +777,7 @@ function thumb(cv, P, pal, o) {
     if (open[i]) { g.fillStyle = pal.soil[0]; g.fillRect(px, py, cs, cs); const n = P.num[i]; if (n && cs >= 7) { g.fillStyle = pal.nums ? pal.nums[n] : NUMC[n]; g.font = `700 ${Math.round(cs * .62)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, px + cs / 2, py + cs * .55); } else if (n) { g.fillStyle = rgba(NUMC[n], .7); g.fillRect(px + cs * .3, py + cs * .3, cs * .4, cs * .4); } continue; }
     const gr = g.createLinearGradient(0, py, 0, py + cs); gr.addColorStop(0, pal.tile[0]); gr.addColorStop(1, pal.tile[2]); g.fillStyle = gr;
     rr(g, px + cs * .06, py + cs * .06, cs * .88, cs * .88, cs * .22); g.fill();
-    if ((o.open === 1 && P.mines[i]) || (o.flags && o.flags[i])) { g.fillStyle = pal.cloth[0]; g.beginPath(); g.moveTo(px + cs * .42, py + cs * .22); g.lineTo(px + cs * .78, py + cs * .36); g.lineTo(px + cs * .42, py + cs * .5); g.fill(); g.fillStyle = '#8a6444'; g.fillRect(px + cs * .38, py + cs * .2, cs * .07, cs * .6); }
+    if ((o.open === 1 && P.mines[i]) || (o.flags && o.flags[i])) { g.fillStyle = PAL.honey.petal[1]; g.beginPath(); g.arc(px + cs / 2, py + cs / 2, cs * .3, 0, 6.283); g.fill(); g.fillStyle = '#ffc82a'; g.beginPath(); g.arc(px + cs / 2, py + cs / 2, cs * .13, 0, 6.283); g.fill(); }
   }
   if (o.ring) o.ring.forEach(i => { const x = i % P.w, y = (i / P.w) | 0, c = rot ? y : x, r = rot ? x : y; g.strokeStyle = rgba(pal.glow, .95); g.lineWidth = Math.max(1.5, cs * .1); rr(g, x0 + c * cs + cs * .06, y0 + r * cs + cs * .06, cs * .88, cs * .88, cs * .2); g.stroke(); });
   if (!at && !o.open && !o.mask && cs >= 8) { const x = P.s % P.w, y = (P.s / P.w) | 0, c = rot ? y : x, r = rot ? x : y; g.strokeStyle = rgba(pal.glow, .8); g.lineWidth = Math.max(1, cs * .08); g.beginPath(); g.arc(x0 + (c + .5) * cs, y0 + (r + .5) * cs, cs * .62, 0, 6.283); g.stroke(); }

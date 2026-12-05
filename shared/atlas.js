@@ -69,7 +69,7 @@
       name: N('花札', 'Hanafuda', '花札', '하나후다', 'Hanafuda', 'Hanafuda', 'Hanafuda', 'Hanafuda', 'हानाफ़ुदा', 'هانافودا', 'Ханафуда', '花札', 'Hanafuda', 'Hanafuda') },
     { id: 'riichi', cat: 'card', store: ['riichi-v1'], href: 'riichi/', color: '#2f7a5a', beta: true, released: '2026-11-27', tags: ['classic', 'ai', 'online', 'lessons', 'mobile'], total: { ls: 40 },   /* (雀華 mahjong/ の土台をスキルなし・キャラなしで。2026-11-27) */
       name: N('麻雀', 'Riichi Mahjong', '立直麻将', '리치 마작', 'Mahjong riichi', 'Mahjong riichi', 'Mahjong riichi', 'Riichi-Mahjong', 'रीची माहजोंग', 'ماجونغ ريتشي', 'Риичи-маджонг', '立直麻將', 'Mahjong Riichi', 'Riichi Mahjong') },
-    { id: 'gbmj', cat: 'card', store: ['gbmj-v1'], href: 'gbmj/', color: '#9b2d30', beta: true, released: '2026-11-29', tags: ['classic', 'ai', 'rated', 'lessons', 'mobile'], total: {},   /* (中国の公式ルール MCR 2006。2026-11-29 ユーザー「国標麻将をBETAとして出して」) */
+    { id: 'gbmj', cat: 'card', store: ['gbmj-v1'], href: 'gbmj/', color: '#9b2d30', beta: true, released: '2026-11-29', tags: ['classic', 'ai', 'rated', 'lessons', 'mobile'], total: { ls: 34 },   /* (中国の公式ルール MCR 2006。2026-11-29 ユーザー「国標麻将をBETAとして出して」。2026-12-05 レッスン34本：カードにレッスンのタブ) */
       name: N('国標麻将', 'Chinese Official Mahjong', '国标麻将', '국표마작', 'Mahjong Oficial Chino', 'Mahjong officiel chinois', 'Mahjong Oficial Chinês', 'Chinesisches Wettkampf-Mahjong', 'चीनी आधिकारिक माहजोंग', 'الماجونغ الصيني الرسمي', 'Китайский спортивный маджонг', '國標麻將', 'Mahjong Resmi Tiongkok', 'Çin Resmî Mahjongu') },
     { id: 'solitaire', cat: 'puzzle', store: ['aicoding-solitaire'], href: 'solitaire/', color: '#2f6b4f', released: '2026-10-28', tags: ['classic', 'card', 'daily', 'variants', 'mobile'], total: {},
       name: N('ソリティア', 'Solitaire', '纸牌接龙', '솔리테어', 'Solitario', 'Solitaire', 'Paciência', 'Solitär', 'सॉलिटेयर', 'سوليتير', 'Пасьянс', '接龍', 'Solitaire', 'Solitaire') },
@@ -84,7 +84,7 @@
     { id: 'slither', cat: 'puzzle', store: ['aicoding-slither'], href: 'slither/', color: '#3fb8c8', alpha: true, released: '2026-12-04', tags: ['daily', 'puzzles', 'variants', 'netrank', 'mobile'], total: { pz: 690 },   /* (2026-12-04: スリザーリンク型のループパズル。名前は仮（商標の確認：claude/slither-spec.md）。大百科のパズル枠に単独で置く新作、2D専用。claude/slither-spec.md) */
       name: N('すうじループ', 'Number Loop', '数字环', '숫자 루프', 'Lazo de números', 'Boucle de chiffres', 'Laço de números', 'Zahlenschleife', 'अंक घेरा', 'حلقة الأرقام', 'Числовая петля', '數字環', 'Lingkar Angka', 'Sayı Döngüsü') },
     { id: 'mines', cat: 'puzzle', store: ['aicoding-mines'], href: 'mines/', color: '#7a9a5a', alpha: true, released: '2026-12-04', tags: ['daily', 'puzzles', 'lessons', 'netrank', 'mobile'], total: { pz: 600, ls: 8 },   /* (2026-12-04: 推理だけで解けるマインスイーパ型パズル。パズル枠に単独で置く2D専用の新作。claude/mines-spec.md) */
-      name: N('キノコスイーパー', 'Mushroom Sweeper', '蘑菇扫雷', '버섯 지뢰찾기', 'Buscasetas', 'Démineur des bois', 'Caça-Cogumelos', 'Pilzsucher', 'मशरूम स्वीपर', 'كاسحة الفطر', 'Грибной сапёр', '蘑菇踩地雷', 'Penyapu Jamur', 'Mantar Tarlası') },
+      name: N('はちみつスイーパー', 'Honeycomb Sweeper', '蜂蜜扫雷', '벌집 지뢰찾기', 'Buscaabejas', 'Démineur des ruches', 'Caça-Abelhas', 'Wabensucher', 'शहद स्वीपर', 'كاسحة العسل', 'Медовый сапёр', '蜂蜜踩地雷', 'Penyapu Madu', 'Bal Peteği') },
     { id: 'cube4', cat: 'puzzle', store: ['aicoding-cube4'], href: 'atlas/#games/cube4', only3d: true, color: '#6a2c91', alpha: true, released: '2026-11-30', tags: ['classic', 'ai', 'rated', 'daily', 'lessons', 'puzzles', 'mobile'], total: { pz: 180, ls: 8 },   /* (3D専用 2026-11-30: 4×4×4 の立体四目並べ。「Qubic」は商標なので一般名) */
       name: N('立体四目並べ', '3D Four in a Row', '立体四子棋', '입체 사목', 'Cuatro en línea 3D', 'Quatre en ligne 3D', 'Quatro em linha 3D', 'Vier in einer Reihe 3D', '3D चार की कतार', 'أربعة في صف ثلاثية الأبعاد', 'Четыре в ряд 3D', '立體四子棋', 'Empat Berjajar 3D', '3B Dörtlü Dizi') },
     { id: 'hashi', cat: 'puzzle', store: ['aicoding-hashi'], href: 'hashi/', color: '#2b97a0', alpha: true, released: '2026-12-04', tags: ['daily', 'puzzles', 'variants', 'netrank', 'mobile'], total: { pz: 1200 },   /* (2026-12-04: 島と島を橋でつなぐ論理パズル。大百科のパズル枠に単独で置く新作、2D専用。claude/hashi-spec.md) */
@@ -366,7 +366,8 @@
     },
     gbmj: () => {   // rated games, the tutorial (国標麻将 gbmj/: gbmj-v1 — the set, the rating, the tutorial)
       const d = J('gbmj-v1') || {};
-      return { rt: (d.rate && d.rate.n) || 0, ls: d.tut && d.tut.done ? 1 : 0, ru: rules('gbmj') };
+      // (2026-12-05) ls = the drill lessons passed (gbmj-v1 .ls, the 34 of the レッスン tab; the rules course g1–g14 and the tutorial are the ルール sheet's)
+      return { rt: (d.rate && d.rate.n) || 0, ls: Object.keys(d.ls || {}).filter(k => !/^g\d+$/.test(k) && d.ls[k] && d.ls[k].pass).length, ru: rules('gbmj') };
     },
     guandan: () => {   // hands played, lessons passed
       const st = (J('aicoding-guandan') || {}).stats || {};

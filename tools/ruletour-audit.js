@@ -127,7 +127,9 @@ function measure(mob) {
       // (side by side on a short screen the step bar sits over the board column: the board's room is below it)
       const hd0 = rt.querySelector('.rt-hd'), hdAbs = hd0 && getComputedStyle(hd0).position === 'absolute';
       const room = info.row ? (hdAbs ? mn0.bottom - R(hd0).bottom : mn0.height) : mn0.height - (sd0 ? sd0.height + gap0 : 0);
-      const full = br && (br.width >= mn0.width * 0.8 || br.height >= room * 0.9 || br.height >= mn0.height * 0.86);
+      // (+ the room the layout gave the board's row / column, rt.dataset.room: a fixed-size board sized for the longest page text)
+      const room2 = +rt.dataset.room || 0;
+      const full = br && (br.width >= mn0.width * 0.8 || br.height >= room * 0.9 || br.height >= mn0.height * 0.86 || (room2 && br.height >= room2 * 0.88) || (+rt.dataset.roomW && br.width >= +rt.dataset.roomW * 0.88));
       const grid = t => { if (!br || !full || !t.el.parentElement) return false;
         const same = [...t.el.parentElement.children].filter(u => u.tagName === t.el.tagName).map(u => u.getBoundingClientRect()).filter(u => Math.abs(u.width - t.w) < 1.5 && Math.abs(u.height - t.h) < 1.5);
         if (same.length < 9) return false;
@@ -140,7 +142,13 @@ function measure(mob) {
     }
   }
   // 本文の切れ（盤のあるページ：文のカードがスクロールしないと読めない）。スマホは全サイズで 0 件
-  if (mob && board && side) { const tx = rt.querySelector('.rt-text'); const cut = Math.max(tx ? tx.scrollHeight - tx.clientHeight : 0, side.scrollHeight - side.clientHeight); if (cut > 3) bad.push(`本文が切れる ${cut}px`); }
+  if (mob && board && side) { const tx = rt.querySelector('.rt-text'); const cut = Math.max(tx ? tx.scrollHeight - tx.clientHeight : 0, side.scrollHeight - side.clientHeight);
+    // held sideways (height ≤ 560) a text too long for the card may scroll inside it (2026-12-05, the board's squares come first) when it
+    // shows a fade at its foot and the task card stays in sight; upright it must not
+    const sideways = H <= 560, fade = tx && (tx.classList.contains('rt-more') || getComputedStyle(tx).overflowY !== 'visible'), tk = rt.querySelector('.rt-task');
+    const tkIn = !tk || getComputedStyle(tk).display === 'none' || (R(tk).bottom <= R(side).bottom + 1 && R(tk).top >= R(side).top - 1);
+    if (cut > 3 && sideways && fade && tkIn) { info.cardScroll = (info.cardScroll || 0) + 1; }
+    else if (cut > 3) bad.push(`本文が切れる ${cut}px`); }
   // 正誤の札（フィードバック）が下の操作帯（前へ・次へ）・画面の外に隠れない：2行の判定文を仮に出して確かめる（花札担当の指摘 2026-12-05）
   if (board && side && bar) {
     const task = rt.querySelector('.rt-task'), msg = task && task.querySelector('.rt-msg'), ag = task && task.querySelector('.rt-again');
@@ -182,7 +190,7 @@ function measure(mob) {
           await page.evaluate(i => { const v = window.__rtVis(); if (v) v.t.open(i); }, i);
           await page.waitForTimeout(320);
           const r = await page.evaluate(measure, J.mob);
-          const tag = `${tag0}-${w}x${h}-p${i + 1}`; stats.pages++; stats.scroll += r.info.scroll || 0;
+          const tag = `${tag0}-${w}x${h}-p${i + 1}`; stats.pages++; stats.scroll += r.info.scroll || 0; if (r.info.cardScroll) (stats.card = stats.card || []).push(tag);
           const bs = stats.bySize[`${w}x${h}`] = stats.bySize[`${w}x${h}`] || { pages: 0, scroll: 0, scrollList: [] }; if (r.info.board) bs.pages++; if (r.info.scroll) { bs.scroll++; bs.scrollList.push(tag); }
           if (r.info.ratio != null) { const k = `${w}x${h}`; stats.ratioMin[k] = stats.ratioMin[k] || []; stats.ratioMin[k].push([r.info.ratio, tag]); }
           if (r.bad.length) probs.push({ case: tag, bad: [...new Set(r.bad)].slice(0, 8) });
@@ -201,7 +209,7 @@ function measure(mob) {
   for (const J of RUNS) { before = probs.length; pages0 = stats.pages; await runOne(J, 0); }
   await browser.close();
   const rmin = {}; for (const k in stats.ratioMin) { const a = stats.ratioMin[k].sort((x, y) => x[0] - y[0]); rmin[k] = { min: a[0], p10: a[Math.floor(a.length * .1)][0], median: a[Math.floor(a.length / 2)][0] }; }
-  const res = { games: GAMES.length, loads: stats.loads, pages: stats.pages, scrollPages: stats.scroll, scrollBySize: stats.bySize, boardRatio: rmin, problems: probs };
+  const res = { games: GAMES.length, loads: stats.loads, pages: stats.pages, scrollPages: stats.scroll, scrollBySize: stats.bySize, cardScroll: stats.card || [], boardRatio: rmin, problems: probs };
   fs.writeFileSync(path.join(OUT, 'result.json'), JSON.stringify(res, null, 1));
   console.log(JSON.stringify({ ...res, problems: probs.length }, null, 1));
   process.exit(probs.length ? 1 : 0);
