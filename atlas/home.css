@@ -2598,3 +2598,5 @@ html.bv-on:not(#_) .pg *,html.bv-on:not(#_) .pg *::before,html.bv-on:not(#_) .pg
 @media (min-width:820px){.bvi .act.act3 > .btn.big.pk{box-sizing:border-box;min-height:63px}.bvi .act:not(.act3) > a.btn.big{box-sizing:border-box;height:63px;flex:1 1 auto;padding-block:0;display:flex;align-items:center;justify-content:center;font-size:20px}.bvi .act.act-hs:not(.act3) > a.btn.big{flex:none}}
 /* phones: the あそびかた sheet's big button the same height in every title (麻雀の「あそぶ」には2行目がなく 46px だった) */
 .ps-act.ps3row > .ps3d,.ps-act > #bvStart{box-sizing:border-box;min-height:62px}
+/* (2026-12-05) the centred HUD pill never runs under やめる (コナネの横画面で手番表示の右端が潜っていた): its width leaves やめる's width (+ margin) on both sides; a long message wraps to two lines */
+@media (min-width:561px){.bv.playing:not(.pland) .hud{width:max-content;max-width:calc(100% - 2 * (var(--qw,120px) + 26px));box-sizing:border-box}.bv.playing:not(.pland) .hud .hm{white-space:normal;flex:1 1 auto;min-width:8em;line-height:1.25}}
