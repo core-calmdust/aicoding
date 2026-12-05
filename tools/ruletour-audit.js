@@ -18,7 +18,7 @@ fs.mkdirSync(OUT, { recursive: true });
 // dots（ドット＆ボックス）は自前のルール画面（dots/learn.js、RuleTour.intro・box だけを使う）、peg（ペグ）は大百科の3D卓へ転送するページなので対象外
 const ALL = fs.readdirSync(ROOT).filter(d => d !== 'dots' && d !== 'peg' && (() => { try { return /ruletour\.js/.test(fs.readFileSync(path.join(ROOT, d, 'index.html'), 'utf8')); } catch (e) { return false; } })()).sort();
 const GAMES = arg('--games') ? arg('--games').split(',') : ALL;
-const PHONE = [[390, 844], [360, 740], [844, 390]], PC = [[1920, 1080], [1366, 768]];
+const PHONE = [[390, 844], [360, 740], [844, 390], [667, 375]], PC = [[1920, 1080], [1366, 768]];
 // one load = one game × language × skin × device (phone sizes / PC sizes by resizing the same page)
 const RUNS = [];
 const PHONEONLY = process.argv.includes('--phone');   // --phone：ja のスマホ3サイズだけ（修正の途中の確認用）
@@ -59,7 +59,8 @@ function measure(mob) {
   const modal = rt.closest('.modal') || rt.parentElement, mr = R(modal);
   // primary controls: ≥ 44 × 44
   rt.querySelectorAll('.rt-bar button, .rt-x, .rt-again, .rt-finish button').forEach(b => { if (!shown(b)) return; const r = R(b); if (r.height < 43.5 || r.width < 43.5) bad.push(`タップ領域 ${Math.round(r.width)}×${Math.round(r.height)}: ${nm(b)}`); });
-  rt.querySelectorAll('.rt-seg button').forEach(b => { const r = R(b); if (r.height < 31.5 || r.width < 10.5) bad.push(`ステップ帯が小さい ${Math.round(r.width)}×${Math.round(r.height)}`); });
+  rt.querySelectorAll('.rt-seg button').forEach(b => { if (getComputedStyle(b).pointerEvents === 'none') return;   // (a picture of the progress only, not a control)
+    const r = R(b); if (r.height < 31.5 || r.width < 10.5) bad.push(`ステップ帯が小さい ${Math.round(r.width)}×${Math.round(r.height)}`); });
   // text: off screen / outside the dialog, cut, wrapped button labels, tiny text
   const board = rt.querySelector('.rt-main > .rt-board');
   rt.querySelectorAll('h2, p, b, span, small, button, li, .rt-body, .rt-q, .rt-msg, .rt-count').forEach(el => {
@@ -123,7 +124,9 @@ function measure(mob) {
       // 盤の目（例外、info.grid に数える）：同じ親の下に同じ大きさのマス・点（押せないものも含む）が9つ以上並び、目の間隔が44px未満、
       // 的が間隔いっぱい（92%以上）で、盤がこれ以上大きくできない（盤の箱が使える幅の80%以上、または文のカードの残りの高さの90%以上）
       const mn0 = R(main), sd0 = side ? R(side) : null, gap0 = parseFloat(getComputedStyle(main).rowGap) || 8;
-      const room = info.row ? mn0.height : mn0.height - (sd0 ? sd0.height + gap0 : 0);
+      // (side by side on a short screen the step bar sits over the board column: the board's room is below it)
+      const hd0 = rt.querySelector('.rt-hd'), hdAbs = hd0 && getComputedStyle(hd0).position === 'absolute';
+      const room = info.row ? (hdAbs ? mn0.bottom - R(hd0).bottom : mn0.height) : mn0.height - (sd0 ? sd0.height + gap0 : 0);
       const full = br && (br.width >= mn0.width * 0.8 || br.height >= room * 0.9 || br.height >= mn0.height * 0.86);
       const grid = t => { if (!br || !full || !t.el.parentElement) return false;
         const same = [...t.el.parentElement.children].filter(u => u.tagName === t.el.tagName).map(u => u.getBoundingClientRect()).filter(u => Math.abs(u.width - t.w) < 1.5 && Math.abs(u.height - t.h) < 1.5);

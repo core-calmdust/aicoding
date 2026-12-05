@@ -77,6 +77,8 @@ const CSS = `
    previous template (.rt-steps / .rt-nav sizes) cannot shrink the controls. */
 .modal:has(.rt){display:flex;flex-direction:column;overflow:hidden;height:min(900px, calc(100vh - 32px));height:min(900px, calc(100dvh - 32px));max-height:100%;margin-block:auto;box-sizing:border-box}
 @media (max-width: 520px), (max-height: 560px){.modal:has(.rt){height:calc(100vh - 20px);height:calc(100dvh - 20px)}}
+/* phones held sideways: the dialog takes the whole width (games cap their dialogs ~600px wide; the text column and the board need it) */
+@media (max-height: 560px) and (max-width: 1000px){.modal:has(.rt){width:calc(100vw - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))!important;max-width:none!important}}
 /* phones held sideways (2026-12-05): while the rules are open, the rows the game puts around them in the dialog (tabs Rules / Lessons …,
    notes) fold away, so the text and the board get the height. The tour's own × closes it; the lessons are on the game's menu. */
 @media (max-height: 560px){.modal:has(.rt) > :not(:has(.rt)):not(.rt), .modal:has(.rt) :has(.rt) > :not(:has(.rt)):not(.rt){display:none!important}}
@@ -139,7 +141,7 @@ html[lang=ar] .rt:not(#_):not(#_) .rt-seg{direction:rtl}
 @keyframes rtRing{0%{transform:scale(.55);opacity:.9}70%,100%{transform:scale(1.15);opacity:0}}
 .rt:not(#_):not(#_) .rt-fb{display:flex;align-items:center;gap:10px;margin:0;justify-content:space-between}
 .rt:not(#_):not(#_) .rt-fb:has(.rt-msg.is-empty):has(.rt-again.is-idle){display:none}
-.rt:not(#_):not(#_) .rt-msg{flex:1 1 auto;min-width:0;min-height:0;margin-top:8px;font-size:14.5px;line-height:1.5;font-weight:700;color:var(--rt-sub);display:flex;gap:7px;align-items:flex-start}
+.rt:not(#_):not(#_) .rt-msg{flex:1 1 auto;min-width:0;min-height:0;height:auto;max-height:none;width:auto;position:static;padding:0;background:none;border:0;margin-top:8px;font-size:14.5px;line-height:1.5;font-weight:700;color:var(--rt-sub);display:flex;gap:7px;align-items:flex-start}
 .rt:not(#_):not(#_) .rt-msg.is-empty{display:none}
 .rt:not(#_):not(#_) .rt-msg::before{content:none}
 .rt:not(#_):not(#_) .rt-msg .rt-mi{flex:none;width:20px;height:20px;margin-top:1px}
@@ -147,6 +149,13 @@ html[lang=ar] .rt:not(#_):not(#_) .rt-seg{direction:rtl}
 .rt:not(#_):not(#_) .rt-msg.ok{color:var(--rt-ok)}.rt:not(#_):not(#_) .rt-msg.ng{color:var(--rt-ng)}
 .rt:not(#_):not(#_) .rt-task[data-st=ok]{background:var(--rt-ok-bg);border-color:color-mix(in srgb,var(--rt-ok) 55%,transparent)}
 .rt:not(#_):not(#_) .rt-task[data-st=ng]{background:var(--rt-ng-bg);border-color:color-mix(in srgb,var(--rt-ng) 50%,transparent);animation:rtNudge .36s cubic-bezier(.36,.07,.19,.97)}
+.rt:not(#_):not(#_) .rt-task.rt-said > .rt-q{display:none}
+.rt:not(#_):not(#_) .rt-task.rt-said{display:flex;flex-direction:column;justify-content:center}
+.rt:not(#_):not(#_) .rt-task.rt-said .rt-msg{margin-top:0;font-size:inherit;line-height:1.45}
+.rt:not(#_):not(#_) .rt-task.rt-said .rt-msg:not(.ok):not(.ng){color:inherit}
+.rt:not(#_):not(#_) .rt-task.rt-said .rt-msg .rt-mi{width:22px;height:22px}
+.rt:not(#_):not(#_) .rt-task.rt-said .rt-msg:not(.ok):not(.ng) .rt-mi{color:var(--rt-acc)}
+.rt:not(#_):not(#_) .rt-task.rt-said .rt-again{margin-top:0;margin-bottom:0}
 .rt:not(#_):not(#_) .rt-task[data-st=ok] .rt-qi,.rt:not(#_):not(#_) .rt-task[data-st=ng] .rt-qi{color:var(--rt-sub)}
 .rt:not(#_):not(#_) .rt-task[data-st] .rt-qi .rp{animation:none;opacity:0}
 @keyframes rtNudge{0%,100%{transform:none}25%{transform:translateX(-3px)}55%{transform:translateX(3px)}80%{transform:translateX(-1px)}}
@@ -248,13 +257,13 @@ html[lang=ar] .rt:not(#_):not(#_) .rt-bar button.rt-auto::before,html[lang=ar] .
 .rt-intro-hero img{flex:none;width:104px;height:104px;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.3))}
 .rt-intro-facts{display:flex;flex-wrap:wrap;gap:8px}
 .rt-intro-facts span{display:inline-flex;flex-direction:column;gap:2px;padding:7px 12px;border-radius:12px;background:var(--rt-card,rgba(255,255,255,.05));border:1px solid var(--rt-card-bd,rgba(255,255,255,.12));font-size:14.5px;font-weight:700;color:var(--rt-ink,#eee)}
-.rt-intro-facts small{font-size:12px;font-weight:600;color:var(--rt-sub,#9aa);letter-spacing:.04em}
+.rt-intro-facts small{font-size:13px;font-weight:700;color:var(--rt-sub,#9aa);letter-spacing:.04em}
 .rt-intro-sec{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:start;align-content:start;padding:13px 15px;border-radius:16px;background:var(--rt-card,rgba(255,255,255,.035));border:1px solid var(--rt-card-bd,rgba(255,255,255,.1))}
 .rt-intro-sec i{font-style:normal;width:26px;height:26px;grid-row:span 2;color:var(--rt-acc,#e2c275)}
 .rt-intro-sec i svg{width:100%;height:100%;display:block}
 .rt-intro-sec b{font-size:14.5px;color:var(--rt-ink,#eee);letter-spacing:.04em}
 .rt-intro-sec p{margin:0;font-size:15px;line-height:1.72;color:var(--rt-sub,#ccc)}
-.rt:not(#_):not(#_) .rt-intro-facts small{font-size:12px}   /* (floors for small print the games put in the pages: 12px at least) */
+.rt:not(#_):not(#_) .rt-intro-facts small{font-size:13px}   /* (floors for small print the games put in the pages: 12px at least) */
 .rt:not(#_):not(#_) .rt-main table :is(th, td){font-size:13px}
 html[lang=ar] .rt-intro{direction:rtl}
 /* intro page that does not fit (phones …, 2026-12-05): one section at a time behind tabs (overview / history / how to win / culture),
@@ -312,9 +321,27 @@ html[lang=ar] .rt-body,html[lang=ar] .rt h2.rt-title,html[lang=ar] .rt-task,html
   /* side by side on a short screen: Back / Next sit under the text card, so the board gets the full height */
   .rt:not(#_):not(#_).rt-row:has(> .rt-main.has-board) > .rt-bar{position:absolute;bottom:0;inset-inline-start:0;width:calc(100% - var(--rt-bw) - var(--rt-cgap,18px));padding:0}
   /* …and the step bar with × sits over the board column, so the text column gets the whole height (no cut, 2026-12-05) */
-  .rt:not(#_):not(#_).rt-row:has(> .rt-main.has-board) > .rt-hd{position:absolute;top:0;inset-inline-end:0;width:var(--rt-bw);margin:0;z-index:2}
+  .rt:not(#_):not(#_).rt-row:has(> .rt-main.has-board) > .rt-hd{position:absolute;top:0;inset-inline-end:0;width:calc(var(--rt-bw) + var(--rt-cgap,18px) - 8px);margin:0;z-index:2;gap:8px}
+  /* (a page text too long for the card even then: Back / Next go under the board, the card takes the whole height) */
+  .rt:not(#_):not(#_).rt-row.rt-barR:has(> .rt-main.has-board) > .rt-bar{inset-inline-start:auto;inset-inline-end:0;width:calc(var(--rt-bw) + var(--rt-cgap,18px) - 8px);gap:8px}
+  .rt:not(#_):not(#_).rt-row.rt-barR > .rt-main.has-board > .rt-side{margin-bottom:0}
+  .rt:not(#_):not(#_).rt-row.rt-barR > .rt-main.has-board > .rt-board{align-self:start;margin-top:50px}
+  /* (long tours on a narrow board column: the count makes way so every step stays ≥ 11px wide to tap; the bar still shows where you are) */
+  .rt:not(#_):not(#_).rt-row.rt-nocount:has(> .rt-main.has-board) > .rt-hd .rt-count{display:none}
+  /* (still too narrow — a very long tour: the bar is only a picture of the progress; Back / Next and swiping move the pages) */
+  .rt:not(#_):not(#_).rt-row.rt-segthin > .rt-hd .rt-seg{pointer-events:none}
+  .rt:not(#_):not(#_).rt-row.rt-segthin > .rt-hd .rt-seg button::before{left:.5px;right:.5px}
+  .rt:not(#_):not(#_) .rt-main.has-board > .rt-side.rt-more{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent)}
   .rt:not(#_):not(#_).rt-row > .rt-main.has-board > .rt-board{align-self:end}
   .rt:not(#_):not(#_).rt-row > .rt-main.has-board > .rt-side{align-self:stretch;margin-bottom:54px}
+  /* read-only pages with a picture (.tour-pic, 2026-12-05): text on the left, the picture on the right as tall as the page — it was
+     cut by Back / Next below the text */
+  .rt:not(#_):not(#_) .rt-main:not(.has-board):has(> .rt-html > .tour-pic){display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);column-gap:20px;align-content:stretch;overflow:hidden}
+  .rt:not(#_):not(#_) .rt-main:not(.has-board):has(> .rt-html > .tour-pic) > h2.rt-title{grid-column:1;grid-row:1;text-align:start;align-self:end}
+  .rt:not(#_):not(#_) .rt-main:not(.has-board):has(> .rt-html > .tour-pic) > .rt-body{grid-column:1;grid-row:2;align-self:start;min-height:0;overflow-y:auto}
+  .rt:not(#_):not(#_) .rt-main:not(.has-board):has(> .rt-html > .tour-pic) > .rt-html{grid-column:2;grid-row:1 / 3;margin:0;min-height:0;height:100%;display:flex;align-items:center;justify-content:center}
+  .rt:not(#_):not(#_) .rt-main:not(.has-board) > .rt-html > .tour-pic{height:100%;max-height:100%;min-height:0;display:flex;align-items:center;justify-content:center;gap:8px}
+  .rt:not(#_):not(#_) .rt-main:not(.has-board) > .rt-html > .tour-pic > svg{height:100%;width:auto;max-width:48vw;max-height:100%}
   /* (2026-12-05) the ✓/✗ message never runs under Back / Next: the card scrolls inside as a whole, ↺ is a square icon button */
   .rt:not(#_):not(#_) .rt-main.has-board > .rt-side{overflow-y:auto;overscroll-behavior:contain}
   .rt:not(#_):not(#_) .rt-main.has-board .rt-text, .rt:not(#_):not(#_).rt-row .rt-main.has-board .rt-text{flex:0 0 auto;overflow:visible;-webkit-mask-image:none;mask-image:none}
@@ -338,7 +365,7 @@ html[lang=ar] .rt-body,html[lang=ar] .rt h2.rt-title,html[lang=ar] .rt-task,html
   .rt-intro{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
   .rt-intro-hero{grid-column:1 / -1;justify-content:center;gap:22px}
   .rt-intro-hero img{width:128px;height:128px}
-  .rt-intro-facts span{font-size:16.5px;padding:9px 16px}.rt-intro-facts small{font-size:12.5px}
+  .rt-intro-facts span{font-size:16.5px;padding:9px 16px}.rt-intro-facts small{font-size:14px}
   .rt-intro-sec{grid-template-columns:1fr;gap:8px;padding:18px 20px}
   .rt-intro-sec i{grid-row:auto;width:30px;height:30px}
   .rt-intro-sec b{font-size:17px}.rt-intro-sec p{font-size:16px;line-height:1.8}
@@ -427,9 +454,16 @@ function create(o) {
       // the ✓/✗ line and the 「もう一度」 button always keep their space (empty / hidden until used),
       // so a message never pushes the board around or makes it shrink
       const mi = st.cls === 'ok' ? IC.ok : st.cls === 'ng' ? IC.ng : IC.info;
+      // (2026-12-05) a ✓/✗ verdict takes the place of the task line in the same card (the card keeps its height), so it never pushes the
+      // page text up under the card (upright) or out of sight below Back / Next (held sideways)
+      // (a hint the page says — 「今です！…」「まず見てみましょう…」 — takes the same place: it is the task's next step)
+      const said = !!st.msg, h0 = said && !task.classList.contains('rt-said') ? task.offsetHeight : 0;
       if (st.msg && (st.cls === 'ok' || st.cls === 'ng')) task.dataset.st = st.cls; else delete task.dataset.st;
+      task.classList.toggle('rt-said', said); if (!said) task.style.minHeight = '';
       task.innerHTML = (q ? `<div class="rt-q"><i class="rt-qi">${IC.task}</i><span>${q}</span></div>` : '') + (st.extra ? `<div class="rt-extra">${st.extra}</div>` : '') + `<div class="rt-fb"><div class="rt-msg ${st.msg ? st.cls : 'is-empty'}" aria-live="polite">${st.msg ? `<i class="rt-mi">${mi}</i><span>${TW(st.msg)}</span>` : ''}</div>` +
-        `<button type="button" class="rt-again${st.done ? '' : ' is-idle'}" data-rt-act="again" title="${esc(tx('again'))}" aria-label="${esc(tx('again'))}"${st.done ? '' : ' tabindex="-1" aria-hidden="true" disabled'}>${IC.again}<span>${esc(tx('again'))}</span></button></div>`;
+        `<button type="button" class="rt-again${st.done && !st.adv ? '' : ' is-idle'}" data-rt-act="again" title="${esc(tx('again'))}" aria-label="${esc(tx('again'))}"${st.done && !st.adv ? '' : ' tabindex="-1" aria-hidden="true" disabled'}>${IC.again}<span>${esc(tx('again'))}</span></button></div>`;
+      if (h0) task.style.minHeight = h0 + 'px';
+      if (st.msg) { const sd = task.closest('.rt-side'); if (sd && sd.scrollHeight > sd.clientHeight + 1) { const d = task.getBoundingClientRect().bottom - sd.getBoundingClientRect().bottom + 12; if (d > 0) sd.scrollTop += d; } }
     };
     board.innerHTML = '';
     const api = {
@@ -442,7 +476,7 @@ function create(o) {
       // opt.delay changes the wait (default 1800 ms, or o.nextDelay).
       ok(msg, opt) {
         if (!alive()) return; opt = opt || {};
-        st.done = true; st.msg = msg || esc(tx('ok')); st.cls = 'ok'; mark(P.id); drawTask(); if (o.sound) o.sound('ok');
+        st.done = true; st.adv = opt.next !== false && o.autoNext !== false; st.msg = msg || esc(tx('ok')); st.cls = 'ok'; mark(P.id); drawTask(); if (o.sound) o.sound('ok');
         if (opt.next !== false && o.autoNext !== false) api.next(opt.delay);
       },
       next(delay) {
@@ -456,6 +490,7 @@ function create(o) {
         if (!alive()) return; opt = opt || {};
         st.msg = msg || esc(tx('ng')); st.cls = 'ng'; drawTask(); if (o.sound) o.sound('ng');
         if (opt.reset !== false) api.timer(() => render(), opt.delay || 2400);
+        else { const m0 = st.msg; api.timer(() => { if (st.msg === m0 && st.cls === 'ng') { st.msg = ''; st.cls = ''; drawTask(); } }, opt.delay || 3200); }   // (the board stays: the task line comes back)
       },
       reset() { render(); },
       timer(fn, ms) { const id = setTimeout(() => { if (alive()) fn(); }, ms); timers.push(id); return id; },
@@ -472,20 +507,26 @@ function create(o) {
   const tnCache = {};
   // web fonts arriving later change the text size: measure again and re-lay out
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { for (const k in tnCache) delete tnCache[k]; if (visible()) fit(); });
-  function textNeed(w) {
+  function textNeed(w, full) {   // full: title + text + the whole task card (side by side)
     const m = mount(), main = m && m.querySelector('.rt-main'); if (!main) return 0;
-    const key = Math.round(w) + '|' + document.documentElement.lang + '|' + innerWidth; if (tnCache[key] != null) return tnCache[key];
+    const key = Math.round(w) + '|' + document.documentElement.lang + '|' + innerWidth + (full ? '|f' : ''); if (tnCache[key] != null) return tnCache[key];
     const pr = document.createElement('div'); pr.className = 'rt-text';
     pr.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;width:${w}px;height:auto;max-height:none;overflow:visible;-webkit-mask-image:none;mask-image:none`;
-    main.appendChild(pr); let mx = 0;
+    // (2026-12-05) …plus whatever a long task line (3 lines and more) needs past the 2 lines box2() keeps for it, so the text of such
+    // a page does not run under the task card
+    const tq = document.createElement('div'); tq.className = 'rt-task';
+    tq.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;width:${w}px;box-sizing:border-box;height:auto`;
+    main.appendChild(pr); main.appendChild(tq); let mx = 0;
+    const fs = parseFloat(getComputedStyle(tq).fontSize) || 15, base = fs * 1.5 * 2 + parseFloat(getComputedStyle(tq).paddingTop) + parseFloat(getComputedStyle(tq).paddingBottom) + 3;
     for (const P of pages) {
       if (!P.setup || P.finish) continue;
+      let ex = 0; try { const q = val(P.task); if (q) { tq.innerHTML = `<div class="rt-q"><i class="rt-qi"></i><span>${q}</span></div>`; ex = full ? tq.offsetHeight + (parseFloat(getComputedStyle(tq).marginTop) || 0) : Math.max(0, tq.offsetHeight - base); } } catch (e) {}
       // P.measure: other texts the page may show in its body (e.g. after a tap) — room is kept for them too
       for (const bd of [val(P.body) || ''].concat(P.measure ? val(P.measure) || [] : [])) {
-        try { pr.innerHTML = `<h2 class="rt-title">${val(P.title)}</h2><div class="rt-body">${bd}</div>` + (P.html ? `<div class="rt-html">${val(P.html)}</div>` : ''); mx = Math.max(mx, pr.scrollHeight); } catch (e) {}
+        try { pr.innerHTML = `<h2 class="rt-title">${val(P.title)}</h2><div class="rt-body">${bd}</div>` + (P.html ? `<div class="rt-html">${val(P.html)}</div>` : ''); mx = Math.max(mx, pr.scrollHeight + ex); } catch (e) {}
       }
     }
-    pr.remove();
+    pr.remove(); tq.remove();
     return (tnCache[key] = Math.ceil(mx) + 4);
   }
   function layout() {
@@ -495,12 +536,16 @@ function create(o) {
     if (!b) return false;
     for (let k2 = 0; k2 < 2; k2++) {   // (side by side on a short screen the buttons leave the flow: main grows, so measure once more)
       const was = rt.classList.contains('rt-row');
-      rt.classList.toggle('rt-row', b.row); rt.classList.toggle('rt-col', !b.row); rt.classList.toggle('rt-wide', !!b.wide);
+      rt.classList.toggle('rt-row', b.row); rt.classList.toggle('rt-col', !b.row); rt.classList.toggle('rt-wide', !!b.wide); rt.classList.toggle('rt-barR', !!b.barR);
       for (const k in b.vars) rt.style.setProperty(k, b.vars[k]);
       rt.dataset.bh0 = b.bh;
       if (was === b.row && k2) break;
-      const b2 = box2(main, val(o.aspect), textNeed); if (!b2 || (b2.row === b.row && b2.bw === b.bw && b2.bh === b.bh)) break; b = b2;
+      const b2 = box2(main, val(o.aspect), textNeed); if (!b2 || (b2.row === b.row && b2.bw === b.bw && b2.bh === b.bh && b2.barR === b.barR)) break; b = b2;
     }
+    { const hd = rt.querySelector('.rt-hd'), n = pages.length; rt.classList.remove('rt-nocount', 'rt-segthin');
+      if (b.row && !matchMedia(PCQ).matches && innerHeight <= 560 && hd) { const sg = hd.querySelector('.rt-seg');
+        if (sg && sg.clientWidth / n < 11) { rt.classList.add('rt-nocount'); if (sg.clientWidth / n < 11) { rt.classList.remove('rt-nocount'); rt.classList.add('rt-segthin'); } } } }
+    { const sd = main.querySelector('.rt-side'); if (sd) { if (getComputedStyle(sd).overflowY !== 'visible') more(sd); else sd.classList.remove('rt-more'); } }
     more(main.querySelector('.rt-text'));
     if (main.querySelector('.rt-task')) grow();   // (a relayout — fonts arriving, resize — gives the grown board its height again)
     return true;
@@ -666,21 +711,32 @@ function box2(main, aspect, need) {
   const col = fit(WB, H - th - tcol - gap);
   const hdR = !pc && innerHeight <= 560 ? 50 : 0;   // (held sideways: the step bar sits over the board column)
   const row = fit(Math.min(W - tw - cgap, W * .66), H - hdR);
-  const isRow = W - row[0] - cgap >= tw * .9 && row[0] * row[1] > col[0] * col[1] * 1.05;   // room for the text column
-  let [bw, bh] = isRow ? row : col;
+  let isRow = W - row[0] - cgap >= tw * .9 && row[0] * row[1] > col[0] * col[1] * 1.05;   // room for the text column
+  let [bw, bh] = isRow ? row : col, barR = false;
+  // phones held sideways, one above the other (wide boards — mancala): the board makes room for the page text the same way; when
+  // even that is not enough, side by side with a narrower board (the text column gets the height)
+  if (!isRow && !pc && need && innerHeight <= 560) {
+    const ok = () => need(W - 24) + th + gap <= H - bh;
+    for (let k = 0; k < 14; k++) { if (ok() || bw < WB * .55) break; bw *= .95; bh *= .95; }
+    if (!ok() && W - tw - cgap > 160) { isRow = true; [bw, bh] = fit(W - tw - cgap, H - hdR); }
+  }
   if (isRow) bx = 0;
   // phones side by side (held sideways): the text column must show the longest page text whole (no cut, 2026-12-05) — narrow the
   // board a step at a time until it does (never below 60% of the height)
   if (isRow && !pc && need) {
-    const barH = innerHeight <= 560 ? 56 : 0, pad = 30;
-    for (let k = 0; k < 14; k++) { const nd = need(Math.max(160, W - bw - cgap - pad)); if (nd + th + 34 + barH <= H || bh < H * .6) break; bw *= .95; bh *= .95; }
+    // (measured: title + text + the task card of each page; + the card's padding / border, + Back / Next under the card)
+    const barH = innerHeight <= 560 ? 54 : 0, pad = 30, sideV = 24;
+    const fits = (w, room) => need(Math.max(160, W - w - cgap - pad), true) + sideV + room <= H;
+    for (let k = 0; k < 14; k++) { if (fits(bw, barH) || bh < H * .6) break; bw *= .95; bh *= .95; }
+    // still too long (a page with a long text and a list): Back / Next move under the board, so the text card has the whole height
+    if (barH && !fits(bw, barH)) { const [w2, h2] = fit(Math.min(W - tw - cgap, W * .66), H - hdR - 58); if (h2 >= H * .5) { barR = true; bw = w2; bh = h2; for (let k = 0; k < 8; k++) { if (fits(bw, 0) || bh < H * .5) break; bw *= .95; bh *= .95; } } }
   }
   if (isRow) bx = 0;
   else if (!pc && fill) { const fh = H - th - tcol - gap; bw = WB; bh = Math.max(bh, Math.min(fh, bw * 1.25)); }
   const cap = pc ? 640 : 560; if (Math.max(bw, bh) > cap) { const k = cap / Math.max(bw, bh); bw *= k; bh *= k; }
   bw = Math.floor(bw); bh = Math.floor(bh);
   if (bw <= W) bx = 0; else bx = Math.ceil((bw - W) / 2);
-  return { row: isRow, bw, bh, wide: bx > 0, vars: { '--rt-bx': bx + 'px', '--rt-bw': bw + 'px', '--rt-bh': bh + 'px', '--rt-th': th + 'px', '--rt-gap': gap + 'px', '--rt-cgap': cgap + 'px' } };
+  return { row: isRow, barR, bw, bh, wide: bx > 0, vars: { '--rt-bx': bx + 'px', '--rt-bw': bw + 'px', '--rt-bh': bh + 'px', '--rt-th': th + 'px', '--rt-gap': gap + 'px', '--rt-cgap': cgap + 'px' } };
 }
 // the previous template's board box (kept for games with their own rules screen: dots/learn.js)
 function box(main, aspect, need) {
