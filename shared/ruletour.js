@@ -637,14 +637,32 @@ function create(o) {
   document.addEventListener('click', onClick);
   function visible() {   // really on screen: games hide their dialogs with opacity 0 (still laid out), so check that too
     const m = mount(); if (!(m && m.offsetParent && m.querySelector('.rt'))) return false;
-    for (let x = m; x && x !== document.body; x = x.parentElement) { const cs = getComputedStyle(x); if (cs.opacity === '0' || cs.visibility === 'hidden') return false; if (x.classList.contains('overlay') && !x.classList.contains('show')) return false; }
+    for (let x = m; x && x !== document.body; x = x.parentElement) { const cs = getComputedStyle(x); if (cs.opacity === '0' || cs.visibility === 'hidden') return false; if (x.classList.contains('overlay') && !x.classList.contains('show') && !x.classList.contains('on')) return false; }   // (花札など .on で開くダイアログも)
     return true;
   }
   document.addEventListener('keydown', e => {
     if (!visible() || e.altKey || e.ctrlKey || e.metaKey) return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) return;
     const rtl = document.documentElement.lang === 'ar';
-    if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); if (document.activeElement) document.activeElement.blur(); go(tour.page + 1); return; }   // Enter = next (not a re-press of the button that opened the rules)
+    // (2026-12-05 ユーザー「キーボードが効かない」) a button of the tour that has the focus (Tab: steps, ×, an answer on the board, ↺ …) is
+    // pressed by Enter / Space as usual; Enter with the focus elsewhere = next (not a re-press of the button that opened the rules)
+    const ae = document.activeElement, mt = mount();
+    // Tab stays inside the rules dialog (it went on to the game behind it): from the last control back to the first, and in from outside
+    if (e.key === 'Tab' && mt) {
+      const root = mt.closest('.modal') || mt, vis = el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
+      const fs = [...root.querySelectorAll('button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter(el => !el.closest('[inert], [aria-hidden="true"]') && vis(el));
+      if (!fs.length) return;
+      const i = fs.indexOf(ae), out = i < 0;
+      if (out || (e.shiftKey && i === 0) || (!e.shiftKey && i === fs.length - 1)) { e.preventDefault(); e.stopImmediatePropagation(); (e.shiftKey ? fs[fs.length - 1] : fs[0]).focus(); }
+      return;
+    }
+    const focBtn = ae && mt && mt.contains(ae) && (ae.tagName === 'BUTTON' || ae.tagName === 'A' || /^(button|tab|option|radio|checkbox)$/.test(ae.getAttribute('role') || ''));
+    if (e.key === 'Enter' && focBtn) return;
+    if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); if (ae) ae.blur(); go(tour.page + 1); return; }
+    if (e.key === 'PageDown') { e.preventDefault(); e.stopImmediatePropagation(); go(tour.page + 1); return; }
+    if (e.key === 'PageUp') { e.preventDefault(); e.stopImmediatePropagation(); go(tour.page - 1); return; }
+    // Esc closes the rules with the tour's own × (some games' dialogs had no Esc)
+    if (e.key === 'Escape' && !e.defaultPrevented) { const x = mt && mt.querySelector('.rt-x'); if (x) { e.preventDefault(); e.stopImmediatePropagation(); x.click(); } return; }
     if (e.key === 'ArrowRight') { e.preventDefault(); e.stopImmediatePropagation(); go(tour.page + (rtl ? -1 : 1)); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopImmediatePropagation(); go(tour.page + (rtl ? 1 : -1)); }
   }, true);
