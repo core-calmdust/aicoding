@@ -21,6 +21,9 @@
 //   --bm 0.3 discs of the book's best, picked at random with a seed per pair of games; then the search). The opponent plays without a book,
 //   so the variety comes from our book alone and games repeat: the line shows how many different games there were, and the ± counts each
 //   different game once. --n is the number of pairs (one game with each colour). --openings is not used. Rows carry the book's name in base.
+// --clock 20: our side plays with a clock of that many seconds for the whole game instead of the level's fixed depths (engine.js think,
+//   opts.clock: the time is shared out move by move); --cap 8: the most seconds for one move (default: none beyond the engine's own share).
+//   The level given by --base still sets how hard Multi-ProbCut cuts and the book's margin. Rows carry clock<seconds> in base.
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), cp = require('child_process'), os = require('os');
 const RV = path.join(__dirname, '..'), args = process.argv.slice(2);
@@ -52,8 +55,8 @@ if (opt('bases', '') && args[0] !== '--worker') {   // --bases "17,20,22,26;18,2
 const BNAME = opt('base', 'lv28'), bv = BASES[BNAME] || BNAME.split(',').map(Number);
 const WVER = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'weights.json'), 'utf8')).version | 0; } catch (e) { return 0; } })();
 const PNET = opt('pnet', ''), MPCV = opt('mpc', '');   // --pnet blob: a network's blob as the weights (tools/train/netz/pnet-export.py; the same as --weights for a .gz); --mpc A,B,C: Multi-ProbCut's sigma
-const BOOKF = opt('book', ''), BM = +opt('bm', 0.3);
-const TV = opt('t', ''), VAR = opt('variant', ''), WFILE = opt('weights', '') || PNET, TAG = (BOOKF ? ' book:' + path.basename(BOOKF).replace(/\.bin$/, '') + (BM !== 0.3 ? ' bm' + BM : '') : '') + (TV ? ' t' + TV : '') + (VAR ? ' ' + VAR : '') + (PNET ? ' ' + path.basename(PNET).replace(/\.bin$/, '') : '') + (MPCV ? ' mpc' + MPCV : '') + (WFILE && !PNET ? ' ' + path.basename(WFILE).replace(/\.bin\.gz$/, '') : '') + (!WFILE && WVER >= 6 ? ' v' + WVER : '');   // (the site's own weights: tagged from version 6 on, so the table keeps the older results apart)
+const BOOKF = opt('book', ''), BM = +opt('bm', 0.3), CLK = +opt('clock', 0) * 1000, CAPMS = +opt('cap', 0) * 1000;
+const TV = opt('t', ''), VAR = opt('variant', ''), WFILE = opt('weights', '') || PNET, TAG = (CLK ? ' clock' + CLK / 1000 + (CAPMS ? ' cap' + CAPMS / 1000 : '') : '') + (BOOKF ? ' book:' + path.basename(BOOKF).replace(/\.bin$/, '') + (BM !== 0.3 ? ' bm' + BM : '') : '') + (TV ? ' t' + TV : '') + (VAR ? ' ' + VAR : '') + (PNET ? ' ' + path.basename(PNET).replace(/\.bin$/, '') : '') + (MPCV ? ' mpc' + MPCV : '') + (WFILE && !PNET ? ' ' + path.basename(WFILE).replace(/\.bin\.gz$/, '') : '') + (!WFILE && WVER >= 6 ? ' v' + WVER : '');   // (the site's own weights: tagged from version 6 on, so the table keeps the older results apart)
 const LVN = /^L(\d+)$/.test(BNAME) ? +BNAME.slice(1) : 0;   // --base L30: the site's level 30 as it is (engine.js LEVELS: mix, extra solves, its own t), without the book
 const CFG = { depth: bv[0], exact: bv[1], wld: bv[2], end: bv[3], mpc: 1 };
 const LEVELS = opt('levels', '12,15,18,21').split(',').map(Number), N = +opt('n', 100), PROCS = +opt('procs', Math.max(1, os.cpus().length - 2));
@@ -113,10 +116,13 @@ if (args[0] === '--worker') {   // one process: its share of the openings for on
     return { move: (m[4].toLowerCase().charCodeAt(0) - 97) + 8 * (+m[4][1] - 1), sec: +m[1] * 60 + +m[2] + +('0.' + m[3]) };
   };
   const ourMove = (P, O) => { const c = []; for (let q = 0; q < 64; q++) c.push((P >> BigInt(q)) & 1n ? 1 : (O >> BigInt(q)) & 1n ? 2 : 0);
-    const B = BOOKF ? { book: true, bookMargin: BM, random: rnd } : { noBook: true };
-    const t0 = process.cpuUsage(), t = E.think(c, 1, LVN ? { level: LVN, variety: false, ...B } : { cfg: CFG, variety: false, time: 0, ...B }), u = process.cpuUsage(t0); return { move: t.move, sec: (u.user + u.system) / 1e6, book: !!t.book }; };
+    const B = BOOKF ? { book: true, bookMargin: BM, random: rnd } : { noBook: true }, K = CLK ? { clock: { left: clockLeft, ...(CAPMS ? { cap: CAPMS } : {}) } } : {};
+    const t0 = process.cpuUsage(), w0 = Date.now(), t = E.think(c, 1, LVN ? { level: LVN, variety: false, ...B, ...K } : { cfg: CFG, variety: false, ...(CLK ? {} : { time: 0 }), ...B, ...K }), u = process.cpuUsage(t0);
+    if (CLK) { const ms = Date.now() - w0; clockLeft -= ms; if (ms > clockMaxMove) clockMaxMove = ms; }
+    return { move: t.move, sec: (u.user + u.system) / 1e6, book: !!t.book }; };
+  let clockLeft = CLK, clockMaxMove = 0;
   const game = (P, O, edaxFirst) => {   // the disc difference for Edax
-    let side = edaxFirst ? 0 : 1, passes = 0, tE = 0, tU = 0, ply = 0, bookEnd = 0, seq = ''; const log = []; E.clearTT();
+    let side = edaxFirst ? 0 : 1, passes = 0, tE = 0, tU = 0, ply = 0, bookEnd = 0, seq = ''; const log = []; E.clearTT(); clockLeft = CLK; clockMaxMove = 0;
     while (passes < 2) {
       const ms = moves(P, O); if (!ms.length) { [P, O] = [O, P]; side ^= 1; passes++; continue; } passes = 0;
       let r; if (ms.length === 1) r = { move: ms[0], sec: 0 }; else if (side === 0) { r = edaxMove(P, O); tE += r.sec; } else { r = ourMove(P, O); tU += r.sec; }
@@ -126,13 +132,13 @@ if (args[0] === '--worker') {   // one process: its share of the openings for on
       const f = flips(r.move, P, O), nP = P | f | (1n << BigInt(r.move)); [P, O] = [O & ~f & M64, nP]; side ^= 1;
     }
     const p = pc(P), o = pc(O), em = 64 - p - o; let df = p - o; df = df > 0 ? df + em : df < 0 ? df - em : 0;
-    return { d: side === 0 ? df : -df, tE, tU, log, seq, bookEnd };
+    return { d: side === 0 ? df : -df, tE, tU, log, seq, bookEnd, mx: clockMaxMove, over: CLK && clockLeft < 0 ? 1 : 0 };
   };
   for (let i = k; i < N && (BOOKF || (i + 1) * 17 <= d.length); i += PROCS) {
     const P = BOOKF ? 0x0000000810000000n : d.readBigUInt64LE(i * 17), O = BOOKF ? 0x0000001008000000n : d.readBigUInt64LE(i * 17 + 8);   // (the initial position: black to move)
     if (BOOKF) seed(i); const a = game(P, O, true); if (BOOKF) seed(i); const c = game(P, O, false);
     if (GAMES) for (const g of [a, c]) fs.appendFileSync(GAMES, JSON.stringify({ ...(OPP === 'edax' ? {} : { opp: OPP }), level, base: BNAME + TAG, i, edaxFirst: g === a, d: g.d, pos: g.log }) + '\n');
-    process.stdout.write(JSON.stringify({ i, d1: a.d, d2: c.d, tE: a.tE + c.tE, tU: a.tU + c.tU, ...(BOOKF ? { s1: a.seq, s2: c.seq, b1: a.bookEnd, b2: c.bookEnd } : {}) }) + '\n');
+    process.stdout.write(JSON.stringify({ i, d1: a.d, d2: c.d, tE: a.tE + c.tE, tU: a.tU + c.tU, ...(BOOKF ? { s1: a.seq, s2: c.seq, b1: a.bookEnd, b2: c.bookEnd } : {}), ...(CLK ? { mx: Math.max(a.mx, c.mx), mxs: a.mx + c.mx, over: a.over + c.over } : {}) }) + '\n');
   }
   try { fs.unlinkSync(tmp); } catch (e) {}
   if (nr) nr.close();
@@ -156,6 +162,7 @@ if (args[0] === '--worker') {   // one process: its share of the openings for on
     const out = { ...(OPP === 'edax' ? {} : { opp: OPP }), ...(bk || {}), level, base: BNAME + TAG, n, oursBlack: +(100 * ub / n).toFixed(1), oursWhite: +(100 * uw / n).toFixed(1), oursBlackDiscs: +(dbl / n).toFixed(2), oursWhiteDiscs: +(dwh / n).toFixed(2), score: +(100 * sc).toFixed(1), elo: Math.round(elo), eloErr: Math.round(dElo), discs: +(sd / n).toFixed(2), secEdax: +(tE / (2 * n)).toFixed(3), secOurs: +(tU / (2 * n)).toFixed(3) };
     fs.appendFileSync(OUT, JSON.stringify(out) + '\n');
     console.log(`\r${ONAME} レベル${level} 対 ${BNAME}${TAG}: ${ONAME} の得点率 ${out.score}%  Elo ${elo >= 0 ? '+' : ''}${out.elo} ± ${out.eloErr}  平均石差 ${out.discs >= 0 ? '+' : ''}${out.discs}  考えた時間（1局）${ONAME} ${out.secEdax} 秒 / 自前 ${out.secOurs} 秒（×${(out.secEdax / out.secOurs).toFixed(2)}）`);
+    if (CLK) console.log(`    持ち時間 ${CLK / 1000} 秒：1手の最長 平均 ${(rs.reduce((t, r) => t + r.mxs, 0) / (2 * n) / 1000).toFixed(2)} 秒・最大 ${(Math.max(...rs.map(r => r.mx)) / 1000).toFixed(2)} 秒、持ち時間を超えた対局 ${rs.reduce((t, r) => t + r.over, 0)} / ${2 * n}`);
     if (bk) console.log(`    初期局面から・自前は定石あり：別々の棋譜 ${bk.distinct} / ${2 * n} 局、定石の最後の手 平均 ${bk.bookEnd} 手目（± は別々の棋譜を1回ずつ数えた値）`);
     console.log(`    自前の得点率：黒番 ${out.oursBlack}%（平均 ${out.oursBlackDiscs >= 0 ? '+' : ''}${out.oursBlackDiscs} 石）／白番 ${out.oursWhite}%（平均 ${out.oursWhiteDiscs >= 0 ? '+' : ''}${out.oursWhiteDiscs} 石）`);
   }
