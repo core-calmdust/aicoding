@@ -1157,7 +1157,11 @@ function wire() {
   // every button answers the finger: a soft tick and (where the phone can) a tiny tap
   document.addEventListener('pointerdown', e => { const b = e.target.closest('button, a.ib'); if (!b || b.disabled || b.id === 'board') return; SND.tap(); if (DB.vib && navigator.vibrate) try { navigator.vibrate(4); } catch (er) {} }, { passive: true });
   $('#lvBack').onclick = () => appBack();
-  $('#pBack').onclick = () => { saveCur(); stopTimer(); if (appDepth > 0 && history.state && history.state.scr === 'play') { history.back(); return; } if (G && G.mode === 'stage') openLevel(G.l); else { renderHome(); show('home'); } G = null; };
+  // (2026-12-06) ‹ while paused: the shared pause veil (shared/pauseveil.js) keeps a history entry of its own and answers the next back with
+  // つづける — so the veil goes first and its entry comes off (history.state.pv gone), then the way up
+  const leaveVeil = then => { const pv = $('#pauseOv'); if (!pv || pv.hidden) { then(); return; } unpause(); let n = 0; const w = () => { if (!(history.state && history.state.pv) || ++n > 16) then(); else setTimeout(w, 50); }; setTimeout(w, 80); };
+  $('#pBack').onclick = () => leaveVeil(pBack0);
+  const pBack0 = () => { saveCur(); stopTimer(); if (appDepth > 0 && history.state && history.state.scr === 'play') { history.back(); return; } if (G && G.mode === 'stage') openLevel(G.l); else { renderHome(); show('home'); } G = null; };
   $('#cUndo').onclick = () => { if (board) board.undo(); updCtl(); };
   $('#cReset').onclick = () => { if (board) board.reset(); updCtl(); };
   $('#cHint').onclick = doHint;
@@ -1165,7 +1169,7 @@ function wire() {
   $('#pPause').onclick = () => { if (!G || G.done) return; G.paused = true; stopTimer(); $('#pauseOv').hidden = false; };
   $('#pauseGo').onclick = () => { $('#pauseOv').hidden = true; if (!G) return; G.paused = false; if (!G.wait) startTimer(); };
   // leaving while paused (its ← / the browser back / a swipe): the stage's list (a daily: home), and the veil never stays over the next stage
-  $('#pauseQuit').onclick = () => { unpause(); $('#pBack').click(); };
+  $('#pauseQuit').onclick = () => leaveVeil(pBack0);
   document.addEventListener('keydown', e => {
     if (document.body.dataset.screen !== 'play' || !$('#mw').hidden || e.target.tagName === 'INPUT') return;
     if ((e.key === 'z' && (e.ctrlKey || e.metaKey)) || e.key === 'Backspace' || e.key === 'ArrowLeft') { e.preventDefault(); $('#cUndo').click(); }
