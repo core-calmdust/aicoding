@@ -209,7 +209,7 @@ window.SCRAWL_L["de"] = {
 "res.win.p": "Deine bekritzelten Karten sind die Chronik deines Abenteuers.",
 "res.dead": "Gefallen…",
 "res.dead.p": "Gefallen auf Ebene {n}. Deine Überreste liegen auf der Karte des nächsten Abenteurers.",
-"res.silver": "Silber",
+"res.silver": "Silber ×2",
 "res.torch": "Übrige Fackel ×2",
 "res.kills": "Besiegte Gegner ×3",
 "res.secs": "Geöffnete Sektoren ×5",

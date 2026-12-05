@@ -209,7 +209,7 @@ window.SCRAWL_L["ko"] = {
 "res.win.p": "기록으로 가득 찬 지도가 당신의 모험 기록이다.",
 "res.dead": "쓰러졌다……",
 "res.dead.p": "{n}층에서 쓰러졌다. 당신의 유해는 다음 모험가의 지도에 남는다.",
-"res.silver": "은화",
+"res.silver": "은화 ×2",
 "res.torch": "남은 횃불 ×2",
 "res.kills": "쓰러뜨린 적 ×3",
 "res.secs": "펼친 구역 ×5",

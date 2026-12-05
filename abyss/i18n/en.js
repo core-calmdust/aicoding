@@ -42,7 +42,7 @@ window.SCRAWL_L.en = {
 'mi.t': 'Triples! A miracle', 'mi.p': 'Three of a kind. Choose one.', 'mi.torch': 'Erase 4 torch boxes', 'mi.hp': 'HP +4', 'mi.weapon': 'Weapon +1',
 'inv.t': 'Bag', 'inv.score': 'Score', 'inv.pots': 'Potions', 'inv.nopot': 'No potions', 'inv.drink': 'drink', 'inv.potnote': 'Colours change every run. Drink one, or ask the peddler the price.',
 'res.win': 'Escaped! The master is slain', 'res.win.p': 'Your scribbled maps are the record of your run.', 'res.dead': 'You fell…', 'res.dead.p': 'You fell on floor {n}. Your remains will lie on the next adventurer’s map.',
-'res.silver': 'Silver', 'res.torch': 'Torch left ×2', 'res.kills': 'Foes slain ×3', 'res.secs': 'Sectors opened ×5', 'res.map': 'Map walked', 'res.stairs': 'Master slain', 'res.total': 'Total', 'res.best': 'Best {n}',
+'res.silver': 'Silver ×2', 'res.torch': 'Torch left ×2', 'res.kills': 'Foes slain ×3', 'res.secs': 'Sectors opened ×5', 'res.map': 'Map walked', 'res.stairs': 'Master slain', 'res.total': 'Total', 'res.best': 'Best {n}',
 'rule.t': 'How to play',
 'rule.goal.h': 'Goal', 'rule.goal': 'Three floors deep. Cross each printed map, open door B with its key and take the stairs. Slay the Abyss Scribe at the bottom of floor 3 to escape. At 0 HP you fall.',
 'rule.dice.h': 'Dice', 'rule.dice': 'Roll 4 dice each turn (the brown one is your own: +1 to skills). Place them one at a time. Every face has a number and a sigil: use the number for an action, or the sigil. Move once per turn.',

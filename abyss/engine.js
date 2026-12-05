@@ -68,7 +68,7 @@ function genMap(S) {
   S.foes = [];
   forCells(S, (c, x, y) => {
     if (/[1-4]/.test(c.t)) { const lv = Math.min(4, +c.t + (D.FLOOR_LV[S.floor] || 0)); c.t = '.'; addFoe(S, pick(S, D.FOE_BY_LV[lv]), x, y, false, lv); }
-    if (c.t === 'X') { c.t = '.'; addFoe(S, 'scribe', x, y, false, 5); S.boss = S.nid; }
+    if (c.t === 'X') { c.t = '.'; addFoe(S, 'scribe', x, y, false, 5); S.boss = S.nid; const bf = S.foes[S.foes.length - 1]; bf.hp = bf.hpMax = (D.DIFF[S.diff] || D.DIFF.normal).boss; }
     if (c.t === '?') c.cont = wpick(S, D.SCRATCH);
     if (c.t === 'p') c.pot = pick(S, D.POT_COLORS);
     if (c.t === 'E') { S.x = x; S.y = y; S.ent = [x, y]; }
@@ -227,7 +227,7 @@ function hitFoe(S, f, n, ev) {
   f.hp -= n; f.known = 1; f.awake = 1; ev.push({ t: 'hit', id: f.id, n, x: f.x, y: f.y });
   if (f.hp <= 0) { f.hp = 0; S.kills++; const g = D.FOES[f.kind].loot; S.silver += g; ev.push({ t: 'slain', id: f.id, x: f.x, y: f.y, silver: g }); S.marks.push({ k: 'x', c: 'red', x: f.x, y: f.y }); if (f.kind === 'scribe') { S.over = 'win'; S.score = score(S); ev.push({ t: 'bossdown' }, { t: 'win' }); } return; }
   if (f.kind === 'scribe') {
-    const mx = D.FOES.scribe.hp, ph = f.hp <= mx / 3 ? 3 : f.hp <= mx * 2 / 3 ? 2 : 1;
+    const mx = f.hpMax || D.FOES.scribe.hp, ph = f.hp <= mx / 3 ? 3 : f.hp <= mx * 2 / 3 ? 2 : 1;
     if (ph > (f.phase || 1)) { f.phase = ph; ev.push({ t: 'phase', n: ph });
       if (ph === 2) { let k = 0; for (const [dx, dy] of DIRS) { const x = f.x + dx, y = f.y + dy; if (k < 2 && inb(x, y) && edgeOpen(S, f.x, f.y, x, y) && !blocked(S, x, y) && !(x === S.x && y === S.y)) { addFoe(S, 'bones', x, y, true); k++; } } }
     }
@@ -453,8 +453,8 @@ function stepToward(S, x0, y0, tx, ty, ghost) {
   return best;
 }
 function explored(S) { let n = 0; forCells(S, (c, x, y) => { if (S.seen[key(x, y)]) n++; }); return n / (W * H); }
-function floorScore(S) { return S.torch * 2 + S.secs.filter(s => s.open).length * 5 + Math.round(explored(S) * 20) + 15; }
-function score(S) { return (S.score0 || 0) + S.silver + S.kills * 3 + S.torch * 2 + S.secs.filter(s => s.open).length * 5 + Math.round(explored(S) * 20) + (S.over === 'win' ? 40 : 0); }
+function floorScore(S) { return S.torch * 2 + S.secs.filter(s => s.open).length * 5 + Math.round(explored(S) * 35) + 15; }
+function score(S) { return (S.score0 || 0) + S.silver * 2 + S.kills * 3 + S.torch * 2 + S.secs.filter(s => s.open).length * 5 + Math.round(explored(S) * 35) + (S.over === 'win' ? 40 : 0); }
 
 G.ScrawlEngine = { wpn, arm, floorScore, W, H, newRun, roll, options, act, endTurn, reach, pathTo, echoCells, adjFoes, adjLocked, adjScratch, foeAt, secOf, edgeOpen, doorAt, isDoorCell, explored, score, key, transform, cheb };
 })(typeof window !== 'undefined' ? window : globalThis);

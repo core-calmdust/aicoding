@@ -209,7 +209,7 @@ window.SCRAWL_L["zh"] = {
 "res.win.p": "写满记号的地图，就是你的冒险记录。",
 "res.dead": "倒下了……",
 "res.dead.p": "倒在了{n}层。你的遗骸会留在下一位冒险者的地图上。",
-"res.silver": "银币",
+"res.silver": "银币 ×2",
 "res.torch": "剩余火把 ×2",
 "res.kills": "击倒的敌人 ×3",
 "res.secs": "展开的区域 ×5",

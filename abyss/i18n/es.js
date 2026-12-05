@@ -209,7 +209,7 @@ window.SCRAWL_L["es"] = {
 "res.win.p": "Tus mapas garabateados son el registro de tu aventura.",
 "res.dead": "Caíste…",
 "res.dead.p": "Caíste en el piso {n}. Tus restos quedarán en el mapa del próximo aventurero.",
-"res.silver": "Plata",
+"res.silver": "Plata ×2",
 "res.torch": "Antorcha restante ×2",
 "res.kills": "Enemigos abatidos ×3",
 "res.secs": "Sectores abiertos ×5",

@@ -209,7 +209,7 @@ window.SCRAWL_L["pt"] = {
 "res.win.p": "Seus mapas rabiscados são o registro da sua aventura.",
 "res.dead": "Você caiu…",
 "res.dead.p": "Você caiu no andar {n}. Seus restos ficarão no mapa do próximo aventureiro.",
-"res.silver": "Prata",
+"res.silver": "Prata ×2",
 "res.torch": "Tocha restante ×2",
 "res.kills": "Inimigos abatidos ×3",
 "res.secs": "Setores abertos ×5",

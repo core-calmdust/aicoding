@@ -209,7 +209,7 @@ window.SCRAWL_L["tr"] = {
 "res.win.p": "Karalanmış haritaların maceranın kaydıdır.",
 "res.dead": "Düştün…",
 "res.dead.p": "{n}. katta düştün. Kalıntıların bir sonraki maceracının haritasında kalacak.",
-"res.silver": "Gümüş",
+"res.silver": "Gümüş ×2",
 "res.torch": "Kalan meşale ×2",
 "res.kills": "Yenilen düşman ×3",
 "res.secs": "Açılan bölge ×5",

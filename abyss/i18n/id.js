@@ -209,7 +209,7 @@ window.SCRAWL_L["id"] = {
 "res.win.p": "Peta penuh coretanmu adalah catatan petualanganmu.",
 "res.dead": "Kamu gugur…",
 "res.dead.p": "Kamu gugur di lantai {n}. Jasadmu akan ada di peta petualang berikutnya.",
-"res.silver": "Perak",
+"res.silver": "Perak ×2",
 "res.torch": "Sisa obor ×2",
 "res.kills": "Musuh dikalahkan ×3",
 "res.secs": "Sektor dibuka ×5",
