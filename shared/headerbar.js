@@ -21,7 +21,7 @@
 //   HeaderBar.addOption({…})           // a game's own item in the options (gear) panel — see "the options button" below
 // the browser's back closes the dialog on top (shared/overlayback.js, 2026-12-04 ユーザー「戻るボタンが効かない」) — every game with this bar
 // a tap on a result card's backdrop over the header's Home is that Home (shared/backthrough.js, 2026-12-05)
-if (!window.BackThrough && document.currentScript) { try { const sc = document.createElement('script'); sc.src = new URL('backthrough.js?v=1', document.currentScript.src).href; (document.head || document.documentElement).appendChild(sc); } catch (e) {} }
+if (!window.BackThrough && document.currentScript) { try { const sc = document.createElement('script'); sc.src = new URL('backthrough.js?v=2', document.currentScript.src).href; (document.head || document.documentElement).appendChild(sc); } catch (e) {} }
 if (!window.OverlayBack && document.currentScript) { try { const sc = document.createElement('script'); sc.src = new URL('overlayback.js?v=6', document.currentScript.src).href; (document.head || document.documentElement).appendChild(sc); } catch (e) {} }
 (function () {
   // the game boards are not text: no selection box over them (a drag / long press across the board selected the squares' letters,
