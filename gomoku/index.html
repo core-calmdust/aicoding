@@ -5,7 +5,7 @@
 <script>/* portal skin: show "loading" until the 3D board is ready */ if (/[?&]skin=atlas\b/.test(location.search)) { document.documentElement.classList.add('atlas-skin'); document.write('<style>html.atlas-skin{background:#fff6e2}html.atlas-skin body{opacity:0}html.atlas-skin.atlas-ready body{opacity:1;transition:opacity .2s}.atlas-load{visibility:hidden}</style><link rel="stylesheet" href="../atlas/skin/loading.css?v=2l14"><script src="../atlas/skin/loading.js?v=4l14"><\/script><script>AtlasLoading.show()<\/script>'); }</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="stylesheet" href="../shared/gobtn.css?v=9">
-<style>:root{--gob-base:#172334;--gob-face:#303843;--gob-face-h:#39414d;--gob-face-a:#2a303a;--gob-face-d:#252b34;--gob-rim:#4a5463;--gob-rim-h:#626e7f;--gob-rim-d:#414f62;--gob-rim2:#43556e;--gob-rim2-h:#647a99;--gob-ink:#efebe2;--gob-sub:#d0d1d0;--gob-ink-d:#657488}   /* 主ボタン・副ボタンの色＝この卓・パネルの色 #172334 と同じ色相で、控えめに明るく（shared/gobtn.css） */</style>
+<style>:root{--gob-base:#241d16;--gob-face:#38322c;--gob-face-h:#423b33;--gob-face-a:#302b25;--gob-face-d:#2a2622;--gob-rim:#564d45;--gob-rim-h:#70665c;--gob-rim-d:#554738;--gob-rim2:#5c4b3a;--gob-rim2-h:#866f57;--gob-ink:#f2ebde;--gob-sub:#e1ceb6;--gob-ink-d:#766c62}   /* 主ボタン・副ボタンの色＝ダイアログの地 #241d16 と同じ色相で控えめに（shared/gobtn.css） */</style>
 <script src="../shared/latinfs.js?v=1l14"></script>
 <script src="../shared/focusgate.js?v=5"></script>
 <script src="../shared/phonesnd.js?v=2l14"></script>
@@ -273,7 +273,7 @@ a.snd.home{text-decoration:none}
 /* (2026-12-03) a dialog that is not shown is not painted (it keeps its layout and fades as before): before, every hidden dialog was a full-screen layer with its own blur of the page — about 20 MB each on a phone at 3× (reversi: claude/game-conventions-addendum.md) */
 .overlay{visibility:hidden;transition:opacity .25s,visibility 0s linear .25s}
 .overlay.show{visibility:visible;transition:opacity .25s,visibility 0s}
-.modal{width:min(460px,100%);max-height:calc(var(--vh) - 32px);overflow-y:auto;background:linear-gradient(180deg,#172334,#0f1825);border:1px solid rgba(201,169,97,.35);border-radius:18px;padding:24px;box-shadow:0 40px 80px rgba(0,0,0,.6);transform:translateY(10px);transition:transform .25s}
+.modal{width:min(460px,100%);max-height:calc(var(--vh) - 32px);overflow-y:auto;background:linear-gradient(180deg,#241d16,#15110d);border:1px solid rgba(201,169,97,.35);border-radius:18px;padding:24px;box-shadow:0 40px 80px rgba(0,0,0,.6);transform:translateY(10px);transition:transform .25s}
 .overlay.show .modal{transform:none}
 .overlay.instant,.overlay.instant .modal{transition:none!important}
 .overlay{height:100vh;height:100dvh;bottom:auto}
