@@ -2391,7 +2391,7 @@ html[data-felt=purple]{--felt1:#5a3a86;--felt2:#1f1037}
 .tq{margin-top:8px;display:flex;flex-direction:column;gap:8px}
 .tq-hand{display:flex;flex-wrap:wrap;gap:4px 12px;font:700 16px 'JetBrains Mono','Zen Kaku Gothic New',monospace;color:#f3efe6;background:rgba(255,255,255,.05);border-radius:10px;padding:6px 10px}
 .tq-hand .s1,.tq-hand .s2{color:#ff8f86}
-.tq-auc{display:flex;flex-wrap:wrap;gap:6px}.tq-auc span{white-space:nowrap;display:flex;flex-direction:column;align-items:center;min-width:52px;padding:3px 6px;border-radius:8px;background:rgba(255,255,255,.05);font-weight:700}
+.tq-auc{display:flex;flex-wrap:wrap;gap:6px}.tq-auc>span{white-space:nowrap;display:flex;flex-direction:column;align-items:center;min-width:52px;padding:3px 6px;border-radius:8px;background:rgba(255,255,255,.05);font-weight:700}
 .tq-auc small{font-size:11px;font-weight:400;color:var(--muted)}
 .tq-opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .tq-opts .mbtn{min-height:40px;font-size:16px;padding:4px}.tq-opts .mbtn.ok{border-color:#8fe3b8;background:rgba(143,227,184,.16)}.tq-opts .mbtn.ng{border-color:#ff8f86;background:rgba(255,143,134,.12)}
@@ -2413,3 +2413,10 @@ html[data-felt=purple]{--felt1:#5a3a86;--felt2:#1f1037}
 @media (max-width:760px){ .pk.br .lt-top button,.pk.br .ht .lt-top .lt-tut,.pk.br .lt-top .lt-tut{white-space:normal!important;text-overflow:clip!important;overflow:visible!important;line-height:1.2;font-size:13px;padding-left:4px;padding-right:4px} }
 @media (orientation:landscape) and (max-height:560px) and (max-width:1039px){ .pk.br .pkr-opt{white-space:nowrap;padding-left:10px;padding-right:10px} }
 .tp-pics.grid.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+/* ゲーム終了の箱：閉じる・ホームへ・新しいゲーム の3つ（暗幕の下のヘッダーに頼らず、ここからホームへ戻れる） */
+.res-acts{display:grid!important;grid-template-columns:1fr 1fr 1.4fr;gap:8px}
+.res-acts a.mbtn{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.tq-c{white-space:nowrap;display:inline-flex;align-items:center}
+/* スマホ：ボードの結果の箱が出ている間は西・東の名札を隠す（箱と重ねない） */
+@media (max-width:760px){ .br .br-table:has(.br-hres) .br-seat.s1,.br .br-table:has(.br-hres) .br-seat.s3{visibility:hidden} }
+@media (orientation:landscape) and (max-height:560px) and (max-width:1039px){ .pk.br .actbar .ab-msg{text-wrap:balance} }
