@@ -302,3 +302,13 @@ html[dir=rtl] .hfr-num{margin-right:0;margin-left:8px}
   #play .cbl{display:block;font-size:14px;font-weight:700;white-space:nowrap}
   #play .cb{display:flex;align-items:center;justify-content:center;gap:8px}
 }
+/* (2026-12-05 独立レビュー11) settings: every control 44 px to a finger, the three lengths never wrap, 閉じる stays in view at the foot */
+.modal.set .sw{position:relative}.modal.set .sw::after{content:'';position:absolute;inset:-7px -4px}
+.modal.set .segs{flex-wrap:nowrap}.modal.set .segs button{min-height:44px;white-space:nowrap;padding-inline:10px}
+.modal.set #sSkin{min-height:44px}
+.modal.set .mact{position:sticky;bottom:-20px;margin:12px -20px -20px;padding:12px 20px 20px;background:linear-gradient(to bottom,transparent,var(--card) 40%);z-index:2}
+/* (独立レビュー9) a group's line under its name wraps instead of being cut */
+.stgh{flex-wrap:wrap;row-gap:2px}.stgh span{white-space:normal;overflow:visible;flex:1 1 60%}
+@media (max-width:430px){.modal.set .mact{bottom:-16px;margin:12px -16px -16px;padding:12px 16px 16px}}
+/* the rules opened from the pause card come over the pause veil (shared/pauseveil.js, z 60) */
+#rulesWrap{z-index:70}
