@@ -364,6 +364,6 @@
     return o + '</svg>';
   }
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.liarsdice = { mx: true, levels: 20, sides: false, modes: ['ai'], table: true, tableModes: ['ai'], sizes: [2, 3, 4, 5, 6], size0: 4, sizeLabel: l => sx(l).pl,
+  window.Atlas3D.liarsdice = { mx: true, levels: 20, sides: false, modes: ['ai', 'rated'], table: true, tableModes: ['ai'], sizes: [2, 3, 4, 5, 6], size0: 4, sizeLabel: l => sx(l).pl,
     sizeName: (z, l) => fill(sx(l).pls, { n: z }), optInfo: (sid, v, l) => sid === 'bvSize' && sx(l).plSub[(+v) - 2] ? { sub: sx(l).plSub[(+v) - 2] } : null, kindArt, levelInfo, start, SND, css };
 })();
