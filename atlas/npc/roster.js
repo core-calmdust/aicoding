@@ -500,7 +500,7 @@
   A.CEL = { reversi: 28, konane: 23, ugolki: 23, agon: 23, amazons: 23, janggi: 20, latrunculi: 20, tafl: 25, chess: 25, shogi: 26, go: 32, connect4: 8, mancala: 10, dots: 10, morris: 10 };   // (2026-11-17: every game with 天上 levels)
   // per-game revisions (2026-12-05): av = the bosses' image version (bump when a game's boss pictures are redrawn: …webp?v=<av>),
   // v = the version of the game's own boss voices (npc/v/<lang>/<game>.js). Bump these instead of the shared numbers.
-  A.REV = { golf: { av: 'g3', v: 1 }, riichi: { av: 'r2', v: 1 }, gbmj: { av: 'r2', v: 1 }, chaturaji: { av: 'c2', v: 1 }, cube4: { av: 'c2', v: 1 }, liarsdice: { av: 'l2', v: 1 } };
+  A.REV = { golf: { av: 'g3', v: 1 }, riichi: { av: 'r2', v: 1 }, gbmj: { av: 'r2', v: 1 }, chaturaji: { av: 'c2', v: 1 }, cube4: { av: 'c2', v: 1 }, liarsdice: { av: 'l2', v: 1 }, domino: { av: 'd2', v: 1 }, diamond: { av: 'd2', v: 1 } };
   A.avv = g => (A.REV[g] && A.REV[g].av) || '';
   A.isCel = (g, lv) => !!A.CEL[g] && (lv | 0) > A.CEL[g];
   const nb = g => { const L = A.BOSSES[g] || []; return L.length - (L.length && L[L.length - 1].cel ? 1 : 0); };   // the bosses people play
