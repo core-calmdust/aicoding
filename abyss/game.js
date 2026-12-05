@@ -329,12 +329,12 @@ function drawTray() {
   const left = S.dice.filter(d => !d.used).length;
   $('endT').innerHTML = `${T('ui.end')} <small>${T(left === 1 ? 'ui.left1' : 'ui.left', { n: left })}</small>`;
   $('endT').classList.toggle('go', left === 0);
-  $('pens').querySelectorAll('.pen').forEach(p => p.classList.toggle('on', p.dataset.c === pen));
+  $('pens').querySelectorAll('.pn').forEach(p => p.classList.toggle('on', p.dataset.c === pen));
   $('hint').textContent = trayHint();
 }
 function trayHint() {
   if (S.over) return '';
-  if (pen) return T('h.pen');
+  if (pen) return T('h.pn');
   if (sel.length === 2) return T('h.two');
   if (sel.length === 1) return T('h.tap');
   if (S.dice.every(d => d.used)) return T('h.end');
@@ -802,6 +802,7 @@ function leaveToTitle() {
   if (tut) { endTutorial(); return; } save(); showTitle();
 }
 function goBack() {
+  const pp = document.querySelector('.penpick'); if (pp) { pp.remove(); return; }
   if ($('pop')) { closePop(); return; }
   if (modalStack.length && pendAt && modalStack.length <= pendAt && S && S.pending && S.pending.type !== 'shop' && document.body.dataset.screen === 'play') { leaveToTitle(); return; }
   if (modalStack.length) { closeModal(); return; }
@@ -841,7 +842,17 @@ function bind() {
   $('acts').onclick = e => { const b = e.target.closest('.chipa'); if (b) tapAct(b.dataset.k); };
   bindDrag();
   $('endT').onclick = endTurn; $('bBag').onclick = openBag; $('bLog').onclick = openLog;
-  $('pens').onclick = e => { const p = e.target.closest('.pen'); if (!p) return; pen = pen === p.dataset.c ? null : p.dataset.c; sel = []; mode = null; plan = null; snd('pick'); drawAll(); };
+  // ペン立てを押すと色の札（各 48px）が出る。選ぶと地図に書く。もう一度同じ色か × でしまう
+  $('pens').setAttribute('role', 'button'); $('pens').tabIndex = 0;
+  $('pens').onclick = () => {
+    const old = document.querySelector('.penpick'); if (old) { old.remove(); return; }
+    const el = document.createElement('div'); el.className = 'penpick';
+    el.innerHTML = [...$('pens').querySelectorAll('.pn')].map(p => `<button type="button" data-c="${p.dataset.c}" class="${p.dataset.c === pen ? 'on' : ''}" style="background:${p.style.background}" aria-label="${p.dataset.c}"></button>`).join('') + (pen ? '<button type="button" class="off" data-c="" aria-label="off">×</button>' : '');
+    document.body.appendChild(el); const r = $('pens').getBoundingClientRect();
+    el.style.left = Math.max(6, Math.min(innerWidth - el.offsetWidth - 6, r.left + r.width / 2 - el.offsetWidth / 2)) + 'px'; el.style.top = Math.max(50, r.top - el.offsetHeight - 8) + 'px';
+    el.onclick = e => { const b = e.target.closest('button'); if (!b) return; const c = b.dataset.c; pen = !c || pen === c ? null : c; sel = []; mode = null; plan = null; snd('pick'); el.remove(); drawAll(); };
+    setTimeout(() => addEventListener('pointerdown', function off(ev) { if (!el.contains(ev.target) && !$('pens').contains(ev.target)) { el.remove(); } removeEventListener('pointerdown', off, true); }, true), 0);
+  };
   $('sheet').addEventListener('click', e => {
     const svg = $('sheet'); const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const m = svg.getScreenCTM(); if (!m) return; const p = pt.matrixTransform(m.inverse());
     const x = Math.floor((p.x - OX) / CS), y = Math.floor((p.y - OY) / CS); if (x < 0 || y < 0 || x > 9 || y > 11) return; tapCell(x, y, e);
