@@ -1,4 +1,4 @@
-/* 鉛筆迷宮 v3 α1 — 内容のデータ（DOM なし。node のツールと共用）
+/* Paper Abyss — 内容のデータ（DOM なし。node のツールと共用）
    区画：5列×6行の手作りの紙片。1階＝区画4枚（2×2）。
    セルの記号：
      .  床        ^ トゲ罠      W 水路（移動2）  p 薬瓶（未鑑定）  $ 銀貨     h 薬草
@@ -80,10 +80,20 @@ const BLESS = ['heal3', 'torch2', 'might'];
 const OMEN = ['torch1', 'wake', 'hurt1'];
 
 const DIFF = {
-  easy: { torch: 15, hp: 26, food: 3, boss: 18 },
-  normal: { torch: 12, hp: 20, food: 3, boss: 26 },
+  easy: { torch: 17, hp: 28, food: 3, boss: 16 },
+  normal: { torch: 13, hp: 23, food: 3, boss: 24 },
   hard: { torch: 10, hp: 18, food: 2, boss: 30, dmg: 1 },
 };
 
-G.ScrawlData = { FLOOR_LV, SECTORS, FACE, ECHO, FOES, FOE_BY_LV, POTIONS, POT_COLORS, SHOP, CHEST, REMAINS, SCRATCH, BLESS, OMEN, DIFF };
+// 時間の決まり：新しい区画を開くと松明欄を塗る数、階段を降りたときに戻る松明（最大の割合）、階段での体力回復
+const RULE = {
+  unfoldTorch: 1,   // 新しい区画を開くと松明欄を1つ塗る
+  torchCarry: .5,   // 2階へ降りたとき、残りの松明に最大の半分を足す（使い切っていると苦しい）
+  bossFull: 1,      // 最後の階（ボス）へ降りたときは松明が満タンに戻る
+  stairsHeal: 3,    // 階段を降りると体力 +3
+  shadeHit: .35,    // 影につかまると、体力の半分か最大の35%の多いほうを失う
+  shadeAcc: 1,      // 影は追うほど速くなる（1手番目2マス、2手番目3マス…）
+};
+
+G.ScrawlData = { RULE, FLOOR_LV, SECTORS, FACE, ECHO, FOES, FOE_BY_LV, POTIONS, POT_COLORS, SHOP, CHEST, REMAINS, SCRATCH, BLESS, OMEN, DIFF };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,4 +1,4 @@
-/* 鉛筆迷宮 v3 α1 — ルール（DOM なし。node のツールと画面で共用）
+/* Paper Abyss — ルール（DOM なし。node のツールと画面で共用）
    乱数はすべて S.rs（シード）から。状態 S は JSON にそのまま保存できる。
    画面は act() / endTurn() が返す「出来事」の列を見て演出する。 */
 (function (G) {
@@ -82,7 +82,7 @@ function wpick(S, arr) { const tot = arr.reduce((a, b) => a + b[1], 0); let r = 
 function isDoorCell(S, x, y) { return S.doors.some(d => (d.x === x && d.y === y) || (d.d === 'V' ? d.x + 1 === x && d.y === y : d.x === x && d.y + 1 === y)); }
 function addFoe(S, kind, x, y, awake, lv) {
   const f = D.FOES[kind];
-  S.foes.push({ id: S.nid = (S.nid || 0) + 1, kind, lv: lv || f.lv, x, y, hp: f.hp, awake: !!awake, known: !!awake });
+  S.foes.push({ id: S.nid = (S.nid || 0) + 1, kind, lv: f.lv, x, y, hp: f.hp, awake: !!awake, known: !!awake });
 }
 
 // ---- 通れるか ----
@@ -142,8 +142,8 @@ function newRun(seed, diff, ghost) {
 }
 function descend(S, ev) {
   S.floor++; S.cleared = (S.cleared || 0) + 1; S.score0 = (S.score0 || 0) + floorScore(S);
-  S.torch = S.torchMax; S.shadow = null; S.route = []; S.marks = []; S.memo = []; S.wf = 0; S.af = 0; S.might = 0; S.ghost = null; S.boss = null;
-  S.hp = Math.min(S.hpMax, S.hp + 5);
+  S.torch = S.floor >= S.floors && D.RULE.bossFull ? S.torchMax : Math.min(S.torchMax, S.torch + Math.ceil(S.torchMax * D.RULE.torchCarry)); S.shadow = null; S.route = []; S.marks = []; S.memo = []; S.wf = 0; S.af = 0; S.might = 0; S.ghost = null; S.boss = null;
+  S.hp = Math.min(S.hpMax, S.hp + D.RULE.stairsHeal);
   if (S.food > 0) S.food--; else { S.hpMax = Math.max(8, S.hpMax - 2); S.hp = Math.min(S.hp, S.hpMax); ev.push({ t: 'hungry' }); }
   genMap(S); S.route.push([S.x, S.y]); S.seen = {}; see(S);
   if (S.ghostSrc && (S.ghostSrc.floor || 1) === S.floor && !S.ghostDone) placeGhost(S, S.ghostSrc);
@@ -258,7 +258,7 @@ function act(S, a) {
       for (const [x, y] of path) {
         S.x = x; S.y = y; S.route.push([x, y]);
         const sec = S.secs[secOf(x, y)];
-        if (!sec.open) { sec.open = 1; ev.push({ t: 'unfold', s: secOf(x, y) }); }
+        if (!sec.open) { sec.open = 1; ev.push({ t: 'unfold', s: secOf(x, y) }); const u = Math.min(S.torch, D.RULE.unfoldTorch); if (u) { S.torch -= u; ev.push({ t: 'torch', left: S.torch, n: u }); } }
         const c = S.cells[y][x];
         if (c.t === '^') { const n = Math.max(1, 2 + (S.floor - 1) - arm(S)); S.hp -= n; ev.push({ t: 'trap', n, x, y }); S.marks.push({ k: 'o', c: 'red', x, y, n: '−' + n }); }
       }
@@ -425,11 +425,11 @@ function endTurn(S) {
   // 影：松明が尽きたら入口から迫ってくる
   if (!S.over && S.torch <= 0) {
     if (!S.shadow) { S.shadow = { x: S.ent[0], y: S.ent[1], trail: [[S.ent[0], S.ent[1]]] }; ev.push({ t: 'shadow', x: S.shadow.x, y: S.shadow.y, spawn: 1 }); }
-    else if (!S.shadow.stop) {
-      for (let k = 0; k < 2; k++) { const st = stepToward(S, S.shadow.x, S.shadow.y, S.x, S.y, true); if (!st) break; S.shadow.x = st[0]; S.shadow.y = st[1]; S.shadow.trail.push(st); if (st[0] === S.x && st[1] === S.y) break; }
+    else { S.shadow.stop = 0; S.shadow.age = (S.shadow.age || 0) + 1;
+      for (let k = 0, ks = 2 + Math.floor(S.shadow.age * D.RULE.shadeAcc); k < ks; k++) { const st = stepToward(S, S.shadow.x, S.shadow.y, S.x, S.y, true); if (!st) break; S.shadow.x = st[0]; S.shadow.y = st[1]; S.shadow.trail.push(st); if (st[0] === S.x && st[1] === S.y) break; }
       ev.push({ t: 'shadow', x: S.shadow.x, y: S.shadow.y });
       if (Math.abs(S.shadow.x - S.x) + Math.abs(S.shadow.y - S.y) <= 1) {
-        const n = Math.ceil(S.hp / 2); S.hp -= n; ev.push({ t: 'caught', n }); S.shadow = { x: S.ent[0], y: S.ent[1], trail: [[S.ent[0], S.ent[1]]] }; checkDead(S, ev);
+        const n = Math.max(Math.ceil(S.hp / 2), Math.ceil(S.hpMax * D.RULE.shadeHit)); S.hp -= n; ev.push({ t: 'caught', n }); S.shadow = { x: S.ent[0], y: S.ent[1], trail: [[S.ent[0], S.ent[1]]] }; checkDead(S, ev);
       }
     }
   } else if (S.shadow && S.torch > 0) S.shadow.stop = 1;

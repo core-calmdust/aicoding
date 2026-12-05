@@ -347,8 +347,11 @@ function fitLayout() {
   const root = document.documentElement;
   if (PCQ.matches) {
     box.style.flex = ''; box.style.height = '';
+    // 地図の高さ H と右の欄の幅 360×H/900 が横に収まるように H を決める（欄の文字・ダイスも H に比例）
+    const full = box.getBoundingClientRect().height, Hfit = (innerWidth - 32 - 24) / (SW / SH + 360 / 900);
+    if (full > Hfit && Hfit > 900) box.style.height = Math.floor(Hfit) + 'px';
     const r = $('sheet').getBoundingClientRect();
-    root.style.setProperty('--sheeth', Math.round(r.height) + 'px'); root.style.setProperty('--s', Math.max(1, Math.min(1.2, r.height / 900)).toFixed(3));
+    root.style.setProperty('--sheeth', Math.round(r.height) + 'px'); root.style.setProperty('--s', Math.max(1, Math.min(2.2, r.height / 900)).toFixed(3));
   } else {
     root.style.removeProperty('--bandw'); root.style.setProperty('--s', '1');
     box.style.flex = ''; box.style.height = ''; tray.style.flex = 'none';
@@ -358,7 +361,19 @@ function fitLayout() {
   }
 }
 addEventListener('resize', () => { if (S) fitLayout(); });
-function drawAll() { drawSheet(); drawTray(); fitLayout(); if (tut && tut.place) requestAnimationFrame(tut.place); }
+// PC の右の欄：近くの敵の小さなカード（タップでカード）と持ち物の薬。記録はその下に続く
+function drawSide() {
+  const el = $('side'); if (!el || !S || !PCQ.matches) { if (el) el.innerHTML = ''; return; }
+  const fz = Math.round(20 * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s')) || 1));
+  const near = S.foes.filter(f => f.hp > 0 && S.secs[E.secOf(f.x, f.y)].open && S.seen[E.key(f.x, f.y)]).map(f => [f, Math.abs(f.x - S.x) + Math.abs(f.y - S.y)]).sort((a, b) => a[1] - b[1]).slice(0, 3);
+  const foes = near.map(([f]) => { const fd = D.FOES[f.kind], hm = f.hpMax || fd.hp;
+    return f.known ? `<button class="sfoe" data-f="${f.id}" type="button"><b>${T('foe.' + f.kind)}<i>Lv${fd.lv}</i></b><span>♥ ${f.hp}/${hm} ・ ${T('c.guard', { n: fd.guard })}${f.awake ? '' : ' ・ zZ'}</span><span class="sat">${[1, 3, 5].map((v, i) => CD.face(v, fz) + CD.face(v + 1, fz) + ' −' + (fd.atk[i] + ((D.DIFF[S.diff] || {}).dmg || 0))).join('　')}</span></button>`
+      : `<div class="sfoe unk"><b>? <i>Lv${f.lv}</i></b><span>${T('side.unk')}</span></div>`; }).join('') || `<p class="dim">${T('side.none')}</p>`;
+  const pots = S.potions.map(c => `<span class="spot"><i style="background:${PR.POTC[c]}"></i>${S.potKnown[c] ? T('pot.' + S.potKnown[c]) : T('pot.unknown')}</span>`).join('') || `<span class="dim">${T('inv.nopot')}</span>`;
+  el.innerHTML = `<h5>${T('side.foes')}</h5>${foes}<h5>${T('ui.bag')}</h5><div class="spots">${pots}</div><h5>${T('ui.log')}</h5>`;
+  el.querySelectorAll('[data-f]').forEach(x => x.onclick = () => { const f = S.foes.find(f => f.id === +x.dataset.f); if (f && !busy && !S.pending) showFoe(f, 0); });
+}
+function drawAll() { drawSheet(); drawTray(); fitLayout(); drawSide(); if (tut && tut.place) requestAnimationFrame(tut.place); }
 
 // ================= 操作 =================
 function tapDie(i) {
@@ -464,7 +479,7 @@ async function play(ev) {
       case 'push': break;
       case 'breach': snd('hit'); flash(T('e.breach')); break;
       case 'sweep': break;
-      case 'torch': if (e.left <= 3) flash(e.left ? T('e.torchlow', { n: e.left }) : T('e.torchout'), 'bad'); break;
+      case 'torch': if (e.n) { flash(T('e.torchu'), 'bad'); await sleep(200); } if (e.left <= 3) flash(e.left ? T('e.torchlow', { n: e.left }) : T('e.torchout'), 'bad'); break;
       case 'fmove': break;
       case 'atk': snd(e.blocked === 'all' || !e.n ? 'block' : 'hurt'); floatAt(S.x, S.y, e.n ? '−' + e.n + '♥' : T('e.blocked'), e.n ? 'hurt' : 'blk'); if (e.n) { shake(); flash(T('e.atk', { n: e.n }), 'bad'); } await sleep(220); break;
       case 'shadow': if (e.spawn) { snd('dread'); flash(T('e.shadow'), 'bad'); await sleep(500); } break;
@@ -513,6 +528,14 @@ function bossIntro(f) {
     document.body.appendChild(el); snd('dread'); setTimeout(() => snd('growl'), 600);
     setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); res(); }, 450); }, 2100);
   });
+}
+
+// カードやダイアログの文字に要るフォントの断片を、待ち時間に先に読む（開いた瞬間にフォントが届くと画面全体を組み直して止まるため）
+function prefetchFonts() {
+  if (!document.fonts || !document.fonts.load) return; const d = (window.SCRAWL_L || {})[LANG] || {};
+  const txt = [...new Set(Object.keys(d).filter(k => /^(foe|c|r|shop|mi|st|camp|ui|res|inv|boss|e)\./.test(k)).map(k => d[k]).join('') + '0123456789−+♥×')].join('');
+  const go = () => ['400', '500', '700', '900'].map(w => w + ' 16px "Zen Kaku Gothic New"').concat(['700 16px "Shippori Mincho B1"', '800 16px "Shippori Mincho B1"']).forEach(f => document.fonts.load(f, txt).catch(() => {}));
+  (window.requestIdleCallback || (f => setTimeout(f, 300)))(go);
 }
 
 // ================= ダイアログ =================
@@ -829,7 +852,7 @@ function bind() {
   document.addEventListener('pointerdown', () => SND.unlock(), { once: true });
 }
 async function boot() {
-  await I.load(LANG); bind(); applyLang(); CD.warm(['goblin', 'rat', 'hoard', 'peddler', 'warden', 'bones', 'remains', 'shade', 'elder', 'scribe']);
+  await I.load(LANG); bind(); applyLang(); CD.warm(['goblin', 'rat', 'hoard', 'peddler', 'warden', 'bones', 'remains', 'shade', 'elder', 'scribe']); prefetchFonts();
   const sv = load(SAVE, null);
   if (sv && sv.v === 3) { showTitle(); } else showTitle();
 }
