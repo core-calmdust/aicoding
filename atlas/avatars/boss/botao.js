@@ -13,6 +13,11 @@
   const flatS = (x0, y0, z0) => (u, v) => ({ p: V3(x0 + u, y0 + v, z0), n: V3(0, 0, 1) });
   const hat = (g, kind, hc, L, p, s = .8, rz = 0) => { const hg = new T.Group(); HATS[kind](hg, hc, L); hg.scale.setScalar(s); hg.position.set(...p); hg.rotation.z = rz; g.add(hg); return hg; };
   const GRN = 0x1d8a3c, YEL = 0xf5c518, BLU = 0x2a4aa8;
+  // the material ladder of the buttons (2026-12-05 方針：Lv は体の素材の格上げ): N moulded plastic → R polished → SR galalith / Bakelite (the
+  // old players' prized buttons: deep glossy colour with marbled swirls) → SSR/UR mother-of-pearl (madrepérola) with gold
+  const marble = (key, c1, c2) => { const d = K.decal('bt-gal-' + key, 128, 128, (x, W) => { x.fillStyle = c1; x.fillRect(0, 0, W, W); x.strokeStyle = c2; x.globalAlpha = .55; for (let i = 0; i < 14; i++) { x.lineWidth = 3 + (i % 4) * 3; x.beginPath(); x.moveTo(0, i * 10); x.bezierCurveTo(W * .3, i * 10 - 30, W * .6, i * 10 + 30, W, i * 10); x.stroke(); } x.globalAlpha = 1; }); return M({ map: d.map, roughness: .08 }); };
+  const nacreBody = () => M({ color: 0xeef6f2, roughness: .08, metalness: .3 });
+  const ladB = (tier, base, key, c1, c2) => tier >= 3 ? nacreBody() : tier >= 2 ? marble(key, c1, c2) : pl(base, { rough: tier >= 1 ? .18 : .45 });
   const scarfBR = (g, y, r, L) => { put(g, tor(r, .08, pl(GRN)), [0, y, .02], [Math.PI / 2 - .1, 0, 0]); blob(g, pl(YEL), [r * .5, y - .22, r * .8], [.08, .2, .04], [0, 0, .25]); blob(g, pl(GRN), [r * .5 + .06, y - .26, r * .8 - .04], [.07, .18, .04], [0, 0, -.1]); };
   // the felt pitch (green with white lines), for a plane
   const pitchTex = gold => K.decal('bt-pitch' + (gold ? 'g' : ''), 260, 180, (x, W, H) => { x.clearRect(0, 0, W, H); x.fillStyle = gold ? '#c8a840' : '#2a9a4a'; x.fillRect(0, 0, W, H);
@@ -30,7 +35,7 @@
   /* ハマコウラ (Lv.1–3): a two-hole button lying like a turtle's shell — the button's rim and its two holes on top, the turtle's head, legs
      and tail poking out. R a straw hat, SR the green-and-yellow scarf, SSR a gold button */
   function button(sp, tier) {
-    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), bm = L ? M({ color: 0xe8f4ee, roughness: .1, metalness: .25 }) : pl(0x3aa860, { rough: .35 }), skin = pl(0x8ac070);   // SSR: a mother-of-pearl button
+    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), bm = ladB(tier, 0x3aa860, 'g', '#1e7a3e', '#8adca0'), skin = pl(0x8ac070);   // SSR: a mother-of-pearl button
     const sg = new T.Group(); g.add(sg); const y0 = .5; put(sg, cyl(.86, .9, .36, bm, 48), [0, y0, -.1]); blob(sg, bm, [0, y0 + .16, -.1], [.82, .2, .82]);
     put(sg, tor(.84, .06, L ? fixed(0xfff2b0) : pl(0x2a8a50, { rough: .35 })), [0, y0 + .2, -.1], [Math.PI / 2, 0, 0]);
     [-1, 1].forEach(s => { put(sg, cyl(.13, .13, .06, fixed(0x1a3a24), 20), [s * .24, y0 + .3, -.5]); put(sg, tor(.13, .03, bm), [s * .24, y0 + .32, -.5], [Math.PI / 2, 0, 0]); });
@@ -54,7 +59,7 @@
     if (!R2) { const pent = (n) => { const p = n.clone().normalize().multiplyScalar(r * .985).add(hc); const d = blob(g, dk, [p.x, p.y, p.z], [.16, .16, .03]); d.lookAt(p.clone().add(n)); };
       [[0, 1, 0], [.95, .3, 0], [-.95, .3, 0], [.5, -.3, -.8], [-.5, -.3, -.8], [0, -1, .2], [.6, .2, -.75], [-.6, .2, -.75]].forEach(v => pent(V3(...v))); }
     else { const nb = noShadow(mesh(new T.PlaneGeometry(.3, .3), K.decal('bt-n10', 96, 96, (x, W) => { x.clearRect(0, 0, W, W); x.fillStyle = '#1d8a3c'; x.font = '900 70px Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('10', W / 2, W / 2 + 4); }))); nb.position.set(0, .56, .64); nb.rotation.x = -.6; g.add(nb); put(g, tor(r * .78, .04, pl(GRN)), [0, .52, 0], [Math.PI / 2, 0, 0]); }
-    for (let i = 0; i < 16; i++) { const a = -Math.PI * .15 + i / 15 * Math.PI * 1.3; put(g, cone(.08, .34, fur, 8), [Math.cos(a) * .5, 1.08 + Math.sin(a) * .46, .46], [0, 0, a - Math.PI / 2]); }   // the golden mane: tufts fanning out round the face (a lion tamarin's)
+    for (let i = 0; i < 16; i++) { const a = -Math.PI * .15 + i / 15 * Math.PI * 1.3; blob(g, i % 2 ? fur : pl(0xf8c050), [Math.cos(a) * .52, 1.08 + Math.sin(a) * .48, .44], [.11, .2, .08], [0, 0, a - Math.PI / 2]); }   // the golden mane: tufts fanning out round the face (a lion tamarin's)
     blob(g, pl(0xf0d0b0), [0, 1.04, .62], [.36, .32, .16]);
     [-1, 1].forEach(s => { blob(g, pl(0x3a2a20), [s * .8, .9, .1], [.09, .3, .09], [0, 0, s * .5]); blob(g, pl(0x3a2a20), [s * .3, .2, .2], [.12, .14, .14]); });
     const tl = new T.Group(); for (let i = 0; i < 8; i++) blob(tl, pl(0x3a2a20), [Math.sin(i * .4) * .2, i * .14, -i * .04], [.06, .08, .06]); tl.position.set(-.5, .4, -.6); g.add(tl);
@@ -69,7 +74,7 @@
   /* ドリブケロ (Lv.7–9): the flicking card (palheta) — a flat rounded card standing up, its bevelled edge, the frog's bulging eyes on top,
      webbed hands and feet. R a bandana, SR a wristband and the club's sash, SSR gold */
   function paleta(sp, tier) {
-    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), pm = pl(0x2a8ae8, { rough: .25 }), skin = pl(0x2a8ae8), belly = pl(0xc8e8ff);
+    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), pm = ladB(tier, 0x2a8ae8, 'b', '#1a5ab0', '#8ac8ff'), skin = pl(0x2a8ae8), belly = pl(0xc8e8ff);
     K.sq(g, pm, [0, 1.0, 0], [1.2, 1.5, .18], .5); K.sq(g, M({ color: 0xbfe0ff, transparent: true, opacity: .5, roughness: .1 }), [0, 1.0, 0], [1.26, 1.56, .12], .5);
     const lab = noShadow(mesh(new T.PlaneGeometry(.7, .3), K.decal('bt-pal', 200, 86, (x, W, H) => { x.clearRect(0, 0, W, H); x.fillStyle = '#ffd23c'; x.font = '900 46px Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('GOL!', W / 2, H / 2 + 3); }))); lab.position.set(0, .62, .1); g.add(lab);
     [-1, 1].forEach(s => { blob(g, skin, [s * .28, 1.82, .02], [.22, .2, .2]); blob(g, pl(0xffffff), [s * .28, 1.84, .14], [.13, .13, .08]);
@@ -88,7 +93,7 @@
      eyes and snout on top), its tail along the ground. R the goalkeeper's cap and gloves on the posts, SR the keeper's jersey stretched
      as the net's side panels, SSR gold posts */
   function goal(sp, tier) {
-    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), post = L ? goldM() : pl(0xfbfaf4, { rough: .35 }), cro = pl(0x4a7a3a), belly = pl(0xd8e8b0);
+    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), post = L ? goldM() : tier >= 2 ? fixed(0x5a3a20, { rough: .1 }) :   /* SR: the old varnished wooden goalposts */ pl(0xfbfaf4, { rough: tier >= 1 ? .2 : .35 }), cro = pl(0x4a7a3a), belly = pl(0xd8e8b0);
     const W = 1.5, H = 1.2;
     [-1, 1].forEach(s => put(g, cyl(.06, .06, H, post, 12), [s * W / 2, H / 2, .2])); put(g, cyl(.06, .06, W + .12, post, 12), [0, H, .2], [0, 0, Math.PI / 2]);
     const net = M({ color: 0xffffff, transparent: true, opacity: .55, roughness: .9, side: T.DoubleSide }); const nb = mesh(new T.BoxGeometry(W, H, .6, 10, 8, 4), net); nb.material.wireframe = true; nb.position.set(0, H / 2, -.12); g.add(nb);
@@ -112,7 +117,7 @@
      sequins, the embroidery a little team of buttons on a pitch, a fringe of coloured ribbons, a horned white head with a star on its brow.
      R a crown of ribbons and flowers, SR the long satin skirt with the beads, SSR gold sequins */
   function bumba(sp, tier) {
-    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), vel = fixed(0x18181e, { rough: .6 }), wht = pl(0xfbfaf4);
+    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), vel = tier >= 2 ? fixed(0x2a0e3a, { rough: .35 }) : fixed(0x18181e, { rough: .6 }), wht = pl(0xfbfaf4);
     K.sq(g, vel, [0, .9, -.1], [1.3, .9, 1.3], .5);
     const emb = noShadow(mesh(new T.PlaneGeometry(1.0, .7), K.decal('bt-emb' + (L ? 'g' : ''), 220, 150, (x, W, H) => { x.clearRect(0, 0, W, H); x.fillStyle = '#2a9a4a'; x.beginPath(); x.ellipse(W / 2, H / 2, W * .46, H * .42, 0, 0, 7); x.fill();
       x.strokeStyle = '#fff'; x.lineWidth = 3; x.beginPath(); x.moveTo(W / 2, H * .1); x.lineTo(W / 2, H * .9); x.stroke(); x.beginPath(); x.arc(W / 2, H / 2, 16, 0, 7); x.stroke();
@@ -141,7 +146,7 @@
     const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), red = pl(0xe83a3a), blu = pl(0x2a6ad8), yel = pl(0xffe060);
     const turf = pl(0x2a9a4a, { rough: .8 }); put(g, cyl(.9, .9, .08, turf, 40, false), [0, .04, 0]); put(g, tor(.6, .025, pl(0xffffff), Math.PI / 2), [-.0, .085, 0], [Math.PI / 2, 0, Math.PI]);
     if (R2) { for (let i = 0; i < 13; i++) { const a = -1.7 + i * .283; blob(g, [red, blu, yel][i % 3], [Math.sin(a) * .66, .9, -.15 - Math.cos(a) * .22], [.13, .6, .08], [-.15, a, 0]); } }
-    const P = pl(0xfbfaf4, { rough: .4 }); put(g, cyl(.36, .42, 1.3, P, 32), [0, .73, 0]); [.4, .8, 1.2].forEach((y, i) => put(g, cyl(.425 - y * .04, .43 - y * .04, .14, i % 2 ? yel : blu, 32), [0, y, 0]));
+    const P = L ? nacreBody() : tier >= 2 ? fixed(0xdcb45a, { rough: .15 }) : pl(0xfbfaf4, { rough: .4 }); put(g, cyl(.36, .42, 1.3, P, 32), [0, .73, 0]); [.4, .8, 1.2].forEach((y, i) => put(g, cyl(.425 - y * .04, .43 - y * .04, .14, i % 2 ? yel : blu, 32), [0, y, 0]));
     const hc = V3(0, 1.56, 0), HR = [.42, .4, .42]; blob(g, red, [hc.x, hc.y, hc.z], HR); blob(g, pl(0xfff6e8), [0, 1.56, .3], [.3, .24, .16]);
     put(g, cone(.1, .26, fixed(0x2a2a30), 12), [0, 1.44, .48], [Math.PI / 2 + .5, 0, 0]);
     // the flag: a little pole on the head with the triangle in the macaw's colours
@@ -159,7 +164,7 @@
      standing like a canvas, the goals at its ends, the jaguar's ears and spots on the wooden frame, the face above the centre circle.
      R a beret and a brush, SR a painter's smock and the palette, UR a gold frame, the cape and the stars */
   function pitch(sp, tier) {
-    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), fr = pl(0xe8b048, { rough: .5 }), sp2 = pl(0x7a4a18);
+    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), fr = tier >= 2 ? fixed(0x5a2a18, { rough: .08 }) : pl(0xe8b048, { rough: tier >= 1 ? .3 : .5 }), sp2 = pl(0x7a4a18);
     const W = 1.7, H = 1.2, cy = 1.0;
     if (R2) { const sm = pl(0xf4f0e6, { rough: .8 }); blob(g, sm, [0, .4, -.1], [.6, .42, .4]); [[.2, .3, 0xe83a3a], [-.25, .45, 0x2a6ad8], [.05, .55, YEL]].forEach(([x0, y0, c]) => blob(g, pl(c), [x0, y0, .28], [.07, .05, .02])); }
     K.sq(g, fr, [0, cy, 0], [W + .16, H + .16, .16], .2); const pt = noShadow(mesh(new T.PlaneGeometry(W - .04, H - .04), pitchTex(false))); pt.position.set(0, cy, .085); g.add(pt);
@@ -202,6 +207,6 @@
         const c = o.material && o.material.color; if (r < .09 && !(o.material && o.material.transparent) && !(c && c.r + c.g + c.b < .45)) o.material = mats[k++ % mats.length]; }); }   // (not the dark bits: noses, holes)
     return g; };
   const BODIES = { button, ball, paleta, goal, bumba, flag, pitch, tampinha };
-  AtlasBoss3D.body('botao', (sp, tier) => { const b = (BODIES[sp.m.body] || button)(sp, tier); return treasure(b, tier); });
+  AtlasBoss3D.body('botao', (sp, tier) => { const b = (BODIES[sp.m.body] || button)(sp, tier); return b; });
   AtlasBoss3D.guide('tampinha', 'botao', { body: 'tampinha', c: [YEL, GRN, BLU] });
 })();
