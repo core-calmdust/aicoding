@@ -365,36 +365,7 @@
       else if (x === 'sangenspine') {   // (a crest of the three dragon tiles on the head, fanned like a dragon's fin; a little row of them down the back)
         [['haku', -1], ['chun', 0], ['hatsu', 1]].forEach(([f, k]) => { const t = mjT(f, k ? .44 : .54); t.position.set(k * .3, 2.2 + (k ? 0 : .08), -.12 - Math.abs(k) * .06); t.rotation.set(-.15, -k * .25, -k * .35); g.add(t); });
         [0, 1].forEach(i => { const t = mjT(null, .3 - i * .06); t.position.set(0, 1.3 - i * .42, -.72 + i * .12); t.rotation.set(-.4 - i * .5, Math.PI / 2, 0); g.add(t); }); }
-      // 立体四目並べ (cube4, the game of the 16 posts, 2026-11-30): the board itself — a little plywood base with posts and black / white
-      // beads on the head (cubecrown) and on the belly (cubebelly); the top boss stands inside a ring of the 12 outer posts with
-      // beads stacked on them and four golden beads of a won diagonal glowing in front (cubecage)
-      else if (x === 'cubecrown' || x === 'cubebelly') {
-        const top = x === 'cubecrown', s0 = top ? .62 : .5, y0 = top ? (m.hat && tier >= 1 ? 2.42 : 2.04) : .34, z0 = top ? -.02 : .48, h = new T.Group();
-        const ply = fixed(0xd9ae74, { rough: .55 }), post = fixed(L ? 0xffd65a : 0xefd6a6, { rough: .45 }), blk = fixed(0x1d1b1a, { rough: .3 }), wht = fixed(0xf8f0e0, { rough: .45 });
-        const base = mesh(new T.BoxGeometry(s0, .05, s0), ply); h.add(base);
-        const n = top ? 3 : 2, sp = s0 / (n + .2), br = sp * .26, stack = top ? [[1, 2], [2], [1, 2, 1], [2, 1], [1], [2, 1, 2], [1, 1], [], [2]] : [[1, 2], [2, 1, 1], [1], [2, 2]];
-        for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-          const x0 = (i - (n - 1) / 2) * sp, z1 = (j - (n - 1) / 2) * sp, ph = br * 2 * 3.4;
-          const r = mesh(new T.CylinderGeometry(.014, .014, ph, 6), post); r.position.set(x0, ph / 2, z1); h.add(r);
-          (stack[i * n + j] || []).forEach((c, k) => { const b = mesh(new T.SphereGeometry(br, 10, 8), c === 1 ? blk : wht); b.scale.y = .85; b.position.set(x0, .04 + br * .9 + k * br * 1.75, z1); h.add(b); });
-        }
-        h.position.set(0, y0, z0); if (!top) h.rotation.x = .25; else h.rotation.y = .5; g.add(h);
-      }
-      else if (x === 'cubecage') {
-        const post = fixed(L ? 0xffd65a : 0xefd6a6, { rough: .4 }), blk = fixed(0x1d1b1a, { rough: .3 }), wht = fixed(0xf8f0e0, { rough: .45 }), ply = fixed(0xd9ae74, { rough: .55 });
-        const S = .62, PH = 2.3;
-        const base = mesh(new T.BoxGeometry(S * 3 + .5, .08, S * 3 + .5), ply); base.position.set(0, -.08, 0); noShadow(base); g.add(base);
-        const fill = [[1, 2, 1], [2, 1], [1], [2, 2, 1], [1, 2], [2], [1, 1, 2], [2, 1], [1], [2, 1, 2], [1, 2], [2]];
-        let k = 0;
-        for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
-          if (i > 0 && i < 3 && j > 0 && j < 3) continue;   // (the outer 12: the boss stands in the middle)
-          const px = (i - 1.5) * S, pz = (j - 1.5) * S * .9;
-          put(g, mesh(new T.CylinderGeometry(.03, .03, PH, 8), post), [px, PH / 2 - .04, pz]);
-          (fill[k++] || []).forEach((c, q) => put(g, mesh(new T.SphereGeometry(.12, 12, 10), c === 1 ? blk : wht), [px, .08 + q * .23, pz]));
-        }
-        const glow = fixed(0xffd23a, { rough: .2 }); glow.emissive && glow.emissive.set(0xffb020); if (glow.emissiveIntensity != null) glow.emissiveIntensity = .7;
-        for (let q = 0; q < 4; q++) put(g, mesh(new T.SphereGeometry(.12, 12, 10), glow), [-.95 + q * .63, .1 + q * .5, .95]);
-      }
+      // (立体四目並べ cube4's cubecrown / cubebelly / cubecage moved out 2026-12-05: its bodies are atlas/avatars/boss/cube4.js)
       else if (x === 'tenbouhorns') [-1, 1].forEach(s => { const h = new T.Group(); K.sq(h, fixed(0xf6f1e4, { rough: .35 }), [0, .22, 0], [.09, .46, .06], .3); blob(h, fixed(0xd8283c), [0, .3, .032], [.028, .028, .008]); h.position.set(s * .34, 2.02, -.1); h.rotation.set(-.3, 0, -s * .35); g.add(h); });
       else if (x === 'pinglasses') [-1, 1].forEach(s => { const p = surf(s * .28, eyeV); put(g, tor(.15, .024, fixed(0x2a477a)), [p.p.x, p.p.y, p.p.z + .05]); put(g, tor(.18, .012, fixed(0xd8283c)), [p.p.x, p.p.y, p.p.z + .045]); });   // (一筒's rings)
       else if (x === 'tilelace') { put(g, tor(.38, .025, L ? goldM() : pl(0xd8283c)), [0, .95, .03], [Math.PI / 2 - .2, 0, 0]);
