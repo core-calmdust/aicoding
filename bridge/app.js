@@ -64,7 +64,8 @@ function meaning(m) {
   const title = t('bm.' + m.k, { s: m.v && m.v.s != null ? strainTxt(m.v.s) : '', n: m.v && m.v.n != null ? m.v.n : '' });
   if (title && !/^bm\./.test(title)) parts.push(title);
   const det = [];
-  if (m.h && (m.h[0] > 0 || m.h[1] < 37)) det.push(m.h[1] >= 37 ? t('m.hcpMin', { a: m.h[0] }) : m.h[0] <= 0 ? t('m.hcpMax', { b: m.h[1] }) : t('m.hcp', { a: m.h[0], b: m.h[1] }));
+  const hh = m.hd || m.h;   // the range as taught (not the wider one the computer uses to read hands)
+  if (hh && (hh[0] > 0 || hh[1] < 37)) det.push(hh[1] >= 37 ? t('m.hcpMin', { a: hh[0] }) : hh[0] <= 0 ? t('m.hcpMax', { b: hh[1] }) : t('m.hcp', { a: hh[0], b: hh[1] }));
   if (m.mn) m.mn.forEach((n, s) => { if (n >= 3) det.push(t('m.len', { s: BR.SYM[s], n })); });
   if (m.mx) m.mx.forEach((n, s) => { if (n <= 3 && !(m.mn && m.mn[s] >= n)) det.push(t('m.lenMax', { s: BR.SYM[s], n })); });
   if (m.bal) det.push(t('m.bal'));
@@ -435,16 +436,17 @@ function handBlock(s, W, H, cw, vertical) {
   if (vertical) {
     // columns side by side, each column's cards overlapping downwards
     const colW = cw * 1.06, maxN = Math.max(1, ...bySuit.map(g => g.cs.length));
-    const off = Math.max(cw * .3, Math.min(cw * .42, (H - ch) / Math.max(1, maxN - 1)));
+    // the tutorial spreads the columns more (the card to play must show more than its corner) and brings that card to the front
+    const off = TUT() ? Math.max(cw * .5, Math.min(cw * .62, (H * 1.5 - ch) / Math.max(1, maxN - 1))) : Math.max(cw * .3, Math.min(cw * .42, (H - ch) / Math.max(1, maxN - 1)));
     const tot = bySuit.length * colW;
     bySuit.forEach((g, i) => g.cs.forEach((c, j) => {
       const cls = cardCls(c, s, L);
-      h += Cards.html(c, { cls, k: 'h' + c, style: `left:${i * colW}px;top:${j * off}px;z-index:${j + 1};--d:${(i * 4 + j) * 24}ms` });
+      h += Cards.html(c, { cls, k: 'h' + c, style: `left:${i * colW}px;top:${j * off}px;z-index:${/tut-want/.test(cls) ? 60 : j + 1};--d:${(i * 4 + j) * 24}ms` });
     }));
     return { h, w: tot, hh: ch + (maxN - 1) * off };
   }
   // rows, one per suit, cards overlapping sideways
-  const maxN = Math.max(1, ...bySuit.map(g => g.cs.length)), rowH = Math.min(ch * .62, H / Math.max(4, bySuit.length));
+  const maxN = Math.max(1, ...bySuit.map(g => g.cs.length)), rowH = PZ() ? Math.min(ch * 1.04, H / Math.max(1, bySuit.length)) : Math.min(ch * .62, H / Math.max(4, bySuit.length));   // puzzles: few cards, rows side by side without overlapping
   const off = Math.max(cw * .28, Math.min(cw * .44, (W - cw) / Math.max(1, maxN - 1)));
   bySuit.forEach((g, i) => g.cs.forEach((c, j) => {
     const cls = cardCls(c, s, L);
@@ -576,7 +578,7 @@ function render() {
     const n = S.hands[s].length;
     if (shown(s) && n) {
       if (s === 2) { const b = handBlock(2, Math.min(W * (pc ? .62 : .56), 6 * small * 1.1), H * .25, small, true); inner = `<div class="br-hand n" style="width:${b.w.toFixed(0)}px;height:${b.hh.toFixed(0)}px;--cw:${small.toFixed(1)}px;--chh:${(small * 1.4).toFixed(1)}px">${b.h}</div>`; }
-      else { const b = handBlock(s, W * .26, H * (pc ? .42 : .34), small * .92, false); inner = `<div class="br-hand ${s === 1 ? 'w' : 'e'}" style="width:${b.w.toFixed(0)}px;height:${b.hh.toFixed(0)}px;--cw:${(small * .92).toFixed(1)}px;--chh:${(small * .92 * 1.4).toFixed(1)}px">${b.h}</div>`; }
+      else { const b = handBlock(s, W * (pc || !PZ() ? .26 : .3), H * (pc ? .42 : PZ() ? .48 : .34), small * .92, false); inner = `<div class="br-hand ${s === 1 ? 'w' : 'e'}" style="width:${b.w.toFixed(0)}px;height:${b.hh.toFixed(0)}px;--cw:${(small * .92).toFixed(1)}px;--chh:${(small * .92 * 1.4).toFixed(1)}px">${b.h}</div>`; }
     } else if (n) inner = `<div class="br-backs ${s === 2 ? 'n' : s === 1 ? 'w' : 'e'}" style="--cw:${(small * .62).toFixed(1)}px;--chh:${(small * .62 * 1.4).toFixed(1)}px">${backFan(s, n, small * .62, s !== 2)}</div>`;
     h += `<div class="br-seat s${s}${S.turn === s && S.phase !== 'end' && !U.trickShow ? ' act' : ''}" data-k="seat${s}">${plateHtml(s)}${inner}</div>`;
   }
