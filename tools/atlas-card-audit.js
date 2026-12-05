@@ -30,7 +30,7 @@ function snap(dev) {
   const tabsEl = root.querySelector('#bvMode');
   const tabs = tabsEl && shown(tabsEl) ? [...tabsEl.querySelectorAll('button')].filter(shown).map(b => ({ m: b.dataset.m, t: b.textContent.trim(), on: b.classList.contains('on') })) : [];
   const act = sheet ? sheet.querySelector('.ps-main .ps-act') : root.querySelector('.R .act');
-  const kind = b => { const tx = b.textContent.replace(/\s+/g, ' ').trim(); if (/フル機能で遊ぶ/.test(tx)) return 'フル'; if (/2D/.test(tx) || (b.tagName === 'A' && !/#games/.test(b.getAttribute('href') || ''))) return '2D'; return '3D'; };   // (a game with no 3D board: its あそぶ opens the 2D page)
+  const kind = b => { const tx = b.textContent.replace(/\s+/g, ' ').trim(); if (/フル機能で遊ぶ/.test(tx)) return 'フル'; if (/2Dで遊ぶ/.test(tx) || (b.tagName === 'A' && !/#games/.test(b.getAttribute('href') || ''))) return '2D'; return '3D'; };   // (a game with no 3D board: its あそぶ opens the 2D page)
   const btns = act ? [...act.children].filter(b => (b.matches('a,button')) && shown(b) && !b.matches('#bvRec, .ring, .achc, .hsplay')).map(b => ({ k: kind(b), id: b.id, t: b.textContent.replace(/\s+/g, ' ').trim().slice(0, 30), dis: !!b.disabled, ...rel(R(b)) })) : [];
   // the setting rows' names in reading order (the label's own text / its .lbt)
   const mb = root.querySelector('#bvMBody');
@@ -39,7 +39,10 @@ function snap(dev) {
   rows.sort((a, b) => a.y - b.y || a.x - b.x);
   // content overflowing the card / sheet without a scroller
   const over = root.scrollHeight > root.clientHeight + 2 && getComputedStyle(root).overflowY === 'visible';
-  return { box, tabs, tabsBox: tabsEl && shown(tabsEl) ? rel(R(tabsEl)) : null, actBox: act && shown(act) ? rel(R(act)) : null, btns, rows, over, vh: innerHeight, vw: innerWidth };
+  // (phones: the 実績 ring sits beside あそぶ in the short card — not part of the buttons' width)
+  const ring = act && act.querySelector(':scope > #bvRec'), ab = act && shown(act) ? rel(R(act)) : null;
+  if (ab && ring && shown(ring)) ab.w -= R(ring).w + (parseFloat(getComputedStyle(act).columnGap) || 0);
+  return { box, tabs, tabsBox: tabsEl && shown(tabsEl) ? rel(R(tabsEl)) : null, actBox: ab, btns, rows, over, vh: innerHeight, vw: innerWidth };
 }
 
 const NAMES_OK = ['種目', '相手', '時間'];
