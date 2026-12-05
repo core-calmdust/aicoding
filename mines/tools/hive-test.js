@@ -29,5 +29,6 @@ for (const [g, w, h] of SHAPES) {
   }
 }
 // square boards are as before (GEN_V 3)
-const d = E.daily('2026-12-05', 'e'); ok(!d.g && d.w === 7 && d.h === 9 && E.solveFrom(d).ok, 'square daily still square and solvable');
+const d = E.daily('2026-12-05', 'e'); ok(d.g === 'x' && E.solveFrom(d).ok, 'today\'s easy board is a hive board and solvable');
+for (const k of ['s', 'm', 'l']) { const q = E.timeAttack(k, 99); ok(q && !q.g && E.solveFrom(q).ok, 'classic time attack ' + k + ' still square and solvable'); }
 console.log(`hive-test: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
