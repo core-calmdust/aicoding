@@ -62,6 +62,8 @@
     // (2026-12-05 新コース：クロックタワー) a gear: a wheel turning under the ball — whatever rolls onto it is carried round (dir odd: the
     // other way) and thrown off its rim; only at its very middle does a ball lie still. The clock's hands are the windmill's sails (w)
     r: { mu: 50, e: .4, f: .6, gear: 1 },
+    // (2026-12-05 新コース：巨人の食卓) a spoon: a ball that comes to rest in its bowl is flung — once a shot — up and on along the tile's dir
+    s: { mu: 120, e: .15, f: .4, cat: 1 },
     // (2026-12-05 新コース：クリスタルケイブ) a boost crystal: a ball rolling over it is driven on the way it is already going (not a set
     // way, as the arrows are); cave moss: deep and wet, it holds a ball
     x: { mu: 30, e: .35, f: .95, boost: 1 }, m: { mu: 260, e: .1, f: .3 },
@@ -156,7 +158,7 @@
     if (z < -1e8) z = 0;
     const cx = h.cup[0], cy = h.cup[1];
     const frames = o.frames ? [x, y, z] : null, events = o.fast ? null : [];
-    let lastJump = -1, wallT = -1, wN = [0, 0], gapT = null, t = 0, nextF = 1 / FPS, res = 'rest', tree = false, still = 0, lastWarp = null, lastBump = -1, tAir = 0, landed = 0;
+    let lastJump = -1, wallT = -1, wN = [0, 0], gapT = null, t = 0, nextF = 1 / FPS, res = 'rest', tree = false, still = 0, lastWarp = null, lastBump = -1, tAir = 0, landed = 0, flung = false;
     const ev = (k, v, ex) => { if (events) events.push(Object.assign({ t, k, v: v || 0 }, ex || {})); };
     const out = r => { res = r; };
     for (let n = 0; t < TMAX; n++) {
@@ -224,7 +226,7 @@
         const dv = mu * DT;
         if (sp <= dv) {
           // at rest unless the push beats friction
-          if (Math.hypot(ax, ay) <= mu * 1.02) { vx = vy = 0; still++; if (still > 6) break; }
+          if (Math.hypot(ax, ay) <= mu * 1.02) { vx = vy = 0; still++; if (still > 6) { if (s.cat && !flung && cur.dir >= 0) { flung = true; still = 0; vx = DIRV[cur.dir][0] * 46; vy = DIRV[cur.dir][1] * 46; vz = 235; air = true; ev('geyser', 60); } else break; } }
           else { vx = ax * DT * .5; vy = ay * DT * .5; }
         } else { vx -= vx / sp * dv; vy -= vy / sp * dv; still = 0; }
         sp = Math.hypot(vx, vy);
