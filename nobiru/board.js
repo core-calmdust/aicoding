@@ -371,7 +371,7 @@ function create(cv, opts) {
   function relayout() {
     if (!P) return; const { W, H } = size();
     const top = (opts.topGap ? opts.topGap() : 0) * dpr, left = (opts.leftGap ? opts.leftGap() : 0) * dpr;
-    pt.layout(P, { W, H, top, left, pad: (opts.mini ? 8 : (innerWidth < 500 ? 3 : 12)) * dpr, max: (opts.mini ? 64 : 144) * dpr });
+    pt.layout(P, { W, H, top, left, pad: (opts.mini ? 8 : (innerWidth < 500 ? 3 : 12)) * dpr, max: (opts.mini ? 64 : (opts.maxCell ? opts.maxCell() : 144)) * dpr });
     pt.scene = sceneFor(api.theme); pt.skin = opts.skin ? opts.skin() : pt.skin;
     pt.paintStatic(); draw();
     if (opts.onLayout) opts.onLayout();   // (2026-12-05 the wide play layout lines its plates up with the room's frame)
@@ -628,7 +628,7 @@ function thumb(cv, P, theme, o) {
     const big = document.createElement('canvas'); big.width = P.w * R + MG * 2; big.height = P.h * R + MG * 2;
     thumb(big, P, theme, Object.assign({}, o, { at: null, _big: 1 }));
     const g = target.getContext('2d'), dw = Math.round(big.width * fitK), dh = Math.round(big.height * fitK);
-    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; if (!o.at) g.clearRect(0, 0, W, H); g.drawImage(big, Math.round((W - dw) / 2), Math.round((H - dh) / 2), dw, dh);
+    g.imageSmoothingEnabled = fitK < .6; g.imageSmoothingQuality = 'high'; if (!o.at) g.clearRect(0, 0, W, H); g.drawImage(big, Math.round((W - dw) / 2), Math.round((H - dh) / 2), dw, dh);   /* (review 4「サムネがぼかし」: nearest pixels unless the picture is far smaller than its art) */
     if (o.at) cv.getContext('2d').drawImage(target, Math.round(o.at.x * o.at.d), Math.round(o.at.y * o.at.d));
     return;
   }

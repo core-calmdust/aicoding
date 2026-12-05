@@ -171,23 +171,26 @@ addEventListener('resize', () => { clearTimeout(applySkin.t); applySkin.t = setT
 
 /* ---------------- the gacha ---------------- */
 // the machine: a glass dome of ink capsules on a stand; the capsules carry the line figures of the game
+// (2026-12-05 独立レビュー4「ガチャの機械が平らなベクター」) the machine is pixel art: a 50×60 grid of 4-unit pixels in the same 200×240 box
+// (so the shake / crank / bobbing capsules keep their origins), outlines one pixel, light from the top left
 function machineSvg() {
-  const caps = [[68, 96, 'var(--acc)'], [104, 108, '#ff9fb8'], [128, 82, '#8fc4ff'], [84, 66, '#ffd36b'], [114, 52, '#c7a8ff'], [58, 122, '#9fe0b4'], [138, 114, 'var(--acc2)'], [96, 128, '#ffb36b'], [88, 94, '#8fc4ff'], [122, 124, '#ff9fb8']];
-  return `<svg class="machine" id="mach" viewBox="0 0 200 240" aria-hidden="true"><defs>
-    <radialGradient id="hgGlass" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".7" stop-color="#f2f7f3" stop-opacity=".5"/><stop offset="1" stop-color="#d4e2da" stop-opacity=".6"/></radialGradient>
-    <linearGradient id="hgBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc)"/><stop offset="1" stop-color="var(--acc2)"/></linearGradient></defs>
-    <ellipse cx="100" cy="232" rx="78" ry="7" fill="#000" opacity=".12"/>
-    <rect x="30" y="198" width="140" height="28" rx="10" fill="#fffdf6" stroke="#2b3530" stroke-width="3"/><path d="M44 212h112" stroke="var(--acc)" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 9"/>
-    <path d="M42 132h116l-6 68H48z" fill="url(#hgBody)" stroke="#2b3530" stroke-width="3.4" stroke-linejoin="round"/>
-    <rect x="58" y="142" width="84" height="20" rx="10" fill="#fffdf6" stroke="#2b3530" stroke-width="2.4"/><path d="M68 156c8-10 14-10 18-3s12 6 16-4 12-6 14 0" fill="none" stroke="var(--acc2)" stroke-width="2.6" stroke-linecap="round"/><circle cx="68" cy="156" r="2.4" fill="var(--acc2)"/><circle cx="130" cy="150" r="2.4" fill="var(--acc2)"/>
-    <rect x="80" y="172" width="40" height="22" rx="7" fill="#2b3530" opacity=".85"/>
-    <g class="crank"><circle cx="146" cy="178" r="13" fill="#ffcf4d" stroke="#2b3530" stroke-width="3"/><path d="M146 170v16M138 178h16" stroke="#e5533f" stroke-width="4" stroke-linecap="round"/></g>
-    <circle cx="100" cy="78" r="68" fill="#fffdf6" stroke="#2b3530" stroke-width="3.4"/>
-    <g class="caps">${caps.map(([x, y, c]) => `<g><circle cx="${x}" cy="${y}" r="13" fill="${c}" stroke="#2b3530" stroke-width="2"/><path d="M${x - 13} ${y}a13 13 0 0 0 26 0z" fill="#fff" opacity=".75"/><path d="M${x - 13} ${y}h26" stroke="#2b3530" stroke-width="1.4"/><path d="M${x - 6} ${y - 4}l4-5 4 4 4-3" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g>`).join('')}</g>
-    <circle cx="100" cy="78" r="68" fill="url(#hgGlass)" stroke="#2b3530" stroke-width="3.4"/>
-    <ellipse cx="70" cy="44" rx="20" ry="9" fill="#fff" opacity=".75" transform="rotate(-32 70 44)"/>
-    <path d="M86 6h28v14H86z" fill="var(--acc2)" stroke="#2b3530" stroke-width="3" stroke-linejoin="round"/><circle cx="100" cy="13" r="3" fill="#fff"/>
-  </svg>`;
+  const P = 4, O = '#2b2420', px = [], put = (x, y, c, w = 1, h = 1) => px.push(`<rect x="${x * P}" y="${y * P}" width="${w * P}" height="${h * P}" fill="${c}"/>`);
+  const disc = (cx, cy, r, f) => { for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) { const d = Math.hypot(x + .5 - cx, y + .5 - cy); if (d <= r) f(x, y, d); } };
+  // base, body, window, chute
+  put(7, 50, O, 36, 7); put(8, 51, '#fff6e2', 34, 5); for (let x = 10; x < 40; x += 3) put(x, 53, 'var(--acc)');
+  for (let y = 33; y < 50; y++) { const inset = Math.floor((y - 33) / 8); put(10 + inset, y, O, 30 - inset * 2, 1); put(11 + inset, y, y < 36 ? 'color-mix(in srgb,var(--acc) 70%,#fff)' : 'var(--acc)', 28 - inset * 2, 1); }
+  put(14, 35, O, 22, 6); put(15, 36, '#fff6e2', 20, 4); put(17, 37, 'var(--acc2)', 2, 2); put(21, 38, 'var(--acc2)', 3, 1); put(26, 37, 'var(--acc2)', 2, 2); put(30, 38, 'var(--acc2)', 3, 1);
+  put(20, 43, O, 10, 5); put(21, 44, '#1d1720', 8, 3);
+  // the glass dome with its outline and a highlight
+  disc(25, 19.5, 17.5, (x, y, d) => put(x, y, d > 16.5 ? O : '#fffdf6'));
+  // the top cap
+  put(21, 1, O, 8, 4); put(22, 2, 'var(--acc2)', 6, 2); put(24, 2, '#fff', 2, 1);
+  let caps = '';
+  const CP = [[17, 24, 'var(--acc)'], [26, 27, '#ff9fb8'], [32, 20, '#8fc4ff'], [21, 16, '#ffd36b'], [28, 13, '#c7a8ff'], [14, 30, '#9fe0b4'], [34, 28, 'var(--acc2)'], [24, 32, '#ffb36b'], [22, 23, '#8fc4ff'], [30, 31, '#ff9fb8']];
+  for (const [cx, cy, c] of CP) { let g = ''; disc(cx, cy, 3.6, (x, y, d) => { g += `<rect x="${x * P}" y="${y * P}" width="${P}" height="${P}" fill="${d > 2.7 ? O : y >= cy ? '#fffdf6' : c}"/>`; }); caps += `<g>${g}</g>`; }
+  const glare = []; disc(25, 19.5, 16.5, (x, y, d) => { if ((x - 25) * .7 + (y - 19.5) < -9 && d > 11 && d < 15) glare.push(`<rect x="${x * P}" y="${y * P}" width="${P}" height="${P}" fill="#fff"/>`); });
+  let crank = ''; disc(36.5, 44.5, 3.6, (x, y, d) => { crank += `<rect x="${x * P}" y="${y * P}" width="${P}" height="${P}" fill="${d > 2.7 ? O : '#ffcf4d'}"/>`; }); crank += `<rect x="${36 * P}" y="${42 * P}" width="${P}" height="${5 * P}" fill="#e5533f"/><rect x="${34 * P}" y="${44 * P}" width="${5 * P}" height="${P}" fill="#e5533f"/>`;
+  return `<svg class="machine" id="mach" viewBox="0 0 200 240" shape-rendering="crispEdges" stroke="none" aria-hidden="true">${px.join('')}<g class="caps">${caps}</g><g opacity=".85">${glare.join('')}</g><g class="crank">${crank}</g></svg>`;
 }
 let pulling = false;
 const freeTen = () => ok && GE.free10.available(DB());
