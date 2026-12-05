@@ -21,7 +21,7 @@
       shot: 'ショット', putt: 'パター', skill: 'スキル', noSkill: 'なし', whole: '全体を見る', near: 'ボールに寄る', scene: 'コースの景色', table: 'テーブル', angle: '視点',
       hole: 'H{n}/{m}', par: 'PAR {p}', yd: '{d}cm', wind: '風 {v}', calm: '無風', strokes: '{n}打', total: '合計',
       turn: '{p}の番', think: '{p}がねらっている…', aim: 'ボールを引っぱって狙い、離して打つ', skip: 'タップで早送り', cxl: '離すとキャンセル',
-      cup: 'カップイン！', ob: 'OB！ 1打罰', water: '池ポチャ… 1打罰', acid: '酸のプールに… 1打罰', tree: '木に当たった', got: 'スキル「{s}」をゲット！', use: '「{s}」を使う',
+      cup: 'カップイン！', ob: 'OB！ ペナルティ+1', water: '池ポチャ… ペナルティ+1', acid: '酸のプールに… ペナルティ+1', tree: '木に当たった', got: 'スキル「{s}」をゲット！', use: '「{s}」を使う',
       giveUp: '{p}：{n}打でギブアップ', away: '{p}が遠いので先に打つ',
       r_ace: 'ホールインワン！', r_alb: 'アルバトロス！', r_eagle: 'イーグル！', r_birdie: 'バーディー！', r_par: 'パー', r_bogey: 'ボギー', r_double: 'ダブルボギー', r_more: '+{n}',
       card: 'スコアカード', next: '次のホールへ', holeN: 'ホール {n}', even: 'E',
@@ -40,7 +40,7 @@
       shot: 'Shot', putt: 'Putter', skill: 'Skill', noSkill: 'None', whole: 'Whole hole', near: 'Back to the ball', scene: 'Course view', table: 'Table', angle: 'View',
       hole: 'H{n}/{m}', par: 'PAR {p}', yd: '{d} cm', wind: 'Wind {v}', calm: 'Calm', strokes: '{n} shots', total: 'Total',
       turn: 'Turn: {p}', think: '{p} is lining up…', aim: 'Pull the ball back to aim, let go to hit', skip: 'Tap to speed up', cxl: 'Let go to cancel',
-      cup: 'In the cup!', ob: 'Out of bounds! 1 penalty stroke', water: 'Splash… 1 penalty stroke', acid: 'Into the acid… 1 penalty stroke', tree: 'Into the trees', got: 'Got the {s} skill!', use: 'Use {s}',
+      cup: 'In the cup!', ob: 'Out of bounds! Penalty +1', water: 'Splash… Penalty +1', acid: 'Into the acid… Penalty +1', tree: 'Into the trees', got: 'Got the {s} skill!', use: 'Use {s}',
       giveUp: '{p} picks up after {n}', away: '{p} is away and plays first',
       r_ace: 'Hole in one!', r_alb: 'Albatross!', r_eagle: 'Eagle!', r_birdie: 'Birdie!', r_par: 'Par', r_bogey: 'Bogey', r_double: 'Double bogey', r_more: '+{n}',
       card: 'Scorecard', next: 'Next hole', holeN: 'Hole {n}', even: 'E',
@@ -301,7 +301,9 @@
       cancelAnimationFrame(bobRaf); if (stopped) return;
       let last = 0;
       const step = now => { if (stopped) return; bobRaf = requestAnimationFrame(step); if (now - last < 33) return; last = now;
-        if (document.hidden || (T3.decoOn && !T3.decoOn() && !document.documentElement.classList.contains('hand-drag'))) return;
+        if (document.hidden) return;
+        const idle = T3.decoOn && !T3.decoOn() && !document.documentElement.classList.contains('hand-drag');   // (no input for a while: the capsules and the water rest — but what moves in the scenery, the cars, the windmills, keeps moving while it is on the screen: 2026-12-05 ユーザー)
+        if (idle && !(MG.sea && MG.sea() && sceneOn) && !(millLive && MG.mill && MG.mill(tv()))) return;
         const s = now / 1000, fl = U && (U.water || (MG.sea && MG.sea() && sceneOn)) && MG.flow && MG.flow(s), any = itemsG.some(g => g && g.visible), wd = windStep(now), ml = millLive && MG.mill && MG.mill(tv()); if (!fl && !any && !wd && !ml) return; if (fl || wd || ml) kick(60);
         itemsG.forEach((g, i) => { if (!g) return; g.userData.orb.position.y = 3 + Math.sin(s * 2 + i) * .5; g.userData.orb.rotation.y = s * 1.4 + i; g.userData.ring.rotation.z = s * .8 + i; }); kick(60); };
       bobRaf = requestAnimationFrame(step);
@@ -647,7 +649,7 @@
 
     /* ---------- the AI ---------- */
     let worker = null, wid = 0; const pend = {};
-    try { worker = new Worker(new URL('../golf/worker.js?v=13', document.baseURI).href); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.shot || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
+    try { worker = new Worker(new URL('../golf/worker.js?v=15', document.baseURI).href); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.shot || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
     // wet[p]: how many of p's balls went into the water from the spot it plays from now (the AI then plays it safe)
     const wet = [{ k: '', n: 0 }, { k: '', n: 0 }];
     const wetOf = (p, b) => { const w = wet[p], k = h.id + ':' + Math.round(b.x) + ',' + Math.round(b.y); return w.k === k ? w.n : 0; };
@@ -707,7 +709,7 @@
       if (over || stopped || busy) return;
       busy = true; phase = 'anim'; bb.hidden = true; clearGuides(); hintShot = null; cancel(); tipHide(); panOff = [0, 0];
       if (online && !auth) shot = fromWire(M.quant(toWire(shot)));   // (the flick as it goes on the wire: both sides play exactly it)
-      const p = m.turn, b = m.balls[p], my = tok;
+      const p = m.turn, b = m.balls[p], my = tok, sx0 = b.x, sy0 = b.y;
       if (MG.mill && MG.mill(tv())) {   // a hole with windmills
         if (shot.mt == null || online) { delete shot.mt; const P = Math.PI / (E.MILLW || 2.4), w = (P - (tv() % P)) % P;   // (a flick planned or sent without it: it leaves when the sails come round to where its reckoning has them)
           if (w > .03) await new Promise(r => setTimeout(r, w * 1000)); if (stopped) return; tvOff = performance.now() / 1000; }
@@ -726,6 +728,8 @@
       await playback(sim, p); if (stopped || my !== tok) return;
       m = r.m; const info = r.info;
       armed = '';
+      // (2026-12-05) a flick that got nowhere (met a step and came back): the AI reckons wider next time, as after a wet one
+      if (!info.pen) { const b0 = m.balls[p]; if (b0 && !b0.done && Math.hypot(b0.x - sx0, b0.y - sy0) < 6) { const k = h.id + ':' + Math.round(b0.x) + ',' + Math.round(b0.y); wet[p] = { k, n: (wet[p].n || 0) + 1 }; } }
       if (info.pen) {
         { const b0 = m.balls[p], k = h.id + ':' + Math.round(b0.x) + ',' + Math.round(b0.y); wet[p] = wet[p].k === k ? { k, n: wet[p].n + 1 } : { k, n: 1 }; }
         (info.res === 'water' ? SND.splash : SND.bad)();
