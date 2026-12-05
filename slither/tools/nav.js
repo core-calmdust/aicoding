@@ -61,7 +61,9 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
   ok(await p.evaluate(() => SlitherApp.G && SlitherApp.G.s) === 2, '4 Next → stage 3'); await back(); ok(await scr() === 'level', '4 back → the level');
   // 4b paused, then back (the browser's, or the veil's own ‹): the level, and the veil is gone from the next stage (2026-12-04 レビュー)
   await p.tap('#stGrid .stt[data-s="0"]'); await wait(800); await p.tap('#pPause'); await wait(300);
-  await back(); ok(await scr() === 'level', '4b paused + back → the level');
+  // (2026-12-05 shared/pauseveil.js: the browser's back while paused closes the veil first — one more back leaves)
+  await back(); ok(await scr() === 'play' && await p.evaluate(() => document.getElementById('pauseOv').hidden), '4b paused + back → the veil closes, the stage stays');
+  await back(); ok(await scr() === 'level', '4b …back again → the level');
   await p.tap('#stGrid .stt[data-s="0"]'); await wait(800);
   ok(await p.evaluate(() => document.getElementById('pauseOv').hidden), '4b the pause veil does not stay over the next stage');
   await p.tap('#pPause'); await wait(300); await p.tap('#pauseQuit'); await wait(600); ok(await scr() === 'level', '4b the veil’s ‹ → the level');
