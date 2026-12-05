@@ -1877,6 +1877,7 @@ let positions = [];
 // desktop core (MODEL_CARD「持ち時間で考える」). The switch is in the new-game dialog (settings.clockAI, on unless turned off); rated
 // games and PRO keep their own ways. Off: the level's fixed depths, as before.
 const LV_CLOCK = { 29: 3, 30: 4, 31: 6, 32: 10, 33: 15, 34: 20, 35: 45 };
+const clockAILive = () => { const o = document.querySelector('#newOverlay'), c = document.querySelector('#optClockAI'); return o && c && o.classList.contains('show') ? c.checked : settings.clockAI !== false; };   // (in the new-game dialog: the switch as it stands there)
 const lvClock = (lv, color) => settings.clockAI !== false && LV_CLOCK[lv] && !rtGame() && (settings.mode === 'ai' || settings.mode === 'watch') && !proCfg(lv, color) ? LV_CLOCK[lv] * 1000 : 0;
 const aiClk = {};   // PRO's 持ち時間: [colour] = ms left on that AI's clock, ['t' + colour] = the clock it started with
 let cur = 0;                     // displayed index
@@ -3031,7 +3032,7 @@ function segSync() {
   $('#fLevel2').classList.toggle('hidden', draft.mode !== 'watch');
   $('#levelLabel').textContent = t(draft.mode === 'watch' ? 'ng.levelB' : 'ng.level');
   const ckOk = (draft.mode === 'ai' || draft.mode === 'watch') && !rt, ckOn = ckOk && $('#optClockAI').checked;   // Lv.29-35 on a game clock: the switch shows with such a level, the description says it
-  const ckD = (l, P) => ckOn && LV_CLOCK[l] && !(P && P.get(l)) ? t('lv.clock', { s: LV_CLOCK[l] }) : LVD(l);
+  const ckD = (l, P) => { const e = P && P.get(l); return e ? (e.limit && e.limit.k === 'clock' ? t('lv.clock', { s: e.limit.v }) : LVD(l)) : ckOn && LV_CLOCK[l] ? t('lv.clock', { s: LV_CLOCK[l] }) : LVD(l); };   // (PRO in use for the level: what PRO says)
   $('#lvClockRow').classList.toggle('hidden', !(ckOk && (LV_CLOCK[draft.level] || (draft.mode === 'watch' && LV_CLOCK[draft.level2]))));
   const lv = [LV(draft.level), ckD(draft.level, PRO)], lv2 = [LV(draft.level2), ckD(draft.level2, PRO2)];
   $('#levelRange').value = draft.level; $('#levelRange2').value = draft.level2;
@@ -3041,7 +3042,7 @@ function segSync() {
 }
 segInit('#segMode', 'mode'); segInit('#segColor', 'color'); segInit('#segClock', 'clock');
 $('#levelRange').oninput = e => { draft.level = +e.target.value; segSync(); };
-$('#optClockAI').onchange = () => segSync();
+$('#optClockAI').onchange = () => { segSync(); if (PRO) PRO.sync(); if (PRO2) PRO2.sync(); };   // (PRO's standard for these levels follows the switch)
 $('#levelRange2').oninput = e => { draft.level2 = +e.target.value; segSync(); };
 // PRO mode (shared/proset.js; common rule「対局設定の Pro モード」): advanced settings for the AI beside the level — vs the AI / AI vs AI,
 // never rated. The changed values make a level of their own (engine.js think: opts.cfg / variety / book).
@@ -3120,7 +3121,8 @@ const PRO_T = {
   book: { ja: '定石' },
 };
 const PRO_DEF = lv => { const L = LEVELS_UI[lv] || LEVELS_UI[15];
-  return { limit: L.time && L.depth >= 60 ? { k: 'time', v: L.time / 1000 } : { k: 'depth', v: L.depth },   // (Lv.15–27: their depth is the limit; Lv.17–27's time is only a guard for slow devices)
+  // (2026-12-05: Lv.29-35 on their game clock — the level's own way is 持ち時間 with its seconds, so PRO opens on that and the seconds can be changed there)
+  return { limit: LV_CLOCK[lv] && clockAILive() ? { k: 'clock', v: LV_CLOCK[lv] } : L.time && L.depth >= 60 ? { k: 'time', v: L.time / 1000 } : { k: 'depth', v: L.depth },   // (Lv.15–27: their depth is the limit; Lv.17–27's time is only a guard for slow devices)
     threads: MT_CFG[lv] ? ProSet.defThreads() : 1, ponder: false, book: !!L.mpc,
     var: !L.noise ? 0 : L.noise >= 400 ? 2 : 1, exact: L.exact, wld: L.wld || 0 }; };
 // (2026-12-05) 持ち時間: a clock for the AI's whole game instead of a limit per move — engine.js shares it out move by move (think's
