@@ -193,14 +193,17 @@
       b('knight', { a: 'hawk', c: [0x8a6a4a, 0xf4e6d0, 0x3a6ad8], beak: 0xffc040, hat: 'helmet', hc: [0x3a6ad8, 0xc8ccd8], held: 'shield' }, 'ロッカクホーク|Hexhawk|六角鹰鹰|六角鷹鷹|롯카쿠호크|Хексхок|हेक्सहॉक|هيكسهوك'),
       b('villain', { a: 'dragon', c: [0xe83a3a, 0xffe0d8, 0x3a6ad8], hat: 'bigcrown', held: 'hex', ex: ['cape'], cape: 0x3a6ad8 }, 'センテドラ|Stratogon|先手龙龙|先手龍龍|센테도라|Стратогон|स्ट्रैटोगॉन|ستراتوغون'),
     ],
+    // ファノロナ (fanorona, 2026-12-05 ゴルフ水準に作り直し): every boss IS a thing of the game — a white ball, a strong point of eight lines, a black
+    // ball that changes colour, the arrow of the approach, a row of balls taken at once, the elephant bird's egg, and the top (UR): the 5×9 acacia
+    // board itself. Bodies: atlas/avatars/boss/fanorona.js
     fanorona: [
-      b('sleepy', { a: 'monkey', c: [0xb8b8c0, 0xffffff, 0x2a2a38], held: 'stone', ex: ['scarf'], sc: 0xff8a3a }, 'ワオッコ|Ringtailee|环尾猴仔|環尾猴仔|와옷코|Рингтейли|रिंगटेली|رينغتيلي'),
-      b('merchant', { a: 'bull', c: [0xe8e0d8, 0xffffff, 0xd83a4a], held: 'stone', ex: ['hump', 'scarf'], sc: 0xd83a4a }, 'ゼブモー|Zebumoo|瘤牛哞|瘤牛哞|제부모|Зебуму|ज़ेबूमू|زيبومو'),
-      b('trickster', { a: 'lizard', c: [0x6ad070, 0xf0ffe0, 0xff6b9a], held: 'stone', eyes: 'bead' }, 'イタズラメレオン|Trickleon|变色龙皮皮|變色龍皮皮|이타즈라메레온|Трикклеон|ट्रिकलियन|تريكليون'),
-      b('scholar', { a: 'mouse', c: [0x5a4a40, 0xc8b8a8, 0xffd65a], held: 'book', ex: ['glasses'] }, 'アイアイン|Ayeinstein|指猴博博|指猴博博|아이아인|Айнштейн|आयइंस्टाइन|آيينشتاين'),
-      b('cool', { a: 'cat', c: [0xb07040, 0xf0d8c0, 0x2a2a38], held: 'stone', ex: ['scarf'], sc: 0x2a2a38 }, 'フォッサンン|Fossan|福萨萨|福薩薩|포산|Фоссан|फ़ॉसन|فوسان'),
-      b('hothead', { a: 'bird', c: [0x8a7a60, 0xf0e6d0, 0x6a9a5a], beak: 0x8a8a8a, held: 'stone', ex: ['crest'] }, 'エピオルン|Aepyorn|象鸟宝|象鳥寶|에피오른|Эпиорн|एपियोर्न|إيبيورن'),
-      b('king', { a: 'monkey', c: [0x2a2a33, 0xfbfaf4, 0xffd65a], hat: 'bigcrown', held: 'staff', ex: ['robe', 'cape'], rc: 0xfbfaf4, cape: 0xd83a4a }, 'インドリオ|Indrio|因德里奥|因德里奧|인도리오|Индрио|इंड्रियो|إندريو'),
+      b('fanorona1', { body: 'white', c: [0xefe2c8, 0x3a3438, 0xff8a3a], hc: [0x6aa850], sc: 0xff8a3a }, 'ワオッコ|Ringtailee|环尾猴仔|環尾猴仔|와옷코|Рингтейли|रिंगटेली|رينغتيلي'),
+      b('fanorona2', { body: 'node', c: [0xc08a4a, 0xe8e0d8, 0xd83a4a], hc: [0xd8c080, 0xd83a4a], sc: 0xd83a4a }, 'ゼブモー|Zebumoo|瘤牛哞|瘤牛哞|제부모|Зебуму|ज़ेबूमू|زيبومو'),
+      b('fanorona3', { body: 'black', c: [0x2a2220, 0x6ad070, 0xff6b9a], hc: [0x6ad070] }, 'イタズラメレオン|Trickleon|变色龙皮皮|變色龍皮皮|이타즈라메레온|Трикклеон|ट्रिकलियन|تريكليون'),
+      b('fanorona4', { body: 'approach', c: [0xc08a4a, 0x5a4a40, 0xffc840] }, 'アイアイン|Ayeinstein|指猴博博|指猴博博|아이아인|Айнштейн|आयइंस्टाइन|آيينشتاين'),
+      b('fanorona5', { body: 'chain', c: [0x2a2220, 0xb07040, 0xd8402c], hc: [0x2a2a38], sc: 0x2a2a38 }, 'フォッサンン|Fossan|福萨萨|福薩薩|포산|Фоссан|फ़ॉसन|فوسان'),
+      b('fanorona6', { body: 'egg', c: [0xf0e6d0, 0x8a7a60, 0x6a9a5a] }, 'エピオルン|Aepyorn|象鸟宝|象鳥寶|에피오른|Эпиорн|एपियोर्न|إيبيورن'),
+      b('fanorona7', { body: 'board', c: [0xc08a4a, 0x2a2a33, 0xffd65a], hc: [0xffd65a], cape: 0xd83a4a }, 'インドリオ|Indrio|因德里奥|因德里奧|인도리오|Индрио|इंड्रियो|إندريو'),
     ],
     chaturaji: [   // チャトラジ (2026-12-04 names approved by the user; 2026-12-05 bodies rebuilt as the game's own things, atlas/avatars/boss/chaturaji.js): the long die (pāśaka), the peacock boat piece (the rules guide マユラン), the horse piece, al-Bīrūnī's manuscript and the raja's elephant piece with the royal parasol
       b('chaturaji1', { body: 'pasaka', c: [0xf2e6cc, 0x9a7a5a, 0xe0ac22] }, 'パサカリス|Pasquirrel|骰子松鼠|骰子松鼠|파사카리스|Пасквиррел|पास्क्विरल|باسكويرل'),
