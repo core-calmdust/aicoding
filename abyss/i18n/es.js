@@ -14,7 +14,7 @@ window.SCRAWL_L["es"] = {
 "diff.normal": "Aventurero",
 "diff.normal.r": "Antorcha 13",
 "diff.hard": "Veterano",
-"diff.hard.r": "Antorcha 10",
+"diff.hard.r": "Antorcha 11",
 "q.newrun": "¿Abandonar la partida guardada y empezar otra?",
 "q.endleft": "Quedan {n} dados. ¿Terminar el turno?",
 "ui.yes": "Sí",
@@ -223,7 +223,7 @@ window.SCRAWL_L["es"] = {
 "rule.map.h": "Mapa y marcas",
 "rule.map": "Solo el sector de entrada empieza abierto; al cruzar una puerta se despliega la siguiente hoja. Las casillas plateadas se raspan buscando a su lado (4+). Tu camino, lo que recoges y lo que abates se anotan a lápiz. Elige un lápiz para añadir tus marcas.",
 "rule.torch.h": "Antorcha (límite de tiempo)",
-"rule.torch": "Cada turno llena una casilla de antorcha, y también abrir un sector nuevo. El sello de antorcha la detiene ese turno; el eco de un candelabro borra 2. Al bajar se suma media antorcha a lo que queda (llena en el último piso). Si se apaga, una Sombra avanza desde la entrada en tinta roja, más rápida cada turno, y te quita mucha vida si te alcanza.",
+"rule.torch": "Cada turno llena una casilla de antorcha, y también abrir un sector nuevo. El sello de antorcha la detiene ese turno; el eco de un candelabro borra 2. Al bajar se suma media antorcha a lo que queda (llena en el último piso). Si se apaga, una Sombra avanza desde la entrada en tinta roja, más rápida cada turno, y te quita mucha vida si te alcanza. Por encima del último piso, cada turno a oscuras cuesta además 1 de vida (2 en Veterano).",
 "rule.foe.h": "Enemigos",
 "rule.foe": "El número es la fuerza; al lado de un enemigo se revela su carta. Despiertan cerca, se acercan y atacan (según su tabla). Luchar hace 2 si el dado alcanza la defensa, 4 con un 6. Guardia, Escudo y Centinela bloquean.",
 "rule.cards.h": "Cofres y buhonero",
@@ -348,4 +348,5 @@ window.SCRAWL_L["es"] = {
 "tut.m6": "Habilidades: Golpe de escudo = dado par / Centinela = 5+ / ★Barrido = dos dados que sumen 8+ / Forzar = 5+ en la puerta cerrada",
 "rule.skill.h": "Habilidades y guardia",
 "rule.skill": "Cada habilidad una vez por turno. Golpe de escudo = dado par: 3 a un enemigo adyacente y lo empuja / Centinela = 5+: frena el siguiente ataque y contraataca / ★Barrido = dos dados que sumen 8+: 3 a cada enemigo adyacente / Forzar = 5+: rompe la puerta cerrada. +1 con el dado marrón (tu color). Guardia = bloquea la mitad del dado.",
+"e.dark": "La oscuridad te hiela: vida −{n}",
 };

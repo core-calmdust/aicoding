@@ -82,7 +82,7 @@ const OMEN = ['torch1', 'wake', 'hurt1'];
 const DIFF = {
   easy: { torch: 17, hp: 28, food: 3, boss: 16 },
   normal: { torch: 13, hp: 23, food: 3, boss: 24 },
-  hard: { torch: 10, hp: 18, food: 2, boss: 30, dmg: 1 },
+  hard: { torch: 11, hp: 18, food: 2, boss: 30, dmg: 1, dark: 2 },
 };
 
 // 時間の決まり：新しい区画を開くと松明欄を塗る数、階段を降りたときに戻る松明（最大の割合）、階段での体力回復
@@ -93,6 +93,8 @@ const RULE = {
   stairsHeal: 3,    // 階段を降りると体力 +3
   shadeHit: .35,    // 影につかまると、体力の半分か最大の35%の多いほうを失う
   shadeAcc: 1,      // 影は追うほど速くなる（1手番目2マス、2手番目3マス…）
+  darkDrain: 1,     // 最後の階より上で松明が尽きているあいだ、毎手番 体力 −1（難易度の dark で上書き。寄り道を切り上げる判断が報われる）
+  torchHeal: 0,     // （未使用）階段で残りの松明を体力に換える割合
 };
 
 G.ScrawlData = { RULE, FLOOR_LV, SECTORS, FACE, ECHO, FOES, FOE_BY_LV, POTIONS, POT_COLORS, SHOP, CHEST, REMAINS, SCRATCH, BLESS, OMEN, DIFF };

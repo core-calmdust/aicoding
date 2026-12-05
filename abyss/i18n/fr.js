@@ -14,7 +14,7 @@ window.SCRAWL_L["fr"] = {
 "diff.normal": "Aventurier",
 "diff.normal.r": "Torche 13",
 "diff.hard": "Vétéran",
-"diff.hard.r": "Torche 10",
+"diff.hard.r": "Torche 11",
 "q.newrun": "Abandonner la partie sauvegardée et recommencer ?",
 "q.endleft": "Il reste {n} dés. Finir le tour ?",
 "ui.yes": "Oui",
@@ -223,7 +223,7 @@ window.SCRAWL_L["fr"] = {
 "rule.map.h": "Carte et annotations",
 "rule.map": "Seul le secteur d’entrée est ouvert au départ ; passer une porte déplie la feuille suivante. Les cases argentées se grattent en fouillant à côté (4+). Votre chemin, vos trouvailles et vos victimes sont notés au crayon. Choisissez un crayon pour vos propres marques.",
 "rule.torch.h": "Torche (limite de temps)",
-"rule.torch": "Chaque tour remplit une case de torche, tout comme l’ouverture d’un nouveau secteur. Un sceau de torche la retient ce tour ; l’écho d’un chandelier en efface 2. En descendant, une demi-torche s’ajoute au reste (pleine au dernier étage). Éteinte, une Ombre rampe depuis l’entrée à l’encre rouge, plus vite à chaque tour, et vous coûte beaucoup de PV si elle vous atteint.",
+"rule.torch": "Chaque tour remplit une case de torche, tout comme l’ouverture d’un nouveau secteur. Un sceau de torche la retient ce tour ; l’écho d’un chandelier en efface 2. En descendant, une demi-torche s’ajoute au reste (pleine au dernier étage). Éteinte, une Ombre rampe depuis l’entrée à l’encre rouge, plus vite à chaque tour, et vous coûte beaucoup de PV si elle vous atteint. Au-dessus du dernier étage, chaque tour dans le noir coûte aussi 1 PV (2 en Vétéran).",
 "rule.foe.h": "Ennemis",
 "rule.foe": "Le chiffre est la force ; à côté d’un ennemi, sa carte se révèle. Ils s’éveillent près de vous, approchent et attaquent (selon leur table). Combattre inflige 2 si le dé atteint la défense, 4 sur un 6. Garde, Bouclier et Sentinelle bloquent.",
 "rule.cards.h": "Coffres et colporteur",
@@ -348,4 +348,5 @@ window.SCRAWL_L["fr"] = {
 "tut.m6": "Talents : Coup de bouclier = dé pair / Sentinelle = 5+ / ★Balayage = deux dés totalisant 8+ / Enfoncer = 5+ à la porte verrouillée",
 "rule.skill.h": "Talents et garde",
 "rule.skill": "Chaque talent une fois par tour. Coup de bouclier = dé pair : 3 à un ennemi voisin et le repousse / Sentinelle = 5+ : arrête la prochaine attaque et riposte / ★Balayage = deux dés totalisant 8+ : 3 à chaque voisin / Enfoncer = 5+ : brise la porte verrouillée. +1 avec le dé brun (votre couleur). Garde = bloque la moitié du dé.",
+"e.dark": "L’obscurité vous glace : PV −{n}",
 };

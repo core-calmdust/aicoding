@@ -7,7 +7,7 @@ window.SCRAWL_L.en = {
 't.new': 'New run', 't.cont': 'Continue', 't.rules': 'How to play',
 't.rec': '{runs} runs · {wins} escapes · best {best}',
 't.ghost': 'The remains of the last adventurer lie somewhere below…',
-'diff.easy': 'Novice', 'diff.easy.r': 'Torch 17', 'diff.normal': 'Adventurer', 'diff.normal.r': 'Torch 13', 'diff.hard': 'Veteran', 'diff.hard.r': 'Torch 10',
+'diff.easy': 'Novice', 'diff.easy.r': 'Torch 17', 'diff.normal': 'Adventurer', 'diff.normal.r': 'Torch 13', 'diff.hard': 'Veteran', 'diff.hard.r': 'Torch 11',
 'q.newrun': 'Abandon the saved run and start a new one?', 'q.endleft': '{n} dice left. End your turn?',
 'ui.yes': 'Yes', 'ui.no': 'No', 'ui.ok': 'OK', 'ui.close': 'Close', 'ui.leave': 'Leave', 'ui.title': 'Title', 'ui.again': 'Again',
 'ui.end': 'End turn', 'ui.left': '{n} left', 'ui.bag': 'Bag',
@@ -48,7 +48,7 @@ window.SCRAWL_L.en = {
 'rule.dice.h': 'Dice', 'rule.dice': 'Roll 4 dice each turn (the brown one is your own: +1 to skills). Place them one at a time. Every face has a number and a sigil: use the number for an action, or the sigil. Move once per turn.',
 'rule.sym.h': 'Sigils and echoes', 'rule.sym': 'A sigil does what its corner sign says. If the same sign is printed in your light (2 squares around you), it echoes and grows stronger (the die glows gold). Skulls cannot be used: one skull raises skull marks and bones in your light, two wake a wanderer. Three of a kind is a miracle.',
 'rule.map.h': 'Map and marks', 'rule.map': 'Only the entry sector starts open; passing a door unfolds the next sheet. Silver squares are scratched by searching next to them (4+). Your path, pickups and kills are pencilled in. Pick a pen to add your own marks.',
-'rule.torch.h': 'Torch (time limit)', 'rule.torch': 'Each turn fills one torch box, and so does opening a new sector. A torch sigil holds it for that turn; echoing a candle erases 2. Going down adds half a torch to what is left (full on the last floor). When it runs out, a Shade crawls in from the entry in red ink, faster every turn, and takes a big bite of HP if it reaches you.',
+'rule.torch.h': 'Torch (time limit)', 'rule.torch': 'Each turn fills one torch box, and so does opening a new sector. A torch sigil holds it for that turn; echoing a candle erases 2. Going down adds half a torch to what is left (full on the last floor). When it runs out, a Shade crawls in from the entry in red ink, faster every turn, and takes a big bite of HP if it reaches you. Above the last floor, each turn in the dark also costs 1 HP (2 on Veteran).',
 'rule.foe.h': 'Foes', 'rule.foe': 'The number is the strength; next to a foe its card is revealed. Foes wake nearby, close in and attack (rolled on their table). Fight hits for 2 when the pips reach the guard, 4 on a 6. Guard, Shield and Sentinel block.',
 'rule.cards.h': 'Chests and the peddler', 'rule.cards': 'Roll to open chests; you may roll again, but a 1 (trap) loses it all. The peddler sells torches and whetstones; show him an unknown potion and its price tells you how good it is.',
 'rule.ghost.h': 'Remains', 'rule.ghost': 'When you fall, the spot is remembered and your remains appear on the next run’s map, with your old path faintly visible. Search them for silver or relics.',
@@ -160,4 +160,5 @@ window.SCRAWL_L.en = {
 "tut.m6": "Skills: Shield bash = even die / Sentinel = 5+ / ★Sweep = two dice totalling 8+ / Breach = 5+ at the locked door",
 "rule.skill.h": "Skills and guard",
 "rule.skill": "Each skill once per turn. Shield bash = even die: 3 to an adjacent foe and push it / Sentinel = 5+: stop the next attack and strike back / ★Sweep = two dice totalling 8+: 3 to every adjacent foe / Breach = 5+: break the locked door. +1 with the brown (your colour) die. Guard = block half the die.",
+"e.dark": "The dark chills you: HP −{n}",
 };
