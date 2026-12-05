@@ -226,7 +226,7 @@
       const nb = MG.build(h);
       holeKids.forEach(c => { board.remove(c); c.traverse(o => { if (o.geometry && !o.geometry.__shared && o.geometry.userData && o.geometry.userData.own) o.geometry.dispose(); }); });
       holeKids = [...nb.children]; holeKids.forEach(c => board.add(c));
-      board.userData = nb.userData; U = board.userData; setTimeout(propsOf, 0); U.water = h._list.some(o => o.c === 'W' || o.c === 'L');
+      board.userData = nb.userData; U = board.userData; setTimeout(propsOf, 0); U.water = h._list.some(o => 'WLQU'.includes(o.c));   // (water, acid, lava, rapids: their surfaces move)
       if (ov.parent !== board) board.add(ov);
       kick(400);
     }
