@@ -742,8 +742,6 @@
       requestAnimationFrame(() => requestAnimationFrame(() => b.classList.add('on')));
       const hide = () => { b.classList.add('out'); setTimeout(() => { b.remove(); showing = false; next(); }, 380); };
       const tm = setTimeout(hide, 4600); b.onmouseenter = () => clearTimeout(tm);
-      // (2026-12-06) a dialog opened while the toast shows: the toast steps back and comes again after it (the page's atlasAchHold)
-      if (typeof window.atlasAchHold === 'function') { const iv = setInterval(() => { if (!b.isConnected) { clearInterval(iv); return; } if (window.atlasAchHold()) { clearInterval(iv); clearTimeout(tm); b.remove(); queue.unshift(a); showing = false; next(); } }, 300); }
       b.onmouseleave = () => setTimeout(hide, 1200);
     });
   }

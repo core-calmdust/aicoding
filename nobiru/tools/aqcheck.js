@@ -13,7 +13,7 @@ const CASES = [[390, 844, 'day'], [667, 375, 'night'], [1440, 900, 'day'], [1440
       const phone = w < 900, tag = `${w}×${h} ${tn}`;
       const ctx = await W.context(b, Object.assign(phone ? Object.assign({}, W.devices['iPhone 13'], { viewport: { width: w, height: h }, screen: { width: w, height: h } }) : { viewport: { width: w, height: h } }, { locale: 'ja-JP' }));
       const pg = await ctx.newPage(); pg.on('pageerror', e => bad.push(`${tag}: JS ${e.message}`));
-      await pg.addInitScript(t => { localStorage.setItem('aicoding-nobiru-aq', t); localStorage.setItem('aicoding-nobiru', JSON.stringify({ name: 'x', gift: 1, migSeen: 1, auto: 0, seenRule: { w: 1, o: 1, s: 1, z: 1, f: 1 }, login: { last: ((d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date()), n: 1 } })); }, tn);
+      await pg.addInitScript(t => { localStorage.setItem('aicoding-nobiru-aq', t); localStorage.setItem('aicoding-nobiru', JSON.stringify({ name: 'x', gift: 1, migSeen: 1, auto: 0, seenRule: { w: 1, o: 1, s: 1, z: 1, f: 1 }, login: { last: new Date().toISOString().slice(0, 10), n: 1 } })); }, tn);
       await pg.goto(W.BASE + 'nobiru/?mock=1&stage=1-3', { timeout: 180000 }); await pg.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 180000 }); await pg.waitForTimeout(1500);
       chk(await pg.evaluate(t => document.body.dataset.aq === t, tn), `${tag}: the look is ${tn}`);
       // the cells of the answer, in page coordinates

@@ -69,7 +69,7 @@ Painter.prototype.layout = function (P, box) {
   let k = Math.min(avW / this.LW, avH / this.LH, (box.max || 1e9) / R);
   // whole device pixels per pixel; from 6 up, quarter steps (a pixel is then 6–7 device pixels: the 1-pixel difference cannot be
   // seen, and the cells keep 40 css px on a 360 px phone); only tiny pictures go below one
-  k = k >= 3 ? Math.floor(k * 4) / 4 :   /* (review 5: 4 px steps of a cell from k 4 up) */ k >= 1 ? Math.floor(k) : Math.max(.25, k);
+  k = k >= 4 ? Math.floor(k * 4) / 4 :   /* (review 5: 4 px steps of a cell from k 4 up) */ k >= 1 ? Math.floor(k) : Math.max(.25, k);
   this.k = k; this.cs = k * R; this.rim = RIM * k; this.hgt = HG * k;
   const ox = Math.round(L0 + (box.W - L0 - this.LW * k) / 2), oy = Math.round(box.top + box.pad + (avH - this.LH * k) / 2);
   this.x0 = ox + MG * k; this.y0 = oy + MG * k;   // the grid's top-left corner (device px)
@@ -628,7 +628,7 @@ function thumb(cv, P, theme, o) {
     const big = document.createElement('canvas'); big.width = P.w * R + MG * 2; big.height = P.h * R + MG * 2;
     thumb(big, P, theme, Object.assign({}, o, { at: null, _big: 1 }));
     const g = target.getContext('2d'), dw = Math.round(big.width * fitK), dh = Math.round(big.height * fitK);
-    g.imageSmoothingEnabled = false;   /* (review 6: thumbnails never blurred) */ g.imageSmoothingQuality = 'high'; if (!o.at) g.clearRect(0, 0, W, H); g.drawImage(big, Math.round((W - dw) / 2), Math.round((H - dh) / 2), dw, dh);   /* (review 4「サムネがぼかし」: nearest pixels unless the picture is far smaller than its art) */
+    g.imageSmoothingEnabled = fitK < .45; g.imageSmoothingQuality = 'high'; if (!o.at) g.clearRect(0, 0, W, H); g.drawImage(big, Math.round((W - dw) / 2), Math.round((H - dh) / 2), dw, dh);   /* (review 4「サムネがぼかし」: nearest pixels unless the picture is far smaller than its art) */
     if (o.at) cv.getContext('2d').drawImage(target, Math.round(o.at.x * o.at.d), Math.round(o.at.y * o.at.d));
     return;
   }

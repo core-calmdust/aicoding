@@ -329,17 +329,31 @@
 <filter id="mfiber" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".012 .55" numOctaves="2" seed="5" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .96  0 0 0 0 .92  0 0 0 0 .84  0 0 0 -1.6 1.05"/></filter>
 <pattern id="mhatch" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><path d="M0 1.6H3.2" stroke="#1c120c" stroke-width=".45"/></pattern>
 <pattern id="mhatch2" width="4.6" height="4.6" patternUnits="userSpaceOnUse" patternTransform="rotate(-52)"><path d="M0 2.3H4.6" stroke="#1c120c" stroke-width=".35"/></pattern>
+<filter id="medge" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="3" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="d"/><feColorMatrix in="d" type="luminanceToAlpha" result="l"/><feConvolveMatrix in="l" order="3" kernelMatrix="-1 -1 -1 -1 8 -1 -1 -1 -1" kernelUnitLength=".5" preserveAlpha="false" result="e"/><feComponentTransfer in="e" result="e2"><feFuncA type="linear" slope="7" intercept="-.1"/></feComponentTransfer><feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="2" seed="9" result="w"/><feDisplacementMap in="e2" in2="w" scale=".9" xChannelSelector="R" yChannelSelector="G" result="e3"/><feFlood flood-color="#22150c"/><feComposite in2="e3" operator="in"/></filter>
+<filter id="mlum1" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="3" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="d"/><feColorMatrix in="d" type="matrix" values=".3 .59 .11 0 0  .3 .59 .11 0 0  .3 .59 .11 0 0  0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="0 0 .35 1 1 .7 .2 0"/><feFuncG type="table" tableValues="0 0 .35 1 1 .7 .2 0"/><feFuncB type="table" tableValues="0 0 .35 1 1 .7 .2 0"/></feComponentTransfer></filter>
+<filter id="mlum2" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="3" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="d"/><feColorMatrix in="d" type="matrix" values=".3 .59 .11 0 0  .3 .59 .11 0 0  .3 .59 .11 0 0  0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="0 0 .2 .9 .5 0 0 0"/><feFuncG type="table" tableValues="0 0 .2 .9 .5 0 0 0"/><feFuncB type="table" tableValues="0 0 .2 .9 .5 0 0 0"/></feComponentTransfer></filter>
+<pattern id="phatch" width="2.2" height="2.2" patternUnits="userSpaceOnUse" patternTransform="rotate(42)"><path d="M0 1.1H2.2" stroke="#24180f" stroke-width=".5" stroke-linecap="round"/></pattern>
+<pattern id="phatch2" width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform="rotate(-38)"><path d="M0 1.3H2.6" stroke="#2e2219" stroke-width=".36"/></pattern>
+<filter id="mpencil" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.4 .25" numOctaves="2" seed="21" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale=".7" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2 1.6" result="gm"/><feComposite in="d" in2="gm" operator="in"/></filter>
+<linearGradient id="lgsh" x1="0" y1="0" x2="1" y2="1"><stop offset=".25" stop-color="#000"/><stop offset=".75" stop-color="#fff"/></linearGradient><mask id="mgr"><rect width="200" height="150" fill="url(#lgsh)"/></mask>
 <radialGradient id="vig2" cx=".5" cy=".45" r=".75"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>`;
   const noWhite = s => s.replace(/#ffffff|#fff(?![0-9a-f])/gi, '#efe5cf').replace(/#fff[0-9a-f]{3}/gi, m => m.slice(0, 1) + 'f0e6d0');
   function svgOf(id) {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150" width="800" height="600" preserveAspectRatio="xMidYMid slice"><defs>${MATTE}</defs>`
-      + `<g filter="url(#mshape)">${noWhite(ART[id]())}</g>`
-      + `<rect width="200" height="150" fill="url(#mhatch)" opacity=".12" style="mix-blend-mode:multiply"/><rect width="200" height="150" fill="url(#mhatch2)" opacity=".07" style="mix-blend-mode:multiply"/>`
+      // 構図：題名の帯に頭がかからないよう、絵を少し縮めて下げる（周りはぼかした同じ絵で埋める）
+      + (() => { const a = noWhite(ART[id]()), T = 'translate(9 13) scale(.91)';
+        return `<mask id="md1"><g transform="${T}" filter="url(#mlum1)">${a}</g></mask><mask id="md2"><g transform="${T}" filter="url(#mlum2)">${a}</g></mask>`
+          + `<rect width="200" height="150" fill="#0d0a10"/>`
+          + `<g transform="${T}"><g filter="url(#mshape)">${a}</g></g>`
+          // 鉛筆のハッチング：暗いところほど濃く、いちばん暗いところは交差させる
+          + `<g filter="url(#mpencil)" style="mix-blend-mode:multiply"><g mask="url(#mgr)"><rect width="200" height="150" fill="url(#phatch)" mask="url(#md1)" opacity=".75"/><rect width="200" height="150" fill="url(#phatch2)" mask="url(#md2)" opacity=".6"/></g></g>`
+          // ペンの輪郭：形の縁にインクの線（地図と同じ揺らぐ線）
+          + `<g transform="${T}" filter="url(#medge)" opacity=".9">${a}</g>`; })()
       + `<rect width="200" height="150" filter="url(#mfiber)" opacity=".22" style="mix-blend-mode:soft-light"/><rect width="200" height="150" filter="url(#mgrain)" opacity=".55" style="mix-blend-mode:multiply"/>`
       + `<rect width="200" height="150" fill="url(#vig2)"/></svg>`;
   }
   // 絵は tools/bakeart.js で前もって webp に焼いて art/ に置いてある（開くたびにフィルターを計算しない）。絵を変えたら焼き直して ART_V を上げる
-  const ART_V = 2;
+  const ART_V = 3;
   const ART_DIR = (() => { try { const c = document.currentScript; return c && c.src ? new URL('art/', c.src).href : 'art/'; } catch (e) { return 'art/'; } })();
   const artURL = id => `${ART_DIR}${id}.webp?v=${ART_V}`;
   function art(id) {
