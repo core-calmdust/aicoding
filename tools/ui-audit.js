@@ -7,7 +7,8 @@
    使い方:
      node tools/ui-audit.js                    … トップページの全ゲーム＋大百科（atlas）
      node tools/ui-audit.js hitofude reversi    … 指定のゲームだけ（大百科の3D卓は atlas:<id>、例 atlas:reversi）
-     オプション: --only=result|tour   --out=/tmp/ui-audit   --v（詳しく）
+     オプション: --only=result|tour|align   --out=/tmp/ui-audit   --v（詳しく）
+     align: 遊ぶ画面の「揃い」（幅の広い札・盤・下のボタン帯の左右の端 ±2px、同じ行の札の上端・高さ ±2px。claude/quality-bar.md）
    サーバーは不要（リポジトリのファイルを request routing で返す。外への通信は止める）。
 
    1. 結果（result）: ゲームごとの手順（下の R）で対局・問題を始め、最後まで終える（投了・クリア・失敗・時間切れ）。
@@ -367,6 +368,57 @@ async function auditTour(browser, game, rec, res) {
   await ctx.close();
 }
 
+// ---------------------------------------------------------------- 3. alignment (揃い) — claude/quality-bar.md 4.
+// The play screen (after the first end's start steps), phone 390×844: the wide blocks (top cards, board, bottom button strip) share
+// one left and one right edge (±2 px), and cards in one row share top and height (±2 px). Measured, listed; each miss is ALIGN.
+async function auditAlign(browser, game, rec, res) {
+  const ctx = await newCtx(browser); await routeFor(ctx, game, rec);
+  const page = await ctx.newPage(); page.on('dialog', d => d.dismiss().catch(() => {}));
+  const tag = `${game}/align`;
+  try {
+    await page.goto(BASE + game + '/', { timeout: 180000, waitUntil: 'load' }); await sleep(page, 2500); await dismiss(page);
+    const end = Object.values(rec.ends || {})[0]; if (end) { await run(page, end.start || [], rec); await sleep(page, 1500); await dismiss(page); }
+    const m = await page.evaluate(() => {
+      const W = innerWidth, H = innerHeight;
+      const card = e => { const s = getComputedStyle(e); const bg = s.backgroundColor, a = /rgba?\(([^)]+)\)/.exec(bg); const alpha = a ? (a[1].split(',')[3] === undefined ? 1 : +a[1].split(',')[3]) : 0; return alpha > .04 || s.backgroundImage !== 'none' || parseFloat(s.borderTopWidth) > 0 || s.boxShadow !== 'none' || e.tagName === 'CANVAS'; };
+      const shown = e => { const r = e.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return false; for (let n = e; n && n.nodeType === 1; n = n.parentElement) { const s = getComputedStyle(n); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity < .05) return false; } return true; };
+      const nm = e => (e.id ? '#' + e.id : e.tagName.toLowerCase()) + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/)[0] : '');
+      // wide blocks: the outermost card-like elements ≥ 60 % of the width, not a full-window layer, not the page's own background
+      const blocks = [];
+      const walk = (n, d) => { for (const e of n.children) { if (/^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(e.tagName)) continue; if (getComputedStyle(e).display === 'contents') { if (d < 10) walk(e, d + 1); continue; } if (!shown(e)) continue; const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+        const full = (r.width >= W - 1 && r.height >= H * .9) || s.pointerEvents === 'none' || /toast|tip|fx/i.test(typeof e.className === 'string' ? e.className + ' ' + e.id : e.id);   // (passing toasts, effect layers: not part of the layout)
+        if (!full && (s.position !== 'fixed' || r.height < H * .4) && r.width >= W * .6 && r.width < W - 1 && r.height >= 24 && card(e)) blocks.push({ e, n: nm(e), l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), h: Math.round(r.height) });
+        if (d < 10) walk(e, d + 1); } };
+      walk(document.body, 0);
+      let own = blocks;
+      own = own.filter(b => !own.some(o => o !== b && o.e.contains(b.e))).map(b => { delete b.e; return b; });   // (a block inside another — the board in its frame — is that one's content)
+      blocks.length = 0; own.forEach(b => blocks.push(b));
+      // rows: two or more card-like siblings side by side
+      const rows = [];
+      document.querySelectorAll('body *').forEach(p => { if (!shown(p)) return; const ks0 = [...p.children].filter(c => shown(c) && card(c) && getComputedStyle(c).position !== 'absolute' && getComputedStyle(c).position !== 'fixed');
+        // the same kind of card only (same tag and first class): an icon button beside a title is not a row of cards
+        const kind = c => c.tagName + '.' + (typeof c.className === 'string' ? c.className.trim().split(/\s+/)[0] : ''); const kc = {}; ks0.forEach(c => kc[kind(c)] = (kc[kind(c)] || 0) + 1); const ks = ks0.filter(c => kc[kind(c)] >= 2); if (ks.length < 2) return;
+        const rs = ks.map(c => ({ c, r: c.getBoundingClientRect() })).filter(x => x.r.width < W * .7 && x.r.height >= 20 && x.r.height < H * .5);
+        // in one row: overlapping vertical ranges, side by side
+        const grp = []; rs.forEach(x => { const g = grp.find(g => Math.abs(g[0].r.top + g[0].r.height / 2 - (x.r.top + x.r.height / 2)) < Math.min(g[0].r.height, x.r.height) / 2); if (g) g.push(x); else grp.push([x]); });
+        grp.filter(g => g.length >= 2).forEach(g => { const tops = g.map(x => x.r.top), hs = g.map(x => x.r.height); const dt = Math.max(...tops) - Math.min(...tops), dh = Math.max(...hs) - Math.min(...hs);
+          rows.push({ p: nm(p), n: g.length, dt: Math.round(dt * 10) / 10, dh: Math.round(dh * 10) / 10, k: g.map(x => nm(x.c)).slice(0, 4).join(' ') }); }); });
+      return { blocks, rows };
+    });
+    // the common edge: the most frequent left (and right) among the blocks
+    const mode = (a, wide) => { const c = {}; a.forEach(v => c[v] = (c[v] || 0) + 1); const top = Math.max(...Object.values(c)); const t = Object.keys(c).filter(k => c[k] === top).map(Number); return t.length === 1 ? t[0] : wide; };   // (a tie: the widest block's edge)
+    if (m.blocks.length >= 2) {
+      const wb = m.blocks.slice().sort((x, y) => (y.r - y.l) - (x.r - x.l))[0]; const L = mode(m.blocks.map(b => b.l), wb.l), Rr = mode(m.blocks.map(b => b.r), wb.r);
+      const off = m.blocks.filter(b => Math.abs(b.l - L) > 2 || Math.abs(b.r - Rr) > 2);
+      res.info.push(`揃い: 幅の広い札・盤・帯 ${m.blocks.length} 個、共通の端 左 ${L} 右 ${Rr}（${m.blocks.map(b => `${b.n} ${b.l}–${b.r}`).join(', ')}）`);
+      for (const b of off) res.fails.push({ type: Math.abs((b.l - L) + (b.r - Rr)) <= 2 && b.l - L > 2 ? 'ALIGNW' : 'ALIGN', where: tag, how: `${b.n}（y=${b.t}）の端が 左 ${b.l}（${b.l - L >= 0 ? '+' : ''}${b.l - L}）右 ${b.r}（${b.r - Rr >= 0 ? '+' : ''}${b.r - Rr}）` });
+    } else res.info.push(`揃い: 幅の広い札が ${m.blocks.length} 個（比べられない）${m.blocks.map(b => ` ${b.n} ${b.l}–${b.r} h${b.h}`).join(",")}`);
+    for (const r of m.rows) if (r.dt > 2 || r.dh > 2) res.fails.push({ type: 'ALIGNROW', where: tag, how: `${r.p} の同じ行の札 ${r.n} 個（${r.k}）で 上端の差 ${r.dt}px・高さの差 ${r.dh}px` });
+    await page.screenshot({ path: path.join(OUT, `${game}-align.png`) }).catch(() => {});
+  } catch (e) { res.errors.push(`${tag}: ${e.message.slice(0, 160)}`); }
+  await ctx.close();
+}
+
 (async () => {
   const browser = await PW.chromium.launch({ args: ['--disable-gpu-vsync', '--js-flags=--max-old-space-size=512'] });
   const all = [];
@@ -375,8 +427,9 @@ async function auditTour(browser, game, rec, res) {
     const rec = R[g];
     if (!rec) { res.info.push('手順なし（未対応）'); }
     else {
-      if (opt.only !== 'tour') await auditResult(browser, g, rec, res).catch(e => res.errors.push('result: ' + e.message.slice(0, 160)));
-      if (opt.only !== 'result' && rec.tour !== false) await auditTour(browser, g, rec, res).catch(e => res.errors.push('tour: ' + e.message.slice(0, 160)));
+      if (opt.only !== 'tour' && opt.only !== 'align') await auditResult(browser, g, rec, res).catch(e => res.errors.push('result: ' + e.message.slice(0, 160)));
+      if (opt.only === 'align') await auditAlign(browser, g, rec, res).catch(e => res.errors.push('align: ' + e.message.slice(0, 160)));
+      else if (opt.only !== 'result' && rec.tour !== false) await auditTour(browser, g, rec, res).catch(e => res.errors.push('tour: ' + e.message.slice(0, 160)));
     }
     all.push(res);
     console.log(`${g}: 失敗 ${res.fails.length}  注意 ${res.warn.length}  (${((Date.now() - t0) / 1000) | 0}s)`);
