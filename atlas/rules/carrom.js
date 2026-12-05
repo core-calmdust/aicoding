@@ -1,6 +1,6 @@
 /* =====================================================================
-   Carrom — rules tour on the 3D table (atlas/models/carrom.js), told by the guide character Otto (the otter who slides on his
-   belly like a carrom man). Pages: the board and the pockets, placing the striker, flicking a man in, your colour and striking
+   Carrom — rules tour on the 3D table (atlas/models/carrom.js), told by the guide character Powdan / パウダン (the tin of board
+   powder, av/powdan-1, atlas/avatars/boss/carrom.js; Otto the otter until 2026-12-05). Pages: the board and the pockets, placing the striker, flicking a man in, your colour and striking
    again (a cut), the queen and covering it, the striker in a pocket (a foul), how a board is won. Every page after the first
    has a task on the 3D board; the flicks are helped a little (an aim close to the right line is set on it, the power too),
    so a first-timer gets them in. The words are Otto's own, in all 14 languages.
@@ -10,38 +10,38 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const GUIDE = '../images/atlas/av/otter-1.webp';
+  const GUIDE = '../images/atlas/av/powdan-1.webp';
   const UI = {
-    ja: { name: 'オットー', next: 'つぎへ', back: 'もどる', start: '対局してみる', again: 'もういちど', tapIt: '盤の上でやってみよう', watch: 'タップしてお手本', origin: 'インド', players: '2人（4人のダブルスも）', time: '1ボード 約10〜20分' },
-    en: { name: 'Otto', next: 'Next', back: 'Back', start: "Let's play", again: 'Again', tapIt: 'Try it on the board', watch: 'Tap to watch', origin: 'India', players: '2 players (or 4 in doubles)', time: 'about 10–20 min a board' },
-    zh: { name: '奥托', next: '下一步', back: '返回', start: '开始对局', again: '再来一次', tapIt: '在棋盘上试试', watch: '点击看示范', origin: '印度', players: '2人（也可4人双打）', time: '每局约10–20分钟' },
-    'zh-TW': { name: '奧托', next: '下一步', back: '返回', start: '來對局吧', again: '再一次', tapIt: '在棋盤上試試', watch: '點一下看示範', origin: '印度', players: '2人（也可4人雙打）', time: '每局約10–20分鐘' },
-    ko: { name: '오토', next: '다음', back: '이전', start: '대국하기', again: '다시', tapIt: '판 위에서 해 봐', watch: '탭해서 시범 보기', origin: '인도', players: '2명 (4명 복식도)', time: '보드당 약 10~20분' },
-    es: { name: 'Otto', next: 'Siguiente', back: 'Atrás', start: 'A jugar', again: 'Otra vez', tapIt: 'Pruébalo en el tablero', watch: 'Toca para verlo', origin: 'India', players: '2 jugadores (o 4 en dobles)', time: 'unos 10–20 min por tablero' },
-    fr: { name: 'Otto', next: 'Suivant', back: 'Retour', start: 'Jouer', again: 'Encore', tapIt: 'Essaie sur le plateau', watch: 'Touche pour voir', origin: 'Inde', players: '2 joueurs (ou 4 en double)', time: 'environ 10–20 min par plateau' },
-    pt: { name: 'Otto', next: 'Próximo', back: 'Voltar', start: 'Jogar', again: 'De novo', tapIt: 'Tente no tabuleiro', watch: 'Toque para ver', origin: 'Índia', players: '2 jogadores (ou 4 em duplas)', time: 'cerca de 10–20 min por tabuleiro' },
-    de: { name: 'Otto', next: 'Weiter', back: 'Zurück', start: 'Spielen', again: 'Nochmal', tapIt: 'Probier es auf dem Brett', watch: 'Tippen zum Zuschauen', origin: 'Indien', players: '2 Spieler (oder 4 im Doppel)', time: 'etwa 10–20 Min. pro Board' },
-    ru: { name: 'Отто', next: 'Далее', back: 'Назад', start: 'Сыграем', again: 'Ещё раз', tapIt: 'Попробуй на доске', watch: 'Нажми, чтобы посмотреть', origin: 'Индия', players: '2 игрока (или 4 в парах)', time: 'около 10–20 мин на доску' },
-    tr: { name: 'Otto', next: 'İleri', back: 'Geri', start: 'Hadi oynayalım', again: 'Tekrar', tapIt: 'Tahtada dene', watch: 'İzlemek için dokun', origin: 'Hindistan', players: '2 oyuncu (ya da 4 kişilik çiftler)', time: 'tahta başına 10–20 dk' },
-    id: { name: 'Otto', next: 'Berikutnya', back: 'Kembali', start: 'Ayo main', again: 'Lagi', tapIt: 'Coba di papan', watch: 'Ketuk untuk melihat', origin: 'India', players: '2 pemain (atau 4 ganda)', time: 'sekitar 10–20 menit per papan' },
-    hi: { name: 'ओट्टो', next: 'आगे', back: 'पीछे', start: 'खेलें', again: 'फिर से', tapIt: 'बोर्ड पर करके देखो', watch: 'देखने के लिए छुओ', origin: 'भारत', players: '2 खिलाड़ी (या 4 डबल्स में)', time: 'एक बोर्ड लगभग 10–20 मिनट' },
-    ar: { name: 'أوتو', next: 'التالي', back: 'رجوع', start: 'لنلعب', again: 'مرة أخرى', tapIt: 'جرّب على اللوحة', watch: 'المس لتشاهد', origin: 'الهند', players: 'لاعبان (أو 4 زوجيًا)', time: 'نحو 10–20 دقيقة للوحة' },
+    ja: { name: 'パウダン', next: 'つぎへ', back: 'もどる', start: '対局してみる', again: 'もういちど', tapIt: '盤の上でやってみよう', watch: 'タップしてお手本', origin: 'インド', players: '2人（4人のダブルスも）', time: '1ボード 約10〜20分' },
+    en: { name: 'Powdan', next: 'Next', back: 'Back', start: "Let's play", again: 'Again', tapIt: 'Try it on the board', watch: 'Tap to watch', origin: 'India', players: '2 players (or 4 in doubles)', time: 'about 10–20 min a board' },
+    zh: { name: '粉粉罐', next: '下一步', back: '返回', start: '开始对局', again: '再来一次', tapIt: '在棋盘上试试', watch: '点击看示范', origin: '印度', players: '2人（也可4人双打）', time: '每局约10–20分钟' },
+    'zh-TW': { name: '粉粉罐', next: '下一步', back: '返回', start: '來對局吧', again: '再一次', tapIt: '在棋盤上試試', watch: '點一下看示範', origin: '印度', players: '2人（也可4人雙打）', time: '每局約10–20分鐘' },
+    ko: { name: '파우단', next: '다음', back: '이전', start: '대국하기', again: '다시', tapIt: '판 위에서 해 봐', watch: '탭해서 시범 보기', origin: '인도', players: '2명 (4명 복식도)', time: '보드당 약 10~20분' },
+    es: { name: 'Powdan', next: 'Siguiente', back: 'Atrás', start: 'A jugar', again: 'Otra vez', tapIt: 'Pruébalo en el tablero', watch: 'Toca para verlo', origin: 'India', players: '2 jugadores (o 4 en dobles)', time: 'unos 10–20 min por tablero' },
+    fr: { name: 'Powdan', next: 'Suivant', back: 'Retour', start: 'Jouer', again: 'Encore', tapIt: 'Essaie sur le plateau', watch: 'Touche pour voir', origin: 'Inde', players: '2 joueurs (ou 4 en double)', time: 'environ 10–20 min par plateau' },
+    pt: { name: 'Powdan', next: 'Próximo', back: 'Voltar', start: 'Jogar', again: 'De novo', tapIt: 'Tente no tabuleiro', watch: 'Toque para ver', origin: 'Índia', players: '2 jogadores (ou 4 em duplas)', time: 'cerca de 10–20 min por tabuleiro' },
+    de: { name: 'Powdan', next: 'Weiter', back: 'Zurück', start: 'Spielen', again: 'Nochmal', tapIt: 'Probier es auf dem Brett', watch: 'Tippen zum Zuschauen', origin: 'Indien', players: '2 Spieler (oder 4 im Doppel)', time: 'etwa 10–20 Min. pro Board' },
+    ru: { name: 'Паудан', next: 'Далее', back: 'Назад', start: 'Сыграем', again: 'Ещё раз', tapIt: 'Попробуй на доске', watch: 'Нажми, чтобы посмотреть', origin: 'Индия', players: '2 игрока (или 4 в парах)', time: 'около 10–20 мин на доску' },
+    tr: { name: 'Powdan', next: 'İleri', back: 'Geri', start: 'Hadi oynayalım', again: 'Tekrar', tapIt: 'Tahtada dene', watch: 'İzlemek için dokun', origin: 'Hindistan', players: '2 oyuncu (ya da 4 kişilik çiftler)', time: 'tahta başına 10–20 dk' },
+    id: { name: 'Powdan', next: 'Berikutnya', back: 'Kembali', start: 'Ayo main', again: 'Lagi', tapIt: 'Coba di papan', watch: 'Ketuk untuk melihat', origin: 'India', players: '2 pemain (atau 4 ganda)', time: 'sekitar 10–20 menit per papan' },
+    hi: { name: 'पाउडन', next: 'आगे', back: 'पीछे', start: 'खेलें', again: 'फिर से', tapIt: 'बोर्ड पर करके देखो', watch: 'देखने के लिए छुओ', origin: 'भारत', players: '2 खिलाड़ी (या 4 डबल्स में)', time: 'एक बोर्ड लगभग 10–20 मिनट' },
+    ar: { name: 'باودان', next: 'التالي', back: 'رجوع', start: 'لنلعب', again: 'مرة أخرى', tapIt: 'جرّب على اللوحة', watch: 'المس لتشاهد', origin: 'الهند', players: 'لاعبان (أو 4 زوجيًا)', time: 'نحو 10–20 دقيقة للوحة' },
   };
   const HELLO = {
-    ja: 'やあ！ おなかで滑るのが得意なカワウソ、<b>オットー</b>だよ。<b>キャロム</b>はインド生まれのおはじき。指で<b>ストライカー</b>をはじいて、<b>自分の色の駒を全部ポケットに入れたら勝ち</b>！',
-    en: 'Hi! I’m <b>Otto</b>, the otter who slides on his tummy. <b>Carrom</b> is India’s flicking game: flick the <b>striker</b> with a finger and <b>sink all the men of your colour</b> to win!',
-    zh: '嗨！我是最会用肚子滑行的水獭<b>奥托</b>。<b>克朗棋</b>是印度的弹子游戏：用手指弹<b>击子</b>，<b>把自己颜色的子全部打进袋就赢</b>！',
-    'zh-TW': '嗨！我是最會用肚子滑行的水獺<b>奧托</b>。<b>克朗棋</b>是印度的彈子遊戲：用手指彈<b>擊子</b>，<b>把自己顏色的子全部打進袋就贏</b>！',
-    ko: '안녕! 배로 미끄러지기 선수인 수달 <b>오토</b>야. <b>캐롬</b>은 인도의 알까기 게임이야. 손가락으로 <b>스트라이커</b>를 튕겨서 <b>내 색 말을 전부 포켓에 넣으면 승리</b>!',
-    es: '¡Hola! Soy <b>Otto</b>, la nutria que se desliza sobre la barriga. El <b>carrom</b> es el juego de dedo de la India: lanza el <b>striker</b> y <b>mete todas las fichas de tu color</b> para ganar.',
-    fr: 'Salut ! Moi, c’est <b>Otto</b>, la loutre qui glisse sur le ventre. Le <b>carrom</b> est le jeu de pichenette de l’Inde : chasse le <b>striker</b> du doigt et <b>empoche tous les pions de ta couleur</b> pour gagner !',
-    pt: 'Oi! Sou o <b>Otto</b>, a lontra que desliza de barriga. O <b>carrom</b> é o jogo de peteleco da Índia: dê um peteleco no <b>striker</b> e <b>encaçape todas as peças da sua cor</b> para vencer!',
-    de: 'Hallo! Ich bin <b>Otto</b>, der Otter, der auf dem Bauch rutscht. <b>Carrom</b> ist Indiens Schnippspiel: Schnipp den <b>Striker</b> mit dem Finger und <b>versenk alle Steine deiner Farbe</b>!',
-    ru: 'Привет! Я <b>Отто</b>, выдра, которая катается на пузе. <b>Карром</b> — индийская игра в щелчки: щёлкай пальцем <b>страйкер</b> и <b>забей все фишки своего цвета</b>, чтобы победить!',
-    tr: 'Merhaba! Ben <b>Otto</b>, karnının üstünde kayan su samuru. <b>Carrom</b> Hindistan’ın fiske oyunu: <b>vurucuyu</b> parmağınla fiskele ve <b>kendi rengindeki tüm taşları cebe sok</b>!',
-    id: 'Hai! Aku <b>Otto</b>, berang-berang yang jago meluncur pakai perut. <b>Karambol</b> adalah permainan sentil dari India: sentil <b>striker</b> dan <b>masukkan semua biji warnamu</b> untuk menang!',
-    hi: 'नमस्ते! मैं <b>ओट्टो</b> हूँ, पेट के बल फिसलने वाला ऊदबिलाव। <b>कैरम</b> भारत का खेल है: उँगली से <b>स्ट्राइकर</b> मारो और <b>अपने रंग की सारी गोटियाँ पॉकेट में डालकर</b> जीतो!',
-    ar: 'مرحبًا! أنا <b>أوتو</b>، القضاعة التي تنزلق على بطنها. <b>الكيرم</b> لعبة النقر الهندية: انقر <b>الضارب</b> بإصبعك و<b>أدخل كل قطع لونك في الجيوب</b> لتفوز!',
+    ja: 'やあ！ ボクは<b>パウダン</b>。盤にまく<b>粉の缶</b>なんだ。ボクの粉で駒がスーッと滑るよ。<b>キャロム</b>はインド生まれのおはじき。指で<b>ストライカー</b>をはじいて、<b>自分の色の駒を全部ポケットに入れたら勝ち</b>！',
+    en: 'Hi! I’m <b>Powdan</b>, the <b>tin of powder</b> you dust on the board — it makes the men glide. <b>Carrom</b> is India’s flicking game: flick the <b>striker</b> with a finger and <b>sink all the men of your colour</b> to win!',
+    zh: '嗨！我是<b>粉粉罐</b>，撒在棋盘上的<b>粉末罐</b>，有了我，棋子滑得飞快。<b>克朗棋</b>是印度的弹子游戏：用手指弹<b>击子</b>，<b>把自己颜色的子全部打进袋就赢</b>！',
+    'zh-TW': '嗨！我是<b>粉粉罐</b>，撒在棋盤上的<b>粉末罐</b>，有了我，棋子滑得飛快。<b>克朗棋</b>是印度的彈子遊戲：用手指彈<b>擊子</b>，<b>把自己顏色的子全部打進袋就贏</b>！',
+    ko: '안녕! 나는 <b>파우단</b>, 판에 뿌리는 <b>가루 통</b>이야. 내 가루 덕분에 말이 쓱쓱 미끄러지지. <b>캐롬</b>은 인도의 알까기 게임이야. 손가락으로 <b>스트라이커</b>를 튕겨서 <b>내 색 말을 전부 포켓에 넣으면 승리</b>!',
+    es: '¡Hola! Soy <b>Powdan</b>, la <b>lata de polvo</b> que se echa en el tablero para que las fichas resbalen. El <b>carrom</b> es el juego de dedo de la India: lanza el <b>striker</b> y <b>mete todas las fichas de tu color</b> para ganar.',
+    fr: 'Salut ! Moi, c’est <b>Powdan</b>, la <b>boîte de poudre</b> qu’on saupoudre sur le plateau pour faire glisser les pions. Le <b>carrom</b> est le jeu de pichenette de l’Inde : chasse le <b>striker</b> du doigt et <b>empoche tous les pions de ta couleur</b> pour gagner !',
+    pt: 'Oi! Sou o <b>Powdan</b>, a <b>lata de pó</b> que se espalha no tabuleiro para as peças deslizarem. O <b>carrom</b> é o jogo de peteleco da Índia: dê um peteleco no <b>striker</b> e <b>encaçape todas as peças da sua cor</b> para vencer!',
+    de: 'Hallo! Ich bin <b>Powdan</b>, die <b>Puderdose</b>, die man aufs Brett streut, damit die Steine gleiten. <b>Carrom</b> ist Indiens Schnippspiel: Schnipp den <b>Striker</b> mit dem Finger und <b>versenk alle Steine deiner Farbe</b>!',
+    ru: 'Привет! Я <b>Паудан</b>, <b>баночка пудры</b>, которой посыпают доску, чтобы фишки скользили. <b>Карром</b> — индийская игра в щелчки: щёлкай пальцем <b>страйкер</b> и <b>забей все фишки своего цвета</b>, чтобы победить!',
+    tr: 'Merhaba! Ben <b>Powdan</b>, taşlar kaysın diye tahtaya serpilen <b>pudra kutusu</b>. <b>Carrom</b> Hindistan’ın fiske oyunu: <b>vurucuyu</b> parmağınla fiskele ve <b>kendi rengindeki tüm taşları cebe sok</b>!',
+    id: 'Hai! Aku <b>Powdan</b>, <b>kaleng bedak</b> yang ditaburkan di papan supaya biji meluncur. <b>Karambol</b> adalah permainan sentil dari India: sentil <b>striker</b> dan <b>masukkan semua biji warnamu</b> untuk menang!',
+    hi: 'नमस्ते! मैं <b>पाउडन</b> हूँ, बोर्ड पर छिड़का जाने वाला <b>पाउडर का डिब्बा</b>, जिससे गोटियाँ फिसलती हैं। <b>कैरम</b> भारत का खेल है: उँगली से <b>स्ट्राइकर</b> मारो और <b>अपने रंग की सारी गोटियाँ पॉकेट में डालकर</b> जीतो!',
+    ar: 'مرحبًا! أنا <b>باودان</b>، <b>علبة المسحوق</b> التي تُرشّ على اللوح لتنزلق القطع. <b>الكيرم</b> لعبة النقر الهندية: انقر <b>الضارب</b> بإصبعك و<b>أدخل كل قطع لونك في الجيوب</b> لتفوز!',
   };
   const VOICE = {
     ja: {
