@@ -17,11 +17,11 @@ const STEPS = [
   { id: 'months', ch: 1, center: true, pics: [[0, 1, 2, 3], [8, 9, 10, 11]] },
   { id: 'kinds', ch: 1, center: true, pics: [[0, 4, 1, 2]], labels: true },
   { id: 'table', ch: 1, at: ['#myHand', '#field', '#deck', '#myCaps'] },
-  { id: 'play1', ch: 2, act: 9, at: ['#myHand ' + card(9), '#field ' + card(8)], done: s => s.log.length >= 1 && s.log[0].card === 9 },
+  { id: 'play1', ch: 2, act: 9, at: ['#myHand ' + card(9), '#field ' + card(8)], glow: ['#myHand ' + card(9)],   /* (2026-12-05) only the card to play glows; the field's card is shown, not lit */ done: s => s.log.length >= 1 && s.log[0].card === 9 },
   { id: 'drew', ch: 2, at: ['#myCaps', '#deck'], when: s => s.log.length >= 2 },
   { id: 'opp', ch: 2, at: ['#oppCaps', '#field ' + card(47)], when: s => s.turn === 0 && s.phase === 'play' && s.log.length >= 4 },
-  { id: 'play2', ch: 2, act: 32, at: ['#myHand ' + card(32), '#field ' + card(33)], done: s => s.log.some(e => e.card === 32) },
-  { id: 'koi', ch: 2, top: true, when: s => s.phase === 'koi', done: s => s.phase === 'over', wait: true },
+  { id: 'play2', ch: 2, act: 32, at: ['#myHand ' + card(32), '#field ' + card(33)], glow: ['#myHand ' + card(32)], done: s => s.log.some(e => e.card === 32) },
+  { id: 'koi', ch: 2, top: true, at: ['#koiOverlay.on #btnStop'], when: s => s.phase === 'koi', done: s => s.phase === 'over', wait: true },   /* the 勝負 button glows */
   { id: 'result', ch: 2, top: true, when: s => s.phase === 'over', wait: 'res' },
   { id: 'yaku', ch: 3, center: true, table: true },
   { id: 'double', ch: 3, center: true },
@@ -288,11 +288,12 @@ function draw() {
 }
 function place() {
   const st = cur(); if (!st || !layer) return;
-  const targets = (st.at || []).map(el).filter(Boolean);
+  const vis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  const targets = (st.at || []).map(el).filter(e => e && vis(e)), lit = st.glow ? st.glow.map(el).filter(e => e && vis(e)) : targets;
   // glow on the cards asked for
   document.querySelectorAll('.hf.tu-want').forEach(e => e.classList.remove('tu-want'));
-  if (st.act != null) (st.at || []).forEach(sel => { const e = el(sel); if (e && e.classList.contains('hf')) e.classList.add('tu-want'); });
-  rings.innerHTML = targets.map(e => { const r = e.getBoundingClientRect(); return `<div class="tu-ring" style="left:${r.left - 6}px;top:${r.top - 6}px;width:${r.width + 12}px;height:${r.height + 12}px"></div>`; }).join('');
+  if (st.act != null) lit.forEach(e => { if (e.classList.contains('hf')) e.classList.add('tu-want'); });
+  rings.innerHTML = lit.map(e => { const r = e.getBoundingClientRect(); return `<div class="tu-ring" style="left:${r.left - 6}px;top:${r.top - 6}px;width:${r.width + 12}px;height:${r.height + 12}px"></div>`; }).join('');
   const mask = layer.querySelector('.tu-mask path'), W = innerWidth, H = innerHeight;
   let d = `M0 0H${W}V${H}H0Z`;
   targets.forEach(e => { const r = e.getBoundingClientRect(); d += `M${r.left - 6} ${r.top - 6}h${r.width + 12}v${r.height + 12}h${-r.width - 12}Z`; });
@@ -322,6 +323,7 @@ function go(i) {
   if (st.when && !st.when(A.state().s)) { box.innerHTML = ''; layer.classList.add('pass', 'dim0'); rings.innerHTML = ''; layer.querySelector('.tu-mask path').setAttribute('d', ''); return; }
   layer.classList.remove('dim0');
   draw();
+  [250, 800].forEach(ms => setTimeout(() => { if (running && cur() === st) place(); }, ms));   // a dialog opening just after (勝負 / こいこい): ring its button
 }
 function ok() {
   A.sfx('ok');

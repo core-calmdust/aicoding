@@ -94,7 +94,8 @@ function board(api, html) {
   let cw = 150;
   for (const bl of blocks) {
     const n = bl.querySelectorAll('.hf').length || 1, piles = bl.classList.contains('hfr-piles') ? bl.children.length : 0, pairGap = bl.classList.contains('hfr-pair') ? 24 : 0;
-    cw = Math.min(cw, (w - 8 - pairGap - piles * 16 - Math.max(0, piles - 1) * 8 - (piles ? (n - piles) * 4 : (n - 1) * 8)) / n);
+    const cg = parseFloat(getComputedStyle(bl.querySelector('.hfr-cards') || bl).columnGap) || 8;   // the row's own gap (phones held sideways: narrower)
+    cw = Math.min(cw, (w - 8 - pairGap - piles * 16 - Math.max(0, piles - 1) * 8 - (piles ? (n - piles) * 4 : (n - 1) * cg)) / n);
   }
   // the buttons may wrap to two lines on a phone: measure them
   const bt = b.querySelector('.hfr-btns'), extra = (bt ? bt.offsetHeight + 8 : 0) + (b.querySelector('.hfr-piles') ? 34 : 0);

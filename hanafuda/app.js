@@ -193,7 +193,7 @@ function finishMatch() {
   $('#resClose').style.display = '';
   $('#resNext').textContent = t('match.again');
   $('#resNext').onclick = () => { closeOv('#resOverlay'); openNew(); };
-  openOv('#resOverlay'); render();
+  resHome(true); openOv('#resOverlay'); render();
 }
 
 /* ---------------- input ---------------- */
@@ -211,8 +211,25 @@ function onField(id) {
 }
 
 /* ---------------- dialogs ---------------- */
-function openOv(sel) { $(sel).classList.add('on'); }
-function closeOv(sel) { $(sel).classList.remove('on'); }
+function openOv(sel) { $(sel).classList.add('on'); if (sel === '#resOverlay') resTop(); }
+function closeOv(sel) { $(sel).classList.remove('on'); if (sel === '#resOverlay') { document.documentElement.classList.remove('res-on'); $('#resOverlay').style.top = ''; } }
+// (2026-12-05) the result dialog (a month / the match) never covers the header: its ‹ / home work with one tap while it is open.
+// A header bar along the top (PC .hb, phone .brand): the dark backdrop starts below it. The phone's landscape side bar: lifted above the backdrop.
+function resTop() {
+  const ov = $('#resOverlay'); if (!ov.classList.contains('on')) return;
+  document.documentElement.classList.add('res-on'); ov.style.top = '';
+  const hb = document.querySelector('header.hb'), el = hb && getComputedStyle(hb).display !== 'none' ? hb : document.querySelector('.brand');
+  if (!el) return; const r = el.getBoundingClientRect();
+  if (r.width > innerWidth * 0.5 && r.top <= 1 && r.bottom > 0) ov.style.top = Math.round(r.bottom) + 'px';
+}
+addEventListener('resize', resTop);
+const HOME_L = { ja: 'ホームへ', en: 'Home', zh: '返回首页', 'zh-TW': '返回首頁', ko: '홈으로', es: 'Inicio', fr: 'Accueil', pt: 'Início', de: 'Startseite', ru: 'Домой', tr: 'Ana sayfa', id: 'Beranda', hi: 'होम', ar: 'الرئيسية' };
+// the match-end dialog: [閉じる] [ホームへ] [もう一局] (the home link goes where the header's home goes: the Atlas or the top page)
+function resHome(on) {
+  const b = $('#resHome'), a = document.querySelector('a.snd.home');
+  b.hidden = !on; $('#resOverlay .modal-actions').classList.toggle('tri', !!on);
+  if (on) { b.textContent = HOME_L[LANG] || HOME_L.en; b.href = a ? a.href : '../'; }
+}
 function ylist(list) { return '<ul class="ylist">' + list.map(y => `<li><span>${esc(t('y.' + y.id))}</span><b>${esc(t('res.pts', { n: y.pts }))}</b></li>`).join('') + '</ul>'; }
 async function showKoi() {
   const s = D.m.s, y = HF.yaku(s.caps[ME], s.o);
@@ -237,7 +254,7 @@ function showResult(r, last) {
   }
   h += `<p class="note">${esc(t('monthOf', { n: D.m.k + 1, m: D.m.months }))} ・ ${esc(t('you'))} ${D.m.scores[0]} − ${D.m.scores[1]} ${esc(t('cpu'))}</p>`;
   if (!D.m.tut && window.HFReview && (D.m.dec || []).length) h += `<p style="text-align:center;margin-top:10px"><button type="button" class="mbtn" id="resReview">${esc(HFRated.r('rv'))}</button></p>`;
-  $('#resBody').innerHTML = h;
+  $('#resBody').innerHTML = h; resHome(false);
   $('#resClose').style.display = D.m.tut ? 'none' : '';
   const rvb = document.getElementById('resReview');
   if (rvb) rvb.onclick = () => {
@@ -561,7 +578,9 @@ $('#btnResign').onclick = () => {
 $('#btnRules').onclick = () => { if (window.HFRules) HFRules.open(); };
 $('#btnLesson').onclick = () => { if (window.HFLessons) HFLessons.open(); };
 $$('.overlay').forEach(o => o.addEventListener('click', e => { if (e.target === o && (o.id === 'rulesOverlay' || o.id === 'lessonOverlay' || o.id === 'newOverlay')) o.classList.remove('on'); }));
-addEventListener('keydown', e => { if (e.key === 'Escape') ['#newOverlay', '#rulesOverlay', '#lessonOverlay'].forEach(closeOv); });
+// (2026-12-05) a lesson question's 「一覧へ」 is what the browser's back presses (data-ovback-close): the Esc that shared/overlayback.js
+// sends right after it must not close the lesson dialog as well (window.HFLsBack = the time of that step back to the list)
+addEventListener('keydown', e => { if (e.key === 'Escape') ['#newOverlay', '#rulesOverlay', '#lessonOverlay'].forEach(s => { if (s === '#lessonOverlay' && Date.now() - (window.HFLsBack || 0) < 300) return; closeOv(s); }); });
 addEventListener('resize', () => fitCards());
 $('#mTabs').addEventListener('click', e => { const b = e.target.closest('[data-pt]'); if (!b) return; const el = b.dataset.pt === 'coach' ? $('#coachBox') : b.dataset.pt === 'online' ? $('#onlineBox') : $('#logBox'); el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 
@@ -582,7 +601,7 @@ function tutEnd() {
 }
 /* ---------------- shared parts ---------------- */
 const curGame = () => VAR() ? set.game : 'koikoi';
-window.HFApp = { tutStart, tutEnd, state: () => D.m, render, t, esc, sfx, cardName, LANG: () => LANG, openOv, closeOv, toast, startMatch: () => openNew(), set, save,
+window.HFApp = { resHome, tutStart, tutEnd, state: () => D.m, render, t, esc, sfx, cardName, LANG: () => LANG, openOv, closeOv, toast, startMatch: () => openNew(), set, save,
   data: () => D, hb: () => HB, openNew, curGame, newWith: g => { openNew(); if (draft.mode === 'rated' && g !== 'koikoi') draft.mode = 'ai'; draft.game = g; ngTab = 'game'; renderNew(); }, isPC: () => matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1040px) and (min-aspect-ratio: 3/4)').matches };
 const VNAME = { koikoi: 'g.koikoi', hachi: 'g.hachi', hana: 'g.hana', oicho: 'g.oicho' };
 if (window.GameRecord) GameRecord.init({ game: 'hanafuda', lang: () => LANG, menu: '.controls',

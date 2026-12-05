@@ -160,7 +160,7 @@ function finishMatch(resigned) {
   $('#resClose').style.display = '';
   $('#resNext').textContent = t('match.again');
   $('#resNext').onclick = () => { A.closeOv('#resOverlay'); A.openNew(); };
-  A.openOv('#resOverlay'); render();
+  A.resHome(true); A.openOv('#resOverlay'); render();
 }
 function resign() {
   const m = cur(); if (!m || m.over) return;
@@ -197,7 +197,7 @@ function showResult3(r, last) {
   const lines = r.lines.filter(l => l.id);
   if (lines.length) h += `<ul class="ylist">${lines.map(l => `<li><span>${E(nm(l.p))}：${E(t('v.y.' + l.id))}</span><b>${E(g === 'hachi' ? (/^sage/.test(l.id) ? money('hachi', l.mon, true) : t('v.kan', { n: l.kan })) : t('v.pt', { n: l.pts }))}</b></li>`).join('')}</ul>`;
   h += `<p class="note">${E(t('monthOf', { n: m.k + 1, m: m.months }))}${s.mult > 1 ? ' ・ ' + E(fieldName(s)) : ''}</p>`;
-  $('#resBody').innerHTML = h;
+  $('#resBody').innerHTML = h; A.resHome(false);
   $('#resClose').style.display = '';
   $('#resNext').textContent = t(last ? 'match.h' : 'res.next');
   $('#resNext').onclick = () => { A.closeOv('#resOverlay'); nextHand(); };
