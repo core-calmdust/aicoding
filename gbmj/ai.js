@@ -127,7 +127,7 @@ function create(o) {
   const usePlans = true;
   const defend = level >= 8 ? Math.min(1, (level - 6) / 10) : 0;
   const Q = level >= 12 ? 0.42 : 0.36;
-  const look = level >= 20 ? 6 : level >= 19 ? 4 : level >= 18 ? 3 : 0;   // 1枚先読みする候補の数（上位レベル）
+  const look = level >= 20 ? 6 : level >= 19 ? 5 : level >= 18 ? 4 : level >= 17 ? 3 : level >= 16 ? 2 : 0;   // 1枚先読みする候補の数（上位レベル）
   const callMargin = 1.03;                     // 鳴くのは今より良くなるとき（測定：控えめに鳴くより強い）
 
   function unseenCounts(r, p) {      // p から見えていない牌の数
