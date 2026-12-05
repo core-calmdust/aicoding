@@ -14,7 +14,7 @@
   const { K, T, V3, blob, mesh, M, ell: ell0, face: face0, alive, INK, noShadow, pl, fixed, goldM, gemM, cone, cyl, tor, put, HATS, PROPS, capeOn: capeOn0 } = AtlasBoss3D.kit;
   const brows = (g, surf, gap, v) => [-1, 1].forEach(s => { const p = surf(s * gap, v), b = mesh(new T.SphereGeometry(1, 16, 10), fixed(INK)); b.scale.set(.1, .028, .02); b.position.copy(p.p).addScaledVector(p.n, .008); b.lookAt(b.position.clone().add(p.n)); b.rotateZ(-s * .32); g.add(b); });
   const stars = (g, y, R = 1.3) => { const n0 = g.children.length; for (let i = 0; i < 7; i++) { const a = Math.PI * (1.05 + i / 6 * .9); K.sparkle(g, [Math.cos(a) * R, y - Math.sin(a) * .7, -.45 + Math.sin(a) * .2], .07 + (i % 3) * .025); } g.children.forEach((ch, i) => { if (i >= n0) ch.userData.fx = true; }); };
-  const LADDER = { 1: { col: 0xa8805a, mix: .82, pat: 'fiber', rough: .85 }, 2: { col: 0x5ac88a, mix: .85, pat: 'jade', rough: .2, cc: .8 }, 3: { col: 0x2ab0b8, mix: 1, pat: 'mosaic', rough: .3, cc: .5, gems: [0x2ab0b8, 0x2a9a6a, 0xc83a2a] } }   // amate bark paper → jade → gold-and-turquoise mosaic (Mexica);
+  const LADDER = { 1: { col: 0xa8805a, mix: .6, pat: 'fiber', rough: .85 }, 2: { col: 0x7ae8b0, mix: 1, pat: 'jade', rough: .2, cc: .8 }, 3: { col: 0x2ab0b8, mix: 1, pat: 'mosaic', rough: .3, cc: .5, gems: [0x2ab0b8, 0x2a9a6a, 0xc83a2a] } }   // amate bark paper → jade → gold-and-turquoise mosaic (Mexica);
   // Lv = the game tool's own material, climbing that game's historical materials (2026-12-05, LADDER above): only the tool parts change —
   // heads, ears and faces (anything inside a creature head), hats, held tools and decals keep theirs; the game's patterns (decals) stay on top.
   const HEAD_MAT = false;   // sugoroku: the dragon's arms and tail share its skin
