@@ -5,12 +5,13 @@
 const W = require('./pw.js');
 const OUT = process.argv[2] || '/tmp/nobiru-aq';
 require('fs').mkdirSync(OUT, { recursive: true });
-const SIZES = [[390, 844, 3], [667, 375, 3], [1024, 768, 2], [1280, 720, 1], [1440, 900, 1], [1920, 1080, 1], [1456, 1533, 2]].filter(([w]) => !process.env.AQ_W || process.env.AQ_W.split(',').includes(String(w)));
+const SIZES = [[390, 844, 3], [667, 375, 3], [1024, 768, 2], [1280, 720, 1], [1440, 900, 1], [1920, 1080, 1], [1456, 1533, 2], [1820, 2020, 2]].filter(([w]) => !process.env.AQ_W || process.env.AQ_W.split(',').includes(String(w)));
 const TONES = (process.env.AQ_T || 'day,night').split(',');
 const SCR = (process.env.AQ_S || 'home,level,play,big,clear,set').split(',');
 const fontProbe = () => { const out = {}; const sel = { label: '#play .pinfo small', num: '#play .pinfo b', time: '#play .ptime', room: '#play .ppal', note: '#play .pnote p', btn: '#play .cbl', hintN: '#play .cb sup' };
   for (const k in sel) { const e = document.querySelector(sel[k]); if (e && e.offsetParent) out[k] = parseFloat(getComputedStyle(e).fontSize); }
-  const B = NobiApp.board; if (B) { const m = B.metrics, r = document.getElementById('pBoardWrap').getBoundingClientRect(); out.cell = +m.cs.toFixed(1); out.area = Math.round(r.width) + '×' + Math.round(r.height); out.roomH = Math.round(m.cs * B.puzzle.h); }
+  const B = NobiApp.board; if (B) { const m = B.metrics, r = document.getElementById('pBoardWrap').getBoundingClientRect(); out.cell = +m.cs.toFixed(1); out.area = Math.round(r.width) + '×' + Math.round(r.height); out.roomH = Math.round(m.cs * B.puzzle.h); const cx = r.left + m.x0 + m.cs * B.puzzle.w / 2, cy = r.top + m.y0 + m.cs * B.puzzle.h / 2, tp = document.querySelector('header.top'), hb = tp && tp.offsetParent ? tp.getBoundingClientRect().bottom : 0; out.dx = +(cx - innerWidth / 2).toFixed(1); out.dy = +(cy - (hb + innerHeight) / 2).toFixed(1);
+    const ct = document.querySelector('#play .pctl').getBoundingClientRect(); out.ctlDy = +((ct.top + ct.bottom) / 2 - cy).toFixed(1); }
   return out; };
 (async () => {
   const b = await W.browser(); const log = [];

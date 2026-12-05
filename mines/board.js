@@ -16,11 +16,14 @@
 const E = window.MinesEngine;
 // ---------------------------------------------------------------- palettes (a skin = a material set; skins.js adds the rest)
 const PAL = {
+  // the hive (2026-12-05 ハチの巣版、案A「はちみつの朝」): warm honey-wood frame, golden wax caps, pale honey cells
+  honey: { id: 'honey', bg: '#fff3d0', rim: ['#c99257', '#93612f'], grainW: '#6b4320', comb: ['#f3c45e', '#dc9c2c'], wall: '#e8ac3e', tile: ['#ffd978', '#f2b53e', '#d8901c'], capRim: '#a8650f', soil: ['#fff6d8', '#fbecc0'], grain: ['#d9a54a', '#fffaf0'], glow: '#c98a12', cap: ['#ffcf3f', '#3a2a12'], spot: '#fffaf0', cloth: ['#7d8ff0', '#3f4fb0'], wave: '#fff1c2', petal: ['#9aa8ff', '#5b6cd8'], drop: '#f0b53a' },
   moss: { bg: '#dfe3cc', rim: ['#b88a58', '#8a6238'], grainW: '#6e4b2a', tile: ['#a3c287', '#8aab6f', '#719358'], speck: ['#cfe3a8', '#4f7a3c'], tuft: '#d3e8b0', soil: ['#f6f0e3', '#f2ecde'], grain: ['#c4b89c', '#fbf8f1'], glow: '#c08a3e', cap: ['#c96b82', '#8e3f57'], spot: '#fbf1de', cloth: ['#e2703f', '#b4472a'], wave: '#fff4d6' },
 };
 // numbers (2026-12-05 判読性優先): the eight inks players know from the genre — blue, green, red, indigo, maroon, teal, near-black,
 // grey — each muted a little (no primaries) and far enough apart in hue or lightness to tell at a glance; every one ≥ 4:1 on the opened ground
 const NUMC = ['', '#2b5fae', '#2e7a34', '#b8402c', '#2a2c80', '#86301e', '#127574', '#24211c', '#736d66'];
+const NUMC_HEX = ['', '#1f54a6', '#2a7530', '#b9381f', '#3a2c90', '#862a16', '#0d6f6d'];   // on the pale honey (#fff6d8): every one ≥ 6:1
 const FONT = '"Jost","Zen Maru Gothic",system-ui,sans-serif';
 function rgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
 const mix = (a, b, k) => { const A = rgb(a), B = rgb(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * k)).join(',')})`; };
@@ -30,9 +33,111 @@ const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x 
 const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
 const ease = { out: t => 1 - Math.pow(1 - t, 3), inOut: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, back: t => { const c = 1.7; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); } };
 
+// ---------------------------------------------------------------- the hive's sprites (hex cells; ho: 1 pointy top, 2 flat top)
+const hexPts = (cx, cy, r, ho) => { const a = []; for (let k = 0; k < 6; k++) { const t = Math.PI / 180 * (60 * k + (ho === 2 ? 0 : -90)); a.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); } return a; };
+const hexPath = (g, cx, cy, r, ho) => { const a = hexPts(cx, cy, r, ho); g.beginPath(); a.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
+function hexSprites(cs, pal, ho) {
+  const S = { cs, tiles: [], soils: [], nums: [], hex: ho };
+  const c0 = cs / 2, R = cs / 2;
+  // a capped cell: a domed wax cap, a raised rim (a light ring just inside the edge, a dark line at it), a soft top light, a few
+  // tiny air bubbles in the wax — still one calm surface: nothing on it competes with a number next to it
+  for (let v = 0; v < 4; v++) {
+    const c = canvasOf(cs, cs), g = c.getContext('2d'), r = R * .9, rn = prng(31 + v * 97 + cs);
+    hexPath(g, c0, c0 + R * .03, r, ho); g.fillStyle = 'rgba(90,50,0,.35)'; g.fill();   // the rim's foot
+    hexPath(g, c0, c0, r, ho); g.save(); g.clip();
+    const gr = g.createRadialGradient(c0 - r * .22, c0 - r * .3, r * .05, c0, c0, r * 1.05); gr.addColorStop(0, pal.tile[0]); gr.addColorStop(.55, pal.tile[1]); gr.addColorStop(1, pal.tile[2]);
+    g.fillStyle = gr; g.fillRect(0, 0, cs, cs);
+    // the raised rim: a pale band just inside the edge, darker below
+    g.lineWidth = r * .16; g.strokeStyle = 'rgba(255,240,190,.38)'; hexPath(g, c0, c0, r * .93, ho); g.stroke();
+    const sh = g.createLinearGradient(0, c0, 0, c0 + r); sh.addColorStop(0, 'rgba(120,60,0,0)'); sh.addColorStop(1, 'rgba(120,60,0,.28)'); g.fillStyle = sh; g.fillRect(0, 0, cs, cs);
+    // the gloss: a soft oval on the dome, a sharp little highlight
+    g.fillStyle = 'rgba(255,255,240,.32)'; g.beginPath(); g.ellipse(c0 - r * .2, c0 - r * .34, r * .42, r * .2, -.35, 0, 6.283); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(c0 - r * .34, c0 - r * .42, r * .1, r * .05, -.35, 0, 6.283); g.fill();
+    // tiny air bubbles in the wax
+    for (let k = 0; k < 3 + (v & 1); k++) { const bx = c0 + (rn() - .5) * r * 1.1, by = c0 + (rn() - .1) * r * .9, br = r * (.025 + rn() * .035); g.fillStyle = 'rgba(255,248,215,.55)'; g.beginPath(); g.arc(bx, by, br, 0, 6.283); g.fill(); g.fillStyle = 'rgba(150,80,0,.18)'; g.beginPath(); g.arc(bx + br * .3, by + br * .35, br * .8, 0, 6.283); g.fill(); }
+    g.restore();
+    hexPath(g, c0, c0, r, ho); g.strokeStyle = pal.capRim; g.lineWidth = Math.max(1, cs / 40); g.stroke();
+    S.tiles.push(c);
+  }
+  { const pad = Math.round(cs * .22), c = canvasOf(cs + pad * 2, cs + pad * 2), g = c.getContext('2d');
+    g.shadowColor = 'rgba(110,60,0,.4)'; g.shadowBlur = cs * .09; g.shadowOffsetY = cs * .05; g.fillStyle = 'rgba(110,60,0,.3)';
+    hexPath(g, pad + c0, pad + c0, R * .88, ho); g.fill(); S.shadow = c; S.pad = pad; }
+  // an opened cell: pale honey, flat; the wall's depth as a thin warm shade along the upper inside, a fine rim — nothing else
+  for (let v = 0; v < 4; v++) {
+    const c = canvasOf(cs, cs), g = c.getContext('2d'), r = R * .9;
+    hexPath(g, c0, c0, r, ho); g.fillStyle = pal.soil[0]; g.fill();
+    g.save(); hexPath(g, c0, c0, r, ho); g.clip();
+    const dg = g.createLinearGradient(0, c0 - r, 0, c0 - r * .55); dg.addColorStop(0, 'rgba(200,130,20,.22)'); dg.addColorStop(1, 'rgba(200,130,20,0)'); g.fillStyle = dg; g.fillRect(0, 0, cs, cs);
+    g.restore();
+    hexPath(g, c0, c0, r, ho); g.strokeStyle = 'rgba(190,120,30,.55)'; g.lineWidth = Math.max(1, cs / 46); g.stroke();
+    S.soils.push(c);
+  }
+  for (let n = 1; n <= 6; n++) {
+    const c = canvasOf(cs, cs), g = c.getContext('2d');
+    g.font = `800 ${Math.round(cs * .56)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineJoin = 'round'; g.lineWidth = Math.max(1, cs * .05); g.strokeStyle = 'rgba(255,252,240,.85)'; g.strokeText(n, c0, c0 + cs * .03);
+    g.fillStyle = NUMC_HEX[n]; g.fillText(n, c0, c0 + cs * .03);
+    S.nums[n] = c;
+  }
+  S.flag = flowerSprite(cs, pal); S.mush = beeSprite(cs, 0); S.mushHit = beeSprite(cs, 1); S.mushCalm = beeSprite(cs, 2);
+  S.glow = (() => { const s = Math.round(cs * .5), c = canvasOf(s * 2, s * 2), g = c.getContext('2d'), rg = g.createRadialGradient(s, s, 0, s, s, s); rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(.45, 'rgba(255,255,255,.55)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.fillRect(0, 0, 2 * s, 2 * s); return c; })();
+  // particles: flakes of wax (little hexes), honey drops, petals
+  const flake = col => { const s = Math.round(cs * .4), c = canvasOf(s * 2, s * 2), g = c.getContext('2d'); hexPath(g, s, s, s * .8, 1); const fg = g.createLinearGradient(0, 0, 0, s * 2); fg.addColorStop(0, mix(col, '#ffffff', .35)); fg.addColorStop(1, mix(col, '#7a4000', .2)); g.fillStyle = fg; g.fill(); return c; };
+  const drop = () => { const s = Math.round(cs * .4), c = canvasOf(s * 2, s * 2), g = c.getContext('2d'); g.translate(s, s); const dg = g.createRadialGradient(-s * .2, s * .05, s * .05, 0, s * .2, s * .8); dg.addColorStop(0, '#ffe9a0'); dg.addColorStop(.6, pal.drop); dg.addColorStop(1, '#c47a0a'); g.fillStyle = dg; g.beginPath(); g.moveTo(0, -s * .85); g.bezierCurveTo(s * .55, -s * .15, s * .62, s * .55, 0, s * .62); g.bezierCurveTo(-s * .62, s * .55, -s * .55, -s * .15, 0, -s * .85); g.fill(); g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(-s * .18, s * .12, s * .1, s * .16, -.3, 0, 6.283); g.fill(); return c; };
+  const petal = () => { const s = Math.round(cs * .4), c = canvasOf(s * 2, s * 2), g = c.getContext('2d'); g.translate(s, s); const pg = g.createLinearGradient(-s, 0, s, 0); pg.addColorStop(0, '#f2f0ff'); pg.addColorStop(1, pal.petal[0]); g.fillStyle = pg; g.beginPath(); g.ellipse(0, 0, s * .8, s * .45, 0, 0, 6.283); g.fill(); return c; };
+  S.spore = tint(S.glow, pal.wave); S.sporeCap = tint(S.glow, '#ffe7a8'); S.sporeTuft = flake(pal.tile[1]); S.leaf2 = petal(); S.crumb = flake('#f6d27a'); S.drop = drop();
+  return S;
+}
+// the flower that marks a bee: five round blue-violet petals (the colour farthest from the gold), a yellow heart with seeds, a leaf
+function flowerSprite(cs, pal) {
+  const c = canvasOf(cs, cs), g = c.getContext('2d'), u = cs / 100, cx = 50 * u, cy = 46 * u;
+  g.fillStyle = 'rgba(80,40,0,.28)'; g.beginPath(); g.ellipse(cx + 2 * u, cy + 30 * u, 20 * u, 5 * u, 0, 0, 6.283); g.fill();
+  g.fillStyle = '#5f9a3e'; g.beginPath(); g.ellipse(cx + 16 * u, cy + 24 * u, 12 * u, 5.5 * u, -.6, 0, 6.283); g.fill(); g.strokeStyle = '#3f6e28'; g.lineWidth = 1.4 * u; g.beginPath(); g.moveTo(cx + 6 * u, cy + 31 * u); g.lineTo(cx + 25 * u, cy + 17 * u); g.stroke();
+  for (let k = 0; k < 5; k++) {
+    const a = Math.PI * 2 * k / 5 - Math.PI / 2, px = cx + Math.cos(a) * 17 * u, py = cy + Math.sin(a) * 17 * u;
+    const pg = g.createRadialGradient(px - 3 * u, py - 4 * u, 1 * u, px, py, 15 * u); pg.addColorStop(0, '#e6e8ff'); pg.addColorStop(.45, pal.petal[0]); pg.addColorStop(1, pal.petal[1]);
+    g.fillStyle = pg; g.beginPath(); g.arc(px, py, 14 * u, 0, 6.283); g.fill();
+    g.strokeStyle = 'rgba(40,40,110,.55)'; g.lineWidth = 1.3 * u; g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 1.1 * u; g.beginPath(); g.moveTo(cx + Math.cos(a) * 8 * u, cy + Math.sin(a) * 8 * u); g.lineTo(cx + Math.cos(a) * 24 * u, cy + Math.sin(a) * 24 * u); g.stroke();
+  }
+  const hg = g.createRadialGradient(cx - 3 * u, cy - 3 * u, 1 * u, cx, cy, 11 * u); hg.addColorStop(0, '#fff3a0'); hg.addColorStop(.6, '#ffc82a'); hg.addColorStop(1, '#d88c00');
+  g.fillStyle = hg; g.beginPath(); g.arc(cx, cy, 10 * u, 0, 6.283); g.fill(); g.strokeStyle = 'rgba(120,60,0,.6)'; g.lineWidth = 1.2 * u; g.stroke();
+  g.fillStyle = 'rgba(140,70,0,.55)'; [[-3, -2], [3, -3], [0, 3], [4, 3], [-4, 3]].forEach(([x, y]) => { g.beginPath(); g.arc(cx + x * u, cy + y * u, 1.2 * u, 0, 6.283); g.fill(); });
+  return c;
+}
+// a bee: a round striped body, glassy wings, antennae, rosy cheeks. mood 0 asleep (the answer), 1 cross (it was woken), 2 happy (a clear)
+function beeSprite(cs, mood) {
+  const c = canvasOf(cs, cs), g = c.getContext('2d'), u = cs / 100;
+  g.save(); g.translate(50 * u, 54 * u);
+  g.fillStyle = 'rgba(80,40,0,.25)'; g.beginPath(); g.ellipse(0, 28 * u, 22 * u, 5 * u, 0, 0, 6.283); g.fill();
+  // wings
+  [[-12, -22, -.5], [10, -23, .45]].forEach(([x, y, a]) => { g.save(); g.translate(x * u, y * u); g.rotate(a); const wg = g.createLinearGradient(0, -10 * u, 0, 10 * u); wg.addColorStop(0, 'rgba(255,255,255,.95)'); wg.addColorStop(1, 'rgba(190,225,255,.75)'); g.fillStyle = wg; g.beginPath(); g.ellipse(0, 0, 14 * u, 9 * u, 0, 0, 6.283); g.fill(); g.strokeStyle = 'rgba(80,120,170,.7)'; g.lineWidth = 1.3 * u; g.stroke(); g.restore(); });
+  // body
+  g.save(); g.beginPath(); g.ellipse(0, 4 * u, 27 * u, 22 * u, 0, 0, 6.283); g.clip();
+  const bg = g.createRadialGradient(-8 * u, -6 * u, 2 * u, 0, 4 * u, 30 * u); bg.addColorStop(0, '#ffe680'); bg.addColorStop(.6, '#ffc21f'); bg.addColorStop(1, '#e09200'); g.fillStyle = bg; g.fillRect(-30 * u, -20 * u, 60 * u, 50 * u);
+  g.fillStyle = '#3a2a12'; [[-2, 7], [12, 7]].forEach(([x, w]) => { g.beginPath(); g.ellipse(x * u, 4 * u, w * u * .55, 24 * u, 0, 0, 6.283); g.fill(); });
+  g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(-10 * u, -9 * u, 9 * u, 4 * u, -.4, 0, 6.283); g.fill();
+  g.restore();
+  g.strokeStyle = '#3a2a12'; g.lineWidth = 2.6 * u; g.beginPath(); g.ellipse(0, 4 * u, 27 * u, 22 * u, 0, 0, 6.283); g.stroke();
+  // stinger
+  g.fillStyle = '#3a2a12'; g.beginPath(); g.moveTo(26 * u, 2 * u); g.lineTo(34 * u, 5 * u); g.lineTo(26 * u, 8 * u); g.fill();
+  // antennae
+  g.lineWidth = 2 * u; g.lineCap = 'round'; g.beginPath(); g.moveTo(-14 * u, -14 * u); g.quadraticCurveTo(-20 * u, -28 * u, -27 * u, -29 * u); g.moveTo(-6 * u, -17 * u); g.quadraticCurveTo(-6 * u, -30 * u, -12 * u, -34 * u); g.stroke();
+  g.fillStyle = '#3a2a12'; g.beginPath(); g.arc(-27 * u, -29 * u, 3 * u, 0, 6.283); g.arc(-12 * u, -34 * u, 3 * u, 0, 6.283); g.fill();
+  // face (on the front half, left)
+  g.fillStyle = 'rgba(255,120,120,.55)'; g.beginPath(); g.ellipse(-22 * u, 10 * u, 4 * u, 2.6 * u, 0, 0, 6.283); g.fill();
+  g.strokeStyle = '#3a2a12'; g.fillStyle = '#3a2a12'; g.lineWidth = 2.2 * u;
+  if (mood === 0) { [-19, -9].forEach(x => { g.beginPath(); g.arc(x * u, 2 * u, 3 * u, .15, Math.PI - .15); g.stroke(); }); }
+  else if (mood === 1) { [-19, -9].forEach(x => { g.beginPath(); g.arc(x * u, 3 * u, 3.2 * u, 0, 6.283); g.fill(); }); g.beginPath(); g.moveTo(-23 * u, -4 * u); g.lineTo(-16 * u, -2 * u); g.moveTo(-5 * u, -4 * u); g.lineTo(-12 * u, -2 * u); g.stroke(); g.beginPath(); g.arc(-14 * u, 13 * u, 3 * u, Math.PI + .3, -.3); g.stroke(); }
+  else { [-19, -9].forEach(x => { g.beginPath(); g.arc(x * u, 4 * u, 3 * u, Math.PI + .2, -.2); g.stroke(); }); g.beginPath(); g.arc(-14 * u, 9 * u, 4 * u, .25, Math.PI - .25); g.stroke(); }
+  g.restore();
+  return c;
+}
+
 // ---------------------------------------------------------------- sprites (per cell size in device px and per palette)
 const SPR = new Map();
-function sprites(cs, pal) {
+function sprites(cs, pal, ho) {
+  if (ho) { const key = 'hex' + ho + '|' + cs + '|' + pal.id; if (SPR.has(key)) return SPR.get(key); if (SPR.size > 6) SPR.clear(); const S = hexSprites(cs, pal, ho); SPR.set(key, S); return S; }
   const key = cs + '|' + pal.id + '|' + pal.tile.join() + '|' + (pal.style || 'moss');
   if (SPR.has(key)) return SPR.get(key);
   if (SPR.size > 6) SPR.clear();
@@ -74,7 +179,8 @@ function sprites(cs, pal) {
     g.fillStyle = col; g.fillText(n, cs / 2, cs * .54);
     S.nums[n] = c;
   }
-  S.flag = flagSprite(cs, pal); S.mush = mushSprite(cs, pal, false); S.mushHit = mushSprite(cs, pal, true); S.mushCalm = mushSprite(cs, pal, false, true);
+  // (2026-12-05 ハチの巣版) the classic squares hide bees too, and are marked with flowers (the same as the hive)
+  S.flag = flowerSprite(cs, PAL.honey); S.mush = beeSprite(cs, 0); S.mushHit = beeSprite(cs, 1); S.mushCalm = beeSprite(cs, 2);
   // the particles (normal blending): little leaves in the tile's greens, crumbs of earth, soft puffs of spores, a wash of sun
   S.glow = (() => { const s = Math.round(cs * .5), c = canvasOf(s * 2, s * 2), g = c.getContext('2d'), rg = g.createRadialGradient(s, s, 0, s, s, s); rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(.45, 'rgba(255,255,255,.55)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.fillRect(0, 0, 2 * s, 2 * s); return c; })();
   const leaf = col => { const s = Math.round(cs * .5), c = canvasOf(s * 2, s * 2), g = c.getContext('2d'); g.translate(s, s); g.rotate(-.6); const lg = g.createLinearGradient(0, -s * .4, 0, s * .4); lg.addColorStop(0, mix(col, '#ffffff', .25)); lg.addColorStop(1, mix(col, '#000000', .2)); g.fillStyle = lg; g.beginPath(); g.moveTo(-s * .9, 0); g.quadraticCurveTo(0, -s * .62, s * .9, 0); g.quadraticCurveTo(0, s * .62, -s * .9, 0); g.fill(); g.strokeStyle = mix(col, '#203018', .45); g.lineWidth = Math.max(1, s * .07); g.beginPath(); g.moveTo(-s * .95, 0); g.lineTo(s * .8, 0); g.stroke(); return c; };
@@ -233,6 +339,7 @@ function create(canvas, opts) {
     { const fx = (r.left * dpr) % 1, fy = (r.top * dpr) % 1, sx = fx > .001 && fx < .999 ? -fx / dpr : 0, sy = fy > .001 && fy < .999 ? -fy / dpr : 0; canvas.style.transform = sx || sy ? `translate(${sx}px,${sy}px)` : ''; }
     buf.width = canvas.width; buf.height = canvas.height;
     if (!P) { L = null; return; }
+    if (P.hex) { hexLayout(W, H, dpr); placeOverlays(); dirty = true; frame(); if (opts.onLayout) opts.onLayout(); return; }
     const top = opts.topGap ? opts.topGap() : 0;
     const rot = !opts.noRot && P.h > P.w && W / Math.max(1, H - top) > 1.12;
     const cols = rot ? P.h : P.w, rows = rot ? P.w : P.h;
@@ -246,13 +353,78 @@ function create(canvas, opts) {
     S = sprites(Math.round(cs * dpr), pal);
     placeOverlays();
     dirty = true; frame();
+    if (opts.onLayout) opts.onLayout();
   }
-  const cellXY = i => { const x = i % P.w, y = (i / P.w) | 0; return L.rot ? [y, x] : [x, y]; };
-  const cellAt = (px, py) => { if (!L) return -1; const c = Math.floor((px - L.x0) / L.cs), r = Math.floor((py - L.y0) / L.cs); if (c < 0 || r < 0 || c >= L.cols || r >= L.rows) return -1; return L.rot ? c * P.w + r : r * P.w + c; };
-  const cellRect = i => { const [c, r] = cellXY(i); return { x: L.x0 + c * L.cs, y: L.y0 + r * L.cs, s: L.cs }; };
+  // the hive: cell centres in board units (radius 1) — pointy top, odd rows offset; a tall board on a wide area turns 90° (flat top)
+  function hexLayout(W, H, dpr) {
+    const S3 = Math.sqrt(3), U = [];
+    for (let i = 0; i < P.N; i++) { if (!P.on[i]) { U.push(null); continue; } const x = i % P.w, y = (i / P.w) | 0; U.push([(x + (y & 1) * .5) * S3, y * 1.5]); }
+    const box = rot => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; const hx = rot ? 1 : S3 / 2, hy = rot ? S3 / 2 : 1; U.forEach(u => { if (!u) return; const X = rot ? u[1] : u[0], Y = rot ? u[0] : u[1]; a = Math.min(a, X - hx); b = Math.max(b, X + hx); c = Math.min(c, Y - hy); d = Math.max(d, Y + hy); }); return { x0: a, w: b - a, y0: c, h: d - c }; };
+    const narrow = !opts.mini && W < 520, padU = opts.mini ? .25 : narrow ? .3 : .7, gap = narrow ? 2 : 8;
+    const cap = opts.maxCs ? opts.maxCs() : 0;
+    const fit = bx => Math.min((W - gap) / (bx.w + padU * 2), (H - gap) / (bx.h + padU * 2), cap > 0 ? cap / S3 : 1e9);
+    const b0 = box(false), b1 = box(true), rot = !opts.noRot && fit(b1) > fit(b0) * 1.08, bx = rot ? b1 : b0;
+    const cs = Math.max(8, Math.floor(fit(bx) * 2 * dpr)) / dpr, r = cs / 2;   // the sprite square: 2 × radius, whole device px
+    const ox = (W - bx.w * r) / 2 - bx.x0 * r, oy = (H - bx.h * r) / 2 - bx.y0 * r;
+    const cx = new Float32Array(P.N), cy = new Float32Array(P.N), q = v => Math.round(v * dpr) / dpr;
+    U.forEach((u, i) => { if (!u) return; cx[i] = q(ox + (rot ? u[1] : u[0]) * r); cy[i] = q(oy + (rot ? u[0] : u[1]) * r); });
+    L = { hex: true, ho: rot ? 2 : 1, cs, r, dpr, rot, W, H, cx, cy, bx: (W - bx.w * r) / 2, by: (H - bx.h * r) / 2, bw: bx.w * r, bh: bx.h * r, pad: padU * r, narrow, cols: P.w, rows: P.h };
+    S = sprites(Math.round(cs * dpr), PAL.honey, L.ho);
+  }
+  const cellXY = i => { if (L.hex) return [L.cx[i] / L.r, L.cy[i] / L.r]; const x = i % P.w, y = (i / P.w) | 0; return L.rot ? [y, x] : [x, y]; };
+  const cellAt = (px, py) => {
+    if (!L) return -1;
+    if (L.hex) { let best = -1, bd = L.r * L.r * .92; for (let i = 0; i < P.N; i++) { if (!P.on[i]) continue; const dx = px - L.cx[i], dy = py - L.cy[i], d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } } return best; }
+    const c = Math.floor((px - L.x0) / L.cs), r = Math.floor((py - L.y0) / L.cs); if (c < 0 || r < 0 || c >= L.cols || r >= L.rows) return -1; return L.rot ? c * P.w + r : r * P.w + c; };
+  const cellRect = i => { if (L.hex) return { x: L.cx[i] - L.r, y: L.cy[i] - L.r, s: L.cs }; const [c, r] = cellXY(i); return { x: L.x0 + c * L.cs, y: L.y0 + r * L.cs, s: L.cs }; };
+  const live = i => !P.on || P.on[i];
   B.cellRect = i => L && P ? cellRect(i) : null;
   // ---- the still buffer
+  // the hive's still picture: a hive frame of honey-coloured wood (grain, a lit edge, a soft shadow), the comb's wax mass following
+  // the shape (each cell's wall), then every cell — capped wax, or an opened honey cell with its number
+  function drawHive() {
+    const g = bctx, d = L.dpr, cs = S.cs, hp = PAL.honey, r = L.r * d, ho = L.ho;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, buf.width, buf.height);
+    const fx = (L.bx - L.pad * .55) * d, fy = (L.by - L.pad * .55) * d, fw = (L.bw + L.pad * 1.1) * d, fh = (L.bh + L.pad * 1.1) * d, fr = r * .9;
+    if (!opts.mini) {
+      g.save(); g.shadowColor = 'rgba(110,60,10,.35)'; g.shadowBlur = r * .9; g.shadowOffsetY = r * .3;
+      const wg = g.createLinearGradient(0, fy, 0, fy + fh); wg.addColorStop(0, hp.rim[0]); wg.addColorStop(1, hp.rim[1]); g.fillStyle = wg; rr(g, fx, fy, fw, fh, fr); g.fill(); g.restore();
+      g.save(); rr(g, fx, fy, fw, fh, fr); g.clip();
+      { const rn = prng(91 + Math.round(fw + fh)); g.strokeStyle = rgba(hp.grainW, .2); g.lineWidth = Math.max(1, d * .8);
+        for (let k = 0; k < 34; k++) { const yy = fy + rn() * fh, xx = fx + rn() * fw, ln = r * (2 + rn() * 6), wv = r * (.05 + rn() * .1); g.beginPath(); g.moveTo(xx, yy); g.bezierCurveTo(xx + ln * .33, yy - wv, xx + ln * .66, yy + wv, xx + ln, yy); g.stroke(); }
+        for (let k = 0; k < 3; k++) { const x0 = fx + rn() * fw, y0 = fy + rn() * fh; g.strokeStyle = rgba(hp.grainW, .16); g.beginPath(); g.ellipse(x0, y0, r * (.5 + rn()), r * (.2 + rn() * .3), 0, 0, 6.283); g.stroke(); } }
+      // the inner floor of the frame: a lighter, warm board the comb rests on
+      const ip = L.pad * .3 * d; g.fillStyle = 'rgba(255,235,190,.28)'; rr(g, fx + ip, fy + ip, fw - ip * 2, fh - ip * 2, fr * .7); g.fill();
+      g.restore();
+      g.strokeStyle = 'rgba(255,240,205,.5)'; g.lineWidth = Math.max(1, d); rr(g, fx + .5, fy + .5, fw - 1, fh - 1, fr); g.stroke();
+    }
+    // the wax mass: a slightly larger hex per cell, a soft shadow under the whole comb, a lighter top
+    g.save(); g.shadowColor = 'rgba(120,60,0,.35)'; g.shadowBlur = r * .5; g.shadowOffsetY = r * .14; g.fillStyle = hp.comb[1];
+    g.beginPath(); for (let i = 0; i < P.N; i++) { if (!live(i)) continue; hexPts(L.cx[i] * d, L.cy[i] * d, r * 1.13, ho).forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); } g.fill(); g.restore();
+    { const cg = g.createLinearGradient(0, L.by * d, 0, (L.by + L.bh) * d); cg.addColorStop(0, hp.comb[0]); cg.addColorStop(1, hp.comb[1]); g.fillStyle = cg;
+      g.beginPath(); for (let i = 0; i < P.N; i++) { if (!live(i)) continue; hexPts(L.cx[i] * d, L.cy[i] * d, r * 1.06, ho).forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); } g.fill(); }
+    const at = i => [L.cx[i] * d - cs / 2, L.cy[i] * d - cs / 2];
+    for (let i = 0; i < P.N; i++) { if (!live(i)) continue; const [x, y] = at(i); g.drawImage(S.soils[i & 3], x, y); }
+    for (let i = 0; i < P.N; i++) { if (!live(i) || isOpen(i)) continue; const [x, y] = at(i); g.drawImage(S.shadow, x - S.pad, y - S.pad); }
+    for (let i = 0; i < P.N; i++) {
+      if (!live(i)) continue; const [x, y] = at(i);
+      if (isOpen(i)) {
+        if (P.mines[i]) { if (!hold.has(i)) g.drawImage(cleared ? S.mushCalm : i === st.boom ? S.mushHit : S.mush, x, y); continue; }
+        const n = P.num[i]; if (n && !hold.has(i)) g.drawImage(S.nums[n], x, y);
+        continue;
+      }
+      const v = ((i * 2654435761) >>> 28) & 3;
+      if (i === press) { g.globalAlpha = .82; g.drawImage(S.tiles[v], x + cs * .04, y + cs * .05, cs * .92, cs * .92); g.globalAlpha = 1; }
+      else g.drawImage(S.tiles[v], x, y);
+      if (i === hover && !st.flag[i]) { g.fillStyle = 'rgba(255,255,230,.25)'; hexPath(g, x + cs / 2, y + cs / 2, cs * .42, ho); g.fill(); }
+      if (st.flag[i] && !flagHold.has(i)) g.drawImage(S.flag, x, y);
+      if (showWrong && st.flag[i] && !P.mines[i]) drawCross(g, x, y, cs);
+      if (showAll && P.mines[i] && !st.flag[i]) { g.globalAlpha = .95; g.drawImage(S.mush, x + cs * .06, y + cs * .06, cs * .88, cs * .88); g.globalAlpha = 1; }
+    }
+    dirty = false;
+  }
   function drawBuffer() {
+    if (L.hex) return drawHive();
     const g = bctx, d = L.dpr, cs = S.cs;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, buf.width, buf.height);
     const bx = Math.round(L.x0 * d), by = Math.round(L.y0 * d), bw = L.cols * cs, bh = L.rows * cs, pad = Math.round(L.pad * d * (L.narrow ? .9 : .62));
@@ -334,6 +506,13 @@ function create(canvas, opts) {
       const i = o.i, delay = o.d * stepMs + (k % 3) * 4, v = ((i * 2654435761) >>> 28) & 3, rc = cellRect(i), x = rc.x * d, y = rc.y * d;
       hold.add(i);
       const rot = (Math.random() - .5) * .9, dx = (Math.random() - .5) * cs * .3;
+      if (L.hex) {   // the hive: the wax cap sinks and melts away, and the cell fills with a glint of honey that settles to its pale colour
+        add(delay, 380, (g, f) => {
+          const k2 = ease.inOut(Math.min(1, f / .6)), cx = x + cs / 2, cy = y + cs / 2;
+          g.save(); g.globalAlpha = 1 - k2; g.translate(cx, cy + cs * .06 * k2); g.scale(1 - .35 * k2, 1 - .35 * k2); g.drawImage(S.tiles[v], -cs / 2, -cs / 2); g.restore();
+          const hk = f < .35 ? f / .35 : 1 - (f - .35) / .65; if (hk > 0) { g.save(); g.globalAlpha = hk * .55; hexPath(g, cx, cy, cs * .44, L.ho); const hg = g.createRadialGradient(cx - cs * .1, cy - cs * .12, cs * .02, cx, cy, cs * .46); hg.addColorStop(0, '#fff3b0'); hg.addColorStop(.6, '#f4c04a'); hg.addColorStop(1, '#e09a20'); g.fillStyle = hg; g.fill(); g.restore(); }
+        });
+      } else
       add(delay, 340, (g, f) => {
         // the tile: a small lift, then it shrinks away upward and fades (like a leaf blown off)
         const up = f < .22 ? ease.out(f / .22) : 1, k2 = f < .22 ? 0 : ease.inOut((f - .22) / .78), sc = 1 + .07 * up - .75 * k2;
@@ -348,7 +527,7 @@ function create(canvas, opts) {
         // the earth settles: a faint ring of dust where the tile was
         g.save(); g.globalAlpha = (1 - f) * .22; const rs = cs * (.4 + f * .5); g.drawImage(S.crumb, x + cs / 2 - rs, y + cs / 2 - rs, rs * 2, rs * 2); g.restore();
       }, () => { hold.delete(i); dirty = true; });
-      if (!many || k % 2 === 0) burst(rc.x + rc.s / 2, rc.y + rc.s / 2, many ? 1 : 2, k % 3 ? S.sporeTuft : k % 2 ? S.leaf2 : S.crumb, { delay: delay + 90, dur: 680, s: k % 3 ? .2 : .1, up: .9, v: .5, a: .9 });
+      if (!many || k % 2 === 0) burst(rc.x + rc.s / 2, rc.y + rc.s / 2, many ? 1 : 2, L.hex ? (k % 4 ? S.sporeTuft : S.drop) : k % 3 ? S.sporeTuft : k % 2 ? S.leaf2 : S.crumb, { delay: delay + 90, dur: 680, s: k % 3 ? .2 : .1, up: .9, v: .5, a: .9 });
       if (o.d !== lastD) { lastD = o.d; if (opts.sound && opts.sound.open) { const dd = o.d; setTimeout(() => { if (P) opts.sound.open(dd, maxD); }, delay); } }
     });
     if (opts.haptics && opts.haptics() && navigator.vibrate) try { navigator.vibrate(list.length > 6 ? [6, 30, 6] : 6); } catch (e) {}
@@ -369,8 +548,10 @@ function create(canvas, opts) {
   let hintH = null;
   function placeOverlays() {
     ovl.innerHTML = ''; if (!L || !P) return;
-    const put = (i, cls, extra) => { const r = cellRect(i), e = document.createElement('i'); e.className = 'mb-o ' + cls; e.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.s}px;height:${r.s}px`; if (extra) e.innerHTML = extra; ovl.appendChild(e); return e; };
-    if (!started && !cleared && !opts.noStart && !st.open[P.s]) put(P.s, 'mb-start', '<svg viewBox="0 0 40 40"><path d="M20 31v-9"/><path d="M20 23c-6 1-10-2-11-8 6-1 10 2 11 8z"/><path d="M20 21c5-1 8-5 8-10-6 0-9 4-8 10z"/></svg>');
+    ovl.classList.toggle('hx', !!L.hex);
+    const hexSvg = L.hex ? `<svg class="hxr" viewBox="0 0 100 100">${(() => { const a = hexPts(50, 50, 44, L.ho).map(p => p.map(v => v.toFixed(1)).join(',')).join(' '); return `<polygon points="${a}"/>`; })()}</svg>` : '';
+    const put = (i, cls, extra) => { const r = cellRect(i), e = document.createElement('i'); e.className = 'mb-o ' + cls; e.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.s}px;height:${r.s}px`; e.innerHTML = hexSvg + (extra || ''); ovl.appendChild(e); return e; };
+    if (!started && !cleared && !opts.noStart && !st.open[P.s]) put(P.s, 'mb-start', L.hex ? '<svg class="hxd" viewBox="0 0 40 40"><path d="M20 8c5 7 9 11 9 16a9 9 0 0 1-18 0c0-5 4-9 9-16z"/><path d="M16 24a4 4 0 0 0 3 4"/></svg>' : '<svg viewBox="0 0 40 40"><path d="M20 31v-9"/><path d="M20 23c-6 1-10-2-11-8 6-1 10 2 11 8z"/><path d="M20 21c5-1 8-5 8-10-6 0-9 4-8 10z"/></svg>');
     if (hintH) {
       hintH.from.forEach(i => put(i, 'mb-from'));
       hintH.safe.forEach(i => put(i, 'mb-safe'));
@@ -415,7 +596,7 @@ function create(canvas, opts) {
     if (!started && !opts.freeStart) { if (opts.onWrongStart) opts.onWrongStart(i); pulseStart(); return false; }
     st.flag[i] ^= 1;
     if (st.flag[i]) flagIn(i); else flagOut(i);
-    if (opts.sound) { if (st.flag[i]) opts.sound.flag && opts.sound.flag(); else opts.sound.unflag && opts.sound.unflag(); }
+    if (opts.sound) { if (st.flag[i]) opts.sound.flag && opts.sound.flag(!!P.hex); else opts.sound.unflag && opts.sound.unflag(); }
     if (opts.haptics && opts.haptics() && navigator.vibrate) try { navigator.vibrate(st.flag[i] ? 12 : 5); } catch (e) {}
     if (hintH) { const hh = hintH; if (hh.wrongFlag === i || hh.mines.includes(i)) clearHint(); }
     if (opts.onChange) opts.onChange({ type: st.flag[i] ? 'flag' : 'unflag', i });
@@ -429,12 +610,28 @@ function create(canvas, opts) {
     clearHint(); placeOverlays(); dirty = true;
     // the tile flies off, the mushroom springs up, swells, and bursts in a cloud of spores; the board shudders
     add(0, 260, (g, f) => { g.save(); g.globalAlpha = 1 - f; g.translate(rc.x * d + cs / 2, rc.y * d + cs / 2 - f * cs * .5); g.rotate(f * .6); g.drawImage(S.tiles[v], -cs / 2, -cs / 2); g.restore(); });
+    if (L.hex) {
+      // the hive: the bee pops out, hums round a little loop above its cell (wings a blur), and settles back in a huff
+      hold.add(i);
+      add(40, 1050, (g, f) => {
+        const pop = f < .2 ? ease.back(f / .2) : 1, lp = f < .2 ? 0 : f > .85 ? 1 : (f - .2) / .65, a = lp * Math.PI * 2, R0 = cs * .42 * Math.sin(lp * Math.PI);
+        const bx = rc.x * d + cs / 2 + Math.sin(a) * R0, by = rc.y * d + cs / 2 - Math.sin(lp * Math.PI) * cs * .55 - (1 - Math.cos(a)) * R0 * .35, sc = .6 + .55 * pop - (f > .85 ? .15 * (f - .85) / .15 : 0);
+        g.save(); g.globalAlpha = .35; g.strokeStyle = '#7a5a2a'; g.lineWidth = Math.max(1, cs * .03); g.setLineDash([cs * .06, cs * .08]); g.beginPath(); g.moveTo(rc.x * d + cs / 2, rc.y * d + cs / 2); g.quadraticCurveTo((bx + rc.x * d + cs / 2) / 2, by - cs * .2, bx, by); g.stroke(); g.restore();
+        g.save(); g.translate(bx, by + Math.sin(f * 60) * cs * .015); g.rotate(Math.sin(a) * .25); g.scale(sc, sc); g.drawImage(S.mushHit, -cs / 2, -cs / 2); g.restore();
+      }, () => { hold.delete(i); dirty = true; });
+      burst(rc.x + rc.s / 2, rc.y + rc.s / 2, 8, S.sporeTuft, { delay: 30, dur: 600, s: .14, up: .7, v: .7, a: .9 });
+      setTimeout(() => { shake = { t0: performance.now(), dur: 300, a: cs / d * .035 }; frame(); }, 60);
+      if (opts.sound && opts.sound.boom) opts.sound.boom(true);
+      if (opts.haptics && opts.haptics() && navigator.vibrate) try { navigator.vibrate([0, 60, 30, 40]); } catch (e) {}
+      if (opts.onBoom) setTimeout(() => { if (dead && P) opts.onBoom(i); }, 1150);
+      return;
+    }
     add(60, 520, (g, f) => { const s = f < .6 ? ease.back(f / .6) * 1.25 : 1.25 - .25 * ease.out((f - .6) / .4); g.save(); g.translate(rc.x * d + cs / 2, rc.y * d + cs / 2); g.scale(s, s); g.drawImage(S.mushHit, -cs / 2, -cs / 2); g.restore(); });
     burst(rc.x + rc.s / 2, rc.y + rc.s * .35, 30, S.sporeCap, { delay: 420, dur: 1200, s: .42, up: .4, v: 1, g: .15, a: .7 });
     burst(rc.x + rc.s / 2, rc.y + rc.s * .35, 10, S.crumb, { delay: 430, dur: 800, s: .1, up: .9, v: .9, a: .8 });
     add(420, 700, (g, f) => { g.save(); g.globalAlpha = (1 - f) * .4; const s = cs * (1 + f * 3.2); g.drawImage(S.sporeCap, rc.x * d + cs / 2 - s, rc.y * d + cs / 2 - s, s * 2, s * 2); g.restore(); });
     setTimeout(() => { shake = { t0: performance.now(), dur: 420, a: cs / d * .07 }; frame(); }, 420);
-    if (opts.sound && opts.sound.boom) opts.sound.boom();
+    if (opts.sound && opts.sound.boom) opts.sound.boom(!!P.hex);
     if (opts.haptics && opts.haptics() && navigator.vibrate) try { navigator.vibrate([0, 420, 30, 40, 60]); } catch (e) {}
     if (opts.onBoom) setTimeout(() => { if (dead && P) opts.onBoom(i); }, 1050);
   }
@@ -466,24 +663,25 @@ function create(canvas, opts) {
     if (!E.solved(P, st)) return;
     cleared = true; started = true; placeOverlays();
     const left = []; for (let i = 0; i < P.N; i++) if (P.mines[i] && !st.flag[i]) left.push(i);
-    const d = L.dpr, cs = S.cs, [sc, sr] = cellXY(P.s);
+    const d = L.dpr, cs = S.cs, [sc, sr] = cellXY(P.s), K2 = L.hex ? 1 / 1.73 : 1;   // (hex: centres are √3 apart)
     left.forEach((i, k) => setTimeout(() => { if (!P || !cleared) return; st.flag[i] = 1; flagIn(i); }, 420 + k * 45));
     // the wave: every cell brightens as it passes (one draw per cell, distance from the start)
     const T0 = 520 + left.length * 45;
-    const maxR = Math.hypot(L.cols, L.rows);
+    let maxR = Math.hypot(L.cols, L.rows); if (L.hex) { maxR = 0; for (let i = 0; i < P.N; i++) if (live(i)) { const [c, r] = cellXY(i); maxR = Math.max(maxR, Math.hypot(c - sc, r - sr) * K2); } }
     add(T0, 1300, (g, f) => {
       g.save();
       const R = f * (maxR + 3);
       for (let i = 0; i < P.N; i++) {
-        const [c, r] = cellXY(i), dd = Math.hypot(c - sc, r - sr), k = 1 - Math.abs(dd - R) / 1.6;
+        if (!live(i)) continue;
+        const [c, r] = cellXY(i), dd = Math.hypot(c - sc, r - sr) * K2, k = 1 - Math.abs(dd - R) / 1.6;
         if (k <= 0) continue;
-        g.globalAlpha = k * .5; g.drawImage(S.spore, (L.x0 + c * L.cs) * d - cs * .3, (L.y0 + r * L.cs) * d - cs * .3, cs * 1.6, cs * 1.6);
+        const rc = cellRect(i); g.globalAlpha = k * .5; g.drawImage(S.spore, rc.x * d - cs * .3, rc.y * d - cs * .3, cs * 1.6, cs * 1.6);
       }
       g.restore();
     });
-    // leaves lift from the flags and drift down
-    for (let i = 0; i < P.N; i++) if (P.mines[i]) { const rc = cellRect(i), [c, r] = cellXY(i), dd = Math.hypot(c - sc, r - sr); burst(rc.x + rc.s / 2, rc.y + rc.s * .4, 3, S.leaf2, { delay: T0 + dd / (maxR + 3) * 1300, dur: 1500, s: .22, up: 1.2, v: .35, g: .35, a: .95 }); }
-    if (opts.sound && opts.sound.clear) setTimeout(() => { if (cleared) opts.sound.clear(); }, T0 - 80);
+    // leaves (the hive: petals) lift from the flags and drift down
+    for (let i = 0; i < P.N; i++) if (P.mines[i]) { const rc = cellRect(i), [c, r] = cellXY(i), dd = Math.hypot(c - sc, r - sr) * K2; burst(rc.x + rc.s / 2, rc.y + rc.s * .4, 3, S.leaf2, { delay: T0 + dd / (maxR + 3) * 1300, dur: 1500, s: .22, up: 1.2, v: .35, g: .35, a: .95 }); }
+    if (opts.sound && opts.sound.clear) setTimeout(() => { if (cleared) opts.sound.clear(!!(P && P.hex)); }, T0 - 80);
     if (opts.haptics && opts.haptics() && navigator.vibrate) setTimeout(() => { try { navigator.vibrate([14, 50, 22, 50, 40]); } catch (e) {} }, T0);
     if (opts.onDone) setTimeout(() => { if (cleared && P) opts.onDone(); }, T0 + 1700);   // (独立レビュー「クリアカードが演出を隠す」) the card comes after the sunlight and the leaves have run their course
   }
@@ -530,6 +728,11 @@ function create(canvas, opts) {
   B.key = k => {
     if (!P) return false;
     if (kf < 0) kf = P.s;
+    if (L && L.hex && /^Arrow/.test(k)) {   // the hive: the nearest cell in that direction (within a 60° cone)
+      const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k]; let best = -1, bd = 1e9;
+      for (let i = 0; i < P.N; i++) { if (!live(i) || i === kf) continue; const dx = L.cx[i] - L.cx[kf], dy = L.cy[i] - L.cy[kf], along = dx * dir[0] + dy * dir[1], side = Math.abs(dx * dir[1] - dy * dir[0]); if (along <= 0 || side > along * 1.2) continue; const dd = along + side * 1.5; if (dd < bd) { bd = dd; best = i; } }
+      if (best >= 0) kf = best; hover = st.open[kf] ? -1 : kf; dirty = true; frame(); return true;
+    }
     let [c, r] = cellXY(kf);
     if (k === 'ArrowLeft') c = Math.max(0, c - 1); else if (k === 'ArrowRight') c = Math.min(L.cols - 1, c + 1); else if (k === 'ArrowUp') r = Math.max(0, r - 1); else if (k === 'ArrowDown') r = Math.min(L.rows - 1, r + 1);
     else if (k === 'open') { if (st.open[kf]) doChord(kf); else doReveal(kf); return true; } else if (k === 'flag') { doFlag(kf); return true; } else return false;
@@ -543,8 +746,10 @@ function create(canvas, opts) {
     layout();
   };
   B.reset = () => { if (!P) return; B.load(P); if (opts.onChange) opts.onChange({ type: 'reset' }); };
-  B.setSkin = p => { pal = Object.assign({ id: 'moss' }, PAL.moss, p || {}); if (L && P) { S = sprites(Math.round(L.cs * L.dpr), pal); dirty = true; frame(); } };
+  B.setSkin = p => { pal = Object.assign({ id: 'moss' }, PAL.moss, p || {}); if (L && P && !L.hex) { S = sprites(Math.round(L.cs * L.dpr), pal); dirty = true; frame(); } };
   B.resize = () => layout();
+  // the frame's box on the host (css px): the page lines its other bands up with it (quality-bar 2026-12-05: the control tray as wide as the board)
+  B.frame = () => { if (!L || !P) return null; if (L.hex) { const pd = opts.mini ? 0 : L.pad * .55; return { x: L.bx - pd, y: L.by - pd, w: L.bw + pd * 2, h: L.bh + pd * 2 }; } const pd = L.pad * (L.narrow ? .9 : .62); return { x: L.x0 - pd, y: L.y0 - pd, w: L.cols * L.cs + pd * 2, h: L.rows * L.cs + pd * 2 }; };
   // for the hero's demo and the lessons: act as the player would
   B.act = (kind, i) => kind === 'flag' ? doFlag(i) : kind === 'chord' ? doChord(i) : doReveal(i);
   B.destroy = () => { cancelAnimationFrame(raf); raf = 0; P = null; ovl.remove(); };
@@ -558,6 +763,7 @@ function thumb(cv, P, pal, o) {
   const at = o.at; let g, W, H, d;
   if (at) { g = cv.getContext('2d'); d = at.d || 1; W = at.w * d; H = at.h * d; g.save(); g.translate(at.x * d, at.y * d); }
   else { const r = cv.getBoundingClientRect(); d = window.devicePixelRatio || 1; W = Math.round(Math.max(20, r.width) * d); H = Math.round(Math.max(20, r.height) * d); cv.width = W; cv.height = H; g = cv.getContext('2d'); g.save(); }
+  if (P.hex) { thumbHive(g, W, H, P, o); g.restore(); return; }
   const rot = P.h > P.w && W / H > 1.12, cols = rot ? P.h : P.w, rows = rot ? P.w : P.h;
   const cs0 = Math.min(W / (cols + .6), H / (rows + .6)), cs = cs0 >= 6 ? Math.floor(cs0) : cs0, x0 = Math.round((W - cs * cols) / 2), y0 = Math.round((H - cs * rows) / 2);   // whole device px per cell: no seams
   // which cells show opened: the start's opening, or a share of the board (by distance from the start), or all
@@ -571,11 +777,29 @@ function thumb(cv, P, pal, o) {
     if (open[i]) { g.fillStyle = pal.soil[0]; g.fillRect(px, py, cs, cs); const n = P.num[i]; if (n && cs >= 7) { g.fillStyle = pal.nums ? pal.nums[n] : NUMC[n]; g.font = `700 ${Math.round(cs * .62)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, px + cs / 2, py + cs * .55); } else if (n) { g.fillStyle = rgba(NUMC[n], .7); g.fillRect(px + cs * .3, py + cs * .3, cs * .4, cs * .4); } continue; }
     const gr = g.createLinearGradient(0, py, 0, py + cs); gr.addColorStop(0, pal.tile[0]); gr.addColorStop(1, pal.tile[2]); g.fillStyle = gr;
     rr(g, px + cs * .06, py + cs * .06, cs * .88, cs * .88, cs * .22); g.fill();
-    if ((o.open === 1 && P.mines[i]) || (o.flags && o.flags[i])) { g.fillStyle = pal.cloth[0]; g.beginPath(); g.moveTo(px + cs * .42, py + cs * .22); g.lineTo(px + cs * .78, py + cs * .36); g.lineTo(px + cs * .42, py + cs * .5); g.fill(); g.fillStyle = '#8a6444'; g.fillRect(px + cs * .38, py + cs * .2, cs * .07, cs * .6); }
+    if ((o.open === 1 && P.mines[i]) || (o.flags && o.flags[i])) { g.fillStyle = PAL.honey.petal[1]; g.beginPath(); g.arc(px + cs / 2, py + cs / 2, cs * .3, 0, 6.283); g.fill(); g.fillStyle = '#ffc82a'; g.beginPath(); g.arc(px + cs / 2, py + cs / 2, cs * .13, 0, 6.283); g.fill(); }
   }
   if (o.ring) o.ring.forEach(i => { const x = i % P.w, y = (i / P.w) | 0, c = rot ? y : x, r = rot ? x : y; g.strokeStyle = rgba(pal.glow, .95); g.lineWidth = Math.max(1.5, cs * .1); rr(g, x0 + c * cs + cs * .06, y0 + r * cs + cs * .06, cs * .88, cs * .88, cs * .2); g.stroke(); });
   if (!at && !o.open && !o.mask && cs >= 8) { const x = P.s % P.w, y = (P.s / P.w) | 0, c = rot ? y : x, r = rot ? x : y; g.strokeStyle = rgba(pal.glow, .8); g.lineWidth = Math.max(1, cs * .08); g.beginPath(); g.arc(x0 + (c + .5) * cs, y0 + (r + .5) * cs, cs * .62, 0, 6.283); g.stroke(); }
   g.restore();
 }
-window.MineBoard = { create, thumb, PAL, NUMC, sprites };
+function thumbHive(g, W, H, P, o) {
+  const hp = PAL.honey, S3 = Math.sqrt(3), U = [];
+  for (let i = 0; i < P.N; i++) { if (!P.on[i]) { U.push(null); continue; } const x = i % P.w, y = (i / P.w) | 0; U.push([(x + (y & 1) * .5) * S3, y * 1.5]); }
+  const box = rot => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; U.forEach(u => { if (!u) return; const X = rot ? u[1] : u[0], Y = rot ? u[0] : u[1]; a = Math.min(a, X - 1); b = Math.max(b, X + 1); c = Math.min(c, Y - 1); d = Math.max(d, Y + 1); }); return { x0: a, w: b - a, y0: c, h: d - c }; };
+  const f = bx => Math.min(W / (bx.w + .4), H / (bx.h + .4)), b0 = box(false), b1 = box(true), rot = f(b1) > f(b0) * 1.08, bx = rot ? b1 : b0, r = f(bx), ho = rot ? 2 : 1;
+  const ox = (W - bx.w * r) / 2 - bx.x0 * r, oy = (H - bx.h * r) / 2 - bx.y0 * r, C = i => { const u = U[i]; return [ox + (rot ? u[1] : u[0]) * r, oy + (rot ? u[0] : u[1]) * r]; };
+  const open = new Uint8Array(P.N);
+  if (o.mask) open.set(o.mask); else if (o.open === 1) open.fill(1); else { const st = E.newState(P); E.reveal(P, st, P.s); open.set(st.open); if (o.open > 0) { const s0 = C(P.s), ord = []; for (let i = 0; i < P.N; i++) if (U[i] && !P.mines[i] && !open[i]) { const c = C(i); ord.push([Math.hypot(c[0] - s0[0], c[1] - s0[1]), i]); } ord.sort((a, b) => a[0] - b[0]); ord.slice(0, Math.round(ord.length * o.open)).forEach(([, i]) => { open[i] = 1; }); } }
+  g.fillStyle = hp.comb[1]; g.beginPath(); for (let i = 0; i < P.N; i++) { if (!U[i]) continue; const [x, y] = C(i); hexPts(x, y, r * 1.14, ho).forEach(([a, b], k) => k ? g.lineTo(a, b) : g.moveTo(a, b)); g.closePath(); } g.fill();
+  for (let i = 0; i < P.N; i++) {
+    if (!U[i]) continue; const [x, y] = C(i);
+    if (open[i] && !P.mines[i]) { hexPath(g, x, y, r * .9, ho); g.fillStyle = hp.soil[0]; g.fill(); const n = P.num[i]; if (n && r >= 4) { g.fillStyle = NUMC_HEX[n]; g.font = `800 ${Math.round(r * 1.15)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x, y + r * .06); } continue; }
+    const gr = g.createRadialGradient(x - r * .3, y - r * .3, 0, x, y, r); gr.addColorStop(0, hp.tile[0]); gr.addColorStop(1, hp.tile[2]); hexPath(g, x, y, r * .88, ho); g.fillStyle = gr; g.fill();
+    if ((o.open === 1 && P.mines[i]) || (o.flags && o.flags[i])) { g.fillStyle = hp.petal[1]; g.beginPath(); g.arc(x, y, r * .45, 0, 6.283); g.fill(); g.fillStyle = '#ffc82a'; g.beginPath(); g.arc(x, y, r * .2, 0, 6.283); g.fill(); }
+  }
+  if (o.ring) o.ring.forEach(i => { const [x, y] = C(i); hexPath(g, x, y, r * .9, ho); g.strokeStyle = rgba(hp.glow, .95); g.lineWidth = Math.max(1.5, r * .18); g.stroke(); });
+  if (!o.open && !o.mask && r >= 4) { const [x, y] = C(P.s); hexPath(g, x, y, r * 1.05, ho); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = Math.max(1, r * .16); g.stroke(); }
+}
+window.MineBoard = { create, thumb, PAL, NUMC, NUMC_HEX, sprites };
 })();

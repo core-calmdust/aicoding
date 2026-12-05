@@ -77,9 +77,9 @@ const BLESS = ['heal3', 'torch2', 'might'];
 const OMEN = ['torch1', 'wake', 'hurt1'];
 
 const DIFF = {
-  easy: { torch: 15, hp: 24, food: 3 },
-  normal: { torch: 12, hp: 20, food: 3 },
-  hard: { torch: 10, hp: 18, food: 2 },
+  easy: { torch: 15, hp: 26, food: 3, boss: 18 },
+  normal: { torch: 13, hp: 22, food: 3, boss: 21 },
+  hard: { torch: 10, hp: 18, food: 2, boss: 25 },
 };
 
 G.ScrawlData = { FLOOR_LV, SECTORS, FACE, ECHO, FOES, FOE_BY_LV, POTIONS, POT_COLORS, SHOP, CHEST, REMAINS, SCRATCH, BLESS, OMEN, DIFF };

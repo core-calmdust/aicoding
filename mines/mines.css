@@ -8,8 +8,8 @@ body{--hfb:#e6ead6;--ink:#2f2a1f;--wood:#a77b4f;--wood2:#7c5636;--ochre:#b9833a}
 /* the board areas keep the page's dark ink (the shell's play board was light-on-dark) */
 .pboard,.hfr-stage,.hdemo{--text:var(--ink);--mute:#6f6a58;--line:rgba(80,60,30,.16);--card:color-mix(in srgb,var(--hfb),#fff 55%)}
 /* the logo's mushroom */
-.lgmark .cap{fill:#c96b82}.lgmark .sp{fill:#fbf1de}.lgmark .st{fill:#efe2cc}
-.lgmark path,.lgmark circle{stroke:none}
+.lgmark .hx{fill:#ffd978;stroke:#b8700f!important;stroke-width:3!important}.lgmark .wg{fill:#fff;stroke:#7aa0c8!important;stroke-width:1.6!important}.lgmark .bd{fill:#ffc21f;stroke:#3a2a12!important;stroke-width:2.6!important}.lgmark .st{fill:none;stroke:#3a2a12!important;stroke-width:3.4!important}
+.lgmark path,.lgmark circle,.lgmark ellipse{animation:none!important;stroke-dasharray:none!important;stroke-dashoffset:0!important}
 
 /* the board's overlays (board.js .mb-ovl): CSS pulses, never canvas frames — drawn like marks on paper (ink rings, a painted
    sprout), no halos */
@@ -35,7 +35,7 @@ body{--hfb:#e6ead6;--ink:#2f2a1f;--wood:#a77b4f;--wood2:#7c5636;--ochre:#b9833a}
 .ppal{gap:9px;padding:5px 12px 5px 8px;font-size:14px;color:var(--ink);background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
 .mleft{display:flex;align-items:center;gap:5px}
 .mleft b{font-family:'Jost',sans-serif;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;min-width:1.4em}
-.mic{width:20px;height:20px;flex:none}.mic .c{fill:#c96b82}.mic .s{fill:#fbf1de}.mic .t{fill:#e6d6bb}
+.mic{width:20px;height:20px;flex:none}.mic .c{fill:#ffc21f;stroke:#3a2a12;stroke-width:1.4}.mic .t{fill:none;stroke:#3a2a12;stroke-width:2.2;stroke-linecap:round}.mic .w{fill:#fff;stroke:#7aa0c8;stroke-width:1}.mic .s{fill:#3a2a12}
 .ppal .ppar{color:var(--ochre)}
 /* the flag-mode switch: the flag's cloth colour while on (a pressed-in wooden button) */
 #play .cb.cflag svg{stroke-width:2.2}
@@ -200,3 +200,42 @@ html[dir=rtl] .hfr-num{margin-right:0;margin-left:8px}
    (‹ and ⏸ stay live under it); only the card itself takes taps */
 .clearov{pointer-events:none}
 .clearov .cbox{pointer-events:auto}
+/* the hive's overlays (board.js: .mb-ovl.hx): hexagonal rings drawn as SVG, the start is a honey drop in a dashed hex */
+.mb-ovl.hx .mb-o::before,.mb-ovl.hx .mb-o::after{display:none}
+.mb-o .hxr{display:none}
+.mb-ovl.hx .mb-o .hxr{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;animation:mbPulse 1.3s ease-in-out infinite}
+.mb-ovl.hx .mb-start .hxr polygon{stroke:#fffbea;stroke-width:5;stroke-dasharray:9 6;filter:drop-shadow(0 0 1.5px rgba(150,80,0,.9))}
+.mb-ovl.hx .mb-start .hxd{position:relative;width:52%;height:52%;fill:#ffd34d;stroke:#fffbea;stroke-width:2.4;stroke-linejoin:round;filter:drop-shadow(0 1px 1px rgba(130,70,0,.8))}
+.mb-ovl.hx .mb-start .hxd path+path{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
+.mb-ovl.hx .mb-from .hxr polygon{stroke:#8a4a00;stroke-width:6;paint-order:stroke}
+.mb-ovl.hx .mb-safe .hxr polygon{stroke:#2f7a2f;stroke-width:6;fill:rgba(255,255,240,.45)}
+.mb-ovl.hx .mb-mine .hxr polygon{stroke:#5b4fd0;stroke-width:6}
+.mb-ovl.hx .mb-wrong .hxr polygon{stroke:#b23a22;stroke-width:7}
+
+/* (2026-12-05 ハチの巣版) the set switch over the stage list: 巣のステージ | クラシック */
+.setsw{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}
+.setsw button{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line);text-align:start;color:var(--ink)}
+.setsw button svg{width:30px;height:30px;flex:none;fill:none;stroke:var(--acc);stroke-width:1.8;stroke-linejoin:round}
+.setsw button b{display:block;font-size:15px;font-weight:800}.setsw button small{display:block;font-size:12.5px;color:var(--mute);font-weight:700}
+.setsw button.on{background:color-mix(in srgb,var(--acc) 16%,var(--card));box-shadow:inset 0 0 0 2px var(--acc)}
+.tafam{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800;margin:14px 2px 8px;color:var(--ink)}
+.tafam svg{width:22px;height:22px;fill:none;stroke:var(--acc);stroke-width:1.8;stroke-linejoin:round}
+.tafam:first-of-type{margin-top:4px}
+
+/* (2026-12-05) ネクタ, the guide (rules.js nectaSvg): a gentle hover and wing flutter (transform only), a speech line under her */
+.mhero .necta{transform-box:fill-box;transform-origin:50% 100%;animation:nHover 2.4s ease-in-out infinite}
+.mhero .nwing{transform-box:fill-box;transform-origin:50% 80%;animation:nWing .18s ease-in-out infinite alternate}
+.mhero .nhand{transform-box:fill-box;transform-origin:0 100%;animation:nWave 1.2s ease-in-out infinite}
+@keyframes nHover{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes nWing{from{transform:scaleY(1)}to{transform:scaleY(.72)}}
+@keyframes nWave{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}
+.nsay{margin:6px auto 0;max-width:20em;padding:7px 12px;border-radius:14px;background:#fffaf0;box-shadow:inset 0 0 0 1.5px rgba(180,110,20,.3);font-weight:800;font-size:14px;text-align:center;color:#5a3a10}
+@media (prefers-reduced-motion:reduce){.mhero .necta,.mhero .nwing,.mhero .nhand{animation:none}}
+.hfr-board .mhero{height:calc(100% - 50px)}
+/* (2026-12-05) the longer name keeps to one line in the header */
+.top .logo span{white-space:nowrap}
+@media (max-width:430px){.top .logo{font-size:clamp(15px,4.3vw,17px)}}
+
+/* (2026-12-05) on phones nothing scrolled into view hides under the bottom tab bar (or the group chips above it) */
+@media (max-width:760px){html{scroll-padding-bottom:calc(var(--tbH,72px) + 64px)}}
+@media (max-width:760px){.tabs{background-image:linear-gradient(var(--card),var(--card))}}   /* the same colour as an image layer: the tap audit reads oklch() backgrounds as transparent */

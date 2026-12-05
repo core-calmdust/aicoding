@@ -182,3 +182,22 @@ table.score tr.tot td{font-size:17px;font-weight:900;border-bottom:0}
   .toast{top:calc(var(--hdr) + 18px)}
 }
 .loglist{list-style:none;max-height:50vh;overflow:auto;font-size:13px;line-height:1.7;margin:4px 0 8px}.loglist li{border-bottom:1px dashed #d8c9a8}
+
+/* チュートリアルの付箋 */
+.coach{position:fixed;left:50%;transform:translateX(-50%) rotate(-1deg);width:min(360px,92vw);background:#fff3a8;color:#2a1d14;border-radius:4px;box-shadow:0 6px 16px #0007;padding:10px 12px 10px;z-index:33;font-family:'Klee One',cursive;font-weight:600}
+.coach.over{z-index:34}
+.coach .ct{font-size:11px;letter-spacing:.1em;color:#8a6a1a;font-family:'Zen Kaku Gothic New'}
+.coach .cb{font-size:15px;line-height:1.6;margin-top:2px}
+.coach .cq{position:absolute;right:8px;top:6px;font-size:11px;color:#8a6a1a;font-family:'Zen Kaku Gothic New';padding:4px}
+.coach.nudge{animation:nudge .35s}
+@keyframes nudge{30%{transform:translateX(-52%) rotate(-2deg)}60%{transform:translateX(-48%) rotate(0)}}
+.cring{position:fixed;border:3px solid #ffd23a;border-radius:10px;box-shadow:0 0 0 4px #ffd23a55,0 0 18px #ffd23a;pointer-events:none;z-index:32}
+.cring[hidden]{display:none}
+.row2{display:flex;gap:8px}.row2 .btn{flex:1}
+.btn.hl{box-shadow:0 0 0 2px var(--gold),0 3px 0 #b9ad95}
+.tutline{width:var(--cw,300px);background:#fff3a8;color:#2a1d14;border-radius:4px;padding:8px 10px;font-family:'Klee One',cursive;font-weight:600;font-size:calc(13px * var(--k,1) * .8);line-height:1.5;box-shadow:0 4px 10px #0006}
+.langgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.langgrid .btn.sm{margin:0;min-height:38px}
+/* アラビア語：文字の並びは右から左。地図・ダイスの並びはそのまま */
+html[dir=rtl] #sheetBox,html[dir=rtl] #sheet,html[dir=rtl] .dice{direction:ltr}
+html[lang=hi] body,html[lang=ar] body{font-family:'Noto Sans Devanagari','Noto Sans Arabic','Zen Kaku Gothic New',sans-serif}
+@media (max-width:400px){.end{flex-direction:column;gap:0;line-height:1.15;font-size:14px}.end small{font-size:10.5px}.fb{padding:0 8px}}

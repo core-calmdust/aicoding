@@ -354,9 +354,12 @@
       const V = vbox();
       host.insertAdjacentHTML('beforeend', `<svg xmlns="${NS}" class="sn-board sn-${o}" viewBox="${V.join(' ')}" style="display:block;width:100%;height:100%;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent">${defs(p, pcs)}<g class="sn-img"></g><g class="sn-tray"></g><g class="sn-under"></g><g class="sn-hit"></g><g class="sn-pieces"></g><g class="sn-tgs"></g><g class="sn-over" pointer-events="none"></g></svg>`);
       svg = host.lastChild; [gImg, gTray, gUnder, gHit, gPieces, gTg, gOver] = ['img', 'tray', 'under', 'hit', 'pieces', 'tgs', 'over'].map(k => svg.querySelector('.sn-' + k));
+      // (rules course, 2026-12-05) hitCells: a tap on a piece goes to its square / tray (pieces take no taps), and each tray also takes taps
+      // in a margin around it, so every target is ≥ 44 px on a phone without changing the picture
+      if (opts.hitCells) gPieces.setAttribute('pointer-events', 'none');
       const R = IMG[o]; el('image', { href: boardHref(design, o), x: R[0], y: R[1], width: R[2], height: R[3], preserveAspectRatio: 'none' }, gImg);
       if (trays) for (const side of [0, 1]) {
-        const [x, y, w, h] = trayBox(o, side), g = el('g', { class: 'sn-trayb', 'data-side': side, 'data-kind': 'goal' }, gTray);
+        const [x, y, w, h] = trayBox(o, side), g = el('g', { class: 'sn-trayb', 'data-side': side, 'data-kind': 'goal' }, gTray); if (opts.hitCells) { const pd = 95; el('rect', { x: x - pd, y: y - pd, width: w + 2 * pd, height: h + 2 * pd, fill: 'transparent' }, g); }
         el('rect', { x, y, width: w, height: h, rx: Math.min(w, h) / 2, fill: 'transparent' }, g);   // (no box: the borne-off pieces simply stand beside the board, as in the full game)
         for (const [cx, cy] of traySlots(o, side, 'goal')) el('circle', { cx, cy, r: TD / 2 - 6, fill: 'rgba(0,0,0,.08)' }, g);
         if (interactive) { g.style.cursor = 'pointer'; g.addEventListener('click', e => { e.stopPropagation(); emit('tray', { side, kind: 'goal' }); }); }
@@ -372,7 +375,7 @@
       el('ellipse', { class: 'sh', rx: PD * .42, ry: PD * .16, cx: 3, cy: PD * .3, fill: `url(#${p}sh)` }, g);
       el('ellipse', { class: 'sel', rx: PD / 2 + 4, ry: PD * .2 + 4, cy: PD * .3, fill: 'none', stroke: '#ffd65a', 'stroke-width': 6, opacity: 0 }, g);
       el('use', { href: `#${p}p${side}`, x: -PD * .55, y: -PD * .55 - PD * PY * 2, width: PD * 1.1, height: PD * 1.1 }, g);
-      if (interactive) g.style.cursor = 'pointer';
+      if (interactive && !opts.hitCells) g.style.cursor = 'pointer';
       return g;
     }
     function place(g, x, y, s, lift = 0) {

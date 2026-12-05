@@ -1,5 +1,6 @@
 /* =====================================================================
-   Crokinole — rules tour on the 3D table (atlas/models/crokinole.js), told by Maple the beaver (a Canadian, like the game).
+   Crokinole — rules tour on the 3D table (atlas/models/crokinole.js), told by ニジュッポ / Twentipop (the 20 hole itself, av/nijuppo-1,
+   atlas/avatars/boss/crokinole.js; Maple the beaver until 2026-12-05).
    Pages: the board (the rings and the 20 hole), placing the disc on the shooting line, an open shot to the 15 circle, a shot
    that has to hit (an opponent's disc on the board), a 20, a miss is a foul (watch), the score of a disc (lines count the
    lower value), how a game is won. The shots use the game's own hand (Atlas3D.carrom.Hand), so the tour is also the
@@ -8,38 +9,38 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const GUIDE = '../images/atlas/av/beaver-1.webp';
+  const GUIDE = '../images/atlas/av/nijuppo-1.webp';
   const UI = {
-    ja: { name: 'メイプル', next: 'つぎへ', back: 'もどる', start: '対局してみる', again: 'もういちど', tapIt: '盤の上でやってみよう', watch: 'タップしてお手本', origin: 'カナダ', players: '2人（4人のペアも）', time: '1ゲーム 約15〜25分' },
-    en: { name: 'Maple', next: 'Next', back: 'Back', start: "Let's play", again: 'Again', tapIt: 'Try it on the board', watch: 'Tap to watch', origin: 'Canada', players: '2 players (or 4 in pairs)', time: 'about 15–25 min a game' },
-    zh: { name: '枫枫', next: '下一步', back: '返回', start: '开始对局', again: '再来一次', tapIt: '在棋盘上试试', watch: '点击看示范', origin: '加拿大', players: '2人（也可4人组队）', time: '每局约15–25分钟' },
-    'zh-TW': { name: '楓楓', next: '下一步', back: '返回', start: '來對局吧', again: '再一次', tapIt: '在棋盤上試試', watch: '點一下看示範', origin: '加拿大', players: '2人（也可4人組隊）', time: '每局約15–25分鐘' },
-    ko: { name: '메이플', next: '다음', back: '이전', start: '대국하기', again: '다시', tapIt: '판 위에서 해 봐', watch: '탭해서 시범 보기', origin: '캐나다', players: '2명 (4명 짝도)', time: '한 게임 약 15~25분' },
-    es: { name: 'Maple', next: 'Siguiente', back: 'Atrás', start: 'A jugar', again: 'Otra vez', tapIt: 'Pruébalo en el tablero', watch: 'Toca para verlo', origin: 'Canadá', players: '2 jugadores (o 4 en parejas)', time: 'unos 15–25 min por partida' },
-    fr: { name: 'Érable', next: 'Suivant', back: 'Retour', start: 'Jouer', again: 'Encore', tapIt: 'Essaie sur le plateau', watch: 'Touche pour voir', origin: 'Canada', players: '2 joueurs (ou 4 en équipes)', time: 'environ 15–25 min par partie' },
-    pt: { name: 'Maple', next: 'Próximo', back: 'Voltar', start: 'Jogar', again: 'De novo', tapIt: 'Tente no tabuleiro', watch: 'Toque para ver', origin: 'Canadá', players: '2 jogadores (ou 4 em duplas)', time: 'cerca de 15–25 min por partida' },
-    de: { name: 'Maple', next: 'Weiter', back: 'Zurück', start: 'Spielen', again: 'Nochmal', tapIt: 'Probier es auf dem Brett', watch: 'Tippen zum Zuschauen', origin: 'Kanada', players: '2 Spieler (oder 4 im Doppel)', time: 'etwa 15–25 Min. pro Spiel' },
-    ru: { name: 'Мейпл', next: 'Далее', back: 'Назад', start: 'Сыграем', again: 'Ещё раз', tapIt: 'Попробуй на доске', watch: 'Нажми, чтобы посмотреть', origin: 'Канада', players: '2 игрока (или 4 в парах)', time: 'около 15–25 мин на игру' },
-    tr: { name: 'Maple', next: 'İleri', back: 'Geri', start: 'Hadi oynayalım', again: 'Tekrar', tapIt: 'Tahtada dene', watch: 'İzlemek için dokun', origin: 'Kanada', players: '2 oyuncu (ya da 4 kişilik çiftler)', time: 'oyun başına 15–25 dk' },
-    id: { name: 'Maple', next: 'Berikutnya', back: 'Kembali', start: 'Ayo main', again: 'Lagi', tapIt: 'Coba di papan', watch: 'Ketuk untuk melihat', origin: 'Kanada', players: '2 pemain (atau 4 berpasangan)', time: 'sekitar 15–25 menit per permainan' },
-    hi: { name: 'मेपल', next: 'आगे', back: 'पीछे', start: 'खेलें', again: 'फिर से', tapIt: 'बोर्ड पर करके देखो', watch: 'देखने के लिए छुओ', origin: 'कनाडा', players: '2 खिलाड़ी (या 4 जोड़ियों में)', time: 'एक खेल लगभग 15–25 मिनट' },
-    ar: { name: 'مابل', next: 'التالي', back: 'رجوع', start: 'لنلعب', again: 'مرة أخرى', tapIt: 'جرّب على اللوحة', watch: 'المس لتشاهد', origin: 'كندا', players: 'لاعبان (أو 4 في فريقين)', time: 'نحو 15–25 دقيقة للعبة' },
+    ja: { name: 'ニジュッポ', next: 'つぎへ', back: 'もどる', start: '対局してみる', again: 'もういちど', tapIt: '盤の上でやってみよう', watch: 'タップしてお手本', origin: 'カナダ', players: '2人（4人のペアも）', time: '1ゲーム 約15〜25分' },
+    en: { name: 'Twentipop', next: 'Next', back: 'Back', start: "Let's play", again: 'Again', tapIt: 'Try it on the board', watch: 'Tap to watch', origin: 'Canada', players: '2 players (or 4 in pairs)', time: 'about 15–25 min a game' },
+    zh: { name: '二十洞洞', next: '下一步', back: '返回', start: '开始对局', again: '再来一次', tapIt: '在棋盘上试试', watch: '点击看示范', origin: '加拿大', players: '2人（也可4人组队）', time: '每局约15–25分钟' },
+    'zh-TW': { name: '二十洞洞', next: '下一步', back: '返回', start: '來對局吧', again: '再一次', tapIt: '在棋盤上試試', watch: '點一下看示範', origin: '加拿大', players: '2人（也可4人組隊）', time: '每局約15–25分鐘' },
+    ko: { name: '니주포', next: '다음', back: '이전', start: '대국하기', again: '다시', tapIt: '판 위에서 해 봐', watch: '탭해서 시범 보기', origin: '캐나다', players: '2명 (4명 짝도)', time: '한 게임 약 15~25분' },
+    es: { name: 'Twentipop', next: 'Siguiente', back: 'Atrás', start: 'A jugar', again: 'Otra vez', tapIt: 'Pruébalo en el tablero', watch: 'Toca para verlo', origin: 'Canadá', players: '2 jugadores (o 4 en parejas)', time: 'unos 15–25 min por partida' },
+    fr: { name: 'Twentipop', next: 'Suivant', back: 'Retour', start: 'Jouer', again: 'Encore', tapIt: 'Essaie sur le plateau', watch: 'Touche pour voir', origin: 'Canada', players: '2 joueurs (ou 4 en équipes)', time: 'environ 15–25 min par partie' },
+    pt: { name: 'Twentipop', next: 'Próximo', back: 'Voltar', start: 'Jogar', again: 'De novo', tapIt: 'Tente no tabuleiro', watch: 'Toque para ver', origin: 'Canadá', players: '2 jogadores (ou 4 em duplas)', time: 'cerca de 15–25 min por partida' },
+    de: { name: 'Twentipop', next: 'Weiter', back: 'Zurück', start: 'Spielen', again: 'Nochmal', tapIt: 'Probier es auf dem Brett', watch: 'Tippen zum Zuschauen', origin: 'Kanada', players: '2 Spieler (oder 4 im Doppel)', time: 'etwa 15–25 Min. pro Spiel' },
+    ru: { name: 'Твентипоп', next: 'Далее', back: 'Назад', start: 'Сыграем', again: 'Ещё раз', tapIt: 'Попробуй на доске', watch: 'Нажми, чтобы посмотреть', origin: 'Канада', players: '2 игрока (или 4 в парах)', time: 'около 15–25 мин на игру' },
+    tr: { name: 'Twentipop', next: 'İleri', back: 'Geri', start: 'Hadi oynayalım', again: 'Tekrar', tapIt: 'Tahtada dene', watch: 'İzlemek için dokun', origin: 'Kanada', players: '2 oyuncu (ya da 4 kişilik çiftler)', time: 'oyun başına 15–25 dk' },
+    id: { name: 'Twentipop', next: 'Berikutnya', back: 'Kembali', start: 'Ayo main', again: 'Lagi', tapIt: 'Coba di papan', watch: 'Ketuk untuk melihat', origin: 'Kanada', players: '2 pemain (atau 4 berpasangan)', time: 'sekitar 15–25 menit per permainan' },
+    hi: { name: 'ट्वेंटीपॉप', next: 'आगे', back: 'पीछे', start: 'खेलें', again: 'फिर से', tapIt: 'बोर्ड पर करके देखो', watch: 'देखने के लिए छुओ', origin: 'कनाडा', players: '2 खिलाड़ी (या 4 जोड़ियों में)', time: 'एक खेल लगभग 15–25 मिनट' },
+    ar: { name: 'توينتيبوب', next: 'التالي', back: 'رجوع', start: 'لنلعب', again: 'مرة أخرى', tapIt: 'جرّب على اللوحة', watch: 'المس لتشاهد', origin: 'كندا', players: 'لاعبان (أو 4 في فريقين)', time: 'نحو 15–25 دقيقة للعبة' },
   };
   const HELLO = {
-    ja: 'こんにちは！ カナダ生まれのビーバー、<b>メイプル</b>です。<b>クロキノール</b>はカナダのおはじき。丸い盤の外側から指で駒をはじいて、<b>真ん中に近いほど高得点</b>。ど真ん中の穴に入れば<b>20点</b>！',
-    en: 'Hello! I’m <b>Maple</b>, a beaver from Canada. <b>Crokinole</b> is Canada’s flicking game: flick your discs in from the edge of a round board — <b>the nearer the middle, the more they score</b>, and the hole in the very centre is <b>20</b>!',
-    zh: '你好！我是加拿大的河狸<b>枫枫</b>。<b>克罗基诺</b>是加拿大的弹子游戏：从圆盘外侧用手指把棋子弹进来，<b>越靠近中心分越高</b>，正中间的洞是<b>20分</b>！',
-    'zh-TW': '你好！我是加拿大的河狸<b>楓楓</b>。<b>克羅基諾</b>是加拿大的彈子遊戲：從圓盤外側用手指把棋子彈進來，<b>越靠近中心分越高</b>，正中間的洞是<b>20分</b>！',
-    ko: '안녕! 캐나다에서 온 비버 <b>메이플</b>이야. <b>크로키놀</b>은 캐나다의 알까기야. 둥근 판 바깥에서 손가락으로 말을 튕겨서, <b>가운데에 가까울수록 높은 점수</b>. 한가운데 구멍에 들어가면 <b>20점</b>!',
-    es: '¡Hola! Soy <b>Maple</b>, una castora de Canadá. El <b>crokinole</b> es el juego de dedo canadiense: lanza tus discos desde el borde de un tablero redondo; <b>cuanto más cerca del centro, más puntos</b>, ¡y el agujero central vale <b>20</b>!',
-    fr: 'Bonjour ! Je suis <b>Érable</b>, une castor du Canada. Le <b>crokinole</b> est le jeu de pichenette canadien : lance tes palets depuis le bord d’un plateau rond — <b>plus près du centre, plus de points</b>, et le trou du milieu vaut <b>20</b> !',
-    pt: 'Olá! Sou a <b>Maple</b>, uma castora do Canadá. O <b>crokinole</b> é o jogo de peteleco canadense: lance seus discos da borda de um tabuleiro redondo — <b>quanto mais perto do centro, mais pontos</b>, e o buraco do meio vale <b>20</b>!',
-    de: 'Hallo! Ich bin <b>Maple</b>, ein Biber aus Kanada. <b>Crokinole</b> ist Kanadas Schnippspiel: Schnipp deine Scheiben vom Rand eines runden Bretts herein — <b>je näher an der Mitte, desto mehr Punkte</b>, und das Loch ganz in der Mitte zählt <b>20</b>!',
-    ru: 'Привет! Я <b>Мейпл</b>, бобриха из Канады. <b>Крокинол</b> — канадская игра в щелчки: щёлкай шайбы с края круглой доски — <b>чем ближе к центру, тем больше очков</b>, а лунка в самом центре — <b>20</b>!',
-    tr: 'Merhaba! Ben Kanadalı kunduz <b>Maple</b>. <b>Crokinole</b> Kanada’nın fiske oyunu: pullarını yuvarlak tahtanın kenarından fiskele — <b>merkeze ne kadar yakınsa o kadar puan</b>, tam ortadaki delik <b>20</b>!',
-    id: 'Halo! Aku <b>Maple</b>, berang-berang dari Kanada. <b>Crokinole</b> adalah permainan sentil Kanada: sentil kepingmu dari tepi papan bundar — <b>makin dekat ke tengah, makin besar poinnya</b>, dan lubang di tengah bernilai <b>20</b>!',
-    hi: 'नमस्ते! मैं कनाडा की ऊदबिलाव <b>मेपल</b> हूँ। <b>क्रोकिनोल</b> कनाडा का खेल है: गोल बोर्ड के किनारे से डिस्क मारो — <b>बीच के जितने पास, उतने ज़्यादा अंक</b>, और ठीक बीच का छेद <b>20</b> का!',
-    ar: 'مرحبًا! أنا <b>مابل</b>، قندس من كندا. <b>الكروكينول</b> لعبة النقر الكندية: انقر أقراصك من حافة لوحة مستديرة — <b>كلما اقتربت من الوسط زادت النقاط</b>، والحفرة في المنتصف تساوي <b>20</b>!',
+    ja: 'こんにちは！ ボクは<b>ニジュッポ</b>、盤のど真ん中の<b>20点の穴</b>そのものなんだ。<b>クロキノール</b>はカナダのおはじき。丸い盤の外側から指で駒をはじいて、<b>真ん中に近いほど高得点</b>。ボクの中に入れば<b>20点</b>！',
+    en: 'Hello! I’m <b>Twentipop</b>, the <b>20 hole</b> in the very middle of the board. <b>Crokinole</b> is Canada’s flicking game: flick your discs in from the edge of a round board — <b>the nearer the middle, the more they score</b>, and a disc that drops into me scores <b>20</b>!',
+    zh: '你好！我是<b>二十洞洞</b>，就是棋盘正中央的<b>20分洞</b>。<b>克罗基诺</b>是加拿大的弹子游戏：从圆盘外侧用手指弹棋子，<b>越靠近中心分数越高</b>，掉进我里面就是<b>20分</b>！',
+    'zh-TW': '你好！我是<b>二十洞洞</b>，就是棋盤正中央的<b>20分洞</b>。<b>克羅基諾</b>是加拿大的彈子遊戲：從圓盤外側用手指彈棋子，<b>越靠近中心分數越高</b>，掉進我裡面就是<b>20分</b>！',
+    ko: '안녕! 나는 <b>니주포</b>, 판 한가운데의 <b>20점 구멍</b> 그 자체야. <b>크로키놀</b>은 캐나다의 알까기야. 둥근 판 바깥에서 손가락으로 말을 튕겨서 <b>가운데에 가까울수록 높은 점수</b>, 내 안에 쏙 들어가면 <b>20점</b>!',
+    es: '¡Hola! Soy <b>Twentipop</b>, el <b>agujero de 20</b> justo en el centro del tablero. El <b>crokinole</b> es el juego de dedo de Canadá: lanza tus discos desde el borde de un tablero redondo — <b>cuanto más cerca del centro, más puntos</b>, ¡y un disco que cae dentro de mí vale <b>20</b>!',
+    fr: 'Bonjour ! Je suis <b>Twentipop</b>, le <b>trou du 20</b> en plein milieu du plateau. Le <b>crokinole</b> est le jeu de pichenette du Canada : chasse tes disques depuis le bord d’un plateau rond — <b>plus près du centre, plus de points</b>, et un disque qui tombe en moi vaut <b>20</b> !',
+    pt: 'Olá! Sou o <b>Twentipop</b>, o <b>buraco do 20</b> bem no meio do tabuleiro. O <b>crokinole</b> é o jogo de peteleco do Canadá: dê petelecos nos discos a partir da borda de um tabuleiro redondo — <b>quanto mais perto do centro, mais pontos</b>, e um disco que cai em mim vale <b>20</b>!',
+    de: 'Hallo! Ich bin <b>Twentipop</b>, das <b>Zwanzigerloch</b> genau in der Mitte des Bretts. <b>Crokinole</b> ist Kanadas Schnippspiel: Schnipp deine Scheiben vom Rand eines runden Bretts hinein – <b>je näher an der Mitte, desto mehr Punkte</b>, und eine Scheibe, die in mich fällt, zählt <b>20</b>!',
+    ru: 'Привет! Я <b>Твентипоп</b>, та самая <b>лунка на 20</b> в самом центре доски. <b>Крокинол</b> — канадская игра в щелчки: щёлкай шайбы с края круглой доски — <b>чем ближе к центру, тем больше очков</b>, а шайба, упавшая в меня, даёт <b>20</b>!',
+    tr: 'Merhaba! Ben <b>Twentipop</b>, tahtanın tam ortasındaki <b>20’lik delik</b>. <b>Crokinole</b> Kanada’nın fiske oyunu: disklerini yuvarlak tahtanın kenarından fiskele — <b>merkeze ne kadar yakınsa o kadar çok puan</b>, içime düşen disk <b>20</b> eder!',
+    id: 'Halo! Aku <b>Twentipop</b>, <b>lubang 20</b> tepat di tengah papan. <b>Crokinole</b> adalah permainan sentil dari Kanada: sentil cakrammu dari tepi papan bundar — <b>makin dekat ke tengah, makin tinggi poinnya</b>, dan cakram yang jatuh ke dalamku bernilai <b>20</b>!',
+    hi: 'नमस्ते! मैं <b>ट्वेंटीपॉप</b> हूँ, बोर्ड के ठीक बीच का <b>20 वाला छेद</b>। <b>क्रोकिनोल</b> कनाडा का खेल है: गोल बोर्ड के किनारे से डिस्क मारो — <b>बीच के जितने पास, उतने ज़्यादा अंक</b>, और जो डिस्क मुझमें गिरे उसके <b>20</b>!',
+    ar: 'مرحبًا! أنا <b>توينتيبوب</b>، <b>ثقب العشرين</b> في وسط اللوح تمامًا. <b>الكروكينول</b> لعبة النقر الكندية: انقر أقراصك من حافة لوح دائري — <b>كلما اقتربت من المركز زادت النقاط</b>، والقرص الذي يسقط فيّ يساوي <b>20</b>!',
   };
   const VOICE = {
     ja: {
@@ -50,7 +51,7 @@
       'twenty.t': '20点を狙う', 'twenty.b': '真ん中の穴に<b>ぴたっと入れば20点</b>。入った駒はすぐ取り出して、ラウンドの終わりに数えるよ。速すぎると穴を飛び越えちゃう。そーっとね。', 'twenty.k': '駒を真ん中の穴に入れよう', 'twenty.ok': 'ストン！ 20点だ！', 'twenty.ng': 'あとちょっと！ やさしく真ん中へ',
       'foul.t': '当たらないと反則', 'foul.b': '相手の駒があるのに<b>当たらなかったら反則</b>。打った駒は<b>溝に取り除かれる</b>（その時動いた自分の駒も）。', 'foul.k': 'タップしてお手本を見てね', 'foul.ok': 'ね、外れた駒は溝へ。当てるのが大事！',
       'score.t': '線の上は低い方', 'score.b': '駒が<b>線に触れていたら低い方の点</b>。外の線（5の線）に触れて止まった駒は溝へ行って0点。', 'score.k': '15点になる駒をタップしてね', 'score.ok': '正解！ 線に触れていないのが15点', 'score.ng': 'それは線に触れているか外側だよ',
-      'win.t': 'これで遊べるよ！', 'win.b': '1ラウンドはお互い<b>8枚</b>を交互に。ラウンドの点数が多い方が勝ち：大会式は<b>4ラウンドで勝ち2点・引き分け1点</b>、「100点先取」は差を足していくよ。さあ、ビーバーと一勝負！',
+      'win.t': 'これで遊べるよ！', 'win.b': '1ラウンドはお互い<b>8枚</b>を交互に。ラウンドの点数が多い方が勝ち：大会式は<b>4ラウンドで勝ち2点・引き分け1点</b>、「100点先取」は差を足していくよ。さあ、ボクの穴をめざして一勝負！',
     },
     en: {
       'board.t': 'The board and the points', 'board.b': 'The further in, the more it scores: <b>5, 10 and 15</b> from the outside. <b>Eight pegs</b> guard the 15 circle, and the <b>hole in the middle is 20</b>. A disc in the ditch round the edge scores nothing.', 'board.k': 'Tap the 20 hole', 'board.ok': 'That’s it! Always aim for the middle', 'board.ng': 'The 20 is the little hole right in the centre',
@@ -60,7 +61,7 @@
       'twenty.t': 'Going for 20', 'twenty.b': 'A disc that <b>drops flat into the hole scores 20</b>. It comes out at once and is counted at the end of the round. Too fast and it skips over — gently does it.', 'twenty.k': 'Drop your disc into the hole', 'twenty.ok': 'Plop! A 20!', 'twenty.ng': 'So close! Softly to the middle',
       'foul.t': 'A miss is a foul', 'foul.b': 'If an opponent’s disc is on the board and you <b>don’t hit it, it’s a foul</b>: your shot disc goes <b>into the ditch</b> (and any of yours it moved).', 'foul.k': 'Tap to watch', 'foul.ok': 'See? The miss goes to the ditch. Hitting matters!',
       'score.t': 'On a line? The lower score', 'score.b': 'A disc <b>touching a line scores the lower value</b>. One that stops touching the outer (5) line goes to the ditch: nothing.', 'score.k': 'Tap the disc that scores 15', 'score.ok': 'Right! It doesn’t touch a line: 15', 'score.ng': 'That one touches a line or lies further out',
-      'win.t': 'You’re ready!', 'win.b': 'In a round you take turns with <b>8 discs</b> each. The higher round score wins: tournament style is <b>4 rounds, 2 points a win, 1 a tie</b>; “first to 100” adds up the difference. Let’s play, beaver style!',
+      'win.t': 'You’re ready!', 'win.b': 'In a round you take turns with <b>8 discs</b> each. The higher round score wins: tournament style is <b>4 rounds, 2 points a win, 1 a tie</b>; “first to 100” adds up the difference. Now aim for my hole — let’s play!',
     },
     zh: {
       'board.t': '棋盘与分数', 'board.b': '越往里分越高：从外到内是<b>5、10、15分</b>。15分圈上立着<b>8根柱子</b>，正中间的<b>洞是20分</b>。掉进外圈沟里的子是0分。', 'board.k': '点一下20分的洞', 'board.ok': '对！永远瞄准中间', 'board.ng': '20分是正中间的小洞哦',
@@ -70,7 +71,7 @@
       'twenty.t': '瞄准20分', 'twenty.b': '棋子<b>平平地落进洞里就是20分</b>，马上取出来，到回合结束再算。太快会跳过洞，要轻轻地。', 'twenty.k': '把棋子弹进中间的洞', 'twenty.ok': '咚！20分！', 'twenty.ng': '差一点！轻轻地送到中间',
       'foul.t': '没碰到就犯规', 'foul.b': '有对方的子却<b>没碰到就犯规</b>，弹出的棋子要<b>移进沟里</b>（被它推动的自己的子也一样）。', 'foul.k': '点击看示范', 'foul.ok': '看，没碰到的子进沟了。碰到才重要！',
       'score.t': '压线算低分', 'score.b': '棋子<b>压到线就算较低的分</b>。停在最外圈线（5分线）上的子要进沟，算0分。', 'score.k': '点一下得15分的棋子', 'score.ok': '答对了！没压线就是15分', 'score.ng': '那个压线了，或者在更外面',
-      'win.t': '可以开始玩啦！', 'win.b': '一回合双方各<b>8枚</b>轮流弹。回合分数高的一方获胜：比赛式是<b>4回合，赢得2分、平局1分</b>；“先到100分”则累计分差。来和河狸比一场吧！',
+      'win.t': '可以开始玩啦！', 'win.b': '一回合双方各<b>8枚</b>轮流弹。回合分数高的一方获胜：比赛式是<b>4回合，赢得2分、平局1分</b>；“先到100分”则累计分差。瞄准我的洞，来比一场吧！',
     },
     'zh-TW': {
       'board.t': '棋盤與分數', 'board.b': '越往裡分越高：由外到內是<b>5、10、15分</b>。15分圈上立著<b>8根柱子</b>，正中間的<b>洞是20分</b>。掉進外圈溝裡的子是0分。', 'board.k': '點一下20分的洞', 'board.ok': '對！永遠瞄準中間', 'board.ng': '20分是正中間的小洞喔',
@@ -80,7 +81,7 @@
       'twenty.t': '瞄準20分', 'twenty.b': '棋子<b>平平地落進洞裡就是20分</b>，馬上取出，到回合結束再算。太快會跳過洞，要輕輕地。', 'twenty.k': '把棋子彈進中間的洞', 'twenty.ok': '咚！20分！', 'twenty.ng': '差一點！輕輕地送到中間',
       'foul.t': '沒碰到就犯規', 'foul.b': '有對方的子卻<b>沒碰到就犯規</b>，彈出的棋子要<b>移進溝裡</b>（被它推動的自己的子也一樣）。', 'foul.k': '點一下看示範', 'foul.ok': '看，沒碰到的子進溝了。碰到才重要！',
       'score.t': '壓線算低分', 'score.b': '棋子<b>壓到線就算較低的分</b>。停在最外圈線（5分線）上的子要進溝，算0分。', 'score.k': '點一下得15分的棋子', 'score.ok': '答對了！沒壓線就是15分', 'score.ng': '那個壓線了，或在更外面',
-      'win.t': '可以開始玩啦！', 'win.b': '一回合雙方各<b>8枚</b>輪流彈。回合分數高的一方獲勝：比賽式是<b>4回合，贏得2分、平手1分</b>；「先到100分」則累計分差。來和河狸比一場吧！',
+      'win.t': '可以開始玩啦！', 'win.b': '一回合雙方各<b>8枚</b>輪流彈。回合分數高的一方獲勝：比賽式是<b>4回合，贏得2分、平手1分</b>；「先到100分」則累計分差。瞄準我的洞，來比一場吧！',
     },
     ko: {
       'board.t': '판과 점수', 'board.b': '안쪽일수록 높은 점수: 바깥부터 <b>5·10·15점</b>. 15점 원에는 <b>페그 8개</b>가 서 있고, 한가운데 <b>구멍은 20점</b>. 바깥 도랑에 떨어진 말은 0점이야.', 'board.k': '20점 구멍을 탭해 봐', 'board.ok': '거기! 언제나 가운데를 노려', 'board.ng': '20점은 한가운데 작은 구멍이야',
@@ -90,7 +91,7 @@
       'twenty.t': '20점 노리기', 'twenty.b': '가운데 구멍에 <b>쏙 들어가면 20점</b>. 들어간 말은 바로 꺼내서 라운드가 끝날 때 세. 너무 빠르면 구멍을 넘어가니까 살살.', 'twenty.k': '말을 가운데 구멍에 넣자', 'twenty.ok': '쏙! 20점!', 'twenty.ng': '조금만 더! 살살 가운데로',
       'foul.t': '못 맞히면 반칙', 'foul.b': '상대 말이 있는데 <b>못 맞히면 반칙</b>. 친 말은 <b>도랑으로 치워져</b> (그때 움직인 내 말도).', 'foul.k': '탭해서 시범을 봐', 'foul.ok': '봐, 빗나간 말은 도랑으로. 맞히는 게 중요해!',
       'score.t': '선 위는 낮은 점수', 'score.b': '말이 <b>선에 닿아 있으면 낮은 쪽 점수</b>. 바깥 선(5점 선)에 닿아 멈춘 말은 도랑으로 가서 0점.', 'score.k': '15점이 되는 말을 탭해 봐', 'score.ok': '정답! 선에 안 닿은 게 15점', 'score.ng': '그건 선에 닿았거나 더 바깥이야',
-      'win.t': '이제 할 수 있어!', 'win.b': '한 라운드는 서로 <b>8개</b>씩 번갈아. 라운드 점수가 높은 쪽이 이겨: 대회식은 <b>4라운드, 이기면 2점·비기면 1점</b>, "100점 선취"는 차이를 더해 가. 비버랑 한판!',
+      'win.t': '이제 할 수 있어!', 'win.b': '한 라운드는 서로 <b>8개</b>씩 번갈아. 라운드 점수가 높은 쪽이 이겨: 대회식은 <b>4라운드, 이기면 2점·비기면 1점</b>, "100점 선취"는 차이를 더해 가. 내 구멍을 노리고 한판!',
     },
     es: {
       'board.t': 'El tablero y los puntos', 'board.b': 'Cuanto más adentro, más puntos: <b>5, 10 y 15</b> desde fuera. <b>Ocho postes</b> rodean el círculo del 15 y el <b>agujero central vale 20</b>. Un disco en la zanja del borde no puntúa.', 'board.k': 'Toca el agujero del 20', 'board.ok': '¡Eso! Apunta siempre al centro', 'board.ng': 'El 20 es el agujerito justo en el centro',
@@ -100,7 +101,7 @@
       'twenty.t': 'A por el 20', 'twenty.b': 'Un disco que <b>cae plano en el agujero vale 20</b>. Se saca enseguida y se cuenta al final de la ronda. Muy rápido y salta por encima: con suavidad.', 'twenty.k': 'Mete tu disco en el agujero', 'twenty.ok': '¡Plof! ¡Un 20!', 'twenty.ng': '¡Casi! Suave hacia el centro',
       'foul.t': 'Fallar es falta', 'foul.b': 'Si hay un disco rival y <b>no lo tocas, es falta</b>: tu disco va <b>a la zanja</b> (y los tuyos que movió).', 'foul.k': 'Toca para verlo', 'foul.ok': '¿Ves? El fallo va a la zanja. ¡Hay que tocar!',
       'score.t': 'En la línea, el valor menor', 'score.b': 'Un disco que <b>toca una línea vale lo menor</b>. Si se para tocando la línea exterior (la del 5), va a la zanja: nada.', 'score.k': 'Toca el disco que vale 15', 'score.ok': '¡Bien! No toca ninguna línea: 15', 'score.ng': 'Ese toca una línea o está más afuera',
-      'win.t': '¡Ya puedes jugar!', 'win.b': 'En una ronda se alternan <b>8 discos</b> cada uno. Gana la ronda quien suma más: en torneo, <b>4 rondas, 2 puntos por ganar y 1 por empatar</b>; en «a 100» se suma la diferencia. ¡A jugar con la castora!',
+      'win.t': '¡Ya puedes jugar!', 'win.b': 'En una ronda se alternan <b>8 discos</b> cada uno. Gana la ronda quien suma más: en torneo, <b>4 rondas, 2 puntos por ganar y 1 por empatar</b>; en «a 100» se suma la diferencia. ¡Apunta a mi agujero y a jugar!',
     },
     fr: {
       'board.t': 'Le plateau et les points', 'board.b': 'Plus on est au centre, plus ça rapporte : <b>5, 10 et 15</b> de l’extérieur vers l’intérieur. <b>Huit poteaux</b> gardent le cercle des 15, et le <b>trou du milieu vaut 20</b>. Un palet dans la rigole ne marque rien.', 'board.k': 'Touche le trou des 20', 'board.ok': 'C’est ça ! Vise toujours le centre', 'board.ng': 'Le 20, c’est le petit trou tout au centre',
@@ -110,7 +111,7 @@
       'twenty.t': 'Viser le 20', 'twenty.b': 'Un palet qui <b>tombe à plat dans le trou vaut 20</b>. On le sort tout de suite et on le compte en fin de manche. Trop vite, il saute par-dessus : tout en douceur.', 'twenty.k': 'Fais tomber ton palet dans le trou', 'twenty.ok': 'Plop ! Un 20 !', 'twenty.ng': 'Presque ! Doucement vers le centre',
       'foul.t': 'Rater, c’est une faute', 'foul.b': 'S’il y a un palet adverse et que tu <b>ne le touches pas, c’est une faute</b> : ton palet part <b>dans la rigole</b> (et les tiens qu’il a bougés).', 'foul.k': 'Touche pour voir', 'foul.ok': 'Tu vois ? Le raté file dans la rigole. Il faut toucher !',
       'score.t': 'Sur une ligne : la valeur basse', 'score.b': 'Un palet qui <b>touche une ligne vaut la valeur la plus basse</b>. S’il s’arrête sur la ligne extérieure (des 5), il va dans la rigole : zéro.', 'score.k': 'Touche le palet qui vaut 15', 'score.ok': 'Oui ! Il ne touche aucune ligne : 15', 'score.ng': 'Celui-là touche une ligne ou est plus loin',
-      'win.t': 'Tu es prêt !', 'win.b': 'Dans une manche, chacun joue <b>8 palets</b> à tour de rôle. Le plus haut total gagne la manche : en tournoi, <b>4 manches, 2 points la victoire, 1 l’égalité</b> ; « en 100 points » on cumule l’écart. On joue avec la castor ?',
+      'win.t': 'Tu es prêt !', 'win.b': 'Dans une manche, chacun joue <b>8 palets</b> à tour de rôle. Le plus haut total gagne la manche : en tournoi, <b>4 manches, 2 points la victoire, 1 l’égalité</b> ; « en 100 points » on cumule l’écart. Vise mon trou et on joue ?',
     },
     pt: {
       'board.t': 'O tabuleiro e os pontos', 'board.b': 'Quanto mais para dentro, mais pontos: <b>5, 10 e 15</b> de fora para dentro. <b>Oito pinos</b> cercam o círculo do 15 e o <b>buraco do meio vale 20</b>. Um disco na canaleta da borda não pontua.', 'board.k': 'Toque no buraco do 20', 'board.ok': 'Isso! Mire sempre no meio', 'board.ng': 'O 20 é o buraquinho bem no centro',
@@ -120,7 +121,7 @@
       'twenty.t': 'Atrás do 20', 'twenty.b': 'Um disco que <b>cai deitado no buraco vale 20</b>. Sai na hora e conta no fim da rodada. Rápido demais, ele pula por cima: com jeitinho.', 'twenty.k': 'Ponha o disco no buraco', 'twenty.ok': 'Plim! Um 20!', 'twenty.ng': 'Quase! Suave até o meio',
       'foul.t': 'Errar é falta', 'foul.b': 'Se há disco do rival e você <b>não acerta, é falta</b>: seu disco vai <b>para a canaleta</b> (e os seus que ele moveu).', 'foul.k': 'Toque para ver', 'foul.ok': 'Viu? O erro vai para a canaleta. Acertar é o que importa!',
       'score.t': 'Na linha, vale o menor', 'score.b': 'Um disco que <b>toca uma linha vale o valor menor</b>. Se parar tocando a linha externa (do 5), vai para a canaleta: zero.', 'score.k': 'Toque no disco que vale 15', 'score.ok': 'Certo! Não toca nenhuma linha: 15', 'score.ng': 'Esse toca uma linha ou está mais para fora',
-      'win.t': 'Pronto para jogar!', 'win.b': 'Numa rodada cada um joga <b>8 discos</b>, alternando. Vence a rodada quem soma mais: no torneio, <b>4 rodadas, 2 pontos a vitória e 1 o empate</b>; em “até 100” soma-se a diferença. Vamos jogar com a castora!',
+      'win.t': 'Pronto para jogar!', 'win.b': 'Numa rodada cada um joga <b>8 discos</b>, alternando. Vence a rodada quem soma mais: no torneio, <b>4 rodadas, 2 pontos a vitória e 1 o empate</b>; em “até 100” soma-se a diferença. Mire no meu buraco e vamos jogar!',
     },
     de: {
       'board.t': 'Brett und Punkte', 'board.b': 'Je weiter innen, desto mehr Punkte: <b>5, 10 und 15</b> von außen nach innen. <b>Acht Pfosten</b> bewachen den 15er-Kreis, und das <b>Loch in der Mitte zählt 20</b>. Eine Scheibe im Graben am Rand zählt nichts.', 'board.k': 'Tippe auf das 20er-Loch', 'board.ok': 'Genau! Immer auf die Mitte zielen', 'board.ng': 'Die 20 ist das kleine Loch ganz in der Mitte',
@@ -130,7 +131,7 @@
       'twenty.t': 'Auf die 20', 'twenty.b': 'Eine Scheibe, die <b>flach ins Loch fällt, zählt 20</b>. Sie wird gleich herausgenommen und am Rundenende gezählt. Zu schnell springt sie darüber – ganz sanft.', 'twenty.k': 'Lass deine Scheibe ins Loch fallen', 'twenty.ok': 'Plopp! Eine 20!', 'twenty.ng': 'Fast! Sanft zur Mitte',
       'foul.t': 'Verfehlen ist ein Foul', 'foul.b': 'Liegt eine gegnerische Scheibe da und du <b>triffst sie nicht, ist es ein Foul</b>: deine Scheibe kommt <b>in den Graben</b> (und eigene, die sie bewegt hat).', 'foul.k': 'Tippen zum Zuschauen', 'foul.ok': 'Siehst du? Der Fehlschuss landet im Graben. Treffen zählt!',
       'score.t': 'Auf der Linie: der kleinere Wert', 'score.b': 'Eine Scheibe, die <b>eine Linie berührt, zählt den kleineren Wert</b>. Bleibt sie auf der äußeren (5er-)Linie liegen, kommt sie in den Graben: null.', 'score.k': 'Tippe auf die Scheibe, die 15 zählt', 'score.ok': 'Richtig! Sie berührt keine Linie: 15', 'score.ng': 'Die berührt eine Linie oder liegt weiter außen',
-      'win.t': 'Los geht’s!', 'win.b': 'In einer Runde spielt ihr abwechselnd je <b>8 Scheiben</b>. Die höhere Rundensumme gewinnt: im Turnier <b>4 Runden, 2 Punkte für den Sieg, 1 fürs Remis</b>; bei „bis 100“ zählt der Unterschied. Auf eine Partie mit dem Biber!',
+      'win.t': 'Los geht’s!', 'win.b': 'In einer Runde spielt ihr abwechselnd je <b>8 Scheiben</b>. Die höhere Rundensumme gewinnt: im Turnier <b>4 Runden, 2 Punkte für den Sieg, 1 fürs Remis</b>; bei „bis 100“ zählt der Unterschied. Ziel auf mein Loch – auf eine Partie!',
     },
     ru: {
       'board.t': 'Доска и очки', 'board.b': 'Чем ближе к центру, тем больше очков: <b>5, 10 и 15</b> снаружи внутрь. Круг «15» охраняют <b>восемь штырьков</b>, а <b>лунка в центре — 20</b>. Шайба в канавке по краю — ноль.', 'board.k': 'Нажми на лунку «20»', 'board.ok': 'Точно! Всегда целься в центр', 'board.ng': '«20» — это маленькая лунка в самом центре',
@@ -140,7 +141,7 @@
       'twenty.t': 'Идём на 20', 'twenty.b': 'Шайба, <b>легшая в лунку, — 20 очков</b>. Её сразу достают и считают в конце раунда. Слишком быстро — перескочит: мягко.', 'twenty.k': 'Опусти шайбу в лунку', 'twenty.ok': 'Плюх! 20!', 'twenty.ng': 'Почти! Мягко к центру',
       'foul.t': 'Промах — фол', 'foul.b': 'Если шайба соперника есть, а ты <b>её не задел — фол</b>: твоя шайба <b>уходит в канавку</b> (и свои, что она сдвинула).', 'foul.k': 'Нажми, чтобы посмотреть', 'foul.ok': 'Видишь? Промах — в канавку. Главное попасть!',
       'score.t': 'На линии — меньшее', 'score.b': 'Шайба, <b>касающаяся линии, даёт меньшее значение</b>. Остановилась на внешней линии («5») — в канавку, ноль.', 'score.k': 'Нажми на шайбу, что даёт 15', 'score.ok': 'Верно! Не касается линии — 15', 'score.ng': 'Эта касается линии или лежит дальше',
-      'win.t': 'Можно играть!', 'win.b': 'В раунде вы по очереди бьёте по <b>8 шайб</b>. Раунд выигрывает тот, у кого больше: в турнире <b>4 раунда, победа 2 очка, ничья 1</b>; «до 100» — складывается разница. Сыграем с бобрихой!',
+      'win.t': 'Можно играть!', 'win.b': 'В раунде вы по очереди бьёте по <b>8 шайб</b>. Раунд выигрывает тот, у кого больше: в турнире <b>4 раунда, победа 2 очка, ничья 1</b>; «до 100» — складывается разница. Целься в мою лунку — сыграем!',
     },
     tr: {
       'board.t': 'Tahta ve puanlar', 'board.b': 'İçe gittikçe puan artar: dıştan içe <b>5, 10 ve 15</b>. 15 dairesini <b>sekiz direk</b> korur, <b>ortadaki delik 20</b>. Kenardaki oluğa düşen pul 0 puan.', 'board.k': '20 deliğine dokun', 'board.ok': 'İşte orası! Hep ortayı hedefle', 'board.ng': '20, tam ortadaki küçük delik',
@@ -160,7 +161,7 @@
       'twenty.t': 'Mengincar 20', 'twenty.b': 'Keping yang <b>jatuh rata ke lubang bernilai 20</b>. Langsung diambil dan dihitung di akhir ronde. Terlalu cepat malah melompatinya — pelan saja.', 'twenty.k': 'Jatuhkan keping ke lubang', 'twenty.ok': 'Plung! Angka 20!', 'twenty.ng': 'Hampir! Pelan ke tengah',
       'foul.t': 'Meleset itu pelanggaran', 'foul.b': 'Ada keping lawan tapi <b>tidak kena, itu pelanggaran</b>: kepingmu <b>diangkat ke parit</b> (juga kepingmu yang ikut bergeser).', 'foul.k': 'Ketuk untuk melihat', 'foul.ok': 'Lihat? Yang meleset masuk parit. Yang penting kena!',
       'score.t': 'Di garis, nilai terendah', 'score.b': 'Keping yang <b>menyentuh garis bernilai lebih rendah</b>. Yang berhenti menyentuh garis luar (garis 5) masuk parit: nol.', 'score.k': 'Ketuk keping yang bernilai 15', 'score.ok': 'Benar! Tak menyentuh garis: 15', 'score.ng': 'Itu menyentuh garis atau lebih di luar',
-      'win.t': 'Siap main!', 'win.b': 'Dalam satu ronde, bergantian <b>8 keping</b> masing-masing. Total ronde tertinggi menang: gaya turnamen <b>4 ronde, menang 2 poin, seri 1</b>; “sampai 100” menjumlahkan selisihnya. Ayo main dengan si berang-berang!',
+      'win.t': 'Siap main!', 'win.b': 'Dalam satu ronde, bergantian <b>8 keping</b> masing-masing. Total ronde tertinggi menang: gaya turnamen <b>4 ronde, menang 2 poin, seri 1</b>; “sampai 100” menjumlahkan selisihnya. Bidik lubangku, ayo main!',
     },
     hi: {
       'board.t': 'बोर्ड और अंक', 'board.b': 'अंदर जितना, अंक उतने: बाहर से <b>5, 10 और 15</b>। 15 के घेरे पर <b>आठ खूँटियाँ</b> हैं, और <b>बीच का छेद 20</b> का। किनारे की खाई में गिरी डिस्क के 0 अंक।', 'board.k': '20 वाले छेद को छुओ', 'board.ok': 'वही! हमेशा बीच पर निशाना', 'board.ng': '20 ठीक बीच वाला छोटा छेद है',
@@ -170,7 +171,7 @@
       'twenty.t': '20 का निशाना', 'twenty.b': 'छेद में <b>सीधी गिरी डिस्क 20 की</b>। उसे तुरंत निकालकर राउंड के अंत में गिनते हैं। तेज़ हो तो ऊपर से कूद जाती है — धीरे से।', 'twenty.k': 'डिस्क को छेद में गिराओ', 'twenty.ok': 'टप! 20!', 'twenty.ng': 'बस थोड़ा! धीरे से बीच में',
       'foul.t': 'चूकना फ़ाउल है', 'foul.b': 'विरोधी की डिस्क हो और तुम <b>उसे न छुओ तो फ़ाउल</b>: तुम्हारी डिस्क <b>खाई में चली जाती है</b> (और उसकी हिलाई तुम्हारी डिस्कें भी)।', 'foul.k': 'देखने के लिए छुओ', 'foul.ok': 'देखा? चूकी डिस्क खाई में। छूना ही ज़रूरी!',
       'score.t': 'रेखा पर तो कम वाला', 'score.b': '<b>रेखा छूती डिस्क को कम अंक</b> मिलते हैं। बाहरी (5 वाली) रेखा छूकर रुकी डिस्क खाई में: शून्य।', 'score.k': '15 अंक वाली डिस्क छुओ', 'score.ok': 'सही! कोई रेखा नहीं छूती: 15', 'score.ng': 'वह रेखा छूती है या और बाहर है',
-      'win.t': 'अब खेल सकते हो!', 'win.b': 'एक राउंड में बारी-बारी से <b>8-8 डिस्क</b>। राउंड में ज़्यादा अंक वाला जीतता है: टूर्नामेंट में <b>4 राउंड, जीत 2 अंक, बराबरी 1</b>; “100 तक” में अंतर जुड़ता है। ऊदबिलाव के साथ एक बाज़ी!',
+      'win.t': 'अब खेल सकते हो!', 'win.b': 'एक राउंड में बारी-बारी से <b>8-8 डिस्क</b>। राउंड में ज़्यादा अंक वाला जीतता है: टूर्नामेंट में <b>4 राउंड, जीत 2 अंक, बराबरी 1</b>; “100 तक” में अंतर जुड़ता है। मेरे छेद पर निशाना लगाओ, एक बाज़ी हो जाए!',
     },
     ar: {
       'board.t': 'اللوحة والنقاط', 'board.b': 'كلما اقتربت للداخل زادت النقاط: <b>5 و10 و15</b> من الخارج. <b>ثمانية أوتاد</b> تحرس دائرة الـ15، و<b>الحفرة في الوسط تساوي 20</b>. القرص في الخندق عند الحافة لا يحسب.', 'board.k': 'المس حفرة الـ20', 'board.ok': 'هذا هو! صوّب دائمًا نحو الوسط', 'board.ng': 'الـ20 هي الحفرة الصغيرة في المنتصف تمامًا',
@@ -180,7 +181,7 @@
       'twenty.t': 'نحو الـ20', 'twenty.b': 'القرص الذي <b>يسقط مستويًا في الحفرة يساوي 20</b>. يُخرج فورًا ويُحسب في نهاية الجولة. إن كان سريعًا قفز فوقها — بلطف.', 'twenty.k': 'أسقط قرصك في الحفرة', 'twenty.ok': 'بُلب! 20!', 'twenty.ng': 'قريب جدًا! بلطف إلى الوسط',
       'foul.t': 'عدم الإصابة خطأ', 'foul.b': 'إن كان للخصم قرص و<b>لم تصبه فهو خطأ</b>: يُرفع قرصك <b>إلى الخندق</b> (وأقراصك التي حرّكها).', 'foul.k': 'المس لتشاهد', 'foul.ok': 'أرأيت؟ القرص المخطئ إلى الخندق. الإصابة هي المهم!',
       'score.t': 'على الخط: القيمة الأقل', 'score.b': 'القرص الذي <b>يلمس خطًا يأخذ القيمة الأقل</b>. وإن توقف لامسًا الخط الخارجي (خط الـ5) يذهب إلى الخندق: صفر.', 'score.k': 'المس القرص الذي يساوي 15', 'score.ok': 'صحيح! لا يلمس أي خط: 15', 'score.ng': 'ذاك يلمس خطًا أو أبعد إلى الخارج',
-      'win.t': 'أنت جاهز!', 'win.b': 'في الجولة يتناوب كل لاعب على <b>8 أقراص</b>. الأعلى في الجولة يفوز: في البطولات <b>4 جولات، 2 للفوز و1 للتعادل</b>؛ وفي «حتى 100» يُجمع الفرق. لنلعب مع القندس!',
+      'win.t': 'أنت جاهز!', 'win.b': 'في الجولة يتناوب كل لاعب على <b>8 أقراص</b>. الأعلى في الجولة يفوز: في البطولات <b>4 جولات، 2 للفوز و1 للتعادل</b>؛ وفي «حتى 100» يُجمع الفرق. صوّب نحو ثقبي ولنلعب!',
     },
   };
   // the pages: discs staged on the board (cm; c, x, y), the disc's start, the task

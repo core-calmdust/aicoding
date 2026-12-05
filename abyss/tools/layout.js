@@ -7,7 +7,7 @@ const SIZES = [[390, 844, 1], [360, 740, 1], [1920, 1080, 0], [1366, 768, 0]]; /
 (async () => {
   const b = await chromium.launch(); let bad = 0;
   try {
-    for (const lang of ['ja', 'en']) for (const [w, h, mob] of SIZES) {
+    for (const lang of (process.env.LANGS || 'ja,en').split(',')) for (const [w, h, mob] of SIZES) {
       const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: !!mob, isMobile: !!mob });
       await p.goto('http://localhost:8737/abyss/?nofreeze'); await p.evaluate(l => { localStorage.clear(); localStorage.setItem('aicoding-lang', l); }, lang); await p.reload(); await p.waitForTimeout(500);
       await p.evaluate(() => { const A = ScrawlApp; A.S = ScrawlEngine.newRun(777, 'normal'); ScrawlEngine.roll(A.S); A.S.pending = null; A.enterPlay(false); A.tapDie(0); }); await p.waitForTimeout(500);

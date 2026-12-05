@@ -151,4 +151,4 @@ URL: https://core-calmdust.github.io/aicoding/breakthrough/ ／ トップはア�
 
 - モチーフ：2000年に W. ダン・トロイカが考え、Zillions of Games のファイル（ZRF）で公開／はじめは7×7の盤／2001年の8×8ゲームデザインコンテスト優勝／6×5の盤は後手必勝（Saffidine・Jouandeau・Cazenave「Solving Breakthrough with Race Patterns and Job-Level Proof Number Search」2011）。出典：Wikipedia「Breakthrough (board game)」、同論文。
 - まめちしき（`trivia.breakthrough`）は従来の4本のまま（上の事実の範囲）。
-- 自己採点（ゴルフの評価軸、各5点）：①5 ②5 ③4 ④5 ⑤4 ⑥4＝27。
+- 仮の自己採点（10点満点、完成判断は独立レビュー）：体がゲームの要素 7／7体で別要素 8／Lvの段階 5（ススムリス・トロフィニャの R→SR の差が小さい、SSR は金の塗り替え中心）／口調 8／史実モチーフ 7／絵の完成度 6（ネットホークの翼が小さく浮く、ヨミキリオンの王冠がたてがみに隠れる、カベヤブリの口が見えない）。
