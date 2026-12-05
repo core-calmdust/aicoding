@@ -20,7 +20,7 @@ const { chromium } = require(path.join(execSync('npm root -g').toString().trim()
     await p.evaluate(async () => { const S = ScrawlApp.S; S.pending = null; S.hp = 1; S.foes.push({ id: 999, kind: 'warden2', lv: 4, x: S.x, y: S.y - 1, hp: 11, awake: 1, known: 1 }); S.torch = 0; S.shadow = { x: S.x, y: S.y, trail: [[S.x, S.y]] }; });
     for (let k = 0; k < 6 && !(await p.evaluate(() => ScrawlApp.S && ScrawlApp.S.over)); k++) { await p.evaluate(() => { const S = ScrawlApp.S; S.pending = null; S.hp = 1; S.block = 0; S.armor = 0; S.dice.forEach(d => d.used = 1); S.hp = 1; S.foes.forEach(f => { if (f.id === 999) { f.x = S.x; f.y = S.y - 1; } }); }); await p.evaluate(() => ScrawlApp.endTurn()); await p.waitForTimeout(800); }
     await p.waitForTimeout(800);
-    ok(await modal() === 1, '倒れると結果が出る');
+    await p.waitForTimeout(2200); ok(await modal() === 1, '倒れると結果が出る（地図を見せてから）');
     await p.tap('#bBack'); await p.waitForTimeout(500); ok(await modal() === 0 && await scr() === 'title', '結果画面でヘッダーの ‹ → タイトル');
     await p.tap('#tMenu [data-o="new"]'); await p.waitForTimeout(1200); await p.tap('#bBag'); await p.waitForTimeout(300);
     const box = await (await p.$('#bHome')).boundingBox(); const top = await p.evaluate(([x, y]) => document.elementFromPoint(x, y).closest('#bHome') !== null, [box.x + box.width / 2, box.y + box.height / 2]);

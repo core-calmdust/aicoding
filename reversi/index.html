@@ -1442,6 +1442,9 @@ html:not(.atlas-skin) #lessonList .lx-banner .tx small, html:not(.atlas-skin) #l
 html:not(.atlas-skin) #lessonList .lx-tabs button{font-size:14.5px}
 html:not(.atlas-skin) #lsListDesc{font-size:14px!important}
 #infoLine{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* (one line: the AI's reading now sits here too, 2026-11-13) */
+  /* PRO's 考える量 has four kinds here (時間・深さ・局面数・持ち時間): on a narrow screen two rows of two, so the names are not cut */
+  @media (max-width: 720px) { .pro-seg:has(> button[data-k="limit.k"]) { flex-wrap: wrap; } .pro-seg:has(> button[data-k="limit.k"]) > button { flex: 1 1 40%; white-space: normal; line-height: 1.25; } }
+  .lv-clock { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--muted, #b9c2b4); cursor: pointer; } .lv-clock.hidden { display: none; } .lv-clock input { accent-color: var(--accent, #d8b56a); }
 </style>
 <style>
 /* phones held upright (narrow touch screens): the board is sized from the width only, the same side gutter (10px) in every game —
@@ -1584,6 +1587,7 @@ html:not(.atlas-skin) #lsListDesc{font-size:14px!important}
         <input type="range" min="1" max="36" step="1" id="levelRange">
         <div class="level-name" id="levelName"></div>
       </div>
+      <label class="lv-clock hidden" id="lvClockRow"><input type="checkbox" id="optClockAI"><span data-i18n="opt.clockai"></span></label>
     </div>
     <div class="field hidden" id="fLevel2">
       <label data-i18n="ng.levelW"></label>
@@ -1784,7 +1788,7 @@ html:not(.atlas-skin) #lsListDesc{font-size:14px!important}
   </div>
 </div>
 
-<script src="i18n.js?v=20261203v4"></script>
+<script src="i18n.js?v=20261205c1"></script>
 <script src="../shared/pzbook.js?v=10sk"></script>
 <script src="../shared/placement.js?v=1l14"></script>
 <script src="../shared/rulesoffer.js?v=24l14j"></script>
@@ -1802,7 +1806,7 @@ html:not(.atlas-skin) #lsListDesc{font-size:14px!important}
 <script src="firebase-config.js?v=ac1"></script>
 <script src="../shared/onlinesec.js?v=2l14as1sh1"></script>
 <script src="online.js?v=stale2fisas1tqsh1"></script>
-<script src="../shared/mtengine.js?v=15"></script><script src="../shared/proset.js?v=5t2svhxbf-sp2-pd1p"></script><script src="../shared/ponder.js?v=1"></script><script>
+<script src="../shared/mtengine.js?v=15"></script><script src="../shared/proset.js?v=5t2svhxbf-sp2-pd1p-kd1"></script><script src="../shared/ponder.js?v=1"></script><script>
 // (2026-12-03) iPhone / iPad: no service worker (as chess and shogi: `light`), an installed one is removed. The records of an
 // iPhone 13 mini (?diag) showed the full page closed by the browser within a second of the window's load event — when
 // MTEngine registers sw.js — on the opens that came after a new sw.js, and opening on the browser's own reload right after;
@@ -1839,7 +1843,7 @@ function counts(cells) { let b = 0, w = 0; for (const v of cells) { if (v === 1)
 
 // ====================================================================== state
 const STORE = 'reversi-emerald-v1';
-const settings = { mode: 'ai', color: 1, clock: 0, level: 20, level2: 20, lvV: 4, legal: true, last: true, eval: true, anim: true, sound: true, hint: false, coach: true, lang: '' };
+const settings = { mode: 'ai', color: 1, clock: 0, level: 20, level2: 20, lvV: 4, legal: true, last: true, eval: true, anim: true, sound: true, hint: false, coach: true, clockAI: true, lang: '' };
 const SUPPORTED = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 function detectLang() { const n = (navigator.language || 'ja').toLowerCase(); if (n.startsWith('zh')) return /^zh-(tw|hk|mo|hant)/.test(n) ? 'zh-TW' : 'zh'; return SUPPORTED.find(l => n.startsWith(l)) || 'en'; }
 let LANG = detectLang();
@@ -1869,6 +1873,13 @@ function applyI18n() {
 let humanColor = 1;              // in 'ai' mode
 // positions[i]: {cells, toMove (0 = game over), last, mover, evalB}
 let positions = [];
+// (2026-12-05) Lv.29-35 on a game clock: seconds of thinking for the AI's whole game, about what the level's fixed depths took on a
+// desktop core (MODEL_CARD「持ち時間で考える」). The switch is in the new-game dialog (settings.clockAI, on unless turned off); rated
+// games and PRO keep their own ways. Off: the level's fixed depths, as before.
+const LV_CLOCK = { 29: 3, 30: 4, 31: 6, 32: 10, 33: 15, 34: 20, 35: 45 };
+const clockAILive = () => { const o = document.querySelector('#newOverlay'), c = document.querySelector('#optClockAI'); return o && c && o.classList.contains('show') ? c.checked : settings.clockAI !== false; };   // (in the new-game dialog: the switch as it stands there)
+const lvClock = (lv, color) => settings.clockAI !== false && LV_CLOCK[lv] && !rtGame() && (settings.mode === 'ai' || settings.mode === 'watch') && !proCfg(lv, color) ? LV_CLOCK[lv] * 1000 : 0;
+const aiClk = {};   // PRO's 持ち時間: [colour] = ms left on that AI's clock, ['t' + colour] = the clock it started with
 let cur = 0;                     // displayed index
 let reviewing = false;
 let rbS = null;   // review box study (検討モード): { base, stack: [positions] } — see rbox.js
@@ -1998,7 +2009,7 @@ const wMsg = wt => wt.gz ? { type: 'weights', gz: wt.blob || (wt.blob = new Blob
 const ALLW = new Set();
 addEventListener('atlas-leave', () => { ALLW.forEach(w => { try { w.terminate(); } catch (e) {} }); });
 function makeWorker(onmsg) {
-  const w = new Worker('engine.js?v=81');
+  const w = new Worker('engine.js?v=84');
   ALLW.add(w); { const t = w.terminate.bind(w); w.terminate = () => { ALLW.delete(w); t(); }; }
   w.onmessage = e => { if (e.data && e.data.type === 'weightsLoaded') dispatchEvent(new Event('rv-weights-in')); onmsg(e); };   // (rv-weights-in: the open mark of the 3D page below)
   // a search asked for before the weights have come waits for them (and starts them): it would play with the fallback evaluator
@@ -2044,7 +2055,7 @@ let jobId = 0;
 // the helpers start from other root moves). Without the threads: one thread, or the root split below (4+ cores).
 const MT_CFG = { 25: { exact: 18, wld: 20 }, 26: { exact: 18, wld: 20 }, 27: { exact: 18, wld: 20 }, 28: { exact: 20, wld: 22 }, 29: { exact: 22, wld: 24 }, 30: { exact: 22, wld: 24 }, 31: { exact: 22, wld: 24 }, 32: { exact: 23, wld: 24, wtry: 27, xtry: 25 }, 33: { exact: 23, wld: 25, wtry: 28, xtry: 25 }, 34: { exact: 23, wld: 25, wtry: 28, xtry: 25 }, 35: { exact: 24, wld: 26, wtry: 29, xtry: 26 }, 36: { exact: 23, wld: 25, wtry: 32, xtry: 28 } };   // the helpers' settings (engine.js LEVELS)
 const MTP = window.MTEngine ? MTEngine.use({
-  wasm: 'engine_mt.wasm?v=19', lead: 'mt-worker.js?v=34', helper: 'mt-worker.js?v=34', slot: 2 << 20, initial: 1024, maximum: 16384,   // maximum = engine_mt.wasm's (1 GiB)
+  wasm: 'engine_mt.wasm?v=19', lead: 'mt-worker.js?v=37', helper: 'mt-worker.js?v=37', slot: 2 << 20, initial: 1024, maximum: 16384,   // maximum = engine_mt.wasm's (1 GiB)
   imports: mem => ({ env: { memory: mem, now: () => Date.now() } }),
   after: async (X, mem, ws) => {
     if (X.w_defer) X.w_defer(); X.init();   // (the tables in the shared memory, once; w_defer: the weights get memory of their size when they come — engine.c w_alloc)
@@ -2060,9 +2071,9 @@ function cancelAI() { cancelPool(); if (MTP) MTP.cancel('ai'); if (aiJob) { aiWo
 function cancelAna() { if (anaJob) { if (anaJob.mt) MTP.cancel('ana'); else if (anaWorker) { anaWorker.terminate(); anaWorker = null; anaW(); } anaJob = null; } }   // (no worker yet: a phone's 3D page holds the first analysis — analyze)
 // the AI's move on the threads (levels 17–28); null: use the usual search
 // pc: the PRO settings (proCfg): threads only for a time limit, with its own thread count
-function mtThink(cells, toMove, level, onProgress, pc) {
+function mtThink(cells, toMove, level, onProgress, pc, xo) {
   const mp = (pc ? pc.threads > 1 || pc.ponder : MT_CFG[level]) && mtPool('ai'); if (!mp) return null;   // (rated games too: 2026-11-08; pc.ponder: PRO's 先読み — on the pool, whose table pondering filled)
-  return mp.run({ type: 'think', cells, toMove, opts: pc ? { level, ...pc.opts } : { level }, ...(pc ? { mtThreads: pc.threads } : {}) }, onProgress, 'ai').then(r => { if (r) noteNps(r); return r; });
+  return mp.run({ type: 'think', cells, toMove, opts: pc ? { level, ...pc.opts } : { level, ...xo }, ...(pc ? { mtThreads: pc.threads } : {}) }, onProgress, 'ai').then(r => { if (r) noteNps(r); return r; });
 }
 // PRO's 先読み (ponder, shared/ponder.js): on the human's turn the threads read on — the human's position itself (no principal
 // variation from this engine: every reply gets into the shared tables, 置換表を温める方式)
@@ -2075,10 +2086,10 @@ const PONDER = window.Ponder && MTP ? Ponder.attach({ mtp: MTP,
     const cfg = Object.assign({}, pc.opts.cfg, { depth: 60, time: cap }); ['nodes', 'max', 'use', 'noise', 'rnd', 'greedy'].forEach(k => delete cfg[k]);
     return { msg: { type: 'think', cells: p.cells.slice(), toMove: p.toMove, opts: { level: levelFor(pdAI()), cfg, noBook: true }, mtThreads: pc.threads }, target: null };
   } }) : null;
-function think(cells, toMove, level, onProgress, pc) {
+function think(cells, toMove, level, onProgress, pc, xo) {
   return new Promise(resolve => {
     aiJob = { id: ++jobId, resolve, onProgress };
-    aiWorker.postMessage({ type: 'think', id: aiJob.id, cells, toMove, opts: pc ? { level, ...pc.opts } : { level } });
+    aiWorker.postMessage({ type: 'think', id: aiJob.id, cells, toMove, opts: pc ? { level, ...pc.opts } : { level, ...xo } });
   });
 }
 // ---------------------------------------------------------------- parallel root search (levels 17-28, when the threads are not there)
@@ -2571,14 +2582,21 @@ async function schedule(animInfo) {
     if (!weightsDone) await waitWeights(color, token);
     if (token !== busyToken) return;
     const lv = levelFor(color), [cb, cw] = counts(p.cells), pc = proCfg(lv, color);   // pc: PRO mode (a level of its own)
+    const ckT = pc ? pc.clock : lvClock(lv, color), xo = {};   // the game clock: PRO's 持ち時間, or the level's own (Lv.29-35)
+    if (ckT) {   // what this colour's AI has left of it (a new game, or another clock: the whole of it)
+      if (cur <= 1 || aiClk[color] == null || aiClk['t' + color] !== ckT) { aiClk[color] = ckT; aiClk['t' + color] = ckT; }
+      (pc ? pc.opts : xo).clock = { left: aiClk[color], total: ckT, cap: Math.round(ckT * 0.2) };   // (cap: no move makes the person wait more than a fifth of the AI's clock)
+    }
+    const tClk = performance.now();
     const usePar = !pc && NPAR >= 2 && PAR_LEVELS[lv] && 64 - cb - cw <= 45 && legalMoves(p.cells, color).length > 1;
     const prog = m => {
       if (token !== busyToken) return;
       setStatus(color, rtLive() ? t('depth', { d: m.depth }) : `${t('depth', { d: m.depth })}  ${fmt(m.score)}`, true);
     };
-    let res = await mtThink(p.cells.slice(), color, lv, prog, pc);   // (null: not on the threads)
+    let res = await mtThink(p.cells.slice(), color, lv, prog, pc, xo);   // (null: not on the threads)
     if (token !== busyToken) return;
-    if (!res) res = await (usePar ? parallelThink : think)(p.cells.slice(), color, lv, prog, pc);
+    if (!res) res = await (usePar ? parallelThink : think)(p.cells.slice(), color, lv, prog, pc, xo);
+    if (ckT) aiClk[color] = Math.max(0, aiClk[color] - (performance.now() - tClk));
     if (token !== busyToken) return;
     // AIの着手は即時：前の手の石が返り終わるのを待つだけ。観戦は今までの間、パスの案内は少しだけ読ませる
     const minDelay = settings.mode === 'watch' ? 450 : (animInfo && animInfo.passed ? 800 : 0);
@@ -3013,7 +3031,10 @@ function segSync() {
   $('#btnStart').textContent = t(rt ? 'rt.start' : draft.mode === 'lesson' ? 'ng.toLessons' : draft.mode === 'puzzle' ? 'ng.toPuzzles' : draft.mode === 'online' ? 'ng.toOnline' : 'start');
   $('#fLevel2').classList.toggle('hidden', draft.mode !== 'watch');
   $('#levelLabel').textContent = t(draft.mode === 'watch' ? 'ng.levelB' : 'ng.level');
-  const lv = [LV(draft.level), LVD(draft.level)], lv2 = [LV(draft.level2), LVD(draft.level2)];
+  const ckOk = (draft.mode === 'ai' || draft.mode === 'watch') && !rt, ckOn = ckOk && $('#optClockAI').checked;   // Lv.29-35 on a game clock: the switch shows with such a level, the description says it
+  const ckD = (l, P) => { const e = P && P.get(l); return e ? (e.limit && e.limit.k === 'clock' ? t('lv.clock', { s: e.limit.v }) : LVD(l)) : ckOn && LV_CLOCK[l] ? t('lv.clock', { s: LV_CLOCK[l] }) : LVD(l); };   // (PRO in use for the level: what PRO says)
+  $('#lvClockRow').classList.toggle('hidden', !(ckOk && (LV_CLOCK[draft.level] || (draft.mode === 'watch' && LV_CLOCK[draft.level2]))));
+  const lv = [LV(draft.level), ckD(draft.level, PRO)], lv2 = [LV(draft.level2), ckD(draft.level2, PRO2)];
   $('#levelRange').value = draft.level; $('#levelRange2').value = draft.level2;
   const br = d => String(d || '').replace(/([。．.!！])\s*(?=\S)/g, '$1<br>');   // (two sentences: one per line, not broken mid-word)
   $('#levelName').innerHTML = `Lv.${draft.level} ${lv[0]}<small>${br(lv[1])}</small>`;
@@ -3021,6 +3042,7 @@ function segSync() {
 }
 segInit('#segMode', 'mode'); segInit('#segColor', 'color'); segInit('#segClock', 'clock');
 $('#levelRange').oninput = e => { draft.level = +e.target.value; segSync(); };
+$('#optClockAI').onchange = () => { segSync(); if (PRO) PRO.sync(); if (PRO2) PRO2.sync(); };   // (PRO's standard for these levels follows the switch)
 $('#levelRange2').oninput = e => { draft.level2 = +e.target.value; segSync(); };
 // PRO mode (shared/proset.js; common rule「対局設定の Pro モード」): advanced settings for the AI beside the level — vs the AI / AI vs AI,
 // never rated. The changed values make a level of their own (engine.js think: opts.cfg / variety / book).
@@ -3099,12 +3121,18 @@ const PRO_T = {
   book: { ja: '定石' },
 };
 const PRO_DEF = lv => { const L = LEVELS_UI[lv] || LEVELS_UI[15];
-  return { limit: L.time && L.depth >= 60 ? { k: 'time', v: L.time / 1000 } : { k: 'depth', v: L.depth },   // (Lv.15–27: their depth is the limit; Lv.17–27's time is only a guard for slow devices)
+  // (2026-12-05: Lv.29-35 on their game clock — the level's own way is 持ち時間 with its seconds, so PRO opens on that and the seconds can be changed there)
+  return { limit: LV_CLOCK[lv] && clockAILive() ? { k: 'clock', v: LV_CLOCK[lv] } : L.time && L.depth >= 60 ? { k: 'time', v: L.time / 1000 } : { k: 'depth', v: L.depth },   // (Lv.15–27: their depth is the limit; Lv.17–27's time is only a guard for slow devices)
     threads: MT_CFG[lv] ? ProSet.defThreads() : 1, ponder: false, book: !!L.mpc,
     var: !L.noise ? 0 : L.noise >= 400 ? 2 : 1, exact: L.exact, wld: L.wld || 0 }; };
+// (2026-12-05) 持ち時間: a clock for the AI's whole game instead of a limit per move — engine.js shares it out move by move (think's
+// opts.clock; claude/reversi-mac-verification.md「時間の使い方」). The levels' fixed depths spend most of a game's time on two or three
+// moves; with a clock no move takes more than a part of what is left. 完全読み / 勝敗読み below are not used then (the clock decides).
+const PRO_LIMIT_H = (() => { const o = {}; for (const l in ProSet.T['limit.h']) o[l] = ProSet.T['limit.h'][l] + ' ' + ((I18N[l] || I18N.en)['pro.clockh'] || I18N.en['pro.clockh']); return o; })();   // (the shared sentence + ours, in every language: i18n.js pro.clockh)
+const PRO_CLOCK_L = { clock: { ja: '持ち時間', en: 'Clock', zh: '对局用时', 'zh-TW': '對局用時', ko: '대국 시간', es: 'Reloj', fr: 'Pendule', pt: 'Relógio', de: 'Bedenkzeit', ru: 'Часы', tr: 'Oyun süresi', id: 'Jam', hi: 'घड़ी', ar: 'الساعة' } };
 var PRO = window.ProSet ? ProSet.init({ game: 'reversi', lang: () => LANG, level: () => draft.level || settings.level, show: () => draft.mode === 'ai' || draft.mode === 'watch', stone: true,
   store: { get: () => settings.pro, set: v => { settings.pro = v; } }, defaults: PRO_DEF,
-  params: [{ key: 'limit', kinds: { time: [0.1, 60], depth: [1, 30], nodes: [10000, 1e9] } }, { key: 'threads' }, { key: 'ponder' },
+  params: [{ key: 'limit', kinds: { time: [0.1, 60], depth: [1, 30], nodes: [10000, 1e9], clock: [5, 600] }, klabel: PRO_CLOCK_L, kunit: { clock: ProSet.T['u.s'] }, kdef: { clock: 30 }, help: PRO_LIMIT_H }, { key: 'threads' }, { key: 'ponder' },
     // (2026-11-14) exact up to 34 / wld up to 36: the user's PRO test (depth 15 + exact 28) beat Egaroucid with only 1–2 slow moves on the Mac
     { key: 'exact', type: 'int', group: 'read', min: 0, max: 34, label: PRO_T.exact, help: PRO_T.exactH, unit: PRO_T.u },
     { key: 'wld', type: 'int', group: 'read', min: 0, max: 36, label: PRO_T.wld, help: PRO_T.wldH, unit: PRO_T.u },
@@ -3112,7 +3140,7 @@ var PRO = window.ProSet ? ProSet.init({ game: 'reversi', lang: () => LANG, level
 // AI同士: the white AI has a PRO of its own (2026-11-13), beside its level (#fLevel2)
 var PRO2 = window.ProSet ? ProSet.init({ game: 'reversi-w', field: '#fLevel2', lang: () => LANG, level: () => draft.level2 || settings.level2, show: () => draft.mode === 'watch', stone: true,
   store: { get: () => settings.pro2, set: v => { settings.pro2 = v; } }, defaults: PRO_DEF,
-  params: [{ key: 'limit', kinds: { time: [0.1, 60], depth: [1, 30], nodes: [10000, 1e9] } }, { key: 'threads' }, { key: 'ponder' },
+  params: [{ key: 'limit', kinds: { time: [0.1, 60], depth: [1, 30], nodes: [10000, 1e9], clock: [5, 600] }, klabel: PRO_CLOCK_L, kunit: { clock: ProSet.T['u.s'] }, kdef: { clock: 30 }, help: PRO_LIMIT_H }, { key: 'threads' }, { key: 'ponder' },
     { key: 'exact', type: 'int', group: 'read', min: 0, max: 34, label: PRO_T.exact, help: PRO_T.exactH, unit: PRO_T.u },
     { key: 'wld', type: 'int', group: 'read', min: 0, max: 36, label: PRO_T.wld, help: PRO_T.wldH, unit: PRO_T.u },
     { key: 'book', label: Object.assign({}, ProSet.T.book, PRO_T.book) }, { key: 'var' }] }) : null;
@@ -3123,12 +3151,14 @@ function proCfg(lv, color) {
   const e = P.get(lv); if (!e) return null;
   const L = LEVELS_UI[lv] || LEVELS_UI[15], c = { depth: 60, exact: e.exact, mpc: L.mpc ? 1 : 0 }, o = { cfg: c };
   if (e.wld > e.exact) c.wld = e.wld;
-  if (e.limit.k === 'depth') c.depth = e.limit.v; else if (e.limit.k === 'nodes') c.nodes = e.limit.v; else c.time = Math.round(e.limit.v * 1000);
+  const clock = e.limit.k === 'clock' ? Math.round(e.limit.v * 1000) : 0;
+  if (clock) { c.time = Math.max(100, Math.round(clock / 30)); c.mpc = 1; }   // (the engine makes the move's settings from the clock; this time per move is only what holds if it does not)
+  else if (e.limit.k === 'depth') c.depth = e.limit.v; else if (e.limit.k === 'nodes') c.nodes = e.limit.v; else c.time = Math.round(e.limit.v * 1000);
   if (c.time && c.time === L.time && L.max) { c.max = L.max; c.use = L.use; }   // (Lv.17-28 with their own time: the same hard limit and time use)
-  if (e.var && !e.changed.includes('var') && L.noise) { c.noise = L.noise; if (L.rnd) c.rnd = L.rnd; if (L.greedy) c.greedy = L.greedy; c.depth = e.limit.k === 'depth' ? e.limit.v : L.depth; }   // (the level's own randomness and slips: a fixed depth)
+  if (e.var && !e.changed.includes('var') && L.noise && !clock) { c.noise = L.noise; if (L.rnd) c.rnd = L.rnd; if (L.greedy) c.greedy = L.greedy; c.depth = e.limit.k === 'depth' ? e.limit.v : L.depth; }   // (the level's own randomness and slips: a fixed depth)
   else if (e.var) { o.variety = true; o.varietyMargin = e.var === 1 ? 150 : 400; }
   if (e.book) o.book = true; else o.noBook = true;
-  return { opts: o, threads: e.threads || 1, ponder: !!e.ponder };
+  return { opts: o, threads: e.threads || 1, ponder: !!e.ponder, clock };
 }
 function openNew(resume) {
   Object.assign(draft, settings);
@@ -3136,7 +3166,7 @@ function openNew(resume) {
   draft.resume = !!resume;
   if (resume) { if (!['ai', 'pvp', 'watch'].includes(draft.mode)) draft.mode = 'ai'; draft.color = humanColor; }   // 「ここから再開」: the same dialog, only what fits going on from this position
   $('#optLegal').checked = settings.legal; $('#optLast').checked = settings.last;
-  $('#optEval').checked = settings.eval; $('#optAnim').checked = settings.anim; $('#optCoach').checked = settings.coach;
+  $('#optEval').checked = settings.eval; $('#optAnim').checked = settings.anim; $('#optCoach').checked = settings.coach; $('#optClockAI').checked = settings.clockAI !== false;
   if (window.ResumeNG) { if (resume) ResumeNG.open({ modes: ['ai', 'pvp', 'watch'] }); else ResumeNG.close(); }
   segSync(); bdPicker(); showOverlay('#newOverlay');
 }
@@ -3145,7 +3175,7 @@ function resumeWith() {
   const pm = settings.mode, ph = humanColor, pc = settings.clock || 0, pf = fisId();
   Object.assign(settings, { mode: draft.mode, color: draft.color, level: draft.level, level2: draft.level2, clock: draft.clock || 0, fis: draft.fis });
   settings.legal = $('#optLegal').checked; settings.last = $('#optLast').checked;
-  settings.eval = $('#optEval').checked; settings.anim = $('#optAnim').checked; settings.coach = $('#optCoach').checked;
+  settings.eval = $('#optEval').checked; settings.anim = $('#optAnim').checked; settings.coach = $('#optCoach').checked; settings.clockAI = $('#optClockAI').checked;
   if (typeof stopPlay === 'function') stopPlay(); busyToken++; cancelAI(); wpPaused = false;
   if (settings.mode === 'ai') humanColor = settings.color === 0 ? (Math.random() < 0.5 ? 1 : 2) : settings.color;
   if (settings.mode === 'ai' && (pm !== 'ai' || ph !== humanColor)) settings.rsNoRec = true;   // taken over midway: not a game of the player's for the record
@@ -3159,7 +3189,7 @@ $('#btnNew').onclick = () => (lesson || puzzle || net) ? openNew() : rsOpen();
 $('#btnCancelNew').onclick = () => {
   // apply display options even when just closing
   settings.legal = $('#optLegal').checked; settings.last = $('#optLast').checked;
-  settings.eval = $('#optEval').checked; settings.anim = $('#optAnim').checked; settings.coach = $('#optCoach').checked;
+  settings.eval = $('#optEval').checked; settings.anim = $('#optAnim').checked; settings.coach = $('#optCoach').checked; settings.clockAI = $('#optClockAI').checked;
   hideOverlay('#newOverlay'); renderBoard(null); renderInfo(); save();
 };
 // 表示 options in the options (gear) panel, not in the new-game dialog (2026-11-13: the dialog is for the game's settings only;
@@ -3193,24 +3223,24 @@ $('#btnStart').onclick = () => {
   leaveOnlineGame();
   if (draft.mode === 'puzzle') {
     settings.legal = $('#optLegal').checked; settings.last = $('#optLast').checked;
-    settings.eval = $('#optEval').checked; settings.anim = $('#optAnim').checked; settings.coach = $('#optCoach').checked;
+    settings.eval = $('#optEval').checked; settings.anim = $('#optAnim').checked; settings.coach = $('#optCoach').checked; settings.clockAI = $('#optClockAI').checked;
     save(); hideOverlay('#newOverlay'); openPuzzles(); return;
   }
   if (draft.mode === 'lesson') {
     settings.legal = $('#optLegal').checked; settings.last = $('#optLast').checked;
-    settings.eval = $('#optEval').checked; settings.anim = $('#optAnim').checked; settings.coach = $('#optCoach').checked;
+    settings.eval = $('#optEval').checked; settings.anim = $('#optAnim').checked; settings.coach = $('#optCoach').checked; settings.clockAI = $('#optClockAI').checked;
     save(); hideOverlay('#newOverlay'); openLessons(); return;
   }
   if (draft.mode === 'rated') {
     settings.mode = 'ai';
     settings.legal = $('#optLegal').checked; settings.last = $('#optLast').checked;
-    settings.eval = $('#optEval').checked; settings.anim = $('#optAnim').checked; settings.coach = $('#optCoach').checked;
+    settings.eval = $('#optEval').checked; settings.anim = $('#optAnim').checked; settings.coach = $('#optCoach').checked; settings.clockAI = $('#optClockAI').checked;
     hideOverlay('#newOverlay'); rtStart(); return;
   }
   if (draft.resume) { hideOverlay('#newOverlay'); resumeWith(); return; }
   Object.assign(settings, { mode: draft.mode, color: draft.color, level: draft.level, level2: draft.level2, clock: draft.clock || 0, fis: draft.fis });
   settings.legal = $('#optLegal').checked; settings.last = $('#optLast').checked;
-  settings.eval = $('#optEval').checked; settings.anim = $('#optAnim').checked; settings.coach = $('#optCoach').checked;
+  settings.eval = $('#optEval').checked; settings.anim = $('#optAnim').checked; settings.coach = $('#optCoach').checked; settings.clockAI = $('#optClockAI').checked;
   hideOverlay('#newOverlay');
   newGame();
 };

@@ -1322,7 +1322,7 @@ function think(cells, toMove, opts, onProgress) {
 // clock; GTP time_settings): { left, inc: ms added after each of our moves, margin: ms never to be used (the connection's delay) }. The plan
 // counts the increments still to come, but a move never takes more than what is on the clock now less the margin — with a real clock the
 // solves' own 2-second floor is off too, so the clock is never overrun by the engine's choice.
-const CLOCK = { kx: 500, gx: 2.3, kw: 150, gw: 1.9, TRYF: 0.45, SUREF: 0.05, KEEP: 0.5, HARDF: 0.6, ZONE_ID: 0.08, MINP: 0.75, MODE: 3, S: 1.5 };   // (k: ms at 22 empties on a fast desktop; corrected by clockObs)
+const CLOCK = { kx: 500, gx: 2.3, kw: 150, gw: 1.9, TRYF: 0.45, SUREF: 0.05, KEEP: 0.25, HARDF: 0.6, ZONE_ID: 0.08, MINP: 0.75, MODE: 3, S: 1.5, CAPF: 0 };   // (k: ms at 22 empties on a fast desktop; corrected by clockObs)
 const clockEst = (kind, e) => (kind === 'x' ? CLOCK.kx * Math.pow(CLOCK.gx, e - 22) : CLOCK.kw * Math.pow(CLOCK.gw, e - 22));
 const clockMax = (kind, ms) => { let e = 8; while (e < 40 && clockEst(kind, e + 1) <= ms) e++; return e; };   // the most empties expected to solve within ms
 function clockObs(kind, e, ms, done, budget) {   // a solve at e empties took ms (done), or was cut after its budget: move the estimate towards it (half way, in the logarithm)
@@ -1335,10 +1335,11 @@ function clockLevel(lv, ck, cells) {
   // (strict: a search stops up to some 40 ms after its limit (measured: 20-37 ms in the solves) — 50 ms are taken off for that, and one move gets at
   //  most 80% of what is on the clock. Below about 0.1 s on the clock nothing can be promised; servers' clocks are minutes.)
   const strict = ck.inc != null || ck.margin != null, avail = strict ? Math.max(1, ck.left - (ck.margin || 0) - 50) : Math.max(50, ck.left);
-  const R = Math.max(strict ? 1 : 50, avail + (ck.inc || 0) * Math.max(0, Math.ceil(empties / 2) - 1)), cap = Math.max(strict ? 1 : 50, Math.min(ck.cap || Infinity, R * CLOCK.HARDF, strict ? avail * 0.8 : Infinity));
+  const R = Math.max(strict ? 1 : 50, avail + (ck.inc || 0) * Math.max(0, Math.ceil(empties / 2) - 1)), cap = Math.max(strict ? 1 : 50, Math.min(ck.cap || (ck.total && CLOCK.CAPF ? ck.total * CLOCK.CAPF : Infinity), R * CLOCK.HARDF, strict ? avail * 0.8 : Infinity));   // (ck.cap: the page's limit on one move's wait — a fifth of the game's clock, reversi/index.html; a solve tried early and not finished took up to 60% of what was left, 20 s and more of Lv.35's 45 s. It is the page's choice for the person waiting, not the engine's: its effect on strength is not measured, so matches on a clock run without it unless --cap is given. CAPF: the same as a share of clock.total, off)
   // (fourth version, 2026-12-05: THE SOLVES' SHARE IS KEPT. Sharing "what is left" among the midgame moves let them eat the end's time:
   //  with 40 s the first exact solve came at 22-23 empties with 3-6 s left — the fixed levels solve from 23-25 and try from 28, and the
-  //  three first versions scored the same against Neural Reversi whether they used 15 s or 25 s of 30. Now KEEP (half) of the game's
+  //  three first versions scored the same against Neural Reversi whether they used 15 s or 25 s of 30. Now KEEP (a quarter: with a half
+  //  or 30% kept the result was the same within the error, +85 and +70 against +49 to +65 before — the share is not what decides) of the game's
   //  clock — ck.total, what the clock started with; without it, of what is left now — is set aside: the midgame moves share only what
   //  is above it, and the solving range is where a solve is expected to fit TRYF of that reserve, so it does not shrink as the
   //  midgame spends.)

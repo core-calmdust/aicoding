@@ -22,7 +22,7 @@ const { chromium } = require(path.join(execSync('npm root -g').toString().trim()
     await p.evaluate(() => { const S = ScrawlEngine.newRun(5, 'normal'); ScrawlEngine.roll(S); S.pending = null; ScrawlApp.S = S; ScrawlApp.enterPlay(false); }); await p.waitForTimeout(500);
     await p.evaluate(() => { const S = ScrawlApp.S; S.over = 'dead'; S.score = 1; }); await p.evaluate(() => ScrawlApp.drawAll());
     await p.evaluate(() => window.__res = 1); await p.evaluate(() => { const S = ScrawlApp.S; S.over = null; S.hp = 1; S.torch = 0; S.shadow = { x: S.x, y: S.y, trail: [[S.x, S.y]] }; S.dice.forEach(d => d.used = 1); });
-    await p.evaluate(() => ScrawlApp.endTurn()); await p.waitForTimeout(1800);
+    await p.evaluate(() => ScrawlApp.endTurn()); await p.waitForTimeout(2600);
     const c = await p.evaluate(() => { const r = document.getElementById('mbox').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, innerWidth, innerHeight]; });
     ok(Math.abs(c[0] - c[2] / 2) < 8 && Math.abs(c[1] - (c[3] + 44) / 2) < c[3] * .08, `${tag} 結果ポップアップが画面中央 (${c.map(Math.round).join(',')})`);
     await p.screenshot({ path: `/tmp/abyss-result-${tag}.png` });

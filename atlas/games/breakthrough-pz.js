@@ -1,5 +1,4 @@
-/* Breakthrough puzzles on the 3D table (2026-12-05): ビショパカ's words (as atlas/rules/breakthrough.js: calm and polite, a soft
-   「パカ」 only when something goes well) for breakthrough/puzzles.json (BOOK.breakthrough in atlas/puzzles.js):
+/* Breakthrough puzzles on the 3D table (2026-12-05): ゴールタン's words (as atlas/rules/breakthrough.js: calm and polite; 2026-12-05 2nd pass: the guide is ゴールタン now, the old guide's 「パカ」 dropped) for breakthrough/puzzles.json (BOOK.breakthrough in atlas/puzzles.js):
    「N手で突破」 — the side to move forces a win within N of its moves against the most stubborn defence (engine.js duelGood /
    duelReply, the same as the 2D) — and 「守り切れ」 — the one move after which the attacker has no win within K (duelReplies).
    The rule of every 詰め problem (claude/game-conventions-addendum.md): no "right / wrong" in the middle; the result only when the goal
@@ -16,7 +15,7 @@
   const T = {
     ja: {
       p1: '白', p2: '黒',
-      hi: 'こんにちは、ビショパカです。ブレイクスルーの詰めパズルをご用意しました。相手がいちばん粘る受けをしても届く道を、一緒に読んでいきましょう。',
+      hi: 'こんにちは、ゴールタンです。ブレイクスルーの詰めパズルをご用意しました。相手がいちばん粘る受けをしても届く道を、一緒に読んでいきましょう。',
       goal: ['<b>{c}の番です。{n}手以内に突破してください。</b> 相手は毎回いちばん粘る受けを返してきます。', '<b>{c}で、{n}手以内にゴールの段まで届けましょう。</b> 相手の駒を全部取っても勝ちです。', '<b>{n}手で突破する道を探してみてください。</b> 動かすのは{c}。守り手より多い駒で攻めるのが近道です。'],
       goalDef: ['<b>{c}の番です。相手は{k}手以内の突破をねらっています。</b> それを止める、ただ一つの手を見つけてください。', '<b>守りの問題です。{c}で、{k}手以内には突破させない手を指しましょう。</b> 取るか、道をふさぐか、よく見比べてください。'],
       mid: ['相手は金色のマスへ受けました。あと{n}手です。次はどの駒を進めますか？', '金色のマスが相手の受けです。残りは{n}手。守り手の数を、もう一度数えてみましょう。', '相手はそこで粘ってきました。あと{n}手、落ち着いていきましょう。'],
@@ -26,7 +25,7 @@
       wLast: ['最後の一手でも、ゴールの段には届きませんでした。手数のうちに着く順番を、もう一度探してみましょう。'],
       wOver: ['ここで対局が終わりました。'],
       wDef: ['その手のあと、相手は赤い印の手から{n}手で突破してしまいます。守りに穴が残っていたんです。', '赤い印の手で、相手の攻めが通ってしまいました。そこから{n}手で突破されます。'],
-      held: ['守り切りました、パカ。相手のいちばん鋭い攻めも見てみましょう。'],
+      held: ['守り切りました。相手のいちばん鋭い攻めも見てみましょう。'],
       ans: ['目のボタン（答え）で正解の手順を見られます。「もう一度」で挑戦し直せますよ。'],
       showing: ['正解の手順をお見せしますね。'],
       answerDone: ['これが正解の手順です。「もう一度」で、ご自分でも指してみてください。'],
@@ -37,7 +36,7 @@
     },
     en: {
       p1: 'White', p2: 'Black',
-      hi: "Hello, I'm Bishpaca. I have some Breakthrough puzzles for you — let's read out a path that gets through even against the most stubborn defence.",
+      hi: "Hello, I'm Goaltan. I have some Breakthrough puzzles for you — let's read out a path that gets through even against the most stubborn defence.",
       goal: ['<b>{c} to play. Break through within {n} moves.</b> The opponent answers each move with its most stubborn defence.', '<b>{c} to play: reach the far row within {n} moves.</b> Taking every enemy pawn also wins.'],
       goalDef: ['<b>{c} to play. The opponent threatens to break through within {k} moves.</b> Find the one move that stops it.'],
       mid: ['They answered on the gold square. {n} moves left — which pawn goes next?', 'The gold square is their defence. {n} moves left. Count the defenders once more.'],
@@ -47,7 +46,7 @@
       wLast: ['Even the last move did not reach the far row. Look again for an order that arrives in time.'],
       wOver: ['The game ended here.'],
       wDef: ['After that move they break through in {n}, starting with the red move. A hole was left in the defence.'],
-      held: ['You held, paca. Let\'s see their sharpest try anyway.'],
+      held: ['You held. Let\'s see their sharpest try anyway.'],
       ans: ['The eye button shows the solution; "Retry" lets you try again.'],
       showing: ['Here is the solution.'],
       answerDone: ['That is the solution. Tap "Retry" and play it yourself.'],
@@ -58,7 +57,7 @@
     },
     zh: {
       p1: '白方', p2: '黑方',
-      hi: '你好，我是主教驼驼。这里准备了突破棋的计算谜题。即使对手顽强防守也能突破的路线，我们一起来算吧。',
+      hi: '你好，我是终点格格。这里准备了突破棋的计算谜题。即使对手顽强防守也能突破的路线，我们一起来算吧。',
       goal: ['<b>轮到{c}。请在{n}步之内突破。</b> 对手每次都会用最顽强的应着。'],
       goalDef: ['<b>轮到{c}。对手正企图在{k}步之内突破。</b> 请找出唯一能阻止它的一步。'],
       mid: ['对手应在了金色的格子。还剩{n}步，下一步推进哪个棋子？'],
@@ -68,7 +67,7 @@
       wLast: ['最后一步也没有到达底线。请再找一找能及时到达的顺序。'],
       wOver: ['对局在这里结束了。'],
       wDef: ['这步之后，对手从红色标记的一步开始，{n}步就能突破。防守留下了漏洞。'],
-      held: ['守住了，驼驼！也来看看对手最犀利的进攻吧。'],
+      held: ['守住了！也来看看对手最犀利的进攻吧。'],
       ans: ['按眼睛按钮可以看正解手顺，按「再试一次」重新挑战。'],
       showing: ['给你看正解的手顺。'],
       answerDone: ['这就是正解手顺。点「再试一次」自己走一遍吧。'],
@@ -79,7 +78,7 @@
     },
     'zh-TW': {
       p1: '白方', p2: '黑方',
-      hi: '你好，我是主教駝駝。這裡準備了突破棋的計算謎題。即使對手頑強防守也能突破的路線，我們一起來算吧。',
+      hi: '你好，我是終點格格。這裡準備了突破棋的計算謎題。即使對手頑強防守也能突破的路線，我們一起來算吧。',
       goal: ['<b>輪到{c}。請在{n}步之內突破。</b> 對手每次都會用最頑強的應著。'],
       goalDef: ['<b>輪到{c}。對手正企圖在{k}步之內突破。</b> 請找出唯一能阻止它的一步。'],
       mid: ['對手應在了金色的格子。還剩{n}步，下一步推進哪個棋子？'],
@@ -100,7 +99,7 @@
     },
     ko: {
       p1: '백', p2: '흑',
-      hi: '안녕하세요, 비쇼파카예요. 브레이크스루 수읽기 퍼즐을 준비했어요. 상대가 가장 끈질기게 막아도 뚫리는 길을 함께 읽어 봐요.',
+      hi: '안녕하세요, 고루탄예요. 브레이크스루 수읽기 퍼즐을 준비했어요. 상대가 가장 끈질기게 막아도 뚫리는 길을 함께 읽어 봐요.',
       goal: ['<b>{c} 차례예요. {n}수 안에 돌파해 주세요.</b> 상대는 매번 가장 끈질긴 수로 막아요.'],
       goalDef: ['<b>{c} 차례예요. 상대가 {k}수 안의 돌파를 노리고 있어요.</b> 그것을 막는 단 하나의 수를 찾아 주세요.'],
       mid: ['상대는 금색 칸으로 받았어요. {n}수 남았어요. 다음엔 어느 말을 전진시킬까요?'],
@@ -110,7 +109,7 @@
       wLast: ['마지막 수로도 맨 끝 줄에 닿지 못했어요. 제때 닿는 순서를 다시 찾아봐요.'],
       wOver: ['여기서 대국이 끝났어요.'],
       wDef: ['그 수 다음에 상대는 빨간 표시의 수부터 {n}수 만에 돌파해요. 수비에 구멍이 남아 있었어요.'],
-      held: ['막아 냈어요, 파카. 상대의 가장 날카로운 공격도 한번 볼게요.'],
+      held: ['막아 냈어요. 상대의 가장 날카로운 공격도 한번 볼게요.'],
       ans: ['눈 모양 버튼으로 정답 수순을 볼 수 있어요. "다시 하기"로 한 번 더 도전해 봐요.'],
       showing: ['정답 수순을 보여 드릴게요.'],
       answerDone: ['이것이 정답 수순이에요. "다시 하기"를 눌러 직접 두어 보세요.'],
@@ -121,7 +120,7 @@
     },
     es: {
       p1: 'Blancas', p2: 'Negras',
-      hi: 'Hola, soy Bishpaca. Tengo unos problemas de Breakthrough para ti: busquemos juntos un camino que pase incluso contra la defensa más tenaz.',
+      hi: 'Hola, soy Goaltan. Tengo unos problemas de Breakthrough para ti: busquemos juntos un camino que pase incluso contra la defensa más tenaz.',
       goal: ['<b>Juegan {c}. Rompe en {n} jugadas o menos.</b> El rival responde siempre con su defensa más tenaz.'],
       goalDef: ['<b>Juegan {c}. El rival amenaza con romper en {k} jugadas.</b> Encuentra la única jugada que lo impide.'],
       mid: ['Respondió en la casilla dorada. Quedan {n} jugadas: ¿qué peón avanzas ahora?'],
@@ -131,7 +130,7 @@
       wLast: ['Ni la última jugada llegó a la fila final. Busca otro orden que llegue a tiempo.'],
       wOver: ['La partida terminó aquí.'],
       wDef: ['Tras esa jugada rompen en {n}, empezando por la jugada roja. Quedó un hueco en la defensa.'],
-      held: ['¡Resististe, paca! Veamos de todos modos su mejor intento.'],
+      held: ['¡Resististe! Veamos de todos modos su mejor intento.'],
       ans: ['El botón del ojo muestra la solución; «Reintentar» te deja probar otra vez.'],
       showing: ['Esta es la solución.'],
       answerDone: ['Esa es la solución. Pulsa «Reintentar» y juégala tú.'],
@@ -142,7 +141,7 @@
     },
     fr: {
       p1: 'Blancs', p2: 'Noirs',
-      hi: 'Bonjour, je suis Bishpaca. Voici des problèmes de Breakthrough : cherchons ensemble un chemin qui passe même contre la défense la plus tenace.',
+      hi: 'Bonjour, je suis Goaltan. Voici des problèmes de Breakthrough : cherchons ensemble un chemin qui passe même contre la défense la plus tenace.',
       goal: ['<b>Aux {c} de jouer. Percez en {n} coups au plus.</b> L’adversaire répond toujours par sa défense la plus tenace.'],
       goalDef: ['<b>Aux {c} de jouer. L’adversaire menace de percer en {k} coups.</b> Trouvez le seul coup qui l’arrête.'],
       mid: ['Il a répondu sur la case dorée. Encore {n} coups : quel pion avancez-vous ?'],
@@ -152,7 +151,7 @@
       wLast: ['Même le dernier coup n’atteint pas la dernière rangée. Cherchez un ordre qui arrive à temps.'],
       wOver: ['La partie s’est terminée ici.'],
       wDef: ['Après ce coup, il perce en {n} à partir du coup rouge. La défense avait un trou.'],
-      held: ['Vous avez tenu, paca ! Voyons quand même son meilleur essai.'],
+      held: ['Vous avez tenu! Voyons quand même son meilleur essai.'],
       ans: ['Le bouton en forme d’œil montre la solution ; « Réessayer » vous laisse rejouer.'],
       showing: ['Voici la solution.'],
       answerDone: ['Voilà la solution. Touchez « Réessayer » et jouez-la vous-même.'],
@@ -163,7 +162,7 @@
     },
     pt: {
       p1: 'Brancas', p2: 'Pretas',
-      hi: 'Olá, sou a Bishpaca. Preparei problemas de Breakthrough: vamos achar juntos um caminho que passe até contra a defesa mais teimosa.',
+      hi: 'Olá, sou a Goaltan. Preparei problemas de Breakthrough: vamos achar juntos um caminho que passe até contra a defesa mais teimosa.',
       goal: ['<b>Jogam as {c}. Rompa em até {n} lances.</b> O rival responde sempre com a defesa mais teimosa.'],
       goalDef: ['<b>Jogam as {c}. O rival ameaça romper em {k} lances.</b> Ache o único lance que impede isso.'],
       mid: ['Ele respondeu na casa dourada. Faltam {n} lances: qual peão avança agora?'],
@@ -173,7 +172,7 @@
       wLast: ['Nem o último lance chegou à fileira final. Procure outra ordem que chegue a tempo.'],
       wOver: ['A partida terminou aqui.'],
       wDef: ['Depois desse lance ele rompe em {n}, começando pelo lance vermelho. Ficou um buraco na defesa.'],
-      held: ['Você aguentou, paca! Vejamos mesmo assim a melhor tentativa dele.'],
+      held: ['Você aguentou! Vejamos mesmo assim a melhor tentativa dele.'],
       ans: ['O botão do olho mostra a solução; "Tentar de novo" deixa você jogar outra vez.'],
       showing: ['Esta é a solução.'],
       answerDone: ['Essa é a solução. Toque em "Tentar de novo" e jogue você.'],
@@ -184,7 +183,7 @@
     },
     de: {
       p1: 'Weiß', p2: 'Schwarz',
-      hi: 'Hallo, ich bin Bishpaca. Hier sind Breakthrough-Aufgaben: Suchen wir gemeinsam einen Weg, der selbst gegen die zäheste Verteidigung durchkommt.',
+      hi: 'Hallo, ich bin Goaltan. Hier sind Breakthrough-Aufgaben: Suchen wir gemeinsam einen Weg, der selbst gegen die zäheste Verteidigung durchkommt.',
       goal: ['<b>{c} am Zug. Brich in höchstens {n} Zügen durch.</b> Der Gegner antwortet stets mit seiner zähesten Verteidigung.'],
       goalDef: ['<b>{c} am Zug. Der Gegner droht, in {k} Zügen durchzubrechen.</b> Finde den einzigen Zug, der das verhindert.'],
       mid: ['Er hat auf dem goldenen Feld geantwortet. Noch {n} Züge – welcher Bauer geht als Nächstes?'],
@@ -194,7 +193,7 @@
       wLast: ['Auch der letzte Zug erreicht die Grundreihe nicht. Suche eine Reihenfolge, die rechtzeitig ankommt.'],
       wOver: ['Hier ist die Partie zu Ende.'],
       wDef: ['Nach diesem Zug bricht er in {n} durch, beginnend mit dem roten Zug. Die Verteidigung hatte ein Loch.'],
-      held: ['Gehalten, paca! Sehen wir uns trotzdem seinen schärfsten Versuch an.'],
+      held: ['Gehalten! Sehen wir uns trotzdem seinen schärfsten Versuch an.'],
       ans: ['Der Augen-Knopf zeigt den Lösungsweg, mit „Nochmal“ versuchst du es erneut.'],
       showing: ['Hier ist der Lösungsweg.'],
       answerDone: ['Das ist der Lösungsweg. Tippe „Nochmal“ und spiele ihn selbst.'],
@@ -205,7 +204,7 @@
     },
     ru: {
       p1: 'Белые', p2: 'Чёрные',
-      hi: 'Здравствуйте, я Бишпака. Вот задачи по Breakthrough: найдём вместе путь, который проходит даже против самой упорной защиты.',
+      hi: 'Здравствуйте, я Голтан. Вот задачи по Breakthrough: найдём вместе путь, который проходит даже против самой упорной защиты.',
       goal: ['<b>Ход: {c}. Прорвитесь не более чем за {n} ходов.</b> Соперник каждый раз отвечает самой упорной защитой.'],
       goalDef: ['<b>Ход: {c}. Соперник грозит прорваться за {k} ходов.</b> Найдите единственный ход, который это остановит.'],
       mid: ['Соперник ответил на золотое поле. Осталось ходов: {n}. Какую пешку двигаем дальше?'],
@@ -215,7 +214,7 @@
       wLast: ['Даже последний ход не дошёл до последнего ряда. Поищите порядок ходов, который успевает.'],
       wOver: ['Здесь партия закончилась.'],
       wDef: ['После этого хода соперник прорывается за {n}, начиная с красного хода. В защите осталась дыра.'],
-      held: ['Устояли, пака! Посмотрим всё же его самую острую попытку.'],
+      held: ['Устояли! Посмотрим всё же его самую острую попытку.'],
       ans: ['Кнопка с глазом покажет решение, «Ещё раз» — попробовать снова.'],
       showing: ['Вот решение.'],
       answerDone: ['Это решение. Нажмите «Ещё раз» и сыграйте его сами.'],
@@ -226,7 +225,7 @@
     },
     tr: {
       p1: 'Beyaz', p2: 'Siyah',
-      hi: 'Merhaba, ben Bishpaca. Sana Breakthrough bulmacaları hazırladım: en inatçı savunmaya karşı bile geçen bir yolu birlikte hesaplayalım.',
+      hi: 'Merhaba, ben Goaltan. Sana Breakthrough bulmacaları hazırladım: en inatçı savunmaya karşı bile geçen bir yolu birlikte hesaplayalım.',
       goal: ['<b>Sıra {c} tarafında. En fazla {n} hamlede yarıp geç.</b> Rakip her seferinde en inatçı savunmayla karşılık verir.'],
       goalDef: ['<b>Sıra {c} tarafında. Rakip {k} hamlede yarıp geçmekle tehdit ediyor.</b> Bunu durduran tek hamleyi bul.'],
       mid: ['Rakip altın renkli karede karşılık verdi. {n} hamle kaldı — sıradaki piyon hangisi?'],
@@ -236,7 +235,7 @@
       wLast: ['Son hamle bile son sıraya ulaşmadı. Zamanında varan başka bir sıra ara.'],
       wOver: ['Oyun burada bitti.'],
       wDef: ['Bu hamleden sonra rakip, kırmızı hamleyle başlayarak {n} hamlede yarıp geçiyor. Savunmada bir delik kalmış.'],
-      held: ['Dayandın, paca! Yine de en keskin denemesine bakalım.'],
+      held: ['Dayandın! Yine de en keskin denemesine bakalım.'],
       ans: ['Göz düğmesi çözümü gösterir; "Tekrar" ile yeniden deneyebilirsin.'],
       showing: ['İşte çözüm.'],
       answerDone: ['Çözüm bu. "Tekrar"a dokun ve kendin oyna.'],
@@ -247,7 +246,7 @@
     },
     id: {
       p1: 'Putih', p2: 'Hitam',
-      hi: 'Halo, aku Bishpaca. Ini teka-teki Breakthrough: mari kita cari bersama jalan yang tetap tembus walau lawan bertahan paling gigih.',
+      hi: 'Halo, aku Goaltan. Ini teka-teki Breakthrough: mari kita cari bersama jalan yang tetap tembus walau lawan bertahan paling gigih.',
       goal: ['<b>Giliran {c}. Tembus dalam {n} langkah atau kurang.</b> Lawan selalu membalas dengan pertahanan paling gigih.'],
       goalDef: ['<b>Giliran {c}. Lawan mengancam menembus dalam {k} langkah.</b> Temukan satu-satunya langkah yang menghentikannya.'],
       mid: ['Lawan membalas di petak emas. Sisa {n} langkah — bidak mana yang maju berikutnya?'],
@@ -257,7 +256,7 @@
       wLast: ['Langkah terakhir pun tidak mencapai baris terjauh. Cari urutan lain yang sampai tepat waktu.'],
       wOver: ['Permainan berakhir di sini.'],
       wDef: ['Setelah langkah itu lawan menembus dalam {n}, dimulai dari langkah merah. Ada lubang di pertahanan.'],
-      held: ['Bertahan, paca! Mari tetap lihat percobaan terbaiknya.'],
+      held: ['Bertahan! Mari tetap lihat percobaan terbaiknya.'],
       ans: ['Tombol mata menunjukkan solusinya; "Ulangi" untuk mencoba lagi.'],
       showing: ['Ini solusinya.'],
       answerDone: ['Itulah solusinya. Ketuk "Ulangi" dan mainkan sendiri.'],
@@ -268,7 +267,7 @@
     },
     hi: {
       p1: 'सफ़ेद', p2: 'काला',
-      hi: 'नमस्ते, मैं बिशपाका हूँ। आपके लिए ब्रेकथ्रू की पहेलियाँ हैं — चलिए मिलकर वह रास्ता पढ़ें जो सबसे ज़िद्दी बचाव के ख़िलाफ़ भी निकल जाए।',
+      hi: 'नमस्ते, मैं गोलटन हूँ। आपके लिए ब्रेकथ्रू की पहेलियाँ हैं — चलिए मिलकर वह रास्ता पढ़ें जो सबसे ज़िद्दी बचाव के ख़िलाफ़ भी निकल जाए।',
       goal: ['<b>{c} की बारी। {n} चालों के भीतर सेंध लगाइए।</b> विरोधी हर बार सबसे ज़िद्दी बचाव से जवाब देगा।'],
       goalDef: ['<b>{c} की बारी। विरोधी {k} चालों में सेंध की धमकी दे रहा है।</b> उसे रोकने वाली इकलौती चाल ढूँढिए।'],
       mid: ['विरोधी ने सुनहरे खाने पर जवाब दिया। {n} चालें बाक़ी — अब कौन-सा प्यादा आगे बढ़ेगा?'],
@@ -278,7 +277,7 @@
       wLast: ['आख़िरी चाल भी आख़िरी पंक्ति तक नहीं पहुँची। समय पर पहुँचने वाला क्रम फिर से ढूँढिए।'],
       wOver: ['खेल यहीं ख़त्म हो गया।'],
       wDef: ['उस चाल के बाद विरोधी लाल चाल से शुरू करके {n} चालों में सेंध लगा देता है। बचाव में छेद रह गया था।'],
-      held: ['आपने बचा लिया, पाका! फिर भी उसकी सबसे तीखी कोशिश देख लेते हैं।'],
+      held: ['आपने बचा लिया! फिर भी उसकी सबसे तीखी कोशिश देख लेते हैं।'],
       ans: ['आँख वाले बटन से हल देखें; "फिर से" से दोबारा कोशिश करें।'],
       showing: ['यह रहा हल।'],
       answerDone: ['यही हल है। "फिर से" दबाकर ख़ुद खेलकर देखिए।'],
@@ -289,7 +288,7 @@
     },
     ar: {
       p1: 'الأبيض', p2: 'الأسود',
-      hi: 'مرحبًا، أنا بيشباكا. أعددت لك ألغاز «بريك ثرو»: لنقرأ معًا طريقًا يخترق حتى أعند دفاع.',
+      hi: 'مرحبًا، أنا غولتان. أعددت لك ألغاز «بريك ثرو»: لنقرأ معًا طريقًا يخترق حتى أعند دفاع.',
       goal: ['<b>دور {c}. اخترق في {n} نقلات أو أقل.</b> يرد الخصم في كل مرة بأعند دفاع.'],
       goalDef: ['<b>دور {c}. الخصم يهدد بالاختراق في {k} نقلات.</b> جد النقلة الوحيدة التي توقفه.'],
       mid: ['ردّ الخصم في المربع الذهبي. بقيت {n} نقلات — أي بيدق تتقدم به الآن؟'],
@@ -299,7 +298,7 @@
       wLast: ['حتى النقلة الأخيرة لم تصل إلى الصف الأخير. ابحث عن ترتيب يصل في الوقت المناسب.'],
       wOver: ['انتهت المباراة هنا.'],
       wDef: ['بعد هذه النقلة يخترق الخصم في {n} بدءًا من النقلة الحمراء. بقيت ثغرة في الدفاع.'],
-      held: ['صمدتَ، باكا! لنرَ مع ذلك أقوى محاولاته.'],
+      held: ['صمدتَ! لنرَ مع ذلك أقوى محاولاته.'],
       ans: ['زر العين يعرض الحل، و«أعد المحاولة» لتجرب من جديد.'],
       showing: ['هذا هو الحل.'],
       answerDone: ['هذا هو الحل. اضغط «أعد المحاولة» والعبه بنفسك.'],
@@ -311,24 +310,24 @@
   };
   const pick = (x, j) => Array.isArray(x) ? x[(j | 0) % x.length] : x;
   const fill = (s, v) => v ? String(s).replace(/\{(\w+)\}/g, (_, q) => v[q] != null ? v[q] : '') : s;
-  // a line of ビショパカ (variant j), English when a language lacks it
+  // a line of ゴールタン (variant j), English when a language lacks it
   const text = (lang, k, j, v) => { const L = T[lang] || T.en; let x = L[k]; if (x == null) x = T.en[k]; if (x == null) x = T.ja[k]; x = pick(x, j); return x == null ? null : fill(x, v); };
-  // the puzzle panel's own lines (atlas/puzzles.js line(): solved · help · streak · hint · allDone), in ビショパカ's voice
+  // the puzzle panel's own lines (atlas/puzzles.js line(): solved · help · streak · hint · allDone), in ゴールタン's voice
   const LINES = {
-    ja: { solved: ['突破成功です、パカ。見事な読みでした。', 'お見事です。粘る相手をきれいにかわしましたね、パカ。', '正解です。守り手の数を正しく読めていました。'], help: ['クリアです。次はヒントなしでも届きそうですね。', 'たどり着きました。読み筋が少しずつ見えてきましたね。'], streak: ['{n}問続けて正解です、パカ。とても冴えていますね。'], hint: ['緑の印が最初の一手です。そこからの続きを読んでみてください。'], allDone: ['ご用意した問題は、すべて解き終わりました。お疲れさまでした、パカ。'] },
-    en: { solved: ['Broke through, paca! Beautifully read.', 'Well done — you slipped past the most stubborn defence, paca.', 'Correct. You counted the defenders just right.'], help: ['Cleared! Next time you may not need the hint.', 'You got there — the lines are getting clearer.'], streak: ['{n} in a row, paca. You are in fine form.'], hint: ['The green mark is the first move. Try reading on from there.'], allDone: ['You have solved every puzzle I prepared. Well done, paca.'] },
-    zh: { solved: ['突破成功，驼驼！算得真漂亮。', '漂亮！你绕过了最顽强的防守。'], help: ['过关！下次也许不用提示了。'], streak: ['连续答对{n}题，驼驼！状态真好。'], hint: ['绿色标记是第一步，从那里继续往下算吧。'], allDone: ['准备的题目全部解完了。辛苦了，驼驼！'] },
+    ja: { solved: ['突破成功です。見事な読みでした。', 'お見事です。粘る相手をきれいにかわしましたね。', '正解です。守り手の数を正しく読めていました。'], help: ['クリアです。次はヒントなしでも届きそうですね。', 'たどり着きました。読み筋が少しずつ見えてきましたね。'], streak: ['{n}問続けて正解です。とても冴えていますね。'], hint: ['緑の印が最初の一手です。そこからの続きを読んでみてください。'], allDone: ['ご用意した問題は、すべて解き終わりました。お疲れさまでした。'] },
+    en: { solved: ['Broke through! Beautifully read.', 'Well done — you slipped past the most stubborn defence.', 'Correct. You counted the defenders just right.'], help: ['Cleared! Next time you may not need the hint.', 'You got there — the lines are getting clearer.'], streak: ['{n} in a row. You are in fine form.'], hint: ['The green mark is the first move. Try reading on from there.'], allDone: ['You have solved every puzzle I prepared. Well done.'] },
+    zh: { solved: ['突破成功！算得真漂亮。', '漂亮！你绕过了最顽强的防守。'], help: ['过关！下次也许不用提示了。'], streak: ['连续答对{n}题！状态真好。'], hint: ['绿色标记是第一步，从那里继续往下算吧。'], allDone: ['准备的题目全部解完了。辛苦了！'] },
     'zh-TW': { solved: ['突破成功，駝駝！算得真漂亮。', '漂亮！你繞過了最頑強的防守。'], help: ['過關！下次也許不用提示了。'], streak: ['連續答對{n}題，駝駝！狀態真好。'], hint: ['綠色標記是第一步，從那裡繼續往下算吧。'], allDone: ['準備的題目全部解完了。辛苦了，駝駝！'] },
-    ko: { solved: ['돌파 성공이에요, 파카! 멋진 수읽기였어요.', '훌륭해요. 가장 끈질긴 수비를 깔끔하게 피했네요.'], help: ['클리어! 다음엔 힌트 없이도 될 것 같아요.'], streak: ['{n}문제 연속 정답이에요, 파카! 감이 아주 좋네요.'], hint: ['초록 표시가 첫 수예요. 거기서부터 이어서 읽어 보세요.'], allDone: ['준비한 문제를 모두 풀었어요. 수고 많았어요, 파카.'] },
-    es: { solved: ['¡Has roto la defensa, paca! Muy bien calculado.', '¡Bravo! Superaste la defensa más tenaz.'], help: ['¡Resuelto! La próxima quizá sin pista.'], streak: ['¡{n} seguidos, paca! Estás inspirado.'], hint: ['La marca verde es la primera jugada. Sigue calculando desde ahí.'], allDone: ['Has resuelto todos los problemas que preparé. ¡Bien hecho, paca!'] },
-    fr: { solved: ['Percée réussie, paca ! Très bien calculé.', 'Bravo ! Vous avez déjoué la défense la plus tenace.'], help: ['Résolu ! La prochaine fois, peut-être sans indice.'], streak: ['{n} d’affilée, paca ! Belle forme.'], hint: ['La marque verte est le premier coup. Calculez la suite à partir de là.'], allDone: ['Vous avez résolu tous mes problèmes. Bravo, paca !'] },
-    pt: { solved: ['Rompeu, paca! Muito bem calculado.', 'Muito bem! Você passou pela defesa mais teimosa.'], help: ['Resolvido! Da próxima vez, talvez sem dica.'], streak: ['{n} seguidos, paca! Que fase boa.'], hint: ['A marca verde é o primeiro lance. Continue calculando a partir dali.'], allDone: ['Você resolveu todos os problemas que preparei. Parabéns, paca!'] },
-    de: { solved: ['Durchgebrochen, paca! Schön gerechnet.', 'Stark! Du bist an der zähesten Verteidigung vorbeigekommen.'], help: ['Gelöst! Nächstes Mal vielleicht ohne Tipp.'], streak: ['{n} in Folge, paca! Du bist in Form.'], hint: ['Die grüne Markierung ist der erste Zug. Rechne von dort aus weiter.'], allDone: ['Du hast alle meine Aufgaben gelöst. Gut gemacht, paca!'] },
-    ru: { solved: ['Прорыв удался, пака! Отлично просчитано.', 'Браво! Вы обошли самую упорную защиту.'], help: ['Решено! В следующий раз, может, и без подсказки.'], streak: ['{n} подряд, пака! Вы в отличной форме.'], hint: ['Зелёная отметка — первый ход. Считайте дальше оттуда.'], allDone: ['Вы решили все задачи, что я приготовила. Молодец, пака!'] },
-    tr: { solved: ['Yarıp geçtin, paca! Çok güzel hesapladın.', 'Harika! En inatçı savunmayı aştın.'], help: ['Çözüldü! Bir dahakine belki ipucusuz.'], streak: ['Üst üste {n}, paca! Çok iyi gidiyorsun.'], hint: ['Yeşil işaret ilk hamle. Oradan devam ederek hesapla.'], allDone: ['Hazırladığım bütün bulmacaları çözdün. Aferin, paca!'] },
-    id: { solved: ['Tembus, paca! Hitungannya bagus sekali.', 'Hebat! Kamu melewati pertahanan paling gigih.'], help: ['Selesai! Lain kali mungkin tanpa petunjuk.'], streak: ['{n} berturut-turut, paca! Sedang bagus-bagusnya.'], hint: ['Tanda hijau adalah langkah pertama. Lanjutkan hitunganmu dari sana.'], allDone: ['Semua teka-teki yang kusiapkan sudah kamu pecahkan. Hebat, paca!'] },
-    hi: { solved: ['सेंध लग गई, पाका! बहुत बढ़िया गणना।', 'शाबाश! आपने सबसे ज़िद्दी बचाव को पार कर लिया।'], help: ['हल हो गया! अगली बार शायद संकेत के बिना।'], streak: ['लगातार {n}, पाका! आप बढ़िया लय में हैं।'], hint: ['हरा निशान पहली चाल है। वहीं से आगे पढ़िए।'], allDone: ['मेरी तैयार की हुई सारी पहेलियाँ आपने हल कर लीं। शाबाश, पाका!'] },
-    ar: { solved: ['اخترقتَ، باكا! حساب رائع.', 'أحسنت! تجاوزتَ أعند دفاع.'], help: ['حُلّ! في المرة القادمة ربما بلا تلميح.'], streak: ['{n} على التوالي، باكا! أنت في أفضل حال.'], hint: ['العلامة الخضراء هي النقلة الأولى. تابع الحساب من هناك.'], allDone: ['حللتَ كل الألغاز التي أعددتها. أحسنت، باكا!'] },
+    ko: { solved: ['돌파 성공이에요! 멋진 수읽기였어요.', '훌륭해요. 가장 끈질긴 수비를 깔끔하게 피했네요.'], help: ['클리어! 다음엔 힌트 없이도 될 것 같아요.'], streak: ['{n}문제 연속 정답이에요! 감이 아주 좋네요.'], hint: ['초록 표시가 첫 수예요. 거기서부터 이어서 읽어 보세요.'], allDone: ['준비한 문제를 모두 풀었어요. 수고 많았어요.'] },
+    es: { solved: ['¡Has roto la defensa! Muy bien calculado.', '¡Bravo! Superaste la defensa más tenaz.'], help: ['¡Resuelto! La próxima quizá sin pista.'], streak: ['¡{n} seguidos! Estás inspirado.'], hint: ['La marca verde es la primera jugada. Sigue calculando desde ahí.'], allDone: ['Has resuelto todos los problemas que preparé. ¡Bien hecho!'] },
+    fr: { solved: ['Percée réussie! Très bien calculé.', 'Bravo ! Vous avez déjoué la défense la plus tenace.'], help: ['Résolu ! La prochaine fois, peut-être sans indice.'], streak: ['{n} d’affilée! Belle forme.'], hint: ['La marque verte est le premier coup. Calculez la suite à partir de là.'], allDone: ['Vous avez résolu tous mes problèmes. Bravo!'] },
+    pt: { solved: ['Rompeu! Muito bem calculado.', 'Muito bem! Você passou pela defesa mais teimosa.'], help: ['Resolvido! Da próxima vez, talvez sem dica.'], streak: ['{n} seguidos! Que fase boa.'], hint: ['A marca verde é o primeiro lance. Continue calculando a partir dali.'], allDone: ['Você resolveu todos os problemas que preparei. Parabéns!'] },
+    de: { solved: ['Durchgebrochen! Schön gerechnet.', 'Stark! Du bist an der zähesten Verteidigung vorbeigekommen.'], help: ['Gelöst! Nächstes Mal vielleicht ohne Tipp.'], streak: ['{n} in Folge! Du bist in Form.'], hint: ['Die grüne Markierung ist der erste Zug. Rechne von dort aus weiter.'], allDone: ['Du hast alle meine Aufgaben gelöst. Gut gemacht!'] },
+    ru: { solved: ['Прорыв удался! Отлично просчитано.', 'Браво! Вы обошли самую упорную защиту.'], help: ['Решено! В следующий раз, может, и без подсказки.'], streak: ['{n} подряд! Вы в отличной форме.'], hint: ['Зелёная отметка — первый ход. Считайте дальше оттуда.'], allDone: ['Вы решили все задачи, что я приготовила. Молодец!'] },
+    tr: { solved: ['Yarıp geçtin! Çok güzel hesapladın.', 'Harika! En inatçı savunmayı aştın.'], help: ['Çözüldü! Bir dahakine belki ipucusuz.'], streak: ['Üst üste {n}! Çok iyi gidiyorsun.'], hint: ['Yeşil işaret ilk hamle. Oradan devam ederek hesapla.'], allDone: ['Hazırladığım bütün bulmacaları çözdün. Aferin!'] },
+    id: { solved: ['Tembus! Hitungannya bagus sekali.', 'Hebat! Kamu melewati pertahanan paling gigih.'], help: ['Selesai! Lain kali mungkin tanpa petunjuk.'], streak: ['{n} berturut-turut! Sedang bagus-bagusnya.'], hint: ['Tanda hijau adalah langkah pertama. Lanjutkan hitunganmu dari sana.'], allDone: ['Semua teka-teki yang kusiapkan sudah kamu pecahkan. Hebat!'] },
+    hi: { solved: ['सेंध लग गई! बहुत बढ़िया गणना।', 'शाबाश! आपने सबसे ज़िद्दी बचाव को पार कर लिया।'], help: ['हल हो गया! अगली बार शायद संकेत के बिना।'], streak: ['लगातार {n}! आप बढ़िया लय में हैं।'], hint: ['हरा निशान पहली चाल है। वहीं से आगे पढ़िए।'], allDone: ['मेरी तैयार की हुई सारी पहेलियाँ आपने हल कर लीं। शाबाश!'] },
+    ar: { solved: ['اخترقتَ! حساب رائع.', 'أحسنت! تجاوزتَ أعند دفاع.'], help: ['حُلّ! في المرة القادمة ربما بلا تلميح.'], streak: ['{n} على التوالي! أنت في أفضل حال.'], hint: ['العلامة الخضراء هي النقلة الأولى. تابع الحساب من هناك.'], allDone: ['حللتَ كل الألغاز التي أعددتها. أحسنت!'] },
   };
   const API = { T, text, LINES };
   if (typeof window !== 'undefined') (window.AtlasPuzzleLines = window.AtlasPuzzleLines || {}).breakthrough = LINES;

@@ -12,7 +12,7 @@
        level: () => draft.level,                    // the level shown in the dialog now
        show: () => draft.mode === 'ai' || draft.mode === 'watch',   // AI games that are not rated
        defaults: lv => ({ limit: { k: 'nodes', v: 8000 }, book: true, var: 0, … }),   // the level's own values
-       params: [ { key: 'limit', kinds: { time: [0.1, 60], depth: [1, 30], nodes: [1e3, 1e8] } },   // (+ klabel / kunit: { nodes: {…14} } e.g. playouts)
+       params: [ { key: 'limit', kinds: { time: [0.1, 60], depth: [1, 30], nodes: [1e3, 1e8] } },   // (+ klabel / kunit: { nodes: {…14} } e.g. playouts; kdef: { kind: the value a kind starts with }; a game's own kind — reversi's clock — needs all three)
                  { key: 'threads' }, { key: 'book' }, { key: 'var' }, { key: 'eval' }, { key: 'resign' },
                  { key: 'exact', type: 'int', min: 0, max: 30, group: 'read', label: {…14}, help: {…14}, unit: {…14} } ],
        store: { get: () => obj, set: obj => … },   // optional (e.g. inside the synced settings)
@@ -395,7 +395,7 @@ function init(cfg) {
     for (const [k, bind] of binds) { const el = panel.querySelector(`.pro-num[data-n="${k}"]`); if (el) bind(el); }
     panel.querySelectorAll('.pro-seg button, .pro-dv').forEach(b => b.onclick = () => {
       const k = b.dataset.k, v = JSON.parse(b.dataset.v);
-      if (k === 'limit.k') { const p = prm('limit'), dl = d.limit; const cur = eff.limit; if (cur && cur.k === v) return; const R = kindRange(p, v); setVal('limit', dl && dl.k === v ? dl : { k: v, v: v === 'time' ? Math.max(R.min, Math.min(R.max, 2)) : v === 'depth' ? Math.max(R.min, Math.min(R.max, 8)) : Math.max(R.min, Math.min(R.max, 100000)) }); }
+      if (k === 'limit.k') { const p = prm('limit'), dl = d.limit; const cur = eff.limit; if (cur && cur.k === v) return; const R = kindRange(p, v); setVal('limit', dl && dl.k === v ? dl : { k: v, v: p.kdef && p.kdef[v] != null ? p.kdef[v] : v === 'time' ? Math.max(R.min, Math.min(R.max, 2)) : v === 'depth' ? Math.max(R.min, Math.min(R.max, 8)) : Math.max(R.min, Math.min(R.max, 100000)) }); }
       else setVal(k, v);
     });
     panel.querySelector('.pro-reset').onclick = () => { if (SUS) setSus(false); if (draft) draft = {}; else { saved = {}; store.set({ v: saved }); } render(); };

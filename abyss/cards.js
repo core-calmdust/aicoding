@@ -219,34 +219,106 @@
     return s;
   }
 
-  // ===== 7. 深淵の書記（ボス） =====
+  // ===== 7. 深淵の書記（ボス）：宙に浮く巨大な本、目とインクの触手、羽根ペン =====
   function scribe() {
-    let s = arch('#120c1a', '#1a1226', '#211730');
-    // 背後の赤い魔法円
-    s += glow(100, 62, 80, '#ff3a3a', .45);
-    s += `<circle cx="100" cy="62" r="46" fill="none" stroke="#ff5a4a" stroke-width="2.2" opacity=".85"/><circle cx="100" cy="62" r="38" fill="none" stroke="#ff7a5a" stroke-width="1" opacity=".7" stroke-dasharray="3 2"/>`;
-    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, x = 100 + Math.cos(a) * 42, y = 62 + Math.sin(a) * 42; s += poly(`M${(x - 1.6).toFixed(1)} ${(y - 2).toFixed(1)}L${(x + 1.6).toFixed(1)} ${(y - 2).toFixed(1)}L${x.toFixed(1)} ${(y + 2.4).toFixed(1)}Z`, '#ffb09a', .85); }
-    s += poly('M0 120L200 116V150H0Z', '#0c0812') + poly('M0 120L200 116V120L0 124Z', '#3a1a2a', .8);
-    s += `<ellipse cx="100" cy="130" rx="54" ry="7" fill="#000" opacity=".55"/>`;
-    // 衣
-    s += poly('M58 132L72 72L100 60L128 72L142 132Z', '#3a1a3c') + poly('M58 132L72 72L92 64L84 132Z', '#2a1030') + poly('M128 72L142 132H118L108 64Z', '#52284e');
-    s += poly('M92 70L100 66L108 70L106 132H94Z', '#6a2a3a', .8);
-    // フード
-    s += poly('M78 50Q78 26 100 24Q122 26 122 50L116 72H84Z', '#4a2248') + poly('M78 50Q78 26 100 24L98 32Q86 34 84 52L84 72Z', '#2e1230') + poly('M122 50Q122 26 100 24L102 32Q114 34 116 52L116 72Z', '#5e2e5a');
-    s += poly('M88 44L100 40L112 44L110 64L100 70L90 64Z', '#0a060e');
-    s += `<circle cx="95" cy="52" r="1.8" fill="#ff6a4a"/><circle cx="105" cy="52" r="1.8" fill="#ff6a4a"/>` + glow(95, 52, 7, '#ff6a4a', .9) + glow(105, 52, 7, '#ff6a4a', .9);
-    // 開いた本（光る）
-    s += poly('M70 96L100 102L130 96L128 112L100 118L72 112Z', '#e8dcc0') + poly('M70 96L100 102V118L72 112Z', '#f6eedc') + poly('M100 102L130 96L128 112L100 118Z', '#cdbf9e');
-    s += `<path d="M76 101L94 105M76 105L94 109M106 105L124 101M106 109L124 105" stroke="#8a2a2a" stroke-width=".8" opacity=".8"/>` + glow(100, 106, 26, '#ff8a5a', .5);
-    // 手と大きな羽根ペン
-    s += poly('M126 98L136 94L138 100L128 104Z', '#cfc4b4');
-    s += poly('M134 98L170 20L176 22L140 100Z', '#efe8dc') + poly('M134 98L170 20L172 21L137 99Z', '#ffffff') + poly('M170 20Q186 8 182 30L176 22Z', '#d8cfc0') + poly('M133 99L131 106L136 101Z', '#1a0e14');
-    s += `<path d="M131 106Q128 114 132 120" stroke="#1a0e14" stroke-width="2" fill="none"/>`;
-    // インクのしずく
-    s += dots(30, 30, 10, 140, 110, '#ff9a7a', 11);
+    let s = arch('#100a16', '#181022', '#1f142c');
+    s += glow(100, 66, 92, '#ff3a3a', .42);
+    s += `<circle cx="100" cy="66" r="52" fill="none" stroke="#ff5a4a" stroke-width="2" opacity=".75"/><circle cx="100" cy="66" r="44" fill="none" stroke="#ff8a6a" stroke-width="1" opacity=".55" stroke-dasharray="3 2"/>`;
+    s += poly('M0 124L200 120V150H0Z', '#0b0710') + poly('M0 124L200 120V124L0 128Z', '#3a1a2a', .8);
+    // インクの触手（床から）
+    [[40, 140, 62, 96], [70, 146, 80, 104], [130, 146, 120, 104], [162, 140, 140, 96]].forEach(([x0, y0, x1, y1], k) => {
+      s += `<path d="M${x0 - 6} ${y0}Q${x0 - 14} ${(y0 + y1) / 2} ${x1} ${y1}Q${x0 + 8} ${(y0 + y1) / 2 + 6} ${x0 + 6} ${y0}Z" fill="#140a14"/>`;
+      s += `<path d="M${x0 - 2} ${y0 - 6}Q${x0 - 8} ${(y0 + y1) / 2} ${x1 + 1} ${y1 + 2}" stroke="#4a1a3a" stroke-width="1.4" fill="none"/>`;
+    });
+    // 影
+    s += `<ellipse cx="100" cy="132" rx="58" ry="7" fill="#000" opacity=".55"/>`;
+    // 開いた巨大な本（左右のページ）
+    s += poly('M38 70L100 82L100 122L42 110Z', '#e9ddc2') + poly('M100 82L162 70L158 110L100 122Z', '#d2c4a4');
+    s += poly('M38 70L100 82L100 86L40 74Z', '#fff6e2', .7);
+    s += poly('M34 74L38 70L42 110L36 114Z', '#5a1a2a') + poly('M166 74L162 70L158 110L164 114Z', '#3a1020');
+    s += poly('M36 114L100 126L164 114L158 110L100 122L42 110Z', '#4a1424');
+    // ページの文字（赤い筆記）
+    for (let k = 0; k < 5; k++) { s += `<path d="M${48} ${84 + k * 6}L${92} ${92 + k * 6}M${108} ${92 + k * 6}L${150} ${84 + k * 6}" stroke="#8a2a2a" stroke-width=".9" opacity=".7"/>`; }
+    // ページの中央の目
+    s += poly('M74 96Q100 78 126 96Q100 114 74 96Z', '#f6eedc') + poly('M74 96Q100 78 126 96Q100 88 74 96Z', '#d8ccb0');
+    s += `<circle cx="100" cy="96" r="9" fill="#b0201a"/><circle cx="100" cy="96" r="4" fill="#120808"/><circle cx="97" cy="93" r="1.6" fill="#fff"/>`;
+    s += glow(100, 96, 22, '#ff6a4a', .6);
+    // 浮かぶ羽根ペン
+    s += poly('M140 64L178 14L183 17L146 67Z', '#efe8dc') + poly('M140 64L178 14L180 15L143 66Z', '#ffffff') + poly('M178 14Q194 4 188 26L183 17Z', '#d8cfc0') + poly('M139 65L136 72L142 67Z', '#1a0e14');
+    s += `<path d="M137 72Q134 82 140 90" stroke="#1a0e14" stroke-width="2.2" fill="none"/>`;
+    // 宙に浮くインクのしずく
+    [[56, 54, 3], [146, 44, 2.4], [68, 34, 2], [128, 30, 2.6], [36, 48, 1.8]].forEach(([x, y, r]) => s += `<path d="M${x} ${y - r * 1.8}Q${x + r} ${y} ${x} ${y + r}Q${x - r} ${y} ${x} ${y - r * 1.8}Z" fill="#1a0814"/>` + glow(x, y, r * 3, '#ff6a4a', .25));
+    s += dots(26, 20, 10, 160, 100, '#ff9a7a', 11);
     return s;
   }
-  const ART = { warden, hoard, peddler, remains, rat, goblin, scribe };
+  // ===== 8. 起き上がった骸骨（ドクロの目に呼ばれて）：骨の山から半身を起こす =====
+  function bones() {
+    let s = arch('#121614', '#1a201d', '#202824');
+    s += glow(100, 70, 70, '#8affd0', .3);
+    s += poly('M0 118L200 114V150H0Z', '#0e120f') + poly('M0 118L200 114V118L0 122Z', '#2a3a32', .8);
+    s += `<ellipse cx="100" cy="128" rx="62" ry="7" fill="#000" opacity=".5"/>`;
+    // 骨の山
+    const pile = 'M36 132Q48 110 70 114Q100 104 130 114Q152 110 164 132Z';
+    s += poly(pile, '#cdc3a8') + poly('M36 132Q48 110 70 114Q90 108 100 110L96 132Z', '#e2d9c0') + poly('M100 110Q130 106 164 132H104Z', '#b3a98e');
+    [[50, 124, 72, 118], [82, 128, 108, 116], [116, 126, 144, 120], [60, 116, 66, 128]].forEach(([a, b, c2, d]) => s += poly(`M${a} ${b - 2}L${c2} ${d - 2}L${c2} ${d + 2}L${a} ${b + 2}Z`, '#efe6cf') + `<circle cx="${a}" cy="${b}" r="3" fill="#efe6cf"/><circle cx="${c2}" cy="${d}" r="3" fill="#efe6cf"/>`);
+    // 半身の骸骨（片腕を山について起き上がる）
+    s += poly('M98 112L104 112L104 72L98 72Z', '#e8dfc6');
+    for (let k = 0; k < 4; k++) { const y = 78 + k * 8, w = 15 - k * 2; s += poly(`M101 ${y}Q${101 - w} ${y - 3} ${101 - w + 2} ${y + 5}L${101 - w + 4} ${y + 4}Q${101 - w + 2} ${y} 101 ${y + 2}Z`, '#e8dfc6') + poly(`M101 ${y}Q${101 + w} ${y - 3} ${101 + w - 2} ${y + 5}L${101 + w - 4} ${y + 4}Q${101 + w - 2} ${y} 101 ${y + 2}Z`, '#cfc5ab'); }
+    // 頭蓋（傾いている）
+    s += `<g transform="rotate(-12 101 56)">` + poly('M89 52L101 44L113 52L111 66L105 72H97L91 66Z', '#ece4cc') + poly('M101 44L113 52L111 66L105 72H101Z', '#c9bfa4') + poly('M92 55L98 54L98 60L93 60Z', '#0a1210') + poly('M104 54L110 55L109 60L104 60Z', '#0a1210') + `<circle cx="95.5" cy="57.3" r="1.3" fill="#9dffd0"/><circle cx="106.5" cy="57.3" r="1.3" fill="#9dffd0"/>` + poly('M95 66H107L105 71H97Z', '#d8cfb4') + `</g>`;
+    s += glow(101, 57, 16, '#8affd0', .7);
+    // 腕：左は山につく、右は錆びた剣
+    s += poly('M90 80L72 98L76 112L80 111L77 99L93 84Z', '#e2d9c0');
+    s += poly('M112 80L128 70L132 72L116 84Z', '#e2d9c0') + poly('M128 70L150 38L154 40L132 72Z', '#8a7a62') + poly('M128 70L150 38L151 39L130 71Z', '#b8a88a') + poly('M124 68L134 76L132 78L122 70Z', '#5a3a1e');
+    // 立ちのぼる霊気
+    s += `<path d="M84 104Q76 84 86 66M118 104Q128 84 116 62" stroke="#8affd0" stroke-width="1.2" fill="none" opacity=".45"/>`;
+    s += dots(24, 30, 20, 140, 90, '#bfffe4', 8);
+    return s;
+  }
+  // ===== 9. 古き墓守：冠をいただく大柄な骸骨騎士、紫の炎と両手剣 =====
+  function elder() {
+    let s = arch('#130f1a', '#1c1626', '#231c30');
+    [[30, 58], [170, 58]].forEach(([x, y]) => { s += poly(`M${x - 3} ${y}H${x + 3}L${x + 2} ${y + 18}H${x - 2}Z`, '#2a2030') + glow(x, y - 6, 44, '#b07aff', .55) + poly(`M${x} ${y - 20}L${x + 6} ${y - 6}L${x + 2} ${y}H${x - 2}L${x - 6} ${y - 6}Z`, '#c49aff') + poly(`M${x} ${y - 13}L${x + 2.6} ${y - 5}L${x} ${y - 1}L${x - 2.6} ${y - 5}Z`, '#f4eaff'); });
+    s += poly('M0 124L200 122V150H0Z', '#0c0910') + poly('M0 124L200 122V126L0 128Z', '#2c2240', .8);
+    s += `<ellipse cx="100" cy="132" rx="56" ry="7" fill="#000" opacity=".55"/>`;
+    // 外套（幅広）
+    s += poly('M50 132L66 70L100 58L134 70L150 132Z', '#2a1e3c') + poly('M50 132L66 70L88 62L80 132Z', '#1c1430') + poly('M134 70L150 132H122L112 62Z', '#3c2c56');
+    // 鎧の胴（金の縁）
+    s += poly('M78 72L100 66L122 72L118 108L100 114L82 108Z', '#6a6f78') + poly('M78 72L100 66L100 114L82 108Z', '#8a909a') + `<path d="M78 72L100 66L122 72L118 108L100 114L82 108Z" fill="none" stroke="#c9a24a" stroke-width="1.6"/>`;
+    s += poly('M92 80L100 78L108 80L106 92L100 95L94 92Z', '#3a2e48');
+    // 大きな肩当て
+    s += poly('M58 74L78 64L88 72L80 88L60 86Z', '#9aa0aa') + poly('M58 74L78 64L78 88L60 86Z', '#b6bcc4');
+    s += poly('M142 74L122 64L112 72L120 88L140 86Z', '#6a7078');
+    // 頭蓋と冠
+    s += poly('M86 42L100 34L114 42L112 58L105 64H95L88 58Z', '#ddd5bd') + poly('M86 42L100 34L100 64H95L88 58Z', '#f2ecda') + poly('M100 34L114 42L112 58L105 64H100Z', '#b8b09a');
+    s += poly('M90 45L97 44L97 51L91 51Z', '#0e0a14') + poly('M103 44L110 45L109 51L103 51Z', '#0e0a14') + `<circle cx="94" cy="47.6" r="1.4" fill="#e0c4ff"/><circle cx="106" cy="47.6" r="1.4" fill="#e0c4ff"/>` + glow(94, 47, 7, '#c49aff', .9) + glow(106, 47, 7, '#c49aff', .9);
+    s += poly('M86 36L88 24L93 32L100 20L107 32L112 24L114 36Z', '#d8a83a') + poly('M86 36H114V40H86Z', '#b8862a') + `<circle cx="100" cy="30" r="2.2" fill="#c43a5a"/>`;
+    // 両手剣（体の前に、柄を両手で）
+    s += poly('M97 18L103 18L104 106L100 114L96 106Z', '#d4dce0') + poly('M100 18L103 18L104 106L100 114Z', '#9aa4aa') + poly('M84 104H116L113 109H87Z', '#c9a24a') + poly('M97 109H103V126H97Z', '#3a2a1e') + glow(100, 24, 12, '#e8d8ff', .5);
+    s += poly('M90 104L98 102L98 112L91 112Z', '#8a909a') + poly('M102 102L110 104L109 112L102 112Z', '#6a7078');
+    s += dots(26, 14, 16, 172, 110, '#dcc4ff', 5);
+    return s;
+  }
+  // ===== 10. 青い影：前の冒険者の名残。揺らめく青い人影 =====
+  function shade() {
+    let s = arch('#0c1220', '#121a2c', '#162034');
+    s += glow(100, 70, 86, '#4aa0ff', .45);
+    s += poly('M0 120L200 116V150H0Z', '#080c16') + poly('M0 120L200 116V120L0 124Z', '#1e3050', .8);
+    // 床に落ちた兜と剣（前の冒険者の物）
+    s += poly('M40 122L74 118L75 121L41 125Z', '#8a96a0') + poly('M150 118Q150 108 160 108Q170 108 170 118Z', '#6a7680') + poly('M150 118H170V121H150Z', '#4a5660');
+    // 揺らめく人影（裾がほどける）
+    const body = 'M76 126Q70 104 74 84Q78 64 100 60Q122 64 126 84Q130 104 124 126Q118 118 112 126Q106 116 100 126Q94 116 88 126Q82 118 76 126Z';
+    s += `<path d="${body}" fill="#6ab8ff" opacity=".35"/>` + `<path d="M80 122Q76 102 80 86Q84 70 100 66Q116 70 120 86Q124 102 120 122Q114 114 108 122Q104 112 100 122Q96 112 92 122Q86 114 80 122Z" fill="#9fd6ff" opacity=".5"/>`;
+    // 頭と顔の空洞
+    s += `<ellipse cx="100" cy="52" rx="13" ry="15" fill="#b8e2ff" opacity=".8"/>` + `<ellipse cx="95" cy="50" rx="2.6" ry="3.6" fill="#0a1830"/><ellipse cx="105" cy="50" rx="2.6" ry="3.6" fill="#0a1830"/><path d="M96 59Q100 62 104 59" stroke="#0a1830" stroke-width="1.4" fill="none"/>`;
+    s += glow(100, 52, 30, '#bfe6ff', .7);
+    // 伸ばした腕
+    s += `<path d="M78 84Q60 86 50 74" stroke="#9fd6ff" stroke-width="7" fill="none" opacity=".55" stroke-linecap="round"/><path d="M122 84Q138 92 146 84" stroke="#9fd6ff" stroke-width="7" fill="none" opacity=".45" stroke-linecap="round"/>`;
+    // 立ちのぼる青い火の粉
+    s += dots(40, 50, 14, 100, 110, '#cfeaff', 13);
+    return s;
+  }
+  const ART = { warden, hoard, peddler, remains, rat, goblin, scribe, bones, elder, shade };
   const art = id => `<svg viewBox="0 0 200 150" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" style="display:block">${ART[id]()}<rect width="200" height="150" fill="url(#vig2)"/></svg>`;
 
   // 統合ダイスの小さな面（数字＋紋章）
@@ -275,13 +347,13 @@
   function card(o) {
     const W = o.w || 240, H = Math.round(W * 88 / 63), k = W / 240;
     const tc = TYPE[o.type];
-    const rows = (o.rows || []).map((r, i) => `<div style="display:flex;align-items:center;gap:${6 * k}px;padding:${2.2 * k}px ${8 * k}px;min-height:${21 * k}px;${i % 2 ? '' : 'background:#00000008'}"><div style="width:${(o.c1 || 50) * k}px;flex:none;white-space:nowrap;font-size:${12.5 * k}px;font-weight:700;color:#2a1d14">${r[0]}</div><div style="flex:1;font-size:${12.5 * k}px;color:#2a1d14;white-space:nowrap">${r[1]}</div><div style="flex:none;font-family:'Zen Kaku Gothic New';font-weight:700;font-size:${12 * k}px;color:#4a3a28;text-align:right">${r[2] || ''}</div></div>`).join('');
+    const rows = (o.rows || []).map((r, i) => r.length === 1 ? `<div style="padding:${3 * k}px ${8 * k}px;font-size:${(String(r[0]).replace(/<[^>]+>/g, '').length > 34 ? 11 : 12) * k}px;font-weight:700;color:#2a1d14;line-height:1.3;${i % 2 ? '' : 'background:#00000008'}">${r[0]}</div>` : `<div style="display:flex;align-items:center;gap:${6 * k}px;padding:${2.2 * k}px ${8 * k}px;min-height:${21 * k}px;${i % 2 ? '' : 'background:#00000008'}"><div style="width:${(o.c1 || 50) * k}px;flex:none;white-space:nowrap;font-size:${12.5 * k}px;font-weight:700;color:#2a1d14">${r[0]}</div><div style="flex:1;min-width:0;font-size:${12.5 * k}px;color:#2a1d14;line-height:1.2">${r[1]}</div><div style="flex:none;font-family:'Zen Kaku Gothic New';font-weight:700;font-size:${12 * k}px;color:#4a3a28;text-align:right">${r[2] || ''}</div></div>`).join('');
     return `<div class="card2" style="width:${W}px;height:${H}px;position:relative;border-radius:${11 * k}px;overflow:hidden;background:#17121b;box-shadow:0 0 0 ${1.5 * k}px #0b080d inset;${o.style || ''}">
   <div style="position:absolute;left:${7 * k}px;right:${7 * k}px;top:${7 * k}px;height:${H * .46}px;border-radius:${6 * k}px ${6 * k}px 0 0;overflow:hidden">${art(o.art)}</div>
-  <div style="position:absolute;left:${7 * k}px;right:${7 * k}px;top:${7 * k + H * .46 - 2}px;bottom:${7 * k}px;border-radius:0 0 ${6 * k}px ${6 * k}px;background:#efe4c8;background-image:radial-gradient(120% 90% at 50% 0,#f6eed8,#e4d6b2)">
+  <div style="position:absolute;left:${7 * k}px;right:${7 * k}px;top:${7 * k + H * .46 - 2}px;bottom:${7 * k}px;border-radius:0 0 ${6 * k}px ${6 * k}px;background:#efe4c8;background-image:radial-gradient(120% 90% at 50% 0,#f6eed8,#e4d6b2);display:flex;flex-direction:column;overflow:hidden">
     <div style="padding-top:${8 * k}px;font-family:'Zen Kaku Gothic New';font-weight:700;font-size:${10.5 * k}px;letter-spacing:.08em;color:#8a7454;display:flex;padding-left:${8 * k}px;padding-right:${8 * k}px"><span style="width:${(o.c1 || 50) * k}px">${o.h[0]}</span><span style="flex:1">${o.h[1]}</span><span>${o.h[2] || ''}</span></div>
     <div style="margin-top:${3 * k}px;border-top:${1 * k}px solid #c9b48a">${rows}</div>
-    ${o.foot ? `<div style="position:absolute;left:${10 * k}px;right:${10 * k}px;bottom:${8 * k}px;font-family:'Shippori Mincho B1';font-size:${11 * k}px;color:#7a6446;text-align:center;font-style:italic">${o.foot}</div>` : ''}
+    ${o.foot && (o.rows || []).length < 5 ? `<div style="margin-top:auto;padding:${4 * k}px ${10 * k}px ${8 * k}px;font-family:'Shippori Mincho B1';font-size:${11 * k}px;color:#7a6446;text-align:center;font-style:italic">${o.foot}</div>` : ''}
   </div>
   <svg viewBox="0 0 240 40" width="${W}" height="${40 * k}" style="position:absolute;left:0;top:${12 * k}px;overflow:visible">
     <path d="M30 6H226L220 18L226 30H30Z" fill="#000" opacity=".35" transform="translate(1 2)"/>
@@ -289,9 +361,9 @@
     <circle cx="27" cy="18" r="15" fill="#000" opacity=".35" transform="translate(1 2)"/>
     <circle cx="27" cy="18" r="15" fill="${tc}"/><circle cx="27" cy="18" r="15" fill="none" stroke="#f1e6c8" stroke-width="2.2"/><circle cx="27" cy="18" r="11.5" fill="none" stroke="#00000030" stroke-width="1"/>
     <g transform="translate(18 9) scale(.75)" style="color:#fff6e6">${TICON[o.type]}</g>
-    ${o.badge ? `<rect x="196" y="9" width="22" height="18" rx="3" fill="#2a1d14"/><text x="207" y="22" text-anchor="middle" font-family="Zen Kaku Gothic New" font-weight="900" font-size="11" fill="#f1e6c8">${o.badge}</text>` : ''}
+    ${o.badge ? `<rect x="${226 - 8 - 7 * String(o.badge).length}" y="9" width="${7 * String(o.badge).length + 8}" height="18" rx="3" fill="#2a1d14"/><text x="${222 - 3.5 * String(o.badge).length}" y="22" text-anchor="middle" font-family="Zen Kaku Gothic New" font-weight="900" font-size="11" fill="#f1e6c8">${o.badge}</text>` : ''}
   </svg>
-  <div style="position:absolute;left:${50 * k}px;top:${18 * k}px;height:${24 * k}px;right:${44 * k}px;display:flex;align-items:center;font-family:'Shippori Mincho B1';font-weight:800;font-size:${15.5 * k}px;letter-spacing:.06em;color:#2a1d14;white-space:nowrap">${o.name}</div>
+  <div style="position:absolute;left:${50 * k}px;top:${18 * k}px;height:${24 * k}px;right:${(o.badge ? 22 + 7 * String(o.badge).length : 14) * k}px;display:flex;align-items:center;direction:ltr;overflow:hidden;font-family:'Shippori Mincho B1';font-weight:800;font-size:${15.5 * k * Math.min(1, 12 / Math.max(12, [...String(o.name)].length * (/[\u3000-\u9fff\uac00-\ud7af]/.test(o.name) ? 1.6 : 1)))}px;letter-spacing:.06em;color:#2a1d14;white-space:nowrap">${o.name}</div>
 </div>`;
   }
   const DEFS = `<radialGradient id="vig2" cx=".5" cy=".45" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></radialGradient>`;
