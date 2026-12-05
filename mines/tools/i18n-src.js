@@ -101,6 +101,8 @@ module.exports = {
   'ta.s': ["小さな花壇", "Small flowerbed", "小花坛", "小花壇", "작은 화단", "Parterre pequeño", "Petit parterre", "Canteiro pequeno", "Kleines Beet", "Маленькая клумба", "Küçük tarh", "Petak bunga kecil", "छोटी क्यारी", "حوض زهور صغير"],
   'ta.m': ["花畑", "Flower field", "花田", "花田", "꽃밭", "Campo de flores", "Champ de fleurs", "Campo de flores", "Blumenfeld", "Цветочное поле", "Çiçek tarlası", "Ladang bunga", "फूलों का खेत", "حقل الزهور"],
   'ta.l': ["大きな花畑", "Great meadow", "大花田", "大花田", "큰 꽃밭", "Gran prado", "Grand pré", "Grande prado", "Große Blumenwiese", "Большой луг", "Büyük çayır", "Padang luas", "बड़ा मैदान", "مرج كبير"],
+  // (2026-12-06) the big square board became 10×15: a new key, so its best times and ranking start apart from the 10×18 ones
+  'ta.l2': ["大きな花畑", "Great meadow", "大花田", "大花田", "큰 꽃밭", "Gran prado", "Grand pré", "Grande prado", "Große Blumenwiese", "Большой луг", "Büyük çayır", "Padang luas", "बड़ा मैदान", "مرج كبير"],
   'ta.wins': ['クリア {w} / 挑戦 {n}', '{w} cleared / {n} tries', '通关 {w} / 挑战 {n}', '通關 {w} / 挑戰 {n}', '클리어 {w} / 도전 {n}', '{w} superados / {n} intentos', '{w} réussies / {n} essais', '{w} concluídos / {n} tentativas', '{w} gelöst / {n} Versuche', 'пройдено {w} / попыток {n}', '{w} bitti / {n} deneme', '{w} selesai / {n} coba', '{w} पूरे / {n} प्रयास', '{w} منجزة / {n} محاولات'],
   // the hive's boards (2026-12-05)
   'ta.hs': ['小さな巣', 'Small comb', '小蜂巢', '小蜂巢', '작은 벌집', 'Panal pequeño', 'Petit rayon', 'Favo pequeno', 'Kleine Wabe', 'Маленькие соты', 'Küçük petek', 'Sarang kecil', 'छोटा छत्ता', 'قرص صغير'],

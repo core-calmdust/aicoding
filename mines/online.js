@@ -30,7 +30,7 @@ function mockDB() {
   const t0 = load();
   if (t0.__seed !== ymd) {
     const names = ['Lumi', 'もりこ', 'Sora', 'キノピー', 'Kai', 'Ari', 'りん', 'Noa', 'Moss', 'ZEN'];
-    t0.mines = { d: { [ymd]: { e: {}, m: {}, h: {} } }, s: {}, ta: { s: {}, m: {}, l: {} } };
+    t0.mines = { d: { [ymd]: { e: {}, m: {}, h: {} } }, s: {}, ta: { s: {}, m: {}, l: {}, l2: {} } };
     names.forEach((n, k) => { const u = 'rival' + k; ['e', 'm', 'h'].forEach((x, j) => { t0.mines.d[ymd][x][u] = { n, i: 0, t: (14000 + k * 3100) * (j + 1) }; }); t0.mines.s[u] = { n, i: 0, s: 30 + k * 41 }; ['s', 'm', 'l'].forEach((x, j) => { t0.mines.ta[x][u] = { n, i: 0, t: (11000 + k * 2900) * (j + 1) * (j + 1) }; }); });
     t0.__seed = ymd; save(t0);
   }

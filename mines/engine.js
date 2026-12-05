@@ -404,7 +404,7 @@ function timeAttack(tier, seed) {
   for (let k = 0; k < 40; k++) { const P = generate({ w: D.w, h: D.h, g: D.g || '', n: D.n, seed: (seed + k * 7919) >>> 0, maxTech: 4, tries: 30 }); if (P) return P; }
   return null;
 }
-const TA = { s: { w: 8, h: 10, n: 12 }, m: { w: 9, h: 14, n: 25 }, l: { w: 10, h: 15, n: 34 },   // (2026-12-06) l: 10×18 → 10×15 (a phone's cells under 32 px)
+const TA = { s: { w: 8, h: 10, n: 12 }, m: { w: 9, h: 14, n: 25 }, l: { w: 10, h: 18, n: 40 }, l2: { w: 10, h: 15, n: 34 },   // (2026-12-06) the big square board is l2 (10×15: a phone's cells were under 32 px at 10×18); l stays for the old records only, its own ranking (mines/ta/l)
   // the hive (2026-12-05): small hexagon · long comb · big comb, and the other shapes (flower, heart, donut)
   hs: { g: 'x', w: 9, h: 9, n: 9 }, hm: { g: 'c', w: 9, h: 13, n: 19 }, hl: { g: 'c', w: 10, h: 17, n: 32 },
   hf: { g: 'f', w: 11, h: 11, n: 9 }, hh: { g: 'h', w: 11, h: 10, n: 10 }, hd: { g: 'd', w: 11, h: 11, n: 14 } };
