@@ -780,6 +780,8 @@ function alignCtl() {
   if (PCW.matches) { c.style.width = c.style.marginLeft = c.style.marginRight = ''; const f = board.frame(); if (f) $('#play').style.setProperty('--fh', Math.round(f.h) + 'px'); return; }   // the side columns as tall as the board frame (their tops on its top edge)
   const f = board.frame(), host = $('#pBoardWrap').getBoundingClientRect(), pl = $('#play').getBoundingClientRect(); if (!f || !host.width) return;
   const land = matchMedia('(max-height:500px) and (orientation:landscape)').matches; if (land) { c.style.width = c.style.marginLeft = c.style.marginRight = ''; return; }
+  // (2026-12-05 独立レビュー7) phones: the tray keeps the screen's width (its edges no longer move with each board's frame); tablets follow the frame
+  if (matchMedia('(max-width:760px)').matches) { c.style.width = c.style.marginLeft = c.style.marginRight = ''; return; }
   c.style.width = Math.round(f.w) + 'px'; c.style.marginLeft = Math.round(host.left - pl.left + f.x) + 'px'; c.style.marginRight = '0';
 }
 function sideInfo() {
