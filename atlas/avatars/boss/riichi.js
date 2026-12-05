@@ -30,9 +30,14 @@
     const t = new T.CanvasTexture(cv); if (T.SRGBColorSpace) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return (FACES[key] = t); };
   // a standing tile w × h (depth d), the face toward +z, centre at the origin; back = the table's blue (or gold)
   const tile = (f, w, h, d, o = {}) => { const g = new T.Group(); d = d || w * .62;
-    K.sq(g, fixed(IVORY, { rough: .35 }), [0, 0, d * .16], [w, h, d * .68], .28); K.sq(g, o.gold ? goldM() : fixed(o.back || BACK, { rough: .3 }), [0, 0, -d * .3], [w * .985, h * .985, d * .42], .28);
-    if (f) { const pf = mesh(new T.PlaneGeometry(w * .86, h * .88), M({ map: faceTex(f, o.goldFace), roughness: .45 })); pf.position.z = d * .5 + .004; noShadow(pf); g.add(pf); }
+    // the tile's material ladder (2026-12-05): N/R bone-white face (R polished) on the blue back → SR the old bone-and-bamboo tile: an ivory-toned face
+    // dovetailed onto caramel bamboo → SSR/UR an ivory face on a back of real polished jade, a gold seam between them
+    const t = o.t || 0, faceM = t >= 3 ? fixed(0x8ad6aa, { rough: .05 }) : t >= 2 ? fixed(0xe8c68a, { rough: .1 }) : fixed(IVORY, { rough: t >= 1 ? .2 : .35 }), backM = t >= 3 ? fixed(0x1e8a5a, { rough: .05 }) : t >= 2 ? fixed(0xc08a44, { rough: .12 }) : fixed(o.back || BACK, { rough: .3 });
+    K.sq(g, faceM, [0, 0, d * .16], [w, h, d * .68], .28); K.sq(g, backM, [0, 0, -d * .3], [w * .985, h * .985, d * .42], .28);
+    if (t >= 3) put(g, mesh(new T.BoxGeometry(w * 1.0, h * 1.0, d * .06), goldM()), [0, 0, -d * .08]);
+    if (f) { const pf = mesh(new T.PlaneGeometry(w * .86, h * .88), M({ map: faceTex(f, o.goldFace), roughness: .45, color: TINT[o.t || 0] })); pf.position.z = d * .5 + .004; noShadow(pf); g.add(pf); }
     return g; };
+  const TINT = [0xffffff, 0xffffff, 0xe8c68a, 0x96dcb4];   // the face's tone per tier: bone, bone, aged ivory, jade
   const mjT = (f, s = .4, o) => tile(f, s * .75, s, s * .55, o);
   // the bamboo of 索子: a green stick with two joints (gold at SSR)
   const bamboo = (len, L, r = .05) => { const g = new T.Group(), m = pl(0x2f9a5a, { rough: .55 }), j = L ? fixed(0xd8a03a) : pl(0x1e6a3c);
@@ -42,7 +47,7 @@
     if (dots === 1) [-1, 1].forEach(s => blob(g, fixed(0xd8283c), [0, len * .5, s * .026], [.026, .026, .006]));
     else for (let i = 0; i < dots; i++) [-1, 1].forEach(s => blob(g, fixed(0x2a2a38), [0, len * (.25 + i * .5 / Math.max(1, dots - 1)), s * .026], [.016, .016, .005]));
     return g; };
-  const stars = (g, y, R = 1.3) => { const n0 = g.children.length; for (let i = 0; i < 7; i++) { const a = Math.PI * (1.05 + i / 6 * .9); K.sparkle(g, [Math.cos(a) * R, y - Math.sin(a) * .7, -.45 + Math.sin(a) * .2], .07 + (i % 3) * .025); } g.children.forEach((ch, i) => { if (i >= n0) ch.userData.fx = true; }); };
+  const stars = () => {};   // (2026-12-05 レビュー：頭の後ろのキラキラの弧は実質の光輪なので出さない。格は体の素材で)
   const brows = (g, surf, gap, v, k = .32) => [-1, 1].forEach(s => { const p = surf(s * gap, v), b = mesh(new T.SphereGeometry(1, 16, 10), fixed(INK)); b.scale.set(.1, .028, .02); b.position.copy(p.p).addScaledVector(p.n, .008); b.lookAt(b.position.clone().add(p.n)); b.rotateZ(-s * k); g.add(b); });
   const flatS = (x0, y0, z0) => (u, v) => ({ p: V3(x0 + u, y0 + v, z0), n: V3(0, 0, 1) });
   const hat = (g, kind, hc, L, p, s = .8, rz = 0) => { const hg = new T.Group(); HATS[kind](hg, hc, L); hg.scale.setScalar(s); hg.position.set(...p); hg.rotation.z = rz; g.add(hg); return hg; };
@@ -55,11 +60,11 @@
     [[.27, .24], [.73, .24], [.27, .78], [.73, .78]].forEach(([u, v]) => ring(W * u, H * v, W * .19, red ? o : (u < .5) === (v < .5) ? o : '#1e8a50')); ring(W * .5, H * .51, W * .21, ce); });
   function neko(sp, tier) {
     const L = tier >= 3, g = new T.Group();
-    const Tw = pl(0xfffefa, { under: 0xe8eef0, uk: .35, rough: .5 }), Tb = L ? fixed(0x1e8a5a, { rough: .08 }) : pl(0x2a5aa8, { under: 0x4a7ad0, uk: .4, rough: .6 }), pink = pl(0xffb0c0);   // (SSR: a jade-backed tile)
+    const Tw = L ? fixed(0x8ad6aa, { rough: .05 }) : tier >= 2 ? fixed(0xe8c68a, { rough: .1 }) : pl(0xfffefa, { under: 0xe8eef0, uk: .35, rough: .5 }), Tb = L ? fixed(0x1e8a5a, { rough: .05 }) : tier >= 2 ? fixed(0xc08a44, { rough: .12 }) : pl(0x2a5aa8, { under: 0x4a7ad0, uk: .4, rough: .6 }), pink = pl(0xffb0c0);   // (SR: ivory face on caramel bamboo; SSR: a jade back)
     const c = V3(0, 1.0, 0), S = [1.2, 1.56, .6];
     K.sq(g, Tw, [c.x, c.y, c.z + .07], S, .34); K.sq(g, Tb, [c.x, c.y, c.z - .3], [1.16, 1.52, .34], .34);
     const front = K.sqs(c, S, .34), fz = c.z + S[2] / 2 + .072;
-    const pf = noShadow(mesh(new T.PlaneGeometry(.66, .82), pinFace(tier >= 2))); pf.position.set(0, c.y - .28, fz); g.add(pf);
+    const pf = noShadow(mesh(new T.PlaneGeometry(.66, .82), pinFace(tier >= 2))); pf.position.set(0, c.y - .28, fz); g.add(pf); if (tier >= 2) { pf.material = pf.material.clone(); pf.material.color.set(TINT[tier]); }
     [-1, 1].forEach(s => { const e = put(g, cone(.2, .36, Tw, 4), [s * .4, 1.86, .06], [0, Math.PI / 4, -s * .28]); e.scale.z = .5;
       const ei = put(g, cone(.11, .2, pink, 4), [s * .39, 1.84, .14], [0, Math.PI / 4, -s * .28]); ei.scale.z = .35; });
     [-1, 1].forEach(s => [0, 1].forEach(i => put(g, cyl(.008, .008, .3, fixed(0x9aa0b0), 6), [s * .44, 1.18 - i * .07, fz + .02], [0, 0, Math.PI / 2 + s * (i ? -.12 : .12)])));
@@ -78,7 +83,7 @@
      pinned on, SR a ruff of little 索子 tiles and the red scarf, SSR / UR gold bamboo and the stars */
   function sou(sp, tier) {
     const m = sp.m, L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group();
-    const bam = pl(0x3aa860, { rough: .55 }), joint = L ? fixed(0xd8a03a) : pl(0x1e6a3c), cream = pl(0xfff4e0), red = pl(0xd8283c), brown = pl(0xb8865a);
+    const bam = L ? fixed(0x2aa86a, { rough: .05 }) : tier >= 2 ? M({ map: K.decal('mj-spotbam', 64, 64, (x, W) => { x.fillStyle = '#b89050'; x.fillRect(0, 0, W, W); x.fillStyle = 'rgba(90,45,20,.8)'; [[10, 12], [40, 8], [26, 30], [50, 40], [12, 48], [36, 56]].forEach(([u, v]) => { x.beginPath(); x.ellipse(u, v, 6, 4, .4, 0, 7); x.fill(); }); }).map, roughness: .12 }) : pl(0x3aa860, { rough: tier >= 1 ? .3 : .55 }),   /* SR: spotted bamboo (湘妃竹), the prized one */ joint = L ? fixed(0xd8a03a) : pl(0x1e6a3c), cream = pl(0xfff4e0), red = pl(0xd8283c), brown = pl(0xb8865a);
     // the body: one thick joint of bamboo (a little barrel), the node rings, a cut top
     put(g, cyl(.5, .54, .96, bam, 40), [0, .62, 0]); [.16, 1.08].forEach(y => put(g, tor(.53 - (y > 1) * .04, .05, joint), [0, y, 0], [Math.PI / 2, 0, 0]));
     blob(g, cream, [0, .66, .46], [.3, .32, .1]);   // the breast
@@ -96,12 +101,11 @@
     const eyes = face(g, ell(hc, HR), { er: .09, gap: .2, v: .04, mouth: 'none', by: .1, bx: .13 });
     if (R1) {   // a woven bamboo 笠 with a little 一索 tile pinned on the front
       const km = pl(0xd8b870, { rough: .95 }); const kc = put(g, cone(.74, .34, km, 36), [0, 2.2, -.02]); put(g, tor(.72, .025, L ? fixed(0xd8a03a) : pl(0xa8884a)), [0, 2.04, -.02], [Math.PI / 2, 0, 0]);
-      const t = mjT('s1', .3, { gold: L }); t.position.set(0, 2.14, .52); t.rotation.x = -.5; g.add(t); }
-    if (R2) {   // the outfit: a ruff of little 索子 tiles round the neck and a red scarf
-      for (let i = 0; i < 7; i++) { const a = -1.3 + i * (2.6 / 6), t = mjT(null, .2, { gold: L }); t.position.set(Math.sin(a) * .5, 1.12, Math.cos(a) * .44); t.rotation.set(-.35, a, 0); g.add(t);
+      const t = mjT('s1', .3, { t: tier }); t.position.set(0, 2.14, .52); t.rotation.x = -.5; g.add(t); }
+    if (R2) {   // SR: a ruff of little 索子 tiles round the neck (more pieces of the game)
+      for (let i = 0; i < 7; i++) { const a = -1.3 + i * (2.6 / 6), t = mjT(null, .2, { t: tier }); t.position.set(Math.sin(a) * .5, 1.12, Math.cos(a) * .44); t.rotation.set(-.35, a, 0); g.add(t);
         const st = put(g, cyl(.012, .012, .1, pl(0x2f9a5a), 6), [Math.sin(a) * .5 + Math.sin(a) * .04, 1.12, Math.cos(a) * .44 + Math.cos(a) * .04]); st.rotation.set(-.35, a, 0); }
-      put(g, tor(.46, .07, red), [0, 1.16, .02], [Math.PI / 2 - .1, 0, 0]); blob(g, red, [.22, .92, .42], [.07, .2, .04], [0, 0, .3]);
-      const hp = pl(0x2a3f7a, { rough: .7 }); put(g, cyl(.58, .62, .62, hp, 40), [0, .5, -.02]); [-1, 1].forEach(s => put(g, mesh(new T.BoxGeometry(.08, .62, .04), pl(0xfbfaf4)), [s * .16, .52, .6], [0, 0, s * .12])); put(g, tor(.6, .03, pl(0xfbfaf4)), [0, .2, -.02], [Math.PI / 2, 0, 0]); }   // the indigo happi coat
+    }   /* (SR: the ruff of 索子 tiles only — no scarf or coat: the body itself is the spotted bamboo) */
     if (L) { blob(g, goldM(), [0, .86, .55], [.09, .09, .04]); [.16, 1.08].forEach(y => { put(g, tor(.55 - (y > 1) * .04, .04, goldM()), [0, y, 0], [Math.PI / 2, 0, 0]); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; blob(g, i % 2 ? gemM(0x46c8a0) : fixed(0xf2eefa, { rough: .12 }), [Math.sin(a) * .56, y, Math.cos(a) * .52], .045); } }); stars(g, 2.1); }   // SSR: the bamboo's nodes in gold set with jade and pearl
     g.userData.head = [1.0, .8, .1]; g.userData.top = [0, R1 ? 2.4 : 2.25, 0, 0];
     return alive(g, eyes);
@@ -113,7 +117,8 @@
      white chrysanthemum crest (菊), round glasses; SSR / UR a gold frame, the stars */
   function table(sp, tier) {
     const m = sp.m, L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group();
-    const wood = pl(0x8a5a38, { rough: .6 }), dark = pl(0x5a3a24, { rough: .6 }), felt = pl(0x1f7a4a, { rough: .95 });
+    // the table's ladder: N plain wood → R polished → SR black urushi lacquer (the crest inlaid in white) → UR the urushi with gold maki-e edges
+    const wood = tier >= 2 ? fixed(0x1a1214, { rough: .06 }) : pl(0x8a5a38, { rough: tier >= 1 ? .3 : .6 }), dark = tier >= 2 ? fixed(0x2a1a14, { rough: .08 }) : pl(0x5a3a24, { rough: .6 }), felt = pl(0x1f7a4a, { rough: .95 });
     const W = 1.5, D = 1.3, y0 = .32, H = .9;
     // the legs
     [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([a, b]) => { put(g, cyl(.07, .06, y0 + .1, dark, 10), [a * .6, (y0 + .1) / 2, b * .5]); blob(g, dark, [a * .6, .04, b * .5 + .04], [.12, .05, .14]); });
@@ -138,11 +143,10 @@
     if (sp.rank >= .55) brows(g, flatS(0, y0 + H * .58, fz + .02), .3, .25, .25);
     if (R1) { const r = tenbou(.6, L); r.position.set(-.3, top + .12, .22); r.rotation.set(Math.PI / 2, 0, 1.3); g.add(r);
       const pen = new T.Group(); put(pen, cyl(.035, .035, .4, fixed(0x1a1a22, { rough: .3 }), 12), [0, 0, 0]); put(pen, cone(.035, .1, goldM(), 12), [0, -.25, 0], [Math.PI, 0, 0]); pen.position.set(-.95, y0 + .5, .3); pen.rotation.z = -.5; g.add(pen); }
-    if (R2) {   // the 羽織: an indigo cloth round the table with the white 菊 crest, and round glasses (the writer)
-      const cloth = pl(0x2a3a6a, { rough: .9 }); K.sq(g, cloth, [0, y0 + .2, 0], [W + .08, .42, D + .08], .25);
+    if (R2) {   // SR: the 菊 crest inlaid on the lacquered table, and round glasses (the writer)
       const mon = noShadow(mesh(new T.PlaneGeometry(.3, .3), K.decal('mjr-kiku', 128, 128, (x, Wd) => { x.clearRect(0, 0, Wd, Wd); x.fillStyle = '#fbfaf4';
         for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; x.save(); x.translate(Wd / 2, Wd / 2); x.rotate(a); x.beginPath(); x.ellipse(0, -Wd * .27, Wd * .06, Wd * .2, 0, 0, 7); x.fill(); x.restore(); }
-        x.beginPath(); x.arc(Wd / 2, Wd / 2, Wd * .12, 0, 7); x.fill(); x.fillStyle = '#2a3a6a'; x.beginPath(); x.arc(Wd / 2, Wd / 2, Wd * .06, 0, 7); x.fill(); }))); mon.position.set(0, y0 + .2, D / 2 + .05); g.add(mon);
+        x.beginPath(); x.arc(Wd / 2, Wd / 2, Wd * .12, 0, 7); x.fill(); x.fillStyle = '#2a3a6a'; x.beginPath(); x.arc(Wd / 2, Wd / 2, Wd * .06, 0, 7); x.fill(); }))); mon.position.set(0, y0 + .2, D / 2 + .012); g.add(mon);
       [-1, 1].forEach(s => put(g, tor(.27, .018, fixed(L ? 0xffd65a : 0x2a2233)), [s * .3, y0 + H * .58, fz + .04])); put(g, cyl(.01, .01, .12, fixed(L ? 0xffd65a : 0x2a2233), 6), [0, y0 + H * .6, fz + .04], [0, 0, Math.PI / 2]); }
     if (L) { const lamp = new T.Group(); put(lamp, cyl(.012, .012, .14, fixed(0x2a2233), 6), [0, .02, 0]); put(lamp, cone(.4, .26, goldM(), 24, true), [0, -.08, 0]); blob(lamp, fixed(0xfff6c8, { glow: .6 }), [0, -.18, 0], .1); lamp.position.set(0, top + .7, 0); g.add(lamp); stars(g, top + .9, 1.5); }
     g.userData.head = [1.5, .9, .1]; g.userData.top = [0, top + (R1 ? .6 : .4), 0, 0];
@@ -155,28 +159,26 @@
      of the three dragons and the stars */
   function sangen(sp, tier) {
     const m = sp.m, L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group();
-    const scale = pl(0x2f8a5a, { rough: .55 }), belly = pl(0xf0f8e8), redM = pl(0xd8283c);
+    const scale = tier >= 2 ? fixed(0x0c5a3a, { rough: .07 }) : pl(0x2f8a5a, { rough: tier >= 1 ? .3 : .55 }), belly = pl(0xf0f8e8), redM = pl(0xd8283c);
     // the body: a big 發 tile, a little leaning back; feet and claws
-    const body = tile('hatsu', .92, 1.16, .5, { gold: L }); body.position.set(0, .72, -.02); body.rotation.x = -.06; g.add(body);
+    const body = tile('hatsu', .92, 1.16, .5, { t: tier }); body.position.set(0, .72, -.02); body.rotation.x = -.06; g.add(body);
     [-1, 1].forEach(s => { blob(g, scale, [s * .32, .1, .12], [.18, .1, .22]); [-1, 0, 1].forEach(k => put(g, cone(.035, .1, fixed(0xfffaf0), 8), [s * .32 + k * .08, .08, .34], [Math.PI / 2, 0, 0]));
       blob(g, scale, [s * .58, .86, .14], [.12, .22, .12], [0, 0, s * .6]); [-1, 1].forEach(k => put(g, cone(.03, .09, fixed(0xfffaf0), 8), [s * .68 + k * .04, .66, .2], [Math.PI * .8, 0, 0])); });
     // the tail: smaller tiles curling away behind to the right, ending in 中
-    [['', .5, .5, .34, -.42, -.3], ['', .4, .78, .26, -.62, -.7], ['chun', .44, 1.0, .5, -.66, -1.2]].forEach(([f, s, x0, y1, z0, ry]) => { const t = mjT(f || null, s, { gold: L }); t.position.set(x0, y1, z0); t.rotation.set(0, ry, -.2); g.add(t); });
+    [['', .5, .5, .34, -.42, -.3], ['', .4, .78, .26, -.62, -.7], ['chun', .44, 1.0, .5, -.66, -1.2]].forEach(([f, s, x0, y1, z0, ry]) => { const t = mjT(f || null, s, { t: tier }); t.position.set(x0, y1, z0); t.rotation.set(0, ry, -.2); g.add(t); });
     put(g, cone(.08, .2, redM, 8), [1.12, .6, -.86], [0, 0, -.6]);
     // the head: a big 白 tile, the face inside its frame; a snout below, horns, whiskers and a mane of little spines
-    const hy = 1.72, head = tile('haku', 1.04, 1.12, .52, { gold: L }); head.position.set(0, hy, .08); g.add(head);
+    const hy = 1.72, head = tile('haku', 1.04, 1.12, .52, { t: tier }); head.position.set(0, hy, .08); g.add(head);
     const fz = .08 + .26 + .006, surf = flatS(0, hy + .02, fz);
     K.sq(g, belly, [0, hy - .34, fz + .02], [.46, .22, .2], .5); [-1, 1].forEach(s => blob(g, fixed(INK), [s * .08, hy - .3, fz + .12], [.025, .018, .012]));
     [-1, 1].forEach(s => { put(g, cyl(.012, .006, .42, redM, 6), [s * .42, hy - .38, fz + .1], [0, 0, s * 1.35]);
       if (R1) { const t = tenbou(.44, L); t.position.set(s * .32, hy + .5, -.02); t.rotation.set(-.3, 0, -s * .4); g.add(t); }
       else put(g, cone(.07, .32, fixed(0xfff4dc), 12), [s * .32, hy + .66, -.02], [-.3, 0, -s * .4]);
       [0, 1, 2].forEach(i => put(g, cone(.07, .2, scale, 8), [s * .56, hy + .3 - i * .28, -.04], [0, 0, -s * (1.3 + i * .15)])); });
-    [0, 1, 2].forEach(i => { const t = mjT(null, .24 - i * .03, { gold: L }); t.position.set(0, hy - .5 - i * .3, -.34 - i * .04); t.rotation.set(-.4, Math.PI / 2, 0); g.add(t); });
+    [0, 1, 2].forEach(i => { const t = mjT(null, .24 - i * .03, { t: tier }); t.position.set(0, hy - .5 - i * .3, -.34 - i * .04); t.rotation.set(-.4, Math.PI / 2, 0); g.add(t); });
     const eyes = face(g, surf, { er: .1, gap: .22, v: .08, mouth: 'none', by: .14, bx: .1 }); brows(g, surf, .22, .3, .14);
     if (R1) { const pearl = new T.Group(); blob(pearl, fixed(0xf8f4e8, { rough: .3 }), [0, 0, 0], .22); [[.16, 0x2a477a, .03], [.1, 0xd8283c, .028]].forEach(([r, c, w]) => put(pearl, tor(r, w, fixed(c)), [0, 0, .2 - r * .4])); blob(pearl, fixed(0x1e8a50), [0, 0, .215], [.04, .04, .01]); pearl.position.set(-.8, .6, .34); g.add(pearl); }
-    if (R2) { put(g, tor(.44, .07, pl(0xffc84a)), [0, 1.22, .02], [Math.PI / 2 - .1, 0, 0]); blob(g, gemM(0x46c8a0), [0, 1.16, .46], [.09, .09, .04]);
-      [-1, 1].forEach(s => put(g, tor(.13, .035, pl(0xffc84a)), [s * .6, .78, .16], [0, Math.PI / 2, s * .6])); }
-    if (L) { const hg = new T.Group(); HATS.crown(hg, [0xffd65a, 0xffffff], true); hg.scale.setScalar(.72); hg.position.set(0, hy + .6, .02); g.add(hg);
+    if (L) {   /* UR: no generic crown — the three dragon tiles themselves crown it, the tiles jade-backed with gold seams */
       [['haku', -.55], ['chun', 0], ['hatsu', .55]].forEach(([f, a]) => { const t = mjT(f, f === 'chun' ? .3 : .26); t.position.set(Math.sin(a) * .3, hy + .82 + (f === 'chun') * .06, .1 + Math.cos(a) * .2); t.rotation.y = a; g.add(t); });
       stars(g, hy + .9, 1.45); }
     g.userData.head = [1.3, .8, .1]; g.userData.top = [0, hy + (L ? 1.1 : .75), 0, 0];
@@ -193,5 +195,5 @@
         const c = o.material && o.material.color; if (r < .09 && !(o.material && o.material.transparent) && !(c && c.r + c.g + c.b < .45)) o.material = mats[k++ % mats.length]; }); }   // (not the dark bits: noses, holes)
     return g; };
   const BODIES = { sou, neko, table, sangen };
-  AtlasBoss3D.body('riichi', (sp, tier) => { const b = (BODIES[sp.m.body] || sou)(sp, tier); return treasure(b, tier); });
+  AtlasBoss3D.body('riichi', (sp, tier) => { const b = (BODIES[sp.m.body] || sou)(sp, tier); return b; });
 })();
