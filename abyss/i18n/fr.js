@@ -339,4 +339,13 @@ window.SCRAWL_L["fr"] = {
 "side.foes": "Ennemis proches",
 "side.none": "Aucun ennemi en vue",
 "side.unk": "Révélé quand adjacent",
+"tut.7": "Après le coffre, appuyez sur « Fin du tour ». Avec de nouveaux dés, passez une porte.",
+"tut.8": "Passer une porte déplie un nouveau secteur (chacun remplit une case de torche). Choisissez le « 5 » et touchez une case éclairée derrière la porte.",
+"tut.9": "La case argentée se gratte avec « Fouiller » de 4+ depuis une case voisine. Choisissez le « 4 » et touchez la case argentée.",
+"tut.10": "Un rat à côté ! Choisissez le « 2 » et appuyez sur « Garde » sous les dés (bloque la moitié du jet).",
+"tut.11": "Talent « Coup de bouclier » : un dé pair inflige 3 à un ennemi voisin et le repousse. Choisissez le « 4 » de droite, touchez le rat et prenez « Coup de bouclier ».",
+"tut.m5": "Le maître de l’étage 3, le Scribe de l’Abîme : vainquez-le pour sortir. Blessé, il appelle des os et son encre dévore la torche",
+"tut.m6": "Talents : Coup de bouclier = dé pair / Sentinelle = 5+ / ★Balayage = deux dés totalisant 8+ / Enfoncer = 5+ à la porte verrouillée",
+"rule.skill.h": "Talents et garde",
+"rule.skill": "Chaque talent une fois par tour. Coup de bouclier = dé pair : 3 à un ennemi voisin et le repousse / Sentinelle = 5+ : arrête la prochaine attaque et riposte / ★Balayage = deux dés totalisant 8+ : 3 à chaque voisin / Enfoncer = 5+ : brise la porte verrouillée. +1 avec le dé brun (votre couleur). Garde = bloque la moitié du dé.",
 };

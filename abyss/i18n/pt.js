@@ -339,4 +339,13 @@ window.SCRAWL_L["pt"] = {
 "side.foes": "Inimigos próximos",
 "side.none": "Nenhum inimigo à vista",
 "side.unk": "Revelado quando ao lado",
+"tut.7": "Depois do baú, aperte «Fim do turno». Com dados novos, passe por uma porta.",
+"tut.8": "Passar por uma porta desdobra um setor (cada um preenche uma casa da tocha). Escolha o «5» e toque uma casa iluminada além da porta.",
+"tut.9": "A casa prateada é raspada com «Procurar» de 4+ ao lado dela. Escolha o «4» e toque a casa prateada.",
+"tut.10": "Um rato ao seu lado! Escolha o «2» e aperte «Guarda» sob os dados (bloqueia metade do valor).",
+"tut.11": "Técnica «Golpe de escudo»: um dado par causa 3 a um inimigo vizinho e o empurra. Escolha o «4» da direita, toque o rato e escolha «Golpe de escudo».",
+"tut.m5": "O senhor do andar 3, o Escriba do Abismo: derrote-o para escapar. Ferido, chama ossos e sua tinta devora a tocha",
+"tut.m6": "Técnicas: Golpe de escudo = dado par / Sentinela = 5+ / ★Varrida = dois dados somando 8+ / Arrombar = 5+ na porta trancada",
+"rule.skill.h": "Técnicas e guarda",
+"rule.skill": "Cada técnica uma vez por turno. Golpe de escudo = dado par: 3 a um inimigo vizinho e o empurra / Sentinela = 5+: para o próximo ataque e revida / ★Varrida = dois dados somando 8+: 3 a cada vizinho / Arrombar = 5+: quebra a porta trancada. +1 com o dado marrom (sua cor). Guarda = bloqueia metade do dado.",
 };

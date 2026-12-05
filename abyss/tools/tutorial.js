@@ -30,6 +30,18 @@ fs.mkdirSync(OUT, { recursive: true });
   await tap('#mbox [data-o="roll"]'); await p.waitForTimeout(800); await shot();
   if (await p.$('#mbox [data-o="take"]')) await tap('#mbox [data-o="take"]'); await p.waitForTimeout(600);
   if (await p.$('#mbox [data-x]')) await tap('#mbox [data-x]'); await p.waitForTimeout(800);
+  await shot(); await overlap(6);
+  // 6〜10：手番を終える → 扉の向こうへ → 削りマスを探る → 構える → 盾打ち
+  await tap('#endT'); await p.waitForTimeout(1600); await idle(); await shot(); await overlap(7);
+  const into = await p.evaluate(() => ScrawlApp.tut.into[0]);
+  await tap('#dice .die[data-i="0"]'); await tapCell(into); if (await p.$('#pop')) await tap('#pop [data-i="0"]'); await idle(); await p.waitForTimeout(700); await shot(); await overlap(8);
+  const scr = await p.evaluate(() => ScrawlApp.tut.scr);
+  await tap('#dice .die[data-i="1"]'); await tapCell(scr); if (await p.$('#pop')) { const i = await p.evaluate(() => [...document.querySelectorAll('#pop button')].findIndex(b => /探|Search|Such|Busc|Fouill|Procur|Cari|Ara|Поиск|탐색|搜|खोज|بحث/.test(b.textContent))); await tap(`#pop [data-i="${Math.max(0, i)}"]`); } await idle(); await p.waitForTimeout(700);
+  while (await p.evaluate(() => ScrawlApp.modal)) { const b = await p.$('#mbox .btn'); if (!b) break; await tap('#mbox .btn'); await p.waitForTimeout(400); }
+  await shot(); await overlap(9);
+  await tap('#dice .die[data-i="2"]'); const gk = await p.evaluate(() => ScrawlApp.targets().self.findIndex(o => o.a === "guard")); await tap(`#acts [data-k="${gk}"]`); await idle(); await p.waitForTimeout(700); await shot(); await overlap(10);
+  const rat2 = await p.evaluate(() => { const f = ScrawlApp.S.foes.find(f => f.id === 901); return [f.x, f.y]; });
+  await tap("#dice .die[data-i=\"3\"]"); await tapCell(rat2); if (await p.$("#pop")) { await shot(); const bn = await p.evaluate(l => (window.SCRAWL_L[l] || window.SCRAWL_L.en)['s.bash'], LANG); const i = await p.evaluate(t => [...document.querySelectorAll('#pop button')].findIndex(b => b.textContent.includes(t)), bn); await tap(`#pop [data-i="${Math.max(0, i)}"]`); } await idle(); await p.waitForTimeout(1200);
   await shot();
   const end = await p.evaluate(() => !!document.querySelector('#mbox [data-o="go"]'));
   console.log(end ? 'OK チュートリアルを最後まで' : 'NG 最後の画面が出ない'); if (!end) ng++;

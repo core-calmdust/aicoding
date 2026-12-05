@@ -339,4 +339,13 @@ window.SCRAWL_L["es"] = {
 "side.foes": "Enemigos cerca",
 "side.none": "No hay enemigos a la vista",
 "side.unk": "Se revela al estar al lado",
+"tut.7": "Tras el cofre, pulsa «Fin del turno». Con dados nuevos, cruza una puerta.",
+"tut.8": "Al cruzar una puerta se despliega un sector (cada uno llena una casilla de antorcha). Elige el «5» y toca una casilla iluminada tras la puerta.",
+"tut.9": "La casilla plateada se rasca con «Buscar» de 4+ desde al lado. Elige el «4» y toca la casilla plateada.",
+"tut.10": "¡Una rata a tu lado! Elige el «2» y pulsa «Guardia» bajo los dados (para la mitad de la tirada).",
+"tut.11": "Habilidad «Golpe de escudo»: un dado par hace 3 a un enemigo adyacente y lo empuja. Elige el «4» de la derecha, toca la rata y escoge «Golpe de escudo».",
+"tut.m5": "El amo del piso 3, el Escriba del Abismo: derrótalo para escapar. Herido, llama huesos y su tinta devora tu antorcha",
+"tut.m6": "Habilidades: Golpe de escudo = dado par / Centinela = 5+ / ★Barrido = dos dados que sumen 8+ / Forzar = 5+ en la puerta cerrada",
+"rule.skill.h": "Habilidades y guardia",
+"rule.skill": "Cada habilidad una vez por turno. Golpe de escudo = dado par: 3 a un enemigo adyacente y lo empuja / Centinela = 5+: frena el siguiente ataque y contraataca / ★Barrido = dos dados que sumen 8+: 3 a cada enemigo adyacente / Forzar = 5+: rompe la puerta cerrada. +1 con el dado marrón (tu color). Guardia = bloquea la mitad del dado.",
 };
