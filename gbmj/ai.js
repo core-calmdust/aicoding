@@ -141,7 +141,18 @@ function create(o) {
     return u.map(x => Math.max(0, x));
   }
   // 手の価値（立牌 c（13枚相当）、副露 melds）
+  // 先読みの速い評価（fast）は手・副露・席と場の風だけで決まるので覚えておく（結果は同じ、先読みが速くなる — 2026-12-05）
+  const fastMemo = new Map();
   function value(r, p, c, melds, unseen, fast) {
+    if (fast) {
+      const key = c.join('') + '|' + melds.map(x => x.k[0] + x.t).join(',') + '|' + r.seatWind(p) + r.wind;
+      let v = fastMemo.get(key);
+      if (v === undefined) { if (fastMemo.size > 300000) fastMemo.clear(); v = value0(r, p, c, melds, unseen, true); fastMemo.set(key, v); }
+      return v;
+    }
+    return value0(r, p, c, melds, unseen, false);
+  }
+  function value0(r, p, c, melds, unseen, fast) {
     const open = melds.some(x => x.k !== 'ankan');
     let bonus = open ? 0 : 2.5;
     const seat = r.seatWind(p) + 27, rw = r.wind + 27;
