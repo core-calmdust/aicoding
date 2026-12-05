@@ -430,11 +430,13 @@ function generate(seed, cfg, tries) {
 
 // ------------------------------------------------------------------ daily (built on the device: same seed → same puzzle)
 // GEN_V names this generator; changing the generator changes future dailies only (the date is part of the seed).
-const GEN_V = 2;   // 2 (2026-12-04): the split of ひとりぼっち禁止 (small groups) and ひとつなぎ (big ones), the retries
+const GEN_V = 3;   // 2 (2026-12-04): the split of ひとりぼっち禁止 (small groups) and ひとつなぎ (big ones), the retries
+// 3 (2026-12-05 ユーザー「デイリーが全体的に難しすぎる。今の『かんたん』が『ふつう』くらいでよい」): every tier one step down —
+// ふつう is the old かんたん, むずかしい the old ふつう, and かんたん a new, smaller one (6×6, ぴったり・すくなくとも1本 only)
 const DAILY = {
-  e: { w: 7, h: 7, n: [12, 15], maxT: 3, p2: .38, extra: .3, maxLen: 5 },
-  m: { w: 8, h: 10, n: [19, 23], maxT: 4, needT: 3, p2: .4, extra: .4, maxLen: 6 },
-  h: { w: 9, h: 11, n: [24, 29], maxT: 5, needT: 4, p2: .42, extra: .45, maxLen: 6 },
+  e: { w: 6, h: 6, n: [8, 11], maxT: 2, p2: .34, extra: .25, maxLen: 4 },
+  m: { w: 7, h: 7, n: [12, 15], maxT: 3, p2: .38, extra: .3, maxLen: 5 },
+  h: { w: 8, h: 10, n: [19, 23], maxT: 4, needT: 3, p2: .4, extra: .4, maxLen: 6 },
 };
 // (2026-12-04 review: a hard one could not be built on 4–5 days a year) if a seed finds nothing, the next seed of the same day
 // (…:<tier>:1, :2 …) tries again; every device follows the same order, so the puzzle stays the same everywhere

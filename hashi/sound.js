@@ -301,6 +301,9 @@ const S = {
   blocked() { if (!on || !init()) return; const t = ctx.currentTime; mallet(midi(TH.root - 17), t, { gain: 0.14, decay: 0.16, lp: 700 }); wood(t, 3, .7); wood(t + .07, 8, .5); },
   touch() { if (!on || !init()) return; touch(ctx.currentTime, 2400, 0.03); },
 };
+// (2026-12-05) a sound never breaks the game: iPhone Safari can refuse a new audio context or hand back one that throws (after a call,
+// another app, many contexts); every call is wrapped so the move, the clear and its card go on silently
+Object.keys(S).forEach(k => { const f = S[k]; if (typeof f === 'function' && k !== 'arpTimes') S[k] = function () { try { return f.apply(this, arguments); } catch (e) { return undefined; } }; });
 window.HashiSound = S;
 ['pointerdown', 'keydown', 'touchend'].forEach(ev => addEventListener(ev, unlock, { capture: true, passive: true }));
 })();

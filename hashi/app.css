@@ -986,20 +986,22 @@ body[data-theme=night] .hfr-nav button.go,body[data-theme=night] .hfr-fin button
 @media (max-width:760px){
   .rw{padding:8px}
   .rw .modal.rmodal{height:calc(100svh - 16px);border-radius:24px}
-  .hfr{--pad:16px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto var(--txh,auto) minmax(0,1fr) auto auto;grid-template-areas:"top" "head" "stage" "task" "nav"}
+  .hfr{--pad:16px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;grid-template-areas:"top" "head" "stage" "task" "nav"}
   .hfr-copy{display:contents}
-  .hfr-head{grid-area:head;padding:2px var(--pad) 8px;min-height:0;overflow:hidden}
+  .hfr-head{grid-area:head;padding:2px var(--pad) 6px;min-height:0;max-height:30svh;overflow-y:auto;overscroll-behavior:contain}
   .hfr-tk{grid-area:task;margin:0;padding:8px var(--pad) 0}
   .hfr-top{padding:12px var(--pad) 2px}
   .hfr-x{width:36px;height:36px}
-  .hfr-prog{height:30px}.hfr-prog button{width:22px;height:22px;font-size:10.5px;border-width:1.5px}
+  .hfr-prog{height:30px}.hfr-prog button{width:24px;height:24px;font-size:11px;border-width:1.5px}
+  .hfr-prog button::after{content:'';position:absolute;inset:-9px}   /* (2026-12-05) a finger-sized target round each small dot */
   .hfr-stage{margin:0 10px;border-radius:20px;border:0;box-shadow:inset 0 0 0 1px var(--line)}
   .hfr-board{width:min(100cqw - 20px,100cqh - 64px)}
   .hfr-num{display:inline-block;font-size:30px;margin:0 8px 0 0;vertical-align:-2px}
   .hfr-head h2{display:inline;font-size:20px;margin:0}
   .hfr-body{margin-top:6px;font-size:15px;line-height:1.7}
-  .hfr-q{padding:10px 12px;font-size:15px;gap:9px;border-radius:13px}.hfr-q svg{width:19px;height:19px}
-  .hfr-fb{min-height:2.9em;padding-top:6px;font-size:14.5px}
+  .hfr-q{padding:8px 12px;font-size:14.5px;line-height:1.45;gap:9px;border-radius:13px}.hfr-q svg{width:19px;height:19px}
+  .hfr-fb{min-height:1.9em;padding-top:4px;font-size:14.5px;align-items:center}
+  .hfr-tk{padding-top:6px}
   .hfr-nav{padding:8px var(--pad) max(12px,env(safe-area-inset-bottom))}
   .hfr-nav button{min-height:46px}
   .hfr-mode{top:10px;inset-inline-start:12px;font-size:13px;padding:5px 11px 5px 9px}
@@ -1238,3 +1240,14 @@ body.sskon .lbar{margin-top:12px;border-radius:20px;background:var(--card);box-s
   #play .ppal .ppar{margin:0;padding:0;border:0;font-size:12px;line-height:1.15;white-space:normal;text-align:center;color:#ffe08a}
 }
 .stt .stm{font-size:12px}
+/* (2026-12-05 ユーザー「戻るボタンが機能していない」「クリア後に上の戻るボタンでホームへ戻れない」) the clear card's backdrop and the pause
+   screen no longer cover the top bar: its ‹ works on the clear card and while paused. Under the clear card the board and its buttons
+   stay still (a tap there must not undo / reset the solved figure). */
+.clearov{pointer-events:none}
+.clearov .cbox{pointer-events:auto}
+body.clr #play .pboard,body.clr #play .pctl{pointer-events:none}
+#play .pbar{position:relative;z-index:41}
+@media (orientation:portrait){
+  .clearov{padding-top:calc(max(8px,env(safe-area-inset-top)) + 66px)}
+  .cbox{max-height:calc(100vh - max(8px,env(safe-area-inset-top)) - 66px - 84px - env(safe-area-inset-bottom));max-height:calc(100dvh - max(8px,env(safe-area-inset-top)) - 66px - 84px - env(safe-area-inset-bottom))}
+}
