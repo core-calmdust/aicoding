@@ -1322,7 +1322,7 @@ function think(cells, toMove, opts, onProgress) {
 // clock; GTP time_settings): { left, inc: ms added after each of our moves, margin: ms never to be used (the connection's delay) }. The plan
 // counts the increments still to come, but a move never takes more than what is on the clock now less the margin — with a real clock the
 // solves' own 2-second floor is off too, so the clock is never overrun by the engine's choice.
-const CLOCK = { kx: 500, gx: 2.3, kw: 150, gw: 1.9, TRYF: 0.3, SUREF: 0.05, KEEP: 0.25, HARDF: 0.6, ZONE_ID: 0.08, CONT: 1.5 };   // (k: ms at 22 empties on a fast desktop; corrected by clockObs)
+const CLOCK = { kx: 500, gx: 2.3, kw: 150, gw: 1.9, TRYF: 0.3, SUREF: 0.05, KEEP: 0.1, HARDF: 0.6, ZONE_ID: 0.08, MINP: 0.75 };   // (k: ms at 22 empties on a fast desktop; corrected by clockObs)
 const clockEst = (kind, e) => (kind === 'x' ? CLOCK.kx * Math.pow(CLOCK.gx, e - 22) : CLOCK.kw * Math.pow(CLOCK.gw, e - 22));
 const clockMax = (kind, ms) => { let e = 8; while (e < 40 && clockEst(kind, e + 1) <= ms) e++; return e; };   // the most empties expected to solve within ms
 function clockObs(kind, e, ms, done, budget) {   // a solve at e empties took ms (done), or was cut after its budget: move the estimate towards it (half way, in the logarithm)
@@ -1409,18 +1409,21 @@ function think0(cells, toMove, opts, onProgress) {
   }
 
   const hardTime = time ? Math.min(time * 2.5, opts.time == null && lv.max || Infinity) : Infinity;   // (lv.max: Lv.21-25 stop by 20 s)
-  deadline = time ? t0 + hardTime : Infinity;
+  deadline = time ? t0 + (lv.clock ? Math.min(hardTime, lv.idTime || time) : hardTime) : Infinity;
   const softTime = time || Infinity;
 
   // ---- midgame iterative deepening
-  // (lv.clock: the next depth is started only while 1.5 times the time so far fits the move's time, which grows with every change of the
+  // (lv.clock, 2026-12-05 second version: a new depth is started while less than MINP (75%) of the move's time is used, and the depth in
+  //  progress is cut when the move's time is up — so the move's time is used, not about half of it as with "start the next depth only
+  //  if 1.5 times the time so far fits", the first version: 14.6 s of a 30 s clock against Neural Reversi's 26.2 s. The move's time grows with every change of the
   //  best move — 1 + half the count, each halving per depth — and with a falling value, +1/8 per disc, 0.95 to 1.6, and shrinks while the
   //  best move stays: 1, 1, 0.9, 0.85, 0.8. From depth 8 on. As Neural Reversi's time_control.rs does it; never past the hard limit.)
   const ckStop = lv.clock ? (() => { let lm = -1, ls = null, ema = 0, streak = 0; const idT = lv.idTime || time;
     return (d, r) => { if (d >= 8) { ema = 0.5 * ema + (lm >= 0 && r.move !== lm ? 1 : 0); streak = r.move === lm ? streak + 1 : 0; }
       const fall = ls === null ? 1 : Math.max(0.95, Math.min(1.6, 1 + (ls - r.score) / (8 * SCALE))); lm = r.move; ls = r.score;
       const opt = Math.min(hardTime, idT * [1, 1, 0.9, 0.85, 0.8][Math.min(streak, 4)] * (1 + 0.5 * ema) * fall);
-      return (Date.now() - t0) * CLOCK.CONT > opt; }; })() : null;
+      deadline = t0 + opt;   // (the depth in progress is cut at the move's time, and what it has found by then counts: PART)
+      return Date.now() - t0 >= opt * CLOCK.MINP; }; })() : null;
   const itStop = (d, r) => ckStop ? ckStop(d, r) : Date.now() - t0 > softTime * (lv.use || 0.45);
   let prev = null, depthDone = 0;
   // lv.mix (2026-11-11): about half of the positions — chosen by a hash of the position, so the same on every device and thread count —
