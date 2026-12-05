@@ -22,11 +22,18 @@ const PHONE = [[390, 844], [360, 740], [844, 390], [667, 375]], PC = [[1920, 108
 // one load = one game × language × skin × device (phone sizes / PC sizes by resizing the same page)
 const RUNS = [];
 const PHONEONLY = process.argv.includes('--phone');   // --phone：ja のスマホ3サイズだけ（修正の途中の確認用）
+const OLANGS = arg('--only-langs'), OPC = process.argv.includes('--only-pc'), OATLAS = process.argv.includes('--only-atlas');   // 分けて流すとき：言語だけ（390×844）／PC だけ（ja）／大百科スキンだけ
 for (const g of GAMES) {
+  if (OLANGS || OPC || OATLAS) {
+    if (OLANGS) for (const lang of OLANGS.split(',')) RUNS.push({ g, lang, skin: '', mob: 1, sizes: [[390, 844]] });
+    if (OPC) RUNS.push({ g, lang: 'ja', skin: '', mob: 0, sizes: PC });
+    if (OATLAS) { RUNS.push({ g, lang: 'ja', skin: 'atlas', mob: 1, sizes: [[390, 844]] }); RUNS.push({ g, lang: 'ja', skin: 'atlas', mob: 0, sizes: [[1366, 768]] }); }
+    continue;
+  }
   if (PHONEONLY) { RUNS.push({ g, lang: 'ja', skin: '', mob: 1, sizes: PHONE }); continue; }
   RUNS.push({ g, lang: 'ja', skin: '', mob: 1, sizes: QUICK ? [[390, 844]] : PHONE });
   RUNS.push({ g, lang: 'ja', skin: '', mob: 0, sizes: QUICK ? [[1366, 768]] : PC });
-  if (!QUICK) for (const lang of LITE ? ['ar'] : ['en', 'ar', 'de', 'ru']) RUNS.push({ g, lang, skin: '', mob: 1, sizes: [[390, 844]] });
+  if (!QUICK) for (const lang of LITE ? ['ar'] : ['en', 'ar', 'de', 'ru', 'hi']) RUNS.push({ g, lang, skin: '', mob: 1, sizes: [[390, 844]] });
   if ((!QUICK && !LITE) || process.argv.includes('--atlas')) { RUNS.push({ g, lang: 'ja', skin: 'atlas', mob: 1, sizes: [[390, 844]] }); RUNS.push({ g, lang: 'ja', skin: 'atlas', mob: 0, sizes: [[1366, 768]] }); }
 }
 // 旧版の ruletour.js（2026-12-04 以前）でも同じように出る、ゲーム本体のエラー（ルールコースとは別の不具合。報告済み）
@@ -59,8 +66,7 @@ function measure(mob) {
   const modal = rt.closest('.modal') || rt.parentElement, mr = R(modal);
   // primary controls: ≥ 44 × 44
   rt.querySelectorAll('.rt-bar button, .rt-x, .rt-again, .rt-finish button').forEach(b => { if (!shown(b)) return; const r = R(b); if (r.height < 43.5 || r.width < 43.5) bad.push(`タップ領域 ${Math.round(r.width)}×${Math.round(r.height)}: ${nm(b)}`); });
-  rt.querySelectorAll('.rt-seg button').forEach(b => { if (getComputedStyle(b).pointerEvents === 'none') return;   // (a picture of the progress only, not a control)
-    const r = R(b); if (r.height < 31.5 || r.width < 10.5) bad.push(`ステップ帯が小さい ${Math.round(r.width)}×${Math.round(r.height)}`); });
+  { const sg = rt.querySelector('.rt-seg'); if (sg && getComputedStyle(sg).pointerEvents !== 'none') { const r = R(sg), n = sg.children.length; if (r.height < 43.5) bad.push(`ステップ帯の高さが44px未満 ${Math.round(r.height)}`); if (r.width / n < 10.5) bad.push(`ステップ帯の1区切りが細い ${(r.width / n).toFixed(1)}px`); } }
   // text: off screen / outside the dialog, cut, wrapped button labels, tiny text
   const board = rt.querySelector('.rt-main > .rt-board');
   rt.querySelectorAll('h2, p, b, span, small, button, li, .rt-body, .rt-q, .rt-msg, .rt-count').forEach(el => {
@@ -177,16 +183,18 @@ function measure(mob) {
     await ctx.route('**/*', r => r.request().url().startsWith(BASE) ? r.continue() : r.abort());
     const page = await ctx.newPage(), errs = [];
     page.on('pageerror', e => { if (!knownOld(J.g, e.message)) errs.push(e.message); }); page.on('console', m => { if (m.type() === 'error' && !/favicon|net::|Failed to load resource|firebase|app-check|recaptcha|gstatic/i.test(m.text()) && !(J.g === 'agon' && /MNaN/.test(m.text())) && !knownOld(J.g, m.text())) errs.push(m.text()); });
-    await page.addInitScript(HOOK + `try{localStorage.clear();localStorage.setItem('aicoding-lang','${J.lang}');localStorage.setItem('aicoding-${J.g}-rules-seen','1');localStorage.setItem('atlas-profile-asked','1');}catch(e){}`);
+    await page.addInitScript(HOOK + `try{if(!sessionStorage.getItem('rta')){localStorage.clear();sessionStorage.setItem('rta','1');}localStorage.setItem('aicoding-lang','${J.lang}');localStorage.setItem('aicoding-${J.g}-rules-seen','1');localStorage.setItem('atlas-profile-asked','1');}catch(e){}`);
     const tag0 = `${J.g}-${J.lang}${J.skin ? '-' + J.skin : ''}`;
     try {
       await page.goto(`${BASE}/${J.g}/?lang=${J.lang}${J.skin ? '&skin=' + J.skin : ''}`, { waitUntil: 'domcontentloaded', timeout: 300000 });
       await page.waitForTimeout(J.skin ? 9000 : 2500); stats.loads++;
-      const n = await openRules(page);
+      // (a game that reloads itself once after loading — chess・ugolki under load: wait for that load and open again)
+      let n; try { n = await openRules(page); } catch (e) { await page.waitForLoadState('domcontentloaded').catch(() => {}); await page.waitForTimeout(4000); n = await openRules(page); }
       if (!n) { probs.push({ case: tag0 + (J.mob ? '-phone' : '-pc'), bad: ['ルール画面を開けない'] }); throw 0; }
       for (const [w, h] of J.sizes) {
         if (w !== page.viewportSize().width) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(500); }
         for (let i = 0; i < n; i++) {
+          if (!(await page.evaluate(() => !!window.__rtVis()))) { await page.waitForTimeout(1500); if (!(await page.evaluate(() => !!window.__rtVis()))) await openRules(page); }   // (the dialog closed by a relayout after a resize: open it again)
           await page.evaluate(i => { const v = window.__rtVis(); if (v) v.t.open(i); }, i);
           await page.waitForTimeout(320);
           const r = await page.evaluate(measure, J.mob);

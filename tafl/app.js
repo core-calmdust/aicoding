@@ -1069,6 +1069,8 @@ const TOUR_PAGES = [
   tourPage('tawlbwrdd', TS(['e3', 'b7', 'j7', 'h9'], ['g6', 'd5'], 'e7', P2, 'tawlbwrdd'), { marks: () => ({ [sq('e11', 'tawlbwrdd')]: 'esc' }), check: (m, a) => a.res === P2 ? 'ok' : t('tr.tawlbwrdd.ng') }),
   tourPage('tawlking', TS(['b7', 'h7', 'g4', 'j10'], ['h2', 'e10'], 'c7', P1, 'tawlbwrdd'), { check: (m, a) => a.res === P1 ? 'ok' : t('tr.tawlking.ng') }),
   tourRead('fetlar', pic({ v: 'fetlar', b: E.START.fetlar, side: 1 }, { marks: { 0: 'ring', 10: 'ring', 110: 'ring', 120: 'ring' } })),
+  // (2026-12-05) Ard Rí in two pages: what it is (a picture), then the rule to try — the board of the try page stays big on a phone
+  tourRead('ardriinfo', pic({ v: 'ardri', b: E.START.ardri, side: 1 }, { marks: { 0: 'ring', 6: 'ring', 42: 'ring', 48: 'ring' } })),
   tourPage('ardri', TS(['a5', 'b6', 'b4', 'c2', 'f6'], ['e1', 'f3'], 'b5', P1, 'ardri'), { check: (m, a) => a.res === P1 ? 'ok' : t('tr.ardri.ng') }),
 ];
 // the variants' pages have long texts: their board is sized by their own text (shared/ruletour.js ownSize), so the text is never cut on a
