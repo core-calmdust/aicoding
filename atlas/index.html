@@ -36,7 +36,7 @@ if (/^#[a-z]+\/[a-z0-9-]+/.test(location.hash) && !/^#museum\//.test(location.ha
 <link href="../shared/fonts/gf-rocknroll-one.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-fredoka-wght-500-600-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-zen-maru-gothic-wght-500-700-900.css?v=1" rel="stylesheet">
 <script>/* Hindi / Arabic faces only for those languages (2026-12-01; app.js zhFont adds them when picked later) */ try { const l = localStorage.getItem('aicoding-lang') || (navigator.language || '').slice(0, 2), f = l === 'hi' ? 'Devanagari' : l === 'ar' ? 'Arabic' : ''; if (f) document.write('<link id="zhf' + f + '" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+' + f + ':wght@500;700&display=swap">'); } catch (e) {}</script>
 <link rel="stylesheet" href="gamelist.css?v=13">
-<link rel="stylesheet" href="home.css?v=12">
+<link rel="stylesheet" href="home.css?v=13">
 </head>
 <body>
 <header>
@@ -204,7 +204,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   }, 60);
 };</script>
 <script src="../shared/tapword.js?v=1"></script>
-<script src="lazy.js?v=692"></script>
+<script src="lazy.js?v=693"></script>
 <script src="puzzle-lines.js?v=2"></script>
 <script src="puzzles.js?v=84"></script>
 <script>/* lessons / openings on the 3D table (lessons3d.js, 1.5 MB): only when a lesson list or a lesson opens, or in idle time once a
@@ -269,7 +269,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   mo = new MutationObserver(sync); mo.observe(document.body, { childList: true }); sync(); window.__pgState = sync; })();
 </script>
 <script src="museum/mu-games.js?v=3"></script>
-<script src="app.js?v=595"></script>
+<script src="app.js?v=596"></script>
 <script src="../shared/praline-badge.js?v=9" data-portal defer></script>
 <script>/* (2026-12-02 user: after the phone reloaded the tab — low memory — the home came up broken, 「56 GAMES」 from a day before)
    a page come back old (the browser's own copy of an earlier day) asks the server once for the page and, when its files' ?v differ
