@@ -1347,7 +1347,7 @@ html[dir=rtl] .mxr-meter{transform-origin:right center}
   .mxr-tk{grid-area:task;padding:10px var(--pad) 0}
   .mxr-top{padding:max(12px,env(safe-area-inset-top)) var(--pad) 2px}
   .mxr-x{width:40px;height:40px}
-  .mxr-steps{height:46px}.mxr-steps button{width:36px;height:36px;font-size:15px}.mxr-steps button svg{width:16px;height:16px}.mxr-steps button::after{content:'';position:absolute;inset:-5px}
+  .mxr-steps{height:46px}.mxr-steps button{width:36px;height:36px;font-size:15px}.mxr-steps button svg{width:16px;height:16px}.mxr-steps button::after{content:'';position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
   .mxr-steps button.cur{box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent)}
   .mxr-stage{margin:4px 12px 0;padding:0;gap:0;border:0;background:none}
   .mxr-sheet{border-radius:18px;background-size:96px 96px,96px 96px,16px 16px,16px 16px}

@@ -198,7 +198,7 @@ body[data-skin="night"] .lsel-btn{border-color:#000!important}body[data-skin="sw
 .mt0 .stgh b{color:var(--grn)}.mt1 .stgh b{color:var(--blue)}.mt2 .stgh b{color:var(--red)}
 
 /* ---------- game ---------- */
-body[data-screen="play"] .top{display:none}
+@media (max-width:760px){body[data-screen="play"] .top{display:none}}   /* (PC・タブレット: the top bar stays over the game too — 2026-12-05 ユーザー「上のメニューバーは常に出ているように」) */
 #play{padding-top:12px}
 .gbar{display:flex;align-items:center;gap:10px;background:var(--card);border:var(--line);box-shadow:var(--shadow-s);padding:6px 8px}
 .gtitle{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -863,6 +863,7 @@ body[data-skin="pixel"] .rstars svg{shape-rendering:crispEdges}
   #play .gfoot{order:4;margin-top:10px}#play .gorder{order:5}#play .gtrackw{order:6}
   .gfoot .btn{flex:1;min-height:46px;white-space:nowrap;padding-left:6px;padding-right:6px;gap:4px}
   .gtrack{margin-top:10px}
+  #play .gbar{box-sizing:border-box;width:var(--bw,auto);max-width:100%;align-self:center}#play .gctl{box-sizing:border-box;width:var(--bw,auto);max-width:100%;margin-inline:auto}   /* (the bar above and the row below: the board's width, edge to edge — 2026-12-05 揃い) */
 }
 .mi-blitz{position:relative;display:grid;place-items:center;width:120px;height:96px}
 .mi-blitz .burst{position:absolute;inset:0;width:100%;height:100%}
@@ -1245,7 +1246,7 @@ body[data-screen="play"] #app{padding-bottom:0}
 #app{overflow-x:clip}
 @media (max-width:999px){
   /* vertical centring with flexible spacers (they collapse to 0 when the content is taller than the screen) */
-  #play{min-height:100dvh;padding-bottom:12px}
+  #play{min-height:calc(100dvh - var(--toph,0px));padding-bottom:12px}
   #play::before,#play::after{content:'';flex:1 1 0;order:0}
   #play::after{order:99}
 }
@@ -1380,7 +1381,7 @@ body[data-screen="play"] #app{padding-bottom:0}
 }
 @media (min-width:1000px){
   #play{grid-template-rows:auto auto auto auto 1fr;grid-template-areas:"bar main" "order main" "meters main" "info main" ". main"}
-  #play #gMain{grid-area:main;margin-top:max(0px,calc((100dvh - 32px - var(--bh,100dvh)) / 2))}
+  #play #gMain{grid-area:main;margin-top:max(0px,calc((100dvh - 64px - var(--toph,0px) - var(--bh,100dvh)) / 2))}
   .gctl{width:0;min-width:100%}
   #gMain{min-width:380px}
   #gCtl .gtrack{border:var(--line);padding:10px 16px 12px}
@@ -1415,7 +1416,7 @@ body[data-screen="play"] #app{padding-bottom:0}
 /* PC play screen: centre the side panel and the board as ONE group vertically, so the panel top lines up with the board top */
 @media (min-width:1000px){
   #play #gMain,#gMain{margin-top:0!important}
-  #play{padding-top:max(12px,calc((100dvh - 32px - var(--bh,100dvh)) / 2))!important;align-items:start}
+  #play{padding-top:max(12px,calc((100dvh - 32px - var(--toph,0px) - var(--bh,100dvh)) / 2))!important;align-items:start}
 }
 
 /* ===== phones: デイリー split by the group chips (puzzle / action / free play) — one section at a time, with the details

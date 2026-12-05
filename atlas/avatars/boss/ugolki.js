@@ -33,28 +33,26 @@
     put(pg, tor(r * .96, h * .3, L ? goldM() : glaze(white ? 0xe8ecf4 : 0x16337e)), [0, 0, h * .3]);
     if (!plain) plane(pg, r * 1.7, r * 1.7, flowerTex('ug-fl' + (white ? 'w' : 'c'), null, white ? '#1d3f9a' : '#f4f6ff'), [0, 0, h / 2 + .004]); pg.position.set(...p); if (rot) pg.rotation.set(...rot); g.add(pg); return pg; };
 
-  /* ---- Lv の段階（2026-12-05 二巡目）：R は帽子と道具を大きく（道具は R から持つ）、SR はマント（体の後ろで左右にはみ出して輪郭が変わる）、
-     SSR / UR は金の縁のマント・金の台座・頭の後ろの金の光輪・大きな星。縮小表示で並べても段が分かるように ---- */
-  const TU = {};   // per body: cape colour, capeTop, cw (cape width), halo, hx, plinth
+  /* ---- Lv の段階（2026-12-05 三巡目）：その体（ゲームの道具）そのものの格上げで表す — N 普段使いの素材 → R 付属品と道具（帽子・道具）→
+     SR 素材の格上げ（漆・磁器・真鍮のつや：クリアコート、深い色）と形の発展（体ごとの衣装・特注品の飾り）→ SSR / UR 宝物の格（金・宝石、
+     元の模様は残す）と、頭の後ろにこのゲームの紋（共通の光輪・マント・台座はやめた）。紋は枠合わせから外し、体の幅に収める ---- */
+  const TU = {};   // per body: hx (the emblem's centre x), er (its radius)
+  const GOLD = new T.Color(0xf0b838);
+  const upgrade = (g, L) => { const seen = new Set(); g.traverse(o => { const mt = o.isMesh && o.material; if (!mt || seen.has(mt) || mt.map || o.userData.fx || !mt.color || mt.transparent) return; seen.add(mt);
+    const hsl = {}; mt.color.getHSL(hsl); if (hsl.l < .16 && hsl.s < .4) return;   // (eyes, ink)
+    mt.clearcoat = 1; mt.clearcoatRoughness = L ? .04 : .08; mt.roughness = Math.min(mt.roughness, L ? .3 : .38);
+    if (L) { if (hsl.s < .15) mt.color.lerp(GOLD, .78); else mt.color.setHSL(hsl.h, Math.min(1, hsl.s + .12), hsl.l); mt.metalness = .3; if (mt.userData.u) mt.userData.u.uUnder.value.copy(new T.Color(0xffa040).convertSRGBToLinear()); if (mt.sheen) mt.sheen.set(0xfff3c0).multiplyScalar(.3); }   // treasure: gilded, the pattern (decals) kept
+    else if (hsl.s > .12) mt.color.setHSL(hsl.h, Math.min(1, hsl.s + .16), Math.max(.12, hsl.l - .08)); }); };   // lacquer / porcelain: a clear coat, a little deeper
+  const emblem = (r) => { const e = new T.Group(), G = () => goldM(); put(e, tor(r, .045, G(), Math.PI * 2), [0, 0, -.01]); const dk = put(e, mesh(new T.CircleGeometry(r, 48), M({ color: 0xffe08a, transparent: true, opacity: .32, roughness: .4, depthWrite: false })), [0, 0, -.05]);
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; blob(e, i % 2 ? fixed(0x1d3f9a, { rough: .2 }) : fixed(0xf8f8fa, { rough: .2 }), [Math.sin(a) * r, Math.cos(a) * r, 0], [.1, .16, .04], [0, 0, -a]); blob(e, G(), [Math.sin(a + .39) * r, Math.cos(a + .39) * r, .02], .035); }   // a Gzhel rosette, cobalt and white
+    return e; };
   const tierUp = (g, tier, head, top, m, o = {}) => {
     if (tier < 2) return;
-    g.updateMatrixWorld(true);
-    const bb = new T.Box3().setFromObject(g), L = tier >= 3;
-    const w = Math.max(.62, (bb.max.x - bb.min.x) * .5 * (o.cw || 1)), cx = (bb.max.x + bb.min.x) / 2, zc = Math.min(.1, (bb.max.z + bb.min.z) / 2), d = Math.max(.3, (bb.max.z - bb.min.z) / 2);
-    const ct = o.capeTop || Math.min(head[0] - head[1] * .25, bb.max.y * .82), cm = pl(o.cape || m.cape || m.sc || 0x8a2a3a, { rough: .75 });
-    const cape = (mat, s, h0) => { const cp = mesh(new T.CylinderGeometry(w * .78 * s, w * 1.12 * s, ct - h0, 40, 1, true, Math.PI * .5, Math.PI), mat); cp.material.side = T.DoubleSide;
-      cp.position.set(cx, (ct + h0) / 2, zc); cp.scale.z = (d + .1) / (w * .78); g.add(cp); return cp; };
-    cape(cm, 1, .06); [-1, 1].forEach(s => blob(g, cm, [cx + s * w * .74, ct, zc - .02], [.17, .12, .17]));
-    if (!L) return;
-    cape(goldM(), 1.045, .03); [-1, 1].forEach(s => blob(g, goldM(), [cx + s * w * .74, ct + .04, zc - .02], [.08, .08, .08]));
-    const pr = w * .8 + .02, gm = goldM();
-    [put(g, cyl(pr, pr + .05, .12, gm, 48), [cx, .0, zc + .1]), put(g, cyl(pr - .1, pr - .1, .13, fixed(o.plinth || 0x7a1f2e, { rough: .5 }), 48), [cx, .005, zc + .1])];
-    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; blob(g, AtlasBoss3D.kit.gemM(i % 2 ? 0xff5a7a : 0x5ad8ff), [cx + Math.sin(a) * (pr + .01), .0, zc + .1 + Math.cos(a) * (pr + .01)], [.05, .05, .05]).userData.fx = true; }
-    const hc = [o.hx || 0, head[0], bb.min.z - .12], hr = head[1] + (o.halo || .2), sb = new T.Group();
-    put(sb, tor(hr, .045, goldM(), Math.PI * 2), [0, 0, 0]);
-    for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, len = i % 2 ? .3 : .5, r = put(sb, cone(.07, len, goldM(), 4), [Math.sin(a) * (hr + len / 2), Math.cos(a) * (hr + len / 2), 0]); r.rotation.z = -a; r.scale.z = .3; }
-    sb.position.set(...hc); sb.traverse(ch => { if (ch.isMesh) noShadow(ch); }); sb.userData.fx = true; g.add(sb);   // (fx: left out of the framing, so the body keeps its size)
-    stars(g, top[1] - .1, Math.max(1.5, w + .7), 1.6);
+    const L = tier >= 3; upgrade(g, L); if (!L) return;
+    g.updateMatrixWorld(true); const bb = new T.Box3(); g.children.forEach(ch => { if (!ch.userData.fx) bb.expandByObject(ch); });
+    const half = (bb.max.x - bb.min.x) / 2, r = o.er || Math.max(.45, Math.min(head[1] + .16, half * .78));
+    const e = emblem(r); e.position.set(o.hx || 0, Math.min(head[0], bb.max.y - r * .55), bb.min.z - .08); e.traverse(ch => { if (ch.isMesh) noShadow(ch); }); e.userData.fx = true; g.add(e);
+    stars(g, top[1] - .1, Math.max(1.4, half + .5), 1.3);
   };
 
   function body(sp, tier) {
@@ -148,8 +146,9 @@
       put(g, tor(r * .97, .09, goldM()), [0, .86, .14]);
       plane(g, .96, .96, K.decal('ug-firebird', 128, 128, (x, W) => { x.clearRect(0, 0, W, W); for (let i = 0; i < 7; i++) { const a = Math.PI * (.15 + i * .12); x.fillStyle = ['#ff3d3d', '#ff7a3a', '#ffb03a', '#ffd65a'][i % 4]; x.beginPath(); x.ellipse(64 + Math.cos(a) * 30, 74 + Math.sin(a) * 26, 18, 7, a, 0, 7); x.fill(); }
         x.fillStyle = '#1d3f9a'; for (let i = 0; i < 5; i++) { x.beginPath(); x.arc(30 + i * 17, 112, 4, 0, 7); x.fill(); } }), [0, .74, .216]);
-      const hc = V3(0, 1.5, .08), HR = [.38, .36, .34]; blob(g, glaze(POR), [0, 1.5, .08], HR);
-      blob(g, fixed(0xffb03a), [0, 1.44, .44], [.1, .07, .12]);
+      const hc = V3(0, 1.52, .08), HR = [.4, .38, .36]; blob(g, glaze(0xffc070), [0, 1.52, .08], HR);   // (3rd pass: a fire-gold head with a cobalt collar — the white head melted into the white piece)
+      put(g, tor(.3, .05, glaze(COB)), [0, 1.18, .06], [Math.PI / 2, 0, 0]); [-1, 1].forEach(s => blob(g, glaze(0xff5a2a), [s * .3, 1.62, .1], [.12, .2, .08], [0, 0, s * .6]));
+      blob(g, fixed(0xffe08a), [0, 1.44, .46], [.1, .07, .12]);
       [0, 1, 2].forEach(i => put(g, cone(.06, .34 - Math.abs(i - 1) * .08, fixed(FIRE[i], { glow: .3 }), 8), [(i - 1) * .14, (R1 ? 2.24 : 1.94) - Math.abs(i - 1) * .04, R1 ? -.2 : 0], [0, 0, (1 - i) * .35]));
       [-1, 1].forEach(s => { const wg = new T.Group(); for (let i = 0; i < 4; i++) for (let j = 0; j <= i; j++) K.sq(wg, fixed(FIRE[(i + j) % 3], { glow: .25, rough: .3 }), [j * .2 + .1, i * .2, 0], [.18, .18, .06], .3);
         wg.position.set(s * .6, .8, -.12); wg.scale.x = s; wg.rotation.z = s * -.5; g.add(wg); });

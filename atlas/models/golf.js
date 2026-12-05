@@ -20,7 +20,7 @@
   const BASE = 1.1;        // the bottom card's thickness (cm): the ground of level 0 is this far above the table
   const GAP = .18;         // the seam between tiles
   const TS = 26;           // a top texture spans this many cm
-  const LOOKS = ['hills', 'links', 'canyon', 'city', 'factory', 'moon', 'snow', 'volcano', 'jungle', 'haunt', 'reef', 'sky', 'toy', 'candy'];
+  const LOOKS = ['hills', 'links', 'canyon', 'city', 'factory', 'moon', 'snow', 'volcano', 'jungle', 'haunt', 'reef', 'sky', 'toy', 'candy', 'galaxy'];
   const lin = c => new (T().Color)(c).convertSRGBToLinear();
   const mats = {}, mat = (k, f) => mats[k] || (mats[k] = f());
   const share = g => { if (X.share) X.share(g); return g; };
@@ -43,11 +43,13 @@
     reef: { F: ['#e8d9a8', '#ddcc98'], T: ['#e8d9a8', '#ddcc98'], R: ['#5aa07a', '#4a9070'], X: ['#3f8a6a', '#337a5c'], Y: ['#e08a7a', '#c8706a'], W: ['#0f3a6a', '#082a52'], G: ['#7fd8a0', '#8fe2ae'], B: ['#f2e6c0'], b: ['#c9b98a', '#b9a97a'], V: ['#06182a'], side: ['#c9b88a', '#9a8a62'], lip: '#dccb98', sky: ['#062c55', '#1f7fa8'], ground: '#d8c898', flag: '#ff6a8a' },
     sky: { F: ['#7ed05a', '#8edc66'], T: ['#7ed05a', '#8edc66'], R: ['#5aa63a', '#4a9630'], G: ['#a6e67a', '#b4ee88'], B: ['#f2e4b8'], f: ['#cfd8e2', '#b8c4d0'], V: ['#ffffff'], X: ['#5aa63a', '#4a9630'], side: ['#8a6a4a', '#5a4030'], lip: '#6ab84a', sky: ['#5fb0f0', '#eaf6ff'], ground: '#ffffff', flag: '#ff4a6a' },
     // (2026-12-05 第3弾) the land of sweets: icing fairways, a mint green, sugar bunkers, a river of chocolate, jelly and caramel, biscuit sides
+    // (2026-12-05 第3弾) stardust: decks of dark glass hung in space, a green that glows, gravity wells
+    galaxy: { F: ['#2a2f6a', '#343a80'], T: ['#5a4ae0', '#6a5af0'], R: ['#2a2f6a', '#343a80'], G: ['#3fd8c0', '#58e6cc'], g: ['#0a0614'], K: ['#3a3f8a', '#2f3478'], P: ['#3a2a6a', '#2f2258'], V: ['#05060f'], B: ['#c9c2ff'], side: ['#4a50a8', '#1a1c40'], lip: '#8a90ff', sky: ['#05061a', '#120a2e'], ground: '#05060f', flag: '#ffe14a' },
     candy: { F: ['#ffd0e2', '#ffc2d8'], T: ['#fff2a8', '#ffe98a'], R: ['#ffd0e2', '#ffc2d8'], G: ['#b8f2d8', '#a8ecd0'], B: ['#ffffff'], W: ['#6a3a1e', '#55290f'], H: ['#f6e2c0'], X: ['#ffe0ec', '#ffd0e2'], j: ['#ff5a7a', '#ff7a92'], c: ['#d98a2a', '#c2741a'], V: ['#ffffff'], side: ['#e6b877', '#c9965a'], lip: '#fff6e6', sky: ['#ffb8d8', '#fff0f6'], ground: '#ffe6f0', flag: '#ff4a8a' },
     toy: { F: ['#8fd0f0', '#7fc4e8'], T: ['#ffd23f', '#ffc61a'], R: ['#8fd0f0', '#7fc4e8'], G: ['#7ad06a', '#88da78'], B: ['#ffe08a'], H: ['#ff6a6a'], K: ['#8fd0f0', '#7fc4e8'], w: ['#ffb0c8', '#ff9ab8'], V: ['#e6c8a0'], side: ['#ffffff', '#e6eef5'], lip: '#ffffff', sky: ['#ffe9c8', '#fff6e6'], ground: '#d9b88a', flag: '#ff4a6a' },
   };
   // a top that is turf (painted blades, a bump map): not the snow field's snow, the volcano's ash, the Moon's dust, the canyon's rock
-  const isGrass = (th, code) => 'FTRGNX'.includes(code) && !(th === 'moon' && 'FRN'.includes(code)) && !(th === 'canyon' && code === 'Y') && !(th === 'snow' && code !== 'G') && !(th === 'volcano' && code !== 'G') && !(th === 'reef' && 'FT'.includes(code)) && !(th === 'toy' && code !== 'G') && th !== 'candy';
+  const isGrass = (th, code) => 'FTRGNX'.includes(code) && !(th === 'moon' && 'FRN'.includes(code)) && !(th === 'canyon' && code === 'Y') && !(th === 'snow' && code !== 'G') && !(th === 'volcano' && code !== 'G') && !(th === 'reef' && 'FT'.includes(code)) && !(th === 'toy' && code !== 'G') && th !== 'candy' && th !== 'galaxy';
   const themeOf = h => THEME[h.th] || THEME.hills;
 
   /* ---------- textures ---------- */
@@ -135,6 +137,12 @@
         for (let i = -2; i < 24; i++) { c.beginPath(); for (let x = 0; x <= W; x += W / 32) { const y = i * W / 22 + Math.sin(x / W * 6.283 * 3 + i) * W / 60; x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
         const R = R0(26); for (let i = 0; i < 40; i++) { c.fillStyle = R() < .5 ? 'rgba(255,255,255,.55)' : 'rgba(255,190,170,.5)'; c.beginPath(); c.ellipse(R() * W, R() * W, W / 160 + R() * W / 120, W / 220, R() * 3, 0, 7); c.fill(); }
         if (code === 'b') { const g = c.createRadialGradient(W / 2, W / 2, W * .04, W / 2, W / 2, W * .3); g.addColorStop(0, '#2a3a3a'); g.addColorStop(.6, 'rgba(60,70,60,.6)'); g.addColorStop(1, 'rgba(60,70,60,0)'); c.fillStyle = g; c.fillRect(0, 0, W, W); }
+      } else if (th === 'galaxy' && 'FTRGgKP'.includes(code)) {   // glass decks: a faint lit grid, stars caught in the glass; the green ringed with light; a well: an accretion swirl into the dark
+        const R = R0(code.charCodeAt(0) + 60);
+        if (code === 'g') { c.fillStyle = '#05030c'; c.fillRect(0, 0, W, W); }
+        else { const g = c.createLinearGradient(0, 0, W, W); g.addColorStop(0, a); g.addColorStop(.5, b); g.addColorStop(1, a); c.fillStyle = g; c.fillRect(0, 0, W, W); c.strokeStyle = code === 'G' ? 'rgba(255,255,255,.22)' : 'rgba(150,160,255,.2)'; c.lineWidth = W / 256; const u = W / 8; for (let i = 0; i <= 8; i++) { c.beginPath(); c.moveTo(i * u, 0); c.lineTo(i * u, W); c.stroke(); c.beginPath(); c.moveTo(0, i * u); c.lineTo(W, i * u); c.stroke(); }
+          for (let i = 0; i < (code === 'G' ? 60 : 110); i++) { const x = R() * W, y = R() * W, r = W / 500 + R() * R() * W / 150; c.fillStyle = ['rgba(255,255,255,.9)', 'rgba(170,200,255,.8)', 'rgba(255,220,170,.8)'][i % 3]; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); if (r > W / 220) { c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = W / 512; c.beginPath(); c.moveTo(x - r * 3, y); c.lineTo(x + r * 3, y); c.moveTo(x, y - r * 3); c.lineTo(x, y + r * 3); c.stroke(); } }
+          for (let i = 0; i < 5; i++) { const x = R() * W, y = R() * W, r = W * (.1 + R() * .16), g2 = c.createRadialGradient(x, y, 0, x, y, r); g2.addColorStop(0, code === 'G' ? 'rgba(200,255,240,.25)' : ['rgba(150,90,255,.22)', 'rgba(70,150,255,.2)', 'rgba(255,100,200,.16)'][i % 3]); g2.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g2; c.fillRect(x - r, y - r, 2 * r, 2 * r); } }
       } else if (th === 'candy' && code !== 'B') {   // sweets: piped icing strewn with sprinkles; a mint fondant green; jelly, clear and glossy; caramel pulled in swirls
         const R = R0(code.charCodeAt(0) + 40);
         if (code === 'W') { c.lineCap = 'round'; for (let i = 0; i < 30; i++) { const x = R() * W, y = R() * W, r = W * (.08 + R() * .2); c.strokeStyle = i % 3 ? 'rgba(150,90,50,.5)' : 'rgba(40,16,4,.45)'; c.lineWidth = W / 50 + R() * W / 40; c.beginPath(); c.arc(x, y, r, R() * 6, R() * 6 + 2 + R() * 3); c.stroke(); } for (let i = 0; i < 10; i++) { c.fillStyle = 'rgba(255,230,200,.35)'; c.beginPath(); c.ellipse(R() * W, R() * W, W / 26, W / 80, R() * 3, 0, 7); c.fill(); } }
@@ -311,7 +319,7 @@
     p.needsUpdate = true; cloth.geometry.computeVertexNormals(); if (lv > 0) { let d = -ang - cloth.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); cloth.rotation.y += d * .08 + Math.sin(t * 1.3) * .004 * lv; }
     return true;
   }
-  function flow(t) { WT.value = t; if (X.golfScene && X.golfScene.tick) X.golfScene.tick(t); FLOW.forEach(m => { if (m.map) { m.map.offset.y = -(t * .05) % 1; m.map.offset.x = Math.sin(t * .4) * .015; if (m.bumpMap) { m.bumpMap.offset.y = -(t * .035) % 1; m.bumpMap.offset.x = Math.cos(t * .3) * .02; } } }); FLOWS.forEach(m => { if (m.parent) m.position.y = m.userData.y0 + Math.sin(t * .8) * .02; }); return FLOW.length > 0 || sea(); }
+  function flow(t) { WT.value = t; if (X.golfScene && X.golfScene.tick) X.golfScene.tick(t); for (const m of GW) m.rotation.y = -t * .6; FLOW.forEach(m => { if (m.map) { m.map.offset.y = -(t * .05) % 1; m.map.offset.x = Math.sin(t * .4) * .015; if (m.bumpMap) { m.bumpMap.offset.y = -(t * .035) % 1; m.bumpMap.offset.x = Math.cos(t * .3) * .02; } } }); FLOWS.forEach(m => { if (m.parent) m.position.y = m.userData.y0 + Math.sin(t * .8) * .02; }); return FLOW.length > 0 || GW.length > 0 || sea(); }
   const sea = () => !!(X.golfScene && X.golfScene.live());   // (the scenery has moving water)
   const sideMat = th => STD('gs-' + th, { map: sideTex(th), roughness: .9, metalness: th === 'factory' ? .3 : 0 });
   // the fuzz over long grass: alpha-tested blades in a few shells
@@ -358,7 +366,7 @@
     const UV = (x, y) => [x / TS, -y / TS];
     const visTop = t => t.s.bld ? t.lv * Eg.H : t.s.void ? t.lv * Eg.H - .8 : null;   // buildings stand on their base tile (the block is a prop)
     h._list.forEach(t => {
-      if (th === 'sky' && t.s.void) return;   // (the sky islands: a gap is open air — nothing drawn)
+      if ((th === 'sky' || th === 'galaxy') && t.s.void) return;   // (the sky islands: a gap is open air — nothing drawn)
       const zf = (x, y) => { const v = visTop(t); return v != null ? v : Eg.groundOf(t, x, y); };
       // the top: a fan (craters: rings)
       const code = t.s.void ? 'V' : t.c, tb = topB(code === 'T' ? 'T' : code);
@@ -403,7 +411,9 @@
 
   /* ---------- props on the tiles ---------- */
   const geo1 = {}, G1 = (k, f) => geo1[k] || (geo1[k] = share(f()));
+  const GW = [];   // (the gravity wells' discs: they turn — see flow)
   function props(g, h, th, P, W3, K) {
+    GW.length = 0;
     const TT = T(), Eg = E(), R = R0(h.seed || 3);
     const put = (m, x, y, z) => { const w = W3(x, y, z); m.position.set(w[0], w[1], w[2]); m.scale.multiplyScalar(K); m.userData.prop = 1; g.add(m); return m; };   // (prop: the game fades it when it hides the ball or the cup)
     const M = (k, o) => STD(k, o);
@@ -432,6 +442,12 @@
         const hole = new TT.Mesh(G1('wh', () => new TT.CircleGeometry(2.1, 32)), M('gwh', { color: lin('#2a0b4a'), emissive: lin('#7b2cff'), emissiveIntensity: .8, roughness: .6 })); hole.rotation.x = -Math.PI / 2; hole.position.y = .12; b.add(hole);
         const sw = new TT.Mesh(G1('ws', () => new TT.TorusGeometry(1.2, .14, 6, 24, 4.4)), M('gws', { color: lin('#d7b8ff'), emissive: lin('#b27bff'), emissiveIntensity: 1 })); sw.rotation.x = Math.PI / 2; sw.position.y = .2; b.add(sw);
         put(b, t.x, t.y, z0);
+      }
+      if (t.s.grav) {   // a gravity well: the accretion disc — a spiral of light winding into a black middle — lying on the tile
+        const m = new TT.Mesh(G1('gwdisc', () => new TT.CircleGeometry(1, 40).rotateX(-Math.PI / 2)), mat('ggwell', () => new TT.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, map: X.canvasTex('ggwellT', 256, 256, c => { c.clearRect(0, 0, 256, 256); const g0 = c.createRadialGradient(128, 128, 20, 128, 128, 126); g0.addColorStop(0, 'rgba(0,0,0,1)'); g0.addColorStop(.3, 'rgba(40,10,80,.9)'); g0.addColorStop(.75, 'rgba(90,40,200,.35)'); g0.addColorStop(1, 'rgba(90,40,200,0)'); c.fillStyle = g0; c.beginPath(); c.arc(128, 128, 126, 0, 7); c.fill(); c.lineCap = 'round';
+          for (let arm = 0; arm < 3; arm++) for (let k = 0; k < 2; k++) { c.strokeStyle = k ? 'rgba(255,240,200,.9)' : ['rgba(255,150,60,.55)', 'rgba(255,90,200,.5)', 'rgba(120,170,255,.5)'][arm]; c.lineWidth = k ? 2 : 9; c.beginPath(); for (let t2 = 0; t2 <= 5.4; t2 += .08) { const r = 26 + t2 * 17, a2 = arm * 2.094 + t2 * 1.25; t2 ? c.lineTo(128 + Math.cos(a2) * r, 128 + Math.sin(a2) * r) : c.moveTo(128 + Math.cos(a2) * r, 128 + Math.sin(a2) * r); } c.stroke(); }
+          c.fillStyle = '#000'; c.beginPath(); c.arc(128, 128, 24, 0, 7); c.fill(); c.strokeStyle = 'rgba(255,200,120,.9)'; c.lineWidth = 3; c.beginPath(); c.arc(128, 128, 25, 0, 7); c.stroke(); }, 1) })));
+        m.scale.setScalar(Eg.FLAT * 1.02); m.userData.spin = .5; put(m, t.x, t.y, z0 + .12); GW.push(m);
       }
       if (t.s.curse) {   // the sigil: a glowing rune ring and a will-o'-the-wisp over it
         const b = new TT.Group();

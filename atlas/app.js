@@ -3761,6 +3761,9 @@
       const st = history.state || {};
       for (const [k, on] of LY) {
         const o = on(), i = lyOn.indexOf(k);
+        // (2026-12-05) a layer that opened without a tap (the address at load, a welcome panel): an entry pushed now would be skipped
+        // by the browser's back (no user activation — iOS / Chrome), so the back left the portal; its entry waits for the next tap / key
+        if (o && i < 0 && !(st.ly && !(LY.find(x => x[0] === st.ly) || [0, () => false])[1]()) && navigator.userActivation && !navigator.userActivation.isActive) continue;
         if (o && i < 0) { lyOn.push(k); try { if (st.ly && !(LY.find(x => x[0] === st.ly) || [0, () => false])[1]()) history.replaceState(Object.assign({}, history.state, { ly: k }), '', location.href); else history.pushState(Object.assign({}, history.state, { ly: k }), '', location.href); } catch (e) {} }
         else if (!o && i >= 0) { lyOn.splice(i, 1); if (history.state && history.state.ly === k) { try { lySkip++; history.back(); } catch (e) { lySkip = Math.max(0, lySkip - 1); } } }
       }
@@ -3770,6 +3773,7 @@
     new MutationObserver(recs => { for (const r of recs) { const t = r.target; if ((r.type === 'childList' && ([...r.addedNodes].some(lyNode) || [...r.removedNodes].some(lyNode))) || t.id === 'bv' || t.id === 'ov' || t.id === 'recOv' || t.id === 'avTalk' || t.id === 'optPop' || (t.classList && t.classList.contains('lvsheet'))) { lyLater(); return; } } })
       .observe(document.body, { attributes: true, attributeFilter: ['class', 'style', 'hidden'], subtree: true, childList: true });
     lySync();   // (a board opened by the address at load)
+    ['pointerup', 'keydown'].forEach(t => addEventListener(t, () => { if (LY.some(([k, on]) => !lyOn.includes(k) && on())) lyLater(); }, true));   // (the waiting entries above, after a real tap)
   })();
   welcome();
 })();
