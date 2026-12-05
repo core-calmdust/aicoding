@@ -1,6 +1,6 @@
 /* =====================================================================
    Amazons rules — a guided tour on the 3D table (the board and figures chosen in the portal, atlas/models/amazons.js,
-   the full 10×10 board), told by the guide character (Kero, the jungle frog).
+   the full 10×10 board), told by the guide character (Kero, a frog whose body is a little 10×10 board, 2026-12-05).
    A short hands-on course: the start, moving like a queen, the arrow after every move, nothing can be passed,
    shooting back where you came from, shutting an amazon in, the last move that leaves the opponent stuck,
    and the rooms at the end. Every task is checked live by the game's own rules (../amazons/engine.js); you play White.
@@ -10,7 +10,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const GUIDE = '../images/atlas/av/frog-0.webp', ENG = '../amazons/engine.js?v=19', N = 10;
+  const GUIDE = '../images/atlas/av/kerodan-1.webp', ENG = '../amazons/engine.js?v=19', N = 10;
   const loadEngine = () => window.AmazonsEngine ? Promise.resolve(window.AmazonsEngine) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = ENG; s.onload = () => window.AmazonsEngine ? res(window.AmazonsEngine) : rej(); s.onerror = rej; document.head.appendChild(s); });
   const START = { w: ['a4', 'd1', 'g1', 'j4'], b: ['a7', 'd10', 'g10', 'j7'] };
   const WALL = 'abcdefghij'.split('').map(f => f + '4');
