@@ -21,6 +21,11 @@
     x.fillStyle = '#d83a4a'; [[W / 2, 6], [W / 2, H - 6]].forEach(([u, v]) => { x.beginPath(); x.arc(u, v, W * .16, v < H / 2 ? 0 : Math.PI, v < H / 2 ? Math.PI : Math.PI * 2); x.stroke(); }); });
   // a puck (radius r, thickness h) lying flat at the origin
   const puckM = gold => gold ? goldM() : fixed(0x1d1f26, { rough: .45 });
+  // the material ladder (2026-12-05 方針：Lv は体の素材の格上げ): N/R moulded plastic (R a smoother finish) → SR carbon fibre (the pro
+  // gear's woven black) → SSR/UR chrome with gold — the body's own prints and markings stay
+  const carbonM = () => { const d = K.decal('hk-carbon', 64, 64, (x, W) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? '#2a2d34' : '#16181d'; x.fillRect(i * 8, j * 8, 8, 8); x.fillStyle = 'rgba(255,255,255,.06)'; x.fillRect(i * 8, j * 8, 8, 2); } }); const t = d.map; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(6, 6); return M({ map: t, roughness: .18, metalness: .2 }); };
+  const chromeM = () => M({ color: 0xdfe5ee, roughness: .12, metalness: .55 });   // (bright: the boss renders have no environment map, a full metal reads dark)
+  const lad = (tier, base) => tier >= 3 ? chromeM() : tier >= 2 ? carbonM() : tier >= 1 ? fixed(base, { rough: .25 }) : pl(base, { rough: .45 });
   const mallet = (col, r = .2, L) => { const g = new T.Group(), m = pl(col, { rough: .4 }); put(g, cyl(r, r * 1.05, r * .3, m, 28), [0, r * .15, 0]); put(g, cyl(r * .6, r * .9, r * .5, m, 28), [0, r * .55, 0]); blob(g, m, [0, r * 1.0, 0], [r * .45, r * .4, r * .45]); return g; };
   const puff = (g, p, s) => { const m = M({ color: 0xffffff, transparent: true, opacity: .55, roughness: 1, depthWrite: false }); [0, 1, 2].forEach(i => { const b = blob(g, m, [p[0] + (i - 1) * s * .5, p[1] + i * s * .3, p[2]], s * (.6 - i * .12)); noShadow(b); }); };
 
@@ -34,7 +39,7 @@
   /* リンクペン (Lv.1–3): the puck — a fat black disc standing on its edge, the face on its flat side with a white ring, a penguin's
      flippers, beak and orange feet. R a knitted bobble hat, SR a team scarf and a red stripe round the rim, SSR a gold rim */
   function puck(sp, tier) {
-    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), blk = puckM(false), wht = pl(0xffffff);
+    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), blk = tier >= 3 ? chromeM() : tier >= 2 ? carbonM() : puckM(false), wht = pl(0xffffff);
     const cy = 1.0, R = .82, D = .5; put(g, cyl(R, R, D, blk, 48), [0, cy, 0], [Math.PI / 2, 0, 0]);
     put(g, tor(R, .04, fixed(0x3a3d48, { rough: .4 })), [0, cy, D / 2]); put(g, tor(R, .04, fixed(0x3a3d48, { rough: .4 })), [0, cy, -D / 2]);
     for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2; put(g, mesh(new T.BoxGeometry(.03, .04, D * .9), fixed(0x2a2d36)), [Math.cos(a) * R, cy + Math.sin(a) * R, 0], [0, 0, a]); }   // the knurled edge
@@ -57,7 +62,7 @@
      slot and the return button on its belly, otter ears and a thick tail. R a backward cap and a token, SR the arcade staff's vest
      and a coin pouch, SSR gold */
   function arcade(sp, tier) {
-    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), cab = pl(0xff6b3a, { rough: .45 }), fur = pl(0x9a6a48), dark = fixed(0x1a1d28, { rough: .3 });
+    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), cab = lad(tier, 0xff6b3a), fur = pl(0x9a6a48), dark = fixed(0x1a1d28, { rough: .3 });
     K.sq(g, cab, [0, .9, 0], [1.2, 1.7, .9], .22);
     K.sq(g, fixed(0x3a6ac8, { rough: .25, glow: .15 }), [0, 1.3, .44], [.9, .62, .06], .3);
     const mq = noShadow(mesh(new T.PlaneGeometry(1.0, .26), K.decal('hk-marq', 256, 66, (x, W, H) => { x.clearRect(0, 0, W, H); const gr = x.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, '#2f6fd0'); gr.addColorStop(1, '#46c8e8'); x.fillStyle = gr; x.fillRect(0, 0, W, H);
@@ -76,7 +81,7 @@
       const tk = put(g, cyl(.13, .13, .03, fixed(0xd8a03a, { rough: .35 }), 24), [-.84, .82, .3], [Math.PI / 2, 0, 0]); }
     if (R2) { const v = pl(0x2a6a4a, { rough: .7 }); [-1, 1].forEach(s => K.sq(g, v, [s * .4, .9, .4], [.34, .9, .14], .4)); put(g, mesh(new T.BoxGeometry(.16, .06, .02), pl(0xffffff)), [.4, 1.18, .48]);
       blob(g, pl(0x8a5a38), [.7, .5, .2], [.14, .16, .1]); }
-    if (L) { frame(g, 0, 1.3, .48, .94, .66); frame(g, 0, .62, .49, .52, .46); stars(g, 2.2, 1.3); }
+    if (L) { [[-.1, .7, .49], [.12, .7, .49]].forEach(([x0, y0, z0], i) => blob(g, i ? gemM(0xff3d6e) : goldM(), [x0, y0, z0 + .02], .05)); stars(g, 2.2, 1.3); }
     g.userData.head = [1.2, .8, .1]; g.userData.top = [0, R1 ? 2.15 : 2.0, 0, 0];
     return alive(g, eyes);
   }
@@ -84,7 +89,7 @@
   /* パックツネ (Lv.7–9): the mallet — a wide base disc, the dome and the grip knob; the face on the dome, fox ears on the knob, a fluffy
      tail. R a sweatband, SR a jersey with the number, SSR gold */
   function striker(sp, tier) {
-    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), m = pl(0xff8a3a, { rough: .4 }), cream = pl(0xfff4e6);
+    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), m = lad(tier, 0xff8a3a), cream = pl(0xfff4e6);
     put(g, cyl(.96, .98, .2, m, 48), [0, .1, 0]); put(g, tor(.97, .04, fixed(0xfbfaf4)), [0, .03, 0], [Math.PI / 2, 0, 0]); put(g, tor(.9, .025, fixed(0x2a2d36)), [0, .21, 0], [Math.PI / 2, 0, 0]);   // the wide striking base, its felt rim
     put(g, cyl(.56, .78, .5, m, 48), [0, .5, 0]); blob(g, m, [0, .9, 0], [.6, .5, .6]);
     put(g, cyl(.24, .28, .4, fixed(0x2a2d36, { rough: .5 }), 32), [0, 1.36, 0]); put(g, tor(.27, .03, fixed(0x4a4d56)), [0, 1.2, 0], [Math.PI / 2, 0, 0]);   // the black grip const hc = V3(0, 1.62, 0), HR = [.34, .3, .34]; blob(g, m, [hc.x, hc.y, hc.z], HR);
@@ -94,7 +99,7 @@
     const surf = ell(V3(0, .9, 0), [.6, .5, .6]);
     const eyes = face(g, surf, { er: .09, gap: .22, v: .14, mouth: 'w', mw: .07, my: .2, by: .1, bx: .14 }); blob(g, fixed(INK), [0, .94, .6], [.05, .035, .02]);
     if (sp.rank >= .45) brows(g, surf, .22, .32, .3);
-    if (R1) { put(g, tor(.31, .07, pl(0xffffff)), [0, 1.56, 0], [Math.PI / 2, 0, 0]); put(g, tor(.31, .025, pl(BLUE)), [0, 1.56, 0], [Math.PI / 2, 0, 0]); const p = new T.Group(); put(p, cyl(.18, .18, .06, puckM(false), 28), [0, 0, 0], [Math.PI / 2, 0, 0]); p.position.set(.86, .6, .4); g.add(p); hat(g, 'helmet', [BLUE, L ? 0xffd65a : 0xffffff], L, [0, 1.84, -.02], .62); }
+    if (R1) { put(g, tor(.31, .07, pl(0xffffff)), [0, 1.56, 0], [Math.PI / 2, 0, 0]); put(g, tor(.31, .025, pl(BLUE)), [0, 1.56, 0], [Math.PI / 2, 0, 0]); const p = new T.Group(); put(p, cyl(.18, .18, .06, puckM(false), 28), [0, 0, 0], [Math.PI / 2, 0, 0]); p.position.set(.86, .6, .4); g.add(p); hat(g, 'cap', [BLUE, 0xffffff], L, [0, 1.84, -.02], .62); }
     if (R2) { const j = pl(BLUE, { rough: .7 }); put(g, cyl(.6, .8, .42, j, 48), [0, .5, 0]); [-1, 1].forEach(s => put(g, tor(.6 + (s > 0 ? .19 : 0), .03, pl(0xffffff)), [0, s > 0 ? .3 : .7, 0], [Math.PI / 2, 0, 0]));
       const nb = noShadow(mesh(new T.PlaneGeometry(.3, .26), K.decal('hk-num9', 96, 84, (x, W, H) => { x.clearRect(0, 0, W, H); x.fillStyle = '#fff'; x.font = '900 72px Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('9', W / 2, H / 2 + 4); }))); nb.position.set(0, .5, .74); nb.rotation.x = -.35; g.add(nb); }
     if (L) { inlay(g, [0, .22, 0], .9, 1, true, 16); put(g, tor(.27, .035, goldM()), [0, 1.2, 0], [Math.PI / 2, 0, 0]); put(g, tor(.27, .035, goldM()), [0, 1.52, 0], [Math.PI / 2, 0, 0]); stars(g, 2.2, 1.3); }
@@ -105,7 +110,7 @@
   /* ゴーリーガミ (Lv.10–12): the goal — the body IS the goal pocket at the end of the table, its slot is the wolf's mouth, the rail above
      it the brow, the wolf's ears on top, goalie pads for arms. R a goalie mask, SR a chest protector and big blocker pads, SSR gold */
   function goal(sp, tier) {
-    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), rail = pl(0x8a94a8, { rough: .4 }), box = pl(0x3a3f4e, { rough: .5 }), wht = pl(0xeef0f6);
+    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), rail = tier >= 3 ? goldM() : tier >= 2 ? chromeM() : pl(0x8a94a8, { rough: tier >= 1 ? .25 : .4 }), box = lad(tier, 0x3a3f4e), wht = pl(0xeef0f6);
     K.sq(g, box, [0, .86, -.04], [1.36, 1.6, .9], .22);
     K.sq(g, rail, [0, .86, .38], [1.44, 1.66, .12], .22);
     // the goal slot (the mouth): a dark opening with the net inside and the red crease line under it
@@ -122,7 +127,7 @@
       mk.position.set(0, 1.22, .5); mk.scale.set(1.6, .9, 1); g.add(mk); hat(g, 'helmet', [0xeef0f6, L ? 0xffd65a : RED], L, [0, 1.74, .08], .8);
       const st = new T.Group(), sm = pl(0x8a5a38, { rough: .6 }); put(st, mesh(new T.BoxGeometry(.07, 1.3, .07), sm), [0, .65, 0]); K.sq(st, sm, [.2, .02, 0], [.5, .1, .1], .3); put(st, mesh(new T.BoxGeometry(.08, .2, .08), pl(0x2a2d36)), [0, 1.2, 0]); st.position.set(1.15, .05, .3); st.rotation.z = .12; g.add(st); }
     if (R2) { const pd = pl(RED, { rough: .6 }); K.sq(g, pd, [0, .88, .52], [.9, .24, .1], .4); [-1, 1].forEach(s => K.sq(g, pd, [s * .86, .8, .3], [.32, .72, .14], .4)); K.sq(g, pl(0xffffff), [-1.06, .9, .3], [.06, .5, .44], .3); }
-    if (L) { frame(g, 0, .86, .46, 1.4, 1.62); stars(g, 2.25, 1.45); }
+    if (L) stars(g, 2.25, 1.45);
     g.userData.head = [1.3, .8, .1]; g.userData.top = [0, 2.1, 0, 0];
     return alive(g, eyes);
   }
@@ -131,17 +136,17 @@
      the red centre circle, the rails round it, a bull's horns and nose ring. R the air jets puff and a helmet, SR the rink boards as armour
      with the red stripe, SSR gold */
   function surface(sp, tier) {
-    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), rail = pl(BLUE, { rough: .45 }), side = pl(0xdfe6f0, { rough: .4 });
+    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), rail = lad(tier, BLUE), side = pl(0xdfe6f0, { rough: .4 });
     K.sq(g, side, [0, 1.0, 0], [1.3, 1.7, .4], .15); K.sq(g, rail, [0, 1.0, -.05], [1.44, 1.84, .34], .2);
     const fc = noShadow(mesh(new T.PlaneGeometry(1.2, 1.6), rinkTex('s', true, false))); fc.position.set(0, 1.0, .205); g.add(fc);
     [-1, 1].forEach(s => { put(g, cone(.08, .36, pl(0xfff4dc), 12), [s * .58, 2.0, 0], [0, 0, -s * .6]); blob(g, rail, [s * .82, 1.0, .06], [.12, .26, .14], [0, 0, s * .5]); K.sq(g, side, [s * .34, .1, .1], [.34, .16, .34], .4); });
     K.sq(g, pl(0xf0dcc8), [0, 1.18, .28], [.42, .26, .14], .5); [-1, 1].forEach(s => blob(g, fixed(INK), [s * .09, 1.18, .36], [.03, .03, .01])); put(g, tor(.07, .018, fixed(0xc8ccd8, { rough: .3 })), [0, 1.08, .36]);
     const surf = flatS(0, 1.46, .22);
     const eyes = face(g, surf, { er: .09, gap: .26, v: 0, mouth: 'none', by: .1, bx: .14 }); brows(g, surf, .26, .17, .35);
-    if (R1) { [[-.4, 1.95], [.36, 2.05], [0, 2.2]].forEach(([x0, y0]) => puff(g, [x0, y0, .1], .14)); hat(g, 'helmet', [RED, L ? 0xffd65a : 0xffffff], L, [0, 1.92, -.02], .7); }
+    if (R1) { [[-.4, 1.95], [.36, 2.05], [0, 2.2]].forEach(([x0, y0]) => puff(g, [x0, y0, .1], .14)); hat(g, 'bandana', [RED], L, [0, 1.95, -.02], .7); }
     if (R2) { const bd = pl(0xffffff, { rough: .5 }); K.sq(g, bd, [0, .42, .3], [1.46, .3, .12], .3); put(g, mesh(new T.BoxGeometry(1.44, .06, .02), pl(RED)), [0, .52, .37]); [-1, 1].forEach(s => K.sq(g, bd, [s * .8, .9, .1], [.14, 1.1, .44], .3));
       const st = new T.Group(), sm = pl(0x8a5a38, { rough: .6 }); put(st, mesh(new T.BoxGeometry(.07, 1.5, .07), sm), [0, .75, 0]); K.sq(st, sm, [.22, .02, 0], [.52, .1, .1], .3); put(st, mesh(new T.BoxGeometry(.08, .22, .08), pl(0x2a2d36)), [0, 1.4, 0]); st.position.set(1.05, .05, .35); st.rotation.z = .12; g.add(st); }
-    if (L) { frame(g, 0, 1.0, .23, 1.24, 1.64); inlay(g, [0, 1.0, .24], .22, 1, false, 8); stars(g, 2.35, 1.4); }
+    if (L) { inlay(g, [0, 1.0, .22], .22, 1, false, 8); stars(g, 2.35, 1.4); }
     g.userData.head = [1.3, .8, .1]; g.userData.top = [0, R1 ? 2.35 : 2.1, 0, 0];
     return alive(g, eyes);
   }
@@ -152,7 +157,7 @@
     x.fillStyle = gold ? '#ffd65a' : '#ff3a3a'; x.shadowColor = x.fillStyle; x.shadowBlur = 12; x.font = '900 78px "Courier New",monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('7', W * .22, H * .55); x.fillText('5', W * .78, H * .55);
     x.fillStyle = '#ffd23a'; x.shadowColor = '#ffd23a'; x.font = '900 34px "Courier New",monospace'; x.fillText('0:42', W / 2, H * .55); });
   function board(sp, tier) {
-    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), cas = fixed(0x23262e, { rough: .45 }), feath = pl(0xb08a68);
+    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), cas = lad(tier, 0x23262e), feath = pl(0xb08a68);
     K.sq(g, cas, [0, 1.0, 0], [1.5, 1.4, .6], .2);
     K.sq(g, fixed(0x101218), [0, 1.42, .3], [1.2, .5, .04], .3);
     const sc = noShadow(mesh(new T.PlaneGeometry(1.24, .58), scoreTex(false))); sc.position.set(0, .78, .305); g.add(sc);
@@ -165,7 +170,7 @@
     if (R1) { hat(g, 'mortar', [0x2a2a38, BLUE], L, [0, 1.72, -.02], .8); const wh = new T.Group(); put(wh, tor(.3, .01, pl(RED)), [0, 0, 0], [Math.PI / 2 - .3, 0, 0]); K.sq(wh, fixed(0xc8ccd8, { rough: .25 }), [-.86, -.4, .3], [.14, .08, .08], .4); wh.position.set(0, 1.0, 0); g.add(wh); }
     if (R2) { [-1, 1].forEach(s => { K.sq(g, fixed(0x3a3d48), [s * .96, 1.5, 0], [.3, .4, .4], .3); put(g, cyl(.12, .12, .02, fixed(0x101218), 24), [s * .96, 1.5, .2], [Math.PI / 2, 0, 0]); });
       put(g, cyl(.12, .14, .2, fixed(RED, { glow: .5, rough: .2 }), 20), [0, 2.32, 0]); [-1, 1].forEach(s => put(g, tor(.17, .02, fixed(L ? 0xffd65a : 0x2a2233)), [s * .24, 1.44, .36])); }
-    if (L) { frame(g, 0, .78, .32, 1.3, .64); frame(g, 0, 1.42, .33, 1.22, .52); stars(g, 2.45, 1.45); }
+    if (L) stars(g, 2.45, 1.45);
     g.userData.head = [1.3, .8, .1]; g.userData.top = [0, R1 ? 2.3 : 2.05, 0, 0];
     return alive(g, eyes);
   }
@@ -175,7 +180,7 @@
      on the top corners. R a knit hat and the scarf, SR a varsity sweater round the box and a pennant, UR a gold frame, the trophy cup,
      the cape and the stars */
   function munro(sp, tier) {
-    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), wood = pl(0x9a6a40, { rough: .55 }), fur = pl(0x8a6a50), ice = pl(ICE, { rough: .6 });
+    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), wood = tier >= 2 ? fixed(0x5a2e16, { rough: .08 }) : pl(0x9a6a40, { rough: tier >= 1 ? .35 : .55 }), fur = pl(0x8a6a50), ice = pl(ICE, { rough: .6 });
     const W = 1.5, H = .9, D = 1.1, y0 = .2;
     [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([a, b]) => blob(g, fur, [a * .52, .1, b * .38], [.17, .1, .17]));
     if (R2) { const sw = pl(0x2a4a8a, { rough: .8 }); K.sq(g, sw, [0, y0 + .32, 0], [W + .1, .5, D + .1], .25); [0, 1].forEach(i => put(g, mesh(new T.BoxGeometry(W + .12, .05, D + .12), pl(0xffffff)), [0, y0 + .18 + i * .14, 0])); }
@@ -194,7 +199,7 @@
     const eyes = face(g, surf, { er: .09, gap: .28, v: 0, mouth: 'none', by: .14, bx: .14 }); brows(g, surf, .28, .17, .25);
     if (R1) { const sc = pl(RED); put(g, tor(.5, .06, sc), [.0, top + .2, -.42], [Math.PI / 2, 0, 0], [1, .5, 1]); }
     if (R2) { const pn = new T.Group(); put(pn, cyl(.015, .015, .9, pl(0x8a5a38), 6), [0, .45, 0]); const f = mesh(new T.ConeGeometry(.14, .56, 3), pl(0x2a4a8a)); f.rotation.z = -Math.PI / 2; f.scale.z = .2; f.position.set(.28, .78, 0); pn.add(f); pn.position.set(W / 2 + .1, top, -.4); g.add(pn); }
-    if (L) { frame(g, 0, y0 + H / 2, D / 2 + .01, W - .04, H - .04); }
+    if (L) { const gm = goldM(); [[0, y0 + .02, D / 2 + .01, W, .05], [0, top + .13, D / 2 + .01, W, .05]].forEach(([x0, yy, z0, w, h]) => put(g, mesh(new T.BoxGeometry(w, h, .04), gm), [x0, yy, z0])); }   /* SSR: gold mouldings along the walnut box's own edges */
     if (L) { const cup = new T.Group(), gm = goldM(); put(cup, cyl(.12, .18, .12, gm, 24), [0, .06, 0]); put(cup, cyl(.04, .06, .26, gm, 16), [0, .25, 0]); put(cup, cyl(.26, .1, .3, gm, 24), [0, .52, 0]); [-1, 1].forEach(s => put(cup, tor(.08, .02, gm), [s * .26, .52, 0], [0, 0, Math.PI / 2]));
       cup.position.set(-.3, top + .02, -.2); g.add(cup); stars(g, top + 1.0, 1.55); }
     g.userData.head = [1.4, .9, .1]; g.userData.top = [0, top + (L ? .9 : .5), 0, 0];
@@ -227,6 +232,6 @@
         const c = o.material && o.material.color; if (r < .09 && !(o.material && o.material.transparent) && !(c && c.r + c.g + c.b < .45)) o.material = mats[k++ % mats.length]; }); }   // (not the dark bits: noses, holes)
     return g; };
   const BODIES = { puck, arcade, striker, goal, surface, board, munro, fuwarink };
-  AtlasBoss3D.body('hockey', (sp, tier) => { const b = (BODIES[sp.m.body] || puck)(sp, tier); return treasure(b, tier); });
+  AtlasBoss3D.body('hockey', (sp, tier) => { const b = (BODIES[sp.m.body] || puck)(sp, tier); return b; });
   AtlasBoss3D.guide('fuwarink', 'hockey', { body: 'fuwarink', c: [BLUE, 0xffffff, RED] });
 })();
