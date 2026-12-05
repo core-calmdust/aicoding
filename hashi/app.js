@@ -161,7 +161,7 @@ addEventListener('resize', moveTabs);
 // (only a press on the spot where ‹ was: a quick, deliberate tap elsewhere on the list still opens its stage — back.js taps right away)
 let leftPlayT = 0, leftPlayR = null;
 const fromPlayJust = ev => { if (performance.now() - leftPlayT >= 400 || !leftPlayR || !ev) return false; const r = leftPlayR, m = 6; return ev.clientX >= r.left - m && ev.clientX <= r.right + m && ev.clientY >= r.top - m && ev.clientY <= r.bottom + m; };
-function show(id) { if (document.body.dataset.screen === 'play' && id !== 'play') { leftPlayT = performance.now(); const b = document.getElementById('pBack'); leftPlayR = b ? b.getBoundingClientRect() : null; } showN++; cancelAuto(); if (id !== 'play') { const ov = document.getElementById('clearOv'), lx = document.getElementById('lvx'); if (ov && !ov.hidden) closeClear(); if (lx && !lx.hidden) { lvxT.forEach(clearTimeout); lvxT = []; lx.classList.remove('on', 'out', 'ff'); lx.hidden = true; lx.innerHTML = ''; } } moveTabs(); navNote(id); $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; if (id !== 'play') stopTimer(); if (STAGES) renderSG(); window.scrollTo(0, 0); }
+function show(id) { if (document.body.dataset.screen === 'play' && id !== 'play') { leftPlayT = performance.now(); const b = document.getElementById('pBack'); leftPlayR = b ? b.getBoundingClientRect() : null; } showN++; cancelAuto(); if (id !== 'play') { const ov = document.getElementById('clearOv'), lx = document.getElementById('lvx'); if (ov && !ov.hidden) closeClear(); if (lx && !lx.hidden) { lvxT.forEach(clearTimeout); lvxT = []; lx.classList.remove('on', 'out', 'ff'); lx.hidden = true; lx.innerHTML = ''; } } moveTabs(); navNote(id); $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; if (id !== 'play') stopTimer(); requestAnimationFrame(() => { const t = document.querySelector('#home .top'); if (t && t.offsetHeight) document.body.style.setProperty('--topH', t.offsetHeight + 'px'); }); if (STAGES) renderSG(); window.scrollTo(0, 0); }
 // the page's colours follow the skin worn (2026-12-02 ユーザー「ボタンカラーなどはスキンで変わるように（デフォは今のリーフでもいいけど）」):
 // the bars, the buttons and the soft fills take the hue of the skin's page colour (light skins: the leaf page; dark skins: the night
 // page); no skin, or a skin with almost no colour, keeps the leaf colours. The theme is no longer chosen in the settings.
@@ -662,7 +662,7 @@ function fitFrame(P) {
   w.style.width = w.style.height = w.style.flex = w.style.alignSelf = ''; pl.style.removeProperty('--fw');
   if (!framed() || !board || !P) { if (board) board.unframe(); return; }
   const cs = getComputedStyle(pl), top = $('#home .top');
-  if (top && !TABP.matches) document.body.style.setProperty('--topH', top.offsetHeight + 'px');
+  if (top && top.offsetHeight) document.body.style.setProperty('--topH', top.offsetHeight + 'px');
   const px = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), py = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
   let aw, ah, chip = 0;
   if (PCW.matches) { const gap = parseFloat(cs.columnGap) || 20; const own = getComputedStyle($('.pctl')).gridColumnStart === '3'; aw = pl.clientWidth - px - $('.pleft').offsetWidth - (own ? $('.pctl').offsetWidth + gap * 2 : gap); ah = pl.clientHeight - py; }
@@ -680,18 +680,22 @@ function fitFrame(P) {
   if (TALLW.matches) {
     // the strips above and under the board are as wide as the board: as wide as the window allows, but no wider than the board is tall
     const gap = parseFloat(cs.rowGap) || 16, free = () => pl.clientHeight - py - $('.pleft').offsetHeight - $('.pctl').offsetHeight - gap * 2;
-    pl.style.setProperty('--fw', aw + 'px');
-    fw = Math.floor(Math.min(aw, Math.max(free(), Math.min(aw, 920))));
-    pl.style.setProperty('--fw', fw + 'px'); fh = Math.floor(free());
+    // (2026-12-05 ユーザー「2枚目のサイズ感」: at 1820×1870 the board is about 1271 px square)
+    // the strips are a fixed share of the board's width, so the square board that fills the height has a closed form:
+    // fw + fw·k = the free height (k measured at a trial width); never wider than the window allows
+    fw = Math.floor(Math.min(aw, 1270)); pl.style.setProperty('--fw', fw + 'px');
+    const k = ($('.pleft').offsetHeight + $('.pctl').offsetHeight) / fw, room = free() + $('.pleft').offsetHeight + $('.pctl').offsetHeight;
+    fw = Math.floor(Math.max(320, Math.min(aw, room / (1 + k))));
+    pl.style.setProperty('--fw', fw + 'px'); fh = Math.min(fw, Math.floor(free()));
   } else if (PCW.matches) { fw = Math.floor(Math.min(aw, ah * 1.4)); fh = Math.floor(ah); }
   else { fw = aw; fh = ah; }
   ah = fh; aw = fw;
   place(aw, ah);
   // the last word: nothing may hide under the header or below the window (the board gives way)
   for (let k = 0; k < 4; k++) {
-    const hb = top && !TABP.matches ? top.getBoundingClientRect().bottom : 0, vh = window.innerHeight;
+    const hb = top ? top.getBoundingClientRect().bottom : 0, vh = window.innerHeight;
     // (the screen may still be sliding in — its entrance animation moves it; measure from where it will rest)
-    const dy = pl.getBoundingClientRect().top - (TABP.matches ? 0 : pl.offsetTop - window.scrollY);
+    const dy = pl.getBoundingClientRect().top - (pl.offsetTop - window.scrollY);
     const items = [$('.pleft'), $('.pctl'), w].map(e => { const r = e.getBoundingClientRect(); return { top: r.top - dy, bottom: r.bottom - dy, height: r.height }; }).filter(r => r.height > 0);
     const over = Math.max(0, Math.max(...items.map(r => r.bottom)) - (vh - 6), (hb + 6) - Math.min(...items.map(r => r.top)));
     if (over < 1) break; ah -= over * (TALLW.matches || TABP.matches ? 1 : 2) + 2; place(aw, ah);

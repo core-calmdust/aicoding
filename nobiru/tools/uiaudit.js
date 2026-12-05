@@ -15,12 +15,13 @@ const OUT = process.argv[2] || '/tmp/nobi-ui'; fs.mkdirSync(OUT, { recursive: tr
 const SIZES = [[1920, 1080, 1], [1440, 900, 1], [1024, 768, 2], [390, 844, 3]].filter(([w]) => !process.env.UA_W || process.env.UA_W.split(',').includes(String(w)));
 const TONES = (process.env.UA_T || 'day,night').split(',');
 const LANGS = (process.env.UA_L || 'ja,de,ar,ru,hi').split(',');
-const ALL = ['home', 'stages', 'level', 'play', 'clear', 'lvdone', 'settings', 'rules', 'gacha', 'zukan', 'rank'], MAIN = ['home', 'play', 'clear', 'settings', 'level'];
+const ALL = (process.env.UA_S || 'home,stages,level,play,clear,lvdone,settings,rules,gacha,zukan,rank,flow').split(','), MAIN = ['home', 'play', 'clear', 'settings', 'level'];
 function audit(o) {
   const out = { center: [], overlap: [], overflow: [], type: [], contrast: [], tap: [] };
   const vis = e => { if (!e || !e.getClientRects().length) return false; const s = getComputedStyle(e); if (s.visibility === 'hidden' || +s.opacity === 0) return false; const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
   const name = e => (e.id ? '#' + e.id : e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '')) + (e.textContent ? ' «' + e.textContent.trim().slice(0, 14) + '»' : '');
   const phone = innerWidth < 760, wide = innerWidth >= 1000 && innerHeight >= 560;
+  const scrolledAway = e => { const r = e.getBoundingClientRect(), cy = (r.top + r.bottom) / 2, cx = (r.left + r.right) / 2; for (let p = e.parentElement; p; p = p.parentElement) { const ps = getComputedStyle(p); if (/auto|scroll/.test(ps.overflowY + ps.overflowX) && p !== document.documentElement && p !== document.body) { const q = p.getBoundingClientRect(); return { inside: true, away: cy < q.top || cy > q.bottom || cx < q.left || cx > q.right }; } } return { inside: false, away: false }; };
   const ov = !document.getElementById('clearOv').hidden ? document.querySelector('#clearOv .cbox') : !document.getElementById('mw').hidden ? document.querySelector('#mw .modal') : !document.getElementById('rulesWrap').hidden ? document.querySelector('#rulesWrap .modal') : null;
   const scope = ov || document.querySelector('.screen:not([hidden])') || document.body;
   // centre
@@ -64,10 +65,37 @@ function audit(o) {
   // tap
   for (const e of scope.querySelectorAll('button, a[href], [role=tab], [role=radio], input')) { if (!vis(e) || e.disabled) continue; if (e.closest('.hfr-prog, .mcal, .dd, .top .brand')) continue; const r = e.getBoundingClientRect(); let w = r.width, h = r.height; const af = getComputedStyle(e, '::after'); if (af.content && af.content !== 'none' && af.position === 'absolute') { w = Math.max(w, parseFloat(af.width) || 0); h = Math.max(h, parseFloat(af.height) || 0); }
     if (w < 43.5 || h < 43.5) out.tap.push(`${name(e)} ${Math.round(w)}×${Math.round(h)}`); }
+  // clipping: text pushed off the window or cut by a box that hides overflow (review 3: the guide cut at the bottom)
+  out.clip = [];
+  for (const e of scope.querySelectorAll('p, span, b, small, h2, h3, h4, button, a, label, em, i')) { if (!e.childNodes.length || !e.textContent.trim() || !vis(e) || e.closest('svg, .aqfx, [aria-hidden="true"]')) continue; const r = e.getBoundingClientRect();
+    if (!scrolledAway(e).inside && (r.right > innerWidth + 1 || r.left < -1 || (r.bottom > innerHeight + 1 && !ov && document.body.dataset.screen === 'play'))) out.clip.push(`${name(e)} off the window`);
+    for (let p = e.parentElement; p && p !== scope.parentElement; p = p.parentElement) { const ps = getComputedStyle(p); if (/auto|scroll/.test(ps.overflowY + ps.overflowX)) break; if (/hidden|clip/.test(ps.overflow + ps.overflowY + ps.overflowX)) { const q = p.getBoundingClientRect(); if (r.bottom > q.bottom + 2 || r.right > q.right + 2 || r.top < q.top - 2 || r.left < q.left - 2) { out.clip.push(`${name(e)} cut by ${name(p).slice(0, 30)}`); } break; } } }
+  if (document.body.dataset.screen === 'play' && !ov && document.documentElement.scrollHeight > innerHeight + 2) out.clip.push(`play page ${document.documentElement.scrollHeight}px tall`);
+  // layout facts: edges, gaps, plate sizes (listed in the report, judged by eye and by the rules below)
+  const L = {}; const R = e => { if (!e || !vis(e)) return null; const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; };
+  if (document.body.dataset.screen === 'play' && window.NobiApp && NobiApp.board && NobiApp.board.puzzle && !ov) { const B = NobiApp.board, m = B.metrics, wr = document.getElementById('pBoardWrap').getBoundingClientRect(), k = m.cs / 16;
+    L.frame = [Math.round(wr.left + m.x0 - 7 * k), Math.round(wr.top + m.y0 - 10 * k), Math.round(wr.left + m.x0 + B.puzzle.w * m.cs + 7 * k), Math.round(wr.top + m.y0 + B.puzzle.h * m.cs + 7 * k)];
+    L.side = R(document.getElementById('pSide')); L.ctl = R(document.querySelector('.pctl')); L.bar = R(document.querySelector('.pbar')); L.pal = R(document.getElementById('pPal')); L.note = R(document.getElementById('pNote'));
+    const wl = document.getElementById('play').classList.contains('wl'), wt = document.getElementById('play').classList.contains('wt');
+    out.align = [];
+    if (wl && !wt && L.side && L.ctl) { const fh = L.frame[3] - L.frame[1]; if (fh >= 420) { for (const [n, b] of [['left column', L.side], ['right column', L.ctl]]) { if (Math.abs(b[1] - L.frame[1]) > 2) out.align.push(`${n} top ${b[1]} ≠ frame ${L.frame[1]}`); if (Math.abs(b[3] - L.frame[3]) > 2) out.align.push(`${n} bottom ${b[3]} ≠ frame ${L.frame[3]}`); } }
+      if (Math.abs((L.side[2] - L.side[0]) - (L.ctl[2] - L.ctl[0])) > 2) out.align.push(`columns ${L.side[2] - L.side[0]} / ${L.ctl[2] - L.ctl[0]} wide`);
+      if (Math.abs(L.side[0] - (innerWidth - L.ctl[2])) > 2) out.align.push(`outer margins ${L.side[0]} / ${innerWidth - L.ctl[2]}`); }
+    if (wt && L.side && L.ctl) { if (Math.abs(L.side[0] - L.ctl[0]) > 2 || Math.abs(L.side[2] - L.ctl[2]) > 2) out.align.push(`row ${L.side[0]}–${L.side[2]} / band ${L.ctl[0]}–${L.ctl[2]}`);
+      const kids = [...document.getElementById('pSide').children].filter(vis).map(R); const tops = new Set(kids.map(b => b[1])), hs = new Set(kids.map(b => b[3] - b[1])); if (tops.size > 1 || hs.size > 1) out.align.push(`row plates tops ${[...tops]} heights ${[...hs]}`); }
+    if (!wl && L.pal && L.ctl) { if (Math.abs(L.pal[0] - L.frame[0]) > 3 || Math.abs(L.pal[2] - L.frame[2]) > 3) out.align.push(`label ${L.pal[0]}–${L.pal[2]} vs frame ${L.frame[0]}–${L.frame[2]}`); if (Math.abs(L.ctl[0] - L.frame[0]) > 3 || Math.abs(L.ctl[2] - L.frame[2]) > 3) out.align.push(`band ${L.ctl[0]}–${L.ctl[2]} vs frame ${L.frame[0]}–${L.frame[2]}`); }
+    // the plates as one part: padding and frame
+    out.parts = [...document.querySelectorAll('#play .pbar, #play .ppal, #play .pnote, #play .pctl')].filter(vis).map(e => { const c = getComputedStyle(e); return `${e.className.split(' ')[0]} pad ${c.paddingTop}/${c.paddingLeft} bg ${c.backgroundColor.slice(0, 24)}`; });
+    // the gaps between the plates in a column
+    const col = document.getElementById('pSide'); if (col && vis(col)) { const kids = [...col.children].filter(vis).map(R); out.gaps = []; for (let i = 1; i < kids.length; i++) out.gaps.push(wt ? kids[i][0] - kids[i - 1][2] : kids[i][1] - kids[i - 1][3]); }
+  }
+  // spacing steps on the page column: gaps between stacked sections
+  const colm = document.querySelector('.screen:not([hidden]) .hwrap, .screen:not([hidden]) .lwrap'); if (colm && !ov) { const kids = [...colm.querySelectorAll(':scope > *')].filter(vis).map(R); out.gaps = (out.gaps || []).concat(kids.slice(1).map((b, i) => b[1] - kids[i][3])); }
+  out.L = L;
   return out;
 }
 (async () => {
-  const b = await W.browser(); const rows = [];
+  const b = await W.browser(); const rows = [], facts = [];
   try {
     for (const [w, h, dpr] of SIZES) for (const tn of TONES) for (const lang of LANGS) {
       if (lang !== 'ja' && tn !== 'day') continue;
@@ -78,8 +106,27 @@ function audit(o) {
       const open = async q => { await pg.goto(W.BASE + 'nobiru/?mock=1' + (q || ''), { timeout: 180000 }); await pg.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 180000 }); await pg.waitForTimeout(1100); };
       const skip = async () => { for (let i = 0; i < 8; i++) { const on = await pg.evaluate(() => { const e = document.getElementById('lvx'); return !!(e && !e.hidden); }); if (!on) break; await pg.evaluate(() => { const e = document.getElementById('lvx'); e.onpointerdown && e.onpointerdown(); e.onpointerdown && e.onpointerdown(); }); await pg.waitForTimeout(500); } };
       const solve = async () => { await pg.evaluate(() => { const B = NobiApp.board, P = B.puzzle, E = NobiApp.E; for (let i = 1; i < P.sol.length; i++) { if (B.state.path.length > i) continue; B.go(E.dirOf(P, B.state.path[B.state.path.length - 1], P.sol[i])); } }); await pg.waitForFunction(() => !document.getElementById('clearOv').hidden, null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(2600); };
-      const take = async scr => { const r = await pg.evaluate(audit); await pg.screenshot({ path: `${OUT}/${w}x${h}-${tn}-${lang}-${scr}.png` }); for (const k of ['center', 'overlap', 'overflow', 'type', 'contrast', 'tap']) rows.push({ tag, scr, k, v: r[k], c: r.centerVal }); };
-      const list = lang === 'ja' ? ALL : MAIN;
+      const pixContrast = async () => {   // text over pictures: the background read from the screenshot's pixels round the text box
+        const buf = await pg.screenshot({ type: 'png' });
+        return pg.evaluate(async b64 => { const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode(); const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); const sx = img.width / innerWidth;
+          const L = (r, g2, b) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(r) + .7152 * f(g2) + .0722 * f(b); };
+          const c1 = document.createElement('canvas'); c1.width = c1.height = 1; const x1 = c1.getContext('2d', { willReadFrequently: true });
+          const rgb = c => { x1.clearRect(0, 0, 1, 1); x1.fillStyle = c; x1.fillRect(0, 0, 1, 1); return x1.getImageData(0, 0, 1, 1).data; };
+          const ov = !document.getElementById('clearOv').hidden ? document.querySelector('#clearOv .cbox') : !document.getElementById('mw').hidden ? document.querySelector('#mw .modal') : !document.getElementById('rulesWrap').hidden ? document.querySelector('#rulesWrap .modal') : null;
+          const scope = ov || document.querySelector('.screen:not([hidden])') || document.body; const out = [], seen = new Set();
+          const tw = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+          while (tw.nextNode()) { const e = tw.currentNode.parentElement; if (!e || seen.has(e) || !tw.currentNode.textContent.trim()) continue; seen.add(e); if (e.closest('svg, .aqfx, [aria-hidden="true"], .cstars, .tabs button, [disabled], .ctitle')) continue;
+            const r = e.getBoundingClientRect(); if (r.width < 4 || r.height < 4 || r.bottom < 0 || r.top > innerHeight) continue; const cs = getComputedStyle(e); if (+cs.opacity < .5) continue; { const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!hit || !(e.contains(hit) || hit.contains(e))) continue; } { let away = false; for (let p = e.parentElement; p; p = p.parentElement) { const ps = getComputedStyle(p); if (/auto|scroll/.test(ps.overflowY) && p !== document.documentElement && p !== document.body) { const q = p.getBoundingClientRect(); away = r.top < q.top - 1 || r.bottom > q.bottom + 1; break; } } if (away) continue; }   /* (only what is really on top: not rows scrolled under a box) */
+            // the background: the most common colour inside the text's box (the letters cover the smaller part of it)
+            const fg = rgb(cs.color); const cnt = {}, col = {}; let best = null, bn = 0;
+            for (let iy = 0; iy < 6; iy++) for (let ix = 0; ix < 12; ix++) { const x = r.left + (ix + .5) / 12 * r.width, y = r.top + (iy + .5) / 6 * r.height; if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue; const d = g.getImageData(Math.floor(x * sx), Math.floor(y * sx), 1, 1).data; const q = (d[0] >> 3) + ',' + (d[1] >> 3) + ',' + (d[2] >> 3); cnt[q] = (cnt[q] || 0) + 1; col[q] = d; if (cnt[q] > bn) { bn = cnt[q]; best = d; } }
+            // the letters can be the commonest colour in a tight box: of the three commonest colours, the one farthest from the letters is the background
+            let worst = 99; const top = Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x]).slice(0, 3).filter(q => cnt[q] >= 8); const a0 = L(fg[0], fg[1], fg[2]);
+            if (top.length) { worst = Math.max(...top.map(q => { const d = col[q], bb = L(d[0], d[1], d[2]); return (Math.max(a0, bb) + .05) / (Math.min(a0, bb) + .05); })); }
+            const fz = parseFloat(cs.fontSize), large = fz >= 24 || (fz >= 18.66 && +cs.fontWeight >= 700); if (worst < (large ? 3 : 4.5) && worst < 99) out.push(`${e.tagName.toLowerCase()}«${e.textContent.trim().slice(0, 12)}» ${worst.toFixed(2)}`); }
+          return out; }, buf.toString('base64')); };
+      const take = async scr => { const r = await pg.evaluate(audit); r.contrast = r.contrast.concat((await pixContrast()).filter(x => !r.contrast.some(y => y.includes(x.split('»')[0].split('«')[1])))).slice(0, 40); await pg.screenshot({ path: `${OUT}/${w}x${h}-${tn}-${lang}-${scr}.png` }); for (const k of ['center', 'overlap', 'overflow', 'type', 'contrast', 'tap', 'clip', 'align']) rows.push({ tag, scr, k, v: r[k] || [], c: r.centerVal }); facts.push({ tag, scr, L: r.L, gaps: r.gaps, parts: r.parts }); };
+      const list = lang === 'ja' ? ALL : MAIN.filter(x => ALL.includes(x));
       for (const scr of list) {
         try {
           if (scr === 'home') { await open(); await take(scr); }
@@ -88,6 +135,8 @@ function audit(o) {
           else if (scr === 'play') { await open('&stage=12-30'); await skip(); await pg.waitForTimeout(500); await take(scr); }
           else if (scr === 'clear') { await open('&stage=2-3'); await skip(); await solve(); await take(scr); }
           else if (scr === 'lvdone') { await open('&stage=2-30'); await skip(); await solve(); await pg.waitForTimeout(1500); await take(scr); }
+          else if (scr === 'flow') { await open(); await pg.evaluate(() => { const t = document.querySelector('#tabs button[data-t="stages"]'); t && t.click(); }); await pg.waitForTimeout(400); await pg.evaluate(() => { const lv = document.querySelectorAll('#lvGrid .lv')[0]; lv && lv.click(); }); await pg.waitForTimeout(700); await pg.evaluate(() => { const t = document.querySelector('#stGrid .stt'); t && t.click(); }); await pg.waitForTimeout(900); await skip(); await solve(); await pg.evaluate(() => { const b = document.getElementById('cList'); b && b.click(); }); await pg.waitForTimeout(900); await pg.evaluate(() => { const b = document.getElementById('lvBack'); b && b.click(); }); await pg.waitForTimeout(900);
+            const fz = await pg.evaluate(() => parseFloat(getComputedStyle(document.querySelector('#logo span')).fontSize)); const fresh = await pg.evaluate(() => { const sp = document.querySelector('#logo span'); return parseFloat(getComputedStyle(sp).fontSize); }); await take(scr); rows.push({ tag, scr, k: 'clip', v: fz < 16 && !phone ? [`title ${fz}px after the trip`] : [] }); }
           else if (scr === 'settings') { await open(); await pg.click('#btnSet'); await pg.waitForTimeout(600); await take(scr); }
           else if (scr === 'rules') { await open(); await pg.click('#btnHelp'); await pg.waitForTimeout(1000); await take(scr); }
           else if (scr === 'gacha' || scr === 'zukan' || scr === 'rank') { await open(); await pg.evaluate(k => { const M = NobiApp.M; if (k === 'gacha') M.openGacha(); else if (k === 'zukan') M.openZukan(); else { const b = document.getElementById('pRk'); if (b) b.click(); else { const t = document.querySelector('#tabs button[data-t="me"]'); t && t.click(); const x = document.querySelector('#meP [data-me="rk"]'); x && x.click(); } } }, scr); await pg.waitForTimeout(1000); await take(scr); }
@@ -97,10 +146,12 @@ function audit(o) {
     }
   } finally { await b.close(); }
   // scores: 10 − (screens with an issue in that criterion ÷ screens × 10), rounded down to halves
-  const crit = ['center', 'overlap', 'overflow', 'type', 'contrast', 'tap'], shots = new Set(rows.map(r => r.tag + r.scr)).size; const sc = {};
+  const crit = ['center', 'overlap', 'overflow', 'type', 'contrast', 'tap', 'clip', 'align'], shots = new Set(rows.map(r => r.tag + r.scr)).size; const sc = {};
   for (const k of crit) { const badS = new Set(rows.filter(r => r.k === k && r.v.length).map(r => r.tag + r.scr)).size; sc[k] = Math.floor((10 - badS / shots * 10) * 2) / 2; }
   const issues = rows.filter(r => r.v.length);
-  fs.writeFileSync(`${OUT}/audit.json`, JSON.stringify({ scores: sc, shots, issues }, null, 1));
+  const gapSet = {}; facts.forEach(f => (f.gaps || []).forEach(g => { gapSet[g] = (gapSet[g] || 0) + 1; }));
+  fs.writeFileSync(`${OUT}/audit.json`, JSON.stringify({ scores: sc, shots, issues, gaps: gapSet, facts }, null, 1));
+  console.log('gaps used (px: count):', JSON.stringify(gapSet));
   console.log(`uiaudit: ${shots} screens`); console.log(JSON.stringify(sc));
   for (const r of issues.slice(0, 120)) console.log(`  ${r.tag} ${r.scr} [${r.k}] ${r.v.slice(0, 4).join(' | ')}${r.v.length > 4 ? ` (+${r.v.length - 4})` : ''}`);
 })();

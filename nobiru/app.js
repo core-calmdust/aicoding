@@ -155,11 +155,15 @@ addEventListener('resize', moveTabs);
 })();
 // (2026-12-05 ユーザー「橋やアナゴンもヘッダは出しっぱなしでOK」) a wide window keeps the shared header over the play screen too (its
 // rules, settings and home work in one tap); a phone keeps the board's height (the play bar's ‹ is the way back)
-function moveTop(id) { const tp = document.querySelector('header.top'), home = $('#home'), play = $('#play'); if (!tp || !home || !play) return;
-  const want = id === 'play' && matchMedia('(min-width:1000px) and (min-height:560px)').matches ? play : home; if (tp.parentNode !== want) want.prepend(tp); document.body.classList.toggle('ptop', want === play); }
-addEventListener('resize', () => { if (document.body.dataset.screen === 'play') { moveTop('play'); if (board) setTimeout(() => board.resize(), 0); } });
+// (2026-12-05 ユーザー「上のメニューバー（共通ヘッダー）は常に出ているように」) on a PC or a tablet the shared header stays at the top of every
+// screen (it lives over the screens and sticks to the top); a phone keeps it on the home only (the board's height comes first)
+function moveTop(id) { const tp = document.querySelector('header.top'), home = $('#home'), app = $('#app'); if (!tp || !home || !app) return;
+  const wide = matchMedia('(min-width:1000px) and (min-height:560px)').matches, want = wide ? app : home;
+  if (tp.parentNode !== want) { want.prepend(tp); } document.body.classList.toggle('hfix', wide); document.body.classList.toggle('ptop', wide && id === 'play');
+  requestAnimationFrame(() => { fitTitle(); document.body.style.setProperty('--hdrH', (wide ? Math.round(tp.getBoundingClientRect().height) : 0) + 'px'); }); }
+addEventListener('resize', () => { moveTop(document.body.dataset.screen); if (document.body.dataset.screen === 'play' && board) setTimeout(() => board.resize(), 0); });
 function show(id) { cancelAuto(); if (window.NobiAqua) NobiAqua.apply(); moveTop(id);   // (a screen change: the aquarium's time may turn — never inside a stage)
-  if (id !== 'play') { const ov = document.getElementById('clearOv'), lx = document.getElementById('lvx'); if (ov && !ov.hidden) closeClear(); if (lx && !lx.hidden) { lvxT.forEach(clearTimeout); lvxT = []; lx.classList.remove('on', 'out', 'ff'); lx.hidden = true; lx.innerHTML = ''; } } moveTabs(); navNote(id); $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; if (id !== 'play') stopTimer(); if (STAGES) renderSG(); window.scrollTo(0, 0); }
+  if (id !== 'play') { const ov = document.getElementById('clearOv'), lx = document.getElementById('lvx'); if (ov && !ov.hidden) closeClear(); if (lx && !lx.hidden) { lvxT.forEach(clearTimeout); lvxT = []; lx.classList.remove('on', 'out', 'ff'); lx.hidden = true; lx.innerHTML = ''; } } moveTabs(); navNote(id); $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; requestAnimationFrame(fitTitle); if (id !== 'play') stopTimer(); if (STAGES) renderSG(); window.scrollTo(0, 0); }
 // the page's colours follow the skin worn (2026-12-02 ユーザー「ボタンカラーなどはスキンで変わるように（デフォは今のリーフでもいいけど）」):
 // the bars, the buttons and the soft fills take the hue of the skin's page colour (light skins: the leaf page; dark skins: the night
 // page); no skin, or a skin with almost no colour, keeps the leaf colours. The theme is no longer chosen in the settings.
@@ -183,7 +187,7 @@ function skinVars(I) {
   // (2026-12-05 ユーザー「AとBを時間帯によって切り替える」) ひる (B): cream signboards with brown ink over bright water; the accent a deeper
   // tint of the eel's hue (white letters on it). よる (A): the night aquarium's deep blue (below).
   if (window.NobiAqua && NobiAqua.tone() === 'day') { const B = 62;
-    return { '--bar': o(.5, .075, B), '--bar2': o(.42, .07, B), '--acc': o(.56, .16), '--acc2': o(.5, .12, h + 20), '--soft': o(.93, .04, 85), '--bg': o(.9, .05, 205), '--card': o(.975, .028, 88), '--board': o(.95, .035, 88), '--line': o(.8, .05, 70), '--mute': o(.5, .05, 55) }; }
+    return { '--bar': o(.5, .075, B), '--bar2': o(.42, .07, B), '--acc': o(.54, .16), '--acc2': o(.45, .12, h + 20), '--soft': o(.93, .04, 85), '--bg': o(.9, .05, 205), '--card': o(.975, .028, 88), '--board': o(.95, .035, 88), '--line': o(.8, .05, 70), '--mute': o(.5, .05, 55) }; }
   return { '--bar': o(.3, .05, W), '--bar2': o(.24, .04, W), '--acc': o(.8, .14), '--acc2': o(.82, .1, h + 30), '--soft': o(.27, .04, W), '--bg': o(.16, .035, W), '--card': o(.22, .04, W), '--board': o(.19, .035, W), '--line': o(.33, .045, W), '--mute': o(.74, .035, W) };
 }
 let themeKey = '';
@@ -205,6 +209,7 @@ function applyTheme(I) {
 // (down to 12 px) until it clears the header's icons, in every language
 function fitTitle() {
   const sp = document.querySelector('#logo span'), ic = document.querySelector('.top .icons'); if (!sp || !ic) return;
+  if (!sp.offsetParent) return;   // (review 3: measured while its screen was hidden, the title shrank to 12 px and stayed so)
   sp.style.fontSize = ''; sp.style.whiteSpace = 'nowrap'; sp.style.letterSpacing = '';
   const rtl = document.documentElement.dir === 'rtl', avail = () => { const a = sp.getBoundingClientRect(), i = ic.getBoundingClientRect(); return rtl ? a.right - i.right - 8 : i.left - a.left - 8; };
   let fs = parseFloat(getComputedStyle(sp).fontSize), g = 0;
@@ -636,6 +641,7 @@ function ensureBoard() {
       saveCur(); updCtl(); },
     onDead: () => { if (!G) return; G.dead++; tip(t('g.dead')); $('#cUndo').classList.add('pulse'); },
     onDone: () => { if (G && board && board.puzzle === G.bp) cleared(); },
+    onLayout: () => playLayout(),
   });
   return board;
 }
@@ -677,6 +683,8 @@ function setupPlay(P, head) {   // (a new stage: the canvas is never left lifted
   show('play'); ensureBoard();
   $('#pLv').textContent = head[0]; $('#pSt').textContent = head[1];
   $('#pLvL').textContent = head[2] || 'LEVEL'; $('#pStL').textContent = head[3] || 'STAGE';
+  // (review 3) a word in the number's place (today's difficulty) is set smaller and never runs into the date
+  $('#pLv').classList.toggle('txt', !/^[\d/]+$/.test(String(head[0]))); $('#pSt').classList.toggle('txt', !/^[\d/]+$/.test(String(head[1])));
   // the rule line under the bar
   const r = rulesOf(P);
   $('#pRule').innerHTML = ''; $('#pRule').hidden = true;   // the rules sit in the line over the board (showPal), not above it
@@ -695,11 +703,57 @@ const sideways = () => matchMedia('(max-height:500px) and (orientation:landscape
 // (2026-12-05 ユーザー「PCだと画面がスカスカ」「文字が小さすぎて盤も小さい」) a wide window: one aquarium exhibit — the room as a big tank in
 // the middle, the stage's plates (the bar, the room's label, the guide) on the left, the buttons on the right (CSS .pside / #play grid)
 const widePlay = () => matchMedia('(min-width:1000px) and (min-height:560px)').matches;
+// (2026-12-05 独立レビュー3「揃い・釣り合い」) the wide play screen is laid out from the room's frame: the board gets the middle (between two
+// side columns of the same width S, margins M and gaps G), and once the room is drawn its frame's top and bottom set the columns' top and
+// bottom (a short room: the columns keep 420 px, centred on it). A tall window: the plates' row over the frame and the button band under it,
+// both exactly the frame's width (at least 720 px). A phone: the room's label and the button band take the frame's width.
+const PL = { M: 32, G: 32, gap: 24, row: 188, band: 96, minCol: 420, minC: 720 };
+function frameRect() { if (!board || !board.puzzle) return null; const m = board.metrics, P = board.puzzle, wr = $('#pBoardWrap').getBoundingClientRect(), k = m.cs / 16;
+  return { l: wr.left + m.x0 - 7 * k, t: wr.top + m.y0 - 10 * k, w: P.w * m.cs + 14 * k, h: P.h * m.cs + 17 * k, wr }; }   // (the frame's opaque pixels, measured: 7 px of art at the sides and bottom, 10 on top)
+function playLayout() {
+  const play = $('#play'), wrap = $('#pBoardWrap'), side = $('#pSide'), ctl = $('.pctl'), bar = $('.pbar'), pal = $('#pPal'); if (!play || !wrap) return;
+  const wide = widePlay(), tall = wide && innerWidth / innerHeight < 1.2;
+  play.classList.toggle('wl', wide); play.classList.toggle('wt', tall); play.classList.toggle('wh', wide && !tall);
+  // the play bar sits in the left column (wide) or at the top (phone)
+  if (wide && bar.parentNode !== side) side.prepend(bar); else if (!wide && bar.parentNode === side) play.insertBefore(bar, side);
+  for (const e of [side, ctl, wrap, pal]) { if (e) { e.style.left = e.style.top = e.style.width = e.style.height = e.style.right = e.style.bottom = ''; } }
+  if (document.body.dataset.screen !== 'play') return;
+  const pr = play.getBoundingClientRect(), hd = document.querySelector('#play > header.top'), hb = hd ? hd.getBoundingClientRect().bottom - pr.top : 0, vw = document.documentElement.clientWidth, vh = innerHeight;
+  if (wide) {
+    const S = Math.round(Math.min(360, Math.max(260, vw * .2)));
+    const row = (G && G.rowFix) || PL.row, box = tall ? { l: PL.M, r: PL.M, t: hb + PL.gap + row + PL.gap, b: PL.M + PL.band + PL.gap } : { l: PL.M + S + PL.G, r: PL.M + S + PL.G, t: hb + PL.gap, b: PL.M };
+    const want = `${box.l}|${box.r}|${box.t}|${box.b}`;
+    if (wrap.dataset.box !== want) { wrap.dataset.box = want; Object.assign(wrap.style, { left: box.l + 'px', right: box.r + 'px', top: box.t + 'px', bottom: box.b + 'px' }); if (board) { board.resize(); return; } }   // (resize → relayout → here again)
+    Object.assign(wrap.style, { left: box.l + 'px', right: box.r + 'px', top: box.t + 'px', bottom: box.b + 'px' });
+    const F0 = frameRect(); if (!F0) return; const F = Object.assign({}, F0, { t: F0.t - pr.top, l: F0.l - pr.left });
+    if (!tall) {
+      let t = F.t, h = F.h; if (h < PL.minCol) { t = F.t + F.h / 2 - PL.minCol / 2; h = PL.minCol; }
+      Object.assign(side.style, { left: PL.M + 'px', width: S + 'px', top: Math.round(t) + 'px', height: Math.round(h) + 'px' });
+      Object.assign(ctl.style, { left: (vw - PL.M - S) + 'px', width: S + 'px', top: Math.round(t) + 'px', height: Math.round(h) + 'px' });
+      { const nt = $('#pNote'); if (nt) { nt.classList.remove('compact'); if (nt.scrollHeight > nt.clientHeight + 2) nt.classList.add('compact'); } }   // (a short room: the guide keeps the rule names, their words come with a tap)
+    } else {
+      const C = Math.min(vw - 2 * PL.M, Math.max(PL.minC, F.w)), l = Math.round(F.l + F.w / 2 - C / 2);
+      Object.assign(side.style, { left: l + 'px', width: Math.round(C) + 'px', top: Math.round(F.t - PL.gap - row) + 'px', height: row + 'px' });
+      // the guide must show whole: if it needs more height, the row grows (once per stage) and the room is laid out again
+      const nt = $('#pNote'); if (nt && G && !G.rowFix) { const extra = nt.scrollHeight - nt.clientHeight; if (extra > 2) { G.rowFix = Math.min(320, row + extra + 8); delete wrap.dataset.box; board.resize(); return; } }
+      Object.assign(ctl.style, { left: l + 'px', width: Math.round(C) + 'px', top: Math.round(F.t + F.h + PL.gap) + 'px', height: PL.band + 'px' });
+    }
+    if (G && (G.settle || 0) < 2) { G.settle = (G.settle || 0) + 1; clearTimeout(playLayout.s); playLayout.s = setTimeout(() => { fitTitle(); playLayout(); }, 350); }
+  } else if (!sideways()) {
+    delete wrap.dataset.box; const F = frameRect(); if (!F) return;
+    if (pal && pal.parentNode === wrap) Object.assign(pal.style, { left: Math.round(F.l - F.wr.left) + 'px', right: 'auto', width: Math.round(F.w) + 'px' });   // (right: auto — in Arabic the label's inset-inline-start is its right edge)
+    if (ctl) ctl.style.width = Math.round(F.w) + 'px';
+  }
+}
+addEventListener('resize', () => { clearTimeout(playLayout.t); playLayout.t = setTimeout(playLayout, 140); });
+// the header grows when its pixel font arrives: lay the play screen out again then
+if (window.ResizeObserver) addEventListener('DOMContentLoaded', () => { const tp = document.querySelector('header.top'); if (tp) new ResizeObserver(() => { if (document.body.dataset.screen === 'play') { clearTimeout(playLayout.t); playLayout.t = setTimeout(playLayout, 60); } }).observe(tp); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitTitle(); if (document.body.dataset.screen === 'play') playLayout(); });
 function placePal() { const e = $('#pPal'), side = $('#pSide'), wrap = $('#pBoardWrap'); if (!e || !side || !wrap) return; const want = widePlay() ? side : wrap; if (e.parentNode !== want) { want.prepend(e); if (board) board.resize(); } }
 addEventListener('resize', () => { clearTimeout(placePal.t); placePal.t = setTimeout(placePal, 120); });
 // the guide plate (wide windows): what the room's tricks do, in full; a room without tricks gets the first hint
-function showNote(P) { const el = $('#pNote'); if (!el) return; const rs = rulesOf(P);
-  el.innerHTML = `<b class="pnh">${esc(t('p.note'))}</b>` + (rs.length ? rs.map(x => `<p><span class="ric r${x}">${RULE_IC[x]}</span><span><b>${esc(t('rule.' + x))}</b>${esc(t('rule.' + x + (rs.length > 2 ? '.s' : '.l')))}</span></p>`).join('') : `<p><span>${esc(t('g.first'))}</span></p>`); }
+function showNote(P) { const el = $('#pNote'); if (!el) return; const rs = rulesOf(P); el.classList.remove('compact'); el.onclick = e => { const p = e.target.closest('[data-rule]'); if (p) tip(t('rule.' + p.dataset.rule) + ' · ' + t('rule.' + p.dataset.rule + '.s'), 3200); };
+  el.innerHTML = `<b class="pnh">${esc(t('p.note'))}</b>` + (rs.length ? rs.map(x => `<p data-rule="${x}"><span class="ric r${x}">${RULE_IC[x]}</span><span><b>${esc(t('rule.' + x))}</b><i class="pnd">${esc(t('rule.' + x + (rs.length > 2 ? '.s' : '.l')))}</i></span></p>`).join('') : `<p><span>${esc(t('g.first'))}</span></p>`); }
 const turnFor = J => sideways() && J.h > J.w ? HE.rotJ(J) : null;
 function play(l, s) {
   const J0 = STAGES.levels[l].s[s], rot = turnFor(J0), J = rot ? rot.J : J0, P = HE.parse(J);
@@ -726,7 +780,7 @@ async function playDaily(k) {
   if (!P) { toastHome('…'); return; }
   const di = HE.hashStr(d + k);
   G = { mode: 'daily', tier: k, date: d, snd: di % 100003, pal: HB.palOfDaily(d, k), scene: HB.sceneOf(di % 8), P, rot, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false, pen: 0 };
-  setupPlay(P, [d.slice(5).replace('-', '/'), t('d.' + k), t('d.short'), t('d.tier')]);
+  setupPlay(P, [d.slice(5).replace('-', '/'), t('d.' + k), t('d.short'), t('p.diff')]);
 }
 // a body left half-way (back to the list or home, a swipe, the browser's back) is kept: coming back to the same puzzle puts the
 // body and the time back (one at a time; cleared when the puzzle is solved)
