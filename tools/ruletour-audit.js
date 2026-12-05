@@ -15,13 +15,15 @@ const BASE = process.env.RT_BASE || 'http://localhost:8822', ROOT = path.join(__
 const LITE = process.argv.includes('--lite');   // --lite：ja（スマホ3・PC2）と ar（390）だけ（負荷が高いとき）
 const OUT = arg('--out') || '/tmp/rt-audit', QUICK = process.argv.includes('--quick'), SHOTS = process.argv.includes('--shots');
 fs.mkdirSync(OUT, { recursive: true });
-// dots（ドット＆ボックス）は自前のルール画面（dots/learn.js、RuleTour.intro・box だけを使う）なので対象外
-const ALL = fs.readdirSync(ROOT).filter(d => d !== 'dots' && (() => { try { return /ruletour\.js/.test(fs.readFileSync(path.join(ROOT, d, 'index.html'), 'utf8')); } catch (e) { return false; } })()).sort();
+// dots（ドット＆ボックス）は自前のルール画面（dots/learn.js、RuleTour.intro・box だけを使う）、peg（ペグ）は大百科の3D卓へ転送するページなので対象外
+const ALL = fs.readdirSync(ROOT).filter(d => d !== 'dots' && d !== 'peg' && (() => { try { return /ruletour\.js/.test(fs.readFileSync(path.join(ROOT, d, 'index.html'), 'utf8')); } catch (e) { return false; } })()).sort();
 const GAMES = arg('--games') ? arg('--games').split(',') : ALL;
 const PHONE = [[390, 844], [360, 740], [844, 390]], PC = [[1920, 1080], [1366, 768]];
 // one load = one game × language × skin × device (phone sizes / PC sizes by resizing the same page)
 const RUNS = [];
+const PHONEONLY = process.argv.includes('--phone');   // --phone：ja のスマホ3サイズだけ（修正の途中の確認用）
 for (const g of GAMES) {
+  if (PHONEONLY) { RUNS.push({ g, lang: 'ja', skin: '', mob: 1, sizes: PHONE }); continue; }
   RUNS.push({ g, lang: 'ja', skin: '', mob: 1, sizes: QUICK ? [[390, 844]] : PHONE });
   RUNS.push({ g, lang: 'ja', skin: '', mob: 0, sizes: QUICK ? [[1366, 768]] : PC });
   if (!QUICK) for (const lang of LITE ? ['ar'] : ['en', 'ar', 'de', 'ru']) RUNS.push({ g, lang, skin: '', mob: 1, sizes: [[390, 844]] });
@@ -96,7 +98,61 @@ function measure(mob) {
     info.ratio = info.row ? +(b.height / mn.height).toFixed(2) : +(b.width / mn.width).toFixed(2);
     const tx = rt.querySelector('.rt-text'); info.scroll = tx && tx.scrollHeight > tx.clientHeight + 2 ? 1 : 0;
   }
-  info.board = !!(board && side);   // (read-only pages — the intro with its history — may scroll: only board pages count)
+  info.board = !!(board && side);
+  // (2026-12-05 独立レビューの追加) ダイアログと × の上端・下端が画面の中
+  { const x = rt.querySelector('.rt-x'); if (mr.top < -0.5 || mr.bottom > H + 0.5) bad.push(`ダイアログが画面の外 (top ${Math.round(mr.top)}, bottom ${Math.round(H - mr.bottom)})`);
+    if (x) { const xr = R(x); if (xr.top < -0.5 || xr.top < mr.top - 0.5) bad.push(`× の上端が切れる (${Math.round(xr.top)})`); }
+    const hd = rt.querySelector('.rt-hd'); if (hd) { let cl = null; for (let p = hd.parentElement; p && p !== document.body; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.overflow !== 'visible' || cs.overflowY !== 'visible') { cl = p; break; } } if (cl && x && R(x).top < R(cl).top - 0.5) bad.push('× が親の枠で切れる'); } }
+  // 盤の中・課題の札の中の押せるもの（button・cursor:pointer）の短辺 ≥ 44px（スマホ）。
+  // 例外（info.grid に数える）：盤の目（同じ大きさの押せるものが N 列に並び、目の間隔が「盤の幅 ÷ 列数」いっぱい＝これ以上大きくできない）
+  if (mob) {
+    const roots = [board, rt.querySelector('.rt-task')].filter(Boolean), tg = [];
+    for (const rr of roots) rr.querySelectorAll('*').forEach(el => {
+      if (!shown(el)) return; const cs = getComputedStyle(el); if (cs.pointerEvents === 'none') return;
+      if (el.closest('.rt-again') || el.disabled) return;
+      // 押せるもの＝button、または cursor:pointer を自分で持つもの（svg の子は親の pointer を受け継ぐので、親が pointer なら親が的）
+      const pe = el.parentElement, peP = pe && rr.contains(pe) && pe !== rr && getComputedStyle(pe).cursor === 'pointer';
+      if (el.tagName === 'BUTTON') { if (el.parentElement.closest('button')) return; }
+      else if (cs.cursor !== 'pointer' || peP) return;
+      const r = R(el); if (r.width < 2 || r.height < 2) return;
+      tg.push({ el, w: r.width, h: r.height, x: r.left, y: r.top });
+    });
+    const small = tg.filter(t => Math.min(t.w, t.h) < 43.5);
+    if (small.length) {
+      const br = board ? R(board) : null;
+      // 盤の目（例外、info.grid に数える）：同じ親の下に同じ大きさのマス・点（押せないものも含む）が9つ以上並び、目の間隔が44px未満、
+      // 的が間隔いっぱい（92%以上）で、盤がこれ以上大きくできない（盤の箱が使える幅の80%以上、または文のカードの残りの高さの90%以上）
+      const mn0 = R(main), sd0 = side ? R(side) : null, gap0 = parseFloat(getComputedStyle(main).rowGap) || 8;
+      const room = info.row ? mn0.height : mn0.height - (sd0 ? sd0.height + gap0 : 0);
+      const full = br && (br.width >= mn0.width * 0.8 || br.height >= room * 0.9 || br.height >= mn0.height * 0.86);
+      const grid = t => { if (!br || !full || !t.el.parentElement) return false;
+        const same = [...t.el.parentElement.children].filter(u => u.tagName === t.el.tagName).map(u => u.getBoundingClientRect()).filter(u => Math.abs(u.width - t.w) < 1.5 && Math.abs(u.height - t.h) < 1.5);
+        if (same.length < 9) return false;
+        const xs = [...new Set(same.map(u => Math.round(u.left)))].sort((p, q) => p - q), ys = [...new Set(same.map(u => Math.round(u.top)))].sort((p, q) => p - q);
+        const dif = a => { let m = 1e9; for (let i = 1; i < a.length; i++) if (a[i] - a[i - 1] > 2) m = Math.min(m, a[i] - a[i - 1]); return m; };
+        const pitch = Math.min(dif(xs), dif(ys));
+        return pitch < 44 && Math.min(t.w, t.h) >= pitch * 0.92; };
+      const real = small.filter(t => !grid(t)); info.grid = small.length - real.length;
+      if (real.length) { const m0 = real.sort((a, b) => Math.min(a.w, a.h) - Math.min(b.w, b.h))[0]; bad.push(`盤の中の押せるものが44px未満 ${real.length}個 (最小 ${Math.round(m0.w)}×${Math.round(m0.h)} ${nm(m0.el)})`); }
+    }
+  }
+  // 本文の切れ（盤のあるページ：文のカードがスクロールしないと読めない）。スマホは全サイズで 0 件
+  if (mob && board && side) { const tx = rt.querySelector('.rt-text'); const cut = Math.max(tx ? tx.scrollHeight - tx.clientHeight : 0, side.scrollHeight - side.clientHeight); if (cut > 3) bad.push(`本文が切れる ${cut}px`); }
+  // 正誤の札（フィードバック）が下の操作帯（前へ・次へ）・画面の外に隠れない：2行の判定文を仮に出して確かめる（花札担当の指摘 2026-12-05）
+  if (board && side && bar) {
+    const task = rt.querySelector('.rt-task'), msg = task && task.querySelector('.rt-msg'), ag = task && task.querySelector('.rt-again');
+    if (msg) {
+      const keep = [msg.className, msg.innerHTML, ag && ag.className, task.dataset.st];
+      msg.className = 'rt-msg ok'; msg.innerHTML = '<i class="rt-mi"></i><span>正解！ これで相手の駒を取れます。次のページへ進みましょう。</span>'; if (ag) ag.classList.remove('is-idle'); task.dataset.st = 'ok';
+      const sr = R(side); side.scrollTop = side.scrollHeight;   // (the card may scroll inside: it shows its foot)
+      const mr2 = R(msg), barR = R(bar), ovX = Math.min(mr2.right, barR.right) - Math.max(mr2.left, barR.left) > 4;
+      if (mr2.height < 4) bad.push('正誤の文が見えない');
+      else if ((ovX && mr2.bottom > barR.top + 1) || mr2.bottom > H || mr2.bottom > R(side).bottom + 1) bad.push(`正誤の文が操作帯・画面の下に隠れる (${Math.round(mr2.bottom - Math.min(barR.top, R(side).bottom))}px)`);
+      side.scrollTop = 0; msg.className = keep[0]; msg.innerHTML = keep[1]; if (ag) ag.className = keep[2]; if (keep[3]) task.dataset.st = keep[3]; else delete task.dataset.st;
+    }
+  }
+  // 最初の紹介ページ：スクロール量（スマホは 0 件。続きは中で切り替える）
+  if (rt.querySelector('.rt-intro')) { const mn = rt.querySelector('.rt-main'); const ov = mn.scrollHeight - mn.clientHeight; info.introScroll = ov; if (ov > 3) bad.push(`紹介ページのスクロール ${ov}px`); }   // (read-only pages — the intro with its history — may scroll: only board pages count)
   if (document.documentElement.scrollWidth > W + 1) bad.push('横スクロール');
   if (document.documentElement.lang === 'ar' && getComputedStyle(rt.querySelector('h2') || rt).direction !== 'rtl') bad.push('アラビア語が右から左でない');
   return { bad, info };

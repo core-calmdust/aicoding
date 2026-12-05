@@ -36,36 +36,36 @@
 // スマホ＝タップ、PC＝クリック (shared/tapword.js, loaded next to this file)
 if (!window.TapWord && document.currentScript) { try { const sc = document.createElement('script'); sc.src = new URL('tapword.js?v=1', document.currentScript.src).href; document.head.appendChild(sc); } catch (e) {} }
 const S = {
-  ja: { prev: '前へ', next: '次へ', close: '閉じる', again: 'もう一度', watch: 'まず見てみましょう…', play: '対局してみる', lessons: 'レッスンへ進む', finT: 'これで遊べます！', finB: 'ルールはここまでです。まずはやさしいAIと対局してみましょう。上達のコツや作戦はレッスンで学べます。', step: 'ステップ {n}', ok: '正解！', ng: 'ちがいます' },
-  en: { prev: 'Back', next: 'Next', close: 'Close', again: 'Try again', watch: 'Watch first…', play: 'Play a game', lessons: 'Go to the lessons', finT: 'You are ready to play!', finB: 'That is all the rules. Try a game against an easy AI first. Tips and strategy are in the lessons.', step: 'Step {n}', ok: 'Correct!', ng: 'Not quite' },
-  zh: { prev: '上一步', next: '下一步', close: '关闭', again: '再试一次', watch: '先看一遍…', play: '开始对局', lessons: '进入课程', finT: '可以开始玩了！', finB: '规则就是这些。先和简单的AI下一局吧。技巧和战术可以在课程中学习。', step: '第{n}步', ok: '正确！', ng: '不对哦' },
-  ko: { prev: '이전', next: '다음', close: '닫기', again: '다시 하기', watch: '먼저 보세요…', play: '대국해 보기', lessons: '레슨으로', finT: '이제 플레이할 수 있어요!', finB: '규칙은 여기까지입니다. 먼저 쉬운 AI와 대국해 보세요. 요령과 작전은 레슨에서 배울 수 있습니다.', step: '단계 {n}', ok: '정답!', ng: '아니에요' },
-  es: { prev: 'Atrás', next: 'Siguiente', close: 'Cerrar', again: 'Otra vez', watch: 'Primero observa…', play: 'Jugar una partida', lessons: 'Ir a las lecciones', finT: '¡Ya puedes jugar!', finB: 'Esas son todas las reglas. Prueba primero contra una IA fácil. Los consejos y la estrategia están en las lecciones.', step: 'Paso {n}', ok: '¡Correcto!', ng: 'No exactamente' },
-  fr: { prev: 'Retour', next: 'Suivant', close: 'Fermer', again: 'Réessayer', watch: 'Regardez d’abord…', play: 'Jouer une partie', lessons: 'Aller aux leçons', finT: 'Vous pouvez jouer !', finB: 'Ce sont toutes les règles. Essayez d’abord contre une IA facile. Conseils et stratégie se trouvent dans les leçons.', step: 'Étape {n}', ok: 'Correct !', ng: 'Pas tout à fait' },
-  pt: { prev: 'Voltar', next: 'Próximo', close: 'Fechar', again: 'De novo', watch: 'Primeiro observe…', play: 'Jogar uma partida', lessons: 'Ir para as lições', finT: 'Você já pode jogar!', finB: 'Essas são todas as regras. Experimente primeiro contra uma IA fácil. Dicas e estratégia estão nas lições.', step: 'Passo {n}', ok: 'Correto!', ng: 'Não exatamente' },
-  de: { prev: 'Zurück', next: 'Weiter', close: 'Schließen', again: 'Nochmal', watch: 'Erst zuschauen…', play: 'Eine Partie spielen', lessons: 'Zu den Lektionen', finT: 'Jetzt kannst du spielen!', finB: 'Das sind alle Regeln. Probiere zuerst eine Partie gegen eine leichte KI. Tipps und Strategie gibt es in den Lektionen.', step: 'Schritt {n}', ok: 'Richtig!', ng: 'Nicht ganz' },
-  hi: { prev: 'पीछे', next: 'आगे', close: 'बंद करें', again: 'फिर से', watch: 'पहले देखिए…', play: 'एक खेल खेलें', lessons: 'पाठों पर जाएँ', finT: 'अब आप खेल सकते हैं!', finB: 'नियम बस इतने ही हैं। पहले आसान AI के साथ खेलकर देखें। तरकीबें और रणनीति पाठों में हैं।', step: 'चरण {n}', ok: 'सही!', ng: 'सही नहीं' },
-  ar: { prev: 'السابق', next: 'التالي', close: 'إغلاق', again: 'أعد المحاولة', watch: 'شاهد أولاً…', play: 'العب مباراة', lessons: 'إلى الدروس', finT: 'أنت جاهز للعب!', finB: 'هذه كل القواعد. جرّب أولاً مباراة ضد ذكاء اصطناعي سهل. النصائح والاستراتيجية في الدروس.', step: 'الخطوة {n}', ok: 'صحيح!', ng: 'ليس تماماً' },
-  ru: { prev: 'Назад', next: 'Далее', close: 'Закрыть', again: 'Ещё раз', watch: 'Сначала посмотреть…', play: 'Сыграть партию', lessons: 'К урокам', finT: 'Вы готовы играть!', finB: 'Это все правила. Сначала сыграйте со слабым ИИ. Советы и стратегия — в уроках.', step: 'Шаг {n}', ok: 'Верно!', ng: 'Не совсем' },
-  'zh-TW': { prev: '上一步', next: '下一步', close: '關閉', again: '再試一次', watch: '先看示範…', play: '開始對局', lessons: '前往課程', finT: '可以開始玩了！', finB: '規則就是這些。先和簡單的 AI 下一局吧。訣竅與戰術都在課程裡。', step: '第 {n} 步', ok: '答對了！', ng: '差一點' },
-  id: { prev: 'Kembali', next: 'Lanjut', close: 'Tutup', again: 'Coba lagi', watch: 'Tonton dulu…', play: 'Mulai bermain', lessons: 'Ke pelajaran', finT: 'Kamu siap bermain!', finB: 'Itulah semua aturannya. Coba main dulu melawan AI yang mudah. Tips dan strategi ada di pelajaran.', step: 'Langkah {n}', ok: 'Benar!', ng: 'Belum tepat' },
-  tr: { prev: 'Geri', next: 'İleri', close: 'Kapat', again: 'Tekrar dene', watch: 'Önce izle…', play: 'Oyun oyna', lessons: 'Derslere git', finT: 'Oynamaya hazırsın!', finB: 'Kuralların hepsi bu kadar. Önce kolay bir yapay zekâya karşı oyna. İpuçları ve strateji derslerde.', step: 'Adım {n}', ok: 'Doğru!', ng: 'Tam değil' },
+  ja: { left: 'あと {n} ページ', finT2: 'ルールのページはここまで', finB2: '課題の残っているページがあります。帯の空いているところから、いつでも戻れます。', rest: '残りのページへ', dn: '済み', prev: '前へ', next: '次へ', close: '閉じる', again: 'もう一度', watch: 'まず見てみましょう…', play: '対局してみる', lessons: 'レッスンへ進む', finT: 'これで遊べます！', finB: 'ルールはここまでです。まずはやさしいAIと対局してみましょう。上達のコツや作戦はレッスンで学べます。', step: 'ステップ {n}', ok: '正解！', ng: 'ちがいます' },
+  en: { left: '{n} pages left', finT2: 'End of the rules pages', finB2: 'Some pages still have a task to try. Tap an empty part of the bar to go back any time.', rest: 'To the pages left', dn: 'Done', prev: 'Back', next: 'Next', close: 'Close', again: 'Try again', watch: 'Watch first…', play: 'Play a game', lessons: 'Go to the lessons', finT: 'You are ready to play!', finB: 'That is all the rules. Try a game against an easy AI first. Tips and strategy are in the lessons.', step: 'Step {n}', ok: 'Correct!', ng: 'Not quite' },
+  zh: { left: '还剩 {n} 页', finT2: '规则页到此结束', finB2: '还有页面的练习没有完成。点进度条上空着的部分随时可以回去。', rest: '去未完成的页面', dn: '已完成', prev: '上一步', next: '下一步', close: '关闭', again: '再试一次', watch: '先看一遍…', play: '开始对局', lessons: '进入课程', finT: '可以开始玩了！', finB: '规则就是这些。先和简单的AI下一局吧。技巧和战术可以在课程中学习。', step: '第{n}步', ok: '正确！', ng: '不对哦' },
+  ko: { left: '{n}페이지 남음', finT2: '규칙 페이지는 여기까지', finB2: '아직 과제가 남은 페이지가 있어요. 막대의 빈 칸을 누르면 언제든 돌아갈 수 있어요.', rest: '남은 페이지로', dn: '완료', prev: '이전', next: '다음', close: '닫기', again: '다시 하기', watch: '먼저 보세요…', play: '대국해 보기', lessons: '레슨으로', finT: '이제 플레이할 수 있어요!', finB: '규칙은 여기까지입니다. 먼저 쉬운 AI와 대국해 보세요. 요령과 작전은 레슨에서 배울 수 있습니다.', step: '단계 {n}', ok: '정답!', ng: '아니에요' },
+  es: { left: 'Quedan {n} páginas', finT2: 'Fin de las reglas', finB2: 'Aún hay páginas con una tarea por hacer. Toca una parte vacía de la barra para volver cuando quieras.', rest: 'Ir a las pendientes', dn: 'Hechas', prev: 'Atrás', next: 'Siguiente', close: 'Cerrar', again: 'Otra vez', watch: 'Primero observa…', play: 'Jugar una partida', lessons: 'Ir a las lecciones', finT: '¡Ya puedes jugar!', finB: 'Esas son todas las reglas. Prueba primero contra una IA fácil. Los consejos y la estrategia están en las lecciones.', step: 'Paso {n}', ok: '¡Correcto!', ng: 'No exactamente' },
+  fr: { left: 'Encore {n} pages', finT2: 'Fin des règles', finB2: 'Certaines pages ont encore un exercice à faire. Touchez une partie vide de la barre pour y revenir.', rest: 'Aux pages restantes', dn: 'Faites', prev: 'Retour', next: 'Suivant', close: 'Fermer', again: 'Réessayer', watch: 'Regardez d’abord…', play: 'Jouer une partie', lessons: 'Aller aux leçons', finT: 'Vous pouvez jouer !', finB: 'Ce sont toutes les règles. Essayez d’abord contre une IA facile. Conseils et stratégie se trouvent dans les leçons.', step: 'Étape {n}', ok: 'Correct !', ng: 'Pas tout à fait' },
+  pt: { left: 'Faltam {n} páginas', finT2: 'Fim das regras', finB2: 'Ainda há páginas com uma tarefa por fazer. Toque numa parte vazia da barra para voltar quando quiser.', rest: 'Ir às que faltam', dn: 'Feitas', prev: 'Voltar', next: 'Próximo', close: 'Fechar', again: 'De novo', watch: 'Primeiro observe…', play: 'Jogar uma partida', lessons: 'Ir para as lições', finT: 'Você já pode jogar!', finB: 'Essas são todas as regras. Experimente primeiro contra uma IA fácil. Dicas e estratégia estão nas lições.', step: 'Passo {n}', ok: 'Correto!', ng: 'Não exatamente' },
+  de: { left: 'Noch {n} Seiten', finT2: 'Ende der Regeln', finB2: 'Auf einigen Seiten wartet noch eine Aufgabe. Tippe auf eine leere Stelle der Leiste, um zurückzugehen.', rest: 'Zu den offenen Seiten', dn: 'Erledigt', prev: 'Zurück', next: 'Weiter', close: 'Schließen', again: 'Nochmal', watch: 'Erst zuschauen…', play: 'Eine Partie spielen', lessons: 'Zu den Lektionen', finT: 'Jetzt kannst du spielen!', finB: 'Das sind alle Regeln. Probiere zuerst eine Partie gegen eine leichte KI. Tipps und Strategie gibt es in den Lektionen.', step: 'Schritt {n}', ok: 'Richtig!', ng: 'Nicht ganz' },
+  hi: { left: '{n} पेज बाकी', finT2: 'नियमों के पेज यहीं तक', finB2: 'कुछ पेजों का अभ्यास अभी बाकी है। पट्टी के खाली हिस्से पर टैप करके कभी भी लौट सकते हैं।', rest: 'बाकी पेजों पर', dn: 'पूरे', prev: 'पीछे', next: 'आगे', close: 'बंद करें', again: 'फिर से', watch: 'पहले देखिए…', play: 'एक खेल खेलें', lessons: 'पाठों पर जाएँ', finT: 'अब आप खेल सकते हैं!', finB: 'नियम बस इतने ही हैं। पहले आसान AI के साथ खेलकर देखें। तरकीबें और रणनीति पाठों में हैं।', step: 'चरण {n}', ok: 'सही!', ng: 'सही नहीं' },
+  ar: { left: 'بقيت {n} صفحات', finT2: 'نهاية صفحات القواعد', finB2: 'ما زالت بعض الصفحات فيها مهمة. المس جزءًا فارغًا من الشريط للعودة في أي وقت.', rest: 'إلى الصفحات المتبقية', dn: 'تمّت', prev: 'السابق', next: 'التالي', close: 'إغلاق', again: 'أعد المحاولة', watch: 'شاهد أولاً…', play: 'العب مباراة', lessons: 'إلى الدروس', finT: 'أنت جاهز للعب!', finB: 'هذه كل القواعد. جرّب أولاً مباراة ضد ذكاء اصطناعي سهل. النصائح والاستراتيجية في الدروس.', step: 'الخطوة {n}', ok: 'صحيح!', ng: 'ليس تماماً' },
+  ru: { left: 'Осталось страниц: {n}', finT2: 'Правила закончились', finB2: 'На некоторых страницах ещё есть задание. Нажмите на пустую часть полосы, чтобы вернуться.', rest: 'К оставшимся', dn: 'Пройдено', prev: 'Назад', next: 'Далее', close: 'Закрыть', again: 'Ещё раз', watch: 'Сначала посмотреть…', play: 'Сыграть партию', lessons: 'К урокам', finT: 'Вы готовы играть!', finB: 'Это все правила. Сначала сыграйте со слабым ИИ. Советы и стратегия — в уроках.', step: 'Шаг {n}', ok: 'Верно!', ng: 'Не совсем' },
+  'zh-TW': { left: '還剩 {n} 頁', finT2: '規則頁到此結束', finB2: '還有頁面的練習沒有完成。點進度條上空著的部分隨時可以回去。', rest: '前往未完成的頁面', dn: '已完成', prev: '上一步', next: '下一步', close: '關閉', again: '再試一次', watch: '先看示範…', play: '開始對局', lessons: '前往課程', finT: '可以開始玩了！', finB: '規則就是這些。先和簡單的 AI 下一局吧。訣竅與戰術都在課程裡。', step: '第 {n} 步', ok: '答對了！', ng: '差一點' },
+  id: { left: 'Sisa {n} halaman', finT2: 'Akhir halaman aturan', finB2: 'Masih ada halaman dengan tugas. Ketuk bagian kosong di bilah untuk kembali kapan saja.', rest: 'Ke halaman tersisa', dn: 'Selesai', prev: 'Kembali', next: 'Lanjut', close: 'Tutup', again: 'Coba lagi', watch: 'Tonton dulu…', play: 'Mulai bermain', lessons: 'Ke pelajaran', finT: 'Kamu siap bermain!', finB: 'Itulah semua aturannya. Coba main dulu melawan AI yang mudah. Tips dan strategi ada di pelajaran.', step: 'Langkah {n}', ok: 'Benar!', ng: 'Belum tepat' },
+  tr: { left: '{n} sayfa kaldı', finT2: 'Kurallar burada bitiyor', finB2: 'Bazı sayfalarda hâlâ yapılacak bir görev var. Geri dönmek için çubuğun boş kısmına dokun.', rest: 'Kalan sayfalara', dn: 'Bitti', prev: 'Geri', next: 'İleri', close: 'Kapat', again: 'Tekrar dene', watch: 'Önce izle…', play: 'Oyun oyna', lessons: 'Derslere git', finT: 'Oynamaya hazırsın!', finB: 'Kuralların hepsi bu kadar. Önce kolay bir yapay zekâya karşı oyna. İpuçları ve strateji derslerde.', step: 'Adım {n}', ok: 'Doğru!', ng: 'Tam değil' },
 };
 const IL = {
-  ja: { hist: '歴史', win: '勝ち方', cult: '文化', origin: '発祥', players: '人数', time: '1局の目安' },
-  en: { hist: 'History', win: 'How to win', cult: 'Culture', origin: 'Origin', players: 'Players', time: 'Game length' },
-  zh: { hist: '历史', win: '胜利条件', cult: '文化', origin: '起源', players: '人数', time: '一局时长' },
-  ko: { hist: '역사', win: '승리 조건', cult: '문화', origin: '기원', players: '인원', time: '한 판 시간' },
-  es: { hist: 'Historia', win: 'Cómo ganar', cult: 'Cultura', origin: 'Origen', players: 'Jugadores', time: 'Duración' },
-  fr: { hist: 'Histoire', win: 'Comment gagner', cult: 'Culture', origin: 'Origine', players: 'Joueurs', time: 'Durée' },
-  pt: { hist: 'História', win: 'Como vencer', cult: 'Cultura', origin: 'Origem', players: 'Jogadores', time: 'Duração' },
-  de: { hist: 'Geschichte', win: 'So gewinnt man', cult: 'Kultur', origin: 'Herkunft', players: 'Spieler', time: 'Spieldauer' },
-  hi: { hist: 'इतिहास', win: 'जीत कैसे', cult: 'संस्कृति', origin: 'उद्गम', players: 'खिलाड़ी', time: 'खेल की अवधि' },
-  ar: { hist: 'التاريخ', win: 'طريقة الفوز', cult: 'الثقافة', origin: 'الأصل', players: 'اللاعبون', time: 'مدة اللعب' },
-  ru: { hist: 'История', win: 'Как победить', cult: 'Культура', origin: 'Происхождение', players: 'Игроки', time: 'Длительность' },
-  'zh-TW': { hist: '歷史', win: '勝利條件', cult: '文化', origin: '起源', players: '人數', time: '對局時間' },
-  id: { hist: 'Sejarah', win: 'Cara menang', cult: 'Budaya', origin: 'Asal', players: 'Pemain', time: 'Durasi' },
-  tr: { hist: 'Tarih', win: 'Nasıl kazanılır', cult: 'Kültür', origin: 'Köken', players: 'Oyuncular', time: 'Süre' },
+  ja: { ov: '概要', hist: '歴史', win: '勝ち方', cult: '文化', origin: '発祥', players: '人数', time: '1局の目安' },
+  en: { ov: 'Overview', hist: 'History', win: 'How to win', cult: 'Culture', origin: 'Origin', players: 'Players', time: 'Game length' },
+  zh: { ov: '概览', hist: '历史', win: '胜利条件', cult: '文化', origin: '起源', players: '人数', time: '一局时长' },
+  ko: { ov: '개요', hist: '역사', win: '승리 조건', cult: '문화', origin: '기원', players: '인원', time: '한 판 시간' },
+  es: { ov: 'Resumen', hist: 'Historia', win: 'Cómo ganar', cult: 'Cultura', origin: 'Origen', players: 'Jugadores', time: 'Duración' },
+  fr: { ov: 'Aperçu', hist: 'Histoire', win: 'Comment gagner', cult: 'Culture', origin: 'Origine', players: 'Joueurs', time: 'Durée' },
+  pt: { ov: 'Visão geral', hist: 'História', win: 'Como vencer', cult: 'Cultura', origin: 'Origem', players: 'Jogadores', time: 'Duração' },
+  de: { ov: 'Überblick', hist: 'Geschichte', win: 'So gewinnt man', cult: 'Kultur', origin: 'Herkunft', players: 'Spieler', time: 'Spieldauer' },
+  hi: { ov: 'परिचय', hist: 'इतिहास', win: 'जीत कैसे', cult: 'संस्कृति', origin: 'उद्गम', players: 'खिलाड़ी', time: 'खेल की अवधि' },
+  ar: { ov: 'نظرة عامة', hist: 'التاريخ', win: 'طريقة الفوز', cult: 'الثقافة', origin: 'الأصل', players: 'اللاعبون', time: 'مدة اللعب' },
+  ru: { ov: 'Обзор', hist: 'История', win: 'Как победить', cult: 'Культура', origin: 'Происхождение', players: 'Игроки', time: 'Длительность' },
+  'zh-TW': { ov: '概覽', hist: '歷史', win: '勝利條件', cult: '文化', origin: '起源', players: '人數', time: '對局時間' },
+  id: { ov: 'Ringkasan', hist: 'Sejarah', win: 'Cara menang', cult: 'Budaya', origin: 'Asal', players: 'Pemain', time: 'Durasi' },
+  tr: { ov: 'Genel bakış', hist: 'Tarih', win: 'Nasıl kazanılır', cult: 'Kültür', origin: 'Köken', players: 'Oyuncular', time: 'Süre' },
 };
 const CSS = `
 /* ===== RuleTour v2 (2026-12-04 リデザイン：スマホで操作しやすく) =====================================================
@@ -75,8 +75,16 @@ const CSS = `
    Colours come from variables (game skin: --text / --muted / --accent / --line; the Atlas skin sets its own below), so the
    same tour looks at home in every game. Rules are written as ".rt:not(#_):not(#_) …" so the games' old per-id overrides of the
    previous template (.rt-steps / .rt-nav sizes) cannot shrink the controls. */
-.modal:has(.rt){display:flex;flex-direction:column;overflow:hidden;height:min(900px, calc(100vh - 32px));height:min(900px, calc(100dvh - 32px));max-height:none}
+.modal:has(.rt){display:flex;flex-direction:column;overflow:hidden;height:min(900px, calc(100vh - 32px));height:min(900px, calc(100dvh - 32px));max-height:100%;margin-block:auto;box-sizing:border-box}
 @media (max-width: 520px), (max-height: 560px){.modal:has(.rt){height:calc(100vh - 20px);height:calc(100dvh - 20px)}}
+/* phones held sideways (2026-12-05): while the rules are open, the rows the game puts around them in the dialog (tabs Rules / Lessons …,
+   notes) fold away, so the text and the board get the height. The tour's own × closes it; the lessons are on the game's menu. */
+@media (max-height: 560px){.modal:has(.rt) > :not(:has(.rt)):not(.rt), .modal:has(.rt) :has(.rt) > :not(:has(.rt)):not(.rt){display:none!important}}
+/* small phones upright (360×740 …): the same on the board pages only (the intro and the last page keep the game's tabs) */
+@media (max-width: 520px) and (max-height: 760px){.modal:has(.rt-main.has-board) > :not(:has(.rt)):not(.rt), .modal:has(.rt-main.has-board) :has(.rt) > :not(:has(.rt)):not(.rt){display:none!important}}
+/* (2026-12-05) the dialog never goes past the top of the screen (× stays on screen): it is no taller than the overlay that holds it
+   (max-height:100%, some games make the overlay shorter than the window), centred with auto margins, below the notch */
+.modal:has(.rt){max-height:calc(100% - env(safe-area-inset-top, 0px))}
 .modal:has(.rt) > :has(.rt), .modal:has(.rt) > :has(.rt) > :has(.rt){flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 .modal:has(.rt) > :not(:has(.rt)){flex:none}
 .rt{
@@ -85,7 +93,7 @@ const CSS = `
   --rt-ok:#8fe3b8;--rt-ng:#ff9b90;--rt-ok-bg:rgba(111,211,160,.13);--rt-ng-bg:rgba(255,120,105,.12);
   --rt-btn:rgba(255,255,255,.06);--rt-btn-bd:rgba(255,255,255,.14);--rt-btn-ink:var(--rt-ink);
   --rt-go:var(--rt-go-bg,linear-gradient(180deg,#f1efe9,#a6a297));--rt-go-ink2:var(--rt-go-ink,#121212);--rt-go-sh:0 6px 18px -10px rgba(0,0,0,.7);
-  --rt-meter:rgba(0,0,0,.55);--rt-r:18px;--rt-bw:min(320px, 86vw);
+  --rt-meter:var(--rt-acc);--rt-r:18px;--rt-br:14px;--rt-bw:min(320px, 86vw);
   position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column
 }
 html.atlas-skin .rt{
@@ -97,9 +105,9 @@ html.atlas-skin .rt{
 }
 .rt.rt-sliding{overflow:hidden;overflow-x:clip;overflow-y:visible}
 /* ---- header ---- */
-.rt:not(#_):not(#_) > .rt-hd{flex:none;display:flex;align-items:center;gap:10px;margin:-6px 0 8px;min-height:44px}
+.rt:not(#_):not(#_) > .rt-hd{flex:none;display:flex;align-items:center;gap:10px;margin:0 0 8px;min-height:44px}
 .rt:not(#_):not(#_) .rt-count{flex:none;font:700 15px/1 ui-rounded,'SF Pro Rounded',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--rt-ink);letter-spacing:.02em;white-space:nowrap;min-width:2.6em}
-.rt:not(#_):not(#_) .rt-count small{font-size:12.5px;color:var(--rt-sub);font-weight:600;margin-inline-start:2px}
+.rt:not(#_):not(#_) .rt-count small{font-size:14px;color:var(--rt-sub);font-weight:600;margin-inline-start:2px}
 .rt:not(#_):not(#_) .rt-seg{flex:1 1 auto;min-width:0;display:flex;gap:0;direction:ltr}
 html[lang=ar] .rt:not(#_):not(#_) .rt-seg{direction:rtl}
 .rt:not(#_):not(#_) .rt-seg button{flex:1 1 0;min-width:0;height:34px;padding:0;margin:0;border:0;background:none;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent;box-shadow:none;border-radius:0;transform:none}
@@ -107,7 +115,7 @@ html[lang=ar] .rt:not(#_):not(#_) .rt-seg{direction:rtl}
 .rt:not(#_):not(#_) .rt-seg button.ok::before{background:color-mix(in srgb,var(--rt-acc) 55%,transparent)}
 .rt:not(#_):not(#_) .rt-seg button.cur::before{height:9px;margin-top:-4.5px;background:var(--rt-acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--rt-acc) 22%,transparent)}
 .rt:not(#_):not(#_) .rt-seg button:focus-visible{outline:2px solid var(--rt-acc);outline-offset:1px}
-.rt:not(#_):not(#_) .rt-x{flex:none;width:44px;height:44px;margin:0;padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid var(--rt-btn-bd);background:var(--rt-btn);color:var(--rt-btn-ink);cursor:pointer;box-shadow:none}
+.rt:not(#_):not(#_) .rt-x{flex:none;width:44px;height:44px;margin:0;padding:0;display:grid;place-items:center;border-radius:var(--rt-br,14px);border:1px solid var(--rt-btn-bd);background:var(--rt-btn);color:var(--rt-btn-ink);cursor:pointer;box-shadow:none}
 .rt:not(#_):not(#_) .rt-x svg{width:18px;height:18px}
 /* ---- middle ---- */
 .rt-main{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;justify-content:safe center;padding:0 2px}
@@ -157,10 +165,14 @@ html[lang=ar] .rt:not(#_):not(#_) .rt-seg{direction:rtl}
 .rt:not(#_):not(#_) .rt-main.has-board > .rt-side{display:flex;flex-direction:column;min-height:0;min-width:0;padding:14px 14px 12px;border-radius:var(--rt-r);background:var(--rt-card);border:1px solid var(--rt-card-bd);box-shadow:none;align-self:stretch}
 .rt:not(#_):not(#_) .rt-main.has-board .rt-text{flex:1 1 auto}
 .rt:not(#_):not(#_) .rt-main.has-board .rt-task{flex:none}
-.rt-col .rt-main.has-board{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) var(--rt-bh)}
-.rt-col .rt-main.has-board > .rt-side{grid-row:1}
-.rt-col .rt-main.has-board > .rt-board{grid-row:2}
-.rt[data-rtv=b].rt-col .rt-main.has-board{grid-template-rows:var(--rt-bh) minmax(0,1fr)}
+/* column (phones upright): the text card is only as tall as its own text (no empty space inside it, 2026-12-05); the rest of the
+   height is the board's row. The board keeps one fixed size on every page and sits at the foot of its row (near the thumb, and it does
+   not move when a ✓/✗ message makes the card taller). Boards that draw into any height (o.grow: card tables …) take the whole row. */
+.rt-col .rt-main.has-board{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,auto) minmax(var(--rt-bh),1fr)}
+.rt-col .rt-main.has-board > .rt-side{grid-row:1;align-self:start;max-height:100%}
+.rt-col .rt-main.has-board > .rt-board{grid-row:2;align-self:end}
+.rt[data-rtv=b].rt-col .rt-main.has-board{grid-template-rows:minmax(var(--rt-bh),1fr) minmax(0,auto)}
+.rt[data-rtv=b].rt-col .rt-main.has-board > .rt-board{align-self:start}
 .rt[data-rtv=b].rt-col .rt-main.has-board > .rt-side{grid-row:2}
 .rt[data-rtv=b].rt-col .rt-main.has-board > .rt-board{grid-row:1}
 .rt-wide .rt-main.has-board{overflow:visible}.rt-wide .rt-main.has-board > .rt-board{margin-inline:calc(-1 * var(--rt-bx,0px))}
@@ -169,6 +181,21 @@ html[lang=ar] .rt:not(#_):not(#_) .rt-seg{direction:rtl}
 .rt:not(#_):not(#_).rt-row .rt-main.has-board > .rt-side{padding:22px 24px 20px;justify-content:flex-start;align-self:center;max-height:100%}
 .rt:not(#_):not(#_).rt-row .rt-main.has-board .rt-text{flex:0 1 auto}
 .rt:not(#_):not(#_).rt-row .rt-main.has-board .rt-task{margin-top:16px}
+/* ---- choices on a board page (2026-12-05): answers / options the player taps — at least 44px each way, colours from the variables.
+   <div class="rt-choices"><button class="rt-choice" …>…</button>…</div>; .right / .wrong / .on mark them */
+.rt-choices{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:stretch}
+.rt-choices.col{flex-direction:column;align-items:stretch}
+.rt:not(#_):not(#_) .rt-choice{min-height:48px;min-width:56px;margin:0;padding:6px 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:var(--rt-br,14px);border:1px solid var(--gob-rim2,var(--rt-btn-bd));background:color-mix(in srgb,var(--gob-face,var(--rt-btn)) 70%,rgba(0,0,0,.25));color:var(--rt-ink);font:inherit;font-size:16px;font-weight:800;letter-spacing:.04em;line-height:1.2;cursor:pointer;box-shadow:none;text-shadow:none;-webkit-tap-highlight-color:transparent;transition:border-color .15s,background-color .15s,transform .08s}
+html.atlas-skin .rt:not(#_):not(#_) .rt-choice{background:#fffdf8;border:2px solid #e9dcbd;color:#3c4258}
+.rt:not(#_):not(#_) .rt-choice:active{transform:translateY(1px)}
+@media (hover: hover){.rt:not(#_):not(#_) .rt-choice:hover{border-color:var(--rt-acc)}}
+.rt:not(#_):not(#_) .rt-choice.on{border-color:var(--rt-acc);box-shadow:inset 0 0 0 1px var(--rt-acc)}
+.rt:not(#_):not(#_) .rt-choice.right{border-color:var(--rt-ok);background:var(--rt-ok-bg);color:var(--rt-ink)}
+.rt:not(#_):not(#_) .rt-choice.wrong{border-color:var(--rt-ng);background:var(--rt-ng-bg);animation:rtNudge .36s cubic-bezier(.36,.07,.19,.97)}
+/* touch screens: every button a game puts on its board / task card is at least 44 × 44 (answers, 「振る」, bets …) */
+@media (pointer: coarse){.rt:not(#_) .rt-main > .rt-board button, .rt:not(#_) .rt-task .rt-extra button{min-height:44px;min-width:44px;box-sizing:border-box}}
+/* (card games: a row of cards in the hand wraps to a second line on phones rather than shrinking the cards below 44px) */
+@media (pointer: coarse){.rt-main > .rt-board .pkr-row{flex-wrap:wrap;justify-content:center;row-gap:6px}}
 /* ---- read-only pages ---- */
 .rt:not(#_):not(#_) .rt-main:not(.has-board):not(.rt-finpage) > h2.rt-title{text-align:center}
 /* ---- last page ---- */
@@ -183,7 +210,11 @@ html[lang=ar] .rt:not(#_):not(#_) .rt-seg{direction:rtl}
 .rt-fin-emb .ck{fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;animation:rtDraw .4s .75s ease-out forwards}
 .rt-fin-emb .sp{fill:currentColor;opacity:0;transform-origin:48px 48px;animation:rtSpark .9s 1s ease-out forwards}
 @keyframes rtSpark{0%{opacity:0;transform:scale(.6)}40%{opacity:.7}100%{opacity:0;transform:scale(1.25)}}
-.rt-fin-meta{margin-top:2px;font-size:13.5px;font-weight:700;color:var(--rt-sub);letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.rt-fin-emb.part .r2{fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round;stroke-dasharray:264;transform:rotate(-90deg);transform-origin:48px 48px;transition:stroke-dashoffset .6s}
+.rt-fin-emb.part .r0{fill:none;stroke:color-mix(in srgb,var(--rt-acc) 22%,transparent);stroke-width:5}
+.rt-fin-emb.part text{fill:var(--rt-ink);font:800 21px/1 ui-rounded,'SF Pro Rounded',system-ui,sans-serif}
+.rt:not(#_):not(#_) .rt-fin-rest{display:inline-flex;align-items:center;min-height:44px;margin:0 0 0 10px;padding:0 6px;border:0;background:none;color:var(--rt-acc);font:inherit;font-size:15px;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer;box-shadow:none}
+.rt-fin-meta{margin-top:2px;font-size:14.5px;font-weight:700;color:var(--rt-sub);letter-spacing:.04em;font-variant-numeric:tabular-nums}
 .rt:not(#_):not(#_) .rt-finish{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin:20px auto 4px;width:min(320px,100%)}
 /* ---- footer ---- */
 .rt:not(#_):not(#_) > .rt-bar{flex:none;display:flex;gap:10px;margin:0;padding:12px 0 2px;border:0;position:relative;background:none;box-shadow:none}
@@ -192,6 +223,17 @@ html[lang=ar] .rt:not(#_):not(#_) .rt-seg{direction:rtl}
 .rt:not(#_):not(#_) :is(.rt-bar, .rt-finish) button.go{border:0;background:var(--rt-go);color:var(--rt-go-ink2);box-shadow:var(--rt-go-sh)}
 .rt:not(#_):not(#_) :is(.rt-bar, .rt-finish) button:active:not(:disabled){transform:translateY(1px) scale(.985)}
 .rt:not(#_):not(#_) .rt-bar button:disabled{opacity:.32;cursor:default;box-shadow:none}
+.rt:not(#_):not(#_) .rt-bar button[hidden]{display:none}
+.rt:not(#_):not(#_) .rt-bar:has(> button[hidden]) > button{flex:0 1 50%}
+/* game skin (2D, not the Atlas): every button of the tour has the site's main-button shape (shared/gobtn.css, 案4c): corners 11px, a 1px rim,
+   letter spacing .08em, no gradient. Next / Play = the matt face (gobtn.css); Back, ×, 「もう一度」, Lessons = no face, a thin rim of the table's hue */
+html:not(.atlas-skin) .rt{--rt-br:11px}
+html:not(.atlas-skin) .rt:not(#_):not(#_) :is(.rt-bar, .rt-finish) button:not(.go), html:not(.atlas-skin) .rt:not(#_):not(#_) :is(.rt-x, .rt-again){background:none;border:1px solid var(--gob-rim2,var(--rt-btn-bd));color:var(--gob-sub,var(--rt-btn-ink));letter-spacing:.08em}
+html:not(.atlas-skin) .rt:not(#_):not(#_) :is(.rt-bar, .rt-finish) button{border-radius:11px}
+html:not(.atlas-skin) .rt:not(#_):not(#_) .rt-again{border-radius:11px}
+html:not(.atlas-skin) .rt:not(#_):not(#_) :is(.rt-bar, .rt-finish) button.go{letter-spacing:.08em}
+@media (hover: hover){html:not(.atlas-skin) .rt:not(#_):not(#_) :is(.rt-bar, .rt-finish) button:not(.go):hover:not(:disabled), html:not(.atlas-skin) .rt:not(#_):not(#_) :is(.rt-x, .rt-again):hover{border-color:var(--gob-rim2-h,var(--rt-btn-bd));color:var(--gob-ink,var(--rt-ink));background:color-mix(in srgb,var(--gob-face,var(--rt-btn)) 35%,transparent)}}
+html.atlas-skin .rt:not(#_):not(#_) .rt-again{border-radius:14px}
 .rt:not(#_):not(#_) .rt-bar button svg{width:18px;height:18px;flex:none}
 html[lang=ar] .rt:not(#_):not(#_) .rt-bar button svg{transform:scaleX(-1)}
 /* moving on by itself after a correct answer: the time left as a meter on Next (common rule of the Atlas) */
@@ -215,6 +257,33 @@ html[lang=ar] .rt:not(#_):not(#_) .rt-bar button.rt-auto::before,html[lang=ar] .
 .rt:not(#_):not(#_) .rt-intro-facts small{font-size:12px}   /* (floors for small print the games put in the pages: 12px at least) */
 .rt:not(#_):not(#_) .rt-main table :is(th, td){font-size:13px}
 html[lang=ar] .rt-intro{direction:rtl}
+/* intro page that does not fit (phones …, 2026-12-05): one section at a time behind tabs (overview / history / how to win / culture),
+   the open section scrolls by itself and fades at the foot while there is more — the page itself never scrolls */
+.rt-main:has(> .rt-html > .rt-intro.rt-tabbed){justify-content:flex-start;overflow:hidden}
+.rt-main > .rt-html:has(> .rt-intro.rt-tabbed){flex:1 1 auto;min-height:0;display:flex;flex-direction:column;margin-bottom:0}
+.rt-main > .rt-html:has(> .rt-intro.rt-tabbed) > :not(.rt-intro){display:none}
+.rt-intro.rt-tabbed{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:10px}
+.rt-intro.rt-tabbed .rt-intro-sec{display:none}
+.rt-intro.rt-tabbed .rt-intro-sec.on{display:block;flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 15px}
+.rt-intro.rt-tabbed .rt-intro-sec.on > i, .rt-intro.rt-tabbed .rt-intro-sec.on > b{display:none}
+.rt-intro.rt-tabbed .rt-intro-sec.rt-more{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent)}
+.rt-intro.rt-tabbed .rt-intro-sec.rt-intro-ov > *{margin:0}
+.rt-intro.rt-tabbed .rt-intro-sec.rt-intro-ov.on{padding:0;background:none;border:0}   /* (the game's own overview card is the frame) */
+.rt-intro-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:3px;border-radius:var(--rt-br,14px);background:var(--rt-card,rgba(255,255,255,.04));border:1px solid var(--rt-card-bd,rgba(255,255,255,.1))}
+.rt:not(#_):not(#_) .rt-intro-tabs button{flex:1 1 auto;min-width:0;min-height:44px;margin:0;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:calc(var(--rt-br,14px) - 3px);background:none;color:var(--rt-sub);font:inherit;font-size:14.5px;font-weight:700;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;box-shadow:none;-webkit-tap-highlight-color:transparent}
+.rt:not(#_):not(#_) .rt-intro-tabs button svg{flex:none;width:18px;height:18px;color:var(--rt-acc)}
+.rt:not(#_):not(#_) .rt-intro-tabs button[aria-selected=true]{background:color-mix(in srgb,var(--rt-acc) 16%,transparent);color:var(--rt-ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rt-acc) 45%,transparent)}
+@media (max-width: 400px), (max-height: 560px){.rt:not(#_):not(#_) .rt-intro-tabs button svg{display:none}}
+@media (max-width: 520px){.rt-intro.rt-tabbed .rt-intro-hero img{width:76px;height:76px}.rt-intro.rt-tabbed .rt-intro-hero{gap:12px}}
+@media (max-height: 560px){
+  .rt-intro.rt-tabbed{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:8px 14px}
+  .rt-intro.rt-tabbed .rt-intro-hero{grid-column:1;grid-row:1;gap:10px;align-items:flex-start;min-height:0;overflow:hidden}
+  .rt-intro.rt-tabbed .rt-intro-hero img{display:none}
+  .rt-intro.rt-tabbed .rt-intro-facts{gap:5px}.rt-intro.rt-tabbed .rt-intro-facts span{flex-direction:row;align-items:baseline;gap:6px;padding:3px 9px;font-size:13.5px;line-height:1.35}
+  .rt-intro.rt-tabbed .rt-intro-tabs{grid-column:1;grid-row:2}
+  .rt-intro.rt-tabbed .rt-intro-sec.on{grid-column:2;grid-row:1 / 3;align-self:stretch;max-height:100%}
+  .rt:not(#_):not(#_) .rt-main:has(> .rt-html > .rt-intro.rt-tabbed) > h2.rt-title{margin-bottom:4px}
+}
 html[lang=ar] .rt-body,html[lang=ar] .rt h2.rt-title,html[lang=ar] .rt-task,html[lang=ar] .rt > .rt-hd,html[lang=ar] .rt > .rt-bar,html[lang=ar] .rt-side,html[lang=ar] .rt-finpage{direction:rtl}
 /* ---- phones: a little tighter (still ≥ 15px text) ---- */
 @media (max-width: 520px){
@@ -224,13 +293,13 @@ html[lang=ar] .rt-body,html[lang=ar] .rt h2.rt-title,html[lang=ar] .rt-task,html
   .rt:not(#_):not(#_) .rt-task{font-size:15px;padding:8px 11px 8px 10px;margin-top:6px}
   .rt:not(#_):not(#_) .rt-main.has-board > .rt-side{padding:9px 11px 9px;border-radius:16px}
   .rt:not(#_):not(#_) .rt-msg{font-size:14px;margin-top:6px}
-  .rt:not(#_):not(#_) .rt-again{width:44px;padding:0;justify-content:center;border-radius:50%}   /* phones: ↺ alone (the message gets the width) */
+  .rt:not(#_):not(#_) .rt-again{width:44px;padding:0;justify-content:center;border-radius:var(--rt-br,14px)}   /* phones: ↺ alone (the message gets the width) */
   .rt:not(#_):not(#_) .rt-again span{display:none}
   .rt:not(#_):not(#_) .rt-again svg{width:19px;height:19px}
 }
 /* phones held sideways / short windows */
 @media (max-height: 560px){
-  .rt:not(#_):not(#_) > .rt-hd{margin:-8px 0 4px;min-height:44px}
+  .rt:not(#_):not(#_) > .rt-hd{margin:0 0 4px;min-height:44px}
   .rt:not(#_):not(#_) > .rt-bar{padding-top:6px}
   .rt:not(#_):not(#_) :is(.rt-bar, .rt-finish) button{min-height:44px;font-size:15px}
   .rt:not(#_):not(#_).rt-row .rt-main.has-board > .rt-side{padding:10px 14px}
@@ -242,7 +311,16 @@ html[lang=ar] .rt-body,html[lang=ar] .rt h2.rt-title,html[lang=ar] .rt-task,html
   .rt:not(#_):not(#_) .rt-finish{margin-top:10px}
   /* side by side on a short screen: Back / Next sit under the text card, so the board gets the full height */
   .rt:not(#_):not(#_).rt-row:has(> .rt-main.has-board) > .rt-bar{position:absolute;bottom:0;inset-inline-start:0;width:calc(100% - var(--rt-bw) - var(--rt-cgap,18px));padding:0}
+  /* …and the step bar with × sits over the board column, so the text column gets the whole height (no cut, 2026-12-05) */
+  .rt:not(#_):not(#_).rt-row:has(> .rt-main.has-board) > .rt-hd{position:absolute;top:0;inset-inline-end:0;width:var(--rt-bw);margin:0;z-index:2}
+  .rt:not(#_):not(#_).rt-row > .rt-main.has-board > .rt-board{align-self:end}
   .rt:not(#_):not(#_).rt-row > .rt-main.has-board > .rt-side{align-self:stretch;margin-bottom:54px}
+  /* (2026-12-05) the ✓/✗ message never runs under Back / Next: the card scrolls inside as a whole, ↺ is a square icon button */
+  .rt:not(#_):not(#_) .rt-main.has-board > .rt-side{overflow-y:auto;overscroll-behavior:contain}
+  .rt:not(#_):not(#_) .rt-main.has-board .rt-text, .rt:not(#_):not(#_).rt-row .rt-main.has-board .rt-text{flex:0 0 auto;overflow:visible;-webkit-mask-image:none;mask-image:none}
+  .rt:not(#_):not(#_) .rt-again{width:44px;padding:0;justify-content:center;border-radius:var(--rt-br,14px);margin-top:4px}
+  .rt:not(#_):not(#_) .rt-again span{display:none}
+  .rt:not(#_):not(#_) .rt-msg{margin-top:4px;font-size:14px;line-height:1.42}
 }
 /* PC: big text, the board as big as the height allows */
 @media (hover: hover) and (pointer: fine) and (min-width: 820px){
@@ -296,7 +374,7 @@ function create(o) {
   const val = x => TW(typeof x === 'function' ? x() : x);
   const pages = o.pages.concat([{ id: '_finish', finish: true }]);
   const get = () => { try { return JSON.parse(localStorage.getItem(o.store) || '{}'); } catch (e) { return {}; } };
-  const mark = id => { const d = get(); if (d[id]) return; d[id] = 1; try { localStorage.setItem(o.store, JSON.stringify(d)); } catch (e) {} const m = mount(); const b = m && m.querySelector(`.rt-steps button[data-rt="${tour.page}"]`); if (b) b.classList.add('ok'); if (o.onMark) o.onMark(id); };
+  const mark = id => { const d = get(); if (d[id]) return; d[id] = 1; try { localStorage.setItem(o.store, JSON.stringify(d)); } catch (e) {} const m = mount(); const b = m && m.querySelector(`.rt-seg button[data-rt="${pages.findIndex(x => x.id === id)}"]`); if (b) b.classList.add('ok'); if (o.onMark) o.onMark(id); };
   let gen = 0, timers = [];
   const tour = { page: 0 };
   function stop() { gen++; timers.forEach(clearTimeout); timers = []; const P = pages[tour.page]; if (P && P.teardown) try { P.teardown(); } catch (e) {} }
@@ -309,10 +387,14 @@ function create(o) {
       `<div class="rt-seg" role="tablist">${pages.map((x, j) => `<button type="button" role="tab" data-rt="${j}" class="${j === tour.page ? 'cur' : ''} ${done[x.id] ? 'ok' : ''}" aria-selected="${j === tour.page}" aria-label="${esc(tx('step', { n: j + 1 }))}"></button>`).join('')}</div>` +
       `<button type="button" class="rt-x" data-rt-act="close" aria-label="${esc(tx('close'))}">${IC.x}</button></div><div class="rt-main${P.setup ? ' has-board' : ''}${P.finish ? ' rt-finpage' : ''}">`;
     if (P.finish) {
-      const pr = { done: pages.filter(x => !x.finish && done[x.id]).length };
-      h += `<div class="rt-fin-emb">${IC.fin}</div><h2 class="rt-title">${esc(tx('finT'))}</h2><div class="rt-body"><p>${finLines(tx('finB'))}</p></div><div class="rt-fin-meta">${Math.min(pr.done, n - 1)} / ${n - 1}</div><div class="rt-finish">` +
+      // all the tasks cleared: the big check and 「これで遊べます！」. Not yet: a ring filled as far as done, how many pages are left
+      // and a quiet link to the first page still to do (2026-12-05)
+      const tot = n - 1, dn = Math.min(pages.filter(x => !x.finish && done[x.id]).length, tot), all = dn >= tot, left = pages.findIndex(x => !x.finish && !done[x.id]);
+      const ring = all ? IC.fin : `<svg viewBox="0 0 96 96" aria-hidden="true"><circle class="r0" cx="48" cy="48" r="42"/><circle class="r2" cx="48" cy="48" r="42" style="stroke-dashoffset:${(264 * (1 - dn / Math.max(1, tot))).toFixed(1)}"/><text x="48" y="56" text-anchor="middle">${dn}/${tot}</text></svg>`;
+      h += `<div class="rt-fin-emb${all ? '' : ' part'}">${ring}</div><h2 class="rt-title">${esc(tx(all ? 'finT' : 'finT2'))}</h2><div class="rt-body"><p>${all ? finLines(tx('finB')) : esc(tx('finB2'))}</p></div>` +
+        `<div class="rt-fin-meta">${all ? `${esc(tx('dn'))} ${dn} / ${tot}` : `${esc(tx('left', { n: tot - dn }))}<button type="button" class="rt-fin-rest" data-rt="${left}">${esc(tx('rest'))}</button>`}</div><div class="rt-finish">` +
         (o.play ? `<button type="button" class="go" data-rt-act="play">${esc(tx('play'))}</button>` : '') +
-        (o.lessons ? `<button type="button" class="go" data-rt-act="lessons">${esc(tx('lessons'))}</button>` : '') + `</div>`;
+        (o.lessons ? `<button type="button" class="${o.play ? 'rt-sub' : 'go'}" data-rt-act="lessons">${esc(tx('lessons'))}</button>` : '') + `</div>`;
     } else {
       const tx0 = `<h2 class="rt-title">${val(P.title)}</h2><div class="rt-body">${val(P.body) || ''}</div>` + (P.html ? `<div class="rt-html">${val(P.html)}</div>` : '');
       // board pages: title / text in .rt-text (scrolls by itself), then the fixed-size board and the task (see layout())
@@ -326,7 +408,8 @@ function create(o) {
       requestAnimationFrame(again);
     }
     if (P.finish || !P.setup) mark(P.id);
-    if (P.setup) start(); else { fit(); requestAnimationFrame(fit); }   // read-only pictures are fitted too
+    if (P.setup) start(); else { fit(); requestAnimationFrame(fit); }
+    if (P.finish) { const sk = m.querySelector('.rt-bar [data-rt-act=next]'); if (sk) sk.hidden = true; }   // read-only pictures are fitted too
   }
   // last page text: line break before the final sentence (「…対局してみましょう。」／「上達のコツや作戦は…」)
   function finLines(str) {
@@ -378,7 +461,7 @@ function create(o) {
       timer(fn, ms) { const id = setTimeout(() => { if (alive()) fn(); }, ms); timers.push(id); return id; },
       sleep(ms) { return new Promise(res => { const id = setTimeout(() => { if (alive()) res(); }, ms); timers.push(id); }); },
     };
-    drawTask();
+    drawTask(); grow();
     try { P.setup(api); } catch (e) { console.error(e); }
     const tt = m.querySelector('.rt-text'); requestAnimationFrame(() => more(tt));
   }
@@ -414,16 +497,34 @@ function create(o) {
       const was = rt.classList.contains('rt-row');
       rt.classList.toggle('rt-row', b.row); rt.classList.toggle('rt-col', !b.row); rt.classList.toggle('rt-wide', !!b.wide);
       for (const k in b.vars) rt.style.setProperty(k, b.vars[k]);
+      rt.dataset.bh0 = b.bh;
       if (was === b.row && k2) break;
       const b2 = box2(main, val(o.aspect), textNeed); if (!b2 || (b2.row === b.row && b2.bw === b.bw && b2.bh === b.bh)) break; b = b2;
     }
     more(main.querySelector('.rt-text'));
+    if (main.querySelector('.rt-task')) grow();   // (a relayout — fonts arriving, resize — gives the grown board its height again)
     return true;
+  }
+  // o.grow (phones upright): the board also takes the height the text card of this page leaves free (card tables, dominoes …:
+  // boards that draw into any box from api.board.clientWidth / Height). Room for one ✓/✗ line is kept, so the board does not
+  // change when the message appears; its width stays the same on every page.
+  function grow() {
+    const g = typeof o.grow === 'function' ? o.grow() : o.grow;
+    const m = mount(), rt = m && m.querySelector('.rt'), main = rt && rt.querySelector('.rt-main.has-board');
+    if (!g || !main || !rt.classList.contains('rt-col') || matchMedia(PCQ).matches) return;
+    const side = main.querySelector('.rt-side'); if (!side) return;
+    const bh0 = +rt.dataset.bh0 || parseFloat(rt.style.getPropertyValue('--rt-bh')) || 0, bw = parseFloat(rt.style.getPropertyValue('--rt-bw')) || 0;
+    rt.style.setProperty('--rt-bh', bh0 + 'px');   // measure the card against the plain board size
+    const gap = parseFloat(getComputedStyle(main).rowGap) || 8;
+    const free = Math.floor(main.clientHeight - side.offsetHeight - gap - 30);
+    const bh = Math.max(bh0, Math.min(free, Math.round(bw * 1.6)));
+    if (bh > bh0) rt.style.setProperty('--rt-bh', bh + 'px');
   }
   // read-only pages with a picture (no task): if the page overflows, shrink the picture (--rt-bw) so it fits without scrolling
   function fit() {
     const m = mount(), rt = m && m.querySelector('.rt'), main = rt && rt.querySelector('.rt-main');
     if (!main || main.classList.contains('has-board')) { layout(); return; }
+    introTabs(main);
     const bd = main.querySelector('.rt-html .tour-pic');
     layout();
     if (!bd || !main.clientHeight) return;
@@ -433,6 +534,28 @@ function create(o) {
       if (!w) break;
       rt.style.setProperty('--rt-bw', Math.max(220, Math.floor(w - (over + 2) * w / h)) + 'px');
     }
+  }
+  // the intro page (RuleTour.intro): when it does not fit, show one section at a time behind tabs (the game's overview block, if
+  // any, becomes the first tab). Built after layout, only if the page overflows: PC windows with room keep the three columns.
+  function introTabs(main) {
+    const it = main.querySelector('.rt-main > .rt-html > .rt-intro'); if (!it) return;
+    if (!it.classList.contains('rt-tabbed')) {
+      if (main.scrollHeight <= main.clientHeight + 3 && !it.dataset.tabs) return;
+      const hero = it.querySelector('.rt-intro-hero'), html = it.parentElement;
+      const pre = [...html.children].filter(x => x !== it && (x.compareDocumentPosition(it) & Node.DOCUMENT_POSITION_FOLLOWING));
+      if (pre.length) { const ov = document.createElement('div'); ov.className = 'rt-intro-sec rt-intro-ov'; ov.dataset.k = 'ov'; pre.forEach(x => ov.appendChild(x)); it.insertBefore(ov, hero ? hero.nextSibling : it.firstChild); }
+      const secs = [...it.querySelectorAll(':scope > .rt-intro-sec')]; if (secs.length < 2) return;
+      const lab = IL[o.lang && IL[o.lang()] ? o.lang() : 'en'] || IL.en;
+      const tabs = document.createElement('div'); tabs.className = 'rt-intro-tabs'; tabs.setAttribute('role', 'tablist'); tabs.dataset.noswipe = '';
+      tabs.innerHTML = secs.map((x, j) => { const k = x.dataset.k || ['hist', 'win', 'cult'].find(c => x.classList.contains(c)) || 'k' + j; x.dataset.k = k;
+        const ic = x.querySelector(':scope > i'); return `<button type="button" role="tab" data-rt-intro="${k}">${ic ? ic.innerHTML : ''}<span>${esc(k === 'ov' ? lab.ov : (x.querySelector(':scope > b') || {}).textContent || '')}</span></button>`; }).join('');
+      it.insertBefore(tabs, hero ? hero.nextSibling : it.firstChild);
+      it.classList.add('rt-tabbed'); it.dataset.tabs = '1';
+    }
+    const ks = [...it.querySelectorAll('.rt-intro-tabs button')].map(b => b.dataset.rtIntro);
+    const k = ks.includes(tour.introTab) ? tour.introTab : ks[0];
+    it.querySelectorAll('.rt-intro-tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.rtIntro === k));
+    it.querySelectorAll(':scope > .rt-intro-sec').forEach(x => { const on = x.dataset.k === k; x.classList.toggle('on', on); if (on) more(x); });
   }
   let lyT = 0; window.addEventListener('resize', () => { clearTimeout(lyT); lyT = setTimeout(fit, 60); });
   // page change with a slide: the old page slides out, the new one slides in from the side it is heading to (mirrored in ar).
@@ -455,8 +578,9 @@ function create(o) {
   }
   function onClick(e) {
     const m = mount(); if (!m || !m.contains(e.target)) return;
-    const b = e.target.closest('[data-rt],[data-rt-act]'); if (!b || !m.contains(b)) return;
+    const b = e.target.closest('[data-rt],[data-rt-act],[data-rt-intro]'); if (!b || !m.contains(b)) return;
     if (b.dataset.rt !== undefined) return go(+b.dataset.rt);
+    if (b.dataset.rtIntro !== undefined) { tour.introTab = b.dataset.rtIntro; const mn = m.querySelector('.rt-main'); if (mn) introTabs(mn); return; }
     const a = b.dataset.rtAct;
     if (a === 'prev') go(tour.page - 1);
     else if (a === 'next') go(tour.page + 1);
@@ -538,11 +662,19 @@ function box2(main, aspect, need) {
   const WB = W + 2 * bx;
   // column: leave room for the tallest page text (need(width)), but keep the board at least ~88% of the width
   let tcol = tmin;
-  if (need && !pc) { const nd = need(W - 24); if (nd > tmin) { const minB = Math.min(WB, Math.max(250, WB * .88)), cap0 = fit(WB, H - th - tmin - gap); tcol = Math.min(nd, Math.max(tmin, H - th - gap - Math.min(cap0[1], minB / ar, ar < 1 ? (H - th - gap) * .62 : 1e9))); } }   // (tall boards — セネト: the floor is on the height)
+  if (need && !pc) { const nd = need(W - 24); if (nd > tmin) { const minB = Math.min(WB, Math.max(240, WB * .8)), cap0 = fit(WB, H - th - tmin - gap); tcol = Math.min(nd, Math.max(tmin, H - th - gap - Math.min(cap0[1], minB / ar, ar < 1 ? (H - th - gap) * .62 : 1e9))); } }   // (tall boards — セネト: the floor is on the height)
   const col = fit(WB, H - th - tcol - gap);
-  const row = fit(Math.min(W - tw - cgap, W * .66), H);
+  const hdR = !pc && innerHeight <= 560 ? 50 : 0;   // (held sideways: the step bar sits over the board column)
+  const row = fit(Math.min(W - tw - cgap, W * .66), H - hdR);
   const isRow = W - row[0] - cgap >= tw * .9 && row[0] * row[1] > col[0] * col[1] * 1.05;   // room for the text column
   let [bw, bh] = isRow ? row : col;
+  if (isRow) bx = 0;
+  // phones side by side (held sideways): the text column must show the longest page text whole (no cut, 2026-12-05) — narrow the
+  // board a step at a time until it does (never below 60% of the height)
+  if (isRow && !pc && need) {
+    const barH = innerHeight <= 560 ? 56 : 0, pad = 30;
+    for (let k = 0; k < 14; k++) { const nd = need(Math.max(160, W - bw - cgap - pad)); if (nd + th + 34 + barH <= H || bh < H * .6) break; bw *= .95; bh *= .95; }
+  }
   if (isRow) bx = 0;
   else if (!pc && fill) { const fh = H - th - tcol - gap; bw = WB; bh = Math.max(bh, Math.min(fh, bw * 1.25)); }
   const cap = pc ? 640 : 560; if (Math.max(bw, bh) > cap) { const k = cap / Math.max(bw, bh); bw *= k; bh *= k; }
