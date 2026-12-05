@@ -55,6 +55,29 @@ const LIST = `(() => { const m = document.getElementById('modal'), root = m.hidd
     // two backs in a row from play end on the title without leaving the page
     await fresh("ScrawlApp.openSetup('quick');document.querySelector('#suGo').click()"); await p.waitForTimeout(800); await p.evaluate(() => ScrawlApp.openRules(0)); await p.waitForTimeout(300); await p.goBack({ waitUntil: 'commit' }).catch(() => {}); await p.waitForTimeout(400); await p.goBack({ waitUntil: 'commit' }).catch(() => {}); await p.waitForTimeout(400);
     const g2 = await p.evaluate(() => [document.body.dataset.screen, location.pathname]); if (g2[0] !== 'title' || !g2[1].includes('/scrawl/')) problems.push(`${w}×${h} two backs from a sheet in play: ${g2.join(' ')}`);
+    // no dead back: after going somewhere and coming back to the title by the page's own buttons (×, OK, ‹, logo),
+    // one browser back must leave the game (no left-over history entry that does nothing)
+    const tapSel = async sel => { await p.waitForSelector(sel, { state: 'visible' }); const r = await p.evaluate(sel => { const e = document.querySelector(sel).getBoundingClientRect(); return [e.left + e.width / 2, e.top + e.height / 2]; }, sel); if (mob) await p.touchscreen.tap(r[0], r[1]); else await p.mouse.click(r[0], r[1]); await p.waitForTimeout(500); };
+    for (const [label, steps] of [['rules ×', ['#bRules', '#ruX']], ['settings OK', ['#bOpt', '#stOk']], ['setup ‹', ['[data-m=new]', '#suBack']], ['setup → logo', ['[data-m=new]', '#bLogo']], ['records ‹', ['[data-m=records]', '#lsBack']], ['rules × twice', ['#bRules', '#ruX', '#bRules', '#ruX']], ['play → logo', ['[data-m=new]', '#suGo', '#bLogo']]]) {
+      await p.goto(base, { waitUntil: 'domcontentloaded' }); await p.goto(base + 'scrawl/', { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => document.body.classList.contains('ready')); await p.waitForTimeout(300); loaded = true;
+      try { for (const st of steps) { await tapSel(st); if (st === '#suGo') await p.waitForTimeout(1200); } } catch (e) { problems.push(`${w}×${h} no-dead-back ${label}: ${e.message.split('\n')[0]}`); continue; }
+      await p.waitForTimeout(400); await p.goBack({ waitUntil: 'commit' }).catch(() => {}); await p.waitForTimeout(800);
+      const path2 = await p.evaluate(() => location.pathname).catch(() => '?'); presses++;
+      if (path2.includes('/scrawl/')) problems.push(`${w}×${h} back did nothing after “${label}” (still ${path2}, screen ${await p.evaluate(() => document.body.dataset.screen).catch(() => '?')})`);
+    }
+    // after a win or a loss (results card open): header logo, header home, browser back and the card's own buttons all work
+    const toResults = async win => { await p.goto(base + 'scrawl/', { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => document.body.classList.contains('ready')); loaded = true; await tapSel('[data-m=new]'); await tapSel('#suGo'); await p.waitForTimeout(1200); await p.evaluate(w => { const S = ScrawlApp.S; S.over = w ? 'win' : 'lose'; if (!w) S.heroes.forEach(h => h.hp = 0); ScrawlApp.showResults(); }, win); await p.waitForTimeout(900); };
+    for (const win of [true, false]) {
+      const tag = win ? 'clear' : 'game over';
+      try {
+        await toResults(win); await tapSel('#bLogo'); let g = await p.evaluate(() => [document.body.dataset.screen, document.getElementById('modal').hidden]); presses++; if (g[0] !== 'title' || !g[1]) problems.push(`${w}×${h} ${tag}: header logo → ${g}`);
+        await toResults(win); await p.goBack({ waitUntil: 'commit' }).catch(() => {}); await p.waitForTimeout(800); g = await p.evaluate(() => [document.body.dataset.screen, document.getElementById('modal').hidden, location.pathname]).catch(() => ['left']); presses++; if (!(g[0] === 'title' && g[1]) && g[0] !== 'left' && g[2] && g[2].includes('/scrawl/')) problems.push(`${w}×${h} ${tag}: browser back → ${g}`);
+        await toResults(win); await tapSel('#rsT'); g = await p.evaluate(() => [document.body.dataset.screen, document.getElementById('modal').hidden]); presses++; if (g[0] !== 'title' || !g[1]) problems.push(`${w}×${h} ${tag}: card “title” → ${g}`);
+        await toResults(win); await tapSel('#rsA'); g = await p.evaluate(() => document.body.dataset.screen); presses++; if (g !== 'setup' && g !== 'play') problems.push(`${w}×${h} ${tag}: card “again” → ${g}`);
+        await toResults(win); const hr = await p.evaluate(() => { const e = document.getElementById('bHome').getBoundingClientRect(); const t = document.elementFromPoint(e.left + e.width / 2, e.top + e.height / 2); return t && t.closest('#bHome') ? 1 : (t ? t.id || t.className : 'none'); }); presses++; if (hr !== 1) problems.push(`${w}×${h} ${tag}: header home is covered by ${hr}`);
+        else { await tapSel('#bHome'); await p.waitForTimeout(800); const pth = await p.evaluate(() => location.pathname).catch(() => '?'); if (pth.includes('/scrawl/')) problems.push(`${w}×${h} ${tag}: header home did not leave (${pth})`); }
+      } catch (e) { problems.push(`${w}×${h} ${tag}: ${e.message.split('\n')[0]}`); }
+    }
     await ctx.close();
   }
   await b.close();

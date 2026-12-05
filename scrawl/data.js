@@ -8,10 +8,10 @@
 // hp: base max HP (solo hero +5). skills: the two class actions. Colours are muted inks for the sheet.
 const CLASSES = {
   knight:    { hp: 14, skills: ['cleave', 'bulwark'],  ink: '#7b5a3c', unlock: null },
-  mage:      { hp: 9,  skills: ['firebolt', 'chain'],  ink: '#4b6488', unlock: null },
-  cleric:    { hp: 11, skills: ['mend', 'smite'],      ink: '#5f7a4f', unlock: null },
+  mage:      { hp: 13, skills: ['firebolt', 'chain'],  ink: '#4b6488', unlock: null },
+  cleric:    { hp: 10, skills: ['mend', 'smite'],      ink: '#5f7a4f', unlock: null },
   rogue:     { hp: 10, skills: ['backstab', 'pick'],   ink: '#6b5279', unlock: null },
-  ranger:    { hp: 11, skills: ['volley', 'track'],    ink: '#4e7468', unlock: 'ranger' },
+  ranger:    { hp: 13, skills: ['volley', 'track'],    ink: '#4e7468', unlock: 'ranger' },
   alchemist: { hp: 10, skills: ['brew', 'bomb'],       ink: '#8a5a48', unlock: 'alchemist' },
 };
 const CLASS_ORDER = ['knight', 'mage', 'cleric', 'rogue', 'ranger', 'alchemist'];
@@ -25,7 +25,7 @@ const ACTIONS = {
   move:     { need: { n: 1 },               kind: 'move' },
   cleave:   { need: { n: 2, pair: 1 },      kind: 'dmg',   dtype: 'phys', cls: 'knight' },
   bulwark:  { need: { n: 1, min: 4 },       kind: 'block', cls: 'knight' },
-  firebolt: { need: { n: 1, min: 5 },       kind: 'dmg',   dtype: 'magic', cls: 'mage' },
+  firebolt: { need: { n: 1, min: 4 },       kind: 'dmg',   dtype: 'magic', pierce: 1, cls: 'mage' },
   chain:    { need: { n: 3, run: 1 },       kind: 'dmg',   dtype: 'magic', pierce: 1, cls: 'mage' },
   mend:     { need: { n: 1 },               kind: 'heal',  cls: 'cleric' },
   smite:    { need: { n: 1, even: 1 },      kind: 'dmg',   dtype: 'holy', cls: 'cleric' },
@@ -68,22 +68,22 @@ const MONSTERS = {
   ghoul:    { t: 2, hp: 12, atk: 3, art: 'ghoul', undead: 1, venom: 1 },
   orc:      { t: 2, hp: 14, atk: 4, art: 'orc' },
   claygolem:{ t: 2, hp: 12, atk: 3, art: 'golem', armor: 2 },
-  banshee:  { t: 2, hp: 10, atk: 4, art: 'wisp', ethereal: 1, undead: 1 },
+  banshee:  { t: 2, hp: 10, atk: 4, art: 'banshee', ethereal: 1, undead: 1 },
   wolves:   { t: 2, hp: 14, atk: 3, art: 'wolf', swarm: 5 },
   mimic:    { t: 2, hp: 12, atk: 4, art: 'mimic', loot: 2 },
   cultist:  { t: 2, hp: 10, atk: 3, art: 'cultist', curse: 1 },
-  harpy:    { t: 2, hp: 10, atk: 4, art: 'bat', swift: 1 },
-  bigooze:  { t: 2, hp: 15, atk: 2, art: 'slime', regen: 2 },
-  hobgob:   { t: 2, hp: 13, atk: 3, art: 'goblin', thief: 1, brute: 1 },
+  harpy:    { t: 2, hp: 10, atk: 4, art: 'harpy', swift: 1 },
+  bigooze:  { t: 2, hp: 15, atk: 2, art: 'bigooze', regen: 2 },
+  hobgob:   { t: 2, hp: 13, atk: 3, art: 'hobgob', thief: 1, brute: 1 },
 
   wraith:   { t: 3, hp: 19, atk: 5, art: 'knight', undead: 1, ethereal: 1 },
   ogre:     { t: 3, hp: 24, atk: 5, art: 'ogre', brute: 1 },
   basilisk: { t: 3, hp: 20, atk: 4, art: 'serpent', venom: 1, armor: 1 },
   gargoyle: { t: 3, hp: 18, atk: 5, art: 'gargoyle', armor: 3 },
-  hydra:    { t: 3, hp: 22, atk: 4, art: 'serpent', regen: 3, swarm: 7 },
-  necro:    { t: 3, hp: 18, atk: 5, art: 'cultist', undead: 1, curse: 1 },
-  shade:    { t: 3, hp: 16, atk: 6, art: 'wisp', ethereal: 1, swift: 1 },
-  minotaur: { t: 3, hp: 26, atk: 6, art: 'ogre' },
+  hydra:    { t: 3, hp: 22, atk: 4, art: 'hydra', regen: 3, swarm: 7 },
+  necro:    { t: 3, hp: 18, atk: 5, art: 'necro', undead: 1, curse: 1 },
+  shade:    { t: 3, hp: 16, atk: 6, art: 'shade', ethereal: 1, swift: 1 },
+  minotaur: { t: 3, hp: 26, atk: 6, art: 'minotaur' },
   imps:     { t: 3, hp: 20, atk: 4, art: 'imp', swarm: 6, thief: 1 },
   drake:    { t: 3, hp: 22, atk: 5, art: 'drake', swift: 1, armor: 1 },
 };
@@ -91,11 +91,11 @@ const MONSTERS = {
 /* ---- bosses: one per floor, three candidates each; the run shows all three in advance (with their weakness) ----
    weak: the action that deals double damage.  phase: at half HP it gains the listed traits / attack. */
 const BOSSES = {
-  ratking:   { f: 1, hp: 28, atk: 3, art: 'ratking',  weak: 'bomb',     swarm: 7, phase: { atk: 1, summon: 'rat' } },
+  ratking:   { f: 1, hp: 28, atk: 3, art: 'ratking',  weak: 'cleave',     swarm: 7, phase: { atk: 1, summon: 'rat' } },
   bonewarden:{ f: 1, hp: 30, atk: 3, art: 'bonewarden', weak: 'smite',  undead: 1, armor: 1, phase: { atk: 2 } },
   inkmother: { f: 1, hp: 32, atk: 3, art: 'inkmother', weak: 'firebolt', regen: 2, phase: { regen: 2 } },
   mirrorknight:{ f: 2, hp: 46, atk: 5, art: 'mirrorknight', weak: 'chain', armor: 3, phase: { atk: 1, armor: 1 } },
-  broodqueen:{ f: 2, hp: 44, atk: 5, art: 'broodqueen', weak: 'volley',  venom: 1, swift: 1, phase: { summon: 'spider' } },
+  broodqueen:{ f: 2, hp: 44, atk: 5, art: 'broodqueen', weak: 'backstab',  venom: 1, swift: 1, phase: { summon: 'spider' } },
   abbot:     { f: 2, hp: 42, atk: 5, art: 'abbot',    weak: 'smite',    undead: 1, curse: 1, phase: { atk: 2 } },
   paperwyrm: { f: 3, hp: 66, atk: 6, art: 'paperwyrm', weak: 'firebolt', swift: 1, armor: 1, phase: { atk: 2 } },
   eraser:    { f: 3, hp: 62, atk: 7, art: 'eraser',   weak: 'backstab', curse: 1, phase: { torch: -2, atk: 1 } },

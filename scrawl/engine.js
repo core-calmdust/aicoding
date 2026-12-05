@@ -34,15 +34,18 @@ function newRun(o) {
     v: 1, seed, rs: seed ^ 0x9e3779b9, mode: o.mode || (ch ? 'chapter' : 'quick'), chapter: ch ? ch.id : null, diff, twist: ch ? ch.twist.slice() : (o.twist || []),
     floor: 0, round: 0, phase: 'roll', torch: 0, torchMax: 0, dread: 0, omenNext: 0, gold: 0, potions: diff.potions, luck: diff.luck,
     weapon: 0, armor: 0, keys: 0, gems: 0, relics: [], relicPool: null, usedOnce: {}, monatk: 0, fewer: 0,
-    heroes: party.map((c, i) => mkHero(c, party.length === 1)),
+    heroes: party.map((c, i) => mkHero(c, party.length)),
     solo: party.length === 1, map: null, pos: 0, prev: -1, trail: [], combat: null, pending: null, queue: [],
     dice: [], used: [], acts: 0, moved: false, tracked: false, acted: [], block: 0, fullBlock: false, firstHit: false,
-    decks: {}, bosses: [], over: null, fx: [], log: [], floors: o.floors || 3, script: o.script ? o.script.map(r => r.slice()) : null, fixed: o.fixedMap || null, bossOv: o.bossOverride || null, monOv: o.monOverride || null, tutorial: !!o.tutorial,
+    decks: {}, bosses: [], over: null, fx: [], log: [], floors: o.floors || 3, script: o.script ? o.script.map(r => r.slice()) : null, fixed: o.fixedMap || null, bossOv: o.bossOverride || null, monOv: o.monOverride || null, tutorial: !!o.tutorial, evOv: o.events || null,
     stats: { kills: 0, killT: [0, 0, 0, 0, 0], bosses: 0, gems: 0, goldGot: 0, rooms: 0, dmgTaken: 0, dreadTotal: 0, omens: 0, rounds: 0, events: 0, floorsDone: 0 },
   };
   S.relicPool = Object.keys(RELICS).filter(k => !RELICS[k].lock || (o.unlocked && o.unlocked.includes(RELICS[k].lock)));
   // three bosses known from the start (one per floor) — planning the party around their weaknesses is half the game
-  S.bosses = ch ? ch.bosses.slice() : [1, 2, 3].map(f => { const ids = Object.keys(BOSSES).filter(k => BOSSES[k].f === f); return ids[ri(S, ids.length)]; });
+  // a boss's weakness is always a skill the player can bring: bosses weak to a class not unlocked yet are left out
+  const unl = o.bossUnl || o.unlocked || [], canBring = id => { const w = BOSSES[id].weak, c = Object.keys(CLASSES).find(k => CLASSES[k].skills.includes(w)); return !CLASSES[c].unlock || unl.includes(CLASSES[c].unlock); };
+  const pickBoss = f => { const all = Object.keys(BOSSES).filter(k => BOSSES[k].f === f), ok = all.filter(canBring); const ids = ok.length ? ok : all; return ids[ri(S, ids.length)]; };
+  S.bosses = ch ? ch.bosses.map((b, i) => canBring(b) ? b : pickBoss(i + 1)) : [1, 2, 3].map(pickBoss);
   if (o.bosses) S.bosses = o.bosses.slice();
   if (S.twist.includes('cursed')) S.dread = 3;
   S.omenNext = omenStep(S) * (1 + Math.floor(S.dread / omenStep(S)));
@@ -50,8 +53,8 @@ function newRun(o) {
   startFloor(S, 0);
   return S;
 }
-function mkHero(cls, solo) {
-  const c = CLASSES[cls]; const max = c.hp + (solo ? 5 : 0);
+function mkHero(cls, n) {
+  const c = CLASSES[cls]; const max = c.hp + (n === 1 || n === true ? 5 : n === 2 ? 4 : 0);
   return { cls, hp: max, max, lvl: 1, xp: 0, perks: [], poison: 0, dead: false };
 }
 const omenStep = S => S.diff.omen + (has(S, 'hourglass') ? 1 : 0);
@@ -70,7 +73,7 @@ function startFloor(S, f) {
   // events not met yet in this run come first, so a run rarely repeats a card
   S.seenEv = S.seenEv || [];
   for (const k of ['good', 'mixed', 'harsh']) { const sh = shuffle(S, Object.keys(EVENTS).filter(id => EVENTS[id].k === k)), ids = sh.filter(id => !S.seenEv.includes(id)).concat(sh.filter(id => S.seenEv.includes(id))); for (let i = 0; i < mix[k]; i++) ev.push(ids[i % ids.length]); }
-  S.decks.event = shuffle(S, ev);
+  S.decks.event = S.evOv ? S.evOv.slice() : shuffle(S, ev);
   S.decks.loot = shuffle(S, LOOT.map((x, i) => i));
   if (!S.decks.omen || !S.decks.omen.length) S.decks.omen = shuffle(S, Object.keys(OMENS));
   S.decks.mon = [1, 2, 3, 4].map(t => shuffle(S, Object.keys(MONSTERS).filter(k => MONSTERS[k].t === Math.min(3, t))));
@@ -78,6 +81,7 @@ function startFloor(S, f) {
   S.torch = S.torchMax;
   if (has(S, 'clover')) S.luck++;
   S.usedOnce.loadeddie = false;
+  S.hintsLeft = 3;   // the page's hint (a strong bot's suggestion) can be asked three times per floor
   S.phase = 'roll'; S.dice = []; S.used = [];
   fx(S, { t: 'floor', f });
 }
@@ -151,7 +155,7 @@ const stops = (S, i) => { const n = S.map.nodes[i]; return !n.done && (n.type ==
 
 /* ---------- dice ---------- */
 function diceCount(S) {
-  let n = S.solo ? 5 : 4 + living(S).length;
+  let n = S.solo ? 5 : Math.min(6, 4 + living(S).length);
   if (has(S, 'bonedice')) n++;
   if (S.combat && S.combat.boss && has(S, 'starchart')) n++;
   n -= S.fewer; return Math.max(3, n);
@@ -244,14 +248,14 @@ function rawPower(S, a, h, vals) {
   switch (a) {
     case 'strike': { let d = vals[0] + S.weapon + (has(S, 'whetstone') ? 1 : 0); if (H && H.cls === 'mage' && perk(H, 'sparks')) d += 1; if (has(S, 'quill') && vals[0] === 6) d *= 2; return d; }
     case 'cleave': return sum + 2 + L + S.weapon;
-    case 'firebolt': return vals[0] + 2 + L + (has(S, 'grimoire') ? 2 : 0);
-    case 'chain': return 10 + 2 * L + (perk(H, 'arcflow') ? 5 : 0) + (has(S, 'grimoire') ? 2 : 0);
-    case 'smite': return vals[0] + L + 1 + (has(S, 'holysymbol') ? 2 : 0);
+    case 'firebolt': return vals[0] + 4 + L + (has(S, 'grimoire') ? 2 : 0);
+    case 'chain': return 11 + 2 * L + (perk(H, 'arcflow') ? 5 : 0) + (has(S, 'grimoire') ? 2 : 0);
+    case 'smite': return vals[0] + L + (has(S, 'holysymbol') ? 2 : 0);
     case 'backstab': return 5 + 2 * L;
-    case 'volley': return sum + L + (perk(H, 'hunter') ? 2 : 0);
+    case 'volley': return sum + 2 + L + (perk(H, 'hunter') ? 2 : 0);
     case 'bomb': return sum + 3 + L + (perk(H, 'bigbomb') ? 5 : 0) + (has(S, 'grimoire') ? 2 : 0);
     case 'guard': return vals[0] + (H && perk(H, 'shieldwall') ? 2 : 0) + (H && perk(H, 'manashield') ? vals[0] : 0);
-    case 'mend': return vals[0] + L + 1;
+    case 'mend': return vals[0] + L;
     case 'move': return vals[0];
     case 'track': return vals[0] + 1 + (perk(H, 'pathfinder') ? 2 : 0);
   }
@@ -268,7 +272,7 @@ function hitDamage(S, a, h, vals, M) {
   if (H && H.cls === 'rogue' && perk(H, 'ambush') && !S.combat.rogueHit) d += 4;
   if (A.dtype === 'phys' && M.ethereal && !has(S, 'silverbell')) d = Math.floor(d / 2);
   if (!A.pierce && M.armor) d -= M.armor;
-  if (M.swarm) d = Math.min(d, M.swarm);
+  if (M.swarm) d = Math.min(d, M.swarm * (M.weak === a ? 2 : 1));
   return Math.max(0, d);
 }
 function act(S, a, h, idx, extra) {
@@ -413,14 +417,14 @@ function drawMon(S, t) { const dk = S.decks.mon[t - 1]; if (!dk.length) S.decks.
 function mkMonster(S, id, t) {
   const B = MONSTERS[id], el = t > 3 ? 1.4 : 1, m = S.diff.mon;
   const M = Object.assign({}, B, { id, tier: t, boss: false });
-  M.max = M.hp = Math.round(B.hp * m * el);
+  M.max = M.hp = Math.round(B.hp * m * el * (S.heroes.length > 2 ? 1.3 : 1));
   M.atk = Math.round(B.atk * (1 + (m - 1) * .8) * (t > 3 ? 1.3 : 1)) + (t > 3 ? 1 : 0);
   return M;
 }
 function mkBoss(S, id) {
   const B = BOSSES[id], m = S.diff.boss;
   const M = Object.assign({}, B, { id, tier: B.f, boss: true, phase2: false });
-  M.max = M.hp = Math.round(B.hp * m) + (S.bossBonus || 0);
+  M.max = M.hp = Math.round(B.hp * m * (S.heroes.length > 2 ? 1.3 : 1)) + (S.bossBonus || 0);
   M.atk = Math.round(B.atk * (1 + (m - 1) * .6));
   S.bossBonus = 0;
   if (S.bossOv) Object.assign(M, S.bossOv, { max: S.bossOv.hp || M.max });
