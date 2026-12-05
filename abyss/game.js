@@ -21,8 +21,8 @@ const cx = c => OX + c * CS, cy = r => OY + r * CS, mid = (c, r) => [cx(c) + CS 
 const ESC = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // ================= 紙の描画 =================
-function letter(x, y, t, c) { return `<path d="M${x - 7} ${y - 6}H${x + 5}L${x + 8} ${y}L${x + 5} ${y + 6}H${x - 7}Z" fill="${c}" stroke="#2a3a4a" stroke-width=".7"/><text x="${x - 1}" y="${y + 4.2}" font-size="12" text-anchor="middle" class="pf" font-weight="800" fill="#fff">${t}</text>`; }
-function badge(x, y, n, c) { return `<circle cx="${x}" cy="${y}" r="7.6" fill="${c || '#f6efe0'}"/>${A.stroke(A.circ(x, y, 7.6), { w: 1, amp: .35, c: '#3a3028', seed: Math.round(x * 3 + y) })}<text x="${x}" y="${y + 4.2}" font-size="12" text-anchor="middle" class="pf" font-weight="800" fill="#2a1d14">${n}</text>`; }
+function letter(x, y, t, c) { return `<path d="M${x - 7} ${y - 6}H${x + 5}L${x + 8} ${y}L${x + 5} ${y + 6}H${x - 7}Z" fill="${c}" stroke="#2a3a4a" stroke-width=".7"/><text x="${x - 1}" y="${y + 4.5}" font-size="13" text-anchor="middle" class="pf" font-weight="800" fill="#fff">${t}</text>`; }
+function badge(x, y, n, c) { return `<circle cx="${x}" cy="${y}" r="7.6" fill="${c || '#f6efe0'}"/>${A.stroke(A.circ(x, y, 7.6), { w: 1, amp: .35, c: '#3a3028', seed: Math.round(x * 3 + y) })}<text x="${x}" y="${y + 4.5}" font-size="13" text-anchor="middle" class="pf" font-weight="800" fill="#2a1d14">${n}</text>`; }
 const ICON_OF = { '^': 'spikes', c: 'chest', L: 'candle', S: 'skull', B: 'bones', A: 'altar', D: 'stairs', E: 'entry', h: 'herb', F: 'camp', k: 'key', $: 'coin', M: 'merchant', R: 'rack', G: 'armor', o: 'remains' };
 function printed() {
   let txt = '';
@@ -79,8 +79,8 @@ function printed() {
   s += `<g filter="url(#wallf)">${w}</g>${dr}`;
   s += `<g filter="url(#wcp)">${fills}</g><g filter="url(#inkf)">${lines}</g>${extra}`;
   // 座標
-  let lab = ''; 'ABCDEFGHIJ'.split('').forEach((t, i) => lab += `<text x="${cx(i) + CS / 2}" y="${OY - 2}" font-size="11" text-anchor="middle">${t}</text>`);
-  for (let r = 0; r < 12; r++) lab += `<text x="${OX - 8}" y="${cy(r) + CS / 2 + 4}" font-size="11" text-anchor="middle">${12 - r}</text>`;
+  let lab = ''; 'ABCDEFGHIJ'.split('').forEach((t, i) => lab += `<text x="${cx(i) + CS / 2}" y="${OY - 2}" font-size="13" text-anchor="middle">${t}</text>`);
+  for (let r = 0; r < 12; r++) lab += `<text x="${OX - 9}" y="${cy(r) + CS / 2 + 4.5}" font-size="13" text-anchor="middle">${12 - r}</text>`;
   txt += `<g class="pf" font-weight="700" fill="#7a5a3a">${lab}</g>`;
   s += `<path d="M${cx(5)} ${OY}V${cy(12)}M${OX} ${cy(6)}H${cx(10)}" stroke="#c9a77a" stroke-width=".8" stroke-dasharray="2 3"/>`;
   // 折り目（紙を4つ折りにした跡）
@@ -119,8 +119,8 @@ function folded(i) {
   if (th[1] === 'wave') { let d = ''; for (let k = 0; k < 3; k++) { d += `M${mx - 20} ${my - 8 + k * 9}`; for (let q = 0; q < 4; q++) d += `q5 -5 10 0`; } s += A.stroke(d, { w: 2, amp: .4, c: '#2f7cb0', seed: 740 + i }); }
   else s += `<g opacity=".85">${PR.sym(th[1], mx - 22, my - 22, 44, 'none', 700 + i)}</g>`;
   const t1 = T('sec.' + th[0]), t2 = T('m.unfold');
-  s += `<text x="${mx}" y="${my + 62}" class="pf" font-weight="800" font-size="${fitText(t1, W - 40, 14)}" fill="#6a4a2a" text-anchor="middle">${t1}</text>`;
-  wrap2(t2, W - 34, 12).forEach((ln, k) => s += `<text x="${mx}" y="${my + 80 + k * 15}" class="pf" font-size="${fitText(ln, W - 30, 12)}" fill="#8a6a3a" text-anchor="middle">${ln}</text>`);
+  s += `<text x="${mx}" y="${my + 62}" class="pf" font-weight="800" font-size="${fitText(t1, W - 30, 15)}" fill="#6a4a2a" text-anchor="middle">${t1}</text>`;
+  wrap2(t2, W - 30, 13).forEach((ln, k) => s += `<text x="${mx}" y="${my + 80 + k * 16}" class="pf" font-size="${fitText(ln, W - 24, 13)}" fill="#8a6a3a" text-anchor="middle">${ln}</text>`);
   s += `<path d="M${x + W} ${y + H - 46}L${x + W - 46} ${y + H}Q${x + W - 34} ${y + H - 30} ${x + W - 14} ${y + H - 22}Z" fill="#f7efdd" stroke="#b49a6c" stroke-width=".8"/></g>`;
   return s;
 }
@@ -174,10 +174,10 @@ function boxes(x, y, n, used, o) {
 // 文字幅を測って並べる（14言語で重ならないように）
 const _mc = document.createElement('canvas').getContext('2d');
 function tw(t, px, w, fam) { _mc.font = `${w || 800} ${px}px ${fam || "'Shippori Mincho B1','Zen Kaku Gothic New',sans-serif"}`; return _mc.measureText(String(t)).width * 1.06; }
-function fitText(t, max, px) { let p = px; while (p > 10 && tw(t, p) > max) p -= .5; return p; }
+function fitText(t, max, px) { let p = px; while (p > 12 && tw(t, p) > max) p -= .5; return p; }
 function topRows() {
   const ico = (k, x, y, c) => `<g transform="translate(${x} ${y}) scale(.62)">${A.icon(k, { c }).replace(/^<svg[^>]*>|<\/svg>$/g, '').replace(/var\(--graphite\)/g, c)}</g>`;
-  const L = 14, R = SW - 14, FS = 12;
+  const L = 14, R = SW - 14, FS = 13;
   const lab = Math.max(tw(T('m.torch'), FS), tw(T('m.hp'), FS)) + 18;
   let s = `<g class="pf" font-weight="800" font-size="${FS}" fill="#5a3a1a">`;
   // 1行目：松明（尽きかけたら赤）＋右端に階
@@ -190,19 +190,13 @@ function topRows() {
   s += `<text x="${L}" y="41">${T('m.hp')}</text>${ico('heart', L + lab - 17, 29, '#b03b2a')}`;
   const hStep = Math.min(11, (R - (L + lab + 2)) / S.hpMax);
   s += boxes(L + lab + 2, 31, S.hpMax, S.hpMax - S.hp, { x: 1, w: hStep - 1.8, gap: 1.8, every: 5, seed: 9 });
-  // 3行目：食料・銀貨・武器・鎧・鍵（測って詰める。入らなければ文字を少し小さく）
-  const items = [[T('m.food'), null], [T('m.silver'), S.silver], [T('m.weapon'), '+' + E.wpn(S)], [T('m.armor'), '+' + E.arm(S)], [T('m.key'), S.key ? 'B' : '—']];
-  let fs = FS, widths, total;
-  for (; fs >= 10.5; fs -= .5) { widths = items.map(([t, v], i) => i === 0 ? tw(t, fs) + 4 + S.foodMax * 11.4 : tw(t, fs) + 4 + tw(v, fs + 2, 600, "'Klee One'")); total = widths.reduce((p, q) => p + q, 0); if (total + 8 * (items.length - 1) <= R - L) break; }
-  const gap = (R - L - total) / (items.length - 1);
-  let x = L;
-  items.forEach(([t, v], i) => {
-    s += `<text x="${x.toFixed(1)}" y="62" font-size="${fs}">${t}</text>`;
-    const vx = x + tw(t, fs) + 4;
-    if (i === 0) s += boxes(vx, 52, S.foodMax, S.foodMax - S.food, { w: 9.4, gap: 2, seed: 5 });
-    else s += `<text x="${vx.toFixed(1)}" y="62" class="hf" font-size="${fs + 2}" fill="#2c2a28">${v}</text>`;
-    x += widths[i] + gap;
-  });
+  // 3行目：食料（文字）＋ 銀貨・武器・鎧・鍵（絵と数字。言語に関わらず同じ幅）
+  s += `<text x="${L}" y="63">${T('m.food')}</text>`;
+  const fx = L + tw(T('m.food'), FS) + 5;
+  s += boxes(fx, 52, S.foodMax, S.foodMax - S.food, { w: 10, gap: 2.2, seed: 5 });
+  const stats = [['coin', S.silver, '#b8862a'], ['sword', '+' + E.wpn(S), '#6a6a72'], ['shield', '+' + E.arm(S), '#3a6a9a'], ['key', S.key ? 'B' : '—', '#c18a2a']];
+  const x0 = fx + S.foodMax * 12.2 + 10, cw = (R - x0) / stats.length;
+  stats.forEach(([ic, v, col], i) => { const x = x0 + i * cw; s += ico(ic, x, 50, col) + `<text x="${(x + 19).toFixed(1)}" y="64" class="hf" font-size="15" fill="#2c2a28" font-weight="600">${v}</text>`; });
   return s + '</g>';
 }
 // 長い文を2行に分ける（空白があれば空白で、なければ半分で）
@@ -212,7 +206,7 @@ function wrap2(t, max, px) {
   const ch = [...t], h = Math.ceil(ch.length / 2); return [ch.slice(0, h).join(''), ch.slice(h).join('')];
 }
 function memoRow() {
-  const FS = 12, lw = tw(T('m.memo'), FS) + 8;
+  const FS = 13, lw = tw(T('m.memo'), FS) + 8;
   let s = `<text x="14" y="${SH - 13}" class="pf" font-weight="800" font-size="${FS}" fill="#5a3a1a">${T('m.memo')}</text><path d="M${14 + lw} ${SH - 11}H${SW - 14}" stroke="#c9a77a" stroke-width=".8"/>`;
   const step = (SW - 14 - (14 + lw)) / 4;
   D.POT_COLORS.forEach((c, i) => {

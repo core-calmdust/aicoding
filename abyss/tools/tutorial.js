@@ -13,7 +13,7 @@ fs.mkdirSync(OUT, { recursive: true });
   const tapCell = async c => { const [x, y] = await cellPt(c); await p.touchscreen.tap(x, y); await p.waitForTimeout(900); };
   const idle = () => p.waitForFunction(() => !ScrawlApp.busy, null, { timeout: 15000 });
   // 付箋が目的の物（光る輪）に重なっていないか
-  const overlap = async (n) => { const r = await p.evaluate(() => { const a = document.getElementById('coach'), c = document.getElementById('cring'); if (!a || !c || c.hidden) return null; const A = a.getBoundingClientRect(), C = c.getBoundingClientRect(); return !(A.right < C.left || A.left > C.right || A.bottom < C.top || A.top > C.bottom); }); if (r) { ng++; console.log('NG 付箋が目的に重なる', n); } };
+  const overlap = async (n) => { const r = await p.evaluate(() => { const a = document.getElementById('coach'), c = document.getElementById('cring'); if (!a || !c || c.hidden) return null; const A = a.getBoundingClientRect(), C = c.getBoundingClientRect(); const hit = !(A.right < C.left || A.left > C.right || A.bottom < C.top || A.top > C.bottom); const tr = document.getElementById('torchRow'); const R = tr && tr.getBoundingClientRect(); const hitT = R && !(A.right < R.left || A.left > R.right || A.bottom < R.top || A.top > R.bottom); return hit || hitT; }); if (r) { ng++; console.log('NG 付箋が目的か松明欄に重なる', n); } };
   await tap('#tMenu [data-o="tut"]'); await p.waitForTimeout(800);
   const T = await p.evaluate(() => ({ coin: ScrawlApp.tut.coin, candle: ScrawlApp.tut.candle }));
   let k = 1; const shot = async () => p.screenshot({ path: `${OUT}/${String(k++).padStart(2, '0')}.png` });
