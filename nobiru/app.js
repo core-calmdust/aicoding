@@ -340,10 +340,13 @@ function renderSG() {
   let bar = $('#sgBar'); if (!bar) { document.body.insertAdjacentHTML('beforeend', '<nav class="sgbar" id="sgBar" hidden></nav>'); bar = $('#sgBar'); }
   const on = narrowHome() && curTab === 'stages' && document.body.dataset.screen === 'home' && STAGES;
   document.body.classList.toggle('has-sg', !!on); bar.hidden = !on;
-  const hw = $('.hwrap'); if (!on) { if (hw) delete hw.dataset.sg; return; }
+  // (2026-12-06 ユーザー「基本、一方通行、組み合わせ以外を選ぶと他のステージまで表示される」) the hiding was a CSS list of group ids
+  // copied from ひとふでライン (p o d c x): どかん・じゅうたん・まっすぐ・おやつ (w z s f) were not in it. Now each section is hidden by id.
+  const hw = $('.hwrap'); if (!on) { if (hw) delete hw.dataset.sg; $$('#lvGrid .stg').forEach(e => e.classList.remove('sgoff')); return; }
   const gs = grpList(); let sel = DB.sg;
   if (!gs.some(x => x.g === sel)) sel = (gs.find(x => x.open && x.n < x.L) || gs[0]).g;
   if (hw) hw.dataset.sg = sel;
+  $$('#lvGrid .stg').forEach(e => e.classList.toggle('sgoff', e.dataset.sg !== sel));
   bar.innerHTML = gs.map(x => `<button type="button" data-sg="${x.g}" style="--tc:${x.col}" class="${x.g === sel ? 'on' : ''}${x.n >= x.L ? ' done' : ''}${x.open ? '' : ' lkd'}" aria-pressed="${x.g === sel}"><b>${esc(grpName(x.g))}</b><small class="num">${x.n}/${x.L}</small></button>`).join('');
   const cur = bar.querySelector('.on'); if (cur) bar.scrollLeft = Math.max(0, cur.offsetLeft - (bar.clientWidth - cur.offsetWidth) / 2);
   bar.querySelectorAll('button').forEach(b => { b.onclick = () => { if (b.dataset.sg === sel) return; DB.sg = b.dataset.sg; save(); renderSG(); window.scrollTo(0, 0); }; });
