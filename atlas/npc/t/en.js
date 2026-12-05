@@ -62,7 +62,7 @@
     ludo: ['Courtyard playmate in India', 'Trader of the desert fair', 'Plays on a cloth board', 'Made it "Ludo" in England', 'Guardian of the palace garden', 'Mughal war elephant', 'The emperor said to use people as pieces'],
     carrom: ['By the alley board', 'Regular on the veranda', 'Master of the flick', 'One-shot striker', 'The quiet sharpshooter', 'Hunter of the red Queen', 'King of a game said to be born in palaces'],
     crokinole: ['Kit from the log cabin', 'Regular on snowshoes', 'Prankster of the maple woods', 'Stickler of a referee', 'Straight for the 20 hole', 'Quiet master of the lake', 'Maker of the oldest board'],
-    hockey: ['Napping on the rink', 'Arcade regular', 'Puckhandling ace', 'Brick-wall goalie', 'Slapshot powerhouse', 'Air-table researcher', 'Father of table hockey'],
+    hockey: ["A puck in person; a penguin gliding on air", "An arcade cabinet with a glowing coin slot", "A mallet in person; master of puck handling", "The goal itself; a goalie whose mouth is the goal slot", "The air-hole playing surface; a slapshot powerhouse", "An electronic scoreboard that keeps every point and second", "The table hockey game of 1932 Toronto; the original"],
     botao: ["Napping on the beach", "Street-stall regular", "Dribbling ace", "Brick-wall goalkeeper", "The festival’s wild ox", "Rule-book researcher", "Modelled on the painter who wrote the first rules"],
     peg: ["The princess who jumped marbles at the court of Louis XIV", "The astronomer who wondered how to stack balls"],
     alquerque: ['Child of an Andalusian courtyard', 'Seller of carpets like the board', 'Author of the Book of Songs', 'Hunter of the desert sky', 'Castilian knight', 'Lady of the palace garden', 'The king who commissioned the Book of Games'],

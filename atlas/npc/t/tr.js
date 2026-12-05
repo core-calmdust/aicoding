@@ -62,7 +62,7 @@
     ludo: ['Hindistan avlusunun oyun arkadaşı', 'Çöl panayırının tüccarı', 'Kumaş tahtada oynayan', 'İngiltere\'de onu «Ludo» yapan', 'Saray bahçesinin bekçisi', 'Babür savaş fili', 'İnsanları taş yaptığı söylenen imparator'],
     carrom: ['Sokak tahtasının başında', 'Verandanın müdavimi', 'Fiske ustası', 'Tek atış vurucusu', 'Sessiz keskin nişancı', 'Kırmızı kraliçenin avcısı', 'Saraylarda doğduğu söylenen oyunun kralı'],
     crokinole: ['Kütük kulübenin yavrusu', 'Kar ayakkabılı müdavim', 'Akçaağaç ormanının şakacısı', 'Titiz hakem', 'Doğruca 20 deliğine', 'Gölün sessiz ustası', 'En eski tahtanın ustası'],
-    hockey: ['Pistte şekerleme', 'Oyun salonunun müdavimi', 'Pak ustası', 'Duvar gibi kaleci', 'Sert vuruşun gücü', 'Hava masası araştırmacısı', 'Masa hokeyinin babası'],
+    hockey: ["Pakın ta kendisi; havanın üstünde kayan penguen", "Jeton yuvası parlayan bir oyun makinesi", "Raketin ta kendisi; pak kontrolünün ustası", "Kalenin kendisi; ağzı kale yuvası olan sarsılmaz kaleci", "Hava delikli oyun yüzeyi; sert vuruşların güçlüsü", "Her puanı ve saniyeyi tutan elektronik skor tabelası", "1932 Toronto'nun masa hokeyi; orijinali"],
     botao: ["Plajda şekerleme", "Seyyar tezgâhın müdavimi", "Çalım ustası", "Duvar gibi kaleci", "Festivalin azgın boğası", "Kural kitabı araştırmacısı", "İlk kuralları yazan ressamdan esinlenildi"],
     peg: ["XIV. Louis'nin sarayında bilye atlatan prenses", "Topların nasıl istifleneceğini düşünen gökbilimci"],
     alquerque: ['Endülüs avlusunun çocuğu', 'Tahta desenli halı satıcısı', 'Şarkılar Kitabı\'nın yazarı', 'Çöl göğünün avcısı', 'Kastilyalı şövalye', 'Saray bahçesinin hanımı', 'Oyunlar Kitabı\'nı yaptıran kral'],

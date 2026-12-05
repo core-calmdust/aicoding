@@ -62,7 +62,7 @@
     ludo: ['Teman main di halaman India', 'Pedagang pasar gurun', 'Bermain di papan kain', 'Menjadikannya «Ludo» di Inggris', 'Penjaga taman istana', 'Gajah perang Mughal', 'Kaisar yang konon menjadikan orang sebagai bidak'],
     carrom: ['Di dekat papan di gang', 'Pelanggan tetap beranda', 'Ahli sentilan', 'Pemukul sekali tembak', 'Penembak jitu yang tenang', 'Pemburu Ratu merah', 'Raja permainan yang konon lahir di istana'],
     crokinole: ['Anak dari pondok kayu', 'Langganan bersepatu salju', 'Jahil dari hutan maple', 'Wasit yang cerewet', 'Langsung ke lubang 20', 'Ahli tenang dari danau', 'Pembuat papan tertua'],
-    hockey: ['Tidur siang di arena', 'Langganan arena permainan', 'Jago menggiring keping', 'Kiper tembok baja', 'Tembakan keras', 'Peneliti meja udara', 'Bapak hoki meja'],
+    hockey: ["Keping hoki itu sendiri; penguin yang meluncur di atas udara", "Mesin arkade dengan lubang koin yang menyala", "Pemukul itu sendiri; jagoan mengendalikan keping", "Gawang itu sendiri; kiper yang mulutnya lubang gawang", "Permukaan berlubang udara; si kuat pukulan keras", "Papan skor elektronik pencatat setiap poin dan detik", "Hoki meja Toronto tahun 1932; yang asli"],
     botao: ["Tidur siang di pantai", "Pelanggan kios jalanan", "Jago menggiring", "Kiper tembok", "Banteng liar festival", "Peneliti buku aturan", "Terinspirasi pelukis penulis aturan pertama"],
     peg: ["Putri yang melompatkan kelereng di istana Louis XIV", "Astronom yang memikirkan cara menumpuk bola"],
     alquerque: ['Anak halaman Andalusia', 'Penjual karpet bermotif papan', 'Penulis Kitab Lagu', 'Pemburu langit gurun', 'Ksatria Kastilia', 'Nyonya taman istana', 'Raja yang memesan Kitab Permainan'],

@@ -329,14 +329,14 @@
       b('lady', { a: 'bird', c: [0x2a6ad8, 0xc8e0ff, 0x46c890], beak: 0x5a5a6a, hat: 'tiara', held: 'fan', ex: ['crest', 'necklace'] }, 'クジャクイーン|Peaqueen|孔雀后后|孔雀后后|구자쿠인|Пиквин|पीक्वीन|بيكويين'),
       b('king', { a: 'lion', c: [0xf0c070, 0xfff4e0, 0xd83a4a], hat: 'turban', hc: [0xd83a4a, 0xffd65a], held: 'striker', ex: ['cape', 'necklace'], cape: 0x6a3ad8 }, 'マハラジャイオン|Maharajion|大君狮宝|大君獅寶|마하라자이온|Махараджион|महाराजियन|مهاراجيون'),
     ],
-    hockey: [
-      b('sleepy', { a: 'penguin', c: [0x2a2f3a, 0xffffff, 0x2f6fd0], held: 'disc', ex: ['scarf'], sc: 0x2f6fd0 }, 'リンクペン|Rinkguin|冰场企企|冰場企企|린쿠펜|Ринкгвин|रिंकग्विन|رينكغوين'),
-      b('merchant', { a: 'otter', c: [0x9a6a48, 0xf4e2c8, 0xff6b3a], hat: 'cap', hc: [0xff6b3a], held: 'disc' }, 'ゲーセンオッタ|Arcotter|电玩獭獭|電玩獺獺|게센옷타|Аркоттер|आर्कऑटर|أركوتر'),
-      b('trickster', { a: 'fox', c: [0xff9a4a, 0xfff4e6, 0x2f6fd0], hat: 'cap', hc: [0x2f6fd0], held: 'disc', mouth: 'w' }, 'パックツネ|Puckfox|控球狐狐|控球狐狐|팟쿠츠네|Пакфокс|पकफ़ॉक्स|باكفوكس'),
-      b('cool', { a: 'wolf', c: [0x8a94a8, 0xeef0f6, 0xd83a4a], hat: 'helmet', hc: [0xd83a4a, 0xffffff], held: 'shield' }, 'ゴーリーガミ|Goalolf|守门狼狼|守門狼狼|고리가미|Гоулольф|गोलोल्फ़|غولولف'),
-      b('hothead', { a: 'bull', c: [0x6a4a3a, 0xf0dcc8, 0xd83a4a], hat: 'helmet', hc: [0x2f6fd0, 0xffffff], held: 'disc', ex: ['necklace'] }, 'スラップモー|Slapmoo|猛射哞|猛射哞|스랏푸모|Слэпму|स्लैपमू|سلابمو'),
-      b('scholar', { a: 'owl', c: [0xb08a68, 0xf6e6cc, 0x2f6fd0], held: 'book', ex: ['glasses'] }, 'エアホッホー|Airhoot|气垫咕咕|氣墊咕咕|에아홋호|Эйрхут|एयरहूट|إيرهوت'),
-      b('king', { a: 'bear', c: [0x8a6a50, 0xf4e2cc, 0xd83a4a], hat: 'crown', held: 'disc', ex: ['cape', 'scarf'], cape: 0xd83a4a, sc: 0xffffff }, 'マンローベア|Munrobear|曼罗熊熊|曼羅熊熊|만로베어|Манробер|मनरोबेयर|مونروبير'),
+    hockey: [   // (2026-12-05 ゴルフ水準の作り直し) bodies: atlas/avatars/boss/hockey.js — the puck, the arcade cabinet, the mallet, the goal, the air-hole surface, the scoreboard, Munro's 1932 table
+      b('hockey1', { body: 'puck', c: [0x1d1f26, 0xffffff, 0x2f6fd0] }, 'リンクペン|Rinkguin|冰场企企|冰場企企|린쿠펜|Ринкгвин|रिंकग्विन|رينكغوين'),
+      b('hockey2', { body: 'arcade', c: [0xff6b3a, 0x9a6a48, 0x2f6fd0] }, 'ゲーセンオッタ|Arcotter|电玩獭獭|電玩獺獺|게센옷타|Аркоттер|आर्कऑटर|أركوتر'),
+      b('hockey3', { body: 'striker', c: [0xff8a3a, 0xfff4e6, 0x2f6fd0] }, 'パックツネ|Puckfox|控球狐狐|控球狐狐|팟쿠츠네|Пакфокс|पकफ़ॉक्स|باكفوكس'),
+      b('hockey4', { body: 'goal', c: [0x8a94a8, 0x3a3f4e, 0xd83a4a] }, 'ゴーリーガミ|Goalolf|守门狼狼|守門狼狼|고리가미|Гоулольф|गोलोल्फ़|غولولف'),
+      b('hockey5', { body: 'surface', c: [0xf4f8fc, 0x2f6fd0, 0xd83a4a] }, 'スラップモー|Slapmoo|猛射哞|猛射哞|스랏푸모|Слэпму|स्लैपमू|سلابمو'),
+      b('hockey6', { body: 'board', c: [0x23262e, 0xff3a3a, 0xb08a68] }, 'エアホッホー|Airhoot|气垫咕咕|氣墊咕咕|에아홋호|Эйрхут|एयरहूट|إيرهوت'),
+      b('hockey7', { body: 'munro', c: [0x9a6a40, 0xf4f8fc, 0xd83a4a], cape: 0xd83a4a }, 'マンローベア|Munrobear|曼罗熊熊|曼羅熊熊|만로베어|Манробер|मनरोबेयर|مونروبير'),
     ],
     botao: [
       b('sleepy', { a: 'turtle', c: [0x5a9a5a, 0xe8f0c8, 0xf5c518], hat: 'straw', held: 'disc', ex: ['scarf'], sc: 0x1d8a3c }, 'ハマコウラ|Beachshell|沙滩龟龟|沙灘龜龜|하마코라|Бичшелл|बीचशेल|بيتششيل'),
