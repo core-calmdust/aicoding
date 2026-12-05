@@ -897,6 +897,7 @@
     }
 
     /* ---------- go ---------- */
+    if (window.__focusGate) window.__focusGate.keep = true;   // (2026-12-05 ユーザー：降雪が止まる、プレー中は止めない方がいい — the wind, the snow and the cars keep moving while a round is on, even with another window in front)
     E.startHole(m, h);
     makeBalls(); makeItems(); syncBalls(); scenery(); windShow(); hud();
     frame('all');
@@ -965,6 +966,7 @@
       stop() {
         if (window.__npcPlace === npcPlace) window.__npcPlace = null;
         if (online) { if (!over && M.g && M.g.status === 'play') M.resign(); M.stop(); clearInterval(olT); if (T3.live) T3.live(false); }
+        if (window.__focusGate) window.__focusGate.keep = false;
         stopped = true; tok++; timers.forEach(clearTimeout); cancelAnimationFrame(bobRaf);
         el.removeEventListener('pointerdown', pd); el.removeEventListener('pointermove', pm); el.removeEventListener('pointerup', pu); el.removeEventListener('pointercancel', pu);
         removeEventListener('pointerup', wu, true); removeEventListener('pointermove', wm, true); removeEventListener('resize', onResize); removeEventListener('keydown', keyRot);
