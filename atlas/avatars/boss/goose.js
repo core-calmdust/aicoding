@@ -7,7 +7,12 @@
 (function () {
   'use strict';
   if (!window.AtlasBoss3D || !AtlasBoss3D.kit) return;
-  const { K, T, V3, blob, mesh, M, ell, face, alive, INK, noShadow, shade, pl, fixed, goldM, gemM, cone, cyl, tor, put, HATS, PROPS, capeOn, tierUp } = AtlasBoss3D.kit;
+  const { K, T, V3, blob, mesh, M, ell, face, alive, INK, noShadow, shade, pl, fixed, goldM: goldM0, gemM, cone, cyl, tor, put, HATS, PROPS, capeOn, tierUp, bezel } = AtlasBoss3D.kit;
+  // the treasure grade (SSR / UR, 2026-12-05): a deep, rich gold (the shared goldM is pale) — SR is the body's material upgraded, R its craftsman's details
+  const goldM = () => fixed(0xe2a62a, { under: 0xa8641a, uk: .5, sheen: 0xfff0b0, sheenK: .6, glow: .06, rough: .3 });
+  const LAC = (hex, o) => fixed(hex, Object.assign({ rough: .14, sheen: 0xffffff, sheenK: .55 }, o)), BRASS = () => fixed(0xc0903a, { under: 0x7a5418, uk: .4, sheen: 0xfff0c0, sheenK: .45, rough: .32 }), NACRE = () => fixed(0xf6f2ff, { under: 0xc8d8ff, uk: .5, sheen: 0xa8f0ff, sheenK: .9, rough: .12 });
+  // the craft ladder round a flat face: R a bone inlay, SR a brass bezel, SSR / UR a gold bezel set with gems
+  const ladder = (g, tier, p, w, h, o = {}) => { if (tier < 1) return; bezel(g, p, w, h, Object.assign(tier >= 3 ? { t: .06, gm: goldM(), gem: 0xd8283c, mid: 0x2a6ad8 } : tier >= 2 ? { t: .045, gm: BRASS(), gem: 0x2a6ad8 } : { t: .032, gm: fixed(0xf4ead8, { rough: .5 }), gem: 0xc8a878 }, o)); };
   const brows = (g, surf, gap, v) => [-1, 1].forEach(s => { const p = surf(s * gap, v), b = mesh(new T.SphereGeometry(1, 16, 10), fixed(INK)); b.scale.set(.1, .028, .02); b.position.copy(p.p).addScaledVector(p.n, .008); b.lookAt(b.position.clone().add(p.n)); b.rotateZ(-s * .32); g.add(b); });
   const stars = (g, y, R = 1.3) => { const n0 = g.children.length; for (let i = 0; i < 7; i++) { const a = Math.PI * (1.05 + i / 6 * .9); K.sparkle(g, [Math.cos(a) * R, y - Math.sin(a) * .7, -.45 + Math.sin(a) * .2], .07 + (i % 3) * .025); } g.children.forEach((ch, i) => { if (i >= n0) ch.userData.fx = true; }); };
   const hat = (g, kind, hc, L, p, s = .8, rx = 0, rz = 0) => { const hg = new T.Group(); (HATS[kind] || HATS.none)(hg, hc, L); hg.scale.setScalar(s); hg.position.set(...p); hg.rotation.set(rx, 0, rz); g.add(hg); return hg; };
@@ -50,9 +55,12 @@
     for (let i = 0; i < 40; i++) { const t = i / 40; [[t * W, 10], [t * W, W - 10], [10, t * W], [W - 10, t * W]].forEach(([u, v]) => { x.fillStyle = gold ? '#fff2b0' : '#f4ead8'; x.beginPath(); x.arc(u, v, 3, 0, 7); x.fill(); }); }
     const m = 26, s = (W - 2 * m) / 8; for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? (gold ? '#c8962a' : '#5a3420') : (gold ? '#fff0b0' : '#f4ead8'); x.fillRect(m + i * s, m + j * s, s, s); } });
 
+  // SSR / UR: the halo's ornaments are gold goose feathers
+  const MOTIF = (g, gm, p, a, i) => { const f = new T.Group(); blob(f, gm, [0, 0, 0], [.07, .2, .025]); put(f, cyl(.008, .008, .4, fixed(0x8a5208), 4), [0, -.02, .02]); f.position.set(...p); f.rotation.z = a - Math.PI / 2; f.traverse(o => { if (o.isMesh) o.castShadow = false; }); g.add(f); };
+  const TU = (g, tier, o) => tierUp(g, tier, Object.assign({ motif: MOTIF, n: 7, out: .05, ring: false, dais: 0, arc: [Math.PI * .18, Math.PI * .82] }, o));
   function body(sp, tier) {
     const m = sp.m, k = m.body, L = tier >= 3, R2 = tier >= 2, R1 = tier >= 1, c = m.c, g = new T.Group(), rank = sp.rank || 0;
-    const AC = L ? goldM() : pl(c[2]);
+    const AC = L ? gemM(0xd8283c) : pl(c[2]);
     let eyes, head = [1.3, .8, .1], top = [0, 2.1, .1, 0], held = null;
     const feet = (col, x = .3, y = .07) => [-1, 1].forEach(s => blob(g, pl(col), [s * x, y, .16], [.17, .08, .2]));
     const arms = (col, x, y) => [-1, 1].forEach(s => blob(g, pl(col), [s * x, y, .1], [.1, .18, .1], [0, 0, s * .5]));
@@ -60,7 +68,7 @@
     if (k === 'cell') {
       // (ガーピヨ) a square of the track with its goose — the ninth square, where a goose lets you move again; a chick's feet,
       // wings and a little tuft of down on top. R a straw hat, SR a blue ribbon scarf
-      const S = [1.3, 1.3, .22], cm = L ? goldM() : wood(0xd8a868); K.sq(g, cm, [0, .96, 0], S, .2);
+      const S = [1.3, 1.3, .22], cm = L ? goldM() : R2 ? LAC(0x24508a) : wood(0xd8a868); K.sq(g, cm, [0, .96, 0], S, .2);
       const ct = noShadow(mesh(new T.PlaneGeometry(1.2, 1.2), cellTex(L, 9, true))); ct.position.set(0, .96, .112); g.add(ct);
       // the goose of the ninth square, standing out of the square in relief (white, orange beak and feet)
       const gw = fixed(0xfbfaf4, { rough: .5 }), go = pl(0xff8a2a, { rough: .4 }); blob(g, gw, [.08, .62, .2], [.3, .17, .12], [0, 0, -.1]); blob(g, gw, [.36, .72, .18], [.1, .08, .08], [0, 0, .6]);
@@ -73,13 +81,14 @@
       eyes = face(g, fs, { er: .08, gap: .2, v: .02, mouth: 'none', by: .06, bx: .13 });
       blob(g, pl(0xff9a3a, { rough: .4 }), [0, 1.22, .15], [.07, .04, .05]);
       if (R1) { hat(g, 'straw', m.hc || [0xf0d080, 0xff9a3a], L, [0, 1.64, -.02], .7); held = die(L); held.position.set(-.86, .7, .3); }
-      if (R2) { const vm = pl(m.sc || 0x3a6ad8, { rough: .7 }); [-1, 1].forEach(s2 => K.sq(g, vm, [s2 * .56, .82, .14], [.3, 1.0, .06], .3)); [1.12, .92, .72].forEach(y => blob(g, goldM(), [-.5, y, .18], .035)); [-1, 1].forEach(s2 => blob(g, pl(0xd8283c), [s2 * .14, 1.6, .14], [.14, .08, .06], [0, 0, s2 * .3])); }
+      if (R2) { const vm = pl(m.sc || 0x3a6ad8, { rough: .7 });  [-1, 1].forEach(s2 => blob(g, pl(0xd8283c), [s2 * .14, 1.6, .14], [.14, .08, .06], [0, 0, s2 * .3])); }
       if (R2) { const sc = pl(m.sc || 0x3a6ad8); K.sq(g, sc, [0, .5, .14], [1.0, .14, .06], .4); blob(g, sc, [.3, .36, .16], [.07, .18, .04], [0, 0, .3]); }
       head = [1.2, .8, .1]; top = [0, 2.0, 0, 0];
     } else if (k === 'chess') {
       // (グジャラクダ) the back of the museum's board (Gujarat, late 16th century): the inlaid chessboard standing on edge on four
       // camel legs, the hump of the board's carrying cloth on top, the camel's head and neck; R a turban, SR a tasselled saddle cloth
-      const bm = L ? goldM() : wood(0x3a2214); K.sq(g, bm, [0, 1.08, 0], [1.4, 1.1, .2], .2);
+      const bm = L ? goldM() : R2 ? LAC(0x140806) : wood(0x3a2214); K.sq(g, bm, [0, 1.08, 0], [1.4, 1.1, .2], .2);
+      ladder(g, tier, [0, 1.08, .11], 1.36, 1.06);
       const ct = noShadow(mesh(new T.PlaneGeometry(1.32, 1.02), chessTex(L))); ct.position.set(0, 1.08, .102); g.add(ct);
       blob(g, pl(c[0]), [0, 1.74, -.04], [.42, .24, .2]);
       [[-.52, -.04], [.52, -.04], [-.36, .02], [.36, .02]].forEach(([x0, z0], i) => put(g, cyl(.06, .05, .58, pl(c[0]), 10), [x0, .3, z0 + (i < 2 ? -.04 : .06)]));
@@ -94,7 +103,8 @@
     } else if (k === 'print') {
       // (ハンモトホー) the printed sheet of 1597 London: a woodcut of the spiral on rag paper, standing, curling at the corners; the
       // owl's ear tufts at the top, a printer's eyes. R a quill and an ink pot, SR a ruff and a printer's apron
-      const pm = L ? goldM() : fixed(0xf0e2c0, { rough: .8 }); K.sq(g, pm, [0, 1.06, 0], [1.24, 1.6, .06], .15);
+      const pm = L ? goldM() : R2 ? LAC(0xe8c47a) : fixed(0xf0e2c0, { rough: .8 }); K.sq(g, pm, [0, 1.06, 0], [1.24, 1.6, .06], .15);
+      ladder(g, tier, [0, 1.06, .04], 1.22, 1.58);
       const pt = noShadow(mesh(new T.PlaneGeometry(1.18, 1.52), printTex(L))); pt.position.set(0, 1.06, .032); g.add(pt);
       [-1, 1].forEach(s => { const cu = put(g, cyl(.06, .06, 1.24, pm, 12), [0, s > 0 ? 1.86 : .26, -.03], [0, 0, Math.PI / 2]); });
       [-1, 1].forEach(s => put(g, cone(.08, .26, pl(0x8a7460), 10), [s * .42, 2.0, 0], [0, 0, -s * .35]));
@@ -111,7 +121,7 @@
     } else if (k === 'well') {
       // (イドケロ) the well of square 31 (miss turns until rescued): a round stone well with its little roof and rope, water inside;
       // the frog's face on the stones, its eyes on top of the rim. R a bucket, SR a straw raincoat
-      const sm = L ? goldM() : fixed(0xa8a090, { rough: .9 }); put(g, cyl(.7, .74, .9, sm, 28), [0, .45, 0]); put(g, tor(.7, .07, sm), [0, .9, 0], [Math.PI / 2, 0, 0]);
+      const sm = L ? goldM() : R2 ? LAC(0xf2efe8, { sheenK: .4 }) : fixed(0xa8a090, { rough: .9 }); put(g, cyl(.7, .74, .9, sm, 28), [0, .45, 0]); put(g, tor(.7, .07, sm), [0, .9, 0], [Math.PI / 2, 0, 0]);
       const bk = K.decal('gsbrick', 256, 128, (x, W, H) => { x.clearRect(0, 0, W, H); x.strokeStyle = 'rgba(60,50,40,.55)'; x.lineWidth = 3; for (let r = 0; r < 4; r++) { x.beginPath(); x.moveTo(0, r * H / 4); x.lineTo(W, r * H / 4); x.stroke(); for (let i = 0; i < 6; i++) { const u = (i + (r % 2) * .5) * W / 6; x.beginPath(); x.moveTo(u, r * H / 4); x.lineTo(u, (r + 1) * H / 4); x.stroke(); } } });
       const bw = mesh(new T.CylinderGeometry(.745, .745, .82, 28, 1, true), Object.assign(bk, { side: T.FrontSide })); bw.position.y = .45; noShadow(bw); g.add(bw);
       put(g, cyl(.6, .6, .02, fixed(0x2a6ad8, { rough: .1 }), 28), [0, .82, 0]);
@@ -132,7 +142,7 @@
     } else if (k === 'death') {
       // (ゴジュウハチ) square 58 — death, which sends you back to the start: a dark tile with the hourglass and its number, a hooded
       // cloak round it, the wolf's ears through the hood, a sickle-shaped staff (a crook of wood). R the staff, SR a cape
-      const tm = L ? goldM() : fixed(c[0], { rough: .6 }); K.sq(g, fixed(0x2a2230, { rough: .7 }), [0, 1.0, -.06], [1.3, 1.62, .3], .3);
+      const tm = L ? goldM() : R2 ? LAC(0x3a0a4a) : fixed(c[0], { rough: .6 }); K.sq(g, fixed(0x2a2230, { rough: .7 }), [0, 1.0, -.06], [1.3, 1.62, .3], .3);
       K.sq(g, tm, [0, 1.0, .02], [1.06, 1.06, .16], .2); const dt = noShadow(mesh(new T.PlaneGeometry(1.0, 1.0), deathTex(L))); dt.position.set(0, 1.0, .102); g.add(dt);
       blob(g, fixed(0x2a2230, { rough: .7 }), [0, 1.86, -.06], [.66, .34, .4]);
       [-1, 1].forEach(s => put(g, cone(.14, .3, fixed(0x2a2230), 12), [s * .38, 2.18, -.06], [0, 0, -s * .35]));
@@ -142,12 +152,12 @@
       if (rank >= .5) brows(g, fs, .15, .12);
       [-1, 1].forEach(s => { blob(g, fixed(0x2a2230), [s * .7, .9, .1], [.1, .24, .12], [0, 0, s * .4]); blob(g, fixed(0xf4f0ea), [s * .78, .66, .16], [.07, .07, .07]); blob(g, fixed(0x1a1620), [s * .3, .05, .16], [.16, .06, .2]); });
       if (R1) { held = new T.Group(); put(held, cyl(.025, .025, 1.6, wood(0x6a4024), 8), [0, 0, 0]); put(held, tor(.2, .025, wood(0x6a4024), Math.PI), [.2, .8, 0], [0, 0, 0]); held.position.set(-.94, .9, .2); }
-      if (R2) { capeOn(g, pl(m.rc || 0x5a3a6a)); const hg = new T.Group(), gm = L ? goldM() : fixed(0xd8a83a, { rough: .3 }); [-1, 1].forEach(s2 => put(hg, cyl(.2, .2, .05, gm, 16), [0, s2 * .3, 0])); [-1, 1].forEach(s2 => put(hg, cone(.16, .26, fixed(0xf4f0ea, { rough: .1 }), 16), [0, s2 * .14, 0], [s2 > 0 ? Math.PI : 0, 0, 0])); [-1, 1].forEach(s2 => put(hg, cyl(.02, .02, .6, gm, 6), [s2 * .17, 0, 0])); hg.position.set(.9, .7, .3); g.add(hg); }
+      if (R2) { const cp = mesh(new T.CylinderGeometry(.9, 1.35, 2.0, 32, 1, true, Math.PI * .55, Math.PI * .9), pl(m.rc || 0x6a3a8a, { rough: .7 })); cp.material.side = T.DoubleSide; cp.position.set(0, 1.05, -.05); g.add(cp); [-1, 1].forEach(s2 => blob(g, goldM(), [s2 * .62, 1.62, .12], .07)); const hg = new T.Group(), gm = L ? goldM() : fixed(0xd8a83a, { rough: .3 }); [-1, 1].forEach(s2 => put(hg, cyl(.2, .2, .05, gm, 16), [0, s2 * .3, 0])); [-1, 1].forEach(s2 => put(hg, cone(.16, .26, fixed(0xf4f0ea, { rough: .1 }), 16), [0, s2 * .14, 0], [s2 > 0 ? Math.PI : 0, 0, 0])); [-1, 1].forEach(s2 => put(hg, cyl(.02, .02, .6, gm, 6), [s2 * .17, 0, 0])); hg.position.set(.9, .7, .3); g.add(hg); }
       head = [1.2, .8, .1]; top = [0, 2.4, 0, 0];
     } else if (k === 'ship') {
       // (フェリペオン) the boat of square 52 as the Spanish king's galleon (SR: the red saltire of the Cross of Burgundy on the sails): the hull with its gunports, three masts with sails, the
       // lion figurehead's face at the bow (the king it was given to, Philip II). R a crown on the mainmast, SR the royal banners
-      const hm = L ? goldM() : wood(c[0], { under: shade(c[0], -.2), uk: .3 });
+      const hm = L ? goldM() : R2 ? LAC(0x6a1a0a) : wood(c[0], { under: shade(c[0], -.2), uk: .3 });
       const hull = new T.Group(); K.sq(hull, hm, [0, 0, 0], [1.7, .5, .7], .3); K.sq(hull, wood(0x8a2a2a), [0, .26, 0], [1.6, .08, .66], .3); K.sq(hull, hm, [.62, .36, 0], [.42, .3, .6], .3); hull.position.set(0, .42, 0); g.add(hull);
       for (let i = 0; i < 3; i++) blob(g, fixed(0x1a1210), [.2 + i * .22, .44, .36], [.04, .04, .01]);
       [[-.4, 1.3], [.1, 1.6], [.5, 1.2]].forEach(([x0, h], i) => { put(g, cyl(.03, .03, h, wood(0x6a4024), 8), [x0, .7 + h / 2, 0]);
@@ -165,7 +175,7 @@
     } else if (k === 'spiral') {
       // (メディチガチョウ, UR) the spiral board itself, standing like a great medal: 63 squares wound inward, a goose every ninth,
       // the goose of 63 at the heart; the goose's head and neck rise out of the top, the Medici's round gold balls on the rim at SSR / UR
-      const bm = L ? goldM() : wood(0x8a5a34); put(g, cyl(1.0, 1.0, .18, bm, 56), [0, 1.12, -.02], [Math.PI / 2, 0, 0]);
+      const bm = L ? goldM() : R2 ? LAC(0x6a1a0a) : wood(0x8a5a34); put(g, cyl(1.0, 1.0, .18, bm, 56), [0, 1.12, -.02], [Math.PI / 2, 0, 0]);
       const st = noShadow(mesh(new T.CircleGeometry(.98, 56), spiralTex(L))); st.position.set(0, 1.12, .072); g.add(st);
       const nk = new T.Group(); blob(nk, pl(0xfbfaf4), [0, .32, 0], [.12, .36, .12]); blob(nk, pl(0xfbfaf4), [0, .72, .06], [.22, .2, .22]); put(nk, cone(.07, .22, pl(0xff9a3a, { rough: .4 }), 12), [0, .68, .3], [Math.PI / 2, 0, 0]); nk.position.set(0, 1.92, -.04); g.add(nk);
       const hc = V3(0, 2.64, .02), HR = [.22, .2, .22];
@@ -173,7 +183,6 @@
       brows(g, ell(hc, HR), .1, .13);
       [-1, 1].forEach(s => { blob(g, pl(0xfbfaf4), [s * 1.0, 1.1, -.1], [.12, .3, .2], [0, 0, s * .4]); blob(g, pl(0xff9a3a), [s * .3, .06, .14], [.18, .06, .22]); put(g, cyl(.03, .03, .2, pl(0xff9a3a), 8), [s * .3, .18, .04]); });
       if (R1) { const cr = new T.Group(); HATS.bigcrown(cr, [0xffd65a, 0xffffff], L); cr.scale.setScalar(.5); cr.position.set(0, 2.8, 0); g.add(cr); }
-      if (R2) { const cp = mesh(new T.CylinderGeometry(1.2, 1.6, 2.0, 32, 1, true, Math.PI * .55, Math.PI * .9), pl(0xb01a3a, { rough: .7 })); cp.material.side = T.DoubleSide; cp.position.set(0, 1.0, .05); g.add(cp); }
       if (R2) { for (let i = 0; i < 6; i++) { const a = Math.PI * (.2 + i * .12); blob(g, i === 2 ? pl(0x2a5ad8) : (L ? goldM() : pl(0xd8283c)), [Math.cos(a) * 1.06, 1.12 + Math.sin(a) * 1.06, .1], .08); } }
       if (L) { capeOn(g, pl(m.cape || 0xa8472c)); held = new T.Group(); [0, 1].forEach(i => { const d = new T.Group(); K.sq(d, goldM(), [0, 0, 0], [.22, .22, .22], .3); d.position.set(i * .26, 0, 0); d.rotation.set(.3 + i, .5, .1); held.add(d); }); held.position.set(-1.1, .5, .3); }
       head = [1.2, .7, .1]; top = [0, 3.0, 0, 0];
@@ -181,7 +190,7 @@
     if (held) g.add(held);
     if (L && k !== 'spiral') blob(g, goldM(), k === 'ship' ? [.2, .5, .38] : k === 'well' ? [.4, .4, .7] : [.42, .5, .14], [.08, .08, .04]);
     if (L) stars(g, top[1] - .2, k === 'spiral' || k === 'ship' ? 1.6 : 1.35);
-    tierUp(g, tier, k === 'spiral' ? { y: 1.2, r: 1.35, dais: 1.0 } : k === 'ship' ? { y: 1.3, r: 1.3, dais: 1.1 } : { y: 1.1, r: 1.15 });
+    TU(g, tier, k === 'spiral' ? { y: 1.2, r: 1.35 } : k === 'ship' ? { y: 1.3, r: 1.3 } : { y: 1.1, r: 1.15 });
     g.userData.head = head; g.userData.top = top;
     return alive(g, eyes);
   }
