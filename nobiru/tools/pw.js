@@ -1,4 +1,4 @@
-/* のびのびニャロロン — playwright helper for the tools: Chrome, and the repository served from disk through request routing
+/* にょろろんアナゴン — playwright helper for the tools: Chrome, and the repository served from disk through request routing
    (http://nobi.test/<path> → the file; no server process needed). Other hosts (fonts, Firebase) are refused quickly. */
 'use strict';
 const path = require('path'), fs = require('fs');
@@ -9,6 +9,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 async function route(ctx) {
   await ctx.route('**/*', async r => {
     const u = new URL(r.request().url());
+    if (u.host === 'fonts.gstatic.com' && process.env.PW_FONTS) return r.continue();   // (PW_FONTS=1: the real web fonts, for screenshots)
     if (u.host !== 'nobi.test') return r.abort();
     let p = decodeURIComponent(u.pathname); if (p.endsWith('/')) p += 'index.html';
     const f = path.join(ROOT, p);

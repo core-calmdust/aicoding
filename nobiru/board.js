@@ -1,4 +1,4 @@
-/* のびのびニャロロン — the board: the room (a sunken floor in a raised frame, blocks that stand up from it and throw soft shadows to the
+/* にょろろんアナゴン — the board: the room (a sunken floor in a raised frame, blocks that stand up from it and throw soft shadows to the
    lower right, the floor marks), the character (pixel art: a 16-pixel cell, drawn into a small canvas and scaled up sharp; the
    body is a tube with corners, the head an upright face whose eyes look where it goes), the stretching / shrinking animation,
    the touch (drag from the head, swipe anywhere, tap the body to rewind to that cell), the keys, and the effects.
@@ -15,15 +15,16 @@ const SKN = () => window.NobiSkins;
 const R = 16, MG = 10;   // pixels of a cell in the pixel canvas, and the margin round it (the frame, ears, tails)
 const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
 // the rooms (soft colours; the reference pink is calmed down)
+// (2026-12-05 にょろろんアナゴン) a night aquarium: the frame is the reef rock or coral of the tank, the floor its sand under night water
 const SCENES = {
-  sakura: { rim: '#e7a1bd', side: '#c47a9a', floor: '#a7708a', floor2: '#a26b85', edge: '#fff0f6', sh: 'rgba(72,24,48,.46)', mark: '#ffe3ee', bg: '#2c1d26' },
-  mint: { rim: '#97d3bf', side: '#69ad97', floor: '#5a8f82', floor2: '#568a7d', edge: '#effff9', sh: 'rgba(10,48,40,.46)', mark: '#e2fff5', bg: '#162925' },
-  lilac: { rim: '#b9a8e6', side: '#8f7dc3', floor: '#71639c', floor2: '#6c5e96', edge: '#f6f2ff', sh: 'rgba(28,18,62,.46)', mark: '#ece6ff', bg: '#1f1a31' },
-  peach: { rim: '#f0b896', side: '#cc8f6c', floor: '#a7765f', floor2: '#a1705a', edge: '#fff4ec', sh: 'rgba(70,32,14,.46)', mark: '#ffeadc', bg: '#2a1d17' },
-  sky: { rim: '#a3cbeb', side: '#76a2cb', floor: '#5f84a6', floor2: '#5a7fa0', edge: '#f1f8ff', sh: 'rgba(14,32,62,.46)', mark: '#e4f2ff', bg: '#17222e' },
-  lemon: { rim: '#e3d495', side: '#bfae6d', floor: '#958a5e', floor2: '#908459', edge: '#fffbe8', sh: 'rgba(52,44,10,.46)', mark: '#fff6d2', bg: '#25221a' },
-  matcha: { rim: '#b9d394', side: '#8faf6a', floor: '#6d8a57', floor2: '#688452', edge: '#f6ffe9', sh: 'rgba(24,44,12,.46)', mark: '#efffde', bg: '#1b2416' },
-  night: { rim: '#6f7cb4', side: '#525e92', floor: '#363e66', floor2: '#333a61', edge: '#dfe6ff', sh: 'rgba(6,8,26,.55)', mark: '#d7defc', bg: '#141729' },
+  sakura: { rim: '#d995ad', side: '#b06f88', floor: '#cdb898', floor2: '#c6b192', edge: '#fff0f6', sh: 'rgba(60,24,40,.46)', mark: '#fffaf2', bg: '#1a1830' },
+  mint: { rim: '#80c4b6', side: '#5b9d8f', floor: '#c7bb9b', floor2: '#c0b494', edge: '#effff9', sh: 'rgba(10,40,36,.46)', mark: '#fffaf2', bg: '#122430' },
+  lilac: { rim: '#ab9ddb', side: '#8476b6', floor: '#c5b79e', floor2: '#beb097', edge: '#f6f2ff', sh: 'rgba(28,18,62,.46)', mark: '#fffaf2', bg: '#171a34' },
+  peach: { rim: '#e6ad8e', side: '#c0876c', floor: '#d1bb96', floor2: '#cab48f', edge: '#fff4ec', sh: 'rgba(70,32,14,.46)', mark: '#fffaf2', bg: '#1c1a2c' },
+  sky: { rim: '#90b7dd', side: '#6a91b9', floor: '#c9ba99', floor2: '#c2b392', edge: '#f1f8ff', sh: 'rgba(14,32,62,.46)', mark: '#fffaf2', bg: '#111f33' },
+  lemon: { rim: '#d3c78c', side: '#ad9f68', floor: '#d2c09d', floor2: '#cbb996', edge: '#fffbe8', sh: 'rgba(52,44,10,.46)', mark: '#fffaf2', bg: '#18202c' },
+  matcha: { rim: '#a6c48d', side: '#7f9e67', floor: '#c7b997', floor2: '#c0b290', edge: '#f6ffe9', sh: 'rgba(24,44,12,.46)', mark: '#fffaf2', bg: '#132428' },
+  night: { rim: '#7482bb', side: '#556196', floor: '#aea38f', floor2: '#a89d89', edge: '#dfe6ff', sh: 'rgba(6,8,26,.55)', mark: '#f2f0ff', bg: '#0e1328' },
 };
 const SC_KEYS = Object.keys(SCENES);
 const sceneOf = i => SC_KEYS[((i | 0) % SC_KEYS.length + SC_KEYS.length) % SC_KEYS.length];
@@ -36,7 +37,8 @@ const rgbS = n => '#' + (n >>> 0).toString(16).padStart(6, '0');
 const lerp = (a, b, f) => a + (b - a) * f;
 
 const HEX = s => parseInt(String(s).slice(1), 16);
-const RIM = 6, HG = 3;   // the frame's width and the height the blocks stand up, in pixels
+const RIM = 6, HG = 3;
+const EEL_HALF = 4.4, HEAD_R = 6.3;   // (2026-12-05) the eel's tube (half its width) and its round head, a little wider: one tube, no seam   // the frame's width and the height the blocks stand up, in pixels
 const abgr = (rgb, a = 255) => ((a << 24) | ((rgb & 255) << 16) | (rgb & 0xff00) | ((rgb >> 16) & 255)) >>> 0;
 const mixI = (a, b, f) => { const r = ((a >> 16) & 255) * (1 - f) + ((b >> 16) & 255) * f, g = ((a >> 8) & 255) * (1 - f) + ((b >> 8) & 255) * f, bl = (a & 255) * (1 - f) + (b & 255) * f; return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(bl); };
 // 3×5 pixel digits (the snacks' numbers)
@@ -146,7 +148,9 @@ Painter.prototype.markPix = function (i, X, Y, put, C) {
   else if (P.warp[i] >= 0) { const col = HEX(PIPE[this.pipeIdx(i)]), hole = 0x1d1726;
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot((x + .5 - 8) / 1, (y + .5 - 8.3) / .92);
       if (d < 4.6) put(X + x, Y + y, d < 2.2 && x < 8 && y < 8 ? mixI(hole, 0xffffff, .12) : hole); else if (d < 7) put(X + x, Y + y, (x < 7 && y < 7) ? mixI(col, 0xffffff, .35) : (y > 9 ? mixI(col, 0x000000, .2) : col)); } }
-  else if (i === P.start && !this.o.noRoom) { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (((x + .5 - 8) / 6.5) ** 2 + ((y + .5 - 8.6) / 5.5) ** 2 < 1) put(X + x, Y + y, mixI(C.fl1, 0xffffff, .14)); }
+  else if (i === P.start && !this.o.noRoom) { // the burrow: a dark hole in a little ring of piled sand (the eel's tail stays in it)
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = ((x + .5 - 8) / 7.4) ** 2 + ((y + .5 - 12) / 3.9) ** 2;   // (a flat ellipse low in the cell: seen under the head)
+      if (d < .62) put(X + x, Y + y, mixI(C.fl1, 0x1a1420, d < .4 ? .8 : .64)); else if (d < 1) put(X + x, Y + y, y < 8 ? mixI(C.fl1, 0xffffff, .26) : mixI(C.fl1, 0x000000, .12)); } }
 };
 // rugs: the cells in the rug's colour with a fine weave, and a dashed white stitch two pixels inside the rug's edge
 Painter.prototype.rugPix = function (put, fl1) {
@@ -200,7 +204,7 @@ Painter.prototype.paintBody = function (vp, vlen, fx) {
     const c = vp[i], X = cx(c), Y = cy(c);
     const partial = i === full && f > 1e-3;
     const prev = i > 0 ? vp[i - 1] : -1, next = i + 1 < segs ? vp[i + 1] : -1;
-    const fat = bulge && Math.abs(bulge.at - i) < .9 ? 2 * (1 - Math.abs(bulge.at - i) / .9) + .4 : 0, half = 5.6 + fat;
+    const fat = bulge && Math.abs(bulge.at - i) < .9 ? 2 * (1 - Math.abs(bulge.at - i) / .9) + .4 : 0, half = EEL_HALF + fat;
     const din = prev >= 0 && !isPipeStep(prev, c) ? dirTo(c, prev) : -1;   // the side the body comes in from
     const dout = !partial && next >= 0 && !isPipeStep(c, next) ? dirTo(c, next) : -1;
     const u0 = i * R;
@@ -226,7 +230,7 @@ Painter.prototype.paintBody = function (vp, vlen, fx) {
       } else {
         // an end: a tube from the one side to the middle, then a round cap (the tail's cell, a pipe's cell, a body of one cell)
         const d = din >= 0 ? din : dout;
-        if (d < 0) { const r = Math.hypot(px + .5 - 8, py + .5 - 8); if (r <= 6.4 + fat) { inside = true; u = u0 + 8; v = 0; } }
+        if (d < 0) { const r = Math.hypot(px + .5 - 8, py + .5 - 8); if (r <= EEL_HALF + fat) { inside = true; u = u0 + 8; v = 0; } }
         else { const [al, cr] = frame(d, px, py), r = Math.hypot(px + .5 - 8, py + .5 - 8);
           if ((al <= 8 && Math.abs(cr) <= hw(half, din >= 0 ? u0 + al : u0 + 16 - al)) || r <= hw(half, u0 + 8) + .3) { inside = true; u = din >= 0 ? u0 + al : u0 + 16 - al; v = din >= 0 ? cr : -cr; } }
       }
@@ -241,6 +245,23 @@ Painter.prototype.paintBody = function (vp, vlen, fx) {
     if (li > 0 && full < vp.length && f > 1e-3) { const p = vp[li - 1]; if (isPipeStep(p, c)) { headPx = [cx(c), cy(c)]; headDir = (fx && fx.dir >= 0) ? fx.dir : 2; } else { const d = dirTo(p, c); headDir = d; headPx = [Math.round(lerp(cx(p), cx(c), f)), Math.round(lerp(cy(p), cy(c), f))]; } }
     else { headPx = [cx(c), cy(c)]; headDir = fx && fx.dir >= 0 ? fx.dir : 2; }
     if (fx && fx.shake) headPx[0] += fx.shake; }
+  // (2026-12-05) the head is the tube's own round end, a little wider, and two small fins at the neck: the same mask, so one outline and
+  // one shading run round body, head and fins (no seam between them); the face is drawn on it after the colour
+  let headC = null;
+  if (headPx && lk) { const d = headDir >= 0 ? headDir : 2, bob = fx && fx.bob ? fx.bob : 0, hcx = headPx[0] + 8 + DX[d], hcy = headPx[1] + 8 + DY[d] * .5 + bob, li = segs - 1, uE = li * R + 8;
+    headC = [hcx, hcy];
+    // only the start cell: the eel pokes its head up out of the burrow — the head a little higher, a short neck down into the hole
+    if (segs === 1) { headC[1] = headPx[1] + 4.5 + bob; for (let y = headPx[1] + 6; y <= headPx[1] + 10; y++) for (let x = Math.floor(hcx - EEL_HALF); x <= hcx + EEL_HALF - 1; x++) set(x, y, 0, 20 - (y - headPx[1]), x + .5 - hcx); }
+    const fat0 = bulge && Math.abs(bulge.at - li) < .9 ? 1 : 0, rH = HEAD_R + fat0;
+    { const hcx2 = headC[0], hcy2 = headC[1];
+    for (let y = Math.floor(hcy2 - rH - 1); y <= hcy2 + rH + 1; y++) for (let x = Math.floor(hcx2 - rH - 1); x <= hcx2 + rH + 1; x++) {
+      if ((x + .5 - hcx2) ** 2 + (y + .5 - hcy2) ** 2 > rH * rH) continue; set(x, y, li, uE, 0); if (x >= 0 && y >= 0 && x < LW && y < LH) ovr[y * LW + x] = lk.head; }
+    }
+    // the fins: either side of the neck, a little behind the head, pointing back
+    const qx = -DY[d], qy = DX[d];
+    if (segs > 1) for (const sd of [-1, 1]) for (const [a2, b2] of [[0, 5.6], [0, 6.6], [-1, 5.6], [-1, 6.6], [-2, 5.6], [1, 5.6]]) {
+      const x = Math.floor(hcx - DX[d] * (6.5 - a2) + qx * sd * b2), y = Math.floor(hcy - DY[d] * (6.5 - a2) + qy * sd * b2);
+      if (x < 2 || y < 2 || x >= LW - 2 || y >= LH - 2) continue; const kk = y * LW + x; if (mask[kk]) continue; set(x, y, li, uE, 0); ovr[kk] = lk.fin; } }
   // colour: the kind's pattern in (u, v), a lit top-left edge, a shaded bottom-right, an outline
   const pal = lk ? lk.pal : { b: 0xf6e08a, l: 0xfff3c0, d: 0xd8b860, o: 0x5a4630, a: 0xe8c870, w: 0xffffff, k: 0x2f2a36, c: 0xf0a0b0, r: 0xe06070, g: 0xd0e8f8 };
   const pat = lk ? lk.pat : () => 'b', tm = (fx && fx.t) || 0, wave = fx && fx.wave;
@@ -262,11 +283,14 @@ Painter.prototype.paintBody = function (vp, vlen, fx) {
     if (wave) { const g = wave(seg); if (g > 0) c2 = mix(c2, 0xffffff, g); }
     buf[k] = abgr(c2); const k2 = k + 2 * LW + 2; if (!fm || fm[k2]) sbuf[k2] = 0xff000000;
   }
-  // the head
-  if (headPx && S) {
-    const face = (fx && fx.face) || 'n', ld = headDir >= 0 ? headDir : 2, lx2 = DX[ld], ly2 = DY[ld];
-    const pix = S.head(skin, face, lx2, ly2, tm), bob = fx && fx.bob ? fx.bob : 0;
-    for (const [px, py, rgb] of pix) { const X = headPx[0] + px, Y = headPx[1] + py + bob; if (X < 0 || Y < 0 || X >= LW || Y >= LH) continue; buf[Y * LW + X] = abgr(rgb); const k2 = (Y + 2) * LW + X + 2; if (!fm || fm[k2]) sbuf[k2] = 0xff000000; }
+  // the night glow: the sand the eel has passed shines (夜光虫), round the body in the cells it covers
+  if (!this.o.noRoom && fm) { const sc = this.scene || SCENES.sakura, gl = mixI(HEX(sc.floor), 0x9ff0e4, .55), gl2 = mixI(gl, 0xffffff, .55), tw = Math.floor(tm * 4);
+    for (let i = 0; i < segs; i++) { const c = vp[i]; if (P.warp[c] >= 0 || c === P.start) continue; const X = cx(c), Y = cy(c);
+      for (let y = Y; y < Y + R; y++) for (let x = X; x < X + R; x++) { const k = y * LW + x; if (buf[k] || (fm && !fm[k])) continue; const h = ((x * 73856093) ^ (y * 19349663)) >>> 0; buf[k] = abgr(h % 29 === 0 && ((h >> 5) + tw) % 3 ? gl2 : gl); } } }
+  // the face, on the round head
+  if (headC && S && S.face) {
+    const fc = (fx && fx.face) || 'n', ld = headDir >= 0 ? headDir : 2;
+    for (const [px, py, rgb] of S.face(skin, fc, DX[ld], DY[ld], tm)) { const X = Math.round(headC[0] + px - .5), Y = Math.round(headC[1] + py - .5); if (X < 0 || Y < 0 || X >= LW || Y >= LH) continue; buf[Y * LW + X] = abgr(rgb); }
   }
   this.lx.putImageData(this.img, 0, 0);
   this.shx.putImageData(this.sim, 0, 0);
@@ -274,6 +298,7 @@ Painter.prototype.paintBody = function (vp, vlen, fx) {
 };
 // the tail's end, beyond the first cell's round cap, pointing away from the body (d = that direction)
 Painter.prototype.paintTail = function (T, lk, cx, cy, set, ovr) {
+  if (lk.tail === 'burrow') return;   // (the eel: its tail stays in the burrow)
   const X = cx(T.c) + 8, Y = cy(T.c) + 8, d = T.d, pal = lk.pal, t = lk.tail, LW = this.LW;
   const put = (a, b, col) => { // a: out from the cell's middle along d (6 = the cap's edge), b: across
     const x = Math.floor(X + DX[d] * a + (d & 1 ? 0 : b)), y = Math.floor(Y + DY[d] * a + (d & 1 ? b : 0));
@@ -399,6 +424,14 @@ function create(cv, opts) {
       fx = fx.filter(p => t < p.t0 + p.life);
       for (const p of fx) {
         const q = (t - p.t0) / p.life;
+        if (p.peek) { // a friend from the tank peeks over the frame (the clear): a small eel rising out of the sand behind the rock
+          const rise = Math.min(1, q * 4) * (q > .85 ? (1 - q) / .15 : 1) * 10, clip = p.y, cx0 = snap(p.x), top = p.y - rise * k;
+          c.globalAlpha = 1;
+          for (let b2 = -4; b2 <= 14; b2++) for (let a = -4; a <= 4; a++) {
+            const inH = a * a + b2 * b2 <= 10, inN = b2 >= 0 && Math.abs(a) <= 2, edge = !inH && !inN && ((a * a + b2 * b2 <= 17) || (b2 >= 0 && Math.abs(a) <= 3));
+            if (!inH && !inN && !edge) continue; const Y = snap(top + b2 * k); if (Y + k > clip) continue;
+            c.fillStyle = edge ? p.o : (a === -2 || a === 1) && b2 === -1 ? '#2f2a36' : (b2 > 2 && (b2 >> 2) % 2 ? p.w : p.b); c.fillRect(cx0 + a * k, Y, k, k); }
+          continue; }
         if (p.ring) { c.fillStyle = p.col; c.globalAlpha = (1 - q) * .8; const r = cs * (p.r0 + q * p.r1); box(p.x - r, p.y - r, r * 2, r * 2, k); continue; }
         const x = snap(p.x + p.vx * q * cs), y = snap(p.y + (p.vy * q + p.g * q * q) * cs), sz = Math.max(1, Math.round(p.s || 2)) * k;
         c.globalAlpha = q < .7 ? 1 : (1 - q) / .3; c.fillStyle = p.col;
@@ -464,6 +497,10 @@ function create(cv, opts) {
     path.slice().reverse().forEach((c, i) => setTimeout(() => { if (destroyed) return; if (i % 3 === 0) puff(c, cols[i % cols.length], 3, .45); kick(); }, 120 + i * 1000 / 26));
     for (let h = 0; h < 6; h++) setTimeout(() => { if (destroyed) return; const c = path[path.length - 1], [x, y] = cellXYdev(c); fx.push({ heart: 1, x: x + (Math.random() - .5) * pt.cs, y: y - pt.cs * .3, vx: (Math.random() - .5) * .8, vy: -1.2 - Math.random() * .6, g: .3, col: ['#ff9fb8', '#ffd36b', '#9fd8ff'][h % 3], t0: now(), life: 900 }); kick(); }, 300 + h * 140);
     ring(path[path.length - 1], 'rgba(255,255,255,.9)', .3, 1.4, 700);
+    // (2026-12-05) the friends in the tank peek out of the sand behind the frame, one after another
+    { const S2 = SKN(), ids = S2 ? S2.list : [], n = Math.min(6, Math.max(3, P.w)), y = pt.y0 - (RIM - 1) * pt.k;
+      for (let j = 0; j < n; j++) { const id = ids[(j * 7 + P.total) % ids.length], L = S2 ? S2.look(id).pal : null, col = v => rgbS(v);
+        setTimeout(() => { if (destroyed) return; fx.push({ peek: 1, x: pt.x0 + (j + .5) / n * P.w * pt.cs + (Math.random() - .5) * pt.cs * .4, y, b: L ? col(L.b) : '#f3a46a', w: L ? col(L.w) : '#fff', o: L ? col(L.o) : '#3a2418', t0: now(), life: 2600 }); kick(); }, 500 + j * 160); } }
     say({ type: 'clear' });
     const dl = 420 + path.length * 1000 / 26;   // the card comes when the light has run down to the tail
     setTimeout(() => { if (!destroyed && opts.onDone) opts.onDone(); }, Math.min(3200, Math.max(900, dl)));

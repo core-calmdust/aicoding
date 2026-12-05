@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* のびのびニャロロン — every button answers (iPhone 390×844, DPR 3, touch taps). node nobiru/tools/nav.js
+/* にょろろんアナゴン — every button answers (iPhone 390×844, DPR 3, touch taps). node nobiru/tools/nav.js
    The ways back: the ‹ of the stage list and of the play screen, the browser's back, from a stage reached through the list, the
    hero's ▶, today's puzzle, a ?stage= link. Then every button of the home, the play screen, the clear card and the dialogs:
    each must change something visible (a screen, a dialog, a tab, the body) and nothing may throw. Exit 1 on a failure. */
@@ -72,6 +72,20 @@ const W = require('./pw.js');
   T(await tap('#pBack'), '‹ after the rules'); T(await scr() !== 'play', '‹ after the rules leaves the stage (got ' + await scr() + ')');
   await pg.goto(W.BASE + 'nobiru/?mock=1'); await pg.waitForFunction(() => document.body.classList.contains('ready')); await pg.waitForTimeout(800); await closeAll();
   const u0 = pg.url(); await pg.evaluate(() => NobiApp.openRules(0)); await pg.waitForTimeout(500); await pg.goBack(); await pg.waitForTimeout(800); T(pg.url() === u0 && !(await modal()) && await scr() === 'home', 'browser back over the rules at home stays in the game (at ' + pg.url() + ')');
+  console.log('section 9', await scr(), pg.url()); // 9. (COMMON 2026-12-05) after a clear, the top bar's ‹ still works while the card is up
+  await pg.goto(W.BASE + 'nobiru/?mock=1&stage=1-4'); await pg.waitForFunction(() => document.body.classList.contains('ready')); await pg.waitForTimeout(900); await closeAll();
+  await pg.evaluate(() => { const B = NobiApp.board, P = B.puzzle, E = NobiApp.E; for (let i = 1; i < P.sol.length; i++) { if (B.state.path.length > i) continue; B.go(E.dirOf(P, B.state.path[B.state.path.length - 1], P.sol[i])); } }); await pg.waitForTimeout(3600);
+  T(await pg.evaluate(() => !document.getElementById('clearOv').hidden), 'the clear card comes (1-4)');
+  T(await tap('#pBack'), '‹ during the clear card'); await pg.waitForTimeout(600); T(await scr() !== 'play', '‹ during the clear card leaves the stage (got ' + await scr() + ')');
+  console.log('section 10', await scr(), pg.url()); // 10. (COMMON 2026-12-05) the rules course with real taps, every step
+  await pg.goto(W.BASE + 'nobiru/?mock=1'); await pg.waitForFunction(() => document.body.classList.contains('ready')); await pg.waitForTimeout(800); await closeAll();
+  await pg.evaluate(() => NobiApp.openRules(0)); await pg.waitForTimeout(700);
+  const np = await pg.evaluate(() => document.querySelectorAll('#rulesWrap [data-go]').length); let steps = 0;
+  for (let i = 0; i < np + 2; i++) { const cur = await pg.evaluate(() => { const b = document.querySelector('#rulesWrap [data-go].cur'); return b ? +b.dataset.go : -1; }); if (cur < 0 || !(await modal()) || cur === np - 1) break;   /* (the last step ends the course: its own buttons) */
+    T(await tap('#rulesWrap .hfr-next'), 'rules: tap 次へ on step ' + (cur + 1)); await pg.waitForTimeout(500);
+    const nx = await pg.evaluate(() => { const b = document.querySelector('#rulesWrap [data-go].cur'); return b ? +b.dataset.go : -1; }), open = await modal();
+    T(!open || nx === cur + 1, `rules: step ${cur + 1} → ${nx + 1}`); steps++; if (!open) break; }
+  T(steps >= np - 1, `rules: went through ${steps + 1} of ${np} steps by tapping`);
   console.log(`nav: ${ok} ok, ${bad.length} failed, page errors ${errs.length}`); bad.forEach(x => console.log('  ✗ ' + x)); errs.slice(0, 5).forEach(x => console.log('  ERR ' + x));
   await b.close(); process.exit(bad.length || errs.length ? 1 : 0);
 })();

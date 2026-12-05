@@ -1221,7 +1221,7 @@ body.hskon::before{opacity:.12}
 }
 
 /* ---------------- にょろのび (2026-12): the pixel logo, the fill count, the pixel pictures ---------------- */
-.nlg{width:auto;height:1.25em;aspect-ratio:23/14;stroke:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));animation:nlgHop 2.4s .3s cubic-bezier(.3,1.6,.5,1) both}
+.nlg{width:auto;height:1.25em;aspect-ratio:1/1;height:1.45em;image-rendering:pixelated;stroke:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));animation:nlgHop 2.4s .3s cubic-bezier(.3,1.6,.5,1) both}
 .nlg rect{stroke:none;animation:none}
 .nlg .o{fill:#4f3d2a}.nlg .b{fill:#f6e08a}.nlg .l{fill:#fff4c4}.nlg .d{fill:#d9b85e}.nlg .e{fill:#2f2a36}.nlg .c{fill:#f2a3b4}.nlg .s{fill:#e0c26a}
 @keyframes nlgHop{0%{transform:translateY(6px) scaleY(.6);opacity:0}25%{transform:translateY(-3px) scaleY(1.06);opacity:1}45%{transform:none}100%{transform:none}}
@@ -1284,3 +1284,29 @@ canvas.nb-cv{image-rendering:auto}
   #play .ppal .prl{gap:3px}
   #play .ppal .prl .ric{width:24px;height:24px}
 }
+/* ==================================================================================================================================
+   にょろろんアナゴン (2026-12-05 ユーザー「ドット絵であることを強調したポータルのデザインにしたい」): the pixel skin over everything —
+   pixel letters (DotGothic16; Hindi and Arabic keep their Noto), square cards whose corners step like pixels (the four-way shadow trick:
+   a dark outline 3 px out on each side, the corners left open), a light top edge and a dark bottom edge inside, and the night aquarium
+   behind (deep water, pixel bubbles rising). No rounded pills: buttons are pixel blocks that sink 3 px when pressed. */
+body{--hfb:#121a30;--px:3px;--pxo:color-mix(in srgb,var(--hfb,#101a2c) 70%,#000);--pxl:rgba(255,255,255,.16);--pxd:rgba(0,0,0,.28);font-family:'DotGothic16','Jost',system-ui,sans-serif;letter-spacing:.02em}
+html[lang=hi] body,html[lang=ar] body{letter-spacing:0}
+.num,.ptime,.pinfo b,.lvno,.sno,.pinfo small,.htext small,.hdemo-tag,.lvst,.stm,.lvt small,.ctitle,.cb sup,.bar em{font-family:'DotGothic16','Jost',sans-serif}
+.ctitle{letter-spacing:.06em}
+body:not([data-screen=play]){background-color:var(--hfb,#101a2c);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' shape-rendering='crispEdges'%3E%3Cg fill='%23ffffff' fill-opacity='.07'%3E%3Crect x='12' y='70' width='3' height='3'/%3E%3Crect x='15' y='67' width='3' height='3'/%3E%3Crect x='60' y='28' width='3' height='3'/%3E%3Crect x='63' y='25' width='6' height='3'/%3E%3Crect x='63' y='31' width='6' height='3'/%3E%3Crect x='69' y='28' width='3' height='3'/%3E%3Crect x='84' y='84' width='3' height='3'/%3E%3C/g%3E%3C/svg%3E"),linear-gradient(180deg,color-mix(in srgb,var(--hfb,#101a2c),#3a6fa0 18%),var(--hfb,#101a2c) 60%);background-size:96px 96px,100% 100%;background-attachment:fixed}
+.card,.lv,.stt,.dcard,.cbox,.tabs,.ib,.pctl,.ppal,.hsk-pick,.stjump button,.stgh{border-radius:0!important;box-shadow:0 calc(var(--px) * -1) 0 0 var(--pxo),0 var(--px) 0 0 var(--pxo),calc(var(--px) * -1) 0 0 0 var(--pxo),var(--px) 0 0 0 var(--pxo),inset 0 var(--px) 0 var(--pxl),inset 0 calc(var(--px) * -1) 0 var(--pxd)!important}
+.btn{border-radius:0!important;box-shadow:0 calc(var(--px) * -1) 0 0 var(--pxo),0 var(--px) 0 0 var(--pxo),calc(var(--px) * -1) 0 0 0 var(--pxo),var(--px) 0 0 0 var(--pxo),inset 0 var(--px) 0 rgba(255,255,255,.28),inset 0 calc(var(--px) * -2) 0 var(--pxd)!important;transition:transform .06s}
+.btn:active:not(:disabled){transform:translateY(var(--px))}
+.tabpill{border-radius:0!important;box-shadow:inset 0 var(--px) 0 var(--pxl),inset 0 calc(var(--px) * -1) 0 var(--pxd)!important}
+.hero::before{opacity:.6}
+#play .pbar{border-radius:0!important;box-shadow:0 var(--px) 0 0 var(--pxo),inset 0 calc(var(--px) * -1) 0 var(--pxd)!important}
+#play .pboard{border-radius:0!important}
+.ppal .prl .ric,.rtag,.ric{border-radius:0!important}
+.lvcv{border-radius:0!important}
+.htoast,.ptoast{border-radius:0!important}
+.mw .mbox,.modal,#modal{border-radius:0!important}
+/* (2026-12-05 COMMON「クリア後に上の戻る（ホームへ）が効かない」) the clear card's backdrop lets taps through: the top bar's ‹ and the
+   board stay reachable; only the card itself takes taps */
+.clearov{pointer-events:none}.clearov .cbox{pointer-events:auto}
+/* every corner square (pixel art has no round corners; the dots and badges become pixel squares too) */
+body *:not(svg):not(svg *){border-radius:0!important}

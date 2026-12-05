@@ -1,4 +1,4 @@
-/* のびのびニャロロン — the page: home (continue, today's puzzles, the 12 chapters), a chapter's stages, the play screen, the clear card,
+/* にょろろんアナゴン — the page: home (continue, today's puzzles, the 12 chapters), a chapter's stages, the play screen, the clear card,
    settings, rankings. Saves in localStorage 'aicoding-nobiru' (+ '-daily'). The board itself is board.js, the rules tour rules.js.
    The frame of the page is ひとふでライン's (hitofude/app.js), so the two games keep the same home, tabs, rewards and rankings. */
 (function () {
@@ -168,11 +168,13 @@ const SKIN_VARS = ['--bar', '--bar2', '--acc', '--acc2', '--soft', '--bg', '--ca
    the dark neon of the play screen: every skin gets the night paper in its own hue (the page colour's hue; no skin = the leaf's
    green), the accent a bright tint of that hue. Before, only the dark skins were dark and the rest were white pages. */
 function skinVars(I) {
-  let h = 92;   // (no skin yet: the cream Nyoro, the default starter)
+  let h = 48;   // (no skin yet: Anagon's orange, the default starter)
   if (I && typeof I.hue === 'number') h = I.hue;   // this game's own skins (skins.js) give their hue
   else if (I && I.page) { const [, C0, h0] = hexOklch(I.page); if (C0 >= .01) h = Math.round(h0); }
   const o = (L, C, hh = h) => `oklch(${L} ${C} ${Math.round(hh) % 360})`;
-  return { '--bar': o(.3, .05), '--bar2': o(.24, .04), '--acc': o(.8, .14), '--acc2': o(.76, .12, h + 50), '--soft': o(.26, .035), '--bg': o(.15, .02), '--card': o(.2, .022), '--board': o(.18, .02), '--line': o(.31, .03), '--mute': o(.72, .03) };
+  // (2026-12-05 にょろろんアナゴン) the paper is always the night aquarium's deep blue; only the accents take the eel's colour
+  const W = 258;
+  return { '--bar': o(.3, .05, W), '--bar2': o(.24, .04, W), '--acc': o(.8, .14), '--acc2': o(.82, .1, h + 30), '--soft': o(.27, .04, W), '--bg': o(.16, .035, W), '--card': o(.22, .04, W), '--board': o(.19, .035, W), '--line': o(.33, .045, W), '--mute': o(.74, .035, W) };
 }
 let themeKey = '';
 function applyTheme(I) {
@@ -682,7 +684,7 @@ function play(l, s) {
 // today's puzzles: three a day from daily.json (made and checked beforehand: one answer, and the right difficulty for its tier),
 // picked by the date — the same on every device
 let DAILY = null, dailyLoading = null;
-function loadDaily() { if (DAILY) return Promise.resolve(DAILY); if (!dailyLoading) dailyLoading = fetch('daily.json?v=' + (window.NOBI_DAILY_V || 2)).then(r => r.json()).then(j => (DAILY = j)).catch(() => null); return dailyLoading; }
+function loadDaily() { if (DAILY) return Promise.resolve(DAILY); if (!dailyLoading) dailyLoading = fetch('daily.json?v=' + (window.NOBI_DAILY_V || 3)).then(r => r.json()).then(j => (DAILY = j)).catch(() => null); return dailyLoading; }
 function dailyJ(d, k) {
   if (!DAILY) return null; const L = DAILY[k]; if (!L || !L.length) return null;
   const [y, m, dd] = d.split('-').map(Number), day = Math.round(Date.UTC(y, m - 1, dd) / 864e5);
@@ -850,7 +852,7 @@ function closeClear() { cancelAuto(); const ov = $('#clearOv'); ov.classList.rem
 // (2026-12-04 review) on a phone held upright the clear card sits over the lower half: the room's canvas (the light, Nyaroron's face) slides up and,
 // if it must, shrinks a little into the space above the card, so the finished room stays in view
 function liftRoom(off) {
-  const w = $('#board'); if (!w) return; w.style.transform = ''; w.style.transformOrigin = ''; if (off || !board || !board.puzzle || innerWidth > innerHeight || innerWidth >= 760) return;
+  const w = $('#board'); if (!w) return; w.style.transform = ''; w.style.transformOrigin = ''; w.style.pointerEvents = off ? '' : 'none';   // (lifted, its clear corners must not cover the top bar's ‹: COMMON 2026-12-05) if (off || !board || !board.puzzle || innerWidth > innerHeight || innerWidth >= 760) return;
   const box = $('#clearOv .cbox'), bar = $('.pbar'); if (!box || !bar) return;
   const m = board.metrics, P = board.puzzle, cv = $('#pBoardWrap').getBoundingClientRect(), fr = m.cs / 16 * 9;   // (the canvas fills the board, which never moves)
   const top = cv.top + m.y0 - fr, bot = cv.top + m.y0 + m.cs * P.h + fr, room = bot - top, lim = Math.max(bar.getBoundingClientRect().bottom, ($('#pPal') || bar).getBoundingClientRect().bottom) + 4, bx = box.getBoundingClientRect(), tf = getComputedStyle(box).transform, mx = tf && tf !== 'none' ? new DOMMatrix(tf) : null,
