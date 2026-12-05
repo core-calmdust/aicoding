@@ -14,7 +14,7 @@
   const L14 = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
   const TX = {
     ja: { title: 'フリックリンクス', rule: 'ルール', items: 'アイテムあり', pure: 'アイテムなし', holesL: 'ホール数', holesN: '{n}ホール',
-      c_haunt: 'ホーンテッドマナー', c_reef: 'ディープリーフ', c_sky: 'スカイアイランド', c_toy: 'おもちゃ箱', c_snow: 'スノーピーク', c_volcano: 'ボルケーノ', c_jungle: 'ジャングルリバー', c_hills: 'グリーンヒルズ', c_links: 'シーサイドリンクス', c_canyon: 'レッドキャニオン', c_city: 'ダウンタウン', c_factory: 'ギアワークス工場', c_moon: 'ルナベース',
+      cup_nature: 'ネイチャーカップ', cup_wild: 'ワイルドカップ', cup_town: 'タウンカップ', cup_wonder: 'ワンダーカップ', cup_mystery: 'ミステリーカップ', cup_space: 'スペースカップ', crsB: 'コース', c_haunt: 'ホーンテッドマナー', c_reef: 'ディープリーフ', c_sky: 'スカイアイランド', c_toy: 'おもちゃ箱', c_snow: 'スノーピーク', c_volcano: 'ボルケーノ', c_jungle: 'ジャングルリバー', c_hills: 'グリーンヒルズ', c_links: 'シーサイドリンクス', c_canyon: 'レッドキャニオン', c_city: 'ダウンタウン', c_factory: 'ギアワークス工場', c_moon: 'ルナベース',
       d_haunt: '呪いの紋章でボールが引き返す幽霊屋敷', d_reef: '水の抵抗と泡で浮き上がる海の底', d_sky: '上昇気流で空の島を渡る', d_toy: '回る風車をすり抜けるおもちゃ箱', d_snow: '氷はすべり、深雪は止まる雪山', d_volcano: '溶岩を間欠泉で飛び越える火山', d_jungle: '急流が球を運ぶ密林', d_hills: '池と木立の王道コース', d_links: '海風が吹く砂丘のコース', d_canyon: '段差と谷を越える岩山', d_city: 'ビルの谷間をぬう市街地', d_factory: 'ベルトとバンパーの工場', d_moon: '重力の小さい月面基地',
       s_power: 'パワー', s_spin: 'スピン', s_calm: '無風', s_magnet: 'マグネット', s_ghost: 'ゴースト', s_float: 'フロート', s_guide: '予知',
       sd_power: '1.5倍飛ぶ', sd_spin: '落ちた所でピタッと止まる', sd_calm: '風の影響を受けない', sd_magnet: 'カップが大きくなる', sd_ghost: '木やビルをすり抜ける', sd_float: '水の上をはねて渡る', sd_guide: '転がる先まで見える',
@@ -33,7 +33,7 @@
       lv: ['入門：狙いが大きくぶれる', '初級：まっすぐカップを狙う', '中級：風や坂を読む', '上級：最短の道を正確に攻める'], who: ['はじめて', 'ルールを覚えた人', '慣れた人', '強い人'],
       you: 'あなた', p1: 'プレイヤー1', p2: 'プレイヤー2' },
     en: { title: 'Flick Links', rule: 'Rule', items: 'With items', pure: 'No items', holesL: 'Holes', holesN: '{n} holes',
-      c_haunt: 'Haunted Manor', c_reef: 'Deep Reef', c_sky: 'Sky Islands', c_toy: 'Toy Box', c_snow: 'Snow Peak', c_volcano: 'Volcano', c_jungle: 'Jungle River', c_hills: 'Green Hills', c_links: 'Seaside Links', c_canyon: 'Red Canyon', c_city: 'Downtown', c_factory: 'Gearworks Factory', c_moon: 'Lunar Base',
+      cup_nature: 'Nature Cup', cup_wild: 'Wild Cup', cup_town: 'Town Cup', cup_wonder: 'Wonder Cup', cup_mystery: 'Mystery Cup', cup_space: 'Space Cup', crsB: 'Course', c_haunt: 'Haunted Manor', c_reef: 'Deep Reef', c_sky: 'Sky Islands', c_toy: 'Toy Box', c_snow: 'Snow Peak', c_volcano: 'Volcano', c_jungle: 'Jungle River', c_hills: 'Green Hills', c_links: 'Seaside Links', c_canyon: 'Red Canyon', c_city: 'Downtown', c_factory: 'Gearworks Factory', c_moon: 'Lunar Base',
       d_haunt: 'A haunted manor where cursed sigils turn the ball back', d_reef: 'The sea floor: water drags, bubbles lift', d_sky: 'Hop between islands in the sky on updrafts', d_toy: 'Slip past the turning windmills in the toy box', d_snow: 'Ice slides, deep snow stops', d_volcano: 'Geysers throw you over the lava', d_jungle: 'Rapids carry the ball through the jungle', d_hills: 'The classic: ponds and woods', d_links: 'Dunes in a sea wind', d_canyon: 'Ledges and chasms in red rock', d_city: 'Down the streets between towers', d_factory: 'Belts and bumpers on the shop floor', d_moon: 'A moon base in low gravity',
       s_power: 'Power', s_spin: 'Spin', s_calm: 'Calm', s_magnet: 'Magnet', s_ghost: 'Ghost', s_float: 'Float', s_guide: 'Foresight',
       sd_power: 'Goes 1.5× as far', sd_spin: 'Stops dead where it lands', sd_calm: 'No wind on this shot', sd_magnet: 'A bigger cup', sd_ghost: 'Flies through trees and towers', sd_float: 'Skips across water', sd_guide: 'Shows the whole path',
@@ -107,7 +107,7 @@
 .gftip{position:fixed;z-index:60;transform:translate(-50%,-100%);pointer-events:none;background:#fff;color:#1d2133;border-radius:16px;padding:9px 14px 8px;box-shadow:0 0 0 3px #ff8a1f,0 8px 22px rgba(0,0,0,.3);display:flex;flex-direction:column;align-items:center;gap:2px;max-width:min(78vw,300px);text-align:center;animation:gftip .18s ease-out}.gftip[hidden]{display:none}.gftip b{font-size:17px;font-weight:900;display:flex;align-items:center;gap:6px}.gftip b em{font-style:normal;font-size:20px}.gftip span{font-size:15px;font-weight:800;line-height:1.35}.gftip small{font-size:12px;color:#6b7080;font-weight:700}@keyframes gftip{from{opacity:0;margin-top:6px}}
 .gfsel .gfcard-c{width:min(860px,100%);padding:16px 16px 14px}.gfsel .gfcard-c h2{color:${COLOR};text-shadow:none;margin:0 0 10px;font-size:22px;text-align:center}.gfcs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}@media (max-width:620px){.gfcs{grid-template-columns:repeat(2,1fr);gap:8px}}.gfcs .gfc{display:flex;flex-direction:column;align-items:stretch;gap:3px;margin:0;padding:6px 6px 9px;border-radius:16px;border:0;background:#f1f4ea;color:#1d2133;box-shadow:inset 0 0 0 2px #e1e6d6;cursor:pointer;font:inherit;text-align:start}.gfcs .gfc img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:11px;background:#cde8c4;display:block}.gfcs .gfc b{font-size:16px;font-weight:900;padding:2px 4px 0}.gfcs .gfc small{font-size:12px;font-weight:700;color:#5d6475;padding:0 4px;line-height:1.3}.gfcs .gfc i{font-style:normal;font-size:12px;font-weight:900;color:${COLOR};padding:0 4px}.gfcs .gfc.on{background:#e4f6e2;box-shadow:inset 0 0 0 3px ${COLOR}}
 .gfsh0{display:flex;align-items:center;gap:10px;margin:0 0 10px}.gfsh0 select{flex:1;min-width:0;font:inherit;font-size:16px;font-weight:800;padding:9px 12px;border-radius:12px;border:0;background:#f1f4ea;color:#24304a;box-shadow:inset 0 0 0 2px #e1e6d6}.gfselft{position:sticky;bottom:-14px;margin:12px -16px -14px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(rgba(255,254,248,.85),#fffef8 30%);border-radius:0 0 22px 22px;z-index:2}.gfselft .gfgo{display:block;width:100%;margin:0}.gfsh0>span{font-weight:900;font-size:15px;margin-inline-end:4px}.gfsel .gfsh0 button{margin:0;display:inline-flex;align-items:baseline;gap:3px;padding:7px 12px;border-radius:99px;background:#f1f4ea;color:#24304a;box-shadow:inset 0 0 0 2px #e1e6d6;font-size:15px}.gfsel .gfsh0 button small{font-size:11px;opacity:.7}.gfsel .gfsh0 button.on{background:${COLOR};color:#fff;box-shadow:none}
-.gfsel .gfgo{min-width:min(320px,100%)}.gfwind[hidden]{display:none}
+.gfsel .gfgo{min-width:min(320px,100%)}.gfcs .gfc>div{display:flex;flex-direction:column;gap:3px}.gfcard .gfcups .gfcup,.gfsh .gfcups .gfcup{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;margin:0;min-width:0;padding:8px 3px;border:0;border-radius:14px;background:#f1f4ea;box-shadow:inset 0 0 0 2px #e1e6d6;font:inherit;font-size:11px;cursor:pointer;color:#3a4256;transform:none}.gfcard .gfcups .gfcup.on,.gfsh .gfcups .gfcup.on{background:${COLOR};color:#fff;box-shadow:0 3px 0 #1f7a35}.gfcups .gfcup span{word-break:keep-all;overflow-wrap:anywhere}.gfcups{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:0 0 12px}.gfcup{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;padding:8px 4px;border:0;border-radius:14px;background:#f1f4ea;box-shadow:inset 0 0 0 2px #e1e6d6;font:inherit;cursor:pointer;color:#3a4256}.gfcup i{font-style:normal;font-size:24px;line-height:1.1}.gfcup span{font-size:11px;font-weight:900;line-height:1.2;text-align:center}.gfcup.on{background:${COLOR};color:#fff;box-shadow:0 3px 0 #1f7a35}@media (max-width:620px){.gfcups{grid-template-columns:repeat(3,1fr)}.gfcs{grid-template-columns:1fr!important}.gfcs .gfc{flex-direction:row!important;align-items:center!important;gap:10px!important;padding:6px!important}.gfcs .gfc img{width:112px!important;flex:none}.gfcs .gfc>div{display:flex;flex-direction:column;gap:2px;min-width:0}}.gfwind[hidden]{display:none}
 .gfcard{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:rgba(10,14,12,.55);padding:14px}.gfcard-c{position:relative;background:#fffdf4;color:#1d2133;border-radius:22px;box-shadow:0 0 0 4px ${COLOR},0 22px 60px rgba(0,0,0,.5);padding:0 0 16px;width:min(680px,100%);max-height:100%;overflow:auto;animation:gfcIn .35s cubic-bezier(.2,1.3,.4,1)}@keyframes gfcIn{from{transform:translateY(18px) scale(.94);opacity:0}}
 .gfcard .hd{flex:none;height:auto;min-height:0;position:relative;display:flex;flex-direction:column;align-items:flex-start;padding:16px 84px 14px 20px;background:linear-gradient(135deg,${COLOR},#1f7a35);color:#fff;border-radius:18px 18px 0 0;overflow:hidden}.gfcard .hd:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 26px,rgba(255,255,255,0) 26px 52px)}.gfcard .hd:after{content:'⛳';position:absolute;right:16px;top:50%;transform:translateY(-50%) rotate(-8deg);font-size:46px;opacity:.9;filter:drop-shadow(0 3px 4px rgba(0,0,0,.3))}[dir=rtl] .gfcard .hd:after{right:auto;left:16px}[dir=rtl] .gfcard .hd{padding:16px 20px 14px 84px}@media (max-width:620px){.gfcard h2{font-size:21px}.gfcard .hd:after{font-size:36px}.gfcard .rs{gap:6px}.gfcard .rc{font-size:13px}}
 .gfcard .hd small{flex:none;position:relative;display:block;font-size:12px;font-weight:800;letter-spacing:.14em;opacity:.85;text-transform:uppercase}.gfcard h2{flex:none;position:relative;margin:2px 0 0;font-size:24px;font-weight:900;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.18)}
@@ -143,16 +143,24 @@
       + (nx ? `<button type="button" class="mxb gfstg" data-daily="${esc(nx)}"><span class="tx"><b>▶ ${esc(tx(lang, 'cont'))}</b><small>${esc(tx(lang, 'c_' + COURSES[Math.max(0, ci)]))} · ${esc(tx(lang, 'holeN', { n: hn }))} · PAR ${nxh ? nxh.par : ''}</small></span></button>` : '');
   }
   function dailyDone() { return false; }
+  // (2026-12-05 ユーザー：ステージセレクトはカテゴリ分類して、スクロールなしで) the courses in cups of three, like a kart racer's
+  const CUPDEF = [['nature', '🌿', ['hills', 'links', 'jungle']], ['wild', '🏜️', ['canyon', 'snow', 'volcano']], ['town', '🏙️', ['city', 'factory', 'giant']],
+    ['wonder', '🧸', ['toy', 'candy', 'clock']], ['mystery', '🔮', ['haunt', 'reef', 'crystal']], ['space', '🚀', ['moon', 'sky', 'galaxy']]];
+  const cupsOf = G => CUPDEF.map(([id, ic, cs]) => ({ id, ic, cs: cs.filter(c => G && G.courses.some(o => o.id === c)) })).filter(c => c.cs.length);
   function bookSheet(lang, go) {
     css(); const old = document.getElementById('gfSh'); if (old) old.remove();
     const D = stageData(), G = H(), nx = dailyNext();
     const sh = document.createElement('div'); sh.className = 'gfsh'; sh.id = 'gfSh'; sh.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    sh.innerHTML = `<div class="gfsh-in" role="dialog"><div class="gfsh-h"><span>⛳ ${esc(tx(lang, 'stages'))}</span><button type="button" class="gfsh-x" data-x="1" aria-label="✕">✕</button></div><div class="gfsh-b">${(G ? G.courses : []).map(c => {
+    const CUPS = cupsOf(G), nxc = nx && G && G.holes[nx] ? G.holes[nx].th : 'hills'; let cup = (CUPS.find(c => c.cs.includes(nxc)) || CUPS[0] || {}).id;
+    const paintB = () => { const CP = CUPS.find(c => c.id === cup) || CUPS[0];
+    sh.innerHTML = `<div class="gfsh-in" role="dialog"><div class="gfsh-h"><span>⛳ ${esc(tx(lang, 'stages'))}</span><button type="button" class="gfsh-x" data-x="1" aria-label="✕">✕</button></div><div class="gfcups" style="margin:0 14px 10px">${CUPS.map(c => `<button type="button" class="gfcup${c.id === cup ? ' on' : ''}" data-cup="${c.id}"><i>${c.ic}</i><span>${esc(tx(lang, 'cup_' + c.id))}</span></button>`).join('')}</div><div class="gfsh-b">${(CP ? CP.cs.map(id => G.courses.find(o => o.id === id)) : []).map(c => {
       const st = c.holes.reduce((a, id) => a + stars(D[id], (G.holes[id] || {}).par), 0);
-      return `<div class="gfco"><div class="gfco-h"><img src="${shotImg(c.id)}" alt=""><div><b>${esc(tx(lang, 'c_' + c.id))}</b><small>${esc(tx(lang, 'd_' + c.id))}</small></div><span class="st">★${st}/${c.holes.length * 3}</span></div><div class="gfgrid">${c.holes.map((id, i) => { const h = G.holes[id] || {}, b = D[id], s = stars(b, h.par); return `<button type="button" data-h="${esc(id)}" class="${s ? 'ok' : ''}${id === nx ? ' nx' : ''}"><b>${i + 1}</b><small>PAR${h.par}</small><i>${'★'.repeat(s)}${'☆'.repeat(3 - s)}</i></button>`; }).join('')}</div></div>`; }).join('')}</div></div>`;
+      return `<div class="gfco"><div class="gfco-h"><img src="${shotImg(c.id)}" alt=""><div><b>${esc(tx(lang, 'c_' + c.id))}</b><small>${esc(tx(lang, 'd_' + c.id))}</small></div><span class="st">★${st}/${c.holes.length * 3}</span></div><div class="gfgrid">${c.holes.map((id, i) => { const h = G.holes[id] || {}, b = D[id], s = stars(b, h.par); return `<button type="button" data-h="${esc(id)}" class="${s ? 'ok' : ''}${id === nx ? ' nx' : ''}"><b>${i + 1}</b><small>PAR${h.par}</small><i>${'★'.repeat(s)}${'☆'.repeat(3 - s)}</i></button>`; }).join('')}</div></div>`; }).join('')}</div></div>`; };
+    paintB();
+
     document.body.appendChild(sh); requestAnimationFrame(() => sh.classList.add('on'));
     const close = () => { sh.classList.remove('on'); setTimeout(() => sh.remove(), 220); };
-    sh.addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (b) { close(); go(b.dataset.h); return; } if (e.target === sh || e.target.closest('[data-x]')) close(); });
+    sh.addEventListener('click', e => { const cp = e.target.closest('[data-cup]'); if (cp) { cup = cp.dataset.cup; paintB(); return; } const b = e.target.closest('[data-h]'); if (b) { close(); go(b.dataset.h); return; } if (e.target === sh || e.target.closest('[data-x]')) close(); });
   }
 
   /* ---------- online: the flick on the wire, the holes of a game ---------- */
@@ -191,6 +199,7 @@
     const youFirst = (+ctx.side || 1) === 1;
     // the course: the 盤 row's (rated: a random one); the holes: all nine, or a run of 1 / 3 from a random start
     let course = T3.BOARDS && T3.BOARDS.golf ? T3.BOARDS.golf.get() : 'hills';
+    if (!G.courses.some(c => c.id === course)) course = 'hills';
     if (rated) course = COURSES[(Math.random() * COURSES.length) | 0];
     let holeIds;
     if (online) { const o = onlineHoles(M.gid, M.v); holeIds = o.holes; course = o.course; }
@@ -486,8 +495,9 @@
       rr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>',
       table: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 9h18l-2 3H5z"/><path d="M6 12v7M18 12v7"/></svg>',
     };
+    let crsOn = false;   // (2026-12-05 ユーザー：盤の選択は1つにして、コースはゲームの中で変える) a ⛳ button to change course mid-game
     function sideHtml() {
-      return `<button type="button" data-k="whole" class="${whole ? 'on' : ''}" title="${esc(L(whole ? 'near' : 'whole'))}" aria-label="${esc(L(whole ? 'near' : 'whole'))}">${ICO.whole}</button>`
+      return (crsOn ? `<button type="button" data-k="crs" title="${esc(L('crsB'))}" aria-label="${esc(L('crsB'))}"><span style="font-size:22px;line-height:1">⛳</span></button>` : '') + `<button type="button" data-k="whole" class="${whole ? 'on' : ''}" title="${esc(L(whole ? 'near' : 'whole'))}" aria-label="${esc(L(whole ? 'near' : 'whole'))}">${ICO.whole}</button>`
         + `<button type="button" data-k="view" title="${esc(L('angle'))}" aria-label="${esc(L('angle'))}">${topView ? ICO.view : ICO.top}</button>`
         + `<button type="button" data-k="rl" title="${esc(L('rotL'))}" aria-label="${esc(L('rotL'))}">${ICO.rl}</button><button type="button" data-k="rr" title="${esc(L('rotR'))}" aria-label="${esc(L('rotR'))}">${ICO.rr}</button>`;
     }
@@ -495,6 +505,7 @@
     side.addEventListener('click', e => {
       const b = e.target.closest('[data-k]'); if (!b || stopped) return; SND.click();
       if (b.dataset.k === 'rl' || b.dataset.k === 'rr') { rotate(b.dataset.k === 'rl' ? -1 : 1); return; }
+      if (b.dataset.k === 'crs') { if (cardEl || phase !== 'aim' || busy || over) return; tok++; phase = 'wait'; courseSheet(beginHoleFirst); return; }
       if (b.dataset.k === 'whole') { whole = !whole; panOff = [0, 0]; frame('aim'); }
       else if (b.dataset.k === 'view') { topView = !topView; ls.set(VK, topView ? 'top' : 'angle'); frame(phase === 'anim' ? 'follow' : 'aim'); }
       side.innerHTML = sideHtml(); setTimeout(placeBtns, 700);
@@ -838,20 +849,25 @@
     const go = () => { if (choose) courseSheet(beginHoleFirst); else beginHoleFirst(); };
     // (2026-12-04 ユーザー：対戦時のステージはプレイ時に一覧から選ぶ) the courses as cards; tapping one shows it on the table; then the start
     const choose = !stage && !rated && !online;
+    crsOn = choose; side.innerHTML = sideHtml();
     function setupCourse(cid, s0) {
       const all = (G.courses.find(c => c.id === cid) || G.courses[0]).holes;
       if (nHoles >= all.length) holeIds = all.slice(); else { if (s0 == null || s0 < 0) s0 = (Math.random() * (all.length - nHoles + 1)) | 0; holeIds = all.slice(s0, s0 + nHoles); }
       course = cid; m = E.newMatch({ holes: holeIds, n: nP, first: youFirst ? 0 : 1, items: itemsOn });
       setHole(holeIds[0]); E.startHole(m, h); makeBalls(); makeItems(); syncBalls(); scenery(); windShow(); hud(); panOff = [0, 0]; frame('all');
     }
+    // (2026-12-05 ユーザー：ステージセレクトはカテゴリ分類して、スクロールなしで) the courses in cups of three, like a kart racer's
+    const CUPS = cupsOf(G);
     function courseSheet(done) {
-      let cid = course, s0 = -1;
+      let cid = course, s0 = -1, cup = (CUPS.find(c => c.cs.includes(course)) || CUPS[0]).id;
       const d = document.createElement('div'); d.className = 'gfcard gfsel'; d.dir = lang === 'ar' ? 'rtl' : 'ltr';
       const parOf = id => G.holes[id].par;
       const paint = () => {
         const all = (G.courses.find(c => c.id === cid) || G.courses[0]).holes, nS = all.length - nHoles + 1;
-        d.innerHTML = `<div class="gfcard-c" role="dialog" aria-modal="true"><h2>${esc(L('selT'))}</h2><div class="gfcs">`
-          + G.courses.map(c => `<button type="button" class="gfc${c.id === cid ? ' on' : ''}" data-c="${c.id}"><img src="img/board-golf-${c.id}.webp?v=2" alt="" loading="lazy"><b>${esc(L('c_' + c.id))}</b><small>${esc(L('d_' + c.id))}</small><i>PAR ${c.holes.reduce((a, id) => a + parOf(id), 0)} · ${c.holes.length}H</i></button>`).join('') + '</div>'
+        const CP = CUPS.find(c => c.id === cup) || CUPS[0];
+        d.innerHTML = `<div class="gfcard-c" role="dialog" aria-modal="true"><h2>${esc(L('selT'))}</h2><div class="gfcups">`
+          + CUPS.map(c => `<button type="button" class="gfcup${c.id === cup ? ' on' : ''}" data-cup="${c.id}"><i>${c.ic}</i><span>${esc(L('cup_' + c.id))}</span></button>`).join('') + '</div><div class="gfcs">'
+          + CP.cs.map(id => G.courses.find(o => o.id === id)).map(c => `<button type="button" class="gfc${c.id === cid ? ' on' : ''}" data-c="${c.id}"><img src="img/board-golf-${c.id}.webp?v=4" alt="" loading="lazy"><div><b>${esc(L('c_' + c.id))}</b><small>${esc(L('d_' + c.id))}</small><i>PAR ${c.holes.reduce((a, id) => a + parOf(id), 0)} · ${c.holes.length}H</i></div></button>`).join('') + '</div>'
           // (2026-12-04 ユーザー：スマホで赤ボタンは位置固定、ホールはプルダウンで一列に) the start hole in one pull-down, the play button kept in view
           + `<div class="gfselft">` + (nHoles < all.length ? `<div class="gfsh0"><span>${esc(L('startH'))}</span><select data-ss="1"><option value="-1"${s0 < 0 ? ' selected' : ''}>${esc(L('rnd'))}</option>` + Array.from({ length: nS }, (_, i) => `<option value="${i}"${s0 === i ? ' selected' : ''}>${i + 1} · PAR ${parOf(all[i])}</option>`).join('') + '</select></div>' : '')
           + `<button type="button" class="gfgo">${esc(L('play'))} ▶</button></div></div>`;
@@ -860,6 +876,7 @@
       d.addEventListener('change', e => { const sl = e.target.closest('[data-ss]'); if (!sl) return; s0 = +sl.value; setupCourse(cid, s0 < 0 ? 0 : s0); });
       d.addEventListener('click', e => {
         const c = e.target.closest('[data-c]'), sb = e.target.closest('[data-s]'), g = e.target.closest('.gfgo');
+        const cp = e.target.closest('[data-cup]'); if (cp) { SND.click(); cup = cp.dataset.cup; paint(); return; }
         if (c) { SND.click(); if (c.dataset.c !== cid) { cid = c.dataset.c; s0 = -1; setupCourse(cid, 0); } paint(); }
         else if (sb) { SND.click(); s0 = +sb.dataset.s; setupCourse(cid, s0 < 0 ? 0 : s0); paint(); }
         else if (g) { SND.click(); if (T3.BOARDS && T3.BOARDS.golf && T3.BOARDS.golf.set) T3.BOARDS.golf.set(cid); setupCourse(cid, s0); d.remove(); cardEl = null; done(); }
