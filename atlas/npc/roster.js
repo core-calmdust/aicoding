@@ -377,18 +377,18 @@
       b('scholar', { a: 'owl', c: [0x9a8a7a, 0xf4eadc, 0x2b3683], held: 'book', ex: ['glasses', 'longbeard'], bc: 0xe8e0d8 }, 'クヌースホー|Knuthowl|克努咕|克努咕|구누스호|Кнутоул|क्नूथाउल|كنوثاول'),
       b('king', { a: 'lion', c: [0xf0c070, 0xfff4e0, 0x2b3683], hat: 'cap', hc: [0x2b3683, 0xffd65a], held: 'scroll', ex: ['mustache', 'cape'], cape: 0x2b3683 }, 'メイロヴィオン|Meirowion|梅罗狮宝|梅羅獅寶|메이로비온|Мейровион|मेइरोवियन|ميروفيون'),
     ],
-    // 立体四目並べ (cube4, 2026-11-30): the cube built into every body — a chick with a little tower on its head (キューピヨ, the
-    // rules guide), a raccoon dog of stacked layers, a deer whose antlers slant like the lines across the layers, a cheetah of threats,
-    // a fox who pierces the layers, a koala of the core (the 8 middle cells on 7 lines), and the top: a dragon inside the cube
-    // itself with the won diagonal glowing through it (UR)
+    // 立体四目並べ (cube4, 2026-11-30; 2026-12-05 ゴルフ水準に作り直し): every boss IS a part of the game of the 16 posts, one of its six boards each —
+    // one bead (plywood), a post of four beads like dango (candy), a slant across the layers (marble), three in a row and the empty fourth
+    // (neon), a layer pierced by posts (walnut), the core 2×2×2 in an acrylic box, and the top (UR): the board itself as a dragon with the
+    // tesseract. Bodies: atlas/avatars/boss/cube4.js; voices cube41–47: atlas/npc/v/<lang>/cube4.js
     cube4: [
-      b('sleepy', { a: 'bird', c: [0xffe27a, 0xfff8e0, 0x6a2c91], beak: 0xff9a3a, held: 'piece', ex: ['cubecrown', 'scarf'], sc: 0x6a2c91 }, 'キューピヨ|Cubeep|方块啾啾|方塊啾啾|큐피요|Кьюбип|क्यूबीप|كيوبيب'),
-      b('merchant', { a: 'tanuki', c: [0x9a7a5a, 0xf4e6d0, 0x2f72f0], hat: 'cap', hc: [0x2f72f0], held: 'piece', ex: ['cubebelly', 'scarf'], sc: 0xe8304a }, 'ダンダヌキ|Layercoon|叠叠狸|疊疊狸|단다누키|Слоеныш|लेयरकून|ليركون'),
-      b('lady', { a: 'deer', c: [0xc89a6a, 0xfff4e6, 0x6a2c91], hat: 'tiara', held: 'fan', ex: ['cubebelly', 'necklace'] }, 'ナナメジカ|Slantdeer|斜斜鹿|斜斜鹿|나나메지카|Косолень|स्लांटडियर|سلانتدير'),
-      b('hothead', { a: 'jaguar', c: [0xf0b84a, 0xfff2d8, 0xe8304a], hat: 'bandana', hc: [0xe8304a], held: 'piece', ex: ['cubecrown'], mouth: 'w' }, 'リーチーター|Reachetah|听牌豹豹|聽牌豹豹|리치타|Угрозепард|रीचीता|ريتشيتا'),
-      b('cool', { a: 'fox', c: [0x8a6ad0, 0xf4eeff, 0x2f72f0], held: 'scroll', ex: ['cubecrown', 'scarf', 'glasses'], sc: 0x2f72f0 }, 'ツラヌキツネ|Piercefox|贯穿狐狐|貫穿狐狐|쓰라누키쓰네|Пронзилис|पियरसफ़ॉक्स|بيرسفوكس'),
-      b('scholar', { a: 'koala', c: [0x9aa0a8, 0xeef0f2, 0x6a2c91], hat: 'mortar', hc: [0x2a2a38, 0x6a2c91], held: 'book', ex: ['cubebelly', 'glasses'] }, 'コアラビ|Corala|核心考拉|核心無尾熊|코아라비|Кораля|कोराला|كورالا'),
-      b('king', { a: 'dragon', c: [0x7a4ad8, 0xf0eaff, 0x6a2c91], held: 'piece', ex: ['cubecage', 'cubecrown', 'cape'], cape: 0x6a2c91 }, 'テッセラゴン|Tesseragon|超立方龙宝|超立方龍寶|테세라곤|Тессерагон|टेसरागॉन|تيسيراغون'),
+      b('cube41', { body: 'bead', c: [0xf8f0e0, 0x1d1b1a, 0x6a2c91], hc: [0x6a2c91, 0xffffff], sc: 0xffb020 }, 'キューピヨ|Cubeep|方块啾啾|方塊啾啾|큐피요|Кьюбип|क्यूबीप|كيوبيب'),
+      b('cube42', { body: 'stack', c: [0xff6f8e, 0x5fd8b8, 0x8a5a3a], hc: [0xd8b070, 0x8a4a2a] }, 'ダンダヌキ|Layercoon|叠叠狸|疊疊狸|단다누키|Слоеныш|लेयरकून|ليركون'),
+      b('cube43', { body: 'slant', c: [0x22b07e, 0x1c1c24, 0xffd65a], hc: [0xffd65a], cape: 0x6a2c91 }, 'ナナメジカ|Slantdeer|斜斜鹿|斜斜鹿|나나메지카|Косолень|स्लांटडियर|سلانتدير'),
+      b('cube44', { body: 'reach', c: [0xff3fd2, 0x2ef3ff, 0x15151c], hc: [0x2ef3ff], sc: 0x2ef3ff }, 'リーチーター|Reachetah|听牌豹豹|聽牌豹豹|리치타|Угрозепард|रीचीता|ريتشيتا'),
+      b('cube45', { body: 'layer', c: [0x6a4028, 0xf4ead2, 0xc0213a], cape: 0x23305a }, 'ツラヌキツネ|Piercefox|贯穿狐狐|貫穿狐狐|쓰라누키쓰네|Пронзилис|पियरसफ़ॉक्स|بيرسفوكس'),
+      b('cube46', { body: 'core', c: [0xdff2ff, 0xe8304a, 0x2f72f0], hc: [0x2a2a38, 0x2f72f0] }, 'コアラビ|Corala|核心考拉|核心無尾熊|코아라비|Кораля|कोराला|كورالا'),
+      b('cube47', { body: 'cube', c: [0xd9ae74, 0xf8f0e0, 0x6a2c91], hc: [0xffd65a], cape: 0x6a2c91 }, 'テッセラゴン|Tesseragon|超立方龙宝|超立方龍寶|테세라곤|Тессерагон|टेसरागॉन|تيسيراغون'),
     ],
     // フリックリンクス (golf, 2026-12-04, ユーザー「ゴルフをモチーフにしたキャラに」): every boss IS a golf thing, grander level by level — a tee with
     // its ball, a scorecard, the flagstick in the cup, a hex tile of the course, a caddie bag, a golf cart, and the top (UR): the Moon as
@@ -444,13 +444,13 @@
     // calls "Muggins!" on every missed five, the panda of the Chinese 骨牌 (the older tiles of Song China), and the lion who IS
     // a tile with the heaviest number, six (UR)
     domino: [
-      b('sleepy', { dm: 'dolphin', a: 'seal', c: [0x3a6a9a, 0xfbf6ea, 0x2f8ad8], hat: 'straw', hc: [0xe8c070, 0x2f8ad8] }, 'ピプルカ|Pipphin|皮皮芬|皮皮芬|피핀|Пиппин|पिपफ़िन|بِبفين'),
-      b('hothead', { a: 'bird', c: [0x2aa058, 0xffe07a, 0xd8283c], beak: 0xf5c518, hat: 'bandana', hc: [0xd8283c], held: 'dmtile', f: '6|4', ex: ['scarf'], sc: 0xf5c518 }, 'パチャロット|Slamparrot|啪啪鹦鹉|啪啪鸚鵡|팍팍앵무|Шлёпугай|स्लैमपैरट|سلامبارّوت'),
-      b('trickster', { a: 'cat', c: [0x2a2230, 0xf4ece4, 0xffd65a], hat: 'hood', hc: [0x1a1620, 0xffd65a], held: 'dmtile', f: '3|3', ex: ['robe'], rc: 0x1a1620 }, 'ヴェネニャン|Venecat|威尼喵|威尼喵|베네냥|Венекот|वेनेकैट|فينيكات'),
-      b('merchant', { a: 'dog', c: [0xe0c8a0, 0xfff4e6, 0x2a477a], hat: 'cap', hc: [0x2a477a], held: 'dmtile', f: '5|0', ex: ['pipbelly', 'scarf'], pb: [3, 2], sc: 0xc83a4a }, 'パブワン|Pubpup|酒馆汪汪|酒館汪汪|펍멍|Пабпёс|पबपप|بابباب'),
-      b('scholar', { a: 'owl', c: [0x8a7460, 0xf4eadc, 0xe07a1a], hat: 'mortar', hc: [0x2a2a38, 0xe07a1a], held: 'dmtile', f: '5|5', ex: ['glasses', 'pipbelly'], pb: [5, 5] }, 'マギンズク|Mugginsowl|马金咕|馬金咕|머긴즈부엉|Магинсова|मगिन्सआउल|ماغينزأول'),
-      b('priest', { a: 'panda', c: [0xfbfaf4, 0xffffff, 0xc83a4a], hat: 'mortar', hc: [0x7a1726, 0xffd65a], held: 'dmtile', f: '4|1', ex: ['robe', 'pipbelly'], pb: [1, 4], rc: 0x7a1726 }, 'コッパイパンダ|Guppaipanda|骨牌团团|骨牌團團|골패판다|Гупайпанда|गुपाईपांडा|غوباي باندا'),
-      b('king', { dm: 'lion', a: 'lion', c: [0xe0a04a, 0xfbf6ea, 0x2a2230], hat: 'crown', hc: [0xffd65a, 0xd8283c], cape: 0x2a2230 }, 'ロクレオ|Sixleo|六点狮王|六點獅王|육레오|Шестилео|सिक्सलियो|سيكسليو'),
+      b('domino1', { body: 'dolphin', c: [0x3a6a9a, 0xfbf6ea, 0x2f8ad8], hat: 'straw', hc: [0xe8c070, 0x2f8ad8] }, 'ピプルカ|Pipphin|皮皮芬|皮皮芬|피핀|Пиппин|पिपफ़िन|بِبفين'),
+      b('domino2', { body: 'table', c: [0x2aa058, 0xffe07a, 0xd8283c], hc: [0xd8283c] }, 'パチャロット|Slamparrot|啪啪鹦鹉|啪啪鸚鵡|팍팍앵무|Шлёпугай|स्लैमपैरट|سلامبارّوت'),
+      b('domino3', { body: 'mask', c: [0x2a2230, 0xf4ece4, 0xffd65a], hc: [0x1a1620, 0xffd65a] }, 'ヴェネニャン|Venecat|威尼喵|威尼喵|베네냥|Венекот|वेनेकैट|فينيكات'),
+      b('domino4', { body: 'crib', c: [0xc8945a, 0xfff4e6, 0x2a477a], hc: [0x6a6e5a, 0x3a3a30], ac: 0x1f5a3a }, 'パブワン|Pubpup|酒馆汪汪|酒館汪汪|펍멍|Пабпёс|पबपप|بابباب'),
+      b('domino5', { body: 'spinner', c: [0x6a4a30, 0xf4eadc, 0xe07a1a], hc: [0x2a2a38, 0xe07a1a], rc: 0x2a2a48 }, 'マギンズク|Mugginsowl|马金咕|馬金咕|머긴즈부엉|Магинсова|मगिन्सआउल|ماغينزأول'),
+      b('domino6', { body: 'guppai', c: [0xfbfaf4, 0xffffff, 0xd8283c], hc: [0x1e1c24, 0xd8283c], rc: 0xb8202c }, 'コッパイパンダ|Guppaipanda|骨牌团团|骨牌團團|골패판다|Гупайпанда|गुपाईपांडा|غوباي باندا'),
+      b('domino7', { body: 'lion', c: [0xe0a04a, 0xfbf6ea, 0x2a2230], hat: 'crown', hc: [0xffd65a, 0xd8283c], cape: 0x2a2230 }, 'ロクレオ|Sixleo|六点狮王|六點獅王|육레오|Шестилео|सिक्सलियो|سيكسليو'),
     ],
     // 麻雀 (riichi/, 2026-11-27): the game's own story — the sparrow of its name (麻雀 = sparrow) from the coast of Ningbo where the oldest
     // tiles were found, the 1920s American craze (Babcock's rules, 1920; the flappers' mahjong parties), Japan's first parlours and the

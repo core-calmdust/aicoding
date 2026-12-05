@@ -201,21 +201,23 @@
     m.roughness = .42; m.emissiveIntensity = 1.3;
     m.onBeforeCompile = sh => {
       sh.uniforms.uWT = WT;
-      sh.vertexShader = 'varying vec2 vLW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLW = (modelMatrix * vec4(transformed, 1.0)).xz;');
+      sh.vertexShader = 'varying vec2 vLW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLW = transformed.xz;');   // (the board's own frame: the flow stays put when the view turns)
       sh.fragmentShader = `uniform float uWT; varying vec2 vLW;
         float lh(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
         float ln(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(lh(i), lh(i + vec2(1, 0)), f.x), mix(lh(i + vec2(0, 1)), lh(i + vec2(1, 1)), f.x), f.y); }
         float lf(vec2 p) { return ln(p) * .5 + ln(p * 2.03 + 7.) * .3 + ln(p * 4.1 + 13.) * .2; }
         vec3 lavaAt(vec2 w, float t, out float heat) {
-          vec2 p = vec2(dot(w, vec2(.8, .6)), dot(w, vec2(-.6, .8))) * 1.5;                     // p.x: along the flow
-          p.y += (lf(p * .45 + vec2(-t * .1, 0.)) - .5) * 1.5;                                  // the stream meanders
-          vec2 a = vec2(p.x * .5 - t * .5, p.y * 1.3), b = vec2(p.x * .7 - t * .26, p.y * 1.7 + 4.);   // (two layers at different speeds: fast channels, slower rafts)
-          float ch = lf(a + (lf(b) - .5) * .9), raft = lf(b * 1.25 + (ch - .5) * .7);
-          heat = smoothstep(.4, .68, ch * .62 + (1. - raft) * .38);
-          float crack = smoothstep(.05, .0, abs(raft - .47)) * (1. - heat);                   // the glowing seams in the crust
-          float streak = ln(vec2(p.x * 1.1 - t * 1.5, p.y * 7.)) * heat;                       // bright threads racing down the channels
-          vec3 hot = mix(vec3(.8, .07, .0), vec3(1., .36, .015), smoothstep(.2, .8, heat)); hot = mix(hot, vec3(1., .78, .2), smoothstep(.86, 1., heat) * .45 + streak * streak * .4);
-          return hot * heat + vec3(1., .42, .05) * crack * .9;
+          vec2 p = vec2(dot(w, vec2(.8, .6)), dot(w, vec2(-.6, .8))) * 4.2;                    // p.x: along the flow
+          p.y += sin(p.x * .7 + t * .5) * .22 + (lf(p * .5 + vec2(-t * .25, 0.)) - .5) * .9;    // the stream sways
+          // rafts of dark crust carried down the stream (cells stretched along it), the melt between them
+          vec2 c = vec2(p.x * .55 - t * .75, p.y * 1.15); float raft = lf(c + vec2(0., lf(c * 2.1 + t * .12) * .55));
+          vec2 c2 = vec2(p.x * .9 - t * 1.25, p.y * 2.3 + 3.); float fine = lf(c2);              // (a faster, finer layer over it)
+          heat = smoothstep(.56, .4, raft * .72 + fine * .28);
+          float crack = smoothstep(.045, .0, abs(raft * .72 + fine * .28 - .6)) * (1. - heat);    // seams glowing in the crust
+          float streak = smoothstep(.45, .95, ln(vec2(p.x * .9 - t * 2.6, p.y * 9.))) * heat;    // bright threads racing down the melt
+          float surge = .5 + .5 * sin(p.x * 1.6 - t * 2.4 + fine * 4.);                          // pulses of heat running downstream
+          vec3 hot = mix(vec3(.78, .06, .0), vec3(1., .34, .01), smoothstep(.15, .85, heat) * (.6 + .4 * surge)); hot = mix(hot, vec3(1., .8, .22), streak * .55 + smoothstep(.9, 1., heat) * surge * .35);
+          return hot * heat + vec3(1., .4, .04) * crack * .9;
         }\n` + sh.fragmentShader
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         float lheat, lh2; vec3 lcol = lavaAt(vLW, uWT, lheat); lavaAt(vLW + vec2(.12, 0.), uWT, lh2); float lh3; lavaAt(vLW + vec2(0., .12), uWT, lh3);
@@ -225,7 +227,7 @@
           diffuseColor.rgb = mix(vec3(.055, .028, .022) * (.7 + .6 * lf(vLW * 9.)), vec3(.32, .05, .005), lheat);
           totalEmissiveRadiance = lcol * .62 * pulse; }`);
     };
-    m.customProgramCacheKey = () => 'gflava2'; m.needsUpdate = true;
+    m.customProgramCacheKey = () => 'gflava3'; m.needsUpdate = true;
   }
   function waterize(m, acid) {
     m.bumpMap = null; m.roughness = .05; m.metalness = .1; m.envMapIntensity = 1.4;
@@ -1210,7 +1212,7 @@
   /* ---------- the showcase (the portal's table): the chosen course's first hole, a ball on the fairway ---------- */
   const lookNow = () => X.BOARDS && X.BOARDS.golf ? X.BOARDS.golf.get() : 'hills';
   X.MODELS.golf = function (live, look) {
-    const H = window.GolfHoles, Eg = E(); look = LOOKS.includes(look) ? look : lookNow();
+    const H = window.GolfHoles, Eg = E(); look = live && LOOKS.includes(look) ? look : live ? lookNow() : 'hills';   // (2026-12-05 ユーザー：3Dビューに戻ったら基本のコースに) the table's showcase is always the first course
     if (!H || !Eg) return new (T().Group)();
     const c = (H.courses || []).find(x => x.id === look) || H.courses[0], h = H.holes[c.holes.find(id => H.holes[id] && H.holes[id].par === 3) || c.holes[0]];   // (a par 3: compact on the table)
     const g = build(h);

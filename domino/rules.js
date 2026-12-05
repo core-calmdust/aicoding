@@ -26,7 +26,7 @@ function laySvg(G, hi) {
   return s + '</svg>';
 }
 const tileBtn = (a, b, i, v) => `<button type="button" class="rtob rtt" data-o="${i}">${TL.svg(a, b, { set: A.set.tiles, w: 64, v: v !== false })}</button>`;
-const optBtns = opts => `<div class="rto">${opts.map((o, i) => `<button type="button" class="rtob" data-o="${i}">${o}</button>`).join('')}</div>`;
+const optBtns = opts => `<div class="rto">${opts.map((o, i) => `<button type="button" class="rtob rt-choice" data-o="${i}">${o}</button>`).join('')}</div>`;
 function choose(api, host, ans, okMsg, ngMsg) {
   let done = false;
   host.querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
@@ -35,7 +35,7 @@ function choose(api, host, ans, okMsg, ngMsg) {
     else { b.classList.add('wrong'); setTimeout(() => b.classList.remove('wrong'), 500); A.sfx('ng'); api.ng(esc(ngMsg)); }
   });
 }
-const felt = h => `<div class="rtl dmrt">${h}</div>`;
+const felt = h => `<div class="rtl dmrt felt-bg">${h}</div>`;
 const PAGES = [
   { id: 'tiles', setup(api, host) {
     const H = [[2, 5], [4, 4], [0, 3], [1, 6], [3, 5]];
@@ -80,7 +80,7 @@ const PAGES = [
     choose(api, host, 0, R('fives', 'ok'), R('fives', 'ng'));
   } },
   { id: 'pair', setup(api, host) {
-    const seat = (k, lab, cls) => `<button type="button" class="rtob rtseat ${cls}" data-o="${k}">${esc(lab)}</button>`;
+    const seat = (k, lab, cls) => `<button type="button" class="rtob rt-choice rtseat ${cls}" data-o="${k}">${esc(lab)}</button>`;
     host.innerHTML = felt(`<div class="rtpair">${seat(0, t('seat.T'), 'n')}${seat(1, t('seat.L'), 'w')}${seat(2, t('seat.R'), 'e')}<span class="rtme">${esc(t('you'))}</span></div><p class="rtn">${esc(R('pair', 'q'))}</p>`);
     choose(api, host, 0, R('pair', 'ok'), R('pair', 'ng'));
   } },
@@ -92,7 +92,7 @@ function build() {
   const pages = [{ id: 'intro', title: () => esc(t('title')), body: () => '', html: () => RuleTour.intro({ img: IMG, origin: esc(t('r.origin')), players: esc(t('r.players')), time: esc(t('r.time')), history: esc(t('r.hist')), win: esc(t('r.howwin')), culture: esc(t('r.cult')), lang: A.LANG }) }];
   PAGES.forEach(P => pages.push({ id: P.id, title: () => esc(R(P.id, 't')), body: () => esc(R(P.id, 'b')), task: () => esc(R(P.id, 'task')),
     setup: api => { const b = api.board; b.innerHTML = ''; const host = document.createElement('div'); host.className = 'rth'; b.appendChild(host); P.setup(api, host); }, teardown() {} }));
-  tour = RuleTour.create({ mount: m, store: 'aicoding-domino-rules', lang: () => A.LANG, aspect: () => innerWidth > 760 ? 1.15 : 1.05,
+  tour = RuleTour.create({ mount: m, store: 'aicoding-domino-rules', lang: () => A.LANG, aspect: () => innerWidth > 760 ? 1.15 : 1.05, grow: true,
     sound: k => A.sfx(k === 'bad' ? 'ng' : k), close: () => A.closeOv('#rulesOverlay'),
     lessons: () => { A.closeOv('#rulesOverlay'); window.DmLessons && DmLessons.open(); }, play: () => A.closeOv('#rulesOverlay'), pages });
   return tour;

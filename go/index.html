@@ -441,7 +441,9 @@ html[lang=ar] .cr-box{direction:rtl;text-align:right}
 .lx-sub{font-size:12px;color:var(--brass);opacity:.9}
 .lx-desc{font-size:12px;color:var(--muted);line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .lx-card .lx-bar{margin-top:auto;height:4px}
-.lx-credit{font-size:11px;color:var(--dim);margin-top:10px;line-height:1.6}
+.lx-credit{font-size:12px;color:var(--dim);margin-top:10px;line-height:1.6}
+/* rules course on phones: the AI credit stays on the intro and last pages, the board pages give its height to the text and board (2026-12-05) */
+@media (max-width: 520px), (max-height: 560px){#rulesOverlay .modal:has(.rt-main.has-board) > .lx-credit{display:none}}
 html[lang=ar] :is(.lx-card, .lx-banner .tx, .lx-tx){text-align:right}
 html[lang=ar] .lx-st{margin-left:0;margin-right:auto}
 @media (max-width:560px){
@@ -958,7 +960,7 @@ html.rb-study #frame{outline:3px solid var(--accent);outline-offset:3px}
 <script src="../shared/cardbar.js?v=15l14"></script>
 <script src="../shared/watchpause.js?v=2l14"></script>
 <script src="../shared/tick.js?v=2l14"></script>
-<script src="../shared/ruletour.js?v=33tw"></script>
+<script src="../shared/ruletour.js?v=34tw"></script>
 <script src="rules.js?v=2"></script>
 <script src="themes.js?v=4"></script>
 <script src="firebase-config.js?v=2sh1"></script>

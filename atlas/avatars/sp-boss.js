@@ -211,52 +211,8 @@
     return alive(g, eyes);
   }
 
-  /* ドミノ (domino/, 2026-11-30): the Atlamo are built of the game — the guide dolphin and the UR lion ARE standing tiles (the blank
-     top half is the face, the pips below), the others hold a real tile or wear a domino face on the belly. (pips: the classic
-     layout; the café set's colours at SR / SSR) */
-  const DMP = { 0: [], 1: [[.5, .5]], 2: [[.25, .25], [.75, .75]], 3: [[.25, .25], [.5, .5], [.75, .75]], 4: [[.25, .25], [.75, .25], [.25, .75], [.75, .75]],
-    5: [[.25, .25], [.75, .25], [.5, .5], [.25, .75], [.75, .75]], 6: [[.25, .22], [.75, .22], [.25, .5], [.75, .5], [.25, .78], [.75, .78]] };
-  const DMC = ['#1a1a20', '#2f8ad8', '#2aa058', '#d8283c', '#7a4ad8', '#e07a1a', '#1a1a20'];
-  const dmFace = (a, b, col, line) => K.decal('dmb-' + a + b + (col ? 'c' : '') + (line ? 'l' : ''), 128, 256, (x, W, H) => { x.clearRect(0, 0, W, H);
-    [[a, 0], [b, H / 2]].forEach(([n, y0]) => DMP[n].forEach(([u, v]) => { x.fillStyle = col ? DMC[n] : '#1a1a20'; x.beginPath(); x.arc(W * u, y0 + H / 2 * v, W * .1, 0, 7); x.fill(); }));
-    if (line) { x.fillStyle = line; x.fillRect(W * .12, H / 2 - 3, W * .76, 6); } });
-  // a small tile in the paw (c.f 'a|b')
-  PROPS.dmtile = (c, L) => { const g = new T.Group(), f = (c && c.f || '6|6').split('|').map(Number);
-    K.sq(g, fixed(0xf8f2e4, { rough: .35 }), [0, 0, .02], [.26, .5, .1], .3); K.sq(g, L ? goldM() : fixed(0x1e1a22, { rough: .35 }), [0, 0, -.05], [.26, .5, .06], .3);
-    const d = noShadow(mesh(new T.PlaneGeometry(.24, .48), dmFace(f[0], f[1], L, '#8a7a60'))); d.position.set(0, 0, .072); g.add(d); g.rotation.set(-.2, .2, .1); return g; };
-  function dmTileBody(sp, tier) {
-    const m = sp.m, L = tier >= 3, g = new T.Group(), lion = m.dm === 'lion';
-    const Tw = pl(0xfbf6ea, { under: 0xe8e0cc, uk: .35 }), Tb = L ? goldM() : pl(lion ? 0x2a2230 : 0x3a6a9a, { under: lion ? 0x4a3a50 : 0x5a8ac0, uk: .4, rough: .55 });
-    const fin = pl(lion ? 0xe0a04a : 0x5a8ac0, { under: lion ? 0xc07a30 : 0x3a6a9a }), c = V3(0, 1.02, 0), S = [1.08, 1.84, .5];
-    K.sq(g, Tw, [c.x, c.y, c.z + .06], S, .3); K.sq(g, Tb, [c.x, c.y, c.z - .26], [1.04, 1.8, .3], .3);
-    const front = K.sqs(c, S, .3), fz = c.z + S[2] / 2 + .062;
-    const lo = lion ? 6 : (tier >= 2 ? 5 : 1);
-    const pf = noShadow(mesh(new T.PlaneGeometry(.92, 1.7), dmFace(0, lo, tier >= 2, L ? '#d8a03a' : '#9a8a70'))); pf.position.set(0, c.y - .02, fz); g.add(pf);
-    if (!lion) {
-      // the dolphin: a snout under the eyes, the dorsal fin on the back, flippers and the tail flukes behind
-      blob(g, Tw, [0, 1.38, .42], [.24, .14, .2]); blob(g, pl(0xf0a0a8), [0, 1.33, .58], [.1, .03, .03]);
-      const df = put(g, cone(.2, .5, Tb, 4), [0, 1.62, -.42], [-.7, Math.PI / 4, 0]); df.scale.z = .35;
-      [-1, 1].forEach(s => blob(g, fin, [s * .62, .9, .02], [.08, .26, .16], [0, 0, s * .7]));
-      const fl = new T.Group(); [-1, 1].forEach(s => blob(fl, Tb, [s * .22, 0, 0], [.24, .06, .13], [0, 0, s * .25])); fl.position.set(0, .14, -.56); g.add(fl);
-      [-1, 1].forEach(s => blob(g, fin, [s * .28, .08, .06], [.17, .08, .18]));
-    } else {
-      // the lion of the double six: a mane of tiles round the top, paws and a tufted tail
-      for (let i = 0; i < 9; i++) { const a = -1.2 + i * .3, t = new T.Group(); K.sq(t, fin, [0, 0, 0], [.16, .3, .08], .3); t.position.set(Math.sin(a) * .62, 1.55 + Math.cos(a) * .42, -.12); t.rotation.set(0, 0, -a); g.add(t); }
-      [-1, 1].forEach(s => { blob(g, fin, [s * .6, 1.0, .12], [.13, .22, .13], [0, 0, s * .45]); blob(g, fin, [s * .3, .1, .08], [.18, .1, .2]); });
-      const tl = new T.Group(); put(tl, cyl(.03, .03, .8, fin, 8), [0, .4, 0]); blob(tl, pl(0x8a4a20), [0, .82, 0], [.1, .12, .1]); tl.position.set(.45, .3, -.45); tl.rotation.set(-.4, 0, -.7); g.add(tl);
-      [-1, 1].forEach(s => { const e = blob(g, fin, [s * .36, 1.92, .02], [.12, .12, .06]); });
-    }
-    const eyes = face(g, (u, v) => { const r = front(u, v + .42); r.p.z += .06; return r; }, { er: .09, gap: .22, v: .06, mouth: lion ? 'w' : 'none', mw: .1, by: .12, bx: .16 });
-    const hg = new T.Group(), hk = tier >= 1 ? (m.hat || 'none') : 'none';
-    if (hk !== 'none') { (HATS[hk] || HATS.none)(hg, m.hc || [0x2a2a38, 0xd8283c], L); hg.scale.setScalar(.72); hg.position.set(0, 1.92, -.04); hg.rotation.z = -.1; g.add(hg); }
-    if (lion && L) capeOn(g, pl(m.cape || 0x2a2230));
-    if (lion && L) { const n0 = g.children.length; for (let i = 0; i < 7; i++) { const a = Math.PI * (1.05 + i / 6 * .9); K.sparkle(g, [Math.cos(a) * 1.25, 1.85 - Math.sin(a) * .7, -.45 + Math.sin(a) * .2], .07 + (i % 3) * .025); } g.children.forEach((ch, i) => { if (i >= n0) ch.userData.fx = true; }); }
-    g.userData.head = [1.3, .62, .1]; g.userData.top = [0, 2.1, .1, 0];
-    return alive(g, eyes);
-  }
   function build(sp, tier) {
     if (sp.m.dmm) return dmMarble(sp, tier);
-    if (sp.m.dm) return dmTileBody(sp, tier);
     if (sp.m.body) { const f = BODY[sp.game]; if (f) return f(sp, tier); console.warn('AtlasBoss3D: no body for', sp.game, sp.m.body, '(atlas/avatars/boss/' + sp.game + '.js)'); }
     const m = sp.m, A = AN[m.a] || AN.bear, L = tier >= 3, rank = sp.rank || 0;
     const g = new T.Group(), c = m.c || [0xffc890, 0xfff4e6, 0xff6b7a];
@@ -342,37 +298,7 @@
       });
       else if (x === 'batwings') [-1, 1].forEach(s => blob(g, dark, [s * .8, 1.0, -.2], [.4, .3, .05], [0, s * .5, s * .3]));
       else if (x === 'glasses') [-1, 1].forEach(s => { const p = surf(s * .28, eyeV); const r = put(g, tor(.15, .02, fixed(L ? 0xffd65a : 0x2a2233)), [p.p.x, p.p.y, p.p.z + .05]); });
-      else if (x === 'pipbelly') { const d = put(g, mesh(new T.PlaneGeometry(.26, .5), dmFace(m.pb ? m.pb[0] : 5, m.pb ? m.pb[1] : 5, tier >= 2, '#8a7a60')), [0, .5, .5]); d.rotation.x = -.15; noShadow(d); }
-      // 立体四目並べ (cube4, the game of the 16 posts, 2026-11-30): the board itself — a little plywood base with posts and black / white
-      // beads on the head (cubecrown) and on the belly (cubebelly); the top boss stands inside a ring of the 12 outer posts with
-      // beads stacked on them and four golden beads of a won diagonal glowing in front (cubecage)
-      else if (x === 'cubecrown' || x === 'cubebelly') {
-        const top = x === 'cubecrown', s0 = top ? .62 : .5, y0 = top ? (m.hat && tier >= 1 ? 2.42 : 2.04) : .34, z0 = top ? -.02 : .48, h = new T.Group();
-        const ply = fixed(0xd9ae74, { rough: .55 }), post = fixed(L ? 0xffd65a : 0xefd6a6, { rough: .45 }), blk = fixed(0x1d1b1a, { rough: .3 }), wht = fixed(0xf8f0e0, { rough: .45 });
-        const base = mesh(new T.BoxGeometry(s0, .05, s0), ply); h.add(base);
-        const n = top ? 3 : 2, sp = s0 / (n + .2), br = sp * .26, stack = top ? [[1, 2], [2], [1, 2, 1], [2, 1], [1], [2, 1, 2], [1, 1], [], [2]] : [[1, 2], [2, 1, 1], [1], [2, 2]];
-        for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-          const x0 = (i - (n - 1) / 2) * sp, z1 = (j - (n - 1) / 2) * sp, ph = br * 2 * 3.4;
-          const r = mesh(new T.CylinderGeometry(.014, .014, ph, 6), post); r.position.set(x0, ph / 2, z1); h.add(r);
-          (stack[i * n + j] || []).forEach((c, k) => { const b = mesh(new T.SphereGeometry(br, 10, 8), c === 1 ? blk : wht); b.scale.y = .85; b.position.set(x0, .04 + br * .9 + k * br * 1.75, z1); h.add(b); });
-        }
-        h.position.set(0, y0, z0); if (!top) h.rotation.x = .25; else h.rotation.y = .5; g.add(h);
-      }
-      else if (x === 'cubecage') {
-        const post = fixed(L ? 0xffd65a : 0xefd6a6, { rough: .4 }), blk = fixed(0x1d1b1a, { rough: .3 }), wht = fixed(0xf8f0e0, { rough: .45 }), ply = fixed(0xd9ae74, { rough: .55 });
-        const S = .62, PH = 2.3;
-        const base = mesh(new T.BoxGeometry(S * 3 + .5, .08, S * 3 + .5), ply); base.position.set(0, -.08, 0); noShadow(base); g.add(base);
-        const fill = [[1, 2, 1], [2, 1], [1], [2, 2, 1], [1, 2], [2], [1, 1, 2], [2, 1], [1], [2, 1, 2], [1, 2], [2]];
-        let k = 0;
-        for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
-          if (i > 0 && i < 3 && j > 0 && j < 3) continue;   // (the outer 12: the boss stands in the middle)
-          const px = (i - 1.5) * S, pz = (j - 1.5) * S * .9;
-          put(g, mesh(new T.CylinderGeometry(.03, .03, PH, 8), post), [px, PH / 2 - .04, pz]);
-          (fill[k++] || []).forEach((c, q) => put(g, mesh(new T.SphereGeometry(.12, 12, 10), c === 1 ? blk : wht), [px, .08 + q * .23, pz]));
-        }
-        const glow = fixed(0xffd23a, { rough: .2 }); glow.emissive && glow.emissive.set(0xffb020); if (glow.emissiveIntensity != null) glow.emissiveIntensity = .7;
-        for (let q = 0; q < 4; q++) put(g, mesh(new T.SphereGeometry(.12, 12, 10), glow), [-.95 + q * .63, .1 + q * .5, .95]);
-      }
+      // (立体四目並べ cube4's cubecrown / cubebelly / cubecage moved out 2026-12-05: its bodies are atlas/avatars/boss/cube4.js)
       else if (x === 'monocle') { const p = surf(.28, eyeV); put(g, tor(.16, .022, fixed(0xffd65a)), [p.p.x, p.p.y, p.p.z + .05]); }
       else if (x === 'cape' || (x === 'cape?' && (L || rank >= .6))) { const cm = pl(m.cape || c[2] || 0xc83a4a); capeOn(g, cm); if (L) put(g, tor(.36, .05, goldM()), [0, .98, .02], [Math.PI / 2, 0, 0]); }
       else if (x === 'ruff') for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; blob(g, fixed(0xffffff), [Math.cos(a) * .36, .98, Math.sin(a) * .32], [.14, .07, .1], [0, -a, 0]); }

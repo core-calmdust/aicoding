@@ -1433,3 +1433,8 @@ body[data-theme=night] .aqseg button.on{color:#0d1017}
 /* (2026-12-05 layout check) a phone held sideways in Arabic: the room's label column stays at the board's left (the room is laid out to
    its right, board.js leftGap) */
 @media (max-height:500px) and (orientation:landscape){html[dir=rtl] #play .pboard .ppal{right:auto;left:10px}}
+/* (2026-12-05 ユーザー「画面の切り分けもできていない」) the wide play grid set display with !important, which beat the hidden attribute:
+   the play screen stayed under the stage list. One screen at a time. */
+.screen[hidden],#play[hidden]{display:none!important}
+/* (same report) a LEVEL card's long name (「じゅうたんとおやつ」) breaks inside the card instead of running past its edge */
+.lv .lvtx{min-width:0}.lvnm{overflow-wrap:anywhere}

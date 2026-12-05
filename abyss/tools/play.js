@@ -2,7 +2,7 @@
 // node tools/play.js [シード] [出力先フォルダ]
 const path = require('path'), fs = require('fs'), { execSync } = require('child_process');
 const { chromium } = require(path.join(execSync('npm root -g').toString().trim(), 'playwright'));
-const SEED = +process.argv[2] || 12345, OUT = process.argv[3] || '/tmp/scrawl-play';
+const SEED = +process.argv[2] || 12345, OUT = process.argv[3] || '/tmp/abyss-play';
 fs.mkdirSync(OUT, { recursive: true });
 (async () => {
   const b = await chromium.launch();
@@ -10,7 +10,7 @@ fs.mkdirSync(OUT, { recursive: true });
   try {
     const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true, locale: 'ja-JP' });
     const errs = []; p.on('pageerror', e => { errs.push(e.message); console.log('PAGEERR', e.message); });
-    await p.goto('http://localhost:8737/scrawl/'); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('aicoding-lang', 'ja'); }); await p.reload(); await p.waitForTimeout(700);
+    await p.goto('http://localhost:8737/abyss/'); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('aicoding-lang', 'ja'); }); await p.reload(); await p.waitForTimeout(700);
     const shot = async n => p.screenshot({ path: `${OUT}/${n}.png` });
     await shot('00-title');
     const tapSel = async sel => { const el = await p.$(sel); if (!el) throw new Error('なし: ' + sel); const bb = await el.boundingBox(); await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(120); };
