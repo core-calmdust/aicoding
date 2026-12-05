@@ -130,7 +130,7 @@
     } else if (k === 'baseline') {
       // (エースパード) a square of the playing field standing up: birch with the baselines, their red circles and the arrows to the
       // pockets (the leopard's spots between), the face above the line — the marksman who always shoots from the line
-      const bm = L ? goldM() : R2 ? LAC(0xecc890) : wood(0xf4dfb0), S = [1.5, 1.5, .2];
+      const bm = L ? goldM() : R2 ? LAC(0x6a1e10) : wood(0xf4dfb0), S = [1.5, 1.5, .2];
       K.sq(g, bm, [0, 1.06, 0], S, .2);
       ladder(g, tier, [0, 1.06, .105], 1.46, 1.46);
       const bt = noShadow(mesh(new T.PlaneGeometry(1.42, 1.42), boardTex(L, true))); bt.position.set(0, 1.06, .102); g.add(bt);

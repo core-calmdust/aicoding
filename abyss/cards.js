@@ -339,13 +339,13 @@
       + `<rect width="200" height="150" filter="url(#mfiber)" opacity=".22" style="mix-blend-mode:soft-light"/><rect width="200" height="150" filter="url(#mgrain)" opacity=".55" style="mix-blend-mode:multiply"/>`
       + `<rect width="200" height="150" fill="url(#vig2)"/></svg>`;
   }
-  // 1枚ずつ一度だけ作って画像にして使い回す（毎回フィルターを計算しない）
-  const CACHE = {};
+  // 絵は tools/bakeart.js で前もって webp に焼いて art/ に置いてある（開くたびにフィルターを計算しない）。絵を変えたら焼き直して ART_V を上げる
+  const ART_V = 1;
+  const ART_DIR = (() => { try { const c = document.currentScript; return c && c.src ? new URL('art/', c.src).href : 'art/'; } catch (e) { return 'art/'; } })();
+  const artURL = id => `${ART_DIR}${id}.webp?v=${ART_V}`;
   function art(id) {
-    if (typeof Blob === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL) return svgOf(id).replace('<svg ', '<svg style="display:block;width:100%;height:100%" ');
-    if (BMP[id]) return `<canvas class="cart" data-art="${id}" style="display:block;width:100%;height:100%"></canvas>`;
-    if (!CACHE[id]) CACHE[id] = URL.createObjectURL(new Blob([svgOf(id)], { type: 'image/svg+xml' }));
-    return `<img class="cart" src="${CACHE[id]}" alt="" draggable="false" style="display:block;width:100%;height:100%;object-fit:cover">`;
+    if (typeof document === 'undefined') return svgOf(id).replace('<svg ', '<svg style="display:block;width:100%;height:100%" ');
+    return `<img class="cart" src="${artURL(id)}" alt="" draggable="false" decoding="sync" style="display:block;width:100%;height:100%;object-fit:cover">`;
   }
 
   // 統合ダイスの小さな面（数字＋紋章）
@@ -394,22 +394,15 @@
 </div>`;
   }
   const DEFS = `<radialGradient id="vig2" cx=".5" cy=".45" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></radialGradient>`;
-  // 待ち時間のあいだに1枚ずつ先に画像化しておく（初めて開くカードも待たせない）
-  // 待ち時間に1枚ずつ、決まった大きさ（1200×900）の画像に焼いておく。以後はどの大きさでも画像を縮めて出すだけ
+  // 先に読み込んでデコードしておく（入口で出る敵・宝箱から順に）。参照を持ち続けてデコード済みのまま保つ
+  const HELD = {};
   function warm(ids) {
-    if (typeof Image === 'undefined' || typeof document === 'undefined') return; const q = (ids || Object.keys(ART)).slice();
-    const idle = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 8 }), 200));
-    const t0 = performance.now(); const step = () => idle(() => { const id = q.shift(); if (!id) { window.__baked = Math.round(performance.now() - t0); return; } if (BAKED[id]) return step(); art(id); const im = new Image(); im.onload = () => {
-      try { const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 768; cv.getContext('2d').drawImage(im, 0, 0, 1024, 768);
-        (window.createImageBitmap ? createImageBitmap(cv) : Promise.reject()).then(bm => { BMP[id] = bm; BAKED[id] = 1; step(); }).catch(() => { cv.toBlob(bl => { if (bl) { BAKED[id] = 1; CACHE[id] = URL.createObjectURL(bl); } step(); }, 'image/webp', .9); }); } catch (e) { step(); } };
-      im.onerror = step; im.src = CACHE[id]; });
-    step();
+    if (typeof Image === 'undefined' || typeof document === 'undefined') return; const q = (ids || Object.keys(ART)).slice(), t0 = performance.now();
+    let run = 2; const next = () => { const id = q.shift(); if (!id) { if (!--run) window.__baked = Math.round(performance.now() - t0) || 1; return; } if (HELD[id]) return next();
+      const im = new Image(); HELD[id] = im; im.src = artURL(id); (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(next); };
+    next(); next();
   }
-  const BAKED = {}, BMP = {};
-  // 焼いた絵（デコード済み）をカードの canvas に描くだけ。画像の読み直しをしない
-  function paint(root) { (root || document).querySelectorAll('canvas.cart:not([data-p])').forEach(cv => { const bm = BMP[cv.dataset.art]; if (!bm) return; const W0 = cv.offsetWidth, H0 = cv.offsetHeight; if (!W0 || !H0) return; const d = Math.min(3, window.devicePixelRatio || 1); cv.width = Math.round(W0 * d); cv.height = Math.round(H0 * d);
-    const g = cv.getContext('2d'), s = Math.max(cv.width / bm.width, cv.height / bm.height), w = bm.width * s, h = bm.height * s; g.imageSmoothingQuality = 'medium'; g.drawImage(bm, (cv.width - w) / 2, (cv.height - h) / 2, w, h); cv.dataset.p = 1; }); }
-  if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') new MutationObserver(ms => { const roots = []; ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1 && (n.matches('canvas.cart') || n.querySelector('canvas.cart'))) roots.push(n.parentNode || n); })); if (roots.length) { paint(); requestAnimationFrame(() => roots.forEach(r => paint(r))); } }).observe(document.documentElement, { childList: true, subtree: true });
+  function paint() {}
   const WARM = {};
   window.ScrawlCards = { DEFS, art, card, face, FACE, SYM, SCOL, ART, svgOf, warm, paint };
 })();

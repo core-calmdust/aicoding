@@ -91,9 +91,8 @@
     const hk = tier >= 1 ? (lion ? 'bigcrown' : (m.hat || 'none')) : 'none';
     if (hk !== 'none') hat(g, hk, m.hc || [0x2a2a38, 0xd8283c], L, lion ? [0, 2.0, -.06] : [0, 1.92, -.04], lion ? .82 : .9, 0, lion ? 0 : -.1);
     if (!lion && tier >= 2) {
-      // SR: a sailor's life ring round the waist and the square sailor collar over the shoulders
-      const rg = new T.Group(); for (let i = 0; i < 8; i++) { const a0 = i / 8 * Math.PI * 2, seg = mesh(new T.TorusGeometry(.7, .12, 10, 12, Math.PI / 4 + .01), pl(i % 2 ? 0xfbfaf4 : 0xff6a2a, { rough: .5 })); seg.rotation.z = a0; rg.add(seg); }
-      rg.rotation.x = Math.PI / 2; rg.scale.set(1, .62, 1); rg.position.set(0, .52, .02); g.add(rg);
+      // SR: a brass bezel round the tile (the back is navy lacquer, the pips coloured)
+      if (tier === 2) bezel(g, [0, c.y - .02, fz + .02], .94, 1.72, { t: .05, gm: BRASS(), gem: 0x2a6ad8 });
       blob(g, pl(0xd8283c), [.46, 1.1, .4], [.12, .1, .05]); blob(g, pl(0xd8283c), [.5, .92, .4], [.06, .14, .04], [0, 0, .3]);
     }
     if (lion && tier >= 2) {
