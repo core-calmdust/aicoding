@@ -1,7 +1,7 @@
 // 画面サイズごとのはみ出し・文字切れの確認とスクリーンショット。node tools/layout.js [出力先]
 const path = require('path'), { execSync } = require('child_process');
 const { chromium } = require(path.join(execSync('npm root -g').toString().trim(), 'playwright'));
-const OUT = process.argv[2] || '/tmp/scrawl-layout';
+const OUT = process.argv[2] || '/tmp/abyss-layout';
 require('fs').mkdirSync(OUT, { recursive: true });
 const SIZES = [[390, 844, 1], [360, 740, 1], [844, 390, 1], [1920, 1080, 0], [1366, 768, 0]];
 (async () => {
@@ -9,7 +9,7 @@ const SIZES = [[390, 844, 1], [360, 740, 1], [844, 390, 1], [1920, 1080, 0], [13
   try {
     for (const lang of ['ja', 'en']) for (const [w, h, mob] of SIZES) {
       const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: !!mob, isMobile: !!mob });
-      await p.goto('http://localhost:8737/scrawl/'); await p.evaluate(l => { localStorage.clear(); localStorage.setItem('aicoding-lang', l); }, lang); await p.reload(); await p.waitForTimeout(500);
+      await p.goto('http://localhost:8737/abyss/'); await p.evaluate(l => { localStorage.clear(); localStorage.setItem('aicoding-lang', l); }, lang); await p.reload(); await p.waitForTimeout(500);
       await p.evaluate(() => { const A = ScrawlApp; A.S = ScrawlEngine.newRun(777, 'normal'); ScrawlEngine.roll(A.S); A.S.pending = null; A.enterPlay(false); }); await p.waitForTimeout(500);
       const r = await p.evaluate(() => {
         const out = []; const vw = innerWidth, vh = innerHeight;
