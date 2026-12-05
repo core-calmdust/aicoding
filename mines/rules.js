@@ -130,7 +130,7 @@ function render() {
     if (A.SND.clear) A.SND.clear();
   } else {
     R.head.innerHTML = headHtml(P, page);
-    R.tk.innerHTML = `<div class="hfr-q"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21V4"/><path d="M7.5 4.5c3-1.4 5 .9 8-.3 1-.4 2-.9 3-1.2v8c-1 .3-2 .8-3 1.2-3 1.2-5-1.1-8 .3"/></svg><span>${TW(t(P.k))}</span></div><div class="hfr-fb" aria-live="polite"><span></span><button type="button" class="hfr-again" hidden>↺ ${esc(t('r.again'))}</button></div>`;
+    R.tk.innerHTML = `<div class="hfr-q nq">${A.NECTA_FACE || ''}<span>${TW(t(P.k))}</span></div><div class="hfr-fb" aria-live="polite"><span></span><button type="button" class="hfr-again" hidden>↺ ${esc(t('r.again'))}</button></div>`;
     R.tk.querySelector('.hfr-again').onclick = () => { if (live) turn(P, my); };
     startBoard(P, my, !!d[P.id]);
   }
@@ -237,21 +237,9 @@ function finger(p, appear, down) {
 // (2026-12-05 ハチの巣版) the guide: ネクタ (Necta), a round honeybee — her name lives in one place (the i18n key 'necta'); drawn here as SVG
 // (big eyes, rosy cheeks, a little satchel of honey) in two poses: waving hello (the course's first page) and holding up a honey pot (the last)
 function nectaSvg(pose) {
-  const happy = pose === 'fin';
-  return `<g class="necta${happy ? ' fin' : ''}">
-    <ellipse cx="60" cy="108" rx="24" ry="5" fill="rgba(110,60,0,.18)"/>
-    <g class="nwing"><ellipse cx="44" cy="44" rx="16" ry="11" transform="rotate(-28 44 44)" fill="#fff" fill-opacity=".92" stroke="#8fb3d9" stroke-width="1.6"/><ellipse cx="76" cy="42" rx="15" ry="10.5" transform="rotate(24 76 42)" fill="#fff" fill-opacity=".92" stroke="#8fb3d9" stroke-width="1.6"/></g>
-    <g class="nbody"><ellipse cx="60" cy="72" rx="30" ry="27" fill="#ffc21f" stroke="#3a2a12" stroke-width="3"/>
-      <path d="M50 46q-6 26 0 52M70 46q6 26 0 52" stroke="#3a2a12" stroke-width="8" fill="none" stroke-linecap="round" clip-path="ellipse(30px 27px at 60px 72px)"/>
-      <ellipse cx="50" cy="56" rx="10" ry="5" fill="#fff" opacity=".35" transform="rotate(-20 50 56)"/></g>
-    <g class="nhead"><circle cx="60" cy="40" r="19" fill="#ffd34d" stroke="#3a2a12" stroke-width="3"/>
-      <path d="M50 24q-6-12-14-12M70 24q6-12 14-12" stroke="#3a2a12" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="36" cy="12" r="3.6" fill="#ff8fa3" stroke="#3a2a12" stroke-width="1.6"/><circle cx="84" cy="12" r="3.6" fill="#ff8fa3" stroke="#3a2a12" stroke-width="1.6"/>
-      ${happy ? '<path d="M50 39q3-4 6 0M64 39q3-4 6 0" stroke="#3a2a12" stroke-width="2.6" fill="none" stroke-linecap="round"/>' : '<circle cx="53" cy="39" r="3.6" fill="#3a2a12"/><circle cx="67" cy="39" r="3.6" fill="#3a2a12"/><circle cx="54.3" cy="37.6" r="1.2" fill="#fff"/><circle cx="68.3" cy="37.6" r="1.2" fill="#fff"/>'}
-      <ellipse cx="47" cy="46" rx="4" ry="2.6" fill="#ff9a8a" opacity=".7"/><ellipse cx="73" cy="46" rx="4" ry="2.6" fill="#ff9a8a" opacity=".7"/>
-      <path d="M55 47q5 5 10 0" stroke="#3a2a12" stroke-width="2.4" fill="${happy ? '#c0392b' : 'none'}" stroke-linecap="round"/></g>
-    ${happy ? `<g class="npot"><path d="M76 74h22l-2 22a4 4 0 0 1-4 4H82a4 4 0 0 1-4-4z" fill="#f2b33c" stroke="#3a2a12" stroke-width="2.4"/><rect x="74" y="69" width="26" height="7" rx="3" fill="#c98a3a" stroke="#3a2a12" stroke-width="2.2"/><path d="M80 78q2 6 6 4" stroke="#fff6c8" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>`
-      : `<g class="nhand"><path d="M88 62q12-10 10-22" stroke="#3a2a12" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="98" cy="39" r="5" fill="#ffd34d" stroke="#3a2a12" stroke-width="2.4"/></g>`}
-  </g>`;
+  // (2026-12-05 ユーザーが選んだ「B もちふわ」、bee.js): waving hello on the first page, holding up the honey pot on the last
+  const fin = pose === 'fin';
+  return `<g class="necta${fin ? ' fin' : ''}">${window.NectaBee ? NectaBee.inner(fin ? 'cheer' : 'happy', { pose: fin ? 'pot' : 'wave' }) : ''}</g>`;
 }
 function heroHtml(fin) {
   // a little honeycomb behind her (three capped cells and one full of honey), then ネクタ

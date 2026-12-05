@@ -29,10 +29,12 @@ const probe = () => {
   document.querySelectorAll('.rcard p, .hfr-body, .hfr-sec p, .cnote, .rmsg, .pfc p, .lesd').forEach(e => { if (!vis(e)) return; const fs = parseFloat(getComputedStyle(e).fontSize); if (fs < (phone ? 14 : 15) - .01) out.push(`body text ${fs}px: .${String(e.className).split(' ')[0]}`); });
   if (scr === 'play' && !document.querySelector('.mw:not([hidden])') && document.getElementById('clearOv').hidden) {
     const b = document.querySelector('.pbar').getBoundingClientRect(), c = document.querySelector('.pctl').getBoundingClientRect(), bd = document.getElementById('pBoardWrap').getBoundingClientRect();
-    if (bd.top < b.bottom - 1) out.push('board under the top bar'); const hit = (A, B2) => A.left < B2.right - 1 && A.right > B2.left + 1 && A.top < B2.bottom - 1 && A.bottom > B2.top + 1; if (hit(bd, c)) out.push('board under the controls');
+    const hit = (A, B2) => A.left < B2.right - 1 && A.right > B2.left + 1 && A.top < B2.bottom - 1 && A.bottom > B2.top + 1;   // (PC: the bar may stand beside the board, 左右)
+    if (hit(bd, b)) out.push('board under the top bar'); if (hit(bd, c)) out.push('board under the controls');
     if (c.bottom > vh + 1) out.push(`controls below the screen (${c.bottom} > ${vh})`);
     const B = window.MinesApp && MinesApp.board; if (B && B.puzzle && B.layout) { const L = B.layout; if (phone && L.cs < 30) out.push(`cells small: ${L.cs.toFixed(1)} px`);
-      const r0 = B.cellRect(0), r1 = B.cellRect(B.puzzle.N - 1), lab = { bottom: bd.top };
+      const P = B.puzzle, live = i => !P.on || P.on[i]; let i0 = 0, i1 = P.N - 1; while (i0 < P.N - 1 && !live(i0)) i0++; while (i1 > 0 && !live(i1)) i1--;   // (hive) the first and last real cells: a void cell has no place
+      const r0 = B.cellRect(i0), r1 = B.cellRect(i1), lab = { bottom: bd.top };
       [r0, r1].forEach(r => { if (r.x < -1 || r.y < -1 || r.x + r.s > bd.width + 1 || r.y + r.s > bd.height + 1) out.push('a cell outside the board'); });
       const top = Math.min(r0.y, r1.y) + bd.top; if (top < lab.bottom - 1) out.push('the label over the board'); }
   }
