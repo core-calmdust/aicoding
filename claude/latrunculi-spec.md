@@ -93,6 +93,20 @@ URL: https://core-calmdust.github.io/aicoding/latrunculi/ （cat: hist＝ヒス�
 - **3D卓のレッスン**（2026-11-27 担当C、claude/lesson-quality.md「3D未対応ゲームの対応」）：`atlas/ls-latrunculi.js`（lessons3d.js の DATA.latrunculi、案内ポンメェ、記録は2D と同じ `aicoding-latrunculi-lessons`）。READY＝7本35問すべて（はじめて b_block・b_edge・b_corner・b_rescue、作戦 s_safe・s_double・s_two。問題は 2026-11-27 担当C の作り直しのまま、lessons.json は2D と共用）。盤はパズルと同じアダプタ（`ctx.pz`／`api.pz`）。理由は latrunculi/ls-facts.js の盤の事実だけ：何も挟めない／1個だけ／味方が裏返ったまま相手の番のはじめに取られる／相手の応手が自分の駒を挟む（金の手）／挟み返されて助けられる（金の手）。正解は緑、きみの手は赤、文が言う相手の応手は金。ヒントは ls-facts.js marks の駒に金の輪（答えの駒そのものは光らせない）。ja はポンメェの文（5通りずつ）、ほかの13言語は2D の文で、マス名を言う文（{y}{t}{h}）は ls-latrunculi.js の NG3 にマス名なしの版。検証は `node tools/lesson-verify.js latrunculiLs`（全合法手×ja の各行・13言語の文、`--selftest` 14種）。
 - **ヒストリア**（`atlas/historia/s/latrunculi.json`＋14言語、案内は同じポンメェ）：この spec と 2D の紹介文にある事実だけで構成（ウァロ・オウィディウス・マルティアリス・『ピソ頌』・ブリテン島の盤・中世のチェスの名・シェードラーの復元・クインタナ博物館）。地図のピン＝ローマ・ブリテン島・フリブール・キュンツィング（`atlas/mapdata.js` にも同じ内容）。
 - **ボスと観戦キャラ**（`atlas/npc/roster.js`・`atlas/npc/t/<lang>.js`、14言語）：ボス7体（ロマメェ → ガラスニャン → ヨウヘイツネ → ウァロホー → シジンチュン → レギオガミ → ピソオン＝UR）。画像 `images/atlas/av/boss-latrunculi-<1〜7>-<0〜3>.webp`（atlas/tools/bosses.html で描画）。豆知識4行。
+- **アトラモ（2026-12-05 ゴルフ水準に作り直し、手順 `claude/atlamo-howto.md`）**：体はどれもこのゲームの道具・記録そのもの（`atlas/avatars/boss/latrunculi.js`、`node tools/boss-render.js latrunculi`）。名前は従来のまま。
+
+| Lv | 名前 | 体 | R | SR | SSR/UR |
+|---|---|---|---|---|---|
+| 1–3 | ロマメェ | 骨の駒（V溝の円盤3枚重ね）、羊の巻き毛と耳 | フェルトの羊飼い帽（ピレウス） | 紫の肩帯 | 金 |
+| 4–6 | ガラスニャン | ローマガラスのドーム形の駒（緑、虹色の風化）、猫の耳としっぽ | 吹きガラスの竿 | 宝石の首飾り | 金 |
+| 7–9 | ヨウヘイツネ | 兜の駒（大理石の兜・台座・赤い羽飾り）＝「兵士の遊び」の傭兵、狐の耳としっぽ | グラディウス | 赤いマント | 金 |
+| 10–12 | ウァロホー | 二つ折りの蝋板（黒い蝋に格子と LATRVNCVLI・M·VARRO）、フクロウの羽角とめがね | 尖筆 | 白いトガ | 金 |
+| 13–15 | シジンチュン | 詩のパピルスの巻物（半分ほどいて翼に）、鳥のくちばし・冠羽 | 月桂冠 | 竪琴 | 金 |
+| 16–18 | レギオガミ | 軍団の盾スクトゥム（赤い湾曲した盾に8×8の盤と鷲の盾心）、狼の頭 | 兜と羽飾り | マントと投げ槍 | 金 |
+| 19–20 | ピソオン（UR） | 掘り出された石の盤（8×8の刻線・ひび・欠けた角、足もとの土）、たてがみは黒白の兜の駒の輪、獅子の耳としっぽ（『ピソ頌』にたたえられた名手） | 月桂冠 | 紫のマント | 金、金の兜の駒 |
+
+- 口調（v：`latrunculi1`〜`7`、`atlas/npc/v/<lang>/latrunculi.js`、14言語・各13行）：ロマメェ＝ねむい羊「メェ」、ガラスニャン＝ガラス職人「ニャ」、ヨウヘイツネ＝銀貨の傭兵、ウァロホー＝記録する学者「ホー」、シジンチュン＝詩人のお嬢様、レギオガミ＝軍団の兵士、ピソオン＝詩に残る名手の王。称号は `t/<lang>.js` の `bosses.latrunculi`（まめちしきは従来の4本）。
+- ルールの案内役（2026-12-05）：**タブラッコ**（Tabulacco、zh 红盘盘）＝生きたポンペイの赤い盤（黒い台、上に8×8の格子と兜の駒、兜の駒の手）。画像 `images/atlas/av/tabula-1.webp`（旧ポンメェ pawn-0）。`atlas/rules/latrunculi.js` の GUIDE と各言語の name。
 - **トップページ**：`index.html` の一覧（アゴンの次（2026-11-19 ユーザー指定、旧：セネトの次）、`alpha:true`）、アイコン `images/icons/latrunculi.svg`、JSON-LD。ゲーム一覧のサムネ `atlas/shots/latrunculi.webp`（tools/shots.js）。
 - Praline のマーク：2026-11-20 から shared/praline-badge.js の一覧に入れた（core_mt.wasm の Young Brothers Wait）。tools/mtsim は対象外。
 
