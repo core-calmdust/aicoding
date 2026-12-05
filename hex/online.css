@@ -270,3 +270,6 @@ html.atlas-skin .ol-lux .ol-ph{color:#b07a1e!important}
 .ol-r2a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ol-r2b{font-size:11.5px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ol-list > div.ol-r2 > button{flex:none;white-space:nowrap}
+
+/* (2026-12-05 揃い) PC: the dock's left / right edges on the page's (--padx), as the board above (18 px against 26 px before) */
+html.pc2 body:not(.no-online) .dock-panel, html.pc2 body:not(.no-online) .dock-bar{padding-left:var(--padx)!important;padding-right:var(--padx)!important}

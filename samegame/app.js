@@ -501,6 +501,8 @@ function buildBoard() {
 }
 function relayout() { if (!G || $('#play').hidden) return; const cs = cellSize(); if (cs === G.cs) { $('#play').style.setProperty('--bh', G.rows * cs + 8 + $('#gCtl').offsetHeight + 12 + 'px'); return; } G.cs = cs; const b = boardEl(); b.style.width = G.cols * cs + 'px'; b.style.height = G.rows * cs + 'px'; b.style.setProperty('--cs', cs + 'px'); $('#play').style.setProperty('--bh', G.rows * cs + 8 + $('#gCtl').offsetHeight + 12 + 'px'); $('#play').style.setProperty('--bw', b.offsetWidth + 'px'); b.classList.add('nomove'); G.els.forEach((c, x) => c.forEach((d, y) => d.style.transform = pos(x, y))); const dl = $('.danger', b); if (dl) dl.style.top = cs * 2 + 'px'; requestAnimationFrame(() => b.classList.remove('nomove')); }
 addEventListener('resize', relayout);
+// the board's outer width for the bars above / below (phones): it follows the board itself — a skin with a thinner frame too (2026-12-05 揃い)
+try { new ResizeObserver(() => { const b = boardEl(); if (b && b.offsetWidth) $('#play').style.setProperty('--bw', b.offsetWidth + 'px'); }).observe(boardEl(), { box: 'border-box' }); } catch (e) {}
 function hud() {
   if (!G) return;
   $('#gScore').textContent = fmt(G.score);

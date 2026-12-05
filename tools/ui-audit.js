@@ -9,6 +9,8 @@
      node tools/ui-audit.js hitofude reversi    … 指定のゲームだけ（大百科の3D卓は atlas:<id>、例 atlas:reversi）
      オプション: --only=result|tour|align   --acts=back,hist,tab（結果で試す操作を絞る）   --out=/tmp/ui-audit   --v（詳しく）
      --vp=1440x900 / 1920x1080 / 1024x768t（t = タッチのタブレット）: 画面の大きさ（既定は iPhone 13）
+     --only=hdr（--vp と）: ホーム・ルール・設定・遊ぶ画面・結果で共通ヘッダーが出ているか（不透明な画面に隠れていないか）
+     --themes（align と）: CSS にある盤・画面のテーマ（html/body の data-bd・data-theme・data-skin）をすべて切り替えて測る
      align: 遊ぶ画面の「揃い」（幅の広い札・盤・下のボタン帯の左右の端 ±2px、同じ行の札の上端・高さ ±2px。claude/quality-bar.md）
    サーバーは不要（リポジトリのファイルを request routing で返す。外への通信は止める）。
 
@@ -75,6 +77,12 @@ for (const g of ['poker', 'blackjack', 'baccarat']) R[g] = { back: 'a.home, .hb-
 for (const g of ['agon', 'alquerque', 'amazons', 'backgammon', 'breakthrough', 'checkers', 'chess', 'connect4', 'dots', 'fanorona', 'foxgeese', 'go', 'gomoku', 'hex', 'janggi', 'konane', 'latrunculi', 'mancala', 'morris', 'patolli', 'reversi', 'senet', 'shogi', 'tafl', 'ugolki', 'ur', 'uttt', 'xiangqi', 'ludo',
   'baccarat', 'blackjack', 'bridge', 'chaturaji', 'diamond', 'domino', 'guandan', 'hearts', 'liarsdice', 'poker', 'hanafuda']) R[g] = R[g] || BOARD;
 
+function themesOf(g) {
+  const dir = path.join(ROOT, g); let txt = '';
+  for (const f of fs.readdirSync(dir)) if (/\.(html|css)$/.test(f)) txt += fs.readFileSync(path.join(dir, f), 'utf8');
+  const out = new Map(); for (const m of txt.matchAll(/\b(html|body)\[data-(bd|theme|skin)="?([a-z0-9_-]+)"?\]/g)) out.set(m[2] + '=' + m[3], { el: m[1], k: m[2], v: m[3] });
+  return [...out.values()];
+}
 function games() {
   if (only.length) return only;
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -443,6 +451,48 @@ async function auditAlign(browser, game, rec, res) {
   await ctx.close();
 }
 
+// ---------------------------------------------------------------- 4. the common top bar on every screen (--only=hdr, PC・タブレット)
+// home, the game, its result, the rules, the settings: the bar (series / logo / home) is laid out and not hidden under an opaque
+// screen (a dimmed backdrop over it is fine). 2026-12-05 ユーザー「上のメニューバー（共通ヘッダー）は常に出ているように」
+async function auditHdr(browser, game, rec, res) {
+  const ctx = await newCtx(browser); await routeFor(ctx, game, rec);
+  const page = await ctx.newPage(); page.on('dialog', d => d.dismiss().catch(() => {}));
+  const tag = `${game}/hdr`;
+  const look = () => page.evaluate(() => {
+    const l = [...document.querySelectorAll('header.top, .hb, .atlas-top, header.hdr, .brand')].filter(e => { const r = e.getBoundingClientRect(); if (r.width < Math.min(innerWidth * .3, 340) || r.height < 20 || r.top > 70 || r.bottom < 20) return false; for (let n = e; n && n.nodeType === 1; n = n.parentElement) { const st = getComputedStyle(n); if (st.display === 'none' || st.visibility === 'hidden') return false; } return !!e.querySelector('a[href], .series, .logo, h1'); });
+    if (!l.length) return 'なし';
+    // its title and its home button, each seen (directly, or under a see-through backdrop) — not under an opaque screen or a card
+    const h = l[0], W = innerWidth * innerHeight;
+    const keys = [h.querySelector('.series, .logo, h1, .hb-title, .lg1') || h, [...document.querySelectorAll('a.home, #homeLink, .hb-home, a.homebtn')].find(e => e.getClientRects().length && e.getBoundingClientRect().top < 80) || null].filter(Boolean);
+    for (const k of keys) {
+      const r = k.getBoundingClientRect(), t = document.elementFromPoint(Math.min(innerWidth - 2, r.left + Math.min(r.width / 2, 40)), r.top + r.height / 2);
+      if (!t || k.contains(t) || t.contains(k)) continue;
+      for (let n = t; n && n.nodeType === 1; n = n.parentElement) { const st = getComputedStyle(n), b = n.getBoundingClientRect(); const a = /rgba?\(([^)]+)\)/.exec(st.backgroundColor); const al = a ? (a[1].split(',')[3] === undefined ? 1 : +a[1].split(',')[3]) : 0;
+        const layer = st.position === 'fixed' && b.width * b.height > W * .5;
+        if (layer) { if (al >= .9) return '隠れる(' + (n.id || n.className || n.tagName).toString().split(' ')[0] + ')'; break; }   // (a full-window backdrop: see-through is fine)
+        if (al >= .9 || st.backgroundImage !== 'none') return '隠れる(' + (n.id || n.className || n.tagName).toString().split(' ')[0] + ')'; }
+    }
+    return 'ok';
+  }).catch(() => 'err');
+  const shot = async (k, v) => { res.info.push(`共通ヘッダー ${k}: ${v}`); if (v !== 'ok') { res.fails.push({ type: 'NOHEADER', where: `${tag}/${k}`, how: `共通ヘッダーが ${v}` }); await page.screenshot({ path: path.join(OUT, `${game}-hdr-${k}.png`) }).catch(() => {}); } };
+  const openBy = async (sels, re) => { const s = await page.evaluate(([q, rx]) => { const l = [...document.querySelectorAll(q + ', button, a[role=button]')].filter(__ua.vis); const r = new RegExp(rx); const b = l.find(e => e.matches(q)) || l.find(e => r.test((e.textContent || e.getAttribute('aria-label') || e.title || '').trim())); return b ? __ua.mark(b) : null; }, [sels, re]).catch(() => null); if (!s) return false; await tapSel(page, s); await sleep(page, 1300); return true; };
+  const closeAll = async () => { for (let k = 0; k < 3; k++) { await page.keyboard.press('Escape').catch(() => {}); await sleep(page, 300); } await dismiss(page); };
+  try {
+    await page.goto(BASE + game + '/', { timeout: 180000, waitUntil: 'load' }); await sleep(page, 2500); await dismiss(page);
+    await shot('ホーム', await look());
+    if (await openBy('#btnRules, #btnHelp, #btnRule, [data-act=rules]', '^(ルール|遊び方|あそびかた|ルールコース)$')) { await shot('ルール', await look()); await closeAll(); }
+    if (await openBy('#btnSet, #btnSettings, #setBtn, .hbo-gear, #btnOpts', '^(設定|オプション)$')) { await shot('設定', await look()); await closeAll(); }
+    const end = Object.values(rec.ends || {})[0];
+    if (end) {
+      await run(page, end.start || [], rec); await sleep(page, 1500); await dismiss(page);
+      await shot('遊ぶ画面', await look());
+      await run(page, end.finish || [], rec); await sleep(page, 2500);
+      await shot('結果', await look());
+    }
+  } catch (e) { res.errors.push(`${tag}: ${e.message.slice(0, 160)}`); }
+  await ctx.close();
+}
+
 (async () => {
   const browser = await PW.chromium.launch({ args: ['--disable-gpu-vsync', '--js-flags=--max-old-space-size=512'] });
   const all = [];
@@ -451,8 +501,13 @@ async function auditAlign(browser, game, rec, res) {
     const rec = R[g];
     if (!rec) { res.info.push('手順なし（未対応）'); }
     else {
-      if (opt.only !== 'tour' && opt.only !== 'align') await auditResult(browser, g, rec, res).catch(e => res.errors.push('result: ' + e.message.slice(0, 160)));
-      if (opt.only === 'align') await auditAlign(browser, g, rec, res).catch(e => res.errors.push('align: ' + e.message.slice(0, 160)));
+      if (opt.only !== 'tour' && opt.only !== 'align' && opt.only !== 'hdr') await auditResult(browser, g, rec, res).catch(e => res.errors.push('result: ' + e.message.slice(0, 160)));
+      if (opt.only === 'hdr') await auditHdr(browser, g, rec, res).catch(e => res.errors.push('hdr: ' + e.message.slice(0, 160)));
+      else if (opt.only === 'align' && opt.themes) {
+        // --themes: every board / page theme the game's CSS knows (html|body [data-bd|data-theme|data-skin=…]), one after another
+        for (const th of themesOf(g)) { opt.eval = `document.${th.el === 'html' ? 'documentElement' : 'body'}.dataset.${th.k} = '${th.v}'`; const r0 = res.fails.length; await auditAlign(browser, g, rec, res).catch(e => res.errors.push('align: ' + e.message.slice(0, 160))); for (const f of res.fails.slice(r0)) f.where += ` [${th.k}=${th.v}]`; res.info.push(`テーマ ${th.k}=${th.v}: 失敗 ${res.fails.length - r0}`); }
+        delete opt.eval;
+      } else if (opt.only === 'align') await auditAlign(browser, g, rec, res).catch(e => res.errors.push('align: ' + e.message.slice(0, 160)));
       else if (opt.only !== 'result' && rec.tour !== false) await auditTour(browser, g, rec, res).catch(e => res.errors.push('tour: ' + e.message.slice(0, 160)));
     }
     all.push(res);
