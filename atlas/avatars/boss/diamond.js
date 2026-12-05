@@ -60,7 +60,7 @@
       // (ハルマン) the corner camp of Halma's 16×16 board: a staircase of checkered squares (19 of them for two players), the
       // Halma pawns stood on its steps for hair. R a top hat, SR the tailcoat and a bow tie
       const chk = K.decal('dmhalchk', 128, 128, (x, W) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { x.fillStyle = (i + j) % 2 ? '#2a2a38' : '#f4ead8'; x.fillRect(i * W / 4, j * W / 4, W / 4, W / 4); } });
-      const steps = [[1.5, .5, 0], [1.2, .5, .5], [.84, .44, 1.0]], bm = L ? LAC(0x120c0a) : R2 ? LAC(0x8a1a14) : wood(c[0]);
+      const steps = [[1.5, .5, 0], [1.2, .5, .5], [.84, .44, 1.0]], bm = R2 ? LAC(0x8a1a14) : wood(c[0]);
       steps.forEach(([w, h, y0], i) => { K.sq(g, bm, [0, y0 + h / 2, -i * .04], [w, h, .9 - i * .08], .2); const tp = noShadow(mesh(new T.PlaneGeometry(w * .94, (.9 - i * .08) * .94), chk)); tp.rotation.x = -Math.PI / 2; tp.position.set(0, y0 + h + .004, -i * .04); g.add(tp); });
       const front = (u, v) => ({ p: V3(u, .62 + v, .46 + .004), n: V3(0, 0, 1) });
       const pawn = (col, x0, y0, z0) => { const p = new T.Group(); put(p, cyl(.09, .11, .05, pl(col), 16), [0, .025, 0]); put(p, cyl(.04, .08, .2, pl(col), 16), [0, .14, 0]); blob(p, pl(col), [0, .28, 0], .075); p.position.set(x0, y0, z0); g.add(p); };
@@ -76,7 +76,7 @@
     } else if (k === 'tin') {
       // (プレスカン) the lithographed tin of 1928's New York: a round tin box, the star board printed on the lid, a striped label
       // round the side (the face on it). R the lid tipped up like a hat; SR a ribbon and a price tag
-      const tm = L ? LAC(0x0e2a6a) : R2 ? fixed(0xd8dce6, { under: 0x8a90a0, uk: .5, sheen: 0xffffff, sheenK: .7, rough: .2 }) : fixed(c[0], { rough: .35, sheen: 0xffffff, sheenK: .3 }); 
+      const tm = R2 ? fixed(0xd8dce6, { under: 0x8a90a0, uk: .5, sheen: 0xffffff, sheenK: .7, rough: .2 }) : fixed(c[0], { rough: .35, sheen: 0xffffff, sheenK: .3 }); 
       put(g, cyl(.74, .74, 1.2, tm, 48), [0, .7, 0]); put(g, tor(.74, .03, fixed(0xc8ced8, { rough: .3 })), [0, .1, 0], [Math.PI / 2, 0, 0]);
       const lab = K.decal('dmtinlab', 512, 128, (x, W, H) => { x.fillStyle = '#f8f0dc'; x.fillRect(0, 0, W, H); x.fillStyle = '#d8283c'; x.fillRect(0, 0, W, 14); x.fillRect(0, H - 14, W, 14);
         for (let i = 0; i < 16; i++) { const cx = (i + .5) * W / 16; x.fillStyle = ['#d8283c', '#f0b81a', '#2aa058', '#2f6fd0'][i % 4]; x.beginPath(); for (let q = 0; q < 10; q++) { const a = -Math.PI / 2 + q * Math.PI / 5, rr = q % 2 ? 4 : 9; x.lineTo(cx + Math.cos(a) * rr, H - 30 + Math.sin(a) * rr); } x.fill(); } });
@@ -95,7 +95,7 @@
       // (シュテルンホー) Stern-Halma's six-pointed star board standing up (1892): the coloured points, the holes, the owl's face in
       // the middle hexagon; the top point bears the ear tufts, the side points are the wings. R mortarboard and spectacles; SR the
       // star-chart gown
-      const bm = L ? LAC(0x120c0a) : R2 ? LAC(0x8a1a14) : wood(c[0]), sh = starShape(1.0, .58);
+      const bm = R2 ? LAC(0x8a1a14) : wood(c[0]), sh = starShape(1.0, .58);
       const st = mesh(new T.ExtrudeGeometry(sh, { depth: .16, bevelEnabled: true, bevelThickness: .04, bevelSize: .04, bevelSegments: 2, curveSegments: 6 }), bm); st.position.set(0, 1.1, -.1); g.add(st);
       const sf = noShadow(mesh(new T.PlaneGeometry(2.0, 2.0), starTex(false))); sf.position.set(0, 1.1, .1 + .002); g.add(sf);
       const hm = fixed(0xf6ead0, { rough: .6 }), hx = mesh(new T.CircleGeometry(.36, 6), hm); hx.rotation.z = Math.PI / 6; hx.position.set(0, 1.12, .104); noShadow(hx); g.add(hx);
@@ -135,7 +135,7 @@
     } else if (k === 'king') {
       // (ダイヤヌキ) the king piece (王駒) of Japan's Diamond Game — a tall piece that leaps a whole straight line of pieces:
       // a big pawn with 王 on its front, a ball head (the face), a tanuki's tail. R a kabuto, SR the jinbaori
-      const pm = L ? LAC(0x120c0a) : R2 ? LAC(0x7a0a1a) : pl(c[0], { rough: .35, sheen: 0xffffff, sheenK: .3 });
+      const pm = R2 ? LAC(0x7a0a1a) : pl(c[0], { rough: .35, sheen: 0xffffff, sheenK: .3 });
       put(g, cyl(.62, .7, .2, pm, 40), [0, .1, 0]); put(g, tor(.62, .06, pm), [0, .22, 0], [Math.PI / 2, 0, 0]); put(g, cyl(.32, .56, .9, pm, 40), [0, .66, 0]); put(g, tor(.36, .08, pm), [0, 1.12, 0], [Math.PI / 2, 0, 0]);
       const hc = V3(0, 1.58, 0), r = .52; blob(g, pm, [hc.x, hc.y, hc.z], r);
       const kt = K.decal('dmking', 128, 128, (x, W) => { x.clearRect(0, 0, W, W); x.fillStyle = '#fff4dc'; x.font = '900 96px "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('王', W / 2, W / 2 + 6); });
@@ -151,7 +151,7 @@
     } else if (k === 'tiao') {
       // (ティアオパン) a point of the tiaoqi star (跳棋, 'jump game'): a thick triangle, point down, with its ten holes — black and
       // white marbles in them for the panda's coat; black ears, eye patches, arms and feet. R a conical hat, SR a scarf and sash
-      const tm = L ? LAC(0x120c0a) : R2 ? LAC(0x8ac8b0, { sheenK: .7 }) : wood(c[0], { under: 0xd8c8a8, uk: .3 }), sh = new T.Shape(), W = 1.0;
+      const tm = R2 ? LAC(0x8ac8b0, { sheenK: .7 }) : wood(c[0], { under: 0xd8c8a8, uk: .3 }), sh = new T.Shape(), W = 1.0;
       sh.moveTo(-W, .9); sh.lineTo(W, .9); sh.lineTo(0, -.85); sh.closePath();
       const tr = mesh(new T.ExtrudeGeometry(sh, { depth: .3, bevelEnabled: true, bevelThickness: .08, bevelSize: .1, bevelSegments: 3 }), tm); tr.position.set(0, 1.1, -.15); g.add(tr);
       const rows = [[.32, [-.42, -.14, .14, .42].slice(1, 3)], [.0, [-.28, 0, .28]], [-.3, [-.14, .14]], [-.58, [0]]];
@@ -173,7 +173,7 @@
       // (ダイヤモンブル, UR) the full set as it is sold: a hexagonal board with the star inlaid, all six camps filled with their ten
       // marbles each (60 in all), the marble king's face on the middle hexagon, cat's-eye ears. R the other three camps fill up and a
       // carved border; SR the board lacquered, a red band; SSR / UR a mother-of-pearl border set with gems
-      const bm = L ? LAC(0x120c0a) : R2 ? LAC(0x2a2a6a) : wood(0xe8cfa0, { under: 0xc8a878, uk: .3 });
+      const bm = R2 ? LAC(0x2a2a6a) : wood(0xe8cfa0, { under: 0xc8a878, uk: .3 });
       const hx = mesh(new T.CylinderGeometry(1.2, 1.2, .18, 6), bm); hx.rotation.set(Math.PI / 2, 0, 0); hx.position.set(0, 1.15, -.04); g.add(hx);
       const sf = noShadow(mesh(new T.PlaneGeometry(2.0, 2.0), starTex(false))); sf.position.set(0, 1.15, .054); g.add(sf);
       for (let k2 = 0; k2 < 6; k2++) { if (!R1 && k2 % 2) continue; const a = Math.PI / 2 + k2 * Math.PI / 3; for (let q = 0; q < 6; q++) { const row = q < 3 ? 0 : q < 5 ? 1 : 2, idx = q < 3 ? q - 1 : q < 5 ? q - 3.5 : 0, rr = .62 + row * .12;

@@ -76,7 +76,7 @@
     } else if (k === 'cloth') {
       // (チョウパルニャ) the cloth cross board of pachisi / chaupar — an embroidered cross of four arms of squares, standing, soft at
       // the edges; the cat's ears on the top arm, cowrie shells in a paw. R a scarf, SR mirror-work and tassels on the arms
-      const cm = L ? pl(0x1a1440, { rough: .85 }) : R2 ? LAC(0x7a0a3a, { sheenK: .4, rough: .3 }) : pl(c[0], { rough: .9 }), sq = (x0, y0, w, h) => K.sq(g, cm, [x0, y0, 0], [w, h, .1], .35);
+      const cm = R2 ? LAC(0x7a0a3a, { sheenK: .4, rough: .3 }) : pl(c[0], { rough: .9 }), sq = (x0, y0, w, h) => K.sq(g, cm, [x0, y0, 0], [w, h, .1], .35);
       sq(0, 1.06, .58, 1.9); sq(0, 1.06, 1.9, .58);
       [[.58, 1.9], [1.9, .58]].forEach(([w, h]) => craftFrame(g, tier, { p: [0, 1.06, .056], w, h, b: .07, col: 0xffd65a, ri: 0xfff4d8 }));
       const cr = K.decal('ldcross' + '', 256, 256, (x, W) => { x.clearRect(0, 0, W, W); const s = W / 7.6; x.strokeStyle = '#fff4d8'; x.lineWidth = 2;
@@ -96,7 +96,7 @@
     } else if (k === 'patent') {
       // (トッキョワン) the papers of 1896, when ludo was sold in England (and later patented): a scroll of paper with the board
       // drawn on it, a red wax seal; the dog's floppy ears, a monocle. R a top hat, SR a frock coat
-      const pm = L ? LAC(0x1a2a5a) : R2 ? LAC(0xe8c47a) : fixed(0xf4ead0, { rough: .8 }); K.sq(g, pm, [0, 1.04, 0], [1.1, 1.5, .05], .15);
+      const pm = R2 ? LAC(0xe8c47a) : fixed(0xf4ead0, { rough: .8 }); K.sq(g, pm, [0, 1.04, 0], [1.1, 1.5, .05], .15);
       ladder(g, tier, [0, 1.04, .03], 1.08, 1.48);
       [-1, 1].forEach(s => put(g, cyl(.09, .09, 1.16, pm, 16), [0, s > 0 ? 1.8 : .28, -.02], [0, 0, Math.PI / 2]));
       const pt = K.decal('ldpatent' + '', 256, 320, (x, W, H) => { x.clearRect(0, 0, W, H); x.fillStyle = '#2a2233'; x.font = '900 20px Georgia,serif'; x.textAlign = 'center'; x.fillText('PATENT', W / 2, 36); x.font = 'italic 16px Georgia,serif'; x.fillText('Ludo · 1896', W / 2, 58);
@@ -116,7 +116,7 @@
     } else if (k === 'star') {
       // (ベンガルガー) the star square where no piece can be captured: a five-pointed star with the tiger's stripes, a white face,
       // round ears. R a jewelled necklace, SR a tiger-stripe sash and a gold armlet
-      const sm = L ? LAC(0x120c0a) : R2 ? LAC(0xb8101c) : pl(0xe0502a, { rough: .5 }), sh = new T.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? .48 : 1.06; i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); } sh.closePath();
+      const sm = R2 ? LAC(0xb8101c) : pl(0xe0502a, { rough: .5 }), sh = new T.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? .48 : 1.06; i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); } sh.closePath();
       const st = mesh(new T.ExtrudeGeometry(sh, { depth: .26, bevelEnabled: true, bevelThickness: .06, bevelSize: .06, bevelSegments: 3 }), sm); st.position.set(0, 1.08, -.13); g.add(st);
       if (R1) { const sh2 = new T.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = (i % 2 ? .48 : 1.06) * .82; i ? sh2.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh2.moveTo(Math.cos(a) * r, Math.sin(a) * r); } sh2.closePath();
         const ho = new T.Path(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = (i % 2 ? .48 : 1.06) * .66; i ? ho.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ho.moveTo(Math.cos(a) * r, Math.sin(a) * r); } ho.closePath(); sh2.holes.push(ho);
