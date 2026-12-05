@@ -28,6 +28,7 @@ const COURSES = [
   { id: 'toy', pars: [3, 4, 3, 4, 5, 3, 4, 4, 5], g: 1, wind: [0, 0], seed: 1313 },
   // (2026-12-05 第3弾：全18コースへ) the land of sweets
   { id: 'candy', pars: [3, 4, 4, 5, 3, 4, 3, 5, 4], g: 1, wind: [0, 8], seed: 1414 },
+  { id: 'galaxy', pars: [4, 3, 5, 4, 3, 4, 5, 3, 4], g: .5, wind: [0, 0], seed: 1515 },
 ];
 const LEN = { 3: [60, 86], 4: [145, 175], 5: [228, 262] };
 
@@ -252,6 +253,20 @@ function generate(th, par, seed, g) {
     sprinkle(core.filter(greenAdj), R() * 2 | 0, 'B');
     arrows('G', .5);
     W(10, 40);
+  } else if (th === 'galaxy') {
+    // decks of glass hung in space: nothing round them and gaps across the way to carry (the gravity is half the Earth's); gravity
+    // wells beside the line that bend whatever passes; a pair of wormholes; star bumpers
+    setRing('V');
+    core.forEach(o => { if (o.c === 'R') o.c = 'F'; });
+    const ng = par >= 5 ? 2 : 1;
+    for (let k = 0; k < ng; k++) { const t0 = ng === 2 ? (k ? rr(.6, .7) : rr(.25, .35)) : rr(.35, .6); band(t0, t0 + rr(8, 13) / L).forEach(o => { if (!o.ex && o.c !== 'T' && o.c !== 'G') o.c = 'V'; }); }
+    const side = core.filter(o => o.c === 'F' && notNear(o) && !o.ex && o.t > .18 && o.t < .88 && !greenAdj(o) && Math.abs(o.x - xc(o.t)) > 5 && nbs(o).length === 6);
+    sprinkle(side, par === 3 ? 1 : 1 + (R() < .6 ? 1 : 0), 'g');
+    if (par >= 4 && R() < .7) { const a = core.filter(o => o.c === 'F' && notNear(o) && !o.ex && o.t > .08 && o.t < .4), b = core.filter(o => o.c === 'F' && notNear(o) && !o.ex && o.t > .58 && o.t < .88 && !greenAdj(o)); if (a.length && b.length) { const A = pick(a), B = pick(b); A.c = B.c = 'P'; A.ex = { w: 1 }; B.ex = { w: 1 }; A.dir = 2; B.dir = 2; } }
+    sprinkle(core.filter(o => o.c === 'F' && notNear(o) && !o.ex), 1 + (R() * 2 | 0), 'K');
+    sprinkle(core.filter(o => o.c === 'F' && notNear(o) && !o.ex && o.t > .2 && Math.abs(o.x - xc(o.t)) > 6), R() * 2 | 0, 'V');
+    if (R() < .4) stepUp(rr(.72, .88));
+    arrows('G', .4);
   } else if (th === 'candy') {
     // icing fairways between cakes and lollipops; a river of chocolate across the way with jelly on its near bank to spring over it
     // (and jelly here and there for a long hop); caramel, which holds whatever lands in it, about the green
