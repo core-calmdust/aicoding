@@ -15,8 +15,10 @@ const CH = [
   [9, 12, 19, 3, 'c', r => r.cnt[3] >= 1], [9, 13, 21, 3, 'c', r => r.cnt[3] >= 1], [10, 13, 24, 3, 'c', r => r.cnt[3] >= 1 && r.cnt[2] >= 4], [10, 14, 27, 3, 'c', r => r.cnt[3] >= 2],
   // (独立レビュー「章12→13で後退」) the count chapters are no smaller and no lighter than the chains before them
   [10, 14, 27, 4, 'n', r => r.cnt[4] >= 1 && r.cnt[2] + r.cnt[3] >= 6], [10, 14, 29, 4, 'n', r => r.cnt[4] >= 1 && r.cnt[2] + r.cnt[3] >= 5],
-  [10, 15, 31, 4, 'x', r => r.cnt[2] + r.cnt[3] >= 6], [10, 15, 33, 4, 'x', r => r.cnt[2] + r.cnt[3] >= 7], [10, 16, 35, 4, 'x', r => r.cnt[2] + r.cnt[3] >= 8],
-  [10, 17, 38, 4, 'x', r => r.cnt[2] + r.cnt[3] >= 9], [10, 18, 40, 4, 'x', r => r.cnt[2] + r.cnt[3] >= 10], [10, 18, 42, 4, 'x', r => r.cnt[2] + r.cnt[3] >= 11 && r.cnt[3] >= 2],
+  // (2026-12-06 独立レビュー8「スマホのクラシック 10×18 でマスが28px」) the masters keep to 15 rows (a 390 px phone: 33 px cells) and
+  // grow harder by density instead
+  [10, 15, 31, 4, 'x', r => r.cnt[2] + r.cnt[3] >= 6], [10, 15, 33, 4, 'x', r => r.cnt[2] + r.cnt[3] >= 7], [10, 15, 34, 4, 'x', r => r.cnt[2] + r.cnt[3] >= 8],
+  [10, 15, 35, 4, 'x', r => r.cnt[2] + r.cnt[3] >= 9], [10, 15, 36, 4, 'x', r => r.cnt[2] + r.cnt[3] >= 10], [10, 15, 37, 4, 'x', r => r.cnt[2] + r.cnt[3] >= 10 && r.cnt[3] >= 1],
 ];
 const firstOpen = P => { const st = E.newState(P); E.reveal(P, st, P.s); return (st.opened - (P.voids || 0)) / P.safe; };
 // the hive (2026-12-05): each chapter names its three shapes [g, w, h] and one density (bees per cell); hexagonal cells have six
@@ -75,7 +77,7 @@ const S = require('./similar.js');
 // (2026-12-04 COMMON 追記「似た問題の連続」) every chapter has three board shapes — its own size, one taller and narrower, one wider
 // and shorter, with about the same density — so neighbours differ at a glance; the order then avoids stages alike (similar.js)
 const shapes = (w, h, n) => { const d = n / (w * h), sh = [[w, h, n]];
-  const a = [w - 1, Math.min(18, h + 1)], b = [Math.min(10, w + 1), h - 1];   // never taller than 18 rows (phones: 19 rows made the cells under 30 px on a 360 px screen) if (b[0] === w) { b[0] = w; b[1] = h - 2; }
+  const a = [w - 1, Math.min(15, h + 1)], b = [Math.min(10, w + 1), h - 1];   // never taller than 18 rows (phones: 19 rows made the cells under 30 px on a 360 px screen) if (b[0] === w) { b[0] = w; b[1] = h - 2; }
   [a, b].forEach(([W, H]) => sh.push([W, H, Math.max(4, Math.round(W * H * d))])); return sh; };
 const out = { v: HIVE ? 1 : 2, chapters: [] };
 const LIST = HIVE ? CHH : CH;
