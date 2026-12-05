@@ -104,6 +104,8 @@ const pz = J => HE.parse(J);
 // the skin's board palette (skins.js) for the thumbnails
 const pal = () => (M && M.boardPal ? M.boardPal() : null);
 
+// the hive's boards (hive.json): 3 = 2026-12-06, the later chapters need more than the basic reading (独立レビュー1)
+const HIVE_V = 3;
 // ---------------------------------------------------------------- errors (2026-12-06 ユーザー「ステージ一覧を開いた後、戻る・下タブが一切反応しない
 // （効果音だけ出る）」): a tap that throws half-way leaves the screen as it was. Every error is kept (the last 12, with where and when) and
 // shown at the foot of 設定 (「エラーの記録」) for the next report; the tabs, ‹ and the back are guarded so a throw still brings ホーム.
@@ -845,10 +847,11 @@ const unbits = (s, n) => { const a = new Uint8Array(n); for (let i = 0; i < s.le
 function saveCur() {
   if (!G || G.done || !board || board.puzzle !== G.bp || !curKey()) return;
   const st = board.state; if (!st || !st.opened || board.dead) { if (DB.cur && DB.cur.k === curKey() && (!st || !st.opened)) { DB.cur = null; save(); } return; }
-  DB.cur = { k: curKey(), o: bits(st.open), f: bits(st.flag), ms: Math.round(elapsed() - (G.pen || 0)), h: G.hintUsed, d: G.dead }; save();
+  DB.cur = { k: curKey(), hv: HIVE_V, o: bits(st.open), f: bits(st.flag), ms: Math.round(elapsed() - (G.pen || 0)), h: G.hintUsed, d: G.dead }; save();
 }
 function restoreCur(P) {
   const c = DB.cur; if (!c || c.k !== curKey()) return null;
+  if (G && G.mode === 'stage' && DB.set !== 'classic' && (c.hv || 2) !== HIVE_V) return null;   // a board of the hive half-way before its boards were made again
   try { const st = HE.newState(P), o = unbits(c.o, P.N), f = unbits(c.f, P.N); for (let i = 0; i < P.N; i++) { if (o[i]) { if (P.mines[i]) return null; st.open[i] = 1; st.opened++; } if (f[i] && !o[i]) st.flag[i] = 1; } G.acc = c.ms || 0; G.hintUsed = c.h || 0; G.dead = c.d || 0; return st; } catch (e) { return null; }
 }
 function techCard(k) {
@@ -1249,7 +1252,7 @@ async function boot() {
   applyLang(); applyTheme(); wire();
   SND.on = DB.snd && (isPhone() || (() => { try { return localStorage.getItem('atlas-sfx') !== '0'; } catch (e) { return true; } })());
   try {
-    const [C, Hv] = await Promise.all([fetch('stages.json?v=' + (window.MINES_STAGES_V || 3)).then(r => r.json()), fetch('hive.json?v=' + (window.MINES_HIVE_V || 2)).then(r => r.json())]);
+    const [C, Hv] = await Promise.all([fetch('stages.json?v=' + (window.MINES_STAGES_V || 3)).then(r => r.json()), fetch('hive.json?v=' + (window.MINES_HIVE_V || HIVE_V)).then(r => r.json())]);
     [C, Hv].forEach(X => { if (X.chapters && !X.levels) X.levels = X.chapters; });
     SETS = { classic: C, hive: Hv };
   } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages …</p>'); return; }

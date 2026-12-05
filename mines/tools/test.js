@@ -152,5 +152,21 @@ const t0 = Date.now();
   ok(n > 300, 'hints checked ' + n);
 }
 
+// (2026-12-05 独立レビュー1「巣の後半が難しくならない」) the hive: each chapter's boards need at least its share of steps beyond the basic
+// reading (pairs ≥4, chains ≥6, the count and the masters ≥10), the count chapters use the count before their last step, and no
+// chapter's least board asks less than the chapter before it
+{ const H = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'hive.json'), 'utf8')), LOW = { b: 0, p: 4, c: 6, n: 10, x: 10 };
+  const med = a => { const b = [...a].sort((x, y) => x - y); return b[b.length >> 1]; };
+  let prev = -1;
+  H.chapters.forEach((C, ci) => {
+    const hs = C.s.map(J => { const P = E.parse(J), r = E.solveFrom(P); ok(r.ok, `hive ${ci + 1}: solvable`);
+      const h = r.cnt[2] + r.cnt[3] + r.cnt[4]; ok(h >= LOW[C.g], `hive ${ci + 1} (${C.g}): steps beyond the basic reading ${h} ≥ ${LOW[C.g]}`);
+      if (C.g === 'n') ok(r.steps.some((s, k) => s.tech === 4 && k < r.steps.length - 1), `hive ${ci + 1}: the count before the last step`);
+      if (C.g === 'c') ok(r.cnt[3] >= 1, `hive ${ci + 1}: a chain`);
+      return h; });
+    // no chapter asks less than the one before it: its least board needs at least as many such steps (the median is shown)
+    const lo = Math.min(...hs); ok(lo >= prev, `hive ${ci + 1}: least steps beyond the basic reading ${lo} (median ${med(hs)}) ≥ chapter before ${prev}`); prev = lo;
+  }); }
+
 console.log(`\n${pass} passed, ${fail} failed  (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 if (fail) { console.log(bad.join('\n')); process.exit(1); }
