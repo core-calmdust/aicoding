@@ -26,7 +26,7 @@ let tour = null, view = 'rules';
 const R = (id, k, v) => t('r.' + id + '.' + k, v);
 function sizeCards(box, cols, rows) {
   const W = box.clientWidth || 600, H = box.clientHeight || 420;
-  const cw = Math.max(30, Math.min(84, W / (cols * 1.08 + .6), H / (rows * 1.4 * 1.32 + 1.4)));
+  const cw = Math.max(W < 520 ? 44 : 30, Math.min(84, W / (cols * 1.08 + .6), H / (rows * 1.4 * 1.32 + 1.4)));
   box.style.setProperty('--cw', cw.toFixed(1) + 'px'); box.style.setProperty('--chh', (cw * 1.4).toFixed(1) + 'px');
 }
 const card = (id, cls) => Cards.html(id, { cls: 'rc' + (cls ? ' ' + cls : ''), k: 'r' + id });
@@ -93,7 +93,7 @@ function build() {
   const m = document.createElement('div'); m.className = 'rt-mount'; $('#rulesBody').appendChild(m);
   const pages = [{ id: 'intro', title: () => esc(t('title')), body: () => '', html: () => overview() + RuleTour.intro({ img: IMG, origin: esc(t('r.origin')), players: esc(t('r.players')), time: esc(t('r.time')), history: esc(t('r.hist')), win: esc(t('r.howwin')), culture: esc(t('r.cult')), lang: A.LANG }) }];
   PAGES.forEach(P => pages.push({ id: P.id, title: () => esc(R(P.id, 't')), body: () => esc(R(P.id, 'b')), task: () => esc(R(P.id, 'task')), setup: api => setupPage(P, api), teardown() {} }));
-  tour = RuleTour.create({ mount: m, store: 'aicoding-bridge-rules', lang: () => A.LANG, aspect: 1.45, sound: k => A.sfx(k),
+  tour = RuleTour.create({ mount: m, store: 'aicoding-bridge-rules', lang: () => A.LANG, aspect: 1.45, grow: true, sound: k => A.sfx(k),
     close: () => A.closeOv('#rulesOverlay'),
     lessons: () => { A.closeOv('#rulesOverlay'); window.BrLessons && BrLessons.open(); },
     play: () => { A.closeOv('#rulesOverlay'); },

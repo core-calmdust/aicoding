@@ -5,7 +5,7 @@ const { chromium } = require(path.join(execSync('npm root -g').toString().trim()
   const b = await chromium.launch(); let ng = 0; const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) ng++; };
   try {
     const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true });
-    await p.goto('http://localhost:8737/scrawl/'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(500);
+    await p.goto('http://localhost:8737/abyss/'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(500);
     const scr = () => p.evaluate(() => document.body.dataset.screen), modal = () => p.evaluate(() => ScrawlApp.modal);
     await p.tap('#tMenu [data-o="new"]'); await p.waitForTimeout(1500); ok(await scr() === 'play', '冒険に出るでプレイ画面');
     await p.tap('#bBag'); await p.waitForTimeout(300); ok(await modal() === 1, '持ち物が開く');
