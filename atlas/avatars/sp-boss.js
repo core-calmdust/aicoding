@@ -265,53 +265,9 @@
     return alive(g, eyes);
   }
 
-  /* ドミノ (domino/, 2026-11-30): the Atlamo are built of the game — the guide dolphin and the UR lion ARE standing tiles (the blank
-     top half is the face, the pips below), the others hold a real tile or wear a domino face on the belly. (pips: the classic
-     layout; the café set's colours at SR / SSR) */
-  const DMP = { 0: [], 1: [[.5, .5]], 2: [[.25, .25], [.75, .75]], 3: [[.25, .25], [.5, .5], [.75, .75]], 4: [[.25, .25], [.75, .25], [.25, .75], [.75, .75]],
-    5: [[.25, .25], [.75, .25], [.5, .5], [.25, .75], [.75, .75]], 6: [[.25, .22], [.75, .22], [.25, .5], [.75, .5], [.25, .78], [.75, .78]] };
-  const DMC = ['#1a1a20', '#2f8ad8', '#2aa058', '#d8283c', '#7a4ad8', '#e07a1a', '#1a1a20'];
-  const dmFace = (a, b, col, line) => K.decal('dmb-' + a + b + (col ? 'c' : '') + (line ? 'l' : ''), 128, 256, (x, W, H) => { x.clearRect(0, 0, W, H);
-    [[a, 0], [b, H / 2]].forEach(([n, y0]) => DMP[n].forEach(([u, v]) => { x.fillStyle = col ? DMC[n] : '#1a1a20'; x.beginPath(); x.arc(W * u, y0 + H / 2 * v, W * .1, 0, 7); x.fill(); }));
-    if (line) { x.fillStyle = line; x.fillRect(W * .12, H / 2 - 3, W * .76, 6); } });
-  // a small tile in the paw (c.f 'a|b')
-  PROPS.dmtile = (c, L) => { const g = new T.Group(), f = (c && c.f || '6|6').split('|').map(Number);
-    K.sq(g, fixed(0xf8f2e4, { rough: .35 }), [0, 0, .02], [.26, .5, .1], .3); K.sq(g, L ? goldM() : fixed(0x1e1a22, { rough: .35 }), [0, 0, -.05], [.26, .5, .06], .3);
-    const d = noShadow(mesh(new T.PlaneGeometry(.24, .48), dmFace(f[0], f[1], L, '#8a7a60'))); d.position.set(0, 0, .072); g.add(d); g.rotation.set(-.2, .2, .1); return g; };
-  function dmTileBody(sp, tier) {
-    const m = sp.m, L = tier >= 3, g = new T.Group(), lion = m.dm === 'lion';
-    const Tw = pl(0xfbf6ea, { under: 0xe8e0cc, uk: .35 }), Tb = L ? goldM() : pl(lion ? 0x2a2230 : 0x3a6a9a, { under: lion ? 0x4a3a50 : 0x5a8ac0, uk: .4, rough: .55 });
-    const fin = pl(lion ? 0xe0a04a : 0x5a8ac0, { under: lion ? 0xc07a30 : 0x3a6a9a }), c = V3(0, 1.02, 0), S = [1.08, 1.84, .5];
-    K.sq(g, Tw, [c.x, c.y, c.z + .06], S, .3); K.sq(g, Tb, [c.x, c.y, c.z - .26], [1.04, 1.8, .3], .3);
-    const front = K.sqs(c, S, .3), fz = c.z + S[2] / 2 + .062;
-    const lo = lion ? 6 : (tier >= 2 ? 5 : 1);
-    const pf = noShadow(mesh(new T.PlaneGeometry(.92, 1.7), dmFace(0, lo, tier >= 2, L ? '#d8a03a' : '#9a8a70'))); pf.position.set(0, c.y - .02, fz); g.add(pf);
-    if (!lion) {
-      // the dolphin: a snout under the eyes, the dorsal fin on the back, flippers and the tail flukes behind
-      blob(g, Tw, [0, 1.38, .42], [.24, .14, .2]); blob(g, pl(0xf0a0a8), [0, 1.33, .58], [.1, .03, .03]);
-      const df = put(g, cone(.2, .5, Tb, 4), [0, 1.62, -.42], [-.7, Math.PI / 4, 0]); df.scale.z = .35;
-      [-1, 1].forEach(s => blob(g, fin, [s * .62, .9, .02], [.08, .26, .16], [0, 0, s * .7]));
-      const fl = new T.Group(); [-1, 1].forEach(s => blob(fl, Tb, [s * .22, 0, 0], [.24, .06, .13], [0, 0, s * .25])); fl.position.set(0, .14, -.56); g.add(fl);
-      [-1, 1].forEach(s => blob(g, fin, [s * .28, .08, .06], [.17, .08, .18]));
-    } else {
-      // the lion of the double six: a mane of tiles round the top, paws and a tufted tail
-      for (let i = 0; i < 9; i++) { const a = -1.2 + i * .3, t = new T.Group(); K.sq(t, fin, [0, 0, 0], [.16, .3, .08], .3); t.position.set(Math.sin(a) * .62, 1.55 + Math.cos(a) * .42, -.12); t.rotation.set(0, 0, -a); g.add(t); }
-      [-1, 1].forEach(s => { blob(g, fin, [s * .6, 1.0, .12], [.13, .22, .13], [0, 0, s * .45]); blob(g, fin, [s * .3, .1, .08], [.18, .1, .2]); });
-      const tl = new T.Group(); put(tl, cyl(.03, .03, .8, fin, 8), [0, .4, 0]); blob(tl, pl(0x8a4a20), [0, .82, 0], [.1, .12, .1]); tl.position.set(.45, .3, -.45); tl.rotation.set(-.4, 0, -.7); g.add(tl);
-      [-1, 1].forEach(s => { const e = blob(g, fin, [s * .36, 1.92, .02], [.12, .12, .06]); });
-    }
-    const eyes = face(g, (u, v) => { const r = front(u, v + .42); r.p.z += .06; return r; }, { er: .09, gap: .22, v: .06, mouth: lion ? 'w' : 'none', mw: .1, by: .12, bx: .16 });
-    const hg = new T.Group(), hk = tier >= 1 ? (m.hat || 'none') : 'none';
-    if (hk !== 'none') { (HATS[hk] || HATS.none)(hg, m.hc || [0x2a2a38, 0xd8283c], L); hg.scale.setScalar(.72); hg.position.set(0, 1.92, -.04); hg.rotation.z = -.1; g.add(hg); }
-    if (lion && L) capeOn(g, pl(m.cape || 0x2a2230));
-    if (lion && L) { const n0 = g.children.length; for (let i = 0; i < 7; i++) { const a = Math.PI * (1.05 + i / 6 * .9); K.sparkle(g, [Math.cos(a) * 1.25, 1.85 - Math.sin(a) * .7, -.45 + Math.sin(a) * .2], .07 + (i % 3) * .025); } g.children.forEach((ch, i) => { if (i >= n0) ch.userData.fx = true; }); }
-    g.userData.head = [1.3, .62, .1]; g.userData.top = [0, 2.1, .1, 0];
-    return alive(g, eyes);
-  }
   function build(sp, tier) {
     if (sp.m.mj === 'neko') return mjNeko(sp, tier);
     if (sp.m.dmm) return dmMarble(sp, tier);
-    if (sp.m.dm) return dmTileBody(sp, tier);
     if (sp.m.body) { const f = BODY[sp.game]; if (f) return f(sp, tier); console.warn('AtlasBoss3D: no body for', sp.game, sp.m.body, '(atlas/avatars/boss/' + sp.game + '.js)'); }
     const m = sp.m, A = AN[m.a] || AN.bear, L = tier >= 3, rank = sp.rank || 0;
     const g = new T.Group(), c = m.c || [0xffc890, 0xfff4e6, 0xff6b7a];
@@ -403,7 +359,6 @@
       else if (x === 'soucrest') [-.4, 0, .4].forEach(a => { const b = bamboo(a ? .32 : .4, L); b.position.set(Math.sin(a) * .1, 2.1, -.05); b.rotation.set(-.25, 0, -a); g.add(b); });
       else if (x === 'pineyes') [-1, 1].forEach(s => { const p = surf(s * .28, eyeV), at = (r, w, col, d) => { const t = put(g, tor(r, w, fixed(col, { rough: .4 })), [p.p.x + p.n.x * d, p.p.y + p.n.y * d, p.p.z + p.n.z * d]); t.lookAt(p.p.x + p.n.x * 2, p.p.y + p.n.y * 2, p.p.z + p.n.z * 2); };
         at(.2, .035, L ? 0xffd65a : 0x2f6fd0, .03); at(.155, .02, 0xd8283c, .035); at(.25, .022, 0x1e8a50, .02); })
-      else if (x === 'pipbelly') { const d = put(g, mesh(new T.PlaneGeometry(.26, .5), dmFace(m.pb ? m.pb[0] : 5, m.pb ? m.pb[1] : 5, tier >= 2, '#8a7a60')), [0, .5, .5]); d.rotation.x = -.15; noShadow(d); }
       else if (x === 'pinbelly') { const d = put(g, mesh(new T.PlaneGeometry(.5, .5), K.decal('mjb-pinb', 128, 128, (x2, W) => { x2.clearRect(0, 0, W, W);
           const ring = (cx, cy, r, col) => { x2.fillStyle = col; x2.beginPath(); x2.arc(cx, cy, r, 0, 7); x2.fill(); x2.fillStyle = '#fff6ea'; x2.beginPath(); x2.arc(cx, cy, r * .6, 0, 7); x2.fill(); x2.fillStyle = col; x2.beginPath(); x2.arc(cx, cy, r * .28, 0, 7); x2.fill(); };
           ring(W * .26, W * .24, W * .17, '#1e8a50'); ring(W * .5, W * .5, W * .17, '#d8283c'); ring(W * .74, W * .76, W * .17, '#2f6fd0'); })), [0, .5, .5]); d.rotation.x = -.15; noShadow(d); }
