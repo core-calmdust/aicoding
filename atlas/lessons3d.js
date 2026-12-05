@@ -135,20 +135,20 @@
       ar: { hi: 'أنا شوغيتسوني! لنتعلّم الشيانغتشي معًا.', partial: 'نقلة جيدة! لكن الأفضل هو السهم الأخضر.', wrong: 'ليست هذه! الإجابة هي السهم الأخضر.', hintSay: 'تلميح: انظر إلى القطع داخل الحلقات الذهبية.', opGoal: 'ما أفضل نقلة هنا؟' },
     },
     janggi: {   // (2026-11-24 担当D: as xiangqi, the game named)
-      ja: { hi: 'ショウギツネだよ！ いっしょにチャンギのお勉強をしよう。', partial: 'いい手だね。でもいちばんは緑の矢印の手なんだ。', wrong: 'ちがうみたい！ 正解は緑の矢印の手だよ。', hintSay: 'ヒントだよ。金の丸の駒に注目してみて。', opGoal: 'この局面、いちばん良い次の一手はどれかな？' },
-      en: { hi: "Shogitsune here! Let's study janggi together.", partial: 'A nice move! But the green arrow is the best.', wrong: 'Not this one! The green arrow is the answer.', hintSay: 'Psst — look at the pieces in the gold rings!', opGoal: 'What is the best next move here?' },
-      zh: { hi: '我是将棋狐！一起来学韩国象棋吧。', partial: '好棋！不过最好的是绿色箭头那一步。', wrong: '不对哦！正解是绿色箭头那一步。', hintSay: '提示：注意金色圆圈里的棋子。', opGoal: '这个局面，最好的下一步是哪一步？' },
-      'zh-TW': { hi: '我是將棋狐！一起來學韓國象棋吧。', partial: '好棋！不過最好的是綠色箭頭那一步。', wrong: '不對喔！正解是綠色箭頭那一步。', hintSay: '提示：注意金色圓圈裡的棋子。', opGoal: '這個局面，最好的下一步是哪一步？' },
-      ko: { hi: '쇼기여우야! 같이 장기를 공부하자.', partial: '좋은 수야! 하지만 가장 좋은 건 초록 화살표 수야.', wrong: '아니에요! 정답은 초록 화살표 수야.', hintSay: '힌트: 금색 원 안의 말을 봐.', opGoal: '이 국면에서 가장 좋은 다음 수는?' },
-      es: { hi: '¡Soy Shogizorro! Estudiemos janggi juntos.', partial: '¡Buena jugada! Pero la mejor es la flecha verde.', wrong: '¡Esa no es! La respuesta es la flecha verde.', hintSay: 'Pista: mira las piezas con anillo dorado.', opGoal: '¿Cuál es la mejor jugada aquí?' },
-      fr: { hi: 'C’est Shogirenard ! Étudions le janggi ensemble.', partial: 'Joli coup ! Mais le meilleur, c’est la flèche verte.', wrong: 'Ce n’est pas ça ! La réponse est la flèche verte.', hintSay: 'Indice : regarde les pièces dans les anneaux dorés.', opGoal: 'Quel est le meilleur coup ici ?' },
-      pt: { hi: 'Aqui é a Shogiraposa! Vamos estudar janggi juntos.', partial: 'Boa jogada! Mas a melhor é a seta verde.', wrong: 'Não é essa! A resposta é a seta verde.', hintSay: 'Dica: veja as peças nos anéis dourados.', opGoal: 'Qual é o melhor lance aqui?' },
-      de: { hi: 'Hier ist Shogifuchs! Lass uns zusammen Janggi lernen.', partial: 'Guter Zug! Aber am besten ist der grüne Pfeil.', wrong: 'Das ist es nicht! Die Antwort ist der grüne Pfeil.', hintSay: 'Tipp: Schau auf die Steine in den goldenen Ringen.', opGoal: 'Was ist hier der beste Zug?' },
-      ru: { hi: 'Это Сёгицунэ! Давай вместе изучать чанги.', partial: 'Хороший ход! Но лучший — зелёная стрелка.', wrong: 'Не то! Ответ — зелёная стрелка.', hintSay: 'Подсказка: смотри на фигуры в золотых кольцах.', opGoal: 'Какой здесь лучший ход?' },
-      tr: { hi: 'Ben Shogitsune! Birlikte janggi çalışalım.', partial: 'Güzel hamle! Ama en iyisi yeşil ok.', wrong: 'Bu değil! Cevap yeşil ok.', hintSay: 'İpucu: altın halkalardaki taşlara bak.', opGoal: 'Burada en iyi hamle hangisi?' },
-      id: { hi: 'Aku Shogitsune! Ayo belajar janggi bersama.', partial: 'Langkah bagus! Tapi yang terbaik panah hijau.', wrong: 'Bukan yang ini! Jawabannya panah hijau.', hintSay: 'Petunjuk: lihat bidak di cincin emas.', opGoal: 'Langkah terbaik di sini yang mana?' },
-      hi: { hi: 'मैं शोगित्सुने हूँ! चलो साथ में जांग्गी सीखें।', partial: 'अच्छी चाल! पर सबसे अच्छी हरे तीर वाली है।', wrong: 'बस थोड़ा सा! जवाब हरे तीर वाली चाल है।', hintSay: 'संकेत: सुनहरे घेरे वाले मोहरे देखो।', opGoal: 'यहाँ सबसे अच्छी अगली चाल कौन सी है?' },
-      ar: { hi: 'أنا شوغيتسوني! لنتعلّم الجانغي معًا.', partial: 'نقلة جيدة! لكن الأفضل هو السهم الأخضر.', wrong: 'ليست هذه! الإجابة هي السهم الأخضر.', hintSay: 'تلميح: انظر إلى القطع داخل الحلقات الذهبية.', opGoal: 'ما أفضل نقلة هنا؟' },
+      ja: { hi: 'チャンギパンダだよ！ いっしょにチャンギのお勉強をしよう。', partial: 'いい手だね。でもいちばんは緑の矢印の手なんだ。', wrong: 'ちがうみたい！ 正解は緑の矢印の手だよ。', hintSay: 'ヒントだよ。金の丸の駒に注目してみて。', opGoal: 'この局面、いちばん良い次の一手はどれかな？' },
+      en: { hi: "Janggipanda here! Let's study janggi together.", partial: 'A nice move! But the green arrow is the best.', wrong: 'Not this one! The green arrow is the answer.', hintSay: 'Psst — look at the pieces in the gold rings!', opGoal: 'What is the best next move here?' },
+      zh: { hi: '我是棋盘团团！一起来学韩国象棋吧。', partial: '好棋！不过最好的是绿色箭头那一步。', wrong: '不对哦！正解是绿色箭头那一步。', hintSay: '提示：注意金色圆圈里的棋子。', opGoal: '这个局面，最好的下一步是哪一步？' },
+      'zh-TW': { hi: '我是棋盤團團！一起來學韓國象棋吧。', partial: '好棋！不過最好的是綠色箭頭那一步。', wrong: '不對喔！正解是綠色箭頭那一步。', hintSay: '提示：注意金色圓圈裡的棋子。', opGoal: '這個局面，最好的下一步是哪一步？' },
+      ko: { hi: '장기판다야! 같이 장기를 공부하자.', partial: '좋은 수야! 하지만 가장 좋은 건 초록 화살표 수야.', wrong: '아니에요! 정답은 초록 화살표 수야.', hintSay: '힌트: 금색 원 안의 말을 봐.', opGoal: '이 국면에서 가장 좋은 다음 수는?' },
+      es: { hi: '¡Soy Janggipanda! Estudiemos janggi juntos.', partial: '¡Buena jugada! Pero la mejor es la flecha verde.', wrong: '¡Esa no es! La respuesta es la flecha verde.', hintSay: 'Pista: mira las piezas con anillo dorado.', opGoal: '¿Cuál es la mejor jugada aquí?' },
+      fr: { hi: 'C’est Janggipanda ! Étudions le janggi ensemble.', partial: 'Joli coup ! Mais le meilleur, c’est la flèche verte.', wrong: 'Ce n’est pas ça ! La réponse est la flèche verte.', hintSay: 'Indice : regarde les pièces dans les anneaux dorés.', opGoal: 'Quel est le meilleur coup ici ?' },
+      pt: { hi: 'Aqui é o Janggipanda! Vamos estudar janggi juntos.', partial: 'Boa jogada! Mas a melhor é a seta verde.', wrong: 'Não é essa! A resposta é a seta verde.', hintSay: 'Dica: veja as peças nos anéis dourados.', opGoal: 'Qual é o melhor lance aqui?' },
+      de: { hi: 'Hier ist Janggipanda! Lass uns zusammen Janggi lernen.', partial: 'Guter Zug! Aber am besten ist der grüne Pfeil.', wrong: 'Das ist es nicht! Die Antwort ist der grüne Pfeil.', hintSay: 'Tipp: Schau auf die Steine in den goldenen Ringen.', opGoal: 'Was ist hier der beste Zug?' },
+      ru: { hi: 'Это Чангипанда! Давай вместе изучать чанги.', partial: 'Хороший ход! Но лучший — зелёная стрелка.', wrong: 'Не то! Ответ — зелёная стрелка.', hintSay: 'Подсказка: смотри на фигуры в золотых кольцах.', opGoal: 'Какой здесь лучший ход?' },
+      tr: { hi: 'Ben Janggipanda! Birlikte janggi çalışalım.', partial: 'Güzel hamle! Ama en iyisi yeşil ok.', wrong: 'Bu değil! Cevap yeşil ok.', hintSay: 'İpucu: altın halkalardaki taşlara bak.', opGoal: 'Burada en iyi hamle hangisi?' },
+      id: { hi: 'Aku Janggipanda! Ayo belajar janggi bersama.', partial: 'Langkah bagus! Tapi yang terbaik panah hijau.', wrong: 'Bukan yang ini! Jawabannya panah hijau.', hintSay: 'Petunjuk: lihat bidak di cincin emas.', opGoal: 'Langkah terbaik di sini yang mana?' },
+      hi: { hi: 'मैं जांगीपांडा हूँ! चलो साथ में जांग्गी सीखें।', partial: 'अच्छी चाल! पर सबसे अच्छी हरे तीर वाली है।', wrong: 'बस थोड़ा सा! जवाब हरे तीर वाली चाल है।', hintSay: 'संकेत: सुनहरे घेरे वाले मोहरे देखो।', opGoal: 'यहाँ सबसे अच्छी अगली चाल कौन सी है?' },
+      ar: { hi: 'أنا جانغيباندا! لنتعلّم الجانغي معًا.', partial: 'نقلة جيدة! لكن الأفضل هو السهم الأخضر.', wrong: 'ليست هذه! الإجابة هي السهم الأخضر.', hintSay: 'تلميح: انظر إلى القطع داخل الحلقات الذهبية.', opGoal: 'ما أفضل نقلة هنا؟' },
     },
     checkers: {
       ja: { hi: 'チェッカニだよ！ いっしょにチェッカーのお勉強をしよう。', partial: 'いい手だね。でもいちばんは緑の矢印の手なんだ。', wrong: 'ちがうみたい！ 正解は緑の矢印の手だよ。', hintSay: 'ヒントだよ。金の丸の駒に注目してみて。', opGoal: 'この局面、いちばん良い次の一手はどれかな？' },
@@ -4751,7 +4751,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-janggi-lessons', OKEY: null, data: null, I: null, V: {},
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../janggi/lessons.json?v=10'), fetch('../janggi/i18n.js?v=7').then(r => r.text()), jgScript(JG_ENG, () => window.JanggiEngine), jgScript('games/janggi-ls.js?v=9', () => window.AtlasJanggiLs), jgScript('games/janggi-pz.js?v=3', () => window.AtlasMini && window.AtlasMini.janggi)])
+      return (this.p = Promise.all([getJ('../janggi/lessons.json?v=10'), fetch('../janggi/i18n.js?v=7').then(r => r.text()), jgScript(JG_ENG, () => window.JanggiEngine), jgScript('games/janggi-ls.js?v=10', () => window.AtlasJanggiLs), jgScript('games/janggi-pz.js?v=6', () => window.AtlasMini && window.AtlasMini.janggi)])
         .then(([ls, tx]) => { const w = {}; try { new Function('window', tx)(w); } catch (e) { console.warn('[lessons3d] janggi texts', e); } this.I = w.I18N || {}; const D = (window.AtlasJanggiLs || {}).DONE || [];
           this.data = { ls: Object.assign({}, ls, { steps: ls.steps.filter(x => D.includes(x.id)) }) }; return this; })
         .catch(e => { this.p = null; throw e; }));
@@ -7679,9 +7679,9 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
   const FOXGEESE = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsFoxgeese) return res(); const sc = document.createElement('script'); sc.src = 'ls-foxgeese.js?v=2'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsFoxgeese.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
-  /* kōnane (2026-11-25 担当C): the data, チェッカニ's words and the board facts are in atlas/ls-konane.js (loaded the first time; only the
+  /* kōnane (2026-11-25 担当C): the data, パパモー's words and the board facts are in atlas/ls-konane.js (loaded the first time; only the
      lessons checked and rebuilt for the 3D, AtlasLsKonane.READY — tools/lesson-verify-konane.js --lessons) */
-  const KONANE = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsKonane) return res(); const sc = document.createElement('script'); sc.src = 'ls-konane.js?v=6'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  const KONANE = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsKonane) return res(); const sc = document.createElement('script'); sc.src = 'ls-konane.js?v=7'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsKonane.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   /* ugolki (2026-11-24 担当D): the data, モリフク's words and the board facts are in atlas/ls-ugolki.js (loaded the first time; only the
