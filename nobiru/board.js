@@ -353,8 +353,10 @@ function create(cv, opts) {
   let face = 'n', faceT = 0, dir = 2, shakeT = 0, bulge = null, wave = null, waveT = 0, fx = [], hintFx = null, deadFx = 0, blinkAt = 0, twinkleT = 0;
   const now = () => performance.now();
   function size() {
-    const r = cv.getBoundingClientRect(); dpr = Math.min(window.devicePixelRatio || 1, opts.mini ? 2 : 3);
-    const W = Math.max(40, Math.round(r.width * dpr)), H = Math.max(40, Math.round(r.height * dpr));
+    // (2026-12-05 ユーザー「次のステージに移動するとちっちゃくなる」) the layout size, not getBoundingClientRect: that one includes the
+    // clear card's lift (a scale that is still easing back when the next stage loads), and the room was laid out that small for good
+    const r = cv.getBoundingClientRect(), cw = cv.clientWidth || r.width, ch = cv.clientHeight || r.height; dpr = Math.min(window.devicePixelRatio || 1, opts.mini ? 2 : 3);
+    const W = Math.max(40, Math.round(cw * dpr)), H = Math.max(40, Math.round(ch * dpr));
     if (cv.width !== W) cv.width = W; if (cv.height !== H) cv.height = H;
     return { W, H };
   }

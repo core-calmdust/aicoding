@@ -2,7 +2,7 @@
    (http://nobi.test/<path> → the file; no server process needed). Other hosts (fonts, Firebase) are refused quickly. */
 'use strict';
 const path = require('path'), fs = require('fs');
-const { chromium } = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright'));
+const { chromium, devices } = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright'));
 const ROOT = path.join(__dirname, '../..');
 const BASE = 'http://nobi.test/';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.txt': 'text/plain' };
@@ -19,4 +19,4 @@ async function route(ctx) {
 }
 async function browser() { return chromium.launch({ args: ['--disable-gpu-vsync'] }); }
 async function context(b, o) { const ctx = await b.newContext(o); await route(ctx); return ctx; }
-module.exports = { browser, context, route, BASE, ROOT };
+module.exports = { devices, browser, context, route, BASE, ROOT };
