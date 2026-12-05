@@ -85,6 +85,11 @@ const CSS = `
 @media (max-height: 560px){.modal:has(.rt) > :not(:has(.rt)):not(.rt), .modal:has(.rt) :has(.rt) > :not(:has(.rt)):not(.rt){display:none!important}}
 /* small phones upright (360×740 …): the same on the board pages only (the intro and the last page keep the game's tabs) */
 @media (max-width: 520px) and (max-height: 760px){.modal:has(.rt-main.has-board) > :not(:has(.rt)):not(.rt), .modal:has(.rt-main.has-board) :has(.rt) > :not(:has(.rt)):not(.rt){display:none!important}}
+/* (2026-12-05) touch screens: the game's own rows in the rules dialog (ルール／レッスン tabs, the rule-set pills of the card games) are
+   44 px tall and the pills wrap onto a second line instead of running off the screen sideways */
+@media (pointer: coarse){.modal:has(.rt) button:not(.rt *){min-height:44px}
+  .modal:has(.rt) .rv-tabs{flex-wrap:wrap!important;overflow:visible!important;justify-content:center;row-gap:6px;column-gap:6px}
+  .modal:has(.rt) .rv-tabs button{padding-block:0;padding-inline:12px;flex:0 1 auto;white-space:nowrap;margin-inline:0!important}}
 /* (2026-12-05) the dialog never goes past the top of the screen (× stays on screen): it is no taller than the overlay that holds it
    (max-height:100%, some games make the overlay shorter than the window), centred with auto margins, below the notch */
 .modal:has(.rt){max-height:calc(100% - env(safe-area-inset-top, 0px))}
@@ -111,13 +116,13 @@ html.atlas-skin .rt{
 .rt:not(#_):not(#_) > .rt-hd{flex:none;display:flex;align-items:center;gap:10px;margin:0 0 8px;min-height:44px}
 .rt:not(#_):not(#_) .rt-count{flex:none;font:700 15px/1 ui-rounded,'SF Pro Rounded',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--rt-ink);letter-spacing:.02em;white-space:nowrap;min-width:2.6em}
 .rt:not(#_):not(#_) .rt-count small{font-size:14px;color:var(--rt-sub);font-weight:600;margin-inline-start:2px}
-.rt:not(#_):not(#_) .rt-seg{flex:1 1 auto;min-width:0;display:flex;gap:0;direction:ltr}
+.rt:not(#_):not(#_) .rt-seg{flex:1 1 auto;min-width:0;display:flex;gap:0;direction:ltr;height:44px;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:10px;touch-action:manipulation}
 html[lang=ar] .rt:not(#_):not(#_) .rt-seg{direction:rtl}
-.rt:not(#_):not(#_) .rt-seg button{flex:1 1 0;min-width:0;height:34px;padding:0;margin:0;border:0;background:none;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent;box-shadow:none;border-radius:0;transform:none}
-.rt:not(#_):not(#_) .rt-seg button::before{content:'';position:absolute;left:1.5px;right:1.5px;top:50%;height:5px;margin-top:-2.5px;border-radius:5px;background:var(--rt-line);transition:background .25s,height .25s,margin .25s}
-.rt:not(#_):not(#_) .rt-seg button.ok::before{background:color-mix(in srgb,var(--rt-acc) 55%,transparent)}
-.rt:not(#_):not(#_) .rt-seg button.cur::before{height:9px;margin-top:-4.5px;background:var(--rt-acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--rt-acc) 22%,transparent)}
-.rt:not(#_):not(#_) .rt-seg button:focus-visible{outline:2px solid var(--rt-acc);outline-offset:1px}
+.rt:not(#_):not(#_) .rt-seg > span{flex:1 1 0;min-width:0;height:100%;position:relative;pointer-events:none}
+.rt:not(#_):not(#_) .rt-seg > span::before{content:'';position:absolute;left:1.5px;right:1.5px;top:50%;height:5px;margin-top:-2.5px;border-radius:5px;background:var(--rt-line);transition:background .25s,height .25s,margin .25s}
+.rt:not(#_):not(#_) .rt-seg > span.ok::before{background:color-mix(in srgb,var(--rt-acc) 55%,transparent)}
+.rt:not(#_):not(#_) .rt-seg > span.cur::before{height:9px;margin-top:-4.5px;background:var(--rt-acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--rt-acc) 22%,transparent)}
+.rt:not(#_):not(#_) .rt-seg:focus-visible{outline:2px solid var(--rt-acc);outline-offset:1px}
 .rt:not(#_):not(#_) .rt-x{flex:none;width:44px;height:44px;margin:0;padding:0;display:grid;place-items:center;border-radius:var(--rt-br,14px);border:1px solid var(--rt-btn-bd);background:var(--rt-btn);color:var(--rt-btn-ink);cursor:pointer;box-shadow:none}
 .rt:not(#_):not(#_) .rt-x svg{width:18px;height:18px}
 /* ---- middle ---- */
@@ -331,7 +336,7 @@ html[lang=ar] .rt-body,html[lang=ar] .rt h2.rt-title,html[lang=ar] .rt-task,html
   .rt:not(#_):not(#_).rt-row.rt-nocount:has(> .rt-main.has-board) > .rt-hd .rt-count{display:none}
   /* (still too narrow — a very long tour: the bar is only a picture of the progress; Back / Next and swiping move the pages) */
   .rt:not(#_):not(#_).rt-row.rt-segthin > .rt-hd .rt-seg{pointer-events:none}
-  .rt:not(#_):not(#_).rt-row.rt-segthin > .rt-hd .rt-seg button::before{left:.5px;right:.5px}
+  .rt:not(#_):not(#_).rt-row.rt-segthin > .rt-hd .rt-seg > span::before{left:.5px;right:.5px}
   .rt:not(#_):not(#_) .rt-main.has-board > .rt-side.rt-more{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent)}
   .rt:not(#_):not(#_).rt-row > .rt-main.has-board > .rt-board{align-self:end}
   .rt:not(#_):not(#_).rt-row > .rt-main.has-board > .rt-side{align-self:stretch;margin-bottom:54px}
@@ -403,7 +408,7 @@ function create(o) {
   const val = x => TW(typeof x === 'function' ? x() : x);
   const pages = o.pages.concat([{ id: '_finish', finish: true }]);
   const get = () => { try { return JSON.parse(localStorage.getItem(o.store) || '{}'); } catch (e) { return {}; } };
-  const mark = id => { const d = get(); if (d[id]) return; d[id] = 1; try { localStorage.setItem(o.store, JSON.stringify(d)); } catch (e) {} const m = mount(); const b = m && m.querySelector(`.rt-seg button[data-rt="${pages.findIndex(x => x.id === id)}"]`); if (b) b.classList.add('ok'); if (o.onMark) o.onMark(id); };
+  const mark = id => { const d = get(); if (d[id]) return; d[id] = 1; try { localStorage.setItem(o.store, JSON.stringify(d)); } catch (e) {} const m = mount(); const b = m && m.querySelector(`.rt-seg [data-rs="${pages.findIndex(x => x.id === id)}"]`); if (b) b.classList.add('ok'); if (o.onMark) o.onMark(id); };
   let gen = 0, timers = [];
   const tour = { page: 0 };
   function stop() { gen++; timers.forEach(clearTimeout); timers = []; const P = pages[tour.page]; if (P && P.teardown) try { P.teardown(); } catch (e) {} }
@@ -413,7 +418,9 @@ function create(o) {
     const P = pages[tour.page], n = pages.length, done = get();
     const v = o.variant || (() => { try { return localStorage.getItem('rt-variant'); } catch (e) { return null; } })() || 'a';
     let h = `<div class="rt" data-rtv="${esc(v)}"><div class="rt-hd"><div class="rt-count" aria-live="polite">${tour.page + 1}<small>/ ${n}</small></div>` +
-      `<div class="rt-seg" role="tablist">${pages.map((x, j) => `<button type="button" role="tab" data-rt="${j}" class="${j === tour.page ? 'cur' : ''} ${done[x.id] ? 'ok' : ''}" aria-selected="${j === tour.page}" aria-label="${esc(tx('step', { n: j + 1 }))}"></button>`).join('')}</div>` +
+      // (2026-12-05) one control 44 px tall (not a row of thin buttons): a tap at a part of it opens that page; with the keyboard it takes the
+      // focus (Tab) and ← → / Home / End move through the pages
+      `<div class="rt-seg" role="slider" tabindex="0" aria-valuemin="1" aria-valuemax="${n}" aria-valuenow="${tour.page + 1}" aria-label="${esc(tx('step', { n: tour.page + 1 }))}">${pages.map((x, j) => `<span data-rs="${j}" class="${j === tour.page ? 'cur' : ''} ${done[x.id] ? 'ok' : ''}"></span>`).join('')}</div>` +
       `<button type="button" class="rt-x" data-rt-act="close" aria-label="${esc(tx('close'))}">${IC.x}</button></div><div class="rt-main${P.setup ? ' has-board' : ''}${P.finish ? ' rt-finpage' : ''}">`;
     if (P.finish) {
       // all the tasks cleared: the big check and 「これで遊べます！」. Not yet: a ring filled as far as done, how many pages are left
@@ -430,7 +437,9 @@ function create(o) {
       h += P.setup ? `<div class="rt-side"><div class="rt-text">${tx0}</div><div class="rt-task"></div></div><div class="rt-board"></div>` : tx0;
     }
     h += `</div><div class="rt-bar"><button type="button" data-rt-act="prev" ${tour.page === 0 ? 'disabled' : ''}>${IC.prev}<span>${esc(tx('prev'))}</span></button><button type="button" class="go" data-rt-act="next" ${tour.page === n - 1 ? 'disabled' : ''}><span>${esc(tx('next'))}</span>${IC.next}</button></div></div>`;
+    const segF = !!(document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('rt-seg') && m.contains(document.activeElement));
     m.innerHTML = h;
+    if (segF) { const s2 = m.querySelector('.rt-seg'); if (s2) s2.focus({ preventScroll: true }); }   // (moving with ← → on the step bar keeps the focus there)
     if (!layout() && P.setup) {   // the dialog is not laid out yet (still hidden): draw again once it has its size
       const my = gen; let k = 0;
       const again = () => { if (gen !== my + 1 && gen !== my) return; const mm = mount(), mn = mm && mm.querySelector('.rt-main'); if (mn && mn.clientWidth > 40 && mn.clientHeight > 40) render(); else if (++k < 60) requestAnimationFrame(again); };
@@ -629,6 +638,8 @@ function create(o) {
   }
   function onClick(e) {
     const m = mount(); if (!m || !m.contains(e.target)) return;
+    const sg = e.target.closest('.rt-seg'); if (sg && m.contains(sg)) { const sp = [...sg.children], r = sg.getBoundingClientRect(), rtl = getComputedStyle(sg).direction === 'rtl';
+      let x = (e.clientX - r.left) / r.width; if (rtl) x = 1 - x; return go(Math.max(0, Math.min(sp.length - 1, Math.floor(x * sp.length)))); }
     const b = e.target.closest('[data-rt],[data-rt-act],[data-rt-intro]'); if (!b || !m.contains(b)) return;
     if (b.dataset.rt !== undefined) return go(+b.dataset.rt);
     if (b.dataset.rtIntro !== undefined) { tour.introTab = b.dataset.rtIntro; const mn = m.querySelector('.rt-main'); if (mn) introTabs(mn); return; }
@@ -663,6 +674,7 @@ function create(o) {
       return;
     }
     const focBtn = ae && mt && mt.contains(ae) && (ae.tagName === 'BUTTON' || ae.tagName === 'A' || /^(button|tab|option|radio|checkbox)$/.test(ae.getAttribute('role') || ''));
+    if (ae && ae.classList && ae.classList.contains('rt-seg') && mt && mt.contains(ae) && (e.key === 'Home' || e.key === 'End')) { e.preventDefault(); e.stopImmediatePropagation(); go(e.key === 'Home' ? 0 : pages.length - 1); return; }
     if (e.key === 'Enter' && focBtn) return;
     if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); if (ae) ae.blur(); go(tour.page + 1); return; }
     if (e.key === 'PageDown') { e.preventDefault(); e.stopImmediatePropagation(); go(tour.page + 1); return; }

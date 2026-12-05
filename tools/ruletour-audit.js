@@ -26,7 +26,7 @@ for (const g of GAMES) {
   if (PHONEONLY) { RUNS.push({ g, lang: 'ja', skin: '', mob: 1, sizes: PHONE }); continue; }
   RUNS.push({ g, lang: 'ja', skin: '', mob: 1, sizes: QUICK ? [[390, 844]] : PHONE });
   RUNS.push({ g, lang: 'ja', skin: '', mob: 0, sizes: QUICK ? [[1366, 768]] : PC });
-  if (!QUICK) for (const lang of LITE ? ['ar'] : ['en', 'ar', 'de', 'ru']) RUNS.push({ g, lang, skin: '', mob: 1, sizes: [[390, 844]] });
+  if (!QUICK) for (const lang of LITE ? ['ar'] : ['en', 'ar', 'de', 'ru', 'hi']) RUNS.push({ g, lang, skin: '', mob: 1, sizes: [[390, 844]] });
   if ((!QUICK && !LITE) || process.argv.includes('--atlas')) { RUNS.push({ g, lang: 'ja', skin: 'atlas', mob: 1, sizes: [[390, 844]] }); RUNS.push({ g, lang: 'ja', skin: 'atlas', mob: 0, sizes: [[1366, 768]] }); }
 }
 // 旧版の ruletour.js（2026-12-04 以前）でも同じように出る、ゲーム本体のエラー（ルールコースとは別の不具合。報告済み）
@@ -59,8 +59,7 @@ function measure(mob) {
   const modal = rt.closest('.modal') || rt.parentElement, mr = R(modal);
   // primary controls: ≥ 44 × 44
   rt.querySelectorAll('.rt-bar button, .rt-x, .rt-again, .rt-finish button').forEach(b => { if (!shown(b)) return; const r = R(b); if (r.height < 43.5 || r.width < 43.5) bad.push(`タップ領域 ${Math.round(r.width)}×${Math.round(r.height)}: ${nm(b)}`); });
-  rt.querySelectorAll('.rt-seg button').forEach(b => { if (getComputedStyle(b).pointerEvents === 'none') return;   // (a picture of the progress only, not a control)
-    const r = R(b); if (r.height < 31.5 || r.width < 10.5) bad.push(`ステップ帯が小さい ${Math.round(r.width)}×${Math.round(r.height)}`); });
+  { const sg = rt.querySelector('.rt-seg'); if (sg && getComputedStyle(sg).pointerEvents !== 'none') { const r = R(sg), n = sg.children.length; if (r.height < 43.5) bad.push(`ステップ帯の高さが44px未満 ${Math.round(r.height)}`); if (r.width / n < 10.5) bad.push(`ステップ帯の1区切りが細い ${(r.width / n).toFixed(1)}px`); } }
   // text: off screen / outside the dialog, cut, wrapped button labels, tiny text
   const board = rt.querySelector('.rt-main > .rt-board');
   rt.querySelectorAll('h2, p, b, span, small, button, li, .rt-body, .rt-q, .rt-msg, .rt-count').forEach(el => {
