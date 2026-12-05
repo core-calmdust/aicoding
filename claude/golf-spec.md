@@ -65,7 +65,7 @@ URL：https://core-calmdust.github.io/aicoding/atlas/#games/golf
 - 手番の持ち時間は共通の時計（HUD に残り秒）。ホール間のスコアカードは自動で閉じる。終局は打数の少ない方の勝ち（同数は引き分け）。
 
 ## アトラモ（AIのボス、2026-12-04）
-`atlas/npc/roster.js` の `BOSSES.golf`（`LEVELS.golf = 20`）、称号とまめちしきは `atlas/npc/t/<lang>.js`（14言語）、3Dは `atlas/avatars/sp-boss.js` の `gfBody`（`m.gf` で体を選ぶ）、画像は `images/atlas/av/boss-golf-<n>-<tier>.webp`（`atlas/tools/bosses.html` で描画→256px）。
+`atlas/npc/roster.js` の `BOSSES.golf`（`LEVELS.golf = 20`）、称号とまめちしきは `atlas/npc/t/<lang>.js`（14言語）、3Dは `atlas/avatars/boss/golf.js` の `gfBody`（`m.body` で体を選ぶ。2026-12-05 に sp-boss.js から分離、手順は `claude/atlamo-howto.md`）、画像は `images/atlas/av/boss-golf-<n>-<tier>.webp`（`atlas/tools/bosses.html` で描画→256px）。
 - ユーザー指示（2026-12-04）：動物にゴルフの小物を付けるのではなく、麻雀のクジャクパイのように**体そのものがゴルフの道具・場所**。Lv が上がるほど強そう・豪華に。R で帽子や道具が増え、SR で衣装、SSR/UR は金と星。
 | Lv | 名前 | 体 |
 |---|---|---|
@@ -78,8 +78,8 @@ URL：https://core-calmdust.github.io/aicoding/atlas/#games/golf
 | 19–20 | ルナディンプ（Lunadimple、UR） | 月がゴルフボールになった頭（クレーターのディンプル）、宇宙服の首輪、6番アイアン。SR グリーンジャケットとピン、UR ガラスのヘルメット・マント。1971年のアラン・シェパードがモチーフ |
 - まめちしき：1764年オールドコースの18ホール化／「パー」の語源（1870年）／1971年2月6日アポロ14号の月面ゴルフ／1867年セント・アンドリュースの「ヒマラヤ」（ミニゴルフの元祖とされる）。
 
-- セリフ（2026-12-04 ユーザー「お堅い」）：7体それぞれ専用の口調 `voice.golf1`〜`golf7`（`atlas/npc/t/<lang>.js`、14言語、各13行：greet2・lead2・even・behind2・losing・gain・slip・win・lose・draw）。ティーピコ＝語尾「ピコ」、スコアリー＝数えるの大好き、フラッピン＝パタパタいたずら、ヘクシバ＝熱血の芝、バグディ＝商売上手なキャディ、カートロン＝クールな「ブロロン」、ルナディンプ＝月から来た陽気な王者。
-- ルールの案内役グリンモ：体そのものが生きたパッティンググリーン（芝目のドーム、ふちの芝、カップと旗、ゴルフボールの手、ティーの足）。画像 `images/atlas/av/greenmo-1.webp`（`gfBody` の `gf: 'greenmo'`）。ヒストリアは差し替え済み。グリーン設定はやめる。
+- セリフ（2026-12-04 ユーザー「お堅い」）：7体それぞれ専用の口調 `voice.golf1`〜`golf7`（`atlas/npc/v/<lang>/golf.js`、2026-12-05 に t/ から分離、14言語、各13行：greet2・lead2・even・behind2・losing・gain・slip・win・lose・draw）。ティーピコ＝語尾「ピコ」、スコアリー＝数えるの大好き、フラッピン＝パタパタいたずら、ヘクシバ＝熱血の芝、バグディ＝商売上手なキャディ、カートロン＝クールな「ブロロン」、ルナディンプ＝月から来た陽気な王者。
+- ルールの案内役グリンモ：体そのものが生きたパッティンググリーン（芝目のドーム、ふちの芝、カップと旗、ゴルフボールの手、ティーの足）。画像 `images/atlas/av/greenmo-1.webp`（`boss/golf.js` の `AtlasBoss3D.guide('greenmo', …)`、`node tools/boss-render.js --id greenmo-1`）。ヒストリアは差し替え済み。グリーン設定はやめる。
 
 ## ヒストリア（2026-12-04、同日に組み直し）
 - `atlas/historia/s/golf.json`・`atlas/historia/<lang>/golf.json`（14言語）。案内役はグリンモ（`av/mole-1`）。ユーザーの指摘（ゴルフの説明が多い）を受け、**卓上・盤上・画面のゴルフゲームの歴史**を軸にし、実在のゴルフ史は短く。ゲーム名は本文でほぼ出さない。

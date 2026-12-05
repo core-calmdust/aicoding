@@ -1638,13 +1638,13 @@
   // the AI boss of a level band (npc/roster.js): a header above the band's first level in the level sheet
   function bossHead(g, n, cur) {
     const N = window.AtlasNPC, L = N && N.BOSSES && N.BOSSES[g];
-    if (!L || (N.isCel(g, n) ? n !== N.CEL[g] + 1 : (n - 1) % 3)) return '';   // (the celestial levels: one head, above the first of them)
+    if (!L || !(N.head ? N.head(g, n) : (N.isCel(g, n) ? n === N.CEL[g] + 1 : (n - 1) % 3 === 0))) return '';   // (the celestial levels: one head, above the first of them)
     const i = N.band(g, n), b = L[i], top = N.top(g, i), on = N.band(g, cur) === i;
-    return `<div class="lvs-boss${top ? ' ur' : ''}${b.cel ? ' cel' : ''}${on ? ' on' : ''}" data-bi="${i}"><img src="../images/atlas/av/${N.bossId(g, i)}-${top ? 3 : 2}.webp?v=1" alt="" loading="lazy"><div><span>${esc(N.range(g, i))}${top ? ' <i>UR</i>' : ''}</span><b>${esc(b.n[lang] || b.n.en)}</b><small></small></div></div>`;
+    return `<div class="lvs-boss${top ? ' ur' : ''}${b.cel ? ' cel' : ''}${on ? ' on' : ''}" data-bi="${i}"><img src="../images/atlas/av/${N.bossId(g, i)}-${top ? 3 : 2}.webp?v=${(N.avv && N.avv(g)) || 1}" alt="" loading="lazy"><div><span>${esc(N.range(g, i))}${top ? ' <i>UR</i>' : ''}</span><b>${esc(b.n[lang] || b.n.en)}</b><small></small></div></div>`;
   }
   function bossImg(g, n) {   // the level's boss, small, in the level button (the N / R / SR a win there gives)
     const N = window.AtlasNPC; if (!N || !N.tier || !(N.BOSSES || {})[g] || !n) return '';
-    return `<img class="lvb" src="../images/atlas/av/${N.bossId(g, N.band(g, n))}-${N.tier(g, n) < 0 ? 3 : N.tier(g, n)}.webp?v=1" alt="">`;
+    return `<img class="lvb" src="../images/atlas/av/${N.bossId(g, N.band(g, n))}-${N.tier(g, n) < 0 ? 3 : N.tier(g, n)}.webp?v=${(N.avv && N.avv(g)) || 1}" alt="">`;
   }
   function bossOwn(g, n) { const N = window.AtlasNPC; if (!N || !N.tier || !(N.BOSSES || {})[g] || N.tier(g, n) < 0) return false; return (W.owned || []).includes(`av-${N.bossId(g, N.band(g, n))}-${N.tier(g, n)}`); }
   function bossRw(g, n) {   // what a win at this level gives: the boss's N / R / SR (dimmed once owned; the ✓ sits after the name — 2026-11-10)
