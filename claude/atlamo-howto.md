@@ -27,6 +27,9 @@
 - roster（`atlas/npc/roster.js` の `BOSSES.<game>`）の各ボスの spec を `{ body: '<種類>', c: [主色, 第2色, アクセント], hc: [...], cape: ... }` にする。`body` がある game は、`atlas/avatars/sp-boss.js` がツールのページ（`atlas/tools/bosses.html`・`icons.html`）で `boss/<game>.js` を自動で読み込む（ページに足す作業は不要）。
 - 共通部品は `AtlasBoss3D.kit`（`sp-boss.js` の末尾で一覧）。ゲーム専用の帽子・持ち物を足すなら、自分のファイルの中で `HATS.xxx = …` / `PROPS.xxx = …`（名前はゲーム名を前につけて衝突を避ける）。
 - 段階の目安：R で帽子・道具、SR で衣装（R と並べて違いがはっきり見えること）、SSR/UR は金（`goldM()`）と星（golf.js の `gfStars`）。最上位（`sp.rank >= .99`）は UR らしく。
+- 段階の表し方（2026-12-05 方針変更、4担当共通）：共通のマント・光輪・台座で表すと後付けに見えるので、**体（ゲームの道具）そのものの格上げ**で表す。N＝普段使いの素材 → R＝付属品が増える／職人の品（象嵌・彫り・縁取り、駒や模様が増える）→ SR＝素材の格上げと形の発展（漆・磁器・真鍮・銀・ファイアンス、記念版・王侯の特注品）→ SSR/UR＝宝物の格（深い金・宝石・螺鈿・水晶。元の模様は残す）。縮小表示（40〜48px）で4段が見分けられること。
+  - 担当A の8ゲーム（domino・diamond・carrom・crokinole・peg・goose・ludo・ur）の作り：各ファイルの先頭で `goldM` を深い金に差し替え（kit の goldM は淡い）、`LAC(hex)`（漆の艶）・`BRASS()`・`NACRE()`（螺鈿）を定義。体の主な素材を `L ? goldM() : R2 ? LAC(..)/BRASS() : 元の素材` に。平らな面には `ladder(g, tier, p, w, h)`（R 骨の象嵌の縁 → SR 真鍮の縁 → SSR/UR 金の縁と宝石、kit.bezel を使う）。アクセント色 AC は SSR/UR で宝石（gemM）。
+  - SSR/UR の飾り：`kit.tierUp(g, tier, { motif, n, arc, ring: false, dais: 0 })` で、頭の後ろの弧にそのゲームのモチーフ（ドミノ＝金の牌、ダイヤモンド＝金の玉と六芒星、キャロム＝金のコマと赤いクイーン、クロキノール＝金のカエデ、ペグ＝金の玉とペグ、ガチョウ＝金の羽根、ルドー＝4色の星、ウル＝ロゼット）だけを並べる。共通の金の輪と台座は使わない（tierUp の既定はそのまま。ring・dais・arc・sparkle の指定で外せる）。
 - 既存の体を `sp-boss.js` に持っているゲーム（domino の `dmTileBody`、diamond の `dmMarble`、riichi・gbmj の麻雀部品、cube4 の `cube*` の ex）は、そのゲームの担当が自分の `boss/<game>.js` に移し、`sp-boss.js` からその部分だけを消す（ほかのゲームの部分に触らない）。
 
 ## 2. 画像の書き出し

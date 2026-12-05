@@ -37,8 +37,8 @@
     amazons: { guide: '../images/atlas/av/frog-0.webp', name: { ja: 'ケロ', en: 'Kero', zh: '呱呱', 'zh-TW': '呱呱', ko: '케로', es: 'Kero', fr: 'Kero', pt: 'Kero', de: 'Kero', hi: 'केरो', ar: 'كيرو', ru: 'Керо', id: 'Kero', tr: 'Kero' } },
     fanorona: { guide: '../images/atlas/g-crab.webp', name: {"ja":"チェッカニ","en":"Checkrab","zh":"跳棋蟹","zh-TW":"跳棋蟹","ko":"체카니","es":"Checkrab","fr":"Checkrab","pt":"Checkrab","de":"Checkrab","hi":"चेकरैब","ar":"تشيكراب","ru":"Чекраб","id":"Checkrab","tr":"Checkrab"} },   // (the guide of atlas/rules/fanorona.js)
     agon: { guide: '../images/atlas/g-gold.webp', name: {"ja":"キンダイスン","en":"Goldpup","zh":"金骰子汪","zh-TW":"金骰子汪","ko":"킨다이슨","es":"Goldpup","fr":"Goldpup","pt":"Goldpup","de":"Goldpup","hi":"गोल्डपप","ar":"غولد باب","ru":"Голдпап","id":"Goldpup","tr":"Goldpup"} },   // (the guide of atlas/rules/agon.js)
-    uttt: { guide: '../images/atlas/av/renju-0.webp', name: { ja: 'レンジリル', en: 'Renjirrel', zh: '连珠栗栗', 'zh-TW': '連珠栗栗', ko: '렌지릴', es: 'Renjirrel', fr: 'Renjirrel', pt: 'Renjirrel', de: 'Renjirrel', ru: 'Рэндзирел', tr: 'Renjirrel', id: 'Renjirrel', hi: 'रेंजिरल', ar: 'رينجيريل' } },
-    breakthrough: { guide: '../images/atlas/av/bishop-0.webp', name: { ja: 'ビショパカ', en: 'Bishpaca', zh: '主教驼驼', 'zh-TW': '主教駝駝', ko: '비쇼파카', es: 'Bishpaca', fr: 'Bishpaca', pt: 'Bishpaca', de: 'Bishpaca', ru: 'Бишпака', tr: 'Bishpaca', id: 'Bishpaca', hi: 'बिशपाका', ar: 'بيشباكا' } },   // (ビショパカ, the guide of atlas/rules/breakthrough.js, 2026-12-05)
+    uttt: { guide: '../images/atlas/av/slaton-1.webp', name: { ja: 'スレートン', en: 'Slaton', zh: '石板板', 'zh-TW': '石板板', ko: '슬레이톤', es: 'Slaton', fr: 'Slaton', pt: 'Slaton', de: 'Slaton', ru: 'Слейтон', tr: 'Slaton', id: 'Slaton', hi: 'स्लेटन', ar: 'سليتون' } },   // (スレートン, the guide of atlas/rules/uttt.js — 2026-12-05 2nd pass, was レンジリル)
+    breakthrough: { guide: '../images/atlas/av/goaltan-1.webp', name: { ja: 'ゴールタン', en: 'Goaltan', zh: '终点格格', 'zh-TW': '終點格格', ko: '고루탄', es: 'Goaltan', fr: 'Goaltan', pt: 'Goaltan', de: 'Goaltan', ru: 'Голтан', tr: 'Goaltan', id: 'Goaltan', hi: 'गोलटन', ar: 'غولتان' } },   // (ゴールタン, the guide of atlas/rules/breakthrough.js — 2026-12-05 2nd pass, was ビショパカ)
     latrunculi: { guide: '../images/atlas/av/pawn-0.webp', name: { ja: 'ポンメェ', en: 'Pawnlamb', zh: '小兵咩', 'zh-TW': '小兵咩', ko: '폰메', es: 'Pawnlamb', fr: 'Pawnlamb', pt: 'Pawnlamb', de: 'Pawnlamb', hi: 'पॉनलैंब', ar: 'باون لامب', ru: 'Понлэмб', id: 'Pawnlamb', tr: 'Pawnlamb' } },   // (ポンメェ, the guide of atlas/rules/latrunculi.js)
     ugolki: { guide: '../images/atlas/g-owl.webp', name: { ja: 'モリフク', en: 'Millowl', zh: '方阵猫头鹰', 'zh-TW': '方陣貓頭鷹', ko: '모리후쿠', es: 'Millowl', fr: 'Millowl', pt: 'Millowl', de: 'Millowl', hi: 'मिलआउल', ar: 'ميل أول', ru: 'Миллоул', id: 'Millowl', tr: 'Millowl' } },   // (モリフク, the guide of atlas/rules/ugolki.js)
     konane: { guide: '../images/atlas/av/papamoo-1.webp', name: {"ja":"パパモー","en":"Papamoo","zh":"石盘哞哞","zh-TW":"石盤哞哞","ko":"파파모","es":"Papamoo","fr":"Papamoo","pt":"Papamoo","de":"Papamoo","hi":"पापामू","ar":"بابامو","ru":"Папаму","id":"Papamoo","tr":"Papamoo"} },   // (the guide of atlas/rules/konane.js: パパモー, 2026-12-05)
@@ -956,7 +956,7 @@
      the most stubborn defence, engine duelGood / duelReply; 「守り切れ」 def = the one move after which the attacker has no win within
      P.def, engine duelReplies; breakthrough/app.js puzzleMove · pzDefMove), the full game's records 'aicoding-breakthrough-puzzles'
      { '<theme>-<j>': stars }. Texts: breakthrough/i18n-bt.js (a sandbox, over the checkers words the page reuses); on the 3D table
-     ビショパカ's words (atlas/games/breakthrough-pz.js AtlasBtPz). ---------- */
+     ゴールタン's words (atlas/games/breakthrough-pz.js AtlasBtPz). ---------- */
   BOOK.breakthrough = {
     url: '../breakthrough/puzzles.json?v=1', KEY: 'aicoding-breakthrough-puzzles', LAST: 'aicoding-breakthrough-pz-last', data: null, I: null,
     ICO: { Win: '<path d="M5 18h14M6 18l-1-9 4 3 3-6 3 6 4-3-1 9"/>', Def: '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/>', Tac: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>' },
@@ -984,7 +984,7 @@
   };
   /* ---------- uttt (2026-12-05): uttt/puzzles.json (「N手で大盤に3つ並べる」 w1…w4 · send · free = a win within N against the most
      stubborn defence, engine duelGood / duelReply; uttt/app.js puzzleMove), the full game's records 'aicoding-uttt-puzzles'
-     { '<theme>-<j>': stars }. Texts: uttt/i18n-ut.js + i18n-ut-more.js (a sandbox), a few lines of レンジリル (UTX in start()). ---------- */
+     { '<theme>-<j>': stars }. Texts: uttt/i18n-ut.js + i18n-ut-more.js (a sandbox), a few lines of スレートン (UTX in start()). ---------- */
   BOOK.uttt = {
     url: '../uttt/puzzles.json?v=1', KEY: 'aicoding-uttt-puzzles', LAST: 'aicoding-uttt-pz-last', data: null, I: null,
     ICO: { Win: '<path d="M5 18h14M6 18l-1-9 4 3 3-6 3 6 4-3-1 9"/>', Tac: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>' },
@@ -2695,23 +2695,23 @@
     /* アルティメット三目並べのパズル (2026-12-05; = uttt/app.js puzzleMove). 「N手で大盤に3つ並べる」: the moves that still win within the
        moves left are the engine's duelGood (asked in the engine worker, as the 2D); after a right move the defender answers with its most
        stubborn reply (duelReply, gold) and the player goes on. After a move off the solution the defender's reply is played (red) and
-       レンジリル says what it did (the 2D's pz.why.took / far: the board it won, where it sends you). The right move is never shown by itself.
+       スレートン says what it did (the 2D's pz.why.took / far: the board it won, where it sends you). The right move is never shown by itself.
        The moves are named by the colour of their mark on the board (no coordinates on the 3D table). */
     const UTX = {
-      ja: { hi: 'やあ、レンジリルだよ！ 大盤に3つ並べる読みのパズル、いっしょに解こう！', show: '答えの手順を見せるね。', done: 'これが答えの手順だよ。「もう一度」で自分でもやってみて！', hint2: '金色の点線で囲んだ小盤から始める手があるよ。' },
-      en: { hi: "Hi, Renjirrel here! Let's read our way to three in a row on the big board!", show: "Here's the winning line.", done: "That's the answer. Try it yourself with Retry!", hint2: 'A winning move starts in a small board framed by a gold dashed line.' },
-      zh: { hi: '嗨，我是连珠栗栗！一起来解在大棋盘上连成三个的谜题吧！', show: '来看看正确的走法。', done: '这就是答案。点“再来一次”自己试试吧！', hint2: '有一步好棋就在金色虚线框住的小棋盘里。' },
-      'zh-TW': { hi: '嗨，我是連珠栗栗！一起來解在大棋盤上連成三個的謎題吧！', show: '來看看正確的走法。', done: '這就是答案。點「再來一次」自己試試吧！', hint2: '有一步好棋就在金色虛線框住的小棋盤裡。' },
-      ko: { hi: '안녕, 렌지릴이야! 큰 판에 셋을 잇는 퍼즐을 같이 풀자!', show: '정답 수순을 보여 줄게.', done: '이게 정답 수순이야. "다시"로 직접 해 봐!', hint2: '금색 점선으로 둘러싼 작은 판에서 시작하는 수가 있어.' },
-      es: { hi: '¡Hola, soy Renjirrel! ¡Vamos a calcular hasta hacer tres en línea en el tablero grande!', show: 'Te muestro la secuencia ganadora.', done: 'Esa es la solución. ¡Inténtalo tú con «Otra vez»!', hint2: 'Hay una jugada ganadora en un tablerito rodeado por una línea discontinua dorada.' },
-      fr: { hi: 'Salut, c’est Renjirrel ! Calculons jusqu’à trois alignés sur la grande grille !', show: 'Voici la suite gagnante.', done: 'Voilà la solution. Essayez vous-même avec « Recommencer » !', hint2: 'Un coup gagnant commence dans une petite grille entourée d’un pointillé doré.' },
-      pt: { hi: 'Oi, sou o Renjirrel! Vamos calcular até fazer três em linha no tabuleiro grande!', show: 'Vou mostrar a sequência vencedora.', done: 'Essa é a resposta. Tente você mesmo com «De novo»!', hint2: 'Há um lance vencedor num tabuleirinho cercado por uma linha tracejada dourada.' },
-      de: { hi: 'Hallo, ich bin Renjirrel! Lass uns bis zu drei in einer Reihe auf dem großen Brett rechnen!', show: 'Ich zeige dir die Gewinnfolge.', done: 'Das ist die Lösung. Versuch es selbst mit „Nochmal“!', hint2: 'Ein Gewinnzug beginnt in einem kleinen Brett mit gestricheltem Goldrahmen.' },
-      ru: { hi: 'Привет, я Рэндзирел! Давай просчитаем путь к трём в ряд на большом поле!', show: 'Покажу выигрышную последовательность.', done: 'Вот решение. Попробуй сам — «Ещё раз»!', hint2: 'Выигрывающий ход начинается в малом поле с золотой пунктирной рамкой.' },
-      tr: { hi: 'Selam, ben Renjirrel! Büyük tahtada üçü yan yana getirmeyi birlikte okuyalım!', show: 'Kazanan sırayı göstereyim.', done: 'Cevap bu. "Tekrar" ile kendin dene!', hint2: 'Kazanan bir hamle altın kesikli çizgiyle çevrili küçük tahtada başlıyor.' },
-      id: { hi: 'Hai, aku Renjirrel! Ayo hitung sampai tiga sejajar di papan besar!', show: 'Kutunjukkan urutan yang menang.', done: 'Itulah jawabannya. Coba sendiri dengan "Ulangi"!', hint2: 'Ada langkah menang yang dimulai di papan kecil berbingkai garis putus-putus emas.' },
-      hi: { hi: 'नमस्ते, मैं रेंजिरल! चलो बड़े बोर्ड पर तीन एक कतार में लाने की पहेली हल करें!', show: 'जीतने वाला क्रम दिखाता हूँ।', done: 'यही जवाब है। "फिर से" से खुद आज़माओ!', hint2: 'एक जीतने वाली चाल सुनहरी बिंदीदार रेखा से घिरे छोटे बोर्ड में शुरू होती है।' },
-      ar: { hi: 'مرحبًا، أنا رينجيريل! لنحسب الطريق إلى ثلاث في صف على الرقعة الكبيرة!', show: 'سأريك التسلسل الفائز.', done: 'هذا هو الحل. جرّبه بنفسك بزر «مرة أخرى»!', hint2: 'هناك نقلة فائزة تبدأ في رقعة صغيرة محاطة بخط ذهبي متقطع.' },
+      ja: { hi: 'やあ、スレートンだよ！ 大盤に3つ並べる読みのパズル、いっしょに解こう！', show: '答えの手順を見せるね。', done: 'これが答えの手順だよ。「もう一度」で自分でもやってみて！', hint2: '金色の点線で囲んだ小盤から始める手があるよ。' },
+      en: { hi: "Hi, Slaton here! Let's read our way to three in a row on the big board!", show: "Here's the winning line.", done: "That's the answer. Try it yourself with Retry!", hint2: 'A winning move starts in a small board framed by a gold dashed line.' },
+      zh: { hi: '嗨，我是石板板！一起来解在大棋盘上连成三个的谜题吧！', show: '来看看正确的走法。', done: '这就是答案。点“再来一次”自己试试吧！', hint2: '有一步好棋就在金色虚线框住的小棋盘里。' },
+      'zh-TW': { hi: '嗨，我是石板板！一起來解在大棋盤上連成三個的謎題吧！', show: '來看看正確的走法。', done: '這就是答案。點「再來一次」自己試試吧！', hint2: '有一步好棋就在金色虛線框住的小棋盤裡。' },
+      ko: { hi: '안녕, 슬레이톤이야! 큰 판에 셋을 잇는 퍼즐을 같이 풀자!', show: '정답 수순을 보여 줄게.', done: '이게 정답 수순이야. "다시"로 직접 해 봐!', hint2: '금색 점선으로 둘러싼 작은 판에서 시작하는 수가 있어.' },
+      es: { hi: '¡Hola, soy Slaton! ¡Vamos a calcular hasta hacer tres en línea en el tablero grande!', show: 'Te muestro la secuencia ganadora.', done: 'Esa es la solución. ¡Inténtalo tú con «Otra vez»!', hint2: 'Hay una jugada ganadora en un tablerito rodeado por una línea discontinua dorada.' },
+      fr: { hi: 'Salut, c’est Slaton ! Calculons jusqu’à trois alignés sur la grande grille !', show: 'Voici la suite gagnante.', done: 'Voilà la solution. Essayez vous-même avec « Recommencer » !', hint2: 'Un coup gagnant commence dans une petite grille entourée d’un pointillé doré.' },
+      pt: { hi: 'Oi, sou o Slaton! Vamos calcular até fazer três em linha no tabuleiro grande!', show: 'Vou mostrar a sequência vencedora.', done: 'Essa é a resposta. Tente você mesmo com «De novo»!', hint2: 'Há um lance vencedor num tabuleirinho cercado por uma linha tracejada dourada.' },
+      de: { hi: 'Hallo, ich bin Slaton! Lass uns bis zu drei in einer Reihe auf dem großen Brett rechnen!', show: 'Ich zeige dir die Gewinnfolge.', done: 'Das ist die Lösung. Versuch es selbst mit „Nochmal“!', hint2: 'Ein Gewinnzug beginnt in einem kleinen Brett mit gestricheltem Goldrahmen.' },
+      ru: { hi: 'Привет, я Слейтон! Давай просчитаем путь к трём в ряд на большом поле!', show: 'Покажу выигрышную последовательность.', done: 'Вот решение. Попробуй сам — «Ещё раз»!', hint2: 'Выигрывающий ход начинается в малом поле с золотой пунктирной рамкой.' },
+      tr: { hi: 'Selam, ben Slaton! Büyük tahtada üçü yan yana getirmeyi birlikte okuyalım!', show: 'Kazanan sırayı göstereyim.', done: 'Cevap bu. "Tekrar" ile kendin dene!', hint2: 'Kazanan bir hamle altın kesikli çizgiyle çevrili küçük tahtada başlıyor.' },
+      id: { hi: 'Hai, aku Slaton! Ayo hitung sampai tiga sejajar di papan besar!', show: 'Kutunjukkan urutan yang menang.', done: 'Itulah jawabannya. Coba sendiri dengan "Ulangi"!', hint2: 'Ada langkah menang yang dimulai di papan kecil berbingkai garis putus-putus emas.' },
+      hi: { hi: 'नमस्ते, मैं स्लेटन! चलो बड़े बोर्ड पर तीन एक कतार में लाने की पहेली हल करें!', show: 'जीतने वाला क्रम दिखाता हूँ।', done: 'यही जवाब है। "फिर से" से खुद आज़माओ!', hint2: 'एक जीतने वाली चाल सुनहरी बिंदीदार रेखा से घिरे छोटे बोर्ड में शुरू होती है।' },
+      ar: { hi: 'مرحبًا، أنا سليتون! لنحسب الطريق إلى ثلاث في صف على الرقعة الكبيرة!', show: 'سأريك التسلسل الفائز.', done: 'هذا هو الحل. جرّبه بنفسك بزر «مرة أخرى»!', hint2: 'هناك نقلة فائزة تبدأ في رقعة صغيرة محاطة بخط ذهبي متقطع.' },
     };
     const utX = k => (UTX[ctx.lang] || UTX.en)[k];
     const utName = c => B.tx(c === 2 ? 'p2' : 'p1', ctx.lang) || (c === 2 ? '○' : '×');

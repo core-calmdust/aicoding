@@ -68,6 +68,7 @@ URL: https://core-calmdust.github.io/aicoding/chaturaji/ （大百科 id `chatur
   | 10–12 | ビルニクロウ | アル＝ビールーニーの写本（表紙が顔、開いたページが翼、ページに文字と盤の図） | R ターバンと葦ペン / SR 書見台（レハル）と緑の布、アストロラーベ / SSR 金 |
   | 13–15 | ジャンボラジャ（UR） | 象の駒：旋盤の胴＋象の頭、ハウダーの天蓋が冠 | R ラック塗り＋王の傘蓋（チャトラ）/ SR ビドリと紫の馬衣 / UR 金・宝石・マント・星 |
 - 口調：5体それぞれ専用（`voice.chaturaji1`〜`5`、`atlas/npc/v/<lang>/chaturaji.js`、14言語・各13行）。パサカリス＝ねむそうに転がる「コロコロ」、マユラン＝メモをなくすとぼけた案内役、アシュヴァリエ＝「パカラッ」の騎士、ビルニクロウ＝何でも本に記す学者、ジャンボラジャ＝「余」の象の王。称号とまめちしきは `atlas/npc/t/<lang>.js`。ルールコースの案内役の絵は `boss-chaturaji-2-0.webp`（`rules/chaturaji.js` の GUIDE、`?v=c2`）。
+- ルールの案内役の絵（2026-12-05）：ボス2のマユランをそのまま使わず、チャトラジの盤（8×8、四隅に4軍の色の駒）に乗ったマユラン `images/atlas/av/mayuran-1.webp`（`AtlasBoss3D.guide('mayuran', …)`、`sp.m.board`）。`rules/chaturaji.js` の GUIDE と historia の GUIDE をこれに変更。
 - 博物館：系統樹（`atlas/museum/tree.js`）の「戦い」の列にチャトランガから続く「チャトラジ」（11世紀、遊べる）を追加。
 - ヒストリア：`atlas/historia/s/chaturaji.json`（地図：ガズナ・インド・ベンガル・イギリス、盤の図）・`atlas/historia/<lang>/chaturaji.json`（14言語）。
 
@@ -80,3 +81,4 @@ URL: https://core-calmdust.github.io/aicoding/chaturaji/ （大百科 id `chatur
 
 ## 未対応（次の作業）
 - オンライン4人対戦（上）。2D ページ内での3D表示（フル機能版）。AI の最上位をさらに強くする（ロールアウト・評価の学習）。
+- Lvの段階（2026-12-05 方針変更）：共通のマント・光輪・台座は使わず、体（道具）そのものの格上げで表す。R＝付属品・職人の品、SR＝体の素材が漆塗りのつや（同じ色のまま）、SSR/UR＝宝物（金の象嵌・螺鈿・宝石。全身を金に塗らず元の模様を残す）。体の小さな模様の部品も SSR で金・螺鈿・宝石に変わる（`treasure()`）。画素差（前のLvとの差）2%未満の段なし（/home/claude/scripts-b/tierdiff.py で計測）。

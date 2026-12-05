@@ -19,6 +19,12 @@ const SIZES = [[390, 844, 1], [360, 740, 1], [1920, 1080, 0], [1366, 768, 0]]; /
           if ((e.matches('button') || e.matches('.hint')) && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible') out.push('文字切れ ' + (e.className || e.id) + ' ' + e.textContent.trim().slice(0, 20));
         });
         document.querySelectorAll('#acts .chipa, .end, .fb, .hint').forEach(e => { if (e.scrollWidth > e.clientWidth + 1) out.push('文字切れ ' + e.className + ' ' + e.textContent.trim().slice(0, 16)); const fs = parseFloat(getComputedStyle(e).fontSize); if (fs < 10.5) out.push('小さい文字 ' + fs); });
+        // 紙の上の文字：重なり・はみ出し・小ささ
+        const ts = [...document.querySelectorAll('#sheet text')].map(t => ({ t: t.textContent, r: t.getBoundingClientRect(), fs: parseFloat(t.getAttribute('font-size') || getComputedStyle(t).fontSize) })).filter(o => o.r.width > 0);
+        const svr = document.getElementById('sheet').getBoundingClientRect(), sc = svr.width / 380;
+        ts.forEach(o => { if (o.r.right > svr.right + 1 || o.r.left < svr.left - 1) out.push('紙の文字がはみ出し ' + o.t); if (o.fs * sc < 11.5 && o.t.trim().length > 1) out.push('紙の文字が小さい ' + o.t + ' ' + (o.fs * sc).toFixed(1)); });
+        const top = ts.filter(o => o.r.bottom < svr.top + 75 * sc);
+        for (let i = 0; i < top.length; i++) for (let j = i + 1; j < top.length; j++) { const a = top[i].r, b = top[j].r; if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.push('紙の文字が重なる ' + top[i].t + '/' + top[j].t); }
         const sv = document.getElementById('sheet').getBoundingClientRect(); const cell = sv.width / 380 * 34;
         if (cell < 26) out.push('マスが小さい ' + cell.toFixed(1) + 'px');
         return { out, cell: cell.toFixed(1) };

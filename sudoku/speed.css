@@ -311,7 +311,7 @@ body.night .scell.pout{background:#141226}
 .scell .dc,.skey .dc,.sflick .dc{display:block}
 .scell .fr.dc{width:calc(var(--sbs) * .15);height:calc(var(--sbs) * .15)}
 /* overlay: briefing / countdown / pause */
-.scov{position:absolute;inset:-6px;z-index:7;display:none;align-items:center;justify-content:center;padding:10px}
+.scov{position:absolute;inset:-6px;z-index:7;display:none;align-items:center;justify-content:center;padding:0}   /* (the card on the board: its edges on the board's outer ring, 2026-12-05 揃い) */
 .scov.on{display:flex}
 .sbrief{width:100%;max-height:100%;overflow:auto;background:var(--sheet);border-radius:24px;box-shadow:0 18px 50px rgba(60,40,90,.28);padding:16px 18px 18px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;animation:pop .3s cubic-bezier(.2,.9,.3,1.2)}
 .sbrief .sbig svg{width:64px;height:64px}
@@ -367,7 +367,7 @@ body.scompact .sinfo div{padding:5px 4px}
 body.scompact .sgbar .gt{font-size:14px}
 body.scompact .sclock{font-size:26px}
 .sgbar .gt{min-width:0;flex:0 1 auto}
-.sgbar .gstat{flex:none}
+.sgbar .gstat{flex:none;align-items:stretch}   /* (the pills and the pause button: one top, one height — 揃い) */
 
 /* ---------- result / achievements / rewards ---------- */
 .sresbig svg{width:110px;height:110px;display:block;margin:0 auto;animation:medal 1s cubic-bezier(.2,1.4,.4,1) both}

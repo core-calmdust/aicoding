@@ -256,8 +256,9 @@
       b('ugolki6', { body: 'hut', c: [0x6a5040, 0x3a3440, 0x8a3ad8], hc: [0x8a3ad8] }, 'ババヤニャン|Babayagat|芭芭喵|芭芭喵|바바야냥|Бабаягат|बाबायागैट|باباياغات'),
       b('ugolki7', { body: 'camp', c: [0xd8433b, 0x7a5a46, 0x1d3f9a], hc: [0xd83a4a, 0xffd65a], cape: 0xd83a4a }, 'ボガトベア|Bogatbear|勇士熊熊|勇士熊熊|보가토베어|Богатбер|बोगाटबेयर|بوغاتبير'),
       b('ugolki8', { body: 'board', c: [0x5a5a6a, 0xc8c8d8, 0x46e0a0], cape: 0x2a2a38 }, 'コシェルフ|Koscholf|科西狼狼|科西狼狼|고셰루프|Кощольф|कोशोल्फ़|كوشولف'),
-      // (2026-11-19: the celestial levels — the Firebird (Zhar-ptitsa) of Russian tales, flying corner to corner. Gacha-only UR, no rewards for a win)
-      Object.assign(b('angel', { a: 'bird', c: [0xff7a3a, 0xffd65a, 0xff3d3d], beak: 0xffd65a, hat: 'kokoshnik', hc: [0xffd65a, 0xff3d6e], hat2: 'halo', held: 'piece', ex: ['angelwings', 'crest'] }, 'ジャルプティ|Zharbird|火鸟鸟|火鳥鳥|자르프티|Жарптах|ज़ारबर्ड|زاربيرد'), { cel: 1 }),
+      // (2026-11-19: the celestial levels — the Firebird (Zhar-ptitsa) of Russian tales, flying corner to corner. Gacha-only UR, no rewards for a win.
+      //  2026-12-05: rebuilt of the game's things too — a porcelain piece painted with the fire bird, wings of the board's tiles: boss/ugolki.js 'firebird')
+      Object.assign(b('angel', { body: 'firebird', c: [0xff7a3a, 0xffd65a, 0xff3d3d], hc: [0xffd65a, 0xff3d6e], cape: 0xc8302a }, 'ジャルプティ|Zharbird|火鸟鸟|火鳥鳥|자르프티|Жарптах|ज़ारबर्ड|زاربيرد'), { cel: 1 }),
     ],
     agon: [   // アゴン (2026-12-05, ゴルフ水準へ作り直し): every boss IS a piece, board or rule of the game — the bone guard, the ebony guard, the hexagonal
       // queen, the printed box of 1842, the Queen's Guard ring round the throne, the six rings spread as a fan (the Great Exhibition), the outer cell
@@ -270,8 +271,9 @@
       b('agon6', { body: 'fan', c: [0x2a8ad8, 0xc8e8ff, 0x46c890] }, 'クリスタジャク|Crystafan|水晶孔孔|水晶孔孔|구리스타자쿠|Кристафан|क्रिस्टाफ़ैन|كريستافان'),
       b('agon7', { body: 'cell', c: [0x7a2a2a, 0xf4dcc0, 0x3a6ad8], hc: [0x3a3a48, 0xd83a4a], sc: 0x3a6ad8 }, 'ジョン・ブル|John Bull|约翰牛|約翰牛|존불|Джон Булль|जॉन बुल|جون بول'),
       b('agon8', { body: 'board', c: [0x6a3a22, 0xfff4e0, 0x6a3ad8], cape: 0x6a3ad8 }, 'ヴィクトリオン|Victorion|维多狮宝|維多獅寶|빅토리온|Викторион|विक्टोरियन|فيكتوريون'),
-      // (2026-11-19: the celestial levels — a seraph seated at the heart of the hexagon board. Gacha-only UR, no rewards for a win)
-      Object.assign(b('angel', { a: 'sheep', c: [0xfffaf2, 0xffffff, 0xb88aff], hat: 'tiara', hc: [0xffd65a], hat2: 'halo', held: 'hex', ex: ['wool', 'angelwings', 'robe'], rc: 0xf0e8ff }, 'ヘクセラフ|Hexeraph|六角天咩|六角天咩|헥세라프|Гексераф|हेक्सेराफ़|هيكسيراف'), { cel: 1 }),
+      // (2026-11-19: the celestial levels — a seraph seated at the heart of the hexagon board. Gacha-only UR, no rewards for a win.
+      //  2026-12-05: rebuilt of the game's things too — the throne cell as its body, six wings of the rings' cells: boss/agon.js 'seraph')
+      Object.assign(b('angel', { body: 'seraph', c: [0xfffaf2, 0xffffff, 0xb88aff], hc: [0xffd65a], cape: 0xb88aff }, 'ヘクセラフ|Hexeraph|六角天咩|六角天咩|헥세라프|Гексераф|हेक्सेराफ़|هيكسيراف'), { cel: 1 }),
     ],
     // amazons (2026-11-11 the user: the Amazon feel up front) — the rainforest of the Amazon and the Amazon warriors of the Greek
     // myths: bows and the game's fire arrows; the top two are the myths' queens Penthesilea and Hippolyta
@@ -525,7 +527,7 @@
   A.CEL = { reversi: 28, konane: 23, ugolki: 23, agon: 23, amazons: 23, janggi: 20, latrunculi: 20, tafl: 25, chess: 25, shogi: 26, go: 32, connect4: 8, mancala: 10, dots: 10, morris: 10 };   // (2026-11-17: every game with 天上 levels)
   // per-game revisions (2026-12-05): av = the bosses' image version (bump when a game's boss pictures are redrawn: …webp?v=<av>),
   // v = the version of the game's own boss voices (npc/v/<lang>/<game>.js). Bump these instead of the shared numbers.
-  A.REV = { golf: { av: 'g3', v: 1 }, riichi: { av: 'r2', v: 1 }, gbmj: { av: 'r2', v: 1 }, chaturaji: { av: 'c2', v: 1 }, cube4: { av: 'c2', v: 1 }, liarsdice: { av: 'l2', v: 1 }, domino: { av: 'd2', v: 1 }, diamond: { av: 'd2', v: 1 }, uttt: { av: 'u2', v: 1 }, breakthrough: { av: 'b2', v: 1 }, hitblow: { av: 'h2', v: 1 } , hockey: { av: 'h2', v: 1 }, botao: { av: 'b2', v: 1 }, amazons: { av: 'a2', v: 1 }, latrunculi: { av: 't2', v: 1 }, patolli: { av: 'p2', v: 1 }, sugoroku: { av: 's2', v: 1 }, foxgeese: { av: 'f2', v: 1 }, carrom: { av: 'c2', v: 1 }, crokinole: { av: 'k2', v: 1 }, peg: { av: 'p2', v: 1 }, goose: { av: 'g2', v: 1 }, liubo: { av: 'l2', v: 1 }, janggi: { av: 'j2', v: 1 }, konane: { av: 'k2', v: 1 }, ugolki: { av: 'u2', v: 1 }, ludo: { av: 'l2', v: 1 }, ur: { av: 'u2', v: 1 }, agon: { av: 'a2', v: 1 } };
+  A.REV = { golf: { av: 'g3', v: 1 }, riichi: { av: 'r3', v: 1 }, gbmj: { av: 'g3', v: 1 }, chaturaji: { av: 'c4', v: 1 }, cube4: { av: 'c3', v: 2 }, liarsdice: { av: 'l3', v: 2 }, domino: { av: 'd5', v: 1 }, diamond: { av: 'd5', v: 1 }, uttt: { av: 'u4', v: 1 }, breakthrough: { av: 'b4', v: 1 }, hitblow: { av: 'h4', v: 1 } , hockey: { av: 'h4', v: 1 }, botao: { av: 'b4', v: 1 }, amazons: { av: 'a4', v: 1 }, latrunculi: { av: 't3', v: 2 }, patolli: { av: 'p3', v: 2 }, sugoroku: { av: 's3', v: 2 }, foxgeese: { av: 'f4', v: 1 }, carrom: { av: 'c5', v: 1 }, crokinole: { av: 'k5', v: 1 }, peg: { av: 'p5', v: 1 }, goose: { av: 'g5', v: 1 }, liubo: { av: 'l4', v: 1 }, janggi: { av: 'j4', v: 1 }, konane: { av: 'k4', v: 1 }, ugolki: { av: 'u4', v: 1 }, ludo: { av: 'l5', v: 1 }, ur: { av: 'u5', v: 1 }, agon: { av: 'a4', v: 1 }, senet: { av: 'n3', v: 2 }, fanorona: { av: 'f3', v: 2 }, alquerque: { av: 'q3', v: 2 } };
   A.avv = g => (A.REV[g] && A.REV[g].av) || '';
   A.isCel = (g, lv) => !!A.CEL[g] && (lv | 0) > A.CEL[g];
   const nb = g => { const L = A.BOSSES[g] || []; return L.length - (L.length && L[L.length - 1].cel ? 1 : 0); };   // the bosses people play

@@ -729,6 +729,10 @@ body .info-line{font-size:12.5px}
   .side > .brand .brand-l h1{font-size:clamp(20px, calc(var(--fw) / 18), 30px)}
 }
 @media (pointer: coarse) and (max-width: 900px){ .brand a.series{display:none} .brand:has(.brand-l){align-items:center} }
+/* (2026-12-05 ユーザー「上のメニューバーは常に出ているように」) a short column that scrolls (html.side-tightest: tablets 1024×768) clips what sits
+   above it — the title and the icons went with it: they come into the column's first row instead */
+html.side-tightest .app > .side > .brand{position:static;flex:none;justify-content:space-between;margin-bottom:8px}
+html.side-tightest .app > .side > .brand .brand-l{position:static;width:auto;max-width:none}
 .brand h1.to-board{cursor:pointer;transition:opacity .15s;-webkit-tap-highlight-color:transparent}
 .brand h1.to-board:hover{opacity:.78}
 .brand h1.to-board:focus-visible{outline:1px solid currentColor;outline-offset:4px;border-radius:4px}
@@ -1170,7 +1174,7 @@ html:not(.pc2) body:not(.in-lesson):not(.in-puzzle):not(.in-online:not(.ol-over)
 <script src="../shared/pzbook.js?v=10sk"></script>
 <script src="../shared/placement.js?v=1l14"></script>
 <script src="../shared/rulesoffer.js?v=24l14j"></script>
-<script src="../shared/headerbar.js?v=74"></script>
+<script src="../shared/headerbar.js?v=75"></script>
 <script src="../shared/lessonkeys.js?v=3"></script>
 <script src="../shared/flipbtn.js?v=5fs"></script>
 <script src="../shared/cardbar.js?v=15l14"></script>

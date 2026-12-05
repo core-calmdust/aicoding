@@ -991,9 +991,9 @@ body[data-theme=night] .hfr-nav button.go,body[data-theme=night] .hfr-fin button
   .hfr-head{grid-area:head;padding:2px var(--pad) 6px;min-height:0;max-height:30svh;overflow-y:auto;overscroll-behavior:contain}
   .hfr-tk{grid-area:task;margin:0;padding:8px var(--pad) 0}
   .hfr-top{padding:12px var(--pad) 2px}
-  .hfr-x{width:36px;height:36px}
+  .hfr-x{width:36px;height:36px;position:relative}.hfr-x::after{content:'';position:absolute;inset:-5px}.hfr-prog{margin-inline:-12px;z-index:2}.hfr-prog button.cur::after{width:36px;height:36px}   /* (phones: ✕ and the step dots ≥ 44 px to a finger) */
   .hfr-prog{height:30px}.hfr-prog button{width:24px;height:24px;font-size:11px;border-width:1.5px}
-  .hfr-prog button::after{content:'';position:absolute;inset:-9px}   /* (2026-12-05) a finger-sized target round each small dot */
+  .hfr-prog button::after{content:'';position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}   /* (2026-12-05) a finger-sized target round each small dot */
   .hfr-stage{margin:0 10px;border-radius:20px;border:0;box-shadow:inset 0 0 0 1px var(--line)}
   .hfr-board{width:min(100cqw - 20px,100cqh - 64px)}
   .hfr-num{display:inline-block;font-size:30px;margin:0 8px 0 0;vertical-align:-2px}
@@ -1337,17 +1337,29 @@ body.clr #play .pboard,body.clr #play .pctl{pointer-events:none}
    余白」): the bar and the information as a strip over the board, the controls in a row under it, all as wide as the board (--fw,
    app.js fitFrame); the board takes the height between them */
 @media (min-width:1040px) and (min-height:560px) and (max-aspect-ratio:6/5){
-  #play{display:flex;flex-direction:column;align-items:center;justify-content:safe center;row-gap:16px;gap:16px}
-  #play .pleft{flex-direction:row;align-items:stretch;gap:16px;width:var(--fw,100%);max-width:100%;flex:none}
-  #play .pbar{flex:none;width:clamp(260px,20vw,340px);align-content:center}
+  /* (2026-12-05 ユーザー「2枚目（STAGE 17）の感じは合格、2枚目のサイズ感で統一」) every size follows the board's width (--fw,
+     the square that fills the height, app.js fitFrame) in the proportions of that screen at 1820×1870: the strip 0.258 × the board's
+     width high (≈ 328 px), the clock 0.286 × wide (≈ 364 px), the controls 0.095 × high (≈ 121 px), 20 px between them */
+  #play{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;row-gap:20px;gap:20px;padding-top:calc(var(--topH,56px) + 20px);padding-bottom:26px}
+  #play .pleft{flex-direction:row;align-items:stretch;gap:20px;width:var(--fw,100%);max-width:100%;height:max(calc(var(--fw,1270px) * .258),300px);flex:none}
+  #play .pbar{flex:none;width:calc(var(--fw,1270px) * .286);align-content:center}
   #play .prule{align-self:center}
-  #play .pside{flex-direction:row;flex-wrap:wrap;align-items:flex-start;gap:14px 0;flex:1 1 0;min-width:0;overflow:visible}
-  #play .psc{flex-basis:100%}
-  #play .psbox{border-top:0;padding:0 20px;border-inline-start:1.5px dashed rgba(31,74,80,.16);min-width:150px}
-  #play .psbox:nth-child(2){border-inline-start:0;padding-inline-start:0}
-  #play .pstech{max-width:420px}
+  /* the information as one fixed grid: the sea's name on top, then 目標 | LEVEL | 手筋, and クリアした面 under 目標; the five
+     techniques fill their column over both rows */
+  #play .pside{display:grid;grid-template-columns:23% 27% minmax(0,1fr);grid-template-rows:auto 88px minmax(0,1fr);align-items:start;gap:14px 0;flex:1 1 0;min-width:0;overflow:hidden}
+  #play .psc{grid-column:1/-1}
+  #play .psbox{border-top:0;padding:0 24px;border-inline-start:1.5px dashed rgba(31,74,80,.16);min-width:0}
+  #play .psbox:nth-child(2){border-inline-start:0;padding-inline-start:0;grid-column:1;grid-row:2}
+  #play .psbox:nth-child(3){grid-column:2;grid-row:2}
+  #play .psbox:nth-child(4){grid-column:3;grid-row:2/4;align-self:stretch}
+  #play .psbox:nth-child(5){grid-column:1;grid-row:3;padding-inline-start:24px;margin-inline-start:0}
+  #play .psbox:nth-child(5)>b,#play .psbox:nth-child(5)>small{overflow:visible;text-overflow:clip}
+  #play .psbox>b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #play .psbox:nth-child(3)>b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  #play .psbox>small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #play .pstech{height:auto;max-height:100%;overflow:hidden;align-content:flex-start}
   #play .pboard{flex:none}
-  #play .pctl{flex-direction:row;align-items:center;width:var(--fw,100%);max-width:100%;padding:10px 14px;gap:6px}
+  #play .pctl{flex-direction:row;align-items:center;width:var(--fw,100%);max-width:100%;height:max(calc(var(--fw,1270px) * .095),76px);box-sizing:border-box;padding:10px 14px;gap:6px}
   #play .pctl>i{width:1.5px;height:40px;margin:0}
   #play .cb{flex:1;width:auto;justify-content:center}
   #play .cb kbd,#play .cb sup{margin-inline-start:4px}
@@ -1356,3 +1368,29 @@ body.clr #play .pboard,body.clr #play .pctl{pointer-events:none}
 @media (min-width:700px) and (max-width:1039px) and (min-height:560px) and (max-aspect-ratio:6/5){
   #play .pboard{margin-block:auto}
 }
+/* every puzzle the same frame (app.js fitFrame): the left column's technique list keeps room for three rows of chips, so the
+   level's progress under it never moves; the clear card in the middle of the window over a soft dark veil (2026-12-05
+   ユーザー「CLEARは画面中央に出す」) — the veil lets taps through to the header and ‹ as before */
+#play .pstech .rtag.off{opacity:.4;filter:grayscale(.7)}
+@media (min-width:960px) and (min-height:560px) and (min-aspect-ratio:1201/1000), (min-width:1040px) and (min-height:560px) and (max-aspect-ratio:6/5), (min-width:700px) and (max-width:1039px) and (min-height:560px) and (max-aspect-ratio:6/5){
+  .clearov{place-items:center;padding:24px;background:rgba(12,40,48,.34)}
+  .clearov .cbox{max-height:calc(100vh - 48px)}
+}
+/* the common header stays on top on every screen (2026-12-05 ユーザー「この画面（LEVEL の面の一覧）でも上のメニューバーは常に出てるように」):
+   home keeps it pinned while the page scrolls; the level's list shows it over its own bar (the list starts under it). Phones keep
+   the play screen for the board (the header is shown in play on PC and tablets only, above). */
+.top{position:sticky;top:0}
+body[data-screen=level] #home[hidden]{display:block!important;position:fixed;top:0;left:0;right:0;z-index:45;min-height:0;animation:none}
+body[data-screen=level] #home[hidden]>:not(.top){display:none!important}
+body[data-screen=level] #level{padding-top:var(--topH,56px)}
+@media (min-width:700px) and (max-width:1039px) and (min-height:560px) and (max-aspect-ratio:6/5){
+  body[data-screen=play] #home[hidden]{display:block!important;position:fixed;top:0;left:0;right:0;z-index:45;min-height:0;animation:none}
+  body[data-screen=play] #home[hidden]>:not(.top){display:none!important}
+  #play{box-sizing:border-box;padding-top:var(--topH,56px)}
+  #play .pbar{border-radius:0 0 22px 22px}
+}
+/* the header stays still while home slides in (only what is under it moves) */
+#home.enter{animation:none}
+#home.enter>:not(.top){animation:scrIn .42s cubic-bezier(.2,.8,.2,1) both}
+/* things scrolled into view stop under the pinned header, not behind it */
+html{scroll-padding-top:calc(var(--topH,56px) + 8px)}

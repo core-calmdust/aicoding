@@ -13,7 +13,7 @@ fs.mkdirSync(OUT, { recursive: true });
     await p.goto((process.env.BASE || 'http://localhost:8737/') + 'abyss/'); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('aicoding-lang', 'ja'); }); await p.reload(); await p.waitForTimeout(700);
     const shot = async n => p.screenshot({ path: `${OUT}/${n}.png` });
     await shot('00-title');
-    const tapSel = async sel => { const el = await p.$(sel); if (!el) throw new Error('なし: ' + sel); const bb = await el.boundingBox(); await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(120); };
+    const tapSel = async sel => { const el = await p.$(sel); if (!el) throw new Error('なし: ' + sel); await el.scrollIntoViewIfNeeded().catch(() => {}); const bb = await el.boundingBox(); await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(120); };
     // 新しい冒険（シードを固定するため、ボタンのあとで差し替える）
     await tapSel('#tMenu [data-o="new"]'); await p.waitForTimeout(1200);
     await p.evaluate(s => { const A = ScrawlApp; A.S = ScrawlEngine.newRun(s, 'normal'); ScrawlEngine.roll(A.S); A.enterPlay(false); }, SEED); await p.waitForTimeout(600);

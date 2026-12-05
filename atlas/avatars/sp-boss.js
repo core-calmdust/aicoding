@@ -193,6 +193,34 @@
     cp.scale.set(.7, 1.0, .62); cp.position.set(0, 1.02, -.06); g.add(cp);
     [-1, 1].forEach(s => blob(g, cm, [s * .34, .98, .02], [.12, .09, .12]));
   }
+  // the step up of the bodies built of their own things (atlas/avatars/boss/<game>.js, 2026-12-05): call at the end of fn(sp, tier).
+  //   SSR / UR (tier 3): a gold halo with star points behind the body and a gold dais under the feet, so the rank reads even in a thumbnail.
+  //   o: { y: halo centre height, r: halo radius, z: halo depth (behind the body), dais: dais radius (0 = none), gem: dais gem colour,
+  //        motif: (g, gm, [x, y, z], angle, i) => … a game's own ornament instead of the star points (n of them, out: distance outside the ring),
+  //        ring: false = no gold ring, arc: [a0, a1] = the ornaments only along that arc (radians, 0 = right, π/2 = top), sparkle: false = no star glints }
+  function tierUp(g, tier, o = {}) {
+    if (tier < 3) return;
+    const y = o.y == null ? 1.25 : o.y, r = o.r || 1.0, z = o.z == null ? -.6 : o.z, n0 = g.children.length;
+    const gm = fixed(0xd89010, { under: 0x9a5208, uk: .5, sheen: 0xffe080, sheenK: .5, glow: .1, rough: .35 });
+    if (o.ring !== false) { const ring = mesh(new T.TorusGeometry(r, .065, 10, 48), gm); ring.position.set(0, y, z); noShadow(ring); g.add(ring); }
+    if (o.motif) {   // a game's own ornaments on the ring (o.n of them): o.motif(g, gm, [x, y, z], angle, i) adds them to g
+      const n = o.n || 8, arc = o.arc; for (let i = 0; i < n; i++) { const a = arc ? arc[0] + (arc[1] - arc[0]) * (n > 1 ? i / (n - 1) : .5) : Math.PI / 2 + i / n * Math.PI * 2, rr = r + (o.out == null ? .16 : o.out); o.motif(g, gm, [Math.cos(a) * rr, y + Math.sin(a) * rr, z + .04], a, i); }
+    } else for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, L = i % 2 ? .16 : .3, sp = mesh(new T.ConeGeometry(.05, L, 6), gm);
+      sp.position.set(Math.cos(a) * (r + L / 2 + .02), y + Math.sin(a) * (r + L / 2 + .02), z); sp.rotation.z = a - Math.PI / 2; noShadow(sp); g.add(sp); }
+    if (o.sparkle !== false) for (let i = 0; i < 5; i++) { const a = Math.PI * (.15 + i / 4 * .7); K.sparkle(g, [Math.cos(a) * (r + .45), y + Math.sin(a) * (r + .3), z + .2], .1 + (i % 2) * .05); }
+    const dr = o.dais == null ? .9 : o.dais;
+    if (dr) { put(g, cyl(dr, dr * 1.05, .1, gm, 40), [0, .02, 0]); const gem = gemM(o.gem || 0xd8283c); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; blob(g, gem, [Math.cos(a) * dr * 1.02, .03, Math.sin(a) * dr * 1.02], .045); } }
+    g.children.forEach((ch, j) => { if (j >= n0) ch.userData.fx = true; });
+  }
+  // the treasure grade's setting (2026-12-05): a gold bezel round a flat face of a body (w × h at [x, y, z], facing +z, rz = its turn), a gem in each
+  //   corner (o.gem colour, o.t bar width, o.gm gold material). The face itself stays as it was — the treasure keeps the game's pattern.
+  function bezel(g, p, w, h, o = {}) {
+    const t = o.t || .06, gm = o.gm || fixed(0xe2a62a, { under: 0xa8641a, uk: .5, sheen: 0xfff0b0, sheenK: .6, rough: .3 }), b = new T.Group();
+    [[0, h / 2, w + t, t], [0, -h / 2, w + t, t], [-w / 2, 0, t, h], [w / 2, 0, t, h]].forEach(([x, y, bw, bh]) => K.sq(b, gm, [x, y, 0], [bw, bh, t * .8], .3));
+    const gem = gemM(o.gem || 0xd8283c); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => blob(b, gem, [sx * w / 2, sy * h / 2, t * .45], t * .85));
+    if (o.mid) [[0, h / 2], [0, -h / 2]].forEach(([x, y]) => blob(b, gemM(o.mid), [x, y, t * .45], t * .7));
+    b.position.set(...p); if (o.rz) b.rotation.z = o.rz; if (o.rx) b.rotation.x = o.rx; b.traverse(q => { if (q.isMesh) q.castShadow = false; }); g.add(b); return b;
+  }
   function build(sp, tier) {
     if (sp.m.body) { const f = BODY[sp.game]; if (f) return f(sp, tier); console.warn('AtlasBoss3D: no body for', sp.game, sp.m.body, '(atlas/avatars/boss/' + sp.game + '.js)'); }
     const m = sp.m, A = AN[m.a] || AN.bear, L = tier >= 3, rank = sp.rank || 0;
@@ -328,7 +356,7 @@
   //   AtlasBoss3D.kit — the shared parts (materials, shapes, hats, props, cape, face …) for those files
   // The files are written into the page right after this script (only while the page is loading: the tools pages
   // atlas/tools/bosses.html and icons.html), for every game of the roster that has a boss with m.body.
-  const kit = { K, T, V3, soft, blob, mesh, M, ell, face, alive, puck, INK, noShadow, shade, pl, fixed, goldM, gemM, cone, cyl, tor, put, HATS, PROPS, AN, capeOn, mjT, D };
+  const kit = { K, T, V3, soft, blob, mesh, M, ell, face, alive, puck, INK, noShadow, shade, pl, fixed, goldM, gemM, cone, cyl, tor, put, HATS, PROPS, AN, capeOn, tierUp, bezel, mjT, D };
   window.AtlasBoss3D = { build, HATS, PROPS, AN, kit, BODY,
     body: (game, fn) => { BODY[game] = fn; },
     guide: (id, game, m) => D(id, { name: { ja: id, en: id }, build: (o, t) => build({ m: Object.assign({}, m), rank: 0, game }, t), v: [{ acc: [] }, { acc: [] }, { acc: [] }, { acc: [], finish: 'none' }] }) };
