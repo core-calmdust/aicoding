@@ -197,21 +197,35 @@
   // the sun slide over them), a fresnel sheen at grazing angles, and sun glints that twinkle where a wave faces the light
   const WT = { value: 0 };
   // molten lava: the surface heaves slowly (its normals roll), and the glow pulses — brighter in the hot seams, in waves across the pool
-  function lavaize(m) {
-    m.roughness = .35; m.emissiveIntensity = 1.25;
+  function lavaize(m) {   // (2026-12-05 ユーザー：溶岩が流れているように) a river of lava: bright channels streaming one way, dark rafts of crust carried along and breaking up
+    m.roughness = .42; m.emissiveIntensity = 1.3;
     m.onBeforeCompile = sh => {
       sh.uniforms.uWT = WT;
-      const uv = +(T().REVISION || 0) >= 151 ? 'vMapUv' : 'vUv';
-      sh.fragmentShader = 'uniform float uWT;\n' + sh.fragmentShader
+      sh.vertexShader = 'varying vec2 vLW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLW = (modelMatrix * vec4(transformed, 1.0)).xz;');
+      sh.fragmentShader = `uniform float uWT; varying vec2 vLW;
+        float lh(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+        float ln(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(lh(i), lh(i + vec2(1, 0)), f.x), mix(lh(i + vec2(0, 1)), lh(i + vec2(1, 1)), f.x), f.y); }
+        float lf(vec2 p) { return ln(p) * .5 + ln(p * 2.03 + 7.) * .3 + ln(p * 4.1 + 13.) * .2; }
+        vec3 lavaAt(vec2 w, float t, out float heat) {
+          vec2 p = vec2(dot(w, vec2(.8, .6)), dot(w, vec2(-.6, .8))) * 1.5;                     // p.x: along the flow
+          p.y += (lf(p * .45 + vec2(-t * .1, 0.)) - .5) * 1.5;                                  // the stream meanders
+          vec2 a = vec2(p.x * .5 - t * .5, p.y * 1.3), b = vec2(p.x * .7 - t * .26, p.y * 1.7 + 4.);   // (two layers at different speeds: fast channels, slower rafts)
+          float ch = lf(a + (lf(b) - .5) * .9), raft = lf(b * 1.25 + (ch - .5) * .7);
+          heat = smoothstep(.4, .68, ch * .62 + (1. - raft) * .38);
+          float crack = smoothstep(.05, .0, abs(raft - .47)) * (1. - heat);                   // the glowing seams in the crust
+          float streak = ln(vec2(p.x * 1.1 - t * 1.5, p.y * 7.)) * heat;                       // bright threads racing down the channels
+          vec3 hot = mix(vec3(.8, .07, .0), vec3(1., .36, .015), smoothstep(.2, .8, heat)); hot = mix(hot, vec3(1., .78, .2), smoothstep(.86, 1., heat) * .45 + streak * streak * .4);
+          return hot * heat + vec3(1., .42, .05) * crack * .9;
+        }\n` + sh.fragmentShader
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        vec2 lq = ${uv} * 5.0; float lt = uWT * .6;
-        vec2 lg = vec2(cos(lq.x * 1.7 + lt) + cos(lq.y * 2.3 - lt * 1.3) * .6, sin(lq.y * 1.9 + lt * .8) + sin(lq.x * 2.9 - lt) * .5) * .5;
-        normal = normalize(mix(normal, normalize(mat3(viewMatrix) * vec3(-lg.x, 2.2, lg.y)), .6));`)
+        float lheat, lh2; vec3 lcol = lavaAt(vLW, uWT, lheat); lavaAt(vLW + vec2(.12, 0.), uWT, lh2); float lh3; lavaAt(vLW + vec2(0., .12), uWT, lh3);
+        normal = normalize(mix(normal, normalize(mat3(viewMatrix) * vec3((lh2 - lheat) * 2.2, 1., (lh3 - lheat) * 2.2)), .7));   // (the crust stands a little proud of the melt)`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        { float pulse = .78 + .22 * sin(uWT * 2.2 + (${uv}.x + ${uv}.y) * 9.0) + .12 * sin(uWT * 3.7 - ${uv}.y * 14.0);
-          totalEmissiveRadiance *= pulse; totalEmissiveRadiance += vec3(1.0, .35, .05) * .18 * pulse; }`);
+        { float pulse = .9 + .1 * sin(uWT * 1.7 + vLW.x * 2. + vLW.y * 1.3);
+          diffuseColor.rgb = mix(vec3(.055, .028, .022) * (.7 + .6 * lf(vLW * 9.)), vec3(.32, .05, .005), lheat);
+          totalEmissiveRadiance = lcol * .62 * pulse; }`);
     };
-    m.customProgramCacheKey = () => 'gflava'; m.needsUpdate = true;
+    m.customProgramCacheKey = () => 'gflava2'; m.needsUpdate = true;
   }
   function waterize(m, acid) {
     m.bumpMap = null; m.roughness = .05; m.metalness = .1; m.envMapIntensity = 1.4;
