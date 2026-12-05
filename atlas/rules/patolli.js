@@ -1,5 +1,5 @@
 /* =====================================================================
-   Patolli — rules course on the 3D table, told by the guide character (Dicepup, the guide of the full game's 3D skin).
+   Patolli — rules course on the 3D table, told by ペタテン / Petaten (a living petate mat with the X drawn in rubber, av/petaten-1, 2026-12-05; formerly Dicepup).
    The same pages, positions and words as the full game's tutorial (patolli/tour.js, 14 languages — its texts are loaded
    and reused, so both say the same thing): the game, the board and your road, the beans (1–4, five = 10, none = no move),
    the first piece (any throw), later pieces (only a 1), moving, no landing on a piece, the arm ends (throw again), the marked
@@ -13,25 +13,25 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const GUIDE = '../images/atlas/g-dice.webp', BASE = '../patolli/';
+  const GUIDE = '../images/atlas/av/petaten-1.webp', BASE = '../patolli/';
   const EV = 'engine.js?v=2', TV = 'tour.js?v=4';   // the cache keys of patolli/index.html
   const loadJS = (src, ok) => ok() ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
   // the portal's own words for the frame of the course (as atlas/rules/ur.js)
   const UI = {
-    "ja": {"name":"ダイスン","next":"つぎへ","back":"もどる","start":"対局してみる","again":"もういちど","done":"できた！","pass":"パス","wrong":"ちがうよ〜。もう一度！","tapIt":"光っている所をタップしてね","pickN":"下の数字から選んでね","pressPass":"［パス］を押してね"},
-    "en": {"name":"Dicepup","next":"Next","back":"Back","start":"Let's play","again":"Again","done":"Well done!","pass":"Pass","wrong":"Not quite — try again!","tapIt":"Tap the glowing spot","pickN":"Pick a number below","pressPass":"Press “Pass”"},
-    "zh": {"name":"骰子汪","next":"下一步","back":"返回","start":"开始对局","again":"再来一次","done":"做到了！","pass":"跳过","wrong":"不对哦，再试一次！","tapIt":"点击发光的位置","pickN":"从下面选一个数字","pressPass":"按“跳过”"},
-    "zh-TW": {"name":"骰子汪","next":"下一步","back":"返回","start":"來對局吧","again":"再一次","done":"成功了！","pass":"跳過","wrong":"不對喔～再試一次！","tapIt":"點擊發光的地方","pickN":"從下面的數字中選擇","pressPass":"請按［跳過］"},
-    "ko": {"name":"다이슨","next":"다음","back":"이전","start":"대국하기","again":"다시","done":"잘했어!","pass":"패스","wrong":"아니야~ 다시 해 봐!","tapIt":"빛나는 곳을 탭해 줘","pickN":"아래 숫자에서 골라 줘","pressPass":"[패스]를 눌러 줘"},
-    "es": {"name":"Dicepup","next":"Siguiente","back":"Atrás","start":"A jugar","again":"Otra vez","done":"¡Bien hecho!","pass":"Pasar","wrong":"¡Casi! Prueba otra vez","tapIt":"Toca lo que brilla","pickN":"Elige un número abajo","pressPass":"Pulsa «Pasar»"},
-    "fr": {"name":"Dicepup","next":"Suivant","back":"Retour","start":"Jouer","again":"Encore","done":"Bravo !","pass":"Passer","wrong":"Presque ! Réessaie","tapIt":"Touche ce qui brille","pickN":"Choisis un nombre ci-dessous","pressPass":"Appuie sur « Passer »"},
-    "pt": {"name":"Dicepup","next":"Próximo","back":"Voltar","start":"Jogar","again":"De novo","done":"Muito bem!","pass":"Passar","wrong":"Quase! Tente de novo","tapIt":"Toque no que brilha","pickN":"Escolha um número abaixo","pressPass":"Toque em “Passar”"},
-    "de": {"name":"Dicepup","next":"Weiter","back":"Zurück","start":"Spielen","again":"Nochmal","done":"Gut gemacht!","pass":"Passen","wrong":"Fast! Versuch es noch einmal","tapIt":"Tippe auf das Leuchtende","pickN":"Wähle unten eine Zahl","pressPass":"Drücke „Passen“"},
-    "ru": {"name":"Дайспап","next":"Далее","back":"Назад","start":"Сыграем","again":"Ещё раз","done":"Получилось!","pass":"Пас","wrong":"Не совсем — попробуй ещё!","tapIt":"Нажми на светящееся место","pickN":"Выбери число внизу","pressPass":"Нажми «Пас»"},
-    "tr": {"name":"Dicepup","next":"İleri","back":"Geri","start":"Hadi oynayalım","again":"Tekrar","done":"Harika!","pass":"Pas","wrong":"Tam değil — tekrar dene!","tapIt":"Parlayan yere dokun","pickN":"Aşağıdan bir sayı seç","pressPass":"“Pas”a bas"},
-    "id": {"name":"Dicepup","next":"Berikutnya","back":"Kembali","start":"Ayo main","again":"Lagi","done":"Berhasil!","pass":"Pass","wrong":"Belum tepat — coba lagi!","tapIt":"Ketuk tempat yang menyala","pickN":"Pilih angka di bawah","pressPass":"Tekan “Pass”"},
-    "hi": {"name":"डाइसपप","next":"आगे","back":"पीछे","start":"खेलें","again":"फिर से","done":"बहुत अच्छे!","pass":"पास","wrong":"लगभग! फिर कोशिश करें","tapIt":"चमकती जगह छुएँ","pickN":"नीचे से एक संख्या चुनें","pressPass":"“पास” दबाएँ"},
-    "ar": {"name":"دايس باب","next":"التالي","back":"رجوع","start":"لنلعب","again":"مرة أخرى","done":"أحسنت!","pass":"تمرير","wrong":"قريب! حاول مرة أخرى","tapIt":"المس المكان المضيء","pickN":"اختر رقمًا بالأسفل","pressPass":"اضغط «تمرير»"},
+    "ja": {"name":"ペタテン","next":"つぎへ","back":"もどる","start":"対局してみる","again":"もういちど","done":"できた！","pass":"パス","wrong":"ちがうよ〜。もう一度！","tapIt":"光っている所をタップしてね","pickN":"下の数字から選んでね","pressPass":"［パス］を押してね"},
+    "en": {"name":"Petaten","next":"Next","back":"Back","start":"Let's play","again":"Again","done":"Well done!","pass":"Pass","wrong":"Not quite — try again!","tapIt":"Tap the glowing spot","pickN":"Pick a number below","pressPass":"Press “Pass”"},
+    "zh": {"name":"草席席","next":"下一步","back":"返回","start":"开始对局","again":"再来一次","done":"做到了！","pass":"跳过","wrong":"不对哦，再试一次！","tapIt":"点击发光的位置","pickN":"从下面选一个数字","pressPass":"按“跳过”"},
+    "zh-TW": {"name":"草蓆蓆","next":"下一步","back":"返回","start":"來對局吧","again":"再一次","done":"成功了！","pass":"跳過","wrong":"不對喔～再試一次！","tapIt":"點擊發光的地方","pickN":"從下面的數字中選擇","pressPass":"請按［跳過］"},
+    "ko": {"name":"페타텐","next":"다음","back":"이전","start":"대국하기","again":"다시","done":"잘했어!","pass":"패스","wrong":"아니야~ 다시 해 봐!","tapIt":"빛나는 곳을 탭해 줘","pickN":"아래 숫자에서 골라 줘","pressPass":"[패스]를 눌러 줘"},
+    "es": {"name":"Petaten","next":"Siguiente","back":"Atrás","start":"A jugar","again":"Otra vez","done":"¡Bien hecho!","pass":"Pasar","wrong":"¡Casi! Prueba otra vez","tapIt":"Toca lo que brilla","pickN":"Elige un número abajo","pressPass":"Pulsa «Pasar»"},
+    "fr": {"name":"Petaten","next":"Suivant","back":"Retour","start":"Jouer","again":"Encore","done":"Bravo !","pass":"Passer","wrong":"Presque ! Réessaie","tapIt":"Touche ce qui brille","pickN":"Choisis un nombre ci-dessous","pressPass":"Appuie sur « Passer »"},
+    "pt": {"name":"Petaten","next":"Próximo","back":"Voltar","start":"Jogar","again":"De novo","done":"Muito bem!","pass":"Passar","wrong":"Quase! Tente de novo","tapIt":"Toque no que brilha","pickN":"Escolha um número abaixo","pressPass":"Toque em “Passar”"},
+    "de": {"name":"Petaten","next":"Weiter","back":"Zurück","start":"Spielen","again":"Nochmal","done":"Gut gemacht!","pass":"Passen","wrong":"Fast! Versuch es noch einmal","tapIt":"Tippe auf das Leuchtende","pickN":"Wähle unten eine Zahl","pressPass":"Drücke „Passen“"},
+    "ru": {"name":"Петатен","next":"Далее","back":"Назад","start":"Сыграем","again":"Ещё раз","done":"Получилось!","pass":"Пас","wrong":"Не совсем — попробуй ещё!","tapIt":"Нажми на светящееся место","pickN":"Выбери число внизу","pressPass":"Нажми «Пас»"},
+    "tr": {"name":"Petaten","next":"İleri","back":"Geri","start":"Hadi oynayalım","again":"Tekrar","done":"Harika!","pass":"Pas","wrong":"Tam değil — tekrar dene!","tapIt":"Parlayan yere dokun","pickN":"Aşağıdan bir sayı seç","pressPass":"“Pas”a bas"},
+    "id": {"name":"Petaten","next":"Berikutnya","back":"Kembali","start":"Ayo main","again":"Lagi","done":"Berhasil!","pass":"Pass","wrong":"Belum tepat — coba lagi!","tapIt":"Ketuk tempat yang menyala","pickN":"Pilih angka di bawah","pressPass":"Tekan “Pass”"},
+    "hi": {"name":"पेटाटेन","next":"आगे","back":"पीछे","start":"खेलें","again":"फिर से","done":"बहुत अच्छे!","pass":"पास","wrong":"लगभग! फिर कोशिश करें","tapIt":"चमकती जगह छुएँ","pickN":"नीचे से एक संख्या चुनें","pressPass":"“पास” दबाएँ"},
+    "ar": {"name":"بيتاتين","next":"التالي","back":"رجوع","start":"لنلعب","again":"مرة أخرى","done":"أحسنت!","pass":"تمرير","wrong":"قريب! حاول مرة أخرى","tapIt":"المس المكان المضيء","pickN":"اختر رقمًا بالأسفل","pressPass":"اضغط «تمرير»"},
   };
   /* 「盤と道」: the 2D tour draws glowing arrows along the road, the 3D course a chain of dots (kit.marks.path, the last one
      larger) — so the course says dots here (the rest of the page is the tour's own words) */
