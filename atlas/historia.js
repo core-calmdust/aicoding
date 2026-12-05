@@ -44,7 +44,7 @@
   };
   Object.keys(UIQ).forEach(l => { UI[l] = Object.assign(UI[l] || {}, UIQ[l]); });
   // the guide who narrates each game: the game's own Atlas Mon where it has one, else a plush avatar that suits it
-  const GUIDE = { golf: 'av/greenmo-1', hitofude: 'av/snail-0', slither: 'av/ringsnake-0', nobiru: 'av/ringsnake-0', shogi: 'm-shogi', chess: 'm-knight', reversi: 'm-disc', sudoku: 'm-tile', speedsudoku: 'av/tile-2', samegame: 'av/hippo-0', jailbreak: 'av/mole-0',
+  const GUIDE = { hearts: 'av/joker-3', liarsdice: 'g-dice', uttt: 'av/renju-0', golf: 'av/greenmo-1', hitofude: 'av/snail-0', slither: 'av/ringsnake-0', nobiru: 'av/ringsnake-0', shogi: 'm-shogi', chess: 'm-knight', reversi: 'm-disc', sudoku: 'm-tile', speedsudoku: 'av/tile-2', samegame: 'av/hippo-0', jailbreak: 'av/mole-0',
     poker: 'av/joker-0', baccarat: 'av/joker-1', blackjack: 'av/joker-2', solitaire: 'av/ghost-0', checkers: 'm-crab', ugolki: 'av/daruma-0', agon: 'av/teddy-0', fanorona: 'av/monkey-0',
     alquerque: 'av/camel-0', xiangqi: 'av/ryuou-0', tafl: 'av/seal-0', go: 'av/goke-0', gomoku: 'm-stone', dots: 'm-dot', connect4: 'm-plop', mancala: 'm-gem',
     cube4: 'av/boss-cube4-1-0', backgammon: 'm-dice', morris: 'm-owl', hex: 'av/bee-0', ur: 'av/goat-0', konane: 'av/hermit-0', senet: 'av/camel-2', janggi: 'av/ryuou-0', ludo: 'av/monkey-1', carrom: 'av/otter-1', crokinole: 'av/beaver-1', hockey: 'av/seal-1', botao: 'av/disc-1', amazons: 'av/frog-0', peg: 'av/marble-2', shanghai: 'av/peacock-0', latrunculi: 'av/pawn-0', foxgeese: 'av/duck-0', guandan: 'av/redpanda-0', hanafuda: 'av/momiji-0', diamond: 'av/marble-0', breakthrough: 'av/pawn-1', domino: 'av/tile-1', patolli: 'm-dice', hitblow: 'av/owl-1', riichi: 'av/peacock-0', gbmj: 'av/chun-0', chaturaji: 'av/peacock-0' };
@@ -68,7 +68,7 @@
 
   /* ---------- entry button (in the board view, top-left of the 3D scene) ---------- */
   // the games that have a history (historia/s/<id>.json); a newer game without one shows no ヒストリア button
-  const IDS = new Set('golf hitofude slither nobiru cube4 agon alquerque baccarat backgammon blackjack checkers chess connect4 dots fanorona go gomoku hex jailbreak konane mancala morris poker reversi samegame shogi solitaire speedsudoku sudoku tafl ugolki ur xiangqi senet janggi ludo carrom crokinole hockey botao amazons peg shanghai latrunculi foxgeese patolli hitblow riichi gbmj guandan hanafuda diamond breakthrough domino chaturaji'.split(' ')), has = id => IDS.has(id);
+  const IDS = new Set('golf hitofude slither nobiru cube4 agon alquerque baccarat backgammon blackjack checkers chess connect4 dots fanorona go gomoku hex jailbreak konane mancala morris poker reversi samegame shogi solitaire speedsudoku sudoku tafl ugolki ur xiangqi senet janggi ludo carrom crokinole hockey botao amazons peg shanghai latrunculi foxgeese patolli hitblow riichi gbmj guandan hanafuda diamond breakthrough domino chaturaji hearts liarsdice uttt'.split(' ')), has = id => IDS.has(id);
   function sync(g, l, c) {
     game = g; lang = LANGS.includes(l) ? l : 'en'; if (c) ctx = c;
     const b = $('bvHist'); if (!b) return;
@@ -1034,6 +1034,36 @@
         body += `<g class="pc" style="--d:${dd + 500 + i * 90}ms">${g}</g>`;
       });
       (s.arrows || []).forEach(([a, b, c2, d2], i) => { body += `<path class="ar" pathLength="1" style="--d:${dd + (s.pcs || []).length * 90 + 700 + i * 300}ms" d="M${X(a)} ${Yy(b)}L${X(c2)} ${Yy(d2)}" marker-end="url(#hsArr2)"/>`; });
+    } else if (T === 'uttt') {   // ultimate tic-tac-toe (2026-12-05): the school slate in chalk — 9 small boards (b: 81 chars '.xo', board × 9 + cell),
+      // w: the small boards won ('x' / 'o' / '.'), f: the board to play (framed), ln: [a, c] the big line struck through (board indices)
+      const b = String(s.b || ''), w = String(s.w || ''), S3 = 66, G = 6, M = 12, c3 = S3 / 3; W = H = S3 * 3 + G * 2 + M * 2 + PD * 2 - 20;
+      const BX = k => PD - 10 + M + (k % 3) * (S3 + G), BY = k => PD - 10 + M + Math.floor(k / 3) * (S3 + G), ch = '#f4f1e6', pk = '#f2a7c0';
+      out.push(`<rect class="bd" x="${PD - 10}" y="${PD - 10}" width="${W - PD * 2 + 20}" height="${H - PD * 2 + 20}" rx="10" fill="#2c3a33" stroke="#9a7442" stroke-width="5"/>`);
+      for (let k = 1; k < 3; k++) { const v = PD - 10 + M + k * (S3 + G) - G / 2; out.push(`<path d="M${v} ${PD - 2}V${H - PD + 2}M${PD - 2} ${v}H${W - PD + 2}" stroke="${ch}" stroke-width="2.6" stroke-linecap="round" opacity=".85"/>`); }
+      for (let k = 0; k < 9; k++) { const x = BX(k), y = BY(k);
+        if (+s.f === k) out.push(`<rect x="${x - 2}" y="${y - 2}" width="${S3 + 4}" height="${S3 + 4}" rx="5" fill="rgba(244,241,230,.1)" stroke="${ch}" stroke-width="1.6"/>`);
+        for (let t = 1; t < 3; t++) out.push(`<path d="M${x + t * c3} ${y + 4}V${y + S3 - 4}M${x + 4} ${y + t * c3}H${x + S3 - 4}" stroke="${ch}" stroke-width="1.1" opacity=".55"/>`);
+        const ow = w[k], dim = ow === 'x' || ow === 'o';
+        for (let q = 0; q < 9; q++) { const c = b[k * 9 + q]; if (c !== 'x' && c !== 'o') continue; const cx = x + (q % 3 + .5) * c3, cy = y + (Math.floor(q / 3) + .5) * c3, r = c3 * .28;
+          body += `<g class="pc" style="--d:${dd + (k * 9 + q) * 14}ms" opacity="${dim ? .35 : 1}">${c === 'x' ? `<path d="M${cx - r} ${cy - r}L${cx + r} ${cy + r}M${cx + r} ${cy - r}L${cx - r} ${cy + r}" stroke="${ch}" stroke-width="2" stroke-linecap="round"/>` : `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${pk}" stroke-width="2"/>`}</g>`; }
+        const cx = x + S3 / 2, cy = y + S3 / 2, R = S3 * .36;
+        if (dim) body += `<g class="pc" style="--d:${dd + 1300 + k * 120}ms">${ow === 'x' ? `<path d="M${cx - R} ${cy - R}L${cx + R} ${cy + R}M${cx + R} ${cy - R}L${cx - R} ${cy + R}" stroke="${ch}" stroke-width="5.5" stroke-linecap="round"/>` : `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${pk}" stroke-width="5.5"/>`}</g>`;
+      }
+      if (s.ln) { const [a1, a2] = s.ln, x1 = BX(a1) + S3 / 2, y1 = BY(a1) + S3 / 2, x2 = BX(a2) + S3 / 2, y2 = BY(a2) + S3 / 2, dx = (x2 - x1) * .14, dy = (y2 - y1) * .14;
+        body += `<path class="ar dl" pathLength="1" style="--d:${dd + 2600}ms;stroke:#ffd36a" d="M${x1 - dx} ${y1 - dy}L${x2 + dx} ${y2 + dy}" stroke-width="5" stroke-linecap="round" fill="none"/>`; }
+    } else if (T === 'dice') {   // liar's dice (2026-12-05): a leather cup lifted aside and the dice of the hands (ds: [[faces…], …] one row per player),
+      // hi: the face that counts (and the ones: wild) — those dice are lit; q: the bid "q × hi" shown on a felt plaque
+      const ds = s.ds || [[3, 3, 5, 1, 6]], D = 30, gap = 8, rowsN = ds.length, maxN = Math.max(...ds.map(r => r.length)), hi = +s.hi || 0;
+      W = Math.max(260, maxN * (D + gap) + 150); H = rowsN * (D + 14) + 70;
+      const PIP = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
+      out.push(`<rect class="bd" x="6" y="6" width="${W - 12}" height="${H - 12}" rx="14" fill="#1f5a3c" stroke="#5a3820" stroke-width="7"/>`);
+      const cx0 = 50, cy0 = H / 2;   // the cup, turned on its side
+      out.push(`<g transform="translate(${cx0} ${cy0}) rotate(-75)"><path d="M-22 -26L22 -26L28 26L-28 26Z" fill="#6b3a1e" stroke="#3a1e0c" stroke-width="2"/><ellipse cx="0" cy="26" rx="28" ry="7" fill="#1a0d06"/><path d="M-24 -10H24M-25 4H25" stroke="#e8d2a0" stroke-width="1.2" stroke-dasharray="3 2" opacity=".7"/></g>`);
+      ds.forEach((row, r) => row.forEach((f, i) => {
+        const x = 95 + i * (D + gap), y = 30 + r * (D + 14), lit = hi && (f === hi || (f === 1 && hi !== 1 && s.wild !== false)), d = dd + (r * 6 + i) * 130;
+        body += `<g class="pc" style="--d:${d}ms"><rect x="${x}" y="${y}" width="${D}" height="${D}" rx="6" fill="${lit ? '#fff6d8' : '#ece3cf'}" stroke="${lit ? '#f0b830' : '#a08a62'}" stroke-width="${lit ? 2.6 : 1.2}"/>${(PIP[f] || []).map(([u, v]) => `<circle cx="${x + D / 2 + u * D * .26}" cy="${y + D / 2 + v * D * .26}" r="${f === 1 ? 4.2 : 2.9}" fill="${f === 1 ? '#b3322a' : '#1a120c'}"/>`).join('')}</g>`;
+      }));
+      if (s.q) body += `<g class="pc" style="--d:${dd + 1800}ms"><rect x="${W - 74}" y="${H / 2 - 18}" width="58" height="36" rx="10" fill="#fffdf6"/><text x="${W - 45}" y="${H / 2 + 7}" text-anchor="middle" font-size="18" font-weight="800" fill="#2b3044">${esc(String(s.q))}×${hi}</text></g>`;
     } else if (T === 'hitblow') {   // hit & blow (2026-11-16): the midnight board — the answer case at the top ("?", or the answer when s.open), rows of jewel pegs
       // (each row a string of symbol indices 0-7 in the game's colours), and each row's 2×2 pins worked out from s.ans: hits (pink) first, then blows (white).
       // The light left of a row alternates mint / pink: the two players take turns on the one board.

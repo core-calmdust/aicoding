@@ -95,3 +95,6 @@ URL: https://core-calmdust.github.io/aicoding/uttt/ ／ トップは「コネク
 - `uttt/index.html` から `atlas/skin/common.js` → `atlas/models/uttt.js` → `atlas/skin/uttt.js` を読む。2D盤のDOMは透明にして上に残し（タップ・光る小盤・矢印・ヒント）、下にポータルで選んだ3D盤と印（チョーク・筆・インク・トークン）を描く。印は syncPieces のたびに局面（posAt(cur)）から写し、新しい1手は描き込み（トークンは置く）、取った小盤は大きな印（トークンは小さな印を外す）、引き分けの小盤は影、大盤の3つ並びは線で消す。デザインタブの盤の行の先頭に「3D」タイル。
 - ポータルのバー・スキン・ボス（AtlasNPC）・キャラ会話・続きから・パズル／レッスンの案内（レンジリル）は common.js 共通。
 - カードからの遷移は `?skin=atlas&lv=&side=` と `&mode=rated|puzzle|lesson&sub=…` → `window.AtlasDeep`（2D版も `?mode=` で同じ）。
+
+## ヒストリア（2026-12-05）
+- `atlas/historia/{s,14言語}/uttt.json`＋`historia.js` の IDS・GUIDE（addendum「大百科の紹介文・ヒストリアの抜け」の規定どおり）。大百科カードに「ヒストリアを見る」が出る。本文はこの spec の出典の範囲（hist.uttt と同じ事実）。
