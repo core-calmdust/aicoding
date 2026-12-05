@@ -972,7 +972,141 @@
     return g;
   }
 
-  const MAKE = { hills, toy, links: (K, w, d, ex) => hills(K, w, d, ex, 'links') };
+  /* ---------- shared by the lands made after the first: the mesh of the ground (flat under the board, a painted picture near, vertex colours far) ---------- */
+  function landOf(g, o) {   // o: { rIn, RN, cv, height(x, z), farCol(x, z, y, out), rep1, rep2, lo }
+    const TT = T(), NR = o.lo ? 30 : 36, NS = o.lo ? 72 : 88, RMAX = 330, r0 = o.rIn * .7, pos = [0, 0, 0], uv = [.5, .5], cl = [1, 1, 1], idx = [], c0 = new TT.Color();
+    for (let i = 0; i <= NR; i++) { const r = i === 0 ? r0 : r0 * Math.pow(RMAX / r0, i / NR); for (let j = 0; j < NS; j++) { const a = j / NS * 6.2832, x = Math.cos(a) * r, z = Math.sin(a) * r, y = o.height(x, z); pos.push(x, y, z); uv.push(x / (2 * o.RN) + .5, 1 - (z / (2 * o.RN) + .5)); o.farCol(x, z, y, c0); cl.push(c0.r, c0.g, c0.b); } }
+    for (let j = 0; j < NS; j++) idx.push(0, 1 + (j + 1) % NS, 1 + j);
+    for (let i = 0; i < NR; i++) for (let j = 0; j < NS; j++) { const a = 1 + i * NS + j, b = 1 + i * NS + (j + 1) % NS, c = a + NS, e = b + NS; idx.push(a, b, c, b, e, c); }
+    const lg = new TT.BufferGeometry(); lg.setAttribute('position', new TT.Float32BufferAttribute(pos, 3)); lg.setAttribute('uv', new TT.Float32BufferAttribute(uv, 2)); lg.setAttribute('color', new TT.Float32BufferAttribute(cl, 3)); lg.setIndex(idx); lg.computeVertexNormals();
+    const land = new TT.Mesh(lg, groundMat(texOf(o.cv), o.rep1, o.rep2)); land.receiveShadow = true; g.add(land); return land;
+  }
+
+  /* =====================================================================
+     キャニオン — red rock country: buttes and mesas in bands of stone, a dry wash, saguaros, a camp by a windpump
+     ===================================================================== */
+  const STRATA = ['#a8442a', '#c05c34', '#b5502e', '#d07a48', '#b85630', '#9c3e28', '#cf6e40', '#e09a66'];
+  // a mesa: a many-sided footprint drawn up in steps — the scree skirt, the cliff in bands, the ledge under the cap, the flat top
+  function mesa(seed, n, prof, crack) {
+    const mb = new MB(), R = rng(seed), rad = [], band = (x, y, z, out) => { const k = Math.floor(y * 11 + Math.sin(Math.atan2(z, x) * 3 + seed) * .35 + 40) % STRATA.length; return out.copy(col(STRATA[k])).multiplyScalar(.9 + .2 * ((Math.sin(x * 9.1 + z * 7.3 + y * 31) + 1) / 2)); };
+    for (let k = 0; k < n; k++) rad.push((.82 + R() * .3) * (k & 1 ? 1 - crack : 1));
+    const P = (k, r, y) => { const a = k / n * 6.2832; return [Math.cos(a) * rad[k % n] * r, y, Math.sin(a) * rad[k % n] * r]; };
+    for (let i = 0; i < prof.length - 1; i++) { const [r0, y0] = prof[i], [r1, y1] = prof[i + 1], scree = i === 0; for (let k = 0; k < n; k++) { const c = scree ? grad('#b9683c', '#c9824e', 0, prof[1][1]) : band; mb.quad(P(k, r0, y0), P(k, r1, y1), P(k + 1, r1, y1), P(k + 1, r0, y0), c); } }
+    const [rt, yt] = prof[prof.length - 1]; for (let k = 0; k < n; k++) mb.tri([0, yt, 0], P(k + 1, rt, yt), P(k, rt, yt), '#d99a68');
+    for (let k = 0; k < 5; k++) { const a = R() * 6.28, rr = 1.25 + R() * .3; mb.add(lump(0, seed + k, .3), mat(Math.cos(a) * rr, .06, Math.sin(a) * rr, R() * 6, .1 + R() * .12, .08 + R() * .06, .1 + R() * .1), grad('#9c4a2c', '#cf8a58', 0, .2)); }
+    return mb.geo();
+  }
+  const MESA = { butte: s => mesa(s, 11, [[1.5, 0], [1.02, .34], [.9, .44], [.84, 1.5], [.9, 1.56], [.8, 1.72], [.74, 2.0]], .1), table: s => mesa(s, 14, [[1.45, 0], [1.05, .22], [.98, .3], [.94, .78], [1.0, .82], [.93, .92], [.9, 1.0]], .07), spire: s => mesa(s, 8, [[1.6, 0], [.8, .5], [.62, .7], [.5, 2.2], [.56, 2.3], [.4, 2.7], [.3, 3.3]], .14) };
+  function rockArch(seed) {   // a natural arch: two legs of banded stone and the span between them
+    const mb = new MB(), band = (x, y, z, out) => out.copy(col(STRATA[Math.floor(y * 9 + 40 + Math.sin(x * 2) * .4) % STRATA.length]));
+    const blk = (x, y, z, sx, sy, sz, s) => mb.add(lump(1, s, .1), mat(x, y, z, s, sx, sy, sz), band);
+    blk(-1.05, .55, 0, .42, .75, .4, 1); blk(-1.0, 1.25, 0, .4, .4, .38, 2); blk(1.1, .5, 0, .5, .7, .46, 3); blk(1.02, 1.2, 0, .44, .42, .4, 4);
+    blk(-.55, 1.62, 0, .5, .26, .36, 5); blk(0, 1.74, 0, .56, .22, .34, 6); blk(.55, 1.64, 0, .52, .26, .36, 7); blk(1.7, .2, .1, .4, .3, .36, 8); return mb.geo();
+  }
+  function saguaro(seed, arms) {
+    const mb = new MB(), R = rng(seed), rib = (x, y, z, out) => out.copy(col('#3f7a3e')).lerp(col('#7fb060'), clamp(y / 1.2, 0, 1)).multiplyScalar(Math.sin(Math.atan2(z, x) * 9) > 0 ? 1 : .8);
+    const col1 = (x, y, z, r, h) => { mb.add(new (T().CylinderGeometry)(r, r, h, 8, 1, true).translate(0, h / 2, 0), mat(x, y, z), rib); mb.add(new (T().IcosahedronGeometry)(r, 0), mat(x, y + h, z, 0, 1, .8, 1), '#86b868'); };
+    col1(0, 0, 0, .1, 1.05);
+    for (let k = 0; k < arms; k++) { const a = k * 2.6 + R() * 1.2, y = .36 + R() * .3, L = .2 + R() * .08, h = .3 + R() * .32, dx = Math.cos(a), dz = Math.sin(a);
+      mb.add(new (T().CylinderGeometry)(.065, .065, L, 6, 1, true).rotateZ(Math.PI / 2).translate(L / 2, 0, 0), mat(dx * .08, y, dz * .08, -a), rib); mb.add(new (T().IcosahedronGeometry)(.07, 0), mat(dx * (L + .08), y, dz * (L + .08)), '#5d9650'); col1(dx * (L + .08), y, dz * (L + .08), .065, h); }
+    mb.add(new (T().OctahedronGeometry)(.035, 0), mat(.04, 1.15, 0), '#fff3c0'); return mb.geo();
+  }
+  function pricklyPear(seed) { const mb = new MB(), R = rng(seed), g = grad('#4f8a4a', '#9cc878', 0, .7); [[0, .2, 0, 0], [.2, .42, .02, .5], [-.18, .4, -.03, -.4], [.3, .7, .05, .9], [-.06, .66, 0, -.1], [-.32, .62, -.04, -.9]].forEach(([x, y, z, rz], i) => { mb.add(lump(0, seed + i, .08), mat(x, y, z, R() * .6, .16, .2, .05, 0, rz), g); if (i > 2) mb.add(new (T().OctahedronGeometry)(.04, 0), mat(x + Math.sin(rz) * -.16, y + .2, z), i & 1 ? '#e8508a' : '#ffd23f'); }); return mb.geo(); }
+  function barrelCactus(seed) { const mb = new MB(); mb.add(new (T().IcosahedronGeometry)(.3, 1), mat(0, .26, 0, 0, 1, .95, 1), (x, y, z, out) => out.copy(col('#3f7a3e')).lerp(col('#8cbc64'), clamp(y / .55, 0, 1)).multiplyScalar(Math.sin(Math.atan2(z, x) * 11) > 0 ? 1 : .78)); for (let k = 0; k < 5; k++) mb.add(new (T().OctahedronGeometry)(.05, 0), mat(Math.cos(k * 1.257) * .08, .56, Math.sin(k * 1.257) * .08), k & 1 ? '#ffd23f' : '#ff9a3a'); return mb.geo(); }
+  function agave(seed) { const mb = new MB(), R = rng(seed), g = grad('#4f8f7a', '#a8d8b8', 0, .6); for (let k = 0; k < 11; k++) { const a = k / 11 * 6.283 + R() * .3, up = .25 + (k % 3) * .22, L = .5 + R() * .15, dx = Math.cos(a), dz = Math.sin(a), px = -dz * .07, pz = dx * .07, tip = [dx * L * (1 - up * .5), L * up + .12, dz * L * (1 - up * .5)]; mb.tri([px, .02, pz], [-px, .02, -pz], tip, g); mb.tri([-px, .02, -pz], [px, .02, pz], [tip[0], tip[1] - .06, tip[2]], '#3f7a66'); } return mb.geo(); }
+  function dryBush(seed) { const mb = new MB(), R = rng(seed); mb.add(lump(0, seed, .3), mat(0, .2, 0, 0, .34, .22, .3), grad('#8a7a40', '#cdbf78', 0, .4)); for (let k = 0; k < 9; k++) { const a = R() * 6.28, r = .2 + R() * .2, h = .3 + R() * .22; mb.tri([Math.cos(a) * .05, .05, Math.sin(a) * .05], [Math.cos(a + .25) * .05, .05, Math.sin(a + .25) * .05], [Math.cos(a) * r, h, Math.sin(a) * r], k & 1 ? '#a89858' : '#7a6a38'); } return mb.geo(); }
+  function deadTree(seed) { const mb = new MB(), R = rng(seed), bark = grad('#5a4636', '#a89078', 0, 1.2), br = (x, y, z, L, r, ry, rz) => mb.add(new (T().CylinderGeometry)(r * .5, r, L, 5, 1, true).translate(0, L / 2, 0), mat(x, y, z, ry, 1, 1, 1, 0, rz), bark);
+    br(0, 0, 0, .7, .07, 0, .12); br(-.08, .66, 0, .5, .045, .4, .7); br(-.06, .6, 0, .46, .04, 2.6, -.8); br(-.04, .4, 0, .34, .03, 4.4, .9); br(-.36, .98, .14, .26, .02, 1.0, 1.3); br(.26, .9, -.1, .24, .02, 3.3, -.3); return mb.geo(); }
+  function redRock(seed) { const mb = new MB(); mb.add(lump(0, seed, .24), mat(0, .26, 0, 0, 1, .55, .8), grad('#8e4226', '#d58a56', -.1, .7)); mb.add(lump(0, seed + 9, .3), mat(.7, .12, .25, 1, .42, .26, .36), grad('#8e4226', '#c97848', -.1, .4)); return mb.geo(); }
+  function camp() {   // a tent, a ring of stones with a fire, a jeep, a couple of crates
+    const mb = new MB(), cv = grad('#c9b48a', '#f1e3bd', 0, .9);
+    { const A = [-.7, 0, .9], B = [.7, 0, .9], C = [.7, 0, -.9], D = [-.7, 0, -.9], E = [0, .9, .9], F = [0, .9, -.9]; mb.quad(A, E, F, D, cv); mb.quad(E, B, C, F, '#e2d2a6'); mb.tri(C, D, F, cv); mb.tri(A, [-.12, 0, .9], E, cv); mb.tri([.12, 0, .9], B, E, cv); mb.tri([-.12, 0, .9], [.12, 0, .9], E, '#4a3a2c'); mb.cyl(.02, .02, 1.0, 4, 0, 0, .92, '#8a6a48'); for (const s of [-1, 1]) mb.tri([s * .7, 0, 0], [s * 1.0, 0, 0], [s * .5, .25, 0], '#8a6a48'); }
+    mb.push(mat(1.8, 0, 1.0)); for (let k = 0; k < 8; k++) mb.add(lump(0, k, .2), mat(Math.cos(k * .785) * .3, .05, Math.sin(k * .785) * .3, k, .09, .07, .09), '#8a8078'); for (let k = 0; k < 3; k++) mb.add(new (T().CylinderGeometry)(.035, .035, .44, 5).rotateZ(Math.PI / 2), mat(0, .06, 0, k * 1.05), '#5a4030'); mb.add(new (T().ConeGeometry)(.13, .4, 6).translate(0, .2, 0), mat(0, .06, 0), '#ff7a1a'); mb.add(new (T().ConeGeometry)(.07, .28, 5).translate(0, .14, 0), mat(.02, .1, .02), '#ffd23f'); mb.pop();
+    mb.push(mat(-2.3, 0, .6, .5)); mb.box(.9, .32, 1.7, 0, .26, 0, grad('#59683a', '#8b9a5c', .26, .6)); mb.box(.86, .34, .7, 0, .58, -.35, '#6b7a48'); mb.box(.8, .02, .66, 0, .92, -.35, '#d9cfae'); mb.quad([-.4, .6, .01], [.4, .6, .01], [.4, .88, -.04], [-.4, .88, -.04], '#9fc4d8'); mb.box(.92, .1, .12, 0, .22, .86, '#3b3f48'); for (const s of [-1, 1]) { mb.add(new (T().OctahedronGeometry)(.07, 0), mat(s * .3, .46, .86, 0, 1, 1, .4), '#fff6c8'); for (const z of [.55, -.55]) { mb.add(new (T().CylinderGeometry)(.24, .24, .16, 10).rotateZ(Math.PI / 2), mat(s * .48, .24, z), '#2a2c33'); mb.add(new (T().CylinderGeometry)(.1, .1, .18, 6).rotateZ(Math.PI / 2), mat(s * .48, .24, z), '#b9bcc4'); } } mb.add(new (T().CylinderGeometry)(.24, .24, .14, 10).rotateX(Math.PI / 2), mat(0, .6, -.92), '#2a2c33'); mb.pop();
+    mb.box(.4, .3, .4, 1.0, 0, -.6, '#a67c4c', .3); mb.box(.34, .26, .34, 1.05, .3, -.58, '#b98e5c', .6); mb.cyl(.16, .16, .44, 8, .55, 0, -.9, '#4f7fa8'); return mb.geo();
+  }
+  function windpump() {   // the lattice tower with its fan and vane, the wooden tank on its stand, the trough
+    const mb = new MB(), st = '#8a8f98', H = 3.2;
+    for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) mb.add(new (T().CylinderGeometry)(.03, .03, H * 1.02, 4).translate(0, H / 2, 0), mat(sx * .5, 0, sz * .5, 0, 1, 1, 1, sz * .13, -sx * .13), st);
+    for (let k = 1; k < 5; k++) { const y = k * H / 5, r = .5 * (1 - y / H * .85); for (const [ry] of [[0], [Math.PI / 2]]) for (const s of [-1, 1]) mb.box(2 * r, .025, .025, 0, y, 0, st, ry, 0, 0), mb.add(new (T().BoxGeometry)(.02, .02, 2 * r), mat(s * r * (ry ? 0 : 1), y, s * r * (ry ? 1 : 0), ry ? Math.PI / 2 : 0), st); }
+    mb.push(mat(0, H + .1, .16)); for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283, c = Math.cos(a), sn = Math.sin(a); mb.quad([c * .14 - sn * .03, sn * .14 + c * .03, 0], [c * .62 - sn * .12, sn * .62 + c * .12, .05], [c * .62 + sn * .12, sn * .62 - c * .12, -.02], [c * .14 + sn * .03, sn * .14 - c * .03, 0], k & 1 ? '#c9ced6' : '#e6e9ee'); } mb.add(new (T().CylinderGeometry)(.07, .07, .1, 8).rotateX(Math.PI / 2), null, '#e8323a'); mb.pop();
+    mb.box(.03, .03, .9, 0, H + .08, -.4, st); mb.quad([0, H - .1, -.75], [0, H + .3, -.75], [0, H + .38, -1.25], [0, H - .18, -1.25], '#e8323a');
+    mb.push(mat(1.9, 0, .2)); for (const [x, z] of [[-.45, -.45], [.45, -.45], [.45, .45], [-.45, .45]]) mb.box(.09, 1.0, .09, x, 0, z, '#7a5a3a'); mb.box(1.2, .08, 1.2, 0, 1.0, 0, '#8a6a48'); mb.cyl(.62, .58, .9, 12, 0, 1.08, 0, (x, y, z, out) => out.copy(col('#9a6f44')).multiplyScalar(Math.sin(Math.atan2(z, x - 1.9) * 12) > 0 ? 1 : .86)); for (const y of [1.25, 1.75]) mb.cyl(.635, .635, .05, 12, 0, y, 0, '#4a4f58', true); mb.add(new (T().ConeGeometry)(.7, .3, 12).translate(0, .15, 0), mat(0, 1.98, 0), '#6b7078'); mb.pop();
+    mb.box(1.5, .26, .5, .4, 0, 1.3, '#7a5a3a'); mb.box(1.36, .02, .36, .4, .24, 1.3, '#5fa8c8'); return mb.geo();
+  }
+  function canyon(K, w, d, ex) {
+    const TT = T(), g = new TT.Group(), lo = LO(), u = K / .05, o = u * .36;
+    const HW = ex && ex.hw || w / 2, HD = ex && ex.hd || d / 2, rIn = Math.hypot(HW, HD) + 1.2 * u, tr = ex && ex.tr || .44 * u, tiles = ex && ex.tiles && ex.tiles.length ? ex.tiles : [[0, 0]];
+    const seed = Math.round(HW * 37 + HD * 91 + tiles.length), R = rng(seed + 15), N1 = noise2(41), N2 = noise2(53);
+    const dBoard = (x, z) => { let b = 1e9; for (let i = 0; i < tiles.length; i++) { const dx = x - tiles[i][0], dz = z - tiles[i][1], q = dx * dx + dz * dz; if (q < b) b = q; } return Math.sqrt(b) - tr; };
+    skyDome(g, [[0, '#3a86d6'], [.55, '#6fb0ea'], [.78, '#b9d6ee'], [.87, '#f4dcc2'], [.915, '#f9e7d2'], [1, '#f9e7d2']]);
+    // the dry wash: a pale bed winding past the back of the board and away; a track from the camp to the edge of the world
+    const WASH = spline([[-(HW + 40 * u), -HD - 4 * u], [-(HW + 16 * u), -HD - 8 * u], [-HW * .3, -HD - 4.6 * u], [HW + 5 * u, -HD - 6.5 * u], [HW + 14 * u, -HD + 2 * u], [HW + 30 * u, HD + 8 * u], [HW + 60 * u, HD + 6 * u]], .8 * u), WW = 1.5 * u;
+    const CAMP = [-(HW + 6 * u), HD * .05], PUMP = [HW + 6.4 * u, -HD * .5];
+    const TRACK = spline([[CAMP[0] - 1.2 * u, CAMP[1] + .6 * u], [-(HW + 9 * u), HD + 3 * u], [-(HW + 3 * u), HD + 6.5 * u], [HW * .6, HD + 7.5 * u], [HW + 9 * u, HD + 5 * u], [HW + 22 * u, HD + 12 * u], [HW + 50 * u, HD + 14 * u]], .8 * u);
+    const height = (x, z) => { const r = Math.hypot(x, z), e = sstep(rIn + .5 * u, rIn + 9 * u, r); let h = e * (fbm(N1, x / (9 * u), z / (9 * u), 3) - .5) * 1.0 * u; h -= sstep(WW * 1.5, WW * .3, segD(x, z, WASH)) * .3 * u * e; h += sstep(rIn + 40 * u, 250, r) * (10 + fbm(N2, x / 60, z / 60, 2) * 26); return h; };
+    const SC = Scatter(g), AO = [], KEEP = [], keep = (x, z, r) => KEEP.push([x, z, r]), free = (x, z, r) => { for (const k of KEEP) if (Math.hypot(x - k[0], z - k[1]) < r + k[2]) return false; return true; };
+    const hz = (c, x, z) => c.lerp(col('#f3dcc6'), sstep(100, 300, Math.hypot(x, z)) * .6), tint = k => new TT.Color(k, k, k);
+    const ok = (x, z, r) => dBoard(x, z) > r + .4 * u && segD(x, z, WASH) > WW * .7 + r && segD(x, z, TRACK) > .5 * u + r && free(x, z, r);
+    const behind = (x, z) => z > HD * .15 && Math.abs(x) < HW + 7 * u && Math.hypot(x, z) < rIn + 14 * u;
+    const shade = (x, z, r, a) => AO.push([x, z, r, a == null ? .36 : a]);
+    const put = (kind, x, z, s, sr, tn, ry) => { SC.put(kind, x, height(x, z) - .02 * s, z, s, ry == null ? R() * 6.28 : ry, hz(tn || tint(.94 + R() * .12), x, z)); if (sr) shade(x, z, sr * s); };
+    keep(CAMP[0], CAMP[1], 3 * u); keep(PUMP[0], PUMP[1], 2.6 * u);
+    // the great rocks: a few near (never between the camera and the board), more behind, a far ring in the haze
+    const ROCKS = [];
+    { const spots = [[-(HW + 13 * u), -HD - 3 * u, 'butte', 4.6], [HW + 15 * u, -HD - 12 * u, 'table', 7.5], [-HW * .4, -HD - 15 * u, 'spire', 3.0], [HW + 21 * u, HD * .2, 'butte', 5.4], [-(HW + 24 * u), HD + 4 * u, 'table', 8.5], [-(HW + 9 * u), -HD - 17 * u, 'table', 6], [HW * .9, -HD - 24 * u, 'butte', 6.5]];
+      for (const [x, z, k, s] of spots) { const sc = s * u; ROCKS.push([x, z, sc]); keep(x, z, sc * 1.5); SC.put(k + (ROCKS.length % 2), x, height(x, z) - .1 * u, z, sc, R() * 6.28, hz(tint(1), x, z), sc * (.8 + R() * .3)); shade(x, z, sc * 1.25, .42); }
+      for (let i = 0; i < (lo ? 22 : 34); i++) { const a = R() * 6.283, r = rIn + (44 + R() * 190) * u * .8, x = Math.cos(a) * r, z = Math.sin(a) * r, sc = (7 + R() * 16) * u * (1 + r / 300), k = ['butte', 'table', 'table', 'spire'][R() * 4 | 0]; SC.put(k + (i % 2), x, height(x, z) - 1, z, sc, R() * 6.28, hz(tint(1), x, z), sc * (.6 + R() * .5)); }
+      const ax = -(HW + 4.5 * u), az = -HD - 8.5 * u; if (free(ax, az, 3 * u)) { keep(ax, az, 3.2 * u); SC.put('arch', ax, height(ax, az) - .05 * u, az, 2.3 * u, .5, null); shade(ax - 1.2 * u, az, 1.6 * u); shade(ax + 1.3 * u, az + .4 * u, 1.7 * u); } }
+    // what grows: saguaros standing apart, clumps of pear and barrel, agaves, dry brush, a dead tree or two
+    for (let i = 0; i < (lo ? 90 : 150); i++) { const near = i < 46, a = R() * 6.283, r = near ? Math.hypot(HW, HD) * (.7 + R() * .5) + (1 + R() * 5) * u : rIn + (5 + R() * 40) * u, x = Math.cos(a) * r, z = Math.sin(a) * r; if (!ok(x, z, .5 * u)) continue;
+      if (behind(x, z) && R() < .8) { put(R() < .5 ? 'agave' : 'dry', x, z, (.6 + R() * .4) * o, .34); keep(x, z, .5 * u); continue; }
+      keep(x, z, .9 * u); const k = R(); if (k < .5) put('sag' + (R() * 3 | 0), x, z, (1.5 + R() * 1.1) * o, .22); else if (k < .62) put('dead', x, z, (1.4 + R() * .6) * o, .2); else put('rockR', x, z, (.7 + R() * .9) * o, .7);
+      for (let q = 0; q < 2 + (R() * 3 | 0); q++) { const b = R() * 6.28, dd = (.5 + R() * .9) * u, px = x + Math.cos(b) * dd, pz = z + Math.sin(b) * dd; if (dBoard(px, pz) < .5 * u || segD(px, pz, WASH) < WW * .7 || segD(px, pz, TRACK) < .5 * u) continue; const kk = R(); put(kk < .3 ? 'pear' : kk < .5 ? 'barrel' : kk < .75 ? 'agave' : 'dry', px, pz, (.55 + R() * .5) * o, .36); } }
+    for (let i = 0; i < (lo ? 120 : 220); i++) { const tl = tiles[(R() * tiles.length) | 0], a = R() * 6.283, dd = tr * (1.3 + R() * 2.4), x = tl[0] + Math.cos(a) * dd, z = tl[1] + Math.sin(a) * dd; if (dBoard(x, z) < .3 * u || segD(x, z, TRACK) < .4 * u) continue; const k = R(); put(k < .5 ? 'dry' : k < .7 ? 'agave' : k < .85 ? 'barrel' : 'rockR', x, z, (k < .85 ? .3 + R() * .25 : .22 + R() * .2) * o, .3); }
+    for (let i = 0; i < WASH.length; i += 2) for (let q = 0; q < 2; q++) { const p = WASH[i], x = p[0] + (R() - .5) * WW * 1.6, z = p[1] + (R() - .5) * WW * 1.6; if (dBoard(x, z) > 1 * u && Math.hypot(x, z) < rIn + 40 * u) put('rockR', x, z, (.2 + R() * .5) * o, .6, tint(1.15)); }
+
+    /* --- the picture of the ground --- */
+    const RN = rIn + 30 * u, W = SZ(lo ? 1024 : 2048), cv = document.createElement('canvas'); cv.width = cv.height = W; const x2 = cv.getContext('2d'), s = W / (2 * RN), BASE = '#c9783f';
+    x2.fillStyle = BASE; x2.fillRect(0, 0, W, W); x2.setTransform(s, 0, 0, s, W / 2, W / 2); x2.lineCap = x2.lineJoin = 'round';
+    { const Rp = rng(seed + 19), tones = ['rgba(226,160,100,', 'rgba(168,88,46,', 'rgba(214,132,78,', 'rgba(150,74,40,', 'rgba(236,184,128,', 'rgba(196,104,66,'];
+      for (let i = 0; i < 900; i++) { const px = (Rp() * 2 - 1) * RN, pz = (Rp() * 2 - 1) * RN, r = (.5 + Rp() * Rp() * 5.5) * u, t = tones[(Rp() * tones.length) | 0], gr = x2.createRadialGradient(px, pz, 0, px, pz, r); gr.addColorStop(0, t + (.14 + Rp() * .22) + ')'); gr.addColorStop(1, t + '0)'); x2.fillStyle = gr; x2.fillRect(px - r, pz - r, 2 * r, 2 * r); }
+      // the wind's ripples in the sand; patches of cracked clay
+      for (let i = 0; i < 1500; i++) { const px = (Rp() * 2 - 1) * RN, pz = (Rp() * 2 - 1) * RN, L = (.5 + Rp() * 1.6) * u, a = .5 + (Rp() - .5) * .5; x2.strokeStyle = Rp() < .5 ? `rgba(120,56,28,${.06 + Rp() * .1})` : `rgba(255,214,160,${.08 + Rp() * .12})`; x2.lineWidth = (.04 + Rp() * .06) * u; x2.beginPath(); x2.moveTo(px, pz); x2.quadraticCurveTo(px + Math.cos(a) * L * .5 + (Rp() - .5) * .3 * u, pz + Math.sin(a) * L * .5 + (Rp() - .5) * .3 * u, px + Math.cos(a) * L, pz + Math.sin(a) * L); x2.stroke(); }
+      for (let c = 0; c < 9; c++) { const cx = (Rp() * 2 - 1) * RN * .7, cz = (Rp() * 2 - 1) * RN * .7, rr = (2 + Rp() * 3) * u; if (Math.hypot(cx, cz) < rIn * .8) continue; const gr = x2.createRadialGradient(cx, cz, 0, cx, cz, rr); gr.addColorStop(0, 'rgba(206,150,104,.75)'); gr.addColorStop(.7, 'rgba(206,150,104,.5)'); gr.addColorStop(1, 'rgba(206,150,104,0)'); x2.fillStyle = gr; x2.fillRect(cx - rr, cz - rr, 2 * rr, 2 * rr);
+        x2.strokeStyle = 'rgba(110,60,34,.45)'; x2.lineWidth = .035 * u; for (let k = 0; k < 70; k++) { const a = Rp() * 6.28, dd = Math.sqrt(Rp()) * rr * .8, px = cx + Math.cos(a) * dd, pz = cz + Math.sin(a) * dd; x2.beginPath(); x2.moveTo(px, pz); let qx = px, qz = pz, b = Rp() * 6.28; for (let q = 0; q < 3; q++) { b += (Rp() - .5) * 1.6; qx += Math.cos(b) * .28 * u; qz += Math.sin(b) * .28 * u; x2.lineTo(qx, qz); } x2.stroke(); } } }
+    // the wash: its banks, the pale bed, the braids of the last water, pebbles
+    pathOf(x2, WASH); x2.strokeStyle = 'rgba(120,58,30,.4)'; x2.lineWidth = WW * 2 + .9 * u; x2.stroke(); pathOf(x2, WASH); x2.strokeStyle = '#d9a878'; x2.lineWidth = WW * 2 + .3 * u; x2.stroke(); pathOf(x2, WASH); x2.strokeStyle = '#ecd2a6'; x2.lineWidth = WW * 1.7; x2.stroke();
+    { const Rp = rng(seed + 23); for (const [off, wd, c] of [[-.4, .5, 'rgba(250,236,200,.7)'], [.35, .34, 'rgba(214,170,120,.6)'], [.05, .2, 'rgba(250,240,214,.6)']]) { x2.beginPath(); WASH.forEach((p, i) => { const q = WASH[Math.min(WASH.length - 1, i + 1)], dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz) || 1, wob = Math.sin(i * .7 + off * 9) * .3; const x = p[0] - dz / L * (off + wob) * WW, z = p[1] + dx / L * (off + wob) * WW; i ? x2.lineTo(x, z) : x2.moveTo(x, z); }); x2.strokeStyle = c; x2.lineWidth = wd * u; x2.stroke(); }
+      for (let i = 0; i < 700; i++) { const p = WASH[(Rp() * WASH.length) | 0], x = p[0] + (Rp() - .5) * WW * 2, z = p[1] + (Rp() - .5) * WW * 2; x2.fillStyle = ['#b98a62', '#8e6a50', '#e6d2b2', '#a0563a'][i % 4]; x2.beginPath(); x2.ellipse(x, z, (.04 + Rp() * .08) * u, (.03 + Rp() * .05) * u, Rp() * 3, 0, 6.2832); x2.fill(); } }
+    // the track: two ruts worn pale, a darker crown between
+    pathOf(x2, TRACK); x2.strokeStyle = 'rgba(150,82,44,.5)'; x2.lineWidth = 1.1 * u; x2.stroke(); for (const off of [-.3, .3]) { x2.beginPath(); TRACK.forEach((p, i) => { const q = TRACK[Math.min(TRACK.length - 1, i + 1)], pp = TRACK[Math.max(0, i - 1)], dx = q[0] - pp[0], dz = q[1] - pp[1], L = Math.hypot(dx, dz) || 1, x = p[0] - dz / L * off * u, z = p[1] + dx / L * off * u; i ? x2.lineTo(x, z) : x2.moveTo(x, z); }); x2.strokeStyle = '#e4bc8c'; x2.lineWidth = .24 * u; x2.stroke(); }
+    // the camp's trodden ground, the pump's yard
+    for (const [p, rr] of [[CAMP, 3.0 * u], [PUMP, 2.4 * u]]) { const gr = x2.createRadialGradient(p[0], p[1], rr * .2, p[0], p[1], rr); gr.addColorStop(0, 'rgba(226,186,140,.85)'); gr.addColorStop(1, 'rgba(226,186,140,0)'); x2.fillStyle = gr; x2.fillRect(p[0] - rr, p[1] - rr, 2 * rr, 2 * rr); }
+    // the board's own apron: packed pale earth hugging its outline, a rim of small stones, the shade at its foot
+    { const U = (r, f) => { x2.fillStyle = f; x2.beginPath(); for (const [tx, tz] of tiles) { x2.moveTo(tx + r, tz); x2.arc(tx, tz, r, 0, 6.2832); } x2.fill(); }, Rp = rng(seed + 29);
+      U(tr * 3.7, 'rgba(120,58,30,.25)'); U(tr * 3.45, '#dca676'); U(tr * 3.1, '#e6b888');
+      for (let i = 0; i < 500; i++) { const tl = tiles[(Rp() * tiles.length) | 0], a = Rp() * 6.283, dd = tr * (1.2 + Rp() * 2.3), x = tl[0] + Math.cos(a) * dd, z = tl[1] + Math.sin(a) * dd; if (dBoard(x, z) < .1 * u) continue; const edge = dBoard(x, z) > tr * 2.1; x2.fillStyle = edge ? ['#a86a48', '#8e5236', '#c99a74'][i % 3] : `rgba(${Rp() < .5 ? '255,226,180' : '150,84,50'},.35)`; x2.beginPath(); x2.ellipse(x, z, (edge ? .07 + Rp() * .1 : .05 + Rp() * .2) * u, (edge ? .05 + Rp() * .07 : .03 + Rp() * .06) * u, Rp() * 3, 0, 6.2832); x2.fill(); }
+      for (const [k, a] of [[1.6, .08], [1.42, .1], [1.26, .13], [1.12, .2]]) U(tr * k, `rgba(90,36,16,${a})`); }
+    for (const [ax, az, ar, aa] of AO) { const gr = x2.createRadialGradient(ax, az, ar * .15, ax, az, ar * 1.25); gr.addColorStop(0, `rgba(86,34,16,${aa})`); gr.addColorStop(1, 'rgba(86,34,16,0)'); x2.fillStyle = gr; x2.fillRect(ax - ar * 1.3, az - ar * 1.3, ar * 2.6, ar * 2.6); }
+    x2.setTransform(1, 0, 0, 1, 0, 0);
+    landOf(g, { rIn, RN, cv, height, lo, rep1: 2 * RN / (1.15 * u), rep2: 2 * RN / (7.3 * u), farCol: (x, z, y, out) => { out.copy(col(BASE)).lerp(col('#a85a30'), fbm(N1, x / (8 * u), z / (8 * u), 2) * .7).lerp(col('#e2a070'), fbm(N2, x / 30, z / 30, 2) * .5); if (segD(x, z, WASH) < WW * 1.2) out.lerp(col('#ecd2a6'), .8); return out.lerp(col('#f3dcc6'), sstep(110, 320, Math.hypot(x, z)) * .65); } });
+
+    /* --- the vignettes --- */
+    { const m = one(g, 'cyCamp', camp, CAMP[0], height(CAMP[0], CAMP[1]), CAMP[1], o * 1.25, 1.2); m.receiveShadow = true; }
+    one(g, 'cyPump', windpump, PUMP[0], height(PUMP[0], PUMP[1]), PUMP[1], o * 1.15, -.6);
+    // fence posts down the track, leaning
+    for (let i = 3; i < TRACK.length - 2 && i < 60; i += 2) { const p = TRACK[i], q = TRACK[i + 1], dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz) || 1, x = p[0] - dz / L * .85 * u, z = p[1] + dx / L * .85 * u; if (dBoard(x, z) > .8 * u && free(x, z, .2 * u)) SC.put('post', x, height(x, z), z, o * .8, R() * 6.28, hz(tint(1), x, z)); }
+    { const cm = new TT.MeshBasicMaterial({ vertexColors: true, fog: false }); LIVE.push(cm); for (let k = 0; k < (lo ? 5 : 8); k++) { const a = k / 8 * 6.283 + R() * .5, r = 180 + R() * 100, m = new TT.Mesh(geo('cloud' + (k % 4), () => cloud(k % 4 + 1)), cm); m.position.set(Math.cos(a) * r, 70 + R() * 40, Math.sin(a) * r); m.scale.set(26 + R() * 20, 9 + R() * 5, 14 + R() * 8); m.rotation.y = R() * 6; g.add(m); } }
+    const D = { arch: { geo: geo('cyArch', () => rockArch(1)), cast: true }, dead: { geo: geo('cyDead', () => deadTree(1)), cast: true }, pear: { geo: geo('cyPear', () => pricklyPear(1)), two: true }, barrel: { geo: geo('cyBarrel', () => barrelCactus(1)) }, agave: { geo: geo('cyAgave', () => agave(1)), two: true }, dry: { geo: geo('cyDry', () => dryBush(1)), two: true }, rockR: { geo: geo('cyRock', () => redRock(1)), cast: true },
+      post: { geo: geo('cyPost', () => { const mb = new MB(); mb.box(.07, .55, .07, 0, 0, 0, grad('#6a5642', '#a89078', 0, .55), 0, .08, .06); mb.box(.02, .02, .5, 0, .4, .25, '#5a4a3a'); return mb.geo(); }) } };
+    for (let k = 0; k < 3; k++) D['sag' + k] = { geo: geo('cySag' + k, () => saguaro(k + 1, k + 1)), cast: true }; for (const k of ['butte', 'table', 'spire']) for (let v = 0; v < 2; v++) D[k + v] = { geo: geo('cy' + k + v, () => MESA[k](v * 7 + 3)), two: true, cast: true };
+    SC.flush(D);
+    g.userData.dbg = { rIn, u, made: 'scene' };
+    return g;
+  }
+
+  const MAKE = { hills, toy, links: (K, w, d, ex) => hills(K, w, d, ex, 'links'), canyon };
   let live = false, ANIM = null;   // (a scene with something that moves — water, the toy cars: the table keeps drawing; ANIM(t) moves it)
   X.golfScene = {
     live: () => live,

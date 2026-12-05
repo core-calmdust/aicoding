@@ -285,6 +285,16 @@
   const FLOW = [], FLOWS = [], MILLS = [];
   // the windmills' sails at t seconds into the flick (the engine's own sweep: angle = t·MILLW + tile·1.3)
   function mill(t) { const Eg = E(); let any = false; for (let i = MILLS.length - 1; i >= 0; i--) { const m = MILLS[i]; if (!m.parent) { MILLS.splice(i, 1); continue; } m.rotation.y = -(t * (Eg.MILLW || 2.4) + m.userData.millI * 1.3); any = true; } return any; }
+  // the flag in the wind: turned down the wind (ang, in the board's frame), waving the faster and wider the harder it blows; limp in a calm
+  function flagWave(flag, t, ang, lv) {
+    const cloth = flag && flag.children[1]; if (!cloth || !cloth.geometry) return false;
+    if (!cloth.userData.own) { cloth.geometry = cloth.geometry.clone(); cloth.userData.own = true; cloth.userData.y0 = Array.from(cloth.geometry.attributes.position.array); }
+    const p = cloth.geometry.attributes.position, b = cloth.userData.y0, k = Math.min(1, lv / 2), sp = 2.2 + lv * 1.7, amp = .1 + lv * .1;
+    for (let i = 0; i < p.count; i++) { const x = b[i * 3], y = b[i * 3 + 1], f = x / 5, droop = (1 - k) * f * f * 2.2;
+      p.setXYZ(i, x * (1 - (1 - k) * .28 * f), y - droop + Math.sin(x * 1.1 - t * sp * .8) * .08 * lv * f, Math.sin(x * 1.5 - t * sp) * amp * f + Math.sin(x * 3.3 - t * sp * 1.7 + y) * .05 * lv * f); }
+    p.needsUpdate = true; cloth.geometry.computeVertexNormals(); if (lv > 0) { let d = -ang - cloth.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); cloth.rotation.y += d * .08 + Math.sin(t * 1.3) * .004 * lv; }
+    return true;
+  }
   function flow(t) { WT.value = t; if (X.golfScene && X.golfScene.tick) X.golfScene.tick(t); FLOW.forEach(m => { if (m.map) { m.map.offset.y = -(t * .05) % 1; m.map.offset.x = Math.sin(t * .4) * .015; if (m.bumpMap) { m.bumpMap.offset.y = -(t * .035) % 1; m.bumpMap.offset.x = Math.cos(t * .3) * .02; } } }); FLOWS.forEach(m => { if (m.parent) m.position.y = m.userData.y0 + Math.sin(t * .8) * .02; }); return FLOW.length > 0 || sea(); }
   const sea = () => !!(X.golfScene && X.golfScene.live());   // (the scenery has moving water)
   const sideMat = th => STD('gs-' + th, { map: sideTex(th), roughness: .9, metalness: th === 'factory' ? .3 : 0 });
@@ -1222,5 +1232,5 @@
     }
     return g;
   };
-  X.golf = { build, ball, item, scenery, flow, sea, mill, waterize, WT, THEME, LOOKS, BASE, BALLC, SKC };
+  X.golf = { build, ball, item, scenery, flow, flagWave, sea, mill, waterize, WT, THEME, LOOKS, BASE, BALLC, SKC };
 })();
