@@ -1318,6 +1318,10 @@ function think(cells, toMove, opts, onProgress) {
 //  - the midgame search deepens until the next depth is not expected to fit (think0: lv.clock), longer when the best move changes or
 //    the value falls, shorter when it is stable; a move never takes more than `cap` or HARDF of the time left.
 // The caller keeps the clock: it takes the move's ms from `left`. Without opts.clock nothing changes.
+// A server's clock (GGS: initial / increment / extension — the engines there play with the initial time and a per-move increment, a Fischer
+// clock; GTP time_settings): { left, inc: ms added after each of our moves, margin: ms never to be used (the connection's delay) }. The plan
+// counts the increments still to come, but a move never takes more than what is on the clock now less the margin — with a real clock the
+// solves' own 2-second floor is off too, so the clock is never overrun by the engine's choice.
 const CLOCK = { kx: 500, gx: 2.3, kw: 150, gw: 1.9, TRYF: 0.3, SUREF: 0.05, KEEP: 0.25, HARDF: 0.6, ZONE_ID: 0.08 };   // (k: ms at 22 empties on a fast desktop; corrected by clockObs)
 const clockEst = (kind, e) => (kind === 'x' ? CLOCK.kx * Math.pow(CLOCK.gx, e - 22) : CLOCK.kw * Math.pow(CLOCK.gw, e - 22));
 const clockMax = (kind, ms) => { let e = 8; while (e < 40 && clockEst(kind, e + 1) <= ms) e++; return e; };   // the most empties expected to solve within ms
@@ -1328,12 +1332,15 @@ function clockObs(kind, e, ms, done, budget) {   // a solve at e empties took ms
 }
 function clockLevel(lv, ck, cells) {
   let empties = 0; for (let q = 0; q < 64; q++) if (!cells[q]) empties++;
-  const R = Math.max(50, ck.left), cap = Math.max(50, Math.min(ck.cap || Infinity, R * CLOCK.HARDF));
+  // (strict: a search stops up to some 40 ms after its limit (measured: 20-37 ms in the solves) — 50 ms are taken off for that, and one move gets at
+  //  most 80% of what is on the clock. Below about 0.1 s on the clock nothing can be promised; servers' clocks are minutes.)
+  const strict = ck.inc != null || ck.margin != null, avail = strict ? Math.max(1, ck.left - (ck.margin || 0) - 50) : Math.max(50, ck.left);
+  const R = Math.max(strict ? 1 : 50, avail + (ck.inc || 0) * Math.max(0, Math.ceil(empties / 2) - 1)), cap = Math.max(strict ? 1 : 50, Math.min(ck.cap || Infinity, R * CLOCK.HARDF, strict ? avail * 0.8 : Infinity));
   const wtry = clockMax('w', R * CLOCK.TRYF), xtry = Math.min(wtry, clockMax('x', R * CLOCK.TRYF));
   const wld = Math.min(wtry, clockMax('w', R * CLOCK.SUREF)), exact = Math.min(wld, clockMax('x', R * CLOCK.SUREF));
   const zone = empties <= wtry, toDo = Math.max(1, Math.ceil((empties - wtry) / 2));
   const base = zone ? R * CLOCK.TRYF : R * (1 - CLOCK.KEEP) / toDo;
-  return { depth: 60, mpc: 1, t: lv.t, bm: lv.bm, exact, wld, wtry, xtry, tryMs: Math.max(50, R * CLOCK.TRYF), time: Math.max(20, Math.min(base, cap / 2.5)), idTime: zone ? Math.max(20, R * CLOCK.ZONE_ID) : 0, max: cap, clock: 1 };
+  return { depth: 60, mpc: 1, t: lv.t, bm: lv.bm, exact, wld, wtry, xtry, tryMs: Math.max(strict ? 1 : 50, Math.min(R * CLOCK.TRYF, cap)), time: Math.max(strict ? 1 : 20, Math.min(base, cap / 2.5)), idTime: zone ? Math.max(strict ? 1 : 20, Math.min(R * CLOCK.ZONE_ID, cap / 2.5)) : 0, max: cap, clock: strict ? 2 : 1 };
 }
 function think0(cells, toMove, opts, onProgress) {
   const lv = opts.cfg || LEVELS[opts.level] || LEVELS[DEF_LEVEL];
@@ -1505,7 +1512,7 @@ function think0(cells, toMove, opts, onProgress) {
   let exactDone = false;
   if (doExact) {
     // exact solve, bounded by deadline
-    if (time) deadline = t0 + Math.max(hardTime, 2000);
+    if (time) deadline = t0 + Math.max(hardTime, lv.clock === 2 ? 0 : 2000);   // (lv.clock 2: a real clock — never past the move's limit)
     else deadline = Infinity;
     try {
       let ordered = orderRoot(moves, prev);
@@ -1530,12 +1537,12 @@ function think0(cells, toMove, opts, onProgress) {
       }
       result = r; exactDone = true;
     } catch (e) { if (e !== ABORT) throw e; }
-    if (lv.clock && !opts.rot) clockObs('x', empties, Date.now() - t0, exactDone, Math.max(hardTime, 2000));
+    if (lv.clock && !opts.rot) clockObs('x', empties, Date.now() - t0, exactDone, Math.max(hardTime, lv.clock === 2 ? 0 : 2000));
   } else if (wldNow && result) {
     // win / draw / loss solve (window -1..1, much cheaper than exact): play a winning move when there is one,
     // else a drawing one; a lost position keeps the midgame choice. Bounded by the same deadline as the exact solve.
     // Beyond lv.wld (Lv.28's wtry) it is only tried with the time left: a solve cut by the deadline changes nothing.
-    if (time) deadline = t0 + (empties <= lv.wld ? Math.max(hardTime, 2000) : hardTime);   // (helper threads: no time, stopped by the lead)
+    if (time) deadline = t0 + (empties <= lv.wld ? Math.max(hardTime, lv.clock === 2 ? 0 : 2000) : hardTime);   // (helper threads: no time, stopped by the lead)
     const tw0 = Date.now(), tryW = tryMs && empties > lv.wld;
     if (tryW) deadline = Math.min(deadline, tw0 + tryMs);
     let wldDone = false;
