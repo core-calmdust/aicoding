@@ -17,7 +17,53 @@
   const LEATHER = { brown: 0x8a5230, black: 0x2e2a2a, oxblood: 0x6e1e22, tan: 0xc89660, chestnut: 0x9a4e2a, pink: 0xe88aa8 };
   const brows = (g, surf, gap, v) => [-1, 1].forEach(s => { const p = surf(s * gap, v), b = mesh(new T.SphereGeometry(1, 16, 10), fixed(INK)); b.scale.set(.1, .028, .02); b.position.copy(p.p).addScaledVector(p.n, .008); b.lookAt(b.position.clone().add(p.n)); b.rotateZ(-s * .32); g.add(b); });
   const stars = (g, y, R = 1.3) => { const n0 = g.children.length; for (let i = 0; i < 7; i++) { const a = Math.PI * (1.05 + i / 6 * .9); K.sparkle(g, [Math.cos(a) * R, y - Math.sin(a) * .7, -.45 + Math.sin(a) * .2], .07 + (i % 3) * .025); } g.children.forEach((ch, i) => { if (i >= n0) ch.userData.fx = true; }); };
-  const hat = (g, kind, hc, L, p, s = .8, rx = -.08, rz = 0) => { const hg = new T.Group(); HATS[kind](hg, hc, L); hg.scale.setScalar(s); hg.position.set(...p); hg.rotation.set(rx, 0, rz); g.add(hg); return hg; };
+  // Lv grade of the body's own material (2026-12-05, policy for all workers): N everyday material → R craftwork (inlaid lattice and carved
+  // lines) → SR material upgrade (deep lacquer with gold maki-e vines) → SSR/UR treasure (mother-of-pearl sheen, gold inlay, gems).
+  // Only the game-tool body changes: the material of its biggest part (and every part sharing it); faces, hats, held tools and decals keep theirs.
+  const gradeTex = (key, base, hex, tier) => K.X.canvasTex('atg-' + key + '-' + tier, 128, 128, (x, W) => {
+    const c = new T.Color(hex), hsl = {}; c.getHSL(hsl); const css = (h, s, l, a = 1) => `hsla(${Math.round(h * 360)},${Math.round(Math.min(1, s) * 100)}%,${Math.round(Math.max(0, Math.min(1, l)) * 100)}%,${a})`;
+    if (base) x.drawImage(base, 0, 0, W, W); else { x.fillStyle = '#' + c.getHexString(); x.fillRect(0, 0, W, W); }
+    if (tier === 1) { x.strokeStyle = css(hsl.h, hsl.s, hsl.l - .25, .7); x.lineWidth = 2;
+      for (let i = -W; i < W * 2; i += 21) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + W, W); x.stroke(); x.beginPath(); x.moveTo(i + W, 0); x.lineTo(i, W); x.stroke(); }
+      x.fillStyle = 'rgba(250,244,230,.85)'; for (let i = 0; i < W; i += 21) for (let j = 0; j < W; j += 21) { x.beginPath(); x.moveTo(i + 10.5, j + 4); x.lineTo(i + 15, j + 10.5); x.lineTo(i + 10.5, j + 17); x.lineTo(i + 6, j + 10.5); x.closePath(); x.fill(); } }
+    else if (tier === 2) { x.fillStyle = css(hsl.h, Math.max(.45, hsl.s), .16, .55); x.fillRect(0, 0, W, W); x.strokeStyle = '#f0c860'; x.lineWidth = 2.4;
+      for (let k = 0; k < 4; k++) { const y0 = 16 + k * 32; x.beginPath(); for (let i = 0; i <= W; i += 4) x.lineTo(i, y0 + Math.sin(i / 10 + k) * 7); x.stroke();
+        for (let i = 8; i < W; i += 24) { x.beginPath(); x.ellipse(i, y0 + Math.sin(i / 10 + k) * 7 - 6, 5, 2.5, -.6, 0, 7); x.fillStyle = '#f0c860'; x.fill(); } } }
+    else { x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(0, 0, W, W);
+      ['rgba(255,150,210,.3)', 'rgba(130,220,255,.3)', 'rgba(210,170,255,.3)', 'rgba(255,235,150,.3)'].forEach((col, k) => { x.fillStyle = col; for (let i = -W; i < W; i += 64) { x.beginPath(); x.moveTo(i + k * 16, 0); x.lineTo(i + k * 16 + 14, 0); x.lineTo(i + k * 16 + 14 + W, W); x.lineTo(i + k * 16 + W, W); x.fill(); } });
+      x.strokeStyle = '#ffd65a'; x.lineWidth = 3; for (let i = 0; i <= W; i += 32) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, W); x.stroke(); x.beginPath(); x.moveTo(0, i); x.lineTo(W, i); x.stroke(); }
+      for (let i = 0; i <= W; i += 32) for (let j = 0; j <= W; j += 32) { x.fillStyle = (i + j) % 64 ? '#e83a6a' : '#3a8ae8'; x.beginPath(); x.arc(i, j, 4, 0, 7); x.fill(); x.fillStyle = '#ffd65a'; x.beginPath(); x.arc(i, j, 1.6, 0, 7); x.fill(); } }
+  });
+  const grade = (g, tier) => {
+    if (tier < 1) return; const all = [];
+    const walk = o => { if (o.userData.acc || o.userData.fx) return; if (o.isMesh && !/Plane|Circle|Shape/.test(o.geometry.type)) all.push(o); o.children.forEach(walk); };
+    g.children.forEach(walk); g.updateMatrixWorld(true);
+    const rad = o => { o.geometry.computeBoundingSphere(); const s = new T.Vector3(); o.getWorldScale(s); return o.geometry.boundingSphere.radius * Math.max(s.x, s.y, s.z); };
+    const ok = m => m && !m.transparent && !(m.userData && (m.userData.hex === 0xffd65a || m.userData.hex === INK));
+    const keyOf = m => m.map ? 'm' + m.map.uuid : (m.userData && m.userData.hex != null ? 'h' + m.userData.hex : 'c' + m.color.getHexString() + (m.emissive ? m.emissive.getHexString() : ''));
+    const area = {}, rep = {};
+    all.forEach(o => { const ms = Array.isArray(o.material) ? o.material : [o.material], r = rad(o); ms.forEach(m => { if (!ok(m)) return; const k = keyOf(m); area[k] = (area[k] || 0) + r * r / ms.length; if (!rep[k] || r > rep[k][1]) rep[k] = [o, r]; }); });
+    const keys = Object.keys(area).sort((a, b) => area[b] - area[a]); if (!keys.length) return;
+    const chosen = keys.filter((k, i) => i < 3 && area[k] >= area[keys[0]] * .3), made = {};   // the tool = the materials covering the most
+    const upgrade = m0 => { const k = keyOf(m0); if (!chosen.includes(k)) return m0; if (made[k]) return made[k];
+      const hex = m0.userData && m0.userData.hex != null ? m0.userData.hex : m0.color.clone().convertLinearToSRGB().getHex();
+      const img = m0.map && m0.map.image && m0.map.image.width > 16 ? m0.map.image : null;
+      const m = m0.clone(); m.userData = Object.assign({}, m0.userData); m.onBeforeCompile = m0.onBeforeCompile; m.map = gradeTex(k.replace(/[^a-z0-9]/gi, '').slice(0, 14), img, hex, tier); if (m.bumpMap) m.bumpMap = m.map; m.color.set(0xffffff);
+      if (m.emissive && m.emissive.getHex() !== 0) m.emissiveMap = m.map;
+      if (tier === 2) { m.roughness = .2; if ('clearcoat' in m) { m.clearcoat = .9; m.clearcoatRoughness = .12; } }
+      if (tier >= 3) { m.roughness = .28; if ('clearcoat' in m) { m.clearcoat = .7; m.clearcoatRoughness = .1; } if ('sheen' in m && m.sheenColor) { m.sheen = 1; m.sheenColor.set(0xffe8f4); } }
+      m.needsUpdate = true; return made[k] = m; };
+    all.forEach(o => { o.material = Array.isArray(o.material) ? o.material.map(upgrade) : upgrade(o.material); });
+    if (tier >= 3) {   // gems in gold settings on the front of the body
+      const big = rep[chosen[0]][0], P = big.geometry.attributes.position, N = big.geometry.attributes.normal; if (!N) return; const nm = new T.Matrix3().getNormalMatrix(big.matrixWorld), cand = [];
+      for (let i = 0; i < P.count; i += 5) { const n = V3(N.getX(i), N.getY(i), N.getZ(i)).applyMatrix3(nm).normalize(); if (n.z > .8) cand.push([V3(P.getX(i), P.getY(i), P.getZ(i)).applyMatrix4(big.matrixWorld), n]); }
+      const pick = []; cand.sort((a, b) => b[0].y - a[0].y || a[0].x - b[0].x); for (const cn of cand) { if (pick.every(p => p[0].distanceTo(cn[0]) > .34)) pick.push(cn); if (pick.length >= 5) break; }
+      pick.forEach(([p, n], i) => { blob(g, gemM([0xe83a6a, 0x3a8ae8, 0x2ac87a][i % 3]), [p.x + n.x * .03, p.y + n.y * .03, p.z + n.z * .03], .055); const rim = put(g, tor(.06, .016, goldM()), [p.x + n.x * .02, p.y + n.y * .02, p.z + n.z * .02]); rim.lookAt(rim.position.clone().add(n)); });
+    }
+  };
+
+
+  const hat = (g, kind, hc, L, p, s = .8, rx = -.08, rz = 0) => { const hg = new T.Group(); HATS[kind](hg, hc, L); hg.userData.acc = true; hg.scale.setScalar(s * 1.2); hg.position.set(...p); hg.rotation.set(rx, 0, rz); g.add(hg); return hg; };
   const PIPS = { 1: [[0, 0]], 2: [[-1, 1], [1, -1]], 3: [[-1, 1], [0, 0], [1, -1]], 4: [[-1, 1], [1, 1], [-1, -1], [1, -1]], 5: [[-1, 1], [1, 1], [0, 0], [-1, -1], [1, -1]], 6: [[-1, 1], [1, 1], [-1, 0], [1, 0], [-1, -1], [1, -1]] };
   // a die: a rounded cube s across, centre c; faces = { top, right, left, front, back } → number (0 / missing = blank); pips sunk dots
   const die = (g, s, bodyM, pipM, c, faces = {}, big1) => { K.sq(g, bodyM, c, [s, s, s], .3);
@@ -28,7 +74,7 @@
         const d = blob(g, pipM, p, [w[0] ? rr * .3 : rr, w[1] ? rr * .3 : rr, w[2] ? rr * .3 : rr]); noShadow(d); }); }); };
   const dieFront = (c, s) => (u, v) => ({ p: V3(c[0] + u, c[1] + v, c[2] + s / 2 + .004), n: V3(0, 0, 1) });
   // a stitched leather cup standing mouth down (the body of カップリャマ, the tower of ブラフラミンゴ): r0 at the mouth (floor), r1 at the top
-  const cup = (g, L, col, y0, h, r0, r1, glow) => { const m = L ? goldM() : pl(col, { rough: .7 }), st = fixed(0xf4e6c8, { rough: .6 });
+  const cup = (g, L, col, y0, h, r0, r1, glow) => { const m = pl(col, { rough: .7 }), st = fixed(0xf4e6c8, { rough: .6 });
     put(g, cyl(r1, r0, h, m, 40), [0, y0 + h / 2, 0]); put(g, tor(r0 + .01, .055, m), [0, y0 + .05, 0], [Math.PI / 2, 0, 0]);
     blob(g, m, [0, y0 + h, 0], [r1, .06, r1]);
     [.28, .78].forEach(t => { const y = y0 + h * t, r = r0 + (r1 - r0) * t + .012, n = Math.round(r * 30); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; if (Math.cos(a) < -.2) continue; const d = blob(g, st, [Math.sin(a) * r, y, Math.cos(a) * r], [.035, .012, .012], [0, a + Math.PI / 2, 0]); noShadow(d); } });
@@ -48,7 +94,7 @@
     for (let i = 0; i < 5; i++) { const cx = W * (.18 + i * .16), cy = H * .62; x.beginPath(); x.arc(cx, cy, 15, 0, 7); x.fillStyle = i === 2 ? '#d8283c' : 'rgba(110,80,30,.28)'; x.fill(); }
     x.fillStyle = 'rgba(110,80,30,.45)'; x.fillRect(W * .15, H * .2, W * .7, 8); });
   // ゲーム専用の帽子：チュヨ（アンデスの耳当てつき毛糸帽、ぼんぼんと房）
-  HATS.ldchullo = (g, c, L) => { const a = L ? goldM() : pl(c[0] || 0xd8283c, { rough: .9 }), b = pl(c[1] || 0xf0c040, { rough: .9 }), w = pl(0xfaf4ea, { rough: .9 });
+  HATS.ldchullo = (g, c, L) => { const a = pl(c[0] || 0xd8283c, { rough: .9 }), b = pl(c[1] || 0xf0c040, { rough: .9 }), w = pl(0xfaf4ea, { rough: .9 });
     blob(g, a, [0, .14, 0], [.54, .4, .54]); [0, 1, 2].forEach(i => put(g, tor(.53 - i * .06, .03, i === 1 ? w : b), [0, .06 + i * .12, 0], [Math.PI / 2, 0, 0]));
     blob(g, b, [0, .56, 0], .1); [-1, 1].forEach(s => { blob(g, a, [s * .5, -.18, .04], [.12, .26, .2], [0, 0, s * .15]); put(g, cyl(.018, .018, .3, b, 6), [s * .52, -.52, .06]); blob(g, b, [s * .52, -.68, .06], .05); }); };
   // the cup lifted to reveal (ドゥードコン R): a small leather cup held mouth down
@@ -59,7 +105,7 @@
     let eyes, head = [1.3, .8, .1], top = [0, 2.2, 0, 0], held = null;
     if (k === 'die') {
       // コロピヨ: one bone die, the face on its front, five on top and three on the side; a chick's tuft, beak, wings and feet
-      const S = 1.1, cc = [0, .82, 0], B = L ? goldM() : fixed(SET.bone[0], { rough: .45 }), P = fixed(SET.bone[1], { rough: .5 });
+      const S = 1.1, cc = [0, .82, 0], B = fixed(SET.bone[0], { rough: .45 }), P = fixed(SET.bone[1], { rough: .5 });
       die(g, S, B, P, cc, { top: 5, right: 3, left: 4 });
       const fs = dieFront(cc, S);
       eyes = face(g, fs, { er: .1, gap: .22, v: .1, mouth: 'none', by: .13, bx: .13 });
@@ -67,7 +113,7 @@
       [0, 1, 2].forEach(i => blob(g, pl(0xffd65a), [(i - 1) * .08, cc[1] + S / 2 + .1, -.05], [.05, .14, .05], [0, 0, (i - 1) * .5]));
       [-1, 1].forEach(s => { blob(g, pl(0xffe27a), [s * .62, cc[1] - .05, .1], [.08, .2, .14], [0, 0, s * .5]); blob(g, pl(0xffa94a), [s * .24, .08, .3], [.14, .07, .2]); });
       if (R1) hat(g, 'cap', m.hc || [0xd8283c, 0xffffff], L, [0, cc[1] + S / 2 + .02, -.04], .78, -.1);
-      if (R2) { const sm = pl(0x2f7a4a, { rough: .9 }); put(g, tor(.5, .08, sm), [0, .3, 0], [Math.PI / 2, 0, 0]); blob(g, sm, [.22, .2, .5], [.1, .16, .05], [0, 0, .3]); blob(g, L ? goldM() : pl(0xffd65a), [0, .3, .56], .06); }
+      if (R2) { const sm = pl(0x2f7a4a, { rough: .9 }); put(g, tor(.5, .08, sm), [0, .3, 0], [Math.PI / 2, 0, 0]); blob(g, sm, [.22, .2, .5], [.1, .16, .05], [0, 0, .3]); blob(g, pl(0xffd65a), [0, .3, .56], .06); }
       head = [1.1, .8, .1]; top = [0, cc[1] + 1.0, 0, 0];
     } else if (k === 'cup') {
       // カップリャマ: the stitched leather dice cup turned down, the face on the leather; a llama's long ears and a tuft of wool on top
@@ -85,7 +131,7 @@
       head = [1.2, .8, .1]; top = [0, 2.2, 0, 0];
     } else if (k === 'hand') {
       // ドゥードコン: the hand of five revealed — red resin dice (a red fox): two feet, the body, the head with fox ears and snout, the tail
-      const B = L ? goldM() : fixed(SET.resin[0], { rough: .3 }), P = fixed(SET.resin[1], { rough: .45 });
+      const B = fixed(SET.resin[0], { rough: .3 }), P = fixed(SET.resin[1], { rough: .45 });
       [-1, 1].forEach(s => die(g, .42, B, P, [s * .26, .21, .06], { front: s < 0 ? 2 : 3 }));
       die(g, .72, B, P, [0, .8, 0], { front: 5 });
       const hc = [0, 1.55, .04], S = .8; die(g, S, B, P, hc, { right: 2, left: 2 });
@@ -101,7 +147,7 @@
     } else if (k === 'bid') {
       // カルザル: the bid card from the middle of the table on a walnut easel — "4 × ⚄", the round's earlier bids, the calza "= ?";
       // a monkey's round ears and curling tail, the face at the top of the card
-      const W = L ? goldM() : pl(0x6a4028, { rough: .55 }), cy = 1.22, S = [1.1, 1.66, .14];
+      const W = pl(0x6a4028, { rough: .55 }), cy = 1.22, S = [1.1, 1.66, .14];
       K.sq(g, W, [0, cy, 0], S, .2);
       const card = put(g, mesh(new T.PlaneGeometry(.92, 1.16), bidTex(L)), [0, cy - .2, S[2] / 2 + .006]); noShadow(card);
       K.sq(g, fixed(0xfbf6ea, { rough: .5 }), [0, cy + .57, S[2] / 2], [.92, .4, .04], .4);
@@ -113,14 +159,14 @@
       eyes = face(g, fs, { er: .08, gap: .2, v: .03, mouth: 'smile', mw: .07, my: .12, by: .08, bx: .14 });
       if (R1) { const vz = blob(g, M({ color: 0x3aa860, transparent: true, opacity: .75, roughness: .3 }), [0, cy + .8, .34], [.4, .025, .26], [.35, 0, 0]); noShadow(vz); put(g, tor(.46, .025, pl(0x2a2a30)), [0, cy + .84, .02], [Math.PI / 2 - .15, 0, 0], [1, 1, .5]);
         const pc = new T.Group(); put(pc, cyl(.03, .03, .4, pl(0xffc83a), 6), [0, 0, 0]); put(pc, cone(.03, .08, fixed(0xf0d8b0), 6), [0, -.24, 0], [Math.PI, 0, 0]); pc.position.set(.62, cy + .74, .02); pc.rotation.z = -.9; g.add(pc); }
-      if (R2) { const vm = L ? goldM() : pl(0xb8283a, { rough: .6 }); K.sq(g, vm, [-.33, cy - .56, S[2] / 2 + .03], [.3, .5, .04], .4); K.sq(g, vm, [.33, cy - .56, S[2] / 2 + .03], [.3, .5, .04], .4);
+      if (R2) { const vm = pl(0xb8283a, { rough: .6 }); K.sq(g, vm, [-.33, cy - .56, S[2] / 2 + .03], [.3, .5, .04], .4); K.sq(g, vm, [.33, cy - .56, S[2] / 2 + .03], [.3, .5, .04], .4);
         [0, 1, 2].forEach(i => blob(g, goldM(), [-.2, cy - .4 - i * .14, S[2] / 2 + .06], .028));
         [-1, 1].forEach(s => blob(g, pl(0x2a2a30), [s * .1, cy + .3, S[2] / 2 + .06], [.1, .06, .04], [0, 0, s * .3])); blob(g, pl(0x2a2a30), [0, cy + .3, S[2] / 2 + .08], .04); }
       head = [1.2, .7, .1]; top = [0, cy + 1.1, 0, 0];
     } else if (k === 'ace') {
       // アスピューマ: an ebony die whose every face is the red one (the wild ace); the great red pip on the front is its face;
       // a black panther's ears and long tail
-      const S = 1.2, cc = [0, .9, 0], B = L ? goldM() : fixed(SET.ebony[0], { rough: .35 }), Pr = fixed(0xd8283c, { rough: .4 });
+      const S = 1.2, cc = [0, .9, 0], B = fixed(SET.ebony[0], { rough: .35 }), Pr = fixed(0xd8283c, { rough: .4 });
       die(g, S, B, Pr, cc, { top: 1, right: 1, left: 1 }, true);
       const fz = S / 2; K.sq(g, fixed(0xe8303c, { rough: .45 }), [0, cc[1], fz - .02], [.82, .82, .08], .9);
       [-1, 1].forEach(s => { put(g, cone(.16, .3, B, 12), [s * .38, cc[1] + S / 2 + .1, -.1], [0, 0, -s * .3], [1, 1, .6]); put(g, cone(.08, .16, Pr, 12), [s * .38, cc[1] + S / 2 + .08, -.05], [0, 0, -s * .3], [1, 1, .4]); });
@@ -129,14 +175,14 @@
       const fs = (u, v) => ({ p: V3(u, cc[1] + v, fz + .025), n: V3(0, 0, 1) });
       eyes = face(g, fs, { er: .09, gap: .2, v: .06, mouth: 'smile', mw: .07, by: .1, bx: .14 });
       blob(g, fixed(0x2a1a1a), [0, cc[1] - .06, fz + .04], [.06, .04, .02]); brows(g, fs, .2, .22);
-      const star = sz => { const sh = new T.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? sz * .42 : sz; i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); } return mesh(new T.ExtrudeGeometry(sh, { depth: .03, bevelEnabled: false }), L ? goldM() : fixed(0xffd23a, { rough: .3 })); };
+      const star = sz => { const sh = new T.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? sz * .42 : sz; i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); } return mesh(new T.ExtrudeGeometry(sh, { depth: .03, bevelEnabled: false }), fixed(0xffd23a, { rough: .3 })); };
       if (R1) { hat(g, 'cap', m.hc || [0x2a2a38, 0xffffff], L, [0, cc[1] + S / 2 + .02, -.04], .82, -.1); const st = star(.1); st.position.set(0, cc[1] + S / 2 + .16, .42); g.add(st); }
       if (R2) { const sm = pl(m.sc || 0xd8283c); put(g, tor(.5, .08, sm), [0, .32, 0], [Math.PI / 2, 0, 0]); blob(g, sm, [.24, .22, .52], [.1, .18, .05], [0, 0, .3]); const st = star(.11); st.position.set(-.14, .32, .58); g.add(st); }
       head = [1.2, .8, .1]; top = [0, cc[1] + 1.0, 0, 0];
     } else if (k === 'plate') {
       // パリフィコンドル: a seat's name plate — a walnut wedge with a brass plate, the five dice spots with only one left lit (palifico);
       // a condor's white ruff, its comb, black wings with white edges, a hooked beak
-      const W = L ? goldM() : pl(0x5a3420, { rough: .55 }), cy = .9;
+      const W = pl(0x5a3420, { rough: .55 }), cy = .9;
       const wedge = new T.Shape(); wedge.moveTo(-.55, 0); wedge.lineTo(.55, 0); wedge.lineTo(.3, 1.5); wedge.lineTo(-.3, 1.5); wedge.closePath();
       const wd = put(g, mesh(new T.ExtrudeGeometry(wedge, { depth: .8, bevelEnabled: true, bevelSize: .06, bevelThickness: .06, bevelSegments: 3 }), W), [0, .06, -.4]); wd.scale.set(1.1, 1, 1);
       const pt = put(g, mesh(new T.PlaneGeometry(.92, .43), plateTex(L)), [0, .42, .47]); noShadow(pt);
@@ -183,6 +229,7 @@
       eyes = face(g, ell(hc, HR), { er: .1, gap: .3, v: .12, mouth: 'open', mw: .1, by: .12, bx: .17 });
       head = [1.2, .8, .1]; top = [0, 2.3, 0, 0];
     }
+    grade(g, tier);
     if (held) g.add(held);
     if (L && k !== 'tower' && k !== 'rashamo') blob(g, goldM(), k === 'die' ? [0, .36, .58] : k === 'cup' ? [0, .7, .76] : k === 'bid' ? [0, .52, .12] : k === 'plate' ? [0, 1.6, .38] : k === 'ace' ? [0, .42, .62] : [0, .8, .38], [.08, .08, .04]);
     if (L) stars(g, top[1] - .2, k === 'tower' ? 1.5 : 1.3);

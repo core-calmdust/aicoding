@@ -57,6 +57,12 @@
     // (rolling over its sigil turns the ball back); the toy box: a windmill whose sails sweep round the middle of its tile
     // (2026-12-05 新コース：お菓子の国) jelly: a ball that lands on it springs up again and keeps its pace (the way over the chocolate);
     // caramel: it sticks where it lands and a roll dies in it. The chocolate river is water in another colour (W)
+    // (2026-12-05 新コース：スターダスト) a gravity well: within two tiles of it everything — rolling or in flight — is drawn towards its
+    // middle (most strongly half way in), so a shot past it bends and a ball that stops too near slides in
+    // (2026-12-05 新コース：クロックタワー) a gear: a wheel turning under the ball — whatever rolls onto it is carried round (dir odd: the
+    // other way) and thrown off its rim; only at its very middle does a ball lie still. The clock's hands are the windmill's sails (w)
+    r: { mu: 50, e: .4, f: .6, gear: 1 },
+    g: { mu: 70, e: .3, f: .5, grav: 1 },
     j: { mu: 60, e: .86, f: .93, jelly: 1 }, c: { mu: 430, e: .02, f: .1, sticky: 1 },
     f: { mu: 60, e: .35, f: .55, fan: 1 }, b: { mu: 90, e: .25, f: .45, bub: 1 }, k: { mu: 70, e: .3, f: .5, curse: 1 }, w: { mu: 50, e: .4, f: .6, mill: 1 },
   };
@@ -78,7 +84,7 @@
     h._m = m; h._b = { x0, x1, y0, y1, top };
     h._list = [...m.values()];
     // warp pipes: pairs by ex
-    const wp = {}; h._list.forEach(o => { if (o.s.warp && o.ex) (wp[o.ex.w] = wp[o.ex.w] || []).push(o); }); h._warp = wp;
+    const wp = {}; h._list.forEach(o => { if (o.s.warp && o.ex) (wp[o.ex.w] = wp[o.ex.w] || []).push(o); }); h._warp = wp; h._grav = h._list.filter(o => o.s.grav);
     const tt = m.get(h.tee[0] + ',' + h.tee[1]); h._tee = tt ? [tt.x, tt.y] : [0, 0];
     h._gm = h.g || 1;
     return h;
@@ -107,6 +113,9 @@
     if (o.s.hz) z -= .6;
     return z;
   }
+  // gravity wells: the pull at x, y (cm/s²) — nothing at the middle and at the rim, the most half way in
+  const GRAVR = FLAT * 2.05, GRAVA = 190, _pv = [0, 0];
+  function pullOf(h, x, y) { let ax = 0, ay = 0; for (const o of h._grav) { const dx = o.x - x, dy = o.y - y, d = Math.hypot(dx, dy); if (d < GRAVR && d > .05) { const a = GRAVA * Math.sin(Math.PI * d / GRAVR) / d; ax += dx * a; ay += dy * a; } } _pv[0] = ax; _pv[1] = ay; return _pv; }
   const ground = (h, x, y) => groundOf(tileAt(h, x, y), x, y);
   // slope arrows (ex.a): a gentle push along dir on that tile
   const arrowOf = o => o && o.dir >= 0 && o.ex && o.ex.a ? o.ex.a : 0;
@@ -152,6 +161,7 @@
       if (air) {
         tAir += DT;
         vx += W[0] * DT; vy += W[1] * DT; vz -= g * DT;
+        if (h._grav.length) { const p = pullOf(h, x, y); vx += p[0] * .62 * DT; vy += p[1] * .62 * DT; }
         if (h.drag) { const k = 1 - h.drag * DT; vx *= k; vy *= k; vz *= 1 - h.drag * .6 * DT; }
         { const ft = tileAt(h, x, y); if (ft && ft.s.fan && z < ft.lv * H + 46) vz += g * 1.55 * DT; }
         const nx = x + vx * DT, ny = y + vy * DT, nz = z + vz * DT;
@@ -198,6 +208,8 @@
         const e = .3, gx = (groundOf(cur, x + e, y) - groundOf(cur, x - e, y)) / (2 * e), gy = (groundOf(cur, x, y + e) - groundOf(cur, x, y - e)) / (2 * e);
         if (isFinite(gx) && isFinite(gy) && Math.abs(gx) < 5 && Math.abs(gy) < 5) { ax -= g * .72 * gx; ay -= g * .72 * gy; }
         const ar = arrowOf(cur); if (ar) { ax += DIRV[cur.dir][0] * PUSH * ar; ay += DIRV[cur.dir][1] * PUSH * ar; }
+        if (h._grav.length) { const p = pullOf(h, x, y); ax += p[0]; ay += p[1]; }
+        if (s.gear) { const dx = x - cur.x, dy = y - cur.y, d = Math.hypot(dx, dy); if (d > .2) { const k = CONV * Math.min(1, d / 1.6) / d * (cur.dir & 1 ? -1 : 1); ax -= dy * k; ay += dx * k; } }
         if (s.conv && cur.dir >= 0) { const k = s.rap ? 1.5 : 1; ax += DIRV[cur.dir][0] * CONV * k; ay += DIRV[cur.dir][1] * CONV * k; }
         // (2026-12-04 ユーザー：ベルトと壁でボールが引っかかる) pushed (belt, arrow) against a wall it just touched: the push into the wall is
         // taken out, so the ball slides along the wall instead of bouncing on the spot

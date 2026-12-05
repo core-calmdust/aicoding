@@ -484,18 +484,22 @@ function cellSize() {
   // whole play screen is centred vertically (phones), so the wrap's size/position depends on the board itself
   const pr = $('#play').getBoundingClientRect(), above = r.top - $('#play .gbar').getBoundingClientRect().top + 8;
   const below = ($('#gCtl').offsetHeight || 56) + 14; // time bar / buttons row under the board
-  const availW = wide ? pr.width - 330 - 28 - 8 : r.width - 16, availH = Math.max(160, wide ? innerHeight - 16 - 24 - below : vh - above - below - 22);
+  // the top bar over the game (PC・タブレット, 2026-12-05): its height is not the board's
+  const tb = document.querySelector('#app > .top'), th = tb && tb.getClientRects().length && getComputedStyle(tb).position !== 'fixed' ? tb.offsetHeight : 0;
+  document.documentElement.style.setProperty('--toph', th + 'px');
+  const availW = wide ? pr.width - 330 - 28 - 8 : r.width - 16, availH = Math.max(160, wide ? innerHeight - th - 12 - 16 - below - 6 : vh - above - below - 22 - th);
   return Math.max(18, Math.min(wide ? 120 : 64, Math.floor(Math.min(availW / G.cols, availH / G.rows))));
 }
 const pos = (x, y) => `translate(${x * G.cs}px, ${(G.rows - 1 - y) * G.cs}px)`;
 function buildBoard() {
   const b = boardEl(); b.innerHTML = ''; G.cs = cellSize();
   b.style.width = G.cols * G.cs + 'px'; b.style.height = G.rows * G.cs + 'px'; b.style.setProperty('--cs', G.cs + 'px'); $('#play').style.setProperty('--bh', G.rows * G.cs + 8 + $('#gCtl').offsetHeight + 12 + 'px');
+  $('#play').style.setProperty('--bw', b.offsetWidth + 'px');   // (phones: the bars above and below take the board's width — 2026-12-05 揃い)
   b.classList.toggle('noemb', !DB.set.emb);
   G.els = G.board.map((c, x) => c.map((v, y) => { const d = mkEl(v); d._v = v; d.style.transform = pos(x, y); b.appendChild(d); return d; }));
   if (G.mode === 'rise') { const dl = document.createElement('div'); dl.className = 'danger'; dl.style.top = G.cs * 2 + 'px'; b.appendChild(dl); }
 }
-function relayout() { if (!G || $('#play').hidden) return; const cs = cellSize(); if (cs === G.cs) { $('#play').style.setProperty('--bh', G.rows * cs + 8 + $('#gCtl').offsetHeight + 12 + 'px'); return; } G.cs = cs; const b = boardEl(); b.style.width = G.cols * cs + 'px'; b.style.height = G.rows * cs + 'px'; b.style.setProperty('--cs', cs + 'px'); $('#play').style.setProperty('--bh', G.rows * cs + 8 + $('#gCtl').offsetHeight + 12 + 'px'); b.classList.add('nomove'); G.els.forEach((c, x) => c.forEach((d, y) => d.style.transform = pos(x, y))); const dl = $('.danger', b); if (dl) dl.style.top = cs * 2 + 'px'; requestAnimationFrame(() => b.classList.remove('nomove')); }
+function relayout() { if (!G || $('#play').hidden) return; const cs = cellSize(); if (cs === G.cs) { $('#play').style.setProperty('--bh', G.rows * cs + 8 + $('#gCtl').offsetHeight + 12 + 'px'); return; } G.cs = cs; const b = boardEl(); b.style.width = G.cols * cs + 'px'; b.style.height = G.rows * cs + 'px'; b.style.setProperty('--cs', cs + 'px'); $('#play').style.setProperty('--bh', G.rows * cs + 8 + $('#gCtl').offsetHeight + 12 + 'px'); $('#play').style.setProperty('--bw', b.offsetWidth + 'px'); b.classList.add('nomove'); G.els.forEach((c, x) => c.forEach((d, y) => d.style.transform = pos(x, y))); const dl = $('.danger', b); if (dl) dl.style.top = cs * 2 + 'px'; requestAnimationFrame(() => b.classList.remove('nomove')); }
 addEventListener('resize', relayout);
 function hud() {
   if (!G) return;

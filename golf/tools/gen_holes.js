@@ -28,6 +28,8 @@ const COURSES = [
   { id: 'toy', pars: [3, 4, 3, 4, 5, 3, 4, 4, 5], g: 1, wind: [0, 0], seed: 1313 },
   // (2026-12-05 第3弾：全18コースへ) the land of sweets
   { id: 'candy', pars: [3, 4, 4, 5, 3, 4, 3, 5, 4], g: 1, wind: [0, 8], seed: 1414 },
+  { id: 'galaxy', pars: [4, 3, 5, 4, 3, 4, 5, 3, 4], g: .5, wind: [0, 0], seed: 1515 },
+  { id: 'clock', pars: [4, 3, 4, 5, 3, 4, 4, 3, 5], g: 1, wind: [0, 0], seed: 1616 },
 ];
 const LEN = { 3: [60, 86], 4: [145, 175], 5: [228, 262] };
 
@@ -252,6 +254,33 @@ function generate(th, par, seed, g) {
     sprinkle(core.filter(greenAdj), R() * 2 | 0, 'B');
     arrows('G', .5);
     W(10, 40);
+  } else if (th === 'clock') {
+    // inside the clock tower: floors of brass on several levels, the works standing round them (and drops between); gears that carry
+    // a ball round and throw it off, a clock's hands sweeping a tile, bells that knock it away
+    ring.forEach(o => { o.c = R() < .6 ? 'H' : 'V'; });
+    core.forEach(o => { if (o.c === 'R') o.c = 'F'; });
+    stepUp(rr(.25, .45)); if (par >= 4 && R() < .7) stepUp(rr(.6, .8));
+    const line = core.filter(o => o.c === 'F' && notNear(o) && !o.ex && o.t > .15 && o.t < .9 && !greenAdj(o)).sort((a, b) => Math.abs(a.x - xc(a.t)) - Math.abs(b.x - xc(b.t)));
+    const ngr = par === 3 ? 2 : 3 + (R() * 2 | 0); for (let k = 0; k < ngr && line.length; k++) { const want = (k + .7) / (ngr + .4), c = line.slice(0, 14).sort((a, b) => Math.abs(a.t - want) - Math.abs(b.t - want))[0]; if (c) { c.c = 'r'; c.dir = R() < .5 ? 0 : 1; line.splice(line.indexOf(c), 1); } }
+    const nm = par === 3 ? 1 : 1 + (R() < .5 ? 1 : 0), cands = core.filter(o => o.c === 'F' && notNear(o) && !o.ex && o.t > .2 && o.t < .8).sort((a, b) => Math.abs(a.x - xc(a.t)) - Math.abs(b.x - xc(b.t)));
+    for (let k = 0; k < nm && cands.length; k++) { const want = nm === 1 ? .52 : k ? .7 : .35, c = cands.slice(0, 8).sort((a, b) => Math.abs(a.t - want) - Math.abs(b.t - want))[0]; if (c) { c.c = 'w'; c.ex = { j: 1 }; cands.splice(cands.indexOf(c), 1); } }
+    sprinkle(core.filter(o => o.c === 'F' && notNear(o) && !o.ex), 1 + (R() * 2 | 0), 'K');
+    sprinkle(core.filter(o => o.c === 'F' && notNear(o) && !o.ex && o.t > .25 && Math.abs(o.x - xc(o.t)) > 6), R() * 2 | 0, 'V');
+    arrows('G', .4);
+  } else if (th === 'galaxy') {
+    // decks of glass hung in space: nothing round them and gaps across the way to carry (the gravity is half the Earth's); gravity
+    // wells beside the line that bend whatever passes; a pair of wormholes; star bumpers
+    setRing('V');
+    core.forEach(o => { if (o.c === 'R') o.c = 'F'; });
+    const ng = par >= 5 ? 2 : 1;
+    for (let k = 0; k < ng; k++) { const t0 = ng === 2 ? (k ? rr(.6, .7) : rr(.25, .35)) : rr(.35, .6); band(t0, t0 + rr(8, 13) / L).forEach(o => { if (!o.ex && o.c !== 'T' && o.c !== 'G') o.c = 'V'; }); }
+    const side = core.filter(o => o.c === 'F' && notNear(o) && !o.ex && o.t > .18 && o.t < .88 && !greenAdj(o) && Math.abs(o.x - xc(o.t)) > 5 && nbs(o).length === 6);
+    sprinkle(side, par === 3 ? 1 : 1 + (R() < .6 ? 1 : 0), 'g');
+    if (par >= 4 && R() < .7) { const a = core.filter(o => o.c === 'F' && notNear(o) && !o.ex && o.t > .08 && o.t < .4), b = core.filter(o => o.c === 'F' && notNear(o) && !o.ex && o.t > .58 && o.t < .88 && !greenAdj(o)); if (a.length && b.length) { const A = pick(a), B = pick(b); A.c = B.c = 'P'; A.ex = { w: 1 }; B.ex = { w: 1 }; A.dir = 2; B.dir = 2; } }
+    sprinkle(core.filter(o => o.c === 'F' && notNear(o) && !o.ex), 1 + (R() * 2 | 0), 'K');
+    sprinkle(core.filter(o => o.c === 'F' && notNear(o) && !o.ex && o.t > .2 && Math.abs(o.x - xc(o.t)) > 6), R() * 2 | 0, 'V');
+    if (R() < .4) stepUp(rr(.72, .88));
+    arrows('G', .4);
   } else if (th === 'candy') {
     // icing fairways between cakes and lollipops; a river of chocolate across the way with jelly on its near bank to spring over it
     // (and jelly here and there for a long hop); caramel, which holds whatever lands in it, about the green
