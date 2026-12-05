@@ -39,11 +39,11 @@ const ECHO = { sword: 'R', shield: 'G', loot: 'c', torch: 'L', moon: 'A', skull:
 const FOES = {
   rat: { lv: 1, guard: 3, hp: 3, atk: [1, 1, 2], loot: 1, art: 'rat' },
   goblin: { lv: 2, guard: 4, hp: 5, atk: [1, 2, 3], loot: 3, art: 'goblin' },
-  bones: { lv: 2, guard: 4, hp: 4, atk: [1, 2, 3], loot: 2, art: 'warden' },
+  bones: { lv: 2, guard: 4, hp: 4, atk: [1, 2, 3], loot: 2, art: 'bones' },
   warden: { lv: 3, guard: 5, hp: 8, atk: [2, 2, 4], loot: 4, art: 'warden' },
-  warden2: { lv: 4, guard: 5, hp: 11, atk: [2, 3, 4], loot: 6, art: 'warden' },
-  shade: { lv: 2, guard: 4, hp: 4, atk: [1, 2, 3], loot: 0, art: 'remains' },
-  scribe: { lv: 5, guard: 5, hp: 24, atk: [2, 3, 5], loot: 20, art: 'scribe', boss: 1, armor: 3 },
+  warden2: { lv: 4, guard: 5, hp: 11, atk: [2, 3, 4], loot: 6, art: 'elder' },
+  shade: { lv: 2, guard: 4, hp: 4, atk: [1, 2, 3], loot: 0, art: 'shade' },
+  scribe: { lv: 5, guard: 5, hp: 24, atk: [2, 3, 5], loot: 20, art: 'scribe', boss: 1, armor: 5 },
 };
 // 階ごとに敵の強さを足す（2階 +1、3階 +1）
 const FLOOR_LV = { 1: 0, 2: 1, 3: 1 };
@@ -59,15 +59,18 @@ const POTIONS = {
 const POT_COLORS = ['red', 'blue', 'amber', 'green'];
 
 // 行商人の品
+// 値段は階ごとに上がる（×1・×1.3・×1.6）。武器・鎧・体力の上限は冒険のあいだずっと残る
 const SHOP = [
   { id: 'torch', price: 8 },   // 松明欄を6つ消す
   { id: 'jerky', price: 5 },   // 食料 +1
-  { id: 'whet', price: 6 },    // 武器 +1（この階）
-  { id: 'tonic', price: 7 },   // 鑑定済みの回復薬（体力 +5）
+  { id: 'tonic', price: 7 },   // 鑑定済みの回復薬（体力 +6）
+  { id: 'whet', price: 12 },   // 武器 +1（ずっと）
+  { id: 'plate', price: 14 },  // 鎧 +1（ずっと）
+  { id: 'heart', price: 12 },  // 体力の上限 +3
 ];
 
 // 宝箱の表（出目）
-const CHEST = { 1: 'trap', 2: 'coin', 3: 'coin', 4: 'torch', 5: 'potion', 6: 'coin6' };
+const CHEST = { 1: 'trap', 2: 'coin', 3: 'coin', 4: 'torch', 5: 'potion', 6: 'gear' };
 // 亡骸の表
 const REMAINS = { 1: 'shade', 2: 'coin', 3: 'coin', 4: 'relic', 5: 'relic', 6: 'map' };
 // 削りマスの中身（重み）
@@ -78,8 +81,8 @@ const OMEN = ['torch1', 'wake', 'hurt1'];
 
 const DIFF = {
   easy: { torch: 15, hp: 26, food: 3, boss: 18 },
-  normal: { torch: 13, hp: 22, food: 3, boss: 21 },
-  hard: { torch: 10, hp: 18, food: 2, boss: 25 },
+  normal: { torch: 12, hp: 20, food: 3, boss: 26 },
+  hard: { torch: 10, hp: 18, food: 2, boss: 30, dmg: 1 },
 };
 
 G.ScrawlData = { FLOOR_LV, SECTORS, FACE, ECHO, FOES, FOE_BY_LV, POTIONS, POT_COLORS, SHOP, CHEST, REMAINS, SCRATCH, BLESS, OMEN, DIFF };

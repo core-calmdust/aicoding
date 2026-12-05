@@ -27,7 +27,7 @@ function goals(S, style) {
     if (style === 'speed') continue;
     if ('pc$o'.includes(c.t)) out.push([x, y, c.t]);
     if (c.t === 'h' && S.hp < S.hpMax - 1) out.push([x, y, 'h']);
-    if (c.t === 'M' && S.silver >= 8 && S.torch < 8) out.push([x, y, 'M']);
+    if (c.t === 'M' && S.silver >= 12) out.push([x, y, 'M']);
     if (c.t === 'F' && S.food > 0 && S.hp < S.hpMax - 6) out.push([x, y, 'F']);
   }
   const bs = S.boss && S.foes.find(f => f.id === S.boss && f.hp > 0); if (bs && sec(bs.x, bs.y)) out.push([bs.x, bs.y, 'D']);
@@ -53,7 +53,7 @@ function pending(S, style) {
   const p = S.pending; if (!p) return null;
   if (p.type === 'miracle') return { a: 'miracle', op: S.torch < 6 ? 'torch' : S.hp < S.hpMax - 3 ? 'hp' : 'weapon' };
   if (p.type === 'chest') return { a: 'chest', op: p.rolls.length < (style === 'speed' ? 1 : 2) ? 'roll' : 'take' };
-  if (p.type === 'shop') { const it = ['torch', 'tonic', 'whet', 'jerky'].find(id => { const s = D.SHOP.find(x => x.id === id); return !p.bought[id] && S.silver >= s.price && (id !== 'torch' || S.torch < 10) && (id !== 'tonic' || S.hp < S.hpMax - 5); }); if (it) return { a: 'shop', op: 'buy', id: it }; if (S.potions.length && !p.sold) { p.sold = 1; return { a: 'shop', op: 'sell', i: 0 }; } return { a: 'shop', op: 'close' }; }
+  if (p.type === 'shop') { const it = (style === 'speed' ? ['torch', 'tonic'] : ['whet', 'plate', 'heart', 'torch', 'tonic', 'jerky']).find(id => { const s = D.SHOP.find(x => x.id === id); return !p.bought[id] && S.silver >= E.shopPrice(S, s) && (id !== 'torch' || S.torch < 8) && (id !== 'tonic' || S.hp < S.hpMax - 5) && (id !== 'jerky' || S.food < 2); }); if (it) return { a: 'shop', op: 'buy', id: it }; if (S.potions.length && !p.sold) { p.sold = 1; return { a: 'shop', op: 'sell', i: 0 }; } return { a: 'shop', op: 'close' }; }
   if (p.type === 'camp') return { a: 'camp', op: S.hp < S.hpMax - 3 ? 'rest' : 'skip' };
   if (p.type === 'stairs') return { a: 'stairs', op: 'down' };
   if (p.type === 'remains') return { a: 'remains', op: p.rolled ? 'close' : 'roll' };
