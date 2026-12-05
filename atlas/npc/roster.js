@@ -331,13 +331,13 @@
       b('patolli7', { body: 'xboard', c: [0xd8bd7c, 0x12a4b8, 0xd8452c], cape: 0xd8452c }, 'マクイルショチトル|Macuilxochitl|五花神|五花神|마쿠일쇼치틀|Макуильшочитль|माकुइलशोचित्ल|ماكويلشوتشيتل'),
     ],
     ludo: [   // ルドー (2026-12-05, ゴルフ水準に作り直し): every boss IS a thing of the game — a pawn, the die, the cloth cross board of pachisi, the papers of 1896, the star square, the home triangles, and the whole board (Akbar's courtyard, UR). Bodies: atlas/avatars/boss/ludo.js
-      b('ludo1', { body: 'pawn', c: [0xd8283c, 0xfff4ee, 0xff8a3a], sc: 0xff8a3a }, 'ラングッキー|Languree|叶猴仔|葉猴仔|랑굿키|Лангури|लंगूरी|لانغوري'),
-      b('ludo2', { body: 'die', c: [0xd8b080, 0xfff0dc, 0xe83a5a], hc: [0xe83a5a, 0xffd65a], rc: 0xe83a5a }, 'ラジャクダ|Rajcamel|拉贾驼驼|拉賈駝駝|라자쿠다|Раджкэмел|राजकैमल|راجكاميل'),
-      b('ludo3', { body: 'cloth', c: [0xb8282e, 0xfff4e0, 0xffd65a], sc: 0x3a9a5a }, 'チョウパルニャ|Chaupurr|乔帕喵|喬帕喵|조파루냐|Чаупурр|चौपर|تشاوبر'),
-      b('ludo4', { body: 'patent', c: [0xd8c0a0, 0xfff6ea, 0x3a6ad8], hc: [0x2a2a38, 0x3a6ad8], rc: 0x2a2a48 }, 'トッキョワン|Patenpup|专利汪|專利汪|돗쿄완|Патенпап|पेटेनपप|باتينباب'),
-      b('ludo5', { body: 'star', c: [0xffa040, 0xfff4e6, 0x2a2a38], rc: 0x2a2a38 }, 'ベンガルガー|Bengalgar|孟加虎虎|孟加虎虎|벵가루가|Бенгалгар|बंगालगर|بنغالغار'),
-      b('ludo6', { body: 'home', c: [0xb8bcd0, 0xf0f2fa, 0xd83a4a], hc: [0xd83a4a, 0xffd65a], rc: 0xd83a4a }, 'イクサゾウ|Warphant|战象象|戰象象|이쿠사조|Уорфант|वॉरफ़ैंट|وورفانت'),
-      b('ludo7', { body: 'board', c: [0xf0c070, 0xfff4e0, 0xe83a5a], hc: [0xfbfaf4, 0xffd65a], cape: 0x2a8a4a }, 'アクバライオン|Akbarion|阿克巴狮宝|阿克巴獅寶|아쿠바라이온|Акбарион|अकबरियन|أكباريون'),
+      b('ludo1', { body: 'pawn', c: [0xd8283c, 0xfff4ee, 0xff8a3a] }, 'ラングッキー|Languree|叶猴仔|葉猴仔|랑굿키|Лангури|लंगूरी|لانغوري'),
+      b('ludo2', { body: 'die', c: [0xd8b080, 0xfff0dc, 0xe83a5a] }, 'ラジャクダ|Rajcamel|拉贾驼驼|拉賈駝駝|라자쿠다|Раджкэмел|राजकैमल|راجكاميل'),
+      b('ludo3', { body: 'cloth', c: [0xb8282e, 0xfff4e0, 0xffd65a] }, 'チョウパルニャ|Chaupurr|乔帕喵|喬帕喵|조파루냐|Чаупурр|चौपर|تشاوبر'),
+      b('ludo4', { body: 'patent', c: [0xd8c0a0, 0xfff6ea, 0x3a6ad8] }, 'トッキョワン|Patenpup|专利汪|專利汪|돗쿄완|Патенпап|पेटेनपप|باتينباب'),
+      b('ludo5', { body: 'star', c: [0xffa040, 0xfff4e6, 0x2a2a38] }, 'ベンガルガー|Bengalgar|孟加虎虎|孟加虎虎|벵가루가|Бенгалгар|बंगालगर|بنغالغار'),
+      b('ludo6', { body: 'home', c: [0xb8bcd0, 0xf0f2fa, 0xd83a4a] }, 'イクサゾウ|Warphant|战象象|戰象象|이쿠사조|Уорфант|वॉरफ़ैंट|وورفانت'),
+      b('ludo7', { body: 'board', c: [0xf0c070, 0xfff4e0, 0xe83a5a] }, 'アクバライオン|Akbarion|阿克巴狮宝|阿克巴獅寶|아쿠바라이온|Акбарион|अकबरियन|أكباريون'),
     ],
     carrom: [   // キャロム (2026-12-05, ゴルフ水準に作り直し): every boss IS a thing of the game — a white man, a black man, the striker, a corner pocket, the baseline with its arrows, the red queen, and the whole board with its four pockets (UR). Bodies: atlas/avatars/boss/carrom.js
       b('carrom1', { body: 'white', c: [0xf2dcb0, 0xfff0dc, 0x3aa84a] }, 'ヤシリン|Palmirrel|椰栗栗|椰栗栗|야시린|Палмирел|पामिरल|باميريل'),
@@ -527,7 +527,7 @@
   A.CEL = { reversi: 28, konane: 23, ugolki: 23, agon: 23, amazons: 23, janggi: 20, latrunculi: 20, tafl: 25, chess: 25, shogi: 26, go: 32, connect4: 8, mancala: 10, dots: 10, morris: 10 };   // (2026-11-17: every game with 天上 levels)
   // per-game revisions (2026-12-05): av = the bosses' image version (bump when a game's boss pictures are redrawn: …webp?v=<av>),
   // v = the version of the game's own boss voices (npc/v/<lang>/<game>.js). Bump these instead of the shared numbers.
-  A.REV = { golf: { av: 'g3', v: 1 }, riichi: { av: 'r4', v: 1 }, gbmj: { av: 'g4', v: 1 }, chaturaji: { av: 'c5', v: 1 }, cube4: { av: 'c3', v: 2 }, liarsdice: { av: 'l3', v: 2 }, domino: { av: 'd6', v: 1 }, diamond: { av: 'd6', v: 1 }, uttt: { av: 'u4', v: 1 }, breakthrough: { av: 'b4', v: 1 }, hitblow: { av: 'h4', v: 1 } , hockey: { av: 'h6', v: 1 }, botao: { av: 'b5', v: 1 }, amazons: { av: 'a5', v: 1 }, latrunculi: { av: 't3', v: 2 }, patolli: { av: 'p3', v: 2 }, sugoroku: { av: 's3', v: 2 }, foxgeese: { av: 'f4', v: 1 }, carrom: { av: 'c6', v: 1 }, crokinole: { av: 'k6', v: 1 }, peg: { av: 'p5', v: 1 }, goose: { av: 'g5', v: 1 }, liubo: { av: 'l4', v: 1 }, janggi: { av: 'j5', v: 1 }, konane: { av: 'k6', v: 1 }, ugolki: { av: 'u4', v: 1 }, ludo: { av: 'l5', v: 1 }, ur: { av: 'u5', v: 1 }, agon: { av: 'a4', v: 1 }, senet: { av: 'n3', v: 2 }, fanorona: { av: 'f3', v: 2 }, alquerque: { av: 'q3', v: 2 } };
+  A.REV = { golf: { av: 'g3', v: 1 }, riichi: { av: 'r4', v: 1 }, gbmj: { av: 'g4', v: 1 }, chaturaji: { av: 'c5', v: 1 }, cube4: { av: 'c3', v: 2 }, liarsdice: { av: 'l3', v: 2 }, domino: { av: 'd6', v: 1 }, diamond: { av: 'd6', v: 1 }, uttt: { av: 'u4', v: 1 }, breakthrough: { av: 'b4', v: 1 }, hitblow: { av: 'h4', v: 1 } , hockey: { av: 'h6', v: 1 }, botao: { av: 'b5', v: 1 }, amazons: { av: 'a5', v: 1 }, latrunculi: { av: 't3', v: 2 }, patolli: { av: 'p3', v: 2 }, sugoroku: { av: 's3', v: 2 }, foxgeese: { av: 'f4', v: 1 }, carrom: { av: 'c6', v: 1 }, crokinole: { av: 'k6', v: 1 }, peg: { av: 'p5', v: 1 }, goose: { av: 'g5', v: 1 }, liubo: { av: 'l4', v: 1 }, janggi: { av: 'j5', v: 1 }, konane: { av: 'k6', v: 1 }, ugolki: { av: 'u4', v: 1 }, ludo: { av: 'l6', v: 1 }, ur: { av: 'u5', v: 1 }, agon: { av: 'a4', v: 1 }, senet: { av: 'n3', v: 2 }, fanorona: { av: 'f3', v: 2 }, alquerque: { av: 'q3', v: 2 } };
   A.avv = g => (A.REV[g] && A.REV[g].av) || '';
   A.isCel = (g, lv) => !!A.CEL[g] && (lv | 0) > A.CEL[g];
   const nb = g => { const L = A.BOSSES[g] || []; return L.length - (L.length && L[L.length - 1].cel ? 1 : 0); };   // the bosses people play
