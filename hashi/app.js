@@ -157,7 +157,9 @@ addEventListener('resize', moveTabs);
   addEventListener('focusout', e => { if (!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target && e.target.tagName)) return;
     [80, 450].forEach(ms => setTimeout(() => { if (typing()) return; const y = scrollY; window.scrollTo(scrollX, y + 1); window.scrollTo(scrollX, y); fix(); }, ms)); });
 })();
-function show(id) { showN++; cancelAuto(); if (id !== 'play') { const ov = document.getElementById('clearOv'), lx = document.getElementById('lvx'); if (ov && !ov.hidden) closeClear(); if (lx && !lx.hidden) { lvxT.forEach(clearTimeout); lvxT = []; lx.classList.remove('on', 'out', 'ff'); lx.hidden = true; lx.innerHTML = ''; } } moveTabs(); navNote(id); $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; if (id !== 'play') stopTimer(); if (STAGES) renderSG(); window.scrollTo(0, 0); }
+// (2026-12-05 PC の新しい配置で ‹ がステージ一覧の1面目と同じ位置に来た) a double click on ‹ must not open the stage under it on the list
+let leftPlayT = 0; const fromPlayJust = () => performance.now() - leftPlayT < 400;
+function show(id) { if (document.body.dataset.screen === 'play' && id !== 'play') leftPlayT = performance.now(); showN++; cancelAuto(); if (id !== 'play') { const ov = document.getElementById('clearOv'), lx = document.getElementById('lvx'); if (ov && !ov.hidden) closeClear(); if (lx && !lx.hidden) { lvxT.forEach(clearTimeout); lvxT = []; lx.classList.remove('on', 'out', 'ff'); lx.hidden = true; lx.innerHTML = ''; } } moveTabs(); navNote(id); $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; if (id !== 'play') stopTimer(); if (STAGES) renderSG(); window.scrollTo(0, 0); }
 // the page's colours follow the skin worn (2026-12-02 ユーザー「ボタンカラーなどはスキンで変わるように（デフォは今のリーフでもいいけど）」):
 // the bars, the buttons and the soft fills take the hue of the skin's page colour (light skins: the leaf page; dark skins: the night
 // page); no skin, or a skin with almost no colour, keeps the leaf colours. The theme is no longer chosen in the settings.
@@ -555,7 +557,7 @@ function openLevel(l) {
   let nextS = L.s.findIndex((_, s) => !rec(l, s));
   const g = $('#stGrid'); g.innerHTML = L.s.map((J, s) => { const r = rec(l, s), open = stageOpen(l, s);
     return `<button class="stt${r ? ' done' : ''}${open ? '' : ' lock'}${s === nextS ? ' next' : ''}" data-s="${s}" style="--i:${s}"><canvas></canvas><span class="sno">${s + 1}</span><span class="sst">${r ? '★'.repeat(r.s) + '<em>' + '★'.repeat(3 - r.s) + '</em>' : ''}</span>${r && r.t ? `<span class="stm">${fmt(r.t)}</span>` : ''}</button>`; }).join('');
-  $$('#stGrid .stt').forEach(b => { b.onclick = () => { const s = +b.dataset.s; if (!stageOpen(l, s)) { toastHome(t('h.slock')); return; } play(l, s); }; });
+  $$('#stGrid .stt').forEach(b => { b.onclick = () => { if (fromPlayJust()) return; const s = +b.dataset.s; if (!stageOpen(l, s)) { toastHome(t('h.slock')); return; } play(l, s); }; });
   snake();
   requestAnimationFrame(() => { $$('#stGrid .stt').forEach(b => { const s = +b.dataset.s; HB.thumb(b.querySelector('canvas'), HE.parse(L.s[s]), HB.sceneOf(gIdx(l, s)), { ink: rec(l, s) ? 1 : 0, num: false, pad: 6 }); }); drawMap(l); toNext(); });
 }
@@ -635,10 +637,45 @@ function openVSet(k) {
   const nextS = S.s.findIndex((_, s) => !vRec(k, s));
   $('#stGrid').innerHTML = S.s.map((J, s) => { const r = vRec(k, s), open = vStageOpen(k, s);
     return `<button class="stt${r ? ' done' : ''}${open ? '' : ' lock'}${s === nextS ? ' next' : ''}" data-s="${s}" style="--i:${Math.min(s, 30)}"><canvas></canvas><span class="sno">${s + 1}</span><span class="sst">${r ? '★'.repeat(r.s) + '<em>' + '★'.repeat(3 - r.s) + '</em>' : ''}</span>${r && r.t ? `<span class="stm">${fmt(r.t)}</span>` : ''}</button>`; }).join('');
-  $$('#stGrid .stt').forEach(b => { b.onclick = () => { const s = +b.dataset.s; if (!vStageOpen(k, s)) { toastHome(t('h.slock')); return; } playVar(k, s); }; });
+  $$('#stGrid .stt').forEach(b => { b.onclick = () => { if (fromPlayJust()) return; const s = +b.dataset.s; if (!vStageOpen(k, s)) { toastHome(t('h.slock')); return; } playVar(k, s); }; });
   snake();
   requestAnimationFrame(() => { $$('#stGrid .stt').forEach(b => { const s = +b.dataset.s; HB.thumb(b.querySelector('canvas'), HE.parse(S.s[s]), HB.sceneOf(1000 + VKEYS.indexOf(k) * 40 + s), { ink: vRec(k, s) ? 1 : 0, num: false, pad: 6 }); }); drawMap(null, S.s.map((_, s) => vRec(k, s))); toNext(); });
   if (!DB.vseen[k]) { DB.vseen[k] = 1; save(); setTimeout(() => vTutor(k), 380); }
+}
+// ---------------------------------------------------------------- PC play layout (2026-12-05 ユーザー「PCだとゲーム画面がスカスカなので
+// ブラウザサイズを活かしたゲーム画面に」): the common header stays on top, the bar and an information panel stand in the left column,
+// the board in the middle is cut to the islands' box (board.js frame mode: one island of sea round the figure) and as large as the
+// window allows, the controls with their names in the right column. app.css "PC play".
+const PCW = matchMedia('(min-width:1040px) and (min-height:560px)');
+function fitFrame(P) {
+  const w = $('#pBoardWrap'); P = P || (G && G.bp);
+  if (!PCW.matches || !board || !P) { w.style.width = w.style.height = ''; if (board) board.unframe(); return; }
+  const pl = $('#play'), cs = getComputedStyle(pl), top = $('#home .top');
+  if (top) document.body.style.setProperty('--topH', top.offsetHeight + 'px');
+  const gap = parseFloat(cs.columnGap) || 20, aw = pl.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - $('.pleft').offsetWidth - $('.pctl').offsetWidth - gap * 2;
+  const ah = pl.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const cap = Math.max(92, Math.min(170, Math.min(aw, ah) / 7));
+  const f = board.frameFor(P, Math.max(200, aw), Math.max(200, ah), cap);
+  w.style.width = f.w + 'px'; w.style.height = f.h + 'px';
+}
+addEventListener('resize', () => { clearTimeout(fitFrame.t); fitFrame.t = setTimeout(() => { if (document.body.dataset.screen === 'play' && G) fitFrame(); }, 60); });
+PCW.addEventListener && PCW.addEventListener('change', () => { if (G) { fitFrame(); if (board) board.resize(); } });
+// the left panel under the bar: the sea of this stage, the ★★★ target (a bar that empties as the clock runs), the level, its techniques
+// (each opens its page of the rules tour) and how much of the level is cleared. Hidden on phones and tablets (app.css).
+function sideInfo() {
+  const el = $('#pSide'); if (!el || !G) return;
+  const c = HB.stops(DB.theme, G.pal, true), sw = [0, 1, 2, 3].map(i => `rgb(${c[i].map(v => Math.round(v)).join(',')})`);
+  let h = `<div class="psc"><i style="background:linear-gradient(90deg,${sw[0]} 0 25%,${sw[1]} 25% 50%,${sw[2]} 50% 75%,${sw[3]} 75%)"></i><span>${esc(t('pal.' + HB.PALETTES[G.pal].k))}</span></div>`;
+  if (G.par) h += `<div class="psbox"><small>${esc(t('c.par'))}</small><b class="num" id="pPar2">${fmt(G.par)}</b><span class="psm" id="pParM"><i></i></span></div>`;
+  if (G.mode === 'stage') {
+    const L = STAGES.levels[G.l], n = L.s.length; let cl = 0; for (let i = 0; i < n; i++) if (rec(G.l, i)) cl++;
+    h += `<div class="psbox"><small>LEVEL ${G.l + 1} · ${esc(grpName(grpOf(L)))}</small><b>${esc(t('lv.' + (G.l + 1)))}</b></div>`;
+    h += `<div class="psbox"><small>${esc(t('p.tech'))}</small><div class="pstech">${RULES_OF(G.l).map(x => `<button type="button" class="rtag r${x}" data-rp="${x}">${RULE_IC[x]}${esc(t('rule.' + x))}</button>`).join('')}</div></div>`;
+    h += `<div class="psbox"><small>${esc(t('r.cleared'))}</small><b class="num">${cl}<small> / ${n}</small></b><span class="psm" style="--f:${(cl / n).toFixed(3)}"><i></i></span></div>`;
+  } else if (G.mode === 'daily') h += `<div class="psbox"><small>${esc(t('d.short'))}</small><b>${esc(t('d.' + G.tier))}</b></div>`;
+  else if (G.mode === 'var') h += `<div class="psbox"><small>${esc(t('v.title'))}</small><b>${esc(t('v.' + G.vk + '.s'))}</b></div>`;
+  el.innerHTML = h;
+  el.querySelectorAll('[data-rp]').forEach(b => { b.onclick = () => openRules(RULE_PAGE[b.dataset.rp] || 0); });
 }
 function playVar(k, s) {
   const S = vSet(k); if (!S) return; const J = S.s[s], P = HE.parse(J);
@@ -686,6 +723,7 @@ function ensureBoard() {
     theme: DB.theme, sound: SND, haptics: () => DB.vib, hq: hqOn,
     // the theme label over the board's top-left: its bottom edge + room for a node's glow (the figure stays below it)
     // (a phone on its side: the chip sits in the left column, off the sea — app.css)
+    frame: () => PCW.matches,
     topGap: () => { const e = $('#pPal'); return e && e.childElementCount && e.offsetHeight && !LAND_LOW.matches ? e.offsetTop + e.offsetHeight + 10 : 0; },
     topGapW: () => { const e = $('#pPal'); return e && e.offsetWidth && !LAND_LOW.matches ? e.offsetLeft + e.offsetWidth : 0; },
     onMove: (st, ev) => { if (!G) return; if (ev.type !== 'blocked') hideTip(); if (ev.type === 'blocked') tip(t('g.blocked'), 1800); if (ev.type === 'back' || ev.type === 'reset') G.undos++;
@@ -704,9 +742,10 @@ function startTimer() { if (!G) return; G.running = true; G.held = false; G.wait
 function stopTimer() { if (G && G.running) { G.acc += performance.now() - G.t0; G.running = false; } if (G) G.held = false; clearInterval(timerI); timerI = 0; }
 const elapsed = () => G ? G.acc + (G.running ? performance.now() - G.t0 : 0) + (G.pen || 0) : 0;
 function tick() {
-  if (G && !G.done && document.body.dataset.screen === 'play') { const card = !$('#mw').hidden, now = performance.now();
+  if (G && !G.done && document.body.dataset.screen === 'play') { const card = !$('#mw').hidden || !$('#rulesWrap').hidden, now = performance.now();
     if (card && G.running) { G.acc += now - G.t0; G.running = false; G.held = true; } else if (!card && G.held) { G.held = false; G.running = true; G.t0 = now; } }
-  const e = $('#pTime'), ms = elapsed(); if (G && G.tl && !G.done) { const left = G.tl - ms; if (e) { e.textContent = fmt(Math.max(0, left) + 999).replace(/\.\d$/, ''); e.classList.toggle('cd', left < 5000); } if (left <= 0 && G.running) timeUp(); } else if (e) { e.textContent = fmt(ms).replace(/\.\d$/, ''); e.classList.remove('cd'); } const p = $('#pPar'); if (p && G) p.classList.toggle('over', G.par > 0 && ms > G.par); }
+  const e = $('#pTime'), ms = elapsed(); if (G && G.tl && !G.done) { const left = G.tl - ms; if (e) { e.textContent = fmt(Math.max(0, left) + 999).replace(/\.\d$/, ''); e.classList.toggle('cd', left < 5000); } if (left <= 0 && G.running) timeUp(); } else if (e) { e.textContent = fmt(ms).replace(/\.\d$/, ''); e.classList.remove('cd'); } const p = $('#pPar'); if (p && G) p.classList.toggle('over', G.par > 0 && ms > G.par);
+  const p2 = $('#pPar2'); if (p2 && G) { p2.classList.toggle('over', G.par > 0 && ms > G.par); const m = $('#pParM'); if (m) m.style.setProperty('--f', G.par > 0 ? Math.max(0, 1 - ms / G.par).toFixed(3) : 0); } }
 document.addEventListener('visibilitychange', () => { if (document.hidden) cancelAuto(); if (!G || G.done) return; if (document.hidden) { if (G.running || G.held) { stopTimer(); G.autoPaused = true; } } else if (G.autoPaused && document.body.dataset.screen === 'play' && !G.paused) { G.autoPaused = false; startTimer(); } });
 function updCtl() {
   const st = board && board.state;
@@ -751,11 +790,12 @@ function setupPlay(P, head) {
   $('#pRule').innerHTML = G.mode === 'var' ? `<span class="rtag rv">${VIC[G.vk]}${esc(t('v.' + G.vk + '.s'))}</span>` : '';
   $('#pRule').hidden = G.mode !== 'var';
   const sc = HB.SCENES[G.scene] ? G.scene : 'lagoon'; P.sol = P.sol || HE.solve(P); board.setTheme(sc); $('#play').style.setProperty('--hfb', HB.SCENES[sc].bg); document.body.style.setProperty('--hfb', HB.SCENES[sc].bg);
-  G.bp = P; board.setPalette(G.pal); if (SND.setTheme) SND.setTheme(G.pal, G.snd); showPal(G.pal); requestAnimationFrame(() => { if (G && G.bp === P) { const st = restoreCur(P); board.load(P, st || undefined); startTimer(); } updCtl(); tick(); });
+  G.bp = P; board.setPalette(G.pal); if (SND.setTheme) SND.setTheme(G.pal, G.snd); showPal(G.pal); requestAnimationFrame(() => { if (G && G.bp === P) { const st = restoreCur(P); fitFrame(P); board.load(P, st || undefined); startTimer(); } updCtl(); tick(); });
   $('#pTime').textContent = G.tl ? fmt(G.tl).replace(/\.\d$/, '') : '0:00'; requestAnimationFrame(vChip);
   $('#cUndo').classList.remove('pulse');
   // a rule seen for the first time: a card that explains it
   // a technique met for the first time (the first stage of the level that brings it): a card that explains it
+  sideInfo();
   const fresh = G.mode === 'stage' ? newRules(G.l).filter(x => !DB.seenRule[x] && G.s === 0) : [];
   if (fresh.length) { fresh.forEach(x => { DB.seenRule[x] = 1; }); save(); setTimeout(() => ruleCard(fresh), 350); }
   else if (G.mode === 'stage' && G.l === 0 && G.s === 0) setTimeout(() => tip(t(isPhone() ? 'g.first' : 'g.firstPc'), 4600), 500);
@@ -803,6 +843,7 @@ function cancelAuto() { if (autoT) { clearTimeout(autoT); autoT = 0; } const b =
 function cleared() {
   if (!G || G.done) return;
   try { clearedCard(); } catch (e) { try { console.error(e); } catch (er) {} clearFallback(); }
+  try { sideInfo(); } catch (e) {}
 }
 function clearFallback() {
   const ov = $('#clearOv'); if (!G) return; G.done = true;
@@ -1098,7 +1139,7 @@ const IC = {
   rank: '<svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3v1a4 4 0 0 0 4 4M19 5h2v1a4 4 0 0 1-4 4M10 13h4v3h-4zM8 20h8"/></svg>',
 };
 function wire() {
-  [['btnAch', 'rank'], ['btnHelp', 'help'], ['btnSet', 'gear'], ['homeLink', 'home'], ['lvBack', 'back'], ['pBack', 'back'], ['cUndo', 'undo'], ['cReset', 'reset'], ['cHint', 'hint'], ['pPause', 'pause'], ['btnRank', 'rank']].forEach(([id, k]) => { const e = document.getElementById(id); if (e) e.insertAdjacentHTML('afterbegin', IC[k]); });
+  [['btnAch', 'rank'], ['btnHelp', 'help'], ['btnSet', 'gear'], ['homeLink', 'home'], ['lvBack', 'back'], ['pBack', 'back'], ['cUndo', 'undo'], ['cReset', 'reset'], ['cHint', 'hint'], ['pPause', 'pause'], ['cRules', 'help'], ['btnRank', 'rank']].forEach(([id, k]) => { const e = document.getElementById(id); if (e) e.insertAdjacentHTML('afterbegin', IC[k]); });
   $('#btnHelp').onclick = () => openRules(0);
   $('#btnAch').onclick = () => { DB.achSeen = achList().filter(x => x.done).length; save(); openAch(); };
   $('#btnSet').onclick = openSettings;
@@ -1111,6 +1152,7 @@ function wire() {
   $('#cUndo').onclick = () => { if (board) board.undo(); updCtl(); };
   $('#cReset').onclick = () => { if (board) board.reset(); updCtl(); };
   $('#cHint').onclick = doHint;
+  $('#cRules').onclick = () => { const L = G && G.mode === 'stage' ? STAGES.levels[G.l] : null; openRules(L ? RULE_PAGE[TOP(L)] || 0 : 0); };
   $('#pPause').onclick = () => { if (!G || G.done) return; G.paused = true; stopTimer(); $('#pauseOv').hidden = false; };
   $('#pauseGo').onclick = () => { $('#pauseOv').hidden = true; if (!G) return; G.paused = false; if (!G.wait) startTimer(); };
   document.addEventListener('keydown', e => {
