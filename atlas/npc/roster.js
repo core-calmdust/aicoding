@@ -199,12 +199,12 @@
       b('hothead', { a: 'bird', c: [0x8a7a60, 0xf0e6d0, 0x6a9a5a], beak: 0x8a8a8a, held: 'stone', ex: ['crest'] }, 'エピオルン|Aepyorn|象鸟宝|象鳥寶|에피오른|Эпиорн|एपियोर्न|إيبيورن'),
       b('king', { a: 'monkey', c: [0x2a2a33, 0xfbfaf4, 0xffd65a], hat: 'bigcrown', held: 'staff', ex: ['robe', 'cape'], rc: 0xfbfaf4, cape: 0xd83a4a }, 'インドリオ|Indrio|因德里奥|因德里奧|인도리오|Индрио|इंड्रियो|إندريو'),
     ],
-    chaturaji: [   // チャトラジ (2026-12-04): India — a palm squirrel with the long dice (pāśaka), the peacock of the boats' prows (the rules guide マユラン), chaturanga's horse, al-Bīrūnī who wrote the game down (an owl scholar in a turban), and the top boss, a raja elephant
-      b('sleepy', { a: 'squirrel', c: [0x9a7a5a, 0xf4e6d0, 0xe0ac22], hat: 'turban', hc: [0xe0ac22, 0xc0301f], held: 'die' }, 'パサカリス|Pasquirrel|骰子松鼠|骰子松鼠|파사카리스|Пасквиррел|पास्क्विरल|باسكويرل'),
-      b('lady', { a: 'bird', c: [0x1d5fb8, 0x2f9e7a, 0xe0ac22], beak: 0xc9a040, hat: 'tiara', hc: [0xe0ac22], held: 'fan', ex: ['crest', 'necklace'] }, 'マユラン|Mayuran|孔雀兰兰|孔雀蘭蘭|마유란|Маюран|मयूरन|مايوران'),
-      b('knight', { a: 'horse', c: [0xf0e6d0, 0xfffaf0, 0xc0301f], hat: 'helmet', hc: [0xc9a040, 0xc0301f], held: 'sword', ex: ['horsemane', 'cape'], cape: 0xc0301f }, 'アシュヴァリエ|Ashvalier|骏马骑士|駿馬騎士|아슈발리에|Ашвальер|अश्वालियर|أشفالييه'),
-      b('scholar', { a: 'owl', c: [0x8a6a48, 0xf4e6cc, 0x2f6b4a], hat: 'turban', hc: [0xfbfaf4, 0x2f6b4a], held: 'book', ex: ['glasses', 'longbeard'] }, 'ビルニクロウ|Birunowl|比鲁尼鸮|比魯尼鴞|비루니크로|Бирунаул|बिरूनउल|بيرونول'),
-      b('king', { a: 'elephant', c: [0x8a8a96, 0xd8d8e0, 0xe0ac22], hat: 'bigcrown', hc: [0xffd65a, 0xc0301f], held: 'staff', ex: ['robe', 'cape', 'necklace'], rc: 0x7a2453, cape: 0xc0301f }, 'ジャンボラジャ|Jumboraja|象王大大|象王大大|점보라자|Джамбораджа|जंबोराजा|جامبوراجا'),
+    chaturaji: [   // チャトラジ (2026-12-04 names approved by the user; 2026-12-05 bodies rebuilt as the game's own things, atlas/avatars/boss/chaturaji.js): the long die (pāśaka), the peacock boat piece (the rules guide マユラン), the horse piece, al-Bīrūnī's manuscript and the raja's elephant piece with the royal parasol
+      b('chaturaji1', { body: 'pasaka', c: [0xf2e6cc, 0x9a7a5a, 0xe0ac22] }, 'パサカリス|Pasquirrel|骰子松鼠|骰子松鼠|파사카리스|Пасквиррел|पास्क्विरल|باسكويرل'),
+      b('chaturaji2', { body: 'boat', c: [0x1d5fb8, 0x2f9e7a, 0xe0ac22] }, 'マユラン|Mayuran|孔雀兰兰|孔雀蘭蘭|마유란|Маюран|मयूरन|مايوران'),
+      b('chaturaji3', { body: 'horse', c: [0xd8b07a, 0xc0301f, 0xe0ac22] }, 'アシュヴァリエ|Ashvalier|骏马骑士|駿馬騎士|아슈발리에|Ашвальер|अश्वालियर|أشفالييه'),
+      b('chaturaji4', { body: 'book', c: [0x7a3a20, 0xf4e6c4, 0x2f6b4a] }, 'ビルニクロウ|Birunowl|比鲁尼鸮|比魯尼鴞|비루니크로|Бирунаул|बिरूनउल|بيرونول'),
+      b('chaturaji5', { body: 'elephant', c: [0xc8a070, 0xe0ac22, 0xc0301f], cape: 0xc0301f }, 'ジャンボラジャ|Jumboraja|象王大大|象王大大|점보라자|Джамбораджа|जंबोराजा|جامبوراجا'),
     ],
     uttt: [   // アルティメット三目並べ (2026-12-05): a chick doodling in the corner of a school notebook, the picnic lunch seller (the picnic where mathematicians played it), a mathematician, the blogger who drew it badly and made it known (Math with Bad Drawings, 2013), a programmer of the contest bots, the one who sends you anywhere, and the king who reads nine boards at once; chalk white, chalk pink and the slate's green
       b('sleepy', { a: 'bird', c: [0xffe27a, 0xfff6d8, 0xff9a76], beak: 0xff9a3a, hat: 'cap', hc: [0x3a6a58, 0xffffff], held: 'quill' }, 'ラクガキヒヨ|Doodlechick|涂鸦小鸡|塗鴉小雞|낙서병아리|Каракулёнок|डूडलचूज़ा|كتكوت الخربشة'),
