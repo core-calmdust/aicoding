@@ -239,6 +239,25 @@ function nextOpen() {
 }
 // the home's show room (not a stage): a 5 × 5 room with two blocks, filled by the character
 const SHOWROOM = { w: 5, h: 5, g: '......#..........#.......', s: 20, sol: 'UUUURRRRDDDDLUUULDLDDR' };
+// (2026-12-05 独立レビュー4「ホームの文字16種・間9種・内側13種」) on a wide window the home and the stage list keep to the steps: letters
+// 13 / 16 / 20 / 28 / 36, paddings, gaps and vertical margins 8 / 16 / 24 / 32 / 48 (values under 6 px — hairlines, pills — are left)
+const TSTEP = [13, 16, 20, 28, 36], SSTEP = [8, 16, 24, 32, 48];
+function snapUI(root) {
+  if (!root) return; const wide = innerWidth >= 1000;
+  root.querySelectorAll('[data-snap]').forEach(e => { ['font-size', 'padding-top', 'padding-bottom', 'padding-left', 'padding-right', 'row-gap', 'column-gap', 'margin-top', 'margin-bottom'].forEach(p => e.style.removeProperty(p)); e.removeAttribute('data-snap'); });
+  if (!wide) return;
+  const near = (v, L) => L.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a);
+  const els = [...root.querySelectorAll('*')].filter(e => e.offsetParent && !e.closest('svg, canvas'));
+  const set = [];
+  for (const e of els) { const c = getComputedStyle(e), out = {};
+    if ([...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) { const f = parseFloat(c.fontSize), st = f < 14.5 ? 13 : f < 18 ? 16 : f < 24 ? 20 : f < 32 ? 28 : 36; if (Math.abs(st - f) > .3) out['font-size'] = st; }
+    for (const p of ['padding-top', 'padding-bottom', 'padding-left', 'padding-right', 'row-gap', 'column-gap', 'margin-top', 'margin-bottom']) { const v = parseFloat(c.getPropertyValue(p)); if (v >= 6 && v <= 64) { const n = near(v, SSTEP); if (Math.abs(n - v) > .5) out[p] = n; } }
+    if (Object.keys(out).length) set.push([e, out]); }
+  for (const [e, out] of set) { for (const p in out) e.style.setProperty(p, out[p] + 'px', 'important'); e.setAttribute('data-snap', ''); }
+}
+function snapHome() { requestAnimationFrame(() => { snapUI($('#home .hwrap')); snapUI($('#level')); }); }
+addEventListener('resize', () => { clearTimeout(snapHome.t); snapHome.t = setTimeout(snapHome, 200); });
+{ const wrapS = f => function (...x) { const r = f.apply(this, x); snapHome(); return r; }; renderHome = wrapS(renderHome); setTab = wrapS(setTab); openLevel = wrapS(openLevel); }
 function renderHome() {
   const [cl, cs] = nextOpen(), fresh = !Object.keys(DB.st).length, J = STAGES.levels[cl].s[cs];
   $('#heroCap').textContent = fresh ? t('h.first') : 'LEVEL ' + (cl + 1) + ' · STAGE ' + (cs + 1);
@@ -642,6 +661,7 @@ function ensureBoard() {
     onDead: () => { if (!G) return; G.dead++; tip(t('g.dead')); $('#cUndo').classList.add('pulse'); },
     onDone: () => { if (G && board && board.puzzle === G.bp) cleared(); },
     onLayout: () => playLayout(),
+    maxCell: () => widePlay() && innerWidth / innerHeight < 1.2 ? 180 : 144,   // (review 4: a tall window's small room fills its row's width)
   });
   return board;
 }
@@ -696,7 +716,7 @@ function setupPlay(P, head) {   // (a new stage: the canvas is never left lifted
   // a rule seen for the first time: a card that explains it
   const fresh = r.filter(x => !DB.seenRule[x]);
   if (fresh.length) { fresh.forEach(x => { DB.seenRule[x] = 1; }); save(); setTimeout(() => ruleCard(fresh), 350); }
-  else if (G.mode === 'stage' && G.l === 0 && G.s === 0) setTimeout(() => tip(t('g.first'), 4200), 500);
+  else if (G.mode === 'stage' && G.l === 0 && G.s === 0 && !widePlay()) setTimeout(() => tip(t('g.first'), 4200), 500);   // (wide: the guide plate says it — review 4: not twice)
 }
 // a phone held sideways: a tall room is shown lying down (turned a quarter), so its cells stay big (claude/nobiru-quality.md 1b)
 const sideways = () => matchMedia('(max-height:500px) and (orientation:landscape)').matches;
@@ -714,30 +734,43 @@ function playLayout() {
   const play = $('#play'), wrap = $('#pBoardWrap'), side = $('#pSide'), ctl = $('.pctl'), bar = $('.pbar'), pal = $('#pPal'); if (!play || !wrap) return;
   const wide = widePlay(), tall = wide && innerWidth / innerHeight < 1.2;
   play.classList.toggle('wl', wide); play.classList.toggle('wt', tall); play.classList.toggle('wh', wide && !tall);
-  // the play bar sits in the left column (wide) or at the top (phone)
+  // (review 4) a wide window keeps two columns of the same width: the play bar and the guide on the left, the room's plate and the buttons
+  // on the right (#pCol2). A tall window: one row of plates over the frame. A phone: the bar at the top, the label in the board.
+  let col2 = $('#pCol2'); if (!col2) { col2 = document.createElement('div'); col2.id = 'pCol2'; col2.className = 'pcol2'; play.appendChild(col2); }
   if (wide && bar.parentNode !== side) side.prepend(bar); else if (!wide && bar.parentNode === side) play.insertBefore(bar, side);
-  for (const e of [side, ctl, wrap, pal]) { if (e) { e.style.left = e.style.top = e.style.width = e.style.height = e.style.right = e.style.bottom = ''; } }
+  if (wide && !tall) { if (pal && pal.parentNode !== col2) col2.prepend(pal); if (ctl.parentNode !== col2) col2.appendChild(ctl); }
+  else { if (ctl.parentNode === col2) play.insertBefore(ctl, col2.nextSibling); if (pal && pal.parentNode === col2) placePal(true); }
+  col2.hidden = !(wide && !tall);
+  for (const e of [side, ctl, wrap, pal, col2]) { if (e) { e.style.left = e.style.top = e.style.width = e.style.height = e.style.right = e.style.bottom = ''; } }
   if (document.body.dataset.screen !== 'play') return;
-  const pr = play.getBoundingClientRect(), hd = document.querySelector('#play > header.top'), hb = hd ? hd.getBoundingClientRect().bottom - pr.top : 0, vw = document.documentElement.clientWidth, vh = innerHeight;
+  const pr = play.getBoundingClientRect(), vw = document.documentElement.clientWidth;
   if (wide) {
-    const S = Math.round(Math.min(360, Math.max(260, vw * .2)));
-    const row = (G && G.rowFix) || PL.row, box = tall ? { l: PL.M, r: PL.M, t: hb + PL.gap + row + PL.gap, b: PL.M + PL.band + PL.gap } : { l: PL.M + S + PL.G, r: PL.M + S + PL.G, t: hb + PL.gap, b: PL.M };
+    const narrow = vw < 1200, M = narrow ? 16 : PL.M, Gp = narrow ? 16 : PL.G, gap = narrow ? 16 : PL.gap;
+    play.classList.toggle('wn', narrow && !tall);
+    const S = narrow ? Math.max(176, Math.round(vw * .18)) : Math.round(Math.min(360, Math.max(260, vw * .2)));
+    const row = (G && G.rowFix) || PL.row, box = tall ? { l: M, r: M, t: gap + row + gap, b: M + PL.band + gap } : { l: M + S + Gp, r: M + S + Gp, t: gap, b: M };
     const want = `${box.l}|${box.r}|${box.t}|${box.b}`;
     if (wrap.dataset.box !== want) { wrap.dataset.box = want; Object.assign(wrap.style, { left: box.l + 'px', right: box.r + 'px', top: box.t + 'px', bottom: box.b + 'px' }); if (board) { board.resize(); return; } }   // (resize → relayout → here again)
     Object.assign(wrap.style, { left: box.l + 'px', right: box.r + 'px', top: box.t + 'px', bottom: box.b + 'px' });
     const F0 = frameRect(); if (!F0) return; const F = Object.assign({}, F0, { t: F0.t - pr.top, l: F0.l - pr.left });
+    const nt = $('#pNote');
     if (!tall) {
+      // [column | room | column] stay together round the room (a small room does not leave its columns at the window's edges)
       let t = F.t, h = F.h; if (h < PL.minCol) { t = F.t + F.h / 2 - PL.minCol / 2; h = PL.minCol; }
-      Object.assign(side.style, { left: PL.M + 'px', width: S + 'px', top: Math.round(t) + 'px', height: Math.round(h) + 'px' });
-      Object.assign(ctl.style, { left: (vw - PL.M - S) + 'px', width: S + 'px', top: Math.round(t) + 'px', height: Math.round(h) + 'px' });
-      { const nt = $('#pNote'); if (nt) { nt.classList.remove('compact'); if (nt.scrollHeight > nt.clientHeight + 2) nt.classList.add('compact'); } }   // (a short room: the guide keeps the rule names, their words come with a tap)
+      const lx = Math.max(M, Math.round(F.l - Gp - S)), rx = Math.min(vw - M - S, Math.round(F.l + F.w + Gp)), half = Math.min(F.l + F.w / 2 - lx, rx + S - (F.l + F.w / 2));
+      const L = Math.round(F.l + F.w / 2 - half), R = Math.round(F.l + F.w / 2 + half - S);   // (symmetric about the room's centre)
+      Object.assign(side.style, { left: L + 'px', width: S + 'px', top: Math.round(t) + 'px', height: Math.round(h) + 'px' });
+      Object.assign(col2.style, { left: R + 'px', width: S + 'px', top: Math.round(t) + 'px', height: Math.round(h) + 'px' });
     } else {
-      const C = Math.min(vw - 2 * PL.M, Math.max(PL.minC, F.w)), l = Math.round(F.l + F.w / 2 - C / 2);
-      Object.assign(side.style, { left: l + 'px', width: Math.round(C) + 'px', top: Math.round(F.t - PL.gap - row) + 'px', height: row + 'px' });
-      // the guide must show whole: if it needs more height, the row grows (once per stage) and the room is laid out again
-      const nt = $('#pNote'); if (nt && G && !G.rowFix) { const extra = nt.scrollHeight - nt.clientHeight; if (extra > 2) { G.rowFix = Math.min(320, row + extra + 8); delete wrap.dataset.box; board.resize(); return; } }
-      Object.assign(ctl.style, { left: l + 'px', width: Math.round(C) + 'px', top: Math.round(F.t + F.h + PL.gap) + 'px', height: PL.band + 'px' });
+      const C = Math.round(F.w), l = Math.round(F.l);   // (the row and the band take the frame's edges exactly)
+      side.classList.toggle('two', C < 640);
+      Object.assign(side.style, { left: l + 'px', width: C + 'px', top: Math.round(F.t - gap - row) + 'px', height: row + 'px' });
+      // the plates must show whole: if they need more height, the row grows (once per stage) and the room is laid out again
+      if (G && !G.rowFix) { const need = Math.max(0, ...[...side.children].filter(e => side.classList.contains('two') || e.id !== 'pNote').map(e => e.scrollHeight - e.clientHeight)); /* (the guide has its short form and its fade; only the bar and the room's plate grow the row) */ if (need > 2) { G.rowFix = Math.min(side.classList.contains('two') ? 380 : 320, row + need + 8); delete wrap.dataset.box; board.resize(); return; } }
+      Object.assign(ctl.style, { left: l + 'px', width: C + 'px', top: Math.round(F.t + F.h + gap) + 'px', height: PL.band + 'px' });
     }
+    // the guide: whole words if they fit, the rule names only if not (a tap tells the rule), and a fade if even that does not fit
+    if (nt) { nt.classList.remove('compact', 'fade'); if (nt.scrollHeight > nt.clientHeight + 2) nt.classList.add('compact'); if (nt.scrollHeight > nt.clientHeight + 2) nt.classList.add('fade'); }
     if (G && (G.settle || 0) < 2) { G.settle = (G.settle || 0) + 1; clearTimeout(playLayout.s); playLayout.s = setTimeout(() => { fitTitle(); playLayout(); }, 350); }
   } else if (!sideways()) {
     delete wrap.dataset.box; const F = frameRect(); if (!F) return;
@@ -749,7 +782,7 @@ addEventListener('resize', () => { clearTimeout(playLayout.t); playLayout.t = se
 // the header grows when its pixel font arrives: lay the play screen out again then
 if (window.ResizeObserver) addEventListener('DOMContentLoaded', () => { const tp = document.querySelector('header.top'); if (tp) new ResizeObserver(() => { if (document.body.dataset.screen === 'play') { clearTimeout(playLayout.t); playLayout.t = setTimeout(playLayout, 60); } }).observe(tp); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitTitle(); if (document.body.dataset.screen === 'play') playLayout(); });
-function placePal() { const e = $('#pPal'), side = $('#pSide'), wrap = $('#pBoardWrap'); if (!e || !side || !wrap) return; const want = widePlay() ? side : wrap; if (e.parentNode !== want) { want.prepend(e); if (board) board.resize(); } }
+function placePal(force) { const e = $('#pPal'), side = $('#pSide'), wrap = $('#pBoardWrap'); if (!e || !side || !wrap) return; if (!force && e.parentNode && e.parentNode.id === 'pCol2' && widePlay()) return; const want = widePlay() ? side : wrap; if (e.parentNode !== want) { want.prepend(e); if (board) board.resize(); } }
 addEventListener('resize', () => { clearTimeout(placePal.t); placePal.t = setTimeout(placePal, 120); });
 // the guide plate (wide windows): what the room's tricks do, in full; a room without tricks gets the first hint
 function showNote(P) { const el = $('#pNote'); if (!el) return; const rs = rulesOf(P); el.classList.remove('compact'); el.onclick = e => { const p = e.target.closest('[data-rule]'); if (p) tip(t('rule.' + p.dataset.rule) + ' · ' + t('rule.' + p.dataset.rule + '.s'), 3200); };

@@ -1620,3 +1620,76 @@ body[data-aq=night] .stt .sst{color:#ffe08a}
 #play.wl .pnote.compact p{align-items:center;cursor:pointer}
 #play.wl[hidden],#play[hidden].wl{display:none!important}
 body[data-aq=night] #pGa{background:var(--acc)!important;color:#0d1017!important}
+/* ==================================================================================================================================
+   (2026-12-05 独立レビュー4) */
+/* the right column: the room's plate on top, the buttons under it (they share the column's height; each at most 160) */
+.pcol2{display:none}
+#play.wh .pcol2{display:flex;flex-direction:column;gap:16px;position:absolute;box-sizing:border-box;z-index:3}
+#play.wh .pcol2 .ppal{position:static!important;flex:none;width:auto!important}
+#play.wh .pcol2 .pctl{position:static!important;flex:1 1 auto;min-height:0;width:auto!important;height:auto!important;justify-content:space-evenly}
+#play.wh .pside{z-index:3}
+#play.wh .pcol2 .ppal .prl{display:flex!important}
+/* a narrow wide window (1000–1199): 16 px margins, slimmer plates, smaller numbers */
+#play.wn .pbar{padding:12px!important}#play.wn .pinfo{gap:12px}#play.wn .pinfo b{font-size:28px!important}#play.wn .ptime{font-size:20px!important}#play.wn .pb{width:44px;height:44px}
+#play.wn .pside .ppal,#play.wn .pnote,#play.wn .pctl{padding:12px!important}
+#play.wn .pside .ppal .prm,#play.wn .pcol2 .ppal .prm{font-size:16px!important}
+/* the guide's fade when even the short form does not fit (it scrolls inside) */
+#play.wl .pnote.fade{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 32px),transparent)}
+/* tall windows: the bar never shorter than 220, the room plate 230; under 780 px the row has two lines (bar + room | guide) */
+#play.wt .pside{grid-template-columns:minmax(220px,24fr) minmax(230px,30fr) minmax(0,46fr)!important}
+#play.wt .pside.two{grid-template-columns:minmax(220px,1fr) minmax(230px,1fr)!important;grid-template-rows:auto minmax(0,1fr)}
+#play.wt .pside.two .pnote{grid-column:1/-1}
+#play.wt .pnote{display:block!important;columns:auto!important}
+#play.wt .pside .ppal .ppar{white-space:normal!important}
+#play.wt .pbar{grid-template-columns:auto 1fr auto!important;grid-template-areas:"back . right" "info info info"!important}
+/* LEVEL screen: its bar stays under the header (the ‹ and the LEVEL's name are always in view) */
+.lbar{position:sticky;top:var(--hdrH,0px);z-index:20;background:color-mix(in srgb,var(--card) 92%,transparent);max-width:none!important;padding-inline:max(16px,calc((100vw - 1360px) / 2 + 22px))!important;box-shadow:0 3px 0 0 var(--pxo)}
+/* the header's left edge is the same on every screen */
+body.hfix #app>header.top{padding-inline:32px!important}
+/* the achievement toast keeps away from the dialogs' buttons: top right, under the header */
+.atlas-ach{top:calc(var(--hdrH,0px) + 12px)!important;bottom:auto!important}
+/* dialogs in the plates' pixel frame */
+.modal,#modal{box-shadow:0 -3px 0 0 var(--pxo),0 3px 0 0 var(--pxo),-3px 0 0 0 var(--pxo),3px 0 0 0 var(--pxo),0 9px 0 0 color-mix(in srgb,var(--pxo) 40%,transparent)!important;background:var(--card)!important}
+.machine{filter:none!important;image-rendering:pixelated}
+/* the home hero: a wide tank window and the words beside it (no empty middle) */
+@media (min-width:1000px){
+  .hero{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 220px!important;gap:32px!important;padding:24px!important}
+  .hdemo{aspect-ratio:16/10!important}
+  .htext h2{font-size:36px!important}.htext small{font-size:16px!important}.hsub{font-size:16px!important}
+}
+/* phones: the result card scrolls inside, its buttons stay at its bottom; the LEVEL grid in two rows; the play band hides under the card */
+@media (max-width:999px){
+  body[data-screen=play] .clearov{padding-top:max(16px,env(safe-area-inset-top))!important;padding-bottom:max(16px,env(safe-area-inset-bottom))!important;place-items:end center!important}
+  body[data-screen=play] .cbox{max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;overflow-y:auto;overscroll-behavior:contain;padding-bottom:0!important}
+  body[data-screen=play] .cact{position:sticky;bottom:0;z-index:2;background:var(--card);margin-inline:-16px;padding:12px 16px max(12px,env(safe-area-inset-bottom));box-shadow:0 -3px 0 0 color-mix(in srgb,var(--pxo) 30%,transparent)}
+  .clvg{grid-template-columns:repeat(15,1fr)!important;gap:2px!important;padding:6px!important}
+  body:has(#clearOv:not([hidden])) #play .pctl{visibility:hidden}
+}
+/* contrast floors (review 4: calendar days, record calendar, rule steps, stars, the free ribbon, notes, disabled buttons) */
+body[data-aq=day] .dd em,body[data-aq=day] .mcal em{color:#6a5242!important}
+body[data-aq=night] .dd em,body[data-aq=night] .mcal em{color:#a9b6cc!important}
+.mcal,.mcal *{font-size:13px}
+.hfr-prog button span{color:inherit}
+body[data-aq=day] .hfr-prog button{background:var(--card)!important;color:#3a2414!important}
+body[data-aq=night] .hfr-prog button{background:#1a2438!important;color:#e8eef8!important}
+body[data-aq=day] .lvst,body[data-aq=day] .cpar b,body[data-aq=day] .ppar{color:#6a3c00!important}
+.anote{opacity:1!important;color:var(--mute)!important}
+#play .cb:disabled{opacity:.72!important}
+/* tap floors */
+.top .ib{width:44px!important;height:44px!important}
+.hfr-prog button{min-width:32px;min-height:32px;position:relative}.hfr-prog button::after{content:'';position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+.sw{width:56px!important;height:34px!important}.sw i{width:28px!important;height:28px!important}.sw.on i{inset-inline-start:25px!important}
+.top .series{display:inline-block;padding-block:8px;margin-block:-8px}
+#play.wh .pcol2 .ppal{opacity:1;animation:none;display:flex;flex-direction:column;align-items:stretch;height:auto!important;max-width:none;white-space:normal;padding:16px!important;gap:8px!important;font-size:16px!important;color:var(--mute);pointer-events:auto;
+  background:var(--card)!important;box-shadow:0 -3px 0 0 var(--pxo),0 3px 0 0 var(--pxo),-3px 0 0 0 var(--pxo),3px 0 0 0 var(--pxo),0 6px 0 0 color-mix(in srgb,var(--pxo) 45%,transparent)!important}
+#play.wh .pcol2 .ppal>*{border-inline-start:0!important;padding-inline-start:0!important;margin-inline-start:0!important}
+#play.wh .pcol2 .ppal>i{width:100%!important;height:10px}
+#play.wh .pcol2 .ppal .prm{display:block!important;font-size:20px!important;color:var(--text)}
+#play.wh .pcol2 .ppal .pfill{gap:8px}#play.wh .pcol2 .ppal .pfill i{flex:1;width:auto!important;height:8px}#play.wh .pcol2 .ppal .pfill b,#play.wh .pcol2 .ppal .ppar{font-size:16px!important}
+#play.wh .pcol2 .ppal .prl{flex-wrap:wrap;gap:8px}#play.wh .pcol2 .ppal .prl .ric{width:44px!important;height:44px!important}#play.wh .pcol2 .ppal .prl .ric svg{width:60%;height:60%}
+#play.wn .pcol2 .ppal{padding:12px!important}#play.wn .pcol2 .ppal .prm{font-size:16px!important}
+#play.wn .pcol2 .ppal .prl .ric{width:44px!important;height:44px!important}
+#lvBack{width:44px!important;height:44px!important}
+#play.wt .pnote.compact p{display:inline-flex!important;margin:4px 16px 0 0!important}
+.tabs button{min-height:44px}
+.machine,.machine *{stroke:none!important}
