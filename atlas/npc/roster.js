@@ -415,13 +415,13 @@
     // a merchant from Gujarat where the board was made, the London printer who registered the game in 1597, the well (31), the one who waits at 58,
     // the king of Spain to whom the Medici sent the game, and the grand duke who sent it (a golden goose).
     goose: [
-      b('sleepy', { a: 'bird', c: [0xffe07a, 0xfff8e0, 0xff9a3a], beak: 0xff9a3a, hat: 'straw', held: 'die' }, 'ガーピヨ|Gosling|小鹅啾|小鵝啾|꽥삐약|Гусёнок|गॉसलिंग|غوسلينغ'),
-      b('merchant', { a: 'camel', c: [0xd8b078, 0xfff0d8, 0x2f7a4c], hat: 'turban', held: 'piece', ex: ['necklace'] }, 'グジャラクダ|Gujacamel|古吉驼驼|古吉駝駝|구자낙타|Гуджаверблюд|गुजाकैमल|غوجاجمل'),
-      b('scholar', { a: 'owl', c: [0x8a7460, 0xf4eadc, 0x2a2a38], hat: 'beret', held: 'quill', ex: ['ruff'] }, 'ハンモトホー|Printowl|版元咕|版元咕|판모토호|Принтаул|प्रिंटाउल|برينتاول'),
-      b('trickster', { a: 'frog', c: [0x6ab85a, 0xe8f8d8, 0x3a6ad8], hat: 'straw', held: 'die', ex: ['scarf'], sc: 0x3a6ad8 }, 'イドケロ|Wellfrog|井蛙呱|井蛙呱|우물개굴|Колодеквак|वेलफ़्रॉग|ويلفروغ'),
-      b('villain', { a: 'wolf', c: [0xe8e4dc, 0xffffff, 0x2a2a38], hat: 'hood', held: 'staff', ex: ['robe'], rc: 0x2a2a38 }, 'ゴジュウハチ|Fiftyeight|五十八狼|五十八狼|오십팔랑|Пятьдесятвосемь|फ़िफ़्टीएट|فيفتي‌إيت'),
-      b('king', { a: 'lion', c: [0xd8a04a, 0xfff0d0, 0x8a2a2a], hat: 'crown', held: 'scroll', ex: ['ruff'] }, 'フェリペオン|Felipeon|腓力狮王|腓力獅王|펠리페온|Фелипеон|फ़ेलिपियन|فيليبيون'),
-      b('king', { a: 'bird', c: [0xffd65a, 0xfff8e0, 0xa8472c], beak: 0xff9a3a, hat: 'bigcrown', held: 'die', ex: ['cape'], cape: 0xa8472c }, 'メディチガチョウ|Medigoose|美第奇金鹅|梅迪奇金鵝|메디치거위|Медигусь|मेडिगूस|ميديغوس'),
+      b('goose1', { body: 'cell', c: [0xffe07a, 0xfff8e0, 0xff9a3a], hc: [0xf0d080, 0xff9a3a], sc: 0x3a6ad8 }, 'ガーピヨ|Gosling|小鹅啾|小鵝啾|꽥삐약|Гусёнок|गॉसलिंग|غوسلينغ'),
+      b('goose2', { body: 'chess', c: [0xd8b078, 0xfff0d8, 0xffd65a], hc: [0x2f7a4c, 0xffd65a], rc: 0xc83a4a }, 'グジャラクダ|Gujacamel|古吉驼驼|古吉駝駝|구자낙타|Гуджаверблюд|गुजाकैमल|غوجاجمل'),
+      b('goose3', { body: 'print', c: [0xf0e2c0, 0xf4eadc, 0x2a2a38], rc: 0x5a4a3a }, 'ハンモトホー|Printowl|版元咕|版元咕|판모토호|Принтаул|प्रिंटाउल|برينتاول'),
+      b('goose4', { body: 'well', c: [0x6ab85a, 0x8a3a24, 0x3a6ad8] }, 'イドケロ|Wellfrog|井蛙呱|井蛙呱|우물개굴|Колодеквак|वेलफ़्रॉग|ويلفروغ'),
+      b('goose5', { body: 'death', c: [0x3a3044, 0xffffff, 0x2a2a38], rc: 0x5a3a6a }, 'ゴジュウハチ|Fiftyeight|五十八狼|五十八狼|오십팔랑|Пятьдесятвосемь|फ़िफ़्टीएट|فيفتي‌إيت'),
+      b('goose6', { body: 'ship', c: [0x8a5a34, 0xfff0d0, 0x8a2a2a] }, 'フェリペオン|Felipeon|腓力狮王|腓力獅王|펠리페온|Фелипеон|फ़ेलिपियन|فيليبيون'),
+      b('goose7', { body: 'spiral', c: [0x8a5a34, 0xfff8e0, 0xa8472c], cape: 0xa8472c }, 'メディチガチョウ|Medigoose|美第奇金鹅|梅迪奇金鵝|메디치거위|Медигусь|मेडिगूस|ميديغوس'),
     ],
     // 六博 (2026-11-23, the museum's liubo board, The Met 1994.285; a reconstruction of our own): the game's own words and Han China — an owlet
     // (梟: the piece stood on end), an otter that pulls the fish from the water, a diviner (the 博局占 slip from Yinwan: fortunes told on the liubo
