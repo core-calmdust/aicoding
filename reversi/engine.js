@@ -1306,7 +1306,7 @@ function think(cells, toMove, opts, onProgress) {
   if (lv.t) MPC.t = lv.t;
   try { return think0(cells, toMove, opts, onProgress); } finally { MPC.t = t0; }
 }
-// ---- A clock for the whole game (opts.clock = { left: ms the game still has for our moves, cap: the most one move may take }), 2026-12-05.
+// ---- A clock for the whole game (opts.clock = { left: ms the game still has for our moves, total: ms the clock started with, cap: the most one move may take }), 2026-12-05.
 // The levels read to a fixed depth and solve from a fixed number of empties: almost all of a game's time goes into the two or three moves
 // where the solves begin (Lv.32: 96% in 3 moves). With a clock the move's settings are made from the time left instead, the way Edax,
 // Egaroucid and Neural Reversi do it (claude/reversi-mac-verification.md「時間の使い方」; their ideas, none of their code):
@@ -1322,7 +1322,7 @@ function think(cells, toMove, opts, onProgress) {
 // clock; GTP time_settings): { left, inc: ms added after each of our moves, margin: ms never to be used (the connection's delay) }. The plan
 // counts the increments still to come, but a move never takes more than what is on the clock now less the margin — with a real clock the
 // solves' own 2-second floor is off too, so the clock is never overrun by the engine's choice.
-const CLOCK = { kx: 500, gx: 2.3, kw: 150, gw: 1.9, TRYF: 0.3, SUREF: 0.05, KEEP: 0.1, HARDF: 0.6, ZONE_ID: 0.08, MINP: 0.75, MODE: 3, S: 1.5 };   // (k: ms at 22 empties on a fast desktop; corrected by clockObs)
+const CLOCK = { kx: 500, gx: 2.3, kw: 150, gw: 1.9, TRYF: 0.45, SUREF: 0.05, KEEP: 0.5, HARDF: 0.6, ZONE_ID: 0.08, MINP: 0.75, MODE: 3, S: 1.5 };   // (k: ms at 22 empties on a fast desktop; corrected by clockObs)
 const clockEst = (kind, e) => (kind === 'x' ? CLOCK.kx * Math.pow(CLOCK.gx, e - 22) : CLOCK.kw * Math.pow(CLOCK.gw, e - 22));
 const clockMax = (kind, ms) => { let e = 8; while (e < 40 && clockEst(kind, e + 1) <= ms) e++; return e; };   // the most empties expected to solve within ms
 function clockObs(kind, e, ms, done, budget) {   // a solve at e empties took ms (done), or was cut after its budget: move the estimate towards it (half way, in the logarithm)
@@ -1336,10 +1336,17 @@ function clockLevel(lv, ck, cells) {
   //  most 80% of what is on the clock. Below about 0.1 s on the clock nothing can be promised; servers' clocks are minutes.)
   const strict = ck.inc != null || ck.margin != null, avail = strict ? Math.max(1, ck.left - (ck.margin || 0) - 50) : Math.max(50, ck.left);
   const R = Math.max(strict ? 1 : 50, avail + (ck.inc || 0) * Math.max(0, Math.ceil(empties / 2) - 1)), cap = Math.max(strict ? 1 : 50, Math.min(ck.cap || Infinity, R * CLOCK.HARDF, strict ? avail * 0.8 : Infinity));
-  const wtry = clockMax('w', R * CLOCK.TRYF), xtry = Math.min(wtry, clockMax('x', R * CLOCK.TRYF));
-  const wld = Math.min(wtry, clockMax('w', R * CLOCK.SUREF)), exact = Math.min(wld, clockMax('x', R * CLOCK.SUREF));
+  // (fourth version, 2026-12-05: THE SOLVES' SHARE IS KEPT. Sharing "what is left" among the midgame moves let them eat the end's time:
+  //  with 40 s the first exact solve came at 22-23 empties with 3-6 s left — the fixed levels solve from 23-25 and try from 28, and the
+  //  three first versions scored the same against Neural Reversi whether they used 15 s or 25 s of 30. Now KEEP (half) of the game's
+  //  clock — ck.total, what the clock started with; without it, of what is left now — is set aside: the midgame moves share only what
+  //  is above it, and the solving range is where a solve is expected to fit TRYF of that reserve, so it does not shrink as the
+  //  midgame spends.)
+  const keep = Math.min(R, CLOCK.KEEP * (ck.total ? ck.total + (ck.inc || 0) * Math.max(0, Math.ceil(empties / 2) - 1) : R));
+  const wtry = clockMax('w', keep * CLOCK.TRYF), xtry = Math.min(wtry, clockMax('x', keep * CLOCK.TRYF));
+  const wld = Math.min(wtry, clockMax('w', keep * CLOCK.SUREF)), exact = Math.min(wld, clockMax('x', keep * CLOCK.SUREF));
   const zone = empties <= wtry, toDo = Math.max(1, Math.ceil((empties - wtry) / 2));
-  const base = zone ? R * CLOCK.TRYF : R * (1 - CLOCK.KEEP) / toDo;
+  const base = zone ? R * CLOCK.TRYF : Math.max(R * 0.02, (R - keep) / toDo);
   return { depth: 60, mpc: 1, t: lv.t, bm: lv.bm, exact, wld, wtry, xtry, tryMs: Math.max(strict ? 1 : 50, Math.min(R * CLOCK.TRYF, cap)), time: Math.max(strict ? 1 : 20, Math.min(base, cap / 2.5)), idTime: zone ? Math.max(strict ? 1 : 20, Math.min(R * CLOCK.ZONE_ID, cap / 2.5)) : 0, max: cap, clock: strict ? 2 : 1 };
 }
 function think0(cells, toMove, opts, onProgress) {
