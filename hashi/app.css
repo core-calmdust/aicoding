@@ -1258,10 +1258,10 @@ body.clr #play .pboard,body.clr #play .pctl{pointer-events:none}
    their names, the rules). The columns are as tall as the board. Phones and tablets keep their bars (.pleft is display:contents). */
 .pleft{display:contents}
 .pside,.pcx,.cbl{display:none}
-@media (min-width:1040px) and (min-height:560px){
+@media (min-width:960px) and (min-height:560px) and (min-aspect-ratio:1201/1000), (min-width:1040px) and (min-height:560px) and (max-aspect-ratio:6/5){
   body[data-screen=play] #home[hidden]{display:block!important;position:fixed;top:0;left:0;right:0;z-index:45;min-height:0;animation:none}
   body[data-screen=play] #home[hidden]>:not(.top){display:none!important}
-  #play{--side:clamp(220px,15.5vw,310px);display:grid;grid-template-columns:var(--side) auto var(--side);grid-template-rows:auto;align-content:center;justify-content:center;align-items:stretch;column-gap:clamp(16px,1.6vw,28px);height:100svh;min-height:0;box-sizing:border-box;padding:calc(var(--topH,56px) + 16px) 24px 20px}
+  #play{--side:clamp(220px,15.5vw,310px);--rside:var(--side);display:grid;grid-template-columns:var(--side) auto var(--rside);grid-template-rows:auto;align-content:center;justify-content:center;align-items:stretch;column-gap:clamp(16px,1.6vw,28px);height:100svh;min-height:0;box-sizing:border-box;padding:calc(var(--topH,56px) + 16px) 24px 20px}
   #play .pleft{display:flex;flex-direction:column;gap:14px;grid-column:1;grid-row:1;min-height:0}
   #play .pbar{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"back time pause" "info info info";row-gap:6px;width:auto;margin:0;padding:10px 10px 16px;border-radius:22px}
   #play #pBack{grid-area:back}#play #pPause{grid-area:pause}#play .pright{display:contents}
@@ -1306,13 +1306,53 @@ body.clr #play .pboard,body.clr #play .pctl{pointer-events:none}
   .pauseov b{font-size:clamp(22px,2.8vmin,32px)}.pauseov .btn.big{font-size:clamp(17px,1.9vmin,22px);min-width:240px;min-height:58px}
 }
 /* the key names only where the column has room for them beside the words */
-@media (min-width:1040px) and (max-width:1599px) and (min-height:560px){ #play .cb kbd{display:none} }
+@media (min-width:960px) and (min-height:560px) and (min-aspect-ratio:1201/1000) and (max-width:1599px){ #play .cb kbd{display:none} }
 /* short PC windows (768 px and less): the information card a little tighter so the level's progress stays in view */
-@media (min-width:1040px) and (min-height:560px) and (max-height:820px){
+@media (min-width:960px) and (min-height:560px) and (min-aspect-ratio:1201/1000) and (max-height:820px){
   #play .pside{gap:9px;padding:12px 14px}
   #play .psbox{padding-top:8px;gap:3px}
   #play .pstech{gap:4px}
   #play .pstech .rtag{font-size:13.5px;padding:3px 10px 3px 7px}
   #play .pstech .rtag svg{width:16px;height:16px}
   #play .psbox>b.num{font-size:24px}
+}
+/* tablets held sideways and small laptops (960–1279 px, 2026-12-05 ユーザー「タブレット横も PC と同じ考え方で」): one column on the left
+   (the bar, the information, the controls as a 2×2 block of icons with their names under them), the board takes all the rest */
+@media (min-width:960px) and (min-height:560px) and (min-aspect-ratio:1201/1000) and (max-width:1279px){
+  #play{--side:clamp(204px,19vw,236px);grid-template-columns:var(--side) auto;grid-template-rows:minmax(0,1fr) auto;row-gap:12px;padding-inline:16px;column-gap:16px}
+  #play .pleft{grid-column:1;grid-row:1;gap:12px}
+  #play .pboard{grid-column:2;grid-row:1/3}
+  #play .pctl{grid-column:1;grid-row:2;display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:6px}
+  #play .pctl>i{display:none}
+  #play .cb{height:auto;min-height:66px;flex-direction:column;justify-content:center;gap:3px;padding:6px 2px}
+  #play .cb svg{width:28px;height:28px}
+  #play .cbl{font-size:13px;max-width:100%}
+  #play .cb sup{position:absolute;top:5px;inset-inline-start:calc(50% + 10px);margin:0;padding:1px 6px;font-size:13px}
+  #play .cb kbd{display:none}
+  #play .pside{gap:8px;padding:12px 14px}
+  #play .psbox{padding-top:7px;gap:3px}
+  #play .pstech{gap:4px}#play .pstech .rtag{font-size:13px;padding:3px 9px 3px 7px}#play .pstech .rtag svg{width:15px;height:15px}
+}
+/* a PC window about as tall as it is wide, or taller (1880×1980 and the like, 2026-12-05 ユーザー「縦長の PC 画面で盤の上下に大きな
+   余白」): the bar and the information as a strip over the board, the controls in a row under it, all as wide as the board (--fw,
+   app.js fitFrame); the board takes the height between them */
+@media (min-width:1040px) and (min-height:560px) and (max-aspect-ratio:6/5){
+  #play{display:flex;flex-direction:column;align-items:center;justify-content:center;row-gap:16px;gap:16px}
+  #play .pleft{flex-direction:row;align-items:stretch;gap:16px;width:var(--fw,100%);max-width:100%;flex:none}
+  #play .pbar{flex:none;width:clamp(260px,20vw,340px)}
+  #play .prule{align-self:center}
+  #play .pside{flex-direction:row;flex-wrap:wrap;align-items:flex-start;gap:14px 0;flex:1 1 0;min-width:0;overflow:visible}
+  #play .psc{flex-basis:100%}
+  #play .psbox{border-top:0;padding:0 20px;border-inline-start:1.5px dashed rgba(31,74,80,.16);min-width:150px}
+  #play .psbox:nth-child(2){border-inline-start:0;padding-inline-start:0}
+  #play .pstech{max-width:420px}
+  #play .pboard{flex:none}
+  #play .pctl{flex-direction:row;align-items:center;width:var(--fw,100%);max-width:100%;padding:10px 14px;gap:6px}
+  #play .pctl>i{width:1.5px;height:40px;margin:0}
+  #play .cb{flex:1;width:auto;justify-content:center}
+  #play .cb kbd,#play .cb sup{margin-inline-start:4px}
+}
+/* a tablet held upright: the board cut to its islands sits in the middle of the free height (app.js fitFrame) */
+@media (min-width:700px) and (max-width:1039px) and (min-height:560px) and (max-aspect-ratio:6/5){
+  #play .pboard{margin-block:auto}
 }
