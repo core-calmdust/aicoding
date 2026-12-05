@@ -1337,15 +1337,18 @@ body.clr #play .pboard,body.clr #play .pctl{pointer-events:none}
    余白」): the bar and the information as a strip over the board, the controls in a row under it, all as wide as the board (--fw,
    app.js fitFrame); the board takes the height between them */
 @media (min-width:1040px) and (min-height:560px) and (max-aspect-ratio:6/5){
-  #play{display:flex;flex-direction:column;align-items:center;justify-content:safe center;row-gap:16px;gap:16px}
+  #play{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;row-gap:16px;gap:16px;padding-top:calc(var(--topH,56px) + 20px)}
   #play .pleft{flex-direction:row;align-items:stretch;gap:16px;width:var(--fw,100%);max-width:100%;flex:none}
   #play .pbar{flex:none;width:clamp(260px,20vw,340px);align-content:center}
   #play .prule{align-self:center}
-  #play .pside{flex-direction:row;flex-wrap:wrap;align-items:flex-start;gap:14px 0;flex:1 1 0;min-width:0;overflow:visible}
-  #play .psc{flex-basis:100%}
-  #play .psbox{border-top:0;padding:0 20px;border-inline-start:1.5px dashed rgba(31,74,80,.16);min-width:150px}
+  /* the information as one fixed grid (2026-12-05 ユーザー「上のUI部が問題によって大きさが左右されすぎる」): the sea's name on top,
+     then 目標 | LEVEL | 手筋 | クリアした面 in one row; the techniques always keep room for two rows of chips */
+  #play .pside{display:grid;grid-template-columns:minmax(140px,15%) minmax(170px,24%) minmax(0,1fr) minmax(130px,15%);grid-template-rows:auto auto;align-items:start;gap:12px 0;flex:1 1 0;min-width:0;overflow:hidden}
+  #play .psc{grid-column:1/-1}
+  #play .psbox{border-top:0;padding:0 20px;border-inline-start:1.5px dashed rgba(31,74,80,.16);min-width:0}
   #play .psbox:nth-child(2){border-inline-start:0;padding-inline-start:0}
-  #play .pstech{max-width:420px}
+  #play .psbox>b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #play .pstech{height:82px;overflow:hidden;align-content:flex-start}
   #play .pboard{flex:none}
   #play .pctl{flex-direction:row;align-items:center;width:var(--fw,100%);max-width:100%;padding:10px 14px;gap:6px}
   #play .pctl>i{width:1.5px;height:40px;margin:0}
@@ -1355,4 +1358,15 @@ body.clr #play .pboard,body.clr #play .pctl{pointer-events:none}
 /* a tablet held upright: the board cut to its islands sits in the middle of the free height (app.js fitFrame) */
 @media (min-width:700px) and (max-width:1039px) and (min-height:560px) and (max-aspect-ratio:6/5){
   #play .pboard{margin-block:auto}
+}
+/* every puzzle the same frame (app.js fitFrame): the left column's technique list keeps room for three rows of chips, so the
+   level's progress under it never moves; the clear card in the middle of the window over a soft dark veil (2026-12-05
+   ユーザー「CLEARは画面中央に出す」) — the veil lets taps through to the header and ‹ as before */
+#play .pstech .rtag.off{opacity:.4;filter:grayscale(.7)}
+@media (min-width:1040px) and (max-width:1399px) and (min-height:560px) and (max-aspect-ratio:6/5){
+  #play .pstech{height:118px}
+}
+@media (min-width:960px) and (min-height:560px) and (min-aspect-ratio:1201/1000), (min-width:1040px) and (min-height:560px) and (max-aspect-ratio:6/5), (min-width:700px) and (max-width:1039px) and (min-height:560px) and (max-aspect-ratio:6/5){
+  .clearov{place-items:center;padding:24px;background:rgba(12,40,48,.34)}
+  .clearov .cbox{max-height:calc(100vh - 48px)}
 }
