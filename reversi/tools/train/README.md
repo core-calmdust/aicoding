@@ -320,3 +320,11 @@ NEURAL=$N node tools/edax-anchor.js --opp neural --levels 0 --n 100 --base L34 -
 - Neural Reversi：`time_settings 秒 加算 0` を対局ごとに1回、`time_left` を毎手。秒単位なので時計は切り捨て。
 - 出力：両者の実際の時間、こちらの1手の最長、どちらかの時計が切れた対局の数。こちらは実際の時計の扱い（切らさない作り）。
 
+
+### 勝敗読みの見積もりに形勢を入れる（`CLOCK.SCEST`）を同じ時計で測る
+```sh
+cd ~/Documents/GitHub/aicoding/reversi && git pull
+N=~/neural-reversi/target/release/cli
+NEURAL=$N node tools/edax-anchor.js --opp neural --levels 0 --n 100 --base L34 --clock 30 --both --ck "SCEST=1"
+```
+比べる相手は、付けない場合の結果（Neural Reversi の得点率 60%、Elo +70 ± 15、2026-12-05）。

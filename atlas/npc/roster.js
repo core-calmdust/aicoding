@@ -342,11 +342,11 @@
     carrom: [   // キャロム (2026-12-05, ゴルフ水準に作り直し): every boss IS a thing of the game — a white man, a black man, the striker, a corner pocket, the baseline with its arrows, the red queen, and the whole board with its four pockets (UR). Bodies: atlas/avatars/boss/carrom.js
       b('carrom1', { body: 'white', c: [0xf2dcb0, 0xfff0dc, 0x3aa84a] }, 'ヤシリン|Palmirrel|椰栗栗|椰栗栗|야시린|Палмирел|पामिरल|باميريل'),
       b('carrom2', { body: 'black', c: [0x2a2420, 0xf0ffe8, 0xe83a3a] }, 'ベランパロ|Verandarrot|阳台鹦鹦|陽台鸚鸚|베란파로|Верандаррот|वेरांडारॉट|فيرانداروت'),
-      b('carrom3', { body: 'striker', c: [0xf8f6f0, 0xffe0c8, 0xff8a3a], hc: [0xff8a3a], rc: 0x2a6ad8 }, 'ハジキッキ|Flickmonk|弹弹猴|彈彈猴|하지킷키|Фликмонк|फ़्लिकमंक|فليكمونك'),
-      b('carrom4', { body: 'pocket', c: [0x5a3420, 0xf4dfb0, 0xffd65a], hc: [0xd83a3a] }, 'ストライモー|Strikemoo|击球哞|擊球哞|스토라이모|Страйкму|स्ट्राइकमू|سترايكمو'),
-      b('carrom5', { body: 'baseline', c: [0xf4dfb0, 0xfff4e0, 0x2a2a38], hc: [0x2a2a38], sc: 0xc82838 }, 'エースパード|Acepard|王牌豹豹|王牌豹豹|에스파도|Эйспард|ऐसपार्ड|إيسبارد'),
-      b('carrom6', { body: 'queen', c: [0xd02838, 0xc8e0ff, 0x46c890], hc: [0xffd65a] }, 'クジャクイーン|Peaqueen|孔雀后后|孔雀后后|구자쿠인|Пиквин|पीक्वीन|بيكويين'),
-      b('carrom7', { body: 'board', c: [0x6a3a20, 0xfff4e0, 0xd83a4a], hc: [0xd83a4a, 0xffd65a], cape: 0x6a3ad8 }, 'マハラジャイオン|Maharajion|大君狮宝|大君獅寶|마하라자이온|Махараджион|महाराजियन|مهاراجيون'),
+      b('carrom3', { body: 'striker', c: [0xf8f6f0, 0xffe0c8, 0xff8a3a] }, 'ハジキッキ|Flickmonk|弹弹猴|彈彈猴|하지킷키|Фликмонк|फ़्लिकमंक|فليكمونك'),
+      b('carrom4', { body: 'pocket', c: [0x5a3420, 0xf4dfb0, 0xffd65a] }, 'ストライモー|Strikemoo|击球哞|擊球哞|스토라이모|Страйкму|स्ट्राइकमू|سترايكمو'),
+      b('carrom5', { body: 'baseline', c: [0xf4dfb0, 0xfff4e0, 0x2a2a38] }, 'エースパード|Acepard|王牌豹豹|王牌豹豹|에스파도|Эйспард|ऐसपार्ड|إيسبارد'),
+      b('carrom6', { body: 'queen', c: [0xd02838, 0xc8e0ff, 0x46c890] }, 'クジャクイーン|Peaqueen|孔雀后后|孔雀后后|구자쿠인|Пиквин|पीक्वीन|بيكويين'),
+      b('carrom7', { body: 'board', c: [0x6a3a20, 0xfff4e0, 0xd83a4a] }, 'マハラジャイオン|Maharajion|大君狮宝|大君獅寶|마하라자이온|Махараджион|महाराजियन|مهاراجيون'),
     ],
     hockey: [   // (2026-12-05 ゴルフ水準の作り直し) bodies: atlas/avatars/boss/hockey.js — the puck, the arcade cabinet, the mallet, the goal, the air-hole surface, the scoreboard, Munro's 1932 table
       b('hockey1', { body: 'puck', c: [0x1d1f26, 0xffffff, 0x2f6fd0] }, 'リンクペン|Rinkguin|冰场企企|冰場企企|린쿠펜|Ринкгвин|रिंकग्विन|رينكغوين'),
@@ -473,13 +473,13 @@
     // calls "Muggins!" on every missed five, the panda of the Chinese 骨牌 (the older tiles of Song China), and the lion who IS
     // a tile with the heaviest number, six (UR)
     domino: [
-      b('domino1', { body: 'dolphin', c: [0x3a6a9a, 0xfbf6ea, 0x2f8ad8], hat: 'straw', hc: [0xe8c070, 0x2f8ad8] }, 'ピプルカ|Pipphin|皮皮芬|皮皮芬|피핀|Пиппин|पिपफ़िन|بِبفين'),
-      b('domino2', { body: 'table', c: [0x2aa058, 0xffe07a, 0xd8283c], hc: [0xd8283c] }, 'パチャロット|Slamparrot|啪啪鹦鹉|啪啪鸚鵡|팍팍앵무|Шлёпугай|स्लैमपैरट|سلامبارّوت'),
-      b('domino3', { body: 'mask', c: [0x2a2230, 0xf4ece4, 0xffd65a], hc: [0x1a1620, 0xffd65a] }, 'ヴェネニャン|Venecat|威尼喵|威尼喵|베네냥|Венекот|वेनेकैट|فينيكات'),
-      b('domino4', { body: 'crib', c: [0xc8945a, 0xfff4e6, 0x2a477a], hc: [0x6a6e5a, 0x3a3a30], ac: 0x1f5a3a }, 'パブワン|Pubpup|酒馆汪汪|酒館汪汪|펍멍|Пабпёс|पबपप|بابباب'),
-      b('domino5', { body: 'spinner', c: [0x6a4a30, 0xf4eadc, 0xe07a1a], hc: [0x2a2a38, 0xe07a1a], rc: 0x2a2a48 }, 'マギンズク|Mugginsowl|马金咕|馬金咕|머긴즈부엉|Магинсова|मगिन्सआउल|ماغينزأول'),
-      b('domino6', { body: 'guppai', c: [0xfbfaf4, 0xffffff, 0xd8283c], hc: [0x1e1c24, 0xd8283c], rc: 0xb8202c }, 'コッパイパンダ|Guppaipanda|骨牌团团|骨牌團團|골패판다|Гупайпанда|गुपाईपांडा|غوباي باندا'),
-      b('domino7', { body: 'lion', c: [0xe0a04a, 0xfbf6ea, 0x2a2230], hat: 'crown', hc: [0xffd65a, 0xd8283c], cape: 0x2a2230 }, 'ロクレオ|Sixleo|六点狮王|六點獅王|육레오|Шестилео|सिक्सलियो|سيكسليو'),
+      b('domino1', { body: 'dolphin', c: [0x3a6a9a, 0xfbf6ea, 0x2f8ad8] }, 'ピプルカ|Pipphin|皮皮芬|皮皮芬|피핀|Пиппин|पिपफ़िन|بِبفين'),
+      b('domino2', { body: 'table', c: [0x2aa058, 0xffe07a, 0xd8283c] }, 'パチャロット|Slamparrot|啪啪鹦鹉|啪啪鸚鵡|팍팍앵무|Шлёпугай|स्लैमपैरट|سلامبارّوت'),
+      b('domino3', { body: 'chain', c: [0x2a2230, 0xf4ece4, 0xffd65a] }, 'ヴェネニャン|Venecat|威尼喵|威尼喵|베네냥|Венекот|वेनेकैट|فينيكات'),
+      b('domino4', { body: 'crib', c: [0xc8945a, 0xfff4e6, 0x2a477a] }, 'パブワン|Pubpup|酒馆汪汪|酒館汪汪|펍멍|Пабпёс|पबपप|بابباب'),
+      b('domino5', { body: 'spinner', c: [0x6a4a30, 0xf4eadc, 0xe07a1a] }, 'マギンズク|Mugginsowl|马金咕|馬金咕|머긴즈부엉|Магинсова|मगिन्सआउल|ماغينزأول'),
+      b('domino6', { body: 'guppai', c: [0xfbfaf4, 0xffffff, 0xd8283c] }, 'コッパイパンダ|Guppaipanda|骨牌团团|骨牌團團|골패판다|Гупайпанда|गुपाईपांडा|غوباي باندا'),
+      b('domino7', { body: 'box', c: [0xe0a04a, 0xfbf6ea, 0x2a2230] }, 'ロクレオ|Sixleo|六点狮王|六點獅王|육레오|Шестилео|सिक्सलियो|سيكسليو'),
     ],
     // 麻雀 (riichi/, 2026-11-27): the game's own story — the sparrow of its name (麻雀 = sparrow) from the coast of Ningbo where the oldest
     // tiles were found, the 1920s American craze (Babcock's rules, 1920; the flappers' mahjong parties), Japan's first parlours and the
@@ -527,7 +527,7 @@
   A.CEL = { reversi: 28, konane: 23, ugolki: 23, agon: 23, amazons: 23, janggi: 20, latrunculi: 20, tafl: 25, chess: 25, shogi: 26, go: 32, connect4: 8, mancala: 10, dots: 10, morris: 10 };   // (2026-11-17: every game with 天上 levels)
   // per-game revisions (2026-12-05): av = the bosses' image version (bump when a game's boss pictures are redrawn: …webp?v=<av>),
   // v = the version of the game's own boss voices (npc/v/<lang>/<game>.js). Bump these instead of the shared numbers.
-  A.REV = { golf: { av: 'g3', v: 1 }, riichi: { av: 'r3', v: 1 }, gbmj: { av: 'g3', v: 1 }, chaturaji: { av: 'c4', v: 1 }, cube4: { av: 'c3', v: 2 }, liarsdice: { av: 'l3', v: 2 }, domino: { av: 'd5', v: 1 }, diamond: { av: 'd5', v: 1 }, uttt: { av: 'u4', v: 1 }, breakthrough: { av: 'b4', v: 1 }, hitblow: { av: 'h4', v: 1 } , hockey: { av: 'h4', v: 1 }, botao: { av: 'b4', v: 1 }, amazons: { av: 'a4', v: 1 }, latrunculi: { av: 't3', v: 2 }, patolli: { av: 'p3', v: 2 }, sugoroku: { av: 's3', v: 2 }, foxgeese: { av: 'f4', v: 1 }, carrom: { av: 'c5', v: 1 }, crokinole: { av: 'k5', v: 1 }, peg: { av: 'p5', v: 1 }, goose: { av: 'g5', v: 1 }, liubo: { av: 'l4', v: 1 }, janggi: { av: 'j4', v: 1 }, konane: { av: 'k5', v: 1 }, ugolki: { av: 'u4', v: 1 }, ludo: { av: 'l5', v: 1 }, ur: { av: 'u5', v: 1 }, agon: { av: 'a4', v: 1 }, senet: { av: 'n3', v: 2 }, fanorona: { av: 'f3', v: 2 }, alquerque: { av: 'q3', v: 2 } };
+  A.REV = { golf: { av: 'g3', v: 1 }, riichi: { av: 'r3', v: 1 }, gbmj: { av: 'g3', v: 1 }, chaturaji: { av: 'c5', v: 1 }, cube4: { av: 'c3', v: 2 }, liarsdice: { av: 'l3', v: 2 }, domino: { av: 'd6', v: 1 }, diamond: { av: 'd5', v: 1 }, uttt: { av: 'u4', v: 1 }, breakthrough: { av: 'b4', v: 1 }, hitblow: { av: 'h4', v: 1 } , hockey: { av: 'h5', v: 1 }, botao: { av: 'b5', v: 1 }, amazons: { av: 'a5', v: 1 }, latrunculi: { av: 't3', v: 2 }, patolli: { av: 'p3', v: 2 }, sugoroku: { av: 's3', v: 2 }, foxgeese: { av: 'f4', v: 1 }, carrom: { av: 'c6', v: 1 }, crokinole: { av: 'k5', v: 1 }, peg: { av: 'p5', v: 1 }, goose: { av: 'g5', v: 1 }, liubo: { av: 'l4', v: 1 }, janggi: { av: 'j5', v: 1 }, konane: { av: 'k5', v: 1 }, ugolki: { av: 'u4', v: 1 }, ludo: { av: 'l5', v: 1 }, ur: { av: 'u5', v: 1 }, agon: { av: 'a4', v: 1 }, senet: { av: 'n3', v: 2 }, fanorona: { av: 'f3', v: 2 }, alquerque: { av: 'q3', v: 2 } };
   A.avv = g => (A.REV[g] && A.REV[g].av) || '';
   A.isCel = (g, lv) => !!A.CEL[g] && (lv | 0) > A.CEL[g];
   const nb = g => { const L = A.BOSSES[g] || []; return L.length - (L.length && L[L.length - 1].cel ? 1 : 0); };   // the bosses people play
@@ -535,6 +535,10 @@
   // bands shorter than three levels (2026-12-05 ユーザー「全員出るようにボスが替わるレベル間隔を詰める」): BANDS[game] = levels per boss, in
   // order (the sum = the levels people play). A band of 2 gives N, then R + SR together; a band of 1 gives N + R + SR at once.
   A.BANDS = { cube4: [2, 2, 2, 2, 2, 1, 1], diamond: [3, 3, 3, 3, 2, 2, 2, 2] };
+  // (2026-12-05) a game whose last band is cut short by its level count (7 bosses × 3 = 21 > Lv.20) got only N and R for its strongest boss:
+  //   give such a game bands of 3 with the short one last, so the last band still gives N, then R + SR (BANDS semantics above)
+  Object.keys(A.BOSSES).forEach(g => { if (A.BANDS[g] || A.CEL[g] || !A.LEVELS[g]) return; const n = nb(g), r = A.LEVELS[g] - 3 * (n - 1);
+    if (n > 1 && r >= 1 && r < 3) A.BANDS[g] = Array.from({ length: n }, (_, k) => k < n - 1 ? 3 : r); });
   const bstart = (g, i) => { let s = 1; for (let k = 0; k < i; k++) s += A.BANDS[g][k]; return s; };
   A.band = (g, lv) => { const L = A.BOSSES[g]; if (!L) return -1; if (A.isCel(g, lv)) return L.length - 1;
     const B = A.BANDS[g]; if (B) { let i = 0; while (i < nb(g) - 1 && lv >= bstart(g, i + 1)) i++; return i; }

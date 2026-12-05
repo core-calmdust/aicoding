@@ -661,60 +661,54 @@
       pen.position.set(mid[0], Y + .3, mid[1]); pen.rotation.set(-.55, 0, -.75); g.add(pen);
       return g;
     },
-    mines() {   // キノコスイーパー (2026-12-04): a 3×3 patch of the forest floor — raised moss cushions (one flagged with the cloth),
-      // dug-out earth with fallen leaves where the numbers are cut into little wooden stump slices (natural, no glow), and the big
-      // sleeping bomb mushroom (red-brown cap, cream spots, a curled sprout on top) popping up out of the moss
-      const g = new T.Group(), NUM = { 1: '#3f6a45', 2: '#7a5a1e', 3: '#9a3f2a' };
-      let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-      const moss = M({ map: X.canvasTex('icms-moss2', 256, 256, (c, W) => {
-        const gr = c.createLinearGradient(0, 0, W, W); gr.addColorStop(0, '#86ad66'); gr.addColorStop(1, '#58834a'); c.fillStyle = gr; c.fillRect(0, 0, W, W);
-        let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-        for (let i = 0; i < 620; i++) { c.fillStyle = r() < .5 ? 'rgba(178,208,128,.5)' : 'rgba(40,72,40,.42)'; c.beginPath(); c.arc(r() * W, r() * W, 3 + r() * 8, 0, 7); c.fill(); }
-      }), roughness: .9, bumpScale: .035 });
-      const mossSide = C(0x6c9858, { roughness: .85 });
-      const cushion = () => { const o = grp(rbox(1, .62, 1, .24, mossSide)); const t = mesh(new T.PlaneGeometry(.86, .86), moss); t.rotation.x = -Math.PI / 2; t.position.y = .623; o.add(t); return o; };
-      const earth = M({ map: X.canvasTex('icms-earth', 256, 256, (c, W) => {
-        c.fillStyle = '#6b4c33'; c.fillRect(0, 0, W, W); let s = 13; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-        for (let i = 0; i < 800; i++) { c.fillStyle = r() < .5 ? 'rgba(150,112,78,.55)' : 'rgba(50,32,20,.5)'; c.fillRect(r() * W, r() * W, 2 + r() * 5, 2 + r() * 5); }
-      }), roughness: .95, bumpScale: .03 });
-      // a stump slice: bark ring, pale wood with growth rings, the number burnt in
-      const slice = n => { const o = new T.Group(); o.add(puck(.36, .16, C(0x6e4a2c, { roughness: .9 }), .3));
-        const f = mesh(new T.CircleGeometry(.31, 40), M({ map: X.canvasTex('icms-sl' + n, 256, 256, (c, W) => {
-          c.fillStyle = '#e6c897'; c.fillRect(0, 0, W, W); c.strokeStyle = 'rgba(160,110,60,.4)'; c.lineWidth = 3; for (let k = 1; k < 8; k++) { c.beginPath(); c.arc(W / 2 + 3, W / 2 - 2, k * 16, 0, 7); c.stroke(); }
-          c.fillStyle = NUM[n]; c.font = '700 176px Fredoka, "Arial Rounded MT Bold", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, W / 2, W / 2 + 12); }), roughness: .6 }));
-        f.rotation.set(-Math.PI / 2, 0, -Math.PI / 4); f.position.y = .162; o.add(f); return o; };
-      const leafCols = [0xd9822b, 0xc2552a, 0xe0b040, 0x9c6a2a];
-      const leaf = (k) => { const sh = new T.Shape(); sh.moveTo(0, -.2); sh.quadraticCurveTo(.13, -.02, 0, .2); sh.quadraticCurveTo(-.13, -.02, 0, -.2);
-        const m = mesh(new T.ExtrudeGeometry(sh, { depth: .01, bevelEnabled: false }), C(leafCols[k % 4], { roughness: .7, side: T.DoubleSide })); m.rotation.x = -Math.PI / 2; return m; };
-      const dug = n => { const o = grp(rbox(1, .26, 1, .1, C(0x4a3424, { roughness: .95 }))); const t = mesh(new T.PlaneGeometry(.92, .92), earth); t.rotation.x = -Math.PI / 2; t.position.y = .262; o.add(t);
-        if (n) o.add(at(slice(n), 0, .26, 0));
-        for (let k = 0; k < (n ? 2 : 4); k++) { const a = rnd() * 6.28, d = n ? .38 : .1 + rnd() * .3, l = leaf(k + n); l.position.set(Math.cos(a) * d, .27 + k * .004, Math.sin(a) * d); l.rotation.z = rnd() * 6.28; o.add(l); }
-        return o; };
-      const CELL = ['m', 'f', 'm', 1, 2, 'm', 0, 1, 1];
-      for (let i = 0; i < 9; i++) { const x = (i % 3 - 1) * 1.1, z = ((i / 3 | 0) - 1) * 1.1, k = CELL[i]; g.add(at(typeof k === 'number' ? dug(k) : cushion(), x, 0, z)); }
-      // the flag: a twig pole, the cloth with a little wave and the mushroom stamp, a moss mound at its foot
-      const flag = new T.Group(), pole = mesh(new T.CylinderGeometry(.05, .06, 1.35, 10), C(0x8a6038, { roughness: .8 })); pole.position.y = .67; flag.add(pole);
-      const cg = new T.PlaneGeometry(.66, .44, 12, 4), cp = cg.attributes.position; for (let i = 0; i < cp.count; i++) { const u = cp.getX(i) + .33; cp.setZ(i, Math.sin(u * 7) * .05 * u); } cg.translate(.33, 0, 0); cg.computeVertexNormals();
-      const cloth = mesh(cg, M({ map: X.canvasTex('icms-cloth2', 256, 128, (c, W, H) => { H = H || 128; const gr = c.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, '#f0c27a'); gr.addColorStop(1, '#d48c3c'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
-        c.fillStyle = 'rgba(110,50,30,.6)'; c.beginPath(); c.arc(W * .55, H * .52, H * .2, Math.PI, 0); c.fill(); c.fillRect(W * .55 - H * .05, H * .52, H * .1, H * .17); }), side: T.DoubleSide, roughness: .8, bump: false }));
-      cloth.position.set(.05, 1.12, 0); flag.add(cloth);
-      const mound = ball(.26, C(0x7fa860, { roughness: .9 }), .4); mound.position.y = .02; flag.add(mound);
-      g.add(at(flag, 0, .62, -1.1, 0, -.75, 0));
-      // the bomb mushroom, big, springing up out of the forest floor
-      const mush = new T.Group();
-      const stemPts = []; for (let i = 0; i <= 10; i++) { const t = i / 10; stemPts.push(new T.Vector2(.34 + .06 * Math.sin(t * Math.PI) - .05 * t, t * .62)); } stemPts.unshift(new T.Vector2(0, 0));
-      mush.add(mesh(new T.LatheGeometry(stemPts, 32), C(0xf0e4cc, { roughness: .6 })));
-      const cap = mesh(new T.SphereGeometry(.78, 40, 24, 0, Math.PI * 2, 0, Math.PI * .56), C(0xc2483a, { roughness: .45 })); cap.scale.y = .8; cap.position.y = .44; mush.add(cap);
-      const under = mesh(new T.CylinderGeometry(.74, .5, .1, 40), C(0xe9d6b4, { roughness: .8 })); under.position.y = .48; mush.add(under);
-      const spotM = C(0xf6ead2, { roughness: .6 });
-      [[.55, .4, .13], [.7, 2.2, .11], [.25, 1.3, .1], [.45, -.6, .1], [.62, 3.6, .12], [.75, -1.6, .09], [.6, 1.0, .1]].forEach(([th, ph, r]) => {
-        const d = ball(r, spotM, .45); const n = new T.Vector3(Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)); d.position.set(n.x * .77, .44 + n.y * .62, n.z * .77); d.lookAt(d.position.clone().add(n)); d.rotateX(Math.PI / 2); mush.add(d); });
-      const ink = C(0x3c1e18, { roughness: .5 });   // the sleeping face on the stem: two closed arcs
-      [-.13, .13].forEach(dx => { const e = mesh(new T.TorusGeometry(.065, .018, 8, 16, Math.PI), ink); e.position.set(dx, .26, .36); e.rotation.set(0, 0, Math.PI); mush.add(e); });
-      const fuse = new T.CatmullRomCurve3([new T.Vector3(0, 1.0, 0), new T.Vector3(0, 1.2, .02), new T.Vector3(.14, 1.32, .04), new T.Vector3(.26, 1.36, 0)]);
-      mush.add(mesh(new T.TubeGeometry(fuse, 16, .04, 8), C(0x6f9a4a, { roughness: .6 })));
-      const sprout = leaf(2); sprout.material = C(0x7fae52, { roughness: .6, side: T.DoubleSide }); sprout.position.set(.3, 1.37, 0); sprout.rotation.set(-1.1, 0, -.9); sprout.scale.setScalar(.8); mush.add(sprout);
-      mush.scale.setScalar(1.25); g.add(at(mush, .15, 1.0, .2, .12, .45, -.12));
+    mines() {   // はちみつスイーパー (2026-12-05, was キノコスイーパー): a little honeycomb of seven wax cells on the board — four capped with
+      // glossy golden domes, two opened and full of pale honey with a number in them, one with a blue-violet flower (the marker) — and
+      // ネクタ, the round honeybee guide, hovering over it with glassy wings (big eyes, rosy cheeks, pink-tipped antennae)
+      const g = new T.Group(), R = .7, DX = R * Math.sqrt(3), DY = R * 1.5;
+      const wall = C(0xe0a234, { roughness: .4 }), wallTop = C(0xf3c45a, { roughness: .35 });
+      const capM = C(0xf2b23a, { roughness: .16, clearcoat: 1, clearcoatRoughness: .08 }), honeyM = C(0xffe39a, { roughness: .2, clearcoat: .8 });
+      const numTex = n => M({ map: X.canvasTex('ichv-n' + n, 256, 256, (c, W) => { c.fillStyle = '#fff4cf'; c.fillRect(0, 0, W, W); c.fillStyle = ['', '#1f54a6', '#2a7530', '#b9381f'][n]; c.font = '800 200px Jost, Fredoka, "Arial Rounded MT Bold", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, W / 2, W / 2 + 14); }), roughness: .5 });
+      const cell = (x, z, kind) => {
+        const o = new T.Group();
+        const prism = mesh(new T.CylinderGeometry(R, R, .5, 6, 1), wall); prism.rotation.y = Math.PI / 2; prism.position.y = .25; o.add(prism);
+        // the wall's top: a hexagonal ring (the cell is open inside)
+        const hexS = (r) => { const sh = new T.Shape(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; const px = Math.cos(a) * r, pz = Math.sin(a) * r; if (k) sh.lineTo(px, pz); else sh.moveTo(px, pz); } sh.closePath(); return sh; };
+        const ringS = hexS(R * .99), hole = hexS(R * .84); ringS.holes.push(hole);
+        const rg = new T.ExtrudeGeometry(ringS, { depth: .12, bevelEnabled: false }); rg.rotateX(-Math.PI / 2); const rim = mesh(rg, wallTop); rim.position.y = .5; o.add(rim);
+        if (kind === 'cap' || kind === 'flower') {
+          const dome = mesh(new T.SphereGeometry(R * .8, 6, 10, 0, Math.PI * 2, 0, Math.PI * .5), capM); dome.rotation.y = Math.PI / 2; dome.scale.y = .45; dome.position.y = .56; o.add(dome);
+          if (kind === 'flower') { const pet = C(0x8f9cf6, { roughness: .35 }), mid = C(0xffc82a, { roughness: .3 });
+            for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5, b = ball(.17, pet, .55); b.position.set(Math.cos(a) * .2, .86, Math.sin(a) * .2); o.add(b); }
+            const c0 = ball(.12, mid, .7); c0.position.y = .9; o.add(c0); }
+        } else {
+          const h = mesh(new T.CylinderGeometry(R * .84, R * .84, .04, 6, 1), honeyM); h.rotation.y = Math.PI / 2; h.position.y = .52; o.add(h);
+          const face = mesh(new T.CircleGeometry(R * .62, 40), numTex(kind)); face.rotation.x = -Math.PI / 2; face.rotation.z = -Math.PI / 4; face.position.y = .545; o.add(face);
+        }
+        return at(o, x, 0, z);
+      };
+      const L = [[0, 0, 'cap'], [DX, 0, 1], [-DX, 0, 'cap'], [DX / 2, DY, 'flower'], [-DX / 2, DY, 2], [DX / 2, -DY, 'cap'], [-DX / 2, -DY, 'cap']];
+      // the square plinth (the icon rule: an exact square, the comb in its middle): a frame of honey-coloured wood
+      g.add(rbox(3.9, .3, 3.9, .14, C(0xc99257, { roughness: .55 }), true));
+      const comb = new T.Group(); L.forEach(([x, z, k]) => comb.add(cell(x, z, k))); comb.position.y = .3; g.add(comb);
+      // ネクタ (2026-12-05 ユーザーが選んだ「B もちふわ」): a big round head over a small striped body, a white fluffy collar, a red
+      // polka-dot scarf, glossy eyes and cheeks, short antennae with round yellow tips, small round wings, no stinger
+      const bee = new T.Group(), yel = C(0xffc93a, { roughness: .3, clearcoat: .5 }), brown = C(0x6b4320, { roughness: .45 }), ink = C(0x2e1c0c, { roughness: .2, clearcoat: 1 });
+      const wing = C(0xf4fbff, { roughness: .1, transparent: true, opacity: .7, side: T.DoubleSide }), fluff = C(0xfff8e6, { roughness: .7 }), red = C(0xe8574a, { roughness: .45 }), dot = C(0xffffff, { roughness: .5 });
+      const body = ball(.46, yel); body.scale.set(1, .85, .95); bee.add(body);
+      [-.04, .2].forEach(y => { const st = mesh(new T.TorusGeometry(.4, .09, 10, 40), brown); st.rotation.x = Math.PI / 2; st.position.y = -y; st.scale.set(1.08 - y * .5, 1, 1); bee.add(st); });
+      for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2, f = ball(.1, fluff, .7); f.position.set(Math.cos(a) * .4, .3, Math.sin(a) * .4); bee.add(f); }
+      const sc = mesh(new T.TorusGeometry(.36, .085, 10, 40), red); sc.rotation.x = Math.PI / 2; sc.position.y = .4; bee.add(sc);
+      [[-.14, .34], [.12, .36], [.3, .2]].forEach(([x, z]) => { const d = ball(.026, dot); d.position.set(x, .43, z); bee.add(d); });
+      const tail = mesh(new T.BoxGeometry(.13, .3, .04), red); tail.position.set(.16, .2, .4); tail.rotation.z = -.3; bee.add(tail);
+      const head = ball(.6, C(0xffe27a, { roughness: .28, clearcoat: .6 })); head.position.set(0, .92, .05); bee.add(head);
+      [-.22, .22].forEach(x => { const e = ball(.12, ink); e.scale.set(.85, 1.1, .6); e.position.set(x, .95, .6); bee.add(e);
+        const hl = ball(.042, C(0xffffff, { roughness: .2 })); hl.position.set(x - .03, 1.0, .66); bee.add(hl);
+        const ch = ball(.09, C(0xff9aa8, { roughness: .6 }), .5); ch.position.set(x * 1.75, .78, .5); bee.add(ch); });
+      { const m = mesh(new T.TorusGeometry(.06, .018, 8, 20, Math.PI), ink); m.rotation.z = Math.PI; m.position.set(0, .8, .62); bee.add(m); }
+      [-1, 1].forEach(sx => { const ant = new T.CatmullRomCurve3([new T.Vector3(sx * .14, 1.42, .05), new T.Vector3(sx * .2, 1.6, .06), new T.Vector3(sx * .32, 1.7, .04)]); bee.add(mesh(new T.TubeGeometry(ant, 12, .028, 8, false), C(0x4a2e14, { roughness: .4 })));
+        const tipb = ball(.085, yel); tipb.position.set(sx * .32, 1.7, .04); bee.add(tipb);
+        const w = mesh(new T.CircleGeometry(.32, 32), wing); w.scale.set(1, .72, 1); w.position.set(sx * .46, .32, -.32); w.rotation.set(-.2, sx * .5, sx * .5); bee.add(w); });
+      bee.scale.setScalar(1.05); g.add(at(bee, -.55, 1.15, -.45, .05, -.55, 0));
       return g;
     },
     nobiru() {   // にょろろんアナゴン (2026-12-05; was のびのびニャロロン): a 3×3 patch of aquarium sand with two burrows, and two garden eels of

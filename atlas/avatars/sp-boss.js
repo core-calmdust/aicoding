@@ -221,6 +221,39 @@
     if (o.mid) [[0, h / 2], [0, -h / 2]].forEach(([x, y]) => blob(b, gemM(o.mid), [x, y, t * .45], t * .7));
     b.position.set(...p); if (o.rz) b.rotation.z = o.rz; if (o.rx) b.rotation.x = o.rx; b.traverse(q => { if (q.isMesh) q.castShadow = false; }); g.add(b); return b;
   }
+  // the craft grades of the bodies built of their own things (2026-12-05, independent review A): the tool itself is upgraded, never dressed.
+  //   R = a craftsman's piece (brass inlay lines and studs) · SR = the body lacquered (by the caller) + a coloured lacquer band edged in brass ·
+  //   SSR / UR = a mother-of-pearl band (raden) set with gems, a thin gold edge. The face and the original pattern inside the band are kept.
+  const LACM = (hex, o) => fixed(hex, Object.assign({ rough: .14, sheen: 0xffffff, sheenK: .55 }, o));
+  const BRASSM = () => fixed(0xc0903a, { under: 0x7a5418, uk: .4, sheen: 0xfff0c0, sheenK: .45, rough: .32 });
+  const GOLDM = () => fixed(0xe2a62a, { under: 0xa8641a, uk: .5, sheen: 0xfff0b0, sheenK: .6, rough: .3 });
+  const nacreM = () => { const m = K.decal('craftnacre', 256, 256, (x, W) => { x.fillStyle = '#eef0f8'; x.fillRect(0, 0, W, W);
+      let sd = 3; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280, P = ['#bfe8f4', '#f6d0e8', '#d6f4d0', '#fff6d8', '#c8d0ff', '#ffffff'];
+      for (let i = 0; i < 90; i++) { x.fillStyle = P[i % P.length]; x.globalAlpha = .8; x.beginPath(); const cx = rnd() * W, cy = rnd() * W, r = 8 + rnd() * 22; for (let q = 0; q < 6; q++) { const a = q / 6 * Math.PI * 2 + rnd(); x.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } x.fill(); }
+      x.globalAlpha = 1; }); m.transparent = false; m.polygonOffset = true; m.roughness = .12; return m; };
+  const GEMS = [0xd8283c, 0x2a6ad8, 0x2aa868];
+  //   craftRing: a band round a round face. o = { p: [x, y, z] centre (face toward +z), r: outer radius, w: band width, col: SR lacquer colour, ri: R inlay wood colour (a band, e.g. ebony on a pale body, bone on a dark one), n: studs, rx / ry / rz }
+  function craftRing(g, tier, o) {
+    if (tier < 1) return; const r = o.r, w = o.w || r * .26, n = o.n || 8, grp = new T.Group();
+    if (tier === 1) { if (o.ri != null) { const band = mesh(new T.RingGeometry(r - w, r, 64), fixed(o.ri, { rough: .45 })); band.position.z = .006; grp.add(band); }
+      put(grp, tor(r, .016, BRASSM()), [0, 0, .01]); put(grp, tor(r - w, .016, BRASSM()), [0, 0, .01]); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + Math.PI / 2; blob(grp, BRASSM(), [Math.cos(a) * (r - w * .5), Math.sin(a) * (r - w * .5), .016], .034); } }
+    else { const band = mesh(new T.RingGeometry(r - w, r, 64), tier >= 3 ? nacreM() : LACM(o.col || 0xb0101c)); band.position.z = .006; grp.add(band);
+      const em = tier >= 3 ? GOLDM() : BRASSM(); put(grp, tor(r, .022, em), [0, 0, .01]); put(grp, tor(r - w, .016, em), [0, 0, .01]);
+      for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + Math.PI / 2; blob(grp, tier >= 3 ? gemM(GEMS[i % 3]) : BRASSM(), [Math.cos(a) * (r - w / 2), Math.sin(a) * (r - w / 2), .02], tier >= 3 ? Math.min(.06, w * .32) : .03); } }
+    grp.position.set(...o.p); if (o.rz) grp.rotation.z = o.rz; if (o.ry) grp.rotation.y = o.ry; if (o.rx) grp.rotation.x = o.rx; grp.traverse(q => { if (q.isMesh) q.castShadow = false; }); g.add(grp); return grp;
+  }
+  //   craftFrame: the same round a rectangular face. o = { p, w, h (outer size), b: band width, col, rz, rx }
+  function craftFrame(g, tier, o) {
+    if (tier < 1) return; const W = o.w, H = o.h, b = o.b || Math.min(W, H) * .12, grp = new T.Group();
+    const bars = [[0, H / 2 - b / 2, W, b], [0, -H / 2 + b / 2, W, b], [-W / 2 + b / 2, 0, b, H - 2 * b], [W / 2 - b / 2, 0, b, H - 2 * b]];
+    if (tier === 1) { if (o.ri != null) { const bm = fixed(o.ri, { rough: .45 }); bars.forEach(([x, y, bw, bh]) => { const q = mesh(new T.PlaneGeometry(bw, bh), bm); q.position.set(x, y, .006); grp.add(q); }); }
+      [[0, H / 2 - b / 2, W - b, .02], [0, -H / 2 + b / 2, W - b, .02], [-W / 2 + b / 2, 0, .02, H - b], [W / 2 - b / 2, 0, .02, H - b]].forEach(([x, y, bw, bh]) => K.sq(grp, BRASSM(), [x, y, .008], [bw, bh, .012], .2));
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => blob(grp, BRASSM(), [sx * (W / 2 - b / 2), sy * (H / 2 - b / 2), .016], .04)); }
+    else { const bm = tier >= 3 ? nacreM() : LACM(o.col || 0xb0101c); bars.forEach(([x, y, bw, bh]) => { const q = mesh(new T.PlaneGeometry(bw, bh), bm); q.position.set(x, y, .006); grp.add(q); });
+      const em = tier >= 3 ? GOLDM() : BRASSM(), t = .02; [[0, H / 2, W, t], [0, -H / 2, W, t], [-W / 2, 0, t, H], [W / 2, 0, t, H], [0, H / 2 - b, W - 2 * b, t], [0, -H / 2 + b, W - 2 * b, t], [-W / 2 + b, 0, t, H - 2 * b], [W / 2 - b, 0, t, H - 2 * b]].forEach(([x, y, bw, bh]) => K.sq(grp, em, [x, y, .012], [bw, bh, .014], .1));
+      const pts = [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]]; pts.forEach(([sx, sy], i) => blob(grp, tier >= 3 ? gemM(GEMS[i % 3]) : BRASSM(), [sx * (W / 2 - b / 2), sy * (H / 2 - b / 2), .022], tier >= 3 ? Math.min(.06, b * .34) : .03)); }
+    grp.position.set(...o.p); if (o.rz) grp.rotation.z = o.rz; if (o.rx) grp.rotation.x = o.rx; if (o.ry) grp.rotation.y = o.ry; grp.traverse(q => { if (q.isMesh) q.castShadow = false; }); g.add(grp); return grp;
+  }
   function build(sp, tier) {
     if (sp.m.body) { const f = BODY[sp.game]; if (f) return f(sp, tier); console.warn('AtlasBoss3D: no body for', sp.game, sp.m.body, '(atlas/avatars/boss/' + sp.game + '.js)'); }
     const m = sp.m, A = AN[m.a] || AN.bear, L = tier >= 3, rank = sp.rank || 0;
@@ -356,7 +389,7 @@
   //   AtlasBoss3D.kit — the shared parts (materials, shapes, hats, props, cape, face …) for those files
   // The files are written into the page right after this script (only while the page is loading: the tools pages
   // atlas/tools/bosses.html and icons.html), for every game of the roster that has a boss with m.body.
-  const kit = { K, T, V3, soft, blob, mesh, M, ell, face, alive, puck, INK, noShadow, shade, pl, fixed, goldM, gemM, cone, cyl, tor, put, HATS, PROPS, AN, capeOn, tierUp, bezel, mjT, D };
+  const kit = { K, T, V3, soft, blob, mesh, M, ell, face, alive, puck, INK, noShadow, shade, pl, fixed, goldM, gemM, cone, cyl, tor, put, HATS, PROPS, AN, capeOn, tierUp, bezel, craftRing, craftFrame, nacreM, LACM, BRASSM, GOLDM, mjT, D };
   window.AtlasBoss3D = { build, HATS, PROPS, AN, kit, BODY,
     body: (game, fn) => { BODY[game] = fn; },
     guide: (id, game, m) => D(id, { name: { ja: id, en: id }, build: (o, t) => build({ m: Object.assign({}, m), rank: 0, game }, t), v: [{ acc: [] }, { acc: [] }, { acc: [] }, { acc: [], finish: 'none' }] }) };
