@@ -779,7 +779,6 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal').hidden
 GameRecord.init({ game: 'gbmj', lang: () => L() });
 if (window.Placement) Placement.setLang(() => L());
 renderHome();
-document.addEventListener('DOMContentLoaded', () => { if (!$('#home').hidden) renderHome(); });   // (lessons.js は app.js のあとに読むので、読み終えてから「レッスン」を有効に描き直す)
 MJTiles.ready().then(() => { MJTiles.reset(); if ($('#home').hidden === false) renderHome(); });
 // 大百科のカード（atlas/games/gbmj-card.js）から ?go=free|rated|tut|dex|stats|settings|lessons（&len=4|8|16 &lv=1..20）で開く。
 // riichi/ と同じく、大百科の幕（AtlasLoading）は卓か一覧が出てから上げ、対局をやめた・一覧を閉じたら大百科の国標麻将の3Dビューへ戻る

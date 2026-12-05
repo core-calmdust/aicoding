@@ -123,7 +123,7 @@ function create(o) {
   const level = Math.max(1, Math.min(20, o.level || 10));
   const rand = GB.rng(o.seed == null ? (Math.random() * 2 ** 32) >>> 0 : o.seed);
   // 強さの段：ミスの率、目標を見る深さ、守り、鳴きの判断
-  const noise = level >= 16 ? 0 : [0.42, 0.36, 0.31, 0.27, 0.23, 0.2, 0.17, 0.145, 0.12, 0.1, 0.08, 0.06, 0.045, 0.03, 0.015][level - 1];
+  const noise = level >= 16 ? 0 : [0.42, 0.36, 0.31, 0.27, 0.23, 0.2, 0.17, 0.145, 0.12, 0.1, 0.075, 0.05, 0.04, 0.03, 0.015][level - 1];
   const usePlans = true;
   const defend = level >= 8 ? Math.min(1, (level - 6) / 10) : 0;
   const Q = level >= 12 ? 0.42 : 0.36;
