@@ -444,13 +444,13 @@
     // calls "Muggins!" on every missed five, the panda of the Chinese 骨牌 (the older tiles of Song China), and the lion who IS
     // a tile with the heaviest number, six (UR)
     domino: [
-      b('sleepy', { dm: 'dolphin', a: 'seal', c: [0x3a6a9a, 0xfbf6ea, 0x2f8ad8], hat: 'straw', hc: [0xe8c070, 0x2f8ad8] }, 'ピプルカ|Pipphin|皮皮芬|皮皮芬|피핀|Пиппин|पिपफ़िन|بِبفين'),
-      b('hothead', { a: 'bird', c: [0x2aa058, 0xffe07a, 0xd8283c], beak: 0xf5c518, hat: 'bandana', hc: [0xd8283c], held: 'dmtile', f: '6|4', ex: ['scarf'], sc: 0xf5c518 }, 'パチャロット|Slamparrot|啪啪鹦鹉|啪啪鸚鵡|팍팍앵무|Шлёпугай|स्लैमपैरट|سلامبارّوت'),
-      b('trickster', { a: 'cat', c: [0x2a2230, 0xf4ece4, 0xffd65a], hat: 'hood', hc: [0x1a1620, 0xffd65a], held: 'dmtile', f: '3|3', ex: ['robe'], rc: 0x1a1620 }, 'ヴェネニャン|Venecat|威尼喵|威尼喵|베네냥|Венекот|वेनेकैट|فينيكات'),
-      b('merchant', { a: 'dog', c: [0xe0c8a0, 0xfff4e6, 0x2a477a], hat: 'cap', hc: [0x2a477a], held: 'dmtile', f: '5|0', ex: ['pipbelly', 'scarf'], pb: [3, 2], sc: 0xc83a4a }, 'パブワン|Pubpup|酒馆汪汪|酒館汪汪|펍멍|Пабпёс|पबपप|بابباب'),
-      b('scholar', { a: 'owl', c: [0x8a7460, 0xf4eadc, 0xe07a1a], hat: 'mortar', hc: [0x2a2a38, 0xe07a1a], held: 'dmtile', f: '5|5', ex: ['glasses', 'pipbelly'], pb: [5, 5] }, 'マギンズク|Mugginsowl|马金咕|馬金咕|머긴즈부엉|Магинсова|मगिन्सआउल|ماغينزأول'),
-      b('priest', { a: 'panda', c: [0xfbfaf4, 0xffffff, 0xc83a4a], hat: 'mortar', hc: [0x7a1726, 0xffd65a], held: 'dmtile', f: '4|1', ex: ['robe', 'pipbelly'], pb: [1, 4], rc: 0x7a1726 }, 'コッパイパンダ|Guppaipanda|骨牌团团|骨牌團團|골패판다|Гупайпанда|गुपाईपांडा|غوباي باندا'),
-      b('king', { dm: 'lion', a: 'lion', c: [0xe0a04a, 0xfbf6ea, 0x2a2230], hat: 'crown', hc: [0xffd65a, 0xd8283c], cape: 0x2a2230 }, 'ロクレオ|Sixleo|六点狮王|六點獅王|육레오|Шестилео|सिक्सलियो|سيكسليو'),
+      b('domino1', { body: 'dolphin', c: [0x3a6a9a, 0xfbf6ea, 0x2f8ad8], hat: 'straw', hc: [0xe8c070, 0x2f8ad8] }, 'ピプルカ|Pipphin|皮皮芬|皮皮芬|피핀|Пиппин|पिपफ़िन|بِبفين'),
+      b('domino2', { body: 'table', c: [0x2aa058, 0xffe07a, 0xd8283c], hc: [0xd8283c] }, 'パチャロット|Slamparrot|啪啪鹦鹉|啪啪鸚鵡|팍팍앵무|Шлёпугай|स्लैमपैरट|سلامبارّوت'),
+      b('domino3', { body: 'mask', c: [0x2a2230, 0xf4ece4, 0xffd65a], hc: [0x1a1620, 0xffd65a] }, 'ヴェネニャン|Venecat|威尼喵|威尼喵|베네냥|Венекот|वेनेकैट|فينيكات'),
+      b('domino4', { body: 'crib', c: [0xc8945a, 0xfff4e6, 0x2a477a], hc: [0x6a6e5a, 0x3a3a30], ac: 0x1f5a3a }, 'パブワン|Pubpup|酒馆汪汪|酒館汪汪|펍멍|Пабпёс|पबपप|بابباب'),
+      b('domino5', { body: 'spinner', c: [0x6a4a30, 0xf4eadc, 0xe07a1a], hc: [0x2a2a38, 0xe07a1a], rc: 0x2a2a48 }, 'マギンズク|Mugginsowl|马金咕|馬金咕|머긴즈부엉|Магинсова|मगिन्सआउल|ماغينزأول'),
+      b('domino6', { body: 'guppai', c: [0xfbfaf4, 0xffffff, 0xd8283c], hc: [0x1e1c24, 0xd8283c], rc: 0xb8202c }, 'コッパイパンダ|Guppaipanda|骨牌团团|骨牌團團|골패판다|Гупайпанда|गुपाईपांडा|غوباي باندا'),
+      b('domino7', { body: 'lion', c: [0xe0a04a, 0xfbf6ea, 0x2a2230], hat: 'crown', hc: [0xffd65a, 0xd8283c], cape: 0x2a2230 }, 'ロクレオ|Sixleo|六点狮王|六點獅王|육레오|Шестилео|सिक्सलियो|سيكسليو'),
     ],
     // 麻雀 (riichi/, 2026-11-27): the game's own story — the sparrow of its name (麻雀 = sparrow) from the coast of Ningbo where the oldest
     // tiles were found, the 1920s American craze (Babcock's rules, 1920; the flappers' mahjong parties), Japan's first parlours and the
