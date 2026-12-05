@@ -732,34 +732,37 @@ function setupPlay(P, head) {
 // the chapter, its technique, the chapter's progress), the board as large as the window allows, the right column (the controls with
 // their names and keys, the rules). app.css "PC play". Phones and tablets keep their bars (.pleft is display:contents there).
 const PCW = matchMedia('(min-width:1000px) and (min-height:560px)');
-const PC_CS = 112;   // the largest cell on PC (css px): a 6×7 board does not swell past the reading distance
+// the largest cell on PC (css px; a hex cell up to 2/√3 of it), in proportion to the window: 12% of its shorter side, 96〜220 px
+// (2026-12-05 ユーザー「盤面のサイズを大きくできるはず」: a fixed 112 kept a 7×7 comb at 129 px on a 1820×1870 window)
+let PC_CS = 112; const pcCap = () => (PC_CS = Math.round(Math.max(96, Math.min(220, Math.min(innerWidth, innerHeight) * .12))));
 // the common header's height (--topH): PC and tablets keep it fixed on every screen (app.css, 2026-12-05 「共通ヘッダーは常に出ているように」)
 const HDRW = matchMedia('(min-width:761px) and (min-height:500px)');
 function pcFit() { const top = $('#home .top'); if ((PCW.matches || HDRW.matches) && top && top.offsetHeight) document.body.style.setProperty('--topH', top.offsetHeight + 'px'); pcLayout(); }
 // ---- PC: the bands beside the board (左右) or above and under it (上下), whichever gives the bigger cells (2026-12-05 ユーザー「PCでは
-// ブラウザサイズによってUIを盤の上下に回して盤を大きく表示したい」、橋をかけろ #5055/#5074/#5146 と同じ考え方). The window and the board's
-// shape decide: both layouts are worked out (board.js fitFor, the same rules as the board's own layout) and 上下 is taken when its cells
-// are bigger (1%). The frame is the whole board area and the bands keep one size for every stage (only the window changes them); the
-// bands and the frame share their edges (左右: the same top and bottom; 上下: the same left and right).
+// ブラウザサイズによってUIを盤の上下に回して盤を大きく表示したい」). Both layouts are worked out from this board's own shape (board.js fitFor:
+// the comb's bounding box, the same rules as the board's layout) and 上下 is taken when its cells are bigger. (2026-12-05 ユーザー「こうやって
+// 長くしてくれと言ってるわけではない」) the frame is cut to the board — the board and a fixed margin, never stretched — and the bands are as
+// tall as what they hold. 左右: the columns stand at the top of the area, at fixed places, the frame's top on their tops; 上下: the bar,
+// the frame and the controls share their left and right edges (a column at least 720 px wide), the three in the middle of the window.
 let PCV = false;
 function pcLayout() {
   const pl = $('#play'), P = G && G.bp;
   if (!pl) return;
-  if (!PCW.matches || !P) { if (PCV) { PCV = false; document.body.classList.remove('pv'); } ['--fw', '--fhh', '--tb', '--bb'].forEach(k => pl.style.removeProperty(k)); return; }
+  if (!PCW.matches || !P) { if (PCV) { PCV = false; document.body.classList.remove('pv', 'pvn'); } ['--fw', '--fhh', '--tb', '--bb', '--colw'].forEach(k => pl.style.removeProperty(k)); return; }
   const W = Math.min(1880, document.documentElement.clientWidth), H = innerHeight, vw = innerWidth / 100, cl = (a, v, b) => Math.max(a, Math.min(b, v));
   const topH = parseFloat(document.body.style.getPropertyValue('--topH')) || 60, padT = topH + 16, padB = 20, px = cl(20, 2 * vw, 40);
   const side = cl(230, 15.5 * vw, 310), gap = cl(16, 1.6 * vw, 28), rg = 16;
   const tb = Math.round(cl(76, Math.min(innerWidth, H) * .09, 96)), bb = tb - 8;
-  // 左右: the board area between the columns (no wider than 1.4 × its height)
-  const ahH = Math.floor(H - padT - padB), fwH = Math.floor(Math.min(W - 2 * px - 2 * side - 2 * gap, ahH * 1.4));
-  // 上下: the bands above and under; the column as wide as the window allows (no wider than 1.4 × the board's height, at least 720)
-  const ahV = Math.floor(H - padT - padB - tb - bb - 2 * rg), fwV = Math.floor(Math.min(W - 2 * px, Math.max(720, ahV * 1.4)));
-  const cH = HB.fitFor(P, fwH, ahH, PC_CS), cV = HB.fitFor(P, fwV, ahV, PC_CS);
-  const v = ahV > 240 && cV > cH * 1.01;
-  PCV = v; document.body.classList.toggle('pv', v); document.body.classList.toggle('pvn', v && fwV < 1150);   // 上下 on a narrow column: the bar alone (the info strip would cut its words)
-  pl.style.setProperty('--fw', (v ? fwV : fwH) + 'px'); pl.style.setProperty('--fhh', (v ? ahV : ahH) + 'px');
+  const ahH = Math.floor(H - padT - padB), awH = Math.floor(W - 2 * px - 2 * side - 2 * gap);
+  const ahV = Math.floor(H - padT - padB - tb - bb - 2 * rg), awV = Math.floor(W - 2 * px);
+  pcCap(); const fH = HB.fitFor(P, awH, ahH, PC_CS), fV = HB.fitFor(P, awV, ahV, PC_CS);
+  // 上下 when its cells are bigger; on a window about as tall as wide (height ≥ 0.9 × width) also when they are nearly as big (≥ 97%)
+  const v = ahV > 240 && (fV.cs > fH.cs * 1.01 || (H >= innerWidth * .9 && fV.cs >= fH.cs * .97)), f = v ? fV : fH;
+  const bw = Math.min(v ? awV : awH, f.w), bh = Math.min(v ? ahV : ahH, f.h), colw = v ? Math.max(bw, Math.min(720, awV)) : bw;
+  PCV = v; document.body.classList.toggle('pv', v); document.body.classList.toggle('pvn', v && colw < 1150);   // 上下 on a narrow column: the bar alone (the info strip would cut its words)
+  pl.style.setProperty('--fw', colw + 'px'); pl.style.setProperty('--fhh', bh + 'px');
   pl.style.setProperty('--tb', tb + 'px'); pl.style.setProperty('--bb', bb + 'px');
-  pcLayout.last = { v, cH: Math.round(cH), cV: Math.round(cV), fwH, ahH, fwV, ahV, tb, bb };
+  pcLayout.last = { v, cH: { cs: Math.round(fH.cs) }, cV: { cs: Math.round(fV.cs) }, bw: colw, bh, tb, bb };
 }
 addEventListener('resize', () => { clearTimeout(pcFit.t); pcFit.t = setTimeout(() => { pcFit(); if (document.body.dataset.screen === 'play' && board) board.resize(); }, 60); });
 addEventListener('DOMContentLoaded', () => { pcFit(); if (window.ResizeObserver) { const t = $('#home .top'); if (t) new ResizeObserver(() => pcFit()).observe(t); } });
