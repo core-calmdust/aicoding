@@ -259,15 +259,17 @@
       // (2026-11-19: the celestial levels — the Firebird (Zhar-ptitsa) of Russian tales, flying corner to corner. Gacha-only UR, no rewards for a win)
       Object.assign(b('angel', { a: 'bird', c: [0xff7a3a, 0xffd65a, 0xff3d3d], beak: 0xffd65a, hat: 'kokoshnik', hc: [0xffd65a, 0xff3d6e], hat2: 'halo', held: 'piece', ex: ['angelwings', 'crest'] }, 'ジャルプティ|Zharbird|火鸟鸟|火鳥鳥|자르프티|Жарптах|ज़ारबर्ड|زاربيرد'), { cel: 1 }),
     ],
-    agon: [
-      b('sleepy', { a: 'mouse', c: [0xe0d8d0, 0xfff6f0, 0xff8fb0], hat: 'bonnet', hc: [0xfff4f8, 0xff8fb0], held: 'piece' }, 'ボンネチュー|Bonnetchu|软帽吱吱|軟帽吱吱|본네추|Боннетчу|बॉनेटचू|بونيتشو'),
-      b('merchant', { a: 'dog', c: [0xd8b890, 0xfff6ea, 0x2a2a38], hat: 'tophat', held: 'goblet', ex: ['monocle'] }, 'ジェントワン|Gentlewoof|绅士汪|紳士汪|젠토완|Джентлвуф|जेंटलवूफ़|جنتلووف'),
-      b('lady', { a: 'cat', c: [0xfaf6f2, 0xffffff, 0x8a5ad8], hat: 'tiara', held: 'fan', ex: ['necklace'] }, 'レディニャン|Ladypurr|淑女喵|淑女喵|레디냥|Лейдипурр|लेडीपर|ليديبر'),
-      b('scholar', { a: 'owl', c: [0x8a7a6a, 0xf4ece0, 0x2a2a38], hat: 'mortar', held: 'book', ex: ['monocle'] }, 'ミュージホー|Museowl|博物咕|博物咕|뮤지호|Мьюзоул|म्यूज़ाउल|ميوزاول'),
-      b('knight', { a: 'bear', c: [0x8a6a50, 0xf4e2cc, 0xd83a4a], hat: 'bearskin', hc: [0x1e1e26, 0xffd65a], held: 'sword', ex: ['armor'], ac: 0xd83a4a }, 'ベアスキン|Bearskin|卫兵熊熊|衛兵熊熊|베아스킨|Беарскин|बेयरस्किन|بيرسكين'),
-      b('cool', { a: 'bird', c: [0x2a8ad8, 0xc8e8ff, 0x46c890], beak: 0x5a5a6a, held: 'fan', ex: ['crest'] }, 'クリスタジャク|Crystafan|水晶孔孔|水晶孔孔|구리스타자쿠|Кристафан|क्रिस्टाफ़ैन|كريستافان'),
-      b('hothead', { a: 'bull', c: [0xc8703a, 0xf4dcc0, 0x3a6ad8], hat: 'tophat', hc: [0x3a3a48, 0xd83a4a], held: 'flag', ex: ['scarf'], sc: 0x3a6ad8 }, 'ジョン・ブル|John Bull|约翰牛|約翰牛|존불|Джон Булль|जॉन बुल|جون بول'),
-      b('lady', { a: 'lion', c: [0xf0c070, 0xfff4e0, 0x6a3ad8], hat: 'bigcrown', held: 'staff', ex: ['cape', 'necklace'], cape: 0x6a3ad8 }, 'ヴィクトリオン|Victorion|维多狮宝|維多獅寶|빅토리온|Викторион|विक्टोरियन|فيكتوريون'),
+    agon: [   // アゴン (2026-12-05, ゴルフ水準へ作り直し): every boss IS a piece, board or rule of the game — the bone guard, the ebony guard, the hexagonal
+      // queen, the printed box of 1842, the Queen's Guard ring round the throne, the six rings spread as a fan (the Great Exhibition), the outer cell
+      // where captured pieces are sent (John Bull) and the UR Victorian board itself. Bodies: atlas/avatars/boss/agon.js
+      b('agon1', { body: 'bone', c: [0xf2e8d2, 0xfff6f0, 0xff8fb0], hc: [0xfff4f8, 0xff8fb0] }, 'ボンネチュー|Bonnetchu|软帽吱吱|軟帽吱吱|본네추|Боннетчу|बॉनेटचू|بونيتشو'),
+      b('agon2', { body: 'ebony', c: [0x2a2226, 0xfff6ea, 0xd8a840], hc: [0x2a2a38, 0xd8a840] }, 'ジェントワン|Gentlewoof|绅士汪|紳士汪|젠토완|Джентлвуф|जेंटलवूफ़|جنتلووف'),
+      b('agon3', { body: 'queen', c: [0x2a2226, 0xffffff, 0x8a5ad8] }, 'レディニャン|Ladypurr|淑女喵|淑女喵|레디냥|Лейдипурр|लेडीपर|ليديبر'),
+      b('agon4', { body: 'box', c: [0x3a5a3a, 0xf4ece0, 0x2a2a38], hc: [0x2a2a38, 0xd8b050] }, 'ミュージホー|Museowl|博物咕|博物咕|뮤지호|Мьюзоул|म्यूज़ाउल|ميوزاول'),
+      b('agon5', { body: 'guard', c: [0xd83a4a, 0xf4e2cc, 0x2a2226], hc: [0x1e1e26, 0xffd65a] }, 'ベアスキン|Bearskin|卫兵熊熊|衛兵熊熊|베아스킨|Беарскин|बेयरस्किन|بيرسكين'),
+      b('agon6', { body: 'fan', c: [0x2a8ad8, 0xc8e8ff, 0x46c890] }, 'クリスタジャク|Crystafan|水晶孔孔|水晶孔孔|구리스타자쿠|Кристафан|क्रिस्टाफ़ैन|كريستافان'),
+      b('agon7', { body: 'cell', c: [0x7a2a2a, 0xf4dcc0, 0x3a6ad8], hc: [0x3a3a48, 0xd83a4a], sc: 0x3a6ad8 }, 'ジョン・ブル|John Bull|约翰牛|約翰牛|존불|Джон Булль|जॉन बुल|جون بول'),
+      b('agon8', { body: 'board', c: [0x6a3a22, 0xfff4e0, 0x6a3ad8], cape: 0x6a3ad8 }, 'ヴィクトリオン|Victorion|维多狮宝|維多獅寶|빅토리온|Викторион|विक्टोरियन|فيكتوريون'),
       // (2026-11-19: the celestial levels — a seraph seated at the heart of the hexagon board. Gacha-only UR, no rewards for a win)
       Object.assign(b('angel', { a: 'sheep', c: [0xfffaf2, 0xffffff, 0xb88aff], hat: 'tiara', hc: [0xffd65a], hat2: 'halo', held: 'hex', ex: ['wool', 'angelwings', 'robe'], rc: 0xf0e8ff }, 'ヘクセラフ|Hexeraph|六角天咩|六角天咩|헥세라프|Гексераф|हेक्सेराफ़|هيكسيراف'), { cel: 1 }),
     ],
