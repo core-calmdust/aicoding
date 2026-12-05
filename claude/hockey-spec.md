@@ -8,14 +8,24 @@
 | `hockey/engine.js` | 物理・特殊モード・AI（DOMなし。`HockeyEngine`）。ページが毎フレーム `step(s, dt, inputs)` を呼ぶ |
 | `atlas/models/hockey.js` | 3D卓6種（`classic`＝既定・`air`・`neon`・`pinball`・`gear`・`space`）、パッド（マレット）、パック、モンスター、アイテム、回るバー、バンパー、ワープの穴、ゴールのシールド |
 | `atlas/games/hockey.js` | 3D卓での対局（`Atlas3D.hockey`）。モード選択メニュー、入力（マウス・タッチ・キー・ゲームパッド）、HUD、効果音 |
-| `atlas/rules/hockey.js` | ルールコース（案内役：アザラシのぷっく、`images/atlas/av/seal-1.webp`）。7ページ |
+| `atlas/rules/hockey.js` | ルールコース（案内役：生きたエアホッケー台のフワリンク、`images/atlas/av/fuwarink-1.webp`、2026-12-05。以前はアザラシのぷっく）。7ページ |
 | `atlas/historia/s/hockey.json`・`atlas/historia/<lang>/hockey.json` | ヒストリア（14言語）。図は historia.js の `hockey` 型（縦長のリンク、パッド r/y、パック p） |
 
 - 台座：卓の下とゴールの受け箱の下は、テーブルの面までふさがった台座（2026-11-10。脚だけだとすき間から浮いて見えた）。
 - **正式版（2026-11-10）**：BETA を外した（`index.html` の `beta:1`、`shared/atlas.js` の `beta: true`）。更新情報に「正式版に」の行（14言語）。
 - 台帳：`shared/atlas.js` の GAMES（`only3d`、`cat: 'action'`、テーマ色 #2f6fd0）。トップページ：GAMES に `key:'th'`、`images/hockey.webp`（topdown.html、縦長の卓を正方形に収める）、アイコン `images/icons/hockey.svg`、ポータルのアイコン `images/atlas/hockey.webp`（icons3d.js）、一覧 `atlas/shots/hockey.webp`、盤のサムネイル `atlas/img/board-hockey-<look>.webp`。
 - 地図（mapdata.js）：トロント・シカゴ近郊・スウェーデン・デンマーク・日本。一覧のひとこと `tl.hockey`、紹介 `about.hockey`・`hist.hockey`（i18n.js）。
-- AIのボス7体（npc/roster.js）：リンクペン・ゲーセンオッタ・パックツネ・ゴーリーガミ・スラップモー・エアホッホー・マンローベア（1932年トロントの卓上ホッケーの作者がモチーフ）。肩書きとまめちしきは npc/t/<lang>.js。
+- AIのボス7体（npc/roster.js）。2026-12-05 ユーザー「ゴルフ水準に：体そのものがゲームの道具・場所」で作り直し（`body`、体は `atlas/avatars/boss/hockey.js`、画像 `images/atlas/av/boss-hockey-<n>-<0..3>.webp`）：
+  | Lv | 名前 | 体 | R / SR / SSR・UR |
+  |---|---|---|---|
+  | 1–3 | リンクペン | パック（立てた黒い円盤、白い丸に顔、ペンギンの手足とくちばし） | R ニット帽 / SR チームのマフラーと赤いふち / SSR 金のふち |
+  | 4–6 | ゲーセンオッタ | ゲームセンターの台（AIR HOCKEY の看板、画面が顔、光るコイン投入口） | R 後ろ向きキャップとメダル / SR 店員のベスト / SSR 金 |
+  | 7–9 | パックツネ | マレット（台座・ドーム・つまみ、キツネの耳としっぽ） | R ヘアバンドとパック / SR 背番号9のジャージ / SSR 金 |
+  | 10–12 | ゴーリーガミ | ゴール（口がゴールの穴、中にネット） | R ゴーリーマスク / SR 胸当てとパッド / SSR 金 |
+  | 13–15 | スラップモー | 空気穴の盤面（中央線と円）、牛の角と鼻輪 | R 空気の噴き出しとヘルメット / SR リンクのボードの鎧 / SSR 金 |
+  | 16–18 | エアホッホー | 電光の得点板（赤い「7 0:42 5」） | R 角帽と笛 / SR スピーカー・ゴールランプ・めがね / SSR 金 |
+  | 19–20 | マンローベア（UR） | 1932年トロントの卓上ホッケー台（木の箱、ロッドのつまみが腕） | R ロッドの選手とマフラー / SR セーターとペナント / UR 金・トロフィー・マント・星 |
+- 口調：7体それぞれ専用（`voice.hockey1`〜`7`、`atlas/npc/v/<lang>/hockey.js`、14言語・各13行）。リンクペン＝「スーッ…〜ペン」、ゲーセンオッタ＝「100円入れて」の店主、パックツネ＝「カーン」いたずら、ゴーリーガミ＝無口な守護神、スラップモー＝「フシュー、〜モー」熱血、エアホッホー＝「ピコーン」の記録係、マンローベア＝元祖のおじいさん。称号とまめちしきは npc/t/<lang>.js。
 
 ## リンクと物理（cm）
 - 遊ぶ面 40×62cm（x 横、y 縦。プレイヤー0＝赤＝手前 +y、プレイヤー1＝黄＝奥 −y）。両端の壁の中央に幅13cmのすき間＝ゴール。
