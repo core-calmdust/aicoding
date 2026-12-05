@@ -1161,7 +1161,7 @@ body.hskon::before{opacity:.12}
   .stpanel .lk{top:9px;inset-inline-end:9px}.stpanel .lk svg{width:15px;height:15px}
   .lvpg{gap:var(--sp-1)}.lvpg small{font-size:var(--fs-1)}
   .stgh{padding:var(--sp-1) var(--sp-1)}.stgh span{font-size:var(--fs-1)}
-  .hwrap[data-sg=p] .stg:not([data-sg=p]),.hwrap[data-sg=o] .stg:not([data-sg=o]),.hwrap[data-sg=d] .stg:not([data-sg=d]),.hwrap[data-sg=c] .stg:not([data-sg=c]),.hwrap[data-sg=x] .stg:not([data-sg=x]){display:none}
+  .hwrap[data-sg] .stg.sgoff{display:none}
   .hwrap[data-sg] .stg{margin-top:var(--sp-1)}
   body.has-sg .sgbar:not([hidden]){display:flex;position:fixed;left:0;right:0;bottom:calc(var(--tbH) + var(--vvb,0px));z-index:31;height:var(--sgH);box-sizing:border-box;gap:var(--sp-1);align-items:center;padding:7px max(10px,env(safe-area-inset-right)) 3px max(10px,env(safe-area-inset-left));overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;background:var(--card);border-radius:20px 20px 0 0;box-shadow:0 -4px 18px rgba(0,0,0,.22)}
   .sgbar::-webkit-scrollbar{display:none}

@@ -186,19 +186,7 @@ function backAt(k, n, t) { const m = noteOf(k, n);
   voiced('back', t, () => { wet.gain.setTargetAtTime(0.18 + 0.12 * (n <= 1 ? 0 : k / (n - 1)), t, 0.08); mallet(midi(m - 12 + octUp()), t, { gain: 0.16, decay: 0.32, lp: 1600, bend: 0.94, bright: 0.02, inst: true }); }); }
 function newBus() { bus = ctx.createGain(); bus.gain.value = 1; bus.connect(out); bus.connect(wet); }
 function hush(sec) { if (!bus) return; const b = bus, t = ctx.currentTime; b.gain.cancelScheduledValues(t); b.gain.setValueAtTime(b.gain.value, t); b.gain.linearRampToValueAtTime(0, t + sec); setTimeout(() => { try { b.disconnect(); } catch (e) {} }, sec * 1000 + 200); newBus(); }
-/* (2026-12-06) iPhone's silent switch mutes Web Audio unless the page's audio session is 'playback': ask for it (Safari 16.4+) and, for
-   older Safari, keep a silent <audio> looping (started in a touch) — media playback moves the page to the playback category */
-let mediaOn = false;
-function playbackSession() {
-  try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
-  if (mediaOn || navigator.audioSession || !/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) || !('ontouchend' in document)) return;   // (the session API is enough where it exists)
-  try { const sr = 8000, n = sr / 2, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf), w = (o, s2) => { for (let i = 0; i < s2.length; i++) v.setUint8(o + i, s2.charCodeAt(i)); };
-    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
-    const a = new Audio(URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }))); a.loop = true; a.setAttribute('playsinline', ''); a.volume = 0.01;
-    const p = a.play(); if (p && p.then) p.then(() => { mediaOn = true; }).catch(() => {}); else mediaOn = true;
-    document.addEventListener('visibilitychange', () => { if (document.hidden) a.pause(); else if (on) a.play().catch(() => {}); });
-  } catch (e) {} }
-function unlock() { if (on) playbackSession(); if (ctx && away && on && !document.hidden) { away = false; rebuild(); return; } if (ctx && (stale || ctx.state !== 'running') && on) { revive(true); return; } const c = init(); if (c && c.state !== 'running' && !document.hidden) c.resume(); }
+function unlock() { if (ctx && away && on && !document.hidden) { away = false; rebuild(); return; } if (ctx && (stale || ctx.state !== 'running') && on) { revive(true); return; } const c = init(); if (c && c.state !== 'running' && !document.hidden) c.resume(); }
 const midi = m => 440 * Math.pow(2, (m - 69) / 12);
 // one mallet strike
 // o.inst: the stage's instrument sets the grain (the harmonics, the attack, a tremolo, its loudness trim)
