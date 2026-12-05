@@ -41,6 +41,12 @@ const RIM = 6, HG = 3;
 const EEL_HALF = 4.4, HEAD_R = 6.3;   // (2026-12-05) the eel's tube (half its width) and its round head, a little wider: one tube, no seam   // the frame's width and the height the blocks stand up, in pixels
 const abgr = (rgb, a = 255) => ((a << 24) | ((rgb & 255) << 16) | (rgb & 0xff00) | ((rgb >> 16) & 255)) >>> 0;
 const mixI = (a, b, f) => { const r = ((a >> 16) & 255) * (1 - f) + ((b >> 16) & 255) * f, g = ((a >> 8) & 255) * (1 - f) + ((b >> 8) & 255) * f, bl = (a & 255) * (1 - f) + (b & 255) * f; return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(bl); };
+// (2026-12-05 独立レビュー3「よるでも部屋の砂と枠がひると同じ明るさで浮く」) by night (aqua.js) the room's colours sink a quarter towards the
+// deep water, the same for the big board and the thumbnails
+const toHex = n => '#' + n.toString(16).padStart(6, '0');
+const nightCache = {};
+function sceneFor(k) { const S = SCENES[k] || SCENES.sakura; if (!(window.NobiAqua && NobiAqua.tone() === 'night')) return S; const key = k || 'sakura'; if (nightCache[key]) return nightCache[key];
+  const d = (c, f) => toHex(mixI(HEX(c), 0x0b1830, f)); return (nightCache[key] = Object.assign({}, S, { rim: d(S.rim, .3), side: d(S.side, .3), floor: d(S.floor, .3), floor2: d(S.floor2, .3), edge: d(S.edge, .35), mark: d(S.mark, .15) })); }
 // 3×5 pixel digits (the snacks' numbers)
 const DIG = ['111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001', '111100111001111', '111100111101111', '111001001001001', '111101111101111', '111101111001111'];
 /* ---------------------------------------------------------------- the painter (shared by the board, the thumbnails and portraits)
@@ -365,9 +371,10 @@ function create(cv, opts) {
   function relayout() {
     if (!P) return; const { W, H } = size();
     const top = (opts.topGap ? opts.topGap() : 0) * dpr, left = (opts.leftGap ? opts.leftGap() : 0) * dpr;
-    pt.layout(P, { W, H, top, left, pad: (opts.mini ? 8 : (innerWidth < 500 ? 3 : 12)) * dpr, max: (opts.mini ? 64 : 220) * dpr });
-    pt.scene = SCENES[api.theme] || SCENES.sakura; pt.skin = opts.skin ? opts.skin() : pt.skin;
+    pt.layout(P, { W, H, top, left, pad: (opts.mini ? 8 : (innerWidth < 500 ? 3 : 12)) * dpr, max: (opts.mini ? 64 : 144) * dpr });
+    pt.scene = sceneFor(api.theme); pt.skin = opts.skin ? opts.skin() : pt.skin;
     pt.paintStatic(); draw();
+    if (opts.onLayout) opts.onLayout();   // (2026-12-05 the wide play layout lines its plates up with the room's frame)
   }
   function fxState(t) {
     const tm = t / 1000;
@@ -627,7 +634,7 @@ function thumb(cv, P, theme, o) {
   }
   const pt = new Painter(target, {});
   pt.layout(P, { W, H, top: 0, pad });
-  pt.scene = SCENES[o.scene || theme] || SCENES.sakura; pt.skin = o.skin || (window.NobiThumbSkin || '');
+  pt.scene = sceneFor(o.scene || theme); pt.skin = o.skin || (window.NobiThumbSkin || '');
   pt.paintStatic();
   let vp = [P.start], vl = 1;
   if (o.ink && P.sol) { vl = Math.max(1, Math.round(P.sol.length * Math.min(1, o.ink))); vp = P.sol.slice(0, vl); }

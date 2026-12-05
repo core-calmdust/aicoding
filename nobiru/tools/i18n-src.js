@@ -2,6 +2,7 @@
    page words (hitofude/i18n.js: menus, rankings, rewards, sync …) and writes nobiru/i18n.js. Order of every row:
    ja en zh zh-TW ko es fr pt de ru tr id hi ar */
 module.exports = {
+  'p.diff': ['むずかしさ', 'LEVEL', '难度', '難度', '난이도', 'NIVEL', 'NIVEAU', 'NÍVEL', 'STUFE', 'УРОВЕНЬ', 'ZORLUK', 'TINGKAT', 'स्तर', 'المستوى'],
   'p.over': ['目標オーバー', 'over the target', '超过目标', '超過目標', '목표 초과', 'fuera de objetivo', 'objectif dépassé', 'acima da meta', 'über dem Ziel', 'выше цели', 'hedef aşıldı', 'lewat target', 'लक्ष्य से ज़्यादा', 'تجاوز الهدف'],
   // (2026-12-05) the aquarium's time (settings) and the guide plate of the wide play screen
   's.aq': ['水族館の時間', 'Aquarium time', '水族馆的时间', '水族館的時間', '수족관 시간', 'Hora del acuario', 'Heure de l’aquarium', 'Hora do aquário', 'Aquarium-Zeit', 'Время аквариума', 'Akvaryum saati', 'Waktu akuarium', 'एक्वेरियम का समय', 'وقت الحوض'],
