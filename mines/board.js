@@ -239,7 +239,8 @@ function create(canvas, opts) {
     // (2026-12-04 押しやすさ) on a phone the board takes the whole width: a thin frame and no margin, so a 10-wide board gets ~37 px
     // cells on a 390 px screen (it was 35) and a 9-wide one ~41 px
     const narrow = !opts.mini && W < 520, padK = opts.mini ? .18 : narrow ? .14 : .32, gap = narrow ? 2 : 8;
-    const cs = Math.floor(Math.min((W - gap) / (cols + padK * 2), (H - top - gap) / (rows + padK * 2)) * dpr) / dpr;
+    const cap = opts.maxCs ? opts.maxCs() : 0;   // (PC) the largest cell
+    const cs = Math.floor(Math.min((W - gap) / (cols + padK * 2), (H - top - gap) / (rows + padK * 2), cap > 0 ? cap : 1e9) * dpr) / dpr;
     const bw = cs * cols, bh = cs * rows;
     L = { cs, dpr, cols, rows, rot, W, H, x0: Math.round((W - bw) / 2 * dpr) / dpr, y0: Math.round((top + (H - top - bh) / 2) * dpr) / dpr, pad: cs * padK, narrow };
     S = sprites(Math.round(cs * dpr), pal);

@@ -670,11 +670,35 @@ function fitFrame(P) {
   else { const r = w.getBoundingClientRect(); aw = r.width; ah = r.height; const pal = $('#pPal'); if (pal && pal.offsetHeight) chip = pal.offsetTop + pal.offsetHeight + 6; }
   // cells: a seventh of the shorter side of the free area, between 80 and 200 px (a small figure fills the screen without
   // islands so large that they look clumsy)
-  const cap = Math.max(80, Math.min(200, Math.min(aw, ah - chip) / 7));
-  const f = board.frameFor(P, Math.max(200, aw), Math.max(200, ah), cap, chip);
-  w.style.width = f.w + 'px'; w.style.height = f.h + 'px';
-  if (TABP.matches) { w.style.flex = 'none'; w.style.alignSelf = 'center'; }
-  if (TALLW.matches) pl.style.setProperty('--fw', Math.max(f.w, Math.min(aw, 920)) + 'px');
+  const place = (aw, ah) => {
+    const cap = Math.max(80, Math.min(200, Math.min(aw, ah - chip) / 7));
+    const f = board.frameFor(P, Math.max(200, aw), Math.max(160, ah), cap, chip);
+    w.style.width = f.w + 'px'; w.style.height = f.h + 'px';
+    if (TABP.matches) { w.style.flex = 'none'; w.style.alignSelf = 'center'; }
+    return f;
+  };
+  if (TALLW.matches) {
+    // (2026-12-05 ユーザー「上下が切れてます」) the strips above and under the board are as wide as the board, and a narrower strip
+    // wraps taller — so the free height is measured again with the strips at their final width, until it stays the same
+    const gap = parseFloat(cs.rowGap) || 16, free = () => pl.clientHeight - py - $('.pleft').offsetHeight - $('.pctl').offsetHeight - gap * 2;
+    let fw = aw;
+    for (let k = 0; k < 5; k++) {
+      pl.style.setProperty('--fw', fw + 'px');
+      const fr = free(), f = place(aw, fr), nf = Math.max(f.w, Math.min(aw, 920));
+      if (Math.abs(nf - fw) < 1) break; fw = nf;
+    }
+    pl.style.setProperty('--fw', fw + 'px'); ah = free();
+  }
+  place(aw, ah);
+  // the last word: nothing may hide under the header or below the window (the board gives way)
+  for (let k = 0; k < 4; k++) {
+    const hb = top && !TABP.matches ? top.getBoundingClientRect().bottom : 0, vh = window.innerHeight;
+    // (the screen may still be sliding in — its entrance animation moves it; measure from where it will rest)
+    const dy = pl.getBoundingClientRect().top - (TABP.matches ? 0 : pl.offsetTop - window.scrollY);
+    const items = [$('.pleft'), $('.pctl'), w].map(e => { const r = e.getBoundingClientRect(); return { top: r.top - dy, bottom: r.bottom - dy, height: r.height }; }).filter(r => r.height > 0);
+    const over = Math.max(0, Math.max(...items.map(r => r.bottom)) - (vh - 6), (hb + 6) - Math.min(...items.map(r => r.top)));
+    if (over < 1) break; ah -= over * (TALLW.matches || TABP.matches ? 1 : 2) + 2; place(aw, ah);
+  }
 }
 addEventListener('resize', () => { clearTimeout(fitFrame.t); fitFrame.t = setTimeout(() => { if (document.body.dataset.screen === 'play' && G) fitFrame(); }, 60); });
 [PCW, TALLW, TABP].forEach(m => m.addEventListener && m.addEventListener('change', () => { if (G) { fitFrame(); if (board) board.resize(); } }));

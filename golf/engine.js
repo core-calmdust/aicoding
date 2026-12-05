@@ -444,7 +444,8 @@
       // (2026-12-04) the best few dozen judged again with the hand's likely misses (a little short, a little wide): a full carry over the
       // water that the slightest miss drops in no longer outranks the lay-up short of it
       const eh0 = c => handOf(lv, c);
-      const best = tried.slice(0, 40); best.forEach(t => { let c = t.c; const eh = eh0(t.shot.club); for (const [da, dp] of [[0, -1.3], [1.2, -.4], [-1.2, -.4]]) { const w = Object.assign({}, t.shot, { ang: t.shot.ang + da * eh.a, pow: Math.max(.02, t.shot.pow * (1 + dp * eh.p)) }); c += costOf(h, x, y, simulate(h, x, y, w, { fast: true }), v0, PEN); } t.c = c / 4; });
+      const best = tried.slice(0, 40); best.forEach(t => { let c = t.c; const eh = eh0(t.shot.club); const PERT = wet || t.shot.club === 'd' ? [[0, -1.3], [1.2, -.4], [-1.2, -.4], [0, -2.6], [0, 1.3], [2.4, -1], [-2.4, -1]].map(([a2, b2]) => [a2 * (1 + .25 * Math.min(3, wet || 0)), b2 * (1 + .25 * Math.min(3, wet || 0))]) : [[0, -1.3], [1.2, -.4], [-1.2, -.4]];   // (2026-12-05 ユーザー：最上級でも段差を越えられないことがある — after a failed flick from this spot the misses are reckoned wider: the carry that only just clears is no longer chosen)
+        for (const [da, dp] of PERT) { const w = Object.assign({}, t.shot, { ang: t.shot.ang + da * eh.a, pow: Math.max(.02, t.shot.pow * (1 + dp * eh.p)) }); c += costOf(h, x, y, simulate(h, x, y, w, { fast: true }), v0, PEN); } t.c = c / (PERT.length + 1); });
       best.sort((a, b) => a.c - b.c);
       const top = best.slice(0, P.top), more = [];
       top.forEach(t => { for (const da of [-.006, .006]) for (const dp of [-.03, 0, .03]) { const shot = Object.assign({}, t.shot, { ang: t.shot.ang + da, pow: Math.max(.02, Math.min(1, t.shot.pow + dp)) }); more.push({ shot, c: costOf(h, x, y, simulate(h, x, y, shot, { fast: true }), v0, PEN) }); } });

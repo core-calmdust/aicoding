@@ -10,7 +10,7 @@
 | `atlas/models/botao.js` | 3D卓6種とボタン・ボール・キーパー（`Table3D.MODELS.botao`、`Table3D.botao`） |
 | `atlas/games/botao-i18n.js` | 対局の文言（`BOTAO_TXT`・強さの説明 `BOTAO_LVD/WHO`・操作カード `BOTAO_HOWTO`、14言語） |
 | `atlas/games/botao.js` | 3D卓での対局（`Atlas3D.botao`）。操作・カメラ・HUD・シュート宣言とキーパー・試合時計・効果音（笛・ネット・歓声） |
-| `atlas/rules/botao.js` | ルールコース（案内役：びんのフタに乗ったタンピーニャ、`images/atlas/av/disc-1.webp`）。9ページ |
+| `atlas/rules/botao.js` | ルールコース（案内役：体そのものがびんのフタのタンピーニャ、`images/atlas/av/tampinha-1.webp`、2026-12-05。以前はびんのフタに乗ったガチャの円盤キャラ）。9ページ |
 | `atlas/historia/s/botao.json`・`atlas/historia/<lang>/botao.json` | ヒストリア（14言語）。図は historia.js の `botao` 型（縦のフィールド、"x,y,c" c: r 赤ボタン / b 青 / o ボール / k・K キーパー） |
 
 - 台帳：`shared/atlas.js` の GAMES（`only3d`、`cat: 'action'`、`alpha: true`、テーマ色 #5f9e1a＝芝の黄緑。他ゲームの緑（リバーシ #22aa74・アマゾンズ #3f8a5c 等）と被らない明るさ）。UPDATES に1行（14言語）。
@@ -18,7 +18,18 @@
 - ポータル：アイコン `images/atlas/botao.webp`（icons3d.js `botao()`：芝の切れ端・白いゴール・赤い大きなボタンと白い紋章・ボール）、一覧 `atlas/shots/botao.webp`、盤のサムネイル `atlas/img/board-botao-<look>.webp`、盤選びの絵 `atlas/img/pick/botao-<look>.webp`（tools/boards.html）。
 - 地図（mapdata.js）：サンパウロ・リオデジャネイロ・ブダペスト・タンブリッジ・ウェルズ。一覧のひとこと `tl.botao`、紹介 `about.botao`・`hist.botao`（i18n.js → `node tools/i18n-split.js`）。
 - ゲームカードの紹介（`about.botao`）はルールではなく「どんなゲームか」を書く場所（2026-11-15 ユーザー）：おはじきのようなテーブルサッカーであること、名前は服のボタンをはじいて遊んでいたことに由来、ブラジル（公式競技）とハンガリー・ジョージア・スロベニアなどで遊ばれている、の3点を短く。
-- AIのボス7体（npc/roster.js）：ハマコウラ・タマリーノ・ドリブケロ・ワニーパー・ブンバ・メウ・ボイ・マカウリン・ジャガルティスタ（最初のルールを書いた画家デクールトがモチーフ）。肩書きとまめちしきは npc/t/<lang>.js、アバターは images/atlas/av/boss-botao-<n>-<tier>.webp（tools/bosses.html）。
+- AIのボス7体（npc/roster.js）。2026-12-05 ユーザー「ゴルフ水準に：体そのものがゲームの道具・場所」で作り直し（`body`、体は `atlas/avatars/boss/botao.js`、画像 `images/atlas/av/boss-botao-<n>-<0..3>.webp`）：
+  | Lv | 名前 | 体 | R / SR / SSR・UR |
+  |---|---|---|---|
+  | 1–3 | ハマコウラ | 甲羅が2つ穴のボタン（糸つき）のカメ | R 麦わら帽 / SR 緑と黄色のふち・マフラー / SSR 金のボタン |
+  | 4–6 | タマリーノ | ボールそのもの（タマリンのたてがみ・しっぽ） | R キャップ / SR 黄色いユニフォーム10番 / SSR 金 |
+  | 7–9 | ドリブケロ | はじく板（パレタ、透明のふち、GOL!）とカエルの目 | R バンダナ / SR リストバンドとたすき / SSR 金 |
+  | 10–12 | ワニーパー | ネット付きのゴール（クロスバーにワニ） | R キャップとグローブ / SR 黄色いサイドネット / SSR 金のポスト |
+  | 13–15 | ブンバ・メウ・ボイ | 祭りの牛の衣装（黒いビロードの刺繍がボタンの選手とピッチ、スパンコール、リボン） | R リボンと花の冠 / SR 青いサテンのスカート / SSR 金のスパンコール |
+  | 16–18 | マカウリン | コーナーフラッグ（青と黄のポール、コーナーアーク、コンゴウインコの頭と三色の旗） | R ルールブックとめがね / SR 羽根のマント / SSR 金 |
+  | 19–20 | ジャガルティスタ（UR） | フェルトのピッチそのもの（額縁の枠にジャガーの斑点） | R ベレー帽と筆 / SR スモックとパレット / UR 金・マント・星 |
+- モチーフ：最初の規則書は1930年、画家 Geraldo Décourt（出典：Wikipedia「Button football」「Geraldo Décourt」）。
+- 口調：7体それぞれ専用（`voice.botao1`〜`7`、`atlas/npc/v/<lang>/botao.js`、14言語・各13行）。ハマコウラ＝のんびり、タマリーノ＝「トン、トン」サンバ好きのボール、ドリブケロ＝「パチン、ケロ」いたずら、ワニーパー＝無口な守護神、ブンバ・メウ・ボイ＝「ボイ！」祭りの熱血、マカウリン＝ルールブックの学者、ジャガルティスタ＝芸術家の王。称号とまめちしきは npc/t/<lang>.js。
 
 ## ルール（CBFM「12タッチ」を卓用に簡略化）
 原典：CBFM の Regra 12 Toques（2020 v7 / 2025 v8）。
