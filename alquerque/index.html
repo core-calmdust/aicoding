@@ -887,7 +887,8 @@ html[data-bd=abstract] .reserve .lbl{color:#6e4e38;text-shadow:none}
 html[data-bd=lamba]{--wimg:url(img/lamba-sivy.webp);--edge:#3b2470;--wdl:#f6f3ea}
 html[data-bd=lamba][data-rule=dimy]{--wimg:url(img/lamba-dimy.webp)}
 html[data-bd=lamba][data-rule=telo]{--wimg:url(img/lamba-telo.webp)}
-html[data-bd=lamba] .frame{background:var(--wimg) 0 0 / 100% 100%;box-shadow:0 0 0 calc(var(--cell) * .06) #4a2d8c,0 calc(var(--cell) * .1) 0 calc(var(--cell) * .06) #2c1a5c,0 40px 70px -26px rgba(0,0,0,.85)}
+/* (2026-12-05 揃い: the mat's rim drawn inside the frame — outside it stood 3–4 px past the cards' edges) */
+html[data-bd=lamba] .frame{background:var(--wimg) 0 0 / 100% 100%;box-shadow:inset 0 0 0 calc(var(--cell) * .06) #4a2d8c,0 calc(var(--cell) * .1) 0 0 #2c1a5c,0 40px 70px -26px rgba(0,0,0,.85)}
 html[data-bd=lamba] .lines{filter:drop-shadow(0 0 calc(var(--cell) * .02) rgba(0,0,0,.35))}
 html[data-bd=lamba] .lines .ln{stroke:#f6f3ea;stroke-width:.04;opacity:.95}
 html[data-bd=lamba] .lines .ln.dg{opacity:.9}
@@ -940,7 +941,7 @@ html[data-pcs=mono] .pdisc.p1{background:#ece5d6} html[data-pcs=mono] .pdisc.p2{
 html[data-bd=lambared]{--wimg:url(img/lambared-sivy.webp);--edge:#2a1a20;--wdl:#fbf0dc}
 html[data-bd=lambared][data-rule=dimy]{--wimg:url(img/lambared-dimy.webp)}
 html[data-bd=lambared][data-rule=telo]{--wimg:url(img/lambared-telo.webp)}
-html[data-bd=lambared] .frame{background:var(--wimg) 0 0 / 100% 100%;box-shadow:0 0 0 calc(var(--cell) * .06) #3a2028,0 calc(var(--cell) * .1) 0 calc(var(--cell) * .06) #1e1014,0 40px 70px -26px rgba(0,0,0,.85)}
+html[data-bd=lambared] .frame{background:var(--wimg) 0 0 / 100% 100%;box-shadow:inset 0 0 0 calc(var(--cell) * .06) #3a2028,0 calc(var(--cell) * .1) 0 0 #1e1014,0 40px 70px -26px rgba(0,0,0,.85)}
 html[data-bd=lambared] .lines{filter:drop-shadow(0 0 calc(var(--cell) * .02) rgba(0,0,0,.4))}
 html[data-bd=lambared] .lines .ln{stroke:#fbf0dc;stroke-width:.04;opacity:.95}
 html[data-bd=lambared] .lines .pt{fill:#fbf0dc;opacity:1;r:.12}
