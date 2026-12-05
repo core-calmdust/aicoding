@@ -298,7 +298,7 @@
       let last = 0;
       const step = now => { if (stopped) return; bobRaf = requestAnimationFrame(step); if (now - last < 33) return; last = now;
         if (document.hidden || (T3.decoOn && !T3.decoOn() && !document.documentElement.classList.contains('hand-drag'))) return;
-        const s = now / 1000, fl = U && U.water && MG.flow && MG.flow(s), any = itemsG.some(g => g && g.visible); if (!fl && !any) return; if (fl) kick(60);
+        const s = now / 1000, fl = U && (U.water || (MG.sea && MG.sea() && sceneOn)) && MG.flow && MG.flow(s), any = itemsG.some(g => g && g.visible); if (!fl && !any) return; if (fl) kick(60);
         itemsG.forEach((g, i) => { if (!g) return; g.userData.orb.position.y = 3 + Math.sin(s * 2 + i) * .5; g.userData.orb.rotation.y = s * 1.4 + i; g.userData.ring.rotation.z = s * .8 + i; }); kick(60); };
       bobRaf = requestAnimationFrame(step);
     }
@@ -416,7 +416,7 @@
     function fitNow() { const now = performance.now(); if (now - fadeT > 120) { fadeT = now; setTimeout(occlude, 0); } if (T3.turn) T3.turn(camCur.yaw); if (scen && baseYaw) scen.rotation.y = camCur.yaw - baseYaw.a; const o = Object.assign({}, camCur); delete o.yaw; T3.fit(o); windShow(); placeBtns(); }
     function camStep(now) {
       camRaf = 0; if (stopped || !camTo) return;
-      const dt = Math.max(0, Math.min(.05, (now - camLast) / 1000));   // (never back in time: after a long frame the clock of the frame is behind) camLast = now;
+      const dt = Math.max(0, Math.min(.05, (now - camLast) / 1000)); camLast = now;   // (never back in time: after a long frame the clock of the frame is behind)
       const w0 = 4.2; let moving = false;
       for (const k in camTo) { const x = camCur[k], v = camV[k] || 0, d = camTo[k] - x, a = w0 * w0 * d - 2 * w0 * v, nv = v + a * dt; camV[k] = nv; camCur[k] = x + nv * dt;
         const sc = k === 'fov' ? 30 : k === 'pitch' || k === 'yaw' ? 1 : Math.max(1, Math.abs(camTo.w)); if (Math.abs(d) / sc > 2e-4 || Math.abs(nv) / sc > 2e-3) moving = true; else { camCur[k] = camTo[k]; camV[k] = 0; } }

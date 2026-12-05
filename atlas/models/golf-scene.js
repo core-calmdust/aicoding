@@ -546,15 +546,54 @@
     /* --- the water: the sea (clear over the sand, so the shallows are turquoise of themselves), the pond --- */
     const WM = X.golf && X.golf.waterize, white = (() => { const c = document.createElement('canvas'); c.width = c.height = 4; const q = c.getContext('2d'); q.fillStyle = '#fff'; q.fillRect(0, 0, 4, 4); return texOf(c, true); })();
     const waterMat = (hex, op) => { const m = new TT.MeshStandardMaterial({ color: col(hex), map: white, roughness: .12, metalness: .05, transparent: op < 1, opacity: op, depthWrite: op >= 1 }); if (WM) WM(m, false); LIVE.push(m); return m; };
-    { const sg = new TT.PlaneGeometry(700, 700, 1, 1).rotateX(-Math.PI / 2); const a = sg.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i) * 700 / (5 * u), a.getY(i) * 700 / (5 * u)); const sea = new TT.Mesh(sg, waterMat('#1894cc', .8)); sea.position.y = SEA; sea.renderOrder = 1; g.add(sea); }
-    // the surf: two lines of foam along the shore, drawn where the sea meets the sand
-    { const pts = []; for (let t = -170; t <= 170; t += 1.2) { let lo2 = D0 - 40, hi = D0 + 40; for (let it = 0; it < 18; it++) { const m = (lo2 + hi) / 2; if (height(NX * m + TX * t, NZ * m + TZ * t) > SEA) lo2 = m; else hi = m; } pts.push([NX * lo2 + TX * t, NZ * lo2 + TZ * t]); }
-      const fc = document.createElement('canvas'); fc.width = 256; fc.height = 32; const fx = fc.getContext('2d'), Rf = rng(4); for (let i = 0; i < 260; i++) { const px = Rf() * 256, py = 6 + Rf() * 20, r = 2 + Rf() * 5; fx.fillStyle = `rgba(255,255,255,${.25 + Rf() * .5})`; for (const ox of [-256, 0, 256]) { fx.beginPath(); fx.ellipse(px + ox, py, r * 1.6, r * .55, 0, 0, 6.2832); fx.fill(); } }
-      const ft = texOf(fc, true), fm = new TT.MeshBasicMaterial({ map: ft, transparent: true, depthWrite: false, fog: true }); LIVE.push(fm);
-      for (const [off, wd, op] of [[.05 * u, .5 * u, 1], [1.0 * u, .32 * u, .6]]) { const P2 = [], U2 = [], I2 = []; let acc = 0;
-        for (let i = 0; i < pts.length; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L, sg2 = nx * NX + nz * NZ > 0 ? 1 : -1, cx = pts[i][0] + nx * sg2 * off, cz = pts[i][1] + nz * sg2 * off;
-          if (i) acc += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); P2.push(cx - nx * wd / 2, SEA + .012 * u, cz - nz * wd / 2, cx + nx * wd / 2, SEA + .012 * u, cz + nz * wd / 2); U2.push(acc / (3 * u), 0, acc / (3 * u), 1); if (i) { const q = (i - 1) * 2; I2.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } }
-        const q2 = new TT.BufferGeometry(); q2.setAttribute('position', new TT.Float32BufferAttribute(P2, 3)); q2.setAttribute('uv', new TT.Float32BufferAttribute(U2, 2)); q2.setIndex(I2); const m = fm.clone(); m.opacity = op; m.side = TT.DoubleSide; LIVE.push(m); const me = new TT.Mesh(q2, m); me.renderOrder = 2; g.add(me); } }
+    // the sea: its own shader. How far each point lies from the shore is baked into a texture, and from that come
+    // the colour of the depth, the surf that rolls in, the lace of the wash at the edge and the calm of the shallows.
+    { const n = lo ? 320 : 512, dc = document.createElement('canvas'); dc.width = dc.height = n; const dx2 = dc.getContext('2d'), im = dx2.createImageData(n, n), dd = im.data;
+      for (let jj = 0; jj < n; jj++) for (let ii = 0; ii < n; ii++) { const wx = (ii + .5) / n * 700 - 350, wz = (jj + .5) / n * 700 - 350, v = Math.sqrt(clamp((sd(wx, wz) / u + 3) / 43, 0, 1)) * 255, k = (jj * n + ii) * 4; dd[k] = dd[k + 1] = dd[k + 2] = v; dd[k + 3] = 255; }
+      dx2.putImageData(im, 0, 0); const dt = new TT.CanvasTexture(dc); dt.flipY = false; dt.generateMipmaps = false; dt.minFilter = dt.magFilter = TT.LinearFilter; if ('colorSpace' in dt) dt.colorSpace = TT.NoColorSpace || ''; LIVE.push(dt);
+      const sm = new TT.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uD: { value: dt }, uT: (X.golf && X.golf.WT) || { value: 0 }, uU: { value: u }, uSun: { value: new TT.Vector3(.5, .4, -.62).normalize() } },
+        vertexShader: `varying vec3 vV; varying vec2 vL; varying float vDist;
+          void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vL = position.xz; vDist = length(mv.xyz); vV = transpose(mat3(modelViewMatrix)) * (-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+        fragmentShader: `uniform sampler2D uD; uniform float uT, uU; uniform vec3 uSun; varying vec3 vV; varying vec2 vL; varying float vDist;
+          float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+          float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
+          float fb(vec2 p) { return vn(p) * .5 + vn(p * 2.03 + 7.) * .3 + vn(p * 4.1 + 13.) * .2; }
+          void main() {
+            vec2 p = vL / uU; float t = uT, r = texture2D(uD, vL / 700. + .5).r, d = r * r * 43. - 3.;   // d: how far out from the shore (in things' units)
+            float rad = length(vL), far = smoothstep(50., 190., rad);                                                   // (far off the fine waves would only shimmer: they fade)
+            vec2 g = vec2(0.); float hgt = 0.;
+            #define WV(dir, k, sp, a) { float ph = dot(p, dir) * k + t * sp; g += dir * cos(ph) * a * k; hgt += sin(ph) * a; }
+            WV(vec2(-.62, .78), .9, 1.1, .34)
+            WV(vec2(-.82, .57), 1.7, 1.5, .17)
+            WV(vec2(-.30, .95), 2.6, 1.9, .10)
+            WV(vec2(.25, .97), 4.3, 2.5, .05 * (1. - far))
+            WV(vec2(-.96, .28), 6.4, 3.0, .034 * (1. - far))
+            vec2 q = p * 1.6 + vec2(t * .22, -t * .17); float n0 = fb(q); g += (vec2(fb(q + vec2(.3, 0.)), fb(q + vec2(0., .3))) - n0) / .3 * .55 * (1. - far * .8);
+            float calm = .25 + .75 * smoothstep(0., 3.5, d);
+            vec3 n = normalize(vec3(-g.x * calm * .34, 1., -g.y * calm * .34)), V = normalize(vV);
+            float fr = .04 + .6 * pow(1. - clamp(dot(n, V) * 3.2, 0., 1.), 3.);   // (the camera looks from far off, so the angle is always low: the fresnel is eased)
+            // the body of the water: turquoise over the sand, blue beyond, navy in the deep; patches of current and cloud shadow
+            vec3 c = mix(vec3(.42, .88, .80), vec3(.06, .62, .80), smoothstep(.2, 4.5, d)); c = mix(c, vec3(.05, .42, .74), smoothstep(3.5, 15., d)); c = mix(c, vec3(.04, .31, .64), smoothstep(13., 42., d));
+            c *= .84 + .32 * fb(p * .07 + vec2(t * .008, 0.)); c += vec3(.04, .09, .08) * hgt * calm * (1. - far);
+            vec3 sky = mix(vec3(.74, .88, .98), vec3(.30, .58, .92), clamp(reflect(-V, n).y * 1.6, 0., 1.)), o = mix(c, sky, fr * .8);
+            // the sun on the water: one sharp glint, and a broad field of sparkles that come and go
+            vec3 H = normalize(uSun + V); float nh = max(dot(n, H), 0.), sp = pow(nh, 260.) * 1.6, tw = vn(p * 7. + vec2(t * 1.3, 0.)) * vn(p * 11. - vec2(0., t * 1.1)); sp += pow(nh, 36.) * smoothstep(.34, .62, tw) * .9 * (1. - far * .6);
+            o += vec3(1., .97, .86) * sp;
+            // foam: lines of surf rolling in over the shallows, the lace of the wash at the edge, a few white horses far out
+            float lace = fb(p * 3.3 + vec2(t * .05, t * .12)), bend = fb(p * .3) * 6.;
+            float crest = smoothstep(.74, .97, sin(d * 1.15 + t * .85 + bend)), band = smoothstep(8.5, 2., d) * smoothstep(.15, .9, d);
+            float foam = crest * band * smoothstep(.34, .6, lace + crest * .25);
+            float w = .55 + .3 * sin(t * .65 + bend); foam += smoothstep(w, w * .25, d) * smoothstep(.3, .52, lace + .35 * (1. - d / w));
+            foam += smoothstep(w + 1.1, w, d) * smoothstep(.56, .7, lace) * .5;
+            foam += smoothstep(.8, .9, fb(p * .8 + vec2(t * .1, -t * .08))) * smoothstep(.5, .72, vn(p * 4.6 + t * .35)) * smoothstep(7., 16., d) * .55 * (1. - far);
+            foam = clamp(foam, 0., 1.); o = mix(o, vec3(1.), foam * .95);
+            float al = max(mix(.3, .97, smoothstep(0., 4., d)), foam);
+            o = mix(o, vec3(.86, .94, .99), smoothstep(120., 345., rad) * .92);                         // the haze of the horizon
+            gl_FragColor = vec4(pow(o, vec3(2.2)), al);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }` });
+      LIVE.push(sm); const sea = new TT.Mesh(new TT.PlaneGeometry(700, 700, 1, 1).rotateX(-Math.PI / 2), sm); sea.position.y = SEA; sea.renderOrder = 1; g.add(sea); live = true; }
     { const n = 28, P2 = [0, 0, 0], U2 = [0, 0], I2 = []; for (let k = 0; k < n; k++) { const a = k / n * 6.2832, rr = 1 + (fbm(N1, Math.cos(a) * 1.3 + 5, Math.sin(a) * 1.3 + 5, 2) - .5) * .28, x = Math.cos(a) * POND[2] * rr, z = Math.sin(a) * POND[3] * rr; P2.push(x, 0, z); U2.push(x / (4 * u), z / (4 * u)); I2.push(0, 1 + (k + 1) % n, 1 + k); }
       const q2 = new TT.BufferGeometry(); q2.setAttribute('position', new TT.Float32BufferAttribute(P2, 3)); q2.setAttribute('uv', new TT.Float32BufferAttribute(U2, 2)); q2.setIndex(I2); q2.computeVertexNormals(); const pm = new TT.Mesh(q2, waterMat('#2f8fb8', 1)); pm.position.set(POND[0], height(POND[0], POND[1]) + .015 * u, POND[1]); g.add(pm);
       for (let k = 0; k < 22; k++) { const a = R() * 6.283, x = POND[0] + Math.cos(a) * (POND[2] + .05 * u), z = POND[1] + Math.sin(a) * (POND[3] + .05 * u); if (segD(x, z, BR) < .6 * u) continue; if (k % 3) SC.put('reed', x, 0, z, (.5 + R() * .4) * o, R() * 6, tint(.95 + R() * .1)); else { const sz = (.14 + R() * .2) * o; SC.put('rock', x, 0, z, sz, R() * 6, tint(.95)); } }
@@ -618,8 +657,11 @@
   }
 
   const MAKE = { hills };
+  let live = false;   // (a scene with water that moves: the table keeps drawing)
   X.golfScene = {
+    live: () => live,
     has: th => !!MAKE[th],
-    build(th, K, w, d, ex) { LIVE.forEach(o => { try { o.dispose(); } catch (e) {} }); LIVE = []; const t0 = performance.now(), g = MAKE[th](K, w, d, ex); g.userData.dbg.ms = Math.round(performance.now() - t0); return g; },
+    rest() { live = false; },
+    build(th, K, w, d, ex) { live = false; LIVE.forEach(o => { try { o.dispose(); } catch (e) {} }); LIVE = []; const t0 = performance.now(), g = MAKE[th](K, w, d, ex); g.userData.dbg.ms = Math.round(performance.now() - t0); return g; },
   };
 })();

@@ -269,7 +269,8 @@
   const FLOW = [], FLOWS = [], MILLS = [];
   // the windmills' sails at t seconds into the flick (the engine's own sweep: angle = t·MILLW + tile·1.3)
   function mill(t) { const Eg = E(); let any = false; for (let i = MILLS.length - 1; i >= 0; i--) { const m = MILLS[i]; if (!m.parent) { MILLS.splice(i, 1); continue; } m.rotation.y = -(t * (Eg.MILLW || 2.4) + m.userData.millI * 1.3); any = true; } return any; }
-  function flow(t) { WT.value = t; FLOW.forEach(m => { if (m.map) { m.map.offset.y = -(t * .05) % 1; m.map.offset.x = Math.sin(t * .4) * .015; if (m.bumpMap) { m.bumpMap.offset.y = -(t * .035) % 1; m.bumpMap.offset.x = Math.cos(t * .3) * .02; } } }); FLOWS.forEach(m => { if (m.parent) m.position.y = m.userData.y0 + Math.sin(t * .8) * .02; }); return FLOW.length > 0; }
+  function flow(t) { WT.value = t; FLOW.forEach(m => { if (m.map) { m.map.offset.y = -(t * .05) % 1; m.map.offset.x = Math.sin(t * .4) * .015; if (m.bumpMap) { m.bumpMap.offset.y = -(t * .035) % 1; m.bumpMap.offset.x = Math.cos(t * .3) * .02; } } }); FLOWS.forEach(m => { if (m.parent) m.position.y = m.userData.y0 + Math.sin(t * .8) * .02; }); return FLOW.length > 0 || sea(); }
+  const sea = () => !!(X.golfScene && X.golfScene.live());   // (the scenery has moving water)
   const sideMat = th => STD('gs-' + th, { map: sideTex(th), roughness: .9, metalness: th === 'factory' ? .3 : 0 });
   // the fuzz over long grass: alpha-tested blades in a few shells
   function fuzzMat(th, code, k) {
@@ -643,7 +644,7 @@
   const fbm = (n, x, z, oc) => { let s = 0, a = .5, f = 1, t = 0; for (let i = 0; i < (oc || 4); i++) { s += a * n(x * f, z * f); t += a; a *= .5; f *= 2.03; } return s / t; };
   const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   function scenery(th, K, w, d, ex) {
-    if (X.golfScene && X.golfScene.has(th)) return X.golfScene.build(th, K, w, d, ex);   // (2026-12-05: the lands made anew, one by one — atlas/models/golf-scene.js)
+    if (X.golfScene && X.golfScene.has(th)) return X.golfScene.build(th, K, w, d, ex); if (X.golfScene) X.golfScene.rest();   // (2026-12-05: the lands made anew, one by one — atlas/models/golf-scene.js)
     const TT = T(), P = THEME[th] || THEME.hills, g = new TT.Group(), lo = LO();
     const u = K / .05;   // (the course's scale: sizes below are for K = .05 — a board tree ≈ .4 high)
     const W = SZ(512), sky = X.canvasTex('gsky2-' + th, 8, W, (c) => { const gr = c.createLinearGradient(0, 0, 0, W); gr.addColorStop(0, P.sky[0]); gr.addColorStop(.62, P.sky[1]); gr.addColorStop(1, P.sky[1]); c.fillStyle = gr; c.fillRect(0, 0, 8, W); });
@@ -1205,5 +1206,5 @@
     }
     return g;
   };
-  X.golf = { build, ball, item, scenery, flow, mill, waterize, WT, THEME, LOOKS, BASE, BALLC, SKC };
+  X.golf = { build, ball, item, scenery, flow, sea, mill, waterize, WT, THEME, LOOKS, BASE, BALLC, SKC };
 })();
