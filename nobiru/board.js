@@ -285,7 +285,7 @@ Painter.prototype.paintBody = function (vp, vlen, fx) {
   }
   // the night glow: the sand the eel has passed shines (夜光虫), round the body in the cells it covers
   if (!this.o.noRoom && fm) { const sc = this.scene || SCENES.sakura, gl = mixI(HEX(sc.floor), 0x9ff0e4, .55), gl2 = mixI(gl, 0xffffff, .55), tw = Math.floor(tm * 4);
-    for (let i = 0; i < segs; i++) { const c = vp[i]; if (P.warp[c] >= 0 || (c === P.start && segs < 2)) continue;   // (2026-12-05 ユーザー：おしりのタイルも水のように — the start cell glows too once the eel has left it) const X = cx(c), Y = cy(c);
+    for (let i = 0; i < segs; i++) { const c = vp[i]; if (P.warp[c] >= 0 || c === P.start) continue; const X = cx(c), Y = cy(c);
       for (let y = Y; y < Y + R; y++) for (let x = X; x < X + R; x++) { const k = y * LW + x; if (buf[k] || (fm && !fm[k])) continue; const h = ((x * 73856093) ^ (y * 19349663)) >>> 0; buf[k] = abgr(h % 29 === 0 && ((h >> 5) + tw) % 3 ? gl2 : gl); } } }
   // the face, on the round head
   if (headC && S && S.face) {
