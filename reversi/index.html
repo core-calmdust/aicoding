@@ -2009,7 +2009,7 @@ const wMsg = wt => wt.gz ? { type: 'weights', gz: wt.blob || (wt.blob = new Blob
 const ALLW = new Set();
 addEventListener('atlas-leave', () => { ALLW.forEach(w => { try { w.terminate(); } catch (e) {} }); });
 function makeWorker(onmsg) {
-  const w = new Worker('engine.js?v=83');
+  const w = new Worker('engine.js?v=84');
   ALLW.add(w); { const t = w.terminate.bind(w); w.terminate = () => { ALLW.delete(w); t(); }; }
   w.onmessage = e => { if (e.data && e.data.type === 'weightsLoaded') dispatchEvent(new Event('rv-weights-in')); onmsg(e); };   // (rv-weights-in: the open mark of the 3D page below)
   // a search asked for before the weights have come waits for them (and starts them): it would play with the fallback evaluator
@@ -2055,7 +2055,7 @@ let jobId = 0;
 // the helpers start from other root moves). Without the threads: one thread, or the root split below (4+ cores).
 const MT_CFG = { 25: { exact: 18, wld: 20 }, 26: { exact: 18, wld: 20 }, 27: { exact: 18, wld: 20 }, 28: { exact: 20, wld: 22 }, 29: { exact: 22, wld: 24 }, 30: { exact: 22, wld: 24 }, 31: { exact: 22, wld: 24 }, 32: { exact: 23, wld: 24, wtry: 27, xtry: 25 }, 33: { exact: 23, wld: 25, wtry: 28, xtry: 25 }, 34: { exact: 23, wld: 25, wtry: 28, xtry: 25 }, 35: { exact: 24, wld: 26, wtry: 29, xtry: 26 }, 36: { exact: 23, wld: 25, wtry: 32, xtry: 28 } };   // the helpers' settings (engine.js LEVELS)
 const MTP = window.MTEngine ? MTEngine.use({
-  wasm: 'engine_mt.wasm?v=19', lead: 'mt-worker.js?v=36', helper: 'mt-worker.js?v=36', slot: 2 << 20, initial: 1024, maximum: 16384,   // maximum = engine_mt.wasm's (1 GiB)
+  wasm: 'engine_mt.wasm?v=19', lead: 'mt-worker.js?v=37', helper: 'mt-worker.js?v=37', slot: 2 << 20, initial: 1024, maximum: 16384,   // maximum = engine_mt.wasm's (1 GiB)
   imports: mem => ({ env: { memory: mem, now: () => Date.now() } }),
   after: async (X, mem, ws) => {
     if (X.w_defer) X.w_defer(); X.init();   // (the tables in the shared memory, once; w_defer: the weights get memory of their size when they come — engine.c w_alloc)
@@ -2585,7 +2585,7 @@ async function schedule(animInfo) {
     const ckT = pc ? pc.clock : lvClock(lv, color), xo = {};   // the game clock: PRO's 持ち時間, or the level's own (Lv.29-35)
     if (ckT) {   // what this colour's AI has left of it (a new game, or another clock: the whole of it)
       if (cur <= 1 || aiClk[color] == null || aiClk['t' + color] !== ckT) { aiClk[color] = ckT; aiClk['t' + color] = ckT; }
-      (pc ? pc.opts : xo).clock = { left: aiClk[color], total: ckT };
+      (pc ? pc.opts : xo).clock = { left: aiClk[color], total: ckT, cap: Math.round(ckT * 0.2) };   // (cap: no move makes the person wait more than a fifth of the AI's clock)
     }
     const tClk = performance.now();
     const usePar = !pc && NPAR >= 2 && PAR_LEVELS[lv] && 64 - cb - cw <= 45 && legalMoves(p.cells, color).length > 1;
