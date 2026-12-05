@@ -158,8 +158,10 @@ addEventListener('resize', moveTabs);
     [80, 450].forEach(ms => setTimeout(() => { if (typing()) return; const y = scrollY; window.scrollTo(scrollX, y + 1); window.scrollTo(scrollX, y); fix(); }, ms)); });
 })();
 // (2026-12-05 PC の新しい配置で ‹ がステージ一覧の1面目と同じ位置に来た) a double click on ‹ must not open the stage under it on the list
-let leftPlayT = 0; const fromPlayJust = () => performance.now() - leftPlayT < 400;
-function show(id) { if (document.body.dataset.screen === 'play' && id !== 'play') leftPlayT = performance.now(); showN++; cancelAuto(); if (id !== 'play') { const ov = document.getElementById('clearOv'), lx = document.getElementById('lvx'); if (ov && !ov.hidden) closeClear(); if (lx && !lx.hidden) { lvxT.forEach(clearTimeout); lvxT = []; lx.classList.remove('on', 'out', 'ff'); lx.hidden = true; lx.innerHTML = ''; } } moveTabs(); navNote(id); $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; if (id !== 'play') stopTimer(); if (STAGES) renderSG(); window.scrollTo(0, 0); }
+// (only a press on the spot where ‹ was: a quick, deliberate tap elsewhere on the list still opens its stage — back.js taps right away)
+let leftPlayT = 0, leftPlayR = null;
+const fromPlayJust = ev => { if (performance.now() - leftPlayT >= 400 || !leftPlayR || !ev) return false; const r = leftPlayR, m = 6; return ev.clientX >= r.left - m && ev.clientX <= r.right + m && ev.clientY >= r.top - m && ev.clientY <= r.bottom + m; };
+function show(id) { if (document.body.dataset.screen === 'play' && id !== 'play') { leftPlayT = performance.now(); const b = document.getElementById('pBack'); leftPlayR = b ? b.getBoundingClientRect() : null; } showN++; cancelAuto(); if (id !== 'play') { const ov = document.getElementById('clearOv'), lx = document.getElementById('lvx'); if (ov && !ov.hidden) closeClear(); if (lx && !lx.hidden) { lvxT.forEach(clearTimeout); lvxT = []; lx.classList.remove('on', 'out', 'ff'); lx.hidden = true; lx.innerHTML = ''; } } moveTabs(); navNote(id); $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; if (id !== 'play') stopTimer(); if (STAGES) renderSG(); window.scrollTo(0, 0); }
 // the page's colours follow the skin worn (2026-12-02 ユーザー「ボタンカラーなどはスキンで変わるように（デフォは今のリーフでもいいけど）」):
 // the bars, the buttons and the soft fills take the hue of the skin's page colour (light skins: the leaf page; dark skins: the night
 // page); no skin, or a skin with almost no colour, keeps the leaf colours. The theme is no longer chosen in the settings.
@@ -557,7 +559,7 @@ function openLevel(l) {
   let nextS = L.s.findIndex((_, s) => !rec(l, s));
   const g = $('#stGrid'); g.innerHTML = L.s.map((J, s) => { const r = rec(l, s), open = stageOpen(l, s);
     return `<button class="stt${r ? ' done' : ''}${open ? '' : ' lock'}${s === nextS ? ' next' : ''}" data-s="${s}" style="--i:${s}"><canvas></canvas><span class="sno">${s + 1}</span><span class="sst">${r ? '★'.repeat(r.s) + '<em>' + '★'.repeat(3 - r.s) + '</em>' : ''}</span>${r && r.t ? `<span class="stm">${fmt(r.t)}</span>` : ''}</button>`; }).join('');
-  $$('#stGrid .stt').forEach(b => { b.onclick = () => { if (fromPlayJust()) return; const s = +b.dataset.s; if (!stageOpen(l, s)) { toastHome(t('h.slock')); return; } play(l, s); }; });
+  $$('#stGrid .stt').forEach(b => { b.onclick = ev => { if (fromPlayJust(ev)) return; const s = +b.dataset.s; if (!stageOpen(l, s)) { toastHome(t('h.slock')); return; } play(l, s); }; });
   snake();
   requestAnimationFrame(() => { $$('#stGrid .stt').forEach(b => { const s = +b.dataset.s; HB.thumb(b.querySelector('canvas'), HE.parse(L.s[s]), HB.sceneOf(gIdx(l, s)), { ink: rec(l, s) ? 1 : 0, num: false, pad: 6 }); }); drawMap(l); toNext(); });
 }
@@ -637,7 +639,7 @@ function openVSet(k) {
   const nextS = S.s.findIndex((_, s) => !vRec(k, s));
   $('#stGrid').innerHTML = S.s.map((J, s) => { const r = vRec(k, s), open = vStageOpen(k, s);
     return `<button class="stt${r ? ' done' : ''}${open ? '' : ' lock'}${s === nextS ? ' next' : ''}" data-s="${s}" style="--i:${Math.min(s, 30)}"><canvas></canvas><span class="sno">${s + 1}</span><span class="sst">${r ? '★'.repeat(r.s) + '<em>' + '★'.repeat(3 - r.s) + '</em>' : ''}</span>${r && r.t ? `<span class="stm">${fmt(r.t)}</span>` : ''}</button>`; }).join('');
-  $$('#stGrid .stt').forEach(b => { b.onclick = () => { if (fromPlayJust()) return; const s = +b.dataset.s; if (!vStageOpen(k, s)) { toastHome(t('h.slock')); return; } playVar(k, s); }; });
+  $$('#stGrid .stt').forEach(b => { b.onclick = ev => { if (fromPlayJust(ev)) return; const s = +b.dataset.s; if (!vStageOpen(k, s)) { toastHome(t('h.slock')); return; } playVar(k, s); }; });
   snake();
   requestAnimationFrame(() => { $$('#stGrid .stt').forEach(b => { const s = +b.dataset.s; HB.thumb(b.querySelector('canvas'), HE.parse(S.s[s]), HB.sceneOf(1000 + VKEYS.indexOf(k) * 40 + s), { ink: vRec(k, s) ? 1 : 0, num: false, pad: 6 }); }); drawMap(null, S.s.map((_, s) => vRec(k, s))); toNext(); });
   if (!DB.vseen[k]) { DB.vseen[k] = 1; save(); setTimeout(() => vTutor(k), 380); }
