@@ -125,6 +125,7 @@ html[lang=ar] .rt:not(#_):not(#_) .rt-seg{direction:rtl}
 .rt:not(#_):not(#_) .rt-seg:focus-visible{outline:2px solid var(--rt-acc);outline-offset:1px}
 .rt:not(#_):not(#_) .rt-x{flex:none;width:44px;height:44px;margin:0;padding:0;display:grid;place-items:center;border-radius:var(--rt-br,14px);border:1px solid var(--rt-btn-bd);background:var(--rt-btn);color:var(--rt-btn-ink);cursor:pointer;box-shadow:none}
 .rt:not(#_):not(#_) .rt-x svg{width:18px;height:18px}
+.rt:not(#_):not(#_).rt-nocount > .rt-hd .rt-count{display:none}
 /* ---- middle ---- */
 .rt-main{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;justify-content:safe center;padding:0 2px}
 .rt-main > *{flex:none}
@@ -193,7 +194,8 @@ html[lang=ar] .rt:not(#_):not(#_) .rt-seg{direction:rtl}
 .rt-wide .rt-main.has-board{overflow:visible}.rt-wide .rt-main.has-board > .rt-board{margin-inline:calc(-1 * var(--rt-bx,0px))}
 .rt-row .rt-main.has-board{grid-template-columns:minmax(0,1fr) var(--rt-bw);grid-template-rows:minmax(0,1fr);column-gap:var(--rt-cgap,24px)}
 .rt-row .rt-main.has-board > .rt-board{align-self:center}
-.rt:not(#_):not(#_).rt-row .rt-main.has-board > .rt-side{padding:22px 24px 20px;justify-content:flex-start;align-self:center;max-height:100%}
+.rt:not(#_):not(#_).rt-row .rt-main.has-board > .rt-side{padding:22px 24px 20px;justify-content:flex-start;align-self:center;max-height:100%;max-width:100%;box-sizing:border-box;grid-column:1;grid-row:1}
+.rt-row .rt-main.has-board > .rt-board{grid-column:2;grid-row:1}
 .rt:not(#_):not(#_).rt-row .rt-main.has-board .rt-text{flex:0 1 auto}
 .rt:not(#_):not(#_).rt-row .rt-main.has-board .rt-task{margin-top:16px}
 /* ---- choices on a board page (2026-12-05): answers / options the player taps — at least 44px each way, colours from the variables.
@@ -563,6 +565,7 @@ function create(o) {
       const b2 = box2(main, val(o.aspect), needFn); if (!b2 || (b2.row === b.row && b2.bw === b.bw && b2.bh === b.bh && b2.barR === b.barR)) break; b = b2;
     }
     { const hd = rt.querySelector('.rt-hd'), n = pages.length; rt.classList.remove('rt-nocount', 'rt-segthin');
+      if (hd && !matchMedia(PCQ).matches && !(b.row && innerHeight <= 560)) { const sg = hd.querySelector('.rt-seg'); if (sg && sg.clientWidth / n < 11) rt.classList.add('rt-nocount'); }   // (phones upright, long tours: the count makes way)
       if (b.row && !matchMedia(PCQ).matches && innerHeight <= 560 && hd) { const sg = hd.querySelector('.rt-seg');
         if (sg && sg.clientWidth / n < 11) { rt.classList.add('rt-nocount'); if (sg.clientWidth / n < 11) { rt.classList.remove('rt-nocount'); rt.classList.add('rt-segthin'); } } } }
     { const sd = main.querySelector('.rt-side'); if (sd) { if (getComputedStyle(sd).overflowY !== 'visible') more(sd); else sd.classList.remove('rt-more'); } }
@@ -751,7 +754,7 @@ function box2(main, aspect, need) {
   if (need && !pc) { const nd = need(W - 24); if (nd > tmin) { const minB = need.own ? Math.min(WB, Math.max(150, WB * .48)) : Math.min(WB, Math.max(240, WB * .8)), cap0 = fit(WB, H - th - tmin - gap); tcol = Math.min(nd, Math.max(tmin, H - th - gap - Math.min(cap0[1], minB / ar, ar < 1 ? (H - th - gap) * .62 : 1e9))); } }   // (tall boards — セネト: the floor is on the height)
   const col = fit(WB, H - th - tcol - gap);
   const hdR = !pc && innerHeight <= 560 ? 50 : 0;   // (held sideways: the step bar sits over the board column)
-  const row = fit(Math.min(W - tw - cgap, W * .66), H - hdR);
+  const row = fit(Math.min(W - tw - cgap, W * .66), H - hdR - (pc ? 16 : 0));   // (PC: a clear gap between the board and Back / Next)
   let isRow = W - row[0] - cgap >= tw * .9 && row[0] * row[1] > col[0] * col[1] * 1.05;   // room for the text column
   let [bw, bh] = isRow ? row : col, barR = false;
   // phones held sideways, one above the other (wide boards — mancala): the board makes room for the page text the same way; when

@@ -183,16 +183,18 @@ function measure(mob) {
     await ctx.route('**/*', r => r.request().url().startsWith(BASE) ? r.continue() : r.abort());
     const page = await ctx.newPage(), errs = [];
     page.on('pageerror', e => { if (!knownOld(J.g, e.message)) errs.push(e.message); }); page.on('console', m => { if (m.type() === 'error' && !/favicon|net::|Failed to load resource|firebase|app-check|recaptcha|gstatic/i.test(m.text()) && !(J.g === 'agon' && /MNaN/.test(m.text())) && !knownOld(J.g, m.text())) errs.push(m.text()); });
-    await page.addInitScript(HOOK + `try{localStorage.clear();localStorage.setItem('aicoding-lang','${J.lang}');localStorage.setItem('aicoding-${J.g}-rules-seen','1');localStorage.setItem('atlas-profile-asked','1');}catch(e){}`);
+    await page.addInitScript(HOOK + `try{if(!sessionStorage.getItem('rta')){localStorage.clear();sessionStorage.setItem('rta','1');}localStorage.setItem('aicoding-lang','${J.lang}');localStorage.setItem('aicoding-${J.g}-rules-seen','1');localStorage.setItem('atlas-profile-asked','1');}catch(e){}`);
     const tag0 = `${J.g}-${J.lang}${J.skin ? '-' + J.skin : ''}`;
     try {
       await page.goto(`${BASE}/${J.g}/?lang=${J.lang}${J.skin ? '&skin=' + J.skin : ''}`, { waitUntil: 'domcontentloaded', timeout: 300000 });
       await page.waitForTimeout(J.skin ? 9000 : 2500); stats.loads++;
-      const n = await openRules(page);
+      // (a game that reloads itself once after loading — chess・ugolki under load: wait for that load and open again)
+      let n; try { n = await openRules(page); } catch (e) { await page.waitForLoadState('domcontentloaded').catch(() => {}); await page.waitForTimeout(4000); n = await openRules(page); }
       if (!n) { probs.push({ case: tag0 + (J.mob ? '-phone' : '-pc'), bad: ['ルール画面を開けない'] }); throw 0; }
       for (const [w, h] of J.sizes) {
         if (w !== page.viewportSize().width) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(500); }
         for (let i = 0; i < n; i++) {
+          if (!(await page.evaluate(() => !!window.__rtVis()))) { await page.waitForTimeout(1500); if (!(await page.evaluate(() => !!window.__rtVis()))) await openRules(page); }   // (the dialog closed by a relayout after a resize: open it again)
           await page.evaluate(i => { const v = window.__rtVis(); if (v) v.t.open(i); }, i);
           await page.waitForTimeout(320);
           const r = await page.evaluate(measure, J.mob);
